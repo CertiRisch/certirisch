@@ -1602,3 +1602,65 @@ theorem exists_gReal (c : GCert) (hc : checkCurveG inp c = true) :
   `curve`).
 
 **Statements changed:** GI-D5 (the field), GI-S1 and GI-S9 (restated). No other statement changed.
+
+## Build record: GI2–GI4 (the second milestone), branch `gc-gi2` (2026-11-16)
+
+**Proved** (standard axioms only), every statement verbatim from Appendix A as amended by A1:
+GI-S1 `checkCurveG_absIrr`, GI-S4 `residueFree_algebraic`, GI-S5 `antideriv_bound`, GI-S6
+`checkLinG_incons_sound`, GI-S7 `rischGC_sound`, GI-S8 `rischGC_refused_iff`, GI-S9 `exists_gReal`,
+GI-S10 `rischGC_consistent`. With GI1's GI-S2 and GI-S3, **all of ADR 0032's statements are proved**.
+No statement or encoding changed beyond amendment A1 (signed off during the build).
+
+**Files** (`Risch/GCInt/`, 4,664 new lines):
+
+| stage | files | lines | estimate |
+|---|---|---|---|
+| GI2 | `AbsIrr`, `AbsIrrQbar` (GI-S1), `Family` (the base-agnostic `DPlace`, `residueFree_of_family`), `Places`, `PlaceOf` (a place of `L` from series data; derivation compatibility), `Cover` (the cover check; Hensel places), `Witnessed` (witnessed places, finite and over `∞`), `Nil`, `NilCheck` (Decisions 5), `ResInf` (Decisions 6), `Fam` (the family and its residues), `GIS9` | 2,050 | 2,000–4,000 |
+| GI3 | `Complete` (the embedding lemma; `t ↦ λsᵏ`; the closing step), `Embed` (good fibres), `EmbedFib` (witnessed fibres: `n` distinct embeddings over each root of `π`), `GIS4` (listed fibres, `∞`, completeness, GI-S4) | 1,193 | 2,000–4,500 |
+| GI4 | `Run` (GI-S8), `Lin` (G1's basis over `Ck(x)`; GI-S6), `Bound`, `Coords`, `Descent`, `GIS5` (GI-S5), `GIS7` (GI-S7, GI-S10) | 1,421 | 2,600–5,300 |
+
+**How the proofs go** (proof-internal; no statement mentions places):
+- *The family* (Decisions 4): a ring hom `FF C → Ck((t))` with non-constant `x` gives a place of `L`
+  (`GReal.placeOf`, via `L = Ck(x)[Y]/(f)`, i.e. A1's `deg`), with `ld ∘ φ = (φ ∘ ′)·ld s`
+  (`deriv_eq_of_adjoin` on `{x, y}` and the bivariate chain rule). Hensel places at every root off the
+  listed fibres (`checkCover`), G2's witnessed places under each `θ ↦ θⱼ`, and the places over `∞`
+  through `phiInf`.
+- *Residues* (Decisions 5, 6): `res_p(r dx) = 0` at every place where `x` has no pole
+  (`GReal.res_r_finite`, the nilpotency check and the squarefree bound) and at every witnessed place over
+  `∞` (`GReal.res_r_inf`, the quotient-series witness); `GReal.res_fam`.
+- *Completeness* ("no zeros or poles ⇒ constant"): `n = [L : Ck(x)]` distinct embeddings over a common
+  `τ` bound the coefficients of every minimal polynomial (`coeff_minpoly_mem`). At the good fibres they
+  are the Hensel places; at a witnessed fibre (finite or `∞`) the places `(i, θ, ζ)` reparametrized by
+  `t ↦ λζ s^{E/eᵢ}` (`lsub`), distinct by the separator, residue-generator and uniformizer witnesses,
+  and exactly `n` over each root of `π` (at most `n` by `card_algHom_le_finrank`, `n·deg π` in total by
+  the fibre sum). A pole-free rational function is constant (Hyp's `ratFunc_const`).
+- *GI-S5*: the antiderivative's orders (`≥ 0` where `x` has no pole; `≥ -D∞(P)` at `∞`, Trager's
+  Lemma 3 through `ld φ(v) = φ(r)·w`); polynomial coordinates `Hπ(x)ᴺ v = Σ Pₖ(x) bₖ` (at an unlisted
+  `α`, the values `[σᵢ(bₖ)](0)` at the `n` Hensel points are invertible: the Vandermonde of the `βᵢ`
+  factors through them); a `ℚ`-basis `γ` of the coefficients gives `v = Σ γ_s z_s` with `z_s ∈ FF C`;
+  each `z_s` lies in ADR 0029's `L(D∞)` over `ℚ` (descent: `Σ γ_s ρ_θ(c_s) = 0` at all conjugates `θ`
+  forces `c_s = 0`), so D-S4 (`L_basis`) applies.
+
+**Deviation from the plan (proof-internal, recorded):** route (a) planned to generalize ADR 0029's
+`Key` lemmas to `K[X]` and apply them over `Ck`. The build generalized them (31654a2) and then proved
+GI-S5 by the descent above, which uses ADR 0029's `ℚ` theorem unchanged; the generalization, unused and
+deferred by the lead as the integrator spike's item 3, was reverted (56c156e). `gc-gi2` changes no file
+under `Risch/GC/`.
+
+**Integrator architecture §4.3** (lead, 2026-11-15): items 1, 2 and 6 adopted proof-internally
+(`implicit_gen`, `φP_deriv_gen`, `DPlace.ld_x`; the per-place residue lemmas apart from completeness;
+`x′ = 1` only in `GReal.ld_s_eq`, `DPlace.w_eq`, `aeval_x_ne_zero_Ck`). GI-D1's derivation as a value
+waits for the integrator's S3/S4 (lead). Items 3–5 wait.
+
+**Required listing I2 discharged:** with the mutant (`os.all Option.isSome` → `true` in `dInf`)
+applied, GI-S5's proof fails at `Bound.lean:138` (`v_bound_inf`, where `dInf`'s exactness gives the
+order of `r` at `Pᵢ`). Reverted.
+
+**Tests:**
+- `Test/Adr32Statements.lean`: all ten statements verbatim (`type_of%` at universe `0` where
+  polymorphic; `#same_binders`); A1's degree pin. `scripts/test_adr32_statements.py`: 2 positive,
+  22 negative controls, passes. The rows added during the build (GI-S1, GI-S9, GI-S4 with the `open`
+  line change: approved by the lead, 2026-11-16; GI-S5, S6, S7, S8, S10: rows in the established
+  pattern, reported).
+- `Test/Adr32Checks.lean` unchanged (Appendix B).
+- Lemma map: RISCH-178 extended to all of ADR 0032's statements.
