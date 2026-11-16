@@ -260,7 +260,7 @@ where canonical, (a′) by S8.**
 | a silent oracle (all `none`) | every asked question cited; a negative becomes `unknown` | `#guard report silent (p1 3) = .unknown [3]` |
 | a lying oracle | its answer fails the checker and is cited, not believed | `#guard cited liar (p1 4) = [4]`, `report liar (p1 4) = .unknown [4]` |
 | a class whose checker accepts nothing (`Never`) | every asked question cited, whatever the oracle | `#guard` (`Never`) |
-| **an implementation that is not `ImplSound`** (never answers) | **the composed run reports `notElementary` with nothing cited: a wrong verdict.** Only `ImplSound`, a proof obligation of `flatten_sound` (S3), excludes it | `#guard`s (`implNone`): `.neg`, `cited = []`, `report = .notElementary`. **This is S3's hypothesis shown necessary.** Each stage's ADR must prove `ImplSound` for its implementations |
+| **an implementation that is not `ImplSound`** (never answers; see §7.12) | **the composed run reports `notElementary` with nothing cited: a wrong verdict.** Only `ImplSound`, a proof obligation of `flatten_sound` (S3), excludes it | `#guard`s (`implNone`): `.neg`, `cited = []`, `report = .notElementary`. **This is S3's hypothesis shown necessary.** Each stage's ADR must prove `ImplSound` for its implementations |
 | a buggy implementation returning wrong positives | re-checked away by `recheck` | `#guard (flatten implBad (q1 6)).eval … = .neg` |
 | empty leaf family / a class with no checked answers | `exists_decisive`'s hypothesis fails; S8 is vacuous for it | stated in §4.1 obligation 2: the iff is restricted to checker-complete classes |
 | characteristic `p` | S11–S13 assume `CharZero C`, and `Lev` has `CharZero`; the spec layer (D1–D10) has no field | by statement |
@@ -388,6 +388,27 @@ Not applicable. S0 adds no entry point and answers no corpus entry. Reach is mea
 Not applicable: S0 changes no routing. S3's dispatcher, which replaces `Routed…Routed4`, will carry
 the guards (CLAUDE.md item 11).
 
+### 7.12 Proposed CLAUDE.md checklist item: `ImplSound` (for the lead's sign-off)
+
+Added at the lead's request (2026-11-15). It comes from §7.2's `implNone` row. Proposed as a new
+item 12 of CLAUDE.md's pre-sign-off checklist:
+
+> 12. **Implementations of a level's questions prove `ImplSound`.** Every stage ADR that
+>     implements a level's questions must prove `ImplSound` for its implementations
+>     (`flatten_sound`'s obligation, ADR 0034). A non-`ImplSound` implementation can make a composed
+>     run answer `notElementary` with nothing cited, and nothing checks this at run time. (Lead,
+>     2026-11-15; ADR 0034 §7.2, the `implNone` tests.)
+
+**Evidence:** Appendix B's `implNone`. A lower implementation that never answers the upper
+question gives, through `flatten`, a run whose result is `neg` with `cited = []`, reported as
+`.notElementary` for `8`, which is divisible by 4. All three `#guard`s pass on the draft. The
+re-check (`recheck`) cannot catch it, because there is no answer to re-check.
+
+**For ADR 0034 itself:**
+- S0 defines `ImplSound` and proves `flatten_sound` under it (S3).
+- S0 implements no level's questions, so the item applies from S1 on: S1's trees for `drvs`'s
+  `li`/`param` and the PLD oracle are implementations, and each needs its `ImplSound` lemma.
+
 ## 8. Plan notes (the lead's items)
 
 ### 8.1 S5's scoping runs in parallel with S1
@@ -474,7 +495,11 @@ SOURCES.md's local copies.
 **Fix proposed, for the lead:** merge `runUW_int_iff_of_correct` (about 40 lines, proof-only, no
 signed-off statement changed) before signing the amendment.
 
-## 10. Proposed CLAUDE.md text (Lean conventions; at S1, for sign-off)
+## 10. Proposed CLAUDE.md text (for sign-off)
+
+**Pre-sign-off checklist, new item 12:** the `ImplSound` item, text in §7.12.
+
+**Lean conventions (at S1):**
 
 > - **Refinement proofs of provenance bodies** (ADR 0034 §5): case-split on the folded goal first
 >   (`cases h : stage …`), then `unfold` the body and `simp only` with the case equations. Never
