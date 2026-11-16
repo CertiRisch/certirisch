@@ -129,8 +129,8 @@ instance instTorsionFreeOC : Module.IsTorsionFree ℚ[X] (OC C) :=
 
 /-- The conjuncts of `checkPlace` that S7 uses. -/
 structure PlaceCheck (C : Curve) (B : OrderBasis) (π : PQ) (w : PlaceW) : Prop where
-  πIrr : checkIrrQ π w.πIrr = true
-  μIrr : checkIrrQ w.μ w.μIrr = true
+  πIrr : checkIrrQZ π w.πIrr w.πZ = true
+  μIrr : checkIrrQZ w.μ w.μIrr w.μZ = true
   e_pos : 1 ≤ w.e
   α_root : nred w.μ (sevalQ w.μ 1 π [w.α]).head! = 0
   c_unit : nred w.μ (w.c * w.cinv) = 1
@@ -170,12 +170,12 @@ variable (pc : PlaceCheck C B π w)
 
 include pc in
 lemma X_pow_dvd_rho_pi (k : ℕ) : PowerSeries.X ^ k ∣ rhoW w (CPolynomial.toPoly π) ↔ k ≤ w.e :=
-  X_pow_dvd_rhoW_pi_iff (irreducible_of_checkIrrQ _ _ pc.πIrr) pc.e_pos
-    (ev_c_ne (monic_of_checkIrrQ pc.μIrr) pc.c_unit) (ev2_pi (monic_of_checkIrrQ pc.μIrr) pc.α_root) k
+  X_pow_dvd_rhoW_pi_iff (irreducible_of_checkIrrQZ _ _ _ pc.πIrr) pc.e_pos
+    (ev_c_ne (monic_of_checkIrrQZ pc.μIrr) pc.c_unit) (ev2_pi (monic_of_checkIrrQZ pc.μIrr) pc.α_root) k
 
 include pc in
 lemma placeW_isMaximal : (placeW hε).IsMaximal :=
-  placeIdeal_isMaximal ε (rhoW w) (eps_algebraMap hε) (irreducible_of_checkIrrQ _ _ pc.πIrr).ne_zero
+  placeIdeal_isMaximal ε (rhoW w) (eps_algebraMap hε) (irreducible_of_checkIrrQZ _ _ _ pc.πIrr).ne_zero
     (by rw [← pow_one PowerSeries.X]; exact (X_pow_dvd_rho_pi pc 1).2 pc.e_pos)
 
 lemma mem_placeW_pow_iff [(placeW hε).IsMaximal] (u : OC C) (hu1 : PowerSeries.X ∣ sigmaW hε u)
@@ -192,22 +192,22 @@ lemma mem_placeW_pow_iff [(placeW hε).IsMaximal] (u : OC C) (hu1 : PowerSeries.
 include pc hmax in
 lemma unif_facts : PowerSeries.X ∣ sigmaW hε (zOC hmax w.unif) ∧
     ¬ PowerSeries.X ^ 2 ∣ sigmaW hε (zOC hmax w.unif) :=
-  uniformizer_order hε hmax (monic_of_checkIrrQ pc.μIrr) (T := max (w.M + 1) (w.ys.length + 1))
+  uniformizer_order hε hmax (monic_of_checkIrrQZ pc.μIrr) (T := max (w.M + 1) (w.ys.length + 1))
     (by omega) w.unif pc.unif.1 pc.unif.2
 
 include pc in
 lemma placeW_liesOver : (placeW hε).LiesOver (Ideal.span {CPolynomial.toPoly π}) := by
   have := placeW_isMaximal hε pc
-  refine ⟨(PrincipalIdealRing.isMaximal_of_irreducible (irreducible_of_checkIrrQ _ _ pc.πIrr)).eq_of_le
+  refine ⟨(PrincipalIdealRing.isMaximal_of_irreducible (irreducible_of_checkIrrQZ _ _ _ pc.πIrr)).eq_of_le
     (Ideal.comap_ne_top _ (Ideal.IsMaximal.ne_top inferInstance)) ?_⟩
   rw [Ideal.span_le, Set.singleton_subset_iff, SetLike.mem_coe, Ideal.mem_comap, mem_placeIdeal_iff,
-    sigma_algebraMap, constantCoeff_rhoW pc.e_pos, ev2_pi (monic_of_checkIrrQ pc.μIrr) pc.α_root]
+    sigma_algebraMap, constantCoeff_rhoW pc.e_pos, ev2_pi (monic_of_checkIrrQZ pc.μIrr) pc.α_root]
 
 include pc hmax in
 lemma placeW_ramificationIdx : (placeW hε).ramificationIdx ℚ[X] = w.e := by
   have := placeW_isMaximal hε pc
   have := placeW_liesOver hε pc
-  have hirr := irreducible_of_checkIrrQ _ _ pc.πIrr
+  have hirr := irreducible_of_checkIrrQZ _ _ _ pc.πIrr
   have hne : Ideal.span {CPolynomial.toPoly π} ≠ ⊥ := by
     rw [Ne, Ideal.span_singleton_eq_bot]; exact hirr.ne_zero
   obtain ⟨hu1, hu2⟩ := unif_facts hε hmax pc
@@ -230,7 +230,7 @@ lemma resW_surjective : Function.Surjective (resW hε) := by
   intro k
   obtain ⟨p, rfl⟩ := AdjoinRoot.mk_surjective k
   have hr : resW hε (zOC hmax w.resgen) = AdjoinRoot.root (CPolynomial.toPoly w.μ) :=
-    resgen_value hε hmax (monic_of_checkIrrQ pc.μIrr) (T := max (w.M + 1) (w.ys.length + 1)) (by omega)
+    resgen_value hε hmax (monic_of_checkIrrQZ pc.μIrr) (T := max (w.M + 1) (w.ys.length + 1)) (by omega)
       w.resgen pc.resgen.1.1 pc.resgen.2
   refine ⟨Polynomial.eval₂ ((algebraMap ℚ[X] (OC C)).comp Polynomial.C) (zOC hmax w.resgen) p, ?_⟩
   rw [Polynomial.hom_eval₂, hr, ← AdjoinRoot.aeval_eq, Polynomial.aeval_def]
@@ -240,14 +240,14 @@ lemma resW_surjective : Function.Surjective (resW hε) := by
 include pc hmax in
 lemma placeW_inertiaDeg [(placeW hε).IsMaximal] [(placeW hε).LiesOver (Ideal.span {CPolynomial.toPoly π})] :
     (placeW hε).inertiaDeg ℚ[X] = w.μ.natDegree / π.natDegree := by
-  have hirr := irreducible_of_checkIrrQ _ _ pc.πIrr
+  have hirr := irreducible_of_checkIrrQZ _ _ _ pc.πIrr
   haveI hπmax : (Ideal.span {CPolynomial.toPoly π}).IsMaximal :=
     PrincipalIdealRing.isMaximal_of_irreducible hirr
   rw [Ideal.inertiaDeg_eq_of_isMaximal (Ideal.span {CPolynomial.toPoly π}) (placeW hε)]
   letI : Field (ℚ[X] ⧸ Ideal.span {CPolynomial.toPoly π}) := Ideal.Quotient.field _
   have hπ0 : resW hε (algebraMap ℚ[X] (OC C) (CPolynomial.toPoly π)) = 0 := by
     rw [RingHom.comp_apply, sigma_algebraMap, constantCoeff_rhoW pc.e_pos,
-      ev2_pi (monic_of_checkIrrQ pc.μIrr) pc.α_root]
+      ev2_pi (monic_of_checkIrrQZ pc.μIrr) pc.α_root]
   let ρb : (ℚ[X] ⧸ Ideal.span {CPolynomial.toPoly π}) →+* Kμ w.μ :=
     Ideal.Quotient.lift _ ((resW hε).comp (algebraMap ℚ[X] (OC C))) (fun a ha => by
       obtain ⟨b, rfl⟩ := Ideal.mem_span_singleton'.1 ha
@@ -274,7 +274,7 @@ lemma placeW_inertiaDeg [(placeW hε).IsMaximal] [(placeW hε).LiesOver (Ideal.s
     exact this
   have hK : Module.finrank ℚ (Kμ w.μ) = w.μ.natDegree := by
     rw [CPolynomial.natDegree_toPoly]
-    have := (AdjoinRoot.powerBasis (irreducible_of_checkIrrQ _ _ pc.μIrr).ne_zero).finrank
+    have := (AdjoinRoot.powerBasis (irreducible_of_checkIrrQZ _ _ _ pc.μIrr).ne_zero).finrank
     rw [AdjoinRoot.powerBasis_dim] at this
     convert this
   rw [hF, hK] at htower
@@ -305,7 +305,7 @@ theorem place_ideal_of_checkMaxAt {C : Curve} [Fact (Irreducible C.toPolyK)] (B 
       P.ramificationIdx (Polynomial ℚ) = w.e ∧
       P.inertiaDeg (Polynomial ℚ) = w.μ.natDegree / π.natDegree := by
   have pc := placeCheck_of h
-  haveI : Fact (Irreducible (CPolynomial.toPoly w.μ)) := ⟨irreducible_of_checkIrrQ _ _ pc.μIrr⟩
+  haveI : Fact (Irreducible (CPolynomial.toPoly w.μ)) := ⟨irreducible_of_checkIrrQZ _ _ _ pc.μIrr⟩
   obtain ⟨ε, hε⟩ := exists_expansion C B π w h
   haveI := placeW_isMaximal hε pc
   haveI := placeW_liesOver hε pc

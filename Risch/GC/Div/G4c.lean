@@ -78,9 +78,9 @@ theorem constField_of_checkFibre (B : OrderBasis) (mc : MaxCert) (hB : checkMax 
     ∃ q : ℚ, z = algebraMap ℚ (FF C) q := by
   obtain ⟨v, ε, hε, -, -, hbr, -⟩ := fibre_place B mc (checkMaxAt_of_checkMax hB) fw h i
   have pcw := placeCheck_of ((checkFibre_spec h).1 _ (List.get_mem _ i))
-  have : Fact (Irreducible (CPolynomial.toPoly (fw.places.get i).μ)) := ⟨irreducible_of_checkIrrQ _ _ pcw.μIrr⟩
+  have : Fact (Irreducible (CPolynomial.toPoly (fw.places.get i).μ)) := ⟨irreducible_of_checkIrrQZ _ _ _ pcw.μIrr⟩
   rw [CPolynomial.natDegree_toPoly] at hdeg
-  exact constField_eq_rat C (.inl v) (rational_of_deg_one (monic_of_checkIrrQ pcw.μIrr) hdeg hε v hbr) z hz
+  exact constField_eq_rat C (.inl v) (rational_of_deg_one (monic_of_checkIrrQZ pcw.μIrr) hdeg hε v hbr) z hz
 
 /-- **D-S12 (G4c).** The certificate form at infinity: the fibre at infinity, checked against a basis
 checked by `checkMaxAt` on `C.atInf`, with a witnessed place of residue degree 1. -/
@@ -93,8 +93,8 @@ theorem constField_of_checkFibre_inf (Bi : OrderBasis) (mci : MaxCert)
   have hX : algebraMap (Polynomial ℚ) (OC C.atInf) Polynomial.X ∈ v.asIdeal := by
     rwa [hπ, pX, CPolynomial.X_toPoly] at hmem
   have pcw := placeCheck_of ((checkFibre_spec h).1 _ (List.get_mem _ i))
-  have : Fact (Irreducible (CPolynomial.toPoly (fw.places.get i).μ)) := ⟨irreducible_of_checkIrrQ _ _ pcw.μIrr⟩
+  have : Fact (Irreducible (CPolynomial.toPoly (fw.places.get i).μ)) := ⟨irreducible_of_checkIrrQZ _ _ _ pcw.μIrr⟩
   rw [CPolynomial.natDegree_toPoly] at hdeg
-  exact constField_eq_rat C (.inr ⟨v, hX⟩) (rational_of_deg_one (monic_of_checkIrrQ pcw.μIrr) hdeg hε v hbr) z hz
+  exact constField_eq_rat C (.inr ⟨v, hX⟩) (rational_of_deg_one (monic_of_checkIrrQZ pcw.μIrr) hdeg hε v hbr) z hz
 
 end Risch.GC

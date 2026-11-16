@@ -137,7 +137,7 @@ theorem localData_fin (hmax : checkMaxAt C B mc = true) (fw : FibreW) (hfw : che
   have pc : ∀ i : Fin fw.places.length, PlaceCheck C B fw.π (fw.places.get i) :=
     fun i => placeCheck_of ((checkFibre_spec hfw).1 _ (List.get_mem _ i))
   have hμm : ∀ i : Fin fw.places.length, (CPolynomial.toPoly (fw.places.get i).μ).Monic :=
-    fun i => monic_of_checkIrrQ (pc i).μIrr
+    fun i => monic_of_checkIrrQZ (pc i).μIrr
   have hzip : ∀ i : Fin fw.places.length, (fw.places.get i, ms.getD i 0) ∈ fw.places.zip ms := by
     intro i
     have hi : (i : ℕ) < ms.length := by rw [hlen]; exact i.2
@@ -184,7 +184,7 @@ theorem localData_fin (hmax : checkMaxAt C B mc = true) (fw : FibreW) (hfw : che
       simp at h2; omega
     obtain ⟨w0, hw0⟩ := List.exists_mem_of_ne_nil _ hne
     have pc0 := placeCheck_of ((checkFibre_spec hfw).1 w0 hw0)
-    have hπirr := irreducible_of_checkIrrQ _ _ pc0.πIrr
+    have hπirr := irreducible_of_checkIrrQZ _ _ _ pc0.πIrr
     have hdπ : (CPolynomial.toPoly fw.π).natDegree = d := by rw [hd_def, CPolynomial.natDegree_toPoly]
     have hd : 0 < d := by rw [← hdπ]; exact Irreducible.natDegree_pos hπirr
     have hdeg' : ∀ j, (c j).natDegree < d := by

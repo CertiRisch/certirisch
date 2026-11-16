@@ -518,6 +518,7 @@ import Risch.NLM.DescentC
 import Risch.NLM.Model
 import Risch.NLM.Tower
 import Risch.NLM.SoundNE
+import Risch.Route.Run4
 import Risch.GC.Defs
 import Risch.GC.Irreducible
 import Risch.GC.Round2
@@ -525,6 +526,18 @@ import Risch.GC.OrderGlue
 import Risch.GC.Maximal
 import Risch.GC.Infinity
 import Risch.GC.Places.Defs
+import Risch.NumField.Defs
+import Risch.NumField.Hensel
+import Risch.NumField.Bridges
+import Risch.NumField.SubSums
+import Risch.NumField.RemMonic
+import Risch.NumField.Subset
+import Risch.NumField.Scale
+import Risch.NumField.Patterns
+import Risch.NumField.Candidate
+import Risch.NumField.Irreducible
+import Risch.NumField.PlaceIrr
+import Risch.NumField.PlaceCheck
 import Risch.GC.Places.Hensel
 import Risch.GC.Places.Series
 import Risch.GC.Places.Expansion
