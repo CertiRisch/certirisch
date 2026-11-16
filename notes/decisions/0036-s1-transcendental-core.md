@@ -201,7 +201,7 @@ precise):
 
 | # | name | for | status |
 |---|---|---|---|
-| S13 | `MonoStep.extends` (with `hreg : s.Regular`) | — | goal (from ADR 0005's `MO`; `exists_realization`) |
+| S13 | `MonoStep.extends` (with `hreg : s.Regular`) | — | **moved** (lead, 2026-11-16; §12.4): with `MonoKind.general`, to the first stage that needs extension over an abstract level (S3/S5); not in the library until then |
 | S21 | `realization_real_inverse` | — | **proved** (`rfl`) |
 | S22 | `exists_towerMono` | — | goal (log case: `logMono`, built) |
 | — | `MonoStep.not_regular`, `Real.map`, `pld_okComplete` | — | **proved** |
@@ -606,7 +606,7 @@ implementation at M3:
 | milestone | content | estimate (Lean lines) |
 |---|---|---|
 | **M0** | ADR 0034's build: D1–D10, D12, D13, S1–S10, S15–S20 into `Risch/Spec/`, **linter warnings cleaned** (about 59 in the draft), `Test/Spec*.lean` | 900–1,400 |
-| **M1** | E1–E3 into `Risch/Spec/Tower/`: D11, towers as levels, the classes; S21, S22, S13; the E2c controls; sanity tests, including the "Pess holds" cases (§7.6) | 800–1,500 |
+| **M1** | E1–E3 into `Risch/Spec/Tower/`: D11, towers as levels, the classes; S21, S22 (S13 moved, §12.4); the E2c controls; E8, E9; sanity tests, including the "Pess holds" cases (§7.6) | 800–1,500 |
 | **M2** | the trees and `Refines` for the P11b bodies, **2.0–2.2× each body's existing spec** (table below; review L3); **`coreG` first** | 2,450–2,700 (stop above 2,700, cumulative) |
 | **M3** | `p11bLevel : P11bLevel`: `ImplSound`/`ImplExact`/`ImplDecides` per implementation from the existing step lemmas; `step_qlog` from the site lemmas; `refines` composed from M2; the end-to-end path test | 1,100–2,100 |
 | **M4** | S23, S24, S26 (S25 is proved); S27 only if wanted | 900–1,800 |
@@ -728,6 +728,25 @@ The lead's instructions on it: §1.3.
 
 No other definition changed. New lemmas: `rdeCoeff_qlog`, `not_isLogDerivRadical_D_x0`, `expMono_regular`,
 `expx_mono_regular`, `expx1_mono_irregular`, `semantic_no_not_ok`, E9.
+
+### 12.4 The lead's decisions during the build (2026-11-16)
+
+> S13: move it, with the general kind, to the first stage that needs extension over an abstract
+> level (S3/S5); record the move in ADR 0036 and keep it out of the library until then. §12.3's
+> three follow-on edits are covered by the E3 and L1 sign-offs. Continue M1, then the milestone
+> gates.
+
+- **S13 (`MonoStep.extends`) moves**, with `MonoKind.general`'s sign-off, to the first stage that
+  needs extension of a realization over an abstract level (S3/S5).
+  - **Why:** for an abstract level and an arbitrary realization, its proof needs a descent ("regular
+    over `k` ⟹ no new constants over `C·k`") that the library has only for towers (`MO`), and its
+    statement covers the deferred `general` kind.
+  - **Nothing in S1 uses it:** S23–S28 work with `towerLev` and v1's `Realization` (S21).
+  - **It stays in Appendix A as a goal.** It is not moved into the library (no `sorry` on `main`).
+- **§12.3's three follow-on edits** (`rdeCoeff`, `spec`'s continuation and `libKind`'s `rde`
+  case, and `step_qlog`'s `Checked σ`) are covered by the E3 and L1 sign-offs.
+- **S22 (`exists_towerMono`) is proved at M1** by case split into `logMono` and `expMono` (standard
+  axioms).
 
 ## Appendix A: `Draft.lean`
 
