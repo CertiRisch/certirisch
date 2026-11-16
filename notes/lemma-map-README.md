@@ -43,7 +43,7 @@ lemma is not here, it is either infrastructure or it is missing.
 6. **IDs (lead, 2026-11-16).** A new row's ID is `RISCH-<ADR>-<k>`: `<ADR>` the four-digit number
    of the ADR it serves (an existing `notes/decisions/<ADR>-*.md`), `<k>` = 1, 2, … within that
    ADR, chosen by the ADR's own session (e.g. `RISCH-0030-7`). Different ADRs cannot collide, and
-   a repeated ID is an error. Existing IDs (`RISCH-1` … `RISCH-174`, `INF-`, `DA-`, `MON-`,
+   a repeated ID is an error. Existing IDs (`RISCH-1` … `RISCH-184`, the `LEGACY_MAX` in `scripts/check_lemma_map.py`; `INF-`, `DA-`, `MON-`,
    `TOW-`, `LIO-`, `RAT-`, `CERT-`, `EX-`) are unchanged and stay valid; a new plain `RISCH-n` is
    refused. `→ ID` references accept both forms.
 7. **The map is tables only**, merged with git's `union` driver (`.gitattributes`): two branches

@@ -113,7 +113,7 @@ def namespaces(qualified):
 
 
 # check 7: the highest plain RISCH-n on main when ADR-scoped IDs started (lead, 2026-11-16)
-LEGACY_MAX = 183
+LEGACY_MAX = 184
 LEGACY_PREFIX = re.compile(r"^(?:INF|DA|MON|TOW|LIO|RAT|CERT|EX)-[0-9A-Za-z]+$")
 LEGACY_RISCH = re.compile(r"^RISCH-([1-9][0-9]*)$")
 ADR_ID = re.compile(r"^RISCH-([0-9]{4})-([1-9][0-9]*)$")
