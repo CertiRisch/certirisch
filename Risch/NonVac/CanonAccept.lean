@@ -874,14 +874,13 @@ end Walk
 
 /-! ## `canon_accepts` -/
 
-/-- **The canonical certificate is accepted (ADR 0030 F7, stage R2)** on every input in the routes'
-class whose source checks pass: route `g0`, `n = 2`, the curve checked, the source split into
-`A + B·y` (`checkSrcH`). -/
-theorem canon_accepts {e : Expr} {p : XYProblem} (hp : toXY e = some p) (hk : p.kind = .g0)
-    (hn : p.n = 2) (s : HypStored) {c : HypCert} (hc : checkCurve (p.toHyp s) c = true)
+/-- **The core of `canon_accepts` (ADR 0030 amendment S7d, stage N1).** What the walk needs of the
+curve: the radicand's value is nonzero and not a constant. On the routes' class whose source check
+passes, the canonical certificate is accepted. -/
+theorem canon_accepts_of {e : Expr} {p : XYProblem} (hp : toXY e = some p) (hk : p.kind = .g0)
+    (hn : p.n = 2) (hP : p.a ≠ 0) (hD : Tower.base.D p.a ≠ 0) (s : HypStored)
     (hs : checkSrcH (p.toHyp s) = true) : modelCheck e (canonCert e) = true := by
-  have hP := P_ne_zero hc
-  have hdeg := D_P_ne_zero hc
+  have hdeg := hD
   -- the routed problem, route `g0`
   unfold toXY at hp
   rcases hr : radicand e with _ | _ | ⟨a, n⟩
@@ -949,8 +948,19 @@ theorem canon_accepts {e : Expr} {p : XYProblem} (hp : toXY e = some p) (hk : p.
     unfold canonCert; rw [hr]; simp only [hfp, hfs, hc₁]
   have hreg : regularB (T1 av hP') = true := (regularB_iff _).mpr (regular_T1 av hP' hdeg)
   unfold modelCheck modelCheckE
-  simp only [hcert, canon_walk S F, bind, Except.bind, stv_len, ne_eq, not_true_eq_false,
-    if_false, hreg, Bool.not_true, Bool.false_eq_true, pure, Except.pure]
+  simp only [hcert, canon_walk S F, bind, Except.bind, ne_eq, ite_false, hreg, Bool.not_true,
+    Bool.false_eq_true, pure, Except.pure]
   simp [List.length_map, List.length_range]
+
+/-- **The canonical certificate is accepted (ADR 0030 F7, stage R2)** on every input in the routes'
+class whose source checks pass: route `g0`, `n = 2`, the curve checked, the source split into
+`A + B·y` (`checkSrcH`). A corollary of `canon_accepts_of` (S7d). -/
+theorem canon_accepts {e : Expr} {p : XYProblem} (hp : toXY e = some p) (hk : p.kind = .g0)
+    (hn : p.n = 2) (s : HypStored) {c : HypCert} (hc : checkCurve (p.toHyp s) c = true)
+    (hs : checkSrcH (p.toHyp s) = true) : modelCheck e (canonCert e) = true := by
+  have hP : p.a ≠ 0 := P_ne_zero hc
+  have hD := D_P_ne_zero hc
+  rw [show (p.toHyp s).P = p.a from rfl] at hD
+  exact canon_accepts_of hp hk hn hP hD s hs
 
 end Risch.NonVac

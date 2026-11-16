@@ -35,9 +35,17 @@ followed; the hook guards against slips, not against deliberate evasion.
 import json
 import re
 import sys
+from pathlib import Path
+
+# which copy is running (lead, 2026-11-15: the message names it): the user-level copy that
+# scripts/hooks/install_user_hook.py installs in ~/.claude/hooks/, or the project-level script
+_HERE = Path(__file__).resolve()
+SOURCE = (f"the user-level hook {_HERE} (a copy of main's scripts/hooks/no_pattern_kill.py)"
+          if _HERE.parent.name == "hooks" and _HERE.parent.parent.name == ".claude"
+          else f"the project-level hook {_HERE}")
 
 MESSAGE = (
-    "Blocked by the project hook scripts/hooks/no_pattern_kill.py: CLAUDE.md rule 11 forbids "
+    "Blocked by " + SOURCE + ": CLAUDE.md rule 11 forbids "
     "killing processes by pattern ({rule}). Kill only by PID, and only processes this session "
     "started: take the PID from the tool that started the process (a background task's own PID, "
     "`$!`), check it with `ps -o pid,args -p <PID>`, then run `kill <PID>` as its own command. "
@@ -46,7 +54,7 @@ MESSAGE = (
 )
 
 MESSAGE_R5 = (
-    "Blocked by the hook no_pattern_kill.py (R5): CLAUDE.md rule 13 forbids `git checkout` or "
+    "Blocked by " + SOURCE + " (R5): CLAUDE.md rule 13 forbids `git checkout` or "
     "`git switch` to another commit in a branch's worktree (it moves the branch's HEAD or "
     "overwrites and stages files; three sessions slipped on this on 2026-11-14). To inspect "
     "another commit use `git show <rev>:<path>`, `git diff <rev> -- <path>`, or a separate "
@@ -155,7 +163,7 @@ def main():
             raise ValueError("tool_input.command is not a string")
         found = violations(cmd)
     except Exception as e:  # fail closed
-        print(f"Blocked by scripts/hooks/no_pattern_kill.py: could not check the command ({e}).",
+        print(f"Blocked by {SOURCE}: could not check the command ({e}).",
               file=sys.stderr)
         sys.exit(2)
     if found:
