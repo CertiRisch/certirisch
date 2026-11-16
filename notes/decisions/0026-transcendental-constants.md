@@ -514,6 +514,7 @@ green there, exit 0).
 | `~/venvs/risch/bin/python -I ~/scratch/adr26/producer.py <11 ids>` | 11 entry files (`~/scratch/adr26/final/`) |
 | `~/scratch/adr26/final/run1.sh <id>` (×11, one per gate-lock hold) | the corpus table above (`~/scratch/adr26/final/summary.txt`) |
 | `~/scratch/adr26/long/long1.sh R-exp-1063` (outside the lock, `nice 19`, 3600 s) | over 3600 s (on the draft before `visitOrderC`; no rational logs in R-exp-1063, so its build path is the same) |
+| after merging `origin/main` (2026-11-16; ADRs 0027–0033 landed, none touching `Risch/Build/`, `Risch/Tower/Level.lean`, `Risch/Structure/Check.lean`): `lake build Risch.Build.Builder Risch.Build.Parse`, then Draft + Tests | build ok (2948 jobs); 63 `#guard`s pass, 36.2 s, 3.51 GB |
 | reservation: `flock ~/scratch/ci-local/lock timeout 900 ~/scratch/spike-ia/reserve.sh` | `44f2b50` on `main`; `docs_only.sh`: `docs-only` |
 
 Timings are of interpreted runs, under the lock except the long run, with other sessions' work on
