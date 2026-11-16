@@ -1,49 +1,6 @@
-# Lemma map: paper → Lean
-
-**Status:** maintained; reconciled 2026-11-03 for the v0.5 review (P10c done: every statement
-of ADR 0005 Appendix I v2 and the headlines `risch_correct_logTower`,
-`risch_ne_unknown_of_logTower` are proved, rows RISCH-62–RISCH-74). Rows replaced by later work
-are marked `superseded` with what replaced them (rule 4: never deleted). Created 2026-10-29.
-**Purpose:** every mathematical ingredient in `PLAN.md` gets one row. The map
-is the contract between the informal literature and the Lean development: if a
-lemma is not here, it is either infrastructure or it is missing.
-
-**Status vocabulary**
-
-| Code | Meaning |
-|---|---|
-| `todo` | identified, not started |
-| `wip` | Lean statement exists, proof incomplete |
-| `proved` | compiles with no `sorry`, axiom-audited |
-| `mathlib` | already available in Mathlib (record the exact name) |
-| `blocked` | needs a design decision or upstream change |
-| `partial` | part of the statement is proved (the row says which part) |
-| `superseded` | replaced by later work; the row names what replaced it (`→ ID` of a `proved` row, or an audited declaration) |
-| `drop` | decided not to formalize (record why) |
-
-**Rules**
-
-1. The *Lean name* column is authoritative once a declaration exists. Before
-   that it is the planned name and may change.
-2. Do not fill in a Mathlib name from memory. Check it with `#check` or
-   `loogle` and paste the real signature.
-3. A source locator is a section or theorem label, not a page number, unless
-   the numbering has been confirmed against the PDF.
-4. New rows are added when a proof needs a lemma that is not already listed;
-   rows are never silently deleted.
-5. `scripts/check_lemma_map.py` checks every `proved` and `superseded` row, requires a `proved`
-   row for each headline theorem (`risch_sound`, `risch_correct_logTower`,
-   `risch_ne_unknown_of_logTower`, `risch_correct`, every `theorem` in `Risch/Examples/`),
-   requires a `proved` row for the lemma behind every statement of a signed-off statements file
-   (`Test/*Statements.lean`; exemptions with reasons in the script), rejects an ID used by more
-   than one row, and warns when a `todo` row's planned name already exists. IDs are taken in
-   order (next free `RISCH-n` on `main`); when a merge finds yours taken, renumber yours.
-
----
+# Lemma map: paper → Lean (tables only; status, rules and notes: notes/lemma-map-README.md)
 
 ## 0. Infrastructure and Mathlib prerequisites
-
-Citation key: **Bronstein SI-I** = Bronstein, *Symbolic Integration I*, 2nd ed. (Springer, 2005); page numbers are the book's printed pages (local copy, see `sources/SOURCES.md`).
 
 | ID | Statement | Source | Lean name | Status |
 |---|---|---|---|---|
@@ -60,8 +17,6 @@ Citation key: **Bronstein SI-I** = Bronstein, *Symbolic Integration I*, 2nd ed. 
 | INF-8 | `IntermediateField` and `Algebra` towers | Mathlib | `IntermediateField`, `Algebra` | `mathlib` |
 | INF-9 | Resultants and subresultants | Mathlib | `Polynomial.resultant` | `mathlib` |
 
----
-
 ## 1. Differential algebra (`Risch/DifferentialAlgebra/`)
 
 | ID | Statement | Source | Lean name | Status |
@@ -74,8 +29,6 @@ Citation key: **Bronstein SI-I** = Bronstein, *Symbolic Integration I*, 2nd ed. 
 | DA-5 | Constants of `K(x)` with `D x = 1` are `C` | elementary; no proof located in `sources/` (Rosenlicht §2, p.965, only defines constants) | planned name constants_rational, not created. Model form: `Risch.modelNoNewConstants_of_primitive` with `a = 1` (`1` is not a derivative in `K` when `D = 0`); on towers `Risch.IsRegularTower.base` (the constants of `ℚ(x)` are `ℚ`) | `superseded` → MON-6; → TOW-5 |
 | DA-6 | A primitive monomial with `D t = 0` is constant | immediate from the definition of constant (Bronstein SI-I Def. 3.1.1, p.75); the real criterion is Bronstein SI-I Thm 5.1.1, p.130 | `Risch.primitive_const` | `todo` |
 | DA-7 | If `t` is a regular hyperexponential monomial over `K` (MON-4), then `D t / t ≠ D u / u` for every `u ∈ K*` (otherwise `t/u` is a constant of `K(t)`, so lies in `K` by regularity, and `t ∈ K` contradicts transcendence) | Bronstein SI-I Thm 5.1.2 converse, case `n = 1`, p.130; `t/u` constant: Lemma 5.12.1, p.178 (case n = m = 1) | `Risch.IsRegular.hyperexp_logDeriv_ne` | `todo` |
-
----
 
 ## 2. Monomials and towers (`Risch/DifferentialAlgebra/`)
 
@@ -110,8 +63,6 @@ Citation key: **Bronstein SI-I** = Bronstein, *Symbolic Integration I*, 2nd ed. 
 | TOW-4 | Every element of a tower is a rational function in the top generator | field theory | planned name Tower.top_surjective, not created: by construction `Lvl (n + 1)` is `Frac (Lvl n)` (S11, `rfl`), the reduced rational functions over the level below | `superseded` → TOW-5 |
 | TOW-5 | Executable transcendental towers: steps `log u` (`u ≠ 0`) and `exp b`; levels `Lvl (n + 1) = Frac (Lvl n)`; the derivation; regularity (constants rational); the models `MO C n` over an algebraically closed `C` (constants `C` on regular towers) and realizations | design (ADR 0005 S10–S13, P2–P3) | `Risch.Tower`, `Risch.Lvl`, `Risch.Tower.D`, `Risch.IsRegularTower`, `Risch.IsRegularTower.base`, `Risch.MO_constants`, `Risch.exists_realization` | `proved` |
 
----
-
 ## 3. Liouville's theorem (`Risch/DifferentialAlgebra/Liouville.lean`)
 
 | ID | Statement | Source | Lean name | Status |
@@ -129,14 +80,6 @@ Citation key: **Bronstein SI-I** = Bronstein, *Symbolic Integration I*, 2nd ed. 
 | LIO-5 | Corollary: `f ∈ K` is elementary iff it has a Liouville form in `K` (characteristic 0, same-constants meaning) | Rosenlicht 1972 §5, p.968 | `Risch.elementary_iff_liouville_form` (H4 and H8) | `proved` |
 | LIO-6 | Corollary: a nonzero residue forces a logarithm | Risch 1969 §1, pp.169–170 (part (c) and the proof of Liouville's theorem); Bronstein tutorial §3.4, pp.24–25 | `Risch.residue_forces_log` | `todo` |
 | LIO-7 | No new constants in a regular tower (needed by LIO-3) | Risch 1969 §1, p.168 (definition of monomial); Rosenlicht §5, p.968 takes it as a hypothesis | planned name Tower.constants_eq (shared with TOW-3), not created; a hypothesis of the headlines (`Risch.IsRegularTower`), used in the models through `Risch.MO_constants` | `superseded` → TOW-5 |
-
-**Notes.** LIO-3 is the load-bearing theorem of the whole project. Rosenlicht's
-proof is the model: reduce to a simple tower, use the fact that a derivation on
-a purely transcendental extension is determined by its value on the generator,
-and compare principal parts. The algebraic-closedness hypothesis on `C` is not
-cosmetic; see `notes/formal-spec.md` §3.3.
-
----
 
 ## 4. Rational integration (`Risch/Rational/`)
 
@@ -178,8 +121,6 @@ cosmetic; see `notes/formal-spec.md` §3.3.
 | RAT-9b | Completeness of RAT-8 in the provable form: if `logResultant f` splits over `ℚ`, `integrateRational f` returns `integral`; with RAT-9 and RAT-9a, `integral` is returned exactly when `logResultant f` splits (ADR 0003 §5 exit criterion, revised 2026-10-29). Not Thm 2.4.1(i) (roots of `R` are the residues), which is Phase 2 task 12 | composition | `Risch.integrateRational_complete`, `Risch.logResultant_splits_of_integral`, `Risch.integrateRational_integral_iff`; tests `Test/Complete.lean` | `proved` |
 | RAT-10 | Certificate checker for rational integrals: `checkIntegral f c = true` iff `f = v′ + Σ cᵢ·Gᵢ′/Gᵢ` in `K(x)` with every `Gᵢ ≠ 0` (ADR 0003 §6, task 7) | design | `Risch.IntegralCert`, `Risch.checkIntegral` (definitions approved 2026-10-29), `Risch.checkIntegral_sound`, `Risch.checkIntegral_complete`; tests in `Test/Checker.lean` | `proved` |
 | RAT-11 | Transport `ℚ(x) → C(x)`: the coefficient map along `φ : K →+* L` commutes with `d/dx` (hence with `′` and `logDeriv`); an `integral` answer of `integrateRational` is a Liouville-form identity in `C(x)` for every `C` of characteristic 0 with the trivial derivation, in particular `AlgebraicClosure ℚ` (ADR 0002, ADR 0003 §2, task 10) | design | `Risch.ratFuncMap`, `Risch.ratDeriv_ratFuncMap`, `Risch.integrateRational_integral_map`, `Risch.integrateRational_integral_algebraicClosure` | `proved` |
-
----
 
 ## 5. Transcendental Risch (`Risch/Risch/`)
 
@@ -369,13 +310,6 @@ cosmetic; see `notes/formal-spec.md` §3.3.
 | RISCH-182 | **ADR 0033 N1: the Zassenhaus-style irreducibility certificate** (signed off 2026-11-15; checked verbatim by `Test/Adr33Statements.lean`): a monic `m ∈ ℚ[z]` accepted by `checkIrrZ` (multi-prime degree patterns, Rabin witnesses, and recombination at one lifted prime under the Mignotte bound) is irreducible; the stages: scaling and Gauss, degree patterns, Hensel uniqueness by coprimality, coprimality lifting along a nilpotent kernel, Mignotte for monic integer factors, the lifted factor is a candidate, the remainder by a monic polynomial | design (ADR 0033); Zassenhaus's method and Rabin's test are standard (*unverified as cited*); the Mignotte bound is Mathlib's (`Polynomial.norm_coeff_le_choose_mul_mahlerMeasure_of_one_le_mahlerMeasure`, `Polynomial.mahlerMeasure_le_sqrt_sum_sq_norm_coeff`) | `Risch.NumField.irreducible_of_checkIrrZ`, `Risch.NumField.exists_int_factor`, `Risch.NumField.natDegree_mem_subSums`, `Risch.NumField.hensel_unique`, `Risch.NumField.isCoprime_of_map`, `Risch.NumField.mignotte_int`, `Risch.NumField.eq_candidate`, `Risch.NumField.remMonic_eq_zero_iff` | `proved` (ADR 0033 N1) |
 | RISCH-183 | **ADR 0033 N3 / ADR 0025 Amendment 2: `checkIrrZ` beside `checkIrrQ` in the place check** (signed off 2026-11-15; checked verbatim by `Test/Adr33Statements.lean`): `checkIrrQZ` gives irreducibility; with no `ZCert` it is `checkIrrQ`; a passing `checkPlace` certifies `π` and `μ` irreducible | design (ADR 0033, ADR 0025 Amendment 2) | `Risch.GC.irreducible_of_checkIrrQZ`, `Risch.GC.checkIrrQZ_none`, `Risch.GC.checkPlace_irr` | `proved` (ADR 0033 N3) |
 
-**Dependency order.** RISCH-5 is the recursion point: solving the RDE in `K`
-may itself require integration in `K`, so the termination proof must be
-structured by tower height, not by a naive recursive call. This is the main
-proof-engineering risk in Phase 3.
-
----
-
 ## 6. Certificates (`Risch/Certificate/`)
 
 | ID | Statement | Source | Lean name | Status |
@@ -385,8 +319,6 @@ proof-engineering risk in Phase 3.
 | CERT-3 | Checker is total and decidable | design | planned name check, not created: `Risch.checkTowerIntegral` and `Risch.checkIntegral` are `Bool`-valued functions, total by construction | `superseded` → RISCH-57; → RAT-10 |
 | CERT-4 | **Soundness:** `check c = true →` the corresponding mathematical statement | design | planned name check_sound, not created: `Risch.checkTowerIntegral_sound_gen` (every model or realization), `Risch.checkIntegral_sound` | `superseded` → RISCH-57; → RAT-10 |
 | CERT-5 | Checker size and axiom audit documented | design | — | `todo` |
-
----
 
 ## 7. Headline examples (`Risch/Examples/`)
 
@@ -401,43 +333,3 @@ proof-engineering risk in Phase 3.
 | EX-7 | `2x/(x² − 2) = logDeriv (x² − 2)` in `ℚ(x)`, i.e. `∫ 2x/(x² − 2) = log(x² − 2)` (statement signed off 2026-10-29) | ADR 0003 §6 toy example | `Risch.RationalExamples.integral_two_x_div` (`Risch/Examples/Positive.lean`) | `proved` |
 | EX-8 | `1/(x³ + x) = logDeriv x − ½ logDeriv (x² + 1)` (corpus B-2.1.3; signed off 2026-10-29) | Bronstein SI-I (2.2), p.37 (Example 2.1.1); the corpus's Example 2.1.3, p.38, integrates the same `f` over `ℚ(√−1)`; checked against the page images | `Risch.RationalExamples.integral_B_2_1_3` | `proved` |
 | EX-9 | `36/(x⁵ − 2x⁴ − 2x³ + 4x² + x − 2) = ((12x + 6)/(x² − 1))′ + 4 logDeriv (x − 2) − 4 logDeriv (x + 1)` (corpus B-2.5.2; signed off 2026-10-29) | Bronstein SI-I Example 2.5.2, p.53, (2.9), with the roots `α = ±4` of `α² − 16` expanded; checked against the page image | `Risch.RationalExamples.integral_B_2_5_2` | `proved` |
-
----
-
-## 8. Open mapping questions
-
-These are not lemmas yet; they are places where the literature and the Lean
-development may not line up.
-
-1. **Risch 1969 numbering.** The theorem numbers in the 1969 paper are being
-   used from memory in this template. Confirm each locator against the PDF
-   before marking a row `proved`. *Status 2026-11-03:* the rows that cite Risch 1969 (MON-3, MON-4,
-   TOW-2, TOW-3, LIO-6, LIO-7, RISCH-1–RISCH-3, RISCH-5) give section and page locators, and no `proved`
-   row rests on Risch 1969 alone (each also cites Bronstein or Rosenlicht). Whether every
-   locator was checked against the PDF is not recorded; open until re-checked.
-2. **Rosenlicht's regularity.** Rosenlicht works with a slightly different
-   notion of elementary extension than Bronstein. The two must be proved
-   equivalent, or the project must pick one and state the other as a theorem.
-   *Addressed (Phase 2):* the project fixes one definition (`IsElementaryOver`,
-   `HasElementaryIntegral`; formal-spec §3.1–§3.2; TOW-1) and proves Liouville's theorem
-   (LIO-3b, LIO-3c, following Rosenlicht's argument) and its converse (LIO-4) for it, plus the
-   any-constants variant (LIO-9). No equivalence with Rosenlicht's own notion is stated; not
-   needed so far.
-3. **Algebraic-closed constants.** LIO-3 assumes `C` algebraically closed.
-   The executable algorithm over `ℚ` does not. The bridge is a separate
-   lemma: residues algebraic over `ℚ` can be adjoined in a finite extension.
-   *Resolved (ADR 0005):* the algorithm runs over `ℚ` and its answers are stated in
-   the models `MO C n` and in every realization over an algebraically closed `C` of
-   characteristic 0 (TOW-5, RISCH-25, RISCH-58, RISCH-74); algebraic residues appear only as
-   root sums over `ℚ`-polynomials (S14′, RISCH-57), so no extension is adjoined.
-4. **Tower representation.** `IntermediateField` towers are mathematically
-   clean but awkward to recurse on. If TOW-4 and RISCH-8 fight the
-   representation, switch to a bundled structure and record the change here.
-   *Resolved (ADR 0005 S10–S11):* the algorithm uses the inductive `Tower n` with
-   `Lvl (n + 1) = Frac (Lvl n)` (TOW-5); `IntermediateField` towers stay in the Liouville
-   development (TOW-1), connected by realizations (S12).
-5. **The "unknown" case.** RISCH-11 is a theorem about the advertised class,
-   not about all inputs. The exact class must be written down before the
-   theorem can be stated. *Resolved for log towers (ADR 0005 D7, Q1, Q3; P0):* regular log
-   towers, `risch_ne_unknown_of_logTower` (RISCH-74). *Open for exp towers:* `unknown` only when
-   the §7.3 parametric logarithmic derivative heuristic fails (`risch_unknown_spec`, P11).
