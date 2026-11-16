@@ -104,4 +104,53 @@ theorem GReal.Q_decomp [Fact (Irreducible inp.C.toPolyK)] (c : GCert) (hc : chec
   refine Finset.sum_congr rfl fun k _ => ?_
   rw [haev, Finset.sum_mul]
 
+/-- **GI-S5 (GI4), the bound.** An antiderivative of `r` lies in `Ck + span_Ck {xⁱ vⱼ}`, the span of
+ADR 0029's certified basis of `L(D∞)` for the `D∞` the run computes. -/
+theorem antideriv_bound (R : GReal inp Ck L) (c : GCert) (hc : checkCurveG inp c = true)
+    (hh : checkHerm inp.C c.B c.dw c.g c.hw = true) (hn : checkNil inp.C c.mc c.hw.r c.k c.Q = true)
+    (mD : Mults) (hD : dInf inp.C c = some mD) (hl : checkL inp.C c.B c.mc c.Bi c.mci c.s mD c.lc = true)
+    (v : L) (hv : v′ = R.eVal c.B c.hw.r) :
+    ∃ (a : Ck) (cs : ℕ × ℕ → Ck), v = algebraMap Ck L a +
+      ((gIdx inp.C.n c.lc).map fun ji => algebraMap Ck L (cs ji) * R.eVal c.B (wElt inp.C.n c.s c.lc ji)).sum := by
+  classical
+  letI : Fact (Irreducible inp.C.toPolyK) := ⟨checkCurveG_irr hc⟩
+  have hvN : ∀ p : DPlace Ck L, NN (p.φ R.x) → NN (p.φ v) := fun p hx => R.NN_v_finite c hc hh hn hv p hx
+  obtain ⟨N, P, hP⟩ := R.poly_coords c hc v hvN
+  obtain ⟨m, γ, num, hγ, hvz⟩ := R.Q_decomp c hc hP
+  have sp := checkL_spec inp.C c.B c.mc c.Bi c.mci c.s mD c.lc hl
+  obtain ⟨Dv, hDf, hL, -⟩ := L_basis inp.C c.B c.mc c.Bi c.mci c.s mD c.lc hl
+  set z : Fin m → FF inp.C := fun s => (num s).1 / algebraMap (Polynomial ℚ) (FF inp.C) (Hπ c.s.fins ^ N)
+  have hz := R.z_mem_LSpace c hc hh hn hD sp.mults Dv hDf hv γ hγ z hvz num N (fun s => rfl)
+  have hspan : ∀ s, ∃ f : LIdx inp.C c.lc → ℚ, ∑ ji, f ji • basisL inp.C c.B c.s c.lc ji = z s := fun s =>
+    (Submodule.mem_span_range_iff_exists_fun ℚ).1 (by
+      have := hz s; rw [hL] at this; exact this)
+  choose f hf using hspan
+  set cs : ℕ × ℕ → Ck := fun ji =>
+    if h : ji.1 < inp.C.n ∧ ji.2 < (c.lc.d.getD ji.1 0 + 1).toNat then
+      ∑ s, (f s ⟨⟨ji.1, h.1⟩, ⟨ji.2, h.2⟩⟩ : Ck) * γ s else 0
+  refine ⟨0, cs, ?_⟩
+  rw [map_zero, zero_add]
+  -- the right side as a sum over `LIdx`
+  have hrhs : ((gIdx inp.C.n c.lc).map fun ji =>
+      algebraMap Ck L (cs ji) * R.eVal c.B (wElt inp.C.n c.s c.lc ji)).sum =
+      ∑ ji : LIdx inp.C c.lc, algebraMap Ck L (∑ s, (f s ji : Ck) * γ s) *
+        R.toFF (basisL inp.C c.B c.s c.lc ji) := by
+    rw [gIdx, List.map_flatMap, list_sum_flatMap_range, ← Fin.sum_univ_eq_sum_range,
+      Fintype.sum_sigma]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    rw [List.map_map, GC.list_sum_range, ← Fin.sum_univ_eq_sum_range]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    simp only [Function.comp_apply, cs, dif_pos (And.intro j.2 i.2)]
+    rw [R.eVal_wElt c j i]
+    rfl
+  rw [hrhs, hvz]
+  simp only [z] at hf
+  simp only [← hf, map_sum, map_zsmul, Finset.mul_sum]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun ji _ => ?_
+  rw [Finset.sum_mul]
+  refine Finset.sum_congr rfl fun s _ => ?_
+  rw [Rat.smul_def, map_mul, map_ratCast, map_mul, map_ratCast]
+  ring
+
 end Risch.GCInt
