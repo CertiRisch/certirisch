@@ -304,7 +304,7 @@ def rischGC (prod : GInput → GCert) (inp : GInput) : GResult inp :=
 /-! ## GI-D5: meaning -/
 
 /-- **GI-D5. A realization** of the curve in `L` over the constants `Ck`: `x′ = 1`, `f(x, y) = 0`,
-the constants are `Ck`, and `L = Ck(x, y)`. -/
+the constants are `Ck`, `L = Ck(x, y)`, and `[L : Ck(x)] = n` (amendment A1). -/
 structure GReal (inp : GInput) (Ck L : Type u) [Field Ck] [Field L] [Differential L] [Algebra Ck L]
     [CharZero L] where
   x : L
@@ -314,6 +314,11 @@ structure GReal (inp : GInput) (Ck L : Type u) [Field Ck] [Field L] [Differentia
   const : ∀ k : Ck, (algebraMap Ck L k)′ = 0
   constants : ∀ z : L, z′ = 0 → z ∈ (algebraMap Ck L).range
   gen : IntermediateField.adjoin Ck {x, y} = ⊤
+  /-- **(ADR 0032 amendment A1, the lead 2026-11-15.)** `[L : Ck(x)] = n`. It holds for every curve
+  the checks accept: their constant field is exactly `ℚ` (ADR 0029 D-S10), so `f` stays irreducible
+  over `Ck(x)`. Removing it needs regular-extension theory (`Ck ⊗_ℚ FF C` a domain for every
+  algebraically closed `Ck`), recorded as follow-up (a). -/
+  deg : Module.finrank (IntermediateField.adjoin Ck {x}) L = inp.C.n
 
 variable {inp : GInput} {Ck L : Type u} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L]
   [Differential L] [Algebra Ck L] [CharZero L]
