@@ -6,8 +6,7 @@ import Mathlib.Algebra.Polynomial.Div
 # Divisors: the key local lemma (ADR 0029, stage G3b; ported from the G3 prototype)
 
 The local step of Hess's Thm 5.1 (JSC 33, 2002, p.431) as a checkable criterion. Places over a
-prime `π` of a polynomial ring `K[X]` (any field `K`; ADR 0032 route (a), review M-2: ADR 0029
-instantiates `K = ℚ`, ADR 0032's GI-S5 `K = Ck`) are given by expansions `ε i : F →+* LaurentSeries (R i)`; `ψ` maps
+prime `π` of a polynomial ring are given by expansions `ε i : F →+* LaurentSeries (R i)`; `ψ` maps
 the polynomial ring into `F` (finite primes: `X ↦ x`; infinity: `X ↦ 1/x`, `π = X`).
 
 If every `vⱼ` lies in the local ideal (`ord ≥ -aᵢ`, K2), and the band map is injective (K5/K6:
@@ -41,22 +40,22 @@ lemma orderTop_pow' {K : Type*} [Field K] (s : LaurentSeries K) (m : ℕ) :
 
 end Sum
 
-variable {K : Type*} [Field K] {F : Type*} [Field F] {ι : Type*} {R : ι → Type*} [∀ i, Field (R i)]
-  (ε : ∀ i, F →+* LaurentSeries (R i)) (ψ : K[X] →+* F) (π : K[X]) (e : ι → ℕ) (a : ι → ℤ)
+variable {F : Type*} [Field F] {ι : Type*} {R : ι → Type*} [∀ i, Field (R i)]
+  (ε : ∀ i, F →+* LaurentSeries (R i)) (ψ : ℚ[X] →+* F) (π : ℚ[X]) (e : ι → ℕ) (a : ι → ℤ)
   {n : ℕ} (v : Fin n → F)
 
 /-- The hypotheses at the places over `π`: polynomials are integral there, `π` has order `eᵢ`,
 the `vⱼ` lie in the local ideal (K2), and the band map is injective (K5). -/
 structure LocalData : Prop where
-  poly_int : ∀ i (q : K[X]), (0 : WithTop ℤ) ≤ (ε i (ψ q)).orderTop
+  poly_int : ∀ i (q : ℚ[X]), (0 : WithTop ℤ) ≤ (ε i (ψ q)).orderTop
   pi_ord : ∀ i, (ε i (ψ π)).orderTop = ((e i : ℤ) : WithTop ℤ)
   mem : ∀ i j, ((-a i : ℤ) : WithTop ℤ) ≤ (ε i (v j)).orderTop
-  inj : ∀ c : Fin n → K[X], (∀ j, (c j).degree < π.degree) →
+  inj : ∀ c : Fin n → ℚ[X], (∀ j, (c j).degree < π.degree) →
     (∀ i, ((-a i + e i : ℤ) : WithTop ℤ) ≤ (ε i (∑ j, ψ (c j) * v j)).orderTop) → c = 0
 
 variable {ε ψ π e a v}
 
-lemma LocalData.comb_mem (H : LocalData ε ψ π e a v) (q : Fin n → K[X]) (i : ι) :
+lemma LocalData.comb_mem (H : LocalData ε ψ π e a v) (q : Fin n → ℚ[X]) (i : ι) :
     ((-a i : ℤ) : WithTop ℤ) ≤ (ε i (∑ j, ψ (q j) * v j)).orderTop := by
   rw [map_sum]
   refine le_orderTop_sum _ _ _ fun j _ => ?_
@@ -65,15 +64,15 @@ lemma LocalData.comb_mem (H : LocalData ε ψ π e a v) (q : Fin n → K[X]) (i 
 
 /-- **The key lemma.** -/
 theorem LocalData.dvd (hπ : π.Monic) (H : LocalData ε ψ π e a v) (m : ℕ) :
-    ∀ p : Fin n → K[X],
+    ∀ p : Fin n → ℚ[X],
       (∀ i, ((-a i + m * e i : ℤ) : WithTop ℤ) ≤ (ε i (∑ j, ψ (p j) * v j)).orderTop) →
       ∀ j, π ^ m ∣ p j := by
   induction m with
   | zero => intro p _ j; simp
   | succ m ih =>
     intro p hp
-    set c : Fin n → K[X] := fun j => p j %ₘ π
-    set q : Fin n → K[X] := fun j => p j /ₘ π
+    set c : Fin n → ℚ[X] := fun j => p j %ₘ π
+    set q : Fin n → ℚ[X] := fun j => p j /ₘ π
     have hsplit : (∑ j, ψ (p j) * v j) = (∑ j, ψ (c j) * v j) + ψ π * ∑ j, ψ (q j) * v j := by
       rw [Finset.mul_sum, ← Finset.sum_add_distrib]
       refine Finset.sum_congr rfl fun j _ => ?_
@@ -130,13 +129,13 @@ theorem LocalData.dvd (hπ : π.Monic) (H : LocalData ε ψ π e a v) (m : ℕ) 
 
 section Uses
 
-variable [Algebra K F] {x : F}
+variable [Algebra ℚ F] {x : F}
 
 /-- **Finite primes.** If `G · z = Σ rⱼ vⱼ` (polynomial `rⱼ`), `π ^ m ∣ G`, and `z` lies in the local
 ideal at every place over `π`, then `π ^ m ∣ rⱼ`. (With `G = g h` and every prime power of `G`, the
 `rⱼ / G` are polynomials.) -/
-theorem fin_dvd (hπ : π.Monic) (H : LocalData ε (aeval x).toRingHom π e a v) (m : ℕ) (G' : K[X])
-    (r : Fin n → K[X]) (z : F)
+theorem fin_dvd (hπ : π.Monic) (H : LocalData ε (aeval x).toRingHom π e a v) (m : ℕ) (G' : ℚ[X])
+    (r : Fin n → ℚ[X]) (z : F)
     (hz : (aeval x) (π ^ m * G') * z = ∑ j, (aeval x) (r j) * v j)
     (hzord : ∀ i, ((-a i : ℤ) : WithTop ℤ) ≤ (ε i z).orderTop) : ∀ j, π ^ m ∣ r j := by
   refine H.dvd hπ m r fun i => ?_
@@ -158,8 +157,8 @@ theorem fin_dvd (hπ : π.Monic) (H : LocalData ε (aeval x).toRingHom π e a v)
 band map at infinity injective (K6), a polynomial combination `z = Σ λⱼ(x) vⱼ` in the local ideal has
 `deg λⱼ ≤ dⱼ`. -/
 theorem inf_deg (hx : x ≠ 0) (d : Fin n → ℤ)
-    (H : LocalData ε (aeval (R := K) x⁻¹).toRingHom X e a (fun j => x ^ d j * v j))
-    (lam : Fin n → K[X]) (z : F) (hz : z = ∑ j, (aeval x) (lam j) * v j)
+    (H : LocalData ε (aeval x⁻¹).toRingHom X e a (fun j => x ^ d j * v j))
+    (lam : Fin n → ℚ[X]) (z : F) (hz : z = ∑ j, (aeval x) (lam j) * v j)
     (hzord : ∀ i, ((-a i : ℤ) : WithTop ℤ) ≤ (ε i z).orderTop) :
     ∀ j (k : ℕ), d j < k → (lam j).coeff k = 0 := by
   classical
@@ -172,10 +171,10 @@ theorem inf_deg (hx : x ≠ 0) (d : Fin n → ℤ)
   have hN : ∀ j, ((N j : ℕ) : ℤ) = M + d j := fun j => by
     have := hMj j; simp only [N]; rw [Int.toNat_of_nonneg (by omega)]
   have hdeg : ∀ j, (lam j).natDegree ≤ N j := fun j => by have := hMj j; have := hN j; omega
-  set p : Fin n → K[X] := fun j => reflect (N j) (lam j)
+  set p : Fin n → ℚ[X] := fun j => reflect (N j) (lam j)
   have hp : ∀ j, (aeval x⁻¹) (p j) * (x ^ d j * v j) = x ^ (-(M : ℤ)) * ((aeval x) (lam j) * v j) := by
     intro j
-    have := eval₂_reflect_mul_pow (algebraMap K F) x (N j) (lam j) (hdeg j)
+    have := eval₂_reflect_mul_pow (algebraMap ℚ F) x (N j) (lam j) (hdeg j)
     rw [invOf_eq_inv] at this
     simp only [p, aeval_def]
     rw [← this, zpow_neg, zpow_natCast]
