@@ -6,7 +6,8 @@
 # Setup: a scratch bare repository is `origin` (its objects borrowed from this repository), with a
 # `main` made from HEAD's tree plus the working tree's scripts/ (so uncommitted edits are tested),
 # a stub ci.yml (ci.yml's real sorry/admit step, which pre-flight reads, then `sh ci-stub.sh`) and
-# stubs scripts/run_tests.py, test_preflight.sh and test_docs_only.sh, as in test_ci_local.sh. Each case's branch changes ci-stub.sh (how
+# stubs scripts/run_tests.py, test_preflight.sh, test_docs_only.sh and ci_local/test_run_steps.py, as in
+# test_ci_local.sh. Each case's branch changes ci-stub.sh (how
 # the gate behaves). The wrapper runs from a clone of origin, with a private CI_LOCAL_DIR. A
 # "helper" moves origin's main during a gate without the lock (update-ref), as a merge made
 # without the wrapper would.
@@ -71,12 +72,17 @@ print(s['run'])")
 printf '#!/usr/bin/env python3\nprint("run_tests stub")\n' >"$T/run_tests.py"
 printf 'true\n' >"$T/ci-stub.sh"
 # ci_local.sh's host self-tests (lead, 2026-11-11) run on main's own scripts; with this stub ci.yml
-# the real ones would fail (test_docs_only.sh reads ci.yml), so they are stubs too, as in
-# test_ci_local.sh. Their real behaviour is test_ci_local.sh's and the gate's concern.
+# the real ones would fail (test_docs_only.sh reads ci.yml; test_run_steps.py, host self-test H3
+# since 2026-11-14, checks that every ci.yml step has a lane and that the real Test files and
+# timing steps are planned, which a stub ci.yml cannot satisfy without running them), so they are
+# stubs too, as in test_ci_local.sh. Their real behaviour is test_ci_local.sh's and the gate's
+# concern (2026-11-15: the missing H3 stub failed 7 cases here).
 printf 'echo test_preflight stub\n' >"$T/test_preflight.sh"
 printf 'echo test_docs_only stub\n' >"$T/test_docs_only.sh"
+printf 'print("test_run_steps stub")\n' >"$T/test_run_steps.py"
 for f in .github/workflows/ci.yml:ci.yml scripts/run_tests.py:run_tests.py ci-stub.sh:ci-stub.sh \
-         scripts/test_preflight.sh:test_preflight.sh scripts/test_docs_only.sh:test_docs_only.sh; do
+         scripts/test_preflight.sh:test_preflight.sh scripts/test_docs_only.sh:test_docs_only.sh \
+         scripts/ci_local/test_run_steps.py:test_run_steps.py; do
   GIT_INDEX_FILE=$idx git update-index --add --cacheinfo "100644,$(git hash-object -w "$T/${f#*:}"),${f%%:*}"
 done
 MAIN=$("${GITC[@]}" git commit-tree "$(GIT_INDEX_FILE=$idx git write-tree)" -p HEAD -m "gate_merge self-test main")
