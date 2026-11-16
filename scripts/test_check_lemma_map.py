@@ -25,6 +25,10 @@ the control removes one, so no headline error masks its own):
     a statement citing no lemma; a forgery citing a covered lemma of another name; a statement
     citing two same-named lemmas; a stale exemption. A second positive control shows P11b's two
     exemptions are honoured.
+31–32. check 7's reservations (lead, 2026-11-16): `RISCH-0040-1` and `RISCH-0099-1`, ADRs
+    neither filed nor reserved, though the fixture RESERVED.md names both inside a topic cell (an
+    adversarial near-miss: only the first column reserves). A positive control: `RISCH-0041-1`
+    with 0041 reserved, and `RISCH-0002-1` inside a reserved range `0001–0003`.
 23–30. check 7 (lead, 2026-11-16): a new plain `RISCH-<LEGACY_MAX + 1>`; `RISCH-0099-1` with no
     ADR 0099; malformed `RISCH-30-1`, `RISCH-0030-01`, `RISCH-0030-0`; a prose line in the map; a
     repeated heading. Each also in `--text-only` mode. A positive control: an ADR-scoped
@@ -183,6 +187,8 @@ BAD7 = {
                                    f"({NEXT_PLAIN}): a new plain RISCH-n"),
     "check 7, ADR without a file": ("| RISCH-0099-1 | x | y | `Risch.good` | `proved` |\n",
                                     "ADR 0099 has no file"),
+    "check 7, ADR neither filed nor reserved": ("| RISCH-0040-1 | x | y | `Risch.good` | `proved` |\n",
+                                                "ADR 0040 has no file"),
     "check 7, ADR not four digits": ("| RISCH-30-1 | x | y | `Risch.good` | `proved` |\n",
                                      "(RISCH-30-1): malformed ID"),
     "check 7, k with a leading zero": ("| RISCH-0030-01 | x | y | `Risch.good` | `proved` |\n",
@@ -196,6 +202,8 @@ BAD7 = {
 }
 GOOD7 = ("## 1. Section\n\n" + GOOD + "| RISCH-0030-1 | x | y | `Risch.Ns.first` | `proved` |\n"
          "| RISCH-12 | x | y | `Risch.good` | `proved` |\n"
+         "| RISCH-0041-1 | x | y | `Risch.good` | `proved` |\n"
+         "| RISCH-0002-1 | x | y | `Risch.good` | `proved` |\n"
          "| INF-R1 | x | y | old, replaced | `superseded` → RISCH-0030-1 |\n\n## 2. Another\n")
 
 
@@ -226,6 +234,10 @@ def main():
         decisions = d / "decisions"
         decisions.mkdir()
         (decisions / "0030-x.md").write_text("fixture ADR\n", encoding="utf-8")
+        # RESERVED.md: 0001–0003 as a range, 0041 alone; 0099 and 0040 only inside other cells
+        (decisions / "RESERVED.md").write_text(
+            "# Reserved\n\n| number | topic | status |\n|---|---|---|\n| 0001–0003 | (on main) | landed |\n"
+            "| 0041 | a topic citing ADR 0099 and 0040 | drafting |\n", encoding="utf-8")
         common = ["--audit", str(audit), "--examples-dir", str(ex),
                   "--statements", str(stmts / "XStatements.lean"), "--decisions-dir", str(decisions)]
         good = d / "good.md"

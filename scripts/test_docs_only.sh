@@ -117,6 +117,12 @@ ALLOWED = {
     ("scripts/check_lemma_map.py", "[0-9][0-9][0-9][0-9]-*.md"):
         "check 7 globs notes/decisions for ADR file names only (does ADR NNNN exist), never contents: "
         "editing an ADR cannot change the verdict; ADRs are never renamed or deleted",
+    ("scripts/check_lemma_map.py", "RESERVED.md"):
+        "check 7 reads notes/decisions/RESERVED.md's first column (reserved ADR numbers; lead, "
+        "2026-11-16). It only widens what check 7 accepts: adding a reservation (a docs-only merge) "
+        "cannot fail it; removing one could, but reservations are never removed (their status "
+        "changes, RESERVED.md's own rule)",
+    ("scripts/test_check_lemma_map.py", "RESERVED.md"): "fixture file in a ~/scratch temp dir",
     ("scripts/check_lemma_map.py", "notes/lemma-map-README.md"):
         "named in error messages only (where the map's prose and rules live); not read",
     ("scripts/test_check_lemma_map.py", "0030-x.md"): "fixture ADR file in a ~/scratch temp dir",
