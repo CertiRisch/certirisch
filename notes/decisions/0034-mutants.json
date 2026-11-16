@@ -29,6 +29,7 @@
   "unknown_iff",
   "lift_correct",
   "flatten_complete",
+  "no_passthrough",
   "inj_sound"
  ],
  "equivalent": {},
@@ -210,6 +211,16 @@
    "name": "P22 DiffHom: deriv dropped (D11, deferred)",
    "old": "  toAlgHom : L →ₐ[C] L'\n  deriv : ∀ a, toAlgHom (a′) = (toAlgHom a)′\n",
    "new": "  toAlgHom : L →ₐ[C] L'\n"
+  },
+  {
+   "name": "P23 ImplDecides := True",
+   "old": "def ImplDecides (impl : Impl P₀ P₁) : Prop :=\n  ∀ q (σ : Strategy P₀), Checked σ → DecisiveOn σ (impl q) →\n    (∃ a, (impl q).eval σ = .ans a ∧ P₁.chk q a = true) ∨ (impl q).eval σ = .no",
+   "new": "def ImplDecides (impl : Impl P₀ P₁) : Prop := True"
+  },
+  {
+   "name": "P24 ImplDecides: explicit no not allowed",
+   "old": "    (∃ a, (impl q).eval σ = .ans a ∧ P₁.chk q a = true) ∨ (impl q).eval σ = .no",
+   "new": "    (∃ a, (impl q).eval σ = .ans a ∧ P₁.chk q a = true)"
   }
  ],
  "prop_survivors": {
