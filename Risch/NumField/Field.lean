@@ -171,4 +171,59 @@ theorem NF.inv_zero' : NF.inv (0 : NF P) = 0 := by
     · exact absurd (beq_iff_eq.mp h') h
     · rfl
 
+/-! ## The field structure (E4) -/
+
+/-- `NF.inv` is transported to the field inverse of `AdjoinRoot P.poly`. -/
+theorem equivAdjoinRoot_inv [Fact (Irreducible P.poly)] {x : NF P} (hx : x ≠ 0) :
+    NF.equivAdjoinRoot P (NF.inv x) = (NF.equivAdjoinRoot P x)⁻¹ :=
+  eq_inv_of_mul_eq_one_right (by rw [← map_mul, NF.mul_inv_cancel' hx, map_one])
+
+theorem NF.natCast_ne_zero [Fact (Irreducible P.poly)] {n : ℕ} (hn : n ≠ 0) : (n : NF P) ≠ 0 := by
+  intro h
+  have h' := congrArg (NF.equivAdjoinRoot P) h
+  rw [map_natCast, map_zero, ← map_natCast (algebraMap ℚ (AdjoinRoot P.poly)),
+    map_eq_zero_iff _ (algebraMap ℚ (AdjoinRoot P.poly)).injective] at h'
+  exact hn (by exact_mod_cast h')
+
+theorem NF.ofRat_eq_div [Fact (Irreducible P.poly)] (q : ℚ) :
+    NF.ofRat q = (q.num : NF P) * NF.inv (q.den : NF P) := by
+  apply (NF.equivAdjoinRoot P).injective
+  rw [map_mul, equivAdjoinRoot_inv (NF.natCast_ne_zero q.den_nz), equivAdjoinRoot_ofRat,
+    eq_ratCast, map_intCast, map_natCast, Rat.cast_def, div_eq_mul_inv]
+
+theorem NF.ofRat_eq_div_nnrat [Fact (Irreducible P.poly)] (q : ℚ≥0) :
+    NF.ofRat (q : ℚ) = (q.num : NF P) * NF.inv (q.den : NF P) := by
+  apply (NF.equivAdjoinRoot P).injective
+  rw [map_mul, equivAdjoinRoot_inv (NF.natCast_ne_zero q.den_ne_zero), equivAdjoinRoot_ofRat,
+    eq_ratCast, map_natCast, map_natCast, Rat.cast_nnratCast, NNRat.cast_def, div_eq_mul_inv]
+
+/-- **E4.** The field structure, given `m` irreducible. -/
+instance NF.instField [Fact (Irreducible P.poly)] : Field (NF P) where
+  div_eq_mul_inv _ _ := rfl
+  mul_inv_cancel _ h := NF.mul_inv_cancel' h
+  inv_zero := NF.inv_zero'
+  ratCast := NF.ofRat
+  ratCast_def q := NF.ofRat_eq_div q
+  nnratCast q := NF.ofRat q
+  nnratCast_def q := NF.ofRat_eq_div_nnrat q
+  qsmul := NF.qsmul
+  qsmul_def q x := qsmul_eq_ofRat_mul q x
+  nnqsmul q x := NF.qsmul q x
+  nnqsmul_def q x := qsmul_eq_ofRat_mul q x
+
+/-- The field's `⁻¹` and `/` are `NF.inv` (no Fermat inverse). -/
+example [Fact (Irreducible P.poly)] (x y : NF P) :
+    @Inv.inv _ (NF.instField).toInv x = NF.inv x ∧
+      @HDiv.hDiv _ _ _ (@instHDiv _ (NF.instField).toDiv) x y = x * NF.inv y := ⟨rfl, rfl⟩
+
+/-- **E4.** Characteristic 0, so `Algebra ℚ (NF P)` is Mathlib's `DivisionRing.toRatAlgebra` (not
+`Ext`'s `instAlgebra`, which is not exposed: one ℚ-algebra structure, no diamond). -/
+instance NF.charZero [Fact (Irreducible P.poly)] : CharZero (NF P) := by
+  exact RingHom.charZero (NF.equivAdjoinRoot P).toRingHom
+
+/-- **E4 (v2, review M-3).** The field's rational cast and action are M-3's coordinatewise
+definitions (by `rfl`), so they never call `NF.inv`. -/
+theorem ratCast_eq_ofRat [Fact (Irreducible P.poly)] (q : ℚ) : (q : NF P) = NF.ofRat q := rfl
+theorem qsmul_eq_NFqsmul [Fact (Irreducible P.poly)] (q : ℚ) (x : NF P) : q • x = NF.qsmul q x := rfl
+
 end Risch.NumField
