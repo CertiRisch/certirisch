@@ -267,6 +267,12 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       default limit (×4 on GitHub), `ci_local.sh` stops its container after
       `CI_LOCAL_TIMEOUT_SECS` (3 h), and `ci.yml`'s job has
       `timeout-minutes: 240`.
+    - To release a lock held by a flock-wrapped command, stop the whole
+      chain (flock, its timeout, the runner and its children): children
+      inherit the lock's file descriptor, so killing flock alone leaves the
+      lock held. Verify with `flock -n` afterwards. (Found by the g5
+      session, 2026-11-16.) Rule 11 still applies: by PID, only this
+      session's own processes.
     - A FAILED or ERROR record blocks the push: stop and report it before
       anything else. One exception: if the record says `Busy: yes` and
       only a timing-sensitive step failed (array timing, the 300 s
