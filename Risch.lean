@@ -540,6 +540,7 @@ import Risch.NumField.PlaceIrr
 import Risch.NumField.PlaceCheck
 import Risch.NumField.FieldDefs
 import Risch.NumField.Embed
+import Risch.NumField.Field
 import Risch.GC.Places.Hensel
 import Risch.GC.Places.Series
 import Risch.GC.Places.Expansion
