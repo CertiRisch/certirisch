@@ -189,4 +189,105 @@ theorem GReal.dvd_at_unlisted [Fact (Irreducible inp.C.toPolyK)] (c : GCert) (hc
   rw [dvd_iff_isRoot]
   exact congrFun hP k
 
+lemma NN_aeval_Ck {s : LaurentSeries Ck} (hs : NN s) (q : Ck[X]) : NN (aeval s q) := by
+  rw [aeval_def]
+  induction q using Polynomial.induction_on with
+  | C a => rw [eval₂_C]; exact NN_algebraMap a
+  | add p q hp hq => rw [eval₂_add]; exact NN_add hp hq
+  | monomial k a _ => rw [eval₂_mul, eval₂_C, eval₂_X_pow]; exact NN_mul (NN_algebraMap a) (NN_pow hs _)
+
+/-- `Hπ = Π πₖ` over the listed finite fibres. -/
+noncomputable def Hπ (fins : List FibreW) : ℚ[X] := (fins.map fun fw => tp fw.π).prod
+
+/-- **Strip the unlisted roots.** -/
+theorem GReal.clear_unlisted [Fact (Irreducible inp.C.toPolyK)] (c : GCert) (hc : checkCurveG inp c = true)
+    (v : L) (hv : ∀ p : DPlace Ck L, NN (p.φ R.x) → NN (p.φ v)) :
+    ∀ (d : ℕ) (D : Ck[X]), D.natDegree = d → D.Monic → ∀ P : Fin inp.C.n → Ck[X],
+      aeval R.x D * v = ∑ k, aeval R.x (P k) * R.bL c.B k →
+      ∃ (D' : Ck[X]) (P' : Fin inp.C.n → Ck[X]), D'.Monic ∧
+        (∀ α, D'.IsRoot α → ∃ fw ∈ c.s.fins, (tp fw.π).eval₂ (algebraMap ℚ Ck) α = 0) ∧
+        aeval R.x D' * v = ∑ k, aeval R.x (P' k) * R.bL c.B k := by
+  intro d
+  induction d using Nat.strong_induction_on with
+  | _ d ih =>
+    intro D hd hD P hP
+    by_cases hall : ∀ α, D.IsRoot α → ∃ fw ∈ c.s.fins, (tp fw.π).eval₂ (algebraMap ℚ Ck) α = 0
+    · exact ⟨D, P, hD, hall, hP⟩
+    push Not at hall
+    obtain ⟨α, hα, hun⟩ := hall
+    obtain ⟨D₁, hD₁⟩ := dvd_iff_isRoot.2 hα
+    have hD₁m : D₁.Monic := by
+      rw [hD₁] at hD; exact (monic_X_sub_C α).of_mul_monic_left hD
+    have hdeg : D₁.natDegree < d := by
+      rw [← hd, hD₁, (monic_X_sub_C α).natDegree_mul hD₁m, natDegree_X_sub_C]; omega
+    have hz : ∀ p : DPlace Ck L, NN (p.φ R.x) → NN (p.φ (aeval R.x D₁ * v)) := fun p hx => by
+      rw [map_mul, DPlace.φ_aeval_Ck]
+      exact NN_mul (NN_aeval_Ck hx D₁) (hv p hx)
+    have hP' : aeval R.x (X - Polynomial.C α) * (aeval R.x D₁ * v) =
+        ∑ k, aeval R.x (P k) * R.bL c.B k := by
+      rw [← mul_assoc, ← map_mul, ← hD₁, hP]
+    have hdv := R.dvd_at_unlisted c hc α hun _ hz P hP'
+    choose P₁ hP₁ using hdv
+    have hxα : aeval R.x (X - Polynomial.C α) ≠ 0 := R.aeval_x_ne_zero_Ck (X_sub_C_ne_zero α)
+    refine ih _ hdeg D₁ rfl hD₁m P₁ ?_
+    apply mul_left_cancel₀ hxα
+    rw [hP', Finset.mul_sum]
+    refine Finset.sum_congr rfl fun k _ => ?_
+    rw [hP₁ k, map_mul]; ring
+
+/-- A monic polynomial with all roots among the listed fibres divides a power of `Hπ`. -/
+lemma dvd_Hπ_pow (fins : List FibreW) {D : Ck[X]} (hD : D.Monic)
+    (hroots : ∀ α, D.IsRoot α → ∃ fw ∈ fins, (tp fw.π).eval₂ (algebraMap ℚ Ck) α = 0) :
+    D ∣ ((Hπ fins).map (algebraMap ℚ Ck)) ^ D.natDegree := by
+  have hD' := C_leadingCoeff_mul_prod_multiset_X_sub_C (p := D) IsAlgClosed.card_roots_eq_natDegree
+  rw [hD.leadingCoeff, C_1, one_mul] at hD'
+  conv_lhs => rw [← hD']
+  rw [← IsAlgClosed.card_roots_eq_natDegree (p := D), ← Multiset.prod_replicate,
+    ← Multiset.map_const']
+  refine Multiset.prod_dvd_prod_of_dvd _ _ fun α hα => ?_
+  obtain ⟨fw, hfw, hπ⟩ := hroots α ((mem_roots hD.ne_zero).1 hα)
+  have h1 : X - Polynomial.C α ∣ (tp fw.π).map (algebraMap ℚ Ck) := by
+    rw [dvd_iff_isRoot, IsRoot, eval_map]; exact hπ
+  refine h1.trans ?_
+  rw [Hπ, Polynomial.map_list_prod, List.map_map]
+  exact List.dvd_prod (List.mem_map.2 ⟨fw, hfw, rfl⟩)
+
+/-- **Polynomial coordinates** (GI-S5, step C): an element pole-free wherever `x` is has
+`Hπ(x)ᴺ · v = Σₖ Pₖ(x) bₖ` with `Pₖ ∈ Ck[x]`. -/
+theorem GReal.poly_coords [Fact (Irreducible inp.C.toPolyK)] (c : GCert) (hc : checkCurveG inp c = true)
+    (v : L) (hv : ∀ p : DPlace Ck L, NN (p.φ R.x) → NN (p.φ v)) :
+    ∃ (N : ℕ) (P : Fin inp.C.n → Ck[X]),
+      aeval R.x (Hπ c.s.fins ^ N) * v = ∑ k, aeval R.x (P k) * R.bL c.B k := by
+  classical
+  have hmax := checkCurveG_max hc
+  -- coordinates over `Ck(x)`
+  obtain ⟨a, ha⟩ := (Submodule.mem_span_range_iff_exists_fun R.Kx).1 (R.bL_span hmax (Submodule.mem_top (x := v)))
+  set r : Fin inp.C.n → RatFunc Ck := fun k => R.eψ.symm (a k)
+  have har : ∀ k, (a k : L) = aeval R.x (r k).num / aeval R.x (r k).denom := by
+    intro k
+    have : a k = R.eψ (r k) := by simp [r]
+    rw [this, R.eψ_apply]
+    conv_lhs => rw [← RatFunc.num_div_denom (r k)]
+    rw [map_div₀, R.ψ_algebraMap, R.ψ_algebraMap]
+  set D0 : Ck[X] := ∏ k, (r k).denom
+  have hD0 : D0.Monic := monic_prod_of_monic _ _ fun k _ => RatFunc.monic_denom _
+  set P0 : Fin inp.C.n → Ck[X] := fun k => (r k).num * ∏ l ∈ Finset.univ.erase k, (r l).denom
+  have hP0 : aeval R.x D0 * v = ∑ k, aeval R.x (P0 k) * R.bL c.B k := by
+    rw [← ha, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun k _ => ?_
+    rw [Algebra.smul_def, IntermediateField.algebraMap_apply, har]
+    have hdk : aeval R.x (r k).denom ≠ 0 := R.aeval_x_ne_zero_Ck (RatFunc.denom_ne_zero _)
+    have hsplit : D0 = (r k).denom * ∏ l ∈ Finset.univ.erase k, (r l).denom :=
+      (Finset.mul_prod_erase _ _ (Finset.mem_univ k)).symm
+    rw [hsplit, map_mul, map_mul]
+    field_simp
+  obtain ⟨D', P', hD', hroots, hP'⟩ := R.clear_unlisted c hc v hv _ D0 rfl hD0 P0 hP0
+  obtain ⟨Q, hQ⟩ := dvd_Hπ_pow c.s.fins hD' hroots
+  refine ⟨D'.natDegree, fun k => Q * P' k, ?_⟩
+  have hH : aeval R.x (Hπ c.s.fins ^ D'.natDegree) = aeval R.x D' * aeval R.x Q := by
+    rw [← aeval_map_algebraMap Ck, Polynomial.map_pow, hQ, map_mul]
+  rw [hH, mul_comm (aeval R.x D'), mul_assoc, hP', Finset.mul_sum]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  rw [map_mul]; ring
+
 end Risch.GCInt
