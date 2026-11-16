@@ -244,4 +244,38 @@ theorem fact_irreducible_of_checkIrrZ (m : PQ) (hd : 2 ≤ m.natDegree) (c : ZCe
   rw [nfParams_poly m hd (S1asm.checkIrrZ_unpack h).1]
   exact ⟨irreducible_of_checkIrrZ m c h⟩
 
+/-! ## Algebraicity and coordinates -/
+
+/-- `NF P ≃ₐ[ℚ] AdjoinRoot P.poly` (each side with its unique `ℚ`-algebra structure). -/
+noncomputable def NF.algEquivAdjoinRoot [Fact (Irreducible P.poly)] :
+    AdjoinRoot P.poly ≃ₐ[ℚ] NF P :=
+  AlgEquiv.ofRingEquiv (f := (NF.equivAdjoinRoot P).symm) fun q => by
+    rw [eq_ratCast (algebraMap ℚ (AdjoinRoot P.poly)), map_ratCast, eq_ratCast]
+
+instance NF.moduleFinite [Fact (Irreducible P.poly)] : Module.Finite ℚ (NF P) :=
+  have := (AdjoinRoot.powerBasis P.monic_poly.ne_zero).finite
+  Module.Finite.equiv (NF.algEquivAdjoinRoot (P := P)).toLinearEquiv
+
+/-- `NF P` is algebraic over `ℚ` (finite-dimensional). -/
+instance NF.isAlgebraic [Fact (Irreducible P.poly)] : Algebra.IsAlgebraic ℚ (NF P) :=
+  Algebra.IsAlgebraic.of_finite ℚ (NF P)
+
+theorem NF.coord_add (a b : NF P) : NF.coord (a + b) = NF.coord a + NF.coord b := by
+  funext i; exact Ext.coeff_add (P := P) a b i
+
+theorem NF.coord_qsmul (q : ℚ) (a : NF P) : NF.coord (NF.qsmul q a) = q • NF.coord a := by
+  funext i
+  simp only [NF.qsmul, NF.coord, NF.ofCoord, Ext.coeff_ofFn, Pi.smul_apply, smul_eq_mul]
+
+theorem NF.eq_zero_of_coord (a : NF P) (h : NF.coord a = 0) : a = 0 :=
+  Ext.ext fun i => (congrFun h i).trans (Ext.coeff_zero (P := P) i).symm
+
+/-- **S2g (coordinates).** -/
+instance NF.constCoords [Fact (Irreducible P.poly)] : ConstCoords (NF P) where
+  dim := P.d
+  coords := NF.coord
+  coords_add := NF.coord_add
+  coords_ratMul q a := by rw [ratCast_eq_ofRat, ← qsmul_eq_ofRat_mul, NF.coord_qsmul]
+  coords_eq_zero := NF.eq_zero_of_coord
+
 end Risch.NumField
