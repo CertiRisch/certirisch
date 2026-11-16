@@ -222,11 +222,11 @@ theorem prin_sound (B : OrderBasis) (mc : MaxCert) (Bi : OrderBasis) (mci : MaxC
       obtain rfl : v = v₀ := (huniq v).1 hPl
       have pcw := placeCheck_of ((checkFibre_spec hfwk).1 _ (List.getElem_mem hi'))
       have : Fact (Irreducible (CPolynomial.toPoly s.fins[k].places[i'].μ)) :=
-        ⟨irreducible_of_checkIrrQ _ _ pcw.μIrr⟩
+        ⟨irreducible_of_checkIrrQZ _ _ _ pcw.μIrr⟩
       have hO := hfinO _ (mem_zip3 s.fins mD.fin mE.fin k hk hl1D hl1E [] [])
         _ (mem_zip3 s.fins[k].places _ _ i' hi' (hl2D k hk) (hl2E k hk) 0 0)
       have hord : (ε₀ (aElem C B s pc)).orderTop = _ :=
-        ord_of_ordFin hmax (monic_of_checkIrrQ pcw.μIrr) hε₀ hδ hO
+        ord_of_ordFin hmax (monic_of_checkIrrQZ pcw.μIrr) hε₀ hδ hO
       rw [val_eq_of_bridge (x := Place.val C (.inl v) (aElem C B s pc))
         (t := (mD.fin.getD k []).getD i' 0 - (mE.fin.getD k []).getD i' 0) (fun j => by rw [hbr, hord])]
       congr 1; ring
@@ -249,7 +249,7 @@ theorem prin_sound (B : OrderBasis) (mc : MaxCert) (Bi : OrderBasis) (mci : MaxC
     have pcw : PlaceCheck C.atInf Bi pX s.inf.places[i'] := by
       have := placeCheck_of ((checkFibre_spec hfi).1 _ (List.getElem_mem hi')); rwa [hπ] at this
     have : Fact (Irreducible (CPolynomial.toPoly s.inf.places[i'].μ)) :=
-      ⟨irreducible_of_checkIrrQ _ _ pcw.μIrr⟩
+      ⟨irreducible_of_checkIrrQZ _ _ _ pcw.μIrr⟩
     have hO := hinfO _ (mem_zip3 s.inf.places mD.inf mE.inf i' hi' hl3D hl3E 0 0)
     -- unfold `ordInf`
     unfold ordInf at hO
@@ -265,7 +265,7 @@ theorem prin_sound (B : OrderBasis) (mc : MaxCert) (Bi : OrderBasis) (mci : MaxC
     have hid := phiInf_basis C hmax (pc.u.map fun c => [c]) δ hδ [0] 0 hn0
     rw [hic] at hid
     simp only [List.getD_cons_zero, zpow_zero, one_mul, vecL_colN_single] at hid
-    have hord := ord_inf_exact (monic_of_checkIrrQ pcw.μIrr) hε₀ pcw (aElem C B s pc) S (As.getD 0 [])
+    have hord := ord_inf_exact (monic_of_checkIrrQZ pcw.μIrr) hε₀ pcw (aElem C B s pc) S (As.getD 0 [])
       _ (coeff_zero_recip Q hQ) hid hk
     rw [hO] at hord
     rw [val_eq_of_bridge (x := Place.val C (.inr w) (aElem C B s pc)) (t := mD.inf.getD i' 0 - mE.inf.getD i' 0)
