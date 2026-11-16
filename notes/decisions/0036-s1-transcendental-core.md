@@ -667,7 +667,10 @@ projection at the observed ratio, and does not continue without the lead's decis
 7. any M0 proof failing when moved into the library;
 8. **amendment B (draft v2, the lead's H1 resolution):** the value-level `step_decides` obligation for
    `prde` (or for `ld`'s `no`) unprovable at M3 (§13.7). Stop and report; option (c) only then, with
-   the lead's sign-off.
+   the lead's sign-off;
+9. **S1's total** (the lead, 2026-11-16, on amendment B draft v2): stop if S1's running total
+   (M0–M5, raw Lean lines) exceeds **11,300**, its upper estimate. Report the projection: the
+   milestones' figures so far and the remaining ones' estimate at the observed ratio.
 
 (v1's trigger 3, "§4.2 unresolved at M4", is withdrawn: §4.2 is deferred to S5/S6.)
 
@@ -2772,7 +2775,8 @@ each meaning excludes something.
 | **M3's addition** | **650–1,400** |
 
 M3 becomes **1,750–3,500**, and the total **7,000–11,300**. The top end exceeds ARCHITECTURE's S1 row
-(5,000–10,000); no trigger is set on the total, and the lead may want one.
+(5,000–10,000). **Trigger 9** (the lead, 2026-11-16) stops the build if S1's running total exceeds
+11,300 lines, with the projection reported (§8).
 
 **Trigger 8 (new; the lead's H1 resolution).** If obligation 1 or 2 is unprovable, stop and report
 before taking option (c):
