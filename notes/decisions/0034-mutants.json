@@ -17,8 +17,12 @@
   "admissible_lift",
   "flatten_sound",
   "implSound_comp",
+  "refines_sound",
+  "recomputeClass_canonical",
   "report_sound",
-  "exists_decisive",
+  "exists_decisive_correct",
+  "unknown_iff",
+  "flatten_complete",
   "inj_sound"
  ],
  "equivalent": {},

@@ -1,36 +1,28 @@
 # ADR 0034: S0 of the integrator architecture — the specification layer
 
-**Status:** **draft v1, for the lead's review brief** (2026-11-15). Not signed off. Branch
-`adr34-s0` (`~/scratch/wt-adr34`).
-- **Number reservation (rule 14b):** on `main` as `4181f30` (documentation-only, pushed under the gate
-  lock after the gate of `ca19a36`; 2026-11-15).
+**Status:** **draft v2, for a targeted re-review** (2026-11-16). Not signed off. Branch `adr34-s0`
+(`~/scratch/wt-adr34`).
+- **v1:** `b9679ed`, reviewed (`notes/reviews/2026-11-15-adr34.md`: the report verbatim, the
+  provenance check, the resolutions). §12 lists every change.
+- **Number:** reserved on `main` as `4181f30` (rule 14b).
 - **Draft files** (Lean, outside the repo, as for ADRs 0029–0032): `~/scratch/adr34/Draft.lean`
-  (Appendix A) and `Tests.lean` (Appendix B). The mutation spec is
-  `notes/decisions/0034-mutants.json`.
+  (Appendix A) and `Tests.lean` (Appendix B). v1's are kept as `Draft-v1.lean` and
+  `Tests-v1.lean`.
+- **The mutation specs:** `notes/decisions/0034-mutants.json` (the shared harness) and
+  `~/scratch/adr34/mutate_props.py` (the proofs-on mode for Prop definitions, §7.8).
 
 **Sources:**
-- the architecture spike, `notes/research/integrator-architecture/ARCHITECTURE.md` v2.1 (branch
-  `spike/integrator-architecture`);
-- its independent review and resolutions, `notes/reviews/2026-11-15-arch-spike.md`;
-- the rule-9c audit, `audit/AUDIT-9C.md` on the spike branch.
+- the architecture spike, `notes/research/integrator-architecture/ARCHITECTURE.md` v2.1;
+- its review, `notes/reviews/2026-11-15-arch-spike.md`;
+- the rule-9c audit, `audit/AUDIT-9C.md`, and the amendment v3, `RULE-9C-AMENDMENT.md` (spike
+  branch).
 
 *Our reading* marks this ADR's interpretation; *unverified* marks a citation not checked against
 a source. Page numbers are printed ones.
 
-## 1. Context and the lead's instruction
+## 1. Context and the lead's instructions
 
-**The lead's decisions on ARCHITECTURE.md v2** (2026-11-15):
-1. **Rule 9c:** option (b) as the general rule. Canonical witnesses are required for
-   completeness and `unknown`-iff statements. The amendment is awaiting sign-off, after the audit
-   (§9).
-2. **`integrate_unknown_iff` is a headline goal,** planned with canonical witnesses from the
-   start, and not blocking early stages.
-3. **ADR 0032's item 1** is deferred to one amendment at S3/S4.
-4. **The 2.2× pilot overrun does not block S0.**
-5. **GAP-2's plan is agreed:** C1 by the isotrivial reduction, C2 by lemma S and the dovetail,
-   lemma I second.
-
-**The instruction for this ADR:**
+**v1's instruction** (2026-11-15):
 > Draft the S0 ADR (reserve the number, rule 14b), including: the Frac/Lvl instance diamond (fix
 > it, or make named continuations the documented standard), with stepExpR measured against the
 > 2× trigger; integrate_unknown_iff stated precisely; S5's scoping (classifying the 16 Rubi
@@ -39,314 +31,427 @@ a source. Page numbers are printed ones.
 > checks for lemma I and the Néron/Silverman specialization theorems. Full checklist; stop for my
 > review brief.
 
+**v2's instruction** (2026-11-16, on the review):
+> H1: restate D9/S8/S9/S14 in the correct-answer form (the reviewer's Correct, CompleteProgC,
+> exists_decisive_correct, Probe.lean), with path-local decisiveness; fix the derivation sketch.
+> H2: invalidTower's meaning as v1's data-level claim (¬ IsRegularTower, the relation witness),
+> stated without R; remove MonoStep.regular (regularity becomes S13's hypothesis); the reviewer's
+> irregular Real as a control. H3: S1 templates must check positives (recompute or differentiate)
+> before any completeness claim; negative controls for wrong positives. H4: add the level
+> interface (O0c/O0a/O0r indexed by presentations, O1–O11 kinds, a level's constant field, O3/O5
+> as generic constructions) with sanity tests, or record explicitly which stage signs off each
+> item. M1 (D11 sanity tests and controls, or defer D11), M2 (design the presentation-indexed leaf
+> sum and the termination measure), M3 (ImplComplete/flatten_complete; the per-stage ImplSound
+> and "producers only at leaves" obligations), M4 (the amendment's wording), M5 (a proofs-on
+> mutation mode for Prop definitions), M6, M7, L1–L4. Re-run the checklist; push; stop for a
+> targeted re-review.
+
+**Earlier decisions in force** (2026-11-15):
+- rule 9c (b) as the general rule, with (a)/(a′) for completeness and `unknown`-iff statements;
+- `integrate_unknown_iff` as a headline goal;
+- ADR 0032's item 1 deferred to S3/S4;
+- the 2.2× pilot overrun does not block S0;
+- the GAP-2 plan.
+
 ## 2. Decision (what S0 is, and is not)
 
-**S0 signs off the specification layer** that every later stage (S1–S7) instantiates:
-- **question classes** with Spec-typed, checked answers;
-- **runs as decision trees**, with their meaning;
+**S0 signs off the specification layer** (D1–D10, D12, D13; S1–S10, S15–S19):
+- **question classes** with Spec-typed, checked answers, and their faithful pessimistic
+  assumptions;
+- **runs as decision trees**, with their meaning and their **refinement** by concrete runs;
 - **the driver**: re-checking, citing, reporting;
-- **composition** of levels;
-- **the answer type** and its meaning;
-- **completeness and the generic `unknown`-iff** in the ∀-choice form;
-- **the leaf-class sum**;
-- **the shapes of a level, its realizations, and its two step kinds,** with their non-vacuity
-  statements.
+- **composition** of levels, for **soundness and for completeness**;
+- **the answer type** and its meaning, **realization-independent for `invalidTower` and
+  `unknown`**;
+- **completeness in the correct-answer form** and the generic `unknown`-iff;
+- **the presentation-indexed leaf sum** and its termination measure;
+- **recomputation classes** (the S1 template), which are canonical.
 
-**S0 does not:**
-- change any library file;
-- define the concrete question classes of the transcendental levels: that is S1, from the two
-  pilots' templates (§6);
-- define the curve-level classes: that is S3–S6.
+**S0 does not sign off D11** (levels, realizations, steps). D11 is a proposal here, revised per
+the review (H2), with its controls. **Its sign-off moves to S1 (`Lev`, `Real`, `MonoStep`) and S3
+(`AlgStep`, `DiffHom`),** where it can be tested on the project's executable levels (review M1).
 
-**The proof convention for refinement** (§5) is part of S0's decision. It is a documented
-standard, not a definition change.
+**The level interface (O0–O11) is assigned item by item** to the stages that sign it off (§6.1;
+review H4).
 
-**Why a separate S0:**
-- the spike's review found the composition claims unproved for the interface's real answer
-  shapes (H2), and the rule-9c status unstated (H3);
-- S0 proves the composition for those shapes once, states the iff schema once, and fixes the
-  conventions every stage's ADR will cite.
+**Per-stage obligations** fixed by S0 (§6.3), each a proof every later stage ADR must carry:
+- `ImplSound`, and `ImplExact` for completeness;
+- producers only at leaf oracles;
+- `PessFaithful` per class;
+- `OkComplete` per leaf class;
+- `Refines` per provenance body.
+
+**The proof convention for refinement** (§5) is a documented standard, not a definition change.
 
 ## 3. Definitions for sign-off (Lean text: Appendix A)
 
-| # | names | content | why sign-off |
-|---|---|---|---|
-| D1 | `Problems` | a question class: `Q`, Spec-typed answers `A q`, meaning `Ok q a`, checker `chk` with `chk_sound`, pessimistic assumption `Pess q` | every later class is an instance; `Pess` is the meaning of an `unknown` |
-| D2 | `Prog`, `Prog.eval`, `Prog.path`, `Prog.bind` | runs as decision trees; a program sees `some a` (a checked answer) or `none` | the spec every concrete run refines |
-| D3 | `Strategy`, `Checked`, `AdmissibleOn`, `Spec`, `SoundProg` | what a program's soundness means: positives under any checked strategy, negatives also under the pessimistic assumptions on the path | the soundness notion every stage proves |
-| D4 | `Oracle`, `stratOf`, `cited` | the driver: proposed answers re-checked; cited = path questions with no checked answer (computable) | trust: no oracle is trusted |
-| D5 | `recheck`, `Impl`, `ImplSound`, `flatten`, `lift` | composition: level 1's questions answered by programs over level 0, re-checked | the contract between levels |
-| D6 | `Canonical` | a checker accepting at most one answer per question | rule 9c (a) |
-| D7 | `Prog.eval_ask` (lemma), and the refinement form `eval σ prog = run (callbacks σ)` under `Checked` and `AdmissibleOn` | how a concrete run refines its tree (the pilots' `eval_eq`) | the S1 obligation per provenance body |
-| D8 | `Res`, `Answer`, `resSpec`, `report`, `Answer.Holds` | results; the answer type (`integral`, `notElementary`, `invalidTower`, `unknown`, `refused`); the report; the meaning per realization | the headline answer type and its meaning |
-| D9 | `Decisive`, `CompleteProg` | every question answered; completeness under every checked, decisive strategy (∀-choice) | rule 9c (a′); the `unknown`-iff |
-| D10 | `Problems.sum`, `Prog.inj` | the leaf classes of all levels as one class | the type of a top-level citation |
-| D11 | `Lev`, `Real`, `DiffHom`, `AlgStep`, `MonoKind`, `MonoStep` | a level (executable field, derivation as a value); a realization; a differential `C`-algebra map; an algebraic step (a presentation); a monomial step with its regularity | the trusted semantics of every level |
+| # | names | content |
+|---|---|---|
+| D1 | `Problems` | a question class: `Q` (with `DecidableEq`), Spec-typed answers `A q`, meaning `Ok q a`, checker `chk` with `chk_sound`, pessimistic assumption `Pess q` |
+| D2 | `Prog`, `Prog.eval`, `Prog.path`, `Prog.bind` | runs as decision trees; a program sees `some a` (a checked answer) or `none` |
+| D3 | `Strategy`, `Checked`, `AdmissibleOn`, `Spec`, `SoundProg` | soundness: positives under any checked strategy; negatives also under the pessimistic assumptions on the path |
+| D4 | `Oracle`, `stratOf`, `cited` | the driver: proposed answers re-checked; cited = path questions with no checked answer |
+| D5 | `recheck`, `Impl`, `ImplSound`, `flatten`, `lift` | composition for soundness |
+| D5′ | `ImplExact`, `CompleteProgE`, `ImplComplete` | composition for completeness (review M3): `ImplExact` (under correct lower answers, a missing upper answer is a true `no`) gives `flatten_complete`; `ImplComplete` is the reviewer's checked-form variant, kept |
+| D6 | `Canonical` | a checker accepting at most one answer per question (rule 9c (a)) |
+| D7 | `Refines` | a concrete run refines its tree: equal under every checked strategy admissible on the path (the pilots' `eval_eq`; closes review §10's refinement gap) |
+| D8 | `Res`, `Answer`, `resSpec`, `report`, `Answer.Holds` | results; the answer type; the report; the meaning. **`invalidTower w` means `Invalid w`, the relation witness's data-level claim,** stated without a realization (review H2). `refused` comes from front ends, never from `report` (review L4) |
+| D9 | `Correct`, `DecisiveOn`, `CompleteProg`, `OkComplete` | **the correct-answer form** (review H1): completeness under every correct strategy that is decisive on the program's own path; every question has a true answer |
+| D10 | `Problems.sum`, `LeafFamily`, `Prog.inj` | the leaf sum, **indexed by presentations (data in `Type`), with a rank** (transcendence degree) bounding O0's recursion (review M2) |
+| D12 | `recomputeClass` | a class whose checker recomputes a verified procedure, **positives and negatives** (the S1 template; review H3) |
+| D13 | `PessFaithful` | a yes/no class's `Pess` is exactly "no positive answer" (review M7) |
+| D11 *(proposal; sign-off at S1/S3)* | `Lev`, `Real`, `DiffHom`, `AlgStep`, `MonoKind` (now with `general`, review L4), `MonoStep` (**no `regular` field**; `MonoStep.Regular` is a predicate), S11–S13 | levels, realizations, steps |
 
-**Notes on D1–D11:**
-- **D1's `Ok` for positive answers** may be `True` when the positive answer is re-checked
-  downstream: `ippLoop3` re-checks a `sol`, and `checkTowerIntegral` checks an `int` at the top.
-  This is what `stepLogW_sound`/`stepExpR_sound` state today. It is a stand-in (checklist item 6)
-  until S1 states the positive side per class.
+**Notes:**
 - **`Problems.chk_sound` is a structure field.** An unsound checker does not type-check, so no
-  mutant can make a checker unsound at run time (§7.8).
-- **D11's `Real`** is the common shape of `Realization`, `HypRealization`, `GReal` and
-  `OrigRealizationK`. S1 proves `Realization T C L ≃ Real (towerLev T) C L`; S3 does the same for
-  the curve realizations. *Those equivalences are statements of S1/S3, not of S0.*
+  run-time mutant can make one (§7.8).
+- **`Real` is not a regularity test.** Appendix B's `irregular_real` builds a `Real` of an
+  irregular level, `ℚ(t)` with `t′ = 0` (a new constant), over `C = AlgebraicClosure (RatFunc ℚ)`.
+  This is the reviewer's H2 point, machine-checked. So `invalidTower` is stated at the data level
+  (D8).
 
 ## 4. Statements for sign-off (Appendix A)
 
 | # | name | statement | status |
 |---|---|---|---|
 | S1 | `run_pos` | positive results of a sound program hold, whatever the oracle | proved |
-| S2 | `run_sound_of_cited` | if `Pess` holds for every cited question, the result holds. **No oracle soundness is assumed** | proved |
-| S3 | `flatten_sound` | a sound level-1 program, flattened through an `ImplSound` implementation, is a sound level-0 program | proved |
-| S4 | `implSound_comp` | implementations compose | proved |
+| S2 | `run_sound_of_cited` | if `Pess` holds for every cited question, the result holds; **no oracle soundness assumed** | proved |
+| S3 | `flatten_sound` | soundness composes through an `ImplSound` implementation | proved |
+| S4 | `implSound_comp` | `ImplSound` implementations compose | proved |
 | S5 | `cited_congr` | cited questions are a function of the program and of the checked answers on its path (rule 9c (b)) | proved |
 | S6 | `cited_invariant` | with a canonical checker, cited questions depend only on which questions were answered (rule 9c (a)) | proved |
-| S7 | `report_sound` | every answer of a sound program holds (`unknown`: if every cited question's `Pess` holds, not elementary) | proved |
-| S8 | `unknown_iff` | for a complete program (D9), after a run reports `unknown`, the goal holds iff the program answers `pos` under any checked, decisive strategy | proved |
-| S9 | `exists_decisive` | non-vacuity of S8: with checker completeness, a checked, decisive strategy agreeing with every checked answer of the run exists | proved |
+| S7 | `report_sound` | every answer of a sound program holds, `invalidTower` as its data-level claim | proved |
+| S8 | `unknown_iff` | **both forms** (review H1, M6). For a complete program over an `OkComplete` class: goal ⟺ `pos` under every correct strategy decisive on the path, and ⟺ `pos` under some correct, everywhere-decisive strategy agreeing with the run's checked answers. The first form's ← uses S9 | proved |
+| S9 | `exists_decisive_correct` | with `OkComplete` (every question has a TRUE answer), a correct, everywhere-decisive strategy agreeing with the run exists | proved |
 | S10 | `inj_sound` | injection into the leaf sum preserves soundness | proved |
-| S11 | `AlgStep.realize_branch` | every root, in every differential extension it generates, gives a realization of the algebraic step | statement (`sorry`); proof in S3 |
-| S12 | `AlgStep.exists_branch` | some root exists in a differential extension | statement; proof in S3 |
-| S13 | `MonoStep.extends` | a regular monomial step extends every realization | statement; proof in S1 |
-| S14 | `integrate_unknown_iff` (§4.1) | the headline goal | **a goal, stated precisely; not in the draft** (it needs S1's `integrate`) |
+| S15 | `refines_sound` | a run refining a sound tree is sound | proved |
+| S16 | `recomputeClass_canonical` | recomputation classes are canonical | proved |
+| S17 | `unknown_premise_faithful` | with faithful `Pess`, an `unknown`'s premise is exactly "every cited question is false" | proved |
+| S18 | `flatten_complete` | completeness composes through an exact implementation | proved |
+| S19 | `ImplExact.toSound`, `completeE_toComplete` | exact ⟹ sound; exact-form completeness ⟹ correct-and-decisive-form completeness | proved |
+| S11–S13 | `AlgStep.realize_branch`, `AlgStep.exists_branch`, `MonoStep.extends` (now with `hreg : s.Regular`) | D11's shapes | statements (`sorry`); **with D11, signed off at S1/S3** |
+| S14 | `integrate_unknown_iff` (§4.1) | the headline goal | a goal, stated precisely; not in the draft (needs S1's `integrate`) |
 
-**Axioms** (`#print axioms` on the draft, 2026-11-15):
+**Axioms** (`#print axioms` on Draft v2, 2026-11-16):
 
-| statements | axioms |
+| statement | axioms |
 |---|---|
-| S1 `run_pos`, S8 `unknown_iff` | none |
-| S2, S3, S4, S5, S6, S7 | `[propext]` |
-| S9 `exists_decisive` | `[propext, Classical.choice]` |
-| S10 `inj_sound` | `[propext, Quot.sound]` |
+| `run_pos` | none |
+| `run_sound_of_cited` | `[propext]` |
+| `flatten_sound` | `[propext]` |
+| `implSound_comp` | `[propext]` |
+| `cited_congr` | `[propext]` |
+| `cited_invariant` | `[propext]` |
+| `report_sound` | `[propext]` |
+| `unknown_iff` | `[propext, Classical.choice]` |
+| `exists_decisive_correct` | `[propext, Classical.choice]` |
+| `inj_sound` | `[propext, Quot.sound]` |
+| `refines_sound` | none |
+| `recomputeClass_canonical` | `[propext]` |
+| `unknown_premise_faithful` | none |
+| `flatten_complete` | `[propext]` |
+| `ImplExact.toSound` | none |
+| `completeE_toComplete` | none |
 
 S11–S13 contain `sorry`, by design.
 
-### 4.1 `integrate_unknown_iff`, stated precisely (S14; the lead's decision 2)
+### 4.1 `integrate_unknown_iff`, stated precisely (S14; correct-answer form)
 
-Let `T : ETower` (S7's tower type), `f : T.top.E`, and:
-- `spec T f : Prog (Leaves T) (Res Cert W)`: the specification program, whose leaf sum `Leaves T`
-  includes O0's on-demand levels (D10);
-- `integrate T f := report libOracle (spec T f)`: the library's run, whose oracle is the verified
-  procedures of all levels, refined per S1 (D7).
+Let `T : ETower`, `f : T.top.E`, and:
+- `spec T f : Prog (Leaves T) (Res Cert W)`: the specification program over the presentation-
+  indexed leaf sum (D10);
+- `integrate T f := report libOracle (spec T f)`, refined per S1 (D7).
 
 ```lean
 theorem integrate_unknown_iff (T : ETower) (f : T.top.E) {qs : List (Leaves T).Q}
     (h : integrate T f = .unknown qs) {C L : Type} [Field C] [IsAlgClosed C] [CharZero C]
     [Field L] [Differential L] [Algebra C L] (R : Real T.top C L) :
     (HasElementaryIntegralAnyConstants L (R.ρ f) ↔
-      ∀ τ : Strategy (Leaves T), Checked τ → Decisive τ → ∃ c, (spec T f).eval τ = .pos c) ∧
+      ∀ τ : Strategy (Leaves T), Correct τ → DecisiveOn τ (spec T f) →
+        ∃ c, (spec T f).eval τ = .pos c) ∧
     (HasElementaryIntegralAnyConstants L (R.ρ f) ↔
-      ∃ τ : Strategy (Leaves T), Checked τ ∧ Decisive τ ∧
+      ∃ τ : Strategy (Leaves T), Correct τ ∧ (∀ q, τ q ≠ none) ∧
         (∀ q, stratOf libOracle q ≠ none → τ q = stratOf libOracle q) ∧
         ∃ c, (spec T f).eval τ = .pos c)
 ```
 
-**Reading.**
-- *First form (∀-choice):* `f` is elementary iff the specification program, with **its questions
-  answered by any choice of checked answers**, answers `integral`.
-- *Second form:* `f` is elementary iff **the same run with the cited questions answered** by some
-  checked answers answers `integral`. That is `risch_unknown_iff`'s reading ("the same run, with
-  every such question answered truthfully").
+**Derivation (fixed per H1):** S14 is S8 at `p := spec T f`, `Goal := HasElementaryIntegralAnyConstants
+L (R.ρ f)`. It needs two obligations:
+1. **`CompleteProg Goal (spec T f)`**, i.e. completeness under every correct strategy decisive on
+   the path. It is obtained per level in the exact form `CompleteProgE`, composed by S18
+   (`flatten_complete`) through `ImplExact` implementations, and converted by S19
+   (`completeE_toComplete`).
+   - v1's transcendental instance is `runUW_int_iff_of_correct` (being merged to `main`, §9). It
+     quantifies over `OracleCorrectAll` oracles: semantic correctness, as here.
+2. **`OkComplete (Leaves T)`**: every leaf question has a *true* answer. This is excluded middle
+   for yes/no classes with a semantic `no` answer (`Ok := ¬ Holds`), and finite-dimensionality for
+   basis classes (O4, GAP-1). It is semantic, so it holds for **every** class, unlike v1's checker
+   completeness (review H1). S9 then gives the first form's ← and the second form.
 
-**What it requires** (the obligations S0 fixes):
-1. **`CompleteProg (HasElementaryIntegralAnyConstants L (R.ρ f)) (spec T f)` for every `R`**:
-   per-level completeness, composed through the levels. S1 provides it for the transcendental
-   levels: `runUW_int_iff_of_correct`, proved in scratch for every correct, decisive oracle
-   (`audit/IffInvariance.lean`).
-2. **Checker completeness of every leaf class** (`∀ q, ∃ a, chk q a = true`): the hypothesis of
-   S9, so the second form is not vacuous.
-   - For a leaf class whose checker is incomplete (e.g. GAP-1 with no bound, or a torsion class
-     with a missing certificate type), S9 does not apply. **The iff is then stated only on the
-     sub-class of towers whose leaf classes are checker-complete,** a decidable predicate as in
-     review M5.7.
-3. **The ∀-choice form satisfies rule 9c (a′)** (§9). Canonical checkers (a) are additionally
-   used where cheap, so that the *cited set* is witness-independent too (S6). S1's classes that
-   recompute verified procedures are canonical by construction (§6).
-4. **`Leaves T` is realization-independent:** every leaf class's `Pess` and `Ok` are stated in
-   the tower's own data (ARCHITECTURE.md §3).
+**What changed from v1:**
+- v1's first form quantified over *checked*, *globally* decisive strategies, which was vacuous for
+  every incomplete checker in the sum (review H1, machine-checked there). The correct-answer form
+  with path-local decisiveness removes the scoping.
+- `Pess` and `Ok` of every leaf class must be realization-independent (stated in the tower's data),
+  so `R` enters only through `Goal`. That is an S1–S6 obligation, §6.3.
 
-**Derivation sketch:** `integrate_unknown_iff` = S8 (first form) plus S9 (second form) plus
-obligation 1, instantiated at `p := spec T f`. Nothing else is needed; this ADR proves S8 and S9
-generically.
+**Matches v1 and (a′):** S14 quantifies over correct answers (the ∀-choice form). `risch_unknown_iff`
+is a stated instance of `runUW_int_iff_of_correct` (amendment v3, §9).
 
-## 5. The Frac/Lvl instance diamond: findings and the standard
+## 5. The Frac/Lvl instance diamond: the standard (unchanged from v1; L1, L2)
 
-**What the pilot hit.** In the first pilot, rewriting (`rw`/`simp`) failed on goals containing
-`stepLogW`'s body, with "not type-correct under the implicit transparency":
-- `Lvl (n + 1)` is `Frac (Lvl n)` only through the structurally recursive `levelDataK`;
-- `Derivation ℤ (Lvl n) (Lvl n)`'s `Module ℤ` instance path differs (the project's diamond family,
-  `notes/mathlib-diamond.md`).
+**Probes** (`~/scratch/adr34/DiamondProbe.lean`, `PilotNaive.lean`):
+1. `[local reducible] levelDataK` is refused by Lean.
+2. Rewriting a goal containing a provenance body works.
+3. What fails is `cases`/`generalize` after unfolding.
+4. The fully naive refinement proof compiles under the convention below.
 
-**Probes** (`~/scratch/adr34/DiamondProbe.lean`, `PilotNaive.lean`; compiled against the built
-closure of `Risch.P11b.Spec.RunWAll`):
-1. **A fix by making `levelDataK` reducible is not available.** `attribute [local reducible]
-   levelDataK` is refused by Lean (structural recursion; "affects the term indexing data
-   structures"). A global change would alter a signed-off definition (ADR 0005 D3, E1) and every
-   unification over levels.
-2. **Rewriting a goal containing the body works:** `unfold stepLogW; simp only [h1, h2, h3]`
-   compiles (`naive_no`, `naive_int`).
-3. **What fails is `cases`/`generalize` after unfolding.** Case-splitting on a subterm *inside* an
-   unfolded body abstracts it in an ill-typed motive. The pilot's first `eval_eq` did exactly
-   that.
-4. **The full refinement proof with the convention below compiles** (`PilotNaive.lean`'s
-   `eval_eq`: 37 lines against the first pilot's 53, with no named continuations needed), with
-   standard axioms.
+**The standard:**
+1. case-split on the folded goal first;
+2. then `unfold` and `simp only` with the case equations;
+3. never `cases`/`generalize` inside an unfolded body.
 
-**Decision (the standard; no definition change).** Refinement proofs of provenance bodies:
-1. **case-split on the folded goal first** (`cases h : stage …`, on subterms as they appear in
-   the folded body);
-2. **then `unfold` the body and `simp only` with the case equations;**
-3. **never `cases`/`generalize` inside an unfolded body.**
+Proposed CLAUDE.md text in §10.
 
-Named continuations (the first pilot's `downK`) and `delta`/`generalize` are a fallback, not the
-standard. This is recorded in CLAUDE.md's "Lean conventions" at S1, proposed text in §10.
+**Review L2's caveat:** the stage term written for the case split must match the unfolded
+occurrence syntactically, including instance arguments. Stop trigger 4 (a third body) guards it.
 
-**stepExpR against the 2× trigger** (`~/scratch/adr34/PilotExp.lean`; no `sorry`;
-`stepExpRProg_sound`, `eval_eq`: `[propext, Classical.choice, Quot.sound]`):
+**`stepExpR` against the 2× trigger** (L1):
 
-| | `stepLogW` (first pilot; naive refinement) | `stepExpR` (second pilot) |
+| | `stepLogW` (naive refinement) | `stepExpR` |
 |---|---|---|
 | existing spec (soundness + case lemmas) | 125 | 95 |
-| pilot, step-specific (definitions + refinement + soundness) | 255 | 211 |
-| raw ratio | 2.0× | 2.2× |
-| of which the question-class definitions (the level's O2/O4 interface, defined once per level kind in S1, not per step) | about 55 | 50 |
-| **ratio net of the interface definitions** | **1.6×** | **1.7×** |
-| compile iterations / time | about 10, about 1 h | 3, about 10 min |
+| pilot, step-specific | 255 | 211 |
+| **raw ratio** | **2.0×** | **2.2×** |
+| net of the question-class definitions | 1.6× | 1.7× |
 
-- **By the per-step measure, both steps are under 2×.** Raw, `stepExpR` is 2.2×.
-- 21 of `stepExpR`'s lines duplicate its tail (`finish`). That could be removed by naming the tail
-  in the body: a definitional refactor of a signed-off body, so not proposed.
+**For the lead (L1):** the net metric was introduced after measuring, so it needs your explicit
+acceptance. The reviewer also doubts the amortization: the two pilots use different class families
+(`li`/`down` vs `rde`/`down`). **S1's estimate therefore uses the raw per-body figure:** about
+210–255 lines × 10 bodies = 2,100–2,550 lines, inside S1's 2,000–3,500.
 
-## 6. What S0 leaves to S1, and the templates
+## 6. What S0 leaves to later stages, and the obligations it fixes
 
-- **The two pilots are S1's templates:**
-  - question classes checked by **recomputation** of the verified lower procedures, which are
-    canonical;
-  - a tree per provenance body;
-  - `eval_eq`;
-  - soundness from the existing step lemma.
-- **S1's estimate for P11b's about 10 bodies:** 2,000–3,500 lines.
-- **Multi-level citation** (the lower level's leaf `PLDQ`s) needs the lower levels as trees too,
-  flattened by S3/S4 (`flatten_sound`, `implSound_comp`).
+### 6.1 The level interface, assigned item by item (review H4)
 
-## 7. Pre-sign-off checklist (CLAUDE.md)
+ARCHITECTURE v2.1 §2.6 defines the obligations O0–O11 and their kinds: **B** Bronstein's
+hypothesis, **D** derived, **A** assumption on `k`, **P** prerequisite. S0 signs off none of them
+as Lean structures. Each is signed off by the stage below, **with its sanity tests in that
+stage's `Test/`**. The table is the binding assignment.
+
+| item | kind | what is signed off | stage | sanity tests required there |
+|---|---|---|---|---|
+| **the level type** (`Lev`, `Real`) | — | D11a | **S1** (on `TowerK`/`Lvl`; `Realization T C L ≃ Real (towerLev T) C L`) | `ℚ(x)` with `d/dx`; `log x` and `eˣ` levels; `irregular_real` (kept as a control) |
+| **a level's constant field** | A | `Lev.Const : Set E` with `D c = 0 ↔ c ∈ Const` decided, and `ConstCoords` on it | **S1** (ℚ) / **S2** (`QF`, `BQ`, `NF`) | `x ∉ Const`; `log 2 ∉` (formal); `√2 ∈ Const` over `QF 2` |
+| **O0c** constant extensions, indexed by presentations (`ConstPres := (m : Poly ℚ) × IrrCert m`) | B | the level `k ⊗ ℚ[z]/(m)` on demand | **S2** | `QF 2`, `BQ (−1) 2`, an `NF` of degree 3 |
+| **O0a** non-constant extensions, indexed by presentations (`AlgPres k := (f : Poly k) × IrrCert`) | B | the level `k[y]/(f)` on demand | **S6** (over transcendental `k`); **S3** (over constants: the curve presentations of ADRs 0011–0032) | `√x`; a Kummer step over `eˣ`; a refused reducible `f` |
+| **O0r** regularization (relative algebraic closure `k′`, its certificate with a no-side, the new constant field) | B | `RegCert` and its soundness | **S3** (over constants: GI-S1, D-S10–12) / **S6** (non-constant) | `y² = x²` refused (reducible); `y² = 2` over ℚ(x) gives `k′ = ℚ(√2)(x)` |
+| O1 arithmetic, normal form, zero test; `k` finitely generated over ℚ with explicit constants | A | the `Lev` instances | **S1** | — |
+| O2 integration in `k` | B | the class (recomputation, D12) | **S1** (transcendental) / **S3** (curves over constants) | `∫ 1/x`, `∫ e^{−x²}` (no) |
+| **O3** limited integration | D | **a generic construction over O4** (`liFromParam`'s shape) and its theorem | **S1** | `liFromParam`'s existing tests |
+| O4 parametric RDE | B | the class (basis + completeness, `ParamRdeAns`) | **S1** / **S4** (curves) / **S6** | an empty solution space; a 2-dimensional one |
+| **O5** PLD / μ | D | **a generic construction over O2 and O0** (B1's shape) and its theorem | **S1** (transcendental, B1) / **S5–S6** (curve levels) | QLog's existing tests |
+| O6 structure / monomial test | P | the class (regular / relation / undecided) | **S1** (`checkTowerK`) / **S7** (algebraic steps) | `log x²` after `log x` (relation) |
+| O7 factorization / irreducibility over `k` | A | certificates | **S2** (ℚ, `NF`: ADR 0033) / **S6** | — |
+| O8 integral bases | A | `MaxCert` over `k[θ]` | **S3** (ℚ) / **S5** (radical, explicit) / **S6** | — |
+| O9 places, expansions | A | `PlaceW` over `k(α)` | **S3** / **S6** | — |
+| O10 residues τ_p | A | the resultant identity | **S5** | N1's `τ = ±½` |
+| O11 divisors, principality, torsion | A | `L(D)`, torsion certificates | **S3** (number fields) / **S5** (ℚ(x): isotrivial reduction, lemma S) | E1, E2 of `spec/isotrivial.py` |
+
+**O3 and O5 are generic constructions** (ARCHITECTURE M1): S1 states them as theorems about
+`liFromParam`/B1 over O0+O2+O4, not as provider obligations.
+
+### 6.2 The leaf sum and the termination measure (review M2)
+
+- **The index is a `Type` of presentations,** not of levels. `Lev : Type 1`, so `Problems.sum`
+  over levels does not type-check (the reviewer's `ProbeLev.lean`).
+- **D10b `LeafFamily`:** presentations `Idx` (with `DecidableEq`), their classes `cls`, and a rank.
+  - The rank is the transcendence degree of the presentation's level over ℚ.
+  - `Idx` is concretely a sum of presentation types: `TowerPres` (an `ETower`'s steps as data),
+    `ConstPres`, `AlgPres`, `RegPres`, each with its checks (O7, O0r) and a total `mkLev : Idx →
+    Lev`.
+- **Termination:** `spec T f` is defined by well-founded recursion on rank. Every O0 call asks into a
+  presentation of rank **strictly lower** than the asking level's:
+  - a constant extension of `k` has the rank of `k`'s base, not `k`'s;
+  - `k(α)` has `k`'s transcendence degree, i.e. that of the level *below* the asking `k(θ)`;
+  - `k′` from O0r likewise.
+
+  Integration in `k(α)` is a call at transcendence degree below `K = k(θ)(y)` (ARCHITECTURE §1).
+  **S1 states the measure lemma** `rank (O0 call) < rank (asking level)` per presentation kind.
+- **`Problems` has `DecidableEq Q`** (D1), so leaf sums over `DecidableEq` indices have decidable
+  questions, as executable reports need.
+
+### 6.3 Per-stage obligations (each stage ADR carries these proofs)
+
+| obligation | where | why |
+|---|---|---|
+| **`ImplSound`** for every implementation of a level's questions | S1, S3–S6 | `flatten_sound`'s hypothesis; `implNone` (Appendix B) shows a non-`ImplSound` implementation gives a wrong `notElementary` with nothing cited; nothing checks it at run time (§7.12) |
+| **`ImplExact`** for every implementation used in a completeness claim | S1 (before `integrate_unknown_iff`) | `flatten_complete`'s hypothesis |
+| **Producers only at leaf oracles,** never inside an `Impl` | all | an `Impl` containing an untrusted producer cannot be proved `ImplSound` (review M3) |
+| **Internal classes do not recompute the library's run** | S1 | `ImplExact` quantifies over every correct lower strategy, and a checker that recomputes the library's own lower run rejects correct answers built from other correct lower answers. Internal classes check certificates (positives by differentiation), and their negatives travel as `none`. **Leaf classes may recompute** (D12: canonical) |
+| **`PessFaithful`**, with a question where `Pess` holds and one where it fails (rule 9b) | every class | a vacuous `Pess` makes `unknown` claim nothing (review M7) |
+| **`OkComplete`** per leaf class | before S14 | S9's hypothesis |
+| **`Refines`** per provenance body, under the §5 convention | S1 | D7; closes the spec/library gap |
+| **Positives checked** (recomputation or differentiation) before any completeness claim, with a negative control for a wrong positive | S1 | review H3 |
+| **`Pess`/`Ok` of leaf classes realization-independent** | S1–S6 | S14's `R` enters only through the goal; internal classes may depend on `C` (the pilots' `MO C n`) but never become leaves (review M7) |
+
+**The S1 templates, updated (review H3).** `PilotExp.lean` v2 now recomputes positives too:
+- `chk (.rde g g') (.sol y) = decide (rde g g' = .sol y)`, and likewise for `down`'s `int`;
+- `pilot_canonical : Canonical (probs …)` is proved;
+- **negative controls:** a solution, and an integral, that the verified procedure did not return
+  are rejected (`example … = false`).
+
+It compiles: `stepExpRProg_sound` and `eval_eq` with `[propext, Classical.choice, Quot.sound]`.
+
+**An option for the lead (review M3):** pass-through citation. When `recheck` returns `none` and the
+level-0 path is fully answered, cite the level-1 question, so a broken `Impl` degrades to `unknown`
+rather than a wrong `notElementary`. **Not adopted in v2:**
+- it changes D4/D5 (`cited` over a mixed level-0/level-1 sum);
+- `ImplSound` already excludes the case by proof.
+
+*For the lead.*
+
+## 7. Pre-sign-off checklist (re-run for v2)
 
 ### 7.1 Rule 9c table
 
 | stage / checker | input | witness or problem data |
 |---|---|---|
-| `Prog` (any) | questions it asks | **computed** by the program from `f` and the checked answers on its path (S5) |
+| `Prog` (any) | questions it asks | **computed** by the program from its inputs and the checked answers on its path (S5). For the top level: "computed from `f`" means by `spec T f` (its signature) with the fixed `libOracle` (review M4) |
 | `Oracle` | proposed answers | **witness**, untrusted (re-checked by `stratOf`) |
-| `stratOf` | `P.chk` | checker of the class (signed off with the class) |
-| `Impl` | level-1 question | problem data, computed by the level-1 program |
-| `Impl` | level-0 answers | witnesses (re-checked); the level-1 answer it returns is re-checked (`recheck`) |
+| `stratOf` / `recheck` | `P.chk` | the class's checker (signed off with the class) |
+| `Impl` | level-1 question; level-0 answers | problem data computed by the level-1 program; witnesses re-checked |
 | `report` | the run's result and `cited` | computed |
-| `unknown_iff` | `τ` | **any** checked, decisive strategy (∀-choice), so no choice is hidden |
-| `exists_decisive` | `hchk` | checker completeness (a hypothesis, stated) |
-| `Problems.sum` | index `i` | data of the leaf family, fixed by the levels |
-| S11–S13 | the step data (`f`, `irr`, `θ`, `regular`) | **certificates** (irreducibility from O7; regularity from O6) |
+| S8 / S14 | `τ` | **any** correct strategy (∀-choice), so no choice is hidden |
+| S9 | `hok` | semantic answer-completeness (a hypothesis, stated, per class) |
+| `Problems.sum` / `LeafFamily` | presentations | data, checked (O7, O0r) |
+| D12 | `f` | the verified procedure (part of the library, not a producer) |
+| D11 (proposal) | step data | certificates (O7 irreducibility; O6 regularity as S13's **hypothesis**) |
 
-No problem data is supplied by a producer anywhere in S0. **Rule 9c (b) holds by S5, (a) by S6
-where canonical, (a′) by S8.**
+No problem data is supplied by a producer. **Rule 9c (b) holds by S5; (a) by S6 where canonical,
+with S16 for recomputation classes; (a′) by S8.**
 
-### 7.2 Degenerate settings (machine-checked where feasible: Appendix B)
+### 7.2 Degenerate settings (machine-checked: Appendix B)
 
-| setting | what happens | test / reason |
+| setting | what happens | test |
 |---|---|---|
-| a program asking nothing (`ret`) | nothing cited; its verdict stands | `#guard`s: `cited silent (ret neg) = []`, `report … = .notElementary`, `report … (ret pos) = .integral ()` |
-| a silent oracle (all `none`) | every asked question cited; a negative becomes `unknown` | `#guard report silent (p1 3) = .unknown [3]` |
-| a lying oracle | its answer fails the checker and is cited, not believed | `#guard cited liar (p1 4) = [4]`, `report liar (p1 4) = .unknown [4]` |
-| a class whose checker accepts nothing (`Never`) | every asked question cited, whatever the oracle | `#guard` (`Never`) |
-| **an implementation that is not `ImplSound`** (never answers; see §7.12) | **the composed run reports `notElementary` with nothing cited: a wrong verdict.** Only `ImplSound`, a proof obligation of `flatten_sound` (S3), excludes it | `#guard`s (`implNone`): `.neg`, `cited = []`, `report = .notElementary`. **This is S3's hypothesis shown necessary.** Each stage's ADR must prove `ImplSound` for its implementations |
-| a buggy implementation returning wrong positives | re-checked away by `recheck` | `#guard (flatten implBad (q1 6)).eval … = .neg` |
-| empty leaf family / a class with no checked answers | `exists_decisive`'s hypothesis fails; S8 is vacuous for it | stated in §4.1 obligation 2: the iff is restricted to checker-complete classes |
-| characteristic `p` | S11–S13 assume `CharZero C`, and `Lev` has `CharZero`; the spec layer (D1–D10) has no field | by statement |
-| zero derivation on a level | `Real` requires constants = `C` and generation; a level with `D = 0` and `E ≠` constants has no realization, so S13's regularity hypothesis is false and nothing is claimed | reason (no test: needs S1's instances) |
-| degenerate witnesses in steps (`f` of degree 0, `θ` constant) | `AlgStep.irr` (irreducible, so degree ≥ 1); `MonoStep.transc` excludes constant `θ` | by structure fields |
-| **inputs outside the call-site shape** (item 2, second paragraph) | `ImplSound` is quantified over *every* checked strategy, not just the run's | by statement; the `implNone` test shows the obligation is real |
+| a program asking nothing | nothing cited; its verdict stands | `#guard`s (`ret neg`, `ret pos`) |
+| a silent oracle | every asked question cited | `#guard report silent (p1 3) = .unknown [3]` |
+| a lying oracle | cited, not believed | `#guard cited liar (p1 4) = [4]` |
+| a class whose checker accepts nothing (`Never`) | every asked question cited; **not `OkComplete`** (S9 inapplicable) | `#guard`; `never_not_okComplete` |
+| **an implementation that is not `ImplSound`/`ImplExact`** | wrong `notElementary`, nothing cited | `#guard`s (`implNone`); **`implNone_not_exact`** |
+| a buggy implementation returning wrong positives | re-checked away | `#guard (flatten implBad (q1 6)).eval … = .neg` |
+| **an irregular level** | **has a `Real`** over an algebraically closed `C` | **`irregular_real`** (review H2) |
+| **a wrong goal** | a program is not complete for it | **`p1_not_complete_true`** |
+| **a wrong positive or negative for a recomputation class** | rejected | `#guard`s (`EvenR`) |
+| characteristic `p` | the spec layer has no field; D11's statements assume `CharZero` | by statement |
+| zero derivation | `irregular_real` is exactly this case: a `Real` exists; nothing claims otherwise any more | test |
+| degenerate step witnesses | `AlgStep.irr`; `MonoStep.transc` | by structure fields |
+| inputs outside the call-site shape | `ImplSound`/`ImplExact`/`CompleteProg` quantify over every strategy | by statement; `implNone`, `p1_not_complete_true` |
 
-**Against each statement's own hypotheses** (item 2's third paragraph): S2 assumes only
-`SoundProg`; S3 assumes `SoundProg` and `ImplSound`; S8 assumes `CompleteProg`; S9 assumes `hchk`.
-Each degenerate row above was checked against these, not against the run.
+**Against each statement's own hypotheses:**
+- S2 assumes only `SoundProg`;
+- S3 assumes `SoundProg` and `ImplSound`;
+- S8 assumes `CompleteProg` and `OkComplete`;
+- S9 assumes `OkComplete`;
+- S18 assumes `CompleteProgE` and `ImplExact`.
+
+Each degenerate row above was checked against these.
 
 ### 7.3 Honest-input controls
 
 | exit | honest input not rejected | test |
 |---|---|---|
-| cited (re-check) | honest oracle: nothing cited | `#guard cited honest (p1 4) = []`, `(p1 3) = []` |
-| `notElementary` | an honestly refuted question gives `notElementary`, not `unknown` | `#guard report honest (p1 3) = .notElementary` |
-| composition | a correct implementation gives the right answer through two levels | `#guard (flatten implGood (q1 8)).eval … = .pos ()`, `(q1 6) … = .neg` |
-| leaf sum | an answered question in the sum is used | `#guard (Prog.inj … true (p1 4)).eval (stratOf …) = .pos ()` |
+| cited (re-check) | honest oracle: nothing cited | `#guard`s |
+| `notElementary` | an honestly refuted question gives `notElementary` | `#guard report honest (p1 3) = .notElementary` |
+| completeness | `p1 n` is complete for "n even" | `p1_complete` |
+| the iff | instantiated on `p1 3` | `example` (S8) |
+| composition (soundness) | correct implementation gives the right answer | `#guard`s (`implGood`) |
+| composition (completeness) | `implGood` is exact; the composed `flatten implGood (q1 n)` is complete | `implGood_exact`, `q1_complete`, `example` (S18) |
+| `Pess` faithful | `even_pessFaithful`; `Pess` holds at 3, fails at 4 | `#guard`s |
+| recomputation class | honest answers accepted | `#guard EvenR.chk 4 true = true` |
 
 ### 7.4 No unstated signatures
 
-Every definition D1–D11 has its lemmas S1–S13. D7's refinement form is stated by the two pilots'
-`eval_eq` (§5). S14 is stated in §4.1.
+Every definition has its lemmas. D7's refinement is stated (S15) and instantiated by the two
+pilots' `eval_eq`. S14 is stated in §4.1.
 
 ### 7.5 Path coverage
 
-- **The exit's target class** here is "a stage of the transcendental core, refined into the spec".
-- **Both step kinds of the existing core flow through the whole spec:** the pilots instantiate
-  D1 (classes), D2 (trees), D3 (`SoundProg`) and D7 (`eval_eq`) on the real `stepLogW` and
-  `stepExpR`, with soundness derived from the existing lemmas.
-- **The toy two-level test** flows through D4, D5 and D8 (`flatten`, `cited`, `report`).
-- **A path still to be exercised by S1:** a tree whose lower level is itself a flattened tree (the
-  multi-level citation, §6).
+- **Both step kinds of the existing core flow through the spec:** the pilots instantiate D1, D2,
+  D3, D7 and D12 on the real `stepLogW` and `stepExpR`.
+- **The toy two-level test** flows through D4, D5, D5′, D8, D9 and D13, including completeness
+  through `flatten`.
+- **Still to be exercised by S1:** multi-level citation (a lower level itself a flattened tree).
 
 ### 7.6 Stand-ins
 
-- **D1's `Ok := True` for positive answers** in the pilots' classes (§3). It holds today because
-  positives are re-checked downstream. S1 re-runs the pilots with positive meanings stated per
-  class before signing off S1's completeness.
-- **The pilots' callbacks `liOf`/`downOf`** carry a classical guard. They are proof devices in
-  statements, not run-time stand-ins.
+v1's stand-in, `Ok := True` for the pilots' positives, is **partly resolved.** The pilots now
+*check* positives by recomputation (H3), but their `Ok` for positives is still `True`, because
+soundness needs no more. **Before S1's completeness claim, S1 states positive meanings per class**
+(§6.3).
 
 ### 7.7 Failure-site table
 
 | failure site | what would go wrong | excluded by |
 |---|---|---|
 | an oracle's false answer believed | a wrong verdict | `stratOf_checked`, `run_pos` |
-| an unchecked `no` trusted (review H2) | a wrong `notElementary` | `run_sound_of_cited` |
+| an unchecked `no` trusted | a wrong `notElementary` | `run_sound_of_cited` |
 | a lower level hands up a witness the upper checker rejects | an unsound composition | `flatten_sound`, `lift_checked` |
-| a non-`ImplSound` implementation (`implNone`) | a wrong `notElementary` with nothing cited | `flatten_sound` (hypothesis `ImplSound`; shown necessary by the implNone tests of Appendix B) |
-| cited questions chosen, not computed (rule 9c) | an `unknown` citing producer-chosen questions | `cited_congr`, `cited_invariant` |
-| an answer mislabelled (`unknown` vs `notElementary`, positives) | a meaning that does not hold | `report_sound` |
+| a non-`ImplSound` implementation | a wrong `notElementary` with nothing cited | `flatten_sound`, `ImplSound` (the implNone tests show the hypothesis is necessary) |
+| completeness lost through composition | an iff false at the top | `flatten_complete`, `ImplExact` |
+| cited questions chosen, not computed | an `unknown` citing producer-chosen questions | `cited_congr`, `cited_invariant` |
+| unchecked positives make classes non-canonical (review H3) | cited sets and completeness depend on junk positives | `recomputeClass_canonical` |
+| an answer mislabelled | a meaning that does not hold | `report_sound` |
+| **`invalidTower` claims "no realization" (false: review H2)** | a false meaning | `report_sound` (its meaning is the data-level Invalid parameter of `resSpec`; the irregular_real test refutes the old reading) |
 | the iff's right-hand side depends on a choice | an iff about one classical choice | `unknown_iff` |
-| the iff is vacuous (no decisive strategy) | a vacuous headline | `exists_decisive` |
-| leaf citations from different levels conflated | a mis-typed citation | `inj_sound` |
+| the iff is vacuous (no decisive strategy; review H1) | a vacuous headline | `exists_decisive_correct`, `OkComplete` |
+| a vacuous or wrong `Pess` (review M7) | an `unknown` that claims nothing | `unknown_premise_faithful`, `PessFaithful` |
+| a concrete run drifts from its tree | spec theorems not about the library run | `refines_sound`, `Refines` |
+| leaf citations from different presentations conflated | a mis-typed citation | `inj_sound` |
 | composed levels lose soundness | an unsound top level | `implSound_comp` |
-| an answer holds for one branch only | branch-dependent meaning | `AlgStep.realize_branch` |
-| no realization exists (non-vacuity) | vacuous meanings | `AlgStep.exists_branch`, `MonoStep.extends` |
-
-Output of `python3 scripts/check_failure_sites.py notes/decisions/0034-s0-integrator-interface.md
---section "7.7 Failure-site table" --draft ~/scratch/adr34/Draft.lean`: see §7.7.1.
+| an answer holds for one branch only (D11, proposal) | branch-dependent meaning | `AlgStep.realize_branch` |
+| no realization exists (D11, proposal) | vacuous meanings | `AlgStep.exists_branch`, `MonoStep.extends` |
 
 #### 7.7.1 Script output
 
 ```
 ok   row an oracle's false answer believed: stratOf_checked, run_pos
-ok   row an unchecked `no` trusted (review H2): run_sound_of_cited
+ok   row an unchecked `no` trusted: run_sound_of_cited
 ok   row a lower level hands up a witness the upper checker rejects: flatten_sound, lift_checked
-ok   row a non-`ImplSound` implementation (`implNone`): flatten_sound, ImplSound
-ok   row cited questions chosen, not computed (rule 9c): cited_congr, cited_invariant
-ok   row an answer mislabelled (`unknown` vs `notElementary`, positives): report_sound
+ok   row a non-`ImplSound` implementation: flatten_sound, ImplSound
+ok   row completeness lost through composition: flatten_complete, ImplExact
+ok   row cited questions chosen, not computed: cited_congr, cited_invariant
+ok   row unchecked positives make classes non-canonical (review H3): recomputeClass_canonical
+ok   row an answer mislabelled: report_sound
+ok   row **`invalidTower` claims "no realization" (false: review H2)**: report_sound, resSpec
 ok   row the iff's right-hand side depends on a choice: unknown_iff
-ok   row the iff is vacuous (no decisive strategy): exists_decisive
-ok   row leaf citations from different levels conflated: inj_sound
+ok   row the iff is vacuous (no decisive strategy; review H1): exists_decisive_correct, OkComplete
+ok   row a vacuous or wrong `Pess` (review M7): unknown_premise_faithful, PessFaithful
+ok   row a concrete run drifts from its tree: refines_sound, Refines
+ok   row leaf citations from different presentations conflated: inj_sound
 ok   row composed levels lose soundness: implSound_comp
-ok   row an answer holds for one branch only: AlgStep.realize_branch
-ok   row no realization exists (non-vacuity): AlgStep.exists_branch, MonoStep.extends
-failure-site check passed (12 rows, draft /home/claude/scratch/adr34/Draft.lean)
+ok   row an answer holds for one branch only (D11, proposal): AlgStep.realize_branch
+ok   row no realization exists (D11, proposal): AlgStep.exists_branch, MonoStep.extends
+failure-site check passed (17 rows, draft /home/claude/scratch/adr34/Draft.lean)
 exit 0
 ```
 
-### 7.8 Mutation table (shared harness)
+**Rows that are only proof obligations.** The reviewer noted (M6) that a row passing the script
+need not exclude anything in practice. Three rows exclude only by a stated per-stage obligation:
+- `ImplSound`/`ImplExact`;
+- `OkComplete`;
+- `PessFaithful`.
 
-`python3 scripts/mutate_common.py notes/decisions/0034-mutants.json --root ~/scratch/wt-adr34`,
-on the draft with all 16 proved `:= by` helpers `sorry`'d:
+§6.3 makes each a proof every stage ADR must carry, and the toy proofs show each is satisfiable
+and refutable.
+
+### 7.8 Mutation tables
+
+**(a) The shared harness** (executable definitions, helpers `sorry`'d):
+
+`python3 scripts/mutate_common.py notes/decisions/0034-mutants.json --root ~/scratch/wt-adr34`
+(20 proved helpers `sorry`'d):
 
 ```
 BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors
@@ -355,9 +460,9 @@ M2 cited: isSome: 14 #guard failures, 0 other errors -> caught
 M3 cited: whole path: 6 #guard failures, 0 other errors -> caught
 M4 report: unknown and notElementary swapped: 5 #guard failures, 0 other errors -> caught
 M5 report: neg always notElementary: 2 #guard failures, 0 other errors -> caught
-M6 recheck: dropped: 1 #guard failures, 0 other errors -> caught
-M7 path: drops the asked question: 13 #guard failures, 0 other errors -> caught
-M8 eval: ignores the answer: 4 #guard failures, 0 other errors -> caught
+M6 recheck: dropped: 1 #guard failures, 2 other errors -> caught
+M7 path: drops the asked question: 13 #guard failures, 4 other errors -> caught
+M8 eval: ignores the answer: 4 #guard failures, 3 other errors -> caught
 M9 flatten: no re-check: 1 #guard failures, 0 other errors -> caught
 M10 bind: ignores the answer: 3 #guard failures, 0 other errors -> caught
 M11 inj: drops the answer: 1 #guard failures, 0 other errors -> caught
@@ -365,173 +470,205 @@ M12 report: pos reported as notElementary: 2 #guard failures, 0 other errors -> 
 summary: 12 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors []
 ```
 
-**Exit code:** `0`.
+Exit code: 0.
 
-**Not a mutant:** an unsound checker. `Problems.chk_sound` is a structure field, so a mutated
-checker that accepts a false answer does not elaborate. That is type-enforced, and the harness
-counts only `#guard` failures. Recorded, not run.
+**(b) The proofs-on mode for Prop definitions** (review M5). `~/scratch/adr34/mutate_props.py` is
+a scratch script; its mode is **proposed for `scripts/mutate_common.py`, a trust-base script, for
+the lead's sign-off**. Proofs are kept, and a mutant is caught if draft + tests fail to compile
+(proof breakage or `#guard`). That is weaker evidence than a `#guard`, but it covers the meanings:
+
+```
+BASE (proofs kept): 0 errors
+P1 Checked := True: 8 errors (0 #guard) -> caught
+P2 AdmissibleOn := True: 11 errors (0 #guard) -> caught
+P3 SoundProg: negatives without admissibility: 6 errors (0 #guard) -> caught
+P4 Canonical := True: 2 errors (0 #guard) -> caught
+P5 ImplSound without AdmissibleOn: 3 errors (0 #guard) -> caught
+P6 Refines without AdmissibleOn: 2 errors (0 #guard) -> caught
+P7 resSpec: neg := True: 2 errors (0 #guard) -> caught
+P8 resSpec: invalid := True: 1 errors (0 #guard) -> caught
+P9 Answer.Holds: unknown := True: 1 errors (0 #guard) -> caught
+P10 Answer.Holds: unknown without Pess: 1 errors (0 #guard) -> caught
+P11 Answer.Holds: invalidTower := True: 1 errors (0 #guard) -> caught
+P12 PessFaithful := True: 3 errors (0 #guard) -> caught
+P13 Correct := True: 7 errors (0 #guard) -> caught
+P14 DecisiveOn := True: 6 errors (0 #guard) -> caught
+P15 CompleteProg without Correct: 9 errors (0 #guard) -> caught
+P16 CompleteProg: one direction only: 7 errors (0 #guard) -> caught
+P17 OkComplete := True: 6 errors (0 #guard) -> caught
+P18 ImplExact without Correct: 5 errors (0 #guard) -> caught
+P19 CompleteProgE without AdmissibleOn: 3 errors (0 #guard) -> caught
+P20 Real: constants dropped (D11, deferred): 2 errors (0 #guard) -> caught
+P21 MonoStep.Regular := True (D11, deferred): 0 errors (0 #guard) -> SURVIVES
+P22 DiffHom: deriv dropped (D11, deferred): 0 errors (0 #guard) -> SURVIVES
+```
+
+**Survivors, with reasons:**
+- **P21** (`MonoStep.Regular := True`) and **P22** (`DiffHom.deriv` dropped) are in D11, whose
+  sign-off is deferred (S11–S13 are `sorry`; nothing proved uses them). **They become debts of
+  S1/S3:** D11's sign-off there must catch them, by proofs of S11–S13 and their sanity tests.
+- **P20** (`Real.constants` dropped) is caught here only because `irregular_real`'s `Real.mk` arity
+  breaks. That is weak; S1's `Real` tests must catch it by meaning.
+
+**Not a mutant:** an unsound checker (`chk_sound` is a structure field; type-enforced).
 
 ### 7.9 Corpus reach
 
-Not applicable. S0 adds no entry point and answers no corpus entry. Reach is measured from S1 on
-(the equality lemmas keep `risch`'s answers; S1's ADR re-runs the corpus).
+Not applicable: S0 adds no entry point.
 
 ### 7.10 Non-vacuity
 
-- **Every "every realization" meaning** (D8's `Answer.Holds`, D11's `Real`) comes with
-  non-vacuity statements: S12 (some branch), S13 (regular monomial steps), and the failure-site
-  row "no realization exists".
-- **S8's iff** has its own non-vacuity: S9.
+- **S8's iff:** S9 under `OkComplete`. That is semantic, so it holds for every class whose answer
+  type has a semantic `no` (review H1).
+- **D11's realizations:** S12, S13 (with D11, at S1/S3).
+- **Two meanings are realization-independent:** `invalidTower`'s `Invalid` and every `unknown`'s
+  `Pess`. No vacuity through realizations arises.
 
 ### 7.11 Routing conservativity
 
-Not applicable: S0 changes no routing. S3's dispatcher, which replaces `Routed…Routed4`, will carry
-the guards (CLAUDE.md item 11).
+Not applicable: S0 changes no routing.
 
 ### 7.12 Proposed CLAUDE.md checklist item: `ImplSound` (for the lead's sign-off)
 
-Added at the lead's request (2026-11-15). It comes from §7.2's `implNone` row. Proposed as a new
-item 12 of CLAUDE.md's pre-sign-off checklist:
+At the lead's request (2026-11-15), extended per review M3. Proposed as a new item 12 of CLAUDE.md's
+pre-sign-off checklist:
 
 > 12. **Implementations of a level's questions prove `ImplSound`.** Every stage ADR that
 >     implements a level's questions must prove `ImplSound` for its implementations
 >     (`flatten_sound`'s obligation, ADR 0034). A non-`ImplSound` implementation can make a composed
->     run answer `notElementary` with nothing cited, and nothing checks this at run time. (Lead,
->     2026-11-15; ADR 0034 §7.2, the `implNone` tests.)
+>     run answer `notElementary` with nothing cited, and nothing checks this at run time. **Untrusted
+>     producers sit only at leaf oracles, never inside an implementation** (such an implementation
+>     cannot be `ImplSound`). **Any completeness or `unknown`-iff claim also proves `ImplExact`**
+>     (`flatten_complete`'s obligation), and its internal classes do not recompute the library's
+>     own run. (Lead, 2026-11-15; ADR 0034 §6.3, §7.2, the `implNone` tests.)
 
-**Evidence:** Appendix B's `implNone`. A lower implementation that never answers the upper
-question gives, through `flatten`, a run whose result is `neg` with `cited = []`, reported as
-`.notElementary` for `8`, which is divisible by 4. All three `#guard`s pass on the draft. The
-re-check (`recheck`) cannot catch it, because there is no answer to re-check.
+**Evidence:** Appendix B's `implNone`:
+- three `#guard`s: `neg`, `cited = []`, `.notElementary` for `8`;
+- `implNone_not_exact`.
 
-**For ADR 0034 itself:**
-- S0 defines `ImplSound` and proves `flatten_sound` under it (S3).
-- S0 implements no level's questions, so the item applies from S1 on: S1's trees for `drvs`'s
-  `li`/`param` and the PLD oracle are implementations, and each needs its `ImplSound` lemma.
-
-## 8. Plan notes (the lead's items)
+## 8. Plan notes (unchanged from v1 except L3)
 
 ### 8.1 S5's scoping runs in parallel with S1
 
-S5's preparatory work touches no S1 file and needs none of S1's definitions. It may run in
-parallel with S1:
-- **classifying shape (c)'s 16 Rubi entries:**
-  - class C1 (isotrivial: the radicand's coefficients free of `x`) vs C2 (`j` non-constant) vs
-    neither;
-  - genus;
-  - whether the integrand is integration *on* the curve (S5's scope) or has a monomial above it
-    (S4);
-  - the S5 reach trigger is set from the result;
-- **the isotrivial reduction** (prototype: `spec/isotrivial.py`) as an ADR-ready certificate
-  design;
-- **lemma S** (the specialization homomorphism) and its good-reduction checks (ARCHITECTURE.md
-  §3.1, conditions 1–4).
+The preparatory work can run in parallel with S1 because it uses neither D11 nor S1's definitions:
+- classifying shape (c)'s 16 entries (C1, C2, neither; genus; on-curve vs above-curve);
+- the isotrivial reduction's certificate design;
+- lemma S and its good-reduction checks.
 
-**Synchronization point:** S5's build consumes S1's `Lev`/`Real` instances and S2's constants. Only
-the scoping, the certificate designs and the Python prototypes run before S1 lands.
+**Synchronization:** S5's build consumes S1's `Lev`/`Real` and S2's constants.
 
-### 8.2 An analytic-model track (for the top-level theorem's faithful reading)
+### 8.2 The analytic-model track (S8-A)
 
-**The problem.** Every meaning today is **formal**: it holds in every realization (a differential
-field with constants `C`), not in a field of functions with chosen branches. ADR 0030 says so
-("formal, not analytic": `√(−x²)` has one), and ADR 0018 states its analytic model (A1) without
-formalizing it.
+Noted, not scheduled. The reviewer adds (L3):
+- a formal `notElementary` transfers to any analytic field that is a `Real` with constants ℂ, with
+  no extra Liouville argument;
+- the real work is branch-consistent evaluation for positives, and the irregular realizations in an
+  uncountable `C` that H2 exposed.
 
-**The proposal.** The top-level theorem's *faithful reading* ("`∫ f dx` is an elementary
-function") needs a separate track, **S8-A (analytic models)**:
-- a realization of a tower in a field of germs of meromorphic functions on a domain (a Hardy-field
-  or Liouville-field construction), with branch choices for the algebraic steps and logarithms;
-- the transfer: a formal `integral` gives an analytic antiderivative on the domain (F3's identity
-  evaluated), and a formal `notElementary` gives no elementary antiderivative in the analytic sense
-  (Liouville's theorem in the analytic setting, via the realization);
-- **the sources to read first:** Risch 1969/1979, Rosenlicht 1972, and the Hardy-field literature
-  (*unverified*, not yet chosen).
+### 8.3 Early source checks
 
-**Status:** noted, not scheduled. It does not block S1–S7. Every statement in S0–S7 stays formal,
-and the top-level theorem's §4.1 reading is formal.
+Checked, and verified by the reviewer:
+- **AEC Prop. VII.3.1** (printed p.192), with chapter VII's setting (complete with a discrete
+  valuation; `K` and `k` perfect);
+- **Serre–Tate §1 Lemma 2** (printed p.495).
 
-### 8.3 Early source checks (lemma I; Néron/Silverman)
+Silverman 1983 and Néron: not available locally, and **not needed on the lemma-I route.**
 
-**Checked now** (2026-11-15, text layers):
-- **Silverman AEC Prop. VII.3.1** (printed p.192, `~/sources-local/silverman-arithmetic-of-elliptic-curves.pdf`):
-  for `K` complete with a discrete valuation and perfect residue field, `E₁(K)` has no `m`-torsion
-  for `m` prime to the residue characteristic, and with good reduction `E(K)[m]` injects. The
-  setting is stated on the chapter's notation page (complete, discrete valuation, `K` and `k`
-  perfect). **Lemma I for genus 1.**
-- **Serre–Tate 1968, §1 Lemma 2** (printed p.495, `~/sources-local/Serre-GoodReductionAbelian-1968.pdf`):
-  for `m` prime to `char(k)`, reduction is an isomorphism of the inertia-invariant `m`-torsion onto
-  the special fibre's. **Lemma I for abelian varieties,** via Néron models, so not the Lean route.
-  The Lean route is the "tiny Abel" analogue in characteristic 0 (`spec/LEMMA-I.md`, I5).
+**Mazur, for the dovetail without lemma I (review L3; *our reading*):**
+1. Suppose every good rational `x₀` had `D₀` torsion.
+2. By Mazur's theorem each such `D₀` (genus 1, over ℚ) is killed by `N = lcm(1, …, 12) = 27720`.
+3. So the section `27720·D` of the elliptic surface meets the zero section in infinitely many
+   fibres.
+4. A section meeting the zero section infinitely often is the zero section. So `27720·D = 0`, and
+   `D` is torsion.
 
-**Not available locally:**
-- **Silverman, "Heights and the specialization map for families of abelian varieties", J. reine
-  angew. Math. 342 (1983) 197–211.** Cited as such by Masser–Zannier 2020 ([74], p.197 used in
-  their Lemma 8.1; reference list checked in the local MZ copy).
-- **Néron's specialization theorem** (1952; *unverified* reference).
+Contrapositive: a non-torsion `D` has a good rational `x₀` with `D₀` non-torsion, so the dovetail
+terminates. (Mazur 1977, *unverified*; not in `sources/`.)
 
-**Do they matter?**
-- **With lemma I, any single good rational `x₀` decides GAP-2** (ARCHITECTURE.md §3.1). Only the
-  finitely many bad `x₀` need avoiding (good reduction off finitely many fibres; Bronstein Prop.
-  1.16's analogue). So **neither theorem is needed on the lemma-I route.**
-- They matter only for the dovetail route's *termination* without lemma I. Mazur covers genus 1
-  there.
+## 9. Rule 9c: the audit, the fix, and the amendment
 
-**Action:** obtain Silverman 1983 before S5's ADR, to confirm this reading, and add it to
-SOURCES.md's local copies.
+**The audit** (spike branch, `audit/AUDIT-9C.md`):
+- v1's cited questions are computed by deterministic `combFam`;
+- PLD yes-answers are not canonical;
+- the iff's verdict is invariant.
 
-## 9. Rule 9c: the audit and the amendment (status)
+**The fix: `runUW_int_iff_of_correct`** (with `runUW_int_iff_oracles`; `runUW_trueOracle_int_iff`
+re-proved from it, statement unchanged). It is on branch `p11b-iff-any-oracle` (`106c553`):
+- full `lake build` green (4,523 jobs);
+- axioms `[propext, Classical.choice, Quot.sound]`;
+- pre-flight passed;
+- **queued in `gate_merge.sh`** (waiting for the lock at the time of writing).
 
-**The audit** (`audit/AUDIT-9C.md`, spike branch):
-- v1's cited questions are a function of `(T, f)`: `combFam` is deterministic. That meets the
-  original rule and option (b).
-- PLD yes-answers are **not canonical** (`z` up to a constant), and `cancelExpStage`/`intExp` build
-  sub-problems from `z`. So (a) fails.
-- **`risch_unknown_iff`'s truth does not depend on the choice.** `runUW_int_iff_of_correct` is
-  proved in scratch for every correct, decisive oracle.
-
-**The amendment** (`RULE-9C-AMENDMENT.md` v2) therefore accepts **(a) canonical answers, or
-(a′) the ∀-choice form**. This ADR's S8/S14 use (a′).
-
-**Fix proposed, for the lead:** merge `runUW_int_iff_of_correct` (about 40 lines, proof-only, no
-signed-off statement changed) before signing the amendment.
+**The amendment is now v3** (`RULE-9C-AMENDMENT.md`, review M4):
+- "correct" throughout;
+- (a′) admits "a stated instance of such a lemma in the library", so the unchanged
+  `risch_unknown_iff` meets it as an instance of `runUW_int_iff_of_correct`;
+- "computed from `f`" is defined as "by `spec T f` with the fixed library oracle".
 
 ## 10. Proposed CLAUDE.md text (for sign-off)
 
-**Pre-sign-off checklist, new item 12:** the `ImplSound` item, text in §7.12.
+**Pre-sign-off checklist, new item 12:** the `ImplSound`/`ImplExact` item, text in §7.12.
 
 **Lean conventions (at S1):**
-
 > - **Refinement proofs of provenance bodies** (ADR 0034 §5): case-split on the folded goal first
 >   (`cases h : stage …`), then `unfold` the body and `simp only` with the case equations. Never
 >   `cases`/`generalize` on a subterm inside an unfolded body: the motive is ill-typed at
 >   reducible transparency (`Lvl (n+1)` is `Frac (Lvl n)` only through `levelDataK`), and Lean
 >   refuses `[local reducible]` on `levelDataK`.
 
+**The mutation harness's proofs-on mode** (§7.8 (b)): a change to `scripts/mutate_common.py` (trust
+base), proposed for sign-off.
+
 ## 11. Estimate and stop triggers
 
-**S0's build** (after sign-off): move the draft into `Risch/Spec/` (D1–D11, S1–S10 proved; S11–S13
-stay statements until S1/S3), plus `Test/Spec*.lean` (Appendix B).
-- **Estimate:** 600–1,000 lines (the draft is 465 lines; the tests are 133); 2–3 days.
+**S0's build:** D1–D10, D12, D13 and S1–S10, S15–S19 into `Risch/Spec/`, plus `Test/Spec*.lean`.
+D11 is not moved; it goes to S1/S3.
+- **Estimate:** 900–1,400 lines (the draft is 589 lines and the tests 266); 3–4 days.
 
 **Stop triggers:**
-1. Any S1–S10 proof fails when moved into the library (import or universe changes).
-2. The leaf sum (D10) cannot index O0's on-demand levels without a universe bump. Then S0 stops
-   for a design change.
-3. Any `#guard` fails in `Test/`.
-4. The CLAUDE.md convention (§10) proves insufficient on a third body (`paramPrimX0`) in S1.
+1. any S1–S10 or S15–S19 proof fails when moved into the library;
+2. the presentation-indexed sum (D10b) cannot carry the termination measure without a universe bump;
+3. any `#guard` fails in `Test/`;
+4. the §5 convention proves insufficient on a third body (`paramPrimX0`) in S1;
+5. **(new, review L4)** S14's obligation 1 (`CompleteProgE` through `ImplExact`) is not provable for
+   S1's classes: internal classes needing recomputation of the library's run, or positives not
+   checkable.
 
-## Appendix A: `Draft.lean`
+## 12. Changes in v2 (the review's findings → resolutions)
+
+| finding | resolution |
+|---|---|
+| **H1** | D9 in the correct-answer form: `Correct`, path-local `DecisiveOn`, `CompleteProg`, `OkComplete`. S8 states both forms with real content (the first form's ← through S9); S9 is `exists_decisive_correct`. S14 and its derivation are restated (§4.1). v1's checker-completeness scoping is removed |
+| **H2** | `invalidTower` means `Invalid w`, the data-level claim, without R (D8, S7). `MonoStep.regular` removed; `MonoStep.Regular` is a predicate and S13's hypothesis. The irregular `Real` is machine-checked (`irregular_real`) |
+| **H3** | D12 `recomputeClass` with S16. The pilot v2 recomputes positives; `pilot_canonical`; negative controls for a wrong solution and a wrong integral. §6.3: positives checked before any completeness claim |
+| **H4** | §6.1 assigns every interface item (O0c/O0a/O0r indexed by presentations, O1–O11, the constant field, O3/O5 as generic constructions) to its signing stage, with the sanity tests required there |
+| **M1** | D11 deferred to S1/S3 as a proposal; its control `irregular_real`; the D11 mutant survivors recorded as S1/S3 debts |
+| **M2** | D10b `LeafFamily`, presentation-indexed with a rank; §6.2's termination measure; `DecidableEq Q` in D1 |
+| **M3** | D5′ `ImplExact`, `CompleteProgE`, `flatten_complete` (S18), the reviewer's `ImplComplete` kept; §6.3's obligations (`ImplSound`, `ImplExact`, producers only at leaves, internal classes not recomputing); item 12 extended; the pass-through option for the lead |
+| **M4** | amendment v3; §7.1's "from `f`" row |
+| **M5** | proofs-on mutation (§7.8 (b)): 20 caught, 2 D11 survivors recorded; the harness mode proposed for sign-off |
+| **M6** | S8 now has content (two forms, via S9); the vacuity row cites `exists_decisive_correct` under the semantic `OkComplete`; §7.7.1's note on obligation-only rows |
+| **M7** | D13 `PessFaithful`, S17; per-class obligation (§6.3); toy controls (`Pess` holds at 3, fails at 4) |
+| **L1** | §5: raw and net both reported; the metric change put to the lead; S1's estimate from the raw figure |
+| **L2** | §5: the caveat recorded; stop trigger 4 kept |
+| **L3** | §8.3: the Mazur argument written out |
+| **L4** | `MonoKind.general`; `refused`'s origin stated (D8b); stop trigger 5 |
+
+## Appendix A: `Draft.lean` (v2)
 
 ```lean
 /-
-ADR 0034 (S0) draft: the specification layer of the integrator architecture. DRAFT, not for `main`.
-Definitions D1–D11 and statements S1–S14 for sign-off. Proved here: S1–S10 (the composition
-layer, the report and its meaning, the generic `unknown`-iff). Statement shapes only (`sorry`):
-S11–S13 (realizations of steps; proved in S1/S3). Mathlib only; S1 connects it to `Risch`.
+ADR 0034 (S0) draft v2: the specification layer of the integrator architecture. DRAFT, not for
+`main`. Definitions D1–D10 and D12–D13 for sign-off; statements S1–S10 and S15–S19 proved here.
+D11 (levels, realizations, steps) is a PROPOSAL whose sign-off is deferred to S1 (Lev, Real,
+MonoStep) and S3 (AlgStep, DiffHom) (review M1, H4); its statements S11–S13 are shapes (`sorry`).
+Mathlib only; S1 connects it to `Risch`.
 -/
 import Mathlib.FieldTheory.Differential.Basic
 import Mathlib.FieldTheory.IsAlgClosed.Basic
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
+import Mathlib.FieldTheory.RatFunc.Degree
+import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 
 open scoped Differential
 
@@ -548,6 +685,10 @@ structure Problems where
   chk_sound : ∀ q a, chk q a = true → Ok q a
   /-- The assumption a program continues under when no checked answer is available. -/
   Pess : Q → Prop
+  /-- Decidable equality of questions (review M2: executable reports and leaf sums need it). -/
+  [decQ : DecidableEq Q]
+
+attribute [instance] Problems.decQ
 
 inductive Prog (P : Problems) (R : Type) where
   | ret : R → Prog P R
@@ -757,6 +898,43 @@ theorem implSound_comp {i01 : Impl P₀ P₁} {i12 : Impl P₁ P₂} (h01 : Impl
   exact h12 q (lift i01 σ) (lift_checked i01 σ) (admissible_lift h01 σ hσ (i12 q) hadm) hnone
 
 
+
+/-! ## D7: refinement of a concrete run by its tree -/
+
+/-- **D7.** A concrete run (a function of the answers it receives) refines a tree when, under every
+checked strategy admissible on the tree's path, they agree. Each S1 provenance body proves this
+(the pilots' `eval_eq`); it closes the gap between the spec and the library run (review §10). -/
+def Refines (p : Prog P R) (run : Strategy P → R) : Prop :=
+  ∀ σ : Strategy P, Checked σ → AdmissibleOn σ (p.path σ) → p.eval σ = run σ
+
+/-- **S15.** A refined run inherits the tree's soundness. -/
+theorem refines_sound {sp : Spec R} {p : Prog P R} {run : Strategy P → R} (hr : Refines p run)
+    (hp : SoundProg sp p) (σ : Strategy P) (hσ : Checked σ) (hadm : AdmissibleOn σ (p.path σ)) :
+    sp.Ok (run σ) := by
+  rw [← hr σ hσ hadm]; exact hp.2 σ hσ hadm
+
+/-! ## D12: classes checked by recomputation (the S1 template; review H3) -/
+
+/-- **D12.** A class whose checker recomputes a verified procedure `f` (positives AND negatives):
+it accepts exactly `f q`. `hf` is the procedure's correctness. -/
+def recomputeClass (Q : Type) [DecidableEq Q] (A : Q → Type) [∀ q, DecidableEq (A q)]
+    (f : (q : Q) → A q) (Ok : (q : Q) → A q → Prop) (hf : ∀ q, Ok q (f q)) (Pess : Q → Prop) :
+    Problems where
+  Q := Q
+  A := A
+  Ok := Ok
+  chk := fun q a => decide (a = f q)
+  chk_sound := by intro q a h; rw [of_decide_eq_true h]; exact hf q
+  Pess := Pess
+
+/-- **S16.** Recomputation classes are canonical (rule 9c (a) holds for them). -/
+theorem recomputeClass_canonical (Q : Type) [DecidableEq Q] (A : Q → Type) [∀ q, DecidableEq (A q)]
+    (f : (q : Q) → A q) (Ok : (q : Q) → A q → Prop) (hf : ∀ q, Ok q (f q)) (Pess : Q → Prop) :
+    Canonical (recomputeClass Q A f Ok hf Pess) := by
+  intro q a b ha hb
+  simp only [recomputeClass, decide_eq_true_eq] at ha hb
+  rw [ha, hb]
+
 /-! ## D8: reports, answers and their meaning -/
 
 /-- **D8a.** What a level's program returns: a certificate, an invalid-tower witness, or a negative
@@ -767,7 +945,8 @@ inductive Res (Cert W : Type) where
   | neg
   deriving DecidableEq
 
-/-- **D8b.** The answer type of every level. -/
+/-- **D8b.** The answer type of every level. `refused` is produced by front ends (a presentation
+outside a class, a failed parse), never by `report`. -/
 inductive Answer (Cert W Q Ref : Type) where
   | integral (c : Cert)
   | notElementary
@@ -777,14 +956,16 @@ inductive Answer (Cert W Q Ref : Type) where
   deriving DecidableEq
 
 /-- **D8c.** What a result claims, from the level's meanings: `IntHolds c` (F3: the certificate's
-identity in the realization), `NotElem` (no elementary integral, any constants), `NoReal`
-(no realization exists). Positive results and invalid-tower witnesses rest on checked data;
-only `neg` rests on the pessimistic assumptions. -/
-def resSpec {Cert W : Type} (IntHolds : Cert → Prop) (NotElem NoReal : Prop) : Spec (Res Cert W) where
+identity in the realization), `NotElem` (no elementary integral, any constants), and
+`Invalid w` (review H2): the relation witness's **data-level** claim (as v1's
+`rischV_invalidTower_iff`: the tower is not regular), stated without any realization. Irregular
+towers CAN have realizations over an algebraically closed `C` (Appendix B's `irregular_real`). -/
+def resSpec {Cert W : Type} (IntHolds : Cert → Prop) (NotElem : Prop) (Invalid : W → Prop) :
+    Spec (Res Cert W) where
   isNeg := fun r => match r with | .neg => True | _ => False
   Ok := fun r => match r with
     | .pos c => IntHolds c
-    | .invalid _ => NoReal
+    | .invalid w => Invalid w
     | .neg => NotElem
 
 /-- **D8d.** The report of a run: a negative verdict with cited questions is `unknown`. -/
@@ -794,21 +975,21 @@ def report {Cert W Ref : Type} (O : Oracle P) (p : Prog P (Res Cert W)) : Answer
   | .invalid w => .invalidTower w
   | .neg => if (cited O p).isEmpty then .notElementary else .unknown (cited O p)
 
-/-- **D8e.** The meaning of an answer (in one realization; `refused` claims nothing). -/
-def Answer.Holds {Cert W Q Ref : Type} (IntHolds : Cert → Prop) (NotElem NoReal : Prop)
-    (Pess : Q → Prop) : Answer Cert W Q Ref → Prop
+/-- **D8e.** The meaning of an answer (`IntHolds`/`NotElem` in one realization; `Invalid` and
+`Pess` realization-independent; `refused` claims nothing). -/
+def Answer.Holds {Cert W Q Ref : Type} (IntHolds : Cert → Prop) (NotElem : Prop)
+    (Invalid : W → Prop) (Pess : Q → Prop) : Answer Cert W Q Ref → Prop
   | .integral c => IntHolds c
   | .notElementary => NotElem
-  | .invalidTower _ => NoReal
+  | .invalidTower w => Invalid w
   | .unknown qs => (∀ q ∈ qs, Pess q) → NotElem
   | .refused _ => True
 
-/-- **S7 (report soundness).** Every answer of a sound program holds; an `unknown` holds in the
-sense of its meaning (if every cited question's pessimistic assumption holds, `f` is not
-elementary). No oracle is trusted. -/
-theorem report_sound {Cert W Ref : Type} {IntHolds : Cert → Prop} {NotElem NoReal : Prop}
-    {p : Prog P (Res Cert W)} (hp : SoundProg (resSpec IntHolds NotElem NoReal) p) (O : Oracle P) :
-    (report (Ref := Ref) O p).Holds IntHolds NotElem NoReal P.Pess := by
+/-- **S7 (report soundness).** -/
+theorem report_sound {Cert W Ref : Type} {IntHolds : Cert → Prop} {NotElem : Prop}
+    {Invalid : W → Prop} {p : Prog P (Res Cert W)}
+    (hp : SoundProg (resSpec IntHolds NotElem Invalid) p) (O : Oracle P) :
+    (report (Ref := Ref) O p).Holds IntHolds NotElem Invalid P.Pess := by
   unfold report
   cases hr : p.eval (stratOf O) with
   | pos c =>
@@ -828,50 +1009,116 @@ theorem report_sound {Cert W Ref : Type} {IntHolds : Cert → Prop} {NotElem NoR
       have := run_sound_of_cited hp O hc
       rw [hr] at this; exact this
 
-/-! ## D9: completeness and the generic `unknown`-iff (rule 9c (a′), the ∀-choice form) -/
+/-! ## D13: faithful pessimistic assumptions (review M7) -/
 
-/-- **D9a.** A strategy that answers every question (with a checked answer, when `Checked`). -/
-def Decisive (σ : Strategy P) : Prop := ∀ q, σ q ≠ none
+/-- **D13.** A yes/no class's pessimistic assumption is faithful when it is exactly "the question
+has no positive answer" for a stated meaning `Holds`. Every stage ADR proves it per class, with a
+question where `Pess` holds and one where it fails (Appendix B does so for the toy classes). -/
+def PessFaithful (P : Problems) (Holds : P.Q → Prop) : Prop := ∀ q, P.Pess q ↔ ¬ Holds q
 
-/-- **D9b.** Completeness of a program for a goal: under every checked, decisive strategy (every
-choice of checked answers), it answers `pos` iff the goal holds. -/
+/-- **S17.** With faithful `Pess`, an `unknown`'s premise is exactly "every cited question is false". -/
+theorem unknown_premise_faithful {P : Problems} {Holds : P.Q → Prop} (h : PessFaithful P Holds)
+    (qs : List P.Q) : (∀ q ∈ qs, P.Pess q) ↔ ∀ q ∈ qs, ¬ Holds q :=
+  ⟨fun hq q hm => (h q).1 (hq q hm), fun hq q hm => (h q).2 (hq q hm)⟩
+
+/-! ## D9: completeness in the correct-answer form, and the `unknown`-iff (review H1) -/
+
+/-- **D9a.** A strategy whose every answer is TRUE (semantic; not necessarily checkable). -/
+def Correct (σ : Strategy P) : Prop := ∀ q a, σ q = some a → P.Ok q a
+
+theorem checked_correct {σ : Strategy P} (h : Checked σ) : Correct σ :=
+  fun q a hs => P.chk_sound q a (h q a hs)
+
+/-- **D9b.** Answers every question on the program's own path (path-local; review H1). -/
+def DecisiveOn (σ : Strategy P) (p : Prog P R) : Prop := ∀ q ∈ p.path σ, σ q ≠ none
+
+/-- **D9c.** Completeness: under every correct strategy decisive on its path, `pos` iff the goal. -/
 def CompleteProg {Cert W : Type} (Goal : Prop) (p : Prog P (Res Cert W)) : Prop :=
-  ∀ σ : Strategy P, Checked σ → Decisive σ → (Goal ↔ ∃ c, p.eval σ = .pos c)
+  ∀ σ : Strategy P, Correct σ → DecisiveOn σ p → (Goal ↔ ∃ c, p.eval σ = .pos c)
 
-/-- **S8 (the generic `unknown`-iff, ∀-choice form).** If a complete program's run reports
-`unknown`, the goal holds iff the program, with its questions answered by ANY checked, decisive
-strategy (e.g. the same run with the cited questions answered truthfully), answers `pos`. -/
-theorem unknown_iff {Cert W Ref : Type} {Goal : Prop} {p : Prog P (Res Cert W)}
-    (hc : CompleteProg Goal p) (O : Oracle P) {qs : List P.Q}
-    (_h : report (Ref := Ref) O p = .unknown qs) (τ : Strategy P) (hτ : Checked τ)
-    (hd : Decisive τ) : Goal ↔ ∃ c, p.eval τ = .pos c :=
-  hc τ hτ hd
+/-- **D9d.** Every question has a true answer (semantic completeness of the answer type: excluded
+middle for yes/no classes, finite-dimensionality for basis classes). The hypothesis of S9. -/
+def OkComplete (P : Problems) : Prop := ∀ q, ∃ a, P.Ok q a
 
-/-- **S9 (non-vacuity of S8).** If every question has a checked answer (checker completeness),
-there is a checked, decisive strategy that agrees with the run on every answer the run checked:
-"the same run with every other question answered". -/
-theorem exists_decisive (hchk : ∀ q, ∃ a, P.chk q a = true) (O : Oracle P) :
-    ∃ τ : Strategy P, Checked τ ∧ Decisive τ ∧
+/-- **S9 (non-vacuity).** With `OkComplete`, a correct strategy answering every question and
+agreeing with every checked answer of the run exists. -/
+theorem exists_decisive_correct (hok : OkComplete P) (O : Oracle P) :
+    ∃ τ : Strategy P, Correct τ ∧ (∀ q, τ q ≠ none) ∧
       ∀ q, stratOf O q ≠ none → τ q = stratOf O q := by
   classical
   refine ⟨fun q => match stratOf O q with
     | some a => some a
-    | none => some (Classical.choose (hchk q)), ?_, ?_, ?_⟩
+    | none => some (Classical.choose (hok q)), ?_, ?_, ?_⟩
   · intro q a h
     cases hs : stratOf O q with
-    | none => simp only [hs] at h; cases h; exact Classical.choose_spec (hchk q)
-    | some b => simp only [hs] at h; cases h; exact stratOf_checked O q _ hs
+    | none => simp only [hs] at h; cases h; exact Classical.choose_spec (hok q)
+    | some b => simp only [hs] at h; cases h; exact P.chk_sound q _ (stratOf_checked O q _ hs)
   · intro q; cases hs : stratOf O q <;> simp [hs]
   · intro q hq
     cases hs : stratOf O q with
     | none => exact absurd hs hq
     | some b => simp [hs]
 
-/-! ## D10: the leaf classes as one sum class -/
+/-- **S8 (the generic `unknown`-iff, both forms; review H1, M6).** For a complete program over an
+`OkComplete` class: the goal holds iff the program answers `pos` under EVERY correct strategy
+decisive on its path (first form, the ∀-choice form of rule 9c (a′)), iff it does under SOME correct,
+everywhere-decisive strategy that agrees with the run's checked answers ("the same run with the cited
+questions answered truthfully"; second form). The first form's ← needs S9 (v1's sketch missed it). -/
+theorem unknown_iff {Cert W : Type} {Goal : Prop} {p : Prog P (Res Cert W)}
+    (hc : CompleteProg Goal p) (hok : OkComplete P) (O : Oracle P) :
+    (Goal ↔ ∀ τ : Strategy P, Correct τ → DecisiveOn τ p → ∃ c, p.eval τ = .pos c) ∧
+    (Goal ↔ ∃ τ : Strategy P, Correct τ ∧ (∀ q, τ q ≠ none) ∧
+      (∀ q, stratOf O q ≠ none → τ q = stratOf O q) ∧ ∃ c, p.eval τ = .pos c) := by
+  obtain ⟨τ₀, hc₀, hd₀, hag₀⟩ := exists_decisive_correct hok O
+  have hd₀' : DecisiveOn τ₀ p := fun q _ => hd₀ q
+  refine ⟨⟨fun hg τ hτ hd => (hc τ hτ hd).1 hg, fun h => (hc τ₀ hc₀ hd₀').2 (h τ₀ hc₀ hd₀')⟩,
+    ⟨fun hg => ⟨τ₀, hc₀, hd₀, hag₀, (hc τ₀ hc₀ hd₀').1 hg⟩, ?_⟩⟩
+  rintro ⟨τ, hτ, hd, -, hpos⟩
+  exact (hc τ hτ (fun q _ => hd q)).2 hpos
 
-/-- **D10.** The sum of a family of question classes (the leaf classes of all levels, including
-O0's on-demand levels, indexed by `ι`). -/
-def Problems.sum {ι : Type} (Ps : ι → Problems) : Problems where
+/-! ## D5′: completeness through composition (review M3) -/
+
+/-- **D5′.** An implementation is exact when, under every CORRECT lower strategy admissible on its
+path, a missing (re-checked) answer means the upper pessimistic assumption holds. It implies
+`ImplSound` (checked strategies are correct). **Design consequence:** an upper class whose checker
+recomputes the LIBRARY's own run rejects correct answers built from other correct lower answers, so it
+cannot be exact; internal (non-leaf) classes check certificates (e.g. positives by differentiation),
+and their negatives travel as `none` (review M3; ADR §7.12). -/
+def ImplExact (impl : Impl P₀ P₁) : Prop :=
+  ∀ q (σ : Strategy P₀), Correct σ → AdmissibleOn σ ((impl q).path σ) →
+    recheck q ((impl q).eval σ) = none → P₁.Pess q
+
+theorem ImplExact.toSound {impl : Impl P₀ P₁} (h : ImplExact impl) : ImplSound impl :=
+  fun q σ hσ hadm hn => h q σ (checked_correct hσ) hadm hn
+
+/-- Completeness under exact strategies (correct answers, and missing answers truthful): the form
+that composes. Correct + decisive on the path is a special case (`completeE_toComplete`). -/
+def CompleteProgE {Cert W : Type} (Goal : Prop) (p : Prog P (Res Cert W)) : Prop :=
+  ∀ σ : Strategy P, Correct σ → AdmissibleOn σ (p.path σ) → (Goal ↔ ∃ c, p.eval σ = .pos c)
+
+theorem completeE_toComplete {Cert W : Type} {Goal : Prop} {p : Prog P (Res Cert W)}
+    (h : CompleteProgE Goal p) : CompleteProg Goal p :=
+  fun σ hσ hd => h σ hσ (fun q hq hn => absurd hn (hd q hq))
+
+/-- **S18 (`flatten_complete`).** Completeness composes through an exact implementation. -/
+theorem flatten_complete {Cert W : Type} {Goal : Prop} {p : Prog P₁ (Res Cert W)}
+    (hp : CompleteProgE Goal p) {impl : Impl P₀ P₁} (hi : ImplExact impl) :
+    CompleteProgE Goal (flatten impl p) := by
+  intro σ hσ hadm
+  rw [eval_flatten]
+  refine hp _ (checked_correct (lift_checked impl σ)) ?_
+  intro q hq hnone
+  exact hi q σ hσ (fun x hx => hadm x (path_flatten impl σ p q hq hx)) hnone
+
+/-- The reviewer's checked-form variant (Probe.lean), kept: completeness over checked strategies. -/
+def ImplComplete (impl : Impl P₀ P₁) : Prop :=
+  ∀ q (σ : Strategy P₀), Checked σ → (∀ x, σ x ≠ none) → recheck q ((impl q).eval σ) ≠ none
+
+/-! ## D10: the leaf classes as one sum class, indexed by presentations (review M2) -/
+
+/-- **D10.** The sum of a family of question classes indexed by a `Type` of data (presentations:
+level presentations are data in `Type`, while `Lev : Type 1`, so indexing by levels fails). -/
+def Problems.sum {ι : Type} [DecidableEq ι] (Ps : ι → Problems) : Problems where
   Q := Σ i, (Ps i).Q
   A := fun q => (Ps q.1).A q.2
   Ok := fun q a => (Ps q.1).Ok q.2 a
@@ -879,15 +1126,24 @@ def Problems.sum {ι : Type} (Ps : ι → Problems) : Problems where
   chk_sound := fun q a h => (Ps q.1).chk_sound q.2 a h
   Pess := fun q => (Ps q.1).Pess q.2
 
-/-- Injecting one class's program into the sum. -/
-def Prog.inj {ι : Type} {Ps : ι → Problems} (i : ι) : Prog (Ps i) R → Prog (Problems.sum Ps) R
+/-- **D10b.** A leaf family: presentations `Idx` (data), their classes, and a rank (transcendence
+degree of the presentation's level). The spec program is defined by recursion on rank: every O0
+call (a constant extension, `k(α)`, or `k′` from O0r) asks into a presentation of rank STRICTLY
+below the asking level's, so the recursion terminates (review M2). -/
+structure LeafFamily where
+  Idx : Type
+  [decIdx : DecidableEq Idx]
+  cls : Idx → Problems
+  rank : Idx → ℕ
+
+def Prog.inj {ι : Type} [DecidableEq ι] {Ps : ι → Problems} (i : ι) :
+    Prog (Ps i) R → Prog (Problems.sum Ps) R
   | .ret r => .ret r
   | .ask q k => .ask ⟨i, q⟩ (fun o => Prog.inj i (k o))
 
-/-- **S10.** Injection into the sum preserves soundness (so leaf citations of different levels
-can be reported together). -/
-theorem inj_sound {ι : Type} {Ps : ι → Problems} (i : ι) {sp : Spec R} {p : Prog (Ps i) R}
-    (hp : SoundProg sp p) : SoundProg sp (Prog.inj i p) := by
+/-- **S10.** Injection into the sum preserves soundness. -/
+theorem inj_sound {ι : Type} [DecidableEq ι] {Ps : ι → Problems} (i : ι) {sp : Spec R}
+    {p : Prog (Ps i) R} (hp : SoundProg sp p) : SoundProg sp (Prog.inj i p) := by
   have he : ∀ (σ : Strategy (Problems.sum Ps)) (p : Prog (Ps i) R),
       (Prog.inj i p).eval σ = p.eval (fun q => σ ⟨i, q⟩) ∧
       (Prog.inj i p).path σ = (p.path (fun q => σ ⟨i, q⟩)).map (fun q => ⟨i, q⟩) := by
@@ -906,7 +1162,7 @@ theorem inj_sound {ι : Type} {Ps : ι → Problems} (i : ι) {sp : Spec R} {p :
 
 end Risch.S0
 
-/-! ## D11: levels, realizations and steps (shapes; P2 v2) -/
+/-! ## D11 (PROPOSAL; sign-off deferred to S1/S3): levels, realizations, steps -/
 
 namespace Risch.S0
 
@@ -919,8 +1175,8 @@ structure Lev where
 
 attribute [instance] Lev.fld Lev.deq Lev.cz
 
-/-- **D11a.** A realization of a level (the common shape of `Realization`, `HypRealization`,
-`GReal`, `OrigRealizationK`). -/
+/-- **D11a.** A realization of a level. NOT a regularity test: an irregular level can have one
+over an algebraically closed `C` (Appendix B, `irregular_real`; review H2). -/
 structure Real (k : Lev) (C L : Type) [Field C] [Field L] [Differential L] [Algebra C L] where
   ρ : k.E →+* L
   deriv : ∀ a, ρ (k.D a) = (ρ a)′
@@ -928,13 +1184,11 @@ structure Real (k : Lev) (C L : Type) [Field C] [Field L] [Differential L] [Alge
   constants : ∀ z : L, z′ = 0 → z ∈ Set.range (algebraMap C L)
   gen : IntermediateField.adjoin C (Set.range ρ) = ⊤
 
-/-- **D11b.** A differential `C`-algebra map. -/
 structure DiffHom (C L L' : Type) [Field C] [Field L] [Differential L] [Algebra C L] [Field L']
     [Differential L'] [Algebra C L'] where
   toAlgHom : L →ₐ[C] L'
   deriv : ∀ a, toAlgHom (a′) = (toAlgHom a)′
 
-/-- **D11c.** An algebraic step (a presentation `k[Y]/(f)`; O0a/O0c produce these on demand). -/
 structure AlgStep (k : Lev) where
   f : Polynomial k.E
   irr : Irreducible f
@@ -945,7 +1199,6 @@ structure AlgStep (k : Lev) where
   root : f.eval₂ emb y = 0
   gen : ∀ z : up.E, ∃ p : Polynomial k.E, z = p.eval₂ emb y
 
-/-- **S11 (every branch).** -/
 theorem AlgStep.realize_branch {k : Lev} (s : AlgStep k) {C L L' : Type} [Field C] [IsAlgClosed C]
     [Field L] [Differential L] [Algebra C L] [Field L'] [Differential L'] [Algebra C L']
     (R : Real k C L) (ι : DiffHom C L L') (r : L')
@@ -954,7 +1207,6 @@ theorem AlgStep.realize_branch {k : Lev} (s : AlgStep k) {C L L' : Type} [Field 
     ∃ R' : Real s.up C L', R'.ρ s.y = r ∧ ∀ a, R'.ρ (s.emb a) = ι.toAlgHom (R.ρ a) := by
   sorry
 
-/-- **S12 (some branch exists).** -/
 theorem AlgStep.exists_branch {k : Lev} (s : AlgStep k) {C L : Type} [Field C] [IsAlgClosed C]
     [CharZero C] [Field L] [Differential L] [Algebra C L] (R : Real k C L) :
     ∃ (L' : Type) (_ : Field L') (_ : Differential L') (_ : Algebra C L') (ι : DiffHom C L L')
@@ -962,11 +1214,14 @@ theorem AlgStep.exists_branch {k : Lev} (s : AlgStep k) {C L : Type} [Field C] [
       IntermediateField.adjoin C (Set.range (ι.toAlgHom.toRingHom.comp R.ρ) ∪ {r}) = ⊤ := by
   sorry
 
+/-- Monomial kinds: log, exp, and ADR 0028's general (nonlinear) monomials `Dθ = η(θ)` (review L4). -/
 inductive MonoKind (k : Lev) where
   | log (u : k.E) (hu : u ≠ 0)
   | exp (b : k.E)
+  | general (η : Polynomial k.E)
 
-/-- **D11d.** A monomial step (log/exp) with its regularity (decided by O6). -/
+/-- **D11d.** A monomial step: a PRESENTATION only (review H2: regularity is no longer a field, so an
+undecided structure question can arise and be cited, and `invalidTower` is reachable). -/
 structure MonoStep (k : Lev) where
   kind : MonoKind k
   up : Lev
@@ -976,13 +1231,16 @@ structure MonoStep (k : Lev) where
   shape : match kind with
     | .log u _ => up.D θ = emb (k.D u / u)
     | .exp b => up.D θ = emb (k.D b) * θ
+    | .general η => up.D θ = η.eval₂ emb θ
   transc : ∀ p : Polynomial k.E, p.eval₂ emb θ = 0 → p = 0
   gen : ∀ z : up.E, ∃ p q : Polynomial k.E, q.eval₂ emb θ ≠ 0 ∧ z = p.eval₂ emb θ / q.eval₂ emb θ
-  regular : ∀ a : up.E, up.D a = 0 → ∃ b : k.E, k.D b = 0 ∧ a = emb b
 
-/-- **S13 (regular monomial steps extend realizations).** -/
-theorem MonoStep.extends {k : Lev} (s : MonoStep k) {C L : Type} [Field C] [IsAlgClosed C]
-    [CharZero C] [Field L] [Differential L] [Algebra C L] (R : Real k C L) :
+/-- Regularity of a monomial step (no new constants), decided by O6; a hypothesis, not a field. -/
+def MonoStep.Regular {k : Lev} (s : MonoStep k) : Prop :=
+  ∀ a : s.up.E, s.up.D a = 0 → ∃ b : k.E, k.D b = 0 ∧ a = s.emb b
+
+theorem MonoStep.extends {k : Lev} (s : MonoStep k) (hreg : s.Regular) {C L : Type} [Field C]
+    [IsAlgClosed C] [CharZero C] [Field L] [Differential L] [Algebra C L] (R : Real k C L) :
     ∃ (L' : Type) (_ : Field L') (_ : Differential L') (_ : Algebra C L') (ι : DiffHom C L L')
       (R' : Real s.up C L'), ∀ a, R'.ρ (s.emb a) = ι.toAlgHom (R.ρ a) := by
   sorry
@@ -990,7 +1248,7 @@ theorem MonoStep.extends {k : Lev} (s : MonoStep k) {C L : Type} [Field C] [IsAl
 end Risch.S0
 ```
 
-## Appendix B: `Tests.lean`
+## Appendix B: `Tests.lean` (v2)
 
 ```lean
 /-! # ADR 0034 tests (appended to the draft; `#guard`s count for the mutation harness) -/
@@ -1124,5 +1382,206 @@ def implNone : Impl Even By4 := fun (n : ℕ) => .ask (n : Even.Q) fun _ => .ret
 #guard cited honest (flatten implNone (q1 8)) = []
 #guard (report (Ref := Unit) honest (flatten implNone (q1 8)) : A0) = .notElementary
 
+/-! ## v2: D9 (correct-answer completeness), the iff, exactness, faithful `Pess`, D12 -/
+
+theorem even_okComplete : OkComplete Even := fun n => ⟨n % 2 == 0, by simp⟩
+
+/-- Control: a class whose `Ok` is never satisfied is not `OkComplete` (S9 does not apply). -/
+theorem never_not_okComplete : ¬ OkComplete Never := fun h => by
+  obtain ⟨a, ha⟩ := h (0 : ℕ); exact ha
+
+/-- D9 exercised: `p1 n` is complete for "n is even". -/
+theorem p1_complete (n : ℕ) : CompleteProg (n % 2 = 0) (p1 n) := by
+  intro σ hσ hd
+  have hq : σ (n : Even.Q) ≠ none := hd _ (by simp [p1, Prog.path])
+  obtain ⟨b, hb⟩ := Option.ne_none_iff_exists'.mp hq
+  have hok := hσ _ _ hb
+  simp only [p1, Prog.eval, hb]
+  cases b <;> simp_all [Even, Prog.eval]
+
+/-- Control: `p1 3` is NOT complete for the wrong goal `True`. -/
+theorem p1_not_complete_true : ¬ CompleteProg True (p1 3) := by
+  intro h
+  have := (h (stratOf honest) (checked_correct (stratOf_checked honest))
+    (fun q hq => by simp_all [p1, Prog.path, stratOf, honest, Even])).1 trivial
+  obtain ⟨c, hc⟩ := this
+  simp [p1, Prog.eval, stratOf, honest, Even] at hc
+
+/-- S8 instantiated: after `silent`'s run on `p1 3` (an `unknown`), "3 is even" iff every correct
+strategy decisive on the path answers `pos` (both false here). -/
+example : (3 % 2 = 0 ↔ ∀ τ : Strategy Even, Correct τ → DecisiveOn τ (p1 3) →
+    ∃ c, (p1 3).eval τ = .pos c) :=
+  (unknown_iff (p1_complete 3) even_okComplete silent).1
+
+theorem even_pessFaithful : PessFaithful Even (fun n => n % 2 = 0) := fun _ => Iff.rfl
+-- a question where `Pess` holds and one where it fails (review M7)
+#guard decide (Even.Pess (3 : ℕ))
+#guard !decide (Even.Pess (4 : ℕ))
+
+/-- `implGood` is exact (so `flatten_complete` applies to it). -/
+theorem implGood_exact : ImplExact implGood := by
+  intro n0 σ hσ hadm hnone
+  obtain ⟨n, rfl⟩ : ∃ n : ℕ, n = n0 := ⟨n0, rfl⟩
+  show n % 4 ≠ 0
+  cases h1 : σ (n : Even.Q) with
+  | none =>
+    have hp : n % 2 ≠ 0 := hadm (n : Even.Q) (by simp [implGood, Prog.path]) h1
+    omega
+  | some b =>
+    have hb : (b = true ↔ n % 2 = 0) := hσ _ _ h1
+    cases b with
+    | false =>
+      have hn : n % 2 ≠ 0 := fun h => by simpa using hb.2 h
+      omega
+    | true =>
+      have hn2 : n % 2 = 0 := hb.1 rfl
+      cases h2 : σ ((n / 2 : ℕ) : Even.Q) with
+      | none =>
+        have hp : (n / 2) % 2 ≠ 0 :=
+          hadm ((n / 2 : ℕ) : Even.Q) (by simp [implGood, Prog.path, h1]) h2
+        omega
+      | some c =>
+        have hc : (c = true ↔ (n / 2) % 2 = 0) := hσ _ _ h2
+        have hr : recheck (P₁ := By4) n (some c) = none := by
+          simpa [implGood, Prog.eval, h1, h2] using hnone
+        simp only [recheck, By4] at hr
+        cases c with
+        | true =>
+          have : (n / 2) % 2 = 0 := hc.1 rfl
+          simp at hr; omega
+        | false =>
+          have : (n / 2) % 2 ≠ 0 := fun h => by simpa using hc.2 h
+          simp at hr; omega
+
+/-- Control: `implNone` is not exact (nor sound): it leaves `8` unanswered though `8 % 4 = 0`. -/
+theorem implNone_not_exact : ¬ ImplExact implNone := by
+  intro h
+  have := h (8 : ℕ) (stratOf honest) (checked_correct (stratOf_checked honest))
+    (fun q hq hn => by simp [implNone, Prog.path, stratOf, honest] at hq hn) (by rfl)
+  simp [By4] at this
+
+/-- `flatten_complete` instantiated: the composed run `flatten implGood (q1 n)` is complete. -/
+theorem q1_complete (n : ℕ) : CompleteProgE (n % 4 = 0) (q1 n) := by
+  intro σ hσ hadm
+  simp only [q1]
+  cases h : σ (n : By4.Q) with
+  | none =>
+    have hp : n % 4 ≠ 0 := hadm (n : By4.Q) (by simp [q1, Prog.path]) h
+    simp [Prog.eval, h, hp]
+  | some b =>
+    have hb := hσ _ _ h
+    simp only [By4] at hb
+    cases b <;> simp_all [Prog.eval]
+
+example (n : ℕ) : CompleteProgE (n % 4 = 0) (flatten implGood (q1 n)) :=
+  flatten_complete (q1_complete n) implGood_exact
+
+/-- D12: a recomputation class (positives AND negatives recomputed): canonical, and a wrong positive
+is rejected (review H3's negative control). -/
+abbrev EvenR : Problems :=
+  recomputeClass ℕ (fun _ => Bool) (fun n => n % 2 == 0) (fun n b => (b = true ↔ n % 2 = 0))
+    (fun n => by simp) (fun n => n % 2 ≠ 0)
+#guard EvenR.chk (4 : ℕ) true = true
+#guard EvenR.chk (3 : ℕ) true = false   -- a wrong positive is rejected
+#guard EvenR.chk (4 : ℕ) false = false  -- a wrong negative is rejected
+example : Canonical EvenR := recomputeClass_canonical _ _ _ _ _ _
+
+/-! ## v2: D11 controls (H2, M1): an IRREGULAR level that has a realization -/
+
+/-- `ℚ(t)` with the ZERO derivation: `t` is a new constant (the level is irregular over `ℚ`). -/
+noncomputable def kConst : Lev :=
+  letI : DecidableEq (RatFunc ℚ) := Classical.decEq _
+  { E := RatFunc ℚ, D := 0 }
+
+abbrev C0 := AlgebraicClosure (RatFunc ℚ)
+
+/-- **Review H2's point, machine-checked:** an irregular level (a constant `t ∉ ℚ`) has a
+realization over an algebraically closed `C` (the new constant maps into `C`). So `invalidTower`
+cannot mean "no realization exists"; v2 states it as the relation's data-level claim. -/
+theorem irregular_real :
+    letI : Differential C0 := ⟨0⟩
+    Nonempty (Real kConst C0 C0) ∧
+      ∃ a : kConst.E, kConst.D a = 0 ∧ ∀ q : ℚ, a ≠ RatFunc.C q := by
+  letI : Differential C0 := ⟨0⟩
+  refine ⟨⟨Real.mk (algebraMap (RatFunc ℚ) C0) ?_ ?_ ?_ ?_⟩, ⟨RatFunc.X, rfl, fun q h => ?_⟩⟩
+  · intro a
+    change algebraMap (RatFunc ℚ) C0 0 = 0
+    exact map_zero _
+  · intro c; rfl
+  · intro z _; exact ⟨z, rfl⟩
+  · refine eq_top_iff.mpr (fun x _ => ?_)
+    exact IntermediateField.algebraMap_mem _ x
+  · have := congrArg RatFunc.intDegree h
+    rw [RatFunc.intDegree_X, RatFunc.intDegree_C] at this
+    exact one_ne_zero this
+
 end Risch.S0.T
+```
+
+## Appendix C: `PilotExp.lean` v2's class and controls (review H3)
+
+```lean
+open Classical in
+abbrev probs (rde : Lvl n → Lvl n → RdeOutX T')
+    (hrno : ∀ g g', rde g g' = .no → rdeNo T' C g g')
+    (down : Lvl n → RunResU T') (hdno : ∀ a, down a = .no → downNo T' C a) : Problems where
+  Q := EQ n
+  A := fun | .rde _ _ => RdeOutX T' | .down _ => RunResU T'
+  Ok := fun
+    | .rde g g', .no => rdeNo T' C g g'
+    | .rde _ _, .sol _ => True
+    | .rde _ _, _ => False
+    | .down a, .no => downNo T' C a
+    | .down _, .int _ _ _ => True
+    | .down _, _ => False
+  -- v2 (review H3): positives are RECOMPUTED too, so the checker accepts exactly the verified
+  -- procedure's answer (canonical; `pilot_canonical`), and a wrong positive is rejected.
+  chk := fun
+    | .rde g g', .no => decide (rde g g' = .no)
+    | .rde g g', .sol y => decide (rde g g' = .sol y)
+    | .rde _ _, _ => false
+    | .down a, .no => decide (down a = .no)
+    | .down a, .int v l r => decide (down a = .int v l r)
+    | .down _, _ => false
+  chk_sound := by
+    intro q a h
+    cases q with
+    | rde g g' =>
+      cases a with
+      | no => exact hrno g g' (of_decide_eq_true h)
+      | sol y => trivial
+      | _ => cases h
+    | down a' =>
+      cases a with
+      | no => exact hdno a' (of_decide_eq_true h)
+      | int v l r => trivial
+      | _ => cases h
+  Pess := fun
+    | .rde g g' => rdeNo T' C g g'
+    | .down a => downNo T' C a
+
+-- …
+
+/-! ### Canonicity (review H3) -/
+
+theorem pilot_canonical : Canonical (probs T' C rde hrno down hdno) := by
+  intro q a b ha hb
+  cases q with
+  | rde g g' =>
+    cases a <;> cases b <;> simp_all
+  | down x =>
+    cases a <;> cases b <;> simp_all
+
+/-! ### Negative controls -/
+/-- A wrong positive is rejected: a solution the verified RDE procedure did not return. -/
+example (g g' y : Lvl n) (h : rde g g' ≠ .sol y) :
+    (probs T' C rde hrno down hdno).chk (EQ.rde g g') (.sol y) = false := by simp [h]
+/-- A wrong integral is rejected. -/
+example (a v : Lvl n) (l : List (ℚ × Lvl n)) (r : List (RootSumX n)) (h : down a ≠ .int v l r) :
+    (probs T' C rde hrno down hdno).chk (EQ.down a) (.int v l r) = false := by simp [h]
+example (g g' : Lvl n) : (probs T' C rde hrno down hdno).chk (EQ.rde g g') .err = false := rfl
+example (g g' : Lvl n) (qs : List (PLDQ T')) :
+    (probs T' C rde hrno down hdno).chk (EQ.rde g g') (.undecided qs) = false := rfl
+example (g g' : Lvl n) (h : rde g g' ≠ .no) :
+    (probs T' C rde hrno down hdno).chk (EQ.rde g g') .no = false := by simp [h]
 ```
