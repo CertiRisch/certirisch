@@ -226,4 +226,22 @@ definitions (by `rfl`), so they never call `NF.inv`. -/
 theorem ratCast_eq_ofRat [Fact (Irreducible P.poly)] (q : ℚ) : (q : NF P) = NF.ofRat q := rfl
 theorem qsmul_eq_NFqsmul [Fact (Irreducible P.poly)] (q : ℚ) (x : NF P) : q • x = NF.qsmul q x := rfl
 
+/-! ## S2a: the field from a certificate -/
+
+theorem nfParams_poly (m : PQ) (hd : 2 ≤ m.natDegree) (hm : m.leadingCoeff = 1) :
+    (nfParams m hd).poly = CPolynomial.toPoly m := by
+  have hmon : (CPolynomial.toPoly m).Monic := by
+    rw [Monic.def, ← CPolynomial.leadingCoeff_toPoly]; exact hm
+  rw [hmon.as_sum, ExtensionParams.poly, ← CPolynomial.natDegree_toPoly,
+    ← Fin.sum_univ_eq_sum_range (fun i => C ((CPolynomial.toPoly m).coeff i) * X ^ i)]
+  refine congrArg₂ (· + ·) rfl (Finset.sum_congr rfl fun i _ => ?_)
+  rw [CPolynomial.toPoly_coeff]
+  simp only [ExtensionParams.lowerCoeff, nfParams, Vector.getElem_ofFn]
+
+/-- **S2a (the field from a certificate).** -/
+theorem fact_irreducible_of_checkIrrZ (m : PQ) (hd : 2 ≤ m.natDegree) (c : ZCert)
+    (h : checkIrrZ m c = true) : Fact (Irreducible (nfParams m hd).poly) := by
+  rw [nfParams_poly m hd (S1asm.checkIrrZ_unpack h).1]
+  exact ⟨irreducible_of_checkIrrZ m c h⟩
+
 end Risch.NumField
