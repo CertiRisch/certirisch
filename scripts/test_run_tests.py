@@ -16,7 +16,7 @@ Pure functions: `select_files` with and without `--no-kernel`; `auto_jobs` on fa
 local CI's container 14; a 2-CPU cgroup with ample memory gives 2; unlimited cgroups fall back to
 CPUs and MemTotal; a limit below the reserve, or zero, still gives 1 job); `order_parallel` (budget files
 first, longest limit first); `missing_entries` (a stale entry is found; Test/Kernel/ is exempt only
-under `--no-kernel`), and the repository's own TIMED and BUDGET tables name only existing files; `sys_reserve_mb` (4 GB on
+under `--no-kernel`), and the repository's own TIMED and BUDGET tables name only existing files, with P10cAccept's documented 300 s bound enforced; `sys_reserve_mb` (4 GB on
 a large machine; on the 8 GB runner small enough that the largest file, 5.3 GB, plus 1.5 GB for
 the system is not killed, and not zero); the GitHub multiplier (`limit_factor`: 4 with
 GITHUB_ACTIONS=true, 1 unset or empty; `scale_limits` keeps None; a run with GITHUB_ACTIONS=true
@@ -207,6 +207,13 @@ def main():
                                       [run_tests.TIMED, run_tests.BUDGET])
     if stale:
         fails.append(f"run_tests.py's TIMED/BUDGET name missing files: {stale}")
+    # P10cAccept's written 5-minute bound is enforced (lead, 2026-11-16; before, its entry was None:
+    # no limit), and the file still documents the bound it enforces
+    if run_tests.TIMED.get("Test/P10cAccept.lean") != 300:
+        fails.append(f"P10cAccept's limit is {run_tests.TIMED.get('Test/P10cAccept.lean')}, not its "
+                     "documented 300 s")
+    if "5-minute bound" not in (ROOT / "Test" / "P10cAccept.lean").read_text():
+        fails.append("Test/P10cAccept.lean no longer documents the 5-minute bound its limit enforces")
 
     # select_files
     t = WORK / "tree"
