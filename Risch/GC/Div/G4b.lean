@@ -491,10 +491,10 @@ theorem reduced_of_check (B : OrderBasis) (mc : MaxCert) (Bi : OrderBasis) (mci 
     have hv₀ : PlaceIs C s.fins[A.2.1].places[A.2.2] v₀.asIdeal := (huniq v₀).2 rfl
     have pcw := placeCheck_of ((checkFibre_spec hfw).1 _ (List.getElem_mem hi))
     have : Fact (Irreducible (CPolynomial.toPoly s.fins[A.2.1].places[A.2.2].μ)) :=
-      ⟨irreducible_of_checkIrrQ _ _ pcw.μIrr⟩
+      ⟨irreducible_of_checkIrrQZ _ _ _ pcw.μIrr⟩
     refine ⟨D, .inl v₀, hD, ⟨v₀, rfl, hPA ▸ hv₀⟩, ?_, hnn, ?_⟩
     · rw [hPA, CPolynomial.natDegree_toPoly] at hdeg
-      exact rational_of_deg_one (monic_of_checkIrrQ pcw.μIrr) hdeg hε₀ v₀ hbr
+      exact rational_of_deg_one (monic_of_checkIrrQZ pcw.μIrr) hdeg hε₀ v₀ hbr
     · have e : D - Finsupp.single (.inl v₀ : Place C) 1 = D' := Finsupp.ext fun q => by
         rw [Finsupp.sub_apply, show D q = wdivFun C s m q from congrFun hD q,
           show D' q = wdivFun C s (m.subA A) q from congrFun hD' q,
@@ -513,10 +513,10 @@ theorem reduced_of_check (B : OrderBasis) (mc : MaxCert) (Bi : OrderBasis) (mci 
     have hw₀ : PlaceIs C.atInf s.inf.places[A.2.2] w₀.1.asIdeal := (huniq v₀).2 rfl
     have pcw := placeCheck_of ((checkFibre_spec hfi).1 _ (List.getElem_mem hidx))
     have : Fact (Irreducible (CPolynomial.toPoly s.inf.places[A.2.2].μ)) :=
-      ⟨irreducible_of_checkIrrQ _ _ pcw.μIrr⟩
+      ⟨irreducible_of_checkIrrQZ _ _ _ pcw.μIrr⟩
     refine ⟨D, .inr w₀, hD, ⟨w₀, rfl, hPA ▸ hw₀⟩, ?_, hnn, ?_⟩
     · rw [hPA, CPolynomial.natDegree_toPoly] at hdeg
-      exact rational_of_deg_one (monic_of_checkIrrQ pcw.μIrr) hdeg hε₀ v₀ hbr
+      exact rational_of_deg_one (monic_of_checkIrrQZ pcw.μIrr) hdeg hε₀ v₀ hbr
     · have e : D - Finsupp.single (.inr w₀ : Place C) 1 = D' := Finsupp.ext fun q => by
         rw [Finsupp.sub_apply, show D q = wdivFun C s m q from congrFun hD q,
           show D' q = wdivFun C s (m.subA A) q from congrFun hD' q,

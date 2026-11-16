@@ -1,6 +1,7 @@
 import Mathlib.RingTheory.LaurentSeries
 import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 import Risch.GC.Defs
+import Risch.NumField.Defs
 
 /-!
 # General curves: the G2 definitions (ADR 0025, stage G2a)
@@ -14,6 +15,13 @@ definitions G2-E6 (place witnesses `PlaceW`, the truncated-series helpers, `chec
 namespace Risch.GC
 
 open CompPoly
+
+/-- **P1 (ADR 0033 N3; ADR 0025 Amendment 2, signed off 2026-11-15).** Irreducibility by Rabin
+(`checkIrrQ`, unchanged) or, when given, by `checkIrrZ` (ADR 0033's certificate). -/
+def checkIrrQZ (g : PQ) (c : IrrCert) (z : Option Risch.NumField.ZCert) : Bool :=
+  checkIrrQ g c || match z with
+    | some z => Risch.NumField.checkIrrZ g z
+    | none => false
 
 /-! ## G2-E6: place witnesses (truncated Puiseux expansions with a Hensel certificate) -/
 
@@ -59,6 +67,8 @@ structure PlaceW where
   dinv : PQ
   unif : List PQ
   resgen : List PQ
+  πZ : Option Risch.NumField.ZCert := none
+  μZ : Option Risch.NumField.ZCert := none
 deriving Inhabited
 
 /-- `x(t) = α + c tᵉ`, truncated at `T`. -/
@@ -97,7 +107,7 @@ def sord (μ : PQ) (T : ℕ) (s : List PQ) : ℕ :=
 def checkPlace (C : Curve) (B : OrderBasis) (π : PQ) (w : PlaceW) : Bool :=
   let N := w.ys.length
   let T := max (w.M + 1) (N + 1)
-  checkIrrQ π w.πIrr && checkIrrQ w.μ w.μIrr && 1 ≤ w.e &&
+  checkIrrQZ π w.πIrr w.πZ && checkIrrQZ w.μ w.μIrr w.μZ && 1 ≤ w.e &&
   nred w.μ (sevalQ w.μ 1 π [w.α]).head! == 0 &&
   nred w.μ (w.c * w.cinv) == 1 &&
   N ≤ w.M &&

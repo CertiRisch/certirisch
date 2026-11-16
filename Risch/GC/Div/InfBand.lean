@@ -97,7 +97,7 @@ include pc hε in
 lemma orderTop_unit (p : ℚ[X]) (hp : p.coeff 0 ≠ 0) : (ε (ιI p)).orderTop = ((0 : ℤ) : WithTop ℤ) := by
   rw [eps_algebraMap hε]
   have hα : ev w.μ w.α = 0 := by
-    have := ev2_pi (monic_of_checkIrrQ pc.μIrr) pc.α_root
+    have := ev2_pi (monic_of_checkIrrQZ pc.μIrr) pc.α_root
     rwa [pX, CPolynomial.X_toPoly, ev2, eval₂_X] at this
   have hc : PowerSeries.constantCoeff (rhoW w p) ≠ 0 := by
     rw [constantCoeff_rhoW pc.e_pos, ev2, hα, Polynomial.eval₂_at_zero]
@@ -268,7 +268,7 @@ theorem localData_inf (hmax : checkMaxAt C B mc = true) (Bi : OrderBasis) (fw : 
   have pc : ∀ i : Fin fw.places.length, PlaceCheck C.atInf Bi pX (fw.places.get i) := fun i => by
     have := placeCheck_of ((checkFibre_spec hfw).1 _ (List.get_mem _ i)); rwa [hπ] at this
   have hμm : ∀ i : Fin fw.places.length, (CPolynomial.toPoly (fw.places.get i).μ).Monic :=
-    fun i => monic_of_checkIrrQ (pc i).μIrr
+    fun i => monic_of_checkIrrQZ (pc i).μIrr
   set S := (infCoords C B N δ d).1
   set As := (infCoords C B N δ d).2
   set Q := δ * denExcept B C.n C.n

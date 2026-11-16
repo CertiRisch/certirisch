@@ -1,6 +1,7 @@
 import Risch.GC.Places.Series
 import Risch.GC.Places.Hensel
 import Risch.GC.OrderGlue
+import Risch.NumField.PlaceIrr
 
 /-!
 # S6: a passing place witness gives an expansion (ADR 0025, stage G2a)
@@ -219,8 +220,8 @@ theorem exists_expansion (B : OrderBasis) (π : PQ) (w : PlaceW) (h : checkPlace
   simp only [checkPlace, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq, List.all_eq_true,
     List.mem_range] at h
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨_, hμ⟩, he⟩, _⟩, hc⟩, _⟩, ⟨hz, hv, hd⟩⟩, _⟩, _⟩ := h
-  have hμm := monic_of_checkIrrQ hμ
-  have : Fact (Irreducible (CPolynomial.toPoly w.μ)) := ⟨irreducible_of_checkIrrQ _ _ hμ⟩
+  have hμm := monic_of_checkIrrQZ hμ
+  have : Fact (Irreducible (CPolynomial.toPoly w.μ)) := ⟨irreducible_of_checkIrrQZ _ _ _ hμ⟩
   have hc' : ev w.μ w.c ≠ 0 := by
     intro h0
     have := congrArg (ev w.μ) hc

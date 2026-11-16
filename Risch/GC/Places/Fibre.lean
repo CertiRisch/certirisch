@@ -24,7 +24,7 @@ variable {C : Curve} [Fact (Irreducible C.toPolyK)] {B : OrderBasis} {π : PQ}
 /-- The place ideal of a passing witness (S7's construction, with the expansion of S6). -/
 noncomputable def placeOf (w : PlaceW) (h : checkPlace C B π w = true) : Ideal (OC C) :=
   haveI : Fact (Irreducible (CPolynomial.toPoly w.μ)) :=
-    ⟨irreducible_of_checkIrrQ _ _ (placeCheck_of h).μIrr⟩
+    ⟨irreducible_of_checkIrrQZ _ _ _ (placeCheck_of h).μIrr⟩
   placeW (Classical.choose_spec (exists_expansion C B π w h))
 
 lemma placeOf_spec {mc : MaxCert} (hmax : checkMaxAt C B mc = true) (w : PlaceW)
@@ -35,7 +35,7 @@ lemma placeOf_spec {mc : MaxCert} (hmax : checkMaxAt C B mc = true) (w : PlaceW)
       (placeOf w h).ramificationIdx (Polynomial ℚ) = w.e ∧
       (placeOf w h).inertiaDeg (Polynomial ℚ) = w.μ.natDegree / π.natDegree := by
   have pc := placeCheck_of h
-  haveI : Fact (Irreducible (CPolynomial.toPoly w.μ)) := ⟨irreducible_of_checkIrrQ _ _ pc.μIrr⟩
+  haveI : Fact (Irreducible (CPolynomial.toPoly w.μ)) := ⟨irreducible_of_checkIrrQZ _ _ _ pc.μIrr⟩
   have hε := Classical.choose_spec (exists_expansion C B π w h)
   haveI := placeW_isMaximal hε pc
   haveI := placeW_liesOver hε pc
@@ -53,8 +53,8 @@ lemma placeOf_sep_mem {mc : MaxCert} (hmax : checkMaxAt C B mc = true) (w : Plac
       sord w.μ (max (w.M + 1) (w.ys.length + 1)) (w.elemSeries C B (max (w.M + 1) (w.ys.length + 1)) u).1) :
     zOC hmax u ∈ placeOf w h := by
   have pc := placeCheck_of h
-  haveI : Fact (Irreducible (CPolynomial.toPoly w.μ)) := ⟨irreducible_of_checkIrrQ _ _ pc.μIrr⟩
-  exact sep_mem (Classical.choose_spec (exists_expansion C B π w h)) hmax (monic_of_checkIrrQ pc.μIrr)
+  haveI : Fact (Irreducible (CPolynomial.toPoly w.μ)) := ⟨irreducible_of_checkIrrQZ _ _ _ pc.μIrr⟩
+  exact sep_mem (Classical.choose_spec (exists_expansion C B π w h)) hmax (monic_of_checkIrrQZ pc.μIrr)
     (by omega) u h1 h2
 
 lemma placeOf_sep_not_mem {mc : MaxCert} (hmax : checkMaxAt C B mc = true) (w : PlaceW)
@@ -65,8 +65,8 @@ lemma placeOf_sep_not_mem {mc : MaxCert} (hmax : checkMaxAt C B mc = true) (w : 
       sord w.μ (max (w.M + 1) (w.ys.length + 1)) (w.elemSeries C B (max (w.M + 1) (w.ys.length + 1)) u).2) :
     zOC hmax u ∉ placeOf w h := by
   have pc := placeCheck_of h
-  haveI : Fact (Irreducible (CPolynomial.toPoly w.μ)) := ⟨irreducible_of_checkIrrQ _ _ pc.μIrr⟩
-  exact sep_not_mem (Classical.choose_spec (exists_expansion C B π w h)) hmax (monic_of_checkIrrQ pc.μIrr)
+  haveI : Fact (Irreducible (CPolynomial.toPoly w.μ)) := ⟨irreducible_of_checkIrrQZ _ _ _ pc.μIrr⟩
+  exact sep_not_mem (Classical.choose_spec (exists_expansion C B π w h)) hmax (monic_of_checkIrrQZ pc.μIrr)
     (by omega) u h1 h2
 
 end PlaceOf
@@ -179,7 +179,7 @@ theorem fibre_complete_of_checkMaxAt (B : OrderBasis) (mc : MaxCert) (hmax : che
       rcases Nat.eq_zero_or_pos fw.places.length with h0 | h0
       · rw [List.length_eq_zero_iff.1 h0] at h2; simp at h2; have := hof.valid.2; omega
       · exact h0
-    have hπirr := irreducible_of_checkIrrQ _ _ (placeCheck_of (hpl ⟨0, hr⟩)).πIrr
+    have hπirr := irreducible_of_checkIrrQZ _ _ _ (placeCheck_of (hpl ⟨0, hr⟩)).πIrr
     haveI : (Ideal.span {CPolynomial.toPoly fw.π}).IsMaximal :=
       PrincipalIdealRing.isMaximal_of_irreducible hπirr
     haveI := hQ
@@ -276,11 +276,11 @@ theorem fibre_complete_atInf [Fact (Irreducible C.atInf.toPolyK)] (B : OrderBasi
     refine ⟨ε, hε, hv, ?_⟩
     have pc := placeCheck_of ((checkFibre_spec h).1 (fw.places.get i) (List.get_mem fw.places i))
     haveI : Fact (Irreducible (CPolynomial.toPoly (fw.places.get i).μ)) :=
-      ⟨irreducible_of_checkIrrQ _ _ pc.μIrr⟩
+      ⟨irreducible_of_checkIrrQZ _ _ _ pc.μIrr⟩
     have hxs : ε (xF C.atInf) = (fw.places.get i).xSeries := by
       rw [hε.1]; ext g; rw [HahnSeries.map_coeff]; rfl
     rw [hφx, map_inv₀, hxs]
-    exact inv_mul_cancel₀ (xSeries_ne_zero pc.e_pos (ev_c_ne (monic_of_checkIrrQ pc.μIrr) pc.c_unit))
+    exact inv_mul_cancel₀ (xSeries_ne_zero pc.e_pos (ev_c_ne (monic_of_checkIrrQZ pc.μIrr) pc.c_unit))
   · obtain ⟨hm, hl, he, hf⟩ := hfacts i
     rw [hdeg, Nat.div_one] at hf
     exact ⟨hm, hX ▸ hl, he, hf⟩

@@ -33,8 +33,8 @@ lemma fibre_place (B : OrderBasis) (mc : MaxCert) (hmax : checkMaxAt D B mc = tr
   obtain ⟨hmx, hlo, -, -⟩ := hfacts i
   have pc : PlaceCheck D B fw.π (fw.places.get i) := placeCheck_of ((checkFibre_spec h).1 _ (List.get_mem _ i))
   haveI : Fact (Irreducible (CPolynomial.toPoly (fw.places.get i).μ)) :=
-    ⟨irreducible_of_checkIrrQ _ _ pc.μIrr⟩
-  have hπ0 : CPolynomial.toPoly fw.π ≠ 0 := (irreducible_of_checkIrrQ _ _ pc.πIrr).ne_zero
+    ⟨irreducible_of_checkIrrQZ _ _ _ pc.μIrr⟩
+  have hπ0 : CPolynomial.toPoly fw.π ≠ 0 := (irreducible_of_checkIrrQZ _ _ _ pc.πIrr).ne_zero
   have hmem : algebraMap (Polynomial ℚ) (OC D) (CPolynomial.toPoly fw.π) ∈ P i := by
     have : CPolynomial.toPoly fw.π ∈ (P i).under (Polynomial ℚ) := by
       rw [← hlo.over]; exact Ideal.subset_span rfl
@@ -65,7 +65,7 @@ lemma pi_mem_of_placeIs {B : OrderBasis} {π : PQ} {w : PlaceW} (h : checkPlace 
     algebraMap (Polynomial ℚ) (OC D) (CPolynomial.toPoly π) ∈ P := by
   obtain ⟨ε, hε, hv⟩ := hP
   have pc := placeCheck_of h
-  haveI : Fact (Irreducible (CPolynomial.toPoly w.μ)) := ⟨irreducible_of_checkIrrQ _ _ pc.μIrr⟩
+  haveI : Fact (Irreducible (CPolynomial.toPoly w.μ)) := ⟨irreducible_of_checkIrrQZ _ _ _ pc.μIrr⟩
   have h1 := hv (algebraMap (Polynomial ℚ) (OC D) (CPolynomial.toPoly π)) 1
   rw [pow_one] at h1
   refine h1.2 ?_
@@ -128,7 +128,7 @@ theorem wdiv_exists (B : OrderBasis) (mc : MaxCert) (Bi : OrderBasis) (mci : Max
     refine Set.Finite.biUnion s.fins.finite_toSet fun fw hfw => ?_
     refine Set.Finite.biUnion fw.places.finite_toSet fun w hw => finite_setOf_mem ?_
     have pc := placeCheck_of ((checkFibre_spec (hfib fw hfw)).1 w hw)
-    exact fun h0 => (irreducible_of_checkIrrQ _ _ pc.πIrr).ne_zero
+    exact fun h0 => (irreducible_of_checkIrrQZ _ _ _ pc.πIrr).ne_zero
       ((algebraMap_OC_injective C) (h0.trans (map_zero _).symm))
   have hX0 : algebraMap (Polynomial ℚ) (OC C.atInf) Polynomial.X ≠ 0 := fun h0 =>
     Polynomial.X_ne_zero ((algebraMap_OC_injective C.atInf) (h0.trans (map_zero _).symm))

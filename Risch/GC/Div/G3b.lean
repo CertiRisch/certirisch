@@ -127,10 +127,10 @@ lemma placeIs_disjoint {fw fw' : FibreW} (h : checkFibre D B fw = true) (h' : ch
   have pc' := placeCheck_of ((checkFibre_spec h').1 w' hw')
   have m1 := pi_mem_of_placeIs ((checkFibre_spec h).1 w hw) h1
   have m2 := pi_mem_of_placeIs ((checkFibre_spec h').1 w' hw') h2
-  have hi := irreducible_of_checkIrrQ _ _ pc.πIrr
-  have hi' := irreducible_of_checkIrrQ _ _ pc'.πIrr
-  have hm := monic_of_checkIrrQ pc.πIrr
-  have hm' := monic_of_checkIrrQ pc'.πIrr
+  have hi := irreducible_of_checkIrrQZ _ _ _ pc.πIrr
+  have hi' := irreducible_of_checkIrrQZ _ _ _ pc'.πIrr
+  have hm := monic_of_checkIrrQZ pc.πIrr
+  have hm' := monic_of_checkIrrQZ pc'.πIrr
   have hcop : IsCoprime (CPolynomial.toPoly fw.π) (CPolynomial.toPoly fw'.π) := by
     rw [hi.coprime_iff_not_dvd]
     intro hd
@@ -376,7 +376,7 @@ lemma pi_not_mem_unlisted (hmax : checkMaxAt C B mc = true) (fw : FibreW) (hfw :
     have := (checkMaxAt_order hmax).valid.2
     simp at h2; omega
   obtain ⟨w0, hw0⟩ := List.exists_mem_of_ne_nil _ hne
-  have hirr := irreducible_of_checkIrrQ _ _ (placeCheck_of ((checkFibre_spec hfw).1 w0 hw0)).πIrr
+  have hirr := irreducible_of_checkIrrQZ _ _ _ (placeCheck_of ((checkFibre_spec hfw).1 w0 hw0)).πIrr
   have hlo : v.asIdeal.LiesOver (Ideal.span {CPolynomial.toPoly fw.π}) := by
     refine ⟨(PrincipalIdealRing.isMaximal_of_irreducible hirr).eq_of_le
       (Ideal.comap_ne_top _ v.isPrime.ne_top) ?_⟩
@@ -431,7 +431,7 @@ lemma fibre_nonempty (hmax : checkMaxAt C B mc = true) {fw : FibreW} (hfw : chec
 lemma toPoly_pi_ne_zero (hmax : checkMaxAt C B mc = true) {fw : FibreW} (hfw : checkFibre C B fw = true) :
     CPolynomial.toPoly fw.π ≠ 0 := by
   obtain ⟨w0, hw0⟩ := List.exists_mem_of_ne_nil _ (fibre_nonempty hmax hfw)
-  exact (irreducible_of_checkIrrQ _ _ (placeCheck_of ((checkFibre_spec hfw).1 w0 hw0)).πIrr).ne_zero
+  exact (irreducible_of_checkIrrQZ _ _ _ (placeCheck_of ((checkFibre_spec hfw).1 w0 hw0)).πIrr).ne_zero
 
 /-- `δ = Π πᵢ^kᵢ ≠ 0`. -/
 lemma toPoly_piPow_ne_zero (hmax : checkMaxAt C B mc = true) (fins : List FibreW)
@@ -484,7 +484,7 @@ lemma mem_fin_named (sp : LSpec C B mc Bi mci s m lc) (k : ℕ) (hk : k < s.fins
   obtain rfl : v = v₀ := (huniq v).1 hPl
   have pc := placeCheck_of ((checkFibre_spec hfw).1 _ (List.getElem_mem hi'))
   haveI : Fact (Irreducible (CPolynomial.toPoly s.fins[k].places[i'].μ)) :=
-    ⟨irreducible_of_checkIrrQ _ _ pc.μIrr⟩
+    ⟨irreducible_of_checkIrrQZ _ _ _ pc.μIrr⟩
   have hbr' := hbr (xF C ^ i * vElem C B s lc j) ((m.fin.getD k []).getD i' 0)
   change HeightOneSpectrum.valuation (FF C) v (xF C ^ i * vElem C B s lc j) ≤ _ ↔ _ at hbr'
   change HeightOneSpectrum.valuation (FF C) v (xF C ^ i * vElem C B s lc j) ≤ _
@@ -500,7 +500,7 @@ lemma mem_fin_named (sp : LSpec C B mc Bi mci s m lc) (k : ℕ) (hk : k < s.fins
     refine ⟨i', by rw [List.length_zip, hlk, min_self]; exact hi', ?_⟩
     rw [List.getElem_zip, List.getD_eq_getElem _ 0 hi2]
   have hδ := toPoly_piPow_ne_zero hmax s.fins hfib lc.dexp
-  have hv := ord_of_memFin hmax (monic_of_checkIrrQ pc.μIrr) hε₀ hδ (hmemF _ hzip j hj)
+  have hv := ord_of_memFin hmax (monic_of_checkIrrQZ pc.μIrr) hε₀ hδ (hmemF _ hzip j hj)
   rw [map_mul, HahnSeries.orderTop_mul]
   calc (((-((m.fin.getD k []).getD i' 0)) : ℤ) : WithTop ℤ) = 0 + (((-((m.fin.getD k []).getD i' 0)) : ℤ) : WithTop ℤ) :=
         (zero_add _).symm
@@ -534,7 +534,7 @@ lemma mem_inf (sp : LSpec C B mc Bi mci s m lc) (i' : ℕ) (hi' : i' < s.inf.pla
   obtain rfl : w.1 = w₀ := (huniq w.1).1 hPl
   have pc : PlaceCheck C.atInf Bi pX s.inf.places[i'] := by
     have := placeCheck_of ((checkFibre_spec hfi).1 _ (List.getElem_mem hi')); rwa [hπ] at this
-  haveI : Fact (Irreducible (CPolynomial.toPoly s.inf.places[i'].μ)) := ⟨irreducible_of_checkIrrQ _ _ pc.μIrr⟩
+  haveI : Fact (Irreducible (CPolynomial.toPoly s.inf.places[i'].μ)) := ⟨irreducible_of_checkIrrQZ _ _ _ pc.μIrr⟩
   change w.1.valuation (FF C.atInf) (phiInf C (xF C ^ i * vElem C B s lc j)) ≤ _
   rw [hbr]
   set δ := piPow (s.fins.map (·.π)) lc.dexp
@@ -556,7 +556,7 @@ lemma mem_inf (sp : LSpec C B mc Bi mci s m lc) (i' : ℕ) (hi' : i' < s.inf.pla
   have hAs : (infCoords C B lc.N δ lc.d).2.length = C.n := by simp [infCoords]
   have hAmem : (infCoords C B lc.N δ lc.d).2.getD j [] ∈ (infCoords C B lc.N δ lc.d).2 := by
     rw [List.getD_eq_getElem _ [] (by omega)]; exact List.getElem_mem _
-  have hb := ord_of_memInf (monic_of_checkIrrQ pc.μIrr) hε₀ pc b (infCoords C B lc.N δ lc.d).1
+  have hb := ord_of_memInf (monic_of_checkIrrQZ pc.μIrr) hε₀ pc b (infCoords C B lc.N δ lc.d).1
     ((infCoords C B lc.N δ lc.d).2.getD j []) _ (coeff_zero_recip Q hQ) (phiInf_basis C hmax lc.N δ hδ lc.d j hj)
     (hm2 _ hzip _ hAmem)
   -- `xⁱ v = x^{i-d} · b`
@@ -653,7 +653,7 @@ lemma gz_mem (sp : LSpec C B mc Bi mci s m lc) (D : Divisor C) (hD : ⇑D = wdiv
     obtain rfl : v = v₀ := (huniq v).1 hPl
     have pc := placeCheck_of ((checkFibre_spec hfk).1 _ (List.getElem_mem hi'))
     haveI : Fact (Irreducible (CPolynomial.toPoly s.fins[k].places[i'].μ)) :=
-      ⟨irreducible_of_checkIrrQ _ _ pc.μIrr⟩
+      ⟨irreducible_of_checkIrrQZ _ _ _ pc.μIrr⟩
     have hgk : lc.gexp.length = s.fins.length := sp.glen
     -- `ord g ≥ g_k · e`
     have hord : (((lc.gexp.getD k 0 * s.fins[k].places[i'].e : ℕ) : ℤ) : WithTop ℤ) ≤
@@ -716,12 +716,12 @@ lemma coprime_pi (hmax : checkMaxAt C B mc = true) {fw fw' : FibreW} (h : checkF
   obtain ⟨w', hw'⟩ := List.exists_mem_of_ne_nil _ (fibre_nonempty hmax h')
   have pc := placeCheck_of ((checkFibre_spec h).1 w hw)
   have pc' := placeCheck_of ((checkFibre_spec h').1 w' hw')
-  have hi := irreducible_of_checkIrrQ _ _ pc.πIrr
-  have hi' := irreducible_of_checkIrrQ _ _ pc'.πIrr
+  have hi := irreducible_of_checkIrrQZ _ _ _ pc.πIrr
+  have hi' := irreducible_of_checkIrrQZ _ _ _ pc'.πIrr
   rw [hi.coprime_iff_not_dvd]
   intro hd
-  exact hne (CPolynomial.toPoly_injective (Polynomial.eq_of_monic_of_associated (monic_of_checkIrrQ pc.πIrr)
-    (monic_of_checkIrrQ pc'.πIrr) (hi.associated_of_dvd hi' hd)))
+  exact hne (CPolynomial.toPoly_injective (Polynomial.eq_of_monic_of_associated (monic_of_checkIrrQZ pc.πIrr)
+    (monic_of_checkIrrQZ pc'.πIrr) (hi.associated_of_dvd hi' hd)))
 
 /-- `piPow` as a `Finset` product. -/
 lemma toPoly_piPow (fins : List FibreW) (ex : List ℕ) (hex : ex.length = fins.length) :
@@ -758,7 +758,7 @@ lemma fibre_dvd (sp : LSpec C B mc Bi mci s m lc) (D : Divisor C) (hD : ⇑D = w
   have hpc : ∀ i : Fin fw.places.length, PlaceCheck C B fw.π (fw.places.get i) :=
     fun i => placeCheck_of ((checkFibre_spec hfw).1 _ (List.get_mem _ i))
   haveI : ∀ i : Fin fw.places.length, Fact (Irreducible (CPolynomial.toPoly (fw.places.get i).μ)) :=
-    fun i => ⟨irreducible_of_checkIrrQ _ _ (hpc i).μIrr⟩
+    fun i => ⟨irreducible_of_checkIrrQZ _ _ _ (hpc i).μIrr⟩
   have H := localData_fin C B mc hmax fw hfw εf hεf ms hlen lc.N _ hδ (lc.L.getD k []) (sp.fin k hk).1
     (sp.fin k hk).2
   -- `h g = π^{h_k + g_k} · G'`
@@ -786,7 +786,7 @@ lemma fibre_dvd (sp : LSpec C B mc Bi mci s m lc) (D : Divisor C) (hD : ⇑D = w
     rw [show D (.inl (vf i)) = wdivFun C s m (.inl (vf i)) from congrFun hD _,
       wdivFun_inl C sp.supp sp.mults k hk i i.2 (vf i) hPl] at hzv
     exact (hbr i z _).1 hzv
-  exact Key.fin_dvd (monic_of_checkIrrQ (hpc ⟨0, by
+  exact Key.fin_dvd (monic_of_checkIrrQZ (hpc ⟨0, by
       have := fibre_nonempty hmax hfw; exact List.length_pos_of_ne_nil this⟩).πIrr) H _ G'
     (fun j : Fin C.n => r j) z hzF hzord ⟨j, hj⟩
 
@@ -835,7 +835,7 @@ lemma mem_span (sp : LSpec C B mc Bi mci s m lc) (D : Divisor C) (hD : ⇑D = wd
   have hpc : ∀ i : Fin s.inf.places.length, PlaceCheck C.atInf Bi pX (s.inf.places.get i) := fun i => by
     have := placeCheck_of ((checkFibre_spec hfi).1 _ (List.get_mem _ i)); rwa [hπ] at this
   have : ∀ i : Fin s.inf.places.length, Fact (Irreducible (CPolynomial.toPoly (s.inf.places.get i).μ)) :=
-    fun i => ⟨irreducible_of_checkIrrQ _ _ (hpc i).μIrr⟩
+    fun i => ⟨irreducible_of_checkIrrQZ _ _ _ (hpc i).μIrr⟩
   choose wf εf hεf hvf huniq hbr using fun i => val_bridge_inf C Bi mci hBi s.inf hπ hfi i
   obtain ⟨-, -, hl3⟩ := checkMults_spec sp.mults
   have H := localData_inf C B mc hmax Bi s.inf hπ hfi εf hεf m.inf hl3 lc.N δ hδ lc.d lc.Linf sp.inf2 sp.inf6
