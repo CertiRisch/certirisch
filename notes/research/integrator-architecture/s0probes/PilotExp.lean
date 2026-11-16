@@ -90,25 +90,30 @@ inductive EQ (n : ℕ) where
   | rde (g g' : Lvl n)
   | down (a : Lvl n)
 
+/-- v2.2 (re-review H1): realization-independent, as a closed statement over EVERY model (no
+realization appears; `C'` is bound). A passed-through internal question may be cited, so its `Pess`
+must not depend on the realization in which the answer's meaning is read. -/
 def rdeNo (g g' : Lvl n) : Prop :=
-  letI : Differential (MO C n) := ⟨MD C T'⟩
-  ¬ ∃ y : MO C n, y′ + emb C n g * y = emb C n g'
+  ∀ (C' : Type u) [Field C'] [IsAlgClosed C'] [CharZero C'],
+    letI : Differential (MO C' n) := ⟨MD C' T'⟩
+    ¬ ∃ y : MO C' n, y′ + emb C' n g * y = emb C' n g'
 
 def downNo (a : Lvl n) : Prop :=
-  letI : Differential (MO C n) := ⟨MD C T'⟩
-  ¬ HasElementaryIntegralAnyConstants (MO C n) (emb C n a)
+  ∀ (C' : Type u) [Field C'] [IsAlgClosed C'] [CharZero C'],
+    letI : Differential (MO C' n) := ⟨MD C' T'⟩
+    ¬ HasElementaryIntegralAnyConstants (MO C' n) (emb C' n a)
 
 open Classical in
 abbrev probs (rde : Lvl n → Lvl n → RdeOutX T')
-    (hrno : ∀ g g', rde g g' = .no → rdeNo T' C g g')
-    (down : Lvl n → RunResU T') (hdno : ∀ a, down a = .no → downNo T' C a) : Problems where
+    (hrno : ∀ g g', rde g g' = .no → rdeNo.{u} T' g g')
+    (down : Lvl n → RunResU T') (hdno : ∀ a, down a = .no → downNo.{u} T' a) : Problems where
   Q := EQ n
   A := fun | .rde _ _ => RdeOutX T' | .down _ => RunResU T'
   Ok := fun
-    | .rde g g', .no => rdeNo T' C g g'
+    | .rde g g', .no => rdeNo.{u} T' g g'
     | .rde _ _, .sol _ => True
     | .rde _ _, _ => False
-    | .down a, .no => downNo T' C a
+    | .down a, .no => downNo.{u} T' a
     | .down _, .int _ _ _ => True
     | .down _, _ => False
   -- v2 (review H3): positives are RECOMPUTED too, so the checker accepts exactly the verified
@@ -134,12 +139,12 @@ abbrev probs (rde : Lvl n → Lvl n → RdeOutX T')
       | int v l r => trivial
       | _ => cases h
   Pess := fun
-    | .rde g g' => rdeNo T' C g g'
-    | .down a => downNo T' C a
+    | .rde g g' => rdeNo.{u} T' g g'
+    | .down a => downNo.{u} T' a
 
 variable {T' b0 C}
-variable {rde : Lvl n → Lvl n → RdeOutX T'} {hrno : ∀ g g', rde g g' = .no → rdeNo T' C g g'}
-  {down : Lvl n → RunResU T'} {hdno : ∀ a, down a = .no → downNo T' C a}
+variable {rde : Lvl n → Lvl n → RdeOutX T'} {hrno : ∀ g g', rde g g' = .no → rdeNo.{u} T' g g'}
+  {down : Lvl n → RunResU T'} {hdno : ∀ a, down a = .no → downNo.{u} T' a}
 
 /-- A missing answer continues as `no` (the pessimistic assumption). -/
 def ansR : Option (RdeOutX T') → RdeOutX T' | some r => r | none => .no
@@ -147,7 +152,7 @@ def ansD : Option (RunResU T') → RunResU T' | some r => r | none => .no
 
 /-- Ask the RDE at every exponent, in order. -/
 def askAll (η₀ : Lvl n) (a : ℤ → Lvl n) :
-    List ℤ → Prog (probs T' C rde hrno down hdno) (List (ℤ × RdeOutX T'))
+    List ℤ → Prog (probs T' rde hrno down hdno) (List (ℤ × RdeOutX T'))
   | [] => .ret []
   | i :: is => .ask (EQ.rde (((i : ℤ) : Lvl n) * η₀) (a i)) fun o =>
       (askAll η₀ a is).bind fun rest => .ret ((i, ansR o) :: rest)
@@ -174,7 +179,7 @@ def finish (v₀ : Frac (Lvl n)) (logs : List (ℚ × Frac (Lvl n))) (roots : Li
       (roots ++ roots'.map (RootSumG.map Frac.C))
 
 def stepExpRProg (f : Lvl (n + 1)) :
-    Prog (probs T' C rde hrno down hdno) (RunResU (T'.snoc (.exp b0))) :=
+    Prog (probs T' rde hrno down hdno) (RunResU (T'.snoc (.exp b0))) :=
   letI : Differential (Lvl n) := ⟨T'.D⟩
   match expLogStage (T'.D b0) (fun R => [R]) (ofL f) with
   | .no => .ret .no
@@ -184,20 +189,20 @@ def stepExpRProg (f : Lvl (n + 1)) :
       .ask (EQ.down (a 0)) fun o => .ret (finish (b0 := b0) v₀ logs roots rs (ansD o))
 
 open Classical in
-def rdeOf (σ : Strategy (probs T' C rde hrno down hdno)) : Lvl n → Lvl n → RdeOutX T' := fun g g' =>
+def rdeOf (σ : Strategy (probs T' rde hrno down hdno)) : Lvl n → Lvl n → RdeOutX T' := fun g g' =>
   match σ (EQ.rde g g') with
   | some r => r
-  | none => if rdeNo T' C g g' then .no else .err
+  | none => if rdeNo.{u} T' g g' then .no else .err
 
 open Classical in
-def downOf (σ : Strategy (probs T' C rde hrno down hdno)) : Lvl n → RunResU T' := fun a =>
+def downOf (σ : Strategy (probs T' rde hrno down hdno)) : Lvl n → RunResU T' := fun a =>
   match σ (EQ.down a) with
   | some r => r
-  | none => if downNo T' C a then .no else .internalError
+  | none => if downNo.{u} T' a then .no else .internalError
 
 /-! ### Refinement -/
 
-theorem askAll_eq (σ : Strategy (probs T' C rde hrno down hdno)) (η₀ : Lvl n) (a : ℤ → Lvl n) :
+theorem askAll_eq (σ : Strategy (probs T' rde hrno down hdno)) (η₀ : Lvl n) (a : ℤ → Lvl n) :
     ∀ is, AdmissibleOn σ ((askAll η₀ a is).path σ) →
       (askAll η₀ a is).eval σ = is.map fun (i : ℤ) => (i, rdeOf σ (((i : ℤ) : Lvl n) * η₀) (a i))
   | [], _ => rfl
@@ -209,17 +214,17 @@ theorem askAll_eq (σ : Strategy (probs T' C rde hrno down hdno)) (η₀ : Lvl n
     simp only [rdeOf, ansR]
     cases hs : σ (EQ.rde (((i : ℤ) : Lvl n) * η₀) (a i)) with
     | none =>
-      have hp : rdeNo T' C (((i : ℤ) : Lvl n) * η₀) (a i) := hadm _ (List.mem_cons_self ..) hs
+      have hp : rdeNo.{u} T' (((i : ℤ) : Lvl n) * η₀) (a i) := hadm _ (List.mem_cons_self ..) hs
       simp [hp]
     | some r => rfl
 
-theorem path_askAll_sub (σ : Strategy (probs T' C rde hrno down hdno)) (η₀ : Lvl n) (a : ℤ → Lvl n)
-    (is : List ℤ) (k : List (ℤ × RdeOutX T') → Prog (probs T' C rde hrno down hdno) R) :
+theorem path_askAll_sub (σ : Strategy (probs T' rde hrno down hdno)) (η₀ : Lvl n) (a : ℤ → Lvl n)
+    (is : List ℤ) (k : List (ℤ × RdeOutX T') → Prog (probs T' rde hrno down hdno) R) :
     (askAll η₀ a is).path σ ⊆ ((askAll η₀ a is).bind k).path σ := by
   rw [Prog.path_bind]; exact List.subset_append_left _ _
 
 set_option maxHeartbeats 4000000 in
-theorem eval_eq (σ : Strategy (probs T' C rde hrno down hdno)) (hσ : Checked σ) (f : Lvl (n + 1))
+theorem eval_eq (σ : Strategy (probs T' rde hrno down hdno)) (hσ : Checked σ) (f : Lvl (n + 1))
     (hadm : AdmissibleOn σ ((stepExpRProg (b0 := b0) f).path σ)) :
     (stepExpRProg (b0 := b0) f).eval σ = stepExpR T' b0 (rdeOf σ) (downOf σ) f := by
   let _ : Differential (Lvl n) := ⟨T'.D⟩
@@ -238,7 +243,7 @@ theorem eval_eq (σ : Strategy (probs T' C rde hrno down hdno)) (hσ : Checked �
       simp only [ansD, downOf]
       cases hs : σ (EQ.down (a 0)) with
       | none =>
-        have hp : downNo T' C (a 0) := hadm' _ (List.mem_append_right _ (List.mem_cons_self ..)) hs
+        have hp : downNo.{u} T' (a 0) := hadm' _ (List.mem_append_right _ (List.mem_cons_self ..)) hs
         simp [hp]
       | some r => rfl
     unfold stepExpRProg stepExpR
@@ -263,10 +268,10 @@ theorem stepExpRProg_sound (hreg : IsRegularTower (T'.snoc (.exp b0))) (f : Lvl 
   · intro g g' h
     simp only [rdeOf] at h
     cases hs : σ (EQ.rde g g') with
-    | none => rw [hs] at h; split_ifs at h with hp; exact hp
+    | none => rw [hs] at h; split_ifs at h with hp; exact hp C
     | some r =>
       rw [hs] at h; subst h
-      exact (probs T' C rde hrno down hdno).chk_sound (EQ.rde g g') .no (hσ _ _ hs)
+      exact (probs T' rde hrno down hdno).chk_sound (EQ.rde g g') .no (hσ _ _ hs) C
   · intro g g' qs h
     simp only [rdeOf] at h
     cases hs : σ (EQ.rde g g') with
@@ -275,10 +280,10 @@ theorem stepExpRProg_sound (hreg : IsRegularTower (T'.snoc (.exp b0))) (f : Lvl 
   · intro a h
     simp only [downOf] at h
     cases hs : σ (EQ.down a) with
-    | none => rw [hs] at h; split_ifs at h with hp; exact hp
+    | none => rw [hs] at h; split_ifs at h with hp; exact hp C
     | some r =>
       rw [hs] at h; subst h
-      exact (probs T' C rde hrno down hdno).chk_sound (EQ.down a) .no (hσ _ _ hs)
+      exact (probs T' rde hrno down hdno).chk_sound (EQ.down a) .no (hσ _ _ hs) C
   · intro a qs h
     simp only [downOf] at h
     cases hs : σ (EQ.down a) with
@@ -287,7 +292,7 @@ theorem stepExpRProg_sound (hreg : IsRegularTower (T'.snoc (.exp b0))) (f : Lvl 
 
 /-! ### Canonicity (review H3) -/
 
-theorem pilot_canonical : Canonical (probs T' C rde hrno down hdno) := by
+theorem pilot_canonical : Canonical (probs T' rde hrno down hdno) := by
   intro q a b ha hb
   cases q with
   | rde g g' =>
@@ -298,15 +303,15 @@ theorem pilot_canonical : Canonical (probs T' C rde hrno down hdno) := by
 /-! ### Negative controls -/
 /-- A wrong positive is rejected: a solution the verified RDE procedure did not return. -/
 example (g g' y : Lvl n) (h : rde g g' ≠ .sol y) :
-    (probs T' C rde hrno down hdno).chk (EQ.rde g g') (.sol y) = false := by simp [h]
+    (probs T' rde hrno down hdno).chk (EQ.rde g g') (.sol y) = false := by simp [h]
 /-- A wrong integral is rejected. -/
 example (a v : Lvl n) (l : List (ℚ × Lvl n)) (r : List (RootSumX n)) (h : down a ≠ .int v l r) :
-    (probs T' C rde hrno down hdno).chk (EQ.down a) (.int v l r) = false := by simp [h]
-example (g g' : Lvl n) : (probs T' C rde hrno down hdno).chk (EQ.rde g g') .err = false := rfl
+    (probs T' rde hrno down hdno).chk (EQ.down a) (.int v l r) = false := by simp [h]
+example (g g' : Lvl n) : (probs T' rde hrno down hdno).chk (EQ.rde g g') .err = false := rfl
 example (g g' : Lvl n) (qs : List (PLDQ T')) :
-    (probs T' C rde hrno down hdno).chk (EQ.rde g g') (.undecided qs) = false := rfl
+    (probs T' rde hrno down hdno).chk (EQ.rde g g') (.undecided qs) = false := rfl
 example (g g' : Lvl n) (h : rde g g' ≠ .no) :
-    (probs T' C rde hrno down hdno).chk (EQ.rde g g') .no = false := by simp [h]
+    (probs T' rde hrno down hdno).chk (EQ.rde g g') .no = false := by simp [h]
 
 end
 

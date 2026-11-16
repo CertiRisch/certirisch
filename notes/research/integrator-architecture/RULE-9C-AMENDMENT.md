@@ -1,4 +1,4 @@
-# Proposed CLAUDE.md amendment: rule 9c (for the lead's sign-off) — v3 (wording per ADR 0034's review M4)
+# CLAUDE.md amendment: rule 9c — v3.1 (wording per ADR 0034's reviews M4 and re-review M2; signed off by the lead, 2026-11-16)
 
 > **A proposal only. CLAUDE.md is not changed.** If signed off, it lands as a documentation-only
 > merge (rule 12) touching only CLAUDE.md's rule 9c. Source: the lead's decision on ARCHITECTURE.md
@@ -46,14 +46,15 @@ weaker statement)." with:
 >   shape of `risch_unknown_iff`) must hold whichever **correct** answers (answers whose stated
 >   meaning holds; not necessarily checkable) the run's questions receive, and say so, in one of two
 >   forms:
->   - **(a) canonical answers:** the checker accepts **at most one** answer per question (e.g. a
->     reduced row-echelon basis over the constants, a normalized log part, recomputation of a
->     verified procedure), with the invariance lemma that the cited questions do not depend on
->     which checked answer was given (ADR 0034 S6 `cited_invariant`); or
+>   - **(a) canonical checked answers:** the checker accepts **at most one** answer per question
+>     (e.g. a reduced row-echelon basis over the constants, a normalized log part, recomputation of
+>     a verified procedure); the statement is about the canonical checked answers, and the cited set
+>     is invariant under them (ADR 0034 S6 `cited_invariant`); or
 >   - **(a′) the ∀-choice form:** the statement is proved for **every** correct answer function
->     (e.g. every correct, decisive oracle, as `runUW_int_iff_of_correct`), **or is a stated
->     instance of such a lemma in the library** (e.g. `risch_unknown_iff`, whose right-hand side
->     uses `trueOracle`, an instance of `runUW_int_iff_of_correct`).
+>     (e.g. every correct, decisive oracle, as `runUW_int_iff_of_correct`), **or is proved in the
+>     library as an instance of such a lemma** (e.g. `risch_unknown_iff`, whose right-hand side
+>     uses `trueOracle`: `runUW_trueOracle_int_iff` is proved from `runUW_int_iff_of_correct`, on
+>     `main` since `4bcf2fe`).
 >
 >   A statement whose *conclusion* mentions cited questions (e.g. `risch_unknown_local_iff`'s
 >   `q.Good`) also needs those questions computed by deterministic, verified procedures, or by
@@ -76,9 +77,9 @@ weaker statement)." with:
     it meets **(a′)** once that lemma is in the library: a proof-only addition of about 40 lines,
     with no signed-off statement changed.
   - `risch_unknown_local_iff`'s cited `q` comes from `combFam`, deterministic.
-  - **Required before sign-off of this amendment:** merge `runUW_int_iff_of_correct`. Its gate
-    was queued on 2026-11-16 (`p11b-iff-any-oracle`, `106c553`). With the v3 wording,
-    `risch_unknown_iff` meets (a′) as a stated instance; no restatement of the headline is needed.
+  - **Done:** `runUW_int_iff_of_correct` is on `main` (`4bcf2fe`, record `05865d5`), and
+    `runUW_trueOracle_int_iff` is proved from it. So `risch_unknown_iff` meets (a′) as an instance
+    proved in the library; no restatement of the headline is needed.
 - **Entry points with producer witnesses** (Hyp…JacK, GC): these cite no questions today. Their
   refusals are characterized, not cited. Nothing changes until they gain `unknown` answers.
 - **New stages** (S0 onward): every `unknown`-iff or completeness statement plans canonical
