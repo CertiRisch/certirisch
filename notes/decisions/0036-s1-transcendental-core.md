@@ -976,6 +976,32 @@ callbacks see the library) drops exactly the cited results; `logDeriv3`'s `yes` 
 **Lines:** M3 so far 1,118 + 1,193 = **2,311** (trigger 10: 5,500); S1 so far 4,431 + 1,193 =
 **5,624** (trigger 9: 11,300).
 
+### 12.9 M3: amendment C applied (2026-11-17)
+
+The lead (2026-11-17): "Record amendment C as signed off by the lead on v2 (plus L1's factoring),
+merge it (docs-only, under the lock), apply the step_decides change to s1-build, and build the
+rdeExp trees and M3 under triggers 8–10." Amendment C was merged to `main` docs-only (`72bd4721`,
+under the gate lock; `docs_only.sh` printed `docs-only`), and `main` merged into `s1-build`
+(`4e3f45f8`; conflicts only in `Risch.lean`'s imports and in §12.7/§12.8, both sides kept).
+
+**Applied on `s1-build`** (Appendix D.1 verbatim, split as amendment B's draft was):
+
+| commit | content |
+|---|---|
+| `5effc5e2` | `Classes.lean`/`Descent.lean`: E3's `rdeE`/`dv` (C0–C7, `rdeELib_ne_none_logTower`), meanings and checkers, `chk_sound`, C-1's lemmas, S28 extended, `rdeE_no_models`/`dv_no_models` from `LOk`; the test helpers `nm` extended to the new constructors (no expectation changed) |
+| `c88f986d` | `Test/SpecTowerC.lean` (Appendix D.2) |
+| `a0f69a44` | **`Interface.lean`: E4–E5g**, built here for the first time: `QLogQ`, **`StepDecidesQ` and `LevelImpl` with `step_decides` assuming `QLogQ (T.snoc s) q` for every class** (amending amendment B's), `implComp`, `spec`, the library oracle, `libKind`, `P11bLevel`; `Test/SpecTowerB`'s `libKind` guards restored. (`c88f986d` imports this module and was meant to follow it: a `git add` slip, fixed forward, not rewritten) |
+
+No proof on `s1-build` used `step_decides` (the re-check checked this), so nothing built changed.
+Every module under `Risch/Spec/Tower/` builds; standard axioms (22 declarations checked); no `sorry`.
+Tests (`lake env lean`, not timing measurements): `SpecTower` 2.3 s, `SpecTowerB` 10.6 s,
+`SpecTowerC` 9.9 s, `SpecTowerCore` 14.4 s, `SpecTowerSteps` 37.9 s, `SpecTowerDrivers` 36.0 s; peak
+RSS 3.28–3.31 GB each.
+
+**Lines:** 779 added (library 529, tests 250). **M3 so far 2,311 + 779 = 3,090** (trigger 10:
+5,500); **S1 so far 5,624 + 779 = 6,403** (trigger 9: 11,300). The triggers stay as they are (the
+lead, 2026-11-17).
+
 ## Appendix A: `Draft.lean`
 
 ```lean
