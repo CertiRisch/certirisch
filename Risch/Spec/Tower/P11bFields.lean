@@ -1525,4 +1525,19 @@ theorem stepImpl_qlogq (s : Step n) (hreg : IsRegularTower (T.snoc s)) (q : LQ (
 
 end QLog
 
+/-! ## The level implementation (E4), assembled -/
+
+/-- **`p11bImpl`: the concrete `LevelImpl`**, from the fields above. -/
+def p11bImpl : LevelImpl.{u} where
+  base := baseImpl.{u}
+  step := fun T s => stepImpl.{u} T s
+  base_sound := baseImpl_sound
+  step_sound := fun T s hreg => stepImpl_sound T s hreg
+  base_exact := baseImpl_exact
+  step_exact := fun T s hreg => stepImpl_exact T s hreg
+  base_decides := baseImpl_decides
+  step_decides := fun T s hreg q => stepImpl_decides T s hreg q
+  pld_open := fun T s η α σ => stepImpl_pld_open T s η α σ
+  base_pld_open := baseImpl_pld_open
+
 end Risch.S1
