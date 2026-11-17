@@ -14,6 +14,9 @@ import Risch.P11b.Spec.RdeFromParam
 import Risch.P11b.Spec.LogDeriv3Spec
 import Risch.P11b.Spec.LogDeriv3Total
 import Risch.Run.CitedUndecided
+import Risch.Exp.Spec.RdeX
+import Risch.Exp.Spec.RunU
+import Risch.QLog.Run
 
 /-!
 # The integrator's transcendental core (S1): the level's question classes
@@ -22,10 +25,14 @@ E3: the questions about a level (`li`, `rde` by ℚ-log data, `int`, `pld`, and 
 and `ld`), their answers (with the semantic no), pessimistic assumptions over every model, meanings
 and checkers, `levelClass`; the composed class `Comp T` (E5's class part); `pld_okComplete`.
 Amendment B's `prde`/`ld` classes recompute the library's answer (`prdeLib`, `ldLib`; D12), except
-`ld`'s `yes`, which is checked semantically; `none` is never accepted.
+`ld`'s `yes`, which is checked semantically; `none` is never accepted. Amendment C's `rdeE`/`dv`
+classes (P11a's RDE with an element coefficient, and the in-field derivative) recompute P11a's
+answer for `no` (`rdeELib`, `dvLib`) and check solutions directly.
 
 ADR 0036 (signed off by the lead 2026-11-16, draft v3), Appendix A, moved into the library at M1;
-amendment B (ADR 0036 §13, signed off by the lead 2026-11-16, draft v3), Appendix C.1.
+amendment B (ADR 0036 §13, signed off by the lead 2026-11-16, draft v3), Appendix C.1;
+amendment C (ADR 0036 §14, signed off by the lead 2026-11-17, draft v2 with the re-check's L1
+factoring), Appendix D.1.
 -/
 
 namespace Risch.S1
@@ -45,7 +52,12 @@ question `ld α` (is `α` a `z′/z`?), checked by recomputation (D12). Their me
 regularity: the bodies ask them with coefficients proved ℚ-log only non-constructively
 (`qlog_log_descent`, `ev0_qlog`), so a presentation is not computable (amendment B, §13.3).
 **`rde` is presented by ℚ-log data** (v3): `rde c hs g'` asks `y′ + g·y = g'` for the coefficient
-`g = rdeCoeff T c hs = c′ + Σ qᵢ·hᵢ′/hᵢ`, computed (route (d)'s precondition, `rdeCoeff_qlog`). -/
+`g = rdeCoeff T c hs = c′ + Σ qᵢ·hᵢ′/hᵢ`, computed (route (d)'s precondition, `rdeCoeff_qlog`).
+**Amendment C:** the questions P11a's RDE driver `rdeXWith` asks one level down (`rdeExp`,
+`derivExp`, the cancellation stages): `rdeE β γ`, the RDE `y′ + β·y = γ` with the coefficient as an
+element (`β + k·η₀` is ℚ-log only by `qlog_beta`, non-constructively, so it is not presented), and
+`dv γ`, is `γ = v′` for some `v`. Their `no`s are checked by recomputation against P11a's own
+procedures (C1, C2), their solutions directly (any correct solution). -/
 inductive LQ (n : ℕ) where
   | li (α η : Lvl n)
   | rde (c : Lvl n) (hs : List (ℚ × Lvl n)) (g' : Lvl n)
@@ -53,6 +65,9 @@ inductive LQ (n : ℕ) where
   | pld (η α : Lvl n)
   | prde (g : Lvl n) (M : ℕ) (rhs : Fin M → Lvl n)
   | ld (α : Lvl n)
+  -- amendment C: P11a's RDE with an element coefficient, and the in-field derivative
+  | rdeE (β γ : Lvl n)
+  | dv (γ : Lvl n)
   deriving DecidableEq
 
 /-- The `rde` coefficient of a ℚ-log presentation (a zero `hᵢ` contributes `0′/0 = 0`). -/
@@ -159,6 +174,143 @@ theorem ldLib_spec {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (α : Lvl n
 
 end AmendB
 
+/-! ### Amendment C: P11a's RDE and derivative questions, and the library procedures they recompute -/
+
+section AmendC
+open Risch.QLog
+
+/-- **C0.** An answer to `rdeE` or `dv`: a solution, or "no". -/
+inductive SolNo (K : Type) where
+  | sol (y : K)
+  | no
+  deriving DecidableEq
+
+/-- `combFam` is a correct element-form oracle in P11a's sense (`OracleCorrectAll` is stronger). -/
+theorem combFam_oc : OracleCorrect combFam := combFam_correct.toOracleCorrect
+
+/-- **C1.** The library's answer to `rdeE β γ`: P11a's RDE driver with the library oracle
+(`rdeXWith combFam`, the driver `runUcoreWith combFam` calls), on a P11a tower, when it cites no
+question; `none` otherwise (and on every other tower, where `rdeXWith` is not specified). -/
+def rdeELib {n : ℕ} (T : Tower n) (β γ : Lvl n) : Option (SolNo (Lvl n)) :=
+  if T.isLogBelowExpB then
+    match rdeXWith combFam T β γ with
+    | .sol y => some (.sol y)
+    | .no => some .no
+    | _ => none
+  else none
+
+/-- **C2.** The library's answer to `dv γ`: P11a's derivative oracle `derivXWith combFam`, on a
+P11a tower, when it cites no question; `none` otherwise. -/
+def dvLib {n : ℕ} (T : Tower n) (γ : Lvl n) : Option (SolNo (Lvl n)) :=
+  if T.isLogBelowExpB then
+    match derivXWith combFam T γ with
+    | .some v => some (.sol v)
+    | .none => some .no
+    | .undecided _ => none
+  else none
+
+/-- **C3. `rdeELib`'s `no` is true** in the tower's own data, on a regular tower (any coefficient:
+`rdeXWith_no`, P11a's signed-off driver spec). -/
+theorem rdeELib_no {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (β γ : Lvl n)
+    (h : rdeELib T β γ = some .no) : ¬ ∃ y : Lvl n, T.D y + β * y = γ := by
+  unfold rdeELib at h
+  split_ifs at h with hT
+  split at h
+  · cases h
+  · exact rdeXWith_no combFam combFam_oc T ((isLogBelowExpB_iff T).mp hT) hreg β γ ‹_›
+  · cases h
+
+/-- **C4. `dvLib`'s `no` is true** in the tower's own data, on a regular tower (`rdeDWith_spec`'s
+`DerivSpec`). -/
+theorem dvLib_no {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (γ : Lvl n)
+    (h : dvLib T γ = some .no) : ¬ ∃ v : Lvl n, T.D v = γ := by
+  unfold dvLib at h
+  split_ifs at h with hT
+  have hs := (rdeDWith_spec combFam combFam_oc T ((isLogBelowExpB_iff T).mp hT) hreg).2.1 γ
+  revert hs
+  change Ans3.Spec _ _ _ (derivXWith combFam T γ) → _
+  split at h
+  · cases h
+  · rename_i hd; rw [hd]; exact id
+  · cases h
+
+/-- **C5. `rdeELib` answers** on a regular P11a tower when `β` has ℚ-log form: the driver never
+fails (`rdeXWith_ne_err`), cites only ℚ-log questions (`rdeDWith_qlog`), each undecided by
+`combFam` (`rdeDWith_Q`), which `not_cited_of_qlog` excludes. -/
+theorem rdeELib_ne_none {n : ℕ} (T : Tower n) (hT : T.IsLogBelowExp) (hreg : IsRegularTower T)
+    (β γ : Lvl n) (hβ : letI : Differential (Lvl n) := ⟨T.D⟩; IsQLogForm β) :
+    rdeELib T β γ ≠ none := by
+  unfold rdeELib
+  simp only [(isLogBelowExpB_iff T).mpr hT, ↓reduceIte]
+  cases h : rdeXWith combFam T β γ with
+  | sol y => simp
+  | no => simp
+  | err => exact absurd h (rdeXWith_ne_err combFam combFam_oc T hT hreg β γ)
+  | undecided qs =>
+    obtain ⟨q, hq⟩ := List.exists_mem_of_ne_nil qs
+      (rdeXWith_undecided combFam combFam_oc T hT hreg β γ qs h).1
+    exact absurd ((rdeDWith_Q combFam T).1 β γ qs h q hq)
+      (not_cited_of_qlog T hreg q ((rdeDWith_qlog combFam T hreg).1 β hβ γ qs h q hq))
+
+/-- **C6. `dvLib` answers** on a regular P11a tower, for every `γ` (the coefficient `0` is ℚ-log:
+`rdeDWith_qlog`'s second clause is unconditional). -/
+theorem dvLib_ne_none {n : ℕ} (T : Tower n) (hT : T.IsLogBelowExp) (hreg : IsRegularTower T)
+    (γ : Lvl n) : dvLib T γ ≠ none := by
+  unfold dvLib
+  simp only [(isLogBelowExpB_iff T).mpr hT, ↓reduceIte]
+  have hs := (rdeDWith_spec combFam combFam_oc T hT hreg).2.1 γ
+  cases h : derivXWith combFam T γ with
+  | some v => simp
+  | none => simp
+  | undecided qs =>
+    change Ans3.Spec _ _ _ (derivXWith combFam T γ) at hs
+    rw [h] at hs
+    obtain ⟨q, hq⟩ := List.exists_mem_of_ne_nil qs hs.1
+    exact absurd ((rdeDWith_Q combFam T).2 γ qs h q hq)
+      (not_cited_of_qlog T hreg q ((rdeDWith_qlog combFam T hreg).2 γ qs h q hq))
+
+/-- **C6a (amendment C v2, review L1). At a log tower (P11a's log levels) `rdeELib` answers EVERY
+`rdeE` question**, with no ℚ-log hypothesis (`rdeDWith_spec`'s third clause, `NoUndec`, and
+`rdeXWith_ne_err`; the reviewer's lemma). -/
+theorem rdeELib_ne_none_logTower {n : ℕ} (T : Tower n) (hT : T.IsLogTower)
+    (hreg : IsRegularTower T) (β γ : Lvl n) : rdeELib T β γ ≠ none := by
+  have hT' := Tower.isLogBelowExp_of_isLogTower T hT
+  unfold rdeELib
+  simp only [(isLogBelowExpB_iff T).mpr hT', ↓reduceIte]
+  cases h : rdeXWith combFam T β γ with
+  | sol y => simp
+  | no => simp
+  | err => exact absurd h (rdeXWith_ne_err combFam combFam_oc T hT' hreg β γ)
+  | undecided qs => exact absurd h ((rdeDWith_spec combFam combFam_oc T hT' hreg).2.2 hT β γ qs)
+
+/-- **C7. Level 0 (M3's `base`):** the library answers every `rdeE` and `dv` question at
+`ℚ(x)`, with no hypothesis (`rdeBase` cites nothing and never fails; `derivXWith`'s base case
+cites nothing). -/
+theorem rdeE_dv_base_answers (β γ : Lvl 0) :
+    rdeELib Tower.base β γ ≠ none ∧ dvLib Tower.base γ ≠ none := by
+  refine ⟨?_, ?_⟩
+  · unfold rdeELib
+    simp only [show Tower.base.isLogBelowExpB = true from rfl, ↓reduceIte]
+    have h1 := (rdeBase_spec.1 β γ).1
+    have h2 := rdeBase_spec.2 β γ
+    change ¬ rdeBase β γ = .err at h1
+    have he : rdeXWith combFam Tower.base β γ = rdeBase β γ := rfl
+    rw [he]
+    cases h : rdeBase β γ with
+    | sol y => simp
+    | no => simp
+    | err => exact absurd h h1
+    | undecided qs => exact absurd h (h2 qs)
+  · unfold dvLib
+    simp only [show Tower.base.isLogBelowExpB = true from rfl, ↓reduceIte]
+    simp only [derivXWith, rdeDWith]
+    split
+    · simp
+    · simp
+    · rename_i heq; split at heq <;> cases heq
+
+end AmendC
+
 /-- **Their answers** (v3). Implemented classes (`li`, `rde`, `int`): `some` a solution, checked; or
 `none`, the **semantic no**, meaning `Pess` and NEVER accepted by the checker. The leaf `pld` has
 both (a negative is the library oracle's `no`, re-checked by recomputation, D12).
@@ -172,7 +324,10 @@ both (a negative is the library oracle's `no`, re-checked by recomputation, D12)
 `some no` (the library's, by recomputation, canonical). `none` is the semantic no of the
 non-ℚ-log case and is NEVER accepted (review M1), so rule 1 holds for them as written: a question
 the library cannot answer uncited is passed through and cited, and with `Pess := False` the
-resulting `unknown` claims nothing. -/
+resulting `unknown` claims nothing.
+**Amendment C:** `rdeE` and `dv` answer as `ld` does: `some (sol y)` checked directly (any
+correct solution, rule 9c (a′)), `some no` the library's (C1, C2, by recomputation, canonical),
+`none` NEVER accepted (rule 1 as written). -/
 abbrev LA {n : ℕ} (T : Tower n) : LQ n → Type
   | .li _ _ => Option (Lvl n × Lvl n)
   | .rde _ _ _ => Option (Lvl n)
@@ -180,6 +335,8 @@ abbrev LA {n : ℕ} (T : Tower n) : LQ n → Type
   | .pld _ _ => ExpLogDerivAns (Lvl n)
   | .prde _ M _ => Option (ParamRdeAns (Lvl n) M)
   | .ld _ => Option (LogDerivAns (Lvl n))
+  | .rdeE _ _ => Option (SolNo (Lvl n))   -- amendment C
+  | .dv _ => Option (SolNo (Lvl n))       -- amendment C
 
 /-- **E3c. Pessimistic assumptions, realization-independent** (ADR 0034 §6.3, item 13). The
 implemented classes use the STATED ALTERNATIVE to the descent lemma: closed statements over every
@@ -197,6 +354,8 @@ def LPess {n : ℕ} (T : Tower n) : LQ n → Prop
   | .pld η α => letI : Differential (Lvl n) := ⟨T.D⟩; ¬ IsExpLogDerivElt η α
   | .prde _ _ _ => False   -- always answered on a regular tower (B5): faithful (D13)
   | .ld _ => False         -- always answered on a regular tower (B6): faithful (D13)
+  | .rdeE _ _ => False     -- amendment C: a true answer always exists (C8): faithful (D13)
+  | .dv _ => False         -- amendment C: likewise (C8)
 
 /-- **E3b. Meanings** (ADR 0034 §6.3: positive meanings stated before any completeness claim, in
 the tower's own data, exactly what the checkers decide; `checkTowerIntegral_sound_gen` carries
@@ -220,6 +379,13 @@ def LOk {n : ℕ} (T : Tower n) : (q : LQ n) → LA T q → Prop
       LdMeans T α .no
   | .ld α, none => IsRegularTower T → (letI : Differential (Lvl n) := ⟨T.D⟩; QLog.IsQLogForm α) →
       False
+  -- amendment C: in the tower's own data, with no ℚ-log condition (C3, C4 hold for every `β`)
+  | .rdeE β γ, some (.sol y) => T.D y + β * y = γ
+  | .rdeE β γ, some .no => IsRegularTower T → ¬ ∃ y : Lvl n, T.D y + β * y = γ
+  | .rdeE _ _, none => IsRegularTower T → T.IsLogBelowExp → False
+  | .dv γ, some (.sol v) => T.D v = γ
+  | .dv γ, some .no => IsRegularTower T → ¬ ∃ v : Lvl n, T.D v = γ
+  | .dv _, none => IsRegularTower T → T.IsLogBelowExp → False
 
 def LChk {n : ℕ} (T : Tower n) : (q : LQ n) → LA T q → Bool
   | .li α η, some (b, c) => decide (T.D c = 0 ∧ α = T.D b + c * η)
@@ -236,6 +402,13 @@ def LChk {n : ℕ} (T : Tower n) : (q : LQ n) → LA T q → Bool
   | .ld α, some (.yes z) => decide (z ≠ 0 ∧ α = T.D z / z)       -- v2 (review H1): as `pld`'s yes
   | .ld α, some .no => decide (ldLib T α = some .no)             -- D12: the library's no
   | .ld _, none => false                                         -- v2 (review M1): rule 1
+  -- amendment C: solutions directly (any correct one), `no` by recomputation, `none` never
+  | .rdeE β γ, some (.sol y) => decide (T.D y + β * y = γ)
+  | .rdeE β γ, some .no => decide (rdeELib T β γ = some .no)
+  | .rdeE _ _, none => false
+  | .dv γ, some (.sol v) => decide (T.D v = γ)
+  | .dv γ, some .no => decide (dvLib T γ = some .no)
+  | .dv _, none => false
 
 /-- **E3d.** The level's question class. -/
 def levelClass {n : ℕ} (T : Tower n) : Problems where
@@ -284,6 +457,20 @@ def levelClass {n : ℕ} (T : Tower n) : Problems where
         simp only [LChk, decide_eq_true_eq] at h
         obtain ⟨a, ha, hm⟩ := ldLib_spec T hreg α hα
         rw [h] at ha; cases ha; exact hm
+    | rdeE β γ =>   -- amendment C
+      rcases a with _ | (y | _)
+      · cases h
+      · simp only [LChk, decide_eq_true_eq] at h; exact h
+      · intro hreg
+        simp only [LChk, decide_eq_true_eq] at h
+        exact rdeELib_no T hreg β γ h
+    | dv γ =>       -- amendment C
+      rcases a with _ | (v | _)
+      · cases h
+      · simp only [LChk, decide_eq_true_eq] at h; exact h
+      · intro hreg
+        simp only [LChk, decide_eq_true_eq] at h
+        exact dvLib_no T hreg γ h
   Pess := LPess.{u} T
 
 /-- Checker soundness, as a named lemma (`levelClass`'s field). -/
@@ -296,6 +483,68 @@ passed-through-no rule 1 holds as written for them (a semantic no is never a che
 theorem prde_ld_none_rejected {n : ℕ} (T : Tower n) (g : Lvl n) (M : ℕ) (rhs : Fin M → Lvl n)
     (α : Lvl n) : LChk T (.prde g M rhs) none = false ∧ LChk T (.ld α) none = false :=
   ⟨rfl, rfl⟩
+
+/-- **Amendment C: `none` is never accepted** for `rdeE` or `dv` (rule 1 as written). -/
+theorem rdeE_dv_none_rejected {n : ℕ} (T : Tower n) (β γ : Lvl n) :
+    LChk T (.rdeE β γ) none = false ∧ LChk T (.dv γ) none = false :=
+  ⟨rfl, rfl⟩
+
+/-- **Amendment C: an accepted `no` excludes every accepted solution** on a regular tower, for
+every `β` (no ℚ-log condition): the outcome kind of `rdeE`/`dv` is canonical. -/
+theorem rdeE_no_excludes_sol {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (β γ y : Lvl n)
+    (hn : LChk T (.rdeE β γ) (some .no) = true) : LChk T (.rdeE β γ) (some (.sol y)) = false := by
+  simp only [LChk, decide_eq_true_eq, decide_eq_false_iff_not] at hn ⊢
+  exact fun hy => rdeELib_no T hreg β γ hn ⟨y, hy⟩
+
+theorem dv_no_excludes_sol {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (γ v : Lvl n)
+    (hn : LChk T (.dv γ) (some .no) = true) : LChk T (.dv γ) (some (.sol v)) = false := by
+  simp only [LChk, decide_eq_true_eq, decide_eq_false_iff_not] at hn ⊢
+  exact fun hv => dvLib_no T hreg γ hn ⟨v, hv⟩
+
+/-- **Amendment C: `no` is checked only where the library answers `no`.** -/
+theorem rdeE_dv_no_rejected_of_lib {n : ℕ} (T : Tower n) (β γ : Lvl n) :
+    (rdeELib T β γ ≠ some .no → LChk T (.rdeE β γ) (some .no) = false) ∧
+      (dvLib T γ ≠ some .no → LChk T (.dv γ) (some .no) = false) := by
+  constructor <;> intro h <;> simpa [LChk] using h
+
+/-- **Amendment C v2 (review H1): C-1's argument.** On a regular P11a tower at a ℚ-log `β` (that
+is, under `QLogQ`), a TRUE `no` is the library's: the library answers (C5), and its answer is not a
+solution, which the true `no` excludes (`rdeXWith_sol`). So a `step_decides` tree's `no`, true by
+`step_sound`, is accepted: no path invariance is needed. -/
+theorem rdeELib_eq_no_of_ok {n : ℕ} (T : Tower n) (hT : T.IsLogBelowExp) (hreg : IsRegularTower T)
+    (β γ : Lvl n) (hβ : letI : Differential (Lvl n) := ⟨T.D⟩; QLog.IsQLogForm β)
+    (hn : LOk.{u} T (.rdeE β γ) (some .no)) : rdeELib T β γ = some .no := by
+  have hne := rdeELib_ne_none T hT hreg β γ hβ
+  unfold rdeELib at hne ⊢
+  simp only [(isLogBelowExpB_iff T).mpr hT, ↓reduceIte] at hne ⊢
+  cases h : rdeXWith combFam T β γ with
+  | sol y => exact absurd ⟨y, rdeXWith_sol combFam T β γ y h⟩ (hn hreg)
+  | no => rfl
+  | err => rw [h] at hne; exact absurd rfl hne
+  | undecided qs => rw [h] at hne; exact absurd rfl hne
+
+/-- **Amendment C v2: `dv`'s C-1 argument** (C6 needs no ℚ-log hypothesis). -/
+theorem dvLib_eq_no_of_ok {n : ℕ} (T : Tower n) (hT : T.IsLogBelowExp) (hreg : IsRegularTower T)
+    (γ : Lvl n) (hn : LOk.{u} T (.dv γ) (some .no)) : dvLib T γ = some .no := by
+  have hne := dvLib_ne_none T hT hreg γ
+  have hs := (rdeDWith_spec combFam combFam_oc T hT hreg).2.1 γ
+  unfold dvLib at hne ⊢
+  simp only [(isLogBelowExpB_iff T).mpr hT, ↓reduceIte] at hne ⊢
+  change Ans3.Spec _ _ _ (derivXWith combFam T γ) at hs
+  cases h : derivXWith combFam T γ with
+  | some v => rw [h] at hs; exact absurd ⟨v, hs⟩ (hn hreg)
+  | none => rfl
+  | undecided qs => rw [h] at hne; exact absurd rfl hne
+
+/-- **So under `QLogQ`'s conditions an `rdeE`/`dv` `no` is accepted iff it is true** (canonical, rule 9c (a)). -/
+theorem rdeE_dv_no_chk_iff_ok {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (β γ : Lvl n)
+    (hT : T.IsLogBelowExp) (hβ : letI : Differential (Lvl n) := ⟨T.D⟩; QLog.IsQLogForm β) :
+    (LChk T (.rdeE β γ) (some .no) = true ↔ LOk.{u} T (.rdeE β γ) (some .no)) ∧
+      (LChk T (.dv γ) (some .no) = true ↔ LOk.{u} T (.dv γ) (some .no)) := by
+  refine ⟨⟨fun h _ => rdeELib_no T hreg β γ (by simpa [LChk] using h),
+    fun h => by simpa [LChk] using rdeELib_eq_no_of_ok T hT hreg β γ hβ h⟩,
+    ⟨fun h _ => dvLib_no T hreg γ (by simpa [LChk] using h),
+    fun h => by simpa [LChk] using dvLib_eq_no_of_ok T hT hreg γ h⟩⟩
 
 /-- The empty class (below level 0). -/
 def emptyClass : Problems where

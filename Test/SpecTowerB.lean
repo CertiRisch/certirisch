@@ -1,11 +1,11 @@
-import Risch.Spec.Tower.Descent
+import Risch.Spec.Tower.Interface
 import Risch.Rational.LogDeriv
 
 /-! # ADR 0036 amendment B tests (§13, Appendix C.2): the `prde` and `ld` classes' checkers, the
 adversarial forgeries at levels 0 and 1 (`forged`, `forged1`), the rescaled basis (`scale2`), the
 `ld` controls (`yes (2x)`, `yes 0`, `none`, the oracle `w ↦ 2w`), canonicity, non-vacuity, and the
-re-review's spy (a non-ℚ-log `prde` question asks a non-ℚ-log `ld` one level down). The `libKind`
-guards move with E5g at M3. -/
+re-review's spy (a non-ℚ-log `prde` question asks a non-ℚ-log `ld` one level down), and `libKind`'s
+`prde`/`ld` cases (E5g, built at M3 with `Interface.lean`). -/
 
 
 namespace Risch.S1.TB
@@ -234,8 +234,11 @@ theorem prde_none_not_ok : ¬ LOk.{0} Tower.base (.prde 0 1 ![1]) none := by
     simpa using QLog.qlog_deriv (0 : Lvl 0))
   cases ha
 
--- `libKind`'s new cases (ADR 0036 §13, Appendix C.2) move with E5g at M3: `libKind` is not in the
--- library before then.
+-- `libKind`'s new cases (v2, review M3): the library answers these questions uncited
+#guard libKind Tower.base (.prde 0 1 ![1]) == some true
+#guard libKind Tlog (.prde 0 1 ![u (1 / x0)]) == some true
+#guard libKind Tower.base (.ld 1) == some true
+#guard libKind Texp (.ld αe) == some true
 
 
 /-- `Pess` for the recomputed classes is `False`: faithful (D13), since every question is answered

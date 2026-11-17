@@ -312,6 +312,12 @@ should also admit **purely transcendental constant fields `ℚ(c₁, …, cₖ)`
 a later ADR, is a **conditional `notElementary`** under stated algebraic independence of the
 constants (ADR 0026's new follow-up). Recorded here and in ARCHITECTURE.md's S2 row.
 
+**Estimates for composition proofs (the lead, 2026-11-17).** Later stages' estimates should apply
+a factor of about **2×** to composition proofs (assembling per-implementation obligations into an
+interface instance, refinement through the composed implementation, the per-tree invariance and
+fill-the-strategy arguments): in S1 (ADR 0036 §8, §12.12–§12.13) the actuals ran at about twice the
+estimates for that work, and triggers 9 and 10 were raised for it.
+
 **O3 and O5 are generic constructions** (ARCHITECTURE M1): S1 states them as theorems about
 `liFromParam`/B1 over O0+O2+O4, not as provider obligations.
 
