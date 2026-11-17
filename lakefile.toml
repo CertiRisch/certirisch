@@ -54,3 +54,10 @@ root = "Scripts.RouteCheck"
 [[lean_lib]]
 name = "RouteCheckData"
 globs = ["Scripts.RouteCheck.+"]
+
+# ADR 0026's compiled corpus runner (lead, 2026-11-17): `lake exe construn [--parse-only] [--entries FILE] [ID ...]`
+# runs `integrateC` on `corpus/const_entries.json`. A tool, not verified code and not run by CI; run
+# it as a correctness run (nice 19, timeout, memory cap, no gate lock).
+[[lean_exe]]
+name = "construn"
+root = "Scripts.ConstRun"
