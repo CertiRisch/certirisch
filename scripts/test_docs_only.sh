@@ -173,6 +173,15 @@ ALLOWED = {
         'output written under corpus/',
     ('scripts/run_sqcorpus.py', 'and corpus/sq_results.json, corpus/SQ_RESULTS.md'):
         'a printed message naming its corpus/ outputs',
+    # ADR 0026's const_frontend.py and its compiled-runs self-test, in CI's set since 2026-11-17 (lead)
+    ('scripts/const_frontend.py', 'CONST_RESULTS.md'):
+        'the corpus record corpus/CONST_RESULTS.md: written by run/render, and read back by render and test_const_frontend.py (ADR 0026; lead, 2026-11-17). corpus/ is not documentation, so a docs-only merge cannot change it',
+    ('scripts/const_frontend.py', "`\nfrom `corpus/const_entries.json` (the untrusted witnesses: `G` is Rubi's antiderivative, `x₀` the\nproducer's sample point; `const_frontend.py produce`). Each answer is `Risch.Const.integrateC e G x₀`,\nrun interpreted in Lean. An `integral` answer means (ADR 0026, KC3 and KC8, proved):\n**`e = G′` wherever `G`'s conditions hold, including the certified interval around `x₀`**. The\nsample point `x₀`, the radius `2^-p` and the precision `p` are printed on each line. The witness\nchooses the interval and the branch (decision 10). Correctness runs (CLAUDE.md rule 12): no gate\nlock, `nice 19`; the times are not measurements.\n\n"):
+        'the header text written into corpus/CONST_RESULTS.md; cites CLAUDE.md rule 12, does not open it',
+    ('scripts/test_const_frontend.py', 'committed CONST_RESULTS.md = render(its interpreted table, const_compiled.json)'):
+        'a check label printed by the self-test; it reads corpus/CONST_RESULTS.md (not documentation)',
+    ('scripts/test_const_frontend.py', 'R.md'):
+        'fixture output file in a ~/scratch temp dir',
 }
 DOC = re.compile(r'(^|[^A-Za-z0-9_])(notes|bibliography)(/|$)|\.md\b')
 SCRIPT = re.compile(r'[A-Za-z0-9_./-]*?([A-Za-z0-9_-]+\.(?:py|sh))\b')
