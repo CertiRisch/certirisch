@@ -18,6 +18,9 @@ whose private runner has too little memory.
 * `∫ eˣ/x` on `ℚ(x)(eˣ)`: `notElementary`; hence not elementary in any realization.
 * `∫ eˣ(1 + x)` on `ℚ(x)(eˣ)`: `integral` with `v = x·eˣ`; hence elementary in every realization
   (`integral_holds`, no regularity needed).
+* ADR 0037 A1 (NV1): `gaussian_germ_not_elementary`, the Gaussian's non-elementarity as a
+  statement about germs of functions at every `z₀ ∈ ℂ`, from `gaussian_risch` and the library's
+  hypothesis-form NV1.
 -/
 
 namespace Risch.Test.ExitExamples
@@ -124,6 +127,23 @@ theorem gaussian_not_elementary_by_risch {C L : Type} [Field C] [IsAlgClosed C] 
   have h := risch_sound Tg (Lvl.t 0) ρ
   rw [gaussian_risch] at h
   exact h
+
+/-! ## The Gaussian as functions (ADR 0037 A1; NV1's instantiation)
+
+NV1 is proved in the library in hypothesis form (`Risch.Analytic.gaussian_germ_not_elementary`,
+`hg : risch Tg37 (Lvl.t 0) = .notElementary`); here the hypothesis is discharged by the
+kernel-proved `gaussian_risch` (the lead, 2026-11-17: only the instantiation lives in this file). -/
+
+/-- The library's `Tg37` is this file's `Tg`. -/
+theorem tg37_eq_Tg : Risch.Analytic.Tg37 = Tg := rfl
+
+/-- **NV1 (ADR 0037): at every `z₀ ∈ ℂ`, no elementary germ is an antiderivative of
+`exp(−z²)`.** Elementary germs are D2's (`IsElementaryGerm`: finitely many exp, log and algebraic
+adjunctions over `ℂ(z)` inside the field of meromorphic germs at `z₀`). -/
+theorem gaussian_germ_not_elementary (z₀ : ℂ) :
+    ¬ ∃ g : Risch.Analytic.M z₀, Risch.Analytic.IsElementaryGerm z₀ g ∧
+      g′ = Risch.Analytic.gaussG z₀ :=
+  Risch.Analytic.gaussian_germ_not_elementary z₀ (tg37_eq_Tg ▸ gaussian_risch)
 
 theorem expx_over_x_answer_bool : isNotElem (risch T1 (θ / X)) = true := by decide +kernel
 
