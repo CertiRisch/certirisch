@@ -9,8 +9,7 @@ sample point `x₀`, the radius `2^-p` and the precision `p` are printed on each
 chooses the interval and the branch (decision 10). Correctness runs (CLAUDE.md rule 12): no gate
 lock, `nice 19`; the times are not measurements.
 
-**Interpreted: 8 integral, 1 refused, 2 undetermined (over 900 s), 0 errors, of 11. With the
-compiled runs below (2026-11-17): 9 integral, 1 refused, 1 undetermined, 0 errors, of 11.**
+**8 integral, 1 refused, 2 undetermined (over 900 s), 0 errors, of 11. With the compiled runs below (2026-11-17): 9 integral, 1 refused, 1 undetermined, 0 errors, of 11.**
 
 | entry | integrand | `G` (Rubi) | `x₀` | answer | time |
 |---|---|---|---|---|---|
@@ -26,14 +25,13 @@ compiled runs below (2026-11-17): 9 integral, 1 refused, 1 undetermined, 0 error
 | R-exp-1063 | `-x**E + exp(x)` | `E^x - x^(1 + E)/(1 + E)` | 2 | undetermined: over 900 s | 900 s |
 | R-exp-1239 | `10**(sqrt(x))/sqrt(x)` | `(2^(1 + Sqrt[x])*5^Sqrt[x])/Log[10]` | 2 | undetermined: over 900 s | 900 s |
 
-## Compiled runs (2026-11-17; added by hand, not by `const_frontend.py run`)
+## Compiled runs (merged from `corpus/const_compiled.json`)
 
-The two entries the interpreted run left undetermined, run with `lake exe construn ID`
+Entries the interpreted run did not finish, run with `lake exe construn ID`
 (`Scripts/ConstRun.lean`, which prints the same `RESULT` line). Correctness runs: no gate lock,
-`nice -n 19`, a 12 GB memory cap, `timeout 10800`; the times are not measurements. The provenance,
-parse-equivalence check and controls are in ADR 0026's build log, "Compiled runs". A regeneration
-by `const_frontend.py run` rewrites the table above and drops this section; re-add it, or re-run
-these entries with `construn`.
+`nice -n 19`, a memory cap and a `timeout`; the times are not measurements. Each regeneration of
+this file merges `corpus/const_compiled.json` (each entry's command and date are there); the
+provenance, parse-equivalence check and controls are in ADR 0026's build log, "Compiled runs".
 
 | entry | answer (compiled) | time |
 |---|---|---|
