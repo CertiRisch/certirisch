@@ -1263,4 +1263,266 @@ theorem stepImpl_decides (s : Step n) (hreg : IsRegularTower (T.snoc s)) (q : LQ
 
 end Decides4
 
+/-! ## `step_qlog` and `step_qlog_coeff`: every question asked one level down is `QLogQ`
+
+Under EVERY strategy (so in both fields' forms): the trees' questions are answer-independent in
+the relevant sense (amendment B's obligation 3; the leaves' `α` are the `sdStage`/`bdStage`/
+`logDeriv3` values `alphaSD_qlog`, `alphaDB_qlog`, `ldAlpha0_qlog`, for every answer). -/
+
+section QLog
+
+variable {n : ℕ} (T : Tower n) (σ : Strategy (levelClass.{u} T))
+
+theorem askPrde_qlogq {Q : Type} :
+    letI : Differential (Lvl n) := ⟨T.D⟩
+    AsksBGood (QLogQ T) (Q := Q) (fun {_} => askPrde T) σ (belowOf T σ) IsQLogForm := by
+  intro R g M rhs k hg hk q hq
+  rcases List.mem_cons.mp hq with rfl | hq
+  · exact hg
+  · exact hk q hq
+
+theorem askLiT_qlogq {Q : Type} :
+    AsksLiGood (QLogQ T) (Q := Q) (fun {_} => askLiT T) σ (liOf T σ) := by
+  intro R α η k hk q hq
+  rcases List.mem_cons.mp hq with rfl | hq
+  · trivial
+  · exact hk q hq
+
+theorem askLdT_qlogq {Q : Type} :
+    letI : Differential (Lvl n) := ⟨T.D⟩
+    AsksLdGood (QLogQ T) (Q := Q) (fun {_} => askLdT T) σ (ldOf T σ) IsQLogForm := by
+  intro R α k hα hk q hq
+  rcases List.mem_cons.mp hq with rfl | hq
+  · exact hα
+  · exact hk q hq
+
+/-- The leaf `pld (Db₀) α` asked with a ℚ-log `α` is `QLogQ`. -/
+theorem askPldT_qlogq {R : Type} (b0 α : Lvl n)
+    (hα : letI : Differential (Lvl n) := ⟨T.D⟩; IsQLogForm α)
+    (k : ExpLogDerivAns (Lvl n) → Prog (levelClass.{u} T) R)
+    (hk : PathGood (QLogQ T) σ (k (pldOf T σ (T.D b0) α))) :
+    PathGood (QLogQ T) σ (askPldT T (T.D b0) α k) := by
+  intro q hq
+  rcases List.mem_cons.mp hq with rfl | hq
+  · exact ⟨b0, rfl, hα⟩
+  · exact hk q hq
+
+theorem paramExpX0Prog_qlogq (b0 : Lvl n) (hreg : IsRegularTower (T.snoc (.exp b0)))
+    (f : Lvl (n + 1))
+    (hf : letI : Differential (Lvl (n + 1)) := ⟨(T.snoc (.exp b0)).D⟩; IsQLogForm f)
+    {m : ℕ} (g : Fin m → Lvl (n + 1)) :
+    PathGood (QLogQ T) σ (paramExpX0Prog T b0 (fun {_} => askPldT T) (fun {_} => askPrde T) f g) := by
+  let _ : Differential (Lvl n) := ⟨T.D⟩
+  unfold paramExpX0Prog
+  split
+  · exact pathGood_ret _
+  rename_i F hF
+  refine pathGood_bind ?_ ?_
+  · unfold sdStageProg
+    split
+    · rename_i α hα
+      exact askPldT_qlogq T σ b0 α (alphaSD_qlog T b0 hreg f g F hF hf α hα) _ (pathGood_ret _)
+    · exact pathGood_ret _
+  split
+  · exact pathGood_ret _
+  rename_i nS qs₁ _
+  refine pathGood_bind ?_ ?_
+  · unfold bdStageProg
+    split
+    · rename_i α hα
+      exact askPldT_qlogq T σ b0 α (alphaDB_qlog T b0 hreg f g F hF hf nS α hα) _ (pathGood_ret _)
+    · exact pathGood_ret _
+  split
+  · exact pathGood_ret _
+  refine pathGood_bind (coreGProg_good _ (askPrde_qlogq T σ) .exp (T.D b0) _ _ _ ?_
+    (fun c hc j => qlog_const_exp T b0 hreg c hc j)) (pathGood_ret _)
+  obtain ⟨-, hQ⟩ := expBD_ratio_qlog T b0 f g F hF hf nS
+  apply qlog_of_toRF_X
+  let _ : Differential (RatFunc (Lvl n)) :=
+    ⟨monomialDerivation (algebraMap (Polynomial (Lvl n)) (RatFunc (Lvl n))
+      (Polynomial.C (T.D b0) * Polynomial.X))⟩
+  show IsQLogForm (Frac.toRFHom (ofP (expBD T b0 F nS).B / ofP (expBD T b0 F nS).A))
+  rw [map_div₀, Frac.toRFHom_apply, Frac.toRFHom_apply, toRF_ofP, toRF_ofP, ← pm_id_eq,
+    ← pm_id_eq]
+  exact hQ
+
+theorem paramExpXProg_qlogq (b0 : Lvl n) (hreg : IsRegularTower (T.snoc (.exp b0)))
+    (f : Lvl (n + 1))
+    (hf : letI : Differential (Lvl (n + 1)) := ⟨(T.snoc (.exp b0)).D⟩; IsQLogForm f)
+    {m : ℕ} (g : Fin m → Lvl (n + 1)) :
+    PathGood (QLogQ T) σ (paramExpXProg T b0 (fun {_} => askPldT T) (fun {_} => askPrde T) f g) := by
+  let _ : Differential (Lvl n) := ⟨T.D⟩
+  exact viaWeakProg_good _ _ _ (fun f' _ g' hf' =>
+    paramExpX0Prog_qlogq T σ b0 hreg (toL f') hf' (fun i => toL (g' i))) _ hf _
+
+theorem ldExpProg_qlogq (b0 : Lvl n) (hreg : IsRegularTower (T.snoc (.exp b0))) (α : Lvl (n + 1))
+    (hα : letI : Differential (Lvl (n + 1)) := ⟨(T.snoc (.exp b0)).D⟩; IsQLogForm α) :
+    PathGood (QLogQ T) σ (ldExpProg T b0 (fun {_} => askPldT T) α) := by
+  unfold ldExpProg
+  split
+  · rename_i z₁ r hs
+    split
+    · exact pathGood_ret _
+    rename_i hd0
+    refine askPldT_qlogq T σ b0 _ (ldAlpha0_qlog T b0 hreg α hα _ ?_) _ (pathGood_ret _)
+    unfold ldAlpha0
+    rw [hs]
+    simp [hd0]
+  · exact pathGood_ret _
+  · exact pathGood_ret _
+
+/-- `ippLoop3`'s tree asks only `li`. -/
+theorem ippLoop3Prog_qlogq (η₀ : Lvl n) : ∀ (fuel : ℕ) (p : Poly (Lvl n)) (acc : Frac (Lvl n)),
+    letI : Differential (Lvl n) := ⟨T.D⟩
+    PathGood (QLogQ T) σ (ippLoop3Prog (Q := PLDQ T) (fun {_} => askLiT T) η₀ fuel p acc)
+  | 0, _, _ => pathGood_ret _
+  | fuel + 1, p, acc => by
+    let _ : Differential (Lvl n) := ⟨T.D⟩
+    unfold ippLoop3Prog
+    refine pathGood_ite (fun _ => pathGood_ret _) (fun _ => askLiT_qlogq T σ _ _ _ ?_)
+    generalize liOf (Q := PLDQ T) T σ p.leadingCoeff η₀ = o
+    rcases o with _ | ⟨_ | _ | _, _ | _⟩ <;> simp only
+    all_goals first
+      | exact pathGood_ret _
+      | exact pathGood_ite (fun _ => ippLoop3Prog_qlogq η₀ fuel _ _) (fun _ => pathGood_ret _)
+
+theorem askIntT_qlogq {R : Type} (a : Lvl n) (k : RunResU T → Prog (levelClass.{u} T) R)
+    (hk : PathGood (QLogQ T) σ (k (downOf T σ a))) :
+    PathGood (QLogQ T) σ (askIntT T a k) := by
+  intro q hq
+  rcases List.mem_cons.mp hq with rfl | hq
+  · trivial
+  · exact hk q hq
+
+theorem stepLogWProg_qlogq (u : Lvl n) (hu : u ≠ 0) (f : Lvl (n + 1)) :
+    PathGood (QLogQ T) σ (stepLogWProg T u hu (fun {_} => askLiT T) (fun {_} => askIntT T) f) := by
+  let _ : Differential (Lvl n) := ⟨T.D⟩
+  unfold stepLogWProg
+  dsimp only
+  split
+  · exact pathGood_ret _
+  · exact pathGood_ret _
+  · refine pathGood_bind (ippLoop3Prog_qlogq T σ _ _ _ _) ?_
+    split
+    · exact pathGood_ret _
+    · exact pathGood_ret _
+    · exact pathGood_ret _
+    · exact askIntT_qlogq T σ _ _ (pathGood_ret _)
+
+theorem stepExpRProg_qlogq (b0 : Lvl n) (askRde : AskRdeI T (levelClass.{u} T))
+    (hr : ∀ {R : Type} (i : ℤ) (g' : Lvl n) (k : RdeOutX T → Prog (levelClass.{u} T) R),
+      (∀ o, PathGood (QLogQ T) σ (k o)) → PathGood (QLogQ T) σ (askRde i g' k))
+    (f : Lvl (n + 1)) :
+    PathGood (QLogQ T) σ (stepExpRProg T b0 askRde (fun {_} => askIntT T) f) := by
+  have hall : ∀ (a : ℤ → Lvl n) (is : List ℤ), PathGood (QLogQ T) σ (rdeAllProg T askRde a is) := by
+    intro a is
+    induction is with
+    | nil => exact pathGood_ret _
+    | cons i is ih => exact hr i _ _ (fun _ => pathGood_bind ih (pathGood_ret _))
+  unfold stepExpRProg
+  dsimp only
+  split
+  · exact pathGood_ret _
+  · exact pathGood_ret _
+  · refine pathGood_bind (hall _ _) ?_
+    exact pathGood_ite (fun _ => pathGood_ret _) (fun _ => askIntT_qlogq T σ _ _ (pathGood_ret _))
+
+theorem paramT_qlogq (s : Step n) (hreg : IsRegularTower (T.snoc s)) (f : Lvl (n + 1))
+    (hf : letI : Differential (Lvl (n + 1)) := ⟨(T.snoc s).D⟩; IsQLogForm f) {M : ℕ}
+    (g : Fin M → Lvl (n + 1)) : PathGood (QLogQ T) σ (paramT.{u} T s f M g) := by
+  cases s with
+  | log u hu =>
+    let _ : Differential (Lvl n) := ⟨T.D⟩
+    have hη : IsQLogForm (T.D u / u) := by
+      have h1 := IsQLogForm.logDeriv (k := Lvl n) (1 : ℚ) hu
+      rw [Rat.cast_one, one_mul] at h1
+      exact h1
+    exact pathGood_bind (paramPrimXProg_good _ _ _ (askPrde_qlogq T σ) (askLiT_qlogq T σ)
+      (askLdT_qlogq T σ) (T.D u / u) hη (fun a ha => hreg a ha)
+      (fun c hc => qlog_log_descent T u hu hreg c hc) (ofL f) hf _) (pathGood_ret _)
+  | exp b0 => exact paramExpXProg_qlogq T σ b0 hreg f hf g
+
+/-- **`step_qlog` and `step_qlog_coeff`**: at a regular step, for a `QLogQ` question, under EVERY
+strategy, every question the implementation asks one level down is `QLogQ`. -/
+theorem stepImpl_qlogq (s : Step n) (hreg : IsRegularTower (T.snoc s)) (q : LQ (n + 1))
+    (hq : QLogQ (T.snoc s) q) : ∀ q' ∈ (stepImpl.{u} T s q).path σ, QLogQ T q' := by
+  have hreg' : IsRegularTower T := IsRegularTower.of_snoc hreg
+  cases q with
+  | int a =>
+    cases s with
+    | log u hu =>
+      by_cases hL : T.isLogB = true
+      · have e : stepImpl.{u} T (.log u hu) (.int a) =
+            .ret (libOut (T.snoc (.log u hu)) (.int a)) := by simp [stepImpl, hL]
+        rw [e]; intro q' hq'; cases hq'
+      · have e : stepImpl.{u} T (.log u hu) (.int a) =
+            (stepLogWProg T u hu (fun {_} => askLiT T) (fun {_} => askIntT T) a).bind
+              fun r => .ret (intOut r) := by simp [stepImpl, hL]; rfl
+        rw [e]
+        exact pathGood_bind (stepLogWProg_qlogq T σ u hu a) (pathGood_ret _)
+    | exp b0 =>
+      by_cases hb : (T.snoc (.exp b0)).isLogBelowExpB = true
+      · have e : stepImpl.{u} T (.exp b0) (.int a) =
+            (stepExpRProg T b0 (fun {_} => askRdeET.{u} T b0) (fun {_} => askIntT T) a).bind
+              fun r => .ret (intOut r) := by simp [stepImpl, hb]; rfl
+        rw [e]
+        have hT : T.IsLogBelowExp := (isLogBelowExpB_iff _).mp hb
+        refine pathGood_bind (stepExpRProg_qlogq T σ b0 _ (fun i g' k hk q hq => ?_) a)
+          (pathGood_ret _)
+        rcases List.mem_cons.mp hq with rfl | hq
+        · exact ⟨hT, @qlog_int_mul_deriv (Lvl n) _ _ ⟨T.D⟩ i b0⟩
+        · exact hk _ q hq
+      · have e : stepImpl.{u} T (.exp b0) (.int a) =
+            (stepExpRProg T b0 (fun {_} => askRdeT T b0) (fun {_} => askIntT T) a).bind
+              fun r => .ret (intOut r) := by simp [stepImpl, hb]; rfl
+        rw [e]
+        refine pathGood_bind (stepExpRProg_qlogq T σ b0 _ (fun i g' k hk q hq => ?_) a)
+          (pathGood_ret _)
+        rcases List.mem_cons.mp hq with rfl | hq
+        · trivial
+        · exact hk _ q hq
+  | li α η =>
+    cases s with
+    | log u hu =>
+      by_cases hL : T.isLogB = true
+      · have e : stepImpl.{u} T (.log u hu) (.li α η) =
+            .ret (libOut (T.snoc (.log u hu)) (.li α η)) := by simp [stepImpl, hL]
+        rw [e]; intro q' hq'; cases hq'
+      · have e : stepImpl.{u} T (.log u hu) (.li α η) =
+            (liFromParamProg (paramT.{u} T (.log u hu) 0 2 ![α, -η])).bind
+              fun r => .ret (liOut r) := by simp [stepImpl, hL]; rfl
+        rw [e]
+        exact pathGood_bind (pathGood_bind (paramT_qlogq T σ _ hreg 0 (qlog_zero _) _)
+          (pathGood_ret _)) (pathGood_ret _)
+    | exp b0 =>
+      let _ : Differential (Lvl n) := ⟨T.D⟩
+      let g2 : Fin 2 → Frac (Lvl n) := ![ofL α, -ofL η]
+      exact pathGood_bind (pathGood_bind (pathGood_bind
+        (coreGProg_good _ (askPrde_qlogq (Q := PLDQ T) T σ) .exp (T.D b0) 0 g2
+          (liReduceExp (T.D b0) g2) (liReduceExp_ratio T b0 g2)
+          (fun c hc j => qlog_const_exp T b0 hreg c hc j)) (pathGood_ret _)) (pathGood_ret _))
+        (pathGood_ret _)
+  | rde c hs g' =>
+    have e : stepImpl.{u} T s (.rde c hs g') =
+        (rdeFromParamProg (paramT.{u} T s) (rdeCoeff (T.snoc s) c hs) g').bind
+          fun r => .ret (rdeOut r) := by cases s <;> rfl
+    rw [e]
+    exact pathGood_bind (pathGood_bind (paramT_qlogq T σ s hreg _ (rdeCoeff_qlog _ c hs) _)
+      (pathGood_ret _)) (pathGood_ret _)
+  | pld η α => rw [show (stepImpl.{u} T s (.pld η α)).path σ = [] by cases s <;> rfl]; simp
+  | prde g M rhs =>
+    have e : stepImpl.{u} T s (.prde g M rhs) = (paramT.{u} T s g M rhs).bind
+        fun r => .ret (prdeOut r) := by cases s <;> rfl
+    rw [e]
+    exact pathGood_bind (paramT_qlogq T σ s hreg g hq rhs) (pathGood_ret _)
+  | ld α =>
+    cases s with
+    | log u hu =>
+      exact pathGood_bind (ldLogProg_good T u hu hreg _ (askLdT_qlogq T σ) α hq) (pathGood_ret _)
+    | exp b0 => exact pathGood_bind (ldExpProg_qlogq T σ b0 hreg α hq) (pathGood_ret _)
+  | rdeE β γ => exact (stepImpl_rdeE_dv_qlogq T s hreg σ β γ).1 hq
+  | dv γ => exact (stepImpl_rdeE_dv_qlogq T s hreg σ γ γ).2 hq
+
+end QLog
+
 end Risch.S1
