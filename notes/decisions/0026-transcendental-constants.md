@@ -11,7 +11,9 @@ triggers."
 - **Build status** (section "Build log"): S2-0 done (branch `adr26-s2-0`, no stop trigger, S2's cap
   kept at 5 days). **S1 done** (branch `adr26-s1-interval`, 2026-11-16): I1–I9 in `Risch/Interval/`
   verbatim, I-a–I-h″ proved with no `sorry` and no hypothesis added (T1 does not fire),
-  `Test/IntervalChecks.lean`; M25's debt discharged. Next: S2 (KC1).
+  `Test/IntervalChecks.lean`; M25's debt discharged. Merged to `main` through the gate
+  (`0c13aed`, record `591f4f33`, passed in 0 h 34 m). **S2 done** (branch `adr26-s2-kc1`):
+  KC1 (`walkC_sound`) proved, statement verbatim; T2 does not fire. Next: S3, then S4.
 
 v2.1 (2026-11-16) resolves the targeted re-review of v2
 (`notes/reviews/2026-11-16-adr26-v2.md`; section "Changes in v2.1"), following the lead's decisions
@@ -787,6 +789,56 @@ than M25, among them R1, R2, R10 and M26. M25 is now caught by a proof.
 - `grep -n sorry Risch/Interval/*.lean Test/IntervalChecks.lean`: nothing.
 
 The gate (`gate_merge.sh`) runs at the milestone, and its record is in `notes/ci-runs/`.
+
+### S2: KC1 (2026-11-16; branch `adr26-s2-kc1`)
+
+**Files.**
+- `Risch/Const/Ext.lean` (340 lines): KC1's generic step, ported from the S2-0 spike.
+  - The partial `ψ` on fractions with `ψ`-nonzero denominators (`ext`, `psiE`), well defined
+    through `emb_injective` (whatever `τ` is).
+  - It is local (`inv_mem`), closed under the derivation (`deriv_mem`) and compatible with it
+    (`psiE_deriv`).
+  - `LocalSpec.extend` packages the step at the library's levels (`Frac K₀`,
+    `Frac.derivation tp`).
+- `Risch/Const/Spec.lean` (352 lines): `walkC_sound` (KC1) by walk induction.
+  - The invariant `SpecInv` is ADR 0008's `RepInv`, with a `LocalSpec` (a subring with a local,
+    `D`-compatible `ψ`) in place of the embedding.
+
+Library lines: 692, below the estimate of 900–1,600 and T2's limit of 2,000. Time: well under
+the 5-day cap.
+
+**No definition or statement changed.** By script: `walkC_sound`'s statement (from `theorem` to
+`:= by`) and its docstring occur verbatim in `Spec.lean`. No signed-off definition is created:
+`LocalSpec`, `SpecInv`, `ext`, `psiE` and the rest are proof devices that no statement mentions,
+as ADR 0008's `RepInv` is.
+
+**Stop trigger T2 does not fire.** The hypotheses used are `e.Defined` (through `defined_iff`, as
+`LocalOK` at each node), `X′ = 1` and characteristic 0 (`ratCast_mem`: a denominator's image is
+nonzero). There is no regularity and no transcendence.
+- **Level 0** is `LocalSpec.extend` over `ℚ`, with `A = ⊤`, `t′ = 1` and `τ = X`.
+- **Generator steps:**
+  - a `log` step with `τ = Lg(ψ u)` and `t′ = u′·u⁻¹`, where `u⁻¹ ∈ A` by locality, since
+    `ψ u ∈ P`;
+  - an `exp` step with `τ = E(ψ b)` and `t′ = b′·t`.
+  - A constant step is the same case with `u′ = 0`, and nothing is assumed about `Lg κ`.
+- **Rewrites:** `ρⱼ⁻¹ ∈ A` by locality (`ψ ρⱼ = E(ψ θⱼ) ∈ P`), then `ExpLog.E_zcomb` and
+  `Lg_E`. Injectivity is never used.
+- **`inv` and negative `zpow`:** the inverse is in `A` by locality, from definedness.
+- **The definitional bridge:** `Tower.D (T.snoc st)` is used as `Frac.derivation tp` under
+  `⟨T.D⟩`, `Lvl.up` as `Frac.C`, and `Lvl.t` as `Frac.X`, all definitionally. No casts were
+  needed.
+
+**S2-0's projection, checked.** The spike projected that the remaining cost was the walk's
+bookkeeping across the changing level index. That was right, and it took less than projected:
+`SpecInv.push` reuses `Tower.theta_castSucc` and `Tower.rad_castSucc`, and the level change needed
+no transport.
+
+**Commands run.**
+- `lake build` (the branch): `Build completed successfully (4571 jobs)`, exit 0.
+- `#print axioms`: `walkC_sound` and `LocalSpec.extend` depend on `[propext, Classical.choice,
+  Quot.sound]`.
+- `grep -n sorry Risch/Const/*.lean`: nothing.
+- `python3 scripts/check_imports.py`: `import check passed`.
 
 ## Follow-ups
 
