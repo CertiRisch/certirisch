@@ -1350,6 +1350,60 @@ arbitrary in a `P11bLevel`; no argument from the fields was found, and no counte
 after a fix:** S26 250–500, S23 100–250, S25's move with controls and tests 100–200: 450–950 (S1
 11,433–11,933). **M5** (not re-based: M4 is incomplete): 200–400, so S1 11,633–12,333 after both.
 
+### 12.19 M4: the base amendment applied; S26 stopped again at the step fields (2026-11-17)
+
+`main` merged into `s1-build` (`6473c65e`; no conflicts). **The amendment found during M4** (§14.11,
+signed off by the lead) is applied (`ca418104`): `LevelImpl.base_decides` in `step_decides`' form;
+`baseImpl_decides` re-proved (`libOut_checked`, `libOut_base_ne_open`); `base_unchecked_unknown`
+(the reason) and the control `forged_base_old_field`/`forged_base_rejected` in `Headlines.lean`.
+`p11bLevel`, S24 and the new declarations build; standard axioms (`base_unchecked_unknown`,
+`forged_base_rejected`, `forged_base_old_field`, `p11bLevel`, `specAnswer_sound`). ADR record:
+§14.11 (`f8b837fb`).
+
+**S26 (and S23) still do not follow from `P11bLevel`'s fields: the same gap one level up.**
+- `lift` reads an implementation's `.no` as `none` (S0, D5: `| .no => none`). So under the library
+  strategy, a step tree that asks a lower question whose composed implementation says `.no` (an
+  `int`, `li` or `rde` with no solution) is **not** `DecisiveOn` the lifted strategy, and
+  `step_decides` (`StepDecidesQ`: checked, DECISIVE strategies) says nothing about it.
+- Then nothing in the fields makes such a tree's `.ans` a checked one: `step_sound`/`step_exact`
+  constrain only `.no` outputs, `step_qlog(_coeff)` only the questions asked, and `refines` only
+  the outcome KIND (`.ans a` has kind `some true` whatever `a` is). An unchecked `.ans` is passed
+  through by `flatten` (`inr q`), the library oracle has no answer for an implemented question, and
+  the report is `unknown` as soon as the run is negative (`base_unchecked_unknown`'s mechanism, at a
+  step).
+- **The case is real** (probe `~/scratch/adr36/m4/Probe26.lean`, `#eval`, not committed): at
+  `ℚ(x)(eˣ)(log x)`, `p11bLevel`'s step tree for `int (eˣ·log x)` asks `li` (composed answer `.ans`,
+  lifted `some`) and `int` one level down, whose composed implementation answers `.no`; the lifted
+  library strategy is `none` there (output `[("li", "ans", false), ("int", "no", true)]`). For
+  `int (log x)` the path is decisive (`[("li", "ans", false), ("int", "ans", false)]`).
+- `p11bLevel` itself is not affected: its composed trees compute `libOut` under the library
+  strategy (`implComp_lib`, value-level), and `libOut`'s answers are checked (`libOut_checked`). So
+  S26 and S23 are provable for `p11bLevel`; what is missing is a field carrying this to every
+  `P11bLevel`.
+- No full counterexample instance was built (a deviant tree that asks an extra lower question with no
+  checked answer and returns a garbage `.ans` when it is unanswered meets every field, but its
+  fields' proofs were not written).
+
+**Options for the lead:**
+1. **(Recommended) A `P11bLevel` field `lib_decides`:** on a regular tower, for every non-`pld`
+   question with `QLogQ`, the composed tree under the library strategy returns a checked answer or
+   `.no`: `∀ {n} (T : Tower n), IsRegularTower T → ∀ q, QLogQ T q → (∀ η α, q ≠ LQ.pld η α) → (∃ a,
+   (implComp toLevelImpl T q).eval (stratOf (oracleBelow T)) = .ans a ∧ (levelClass T).chk q a =
+   true) ∨ (implComp toLevelImpl T q).eval (stratOf (oracleBelow T)) = .no`. `p11bLevel` meets it
+   (`implComp_lib`, `libOut_checked`, the library answering `QLogQ` questions). S26 then follows
+   with `step_qlog` and the `pld` leaves decided (`b1At_qlog`, `combFam_decides`). Estimate: field
+   and its `p11bLevel` proof 60–120 lines; S26 200–400; S23 100–250.
+2. Strengthen `step_decides` to strategies decisive except where a lower implementation says `.no`
+   (a new strategy predicate in S0 or E4): larger, and touches S0's vocabulary.
+3. State S23, S25, S26 for `p11bLevel` (a change to signed-off statements).
+
+**Lines:** 77 added since the merge of `main` (library: `Interface` +6, `P11bLevel` +10, `Headlines`
++57, net of 4 deleted). **M4 so far 238; S1 so far 11,060** (trigger 9: 13,000). Remaining M4 with
+option 1: 360–770 (S1 11,420–11,830), plus the statement check and headline tests (100–200).
+**Not done:** S26, S23, S25's move; `Test/Adr36Statements.lean`, its negative-control script and the
+`fullsuite.sh`/`ci.yml` lines (added with the headlines, so the check covers the final statements);
+the headline tests; the full `lake build`. M5's re-estimate waits for M4's actuals.
+
 ## Appendix A: `Draft.lean`
 
 ```lean
