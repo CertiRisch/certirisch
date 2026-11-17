@@ -172,4 +172,148 @@ theorem stepImpl_pld_open {n : ℕ} (T : Tower n) (s : Step n) (η α : Lvl (n +
 theorem baseImpl_pld_open (η α : Lvl 0) (σ : Strategy emptyClass) :
     (baseImpl.{u} (LQ.pld η α)).eval σ = .open_ := rfl
 
+/-! ## The library's answer: its `no` is true, its answers are checked, level 0 answers all -/
+
+section LibOut
+open Risch.QLog
+
+/-- **A `no` from the library is true in every model** (`int`: `runUW_no`; `li`: `drvs_li_spec`
+with nothing cited; `rde`: `rdeFromParam_spec`); the other classes never return `.no`. -/
+theorem libOut_no {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (q : LQ n)
+    (h : libOut T q = .no) : LPess.{u} T q := by
+  cases q with
+  | int a =>
+    intro C _ _ _
+    simp only [libOut] at h
+    cases hr : runUW combFam T a <;> rw [hr] at h <;> simp only [intOut] at h <;> try cases h
+    exact runUW_no C combFam combFam_correct T hreg a hr
+  | li α η =>
+    intro C _ _ _
+    simp only [libOut] at h
+    have hs := drvs_li_spec C combFam combFam_correct T hreg α η
+    rcases hl : (drvs combFam T).li α η with _ | ⟨r, qs⟩ <;> rw [hl] at h hs
+    · cases h
+    · cases r <;> (try cases qs) <;> simp only [liOut] at h <;> try cases h
+      exact hs (fun q hq => by cases hq)
+  | rde c hs g' =>
+    intro C _ _ _
+    simp only [libOut] at h
+    have hsp := rdeFromParam_spec T hreg C (drvs combFam T).param
+      (drvs_spec C combFam combFam_correct T hreg).1 (rdeCoeff T c hs) g'
+    cases hr : rdeFromParam (drvs combFam T).param (rdeCoeff T c hs) g' <;> rw [hr] at h hsp <;>
+      simp only [rdeOut] at h <;> try cases h
+    exact hsp
+  | pld _ _ => cases h
+  | prde g M rhs => simp only [libOut] at h; split at h <;> cases h
+  | ld α => simp only [libOut] at h; split at h <;> cases h
+  | rdeE β γ => simp only [libOut, rdeELeaf] at h; split at h <;> cases h
+  | dv γ => simp only [libOut, dvLeaf] at h; split at h <;> cases h
+
+/-- **The library's answers are checked answers** on a regular tower. -/
+theorem libOut_checked {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (q : LQ n) (a : LA T q)
+    (h : libOut T q = .ans a) : LChk T q a = true := by
+  cases q with
+  | int x =>
+    simp only [libOut] at h
+    cases hr : runUW combFam T x <;> rw [hr] at h <;> simp only [intOut] at h <;> try cases h
+    exact runUW_int_check combFam T x _ _ _ hr
+  | li α η =>
+    simp only [libOut] at h
+    have hs := drvs_li_spec (AlgebraicClosure ℚ) combFam combFam_correct T hreg α η
+    rcases hl : (drvs combFam T).li α η with _ | ⟨r, qs⟩ <;> rw [hl] at h hs
+    · cases h
+    · cases r <;> (try cases qs) <;> simp only [liOut] at h <;> (try cases h) <;>
+        simpa [LChk] using hs
+  | rde c hs g' =>
+    simp only [libOut] at h
+    have hsp := rdeFromParam_spec T hreg (AlgebraicClosure ℚ) (drvs combFam T).param
+      (drvs_spec (AlgebraicClosure ℚ) combFam combFam_correct T hreg).1 (rdeCoeff T c hs) g'
+    cases hr : rdeFromParam (drvs combFam T).param (rdeCoeff T c hs) g' <;> rw [hr] at h hsp <;>
+      simp only [rdeOut] at h <;> try cases h
+    simpa [LChk] using hsp
+  | pld _ _ => cases h
+  | prde g M rhs =>
+    simp only [libOut] at h
+    split at h <;> cases h
+    simp [LChk, *]
+  | ld α =>
+    simp only [libOut] at h
+    split at h <;> cases h
+    rename_i a' ha
+    cases a' with
+    | no => simp [LChk, ha]
+    | yes z =>
+      have hs := logDeriv3_spec combFam combFam_correct T hreg α
+      unfold ldLib at ha
+      split at ha <;> cases ha
+      rename_i hld
+      rw [hld] at hs
+      simpa [LChk] using hs
+  | rdeE β γ => exact rdeELeaf_checked T β γ a h
+  | dv γ => exact dvLeaf_checked T hreg γ a h
+
+/-- **Level 0 answers every implemented question** (`base_decides`): `runX`, LimitedIntegrate and
+the RDE never fail or cite there (`PLDQ` at level 0 is empty), and obligations 4 and C7. -/
+theorem libOut_base_ne_open (q : LQ 0) (hq : ∀ η α, q ≠ LQ.pld η α) :
+    libOut Tower.base q ≠ .open_ := by
+  have hemp : ∀ l : List (PLDQ Tower.base), l = [] := fun l => by
+    cases l with
+    | nil => rfl
+    | cons p _ => exact absurd p.hj (by omega)
+  cases q with
+  | int a =>
+    have ht := runUW_total combFam combFam_correct Tower.base IsRegularTower.base a
+    simp only [libOut]
+    cases hr : runUW combFam Tower.base a with
+    | int => simp [intOut]
+    | no => simp [intOut]
+    | undecided qs =>
+      have := hemp qs; subst this
+      have hu := (runUW_undecided (AlgebraicClosure ℚ) combFam combFam_correct Tower.base
+        IsRegularTower.base a [] hr).1
+      exact absurd rfl hu
+    | internalError => exact absurd hr ht.1
+    | notYetImplemented => exact absurd hr ht.2
+  | li α η =>
+    obtain ⟨r, qs, hl, hr⟩ := drvs_li_total combFam combFam_correct Tower.base IsRegularTower.base α η
+    have := hemp qs; subst this
+    simp only [libOut, hl]
+    cases r <;> simp [liOut] at hr ⊢
+  | rde c hs g' =>
+    simp only [libOut]
+    have hne := rdeFromParam_ne_err (drvs combFam Tower.base).param (rdeCoeff Tower.base c hs) g'
+      (drvs_param_ne_none combFam combFam_correct Tower.base IsRegularTower.base _ _)
+    cases hr : rdeFromParam (drvs combFam Tower.base).param (rdeCoeff Tower.base c hs) g' with
+    | sol => simp [rdeOut]
+    | no => simp [rdeOut]
+    | undecided qs => exact absurd (hemp qs) (rdeFromParam_qs _ _ _ qs hr).1
+    | err => exact absurd hr hne
+  | pld η α => exact absurd rfl (hq η α)
+  | prde g M rhs =>
+    obtain ⟨a, -, ha⟩ := prdeLib_base g M rhs
+    simp [libOut, ha]
+  | ld α =>
+    obtain ⟨a, -, ha⟩ := ldLib_base α
+    simp [libOut, ha]
+  | rdeE β γ =>
+    simp only [libOut, rdeELeaf]
+    have := (rdeE_dv_base_answers β γ).1
+    split <;> simp_all
+  | dv γ =>
+    simp only [libOut, dvLeaf]
+    have := (rdeE_dv_base_answers γ γ).2
+    split <;> simp_all
+
+end LibOut
+
+/-! ## Level 0's fields -/
+
+theorem baseImpl_exact : ImplExact baseImpl.{u} := fun q _ _ _ h =>
+  libOut_no Tower.base IsRegularTower.base q h
+
+theorem baseImpl_sound : ImplSound baseImpl.{u} := baseImpl_exact.toSound
+
+theorem baseImpl_decides (q : LQ 0) (hq : ∀ η α, q ≠ LQ.pld η α) (σ : Strategy emptyClass) :
+    (baseImpl.{u} q).eval σ ≠ .open_ := libOut_base_ne_open q hq
+
 end Risch.S1
