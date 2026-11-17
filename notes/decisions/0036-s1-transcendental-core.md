@@ -33,6 +33,8 @@
   (definition changes). v2 answered the targeted review of v1 (`notes/reviews/2026-11-17-adr36C.md`;
   §14.9): `step_decides` assumes `QLogQ (T.snoc s) q` for every class, which **also amends
   amendment B's `step_decides`** (the lead, 2026-11-17).
+- **Amendment found during M4 (§14.11; signed off by the lead, 2026-11-17):** `LevelImpl.base_decides`
+  in `step_decides`' form (a checked answer or `.no`); reason `base_unchecked_unknown`.
 
 **Sources:**
 - ADR 0034 (S0, signed off 2026-11-16) and its two review notes;
@@ -4010,6 +4012,42 @@ work exceeding its estimates, which is what the triggers exist to catch)."
 
 **The only definition change after v2 is L1's factoring** (`StepDecidesQ`, the same proposition).
 The checklist re-run on it is in §14.7.1.
+
+### 14.11 Amendment found during M4: `base_decides` in `step_decides`' form (2026-11-17)
+
+**Found at M4** (§12.18): S26 (`specAnswer_ne_unknown`), and S23 with it, did not follow from
+`P11bLevel`'s fields as signed off. E4's `base_decides` said only that level 0's tree for a non-`pld`
+question is not `.open_`, so it allowed an answer the checker rejects. `flatten` passes such an
+answer through, the library oracle does not answer implemented questions, and the specification
+answers `unknown` at level 0. `refines` does not exclude it (it compares outcome kinds only).
+**Reason lemma** (`Risch/Spec/Tower/Headlines.lean`, standard axioms):
+`base_unchecked_unknown (L : LevelImpl) (f : Lvl 0) a (ha : ∀ σ, (implComp L Tower.base (LQ.int f)).eval σ = .ans a) (hc : chk (LQ.int f) a = false) : ∃ qs, specAnswer L Tower.base f = .unknown qs`.
+
+The lead (2026-11-17):
+
+> Option 1, signed off: strengthen LevelImpl.base_decides to step_decides' form (a checked answer
+> or .no), with the control: a forged unchecked base answer is rejected by the new field. Record it
+> in the ADR as an amendment found during M4, with base_unchecked_unknown as the reason. Then finish
+> S26, S23 and S25. Before M4's milestone merge: add ADR 0036's statement check
+> (Test/Adr36Statements.lean, its negative-control script, fullsuite.sh and ci.yml lines, per
+> checklist item 14), a full lake build, and the headline tests with measured time and peak
+> memory. Trigger 9 still applies.
+
+**The changed field** (`Risch/Spec/Tower/Interface.lean`, commit `ca418104`):
+
+```lean
+  base_decides : ∀ q, (∀ η α, q ≠ LQ.pld η α) → ∀ σ, Checked σ → DecisiveOn σ (base q) →
+      (∃ a, (base q).eval σ = .ans a ∧ (levelClass.{u} Tower.base).chk q a = true) ∨
+        (base q).eval σ = .no  -- amendment found during M4 (§14.11): `step_decides`' form
+```
+
+(was: `base_decides : ∀ q, (∀ η α, q ≠ LQ.pld η α) → ∀ σ, (base q).eval σ ≠ .open_`). No `QLogQ`
+antecedent: level 0 answers every implemented question (C7, amendment B's obligation 4).
+**Consequences:** S24 holds for every `LevelImpl` and is unaffected (a stronger field narrows the
+class). `p11bLevel`'s base meets it (`baseImpl_decides`, from `libOut_checked` and
+`libOut_base_ne_open`). **Control:** the forged level-0 tree `.ret (.ans none)` for `int f` (the
+semantic no returned as an answer, which `LChk` never accepts) satisfies the old field
+(`forged_base_old_field`) and is rejected by the new one (`forged_base_rejected`).
 
 ## Appendix C.1: `AmendB.lean` (amendment B draft v3, signed off)
 
