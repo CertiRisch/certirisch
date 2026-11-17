@@ -635,6 +635,8 @@ import Risch.Const.Sound
 import Risch.Const.Model
 import Risch.Analytic.Germ
 import Risch.Analytic.Real
+import Risch.Analytic.Elementary
+import Risch.Analytic.Gaussian
 import Risch.Interval.Basic
 import Risch.Interval.Eval
 
