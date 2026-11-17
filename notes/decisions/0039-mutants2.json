@@ -1,0 +1,85 @@
+{
+ "draft": "/home/claude/scratch/adr39/D2.lean",
+ "tests": [
+  "/home/claude/scratch/adr39/Tests.lean",
+  "/home/claude/scratch/adr39/Part2Tests.lean"
+ ],
+ "helpers": [],
+ "equivalent": {},
+ "required": {},
+ "mutants": [
+  {
+   "name": "XM1 checkTowerIntegralK drops the coefficient-nonzero check",
+   "old": "  c.logs.all (fun cu => decide (cu.1 ≠ 0) && decide (cu.2 ≠ 0)) &&\n  c.roots.all (rootOkC (LvlK.cst n)) &&",
+   "new": "  c.logs.all (fun cu => decide (cu.2 ≠ 0)) &&\n  c.roots.all (rootOkC (LvlK.cst n)) &&"
+  },
+  {
+   "name": "XM2 checkTowerIntegralK drops the log coefficients",
+   "old": "(c.logs.map fun cu => LvlK.cst n cu.1 * (T.D cu.2 / cu.2)).sum",
+   "new": "(c.logs.map fun cu => (T.D cu.2 / cu.2)).sum"
+  },
+  {
+   "name": "XM3 checkTowerIntegralK drops the log-argument-nonzero check",
+   "old": "  c.logs.all (fun cu => decide (cu.1 ≠ 0) && decide (cu.2 ≠ 0)) &&\n  c.roots.all (rootOkC (LvlK.cst n)) &&",
+   "new": "  c.logs.all (fun cu => decide (cu.1 ≠ 0)) &&\n  c.roots.all (rootOkC (LvlK.cst n)) &&"
+  },
+  {
+   "name": "XM4 stepRunK drops the level's own logs",
+   "old": "        .int (v₀ + acc + Frac.C v') (logs ++ logs'.map fun cu => (cu.1, Frac.C cu.2))",
+   "new": "        .int (v₀ + acc + Frac.C v') (logs'.map fun cu => (cu.1, Frac.C cu.2))"
+  },
+  {
+   "name": "XM5 stepRunK reads IPP's no as an internal error",
+   "old": "    match ippLoop η₀ LI (p.natDegree + 1) p 0 with\n    | .no => .no",
+   "new": "    match ippLoop η₀ LI (p.natDegree + 1) p 0 with\n    | .no => .internalError"
+  },
+  {
+   "name": "XM6 baseRunK forgets the polynomial part",
+   "old": "  | .ok v₀ logs roots p => .int (v₀ + Frac.mk (RatFn.ofPoly (polyIntK p))) logs roots",
+   "new": "  | .ok v₀ logs roots p => .int v₀ logs roots"
+  },
+  {
+   "name": "XM7 the q-instance stage uses Du instead of Du/u",
+   "old": "  stage T u f := letI : Differential (Lvl _) := ⟨T.D⟩; (logStage (T.D u / u) f).toC",
+   "new": "  stage T u f := letI : Differential (Lvl _) := ⟨T.D⟩; (logStage (T.D u) f).toC"
+  },
+  {
+   "name": "XM8 runXK answers no on an exp step",
+   "old": "  | _, .snoc _ (.exp _), _ => .notYetImplemented\n\n/-- **D6d. The `ℚ` parameters",
+   "new": "  | _, .snoc _ (.exp _), _ => .no\n\n/-- **D6d. The `ℚ` parameters"
+  }
+ ],
+ "prop_mutants": [
+  {
+   "name": "XP1 ToConstLawful drops completeness",
+   "old": "  complete : ∀ c : K₀, ToConst.toConst? (ι c) = some c\n",
+   "new": "  complete : True\n"
+  },
+  {
+   "name": "XP2 FactorProducer.ofQ proposes no roots (not today's path)",
+   "old": "  ⟨readMonic, sqfreeQ, Poly.fastRationalRoots, fun R => [R]⟩",
+   "new": "  ⟨readMonic, sqfreeQ, fun _ => [], fun R => [R]⟩"
+  },
+  {
+   "name": "XP3 checkTowerIntegralK accepts every root sum",
+   "old": "  c.roots.all (rootOkC (LvlK.cst n)) &&",
+   "new": "  c.roots.all (fun _ => true) &&"
+  },
+  {
+   "name": "XP4 RealizationK.toK-incompatible: realizations over K0 drop the constant map's compatibility",
+   "old": "  cst : ∀ c : K₀, ρ (LvlK.cst n c) = algebraMap C L (κ c)\n",
+   "new": "  cst : True\n"
+  },
+  {
+   "name": "XP5 RischResultK.Holds: notElementary claims nothing",
+   "old": "  | .notElementary => ¬ HasElementaryIntegralAnyConstants L (ρ.ρ f)\n  | .invalidTower _ => ¬ IsRegularTowerK T",
+   "new": "  | .notElementary => True\n  | .invalidTower _ => ¬ IsRegularTowerK T"
+  },
+  {
+   "name": "XP6 the q-instance LI swaps its arguments",
+   "old": "  LI T lc w := limitedIntegrateX T lc w",
+   "new": "  LI T lc w := limitedIntegrateX T w lc"
+  }
+ ],
+ "prop_survivors": {}
+}
