@@ -374,6 +374,11 @@ for sign-off now, after a short re-check) and Part 2 (before M1).
 
 ## 12. Proposed amendment: `ToRat`'s docstring (for the lead's sign-off; not applied)
 
+**Approved by the lead (2026-11-17):** "Approved: the ToRat docstring amendment (§12's text), as a
+recorded amendment applied through gate_merge.sh (it edits a code file), with or before S2's first
+code merge." It is applied to `Risch/Run/ToRat.lean` (docstring only) on S2's build branch and
+merged through `gate_merge.sh` with or before S2's first code merge.
+
 `ToRat` (`Risch/Run/ToRat.lean`) is signed off (ADR 0005 "P10c status 5") with a docstring whose
 reason is false today (review M-2). This ADR only proposes the correction; the code file is not
 edited here.
