@@ -875,6 +875,29 @@ reports at 3,500 if reached. **S1's projection** (trigger 9): M0 1,072 + M1 834 
 M2 956 = **3,313 so far**; with M3 2,200–4,800, M4 900–1,800 and M5 200–400, **6,613–10,313**, under
 11,300.
 
+### 12.6 M3's start: `runUcoreWith` (2026-11-16)
+
+> M3 design: transliterate runUcoreWith into a tree (mirroring the library run, so refinement stays
+> near-definitional, as in M2); stop and report if that transliteration alone exceeds 800 lines, and
+> we'll weigh the stepExpR alternative then. After the M2 gate passes, start M3 under triggers 8–10.
+
+**Stopped before building: the transliteration needs questions that E3 does not have.**
+`runUcoreWith`'s exp step is `stepExpUWith`, which has `stepExpR`'s shape with
+`rde := rdeXWith orc T'`, so M2's `stepExpRProg` covers it. But `rdeXWith` is P11a's own RDE driver
+(`rdeDWith`: `rdeExp`, `derivExp`, `rdeLog`, `derivLog`), a recursion separate from the `drvs`
+drivers that M2's trees follow. One level down it calls:
+- `rdeBelow β γ` with an **arbitrary** coefficient `β` (`cancelExpZeroX`, `intExpX`,
+  `cancelPrimStageX`), whereas E3's `rde` is presented by ℚ-log data (v3);
+- `derivBelow γ`, the **in-field derivative** (`Ans3`: `γ = Dv`?), for which E3 has no class;
+- `elem`, the `pld` oracle (E3's leaf: fine).
+
+A level-by-level tree therefore needs two more classes one level down, a definition change (E3).
+Its size, measured: the callback-taking bodies are about 250 lines of code (`rdeExp` 58, `rdeLog` 71
+with `spdeLoop`/`term`, `derivExp` 17, `derivLog` 8, `cancelExpZeroX` 15, `intExpX` 14,
+`cancelPrimStageX` 14, `cancelPrimLoopX` 17, `runUcoreWith` 6; `stepExpUWith` reuses `stepExpRProg`).
+At M2's ratio the trees are about 400–650 lines, plus the two classes about 150–250: under the
+lead's 800-line cap, but only with a signed-off E3 extension.
+
 ## Appendix A: `Draft.lean`
 
 ```lean
