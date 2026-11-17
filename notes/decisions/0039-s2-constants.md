@@ -1,9 +1,11 @@
 # ADR 0039: S2 of the integrator architecture — constants beyond ℚ as levels
 
-**Status:** **DRAFT v2 (Part 1), not signed off**; for a short re-check of Part 1 (D1–D5, S1–S8,
-S12), which the lead will sign off now. v1 (`da64bc38`) was reviewed independently
-(`notes/reviews/2026-11-17-adr39.md`; resolutions in §11). Part 2 (H-1's survey, then D6/S9–S11 in
-Lean) comes before M1 (§11). The lead answered §7's open questions (2026-11-17), recorded in §7.
+**Status:** **Part 1 (D1–D5, S1–S8, S12) signed off by the lead (2026-11-17) on draft v2**, after
+an independent review of v1 (`notes/reviews/2026-11-17-adr39.md`) and a re-check of Part 1
+(`notes/reviews/2026-11-17-adr39v2.md`); §13. **Scope (the lead, 2026-11-17): (b), log towers first,
+generalized in place**; the exp-tower part is the next stage **S2b** (§13). **Part 2** (D6/S9–S11,
+restricted to log towers, in Lean) is drafting, for its own review. The `ToRat` docstring amendment
+(§12) is approved, to be applied with S2's first code merge.
 - **Branch** `adr39-s2` (`~/scratch/wt-adr39`, documentation only). **Number** 0039, reserved on
   `main` (rule 14b, `3de93ff4`).
 - **Draft files** (Lean, outside the repo): `~/scratch/adr39/Draft.lean` (Appendix A),
@@ -206,10 +208,18 @@ re-typed).
    (verdicts and certificates) without changing a signed-off body: stop.
 4. **Signed-off definitions:** any change to a signed-off definition (`ConstCoords`, `ToRat`,
    `RootSumG`, `certOf`/`TowerIntegralCert`'s `logs`, Tc1–Tc3) instead of a definition beside it.
+   **Amended (the lead, 2026-11-17):** in-place generalization of code that is **not** signed off is
+   allowed when the `ℚ` instance is `rfl`-equal to today's; any signed-off body still may not be
+   edited. (The `ToRat` docstring amendment, §12, is a separately approved docstring-only edit.)
 5. **Timing:** the `ℚ` instance is more than 10% slower on the corpus (a timing measurement, under
    the lock, rule 12).
 6. **`QT k` frames:** S2/S3 not provable for the iterated construction (D2) as defined: stop and
    report (the frame would need a different normal form).
+7. **Rational-constant hypotheses (review M-6; the lead, 2026-11-17):** stop if replacing a
+   rational-constant hypothesis (`IsRegularTower`'s "every constant is in ℚ", `∀ a, a′ = 0 → ∃ q : ℚ,
+   a = q`, `hsome`) by its `K₀` form forces re-proving more than **150 lines of one stage**.
+
+The total trigger stays **13,500** (the lead, 2026-11-17).
 
 ### 6.1 Re-estimate after H-1 (Part 2, step 1)
 
@@ -491,12 +501,18 @@ for sign-off now, after a short re-check) and Part 2 (before M1).
 | **L-3** the per-row family convention | **Done (v2):** stated in §2 (the convention, why any other family is unsound, the `Fin` cast) |
 | **L-4** `ConstSpan` an instance on every `Lvl n` | **Done (v2):** `QT` is a `def` with transported instances; `#synth ConstSpan (Lvl 2)` fails (`#guard_msgs`); `rootOkC_ofQ` (S6) still `rfl` (it does not involve `QT`) |
 
-## 12. Proposed amendment: `ToRat`'s docstring (for the lead's sign-off; not applied)
+## 12. Recorded amendment: `ToRat`'s docstring (approved; applied with S2's first code merge)
 
-**Approved by the lead (2026-11-17):** "Approved: the ToRat docstring amendment (§12's text), as a
-recorded amendment applied through gate_merge.sh (it edits a code file), with or before S2's first
-code merge." It is applied to `Risch/Run/ToRat.lean` (docstring only) on S2's build branch and
-merged through `gate_merge.sh` with or before S2's first code merge.
+**Approved by the lead (2026-11-17)**, first: "Approved: the ToRat docstring amendment (§12's
+text), as a recorded amendment applied through gate_merge.sh (it edits a code file), with or before
+S2's first code merge." Then, after the Part 1 re-check (`notes/reviews/2026-11-17-adr39v2.md`):
+"The ToRat docstring amendment is approved once the re-check's M-1 is fixed: add the sentence that
+the log part's totality, certificate-completeness and unknown lemmas use soundness
+(lvlToRat_sound), and replace the consumer table by the grep that generates it (lvlToRat_ratCast,
+lvlToRat_sound, lvlToRat_lawful, ToRatLawful, lvl_hsound, lvl_hsome) with its current output; apply
+it through gate_merge.sh with S2's first code merge." M-1 is fixed below. It is applied to
+`Risch/Run/ToRat.lean` (docstring only) on S2's build branch and merged through `gate_merge.sh`
+with S2's first code merge.
 
 `ToRat` (`Risch/Run/ToRat.lean`) is signed off (ADR 0005 "P10c status 5") with a docstring whose
 reason is false today (review M-2). This ADR only proposes the correction; the code file is not
@@ -524,29 +540,142 @@ the reader. Some uses need no correctness: `solveSel_eq` gives the same answer a
 check its output. **Other uses do rely on a lawful reader (sound, and complete on rationals), and
 their correctness lemmas assume it explicitly** (`Risch.Exp.OracleSpec.ToRatLawful`, or
 `lvlToRat_sound`/`lvlToRat_ratCast` for the level reader): `intLimFrom`'s `none → .no` exit and the
-exp oracles' `.no` exits use completeness (ADR 0039 §12). -/
+exp oracles' `.no` exits use completeness, and the log part's totality, certificate-completeness and
+`unknown` lemmas use soundness (`lvlToRat_sound`) (ADR 0039 §12). -/
 ```
 
-**Consumers relying on the reader's laws** (grep of `main`'s `Risch/` at `e9193a74` for
-`lvlToRat_ratCast`, `ToRatLawful`; completeness is the `ratCast` law):
+**Consumers relying on the reader's laws** (re-check M-1: the table is replaced by the grep that
+generates it). Command, run on `adr39-s2` after merging `origin/main` (`76728b31`; `Risch/` as on
+`main`), and its output (80 lines, 32 files):
 
-| consumer | file | law(s) |
-|---|---|---|
-| `intLimFrom_correct` | `Risch/P11b/Spec/PrimLevel.lean:100` (`lvlToRat_ratCast`) | completeness (and soundness via `lvlToRat_sound`) |
-| `intOfG_sound`, `intOfG_int` | `Risch/Exp/Spec/OracleAB.lean:219, 233` (`hL : ToRatLawful K`) | soundness; completeness |
-| `GD.intOfG_intCast`, `GD.candG_cases`, `candG_correct` | `Risch/Exp/Spec/OracleD.lean:347, 354, 515` | completeness; both |
-| `stripG_ne_none` | `Risch/Exp/Spec/BaseDecided.lean:252` | both |
-| `readMonic_of_rat`, `stripG_of_logDeriv`, `stripG_not` | `Risch/Exp/Spec/OracleC.lean:530, 670, 767` | both |
-| `wn0_r0`, `wn0_fst`, `wn0_check` | `Risch/Exp/Spec/LogLevelDriverSpec.lean:1454, 1473, 1482` | both; also `lvlToRat_ratCast` at `:462` |
-| `restQ_readMonic_nil`, `logStage_ok_roots_nil`, `expLogStage_ok_roots_nil` | `Risch/QLog/Residue.lean:316, 428, 456` | both |
-| a weak-normalization step | `Risch/Exp/Spec/WeakNormTotal.lean:1075` (`lvlToRat_ratCast`) | completeness |
-| the limited-integration spec | `Risch/Run/LimIntXSpec.lean:117` | completeness |
-| `SideSpec` (a `T.D`-constant ratio read as rational) | `Risch/Run/SideSpec.lean:36` | completeness |
-| `unitTest`'s totality | `Risch/Run/UnitTestTotal.lean:41` | completeness |
+```
+git grep -n -w -E "lvlToRat_ratCast|lvlToRat_sound|lvlToRat_lawful|ToRatLawful|lvl_hsound|lvl_hsome" -- Risch/
+```
+
+```
+Risch/Exp/Spec/BaseDecided.lean:252:theorem stripG_ne_none (hL : ToRatLawful K) (tp : Poly K) (α : Frac K) : stripG tp α ≠ none := by
+Risch/Exp/Spec/DerivExpSpec.lean:456:    fun x q h => lvlToRat_sound n x q h
+Risch/Exp/Spec/ExpStepSpec.lean:1344:      (fun a q h => lvlToRat_sound n a q h) (fun R hR0 hmc => readMonic_isSome T hreg R hR0 hmc)
+Risch/Exp/Spec/ExpStepSpec.lean:1346:  refine ⟨logs, roots, hp, xI_roots_ok (fun x q hx => lvlToRat_sound n x q hx) tp (ofL f) _ logs
+Risch/Exp/Spec/ExpStepSpec.lean:1368:  obtain ⟨j, p, hj⟩ := xI_rem_laurent (fun x q hx => lvlToRat_sound n x q hx) (emb Cb n)
+Risch/Exp/Spec/LogLevelDriverSpec.lean:462:    rw [hq, lvlToRat_ratCast] at h
+Risch/Exp/Spec/LogLevelDriverSpec.lean:1454:theorem wn0_r0 (hL : OracleSpec.ToRatLawful K) (tp : Poly K) :
+Risch/Exp/Spec/LogLevelDriverSpec.lean:1473:theorem wn0_fst (hL : OracleSpec.ToRatLawful K) (tp : Poly K) :
+Risch/Exp/Spec/LogLevelDriverSpec.lean:1482:theorem wn0_check (hL : OracleSpec.ToRatLawful K) (η₀ : K)
+Risch/Exp/Spec/LogLevelDriverSpec.lean:1522:  rw [wn0_fst (OracleSpec.lvlToRat_lawful n), polyDM_one, OracleSpec.ofP_zero', zero_div, sub_zero]
+Risch/Exp/Spec/LogLevelDriverSpec.lean:1523:  exact wn0_check (OracleSpec.lvlToRat_lawful n) _ (hncL T' u hu hreg)
+Risch/Exp/Spec/OracleAB.lean:20:theorem lvlToRat_lawful (n : ℕ) : ToRatLawful (Lvl n) := ⟨fun x q h => Run.lvlToRat_sound n x q h, fun q => Run.lvlToRat_ratCast n q⟩
+Risch/Exp/Spec/OracleAB.lean:219:theorem intOfG_sound (hL : ToRatLawful K) {s : K} {M : ℤ} (h : intOfG s = some M) :
+Risch/Exp/Spec/OracleAB.lean:233:theorem intOfG_int (hL : ToRatLawful K) (m : ℤ) : intOfG (m : K) = some m := by
+Risch/Exp/Spec/OracleC.lean:530:lemma readMonic_of_rat (hL : ToRatLawful K) (R : Poly K) (Q : Polynomial ℚ)
+Risch/Exp/Spec/OracleC.lean:670:theorem stripG_of_logDeriv (hL : ToRatLawful K) (tp : Poly K) {α z : Frac K} (hz : z ≠ 0)
+Risch/Exp/Spec/OracleC.lean:767:theorem stripG_not (hL : ToRatLawful K) (tp : Poly K) {α : Frac K}
+Risch/Exp/Spec/OracleD.lean:347:theorem GD.intOfG_intCast (hL : ToRatLawful K) (m : ℤ) : intOfG (m : K) = some m := by
+Risch/Exp/Spec/OracleD.lean:354:theorem GD.candG_cases (hL : ToRatLawful K) (exact special : Bool) (tp : Poly K)
+Risch/Exp/Spec/OracleD.lean:515:theorem candG_correct (hL : ToRatLawful K) (exact special : Bool) (tp : Poly K)
+Risch/Exp/Spec/OracleDefs.lean:25:* `OracleAB.lean`: the rational reader (`lvlToRat_lawful`, `intOfG_sound`, `intOfG_int`) and the
+Risch/Exp/Spec/OracleDefs.lean:40:def ToRatLawful (K : Type) [Field K] [CharZero K] [ToRat K] : Prop :=
+Risch/Exp/Spec/OracleNo.lean:51:theorem ratLawful : ToRatLawful ℚ :=
+Risch/Exp/Spec/OracleNo.lean:123:    · exact stripG_not (lvlToRat_lawful _) _ (Or.inr hs) hF
+Risch/Exp/Spec/OracleNo.lean:124:    · exact stripG_not (lvlToRat_lawful _) _ (Or.inl hs) hF
+Risch/Exp/Spec/OracleNo.lean:395:    have hc := candG_correct (lvlToRat_lawful _) false false (CompPoly.CPolynomial.C (T'.D u / u))
+Risch/Exp/Spec/OracleNo.lean:427:        exact stripG_not (lvlToRat_lawful _) _ (Or.inl hs') hβ
+Risch/Exp/Spec/OracleNo.lean:460:    have hc := candG_correct (lvlToRat_lawful _) false true
+Risch/Exp/Spec/OracleNo.lean:488:      · exact stripG_not (lvlToRat_lawful _) _ (Or.inl hs) hβ
+Risch/Exp/Spec/RunU.lean:727:  obtain ⟨-, hroots⟩ := expLogStage_ok_logs_ne_zero (fun x q hx => lvlToRat_sound n x q hx) _ _ _ hs
+Risch/Exp/Spec/RunU.lean:841:    expLogStage_ok_logs_ne_zero (fun x q hx => lvlToRat_sound n x q hx) _ _ _ hs
+Risch/Exp/Spec/WeakNormTotal.lean:1069:lemma lvl_hsome {n : ℕ} (T' : Tower n) (hreg : IsRegularTower T') :
+Risch/Exp/Spec/WeakNormTotal.lean:1075:  exact ⟨q, by rw [hq]; exact lvlToRat_ratCast n q⟩
+Risch/Exp/Spec/WeakNormTotal.lean:1077:lemma lvl_hsound (n : ℕ) : ∀ (x : Lvl n) (q : ℚ), ToRat.toRat? x = some q → x = (q : Lvl n) :=
+Risch/Exp/Spec/WeakNormTotal.lean:1078:  fun x q h => lvlToRat_sound n x q h
+Risch/Exp/Spec/WeakNormTotal.lean:1097:    (lvl_hsome T' (IsRegularTower.of_snoc hreg)) (lvl_hsound n) (ofL f)
+Risch/Exp/Spec/WeakNormTotal.lean:1111:    (lvl_hsome T' (IsRegularTower.of_snoc hreg)) (lvl_hsound n) (ofL f)
+Risch/P11b/Spec/ExpLevel.lean:49:    (WN.lvl_hsome T' (IsRegularTower.of_snoc hreg)) (WN.lvl_hsound n) (ofL f)
+Risch/P11b/Spec/LogDeriv3Spec.lean:51:      exact stripG_not (lvlToRat_lawful _) _ (Or.inl hs) ⟨z, hz, hα⟩
+Risch/P11b/Spec/LogDeriv3Spec.lean:100:      exact stripG_not (lvlToRat_lawful _) _ (Or.inl hs) ⟨z, hz, hα⟩
+Risch/P11b/Spec/LogDeriv3Total.lean:121:    have hs := stripG_ne_none (lvlToRat_lawful _) (CompPoly.CPolynomial.C (T'.D u / u)) (ofL α)
+Risch/P11b/Spec/LogDeriv3Total.lean:153:    have hs := stripG_ne_none (lvlToRat_lawful _)
+Risch/P11b/Spec/OracleAll.lean:37:    · exact stripG_not (lvlToRat_lawful _) _ (Or.inr hs) hF
+Risch/P11b/Spec/OracleAll.lean:38:    · exact stripG_not (lvlToRat_lawful _) _ (Or.inl hs) hF
+Risch/P11b/Spec/OracleAll.lean:81:    have hc := candG_correct (lvlToRat_lawful _) false false (CompPoly.CPolynomial.C (T'.D u / u))
+Risch/P11b/Spec/OracleAll.lean:113:        exact stripG_not (lvlToRat_lawful _) _ (Or.inl hs') hβ
+Risch/P11b/Spec/OracleAll.lean:145:    have hc := candG_correct (lvlToRat_lawful _) false true
+Risch/P11b/Spec/OracleAll.lean:173:      · exact stripG_not (lvlToRat_lawful _) _ (Or.inl hs) hβ
+Risch/P11b/Spec/PrimLevel.lean:39:    (WN.lvl_hsome T' (IsRegularTower.of_snoc hreg)) (WN.lvl_hsound n) (ofL f)
+Risch/P11b/Spec/PrimLevel.lean:100:      rw [hqc]; exact lvlToRat_ratCast n q
+Risch/P11b/Spec/RunWAll.lean:562:  have hlogs := logStage_ok_logs_ne_zero (fun x q hx => lvlToRat_sound _ x q hx) _ (ofL f) hs
+Risch/P11b/Spec/RunWExp.lean:156:    expLogStage_ok_logs_ne_zero (fun x q hx => lvlToRat_sound n x q hx) _ _ _ hs
+Risch/QLog/Headline.lean:111:    have hr0 := logStage_ok_roots_nil (OracleSpec.lvlToRat_lawful _) _ f hf hs
+Risch/QLog/Headline.lean:143:    have hr0 := expLogStage_ok_roots_nil (OracleSpec.lvlToRat_lawful _) _ (ofL f) hf hs
+Risch/QLog/Headline.lean:170:      have hr0 := logStage_ok_roots_nil (OracleSpec.lvlToRat_lawful _) _ (ofL f) hf hs
+Risch/QLog/Headline.lean:188:      have hr0 := expLogStage_ok_roots_nil (OracleSpec.lvlToRat_lawful _) _ (ofL f) hf hs
+Risch/QLog/Residue.lean:316:theorem restQ_readMonic_nil (hL : OracleSpec.ToRatLawful K) (R : Poly K) (Rm : Poly ℚ)
+Risch/QLog/Residue.lean:428:theorem logStage_ok_roots_nil (hL : OracleSpec.ToRatLawful K) (η₀ : K) (f : Frac K)
+Risch/QLog/Residue.lean:456:theorem expLogStage_ok_roots_nil (hL : OracleSpec.ToRatLawful K) (η₀ : K) (f : Frac K)
+Risch/Run/DynGcdTotal.lean:250:  dynGcd_ne_fail_gen (monic_dvd_toK_rat n) (readMonic_toK_isSome n) (fun a q h => lvlToRat_sound n a q h) R hR h1 a B d hd hd1 ha hB
+Risch/Run/IntCheck.lean:13:`logPartB_logs_ne_zero` (with the sound reader `lvlToRat_sound`), the root sums pass by
+Risch/Run/IntCheck.lean:292:    have hlogs := logStage_ok_logs_ne_zero (fun x q hx => lvlToRat_sound _ x q hx) _ f hs
+Risch/Run/IntCheck.lean:311:the `int` path is exact; the nonzero conditions come from coprimality and `lvlToRat_sound`. -/
+Risch/Run/LimIntXSpec.lean:117:    rw [hq, lvlToRat_ratCast]
+Risch/Run/LimIntXSpec.lean:133:    exact (lvlToRat_sound n _ _ (hread i (liCol j))).symm
+Risch/Run/LogPartSpec.lean:312:  logPartB_isSome_gen (monic_dvd_toK_rat n) (readMonic_toK_isSome n) (fun a q h => lvlToRat_sound n a q h)
+Risch/Run/LogStageTotal.lean:43:    have hok := logPartB_roots_ok (fun x q hx => lvlToRat_sound n x q hx) (T.D u / u) f Rs logs
+Risch/Run/RemPolySpec.lean:421:  exact logRem_mem_range_gen (fun x q hx => lvlToRat_sound n x q hx) (emb C n)
+Risch/Run/RootSumIsSome.lean:156:  rootSumsB_isSome_gen (monic_dvd_toK_rat n) (readMonic_toK_isSome n) (fun a q h => lvlToRat_sound n a q h) η₀ a B d hd hd1 ha hB R hR h1
+Risch/Run/SideSpec.lean:16:ratio a `T.D` constant, regularity makes it rational, `lvlToRat_ratCast` reads it. -/
+Risch/Run/SideSpec.lean:36:    rw [lvlToRat_ratCast]
+Risch/Run/ToRatSpec.lean:6:`lvlToRat` is complete on rationals (`lvlToRat_ratCast`) and sound (`lvlToRat_sound`), at every
+Risch/Run/ToRatSpec.lean:58:theorem lvlToRat_ratCast : (n : ℕ) → (q : ℚ) → lvlToRat n (q : Lvl n) = some q
+Risch/Run/ToRatSpec.lean:74:    exact lvlToRat_ratCast n q
+Risch/Run/ToRatSpec.lean:103:theorem lvlToRat_sound (n : ℕ) (a : Lvl n) (q : ℚ) (h : lvlToRat n a = some q) :
+Risch/Run/UnitTestTotal.lean:41:    rw [lvlToRat_ratCast]
+Risch/Run/UnitTestTotal.lean:178:  unitTest_ne_fail_gen (monic_dvd_toK_rat n) (readMonic_toK_isSome n) (fun a q h => lvlToRat_sound n a q h) R hR h1 c hc
+Risch/Run/UnknownLocal.lean:282:  obtain ⟨-, hroots⟩ := expLogStage_ok_logs_ne_zero (fun x q hx => lvlToRat_sound _ x q hx) _ _ _ hs'
+Risch/Spec/Tower/P11bFields.lean:711:  have hs := stripG_ne_none (OracleSpec.lvlToRat_lawful _) (CompPoly.CPolynomial.C (T.D u / u)) (ofL α)
+Risch/Spec/Tower/P11bFields.lean:742:  have hs := stripG_ne_none (OracleSpec.lvlToRat_lawful _)
+```
 
 Each assumes the law explicitly (a hypothesis or the level reader's lemma), so nothing is unsound;
-only the docstring's reason is wrong. **Applying it** is a docstring-only edit to a signed-off file,
-for the lead to approve (it would land with M0).
+only the docstring's reason is wrong. Applying it is a docstring-only edit to a signed-off file
+(approved above), through `gate_merge.sh` with S2's first code merge.
+
+## 13. Part 1 sign-off and the scope decision (the lead, 2026-11-17)
+
+> 1. Part 1 re-check: copy ~/scratch/review-adr39v2/REPORT.md verbatim into notes/reviews/ with the
+> provenance check. Record D1–D5, S1–S8 and S12 as signed off by the lead, and merge Part 1
+> (docs-only, under the lock). The ToRat docstring amendment is approved once the re-check's M-1 is
+> fixed: add the sentence that the log part's totality, certificate-completeness and unknown lemmas
+> use soundness (lvlToRat_sound), and replace the consumer table by the grep that generates it
+> (lvlToRat_ratCast, lvlToRat_sound, lvlToRat_lawful, ToRatLawful, lvl_hsound, lvl_hsome) with its
+> current output; apply it through gate_merge.sh with S2's first code merge. At M0: QNone and its
+> lemmas in Test/, not Risch/; note the #guard_msgs text's toolchain sensitivity; recompile against
+> the merge base.
+>
+> 2. Scope decision: (b), log towers first, generalized in place. Amend trigger 4: in-place
+> generalization of code that is not signed off is allowed when the ℚ instance is rfl-equal to
+> today's; any signed-off body still may not be edited. Add M-6's trigger (stop if replacing a
+> rational-constant hypothesis forces re-proving more than 150 lines of one stage); the total
+> trigger stays 13,500. Record the deferred part as a named next stage, S2b (exp towers over K₀:
+> P11a/P11b, the exp-oracle integrality lemma, B1, K1 over K₀, reaching N4's 26 trig entries).
+>
+> Then write Part 2's Lean amendment (D6/S9–S11 restricted to log towers; M-1; M-5's factor
+> producer as a parameter, with the ℚ instance today's path; the intLimFrom path test reaching
+> c ∉ ℚ), run the full checklist, and stop for its review.
+
+**Part 1 signed off:** D1–D5, S1–S8 and S12 as in draft v2 (Appendix A; open goals S2, S3, S7, S12
+proved at their milestones). The re-check's L-1 (`QNone` and its lemmas move to `Test/` at M0), L-2
+(the `#guard_msgs` text is toolchain-sensitive: noted in the statement check at M0) and L-3
+(recompile against the merge base at M0) are M0 obligations; M-1 is fixed in §12.
+
+**Scope: (b), log towers first, generalized in place** (§6.2). S10 and S11 are restricted to log
+towers; M2 is P10's `runX` over `TowerK K₀` with the `ConstSpan` tower check and realizations over
+`K₀`; M5's corpus is P10's 57 log-tower entries plus examples over `NF`, `QF`, `BQ`, `QT k`.
+Triggers: 4 amended, 7 added (M-6), total 13,500 (§6).
+
+**S2b, the next stage (named, not yet scoped):** exp towers over `K₀`: P11a and P11b over `K₀`, the
+exp oracles' integrality lemma (a non-rational coefficient of the monic resultant gives a
+non-integer root), B1, K1 (`IsQLogForm`) over `K₀`, and the exp/mixed dispatch; it reaches N4's 26
+trig entries (`e^{ix}` towers), which (b) does not.
 
 ## Appendix A: `Draft.lean` (v2)
 
