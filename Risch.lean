@@ -590,6 +590,7 @@ import Risch.GCInt.Coords
 import Risch.GCInt.Descent
 import Risch.GCInt.GIS5
 import Risch.GCInt.GIS7
+import Risch.GCInt5.Defs
 import Risch.NonVac.Algebraic
 import Risch.NonVac.Defs
 import Risch.NonVac.Ev
