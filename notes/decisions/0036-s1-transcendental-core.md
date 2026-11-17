@@ -620,7 +620,7 @@ implementation at M3:
 | **M0** | ADR 0034's build: D1–D10, D12, D13, S1–S10, S15–S20 into `Risch/Spec/`, **linter warnings cleaned** (about 59 in the draft), `Test/Spec*.lean` | 900–1,400 |
 | **M1** | E1–E3 into `Risch/Spec/Tower/`: D11, towers as levels, the classes; S21, S22 (S13 moved, §12.4); the E2c controls; E8, E9; sanity tests, including the "Pess holds" cases (§7.6) | 800–1,500 |
 | **M2** | the trees and `Refines` for the P11b bodies, **2.0–2.2× each body's existing spec** (table below; review L3); **`coreG` first** | 2,450–2,700 (stop above 2,700, cumulative) |
-| **M3** | `p11bLevel : P11bLevel`: `ImplSound`/`ImplExact`/`ImplDecides` per implementation from the existing step lemmas; `step_qlog` from the site lemmas; `refines` composed from M2; the end-to-end path test. **Amendment B (draft v2, §13.7):** the value-level `step_decides` for `prde` (and `ld`'s `no`), `step_qlog_coeff`, `base`'s `prde`/`ld` answers, `refines` at `prde`/`ld` | 1,100–2,100; **with amendment B 1,750–3,500** (stop above 3,500, cumulative: trigger 10; **raised to 5,500 by the lead, 2026-11-16, for amendment C's scope; to 7,400 on 2026-11-17, composition actuals ~2× estimates**) |
+| **M3** | `p11bLevel : P11bLevel`: `ImplSound`/`ImplExact`/`ImplDecides` per implementation from the existing step lemmas; `step_qlog` from the site lemmas; `refines` composed from M2; the end-to-end path test. **Amendment B (draft v2, §13.7):** the value-level `step_decides` for `prde` (and `ld`'s `no`), `step_qlog_coeff`, `base`'s `prde`/`ld` answers, `refines` at `prde`/`ld` | 1,100–2,100; **with amendment B 1,750–3,500** (stop above 3,500, cumulative: trigger 10; **raised to 5,500 by the lead, 2026-11-16, for amendment C's scope; to 7,400 on 2026-11-17, composition actuals ~2× estimates; to 7,550 for refines' final stretch**) |
 | **M4** | S23, S24, S26 (S25 is proved); S27 only if wanted | 900–1,800 |
 | **M5** | the corpus refinement run (§6) | 200–400 |
 | **total** | | **6,350–9,900** (ARCHITECTURE's S1 row: 5,000–10,000); **with amendment B 7,000–11,300** (§13.7) |
@@ -712,6 +712,9 @@ projection at the observed ratio, and does not continue without the lead's decis
     > composition work was underestimated; actuals ~2× estimates). (3) Record in ARCHITECTURE.md /
     > ADR 0034 §6.1 that later stages' estimates should apply this factor for composition proofs.
     > Then continue p11bLevel, stopping if a trigger fires again.
+
+    **Raised to 7,550 by the lead (2026-11-17)** (running total; reason: the final stretch of
+    `refines` and the end-to-end test, about 150 lines over §12.14's projection; §12.15).
 
 (v1's trigger 3, "§4.2 unresolved at M4", is withdrawn: §4.2 is deferred to S5/S6.)
 
@@ -1226,6 +1229,21 @@ per-tree value lemmas (Invariance).
 (trigger 10: 7,400); **S1 so far 8,089 + 2,226 = 10,315** (trigger 9: 13,000). **Stopped on trigger
 10's projection:** the remaining work is 330–520 lines, so **M3 is projected at 7,332–7,522**, over
 7,400 from about the middle of the range; S1 at 10,645–10,835, under 13,000.
+
+### 12.15 The lead's decision at §12.14's stop (2026-11-17)
+
+§12.14 stopped on trigger 10's projection (M3 7,002 so far, 7,332–7,522 projected, limit 7,400).
+M3's progress to `1534332b` was merged to `main` through the gate (merge `f9677bc`, record
+`8ec4efa1`, passed in 36 min). The lead:
+
+> Trigger 10 raised to 7,550 (running total; reason: the final stretch of refines and the
+> end-to-end test, ~150 lines over the previous projection). For rdeExp/derivExp's congruence,
+> restate rdeExp's tail rather than raising the heartbeat bound. Then finish refines, the induction
+> and kinds, assemble p11bLevel, and write Test/SpecTowerP11b.lean. Before the milestone gate: a
+> full lake build with P11bFields, and the end-to-end test's time and peak memory measured. Stop
+> again if trigger 10 or 9 fires.
+
+So trigger 10 is **7,550** (§8); trigger 9 stays at 13,000.
 
 ## Appendix A: `Draft.lean`
 
