@@ -13,7 +13,12 @@ triggers."
   verbatim, I-a–I-h″ proved with no `sorry` and no hypothesis added (T1 does not fire),
   `Test/IntervalChecks.lean`; M25's debt discharged. Merged to `main` through the gate
   (`0c13aed`, record `591f4f33`, passed in 0 h 34 m). **S2 done** (branch `adr26-s2-kc1`):
-  KC1 (`walkC_sound`) proved, statement verbatim; T2 does not fire. Next: S3, then S4.
+  KC1 (`walkC_sound`) proved, statement verbatim; T2 does not fire. Merged to `main` through the
+  gate (`ca7b819`, record `8c2df1ab`, passed in 0 h 35 m). **S3 done** (branch `adr26-s3-const`):
+  C1–C9 verbatim, KC2–KC8 proved, T3 does not fire; R7's debt discharged; `Test/Adr26Statements.lean`
+  with its negative control in `fullsuite.sh` and `ci.yml` (checklist item 14). **S4 done** (same
+  branch): `scripts/const_frontend.py`, `corpus/CONST_RESULTS.md` (8 `integral`, 1 refused, 2
+  undetermined: the measurement, so T5 does not fire), README, lemma map. Every stage is done.
 
 v2.1 (2026-11-16) resolves the targeted re-review of v2
 (`notes/reviews/2026-11-16-adr26-v2.md`; section "Changes in v2.1"), following the lead's decisions
@@ -839,6 +844,164 @@ no transport.
   Quot.sound]`.
 - `grep -n sorry Risch/Const/*.lean`: nothing.
 - `python3 scripts/check_imports.py`: `import check passed`.
+
+### S3: C1–C9 and KC2–KC8 (2026-11-17; branch `adr26-s3-const`)
+
+**Files.**
+- `Risch/Const/Defs.lean` (387 lines): C1–C9, verbatim.
+- `Risch/Const/Sound.lean` (485 lines): KC2, KC3, KC4, KC5, KC7 and KC8.
+- `Risch/Const/Model.lean` (597 lines): KC6.
+- Tests and checks:
+  - `Test/ConstChecks.lean`: 67 guards, 41 s;
+  - `Test/Adr26Statements.lean`;
+  - `scripts/test_adr26_statements.py`.
+
+Library lines: 1,469 (estimate 700–1,300; over the estimate, inside the 3-day cap). Most of the
+excess is KC6: injectivity from `famOK` instead of regularity.
+
+**No definition or statement changed** (by script):
+- the part-C block of `~/scratch/adr26/lean/Const.lean` (lines 26–380) occurs verbatim in
+  `Defs.lean`;
+- each of the eight statements (KC1–KC8) and its docstring occur verbatim in the library;
+- all 19 restatements in `Test/Adr26Statements.lean` are the draft's text.
+
+**Stop trigger T3 does not fire.** Every structural rule holds in every exp/log structure in
+characteristic 0, one lemma per rule (the v1.1 decision 2):
+- `nz_rat`, `nz_exp`, `nz_inv`, and `nzB_sound`'s `mul`, `neg` and `zpow` arms;
+- `nz_exp_add_one`, via `neg_one_not_mem_P`;
+- `nz_exp_sub_one`: `E q = 1 = E 0` gives `q = 0` by `Lg_E`;
+- `nz_logLin`: with `N` the common denominator, `E(N·Σ) = ∏ κ^(N·r)`, a rational, and `≠ 1`;
+- `inPB_sound`, and `inAB_sound` (the subgroup laws).
+
+**Proofs, in outline.**
+- **KC3:** `conditions_hold`, by strong induction on the size of a condition's argument. A
+  structural condition's argument has its own conditions among `G`'s, each on a smaller argument,
+  so KC2 applies. Then KC1 on `e + G`.
+- **KC4 and KC8:** S1's `nearI_mem` and `checkRealAt_sound`. A closed condition reads the same at
+  every point (`realValAt_closed`).
+- **KC5 and KC7:** body equations.
+- **KC6:** `ofFamilies` on the computed tower, with injectivity from `famOK` and not from
+  regularity.
+  - **θ:** `famOK`'s prefix checks give ℚ-independence (`IndepAt.eq_zero`, from `spanQ_spec`).
+  - **ρ (`rho_inj`):** suppose `∏ ρᵈ = 1`.
+    - `D(Σ dθ) = 0` (`deriv_zprod`), so `d` vanishes on the non-constant steps, whose `w` are
+      independent.
+    - The constant `exp` steps' exponents vanish by `zprod_rat_exp_zero`, an induction over the
+      tower: a generator's nonzero power is never a lower element (`t_zpow_ne_up`, through
+      `intDegree`).
+    - The constant `log` steps' exponents vanish by `mult_indep`: `p`-adic valuations, and
+      `expSpan`'s `solveArr` inconsistency certificate (`expSpan_sound`).
+  - Then the walk's `LocalInv` evaluates as in `towerModel` (`LocalInv.evalF`, the same proof).
+
+**R7's debt (harness rule 7), discharged.** In `~/scratch/adr26/s3R7.lean`:
+- R7 is applied to the library (`famOK` without `indep s.T.w ncs`), with all proofs kept;
+- the conjunct extractions are adapted to the new shape;
+- `famOK_w`, which can no longer be derived, is removed.
+
+The only remaining error is `Unknown identifier famOK_w` in `rho_inj`, at the non-constant-exponents
+step. `rho_inj` is what KC6 uses.
+
+**Mutation harness on the part-C library.**
+- **Spec:** `~/scratch/adr26/s3/mut/s3mutants.json`.
+  - The draft is `Defs`, `Sound` and `Model` as one file, with every tactic-proved helper
+    `sorry`'d.
+  - Not `sorry`'d: `sum_map_neg'` (the harness's `\b` does not match after a prime) and the
+    equation-style list lemmas. None of them reads a mutated definition.
+  - The tests are `Test/ConstChecks.lean`; the mutants are the 26 of the signed-off spec that
+    touch part C, with M4 anchored by one more token of context.
+
+Command: `python3 scripts/mutate_common.py ~/scratch/adr26/s3/mut/s3mutants.json`.
+
+```
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors
+M1 nzB: E b − 1 structural for any b: 2 #guard failures, 0 other errors -> caught
+M2 nzB: no E b + 1 rule: 1 #guard failures, 0 other errors -> caught
+M3 logLinNZ: ≠ 0 for ≠ 1: 4 #guard failures, 0 other errors -> caught
+M5 inAB: any rational multiple: 1 #guard failures, 0 other errors -> caught
+M6 inAB: every rational in A: 1 #guard failures, 0 other errors -> caught
+M7 inPB: positive rationals in P: 1 #guard failures, 0 other errors -> caught
+M8 nzB: any rational nonzero: 2 #guard failures, 0 other errors -> caught
+M9 classify: no fromE class: 4 #guard failures, 0 other errors -> caught
+M10 classify: open conditions read as real-only: 4 #guard failures, 0 other errors -> caught
+M15 sideConds: e's conditions for G's: 4 #guard failures, 0 other errors -> caught
+M16 famOK: no θ independence: 1 #guard failures, 0 other errors -> caught
+M17 famOK: rational logs not checked for dependence: 2 #guard failures, 0 other errors -> caught
+M18 famOK: non-rational constant logs allowed: 1 #guard failures, 0 other errors -> caught
+M19 decideC: a constant log is always a new step: 3 #guard failures, 0 other errors -> caught
+M20 decideC: a constant exp is always a new step: 3 #guard failures, 0 other errors -> caught
+M21 decideC: no exp remainder: 1 #guard failures, 0 other errors -> caught
+M22 decideC: no log remainder: 1 #guard failures, 0 other errors -> caught
+M24 precs: one coarse precision: 2 #guard failures, 0 other errors -> caught
+M28 buildC: ADR 0008's visitOrder (no constant logs first): 3 #guard failures, 0 other errors -> caught
+M29 visitOrderC: tallest constant log first: 4 #guard failures, 0 other errors -> caught
+M30 visitOrderC: no exp reordering: 1 #guard failures, 0 other errors -> caught
+R7 famOK: no independence of the non-constant w: 0 #guard failures, 0 other errors -> survives (required by integrateC_nonvacuous: review M-3: KC6's model (ofFamilies) needs the w of the non-constant steps ℚ-independent for injectivity; buildC never produces two dependent non-constant steps on the corpus or the guards (it rewrites exp(2x) as (exp x)², log(x²) as 2·log x), so famOK's w check is reached only by a hand-built St (S3: discharged; with R7 applied and famOK_w removed, rho_inj, which KC6 uses, no longer proves))
+V1 integrateC: only the real-only conditions checked at the sample point (v1): 12 #guard failures, 1 other errors -> caught
+V2 integrateC: e's own conditions not checked: 1 #guard failures, 1 other errors -> caught
+V7 nzB: inverse needs a structural argument (v1; N-2): 1 #guard failures, 0 other errors -> caught
+M4 logLinNZ: no common denominator: 1 #guard failures, 0 other errors -> caught
+summary: 25 caught, 0 equivalent, 1 required by a statement, 0 unexplained survivors []
+exit 0
+```
+
+**25 caught, 0 equivalent, 1 required (R7: its debt discharged above), 0 unexplained; exit 0.** The tests catch every part-C mutant of the signed-off spec other than R7, now caught by KC6's proof.
+
+**Statement check (checklist item 14).**
+- `Test/Adr26Statements.lean` restates all 19 statements: I-a–I-h″, and KC1–KC8, with KC5 and KC7
+  pinned too.
+- Each is proved by the repository lemma, with `type_of% … := rfl` and `#same_binders`, on
+  ADR 0033's pattern.
+- Its negative control, `python3 scripts/test_adr26_statements.py`, printed `Adr26Statements
+  negative control passed (2 positive, 14 negative controls)`:
+  - weaker statements, among them T1's and T2's forbidden hypotheses;
+  - stronger, false statements;
+  - binder kinds.
+- **The change to the trust-base scripts (reported, as signed off):**
+  - `scripts/fullsuite.sh` gains the step `adr26 statements negative control`;
+  - `.github/workflows/ci.yml`'s statement step gains `scripts/test_adr26_statements.py`, with a
+    comment line.
+  - No logic changed.
+- **The self-tests required after a `ci.yml` change:**
+  - `test_ci_local.sh`, `test_docs_only.sh` and `test_preflight.sh`: all cases ok.
+  - `test_gate_merge.sh` failed 8 cases on its first run. Its preflight's `check_lemma_map.py`
+    failed because the lemma-map rows for the new statement file were not yet written.
+  - Re-run after adding them (RISCH-0026-1..3): `test_gate_merge: all cases ok`.
+
+**Axioms:**
+
+```
+'Risch.Const.structOK_sound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.Const.integrateC_sound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.Const.integrateC_real' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.Const.integrateC_sample' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.Const.integrateC_build' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.Const.integrateC_nonvacuous' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.Const.buildC_rep_order' depends on axioms: [propext, Classical.choice, Quot.sound]
+```
+
+### S4: the producer, the corpus record, README, lemma map (2026-11-17; same branch)
+
+**`scripts/const_frontend.py`** has three modes:
+- `produce RUBI_DIR` writes `corpus/const_entries.json`: `e`, Rubi's `G` and the sample point
+  `x₀`, all untrusted. They are identical to the inputs of the v2.1 runs (compared by script, all
+  11 entries).
+- `run --no-lock` puts each entry through `Risch.Const.integrateC`: interpreted `#eval`, no lock,
+  `nice 19`, 900 s, four at a time. It writes `corpus/CONST_RESULTS.md`, whose `integral` lines
+  state the answer as signed off, with `x₀` and `p` (re-review N-1).
+- `control` is the fail-closed negative control. It printed `const_frontend control passed (the
+  unknown function fails closed; ∫ 1/x answers integral)`.
+
+**The record (stop trigger T5 does not fire):** **8 `integral`, 1 refused, 2 undetermined (over
+900 s), 0 errors, of 11.** Each entry's answer and side-condition counts are those of "Corpus
+reach" (v2.1): the eight `integral` entries; R-exp-1234 refused (`a report on e + G`); R-exp-1063
+and R-exp-1239 over 900 s.
+
+**README:** a bullet for `integrateC` under "What is proved", stating the answer as "`e = G′`
+wherever `G`'s conditions hold, including the certified interval around `x₀`". The "Not covered"
+line names the exception.
+
+**Lemma map:** RISCH-0026-1 (S1), RISCH-0026-2 (KC1), RISCH-0026-3 (KC2–KC8), all `proved`.
+`check_lemma_map.py --text-only` printed `passed (246 proved rows, …, 464 signed-off statements)`.
 
 ## Follow-ups
 
