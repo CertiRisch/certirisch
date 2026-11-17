@@ -596,6 +596,7 @@ import Risch.GCInt5.Log
 import Risch.GCInt5.Sound
 import Risch.GCInt5.Emb
 import Risch.GCInt5.Canon
+import Risch.GCInt5.ResRead
 import Risch.NonVac.Algebraic
 import Risch.NonVac.Defs
 import Risch.NonVac.Ev
