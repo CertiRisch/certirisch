@@ -1829,4 +1829,383 @@ theorem stepImpl_int_lib (s : Step n) (hreg : IsRegularTower (T.snoc s)) (a : Lv
 
 end Refines2
 
+section Refines3
+
+variable {n : ℕ} (T : Tower n)
+
+theorem prdeOut_uncited {Q : Type} {M : ℕ} (x : Option (ParamRdeAns (Lvl n) M × List Q)) :
+    prdeOut x = match uncited x with | some a => .ans (some a) | none => .open_ := by
+  rcases x with _ | ⟨a, _ | _⟩ <;> rfl
+
+theorem ldOut_uncited {Q : Type} (x : Option (LogDerivAns (Lvl n) × List Q)) :
+    ldOut x = match uncited x with | some a => .ans (some a) | none => .open_ := by
+  rcases x with _ | ⟨a, _ | _⟩ <;> rfl
+
+theorem uncited_liftAns {X : Type} (s : Step n) (x : Option (X × List (PLDQ T))) :
+    uncited (liftAns T s x) = uncited x := by
+  rcases x with _ | ⟨a, _ | _⟩ <;> rfl
+
+/-- **The step's `prde` tree under `libS` cites exactly where the library does, and agrees with it
+otherwise** (obligation 5, through the cut lemmas). -/
+theorem paramT_lib (s : Step n) (hreg : IsRegularTower (T.snoc s)) (f : Lvl (n + 1)) {M : ℕ}
+    (g : Fin M → Lvl (n + 1)) :
+    uncited ((paramT.{u} T s f M g).eval (libS.{u} T)) = prdeLib (T.snoc s) f M g := by
+  have hreg' : IsRegularTower T := IsRegularTower.of_snoc hreg
+  let _ : Differential (Lvl n) := ⟨T.D⟩
+  rw [paramT_eval]
+  cases s with
+  | log u hu =>
+    simp only [paramB]
+    have hX : paramPrimX (T.D u / u) (liOf (Q := PLDQ T) T (libS.{u} T)) (ldOf (Q := PLDQ T) T (libS.{u} T))
+        (belowOf (Q := PLDQ T) T (libS.{u} T)) (ofL f) (fun i => ofL (g i)) =
+        cutO (paramPrimX (T.D u / u) (drvs combFam T).li (logDeriv3 combFam T) (drvs combFam T).param
+          (ofL f) (fun i => ofL (g i))) := by
+      rw [liOf_libS T hreg',
+        show ldOf (Q := PLDQ T) T (libS.{u} T) = fun α => cutO (logDeriv3 combFam T α) from
+          funext (ldOf_libS T hreg'),
+        show belowOf (Q := PLDQ T) T (libS.{u} T) =
+          fun g M rhs => cutO ((drvs combFam T).param g M rhs)
+          from funext fun g => funext fun M => funext fun rhs => belowOf_libS T hreg' g M rhs]
+      refine paramPrimX_cut _ _ _ _ (fun α η => ?_) _ _
+      obtain ⟨r, qs, hr, -⟩ := drvs_li_total combFam combFam_correct T hreg' α η
+      have hqs := drvs_li_nil T hreg' α η r qs hr
+      subst hqs
+      rw [hr]; rfl
+    exact ((uncited_liftAns T _ _).trans ((congrArg uncited hX).trans (uncited_cutO _))).trans
+      (prdeLib_log T u hu f g).symm
+  | exp b0 =>
+    simp only [paramB]
+    have hY : paramExpX (orcAt T (pldOf T (libS.{u} T))) T b0 (belowOf (Q := PLDQ T) T (libS.{u} T)) f g =
+        paramExpXE T b0 (combFam T) (fun g M rhs => cutO ((drvs combFam T).param g M rhs)) f g := by
+      rw [paramExpX_eq, orcAt_self,
+        paramExpXE_congr T b0 _ (combFam T) _ (fun α => .inl (pldOf_libS T b0 hreg α))]
+      congr 1
+      funext g M rhs
+      exact belowOf_libS T hreg' g M rhs
+    have hlib : prdeLib (T.snoc (.exp b0)) f M g =
+        uncited (paramExpXE T b0 (combFam T) (drvs combFam T).param f g) := by
+      unfold prdeLib
+      rw [show (drvs combFam (T.snoc (.exp b0))).param f M g =
+        paramExpXE T b0 (combFam T) (drvs combFam T).param f g from rfl]
+      rcases paramExpXE T b0 (combFam T) (drvs combFam T).param f g with _ | ⟨a, _ | ⟨q, l⟩⟩ <;> rfl
+    exact ((congrArg uncited hY).trans (paramExpXE_cut T b0 (combFam T) _ f g)).trans hlib.symm
+
+theorem stepImpl_prde_lib (s : Step n) (hreg : IsRegularTower (T.snoc s)) (g : Lvl (n + 1)) (M : ℕ)
+    (rhs : Fin M → Lvl (n + 1)) :
+    (stepImpl.{u} T s (.prde g M rhs)).eval (libS.{u} T) = libOut (T.snoc s) (.prde g M rhs) := by
+  have e : stepImpl.{u} T s (.prde g M rhs) = (paramT.{u} T s g M rhs).bind
+      fun r => .ret (prdeOut r) := by cases s <;> rfl
+  rw [e]
+  refine (Prog.eval_bind _ _ _).trans ?_
+  show prdeOut _ = _
+  rw [prdeOut_uncited, paramT_lib T s hreg]
+  simp only [libOut]
+  cases prdeLib (T.snoc s) g M rhs <;> rfl
+
+theorem stepImpl_rde_lib (s : Step n) (hreg : IsRegularTower (T.snoc s)) (c : Lvl (n + 1))
+    (hs : List (ℚ × Lvl (n + 1))) (g' : Lvl (n + 1)) :
+    (stepImpl.{u} T s (.rde c hs g')).eval (libS.{u} T) = libOut (T.snoc s) (.rde c hs g') := by
+  have e : stepImpl.{u} T s (.rde c hs g') =
+      (rdeFromParamProg (paramT.{u} T s) (rdeCoeff (T.snoc s) c hs) g').bind
+        fun r => .ret (rdeOut r) := by cases s <;> rfl
+  rw [e]
+  refine (Prog.eval_bind _ _ _).trans ?_
+  obtain ⟨a, ha, -⟩ := prdeLib_spec.{0} (T.snoc s) hreg (rdeCoeff (T.snoc s) c hs) 1 ![g']
+    (rdeCoeff_qlog _ c hs)
+  have h1 := paramT_lib T s hreg (rdeCoeff (T.snoc s) c hs) ![g']
+  rw [ha] at h1
+  show rdeOut _ = rdeOut (rdeFromParam (drvs combFam (T.snoc s)).param (rdeCoeff (T.snoc s) c hs) g')
+  rw [rdeFromParamProg, Prog.eval_bind, uncited_eq_some h1, rdeFromParam_eq_tail,
+    prdeLib_param _ ha]
+  rfl
+
+theorem stepImpl_ld_lib (s : Step n) (hreg : IsRegularTower (T.snoc s)) (α : Lvl (n + 1)) :
+    (stepImpl.{u} T s (.ld α)).eval (libS.{u} T) = libOut (T.snoc s) (.ld α) := by
+  have hreg' : IsRegularTower T := IsRegularTower.of_snoc hreg
+  cases s with
+  | log u hu =>
+    have e : stepImpl.{u} T (.log u hu) (.ld α) = (ldLogProg T u hu (fun {_} => askLdT T) α).bind
+        fun r => .ret (ldOut r) := rfl
+    rw [e]
+    refine (Prog.eval_bind _ _ _).trans ?_
+    show ldOut _ = _
+    rw [ldOut_uncited, ldLogProg_eval T u hu (fun {_} => askLdT T) (σ := libS.{u} T)
+      (ld := ldOf T (libS.{u} T)) (fun _ _ => rfl),
+      show ldOf (Q := PLDQ T) T (libS.{u} T) = ldOf (Q := PLDQ T) T (libStrat.{u} T) from
+        funext fun a => (ldOf_libS T hreg' a).trans (ldOf_libStrat T a).symm,
+      ← ldLogProg_eval T u hu (fun {_} => askLdT T) (σ := libStrat.{u} T)
+        (ld := ldOf T (libStrat.{u} T)) (fun _ _ => rfl), ldLogProg_lib]
+    simp only [libOut]
+    cases ldLib (T.snoc (.log u hu)) α <;> rfl
+  | exp b0 =>
+    have e : stepImpl.{u} T (.exp b0) (.ld α) = (ldExpProg T b0 (fun {_} => askPldT T) α).bind
+        fun r => .ret (ldOut r) := rfl
+    rw [e]
+    refine (Prog.eval_bind _ _ _).trans ?_
+    show ldOut _ = _
+    have hc : ldExpStep T b0 (pldOf T (libS.{u} T)) α = ldExpStep T b0 (combFam T) α := by
+      unfold ldExpStep
+      simp only [pldOf_libS T b0 hreg]
+    rw [ldOut_uncited, ldExpProg_eval T b0 (fun {_} => askPldT T) (askPldT_asksPld T _), hc,
+      show combFam T = pldOf T (libStrat.{u} T) from rfl,
+      ← ldExpProg_eval T b0 (fun {_} => askPldT T) (askPldT_asksPld T (libStrat.{u} T)),
+      ldExpProg_lib]
+    simp only [libOut]
+    cases ldLib (T.snoc (.exp b0)) α <;> rfl
+
+end Refines3
+
+section Refines4
+
+variable {n : ℕ} (T : Tower n)
+
+theorem libS_checked : Checked (libS.{u} T) := by
+  intro q a h
+  unfold libS at h
+  split at h
+  · rename_i a' ha
+    split_ifs at h with hc
+    · cases h; exact hc
+    · exact stratOf_checked _ q a h
+  · cases h
+  · exact stratOf_checked _ q a h
+
+theorem stepImpl_li_lib (s : Step n) (hreg : IsRegularTower (T.snoc s)) (α η : Lvl (n + 1)) :
+    (stepImpl.{u} T s (.li α η)).eval (libS.{u} T) = libOut (T.snoc s) (.li α η) := by
+  have hreg' : IsRegularTower T := IsRegularTower.of_snoc hreg
+  cases s with
+  | log u hu =>
+    by_cases hL : T.isLogB = true
+    · have e : stepImpl.{u} T (.log u hu) (.li α η) = .ret (libOut (T.snoc (.log u hu)) (.li α η)) := by
+        simp [stepImpl, hL]
+      rw [e]; rfl
+    · have e : stepImpl.{u} T (.log u hu) (.li α η) =
+          (liFromParamProg (paramT.{u} T (.log u hu) 0 2 ![α, -η])).bind fun r => .ret (liOut r) := by
+        simp [stepImpl, hL]; rfl
+      rw [e]
+      refine (Prog.eval_bind _ _ _).trans ?_
+      obtain ⟨a, ha, -⟩ := prdeLib_spec.{0} (T.snoc (.log u hu)) hreg 0 2 ![α, -η] (qlog_zero _)
+      have h1 := paramT_lib T (.log u hu) hreg 0 ![α, -η]
+      rw [ha] at h1
+      have hli : (drvs combFam (T.snoc (.log u hu))).li α η = liFromParam (some (a, [])) := by
+        show (if T.isLogB then _ else _) = _
+        rw [ite_eq_right hL]
+        exact congrArg liFromParam (prdeLib_param _ ha)
+      show liOut _ = liOut ((drvs combFam (T.snoc (.log u hu))).li α η)
+      rw [liFromParamProg_eval, uncited_eq_some h1, hli]
+  | exp b0 =>
+    let _ : Differential (Lvl n) := ⟨T.D⟩
+    let g2 : Fin 2 → Frac (Lvl n) := ![ofL α, -ofL η]
+    let cp := coreGProg (Q := PLDQ T) (fun {_} => askPrde T) .exp (T.D b0) 0 g2 (liReduceExp (T.D b0) g2)
+    have e : stepImpl.{u} T (.exp b0) (.li α η) =
+        (liFromParamProg (cp.bind fun r =>
+          .ret (liftAns (X := ParamRdeAns (Lvl (n + 1)) 2) T (.exp b0) r))).bind
+        fun r => .ret (liOut r) := rfl
+    -- the tree's coreG run is the library's, citations cut
+    have hX : cp.eval (libS.{u} T) = cutO (paramExpLI (T.D b0) (drvs combFam T).param g2) := by
+      rw [coreGProg_eval _ (askPrde_asksBelow T (libS.{u} T)),
+        show belowOf (Q := PLDQ T) T (libS.{u} T) =
+          fun g M rhs => cutO ((drvs combFam T).param g M rhs)
+          from funext fun g => funext fun M => funext fun rhs => belowOf_libS T hreg' g M rhs,
+        coreG_cut]
+      rfl
+    -- `libS` decides the tree (it is checked, and answers every `prde` the tree asks), so the cut
+    -- removes nothing
+    have hcg := coreGProg_good (Good := CoeffGood T) (σ := libS.{u} T) (fun {_} => askPrde T)
+      (askPrde_good (Q := PLDQ T) T (libS.{u} T)) .exp (T.D b0) 0 g2 (liReduceExp (T.D b0) g2)
+      (liReduceExp_ratio T b0 g2) (fun c hc j => qlog_const_exp T b0 hreg c hc j)
+    have hdec : DecisiveOn (libS.{u} T) (stepImpl.{u} T (.exp b0) (.li α η)) := by
+      rw [e]
+      intro q hq
+      rcases mem_path_bind hq with hq | hq
+      · rcases mem_path_bind hq with hq | hq
+        · rcases mem_path_bind hq with hq | hq
+          · have hgood := hcg q hq
+            have hprde : ∃ g M rhs, q = LQ.prde g M rhs := by
+              have := coreGProg_good (Good := fun q => ∃ g M rhs, q = LQ.prde g M rhs)
+                (σ := libS.{u} T) (Cb := fun _ => True) (fun {_} => askPrde T)
+                (fun {R} g M rhs k _ hk q hq => by
+                  rcases List.mem_cons.mp hq with rfl | hq
+                  · exact ⟨g, M, rhs, rfl⟩
+                  · exact hk q hq) .exp (T.D b0) 0 g2 (liReduceExp (T.D b0) g2)
+                (liReduceExp_ratio T b0 g2) (fun c hc j => trivial) q hq
+              exact this
+            obtain ⟨g, M, rhs, rfl⟩ := hprde
+            obtain ⟨a, ha, -⟩ := prdeLib_spec.{0} T hreg' g M rhs hgood
+            rw [libS_ans T hreg' (show libOut T (.prde g M rhs) = .ans (some a) by simp [libOut, ha])]
+            exact Option.some_ne_none _
+          · cases hq
+        · cases hq
+      · cases hq
+    have hdd := stepImpl_li_decides T (.exp b0) hreg α η trivial (fun _ _ h => by cases h)
+      (libS.{u} T) (libS_checked T) hdec
+    rw [e] at hdd ⊢
+    have hval : ((liFromParamProg (cp.bind fun r =>
+        Prog.ret (liftAns (X := ParamRdeAns (Lvl (n + 1)) 2) T (.exp b0) r))).bind
+          fun r => Prog.ret (liOut r)).eval (libS.{u} T) =
+        liOut (liFromParam (liftAns (X := ParamRdeAns (Lvl (n + 1)) 2) T (.exp b0)
+          (cutO (paramExpLI (T.D b0) (drvs combFam T).param g2)))) :=
+      (Prog.eval_bind _ _ _).trans (congrArg liOut ((liFromParamProg_eval _).trans
+        (congrArg liFromParam ((Prog.eval_bind _ _ _).trans (congrArg (liftAns T (.exp b0)) hX)))))
+    have hdd' : liOut (liFromParam (liftAns (X := ParamRdeAns (Lvl (n + 1)) 2) T (.exp b0)
+        (cutO (paramExpLI (T.D b0) (drvs combFam T).param g2)))) ≠ .open_ := by
+      intro ho
+      rcases hdd with ⟨a, ha, -⟩ | ha
+      · exact absurd (hval.symm.trans ha) (by rw [ho]; exact nofun)
+      · exact absurd (hval.symm.trans ha) (by rw [ho]; exact nofun)
+    refine hval.trans ?_
+    have hun : cutO (paramExpLI (T.D b0) (drvs combFam T).param g2) =
+        paramExpLI (T.D b0) (drvs combFam T).param g2 := by
+      revert hdd'
+      unfold cutO uncited
+      rcases paramExpLI (T.D b0) (drvs combFam T).param g2 with _ | ⟨x, _ | ⟨q, l⟩⟩
+      · intro h; exact absurd rfl h
+      · intro _; rfl
+      · intro h; exact absurd rfl h
+    refine (congrArg (fun x : Option (ParamRdeAns (Frac (Lvl n)) 2 × List (PLDQ T)) =>
+      liOut (Q := PLDQ (T.snoc (.exp b0))) (liFromParam (n := n + 1)
+        (liftAns (X := ParamRdeAns (Lvl (n + 1)) 2) T (.exp b0) x))) hun).trans ?_
+    show _ = liOut ((drvs combFam (T.snoc (.exp b0))).li α η)
+    rw [drvs_li_exp_eq]
+    have hg : (fun i => ofL (![α, -η] i)) = g2 := by funext i; fin_cases i <;> rfl
+    simp only [↓reduceIte, hg]
+    rfl
+
+end Refines4
+
+/-! ## P11a's RDE stages are insensitive to WHICH questions a lower `undecided` cites
+
+Under the library strategy, a lower `rdeE` question the library cites is passed through and read
+as `undecided []`, where the library's run sees `undecided qs`. Every stage treats the two alike:
+its answer is the same, or `undecided` in both. -/
+
+section Congr
+
+variable {K : Type} [Field K] [DecidableEq K] [Differential K] {A Q : Type}
+
+/-- Equal, or `undecided` on both sides (with any questions). -/
+def R3 (x y : Ans3 A Q) : Prop := x = y ∨ ∃ q q', x = .undecided q ∧ y = .undecided q'
+def RS (x y : SolOutU A Q) : Prop := x = y ∨ ∃ q q', x = .undecided q ∧ y = .undecided q'
+
+theorem R3.refl (x : Ans3 A Q) : R3 x x := .inl rfl
+theorem RS.refl (x : SolOutU A Q) : RS x x := .inl rfl
+
+theorem all_map_R3 {ι : Type} (c1 c2 : ι → Ans3 A Q) (h : ∀ i, R3 (c1 i) (c2 i)) :
+    ∀ xs : List ι, R3 (Ans3.all (xs.map c1)) (Ans3.all (xs.map c2))
+  | [] => .inl rfl
+  | i :: xs => by
+    have ih := all_map_R3 c1 c2 h xs
+    simp only [List.map_cons, Ans3.all]
+    rcases h i with he | ⟨q, q', h1, h2⟩
+    · rw [he]
+      rcases ih with he' | ⟨r, r', h1', h2'⟩
+      · rw [he']; exact .inl rfl
+      · rw [h1', h2']
+        rcases c2 i with _ | _ | _ <;> simp only [] <;> first | exact .inl rfl | exact .inr ⟨_, _, rfl, rfl⟩
+    · rw [h1, h2]
+      rcases ih with he' | ⟨r, r', h1', h2'⟩
+      · rw [he']
+        rcases Ans3.all (xs.map c2) with _ | _ | _ <;> simp only [] <;>
+          first | exact .inl rfl | exact .inr ⟨_, _, rfl, rfl⟩
+      · rw [h1', h2']; exact .inr ⟨_, _, rfl, rfl⟩
+
+theorem cancelExpLoopX_congr (η₀ b : K) (r1 r2 : K → K → Ans3 K Q) (h : ∀ x y, R3 (r1 x y) (r2 x y)) :
+    ∀ (fuel : ℕ) (c : Poly K) (m : ℤ) (acc : Poly K),
+      RS (cancelExpLoopX η₀ b r1 fuel c m acc) (cancelExpLoopX η₀ b r2 fuel c m acc)
+  | 0, _, _, _ => .inl rfl
+  | fuel + 1, c, m, acc => by
+    simp only [cancelExpLoopX]
+    split_ifs
+    · exact .inl rfl
+    · exact .inl rfl
+    · rcases h (b + (c.natDegree : K) * η₀) c.leadingCoeff with he | ⟨q, q', h1, h2⟩
+      · rw [he]
+        rcases r2 (b + (c.natDegree : K) * η₀) c.leadingCoeff with s | _ | _ <;> simp only []
+        · split_ifs
+          · exact cancelExpLoopX_congr η₀ b r1 r2 h fuel _ _ _
+          · exact .inl rfl
+        · exact .inl rfl
+        · exact .inl rfl
+      · rw [h1, h2]; exact .inr ⟨_, _, rfl, rfl⟩
+
+theorem cancelExpStageX_congr (ask : K → Q) (η₀ b : K) (ansb : ExpLogDerivAns K)
+    (i1 i2 : Ans3 (Poly K) Q) (hi : R3 i1 i2) (r1 r2 : K → K → Ans3 K Q)
+    (h : ∀ x y, R3 (r1 x y) (r2 x y)) (c : Poly K) (m : ℤ) :
+    RS (cancelExpStageX ask η₀ b ansb i1 r1 c m) (cancelExpStageX ask η₀ b ansb i2 r2 c m) := by
+  unfold cancelExpStageX
+  rcases ansb with ⟨s, z⟩ | _ | _ <;> simp only []
+  · split_ifs
+    · exact .inl rfl
+    · rcases hi with he | ⟨q, q', h1, h2⟩
+      · rw [he]; exact .inl rfl
+      · rw [h1, h2]; exact .inr ⟨_, _, rfl, rfl⟩
+  · exact cancelExpLoopX_congr η₀ b r1 r2 h _ c m 0
+  · rcases cancelExpLoopX_congr η₀ b r1 r2 h (c.natDegree + 2) c m 0 with he | ⟨q, q', h1, h2⟩
+    · rw [he]; exact .inl rfl
+    · rw [h1, h2]; exact .inr ⟨_, _, rfl, rfl⟩
+
+omit [Differential K] in
+theorem intExpX_congr (η₀ b : K) (m : ℤ) (z : K) (r1 r2 : K → K → Ans3 K Q)
+    (h : ∀ x y, R3 (r1 x y) (r2 x y)) (d1 d2 : K → Ans3 K Q) (hd : ∀ x, R3 (d1 x) (d2 x))
+    (c : Poly K) (k : ℤ) : R3 (intExpX η₀ b m z r1 d1 c k) (intExpX η₀ b m z r2 d2 c k) := by
+  unfold intExpX
+  simp only []
+  rcases all_map_R3
+      (fun i : ℕ => if c.coeff i = 0 then (Ans3.some 0 : Ans3 K Q) else
+        if ((i : ℤ) + m = 0) then d1 (z * c.coeff i) else r1 ((((i : ℤ) + m : ℤ) : K) * η₀) (z * c.coeff i))
+      (fun i : ℕ => if c.coeff i = 0 then (Ans3.some 0 : Ans3 K Q) else
+        if ((i : ℤ) + m = 0) then d2 (z * c.coeff i) else r2 ((((i : ℤ) + m : ℤ) : K) * η₀) (z * c.coeff i))
+      (fun i => by
+        split_ifs
+        · exact R3.refl _
+        · exact hd _
+        · exact h _ _) (List.range (c.natDegree + 1)) with he | ⟨q, q', h1, h2⟩
+  · rw [he]; exact .inl rfl
+  · rw [h1, h2]; exact .inr ⟨_, _, rfl, rfl⟩
+
+theorem cancelExpZeroX_congr (η₀ : K) (r1 r2 : K → K → Ans3 K Q) (h : ∀ x y, R3 (r1 x y) (r2 x y))
+    (d1 d2 : K → Ans3 K Q) (hd : ∀ x, R3 (d1 x) (d2 x)) (c : Poly K) (k : ℤ) :
+    RS (cancelExpZeroX η₀ r1 d1 c k) (cancelExpZeroX η₀ r2 d2 c k) := by
+  unfold cancelExpZeroX
+  split_ifs
+  · exact .inl rfl
+  · exact .inl rfl
+  · simp only []
+    rcases all_map_R3
+        (fun i : ℕ => if c.coeff i = 0 then (Ans3.some 0 : Ans3 K Q) else
+          if i = 0 then d1 (c.coeff 0) else r1 ((i : K) * η₀) (c.coeff i))
+        (fun i : ℕ => if c.coeff i = 0 then (Ans3.some 0 : Ans3 K Q) else
+          if i = 0 then d2 (c.coeff 0) else r2 ((i : K) * η₀) (c.coeff i))
+        (fun i => by
+          split_ifs
+          · exact R3.refl _
+          · exact hd _
+          · exact h _ _) (List.range (c.natDegree + 1)) with he | ⟨q, q', h1, h2⟩
+    · rw [he]; exact .inl rfl
+    · rw [h1, h2]; exact .inr ⟨_, _, rfl, rfl⟩
+
+theorem spdeLoop_congr (tp : Poly K) (t1 t2 : Poly K → Poly K → ℤ → SolOutU (Poly K) Q)
+    (h : ∀ b c m, RS (t1 b c m) (t2 b c m)) :
+    ∀ (fuel : ℕ) (a b c : Poly K) (m : ℤ),
+      RS (spdeLoop tp t1 fuel a b c m) (spdeLoop tp t2 fuel a b c m)
+  | 0, _, _, _, _ => .inl rfl
+  | fuel + 1, a, b, c, m => by
+    simp only [spdeLoop]
+    split_ifs
+    all_goals first
+      | exact .inl rfl
+      | exact h _ _ _
+      | (rcases spdeLoop_congr tp t1 t2 h fuel _ _ _ _ with he | ⟨q, q', h1, h2⟩
+         · rw [he]; exact .inl rfl
+         · rw [h1, h2]; exact .inr ⟨_, _, rfl, rfl⟩)
+
+omit [DecidableEq K] [Differential K] in
+theorem finishWith_congr (p : List Q) (x y : SolOutU (Poly K) Q) (h : RS x y) :
+    RS (finishWith p x) (finishWith p y) := by
+  rcases h with rfl | ⟨q, q', rfl, rfl⟩
+  · exact .inl rfl
+  · exact .inr ⟨_, _, rfl, rfl⟩
+
+end Congr
+
 end Risch.S1

@@ -620,7 +620,7 @@ implementation at M3:
 | **M0** | ADR 0034's build: D1–D10, D12, D13, S1–S10, S15–S20 into `Risch/Spec/`, **linter warnings cleaned** (about 59 in the draft), `Test/Spec*.lean` | 900–1,400 |
 | **M1** | E1–E3 into `Risch/Spec/Tower/`: D11, towers as levels, the classes; S21, S22 (S13 moved, §12.4); the E2c controls; E8, E9; sanity tests, including the "Pess holds" cases (§7.6) | 800–1,500 |
 | **M2** | the trees and `Refines` for the P11b bodies, **2.0–2.2× each body's existing spec** (table below; review L3); **`coreG` first** | 2,450–2,700 (stop above 2,700, cumulative) |
-| **M3** | `p11bLevel : P11bLevel`: `ImplSound`/`ImplExact`/`ImplDecides` per implementation from the existing step lemmas; `step_qlog` from the site lemmas; `refines` composed from M2; the end-to-end path test. **Amendment B (draft v2, §13.7):** the value-level `step_decides` for `prde` (and `ld`'s `no`), `step_qlog_coeff`, `base`'s `prde`/`ld` answers, `refines` at `prde`/`ld` | 1,100–2,100; **with amendment B 1,750–3,500** (stop above 3,500, cumulative: trigger 10; **raised to 5,500 by the lead, 2026-11-16, for amendment C's scope; to 7,400 on 2026-11-17, composition actuals ~2× estimates**) |
+| **M3** | `p11bLevel : P11bLevel`: `ImplSound`/`ImplExact`/`ImplDecides` per implementation from the existing step lemmas; `step_qlog` from the site lemmas; `refines` composed from M2; the end-to-end path test. **Amendment B (draft v2, §13.7):** the value-level `step_decides` for `prde` (and `ld`'s `no`), `step_qlog_coeff`, `base`'s `prde`/`ld` answers, `refines` at `prde`/`ld` | 1,100–2,100; **with amendment B 1,750–3,500** (stop above 3,500, cumulative: trigger 10; **raised to 5,500 by the lead, 2026-11-16, for amendment C's scope; to 7,400 on 2026-11-17, composition actuals ~2× estimates; to 7,550 for refines' final stretch**) |
 | **M4** | S23, S24, S26 (S25 is proved); S27 only if wanted | 900–1,800 |
 | **M5** | the corpus refinement run (§6) | 200–400 |
 | **total** | | **6,350–9,900** (ARCHITECTURE's S1 row: 5,000–10,000); **with amendment B 7,000–11,300** (§13.7) |
@@ -712,6 +712,9 @@ projection at the observed ratio, and does not continue without the lead's decis
     > composition work was underestimated; actuals ~2× estimates). (3) Record in ARCHITECTURE.md /
     > ADR 0034 §6.1 that later stages' estimates should apply this factor for composition proofs.
     > Then continue p11bLevel, stopping if a trigger fires again.
+
+    **Raised to 7,550 by the lead (2026-11-17)** (running total; reason: the final stretch of
+    `refines` and the end-to-end test, about 150 lines over §12.14's projection; §12.15).
 
 (v1's trigger 3, "§4.2 unresolved at M4", is withdrawn: §4.2 is deferred to S5/S6.)
 
@@ -1179,6 +1182,123 @@ So: **trigger 10 = 7,400, trigger 9 = 13,000** (running totals; recorded under �
 reason); M3's progress so far merged to `main` as a milestone through `gate_merge.sh`; the factor
 recorded for later stages in ADR 0034 §6.1 (and ARCHITECTURE.md's milestone table, on the spike
 branch); `p11bLevel` continues.
+
+### 12.14 M3: `p11bLevel`'s fields (2026-11-17)
+
+After the lead's decision (§12.13; trigger 10 = 7,400, trigger 9 = 13,000), `p11bLevel` continued in
+`Risch/Spec/Tower/P11bFields.lean` (2,211 lines) with a small change to `P11bLevel.lean` (M3's own
+code: `paramT`'s log tree and `li`'s exp tree now ask with the level below's cited questions and lift
+them, `liftAns`, exactly `drvs`'s shape, so P11b's specs and Invariance's per-tree lemmas apply).
+Commits `47c69b01`, `18ea8694`, `3302145a`, `c35bdff6`, `e08da0ed`, `1c17a8a9`, `c39564e4`; no
+`sorry`; every declaration checked depends on `[propext, Classical.choice, Quot.sound]` or a subset.
+
+**Proved (every class, every step type):**
+
+| field | statements | method |
+|---|---|---|
+| `step_exact`, `step_sound` | `stepImpl_exact`, `stepImpl_sound` (`stepImpl_int/li/rde_exact`) | `fillG`: σ's answers on `CoeffGood` questions, a true answer where σ passes a non-pessimistic one; its callbacks meet `LiSpec`/`LdSpec`/`BelowSpec`/`OracleCorrectAll` (via `orcAt`); `stepLogW_sound`, `stepExpR_sound` (RDE restricted to `i·Db₀`), `stepExpUProg_sound`, `liFromParam_spec`, `rdeFromParam_spec`, `paramPrimX_spec'`, `paramExpX_spec`, `paramExpLI_spec` |
+| `step_decides` | `stepImpl_decides` (`StepDecidesQ`, every class) | `prde`: obligation 1 (`paramT_decides`); `rde`, `li` (log): the library's uncited answer; `li` (exp): totality through `fillD` (total callbacks) and `paramExpLI_isSome`, no citation (`coreG_qs`), the solution through `fillG` in a universe-`u` model; `ld`: `ldLogStep/ldExpStep_ne_none`, the explicit `yes` check, obligation 2; `int`: `stepLogW_total`/`stepExpR_total`, undecided excluded (the callbacks cite nothing), `*_int_check` |
+| `step_qlog`, `step_qlog_coeff` | `stepImpl_qlogq` (under EVERY strategy, leaves included) | amendment B's generic path lemmas with `Good := QLogQ`; the leaves' `α` from `alphaSD_qlog`, `alphaDB_qlog`, `ldAlpha0_qlog` |
+| the `LevelImpl` | `p11bImpl : LevelImpl` | assembled from the above |
+
+**Trigger 8 did not fire:** only `prde`'s and `ld`'s `no` are canonical, and they come from the
+per-tree value lemmas (Invariance).
+
+**`refines`, partly done** (value-level, by induction on the tower: under the library oracle,
+`(implComp p11bImpl T q).eval (stratOf (oracleBelow T)) = libOut T q`; `libKind` then follows):
+- done: the library strategy one level down `libS` and its callbacks (`downOf = runUW`, using
+  `runUW_ne_undecided`, S26's argument; `liOf = drvs`'s li; `belowOf`/`ldOf` = the library's with
+  citations cut; `pldOf = combFam` at the asked leaves; the exp step's RDE at `i·Db₀`;
+  `runUW_eq_core` on P11a towers), one level of the composition (`implComp_snoc_eval`), and the
+  per-class step lemmas for `int` (every step type, P11a included), `prde`, `rde`, `ld`, `li` (exp:
+  `coreG_cut`, the cut removing nothing because `libS` is checked and decides the tree);
+- done: the kind-congruence of P11a's RDE stages (`cancelExpLoopX`, `cancelExpStageX`, `intExpX`,
+  `cancelExpZeroX`, `spdeLoop`, `finishWith`);
+- **not done:** `rdeE`/`dv` at a P11a exp step. There `libS` reads a lower `rdeE` the library cites
+  as `undecided []` where the library sees `undecided qs`; the stages treat both alike (the lemmas
+  above), but the congruence for `rdeExp`/`derivExp` themselves is not proved: unfolding `rdeExp`
+  in one goal timed out (200,000 heartbeats); it needs `rdeExp`'s tail restated (about 100–150
+  lines) or a higher heartbeat bound. Then: the induction, `ioutKind (libOut T q) = libKind T q`
+  per class, and the `refines` field.
+
+**Not done (M3 remaining):** `rdeE`/`dv` refines (above, 150–250 lines), the induction and the kinds
+(60–90), assembling `p11bLevel : P11bLevel` (20–30), the end-to-end path test
+`Test/SpecTowerP11b.lean` (100–150; not started, so no test times here).
+
+**Lines:** 2,226 added since `1534332b` (library; no tests). **M3 so far 4,776 + 2,226 = 7,002**
+(trigger 10: 7,400); **S1 so far 8,089 + 2,226 = 10,315** (trigger 9: 13,000). **Stopped on trigger
+10's projection:** the remaining work is 330–520 lines, so **M3 is projected at 7,332–7,522**, over
+7,400 from about the middle of the range; S1 at 10,645–10,835, under 13,000.
+
+### 12.15 The lead's decision at §12.14's stop (2026-11-17)
+
+§12.14 stopped on trigger 10's projection (M3 7,002 so far, 7,332–7,522 projected, limit 7,400).
+M3's progress to `1534332b` was merged to `main` through the gate (merge `f9677bc`, record
+`8ec4efa1`, passed in 36 min). The lead:
+
+> Trigger 10 raised to 7,550 (running total; reason: the final stretch of refines and the
+> end-to-end test, ~150 lines over the previous projection). For rdeExp/derivExp's congruence,
+> restate rdeExp's tail rather than raising the heartbeat bound. Then finish refines, the induction
+> and kinds, assemble p11bLevel, and write Test/SpecTowerP11b.lean. Before the milestone gate: a
+> full lake build with P11bFields, and the end-to-end test's time and peak memory measured. Stop
+> again if trigger 10 or 9 fires.
+
+So trigger 10 is **7,550** (§8); trigger 9 stays at 13,000.
+
+### 12.16 M3: `refines`, `p11bLevel`, the end-to-end test (2026-11-17)
+
+Following §12.15. Commits on `s1-build`: `315eb448`, `91955d88` (`Risch/Spec/Tower/P11bRefines.lean`,
+411 lines, and its import), `d6e762a8` (`Test/SpecTowerP11b.lean`, 96 lines).
+
+**Built and proved:**
+- **`rdeExp`'s tail restated** (as the lead asked, not a higher heartbeat bound): `rdeExpK` is
+  `rdeExp`'s head verbatim with its tail as a continuation, `rdeExpTail` the tail verbatim, and
+  `rdeExp_eq_K : rdeExp … = rdeExpK … (rdeExpTail …) …` holds by `rfl`. P11a's body in `Risch/Exp/`
+  is unchanged. The congruence over the lower answers (equal, or `undecided` on both sides whatever
+  a lower `undecided` cites) is then proved stage by stage: `rdeExpK_congr`, `rdeExpTail_congr`
+  (from §12.14's stage lemmas), `rdeExp_congr`, `derivExp_congr`.
+- **`refines` at `rdeE`/`dv`:** `rdeEOf_libS`, `dvOf_libS` (under `libS` the callbacks are P11a's
+  driver and derivative oracle up to the cited questions), `stepImpl_rdeE_lib`, `stepImpl_dv_lib`.
+- **The induction:** `implComp_lib`: on a regular tower, under the library oracle, every composed
+  tree's value is `libOut T q` (base by `rfl`; a step by `implComp_snoc_eval` and the per-class step
+  lemmas). **The kinds:** `ioutKind_libOut` (`libOut`'s kind is `libKind`'s; `li` via `drvs_li_nil`).
+- **`p11bLevel : P11bLevel`**, assembled: `p11bImpl` (§12.14) with `step_qlog`/`step_qlog_coeff` from
+  `stepImpl_qlogq` and `refines` from `implComp_lib` and `ioutKind_libOut`. **`#print axioms
+  p11bLevel`: `[propext, Classical.choice, Quot.sound]`**; likewise for the 13 other new declarations
+  checked, except `all_R3` (no axioms). No `sorry`.
+
+**The end-to-end path test** (`Test/SpecTowerP11b.lean`, CLAUDE.md checklist item 5): `spec
+p11bLevel` under the library oracle through E5f's test-local copy `specA` (`specA_eq : specA T f =
+specAnswer p11bLevel.toLevelImpl T f` by `rfl`), at `ℚ(x)(eˣ)` (`∫ x·eˣ` integral, `∫ eˣ/x` not
+elementary: the P11a exp step's `stepExpR` asking `rdeE` and `int` one level down), `ℚ(x)(log x)`
+(`∫ log x` integral, `∫ 1/log x`: `stepLogW` asking `li` and `int`) and `ℚ(x)(eˣ)(log x)` (`∫ log x`:
+a log step over the P11a exp level). Each answer's kind equals `risch`'s, and each certificate passes
+`checkTowerIntegral`. Near-honest negative control: a forged lower `rdeE` solution (`y = x` for
+`y′ + y = x`; honest `x − 1`) is rejected by `LChk`, and, consumed by the exp step's tree, gives a
+certificate that fails (the honest strategy's passes). Two flipped guards fail in a probe copy.
+**14.7 s, 3.28 GB peak RSS** (`lake env lean`; not a timing measurement).
+
+**Full build:** `nice -n 19 lake build`: exit 0, 4,610 jobs. Warnings in the new files: only Lean's
+module-system notice on `P11bFields.lean`'s import of `Mathlib.Algebra.Field.ULift` (as on other
+files importing Mathlib).
+
+**Lines:** 507 added (library 411, tests 96). **M3 = 7,002 + 507 = 7,509** (trigger 10: 7,550);
+**S1 = 10,315 + 507 = 10,822** (trigger 9: 13,000). No trigger fired. **M3 is complete.**
+
+**M3's actuals by piece against the estimates:**
+
+| piece | § | actual | estimate |
+|---|---|---|---|
+| other driver trees (`Drivers.lean` + tests) | 12.7 | 609 | 250–500 (§12.5.1) |
+| amendment B's obligations 3–4 (`Obligations.lean`) and 1, 2, 5 per tree (`Invariance.lean`) | 12.7–12.8 | 1,702 | 650–1,400 (§12.5.1) |
+| amendment C applied (classes, E4–E5g `Interface.lean`, tests) | 12.9 | 779 | 600 (§14.8) |
+| P11a's exp-level RDE trees (`RdeExp.lean` + tests) | 12.10 | 616 | 250–400 (§14.8) |
+| C-1, C-3, C-5 per tree (`RdeExpObl.lean`) | 12.11 | 651 | 400–750 (§14.8: C-1 0–50, C-3 300–500, part of C-2/C-4/C-5 100–200) |
+| `p11bLevel`: implementations, fields, `refines`, assembly, end-to-end test (`P11bLevel`, `P11bFields`, `P11bRefines`, `SpecTowerP11b`) | 12.12, 12.14, 12.16 | 3,152 | 1,200–2,400 (§12.5.1's original scope 1,100–2,100, plus amendment B's composition 100–300) |
+| **M3** | | **7,509** | 3,350–6,050 (sum of the rows); §8's figure with amendment B 1,750–3,500 |
+
+The composition (`p11bLevel`) ran at about 1.3–2.6× its estimate, the per-tree obligations at about
+1.2–2.6×, as §12.13's factor recorded.
 
 ## Appendix A: `Draft.lean`
 
