@@ -1,8 +1,9 @@
 # ADR 0038: G5 on superelliptic curves (the single-disc Theorem K′, with completeness)
 
-**Status:** draft v1 (2026-11-17), for the lead's review brief. Number reserved on `main`
-(`bbdc768b`, rule 14b). Branch `adr38-g5` (`~/scratch/wt-adr38`); draft files in `~/scratch/adr38/`.
-Nothing here is built; no repo file other than this ADR and `RESERVED.md` changes.
+**Status:** draft v2 (2026-11-17), after the independent review (`notes/reviews/2026-11-17-adr38.md`),
+for a targeted re-review. v1 was `0ac5c788`. Number reserved on `main` (`bbdc768b`, rule 14b).
+Branch `adr38-g5` (`~/scratch/wt-adr38`); draft files in `~/scratch/adr38/`. Nothing here is
+built; no repo file other than this ADR, its mutation spec and the review note changes.
 
 ## The lead's instruction (2026-11-17)
 
@@ -13,6 +14,21 @@ Nothing here is built; no repo file other than this ADR and `RESERVED.md` change
 > or stop triggers: p = 2, discs at infinity, branch points and of higher degree, genus ≥ 5, plane
 > models (a follow-up after a non-superelliptic prototype). Estimates with the 2× calibration for
 > composition proofs (ADR 0036's actuals). Full checklist; stop for my review brief.
+
+## The lead's decisions on the review (2026-11-17), and what v2 changed
+
+The decisions are quoted in full in the review note. What v2 changed, by finding:
+
+| finding | v2 |
+|---|---|
+| **H-1** (S11/S12 false: `checkPrin` reads orders only within `inp.s`'s witness precision) | **G5-S11 and G5-S12 are withdrawn** from the draft and from this sign-off. Completeness beyond G5-S10 is G5c's, whose scoping centres on witness precision (options (a) and (b), §Completeness). §Completeness is corrected. New stop trigger **T10**: "G5c, or the producer, needs place witnesses beyond `inp.s`'s precision". F-4 and L-2 are noted there. The reviewer's `RevPrec.lean` (`18·D` certified, `24·D` refused) is a permanent test |
+| **M-1** (no genuinely false control for check (i)) | The reviewer's R1 (sheet) and R2 (`x`-disc) torsion forgeries on `y² = x³ + 1` (`RevTests.lean`, on `prod/E31Data.lean`) are permanent tests, verbatim, and are now the statement-level controls for check (i) |
+| **M-2** (RF survives in a provenance body; RJ, RG; K1; no meaning mutants) | A guard with two answering primes (`prodTwo`: torsion `m = 6` at `p = 3`, `m = 18` at `p = 5`) catches RF. `RevRank.lean` (verbatim) catches RJ. RG is recorded as harmless for soundness and stricter, with its reason (no `ext`-fibre test: on `C_g5f` it would need `d = 3` at the flex). K1 is reclassified as equivalent via G5-S1 (`N = 1`). Five `prop_mutants` for G5-D8 (`.torsion c := True` among them), caught in proofs-on mode by the meaning pins (`rfl`) added to the tests. The reviewer's other mutants (D2r, D3r, K6r, RA–RE) join the spec |
+| **M-3** (the evidence misreports the prototype) | §Evidence and the Summary are restated: 127 distinct (curve, `p`) pairs; **only 36 at eligible primes** (`p ≡ 1 mod n`); **four single-disc cases fail the rank check**, one of them at a Weierstrass base point (`det M_4 = 0` over `ℚ`) |
+| **L-1** (S12 adds nothing; a fixed producer) | G5c is to state totality for a fixed (verified) producer, and to allow base points from `ext` (§Completeness) |
+| **L-2** (presentations of places already in `inp.s`) | noted in G5c's scoping, with H-1 |
+| **L-3** (argued control rows) | kept as argued at draft, marked so (as ADR 0027) |
+| **L-4** (P3 is the riskiest row; G5c's estimate) | **Open question 2 answered yes**: P3 (as P3a–P3c) and P4 are stated as Lean signatures in Appendix A (`inR_of_regular`, `order_on_branch`, `div_on_sheet0`, `lemmaS5`). G5c's estimate includes the precision extension (row C0) |
 
 ## Summary
 
@@ -53,30 +69,45 @@ Nothing here is built; no repo file other than this ADR and `RESERVED.md` change
     primes only (those dividing the determinant's numerator). Proof: Mathlib's
     `Nat.exists_prime_gt_modEq_one` and one `p`-integral inverse (its first `d` rows are the left
     inverse for every `d`). 500–1,000 lines.
-  - **G5-S11 (T19′) and G5-S12 (T21′), stage G5c:** certificate completeness at such a prime. It
-    needs Riemann's inequality over `ℚ` and `F_p`, the reduction homomorphism at every point of
-    `C̄` (branch points, `∞`, points of higher degree: exactly the discs the soundness avoids), and
-    `checkPrin`'s completeness. **10,500–21,000 lines; recommended deferred**, with its own scoping
-    (Open question 1).
+  - **Certificate completeness and totality (v1's G5-S11, G5-S12) are withdrawn** (review H-1):
+    they were false as stated. `checkPrin` reads orders only within the place witnesses'
+    precision (`ys.length`), and a certificate cannot re-witness a fibre already in `inp.s`. A
+    non-torsion certificate needs orders up to about `m·max|D(P)|`, and `m` is a multiple of
+    `ord(D̄)` in `Pic⁰(C̄)(F_p)`, about `p^g`. So **the binding obstacle to completeness is witness
+    precision, not flexes mod `p`**. Machine-checked: on `y² = x³ + 1` (witnesses of length 24),
+    `18·D = div(h³)` is certified and `24·D = div(h⁴)` is refused. **Stage G5c** (deferred, its own
+    scoping, stop trigger T9) centres on this: certificate-supplied precision extensions, or
+    re-witnessing `D`'s support (§Completeness). 12,000–24,000 lines with the extension.
   - **What completeness cannot give:** a rational non-branch, non-Weierstrass `A` may not exist
-    (Faltings: `C(ℚ)` is finite for `g ≥ 2`). Such inputs end in `noCertificate`, honestly
-    characterized (G5-S7).
+    (Faltings: `C(ℚ)` is finite for `g ≥ 2`), and a Weierstrass `A` can never certify classes whose
+    reduced `d` reaches its first non-gap (the prototype has one such case). Such inputs end in
+    `noCertificate`, honestly characterized (G5-S7).
 - **Evidence:**
-  - the prototype: 132 kernel cases on 235 curves, 157 controls, `FAILS = 0`;
-  - **the draft compiles** (definitions complete, 12 statements `sorry`);
-  - **95 `#guard`s pass** (`Tests.lean` on generated ADR 0029 data, 85 s, max RSS 4.31 GiB) on the
-    test curve `y³ = x⁴ − 7x³ + 1` at `p = 7`, whose base point `A = (0, 1)` is a **flex**. Among
-    them **the principal forgery** `Z − 3A = div(1 + 7g)` (every point in `A`'s disc, `μ` finite,
-    `checkPrin` passing) is refused **by the rank check alone**, and the same `D` passes the torsion
-    check;
-  - the shared mutation harness: **50 caught, 7 argued equivalent, 1 required (K1, structural), 0
-    unexplained survivors** (§8); four mutants were reached only after a search built new test curves.
+  - **the prototype** (as recomputed by the review, M-3): 127 distinct (curve, `p`) kernel cases.
+    Theorem K′ held in every case (no soundness failure), and every rank failure at `d = g` is at
+    a prime dividing `num(det M_g)` (or `det M_g = 0`): T20′'s mechanism. But **only 36 of the 127
+    are at primes this ADR allows** (`p ≡ 1 mod n`): 34 single-disc passing every check, 1
+    single-disc failing the rank check, 1 multi-disc. Most of the prototype's evidence is for the
+    general (`𝒪_r`) form of K′. **Four single-disc cases fail the rank check** (refusals, not
+    soundness failures); one, `y³ = x⁵ − 2x⁴ − x² + 1` at `p = 7`, has its base point `(0, 1)` at a
+    **Weierstrass point** (`det M_4 = 0` over `ℚ`): its class is uncertifiable with that base at
+    every prime;
+  - **the draft compiles** (definitions complete; 14 statements `sorry`: G5-S1–S10 and the stated
+    proof pieces P3a–P3c, P4);
+  - **116 `#guard`s pass** (`Tests.lean` on generated ADR 0029 data, 69 s, max RSS 4,541,344 kB) on the
+    test curve `y³ = x⁴ − 7x³ + 1` at `p = 7`, whose base point `A = (0, 1)` is a **flex**, on three
+    search curves, and on the reviewer's `y² = x³ + 1`. Among them: **the principal forgery**
+    `Z − 3A = div(1 + 7g)` (every point in `A`'s disc, `μ` finite, `checkPrin` passing), refused **by
+    the rank check alone** while the same `D` passes the torsion check; and the reviewer's **two
+    torsion forgeries for check (i)** (R1, R2), refused by check (i) alone;
+  - the shared mutation harness: run 5 on the v2 spec, 69 mutants: 61 caught, 8 argued equivalent (K1, K5, K7, G2, D1, B2, B5, RG), 0 required, 0 unexplained; the 5 meaning mutants of G5-D8 caught in proofs-on mode; exit 0 (§8).
 - **Corpus reach: none claimed** (no Lean entry point routes to ADR 0035's run or to `rischG5`).
   Of the corpus's 132 superelliptic entries refused for a nonzero finite residue, **40** have
   `gcd(n, deg f) = 1` (all genus 1, `y³ = quadratic`); 92 have `gcd ≠ 1` (several places at `∞`), out
   of this ADR's scope (Follow-up F-2).
-- **Plan:** G5a (soundness) 7,600–14,700 lines, G5b (T20′) 500–1,000, G5c (T19′, T21′; deferred)
-  10,500–21,000, composition rows already doubled (§Stages).
+- **Plan:** G5a (soundness) 7,600–14,700 lines, G5b (T20′) 500–1,000, G5c (completeness with the
+  precision extension; deferred, its own scoping) 12,000–24,000, composition rows already doubled
+  (§Stages).
 
 ## Context
 
@@ -236,15 +267,17 @@ point, no `∞` disc (only a degree count at `∞`) and no disc of degree `> 1` 
 | G5-D1 | `superF`, `supGenus`, `inScope5` | superelliptic recognition, genus, the run's scope | headline statements depend on them |
 | G5-D2 | `pInt`, `pZero`, `pUnit`, `polyInt`, `polyZero` | exact `p`-adic reading of rationals | checker |
 | G5-D3 | `GoodW`, `goodRed5` | eligible prime and good reduction | checker |
-| G5-D4 | `holoIdx`, `sget`, `sMul`, `shiftC`, `powSer`, `taylorRow`, `taylorM`, `leftInvP`, `detQ`, `nonWeier5` | the holomorphic basis, the Taylor matrix, check (ii); non-Weierstrass (G5-S10/S12's hypothesis) | checker; computed sub-data (rule 9c) |
+| G5-D4 | `holoIdx`, `sget`, `sMul`, `shiftC`, `powSer`, `taylorRow`, `taylorM`, `leftInvP`, `detQ`, `nonWeier5` | the holomorphic basis, the Taylor matrix, check (ii); non-Weierstrass (G5-S10's hypothesis) | checker; computed sub-data (rule 9c) |
 | G5-D5 | `powMod`, `nilP`, `inDisc`, `ratPt` | check (i) | checker |
 | G5-D6 | `TorInput5`, `KCert5`, `TCert5`, `extS`, `extD`, `scaleM`, `degE`, `xMults`, `discAll`, `notDA`, `baseOK`, `checkK5`, `checkTor5`, `discRank5` | the certificates and checks | certificate language |
 | G5-D7 | `Bounds5`, `G5Refuse`, `G5Result`, `Prod5`, **`stepG5`, `searchG5`, `rischG5`** | the run; **provenance bodies** | rule 9c (which prime and certificate are cited) |
 | G5-D8 | `G5Result.Holds` | the meaning | headline |
 
-No proof-side definition is signed off: the statements use only the checks above and ADR 0029/0035's
-signed-off `Divisor`, `PrincipalRel`, `wdivFun`, `PessTorsion`. The proof's internal objects (sheets,
-`ψ`, the tiny-Abel discs) stay internal (as ADR 0027 K1b's `𝒪₂`).
+No proof-side definition is signed off: the headline statements use only the checks above and ADR
+0029/0035's signed-off `Divisor`, `PrincipalRel`, `wdivFun`, `PessTorsion`. The helpers of the stated
+proof pieces (`qpPoly`, `InR`, `sheetExp`, `shiftQp`, `IntPS`, `baseW`; v2, Appendix A) are
+proof-side: they state P3a–P3c and P4 for review, and no headline statement uses them. The tiny-Abel
+discs stay internal (as ADR 0027 K1b's `𝒪₂`).
 
 ## Statements for sign-off (Appendix A)
 
@@ -260,8 +293,18 @@ signed-off `Divisor`, `PrincipalRel`, `wdivFun`, `PessTorsion`. The proof's inte
 | G5-S8 | `checkK5_nonvacuous` | some input and certificate pass `checkK5` | G5a |
 | G5-S9 | `checkTor5_nonvacuous` | some input and certificate pass `checkTor5` | G5a |
 | G5-S10 | `exists_good_prime5` | **T20′**: `A` non-Weierstrass ⇒ arbitrarily large eligible primes with full rank for every `d ≤ g` | G5b |
-| G5-S11 | `certificate_complete5` | **T19′**: at such a prime, a certificate of the right kind exists | G5c (deferred) |
-| G5-S12 | `rischG5_total` | **T21′**: with such an `A`, some producer and bound make the run answer | G5c (deferred) |
+| ~~G5-S11~~ | ~~`certificate_complete5`~~ | **withdrawn in v2** (review H-1: false as stated, witness precision) | G5c, re-scoped |
+| ~~G5-S12~~ | ~~`rischG5_total`~~ | **withdrawn in v2** (H-1; and L-1: `∃ prod` adds nothing, G5c states totality for a fixed producer) | G5c, re-scoped |
+
+**Proof pieces of G5-S1 stated now** (v2; Open question 2 answered yes; review L-4). Statements of
+G5a, signed off with it (stop trigger T1 covers a change); their helpers are proof-side.
+
+| # | name | statement (informal) | piece |
+|---|---|---|---|
+| P3a | `inR_of_regular` | on `yⁿ = f`, `f` squarefree (a Bézout pair), an element of `FF C` regular at every finite place is `Σ_{k<n} b_k(x)·yᵏ` with `b_k ∈ ℚ[x]` (`InR`) | P3 |
+| P3b | `order_on_branch` | for a checked unramified place `v` with a `ℚ_p`-point `z₀` at `(x_A, η)`, `η` a unit, and the branch `Y` with `Y(0) = η`: for `z ∈ R`, `ord_v z ≥ k` iff `z`'s expansion on `Y` vanishes to order `k` | P3 |
+| P3c | `div_on_sheet0` | for a place passing `inDisc p x_A y_A`, `z ∈ R` with `p`-integral coordinates and `ord_v z ≥ k`: the place's monic `x`-norm at `x_A + t`, to the power `k`, divides `z`'s sheet-0 expansion in `ℤ_p⟦t⟧` | P3 |
+| P4 | `lemmaS5` | **Lemma S′**: under the disc checks (not the rank), `div φ = N·X` ⇒ for some `c₀ ∈ ℚˣ`, `(x − x_A)^{Nd}·φ/c₀ ∈ R` with `p`-integral coordinates `b`, `b₀ ≡ (x − x_A)^{Nd}`, `b_k ≡ 0` for `k ≥ 1` (mod `p`) | P4 |
 
 **Proof sketches** (*our reading*).
 - **S1:** §The mathematics, steps 1–7. `checkSupp` (in `discRank5`) makes `wdivFun` meaningful;
@@ -283,8 +326,18 @@ signed-off `Divisor`, `PrincipalRel`, `wdivFun`, `PessTorsion`. The proof's inte
   `ℤ_(p)` (`Matrix.nonsing_inv_mul`); `L_d := ` the first `d` rows of `M_g⁻¹` is `p`-integral and
   `L_d · M_d = I_d` exactly (`M_d` = the first `d` columns), so `leftInvP` passes for every `d ≤ g`.
   `goodRed5`: `s·f + t·f′ = 1` with `p`-integral data.
-- **S11 (deferred):** §Completeness.
-- **S12 (deferred):** S10 and S11; the producer returning S11's certificate at S10's prime.
+- **P3a:** the affine curve `yⁿ = f` is smooth when `f` is squarefree (a common zero of `n·yⁿ⁻¹` and
+  `f′` has `y = 0`, so `f = f′ = 0`, excluded by the Bézout pair), so `ℚ[x][y]/(yⁿ − f)` is
+  integrally closed and equals ADR 0029's `OC C`. An element regular at every finite place lies in
+  `OC C` (a Dedekind domain is the intersection of its localizations at height-one primes).
+- **P3b:** `t = x − x_A` is a uniformizer at the non-branch point `(x_A, η)`; `PlaceIs` gives an
+  expansion of `FF C` with `w`'s data, which composed with `z₀` is the branch expansion `y ↦ Y(t)`
+  (Hensel uniqueness of the branch with `Y(0) = η`); `e = 1` makes orders agree.
+- **P3c:** `inDisc` puts every `ℂ_p`-point of `v` in the open disc on sheet 0 (P8); P3b at each of
+  them (over a finite extension) gives a zero of order `≥ k` of the sheet-0 expansion at each root
+  of `π̂(x_A + t)`, a distinguished polynomial; Weierstrass division in `𝒪⟦t⟧` (Mathlib's
+  `PowerSeries.exists_isWeierstrassFactorization`), descended to `ℤ_p` by uniqueness.
+- **P4:** §The mathematics, steps 2–4, from P3a–P3c, P1, P2.
 
 ## Completeness (the lead: "scoped as carefully as the soundness")
 
@@ -298,25 +351,74 @@ signed-off `Divisor`, `PrincipalRel`, `wdivFun`, `PessTorsion`. The proof's inte
   quartic (`n = 3`, `deg f = 4`, or `n = 4`, `deg f = 3`) they agree; in genus 4 the determinant is the
   right notion (the prototype's `wdata` ties it to `ℓ(dĀ)` by Riemann–Roch numerically).
 - **Does not give a certificate.** At such a prime, a certificate also needs `X = red(m·D)` to lie in
-  `A`'s disc (check (i)), i.e. T19′.
+  `A`'s disc (check (i)), and `checkPrin` must be able to read `m·D − X`'s orders (below).
 - **Does not apply** when `A` is Weierstrass over `ℚ` (e.g. the test curve's flex `A`). There
   `d ≥` the first non-gap fails at every prime; the run can still succeed for classes with small `d`
-  (the test's `2P − 2A`), but no completeness is claimed.
+  (the test's `2P − 2A`), but no completeness is claimed. The prototype has a genus-4 case of this
+  kind (`y³ = x⁵ − 2x⁴ − x² + 1`, `A = (0, 1)`, `det M_4 = 0`; review M-3): its class `red(31(P − A))`
+  lies entirely in `A`'s disc and is uncertifiable with base `A` at every prime.
+- **T20′ is not the binding obstacle** (review H-1): witness precision is.
 
-### What T19′ (G5-S11) needs (stage G5c, deferred)
+### Why v1's T19′ and T21′ were false: witness precision (review H-1)
+
+- **The mechanism.** ADR 0029's `finBand`/`ordFin` read a function's order at a place only below the
+  witness's truncation (`oδ < T`, `lo + e ≤ N`, the numerator's order `< N`, `N = w.ys.length`). A
+  `KCert5` may add fibres (`ext`), but it cannot re-witness a fibre already in `inp.s`: `checkSupp`
+  refuses a duplicate `π`. The function `a` with `m·D′ = X + (a)` has order `m·D(P)` at each place of
+  `D`'s support (and at the sister places of its fibre, through the denominator).
+- **Consequence.** A non-torsion certificate exists only at primes where `m·max|D(P)|` stays below
+  `inp.s`'s precision (about 24 in the test data), but `m` is a multiple of `ord(D̄)` in
+  `Pic⁰(C̄)(F_p)`, about `p^g` (up to 132 in the prototype). So v1's G5-S11 ("eligible `p`, full rank
+  ⇒ a certificate exists") failed for non-torsion `D` at almost every such prime, C4's "`checkPrin`
+  is complete" held only relative to the precision, and G5-S12 failed whenever no prime had a small
+  enough `m`. The practical reach of non-torsion certificates is "lucky" primes, like `p = 7` on
+  `C_g5f`, where `P ≡ A`.
+- **Machine-checked** (the reviewer's `RevPrec.lean`, now a permanent test): on `y² = x³ + 1`
+  (witnesses of length 24), `D = (2, 3) − (0, 1)`: `checkTor5 iE6 ⟨18, [], PC_h3⟩` passes and
+  `checkTor5 iE6 ⟨24, [], PC_h4⟩` is refused, although `24·D = div(h⁴)` is principal.
+- **v2 withdraws G5-S11 and G5-S12** from the draft and from this sign-off.
+
+### G5c: completeness, deferred, re-scoped around witness precision
+
+G5c starts only after its own scoping report and the lead's decision (stop trigger T9). The scoping
+must **centre on witness precision**, choosing between (a certificate-language change either way,
+for sign-off):
+
+- **(a) certificate-supplied precision extensions:** the certificate supplies, for listed places, a
+  longer `ys`, checked by `checkPlace` and checked to agree with the base witness's prefix, so it is
+  the same place (ADR 0029 S8/S9 uniqueness);
+- **(b) re-witnessing `D`'s support:** G5 re-witnesses `D` on its own support, with a stated
+  `wdivFun` equality between the two witnessed divisors.
+
+Also in G5c's scope:
+
+- **L-2 (presentations of places already in `inp.s`).** `nilP` depends on the witness's generator
+  (`μ` monic and `p`-integral, `α` and `ys₀` in `ℤ_(p)[z]/(μ)`). For new places of `E` a good
+  presentation always exists (`z = x_P`; `y_P ∈ ℚ(x_P)` because every conjugate is on sheet 0; Hensel
+  uniqueness in `ℤ_p[z]/(μ)` gives `y_P ∈ ℤ_(p)[x_P]`). A place of `E` already in `inp.s` keeps
+  `inp.s`'s presentation: option (a) or (b) must also allow a re-presentation.
+- **F-4 (the producer)** is affected the same way: it must emit precision extensions (or the
+  re-witnessed support) as well as `m`, `red_A(m·D)` and the `PCert`.
+- **L-1 (a fixed producer).** v1's `∃ prod b` form added nothing beyond S10 + S11 (the producer can
+  be an oracle) and cannot discharge item 13's `ImplDecides` for the producer the integrator will
+  use. G5c states totality **for a fixed (verified) producer**. It should also allow the base point
+  to come from `ext` (`KCert5` already allows it), so a non-Weierstrass rational point outside
+  `inp.s` serves.
+- **The mathematical pieces** of v1's T19′ remain (table below), with the precision extension added.
 
 | piece | content | lines (guess) |
 |---|---|---|
+| C0 | **the precision extension** (option (a) or (b)): its check, the prefix/`wdivFun` agreement lemma, `checkPrin`'s soundness and completeness on the extended witnesses; the producer's side (F-4) is untrusted | 1,500–3,000 |
 | C1 | Riemann's inequality over `ℚ` (`ℓ(D) ≥ deg D − g + 1`) for superelliptic curves, so `red_A(m·D)` exists (ADR 0029 proves uniqueness, D-S8, not existence) | 1,500–3,000 |
 | C2 | the reduction homomorphism: `m·D̄ = 0` in `Pic⁰(C̄)` ⇒ `X̄ ∼ 0`. Specialization of principal divisors at **every** point of `C̄`, including branch points, `∞` and points of degree `> 1` (`𝒪_r`): the discs the soundness avoids. ADR 0027's K6 needed 6,350 lines for the hyperelliptic analogue | 5,000–10,000 |
 | C3 | `Pic⁰(C̄)(F_p)` finite (an `m` exists): pigeonhole on reduced representatives along `Ā` over `F_p` (Riemann's inequality over `F_p`) | 1,000–2,000 |
-| C4 | `ℓ(dĀ) = 1` from full rank (the residue pairing on `C̄`, step 5's argument in characteristic `p`), so `X̄ ∼ 0` gives `Ē = dĀ`; `p`-integral place witnesses for `E` exist; `checkPrin` is complete (a `PCert` exists for every principal relation) | 2,000–4,000 |
-| C5 | assembly (composition, ×2) | 1,000–2,000 |
-| **total** | | **10,500–21,000** |
+| C4 | `ℓ(dĀ) = 1` from full rank (the residue pairing on `C̄`, step 5's argument in characteristic `p`), so `X̄ ∼ 0` gives `Ē = dĀ`; `p`-integral presentations for `E`'s places (L-2); `checkPrin` complete **relative to C0's extended witnesses** | 2,000–4,000 |
+| C5 | assembly, totality for a fixed producer (composition, ×2) | 1,000–2,000 |
+| **total** | | **12,000–24,000** |
 
-**Recommendation:** build G5a (soundness) and G5b (T20′) first, merge at that milestone, and scope
-G5c separately (its own report, as ADR 0027's K6 plan). Without G5c the run is sound, its refusal is
-characterized (G5-S7), and T20′ shows the rank check is not the obstacle.
+**Recommendation (unchanged in substance):** build G5a (soundness) and G5b (T20′) first, merge at
+that milestone, and scope G5c separately. Without G5c the run is sound, its refusal is characterized
+(G5-S7), and T20′ shows the rank check is not the obstacle; witness precision is.
 
 ### What no completeness theorem can give in this design
 
@@ -326,17 +428,23 @@ characterized (G5-S7), and T20′ shows the rank check is not the obstacle.
   rational non-branch point of small height (`|num| ≤ 30`, `den < 8`); 6 (two curves,
   `y³ = 27x² + 4`, `y³ = 27x² − 54x + 52`) have none in that box. A base point over a number field
   (split at `p`) is Follow-up F-3.
+- **A Weierstrass base point** (over `ℚ`) cannot certify classes whose reduced `d` reaches its first
+  non-gap; another base point is needed (from `ext` too, L-1).
 - **Torsion `D` is answered** whenever a principal certificate for some `m·D` is produced; the run
-  does not search for `m` itself (the producer does).
+  does not search for `m` itself (the producer does). The same precision bound applies to torsion
+  certificates (`RevPrec.lean`: `m = 24` refused).
 
 ## Statement-level controls
+
+Rows marked "argued" have no machine-checked control; that is accepted at draft, as in ADR 0027
+(review L-3).
 
 | statement | hypothesis | control (the statement without it is false) |
 |---|---|---|
 | S1, S3 | check (ii) (`leftInvP`) | **the principal forgery**: `Z − 3A = div(1 + 7g)` on `C_g5f`, `p = 7`: every other conjunct passes (guarded one by one), `checkK5` refuses (guard), `checkTor5` accepts it (guard); mutant K10 accepts it |
 | S1, S3 | `E ≠ d·A` (`notDA`) | `E = A`, `D = 0`: `X = 0` is principal; only `notDA` refuses (guard; mutant K8) |
 | S1, S3 | `d ≥ 1` | `E = 0`: `X = 0` principal (guard; mutant K7) |
-| S1, S3 | check (i) (`discAll`/`inDisc`) | **argued, partly machine-checked.** Over `ℚ`, `ℓ(dA) ≤ ℓ(dĀ)`, so with the rank passing no `N = 1` counterexample exists: (i) matters for `N ≥ 2`. A torsion `X = E − dA` with `E` off the disc (orders prime to `p` reduce injectively, so they are never in the kernel) would pass (ii) for small `d`. Machine-checked: `P′ − 2A` (`P′ = (7, ζ)`, off `A`'s sheet) passes `checkPrin` and the rank and is refused by (i) alone (guards; mutant K6); whether it is torsion is not known |
+| S1, S3 | check (i) (`discAll`/`inDisc`) | **machine-checked, genuinely false** (the reviewer's R1, R2; v2, M-1). On `y² = x³ + 1` (`E(ℚ) ≅ ℤ/6`) at `p = 7`: **R1 (sheet)** `D = (0, −1) − (0, 1)`, torsion (`3D = div((y+1)/(y−1))`, `checkTor5` passes), `E = (0, −1)`: every `checkK5` conjunct but the disc check passes, and inside `inDisc` only the sheet half refuses. **R2 (`x`-disc)** `D = (2, 3) − (0, 1)`, torsion (`6D` principal, `checkTor5` passes): every conjunct but check (i) passes. Both refused at every `p ≤ 100` and through the run (`noCertificate`). Dropping (i) (K6r), its sheet half (D3r) or its `x` half (D2r) gives a false `nonTorsion` on a torsion `D`. As predicted, they need `N ≥ 2` (6 and 3): over `ℚ`, `ℓ(dA) ≤ ℓ(dĀ)`, so with the rank passing no `N = 1` counterexample exists. Also: `P′ − 2A` on `C_g5f` (off `A`'s sheet) passes `checkPrin` and the rank and is refused by (i) alone (guards; mutant K6); its torsion status is not known |
 | S1 | `p ≠ 2` | argued: Silverman Application VII.3.5 (`E₁(ℚ₂)` has 2-torsion); T1 fails at `p = 2` (ADR 0027's TC4) |
 | S1 | good reduction (`f̄` squarefree, `lc f` a unit) | argued: ADR 0027's TC3 (torsion with the disc pattern at a singular point, `p = 3`); here `13 ∣ disc f` and `goodRed5 13` fails (guard) |
 | S1 | `y_A` a `p`-unit (non-branch) | argued: at a branch point the sheets coincide mod `p`; step 3's per-sheet count fails. `baseOK` refuses the genuine rational place `(1, 7)` on `C_g5q` at `p = 7` (guard; mutant B4); in `checkK5` the Taylor matrix's `1/y_A` entries are not `p`-integral (guard), so `leftInvP` refuses too |
@@ -347,15 +455,37 @@ characterized (G5-S7), and T20′ shows the rank check is not the obstacle.
 
 ## Evidence
 
-- **The prototype** (`spike-g5proto`, `5d7ca425`): §0 of its report. 132 kernel cases (119 single-disc,
-  all passing every check; 13 multi-disc, where the rank check fails), 157 controls, `FAILS = 0`.
-- **The draft** (Appendix A): `lake env lean ~/scratch/adr38/Draft.lean` compiles; 12 `sorry`
-  warnings (the statements), no error.
-- **The tests** (Appendix B; data `prod/G5Data.lean`, generated by ADR 0029's producer with one added
-  curves, `prod/prod.py --g5 …`): **95 `#guard`s pass**, 84.5 s, max RSS 4,516,396 kB (4.31 GiB).
-  Four curves: `C_g5f` (the main one), `C_g5fk` (`C_g5f` with the fibre `x² − x + 7`), `C_g5q`
-  (`y² = x⁴ − 5x³ − 25x² + 77x + 1`, `gcd(2, 4) = 2`) and `C_g5x` (`y³ = 49x² + 7`); the last three
-  were found by the survivor searches (§8).
+- **The prototype** (`spike-g5proto`, `5d7ca425`), **as recomputed by the review** (M-3;
+  `~/scratch/review-adr38/py/t20check2.py`: Taylor matrices by `sympy.series`, ranks over `F_p`,
+  `det M_g` over `ℚ`, on every kernel case of `out_family.txt`, `out_super.txt`, `out_super2.txt`).
+  v1 repeated the prototype report's "132 kernel cases: 119 single-disc, all passing every check; 13
+  multi-disc, where the rank check fails". **That was wrong in two ways:**
+  - **Four single-disc kernel cases fail the rank check:** `y⁴ = x³ + 14x + 1` at `p = 7`;
+    `y³ = x⁵ − 2x⁴ + x³ − x² + x + 1` at `p = 5`; `y³ = x⁵ − x³ − x² − x + 1` at `p = 5`;
+    `y³ = x⁵ − 2x⁴ − x² + 1` at `p = 7`. These are refusals, not soundness failures. The last has
+    `det M_4 = 0` over `ℚ`: `A = (0, 1)` is a Weierstrass point, and its kernel element
+    `red(31(P − A))` lies entirely in `A`'s disc and is uncertifiable with base `A` at every prime.
+  - **Only 36 of the 127 distinct (curve, `p`) pairs are at primes this ADR allows**
+    (`p ≡ 1 mod n`): 34 single-disc passing every check, 1 single-disc failing the rank check, 1
+    multi-disc. Only 1 of the 9 Picard multi-disc cases is eligible (`y³ = x⁴ − 2x³ − 2x² + x + 1`,
+    `p = 7`, `det = −7/9`); the other 8 are at `p = 5 ≢ 1 (mod 3)`. So most of the prototype's
+    evidence is for the general (`𝒪_r`) form of K′, not for this ADR's eligible primes.
+  - **What stands:** the review's rank agrees with the prototype's in every case; no case
+    contradicts Theorem K′; and every rank failure at `d = g` is at a prime dividing `num(det M_g)`
+    (or `det M_g = 0`), T20′'s mechanism. (The prototype's 132 against 127 is a deduplication
+    difference: `out_super2` repeats some curves.)
+- **The draft** (Appendix A): `lake env lean ~/scratch/adr38/Draft.lean` compiles; 14 `sorry`
+  warnings (G5-S1–S10, P3a–P3c, P4), no error.
+- **The tests** (Appendix B; data `prod/G5Data*.lean`, generated by ADR 0029's producer with added
+  curves, `prod/prod.py --g5 …`, and the reviewer's `prod/E31Data.lean`): **116 `#guard`s pass**,
+  69 s, max RSS 4,541,344 kB (4.33 GiB). Five curves: `C_g5f` (the main one), `C_g5fk` (`C_g5f` with the
+  fibre `x² − x + 7`), `C_g5q` (`y² = x⁴ − 5x³ − 25x² + 77x + 1`, `gcd(2, 4) = 2`), `C_g5x`
+  (`y³ = 49x² + 7`), found by v1's survivor searches (§8), and the reviewer's `C_e31` (`y² = x³ + 1`).
+  - **The review's tests (v2, verbatim):** R1 and R2 (check (i)'s genuine controls), `RevRank`
+    (a rank-deficient `3 × 4` Taylor matrix with a diagonal-only `L`, refused), `RevPrec` (the
+    precision bound: `18·D` certified, `24·D` refused).
+  - **v2's own:** the run with two answering primes (`prodTwo`, cites the first); the meaning pins
+    (each case of `G5Result.Holds`, by `rfl`).
   - **Honest:** `P − A`, `2P − 2A`, `P − A` with `m = 2`, `A − P` (base point `P`), `P − A` with the
     third fibre supplied as `ext`; the torsion certificate for `Z − 3A`; the run on each.
   - **Forgeries and controls:** the principal forgery; `3P − 3A` at the flex (honest, refused: the
@@ -424,16 +554,18 @@ No sub-problem is cited: the answers carry certificates, and the refusals carry 
 
 ### 4. No unstated signatures
 
-Every stage has stated lemmas (S1–S12). The proof pieces P1–P8 of S1 are proof-internal; their
-statements are fixed at build (they involve no signed-off definition). **Open for the review:**
-whether P3 (the bridge) and P4 (Lemma S′) should be stated now as Lean signatures, as ADR 0027 did
-for T7/T8 (Open question 2).
+Every stage has stated lemmas (S1–S10). **P3 (the bridge) and P4 (Lemma S′) are stated now as Lean
+signatures** (P3a–P3c, P4; Appendix A; Open question 2 answered yes by the lead, review L-4). The
+remaining pieces (P1, P2, P5–P8) are proof-internal; their statements are fixed at build (they
+involve no signed-off definition and are each an instance of a library pattern: `exists_branch_gen`,
+tiny Abel's `hres`, `discOf_hyp`, `kernel_core`).
 
 ### 5. Path coverage
 
 `rischG5`: `inScope5` → `searchG5` → `stepG5` → (`checkK5` | `checkTor5` | none) → answer or
 `noCertificate`. Every branch is a stated statement's case (S6, S7). End-to-end path tests: the run on
-`iPA` (non-torsion), `iZ` (torsion), and refusals (guards). **Not through ADR 0035's run**: see item 6.
+`iPA` (non-torsion), `iZ` (torsion), refusals, R1/R2 through the run (`noCertificate`), and a producer
+answering at two primes (`prodTwo`: the run cites the first; guards). **Not through ADR 0035's run**: see item 6.
 
 ### 6. Stand-ins
 
@@ -457,40 +589,158 @@ for T7/T8 (Open question 2).
 | the padded `D` on the extended support differs from `D` | `checkK5_sound`, `checkTor5_sound` |
 | the meaning vacuous (no input passes) | `checkK5_nonvacuous`, `checkTor5_nonvacuous` |
 | "never stuck on flexes" false | `exists_good_prime5` |
-| the run stuck at a good prime | `certificate_complete5`, `rischG5_total` (G5c, deferred) |
+| `ψ = (x − x_A)^{Nd}·φ` not in `R` (step 2) | `inR_of_regular` |
+| a sheet's `t`-order not the place's order (step 3, sheets `r ≠ 0` and `A`) | `order_on_branch` |
+| `E`'s zeros not a factor `W` of the sheet-0 expansion over `ℤ_p` (step 3) | `div_on_sheet0` |
+| `φ̄` not constant (Lemma S′, step 4) | `lemmaS5` |
 
-`check_failure_sites.py` output: §Commands run.
+Not a row in v2: "the run stuck at a good prime" (v1's `certificate_complete5`, `rischG5_total`,
+withdrawn by H-1). No statement of this ADR excludes it; it is G5c's (§Completeness).
+
+`python3 scripts/check_failure_sites.py <this ADR> --section "7. Failure-site" --draft ~/scratch/adr38/Draft.lean` (v2):
+
+```
+ok   row a false `nonTorsion`: `X` principal up to a multiple: kprime5, checkK5_sound
+ok   row `X` not linearly equivalent to `m·D`: checkK5_sound, prin_sound
+ok   row a point of `E` outside `A`'s disc or on another sheet: kprime5, discRank5, discAll
+ok   row `A` a branch point, at `∞`, or of higher degree: kprime5, baseOK
+ok   row a bad or even prime: kprime5, goodRed5
+ok   row rank deficiency (a Weierstrass `Ā`): kprime5, leftInvP
+ok   row a false `torsion`: checkTor5_sound
+ok   row both answers on one `D`: checkK5_checkTor5
+ok   row a run answer not from a passing certificate: rischG5_src, rischG5_sound
+ok   row the padded `D` on the extended support differs from `D`: checkK5_sound, checkTor5_sound
+ok   row the meaning vacuous (no input passes): checkK5_nonvacuous, checkTor5_nonvacuous
+ok   row "never stuck on flexes" false: exists_good_prime5
+ok   row `ψ = (x − x_A)^{Nd}·φ` not in `R` (step 2): inR_of_regular
+ok   row a sheet's `t`-order not the place's order (step 3, sheets `r ≠ 0` and `A`): order_on_branch
+ok   row `E`'s zeros not a factor `W` of the sheet-0 expansion over `ℤ_p` (step 3): div_on_sheet0
+ok   row `φ̄` not constant (Lemma S′, step 4): lemmaS5
+failure-site check passed (16 rows, draft /home/claude/scratch/adr38/Draft.lean)
+exit 0
+```
 
 ### 8. Mutation table (the shared harness)
 
-**Spec:** `~/scratch/adr38/mutants_final.json` (copied to `notes/decisions/0038-mutants.json`): 58
-mutants of `Draft.lean`, tests `prod/G5Data*.lean` + `Tests.lean`. Three runs of
-`python3 scripts/mutate_common.py <spec> --root ~/scratch/wt-adr38`:
+**Spec (v2):** `~/scratch/adr38/mutants_v2.json` (copied to `notes/decisions/0038-mutants.json`): 69
+mutants of `Draft.lean` (v1's 58 and the reviewer's D2r, D3r, K6r, RA–RE, RF, RG, RJ) and 5
+`prop_mutants` of the meaning G5-D8; tests `prod/G5Data*.lean`, `prod/E31Data.lean`, `Tests.lean`.
+Command: `nice -n 19 python3 scripts/mutate_common.py <spec> --root ~/scratch/wt-adr38` (no gate
+lock: a correctness run, no timing).
 
-| run | tests | result | exit |
+| run | spec | tests | result | exit |
+|---|---|---|---|---|
+| 1 (`mutate.log`) | v1 (58 mutants) | 72 guards | 38 caught, 20 unexplained survivors | 1 |
+| 2 (`mutate2.log`) | v1, 7 equivalent and 5 required recorded | 85 guards | 46 caught, 7 equivalent, 5 required, 0 unexplained | 0 |
+| 3 (`mutate_t.log`) | v1, the 5 required only, after the survivor searches | 95 guards | K2, K4, B3, B4 caught; K1 survives | 1 (K1 not listed in that targeted spec) |
+| **4** (`mutate4.log`, the lead: a single exit-0 record of v1) | v1 final (`mutants_final.json`) | 95 guards | **51 caught, 6 equivalent, 1 required (K1), 0 unexplained** | **0** |
+| **5** (`mutate5.log`, v2) | **v2** (`mutants_v2.json`) | 116 guards | **61 caught, 8 equivalent, 0 required, 0 unexplained; meaning mutants P1–P5 5 caught (proofs on)** | **0** |
+
+**Run 4 against runs 1–3 combined:** H1 (`n·i + n + 1 ≤ j·d` → `n·i + n ≤ j·d`), argued equivalent in
+v1, is **caught** in run 4. The guard that catches it is the K2 search curve's: `C_g5q` has
+`gcd(2, 4) = 2`, and its test calls `taylorM` directly (every `checkK5` conjunct but the gcd passes),
+where the two bounds differ. Inside `checkK5` v1's argument still holds (the gcd conjunct comes first),
+so the listing was not wrong, only weaker than the evidence: a caught mutant counts as caught.
+
+**Run 5, the v2 record.** Command (in `~/scratch/wt-adr38`, nice 19, no lock):
+`python3 scripts/mutate_common.py ~/scratch/adr38/mutants_v2.json --root ~/scratch/wt-adr38`. Printed table and exit code, verbatim:
+
+```
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors
+K1 m>=1: 0 #guard failures, 0 other errors -> survives (equivalent: m ≥ 1 (equivalent via G5-S1, review M-2): with m = 0, checkPrin says X = E − d·A is principal, and every other conjunct is discRank5; G5-S1 at N = 1 says no such certificate exists, so the mutant accepts nothing the original refuses unless Theorem K′ is false. Reaching it would be a counterexample to G5-S1; S3's proof does not use m ≥ 1)
+K2 gcd: 1 #guard failures, 0 other errors -> caught
+K3 goodRed: 2 #guard failures, 0 other errors -> caught
+K4 baseOK: 1 #guard failures, 0 other errors -> caught
+K5 checkMults E: 0 #guard failures, 0 other errors -> survives (equivalent: checkPrin (a later conjunct of checkK5) checks checkMults s' (xMults c.E c.A d); xMults only modifies one entry in place, so it has E's shape, and checkMults s' E holds iff checkMults s' (xMults E A d))
+K6 discAll: 7 #guard failures, 0 other errors -> caught
+K7 1<=d: 0 #guard failures, 0 other errors -> survives (equivalent: with discAll (every multiplicity of E ≥ 0) and notDA (some listed place has positive multiplicity), degE ≥ the degree of that place's μ, which is ≥ 1 because checkPrin's checkSupp checks every listed μ irreducible (IrrCert))
+K8 notDA: 1 #guard failures, 0 other errors -> caught
+K9 checkPrin: 1 #guard failures, 0 other errors -> caught
+K10 rank: 5 #guard failures, 0 other errors -> caught
+K11 rank d-1: 7 #guard failures, 0 other errors -> caught
+K12 X=E-(d-1)A: 7 #guard failures, 0 other errors -> caught
+K13 m·D -> D: 1 #guard failures, 0 other errors -> caught
+T1 tor m>=1: 1 #guard failures, 0 other errors -> caught
+T2 tor target 0 -> D: 10 #guard failures, 0 other errors -> caught
+G1 prime: 1 #guard failures, 0 other errors -> caught
+G2 p!=2: 0 #guard failures, 0 other errors -> survives (equivalent: goodRed5 is only reached with n = inp.C.n where superF requires C.Valid (n ≥ 2), and 2 % n = 1 never holds for n ≥ 2, so p % n == 1 already excludes p = 2 (exists_good_prime5 has hf : superF C = some f too))
+G3 p%n: 1 #guard failures, 0 other errors -> caught
+G4 f int: 1 #guard failures, 0 other errors -> caught
+G5 s,t int: 1 #guard failures, 0 other errors -> caught
+G6 lc unit: 1 #guard failures, 0 other errors -> caught
+G7 Bezout: 2 #guard failures, 0 other errors -> caught
+D1 e=1: 0 #guard failures, 0 other errors -> survives (equivalent: on yⁿ = f a finite place is ramified only over a root of f, where checkFibre's expansion forces ys₀ ≡ 0 (mod μ); then ys₀ − y_A ≡ −y_A, a p-unit by baseOK, is not nilpotent, so inDisc fails without the e = 1 conjunct)
+D2 x in disc: 1 #guard failures, 0 other errors -> caught
+D3 sheet: 5 #guard failures, 0 other errors -> caught
+N1 monic: 1 #guard failures, 0 other errors -> caught
+N2 mu int: 1 #guard failures, 0 other errors -> caught
+N3 a int: 1 #guard failures, 0 other errors -> caught
+N4 power deg-1: 16 #guard failures, 0 other errors -> caught
+A1 E>=0: 1 #guard failures, 0 other errors -> caught
+A2 E inf 0: 1 #guard failures, 0 other errors -> caught
+A3 mult 0 skip: 6 #guard failures, 0 other errors -> caught
+B1 rational: 2 #guard failures, 0 other errors -> caught
+B2 A e=1: 0 #guard failures, 0 other errors -> survives (equivalent: as D1: a ramified finite rational place has y_A = ys₀ = 0, refused by baseOK's pUnit p y_A)
+B3 xA int: 1 #guard failures, 0 other errors -> caught
+B4 yA unit: 1 #guard failures, 0 other errors -> caught
+B5 bounds: 0 #guard failures, 0 other errors -> survives (equivalent: an out-of-range index gives the default PlaceW, whose μ is 0 (natDegree 0), refused by baseOK's deg μ = 1 conjunct)
+L1 L int: 1 #guard failures, 0 other errors -> caught
+L2 M int: 1 #guard failures, 0 other errors -> caught
+L3 L rows: 1 #guard failures, 0 other errors -> caught
+L4 identity: 8 #guard failures, 0 other errors -> caught
+H1 holo bound: 1 #guard failures, 0 other errors -> caught
+H2 powSer sign: 4 #guard failures, 0 other errors -> caught
+H3 exponent -j/n: 5 #guard failures, 0 other errors -> caught
+H4 shift: 2 #guard failures, 0 other errors -> caught
+W1 nonWeier: 1 #guard failures, 0 other errors -> caught
+E1 degE weight: 1 #guard failures, 0 other errors -> caught
+E2 notDA A: 2 #guard failures, 0 other errors -> caught
+E3 extD pad: 1 #guard failures, 0 other errors -> caught
+E4 extS: 1 #guard failures, 0 other errors -> caught
+S1 inScope g<=4: 2 #guard failures, 0 other errors -> caught
+S2 inScope gcd: 2 #guard failures, 0 other errors -> caught
+S3 superF low: 1 #guard failures, 0 other errors -> caught
+R1 step prime: 1 #guard failures, 0 other errors -> caught
+R2 step K: 3 #guard failures, 0 other errors -> caught
+R3 step T: 1 #guard failures, 0 other errors -> caught
+R4 scope: 1 #guard failures, 0 other errors -> caught
+R5 maxP: 1 #guard failures, 0 other errors -> caught
+D3r inDisc sheet half dropped: 5 #guard failures, 0 other errors -> caught
+D2r inDisc x half dropped: 1 #guard failures, 0 other errors -> caught
+K6r discAll disc dropped: 6 #guard failures, 0 other errors -> caught
+RA ratPt root sign: 1 #guard failures, 0 other errors -> caught
+RB xMults sign: 14 #guard failures, 0 other errors -> caught
+RC notDA 0 < to 0 ≤: 2 #guard failures, 0 other errors -> caught
+RD taylorRow yA^-1 to yA: 1 #guard failures, 0 other errors -> caught
+RE nilP nilpotency to integrality: 11 #guard failures, 0 other errors -> caught
+RF searchG5 first to last prime: 1 #guard failures, 0 other errors -> caught
+RG checkK5 degree on inp.s: 0 #guard failures, 0 other errors -> survives (equivalent: d on inp.s instead of s′ (harmless for soundness, stricter; review M-2): degE inp.s E ≤ degE s′ E (E ≥ 0 by discAll; zip truncates to inp.s). If the mutant accepts and deg D = 0, checkPrin forces deg(E − d′A) = m·deg D = 0, so d′ = deg E = d and the original accepts the same certificate; if deg D ≠ 0, PessTorsion holds anyway (principal divisors have degree 0). It can only refuse honest certificates with E on an ext fibre; no test has one (on C_g5f such an E has d = 3 at the flex, where the rank fails, and P ≡ A mod 7))
+RJ leftInvP diagonal only: 1 #guard failures, 0 other errors -> caught
+summary: 61 caught, 8 equivalent, 0 required by a statement, 0 unexplained survivors []
+BASE (proofs on): 0 #guard failures, 0 other errors
+P1 torsion c := True: 0 #guard failures, 1 other errors -> caught (proofs on)
+P2 nonTorsion := True: 0 #guard failures, 1 other errors -> caught (proofs on)
+P3 refused := False: 0 #guard failures, 1 other errors -> caught (proofs on)
+P4 torsion: the multiple c.m dropped: 0 #guard failures, 1 other errors -> caught (proofs on)
+P5 nonTorsion negated: 0 #guard failures, 1 other errors -> caught (proofs on)
+proofs-on summary: 5 caught, 0 listed survivors, 0 unexplained survivors []
+exit 0
+```
+
+Against run 4: K2, K4, B3 and B4 stay caught (by the survivor-search guards, as in run 4); H1 is still in the equivalent listing and is caught, as in run 4 (a caught mutant counts as caught); K1 moves from required to equivalent via G5-S1 (M-2), so `required` is empty; the reviewer's mutants are all caught except RG (equivalent, reason in the log line); RF is caught by the `prodTwo` guard and RJ by RevRank's control.
+
+**Reclassified in v2 (review M-2):**
+
+| mutant | v1 | v2 | reason |
 |---|---|---|---|
-| 1 (`mutate.log`) | 72 guards | 38 caught, 20 unexplained survivors | 1 |
-| 2 (`mutate2.log`, after adding tests for 8 survivors and recording 7 equivalent, 5 required) | 85 guards | **46 caught, 7 equivalent, 5 required, 0 unexplained** | 0 |
-| 3 (`mutate_t.log`, the 5 required ones only, after the survivor searches) | 95 guards | K2, K4, B3, B4 **caught**; K1 survives | 1 (K1 not listed in that targeted spec) |
+| K1 (`m ≥ 1` dropped) | required by `checkK5_sound` (structural) | **equivalent via G5-S1** | with `m = 0`, `checkPrin` says `X` is principal and the rest is `discRank5`; G5-S1 at `N = 1` says no such certificate exists. S3's proof does not use `m ≥ 1`, so rule 7's build debt ("remove it and the proof fails") could not be met. Reaching K1 would be a counterexample to G5-S1 |
+| RG (`d` on `inp.s` instead of `s′`) | — (the review's) | **equivalent: harmless for soundness, stricter** | `degE inp.s E ≤ degE s′ E` (`E ≥ 0`). If the mutant accepts and `deg D = 0`, `checkPrin` forces `deg(E − d′A) = 0`, so `d′ = d` and the original accepts the same certificate; if `deg D ≠ 0`, `PessTorsion` holds anyway. It can only refuse honest certificates with `E` on an `ext` fibre. No such test: on `C_g5f` one needs `d = 3` at the flex (the rank fails), and `P ≡ A (mod 7)` |
 
-**Combined (run 2 + run 3): 50 caught, 7 argued equivalent, 1 required by a statement (K1,
-structural), 0 unexplained survivors.** The final spec lists K1 as the only `required` entry.
+**Caught by v2's new tests:** RF (the two-prime run, `prodTwo`), RJ (`RevRank`), D2r, D3r, K6r (R1,
+R2: a false `nonTorsion` on a torsion `D`), and the meaning mutants P1–P5 (proofs on, by the meaning
+pins).
 
-**Caught (50):** K2–K4, K6, K8–K13, T1, T2, G1, G3–G7, D2, D3, N1–N4, A1–A3, B1, B3, B4, L1–L4, H2–H4,
-W1, E1–E4, S1–S3, R1–R5.
-
-**The survivor searches (the lead, 2026-11-17).** Each of the five "required" survivors of run 2 was
-searched for an input that changes a check's outcome:
-
-| mutant | search | result | kind |
-|---|---|---|---|
-| K2 (`gcd(n, deg f) = 1` dropped) | the family `y² = x⁴ + a x³ − (65 + 8a)x² + (112 + 7a)x + 1` (rational points `(0, ±1)`, `(7, ±1)`, `(1, ±7)`), `a ∈ [−6, 6]`, for `f̄` squarefree mod 7 | `a = −5`: `C_g5q`; `P − A` passes every conjunct but the gcd | **reached; caught** |
-| K4 (`baseOK` dropped) | places of degree `> 1` whose witness makes `ratPt` read a point in a disc that holds a listed place: `C_g5f` with the fibre `x² − x + 7` (a `ℚ_7`-point `≡ (0, 1)`); generator `w = y − 1`, so `r = −μ₀/μ₁ = 16807/633 ≡ 0` | `C_g5fk`: base `qa6` (degree 6), `E = A`; every conjunct but `baseOK` passes | **reached; caught** |
-| B3 (`pInt p x_A` dropped) | a rational place with `x_A ∉ ℤ_(7)`, `y_A` a 7-unit | `y³ = 49x² + 7`, `(1/7, 2)` (`C_g5x`, `checkSupp` passes): only `pInt x_A` refuses at `baseOK` | **reached at `baseOK`; caught**. In `checkK5` it cannot change the outcome (`goodRed5` makes `f` integral with a unit leading coefficient, so `v(f(x_A)) < 0` and `y_A` is not a unit): structural there |
-| B4 (`pUnit p y_A` weakened to `pInt`) | a rational place with `7 ∣ y_A ≠ 0` | `C_g5q`'s `(1, 7)`: only the unit conjunct refuses at `baseOK` | **reached at `baseOK`; caught**. In `checkK5` structural (row `(0, n−1)` of the Taylor matrix is `y_A^{−(n−1)}`, not `p`-integral, guarded) |
-| K1 (`m ≥ 1` dropped) | none possible | with `m = 0`, `checkPrin` says `X` is principal; a certificate passing the rest would contradict G5-S1 itself (N = 1) | **required (structural)**, by `checkK5_sound` |
-
-**Argued equivalent (7):**
+**Argued equivalent (v1's, checked by the review):**
 
 | mutant | reason |
 |---|---|
@@ -500,10 +750,21 @@ searched for an input that changes a check's outcome:
 | D1 (`e = 1` in `inDisc`) | a ramified finite place lies over a root of `f`, where `ys₀ ≡ 0`; `ys₀ − y_A ≡ −y_A` (a unit) is not nilpotent |
 | B2 (`e = 1` in `baseOK`) | as D1: then `y_A = 0`, refused by `pUnit` |
 | B5 (index bounds) | an out-of-range index gives the default witness (`μ = 0`), refused by `deg μ = 1` |
-| H1 (`n·i + n + 1 ≤ j·d` → `n·i + n ≤ j·d`) | `n(i + 1) = j·d` is impossible for `gcd(n, d) = 1`, `j < n`; every caller has the gcd |
+| H1 (`n·i + n + 1 ≤ j·d` → `n·i + n ≤ j·d`) | listed; **caught** since run 4 (above) |
 
-Each `equivalent` and `required` listing is a debt for the build: remove the conjunct and confirm
-that the named statement's proof (or the argued reason) fails, and record it here.
+**v1's survivor searches (the lead, 2026-11-17)**, which reached four of v1's five "required"
+survivors:
+
+| mutant | search | result | kind |
+|---|---|---|---|
+| K2 (`gcd(n, deg f) = 1` dropped) | the family `y² = x⁴ + a x³ − (65 + 8a)x² + (112 + 7a)x + 1` (rational points `(0, ±1)`, `(7, ±1)`, `(1, ±7)`), `a ∈ [−6, 6]`, for `f̄` squarefree mod 7 | `a = −5`: `C_g5q`; `P − A` passes every conjunct but the gcd | **reached; caught** |
+| K4 (`baseOK` dropped) | places of degree `> 1` whose witness makes `ratPt` read a point in a disc that holds a listed place: `C_g5f` with the fibre `x² − x + 7`; generator `w = y − 1`, so `r = −μ₀/μ₁ = 16807/633 ≡ 0` | `C_g5fk`: base `qa6` (degree 6), `E = A`; every conjunct but `baseOK` passes | **reached; caught** |
+| B3 (`pInt p x_A` dropped) | a rational place with `x_A ∉ ℤ_(7)`, `y_A` a 7-unit | `y³ = 49x² + 7`, `(1/7, 2)` (`C_g5x`): only `pInt x_A` refuses at `baseOK` | **reached at `baseOK`; caught**. In `checkK5` structural (`v(f(x_A)) < 0`, so `y_A` is not a unit; the review agrees) |
+| B4 (`pUnit p y_A` weakened to `pInt`) | a rational place with `7 ∣ y_A ≠ 0` | `C_g5q`'s `(1, 7)`: only the unit conjunct refuses at `baseOK` | **reached at `baseOK`; caught**. In `checkK5` structural (row `(0, n−1)` is `y_A^{−(n−1)}`; for `y_A = 0`, `M = 0`; the review agrees) |
+| K1 (`m ≥ 1` dropped) | none possible | reaching it contradicts G5-S1 | **v2: equivalent via G5-S1** (above) |
+
+Each `equivalent` listing is a debt for the build: remove the conjunct and confirm that the argued
+reason holds (for K1: that S3's proof goes through without `m ≥ 1`), and record it here.
 
 
 ### 9. Corpus reach
@@ -528,6 +789,9 @@ No routing change.
 | control | why it is near an honest certificate |
 |---|---|
 | the principal forgery `cZ` | every conjunct but the rank passes (guarded separately: `checkPrin`, `discAll`, `notDA`, `degE = 3`, `baseOK`) |
+| **R1** (review): `E = (0, −1)` on a **torsion** `D` (`y² = x³ + 1`) | every `checkK5` conjunct but the disc check passes (guarded); inside `inDisc` the `x` half passes, the sheet half refuses; `checkTor5` certifies `3D` |
+| **R2** (review): `E = (2, 3)` on a **torsion** `D` | every conjunct but check (i) passes (guarded); `checkTor5` certifies `6D`; refused at every `p ≤ 100` |
+| `RevRank` (review): a diagonal-only `L` on a rank-deficient `3 × 4` Taylor matrix | `L·M` has the identity's diagonal |
 | `E` off the sheet (`P′ − 2A`) | `checkPrin` and the rank pass (guarded) |
 | `E = A` | `degE = 1` passes; only `notDA` refuses (guarded) |
 | a negative multiplicity with `d = 1` | `checkPrin` passes (guarded) |
@@ -542,15 +806,17 @@ No routing change.
   question's implementation. **Its negative answer is checkable** (`KCert5`, re-checked by `checkK5`),
   and S3 gives `Pess`: `ImplSound` holds by S3's statement (`checkK5_sound`). No producer determines a
   negative.
-- **`ImplExact`/`ImplDecides`:** owed only with a completeness claim, i.e. at G5c (S11, S12). G5a/G5b
-  make none about the run (S10 is about primes).
+- **`ImplExact`/`ImplDecides`:** owed only with a completeness claim, i.e. at G5c, **for the fixed
+  producer the integrator will use** (review L-1; v1's `∃ prod` form could not discharge it).
+  G5a/G5b make none about the run (S10 is about primes).
 - **`PessFaithful` controls** (ADR 0035 §13: "belong to G5's ADR"): `Pess` holds at `P − A` on `C_g5f`
   (S8's certificate, through S3) and fails at `Z − 3A` (S9's, through S4); both guarded.
 
 ### 14. Statement check in CI
 
 At G5a's merge, `Test/Adr38Statements.lean` and its negative-control script join `fullsuite.sh` and
-`ci.yml`'s trust-base self-tests step in the same merge.
+`ci.yml`'s trust-base self-tests step in the same merge. It pins G5-S1–S10, P3a–P3c, P4 and the meaning
+G5-D8 (each case of `G5Result.Holds`, as the draft's tests already do by `rfl`; review M-2).
 
 ## Stages, estimate, stop triggers
 
@@ -564,8 +830,8 @@ soundness) are **doubled** (ADR 0034 §6.1); per-piece rows are not.
 | P0 | definitions (Appendix A, verbatim) | 400 |
 | P1 | `n`-th-root branch over `ℤ_p⟦t⟧` (`exists_branch_gen` with `n·y₀^{n−1}`), `ζ ∈ ℤ_p`, the sheets | 300–600 |
 | P2 | sheet expansions `R → ℤ_p⟦t⟧`, integrality, reduction; `Σ_r` sheet `r` `= n·(y⁰-part)` | 600–1,200 |
-| P3 | **the bridge to ADR 0029**: valuations `≥ 0` at finite places ⇒ coordinates in `ℚ[x]` (the checked maximal basis); a place passing `inDisc` with valuation `≥ k` ⇒ its `x`-norm`ᵏ` divides the sheet-0 expansion; `A`'s and `σʳA`'s places ↔ `t = 0` on the sheets | 1,500–3,000 |
-| P4 | Lemma S′ (steps 2–4) | 800–1,600 |
+| P3 | **the bridge to ADR 0029**, stated in v2 as P3a (`inR_of_regular`), P3b (`order_on_branch`), P3c (`div_on_sheet0`): regular at finite places ⇒ in `R`; a place's order = the `t`-order on its branch; a place passing `inDisc` gives the factor `W` over `ℤ_p`. The least certain row (review L-4): re-centring expansions, zero orders ↔ `W`, `checkMax`'s basis ↔ the power basis, `PlaceIs` uniqueness | 1,500–3,000 |
+| P4 | Lemma S′ (steps 2–4), stated in v2 as `lemmaS5` | 800–1,600 |
 | P5 | the residue step (step 5) | 400–800 |
 | P6 | tiny-Abel discs (`discOf_hyp`), `Λ` as power sums | 300–600 |
 | P7 | `taylorM`'s correctness (`powSer`), `hrank` from `leftInvP`, `log_congr`/`kernel_core` | 1,000–2,000 |
@@ -577,7 +843,8 @@ soundness) are **doubled** (ADR 0034 §6.1); per-piece rows are not.
 
 **G5b (T20′):** `detQ = Matrix.det`, the prime, the inverse's rows (S10): **500–1,000**.
 
-**G5c (T19′, T21′; deferred):** **10,500–21,000** (§Completeness).
+**G5c (completeness; deferred, re-scoped around witness precision):** **12,000–24,000**, including
+the precision extension C0 (§Completeness; review L-4).
 
 **Comparison:** ADR 0027 (genus 2–3 hyperelliptic, K0–K6) estimated 12,500–25,400; its K1–K5 added
 14,214 lines and K6 about 6,350.
@@ -595,13 +862,16 @@ soundness) are **doubled** (ADR 0034 §6.1); per-piece rows are not.
 - T7: a stage exceeds 1.5× its upper estimate (cumulative).
 - T8: a proof needs primes `p ≢ 1 (mod n)` (`𝒪_r`) or genus `≥ 5`.
 - T9: G5c starts only after its own scoping report and the lead's decision.
+- **T10 (v2, review H-1):** G5c, or the producer, needs place witnesses beyond `inp.s`'s precision.
+  Then stop: the fix is a certificate-language change (option (a) or (b), §Completeness), for
+  sign-off.
 
 ## Open questions for the lead
 
-1. **G5c (T19′/T21′):** defer it (recommended: build G5a + G5b, merge, then scope G5c), or include it
-   now at 10,500–21,000 lines?
-2. **Proof-internal statements:** state P3 (the bridge) and P4 (Lemma S′) as Lean signatures in v2,
-   for the review to check before the build (ADR 0027 style), or leave them build-internal?
+1. ~~**G5c:** defer it, or include it now?~~ **Answered (v2):** deferred; S11/S12 withdrawn (H-1); G5c
+   re-scoped around witness precision.
+2. ~~**Proof-internal statements:** state P3 and P4 as Lean signatures?~~ **Answered yes (v2):**
+   P3a–P3c and P4 in Appendix A.
 3. **The integration consequence** `PessTorsion → ¬ elementary` (ADR 0035, line 512): S3's
    (integrator) or this ADR's (a G5-S13, needing Liouville's theorem on general curves and the link from
    `DPlace` residues to ADR 0029's `PlaceIs`)?
@@ -616,11 +886,24 @@ soundness) are **doubled** (ADR 0034 §6.1); per-piece rows are not.
 - **F-3:** a base point over a number field (split at `p`): for curves with no small rational
   non-branch point (Faltings).
 - **F-4:** the untrusted producer for `KCert5` (`m` over `F_p`, `red_A(m·D)`, `p`-integral place
-  witnesses, the `PCert`), from the prototype's GP and ADR 0029's Python.
+  witnesses, the `PCert`), from the prototype's GP and ADR 0029's Python. **Affected by H-1:** it
+  must also emit precision extensions (or the re-witnessed support) and re-presentations of places
+  already in `inp.s` (L-2); it belongs with G5c's scoping.
 
 ## Commands run (2026-11-17)
 
-All from `~/scratch/wt-adr38` (branch `adr38-g5` at `bbdc768b`, `.lake/build` seeded from
+**v2** (all from `~/scratch/wt-adr38`, branch `adr38-g5` at `0ac5c788` plus v2's commit):
+
+| command | result |
+|---|---|
+| `python3 ~/scratch/adr38/prov/prov38.py ~/.claude/projects/-home-claude-risch/1128d01b-….jsonl` | 1 write; replayed == file: True; final message contains the file: True (review note) |
+| the review note's copy against `~/scratch/review-adr38/REPORT.md` | `diff` of the lines between the note's two `---` separators against REPORT.md: empty output |
+| `lake env lean ~/scratch/adr38/Draft.lean` | compiles; 14 `sorry` warnings; no error |
+| `~/scratch/adr38/assemble.sh && /usr/bin/time -v lake env lean ~/scratch/adr38/All.lean` | **116 `#guard`s pass**, no error, 14 `sorry` warnings; 1:08.98, max RSS 4,541,344 kB |
+| `python3 scripts/mutate_common.py ~/scratch/adr38/mutants_v2.json --root ~/scratch/wt-adr38` (nice 19, no lock) | 61 caught, 8 equivalent, 0 required, 0 unexplained; proofs-on 5/5 caught; exit 0 (`mutate5.log`) |
+| `python3 scripts/check_failure_sites.py <this ADR> --section "7. Failure-site" --draft ~/scratch/adr38/Draft.lean` | 16 rows, exit 0 (`failure-site check passed (16 rows, …)`; each row names a draft lemma) |
+
+**v1:** all from `~/scratch/wt-adr38` (branch `adr38-g5` at `bbdc768b`, `.lake/build` seeded from
 `wt-adr26-construn` and rebuilt: `lake build Risch`, 4,611 jobs, exit 0).
 
 | command | result |
@@ -633,10 +916,10 @@ All from `~/scratch/wt-adr38` (branch `adr38-g5` at `bbdc768b`, `.lake/build` se
 | `~/venvs/risch/bin/python -I prod/prod.py --g5 g5fk g5q > prod/G5Data2.lean`; `… --g5 g5x > prod/G5Data3.lean` | exit 0 (the search curves) |
 | `~/scratch/adr38/assemble.sh && /usr/bin/time lake env lean ~/scratch/adr38/All.lean` | **95 `#guard`s pass**, no error, 12 `sorry` warnings; 84.5 s, max RSS 4,516,396 kB |
 | `python3 scripts/mutate_common.py ~/scratch/adr38/mutants.json --root ~/scratch/wt-adr38` (twice) and `… mutants_t.json …` | §8: runs 1–3; combined 50 caught, 7 equivalent, 1 required, 0 unexplained |
-| `python3 scripts/check_failure_sites.py <this ADR> --section "7. Failure-site" --draft ~/scratch/adr38/Draft.lean` | 13 rows, exit 0 (`failure-site check passed`) |
+| `python3 scripts/check_failure_sites.py <this ADR> --section "7. Failure-site" --draft ~/scratch/adr38/Draft.lean` | 13 rows, exit 0 (`failure-site check passed`; v1 draft) |
 | corpus scan (`corpus/sup_results.json`, sympy) | 132 residue-refused entries: 40 with `gcd = 1` (genus 1), 92 with `gcd ≠ 1`; small rational base points on 3 of the 5 in-scope curves |
 
-## Appendix A: the Lean draft (`~/scratch/adr38/Draft.lean`, verbatim; draft v1)
+## Appendix A: the Lean draft (`~/scratch/adr38/Draft.lean`, verbatim; draft v2)
 
 ```lean
 import Risch
@@ -1014,7 +1297,121 @@ theorem rischG5_src (prod : Prod5) (b : Bounds5) :
 
 end Statements
 
-/-! ## Completeness (stage G5b: T20′; stage G5c: T19′ and T21′) -/
+/-! ## Proof-internal statements of G5-S1: P3 (the bridge) and P4 (Lemma S′)
+
+Stated as Lean signatures in v2 (Open question 2, answered yes; review L-4), for the re-review to
+check before the build, as ADR 0027 did for T7/T8. The helpers `qpPoly`, `InR`, `sheetExp`,
+`IntPS` and `baseW` are proof-side: no headline statement uses them, so they are not signed off;
+P3a–P3c and P4 are, as stated statements of G5a (stop trigger T1 covers a change). -/
+
+section Internal
+
+open IsDedekindDomain
+
+variable {p : ℕ} [Fact p.Prime]
+
+/-- `PQ` (CompPoly) into `ℚ_[p][X]`. -/
+noncomputable def qpPoly (p : ℕ) [Fact p.Prime] (a : PQ) : Polynomial ℚ_[p] :=
+  (CPolynomial.toPoly a).map (algebraMap ℚ ℚ_[p])
+
+/-- `z ∈ R = ℚ[x, y]/(yⁿ − f)` with coordinates `b`: `z = Σ_{k<n} b_k(x)·yᵏ`. -/
+def InR (C : Curve) (z : FF C) (b : Fin C.n → Polynomial ℚ) : Prop :=
+  z = ∑ k, algebraMap (RatFunc ℚ) (FF C) (algebraMap (Polynomial ℚ) (RatFunc ℚ) (b k)) *
+    yF C ^ (k : ℕ)
+
+/-- The expansion of `Σ b_k(x)·yᵏ` at `x = x_A + t` on the branch `y = Y(t)`. -/
+noncomputable def sheetExp (xA : ℚ) (Y : PowerSeries ℚ_[p]) {n : ℕ} (b : Fin n → Polynomial ℚ) :
+    PowerSeries ℚ_[p] :=
+  ∑ k, ((((b k).map (algebraMap ℚ ℚ_[p])).comp (Polynomial.X + Polynomial.C (xA : ℚ_[p])) :
+    Polynomial ℚ_[p]) : PowerSeries ℚ_[p]) * Y ^ (k : ℕ)
+
+/-- `f(x_A + t)` as a power series over `ℚ_p`. -/
+noncomputable def shiftQp (p : ℕ) [Fact p.Prime] (a : PQ) (xA : ℚ) : PowerSeries ℚ_[p] :=
+  (((qpPoly p a).comp (Polynomial.X + Polynomial.C (xA : ℚ_[p])) : Polynomial ℚ_[p]) :
+    PowerSeries ℚ_[p])
+
+/-- Every coefficient in `ℤ_p`. -/
+def IntPS (F : PowerSeries ℚ_[p]) : Prop := ∀ i, ‖PowerSeries.coeff i F‖ ≤ 1
+
+/-- `A`'s witness on the extended support (as `checkK5` reads it). -/
+def baseW (inp : TorInput5) (c : KCert5) : PlaceW :=
+  ((extS inp.s c.ext).fins.getD c.A.1 default).places.getD c.A.2 default
+
+/-- **P3a (the bridge: integrality).** On `yⁿ = f` with `f` squarefree over `ℚ` (a Bézout pair),
+an element regular at every finite place lies in `R`: `ℚ[x, y]/(yⁿ − f)` is the maximal order
+(ADR 0029's `OC C` is the integral closure of `ℚ[x]`). -/
+theorem inR_of_regular (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ)
+    (hf : superF C = some f) (gw : GoodW) (hgw : gw.s * f + gw.t * CPolynomial.derivative f = 1)
+    (z : FF C) (hz : ∀ v : HeightOneSpectrum (OC C), Place.val C (.inl v) z ≤ 1) :
+    ∃ b : Fin C.n → Polynomial ℚ, InR C z b := by
+  sorry
+
+/-- **P3b (the bridge: the order at a `ℚ_p`-point on a branch).** Let `w` be a witness of the finite
+place `v` (`PlaceIs`, unramified), and `z₀ ∈ ℚ_p` a root of its `μ` at which the residues are
+`x = x_A` and `y = η`, with `η` a `p`-adic unit; let `Y` be the branch of `yⁿ = f(x_A + t)` with
+`Y(0) = η`. Then for `z ∈ R`, `ord_v z ≥ k` iff `z`'s expansion on `Y` vanishes to order `k`.
+Used at `A` (`η = y_A`, sheet 0) and at the points `(x_A, ζʳ y_A)`, `r ≠ 0` (step 3: `φ` has no zero
+or pole there, because check (i) puts `E` on sheet 0). -/
+theorem order_on_branch (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ)
+    (hf : superF C = some f) (v : HeightOneSpectrum (OC C)) (w : PlaceW)
+    (hw : PlaceIs C w v.asIdeal) (he : w.e = 1) (xA : ℚ) (η z₀ : ℚ_[p]) (hη : ‖η‖ = 1)
+    (hμ : (qpPoly p w.μ).eval z₀ = 0) (hα : (qpPoly p w.α).eval z₀ = (xA : ℚ_[p]))
+    (hys : (qpPoly p (lget w.ys 0)).eval z₀ = η)
+    (Y : PowerSeries ℚ_[p]) (hY : Y ^ C.n = shiftQp p f xA) (hY0 : PowerSeries.constantCoeff Y = η)
+    (b : Fin C.n → Polynomial ℚ) (z : FF C) (hz : InR C z b) (k : ℕ) :
+    Place.val C (.inl v) z ≤ WithZero.exp (-(k : ℤ)) ↔
+      ∀ i < k, PowerSeries.coeff i (sheetExp xA Y b) = 0 := by
+  sorry
+
+/-- **P3c (the bridge: a place in `A`'s disc).** If `w` (a witness of `v` in the fibre `fw`,
+unramified) passes `inDisc p x_A y_A`, `Y₀` is the sheet-0 branch (`Y₀(0) = y_A`, a `p`-unit), and
+`z ∈ R` has `p`-integral coordinates and `ord_v z ≥ k`, then the place's monic `x`-norm
+`π̂(x_A + t)^{deg μ / deg π}` (`π̂ = π/lc π`), to the power `k`, divides `z`'s sheet-0 expansion in
+`ℤ_p⟦t⟧` (the factor `W` of step 3). Under `inDisc`, `deg μ = deg π` (sheet 0 has one point over each
+`x`), so the exponent is `k`; the statement does not rely on it. -/
+theorem div_on_sheet0 (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ)
+    (hf : superF C = some f) (gw : GoodW) (hp : goodRed5 p C.n f gw = true)
+    (v : HeightOneSpectrum (OC C)) (fw : FibreW) (w : PlaceW) (hwf : w ∈ fw.places)
+    (hw : PlaceIs C w v.asIdeal) (xA yA : ℚ) (hyA : pUnit p yA = true)
+    (hdisc : inDisc p xA yA w = true)
+    (Y₀ : PowerSeries ℚ_[p]) (hY : Y₀ ^ C.n = shiftQp p f xA)
+    (hY0 : PowerSeries.constantCoeff Y₀ = (yA : ℚ_[p]))
+    (b : Fin C.n → Polynomial ℚ) (hb : ∀ j i, pInt p ((b j).coeff i) = true)
+    (z : FF C) (hz : InR C z b) (k : ℕ) (hk : Place.val C (.inl v) z ≤ WithZero.exp (-(k : ℤ))) :
+    ∃ q : PowerSeries ℚ_[p], IntPS q ∧
+      sheetExp xA Y₀ b = (PowerSeries.C ((fw.π.coeff fw.π.natDegree : ℚ_[p])⁻¹) * shiftQp p fw.π xA) ^
+        (k * (w.μ.natDegree / fw.π.natDegree)) * q := by
+  sorry
+
+/-- **P4 (Lemma S′).** Under the disc checks (check (i), good reduction, the base point, the gcd;
+**not** the rank check), if `N·X` is principal with `div φ = N·X`, then `φ` reduces to a nonzero
+constant mod `p`: for some `c₀ ∈ ℚˣ`, `ψ = (x − x_A)^{Nd}·φ/c₀` lies in `R` with `p`-integral
+coordinates `b`, `b₀ ≡ (x − x_A)^{Nd}` and `b_k ≡ 0 (mod p)` for `k ≥ 1`. -/
+theorem lemmaS5 (inp : TorInput5) [Fact (Irreducible inp.C.toPolyK)] (c : KCert5) (f : PQ)
+    (hf : superF inp.C = some f)
+    (hsupp : checkSupp inp.C inp.B inp.mc inp.Bi inp.mci (extS inp.s c.ext) = true)
+    (hgcd : Nat.gcd inp.C.n f.natDegree = 1) (hp : goodRed5 c.p inp.C.n f c.gw = true)
+    (hA : baseOK c.p (extS inp.s c.ext) c.A = true)
+    (hE : checkMults (extS inp.s c.ext) c.E = true)
+    (hdisc : discAll c.p (ratPt (baseW inp c)).1 (ratPt (baseW inp c)).2 (extS inp.s c.ext) c.E = true)
+    (hd : 1 ≤ degE (extS inp.s c.ext) c.E) (hDA : notDA c.E c.A = true)
+    (N : ℕ) (hN : 1 ≤ N) (Y : Divisor inp.C) (φ : FF inp.C)
+    (hY : ⇑Y = fun P => (N : ℤ) * wdivFun inp.C (extS inp.s c.ext)
+      (xMults c.E c.A (degE (extS inp.s c.ext) c.E)) P)
+    (hφ : PrincipalRel inp.C Y 0 φ) :
+    ∃ (c₀ : ℚ) (b : Fin inp.C.n → Polynomial ℚ), c₀ ≠ 0 ∧
+      InR inp.C ((xF inp.C - algebraMap (RatFunc ℚ) (FF inp.C) (RatFunc.C (ratPt (baseW inp c)).1)) ^
+        (N * (degE (extS inp.s c.ext) c.E).toNat) * φ * algebraMap (RatFunc ℚ) (FF inp.C) (RatFunc.C c₀⁻¹)) b ∧
+      (∀ j i, pInt c.p ((b j).coeff i) = true) ∧
+      (∀ j : Fin inp.C.n, (j : ℕ) = 0 → ∀ i, pZero c.p ((b j -
+        (Polynomial.X - Polynomial.C (ratPt (baseW inp c)).1) ^
+          (N * (degE (extS inp.s c.ext) c.E).toNat)).coeff i) = true) ∧
+      (∀ j : Fin inp.C.n, (j : ℕ) ≠ 0 → ∀ i, pZero c.p ((b j).coeff i) = true) := by
+  sorry
+
+end Internal
+
+/-! ## Completeness (stage G5b: T20′; T19′/T21′ withdrawn to G5c, review H-1) -/
 
 /-- **G5-S10 (T20′: good primes where the rank check passes exist).** For a superelliptic curve in
 scope, a rational affine point `A` with `y_A ≠ 0` that is not a Weierstrass point (`nonWeier5`),
@@ -1030,33 +1427,9 @@ theorem exists_good_prime5 (C : Curve) (f : PQ) (hf : superF C = some f)
         ∃ L, leftInvP p L (taylorM C.n f xA yA d) d = true := by
   sorry
 
-/-- **G5-S11 (T19′: certificate completeness at a good prime; stage G5c).** In scope, with a
-listed base point `A` passing `baseOK` at an eligible prime `p` whose Taylor matrix has full rank
-for every `d ≤ g` (G5-S10's conclusion): if `D` is torsion, some torsion certificate passes; if
-not, some non-torsion certificate at `p` passes. -/
-theorem certificate_complete5 (inp : TorInput5) [Fact (Irreducible inp.C.toPolyK)]
-    (hs : inScope5 inp.C = true) (f : PQ) (hf : superF inp.C = some f)
-    (hsupp : checkSupp inp.C inp.B inp.mc inp.Bi inp.mci inp.s = true)
-    (p : ℕ) (gw : GoodW) (hp : goodRed5 p inp.C.n f gw = true) (A : ℕ × ℕ) (hA : baseOK p inp.s A = true)
-    (hrk : ∀ d, 1 ≤ d → d ≤ supGenus inp.C.n f.natDegree →
-      ∃ L, leftInvP p L (taylorM inp.C.n f (ratPt ((inp.s.fins.getD A.1 default).places.getD A.2 default)).1
-        (ratPt ((inp.s.fins.getD A.1 default).places.getD A.2 default)).2 d) d = true) :
-    (¬ PessTorsion inp.C inp.s inp.D → ∃ t : TCert5, checkTor5 inp t = true) ∧
-    (PessTorsion inp.C inp.s inp.D → ∃ c : KCert5, c.p = p ∧ checkK5 inp c = true) := by
-  sorry
-
-/-- **G5-S12 (T21′: totality, stage G5c).** In scope with such a base point, some producer and
-bound make the run answer (never `noCertificate`). The producer is untrusted; this is a statement
-about the checks, not about `scripts/`' producer. -/
-theorem rischG5_total (inp : TorInput5) [Fact (Irreducible inp.C.toPolyK)]
-    (hs : inScope5 inp.C = true) (f : PQ) (hf : superF inp.C = some f)
-    (hsupp : checkSupp inp.C inp.B inp.mc inp.Bi inp.mci inp.s = true)
-    (A : ℕ × ℕ) (hA1 : A.1 < inp.s.fins.length)
-    (hA : let w := (inp.s.fins.getD A.1 default).places.getD A.2 default
-      w.μ.natDegree = 1 ∧ w.e = 1 ∧ (ratPt w).2 ≠ 0 ∧ nonWeier5 inp.C.n f (ratPt w).1 (ratPt w).2 = true)
-    (gw : GoodW) (hgw : gw.s * f + gw.t * CPolynomial.derivative f = 1) :
-    ∃ (prod : Prod5) (b : Bounds5), ∀ r, rischG5 prod inp b ≠ .refused r := by
-  sorry
+-- G5-S11 (T19′) and G5-S12 (T21′) are withdrawn in v2 (review H-1: false as stated, because
+-- `checkPrin` reads orders only within the place witnesses' precision). Completeness beyond G5-S10
+-- is G5c's, after its own scoping (stop trigger T9).
 
 /-! ## Non-vacuity and `PessFaithful`'s controls (ADR 0035 §13: "belong to G5's ADR") -/
 
@@ -1075,7 +1448,7 @@ end Risch.G5
 ## Appendix B: the tests (`~/scratch/adr38/Tests.lean`, verbatim)
 
 The curve data `prod/G5Data.lean`, `G5Data2.lean`, `G5Data3.lean` (generated by `prod/prod.py --g5 …`)
-are not reproduced; they are appended between Appendix A and B when compiling (`assemble.sh`).
+and the reviewer's `prod/E31Data.lean` (same producer) are not reproduced; they are appended between Appendix A and B when compiling (`assemble.sh`).
 
 ```lean
 /-! # ADR 0038 tests (appended after `Draft.lean` and `prod/G5Data.lean`)
@@ -1331,6 +1704,110 @@ def cK : KCert5 := ⟨7, 1, [], (3, 0), ⟨[[1, 0], [0, 0], [0, 0], [0]], [0]⟩
 -- `v(f(x_A)) = deg f·v(x_A) < 0`, so `y_A` cannot be a unit.)
 #guard checkSupp C_g5x B_g5x MC_g5x Bi_g5x MCi_g5x S_g5x
 #guard ratPt PW_g5x_s12 == (1/7, 2) && !baseOK 7 S_g5x (0, 0) && pUnit 7 2 && baseOK 5 S_g5x (0, 0)
+
+end Risch.G5
+
+/-! ## v2: the ADR 0038 review's tests, adopted verbatim (review M-1, M-2, H-1)
+
+The next three blocks are the reviewer's `RevTests.lean`, `RevRank.lean` and `RevPrec.lean`
+(`~/scratch/review-adr38/draft/`), copied unchanged, on the reviewer's curve data
+`prod/E31Data.lean` (`y² = x³ + 1`, ADR 0029's producer). R1 and R2 are the real controls for
+check (i): torsion divisors (certified by `checkTor5`) for which every `checkK5` conjunct but
+check (i) passes. -/
+
+/-! # Review tests (not the author's): genuinely torsion forgeries for check (i), on `y² = x³ + 1`
+(genus 1, in scope; `E(ℚ) ≅ ℤ/6` generated by `(2, 3)`, `(0, 1) = 2·(2, 3)` of order 3). -/
+
+namespace Risch.G5
+
+open Risch.GC CompPoly
+
+def fE : PQ := ofList [1, 0, 0, 1]
+def GW_e : GoodW := ⟨1, ofList [0, -1/3]⟩
+def PC_1e : PCert := ⟨[1, 0], [0, 0], [1, 0], [0, 0]⟩
+def PC_e3 : PCert := ⟨[ofList [(2 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)], ofList [(2 : ℚ)]], [3, 0], [ofList [(2 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)], ofList [(-2 : ℚ)]], [3, 0]⟩
+def PC_e6 : PCert := ⟨[ofList [(8 : ℚ), (-24 : ℚ), (24 : ℚ), (0 : ℚ), (-18 : ℚ), (12 : ℚ), (1 : ℚ)], ofList [(8 : ℚ), (-24 : ℚ), (24 : ℚ), (-4 : ℚ), (-6 : ℚ)]], [6, 0], [ofList [(8 : ℚ), (-24 : ℚ), (24 : ℚ), (0 : ℚ), (-18 : ℚ), (12 : ℚ), (1 : ℚ)], ofList [(-8 : ℚ), (24 : ℚ), (-24 : ℚ), (4 : ℚ), (6 : ℚ)]], [0, 6]⟩
+
+#guard superF C_e31 == some fE && inScope5 C_e31 && goodRed5 7 2 fE GW_e
+
+-- R1 (sheet): `D = (0, −1) − (0, 1)`, torsion: `3·D = div((y + 1)/(y − 1))` (machine-checked)
+def iE3 : TorInput5 := ⟨C_e31, B_e31, MC_e31, Bi_e31, MCi_e31, S_e31, ⟨[[-1, 1], [0, 0]], [0]⟩⟩
+def cE3 : KCert5 := ⟨7, 1, [], (0, 0), ⟨[[0, 1], [0, 0]], [0]⟩, PC_1e, GW_e, [[1]]⟩
+#guard checkTor5 iE3 ⟨3, [], PC_e3⟩ && !checkTor5 iE3 ⟨1, [], PC_1e⟩
+#guard !checkK5 iE3 cE3
+#guard baseOK 7 S_e31 (0, 0) && checkMults S_e31 cE3.E && notDA cE3.E cE3.A && degE S_e31 cE3.E == 1 &&
+  leftInvP 7 [[1]] (taylorM 2 fE 0 1 1) 1 &&
+  checkPrin C_e31 B_e31 MC_e31 Bi_e31 MCi_e31 S_e31 (scaleM 1 iE3.D) (xMults cE3.E cE3.A 1) PC_1e
+-- refused only by the sheet half of `inDisc` (same `x`-disc)
+#guard nilP 7 PW_e31_u0m.μ (PW_e31_u0m.α - pC 0) && !nilP 7 PW_e31_u0m.μ (lget PW_e31_u0m.ys 0 - pC 1)
+#guard tag (rischG5 (prodK cE3 7) iE3 ⟨10⟩) == "noCertificate/10"
+
+-- R2 (x-disc): `D = (2, 3) − (0, 1)`, torsion: `6·D = div(ℓ³ (y + 1)/x⁶)`, `ℓ = y − 2x + 1` (machine-checked)
+def iE6 : TorInput5 := ⟨C_e31, B_e31, MC_e31, Bi_e31, MCi_e31, S_e31, ⟨[[-1, 0], [1, 0]], [0]⟩⟩
+def cE6 : KCert5 := ⟨7, 1, [], (0, 0), ⟨[[0, 0], [1, 0]], [0]⟩, PC_1e, GW_e, [[1]]⟩
+#guard checkTor5 iE6 ⟨6, [], PC_e6⟩ && !checkTor5 iE6 ⟨3, [], PC_e3⟩
+#guard !checkK5 iE6 cE6
+#guard baseOK 7 S_e31 (0, 0) && checkMults S_e31 cE6.E && notDA cE6.E cE6.A && degE S_e31 cE6.E == 1 &&
+  checkPrin C_e31 B_e31 MC_e31 Bi_e31 MCi_e31 S_e31 (scaleM 1 iE6.D) (xMults cE6.E cE6.A 1) PC_1e
+#guard !inDisc 7 0 1 PW_e31_u23
+#guard tag (rischG5 (prodK cE6 7) iE6 ⟨10⟩) == "noCertificate/10"
+-- and at every eligible prime up to 100 (the forgery is refused by check (i) at each)
+#guard (List.range 101).all fun p => !checkK5 iE6 { cE6 with p := p } && !checkK5 iE3 { cE3 with p := p }
+
+-- R3: the honest non-torsion-looking control is NOT available here: `E(ℚ)` is finite, so every
+-- `D` on this curve is torsion and no `checkK5` certificate may pass (a sanity sweep over small `E`)
+#guard (List.range 101).all fun p => !checkK5 iE6 { cE6 with p := p, E := ⟨[[0, 1], [0, 0]], [0]⟩ }
+
+end Risch.G5
+
+/-! # Review: a rank-deficient Taylor matrix (4 columns, genus 3) with a "diagonal-only" left inverse -/
+namespace Risch.G5
+open Risch.GC CompPoly
+#guard taylorM 3 (ofList [1, -1, 0, 0, 1]) 0 1 4 == [[1, 1/3, 2/9, 14/81], [1, 2/3, 5/9, 40/81], [0, 1, 2/3, 5/9]]
+#guard !leftInvP 7 [[1, 0, 0], [3, 0, 0], [9/2, 0, 0], [0, 81/40, 0]] (taylorM 3 (ofList [1, -1, 0, 0, 1]) 0 1 4) 4
+end Risch.G5
+
+/-! # Review: the witness precision bounds checkPrin (completeness, S11/S12) -/
+namespace Risch.G5
+open Risch.GC CompPoly
+def PC_h3 : PCert := ⟨[ofList [(2048 : ℚ), (-18432 : ℚ), (73728 : ℚ), (-165888 : ℚ), (207360 : ℚ), (-73728 : ℚ), (-208128 : ℚ), (391680 : ℚ), (-271872 : ℚ), (-30720 : ℚ), (208224 : ℚ), (-149760 : ℚ), (15432 : ℚ), (37512 : ℚ), (-18720 : ℚ), (-600 : ℚ), (1818 : ℚ), (144 : ℚ), (1 : ℚ)], ofList [(2048 : ℚ), (-18432 : ℚ), (73728 : ℚ), (-166912 : ℚ), (216576 : ℚ), (-110592 : ℚ), (-124416 : ℚ), (281088 : ℚ), (-207360 : ℚ), (10496 : ℚ), (95904 : ℚ), (-64512 : ℚ), (5144 : ℚ), (10440 : ℚ), (-2592 : ℚ), (-660 : ℚ), (-18 : ℚ)]], [18, 0], [ofList [(2048 : ℚ), (-18432 : ℚ), (73728 : ℚ), (-165888 : ℚ), (207360 : ℚ), (-73728 : ℚ), (-208128 : ℚ), (391680 : ℚ), (-271872 : ℚ), (-30720 : ℚ), (208224 : ℚ), (-149760 : ℚ), (15432 : ℚ), (37512 : ℚ), (-18720 : ℚ), (-600 : ℚ), (1818 : ℚ), (144 : ℚ), (1 : ℚ)], ofList [(-2048 : ℚ), (18432 : ℚ), (-73728 : ℚ), (166912 : ℚ), (-216576 : ℚ), (110592 : ℚ), (124416 : ℚ), (-281088 : ℚ), (207360 : ℚ), (-10496 : ℚ), (-95904 : ℚ), (64512 : ℚ), (-5144 : ℚ), (-10440 : ℚ), (2592 : ℚ), (660 : ℚ), (18 : ℚ)]], [0, 18]⟩
+def PC_h4 : PCert := ⟨[ofList [(32768 : ℚ), (-393216 : ℚ), (2162688 : ℚ), (-7077888 : ℚ), (14745600 : ℚ), (-18382848 : ℚ), (7061504 : ℚ), (20496384 : ℚ), (-44740608 : ℚ), (39378944 : ℚ), (-3176448 : ℚ), (-32225280 : ℚ), (36162048 : ℚ), (-12856320 : ℚ), (-8956416 : ℚ), (12275712 : ℚ), (-4440960 : ℚ), (-1229568 : ℚ), (1534464 : ℚ), (-288000 : ℚ), (-126192 : ℚ), (36384 : ℚ), (7560 : ℚ), (264 : ℚ), (1 : ℚ)], ofList [(32768 : ℚ), (-393216 : ℚ), (2162688 : ℚ), (-7094272 : ℚ), (14942208 : ℚ), (-19464192 : ℚ), (10612736 : ℚ), (12976128 : ℚ), (-34738176 : ℚ), (33183744 : ℚ), (-7772160 : ℚ), (-17424384 : ℚ), (21341440 : ℚ), (-8297472 : ℚ), (-3285504 : ℚ), (4811648 : ℚ), (-1480320 : ℚ), (-413184 : ℚ), (331552 : ℚ), (-9024 : ℚ), (-21648 : ℚ), (-1744 : ℚ), (-24 : ℚ)]], [24, 0], [ofList [(32768 : ℚ), (-393216 : ℚ), (2162688 : ℚ), (-7077888 : ℚ), (14745600 : ℚ), (-18382848 : ℚ), (7061504 : ℚ), (20496384 : ℚ), (-44740608 : ℚ), (39378944 : ℚ), (-3176448 : ℚ), (-32225280 : ℚ), (36162048 : ℚ), (-12856320 : ℚ), (-8956416 : ℚ), (12275712 : ℚ), (-4440960 : ℚ), (-1229568 : ℚ), (1534464 : ℚ), (-288000 : ℚ), (-126192 : ℚ), (36384 : ℚ), (7560 : ℚ), (264 : ℚ), (1 : ℚ)], ofList [(-32768 : ℚ), (393216 : ℚ), (-2162688 : ℚ), (7094272 : ℚ), (-14942208 : ℚ), (19464192 : ℚ), (-10612736 : ℚ), (-12976128 : ℚ), (34738176 : ℚ), (-33183744 : ℚ), (7772160 : ℚ), (17424384 : ℚ), (-21341440 : ℚ), (8297472 : ℚ), (3285504 : ℚ), (-4811648 : ℚ), (1480320 : ℚ), (413184 : ℚ), (-331552 : ℚ), (9024 : ℚ), (21648 : ℚ), (1744 : ℚ), (24 : ℚ)]], [0, 24]⟩
+#guard PW_e31_u01.ys.length == 24 && PW_e31_u0m.ys.length == 24
+-- 18·D = div(h³) is certified; 24·D = div(h⁴) is principal too, but its orders (24 at (2,3), and the
+-- denominator x²⁴'s order 24 at (0, ±1)) reach the witnesses' precision: refused
+#guard checkTor5 iE6 ⟨18, [], PC_h3⟩
+#guard !checkTor5 iE6 ⟨24, [], PC_h4⟩
+end Risch.G5
+
+/-! ## v2 (review M-2): the search cites the first answering prime (mutant RF)
+
+A producer that answers, checkably, at two primes, with tags that differ: at `p = 3` the torsion
+certificate with `m = 6`, at `p = 5` the one with `m = 18` (both pass, review R2 and `RevPrec`). -/
+
+namespace Risch.G5
+
+open Risch.GC Risch.GCInt CompPoly
+
+def prodTwo : Prod5 := fun _ p =>
+  if p = 3 then some (.inr ⟨6, [], PC_e6⟩) else if p = 5 then some (.inr ⟨18, [], PC_h3⟩) else none
+#guard (stepG5 prodTwo iE6 3).isSome && (stepG5 prodTwo iE6 5).isSome
+#guard tag (rischG5 prodTwo iE6 ⟨10⟩) == "torsion/6"
+#guard tag (rischG5 prodTwo iE6 ⟨4⟩) == "torsion/6"
+
+/-! ## v2 (review M-2): the meaning G5-D8, pinned by proofs (for the proofs-on mutants P1–P5)
+
+These are the statement check's form (item 14): each case of `G5Result.Holds`, by `rfl`. -/
+
+section MeaningPins
+
+variable (inp : TorInput5) [Fact (Irreducible inp.C.toPolyK)]
+
+example (c : KCert5) : (G5Result.nonTorsion c).Holds inp = PessTorsion inp.C inp.s inp.D := rfl
+example (t : TCert5) : (G5Result.torsion t).Holds inp = ∃ (E : Divisor inp.C) (a : FF inp.C),
+    ⇑E = (fun P => (t.m : ℤ) * wdivFun inp.C inp.s inp.D P) ∧ PrincipalRel inp.C E 0 a := rfl
+example (r : G5Refuse) : (G5Result.refused r).Holds inp = True := rfl
+
+end MeaningPins
 
 end Risch.G5
 ```

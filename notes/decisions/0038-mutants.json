@@ -4,6 +4,7 @@
   "/home/claude/scratch/adr38/prod/G5Data.lean",
   "/home/claude/scratch/adr38/prod/G5Data2.lean",
   "/home/claude/scratch/adr38/prod/G5Data3.lean",
+  "/home/claude/scratch/adr38/prod/E31Data.lean",
   "/home/claude/scratch/adr38/Tests.lean"
  ],
  "helpers": [],
@@ -14,16 +15,11 @@
   "D1": "on yⁿ = f a finite place is ramified only over a root of f, where checkFibre's expansion forces ys₀ ≡ 0 (mod μ); then ys₀ − y_A ≡ −y_A, a p-unit by baseOK, is not nilpotent, so inDisc fails without the e = 1 conjunct",
   "B2": "as D1: a ramified finite rational place has y_A = ys₀ = 0, refused by baseOK's pUnit p y_A",
   "B5": "an out-of-range index gives the default PlaceW, whose μ is 0 (natDegree 0), refused by baseOK's deg μ = 1 conjunct",
-  "H1": "for gcd(n, d) = 1 and 1 ≤ j ≤ n − 1, n·(i + 1) = j·d is impossible (n ∤ j·d), so n·i + n ≤ j·d iff n·i + n + 1 ≤ j·d; every caller has gcd(n, d) = 1 (checkK5's gcd conjunct, inScope5 in G5-S10 to S12)"
+  "H1": "for gcd(n, d) = 1 and 1 ≤ j ≤ n − 1, n·(i + 1) = j·d is impossible (n ∤ j·d), so n·i + n ≤ j·d iff n·i + n + 1 ≤ j·d; every caller has gcd(n, d) = 1 (checkK5's gcd conjunct, inScope5 in G5-S10 to S12)",
+  "K1": "m ≥ 1 (equivalent via G5-S1, review M-2): with m = 0, checkPrin says X = E − d·A is principal, and every other conjunct is discRank5; G5-S1 at N = 1 says no such certificate exists, so the mutant accepts nothing the original refuses unless Theorem K′ is false. Reaching it would be a counterexample to G5-S1; S3's proof does not use m ≥ 1",
+  "RG": "d on inp.s instead of s′ (harmless for soundness, stricter; review M-2): degE inp.s E ≤ degE s′ E (E ≥ 0 by discAll; zip truncates to inp.s). If the mutant accepts and deg D = 0, checkPrin forces deg(E − d′A) = m·deg D = 0, so d′ = deg E = d and the original accepts the same certificate; if deg D ≠ 0, PessTorsion holds anyway (principal divisors have degree 0). It can only refuse honest certificates with E on an ext fibre; no test has one (on C_g5f such an E has d = 3 at the flex, where the rank fails, and P ≡ A mod 7)"
  },
- "required": {
-  "K1": {
-   "statements": [
-    "checkK5_sound"
-   ],
-   "hypothesis": "m ≥ 1 (structural): with m = 0, checkPrin says X = E − d·A is principal; a certificate passing every other conjunct would then contradict G5-S1 (Theorem K′) itself with N = 1, so no input can reach the mutant; S3's proof applies S1 with N = k·m ≥ 1"
-  }
- },
+ "required": {},
  "mutants": [
   {
    "name": "K1 m>=1",
@@ -314,6 +310,88 @@
    "name": "R5 maxP",
    "old": "  ((List.range (b.maxP + 1)).filterMap (stepG5 prod inp)).head?",
    "new": "  ((List.range (b.maxP + 2)).filterMap (stepG5 prod inp)).head?"
+  },
+  {
+   "name": "D3r inDisc sheet half dropped",
+   "old": "nilP p w.μ (w.α - pC xA) && nilP p w.μ (lget w.ys 0 - pC yA)",
+   "new": "nilP p w.μ (w.α - pC xA) && true"
+  },
+  {
+   "name": "D2r inDisc x half dropped",
+   "old": "w.e == 1 && nilP p w.μ (w.α - pC xA) &&",
+   "new": "w.e == 1 && true &&"
+  },
+  {
+   "name": "K6r discAll disc dropped",
+   "old": "wk.2 == 0 || inDisc p xA yA wk.1",
+   "new": "true || inDisc p xA yA wk.1"
+  },
+  {
+   "name": "RA ratPt root sign",
+   "old": "let r := -(w.μ.coeff 0) / w.μ.coeff 1",
+   "new": "let r := (w.μ.coeff 0) / w.μ.coeff 1"
+  },
+  {
+   "name": "RB xMults sign",
+   "old": "(·.modify A.2 (· - d))",
+   "new": "(·.modify A.2 (· + d))"
+  },
+  {
+   "name": "RC notDA 0 < to 0 ≤",
+   "old": "(i, j) != A && 0 < (E.fin.getD i []).getD j 0",
+   "new": "(i, j) != A && 0 ≤ (E.fin.getD i []).getD j 0"
+  },
+  {
+   "name": "RD taylorRow yA^-1 to yA",
+   "old": "(· * yA⁻¹ ^ ij.2)",
+   "new": "(· * yA ^ ij.2)"
+  },
+  {
+   "name": "RE nilP nilpotency to integrality",
+   "old": "polyZero p (powMod μ (nred μ a) μ.natDegree)",
+   "new": "polyInt p (powMod μ (nred μ a) μ.natDegree)"
+  },
+  {
+   "name": "RF searchG5 first to last prime",
+   "old": "filterMap (stepG5 prod inp)).head?",
+   "new": "filterMap (stepG5 prod inp)).getLast?"
+  },
+  {
+   "name": "RG checkK5 degree on inp.s",
+   "old": "    let d := degE s' c.E\n    1 ≤ c.m",
+   "new": "    let d := degE inp.s c.E\n    1 ≤ c.m"
+  },
+  {
+   "name": "RJ leftInvP diagonal only",
+   "old": "(List.range K).all fun a => (List.range K).all fun b =>",
+   "new": "(List.range K).all fun a => [a].all fun b =>"
+  }
+ ],
+ "prop_mutants": [
+  {
+   "name": "P1 torsion c := True",
+   "old": "  | .torsion c => ∃ (E : Divisor inp.C) (a : FF inp.C),\n      ⇑E = (fun P => (c.m : ℤ) * wdivFun inp.C inp.s inp.D P) ∧ PrincipalRel inp.C E 0 a\n  | .refused _ => True",
+   "new": "  | .torsion c => True\n  | .refused _ => True"
+  },
+  {
+   "name": "P2 nonTorsion := True",
+   "old": "  | .nonTorsion _ => PessTorsion inp.C inp.s inp.D",
+   "new": "  | .nonTorsion _ => True"
+  },
+  {
+   "name": "P3 refused := False",
+   "old": "  | .refused _ => True\n\nend Meaning",
+   "new": "  | .refused _ => False\n\nend Meaning"
+  },
+  {
+   "name": "P4 torsion: the multiple c.m dropped",
+   "old": "(c.m : ℤ) * wdivFun inp.C inp.s inp.D P) ∧ PrincipalRel inp.C E 0 a\n  | .refused",
+   "new": "wdivFun inp.C inp.s inp.D P) ∧ PrincipalRel inp.C E 0 a\n  | .refused"
+  },
+  {
+   "name": "P5 nonTorsion negated",
+   "old": "  | .nonTorsion _ => PessTorsion inp.C inp.s inp.D",
+   "new": "  | .nonTorsion _ => ¬ PessTorsion inp.C inp.s inp.D"
   }
  ]
 }
