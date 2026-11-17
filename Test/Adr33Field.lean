@@ -1,4 +1,5 @@
-import Risch
+import Risch.NumField.Field
+import Risch.NumField.Embed
 
 /-!
 # ADR 0033, N2: the number-field type `NF P` (Appendix B's `TestsN2.lean` and `TestsNV.lean`)

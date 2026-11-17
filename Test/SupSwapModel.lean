@@ -1,4 +1,5 @@
-import Risch
+import Risch.Super.Sound
+import Risch.Hyp.Exists
 
 /-! # ADR 0019 S4: an independent model of `y³ = x² + 1` (review N-4)
 
