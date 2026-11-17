@@ -1,4 +1,4 @@
-import Risch
+import Risch.Analytic.Real
 
 /-!
 # ADR 0037's signed-off statements (stage A2), machine-checked against the repository

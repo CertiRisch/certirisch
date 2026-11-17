@@ -620,7 +620,7 @@ implementation at M3:
 | **M0** | ADR 0034's build: D1–D10, D12, D13, S1–S10, S15–S20 into `Risch/Spec/`, **linter warnings cleaned** (about 59 in the draft), `Test/Spec*.lean` | 900–1,400 |
 | **M1** | E1–E3 into `Risch/Spec/Tower/`: D11, towers as levels, the classes; S21, S22 (S13 moved, §12.4); the E2c controls; E8, E9; sanity tests, including the "Pess holds" cases (§7.6) | 800–1,500 |
 | **M2** | the trees and `Refines` for the P11b bodies, **2.0–2.2× each body's existing spec** (table below; review L3); **`coreG` first** | 2,450–2,700 (stop above 2,700, cumulative) |
-| **M3** | `p11bLevel : P11bLevel`: `ImplSound`/`ImplExact`/`ImplDecides` per implementation from the existing step lemmas; `step_qlog` from the site lemmas; `refines` composed from M2; the end-to-end path test. **Amendment B (draft v2, §13.7):** the value-level `step_decides` for `prde` (and `ld`'s `no`), `step_qlog_coeff`, `base`'s `prde`/`ld` answers, `refines` at `prde`/`ld` | 1,100–2,100; **with amendment B 1,750–3,500** (stop above 3,500, cumulative: trigger 10) |
+| **M3** | `p11bLevel : P11bLevel`: `ImplSound`/`ImplExact`/`ImplDecides` per implementation from the existing step lemmas; `step_qlog` from the site lemmas; `refines` composed from M2; the end-to-end path test. **Amendment B (draft v2, §13.7):** the value-level `step_decides` for `prde` (and `ld`'s `no`), `step_qlog_coeff`, `base`'s `prde`/`ld` answers, `refines` at `prde`/`ld` | 1,100–2,100; **with amendment B 1,750–3,500** (stop above 3,500, cumulative: trigger 10; **raised to 5,500 by the lead, 2026-11-16, for amendment C's scope; to 7,400 on 2026-11-17, composition actuals ~2× estimates**) |
 | **M4** | S23, S24, S26 (S25 is proved); S27 only if wanted | 900–1,800 |
 | **M5** | the corpus refinement run (§6) | 200–400 |
 | **total** | | **6,350–9,900** (ARCHITECTURE's S1 row: 5,000–10,000); **with amendment B 7,000–11,300** (§13.7) |
@@ -683,12 +683,35 @@ projection at the observed ratio, and does not continue without the lead's decis
    tree's result depends on a non-canonical part of a checked answer (§13.7). Stop and report;
    option (c) only then, with the lead's sign-off;
 9. **S1's total** (the lead, 2026-11-16, on amendment B draft v2): stop if S1's running total
-   (M0–M5, raw Lean lines) exceeds **11,300**, its upper estimate. Report the projection: the
+   (M0–M5, raw Lean lines) exceeds **11,300**, its upper estimate (**raised to 13,000 by the lead,
+   2026-11-17**, with trigger 10; reason under trigger 10). Report the projection: the
    milestones' figures so far and the remaining ones' estimate at the observed ratio;
 10. **M3's total** (the lead, 2026-11-16, on the re-review's L3): stop if M3's running total
     exceeds **3,500** raw Lean lines, the top of its estimate with amendment B (§13.7). Report M3's
     figures by obligation and the remaining obligations' estimate at the observed ratio. Trigger 9
     (S1's total, 11,300) applies alongside it.
+    **Raised to 5,500 by the lead (2026-11-16)**, M3's new upper estimate; reason: amendment C's
+    added scope (§14.8, on branch `adr36-amendC`). Trigger 9 stays at 11,300. The lead's words:
+
+    > Trigger 10: raised to 5,500 lines (M3's new upper estimate; reason: amendment C's added
+    > scope), recorded in the ADR; trigger 9 stays at 11,300. Amendment C's review is starting;
+    > continue M3's remaining independent work (obligations 1, 2, 5) meanwhile, but no rdeExp trees
+    > before sign-off.
+
+    **Raised to 7,400 by the lead (2026-11-17)**, with trigger 9 raised to 13,000, both still on
+    running totals. **Reason:** M3's original composition work was underestimated; the actuals run
+    at about 2× the estimates (amendment B's obligations 1,702 lines against 650–1,400; the other
+    driver trees 609 against 250–500; one tree's C-5 150 lines; §12.12's projection for the rest of
+    `p11bLevel` 1,350–2,550 against §12.5.1's 1,100–2,100 for the whole composition). M3 is not
+    narrowed: without `p11bLevel`, S23–S26 would be statements about an interface with no instance.
+    The lead's words:
+
+    > Decision: don't narrow (S23–S26 would be vacuous without p11bLevel). (1) Merge M3's progress
+    > so far through gate_merge.sh (sorry-free) as a milestone. (2) Raise trigger 10 to 7,400 and
+    > trigger 9 to 13,000, both still on running totals; record the reason in the ADR (the original
+    > composition work was underestimated; actuals ~2× estimates). (3) Record in ARCHITECTURE.md /
+    > ADR 0034 §6.1 that later stages' estimates should apply this factor for composition proofs.
+    > Then continue p11bLevel, stopping if a trigger fires again.
 
 (v1's trigger 3, "§4.2 unresolved at M4", is withdrawn: §4.2 is deferred to S5/S6.)
 
@@ -920,6 +943,242 @@ Axioms: standard for all 75 new declarations; no `sorry`. **M3 so far 1,118 line
 165 tests); **S1 so far 4,431.** No trigger fired. Not yet: obligation 1 (value-level invariance),
 obligation 3's assembly into `step_qlog_coeff` (needs `p11bLevel`), obligations 2 and 5, `step_qlog`
 for the `pld` leaves.
+
+### 12.8 M3: amendment B's obligations 1, 2 and 5, per tree (2026-11-16)
+
+The lead (2026-11-16): "continue M3's remaining independent work (obligations 1, 2, 5) meanwhile,
+but no rdeExp trees before sign-off." (§12.7, M3's first independent work, is on branch
+`adr36-amendC` with amendment C's draft.) Commit `9dad3fdc`, `Risch/Spec/Tower/Invariance.lean`
+(1,193 lines, library; no new tests: the statements quantify over every input, and the existing
+tests' forged-answer controls (`Test/SpecTower{Core,Drivers}.lean`) show the `Checked` hypothesis is
+needed). Standard axioms (69 declarations: 56 `[propext, Classical.choice, Quot.sound]`, 2
+`[propext, Quot.sound]`, 9 `[propext]`, 2 none); no `sorry`; `lake build` of the module passes.
+
+Stated per tree, since `p11bLevel`/`implComp` do not exist yet. `libStrat T'` is the library's
+checked answers as a strategy (`li` by `drvs`'s LimitedIntegrate uncited, `ld`/`prde` by
+`ldLib`/`prdeLib`, the leaf by `combFam`).
+
+| obligation | statements | extra hypotheses |
+|---|---|---|
+| **1** (value-level `step_decides` for `prde`) | `paramPrimXProg_inv`, `paramExpXProg_inv`: under every checked σ decisive on the tree, its value is its value under `libStrat`; `paramPrimXProg_decides`, `paramExpXProg_decides`: so its uncited answer is exactly `prdeLib`'s | regularity of the step `T'.snoc s` |
+| **2** (`ld`'s `no`) | `ldLogProg_no` (any checked σ), `ldExpProg_no` (checked and decisive): a `no` cites nothing and is `ldLib`'s | none |
+| **5** (`refines` at `prde`/`ld`, per tree) | `paramPrimXProg_lib` (with `prdeLib_log`), `paramExpXProg_lib`, `ldLogProg_lib`, `ldExpProg_lib`: under `libStrat` each tree's uncited answer is the library's | `paramPrimXProg_lib`: regularity of `T'` |
+
+**Trigger 8 does not fire for these trees.** The bodies read each checked answer only through its
+canonical part, as the re-review predicted: `li`'s `c` (unique at a regular log step:
+`li_c_unique`, `li_rel`; `intLimFrom`'s `z` is ignored by `boundPrimX`, `boundPrimX_kind`), `ld`'s
+`z` up to a constant factor (`ld_scale_inv`: the guard `r₁ = z′/z` and `−lcq/(z·lc a)` are invariant;
+`ld_rel`), the leaf's `s` (unique at a regular exp step, `expLogDeriv_m_unique`; `pld_rel`, with
+`pld_undecided_unanswerable` excluding a checked answer where `combFam` is undecided), and `prde`'s
+whole answer (D12, `belowOf_extendL`). Method: a decisive σ agrees on its path with `extendL σ` (σ's
+answers, the library's elsewhere; `eval_extendL`); its callbacks are related pointwise to
+`libStrat`'s; the bodies are congruent under the relations (`paramPrimX0_congr` through `ppTail`,
+`paramPrimX_congr`, `sdStageE_congr`, `bdStageE_congr`, `paramExpXE_congr`).
+**Obligation 5's mechanism:** the bodies pass every callback citation into their result
+(`expRounds_cut`, `primRounds_cut`, `coreG_cut` through `coreGT`/`coreGPost`, `paramPrimX0_cut`,
+`viaWeak_cut`, `paramExpXE_cut`), so dropping cited callback answers (`cutO`, as the strategy-built
+callbacks see the library) drops exactly the cited results; `logDeriv3`'s `yes` cites nothing
+(`logDeriv3_yes_nil`).
+
+**Not done, and why:**
+- the composition into `P11bLevel.step_decides`/`refines` through `implComp` (needs `p11bLevel`);
+- where `prdeLib` is `none` (a non-ℚ-log coefficient, where the library cites), the `_decides`
+  statements say only that the tree's uncited answer is `none`: under a checked decisive σ the tree
+  then fails or (at an exp level) cites. Whether that is `step_decides`' `.no` or a pass-through is
+  fixed by the implementation's `IOut` wrapper, built with `p11bLevel`;
+- trees other than `paramPrimX`/`paramExpX` (`liFromParam`, `rdeFromParam` and the `int` steps use
+  these through `prde`; their own invariance follows the same pattern at composition).
+
+**Lines:** M3 so far 1,118 + 1,193 = **2,311** (trigger 10: 5,500); S1 so far 4,431 + 1,193 =
+**5,624** (trigger 9: 11,300).
+
+### 12.9 M3: amendment C applied (2026-11-17)
+
+The lead (2026-11-17): "Record amendment C as signed off by the lead on v2 (plus L1's factoring),
+merge it (docs-only, under the lock), apply the step_decides change to s1-build, and build the
+rdeExp trees and M3 under triggers 8–10." Amendment C was merged to `main` docs-only (`72bd4721`,
+under the gate lock; `docs_only.sh` printed `docs-only`), and `main` merged into `s1-build`
+(`4e3f45f8`; conflicts only in `Risch.lean`'s imports and in §12.7/§12.8, both sides kept).
+
+**Applied on `s1-build`** (Appendix D.1 verbatim, split as amendment B's draft was):
+
+| commit | content |
+|---|---|
+| `5effc5e2` | `Classes.lean`/`Descent.lean`: E3's `rdeE`/`dv` (C0–C7, `rdeELib_ne_none_logTower`), meanings and checkers, `chk_sound`, C-1's lemmas, S28 extended, `rdeE_no_models`/`dv_no_models` from `LOk`; the test helpers `nm` extended to the new constructors (no expectation changed) |
+| `c88f986d` | `Test/SpecTowerC.lean` (Appendix D.2) |
+| `a0f69a44` | **`Interface.lean`: E4–E5g**, built here for the first time: `QLogQ`, **`StepDecidesQ` and `LevelImpl` with `step_decides` assuming `QLogQ (T.snoc s) q` for every class** (amending amendment B's), `implComp`, `spec`, the library oracle, `libKind`, `P11bLevel`; `Test/SpecTowerB`'s `libKind` guards restored. (`c88f986d` imports this module and was meant to follow it: a `git add` slip, fixed forward, not rewritten) |
+
+No proof on `s1-build` used `step_decides` (the re-check checked this), so nothing built changed.
+Every module under `Risch/Spec/Tower/` builds; standard axioms (22 declarations checked); no `sorry`.
+Tests (`lake env lean`, not timing measurements): `SpecTower` 2.3 s, `SpecTowerB` 10.6 s,
+`SpecTowerC` 9.9 s, `SpecTowerCore` 14.4 s, `SpecTowerSteps` 37.9 s, `SpecTowerDrivers` 36.0 s; peak
+RSS 3.28–3.31 GB each.
+
+**Lines:** 779 added (library 529, tests 250). **M3 so far 2,311 + 779 = 3,090** (trigger 10:
+5,500); **S1 so far 5,624 + 779 = 6,403** (trigger 9: 11,300). The triggers stay as they are (the
+lead, 2026-11-17).
+
+### 12.10 M3: P11a's exp-level RDE trees (2026-11-17)
+
+`Risch/Spec/Tower/RdeExp.lean` (`1130bdad`, 500 lines) and `Test/SpecTowerRdeExp.lean`
+(`8bb89505`, 115 lines). Each tree is the body verbatim, asking where it calls its callbacks, with a
+refinement lemma for every strategy (ADR 0034 D7):
+
+| body (lines) | tree, refinement |
+|---|---|
+| `cancelExpLoopX` (17), `cancelExpStageX` (19), `intExpX` (13), `cancelExpZeroX` (14), `spdeLoop` (17) | `…Prog`, `…Prog_eval`, generic in the field (`seqProg` runs a coefficient list in order) |
+| `rdeExp` (57) | `rdeExpProg` asks `pld`, `rdeE`, `dv` one level down; `rdeExpProg_eval`, `rdeExpProg_refines` |
+| `derivExp` (16) | `derivExpProg` asks `rdeE` at each exponent, then `dv`; `derivExpProg_eval`, `_refines` |
+| `stepExpUWith` (27) | `stepExpUWith_eq` (`= stepExpR` with `rdeXWith orc T'`, `rfl`); its tree is `stepExpRProg` asking `rdeE (i·Db₀)` (`askRdeET`); `stepExpUProg_refines` |
+
+Trees with refinement: 365 lines against 180 body lines (2.0×). Tower primitives and leaves: 135.
+**A passed-through `rdeE`/`dv`** reads as `undecided []` (`rdeERet`, `dvRet`): it claims nothing
+(`Pess := False`; a test shows the tree is then `undecided`, not `no`). **The question-free leaves**
+(`rdeELeaf`, `dvLeaf`) return the library's answer: checked (`rdeELeaf_checked`, `dvLeaf_checked`),
+never `.open_` at a regular log tower (every `β`) or, for `dv`, on a regular P11a tower
+(`rdeELeaf_ne_open`, `dvLeaf_ne_open`: C-4), `.open_` off P11a's class (`leaf_off`). Standard axioms
+(17 declarations; `seqProg_eval` none); no `sorry`; the module builds (8.1 s).
+
+**Tests** (4.9 s, 3.26 GB; not a timing measurement): at `ℚ(x)(eˣ)` under the library's answers,
+`rdeExp` (`y′ + y = x·eˣ` asks `pld`, then `rdeE 2 x`; `Ei`'s `no`; `b = 0` asks `rdeE` only),
+`derivExp` (`(eˣ)′`, `eˣ/x` no, `x·eˣ` asks `rdeE` then `dv`) and the run's exp step (`∫ x·eˣ` asks
+`rdeE` then `int`; `∫ eˣ/x` no) equal P11a's library runs (`rdeXWith`, `derivXWith`, `runUWith`
+with `combFam`). Negative controls: a forged lower solution and a forged `no` are rejected by
+`LChk` and change the tree's answer; a mutant asking exponent `i + 1` differs. Two deliberately false
+`#guard`s fail in a probe copy.
+
+**Trigger 8 did not fire:** refinement is per strategy, so no verdict was compared across checked
+answers here; that is C-1's composition (amendment C made it the library-answer lemma). Triggers 9
+and 10 did not fire.
+
+**Lines:** 616 (library 501 with the import, tests 115). **M3 so far 3,706** (trigger 10: 5,500);
+**S1 so far 7,019** (trigger 9: 11,300).
+
+**Not done (M3's remainder):** `p11bLevel` (the implementations per class with their `IOut`
+wrappers, including `rdeE`/`dv` at an exp step from these trees and at log levels/level 0 from the
+leaves); C-1's composition (`step_decides` for `rdeE`/`dv` from the trees' soundness and
+`rdeELib_eq_no_of_ok`); C-2 (`refines` against `libKind`); C-3 (`step_qlog`/`step_qlog_coeff` path
+forms for these trees); C-5 (`ImplSound`/`ImplExact` for `int` at a P11a exp step); amendment B's
+obligations composed through `implComp`; the original M3 scope and the end-to-end path test.
+
+### 12.11 M3: amendment C's obligations C-1, C-3, C-5 per tree (2026-11-17)
+
+`Risch/Spec/Tower/RdeExpObl.lean` (650 lines, library), stated per tree as §12.8 did for amendment
+B (`p11bLevel`/`implComp` do not exist yet). Commits `7e39791e` (C-1), `de11d731` (C-3), `fa5e37a9`
+(C-5). Standard axioms for all 33 declarations (`seqProg_good`: `[propext]`; the rest
+`[propext, Classical.choice, Quot.sound]`); no `sorry`; the module builds; the import check passes.
+No new tests: the statements quantify over every input and strategy.
+
+| obligation | statements | hypotheses |
+|---|---|---|
+| **C-1** (`step_decides`' content) | `rdeExpProg_decides`: under a checked σ decisive on `rdeExp`'s tree, at a ℚ-log `f`, the tree answers `sol y` with `y` a solution, or `no` with `rdeELib`'s `no` (so accepted, `rdeE_dv_no_chk_iff_ok`); never `err`, never `undecided`. `derivExpProg_decides`: the same for `derivExp` with `dvLib`. `rdeExpProg_spec`: the tree is `rdeExp` with callbacks meeting `RdeSpec` | regular P11a exp step `T'.snoc (.exp b0)` (`T'.IsLogBelowExp`, `IsRegularTower`) |
+| **C-3** (`step_qlog`/`step_qlog_coeff`'s shape) | `rdeExpProg_qlogq`, `derivExpProg_qlogq`: under EVERY strategy, every question on the path is `QLogQ` one level down (leaves at `Db₀` with ℚ-log `α`; `rdeE` at `i·η₀`, `β + k·η₀`; `dv`); generic stage path lemmas `cancelExpLoopXProg_good`, `cancelExpStageXProg_good`, `intExpXProg_good`, `cancelExpZeroXProg_good`, `spdeLoopProg_good`, `seqProg_good` | as C-1, and ℚ-log `f` for `rdeExp` |
+| **C-5** (`ImplSound`/`ImplExact`'s content for `int`) | `stepExpUProg_sound`: under every CORRECT σ (so every checked one) admissible on the path of `stepExpUWith`'s tree, its `no` means no elementary integral in any model and its `undecided` cites questions with that meaning (`P11b.stepExpR_sound`), the RDE's every-model `no` coming from `rdeE_no_models` at `i·Db₀` | as C-1 |
+
+**Method.** C-1: σ agrees on its path with `fillS σ` (σ's answers; off the path a TRUE `rdeE`/`dv`
+answer and `combFam`'s leaf answer; `eval_fillS`), whose callbacks meet P11a's callback specs
+(`rdeSpec_fillS`, `derivSpec_fillS`, `oracleCorrectAt_fillS`), so `rdeExp_spec`/`derivExp_spec`
+apply; a cited question would be ℚ-log (`rdeExp_qlog_full`) and left undecided by `combFam`
+(`fillS`'s leaves are undecided only where `combFam`'s are; `orcAt` makes P11a's family-indexed
+`rdeExp_Q` applicable), which `not_cited_of_qlog` excludes; then `rdeELib_eq_no_of_ok`. C-3 is the
+path form of `rdeExp_qlog_full`, stage by stage, with the SPDE invariant (`RatQ`/`PolQ`). C-5:
+`fillI` (σ's answers; off the path true `rdeE`/`dv` answers and an `int` certificate where one
+exists) agrees with an ADMISSIBLE σ on its path, since σ passes only pessimistic questions and
+`rdeE`/`dv` have `Pess := False` (`eval_fillI`); `stepExpR_congr` (the body calls its RDE only at
+`i·Db₀`) restricts the callback to ℚ-log coefficients for `stepExpR_sound`.
+
+**The passed-through reading (`undecided []`, `RdeExp.lean`) is kept, and why.** The lead suggested
+reading a passed-through `rdeE`/`dv` question as citing it; as the coordinator checked, that does
+not typecheck (`RdeOutX`'s and `Ans3`'s lists hold `PLDQ`s, not `LQ` questions), and the specs' cited
+lists must also satisfy `(∀ q ∈ qs, ¬ q.Good) → no solution`. No reading is needed for the
+obligations: `StepDecidesQ` assumes σ decisive on the tree, and `ImplSound`/`ImplExact`/`Refines`
+assume σ admissible on the path, which for `rdeE`/`dv` (`Pess := False`) means answered. So on every
+path these statements consider, no `rdeE`/`dv` question is passed through, and the proofs replace σ
+off its path by true answers (`fillS`, `fillI`). `undecided []` claims nothing (`Pess := False`)
+and only arises for strategies no obligation quantifies over. Reading the pass-through as the
+library's own answer (`rdeXWith combFam`, which cites its undecided leaves) would also meet the
+specs, but it is not needed, so `RdeExp.lean` is unchanged.
+
+**Triggers.** 8: no (no verdict compares different checked answers: C-1's `no` is shown TRUE, hence
+the library's, for every checked decisive σ). 9, 10: no. Each obligation under 600 lines (C-1 300,
+C-3 200, C-5 150).
+
+**Lines:** 651 added (`RdeExpObl.lean` 650, `Risch.lean` 1). **M3 so far 3,706 + 651 = 4,357**
+(trigger 10: 5,500); **S1 so far 7,019 + 651 = 7,670** (trigger 9: 11,300).
+
+**Not done:** C-2 (`refines` against `libKind` at `rdeE`/`dv`, through `implComp`); `p11bLevel`
+itself (the implementations per class with their `IOut` wrappers, `rdeE`/`dv` mapping `sol`/`no`
+to `.ans` and `undecided`/`err` to `.open_`, never `.no`, as `Pess := False` requires), and the
+composition of these per-tree statements into its fields; C-1 for the cancellation stages asked
+directly (they are only reached through `rdeExp`); amendment B's obligations composed through
+`implComp`; the original M3 scope (implementations for `li`, `rde`, `int` at log steps and level 0,
+`refines` composed, the end-to-end path test).
+
+### 12.12 M3: `p11bLevel`'s implementations and first fields; trigger 10 projected (2026-11-17)
+
+`Risch/Spec/Tower/P11bLevel.lean` (418 lines; commits `79b25cd1`, `c42bb019`, `2e5b8468`, pushed).
+Standard axioms (12 declarations checked); no `sorry`; the module builds.
+
+**Built:**
+- **The implementations** (`79b25cd1`): `IOut` wrappers per class (`intOut`, `liOut`, `rdeOut`,
+  `prdeOut`, `ldOut`, `rdeEOut`, `dvOut`). `prde`/`ld`/`rdeE`/`dv` have `Pess := False`, so they
+  never return `.no`: `ld`'s, `rdeE`'s and `dv`'s `no` is the answer `some .no`. `int`'s, `li`'s and
+  `rde`'s uncited `no` is `.no`. Anything cited, failed or not implemented is `.open_`. `libOut T q`
+  is the library's answer, asking nothing. `paramT` is `drvs`'s `param` tree at a step
+  (`paramPrimXProg`/`paramExpXProg`). `stepImpl T s q` follows `runUW`/`drvs`/`logDeriv3`/P11a:
+  - `int`: `runX` on log towers (question-free), `stepLogWProg` otherwise at a log step;
+    `stepExpRProg` with `rdeE` on P11a towers, with `rde` otherwise;
+  - `li`: question-free on log towers, `liFromParam` over `paramT` at other log steps, over
+    `paramExpLI`'s `coreGProg` at exp steps;
+  - `rde`: `rdeFromParam` over `paramT`; `prde`: `paramT`; `ld`: `ldLogProg`/`ldExpProg`;
+  - `rdeE`/`dv`: the leaves at log steps (P11a's only when `T` is a log tower), `rdeExpProg`/
+    `derivExpProg` at P11a exp steps, `.open_` off P11a's class; `pld`: `.open_`.
+  `baseImpl` is `libOut Tower.base`. Fields `pld_open`, `base_pld_open` proved.
+- **Level 0's fields** (`c42bb019`): `baseImpl_exact`, `baseImpl_sound`, `baseImpl_decides`, from
+  `libOut_no` (the library's `no` is true in every model, on any regular tower), `libOut_checked`
+  (its answers pass `LChk`, on any regular tower) and `libOut_base_ne_open` (level 0 answers every
+  implemented question: `PLDQ Tower.base` is empty, obligations 4 and C7).
+- **Amendment C's classes at a step** (`2e5b8468`): `stepImpl_rdeE_dv_ne_no` (exactness vacuous),
+  `stepImpl_rdeE_decides`, `stepImpl_dv_decides` (`StepDecidesQ`, from C-1 and C-4),
+  `stepImpl_rdeE_dv_qlogq` (`step_qlog`/`step_qlog_coeff`'s shape, every strategy, from C-3).
+
+**Lines:** 419 added (library). **M3 so far 4,357 + 419 = 4,776** (trigger 10: 5,500); **S1 so far
+7,670 + 419 = 8,089** (trigger 9: 11,300). No trigger fired on the running totals.
+
+**Stopped on trigger 10's projection** (the lead's instruction: stop at a commit boundary before the
+running total would exceed 5,500, and report the projection). What remains, estimated from the
+pieces built so far (§12.8 to §12.11's ratios):
+
+| remaining | lines |
+|---|---|
+| `step_exact`/`step_sound` for `int` (three trees; `stepExpUProg_sound` covers P11a exp steps), `li` (two), `rde` (two): `fillI` extended to `li`/`rde`/`prde`/`ld` with true answers, the callbacks' every-model specs (`LiSpec`, `BelowSpec`, `LdSpec`), and the trees' soundness through the bodies' specs | 400–700 |
+| `step_decides` for `int`/`li`/`rde` (`QLogQ` is `True` for them) and `prde`/`ld` (from `Invariance.lean`'s `_decides`): invariance of the `int`/`li`/`rde` trees under checked decisive strategies (the IPP check, `stepExpR`'s RDE answers), as §12.8 did for `prde` | 300–600 |
+| `step_qlog`/`step_qlog_coeff` for `int`/`li`/`rde`/`prde`/`ld`: path-good lemmas for `stepLogWProg`, `stepExpRProg`, `liFromParamProg`, `rdeFromParamProg`, `coreGProg` at exp; obligation 3 restated for `QLogQ` (its `CoeffGood` is `True` at `rdeE`/`dv`); the `pld` leaves' ℚ-log `α` under checked strategies (§12.7: not yet) | 250–450 |
+| `refines` through `implComp` and `eval_flatten`, by induction on the tower: per-class `_lib` statements for the `int`/`li`/`rde` trees (obligation 5 covers `prde`/`ld`), and `runUW = runUcoreWith` on P11a towers | 300–600 |
+| assembling `p11bLevel`, and the end-to-end path test through `specAnswer`'s test-local copy | 100–200 |
+| **M3 remaining** | **1,350–2,550** |
+
+**M3 projected: 4,776 + 1,350–2,550 = 6,126–7,326**, so above trigger 10 (5,500) over the whole
+range; **S1 projected: 8,089 + 1,350–2,550 + M4 900–1,800 + M5 200–400 = 10,539–12,839**, reaching
+trigger 9 (11,300) from the middle. The rise over §14.8's 4,761–6,461 is the original M3 scope's
+composition (estimated 1,100–2,100 in §12.5.1), which no piece so far has reduced: each class's
+fields need the fill-and-spec argument per tree (as C-5 did for one tree in 150 lines).
+
+### 12.13 The lead's decision at trigger 10's projection (2026-11-17)
+
+§12.12 stopped on trigger 10's projection (M3 4,776 so far, 6,126–7,326 projected). The lead:
+
+> Decision: don't narrow (S23–S26 would be vacuous without p11bLevel). (1) Merge M3's progress
+> so far through gate_merge.sh (sorry-free) as a milestone. (2) Raise trigger 10 to 7,400 and
+> trigger 9 to 13,000, both still on running totals; record the reason in the ADR (the original
+> composition work was underestimated; actuals ~2× estimates). (3) Record in ARCHITECTURE.md /
+> ADR 0034 §6.1 that later stages' estimates should apply this factor for composition proofs.
+> Then continue p11bLevel, stopping if a trigger fires again.
+
+So: **trigger 10 = 7,400, trigger 9 = 13,000** (running totals; recorded under §8's triggers with the
+reason); M3's progress so far merged to `main` as a milestone through `gate_merge.sh`; the factor
+recorded for later stages in ADR 0034 §6.1 (and ARCHITECTURE.md's milestone table, on the spike
+branch); `p11bLevel` continues.
 
 ## Appendix A: `Draft.lean`
 

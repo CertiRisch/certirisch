@@ -62,7 +62,7 @@ def lv {n : ℕ} {Q : Type} : Option (LIAnswer (Lvl n) × List Q) → String × 
 
 def nm {n : ℕ} (q : LQ n) : String := match q with
   | .li .. => "li" | .ld .. => "ld" | .prde _ M _ => s!"prde{M}" | .rde .. => "rde"
-  | .int .. => "int" | .pld .. => "pld"
+  | .int .. => "int" | .pld .. => "pld" | .rdeE .. => "rdeE" | .dv .. => "dv"
 
 /-! ## `stepExpR` at `ℚ(x)(eˣ)`: `∫ x·eˣ = (x − 1)·eˣ` asks `rde (1·x) [] x`, then `int` -/
 

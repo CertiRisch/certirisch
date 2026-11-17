@@ -5,11 +5,13 @@ import Risch.Spec.Tower.Classes
 
 E8: v1's procedure specs give the descent lemma (`int_descent`, `li_descent`, `rde_descent_qlog`);
 E9: `OkComplete (Comp T)` on regular towers (S28 `comp_okComplete`), ADR 0034's obligation 2,
-extended to amendment B's `prde`/`ld`; `pld_undecided_unanswerable` (a leaf `combFam` leaves
+extended to amendment B's `prde`/`ld` and amendment C's `rdeE`/`dv` (with `rdeE_no_models`,
+`dv_no_models`: a true `no` at a ℚ-log coefficient holds in every model); `pld_undecided_unanswerable` (a leaf `combFam` leaves
 undecided has no checked answer; amendment B, re-review L1).
 
 ADR 0036 (signed off by the lead 2026-11-16, draft v3), Appendix A, moved into the library at M1;
-amendment B (ADR 0036 §13, signed off by the lead 2026-11-16, draft v3), Appendix C.1.
+amendment B (ADR 0036 §13, signed off by the lead 2026-11-16, draft v3), Appendix C.1;
+amendment C (ADR 0036 §14, signed off by the lead 2026-11-17), Appendix D.1.
 -/
 
 namespace Risch.S1
@@ -96,6 +98,52 @@ theorem rde_descent_qlog {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (g g'
     exact absurd h (rdeFromParam_ne_err _ g g'
       (drvs_param_ne_none combFam combFam_correct T hreg g ![g']))
 
+/-- **Amendment C: at a ℚ-log coefficient a TRUE `no` holds in every model** (route (d):
+`rde_descent_qlog`), as E3's `rde` semantic no does. **v2 (review M1): stated from the meaning
+(`LOk`)**, which is what `step_exact` (`ImplExact`) and `CompleteProg` give (they quantify over
+CORRECT strategies); `int`'s soundness, exactness and completeness at a P11a exp level use it (the
+coefficients `i·Db₀` there are ℚ-log). The accepted form is `rdeE_no_models_of_chk`. -/
+theorem rdeE_no_models {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (β γ : Lvl n)
+    (hβ : letI : Differential (Lvl n) := ⟨T.D⟩; IsQLogForm β)
+    (hn : LOk.{u} T (.rdeE β γ) (some .no)) :
+    ∀ (C : Type u) [Field C] [IsAlgClosed C] [CharZero C],
+      letI : Differential (MO C n) := ⟨MD C T⟩
+      ¬ ∃ y : MO C n, y′ + emb C n β * y = emb C n γ := by
+  rcases rde_descent_qlog.{u} T hreg β γ hβ with h | h
+  · exact absurd h (hn hreg)
+  · exact h
+
+/-- **Amendment C: `dv`'s true `no` holds in every model** (coefficient `0`, ℚ-log; v2, M1: from
+`LOk`). -/
+theorem dv_no_models {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (γ : Lvl n)
+    (hn : LOk.{u} T (.dv γ) (some .no)) :
+    ∀ (C : Type u) [Field C] [IsAlgClosed C] [CharZero C],
+      letI : Differential (MO C n) := ⟨MD C T⟩
+      ¬ ∃ v : MO C n, v′ = emb C n γ := by
+  have h0 : letI : Differential (Lvl n) := ⟨T.D⟩; IsQLogForm (0 : Lvl n) := by
+    have := rdeCoeff_qlog T 0 []
+    simpa [rdeCoeff] using this
+  rcases rde_descent_qlog.{u} T hreg 0 γ h0 with ⟨v, hv⟩ | h
+  · exact absurd ⟨v, by simpa using hv⟩ (hn hreg)
+  · intro C _ _ _ ⟨v, hv⟩
+    exact h C ⟨v, by simpa using hv⟩
+
+/-- The accepted forms (soundness, over checked strategies): an accepted `no` is true (C3, C4). -/
+theorem rdeE_no_models_of_chk {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (β γ : Lvl n)
+    (hβ : letI : Differential (Lvl n) := ⟨T.D⟩; IsQLogForm β)
+    (hn : LChk T (.rdeE β γ) (some .no) = true) :
+    ∀ (C : Type u) [Field C] [IsAlgClosed C] [CharZero C],
+      letI : Differential (MO C n) := ⟨MD C T⟩
+      ¬ ∃ y : MO C n, y′ + emb C n β * y = emb C n γ :=
+  rdeE_no_models T hreg β γ hβ fun h => rdeELib_no T h β γ (by simpa [LChk] using hn)
+
+theorem dv_no_models_of_chk {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (γ : Lvl n)
+    (hn : LChk T (.dv γ) (some .no) = true) :
+    ∀ (C : Type u) [Field C] [IsAlgClosed C] [CharZero C],
+      letI : Differential (MO C n) := ⟨MD C T⟩
+      ¬ ∃ v : MO C n, v′ = emb C n γ :=
+  dv_no_models T hreg γ fun h => dvLib_no T h γ (by simpa [LChk] using hn)
+
 end RouteD
 
 /-! ## E9: `OkComplete (Comp T)` on regular towers (v3; re-review M1) -/
@@ -136,6 +184,16 @@ theorem levelClass_okComplete {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) 
       | yes z => exact ⟨some (.yes z), hm⟩
       | no => exact ⟨some .no, fun _ _ => hm⟩
     · exact ⟨none, fun _ hα' => absurd hα' hα⟩
+  | rdeE β γ =>   -- amendment C (C8): excluded middle in the tower's own data
+    classical
+    by_cases h : ∃ y : Lvl n, T.D y + β * y = γ
+    · obtain ⟨y, hy⟩ := h; exact ⟨some (.sol y), hy⟩
+    · exact ⟨some .no, fun _ => h⟩
+  | dv γ =>       -- amendment C (C8)
+    classical
+    by_cases h : ∃ v : Lvl n, T.D v = γ
+    · obtain ⟨v, hv⟩ := h; exact ⟨some (.sol v), hv⟩
+    · exact ⟨some .no, fun _ => h⟩
 
 theorem okComplete_plus {P₀ P₁ : Problems} (h₀ : OkComplete P₀) (h₁ : OkComplete P₁) :
     OkComplete (Problems.plus P₀ P₁) := by
