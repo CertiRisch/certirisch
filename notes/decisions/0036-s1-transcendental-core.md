@@ -1180,6 +1180,53 @@ reason); M3's progress so far merged to `main` as a milestone through `gate_merg
 recorded for later stages in ADR 0034 §6.1 (and ARCHITECTURE.md's milestone table, on the spike
 branch); `p11bLevel` continues.
 
+### 12.14 M3: `p11bLevel`'s fields (2026-11-17)
+
+After the lead's decision (§12.13; trigger 10 = 7,400, trigger 9 = 13,000), `p11bLevel` continued in
+`Risch/Spec/Tower/P11bFields.lean` (2,211 lines) with a small change to `P11bLevel.lean` (M3's own
+code: `paramT`'s log tree and `li`'s exp tree now ask with the level below's cited questions and lift
+them, `liftAns`, exactly `drvs`'s shape, so P11b's specs and Invariance's per-tree lemmas apply).
+Commits `47c69b01`, `18ea8694`, `3302145a`, `c35bdff6`, `e08da0ed`, `1c17a8a9`, `c39564e4`; no
+`sorry`; every declaration checked depends on `[propext, Classical.choice, Quot.sound]` or a subset.
+
+**Proved (every class, every step type):**
+
+| field | statements | method |
+|---|---|---|
+| `step_exact`, `step_sound` | `stepImpl_exact`, `stepImpl_sound` (`stepImpl_int/li/rde_exact`) | `fillG`: σ's answers on `CoeffGood` questions, a true answer where σ passes a non-pessimistic one; its callbacks meet `LiSpec`/`LdSpec`/`BelowSpec`/`OracleCorrectAll` (via `orcAt`); `stepLogW_sound`, `stepExpR_sound` (RDE restricted to `i·Db₀`), `stepExpUProg_sound`, `liFromParam_spec`, `rdeFromParam_spec`, `paramPrimX_spec'`, `paramExpX_spec`, `paramExpLI_spec` |
+| `step_decides` | `stepImpl_decides` (`StepDecidesQ`, every class) | `prde`: obligation 1 (`paramT_decides`); `rde`, `li` (log): the library's uncited answer; `li` (exp): totality through `fillD` (total callbacks) and `paramExpLI_isSome`, no citation (`coreG_qs`), the solution through `fillG` in a universe-`u` model; `ld`: `ldLogStep/ldExpStep_ne_none`, the explicit `yes` check, obligation 2; `int`: `stepLogW_total`/`stepExpR_total`, undecided excluded (the callbacks cite nothing), `*_int_check` |
+| `step_qlog`, `step_qlog_coeff` | `stepImpl_qlogq` (under EVERY strategy, leaves included) | amendment B's generic path lemmas with `Good := QLogQ`; the leaves' `α` from `alphaSD_qlog`, `alphaDB_qlog`, `ldAlpha0_qlog` |
+| the `LevelImpl` | `p11bImpl : LevelImpl` | assembled from the above |
+
+**Trigger 8 did not fire:** only `prde`'s and `ld`'s `no` are canonical, and they come from the
+per-tree value lemmas (Invariance).
+
+**`refines`, partly done** (value-level, by induction on the tower: under the library oracle,
+`(implComp p11bImpl T q).eval (stratOf (oracleBelow T)) = libOut T q`; `libKind` then follows):
+- done: the library strategy one level down `libS` and its callbacks (`downOf = runUW`, using
+  `runUW_ne_undecided`, S26's argument; `liOf = drvs`'s li; `belowOf`/`ldOf` = the library's with
+  citations cut; `pldOf = combFam` at the asked leaves; the exp step's RDE at `i·Db₀`;
+  `runUW_eq_core` on P11a towers), one level of the composition (`implComp_snoc_eval`), and the
+  per-class step lemmas for `int` (every step type, P11a included), `prde`, `rde`, `ld`, `li` (exp:
+  `coreG_cut`, the cut removing nothing because `libS` is checked and decides the tree);
+- done: the kind-congruence of P11a's RDE stages (`cancelExpLoopX`, `cancelExpStageX`, `intExpX`,
+  `cancelExpZeroX`, `spdeLoop`, `finishWith`);
+- **not done:** `rdeE`/`dv` at a P11a exp step. There `libS` reads a lower `rdeE` the library cites
+  as `undecided []` where the library sees `undecided qs`; the stages treat both alike (the lemmas
+  above), but the congruence for `rdeExp`/`derivExp` themselves is not proved: unfolding `rdeExp`
+  in one goal timed out (200,000 heartbeats); it needs `rdeExp`'s tail restated (about 100–150
+  lines) or a higher heartbeat bound. Then: the induction, `ioutKind (libOut T q) = libKind T q`
+  per class, and the `refines` field.
+
+**Not done (M3 remaining):** `rdeE`/`dv` refines (above, 150–250 lines), the induction and the kinds
+(60–90), assembling `p11bLevel : P11bLevel` (20–30), the end-to-end path test
+`Test/SpecTowerP11b.lean` (100–150; not started, so no test times here).
+
+**Lines:** 2,226 added since `1534332b` (library; no tests). **M3 so far 4,776 + 2,226 = 7,002**
+(trigger 10: 7,400); **S1 so far 8,089 + 2,226 = 10,315** (trigger 9: 13,000). **Stopped on trigger
+10's projection:** the remaining work is 330–520 lines, so **M3 is projected at 7,332–7,522**, over
+7,400 from about the middle of the range; S1 at 10,645–10,835, under 13,000.
+
 ## Appendix A: `Draft.lean`
 
 ```lean
