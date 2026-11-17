@@ -620,7 +620,7 @@ implementation at M3:
 | **M0** | ADR 0034's build: D1–D10, D12, D13, S1–S10, S15–S20 into `Risch/Spec/`, **linter warnings cleaned** (about 59 in the draft), `Test/Spec*.lean` | 900–1,400 |
 | **M1** | E1–E3 into `Risch/Spec/Tower/`: D11, towers as levels, the classes; S21, S22 (S13 moved, §12.4); the E2c controls; E8, E9; sanity tests, including the "Pess holds" cases (§7.6) | 800–1,500 |
 | **M2** | the trees and `Refines` for the P11b bodies, **2.0–2.2× each body's existing spec** (table below; review L3); **`coreG` first** | 2,450–2,700 (stop above 2,700, cumulative) |
-| **M3** | `p11bLevel : P11bLevel`: `ImplSound`/`ImplExact`/`ImplDecides` per implementation from the existing step lemmas; `step_qlog` from the site lemmas; `refines` composed from M2; the end-to-end path test. **Amendment B (draft v2, §13.7):** the value-level `step_decides` for `prde` (and `ld`'s `no`), `step_qlog_coeff`, `base`'s `prde`/`ld` answers, `refines` at `prde`/`ld` | 1,100–2,100; **with amendment B 1,750–3,500** (stop above 3,500, cumulative: trigger 10; **raised to 5,500 by the lead, 2026-11-16, for amendment C's scope**) |
+| **M3** | `p11bLevel : P11bLevel`: `ImplSound`/`ImplExact`/`ImplDecides` per implementation from the existing step lemmas; `step_qlog` from the site lemmas; `refines` composed from M2; the end-to-end path test. **Amendment B (draft v2, §13.7):** the value-level `step_decides` for `prde` (and `ld`'s `no`), `step_qlog_coeff`, `base`'s `prde`/`ld` answers, `refines` at `prde`/`ld` | 1,100–2,100; **with amendment B 1,750–3,500** (stop above 3,500, cumulative: trigger 10; **raised to 5,500 by the lead, 2026-11-16, for amendment C's scope; to 7,400 on 2026-11-17, composition actuals ~2× estimates**) |
 | **M4** | S23, S24, S26 (S25 is proved); S27 only if wanted | 900–1,800 |
 | **M5** | the corpus refinement run (§6) | 200–400 |
 | **total** | | **6,350–9,900** (ARCHITECTURE's S1 row: 5,000–10,000); **with amendment B 7,000–11,300** (§13.7) |
@@ -683,7 +683,8 @@ projection at the observed ratio, and does not continue without the lead's decis
    tree's result depends on a non-canonical part of a checked answer (§13.7). Stop and report;
    option (c) only then, with the lead's sign-off;
 9. **S1's total** (the lead, 2026-11-16, on amendment B draft v2): stop if S1's running total
-   (M0–M5, raw Lean lines) exceeds **11,300**, its upper estimate. Report the projection: the
+   (M0–M5, raw Lean lines) exceeds **11,300**, its upper estimate (**raised to 13,000 by the lead,
+   2026-11-17**, with trigger 10; reason under trigger 10). Report the projection: the
    milestones' figures so far and the remaining ones' estimate at the observed ratio;
 10. **M3's total** (the lead, 2026-11-16, on the re-review's L3): stop if M3's running total
     exceeds **3,500** raw Lean lines, the top of its estimate with amendment B (§13.7). Report M3's
@@ -696,6 +697,21 @@ projection at the observed ratio, and does not continue without the lead's decis
     > scope), recorded in the ADR; trigger 9 stays at 11,300. Amendment C's review is starting;
     > continue M3's remaining independent work (obligations 1, 2, 5) meanwhile, but no rdeExp trees
     > before sign-off.
+
+    **Raised to 7,400 by the lead (2026-11-17)**, with trigger 9 raised to 13,000, both still on
+    running totals. **Reason:** M3's original composition work was underestimated; the actuals run
+    at about 2× the estimates (amendment B's obligations 1,702 lines against 650–1,400; the other
+    driver trees 609 against 250–500; one tree's C-5 150 lines; §12.12's projection for the rest of
+    `p11bLevel` 1,350–2,550 against §12.5.1's 1,100–2,100 for the whole composition). M3 is not
+    narrowed: without `p11bLevel`, S23–S26 would be statements about an interface with no instance.
+    The lead's words:
+
+    > Decision: don't narrow (S23–S26 would be vacuous without p11bLevel). (1) Merge M3's progress
+    > so far through gate_merge.sh (sorry-free) as a milestone. (2) Raise trigger 10 to 7,400 and
+    > trigger 9 to 13,000, both still on running totals; record the reason in the ADR (the original
+    > composition work was underestimated; actuals ~2× estimates). (3) Record in ARCHITECTURE.md /
+    > ADR 0034 §6.1 that later stages' estimates should apply this factor for composition proofs.
+    > Then continue p11bLevel, stopping if a trigger fires again.
 
 (v1's trigger 3, "§4.2 unresolved at M4", is withdrawn: §4.2 is deferred to S5/S6.)
 
@@ -1147,6 +1163,22 @@ range; **S1 projected: 8,089 + 1,350–2,550 + M4 900–1,800 + M5 200–400 = 1
 trigger 9 (11,300) from the middle. The rise over §14.8's 4,761–6,461 is the original M3 scope's
 composition (estimated 1,100–2,100 in §12.5.1), which no piece so far has reduced: each class's
 fields need the fill-and-spec argument per tree (as C-5 did for one tree in 150 lines).
+
+### 12.13 The lead's decision at trigger 10's projection (2026-11-17)
+
+§12.12 stopped on trigger 10's projection (M3 4,776 so far, 6,126–7,326 projected). The lead:
+
+> Decision: don't narrow (S23–S26 would be vacuous without p11bLevel). (1) Merge M3's progress
+> so far through gate_merge.sh (sorry-free) as a milestone. (2) Raise trigger 10 to 7,400 and
+> trigger 9 to 13,000, both still on running totals; record the reason in the ADR (the original
+> composition work was underestimated; actuals ~2× estimates). (3) Record in ARCHITECTURE.md /
+> ADR 0034 §6.1 that later stages' estimates should apply this factor for composition proofs.
+> Then continue p11bLevel, stopping if a trigger fires again.
+
+So: **trigger 10 = 7,400, trigger 9 = 13,000** (running totals; recorded under §8's triggers with the
+reason); M3's progress so far merged to `main` as a milestone through `gate_merge.sh`; the factor
+recorded for later stages in ADR 0034 §6.1 (and ARCHITECTURE.md's milestone table, on the spike
+branch); `p11bLevel` continues.
 
 ## Appendix A: `Draft.lean`
 
