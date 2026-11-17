@@ -1,4 +1,5 @@
 import Risch.Spec.Tower.RdeExp
+import Risch.Spec.Tower.Obligations
 
 /-!
 # The integrator's transcendental core (S1), M3: amendment C's obligations per tree
@@ -296,5 +297,206 @@ theorem derivExpProg_decides (hT' : T'.IsLogBelowExp) (hreg : IsRegularTower (T'
     exact absurd (hC qs rfl q hq) (by simp [CitedBy, orc])
 
 end Decide
+
+/-! ## C-3: the trees' path forms (every question asked is `QLogQ`, for every strategy) -/
+
+section PathGen
+
+variable {K : Type} [Field K] [DecidableEq K] [Differential K] {P : Problems} {σ : Strategy P}
+  {Q : Type} {G : P.Q → Prop} (R : K → Prop)
+
+/-- A list of trees, each with a good path, has a good path. -/
+theorem seqProg_good {A : Type} : ∀ ps : List (Prog P A), (∀ p ∈ ps, PathGood G σ p) →
+    PathGood G σ (seqProg ps)
+  | [], _ => pathGood_ret _
+  | p :: ps, h => pathGood_bind (h p List.mem_cons_self) <|
+      pathGood_bind (seqProg_good ps fun p' hp' => h p' (List.mem_cons_of_mem _ hp'))
+        (pathGood_ret _)
+
+theorem cancelExpLoopXProg_good (η₀ b : K) (rdeP : K → K → Prog P (Ans3 K Q))
+    (hR : ∀ k : ℕ, R (b + (k : K) * η₀)) (hr : ∀ x, R x → ∀ y, PathGood G σ (rdeP x y)) :
+    ∀ fuel c n acc, PathGood G σ (cancelExpLoopXProg η₀ b rdeP fuel c n acc)
+  | 0, _, _, _ => pathGood_ret _
+  | fuel + 1, c, n, acc => by
+    unfold cancelExpLoopXProg
+    refine pathGood_ite (fun _ => pathGood_ret _) fun _ => ?_
+    refine pathGood_ite (fun _ => pathGood_ret _) fun _ => ?_
+    refine pathGood_bind (hr _ (hR _) _) ?_
+    split
+    · exact pathGood_ite (fun _ => cancelExpLoopXProg_good η₀ b rdeP hR hr fuel _ _ _)
+        (fun _ => pathGood_ret _)
+    · exact pathGood_ret _
+    · exact pathGood_ret _
+
+theorem cancelExpStageXProg_good (ask : K → Q) (η₀ b : K) (ansb : ExpLogDerivAns K)
+    (intP : Prog P (Ans3 (Poly K) Q)) (rdeP : K → K → Prog P (Ans3 K Q)) (c : Poly K) (n : ℤ)
+    (hi : PathGood G σ intP) (hR : ∀ k : ℕ, R (b + (k : K) * η₀))
+    (hr : ∀ x, R x → ∀ y, PathGood G σ (rdeP x y)) :
+    PathGood G σ (cancelExpStageXProg ask η₀ b ansb intP rdeP c n) := by
+  unfold cancelExpStageXProg
+  split
+  · refine pathGood_ite (fun _ => pathGood_ret _) fun _ => pathGood_bind hi ?_
+    split <;> exact pathGood_ret _
+  · exact cancelExpLoopXProg_good R η₀ b rdeP hR hr _ _ _ _
+  · exact pathGood_bind (cancelExpLoopXProg_good R η₀ b rdeP hR hr _ _ _ _) (pathGood_ret _)
+
+omit [Differential K] in
+theorem intExpXProg_good (η₀ b : K) (m : ℤ) (z : K) (rdeP : K → K → Prog P (Ans3 K Q))
+    (derivP : K → Prog P (Ans3 K Q)) (c : Poly K) (n : ℤ) (hR : ∀ i : ℤ, R ((i : K) * η₀))
+    (hr : ∀ x, R x → ∀ y, PathGood G σ (rdeP x y)) (hd : ∀ x, PathGood G σ (derivP x)) :
+    PathGood G σ (intExpXProg η₀ b m z rdeP derivP c n) := by
+  unfold intExpXProg
+  refine pathGood_bind (seqProg_good _ ?_) (pathGood_ret _)
+  intro p hp
+  obtain ⟨i, -, rfl⟩ := List.mem_map.mp hp
+  refine pathGood_ite (fun _ => pathGood_ret _) fun _ => pathGood_ite (fun _ => hd _) fun _ => ?_
+  exact hr _ (hR _) _
+
+theorem cancelExpZeroXProg_good (η₀ : K) (rdeP : K → K → Prog P (Ans3 K Q))
+    (derivP : K → Prog P (Ans3 K Q)) (c : Poly K) (n : ℤ) (hR : ∀ i : ℕ, R ((i : K) * η₀))
+    (hr : ∀ x, R x → ∀ y, PathGood G σ (rdeP x y)) (hd : ∀ x, PathGood G σ (derivP x)) :
+    PathGood G σ (cancelExpZeroXProg η₀ rdeP derivP c n) := by
+  unfold cancelExpZeroXProg
+  refine pathGood_ite (fun _ => pathGood_ret _) fun _ => ?_
+  refine pathGood_ite (fun _ => pathGood_ret _) fun _ => ?_
+  refine pathGood_bind (seqProg_good _ ?_) (pathGood_ret _)
+  intro p hp
+  obtain ⟨i, -, rfl⟩ := List.mem_map.mp hp
+  refine pathGood_ite (fun _ => pathGood_ret _) fun _ => pathGood_ite (fun _ => hd _) fun _ => ?_
+  exact hr _ (hR _) _
+
+theorem spdeLoopProg_good (tp : Poly K)
+    (termP : Poly K → Poly K → ℤ → Prog P (SolOutU (Poly K) Q))
+    (I : Poly K → Poly K → Prop) (J : Poly K → Prop)
+    (hrec : ∀ a b c, I a b → (spdeWit a b c).check a b c = true →
+      (spdeWit a b c).g.qa.natDegree ≠ 0 →
+      I (spdeWit a b c).g.qa ((spdeWit a b c).g.qb + Poly.polyDM tp (spdeWit a b c).g.qa))
+    (hterm : ∀ a b c, I a b → (spdeWit a b c).check a b c = true →
+      (spdeWit a b c).g.qa.natDegree = 0 →
+      J (CompPoly.CPolynomial.C ((spdeWit a b c).g.qa.coeff 0)⁻¹ * (spdeWit a b c).g.qb))
+    (ht : ∀ b c m, J b → PathGood G σ (termP b c m)) :
+    ∀ fuel a b c n, I a b → PathGood G σ (spdeLoopProg tp termP fuel a b c n)
+  | 0, _, _, _, _, _ => pathGood_ret _
+  | fuel + 1, a, b, c, n, hI => by
+    unfold spdeLoopProg
+    dsimp only
+    refine pathGood_ite (fun _ => pathGood_ret _) fun _ => ?_
+    refine pathGood_ite (fun _ => pathGood_ret _) fun _ => ?_
+    refine pathGood_ite (fun _ => pathGood_ret _) fun _ => ?_
+    refine pathGood_ite (fun _ => pathGood_ret _) fun hc => ?_
+    have hc' : (spdeWit a b c).check a b c = true := by simpa using hc
+    refine pathGood_ite (fun h0 => ht _ _ _ (hterm a b c hI hc' h0)) fun h0 => ?_
+    exact pathGood_bind (spdeLoopProg_good tp termP I J hrec hterm ht fuel _ _ _ _
+      (hrec a b c hI hc' h0)) (pathGood_ret _)
+
+end PathGen
+
+/-! ## C-3 at a tower level: the trees ask only `QLogQ` questions, under EVERY strategy -/
+
+section PathTower
+
+variable {n : ℕ} (T' : Tower n) (b0 : Lvl n)
+
+/-- **C-3 for `rdeExp`'s tree** (`step_qlog`'s and `step_qlog_coeff`'s shape, under every
+strategy): at a regular P11a exp step and a ℚ-log `f`, every question on the path is `QLogQ` one
+level down: the leaves at `η₀ = Db₀` with ℚ-log `α` (`qlog_alphaSDX`, `qlog_alphaDB`, and the
+cancellation `β` by `qlog_beta` from the SPDE invariant), `rdeE` at ℚ-log coefficients (`i·η₀`,
+`β + k·η₀`), `dv` (P11a tower). The path form of `rdeExp_qlog_full`. -/
+theorem rdeExpProg_qlogq (hT' : T'.IsLogBelowExp) (hreg : IsRegularTower (T'.snoc (.exp b0)))
+    (σ : Strategy (levelClass.{u} T')) (f g : Lvl (n + 1))
+    (hf : letI : Differential (Lvl (n + 1)) := ⟨(T'.snoc (.exp b0)).D⟩; IsQLogForm f) :
+    PathGood (QLogQ T') σ (rdeExpProg T' b0 (pldT.{u} T') (rdeET.{u} T') (dvT.{u} T') f g) := by
+  let _ : Differential (Lvl n) := ⟨T'.D⟩
+  have hη := OracleSpec.not_radical_of_regular_exp T' b0 hreg
+  have hη₀ : IsQLogForm (T'.D b0) := IsQLogForm.deriv b0
+  have hnat : ∀ i : ℕ, IsQLogForm ((i : Lvl n) * T'.D b0) := fun i => by
+    have := qlog_int_mul_deriv (k := Lvl n) (i : ℤ) b0
+    rw [Int.cast_natCast] at this
+    exact this
+  have hint : ∀ i : ℤ, IsQLogForm ((i : Lvl n) * T'.D b0) := fun i => qlog_int_mul_deriv i b0
+  have hpld : ∀ α, IsQLogForm α → PathGood (QLogQ T') σ (pldT.{u} T' (T'.D b0) α) := by
+    intro α hα q hq
+    simp only [pldT, Prog.path] at hq
+    obtain rfl := List.mem_singleton.mp hq
+    exact ⟨b0, rfl, hα⟩
+  have hrde : ∀ x, IsQLogForm x → ∀ y, PathGood (QLogQ T') σ
+      ((rdeET.{u} T' x y).bind fun o => .ret (rdeAns (.exp b0) o) :
+        Prog (levelClass.{u} T') (Ans3 (Lvl n) (PLDQ (T'.snoc (.exp b0))))) := by
+    intro x hx y
+    refine pathGood_bind ?_ (pathGood_ret _)
+    intro q hq
+    simp only [rdeET, Prog.path] at hq
+    obtain rfl := List.mem_singleton.mp hq
+    exact ⟨hT', hx⟩
+  have hdv : ∀ y, PathGood (QLogQ T') σ
+      ((dvT.{u} T' y).bind fun o => .ret (derivAns (.exp b0) o) :
+        Prog (levelClass.{u} T') (Ans3 (Lvl n) (PLDQ (T'.snoc (.exp b0))))) := by
+    intro y
+    refine pathGood_bind ?_ (pathGood_ret _)
+    intro q hq
+    simp only [dvT, Prog.path] at hq
+    obtain rfl := List.mem_singleton.mp hq
+    exact hT'
+  have hβ : ∀ (b : Poly (Lvl n)), PolQ (T'.D b0) b → b.natDegree = 0 →
+      IsQLogForm (b.coeff 0) := fun b hb hdeg => qlog_beta (T'.D b0) hη hη₀ b hb hdeg
+  have hβk : ∀ (b : Poly (Lvl n)), PolQ (T'.D b0) b → b.natDegree = 0 →
+      ∀ k : ℕ, IsQLogForm (b.coeff 0 + (k : Lvl n) * T'.D b0) :=
+    fun b hb hdeg k => (hβ b hb hdeg).add (hnat k)
+  unfold rdeExpProg
+  dsimp only
+  refine pathGood_ite (fun _ => pathGood_ret _) fun _ => ?_
+  refine pathGood_ite (fun _ => pathGood_ret _) fun _ => ?_
+  refine pathGood_ite (fun _ => pathGood_ret _) fun _ => ?_
+  refine pathGood_bind (pathGood_ite (fun h1 => hpld _ (qlog_alphaSDX T' b0 hreg f hf _ _ _ h1))
+    fun _ => pathGood_ret _) ?_
+  split
+  · exact pathGood_ret _
+  rename_i a' b' c' nsd hsd
+  split
+  · rename_i bP cP hbP hcP
+    refine pathGood_bind (pathGood_ite
+      (fun h2 => hpld _ (qlog_alphaDB T' b0 hreg f hf _ _ _ _ _ _ _ _ _ _ hsd hbP h2))
+      fun _ => pathGood_ret _) ?_
+    split
+    · exact pathGood_ret _
+    refine pathGood_bind (spdeLoopProg_good _ _ (RatQ (T'.D b0)) (PolQ (T'.D b0))
+      (fun a b c hI hc hd => ratQ_step (T'.D b0) a b c hI hc hd)
+      (fun a b c hI hc hd => polQ_term (T'.D b0) a b c hI hc hd) ?_ _ _ _ _ _
+      (qlog_ratioDB T' b0 hreg f hf _ _ _ _ _ _ _ _ _ _ hsd hbP)) (pathGood_ret _)
+    intro b c m hJ
+    refine pathGood_ite (fun _ => cancelExpZeroXProg_good IsQLogForm _ _ _ _ _ hnat hrde hdv)
+      fun _ => ?_
+    refine pathGood_ite (fun hdeg => ?_) fun _ => pathGood_ret _
+    refine pathGood_bind (hpld _ (hβ b hJ hdeg)) ?_
+    refine cancelExpStageXProg_good IsQLogForm _ _ _ _ _ _ _ _ ?_ (hβk b hJ hdeg) hrde
+    split
+    · exact intExpXProg_good IsQLogForm _ _ _ _ _ _ _ _ hint hrde hdv
+    · exact pathGood_ret _
+  · exact pathGood_ret _
+
+/-- **C-3 for `derivExp`'s tree**: it asks `rdeE (i·η₀)` (ℚ-log) and `dv`, under every strategy. -/
+theorem derivExpProg_qlogq (hT' : T'.IsLogBelowExp) (σ : Strategy (levelClass.{u} T'))
+    (γ : Lvl (n + 1)) :
+    PathGood (QLogQ T') σ (derivExpProg T' b0 (rdeET.{u} T') (dvT.{u} T') γ) := by
+  let _ : Differential (Lvl n) := ⟨T'.D⟩
+  unfold derivExpProg
+  dsimp only
+  split
+  · refine pathGood_bind (seqProg_good _ ?_) ?_
+    · intro p hp
+      obtain ⟨i, -, rfl⟩ := List.mem_map.mp hp
+      refine pathGood_bind ?_ (pathGood_ret _)
+      intro q hq
+      simp only [rdeET, Prog.path] at hq
+      obtain rfl := List.mem_singleton.mp hq
+      exact ⟨hT', qlog_int_mul_deriv i b0⟩
+    · refine pathGood_bind ?_ (pathGood_ret _)
+      intro q hq
+      simp only [dvT, Prog.path] at hq
+      obtain rfl := List.mem_singleton.mp hq
+      exact hT'
+  all_goals exact pathGood_ret _
+
+end PathTower
 
 end Risch.S1
