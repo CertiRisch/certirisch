@@ -1,6 +1,7 @@
 """Negative control for Test/Adr37Statements.lean (run: python3 scripts/test_adr37_statements.py).
 
-`Test/Adr37Statements.lean` restates ADR 0037's signed-off stage-A2 statements (D-G's `constants`, D-R′, A2-H) verbatim, each proved by the repository lemma of the same name, with `type_of%`
+`Test/Adr37Statements.lean` restates ADR 0037's signed-off stage-A2 statements (D-G's `constants`, D-R′, A2-H) and stage-A1
+statements (T3, T4, T6, T7′, T7, C1, NV2, NV1), with body pins of D-A1 to D-A3, `Tg37` and `gaussG`, verbatim, each proved by the repository lemma of the same name, with `type_of%`
 `rfl` and `#same_binders` comparisons. This script shows the check has teeth (CLAUDE.md rules 9,
 9b): each perturbed copy below must **fail** to compile, and the unmodified copy (and a
 whitespace-only change) must pass. On the pattern of `scripts/test_adr23_statements.py` (the lead,
@@ -55,6 +56,31 @@ PERTURB = [
      "theorem integrateC_hasDerivAt (e G : Expr) (x₀ : ℚ)",
      "theorem integrateC_hasDerivAt (e G : Expr) {x₀ : ℚ}",
      "a binder kind (only #same_binders catches it)"),
+    # stage A1 (ADR 0037 A1 sign-off, 2026-11-17): body pins (re-review L-4) and statements
+    ("ElemOver pin: steps over Iic (self-reference, the re-review's R9)",
+     "(t '' Set.Iio i)) (t i)) ∧\n      g ∈ IntermediateField.adjoin K (Set.range t) := Iff.rfl",
+     "(t '' Set.Iic i)) (t i)) ∧\n      g ∈ IntermediateField.adjoin K (Set.range t) := Iff.rfl",
+     "a different body (every germ elementary)"),
+    ("ratZ pin: ℂ(z²) (mutant A2)",
+     "ratZ z₀ = IntermediateField.adjoin ℂ {X z₀} := rfl",
+     "ratZ z₀ = IntermediateField.adjoin ℂ {X z₀ ^ 2} := rfl",
+     "a different body"),
+    ("IsElementaryGerm pin: over the whole germ field (mutant R8)",
+     "IsElementaryGerm z₀ g ↔ ElemOver z₀ (ratZ z₀) g := Iff.rfl",
+     "IsElementaryGerm z₀ g ↔ ElemOver z₀ ⊤ g := Iff.rfl",
+     "a different body (every germ elementary)"),
+    ("T7 concluding over ℂ only",
+     "    ¬ ∃ g : M z₀, IsElementaryGerm z₀ g ∧ g′ = ρ f :=\n  _root_.Risch.Analytic.risch_notElementary_germ",
+     "    ¬ ∃ g : M z₀, ElemOver z₀ ⊥ g ∧ g′ = ρ f :=\n  _root_.Risch.Analytic.risch_notElementary_germ",
+     "a weaker statement than signed off"),
+    ("NV1 without the hypothesis hg",
+     "theorem gaussian_germ_not_elementary (z₀ : ℂ) (hg : risch Tg37 (Lvl.t 0) = .notElementary) :",
+     "theorem gaussian_germ_not_elementary (z₀ : ℂ) :",
+     "a stronger statement than the library proves (hg is the kernel run's)"),
+    ("Tg37 pin with e^{x²}",
+     "example : Tg37 = Tower.base.snoc (.exp (-(Lvl.x 0) ^ 2)) := rfl",
+     "example : Tg37 = Tower.base.snoc (.exp ((Lvl.x 0) ^ 2)) := rfl",
+     "a different tower"),
 ]
 # must still pass
 HONEST = [('unchanged', None, None),

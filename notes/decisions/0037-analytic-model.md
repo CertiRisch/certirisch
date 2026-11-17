@@ -9,6 +9,12 @@
     D-A1 and D-A2 signed off; **D-A3 signed off effective when NV1 is proved and the build's
     mutation re-run shows P3 and R8 breaking T7′ or NV1**. First review:
     `notes/reviews/2026-11-17-adr37.md`.
+  - **Stage A1: built** on branch `adr37-a1-build` (see "A1 build log"): T1–T7, T7′, C1, NV2 and
+    NV1 proved, standard axioms. The mutation re-run shows R8 breaking T7′; P3 breaks T6, and
+    T7′ and NV1 lose their proofs under it without an error of their own. Merged through the
+    gate (`e14b13f7`, record `765ee499`).
+  - **D-A3 (`IsElementaryGerm`): in effect (the lead, 2026-11-17)**, the lead having accepted
+    P3's reading as meeting the condition (A1 build log, item 8; "A1 sign-off record").
   - The Lean draft (Appendix A) and tests (Appendix B) are in `~/scratch/adr37/lean/`. Copies, with T1's prototype `AlgClosed.lean`, A2's first prototype
   `A2.lean` and the mutation spec, are in `notes/research/analytic-model/adr37/` on branch
   `adr37-analytic-model`.
@@ -583,6 +589,15 @@ checked). The lead signed A1 off on its terms (the decisions are quoted in the n
 - **D-A3 (`IsElementaryGerm`): signed off, effective when NV1 is proved and the build's mutation
   re-run shows P3 and R8 breaking T7′ or NV1.** Until then D-A3 has no proved test that fails if
   it is vacuous (re-review M-1).
+  **In effect (the lead, 2026-11-17)**, on build-log item 8 (A1 build log): NV1 is proved (`e14b13f7`);
+  R8 breaks T7′; P3 breaks T6 by meaning, and T7, T7′ and NV1 then depend on `sorryAx`. The
+  lead's decision:
+
+  > Accepted: P3's reading (T6 breaks by meaning; T7, T7′ and NV1 then
+  > depend on sorryAx, so they are no longer proved under P3) meets the
+  > condition. Record D-A3 (IsElementaryGerm) as in effect, docs-only
+  > under the lock, citing build-log item 8.
+
 - **Statements signed off:** T1–T7, T7′, NV1 (hypothesis form), NV2, C1, as in Appendix C.
 - **Placement (M-1, the lead):** NV1 in hypothesis form `(hg : risch Tg37 (Lvl.t 0) =
   .notElementary)` and NV2 in `Risch/Analytic/`, so the shared harness compiles NV1 without a
@@ -647,6 +662,131 @@ checked). The lead signed A1 off on its terms (the decisions are quoted in the n
    `failure-site check passed (9 rows, …)`, exit 0.
 4. The review note's copy: `diff <(awk '/^---$/{c++; next} c==1' notes/reviews/2026-11-17-adr37-a1v2.md)
    ~/scratch/review-adr37v2/REPORT.md` printed nothing.
+
+## A1 build log (2026-11-17; branch `adr37-a1-build`, worktree `~/scratch/wt-adr37-a1b`)
+
+Built on the sign-off terms ("A1 sign-off record"), from `adr37-a1` with `adr37-imports` merged in
+(`e9fb8681`).
+
+**Files**
+
+| file | content | lines |
+|---|---|---|
+| `Risch/Analytic/Elementary.lean` | D-A1 to D-A3 verbatim from Appendix C; D2's sanity tests (H-1, M-2, `elemOver_top`); T1–T7, T7′, C1, all proved; helpers `adjoin_closed`, `adjoin_closed_C`, `adjoin_subset_adjoin_of_le`, `adjoin_range_eq_top`, `elemOver_step_deriv`, `isElementaryOver_of_val`, `tower_D_x` | 556 |
+| `Risch/Analytic/Gaussian.lean` | `isRegular_Tg37` (regularity lemmas copied from `Test/Kernel/ExitExamples.lean`), `gaussG_ne_zero`, `gaussG_deriv`, NV2 `gaussian_germ_realization`, NV1 `gaussian_germ_not_elementary` (hypothesis form) | 142 |
+| `Test/Adr37A1.lean` | Appendix C.2's examples; `#print axioms` for A1's declarations (imports `Risch.Analytic.Gaussian`) | 44 |
+| `Test/Kernel/ExitExamples.lean` | a new section: `tg37_eq_Tg : Tg37 = Tg := rfl` and NV1's instantiation `gaussian_germ_not_elementary z₀` (by `gaussian_risch`) | +20 |
+| `Test/Adr37Statements.lean` | T3, T4, T6, T7′, T7, C1, NV2, NV1 verbatim; body pins (`Iff.rfl`/`rfl`) for `ElemOver`, `ratZ`, `IsElementaryGerm`, and for `Tg37`, `gaussG` (NV1's and NV2's statements mention them); imports `Risch.Analytic.Real` and `Risch.Analytic.Gaussian` | +105 |
+| `scripts/test_adr37_statements.py` | 6 negative-control rows in the established pattern (reported, as the trust-base rule asks): the three body pins, T7 over `⊥`, NV1 without `hg`, `Tg37` with `e^{x²}` | +28 |
+| `notes/lemma-map.md` | RISCH-0037-4 to 9 | +6 |
+| `scripts/run_tests.py` | L-5: the comment on `ExitExamples.lean`'s budget (comment only) | see below |
+
+Against the estimate (500–1,000 lines remaining): about 700 lines of library and tests. NV2 took
+about 40 lines plus 45 copied regularity lines: **A1-S2 and A1-S3 did not fire** (ADR 0008's S3
+`extend_step` packages the transcendence and the lift). **A1-S1 did not fire**: T3 is 25 lines
+plus the 50-line transport `isElementaryOver_of_val`. **A1-S4 did not fire**: no instance clash
+(`restrictDifferential` was used as `letI` throughout). No signed-off definition changed.
+
+**Deviation from the draft's plan, recorded:** T3's plan said "a converse of the library's
+`IsElementaryOver.map`"; it is `isElementaryOver_of_val`, stated for any `F ⊆ E` and any
+`′`-closed `B`, using Mathlib's `IsAlgebraic.of_ringHom_of_comp_eq` for the algebraic case. T7's
+`K` is `ℂ⟮range ρ⟯` as planned; its `gen` field is `adjoin_range_eq_top`.
+
+**Commands and outputs** (from `~/scratch/wt-adr37-a1b`, `.lake/build` copied from
+`~/scratch/wt-adr37-a1`; correctness runs, nice 19, no lock, unless stated)
+
+1. `lake build Risch` printed `Build completed successfully (4613 jobs).`
+2. `python3 scripts/check_imports.py`: `import check passed (678 files under Risch/, all imported)`.
+3. `lake env lean Test/Adr37A1.lean`: no errors; every `#print axioms` line (D2's four tests, T1,
+   T2, T3, T5, T6, T7′, T7, C1, NV2, NV1) is `[propext, Classical.choice, Quot.sound]`.
+4. `lake env lean Test/Adr37Statements.lean`: no output.
+   `python3 scripts/test_adr37_statements.py`:
+   `Adr37Statements negative control passed (2 positive, 14 negative controls)`. Each of the
+   three body-pin controls fails with exactly one error, a `Type mismatch` at the pin's
+   `Iff.rfl`/`rfl` (checklist item 12: the failure is the pin's, not an unrelated one).
+5. `python3 scripts/check_lemma_map.py --text-only`: `lemma-map text-only check passed (256 proved
+   rows, 24 superseded rows, 22 headlines, 489 signed-off statements (2 exempt); …)`. Before the
+   rows were added it failed, naming the eight A1 statements.
+6. `lake env lean Test/Kernel/ExitExamples.lean` (correctness): no errors, 71.7 s, 11.6 GB
+   (indicative; the measurement under the lock is item 9).
+7. **Failure-site check on the built code.** The table's names are split over two files, so the
+   checker was run on their concatenation (`~/scratch/adr37/build/BuiltA1.lean`: the imports of
+   both, then both bodies): `python3 scripts/check_failure_sites.py
+   notes/decisions/0037-analytic-model.md --section "A1 v2 failure-site table" --draft
+   ~/scratch/adr37/build/BuiltA1.lean` printed `failure-site check passed (9 rows, …)`, exit 0.
+   (With `--draft Risch/Analytic/Elementary.lean` alone, the NV2 row fails: it names
+   `gaussian_germ_realization`, which is in `Gaussian.lean`.)
+8. **The mutation re-run (M-1's debt).** Spec `~/scratch/adr37/build/mutants-a1-build.json`:
+   `v2/mutants-a1.json` with `draft` = `BuiltA1.lean` (the built code, not the draft) and `tests`
+   = `TestsA1.lean` plus `#print axioms` for T7 and NV1. `python3 scripts/mutate_common.py
+   ~/scratch/adr37/build/mutants-a1-build.json`:
+
+   ```
+   BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors
+   summary: 0 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors []
+   BASE (proofs on): 0 #guard failures, 0 other errors
+   P2 ElemOver self-referential steps: 0 #guard failures, 8 other errors -> caught (proofs on)
+   P3 ratZ is the whole germ field: 0 #guard failures, 2 other errors -> caught (proofs on)
+   P4 elementary over ℂ instead of ℂ(z): 0 #guard failures, 6 other errors -> caught (proofs on)
+   R1 ElemOver: every step over K only (no towers): 0 #guard failures, 8 other errors -> caught (proofs on)
+   A1 ElemOver: no membership condition: 0 #guard failures, 11 other errors -> caught (proofs on)
+   A2 ratZ is ℂ(z²): 0 #guard failures, 2 other errors -> caught (proofs on)
+   A3 ElemOver: steps over the earlier steps without K: 0 #guard failures, 7 other errors -> caught (proofs on)
+   R8 IsElementaryGerm over the whole germ field: 0 #guard failures, 6 other errors -> caught (proofs on)
+   proofs-on summary: 8 caught, 0 listed survivors, 0 unexplained survivors []
+   exit 0
+   ```
+
+   Which declarations break (the re-review's `where.py`, paths changed;
+   `~/scratch/adr37/build/where.py`):
+
+   ```
+   P2 ElemOver self-referential steps: errors in ['X_not_elemOver_bot', 'elem_exp_exp', 'elem_sqrt', 'isElementaryOver_of_val', 'not_elemOver_of_formal', 'risch_notElementary_germ_of_realization']
+   P3 ratZ is the whole germ field: errors in ['X_mem_ratZ', 'ratZ_le_of_deriv_one']
+   P4 elementary over ℂ instead of ℂ(z): errors in ['elem_exp_exp', 'elem_log_one', 'elem_sqrt', 'risch_notElementary_germ_of_realization', '(z₀', ':']
+   R1 ElemOver: every step over K only (no towers): errors in ['X_not_elemOver_bot', 'elem_exp_exp', 'elem_sqrt', 'isElementaryOver_of_val', 'not_elemOver_of_formal', 'risch_notElementary_germ_of_realization']
+   A1 ElemOver: no membership condition: errors in ['X_not_elemOver_bot', 'elem_exp_exp', 'elem_log_one', 'elem_sqrt', 'elemOver_top', 'hasElemAny_of_elemOver', 'elemOver_mono', '(z₀', ':']
+   A2 ratZ is ℂ(z²): errors in ['X_mem_ratZ', 'ratZ_le_of_deriv_one']
+   A3 ElemOver: steps over the earlier steps without K: errors in ['elem_exp_exp', 'elem_log_one', 'elem_sqrt', 'isElementaryOver_of_val', 'not_elemOver_of_formal', 'risch_notElementary_germ_of_realization']
+   R8 IsElementaryGerm over the whole germ field: errors in ['elem_exp_exp', 'elem_log_one', 'elem_sqrt', 'risch_notElementary_germ_of_realization', '(z₀', ':']
+   ```
+
+   `where.py` attributes an error to the last `theorem`/`def`/`example` line before it, so an
+   error at a docstring's first line goes to the declaration before; reading the error lines
+   directly: under P2 and R1 the timeout at line 426 is `hasElemAny_of_elemOver` (T3, by proof
+   shape), and the kernel's `unknown constant` errors in T4 and T7′ follow from it. `(z₀` and `:`
+   are the test file's `example`s.
+
+   **The sign-off condition for D-A3** ("the re-run shows P3 and R8 breaking T7′ or NV1"):
+   - **R8 (`IsElementaryGerm := ElemOver z₀ ⊤`): met.** It breaks T7′
+     (`risch_notElementary_germ_of_realization`) itself, with a `Type mismatch` at its
+     `elemOver_mono` step, which needs `⊤ ≤ K` (by meaning: under R8, T7′'s statement is false).
+   - **P3 (`ratZ = ⊤`): met through T6, not inside T7′ or NV1.** The errors are in `X_mem_ratZ`
+     and `ratZ_le_of_deriv_one` (T6, whose statement is false under P3). T7′, T7 and NV1 then
+     compile, but they are no longer proved: with the P3 mutant, `#print axioms` reports
+     `sorryAx` for `ratZ_le_of_deriv_one`, `risch_notElementary_germ`,
+     `risch_notElementary_germ_of_realization` and `gaussian_germ_not_elementary`
+     (`~/scratch/adr37/build/ax_P3.lean`). Under R8, T7′, T7 and NV1 report `sorryAx` and T6
+     does not (`ax_R8.lean`).
+     Whether that reading satisfies the condition is the lead's decision, so **D-A3's sign-off is
+     not recorded as effective here.** *[Decided (the lead, 2026-11-17): the reading meets the
+     condition; D-A3 is in effect ("A1 sign-off record").]*
+   - A2 breaks `X_mem_ratZ` (by meaning) and T6's proof (by shape: T6's statement holds under A2);
+     NV1 is unaffected, as L-1 argued.
+9. **L-5, measured under the gate lock** (`flock ~/scratch/ci-local/lock timeout 900
+   ~/scratch/adr37/measure_a1.sh`, commit `ffdb3fdb`, 2026-11-17T18:03Z; `/usr/bin/time`):
+
+   ```
+   Test/Kernel/ExitExamples.lean: 71.01 s wall, 11649648 KB peak RSS, exit 0
+   Test/Adr37A1.lean: 2.00 s wall, 3722348 KB peak RSS, exit 0
+   Test/Adr37Statements.lean: 2.39 s wall, 3739168 KB peak RSS, exit 0
+   ```
+
+   No error lines in any. `ExitExamples.lean` stays well inside its limits (600 s, 20,000 MB),
+   and below the file's earlier recorded figures (~85 s, 13 GB): NV1's instantiation adds no
+   kernel run. `run_tests.py`'s comment records the new figures (comment only). The two `Test/`
+   files are under the 6,144 MB parallel cap; `Adr37Statements.lean` now imports
+   `Risch.Analytic.Real` and `Risch.Analytic.Gaussian`, not all of `Risch` (3.74 GB).
 
 ## A2 build log (2026-11-17; branch `adr37-a2`, worktree `~/scratch/wt-adr37-a2`)
 
