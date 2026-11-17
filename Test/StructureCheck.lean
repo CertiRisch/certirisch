@@ -1,4 +1,4 @@
-import Risch
+import Risch.Structure.Switch
 
 /-! ADR 0006's controls (Appendix A and C), moved unchanged from the draft.
 

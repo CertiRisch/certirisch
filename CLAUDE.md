@@ -568,6 +568,12 @@ review, and include the results in the ADR:
   `check … = false`, which the kernel proves; stating a false certificate
   as `= true` fails with "stuck", not "false", so it cannot serve as a
   negative control. (Found by the number-fields spike, 2026-11-15.)
+- New test files import only the Risch modules they use (`import Risch.X.Y`),
+  never all of `Risch`: the whole library costs about 5.45 GB per Lean
+  process, against `run_tests.py`'s 6,144 MB per-job cap, where a narrow
+  import costs about 3.9–4.5 GB. Scripts that generate test files emit
+  narrow imports too. Exception: a file whose header states why it needs all
+  of Risch (e.g. `Test/Axioms.lean`). (Lead, 2026-11-17.)
 
 ## Mathematical sources
 

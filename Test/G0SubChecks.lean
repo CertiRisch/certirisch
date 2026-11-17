@@ -1,4 +1,4 @@
-import Risch
+import Risch.G0.Sub.Exists
 /-!
 # ADR 0010: the checkers and the run (E1–E6)
 
