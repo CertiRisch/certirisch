@@ -1,4 +1,3 @@
-import Risch
 import Risch.P11b.Exec
 
 /-!
