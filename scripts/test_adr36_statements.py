@@ -5,7 +5,7 @@ during M4: S23, S25, S26 for `p11bLevel`; S24 over every `LevelImpl`) and S28 wi
 form, verbatim, each proved by the repository lemma of the same name, with `type_of%` `rfl` and
 `#same_binders` comparisons. This script shows the check has teeth (CLAUDE.md rules 9, 9b): each
 perturbed copy below must **fail** to compile, and the unmodified copy (and a whitespace-only
-change) must pass. On the pattern of `scripts/test_adr36_statements.py`. Copies are compiled from
+change) must pass. On the pattern of `scripts/test_adr37_statements.py`. Copies are compiled from
 the repo root in a fresh per-run directory ~/scratch/test_adr36_statements-XXXXXXXX/ (rule 8),
 removed when the run passes and kept for inspection when it fails.
 """
