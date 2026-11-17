@@ -1245,6 +1245,61 @@ M3's progress to `1534332b` was merged to `main` through the gate (merge `f9677b
 
 So trigger 10 is **7,550** (§8); trigger 9 stays at 13,000.
 
+### 12.16 M3: `refines`, `p11bLevel`, the end-to-end test (2026-11-17)
+
+Following §12.15. Commits on `s1-build`: `315eb448`, `91955d88` (`Risch/Spec/Tower/P11bRefines.lean`,
+411 lines, and its import), `d6e762a8` (`Test/SpecTowerP11b.lean`, 96 lines).
+
+**Built and proved:**
+- **`rdeExp`'s tail restated** (as the lead asked, not a higher heartbeat bound): `rdeExpK` is
+  `rdeExp`'s head verbatim with its tail as a continuation, `rdeExpTail` the tail verbatim, and
+  `rdeExp_eq_K : rdeExp … = rdeExpK … (rdeExpTail …) …` holds by `rfl`. P11a's body in `Risch/Exp/`
+  is unchanged. The congruence over the lower answers (equal, or `undecided` on both sides whatever
+  a lower `undecided` cites) is then proved stage by stage: `rdeExpK_congr`, `rdeExpTail_congr`
+  (from §12.14's stage lemmas), `rdeExp_congr`, `derivExp_congr`.
+- **`refines` at `rdeE`/`dv`:** `rdeEOf_libS`, `dvOf_libS` (under `libS` the callbacks are P11a's
+  driver and derivative oracle up to the cited questions), `stepImpl_rdeE_lib`, `stepImpl_dv_lib`.
+- **The induction:** `implComp_lib`: on a regular tower, under the library oracle, every composed
+  tree's value is `libOut T q` (base by `rfl`; a step by `implComp_snoc_eval` and the per-class step
+  lemmas). **The kinds:** `ioutKind_libOut` (`libOut`'s kind is `libKind`'s; `li` via `drvs_li_nil`).
+- **`p11bLevel : P11bLevel`**, assembled: `p11bImpl` (§12.14) with `step_qlog`/`step_qlog_coeff` from
+  `stepImpl_qlogq` and `refines` from `implComp_lib` and `ioutKind_libOut`. **`#print axioms
+  p11bLevel`: `[propext, Classical.choice, Quot.sound]`**; likewise for the 13 other new declarations
+  checked, except `all_R3` (no axioms). No `sorry`.
+
+**The end-to-end path test** (`Test/SpecTowerP11b.lean`, CLAUDE.md checklist item 5): `spec
+p11bLevel` under the library oracle through E5f's test-local copy `specA` (`specA_eq : specA T f =
+specAnswer p11bLevel.toLevelImpl T f` by `rfl`), at `ℚ(x)(eˣ)` (`∫ x·eˣ` integral, `∫ eˣ/x` not
+elementary: the P11a exp step's `stepExpR` asking `rdeE` and `int` one level down), `ℚ(x)(log x)`
+(`∫ log x` integral, `∫ 1/log x`: `stepLogW` asking `li` and `int`) and `ℚ(x)(eˣ)(log x)` (`∫ log x`:
+a log step over the P11a exp level). Each answer's kind equals `risch`'s, and each certificate passes
+`checkTowerIntegral`. Near-honest negative control: a forged lower `rdeE` solution (`y = x` for
+`y′ + y = x`; honest `x − 1`) is rejected by `LChk`, and, consumed by the exp step's tree, gives a
+certificate that fails (the honest strategy's passes). Two flipped guards fail in a probe copy.
+**14.7 s, 3.28 GB peak RSS** (`lake env lean`; not a timing measurement).
+
+**Full build:** `nice -n 19 lake build`: exit 0, 4,610 jobs. Warnings in the new files: only Lean's
+module-system notice on `P11bFields.lean`'s import of `Mathlib.Algebra.Field.ULift` (as on other
+files importing Mathlib).
+
+**Lines:** 507 added (library 411, tests 96). **M3 = 7,002 + 507 = 7,509** (trigger 10: 7,550);
+**S1 = 10,315 + 507 = 10,822** (trigger 9: 13,000). No trigger fired. **M3 is complete.**
+
+**M3's actuals by piece against the estimates:**
+
+| piece | § | actual | estimate |
+|---|---|---|---|
+| other driver trees (`Drivers.lean` + tests) | 12.7 | 609 | 250–500 (§12.5.1) |
+| amendment B's obligations 3–4 (`Obligations.lean`) and 1, 2, 5 per tree (`Invariance.lean`) | 12.7–12.8 | 1,702 | 650–1,400 (§12.5.1) |
+| amendment C applied (classes, E4–E5g `Interface.lean`, tests) | 12.9 | 779 | 600 (§14.8) |
+| P11a's exp-level RDE trees (`RdeExp.lean` + tests) | 12.10 | 616 | 250–400 (§14.8) |
+| C-1, C-3, C-5 per tree (`RdeExpObl.lean`) | 12.11 | 651 | 400–750 (§14.8: C-1 0–50, C-3 300–500, part of C-2/C-4/C-5 100–200) |
+| `p11bLevel`: implementations, fields, `refines`, assembly, end-to-end test (`P11bLevel`, `P11bFields`, `P11bRefines`, `SpecTowerP11b`) | 12.12, 12.14, 12.16 | 3,152 | 1,200–2,400 (§12.5.1's original scope 1,100–2,100, plus amendment B's composition 100–300) |
+| **M3** | | **7,509** | 3,350–6,050 (sum of the rows); §8's figure with amendment B 1,750–3,500 |
+
+The composition (`p11bLevel`) ran at about 1.3–2.6× its estimate, the per-tree obligations at about
+1.2–2.6×, as §12.13's factor recorded.
+
 ## Appendix A: `Draft.lean`
 
 ```lean
