@@ -1,6 +1,7 @@
 # ADR 0039: S2 of the integrator architecture — constants beyond ℚ as levels
 
-**Status:** **DRAFT v1, not signed off**, for the lead's review brief.
+**Status:** **DRAFT v1, not signed off**; under independent review. The lead answered §7's open
+questions (2026-11-17), recorded in §7.
 - **Branch** `adr39-s2` (`~/scratch/wt-adr39`, documentation only). **Number** 0039, reserved on
   `main` (rule 14b, `3de93ff4`).
 - **Draft files** (Lean, outside the repo): `~/scratch/adr39/Draft.lean` (Appendix A),
@@ -139,26 +140,22 @@ re-typed).
 6. **`QT k` frames:** S2/S3 not provable for the iterated construction (D2) as defined: stop and
    report (the frame would need a different normal form).
 
-## 7. Open questions for the lead
+## 7. Open questions: the lead's answers (2026-11-17)
 
-- **Q1. S1's specification layer over `K₀`.** S2 as drafted lifts the run and v1's headlines to
-  `K₀` (S10), not ADR 0036's levels/classes/`p11bLevel`/S23–S26 (+3,500–7,000 lines). Recommended:
-  defer to the stage that first needs `specAnswer` over `K₀` (S3's curves over number fields, or
-  F5's ADR).
-- **Q2. `ConstSpan` beside `ConstCoords`, or generalize `ConstCoords`.** Recommended: beside (D1),
-  as ADR 0018 did; `ConstCoords` stays signed off and every instance carries over (S1).
-- **Q3. The tower check over `QT k`.** Tc2/Tc3 (`checkTowerK`, the structure theorems over `K`) use
-  `ConstCoords` for `spanQ`. Their proofs do not use algebraicity of `K` (no `IsAlgebraic ℚ` in
-  `Risch/StructureK/`), so a `ConstSpan` variant beside them is expected to go through: M2b, under
-  trigger 4.
-- **Q4. The log part's factorization over `K₀`.** Over `ℚ`, `R` is factored (an unverified producer
-  plus `factorWitnessOk`). Over `NF P` and `QT k` no factorizer exists in the repo. D5 relies on
-  dynamic evaluation (D5 splits found on demand), which needs no factorization; the cost is that
-  explicit `logs` over `K₀` appear only for roots the producer proposes. Accept (recommended), or
-  require a factorizer (Trager's algorithm; a separate ADR)?
-- **Q5. O0c's trigger.** "On demand" for which answers: only where a certificate needs an explicit
-  algebraic constant (F2's `√` rescaling), or also to make root sums explicit? Recommended: the
-  former; root sums stay implicit (`RootSumC`).
+The lead, verbatim:
+
+> Answers: Q1 defer, recorded as S3 debt (S3 needs algebraic steps over constants in specification
+> form; revisit with S2's actuals); Q2 beside; Q3 yes; Q4 dynamic evaluation only for this ADR
+> (factorization over NF/ℚ(c) a later follow-up if reach needs it); Q5 yes. Record these; the
+> review is starting.
+
+| question | answer | consequence in this ADR |
+|---|---|---|
+| **Q1.** S1's specification layer (levels, `p11bLevel`, S23–S26) over `K₀` | **deferred; S3 debt** | Not in S2's scope or estimate (the +3,500–7,000 row is excluded). **S3 debt:** S3 needs algebraic steps over constants in specification form; revisit with S2's actuals. S2's run over `K₀` refines `risch` at `ℚ` (S10) and is sound (S9) without the specification layer |
+| **Q2.** `ConstSpan` beside `ConstCoords`, or generalize `ConstCoords` | **beside** | D1 as drafted; `ConstCoords` (ADR 0018) unchanged; `ConstCoords → ConstSpan` (S1) |
+| **Q3.** the tower check and structure theorems over `QT k` | **yes**: a `ConstSpan` variant beside Tc2/Tc3 | M2b builds it; their proofs do not use algebraicity of the constants (stop trigger 6 if they do) |
+| **Q4.** the log part's factorization over `K₀` | **dynamic evaluation only** for this ADR | No factorizer over `NF P` or `ℚ(c)`: explicit `logs` over `K₀` appear only for roots a producer proposes; root sums otherwise stay implicit (`RootSumC`). Factorization over `NF`/`ℚ(c)` is a later follow-up, if corpus reach needs it |
+| **Q5.** O0c's trigger | **yes**: only where a certificate needs an explicit algebraic constant | Root sums stay implicit; M3 builds O0c for that case only |
 
 ## 8. Rule 9c table
 
