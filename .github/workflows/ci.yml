@@ -68,6 +68,7 @@ jobs:
         # 20, 22, 23, 25 and 27, and nothing ran 21 or 24. ADRs 0028-0030's added (lead, 2026-11-15).
         # ADRs 0028R, 0031, 0031R, 0032 and 0033's added (lead, 2026-11-16); before, fullsuite.sh alone ran them.
         # ADR 0026's added with its statement file (checklist item 14; lead, 2026-11-17).
+        # test_const_frontend.py: ADR 0026's compiled-runs merge into CONST_RESULTS.md (no Lean; lead, 2026-11-17).
         run: |
           python3 scripts/run_selftests.py --jobs 4 scripts/test_adr7_statements.py \
             scripts/test_adr6_statements.py scripts/test_adr17_statements.py \
@@ -83,6 +84,7 @@ jobs:
             scripts/test_adr26_statements.py \
             scripts/test_adr35_statements.py \
             scripts/test_adr37_statements.py \
+            scripts/test_const_frontend.py \
             scripts/test_no_pattern_kill.py \
             scripts/test_install_user_hook.py scripts/test_lemma_map_merge.sh
 
