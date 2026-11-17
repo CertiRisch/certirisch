@@ -1006,7 +1006,9 @@ line names the exception.
 
 ## Follow-ups
 
-- **F1 (S7, the real model; restated interval-wise in v2.1, re-review L-2).** In D2's real model
+- **F1 (S7, the real model; restated interval-wise in v2.1, re-review L-2). Superseded by
+  ADR 0037 (the analytic model; lead, 2026-11-17): its stage A2 proves the same theorem,
+  `integrateC_hasDerivAt`, in the germ model; F1 is not built separately.** In D2's real model
   on an open interval `I` (the fraction field of the real-analytic functions on `I`; `A` = no pole
   on `I`, `P` = positive on `I`, `nonzero` = nonzero as an element), none of the conditions is a
   pointwise property, and `expArg a` reads `True` pointwise. The link is collective: **if every
