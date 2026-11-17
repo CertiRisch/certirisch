@@ -292,6 +292,14 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       a record with neither row is an ERROR. **Before every release tag**,
       run `CI_LOCAL_ROUTECHECK=always scripts/ci_local.sh <commit>` on the
       tagged commit, so that it runs whatever changed.
+    - **The routed G0-F corpus run** (lead, 2026-11-16): before any merge
+      touching `Risch/Route/` or `Risch/G0F/`, run
+      `scripts/run_route5_corpus.py` in full on the branch (no gate lock,
+      `nice -n 19`, its default 1200 s per entry), and record its result
+      line (`route5: N g0f integral of 71; {...}`) in that merge's message.
+      Why: `routecheck` re-checks only the R5 entries that finish within
+      600 s; the 7 slower `g0f` answers (929–1,199 s) are checked by this
+      run alone (ADR 0031 amendment R §8).
     - After any change to `scripts/ci_local*` or `ci.yml`, run
       `scripts/test_ci_local.sh`, `scripts/test_docs_only.sh`,
       `scripts/test_gate_merge.sh` and `scripts/test_preflight.sh`. After a
