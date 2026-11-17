@@ -19,6 +19,7 @@ triggers."
   with its negative control in `fullsuite.sh` and `ci.yml` (checklist item 14). **S4 done** (same
   branch): `scripts/const_frontend.py`, `corpus/CONST_RESULTS.md` (8 `integral`, 1 refused, 2
   undetermined: the measurement, so T5 does not fire), README, lemma map. Every stage is done.
+  S3 and S4 merged to `main` through the gate (`07711a7`, record `7066c066`, passed in 0 h 35 m).
 
 v2.1 (2026-11-16) resolves the targeted re-review of v2
 (`notes/reviews/2026-11-16-adr26-v2.md`; section "Changes in v2.1"), following the lead's decisions
