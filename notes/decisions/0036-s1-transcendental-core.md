@@ -226,7 +226,7 @@ precise):
 | — | E3: `rdeCoeff_qlog` | — | **proved** (v3) |
 | — | E3e: `rde_pess_fails`, `pld_pess_fails`, `li_pess_fails`, `int_pess_fails`; v3: `semantic_no_not_ok` | — | **proved** (`li`/`int`: review M3) |
 | S23 | `risch_verdict_eq_spec` | **`p11bLevel`** (restated at M4, §14.12; was every `P11bLevel`) | proved at M4, by route (i) (re-review L3) |
-| S24 | `specAnswer_sound` | every `LevelImpl` | goal (ADR 0034 S7 `report_sound` + the `ImplSound` fields via S3/S4 + `transfer_negative`) |
+| S24 | `specAnswer_sound` | every `LevelImpl` | proved at M4 (ADR 0034 S7 `report_sound` + the `ImplSound` fields via S3/S4 + `transfer_negative`) |
 | S25 | `specAnswer_unknown_iff` | **`p11bLevel`** (restated at M4, §14.12) | **proved from S26** (`absurd h (specAnswer_ne_unknown T f qs)`) |
 | S26 | `specAnswer_ne_unknown` | **`p11bLevel`** (restated at M4, §14.12) | proved at M4 (`implComp_lib_answered`: `step_qlog`, `b1At_qlog` + `combFam_decides`, `libOut_ne_open`/`libOut_checked` through `implComp_lib`; `cited_spec_nil`) |
 | S27 | `exists_decisive_correct_leaves` | `LevelImpl` + `ImplDecidesC` | **optional** goal (review H2) |
@@ -1406,6 +1406,60 @@ option 1: 360–770 (S1 11,420–11,830), plus the statement check and headline 
 **Not done:** S26, S23, S25's move; `Test/Adr36Statements.lean`, its negative-control script and the
 `fullsuite.sh`/`ci.yml` lines (added with the headlines, so the check covers the final statements);
 the headline tests; the full `lake build`. M5's re-estimate waits for M4's actuals.
+
+### 12.20 M4 complete: S23–S26, the statement check, the headline tests (2026-11-17)
+
+After the lead's option 3 (§14.12: S23, S25, S26 stated for `p11bLevel`; S24 generic), M4 is done
+on `s1-build`:
+
+| commit | content |
+|---|---|
+| `e87c6422` | docs: ADR 0036 §14.12 (the second amendment found during M4) and ADR 0034 §6.4 (the known limitation) |
+| `6fbce7c3` | `Headlines.lean`: **S26** `specAnswer_ne_unknown`, **S23** `risch_verdict_eq_spec` (route (i)), **S25** `specAnswer_unknown_iff` (from S26), for `p11bLevel`; helpers `mem_path_flatten` (the converse of S0's `path_flatten`), `b1At_yes`/`combFam_yes` (a `yes` always solves), `stratOf_pld_ne_none` (a ℚ-log leaf has a checked library answer on a regular tower), `libOut_ne_open`, `implComp_lib_answered` (under the library oracle the composed tree asks only answered questions; induction on the tower with `step_qlog`), `libOracle_left`, `cited_spec_nil` |
+| `efe5b4e1` | **ADR 0036's statement check** (checklist item 14): `Test/Adr36Statements.lean` (S23–S26 as amended, S28 `comp_okComplete`, `levelClass_okComplete`; verbatim copies with `type_of%` `rfl` and `#same_binders`), `scripts/test_adr36_statements.py`, the `fullsuite.sh` step, the `ci.yml` self-test line, lemma-map rows RISCH-0036-1..3 |
+| `80b6ad55` | `Test/SpecTowerHeadlines.lean`: S23/S26 at `p11bLevel` on `ℚ(x)(eˣ)`, `ℚ(x)(log x)`, `ℚ(x)(eˣ)(log x)` (verdicts computed, both kinds, equal to `risch`'s), S24 at an arbitrary `LevelImpl`, the §14.12 case as a permanent `#guard` |
+
+**S23's proof (route (i)):** on an irregular tower both answer `invalidTower`; on a regular one
+`risch = rischB` reads `runUW combFam`, the specification's `int f` is answered by `libOut`
+(`implComp_lib`), checked (`libOut_checked`), and nothing is cited (`cited_spec_nil`), so `int`
+gives `integral` and `no` gives `notElementary` on both sides. **S26's:** `cited_spec_nil`: a
+question on the flattened path is asked inside a composed implementation (answered, by
+`implComp_lib_answered`) or is `int f` passed through (impossible: `libOut` is never `.open_` at a
+`QLogQ` implemented question on a regular tower, and its answers are checked).
+
+**Axioms:** S23, S24, S25, S26, `cited_spec_nil`, `implComp_lib_answered`, `combFam_yes`
+`[propext, Classical.choice, Quot.sound]`; `mem_path_flatten` `[propext, Quot.sound]`. No `sorry`.
+
+**Statement check:** `lake env lean Test/Adr36Statements.lean` passes (2.4 s, 4.40 GB peak RSS, with
+`import Risch`); `python3 scripts/test_adr36_statements.py`: "Adr36Statements negative control
+passed (2 positive, 8 negative controls)", exit 0, 25.5 s. The negatives: S26 over every
+`P11bLevel`; S23 "every verdict integral"; S23 with `f` implicit; S24 with `Pess` replaced by `True`;
+S24 with `invalidTower` read as regularity; S25 without decisiveness; S28 without regularity;
+`levelClass_okComplete` with `T` implicit. `check_lemma_map.py` (full): passed (253 proved rows, 487
+signed-off statements). After the `ci.yml` change (rule 12): `test_docs_only.sh`,
+`test_gate_merge.sh`, `test_preflight.sh` (after the lemma-map rows), `test_ci_local.sh` all pass.
+Pre-flight: passed.
+
+**Headline tests:** `Test/SpecTowerHeadlines.lean` 30.9 s, 3.28 GB peak RSS; two flipped guards
+(a verdict, the Probe26 lift) fail in a probe copy.
+
+**Full build:** `lake build` exit 0, 4,613 jobs (69.3 s, after the headline proofs; the only warning
+in the new files is the module-system notice on `P11bFields.lean`'s `Mathlib.Algebra.Field.ULift`
+import, as before).
+
+**Lines** (raw Lean, library + tests): M4 238 (§12.18–§12.19) + 520 (library 305, tests 215) =
+**758**, inside its raw estimate 650–1,300 (§12.17; the 2× factor was not needed here). **S1 so far
+11,060 + 520 = 11,580** (trigger 9: 13,000).
+
+**M5 re-estimate from M4's actuals.** M5 = a Lean harness comparing `specA` (the test-local copy of
+`specAnswer p11bLevel`) with `risch` on the 173 exp/log entries, split by route (P10 log towers,
+P11a, P11b), zero `unknown`, time and peak RSS of the specification path against `risch`, every
+integral certificate re-checked by `checkTowerIntegral`, and a perturbed-implementation control that
+changes at least one verdict. M4 came in at its raw estimate, and M5 is measurement rather than
+composition, so: **M5 200–400 Lean lines** (generated per-entry guards and the perturbed
+`LevelImpl`; the Python driver is not counted), **S1 after M5 11,780–11,980**, under trigger 9. Risk
+(not lines): the specification path's run time on the larger entries (the headline tests' three
+towers take 31 s in all); entries over budget would be reported, not dropped.
 
 ## Appendix A: `Draft.lean`
 
