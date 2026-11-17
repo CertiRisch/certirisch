@@ -77,10 +77,10 @@ end Expr
 /-- **D2.** An exp/log structure on a differential field `L`: `E` is defined on the additive
 subgroup `A`, `Lg` on the set `P` (the "positive" elements); `E` is a homomorphism from `A` onto
 `P` with inverse `Lg`, and `E` satisfies the derivative law. The derived laws are below
-(`E_zero`, `Lg_mul`, `deriv_Lg`). **The intended real model** (stage S7, a separate ADR): on an open
-interval `I`, `L` is the fraction field of the real-analytic functions on `I`, `A` the functions
-analytic on `I` (no pole there), `P` the positive ones among them, `E = Real.exp ∘ ·`,
-`Lg = Real.log ∘ ·`. So `A ≠ L`: `exp(1/x)` is undefined on an `I ∋ 0` (`conditions`). **A complex
+(`E_zero`, `Lg_mul`, `deriv_Lg`). **The intended real model** (ADR 0037, `Risch.Analytic.realS`):
+the field of meromorphic germs at a point `r`, `A` the germs analytic at `r`, `P` those positive at
+`r`, `E = Real.exp ∘ ·`, `Lg = Real.log ∘ ·`; a statement at every point of an interval is a
+statement on the interval. So `A ≠ L`: `exp(1/x)` is undefined at `r = 0` (`conditions`). **A complex
 model** also exists (review M-2): meromorphic functions on a simply connected domain `D ∋ z₀`,
 `A` the holomorphic `f` with `f z₀ ∈ ℝ`, `P` the zero-free holomorphic `g` with `g z₀ > 0`, `Lg`
 the branch normalized at `z₀`. The functional equations are what pin the constants:

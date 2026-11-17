@@ -86,7 +86,9 @@ R-exp-1234, R-exp-1239), **8 answer `integral`**, each certified at the sample p
 (v2). 6 of them have only structural, `fromE` and open side conditions. R-log-475 and R-log-485
 have one real-only condition each (`1 + log 2 ≠ 0`, `7·log 2 + 7 ≠ 0`), certified at 24 bits. 1
 is refused (R-exp-1234: `√x` needs rescaling). 2 did not finish within 900 s run interpreted
-(R-exp-1063, R-exp-1239). No answer of an existing entry point changes.
+(R-exp-1063, R-exp-1239). No answer of an existing entry point changes. *(2026-11-17, compiled
+runner `construn`: R-exp-1063 answers `integral`; R-exp-1239 is still undetermined after 3 h. So
+the record is 9 `integral` of 11: Build log, "Compiled runs".)*
 - **No `notElementary`, no `unknown`.** `risch` and every signed-off file are untouched (new files
   only, ADR 0015's pattern).
 - **Plan:** S1–S4, preceded by a one-level spike on KC1 (S2-0) before S2's cap is committed. In
@@ -362,8 +364,8 @@ measurements. v2's runs and v1's runs (one per lock hold) gave the same answers 
 | R-log-475 | `2^{log x}` | **integral** (24, 2; real-only `1 + log 2 ≠ 0`, open `x ∈ P`) | 1 / 0 / 1 / 2 | 327.0 s, 3.51 GB |
 | R-log-485 | `2^{log(7x − 8)}` | **integral** (24, 2; real-only `7·log 2 + 7 ≠ 0`, open `7x − 8 ∈ P`) | 1 / 0 / 1 / 2 | 334.5 s, 3.52 GB |
 | R-exp-1234 | `2^{√x}/√x` | refused: a report on `e + G` (`√x = exp(½ log x)`, rescaling) | 0 / 1 / 1 / 3 | 143.2 s, 3.51 GB |
-| R-exp-1063 | `eˣ − x^e` | **over 900 s** (v1: also over 3600 s in a run outside the lock) | — | — |
-| R-exp-1239 | `10^{√x}/√x` | **over 900 s** (expected a refusal, like R-exp-1234) | — | — |
+| R-exp-1063 | `eˣ − x^e` | **over 900 s** (v1: also over 3600 s in a run outside the lock). *Compiled (2026-11-17): **integral** (24, 2), 0 / 1 / 1 / 3, 42.9 min* | — | — |
+| R-exp-1239 | `10^{√x}/√x` | **over 900 s** (expected a refusal, like R-exp-1234). *Compiled (2026-11-17): over 3 h* | — | — |
 
 - **Reach: 8 `integral` of 11, the same as v2 and v1.** The sample-point check refuses none of them: every
   condition of `e` and `G` is certified at 24 bits near `x₀ = 2`. The spike predicted 9 (all but
@@ -997,6 +999,63 @@ exit 0
 reach" (v2.1): the eight `integral` entries; R-exp-1234 refused (`a report on e + G`); R-exp-1063
 and R-exp-1239 over 900 s.
 
+### Compiled runs (2026-11-17; the lead: record both entries, commit the runner)
+
+The two undetermined entries were run compiled. The runner is `lake exe construn [--parse-only]
+[--entries FILE] [ID ...]` (`Scripts/ConstRun.lean`, a `lean_exe` in `lakefile.toml`). It is a
+tool: not verified code, not run by CI. It reads `corpus/const_entries.json` with a verbatim copy of
+`Scripts/ExpCorpus.lean`'s `parseSugar`, and prints `const_frontend.py`'s `RESULT` line word for
+word (`kindC`, `scs` copied).
+
+**Record (rule 14: old answer, new answer, why).** No flip between `integral` and
+`notElementary`; no other entry's answer changes.
+
+| entry | before (interpreted, 900 s) | now (compiled) | why |
+|---|---|---|---|
+| R-exp-1063 `eˣ − x^e` | undetermined: over 900 s | **integral**: e = G′ wherever G's conditions hold, including the certified interval around x₀ = 2 (radius 2^-24, prec 24) [realOnly=0 structural=1 openC=1 fromE=3]; 2575 s (42.9 min) | the interpreted `decide` (`spanQ`, level 4) was too slow; compiled, the same run finishes |
+| R-exp-1239 `10^{√x}/√x` | undetermined: over 900 s | **undetermined: over 10,800 s** (timeout, exit 124) | still unfinished; expected a refusal, like R-exp-1234 |
+
+**The record is now 9 `integral`, 1 refused, 1 undetermined, 0 errors, of 11**
+(`corpus/CONST_RESULTS.md`, "Compiled runs"). R-exp-1063's `integral` is the spike's ninth
+predicted entry.
+
+**How the runs were made.** These were correctness runs (rule 12): no gate lock, `nice -n 19`, the
+two entries in parallel, each under `systemd-run --user --scope -p MemoryMax=12G` and
+`timeout 10800`. The times are not measurements.
+- **The build.** The runs used a scratch build of the same runner logic against `001dae62`: a module
+  generated from `const_frontend.py`'s prelude, with the expressions as Lean text. Between
+  `001dae62` and this branch's base, `Risch/Const`, `Risch/Interval` and `Risch/Build` differ only
+  by ADR 0008 amendment A's docstring.
+- **Parse equivalence.** The committed runner's parse was checked against that text. `construn
+  --parse-only` and an `#eval` of `const_frontend.py`'s Lean text print identical `repr`s of `x₀`,
+  `e` and `G` for all 11 entries (217 lines, `diff` empty).
+
+**Controls (rule 9), run on the committed binary:**
+- the corpus controls give the recorded answers: R-log-475 `integral` (50 s) and R-exp-1234
+  refused (22 s);
+- an honest `∫ 1/x = log x` answers `integral`;
+- an entry using an unknown function stops with `parse error: unsupported function nosuchfn`
+  and exit 1 (fails closed);
+- an unknown id exits with 2.
+
+**Kept across regenerations (lead, 2026-11-17).** The compiled rows live in
+`corpus/const_compiled.json` (answer, time, date, command). `const_frontend.py run` merges them into
+every regeneration of `corpus/CONST_RESULTS.md`, and `const_frontend.py render` rewrites the record
+from its own interpreted table and that file without running Lean. The merge fails closed on an
+unknown or repeated id, a missing field, or an answer that is not a `RESULT` line or a timeout. It
+also fails when a compiled answer contradicts a definite interpreted one (`integral` vs refused).
+The combined total takes a compiled answer only where the interpreted run timed out.
+`scripts/test_const_frontend.py` (no Lean; not a gate step) checks that:
+- the committed record is a fixed point of `render`;
+- a regeneration by `run`, with Lean replaced by the recorded answers, reproduces it byte for byte.
+
+Its negative controls are:
+- without the compiled file, the same regeneration fails the check;
+- the forgeries and contradictions listed above are refused;
+- honest copies and agreeing answers are accepted.
+
+`const_frontend.py control` still passes.
+
 **README:** a bullet for `integrateC` under "What is proved", stating the answer as "`e = G′`
 wherever `G`'s conditions hold, including the certified interval around `x₀`". The "Not covered"
 line names the exception.
@@ -1006,7 +1065,9 @@ line names the exception.
 
 ## Follow-ups
 
-- **F1 (S7, the real model; restated interval-wise in v2.1, re-review L-2).** In D2's real model
+- **F1 (S7, the real model; restated interval-wise in v2.1, re-review L-2). Superseded by
+  ADR 0037 (the analytic model; lead, 2026-11-17): its stage A2 proves the same theorem,
+  `integrateC_hasDerivAt`, in the germ model; F1 is not built separately.** In D2's real model
   on an open interval `I` (the fraction field of the real-analytic functions on `I`; `A` = no pole
   on `I`, `P` = positive on `I`, `nonzero` = nonzero as an element), none of the conditions is a
   pointwise property, and `expArg a` reads `True` pointwise. The link is collective: **if every
@@ -1016,6 +1077,13 @@ line names the exception.
   hypothesis of an `integral` answer hold on that interval. (v2 stated F1 pointwise, "`Cond.Holds`
   at `x = r` is `Cond.RealHoldsAt r`", which is false for `expArg` taken alone; S7 must not set out
   to prove it.) For closed conditions KC4 still gives `Cond.RealHolds`.
+  **Status (2026-11-17): closed** (the lead, on ADR 0037's review L-3). ADR 0037 stage A2 discharges
+  F1's purpose in pointwise form (its decision D1: per-point germs, not the interval fraction
+  field). `Risch.Analytic.integrateC_hasDerivAt` (A2-H) turns an `integral` answer into
+  `HasDerivAt (realValAt · G) (realValAt r e) r` at every `r` with `|r − x₀| ≤ 2^{−p}`: KC8's
+  conditions at `r` make `e` and `G` defined in the real germ structure `realS r` (`bridge`), where
+  KC3 holds. The interval real model is not built; ADR 0008 D2's docstring now names the germ model
+  (`0008-amendment-A-d2-docstring.md`).
 - **F2 (`π` and `√`).** A `π` leaf (a change to ADR 0008's D1, or an `ExprC` beside it) with a
   constant-parameter meaning, and rescaling for `√` of constants; brings the 5 `π` rational
   integrands.

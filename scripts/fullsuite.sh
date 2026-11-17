@@ -97,6 +97,7 @@ case "${FULLSUITE_STEPS:-real}" in
     step "adr33 statements negative control" 1 python3 scripts/test_adr33_statements.py
     step "adr26 statements negative control" 1 python3 scripts/test_adr26_statements.py
     step "adr35 statements negative control" 1 python3 scripts/test_adr35_statements.py
+    step "adr37 statements negative control" 1 python3 scripts/test_adr37_statements.py
     step "kill-guard hook selftest" 1 python3 scripts/test_no_pattern_kill.py
     step "user-level hook install selftest" 1 python3 scripts/test_install_user_hook.py
     step "lemma map merge selftest" 1 ./scripts/test_lemma_map_merge.sh

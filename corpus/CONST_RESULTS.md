@@ -9,7 +9,7 @@ sample point `x₀`, the radius `2^-p` and the precision `p` are printed on each
 chooses the interval and the branch (decision 10). Correctness runs (CLAUDE.md rule 12): no gate
 lock, `nice 19`; the times are not measurements.
 
-**8 integral, 1 refused, 2 undetermined (over 900 s), 0 errors, of 11.**
+**8 integral, 1 refused, 2 undetermined (over 900 s), 0 errors, of 11. With the compiled runs below (2026-11-17): 9 integral, 1 refused, 1 undetermined, 0 errors, of 11.**
 
 | entry | integrand | `G` (Rubi) | `x₀` | answer | time |
 |---|---|---|---|---|---|
@@ -24,3 +24,16 @@ lock, `nice 19`; the times are not measurements.
 | R-exp-1234 | `2**(sqrt(x))/sqrt(x)` | `2^(1 + Sqrt[x])/Log[2]` | 2 | refused: the certificate does not build: a report on e + G [realOnly=0 structural=1 openC=1 fromE=3] | 145 s |
 | R-exp-1063 | `-x**E + exp(x)` | `E^x - x^(1 + E)/(1 + E)` | 2 | undetermined: over 900 s | 900 s |
 | R-exp-1239 | `10**(sqrt(x))/sqrt(x)` | `(2^(1 + Sqrt[x])*5^Sqrt[x])/Log[10]` | 2 | undetermined: over 900 s | 900 s |
+
+## Compiled runs (merged from `corpus/const_compiled.json`)
+
+Entries the interpreted run did not finish, run with `lake exe construn ID`
+(`Scripts/ConstRun.lean`, which prints the same `RESULT` line). Correctness runs: no gate lock,
+`nice -n 19`, a memory cap and a `timeout`; the times are not measurements. Each regeneration of
+this file merges `corpus/const_compiled.json` (each entry's command and date are there); the
+provenance, parse-equivalence check and controls are in ADR 0026's build log, "Compiled runs".
+
+| entry | answer (compiled) | time |
+|---|---|---|
+| R-exp-1063 | **integral**: e = G′ wherever G's conditions hold, including the certified interval around x₀ = 2 (radius 2^-24, prec 24) [realOnly=0 structural=1 openC=1 fromE=3] | 2575 s |
+| R-exp-1239 | undetermined: over 10800 s | 10800 s |
