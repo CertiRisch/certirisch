@@ -1016,6 +1016,13 @@ line names the exception.
   hypothesis of an `integral` answer hold on that interval. (v2 stated F1 pointwise, "`Cond.Holds`
   at `x = r` is `Cond.RealHoldsAt r`", which is false for `expArg` taken alone; S7 must not set out
   to prove it.) For closed conditions KC4 still gives `Cond.RealHolds`.
+  **Status (2026-11-17): closed** (the lead, on ADR 0037's review L-3). ADR 0037 stage A2 discharges
+  F1's purpose in pointwise form (its decision D1: per-point germs, not the interval fraction
+  field). `Risch.Analytic.integrateC_hasDerivAt` (A2-H) turns an `integral` answer into
+  `HasDerivAt (realValAt · G) (realValAt r e) r` at every `r` with `|r − x₀| ≤ 2^{−p}`: KC8's
+  conditions at `r` make `e` and `G` defined in the real germ structure `realS r` (`bridge`), where
+  KC3 holds. The interval real model is not built; ADR 0008 D2's docstring now names the germ model
+  (`0008-amendment-A-d2-docstring.md`).
 - **F2 (`π` and `√`).** A `π` leaf (a change to ADR 0008's D1, or an `ExprC` beside it) with a
   constant-parameter meaning, and rescaling for `√` of constants; brings the 5 `π` rational
   integrands.
