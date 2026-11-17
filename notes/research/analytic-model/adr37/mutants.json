@@ -1,0 +1,51 @@
+{
+ "draft": "/home/claude/scratch/adr37/lean/Draft.lean",
+ "tests": [
+  "/home/claude/scratch/adr37/lean/Tests.lean"
+ ],
+ "helpers": [],
+ "equivalent": {},
+ "required": {},
+ "mutants": [],
+ "prop_mutants": [
+  {
+   "name": "P1 X constant",
+   "old": "def X : M z₀ := mk z₀ id (MeromorphicAt.id z₀)",
+   "new": "def X : M z₀ := mk z₀ (fun _ => 1) (MeromorphicAt.const 1 z₀)"
+  },
+  {
+   "name": "P2 ElemOver self-referential steps",
+   "old": "(IntermediateField.adjoin K (t '' Set.Iio i)) (t i)) ∧\n    g ∈",
+   "new": "(IntermediateField.adjoin K (Set.range t)) (t i)) ∧\n    g ∈"
+  },
+  {
+   "name": "P3 ratZ is the whole germ field",
+   "old": "def ratZ : IntermediateField ℂ (M z₀) := IntermediateField.adjoin ℂ {X z₀}",
+   "new": "def ratZ : IntermediateField ℂ (M z₀) := ⊤"
+  },
+  {
+   "name": "P4 elementary over ℂ instead of ℂ(z)",
+   "old": "def IsElementaryGerm (g : M z₀) : Prop := ElemOver z₀ (ratZ z₀) g",
+   "new": "def IsElementaryGerm (g : M z₀) : Prop := ElemOver z₀ ⊥ g"
+  },
+  {
+   "name": "P5 real log domain: nonzero instead of positive",
+   "old": "0 < f r ∧ p = mk r f hf.meromorphicAt}",
+   "new": "f r ≠ 0 ∧ p = mk r f hf.meromorphicAt}"
+  },
+  {
+   "name": "P6 A2-H: derivative of G is G",
+   "old": "HasDerivAt (fun t => realValAt t G) (realValAt r e) r := by\n  intro r hr",
+   "new": "HasDerivAt (fun t => realValAt t G) (realValAt r G) r := by\n  intro r hr"
+  },
+  {
+   "name": "P7 real exp is exp(2a)",
+   "old": "mk r (Real.exp ∘ h.choose) (analyticAt_rexp.comp h.choose_spec.choose).meromorphicAt",
+   "new": "mk r (Real.exp ∘ (2 * h.choose)) (analyticAt_rexp.comp (analyticAt_const.mul h.choose_spec.choose)).meromorphicAt"
+  }
+ ],
+ "prop_survivors": {
+  "P2": "weakening (each step may refer to itself, so every germ is elementary); only a non-elementarity proof can catch it: NV1 gaussian_germ_not_elementary, sorry in the draft. Debt: at A1, re-run with NV1 proved; it must catch P2.",
+  "P3": "weakening (the base is the whole germ field, so every germ is elementary with no steps); caught only by NV1, sorry in the draft. Debt: as P2."
+ }
+}
