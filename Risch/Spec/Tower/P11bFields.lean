@@ -1540,4 +1540,293 @@ def p11bImpl : LevelImpl.{u} where
   pld_open := fun T s η α σ => stepImpl_pld_open T s η α σ
   base_pld_open := baseImpl_pld_open
 
+/-! ## `refines`: under the library oracle, the composed trees compute the library's outcomes
+
+By induction on the tower, VALUE-level: `(implComp p11bImpl T q).eval (stratOf (oracleBelow T)) =
+libOut T q` for every question. The library strategy one level down is `libS T` (`lift`, with
+the library's outcomes below); its callbacks are the library's own (`runUW`, `drvs`, `logDeriv3`
+with citations cut, `combFam`), which cite nothing on a regular tower at the questions asked. -/
+
+section Refines
+
+variable {n : ℕ} (T : Tower n)
+
+/-- `runUW combFam` never cites on a regular tower (S26's argument: every cited question is ℚ-log,
+and `combFam` decides those). -/
+theorem runUW_ne_undecided (hreg : IsRegularTower T) (a : Lvl n) (qs : List (PLDQ T)) :
+    runUW combFam T a ≠ .undecided qs := by
+  intro h
+  obtain ⟨q, hq⟩ := List.exists_mem_of_ne_nil qs
+    (runUW_undecided (AlgebraicClosure ℚ) combFam combFam_correct T hreg a qs h).1
+  exact not_cited_of_qlog T hreg q (runUW_qlog_all combFam T hreg a qs h q hq)
+    (runUW_cited combFam T a qs h q hq)
+
+/-- The drivers' LimitedIntegrate cites nothing on a regular tower. -/
+theorem drvs_li_nil (hreg : IsRegularTower T) (f w : Lvl n) (r : LIAnswer (Lvl n)) (qs : List (PLDQ T))
+    (h : (drvs combFam T).li f w = some (r, qs)) : qs = [] :=
+  List.eq_nil_iff_forall_not_mem.mpr fun q hq =>
+    not_cited_of_qlog T hreg q ((drvs_qlog combFam T hreg).2.1 f w r qs h q hq)
+      ((drvs_allCited combFam T).2.1 f w r qs h q hq)
+
+/-- **The library strategy one level down**: the library's checked outcome, else the leaf oracle. -/
+def libS : Strategy (levelClass.{u} T) := fun q =>
+  match libOut T q with
+  | .ans a => if LChk T q a then some a else stratOf (levelOracle.{u} T) q
+  | .no => none
+  | .open_ => stratOf (levelOracle.{u} T) q
+
+theorem libS_ans (hreg : IsRegularTower T) {q : LQ n} {a : LA T q} (h : libOut T q = .ans a) :
+    libS.{u} T q = some a := by
+  unfold libS; rw [h]; exact ite_eq_left (libOut_checked T hreg q a h)
+
+theorem libS_no {q : LQ n} (h : libOut T q = .no) : libS.{u} T q = none := by
+  unfold libS; rw [h]
+
+theorem libS_open {q : LQ n} (h : libOut T q = .open_) :
+    libS.{u} T q = stratOf (levelOracle.{u} T) q := by
+  unfold libS; rw [h]
+
+/-- The `int` callback is the library's run. -/
+theorem downOf_libS (hreg : IsRegularTower T) : downOf T (libS.{u} T) = runUW combFam T := by
+  funext a
+  unfold downOf
+  have hu := runUW_ne_undecided T hreg a
+  have ht := runUW_total combFam combFam_correct T hreg a
+  cases hr : runUW combFam T a with
+  | int v logs roots =>
+    rw [libS_ans T hreg (show libOut T (.int a) = .ans (some ⟨v, logs, roots⟩) by
+      simp [libOut, hr, intOut])]; rfl
+  | no => rw [libS_no T (show libOut T (.int a) = .no by simp [libOut, hr, intOut])]; rfl
+  | undecided qs => exact absurd hr (hu qs)
+  | internalError => exact absurd hr ht.1
+  | notYetImplemented => exact absurd hr ht.2
+
+/-- The `li` callback is the drivers' LimitedIntegrate. -/
+theorem liOf_libS (hreg : IsRegularTower T) :
+    liOf (Q := PLDQ T) T (libS.{u} T) = (drvs combFam T).li := by
+  funext α η
+  unfold liOf
+  obtain ⟨r, qs, hr, hrf⟩ := drvs_li_total combFam combFam_correct T hreg α η
+  have hqs := drvs_li_nil T hreg α η r qs hr
+  subst hqs
+  rw [hr]
+  cases r with
+  | sol b c =>
+    rw [libS_ans T hreg (show libOut T (.li α η) = .ans (some (b, c)) by simp [libOut, hr, liOut])]
+    rfl
+  | no => rw [libS_no T (show libOut T (.li α η) = .no by simp [libOut, hr, liOut])]; rfl
+  | fail => exact absurd rfl hrf
+
+/-- The `prde` callback is the library's, citations cut. -/
+theorem belowOf_libS (hreg : IsRegularTower T) (g : Lvl n) (M : ℕ) (rhs : Fin M → Lvl n) :
+    belowOf (Q := PLDQ T) T (libS.{u} T) g M rhs = cutO ((drvs combFam T).param g M rhs) := by
+  unfold belowOf
+  cases h : prdeLib T g M rhs with
+  | some a =>
+    rw [libS_ans T hreg (show libOut T (.prde g M rhs) = .ans (some a) by simp [libOut, h])]
+    rw [prdeLib_param T h]; rfl
+  | none =>
+    rw [libS_open T (show libOut T (.prde g M rhs) = .open_ by simp [libOut, h])]
+    unfold prdeLib at h
+    simp only [stratOf, levelOracle]
+    unfold cutO uncited
+    revert h
+    rcases (drvs combFam T).param g M rhs with _ | ⟨a, _ | ⟨q, l⟩⟩ <;> simp [prdeRet]
+
+/-- The `ld` callback is the library's, citations cut. -/
+theorem ldOf_libS (hreg : IsRegularTower T) (α : Lvl n) :
+    ldOf (Q := PLDQ T) T (libS.{u} T) α = cutO (logDeriv3 combFam T α) := by
+  unfold ldOf
+  cases h : ldLib T α with
+  | some a =>
+    rw [libS_ans T hreg (show libOut T (.ld α) = .ans (some a) by simp [libOut, h])]
+    unfold ldLib at h
+    revert h
+    rcases logDeriv3 combFam T α with _ | ⟨a', _ | ⟨q, l⟩⟩ <;> simp [cutO, uncited, ldRet, eq_comm]
+  | none =>
+    rw [libS_open T (show libOut T (.ld α) = .open_ by simp [libOut, h])]
+    unfold ldLib at h
+    simp only [stratOf, levelOracle]
+    unfold cutO uncited
+    revert h
+    rcases logDeriv3 combFam T α with _ | ⟨a, _ | ⟨q, l⟩⟩ <;> simp [ldRet]
+
+/-- The leaf callback is `combFam` at the leaves the trees ask (`η = Db₀` of a regular exp step,
+where `combFam`'s answers are correct, so checked). -/
+theorem pldOf_libS (b0 : Lvl n) (hreg : IsRegularTower (T.snoc (.exp b0))) (α : Lvl n) :
+    pldOf T (libS.{u} T) (T.D b0) α = combFam T (T.D b0) α := by
+  unfold pldOf
+  rw [libS_open T (show libOut T (.pld (T.D b0) α) = .open_ from rfl)]
+  simp only [stratOf, levelOracle]
+  have hc := combFam_correct T hreg.of_snoc (T.D b0) α (OracleSpec.not_radical_of_regular_exp T b0 hreg)
+  beta_reduce at hc
+  cases h : combFam T (T.D b0) α with
+  | yes m z =>
+    rw [h] at hc
+    have : LChk T (.pld (T.D b0) α) (.yes m z) = true := by simpa [LChk] using hc
+    simp [levelClass, this, pldRet]
+  | no => simp [levelClass, LChk, h, pldRet]
+  | undecided => simp [levelClass, LChk, pldRet]
+
+end Refines
+
+section Refines2
+
+variable {n : ℕ} (T : Tower n)
+
+theorem stratOf_plus_inr {P₀ P₁ : Problems} (O₀ : Oracle P₀) (O₁ : Oracle P₁) (q : P₁.Q) :
+    stratOf (P := P₀.plus P₁) (fun x => match x with | .inl x => O₀ x | .inr x => O₁ x) (.inr q) =
+      stratOf O₁ q := by
+  dsimp only [stratOf]
+  generalize O₁ q = o
+  rcases o with _ | a
+  · rfl
+  · rfl
+
+/-- **One level of the composition**: under the library oracle, a level's composed tree is its
+step tree under `libS`, given the induction hypothesis one level down. -/
+theorem implComp_snoc_eval (s : Step n)
+    (ih : ∀ q', (implComp p11bImpl.{u} T q').eval (stratOf (oracleBelow.{u} T)) = libOut T q')
+    (q : LQ (n + 1)) :
+    (implComp p11bImpl.{u} (T.snoc s) q).eval (stratOf (oracleBelow.{u} (T.snoc s))) =
+      (stepImpl.{u} T s q).eval (libS.{u} T) := by
+  show (flatten (implComp p11bImpl.{u} T) (stepImpl.{u} T s q)).eval _ = _
+  refine (eval_flatten _ _ _).trans ?_
+  congr 1
+  funext q'
+  refine (lift_eq (implComp p11bImpl.{u} T) (stratOf (oracleBelow.{u} (T.snoc s))) q').trans ?_
+  have hl : Strategy.left (P₀ := CompBelow.{u} T) (P₁ := levelClass.{u} T)
+      (stratOf (oracleBelow.{u} (T.snoc s))) = stratOf (oracleBelow.{u} T) := by
+    funext x
+    simp only [Strategy.left, stratOf, oracleBelow]
+    split <;> simp only []
+  have hr : stratOf (P := CompBelow.{u} (T.snoc s)) (oracleBelow.{u} (T.snoc s)) (Sum.inr q') =
+      stratOf (levelOracle.{u} T) q' := stratOf_plus_inr (oracleBelow.{u} T) (levelOracle.{u} T) q'
+  have h1 : (implComp p11bImpl.{u} T q').eval
+      (Strategy.left (P₀ := CompBelow.{u} T) (P₁ := levelClass.{u} T)
+        (stratOf (oracleBelow.{u} (T.snoc s)))) = libOut T q' := by rw [hl]; exact ih q'
+  rw [h1]
+  unfold libS
+  rcases libOut T q' with a | _ | _
+  · show (if (levelClass.{u} T).chk q' a = true then some a else _) =
+      (if LChk T q' a = true then some a else stratOf (levelOracle.{u} T) q')
+    by_cases hc : LChk T q' a = true
+    · exact (ite_eq_left hc).trans (ite_eq_left hc).symm
+    · exact (ite_eq_right hc).trans (hr.trans (ite_eq_right hc).symm)
+  · rfl
+  · exact hr
+
+/-- At a ℚ-log coefficient the library's RDE answers `sol` or `no`. -/
+theorem rdeFromParam_qlog (hreg : IsRegularTower T) (f g : Lvl n)
+    (hf : letI : Differential (Lvl n) := ⟨T.D⟩; IsQLogForm f) :
+    (∃ y, rdeFromParam (drvs combFam T).param f g = .sol y) ∨
+      rdeFromParam (drvs combFam T).param f g = .no := by
+  obtain ⟨a, ha, -⟩ := prdeLib_spec.{0} T hreg f 1 ![g] hf
+  rw [rdeFromParam_eq_tail, prdeLib_param T ha]
+  exact rdeTail_nil a
+
+/-- The exp step's RDE callback is the library's at the coefficients `i·Db₀`. -/
+theorem rdeOfExp_libS (b0 : Lvl n) (hreg : IsRegularTower T) (hD : T.D b0 ≠ 0) (i : ℤ) (g' : Lvl n) :
+    rdeOfExp T (libS.{u} T) b0 ((i : Lvl n) * T.D b0) g' =
+      rdeFromParam (drvs combFam T).param ((i : Lvl n) * T.D b0) g' := by
+  have hc : rdeCoeff T ((i : Lvl n) * T.D b0 / T.D b0 * b0) [] = (i : Lvl n) * T.D b0 := by
+    rw [mul_div_assoc, div_self hD, mul_one]
+    simp only [rdeCoeff, List.map_nil, List.sum_nil, add_zero]
+    rw [← zsmul_eq_mul, map_zsmul, zsmul_eq_mul]
+  unfold rdeOfExp
+  rcases rdeFromParam_qlog T hreg ((i : Lvl n) * T.D b0) g'
+    (@qlog_int_mul_deriv (Lvl n) _ _ ⟨T.D⟩ i b0) with ⟨y, hy⟩ | hy
+  · rw [libS_ans T hreg (show libOut T (.rde ((i : Lvl n) * T.D b0 / T.D b0 * b0) [] g') =
+      .ans (some y) by simp [libOut, hc, hy, rdeOut]), hy]; rfl
+  · rw [libS_no T (show libOut T (.rde ((i : Lvl n) * T.D b0 / T.D b0 * b0) [] g') = .no by
+      simp [libOut, hc, hy, rdeOut]), hy]; rfl
+
+/-- On a P11a tower `runUW` is P11a's run. -/
+theorem runUW_eq_core : ∀ {n : ℕ} (T : Tower n), T.IsLogBelowExp →
+    runUW combFam T = runUcoreWith combFam T
+  | 0, .base, _ => rfl
+  | _, .snoc T' (.log u hu), hT => by
+    have hT' : T'.IsLogTower := hT
+    have hL : T'.isLogB = true := (Tower.isLogB_iff T').mpr hT'
+    funext f
+    show (if T'.isLogB then _ else _) = (if T'.isLogB then _ else _)
+    rw [ite_eq_left hL, ite_eq_left hL]
+  | _, .snoc T' (.exp b0), hT => by
+    have hb : (T'.snoc (.exp b0)).isLogBelowExpB = true := (isLogBelowExpB_iff _).mpr hT
+    funext f
+    show (if (T'.snoc (.exp b0)).isLogBelowExpB then _ else _) = _
+    rw [ite_eq_left hb]
+
+/-- **`int`'s step under `libS` is the library's run.** -/
+theorem stepImpl_int_lib (s : Step n) (hreg : IsRegularTower (T.snoc s)) (a : Lvl (n + 1)) :
+    (stepImpl.{u} T s (.int a)).eval (libS.{u} T) = libOut (T.snoc s) (.int a) := by
+  have hreg' : IsRegularTower T := IsRegularTower.of_snoc hreg
+  cases s with
+  | log u hu =>
+    by_cases hL : T.isLogB = true
+    · have e : stepImpl.{u} T (.log u hu) (.int a) = .ret (libOut (T.snoc (.log u hu)) (.int a)) := by
+        simp [stepImpl, hL]
+      rw [e]; rfl
+    · have e : stepImpl.{u} T (.log u hu) (.int a) =
+          (stepLogWProg T u hu (fun {_} => askLiT T) (fun {_} => askIntT T) a).bind
+            fun r => .ret (intOut r) := by simp [stepImpl, hL]; rfl
+      rw [e]
+      refine (Prog.eval_bind _ _ _).trans ?_
+      show intOut _ = intOut (runUW combFam (T.snoc (.log u hu)) a)
+      rw [stepLogWProg_eval (σ := libS.{u} T) T u hu (fun {_} => askLiT T) (fun {_} => askIntT T)
+        (li := liOf T (libS.{u} T)) (down := downOf T (libS.{u} T)) (fun _ _ _ => rfl)
+        (fun _ _ => rfl), liOf_libS T hreg', downOf_libS T hreg']
+      congr 1
+      show _ = (if T.isLogB then _ else _)
+      rw [ite_eq_right hL]
+  | exp b0 =>
+    have hD := D_b0_ne_zero T hreg
+    by_cases hb : (T.snoc (.exp b0)).isLogBelowExpB = true
+    · have hT : T.IsLogBelowExp := (isLogBelowExpB_iff _).mp hb
+      have e : stepImpl.{u} T (.exp b0) (.int a) =
+          (stepExpRProg T b0 (fun {_} => askRdeET.{u} T b0) (fun {_} => askIntT T) a).bind
+            fun r => .ret (intOut r) := by simp [stepImpl, hb]; rfl
+      rw [e]
+      refine (Prog.eval_bind _ _ _).trans ?_
+      show intOut _ = intOut (runUW combFam (T.snoc (.exp b0)) a)
+      rw [stepExpRProg_eval (σ := libS.{u} T) T b0 (fun {_} => askRdeET.{u} T b0)
+        (fun {_} => askIntT T) (rde := rdeEOf T (libS.{u} T)) (down := downOf T (libS.{u} T))
+        (fun _ _ _ => rfl) (fun _ _ => rfl), downOf_libS T hreg', runUW_eq_core T hT,
+        runUW_eq_core _ (show (T.snoc (.exp b0)).IsLogBelowExp from hT)]
+      show _ = intOut (stepExpUWith combFam T b0 (runUcoreWith combFam T) a)
+      rw [stepExpUWith_eq]
+      congr 1
+      refine stepExpR_congr b0 _ _ (fun i g' => ?_) _ a
+      have hq : letI : Differential (Lvl n) := ⟨T.D⟩; IsQLogForm ((i : Lvl n) * T.D b0) :=
+        @qlog_int_mul_deriv (Lvl n) _ _ ⟨T.D⟩ i b0
+      have hne := rdeELib_ne_none T hT hreg' _ g' hq
+      unfold rdeEOf
+      cases hl : rdeELib T ((i : Lvl n) * T.D b0) g' with
+      | none => exact absurd hl hne
+      | some x =>
+        rw [libS_ans T hreg' (show libOut T (.rdeE ((i : Lvl n) * T.D b0) g') = .ans (some x) by
+          simp [libOut, rdeELeaf, hl])]
+        unfold rdeELib at hl
+        simp only [(isLogBelowExpB_iff T).mpr hT, ↓reduceIte] at hl
+        revert hl
+        rcases rdeXWith combFam T ((i : Lvl n) * T.D b0) g' with y | _ | qs | _ <;> simp [rdeERet] <;>
+          intro h <;> subst h <;> rfl
+    · have e : stepImpl.{u} T (.exp b0) (.int a) =
+          (stepExpRProg T b0 (fun {_} => askRdeT T b0) (fun {_} => askIntT T) a).bind
+            fun r => .ret (intOut r) := by simp [stepImpl, hb]; rfl
+      rw [e]
+      refine (Prog.eval_bind _ _ _).trans ?_
+      show intOut _ = intOut (runUW combFam (T.snoc (.exp b0)) a)
+      rw [stepExpRProg_eval (σ := libS.{u} T) T b0 (fun {_} => askRdeT T b0)
+        (fun {_} => askIntT T) (rde := rdeOfExp T (libS.{u} T) b0) (down := downOf T (libS.{u} T))
+        (fun i g' k => by
+          simp only [askRdeT, rdeOfExp, Prog.eval]
+          rw [mul_div_assoc, div_self hD, mul_one]) (fun _ _ => rfl), downOf_libS T hreg']
+      congr 1
+      show _ = (if (T.snoc (.exp b0)).isLogBelowExpB then _ else _)
+      rw [ite_eq_right hb]
+      exact stepExpR_congr b0 _ _ (fun i g' => rdeOfExp_libS T b0 hreg' hD i g') _ a
+
+end Refines2
+
 end Risch.S1
