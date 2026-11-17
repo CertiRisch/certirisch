@@ -624,6 +624,7 @@ import Risch.Spec.Tower.Steps
 import Risch.Spec.Tower.Drivers
 import Risch.Spec.Tower.Obligations
 import Risch.Spec.Tower.Invariance
+import Risch.Spec.Tower.RdeExp
 import Risch.Const.Ext
 import Risch.Const.Spec
 import Risch.Const.Defs
