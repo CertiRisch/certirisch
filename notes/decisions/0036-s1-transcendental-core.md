@@ -336,6 +336,20 @@ per class).
   5. **a negative control:** a perturbed `P11bLevel`-shaped implementation (one step returning `.no`
      falsely) changes at least one verdict, so the comparison can fail (item 12).
 
+  **Results (M5, 2026-11-17; §12.21).** Run as a compiled corpus runner, as the lead asked
+  (`lake exe speccorpus`, `scripts/run_speccorpus.py`: no lock, `nice -n 19`, 300 s per entry,
+  6144 MB cap, 10 jobs), with one entry per route in `Test/SpecCorpusSubset.lean`:
+  1. **agreement:** `spec = risch` on **172/172** entries that finished in 300 s: P10 57/57 (40
+     integral, 17 notElementary), P11a 109/109 (80, 29), P11b 6/6 (2, 4). **One entry,
+     `S-issue23948`, timed out at 300 s on all three paths, `risch` included** (a known slow input:
+     `corpus/EXPLOG_TRIAGE.md`, `notes/p14-slow-inputs.md`). Re-run alone with a 1,200 s limit (the three paths in parallel, `nice -n 19`), all three timed out again (peak RSS 111–112 MB each); `risch` itself took 294–619 s in earlier runs (`corpus/ROUTE_RESULTS.md`, `ROUTE4_RESULTS.md`). **So agreement on it is not established** (a timeout is not agreement); it is a performance limit shared with `risch`, not a disagreement and not an `unknown`.
+  2. **zero `unknown`** from the specification;
+  3. **time and peak RSS** (information, not timing measurements): see §12.21's table;
+  4. **all 244 `integral` certificates** (`risch`'s and the specification's) pass
+     `checkTowerIntegral`;
+  5. **the perturbed implementation** (the top `int` at an exp step answered `.no`) changed **80**
+     verdicts (every `integral` on an exp-topped tower), so the comparison can fail.
+
 ## 7. Pre-sign-off checklist
 
 ### 7.1 Rule 9c table (as amended, v3.1)
@@ -1460,6 +1474,59 @@ composition, so: **M5 200–400 Lean lines** (generated per-entry guards and the
 `LevelImpl`; the Python driver is not counted), **S1 after M5 11,780–11,980**, under trigger 9. Risk
 (not lines): the specification path's run time on the larger entries (the headline tests' three
 towers take 31 s in all); entries over budget would be reported, not dropped.
+
+### 12.21 M5: the specification path against `risch` on the corpus (2026-11-17)
+
+The lead (2026-11-17): "After M4's gate passes, start M5 as a compiled corpus runner (not 173
+entries in Test/): no lock, nice 19, a per-entry limit; record the M5 measurements as planned (split
+by route, zero unknown, time and peak RSS of the specification path against risch, certificates
+re-checked, the perturbed-implementation control) in the ADR, with a small Test/ subset (one entry
+per route). Trigger 9 still applies. Merge M5 through gate_merge.sh as S1's final milestone." M4 was
+merged first (merge `f16b4676`, record `7d3acdf3`; the first attempt pushed nothing because `main`
+had moved: `ci.yml`/`fullsuite.sh` conflicted with ADR 0026's `test_const_frontend.py` lines, both
+kept, `df48085c`).
+
+**Built** (`a48bb4e7`):
+- `Scripts/SpecCorpus.lean`, the compiled runner (`[[lean_exe]] speccorpus`, a new stanza in
+  `lakefile.toml` mirroring `expcorpus`'s; nothing else in the file changed). Per entry it evaluates
+  `risch T f`, `specA T f` (E5f's computable copy of `specAnswer p11bLevel`, `specA_eq` by `rfl`) and
+  the perturbed implementation `pertA` (`spec`'s program with the top `int` at an exp step replaced
+  by `.ret .no`; `specWith_eq` shows the unperturbed program is `spec`'s by `rfl`), each timed in
+  process; the route is `runUW`'s top dispatch (`isLogB` → P10, `isLogBelowExpB` → P11a, else P11b).
+- `scripts/run_speccorpus.py`: one process per path per entry (`risch`, `spec`, `pert`), exact peak
+  RSS from `/usr/bin/time -f %M`, `proclimit` limits, no lock; `--selftest` passes (1 honest table,
+  5 negative controls: a disagreement, a spec `unknown`, a failing certificate, a timeout and a
+  perturbation that changes nothing each fail the run).
+- `Test/SpecCorpusSubset.lean`: `S-prim-log` (P10), `X-expx-1x` (P11a, with the perturbation
+  flipping it), `H-log-over-exp` (P11b); 21.4 s, 3.28 GB peak RSS; two flipped guards fail in a probe
+  copy.
+
+**Results** (`corpus/SPECCORPUS.md`, `corpus/speccorpus_results.json`; 173 entries, 904 s wall):
+
+| route | entries | spec = risch | integral | notElementary |
+|---|---|---|---|---|
+| P10 | 57 | 57 | 40 | 17 |
+| P11a | 109 | 109 | 80 | 29 |
+| P11b | 6 | 6 | 2 | 4 |
+| (timed out) | 1 | — | — | — |
+
+| route | risch ms (median, max) | spec ms (median, max) | risch peak RSS MB (median, max) | spec peak RSS MB (median, max) |
+|---|---|---|---|---|
+| P10 | (23.713, 1906.563) | (23.494, 1781.906) | (81.4, 83.1) | (81.5, 82.9) |
+| P11a | (31.244, 98754.273) | (30.266, 98638.888) | (81.5, 84.6) | (81.8, 84.6) |
+| P11b | (511.943, 947.213) | (523.12, 1062.985) | (82.35, 82.9) | (82.2, 83.0) |
+
+- zero `unknown` from the specification; 244 `integral` certificates re-checked, all pass;
+- the perturbation changed 80 verdicts;
+- **`S-issue23948` (P11b by its tower) timed out at 300 s on all three paths.** Re-run alone with a 1,200 s limit (the three paths in parallel, `nice -n 19`), all three timed out again (peak RSS 111–112 MB each); `risch` itself took 294–619 s in earlier runs (`corpus/ROUTE_RESULTS.md`, `ROUTE4_RESULTS.md`). **So agreement on it is not established** (a timeout is not agreement); it is a performance limit shared with `risch`, not a disagreement and not an `unknown`.
+
+The specification path costs what `risch` does, route by route (medians within a few percent;
+P11a's maximum, about 99 s for both, is one entry). Full `lake build`: 4,615 jobs, exit 0
+(`speccorpus` also builds).
+
+**Lines:** M5 301 Lean lines (`Scripts/SpecCorpus.lean` 198, `Test/SpecCorpusSubset.lean` 103;
+estimate 200–400), plus 182 lines of Python. **S1 total 11,881** (trigger 9: 13,000). S1's
+milestones: M0 1,072, M1 834, amendment B 451, M2 956, M3 7,509, M4 758, M5 301.
 
 ## Appendix A: `Draft.lean`
 
