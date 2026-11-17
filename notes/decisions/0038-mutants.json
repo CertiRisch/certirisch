@@ -2,11 +2,28 @@
  "draft": "/home/claude/scratch/adr38/Draft.lean",
  "tests": [
   "/home/claude/scratch/adr38/prod/G5Data.lean",
+  "/home/claude/scratch/adr38/prod/G5Data2.lean",
+  "/home/claude/scratch/adr38/prod/G5Data3.lean",
   "/home/claude/scratch/adr38/Tests.lean"
  ],
  "helpers": [],
- "equivalent": {},
- "required": {},
+ "equivalent": {
+  "K5": "checkPrin (a later conjunct of checkK5) checks checkMults s' (xMults c.E c.A d); xMults only modifies one entry in place, so it has E's shape, and checkMults s' E holds iff checkMults s' (xMults E A d)",
+  "K7": "with discAll (every multiplicity of E ≥ 0) and notDA (some listed place has positive multiplicity), degE ≥ the degree of that place's μ, which is ≥ 1 because checkPrin's checkSupp checks every listed μ irreducible (IrrCert)",
+  "G2": "goodRed5 is only reached with n = inp.C.n where superF requires C.Valid (n ≥ 2), and 2 % n = 1 never holds for n ≥ 2, so p % n == 1 already excludes p = 2 (exists_good_prime5 has hf : superF C = some f too)",
+  "D1": "on yⁿ = f a finite place is ramified only over a root of f, where checkFibre's expansion forces ys₀ ≡ 0 (mod μ); then ys₀ − y_A ≡ −y_A, a p-unit by baseOK, is not nilpotent, so inDisc fails without the e = 1 conjunct",
+  "B2": "as D1: a ramified finite rational place has y_A = ys₀ = 0, refused by baseOK's pUnit p y_A",
+  "B5": "an out-of-range index gives the default PlaceW, whose μ is 0 (natDegree 0), refused by baseOK's deg μ = 1 conjunct",
+  "H1": "for gcd(n, d) = 1 and 1 ≤ j ≤ n − 1, n·(i + 1) = j·d is impossible (n ∤ j·d), so n·i + n ≤ j·d iff n·i + n + 1 ≤ j·d; every caller has gcd(n, d) = 1 (checkK5's gcd conjunct, inScope5 in G5-S10 to S12)"
+ },
+ "required": {
+  "K1": {
+   "statements": [
+    "checkK5_sound"
+   ],
+   "hypothesis": "m ≥ 1 (structural): with m = 0, checkPrin says X = E − d·A is principal; a certificate passing every other conjunct would then contradict G5-S1 (Theorem K′) itself with N = 1, so no input can reach the mutant; S3's proof applies S1 with N = k·m ≥ 1"
+  }
+ },
  "mutants": [
   {
    "name": "K1 m>=1",
