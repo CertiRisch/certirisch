@@ -392,6 +392,19 @@ integration) is an S1 obligation.**
     `ImplSound` (`implLiar_not_sound`).
 - **What remains a proof obligation:** explicit `no`s only.
 
+### 6.4 Known limitation: decisiveness does not compose through a lower `.no` (the lead, 2026-11-17)
+
+Found at ADR 0036's M4 (ADR 0036 §14.12). S0's `lift` reads an implementation's `.no` as no answer
+(`none`). So a level-`n+1` program that asks a question whose level-`n` implementation says `.no` is
+not decisive on the lifted strategy, and a per-level `step_decides`-style field (over checked
+strategies decisive on the tree) says nothing about it; no other per-level field excludes an
+unchecked answer there. **Consequence:** never-`unknown` and verdict-equality headlines (ADR 0036's
+S26, S23, S25) cannot be proved for every instance of an interface of per-level fields; ADR 0036
+states them for its concrete implementation `p11bLevel` instead (soundness, S24, stays generic).
+**To address when a second instance needs generic headlines (S3 or later):** a vocabulary change
+in S0, e.g. a `lift` variant (or a decisiveness notion) that treats a lower `.no` as decided, or a
+field form of `step_decides` over strategies decisive except at lower `.no`s. Not needed before then.
+
 ## 7. Pre-sign-off checklist (re-run for v2)
 
 ### 7.1 Rule 9c table

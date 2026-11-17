@@ -35,6 +35,9 @@
   amendment B's `step_decides`** (the lead, 2026-11-17).
 - **Amendment found during M4 (§14.11; signed off by the lead, 2026-11-17):** `LevelImpl.base_decides`
   in `step_decides`' form (a checked answer or `.no`); reason `base_unchecked_unknown`.
+- **Second amendment found during M4 (§14.12; signed off by the lead, 2026-11-17):** S23, S25 and
+  S26 are stated for the concrete `p11bLevel`, not for every `P11bLevel` (S24 stays generic over
+  every `LevelImpl`); a known limitation, recorded in ADR 0034 §6.4 too.
 
 **Sources:**
 - ADR 0034 (S0, signed off 2026-11-16) and its two review notes;
@@ -222,10 +225,10 @@ precise):
 | — | E2c: `real_base_nonempty`, `Real.map_id`, `lvl_gen`, `logMono_regular`, `logx_mono_regular`, `log2x_mono_irregular`, `real_x_not_const_nonvacuous`; v3: `not_isLogDerivRadical_D_x0`, `expMono_regular`, `expx_mono_regular`, `expx1_mono_irregular` | — | **proved** (review M1, re-review M2) |
 | — | E3: `rdeCoeff_qlog` | — | **proved** (v3) |
 | — | E3e: `rde_pess_fails`, `pld_pess_fails`, `li_pess_fails`, `int_pess_fails`; v3: `semantic_no_not_ok` | — | **proved** (`li`/`int`: review M3) |
-| S23 | `risch_verdict_eq_spec` | `P11bLevel` | goal, by route (i) (re-review L3); instance at M3 (L4) |
+| S23 | `risch_verdict_eq_spec` | **`p11bLevel`** (restated at M4, §14.12; was every `P11bLevel`) | proved at M4, by route (i) (re-review L3) |
 | S24 | `specAnswer_sound` | every `LevelImpl` | goal (ADR 0034 S7 `report_sound` + the `ImplSound` fields via S3/S4 + `transfer_negative`) |
-| S25 | `specAnswer_unknown_iff` | `P11bLevel` | **proved from S26** (the review's `S25.lean`: `absurd h (specAnswer_ne_unknown L T f qs)`) |
-| S26 | `specAnswer_ne_unknown` | `P11bLevel` | goal (`step_qlog` + K1-B3 `b1At_qlog` + `combFam_decides`; `step_decides` + S20 `no_passthrough`; `refines` at `int f`) |
+| S25 | `specAnswer_unknown_iff` | **`p11bLevel`** (restated at M4, §14.12) | **proved from S26** (`absurd h (specAnswer_ne_unknown T f qs)`) |
+| S26 | `specAnswer_ne_unknown` | **`p11bLevel`** (restated at M4, §14.12) | proved at M4 (`implComp_lib_answered`: `step_qlog`, `b1At_qlog` + `combFam_decides`, `libOut_ne_open`/`libOut_checked` through `implComp_lib`; `cited_spec_nil`) |
 | S27 | `exists_decisive_correct_leaves` | `LevelImpl` + `ImplDecidesC` | **optional** goal (review H2) |
 | — | E8: `not_cited_of_qlog`, `int_descent`, `li_descent`, `rde_descent_qlog` | — | **proved** (route (d), §4.2) |
 | S28 | E9: `comp_okComplete` (with `levelClass_okComplete`, `compBelow_okComplete`, `okComplete_plus`) | — | **proved** (v3, re-review M1) |
@@ -4102,6 +4105,70 @@ class). `p11bLevel`'s base meets it (`baseImpl_decides`, from `libOut_checked` a
 `libOut_base_ne_open`). **Control:** the forged level-0 tree `.ret (.ans none)` for `int f` (the
 semantic no returned as an answer, which `LChk` never accepts) satisfies the old field
 (`forged_base_old_field`) and is rejected by the new one (`forged_base_rejected`).
+
+### 14.12 Second amendment found during M4: S23, S25, S26 stated for `p11bLevel` (2026-11-17)
+
+**Found at M4** (§12.19), after §14.11's amendment: S26 (and S23 with it) still did not follow from
+`P11bLevel`'s fields. **S0's `lift` reads an implementation's `.no` as no answer** (`none`), so under
+the library strategy a step tree that asks a lower question whose composed implementation says
+`.no` is not decisive on the lifted strategy, and `step_decides` says nothing about that tree. No
+other field excludes an unchecked `.ans` from it (`step_sound`/`step_exact` constrain only `.no`,
+the `step_qlog` fields only the questions asked, `refines` only outcome kinds); an unchecked `.ans`
+is passed through and cited, so the report would be `unknown`. **The case is real**
+(`~/scratch/adr36/m4/Probe26.lean`, now a permanent `#guard` in `Test/SpecTowerHeadlines.lean`): at
+`ℚ(x)(eˣ)(log x)`, `p11bLevel`'s step tree for `int (eˣ·log x)` asks `li` and then `int` one level
+down; the lower `int` is `.no`, so the lifted strategy is `none` there:
+`[("li","ans",false),("int","no",true)]`. `p11bLevel` itself is unaffected: under the library
+oracle its composed trees compute the library's outcome exactly (`implComp_lib`), whose answers are
+checked (`libOut_checked`).
+
+**Options considered:** a `P11bLevel` field `lib_decides` (the composed tree under the library
+oracle gives a checked answer or `.no` at every `QLogQ` question) — **rejected as near-circular**,
+since it restates S26 at the composed level; a change to S0's vocabulary (decisiveness composed
+through a lower `.no`) — **deferred** (known limitation below); stating S23, S25 and S26 for the
+concrete `p11bLevel` — **adopted**. The lead (2026-11-17):
+
+> Option 3: restate S23, S25 and S26 for p11bLevel (signed-off statement changes, signed off
+> here); S24 stays generic over every LevelImpl. Record in the ADR, as an amendment found during
+> M4, why: P11bLevel's fields do not compose decisiveness through a lower .no (S0's lift reads it
+> as no answer; Probe26's ℚ(x)(eˣ)(log x) case), so generic forms would need either a field that
+> restates S26 (rejected as near-circular) or a change to S0's vocabulary. Record the latter as a
+> known limitation to address when a second instance needs generic headlines (S3 or later), in
+> ADR 0034 §6 as well. Then finish S26, S23 and S25, the statement check (item 14), the full build
+> and the headline tests, under trigger 9.
+
+**The restated statements** (`Risch/Spec/Tower/Headlines.lean`; Appendix A's with `(L : P11bLevel)`
+removed and `L.toLevelImpl` replaced by `p11bLevel.toLevelImpl`; nothing else changed):
+
+```lean
+theorem risch_verdict_eq_spec {n : ℕ} (T : Tower n) (f : Lvl n) :
+    verdictR (risch T f) = verdictA (specAnswer p11bLevel.{u}.toLevelImpl T f)
+
+theorem specAnswer_ne_unknown {n : ℕ} (T : Tower n) (f : Lvl n) :
+    ∀ qs, specAnswer p11bLevel.{u}.toLevelImpl T f ≠ .unknown qs
+
+theorem specAnswer_unknown_iff {n : ℕ} (T : Tower n) (f : Lvl n)
+    {qs : List (Comp.{u} T).Q} (h : specAnswer p11bLevel.{u}.toLevelImpl T f = .unknown qs)
+    {C L' : Type u}
+    [Field C] [IsAlgClosed C] [CharZero C] [Field L'] [Differential L'] [Algebra C L']
+    (R : Real (towerLev T) C L') :
+    (HasElementaryIntegralAnyConstants L' (R.ρ f) ↔
+      ∀ τ : Strategy (Comp.{u} T), Correct τ → DecisiveOn τ (spec p11bLevel.{u}.toLevelImpl T f) →
+        ∃ c, (spec p11bLevel.{u}.toLevelImpl T f).eval τ = .pos c) ∧
+    (HasElementaryIntegralAnyConstants L' (R.ρ f) ↔
+      ∃ τ : Strategy (Comp.{u} T), Correct τ ∧ (∀ q, τ q ≠ none) ∧
+        (∀ q, stratOf (libOracle T) q ≠ none → τ q = stratOf (libOracle T) q) ∧
+        ∃ c, (spec p11bLevel.{u}.toLevelImpl T f).eval τ = .pos c)
+```
+
+**S24 `specAnswer_sound` stays generic over every `LevelImpl`** (proved at M4, §12.18).
+
+**Known limitation** (also ADR 0034 §6.4): headlines in S26's and S23's style cannot be stated over
+an interface of per-level fields until S0 can compose decisiveness through a lower `.no` (S0's
+`lift` reads `.no` as `none`, so `step_decides`' decisiveness hypothesis fails on paths that pass a
+lower `no` up). To address when a second instance needs generic headlines (S3 or later): either a
+`lift` variant that records a lower `.no` as a decided answer for decisiveness, or a field form of
+`step_decides` over strategies decisive except at lower `.no`s.
 
 ## Appendix C.1: `AmendB.lean` (amendment B draft v3, signed off)
 
