@@ -304,8 +304,18 @@
   },
   {
    "name": "X8 log answer drops terms",
-   "old": "| .integral c' => .integral c' c5.logs",
+   "old": "| .integral c' => .integral c' (c5.logs.map LogTerm.out)",
    "new": "| .integral c' => .integral c' []"
+  },
+  {
+   "name": "O1 LogTerm.out coefficient 1",
+   "old": "def LogTerm.out (t : LogTerm) : ℚ × PCert := (t.a, t.pc)",
+   "new": "def LogTerm.out (t : LogTerm) : ℚ × PCert := (1, t.pc)"
+  },
+  {
+   "name": "O2 LogTerm.out pc default",
+   "old": "def LogTerm.out (t : LogTerm) : ℚ × PCert := (t.a, t.pc)",
+   "new": "def LogTerm.out (t : LogTerm) : ℚ × PCert := (t.a, default)"
   },
   {
    "name": "X9 remainder refusal as notElementary",

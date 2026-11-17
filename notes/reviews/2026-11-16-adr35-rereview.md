@@ -254,3 +254,24 @@ P4 (honest)                                            → "notElementary/1"
   REPORT.md (sha256 `01052110c613aa97…`; checked by script when this note was written).
 - **No repo changes by the reviewer:** the report says so; its worktree `~/scratch/wt-review-adr35v2`
   is no longer in `git worktree list`.
+
+## Resolutions (draft v3, 2026-11-16; the lead's brief)
+
+The lead's brief for v3 is quoted in the ADR (§"The lead's brief for v3"). **GI5-D3 (v2's reshaped
+run) is signed off** (the lead, on this review). v3 changes the signed-off run in one place only, as
+L-1 directs: the answers carry `c5.logs.map LogTerm.out`.
+
+| finding | resolution |
+|---|---|
+| **H-1** | GI5-S7 restated by option (a). (i) unchanged. **(ii′)** at every `p` with `NN (p.φ R.x)` and `(p.φ (R.vx fw.π)).order = 0` for every listed `fw ∈ s.fins`, `p.res R.gVal = 0`. **(ii″)** every `p` with `¬ NN (p.φ R.x)` or `0 < (p.φ (R.vx fw.π)).order` for a listed `fw` has a listed `A` and a `q` with `R.Through s A q` and `k ≥ 1` such that `(p.φ z).order = k·(q.φ z).order` for every `z : L`. **(iii)** rationality at places through a listed witness only. The failure-site row "a residue hidden at a pole off the listed fibres" cites (ii′) (and GI5-S7b); the statement-level control row is R5' against (ii′) (fails only under R1; v2's (ii) failed regardless); a row for (ii″) with a new machine-checked control FC1 (the Picard fibre `x` without `p0w` fails `checkFibre`). T1 note added: GI5-S7 is the second statement depending on what a `DPlace` is (S9b the first). F-1 now also covers option (b), not taken. The sketch of (ii″) records a risk: the valuation step (a valuation of `L` trivial on `Ck` is a multiple of a place's) may not be in Mathlib in this form |
+| **M-1** | New **GI5-S7b** `rischGC5_remainder`: on `remainder r`, every `uₜ ≠ 0`; at every place through a listed witness `p.res R.gVal = Σ (aₜ : Ck)·(p.φ uₜ).order`; and (ii′). Cited in the rows "a residue hidden at a pole off the listed fibres", "a refusal reason steered by the producer", and the new row "a `remainder` refusal with an incomplete log part". Its statement-level control: P7, L8, L13 (machine-checked data, each routed to `logPartUnproved`). Estimate +100–200 lines; total 2,450–4,300 |
+| **L-1** | Answers carry `(a, pc)` only: `GResult5.integral`/`notElementary` take `List (ℚ × PCert)`, built with the new `LogTerm.out` (GI5-D2). New control L9′: L9's answer and its twin `CEf1`'s carry the same terms while their `m`s differ; P2's answer carries `1/4`. New mutants O1 (coefficient `1`), O2 (default `PCert`) |
+| **L-2** | §Shape's "positives checked" (`checkInv` and the remainder's checks) and "negatives checked" (the remainder's `checkNil`/`checkResInf` pass); checklist 3's `remainder r` row (L9b's log part is complete; the incomplete ones are P7, L8, L13, L13b, L14); the M-1 correction paragraph moved below the estimate table |
+| **Experiments** (rule 9b) | The review's `Rev3.lean` forgeries are permanent controls in `Ctl35.lean`: L13 (`CEhalf`, three nilpotency witnesses), L13b (`CEhalf2`, with its `!charLog` guard), L14 (`CEp7h`), all `logPartUnproved` (guarded), and P4's `notElementary/1` |
+| **Info** | Recorded; no change needed |
+
+**Statements changed in v3:** GI5-S7 (option (a)); new GI5-S7b; GI5-S3b, S5, S8, S9a, S9b in the
+answer's term type only. **Definitions changed:** GI5-D2 (`LogTerm.out`, new), GI5-D3 (`GResult5`'s
+term type; the run's answers), GI5-D4 (`logPart`, `Holds`).
+
+**Checklist re-run (v3):** 13 `sorry`s in the draft (statements only); 133 guards pass (57 tests, 76 controls; 103 s, max RSS 4,317 MB); `pcert.py` 86 checks, exit 0; failure-site check 20 rows, exit 0; the shared mutation harness on the v3 spec (63 mutants): 62 caught, 1 argued equivalent (K2), 0 required by a statement, 0 unexplained survivors, exit 0 (ADR §8; log `~/scratch/adr35/mutate5.log`).
