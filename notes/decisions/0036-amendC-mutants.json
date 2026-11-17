@@ -1,0 +1,172 @@
+{
+ "draft": "/home/claude/scratch/adr36/amendC/AmendC.lean",
+ "tests": [
+  "/home/claude/scratch/adr36/amendC/T-B.lean",
+  "/home/claude/scratch/adr36/amendC/TC.lean"
+ ],
+ "helpers": [],
+ "equivalent": {
+  "CM9": "rdeELib reading a cited (undecided) driver answer as no differs from the draft only where rdeXWith combFam cites a question: on a regular P11a tower with a Q-log coefficient it cites none (rdeELib_ne_none: rdeDWith_qlog + rdeDWith_Q + not_cited_of_qlog), so the two accept the same answers there; and combFam (with B1) decided every non-Q-log probe at level 1 (1/(x^2+1), 1/(x^2+1)+t: 'no'), so no #guard reaches it. Off that domain the mutant would accept an unproved no (the draft passes the question through and cites it; with Pess := False the unknown claims nothing): a soundness difference that chk_sound excludes (its proof of the no case, rdeELib_no, needs the driver's own no) - the proofs-on run of the same edit (CP13) shows rdeELib_no's proof breaking."
+ },
+ "required": {},
+ "mutants": [
+  {
+   "name": "CM1 rdeE checker accepts every sol",
+   "old": "  | .rdeE β γ, some (.sol y) => decide (T.D y + β * y = γ)",
+   "new": "  | .rdeE β γ, some (.sol y) => true"
+  },
+  {
+   "name": "CM2 rdeE checker accepts every no",
+   "old": "  | .rdeE β γ, some .no => decide (rdeELib T β γ = some .no)",
+   "new": "  | .rdeE β γ, some .no => true"
+  },
+  {
+   "name": "CM3 rdeE accepts none",
+   "old": "  | .rdeE _ _, none => false\n  | .dv γ, some (.sol v)",
+   "new": "  | .rdeE _ _, none => true\n  | .dv γ, some (.sol v)"
+  },
+  {
+   "name": "CM4 dv checker accepts every sol",
+   "old": "  | .dv γ, some (.sol v) => decide (T.D v = γ)",
+   "new": "  | .dv γ, some (.sol v) => true"
+  },
+  {
+   "name": "CM5 dv checker accepts every no",
+   "old": "  | .dv γ, some .no => decide (dvLib T γ = some .no)",
+   "new": "  | .dv γ, some .no => true"
+  },
+  {
+   "name": "CM6 dv accepts none",
+   "old": "  | .dv _, none => false\n",
+   "new": "  | .dv _, none => true\n"
+  },
+  {
+   "name": "CM7 rdeELib on every tower (drops the P11a test)",
+   "old": "def rdeELib {n : ℕ} (T : Tower n) (β γ : Lvl n) : Option (SolNo (Lvl n)) :=\n  if T.isLogBelowExpB then",
+   "new": "def rdeELib {n : ℕ} (T : Tower n) (β γ : Lvl n) : Option (SolNo (Lvl n)) :=\n  if true then"
+  },
+  {
+   "name": "CM8 dvLib on every tower (drops the P11a test)",
+   "old": "def dvLib {n : ℕ} (T : Tower n) (γ : Lvl n) : Option (SolNo (Lvl n)) :=\n  if T.isLogBelowExpB then",
+   "new": "def dvLib {n : ℕ} (T : Tower n) (γ : Lvl n) : Option (SolNo (Lvl n)) :=\n  if true then"
+  },
+  {
+   "name": "CM9 rdeELib keeps answers that cite questions (undecided read as no)",
+   "old": "    | .no => some .no\n    | _ => none\n  else none",
+   "new": "    | .no => some .no\n    | .undecided _ => some .no\n    | _ => none\n  else none"
+  },
+  {
+   "name": "CM10 rdeELib ignores β",
+   "old": "    match rdeXWith combFam T β γ with",
+   "new": "    match rdeXWith combFam T 0 γ with"
+  },
+  {
+   "name": "CM11 dvLib ignores γ",
+   "old": "    match derivXWith combFam T γ with",
+   "new": "    match derivXWith combFam T 0 with"
+  },
+  {
+   "name": "CM12 dvLib reads the driver's none as a solution 0",
+   "old": "    | .none => some .no\n    | .undecided _ => none",
+   "new": "    | .none => some (.sol 0)\n    | .undecided _ => none"
+  },
+  {
+   "name": "CM13 rdeE sol checked by recomputation too",
+   "old": "  | .rdeE β γ, some (.sol y) => decide (T.D y + β * y = γ)",
+   "new": "  | .rdeE β γ, some (.sol y) => decide (T.D y + β * y = γ ∧ rdeELib T β γ = some (.sol y))"
+  },
+  {
+   "name": "CM14 dv sol checked by recomputation too",
+   "old": "  | .dv γ, some (.sol v) => decide (T.D v = γ)",
+   "new": "  | .dv γ, some (.sol v) => decide (T.D v = γ ∧ dvLib T γ = some (.sol v))"
+  },
+  {
+   "name": "CM15 rdeE sol drops the coefficient",
+   "old": "  | .rdeE β γ, some (.sol y) => decide (T.D y + β * y = γ)",
+   "new": "  | .rdeE β γ, some (.sol y) => decide (T.D y = γ)"
+  },
+  {
+   "name": "CM16 libKind rdeE always answers",
+   "old": "  | .rdeE β γ => match rdeELib T β γ with\n    | some _ => some true\n    | none => none",
+   "new": "  | .rdeE β γ => some true"
+  }
+ ],
+ "prop_mutants": [
+  {
+   "name": "CP1 LOk rdeE sol := True",
+   "old": "  | .rdeE β γ, some (.sol y) => T.D y + β * y = γ",
+   "new": "  | .rdeE β γ, some (.sol y) => True"
+  },
+  {
+   "name": "CP2 LOk rdeE no := True",
+   "old": "  | .rdeE β γ, some .no => IsRegularTower T → ¬ ∃ y : Lvl n, T.D y + β * y = γ",
+   "new": "  | .rdeE β γ, some .no => True"
+  },
+  {
+   "name": "CP3 LOk rdeE none := True",
+   "old": "  | .rdeE _ _, none => IsRegularTower T → T.IsLogBelowExp → False",
+   "new": "  | .rdeE _ _, none => True"
+  },
+  {
+   "name": "CP4 LOk dv sol := True",
+   "old": "  | .dv γ, some (.sol v) => T.D v = γ",
+   "new": "  | .dv γ, some (.sol v) => True"
+  },
+  {
+   "name": "CP5 LOk dv no := True",
+   "old": "  | .dv γ, some .no => IsRegularTower T → ¬ ∃ v : Lvl n, T.D v = γ",
+   "new": "  | .dv γ, some .no => True"
+  },
+  {
+   "name": "CP6 LOk dv none := True",
+   "old": "  | .dv _, none => IsRegularTower T → T.IsLogBelowExp → False",
+   "new": "  | .dv _, none => True"
+  },
+  {
+   "name": "CP7 LPess rdeE := True",
+   "old": "  | .rdeE _ _ => False     -- amendment C",
+   "new": "  | .rdeE _ _ => True     -- amendment C"
+  },
+  {
+   "name": "CP8 LPess dv := True",
+   "old": "  | .dv _ => False         -- amendment C",
+   "new": "  | .dv _ => True         -- amendment C"
+  },
+  {
+   "name": "CP9 LOk rdeE no gains a Q-log hypothesis (conditional meaning)",
+   "old": "  | .rdeE β γ, some .no => IsRegularTower T → ¬ ∃ y : Lvl n, T.D y + β * y = γ",
+   "new": "  | .rdeE β γ, some .no => IsRegularTower T → (letI : Differential (Lvl n) := ⟨T.D⟩; QLog.IsQLogForm β) → ¬ ∃ y : Lvl n, T.D y + β * y = γ"
+  },
+  {
+   "name": "CP10 QLogQ rdeE := True",
+   "old": "  | .rdeE β _ => T.IsLogBelowExp ∧ (letI : Differential (Lvl n) := ⟨T.D⟩; QLog.IsQLogForm β)",
+   "new": "  | .rdeE β _ => True"
+  },
+  {
+   "name": "CP12 LOk rdeE no drops regularity",
+   "old": "  | .rdeE β γ, some .no => IsRegularTower T → ¬ ∃ y : Lvl n, T.D y + β * y = γ",
+   "new": "  | .rdeE β γ, some .no => ¬ ∃ y : Lvl n, T.D y + β * y = γ"
+  },
+  {
+   "name": "CP13 (= CM9, proofs on) rdeELib reads a cited answer as no",
+   "old": "    | .no => some .no\n    | _ => none\n  else none",
+   "new": "    | .no => some .no\n    | .undecided _ => some .no\n    | _ => none\n  else none"
+  },
+  {
+   "name": "CP14 QLogQ rdeE drops IsLogBelowExp (review H1)",
+   "old": "  | .rdeE β _ => T.IsLogBelowExp ∧ (letI : Differential (Lvl n) := ⟨T.D⟩; QLog.IsQLogForm β)",
+   "new": "  | .rdeE β _ => True ∧ (letI : Differential (Lvl n) := ⟨T.D⟩; QLog.IsQLogForm β)"
+  },
+  {
+   "name": "CP15 QLogQ dv := True (review H1)",
+   "old": "  | .dv _ => T.IsLogBelowExp\n",
+   "new": "  | .dv _ => True\n"
+  },
+  {
+   "name": "CP16 StepDecidesQ drops the antecedent QLogQ (T.snoc s) q (review H1; re-check L1)",
+   "old": "  QLogQ (T.snoc s) q →  -- amendment C v2 (review H1), every class\n  (∀ η α, q ≠ LQ.pld η α)",
+   "new": "  (∀ η α, q ≠ LQ.pld η α)"
+  }
+ ],
+ "prop_survivors": {}
+}
