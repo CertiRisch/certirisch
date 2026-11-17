@@ -85,6 +85,11 @@ def pTshift {m : ℕ} (f : Frac (Lvl 0)) (g : Fin m → Frac (Lvl 0)) :=
 #guard LChk B (.ld (-(1 / x0))) (some (.yes x0)) == false
 #guard (kd ((pT f1 gw).eval (σwith (σlib B) (.ld (-(1 / x0))) (some (.yes x0))))).isNone
 
+-- obligation 3's hypothesis is needed (amendment B's spy, re-review H1): with the non-ℚ-log
+-- coefficient `f = 1/(x²+1)` the tree asks `ld (−1/(x²+1))` one level down, which is not ℚ-log; so
+-- `paramPrimXProg_qlog_coeff` must assume a ℚ-log `f`
+#guard ((pT (ofL (u (1 / (x0 ^ 2 + 1)))) gw).path (σlib B)).contains (.ld (-(1 / (x0 ^ 2 + 1))))
+
 /-! ## `paramExpX` at `ℚ(x)(eˣ)` (`η₀ = 1`): `sdStage` and `bdStage` ask `pld (1) α` -/
 
 def eT {m : ℕ} (f : Lvl 1) (g : Fin m → Lvl 1) :=
