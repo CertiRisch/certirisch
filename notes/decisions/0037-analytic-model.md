@@ -4,9 +4,11 @@
   - **Stage A2: signed off by the lead (2026-11-17)** on draft v1 plus the review's resolutions
     (A2-H, D-G, D-R, NV3, D4 as amended by L-3). Built on branch `adr37-a2` (see "A2 build log"),
     merged through `gate_merge.sh`.
-  - **Stage A1: draft v1 reviewed, not signed off.** The review is
-    `notes/reviews/2026-11-17-adr37.md`. A1 v2 (H-1, M-1 to M-3, L-1, L-4, L-5) is on branch
-    `adr37-a1`, for a targeted re-review.
+  - **Stage A1: signed off by the lead (2026-11-17)** on A1 v2 plus the targeted re-review's
+    resolutions (`notes/reviews/2026-11-17-adr37-a1v2.md`), on the terms in "A1 sign-off record":
+    D-A1 and D-A2 signed off; **D-A3 signed off effective when NV1 is proved and the build's
+    mutation re-run shows P3 and R8 breaking T7′ or NV1**. First review:
+    `notes/reviews/2026-11-17-adr37.md`.
   - The Lean draft (Appendix A) and tests (Appendix B) are in `~/scratch/adr37/lean/`. Copies, with T1's prototype `AlgClosed.lean`, A2's first prototype
   `A2.lean` and the mutation spec, are in `notes/research/analytic-model/adr37/` on branch
   `adr37-analytic-model`.
@@ -53,8 +55,8 @@ What is proved, what is `sorry`, and where the risk is:
 | NV3 | some run answers `integral` | **proved** at A2 (`Test/Adr37Path.lean`, kernel; the reviewer's proof) |
 | D2 | `ElemOver`, `ratZ`, `IsElementaryGerm` | definitions; sanity tests proved |
 | T1 | algebraic steps keep `′`-closure | **proved** |
-| T2–T7 | the transfer | `sorry`, with plans |
-| NV1, NV2, C1 | non-vacuity, the control | `sorry`, with plans |
+| T2–T7 | the transfer | `sorry`, with plans (*v1; at sign-off T6 is proved, T7′ added: L-2*) |
+| NV1, NV2, C1 | non-vacuity, the control | `sorry`, with plans (*v1; at sign-off NV1 is proved from T7, NV2 and `hg`, a corollary of `sorry`s: L-2*) |
 
 No answer changes (rule 14): this ADR adds meanings; it does not touch `risch`, `integrateExpr`
 or `integrateC`.
@@ -97,7 +99,7 @@ or `integrateC`.
    no exp/log structure on the complex germ field, only a realization (a hypothesis) and the
    library's `HasElementaryIntegralAnyConstants`. So it is A1 here (T1–T7), and A1's estimate
    grows (below).
-2. **Non-vacuity without `risch`.** NV1 uses the library's `gaussian_not_elementary` (H6) directly
+2. *[Superseded by A1 v2 and the A1 sign-off record (re-review L-2).]* **Non-vacuity without `risch`.** NV1 uses the library's `gaussian_not_elementary` (H6) directly
    on the subfield `ℂ(z)(e^{−z²})` of the germ field. It needs no complex exp/log structure and no
    kernel run, and it holds at every `z₀ ∈ ℂ` (no branch: `exp` is entire).
 3. **ADR 0026 S3 is built** (`07711a7`), so A2 no longer waits for KC3/KC8. A2-H is proved.
@@ -178,7 +180,8 @@ positive at `r`), `Eₛ r = Real.exp ∘ ·`, `Lgₛ r = Real.log ∘ ·`, **`re
 Sanity tests (Appendix B, proved): `X` is elementary (no steps); `e^z` is elementary (one
 exponential step: `logDeriv t = X′`); over `K = ⊤` every germ is "elementary" (the degenerate
 base, so the base matters). The test that fails if D2 were trivial is NV1 (`sorry` now; a build
-obligation of A1, and mutation debt P2 below).
+obligation of A1, and mutation debt P2 below). *[Superseded by A1 v2 and the A1 sign-off record (re-review L-2).]* P2 is caught by H-1's
+`X_not_elemOver_bot`; P3 by T6; NV1's remaining debt is P3 and R8 against T7′ or NV1.
 
 ## Statements for sign-off (Appendix A)
 
@@ -192,10 +195,11 @@ obligation of A1, and mutation debt P2 below).
 | T3 | `hasElemAny_of_elemOver` | an elementary germ antiderivative of `a ∈ K` → `HasElementaryIntegralAnyConstants K a` (restricted derivation) | `sorry` |
 | T4 | `not_elemOver_of_formal` | the transfer: the formal negative → no elementary germ antiderivative over `K` | proved from T3 |
 | T5 | `elemOver_mono` | `K ≤ K'` → `ElemOver K g → ElemOver K' g` | `sorry` |
-| T6 | `ratZ_le_of_deriv_one` | `y ∈ K`, `y′ = 1` → `ℂ(z) ≤ K` | `sorry` |
+| T6 | `ratZ_le_of_deriv_one` | `y ∈ K`, `y′ = 1` → `ℂ(z) ≤ K` | proved at sign-off (re-review M-1) |
 | T7 | `risch_notElementary_germ` | **A1 headline** (Summary, item 1) | `sorry` |
-| NV1 | `gaussian_germ_not_elementary` | `∀ z₀ : ℂ`, no elementary germ `g` with `g′ = e^{−z²}` | `sorry` |
-| NV2 | `risch_germ_nonvacuous` | some `T`, `f` with `risch T f = .notElementary` and a realization in a germ field | `sorry` |
+| T7′ | `risch_notElementary_germ_of_realization` | T7 in the `Realization`/`K` form (a lemma; A1 v2) | `sorry` |
+| NV1 | `gaussian_germ_not_elementary` | `(hg : risch Tg37 (Lvl.t 0) = .notElementary)` → `∀ z₀ : ℂ`, no elementary germ `g` with `g′ = e^{−z²}` (A1 v2; v1 had no `hg`) | proved from T7, NV2 |
+| NV2 | `gaussian_germ_realization` (v1: `risch_germ_nonvacuous`) | `∀ z₀`, a differential ring hom `Lvl 1 → M z₀` for `Tg37`, `t ↦ e^{−z²}` (A1 v2) | `sorry` |
 | C1 | `exists_primitive_germ` | every germ analytic at `z₀` has an antiderivative in `M z₀` | `sorry` |
 
 Each `sorry` has a plan in its docstring (Appendix A). A2-H's proof is short. It takes the
@@ -244,6 +248,16 @@ Stop triggers (stop and report to the lead):
 - **A2-S3:** NV3's kernel proof (`decide +kernel` on `integrateC (1/x) (log x) 2`) exceeds the 300 s
   test budget. Then NV3 is evidenced by a `#guard` only, recorded as debt, and A2-H's failure-site
   row "no run answers `integral`" stays open.
+  - *Did not fire (A2):* `nv3_log` checks in the kernel (`Test/Adr37Path.lean`: 16.5 s, 4.91 GB
+    for the file, indicative).
+  - *Recorded for A3 (facts from the ADR 0026 session, `~/scratch/adr26/f1/FOR-ADR37.md`,
+    2026-11-17; correctness runs, nice 19, `MemoryMax=16G`, no lock).* `decide +kernel` on
+    `isInt (integrateC e G x₀)`: constant-free runs take 5–10 s (`(1/x, log x, 2)` true, 8.1 s,
+    4.7 GB; `(x, log x, 2)` false, 5.4 s; `(1/x, log x, −2)` false, 10.2 s). Runs with a
+    transcendental constant do not fit `Test/`'s budgets: `∫ 2ˣ = 2ˣ/log 2`
+    (`two_x := exp(x·log 2)`) was killed at the 16 GB cap after 183.9 s, and its refusal control
+    `(two_x, two_x, 2)` took 108.7 s, above 16 GB. So A2/A3 path tests stay constant-free in the
+    kernel, and constant cases go through the compiled runner (`construn`, `Scripts/ConstRun.lean`).
 - **Timebox:** A2 1.5 days, A1 3 days. Past it, stop and report.
 
 ## Pre-sign-off checklist (CLAUDE.md)
@@ -298,7 +312,8 @@ Every statement is in Appendix A, with a plan where it is `sorry`.
   nothing. The end-to-end example on a real run is NV3 plus A2-H at `e = 1/x`, `G = log x`,
   `x₀ = 2` (A2 build; stop trigger A2-S3).
 - **T7:** `risch_sound` → T6 (`ρ(x)′ = 1`) → T5 → T4 → T3 → T2 → T1. The end-to-end example is NV2.
-  NV1 exercises T4 and T5 on `e^{−z²}` (not through `risch`).
+  NV1 exercises T4 and T5 on `e^{−z²}` (not through `risch`). *[Superseded by A1 v2 and the A1 sign-off record (re-review L-2).]* NV1 goes through
+  `risch`: `gaussian_risch`, NV2's `ρ`, T7 (A1 v2 checklist changes, item 5).
 
 ### 6. Stand-ins
 
@@ -374,6 +389,9 @@ There is no reach claim: no answer changes.
 | A2-H | runs answering `integral` | NV3 (`sorry`; A2-S3) |
 | T7 | realizations in germ fields | NV2 (`sorry`; A1-S3) |
 | D2's negation (T4) | elementary germs | NV1 (`sorry`; A1-S2) |
+
+*[Superseded by A1 v2 and the A1 sign-off record (re-review L-2).]* T7: NV2 under A1-S2 and A1-S3 as restated; D2's negation: NV1, a corollary of
+T7 and NV2 with `hg`; A2-H's NV3 is proved (A2).
 | `realS` | — | constructed (proved) |
 
 Each has a failure-site row.
@@ -537,7 +555,9 @@ Which proofs break (checked by compiling each mutant; files in `~/scratch/adr37/
   proof shape.
 - **P3** (`ratZ = ⊤`) and **A2** (`ratZ = ℂ(z²)`) break only `X_mem_ratZ`. That is incidental, as
   in v1. Their meaning is caught by NV1 once T7 and NV2 are proved: under P3 every germ is
-  elementary. Debt: re-run at A1's build with NV1 proved.
+  elementary. Debt: re-run at A1's build with NV1 proved. *[Corrected by re-review L-1 and M-1;
+  see "A1 sign-off record": A2 is caught by `X_mem_ratZ` by meaning and is equivalent for D-A3;
+  P3 is caught by T6 by meaning.]*
 - **P4**, **A1** and **A3** break the positive tests or H-1 (5, 9 and 3 errors).
 
 ### A1 v2 checklist changes
@@ -553,6 +573,80 @@ Which proofs break (checked by compiling each mutant; files in `~/scratch/adr37/
   - `X_not_elemOver_bot` is non-vacuous: under P2 its statement is false (`p2_vacuous`).
   - `elem_exp_exp` fails under R1 because its second step's `u` is outside `ℂ(z)`. That is the
     case R1 removes.
+
+## A1 sign-off record (2026-11-17)
+
+The targeted re-review of A1 v2 is `notes/reviews/2026-11-17-adr37-a1v2.md` (verbatim, provenance
+checked). The lead signed A1 off on its terms (the decisions are quoted in the note):
+
+- **D-A1 (`ElemOver`) and D-A2 (`ratZ`): signed off.**
+- **D-A3 (`IsElementaryGerm`): signed off, effective when NV1 is proved and the build's mutation
+  re-run shows P3 and R8 breaking T7′ or NV1.** Until then D-A3 has no proved test that fails if
+  it is vacuous (re-review M-1).
+- **Statements signed off:** T1–T7, T7′, NV1 (hypothesis form), NV2, C1, as in Appendix C.
+- **Placement (M-1, the lead):** NV1 in hypothesis form `(hg : risch Tg37 (Lvl.t 0) =
+  .notElementary)` and NV2 in `Risch/Analytic/`, so the shared harness compiles NV1 without a
+  kernel run per mutant. Only the instantiation `gaussian_germ_not_elementary z₀ gaussian_risch`
+  (with `Tg37 = Tg` by `rfl`) goes in a new section of `Test/Kernel/ExitExamples.lean`. NV2 goes
+  with NV1 because NV1's proof uses it; the lead's earlier placement of NV2 in `ExitExamples.lean`
+  is superseded by this one.
+- **The build** also carries the `adr37-imports` change (`Test/Adr37Statements.lean` imports
+  `Risch.Analytic.Real`, not all of `Risch`), the L-4 body pins, and the L-5 measurement.
+
+**Changes made at sign-off** (branch `adr37-a1`):
+
+- **M-1 (1): T6 proved** (`ratZ_le_of_deriv_one`, the reviewer's proof from `ProbeT6.lean`). Under
+  P3 (`ratZ = ⊤`) its statement is false (take `K = ℂ⟮X⟯`), so **P3 is caught by meaning**.
+- **M-1 (3): R8** (`IsElementaryGerm := ElemOver z₀ ⊤`) added to `v2/mutants-a1.json`.
+- **L-1 (A2, `ratZ = ℂ(z²)`):** A2 is **caught by `X_mem_ratZ` by meaning**, since `z ∉ ℂ(z²)`
+  (`ℂ(z²)` consists of even germs). It is **equivalent for D-A3**: `z` is a root of `T² − z²` over
+  `ℂ(z²)`, so prepending the step `t₀ = X` turns a tower over `ℂ(z)` into one over `ℂ(z²)`, and
+  `ℂ(z²) ≤ ℂ(z)` with T5 gives the converse. Both are argued, not machine-checked. **A2 is dropped
+  from NV1's debt**: NV1, T6 and T7 stay true under it.
+- **L-2:** the stale v1 passages are marked superseded in place (correction 2, D2's test
+  paragraph, the Summary table, the statements table with rows for T7′ and the renamed NV2, §5,
+  §10).
+- **L-3:** NV2's plan cites `Build.exists_base`, `NLM.Core.exists_lift1` and
+  `NLM.Core.theta_transcendental`, and names the remaining link (`Tg37.D` on `Lvl 1` is
+  `exists_lift1`'s `Frac.derivation tp`). ADR 0008's S3 `Build.extend_step` packages the
+  transcendence and the lift for `Tower.snoc` and concludes with `(T.snoc s).D` itself, given
+  regularity and `StepLaw`, so the build takes that route and the link is discharged by its
+  statement.
+
+**Commands and outputs** (from `~/scratch/wt-adr37-a1`; correctness runs, nice 19, no lock)
+
+1. `cat v2/DraftA1.lean v2/TestsA1.lean > ~/scratch/adr37/lean/CombinedA1.lean; lake env lean
+   CombinedA1.lean`: no errors; 7 `declaration uses 'sorry'` (T2, T3, T5, T7′, T7, C1, NV2; T6 is
+   now proved); `#print axioms` standard for `X_not_elemOver_bot`, `elem_exp_exp`,
+   `elem_log_one`, `elem_sqrt`, `deriv_mem_adjoin_of_isAlgebraic`.
+2. `python3 scripts/mutate_common.py notes/research/analytic-model/adr37/v2/mutants-a1.json`:
+
+   ```
+   BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors
+   summary: 0 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors []
+   BASE (proofs on): 0 #guard failures, 0 other errors
+   P2 ElemOver self-referential steps: 0 #guard failures, 5 other errors -> caught (proofs on)
+   P3 ratZ is the whole germ field: 0 #guard failures, 2 other errors -> caught (proofs on)
+   P4 elementary over ℂ instead of ℂ(z): 0 #guard failures, 5 other errors -> caught (proofs on)
+   R1 ElemOver: every step over K only (no towers): 0 #guard failures, 5 other errors -> caught (proofs on)
+   A1 ElemOver: no membership condition: 0 #guard failures, 9 other errors -> caught (proofs on)
+   A2 ratZ is ℂ(z²): 0 #guard failures, 2 other errors -> caught (proofs on)
+   A3 ElemOver: steps over the earlier steps without K: 0 #guard failures, 3 other errors -> caught (proofs on)
+   R8 IsElementaryGerm over the whole germ field: 0 #guard failures, 5 other errors -> caught (proofs on)
+   proofs-on summary: 8 caught, 0 listed survivors, 0 unexplained survivors []
+   exit 0
+   ```
+
+   Against v2's table: P3 has 2 errors (was 1; T6 now breaks, by meaning) and A2 has 2 (was 1;
+   T6's proof breaks by shape: under A2 its statement still holds, since `ℂ(z²) ≤ K` whenever
+   `ℂ(z) ≤ K`). R8 breaks 5 (the positive tests' `⟨X, X_mem_ratZ⟩` coercions, by shape, as the
+   re-review found). **Debt left for the build:** with T7′, T7 and NV1 proved, P3 and R8 must
+   break T7′ or NV1 (under R8 T7′'s proof needs `⊤ ≤ K`; under P3 T6 already breaks).
+3. `python3 scripts/check_failure_sites.py notes/decisions/0037-analytic-model.md --section "A1 v2
+   failure-site table" --draft notes/research/analytic-model/adr37/v2/DraftA1.lean`:
+   `failure-site check passed (9 rows, …)`, exit 0.
+4. The review note's copy: `diff <(awk '/^---$/{c++; next} c==1' notes/reviews/2026-11-17-adr37-a1v2.md)
+   ~/scratch/review-adr37v2/REPORT.md` printed nothing.
 
 ## A2 build log (2026-11-17; branch `adr37-a2`, worktree `~/scratch/wt-adr37-a2`)
 
@@ -1435,7 +1529,7 @@ example : ¬ ∀ c ∈ (Expr.inv .x).conditions ++ (Expr.log .x).conditions, c.R
 #print axioms Spike.realS
 ```
 
-## Appendix C: A1 v2's Lean draft (`notes/research/analytic-model/adr37/v2/DraftA1.lean`, verbatim)
+## Appendix C: A1's signed-off Lean draft (`notes/research/analytic-model/adr37/v2/DraftA1.lean`, verbatim; A1 v2 plus the re-review's T6 proof and NV2 plan)
 
 ```lean
 import Risch.Analytic.Real
@@ -1454,8 +1548,11 @@ Against stage A2 as built (`Risch.Analytic`). The review's resolutions:
 * M-3: T7 in the hom form (`risch_notElementary_germ`); the `Realization`/`K` form is the lemma
   `risch_notElementary_germ_of_realization`. Condition (a), `gen`, is without loss of generality.
 * M-1: NV2 is the Gaussian tower's germ realization (`gaussian_germ_realization`), and NV1 is the
-  corollary of T7, NV2 and the library's kernel-proved `gaussian_risch`. Both are placed in
-  `Test/Kernel/ExitExamples.lean` at the build (the section at the end of this file).
+  corollary of T7, NV2 and the library's kernel-proved `gaussian_risch`, kept in hypothesis form
+  (`hg`). At the build both go in `Risch/Analytic/`; only NV1's instantiation by `gaussian_risch`
+  goes in `Test/Kernel/ExitExamples.lean` (re-review M-1, the lead 2026-11-17).
+* Re-review M-1: T6 (`ratZ_le_of_deriv_one`) proved (the reviewer's proof); it catches P3 by
+  meaning.
 * L-1: the conclusion has content where `ρ f` is analytic (C1 at such points).
 -/
 
@@ -1738,10 +1835,16 @@ theorem elemOver_mono {K K' : IntermediateField ℂ (M z₀)} (hle : K ≤ K') {
   sorry
 
 /-- **T6.** A subfield containing an element with derivative `1` contains `ℂ(z)`.
-*Plan: `y − X` has derivative 0, so it is a constant (`constants`); `X = y − c ∈ K`.* -/
+`y − X` has derivative 0, so it is a constant (`constants`); `X = y − c ∈ K`. (The re-review's
+proof, `ProbeT6.lean`.) Under P3 (`ratZ = ⊤`) the statement is false (take `K = ℂ⟮X⟯`). -/
 theorem ratZ_le_of_deriv_one (K : IntermediateField ℂ (M z₀)) {y : M z₀} (hy : y ∈ K)
     (hy' : y′ = 1) : ratZ z₀ ≤ K := by
-  sorry
+  have h0 : (y - X z₀)′ = 0 := by rw [Derivation.map_sub, hy', X_deriv, sub_self]
+  obtain ⟨c, hc⟩ := constants z₀ _ h0
+  have hX : X z₀ = y - algebraMap ℂ (M z₀) c := by rw [hc]; ring
+  rw [ratZ, IntermediateField.adjoin_le_iff, Set.singleton_subset_iff]
+  rw [hX]
+  exact sub_mem hy (K.algebraMap_mem c)
 
 
 /-- **T7′ (the `Realization`/`K` form; a lemma).** If `risch` answers `notElementary`, then for
@@ -1783,8 +1886,10 @@ theorem exists_primitive_germ (z₀ : ℂ) {f : ℂ → ℂ} (hf : AnalyticAt �
     ∃ g : M z₀, g′ = mk z₀ f hf.meromorphicAt := by
   sorry
 
-/-! ## NV2 and NV1 (review M-1). At the build: in `Test/Kernel/ExitExamples.lean`, beside
-`gaussian_risch` and `isRegular_Tg`, with `Tg` for `Tg37` (`Tg37 = Tg` by `rfl`). -/
+/-! ## NV2 and NV1 (review M-1; re-review M-1). At the build: in `Risch/Analytic/`, NV1 in
+hypothesis form (`hg`), so the mutation harness compiles it without a kernel run. Only
+`gaussian_germ_not_elementary z₀ gaussian_risch` goes in `Test/Kernel/ExitExamples.lean`, beside
+`gaussian_risch` (`Tg37 = Tg` by `rfl`). -/
 
 /-- The Gaussian tower `ℚ(x)(e^{−x²})` (`Test/Kernel/ExitExamples.lean`'s `Tg`). -/
 def Tg37 : Tower 1 := Tower.base.snoc (.exp (-(Lvl.x 0) ^ 2))
@@ -1795,11 +1900,18 @@ def gaussG (z₀ : ℂ) : M z₀ :=
     (by fun_prop : AnalyticAt ℂ (fun z : ℂ => Complex.exp (-z ^ 2)) z₀).meromorphicAt
 
 /-- **NV2 (the Gaussian tower's germ realization).** At every `z₀ ∈ ℂ`, `x ↦ z`, `t ↦ e^{−z²}`
-is a differential ring hom from `ℚ(x)(t)` into the germ field. *Plan: `x ↦ X` on `RatFunc ℚ`
-(`X` is transcendental over `ℚ`: a nonzero polynomial has isolated zeros); `t ↦ gaussG` (it is
-transcendental over `ℚ(z)`: if algebraic, `s3_exp_core` gives `a ∈ ℚ(z)`, `a ≠ 0`,
-`a′ = −2d·z·a`, refuted as in `isRegular_Tg`, by `not_isLogDerivRadical_poly`); `deriv` from the
-uniqueness of derivations on `RatFunc` given the generators.* -/
+is a differential ring hom from `ℚ(x)(t)` into the germ field. *Plan (re-review L-3):*
+* *the base:* `Build.exists_base (X z₀) (X_deriv z₀)` gives `φ₀ : Lvl 0 →+* M z₀`, `x ↦ X`,
+  commuting with `Tower.base.D` (`X` transcendental over `ℚ` is proved inside it);
+* *the transcendence of `gaussG` over `ℚ(z)`:* as `NLM.Core.theta_transcendental` (`θ′ = qθ`,
+  `q ∈ ℚ`), by `s3_exp_core`, with `β = φ₀(−2x)` in place of `q`, refuted by regularity as in
+  `isRegular_Tg` (`not_isLogDerivRadical_poly`);
+* *the lift:* `NLM.Core.exists_lift1` lifts a transcendental `y` with `y′ = tp(y)` to
+  `ψ : Lvl 1 →+* M z₀` commuting with `Frac.derivation tp`. The remaining link: `Tg37.D` on
+  `Lvl 1` is `Frac.derivation tp` for `tp = C(D(−x²))·X`. ADR 0008's S3 `Build.extend_step`
+  packages the transcendence and the lift for `Tower.snoc` and concludes with `(T.snoc s).D`
+  itself, given `IsRegularTower Tg37` (a copy of `isRegular_Tg`) and `StepLaw` (`gaussG ≠ 0`,
+  `gaussG′ = φ₀(D(−x²))·gaussG`), so the build takes that route.* -/
 theorem gaussian_germ_realization (z₀ : ℂ) :
     ∃ ρ : Lvl 1 →+* M z₀, (∀ a, ρ (Tg37.D a) = (ρ a)′) ∧ ρ (Lvl.t 0) = gaussG z₀ := by
   sorry

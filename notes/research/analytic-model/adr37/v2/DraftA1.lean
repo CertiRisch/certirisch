@@ -14,8 +14,11 @@ Against stage A2 as built (`Risch.Analytic`). The review's resolutions:
 * M-3: T7 in the hom form (`risch_notElementary_germ`); the `Realization`/`K` form is the lemma
   `risch_notElementary_germ_of_realization`. Condition (a), `gen`, is without loss of generality.
 * M-1: NV2 is the Gaussian tower's germ realization (`gaussian_germ_realization`), and NV1 is the
-  corollary of T7, NV2 and the library's kernel-proved `gaussian_risch`. Both are placed in
-  `Test/Kernel/ExitExamples.lean` at the build (the section at the end of this file).
+  corollary of T7, NV2 and the library's kernel-proved `gaussian_risch`, kept in hypothesis form
+  (`hg`). At the build both go in `Risch/Analytic/`; only NV1's instantiation by `gaussian_risch`
+  goes in `Test/Kernel/ExitExamples.lean` (re-review M-1, the lead 2026-11-17).
+* Re-review M-1: T6 (`ratZ_le_of_deriv_one`) proved (the reviewer's proof); it catches P3 by
+  meaning.
 * L-1: the conclusion has content where `ρ f` is analytic (C1 at such points).
 -/
 
@@ -298,10 +301,16 @@ theorem elemOver_mono {K K' : IntermediateField ℂ (M z₀)} (hle : K ≤ K') {
   sorry
 
 /-- **T6.** A subfield containing an element with derivative `1` contains `ℂ(z)`.
-*Plan: `y − X` has derivative 0, so it is a constant (`constants`); `X = y − c ∈ K`.* -/
+`y − X` has derivative 0, so it is a constant (`constants`); `X = y − c ∈ K`. (The re-review's
+proof, `ProbeT6.lean`.) Under P3 (`ratZ = ⊤`) the statement is false (take `K = ℂ⟮X⟯`). -/
 theorem ratZ_le_of_deriv_one (K : IntermediateField ℂ (M z₀)) {y : M z₀} (hy : y ∈ K)
     (hy' : y′ = 1) : ratZ z₀ ≤ K := by
-  sorry
+  have h0 : (y - X z₀)′ = 0 := by rw [Derivation.map_sub, hy', X_deriv, sub_self]
+  obtain ⟨c, hc⟩ := constants z₀ _ h0
+  have hX : X z₀ = y - algebraMap ℂ (M z₀) c := by rw [hc]; ring
+  rw [ratZ, IntermediateField.adjoin_le_iff, Set.singleton_subset_iff]
+  rw [hX]
+  exact sub_mem hy (K.algebraMap_mem c)
 
 
 /-- **T7′ (the `Realization`/`K` form; a lemma).** If `risch` answers `notElementary`, then for
@@ -343,8 +352,10 @@ theorem exists_primitive_germ (z₀ : ℂ) {f : ℂ → ℂ} (hf : AnalyticAt �
     ∃ g : M z₀, g′ = mk z₀ f hf.meromorphicAt := by
   sorry
 
-/-! ## NV2 and NV1 (review M-1). At the build: in `Test/Kernel/ExitExamples.lean`, beside
-`gaussian_risch` and `isRegular_Tg`, with `Tg` for `Tg37` (`Tg37 = Tg` by `rfl`). -/
+/-! ## NV2 and NV1 (review M-1; re-review M-1). At the build: in `Risch/Analytic/`, NV1 in
+hypothesis form (`hg`), so the mutation harness compiles it without a kernel run. Only
+`gaussian_germ_not_elementary z₀ gaussian_risch` goes in `Test/Kernel/ExitExamples.lean`, beside
+`gaussian_risch` (`Tg37 = Tg` by `rfl`). -/
 
 /-- The Gaussian tower `ℚ(x)(e^{−x²})` (`Test/Kernel/ExitExamples.lean`'s `Tg`). -/
 def Tg37 : Tower 1 := Tower.base.snoc (.exp (-(Lvl.x 0) ^ 2))
@@ -355,11 +366,18 @@ def gaussG (z₀ : ℂ) : M z₀ :=
     (by fun_prop : AnalyticAt ℂ (fun z : ℂ => Complex.exp (-z ^ 2)) z₀).meromorphicAt
 
 /-- **NV2 (the Gaussian tower's germ realization).** At every `z₀ ∈ ℂ`, `x ↦ z`, `t ↦ e^{−z²}`
-is a differential ring hom from `ℚ(x)(t)` into the germ field. *Plan: `x ↦ X` on `RatFunc ℚ`
-(`X` is transcendental over `ℚ`: a nonzero polynomial has isolated zeros); `t ↦ gaussG` (it is
-transcendental over `ℚ(z)`: if algebraic, `s3_exp_core` gives `a ∈ ℚ(z)`, `a ≠ 0`,
-`a′ = −2d·z·a`, refuted as in `isRegular_Tg`, by `not_isLogDerivRadical_poly`); `deriv` from the
-uniqueness of derivations on `RatFunc` given the generators.* -/
+is a differential ring hom from `ℚ(x)(t)` into the germ field. *Plan (re-review L-3):*
+* *the base:* `Build.exists_base (X z₀) (X_deriv z₀)` gives `φ₀ : Lvl 0 →+* M z₀`, `x ↦ X`,
+  commuting with `Tower.base.D` (`X` transcendental over `ℚ` is proved inside it);
+* *the transcendence of `gaussG` over `ℚ(z)`:* as `NLM.Core.theta_transcendental` (`θ′ = qθ`,
+  `q ∈ ℚ`), by `s3_exp_core`, with `β = φ₀(−2x)` in place of `q`, refuted by regularity as in
+  `isRegular_Tg` (`not_isLogDerivRadical_poly`);
+* *the lift:* `NLM.Core.exists_lift1` lifts a transcendental `y` with `y′ = tp(y)` to
+  `ψ : Lvl 1 →+* M z₀` commuting with `Frac.derivation tp`. The remaining link: `Tg37.D` on
+  `Lvl 1` is `Frac.derivation tp` for `tp = C(D(−x²))·X`. ADR 0008's S3 `Build.extend_step`
+  packages the transcendence and the lift for `Tower.snoc` and concludes with `(T.snoc s).D`
+  itself, given `IsRegularTower Tg37` (a copy of `isRegular_Tg`) and `StepLaw` (`gaussG ≠ 0`,
+  `gaussG′ = φ₀(D(−x²))·gaussG`), so the build takes that route.* -/
 theorem gaussian_germ_realization (z₀ : ℂ) :
     ∃ ρ : Lvl 1 →+* M z₀, (∀ a, ρ (Tg37.D a) = (ρ a)′) ∧ ρ (Lvl.t 0) = gaussG z₀ := by
   sorry

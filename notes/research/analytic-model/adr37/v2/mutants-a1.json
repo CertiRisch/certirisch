@@ -42,6 +42,11 @@
    "name": "A3 ElemOver: steps over the earlier steps without K",
    "old": "(∀ i, IsElementaryOver (IntermediateField.adjoin K (t '' Set.Iio i)) (t i)) ∧",
    "new": "(∀ i, IsElementaryOver (IntermediateField.adjoin (⊥ : IntermediateField ℂ (M z₀)) (t '' Set.Iio i)) (t i)) ∧"
+  },
+  {
+   "name": "R8 IsElementaryGerm over the whole germ field",
+   "old": "def IsElementaryGerm (g : M z₀) : Prop := ElemOver z₀ (ratZ z₀) g",
+   "new": "def IsElementaryGerm (g : M z₀) : Prop := ElemOver z₀ ⊤ g"
   }
  ],
  "prop_survivors": {}
