@@ -499,4 +499,152 @@ theorem derivExpProg_qlogq (hT' : T'.IsLogBelowExp) (σ : Strategy (levelClass.{
 
 end PathTower
 
+/-! ## C-5: `int` at a P11a exp step (`stepExpUWith`'s tree), sound and exact -/
+
+section IntExp
+
+variable {n : ℕ} (T' : Tower n)
+
+open Classical in
+/-- A true answer to `rdeE`/`dv` (as `fillAns`), a certificate for an `int` question that is not
+pessimistic and has one, and nothing elsewhere: so it is `none` exactly where a pessimistic
+question may be passed through. -/
+noncomputable def fillAnsI : (q : LQ n) → Option ((levelClass.{u} T').A q)
+  | .rdeE β γ => fillAns.{u} T' (.rdeE β γ)
+  | .dv γ => fillAns.{u} T' (.dv γ)
+  | .int a => if h : ¬ LPess.{u} T' (.int a) ∧ ∃ c, checkTowerIntegral T' a c = true then
+      some (some (Classical.choose h.2)) else none
+  | _ => none
+
+/-- σ's answers, and `fillAnsI` where σ passes. -/
+noncomputable def fillI (σ : Strategy (levelClass.{u} T')) : Strategy (levelClass.{u} T') :=
+  fun q => match σ q with
+  | some a => some a
+  | none => fillAnsI.{u} T' q
+
+theorem fillAnsI_of_pess (q : LQ n) (h : LPess.{u} T' q) : fillAnsI.{u} T' q = none := by
+  cases q with
+  | rdeE β γ => exact h.elim
+  | dv γ => exact h.elim
+  | int a =>
+    simp only [fillAnsI]
+    split_ifs with h'
+    · exact absurd h h'.1
+    · rfl
+  | _ => rfl
+
+/-- **On an admissible σ, filling it changes nothing**: σ passes only pessimistic questions on its
+path (`AdmissibleOn`), where `fillAnsI` is `none` too. -/
+theorem eval_fillI {R : Type} (σ : Strategy (levelClass.{u} T')) (p : Prog (levelClass.{u} T') R)
+    (hadm : AdmissibleOn σ (p.path σ)) : p.eval σ = p.eval (fillI.{u} T' σ) :=
+  (Prog.eval_path_congr σ _ p fun q hq => by
+    unfold fillI
+    cases h : σ q with
+    | none => exact (fillAnsI_of_pess T' q (hadm q hq h)).symm
+    | some a => rfl).1
+
+variable {T'} {σ : Strategy (levelClass.{u} T')}
+
+theorem rdeEOf_fillI (hσ : Correct σ) (hT' : T'.IsLogBelowExp) (hreg : IsRegularTower T')
+    (β γ : Lvl n) :
+    (∃ y, rdeEOf T' (fillI.{u} T' σ) β γ = .sol y ∧ T'.D y + β * y = γ) ∨
+      (rdeEOf T' (fillI.{u} T' σ) β γ = .no ∧ ¬ ∃ y : Lvl n, T'.D y + β * y = γ) := by
+  unfold rdeEOf fillI
+  cases h : σ (LQ.rdeE β γ) with
+  | some a =>
+    have hc : LOk.{u} T' (.rdeE β γ) a := hσ _ _ h
+    simp only
+    rcases a with _ | (y | _)
+    · exact (hc hreg hT').elim
+    · exact .inl ⟨y, rfl, hc⟩
+    · exact .inr ⟨rfl, hc hreg⟩
+  | none =>
+    simp only [fillAnsI, fillAns]
+    split_ifs with hex
+    · exact .inl ⟨_, by simp [rdeERet, hex], Classical.choose_spec hex⟩
+    · exact .inr ⟨by simp [rdeERet, hex], hex⟩
+
+theorem downOf_fillI (hσ : Correct σ) (hreg : IsRegularTower T') (a : Lvl n) :
+    (downOf T' (fillI.{u} T' σ) a = .no → LPess.{u} T' (.int a)) ∧
+      ∀ qs, downOf T' (fillI.{u} T' σ) a ≠ .undecided qs := by
+  unfold downOf fillI
+  cases h : σ (LQ.int a) with
+  | some x =>
+    have hc : LOk.{u} T' (.int a) x := hσ _ _ h
+    simp only
+    rcases x with _ | c
+    · exact ⟨fun _ => hc, fun qs h' => by simp [intRet] at h'⟩
+    · exact ⟨fun h' => by simp [intRet] at h', fun qs h' => by simp [intRet] at h'⟩
+  | none =>
+    simp only [fillAnsI]
+    split_ifs with hc
+    · exact ⟨fun h' => by simp [intRet] at h', fun qs h' => by simp [intRet] at h'⟩
+    · refine ⟨fun _ => ?_, fun qs h' => by simp [intRet] at h'⟩
+      by_contra hp
+      obtain ⟨x, hx⟩ := levelClass_okComplete.{u} T' hreg (.int a)
+      rcases x with _ | c
+      · exact hp hx
+      · exact hc ⟨hp, c, hx⟩
+
+/-- `stepExpR` calls its coefficient RDE only at `i·Db₀`. -/
+theorem stepExpR_congr (b0 : Lvl n) (rde rde' : Lvl n → Lvl n → RdeOutX T')
+    (h : ∀ (i : ℤ) (g' : Lvl n), rde ((i : Lvl n) * T'.D b0) g' = rde' ((i : Lvl n) * T'.D b0) g')
+    (down : Lvl n → RunResU T') (f : Lvl (n + 1)) :
+    stepExpR T' b0 rde down f = stepExpR T' b0 rde' down f := by
+  unfold stepExpR
+  simp only [h]
+
+/-- **C-5: `int` at a P11a exp step** (`stepExpUWith`'s tree: `stepExpRProg` asking `rdeE (i·Db₀)`
+and `int`). Under every CORRECT strategy (so every checked one) admissible on its path, at a
+regular P11a exp step: its `no` means no elementary integral in any model, and its `undecided`
+cites questions whose negation means the same (`stepExpR_sound`, Thm 5.9.1), with the RDE's `no`
+in every model from `rdeE_no_models` at the ℚ-log `i·Db₀`. `ImplSound`/`ImplExact`'s content for
+this tree (the `IOut` wrapper is built with `p11bLevel`). -/
+theorem stepExpUProg_sound (b0 : Lvl n) (hT' : T'.IsLogBelowExp)
+    (hreg : IsRegularTower (T'.snoc (.exp b0))) (hσ : Correct σ) (f : Lvl (n + 1))
+    (hadm : AdmissibleOn σ ((stepExpRProg T' b0 (fun {_} => askRdeET.{u} T' b0)
+      (fun {_} => askIntT.{u} T') f).path σ))
+    (C : Type u) [Field C] [IsAlgClosed C] [CharZero C] :
+    letI : Differential (MO C (n + 1)) := ⟨MD C (T'.snoc (.exp b0))⟩
+    ((stepExpRProg T' b0 (fun {_} => askRdeET.{u} T' b0) (fun {_} => askIntT.{u} T') f).eval σ =
+        .no → ¬ HasElementaryIntegralAnyConstants (MO C (n + 1)) (emb C (n + 1) f)) ∧
+      (∀ qs, (stepExpRProg T' b0 (fun {_} => askRdeET.{u} T' b0)
+          (fun {_} => askIntT.{u} T') f).eval σ = .undecided qs → qs ≠ [] ∧
+        ((∀ q ∈ qs, ¬ q.Holds) →
+          ¬ HasElementaryIntegralAnyConstants (MO C (n + 1)) (emb C (n + 1) f))) := by
+  classical
+  let _ : Differential (Lvl n) := ⟨T'.D⟩
+  have hreg' : IsRegularTower T' := IsRegularTower.of_snoc hreg
+  let rde'' : Lvl n → Lvl n → RdeOutX T' := fun g g' =>
+    if IsQLogForm g then rdeEOf T' (fillI.{u} T' σ) g g' else .err
+  have he : (stepExpRProg T' b0 (fun {_} => askRdeET.{u} T' b0) (fun {_} => askIntT.{u} T') f).eval σ =
+      stepExpR T' b0 rde'' (downOf T' (fillI.{u} T' σ)) f := by
+    rw [eval_fillI T' σ _ hadm,
+      stepExpRProg_eval (σ := fillI.{u} T' σ) T' b0 (fun {_} => askRdeET.{u} T' b0)
+        (fun {_} => askIntT.{u} T') (rde := rdeEOf T' (fillI.{u} T' σ))
+        (down := downOf T' (fillI.{u} T' σ)) (fun _ _ _ => rfl) (fun _ _ => rfl) f]
+    refine stepExpR_congr b0 _ _ (fun i g' => ?_) _ f
+    simp only [rde'']
+    split_ifs with hq
+    · rfl
+    · exact absurd (qlog_int_mul_deriv i b0) hq
+  rw [he]
+  refine P11b.stepExpR_sound T' b0 C hreg rde'' ?_ ?_ _ ?_ ?_ f
+  · intro g g' h
+    simp only [rde''] at h
+    split_ifs at h with hg
+    rcases rdeEOf_fillI hσ hT' hreg' g g' with ⟨_, h', -⟩ | ⟨-, hn⟩
+    · rw [h'] at h; cases h
+    · exact rdeE_no_models.{u} T' hreg' g g' hg (fun _ => hn) C
+  · intro g g' qs h
+    simp only [rde''] at h
+    split_ifs at h
+    rcases rdeEOf_fillI hσ hT' hreg' g g' with ⟨_, h', -⟩ | ⟨h', -⟩ <;> rw [h'] at h <;> cases h
+  · intro a h
+    exact (downOf_fillI hσ hreg' a).1 h C
+  · intro a qs h
+    exact absurd h ((downOf_fillI hσ hreg' a).2 qs)
+
+end IntExp
+
 end Risch.S1
