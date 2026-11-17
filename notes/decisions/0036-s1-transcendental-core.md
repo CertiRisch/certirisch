@@ -1002,6 +1002,49 @@ RSS 3.28–3.31 GB each.
 5,500); **S1 so far 5,624 + 779 = 6,403** (trigger 9: 11,300). The triggers stay as they are (the
 lead, 2026-11-17).
 
+### 12.10 M3: P11a's exp-level RDE trees (2026-11-17)
+
+`Risch/Spec/Tower/RdeExp.lean` (`1130bdad`, 500 lines) and `Test/SpecTowerRdeExp.lean`
+(`8bb89505`, 115 lines). Each tree is the body verbatim, asking where it calls its callbacks, with a
+refinement lemma for every strategy (ADR 0034 D7):
+
+| body (lines) | tree, refinement |
+|---|---|
+| `cancelExpLoopX` (17), `cancelExpStageX` (19), `intExpX` (13), `cancelExpZeroX` (14), `spdeLoop` (17) | `…Prog`, `…Prog_eval`, generic in the field (`seqProg` runs a coefficient list in order) |
+| `rdeExp` (57) | `rdeExpProg` asks `pld`, `rdeE`, `dv` one level down; `rdeExpProg_eval`, `rdeExpProg_refines` |
+| `derivExp` (16) | `derivExpProg` asks `rdeE` at each exponent, then `dv`; `derivExpProg_eval`, `_refines` |
+| `stepExpUWith` (27) | `stepExpUWith_eq` (`= stepExpR` with `rdeXWith orc T'`, `rfl`); its tree is `stepExpRProg` asking `rdeE (i·Db₀)` (`askRdeET`); `stepExpUProg_refines` |
+
+Trees with refinement: 365 lines against 180 body lines (2.0×). Tower primitives and leaves: 135.
+**A passed-through `rdeE`/`dv`** reads as `undecided []` (`rdeERet`, `dvRet`): it claims nothing
+(`Pess := False`; a test shows the tree is then `undecided`, not `no`). **The question-free leaves**
+(`rdeELeaf`, `dvLeaf`) return the library's answer: checked (`rdeELeaf_checked`, `dvLeaf_checked`),
+never `.open_` at a regular log tower (every `β`) or, for `dv`, on a regular P11a tower
+(`rdeELeaf_ne_open`, `dvLeaf_ne_open`: C-4), `.open_` off P11a's class (`leaf_off`). Standard axioms
+(17 declarations; `seqProg_eval` none); no `sorry`; the module builds (8.1 s).
+
+**Tests** (4.9 s, 3.26 GB; not a timing measurement): at `ℚ(x)(eˣ)` under the library's answers,
+`rdeExp` (`y′ + y = x·eˣ` asks `pld`, then `rdeE 2 x`; `Ei`'s `no`; `b = 0` asks `rdeE` only),
+`derivExp` (`(eˣ)′`, `eˣ/x` no, `x·eˣ` asks `rdeE` then `dv`) and the run's exp step (`∫ x·eˣ` asks
+`rdeE` then `int`; `∫ eˣ/x` no) equal P11a's library runs (`rdeXWith`, `derivXWith`, `runUWith`
+with `combFam`). Negative controls: a forged lower solution and a forged `no` are rejected by
+`LChk` and change the tree's answer; a mutant asking exponent `i + 1` differs. Two deliberately false
+`#guard`s fail in a probe copy.
+
+**Trigger 8 did not fire:** refinement is per strategy, so no verdict was compared across checked
+answers here; that is C-1's composition (amendment C made it the library-answer lemma). Triggers 9
+and 10 did not fire.
+
+**Lines:** 616 (library 501 with the import, tests 115). **M3 so far 3,706** (trigger 10: 5,500);
+**S1 so far 7,019** (trigger 9: 11,300).
+
+**Not done (M3's remainder):** `p11bLevel` (the implementations per class with their `IOut`
+wrappers, including `rdeE`/`dv` at an exp step from these trees and at log levels/level 0 from the
+leaves); C-1's composition (`step_decides` for `rdeE`/`dv` from the trees' soundness and
+`rdeELib_eq_no_of_ok`); C-2 (`refines` against `libKind`); C-3 (`step_qlog`/`step_qlog_coeff` path
+forms for these trees); C-5 (`ImplSound`/`ImplExact` for `int` at a P11a exp step); amendment B's
+obligations composed through `implComp`; the original M3 scope and the end-to-end path test.
+
 ## Appendix A: `Draft.lean`
 
 ```lean
