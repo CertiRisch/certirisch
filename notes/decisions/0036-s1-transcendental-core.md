@@ -1098,6 +1098,56 @@ directly (they are only reached through `rdeExp`); amendment B's obligations com
 `implComp`; the original M3 scope (implementations for `li`, `rde`, `int` at log steps and level 0,
 `refines` composed, the end-to-end path test).
 
+### 12.12 M3: `p11bLevel`'s implementations and first fields; trigger 10 projected (2026-11-17)
+
+`Risch/Spec/Tower/P11bLevel.lean` (418 lines; commits `79b25cd1`, `c42bb019`, `2e5b8468`, pushed).
+Standard axioms (12 declarations checked); no `sorry`; the module builds.
+
+**Built:**
+- **The implementations** (`79b25cd1`): `IOut` wrappers per class (`intOut`, `liOut`, `rdeOut`,
+  `prdeOut`, `ldOut`, `rdeEOut`, `dvOut`). `prde`/`ld`/`rdeE`/`dv` have `Pess := False`, so they
+  never return `.no`: `ld`'s, `rdeE`'s and `dv`'s `no` is the answer `some .no`. `int`'s, `li`'s and
+  `rde`'s uncited `no` is `.no`. Anything cited, failed or not implemented is `.open_`. `libOut T q`
+  is the library's answer, asking nothing. `paramT` is `drvs`'s `param` tree at a step
+  (`paramPrimXProg`/`paramExpXProg`). `stepImpl T s q` follows `runUW`/`drvs`/`logDeriv3`/P11a:
+  - `int`: `runX` on log towers (question-free), `stepLogWProg` otherwise at a log step;
+    `stepExpRProg` with `rdeE` on P11a towers, with `rde` otherwise;
+  - `li`: question-free on log towers, `liFromParam` over `paramT` at other log steps, over
+    `paramExpLI`'s `coreGProg` at exp steps;
+  - `rde`: `rdeFromParam` over `paramT`; `prde`: `paramT`; `ld`: `ldLogProg`/`ldExpProg`;
+  - `rdeE`/`dv`: the leaves at log steps (P11a's only when `T` is a log tower), `rdeExpProg`/
+    `derivExpProg` at P11a exp steps, `.open_` off P11a's class; `pld`: `.open_`.
+  `baseImpl` is `libOut Tower.base`. Fields `pld_open`, `base_pld_open` proved.
+- **Level 0's fields** (`c42bb019`): `baseImpl_exact`, `baseImpl_sound`, `baseImpl_decides`, from
+  `libOut_no` (the library's `no` is true in every model, on any regular tower), `libOut_checked`
+  (its answers pass `LChk`, on any regular tower) and `libOut_base_ne_open` (level 0 answers every
+  implemented question: `PLDQ Tower.base` is empty, obligations 4 and C7).
+- **Amendment C's classes at a step** (`2e5b8468`): `stepImpl_rdeE_dv_ne_no` (exactness vacuous),
+  `stepImpl_rdeE_decides`, `stepImpl_dv_decides` (`StepDecidesQ`, from C-1 and C-4),
+  `stepImpl_rdeE_dv_qlogq` (`step_qlog`/`step_qlog_coeff`'s shape, every strategy, from C-3).
+
+**Lines:** 419 added (library). **M3 so far 4,357 + 419 = 4,776** (trigger 10: 5,500); **S1 so far
+7,670 + 419 = 8,089** (trigger 9: 11,300). No trigger fired on the running totals.
+
+**Stopped on trigger 10's projection** (the lead's instruction: stop at a commit boundary before the
+running total would exceed 5,500, and report the projection). What remains, estimated from the
+pieces built so far (§12.8 to §12.11's ratios):
+
+| remaining | lines |
+|---|---|
+| `step_exact`/`step_sound` for `int` (three trees; `stepExpUProg_sound` covers P11a exp steps), `li` (two), `rde` (two): `fillI` extended to `li`/`rde`/`prde`/`ld` with true answers, the callbacks' every-model specs (`LiSpec`, `BelowSpec`, `LdSpec`), and the trees' soundness through the bodies' specs | 400–700 |
+| `step_decides` for `int`/`li`/`rde` (`QLogQ` is `True` for them) and `prde`/`ld` (from `Invariance.lean`'s `_decides`): invariance of the `int`/`li`/`rde` trees under checked decisive strategies (the IPP check, `stepExpR`'s RDE answers), as §12.8 did for `prde` | 300–600 |
+| `step_qlog`/`step_qlog_coeff` for `int`/`li`/`rde`/`prde`/`ld`: path-good lemmas for `stepLogWProg`, `stepExpRProg`, `liFromParamProg`, `rdeFromParamProg`, `coreGProg` at exp; obligation 3 restated for `QLogQ` (its `CoeffGood` is `True` at `rdeE`/`dv`); the `pld` leaves' ℚ-log `α` under checked strategies (§12.7: not yet) | 250–450 |
+| `refines` through `implComp` and `eval_flatten`, by induction on the tower: per-class `_lib` statements for the `int`/`li`/`rde` trees (obligation 5 covers `prde`/`ld`), and `runUW = runUcoreWith` on P11a towers | 300–600 |
+| assembling `p11bLevel`, and the end-to-end path test through `specAnswer`'s test-local copy | 100–200 |
+| **M3 remaining** | **1,350–2,550** |
+
+**M3 projected: 4,776 + 1,350–2,550 = 6,126–7,326**, so above trigger 10 (5,500) over the whole
+range; **S1 projected: 8,089 + 1,350–2,550 + M4 900–1,800 + M5 200–400 = 10,539–12,839**, reaching
+trigger 9 (11,300) from the middle. The rise over §14.8's 4,761–6,461 is the original M3 scope's
+composition (estimated 1,100–2,100 in §12.5.1), which no piece so far has reduced: each class's
+fields need the fill-and-spec argument per tree (as C-5 did for one tree in 150 lines).
+
 ## Appendix A: `Draft.lean`
 
 ```lean
