@@ -351,4 +351,60 @@ theorem stepImpl_dv_lib (s : Step n) (hreg : IsRegularTower (T.snoc s)) (γ : Lv
 
 end RefinesC
 
+/-! ## The induction, the outcome kinds, and `p11bLevel` -/
+
+section Assemble
+
+/-- **Under the library oracle, every composed tree computes the library's outcome** (by induction
+on the tower: `implComp_snoc_eval` and the per-class step lemmas). -/
+theorem implComp_lib : ∀ {n : ℕ} (T : Tower n), IsRegularTower T → ∀ q : LQ n,
+    (implComp p11bImpl.{u} T q).eval (stratOf (oracleBelow.{u} T)) = libOut T q
+  | 0, .base, _, _ => rfl
+  | _, .snoc T s, hreg, q => by
+    refine (implComp_snoc_eval T s (implComp_lib T hreg.of_snoc) q).trans ?_
+    cases q with
+    | int a => exact stepImpl_int_lib T s hreg a
+    | li α η => exact stepImpl_li_lib T s hreg α η
+    | rde c hs g' => exact stepImpl_rde_lib T s hreg c hs g'
+    | pld η α => cases s <;> rfl
+    | prde g M rhs => exact stepImpl_prde_lib T s hreg g M rhs
+    | ld α => exact stepImpl_ld_lib T s hreg α
+    | rdeE β γ => exact stepImpl_rdeE_lib T s hreg β γ
+    | dv γ => exact stepImpl_dv_lib T s hreg γ
+
+/-- **The library's outcome has `libKind`'s kind** (on a regular tower the drivers'
+LimitedIntegrate cites nothing, `drvs_li_nil`). -/
+theorem ioutKind_libOut {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (q : LQ n) :
+    ioutKind (libOut T q) = libKind T q := by
+  cases q with
+  | int a => simp only [libOut, libKind]; cases runUW combFam T a <;> rfl
+  | li α η =>
+    simp only [libOut, libKind]
+    cases h : (drvs combFam T).li α η with
+    | none => rfl
+    | some r =>
+      obtain ⟨r, qs⟩ := r
+      have hq := drvs_li_nil T hreg α η r qs h
+      subst hq
+      cases r <;> rfl
+  | rde c hs g' => simp only [libOut, libKind]; cases rdeFromParam _ _ _ <;> rfl
+  | pld η α => rfl
+  | prde g M rhs => simp only [libOut, libKind]; cases prdeLib T g M rhs <;> rfl
+  | ld α => simp only [libOut, libKind]; cases ldLib T α <;> rfl
+  | rdeE β γ => simp only [libOut, libKind, rdeELeaf]; cases rdeELib T β γ <;> rfl
+  | dv γ => simp only [libOut, libKind, dvLeaf]; cases dvLib T γ <;> rfl
+
+/-- **`p11bLevel`: the concrete implementation** (E5g): the trees of the P11b provenance bodies and
+P11a's exp-level RDE, with every field proved. -/
+def p11bLevel : P11bLevel.{u} where
+  toLevelImpl := p11bImpl.{u}
+  step_qlog := fun T s hreg q hq σ _ => stepImpl_qlogq T σ s hreg q hq
+  step_qlog_coeff := fun T s hreg q hq σ q' hq' _ => stepImpl_qlogq T σ s hreg q hq q' hq'
+  refines := fun T hreg q => by
+    show ioutKind ((implComp p11bImpl.{u} T q).eval _) = _
+    rw [implComp_lib T hreg q]
+    exact ioutKind_libOut T hreg q
+
+end Assemble
+
 end Risch.S1
