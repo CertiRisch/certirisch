@@ -163,9 +163,9 @@
    "new": "  | .dv _ => True\n"
   },
   {
-   "name": "CP16 step_decides drops the hypothesis QLogQ (T.snoc s) q (review H1)",
-   "old": "      ∀ q, QLogQ (T.snoc s) q →  -- amendment C v2 (review H1), every class\n      (∀ η α, q ≠ LQ.pld η α)",
-   "new": "      ∀ q,\n      (∀ η α, q ≠ LQ.pld η α)"
+   "name": "CP16 StepDecidesQ drops the antecedent QLogQ (T.snoc s) q (review H1; re-check L1)",
+   "old": "  QLogQ (T.snoc s) q →  -- amendment C v2 (review H1), every class\n  (∀ η α, q ≠ LQ.pld η α)",
+   "new": "  (∀ η α, q ≠ LQ.pld η α)"
   }
  ],
  "prop_survivors": {}
