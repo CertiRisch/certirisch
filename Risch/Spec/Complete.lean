@@ -3,7 +3,8 @@ import Risch.Spec.Answer
 /-!
 # The integrator's specification layer (S0): Complete
 
-D9: completeness in the correct-answer form and the `unknown`-iff (`Correct`, `DecisiveOn`, `OkComplete`, `unknown_iff`); D5′: completeness through composition (`ImplExact`, `flatten_complete`, `ImplDecides`, `no_passthrough`).
+D9: completeness in the correct-answer form and the `unknown`-iff (`Correct`, `DecisiveOn`, `OkComplete`, `unknown_iff`); D5′: completeness through composition (`ImplExact`, `flatten_complete`, `ImplDecides`, `no_passthrough`), and S20's relativized form `no_passthrough_on` (added at
+S1's M4, ADR 0036 §14.9).
 
 ADR 0034 (signed off by the lead 2026-11-16, draft v2.2), Appendix A, moved verbatim into the
 library at S1's M0 (ADR 0036 §8); only the linter cleanup changes the proofs' text.
@@ -173,5 +174,52 @@ theorem no_passthrough {impl : Impl P₀ P₁} (hd : ImplDecides impl)
         rw [flatten_ask, Prog.path_bind, path_mapL, eval_mapL, hno]
         simp only [cont]
         exact List.mem_append_right _ hx
+
+/-- `ImplDecides` restricted to the questions satisfying `G`. -/
+def ImplDecidesOn (G : P₁.Q → Prop) (impl : Impl P₀ P₁) : Prop :=
+  ∀ q, G q → ∀ (σ : Strategy P₀), Checked σ → DecisiveOn σ (impl q) →
+    (∃ a, (impl q).eval σ = .ans a ∧ P₁.chk q a = true) ∨ (impl q).eval σ = .no
+
+/-- **S20 relativized (`no_passthrough_on`; ADR 0036 amendment C re-check L2, the reviewer's
+proof; added at S1's M4 beside S20, which is unchanged)**: it suffices that the level-1 program asks only `G`-questions under the
+lifted strategy (what `step_qlog` supplies, `lift_checked`). -/
+theorem no_passthrough_on (G : P₁.Q → Prop) {impl : Impl P₀ P₁} (hd : ImplDecidesOn G impl)
+    {σ : Strategy (Problems.plus P₀ P₁)} (hσ : Checked σ) (p : Prog P₁ R)
+    (hG : ∀ q ∈ p.path (lift impl σ), G q)
+    (hall : ∀ x, Sum.inl x ∈ (flatten impl p).path σ → σ (.inl x) ≠ none) :
+    ∀ q, Sum.inr q ∉ (flatten impl p).path σ := by
+  induction p with
+  | ret r => intro q h; cases h
+  | ask q₀ k ih =>
+    intro q hq
+    have hG0 : G q₀ := hG q₀ (by simp [Prog.path])
+    rw [flatten_ask, Prog.path_bind, path_mapL, eval_mapL] at hq
+    have hdec : DecisiveOn σ.left (impl q₀) := by
+      intro x hx
+      apply hall x
+      rw [flatten_ask, Prog.path_bind, path_mapL]
+      exact List.mem_append_left _ (List.mem_map_of_mem hx)
+    have hσl : Checked σ.left := fun x b hb => hσ (.inl x) b hb
+    rcases hd q₀ hG0 σ.left hσl hdec with ⟨a, ha, hc⟩ | hno
+    · rw [ha] at hq
+      simp only [cont, hc, ↓reduceIte] at hq
+      rcases List.mem_append.mp hq with h | h
+      · simp at h
+      · refine ih (some a) (fun x hx => hG x ?_) (fun x hx => hall x ?_) q h
+        · have hl : lift impl σ q₀ = some a := by simp [lift, ha, hc]
+          simp [Prog.path, hl, hx]
+        · rw [flatten_ask, Prog.path_bind, path_mapL, eval_mapL, ha]
+          simp only [cont, hc, ↓reduceIte]
+          exact List.mem_append_right _ hx
+    · rw [hno] at hq
+      simp only [cont] at hq
+      rcases List.mem_append.mp hq with h | h
+      · simp at h
+      · refine ih none (fun x hx => hG x ?_) (fun x hx => hall x ?_) q h
+        · have hl : lift impl σ q₀ = none := by simp [lift, hno]
+          simp [Prog.path, hl, hx]
+        · rw [flatten_ask, Prog.path_bind, path_mapL, eval_mapL, hno]
+          simp only [cont]
+          exact List.mem_append_right _ hx
 
 end Risch.S0
