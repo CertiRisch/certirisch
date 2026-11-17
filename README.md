@@ -78,6 +78,22 @@ what a cited `unknown` would mean, now hold vacuously for `risch`.
   no-flip (`routed2_no_flip`) statements. Through the router, HypB's answers (76), G0K's (122) and
   HypK's (45) come back unchanged, and Sq's come back for 1,139 of its 1,147. The other 8,
   four-root products, time out in ADR 0008's front end before routing.
+- **Transcendental constants in `integral` answers** (ADR 0026): `Risch.Const.integrateC e G x₀`
+  checks a candidate antiderivative `G` of `e` over a tower whose constant steps (`log 2`, `e^{1/2}`,
+  …) are indeterminates (`t′ = 0`), and refuses anything it cannot certify. An `integral` answer
+  means: **`e = G′` wherever `G`'s conditions hold, including the certified interval around `x₀`**.
+  - It holds in every exp/log structure where `e` is defined (characteristic 0, `X′ = 1`), through a
+    specialization of the formal tower; no regularity or transcendence of the constants is assumed
+    (`walkC_sound`, `integrateC_sound`). `G`'s conditions are hypotheses unless they are structural
+    (`structOK_sound`) or `e`'s own.
+  - Every condition of `e` and `G` is certified in the real reading on the interval of radius
+    `2^-p` around the certificate's sample point `x₀` (`integrateC_sample`, `integrateC_real`), by
+    a verified dyadic interval layer (`Risch/Interval/`: `exp`, `log`, `√`, `π`, inverses). The
+    witness `x₀` chooses the interval and the branch.
+  - A model exists for every answer (`integrateC_nonvacuous`).
+  - Corpus: of the 11 Rubi exp/log entries with constants that ADR 0008 reported, 8 answer
+    `integral` through `integrateC` (`corpus/CONST_RESULTS.md`, with `x₀` and `p` on each line), one is
+    refused (`2^{√x}/√x`: a report on `e + G`), and two are undetermined at 900 s (interpreted runs).
 - **Trigonometric integrands with one radical** (ADR 0022): `Risch.Trig.routeTrig` takes an
   integrand over `ℚ(i)` in `sin`, `cos`, `tan` (and their reciprocals) of `q·x` with one radical
   and no `x` outside the trig functions. It substitutes `t = tan(qx/2)` (`toTrig`), which gives
@@ -192,7 +208,8 @@ what a cited `unknown` would mean, now hold vacuously for `risch`.
   - The corpus runs use compiled native code, so they trust Lean's compiler as well.
 - **Not covered:** algebraic steps (except the separate entry points below), constants beyond
   quadratic fields, and quadratic fields only at level 0 (ADR 0012, below), except ADR 0018's
-  `integral` by certificate over `K`, running time, and negative certificates (details under
+  `integral` by certificate over `K` and ADR 0026's `integral` with transcendental constants as
+  indeterminates, running time, and negative certificates (details under
   "Status").
 
 ## Why this is interesting
