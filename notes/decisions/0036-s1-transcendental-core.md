@@ -613,7 +613,7 @@ implementation at M3:
 | **M0** | ADR 0034's build: D1–D10, D12, D13, S1–S10, S15–S20 into `Risch/Spec/`, **linter warnings cleaned** (about 59 in the draft), `Test/Spec*.lean` | 900–1,400 |
 | **M1** | E1–E3 into `Risch/Spec/Tower/`: D11, towers as levels, the classes; S21, S22 (S13 moved, §12.4); the E2c controls; E8, E9; sanity tests, including the "Pess holds" cases (§7.6) | 800–1,500 |
 | **M2** | the trees and `Refines` for the P11b bodies, **2.0–2.2× each body's existing spec** (table below; review L3); **`coreG` first** | 2,450–2,700 (stop above 2,700, cumulative) |
-| **M3** | `p11bLevel : P11bLevel`: `ImplSound`/`ImplExact`/`ImplDecides` per implementation from the existing step lemmas; `step_qlog` from the site lemmas; `refines` composed from M2; the end-to-end path test. **Amendment B (draft v2, §13.7):** the value-level `step_decides` for `prde` (and `ld`'s `no`), `step_qlog_coeff`, `base`'s `prde`/`ld` answers, `refines` at `prde`/`ld` | 1,100–2,100; **with amendment B 1,750–3,500** (stop above 3,500, cumulative: trigger 10) |
+| **M3** | `p11bLevel : P11bLevel`: `ImplSound`/`ImplExact`/`ImplDecides` per implementation from the existing step lemmas; `step_qlog` from the site lemmas; `refines` composed from M2; the end-to-end path test. **Amendment B (draft v2, §13.7):** the value-level `step_decides` for `prde` (and `ld`'s `no`), `step_qlog_coeff`, `base`'s `prde`/`ld` answers, `refines` at `prde`/`ld` | 1,100–2,100; **with amendment B 1,750–3,500** (stop above 3,500, cumulative: trigger 10; **raised to 5,500 by the lead, 2026-11-16, for amendment C's scope**) |
 | **M4** | S23, S24, S26 (S25 is proved); S27 only if wanted | 900–1,800 |
 | **M5** | the corpus refinement run (§6) | 200–400 |
 | **total** | | **6,350–9,900** (ARCHITECTURE's S1 row: 5,000–10,000); **with amendment B 7,000–11,300** (§13.7) |
@@ -682,6 +682,13 @@ projection at the observed ratio, and does not continue without the lead's decis
     exceeds **3,500** raw Lean lines, the top of its estimate with amendment B (§13.7). Report M3's
     figures by obligation and the remaining obligations' estimate at the observed ratio. Trigger 9
     (S1's total, 11,300) applies alongside it.
+    **Raised to 5,500 by the lead (2026-11-16)**, M3's new upper estimate; reason: amendment C's
+    added scope (§14.8, on branch `adr36-amendC`). Trigger 9 stays at 11,300. The lead's words:
+
+    > Trigger 10: raised to 5,500 lines (M3's new upper estimate; reason: amendment C's added
+    > scope), recorded in the ADR; trigger 9 stays at 11,300. Amendment C's review is starting;
+    > continue M3's remaining independent work (obligations 1, 2, 5) meanwhile, but no rdeExp trees
+    > before sign-off.
 
 (v1's trigger 3, "§4.2 unresolved at M4", is withdrawn: §4.2 is deferred to S5/S6.)
 
