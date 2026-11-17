@@ -1,0 +1,53 @@
+{
+ "draft": "DraftA1.lean",
+ "tests": [
+  "TestsA1.lean"
+ ],
+ "helpers": [],
+ "equivalent": {},
+ "required": {},
+ "mutants": [],
+ "prop_mutants": [
+  {
+   "name": "P2 ElemOver self-referential steps",
+   "old": "(IntermediateField.adjoin K (t '' Set.Iio i)) (t i)) ∧\n    g ∈",
+   "new": "(IntermediateField.adjoin K (Set.range t)) (t i)) ∧\n    g ∈"
+  },
+  {
+   "name": "P3 ratZ is the whole germ field",
+   "old": "def ratZ : IntermediateField ℂ (M z₀) := IntermediateField.adjoin ℂ {X z₀}",
+   "new": "def ratZ : IntermediateField ℂ (M z₀) := ⊤"
+  },
+  {
+   "name": "P4 elementary over ℂ instead of ℂ(z)",
+   "old": "def IsElementaryGerm (g : M z₀) : Prop := ElemOver z₀ (ratZ z₀) g",
+   "new": "def IsElementaryGerm (g : M z₀) : Prop := ElemOver z₀ ⊥ g"
+  },
+  {
+   "name": "R1 ElemOver: every step over K only (no towers)",
+   "old": "(∀ i, IsElementaryOver (IntermediateField.adjoin K (t '' Set.Iio i)) (t i)) ∧",
+   "new": "(∀ i, IsElementaryOver (IntermediateField.adjoin K (∅ : Set (M z₀))) (t i)) ∧"
+  },
+  {
+   "name": "A1 ElemOver: no membership condition",
+   "old": "    g ∈ IntermediateField.adjoin K (Set.range t)\n\n/-- **D-A2.**",
+   "new": "    True\n\n/-- **D-A2.**"
+  },
+  {
+   "name": "A2 ratZ is ℂ(z²)",
+   "old": "def ratZ : IntermediateField ℂ (M z₀) := IntermediateField.adjoin ℂ {X z₀}",
+   "new": "def ratZ : IntermediateField ℂ (M z₀) := IntermediateField.adjoin ℂ {X z₀ ^ 2}"
+  },
+  {
+   "name": "A3 ElemOver: steps over the earlier steps without K",
+   "old": "(∀ i, IsElementaryOver (IntermediateField.adjoin K (t '' Set.Iio i)) (t i)) ∧",
+   "new": "(∀ i, IsElementaryOver (IntermediateField.adjoin (⊥ : IntermediateField ℂ (M z₀)) (t '' Set.Iio i)) (t i)) ∧"
+  },
+  {
+   "name": "R8 IsElementaryGerm over the whole germ field",
+   "old": "def IsElementaryGerm (g : M z₀) : Prop := ElemOver z₀ (ratZ z₀) g",
+   "new": "def IsElementaryGerm (g : M z₀) : Prop := ElemOver z₀ ⊤ g"
+  }
+ ],
+ "prop_survivors": {}
+}
