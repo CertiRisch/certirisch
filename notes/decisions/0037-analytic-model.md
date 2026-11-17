@@ -1,8 +1,13 @@
 # ADR 0037: the analytic model, stages A0–A2 (germs of meromorphic functions as a realization target; `notElementary` and ADR 0026's `integral` as statements about functions)
 
-- **Status:** draft v1, for the lead's review brief (2026-11-17). Not signed off. Nothing built on
-  `main`; the Lean draft (Appendix A) and tests (Appendix B) are in
-  `~/scratch/adr37/lean/`. Copies, with T1's prototype `AlgClosed.lean`, A2's first prototype
+- **Status:**
+  - **Stage A2: signed off by the lead (2026-11-17)** on draft v1 plus the review's resolutions
+    (A2-H, D-G, D-R, NV3, D4 as amended by L-3). Built on branch `adr37-a2` (see "A2 build log"),
+    merged through `gate_merge.sh`.
+  - **Stage A1: draft v1 reviewed, not signed off.** The review is
+    `notes/reviews/2026-11-17-adr37.md`. A1 v2 (H-1, M-1 to M-3, L-1, L-4, L-5) is on branch
+    `adr37-a1`, for a targeted re-review.
+  - The Lean draft (Appendix A) and tests (Appendix B) are in `~/scratch/adr37/lean/`. Copies, with T1's prototype `AlgClosed.lean`, A2's first prototype
   `A2.lean` and the mutation spec, are in `notes/research/analytic-model/adr37/` on branch
   `adr37-analytic-model`.
 - **Number:** reserved in `RESERVED.md` (`92095dca`, rule 14b).
@@ -41,7 +46,7 @@ What is proved, what is `sorry`, and where the risk is:
 | germ field (D-G) | `M z₀`, field, `Differential`, `Algebra 𝕜`, `CharZero`, constants exactly `𝕜` | proved |
 | real structure (D-R) | `realS r : ExpLog (M r)`, `bridge`, `hasDerivAt_of_formal` | proved |
 | A2-H | `integrateC_hasDerivAt` | **proved** (against `main`) |
-| NV3 | some run answers `integral` | `sorry` (kernel run; stop trigger A2-S3) |
+| NV3 | some run answers `integral` | **proved** at A2 (`Test/Adr37Path.lean`, kernel; the reviewer's proof) |
 | D2 | `ElemOver`, `ratZ`, `IsElementaryGerm` | definitions; sanity tests proved |
 | T1 | algebraic steps keep `′`-closure | **proved** |
 | T2–T7 | the transfer | `sorry`, with plans |
@@ -60,23 +65,27 @@ or `integrateC`.
 - **D3: the pointwise integral first.** A2-H is pointwise at every point of the certified
   interval. Whole-domain branch-consistent statements and risch's `integral` through its
   certificate (report stages A5–A6) are not in this ADR.
-- **D4: amend ADR 0008 D2's docstring** by a recorded amendment, docstring only. Proposed text,
-  to replace the two sentences from "**The intended real model**" to "the branch normalized at
-  `z₀`." in `Risch/Build/Expr.lean` (the `ExpLog` docstring):
+- **D4: amend ADR 0008 D2's docstring** by a recorded amendment, docstring only. As amended by
+  the review's L-3 (the lead, 2026-11-17):
+  - **The real-model sentences are replaced.** The span runs from "**The intended real model**"
+    to "(`conditions`)." in the `ExpLog` docstring, `Risch/Build/Expr.lean`. The new text:
 
-  > **The intended real model** (ADR 0037): the field of meromorphic germs at a point `r`,
-  > `A` the germs analytic at `r`, `P` those positive at `r`, `E = Real.exp ∘ ·`,
-  > `Lg = Real.log ∘ ·` (`realS r`); a statement at every point of an interval is a statement
-  > on the interval. So `A ≠ L`: `exp(1/x)` is undefined at `r = 0` (`conditions`). **A complex
-  > model** (review M-2; ADR 0037 stage A3): complex meromorphic germs at `z₀`, `A` the germs
-  > holomorphic at `z₀` with `f z₀ ∈ ℝ`, `P` those with `g z₀ > 0`, `Lg` the principal branch near
-  > `z₀`.
+    > **The intended real model** (ADR 0037, `Risch.Analytic.realS`): the field of meromorphic
+    > germs at a point `r`, `A` the germs analytic at `r`, `P` those positive at `r`,
+    > `E = Real.exp ∘ ·`, `Lg = Real.log ∘ ·`; a statement at every point of an interval is a
+    > statement on the interval. So `A ≠ L`: `exp(1/x)` is undefined at `r = 0` (`conditions`).
 
-  The final sentence ("The functional equations are what pin the constants…") stays. The change
-  is to a `.lean` file, so it is **not documentation-only**: it goes through the gate
-  (`gate_merge.sh`) with A2. `Test/Adr8Statements.lean` does not check docstrings (CLAUDE.md,
-  "except binder kinds and docstrings"), so no statement check changes. The amendment is recorded
-  as `0008-amendment-D4-docstring.md` (one paragraph: old text, new text, why).
+  - **The complex-model sentence is deferred to A3**, unchanged now. A3's first task will
+    probably change it.
+  - **The record is `0008-amendment-A-d2-docstring.md`**, the established letter convention, not
+    "D4", which would read as ADR 0008's own D4.
+  - **ADR 0026's F1 is closed.** The old text's "stage S7, a separate ADR" was F1, and A2-H
+    discharges F1's purpose in pointwise form (decision D1). F1 now records its closure (ADR 0026,
+    Follow-ups).
+  - **`A ≠ L` is tested** (L-5): `inv_X_not_mem_A` in `Test/Adr37.lean`.
+  - **It goes through the gate.** The change is to a `.lean` file, so it is not
+    documentation-only and merges with A2 through `gate_merge.sh`. `Test/Adr8Statements.lean`
+    does not check docstrings.
 
 ## Corrections to the spike report (rule 5)
 
@@ -173,7 +182,7 @@ obligation of A1, and mutation debt P2 below).
 |---|---|---|---|
 | A2-H | `integrateC_hasDerivAt` | `integrateC e G x₀ = .integral …` (precision `p`) → `∀ r, \|r − x₀\| ≤ 1/2^p → HasDerivAt (realValAt · G) (realValAt r e) r` | proved |
 | D-R′ | `hasDerivAt_of_formal` | an identity `e = G′` in every char-0 `ExpLog` structure with `X′ = 1`, plus `e`'s and `G`'s conditions at `r` in the real reading → `HasDerivAt` at `r` | proved (P2) |
-| NV3 | `integrateC_integral_exists` | `∃ e G x₀, ∀ w, integrateC e G x₀ ≠ .refused w` | `sorry` |
+| NV3 | `integrateC_integral_exists` | `∃ e G x₀, ∀ w, integrateC e G x₀ ≠ .refused w` | proved at A2 (`Test/Adr37Path.lean`) |
 | T1 | `deriv_mem_adjoin_of_isAlgebraic` | `t` algebraic over a `′`-closed `F` → `t′ ∈ F⟮t⟯` | proved |
 | T2 | `elemOver_closed` | a germ tower over a `′`-closed `K` generates a `′`-closed field | `sorry` |
 | T3 | `hasElemAny_of_elemOver` | an elementary germ antiderivative of `a ∈ K` → `HasElementaryIntegralAnyConstants K a` (restricted derivation) | `sorry` |
@@ -289,7 +298,9 @@ Every statement is in Appendix A, with a plan where it is `sorry`.
 ### 6. Stand-ins
 
 - **S-1:** the honest control supplies the formal identity `1/x = (log x)′` by hand, not from a
-  run. It is replaced at A2 by the NV3 run.
+  run. **Replaced at A2:** `path_log_inv` (`Test/Adr37Path.lean`) runs `integrateC (1/x) (log x) 2`
+  in the kernel and gets `HasDerivAt (realValAt · (log x)) (realValAt r (1/x)) r` on the certified
+  interval through A2-H. The honest control stays as a unit test of `hasDerivAt_of_formal`.
 
 ### 7. Failure-site table
 
@@ -383,6 +394,58 @@ Not applicable: there are no new implementations.
 `Test/Adr37Statements.lean` (statements of Appendix A, `type_of%` equality and
 `#same_binders`, as `Test/Adr26Statements.lean`) joins `ci.yml`'s statement step in the same merge
 that adds it to `fullsuite.sh`. There is one per stage merge: A2's statements first, then A1's.
+
+## A2 build log (2026-11-17; branch `adr37-a2`, worktree `~/scratch/wt-adr37-a2`)
+
+Signed off by the lead on draft v1 plus the review's resolutions: A2-H, D-G, D-R, NV3 and D4 as
+amended by L-3.
+
+**Files**
+
+| file | content | lines |
+|---|---|---|
+| `Risch/Analytic/Germ.lean` | D-G: the germ field, verbatim from Appendix A's germ part, namespace `Risch.Analytic` | 271 |
+| `Risch/Analytic/Real.lean` | D-R, `bridge`, `hasDerivAt_of_formal`, A2-H, verbatim from Appendix A | 253 |
+| `Test/Adr37.lean` | D-G sanity tests, P2's controls, `inv_X_not_mem_A` (`A ≠ L`, L-5) | 85 |
+| `Test/Adr37Path.lean` | NV3 (`nv3_log`, the reviewer's kernel proof; `integrateC_integral_exists`), the negative control `nv3_log_neg`, the path test `path_log_inv` (replaces S-1) | 60 |
+| `Test/Adr37Statements.lean` | statement check: `constants`, `hasDerivAt_of_formal`, A2-H | 77 |
+| `scripts/test_adr37_statements.py` | its negative control (2 positive, 8 negative), on ADR 0026's pattern | 106 |
+| `scripts/fullsuite.sh`, `.github/workflows/ci.yml` | the negative control added to the statement steps (checklist item 14; one line each, the established pattern, reported here as rule "Checker scripts" asks) | +1, +1 |
+| `notes/lemma-map.md` | RISCH-0037-1 to 3 | +3 |
+| `Risch/Build/Expr.lean` | D4: `ExpLog`'s docstring (docstring only) | 4 lines changed |
+| `notes/decisions/0008-amendment-A-d2-docstring.md` | D4's record | new |
+| `notes/decisions/0026-transcendental-constants.md` | F1: closed | +7 |
+| `notes/reviews/2026-11-17-adr37.md` | the review, verbatim, with provenance | new |
+
+`Real.lean` keeps the draft's text except the docstring label "A2-H (draft)", which became
+"A2-H". `Germ.lean` adds one import (`Mathlib.Algebra.CharP.Algebra`, for
+`charZero_of_injective_algebraMap`: the draft got it transitively).
+
+**Commands and outputs** (from `~/scratch/wt-adr37-a2`; correctness runs, not under the gate
+lock, so times and memory are indicative, not measurements)
+
+1. `lake build Risch.Analytic.Real`: the first run failed with `Unknown identifier
+   charZero_of_injective_algebraMap` (the missing import). After adding it, it printed
+   `Build completed successfully (3596 jobs).`
+2. `lake build` (all of `Risch`): `Build completed successfully (4602 jobs).`
+3. `python3 scripts/check_imports.py`: `import check passed (668 files under Risch/, all imported)`.
+4. `/usr/bin/time -v lake env lean Test/Adr37.lean`: no errors, 2.4 s, 3.72 GB peak. Axioms
+   `[propext, Classical.choice, Quot.sound]` for `hasDerivAt_of_formal`, `constants`, `realS`,
+   `integrateC_hasDerivAt` and `inv_X_not_mem_A`.
+5. `/usr/bin/time -v lake env lean Test/Adr37Path.lean`: no errors, 14.0 s, 4.91 GB peak. That is
+   under run_tests.py's 6,144 MB parallel cap, so the file stays in `Test/`, not `Test/Kernel/`
+   (no change to run_tests.py). It is close to the "~5 GB" guideline, so the gate record is
+   checked for it. Axioms standard for `integrateC_integral_exists` and `path_log_inv`.
+6. `lake env lean Test/Adr37Statements.lean`: no output.
+7. `python3 scripts/test_adr37_statements.py`:
+   `Adr37Statements negative control passed (2 positive, 8 negative controls)`.
+8. `python3 scripts/check_lemma_map.py --text-only`. Before the rows were added it failed (three
+   signed-off statements with no `proved` row); after:
+   `lemma-map text-only check passed (250 proved rows, 24 superseded rows, 22 headlines, 481
+   signed-off statements (2 exempt); …)`.
+9. The review note's copy: `diff` of the lines between its `---` separators against
+   `~/scratch/review-adr37/REPORT.md` printed nothing.
+10. Self-tests after the `ci.yml` change and the gate: see "A2 merge".
 
 ## Commands run (2026-11-17)
 
