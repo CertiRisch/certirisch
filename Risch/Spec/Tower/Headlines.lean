@@ -108,4 +108,61 @@ theorem specAnswer_sound (L : LevelImpl.{u}) {n : ℕ} (T : Tower n) (f : Lvl n)
     rw [spec_eq_flatten L T f (fun w h => by rw [hc] at h; cases h)]
     exact flatten_sound (intProg_sound T hreg f R) (implComp_sound L T hreg)
 
+/-! ## The amendment found during M4: `base_decides` in `step_decides`' form -/
+
+/-- **The reason for the amendment found during M4 (§14.11).** Under the signed-off v3 field,
+`base_decides` said only that level 0's tree for a non-`pld` question is not `.open_`. If it returns an answer that `int`'s checker rejects, the
+specification at level 0 passes `int f` through, the library oracle has no answer for it, and the
+report is `unknown`. -/
+theorem base_unchecked_unknown (L : LevelImpl.{u}) (f : Lvl 0)
+    (a : (levelClass.{u} Tower.base).A (LQ.int f))
+    (ha : ∀ σ, (implComp L Tower.base (LQ.int f)).eval σ = .ans a)
+    (hc : (levelClass.{u} Tower.base).chk (LQ.int f) a = false) :
+    ∃ qs, specAnswer L Tower.base f = .unknown qs := by
+  have hs : spec L Tower.base f = flatten (implComp L Tower.base) (intProg Tower.base f) :=
+    spec_eq_flatten L _ f (fun w h => nomatch h)
+  set σ := stratOf (libOracle.{u} Tower.base) with hσ
+  have hnone : σ (.inr (LQ.int f)) = none := by
+    simp [hσ, stratOf, libOracle, levelOracle]
+  have hlift : lift (implComp L Tower.base) σ (LQ.int f) = none := by
+    unfold lift; rw [ha]; simp only [hc, Bool.false_eq_true, ↓reduceIte]; exact hnone
+  have heval : (spec L Tower.base f).eval σ = .neg := by
+    rw [hs, eval_flatten]; simp [intProg, Prog.eval, hlift]
+  have hin : Sum.inr (LQ.int f) ∈ (spec L Tower.base f).path σ := by
+    rw [hs]
+    have := (path_flatten (implComp L Tower.base) σ (intProg Tower.base f) (LQ.int f)
+      (List.mem_cons_self ..)).2
+    exact this (fun b hb => by rw [ha] at hb; cases hb; exact hc) (by rw [ha]; exact nofun)
+  have hcited : Sum.inr (LQ.int f) ∈ cited (libOracle.{u} Tower.base) (spec L Tower.base f) :=
+    mem_cited.2 ⟨hin, hnone⟩
+  refine ⟨cited (libOracle Tower.base) (spec L Tower.base f), ?_⟩
+  unfold specAnswer report
+  rw [← hσ, heval]
+  have hne : (cited (libOracle.{u} Tower.base) (spec L Tower.base f)).isEmpty = false :=
+    List.isEmpty_eq_false_iff_exists_mem.mpr ⟨_, hcited⟩
+  simp [hne]
+
+/-- **The amendment's control (a forged unchecked base answer).** Level 0's tree that answers
+`int f` with the semantic no as an ANSWER (`.ans none`, which `LChk` never accepts) satisfies the
+old field (it is not `.open_`) ... -/
+theorem forged_base_old_field (f : Lvl 0) (σ : Strategy emptyClass) :
+    (Prog.ret (P := emptyClass)
+      (IOut.ans (A := (levelClass.{u} Tower.base).A (LQ.int f)) none)).eval σ ≠ .open_ := nofun
+
+/-- ... and is rejected by the new one (`step_decides`' form). -/
+theorem forged_base_rejected (f : Lvl 0) :
+    ¬ (∀ σ : Strategy emptyClass, Checked σ →
+      DecisiveOn σ (Prog.ret (P := emptyClass)
+        (IOut.ans (A := (levelClass.{u} Tower.base).A (LQ.int f)) none)) →
+      (∃ a, (Prog.ret (P := emptyClass)
+        (IOut.ans (A := (levelClass.{u} Tower.base).A (LQ.int f)) none)).eval σ = .ans a ∧
+          (levelClass.{u} Tower.base).chk (LQ.int f) a = true) ∨
+        (Prog.ret (P := emptyClass)
+          (IOut.ans (A := (levelClass.{u} Tower.base).A (LQ.int f)) none)).eval σ = .no) := by
+  intro h
+  rcases h (fun e => e.elim) (fun q _ _ => q.elim) (fun q _ => q.elim) with ⟨a, ha, hc⟩ | ha
+  · cases ha
+    simp [levelClass, LChk] at hc
+  · cases ha
+
 end Risch.S1

@@ -322,8 +322,18 @@ theorem baseImpl_exact : ImplExact baseImpl.{u} := fun q _ _ _ h =>
 
 theorem baseImpl_sound : ImplSound baseImpl.{u} := baseImpl_exact.toSound
 
-theorem baseImpl_decides (q : LQ 0) (hq : ∀ η α, q ≠ LQ.pld η α) (σ : Strategy emptyClass) :
-    (baseImpl.{u} q).eval σ ≠ .open_ := libOut_base_ne_open q hq
+/-- **`base_decides`** (in `step_decides`' form, the amendment found during M4): level 0 returns a
+checked answer or `.no` (`libOut_checked`, `libOut_base_ne_open`). -/
+theorem baseImpl_decides (q : LQ 0) (hq : ∀ η α, q ≠ LQ.pld η α) (σ : Strategy emptyClass)
+    (_ : Checked σ) (_ : DecisiveOn σ (baseImpl.{u} q)) :
+    (∃ a, (baseImpl.{u} q).eval σ = .ans a ∧ (levelClass.{u} Tower.base).chk q a = true) ∨
+      (baseImpl.{u} q).eval σ = .no := by
+  have hne := libOut_base_ne_open q hq
+  change (∃ a, libOut Tower.base q = .ans a ∧ _) ∨ libOut Tower.base q = .no
+  cases h : libOut Tower.base q with
+  | ans a => exact .inl ⟨a, rfl, libOut_checked Tower.base IsRegularTower.base q a h⟩
+  | no => exact .inr rfl
+  | open_ => exact absurd h hne
 
 /-! ## Amendment C's classes at a step: `step_exact`, `step_decides`, `step_qlog(_coeff)` -/
 

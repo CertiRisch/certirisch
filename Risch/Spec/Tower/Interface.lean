@@ -78,7 +78,11 @@ coefficient, where `prdeLib` is `none`, may have no checked answer at all (M3's 
 `step_qlog`/`step_qlog_coeff` (amendment B v3). Nothing is lost: S26 starts at `int f` (`QLogQ`
 `True`) and asks only `QLogQ` questions, by induction along `implComp`. Under `step_decides` an
 `rdeE`/`dv` tree's `no` is true, hence the library's (`rdeELib_eq_no_of_ok`,
-`dvLib_eq_no_of_ok`; its `sol` is checked directly): M3's obligation C-1 (§14.8). -/
+`dvLib_eq_no_of_ok`; its `sol` is checked directly): M3's obligation C-1 (§14.8).
+**Amendment found during M4 (the lead, 2026-11-17; §14.11): `base_decides` has `step_decides`'
+form** (a checked answer or `.no`), not only "not `.open_`". Otherwise a level-0 answer the checker
+rejects passes `int f` through, and the specification answers `unknown` at level 0
+(`base_unchecked_unknown`), so S26 and S23 would not follow from the fields. -/
 structure LevelImpl where
   base : Impl emptyClass (levelClass.{u} Tower.base)
   step : ∀ {n : ℕ} (T : Tower n) (s : Step n), Impl (levelClass.{u} T) (levelClass.{u} (T.snoc s))
@@ -86,7 +90,9 @@ structure LevelImpl where
   step_sound : ∀ {n} (T : Tower n) (s : Step n), IsRegularTower (T.snoc s) → ImplSound (step T s)
   base_exact : ImplExact base
   step_exact : ∀ {n} (T : Tower n) (s : Step n), IsRegularTower (T.snoc s) → ImplExact (step T s)
-  base_decides : ∀ q, (∀ η α, q ≠ LQ.pld η α) → ∀ σ, (base q).eval σ ≠ .open_
+  base_decides : ∀ q, (∀ η α, q ≠ LQ.pld η α) → ∀ σ, Checked σ → DecisiveOn σ (base q) →
+      (∃ a, (base q).eval σ = .ans a ∧ (levelClass.{u} Tower.base).chk q a = true) ∨
+        (base q).eval σ = .no  -- amendment found during M4 (§14.11): `step_decides`' form
   step_decides : ∀ {n} (T : Tower n) (s : Step n), IsRegularTower (T.snoc s) →
       ∀ q, StepDecidesQ.{u} T s q (step T s q)  -- amendment C v2 (re-check L1: factored)
   pld_open : ∀ {n} (T : Tower n) (s : Step n) η α σ, (step T s (LQ.pld η α)).eval σ = .open_
