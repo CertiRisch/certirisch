@@ -1311,6 +1311,43 @@ after M5 12,222–13,622, so trigger 9 (13,000) is crossed at the upper end. The
 > Option 1: start M4 now; trigger 9 stays at 13,000 on the running total. After M4, re-estimate M5
 > from M4's actuals before starting it. Merge M4 through gate_merge.sh as its own milestone.
 
+### 12.18 M4: S24 proved; stopped at a gap in S26/S23 (2026-11-17)
+
+**Done** (`s1-build`, pushed):
+
+| commit | content |
+|---|---|
+| `1d704bf9` | S0 (`Risch/Spec/Complete.lean`): `ImplDecidesOn` and `no_passthrough_on` (§14.9's M4 note; the re-check reviewer's proof), beside S20, which is unchanged. Axioms `[propext, Quot.sound]` |
+| `fbe26aab` | `Risch/Spec/Tower/Headlines.lean`: **S24 `specAnswer_sound` proved for every `LevelImpl`**, statement verbatim from Appendix A: `report_sound` and `flatten_sound`, with `implComp_sound` (S4 `implSound_comp`, level by level) and `intProg_sound` (a positive rests on a checked certificate; a negative on `int f`'s `Pess`, carried to the realization by `transfer_negative`); `invalidTower` from `TowerRelation.not_isRegularTower`. `verdictA`/`verdictR` (E6) moved in. Standard axioms |
+
+**Stopped: S26 `specAnswer_ne_unknown` (and so S23 `risch_verdict_eq_spec`) is not derivable from
+`P11bLevel`'s fields as signed off.** `LevelImpl.base_decides` states only that level 0's tree for a
+non-`pld` question is **not `.open_`**; unlike `step_decides` (`StepDecidesQ`: a **checked** answer
+or `.no`), it allows an answer the checker rejects. `flatten` passes such an answer through, the
+library oracle has no answer for an implemented question, and the question is cited. At level 0
+this gives `unknown` directly, and `refines` does not exclude it there, because it compares only
+outcome kinds (`.ans a` has kind `some true` whatever `a` is). Machine-checked in scratch
+(`~/scratch/adr36/m4/Gap.lean`, standard axioms):
+- `base_unchecked_unknown`: for any `LevelImpl L`, if `implComp L Tower.base (int f)` returns `.ans a`
+  with `chk = false`, then `specAnswer L Tower.base f = .unknown qs` for some `qs`;
+- `baseImpl_decides_checked`: `p11bLevel`'s base already returns only checked answers or `.no` (from
+  `libOut_checked`), so it is not affected.
+Whether `refines` at higher levels forces checked base answers depends on the step trees, which are
+arbitrary in a `P11bLevel`; no argument from the fields was found, and no counterexample
+`P11bLevel` was built (it would need a full alternative instance).
+
+**Options (a definition or statement change, for the lead):**
+1. **Strengthen `base_decides` to the `ImplDecides` form** (`∀ q, non-pld → ∀ σ, (∃ a, (base q).eval σ
+   = .ans a ∧ chk q a) ∨ (base q).eval σ = .no`), matching `step_decides`; `p11bLevel` satisfies it
+   (`baseImpl_decides_checked`). Recommended.
+2. Add a `base_checked` field to `P11bLevel` only.
+3. State S23/S25/S26 for `p11bLevel` instead of every `P11bLevel`.
+
+**Lines:** 161 added (S0 49, `Headlines.lean` 111, `Risch.lean` 1). **M4 so far 161; S1 10,983**
+(trigger 9: 13,000). S24 took 111 lines against 200–400 (400–800 with the factor). **Remaining M4,
+after a fix:** S26 250–500, S23 100–250, S25's move with controls and tests 100–200: 450–950 (S1
+11,433–11,933). **M5** (not re-based: M4 is incomplete): 200–400, so S1 11,633–12,333 after both.
+
 ## Appendix A: `Draft.lean`
 
 ```lean
