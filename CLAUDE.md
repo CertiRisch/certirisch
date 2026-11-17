@@ -320,6 +320,11 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       Mathlib rebuild;
     - the shared checkout `/home/claude/risch` stays on `main`: never
       `git switch` there. Move refs with `git branch -f`;
+    - gates and builds run from a worktree, never from the shared
+      checkout `~/risch`. The shared checkout exists for `.lake/packages`;
+      it may lag main. The main session fast-forwards it at quiet moments
+      (no lean/lake process running from it; toolchain and lake-manifest
+      unchanged; untracked files left alone);
     - merge to `main` from a detached worktree: code through
       `scripts/ci_local/gate_merge.sh BRANCH` (rule 12), which makes one;
       documentation by hand (`git worktree add --detach ~/scratch/wt-merge
