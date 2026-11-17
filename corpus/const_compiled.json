@@ -1,0 +1,16 @@
+[
+  {
+    "id": "R-exp-1063",
+    "answer": "integral: e = G′ wherever G's conditions hold, including the certified interval around x₀ = 2 (radius 2^-24, prec 24) [realOnly=0 structural=1 openC=1 fromE=3]",
+    "time_s": 2575,
+    "date": "2026-11-17",
+    "command": "nice -n 19 timeout 10800 lake exe construn R-exp-1063 (12 GB memory cap; no gate lock)"
+  },
+  {
+    "id": "R-exp-1239",
+    "answer": "undetermined: over 10800 s",
+    "time_s": 10800,
+    "date": "2026-11-17",
+    "command": "nice -n 19 timeout 10800 lake exe construn R-exp-1239 (12 GB memory cap; no gate lock)"
+  }
+]

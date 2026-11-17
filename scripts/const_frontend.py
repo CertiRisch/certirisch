@@ -15,7 +15,11 @@ Modes:
       `#eval`, `lake env lean`), in a fresh ~/scratch/const_frontend-XXXXXXXX/ directory; writes
       `corpus/CONST_RESULTS.md`. Correctness mode only (CLAUDE.md rule 12): no gate lock is
       taken, the run is `nice 19`, and the times printed are not measurements. `--no-lock` is
-      required, so no run is mistaken for a timing measurement.
+      required, so no run is mistaken for a timing measurement. The compiled runs recorded in
+      `corpus/const_compiled.json` are merged in (see `render`), so a regeneration keeps them.
+  python3 scripts/const_frontend.py render
+      Rewrites `corpus/CONST_RESULTS.md` from its own interpreted table and
+      `corpus/const_compiled.json`, without running Lean (after adding a compiled run).
   python3 scripts/const_frontend.py control
       The fail-closed negative control (rule 9; re-review N-1): an entry whose `e` uses an unknown
       function must stop with `parse error: unsupported function nosuchfn` and a nonzero exit, and
@@ -43,6 +47,9 @@ ROOT = Path(__file__).resolve().parent.parent
 SCRATCH = Path(os.path.expanduser("~/scratch"))
 ENTRIES = ROOT / "corpus" / "const_entries.json"
 RESULTS = ROOT / "corpus" / "CONST_RESULTS.md"
+# Compiled runs (`lake exe construn ID`, Scripts/ConstRun.lean) of entries the interpreted run does not
+# finish; added by hand, merged into every regeneration of RESULTS (ADR 0026, "Compiled runs").
+COMPILED = ROOT / "corpus" / "const_compiled.json"
 
 # The entries measured in ADR 0026's "Corpus reach" (the Rubi exp/log entries with constants).
 IDS = ["R-exp-1233", "R-exp-1235", "R-exp-1236", "R-exp-843", "R-exp-1214", "R-exp-1215",
@@ -218,6 +225,139 @@ def parse_result(name, rc, out):
     return "error", (out.strip().splitlines() or ["(no output)"])[-1]
 
 
+KINDS = ("integral", "refused", "timeout", "error")
+
+
+def answer_kind(answer):
+    """The kind of a `RESULT` answer, or of an `undetermined: over N s` / `error: …` line."""
+    for k, pre in (("integral", "integral: "), ("refused", "refused: "),
+                   ("timeout", "undetermined: over "), ("error", "error: ")):
+        if answer.startswith(pre):
+            return k
+    raise ValueError(f"unrecognized answer: {answer!r}")
+
+
+def load_compiled(path, entries):
+    """`corpus/const_compiled.json`, checked: fails closed on a missing field, an unknown or repeated
+    id, or an answer that is not a `RESULT` line (`integral: …`, `refused: …`) or a timeout."""
+    if not path.exists():
+        return []
+    known = {e["id"] for e in entries}
+    rows, seen = json.load(open(path, encoding="utf-8")), set()
+    if not isinstance(rows, list):
+        raise ValueError(f"{path.name}: not a list")
+    for r in rows:
+        for f in ("id", "answer", "time_s"):
+            if f not in r:
+                raise ValueError(f"{path.name}: an entry has no {f}: {r}")
+        if r["id"] not in known:
+            raise ValueError(f"{path.name}: unknown entry {r['id']}")
+        if r["id"] in seen:
+            raise ValueError(f"{path.name}: {r['id']} twice")
+        seen.add(r["id"])
+        if answer_kind(r["answer"]) == "error":
+            raise ValueError(f"{path.name}: {r['id']}: an error is not a compiled result")
+    return rows
+
+
+def render(res, jobs, timeout, compiled):
+    """CONST_RESULTS.md's text: the interpreted rows `res` (entry, kind, line, seconds) and the
+    compiled rows. The combined total takes an entry's compiled answer only where the interpreted
+    run timed out; a compiled answer that contradicts a definite interpreted one is an error."""
+    counts = {k: sum(1 for r in res if r[1] == k) for k in KINDS}
+    rows = []
+    for e, kind, line, dt in res:
+        ans = {"integral": "**integral**" + (line or "")[len("integral"):], "refused": line or "",
+               "timeout": f"undetermined: over {timeout} s", "error": f"error: {line}"}[kind]
+        rows.append(f"| {e['id']} | `{e['f']}` | `{e['rubi_antiderivative']}` | {e['x0']} | {ans} | "
+                    f"{dt:.0f} s |")
+    total = f"**{counts['integral']} integral, {counts['refused']} refused, {counts['timeout']} undetermined (over {timeout} s), {counts['error']} errors, of {len(res)}."
+    section = ""
+    if compiled:
+        interp = {e["id"]: kind for e, kind, _, _ in res}
+        comb = dict(interp)
+        for c in compiled:
+            ck, ik = answer_kind(c["answer"]), interp.get(c["id"])
+            if ik in ("integral", "refused") and ck in ("integral", "refused") and ck != ik:
+                raise ValueError(f"{c['id']}: compiled {ck} contradicts interpreted {ik}")
+            if ik is None:
+                raise ValueError(f"{c['id']}: a compiled row without an interpreted row")
+            if ik == "timeout":
+                comb[c["id"]] = ck
+        cc = {k: sum(1 for v in comb.values() if v == k) for k in KINDS}
+        dates = sorted({c.get("date", "") for c in compiled} - {""})
+        total += (f" With the compiled runs below ({', '.join(dates)}): {cc['integral']} integral, "
+                  f"{cc['refused']} refused, {cc['timeout']} undetermined, {cc['error']} errors, "
+                  f"of {len(comb)}.")
+        crow = []
+        for c in compiled:
+            a = c["answer"]
+            if answer_kind(a) == "integral":
+                a = "**integral**" + a[len("integral"):]
+            crow.append(f"| {c['id']} | {a} | {c['time_s']} s |")
+        section = """
+## Compiled runs (merged from `corpus/const_compiled.json`)
+
+Entries the interpreted run did not finish, run with `lake exe construn ID`
+(`Scripts/ConstRun.lean`, which prints the same `RESULT` line). Correctness runs: no gate lock,
+`nice -n 19`, a memory cap and a `timeout`; the times are not measurements. Each regeneration of
+this file merges `corpus/const_compiled.json` (each entry's command and date are there); the
+provenance, parse-equivalence check and controls are in ADR 0026's build log, "Compiled runs".
+
+| entry | answer (compiled) | time |
+|---|---|---|
+""" + "\n".join(crow) + "\n"
+    total += "**"
+    return f"""# ADR 0026: constants as indeterminates, corpus record
+
+Generated by `python3 scripts/const_frontend.py run --no-lock --jobs {jobs} --timeout {timeout}`
+from `corpus/const_entries.json` (the untrusted witnesses: `G` is Rubi's antiderivative, `x₀` the
+producer's sample point; `const_frontend.py produce`). Each answer is `Risch.Const.integrateC e G x₀`,
+run interpreted in Lean. An `integral` answer means (ADR 0026, KC3 and KC8, proved):
+**`e = G′` wherever `G`'s conditions hold, including the certified interval around `x₀`**. The
+sample point `x₀`, the radius `2^-p` and the precision `p` are printed on each line. The witness
+chooses the interval and the branch (decision 10). Correctness runs (CLAUDE.md rule 12): no gate
+lock, `nice 19`; the times are not measurements.
+
+{total}
+
+| entry | integrand | `G` (Rubi) | `x₀` | answer | time |
+|---|---|---|---|---|---|
+""" + "\n".join(rows) + "\n" + section
+
+
+def parse_results(text, entries):
+    """The interpreted rows, `--jobs` and `--timeout` of a CONST_RESULTS.md text (for `render`)."""
+    m = re.search(r"--jobs (\d+) --timeout (\d+)`", text)
+    if not m:
+        raise ValueError("no `--jobs N --timeout T` in the header")
+    jobs, timeout = int(m.group(1)), int(m.group(2))
+    by_id = {e["id"]: e for e in entries}
+    head = text.split("\n## ", 1)[0]
+    res = []
+    for ln in head.splitlines():
+        cells = [c.strip() for c in ln.strip().strip("|").split(" | ")]
+        if len(cells) != 6 or cells[0] not in by_id:
+            continue
+        ans, dt = cells[4], float(cells[5].removesuffix(" s"))
+        if ans.startswith("**integral**"):
+            ans = "integral" + ans[len("**integral**"):]
+        kind = answer_kind(ans)
+        line = {"integral": ans, "refused": ans, "timeout": None, "error": ans[len("error: "):]}[kind]
+        res.append((by_id[cells[0]], kind, line, dt))
+    if not res:
+        raise ValueError("no interpreted rows")
+    return res, jobs, timeout
+
+
+def render_mode(args):
+    entries = json.load(open(ENTRIES))
+    res, jobs, timeout = parse_results(RESULTS.read_text(encoding="utf-8"), entries)
+    RESULTS.write_text(render(res, jobs, timeout, load_compiled(COMPILED, entries)), encoding="utf-8")
+    print(f"wrote {RESULTS} ({len(res)} interpreted rows, compiled rows merged)")
+    return 0
+
+
 def run(args):
     if not args.no_lock:
         sys.exit("run: --no-lock is required (correctness mode, rule 12; times are not measurements)")
@@ -238,34 +378,15 @@ def run(args):
 
     with ThreadPoolExecutor(max_workers=args.jobs) as ex:
         res = list(ex.map(one, entries))
+    ran = {e["id"] for e in entries}
+    compiled = [c for c in load_compiled(COMPILED, json.load(open(ENTRIES))) if c["id"] in ran]
+    text = render(res, args.jobs, args.timeout, compiled)
     counts = {k: sum(1 for r in res if r[1] == k) for k in ("integral", "refused", "timeout", "error")}
-    rows = []
-    for e, kind, line, dt in res:
-        ans = {"integral": "**integral**" + (line or "")[len("integral"):], "refused": line or "",
-               "timeout": f"undetermined: over {args.timeout} s", "error": f"error: {line}"}[kind]
-        rows.append(f"| {e['id']} | `{e['f']}` | `{e['rubi_antiderivative']}` | {e['x0']} | {ans} | "
-                    f"{dt:.0f} s |")
-    text = f"""# ADR 0026: constants as indeterminates, corpus record
-
-Generated by `python3 scripts/const_frontend.py run --no-lock --jobs {args.jobs} --timeout {args.timeout}`
-from `corpus/const_entries.json` (the untrusted witnesses: `G` is Rubi's antiderivative, `x₀` the
-producer's sample point; `const_frontend.py produce`). Each answer is `Risch.Const.integrateC e G x₀`,
-run interpreted in Lean. An `integral` answer means (ADR 0026, KC3 and KC8, proved):
-**`e = G′` wherever `G`'s conditions hold, including the certified interval around `x₀`**. The
-sample point `x₀`, the radius `2^-p` and the precision `p` are printed on each line. The witness
-chooses the interval and the branch (decision 10). Correctness runs (CLAUDE.md rule 12): no gate
-lock, `nice 19`; the times are not measurements.
-
-**{counts['integral']} integral, {counts['refused']} refused, {counts['timeout']} undetermined (over {args.timeout} s), {counts['error']} errors, of {len(res)}.**
-
-| entry | integrand | `G` (Rubi) | `x₀` | answer | time |
-|---|---|---|---|---|---|
-""" + "\n".join(rows) + "\n"
     if args.ids:
         print(text)
     else:
         RESULTS.write_text(text, encoding="utf-8")
-        print(f"wrote {RESULTS.relative_to(ROOT)}")
+        print(f"wrote {RESULTS}")
     shutil.rmtree(work, ignore_errors=True) if counts["error"] == 0 else print(f"kept {work}")
     return 0 if counts["error"] == 0 else 1
 
@@ -301,12 +422,15 @@ def main():
     r.add_argument("--timeout", type=int, default=900)
     r.add_argument("ids", nargs="*")
     sub.add_parser("control")
+    sub.add_parser("render")
     args = ap.parse_args()
     if args.mode == "produce":
         produce(args.rubi_dir)
         return 0
     if args.mode == "run":
         return run(args)
+    if args.mode == "render":
+        return render_mode(args)
     return control(args)
 
 
