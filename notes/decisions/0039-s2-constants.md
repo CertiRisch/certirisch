@@ -66,6 +66,62 @@ unsound** (the laws hold only on the family's span). The lift needs the cast bet
 ones; nothing signed off is edited. The `ℚ` instance of each generalized definition is proved equal
 to today's (conservativity), e.g. `rootOkC_ofQ` (S6, proved by `rfl`).
 
+### 2.1 H-1 survey (Part 2, step 1; read-only; `origin/main` at `3de93ff4`, `Risch/` = `e9193a74`'s)
+
+The lead (2026-11-17): "Start Part 2's H-1 survey now, read-only, while the re-check runs; stop
+after the survey for my scope decision." Raw greps: `~/scratch/adr39/survey/` (`isreg_files.txt`,
+`isreg_counts.txt`, `rat_destruct.txt`, `rat_hyps.txt`, `qlog_consumers.txt`, `dir_sizes.txt`).
+**Classification:** *generalizes* (the proof carries over with the `K₀` hypothesis, re-proof
+estimated), *speed-only* (correctness independent of the site), *outside S10* (not needed for
+S10's claims: soundness in every realization, totality on log towers, the `ℚ` instance equal to
+`risch`).
+
+**The finding that dominates the estimate.** `IsRegularTower T` (S13, `Risch/Tower/Level.lean:169`)
+is *by definition* "every constant is rational" (`∀ a, T.D a = 0 → ∃ q : ℚ, a = q`), and the run,
+its stage lemmas and the headlines are typed over `Tower n = TowerK ℚ n` / `Lvl n = LvlK ℚ n`
+(`abbrev`s). So lifting the run to `TowerK K₀` is not a change of hypotheses at a few sites: every
+tower-typed definition and lemma on the run's path is re-typed. Tower-typed code by directory
+(files mentioning `Tower n`/`Lvl n`/`IsRegularTower`; lines of those files):
+
+| dir | files (all) | tower-typed files | their lines | on the log-tower run (`runX`, P10)? |
+|---|---|---|---|---|
+| `Run/` | 52 | 29 | 6,197 | **yes** (P10's run, log part, side conditions, limited integration, O4) |
+| `P11b/` | 46 | 25 | 6,087 | no (P11b: exp and mixed towers; `runUW`'s dispatch) |
+| `Exp/` | 33 | 14 | 9,376 | no (P11a; the exp oracles) |
+| `QLog/` | 9 | 7 | 3,828 | no (K1: never-`unknown` on exp towers) |
+| `B1/` | 10 | 8 | 1,180 | no (PLD on exp levels) |
+| `Tower/` | 11 | 9 | 1,673 | partly (realizations, S12, `RegularIff`) |
+| `Structure/` | 8 | 5 | 1,387 | the `K` versions exist (`StructureK/`, ADR 0018 Tc2/Tc3) |
+| `Spec/` | 21 | 16 | 8,905 | outside S2 (Q1 deferred, S3 debt) |
+| `Rde/`, `Monomial/`, `Linear/`, `Rational/` | 58 | 0 | 13,919 | generic over the field already |
+
+`IsRegularTower` has 104 consumer files (P11b 19, Run 13, Spec 12, Exp 11, Route 8, Tower 7, Build
+7, QLog 5, B1 5, NonVac 4, G0 4, Structure 3, G0F 2, StructureK/G0K/Certificate/Analytic 1 each).
+Route, Build, G0*, NonVac, Certificate and Analytic are **outside S10** (the expression builder,
+routes and algebraic stages; S10 is the run over `TowerK K₀`).
+
+**Sites that use the rational content** (36 `obtain ⟨q, …⟩ := hreg …` extractions,
+`rat_destruct.txt`; 36 explicit rational-constant hypotheses, `rat_hyps.txt`), by group:
+
+| group | representative sites | what the proof uses | classification | re-proof |
+|---|---|---|---|---|
+| **integer tests on constants** | `P11b/Spec/PrimLevel.lean:98` (`intLimFrom_correct`), `Exp/Spec/LogLevelDriverSpec.lean:460`, `Exp/OracleCore.lean:41` (`intOfG`) | the reader reads `c` as `q`, then `q.den = 1` | **generalizes** with a lawful reader (D4): `c ∉ ℚ` gives `none`, and `none → .no` is correct since `c ∉ ℤ` (completeness, M-2) | 20–40 each; log path: `intLimFrom` only |
+| **reader totality** ("every constant reads as a rational") | `Run/SideSpec.lean:33`, `Run/LimIntXSpec.lean:116`, `Exp/Spec/WeakNormTotal.lean:1074` (`hsome`), `Run/UnitTestTotal.lean`, `Run/RootSumIsSome.lean:156`, `Run/PipelineTotal`, `Run/ParamAnsTotal` | totality proofs show the reader never fails | **mixed:** `LimIntX`/`Pipeline` use `solveSel` (same answer as `solveArr` for any reader, `solveSel_eq`): **speed-only**, re-proof through `solveArr` 30–60 each. `SideSpec`/`UnitTestTotal`/`RootSumIsSome`/`Run.lean:153,188` read the log part's resultant into `Poly ℚ`: **generalizes by M1's redesign** (D5 `RootSumC`), already budgeted in M1 | 30–60 (speed-only) |
+| **O4 `reduceX`** | `Run/Reduce.lean:222` | none for soundness: `reduceX_spec` holds for any `ψ` and any answer; on a non-rational entry it returns `ans` unchanged; totality is `isSome` through `Option.map` (`ParamAnsTotal.lean:45,63`) | **speed-only** (answer size), for S10 | 0 |
+| **exp oracles' ℚ factorization** | `Exp/OracleCore.lean:41–70` (`intOfG`, `stripG`: `readMonic`, `sqfreeQ`, `fastRationalRoots`/`rationalRoots`), `Exp/Driver.lean:271` (`cheapYes`), `Exp/Spec/OracleNo.lean:173,261`, `B1/NoRoot.lean:189` | rational roots of the residue resultant; rational constants | **generalizes** with a new integrality lemma: the residues of a log-derivative are integers, so a non-rational coefficient of the monic resultant means a non-integer root, and `stripG`'s `none → .no` stays correct; `OracleNo`/`NoRoot` take the constant in `K₀` instead of `ℚ` | 200–500; **exp towers only** |
+| **K1 (`IsQLogForm`), M-1** | `QLog/Drv.lean:90` (`hT c₁ hc1`), `QLog/Param.lean:571`; consumers: `QLog/` 8 files, `Spec/` 7 | ℚ coefficients of a Liouville form; `b1At_qlog` | **outside S10** in both scopes: K1 serves B1's decidedness on exp levels (never-`unknown`); on log towers `PLDQ` is empty and `η₀ = Du/u` is ℚ-log; soundness does not use it. Over `K₀` on exp towers, `x^c` (`Db = c·x′/x`, `c ∉ ℚ`) is not ℚ-log, so a totality claim there would need `IsQLogForm` with `K₀` coefficients (a later ADR) | 0 for S10 |
+| **realizations** | `Tower/Realization.lean:411` (`linearIndependent_constants_of_rat`), used by S12 `Realization.algebraicIndependent` (`:462`) | ℚ-independence of monomials and rational constants | **generalizes**: over `K₀` with `IsRegularTowerK`, the monomials are `K₀`-independent (the generators are algebraically independent over `K₀`), constants are `K₀`; needs D6's realization over `K₀` (H-2) | 150–300 with the realization's definition |
+| **structure theorems, tower check** | `Structure/Descent.lean:113,182,235`, `Structure/Statements.lean:247`, `Tower/RegularIff.lean`, `Tower/Regular.lean:80` | rational constants in the descent | **generalizes**: the `K` versions exist (`StructureK/`, `RegularIffK`, `RegularK`: Tc1–Tc3, ADR 0018); M2b adds the `ConstSpan` variant beside them (Q3) | 300–700 (M2b, as drafted) |
+| **S1's layer** | `Spec/Tower/Level.lean:188–230`, `Spec/Tower/Obligations.lean:242,282` | levels' constants | **outside S2** (Q1 deferred; S3 debt) | 0 |
+| **outside the run** | `Build/Embed.lean`, `Build/Totality.lean`, `G0/Exists.lean`, `GCInt/Bound.lean`, `JacK/CompleteK.lean`, `NonVac/CanonAccept.lean`, `Route/Run4.lean` | | **outside S10** | 0 |
+
+**What the reviewer's proxy adds** (`qonly_files.txt`, 43 files): beyond the rows above, the log
+part's files (`Run/RootSum*`, `LogPart*`, `LogStage*`, `DynGcd*`, `Sqfree*`, `RemPoly*`,
+`UnitTest*`, `IntCheck`, `Producer*`, `RootOk*`, `Leaf*`) are M1's (§6's "≈ 2,900 lines over 9
+files" undercounts them: 17 files); `Run/Run.lean`, `Run/Risch.lean`, `Run/RischSound.lean`,
+`Run/Core2.lean`, `Run/S14.lean` are the run's top (M2a); the rest are P11a/P11b/QLog (exp
+towers).
+
 ## 3. Scope and non-goals
 
 **In scope:**
@@ -154,6 +210,69 @@ re-typed).
    the lock, rule 12).
 6. **`QT k` frames:** S2/S3 not provable for the iterated construction (D2) as defined: stop and
    report (the frame would need a different normal form).
+
+### 6.1 Re-estimate after H-1 (Part 2, step 1)
+
+§6's M2a/M2b assumed the run's proofs are generic over the field. They are generic over the
+*level* field, but the run is typed over `ℚ`-towers, so lifting it re-types every tower-typed
+definition and lemma on its path (§2.1). Two ways to do that, which the ADR has not chosen
+(trigger 4 forbids editing signed-off definitions; trigger 3 contemplates a "generalized
+definition" whose `ℚ` instance is `rfl`-equal):
+- **(i) generalize in place:** the run's definitions take `K₀`, and `Tower n := TowerK ℚ n` keeps
+  every signed-off statement and the `ℚ` instance `rfl`-equal. Lines changed, not copied. It edits
+  P11b's signed-off provenance bodies (their types), so for scope (a) it needs the lead's sign-off;
+  P10's run bodies (`Run/`) are not on CLAUDE.md's list.
+- **(ii) copies beside:** a `K₀` copy of every tower-typed file on the path, signed-off code
+  untouched.
+
+Estimates (raw lines added, as the triggers count them; in-place churn counted as lines changed,
+15–30% of the tower-typed lines on the path, from S1's M2: 0.55× for transliteration):
+
+| scope | M2 (in place) | M2 (copies beside) | S2 total (in place) | S2 total (copies) |
+|---|---|---|---|---|
+| **(a) full scope as drafted** (P10 + P11a + P11b + exp oracles + B1 over `K₀`; tower-typed path ≈ 25,600 lines: `Run/` 6.2k, `P11b/` 6.1k, `Exp/` 9.4k, `B1/` 1.2k, `QLog/` ≈ 1k for soundness, `Tower/` 1.7k) | churn 3,800–7,700 + rational-content sites ≈ 30 × 40–100 = 1,200–3,000 + exp integrality lemma 200–500 = **5,200–11,200** | 0.6–1.0 × 25,600 + sites = **16,600–28,600** | **8,500–17,700** | **19,900–35,100** |
+| **(b) log towers first** (P10 `runX` over `K₀`; path ≈ 7,000 lines: `Run/` 6.2k, `Tower/` realizations ≈ 0.8k) | churn 900–1,900 + sites 300–800 + realization over `K₀` 150–300 + Tc2/Tc3 `ConstSpan` variant 300–700 = **1,700–3,700** | 0.6–1.0 × 7,000 + 1,000 = **5,200–8,000** | **5,000–10,200** | **8,500–14,500** |
+
+(S2 total = M0 500–900 + M1 1,500–2,600 + M2 + M3 400–1,000 + M4 600–1,400 + M5 300–600; M1 and
+M4 as in §6. With the 2× composition factor on M2 the in-place figures become (a) 13,700–28,900,
+(b) 6,700–13,900; M2 here is mostly re-typing, not composition, so the factor is shown but not
+applied in the table.)
+
+**So (a) grows well past 13,500** in every variant but in-place's lower end, and past it in all
+variants with the factor. **(b) stays within 13,500** in place (and in copies up to its middle).
+
+### 6.2 Proposal: log towers first (for the lead's scope decision)
+
+**Keep (S2 as scoped):**
+- M0 (D1–D5, S1–S8, S12, as signed off in Part 1), M1 (the log part over `K₀`), M3 (O0c), M4
+  (`QT k` levels, S7, S11);
+- M2 = `runX` (P10) over `TowerK K₀` on **log towers**, with the `ConstSpan` tower check beside
+  Tc2/Tc3 (Q3), realizations over `K₀`, `intLimFrom`'s integer test through the lawful reader;
+- S10 restated: soundness in every realization **on log towers over `K₀`**, totality on log towers,
+  the `ℚ` instance equal to `risch` on log towers (where `risch` = `runX` through `runUW`'s
+  dispatch, ADR 0036 §4.1); S11 (F5's transfer) on log towers;
+- M5: the `ℚ` instance against `risch` on the corpus's log-tower entries (P10's 57); `NF`/`QF`/`BQ`/
+  `QT k` log-tower examples.
+
+**Defer (a later S2b or its own ADR, re-estimated from (b)'s actuals):**
+- P11a, P11b and `runUW`'s exp/mixed dispatch over `K₀`; the exp oracles' integrality lemma; B1;
+- K1 over `K₀` (M-1: `IsQLogForm` with `K₀` coefficients for `x^c`);
+- **N4's 26 trig entries** (they are exp towers, `e^{ix}` with `i` in `QF`/`NF`): the held N4 corpus
+  is not reached by (b). This is (b)'s main cost against ADR 0033's motivation.
+
+**Statements that change:** S10 (log towers only), S11 (log towers only), M5's corpus claim. D1–D5,
+S1–S8, S12 are unchanged.
+
+**Estimate (b):** **5,000–10,200** raw in place (8,500–14,500 with copies beside); triggers:
+total 13,500 (unchanged; or 10,200 if the lead prefers (b)'s upper end), M2a's pilot trigger
+becomes M2's (2,400 raw at the pilot = `runX`'s first stage set), and M-6's new trigger (stop if
+replacing a rational-constant hypothesis forces re-proving more than 150 lines of one stage).
+
+**Decisions for the lead:**
+1. Scope: (a) full, or (b) log towers first (with N4's trig entries deferred).
+2. Method: (i) generalize the run in place (`Tower n := TowerK ℚ n`, `ℚ` instance `rfl`-equal;
+   under (a) this edits P11b's signed-off provenance bodies' types and needs sign-off), or (ii) copies
+   beside (trigger 4 as drafted). The estimates differ by about 2× (b) to 3× (a).
 
 ## 7. Open questions: the lead's answers (2026-11-17)
 
