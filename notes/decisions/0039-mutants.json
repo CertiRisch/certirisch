@@ -78,9 +78,14 @@
    "name": "CP6 evalQT_exists without independence",
    "old": "    (hγ : AlgebraicIndependent ℚ γ) : ∃ ρ : QT k →+* C,",
    "new": "    : ∃ ρ : QT k →+* C,"
+  },
+  {
+   "name": "CP7 ToRatLawful.ratCast := True (v2, review M-2: the completeness law)",
+   "old": "  ratCast : ∀ q : ℚ, ToRat.toRat? (q : K) = some q\n  sound : ∀ (a : K) (q : ℚ), ToRat.toRat? a = some q → a = (q : K)\n\n/-- **D4 (v2, M-3).**",
+   "new": "  ratCast : True\n  sound : ∀ (a : K) (q : ℚ), ToRat.toRat? a = some q → a = (q : K)\n\n/-- **D4 (v2, M-3).**"
   }
  ],
  "prop_survivors": {
-  "CP6": "goal (S7 evalQT_exists is a sorry'd goal in the draft): the false statement survives until M3 proves S7; the needed-hypothesis direction is S8 (evalQT_zero_none, proved), which is the permanent control"
+  "CP6": "goal (S7 evalQT_exists is a sorry'd goal in the draft): the false statement survives until M4 proves S7 (v2, review L-2: S7 is at M4, not M3); the needed-hypothesis direction is S8/S8b/S8c (evalQT_zero_none, evalQT_one_none, evalQT_square_none, proved), the permanent controls"
  }
 }
