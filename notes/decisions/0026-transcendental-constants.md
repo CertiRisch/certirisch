@@ -8,6 +8,10 @@ triggers."
   the re-review read) prints nothing: no definition or statement changed. F1, a follow-up, is
   restated. The checklist was re-run on v2.1 ("Commands run").
 - **The build starts at S2-0** (the one-level KC1 spike), under stop triggers T2 and T6.
+- **Build status** (section "Build log"): S2-0 done (branch `adr26-s2-0`, no stop trigger, S2's cap
+  kept at 5 days). **S1 done** (branch `adr26-s1-interval`, 2026-11-16): I1–I9 in `Risch/Interval/`
+  verbatim, I-a–I-h″ proved with no `sorry` and no hypothesis added (T1 does not fire),
+  `Test/IntervalChecks.lean`; M25's debt discharged. Next: S2 (KC1).
 
 v2.1 (2026-11-16) resolves the targeted re-review of v2
 (`notes/reviews/2026-11-16-adr26-v2.md`; section "Changes in v2.1"), following the lead's decisions
@@ -682,6 +686,107 @@ into ADR 0034's `Problems` (GAP-6, section "Alignment with ADR 0034"), that stag
 No statement check exists yet (the draft is outside `Risch/`). S3, which lands KC2–KC8 in
 `Risch/Const/`, adds `Test/Adr26Statements.lean` with its negative-control script to
 `fullsuite.sh` and to `ci.yml`'s trust-base self-tests step in the same merge.
+
+## Build log
+
+### S1: the interval layer (2026-11-16; branch `adr26-s1-interval`)
+
+**Files.** `Risch/Interval/Basic.lean` (I1–I6 and I-a–I-f, 478 lines), `Risch/Interval/Eval.lean`
+(I7–I9 and I-g–I-h′, 165 lines), `Test/IntervalChecks.lean` (40 `#guard`s), and the two imports in
+`Risch.lean`. Library lines: 643, below the estimate of 800–1,300. Time: under one day of the 4-day cap.
+
+**No definition or statement changed.** Checked by script: the draft's definition blocks (lines
+30–168 and 169–240 of `~/scratch/adr26/lean/Interval.lean`, the same text as Appendix A) occur
+verbatim in `Basic.lean` and `Eval.lean`, and each of the eleven statements' text, from `theorem` to
+`:=`, occurs verbatim in the library.
+
+**Stop trigger T1 does not fire:** `evalIAt_mem` is proved with no hypothesis. Every operation
+either has a proved enclosure or returns `univ`.
+
+**Proofs, in outline (rule 5: no claim beyond what compiled).**
+- I-c: `expPt_spec`. `Real.exp_bound` on `z = y/2ᵏ`, `|z| ≤ 1` (`abs_le_two_pow_halvings`, from
+  `Nat.lt_log2_self`), with the remainder on both sides. Then an induction over the squarings
+  (`fold_sqStep`), each rounded outward. `sqStep` restates the step of `expPt`, and `expPt_eq` (`rfl`)
+  ties the two together.
+- I-d: the kept candidates satisfy `(expPt l).2 ≤ a` (lower) and `a ≤ (expPt u).1` (upper), a fold
+  invariant (`foldl_inv`). Then `Real.le_log_iff_exp_le` and `Real.log_le_iff_le_exp`.
+- I-e: `Real.abs_le_sqrt` and `Real.sqrt_mul_self`, using the explicit checks `l·l ≤ a` and
+  `0 ≤ u ∧ b ≤ u·u`. The bisection itself is untrusted.
+- I-g: induction on `Expr`, using Mathlib's `add_mem`, `mul_mem`, `neg_mem` and `pow_mem`
+  (`Inclusion.IntervalDyadicReal`), and I-a–I-d. A negative `zpow` goes through `invI_mem`.
+
+**M25's debt (harness rule 7), discharged.** In `~/scratch/adr26/s1/M25Basic.lean`:
+- M25 is applied to `expPt` (upper bound `dUp s` without `+ r`);
+- `expPt_eq`'s restatement and `expPt_spec`'s `h2` are changed to match;
+- `h2`'s proof is left without `taylor_snd_cast`.
+
+`lake env lean` then gives exactly one error, at `expPt_spec`'s `h2`:
+`linarith failed to find a contradiction` (the goal `exp z ≤ s`). So `expI_mem`, which uses
+`expPt_spec`, no longer proves (`~/scratch/adr26/s1/M25.out`).
+
+**Mutation harness on the library (a negative control of the tests).**
+- The spec is `~/scratch/adr26/s1/mut/s1mutants.json`:
+  - the library as one draft (`Basic.lean` + `Eval.lean`), with the 23 tactic-proved lemmas
+    `sorry`'d;
+  - `Test/IntervalChecks.lean` as tests;
+  - the 21 mutants of the signed-off spec that touch part I.
+- R2, V5, R4 and V6 are anchored with one more line of context (`let sq …`, `let u := bis b true`),
+  because `sqStep` and `sqrt_hi_ok` repeat their text.
+- Command: `python3 scripts/mutate_common.py ~/scratch/adr26/s1/mut/s1mutants.json`.
+
+```
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors
+M11 checkRealAt: nonzero always certified: 8 #guard failures, 0 other errors -> caught
+M12 posB: 0 ≤ a for 0 < a: 3 #guard failures, 0 other errors -> caught
+M13 invI: inverts an enclosure containing 0: 1 #guard failures, 0 other errors -> caught
+M14 evalIAt: negative zpow without the inverse: 1 #guard failures, 0 other errors -> caught
+M23 checkRealAt: logArg needs only nonzero: 1 #guard failures, 0 other errors -> caught
+M25 expPt: Taylor remainder dropped (upper): 0 #guard failures, 2 other errors -> survives (required by expI_mem: expI_mem's proof needs exp z ≤ s + r (Real.exp_bound's remainder |z|ⁿ(n+1)/(n!·n)) before the outward rounding. Not found by a grid search: the review's (about 18,000 dyadic points × 12 precisions, exact port against mpmath) and the grid guard's (257 points × precisions 0–8, 24); not shown invisible)
+M26 logLoPt: lower bound read from exp's lower bound: 2 #guard failures, 0 other errors -> caught
+M27 checkRealAt: expArg refused: 1 #guard failures, 0 other errors -> caught
+R1 logHiPt: upper bound read from exp's upper bound: 3 #guard failures, 0 other errors -> caught
+R3 invI: rounds inward: 1 #guard failures, 0 other errors -> caught
+R5 piI: upper bound below pi: 1 #guard failures, 0 other errors -> caught
+R10 halvings: |z| up to 2: 3 #guard failures, 0 other errors -> caught
+R11 expI: lower bound 1 when unbounded below: 1 #guard failures, 0 other errors -> caught
+R13 dUp: no step (rounds down): 6 #guard failures, 0 other errors -> caught
+V3 nearI: the point only (no neighbourhood): 1 #guard failures, 0 other errors -> caught
+V4 evalIAt: x read as unbounded (X ignored): 2 #guard failures, 0 other errors -> caught
+V8 nearI: radius 1 (a neighbourhood wider than the schedule's): 1 #guard failures, 0 other errors -> caught
+R2 expPt: squaring rounds the lower bound up: 4 #guard failures, 2 other errors -> caught
+R4 sqrtI: upper bound not verified: 0 #guard failures, 0 other errors -> survives (equivalent: invariant: u moves only when m² > b, and B² > b (B = 2^(⌊L/2⌋+1), L ≥ log₂ num + 2), so b ≤ u² always (review v2 L-1). The check stays, as V6's)
+V5 expPt: no positivity check before squaring (L-1): 0 #guard failures, 2 other errors -> survives (equivalent: invariant: expPt's lower bound starts at dDown(s − r) > 0 (|z| ≤ 1/2, so s − r > 0) and dDown of a square is ≥ 0, so 0 < lh.1 fails only when lh.1 = 0, where both branches give 0 (review v2 L-1). The check stays: it makes expI_mem's proof local (v1 review L-1))
+V6 sqrtI: no 0 ≤ u check (L-1): 0 #guard failures, 0 other errors -> survives (equivalent: invariant: sqrtI's u starts at B > 0 and moves only to dDown of a midpoint of nonnegative ends, so 0 ≤ u always (review v2 L-1). The check stays: it makes sqrtI_mem's proof local (v1 review L-1))
+summary: 17 caught, 3 equivalent, 1 required by a statement, 0 unexplained survivors []
+exit 0
+```
+
+The tests alone, without the run-level guards (S3), catch all 17 non-equivalent mutants other
+than M25, among them R1, R2, R10 and M26. M25 is now caught by a proof.
+
+**Axioms** (`#print axioms` on the eleven statements, `~/scratch/adr26/s1/axioms.lean`):
+
+```
+'Risch.Interval.ratI_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.Interval.invI_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.Interval.expI_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.Interval.logI_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.Interval.sqrtI_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.Interval.piI_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.Interval.evalIAt_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.Interval.evalI_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.Interval.nearI_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.Interval.checkRealAt_sound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.Interval.checkReal_sound' depends on axioms: [propext, Classical.choice, Quot.sound]
+```
+
+**Commands run.**
+- `lake build`: `Build completed successfully (4587 jobs)`, exit 0.
+- `lake env lean Test/IntervalChecks.lean`: no output (all 40 guards pass), 7.3 s.
+- `python3 scripts/check_imports.py`: `import check passed (653 files under Risch/, all imported)`.
+- `grep -n sorry Risch/Interval/*.lean Test/IntervalChecks.lean`: nothing.
+
+The gate (`gate_merge.sh`) runs at the milestone, and its record is in `notes/ci-runs/`.
 
 ## Follow-ups
 
