@@ -1300,6 +1300,17 @@ files importing Mathlib).
 The composition (`p11bLevel`) ran at about 1.3–2.6× its estimate, the per-tree obligations at about
 1.2–2.6×, as §12.13's factor recorded.
 
+### 12.17 M4's start: estimates and the lead's decision (2026-11-17)
+
+M3 was merged to `main` through the gate (merge `7d759cd4`, record `f77a9f6a`, passed in 35 min).
+Estimates before M4 (raw; with the 2× composition factor of §12.13): S24 200–400 (400–800), S26
+250–500 (500–1,000), S23 100–200 (200–400), S25's move with controls and tests 100–200; **M4
+650–1,300 raw, 1,200–2,400 with the factor**; M5 200–400. S1 is 10,822: after M4 12,022–13,222,
+after M5 12,222–13,622, so trigger 9 (13,000) is crossed at the upper end. The lead:
+
+> Option 1: start M4 now; trigger 9 stays at 13,000 on the running total. After M4, re-estimate M5
+> from M4's actuals before starting it. Merge M4 through gate_merge.sh as its own milestone.
+
 ## Appendix A: `Draft.lean`
 
 ```lean
