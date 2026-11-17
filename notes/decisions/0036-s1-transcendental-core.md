@@ -1045,6 +1045,59 @@ leaves); C-1's composition (`step_decides` for `rdeE`/`dv` from the trees' sound
 forms for these trees); C-5 (`ImplSound`/`ImplExact` for `int` at a P11a exp step); amendment B's
 obligations composed through `implComp`; the original M3 scope and the end-to-end path test.
 
+### 12.11 M3: amendment C's obligations C-1, C-3, C-5 per tree (2026-11-17)
+
+`Risch/Spec/Tower/RdeExpObl.lean` (650 lines, library), stated per tree as §12.8 did for amendment
+B (`p11bLevel`/`implComp` do not exist yet). Commits `7e39791e` (C-1), `de11d731` (C-3), `fa5e37a9`
+(C-5). Standard axioms for all 33 declarations (`seqProg_good`: `[propext]`; the rest
+`[propext, Classical.choice, Quot.sound]`); no `sorry`; the module builds; the import check passes.
+No new tests: the statements quantify over every input and strategy.
+
+| obligation | statements | hypotheses |
+|---|---|---|
+| **C-1** (`step_decides`' content) | `rdeExpProg_decides`: under a checked σ decisive on `rdeExp`'s tree, at a ℚ-log `f`, the tree answers `sol y` with `y` a solution, or `no` with `rdeELib`'s `no` (so accepted, `rdeE_dv_no_chk_iff_ok`); never `err`, never `undecided`. `derivExpProg_decides`: the same for `derivExp` with `dvLib`. `rdeExpProg_spec`: the tree is `rdeExp` with callbacks meeting `RdeSpec` | regular P11a exp step `T'.snoc (.exp b0)` (`T'.IsLogBelowExp`, `IsRegularTower`) |
+| **C-3** (`step_qlog`/`step_qlog_coeff`'s shape) | `rdeExpProg_qlogq`, `derivExpProg_qlogq`: under EVERY strategy, every question on the path is `QLogQ` one level down (leaves at `Db₀` with ℚ-log `α`; `rdeE` at `i·η₀`, `β + k·η₀`; `dv`); generic stage path lemmas `cancelExpLoopXProg_good`, `cancelExpStageXProg_good`, `intExpXProg_good`, `cancelExpZeroXProg_good`, `spdeLoopProg_good`, `seqProg_good` | as C-1, and ℚ-log `f` for `rdeExp` |
+| **C-5** (`ImplSound`/`ImplExact`'s content for `int`) | `stepExpUProg_sound`: under every CORRECT σ (so every checked one) admissible on the path of `stepExpUWith`'s tree, its `no` means no elementary integral in any model and its `undecided` cites questions with that meaning (`P11b.stepExpR_sound`), the RDE's every-model `no` coming from `rdeE_no_models` at `i·Db₀` | as C-1 |
+
+**Method.** C-1: σ agrees on its path with `fillS σ` (σ's answers; off the path a TRUE `rdeE`/`dv`
+answer and `combFam`'s leaf answer; `eval_fillS`), whose callbacks meet P11a's callback specs
+(`rdeSpec_fillS`, `derivSpec_fillS`, `oracleCorrectAt_fillS`), so `rdeExp_spec`/`derivExp_spec`
+apply; a cited question would be ℚ-log (`rdeExp_qlog_full`) and left undecided by `combFam`
+(`fillS`'s leaves are undecided only where `combFam`'s are; `orcAt` makes P11a's family-indexed
+`rdeExp_Q` applicable), which `not_cited_of_qlog` excludes; then `rdeELib_eq_no_of_ok`. C-3 is the
+path form of `rdeExp_qlog_full`, stage by stage, with the SPDE invariant (`RatQ`/`PolQ`). C-5:
+`fillI` (σ's answers; off the path true `rdeE`/`dv` answers and an `int` certificate where one
+exists) agrees with an ADMISSIBLE σ on its path, since σ passes only pessimistic questions and
+`rdeE`/`dv` have `Pess := False` (`eval_fillI`); `stepExpR_congr` (the body calls its RDE only at
+`i·Db₀`) restricts the callback to ℚ-log coefficients for `stepExpR_sound`.
+
+**The passed-through reading (`undecided []`, `RdeExp.lean`) is kept, and why.** The lead suggested
+reading a passed-through `rdeE`/`dv` question as citing it; as the coordinator checked, that does
+not typecheck (`RdeOutX`'s and `Ans3`'s lists hold `PLDQ`s, not `LQ` questions), and the specs' cited
+lists must also satisfy `(∀ q ∈ qs, ¬ q.Good) → no solution`. No reading is needed for the
+obligations: `StepDecidesQ` assumes σ decisive on the tree, and `ImplSound`/`ImplExact`/`Refines`
+assume σ admissible on the path, which for `rdeE`/`dv` (`Pess := False`) means answered. So on every
+path these statements consider, no `rdeE`/`dv` question is passed through, and the proofs replace σ
+off its path by true answers (`fillS`, `fillI`). `undecided []` claims nothing (`Pess := False`)
+and only arises for strategies no obligation quantifies over. Reading the pass-through as the
+library's own answer (`rdeXWith combFam`, which cites its undecided leaves) would also meet the
+specs, but it is not needed, so `RdeExp.lean` is unchanged.
+
+**Triggers.** 8: no (no verdict compares different checked answers: C-1's `no` is shown TRUE, hence
+the library's, for every checked decisive σ). 9, 10: no. Each obligation under 600 lines (C-1 300,
+C-3 200, C-5 150).
+
+**Lines:** 651 added (`RdeExpObl.lean` 650, `Risch.lean` 1). **M3 so far 3,706 + 651 = 4,357**
+(trigger 10: 5,500); **S1 so far 7,019 + 651 = 7,670** (trigger 9: 11,300).
+
+**Not done:** C-2 (`refines` against `libKind` at `rdeE`/`dv`, through `implComp`); `p11bLevel`
+itself (the implementations per class with their `IOut` wrappers, `rdeE`/`dv` mapping `sol`/`no`
+to `.ans` and `undecided`/`err` to `.open_`, never `.no`, as `Pess := False` requires), and the
+composition of these per-tree statements into its fields; C-1 for the cancellation stages asked
+directly (they are only reached through `rdeExp`); amendment B's obligations composed through
+`implComp`; the original M3 scope (implementations for `li`, `rde`, `int` at log steps and level 0,
+`refines` composed, the end-to-end path test).
+
 ## Appendix A: `Draft.lean`
 
 ```lean
