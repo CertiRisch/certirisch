@@ -905,6 +905,54 @@ with `spdeLoop`/`term`, `derivExp` 17, `derivLog` 8, `cancelExpZeroX` 15, `intEx
 At M2's ratio the trees are about 400–650 lines, plus the two classes about 150–250: under the
 lead's 800-line cap, but only with a signed-off E3 extension.
 
+### 12.8 M3: amendment B's obligations 1, 2 and 5, per tree (2026-11-16)
+
+The lead (2026-11-16): "continue M3's remaining independent work (obligations 1, 2, 5) meanwhile,
+but no rdeExp trees before sign-off." (§12.7, M3's first independent work, is on branch
+`adr36-amendC` with amendment C's draft.) Commit `9dad3fdc`, `Risch/Spec/Tower/Invariance.lean`
+(1,193 lines, library; no new tests: the statements quantify over every input, and the existing
+tests' forged-answer controls (`Test/SpecTower{Core,Drivers}.lean`) show the `Checked` hypothesis is
+needed). Standard axioms (69 declarations: 56 `[propext, Classical.choice, Quot.sound]`, 2
+`[propext, Quot.sound]`, 9 `[propext]`, 2 none); no `sorry`; `lake build` of the module passes.
+
+Stated per tree, since `p11bLevel`/`implComp` do not exist yet. `libStrat T'` is the library's
+checked answers as a strategy (`li` by `drvs`'s LimitedIntegrate uncited, `ld`/`prde` by
+`ldLib`/`prdeLib`, the leaf by `combFam`).
+
+| obligation | statements | extra hypotheses |
+|---|---|---|
+| **1** (value-level `step_decides` for `prde`) | `paramPrimXProg_inv`, `paramExpXProg_inv`: under every checked σ decisive on the tree, its value is its value under `libStrat`; `paramPrimXProg_decides`, `paramExpXProg_decides`: so its uncited answer is exactly `prdeLib`'s | regularity of the step `T'.snoc s` |
+| **2** (`ld`'s `no`) | `ldLogProg_no` (any checked σ), `ldExpProg_no` (checked and decisive): a `no` cites nothing and is `ldLib`'s | none |
+| **5** (`refines` at `prde`/`ld`, per tree) | `paramPrimXProg_lib` (with `prdeLib_log`), `paramExpXProg_lib`, `ldLogProg_lib`, `ldExpProg_lib`: under `libStrat` each tree's uncited answer is the library's | `paramPrimXProg_lib`: regularity of `T'` |
+
+**Trigger 8 does not fire for these trees.** The bodies read each checked answer only through its
+canonical part, as the re-review predicted: `li`'s `c` (unique at a regular log step:
+`li_c_unique`, `li_rel`; `intLimFrom`'s `z` is ignored by `boundPrimX`, `boundPrimX_kind`), `ld`'s
+`z` up to a constant factor (`ld_scale_inv`: the guard `r₁ = z′/z` and `−lcq/(z·lc a)` are invariant;
+`ld_rel`), the leaf's `s` (unique at a regular exp step, `expLogDeriv_m_unique`; `pld_rel`, with
+`pld_undecided_unanswerable` excluding a checked answer where `combFam` is undecided), and `prde`'s
+whole answer (D12, `belowOf_extendL`). Method: a decisive σ agrees on its path with `extendL σ` (σ's
+answers, the library's elsewhere; `eval_extendL`); its callbacks are related pointwise to
+`libStrat`'s; the bodies are congruent under the relations (`paramPrimX0_congr` through `ppTail`,
+`paramPrimX_congr`, `sdStageE_congr`, `bdStageE_congr`, `paramExpXE_congr`).
+**Obligation 5's mechanism:** the bodies pass every callback citation into their result
+(`expRounds_cut`, `primRounds_cut`, `coreG_cut` through `coreGT`/`coreGPost`, `paramPrimX0_cut`,
+`viaWeak_cut`, `paramExpXE_cut`), so dropping cited callback answers (`cutO`, as the strategy-built
+callbacks see the library) drops exactly the cited results; `logDeriv3`'s `yes` cites nothing
+(`logDeriv3_yes_nil`).
+
+**Not done, and why:**
+- the composition into `P11bLevel.step_decides`/`refines` through `implComp` (needs `p11bLevel`);
+- where `prdeLib` is `none` (a non-ℚ-log coefficient, where the library cites), the `_decides`
+  statements say only that the tree's uncited answer is `none`: under a checked decisive σ the tree
+  then fails or (at an exp level) cites. Whether that is `step_decides`' `.no` or a pass-through is
+  fixed by the implementation's `IOut` wrapper, built with `p11bLevel`;
+- trees other than `paramPrimX`/`paramExpX` (`liFromParam`, `rdeFromParam` and the `int` steps use
+  these through `prde`; their own invariance follows the same pattern at composition).
+
+**Lines:** M3 so far 1,118 + 1,193 = **2,311** (trigger 10: 5,500); S1 so far 4,431 + 1,193 =
+**5,624** (trigger 9: 11,300).
+
 ## Appendix A: `Draft.lean`
 
 ```lean
