@@ -307,6 +307,11 @@ stage's `Test/`**. The table is the binding assignment.
 | O10 residues τ_p | A | the resultant identity | **S5** | N1's `τ = ±½` |
 | O11 divisors, principality, torsion | A | `L(D)`, torsion certificates | **S3** (number fields) / **S5** (ℚ(x): isotrivial reduction, lemma S) | E1, E2 of `spec/isotrivial.py` |
 
+**S2's constants stage, scope note (the lead, 2026-11-17; no action now).** S2's constant fields
+should also admit **purely transcendental constant fields `ℚ(c₁, …, cₖ)`** as levels. Their use, for
+a later ADR, is a **conditional `notElementary`** under stated algebraic independence of the
+constants (ADR 0026's new follow-up). Recorded here and in ARCHITECTURE.md's S2 row.
+
 **O3 and O5 are generic constructions** (ARCHITECTURE M1): S1 states them as theorems about
 `liFromParam`/B1 over O0+O2+O4, not as provider obligations.
 

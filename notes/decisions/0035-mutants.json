@@ -1,0 +1,331 @@
+{
+ "draft": "/home/claude/scratch/adr35/Draft.lean",
+ "tests": [
+  "/home/claude/scratch/adr35/prod/Data35.lean",
+  "/home/claude/scratch/adr35/prod/Linv35W.lean",
+  "/home/claude/scratch/adr35/Tests.lean",
+  "/home/claude/scratch/adr35/Ctl35.lean"
+ ],
+ "helpers": [],
+ "equivalent": {
+  "K2": "on this branch ADR 0032's run has already passed checkCurveG on the same base certificate, and checkCurveG contains checkSupp C c.B c.mc c.Bi c.mci c.s (Risch/GCInt/Fam.lean, checkCurveG_supp); GI5-S2 takes hc : checkCurveG as a hypothesis, so the conjunct is redundant in the run and in S2 (kept so that checkPrin, hence charLog, contains checkInv conjunct by conjunct)"
+ },
+ "required": {},
+ "mutants": [
+  {
+   "name": "F1 resFin T guard",
+   "old": "if !(decide (o < T)) then none",
+   "new": "if false then none"
+  },
+  {
+   "name": "F2 resFin pole-free 0",
+   "old": "else if K < 0 then some 0\n  else if decide (K < N) && (List.range (K.toNat + 1)).all (fun j =>\n      nred w.μ (lget (smul' w.μ T q dsh) j",
+   "new": "else if K < 0 then some 1\n  else if decide (K < N) && (List.range (K.toNat + 1)).all (fun j =>\n      nred w.μ (lget (smul' w.μ T q dsh) j"
+  },
+  {
+   "name": "F3 resFin truncation",
+   "old": "else if decide (K < N) && (List.range (K.toNat + 1)).all (fun j =>\n      nred w.μ (lget (smul' w.μ T q dsh) j",
+   "new": "else if (List.range (K.toNat + 1)).all (fun j =>\n      nred w.μ (lget (smul' w.μ T q dsh) j"
+  },
+  {
+   "name": "F4 resFin quotient check",
+   "old": "(List.range (K.toNat + 1)).all (fun j =>\n      nred w.μ (lget (smul' w.μ T q dsh) j - lget num j) == 0)",
+   "new": "true"
+  },
+  {
+   "name": "F5 resFin unit e",
+   "old": "pC (w.e : ℚ) * w.c * lget q K.toNat",
+   "new": "w.c * lget q K.toNat"
+  },
+  {
+   "name": "F6 resFin unit c",
+   "old": "pC (w.e : ℚ) * w.c * lget q K.toNat",
+   "new": "pC (w.e : ℚ) * lget q K.toNat"
+  },
+  {
+   "name": "F7 resFin no shift",
+   "old": "let dsh := den.drop o",
+   "new": "let dsh := den"
+  },
+  {
+   "name": "F8 resFin K = o",
+   "old": "let K : ℤ := (o : ℤ) - w.e",
+   "new": "let K : ℤ := (o : ℤ)"
+  },
+  {
+   "name": "F9 resFin den without R.d",
+   "old": "let Qd := R.d * denExcept B C.n C.n\n  let T := w.e * Qd.natDegree + N + 1",
+   "new": "let Qd := denExcept B C.n C.n\n  let T := w.e * Qd.natDegree + N + 1"
+  },
+  {
+   "name": "I1 resInf sign",
+   "old": "pC (-(w.e : ℚ)) * cPowNeg w S * lget q K.toNat",
+   "new": "pC ((w.e : ℚ)) * cPowNeg w S * lget q K.toNat"
+  },
+  {
+   "name": "I2 cPowNeg swapped",
+   "old": "if 0 ≤ -1 - S then w.c ^ (-1 - S).toNat else w.cinv ^ (1 + S).toNat",
+   "new": "if 0 ≤ -1 - S then w.cinv ^ (-1 - S).toNat else w.c ^ (1 + S).toNat"
+  },
+  {
+   "name": "I3 cPowNeg dropped",
+   "old": "pC (-(w.e : ℚ)) * cPowNeg w S * lget q K.toNat",
+   "new": "pC (-(w.e : ℚ)) * lget q K.toNat"
+  },
+  {
+   "name": "I4 resInf quotient check",
+   "old": "(List.range (K.toNat + 1)).all (fun j =>\n      nred w.μ (lget (smul' w.μ T q den) j - lget num j) == 0)",
+   "new": "true"
+  },
+  {
+   "name": "I5 resInf truncation",
+   "old": "else if decide (K < N) && (List.range (K.toNat + 1)).all (fun j =>\n      nred w.μ (lget (smul' w.μ T q den) j",
+   "new": "else if (List.range (K.toNat + 1)).all (fun j =>\n      nred w.μ (lget (smul' w.μ T q den) j"
+  },
+  {
+   "name": "I6 resInf K<0 value",
+   "old": "  if K < 0 then some 0\n  else if decide (K < N) && (List.range (K.toNat + 1)).all (fun j =>\n      nred w.μ (lget (smul' w.μ T q den) j",
+   "new": "  if K < 0 then some 1\n  else if decide (K < N) && (List.range (K.toNat + 1)).all (fun j =>\n      nred w.μ (lget (smul' w.μ T q den) j"
+  },
+  {
+   "name": "R1 readRes supported",
+   "old": "if !(supported c.s R.d) || rw.fin.length",
+   "new": "if rw.fin.length"
+  },
+  {
+   "name": "R2 readRes fin length",
+   "old": "rw.fin.length != c.s.fins.length ||\n      rw.inf.length",
+   "new": "rw.inf.length"
+  },
+  {
+   "name": "R3 readRes inf length",
+   "old": "rw.inf.length != c.s.inf.places.length then none",
+   "new": "false then none"
+  },
+  {
+   "name": "R4 readRes place count",
+   "old": "if fq.2.length != fq.1.places.length then none\n      else (fq.1.places.zip fq.2)",
+   "new": "(fq.1.places.zip fq.2)"
+  },
+  {
+   "name": "R5 supported d ≠ 0",
+   "old": "d != 0 && piPow",
+   "new": "piPow"
+  },
+  {
+   "name": "R6 supported product",
+   "old": "piPow (s.fins.map (·.π)) (s.fins.map fun _ => 1) % d == 0",
+   "new": "true"
+  },
+  {
+   "name": "Q1 isRat always",
+   "old": "(nred μ v).natDegree == 0",
+   "new": "true"
+  },
+  {
+   "name": "Q2 firstIrr negated",
+   "old": "s.idx.find? fun A => !isRat (s.placeAt A).μ (v.at A)",
+   "new": "s.idx.find? fun A => isRat (s.placeAt A).μ (v.at A)"
+  },
+  {
+   "name": "Q3 ratRes fin coeff 1",
+   "old": "(fv.1.places.zip fv.2).map fun wv => (nred wv.1.μ wv.2).coeff 0",
+   "new": "(fv.1.places.zip fv.2).map fun wv => (nred wv.1.μ wv.2).coeff 1"
+  },
+  {
+   "name": "Q4 ratRes inf coeff 1",
+   "old": "(s.inf.places.zip v.inf).map fun wv => (nred wv.1.μ wv.2).coeff 0⟩",
+   "new": "(s.inf.places.zip v.inf).map fun wv => (nred wv.1.μ wv.2).coeff 1⟩"
+  },
+  {
+   "name": "Q5 denLcm constant",
+   "old": "(ρ.fin.flatten ++ ρ.inf).foldl (fun a q => Nat.lcm a q.den) 1",
+   "new": "1"
+  },
+  {
+   "name": "Q6 scaleD unscaled fin",
+   "old": "ρ.fin.map (·.map fun q => (q * (N : ℚ)).num)",
+   "new": "ρ.fin.map (·.map fun q => q.num)"
+  },
+  {
+   "name": "Q7 scaleD unscaled inf",
+   "old": "ρ.inf.map fun q => (q * (N : ℚ)).num⟩",
+   "new": "ρ.inf.map fun q => q.num⟩"
+  },
+  {
+   "name": "Q8 idx drops inf",
+   "old": "(List.range s.inf.places.length).map fun j => (true, 0, j)",
+   "new": "[]"
+  },
+  {
+   "name": "Q9 idx drops fins",
+   "old": "((List.range s.fins.length).flatMap fun i =>\n    (List.range (s.fins.getD i default).places.length).map fun j => (false, i, j)) ++",
+   "new": "[] ++"
+  },
+  {
+   "name": "L1 charLog no checkPrin",
+   "old": "ts.all (fun t => checkPrin C c.B c.mc c.Bi c.mci c.s t.m (Mults.zeroOn c.s) t.pc) &&",
+   "new": ""
+  },
+  {
+   "name": "L2 charLog no identity",
+   "old": "c.s.idx.all fun A => ρ.at A == (ts.map fun t => t.a * (t.m.at A : ℚ)).sum",
+   "new": "true"
+  },
+  {
+   "name": "L3 charLog mE := m",
+   "old": "c.s t.m (Mults.zeroOn c.s) t.pc",
+   "new": "c.s t.m t.m t.pc"
+  },
+  {
+   "name": "K1 checkInv no product",
+   "old": "leqN n (prodCoords n c.mc pc.u pc.u') (lscale (δ * δ') c.mc.one)",
+   "new": "true"
+  },
+  {
+   "name": "K2 checkInv no checkSupp",
+   "old": "checkSupp C c.B c.mc c.Bi c.mci c.s &&\n  pc.u.length == n",
+   "new": "pc.u.length == n"
+  },
+  {
+   "name": "K3 checkInv δ' dropped",
+   "old": "(lscale (δ * δ') c.mc.one)",
+   "new": "(lscale δ c.mc.one)"
+  },
+  {
+   "name": "E1 ldElt δ once",
+   "old": "δ * δ * c.dw.E * δ'⟩",
+   "new": "δ * c.dw.E * δ'⟩"
+  },
+  {
+   "name": "E2 ldElt dcoord without δ",
+   "old": "(dcoord n c.dw ⟨pc.u, δ⟩)",
+   "new": "(dcoord n c.dw ⟨pc.u, 1⟩)"
+  },
+  {
+   "name": "E3 ldElt u for u⁻¹",
+   "old": "((List.range n).map (dcoord n c.dw ⟨pc.u, δ⟩)) pc.u'",
+   "new": "((List.range n).map (dcoord n c.dw ⟨pc.u, δ⟩)) pc.u"
+  },
+  {
+   "name": "E4 ldElt no δ'",
+   "old": "δ * δ * c.dw.E * δ'⟩",
+   "new": "δ * δ * c.dw.E⟩"
+  },
+  {
+   "name": "E5 ldElt no E",
+   "old": "δ * δ * c.dw.E * δ'⟩",
+   "new": "δ * δ * δ'⟩"
+  },
+  {
+   "name": "B1 bsub sign",
+   "old": "lget g.c k * e.d - pC a * lget e.c k * g.d",
+   "new": "lget g.c k * e.d + pC a * lget e.c k * g.d"
+  },
+  {
+   "name": "B2 bsub denominator",
+   "old": "g.d * e.d⟩",
+   "new": "g.d⟩"
+  },
+  {
+   "name": "B3 remG ignores terms",
+   "old": "ts.foldl (fun g t => bsub n g (ldElt n c t.pc) t.a) c.g",
+   "new": "c.g"
+  },
+  {
+   "name": "T1 toInput denExcept",
+   "old": "lscale (lget g.c j * denExcept B C.n j) (B.num.getD j [])",
+   "new": "lscale (lget g.c j) (B.num.getD j [])"
+  },
+  {
+   "name": "T2 toInput den",
+   "old": "g.d * denExcept B C.n C.n⟩",
+   "new": "g.d⟩"
+  },
+  {
+   "name": "W1 withRem keeps base lin",
+   "old": "lc := w.lc, lin := w.lin }",
+   "new": "lc := w.lc, lin := c.lin }"
+  },
+  {
+   "name": "W2 withRem keeps base g",
+   "old": "{ c with g := g, hw := w.hw",
+   "new": "{ c with hw := w.hw"
+  },
+  {
+   "name": "X1 base integral dropped",
+   "old": "| .integral c' => .integral c' []",
+   "new": "| .integral c' => .refused .residueCheckFailed"
+  },
+  {
+   "name": "X2 base notElementary dropped",
+   "old": "| .notElementary c' => .notElementary c' []",
+   "new": "| .notElementary c' => .refused .residueCheckFailed"
+  },
+  {
+   "name": "X3 residueAtInfinity not routed",
+   "old": "if r = .residueFinite ∨ r = .residueAtInfinity then",
+   "new": "if r = .residueFinite then"
+  },
+  {
+   "name": "X4 every base refusal routed",
+   "old": "if r = .residueFinite ∨ r = .residueAtInfinity then",
+   "new": "if True then"
+  },
+  {
+   "name": "X5 irrational ignored",
+   "old": "| some A => .refused (.residuesIrrational A)",
+   "new": "| some _ => .refused .residueCheckFailed"
+  },
+  {
+   "name": "X6 checkInv skipped",
+   "old": "if !(c5.logs.all fun t => checkInv inp.C c t.pc) then unproved",
+   "new": "if false then unproved"
+  },
+  {
+   "name": "X6b charLog ignored: always remainder",
+   "old": "if charLog inp.C c ρ c5.logs then .refused (.remainder r') else unproved",
+   "new": ".refused (.remainder r')"
+  },
+  {
+   "name": "X6c charLog ignored: always unproved",
+   "old": "if charLog inp.C c ρ c5.logs then .refused (.remainder r') else unproved",
+   "new": "unproved"
+  },
+  {
+   "name": "X6d inverse failure as residueCheckFailed",
+   "old": "if !(c5.logs.all fun t => checkInv inp.C c t.pc) then unproved",
+   "new": "if !(c5.logs.all fun t => checkInv inp.C c t.pc) then .refused .residueCheckFailed"
+  },
+  {
+   "name": "X7 remainder = g",
+   "old": "let g₁ := remG n c c5.logs",
+   "new": "let g₁ := c.g"
+  },
+  {
+   "name": "X8 log answer drops terms",
+   "old": "| .integral c' => .integral c' (c5.logs.map LogTerm.out)",
+   "new": "| .integral c' => .integral c' []"
+  },
+  {
+   "name": "O1 LogTerm.out coefficient 1",
+   "old": "def LogTerm.out (t : LogTerm) : ℚ × PCert := (t.a, t.pc)",
+   "new": "def LogTerm.out (t : LogTerm) : ℚ × PCert := (1, t.pc)"
+  },
+  {
+   "name": "O2 LogTerm.out pc default",
+   "old": "def LogTerm.out (t : LogTerm) : ℚ × PCert := (t.a, t.pc)",
+   "new": "def LogTerm.out (t : LogTerm) : ℚ × PCert := (t.a, default)"
+  },
+  {
+   "name": "X9 remainder refusal as notElementary",
+   "old": "| .refused r' => if charLog inp.C c ρ c5.logs then .refused (.remainder r') else unproved",
+   "new": "| .refused r' => .notElementary c [] "
+  },
+  {
+   "name": "X10 unproved cites ρ unscaled",
+   "old": ".refused (.logPartUnproved (scaleD (denLcm ρ) ρ))",
+   "new": ".refused (.logPartUnproved (scaleD 1 ρ))"
+  }
+ ]
+}

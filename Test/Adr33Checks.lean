@@ -1,4 +1,4 @@
-import Risch
+import Risch.NumField.Irreducible
 
 /-!
 # ADR 0033, N1: `checkIrrZ` (Appendix B's `TestsN1.lean` and `TestsK.lean`, verbatim)

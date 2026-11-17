@@ -67,6 +67,7 @@ jobs:
         # ADRs 0020-0025's and 0027's controls added (lead, 2026-11-14); before, fullsuite.sh alone ran
         # 20, 22, 23, 25 and 27, and nothing ran 21 or 24. ADRs 0028-0030's added (lead, 2026-11-15).
         # ADRs 0028R, 0031, 0031R, 0032 and 0033's added (lead, 2026-11-16); before, fullsuite.sh alone ran them.
+        # ADR 0026's added with its statement file (checklist item 14; lead, 2026-11-17).
         run: |
           python3 scripts/run_selftests.py --jobs 4 scripts/test_adr7_statements.py \
             scripts/test_adr6_statements.py scripts/test_adr17_statements.py \
@@ -79,6 +80,8 @@ jobs:
             scripts/test_adr30_statements.py scripts/test_adr28R_statements.py \
             scripts/test_adr31_statements.py scripts/test_adr31R_statements.py \
             scripts/test_adr32_statements.py scripts/test_adr33_statements.py \
+            scripts/test_adr26_statements.py \
+            scripts/test_adr35_statements.py \
             scripts/test_no_pattern_kill.py \
             scripts/test_install_user_hook.py scripts/test_lemma_map_merge.sh
 

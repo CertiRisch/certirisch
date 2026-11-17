@@ -292,6 +292,14 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       a record with neither row is an ERROR. **Before every release tag**,
       run `CI_LOCAL_ROUTECHECK=always scripts/ci_local.sh <commit>` on the
       tagged commit, so that it runs whatever changed.
+    - **The routed G0-F corpus run** (lead, 2026-11-16): before any merge
+      touching `Risch/Route/` or `Risch/G0F/`, run
+      `scripts/run_route5_corpus.py` in full on the branch (no gate lock,
+      `nice -n 19`, its default 1200 s per entry), and record its result
+      line (`route5: N g0f integral of 71; {...}`) in that merge's message.
+      Why: `routecheck` re-checks only the R5 entries that finish within
+      600 s; the 7 slower `g0f` answers (929–1,199 s) are checked by this
+      run alone (ADR 0031 amendment R §8).
     - After any change to `scripts/ci_local*` or `ci.yml`, run
       `scripts/test_ci_local.sh`, `scripts/test_docs_only.sh`,
       `scripts/test_gate_merge.sh` and `scripts/test_preflight.sh`. After a
@@ -312,6 +320,11 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       Mathlib rebuild;
     - the shared checkout `/home/claude/risch` stays on `main`: never
       `git switch` there. Move refs with `git branch -f`;
+    - gates and builds run from a worktree, never from the shared
+      checkout `~/risch`. The shared checkout exists for `.lake/packages`;
+      it may lag main. The main session fast-forwards it at quiet moments
+      (no lean/lake process running from it; toolchain and lake-manifest
+      unchanged; untracked files left alone);
     - merge to `main` from a detached worktree: code through
       `scripts/ci_local/gate_merge.sh BRANCH` (rule 12), which makes one;
       documentation by hand (`git worktree add --detach ~/scratch/wt-merge
@@ -555,6 +568,12 @@ review, and include the results in the ADR:
   `check … = false`, which the kernel proves; stating a false certificate
   as `= true` fails with "stuck", not "false", so it cannot serve as a
   negative control. (Found by the number-fields spike, 2026-11-15.)
+- New test files import only the Risch modules they use (`import Risch.X.Y`),
+  never all of `Risch`: the whole library costs about 5.45 GB per Lean
+  process, against `run_tests.py`'s 6,144 MB per-job cap, where a narrow
+  import costs about 3.9–4.5 GB. Scripts that generate test files emit
+  narrow imports too. Exception: a file whose header states why it needs all
+  of Risch (e.g. `Test/Axioms.lean`). (Lead, 2026-11-17.)
 
 ## Mathematical sources
 
