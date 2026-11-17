@@ -1,8 +1,19 @@
 # ADR 0026: transcendental constants for `integral` answers (an interval layer; constants as indeterminates, with side conditions)
 
-Status: **draft v2 (2026-11-16), for a targeted re-review. Not signed off.** v2 resolves the review
-of v1 (`notes/reviews/2026-11-16-adr26.md`; section "Changes in v2"), following the lead's
-decisions on it. v1.1 recorded the lead's answers to v1's three questions and the alignment with
+**Status:** **accepted** (signed off by the lead, 2026-11-16, on draft v2.1). The lead's condition:
+"Re-run the checklist. If no statement changed beyond F1's restatement, record ADR 0026 as signed
+off by the lead, merge it (docs-only, under the lock), and build from S2-0, under its stop
+triggers."
+- **Checked:** `cmp ~/scratch/adr26/lean/Draft.lean ~/scratch/review-adr26v2/Draft.lean` (the draft
+  the re-review read) prints nothing: no definition or statement changed. F1, a follow-up, is
+  restated. The checklist was re-run on v2.1 ("Commands run").
+- **The build starts at S2-0** (the one-level KC1 spike), under stop triggers T2 and T6.
+
+v2.1 (2026-11-16) resolves the targeted re-review of v2
+(`notes/reviews/2026-11-16-adr26-v2.md`; section "Changes in v2.1"), following the lead's decisions
+on it; it changes tests, the mutation spec and text, and no definition or statement except F1's
+restatement (a follow-up). v2 resolved the review of v1 (`notes/reviews/2026-11-16-adr26.md`;
+section "Changes in v2"), following the lead's decisions on it. v1.1 recorded the lead's answers to v1's three questions and the alignment with
 ADR 0034. Nothing in `Risch/`
 is changed. Number reserved on `main` (`44f2b50`, rule 14b). Branch `adr26-constants`
 (`~/scratch/wt-spike-interval-arithmetic`). The draft is `~/scratch/adr26/lean/Draft.lean`
@@ -69,7 +80,27 @@ is refused (R-exp-1234: `√x` needs rescaling). 2 did not finish within 900 s r
 - **Plan:** S1–S4, preceded by a one-level spike on KC1 (S2-0) before S2's cap is committed. In
   total 2,600–4,700 Lean lines, timebox caps summing to 15 working days, stop triggers T1–T6.
 
+## Changes in v2.1 (the re-review of v2; the lead's decisions, 2026-11-16)
+
+The re-review (`notes/reviews/2026-11-16-adr26-v2.md`) found v2's main fix sound and one medium
+finding about tests. The lead's decisions and what v2.1 does. **No definition or statement of the
+draft changed** (`Draft.lean` is byte-identical to v2's); only F1, a follow-up, is restated.
+
+| finding | v2.1 |
+|---|---|
+| **M-1** four "required" interval mutants are visible to guards; under R2 the run answers `integral` with a false condition | The nine catching guards (the reviewer's `Probe2.lean`, seven, and `Probe4.lean`, two) are permanent tests in Appendix B, among them the run-level forgery `x + 0·log(x·K)` with `K = 1024·e^{67/16} − c ≈ −5·10⁻⁶`. R1, R2, R10 and M26 are removed from `required` and are caught. **A systematic grid guard** is added: `expI` at `y = k/4`, `|y| ≤ 32` (257 points) and `logI` at `a = k/8`, `0 < a ≤ 8` (64 points), each at precisions 0–8 and 24, against hard-coded brackets `[N/2⁸⁰, (N+1)/2⁸⁰]` computed with mpmath at 400 bits (re-checked at 600), never against `expI`/`logI` themselves; with a non-vacuity guard (at precision 24 every enclosure is finite and within 2⁻¹⁰ relative). On its own (tests = the helpers + the grid), the grid catches R1, R2, R10 and M26, and M25 survives. M25's reason now reads "not found by a grid search" |
+| **L-1** V5, V6, R4 are semantically equivalent | Listed as `equivalent`, each with its invariant. The explicit checks stay (they make the soundness proofs local, v1's L-1) |
+| **L-2** F1 is pointwise | F1 restated interval-wise (Follow-ups): all conditions hold at every point of `I` ⇒ `e.Defined` in the real model on `I` |
+| **N-1** the witness chooses the interval and the branch | Decision 10 says so. S4's corpus record and the README state answers as "`e = G′` wherever `G`'s conditions hold, including the certified interval around `x₀`", with `x₀` and `p`; the corpus runner (`Prelude.lean`) prints exactly that |
+| **N-2** "or only off `ℚ`" is vacuous | Dropped from decision 10 |
+| **N-3** S2-0's scope | S2-0 names the partial `ψ` on fractions, a constant step and a rewrite step |
+
+Harness after v2.1: 42 caught, 2 required (M25, R7), 3 equivalent (R4, V5, V6), 0 unexplained (the
+lead expected "42 caught, 5 required" before L-1 moved three of the five to `equivalent`). Section 8.
+
 ## Changes in v2 (the review of v1; the lead's decisions, 2026-11-16)
+
+(Kept as the record of v2. v2.1 changed the mutation classification: see "Changes in v2.1".)
 
 The review (`notes/reviews/2026-11-16-adr26.md`, copied verbatim with its provenance check) found
 no false statement and no way to get a false `integral`. Its findings and their resolutions, as
@@ -217,8 +248,14 @@ reading does not depend on `x`.
     neighbourhood (`evalIAt_mem`, `nearI_mem`, `checkRealAt_sound`), with no continuity argument.
     So the answer's hypotheses are jointly satisfiable on a real interval (KC8), and after S7 the
     answer is non-vacuous in the real model. KC6 remains the formal model's non-vacuity. A
-    condition that holds only at isolated points, or only off `ℚ`, is refused. That is a
-    completeness loss with no corpus case.
+    condition that holds only at isolated points is refused. That is a completeness loss with no
+    corpus case. (v2.1, re-review N-2: "or only off `ℚ`" is dropped; every condition is `≠ 0` or
+    `> 0` of a function continuous on its domain, so where it holds is open and meets `ℚ`.)
+    **What "non-vacuous" gives (re-review N-1):** the witness chooses the interval and the branch.
+    The claim holds on some interval of radius `≥ 2^{−160}` around the producer's `x₀`, on the
+    branch the producer chose (`∫ 1/x = log(−x)` at `x₀ = −3` is about `x < 0`; a radius below
+    `2^{−50}` is possible). So answers are recorded as "`e = G′` wherever `G`'s conditions hold,
+    including the certified interval around `x₀`", with `x₀` and `p` (decision of the lead; S4).
 
 ## Definitions for sign-off (Lean text: Appendix A)
 
@@ -297,31 +334,32 @@ JSON tree (`corpus/explog_excluded.json`). `G` is Rubi's antiderivative put thro
 stops the run (v2, N-1). `x₀` is the producer's untrusted guess: the first of `2, 3, 5/2, …` where
 both trees read finitely as floats. It was `2` for every entry.
 
-**v2: correctness runs.** Per rule 12 they take no gate lock, and they ran at `nice 19`, four at a
-time, with a 900 s limit (`~/scratch/adr26/v2runs/run1.sh`, summary in `v2runs/summary.txt`). The
+**v2.1: correctness runs** (re-run for v2.1, whose runner prints the answer's statement, re-review N-1). Per rule 12 they take no gate lock, and they ran at `nice 19`, four at a
+time, with a 900 s limit (`~/scratch/adr26/v2runs/run1.sh`, summary in `v2runs/summary.txt`; v2's runs kept in `v2runs-v2/`). The
 times cover the whole file (import, draft, run), interpreted on a shared machine, and are not
-measurements. v1's runs, one per lock hold, gave the same answers (`~/scratch/adr26/final/`).
+measurements. v2's runs and v1's runs (one per lock hold) gave the same answers (`~/scratch/adr26/final/`).
 
-| entry | integrand | answer (v2) | side conditions (realOnly / structural / openC / fromE) | time, peak memory |
+| entry | integrand | answer (v2.1) | side conditions (realOnly / structural / openC / fromE) | time, peak memory |
 |---|---|---|---|---|
-| R-exp-1233 | `3^{x²+1}·x` | **integral** (24 bits, `x₀ = 2`) | 0 / 1 / 0 / 2 | 6.5 s, 3.33 GB |
-| R-exp-1235 | `2^{1/x}/x²` | **integral** (24, 2) | 0 / 1 / 0 / 3 | 7.1 s, 3.31 GB |
-| R-exp-1236 | `2ˣ + 2⁻ˣ` | **integral** (24, 2) | 0 / 2 / 0 / 2 | 12.4 s, 3.49 GB |
-| R-exp-843 | `1/(2 + 3⁻ˣ + 3ˣ)` | **integral** (24, 2) | 0 / 1 / 0 / 2 | 13.6 s, 3.48 GB |
-| R-exp-1214 | `(1 + 4ˣ)/(1 + 2ˣ)` | **integral** (24, 2) | 0 / 1 / 1 / 2 | 248.2 s, 3.49 GB |
-| R-exp-1215 | `(1 + 4ˣ)/(1 + 2⁻ˣ)` | **integral** (24, 2) | 0 / 1 / 3 / 1 | 276.2 s, 3.50 GB |
-| R-log-475 | `2^{log x}` | **integral** (24, 2; real-only `1 + log 2 ≠ 0`, open `x ∈ P`) | 1 / 0 / 1 / 2 | 350.6 s, 3.50 GB |
-| R-log-485 | `2^{log(7x − 8)}` | **integral** (24, 2; real-only `7·log 2 + 7 ≠ 0`, open `7x − 8 ∈ P`) | 1 / 0 / 1 / 2 | 351.6 s, 3.48 GB |
-| R-exp-1234 | `2^{√x}/√x` | refused: a report on `e + G` (`√x = exp(½ log x)`, rescaling) | 0 / 1 / 1 / 3 | 158.1 s, 3.35 GB |
+| R-exp-1233 | `3^{x²+1}·x` | **integral** (24 bits, `x₀ = 2`) | 0 / 1 / 0 / 2 | 5.7 s, 3.34 GB |
+| R-exp-1235 | `2^{1/x}/x²` | **integral** (24, 2) | 0 / 1 / 0 / 3 | 6.1 s, 3.50 GB |
+| R-exp-1236 | `2ˣ + 2⁻ˣ` | **integral** (24, 2) | 0 / 2 / 0 / 2 | 10.7 s, 3.51 GB |
+| R-exp-843 | `1/(2 + 3⁻ˣ + 3ˣ)` | **integral** (24, 2) | 0 / 1 / 0 / 2 | 11.8 s, 3.51 GB |
+| R-exp-1214 | `(1 + 4ˣ)/(1 + 2ˣ)` | **integral** (24, 2) | 0 / 1 / 1 / 2 | 228.9 s, 3.34 GB |
+| R-exp-1215 | `(1 + 4ˣ)/(1 + 2⁻ˣ)` | **integral** (24, 2) | 0 / 1 / 3 / 1 | 254.8 s, 3.34 GB |
+| R-log-475 | `2^{log x}` | **integral** (24, 2; real-only `1 + log 2 ≠ 0`, open `x ∈ P`) | 1 / 0 / 1 / 2 | 327.0 s, 3.51 GB |
+| R-log-485 | `2^{log(7x − 8)}` | **integral** (24, 2; real-only `7·log 2 + 7 ≠ 0`, open `7x − 8 ∈ P`) | 1 / 0 / 1 / 2 | 334.5 s, 3.52 GB |
+| R-exp-1234 | `2^{√x}/√x` | refused: a report on `e + G` (`√x = exp(½ log x)`, rescaling) | 0 / 1 / 1 / 3 | 143.2 s, 3.51 GB |
 | R-exp-1063 | `eˣ − x^e` | **over 900 s** (v1: also over 3600 s in a run outside the lock) | — | — |
 | R-exp-1239 | `10^{√x}/√x` | **over 900 s** (expected a refusal, like R-exp-1234) | — | — |
 
-- **Reach: 8 `integral` of 11, the same as v1.** The sample-point check refuses none of them: every
+- **Reach: 8 `integral` of 11, the same as v2 and v1.** The sample-point check refuses none of them: every
   condition of `e` and `G` is certified at 24 bits near `x₀ = 2`. The spike predicted 9 (all but
   the two `√x` entries). The difference is R-exp-1063, which is undetermined rather than refused.
   Its time goes to ADR 0008's `decide` (`spanQ`): in a profiled run, one step at level 4 took 41 s,
   and the next had not finished 13 minutes later, when the run stopped. A compiled runner (S4) is
   the remedy; ADR 0008's own compiled builder takes at most 21.6 s on the exp/log corpus.
+- **What each `integral` line says** (re-review N-1): the runner prints, e.g., `R-exp-1233: integral: e = G′ wherever G's conditions hold, including the certified interval around x₀ = 2 (radius 2^-24, prec 24)`.
 - **The runner fails closed** (N-1): `N1-control.lean`, the same prelude on an unknown function,
   stops with `parse error: unsupported function nosuchfn` and exit 1.
 - **No expected answer changes** (rule 14). These entries have no recorded answer (they were
@@ -338,10 +376,10 @@ measurements. v1's runs, one per lock hold, gave the same answers (`~/scratch/ad
 | stage | content | Lean lines (est.) | timebox cap |
 |---|---|---|---|
 | S1 | `Risch/Interval/`: I1–I9 and I-a–I-h″ proved; `Test/IntervalChecks.lean` (Appendix B's part I) | 800–1,300 | 4 days |
-| **S2-0** | **a one-level spike on KC1** (v2; review §1), before S2's cap is committed: one `log` step and one `exp` step over `ℚ(x)`, `A₁ ⊆ RatFunc (Lvl 0)` the fractions with `ψ`-nonzero denominators, `ψ₁` well defined, `D`-closed, compatible with the derivations, in scratch. Its report gives the line count and the obstacles, and sets S2's cap (or triggers T2) | 200–400 (scratch) | 1 day |
+| **S2-0** | **a one-level spike on KC1** (v2; review §1), before S2's cap is committed: one `log` step and one `exp` step over `ℚ(x)`, `A₁ ⊆ RatFunc (Lvl 0)` the fractions with `ψ`-nonzero denominators, `ψ₁` well defined, `D`-closed, compatible with the derivations, in scratch. **Its scope must include KC1's new parts** (v2.1, re-review N-3): the partial `ψ` on fractions with `ψ`-nonzero denominators; **a constant step** (`t′ = 0`, `ψ(t) = Lg 2` with nothing assumed about `Lg 2`); and **a rewrite step** (the exactness of a `rw` step: `E_add`, `Lg_mul` on `P`-elements). Two non-constant steps without a rewrite do not test these, and T6's projection must cover them. Its report gives the line count and the obstacles, and sets S2's cap (or triggers T2) | 200–400 (scratch) | 1 day |
 | S2 | `Risch/Const/Spec.lean`: KC1 (the levelwise specialization) | 900–1,600 | 5 days (confirmed or revised after S2-0) |
 | S3 | `Risch/Const/`: C1–C9 as library files; KC2–KC8 proved (KC2 as one lemma per rule, the v1.1 decision 2); `Test/ConstChecks.lean` | 700–1,300 | 3 days |
-| S4 | the producer (`scripts/const_frontend.py`), the corpus record (`corpus/CONST_RESULTS.md`) through the run, README, lemma map | 200–500 | 2 days |
+| S4 | the producer (`scripts/const_frontend.py`), the corpus record (`corpus/CONST_RESULTS.md`) through the run, README, lemma map. The record and the README state each answer as "`e = G′` wherever `G`'s conditions hold, including the certified interval around `x₀`", with `x₀` and `p` printed (re-review N-1; the runner prints them) | 200–500 | 2 days |
 
 Total 2,600–4,700 library lines (S2-0's scratch lines not counted), caps summing to 15 working
 days. Estimates are judgements, not
@@ -380,6 +418,13 @@ would make the claim vacuous; KC6 excludes that (the formal model). **A `G` whos
 in `ℝ`** (v1's gap: reviews M-1, M-2) is excluded by KC8. Every condition of `e` and `G` is certified
 on a real interval around the witness `x₀`, whatever its class, so the classes, which are
 syntactic, cannot hide a condition from the check.
+
+**Rule 9c as amended on `main` (lead, 2026-11-16; checked for v2.1).** *Dependence on checked
+answers:* `integrateC` receives no oracle answers; the only choice it receives is the witness `x₀`
+(and `G`), and KC8 states it (`x₀` and `p` are in the statement, and decision 10 says what the
+choice can do: re-review N-1). *Invariance of completeness statements:* ADR 0026 states no
+completeness, totality or `unknown`-iff claim (refusals claim nothing), so neither form (a) nor
+(a′) is needed.
 
 ### 2. Degenerate settings (machine-checked: Appendix B)
 
@@ -442,7 +487,8 @@ at `x₀ = 2` of all its conditions, among them the real-only `1 + log 2 ≠ 0` 
 `x ∈ P`. R-exp-1236 (`∫ 2ˣ + 2⁻ˣ`) flows through structural conditions only.
 
 The README has no claim about constants beyond "reported, never answered wrongly" (S4 updates it,
-checked against KC3, KC4 and the record).
+checked against KC3, KC4, KC8 and the record, and states answers as "`e = G′` wherever `G`'s
+conditions hold, including the certified interval around `x₀`", with `x₀` and `p`: re-review N-1).
 
 ### 6. Stand-ins
 
@@ -469,7 +515,7 @@ is their purpose. The proofs are `sorry` (the draft).
 | a builder report on `e + G` caused by `G` | an answer about a sub-problem `G` chose | `integrateC_sound` (refusals claim nothing) |
 | the precision chosen by an input | a cherry-picked certificate | `checkRealAt_sound`, `checkReal_sound`, `integrateC_real` (each holds at every precision; `precs` is a constant) |
 
-`python3 scripts/check_failure_sites.py ~/scratch/adr26/adr-main.md --section "7. Failure-site table" --draft ~/scratch/adr26/lean/Draft.lean` (v2; on this text before assembly; the rows are unchanged by assembly):
+`python3 scripts/check_failure_sites.py ~/scratch/adr26/adr-main.md --section "7. Failure-site table" --draft ~/scratch/adr26/lean/Draft.lean` (v2.1; on this text before assembly; the rows are unchanged by assembly):
 
 ```
 ok   row a constant step read through a field embedding: walkC_sound
@@ -499,11 +545,11 @@ exit=1
 
 ### 8. Mutation table (the shared harness)
 
-`python3 scripts/mutate_common.py ~/scratch/adr26/mutants.json` (spec: Appendix C; draft and tests as Appendices A and B; proved helper `ratI_mem`, `sorry`'d by the harness).
+`python3 scripts/mutate_common.py ~/scratch/adr26/mutants.json` (spec: Appendix C; draft and tests as Appendices A and B; proved helper `ratI_mem`, `sorry`'d by the harness; v2.1).
 
 ```
 BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors
-summary: 38 caught, 0 equivalent, 9 required by a statement, 0 unexplained survivors []
+summary: 42 caught, 3 equivalent, 2 required by a statement, 0 unexplained survivors []
 exit=0
 ```
 
@@ -531,58 +577,54 @@ exit=0
 | M20 | decideC: a constant exp is always a new step | 3 | caught | completeness only (C3 untrusted, M-4: answer vs refusal) |
 | M21 | decideC: no exp remainder | 1 | caught | completeness only (C3 untrusted, M-4: answer vs refusal) |
 | M22 | decideC: no log remainder | 1 | caught | completeness only (C3 untrusted, M-4: answer vs refusal) |
-| M23 | checkRealAt: logArg needs only nonzero | 9 | caught | I-h (`log` argument positive, not just nonzero) |
+| M23 | checkRealAt: logArg needs only nonzero | 10 | caught | I-h (`log` argument positive, not just nonzero) |
 | M24 | precs: one coarse precision | 2 | caught | C7 (completeness: 64-bit certificates) |
 | M25 | expPt: Taylor remainder dropped (upper) | 0 | survives: **required** by `expI_mem` | I-c (`required`) |
-| M26 | logLoPt: lower bound read from exp's lower bound | 0 | survives: **required** by `logI_mem` | I-d (`required`) |
-| M27 | checkRealAt: expArg refused | 8 | caught | I-h (completeness) |
+| M26 | logLoPt: lower bound read from exp's lower bound | 2 | caught | I-d (re-review guard; the grid) |
+| M27 | checkRealAt: expArg refused | 9 | caught | I-h (completeness) |
 | M28 | buildC: ADR 0008's visitOrder (no constant logs first) | 3 | caught | completeness only (C3 untrusted, M-4: answer vs refusal) |
 | M29 | visitOrderC: tallest constant log first | 4 | caught | completeness only (C3 untrusted, M-4: answer vs refusal) |
 | M30 | visitOrderC: no exp reordering | 1 | caught | completeness only (C3 untrusted, M-4: answer vs refusal) |
-| R1 | logHiPt: upper bound read from exp's upper bound | 0 | survives: **required** by `logI_mem` | I-d (`required`) |
-| R2 | expPt: squaring rounds the lower bound up | 0 | survives: **required** by `expI_mem` | I-c (`required`) |
+| R1 | logHiPt: upper bound read from exp's upper bound | 3 | caught | I-d (re-review guards; the grid) |
+| R2 | expPt: squaring rounds the lower bound up | 5 | caught | I-c, I-h, KC8 (re-review guards, run level; the grid) |
 | R3 | invI: rounds inward | 1 | caught | I-b (review probe guard) |
-| R4 | sqrtI: upper bound not verified | 0 | survives: **required** by `sqrtI_mem` | I-e (`required`) |
+| R4 | sqrtI: upper bound not verified | 0 | survives: **equivalent** | invariant (re-review L-1; spec) |
 | R5 | piI: upper bound below pi | 1 | caught | I-f (review probe guard) |
 | R7 | famOK: no independence of the non-constant w | 0 | survives: **required** by `integrateC_nonvacuous` | KC6 (`required`) |
-| R10 | halvings: |z| up to 2 | 0 | survives: **required** by `expI_mem` | I-c (`required`) |
+| R10 | halvings: |z| up to 2 | 3 | caught | I-c (re-review guards; the grid) |
 | R11 | expI: lower bound 1 when unbounded below | 1 | caught | I-c (review probe guard) |
-| R13 | dUp: no step (rounds down) | 1 | caught | I-a, I-c (review probe guard) |
-| V1 | integrateC: only the real-only conditions checked at the sample point (v1) | 11 | caught (1 other error: `integrateC`'s `hsample` proof) | KC8 (M-1: the `0·x` forgery) |
+| R13 | dUp: no step (rounds down) | 6 | caught | I-a, I-c (review probe guard) |
+| V1 | integrateC: only the real-only conditions checked at the sample point (v1) | 12 | caught (1 other error: `integrateC`'s `hsample` proof) | KC8 (M-1: the `0·x` forgery) |
 | V2 | integrateC: e's own conditions not checked | 1 | caught (1 other error: `integrateC`'s `hsample` proof) | KC8 (M-2: `e`'s conditions) |
 | V3 | nearI: the point only (no neighbourhood) | 1 | caught | I-g″, KC8 (tight points) |
-| V4 | evalIAt: x read as unbounded (X ignored) | 9 | caught | I-g, KC8 |
-| V5 | expPt: no positivity check before squaring (L-1) | 0 | survives: **required** by `expI_mem` | I-c (`required`) |
-| V6 | sqrtI: no 0 ≤ u check (L-1) | 0 | survives: **required** by `sqrtI_mem` | I-e (`required`) |
+| V4 | evalIAt: x read as unbounded (X ignored) | 10 | caught | I-g, KC8 |
+| V5 | expPt: no positivity check before squaring (L-1) | 0 | survives: **equivalent** | invariant (re-review L-1; spec) |
+| V6 | sqrtI: no 0 ≤ u check (L-1) | 0 | survives: **equivalent** | invariant (re-review L-1; spec) |
 | V7 | nzB: inverse needs a structural argument (v1; N-2) | 1 | caught | C4 completeness (N-2: `inv` defined ⟹ nonzero) |
 | V8 | nearI: radius 1 (a neighbourhood wider than the schedule's) | 4 | caught | I-g″, KC8 (tight points) |
 
-**38 of 47 caught; 9 required by a statement, 0 equivalent, 0 unexplained; exit 0.** V1 and V2
-also break `integrateC`'s proof of `hsample` (one non-`#guard` error each); the harness counts only
-`#guard` failures, and both are caught by guards (V1 by the `0·x` forgery and 10 others, V2 by
-`eNeg = 1 + 0·log(−x)`).
+**42 of 47 caught; 2 required by a statement, 3 equivalent, 0 unexplained; exit 0.** V1 and V2 also
+break `integrateC`'s proof of `hsample` (one non-`#guard` error each); the harness counts only
+`#guard` failures, and both are caught by guards.
 
-**Review M-3's mutants.** R3, R5, R11 and R13 are caught by the reviewer's four probe guards, now
-in Appendix B (`ratI (1/3)`'s upper end `≥ 1/3`; `invI [3,3] ∋ 1/3`; `piI 80`'s upper end `≥` the
-20-digit lower bound; `expI` on `(−∞, 0]` has a lower end `≤ 10⁻⁹`). **The five required mutants**
-of the review, with their statements:
+**v2.1 (the re-review's M-1 and L-1).**
+- **R1, R2, R10 and M26 are caught** (v2 listed them as `required`, with reasons the re-review
+  refuted by machine-checked guards). They are caught by the re-review's nine guards and, on its
+  own, by the systematic grid guard (the `gridonly.json` run under "Commands run"). R2 is the
+  serious one: under it `integrateC` answered `integral` for `x + 0·log(x·K)`, `K ≈ −5·10⁻⁶`.
+- **The two required mutants:**
 
-| mutant | change | required by | why no guard sees it |
-|---|---|---|---|
-| R1 | `logHiPt` keeps `u` on `exp`'s *upper* bound (M26's mirror) | `logI_mem` (I-d) | the choice of bound matters only within one enclosure width of the bisection boundary |
-| R2 | `expPt`'s squaring rounds the lower bound *up* | `expI_mem` (I-c) | a shift of at most `2^{−(prec+8)}` per squaring, inside every enclosure a guard reads |
-| R4 | `sqrtI`'s upper end not verified (`b ≤ u·u` dropped) | `sqrtI_mem` (I-e) | the bisection's start is above `√b` for every input; `sqrtI` is not reachable from `Expr` |
-| R7 | `famOK` without independence of the non-constant `w` | `integrateC_nonvacuous` (KC6) | `buildC` never produces two dependent non-constant steps (it rewrites `exp(2x)` as `(exp x)²`, `log(x²)` as `2·log x`) |
-| R10 | `halvings` without `+2` (`|z|` up to 2; `Real.exp_bound` needs `|z| ≤ 1`) | `expI_mem` (I-c) | with `prec/2 + 8` Taylor terms the true error stays below the rounding step |
+  | mutant | change | required by | reason |
+  |---|---|---|---|
+  | M25 | `expPt`'s upper bound without the Taylor remainder | `expI_mem` (I-c) | `expI_mem`'s proof needs `exp z ≤ s + r` before the outward rounding. **Not found by a grid search** (the re-review's, about 18,000 points × 12 precisions, and the grid guard's); not shown invisible |
+  | R7 | `famOK` without independence of the non-constant `w` | `integrateC_nonvacuous` (KC6) | `buildC` never produces two dependent non-constant steps (`exp(2x)` and `log(x²)` become rewrites, `exp(x/2)` after `exp x` a rescaling refusal), so only a hand-built state reaches the check |
 
-The other four required mutants: M25 (`expI_mem`) and M26 (`logI_mem`), as in v1, and V5
-(`expI_mem`) and V6 (`sqrtI_mem`), the two explicit checks added for review L-1: the Taylor
-lower bound at `|z| ≤ 1/2` is always positive and the bisection keeps `u ≥ 0`, so only the proofs
-use them (which is the point of L-1: no invariant needed). Each of the nine is a debt (harness
-rule 7): at S1, remove the conjunct, confirm that the named statement no longer proves, and record
-it. The full reasons are in the spec (Appendix C, `required`).
-
-v2's own mutants: V1–V4 and V8 (the sample-point check and `nearI`) and V7 (N-2) are caught.
+- **The three equivalent mutants** (re-review L-1): V5 (`expPt` without `0 < lh.1`), V6 (`sqrtI`
+  without `0 ≤ u`) and R4 (`sqrtI` without `b ≤ u²`) change no output on any input, by the
+  invariants in the spec. The checks stay in the definitions because they make the soundness proofs
+  local (v1's review L-1).
+- Each required mutant is a debt (harness rule 7): at S1 (M25) and S3 (R7), remove the conjunct,
+  confirm that the named statement no longer proves, and record it.
 
 ### 9. Corpus reach
 
@@ -624,12 +666,35 @@ Each control fails for a reason tied to what it tests:
 | the mutation harness's mutants | each caught one is caught by a `#guard` failure, not by an error (harness rule 4) |
 | `N1-control.lean` (the runner fails closed) | the same runner on the 11 entries prints answers. The control's only difference is an unknown function name |
 | the failure-site negative control | a copy with one cited name made undeclared |
+| the grid guard (v2.1) | its references are computed outside the draft (mpmath, 400 bits, re-checked at 600); on its own it catches R1, R2, R10 and M26 (a harness run with tests = the helpers and the grid only); and the `tight` guards show every grid enclosure at precision 24 is finite and narrow, so `okRef` is not passed by unbounded intervals |
+| the nine re-review guards (v2.1) | each fails under the mutant it was found for (re-review M-1's harness run; v2.1's harness: R1, R2, R10, M26 caught). The run-level one and its `checkReal` guard have an honest neighbour (guards `K26p`): the constant moved by `1/16` is positive, is certified, and the same `G` shape answers `integral` |
+
+### 13. Implementations of a level's questions (CLAUDE.md item 13, on `main` since 2026-11-16)
+
+Not applicable: `integrateC` implements no level's questions of ADR 0034's specification layer. It
+answers `integral` or refuses, never `no`/`.no`, and no producer determines a negative answer. It
+makes no completeness, `unknown`-iff or never-`unknown` claim. If a later stage wires constants
+into ADR 0034's `Problems` (GAP-6, section "Alignment with ADR 0034"), that stage ADR owes
+`ImplSound` (and `ImplDecides` for any completeness claim).
+
+### 14. Statement check in ci.yml (CLAUDE.md item 14, on `main` since 2026-11-16)
+
+No statement check exists yet (the draft is outside `Risch/`). S3, which lands KC2–KC8 in
+`Risch/Const/`, adds `Test/Adr26Statements.lean` with its negative-control script to
+`fullsuite.sh` and to `ci.yml`'s trust-base self-tests step in the same merge.
 
 ## Follow-ups
 
-- **F1 (S7, the real model).** Show that `Cond.Holds` in the real model at `x = r` is
-  `Cond.RealHoldsAt r` (for closed conditions, `Cond.RealHolds`). Then KC4 discharges the real-only
-  hypotheses, and KC8 gives a real interval where every hypothesis of an `integral` answer holds.
+- **F1 (S7, the real model; restated interval-wise in v2.1, re-review L-2).** In D2's real model
+  on an open interval `I` (the fraction field of the real-analytic functions on `I`; `A` = no pole
+  on `I`, `P` = positive on `I`, `nonzero` = nonzero as an element), none of the conditions is a
+  pointwise property, and `expArg a` reads `True` pointwise. The link is collective: **if every
+  condition of `e` holds in the real reading (`Cond.RealHoldsAt r`) at every `r ∈ I`, then
+  `e.Defined` in the real model on `I`, and each of those conditions' `Holds` there** (likewise for
+  `G`). KC8 supplies exactly this hypothesis for `I = (x₀ − 2^{−p}, x₀ + 2^{−p})`, so F1 makes every
+  hypothesis of an `integral` answer hold on that interval. (v2 stated F1 pointwise, "`Cond.Holds`
+  at `x = r` is `Cond.RealHoldsAt r`", which is false for `expArg` taken alone; S7 must not set out
+  to prove it.) For closed conditions KC4 still gives `Cond.RealHolds`.
 - **F2 (`π` and `√`).** A `π` leaf (a change to ADR 0008's D1, or an `ExprC` beside it) with a
   constant-parameter meaning, and rescaling for `√` of constants; brings the 5 `π` rational
   integrands.
@@ -699,22 +764,24 @@ Nothing here is cited by an `unknown`: `integrateC` answers `integral` or refuse
 `PessFaithful` and `OkComplete` (ADR 0034 §6.3) have no class to apply to in this ADR. They fall
 due with F3.
 
-## Commands run (v2, 2026-11-16)
+## Commands run (v2.1, 2026-11-16)
 
-All from `~/scratch/wt-spike-interval-arithmetic` at `81aa7b8` (`fda3591` with `origin/main` merged;
-nothing in `Risch/` changed), plus this ADR. v2 runs take no gate lock (rule 12: correctness and
-corpus runs); their times are not measurements.
+All from `~/scratch/wt-spike-interval-arithmetic` at `b2a7c24` (v2) plus this ADR; nothing in `Risch/`
+changed. Runs take no gate lock (rule 12: correctness and corpus runs); their times are not
+measurements. v2.1 changes tests, the spec, the runner's printing and text only.
 
 | command | result |
 |---|---|
+| `cmp ~/scratch/adr26/lean/Draft.lean ~/scratch/review-adr26v2/Draft.lean` | no output: the draft is the one the re-review read (no definition or statement changed) |
 | `lake env lean ~/scratch/adr26/lean/Draft.lean` | compiles; only `declaration uses 'sorry'` warnings (19 theorems; `ratI_mem` proved) |
-| `lake env lean ~/scratch/adr26/lean/_tests.lean` (Draft + Tests) | 90 `#guard`s pass, no other output; 41.5 s, 3.47 GB (`/usr/bin/time`, `nice`) |
-| `python3 scripts/mutate_common.py ~/scratch/adr26/mutants.json` (at `nice 10`) | first run: 38 caught, 2 required, 7 unexplained (R1, R2, R4, R7, R10, V5, V6), exit 1 (`mutate5.out`); then the seven listed as `required` with their statements (none can be seen by a guard; reasons in the spec): 38 caught, 9 required, 0 equivalent, 0 unexplained; exit 0 (`mutate6.out`) |
+| `lake env lean ~/scratch/adr26/lean/_tests.lean` (Draft + Tests) | 105 `#guard`s pass, no other output; 46.8 s, 3.53 GB (`/usr/bin/time`, `nice`) |
+| `python3 scripts/mutate_common.py ~/scratch/adr26/mutants.json` (at `nice 10`) | BASE clean; 42 caught, 3 equivalent (R4, V5, V6), 2 required (M25, R7), 0 unexplained; exit 0 (`mutate7.out`) |
+| `python3 scripts/mutate_common.py ~/scratch/adr26/grid/gridonly.json` (tests = Appendix B's helpers + the grid guard only; R1, R2, R10, M26, M25; nothing declared) | BASE clean; R1, R2, R10, M26 caught (1 failure each); M25 survives; exit 1 (as intended: shows the grid alone catches the four) |
+| `~/venvs/risch/bin/python -I ~/scratch/adr26/grid/gen_grid.py` | the grid guard's references (mpmath 400 bits; asserted equal at 600 bits): 257 + 64 points |
 | `python3 scripts/check_failure_sites.py … --section "7. Failure-site table" --draft …/Draft.lean` | 14 rows pass, exit 0; negative control exit 1 |
-| `~/venvs/risch/bin/python -I ~/scratch/adr26/producer.py <11 ids>` | 11 entry files with `x₀` (`~/scratch/adr26/v2runs/`); `x₀ = 2` for all 11 |
-| `~/scratch/adr26/v2runs/run1.sh <id>` (×11 and the N-1 control; no lock, `nice 19`, 900 s) | the corpus table above (`~/scratch/adr26/v2runs/summary.txt`); N-1 control (`nosuchfn`): `parse error: unsupported function nosuchfn`, exit 1 |
-| `python3 ~/scratch/adr26/prov/prov26.py` (review note provenance) | REPORT.md equals the replay of the reviewer's `Write` and `Edit`; recorded in `notes/reviews/2026-11-16-adr26.md` |
-| `python3 scripts/check_failure_sites.py` on v1.1's text (before v2) | 13 rows, exit 0 (v1.1, `fda3591`) |
+| `~/venvs/risch/bin/python -I ~/scratch/adr26/producer.py <11 ids>`, then `run1.sh` ×11 and the N-1 control (no lock, `nice 19`, 900 s, four at a time) | the corpus table above (`~/scratch/adr26/v2runs/summary.txt`); N-1 control: `parse error: unsupported function nosuchfn`, exit 1 |
+| `python3 -I ~/scratch/adr26/prov2/prov26v2.py <reviewer transcript>` | REPORT.md equals the replay of the reviewer's writes; recorded in `notes/reviews/2026-11-16-adr26-v2.md` |
+| v2 (`b2a7c24`), for the record | 90 guards; harness 38 caught, 9 required, exit 0; failure-site 14 rows, exit 0 |
 
 
 ## Appendix A: the Lean draft (`~/scratch/adr26/lean/Draft.lean`, verbatim)
@@ -1687,6 +1754,53 @@ def eNeg : Expr := .add (q 1) (.mul (q 0) (.log (.neg .x)))
 #guard structOK (.nonzero (.inv (.add (q 1) (lg 2)))) && structOK (.nonzero (.zpow (.add (q 1) (lg 2)) (-2)))
 #guard !structOK (.nonzero (.zpow (.add (q 1) (lg 2)) 2)) && !structOK (.nonzero (.zpow (q 0) 3))
 
+
+-- re-review (v2) M-1: the nine guards that catch R1, R2, R10 and M26 (the reviewer's `Probe2.lean`,
+-- seven, and `Probe4.lean`, two; permanent tests, rule 9b). Reference values from the review.
+-- R2 (the squared lower bound rounded up), at the run's precision 24: exp(67/16) ≈ 65.8579401324037
+#guard le? (lo (expI 24 (ratI (67 / 16) 4))) 65.8579401325
+-- R2 at precision 0: exp(103/64) ≈ 4.99968544772
+#guard le? (lo (expI 0 (ratI (103 / 64) 6))) 4.9997
+-- R10 (no +2 in halvings): exp(115/8) ≈ 1749778.9086, exp(121/4) ≈ 1.37217049774649e13
+#guard ge? (hi (expI 3 (ratI (115 / 8) 3))) 1749778
+#guard ge? (hi (expI 1 (ratI (121 / 4) 2))) 13721704977464
+-- M26 (logLoPt reads exp's lower bound): log 20 ≈ 2.99573227355
+#guard le? (lo (logI 0 (ratI 20 0))) 2.9958
+-- R1 (logHiPt reads exp's upper bound): log(81/4) ≈ 3.00815479355, log(87/32) ≈ 1.00017221585
+#guard ge? (hi (logI 0 (ratI (81 / 4) 2))) 3.0081
+#guard ge? (hi (logI 0 (ratI (87 / 32) 5))) 1.0001
+-- R2 reaches the checker and the run: `K = 1024·exp(67/16) − c < 0` (≈ −5.04·10⁻⁶; `c` a 24-bit
+-- dyadic) must not be certified positive, and `x + 0·log(x·K)` is refused at `x₀ = 2`
+def K26 : Expr := sub (.mul (q 1024) (ex (67 / 16))) (q (1131430796287 / 16777216))
+#guard !checkReal 24 (.logArg K26)
+#guard kind (integrateC (q 1) (.add .x (.mul (q 0) (.log (.mul .x K26)))) 2) ==
+  "refused: a side condition is not certified at the sample point at any precision"
+-- its honest neighbour (rule 12): the constant moved by 1/16 is positive, and the same shape answers
+def K26p : Expr := sub (.mul (q 1024) (ex (67 / 16))) (q (1131430796287 / 16777216 - 1 / 16))
+#guard checkReal 24 (.logArg K26p)
+#guard kind (integrateC (q 1) (.add .x (.mul (q 0) (.log (.mul .x K26p)))) 2) == "integral"
+
+-- review v2 M-1: the systematic grid guard (generated by ~/scratch/adr26/grid/gen_grid.py).
+-- Reference brackets `exp y, log a ∈ [N/2⁸⁰, (N+1)/2⁸⁰]`, computed with mpmath at 400 bits and
+-- re-checked at 600 (never with the draft's own `expI`/`logI`: a mutant would change both sides).
+-- Points: `y = k/4`, `|y| ≤ 32`; `a = k/8`, `0 < a ≤ 8`. Precisions 0–8 and 24.
+def gridPrecs : List ℕ := [0, 1, 2, 3, 4, 5, 6, 7, 8, 24]
+/-- `(k, N)`: `exp (k/4) ∈ [N/2⁸⁰, (N+1)/2⁸⁰]`. -/
+def expGrid : List (Int × Int) := [(-128, 15310036716), (-127, 19658476273), (-126, 25241983189), (-125, 32411347982), (-124, 41616994598), (-123, 53437278830), (-122, 68614824217), (-121, 88103178256), (-120, 113126720172), (-119, 145257584008), (-118, 186514429832), (-117, 239489268484), (-116, 307510307758), (-115, 394851051054), (-114, 506998785360), (-113, 650999326632), (-112, 835899681642), (-111, 1073316437030), (-110, 1378165585295), (-109, 1769599639923), (-108, 2272210915023), (-107, 2917576566965), (-106, 3746242467116), (-105, 4810270544852), (-104, 6176509640735), (-103, 7930795365121), (-102, 10183342823365), (-101, 13075671012045), (-100, 16789493919713), (-99, 21558136926236), (-98, 27681195749722), (-97, 35543358906952), (-96, 45638576230981), (-95, 58601091862020), (-94, 75245291396487), (-93, 96616866639165), (-92, 124058512445418), (-91, 159294283136390), (-90, 204537908280178), (-89, 262631872907895), (-88, 337226000046042), (-87, 433006755227059), (-86, 555991679309032), (-85, 713907447699697), (-84, 916675308009085), (-83, 1177034394333729), (-82, 1511342078640170), (-81, 1940601642283662), (-80, 2491781832358195), (-79, 3199511205588675), (-78, 4108253708953097), (-77, 5275102180497460), (-76, 6773365275383665), (-75, 8697173170102790), (-74, 11167391403746680), (-73, 14339214400510933), (-72, 18411915745590915), (-71, 23641367787251963), (-70, 30356117124094350), (-69, 38978025939287133), (-68, 50048775998358757), (-67, 64263900456004038), (-66, 82516481561000126), (-65, 105953259619969523), (-64, 136046678332955821), (-63, 174687392835456729), (-62, 224303052375642513), (-61, 288010820290966681), (-60, 369813213534686722), (-59, 474849565605508838), (-58, 609718911340606522), (-57, 782894579196518397), (-56, 1005256538275383560), (-55, 1290774945437125922), (-54, 1657387837165002390), (-53, 2128128108228986826), (-52, 2732570580933619816), (-51, 3508690078811954999), (-50, 4505247240474665026), (-49, 5784851965231779220), (-48, 7427896955133635526), (-47, 9537608482929072567), (-46, 12246531706497540314), (-45, 15724857977415141996), (-44, 20191117316806033468), (-43, 25925907826102939904), (-42, 33289524599419805393), (-41, 42744595695106836031), (-40, 54885147298558595979), (-39, 70473924129999770059), (-38, 90490309796643234000), (-37, 116191857742837643894), (-36, 149193298553969887403), (-35, 191567987342779803685), (-34, 245978164771844823940), (-33, 315842215517253983237), (-32, 405549432387121495036), (-31, 520735778908350719202), (-30, 668637975497010655494), (-29, 858548155100796987253), (-28, 1102397652599792555827), (-27, 1415506605235036715647), (-26, 1817546458611168409984), (-25, 2333775848867534398694), (-24, 2996627506797923450973), (-23, 3847745883074151535812), (-22, 4940603510822829248581), (-21, 6343860481673201818957), (-20, 8145678098389329364060), (-19, 10459257714488568310818), (-18, 13429952745090658575412), (-17, 17244400669611710466952), (-16, 22142248755328544799275), (-15, 28431210184464359972277), (-14, 36506396504043609236843), (-13, 46875140982872504342343), (-12, 60188872432829495288851), (-11, 77284042005529209196996), (-10, 99234674239462558883400), (-9, 127419843940198197919672), (-8, 163610318209599982778093), (-7, 210079807013495596135429), (-6, 269747811738183998691282), (-5, 346363046367728152374493), (-4, 444738954937557665364702), (-3, 571056121930968164187919), (-2, 733250574914497105090165), (-1, 941512374991113148383580), (0, 1208925819614629174706176), (1, 1552291479275243623054275), (2, 1993181713497225317264894), (3, 2559295980207661302515373), (4, 3286201087413404085960561), (5, 4219565720585705358272992), (6, 5418029632616370477130853), (7, 6956887756646766010597414), (8, 8932820700578210802100462), (9, 11469968822256819931280171), (10, 14727731496393716651193882), (11, 18910781571522116439200025), (12, 24281924187264548297031164), (13, 31178607822532510105855139), (14, 40034124901070982477406517), (15, 51404833907826755594123853), (16, 66005113278261392267991671), (17, 84752243080641162526072917), (18, 108824034236841023694095831), (19, 139732825906600840783579032), (20, 179420500009678782795863404), (21, 230380482287250724055683806), (22, 295814394765609957241684800), (23, 379833201501144378707377823), (24, 487715484829345785046557983), (25, 626239078633064581994375299), (26, 804106893887968054574069209), (27, 1032493689485983707225359583), (28, 1325748139869703798142796450), (29, 1702294307719194598428651077), (30, 2185789157794309268952836610), (31, 2806608834128385480752872217), (32, 3603757077721196489129095234), (33, 4627315683362356894843794889), (34, 5941590948475071545994113574), (35, 7629153793403816884136303040), (36, 9796027378550199582740847553), (37, 12578348136627443903459817124), (38, 16150918707376530309832958012), (39, 20738190123128988400680179131), (40, 26628363214200304205120024597), (41, 34191495171826072749685985555), (42, 43902748835180874174222668732), (43, 56372245366830379035609849268), (44, 72383395846767981731771547052), (45, 92942120013419994080548439522), (46, 119340044378073685032953177458), (47, 153235650210089623933054944451), (48, 196758469612427330256367029422), (49, 252642875930939323397466857165), (50, 324399874040413738429512189873), (51, 416537683438193102104854419751), (52, 534844972542872452798803751598), (53, 686754538732705454205767327468), (54, 881810282758459819304217579016), (55, 1132266815758466509536888589016), (56, 1453859369905967175666985353502), (57, 1866792383248886784311323932666), (58, 2397008867770653848874797081775), (59, 3077820310243425236951201457240), (60, 3951999506350307859019294012109), (61, 5074467812891202695960104545482), (62, 6515745647916158728941095140518), (63, 8366383020596883826793411185941), (64, 10742648444191158998914049786901), (65, 13793833644882470700989806546731), (66, 17711632993591602334939598470378), (67, 22742186934816807282603838496272), (68, 29201546055368661248463289880789), (69, 37495527341671018914278738503706), (70, 48145210118815733816626970052301), (71, 61819673484331240299380710712231), (72, 79378032005218544294256535110358), (73, 101923410621353621042443651504550), (74, 130872249793319359424684439410873), (75, 168043295073729079803018822443370), (76, 215771861978626077507962602484758), (77, 277056554986595192859075491472720), (78, 355747658462733053233224865010368), (79, 456789035393299151761546086214166), (80, 586528731509272436062920138906012), (81, 753117798875525987832912291124129), (82, 967022395516101941426728253866319), (83, 1241681334348940747463340608389644), (84, 1594350392730789496052372501846136), (85, 2047186427372416263906792051501479), (86, 2628639405444355611924153821587066), (87, 3375239807897505745247021177558798), (88, 4333893700756647334490313935453242), (89, 5564829664994432094009041997059727), (90, 7145382729390780519612777793281682), (91, 9174853036499388505844297034426251), (92, 11780744493239917553439960468787787), (93, 15126775356824201025632045291091337), (94, 19423164030688054093952335597957797), (95, 24939836287898581080084534400689424), (96, 32023383681693031358352791940164890), (97, 41118838575637315592510112785775015), (98, 52797633835798682684180306211621844), (99, 67793503786138202275603844925425245), (100, 87048581947718085114840117052605808), (101, 111772591707495725425516391678110333), (102, 143518848641485997257366073144080844), (103, 184281849429428958443768530247040445), (104, 236622578501610153622596702879561446), (105, 303829404958257797479055465987016598), (106, 390124678303515516914424449199977239), (107, 500930002618842611098624429300544403), (108, 643206855344050816572422718931590158), (109, 825893950449556710135060227665929527), (110, 1060468823865876972916200326985580234), (111, 1361668923448741811092657927772547668), (112, 1748417506822019064894138107220128625), (113, 2245012517741285118682352001212546618), (114, 2882653133561949245605514250164935426), (115, 3701399890988105586004297817660456957), (116, 4752691537353963180298449127799232896), (117, 6102576731639225243074400528875124571), (118, 7835863630711971732745793429603309548), (119, 10061448063533258362701951205767758408), (120, 12919155042260361722145858403073010860), (121, 16588523436391897402327567835937752818), (122, 21300085717647471327783856597877633000), (123, 27349851439086905475351680139159959281), (124, 35117904390421389881046324442650900389), (125, 45092281818111091240325595809386242939), (126, 57899635950901163081917670047393144580), (127, 74344604177924403057326719557762225862), (128, 95460361358044588062412364997651189789)]
+/-- `(k, N)`: `log (k/8) ∈ [N/2⁸⁰, (N+1)/2⁸⁰]`. -/
+def logGrid : List (Int × Int) := [(1, -2513890570116003723959724), (2, -1675927046744002482639816), (3, -1185749808599205631801746), (4, -837963523372001241319908), (5, -568199522707751149207092), (6, -347786285227204390481838), (7, -161429548272883861317399), (8, 0), (9, 142390952917592460356231), (10, 269764000664250092112816), (11, 384986937901811200437740), (12, 490177238144796850838069), (13, 586942934123201042412046), (14, 676533975099117380002509), (15, 759941238809046942950886), (16, 837963523372001241319907), (17, 911254193990261662320712), (18, 980354476289593701676139), (19, 1045717736078047346209191), (20, 1107727524036251333432723), (21, 1166711213243914230840579), (22, 1222950461273812441757648), (23, 1276689344773072634204949), (24, 1328140761516798092157977), (25, 1377491524700501425545540), (26, 1424906457495202283731954), (27, 1470531714434390552514209), (28, 1514497498471118621322416), (29, 1556920301035317405251176), (30, 1597904762181048184270793), (31, 1637545225612350896179241), (32, 1675927046744002482639815), (33, 1713127699418609292595718), (34, 1749217717362262903640620), (35, 1784261499135368713435233), (36, 1818317999661594942996047), (37, 1851441326988561264648064), (38, 1883681259450048587529099), (39, 1915083695639999134570024), (40, 1945691047408252574752631), (41, 1975542584322493953228372), (42, 2004674736615915472160486), (43, 2033121362483474304878315), (44, 2060913984645813683077556), (45, 2088082000325845035108863), (46, 2114652868145073875524856), (47, 2140652274918627696586793), (48, 2166104284888799333477885), (49, 2191031473570236001324926), (50, 2215455048072502666865447), (51, 2239394955507059754478689), (52, 2262869980867203525051862), (53, 2285897835584329605740306), (54, 2308495237806391793834117), (55, 2330677985310063775190372), (56, 2352461021843119862642324), (57, 2373858497594845438367169), (58, 2394883824407318646571084), (59, 2415549726267058195641818), (60, 2435868285553049425590701), (61, 2455850985462074345836993), (62, 2475508748984352137499148), (63, 2494851974760712322998556), (64, 2513890570116003723959723)]
+/-- `I` is consistent with the reference bracket `[N/2⁸⁰, (N+1)/2⁸⁰]`: its lower end is at most the
+bracket's upper end, and its upper end at least the bracket's lower end. -/
+def okRef (I : DI) (N : ℤ) : Bool := le? (lo I) ((N + 1) / 2 ^ 80) && ge? (hi I) (N / 2 ^ 80)
+#guard expGrid.all fun (k, N) => gridPrecs.all fun p => okRef (expI p (ratI ((k : ℚ) / 4) 64)) N
+#guard logGrid.all fun (k, N) => gridPrecs.all fun p => okRef (logI p (ratI ((k : ℚ) / 8) 64)) N
+-- non-vacuity of the two grid guards: at precision 24 every enclosure has both ends, within 2⁻¹⁰
+-- relative of the reference (so `okRef` is not passed by an unbounded interval)
+def tight (I : DI) (N : ℤ) : Bool := match lo I, hi I with
+  | some l, some u => decide (u - l ≤ (|(N : ℚ)| / 2 ^ 80 + 1) / 2 ^ 10) | _, _ => false
+#guard expGrid.all fun (k, N) => tight (expI 24 (ratI ((k : ℚ) / 4) 64)) N
+#guard logGrid.all fun (k, N) => tight (logI 24 (ratI ((k : ℚ) / 8) 64)) N
+
 end Risch.Const.Tests
 ```
 
@@ -1844,7 +1958,9 @@ if __name__ == "__main__":
 namespace Risch.Const.T
 open Risch Risch.Build Risch.Const Risch.Interval
 def kindC {e G : Expr} {x₀ : ℚ} : IntResultC e G x₀ → String
-  | .integral _ _ _ _ _ p _ => s!"integral (prec {p}, x₀ = {x₀})"
+  | .integral _ _ _ _ _ p _ =>
+    -- re-review N-1: the answer's statement, with the witness's interval (x₀, p)
+    s!"integral: e = G′ wherever G's conditions hold, including the certified interval around x₀ = {x₀} (radius 2^-{p}, prec {p})"
   | .refused w => "refused: " ++ w
 /-- Fails closed (review N-1): a parse error stops the run instead of reading `0`. -/
 def P (s : Sugar) : Except String Expr := match desugar s with
@@ -1876,61 +1992,23 @@ end Risch.Const.T
  "helpers": [
   "ratI_mem"
  ],
- "equivalent": {},
+ "equivalent": {
+  "V5": "invariant: expPt's lower bound starts at dDown(s − r) > 0 (|z| ≤ 1/2, so s − r > 0) and dDown of a square is ≥ 0, so 0 < lh.1 fails only when lh.1 = 0, where both branches give 0 (review v2 L-1). The check stays: it makes expI_mem's proof local (v1 review L-1)",
+  "V6": "invariant: sqrtI's u starts at B > 0 and moves only to dDown of a midpoint of nonnegative ends, so 0 ≤ u always (review v2 L-1). The check stays: it makes sqrtI_mem's proof local (v1 review L-1)",
+  "R4": "invariant: u moves only when m² > b, and B² > b (B = 2^(⌊L/2⌋+1), L ≥ log₂ num + 2), so b ≤ u² always (review v2 L-1). The check stays, as V6's"
+ },
  "required": {
   "M25": {
    "statements": [
     "expI_mem"
    ],
-   "hypothesis": "Real.exp_bound's remainder |z|ⁿ(n+1)/(n!·n): expI_mem's proof needs exp z ≤ s + r before the outward rounding; at every precision the rounding step 2^-(prec+8) exceeds r, so no test sees it"
-  },
-  "M26": {
-   "statements": [
-    "logI_mem"
-   ],
-   "hypothesis": "logLoPt keeps l only when exp's UPPER bound at l is ≤ a, so exp l ≤ a and l ≤ log a (logI_mem's proof); reading the lower bound breaks this only within one enclosure width of the bisection boundary"
-  },
-  "R1": {
-   "statements": [
-    "logI_mem"
-   ],
-   "hypothesis": "review M-3 (M26's mirror): logHiPt keeps u only when exp's LOWER bound at u is ≥ a, so a ≤ exp u and log a ≤ u (logI_mem's proof); reading the upper bound breaks this only within one enclosure width of the bisection boundary, below every guard's resolution"
-  },
-  "R2": {
-   "statements": [
-    "expI_mem"
-   ],
-   "hypothesis": "review M-3: the squared lower bound must round down for exp(y) ≥ lower (expI_mem's proof); rounding up moves it by at most 2^-(prec+8) per squaring, inside every enclosure width a guard reads"
-  },
-  "R4": {
-   "statements": [
-    "sqrtI_mem"
-   ],
-   "hypothesis": "review M-3: sqrtI_mem's proof of √b ≤ u needs the checked b ≤ u²; the bisection's start B = 2^(⌊bits/2⌋+1) is above √b for every input, so the unchecked u is still an upper bound and no test sees it (sqrtI is not reachable from Expr)"
+   "hypothesis": "expI_mem's proof needs exp z ≤ s + r (Real.exp_bound's remainder |z|ⁿ(n+1)/(n!·n)) before the outward rounding. Not found by a grid search: the review's (about 18,000 dyadic points × 12 precisions, exact port against mpmath) and the grid guard's (257 points × precisions 0–8, 24); not shown invisible"
   },
   "R7": {
    "statements": [
     "integrateC_nonvacuous"
    ],
    "hypothesis": "review M-3: KC6's model (ofFamilies) needs the w of the non-constant steps ℚ-independent for injectivity; buildC never produces two dependent non-constant steps on the corpus or the guards (it rewrites exp(2x) as (exp x)², log(x²) as 2·log x), so famOK's w check is reached only by a hand-built St"
-  },
-  "R10": {
-   "statements": [
-    "expI_mem"
-   ],
-   "hypothesis": "review M-3: Real.exp_bound needs |z| ≤ 1; without the +2, |z| ≤ 2 and the remainder bound |z|ⁿ(n+1)/(n!·n) is no longer a bound by the lemma, though with n = prec/2 + 8 terms the true error is still far below the rounding step, so every enclosure stays correct numerically"
-  },
-  "V5": {
-   "statements": [
-    "expI_mem"
-   ],
-   "hypothesis": "review L-1: the explicit 0 < lh.1 check makes squaring monotone without an invariant (expI_mem's proof); the Taylor lower bound of exp(z), |z| ≤ 1/2, is always positive, so the check never fires on any input and only the proof sees it"
-  },
-  "V6": {
-   "statements": [
-    "sqrtI_mem"
-   ],
-   "hypothesis": "review L-1: the explicit 0 ≤ u check lets sqrtI_mem's proof go from b ≤ u² to √b ≤ u; the bisection starts at (0, B) with B > 0 and only moves its ends to midpoints, so u ≥ 0 always and only the proof sees it"
   }
  },
  "mutants": [
