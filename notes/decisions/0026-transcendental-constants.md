@@ -1025,6 +1025,36 @@ line names the exception.
   missing smaller one (`log 4`, `log 8`) are refused (`famOK`); a builder that adds prime-log steps
   would answer them, but a step must be a subterm (rule 9c), so that needs a new annotation.
   `log` of non-rational constants (`famOK`'s conservatism).
+- **F5 (conditional `notElementary` under stated independence of the constants; lead,
+  2026-11-17).** It refines F3's route (i). It is a follow-up only, and no ADR number is reserved.
+  **Scheduled after the generic integrator's S2** (constant fields, ADR 0034's plan: `QF`, `BQ`,
+  `NF` as level constant fields).
+  - **Run.** Run the decision procedure with the constants as **independent indeterminates**:
+    constant field `ℚ(c₁, …, cₖ)`, one `cᵢ` per element of the family the run reduces the
+    constants to. The family is computed from `e` (rule 9c), as `famOK`'s family is today; the
+    relations that are proved, such as `log 4 = 2·log 2` and `E (Lg 2) = 2`, are applied before
+    the indeterminates are chosen.
+  - **Transfer.** A `notElementary` over `ℚ(c₁, …, cₖ)` transfers to every structure in which the
+    actual constants `γ₁, …, γₖ` (the values the `cᵢ` stand for) are **algebraically independent
+    over ℚ**. Then `cᵢ ↦ γᵢ` is an isomorphism `ℚ(c) ≅ ℚ(γ)`, so the structure realizes the formal
+    problem.
+  - **Meaning.** The answer states exactly that hypothesis, `AlgebraicIndependent ℚ γ`, and
+    nothing stronger. A corollary notes that **Schanuel's conjecture implies it** for the families
+    the run produces. *Our reading, to be checked at that ADR:* for example `log p₁, …, log pₖ` for
+    multiplicatively independent positive rationals, or `{e, π}` (Schanuel at `(1, iπ)`).
+  - **Unconditional instances.** The hypothesis becomes a theorem wherever a proved result supplies
+    the independence:
+    - Lindemann–Weierstrass in Baker's form: `e^{a₁}, …, e^{aₙ}` are algebraically independent for
+      algebraic, ℚ-linearly independent `aᵢ`;
+    - for `k = 1`, Hermite–Lindemann: one `e^a` with `a ≠ 0` algebraic, and so one `log q` with
+      `q ≠ 1` positive rational, and `π`.
+  - **Mathlib (pinned `56a00585`, checked by grep, 2026-11-17).** Only the analytic part of
+    Lindemann–Weierstrass is there: `Mathlib/NumberTheory/Transcendental/Lindemann/AnalyticalPart.lean`
+    (`LindemannWeierstrass.exp_polynomial_approx`, following Jacobson, *Basic Algebra I* 4.12). There
+    is no statement of the theorem, no transcendence of `e` or `π`, and nothing on Schanuel. What
+    there is: `Liouville.transcendental` and the `AlgebraicIndependent` API
+    (`Mathlib/RingTheory/AlgebraicIndependent/`). So until Lindemann–Weierstrass's algebraic part
+    exists (upstream or here), every instance stays conditional.
 
 ## The lead's decisions on v1 (2026-11-16)
 
