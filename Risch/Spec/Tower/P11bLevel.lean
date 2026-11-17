@@ -316,4 +316,103 @@ theorem baseImpl_sound : ImplSound baseImpl.{u} := baseImpl_exact.toSound
 theorem baseImpl_decides (q : LQ 0) (hq : ∀ η α, q ≠ LQ.pld η α) (σ : Strategy emptyClass) :
     (baseImpl.{u} q).eval σ ≠ .open_ := libOut_base_ne_open q hq
 
+/-! ## Amendment C's classes at a step: `step_exact`, `step_decides`, `step_qlog(_coeff)` -/
+
+section AmendCFields
+open Risch.QLog
+
+variable {n : ℕ} (T : Tower n)
+
+/-- `rdeE`/`dv` never return `.no` (`Pess := False`): exactness holds vacuously. -/
+theorem stepImpl_rdeE_dv_ne_no (s : Step n) (σ : Strategy (levelClass.{u} T)) (β γ : Lvl (n + 1)) :
+    (stepImpl.{u} T s (.rdeE β γ)).eval σ ≠ .no ∧ (stepImpl.{u} T s (.dv γ)).eval σ ≠ .no := by
+  constructor
+  · cases s with
+    | log u hu => simp only [stepImpl, Prog.eval, rdeELeaf]; split <;> exact nofun
+    | exp b0 =>
+      simp only [stepImpl]
+      split
+      · rw [Prog.eval_bind]; simp only [Prog.eval]; unfold rdeEOut; split <;> exact nofun
+      · exact nofun
+  · cases s with
+    | log u hu => simp only [stepImpl, Prog.eval, dvLeaf]; split <;> exact nofun
+    | exp b0 =>
+      simp only [stepImpl]
+      split
+      · rw [Prog.eval_bind]; simp only [Prog.eval]; unfold dvOut; split <;> exact nofun
+      · exact nofun
+
+/-- **`step_decides` at `rdeE`** (C-1 composed): at a P11a log step the leaf answers (C-4,
+`rdeELeaf_ne_open`, checked); at a P11a exp step `rdeExpProg_decides`, wrapped; off P11a's class
+`QLogQ` fails. -/
+theorem stepImpl_rdeE_decides (s : Step n) (hreg : IsRegularTower (T.snoc s)) (β γ : Lvl (n + 1)) :
+    StepDecidesQ.{u} T s (.rdeE β γ) (stepImpl.{u} T s (.rdeE β γ)) := by
+  intro hq _ σ hσ hd
+  obtain ⟨hT, hβ⟩ := hq
+  cases s with
+  | log u hu =>
+    have hT' : (T.snoc (.log u hu)).IsLogTower := hT
+    simp only [stepImpl, Prog.eval]
+    cases h : rdeELeaf (T.snoc (.log u hu)) β γ with
+    | ans a => exact .inl ⟨a, rfl, rdeELeaf_checked _ β γ a h⟩
+    | no => exact absurd h (by simp only [rdeELeaf]; split <;> exact nofun)
+    | open_ => exact absurd h (rdeELeaf_ne_open _ hT' hreg β γ)
+  | exp b0 =>
+    have hb : (T.snoc (.exp b0)).isLogBelowExpB = true := (isLogBelowExpB_iff _).mpr hT
+    have hT' : T.IsLogBelowExp := hT
+    simp only [stepImpl, hb, ↓reduceIte] at hd ⊢
+    have hd' : DecisiveOn σ (rdeExpProg T b0 (pldT.{u} T) (rdeET.{u} T) (dvT.{u} T) β γ) :=
+      fun q hq => hd q (by rw [Prog.path_bind]; exact List.mem_append_left _ hq)
+    rw [Prog.eval_bind]
+    rcases rdeExpProg_decides T b0 hT' hreg σ hσ β γ hβ hd' with ⟨y, he, hy⟩ | ⟨he, hl⟩
+    · rw [he]; exact .inl ⟨_, rfl, by simpa [levelClass, LChk] using hy⟩
+    · rw [he]; exact .inl ⟨_, rfl, by simpa [levelClass, LChk] using hl⟩
+
+/-- **`step_decides` at `dv`** (as `rdeE`'s; C6 answers at every P11a log step). -/
+theorem stepImpl_dv_decides (s : Step n) (hreg : IsRegularTower (T.snoc s)) (γ : Lvl (n + 1)) :
+    StepDecidesQ.{u} T s (.dv γ) (stepImpl.{u} T s (.dv γ)) := by
+  intro hq _ σ hσ hd
+  cases s with
+  | log u hu =>
+    simp only [stepImpl, Prog.eval]
+    cases h : dvLeaf (T.snoc (.log u hu)) γ with
+    | ans a => exact .inl ⟨a, rfl, dvLeaf_checked _ hreg γ a h⟩
+    | no => exact absurd h (by simp only [dvLeaf]; split <;> exact nofun)
+    | open_ => exact absurd h (dvLeaf_ne_open _ hq hreg γ)
+  | exp b0 =>
+    have hb : (T.snoc (.exp b0)).isLogBelowExpB = true := (isLogBelowExpB_iff _).mpr hq
+    have hT' : T.IsLogBelowExp := hq
+    simp only [stepImpl, hb, ↓reduceIte] at hd ⊢
+    have hd' : DecisiveOn σ (derivExpProg T b0 (rdeET.{u} T) (dvT.{u} T) γ) :=
+      fun q hq => hd q (by rw [Prog.path_bind]; exact List.mem_append_left _ hq)
+    rw [Prog.eval_bind]
+    rcases derivExpProg_decides T b0 hT' hreg σ hσ γ hd' with ⟨v, he, hv⟩ | ⟨he, hl⟩
+    · rw [he]; exact .inl ⟨_, rfl, by simpa [levelClass, LChk] using hv⟩
+    · rw [he]; exact .inl ⟨_, rfl, by simpa [levelClass, LChk] using hl⟩
+
+/-- **`step_qlog`/`step_qlog_coeff` at `rdeE`/`dv`** (C-3 composed): under EVERY strategy, every
+question asked one level down (the leaves included) is `QLogQ`. -/
+theorem stepImpl_rdeE_dv_qlogq (s : Step n) (hreg : IsRegularTower (T.snoc s))
+    (σ : Strategy (levelClass.{u} T)) (β γ : Lvl (n + 1)) :
+    (QLogQ (T.snoc s) (.rdeE β γ) → ∀ q ∈ (stepImpl.{u} T s (.rdeE β γ)).path σ, QLogQ T q) ∧
+      (QLogQ (T.snoc s) (.dv γ) → ∀ q ∈ (stepImpl.{u} T s (.dv γ)).path σ, QLogQ T q) := by
+  cases s with
+  | log u hu =>
+    exact ⟨fun _ q hq => (by simp [stepImpl, Prog.path] at hq),
+      fun _ q hq => (by simp [stepImpl, Prog.path] at hq)⟩
+  | exp b0 =>
+    refine ⟨fun ⟨hT, hβ⟩ q hq => ?_, fun hT q hq => ?_⟩
+    · have hb : (T.snoc (.exp b0)).isLogBelowExpB = true := (isLogBelowExpB_iff _).mpr hT
+      simp only [stepImpl, hb, ↓reduceIte, Prog.path_bind] at hq
+      rcases List.mem_append.mp hq with hq | hq
+      · exact rdeExpProg_qlogq T b0 hT hreg σ β γ hβ q hq
+      · simp [Prog.path] at hq
+    · have hb : (T.snoc (.exp b0)).isLogBelowExpB = true := (isLogBelowExpB_iff _).mpr hT
+      simp only [stepImpl, hb, ↓reduceIte, Prog.path_bind] at hq
+      rcases List.mem_append.mp hq with hq | hq
+      · exact derivExpProg_qlogq T b0 hT σ γ q hq
+      · simp [Prog.path] at hq
+
+end AmendCFields
+
 end Risch.S1
