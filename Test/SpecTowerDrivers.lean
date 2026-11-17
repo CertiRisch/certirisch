@@ -42,7 +42,7 @@ def σwith {n : ℕ} {T : Tower n} (σ : Strategy (levelClass.{0} T)) (q : LQ n)
 
 def nm {n : ℕ} (q : LQ n) : String := match q with
   | .li .. => "li" | .ld .. => "ld" | .prde _ M _ => s!"prde{M}" | .rde .. => "rde"
-  | .int .. => "int" | .pld .. => "pld"
+  | .int .. => "int" | .pld .. => "pld" | .rdeE .. => "rdeE" | .dv .. => "dv"
 
 def kd {K Q : Type} [Field K] {m : ℕ} : Option (ParamRdeAns K m × List Q) → Option ℕ
   | some (a, _) => some a.r
