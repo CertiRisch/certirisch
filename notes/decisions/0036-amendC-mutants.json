@@ -139,8 +139,8 @@
   },
   {
    "name": "CP10 QLogQ rdeE := True",
-   "old": "  | .rdeE β _ => letI : Differential (Lvl n) := ⟨T.D⟩; QLog.IsQLogForm β    -- amendment C",
-   "new": "  | .rdeE β _ => True    -- amendment C"
+   "old": "  | .rdeE β _ => T.IsLogBelowExp ∧ (letI : Differential (Lvl n) := ⟨T.D⟩; QLog.IsQLogForm β)",
+   "new": "  | .rdeE β _ => True"
   },
   {
    "name": "CP12 LOk rdeE no drops regularity",
@@ -151,9 +151,22 @@
    "name": "CP13 (= CM9, proofs on) rdeELib reads a cited answer as no",
    "old": "    | .no => some .no\n    | _ => none\n  else none",
    "new": "    | .no => some .no\n    | .undecided _ => some .no\n    | _ => none\n  else none"
+  },
+  {
+   "name": "CP14 QLogQ rdeE drops IsLogBelowExp (review H1)",
+   "old": "  | .rdeE β _ => T.IsLogBelowExp ∧ (letI : Differential (Lvl n) := ⟨T.D⟩; QLog.IsQLogForm β)",
+   "new": "  | .rdeE β _ => True ∧ (letI : Differential (Lvl n) := ⟨T.D⟩; QLog.IsQLogForm β)"
+  },
+  {
+   "name": "CP15 QLogQ dv := True (review H1)",
+   "old": "  | .dv _ => T.IsLogBelowExp\n",
+   "new": "  | .dv _ => True\n"
+  },
+  {
+   "name": "CP16 step_decides drops the hypothesis QLogQ (T.snoc s) q (review H1)",
+   "old": "      ∀ q, QLogQ (T.snoc s) q →  -- amendment C v2 (review H1), every class\n      (∀ η α, q ≠ LQ.pld η α)",
+   "new": "      ∀ q,\n      (∀ η α, q ≠ LQ.pld η α)"
   }
  ],
- "prop_survivors": {
-  "CP10": "milestone debt (amendment C, as BP12): M3's proof of step_qlog/step_qlog_coeff for the rdeExp/derivExp trees (rdeExp_qlog_full's site lemmas) and M4's S26 consume QLogQ at rdeE; no consumer before M3"
- }
+ "prop_survivors": {}
 }
