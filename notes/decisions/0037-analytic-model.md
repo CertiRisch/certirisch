@@ -11,8 +11,10 @@
     `notes/reviews/2026-11-17-adr37.md`.
   - **Stage A1: built** on branch `adr37-a1-build` (see "A1 build log"): T1–T7, T7′, C1, NV2 and
     NV1 proved, standard axioms. The mutation re-run shows R8 breaking T7′; P3 breaks T6, and
-    T7′ and NV1 lose their proofs under it without an error of their own. **D-A3's effectiveness
-    awaits the lead's reading of that** (A1 build log, item 8).
+    T7′ and NV1 lose their proofs under it without an error of their own. Merged through the
+    gate (`e14b13f7`, record `765ee499`).
+  - **D-A3 (`IsElementaryGerm`): in effect (the lead, 2026-11-17)**, the lead having accepted
+    P3's reading as meeting the condition (A1 build log, item 8; "A1 sign-off record").
   - The Lean draft (Appendix A) and tests (Appendix B) are in `~/scratch/adr37/lean/`. Copies, with T1's prototype `AlgClosed.lean`, A2's first prototype
   `A2.lean` and the mutation spec, are in `notes/research/analytic-model/adr37/` on branch
   `adr37-analytic-model`.
@@ -587,6 +589,15 @@ checked). The lead signed A1 off on its terms (the decisions are quoted in the n
 - **D-A3 (`IsElementaryGerm`): signed off, effective when NV1 is proved and the build's mutation
   re-run shows P3 and R8 breaking T7′ or NV1.** Until then D-A3 has no proved test that fails if
   it is vacuous (re-review M-1).
+  **In effect (the lead, 2026-11-17)**, on build-log item 8 (A1 build log): NV1 is proved (`e14b13f7`);
+  R8 breaks T7′; P3 breaks T6 by meaning, and T7, T7′ and NV1 then depend on `sorryAx`. The
+  lead's decision:
+
+  > Accepted: P3's reading (T6 breaks by meaning; T7, T7′ and NV1 then
+  > depend on sorryAx, so they are no longer proved under P3) meets the
+  > condition. Record D-A3 (IsElementaryGerm) as in effect, docs-only
+  > under the lock, citing build-log item 8.
+
 - **Statements signed off:** T1–T7, T7′, NV1 (hypothesis form), NV2, C1, as in Appendix C.
 - **Placement (M-1, the lead):** NV1 in hypothesis form `(hg : risch Tg37 (Lvl.t 0) =
   .notElementary)` and NV2 in `Risch/Analytic/`, so the shared harness compiles NV1 without a
@@ -758,7 +769,8 @@ plus the 50-line transport `isElementaryOver_of_val`. **A1-S4 did not fire**: no
      (`~/scratch/adr37/build/ax_P3.lean`). Under R8, T7′, T7 and NV1 report `sorryAx` and T6
      does not (`ax_R8.lean`).
      Whether that reading satisfies the condition is the lead's decision, so **D-A3's sign-off is
-     not recorded as effective here.**
+     not recorded as effective here.** *[Decided (the lead, 2026-11-17): the reading meets the
+     condition; D-A3 is in effect ("A1 sign-off record").]*
    - A2 breaks `X_mem_ratZ` (by meaning) and T6's proof (by shape: T6's statement holds under A2);
      NV1 is unaffected, as L-1 argued.
 9. **L-5, measured under the gate lock** (`flock ~/scratch/ci-local/lock timeout 900
