@@ -1,0 +1,1103 @@
+# ADR 0039: S2 of the integrator architecture — constants beyond ℚ as levels
+
+**Status:** **Part 1 (D1–D5, S1–S8, S12) signed off by the lead (2026-11-17) on draft v2**, after
+an independent review of v1 (`notes/reviews/2026-11-17-adr39.md`) and a re-check of Part 1
+(`notes/reviews/2026-11-17-adr39v2.md`); §13. **Scope (the lead, 2026-11-17): (b), log towers first,
+generalized in place**; the exp-tower part is the next stage **S2b** (§13). **Part 2** (D6/S9–S11,
+restricted to log towers, in Lean) is drafting, for its own review. The `ToRat` docstring amendment
+(§12) is approved, to be applied with S2's first code merge.
+- **Branch** `adr39-s2` (`~/scratch/wt-adr39`, documentation only). **Number** 0039, reserved on
+  `main` (rule 14b, `3de93ff4`).
+- **Draft files** (Lean, outside the repo): `~/scratch/adr39/Draft.lean` (Appendix A),
+  `Tests.lean` (Appendix B), compiled with `lake env lean` against `main`'s `Risch/` (`e9193a74`).
+- **Mutation spec:** `~/scratch/adr39/mutants.json`, also `notes/decisions/0039-mutants.json`.
+
+**Sources:** ARCHITECTURE.md (spike branch) §4 S2 row and its calibration notes; ADR 0034 §6.1
+(O0c, "a level's constant field", the S2 scope note, the 2× note) and §6.4; ADR 0036 (S1) and
+`notes/2026-11-17-adr36-status.md`; ADR 0018 (`ConstCoords`, `TowerK`, Tc1–Tc3, M2-I); ADR 0033
+(`NF P`, N4 held) and `notes/2026-11-16-adr33-status.md`; ADR 0026 (F3, F5) and
+`notes/2026-11-17-adr26-status.md`. No paper is cited.
+
+## 1. The lead's instruction (2026-11-17)
+
+> ... draft the S2 ADR (reserve the number, rule 14b): constants beyond ℚ as levels. Scope: the
+> ℚ-only residue in the step code (logs : ℚ × F, RootSumG, intLimFrom, solveSel) generalized to
+> constant-coordinate fields; O0c on demand; NF P from ADR 0033 (its held N4); purely
+> transcendental constant fields ℚ(c₁, …, cₖ) as levels, for ADR 0026's F5. Estimates with the 2×
+> calibration and S1's actuals. Full checklist; stop for my review brief.
+
+## 2. What exists, and the residue (survey of `main`, `e9193a74`)
+
+**Already generic over a constant field `K`** (ADR 0018, signed off 2026-11-11):
+- `LvlK K n`, `TowerK K n` (`Risch/Tower/Level.lean`), with `Lvl n := LvlK ℚ n`;
+- the tower check over `K` (`checkTowerK`, Tc1–Tc3, `Risch/TowerK/Check.lean`) and the structure
+  theorems over `K` (`Risch/StructureK/`), on **`ConstCoords K`**: a global, finite, injective
+  `ℚ`-linear coordinate map, with instances `ℚ`, `QF d`, `BQ a b` (`Risch/Const/`), `NF P`
+  (`NF.constCoords`, ADR 0033 S2g);
+- M2-I, the `integral` yes-checker over `K` (`Risch/M2I/`).
+- The per-level procedures (`rootSumX`, `unitTest`, `dynRem`, `intLimFrom`, `coreG`, …) are written
+  over a generic field `K` (the level's field), **but the tower recursion and the headlines are over
+  `Tower n`/`Lvl n`, that is `ℚ`** (138 files mention `Tower n`).
+
+**The ℚ-only residue** (what makes `K₀ ≠ ℚ` constants impossible today):
+
+| site | what is `ℚ` | role | generalization |
+|---|---|---|---|
+| `RootSumG` (`Risch/Run/RootSum.lean`): `R, u, v : Poly ℚ`, `e : ℚ`; `rootOkG`, `contribG` (`powerSumsC` over `ℚ`) | the Rothstein–Trager resultant and its evidence | the log part's root sums | `RootSumC K₀ K` with `ι : K₀ →+* K` (D5); power sums over `K₀` |
+| `logs : List (ℚ × F)` (`runX`'s `.int`, `certOf`, `IntCheck`, `LogPartSpec`) | log coefficients | explicit log terms (rational roots of `R`) | `List (K₀ × F)` (roots of `R` in `K₀`) |
+| `readMonic`, `unitTest`, `dynRem`, `factorWitnessOk`, `fastRationalRoots`, `sqfreeQ` (`Risch/Run/Run.lean`) | `R` read into `ℚ[z]`, factored over `ℚ`, dynamic evaluation over `ℚ[z]/(R)` | the log-part producer | `K₀[z]`; D5 dynamic evaluation (no factorization needed); an unverified factor producer where one exists |
+| `intLimFrom` (`Risch/P11b/Exec.lean:356`): `ToRat.toRat? c`, then `q.den = 1` | is `c ∈ ℤ`? | primitive-level limited integration | the same code with a **lawful** reader on the level's constants (D4); correctness lemmas generalized from `lvlToRat_ratCast`/`lvlToRat_sound`. **Both laws are used** (v2, review M-2): the `some q` exit needs soundness, and the `toRat? c = none → .no` exit needs **completeness** (`ratCast`): a sound reader answering `none` everywhere would make it answer a false `.no` at `c = 1` (`qNone_not_lawful`, CP7) |
+| `solveSel` (`Risch/Linear/ArrQ.lean:148`): `ι : ℚ →+* K`, `toQ` | a fast path over `ℚ` | speed only | **none needed for correctness**: `solveSel_eq` holds for any reader (an unverified reader changes only speed). A `K₀` fast path is optional |
+| `ToRat` (signed off, ADR 0005, as an **unverified** class) | reading rationals | the two uses above | a lawful class beside it (D4), **a wrapper around the existing `Risch.Exp.OracleSpec.ToRatLawful`** (v2, review M-3; `toRatLawful_iff`); `ToRat` unchanged. Its docstring's "no correctness of the reader is assumed anywhere" is false for `intLimFrom`'s and the exp oracles' `.no` exits: a proposed amendment, §12 |
+| `ConstCoords` (ADR 0018 Tc2) | finite global coordinates | `spanQ` in the structure theorems, the tower check | `ConstSpan` beside it (D1): **`ConstCoords` makes a field algebraic over `ℚ`** (`constCoords_isAlgebraic`), so `ℚ(c₁, …, cₖ)` has no instance |
+
+**This table is incomplete (review H-1):** the definitions above are generic, but the correctness and
+totality proofs assume rational constants (`IsRegularTower` and its 98 consumer files, the
+`∀ a, a′ = 0 → ∃ q : ℚ, a = q` hypotheses, `linearIndependent_constants_of_rat`, the exp oracles'
+`ℚ` factorization, `reduceX`). Part 2's survey extends it before M1 (§11).
+
+**The per-row family convention (v2, review L-3).** `ConstCoords` enters `StructureK` only through
+`flatQK_spec`'s single-row lemma (`Risch/StructureK/Statements.lean:150–193`). Over `ConstSpan`, each
+row is framed with **its own entries as the family** (`F := List.ofFn row`): `frame_lin` then gives
+`frame F 0 = 0`, and with `frame_inj`, `Σ rⱼ rowⱼ = 0 ↔ Σ rⱼ frame F (rowⱼ) = 0`. Frames of different
+families need not agree, and the proof never compares them. **Framing a row with any other family is
+unsound** (the laws hold only on the family's span). The lift needs the cast between
+`Fin (List.ofFn row).length` and `Fin m` (`List.length_ofFn`).
+
+**Design principle (as ADR 0018):** generic definitions are added **beside** the signed-off `ℚ`
+ones; nothing signed off is edited. The `ℚ` instance of each generalized definition is proved equal
+to today's (conservativity), e.g. `rootOkC_ofQ` (S6, proved by `rfl`).
+
+### 2.1 H-1 survey (Part 2, step 1; read-only; `origin/main` at `3de93ff4`, `Risch/` = `e9193a74`'s)
+
+The lead (2026-11-17): "Start Part 2's H-1 survey now, read-only, while the re-check runs; stop
+after the survey for my scope decision." Raw greps: `~/scratch/adr39/survey/` (`isreg_files.txt`,
+`isreg_counts.txt`, `rat_destruct.txt`, `rat_hyps.txt`, `qlog_consumers.txt`, `dir_sizes.txt`).
+**Classification:** *generalizes* (the proof carries over with the `K₀` hypothesis, re-proof
+estimated), *speed-only* (correctness independent of the site), *outside S10* (not needed for
+S10's claims: soundness in every realization, totality on log towers, the `ℚ` instance equal to
+`risch`).
+
+**The finding that dominates the estimate.** `IsRegularTower T` (S13, `Risch/Tower/Level.lean:169`)
+is *by definition* "every constant is rational" (`∀ a, T.D a = 0 → ∃ q : ℚ, a = q`), and the run,
+its stage lemmas and the headlines are typed over `Tower n = TowerK ℚ n` / `Lvl n = LvlK ℚ n`
+(`abbrev`s). So lifting the run to `TowerK K₀` is not a change of hypotheses at a few sites: every
+tower-typed definition and lemma on the run's path is re-typed. Tower-typed code by directory
+(files mentioning `Tower n`/`Lvl n`/`IsRegularTower`; lines of those files):
+
+| dir | files (all) | tower-typed files | their lines | on the log-tower run (`runX`, P10)? |
+|---|---|---|---|---|
+| `Run/` | 52 | 29 | 6,197 | **yes** (P10's run, log part, side conditions, limited integration, O4) |
+| `P11b/` | 46 | 25 | 6,087 | no (P11b: exp and mixed towers; `runUW`'s dispatch) |
+| `Exp/` | 33 | 14 | 9,376 | no (P11a; the exp oracles) |
+| `QLog/` | 9 | 7 | 3,828 | no (K1: never-`unknown` on exp towers) |
+| `B1/` | 10 | 8 | 1,180 | no (PLD on exp levels) |
+| `Tower/` | 11 | 9 | 1,673 | partly (realizations, S12, `RegularIff`) |
+| `Structure/` | 8 | 5 | 1,387 | the `K` versions exist (`StructureK/`, ADR 0018 Tc2/Tc3) |
+| `Spec/` | 21 | 16 | 8,905 | outside S2 (Q1 deferred, S3 debt) |
+| `Rde/`, `Monomial/`, `Linear/`, `Rational/` | 58 | 0 | 13,919 | generic over the field already |
+
+`IsRegularTower` has 104 consumer files (P11b 19, Run 13, Spec 12, Exp 11, Route 8, Tower 7, Build
+7, QLog 5, B1 5, NonVac 4, G0 4, Structure 3, G0F 2, StructureK/G0K/Certificate/Analytic 1 each).
+Route, Build, G0*, NonVac, Certificate and Analytic are **outside S10** (the expression builder,
+routes and algebraic stages; S10 is the run over `TowerK K₀`).
+
+**Sites that use the rational content** (36 `obtain ⟨q, …⟩ := hreg …` extractions,
+`rat_destruct.txt`; 36 explicit rational-constant hypotheses, `rat_hyps.txt`), by group:
+
+| group | representative sites | what the proof uses | classification | re-proof |
+|---|---|---|---|---|
+| **integer tests on constants** | `P11b/Spec/PrimLevel.lean:98` (`intLimFrom_correct`), `Exp/Spec/LogLevelDriverSpec.lean:460`, `Exp/OracleCore.lean:41` (`intOfG`) | the reader reads `c` as `q`, then `q.den = 1` | **generalizes** with a lawful reader (D4): `c ∉ ℚ` gives `none`, and `none → .no` is correct since `c ∉ ℤ` (completeness, M-2) | 20–40 each; log path: `intLimFrom` only |
+| **reader totality** ("every constant reads as a rational") | `Run/SideSpec.lean:33`, `Run/LimIntXSpec.lean:116`, `Exp/Spec/WeakNormTotal.lean:1074` (`hsome`), `Run/UnitTestTotal.lean`, `Run/RootSumIsSome.lean:156`, `Run/PipelineTotal`, `Run/ParamAnsTotal` | totality proofs show the reader never fails | **mixed:** `LimIntX`/`Pipeline` use `solveSel` (same answer as `solveArr` for any reader, `solveSel_eq`): **speed-only**, re-proof through `solveArr` 30–60 each. `SideSpec`/`UnitTestTotal`/`RootSumIsSome`/`Run.lean:153,188` read the log part's resultant into `Poly ℚ`: **generalizes by M1's redesign** (D5 `RootSumC`), already budgeted in M1 | 30–60 (speed-only) |
+| **O4 `reduceX`** | `Run/Reduce.lean:222` | none for soundness: `reduceX_spec` holds for any `ψ` and any answer; on a non-rational entry it returns `ans` unchanged; totality is `isSome` through `Option.map` (`ParamAnsTotal.lean:45,63`) | **speed-only** (answer size), for S10 | 0 |
+| **exp oracles' ℚ factorization** | `Exp/OracleCore.lean:41–70` (`intOfG`, `stripG`: `readMonic`, `sqfreeQ`, `fastRationalRoots`/`rationalRoots`), `Exp/Driver.lean:271` (`cheapYes`), `Exp/Spec/OracleNo.lean:173,261`, `B1/NoRoot.lean:189` | rational roots of the residue resultant; rational constants | **generalizes** with a new integrality lemma: the residues of a log-derivative are integers, so a non-rational coefficient of the monic resultant means a non-integer root, and `stripG`'s `none → .no` stays correct; `OracleNo`/`NoRoot` take the constant in `K₀` instead of `ℚ` | 200–500; **exp towers only** |
+| **K1 (`IsQLogForm`), M-1** | `QLog/Drv.lean:90` (`hT c₁ hc1`), `QLog/Param.lean:571`; consumers: `QLog/` 8 files, `Spec/` 7 | ℚ coefficients of a Liouville form; `b1At_qlog` | **outside S10** in both scopes: K1 serves B1's decidedness on exp levels (never-`unknown`); on log towers `PLDQ` is empty and `η₀ = Du/u` is ℚ-log; soundness does not use it. Over `K₀` on exp towers, `x^c` (`Db = c·x′/x`, `c ∉ ℚ`) is not ℚ-log, so a totality claim there would need `IsQLogForm` with `K₀` coefficients (a later ADR) | 0 for S10 |
+| **realizations** | `Tower/Realization.lean:411` (`linearIndependent_constants_of_rat`), used by S12 `Realization.algebraicIndependent` (`:462`) | ℚ-independence of monomials and rational constants | **generalizes**: over `K₀` with `IsRegularTowerK`, the monomials are `K₀`-independent (the generators are algebraically independent over `K₀`), constants are `K₀`; needs D6's realization over `K₀` (H-2) | 150–300 with the realization's definition |
+| **structure theorems, tower check** | `Structure/Descent.lean:113,182,235`, `Structure/Statements.lean:247`, `Tower/RegularIff.lean`, `Tower/Regular.lean:80` | rational constants in the descent | **generalizes**: the `K` versions exist (`StructureK/`, `RegularIffK`, `RegularK`: Tc1–Tc3, ADR 0018); M2b adds the `ConstSpan` variant beside them (Q3) | 300–700 (M2b, as drafted) |
+| **S1's layer** | `Spec/Tower/Level.lean:188–230`, `Spec/Tower/Obligations.lean:242,282` | levels' constants | **outside S2** (Q1 deferred; S3 debt) | 0 |
+| **outside the run** | `Build/Embed.lean`, `Build/Totality.lean`, `G0/Exists.lean`, `GCInt/Bound.lean`, `JacK/CompleteK.lean`, `NonVac/CanonAccept.lean`, `Route/Run4.lean` | | **outside S10** | 0 |
+
+**What the reviewer's proxy adds** (`qonly_files.txt`, 43 files): beyond the rows above, the log
+part's files (`Run/RootSum*`, `LogPart*`, `LogStage*`, `DynGcd*`, `Sqfree*`, `RemPoly*`,
+`UnitTest*`, `IntCheck`, `Producer*`, `RootOk*`, `Leaf*`) are M1's (§6's "≈ 2,900 lines over 9
+files" undercounts them: 17 files); `Run/Run.lean`, `Run/Risch.lean`, `Run/RischSound.lean`,
+`Run/Core2.lean`, `Run/S14.lean` are the run's top (M2a); the rest are P11a/P11b/QLog (exp
+towers).
+
+## 3. Scope and non-goals
+
+**In scope:**
+1. **D1–D4:** the constant-field interface (`ConstSpan`, the lawful reader) and its instances: `ℚ`,
+   `QF d`, `BQ a b`, `NF P` (via `ConstCoords`), and `ℚ(c₁, …, cₖ)` (D2–D3, fractions level by level).
+2. **D5:** the log part's residue over `K₀` (`RootSumC`, `rootOkC`, `contribC`, `logs : List (K₀ × F)`,
+   the producer over `K₀[z]`), with conservativity at `K₀ = ℚ`.
+3. **The run over `TowerK K₀`** (`runX`, the drivers, `runUW`'s dispatch) for `K₀` a `ConstSpan`
+   field with a lawful reader, with v1's headlines over `K₀`: soundness of `integral` and
+   `notElementary` in every realization whose constant map extends an embedding of `K₀`; totality on
+   log towers; the `ℚ` instance equal to today's `risch` (verdicts and certificates).
+4. **O0c on demand** (ADR 0034 §6.1): the level `K₀ ⊗ ℚ[z]/(m)` for an irreducible `m`, i.e. `NF`
+   over `K₀` (`CompPoly`'s `ExtensionParams F` is generic in `F`), used where an answer needs an
+   explicit algebraic constant.
+5. **`NF P` from ADR 0033** (its held N4): towers over `NF P`, and the 26 nested-radical trig entries.
+6. **`ℚ(c₁, …, cₖ)` as levels, for ADR 0026's F5:** towers over `QT k`, and F5's groundwork, the
+   evaluation map at algebraically independent constants (S7) with its negative control (S8).
+
+**Not in scope:** F5 itself (the conditional `notElementary` answer for ADR 0026's expressions: a
+later ADR, as ADR 0026 schedules it); S1's specification layer over `K₀` (open question Q1); the
+algebraic case (S3 onwards); `unknown`'s generic headlines (ADR 0034 §6.4's limitation).
+
+## 4. Definitions for sign-off (Appendix A)
+
+| # | name | content | sanity tests (Appendix B) |
+|---|---|---|---|
+| D1 | `ConstSpan K` | per finite family `F`: `width F`, `frame F : K → Fin (width F) → ℚ`, `ℚ`-linear (`frame_lin`) and injective (`frame_inj`) **on `F`'s `ℚ`-span** | on `ℚ`: `frame [] (3/4) = [3/4]`, `frame [1/2] 0 = [0]` |
+| S1 | `ConstSpan.ofConstCoords` (a low-priority instance, **proved**), `ofConstCoords_frame` | every `ConstCoords` field is `ConstSpan` (global coordinates for every family) | — |
+| D2 | `denP`, `clearP`, `degB`, `lowFam`, `fracWidth`, `fracFrame`, `fracSpan` | `ConstSpan (Frac K)` from `ConstSpan K`: clear the family's denominators, frame the coefficients one level down | linearity on `[c, 1/(c+1)]` (three combinations); **independence by a rank check** (a nonzero 2×2 minor, `indep2`; v2, review L-1), with its control (proportional frames of `c`, `2c` fail it); `0 ↦ 0`; empty family; a constant `5`; `c` is not `1` |
+| D3 | **`def QT k`** (v2, review L-4: a `def` over `LvlK ℚ k`, not an `abbrev`, with `Field`/`DecidableEq`/`CharZero`/`ToRat` by `inferInstanceAs`), `cvar`, `qtSpan` | the purely transcendental constant fields as iterated fractions; their indeterminates; `ConstSpan` level by level. Being a `def`, `ConstSpan` is an instance on `QT k` but **not on the tower levels `Lvl k`** (fields of non-constants) that share its carrier | `#synth ConstSpan (QT 2)` succeeds and `#synth ConstSpan (Lvl 2)` fails (`#guard_msgs`); two indeterminates: `c₁ ≠ c₂`, linearity, **pairwise ℚ-independent frames** (rank checks) on `[c₁, c₂, c₁c₂]`, with a proportional control (`c₁`, `3c₁`); a nested coefficient of positive degree (`c₂·c₁²`) |
+| D4 | `ToRatLawful K` (`ratCast`, `sound`), **a class wrapper around `Risch.Exp.OracleSpec.ToRatLawful`** (v2, review M-3: `toRatLawful_iff`); `nfToRat` | the lawful reader beside the unverified `ToRat`, one notion with the exp oracles'; the `NF P` reader (rational iff all non-constant coordinates vanish). **Both laws are needed:** `qNone_not_lawful` (a sound reader answering `none` everywhere is not lawful; review M-2) | `toRat? (3/4) = some (3/4)`, `toRat? c = none`, `toRat? (c/c) = some 1`, `toRat? (c₁c₂) = none`; on `ℚ(√2)`: `√2 ↦ none`, `3/4 ↦ 3/4`, `√2·√2 ↦ 2` |
+| D5 | `RootSumC K₀ K`, `RootSumC.ofQ`, `rootOkC ι` | the Rothstein–Trager evidence over `K₀` with `ι : K₀ →+* K` | S6 (`rfl`) |
+| D6 | (M1–M2, specified here, written at the build) `contribC`, `logs : List (K₀ × F)`, `readMonicC`, `unitTestC`, `dynRemC`, `rootSumXC`, `intLimFrom` at `LvlK K₀`, `runXK`, `runUWK`, `rischK₀` | the log part and the run over `K₀`; each `ℚ` instance proved equal to today's | at the build |
+
+## 5. Statements
+
+| # | name | status | content |
+|---|---|---|---|
+| S1 | `ConstSpan.ofConstCoords`, `ofConstCoords_frame` | **proved** | `ConstCoords K → ConstSpan K`, with the global coordinates as frames |
+| S2 | `fracFrame_lin` | goal (M0) | `fracFrame` is `ℚ`-linear on the span of `F` |
+| S3 | `fracFrame_inj` | goal (M0) | `fracFrame` is injective on the span of `F` |
+| S4 | `toRatLawfulLvl` | **proved** | today's level reader is lawful: v2, the existing `Risch.Exp.OracleSpec.lvlToRat_lawful` through `toRatLawful_iff` (review M-3) |
+| S5 | `toRatLawful_frac` | **proved in v2** (review M-3) | the `Frac` reader is lawful over a lawful reader: the generic form of `lvlToRat_ratCast`/`lvlToRat_sound_aux`'s successor step |
+| S6 | `rootOkC_ofQ` | **proved** (`rfl`) | conservativity of the root-sum check at `K₀ = ℚ` |
+| S7 | `evalQT_exists` | goal (M4) | algebraically independent `γ` in a field `C` give a ring map `ℚ(c) → C`, `cᵢ ↦ γᵢ` (F5's realization step) |
+| S8 | `evalQT_zero_none`, **`evalQT_one_none`, `evalQT_square_none`** (v2, review M-4) | **proved** | no such map at a dependent value: `c ↦ 0`; `c ↦ 1` (nonzero); and `(c₁, c₂) ↦ (t, t²)` in `ℚ(t)`, an injective family of transcendentals that is dependent (`c₂ − c₁² ↦ 0`). Together they pin S7's hypothesis to algebraic dependence itself, not to "nonzero", "injective" or "each entry transcendental" |
+| S9 | (M1) `logStageC_sound`, `rootOkC_sound` | goal | the generalized log part's certificate is sound (as `logStage_ok_data`, `rootOkG_map`) |
+| S10 | (M2) `rischK₀_sound`, `rischK₀_total_log`, `rischK₀_ofQ` | goal | the run over `K₀`: soundness in every realization extending `K₀ ↪ C`; totality on log towers; at `K₀ = ℚ` equal to `risch` (verdicts and certificates) |
+| S11 | (M4) `notElem_transfer_indep` | goal (statement at M4, for F5) | a `notElementary` over `QT k` holds in every structure realizing the tower over algebraically independent constants (S7 + S10) |
+| S12 | (M0) `nfToRat_lawful` | goal | the `NF P` reader is lawful. `Fact (Irreducible P.poly)` stays (v2, review L-2): the statement's cast `(q : NF P)` and the coordinates are read through `NF P`'s `Field` instance (`NF.instField`, `ratCast_eq_ofRat`), which assumes it; `nfToRat` itself, a coordinate test, does not |
+
+**Sorry'd goals in the draft (v2):** S2, S3, S7, S12 (and through S2/S3 `fracSpan`, `qtSpan`):
+`#print axioms` shows `sorryAx` for exactly these (§9.8). S5 is proved in v2. S9–S11 are stated at
+their milestones (their types depend on D6; Part 2 states them in Lean before M1, review H-2).
+
+## 6. Milestones, estimates and stop triggers
+
+**Calibration** (the lead, 2026-11-17; ADR 0034 §6.1): S1's actuals were 11,881 raw Lean lines
+against 6,350–9,900; transliteration ran at **0.55×** its estimate (M2), composition proofs at
+**about 2×** (M3). Rows marked (C) are composition and carry the 2× factor; ARCHITECTURE's S2 row
+(2,500–5,000) is widened, not narrowed (its calibration rule).
+
+| milestone | content | raw | with 2× on (C) |
+|---|---|---|---|
+| **M0** | D1–D4 into `Risch/Const/` beside `ConstCoords`; S2, S3, S5, S12; instances `ℚ`, `QF`, `BQ`, `NF P`, `QT k`; sanity tests | 500–900 | 500–900 |
+| **M1** | D5–D6's log part over `K₀`: `RootSumC`, `contribC` (power sums over `K₀`), `logs : List (K₀ × F)`, the producer over `K₀[z]`, their specs (today ≈ 2,900 lines over 9 files); S9; conservativity lemmas | 1,500–2,600 | 1,500–2,600 |
+| **M2a** (pilot) | `runX` over `TowerK K₀` on log towers, with soundness and totality | 600–1,200 (C) | 1,200–2,400 |
+| **M2b** | the rest of the run (`drvs`, P11a/P11b dispatch, `runUW`), the ConstSpan-based tower check (Tc2/Tc3 beside the signed-off ones), S10 | 900–2,300 (C) | 1,800–4,600 |
+| **M3** | O0c on demand (`NF` over `K₀`) | 400–1,000 | 400–1,000 |
+| **M4** | `QT k` levels end to end; S7, S11 | 300–700 (C) | 600–1,400 |
+| **M5** | corpus: N4's 26 trig entries over `NF`/`QF`/`BQ`; the `ℚ` instance against `risch` on the 173 exp/log entries (verdicts and certificates equal); `QT k` examples; timing | 300–600 | 300–600 |
+| **S2** | | **4,500–9,300** | **6,300–13,500** |
+
+If Q1 (S1's specification layer over `K₀`) is in scope: **+3,500–7,000** (C), from S1's 11,881
+lines at 0.3–0.6× (most of S1's proofs are over a generic level field; the class and tree layers are
+re-typed).
+
+**Stop triggers:**
+1. **Total:** S2's running total exceeds **13,500** raw lines (the upper estimate with the factor).
+2. **Pilot (M2a):** M2a exceeds **2,400** lines: stop and re-estimate M2b from its actuals.
+3. **Conservativity:** the `ℚ` instance of a generalized definition is not provably equal to today's
+   (verdicts and certificates) without changing a signed-off body: stop.
+4. **Signed-off definitions:** any change to a signed-off definition (`ConstCoords`, `ToRat`,
+   `RootSumG`, `certOf`/`TowerIntegralCert`'s `logs`, Tc1–Tc3) instead of a definition beside it.
+   **Amended (the lead, 2026-11-17):** in-place generalization of code that is **not** signed off is
+   allowed when the `ℚ` instance is `rfl`-equal to today's; any signed-off body still may not be
+   edited. (The `ToRat` docstring amendment, §12, is a separately approved docstring-only edit.)
+5. **Timing:** the `ℚ` instance is more than 10% slower on the corpus (a timing measurement, under
+   the lock, rule 12).
+6. **`QT k` frames:** S2/S3 not provable for the iterated construction (D2) as defined: stop and
+   report (the frame would need a different normal form).
+7. **Rational-constant hypotheses (review M-6; the lead, 2026-11-17):** stop if replacing a
+   rational-constant hypothesis (`IsRegularTower`'s "every constant is in ℚ", `∀ a, a′ = 0 → ∃ q : ℚ,
+   a = q`, `hsome`) by its `K₀` form forces re-proving more than **150 lines of one stage**.
+
+The total trigger stays **13,500** (the lead, 2026-11-17).
+
+### 6.1 Re-estimate after H-1 (Part 2, step 1)
+
+§6's M2a/M2b assumed the run's proofs are generic over the field. They are generic over the
+*level* field, but the run is typed over `ℚ`-towers, so lifting it re-types every tower-typed
+definition and lemma on its path (§2.1). Two ways to do that, which the ADR has not chosen
+(trigger 4 forbids editing signed-off definitions; trigger 3 contemplates a "generalized
+definition" whose `ℚ` instance is `rfl`-equal):
+- **(i) generalize in place:** the run's definitions take `K₀`, and `Tower n := TowerK ℚ n` keeps
+  every signed-off statement and the `ℚ` instance `rfl`-equal. Lines changed, not copied. It edits
+  P11b's signed-off provenance bodies (their types), so for scope (a) it needs the lead's sign-off;
+  P10's run bodies (`Run/`) are not on CLAUDE.md's list.
+- **(ii) copies beside:** a `K₀` copy of every tower-typed file on the path, signed-off code
+  untouched.
+
+Estimates (raw lines added, as the triggers count them; in-place churn counted as lines changed,
+15–30% of the tower-typed lines on the path, from S1's M2: 0.55× for transliteration):
+
+| scope | M2 (in place) | M2 (copies beside) | S2 total (in place) | S2 total (copies) |
+|---|---|---|---|---|
+| **(a) full scope as drafted** (P10 + P11a + P11b + exp oracles + B1 over `K₀`; tower-typed path ≈ 25,600 lines: `Run/` 6.2k, `P11b/` 6.1k, `Exp/` 9.4k, `B1/` 1.2k, `QLog/` ≈ 1k for soundness, `Tower/` 1.7k) | churn 3,800–7,700 + rational-content sites ≈ 30 × 40–100 = 1,200–3,000 + exp integrality lemma 200–500 = **5,200–11,200** | 0.6–1.0 × 25,600 + sites = **16,600–28,600** | **8,500–17,700** | **19,900–35,100** |
+| **(b) log towers first** (P10 `runX` over `K₀`; path ≈ 7,000 lines: `Run/` 6.2k, `Tower/` realizations ≈ 0.8k) | churn 900–1,900 + sites 300–800 + realization over `K₀` 150–300 + Tc2/Tc3 `ConstSpan` variant 300–700 = **1,700–3,700** | 0.6–1.0 × 7,000 + 1,000 = **5,200–8,000** | **5,000–10,200** | **8,500–14,500** |
+
+(S2 total = M0 500–900 + M1 1,500–2,600 + M2 + M3 400–1,000 + M4 600–1,400 + M5 300–600; M1 and
+M4 as in §6. With the 2× composition factor on M2 the in-place figures become (a) 13,700–28,900,
+(b) 6,700–13,900; M2 here is mostly re-typing, not composition, so the factor is shown but not
+applied in the table.)
+
+**So (a) grows well past 13,500** in every variant but in-place's lower end, and past it in all
+variants with the factor. **(b) stays within 13,500** in place (and in copies up to its middle).
+
+### 6.2 Proposal: log towers first (for the lead's scope decision)
+
+**Keep (S2 as scoped):**
+- M0 (D1–D5, S1–S8, S12, as signed off in Part 1), M1 (the log part over `K₀`), M3 (O0c), M4
+  (`QT k` levels, S7, S11);
+- M2 = `runX` (P10) over `TowerK K₀` on **log towers**, with the `ConstSpan` tower check beside
+  Tc2/Tc3 (Q3), realizations over `K₀`, `intLimFrom`'s integer test through the lawful reader;
+- S10 restated: soundness in every realization **on log towers over `K₀`**, totality on log towers,
+  the `ℚ` instance equal to `risch` on log towers (where `risch` = `runX` through `runUW`'s
+  dispatch, ADR 0036 §4.1); S11 (F5's transfer) on log towers;
+- M5: the `ℚ` instance against `risch` on the corpus's log-tower entries (P10's 57); `NF`/`QF`/`BQ`/
+  `QT k` log-tower examples.
+
+**Defer (a later S2b or its own ADR, re-estimated from (b)'s actuals):**
+- P11a, P11b and `runUW`'s exp/mixed dispatch over `K₀`; the exp oracles' integrality lemma; B1;
+- K1 over `K₀` (M-1: `IsQLogForm` with `K₀` coefficients for `x^c`);
+- **N4's 26 trig entries** (they are exp towers, `e^{ix}` with `i` in `QF`/`NF`): the held N4 corpus
+  is not reached by (b). This is (b)'s main cost against ADR 0033's motivation.
+
+**Statements that change:** S10 (log towers only), S11 (log towers only), M5's corpus claim. D1–D5,
+S1–S8, S12 are unchanged.
+
+**Estimate (b):** **5,000–10,200** raw in place (8,500–14,500 with copies beside); triggers:
+total 13,500 (unchanged; or 10,200 if the lead prefers (b)'s upper end), M2a's pilot trigger
+becomes M2's (2,400 raw at the pilot = `runX`'s first stage set), and M-6's new trigger (stop if
+replacing a rational-constant hypothesis forces re-proving more than 150 lines of one stage).
+
+**Decisions for the lead:**
+1. Scope: (a) full, or (b) log towers first (with N4's trig entries deferred).
+2. Method: (i) generalize the run in place (`Tower n := TowerK ℚ n`, `ℚ` instance `rfl`-equal;
+   under (a) this edits P11b's signed-off provenance bodies' types and needs sign-off), or (ii) copies
+   beside (trigger 4 as drafted). The estimates differ by about 2× (b) to 3× (a).
+
+## 7. Open questions: the lead's answers (2026-11-17)
+
+The lead, verbatim:
+
+> Answers: Q1 defer, recorded as S3 debt (S3 needs algebraic steps over constants in specification
+> form; revisit with S2's actuals); Q2 beside; Q3 yes; Q4 dynamic evaluation only for this ADR
+> (factorization over NF/ℚ(c) a later follow-up if reach needs it); Q5 yes. Record these; the
+> review is starting.
+
+| question | answer | consequence in this ADR |
+|---|---|---|
+| **Q1.** S1's specification layer (levels, `p11bLevel`, S23–S26) over `K₀` | **deferred; S3 debt** | Not in S2's scope or estimate (the +3,500–7,000 row is excluded). **S3 debt:** S3 needs algebraic steps over constants in specification form; revisit with S2's actuals. S2's run over `K₀` refines `risch` at `ℚ` (S10) and is sound (S9) without the specification layer |
+| **Q2.** `ConstSpan` beside `ConstCoords`, or generalize `ConstCoords` | **beside** | D1 as drafted; `ConstCoords` (ADR 0018) unchanged; `ConstCoords → ConstSpan` (S1) |
+| **Q3.** the tower check and structure theorems over `QT k` | **yes**: a `ConstSpan` variant beside Tc2/Tc3 | M2b builds it; their proofs do not use algebraicity of the constants (stop trigger 6 if they do) |
+| **Q4.** the log part's factorization over `K₀` | **dynamic evaluation only** for this ADR | No factorizer over `NF P` or `ℚ(c)`: explicit `logs` over `K₀` appear only for roots a producer proposes; root sums otherwise stay implicit (`RootSumC`). Factorization over `NF`/`ℚ(c)` is a later follow-up, if corpus reach needs it |
+| **Q5.** O0c's trigger | **yes**: only where a certificate needs an explicit algebraic constant | Root sums stay implicit; M3 builds O0c for that case only |
+
+## 8. Rule 9c table
+
+| stage / checker | input | witness or problem data |
+|---|---|---|
+| `ConstSpan.frame F a` | `F`, `a` | problem data: the family is the run's constants, computed from `f` (rule 9c); the frame is computed |
+| `ToRatLawful` reader | a constant | problem data; the reader is lawful (D4), not a witness |
+| `rootOkC ι rs` | `rs.R` | problem data (computed: the Rothstein–Trager resultant over `K₀`) |
+| | `rs.u, rs.v, rs.S, rs.A, rs.B, rs.Q, rs.e, rs.g, rs.H` | witnesses (Bézout and evidence), checked by `rootOkC` |
+| the log-part producer over `K₀` | factor proposals | witnesses, checked by multiplication (as `factorWitnessOk`); a missing factorization only defers to dynamic evaluation |
+| `evalQT_exists` | `γ` | hypothesis data (the actual constants); independence is a stated hypothesis, never checked by a run (F5) |
+
+## 9. Checklist
+
+### 9.1 Degenerate settings (machine-checked in Appendix B unless stated)
+
+| setting | result |
+|---|---|
+| empty family `F = []` | frame of `0` is `0`; on `ℚ`, `frame [] (3/4) = [3/4]` (global coordinates) (`#guard`s) |
+| zero element | frame `0` (`#guard`s on `ℚ` and `ℚ(c)`) |
+| a constant family `[5]` | linear (`#guard`) |
+| a rational constant vs an indeterminate | `c` and `1` get different frames; `toRat? c = none`, `toRat? (c/c) = some 1` (`#guard`s) |
+| nested fields (`ℚ(c₁, c₂)`) with a lower coefficient of positive degree | `c₂·c₁²` has a nonzero frame, different from `c₂·c₁`'s (`#guard`s; they catch CM4) |
+| an element outside the family's span | the frame is not claimed there (D1's laws are on the span only); `clearP` returns `0` for a non-polynomial, by design |
+| a dependent value for `c` | no evaluation map (S8, proved) |
+| characteristic `p`, the zero derivation | not reachable: `CharZero` is assumed; constants carry the zero derivation by construction |
+| `NF P` with a reducible `m` | the `Fact (Irreducible P.poly)` hypothesis of `NF.constCoords` (ADR 0033); `nfToRat` (a coordinate test) does not need it, but S12's statement does, through `NF P`'s `Field` instance (v2, review L-2) |
+| a sound but incomplete reader (`none` everywhere) | not lawful (`qNone_not_lawful`); `intLimFrom`'s `none → .no` exit needs completeness (v2, review M-2) |
+| `ConstSpan` on a tower level (a field of non-constants) | not an instance: `QT` is a `def` (`#synth ConstSpan (Lvl 2)` fails, `#guard_msgs`; v2, review L-4) |
+| `e = 0`, `R = 0`, `B = 0` in a root sum | rejected by `rootOkC` as by `rootOkG` (S6; CP1 shows dropping `e ≠ 0` breaks S6) |
+
+### 9.2 Honest-input controls
+
+Every reject exit has an accepted honest input: the frames of `c`, `1/(c+1)`, `c₁c₂` are nonzero and
+pairwise ℚ-independent (rank checks, v2); `toRat? (3/4)` and `toRat? (√2·√2)` read rationals; S6 accepts exactly
+`rootOkG`'s root sums.
+
+### 9.3 No unstated signatures
+
+D1–D5, S1–S8 and S12 are in Appendix A. D6 and S9–S11 are specified in §4–§5 and stated at their
+milestones (their types depend on the generalized run); the review should check §4's D6 row covers
+every residue site in §2's table.
+
+### 9.4 Path coverage
+
+At the draft stage only `D2 → D4` runs end to end (`ℚ(c)` frames and readers). The end-to-end path
+test for the run over `K₀` is M2a's (a log tower over `QT 0`, e.g. `∫ c/x`), then M5's (N4's trig
+entries over `NF P`; the `ℚ` instance on the 173 entries). **Stand-ins:** none.
+
+### 9.5 Non-vacuity (item 10)
+
+D1's laws quantify over families and coefficient vectors, not realizations. S7 quantifies over
+fields `C`; its non-vacuity: `C := QT k` itself with `γ := cvar k` (to be proved with S7, M4). S11
+quantifies over structures with independent constants; its failure-site row is "a `QT k` answer
+transferred to dependent constants" (excluded by S7's hypothesis, S8).
+
+### 9.6 Routing (item 11)
+
+No routing change in the draft. M5 must keep every existing route's answers (the `ℚ` instance equal
+to `risch`, verdicts and certificates; `Test/RouteCorpus*` unchanged).
+
+### 9.7 Failure sites (section "9.7 Failure sites")
+
+| failure site | consequence | excluded by |
+|---|---|---|
+| a `ℚ`-relation among constants invented or missed (frame not linear or not injective on the span) | a wrong structure-theorem verdict (a new constant missed, a regular tower refused) | `fracFrame_lin`, `fracFrame_inj`, `ConstSpan.ofConstCoords` |
+| a non-integer constant read as an integer (`intLimFrom`'s `some q` exit; soundness) | a wrong limited-integration answer | `toRatLawfulLvl`, `toRatLawful_frac`, `ToRatLawful`, `toRatLawful_iff` |
+| an integer constant not read (`intLimFrom`'s `none → .no` exit; completeness) | a false `.no` | `qNone_not_lawful`, `toRatLawful_iff`, `ToRatLawful` |
+| an `NF P` element read as rational when it is not | as above | `nfToRat_lawful`, `nfToRat` |
+| the `ℚ` instance's log part changes | a verdict or certificate differs from today's `risch` | `rootOkC_ofQ` |
+| a `ConstCoords`-only result applied to `ℚ(c)` | an unproved algebraicity assumption | `ofConstCoords_frame`, `ConstSpan.ofConstCoords` |
+| a `QT k` answer transferred to dependent constants | a false `notElementary` about actual functions | `evalQT_zero_none`, `evalQT_one_none`, `evalQT_square_none`, `evalQT_exists` |
+
+Script output: §9.10.
+
+### 9.8 Compilation and axioms (v2)
+
+Appendix A + Appendix B compile with 0 errors (warnings: `declaration uses 'sorry'` for the listed
+goals; one info line, `#synth ConstSpan (QT 2)`): **14.6 s, 4.05 GB peak RSS** (`/usr/bin/time`,
+`lake env lean` from `~/scratch/wt-s1build`, not a timing measurement; v1's 6.2 s did not import
+`Risch.Exp.Spec.OracleAB`, which D4's wrapper now needs). A deliberately flipped `#guard` (the F1
+rank check negated) fails ("did not evaluate to `true`"), so the guards run. `#print axioms`:
+
+```
+'Risch.S2.ConstSpan.ofConstCoords' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S2.ofConstCoords_frame' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S2.fracSpan' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]
+'Risch.S2.qtSpan' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]
+'Risch.S2.toRatLawful_iff' depends on axioms: [propext, Quot.sound]
+'Risch.S2.toRatLawfulLvl' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S2.toRatLawful_frac' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S2.rootOkC_ofQ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S2.evalQT_zero_none' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S2.evalQT_one_none' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S2.evalQT_square_none' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S2.qNone_sound' does not depend on any axioms
+'Risch.S2.qNone_not_lawful' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S2.fracFrame_lin' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]
+'Risch.S2.fracFrame_inj' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]
+'Risch.S2.nfToRat_lawful' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]
+'Risch.S2.evalQT_exists' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]
+```
+
+`sorryAx` appears exactly in the four goals S2, S3, S7, S12 and in `fracSpan`/`qtSpan` (through S2,
+S3). `toRatLawful_iff` uses `[propext, Quot.sound]`, `qNone_sound` no axioms.
+
+### 9.9 Mutation table (v2)
+
+`main`'s harness (`scripts/mutate_common.py` at `origin/main`, checked equal), spec
+`~/scratch/adr39/mutants.json` (also `notes/decisions/0039-mutants.json`), root `~/scratch/wt-s1build`,
+both modes. v2 adds **CP7** (`ToRatLawful.ratCast := True`, review M-2) and corrects CP6's reason (S7
+is at M4; review L-2). v1's first run (CM4 surviving, fixed by the `c₂·c₁²` guards) and its re-run
+are in `da64bc38`. The v2 run:
+
+```
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors
+CM1 clearP ignores the denominators: 3 #guard failures, 0 other errors -> caught
+CM2 degB is 0: 4 #guard failures, 0 other errors -> caught
+CM3 fracFrame reads only the constant coefficient: 4 #guard failures, 0 other errors -> caught
+CM4 lowFam keeps only constant coefficients: 2 #guard failures, 0 other errors -> caught
+CM5 cvar: the new indeterminate is an old one: 2 #guard failures, 1 other errors -> caught
+CM6 ConstCoords frame is zero: 6 #guard failures, 4 other errors -> caught
+CM7 nfToRat skips the coordinate check: 1 #guard failures, 0 other errors -> caught
+CM8 fracFrame zero when the lower width is positive: 5 #guard failures, 1 other errors -> caught
+summary: 8 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors []
+BASE (proofs on): 0 #guard failures, 0 other errors
+CP1 rootOkC drops e ≠ 0: 0 #guard failures, 2 other errors -> caught (proofs on)
+CP2 rootOkC uses ι on S·A's constant (B mapped twice): 0 #guard failures, 3 other errors -> caught (proofs on)
+CP3 ConstSpan.frame_inj := True: 0 #guard failures, 17 other errors -> caught (proofs on)
+CP4 ConstSpan.frame_lin := True: 0 #guard failures, 17 other errors -> caught (proofs on)
+CP5 ToRatLawful.sound := True: 0 #guard failures, 6 other errors -> caught (proofs on)
+CP6 evalQT_exists without independence: 0 #guard failures, 0 other errors -> survives (listed: goal (S7 evalQT_exists is a sorry'd goal in the draft): the false statement survives until M4 proves S7 (v2, review L-2: S7 is at M4, not M3); the needed-hypothesis direction is S8/S8b/S8c (evalQT_zero_none, evalQT_one_none, evalQT_square_none, proved), the permanent controls)
+CP7 ToRatLawful.ratCast := True (v2, review M-2: the completeness law): 0 #guard failures, 10 other errors -> caught (proofs on)
+proofs-on summary: 6 caught, 1 listed survivors, 0 unexplained survivors []
+
+real	3m4.652s
+user	3m4.202s
+sys	0m14.100s
+exit 0
+```
+
+**CP7 is caught by meaning:** `qNone_not_lawful` (a sound reader answering `none` everywhere is not
+lawful) and `toRatLawful_iff` break. CP6 (`evalQT_exists` without independence) stays listed: S7 is a
+goal, so the false form survives until M4 proves S7; S8, S8b, S8c are the permanent controls.
+
+### 9.10 Failure-site check (v2)
+
+```
+ok   row a `ℚ`-relation among constants invented or missed (frame not linear or not injective on the span): fracFrame_lin, fracFrame_inj, ConstSpan.ofConstCoords
+ok   row a non-integer constant read as an integer (`intLimFrom`'s `some q` exit; soundness): toRatLawfulLvl, toRatLawful_frac, ToRatLawful, toRatLawful_iff
+ok   row an integer constant not read (`intLimFrom`'s `none → .no` exit; completeness): qNone_not_lawful, toRatLawful_iff, ToRatLawful
+ok   row an `NF P` element read as rational when it is not: nfToRat_lawful, nfToRat
+ok   row the `ℚ` instance's log part changes: rootOkC_ofQ
+ok   row a `ConstCoords`-only result applied to `ℚ(c)`: ofConstCoords_frame, ConstSpan.ofConstCoords
+ok   row a `QT k` answer transferred to dependent constants: evalQT_zero_none, evalQT_one_none, evalQT_square_none, evalQT_exists
+failure-site check passed (7 rows, draft Draft.lean)
+exit 0
+```
+
+### 9.11 Items 12–14
+
+Negative controls are non-vacuous (§9.8's flipped guard; the rank checks have their proportional
+controls; every executable mutant is caught by a `#guard`; the proofs-on rows CP1–CP5 and CP7 break
+S1, S4, S6, `toRatLawful_iff`, `qNone_not_lawful`). Item 13 (`ImplSound` per implementation) does not
+apply (Q1 deferred). Item 14: S2's statement check (`Test/Adr39Statements.lean`, its negative-control
+script, the `fullsuite.sh` and `ci.yml` lines) is added with M0, in one merge.
+
+## 10. What the review should check
+
+1. §2's residue table against the code: is anything `ℚ`-only missing (e.g. `QLog`'s `IsQLogForm` with
+   `ℚ` coefficients — expected to stay `ℚ`: the structure theorems relate constants by `ℚ`-linear
+   relations), and is `solveSel`'s "speed only" reading right?
+2. D1's laws (span-local) suffice for Tc2/Tc3's `spanQ` and the structure theorems over `K₀` (Q3).
+3. D2's construction: is `clearP`'s "polynomial or `0`" sound on the span, and are S2/S3 true as
+   stated (degree bound, the family one level down)?
+4. D4: is lawfulness enough for `intLimFrom`'s correctness over `K₀`?
+5. D5/D6: conservativity at `ℚ` (S6 by `rfl`; the rest at M1), and Q4 (no factorizer over `K₀`).
+6. The estimates and triggers against S1's actuals; Q1's scope.
+
+## 11. The review of v1 (`da64bc38`) and its resolutions
+
+Independent review: `notes/reviews/2026-11-17-adr39.md` (REPORT.md verbatim, provenance checked).
+Recommendation: not ready as a whole; sign off D1–D5, S1–S8, S12 now (after L-1, M-2's CP7, M-4's
+controls), and D6/S9–S11 by an amendment before M1. The lead split the work into Part 1 (this v2,
+for sign-off now, after a short re-check) and Part 2 (before M1).
+
+| finding | resolution |
+|---|---|
+| **H-1** §2's table misses the proofs' rational-constant assumptions | **Part 2, before M1:** the full survey (every site: `IsRegularTower`'s consumers, the rational-constant hypotheses, `linearIndependent_constants_of_rat`, the exp oracles' `ℚ` factorization, `reduceX`; for each: generalizes, speed-only, or outside S10), then M2 re-estimated; if the total grows well past 13,500, a proposal to scope S2 to log towers first. §2 notes the gap now |
+| **H-2** D6, S9–S11 on prose | **Part 2, before M1:** D6/S9–S11 stated in Lean, in an amendment with its own review. Part 1 asks sign-off only for D1–D5, S1–S8, S12 |
+| **M-1** QLog's ℚ coefficients over `K₀` on exp towers | **Part 2, before M1** (with the D6 amendment) |
+| **M-2** `intLimFrom`'s `.no` exit needs completeness; no control | **Done (v2):** §2's row and the failure-site table say so (two rows: soundness, completeness); `qNone_not_lawful` (a sound, incomplete reader is not lawful); **CP7** `ToRatLawful.ratCast := True` added and caught (§9.9). `ToRat`'s docstring: a proposed amendment, §12 |
+| **M-3** D4 duplicates `Risch.Exp.OracleSpec.ToRatLawful`; S4 restates `lvlToRat_lawful` | **Done (v2):** D4 is a class wrapper with `toRatLawful_iff`; S4 is `lvlToRat_lawful` through it; **S5 proved** (the generic form of `lvlToRat_ratCast`/`lvlToRat_sound_aux`'s successor step), so S5 leaves the goal list |
+| **M-4** S8 a weak control | **Done (v2):** `evalQT_one_none` (`c ↦ 1`) and `evalQT_square_none` (`(c₁, c₂) ↦ (t, t²)`) proved; S8's text says the three pin the hypothesis to dependence |
+| **M-5** conservativity of D6 needs a factor-producer parameter; an `intLimFrom` path test with `c ∉ ℚ` | **Part 2, before M1** (D6 amendment) |
+| **M-6** estimates not supported until H-1; a trigger on H-1's sites | **Part 2, before M1** (with the survey's re-estimate) |
+| **L-1** vacuous/weak tests | **Done (v2):** rank checks (`indep2`, a nonzero 2×2 minor) for F1 and F2's three pairs, each with a proportional control that fails it |
+| **L-2** CP6's reason; S12's `Fact` | **Done (v2):** CP6's reason says M4; S12 keeps `Fact (Irreducible P.poly)`, explained (§5, §9.1): the statement's cast goes through `NF P`'s `Field` instance |
+| **L-3** the per-row family convention | **Done (v2):** stated in §2 (the convention, why any other family is unsound, the `Fin` cast) |
+| **L-4** `ConstSpan` an instance on every `Lvl n` | **Done (v2):** `QT` is a `def` with transported instances; `#synth ConstSpan (Lvl 2)` fails (`#guard_msgs`); `rootOkC_ofQ` (S6) still `rfl` (it does not involve `QT`) |
+
+## 12. Recorded amendment: `ToRat`'s docstring (approved; applied with S2's first code merge)
+
+**Approved by the lead (2026-11-17)**, first: "Approved: the ToRat docstring amendment (§12's
+text), as a recorded amendment applied through gate_merge.sh (it edits a code file), with or before
+S2's first code merge." Then, after the Part 1 re-check (`notes/reviews/2026-11-17-adr39v2.md`):
+"The ToRat docstring amendment is approved once the re-check's M-1 is fixed: add the sentence that
+the log part's totality, certificate-completeness and unknown lemmas use soundness
+(lvlToRat_sound), and replace the consumer table by the grep that generates it (lvlToRat_ratCast,
+lvlToRat_sound, lvlToRat_lawful, ToRatLawful, lvl_hsound, lvl_hsome) with its current output; apply
+it through gate_merge.sh with S2's first code merge." M-1 is fixed below. It is applied to
+`Risch/Run/ToRat.lean` (docstring only) on S2's build branch and merged through `gate_merge.sh`
+with S2's first code merge.
+
+`ToRat` (`Risch/Run/ToRat.lean`) is signed off (ADR 0005 "P10c status 5") with a docstring whose
+reason is false today (review M-2). This ADR only proposes the correction; the code file is not
+edited here.
+
+**Current text** (`Risch/Run/ToRat.lean:14–19`, verbatim):
+
+```
+/-- A constant of `K` read as a rational, if it is one (unverified helper).
+
+**Signed off as a new class (ADR 0005 "P10c status 5")** because no correctness of the reader is
+assumed anywhere. In particular, `solveSel_eq` gives the same answer as `solveArr` for **any**
+reader: a wrong `toRat?` changes only speed (a rejected witness falls back to `solveArr`). The
+other uses check its output as well (`rootOkG`, `ratWitnessOk` in `reduceX`). -/
+```
+
+**Proposed text:**
+
+```
+/-- A constant of `K` read as a rational, if it is one (unverified helper).
+
+**Signed off as a new class (ADR 0005 "P10c status 5").** The class itself assumes nothing about
+the reader. Some uses need no correctness: `solveSel_eq` gives the same answer as `solveArr` for
+**any** reader (a wrong `toRat?` changes only speed), and `rootOkG`, `ratWitnessOk` (in `reduceX`)
+check its output. **Other uses do rely on a lawful reader (sound, and complete on rationals), and
+their correctness lemmas assume it explicitly** (`Risch.Exp.OracleSpec.ToRatLawful`, or
+`lvlToRat_sound`/`lvlToRat_ratCast` for the level reader): `intLimFrom`'s `none → .no` exit and the
+exp oracles' `.no` exits use completeness, and the log part's totality, certificate-completeness and
+`unknown` lemmas use soundness (`lvlToRat_sound`) (ADR 0039 §12). -/
+```
+
+**Consumers relying on the reader's laws** (re-check M-1: the table is replaced by the grep that
+generates it). Command, run on `adr39-s2` after merging `origin/main` (`76728b31`; `Risch/` as on
+`main`), and its output (80 lines, 32 files):
+
+```
+git grep -n -w -E "lvlToRat_ratCast|lvlToRat_sound|lvlToRat_lawful|ToRatLawful|lvl_hsound|lvl_hsome" -- Risch/
+```
+
+```
+Risch/Exp/Spec/BaseDecided.lean:252:theorem stripG_ne_none (hL : ToRatLawful K) (tp : Poly K) (α : Frac K) : stripG tp α ≠ none := by
+Risch/Exp/Spec/DerivExpSpec.lean:456:    fun x q h => lvlToRat_sound n x q h
+Risch/Exp/Spec/ExpStepSpec.lean:1344:      (fun a q h => lvlToRat_sound n a q h) (fun R hR0 hmc => readMonic_isSome T hreg R hR0 hmc)
+Risch/Exp/Spec/ExpStepSpec.lean:1346:  refine ⟨logs, roots, hp, xI_roots_ok (fun x q hx => lvlToRat_sound n x q hx) tp (ofL f) _ logs
+Risch/Exp/Spec/ExpStepSpec.lean:1368:  obtain ⟨j, p, hj⟩ := xI_rem_laurent (fun x q hx => lvlToRat_sound n x q hx) (emb Cb n)
+Risch/Exp/Spec/LogLevelDriverSpec.lean:462:    rw [hq, lvlToRat_ratCast] at h
+Risch/Exp/Spec/LogLevelDriverSpec.lean:1454:theorem wn0_r0 (hL : OracleSpec.ToRatLawful K) (tp : Poly K) :
+Risch/Exp/Spec/LogLevelDriverSpec.lean:1473:theorem wn0_fst (hL : OracleSpec.ToRatLawful K) (tp : Poly K) :
+Risch/Exp/Spec/LogLevelDriverSpec.lean:1482:theorem wn0_check (hL : OracleSpec.ToRatLawful K) (η₀ : K)
+Risch/Exp/Spec/LogLevelDriverSpec.lean:1522:  rw [wn0_fst (OracleSpec.lvlToRat_lawful n), polyDM_one, OracleSpec.ofP_zero', zero_div, sub_zero]
+Risch/Exp/Spec/LogLevelDriverSpec.lean:1523:  exact wn0_check (OracleSpec.lvlToRat_lawful n) _ (hncL T' u hu hreg)
+Risch/Exp/Spec/OracleAB.lean:20:theorem lvlToRat_lawful (n : ℕ) : ToRatLawful (Lvl n) := ⟨fun x q h => Run.lvlToRat_sound n x q h, fun q => Run.lvlToRat_ratCast n q⟩
+Risch/Exp/Spec/OracleAB.lean:219:theorem intOfG_sound (hL : ToRatLawful K) {s : K} {M : ℤ} (h : intOfG s = some M) :
+Risch/Exp/Spec/OracleAB.lean:233:theorem intOfG_int (hL : ToRatLawful K) (m : ℤ) : intOfG (m : K) = some m := by
+Risch/Exp/Spec/OracleC.lean:530:lemma readMonic_of_rat (hL : ToRatLawful K) (R : Poly K) (Q : Polynomial ℚ)
+Risch/Exp/Spec/OracleC.lean:670:theorem stripG_of_logDeriv (hL : ToRatLawful K) (tp : Poly K) {α z : Frac K} (hz : z ≠ 0)
+Risch/Exp/Spec/OracleC.lean:767:theorem stripG_not (hL : ToRatLawful K) (tp : Poly K) {α : Frac K}
+Risch/Exp/Spec/OracleD.lean:347:theorem GD.intOfG_intCast (hL : ToRatLawful K) (m : ℤ) : intOfG (m : K) = some m := by
+Risch/Exp/Spec/OracleD.lean:354:theorem GD.candG_cases (hL : ToRatLawful K) (exact special : Bool) (tp : Poly K)
+Risch/Exp/Spec/OracleD.lean:515:theorem candG_correct (hL : ToRatLawful K) (exact special : Bool) (tp : Poly K)
+Risch/Exp/Spec/OracleDefs.lean:25:* `OracleAB.lean`: the rational reader (`lvlToRat_lawful`, `intOfG_sound`, `intOfG_int`) and the
+Risch/Exp/Spec/OracleDefs.lean:40:def ToRatLawful (K : Type) [Field K] [CharZero K] [ToRat K] : Prop :=
+Risch/Exp/Spec/OracleNo.lean:51:theorem ratLawful : ToRatLawful ℚ :=
+Risch/Exp/Spec/OracleNo.lean:123:    · exact stripG_not (lvlToRat_lawful _) _ (Or.inr hs) hF
+Risch/Exp/Spec/OracleNo.lean:124:    · exact stripG_not (lvlToRat_lawful _) _ (Or.inl hs) hF
+Risch/Exp/Spec/OracleNo.lean:395:    have hc := candG_correct (lvlToRat_lawful _) false false (CompPoly.CPolynomial.C (T'.D u / u))
+Risch/Exp/Spec/OracleNo.lean:427:        exact stripG_not (lvlToRat_lawful _) _ (Or.inl hs') hβ
+Risch/Exp/Spec/OracleNo.lean:460:    have hc := candG_correct (lvlToRat_lawful _) false true
+Risch/Exp/Spec/OracleNo.lean:488:      · exact stripG_not (lvlToRat_lawful _) _ (Or.inl hs) hβ
+Risch/Exp/Spec/RunU.lean:727:  obtain ⟨-, hroots⟩ := expLogStage_ok_logs_ne_zero (fun x q hx => lvlToRat_sound n x q hx) _ _ _ hs
+Risch/Exp/Spec/RunU.lean:841:    expLogStage_ok_logs_ne_zero (fun x q hx => lvlToRat_sound n x q hx) _ _ _ hs
+Risch/Exp/Spec/WeakNormTotal.lean:1069:lemma lvl_hsome {n : ℕ} (T' : Tower n) (hreg : IsRegularTower T') :
+Risch/Exp/Spec/WeakNormTotal.lean:1075:  exact ⟨q, by rw [hq]; exact lvlToRat_ratCast n q⟩
+Risch/Exp/Spec/WeakNormTotal.lean:1077:lemma lvl_hsound (n : ℕ) : ∀ (x : Lvl n) (q : ℚ), ToRat.toRat? x = some q → x = (q : Lvl n) :=
+Risch/Exp/Spec/WeakNormTotal.lean:1078:  fun x q h => lvlToRat_sound n x q h
+Risch/Exp/Spec/WeakNormTotal.lean:1097:    (lvl_hsome T' (IsRegularTower.of_snoc hreg)) (lvl_hsound n) (ofL f)
+Risch/Exp/Spec/WeakNormTotal.lean:1111:    (lvl_hsome T' (IsRegularTower.of_snoc hreg)) (lvl_hsound n) (ofL f)
+Risch/P11b/Spec/ExpLevel.lean:49:    (WN.lvl_hsome T' (IsRegularTower.of_snoc hreg)) (WN.lvl_hsound n) (ofL f)
+Risch/P11b/Spec/LogDeriv3Spec.lean:51:      exact stripG_not (lvlToRat_lawful _) _ (Or.inl hs) ⟨z, hz, hα⟩
+Risch/P11b/Spec/LogDeriv3Spec.lean:100:      exact stripG_not (lvlToRat_lawful _) _ (Or.inl hs) ⟨z, hz, hα⟩
+Risch/P11b/Spec/LogDeriv3Total.lean:121:    have hs := stripG_ne_none (lvlToRat_lawful _) (CompPoly.CPolynomial.C (T'.D u / u)) (ofL α)
+Risch/P11b/Spec/LogDeriv3Total.lean:153:    have hs := stripG_ne_none (lvlToRat_lawful _)
+Risch/P11b/Spec/OracleAll.lean:37:    · exact stripG_not (lvlToRat_lawful _) _ (Or.inr hs) hF
+Risch/P11b/Spec/OracleAll.lean:38:    · exact stripG_not (lvlToRat_lawful _) _ (Or.inl hs) hF
+Risch/P11b/Spec/OracleAll.lean:81:    have hc := candG_correct (lvlToRat_lawful _) false false (CompPoly.CPolynomial.C (T'.D u / u))
+Risch/P11b/Spec/OracleAll.lean:113:        exact stripG_not (lvlToRat_lawful _) _ (Or.inl hs') hβ
+Risch/P11b/Spec/OracleAll.lean:145:    have hc := candG_correct (lvlToRat_lawful _) false true
+Risch/P11b/Spec/OracleAll.lean:173:      · exact stripG_not (lvlToRat_lawful _) _ (Or.inl hs) hβ
+Risch/P11b/Spec/PrimLevel.lean:39:    (WN.lvl_hsome T' (IsRegularTower.of_snoc hreg)) (WN.lvl_hsound n) (ofL f)
+Risch/P11b/Spec/PrimLevel.lean:100:      rw [hqc]; exact lvlToRat_ratCast n q
+Risch/P11b/Spec/RunWAll.lean:562:  have hlogs := logStage_ok_logs_ne_zero (fun x q hx => lvlToRat_sound _ x q hx) _ (ofL f) hs
+Risch/P11b/Spec/RunWExp.lean:156:    expLogStage_ok_logs_ne_zero (fun x q hx => lvlToRat_sound n x q hx) _ _ _ hs
+Risch/QLog/Headline.lean:111:    have hr0 := logStage_ok_roots_nil (OracleSpec.lvlToRat_lawful _) _ f hf hs
+Risch/QLog/Headline.lean:143:    have hr0 := expLogStage_ok_roots_nil (OracleSpec.lvlToRat_lawful _) _ (ofL f) hf hs
+Risch/QLog/Headline.lean:170:      have hr0 := logStage_ok_roots_nil (OracleSpec.lvlToRat_lawful _) _ (ofL f) hf hs
+Risch/QLog/Headline.lean:188:      have hr0 := expLogStage_ok_roots_nil (OracleSpec.lvlToRat_lawful _) _ (ofL f) hf hs
+Risch/QLog/Residue.lean:316:theorem restQ_readMonic_nil (hL : OracleSpec.ToRatLawful K) (R : Poly K) (Rm : Poly ℚ)
+Risch/QLog/Residue.lean:428:theorem logStage_ok_roots_nil (hL : OracleSpec.ToRatLawful K) (η₀ : K) (f : Frac K)
+Risch/QLog/Residue.lean:456:theorem expLogStage_ok_roots_nil (hL : OracleSpec.ToRatLawful K) (η₀ : K) (f : Frac K)
+Risch/Run/DynGcdTotal.lean:250:  dynGcd_ne_fail_gen (monic_dvd_toK_rat n) (readMonic_toK_isSome n) (fun a q h => lvlToRat_sound n a q h) R hR h1 a B d hd hd1 ha hB
+Risch/Run/IntCheck.lean:13:`logPartB_logs_ne_zero` (with the sound reader `lvlToRat_sound`), the root sums pass by
+Risch/Run/IntCheck.lean:292:    have hlogs := logStage_ok_logs_ne_zero (fun x q hx => lvlToRat_sound _ x q hx) _ f hs
+Risch/Run/IntCheck.lean:311:the `int` path is exact; the nonzero conditions come from coprimality and `lvlToRat_sound`. -/
+Risch/Run/LimIntXSpec.lean:117:    rw [hq, lvlToRat_ratCast]
+Risch/Run/LimIntXSpec.lean:133:    exact (lvlToRat_sound n _ _ (hread i (liCol j))).symm
+Risch/Run/LogPartSpec.lean:312:  logPartB_isSome_gen (monic_dvd_toK_rat n) (readMonic_toK_isSome n) (fun a q h => lvlToRat_sound n a q h)
+Risch/Run/LogStageTotal.lean:43:    have hok := logPartB_roots_ok (fun x q hx => lvlToRat_sound n x q hx) (T.D u / u) f Rs logs
+Risch/Run/RemPolySpec.lean:421:  exact logRem_mem_range_gen (fun x q hx => lvlToRat_sound n x q hx) (emb C n)
+Risch/Run/RootSumIsSome.lean:156:  rootSumsB_isSome_gen (monic_dvd_toK_rat n) (readMonic_toK_isSome n) (fun a q h => lvlToRat_sound n a q h) η₀ a B d hd hd1 ha hB R hR h1
+Risch/Run/SideSpec.lean:16:ratio a `T.D` constant, regularity makes it rational, `lvlToRat_ratCast` reads it. -/
+Risch/Run/SideSpec.lean:36:    rw [lvlToRat_ratCast]
+Risch/Run/ToRatSpec.lean:6:`lvlToRat` is complete on rationals (`lvlToRat_ratCast`) and sound (`lvlToRat_sound`), at every
+Risch/Run/ToRatSpec.lean:58:theorem lvlToRat_ratCast : (n : ℕ) → (q : ℚ) → lvlToRat n (q : Lvl n) = some q
+Risch/Run/ToRatSpec.lean:74:    exact lvlToRat_ratCast n q
+Risch/Run/ToRatSpec.lean:103:theorem lvlToRat_sound (n : ℕ) (a : Lvl n) (q : ℚ) (h : lvlToRat n a = some q) :
+Risch/Run/UnitTestTotal.lean:41:    rw [lvlToRat_ratCast]
+Risch/Run/UnitTestTotal.lean:178:  unitTest_ne_fail_gen (monic_dvd_toK_rat n) (readMonic_toK_isSome n) (fun a q h => lvlToRat_sound n a q h) R hR h1 c hc
+Risch/Run/UnknownLocal.lean:282:  obtain ⟨-, hroots⟩ := expLogStage_ok_logs_ne_zero (fun x q hx => lvlToRat_sound _ x q hx) _ _ _ hs'
+Risch/Spec/Tower/P11bFields.lean:711:  have hs := stripG_ne_none (OracleSpec.lvlToRat_lawful _) (CompPoly.CPolynomial.C (T.D u / u)) (ofL α)
+Risch/Spec/Tower/P11bFields.lean:742:  have hs := stripG_ne_none (OracleSpec.lvlToRat_lawful _)
+```
+
+Each assumes the law explicitly (a hypothesis or the level reader's lemma), so nothing is unsound;
+only the docstring's reason is wrong. Applying it is a docstring-only edit to a signed-off file
+(approved above), through `gate_merge.sh` with S2's first code merge.
+
+## 13. Part 1 sign-off and the scope decision (the lead, 2026-11-17)
+
+> 1. Part 1 re-check: copy ~/scratch/review-adr39v2/REPORT.md verbatim into notes/reviews/ with the
+> provenance check. Record D1–D5, S1–S8 and S12 as signed off by the lead, and merge Part 1
+> (docs-only, under the lock). The ToRat docstring amendment is approved once the re-check's M-1 is
+> fixed: add the sentence that the log part's totality, certificate-completeness and unknown lemmas
+> use soundness (lvlToRat_sound), and replace the consumer table by the grep that generates it
+> (lvlToRat_ratCast, lvlToRat_sound, lvlToRat_lawful, ToRatLawful, lvl_hsound, lvl_hsome) with its
+> current output; apply it through gate_merge.sh with S2's first code merge. At M0: QNone and its
+> lemmas in Test/, not Risch/; note the #guard_msgs text's toolchain sensitivity; recompile against
+> the merge base.
+>
+> 2. Scope decision: (b), log towers first, generalized in place. Amend trigger 4: in-place
+> generalization of code that is not signed off is allowed when the ℚ instance is rfl-equal to
+> today's; any signed-off body still may not be edited. Add M-6's trigger (stop if replacing a
+> rational-constant hypothesis forces re-proving more than 150 lines of one stage); the total
+> trigger stays 13,500. Record the deferred part as a named next stage, S2b (exp towers over K₀:
+> P11a/P11b, the exp-oracle integrality lemma, B1, K1 over K₀, reaching N4's 26 trig entries).
+>
+> Then write Part 2's Lean amendment (D6/S9–S11 restricted to log towers; M-1; M-5's factor
+> producer as a parameter, with the ℚ instance today's path; the intLimFrom path test reaching
+> c ∉ ℚ), run the full checklist, and stop for its review.
+
+**Part 1 signed off:** D1–D5, S1–S8 and S12 as in draft v2 (Appendix A; open goals S2, S3, S7, S12
+proved at their milestones). The re-check's L-1 (`QNone` and its lemmas move to `Test/` at M0), L-2
+(the `#guard_msgs` text is toolchain-sensitive: noted in the statement check at M0) and L-3
+(recompile against the merge base at M0) are M0 obligations; M-1 is fixed in §12.
+
+**Scope: (b), log towers first, generalized in place** (§6.2). S10 and S11 are restricted to log
+towers; M2 is P10's `runX` over `TowerK K₀` with the `ConstSpan` tower check and realizations over
+`K₀`; M5's corpus is P10's 57 log-tower entries plus examples over `NF`, `QF`, `BQ`, `QT k`.
+Triggers: 4 amended, 7 added (M-6), total 13,500 (§6).
+
+**S2b, the next stage (named, not yet scoped):** exp towers over `K₀`: P11a and P11b over `K₀`, the
+exp oracles' integrality lemma (a non-rational coefficient of the monic resultant gives a
+non-integer root), B1, K1 (`IsQLogForm`) over `K₀`, and the exp/mixed dispatch; it reaches N4's 26
+trig entries (`e^{ix}` towers), which (b) does not.
+
+## Appendix A: `Draft.lean` (v2)
+
+```lean
+import Risch.TowerK.Algebraic
+import Risch.Run.ToRatSpec
+import Risch.Run.RootSum
+import Risch.Linear.ArrQ
+import Risch.NumField.Field
+import Risch.Const.Biquadratic
+import Risch.NumField.Embed
+import Risch.Exp.Spec.OracleAB
+
+/-!
+# ADR 0039 (S2, constants beyond ℚ as levels): DRAFT v2 (Part 1: D1–D5, S1–S8, S12)
+
+Definitions D1–D6 for sign-off and statements S1–S9 (proved, or `sorry` as listed goals).
+Draft only; compiled against `main` (`e9193a74`'s `Risch/`).
+-/
+
+namespace Risch.S2
+
+open Risch Risch.Run
+
+/-! ## D1: local `ℚ`-coordinates of a constant field (`ConstSpan`)
+
+`ConstCoords` (ADR 0018 Tc2) is a global, finite `ℚ`-coordinate map; it makes the field algebraic
+over `ℚ` (`Risch/TowerK/Algebraic.lean`), so `ℚ(c₁, …, cₖ)` has no instance. What the structure
+theorems need is weaker: `ℚ`-linear relations among the FINITELY MANY constants a run meets. D1
+asks for coordinates per finite family, `ℚ`-linear and injective on that family's `ℚ`-span. -/
+
+/-- **D1.** Coordinates for each finite family `F`, `ℚ`-linear and injective on `F`'s `ℚ`-span. -/
+class ConstSpan (K : Type) [Field K] [CharZero K] where
+  width : List K → ℕ
+  frame : (F : List K) → K → Fin (width F) → ℚ
+  frame_lin : ∀ (F : List K) (c : Fin F.length → ℚ),
+    frame F (∑ i, (c i : K) * F.get i) = ∑ i, c i • frame F (F.get i)
+  frame_inj : ∀ (F : List K) (c : Fin F.length → ℚ),
+    frame F (∑ i, (c i : K) * F.get i) = 0 → ∑ i, (c i : K) * F.get i = 0
+
+/-- **S1 (proved).** Every `ConstCoords` field is a `ConstSpan` field (its global coordinates, for
+every family): `ℚ`, `QF d`, `BQ a b`, `NF P` keep their instances. -/
+@[reducible] def ConstSpan.ofConstCoords (K : Type) [Field K] [CharZero K]
+    [ConstCoords K] : ConstSpan K where
+  width _ := ConstCoords.dim K
+  frame _ := ConstCoords.coords
+  frame_lin F c := by
+    have h0 : ConstCoords.coords (0 : K) = 0 := by
+      have h := ConstCoords.coords_add (0 : K) 0
+      rw [add_zero] at h
+      simpa using h
+    let f : K →+ (Fin (ConstCoords.dim K) → ℚ) := ⟨⟨ConstCoords.coords, h0⟩, ConstCoords.coords_add⟩
+    show f _ = _
+    rw [map_sum]
+    exact Finset.sum_congr rfl fun i _ => ConstCoords.coords_ratMul (c i) (F.get i)
+  frame_inj _ _ h := ConstCoords.coords_eq_zero _ h
+
+attribute [instance low] ConstSpan.ofConstCoords
+
+/-- **S1′ (proved).** Through S1 the frame is `ConstCoords`' global coordinates, for every family
+(so a `ConstCoords` field, which is algebraic over `ℚ` by `constCoords_isAlgebraic`, never needs
+D2). -/
+theorem ofConstCoords_frame (K : Type) [Field K] [CharZero K] [ConstCoords K] (F : List K) (a : K) :
+    (ConstSpan.ofConstCoords K).frame F a = ConstCoords.coords a := rfl
+
+/-! ## D2: `ConstSpan` on fractions, so `ℚ(c₁, …, cₖ)` (iterated `Frac`) is a constant field
+
+On the span of `F ⊆ K(c)`, multiplying by `D = ∏ den f` gives polynomials of degree `≤ N`; their
+coefficients lie in the span of the coefficient family `G ⊆ K`, framed by `K`'s instance. -/
+
+section FracSpan
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [ConstSpan K]
+
+/-- The product of the denominators. -/
+def denP (F : List (Frac K)) : Poly K := F.foldr (fun f d => f.1.den * d) 1
+
+/-- `a·D` as a polynomial (`0` if it is not one: outside the span; the frame is only claimed on
+the span). -/
+def clearP (F : List (Frac K)) (a : Frac K) : Poly K :=
+  let b := a * Frac.ofP (denP F)
+  if b.1.den = 1 then b.1.num else 0
+
+/-- The degree bound. -/
+def degB (F : List (Frac K)) : ℕ := (F.map fun f => (clearP F f).natDegree).foldr max 0
+
+/-- The coefficient family one level down. -/
+def lowFam (F : List (Frac K)) : List K :=
+  (F.map fun f => (List.range (degB F + 1)).map fun j => (clearP F f).coeff j).flatten
+
+/-- **D2.** The frame on `Frac K`. -/
+def fracWidth (F : List (Frac K)) : ℕ := (degB F + 1) * ConstSpan.width (lowFam F)
+
+def fracFrame (F : List (Frac K)) (a : Frac K) (i : Fin (fracWidth F)) : ℚ :=
+  let w := ConstSpan.width (lowFam F)
+  if h : 0 < w then ConstSpan.frame (lowFam F) ((clearP F a).coeff (i.val / w)) ⟨i.val % w, Nat.mod_lt _ h⟩
+  else 0
+
+/-- **S2 (goal).** `fracFrame` is `ℚ`-linear on the span of `F`. -/
+theorem fracFrame_lin (F : List (Frac K)) (c : Fin F.length → ℚ) :
+    fracFrame F (∑ i, (c i : Frac K) * F.get i) = ∑ i, c i • fracFrame F (F.get i) := by
+  sorry
+
+/-- **S3 (goal).** `fracFrame` is injective on the span of `F`. -/
+theorem fracFrame_inj (F : List (Frac K)) (c : Fin F.length → ℚ)
+    (h : fracFrame F (∑ i, (c i : Frac K) * F.get i) = 0) : ∑ i, (c i : Frac K) * F.get i = 0 := by
+  sorry
+
+/-- **D2.** The instance-valued construction. -/
+@[reducible] def fracSpan : ConstSpan (Frac K) where
+  width := fracWidth
+  frame := fracFrame
+  frame_lin := fracFrame_lin
+  frame_inj := fracFrame_inj
+
+end FracSpan
+
+/-! ## D3: the purely transcendental constant fields `ℚ(c₁, …, cₖ₊₁)`
+
+`QT k := LvlK ℚ k`: `k + 1` indeterminates (the derivation is NOT `LvlK`'s tower derivation: as a
+constant field it carries the zero derivation; only the field is used). -/
+
+/-- **D3.** `ℚ(c₁, …, cₖ₊₁)`. A `def`, not an `abbrev` (v2, review L-4): `ConstSpan (QT k)` must
+not become an instance on the tower levels `Lvl k` (fields of NON-constants) that share its
+carrier. Its field structure is `Lvl k`'s, transported by `inferInstanceAs`. -/
+def QT (k : ℕ) : Type := LvlK ℚ k
+
+instance (k : ℕ) : Field (QT k) := inferInstanceAs (Field (LvlK ℚ k))
+instance (k : ℕ) : DecidableEq (QT k) := inferInstanceAs (DecidableEq (LvlK ℚ k))
+instance (k : ℕ) : CharZero (QT k) := inferInstanceAs (CharZero (LvlK ℚ k))
+instance (k : ℕ) : ToRat (QT k) := inferInstanceAs (ToRat (Lvl k))
+
+/-- **D3.** The indeterminates. -/
+def cvar : (k : ℕ) → Fin (k + 1) → QT k
+  | 0, _ => LvlK.x 0
+  | k + 1, i => Fin.lastCases (LvlK.t k) (fun j => LvlK.up (cvar k j)) i
+
+/-- **D3.** `ConstSpan` on `ℚ(c₁, …, cₖ₊₁)`, by `fracSpan` level by level. -/
+@[reducible] def qtSpan : (k : ℕ) → ConstSpan (QT k)
+  | 0 => (fracSpan (K := ℚ) : ConstSpan (Frac ℚ))
+  | k + 1 => letI := qtSpan k; (fracSpan (K := QT k) : ConstSpan (Frac (QT k)))
+
+instance (k : ℕ) : ConstSpan (QT k) := qtSpan k
+
+/-! ## D4: the lawful constant reader
+
+`ToRat` is unverified (ADR 0005); the integer test in `intLimFrom` and the reading of the
+Rothstein–Trager resultant need it lawful on the level's constants. -/
+
+/-- **D4.** A lawful reader: complete on rationals and sound. **v2 (review M-3):** a class wrapper
+around the existing `Risch.Exp.OracleSpec.ToRatLawful` (a `Prop` def with the same two laws, used
+by the exp oracles' proofs), so the run's and the oracles' notions are one (`toRatLawful_iff`).
+**Both laws are used:** `ratCast` (completeness) is what `intLimFrom`'s `toRat? c = none → .no`
+exit needs, `sound` is what its `some q` exit needs (review M-2). -/
+class ToRatLawful (K : Type) [Field K] [CharZero K] [ToRat K] : Prop where
+  ratCast : ∀ q : ℚ, ToRat.toRat? (q : K) = some q
+  sound : ∀ (a : K) (q : ℚ), ToRat.toRat? a = some q → a = (q : K)
+
+/-- **D4 (v2, M-3).** The wrapper is the existing definition. -/
+theorem toRatLawful_iff (K : Type) [Field K] [CharZero K] [ToRat K] :
+    ToRatLawful K ↔ Risch.Exp.OracleSpec.ToRatLawful K :=
+  ⟨fun h => ⟨h.sound, h.ratCast⟩, fun h => ⟨h.2, h.1⟩⟩
+
+instance : ToRatLawful ℚ where
+  ratCast q := by simp [ToRat.toRat?]
+  sound a q h := by
+    have : a = q := Option.some.inj h
+    simp [this]
+
+/-- **S4 (proved; conservativity).** Today's level reader is lawful: v2 (M-3), the existing
+`Risch.Exp.OracleSpec.lvlToRat_lawful` through the wrapper. -/
+instance toRatLawfulLvl (n : ℕ) : ToRatLawful (Lvl n) :=
+  (toRatLawful_iff (Lvl n)).mpr (Risch.Exp.OracleSpec.lvlToRat_lawful n)
+
+instance (k : ℕ) : ToRatLawful (QT k) := toRatLawfulLvl k
+
+/-- **S5 (proved in v2, M-3).** The fraction reader is lawful over a lawful reader: the generic form
+of `lvlToRat_ratCast`/`lvlToRat_sound_aux`'s successor step. -/
+theorem toRatLawful_frac {K : Type} [Field K] [DecidableEq K] [CharZero K] [ToRat K]
+    [hK : ToRatLawful K] : ToRatLawful (Frac K) where
+  ratCast q := by
+    have h := Frac.repr_of_toRF_eq_C (K := K) (q : Frac K) (q : K) (by simp)
+    simp only [ToRat.toRat?]
+    rw [h.1, h.2]
+    simp only [CompPoly.CPolynomial.natDegree_C, CompPoly.CPolynomial.natDegree_one,
+      Poly.coeff_C_zero', Poly.coeff_one_zero', div_one, and_self, ite_true]
+    exact hK.ratCast q
+  sound a q hq := by
+    simp only [ToRat.toRat?] at hq
+    split_ifs at hq with hdeg
+    have h := hK.sound _ q hq
+    apply Frac.toRF_injective
+    rw [Frac.toRF_of_natDegree_zero (K := K) a hdeg.1 hdeg.2, h]
+    rw [Frac.toRF_ratCast, map_ratCast]
+
+/-- **D4.** The reader on `NF P`: rational iff every coordinate but the constant one is `0`
+(unverified; `nfToRat_lawful` is the goal). -/
+def nfToRat {P : CompPoly.Extension.ExtensionParams ℚ} (a : Risch.NumField.NF P) : Option ℚ :=
+  if h : 0 < P.d then
+    if ∀ i : Fin P.d, i.val ≠ 0 → Risch.NumField.NF.coord a i = 0 then
+      some (Risch.NumField.NF.coord a ⟨0, h⟩) else none
+  else none
+
+/-- **S12 (goal).** The `NF P` reader is lawful. (v2, review L-2: `Fact (Irreducible P.poly)` is
+kept because `(q : NF P)` and `NF P`'s coordinates are only meaningful through `NF P`'s `Field`
+instance, which needs it; `nfToRat` itself, a coordinate test, does not.) -/
+theorem nfToRat_lawful {P : CompPoly.Extension.ExtensionParams ℚ} [Fact (Irreducible P.poly)]
+    (a : Risch.NumField.NF P) (q : ℚ) : nfToRat a = some q ↔ a = (q : Risch.NumField.NF P) := by
+  sorry
+
+/-! ## D5: the log part's residue over the constant field `K₀`
+
+`RootSumG` fixes the Rothstein–Trager data over `ℚ` (`R, u, v : Poly ℚ`, `e : ℚ`). D5 replaces `ℚ`
+by `K₀` with an embedding `ι : K₀ →+* K`; `logs : List (ℚ × F)` likewise becomes `List (K₀ × F)`
+(M1). -/
+
+/-- **D5.** A root sum over `K₀`. -/
+structure RootSumC (K₀ K : Type*) [Field K₀] [Field K] where
+  R : Poly K₀
+  S : Poly K
+  u : Poly K₀
+  v : Poly K₀
+  A : Poly K
+  B : K
+  Q : Poly K
+  e : K₀
+  g : Poly K
+  H : Poly K
+
+/-- The `ℚ` instance. -/
+def RootSumC.ofQ {K : Type*} [Field K] (rs : RootSumG K) : RootSumC ℚ K :=
+  ⟨rs.R, rs.S, rs.u, rs.v, rs.A, rs.B, rs.Q, rs.e, rs.g, rs.H⟩
+
+section RootC
+variable {K₀ : Type*} [Field K₀] [DecidableEq K₀]
+variable {K : Type*} [Field K] [DecidableEq K] [CharZero K] [Differential K]
+
+/-- **D5.** The per-root-sum check over `K₀` (`rootOkG` with `ℚ ↦ K₀`, `Rat.castHom ↦ ι`). -/
+def rootOkC (ι : K₀ →+* K) (rs : RootSumC K₀ K) : Bool :=
+  decide (rs.R ≠ 0) && decide (1 ≤ rs.R.natDegree) && decide (rs.R.eval 0 ≠ 0) &&
+  decide (rs.u * rs.R + rs.v * CompPoly.CPolynomial.derivative rs.R = 1) &&
+  decide (rs.B ≠ 0) && decide (rs.e ≠ 0) &&
+  decide (rs.g = 0 ∨ rs.g.natDegree < rs.R.natDegree) &&
+  decide (rs.S * rs.A - CompPoly.CPolynomial.C rs.B =
+    CompPoly.CPolynomial.mapRingHom ι rs.R * rs.Q) &&
+  decide (CompPoly.CPolynomial.C (ι rs.e) * CompPoly.CPolynomial.X * dz rs.S * rs.A =
+    rs.g + CompPoly.CPolynomial.mapRingHom ι rs.R * rs.H)
+
+/-- **S6 (proved; conservativity).** At `K₀ = ℚ` the check is today's `rootOkG`. -/
+theorem rootOkC_ofQ (rs : RootSumG K) : rootOkC (Rat.castHom K) (RootSumC.ofQ rs) = rootOkG rs :=
+  rfl
+
+end RootC
+
+/-! ## D6 and the F5 groundwork: evaluating `ℚ(c₁, …, cₖ₊₁)` at independent constants -/
+
+/-- **S7 (goal).** At algebraically independent constants `γ` of a field `C ⊇ ℚ`, there is a ring
+map `ℚ(c) → C` with `cᵢ ↦ γᵢ` (so a tower over `ℚ(c)` realizes over `ℚ(γ)`: F5's transfer). -/
+theorem evalQT_exists {C : Type} [Field C] [CharZero C] (k : ℕ) (γ : Fin (k + 1) → C)
+    (hγ : AlgebraicIndependent ℚ γ) : ∃ ρ : QT k →+* C, ∀ i, ρ (cvar k i) = γ i := by
+  sorry
+
+/-- **S8 (proved; the hypothesis is needed).** At a dependent value (`c ↦ 0`) no such map exists.
+v2 (review M-4): with `evalQT_one_none` (`c ↦ 1`, nonzero) and `evalQT_square_none` (an injective
+family of transcendentals, `(c₁, c₂) ↦ (t, t²)`), these pin S7's hypothesis to dependence itself,
+not to "nonzero", "injective" or "each entry transcendental". -/
+theorem evalQT_zero_none : ¬ ∃ ρ : QT 0 →+* ℚ, ρ (cvar 0 0) = 0 := by
+  rintro ⟨ρ, hρ⟩
+  have hx : (cvar 0 0 : QT 0) ≠ 0 := LvlK.x_ne_zero (K := ℚ) 0
+  have h1 : ρ (cvar 0 0 * (cvar 0 0)⁻¹) = 1 := by rw [mul_inv_cancel₀ hx, map_one]
+  rw [map_mul, hρ, zero_mul] at h1
+  exact zero_ne_one h1
+
+/-- **S8b (proved; v2, M-4).** A nonzero dependent value (`c ↦ 1`) has no such map either (the
+reviewer's `evalQT_one_none`). -/
+theorem evalQT_one_none : ¬ ∃ ρ : QT 0 →+* ℚ, ρ (cvar 0 0) = 1 := by
+  rintro ⟨ρ, hρ⟩
+  have hx : (cvar 0 0 - 1 : QT 0) ≠ 0 := by
+    rw [sub_ne_zero]
+    change (Frac.X : Frac ℚ) ≠ 1
+    rw [← map_one (Frac.C (K := ℚ))]
+    exact Frac.X_ne_C 1
+  have h1 : ρ ((cvar 0 0 - 1) * (cvar 0 0 - 1)⁻¹) = 1 := by rw [mul_inv_cancel₀ hx, map_one]
+  rw [map_mul, map_sub, hρ, map_one, sub_self, zero_mul] at h1
+  exact zero_ne_one h1
+
+/-- **S8c (proved; v2, M-4).** An injective family of transcendental values that is algebraically
+DEPENDENT: `(c₁, c₂) ↦ (t, t²)` in `ℚ(t) = QT 0`. No ring map exists, since `c₂ − c₁² ≠ 0` would go to
+`0`. -/
+theorem evalQT_square_none :
+    ¬ ∃ ρ : QT 1 →+* QT 0, ρ (cvar 1 0) = cvar 0 0 ∧ ρ (cvar 1 1) = cvar 0 0 ^ 2 := by
+  rintro ⟨ρ, h0, h1⟩
+  have hne : (cvar 1 1 - cvar 1 0 ^ 2 : QT 1) ≠ 0 := by
+    rw [sub_ne_zero]
+    intro h
+    exact LvlK.t_ne_up (K := ℚ) (cvar 0 0 ^ 2 : LvlK ℚ 0)
+      (h.trans (map_pow (LvlK.up (K := ℚ) (n := 0)) (cvar 0 0) 2).symm)
+  have h2 : ρ ((cvar 1 1 - cvar 1 0 ^ 2) * (cvar 1 1 - cvar 1 0 ^ 2)⁻¹) = 1 := by
+    rw [mul_inv_cancel₀ hne, map_one]
+  rw [map_mul, map_sub, map_pow, h0, h1, sub_self, zero_mul] at h2
+  exact zero_ne_one h2
+
+/-- **The completeness law is needed (v2, review M-2): a sound reader that is not complete.** On a
+type synonym of `ℚ` the reader that answers `none` everywhere is sound but not `ToRatLawful`; with it
+`intLimFrom` would answer a false `.no` at `c = 1`. Refuted here, so a `ratCast := True` mutant
+(CP7) breaks this proof. -/
+def QNone : Type := ℚ
+instance : Field QNone := inferInstanceAs (Field ℚ)
+instance : CharZero QNone := inferInstanceAs (CharZero ℚ)
+instance : ToRat QNone := ⟨fun _ => none⟩
+
+theorem qNone_sound : ∀ (a : QNone) (q : ℚ), ToRat.toRat? a = some q → a = (q : QNone) :=
+  fun _ _ h => by cases h
+
+theorem qNone_not_lawful : ¬ ToRatLawful QNone := fun h => by
+  have := h.ratCast 1
+  cases this
+
+end Risch.S2
+```
+
+## Appendix B: `Tests.lean` (v2)
+
+```lean
+/-! # ADR 0039 draft tests: sanity tests and controls for D1–D6 -/
+namespace Risch.S2.T
+open Risch Risch.Run Risch.S2
+
+def frameL {K : Type} [Field K] [CharZero K] [ConstSpan K] (F : List K) (a : K) : List ℚ :=
+  List.ofFn (ConstSpan.frame F a)
+
+/-- **Rank check (v2, review L-1):** two frames are ℚ-linearly independent iff some 2×2 minor is
+nonzero (no `q` with `b = q·a` or `a = q·b`). -/
+def indep2 (a b : List ℚ) : Bool :=
+  (List.range a.length).any fun i => (List.range a.length).any fun j =>
+    a.getD i 0 * b.getD j 0 != a.getD j 0 * b.getD i 0
+
+/-! ## D1 on `ℚ` (through `ConstCoords`) -/
+#guard frameL ([] : List ℚ) (3 / 4) == [3 / 4]
+#guard frameL ([1 / 2] : List ℚ) 0 == [0]
+
+/-! ## D2/D3 on `ℚ(c)` -/
+abbrev c : QT 0 := cvar 0 0
+abbrev F1 : List (QT 0) := [c, 1 / (c + 1)]
+
+-- `ℚ`-linear on the span
+#guard frameL F1 (2 * c) == (frameL F1 c).map (2 * ·)
+#guard frameL F1 (c + 1 / (c + 1)) == List.zipWith (· + ·) (frameL F1 c) (frameL F1 (1 / (c + 1)))
+#guard frameL F1 (c - 3 * (1 / (c + 1))) ==
+  List.zipWith (· - ·) (frameL F1 c) ((frameL F1 (1 / (c + 1))).map (3 * ·))
+-- injective on the span: independent elements get ℚ-independent frames (a nonzero 2×2 minor;
+-- v2, review L-1), `0` gets `0`
+#guard indep2 (frameL F1 c) (frameL F1 (1 / (c + 1)))
+#guard (frameL F1 (c - c)).all (· == 0)
+-- the rank check has teeth: proportional frames (`c` and `2c`) are not independent
+#guard !indep2 (frameL F1 c) (frameL F1 (2 * c))
+-- degenerate families: empty, zero element, a constant
+#guard (frameL ([] : List (QT 0)) 0).all (· == 0)
+#guard frameL [(5 : QT 0)] 5 == (frameL [(5 : QT 0)] 1).map (5 * ·)
+#guard (frameL [(0 : QT 0)] 0).all (· == 0)
+-- a rational constant `c` is NOT a rational number: the frame tells `c` from `1`
+#guard frameL [c, 1] c != frameL [c, 1] 1
+
+/-! ## L-4 (v2): `QT` is a `def`, so `ConstSpan` is an instance on `QT k`, not on the tower levels -/
+#synth ConstSpan (QT 2)
+/--
+error: failed to synthesize
+  ConstSpan (Lvl 2)
+
+Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
+-/
+#guard_msgs in
+#synth ConstSpan (Lvl 2)
+
+/-! ## Two indeterminates `ℚ(c₁, c₂)` -/
+abbrev c1 : QT 1 := cvar 1 0
+abbrev c2 : QT 1 := cvar 1 1
+abbrev F2 : List (QT 1) := [c1, c2, c1 * c2]
+#guard c1 != c2
+#guard frameL F2 (c1 + c2) == List.zipWith (· + ·) (frameL F2 c1) (frameL F2 c2)
+-- pairwise ℚ-independent frames (v2, L-1: a rank check, not "frames differ")
+#guard indep2 (frameL F2 c1) (frameL F2 c2) && indep2 (frameL F2 c2) (frameL F2 (c1 * c2)) &&
+  indep2 (frameL F2 c1) (frameL F2 (c1 * c2))
+#guard !indep2 (frameL F2 c1) (frameL F2 (3 * c1))
+
+-- nested coefficients of positive degree (`c₂·c₁²`: the coefficient `c₁²` must be framed with its
+-- own degree; the mutant that frames only constant coefficients maps it to `0`)
+#guard (frameL [c2 * c1 ^ 2] (c2 * c1 ^ 2)).any (· != 0)
+#guard frameL [c2 * c1 ^ 2, c2 * c1] (c2 * c1 ^ 2) != frameL [c2 * c1 ^ 2, c2 * c1] (c2 * c1)
+
+/-! ## D4: the reader (today's `lvlToRat` on `ℚ(c)` = `Lvl 0`) -/
+#guard ToRat.toRat? ((3 / 4 : ℚ) : QT 0) == some (3 / 4)
+#guard ToRat.toRat? c == none
+#guard ToRat.toRat? (c / c) == some 1
+#guard ToRat.toRat? (c1 * c2) == none
+
+/-! ## D4 on `NF P`: `√2` is not rational, `3/4` is -/
+open Risch.GC Risch.NumField CompPoly in
+def m2 : PQ := ofList [-2, 0, 1]
+open Risch.GC Risch.NumField CompPoly in
+abbrev P2 := nfParams m2 (by decide +kernel)
+open Risch.NumField in
+#guard nfToRat (NF.gen : NF P2) == none
+open Risch.NumField in
+#guard nfToRat ((3 : NF P2) / 4) == some (3 / 4)
+open Risch.NumField in
+#guard nfToRat (NF.gen * NF.gen : NF P2) == some 2
+
+/-! ## Statements -/
+example : ¬ ∃ ρ : QT 0 →+* ℚ, ρ (cvar 0 0) = 0 := evalQT_zero_none
+-- S7's hypothesis is dependence itself (v2, M-4): a nonzero value, and an injective family of
+-- transcendentals that is dependent
+example : ¬ ∃ ρ : QT 0 →+* ℚ, ρ (cvar 0 0) = 1 := evalQT_one_none
+example : ¬ ∃ ρ : QT 1 →+* QT 0, ρ (cvar 1 0) = cvar 0 0 ∧ ρ (cvar 1 1) = cvar 0 0 ^ 2 :=
+  evalQT_square_none
+-- the completeness law is needed (v2, M-2): a sound reader that is not lawful
+example : ¬ ToRatLawful QNone := qNone_not_lawful
+-- S5 (v2): the fraction reader is lawful over a lawful one
+example : ToRatLawful (Frac (Lvl 0)) := toRatLawful_frac
+-- conservativity at `K₀ = ℚ` (S6) and the lawful level reader (S4)
+example {K : Type} [Field K] [DecidableEq K] [CharZero K] [Differential K] (rs : RootSumG K) :
+    rootOkC (Rat.castHom K) (RootSumC.ofQ rs) = rootOkG rs := rootOkC_ofQ rs
+example (n : ℕ) : ToRatLawful (Lvl n) := inferInstance
+
+end Risch.S2.T
+```
