@@ -167,3 +167,22 @@ structure update); they are not results.
   REPORT.md (sha256 `65bc756e2cd1376c…`; checked by script when this note was written).
 - **No repo changes by the reviewer:** the report says so; its worktree `~/scratch/wt-review-adr35v3`
   is no longer in `git worktree list`.
+
+## Resolutions (draft v4, 2026-11-16; the lead's brief)
+
+The lead's brief for v4 is quoted in the ADR (§"The lead's brief for v4"). It signs ADR 0035 off if
+the only statement change is (ii″) → (ii″e). That is so (below), and the ADR records the sign-off.
+
+| finding | resolution |
+|---|---|
+| **M-1** | (ii″) replaced by the embedding form (ii″e), stated once. New GI5-D4 definitions `GReal.EmbThrough s τ` (`n` injective embeddings over `τ`, each `lsub l k ∘ q.φ` with `q` `Through` a listed `A`) and `GReal.ListedEmb s` (`EmbThrough` over `τ_fin α K` for every root `α` of every listed finite fibre, and over `τ_inf K`, each for some `K > 0`). New lemma **GI5-S7c** `GReal.listedEmb` under `checkCurveG inp c = true`. GI5-S7's (ii″) is now `R.ListedEmb s`; GI5-S7b gains the same clause (the review's "also" point); both cite GI5-S7c. Proof sketch: ADR 0032's `embOver_badfin`/`embOver_inf` without `NN w`, plus each `exists_witnessedPlace` place shown `Through` its index. Estimate +100–250 lines; total 2,550–4,550. The valuation route is not taken. The failure-site row "a cited divisor that is not `g`'s residue divisor" cites `GReal.listedEmb` |
+| **L-1** | FC1b (`Rev4.lean`) is a permanent control in `Ctl35.lean`, with three guards: `PW_p01e3`'s shape, `!checkPlace`, `!checkFibre`. It is listed in the statement-level control row for (ii″e) and in checklist 12 |
+
+**Statements changed in v4:** GI5-S7 (clause (ii″) → (ii″e)), GI5-S7b (clause (ii″e) added), new
+GI5-S7c (the lemma stating (ii″e) once). **Definitions changed:** GI5-D4 (`EmbThrough`, `ListedEmb`,
+new: the form of (ii″e)). The run and every other statement and definition are unchanged; no test
+expectation changed.
+
+**Checklist re-run (v4):** 14 `sorry`s in the draft (statements only; v4 adds GI5-S7c); 136 guards pass (57 tests, 79 controls; 107 s, max RSS 4,321 MB); `pcert.py` self-test passed, exit 0; failure-site check 20 rows, exit 0; the shared mutation harness on the v4 spec (63 mutants): 62 caught, 1 argued equivalent (K2), 0 required by a statement, 0 unexplained survivors, exit 0 (ADR §8; log `~/scratch/adr35/mutate6.log`).
+
+**Sign-off.** The only statement change in v4 is (ii″) → (ii″e) (above), so by the lead's brief ADR 0035 is recorded as signed off by the lead, as draft v4 (2026-11-16).
