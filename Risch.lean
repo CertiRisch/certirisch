@@ -592,6 +592,7 @@ import Risch.GCInt.GIS5
 import Risch.GCInt.GIS7
 import Risch.GCInt5.Defs
 import Risch.GCInt5.Run
+import Risch.GCInt5.Log
 import Risch.NonVac.Algebraic
 import Risch.NonVac.Defs
 import Risch.NonVac.Ev
