@@ -612,6 +612,8 @@ import Risch.Spec.Tower.Classes
 import Risch.Spec.Tower.Descent
 import Risch.Spec.Tower.Core
 import Risch.Spec.Tower.Steps
+import Risch.Const.Ext
+import Risch.Const.Spec
 import Risch.Interval.Basic
 import Risch.Interval.Eval
 
