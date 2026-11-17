@@ -102,13 +102,21 @@ section Step
 
 variable {n : ℕ} (T : Tower n)
 
-/-- The step's parametric RDE tree (`drvs`'s `param` at `T.snoc s`), asking one level down. -/
+/-- Lift a level-below answer's cited questions to the step (as `drvs` does). -/
+def liftAns {X : Type} (s : Step n) (r : Option (X × List (PLDQ T))) :
+    Option (X × List (PLDQ (T.snoc s))) :=
+  r.map fun r => (r.1, r.2.map (PLDQ.lift s))
+
+/-- The step's parametric RDE tree (`drvs`'s `param` at `T.snoc s`), asking one level down. At a
+log step it is `paramPrimX`'s tree with cited questions of the level below, lifted (exactly
+`drvs`'s shape, so P11b's specs and Invariance's per-tree lemmas apply). -/
 def paramT : (s : Step n) → Lvl (n + 1) → (M : ℕ) → (Fin M → Lvl (n + 1)) →
     Prog (levelClass.{u} T) (Option (ParamRdeAns (Lvl (n + 1)) M × List (PLDQ (T.snoc s))))
   | .log u hu, f, _, g =>
     letI : Differential (Lvl n) := ⟨T.D⟩
-    paramPrimXProg (Q := PLDQ (T.snoc (.log u hu))) (fun {_} => askPrde T) (fun {_} => askLiT T)
-      (fun {_} => askLdT T) (T.D u / u) (ofL f) (fun i => ofL (g i))
+    (paramPrimXProg (Q := PLDQ T) (fun {_} => askPrde T) (fun {_} => askLiT T)
+      (fun {_} => askLdT T) (T.D u / u) (ofL f) (fun i => ofL (g i))).bind fun r =>
+      .ret (liftAns T (.log u hu) r)
   | .exp b0, f, _, g => paramExpXProg T b0 (fun {_} => askPldT T) (fun {_} => askPrde T) f g
 
 /-- **The implementation of a step's questions** (`LevelImpl.step`). -/
@@ -139,8 +147,9 @@ def stepImpl : (s : Step n) → Impl (levelClass.{u} T) (levelClass.{u} (T.snoc 
           fun r => .ret (intOut r)
     | .li α η =>
       letI : Differential (Lvl n) := ⟨T.D⟩
-      (liFromParamProg (coreGProg (Q := PLDQ (T.snoc (.exp b0))) (fun {_} => askPrde T) .exp (T.D b0) 0
-          ![ofL α, -ofL η] (liReduceExp (T.D b0) ![ofL α, -ofL η]))).bind
+      (liFromParamProg ((coreGProg (Q := PLDQ T) (fun {_} => askPrde T) .exp (T.D b0) 0
+          ![ofL α, -ofL η] (liReduceExp (T.D b0) ![ofL α, -ofL η])).bind fun r =>
+          .ret (liftAns (X := ParamRdeAns (Lvl (n + 1)) 2) T (.exp b0) r))).bind
         fun r => .ret (liOut r)
     | .rde c hs g' =>
       (rdeFromParamProg (paramT T (.exp b0)) (rdeCoeff (T.snoc (.exp b0)) c hs) g').bind
