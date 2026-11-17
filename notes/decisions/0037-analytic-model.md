@@ -23,15 +23,19 @@ which cannot see signs or branches. This ADR makes two kinds of answer into stat
 actual functions, through one object: the **field of meromorphic germs at a point**, `M z₀`
 (over `ℝ` or `ℂ`, `′ = d/dz`, constants exactly `ℝ` or `ℂ`; prototype P1, proved).
 
-1. **A1, `notElementary` (risch's towers).** If `risch T f = .notElementary`, then in every
-   realization `ρ` of `T` in a `′`-closed subfield `K` of the complex germ field at `z₀`, **no
-   elementary germ** has derivative `ρ f` (T7, `risch_notElementary_germ`). "Elementary germ" is
-   decision D2: finitely many exp/log/algebraic adjunctions over `ℂ(z)` inside the germ field
-   (`IsElementaryGerm`, a new definition for sign-off). The spike's four conditions are the
-   hypotheses: (a) `K` is the realization's own field (`Realization.gen`); (b) constants `ℂ`;
-   (c) D2; (d) `ρ` is given, and its existence is non-vacuity NV2. Non-vacuity NV1 is a closed
-   analytic theorem: **at every `z₀ ∈ ℂ`, no elementary germ is an antiderivative of
-   `exp(−z²)`** (through T4 and the library's H6, not through `risch`).
+1. **A1, `notElementary` (risch's towers; as in A1 v2).** If `risch T f = .notElementary`, then
+   for every differential ring hom `ρ` from the tower's field into the complex germ field at `z₀`,
+   **no elementary germ** has derivative `ρ f` (T7, `risch_notElementary_germ`, the hom form;
+   the `Realization`/`K` form is the lemma T7′). "Elementary germ" is decision D2: finitely many
+   exp/log/algebraic adjunctions over `ℂ(z)` inside the germ field (`IsElementaryGerm`, a new
+   definition for sign-off). Of the spike's four conditions:
+   - (b), constants `ℂ`, and (c), D2, are in the statement.
+   - (a), `gen`, is without loss of generality: T7 builds `K` from `ρ` (review M-3).
+   - (d), that a `ρ` exists, is non-vacuity NV2 (the Gaussian tower).
+
+   The conclusion has content where `ρ f` is analytic (C1; review L-1). NV1 is the corollary of
+   T7, NV2 and the library's kernel-proved `gaussian_risch`: **at every `z₀ ∈ ℂ`, no elementary
+   germ is an antiderivative of `exp(−z²)`**.
 2. **A2, ADR 0026's `integral` (`integrateC`).** If `integrateC e G x₀` answers `integral` with
    precision `p`, then for every real `r` with `|r − x₀| ≤ 2^{-p}`,
    `HasDerivAt (fun t => realValAt t G) (realValAt r e) r` (A2-H, `integrateC_hasDerivAt`).
@@ -208,7 +212,7 @@ Estimates are in Lean lines, including tests; they are this session's guesses.
 | stage | content | done in the draft | estimate (remaining) |
 |---|---|---|---|
 | A0 | this ADR, review, sign-off | draft v1 | — |
-| A1 | germ field port (`Risch/Analytic/Germ.lean`), D2, T1–T7, NV1, NV2, C1, tests, statement check | germ field, D2, T1, T4 proved | 700–1,500 |
+| A1 (v2) | D2, T2–T7′, NV2 (in `Test/Kernel/`), NV1 (a corollary), C1, statement check | germ field (built in A2), D2 with its tests (H-1, M-2), T1, T4, NV1 from T7 + NV2 | 500–1,000 |
 | A2 | real structure port (`Risch/Analytic/Real.lean`), A2-H, NV3, D4 amendment, tests, statement check | `realS`, `bridge`, A2-H proved | 150–400 |
 
 The report's A1 + A2 estimate was 1,100–2,200; this one is 850–1,900 remaining, with the transfer
@@ -223,13 +227,14 @@ Stop triggers (stop and report to the lead):
 - **A1-S1:** T3's transport (germ tower in `M` → `ElementaryTower K L` in the subfield `L`) passes
   400 lines. Fallback to propose, not to take: restate D-A1 with an `IntermediateField`-valued
   tower, which needs re-sign-off.
-- **A1-S2:** NV1's transcendence of the `e^{−z²}` germ over `ℂ(z)` needs more than the library's
-  `s3_exp_core`-type lemma plus `not_isLogDerivRadical_algebraMap_polynomial`, or passes 250 lines.
-- **A1-S3:** NV2 has no proof of `risch T f = .notElementary` on any tower with a germ realization
-  within 400 lines. No kernel evaluation of `risch` on `Lvl` exists (`RatFunc`), so the route is
-  completeness on log towers (`risch_ne_unknown_of_logTower`, `risch_ne_internal`) plus a formal
-  non-elementarity of `li`, which is still to be found or proved. If it stops, T7 does not merge
-  as a headline, and the failure-site row "no realization exists" stays open.
+- **A1-S2 (v2):** NV2's transcendence of the `e^{−z²}` germ over `ℚ(z)` needs more than the
+  library's `s3_exp_core` plus `not_isLogDerivRadical_poly` (as `isRegular_Tg` uses it), or passes
+  150 lines.
+- **A1-S3 (v2; restated, review M-1).** v1's premise was false: `gaussian_risch : risch Tg (Lvl.t 0)
+  = .notElementary` is kernel-proved in `Test/Kernel/ExitExamples.lean`. The trigger is now: NV2
+  (the germ realization of `Tg`: two `RatFunc` lifts, the transcendences, the `deriv` field) passes
+  300 lines. If it stops, T7 does not merge as a headline, and the failure-site row "no
+  realization exists" stays open.
 - **A1-S4:** any signed-off definition must change (`Realization`, `IsElementaryOver`,
   `HasElementaryIntegralAnyConstants`, `ExpLog`), or the `Differential (M z₀)` instance clashes
   with `restrictDifferential` or Mathlib's instances on intermediate fields.
@@ -267,7 +272,7 @@ Nothing a producer supplies is cited as a sub-problem.
 | characteristic `p` | not applicable: `M z₀` has characteristic 0 (`CharZero` instance, proved); T1 assumes `CharZero L` (separability) | proved instance |
 | zero derivation | impossible on `M z₀` | test `X′ = 1` (ℝ and ℂ) |
 | constants larger than `𝕜` | excluded | `constants` (proved) |
-| base `K = ⊤` (whole germ field) | every germ is "elementary" over it, and every analytic germ has a primitive (C1), so T4's hypothesis is false there: no contradiction, and the reason T7 needs `ρ.gen` | test `ElemOver z₀ ⊤ g` (proved); C1 (`sorry`) |
+| base `K = ⊤` (whole germ field) | every germ is "elementary" over it, and every analytic germ has a primitive (C1), so T4's hypothesis is false there: no contradiction. It is why T4 is applied at a subfield `K` and why D2's restriction to elementary germs is essential (review M-3; v1 said "the reason T7 needs `ρ.gen`", which was wrong: `gen` is without loss of generality) | test `elemOver_top` (proved); C1 (`sorry`) |
 | base `ℂ` instead of `ℂ(z)` | `X` is not elementary (no steps) | mutant P4, caught |
 | empty tower `n = 0` | `g ∈ K` | test (`X` elementary) |
 | `e = 0` in A2-H | `G` locally constant; `HasDerivAt … 0` | consistent; not separately tested |
@@ -394,6 +399,160 @@ Not applicable: there are no new implementations.
 `Test/Adr37Statements.lean` (statements of Appendix A, `type_of%` equality and
 `#same_binders`, as `Test/Adr26Statements.lean`) joins `ci.yml`'s statement step in the same merge
 that adds it to `fullsuite.sh`. There is one per stage merge: A2's statements first, then A1's.
+
+## A1 v2 (2026-11-17): the review's resolutions, for a targeted re-review
+
+Draft: `notes/research/analytic-model/adr37/v2/DraftA1.lean` and `TestsA1.lean` (Appendix C),
+against A2 as built (`Risch.Analytic`). Mutation spec: `v2/mutants-a1.json`, with paths relative
+to the spec (L-5). Not signed off.
+
+### What changed
+
+- **H-1, D2 is not too wide.** `X_not_elemOver_bot : ¬ ElemOver z₀ ⊥ (X z₀)` ("`z` is not
+  elementary over `ℂ`") is proved. Every generator of a tower over the constants is a constant:
+  - an algebraic step, by `deriv_eq_zero_of_isAlgebraic_const`, whose proof follows T1's;
+  - a log step: `t′ = u′/u = 0`;
+  - an exp step: `t′ = t·u′ = 0`.
+
+  The generated field then consists of constants (`deriv_eq_zero_of_mem_adjoin_bot`), while
+  `X′ = 1`. Under mutant P2 the statement is false (the reviewer's `p2_vacuous`), and the proof
+  fails: **P2 is caught** (mutation table below). This test is proved before D2's sign-off, as
+  the lead asked.
+- **M-2, D2 is not too narrow.** Three positive tests are proved, each through a different
+  disjunct of `IsElementaryOver`:
+  - `elem_exp_exp`: `e^{e^z}`, a two-step tower whose second step's `u = e^z` lies only in
+    `ℂ(z)(e^z)`. It **catches R1**.
+  - `elem_log_one`: `log z` at `1`, a log step, `t′ = X′/X`.
+  - `elem_sqrt`: `√(1+z²)` at `0`, an algebraic step, a root of `T² − (1+z²)` over `ℂ(z)`.
+- **M-3, T7 in the hom form.** `risch_notElementary_germ (T f) (hr) (ρ : Lvl n →+* M z₀)
+  (hρ : ∀ a, ρ (T.D a) = (ρ a)′) : ¬ ∃ g, IsElementaryGerm z₀ g ∧ g′ = ρ f`. The `Realization`/`K`
+  form is the lemma T7′ (`risch_notElementary_germ_of_realization`). The text about condition (a)
+  is corrected (Summary item 1; the degenerate-settings row for `K = ⊤`; C1's docstring):
+  - `gen` is without loss of generality: T7 builds `K` from `ρ`.
+  - C1 shows that the formal meaning cannot be read in `M z₀` itself. That is why T4 is applied
+    at a subfield `K`, and why D2's restriction is essential.
+- **M-1, NV2 through the Gaussian.**
+  - **NV2** (`gaussian_germ_realization`) is the germ realization `x ↦ z`, `t ↦ e^{−z²}` of
+    `Tg = ℚ(x)(e^{−x²})`, at every `z₀ ∈ ℂ`.
+  - **NV1** (`gaussian_germ_not_elementary`) is a corollary: T7 with `gaussian_risch` and NV2's
+    `ρ`. It is proved in the draft from T7 and NV2, with `gaussian_risch` as a hypothesis, since
+    the draft cannot import a test file.
+  - H6 and the `Algebra (RatFunc ℂ) K` construction are no longer used (L-5's NV1 plan point
+    disappears).
+- **M-1, placement (a decision for the lead).**
+  - **Proposed:** NV2, NV1 and NV2's helpers go into `Test/Kernel/ExitExamples.lean` as a new
+    section, beside `gaussian_risch` and `isRegular_Tg`. `Tg37` becomes `Tg` (equal by `rfl`).
+    That file already runs in the local gate's sequential kernel phase with its own limits
+    (600 s, 20,000 MB), so no change to `run_tests.py` is needed, and the kernel evaluation is
+    not repeated.
+  - **Not proposed:** moving `gaussian_risch` into the library. It would add the 17 s / 7.0 GB
+    kernel run to every `lake build`.
+  - **Statement check:** `Test/Adr37Statements.lean` cannot import a test file, so it pins the
+    library statements (D2's definitions through their tests, T4, T7, T7′). NV1 and NV2 are
+    tests, checked by running `ExitExamples.lean`.
+- **L-1.** T7's docstring and the Summary say where the conclusion has content: at points where
+  `ρ f` is analytic, where a primitive germ exists (C1). At a pole of `ρ f` with nonzero residue no
+  primitive germ exists, so the conclusion is trivially true there. A4's expression corollary must
+  choose a regular point. There is a new failure-site row.
+- **L-4.** Two new failure-site rows: "D2 too narrow" and "the conclusion is degenerate at a
+  singular point".
+- **L-5.** The mutation spec uses paths relative to the spec file. NV1's plan no longer builds
+  `Algebra (RatFunc ℂ) K` (M-1).
+- **Estimate.** A1's remaining work is 500–1,000 lines, down from 700–1,500:
+  | item | lines |
+  |---|---|
+  | T2 | 80–150 |
+  | T3 | 150–350 |
+  | T5, T6 | 60–110 |
+  | T7, T7′ | 60–120 |
+  | NV2 | 100–200 |
+  | C1 | 40–80 |
+  | statement check | 60 |
+
+  H-1 and M-2's tests are done (about 150 lines). Stop triggers A1-S2 and A1-S3 are restated
+  (above).
+
+### A1 v2 failure-site table
+
+| failure site | excluded by |
+|---|---|
+| D2 is too wide (every germ elementary; P2, P3) | `X_not_elemOver_bot`, `gaussian_germ_not_elementary` |
+| D2 is too narrow (misses towers or a kind of step; R1) | `elem_exp_exp`, `elem_log_one`, `elem_sqrt` |
+| an algebraic step leaves the field not `′`-closed | `deriv_mem_adjoin_of_isAlgebraic`, `elemOver_closed` |
+| a germ tower is not a formal elementary tower | `hasElemAny_of_elemOver` |
+| the formal meaning is read in the whole germ field (every analytic germ has a primitive) | `exists_primitive_germ`, `not_elemOver_of_formal` |
+| the realization's field misses `ℂ(z)` | `ratZ_le_of_deriv_one`, `elemOver_mono` |
+| `ρ` is a hom but not a realization (`gen`, constants) | `risch_notElementary_germ`, `risch_notElementary_germ_of_realization` |
+| the conclusion is degenerate at a singular point (no primitive germ at all) | `exists_primitive_germ`, `risch_notElementary_germ` |
+| no realization exists (item 10) | `gaussian_germ_realization` |
+
+Command: `python3 scripts/check_failure_sites.py notes/decisions/0037-analytic-model.md
+--section "A1 v2 failure-site table" --draft notes/research/analytic-model/adr37/v2/DraftA1.lean`.
+Output:
+
+```
+ok   row D2 is too wide (every germ elementary; P2, P3): X_not_elemOver_bot, gaussian_germ_not_elementary
+ok   row D2 is too narrow (misses towers or a kind of step; R1): elem_exp_exp, elem_log_one, elem_sqrt
+ok   row an algebraic step leaves the field not `′`-closed: deriv_mem_adjoin_of_isAlgebraic, elemOver_closed
+ok   row a germ tower is not a formal elementary tower: hasElemAny_of_elemOver
+ok   row the formal meaning is read in the whole germ field (every analytic germ has a primitive): exists_primitive_germ, not_elemOver_of_formal
+ok   row the realization's field misses `ℂ(z)`: ratZ_le_of_deriv_one, elemOver_mono
+ok   row `ρ` is a hom but not a realization (`gen`, constants): risch_notElementary_germ, risch_notElementary_germ_of_realization
+ok   row the conclusion is degenerate at a singular point (no primitive germ at all): exists_primitive_germ, risch_notElementary_germ
+ok   row no realization exists (item 10): gaussian_germ_realization
+failure-site check passed (9 rows, draft notes/research/analytic-model/adr37/v2/DraftA1.lean)
+exit 0
+```
+
+Eight names in the table are `sorry`: T2, T3, T5, T6, T7, T7′, C1 and NV2. Each must be proved
+before A1's build is signed off (review L-4); the checker checks names only.
+
+### A1 v2 mutation table
+
+Command: `python3 scripts/mutate_common.py notes/research/analytic-model/adr37/v2/mutants-a1.json`
+(from the worktree root). The spec has P2, P3 and P4 from v1, the reviewer's R1, and three new
+mutants: A1 (no membership condition), A2 (`ratZ = ℂ(z²)`) and A3 (steps over `⊥` instead of `K`).
+All run in proofs-on mode, and `prop_survivors` is empty. Output:
+
+```
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors
+summary: 0 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors []
+BASE (proofs on): 0 #guard failures, 0 other errors
+P2 ElemOver self-referential steps: 0 #guard failures, 5 other errors -> caught (proofs on)
+P3 ratZ is the whole germ field: 0 #guard failures, 1 other errors -> caught (proofs on)
+P4 elementary over ℂ instead of ℂ(z): 0 #guard failures, 5 other errors -> caught (proofs on)
+R1 ElemOver: every step over K only (no towers): 0 #guard failures, 5 other errors -> caught (proofs on)
+A1 ElemOver: no membership condition: 0 #guard failures, 9 other errors -> caught (proofs on)
+A2 ratZ is ℂ(z²): 0 #guard failures, 1 other errors -> caught (proofs on)
+A3 ElemOver: steps over the earlier steps without K: 0 #guard failures, 3 other errors -> caught (proofs on)
+proofs-on summary: 7 caught, 0 listed survivors, 0 unexplained survivors []
+exit 0
+```
+
+Which proofs break (checked by compiling each mutant; files in `~/scratch/adr37/mutcheck/`):
+- **P2** breaks `X_not_elemOver_bot`, where its statement is false (the reviewer's `p2_vacuous`):
+  caught by meaning. It also breaks `elem_exp_exp` and `elem_sqrt`, by proof shape.
+- **R1** breaks `elem_exp_exp`, whose second step's `u = e^z` R1 removes (by meaning, though
+  `e^z ∉ ℂ(z)` is not itself proved). It also breaks `X_not_elemOver_bot` and `elem_sqrt`, by
+  proof shape.
+- **P3** (`ratZ = ⊤`) and **A2** (`ratZ = ℂ(z²)`) break only `X_mem_ratZ`. That is incidental, as
+  in v1. Their meaning is caught by NV1 once T7 and NV2 are proved: under P3 every germ is
+  elementary. Debt: re-run at A1's build with NV1 proved.
+- **P4**, **A1** and **A3** break the positive tests or H-1 (5, 9 and 3 errors).
+
+### A1 v2 checklist changes
+
+- **Item 2 (degenerate settings).** New rows:
+  - base `⊥` (`ℂ`): `X` is not elementary (`X_not_elemOver_bot`, proved).
+  - base `⊤`: every germ is elementary (`elemOver_top`, proved; the text is corrected).
+- **Item 5 (path coverage).** The T7 path is `risch_sound` → T7′ (T6, T5, T4, T3, T2, T1). Its
+  end-to-end example is NV1: `gaussian_risch`, then NV2's `ρ`, then T7.
+- **Item 10 (non-vacuity).** T7: NV2 (`sorry`; A1-S3 restated). D2's negation: NV1, now a
+  corollary of T7 and NV2.
+- **Item 12 (controls).**
+  - `X_not_elemOver_bot` is non-vacuous: under P2 its statement is false (`p2_vacuous`).
+  - `elem_exp_exp` fails under R1 because its second step's `u` is outside `ℂ(z)`. That is the
+    case R1 removes.
 
 ## A2 build log (2026-11-17; branch `adr37-a2`, worktree `~/scratch/wt-adr37-a2`)
 
@@ -1274,4 +1433,419 @@ example : ¬ ∀ c ∈ (Expr.inv .x).conditions ++ (Expr.log .x).conditions, c.R
 #print axioms Spike.hasDerivAt_of_formal
 #print axioms Spike.constants
 #print axioms Spike.realS
+```
+
+## Appendix C: A1 v2's Lean draft (`notes/research/analytic-model/adr37/v2/DraftA1.lean`, verbatim)
+
+```lean
+import Risch.Analytic.Real
+import Risch.Structure.Switch
+import Risch.DifferentialAlgebra.Elementary
+import Mathlib.Analysis.Complex.HasPrimitives
+import Mathlib.FieldTheory.Minpoly.Field
+
+/-!
+# ADR 0037 stage A1, draft v2: elementary germs (D2) and the `notElementary` transfer
+
+Against stage A2 as built (`Risch.Analytic`). The review's resolutions:
+* H-1: `X_not_elemOver_bot` (`z` is not elementary over `ℂ`), proved; it fails under mutant P2.
+* M-2: the positive tests `elem_exp_exp` (a two-step tower; fails under R1), `elem_log_one`
+  (a log step), `elem_sqrt` (an algebraic step), proved.
+* M-3: T7 in the hom form (`risch_notElementary_germ`); the `Realization`/`K` form is the lemma
+  `risch_notElementary_germ_of_realization`. Condition (a), `gen`, is without loss of generality.
+* M-1: NV2 is the Gaussian tower's germ realization (`gaussian_germ_realization`), and NV1 is the
+  corollary of T7, NV2 and the library's kernel-proved `gaussian_risch`. Both are placed in
+  `Test/Kernel/ExitExamples.lean` at the build (the section at the end of this file).
+* L-1: the conclusion has content where `ρ f` is analytic (C1 at such points).
+-/
+
+open Filter Topology
+open scoped Differential
+
+noncomputable section
+
+namespace Risch.Analytic
+
+open Risch
+
+/-! ## D2: elementary germs (definitions for sign-off) -/
+
+section Elementary
+
+variable (z₀ : ℂ)
+
+/-- **D-A1.** `g` is **elementary over `K`** inside the germ field: finitely many germs
+`t₀, …, tₙ₋₁`, each elementary (the library's `IsElementaryOver`, Bronstein Def. 5.1.3: algebraic,
+a logarithm, or an exponential) over `K⟮t₀, …, tᵢ₋₁⟯`, with `g ∈ K⟮t₀, …, tₙ₋₁⟯`. -/
+def ElemOver (K : IntermediateField ℂ (M z₀)) (g : M z₀) : Prop :=
+  ∃ (n : ℕ) (t : Fin n → M z₀),
+    (∀ i, IsElementaryOver (IntermediateField.adjoin K (t '' Set.Iio i)) (t i)) ∧
+    g ∈ IntermediateField.adjoin K (Set.range t)
+
+/-- **D-A2.** `ℂ(z)` inside the germ field at `z₀`. -/
+def ratZ : IntermediateField ℂ (M z₀) := IntermediateField.adjoin ℂ {X z₀}
+
+/-- **D-A3 (decision D2).** An **elementary germ** at `z₀`: elementary over `ℂ(z)`. -/
+def IsElementaryGerm (g : M z₀) : Prop := ElemOver z₀ (ratZ z₀) g
+
+end Elementary
+
+/-! ## D2's sanity tests (proved): too wide (H-1), too narrow (M-2), degenerate -/
+
+/-- An element algebraic over a field of constants is a constant (char 0). -/
+theorem deriv_eq_zero_of_isAlgebraic_const {F₀ L : Type*} [Field F₀] [Field L] [CharZero L]
+    [Differential L] [Algebra F₀ L] (F : IntermediateField F₀ L) (hF : ∀ x ∈ F, x′ = 0)
+    {t : L} (ht : IsAlgebraic F t) : t′ = 0 := by
+  have hint : IsIntegral F t := ht.isIntegral
+  set p := minpoly F t
+  set pL : Polynomial L := p.map (algebraMap F L)
+  have h0 := Differential.deriv_aeval_eq (A := L) t pL
+  have hpL : Polynomial.aeval t pL = 0 := by
+    simp only [pL, Polynomial.aeval_map_algebraMap]; exact minpoly.aeval F t
+  rw [hpL, Derivation.map_zero] at h0
+  have hmc : Differential.mapCoeffs pL = 0 := by
+    ext n
+    rw [Differential.coeff_mapCoeffs]
+    simp only [pL, Polynomial.coeff_map, Polynomial.coeff_zero]
+    exact hF _ (p.coeff n).2
+  have hsep : p.Separable := (minpoly.irreducible hint).separable
+  have hd : Polynomial.aeval t (Polynomial.derivative p) ≠ 0 :=
+    hsep.aeval_derivative_ne_zero (minpoly.aeval F t)
+  have hdL : Polynomial.aeval t (Polynomial.derivative pL) =
+      Polynomial.aeval t (Polynomial.derivative p) := by
+    simp [pL, Polynomial.derivative_map, Polynomial.aeval_map_algebraMap]
+  rw [hmc, map_zero, zero_add, hdL] at h0
+  exact (mul_eq_zero.mp h0.symm).resolve_left hd
+
+/-- The field generated over the constants `⊥` by constants consists of constants. -/
+theorem deriv_eq_zero_of_mem_adjoin_bot {z₀ : ℂ} (S : Set (M z₀)) (hS : ∀ s ∈ S, s′ = 0) :
+    ∀ x ∈ IntermediateField.adjoin (⊥ : IntermediateField ℂ (M z₀)) S, x′ = 0 := by
+  intro x hx
+  induction hx using IntermediateField.adjoin_induction with
+  | mem x hx => exact hS x hx
+  | algebraMap k =>
+    obtain ⟨c, hc⟩ := IntermediateField.mem_bot.mp k.2
+    show ((k : M z₀))′ = 0
+    rw [← hc]; exact const_deriv z₀ c
+  | add x y _ _ hx hy => rw [Derivation.map_add, hx, hy, add_zero]
+  | mul x y _ _ hx hy => rw [Derivation.leibniz, hx, hy, smul_zero, smul_zero, add_zero]
+  | inv x _ hx =>
+    rcases eq_or_ne x 0 with rfl | hx0
+    · rw [inv_zero, Derivation.map_zero]
+    · have h1 : (x * x⁻¹)′ = 0 := by rw [mul_inv_cancel₀ hx0, Derivation.map_one_eq_zero]
+      rw [Derivation.leibniz, hx, smul_zero, add_zero, smul_eq_mul] at h1
+      exact (mul_eq_zero.mp h1).resolve_left hx0
+
+/-- **H-1: `z` is not elementary over `ℂ`.** Every generator of a tower over the constants is a
+constant (algebraic: `deriv_eq_zero_of_isAlgebraic_const`; log: `t′ = u′/u = 0`; exp:
+`t′ = t·u′ = 0`), so the generated field consists of constants, and `X′ = 1`. -/
+theorem X_not_elemOver_bot (z₀ : ℂ) : ¬ ElemOver z₀ ⊥ (X z₀) := by
+  rintro ⟨n, t, ht, hg⟩
+  have key : ∀ k, ∀ i : Fin n, i.val = k → (t i)′ = 0 := by
+    intro k
+    induction k using Nat.strong_induction_on with
+    | _ k ih =>
+      intro i hik
+      have hF : ∀ x ∈ IntermediateField.adjoin (⊥ : IntermediateField ℂ (M z₀)) (t '' Set.Iio i),
+          x′ = 0 :=
+        deriv_eq_zero_of_mem_adjoin_bot _ (by
+          rintro _ ⟨j, hj, rfl⟩
+          exact ih j.val (hik ▸ hj) j rfl)
+      rcases ht i with halg | ⟨u, hu, hlog⟩ | ⟨ht0, u, hexp⟩
+      · exact deriv_eq_zero_of_isAlgebraic_const _ hF halg
+      · rw [hlog, Differential.logDeriv, hF _ u.2, zero_div]
+      · rw [hF _ u.2, Differential.logDeriv, div_eq_zero_iff] at hexp
+        exact hexp.resolve_right ht0
+  have h := deriv_eq_zero_of_mem_adjoin_bot _ (by
+    rintro _ ⟨i, rfl⟩; exact key i.val i rfl) _ hg
+  rw [X_deriv] at h
+  exact one_ne_zero h
+
+theorem X_mem_ratZ (z₀ : ℂ) : X z₀ ∈ ratZ z₀ := IntermediateField.subset_adjoin _ _ rfl
+
+theorem X_ne_zero (z₀ : ℂ) : X z₀ ≠ 0 := fun h => by
+  have := X_deriv z₀; rw [h, Derivation.map_zero] at this; exact zero_ne_one this
+
+/-- The exponential germ. -/
+def expG (z₀ : ℂ) : M z₀ := mk z₀ Complex.exp analyticAt_cexp.meromorphicAt
+
+theorem expG_deriv (z₀ : ℂ) : (expG z₀)′ = expG z₀ := by
+  rw [expG, deriv_mk]; simp only [Complex.deriv_exp]
+
+theorem expG_ne_zero (z₀ : ℂ) : expG z₀ ≠ 0 :=
+  mk_ne_zero z₀ analyticAt_cexp (Complex.exp_ne_zero _)
+
+/-- `e^{e^z}`. -/
+def expExpG (z₀ : ℂ) : M z₀ :=
+  mk z₀ (Complex.exp ∘ Complex.exp) (analyticAt_cexp.comp analyticAt_cexp).meromorphicAt
+
+/-- **Test (M-2, a two-step tower; catches R1):** `e^{e^z}` is an elementary germ: `t₀ = e^z` over
+`ℂ(z)`, then `t₁ = e^{t₀}` over `ℂ(z)(t₀)` (its `u = t₀` lies only in the second field). -/
+theorem elem_exp_exp (z₀ : ℂ) : IsElementaryGerm z₀ (expExpG z₀) := by
+  have h1 : (expExpG z₀)′ = expExpG z₀ * expG z₀ := by
+    rw [expExpG, expG, deriv_mk, mk_mul, mk_eq_mk]
+    refine Filter.Eventually.of_forall fun z => ?_
+    exact ((Complex.hasDerivAt_exp (Complex.exp z)).comp z (Complex.hasDerivAt_exp z)).deriv
+  have h10 : expExpG z₀ ≠ 0 := mk_ne_zero z₀ (analyticAt_cexp.comp analyticAt_cexp)
+    (Complex.exp_ne_zero _)
+  refine ⟨2, ![expG z₀, expExpG z₀], fun i => ?_, IntermediateField.subset_adjoin _ _ ⟨1, rfl⟩⟩
+  fin_cases i
+  · refine Or.inr (Or.inr ⟨expG_ne_zero z₀, ⟨X z₀, IntermediateField.algebraMap_mem _
+      (⟨X z₀, X_mem_ratZ z₀⟩ : ↥(ratZ z₀))⟩, ?_⟩)
+    show (expG z₀)′ / expG z₀ = (X z₀)′
+    rw [expG_deriv, X_deriv, div_self (expG_ne_zero z₀)]
+  · refine Or.inr (Or.inr ⟨h10, ⟨expG z₀, IntermediateField.subset_adjoin _ _
+      ⟨0, by simp, rfl⟩⟩, ?_⟩)
+    show (expExpG z₀)′ / expExpG z₀ = (expG z₀)′
+    rw [h1, expG_deriv, mul_div_cancel_left₀ _ h10]
+
+/-- The germ of the principal `log` at `1`. -/
+def logG : M (1 : ℂ) :=
+  mk 1 Complex.log (analyticAt_clog (by simp [Complex.mem_slitPlane_iff])).meromorphicAt
+
+/-- **Test (M-2, a log step):** `log z` at `z₀ = 1` is an elementary germ (`t′ = X′/X`). -/
+theorem elem_log_one : IsElementaryGerm 1 logG := by
+  have hX0 := X_ne_zero (1 : ℂ)
+  have hd : logG′ * X 1 = 1 := by
+    rw [logG, deriv_mk, X, mk_mul, mk_one, mk_eq_mk]
+    have hs : ∀ᶠ z in 𝓝 (1 : ℂ), z ∈ Complex.slitPlane :=
+      Complex.isOpen_slitPlane.mem_nhds (by simp [Complex.mem_slitPlane_iff])
+    filter_upwards [nhdsWithin_le_nhds hs] with z hz
+    simp only [Pi.mul_apply, id]
+    rw [(Complex.hasDerivAt_log hz).deriv, inv_mul_cancel₀ (Complex.slitPlane_ne_zero hz)]
+  refine ⟨1, ![logG], fun i => ?_, IntermediateField.subset_adjoin _ _ ⟨0, rfl⟩⟩
+  fin_cases i
+  refine Or.inr (Or.inl ⟨⟨X 1, IntermediateField.algebraMap_mem _
+    (⟨X 1, X_mem_ratZ 1⟩ : ↥(ratZ 1))⟩, fun h => hX0 (congrArg Subtype.val h), ?_⟩)
+  show logG′ = (X 1)′ / X 1
+  rw [X_deriv, eq_div_iff hX0, hd]
+
+/-- `√(1 + z²)` near `0`, as `exp(log(1 + z²)/2)`. -/
+def sqrtF (z : ℂ) : ℂ := Complex.exp (Complex.log (1 + z ^ 2) * (1 / 2))
+
+theorem sqrtF_analytic : AnalyticAt ℂ sqrtF 0 := by
+  have h1 : AnalyticAt ℂ (fun z : ℂ => 1 + z ^ 2) 0 := by fun_prop
+  have h2 := h1.clog (by simp [Complex.mem_slitPlane_iff])
+  exact (h2.mul analyticAt_const).cexp
+
+/-- **Test (M-2, an algebraic step):** `√(1 + z²)` at `z₀ = 0` is an elementary germ: a root of
+`T² − (1 + z²)` over `ℂ(z)`. -/
+theorem elem_sqrt : IsElementaryGerm 0 (mk 0 sqrtF sqrtF_analytic.meromorphicAt) := by
+  set t := mk 0 sqrtF sqrtF_analytic.meromorphicAt
+  have hc : (1 + X (0 : ℂ) ^ 2) ∈ ratZ 0 :=
+    add_mem (one_mem _) (pow_mem (X_mem_ratZ 0) 2)
+  have hsq : t ^ 2 = 1 + X 0 ^ 2 := by
+    rw [mk_pow, X, mk_pow, mk_one, mk_add, mk_eq_mk]
+    have hne : ∀ᶠ z in 𝓝 (0 : ℂ), 1 + z ^ 2 ≠ 0 :=
+      (show ContinuousAt (fun z : ℂ => 1 + z ^ 2) 0 by fun_prop).eventually_ne (by norm_num)
+    filter_upwards [nhdsWithin_le_nhds hne] with z hz
+    simp only [Pi.pow_apply, Pi.add_apply, id, sqrtF]
+    rw [← Complex.exp_nat_mul, show ((2 : ℕ) : ℂ) * (Complex.log (1 + z ^ 2) * (1 / 2)) =
+      Complex.log (1 + z ^ 2) by ring, Complex.exp_log hz]
+  refine ⟨1, ![t], fun i => ?_, IntermediateField.subset_adjoin _ _ ⟨0, rfl⟩⟩
+  fin_cases i
+  let F := IntermediateField.adjoin (↥(ratZ (0 : ℂ)))
+    ((![t] : Fin 1 → M (0 : ℂ)) '' Set.Iio (0 : Fin 1))
+  let c : F := ⟨1 + X (0 : ℂ) ^ 2, IntermediateField.algebraMap_mem F
+    (⟨1 + X (0 : ℂ) ^ 2, hc⟩ : ↥(ratZ (0 : ℂ)))⟩
+  refine Or.inl ⟨Polynomial.X ^ 2 - Polynomial.C c, Polynomial.X_pow_sub_C_ne_zero (by norm_num) c,
+    ?_⟩
+  simp only [map_sub, map_pow, Polynomial.aeval_X, Polynomial.aeval_C]
+  show t ^ 2 - (1 + X (0 : ℂ) ^ 2) = 0
+  rw [hsq, sub_self]
+
+/-- Degenerate base: over the whole germ field every germ is "elementary" (no steps). -/
+theorem elemOver_top (z₀ : ℂ) (g : M z₀) : ElemOver z₀ ⊤ g :=
+  ⟨0, Fin.elim0, fun i => i.elim0,
+    (IntermediateField.adjoin _ _).algebraMap_mem
+      (⟨g, trivial⟩ : ↥(⊤ : IntermediateField ℂ (M z₀)))⟩
+
+/-! ## The transfer -/
+
+section Transfer
+
+variable {z₀ : ℂ}
+
+/-- **T1** (prototyped, `AlgClosed.lean`). An algebraic adjunction to a `′`-closed intermediate
+field keeps `t′` in `F⟮t⟯`: differentiate the minimal polynomial; it is separable (char 0). -/
+theorem deriv_mem_adjoin_of_isAlgebraic {F₀ L : Type*} [Field F₀] [Field L] [CharZero L]
+    [Differential L] [Algebra F₀ L] (F : IntermediateField F₀ L) (hF : ∀ x ∈ F, x′ ∈ F)
+    {t : L} (ht : IsAlgebraic F t) : t′ ∈ IntermediateField.adjoin F {t} := by
+  have hint : IsIntegral F t := ht.isIntegral
+  set p := minpoly F t
+  set pL : Polynomial L := p.map (algebraMap F L)
+  have h0 := Differential.deriv_aeval_eq (A := L) t pL
+  have hpL : Polynomial.aeval t pL = 0 := by
+    simp only [pL, Polynomial.aeval_map_algebraMap]; exact minpoly.aeval F t
+  rw [hpL, Derivation.map_zero] at h0
+  have hlift : Differential.mapCoeffs pL ∈ Polynomial.lifts (algebraMap F L) := by
+    rw [Polynomial.lifts_iff_coeff_lifts]
+    intro n
+    rw [Differential.coeff_mapCoeffs]
+    simp only [pL, Polynomial.coeff_map]
+    exact ⟨⟨_, hF _ (p.coeff n).2⟩, rfl⟩
+  obtain ⟨q, hq⟩ := hlift
+  have hsep : p.Separable := (minpoly.irreducible hint).separable
+  have hd : Polynomial.aeval t (Polynomial.derivative p) ≠ 0 :=
+    hsep.aeval_derivative_ne_zero (minpoly.aeval F t)
+  have hdL : Polynomial.aeval t (Polynomial.derivative pL) =
+      Polynomial.aeval t (Polynomial.derivative p) := by
+    simp [pL, Polynomial.derivative_map, Polynomial.aeval_map_algebraMap]
+  have hqL : Polynomial.aeval t (Differential.mapCoeffs pL) = Polynomial.aeval t q := by
+    rw [← hq]; simp [Polynomial.aeval_map_algebraMap]
+  have hmem : ∀ q : Polynomial F, Polynomial.aeval t q ∈ IntermediateField.adjoin F {t} :=
+    fun q => IntermediateField.algebra_adjoin_le_adjoin F {t}
+      (Polynomial.aeval_mem_adjoin_singleton F t)
+  have ht' : t′ = -(Polynomial.aeval t q) / Polynomial.aeval t (Polynomial.derivative p) := by
+    rw [hdL, hqL] at h0
+    rw [eq_div_iff hd]
+    linear_combination -h0
+  rw [ht']
+  exact div_mem (neg_mem (hmem q)) (hmem _)
+
+/-- **T2.** The field an elementary germ tower generates over a `′`-closed `K` is `′`-closed.
+*Plan: induction on `i`; exp and log steps by their equations, algebraic steps by T1; then the
+library's `adjoin_deriv_mem`.* -/
+theorem elemOver_closed (K : IntermediateField ℂ (M z₀)) (hK : ∀ x ∈ K, x′ ∈ K) {n : ℕ}
+    {t : Fin n → M z₀}
+    (ht : ∀ i, IsElementaryOver (IntermediateField.adjoin K (t '' Set.Iio i)) (t i)) :
+    ∀ x ∈ IntermediateField.adjoin K (Set.range t),
+      x′ ∈ IntermediateField.adjoin K (Set.range t) := by
+  sorry
+
+/-- **T3.** An elementary germ antiderivative of `a ∈ K` gives the formal statement.
+*Plan: `L := K⟮t⟯` with `restrictDifferential` (T2), `DifferentialAlgebra K L`
+(`differentialAlgebra_restrict` pattern), the tower `gen i := ⟨tᵢ, _⟩`, each step transported from
+`M` to `L` along the inclusion (a converse of the library's `IsElementaryOver.map`), `top` by
+`IntermediateField.adjoin` on the preimage.* -/
+theorem hasElemAny_of_elemOver (K : IntermediateField ℂ (M z₀)) (hK : ∀ x ∈ K, x′ ∈ K) (a : K)
+    (h : ∃ g : M z₀, ElemOver z₀ K g ∧ g′ = (a : M z₀)) :
+    letI := restrictDifferential K hK
+    HasElementaryIntegralAnyConstants K a := by
+  sorry
+
+/-- **T4 (the transfer).** A formal non-elementarity statement over a `′`-closed subfield `K` of
+the germ field rules out every elementary germ antiderivative over `K`. -/
+theorem not_elemOver_of_formal (K : IntermediateField ℂ (M z₀)) (hK : ∀ x ∈ K, x′ ∈ K) (a : K)
+    (h : letI := restrictDifferential K hK
+      ¬ HasElementaryIntegralAnyConstants K a) :
+    ¬ ∃ g : M z₀, ElemOver z₀ K g ∧ g′ = (a : M z₀) :=
+  fun hg => h (hasElemAny_of_elemOver K hK a hg)
+
+/-- **T5 (monotonicity).** *Plan: the same generators; `IsElementaryOver.mono`.* -/
+theorem elemOver_mono {K K' : IntermediateField ℂ (M z₀)} (hle : K ≤ K') {g : M z₀}
+    (hg : ElemOver z₀ K g) : ElemOver z₀ K' g := by
+  sorry
+
+/-- **T6.** A subfield containing an element with derivative `1` contains `ℂ(z)`.
+*Plan: `y − X` has derivative 0, so it is a constant (`constants`); `X = y − c ∈ K`.* -/
+theorem ratZ_le_of_deriv_one (K : IntermediateField ℂ (M z₀)) {y : M z₀} (hy : y ∈ K)
+    (hy' : y′ = 1) : ratZ z₀ ≤ K := by
+  sorry
+
+
+/-- **T7′ (the `Realization`/`K` form; a lemma).** If `risch` answers `notElementary`, then for
+every realization of the tower in a `′`-closed subfield `K` of the germ field, no elementary germ
+has derivative `ρ f`. *Plan: `risch_sound`; `ρ(x)′ = 1` and T6 give `ℂ(z) ≤ K`; T5; T4.* -/
+theorem risch_notElementary_germ_of_realization {n : ℕ} (T : Tower n) (f : Lvl n)
+    (hr : risch T f = .notElementary) (K : IntermediateField ℂ (M z₀)) (hK : ∀ x ∈ K, x′ ∈ K) :
+    letI := restrictDifferential K hK
+    ∀ ρ : Realization T ℂ K,
+      ¬ ∃ g : M z₀, IsElementaryGerm z₀ g ∧ g′ = ((ρ.ρ f : K) : M z₀) := by
+  sorry
+
+/-- **T7 (A1 headline; the hom form, review M-3).** If `risch T f = .notElementary`, then for every
+differential ring hom `ρ` from the tower's field into the germ field at `z₀`, no **elementary germ**
+has derivative `ρ f`. The conditions: (b) constants `ℂ` and (c) D2 are in the statement; (a)
+`gen` is without loss of generality (`K` := the field `ℂ` and `range ρ` generate is `′`-closed,
+its constants are `ℂ` by `constants`, and `gen` holds by construction); (d) a `ρ` exists for the
+Gaussian (NV2). The conclusion has content where `ρ f` is analytic: there a primitive germ exists
+(C1). At a pole with nonzero residue of `ρ f` no primitive germ exists, so the conclusion is
+trivially true there (review L-1). *Plan: `K := ℂ⟮range ρ⟯`, `hK` by `adjoin_deriv_mem`, the
+realization (`ρ` corestricted to `K`; `deriv` from `hρ`; `const` by `const_deriv`; `constants` by
+`constants`; `gen` by the adjoin of the preimage), then T7′.* -/
+theorem risch_notElementary_germ {n : ℕ} (T : Tower n) (f : Lvl n)
+    (hr : risch T f = .notElementary) (ρ : Lvl n →+* M z₀) (hρ : ∀ a, ρ (T.D a) = (ρ a)′) :
+    ¬ ∃ g : M z₀, IsElementaryGerm z₀ g ∧ g′ = ρ f := by
+  sorry
+
+end Transfer
+
+/-! ## The control C1 (review M-3, L-1) -/
+
+/-- **Control C1 (what it shows, review M-3).** In the whole germ field every analytic germ has an
+antiderivative, so `HasElementaryIntegralAnyConstants (M z₀) a` holds for every analytic `a`: the
+formal meaning cannot be read in `M z₀` itself. That is why T4 is applied at a subfield `K`, and
+why D2's restriction to elementary germs is essential. It also says where T7's conclusion has
+content: at a point where `ρ f` is analytic (L-1). *Plan: `DifferentiableOn.isExactOn_ball` on a
+disc around `z₀`.* -/
+theorem exists_primitive_germ (z₀ : ℂ) {f : ℂ → ℂ} (hf : AnalyticAt ℂ f z₀) :
+    ∃ g : M z₀, g′ = mk z₀ f hf.meromorphicAt := by
+  sorry
+
+/-! ## NV2 and NV1 (review M-1). At the build: in `Test/Kernel/ExitExamples.lean`, beside
+`gaussian_risch` and `isRegular_Tg`, with `Tg` for `Tg37` (`Tg37 = Tg` by `rfl`). -/
+
+/-- The Gaussian tower `ℚ(x)(e^{−x²})` (`Test/Kernel/ExitExamples.lean`'s `Tg`). -/
+def Tg37 : Tower 1 := Tower.base.snoc (.exp (-(Lvl.x 0) ^ 2))
+
+/-- The germ of `e^{−z²}`. -/
+def gaussG (z₀ : ℂ) : M z₀ :=
+  mk z₀ (fun z => Complex.exp (-z ^ 2))
+    (by fun_prop : AnalyticAt ℂ (fun z : ℂ => Complex.exp (-z ^ 2)) z₀).meromorphicAt
+
+/-- **NV2 (the Gaussian tower's germ realization).** At every `z₀ ∈ ℂ`, `x ↦ z`, `t ↦ e^{−z²}`
+is a differential ring hom from `ℚ(x)(t)` into the germ field. *Plan: `x ↦ X` on `RatFunc ℚ`
+(`X` is transcendental over `ℚ`: a nonzero polynomial has isolated zeros); `t ↦ gaussG` (it is
+transcendental over `ℚ(z)`: if algebraic, `s3_exp_core` gives `a ∈ ℚ(z)`, `a ≠ 0`,
+`a′ = −2d·z·a`, refuted as in `isRegular_Tg`, by `not_isLogDerivRadical_poly`); `deriv` from the
+uniqueness of derivations on `RatFunc` given the generators.* -/
+theorem gaussian_germ_realization (z₀ : ℂ) :
+    ∃ ρ : Lvl 1 →+* M z₀, (∀ a, ρ (Tg37.D a) = (ρ a)′) ∧ ρ (Lvl.t 0) = gaussG z₀ := by
+  sorry
+
+/-- **NV1 (D2 is not vacuous; the first analytic non-elementarity theorem).** At every
+`z₀ ∈ ℂ`, no elementary germ is an antiderivative of `e^{−z²}`. *At the build:*
+`risch_notElementary_germ Tg (Lvl.t 0) gaussian_risch ρ hρ` with NV2's `ρ`. -/
+theorem gaussian_germ_not_elementary (z₀ : ℂ) (hg : risch Tg37 (Lvl.t 0) = .notElementary) :
+    ¬ ∃ g : M z₀, IsElementaryGerm z₀ g ∧ g′ = gaussG z₀ := by
+  obtain ⟨ρ, hρ, ht⟩ := gaussian_germ_realization z₀
+  rw [← ht]
+  exact risch_notElementary_germ Tg37 (Lvl.t 0) hg ρ hρ
+
+end Risch.Analytic
+```
+
+## Appendix C.2: A1 v2's tests (`notes/research/analytic-model/adr37/v2/TestsA1.lean`, verbatim; compiled appended to C)
+
+```lean
+/-! # ADR 0037 A1 v2 tests (appended to `DraftA1.lean`) -/
+
+namespace Risch.Analytic.TestsA1
+
+open Risch.Analytic
+open scoped Differential
+
+/-- `z` is an elementary germ (no generators). -/
+example (z₀ : ℂ) : IsElementaryGerm z₀ (X z₀) :=
+  ⟨0, Fin.elim0, fun i => i.elim0,
+    (IntermediateField.adjoin _ _).algebraMap_mem (⟨X z₀, X_mem_ratZ z₀⟩ : ↥(ratZ z₀))⟩
+
+/-- `z` is elementary over `ℂ(z)` but not over `ℂ` (H-1). -/
+example : IsElementaryGerm 0 (X 0) ∧ ¬ ElemOver 0 ⊥ (X 0) :=
+  ⟨⟨0, Fin.elim0, fun i => i.elim0,
+    (IntermediateField.adjoin _ _).algebraMap_mem (⟨X 0, X_mem_ratZ 0⟩ : ↥(ratZ 0))⟩,
+    X_not_elemOver_bot 0⟩
+
+example (z₀ : ℂ) : IsElementaryGerm z₀ (expExpG z₀) := elem_exp_exp z₀
+example : IsElementaryGerm 1 logG := elem_log_one
+example : IsElementaryGerm 0 (mk 0 sqrtF sqrtF_analytic.meromorphicAt) := elem_sqrt
+
+end Risch.Analytic.TestsA1
+
+#print axioms Risch.Analytic.X_not_elemOver_bot
+#print axioms Risch.Analytic.elem_exp_exp
+#print axioms Risch.Analytic.elem_log_one
+#print axioms Risch.Analytic.elem_sqrt
+#print axioms Risch.Analytic.deriv_mem_adjoin_of_isAlgebraic
 ```
