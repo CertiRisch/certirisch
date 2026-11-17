@@ -501,6 +501,11 @@ review corrects this).
 
 Calibration: ADR 0023 built 8,947 lines against an estimate of 8,250–16,150, but G5's scoping
 moved ×6. **Widen these ranges at each stage's ADR, do not narrow them.**
+**Composition proofs (the lead, 2026-11-17):** later stages' estimates should apply a factor of
+about **2×** to composition proofs (assembling per-implementation obligations into an interface
+instance, refinement through the composed implementation, per-tree invariance arguments). In S1
+(ADR 0036 §12.12–§12.13) that work ran at about twice its estimates, and triggers 9 and 10 were
+raised to 13,000 and 7,400 for it. Also in ADR 0034 §6.1.
 
 **Dependencies:**
 - S1 → S2 → S3 (refactoring with conservativity), then **S5** (needs S2 for the log part's
