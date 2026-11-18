@@ -5,9 +5,16 @@
   "/home/claude/scratch/adr38c/Data48.lean",
   "/home/claude/scratch/adr38c/Data96.lean",
   "/home/claude/scratch/adr38/prod/G5Data.lean",
-  "/home/claude/scratch/adr38c/Tests.lean"
+  "/home/claude/scratch/adr38c/v2/Q4Data.lean",
+  "/home/claude/scratch/adr38c/v2/E31N25.lean",
+  "/home/claude/scratch/adr38c/Tests.lean",
+  "/home/claude/scratch/adr38c/v2/RevC.lean"
  ],
- "helpers": [],
+ "helpers": [
+  "repFibre_π",
+  "repS_map_π",
+  "checkSupp_of_repOld"
+ ],
  "equivalent": {},
  "required": {},
  "mutants": [
@@ -42,8 +49,8 @@
    "new": "⟨s.fins.mapIdx fun i fw => repFibre fw none,"
   },
   {
-   "name": "K1 checkK5 no checkSupp inp.s",
-   "old": "    checkSupp inp.C inp.B inp.mc inp.Bi inp.mci inp.s &&\n    1 ≤ c.m && Nat.gcd",
+   "name": "K1 checkK5 no checkRepOld",
+   "old": "    checkRepOld inp.C inp.B inp.Bi inp.s c.rep &&\n    1 ≤ c.m && Nat.gcd",
    "new": "    1 ≤ c.m && Nat.gcd"
   },
   {
@@ -52,24 +59,24 @@
    "new": "    let s' := extS inp.s c.ext\n    let w := (s'.fins.getD c.A.1 default).places.getD c.A.2 default\n    let xA"
   },
   {
-   "name": "K3 checkK5 checkSupp of s' for inp.s",
-   "old": "    checkSupp inp.C inp.B inp.mc inp.Bi inp.mci inp.s &&\n    1 ≤ c.m && Nat.gcd",
-   "new": "    checkSupp inp.C inp.B inp.mc inp.Bi inp.mci s' &&\n    1 ≤ c.m && Nat.gcd"
+   "name": "K3 checkK5 conjunct on the new fibres",
+   "old": "    checkRepOld inp.C inp.B inp.Bi inp.s c.rep &&\n    1 ≤ c.m && Nat.gcd",
+   "new": "    checkRepOld inp.C inp.B inp.Bi (repS inp.s c.rep) c.rep &&\n    1 ≤ c.m && Nat.gcd"
   },
   {
-   "name": "T1 checkTor5 no checkSupp inp.s",
-   "old": "  checkSupp inp.C inp.B inp.mc inp.Bi inp.mci inp.s &&\n  1 ≤ c.m &&",
+   "name": "T1 checkTor5 no checkRepOld",
+   "old": "  checkRepOld inp.C inp.B inp.Bi inp.s c.rep &&\n  1 ≤ c.m &&",
    "new": "  1 ≤ c.m &&"
   },
   {
    "name": "T2 checkTor5 ignores rep",
-   "old": "  let s' := extS (repS inp.s c.rep) c.ext\n  checkSupp",
-   "new": "  let s' := extS inp.s c.ext\n  checkSupp"
+   "old": "  let s' := extS (repS inp.s c.rep) c.ext\n  checkRepOld",
+   "new": "  let s' := extS inp.s c.ext\n  checkRepOld"
   },
   {
-   "name": "T3 checkTor5 checkSupp of repS for inp.s",
-   "old": "  checkSupp inp.C inp.B inp.mc inp.Bi inp.mci inp.s &&\n  1 ≤ c.m &&",
-   "new": "  checkSupp inp.C inp.B inp.mc inp.Bi inp.mci (repS inp.s c.rep) &&\n  1 ≤ c.m &&"
+   "name": "T3 checkTor5 conjunct on the new fibres",
+   "old": "  checkRepOld inp.C inp.B inp.Bi inp.s c.rep &&\n  1 ≤ c.m &&",
+   "new": "  checkRepOld inp.C inp.B inp.Bi (repS inp.s c.rep) c.rep &&\n  1 ≤ c.m &&"
   },
   {
    "name": "D1 discRank5 ignores rep",
@@ -115,6 +122,36 @@
    "name": "E4 enumProd off by one",
    "old": "  (List.range K).findSome? fun k =>",
    "new": "  (List.range (K + 1)).findSome? fun k =>"
+  },
+  {
+   "name": "O1 checkRepOld no finite part",
+   "old": "  ((List.range s.fins.length).all fun i =>\n    (r.fin.getD i none).isNone || checkFibre C B (s.fins.getD i default)) &&\n  (r.inf.isNone",
+   "new": "  (r.inf.isNone"
+  },
+  {
+   "name": "O2 checkRepOld no inf part",
+   "old": "(s.fins.getD i default)) &&\n  (r.inf.isNone || checkFibre C.atInf Bi s.inf)",
+   "new": "(s.fins.getD i default))"
+  },
+  {
+   "name": "O3 checkRepOld reads the untouched fibres",
+   "old": "(r.fin.getD i none).isNone || checkFibre",
+   "new": "(r.fin.getD i none).isSome || checkFibre"
+  },
+  {
+   "name": "O4 checkRepOld index shift",
+   "old": "checkFibre C B (s.fins.getD i default)",
+   "new": "checkFibre C B (s.fins.getD (i + 1) default)"
+  },
+  {
+   "name": "W1 degW no inf",
+   "old": "  degE s D + ((s.inf.places.zip D.inf).map fun wk => wk.2 * (wk.1.μ.natDegree : ℤ)).sum",
+   "new": "  degE s D"
+  },
+  {
+   "name": "W2 degW inf unweighted",
+   "old": "wk.2 * (wk.1.μ.natDegree : ℤ)).sum",
+   "new": "wk.2).sum"
   }
  ]
 }

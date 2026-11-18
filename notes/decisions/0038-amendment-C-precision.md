@@ -1,20 +1,36 @@
 # ADR 0038 amendment C: G5c's first milestone (place replacement, `checkPrin` complete at sufficient precision)
 
-**Status:** draft v2 (2026-11-18). **Milestone 1 signed off by the lead (2026-11-18):** the
+**Status:** draft v3 (2026-11-18). **Milestone 1 signed off by the lead (2026-11-18), with v3's `mc.one` hypothesis:** the
 definitions C0-D1 (`SRep`, `repFibre`, `repS`), the amended G5-D6 (`KCert5`, `TCert5`, `checkK5`,
 `checkTor5`, `discRank5`, with the cheaper conjunct `checkRepOld`) and C4-D1 (`precAtLeast`); the
 statements C0-S1–S3, C4-S1, C4-S2 and the amended texts of G5-S1 and P4. **C5-S1 is G5c's target**,
 with the degree-0 hypothesis (v2), recorded as the target, not built in milestone 1. Review:
 `notes/reviews/2026-11-18-adr38C.md` (draft v1, `92205d1f`). Build: milestone 1 under C-T1/C-T2.
 
-**Build stopped at C-T3 (2026-11-18), before this amendment's merge.** C4-S1 and C4-S2 are false as
-signed off: `checkMax` reads `mc.one` only through `lget` (so a `MaxCert` whose `one` has a trailing
-entry still passes `checkMax` and `checkSupp`), but `checkPrin`'s product conjunct `leqN` requires
-`(lscale (δ·δ′) mc.one).length ≤ n`, which then fails for every certificate. Instance
-(`~/scratch/adr38c/v2/OneLen.lean`): `MC_e31` with `one := MC_e31.one ++ [0]`: `checkMax` and
-`checkSupp` pass, `checkTor5 iE6 ⟨18, [], PC_h3, default⟩` is refused (accepted with `MC_e31`).
-C5-S1 inherits it. Built so far (branch `g5c-m1`): C0-D1/C4-D1, the amended G5-D6, C0-S1–S3,
-`checkSupp_of_repOld`, G5-S1–S7 and P4 re-proved; the lead's decision on the fix is pending.
+**C-T3 (2026-11-18) and draft v3.** The build found C4-S1 and C4-S2 false as signed off: `checkMax`
+reads `mc.one` only through `lget` (so a `MaxCert` whose `one` has a trailing entry still passes
+`checkMax` and `checkSupp`), but `checkPrin`'s product conjunct `leqN` requires
+`(lscale (δ·δ′) mc.one).length ≤ n`, which then fails for every certificate; C5-S1 inherits it. The
+lead's decision (2026-11-18), verbatim:
+
+> Fix (a), signed off: add mc.one.length ≤ C.n as a hypothesis to
+> C4-S1, C4-S2 and C5-S1, with OneLen.lean's instance as a control
+> showing it's needed; record option (b) (checkMax requiring the length,
+> an ADR 0029 change) as a possible later tightening. Also signed off:
+> Test/Adr38Statements.lean and its negative-control script as updated
+> (checklist item 14). When the mutation re-run reports (W2's new
+> guard), fill in the table and appendices, record the sign-off with
+> these hypotheses, merge the amendment under the lock, and continue
+> milestone 1's build.
+
+Draft v3 adds `hone : mc.one.length ≤ C.n` to C4-S1 and `hone : inp.mc.one.length ≤ inp.C.n` to
+C4-S2 and C5-S1; nothing else changes. Control (tests, from `~/scratch/adr38c/v2/OneLen.lean`):
+`MC_e31` with `one := MC_e31.one ++ [0]` passes `checkMax` and `checkSupp`, and `checkTor5` refuses
+the honest `18·D` certificate (accepted with `MC_e31`) and the `N = 48` `24·D` one. **Possible later
+tightening (option (b)):** `checkMax` could require `c.one.length = n` (an ADR 0029 change), which
+would make the hypothesis redundant. **Signed off with these hypotheses (lead, 2026-11-18):**
+milestone 1 as listed above, and the updated `Test/Adr38Statements.lean` with
+`scripts/test_adr38_statements.py` (checklist item 14).
 
 **Branch:** `adr38-amendC` (`~/scratch/wt-adr38c`). **Scratch:** `~/scratch/adr38c/` (`Draft.lean`,
 `Tests.lean`, `Data48.lean`, `Data96.lean`, `assemble.sh`, `mutants.json`, logs).
@@ -166,10 +182,10 @@ nothing else changes):
 | C0-S1 | `rep_placeIs` | a fibre re-witnessed with the old `π` and `sep` that passes `checkFibre` (old and new) has the same number of places, and each new witness names the place of the old one at its index (`PlaceIs … ↔ PlaceIs …`); any curve with `checkMaxAt` | 1 |
 | C0-S2 | `wdivFun_repS` | `checkSupp s`, `checkSupp (repS s r)` ⇒ `wdivFun (repS s r) m = wdivFun s m` for every `m` | 1 |
 | C0-S3 | `exists_rep` | `checkSupp s` ⇒ for every `N₀` some `r` with `checkSupp (repS s r)` and `precAtLeast (repS s r) N₀` | 1 |
-| C4-S1 | `checkPrin_complete` | `checkSupp s`, shapes, `D = E + (a)` on `s` ⇒ `∃ N₀, ∀ r`, `checkSupp (repS s r)` and `precAtLeast (repS s r) N₀` ⇒ `∃ pc, checkPrin … (repS s r) mD mE pc` | 1 |
-| C4-S2 | `checkTor5_complete` | `checkSupp inp.s`, `checkMults inp.s inp.D`, `m ≥ 1`, `m·D = (a)` ⇒ `∃ t, t.m = m ∧ checkTor5 inp t` | 1 |
+| C4-S1 | `checkPrin_complete` | `checkSupp s`, `mc.one.length ≤ n` (v3), shapes, `D = E + (a)` on `s` ⇒ `∃ N₀, ∀ r`, `checkSupp (repS s r)` and `precAtLeast (repS s r) N₀` ⇒ `∃ pc, checkPrin … (repS s r) mD mE pc` | 1 |
+| C4-S2 | `checkTor5_complete` | `checkSupp inp.s`, `inp.mc.one.length ≤ n` (v3), `checkMults inp.s inp.D`, `m ≥ 1`, `m·D = (a)` ⇒ `∃ t, t.m = m ∧ checkTor5 inp t` | 1 |
 | — | `checkSupp_of_repOld` | `checkRepOld … s r`, `checkSupp (extS (repS s r) ext)` ⇒ `checkSupp s` (**proved** in the draft; v2, review L-3) | 1 |
-| C5-S1 | `rischG5_total_enum` | for every decoder `dec` with `∀ c, ∃ k, dec k = some c` (v2, L-1): in scope, `checkSupp inp.s`, `checkMults`, **`degW inp.s inp.D = 0`** (v2, H-1), a rational affine non-branch base point `(x_A, y_A)` with `nonWeier5` ⇒ `∃ K b`, `rischG5 (enumProd dec K) inp b` is not a refusal | target (later milestones) |
+| C5-S1 | `rischG5_total_enum` | for every decoder `dec` with `∀ c, ∃ k, dec k = some c` (v2, L-1): in scope, `checkSupp inp.s`, `inp.mc.one.length ≤ n` (v3), `checkMults`, **`degW inp.s inp.D = 0`** (v2, H-1), a rational affine non-branch base point `(x_A, y_A)` with `nonWeier5` ⇒ `∃ K b`, `rischG5 (enumProd dec K) inp b` is not a refusal | target (later milestones) |
 
 **Why C4-S1 is not vacuous.** `∃ N₀, ∀ r, (…N₀…) → …` would be trivially true if no `r` met the
 precision hypothesis for large `N₀`. C0-S3 says such `r` exist for every `N₀`, so C4-S1 with C0-S3
@@ -262,6 +278,7 @@ is `∃ N₀`.
 | C0-S1 | the old `sep` in the new fibre | the swap forgery: both witnesses of the fibre over `x` pass `checkPlace` and, with a fresh separator for the swapped order, `checkFibre` (guard); with the old separator it fails. On `iE3` the swap would present `−D`, certified by `a⁻¹` (guard: refused) |
 | C0-S1 | `checkFibre` on the old fibre | as F5 (a broken old witness): argued at statement level by F5 |
 | C4-S1 | `precAtLeast … N₀` | `RevPrec`: `24·D` principal and refused at `N = 24`; certified at `N = 48`; `48·D` refused at 48, certified at 96 (guards) |
+| C4-S1, C4-S2, C5-S1 | `mc.one.length ≤ n` (v3) | **machine-checked:** `MC_e31` with a trailing entry in `one` passes `checkMax` and `checkSupp`; `checkTor5` refuses the honest `18·D` certificate and the `N = 48` `24·D` one (guards) |
 | C4-S2 | `m ≥ 1` | `m = 0` refused (guard): `0·D = 0` is principal for every `D`, so without it C4-S2 would ask for a certificate the check refuses |
 | G5-S3, G5-S4 | `checkRepOld` at infinity (v2) | **machine-checked, genuinely false** (F5∞): `D = (0, 1) − ∞` on `y² = x³ + 1`, `3·D = div(y − 1)`; `inp.s`'s witness at infinity has a wrong `z0` and the replacement supplies it. `checkPrin` on `s′` passes; the claim on `inp.s` would be "`3·(0, 1)` principal" (degree 3, false). Refused only by the conjunct (guards; mutant O2) |
 | C5-S1 | `degW inp.s inp.D = 0` (v2) | the reviewer's `RevC.lean` §5: `D = (2, 3)` on `y² = x³ + 1` meets every other hypothesis (guarded) and has no certificate; `degW = 1` (guard) |
@@ -348,41 +365,57 @@ build; none involves a new signed-off definition.
 
 ### 8. Mutation table (the shared harness, `--strict-listings`)
 
-Spec `~/scratch/adr38c/mutants.json` (copied to `notes/decisions/0038C-mutants.json`): 21
-mutants of the changed and new definitions only (C0-D1, the amended `checkK5`/`checkTor5`/
-`discRank5`, C4-D1, C5-D1). ADR 0038's 69 mutants cover the unchanged conjuncts; their text is
-unchanged. No `prop_mutants`: no Prop-valued definition is new or changed (G5-D8 unchanged).
+Spec `~/scratch/adr38c/mutants.json` (copied to `notes/decisions/0038C-mutants.json`): 27 mutants of
+the changed and new definitions only (C0-D1, the amended `checkK5`/`checkTor5`/`discRank5` with
+`checkRepOld`, C4-D1, C5-D1, C5-D2); helpers `repFibre_π`, `repS_map_π`, `checkSupp_of_repOld`
+(proved in the draft, `sorry`'d by the harness). ADR 0038's 69 mutants cover the unchanged conjuncts;
+their text is unchanged. No `prop_mutants`: no Prop-valued definition is new or changed.
 
-Command (in `~/scratch/wt-adr38c`, nice 19, no lock: a correctness run): `python3 scripts/mutate_common.py ~/scratch/adr38c/mutants.json --root ~/scratch/wt-adr38c --strict-listings`. Printed table and exit code, verbatim (`~/scratch/adr38c/mutate1.log`):
+| run | draft | tests | result | exit |
+|---|---|---|---|---|
+| 1 (`mutate1.log`) | v1 (21 mutants) | 62 guards | 21 caught | 0 |
+| 2 (`mutate2.log`) | v2 (27 mutants) | 88 guards | 26 caught; **W2** (`degW` at infinity unweighted) survives: every test curve's place at infinity has degree 1, as it always does in scope | 1 |
+| 3 | v2, a `degW` guard on a synthetic support with a degree-2 witness at infinity | 89 | stopped (superseded by v3's edits) | — |
+| **4** (`mutate4.log`) | **v3** (the `mc.one` hypothesis) | **93 guards** (79 + the review's 14) | **27 caught, 0 equivalent, 0 required, 0 unexplained, 0 stale** | **0** |
+
+Run 4, the v3 record. Command (in `~/scratch/wt-adr38c`, nice 19, no lock: a correctness run):
+`python3 scripts/mutate_common.py ~/scratch/adr38c/mutants.json --root ~/scratch/wt-adr38c --strict-listings`.
+Printed table and exit code, verbatim:
 
 ```
 BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors
-R1 repFibre keeps old places: 21 #guard failures, 0 other errors -> caught
-R2 repFibre drops sep: 16 #guard failures, 0 other errors -> caught
-R3 repS index shift: 25 #guard failures, 0 other errors -> caught
-R4 repS one entry for all: 16 #guard failures, 0 other errors -> caught
-R5 repS ignores inf: 5 #guard failures, 0 other errors -> caught
-R6 repS ignores fins: 18 #guard failures, 0 other errors -> caught
-K1 checkK5 no checkSupp inp.s: 1 #guard failures, 0 other errors -> caught
+R1 repFibre keeps old places: 28 #guard failures, 0 other errors -> caught
+R2 repFibre drops sep: 21 #guard failures, 0 other errors -> caught
+R3 repS index shift: 28 #guard failures, 0 other errors -> caught
+R4 repS one entry for all: 19 #guard failures, 0 other errors -> caught
+R5 repS ignores inf: 8 #guard failures, 0 other errors -> caught
+R6 repS ignores fins: 21 #guard failures, 0 other errors -> caught
+K1 checkK5 no checkRepOld: 1 #guard failures, 0 other errors -> caught
 K2 checkK5 ignores rep: 1 #guard failures, 0 other errors -> caught
-K3 checkK5 checkSupp of s' for inp.s: 1 #guard failures, 0 other errors -> caught
-T1 checkTor5 no checkSupp inp.s: 1 #guard failures, 0 other errors -> caught
-T2 checkTor5 ignores rep: 5 #guard failures, 0 other errors -> caught
-T3 checkTor5 checkSupp of repS for inp.s: 1 #guard failures, 0 other errors -> caught
+K3 checkK5 conjunct on the new fibres: 1 #guard failures, 0 other errors -> caught
+T1 checkTor5 no checkRepOld: 2 #guard failures, 0 other errors -> caught
+T2 checkTor5 ignores rep: 7 #guard failures, 0 other errors -> caught
+T3 checkTor5 conjunct on the new fibres: 2 #guard failures, 0 other errors -> caught
 D1 discRank5 ignores rep: 1 #guard failures, 0 other errors -> caught
 P1 precAtLeast no inf: 1 #guard failures, 0 other errors -> caught
-P2 precAtLeast strict: 2 #guard failures, 0 other errors -> caught
+P2 precAtLeast strict: 3 #guard failures, 0 other errors -> caught
 P3 precAtLeast any fibre: 2 #guard failures, 0 other errors -> caught
 P4 precAtLeast no fins: 1 #guard failures, 0 other errors -> caught
 E1 enumProd any prime: 1 #guard failures, 0 other errors -> caught
 E2 enumProd unchecked K: 2 #guard failures, 0 other errors -> caught
 E3 enumProd unchecked T: 4 #guard failures, 0 other errors -> caught
 E4 enumProd off by one: 3 #guard failures, 0 other errors -> caught
-summary: 21 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings []
+O1 checkRepOld no finite part: 3 #guard failures, 0 other errors -> caught
+O2 checkRepOld no inf part: 2 #guard failures, 0 other errors -> caught
+O3 checkRepOld reads the untouched fibres: 5 #guard failures, 0 other errors -> caught
+O4 checkRepOld index shift: 13 #guard failures, 0 other errors -> caught
+W1 degW no inf: 3 #guard failures, 0 other errors -> caught
+W2 degW inf unweighted: 1 #guard failures, 0 other errors -> caught
+summary: 27 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings []
 exit 0
 ```
 
-**21 caught, 0 equivalent, 0 required, 0 unexplained, 0 stale; exit 0.** Each of the new conjunct's mutants (K1, K3, T1, T3) is caught by forgery F5 alone (one guard each).
+Each of the conjunct's mutants (K1, K3, T1, T3) is caught by forgeries F5/F5∞ alone; O2 by F5∞.
 
 ### 9. Corpus reach
 
@@ -477,6 +510,19 @@ ADR 0038's T1–T10 apply. In addition:
 
 ## Commands run (2026-11-18)
 
+**v2 and v3** (from `~/scratch/wt-adr38c`, nice 19, no lock):
+
+| command | result |
+|---|---|
+| `python3 ~/scratch/adr38c/prov/prov38C.py <reviewer transcript>` | the review note's provenance check (in the note): replayed == file, final message contains it |
+| `lake env lean ~/scratch/adr38c/v2/Lem.lean` | `checkSupp_of_repOld` proved (no `sorry`) |
+| `lake env lean ~/scratch/adr38c/v2/OneLen.lean` | `(2, 3, 2)`; `checkMax`: true; `checkSupp`: true; `checkTor5 iE6 ⟨18, …⟩`: true with `MC_e31`, false with the padded `one` (the C-T3 instance) |
+| `~/scratch/adr38c/assemble.sh && lake env lean ~/scratch/adr38c/All.lean` (v3) | **93 `#guard`s pass** (79 + the review's 14), exit 0, 16 `sorry` warnings (the draft's statements; no test `sorry`) |
+| `python3 scripts/mutate_common.py ~/scratch/adr38c/mutants.json --root ~/scratch/wt-adr38c --strict-listings` (v3) | 27 caught, 0/0/0/0; exit 0 (§8, run 4) |
+| `python3 scripts/check_failure_sites.py notes/decisions/0038-amendment-C-precision.md --section "7. Failure-site" --draft ~/scratch/adr38c/Draft.lean` | `failure-site check passed (9 rows, draft ~/scratch/adr38c/Draft.lean)`, exit 0 |
+
+**v1:**
+
 All from `~/scratch/wt-adr38c` (branch `adr38-amendC` from `origin/main` `159ff991`; `.lake/build` copied from `wt-g5fu` and rebuilt with `lake build Risch.G5.Run`), nice 19, no lock.
 
 | command | result |
@@ -491,34 +537,37 @@ All from `~/scratch/wt-adr38c` (branch `adr38-amendC` from `origin/main` `159ff9
 
 Also today, for the lead's other two items: `Test/Adr38RevPrec.lean` and ADR 0038's note merged through `gate_merge.sh adr38-revprec` (`11afdc44`, record `0ff22d85`, local CI passed in 37 min 46 s).
 
-## Appendix A: the Lean draft (`~/scratch/adr38c/Draft.lean`, verbatim; draft v1)
+## Appendix A: the Lean draft (`~/scratch/adr38c/Draft.lean`, verbatim; draft v3)
 
 ```lean
 import Risch.G5.Sound
 
 /-!
-# ADR 0038 amendment C (draft v1): G5c's first milestone
+# ADR 0038 amendment C (draft v3): G5c's first milestone
 
 Option (a2) of the G5c scoping (`~/scratch/g5c-scope/REPORT.md` §4), approved as the direction by
 the lead (2026-11-18): a certificate may **replace** the place witnesses of fibres of `inp.s`
 (longer expansions, or another presentation of the same place); the fibre polynomial `π` and the
 separators `sep` stay `inp.s`'s, and re-running `checkFibre` with those old separators identifies
 each new witness with the old place at its index (C0-S1). The checks gain the conjunct
-`checkSupp inp.s` (so `inp.s`'s own witnesses denote places) and read everything else on
+`checkRepOld` (v2, review L-3: `checkFibre` of the replaced old fibres; with `checkSupp` of `s′` it
+gives `checkSupp inp.s`, `checkSupp_of_repOld`, so `inp.s`'s own witnesses denote places) and read
+everything else on
 `s′ = extS (repS inp.s rep) ext`. The meaning G5-D8 is unchanged: it reads `inp.s`.
 
 In the build these definitions replace G5-D6/D7's in `Risch/G5/Defs.lean` under the same names.
 Here they live in `Risch.G5C`, beside the repository's `Risch.G5` (whose changed names are hidden).
 
 * **Changed definitions** (G5-D6): `KCert5`, `TCert5` (a field `rep`), `checkK5`, `checkTor5`,
-  `discRank5` (`s′` and, for the first two, the `checkSupp inp.s` conjunct); `baseW` (proof side,
+  `discRank5` (`s′` and, for the first two, the `checkRepOld` conjunct); `baseW` (proof side,
   `s′`). G5-D7 and G5-D8: text unchanged, restated because their types changed.
-* **New definitions:** C0-D1 `SRep`, `repFibre`, `repS`; C4-D1 `precAtLeast`; C5-D1 `enumProd`.
+* **New definitions:** C0-D1 `SRep`, `repFibre`, `repS`; G5-D6 `checkRepOld`; C4-D1 `precAtLeast`;
+  C5-D1 `enumProd` (v2: over a decoder, review L-1); C5-D2 `degW` (v2, review H-1).
 * **Changed statement text:** G5-S1 and P4 (`extS inp.s c.ext` becomes `extS (repS inp.s c.rep)
   c.ext`, nothing else). G5-S2–S9: text unchanged.
-* **New statements:** C0-S1 `rep_placeIs`, C0-S2 `wdivFun_repS`, C0-S3 `exists_rep`,
+* **New statements:** `checkSupp_of_repOld` (proved here), C0-S1 `rep_placeIs`, C0-S2 `wdivFun_repS`, C0-S3 `exists_rep`,
   C4-S1 `checkPrin_complete`, C4-S2 `checkTor5_complete` (milestone 1); C5-S1 `rischG5_total_enum`
-  (G5c's target, stated now, proved at a later milestone).
+  (G5c's target, stated now, proved at a later milestone; v2: degree-0 hypothesis, a decoder).
 -/
 
 namespace Risch.G5C
@@ -548,6 +597,63 @@ takes `r.fin`'s `i`-th entry; missing entries are `none`). -/
 def repS (s : WSupp) (r : SRep) : WSupp :=
   ⟨s.fins.mapIdx fun i fw => repFibre fw (r.fin.getD i none), repFibre s.inf r.inf⟩
 
+/-- **G5-D6 (amended, v2, review L-3).** The old fibres the replacement touches pass `checkFibre`
+(finite ones over `B`, the one at infinity over `Bi`). -/
+def checkRepOld (C : Curve) (B Bi : OrderBasis) (s : WSupp) (r : SRep) : Bool :=
+  ((List.range s.fins.length).all fun i =>
+    (r.fin.getD i none).isNone || checkFibre C B (s.fins.getD i default)) &&
+  (r.inf.isNone || checkFibre C.atInf Bi s.inf)
+
+lemma repFibre_π (fw : FibreW) (o : Option (List PlaceW)) : (repFibre fw o).π = fw.π := by
+  cases o <;> rfl
+
+lemma repS_map_π (s : WSupp) (r : SRep) : (repS s r).fins.map (·.π) = s.fins.map (·.π) := by
+  apply List.ext_getElem (by simp [repS])
+  intro i h1 h2
+  simp [repS, List.getElem_mapIdx, repFibre_π]
+
+/-- The cheaper conjunct and `checkSupp` of `s′` give `checkSupp s`. -/
+theorem checkSupp_of_repOld (C : Curve) (B : OrderBasis) (mc : MaxCert) (Bi : OrderBasis)
+    (mci : MaxCert) (s : WSupp) (r : SRep) (ext : List FibreW)
+    (h₁ : checkRepOld C B Bi s r = true)
+    (h₂ : checkSupp C B mc Bi mci (extS (repS s r) ext) = true) :
+    checkSupp C B mc Bi mci s = true := by
+  have hπ := repS_map_π s r
+  simp only [checkRepOld, Bool.and_eq_true, List.all_eq_true, List.mem_range, Bool.or_eq_true,
+    Option.isNone_iff_eq_none] at h₁
+  obtain ⟨hfin, hinf⟩ := h₁
+  simp only [checkSupp, extS, Bool.and_eq_true, List.all_eq_true, List.mem_range, Bool.or_eq_true,
+    beq_iff_eq, List.map_append, List.length_append, List.length_map] at h₂ ⊢
+  obtain ⟨⟨⟨⟨⟨hB, hBi⟩, hf⟩, hi⟩, hX⟩, hd⟩ := h₂
+  have hlen : (repS s r).fins.length = s.fins.length := by simp [repS]
+  refine ⟨⟨⟨⟨⟨hB, hBi⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩
+  · intro fw hfw
+    obtain ⟨i, hi', rfl⟩ := List.getElem_of_mem hfw
+    rcases hr : r.fin.getD i none with _ | ps
+    · have hmem : (repS s r).fins[i]'(hlen ▸ hi') ∈ (repS s r).fins ++ ext :=
+        List.mem_append_left _ (List.getElem_mem _)
+      have := hf _ hmem
+      simp only [repS, List.getElem_mapIdx] at this
+      rw [hr] at this
+      exact this
+    · rcases hfin i hi' with h | h
+      · rw [hr] at h; exact absurd h (by simp)
+      · simpa [List.getD_eq_getElem?_getD, hi'] using h
+  · rcases hinf with h | h
+    · simpa [repS, h, repFibre] using hi
+    · exact h
+  · simpa [repS, repFibre_π] using hX
+  · intro i hi' j hj'
+    have hlen' : (List.map (·.π) (repS s r).fins).length = s.fins.length := by simp [hlen]
+    have := hd i (by simp [hlen]; omega) j (by simp [hlen]; omega)
+    rcases this with h | h
+    · exact Or.inl h
+    · right
+      simp only [lget, List.getD_eq_getElem?_getD, hπ] at h
+      rw [List.getElem?_append_left (by simpa using hi'),
+        List.getElem?_append_left (by simpa using hj')] at h
+      simpa [List.getElem?_map, hi', hj', lget, List.getD_eq_getElem?_getD] using h
+
 /-! ## G5-D6 (amended): certificates and checks -/
 
 /-- **G5-D6 (amended).** The non-torsion certificate (witnesses only); `rep` is new. -/
@@ -572,7 +678,8 @@ structure TCert5 where
 deriving Inhabited
 
 /-- **G5-D6 (amended). The non-torsion check.** As before, on `s′ = extS (repS inp.s c.rep) c.ext`,
-with the new first conjunct `checkSupp … inp.s` (the witnesses the meaning reads are checked). -/
+with the new first conjunct `checkRepOld` (with `checkPrin`'s `checkSupp s′` it gives
+`checkSupp inp.s`: the witnesses the meaning reads are checked). -/
 def checkK5 (inp : TorInput5) (c : KCert5) : Bool :=
   match superF inp.C with
   | none => false
@@ -582,7 +689,7 @@ def checkK5 (inp : TorInput5) (c : KCert5) : Bool :=
     let xA := (ratPt w).1
     let yA := (ratPt w).2
     let d := degE s' c.E
-    checkSupp inp.C inp.B inp.mc inp.Bi inp.mci inp.s &&
+    checkRepOld inp.C inp.B inp.Bi inp.s c.rep &&
     1 ≤ c.m && Nat.gcd inp.C.n f.natDegree == 1 &&
     goodRed5 c.p inp.C.n f c.gw && baseOK c.p s' c.A &&
     checkMults s' c.E && discAll c.p xA yA s' c.E &&
@@ -590,11 +697,11 @@ def checkK5 (inp : TorInput5) (c : KCert5) : Bool :=
     checkPrin inp.C inp.B inp.mc inp.Bi inp.mci s' (scaleM c.m (extD inp.D c.ext)) (xMults c.E c.A d) c.pc &&
     leftInvP c.p c.L (taylorM inp.C.n f xA yA d.toNat) d.toNat
 
-/-- **G5-D6 (amended). The torsion check:** `checkSupp … inp.s`, `m ≥ 1` and `m·D = 0 + (a)` on
+/-- **G5-D6 (amended). The torsion check:** `checkRepOld`, `m ≥ 1` and `m·D = 0 + (a)` on
 `s′ = extS (repS inp.s c.rep) c.ext`. -/
 def checkTor5 (inp : TorInput5) (c : TCert5) : Bool :=
   let s' := extS (repS inp.s c.rep) c.ext
-  checkSupp inp.C inp.B inp.mc inp.Bi inp.mci inp.s &&
+  checkRepOld inp.C inp.B inp.Bi inp.s c.rep &&
   1 ≤ c.m &&
   checkPrin inp.C inp.B inp.mc inp.Bi inp.mci s' (scaleM c.m (extD inp.D c.ext))
     (scaleM 0 (extD inp.D c.ext)) c.pc
@@ -671,16 +778,23 @@ def precAtLeast (s : WSupp) (N₀ : ℕ) : Bool :=
 
 /-! ## C5-D1: the enumeration producer (L-1 (i)) -/
 
-/-- **C5-D1.** The enumeration producer: at prime `p`, the first of the certificates with codes
-`< K` whose check passes (a non-torsion one only with `c.p = p`). Computable and fixed once the
-encoding is; impractical. It is the producer G5c's totality is stated for; the practical producer
-(F-4) is a separate, open problem. -/
-def enumProd [Encodable (KCert5 ⊕ TCert5)] (K : ℕ) : Prod5 := fun inp p =>
+/-- **C5-D1 (v2, review L-1).** The enumeration producer over a decoder `dec`: at prime `p`, the
+first of the certificates `dec k`, `k < K`, whose check passes (a non-torsion one only with
+`c.p = p`). Computable and fixed once `dec` is; impractical. It is the producer G5c's totality is
+stated for; the practical producer (F-4) is a separate, open problem. -/
+def enumProd (dec : ℕ → Option (KCert5 ⊕ TCert5)) (K : ℕ) : Prod5 := fun inp p =>
   (List.range K).findSome? fun k =>
-    match (Encodable.decode k : Option (KCert5 ⊕ TCert5)) with
+    match dec k with
     | some (.inl c) => if c.p == p && checkK5 inp c then some (.inl c) else none
     | some (.inr t) => if checkTor5 inp t then some (.inr t) else none
     | none => none
+
+/-! ## C5-D2: the degree of a witnessed divisor (v2, review H-1) -/
+
+/-- **C5-D2.** `Σ_w D(w)·deg μ_w` over the listed places, finite and at infinity (`deg μ_w` is the
+place's degree `[κ(w) : ℚ]`). -/
+def degW (s : WSupp) (D : Mults) : ℤ :=
+  degE s D + ((s.inf.places.zip D.inf).map fun wk => wk.2 * (wk.1.μ.natDegree : ℤ)).sum
 
 /-! ## Statements -/
 
@@ -716,12 +830,13 @@ end C0
 section C4
 
 /-- **C4-S1 (`checkPrin` complete at sufficient precision).** If `D = E + (a)` on a checked
-support, then past some precision `N₀` every checked re-witnessing of the support has a
+support (and `mc.one` has at most `n` entries, v3: `checkPrin` compares lengths, `checkMax` does
+not), then past some precision `N₀` every checked re-witnessing of the support has a
 principal-divisor certificate that `checkPrin` accepts. (With C0-S3 such re-witnessings exist
 for every `N₀`.) -/
 theorem checkPrin_complete {C : Curve} [Fact (Irreducible C.toPolyK)] (B : OrderBasis)
     (mc : MaxCert) (Bi : OrderBasis) (mci : MaxCert) (s : WSupp)
-    (hs : checkSupp C B mc Bi mci s = true) (mD mE : Mults)
+    (hs : checkSupp C B mc Bi mci s = true) (hone : mc.one.length ≤ C.n) (mD mE : Mults)
     (hmD : checkMults s mD = true) (hmE : checkMults s mE = true)
     (D E : Divisor C) (hD : ⇑D = wdivFun C s mD) (hE : ⇑E = wdivFun C s mE) (a : FF C)
     (ha : PrincipalRel C D E a) :
@@ -733,7 +848,7 @@ theorem checkPrin_complete {C : Curve} [Fact (Irreducible C.toPolyK)] (B : Order
 torsion certificate with that `m` passes. With G5-S4, `checkTor5` decides "`m·D` is principal". -/
 theorem checkTor5_complete (inp : TorInput5) [Fact (Irreducible inp.C.toPolyK)]
     (hs : checkSupp inp.C inp.B inp.mc inp.Bi inp.mci inp.s = true)
-    (hD : checkMults inp.s inp.D = true) (m : ℕ) (hm : 1 ≤ m) (E : Divisor inp.C) (a : FF inp.C)
+    (hone : inp.mc.one.length ≤ inp.C.n) (hD : checkMults inp.s inp.D = true) (m : ℕ) (hm : 1 ≤ m) (E : Divisor inp.C) (a : FF inp.C)
     (hE : ⇑E = fun P => (m : ℤ) * wdivFun inp.C inp.s inp.D P) (ha : PrincipalRel inp.C E 0 a) :
     ∃ t : TCert5, t.m = m ∧ checkTor5 inp t = true := by
   sorry
@@ -743,17 +858,19 @@ end C4
 section C5
 
 /-- **C5-S1 (G5c's target; stated now, proved at a later milestone).** Totality of the run for the
-enumeration producer, under any encoding of the certificates: on a checked support, with a
-rational affine non-branch base point that is not a Weierstrass point (`nonWeier5`), some code
-bound `K` and prime bound make the run answer. Not `ImplDecides` for the practical producer. -/
-theorem rischG5_total_enum [Encodable (KCert5 ⊕ TCert5)] (inp : TorInput5)
+enumeration producer, over any surjective decoder of the certificates (v2, review L-1): on a
+checked support, for a `D` of degree 0 (v2, review H-1), with a rational affine non-branch base
+point that is not a Weierstrass point (`nonWeier5`), some code bound `K` and prime bound make the
+run answer. Not `ImplDecides` for the practical producer. -/
+theorem rischG5_total_enum (dec : ℕ → Option (KCert5 ⊕ TCert5))
+    (hdec : ∀ c, ∃ k, dec k = some c) (inp : TorInput5)
     [Fact (Irreducible inp.C.toPolyK)] (f : PQ) (hf : superF inp.C = some f)
     (hscope : inScope5 inp.C = true)
     (hs : checkSupp inp.C inp.B inp.mc inp.Bi inp.mci inp.s = true)
-    (hD : checkMults inp.s inp.D = true)
+    (hone : inp.mc.one.length ≤ inp.C.n) (hD : checkMults inp.s inp.D = true) (hdeg : degW inp.s inp.D = 0)
     (xA yA : ℚ) (hyA : yA ≠ 0) (hon : yA ^ inp.C.n = (CPolynomial.toPoly f).eval xA)
     (hW : nonWeier5 inp.C.n f xA yA = true) :
-    ∃ (K : ℕ) (b : Bounds5), ∀ r, rischG5 (enumProd K) inp b ≠ .refused r := by
+    ∃ (K : ℕ) (b : Bounds5), ∀ r, rischG5 (enumProd dec K) inp b ≠ .refused r := by
   sorry
 
 end C5
@@ -853,10 +970,12 @@ end Risch.G5C
 
 ## Appendix B: the tests (`~/scratch/adr38c/Tests.lean`, verbatim)
 
-Data files (not reproduced): `~/scratch/review-adr38/draft/prod/E31Data.lean` (ADR 0038's, also in
-`Test/Adr38RevPrec.lean`), `~/scratch/adr38c/Data48.lean` (place witnesses at `N = 48`),
-`~/scratch/adr38c/Data96.lean` (`N = 96` and the certificates `PC_h1`–`PC_h8`, from the scoping),
-`~/scratch/adr38/prod/G5Data.lean` (ADR 0038's `C_g5f`).
+Data files (not reproduced): `~/scratch/review-adr38/draft/prod/E31Data.lean` (ADR 0038's),
+`~/scratch/adr38c/Data48.lean` (place witnesses at `N = 48`, ADR 0029's producer with `NYS = 48`),
+`~/scratch/adr38c/Data96.lean` (`N = 96` and `PC_h1`–`PC_h8`, from the scoping),
+`~/scratch/adr38/prod/G5Data.lean` (ADR 0038's `C_g5f`), the review's `Q4Data.lean` and
+`E31N25.lean`. Then the review's `RevC.lean` (`~/scratch/review-adr38C/a/RevC.lean`, verbatim; in
+the review note).
 
 ```lean
 /-! # ADR 0038 amendment C tests (appended after `Draft.lean`, `E31Data.lean`, `Data48.lean`,
@@ -971,6 +1090,47 @@ def rFix : SRep := ⟨[some [PW_e31_u01, PW_e31_u0m], none], none⟩
 #guard checkPrin C_e31 B_e31 MC_e31 Bi_e31 MCi_e31 (extS (repS Sbad rFix) []) (scaleM 3 (extD iE3bad.D []))
   (scaleM 0 (extD iE3bad.D [])) PC_e3
 #guard !checkTor5 iE3bad ⟨3, [], PC_e3, rFix⟩
+-- (F5∞, v2) the same at infinity: `D = (0, 1) − ∞` has order 3 (`3·D = div(y − 1)`); `inp.s`'s
+-- witness at infinity is broken (wrong `z0`), the replacement supplies it. `checkPrin` on `s′`
+-- passes; the claim on `inp.s` would be "`3·(0, 1)` is principal" (degree 3, false)
+def iInf : TorInput5 := ⟨C_e31, B_e31, MC_e31, Bi_e31, MCi_e31, S_e31, ⟨[[1, 0], [0, 0]], [-1]⟩⟩
+def PC_y1 : PCert := ⟨[ofList [(-1 : ℚ)], ofList [(1 : ℚ)]], [0, 0], [ofList [(1 : ℚ)], ofList [(1 : ℚ)]], [3, 0]⟩
+#guard checkTor5 iInf ⟨3, [], PC_y1, default⟩ && !checkTor5 iInf ⟨1, [], PC_y1, default⟩
+def PWbadInf : PlaceW := { PW_e31_uinf with z0 := ofList [(5 : ℚ)] }
+def SbadI : WSupp := ⟨S_e31.fins, ⟨FWi_e31.π, [PWbadInf], FWi_e31.sep⟩⟩
+def rFixI : SRep := ⟨[], some [PW_e31_uinf]⟩
+#guard !checkPlace C_e31.atInf Bi_e31 pX PWbadInf
+#guard checkSupp C_e31 B_e31 MC_e31 Bi_e31 MCi_e31 (repS SbadI rFixI)
+#guard checkPrin C_e31 B_e31 MC_e31 Bi_e31 MCi_e31 (extS (repS SbadI rFixI) []) (scaleM 3 (extD iInf.D []))
+  (scaleM 0 (extD iInf.D [])) PC_y1
+#guard !checkTor5 { iInf with s := SbadI } ⟨3, [], PC_y1, rFixI⟩
+-- (F6, v2) a broken witness in a fibre the replacement does not touch: `checkSupp s′` refuses it,
+-- so `checkRepOld` need not read it (and does not)
+#guard checkRepOld C_e31 B_e31 Bi_e31 Sbad ⟨[none, some [P48_u23, P48_u2m]], none⟩
+#guard !checkTor5 iE3bad ⟨3, [], PC_e3, ⟨[none, some [P48_u23, P48_u2m]], none⟩⟩
+-- `checkRepOld` with the empty replacement reads nothing
+#guard checkRepOld C_e31 B_e31 Bi_e31 Sbad default && checkRepOld C_e31 B_e31 Bi_e31 SbadI default
+#guard !checkRepOld C_e31 B_e31 Bi_e31 Sbad rFix && !checkRepOld C_e31 B_e31 Bi_e31 SbadI rFixI
+
+/-! ## `mc.one`'s length (v3, the lead on C-T3): C4-S1, C4-S2 and C5-S1 need it. `checkMax` reads
+`mc.one` only through `lget`, so a trailing entry passes `checkMax` and `checkSupp`; `checkPrin`'s
+`leqN` then fails for every certificate. -/
+
+def MCx : MaxCert := { MC_e31 with one := MC_e31.one ++ [0] }
+def iE6x : TorInput5 := { iE6 with mc := MCx }
+#guard MC_e31.one.length ≤ C_e31.n && !(MCx.one.length ≤ C_e31.n)
+#guard checkMax C_e31 B_e31 MCx && checkSupp C_e31 B_e31 MCx Bi_e31 MCi_e31 S_e31
+#guard checkTor5 iE6 ⟨18, [], PC_h3, default⟩ && !checkTor5 iE6x ⟨18, [], PC_h3, default⟩
+#guard !checkTor5 iE6x ⟨24, [], PC_h4, r48⟩
+
+/-! ## C5-D2: `degW` (v2, review H-1) -/
+
+#guard degW S_e31 iE6.D == 0 && degW S_e31 iE3.D == 0 && degW S_e31 iInf.D == 0
+#guard degW S_e31 ⟨[[0, 0], [1, 0]], [0]⟩ == 1 && degW S_e31 ⟨[[0, 0], [0, 0]], [1]⟩ == 1
+#guard degW (repS S_e31 r48) iE6.D == 0
+-- `degW` weights each place by `deg μ` at infinity too: a synthetic (unchecked) support with a
+-- degree-2 witness at infinity (in scope the place at infinity is rational, so this is arithmetic only)
+#guard degW ⟨[], ⟨pX, [{ PW_e31_uinf with μ := ofList [(1 : ℚ), (0 : ℚ), (1 : ℚ)] }], []⟩⟩ ⟨[], [1]⟩ == 2
 
 /-! ## `checkK5` on `C_g5f` (ADR 0038's honest `P − A`) -/
 
@@ -1015,22 +1175,20 @@ def tag : G5Result → String
 #guard tag (rischG5 (prodT ⟨24, [], PC_h4, swapX⟩) iE6 ⟨3⟩) == "noCertificate/3"
 #guard tag (rischG5 (fun _ p => if p = 7 then some (.inl cPA) else none) iPA ⟨10⟩) == "nonTorsion/7/1"
 
-/-! ## C5-D1: the enumeration producer, on a toy encoding (codes 0, 1, 2) -/
+/-! ## C5-D1: the enumeration producer, on a toy decoder (v2, review L-1: a lawful partial decoder,
+no instance) -/
 
 def toyCodes : List (KCert5 ⊕ TCert5) :=
   [.inr ⟨24, [], PC_h4, default⟩, .inr ⟨24, [], PC_h4, r48⟩, .inl { cPA with m := 0 }, .inl cPA]
-instance toyEnc : Encodable (KCert5 ⊕ TCert5) where
-  encode _ := 0
-  decode k := toyCodes[k]?
-  encodek := sorry
-#guard tag (rischG5 (enumProd 1) iE6 ⟨3⟩) == "noCertificate/3"
-#guard tag (rischG5 (enumProd 2) iE6 ⟨3⟩) == "torsion/24"
-#guard tag (rischG5 (enumProd 4) iPA ⟨6⟩) == "noCertificate/6"
-#guard tag (rischG5 (enumProd 3) iPA ⟨7⟩) == "noCertificate/7"
-#guard tag (rischG5 (enumProd 4) iPA ⟨7⟩) == "nonTorsion/7/1"
+def toyDec (k : ℕ) : Option (KCert5 ⊕ TCert5) := toyCodes[k]?
+#guard tag (rischG5 (enumProd toyDec 1) iE6 ⟨3⟩) == "noCertificate/3"
+#guard tag (rischG5 (enumProd toyDec 2) iE6 ⟨3⟩) == "torsion/24"
+#guard tag (rischG5 (enumProd toyDec 4) iPA ⟨6⟩) == "noCertificate/6"
+#guard tag (rischG5 (enumProd toyDec 3) iPA ⟨7⟩) == "noCertificate/7"
+#guard tag (rischG5 (enumProd toyDec 4) iPA ⟨7⟩) == "nonTorsion/7/1"
 -- the producer itself: it returns only passing certificates, a non-torsion one only at its prime
-#guard (enumProd 1 iE6 0).isNone && (enumProd 4 iPA 6).isNone
-#guard match enumProd 4 iPA 7 with | some (.inl c) => c.m == 1 | _ => false
+#guard (enumProd toyDec 1 iE6 0).isNone && (enumProd toyDec 4 iPA 6).isNone
+#guard match enumProd toyDec 4 iPA 7 with | some (.inl c) => c.m == 1 | _ => false
 
 end Risch.G5C
 ```
