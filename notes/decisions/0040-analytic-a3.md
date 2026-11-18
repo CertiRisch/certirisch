@@ -344,7 +344,7 @@ Every statement is in Appendix A, with a plan where it is `sorry`.
 
 The spec is `~/scratch/adr40/lean/mutants-a3.json` (draft, tests, kernel test; 7 `prop_mutants`,
 no listings). It uses the harness from branch `mutate-stale-listings` (`7f788a77`, signed off by
-the lead 2026-11-18, not yet on `main`), copied to `~/scratch/adr40/mutate_common_strict.py`. The
+the lead 2026-11-18), copied to `~/scratch/adr40/mutate_common_strict.py`. It has since been merged: the copy is byte-identical to `main`'s `scripts/mutate_common.py` at `3f1cabdc` (`cmp`). The
 draft has no `#guard`s, so the proofs-on table is the evidence.
 
 Command (from `~/scratch/adr40/lean`): `nice -n 19 python3 ~/scratch/adr40/mutate_common_strict.py mutants-a3.json --root ~/scratch/wt-adr37-a1b --strict-listings`. Output:
