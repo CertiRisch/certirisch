@@ -708,6 +708,7 @@ import Risch.Const.StageK
 import Risch.Const.RealK
 import Risch.Const.SoundK
 import Risch.Const.ModelK
+import Risch.Const.DynSpecK
 import Risch.Analytic.Germ
 import Risch.Analytic.Real
 import Risch.Analytic.Elementary
