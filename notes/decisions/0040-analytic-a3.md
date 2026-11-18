@@ -1,14 +1,18 @@
 # ADR 0040: the analytic model, stage A3 (the exponential's domain at real points; complex exp/log structure on germs; `integrateExpr`'s and the trig route's `notElementary` as "no elementary germ antiderivative")
 
-- **Status:** draft v2 (2026-11-18), after the independent review
-  (`notes/reviews/2026-11-18-adr40.md`) and the lead's v2 brief ("Draft v2" below); for the
-  targeted re-review. Not signed off. v1 is `c0360250` (its Lean: `notes/research/analytic-model/adr40/`).
+- **Status:** **signed off by the lead (2026-11-18)**, as draft v3. The lead's re-review brief
+  ("Draft v3" below) made sign-off conditional: the only definition changes in v3 are D-C1's
+  anchor, and D-C4 is unchanged. Both hold (Commands run, v3: a comparison of every `def` body
+  between v2 and v3 shows only `ImAdm`, and `Cset` through `ImAdm r`, changed). Reviews:
+  `notes/reviews/2026-11-18-adr40.md` (v1) and `notes/reviews/2026-11-18-adr40-v2.md` (the
+  targeted re-review of v2). v1 is `c0360250` (its Lean: `notes/research/analytic-model/adr40/`); v2
+  is `98d0660f` (`…/adr40/v2/`).
 - **Number:** reserved in `RESERVED.md` on `main` (`9f483034`, rule 14b).
 - **From:** ADR 0037 (stages A0–A2 signed off and built; A3 is its Scope's "first task", §3.1(d)
   of spike S8-A's report), and the lead's A3 brief (2026-11-18).
 - **Session:** the analytic-model session; branch `adr40-a3`, worktree `~/scratch/wt-adr40`.
-- **Lean draft (v2):** `~/scratch/adr40/lean/v2/DraftA3.lean`, `TestsA3.lean`, `KernelA3.lean`
-  (Appendix A, verbatim; in the repo at `notes/research/analytic-model/adr40/v2/`). Compiled against A1's build (`~/scratch/wt-adr37-a1b`, `Risch.Analytic`
+- **Lean draft (v3):** `~/scratch/adr40/lean/v3/DraftA3.lean`, `TestsA3.lean`, `KernelA3.lean`
+  (Appendix A, verbatim; in the repo at `notes/research/analytic-model/adr40/v3/`). Compiled against A1's build (`~/scratch/wt-adr37-a1b`, `Risch.Analytic`
   as merged in `e14b13f7`; `Risch/Trig` and `Risch/Build` unchanged on `main` since).
 
 ## Why a new ADR, not a section of ADR 0037 (recommendation)
@@ -26,20 +30,26 @@
 ADR 0037 made `risch`'s `notElementary` into a statement about germs (T7). A3 does the same for
 the **expression** entry points, and makes the meaning concrete at **real points**:
 
-1. **The exponential's domain (D-C1; the lead's first task; widened in v2, M-3).** At a real `r`,
-   the domain `Aᶜ r` (Lean: `Ac`) is the set of germs `a` analytic at `r` whose imaginary part on
-   the real axis near `r` is the restriction of an **admissible** `u` (`ImAdm u`: real-analytic on
-   all of `ℝ`, with `u 0 ∈ ℚ`). The class `ImAdm` is fixed and canonical: it depends neither on
-   the point nor on the expression. `Aᶜ r` is an additive subgroup, and it contains:
+1. **The exponential's domain (D-C1; the lead's first task; widened in v2, M-3; anchored on
+   `[0, r]` in v3, re-review L-2).** At a real `r`, the domain `Aᶜ r` (Lean: `Ac`) is the set of
+   germs `a` analytic at `r` whose imaginary part on the real axis near `r` is the restriction of
+   an **admissible** `u` (`ImAdm r u`: real-analytic at every point of `[0, r]`, with
+   `u 0 ∈ ℚ`). The class is per point but canonical: it does not depend on the expression, and
+   for a given germ `u` is fixed near `r`, hence on `[0, r]` (identity theorem), so `u 0 ∈ ℚ` is a
+   property of the germ. `Aᶜ r` is an additive subgroup, and it contains:
    - every analytic germ real on the real axis (`real_mem`), so the real model is embedded;
    - `i(qX + β)` for `q ∈ ℝ`, `β ∈ ℚ` (`iqx_mem`), so **`e^{iqx}` is defined at every real
      point**, including `r = π` (`exp_ix_defined_at_pi`), where ADR 0008's documented complex model
      does not host it (that model hosts `e^{ix}` only at `z₀ = 0`). Real slopes (`e^{iπx}`,
-     `iPiX_mem`) and non-affine imaginary parts (`e^{ix²}`, `iX2_mem`) are in too.
+     `iPiX_mem`) and non-affine imaginary parts (`e^{ix²}`, `iX2_mem`) are in too;
+   - imaginary parts singular away from `[0, r]` (v3): `i/(x − 5)` at every `r < 5`
+     (`iInv5_mem`; v2's anchor on all of `ℝ` excluded it). What no anchor at `0` can host is an
+     imaginary part singular at `0` itself (`x^i = e^{i·log x}`); anchoring at `r` instead would
+     drop `e^{ix}` at `r = π`. No exponent in A3's scope is affected either way.
 
    `E = Complex.exp` is **injective** on `Aᶜ r` (`Ec_injOn`, proved). If `e^a = e^b`, then `a − b`
    is locally constant with value `2πin` (`const_of_exp_const`). Its imaginary part `u − u′` is
-   then constant near `r`, so by the identity theorem on `ℝ` it is that constant everywhere, and
+   then constant near `r`, so by the identity theorem on `[0, r]` it is that constant there, and
    `2πn = u(0) − u′(0) ∈ ℚ` forces `n = 0` (`irrational_pi`). The condition is **function-level**,
    not pointwise.
 2. **The structure (D-C2).** `cS r : ExpLog (M r)`:
@@ -74,6 +84,16 @@ the **expression** entry points, and makes the meaning concrete at **real points
      nonzero, with value the germ of `cval e` (`toTrig_defined`, `sorry` with an argument). This
      states the coverage that L2's check asked for: every exponent and logarithm the trig route
      produces on a real-valued integrand lies in D-C1. It is sharp (`neg_not_mem_Pc`).
+     **The reality hypothesis excludes no accepted input** (v3, re-review L-1): for
+     `toTrig e ≠ none`, `realQ ∘ toT` makes `A(u(t)) ∈ ℚ(t)` with `|u| = 1` on `ℝ`, so the
+     radicand is real on `ℝ`. It stays a hypothesis only to keep A3e free of the Möbius change (a
+     lemma for it is A4's); the one condition that limits coverage is positivity at `r` (H-1).
+     Sanity tests of `σC`, `cval` (v3, re-review M-1(a)): `σC_ι`, `cval_eEll`, and `eEll_hlog`,
+     `eEll_hnz` (`eEll` meets A3-D's hypotheses at every real `r`).
+   - **A3-T2 at real points (v3, re-review L-1; proved from A3-D and A3-T2):**
+     `routeTrig3_notElementary_real`. If `routeTrig3` answers `notElementary` on `e`, then at every
+     real `r` meeting A3-D's hypotheses, `cval e` is analytic at `r` and no elementary germ at `r`
+     is an antiderivative of it. The trig route's analogue of A3-H; NV-T is its instance.
 5. **A3-H, the real-point headline (proved from A3-B).** If `integrateExpr e` answers
    `notElementary`, then at every real `r` where ADR 0026's real readings of `e`'s conditions
    hold:
@@ -91,10 +111,12 @@ the **expression** entry points, and makes the meaning concrete at **real points
    - **NV-T, on a trig integrand:** `e = (1 + cos²x)^{−1/2}` (Rubi 4.2.7:205, an elliptic
      integrand; `eEll`, which is `Test/RouteNorm03.lean`'s entry-205 `eK` by `rfl`,
      `eEll_eq_eK205`) is defined in `cS r` at every real `r`. Its value is the germ of
-     `exp(−½·log(1 + cos² z))` (`eEll_defined_eval`, `sorry` with a plan).
+     `exp(−½·log(1 + cos² z))` (`eEll_defined_eval`; v3, re-review M-1(b): **derived from A3-D**
+     with `eEll_toTrig` (`toTrig eEll ≠ none`, `decide +kernel`), `eEll_hlog`, `eEll_hnz` and
+     `cval_eEll`, so it is A3-D's non-vacuity instance and no longer a separate `sorry`).
    - With `routeTrig3`'s `notElementary` on it as hypothesis `hv`, **at every real `r` no
-     elementary germ is an antiderivative** (`ell_germ_not_elementary`, proved from A3-T2 and
-     `eEll_defined_eval`).
+     elementary germ is an antiderivative** (`ell_germ_not_elementary`, v3: the instance of
+     `routeTrig3_notElementary_real` at `eEll`).
    - `hv` is `#guard`-checked (`Test/RouteNorm03.lean`, entry 205). Its kernel proof does not fit
      `Test/`'s budgets: the probe was killed at 101 s with a peak of 19.9 GB (L3).
    - **ADR 0022's R4 (v2 wording, L-3).** R4 asks for `routeTrig_no_flip`'s `hmod`: a model with
@@ -106,24 +128,29 @@ the **expression** entry points, and makes the meaning concrete at **real points
 No answer changes (rule 14): A3 adds meanings and does not touch `integrateExpr`, `routeTrig3` or
 any producer.
 
-| part | content | in the draft (v2) |
+| part | content | in the draft (v3) |
 |---|---|---|
-| D-C1 | `ImAdm`, `Cset`, `Ac` (domain) | definitions; `iqx_mem`, `real_mem`, `const_mem_im`, `piI_not_mem`, `twoPiI_not_mem`, `neg_not_mem_Pc` proved; tests `iPiX_mem`, `iX2_mem`, `negRad_not_mem_Pc` proved |
+| D-C1 | `ImAdm`, `Cset`, `Ac` (domain) | definitions; `iqx_mem`, `real_mem`, `const_mem_im`, `piI_not_mem`, `twoPiI_not_mem`, `neg_not_mem_Pc` proved; tests `iPiX_mem`, `iX2_mem`, `iInv5_mem` (v3), `negRad_not_mem_Pc` proved |
 | D-C2 | `Ec`, `Pc`, `Lgc`, `cS` | definitions; `Ec_mk`, `const_of_exp_const`, `Ec_injOn`, `Lgc_E`, all seven laws **proved** |
 | D-C3 | `σI` | definition; `σI_ι` (tests) proved |
 | A3-T1 | `ran_notElementary_germ`, `integrateExpr_notElementary_germ` | **proved** (via T7) |
 | A3-T2 | `routeTrig3_notElementary_germ` | `sorry`, plan |
-| A3-D | `σC`, `cval` (definitions), `toTrig_defined` | `sorry`, argument (goal) |
+| A3-D | `σC`, `cval` (definitions), `toTrig_defined` | `sorry`, argument (goal); sanity `σC_ι`, `cval_eEll`, `eEll_hlog`, `eEll_hnz`, `eEll_toTrig` proved (v3) |
+| A3-T2r | `routeTrig3_notElementary_real` (with `toTrig_ne_none_of_verdict`, `σI_const`, proved) | **proved** from A3-D, A3-T2 (v3) |
 | A3-B | `cbridge` | `sorry`, plan |
 | A3-H | `integrateExpr_notElementary_real` (with `mk_eq_of_real`, proved) | **proved** from A3-B, A3-T1 |
 | NV-E | `gauss_isNE` (kernel), `gauss_real_not_elementary` | kernel run proved; corollary through A3-B |
-| NV-T | `ellF_analytic` (proved), `eEll_defined_eval` (`sorry`, plan), `ell_germ_not_elementary` (proved from these and A3-T2; `hv` a hypothesis), `eEll_eq_eK205` (proved) | as listed |
+| NV-T | `ellF_analytic` (proved), `eEll_defined_eval` (v3: proved from A3-D), `ell_germ_not_elementary` (v3: proved as the instance of A3-T2r; `hv` a hypothesis), `eEll_eq_eK205` (proved) | as listed |
 | R4 (205) | `eEll_hmod` (`sorry`, A3b goal), `eEll_no_flip` (proved from it) | as listed |
 
-Axioms (`#print axioms`, Commands run): `cS`, `Ec_injOn`, `ran_notElementary_germ`,
+Axioms (`#print axioms`, Commands run, v3): `cS`, `Ec_injOn`, `ran_notElementary_germ`,
 `integrateExpr_notElementary_germ`, `exp_ix_defined_at_pi`, `neg_not_mem_Pc`,
-`negRad_not_mem_Pc`, `iX2_mem`, `mk_eq_of_real` and `gauss_isNE` use only the standard three;
-`gauss_real_not_elementary` adds `sorryAx` (through `cbridge`).
+`negRad_not_mem_Pc`, `iX2_mem`, `mk_eq_of_real`, `iInv5_mem`, `σC_ι`, `cval_eEll`, `eEll_toTrig`,
+`eEll_hlog`, `eEll_hnz` and `gauss_isNE` use only the standard three; `eEll_defined_eval`,
+`routeTrig3_notElementary_real` and `ell_germ_not_elementary` add `sorryAx` (through
+`toTrig_defined` and `routeTrig3_notElementary_germ`), `gauss_real_not_elementary` (through
+`cbridge`). Four `sorry`s remain, each a goal with a plan: `routeTrig3_notElementary_germ`,
+`toTrig_defined`, `cbridge`, `eEll_hmod`.
 
 ## Decisions for the lead
 
@@ -249,7 +276,51 @@ High, three Medium and five Low findings. The lead's v2 brief, as given:
   `i·r ∉ ℝ`), and it is prose only. `cS` is a library definition with its laws proved, and it hosts
   `e^{iqx}` at every real point.
 - Recorded at the build as `notes/decisions/0008-amendment-B-complex-docstring.md`, merged
-  through the gate with A3a (L4).
+  through the gate with A3a (L4). Amendment B's text is about the domain as v2 stated it ("a
+  real-analytic `u : ℝ → ℝ`"); at the build it says "real-analytic on `[0, r]`" (v3, L-2), the
+  only change.
+
+## Draft v3 (2026-11-18): the targeted re-review and the lead's brief
+
+The targeted re-review of v2 (`notes/reviews/2026-11-18-adr40-v2.md`, verbatim with its
+provenance check) found one Medium and three Low findings, and confirmed H-1, M-1 to M-3 and
+L-1 to L-5 of the first review resolved. The lead's brief, as given:
+
+> ADR 0040 re-review: copy ~/scratch/review-adr40v2/REPORT.md verbatim
+> into notes/reviews/ with the provenance check. Then:
+> - M-1: (a) prove σC ι = Complex.I, cval eEll = ellF, and that eEll
+>   meets A3-D's hypotheses at every real r; (b) a #guard that
+>   toTrig eEll ≠ none, and at build derive eEll_defined_eval from
+>   toTrig_defined; (c) add D4a–D4c to mutants-a3.json, listing any
+>   survivors at sign-off with reasons.
+> - L-2: widen D-C1's anchor to AnalyticOnNhd ℝ u (Set.uIcc 0 r)
+>   (isPreconnected_uIcc in ImAdm.eq_at_zero), with a control such as
+>   i/(x − 5) at r = 0; re-run the mutants.
+> - L-1: say that the reality hypothesis excludes no accepted input;
+>   add the trig real-point headline as an A3b corollary (A3-D plus
+>   A3-T2), with ell_germ_not_elementary as its instance.
+> - L-3: the grep -xF link check run at build; the ExitExamples cost
+>   comment updated in the build merge (reported); the item-10 row's
+>   wording until M-1(b).
+> Re-run the checklist (--strict-listings). If the only definition
+> changes are D-C1's anchor and D-C4 unchanged, record ADR 0040 as
+> signed off by the lead, merge it (docs-only, under the lock), and
+> build A3 under its stop triggers, with ADR 0008 amendment B through
+> the gate at the build merge.
+
+| finding | v3 change |
+|---|---|
+| **M-1(a)** (D-C4 sanity) | Proved: `σC_ι : σC ι = Complex.I`; `cval_eEll : cval eEll = ellF` (through `cos_σC`, `cos z` in `cval`'s reading of ADR 0018's spelling); `eEll_hlog r` (the one `log` argument of `eEll` is `1 + cos²`: real on `ℝ`, `cval … r = 1 + cos² r > 0`) and `eEll_hnz r` (the one `nonzero` condition is `cst 2`, `cval = 2 ≠ 0`), at every real `r`. They are in the draft (not the tests), because `eEll_defined_eval` and NV-T use them. |
+| **M-1(b)** | `#guard (toTrig eEll).isSome` (tests, interpreted), and the kernel proof `eEll_toTrig : toTrig eEll ≠ none` (`decide +kernel`; probe 12.6 s, 4.96 GB). With it, **`eEll_defined_eval` is derived from `toTrig_defined` now**, not only at build: A3-D has a proved non-vacuity instance, and the parallel `sorry` is gone (five `sorry`s to four). |
+| **M-1(c)** | D4a, D4b, D4c added to `mutants-a3.json` (the reviewer's patterns; D4c's widened to three lines so that it matches only A3-D, since the v3 corollary repeats the hypothesis). All three are caught; none is listed. D4a by meaning at `cval_eEll` (`ellF` has a `log`), D4b by meaning at `σC_ι`. **D4c is caught by proof shape, not by meaning:** the corollary and `eEll_defined_eval` pass a conjunction where the mutant asks for one conjunct. By meaning, D4c makes A3-D false (entry 192 meets the weakened hypotheses; `negRad_not_mem_Pc`), which only A3e's proof can show (item 8). |
+| **L-2** (anchor) | `ImAdm r u := AnalyticOnNhd ℝ u (Set.uIcc 0 r) ∧ ∃ β : ℚ, u 0 = β`; `ImAdm.eq_at_zero` uses `isPreconnected_uIcc` (with `Set.right_mem_uIcc`, `Set.left_mem_uIcc`). Control `iInv5_mem`: `i/(x − 5)` is in the domain at every `r < 5`, with the brief's `r = 0` as an `example`. New mutant C10 (v2's anchor on all of `ℝ`), caught at `iInv5_mem` by meaning. Mutants C2, C3, C6–C8 re-targeted to the new text; C6 is now "analytic only at `0`, not on `[0, r]`". |
+| **L-1** | The reality hypothesis: A3-D's docstring and Summary 4 say it excludes no accepted input, and why. The corollary `routeTrig3_notElementary_real` (A3b; proved from A3-D and A3-T2, with `toTrig_ne_none_of_verdict` and `σI_const`); `ell_germ_not_elementary` is its instance at `eEll`. |
+| **L-3** | At build: the `grep -xF` link check (`Test/RouteNorm03.lean` lines 116–119 and 213 against the copy) runs in the statement check's script (A3a); `run_tests.py`'s cost comment for `Test/Kernel/ExitExamples.lean` (line 75, "~85 s, 13 GB peak") is updated in the build merge from the measurement under the lock, and the merge reports it (A3-S3). The item-10 row now says "the case of A3-D at entry 205", which is true since M-1(b) is done in the draft. |
+
+**Definitions changed in v3** (the brief's condition for sign-off): only `ImAdm`'s anchor (and
+`Cset`, through `ImAdm r`). `σC`, `cval` (D-C4) and every other definition are unchanged: a
+comparison of each `def`'s text between the v2 and v3 drafts (Commands run, v3) lists `ImAdm` and
+`Cset` only. No `def` was added or removed.
 
 ## Context
 
@@ -281,8 +352,8 @@ High, three Medium and five Low findings. The lead's v2 brief, as given:
 ## Scope
 
 - **In:**
-  - D-C1 to D-C3;
-  - A3-T1, A3-T2, A3-B, A3-H;
+  - D-C1 to D-C4;
+  - A3-T1, A3-T2, A3-D, the A3-T2 real-point corollary (v3), A3-B, A3-H;
   - NV-E and NV-T;
   - ADR 0008 amendment B (decision 4);
   - the statement check `Test/Adr40Statements.lean`.
@@ -300,11 +371,12 @@ High, three Medium and five Low findings. The lead's v2 brief, as given:
 In `Risch.Analytic`, at build in `Risch/Analytic/Complex.lean`. `r : ℝ`; the germ field is
 `M (r : ℂ)` (ADR 0037's D-G at `𝕜 = ℂ`).
 
-- **D-C1 (v2)** `ImAdm u := AnalyticOnNhd ℝ u Set.univ ∧ ∃ β : ℚ, u 0 = β` (the admissible
-  imaginary parts; independent of `r` and of the expression). `Cset r : Set (M r)`: the germs
-  `a = mk f` with `f` analytic at `r` and `∃ u, ImAdm u ∧ ∀ᶠ t : ℝ in 𝓝 r, (f t).im = u t`.
+- **D-C1 (v3)** `ImAdm r u := AnalyticOnNhd ℝ u (Set.uIcc 0 r) ∧ ∃ β : ℚ, u 0 = β` (the
+  admissible imaginary parts at `r`; independent of the expression). `Cset r : Set (M r)`: the
+  germs `a = mk f` with `f` analytic at `r` and `∃ u, ImAdm r u ∧ ∀ᶠ t : ℝ in 𝓝 r, (f t).im = u t`.
   `Ac r : AddSubgroup (M r)` is the same set, as an additive subgroup. (v1: `∃ q β : ℚ`,
-  `(f t).im = q·t + β`; widened by M-3.)
+  `(f t).im = q·t + β`; widened by M-3 to v2's `AnalyticOnNhd ℝ u Set.univ`; anchored on `[0, r]`
+  by re-review L-2.)
 - **D-C2** `Ec r` (`Complex.exp ∘` a representative on `Cset`, `0` off it); `Pc r := Ec r '' Cset r`
   (as a set comprehension); `Lgc r` (the chosen preimage in `Cset` on `Pc`, `0` off it);
   **`cS r : ExpLog (M r)`**.
@@ -323,11 +395,15 @@ Sanity tests (Appendix A, proved; CLAUDE.md "Definitions need human sign-off"):
 | `iPiX_mem` (v2), via `ImAdm.affine` | `e^{iπx}` (real slope) defined | the slope were rational (C7, v1's form; breaks at `ImAdm.affine`) |
 | `iX2_mem` (v2) | `e^{ix²}` (non-affine) defined | `Im` were affine (C8, the real-slope form) |
 | `real_mem`, `cos_mem` | real germs are in the domain | the domain missed the real model |
+| `iInv5_mem` (v3) | `i/(x − 5)` (imaginary part singular off `[0, r]`) defined at every `r < 5` | the anchor were all of `ℝ` (C10, v2's form) |
 | `piI_not_mem` (neg. 1) | `iπ ∉ A`: `log(−1)` undefined | `u 0` were unrestricted (C3) or `u` analytic only near `0` (C6) |
 | `twoPiI_not_mem` (neg. 2) | `2πi ∉ A` | `E` failed to be injective |
 | `Ec_injOn` | `E` injective on `A` | `u 0` were real (mutant C3), `u` analytic only near `0` (C6), or the condition dropped (C1) |
 | `negRad_not_mem_Pc` (neg. 4, v2) | `−1 − cos² z ∉ Pc r` at every real `r` (H-1) | `P` contained logarithms of negative real germs |
 | `σI_ι` | `σI i = I` | `σI` were not the intended embedding |
+| `σC_ι` (v3) | `σC i = I` | `σC` sent `i` to `−I` (D4b) |
+| `cval_eEll` (v3) | `cval eEll = ellF` | `cval` misread `log` (D4a) or another node |
+| `eEll_hlog`, `eEll_hnz` (v3) | `eEll` meets A3-D's hypotheses at every real `r` | `cval` misread `eEll`'s radicand or its inverse |
 | C1 at `ellF` (neg. 3) | over the whole germ field `ellF` has a primitive | the transfer did not need `IsElementaryGerm` |
 
 ## Statements for sign-off (Appendix A)
@@ -338,11 +414,12 @@ Sanity tests (Appendix A, proved; CLAUDE.md "Definitions need human sign-off"):
 | A3-T1′ | `integrateExpr_notElementary_germ` | the same from `integrateExpr e = .ran c o h .notElementary` | proved |
 | A3-T2 | `routeTrig3_notElementary_germ` | `(routeTrig3 pr pr2 e).verdict = some false` → `∀ z₀ σ (hσ : σ constant) S`, `e.Defined σ S (X z₀)` → no elementary germ antiderivative of `e.eval σ S (X z₀)` | `sorry` |
 | A3-B | `cbridge` | `∀ s ∈ e.subterms, RealLocal r s` → `e.Defined (cS r) (X r)` ∧ `∃ F` analytic at `r`, `e.eval (cS r) (X r) = mk F`, `F t = realValAt t e` near `r` | `sorry` |
-| A3-D | `toTrig_defined` | `toTrig e ≠ none`; each `log a ∈ e.subterms` has `cval a` real on `ℝ` near `r` and `0 < (cval a r).re`; each `nonzero a` condition has `cval a r ≠ 0` → `e.Defined (σI r) (cS r) (X r)` ∧ `∃ hF`, `e.eval … = mk (cval e)` | `sorry` (goal, argument) |
+| A3-D | `toTrig_defined` | `toTrig e ≠ none`; each `log a ∈ e.subterms` has `cval a` real on `ℝ` near `r` and `0 < (cval a r).re`; each `nonzero a` condition has `cval a r ≠ 0` → `e.Defined (σI r) (cS r) (X r)` ∧ `∃ hF`, `e.eval … = mk (cval e)` | `sorry` (goal, argument); instance `eEll_defined_eval` proved from it (v3) |
+| A3-T2r (v3) | `routeTrig3_notElementary_real` | `(routeTrig3 pr pr2 e).verdict = some false`, `r : ℝ`, A3-D's `hlog`, `hnz` → `∃ hF : AnalyticAt ℂ (cval e) r`, `¬ ∃ g, IsElementaryGerm r g ∧ g′ = mk (cval e)` | proved from A3-D, A3-T2 |
 | A3-H | `integrateExpr_notElementary_real` | `integrateExpr e = .ran … .notElementary`, `∀ cd ∈ e.conditions, cd.RealHoldsAt r` → (`∃ F` analytic at `r` agreeing with `realValAt · e` on `ℝ` near `r`) ∧ (`∀ F` analytic at `r` so agreeing, no elementary germ antiderivative of `F` at `r`) | proved from A3-B |
 | NV-E | `gauss_real_not_elementary` | A3-H's conclusion for `exp(−x²)` at every real `r` | proved from kernel `gauss_isNE` and A3-H |
 | R4 (205) | `eEll_hmod`, `eEll_no_flip` | `routeTrig3_no_flip`'s `hmod` for `eEll` (`C := ℂ`); hence no flip on entry 205 | goal (`sorry`, A3b); `eEll_no_flip` proved from it |
-| NV-T | `ell_germ_not_elementary` | `hv` → `∀ r : ℝ`, no elementary germ `g` with `g′ = mk ellF`, `ellF z = exp(−½ log(1 + cos² z))` | proved from A3-T2, `eEll_defined_eval` |
+| NV-T | `ell_germ_not_elementary` | `hv` → `∀ r : ℝ`, no elementary germ `g` with `g′ = mk ellF`, `ellF z = exp(−½ log(1 + cos² z))` | proved: the instance of A3-T2r (`cval_eEll`, `eEll_hlog`, `eEll_hnz`) |
 
 What T1's quantifier over `S` means: A3-T1 holds for **every** `S`, including structures whose `E`
 is not `exp` (the trivial one, formal ones). There it is a formal statement about germs. It is
@@ -358,14 +435,14 @@ applied to the rows marked "comp."
 
 | stage | content | done in the draft | first guess | calibrated |
 |---|---|---|---|---|
-| A3a | D-C1–D-C4 port, `cS`, sanity tests, `neg_not_mem_Pc`, `mk_eq_of_real`, A3-T1, statement check (`Test/Adr40Statements.lean`, script, negative-control rows), ADR 0008 amendment B | **all proved** (v2 draft: ~480 lines incl. tests: the draft's D-C1 to A3-T1 sections, lines 46–421, and `TestsA3.lean`, 101) | 150–250 (port, statement check) | 150–250 (no comp.) |
-| A3b | A3-T2: `ExprK` values-field model (copy of `Model.lean`'s `valField_stable`/`valField_model`, 295 lines for `Expr`) and the W10c + T4/T5/T6 assembly; `eEll_hmod` from the same model (L-3) | statement, plan | 200–350 (comp.) + 30–60 (`eEll_hmod`) | **460–820** |
+| A3a | D-C1–D-C4 port, `cS`, sanity tests (v3: with `σC_ι`, `cval_eEll`, `eEll_hlog`, `eEll_hnz`, `eEll_toTrig`, `iInv5_mem`), `neg_not_mem_Pc`, `mk_eq_of_real`, A3-T1, statement check (`Test/Adr40Statements.lean`, script with the `grep -xF` link check (L-3), negative-control rows), ADR 0008 amendment B | **all proved** (v2 draft: ~480 lines incl. tests: the draft's D-C1 to A3-T1 sections, lines 46–421, and `TestsA3.lean`, 101) | 150–250 (port, statement check) | 150–250 (no comp.) |
+| A3b | A3-T2: `ExprK` values-field model (copy of `Model.lean`'s `valField_stable`/`valField_model`, 295 lines for `Expr`) and the W10c + T4/T5/T6 assembly; `eEll_hmod` from the same model (L-3); A3-T2r (v3: proved in the draft, port only) | statement, plan | 200–350 (comp.) + 30–60 (`eEll_hmod`) | **460–820** |
 | A3e (v2) | A3-D `toTrig_defined`: induction on `e` as `cbridge`, with `linK`'s soundness for `cval` and `nf`'s exclusions | statement, argument | 200–350 (induction, not comp.) | 200–350 |
 | A3c | A3-B `cbridge` (induction as `bridge`, 75 lines, with complex exp/log and `real_mem`) and A3-H | A3-H assembly proved | 150–250 | 150–250 (induction, not comp.); ×2 if branch lemmas are missing: 300–500 |
-| A3d | NV-T `eEll_defined_eval` (unfold, `Ec_mk` on `±iX`, `Lgc` of `1 + cos²` via `Lgc_E` and `real_mem`), NV-E in `Test/Kernel/` | `ellF_analytic`, `ell_germ_not_elementary`, kernel `gauss_isNE` | 100–200 (comp.) | **200–400** |
+| A3d | NV-T (v3: `eEll_defined_eval` derived from A3-D, `ell_germ_not_elementary` from A3-T2r; port only), NV-E in `Test/Kernel/` with the cost comment (L-3) | all of NV-T's assembly, kernel `gauss_isNE` | 30–60 (port, placement) | 30–60 |
 
-The total remaining (v2) is 1,160–2,070 calibrated (v1's 900–1,600, plus A3e's 200–350 and
-`eEll_hmod`'s doubled 60–120), or 1,310–2,320 if A3c needs the ×2. The spike's
+The total remaining (v3) is 990–1,730 calibrated (v2's 1,160–2,070, less A3d's 200–400, which
+v3's derivation removes, plus its 30–60 port), or 1,140–1,980 if A3c needs the ×2. The spike's
 A3 estimate was 1,500–3,000. It was lower here because A3-T1 needed no values field (T7's hom
 form) and the domain is one fixed definition.
 
@@ -388,7 +465,10 @@ Stop triggers (stop and report to the lead):
   the kernel `decide`) took 16.73 s and 6.99 GB; the v2 concatenated draft (draft, tests and
   kernel test, elaboration included) 17.53 s and 6.58 GB; both are correctness runs (nice 19, no
   lock), not measurements. The file's time and peak are measured under the lock at build, as A1's
-  L-5 was. `Test/Kernel/` is gated by local CI only (outside GitHub CI's loop).
+  L-5 was. `Test/Kernel/` is gated by local CI only (outside GitHub CI's loop). **v3 (L-3):**
+  the build merge updates `run_tests.py`'s cost comment for the file (line 75, "~85 s, 13 GB
+  peak") from that measurement, and reports the change (the file is in the trust base; a comment
+  change needs no sign-off).
 - **A3-S4:** any signed-off definition must change (`ExpLog`, `ExprK.Defined`, `IsElementaryGerm`,
   `Realization`), or `cS`'s injectivity argument fails for an exponent `toTrig` produces, or
   A3-D needs a hypothesis beyond real, positive `log` arguments and nonzero inverses.
@@ -431,7 +511,10 @@ Nothing a producer supplies is cited as a sub-problem.
 | constant exponent `e^{i}` (`β = 1`) | defined (`Im = 1 ∈ ℚ`) | `iqx_mem 0 1` |
 | real slope `e^{iπx}` (v2) | defined | `iPiX_mem` (proved) |
 | non-affine `e^{ix²}` (v2) | defined | `iX2_mem` (proved) |
-| `u` admissible near `r` but not on all of `ℝ` | excluded by definition (else `iπ` enters through `u = π` near `r`) | mutant C6 |
+| `u` admissible near `r` but not on `[0, r]` | excluded by definition (else `iπ` enters through `u = π` near `r`) | mutant C6 |
+| `u` singular off `[0, r]` (`i/(x − 5)`, v3) | defined at every `r < 5` | `iInv5_mem` (proved); mutant C10 |
+| `u` singular at `0` (`x^i = e^{i·log x}`) | undefined at every `r` (no anchor at `0` hosts it; outside A3's scope: every `Expr` exponent is real, every trig node is `iqX`) | recorded (re-review L-2) |
+| `r = 0` (`[0, r] = {0}`) | the anchor is the point itself; `iInv5_mem` covers it (the brief's `example`) | `iInv5_mem` |
 | constant exponent `iπ` / `2πi` | undefined (negative controls 1, 2) | `piI_not_mem`, `twoPiI_not_mem` |
 | `S` with `E ≠ exp` (trivial, formal) | A3-T1 still holds (a formal statement); function-level only in `cS` | statement's quantifier |
 | `e` undefined in `S` | A3-T1 claims nothing (hypothesis `hdef`) | statement |
@@ -443,7 +526,8 @@ Nothing a producer supplies is cited as a sub-problem.
 ### 3. Honest-input controls
 
 There is no reject exit. Positive controls: `exp_ix_defined_at_pi`, `cos_mem`, `real_mem`,
-`iPiX_mem`, `iX2_mem` (v2), `gauss_isNE` (a real run answering `notElementary`). Beside negative
+`iPiX_mem`, `iX2_mem` (v2), `iInv5_mem` (v3), `gauss_isNE` (a real run answering `notElementary`),
+and A3-D's hypotheses holding for `eEll` at every real `r` (`eEll_hlog`, `eEll_hnz`, v3). Beside negative
 control 4 (`−1 − cos²`), its honest neighbour `1 + cos²` has a logarithm in `cS r` (the step
 `eEll_defined_eval`'s plan uses; `ellF_analytic` proves `1 + cos² r` is in the slit plane).
 
@@ -464,7 +548,8 @@ Every statement is in Appendix A, with a plan where it is `sorry`.
   A3-T2 → NV-T. The end-to-end run is `#guard`-only (stand-in S-1).
   - Where A3-T2's hypothesis `hdef` comes from in `cS r`: A3-D (`toTrig_defined`) for a
     `toTrig`-accepted `e` with a positive radicand; NV-T's `eEll_defined_eval` is that case for
-    entry 205. A negative radicand lands in the recorded exclusion (H-1; A4).
+    entry 205 (v3: derived from `toTrig_defined`). A negative radicand lands in the recorded
+    exclusion (H-1; A4). The real-point corollary A3-T2r composes the two (v3).
 
 ### 6. Stand-ins
 
@@ -488,62 +573,75 @@ Every statement is in Appendix A, with a plan where it is `sorry`.
 | the formal value is not the real function | **plan, not yet excluded:** `cbridge` (sorry'd); proved part: `integrateExpr_notElementary_real`, `mk_eq_of_real` |
 | A3-H's `F` is one choice among several (the conclusion depends on it) | `mk_eq_of_real`, `integrateExpr_notElementary_real` |
 | no run answers `notElementary` at real points (item 10) | `gauss_isNE` (kernel, proved), `gauss_real_not_elementary` (through sorry'd `cbridge`) |
-| no structure in which a trig integrand is defined (ADR 0022 R4) | **plan, not yet excluded:** `eEll_defined_eval` (sorry'd); proved part: `ellF_analytic` |
+| no structure in which a trig integrand is defined (ADR 0022 R4) | **plan, not yet excluded:** `toTrig_defined` (sorry'd); proved part: `eEll_defined_eval` (from it), `eEll_toTrig`, `eEll_hlog`, `eEll_hnz`, `cval_eEll`, `ellF_analytic` |
 | R4's `hmod` (a model with `hgen`) for a trig entry | **plan, not yet excluded:** `eEll_hmod` (sorry'd, A3b); `eEll_no_flip` proved from it |
 | a route's exponent or logarithm lies outside D-C1, so the function-level reading is vacuous (M-2) | **plan, not yet excluded:** `toTrig_defined` (sorry'd); proved part: `iqx_mem`, `real_mem`, `Lgc_E` |
 | the negative-radicand trig entries (192, 197, 206, 211) are read as functions in `cS` (H-1; they are complex-valued on all of `ℝ`) | `neg_not_mem_Pc`, `negRad_not_mem_Pc` (proved: excluded from A3's function-level reading; A4's per-expression family reads them) |
 | the constants map `σ` is not constant | `ell_germ_not_elementary` |
 | NV-T's `eEll` is not the `#guard`ed entry | `eEll_eq_eK205` |
+| D-C4 misreads the constants or an operation, so A3-D's hypotheses or value are not `e`'s (re-review M-1) | `σC_ι`, `cval_eEll`, `eEll_hlog`, `eEll_hnz` |
+| the domain's anchor drops admissible imaginary parts singular away from `r` (re-review L-2) | `ImAdm.eq_at_zero`, `iInv5_mem` |
+| the trig route's real-point reading is assembled per example, not stated (re-review L-1) | `routeTrig3_notElementary_real`, `toTrig_ne_none_of_verdict`, `ell_germ_not_elementary` |
 
 `check_failure_sites.py` output: see "Commands run".
 
 ### 8. Mutation table (the shared harness, `--strict-listings`)
 
-The v2 spec is `~/scratch/adr40/lean/v2/mutants-a3.json` (in the repo beside the v2 draft): draft,
-tests, kernel test; 12 `prop_mutants`, no listings. The harness is `origin/main`'s
-`scripts/mutate_common.py` (copied to `~/scratch/adr40/lean/v2/mutate_common_main.py` by
-`git show origin/main:scripts/mutate_common.py`). The only `#guard` is item 2's `e = 0` check, so
-the proofs-on table is the evidence.
+The v3 spec is `~/scratch/adr40/lean/v3/mutants-a3.json` (in the repo beside the v3 draft): draft,
+tests, kernel test; 16 `prop_mutants`, no listings. The harness is `origin/main`'s
+`scripts/mutate_common.py` as of v3 (`589f8398`, with rule 10's library drafts; copied by
+`git show origin/main:scripts/mutate_common.py` to `~/scratch/adr40/lean/v3/mutate_common_main.py`).
+The test files have no `import` line (rule 10). The only `#guard`s are item 2's `e = 0` check and
+M-1(b)'s `toTrig eEll` check, so the proofs-on table is the evidence. v2's 12-mutant table is in
+`98d0660f`.
 
-Command (from `~/scratch/adr40/lean/v2`): `nice -n 19 python3 mutate_common_main.py mutants-a3.json --root ~/scratch/wt-adr37-a1b --strict-listings`. Output:
+Command (from `~/scratch/adr40/lean/v3`): `nice -n 19 python3 mutate_common_main.py mutants-a3.json --root ~/scratch/wt-adr37-a1b --strict-listings`. Output:
 
 ```
 BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors
 summary: 0 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings []
 BASE (proofs on): 0 #guard failures, 0 other errors
-C1 domain: no condition on the imaginary part: 0 #guard failures, 21 other errors -> caught (proofs on)
-C2 domain: imaginary part constant only (ADR 0008's complex model at r): 0 #guard failures, 11 other errors -> caught (proofs on)
-C3 domain: u 0 any real (drop rationality): 0 #guard failures, 13 other errors -> caught (proofs on)
-C6 domain: u analytic only at 0 (not on all of R): 0 #guard failures, 2 other errors -> caught (proofs on)
-C7 domain narrowed to v1's q t + b, q b rational: 0 #guard failures, 10 other errors -> caught (proofs on)
-C8 domain narrowed to real-slope affine q t + b (q real, b rational): 0 #guard failures, 12 other errors -> caught (proofs on)
+C1 domain: no condition on the imaginary part: 0 #guard failures, 23 other errors -> caught (proofs on)
+C2 domain: imaginary part constant only (ADR 0008's complex model at r): 0 #guard failures, 14 other errors -> caught (proofs on)
+C3 domain: u 0 any real (drop rationality): 0 #guard failures, 14 other errors -> caught (proofs on)
+C6 domain: u analytic only at 0 (not on [0, r]): 0 #guard failures, 3 other errors -> caught (proofs on)
+C7 domain narrowed to v1's q t + b, q b rational: 0 #guard failures, 13 other errors -> caught (proofs on)
+C8 domain narrowed to real-slope affine q t + b (q real, b rational): 0 #guard failures, 15 other errors -> caught (proofs on)
+C10 anchor on all of R (v2's D-C1): 0 #guard failures, 3 other errors -> caught (proofs on)
 C4 E is exp(2a): 0 #guard failures, 1 other errors -> caught (proofs on)
 C5 Lg is 0: 0 #guard failures, 3 other errors -> caught (proofs on)
 C9 sigma sends i to -I: 0 #guard failures, 1 other errors -> caught (proofs on)
 H1 exclusion: F(r) nonzero instead of negative: 0 #guard failures, 2 other errors -> caught (proofs on)
 T1 A3-T1: an antiderivative over the whole germ field: 0 #guard failures, 2 other errors -> caught (proofs on)
 T2 A3-T1: g = e (not g′ = e): 0 #guard failures, 2 other errors -> caught (proofs on)
-proofs-on summary: 12 caught, 0 listed survivors, 0 unexplained survivors [], 0 stale listings []
+D4a cval reads log as 0: 0 #guard failures, 1 other errors -> caught (proofs on)
+D4b sigmaC sends i to -I: 0 #guard failures, 1 other errors -> caught (proofs on)
+D4c A3-D hlog: drop positivity: 0 #guard failures, 2 other errors -> caught (proofs on)
+proofs-on summary: 16 caught, 0 listed survivors, 0 unexplained survivors [], 0 stale listings []
 exit 0
 ```
 
-Where each mutant breaks (each mutant compiled separately from the same text by
-`~/scratch/adr40/lean/v2/mutsites/`; the error lines mapped to their declarations), for the
-mutants new or changed in v2:
-- **C2** (constant imaginary parts only): `ImAdm.affine` (by meaning: `e^{iqx}` needs a slope),
-  `iX2_mem` (by meaning); also `ImAdm.add`/`neg`/`const`, `const_mem_im`, `Ec_injOn` (proof shape).
-- **C3** (`u 0` any real): `const_mem_im`, `Ec_injOn`'s irrationality step (by meaning: `iπ`
-  enters; 13 errors).
-- **C6** (`u` analytic only at `0`): `const_mem_im` and `Ec_injOn` at the identity-theorem step (by
-  meaning: `u = π` near `r` would admit `iπ`).
-- **C7** (v1's `ℚ`-affine form): `ImAdm.affine` (by meaning: the real slope `π` that `iPiX_mem`
-  uses) and `iX2_mem` (by meaning); helpers by proof shape.
-- **C8** (the real-slope affine form, `q ∈ ℝ, β ∈ ℚ`; the review's M-3 option): `iX2_mem` (by
-  meaning: `Im = t²` is not affine); `ImAdm.affine` and the other helpers by proof shape only.
-- **C9** (`σI i = −I`): `σI_ι` (by meaning).
-- **H1** (`neg_not_mem_Pc` asking only `F r ≠ 0`): `neg_not_mem_Pc`'s proof (by meaning: a
-  positive germ has a logarithm).
-- C1, C4, C5, T1, T2 as in v1 (C1: 21 errors now, `Ec_injOn`, `const_mem_im` and dependants).
+Changes from v2's spec: C2, C3, C6, C7, C8 re-targeted to v3's `ImAdm r` text (same mutations);
+new C10 (L-2) and D4a, D4b, D4c (re-review M-1(c); the reviewer's patterns, D4c's widened to three
+lines so that it matches A3-D only). **No survivor, so none is listed.**
+
+Where the new mutants break (each compiled separately from the same text by
+`~/scratch/adr40/lean/v3/mutsites/run.py`; errors mapped to their declarations):
+- **C10** (v2's anchor on all of `ℝ`): `iInv5_mem` (by meaning: `1/(t − 5)` is not analytic at
+  `5`); `const_mem_im` and `Ec_injOn` by proof shape only (`ImAdm.eq_at_zero` still asks for
+  `[0, r]`).
+- **D4a** (`cval` reads `log` as `0`): `cval_eEll` (by meaning: `ellF` has a `log`).
+- **D4b** (`σC i = −I`): `σC_ι` (by meaning). `cval_eEll` still holds under it (`cos` is even), so
+  `σC_ι` is the test that catches it.
+- **D4c** (A3-D's `hlog` without positivity at `r`): `routeTrig3_notElementary_real` and
+  `eEll_defined_eval`, **by proof shape only**: they pass the conjunction A3-D asks for, and the
+  mutant asks for one conjunct. By meaning, D4c makes A3-D **false** (entry 192's radicand
+  `−1 − cos²` meets the weakened hypotheses, and `negRad_not_mem_Pc` shows it undefined); nothing
+  proved in the draft can show that while A3-D is `sorry`. It is caught by meaning when A3e proves
+  `toTrig_defined` (the `Lgc` step needs `A(r) > 0`). Recorded for the build: A3e's proof must use
+  the positivity (the statement check pins the hypothesis text).
+- v2's per-mutant notes for C1–C9, H1, T1, T2 stand (the v3 counts differ by the new
+  declarations that use the domain: C1 23, C2 14, C3 14, C6 3, C7 13, C8 15).
 - The proofs-on caveat of ADR 0037 applies: a compile failure is weaker evidence than a `#guard`.
 
 ### 9. Corpus reach
@@ -555,10 +653,10 @@ There is no reach claim: no answer changes.
 | meaning | quantifies over | non-vacuity |
 |---|---|---|
 | A3-T1/A3-H | runs answering `notElementary`, structures where `e` is defined | NV-E (`gauss_isNE`, kernel run, proved; `gauss_real_not_elementary` through `cbridge`'s `sorry`) |
-| A3-T2 | trig runs answering `notElementary`, structures | NV-T (`hv` hypothesis, S-1; `eEll_defined_eval` `sorry`) |
+| A3-T2, A3-T2r | trig runs answering `notElementary`, structures / real points | NV-T (`hv` hypothesis, S-1; `eEll_defined_eval` from A3-D, v3) |
 | `cS` | — | constructed (proved) |
 | D-C1 hosting `e^{ix}` | — | `exp_ix_defined_at_pi` (proved) |
-| A3-D | `toTrig`-accepted `e`, `r` with positive radicand | NV-T's `eEll` at every `r` (`eEll_defined_eval`, `sorry`; the case of A3-D at entry 205) |
+| A3-D | `toTrig`-accepted `e`, `r` with positive radicand | NV-T's `eEll` at every `r`: `eEll_defined_eval`, the case of A3-D at entry 205 (v3: derived from `toTrig_defined` with `eEll_toTrig`, `eEll_hlog`, `eEll_hnz`; L-3's wording holds since M-1(b) is done) |
 | `eEll_no_flip` | producers | `eEll_hmod` (goal) |
 
 Each has a failure-site row.
@@ -579,6 +677,10 @@ Not applicable: there is no routing change.
   logarithm in `cS r`. The germ is analytic and real on `ℝ`; only the sign at `r` changes. That it
   has no logarithm is a true statement, proved (`neg_not_mem_Pc`); mutant H1 (asking only
   `F r ≠ 0`) breaks the proof, since a positive germ does have one.
+- **v3 controls are honest, not negative:** `iInv5_mem` is a positive control for the anchor (the
+  negative side of the anchor is `piI_not_mem`/`twoPiI_not_mem`, unchanged and still proved through
+  `ImAdm.eq_at_zero`). `σC_ι` and `cval_eEll` are equalities that a wrong `σC` (D4b) or a wrong
+  `log` reading (D4a) make false; that is what the mutants show (item 8).
 
 ### 13. Implementations of a level's questions
 
@@ -587,10 +689,41 @@ Not applicable: there are no new implementations.
 ### 14. Statement check in ci.yml
 
 `Test/Adr40Statements.lean` (verbatim copies, `type_of%` by `rfl`, `#same_binders`, body pins for
-D-C1–D-C4 (including `ImAdm`, `σC`, `cval`) by `Iff.rfl`/`rfl`, with negative-control rows in `scripts/test_adr40_statements.py`)
+D-C1–D-C4 (including `ImAdm`, `σC`, `cval`) by `Iff.rfl`/`rfl`, with negative-control rows in `scripts/test_adr40_statements.py`; v3: that script also runs L-3's `grep -xF` link check of `TestsA3`'s copy against `Test/RouteNorm03.lean`, and the statements include A3-T2r)
 joins `ci.yml`'s statement step in the merge that adds it to `fullsuite.sh` (A3a).
 
 ## Commands run (2026-11-18)
+
+### v3 (2026-11-18)
+
+All correctness runs: `nice -n 19`, no gate lock; compiled from `~/scratch/wt-adr37-a1b` as in v2.
+
+- Review copy and provenance: `python3 -I ~/scratch/adr40/prov2/prov40v2.py <reviewer transcript>`
+  (output in `notes/reviews/2026-11-18-adr40-v2.md`), and `awk` of the note's copy against
+  `~/scratch/review-adr40v2/REPORT.md` with `diff`: no output, `IDENTICAL`.
+- Probe `~/scratch/adr40/lean/v3/Probe.lean` (`#guard (toTrig eEll).isSome` and
+  `decide +kernel` on `toTrig eEll ≠ none`): `'hp' depends on axioms: [propext, Classical.choice,
+  Quot.sound]`, `12.64 s 4956764 KB`, exit 0.
+- `cat DraftA3.lean TestsA3.lean KernelA3.lean > AllA3.lean; /usr/bin/time -f "%e s %M KB" nice -n 19
+  systemd-run --user --scope -q -p MemoryMax=14G -p MemorySwapMax=0 lake env lean AllA3.lean`:
+  exit 0, `33.00 s 6597536 KB` (v2: 17.53 s; the kernel `decide` of `eEll_toTrig` is most of the
+  difference); four `declaration uses 'sorry'` warnings (`routeTrig3_notElementary_germ`,
+  `toTrig_defined`, `cbridge`, `eEll_hmod`), no other warning; both `#guard`s pass; axioms as in
+  the Summary's paragraph.
+- Definitions changed (the brief's sign-off condition): a Python comparison of each top-level
+  `def`'s text in `v2/DraftA3.lean` and `v3/DraftA3.lean` printed `True` (same set of names:
+  `Ac, Cset, Ec, ImAdm, Lgc, Pc, cS, cval, eEll, ellF, σC, σI`) and `CHANGED: ImAdm`,
+  `CHANGED: Cset` (the latter only `ImAdm u` → `ImAdm r u`).
+- `python3 check_failure_sites_main.py notes/decisions/0040-analytic-a3.md --section "7.
+  Failure-site table" --draft ~/scratch/adr40/lean/v3/AllA3.lean --root ~/scratch/wt-adr40`
+  (`origin/main`'s script, `cmp`-identical to v2's copy): `failure-site check passed (20 rows, …)`,
+  exit 0.
+- L-1's copy, against `origin/main`'s `Test/RouteNorm03.lean`: lines 116–119 each `match`
+  (`grep -qxFf`), line 213 with `def eK205` found once (`grep -cxFf`: `1`).
+- The mutation run (item 8), exit 0; the per-mutant compiles in `mutsites/` (`sites.out`).
+- A first v3 mutation run was stopped by this session (`TaskStop`) a minute after it started,
+  because a helper `def` (`eEllA`) was then inlined (so that v3 adds no definition); `ps` showed
+  none of its processes left (the `mutate_common.py` runs listed belonged to other sessions).
 
 ### v2 (2026-11-18)
 
@@ -654,9 +787,10 @@ All correctness runs: `nice -n 19`, no gate lock (rule 12); compiled from `~/scr
   passed (12 rows, …)`, exit 0.
 - The mutation run (item 8), exit 0.
 
-## Appendix A: the Lean draft v2 (`~/scratch/adr40/lean/v2/DraftA3.lean`, `TestsA3.lean`, `KernelA3.lean`, verbatim; compiled in that order)
+## Appendix A: the Lean draft v3 (`~/scratch/adr40/lean/v3/DraftA3.lean`, `TestsA3.lean`, `KernelA3.lean`, verbatim; compiled in that order)
 
-v1's text is in `c0360250` (this file's Appendix A there, and `notes/research/analytic-model/adr40/`).
+v1's text is in `c0360250`, v2's in `98d0660f` (this file's Appendix A there, and
+`notes/research/analytic-model/adr40/` and `…/adr40/v2/`).
 
 ### `DraftA3.lean`
 
@@ -667,17 +801,18 @@ import Mathlib.Analysis.Real.Pi.Irrational
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 
 /-!
-# ADR 0040 (the analytic model, stage A3), draft v2
+# ADR 0040 (the analytic model, stage A3), draft v3
 
 * **D-C1** `ImAdm`, `Cset r`, `Ac r`: the exponential's domain at a real point `r`: germs at `r`
   (complex germ field `M (r : ℂ)`) analytic at `r` whose imaginary part on the real axis near `r`
-  is the restriction of a real-analytic `u : ℝ → ℝ` with `u 0 ∈ ℚ` (v2, review M-3; v1 had
-  `q·t + β`, `q, β ∈ ℚ`). It contains every real-on-ℝ analytic germ, `i(qX + β)` (`q ∈ ℝ`,
+  is the restriction of a `u : ℝ → ℝ`, real-analytic on a neighbourhood of `[0, r]`, with
+  `u 0 ∈ ℚ` (v3, re-review L-2; v2 asked for `u` analytic on all of `ℝ`; v1 had `q·t + β`,
+  `q, β ∈ ℚ`). It contains every real-on-ℝ analytic germ, `i(qX + β)` (`q ∈ ℝ`,
   `β ∈ ℚ`) and `iX²`, so `e^{iqx}` is in the domain **at every real point** (`iqx_mem`,
   `exp_ix_defined_at_pi`). It cannot contain the logarithm of a negative real germ
   (`neg_not_mem_Pc`, review H-1).
 * **D-C2** `Ec`, `Pc`, `Lgc`, `cS r : ExpLog (M r)`: `E = Complex.exp ∘ ·` on `Ac`, `P = E(Ac)`,
-  `Lg` its inverse. `E` is injective on `Ac` (`Ec_injOn`: by the identity theorem on `ℝ` a
+  `Lg` its inverse. `E` is injective on `Ac` (`Ec_injOn`: by the identity theorem on `[0, r]` a
   constant in `Ac` has rational imaginary part, and `2πk ∉ ℚ` for `k ≠ 0`).
 * **D-C3** `σI r : ℚ(i) →+* M r`, `i ↦ I`.
 * **A3-T1** `ran_notElementary_germ`, `integrateExpr_notElementary_germ`: `integrateExpr`'s
@@ -686,14 +821,18 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 * **A3-T2** `routeTrig3_notElementary_germ`: the trig route's (ADR 0024 W10c) analogue, through
   the values field of `e` (`hgen`), T4, T5, T6.
 * **A3-D** `toTrig_defined` (goal, M-2): every `toTrig`-accepted `e` is defined in `cS r` where
-  its radicand is positive, with value the germ of `cval e`.
+  its radicand is positive, with value the germ of `cval e`. Instance (proved from the goal):
+  `eEll_defined_eval` (re-review M-1).
+* **A3-T2 at real points** `routeTrig3_notElementary_real` (re-review L-1; proved from A3-D and
+  A3-T2): the trig route's real-point headline, the analogue of A3-H. Instance: NV-T.
 * **A3-B** `cbridge`, **A3-H** `integrateExpr_notElementary_real`: at a real `r` where ADR 0026's
   real readings of `e`'s conditions hold, `e` is defined in `cS r`, its value is the germ of a
   holomorphic `F` with `F t = realValAt t e` for real `t` near `r`, and for every such `F` no
   elementary germ is an antiderivative of `F` at `r`.
 * **NV-T** `ell_germ_not_elementary`: for `e = (1 + cos²x)^{−1/2}` (Rubi 4.2.7:205, an elliptic
   integrand) with `routeTrig3`'s `notElementary` (hypothesis `hv`), at **every** real `r` no
-  elementary germ is an antiderivative of `F z = exp(−½·log(1 + cos² z))`.
+  elementary germ is an antiderivative of `F z = exp(−½·log(1 + cos² z))`: an instance of
+  `routeTrig3_notElementary_real` (`cval eEll = ellF`, `eEll_hlog`, `eEll_hnz`).
 * **NV-E** `gauss_real_not_elementary` (at build, in `Test/Kernel/ExitExamples.lean`): `integrateExpr exp(−x²)`.
 -/
 
@@ -710,41 +849,44 @@ open Risch.Build
 
 section Domain
 
-/-- **D-C1 (the admissible imaginary parts).** `u : ℝ → ℝ` real-analytic on all of `ℝ` with
-`u 0 ∈ ℚ`. A fixed, canonical class (independent of the point and of the expression): it contains
-every affine `q·t + β` with `q ∈ ℝ`, `β ∈ ℚ`, and `t²`, `cos t`, `arctan t`; by the identity theorem
-a constant in it is rational (`ImAdm.eq_at_zero`), which is what excludes `iπ` and `2πi`. -/
-def ImAdm (u : ℝ → ℝ) : Prop := AnalyticOnNhd ℝ u Set.univ ∧ ∃ β : ℚ, u 0 = β
+/-- **D-C1 (the admissible imaginary parts at `r`; v3, re-review L-2).** `u : ℝ → ℝ`
+real-analytic at every point of `[0, r]` (`Set.uIcc 0 r`) with `u 0 ∈ ℚ`. Per point, but canonical
+(independent of the expression; for a germ, `u` is fixed near `r`, hence on `[0, r]` by the identity
+theorem, so `u 0 ∈ ℚ` is a property of the germ). It contains every affine `q·t + β` with `q ∈ ℝ`,
+`β ∈ ℚ`, and `t²`, `cos t`, `arctan t`, and `1/(t − 5)` for `r < 5` (v2's anchor on all of `ℝ`
+did not); by the identity theorem on `[0, r]` a constant in it is rational (`ImAdm.eq_at_zero`),
+which is what excludes `iπ` and `2πi`. -/
+def ImAdm (r : ℝ) (u : ℝ → ℝ) : Prop := AnalyticOnNhd ℝ u (Set.uIcc 0 r) ∧ ∃ β : ℚ, u 0 = β
 
-theorem ImAdm.add {u v : ℝ → ℝ} (hu : ImAdm u) (hv : ImAdm v) : ImAdm (u + v) := by
+theorem ImAdm.add {r : ℝ} {u v : ℝ → ℝ} (hu : ImAdm r u) (hv : ImAdm r v) : ImAdm r (u + v) := by
   obtain ⟨hu, β, hβ⟩ := hu; obtain ⟨hv, β', hβ'⟩ := hv
   exact ⟨hu.add hv, β + β', by simp [hβ, hβ']⟩
 
-theorem ImAdm.neg {u : ℝ → ℝ} (hu : ImAdm u) : ImAdm (-u) := by
+theorem ImAdm.neg {r : ℝ} {u : ℝ → ℝ} (hu : ImAdm r u) : ImAdm r (-u) := by
   obtain ⟨hu, β, hβ⟩ := hu
   exact ⟨hu.neg, -β, by simp [hβ]⟩
 
-theorem ImAdm.sub {u v : ℝ → ℝ} (hu : ImAdm u) (hv : ImAdm v) : ImAdm (u - v) := by
+theorem ImAdm.sub {r : ℝ} {u v : ℝ → ℝ} (hu : ImAdm r u) (hv : ImAdm r v) : ImAdm r (u - v) := by
   simpa [sub_eq_add_neg] using hu.add hv.neg
 
-theorem ImAdm.const (β : ℚ) : ImAdm (fun _ => (β : ℝ)) := ⟨analyticOnNhd_const, β, rfl⟩
+theorem ImAdm.const {r : ℝ} (β : ℚ) : ImAdm r (fun _ => (β : ℝ)) := ⟨analyticOnNhd_const, β, rfl⟩
 
-theorem ImAdm.affine (q : ℝ) (β : ℚ) : ImAdm (fun t => q * t + β) :=
+theorem ImAdm.affine {r : ℝ} (q : ℝ) (β : ℚ) : ImAdm r (fun t => q * t + β) :=
   ⟨(analyticOnNhd_const.mul analyticOnNhd_id).add analyticOnNhd_const, β, by simp⟩
 
-/-- The identity theorem on `ℝ` (connected): an admissible `u` equal to `c` near some `r` is `c` at
-`0`. -/
-theorem ImAdm.eq_at_zero {u : ℝ → ℝ} (hu : AnalyticOnNhd ℝ u Set.univ) {r c : ℝ}
+/-- The identity theorem on `[0, r]` (connected): an admissible `u` equal to `c` near `r` is `c`
+at `0`. -/
+theorem ImAdm.eq_at_zero {r : ℝ} {u : ℝ → ℝ} (hu : AnalyticOnNhd ℝ u (Set.uIcc 0 r)) {c : ℝ}
     (h : ∀ᶠ t : ℝ in 𝓝 r, u t = c) : u 0 = c :=
-  hu.eqOn_of_preconnected_of_eventuallyEq analyticOnNhd_const isPreconnected_univ
-    (Set.mem_univ r) h (Set.mem_univ 0)
+  hu.eqOn_of_preconnected_of_eventuallyEq analyticOnNhd_const isPreconnected_uIcc
+    Set.right_mem_uIcc h Set.left_mem_uIcc
 
 variable (r : ℝ)
 
 /-- **D-C1.** Germs at `r` analytic at `r` whose imaginary part on the real axis near `r` is an
-admissible `u` (`ImAdm`). -/
+admissible `u` (`ImAdm r`). -/
 def Cset : Set (M (r : ℂ)) :=
-  {a | ∃ f : ℂ → ℂ, ∃ hf : AnalyticAt ℂ f r, ∃ u : ℝ → ℝ, ImAdm u ∧
+  {a | ∃ f : ℂ → ℂ, ∃ hf : AnalyticAt ℂ f r, ∃ u : ℝ → ℝ, ImAdm r u ∧
     (∀ᶠ t : ℝ in 𝓝 r, (f t).im = u t) ∧ a = mk (r : ℂ) f hf.meromorphicAt}
 
 /-- **D-C1.** `Cset r` as an additive subgroup. -/
@@ -836,7 +978,7 @@ theorem const_of_exp_const {k : ℂ → ℂ} (hk : AnalyticAt ℂ k r)
   rw [hn0] at hn'
   simpa [sub_eq_zero] using hn'
 
-/-- A constant in the domain has rational imaginary part (identity theorem on `ℝ`). Negative
+/-- A constant in the domain has rational imaginary part (identity theorem on `[0, r]`). Negative
 control: `iπ` (so `log(−1)`) and `2πi` are not in the domain. -/
 theorem const_mem_im {c : ℂ} (h : algebraMap ℂ (M (r : ℂ)) c ∈ Cset r) : ∃ β : ℚ, c.im = β := by
   obtain ⟨f, hf, u, hu, hfu, hfe⟩ := h
@@ -1108,7 +1250,7 @@ end TransferTrig
 
 section TrigDefined
 
-open Risch.M2I Risch.Trig
+open Risch.M2I Risch.Trig Risch.Route
 
 /-- `ℚ(i) →+* ℂ`, `i ↦ I` (the constants' complex values). -/
 def σC : QI →+* ℂ :=
@@ -1128,6 +1270,18 @@ def cval : ExprK QI → ℂ → ℂ
   | .exp a => fun z => Complex.exp (cval a z)
   | .log a => fun z => Complex.log (cval a z)
 
+/-- **D-C4 sanity (re-review M-1(a)).** `σC` sends `i` to `I`. -/
+theorem σC_ι : σC ι = Complex.I := by
+  simp [σC, ι, QF.ω, QuadraticAlgebra.lift_apply_apply]
+
+/-- `cos z` in the shape `cval` reads it from ADR 0018's spelling. -/
+theorem cos_σC (z : ℂ) (c : ℚ) (hc : c = 2) :
+    (Complex.exp (σC ι * z) + Complex.exp (-(σC ι * z))) * (σC (c : QI))⁻¹ = Complex.cos z := by
+  subst hc
+  rw [σC_ι, map_ratCast, Complex.cos]
+  push_cast
+  ring_nf
+
 /-- **A3-D (goal; M-2).** Every `toTrig`-accepted `e` is defined in `(σI r, cS r)` at `X r` at
 every real `r` where each `log` node's argument is real on the real axis near `r` and positive at
 `r` (a real-valued integrand) and each inverted subterm is nonzero at `r` (in `cval`), and its
@@ -1135,11 +1289,15 @@ value is the germ of `cval e`. So every exponent and logarithm the
 trig route produces lies in D-C1 there. *Argument (from `toTrig`'s definition):* `nf` admits only
 trig nodes `exp(linK a)` with `linK a = (c, 0)`, `c.re = 0`, `c.im ∈ ℚ` (value `i·c.im·X`, in
 D-C1 by `iqx_mem`) and radical nodes `exp(γ·log A)` (`γ ∈ ℚ`) with one radicand `A`, a trig
-polynomial, real on `ℝ` near `r` by hypothesis (`realQ` makes it real on `ℝ`; the hypothesis
-keeps the proof free of the Möbius change); with `A(r) > 0` it is positive near `r`, so
+polynomial, real on `ℝ` near `r` by hypothesis; with `A(r) > 0` it is positive near `r`, so
 `log ∘ A` is real there (`real_mem`) and `Lgc_E` gives its logarithm; `γ·log A` is real. `nf`
 rejects every other `exp`, every other `log`, and `x` outside a trig node. *Sharp:* with
-`A(r) < 0` (entries 192, 197, 206, 211) the conclusion fails (`neg_not_mem_Pc`). -/
+`A(r) < 0` (entries 192, 197, 206, 211) the conclusion fails (`neg_not_mem_Pc`).
+
+*The reality hypothesis excludes no accepted input* (re-review L-1): for `toTrig e ≠ none`,
+`realQ ∘ toT` makes `A(u(t)) ∈ ℚ(t)` with `|u| = 1` on `ℝ`, so `A` is real on `ℝ`. It is kept as a
+hypothesis only to keep A3e free of the Möbius change (a lemma for it is A4's); the sharp
+condition on coverage is the positivity at `r`. -/
 theorem toTrig_defined (e : ExprK QI) (hp : toTrig e ≠ none) (r : ℝ)
     (hlog : ∀ a, ExprK.log a ∈ e.subterms →
       (∀ᶠ t : ℝ in 𝓝 r, (cval a t).im = 0) ∧ 0 < (cval a r).re)
@@ -1147,6 +1305,36 @@ theorem toTrig_defined (e : ExprK QI) (hp : toTrig e ≠ none) (r : ℝ)
     e.Defined (σI r) (cS r) (X (r : ℂ)) ∧ ∃ hF : AnalyticAt ℂ (cval e) r,
       e.eval (σI r) (cS r) (X (r : ℂ)) = mk (r : ℂ) (cval e) hF.meromorphicAt := by
   sorry
+
+/-- `routeTrig3` gives a verdict only through `toTrig`. -/
+theorem toTrig_ne_none_of_verdict {pr : Producers} {pr2 : Producers2} {e : ExprK QI} {b : Bool}
+    (hv : (routeTrig3 pr pr2 e).verdict = some b) : toTrig e ≠ none := by
+  intro h
+  unfold routeTrig3 at hv
+  split at hv
+  · simp [TrigRouted3.verdict] at hv
+  · simp_all
+
+/-- `σI r`'s constants are constants (they are algebraic over `ℚ`). -/
+theorem σI_const (r : ℝ) (c : QI) : (σI r c)′ = 0 :=
+  Risch.deriv_eq_zero_of_isAlgebraic ((Algebra.IsAlgebraic.isAlgebraic (R := ℚ) c).algHom _)
+
+/-- **A3-T2 at real points (A3b corollary; re-review L-1).** If `routeTrig3` answers
+`notElementary` on `e`, then at every real `r` where each `log` node's argument is real on the real
+axis near `r` and positive at `r` and each inverted subterm is nonzero at `r` (A3-D's hypotheses,
+computed by `cval` from `e`), `cval e` is analytic at `r` and **no elementary germ at `r` is an
+antiderivative of it**. The trig route's analogue of A3-H; proved from A3-D and A3-T2. -/
+theorem routeTrig3_notElementary_real (pr : Producers) (pr2 : Producers2) (e : ExprK QI)
+    (hv : (routeTrig3 pr pr2 e).verdict = some false) (r : ℝ)
+    (hlog : ∀ a, ExprK.log a ∈ e.subterms →
+      (∀ᶠ t : ℝ in 𝓝 r, (cval a t).im = 0) ∧ 0 < (cval a r).re)
+    (hnz : ∀ a, ExprK.Cond.nonzero a ∈ e.conditions → cval a r ≠ 0) :
+    ∃ hF : AnalyticAt ℂ (cval e) r, ¬ ∃ g : M (r : ℂ), IsElementaryGerm (r : ℂ) g ∧
+      g′ = mk (r : ℂ) (cval e) hF.meromorphicAt := by
+  obtain ⟨hdef, hF, hev⟩ := toTrig_defined e (toTrig_ne_none_of_verdict hv) r hlog hnz
+  refine ⟨hF, ?_⟩
+  rw [← hev]
+  exact routeTrig3_notElementary_germ pr pr2 e hv r (σI r) (σI_const r) (cS r) hdef
 
 end TrigDefined
 
@@ -1213,18 +1401,67 @@ theorem ellF_analytic (r : ℝ) : AnalyticAt ℂ ellF r := by
     exact Complex.ofReal_mem_slitPlane.2 (by positivity)
   exact (analyticAt_const.mul (h1.clog h2)).cexp
 
-/-- **NV-T, definedness and value.** At every real `r`, `eEll` is defined in `cS r` (its
-`e^{±ix}` through `iqx_mem`; `1 + cos²` real and `≥ 1` on the reals, so in `Pc` with a real
-logarithm) and its value is the germ of `ellF`. *Plan:* unfold `Defined`/`eval`; `Ec_mk` on
-`±iX`; `cos z = (e^{iz} + e^{−iz})/2`; `Lgc (mk (1 + cos²)) = mk (log ∘ (1 + cos²))` by
-`Lgc_E` and `real_mem` (`Complex.ofReal_log`, `Complex.ofReal_cos`). -/
+/-- **D-C4 sanity (re-review M-1(a)).** `cval eEll = ellF`. -/
+theorem cval_eEll : cval eEll = ellF := by
+  funext z
+  simp only [eEll, cval]
+  rw [cos_σC z 2 rfl, ellF, map_ratCast, map_ratCast]
+  push_cast
+  ring_nf
+  norm_num
+
+/-- **M-1(a).** `eEll` meets A3-D's `log` hypothesis at every real `r`: its one `log` argument is
+`1 + cos²`, real on `ℝ` and `≥ 1`. -/
+theorem eEll_hlog (r : ℝ) : ∀ a, ExprK.log a ∈ eEll.subterms →
+    (∀ᶠ t : ℝ in 𝓝 r, (cval a t).im = 0) ∧ 0 < (cval a r).re := by
+  intro a ha
+  rw [ExprK.mem_subterms] at ha
+  have key : ∀ s ∈ eEll.allSub, ∀ b, s = ExprK.log b → b = (.add (.cst ((1 : ℚ) : QI))
+      (.zpow (.mul (.add (.exp (.mul (.cst ι) .x)) (.exp (.neg (.mul (.cst ι) .x))))
+        (.inv (.cst ((2 : ℚ) : QI)))) 2)) := by
+    simp [eEll, ExprK.allSub]
+  obtain rfl := key _ ha a rfl
+  have hc : ∀ t : ℝ, cval (.add (.cst ((1 : ℚ) : QI))
+      (.zpow (.mul (.add (.exp (.mul (.cst ι) .x)) (.exp (.neg (.mul (.cst ι) .x))))
+        (.inv (.cst ((2 : ℚ) : QI)))) 2)) t = ((1 + Real.cos t ^ 2 : ℝ) : ℂ) := by
+    intro t
+    simp only [cval]
+    rw [cos_σC (t : ℂ) 2 rfl, map_ratCast]
+    push_cast
+    simp
+  refine ⟨Eventually.of_forall fun t => by rw [hc]; exact Complex.ofReal_im _, ?_⟩
+  rw [hc, Complex.ofReal_re]
+  positivity
+
+/-- **M-1(a).** `eEll`'s one `nonzero` condition is `cval (cst 2) = 2 ≠ 0`. -/
+theorem eEll_hnz (r : ℝ) : ∀ a, ExprK.Cond.nonzero a ∈ eEll.conditions → cval a r ≠ 0 := by
+  intro a ha
+  rw [ExprK.conditions, List.mem_filterMap] at ha
+  obtain ⟨s, hs, hf⟩ := ha
+  rw [ExprK.mem_subterms] at hs
+  revert s
+  simp only [eEll, ExprK.allSub]
+  simp
+  rintro rfl
+  simp [cval]
+
+/-- **M-1(b).** `toTrig` accepts `eEll` (kernel). -/
+theorem eEll_toTrig : toTrig eEll ≠ none := by decide +kernel
+
+/-- **NV-T, definedness and value (the case of A3-D at entry 205; re-review M-1(b)).** At every
+real `r`, `eEll` is defined in `cS r` and its value is the germ of `ellF`: `toTrig_defined` with
+`eEll_toTrig`, `eEll_hlog`, `eEll_hnz`, and `cval_eEll`. -/
 theorem eEll_defined_eval (r : ℝ) :
     eEll.Defined (σI r) (cS r) (X (r : ℂ)) ∧
       eEll.eval (σI r) (cS r) (X (r : ℂ)) = mk (r : ℂ) ellF (ellF_analytic r).meromorphicAt := by
-  sorry
+  obtain ⟨hdef, hF, hev⟩ := toTrig_defined eEll eEll_toTrig r (eEll_hlog r) (eEll_hnz r)
+  refine ⟨hdef, hev.trans ?_⟩
+  rw [mk_eq_mk]
+  exact Eventually.of_forall fun z => by rw [cval_eEll]
 
 /-- **NV-T.** If `routeTrig3` answers `notElementary` on `(1 + cos²x)^{−1/2}`, then at **every**
-real `r` no elementary germ is an antiderivative of `exp(−½·log(1 + cos² z))`. The verdict is
+real `r` no elementary germ is an antiderivative of `exp(−½·log(1 + cos² z))`: the instance of
+`routeTrig3_notElementary_real` at `eEll` (re-review L-1). The verdict is
 `#guard`-checked in `Test/RouteNorm03.lean` (entry 205; `eEll` is that entry's `eK`,
 `TestsA3.eEll_eq_eK205`); its
 kernel proof does not fit `Test/`'s budgets (probe: killed at 101 s, 19.9 GB), so `hv` stays a
@@ -1233,11 +1470,11 @@ theorem ell_germ_not_elementary (pr : Producers) (pr2 : Producers2)
     (hv : (routeTrig3 pr pr2 eEll).verdict = some false) (r : ℝ) :
     ¬ ∃ g : M (r : ℂ), IsElementaryGerm (r : ℂ) g ∧
       g′ = mk (r : ℂ) ellF (ellF_analytic r).meromorphicAt := by
-  obtain ⟨hdef, hval⟩ := eEll_defined_eval r
-  rw [← hval]
-  refine routeTrig3_notElementary_germ pr pr2 eEll hv r (σI r) (fun c => ?_) (cS r) hdef
-  exact Risch.deriv_eq_zero_of_isAlgebraic
-    ((Algebra.IsAlgebraic.isAlgebraic (R := ℚ) c).algHom _)
+  obtain ⟨hF, h⟩ := routeTrig3_notElementary_real pr pr2 eEll hv r (eEll_hlog r) (eEll_hnz r)
+  have e : mk (r : ℂ) (cval eEll) hF.meromorphicAt =
+      mk (r : ℂ) ellF (ellF_analytic r).meromorphicAt :=
+    (mk_eq_mk _ _ _).2 (Eventually.of_forall fun z => by rw [cval_eEll])
+  rwa [e] at h
 
 /-- **L-3 (A3b goal): ADR 0022's `hmod` for entry 205.** A model in the shape that
 `routeTrig3_no_flip` asks for: `L` := the values field of `eEll` in `M r` (the `ExprK` copy of
@@ -1267,7 +1504,7 @@ end Risch.Analytic
 
 ```lean
 
-/-! # ADR 0040 draft v2: tests (compiled appended to `DraftA3.lean`) -/
+/-! # ADR 0040 draft v3: tests (compiled appended to `DraftA3.lean`) -/
 
 namespace Risch.Analytic.TestsA3
 
@@ -1320,6 +1557,46 @@ theorem iX2_mem (r : ℝ) :
   ⟨_, analyticAt_const.mul (analyticAt_id.pow 2), fun t => t ^ 2,
     ⟨analyticOnNhd_id.pow 2, 0, by simp⟩, Eventually.of_forall fun t => by simp; norm_cast, rfl⟩
 
+/-- **Honest control (re-review L-2, the anchor on `[0, r]`):** `i/(x − 5)` is in the domain at
+every real `r < 5` (its imaginary part `1/(t − 5)` is analytic on `[0, r]`, rational at `0`; v2's
+anchor on all of `ℝ` excluded it at every `r`). -/
+theorem iInv5_ne {r : ℝ} (hr : r < 5) : (r : ℂ) - 5 ≠ 0 :=
+  sub_ne_zero.mpr fun h => by have := congrArg Complex.re h; simp at this; linarith
+
+theorem iInv5_mem {r : ℝ} (hr : r < 5) :
+    mk (r : ℂ) (fun z => Complex.I / (z - 5))
+      (analyticAt_const.div (analyticAt_id.sub analyticAt_const) (iInv5_ne hr)).meromorphicAt
+      ∈ Cset r := by
+  have hu : ImAdm r (fun t => (t - 5)⁻¹) := by
+    refine ⟨fun t ht => ?_, (-1/5 : ℚ), by norm_num⟩
+    have : t - 5 ≠ 0 := by
+      rw [Set.mem_uIcc] at ht
+      rcases ht with ⟨-, h⟩ | ⟨-, h⟩ <;> intro h' <;> linarith
+    exact (analyticAt_id.sub analyticAt_const).inv this
+  refine ⟨fun z => Complex.I / (z - 5),
+    analyticAt_const.div (analyticAt_id.sub analyticAt_const) (iInv5_ne hr),
+    fun t => (t - 5)⁻¹, hu, Eventually.of_forall fun t => ?_, rfl⟩
+  show (Complex.I / ((t : ℂ) - 5)).im = (t - 5)⁻¹
+  have : (t : ℂ) - 5 = ((t - 5 : ℝ) : ℂ) := by push_cast; ring
+  rw [this, Complex.div_ofReal_im]
+  simp [div_eq_mul_inv]
+
+/-- The brief's instance: `i/(x − 5)` at `r = 0`. -/
+example : mk ((0 : ℝ) : ℂ) (fun z => Complex.I / (z - 5))
+      (analyticAt_const.div (analyticAt_id.sub analyticAt_const)
+        (iInv5_ne (by norm_num : (0 : ℝ) < 5))).meromorphicAt ∈ Cset 0 :=
+  iInv5_mem (by norm_num)
+
+/-! ## D-C4 sanity (re-review M-1(a)) -/
+
+/-- The sanity tests of `σC` and `cval` are in the draft, where `eEll_defined_eval` and NV-T use
+them: `σC_ι` (`σC ι = I`), `cval_eEll` (`cval eEll = ellF`), and `eEll_hlog`, `eEll_hnz`
+(`eEll` meets A3-D's hypotheses at every real `r`). -/
+example : σC ι = Complex.I := σC_ι
+
+-- **M-1(b).** `toTrig` accepts `eEll` (interpreted; `eEll_toTrig` is the kernel proof).
+#guard (toTrig eEll).isSome
+
 /-! ## Negative controls -/
 
 /-- **Negative control 4 (H-1):** entry 192's radicand `−1 − cos² z` has no logarithm in `cS r`
@@ -1367,6 +1644,15 @@ end Risch.Analytic.TestsA3
 #print axioms Risch.Analytic.TestsA3.negRad_not_mem_Pc
 #print axioms Risch.Analytic.TestsA3.iX2_mem
 #print axioms Risch.Analytic.mk_eq_of_real
+#print axioms Risch.Analytic.TestsA3.iInv5_mem
+#print axioms Risch.Analytic.σC_ι
+#print axioms Risch.Analytic.cval_eEll
+#print axioms Risch.Analytic.eEll_toTrig
+#print axioms Risch.Analytic.eEll_hlog
+#print axioms Risch.Analytic.eEll_hnz
+#print axioms Risch.Analytic.eEll_defined_eval
+#print axioms Risch.Analytic.routeTrig3_notElementary_real
+#print axioms Risch.Analytic.ell_germ_not_elementary
 ```
 
 ### `KernelA3.lean`
