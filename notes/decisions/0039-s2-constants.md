@@ -675,7 +675,10 @@ Triggers: 4 amended, 7 added (M-6), total 13,500 (§6).
 **S2b, the next stage (named, not yet scoped):** exp towers over `K₀`: P11a and P11b over `K₀`, the
 exp oracles' integrality lemma (a non-rational coefficient of the monic resultant gives a
 non-integer root), B1, K1 (`IsQLogForm`) over `K₀`, and the exp/mixed dispatch; it reaches N4's 26
-trig entries (`e^{ix}` towers), which (b) does not.
+trig entries (`e^{ix}` towers), which (b) does not. It also owns **`intLimFrom`'s own path**
+(the lead, 2026-11-17, at Part 2's open question 1): `intLimFrom` sits on P11b's path
+(`paramPrimX0`), not P10's, so its run over `K₀` is S2b's; Part 2's generic test (§14.5) is kept as
+evidence until then.
 
 ## 14. Part 2: D6 and S9–S11 (log towers), DRAFT for review
 
@@ -914,6 +917,25 @@ ok   row `notElementary` over `QT k` claimed for dependent constants: notElem_tr
 failure-site check passed (9 rows, draft /home/claude/scratch/adr39/D2.lean)
 exit 0
 ```
+
+### 14.8 Decisions on Part 2's open questions (the lead, 2026-11-17)
+
+> Decisions: (1) yes, intLimFrom's path belongs to S2b; record it in S2b's scope, with the generic
+> test kept as evidence now. (2) Accepted: the stage and limited integration as parameters with
+> their obligations as Lean propositions (RunParamsK.Sound/Total), bodies at M1/M2, each proving the
+> propositions; M1's ℚ stage must equal today's logStage for S10c. The review is starting.
+
+1. **`intLimFrom`'s path is S2b's** (recorded in §13's S2b paragraph). The generic test of §14.5
+   (`c/x`, `3/x`, `(1/2)/x`, `x` over ℚ(c)(x), stand-in `liStd`) stays as evidence; its stand-in
+   entry under checklist item 6 stays open until M2 (P10's limited integration) and S2b
+   (`intLimFrom`'s own run).
+2. **`RunParamsK` as parameters, accepted.** `runXK` keeps the stage and limited integration as
+   parameters, with their obligations the propositions `RunParamsK.Sound` and `RunParamsK.Total`.
+   M1 writes the stage's body and M2 limited integration's, each proving those propositions for
+   its body. **M1 obligation (for S10c):** M1's stage instantiated at `FactorProducer.ofQ` over ℚ
+   equals today's `logStage` (stated and proved at M1, beside `runXK_ofQ`).
+
+Part 2's review is under way; nothing in §14 is signed off.
 
 
 ## Appendix A: `Draft.lean` (v2)
