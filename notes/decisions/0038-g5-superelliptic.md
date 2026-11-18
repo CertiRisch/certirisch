@@ -1,10 +1,12 @@
 # ADR 0038: G5 on superelliptic curves (the single-disc Theorem K′, with completeness)
 
-**Status:** draft v3 (2026-11-17), after the targeted re-review
-(`notes/reviews/2026-11-17-adr38-v2.md`), for a brief check of P3c and P3d. v2 was `01d58d95`, after the
-independent review (`notes/reviews/2026-11-17-adr38.md`); v1 was `0ac5c788`. Number reserved on `main` (`bbdc768b`, rule 14b).
-Branch `adr38-g5` (`~/scratch/wt-adr38`); draft files in `~/scratch/adr38/`. Nothing here is
-built; no repo file other than this ADR, its mutation spec and the review note changes.
+**Status:** **signed off by the lead (2026-11-17)**: G5-S1–S10, P3a–P3e and P4, as draft v3 with
+the brief check's three Lows folded in (comments, proof sketches and the plan only; no statement
+changed). v3 was `d2dc9a0b`, after the targeted re-review (`notes/reviews/2026-11-17-adr38-v2.md`);
+v2 was `01d58d95`, after the independent review (`notes/reviews/2026-11-17-adr38.md`); v1 was
+`0ac5c788`. Brief check: `notes/reviews/2026-11-17-adr38-v3.md`. Number reserved on `main`
+(`bbdc768b`, rule 14b). Branch `adr38-g5` (`~/scratch/wt-adr38`); draft files in `~/scratch/adr38/`.
+Not yet built: G5a and G5b are next, under the stop triggers (§Stages).
 
 ## The lead's instruction (2026-11-17)
 
@@ -15,6 +17,32 @@ built; no repo file other than this ADR, its mutation spec and the review note c
 > or stop triggers: p = 2, discs at infinity, branch points and of higher degree, genus ≥ 5, plane
 > models (a follow-up after a non-superelliptic prototype). Estimates with the 2× calibration for
 > composition proofs (ADR 0036's actuals). Full checklist; stop for my review brief.
+
+## The lead's sign-off after the brief check (2026-11-17)
+
+The brief check of P3c, P3d and P3e (`notes/reviews/2026-11-17-adr38-v3.md`) found them true as
+stated, with no High or Medium findings, and recommended sign-off. The lead's decision, verbatim:
+
+> ADR 0038 brief check: copy ~/scratch/review-adr38v3/REPORT.md verbatim into notes/reviews/ with
+> the provenance check. Fold in the lows: L-1 (P3e's sketch via fibre_complete's ramificationIdx and
+> eq_of_expansion, not localData_fin), L-2 (keep piHat with a note that checked fibres are monic, or
+> state P3c–P3e with toPoly fw.π: your choice), L-3 (record in the proof plan: wdivFun's linearity in
+> m; u_E defined as P3d's right-hand side for (s′, mE); the sister places of step 3 via
+> fibre_complete, placeIs_inj, placeIs_disjoint and inDisc); P3d's estimate may come down. Record ADR
+> 0038 (S1–S10, P3a–P3e, P4) as signed off by the lead, merge main into adr38-g5, merge the ADR
+> (docs-only, under the lock), and build G5a/G5b under the stop triggers (T2 at 5,000 for P3),
+> merging through gate_merge.sh at milestones.
+
+| finding | resolution |
+|---|---|
+| **L-1** (P3e's sketch cites `localData_fin`'s `pi_ord`, whose `LCert` hypotheses P3e lacks) | P3e's sketch and docstring now go through `fibre_complete` (S8): `eq_of_expansion` identifies `v.asIdeal` with the fibre's `P i`, and S8's `ramificationIdx = e_w` is the order. Estimate 100–300 → 50–150 |
+| **L-2** (`piHat` redundant: checked fibres are monic) | **Kept**, with a docstring note that on every fibre P3c–P3e quantify over `π` is monic (`monic_of_checkIrrQZ`), so `piHat fw.π = toPoly fw.π`; kept so the statements survive a non-monic encoding. No statement changed |
+| **L-3** (bookkeeping steps 2–3 use) | Recorded in the proof plan (§Statements, sketches P3d and P4; §The mathematics, step 2): `wdivFun`'s linearity in `m`; `u_E` **defined** as P3d's right-hand side for `(s′, mE)`; step 3's sister places via `fibre_complete`, `placeIs_inj`, `placeIs_disjoint` and `inDisc` |
+| P3d's estimate | S8 already gives `e`, `f` and fibre completeness, so the witness bookkeeping is done: 800–1,600 → **500–1,100**. P3 2,400–4,900 → **2,050–4,250** (under T2's 5,000); G5a 8,500–16,600 → **8,150–15,950** |
+
+Every Lean name the resolutions cite was found in `Risch/` by `grep` (§Commands run, sign-off).
+The two draft edits are docstrings only; the draft and tests were recompiled and every mutant's
+`old` text re-checked unique (§Commands run, sign-off).
 
 ## The lead's decisions on the re-review (2026-11-17), and what v3 changed
 
@@ -121,7 +149,7 @@ The decisions are quoted in full in the review note. What v2 changed, by finding
   Of the corpus's 132 superelliptic entries refused for a nonzero finite residue, **40** have
   `gcd(n, deg f) = 1` (all genus 1, `y³ = quadratic`); 92 have `gcd ≠ 1` (several places at `∞`), out
   of this ADR's scope (Follow-up F-2).
-- **Plan:** G5a (soundness) 8,500–16,600 lines (P3 re-estimated in v3; T2 raised to 5,000, Open question 5), G5b (T20′) 500–1,000, G5c (completeness with the
+- **Plan:** G5a (soundness) 8,150–15,950 lines (P3 re-estimated in v3 and at sign-off; T2 raised to 5,000, Open question 5), G5b (T20′) 500–1,000, G5c (completeness with the
   precision extension; deferred, its own scoping) 12,000–24,000, composition rows already doubled
   (§Stages).
 
@@ -236,7 +264,9 @@ ADR 0029's); routing.
    unit); `ζ ∈ ℤ_p` a primitive `n`-th root of 1. Sheet `r`: `y ↦ ζʳ Y₀`. These are the `n` ring maps
    `R → ℤ_p⟦t⟧[1/p]`, `σʳ`-conjugate.
 2. **The `y`-free reduction (P3, P4).** `ψ := (x − x_A)^{Nd}·φ` and `ψ′ := φ⁻¹·u_E(x)^N` have no poles
-   at finite places (for `ψ′`: `ord_v u_E ≥ E(v)` at `E`'s places, of any degree, by P3e), so they lie in `R`: `ψ = Σ_k b_k(x) yᵏ`, `b_k ∈ ℚ[x]` (`u_E` is `E`'s `x`-norm;
+   at finite places (for `ψ′`: `ord_v u_E ≥ E(v)` at `E`'s places, of any degree, by P3e), so they lie in `R`: `ψ = Σ_k b_k(x) yᵏ`, `b_k ∈ ℚ[x]` (`u_E` is **defined** as P3d's right-hand side for `(s′, mE)`, `Π_fw π_fw^{Σ_w mE(w)·f_w}`, so
+   step 3's norm identity is P3d verbatim and step 2's bound is P3e plus `valuation_le_one` for the
+   other fibres' `π`, which lie in `ℚ[x] ⊂ OC`; sign-off L-3;
    `ψ ψ′ = (x − x_A)^{Nd} u_E^N`). Scale `ψ` to Gauss norm 1.
 3. **Weierstrass degrees per sheet (P2, P3).** On sheet `r ≠ 0`, the point `t = 0` is `σʳA`, which is
    not in `div φ` (`E` is on sheet 0 by check (i)), so `φ_r` has `t`-order 0 and `ψ_r = tᴺᵈ·φ_r` has
@@ -362,15 +392,23 @@ G5a, signed off with it (stop trigger T1 covers a change); their helpers are pro
   `PowerSeries.exists_isWeierstrassFactorization`), descended to `ℤ_p` by uniqueness.
 - **P3d:** write `φ = z/q`, `z ∈ OC C`, `q ∈ ℚ[x]`. The ideal norm of `(z)` from `OC C` to `ℚ[x]` is
   `Π_v relNorm(v)^{ord_v z}` (`Ideal.relNorm`, multiplicative), with `relNorm(v) = (π)^{f_v}`
-  (`Ideal.relNorm_eq_pow_of_isMaximal`; `f_v = deg μ/deg π` from the witness's residue field
-  `ℚ[z]/(μ)` over `ℚ[x]/(π)`), and `relNorm (z) = (Algebra.intNorm z)` (`Ideal.relNorm_singleton`;
+  (`Ideal.relNorm_eq_pow_of_isMaximal`; `f_v = deg μ/deg π` is S8's `inertiaDeg` conjunct of
+  `fibre_complete`, sign-off), and `relNorm (z) = (Algebra.intNorm z)` (`Ideal.relNorm_singleton`;
   `Algebra.intNorm_eq_norm`, `OC C` free over `ℚ[x]`). Only listed places have `ord_v φ ≠ 0` (`wdivFun`
-  is 0 elsewhere), each listed witness is one place (ADR 0029 S8/S9) and the fibres' `π` are distinct
-  (`checkSupp`); two generators of one principal ideal of `ℚ[x]` differ by a constant. Mathlib names
+  is 0 elsewhere), each listed witness is one place and every prime over a listed `π` is listed (`fibre_complete`,
+  `placeIs_inj`), and no two fibres share a prime (`placeIs_disjoint`, `checkSupp`'s distinct monic `π`); two generators of one principal ideal of `ℚ[x]` differ by a constant. Mathlib names
   `#check`ed (§Commands run, v3).
-- **P3e:** `localData_fin` (ADR 0029, under `checkFibre`) gives `orderTop (ε(π(x))) = e_w` for `w`'s
-  expansion `ε`; `Bridge.intValuation_eq` turns it into `Place.val`; `π̂ = π/lc π` differs by a unit.
-- **P4:** §The mathematics, steps 2–4, from P3a–P3e, P1, P2.
+- **P3e** (sign-off L-1): `fibre_complete` (S8) gives the fibre's primes `P i` with
+  `ramificationIdx = e_w`; `eq_of_expansion` (as in `placeIs_inj`) identifies `v.asIdeal` with `w`'s
+  `P i`; so `ord_v π = e_w`. `π̂ = π` on checked fibres (monic). (v3 cited `localData_fin`'s `pi_ord`,
+  which needs an `LCert`'s hypotheses P3e lacks.)
+- **P4:** §The mathematics, steps 2–4, from P3a–P3e, P1, P2. Bookkeeping (sign-off L-3): (i)
+  `wdivFun` is linear in `m` (`wdivFun s (N·m₁ − k·m₂) = N·wdivFun s m₁ − k·wdivFun s m₂`), to present
+  `N·(E − d·A)` on `s′` as one `Mults` for P3d; (ii) `u_E` is P3d's right-hand side for `(s′, mE)`;
+  (iii) step 3's sister places over `x − x_A` are listed with multiplicity 0: `fibre_complete` for A's
+  fibre in `s′`, `placeIs_inj` and `placeIs_disjoint` (no other witness names them), and `inDisc`
+  (check (i): sister witnesses fail it, so `mE = 0` there). Combining the sheet-0 factors over
+  distinct fibres (coprime distinguished polynomials) is a power-series step inside P4.
 
 ## Completeness (the lead: "scoped as carefully as the soundness")
 
@@ -980,7 +1018,7 @@ soundness) are **doubled** (ADR 0034 §6.1); per-piece rows are not.
 | P0 | definitions (Appendix A, verbatim) | 400 |
 | P1 | `n`-th-root branch over `ℤ_p⟦t⟧` (`exists_branch_gen` with `n·y₀^{n−1}`), `ζ ∈ ℤ_p`, the sheets | 300–600 |
 | P2 | sheet expansions `R → ℤ_p⟦t⟧`, integrality, reduction; `Σ_r` sheet `r` `= n·(y⁰-part)` | 600–1,200 |
-| P3 | **the bridge to ADR 0029**, stated in v2 as P3a (`inR_of_regular`), P3b (`order_on_branch`), P3c (`div_on_sheet0`), and in v3 P3d (`norm_of_wdiv`), P3e (`val_piHat`): regular at finite places ⇒ in `R`; a place's order = the `t`-order on its branch; a place passing `inDisc` gives the factor `W` over `ℤ_p`; the norm from the divisor; `π`'s order. The least certain row (review L-4): re-centring expansions, zero orders ↔ `W`, `checkMax`'s basis ↔ the power basis, `PlaceIs` uniqueness. **v3 re-estimate** (re-review M-1): P3a–P3c 1,500–3,000 as before; P3d 800–1,600 (Mathlib's `Ideal.relNorm` route; the project has no norm lemma; `HeightOneSpectrum` ↔ witness bookkeeping is the bulk); P3e 100–300 (ADR 0029's `pi_ord` and `Bridge.intValuation_eq`) | **2,400–4,900** |
+| P3 | **the bridge to ADR 0029**, stated in v2 as P3a (`inR_of_regular`), P3b (`order_on_branch`), P3c (`div_on_sheet0`), and in v3 P3d (`norm_of_wdiv`), P3e (`val_piHat`): regular at finite places ⇒ in `R`; a place's order = the `t`-order on its branch; a place passing `inDisc` gives the factor `W` over `ℤ_p`; the norm from the divisor; `π`'s order. The least certain row (review L-4): re-centring expansions, zero orders ↔ `W`, `checkMax`'s basis ↔ the power basis, `PlaceIs` uniqueness. **v3 re-estimate** (re-review M-1): P3a–P3c 1,500–3,000 as before; P3d 800–1,600 (Mathlib's `Ideal.relNorm` route; the project has no norm lemma; `HeightOneSpectrum` ↔ witness bookkeeping is the bulk); P3e 100–300. **Sign-off re-estimate:** S8 (`fibre_complete`) already gives `e`, `f` and completeness: P3d **500–1,100**, P3e **50–150** (via S8, L-1) | **2,050–4,250** (v3: 2,400–4,900) |
 | P4 | Lemma S′ (steps 2–4), stated in v2 as `lemmaS5` | 800–1,600 |
 | P5 | the residue step (step 5) | 400–800 |
 | P6 | tiny-Abel discs (`discOf_hyp`), `Λ` as power sums | 300–600 |
@@ -989,7 +1027,7 @@ soundness) are **doubled** (ADR 0034 §6.1); per-piece rows are not.
 | S1 | assembly (composition ×2: 500–1,000) | 1,000–2,000 |
 | S2–S7 | checker and run soundness, padding, characterization (composition ×2: 500–900) | 1,000–1,800 |
 | S8, S9 | non-vacuity (`decide +kernel`) | 100–300 |
-| **total** | | **8,500–16,600** |
+| **total** | | **8,150–15,950** (v3: 8,500–16,600) |
 
 **G5b (T20′):** `detQ = Matrix.det`, the prime, the inverse's rows (S10): **500–1,000**.
 
@@ -1003,7 +1041,8 @@ the precision extension C0 (§Completeness; review L-4).
 - T1: a signed-off statement or definition needs a change.
 - T2: P3 exceeds **5,000** lines (3,000 until v3; raised by the lead, 2026-11-17, Open question 5:
   the scope P3d and P3e added), or needs places other than finite unramified ones (`PlaceIs` at
-  ramified places or at `∞`). The v3 re-estimate (2,400–4,900) is under the new threshold.
+  ramified places or at `∞`). The v3 re-estimate (2,400–4,900) is under the new threshold, and so is the sign-off one
+  (2,050–4,250).
   (P3d reads ramified places only through `e_w` in `π`'s order and the norm, not through `PlaceIs`
   expansions at them.)
 - T3: Lemma S′ (P4) needs a disc at a branch point, at `∞`, or of degree `> 1` (the lead's
@@ -1047,6 +1086,17 @@ the precision extension C0 (§Completeness; review L-4).
   already in `inp.s` (L-2); it belongs with G5c's scoping.
 
 ## Commands run (2026-11-17)
+
+**Sign-off** (all from `~/scratch/wt-adr38`, branch `adr38-g5` at `f72a370c` plus the sign-off commit):
+
+| command | result |
+|---|---|
+| `python3 ~/scratch/adr38/prov/prov38v3.py ~/.claude/projects/-home-claude-risch/1128d01b-….jsonl` | one `Write` of REPORT.md (02:09:18Z) and two `Bash` events that name it without writing it; replayed == file: True; final message (11,541 chars) contains the file: True (brief-check note) |
+| the brief-check note's copy against `~/scratch/review-adr38v3/REPORT.md` | `diff`: empty output |
+| `grep` in `Risch/` for `fibre_complete`, `eq_of_expansion`, `placeIs_inj`, `placeIs_disjoint`, `placeW_inertiaDeg`, `monic_of_checkIrrQZ`, `wdivFun` | all found (`GC/Places/Fibre.lean:235`, `GC/Div/Bridge.lean:133`, `GC/Div/G3b.lean:113,123`, `GC/Places/Ideal.lean:241`, `NumField/PlaceIrr.lean:32`, `GC/Div/Defs.lean:98`) |
+| every mutant's `old` text in the edited draft (L-1, L-2 docstrings) | each occurs exactly once |
+| `~/scratch/adr38/assemble.sh && /usr/bin/time -v lake env lean ~/scratch/adr38/All.lean` | 131 `#guard`s pass, exit 0, 16 `sorry` warnings, 0 errors; 1:09.16, max RSS 4,554,556 kB |
+| `python3 scripts/check_failure_sites.py <this ADR> --section "7. Failure-site" --draft ~/scratch/adr38/Draft.lean` | `failure-site check passed (18 rows, …)`, exit 0 |
 
 **v3** (all from `~/scratch/wt-adr38`, branch `adr38-g5` at `01d58d95` plus v3's commit):
 
@@ -1561,7 +1611,9 @@ theorem div_on_sheet0 (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ)
         (k * (w.μ.natDegree / fw.π.natDegree)) * q := by
   sorry
 
-/-- `π̂ = π/lc π` as an element of `ℚ(x)`. -/
+/-- `π̂ = π/lc π` as an element of `ℚ(x)`. On every fibre P3c–P3e quantify over (`fw ∈ s.fins`,
+`checkSupp … s`) `π` is monic (`monic_of_checkIrrQZ`), so `piHat fw.π = toPoly fw.π`; kept so the
+statements survive a non-monic encoding (brief check L-2). -/
 noncomputable def piHat (π : PQ) : RatFunc ℚ :=
   algebraMap (Polynomial ℚ) (RatFunc ℚ) (Polynomial.C (π.coeff π.natDegree)⁻¹ * CPolynomial.toPoly π)
 
@@ -1582,9 +1634,9 @@ theorem norm_of_wdiv (C : Curve) [Fact (Irreducible C.toPolyK)]
 
 /-- **P3e (the bridge: `π`'s order at a listed place;** v3, re-review M-1). At a place `v` witnessed
 by `w ∈ fw.places` of a checked support, `ord_v π̂_fw(x) = e_w`. Step 2 uses it for
-`ord_v u_E ≥ E(v)` at `E`'s places of degree > 1 (no `ℚ_p`-point, so P3b does not apply). ADR 0029
-has it in expansion form (`localData_fin`'s `pi_ord`, under `checkFibre`); the bridge to
-`Place.val` is `Bridge.intValuation_eq`. -/
+`ord_v u_E ≥ E(v)` at `E`'s places of degree > 1 (no `ℚ_p`-point, so P3b does not apply). Proof
+(brief check L-1): `fibre_complete` (ADR 0029 S8) identifies `v.asIdeal` with the fibre's `P i` for
+`w` (`eq_of_expansion`, as in `placeIs_inj`), and its `ramificationIdx = e_w` gives the order. -/
 theorem val_piHat (C : Curve) [Fact (Irreducible C.toPolyK)]
     (B : OrderBasis) (mc : MaxCert) (Bi : OrderBasis) (mci : MaxCert) (s : WSupp)
     (hsupp : checkSupp C B mc Bi mci s = true) (fw : FibreW) (hfw : fw ∈ s.fins)
