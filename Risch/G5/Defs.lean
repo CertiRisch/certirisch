@@ -1,4 +1,4 @@
-import Risch.GCInt5.Defs
+import Risch.G5.RepDefs
 import Mathlib.NumberTheory.Padics.PadicNumbers
 import Mathlib.RingTheory.PowerSeries.Basic
 
@@ -180,6 +180,7 @@ structure KCert5 where
   pc : PCert
   gw : GoodW
   L : List (List ℚ)
+  rep : SRep
 deriving Inhabited
 
 /-- **G5-D6.** The torsion certificate: `m·D = (a)`. -/
@@ -187,6 +188,7 @@ structure TCert5 where
   m : ℕ
   ext : List FibreW
   pc : PCert
+  rep : SRep
 deriving Inhabited
 
 /-- The support extended by the certificate's fibres. -/
@@ -229,16 +231,19 @@ def baseOK (p : ℕ) (s : WSupp) (A : ℕ × ℕ) : Bool :=
 `m ≥ 1`; superelliptic with `gcd(n, deg f) = 1`; `p` eligible (G5-D3); the base point; `E ≥ 0`,
 finite, every point in `A`'s disc (check (i)); `d = deg E ≥ 1` and `E ≠ d·A`; `m·D = X + (a)`
 with `X = E − d·A` (ADR 0029's `checkPrin` on the extended support); the left inverse of the
-Taylor matrix's `d` columns mod `p` (check (ii)). -/
+Taylor matrix's `d` columns mod `p` (check (ii)). Amendment C (2026-11-18): everything is read on
+`s′ = extS (repS inp.s c.rep) c.ext`, and the first conjunct `checkRepOld` checks the old fibres the
+replacement touches (with `checkPrin`'s `checkSupp s′` it gives `checkSupp inp.s`). -/
 def checkK5 (inp : TorInput5) (c : KCert5) : Bool :=
   match superF inp.C with
   | none => false
   | some f =>
-    let s' := extS inp.s c.ext
+    let s' := extS (repS inp.s c.rep) c.ext
     let w := (s'.fins.getD c.A.1 default).places.getD c.A.2 default
     let xA := (ratPt w).1
     let yA := (ratPt w).2
     let d := degE s' c.E
+    checkRepOld inp.C inp.B inp.Bi inp.s c.rep &&
     1 ≤ c.m && Nat.gcd inp.C.n f.natDegree == 1 &&
     goodRed5 c.p inp.C.n f c.gw && baseOK c.p s' c.A &&
     checkMults s' c.E && discAll c.p xA yA s' c.E &&
@@ -246,9 +251,11 @@ def checkK5 (inp : TorInput5) (c : KCert5) : Bool :=
     checkPrin inp.C inp.B inp.mc inp.Bi inp.mci s' (scaleM c.m (extD inp.D c.ext)) (xMults c.E c.A d) c.pc &&
     leftInvP c.p c.L (taylorM inp.C.n f xA yA d.toNat) d.toNat
 
-/-- **G5-D6. The torsion check:** `m ≥ 1` and `m·D = 0 + (a)`. -/
+/-- **G5-D6. The torsion check:** `checkRepOld`, `m ≥ 1` and `m·D = 0 + (a)` on
+`s′ = extS (repS inp.s c.rep) c.ext` (amendment C). -/
 def checkTor5 (inp : TorInput5) (c : TCert5) : Bool :=
-  let s' := extS inp.s c.ext
+  let s' := extS (repS inp.s c.rep) c.ext
+  checkRepOld inp.C inp.B inp.Bi inp.s c.rep &&
   1 ≤ c.m &&
   checkPrin inp.C inp.B inp.mc inp.Bi inp.mci s' (scaleM c.m (extD inp.D c.ext))
     (scaleM 0 (extD inp.D c.ext)) c.pc
@@ -316,7 +323,7 @@ def discRank5 (inp : TorInput5) (c : KCert5) : Bool :=
   match superF inp.C with
   | none => false
   | some f =>
-    let s' := extS inp.s c.ext
+    let s' := extS (repS inp.s c.rep) c.ext
     let w := (s'.fins.getD c.A.1 default).places.getD c.A.2 default
     let d := degE s' c.E
     checkSupp inp.C inp.B inp.mc inp.Bi inp.mci s' &&
@@ -357,7 +364,7 @@ def IntPS (F : PowerSeries ℚ_[p]) : Prop := ∀ i, ‖PowerSeries.coeff i F‖
 
 /-- `A`'s witness on the extended support (as `checkK5` reads it). -/
 def baseW (inp : TorInput5) (c : KCert5) : PlaceW :=
-  ((extS inp.s c.ext).fins.getD c.A.1 default).places.getD c.A.2 default
+  ((extS (repS inp.s c.rep) c.ext).fins.getD c.A.1 default).places.getD c.A.2 default
 
 /-- `π̂ = π/lc π` as an element of `ℚ(x)`. On every fibre P3c–P3e quantify over (`fw ∈ s.fins`,
 `checkSupp … s`) `π` is monic (`monic_of_checkIrrQZ`), so `piHat fw.π = toPoly fw.π`; kept so the

@@ -51,7 +51,7 @@ def PC_1e : PCert := ⟨[1, 0], [0, 0], [1, 0], [0, 0]⟩
 def iE0 : TorInput5 := ⟨C_e31, B_e31, MC_e31, Bi_e31, MCi_e31, S_e31, ⟨[[0, 0], [0, 0]], [0]⟩⟩
 /-- **G5-S9 (non-vacuity of G5-S4).** Some input and certificate pass `checkTor5`. -/
 theorem checkTor5_nonvacuous : ∃ (inp : TorInput5) (c : TCert5), checkTor5 inp c = true :=
-  ⟨iE3, ⟨3, [], PC_e3⟩, by
+  ⟨iE3, ⟨3, [], PC_e3, default⟩, by
     set_option maxRecDepth 100000 in decide +kernel⟩
 
 end Risch.G5

@@ -144,8 +144,8 @@ lemma res_sheet {p : ℕ} [Fact p.Prime] (C : Curve) [Fact (Irreducible C.toPoly
 positive multiple of `X = E − d·A` is principal. -/
 theorem kprime5 (c : KCert5) (h : discRank5 inp c = true) (N : ℕ) (hN : 1 ≤ N) :
     ¬ ∃ (Y : Divisor inp.C) (a : FF inp.C),
-      ⇑Y = (fun P => (N : ℤ) * wdivFun inp.C (extS inp.s c.ext)
-        (xMults c.E c.A (degE (extS inp.s c.ext) c.E)) P) ∧ PrincipalRel inp.C Y 0 a := by
+      ⇑Y = (fun P => (N : ℤ) * wdivFun inp.C (extS (repS inp.s c.rep) c.ext)
+        (xMults c.E c.A (degE (extS (repS inp.s c.rep) c.ext) c.E)) P) ∧ PrincipalRel inp.C Y 0 a := by
   classical
   rintro ⟨Y, φ, hY, hφ⟩
   unfold discRank5 at h
@@ -189,7 +189,7 @@ theorem kprime5 (c : KCert5) (h : discRank5 inp c = true) (N : ℕ) (hN : 1 ≤ 
   have hw' := baseW_eq inp c hA1 hA2
   set xA := (ratPt (baseW inp c)).1 with hxAdef
   set yA := (ratPt (baseW inp c)).2 with hyAdef
-  set s' := extS inp.s c.ext with hs'
+  set s' := extS (repS inp.s c.rep) c.ext with hs'
   obtain ⟨hB, -, hfib, -, -, hdist⟩ := checkSupp_spec inp.C hsupp
   have hmax := checkMaxAt_of_checkMax hB
   have hfwA : checkFibre inp.C inp.B s'.fins[c.A.1] = true := hfib _ (List.getElem_mem hA1)

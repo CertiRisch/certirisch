@@ -267,18 +267,18 @@ def L2 : List (List ℚ) := [[1, 0, 0], [0, 0, 1]]
 def L3bad : List (List ℚ) := [[1, 0, 0], [0, 0, 1], [0, 1, 0]]
 
 /-- honest: `P − A` is not torsion (`d = 1`, `m = 1`, `X = D`, `a = 1`). -/
-def cPA : KCert5 := ⟨7, 1, [], (0, 0), mk [[0, 0], [1, 0], [0, 0]], PC_1, GW_g5f, L1⟩
+def cPA : KCert5 := ⟨7, 1, [], (0, 0), mk [[0, 0], [1, 0], [0, 0]], PC_1, GW_g5f, L1, default⟩
 /-- honest: `2P − 2A` (`d = 2`: below the flex's first non-gap 3). -/
-def c2PA : KCert5 := ⟨7, 1, [], (0, 0), mk [[0, 0], [2, 0], [0, 0]], PC_1, GW_g5f, L2⟩
+def c2PA : KCert5 := ⟨7, 1, [], (0, 0), mk [[0, 0], [2, 0], [0, 0]], PC_1, GW_g5f, L2, default⟩
 /-- honest, `m = 2` on `P − A`: `X = 2P − 2A = 2·D`. -/
-def cPAm2 : KCert5 := ⟨7, 2, [], (0, 0), mk [[0, 0], [2, 0], [0, 0]], PC_1, GW_g5f, L2⟩
+def cPAm2 : KCert5 := ⟨7, 2, [], (0, 0), mk [[0, 0], [2, 0], [0, 0]], PC_1, GW_g5f, L2, default⟩
 /-- honest, base point `P`: `A − P` (`E = A`). -/
-def cAP : KCert5 := ⟨7, 1, [], (1, 0), mk [[1, 0], [0, 0], [0, 0]], PC_1, GW_g5f, L1⟩
+def cAP : KCert5 := ⟨7, 1, [], (1, 0), mk [[1, 0], [0, 0], [0, 0]], PC_1, GW_g5f, L1, default⟩
 /-- **the principal forgery** (rule 9b): `X = Z − 3A = div(1 + 7g)`; every point of `Z` in `A`'s
 disc, `μ` finite; only the rank check refuses it (rank 2 < 3 at the flex). -/
-def cZ : KCert5 := ⟨7, 1, [], (0, 0), mk [[0, 0], [0, 0], [1, 0]], PC_1, GW_g5f, L3bad⟩
+def cZ : KCert5 := ⟨7, 1, [], (0, 0), mk [[0, 0], [0, 0], [1, 0]], PC_1, GW_g5f, L3bad, default⟩
 /-- torsion: `1·(Z − 3A) = (1 + 7g)`. -/
-def tZ : TCert5 := ⟨1, [], PC_F⟩
+def tZ : TCert5 := ⟨1, [], PC_F, default⟩
 
 /-! ## G5-D1, G5-D4: scope, holomorphic basis, Taylor matrix -/
 
@@ -348,7 +348,7 @@ def tZ : TCert5 := ⟨1, [], PC_F⟩
 #guard checkPrin C_g5f B_g5f MC_g5f Bi_g5f MCi_g5f S_g5f (scaleM 1 iZ.D) (xMults cZ.E cZ.A 3) PC_1
 #guard discAll 7 0 1 S_g5f cZ.E && notDA cZ.E cZ.A && degE S_g5f cZ.E == 3 && baseOK 7 S_g5f (0, 0)
 -- `3P − 3A` (non-torsion, by cPA): honest, but refused at the flex (the completeness boundary)
-#guard !checkK5 (inpOf (mk [[-3, 0], [3, 0], [0, 0]])) ⟨7, 1, [], (0, 0), mk [[0, 0], [3, 0], [0, 0]], PC_1, GW_g5f, L3bad⟩
+#guard !checkK5 (inpOf (mk [[-3, 0], [3, 0], [0, 0]])) ⟨7, 1, [], (0, 0), mk [[0, 0], [3, 0], [0, 0]], PC_1, GW_g5f, L3bad, default⟩
 -- `m = 0`
 #guard !checkK5 iPA { cPA with m := 0 }
 -- the wrong multiple: `X = 2P − 2A` against `D = P − A` with `m = 1` (checkPrin only)
@@ -358,18 +358,18 @@ def tZ : TCert5 := ⟨1, [], PC_F⟩
 -- the base point at a degree-2 place
 #guard !checkK5 iPw { cPA with A := (0, 1), E := mk [[0, 0], [0, 1], [0, 0]] }
 -- `E` at `P′ = (7, ζ)` (degree 2, off `A`'s sheet): `X = P′ − 2A = D`, `a = 1`, rank 2: only `inDisc`
-#guard !checkK5 iPw ⟨7, 1, [], (0, 0), mk [[0, 0], [0, 1], [0, 0]], PC_1, GW_g5f, L2⟩
+#guard !checkK5 iPw ⟨7, 1, [], (0, 0), mk [[0, 0], [0, 1], [0, 0]], PC_1, GW_g5f, L2, default⟩
 #guard checkPrin C_g5f B_g5f MC_g5f Bi_g5f MCi_g5f S_g5f (scaleM 1 iPw.D) (xMults (mk [[0, 0], [0, 1], [0, 0]]) (0, 0) 2) PC_1
 #guard leftInvP 7 L2 (taylorM 3 fG 0 1 2) 2
 -- `E = 0` (`X = 0`): refused by `1 ≤ d`
-#guard !checkK5 i0 ⟨7, 1, [], (0, 0), mk [[0, 0], [0, 0], [0, 0]], PC_1, GW_g5f, []⟩
+#guard !checkK5 i0 ⟨7, 1, [], (0, 0), mk [[0, 0], [0, 0], [0, 0]], PC_1, GW_g5f, [], default⟩
 -- `E = A` (`X = A − A = 0`): refused by `notDA` only
-#guard !checkK5 i0 ⟨7, 1, [], (0, 0), mk [[1, 0], [0, 0], [0, 0]], PC_1, GW_g5f, L1⟩
+#guard !checkK5 i0 ⟨7, 1, [], (0, 0), mk [[1, 0], [0, 0], [0, 0]], PC_1, GW_g5f, L1, default⟩
 #guard !notDA (mk [[1, 0], [0, 0], [0, 0]]) (0, 0) && degE S_g5f (mk [[1, 0], [0, 0], [0, 0]]) == 1
 -- `E` negative somewhere (`X = −P + 2A − A`): refused
 #guard !checkK5 iAP { cAP with A := (0, 0), E := mk [[0, 0], [-1, 0], [0, 0]] }
 -- `E` with a negative multiplicity and `d = 1`: `E = 2P − A`, `X = E − A = 2(P − A) = D`: only `E ≥ 0`
-#guard !checkK5 i2PA ⟨7, 1, [], (0, 0), mk [[-1, 0], [2, 0], [0, 0]], PC_1, GW_g5f, L1⟩
+#guard !checkK5 i2PA ⟨7, 1, [], (0, 0), mk [[-1, 0], [2, 0], [0, 0]], PC_1, GW_g5f, L1, default⟩
 #guard checkPrin C_g5f B_g5f MC_g5f Bi_g5f MCi_g5f S_g5f (scaleM 1 i2PA.D) (xMults (mk [[-1, 0], [2, 0], [0, 0]]) (0, 0) 1) PC_1
 -- the extra fibres: `π`'s fibre supplied by the certificate (`ext`), `D` on the base support
 def iPAs : TorInput5 := ⟨C_g5f, B_g5f, MC_g5f, Bi_g5f, MCi_g5f, ⟨S_g5f.fins.take 2, S_g5f.inf⟩, ⟨[[-1, 0], [1, 0]], [0]⟩⟩
@@ -385,9 +385,9 @@ def iPAs : TorInput5 := ⟨C_g5f, B_g5f, MC_g5f, Bi_g5f, MCi_g5f, ⟨S_g5f.fins.
 -- a non-superelliptic curve (`low₁ ≠ 0`) with the same certificate
 #guard !checkK5 { iPA with C := ⟨3, [ofList [-1, 0, 0, 7, -1], ofList [0, 1], 0]⟩ } cPA
 -- the torsion check: `m = 0`; the wrong function (`a = 1` on `Z − 3A`); `P − A` with `a = 1`
-#guard !checkTor5 iZ { tZ with m := 0 } && !checkTor5 iZ { tZ with pc := PC_1 } && !checkTor5 iPA ⟨1, [], PC_1⟩
+#guard !checkTor5 iZ { tZ with m := 0 } && !checkTor5 iZ { tZ with pc := PC_1 } && !checkTor5 iPA ⟨1, [], PC_1, default⟩
 -- degenerate rows (item 2): `D = 0` is torsion (`a = 1`); a zero `PCert` (`a = 0`) is refused
-#guard checkTor5 i0 ⟨1, [], PC_1⟩
+#guard checkTor5 i0 ⟨1, [], PC_1, default⟩
 #guard !checkTor5 iZ { tZ with pc := ⟨[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]⟩ }
 -- consistency (G5-S5) on the same `D`: `Z − 3A` is torsion and its non-torsion forgery fails
 #guard checkTor5 iZ tZ && !checkK5 iZ cZ
@@ -417,7 +417,7 @@ def tag (r : G5Result) : String :=
 /-! ## Survivors of the first mutation run (v1, 2026-11-17): tests that separate each conjunct -/
 
 -- `checkTor5`'s `m ≥ 1`: with `m = 0`, `0·D = 0` holds for every `D` (T1)
-#guard !checkTor5 iPA ⟨0, [], PC_1⟩
+#guard !checkTor5 iPA ⟨0, [], PC_1, default⟩
 -- `goodRed5`: `f` not `p`-integral, everything else passing (G4); `lc f` not a unit (G6)
 #guard !goodRed5 7 3 (ofList [1, 1/7, 0, 0, 1])
   ⟨ofList [614656/614629, -65856/614629, 7056/614629], ofList [-189/614629, -153664/614629, 16464/614629, -1764/614629]⟩
@@ -452,7 +452,7 @@ def PC_1q : PCert := ⟨[1, 0], [0, 0, 0], [1, 0], [0, 0, 0]⟩
 
 -- **K2 reached**: `P − A` on `C_g5q` (`gcd(n, deg f) = 2`); every conjunct but the gcd passes
 def iQ : TorInput5 := ⟨C_g5q, B_g5q, MC_g5q, Bi_g5q, MCi_g5q, S_g5q, ⟨[[-1, 0], [1, 0], [0, 0]], [0, 0]⟩⟩
-def cQ : KCert5 := ⟨7, 1, [], (0, 0), ⟨[[0, 0], [1, 0], [0, 0]], [0, 0]⟩, PC_1q, GW_q, [[1]]⟩
+def cQ : KCert5 := ⟨7, 1, [], (0, 0), ⟨[[0, 0], [1, 0], [0, 0]], [0, 0]⟩, PC_1q, GW_q, [[1]], default⟩
 #guard superF C_g5q == some fQ && !inScope5 C_g5q
 #guard !checkK5 iQ cQ
 #guard goodRed5 7 2 fQ GW_q && baseOK 7 S_g5q (0, 0) && checkMults S_g5q cQ.E && discAll 7 0 1 S_g5q cQ.E &&
@@ -468,7 +468,7 @@ def cQ : KCert5 := ⟨7, 1, [], (0, 0), ⟨[[0, 0], [1, 0], [0, 0]], [0, 0]⟩, 
 -- witness, `E = A = (0, 1)` lies in that disc, `D = X = A − qa6`; only `baseOK` refuses
 def iK : TorInput5 := ⟨C_g5fk, B_g5fk, MC_g5fk, Bi_g5fk, MCi_g5fk, S_g5fk, ⟨[[1, 0], [0, 0], [0, 0], [-1]], [0]⟩⟩
 def cK : KCert5 := ⟨7, 1, [], (3, 0), ⟨[[1, 0], [0, 0], [0, 0], [0]], [0]⟩,
-  ⟨[1, 0, 0], [0, 0, 0, 0], [1, 0, 0], [0, 0, 0, 0]⟩, GW_g5f, [[17440/633, 0, 0]]⟩
+  ⟨[1, 0, 0], [0, 0, 0, 0], [1, 0, 0], [0, 0, 0, 0]⟩, GW_g5f, [[17440/633, 0, 0]], default⟩
 #guard ratPt PW_g5fk_qa6 == (5281104259396/7355447973, 17440/633)
 #guard !checkK5 iK cK && !baseOK 7 S_g5fk (3, 0)
 #guard goodRed5 7 3 fG GW_g5f && checkMults S_g5fk cK.E &&
@@ -510,8 +510,8 @@ def PC_e6 : PCert := ⟨[ofList [(8 : ℚ), (-24 : ℚ), (24 : ℚ), (0 : ℚ), 
 
 -- R1 (sheet): `D = (0, −1) − (0, 1)`, torsion: `3·D = div((y + 1)/(y − 1))` (machine-checked)
 def iE3 : TorInput5 := ⟨C_e31, B_e31, MC_e31, Bi_e31, MCi_e31, S_e31, ⟨[[-1, 1], [0, 0]], [0]⟩⟩
-def cE3 : KCert5 := ⟨7, 1, [], (0, 0), ⟨[[0, 1], [0, 0]], [0]⟩, PC_1e, GW_e, [[1]]⟩
-#guard checkTor5 iE3 ⟨3, [], PC_e3⟩ && !checkTor5 iE3 ⟨1, [], PC_1e⟩
+def cE3 : KCert5 := ⟨7, 1, [], (0, 0), ⟨[[0, 1], [0, 0]], [0]⟩, PC_1e, GW_e, [[1]], default⟩
+#guard checkTor5 iE3 ⟨3, [], PC_e3, default⟩ && !checkTor5 iE3 ⟨1, [], PC_1e, default⟩
 #guard !checkK5 iE3 cE3
 #guard baseOK 7 S_e31 (0, 0) && checkMults S_e31 cE3.E && notDA cE3.E cE3.A && degE S_e31 cE3.E == 1 &&
   leftInvP 7 [[1]] (taylorM 2 fE 0 1 1) 1 &&
@@ -522,8 +522,8 @@ def cE3 : KCert5 := ⟨7, 1, [], (0, 0), ⟨[[0, 1], [0, 0]], [0]⟩, PC_1e, GW_
 
 -- R2 (x-disc): `D = (2, 3) − (0, 1)`, torsion: `6·D = div(ℓ³ (y + 1)/x⁶)`, `ℓ = y − 2x + 1` (machine-checked)
 def iE6 : TorInput5 := ⟨C_e31, B_e31, MC_e31, Bi_e31, MCi_e31, S_e31, ⟨[[-1, 0], [1, 0]], [0]⟩⟩
-def cE6 : KCert5 := ⟨7, 1, [], (0, 0), ⟨[[0, 0], [1, 0]], [0]⟩, PC_1e, GW_e, [[1]]⟩
-#guard checkTor5 iE6 ⟨6, [], PC_e6⟩ && !checkTor5 iE6 ⟨3, [], PC_e3⟩
+def cE6 : KCert5 := ⟨7, 1, [], (0, 0), ⟨[[0, 0], [1, 0]], [0]⟩, PC_1e, GW_e, [[1]], default⟩
+#guard checkTor5 iE6 ⟨6, [], PC_e6, default⟩ && !checkTor5 iE6 ⟨3, [], PC_e3, default⟩
 #guard !checkK5 iE6 cE6
 #guard baseOK 7 S_e31 (0, 0) && checkMults S_e31 cE6.E && notDA cE6.E cE6.A && degE S_e31 cE6.E == 1 &&
   checkPrin C_e31 B_e31 MC_e31 Bi_e31 MCi_e31 S_e31 (scaleM 1 iE6.D) (xMults cE6.E cE6.A 1) PC_1e
@@ -553,8 +553,8 @@ def PC_h4 : PCert := ⟨[ofList [(32768 : ℚ), (-393216 : ℚ), (2162688 : ℚ)
 #guard PW_e31_u01.ys.length == 24 && PW_e31_u0m.ys.length == 24
 -- 18·D = div(h³) is certified; 24·D = div(h⁴) is principal too, but its orders (24 at (2,3), and the
 -- denominator x²⁴'s order 24 at (0, ±1)) reach the witnesses' precision: refused
-#guard checkTor5 iE6 ⟨18, [], PC_h3⟩
-#guard !checkTor5 iE6 ⟨24, [], PC_h4⟩
+#guard checkTor5 iE6 ⟨18, [], PC_h3, default⟩
+#guard !checkTor5 iE6 ⟨24, [], PC_h4, default⟩
 end Risch.G5
 
 /-! ## v2 (review M-2): the search cites the first answering prime (mutant RF)
@@ -567,7 +567,7 @@ namespace Risch.G5
 open Risch.GC Risch.GCInt CompPoly
 
 def prodTwo : Prod5 := fun _ p =>
-  if p = 3 then some (.inr ⟨6, [], PC_e6⟩) else if p = 5 then some (.inr ⟨18, [], PC_h3⟩) else none
+  if p = 3 then some (.inr ⟨6, [], PC_e6, default⟩) else if p = 5 then some (.inr ⟨18, [], PC_h3, default⟩) else none
 #guard (stepG5 prodTwo iE6 3).isSome && (stepG5 prodTwo iE6 5).isSome
 #guard tag (rischG5 prodTwo iE6 ⟨10⟩) == "torsion/6"
 #guard tag (rischG5 prodTwo iE6 ⟨4⟩) == "torsion/6"
@@ -639,7 +639,7 @@ def PC_e32 : PCert :=
    [ofList [(-18303/48846121 : ℚ), (-3369/48846121 : ℚ), (17379/48846121 : ℚ), (6989/48846121 : ℚ)],
     ofList [(-14888/48846121 : ℚ), (-10344/48846121 : ℚ)]], [3, 0]⟩
 def iRG : TorInput5 := ⟨C_e32, B_e32, MC_e32, Bi_e32, MCi_e32, ⟨[FW_e320], FWi_e32⟩, ⟨[[1, -1]], [0]⟩⟩
-def cRG : KCert5 := ⟨7, 3, [FW_e321], (0, 1), ⟨[[0, 0], [1, 0]], [0]⟩, PC_e32, GW_e32, [[-1]]⟩
+def cRG : KCert5 := ⟨7, 3, [FW_e321], (0, 1), ⟨[[0, 0], [1, 0]], [0]⟩, PC_e32, GW_e32, [[-1]], default⟩
 -- the support checks, and `E` in `A`'s disc at 7
 #guard checkSupp C_e32 B_e32 MC_e32 Bi_e32 MCi_e32 S_e32
 #guard ratPt PW_e32_vA == (-1, -1) && inDisc 7 (-1) (-1) PW_e32_vE && !inDisc 7 (-1) (-1) PW_e32_vEm
