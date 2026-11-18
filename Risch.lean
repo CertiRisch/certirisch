@@ -653,6 +653,7 @@ import Risch.G5.PowSer
 import Risch.G5.TaylorRowSpec
 import Risch.G5.RankLeftInv
 import Risch.G5.SheetZeroDiv
+import Risch.G5.BaseDisc
 import Risch.NonVac.Algebraic
 import Risch.NonVac.Defs
 import Risch.NonVac.Ev
