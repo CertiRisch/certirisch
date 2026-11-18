@@ -1637,8 +1637,10 @@ stale once M2's proofs catch them, and it is removed then.
 the M1 gate, 2026-11-18).** The spec `notes/decisions/0039-m1-mutants.json` now names, as `draft`,
 the nine merged modules `Risch/Const/{LogK, Reader, RunK, StageK, RealK, SoundK, ModelK, DynSpecK,
 TotalK}.lean` in dependency order (imports hoisted by the harness), and, as `tests`,
-`notes/decisions/0039-m1-tests.lean`: `Test/Adr39M1.lean` without its `import` line, since rule 10
-refuses test files with imports. This copy is temporary (the lead, 2026-11-18) and is
+`Test/Bodies/Adr39M1.lean`: `Test/Adr39M1.lean` without its `import` line, since rule 10
+refuses test files with imports (`run_tests.py` runs only `Test/*.lean` and `Test/Kernel/*.lean`,
+so the copy is not run as a test). This copy is temporary (the lead, 2026-11-18): when the harness
+accepts narrow imports, the spec names `Test/Adr39M1.lean` directly and the copy is deleted. It is
 drift-checked: `scripts/test_adr39_statements.py` first asserts that it equals `Test/Adr39M1.lean`
 without its header imports (1 positive, 6 negative controls: an edited body, the import kept, a
 truncated body, a trailing newline, the test file changed under an unchanged body, an empty body;
@@ -1648,6 +1650,15 @@ negative drift controls)", 6m29s, exit 0. `Test/Adr39M1.lean` itself now imports
 `Risch.Const.TotalK` instead of `Risch` (the lead), so it uses only the listed modules and their
 dependencies and can be named directly once the harness allows it: compiles clean, 70.8 s, 4.0 GB
 peak (was 95 s, 4.45 GB). All 25 patterns occur once in the assembled library text.
+
+**First follow-up gate FAILED (record `notes/ci-runs/7cf4085ac5b35ac8e06755005ff0fbb473aee68d.md`,
+kept per rule 12).** The copy was first committed as `notes/decisions/0039-m1-tests.lean`; the host
+self-test `scripts/test_docs_only.sh` failed ("FAIL tripwire: scripts/test_adr39_statements.py
+mentions a documentation path: 'notes'"), the container was not started, nothing was pushed. The
+tripwire was right: a check reading a file under `notes/` lets a documentation-only merge change
+what the gate checks. Resolution (the lead, option (a)): the copy moved to
+`Test/Bodies/Adr39M1.lean` (a pure rename), the spec's `tests` and the drift check follow it;
+`test_docs_only.sh` and the other rule-12 self-tests pass before re-gating.
 
 Re-run (the record, on the library; no lock, nice 19):
 
