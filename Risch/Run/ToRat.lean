@@ -13,10 +13,14 @@ namespace Risch.Run
 
 /-- A constant of `K` read as a rational, if it is one (unverified helper).
 
-**Signed off as a new class (ADR 0005 "P10c status 5")** because no correctness of the reader is
-assumed anywhere. In particular, `solveSel_eq` gives the same answer as `solveArr` for **any**
-reader: a wrong `toRat?` changes only speed (a rejected witness falls back to `solveArr`). The
-other uses check its output as well (`rootOkG`, `ratWitnessOk` in `reduceX`). -/
+**Signed off as a new class (ADR 0005 "P10c status 5").** The class itself assumes nothing about
+the reader. Some uses need no correctness: `solveSel_eq` gives the same answer as `solveArr` for
+**any** reader (a wrong `toRat?` changes only speed), and `rootOkG`, `ratWitnessOk` (in `reduceX`)
+check its output. **Other uses do rely on a lawful reader (sound, and complete on rationals), and
+their correctness lemmas assume it explicitly** (`Risch.Exp.OracleSpec.ToRatLawful`, or
+`lvlToRat_sound`/`lvlToRat_ratCast` for the level reader): `intLimFrom`'s `none → .no` exit and the
+exp oracles' `.no` exits use completeness, and the log part's totality, certificate-completeness and
+`unknown` lemmas use soundness (`lvlToRat_sound`) (ADR 0039 §12). -/
 class ToRat (K : Type) where
   toRat? : K → Option ℚ
 
