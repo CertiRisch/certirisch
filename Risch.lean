@@ -602,6 +602,7 @@ import Risch.G5.Defs
 import Risch.G5.Pad
 import Risch.G5.Run
 import Risch.G5.Det
+import Risch.G5.HoloCount
 import Risch.NonVac.Algebraic
 import Risch.NonVac.Defs
 import Risch.NonVac.Ev
