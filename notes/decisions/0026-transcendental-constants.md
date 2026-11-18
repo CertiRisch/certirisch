@@ -1087,6 +1087,28 @@ line names the exception.
 - **F2 (`π` and `√`).** A `π` leaf (a change to ADR 0008's D1, or an `ExprC` beside it) with a
   constant-parameter meaning, and rescaling for `√` of constants; brings the 5 `π` rational
   integrands.
+  **Status (2026-11-18): deferred** (the lead). It moves to the generic integrator's front end, together
+  with rescaling. That front end will be designed over S2's constant levels, with `π` and the
+  algebraic constants as levels, and is expected to reach all 5 entries. The findings behind the
+  decision (scoping, 2026-11-18; no draft was written):
+  - **Reach.** The 5 entries (`corpus/hyp_results.json`) are `4x + πx³` and
+    `1/(1 + πx ± 2x²)`, `1/(1 + πx ± 3x²)`.
+    - `π` alone reaches at most 1, `4x + πx³`, whose antiderivative is `2x² + πx⁴/4`.
+    - The other 4 also need square roots of constants, `√(π² ∓ 8)` and `√(π² ∓ 12)`. That is
+      rescaling, which this ADR deferred: `√x = exp(½·log x)` stays a refusal.
+  - **A new `Expr` constructor** would change ADR 0008's signed-off definitions:
+    - D1, the type itself;
+    - D2: `π` needs a constant meaning in every `ExpLog` structure, a new field or a parameter of
+      `eval`, and so changes `eval`, `Defined`, `Cond` and `conditions`;
+    - the signed-off builder bodies (`visitOrder`, `decide`, `build`).
+
+    Every match on `Expr` would need a `π` case. About 180 files under `Risch/` and `Test/` use
+    `Risch.Build`.
+  - **An `ExprC` beside `Expr`** would leave D1 unchanged but add signed-off definitions. It would
+    also re-state `integrateC`, the walk and the conditions over a layer that the generic
+    integrator will replace.
+  - **Kept for the follow-up:** `piI` and `piI_mem` (I6, I-f) and `sqrtI` and `sqrtI_mem` (I5, I-e),
+    proved, in `Risch/Interval/Basic.lean`.
 - **F3 (`notElementary` with constants).** The spike's routes (i) Hermite–Lindemann / Schanuel as a
   hypothesis, (ii) a certified query trace. No corpus demand today.
 - **F4 (builder completeness).** Constant logs whose arguments are related only through a
