@@ -1,6 +1,7 @@
 # ADR 0040: the analytic model, stage A3 (the exponential's domain at real points; complex exp/log structure on germs; `integrateExpr`'s and the trig route's `notElementary` as "no elementary germ antiderivative")
 
-- **Status:** draft v1 (2026-11-18), for the lead's review brief. Not signed off.
+- **Status:** draft v1 (2026-11-18); the lead's answers to the five decisions recorded
+  (2026-11-18, "The lead's decisions"); under independent review. Not signed off.
 - **Number:** reserved in `RESERVED.md` on `main` (`9f483034`, rule 14b).
 - **From:** ADR 0037 (stages A0–A2 signed off and built; A3 is its Scope's "first task", §3.1(d)
   of spike S8-A's report), and the lead's A3 brief (2026-11-18).
@@ -132,6 +133,22 @@ three; `gauss_real_not_elementary` adds `sorryAx` (through `cbridge`).
    `ExprK`). So for trig integrands, the "function" side is per example (NV-T). A general `ExprK`
    bridge (each node's complex germ as a function, branch-consistent) is A4's expression
    corollary.
+
+## The lead's decisions (2026-11-18)
+
+The lead's answers to "Decisions for the lead", as given:
+
+- **L1 (decision 1):** yes, a new ADR, 0040.
+- **L2 (decision 2):** the fixed domain per point (D-C1, `q, β ∈ ℚ`), **pending the review's check
+  that it covers every exponent the routes produce**. That check is open: the review must
+  confirm that every argument of `exp` (and every `log` argument's imaginary part) that the routes
+  in A3's scope produce lies in D-C1. If it finds one that does not, decision 2 reopens (the
+  report's expression-dependent family is the recorded alternative).
+- **L3 (decision 3):** NV-T keeps the verdict as a hypothesis (`hv`), backed by
+  `Test/RouteNorm03.lean`'s `#guard`. Stand-in S-1 stays recorded.
+- **L4 (decision 4):** yes, ADR 0008 amendment B (the complex-model docstring sentence replaced by
+  `cS`), through the gate at A3's build merge.
+- **L5 (decision 5):** yes, A3-B covers `Expr` only; the `ExprK` bridge moves to A4.
 
 ## Context
 
