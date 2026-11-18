@@ -174,6 +174,40 @@ its control); G5a's estimate was 8,150–15,950. ADR 0023/0027's tiny Abel, Lemm
 T6 (`kernel_core`), `lam_pow` and the power sums carried P6/P7 unchanged. Cleanup noted:
 `PowSer.lean`'s `pw` duplicates G5b's `psIter` (`TaylorPrefix.lean`).
 
+## After G5c's scoping (2026-11-18)
+
+The lead's decision on the G5c scoping report (`~/scratch/g5c-scope/REPORT.md`), the part about
+this ADR, verbatim:
+
+> Also: add RevPrec.lean as the permanent test ADR 0038 says it is (through gate_merge.sh), and
+> record the infCoords zero-coordinate precision demand in ADR 0038's notes.
+
+(The rest of the decision, option (a) for G5c's first milestone, goes to its own ADR draft.)
+
+**`RevPrec` is now a permanent test.** Until now its text was only in Appendix B: no `Test/` file
+defined `iE6` or ran its two guards. `Test/Adr38RevPrec.lean` holds the reviewer's
+`prod/E31Data.lean` (`C_e31`, verbatim; identical to the data in `Test/Kernel/G5NonVacTor.lean`),
+`iE6` (verbatim from the reviewer's `RevTests.lean`) and `RevPrec.lean` (verbatim): `18·D = div(h³)`
+certified, `24·D = div(h⁴)` refused at `N = 24`. `lake env lean`: no output, 2.7 s, 4.1 GB peak.
+Negative controls: with either guard's `!` flipped, the file fails at that guard (both checked).
+The rest of Appendix B (`Tests.lean`, `RevTests.lean`, `RevRank.lean`, the `ext`-fibre case of
+review L-1) is not in `Test/` either; it is not moved by this change.
+
+**Infinity's constant precision demand (`infCoords`'s zero coordinates).** `infCoords`
+(`Risch/GC/Div/Defs.lean`) takes a column's weighted degree bound as
+`K = max_i (deg cᵢ + E·i)` over all coordinates `cᵢ`, zero ones included, which count as degree 0
+(`natDegree 0 = 0`). So a zero coordinate at a high index `i` raises `K`, and with it
+`S = K + d − deg Q` and the numerator order `e·S` that `ordInf` must read within the witness at
+infinity. It does not affect soundness (`checkPrin`'s soundness, ADR 0029, holds for every `S`),
+and it does not grow with `m`: it is a constant demand. Measured in the G5c scoping (`~/scratch/g5c-scope/prec/PrecG5f.lean`): `x/(x − 7)`
+on `C_g5f` reads `S = 3`, `e·S = 9` at `k = 1`, and `S = 0` from `k = 4`; 9 is the largest seen.
+Consequence: on a curve whose witness at infinity is short (`N_∞` below about `e_∞·E·(n − 1)`),
+`checkPrin` can refuse a principal divisor at infinity because of this constant, whatever `m` is.
+G5c's precision extension (C0) covers finite fibres only, since infinity never binds otherwise
+(scoping report §1); a curve where this constant binds needs a longer witness at infinity in
+`inp.s`. Counting only nonzero coordinates in `K` would remove the demand, but `infCoords` is
+ADR 0029's checker (signed off), so that is a separate proposal, not made here.
+
 ## The lead's sign-off after the brief check (2026-11-17)
 
 The brief check of P3c, P3d and P3e (`notes/reviews/2026-11-17-adr38-v3.md`) found them true as
