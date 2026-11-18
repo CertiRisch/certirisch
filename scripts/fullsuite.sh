@@ -23,6 +23,10 @@ if [ -z "${CI_LOCAL_OUT:-}${GITHUB_ACTIONS:-}${RISCH_GATE_LOCK_HELD:-}" ]; then
     echo "fullsuite: a local CI run or another measurement holds $lockdir/lock; waiting" >&2
     flock 8
   fi
+  # then wait while memory is short (lead, 2026-11-18; scripts/ci_local/mem_wait.sh)
+  # shellcheck source=scripts/ci_local/mem_wait.sh
+  . scripts/ci_local/mem_wait.sh || exit 2
+  mem_wait fullsuite || { echo "fullsuite: memory wait gave up or bad settings: nothing started" >&2; exit 1; }
   export RISCH_GATE_LOCK_HELD=1
 fi
 LOGDIR=${FULLSUITE_LOGDIR:-$HOME/scratch/fullsuite}
