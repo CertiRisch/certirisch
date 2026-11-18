@@ -1,4 +1,5 @@
 import Risch.G5.Sound
+import Risch.G5.PrinComplete
 
 /-!
 # ADR 0038's signed-off statements, machine-checked against the repository
@@ -9,6 +10,10 @@ The statements of ADR 0038 (G5 on superelliptic curves; signed off by the lead a
 lemma of the same name, plus `type_of% copy = type_of% repo := rfl` and `#same_binders copy repo`
 (as ADR 0035's check). If a repository statement drifts from its signed-off text, this file stops
 compiling. Negative control: `scripts/test_adr38_statements.py`. Docstrings are not compared.
+
+Amendment C (milestone 1, signed off 2026-11-18, draft v3): G5-S1 and P4 at their amended text;
+C0-S1 `rep_placeIs`, C0-S2 `wdivFun_repS`, C0-S3 `exists_rep`, C4-S1 `checkPrin_complete` and
+C4-S2 `checkTor5_complete`. C5-S1 (G5c's target) is not in `Risch/` until it is proved.
 
 G5-S8 and G5-S9 (`checkK5_nonvacuous`, `checkTor5_nonvacuous`) are proved by `decide +kernel` in
 `Test/Kernel/G5NonVacK.lean` and `Test/Kernel/G5NonVacTor.lean` (the kernel phase; the lead,
@@ -232,6 +237,64 @@ theorem exists_good_prime5 (C : Curve) (f : PQ) (hf : superF C = some f)
 
 example : type_of% @exists_good_prime5 = type_of% @_root_.Risch.G5.exists_good_prime5 := rfl
 #same_binders exists_good_prime5 _root_.Risch.G5.exists_good_prime5
+
+
+-- ADR 0038 amendment C, milestone 1 (signed off 2026-11-18, draft v3 with the `mc.one` hypothesis)
+
+-- rep_placeIs (C0-S1): text of ADR 0038 amendment C, Appendix A (draft v3)
+theorem rep_placeIs {C : Curve} [Fact (Irreducible C.toPolyK)] (B : OrderBasis) (mc : MaxCert)
+    (hB : checkMaxAt C B mc = true) (fw : FibreW) (ps : List PlaceW)
+    (h₁ : checkFibre C B fw = true) (h₂ : checkFibre C B (repFibre fw (some ps)) = true) :
+    ∃ hlen : ps.length = fw.places.length, ∀ (k : Fin ps.length) (P : Ideal (OC C)),
+      PlaceIs C (ps.get k) P ↔ PlaceIs C (fw.places.get (Fin.cast hlen k)) P := by
+  exact _root_.Risch.G5.rep_placeIs B mc hB fw ps h₁ h₂
+
+example : type_of% @rep_placeIs = type_of% @_root_.Risch.G5.rep_placeIs := rfl
+#same_binders rep_placeIs _root_.Risch.G5.rep_placeIs
+
+-- wdivFun_repS (C0-S2): text of ADR 0038 amendment C, Appendix A (draft v3)
+theorem wdivFun_repS {C : Curve} [Fact (Irreducible C.toPolyK)] (B : OrderBasis) (mc : MaxCert)
+    (Bi : OrderBasis) (mci : MaxCert) (s : WSupp) (r : SRep) (m : Mults)
+    (hs : checkSupp C B mc Bi mci s = true) (hr : checkSupp C B mc Bi mci (repS s r) = true) :
+    wdivFun C (repS s r) m = wdivFun C s m := by
+  exact _root_.Risch.G5.wdivFun_repS B mc Bi mci s r m hs hr
+
+example : type_of% @wdivFun_repS = type_of% @_root_.Risch.G5.wdivFun_repS := rfl
+#same_binders wdivFun_repS _root_.Risch.G5.wdivFun_repS
+
+-- exists_rep (C0-S3): text of ADR 0038 amendment C, Appendix A (draft v3)
+theorem exists_rep {C : Curve} [Fact (Irreducible C.toPolyK)] (B : OrderBasis) (mc : MaxCert)
+    (Bi : OrderBasis) (mci : MaxCert) (s : WSupp) (hs : checkSupp C B mc Bi mci s = true) (N₀ : ℕ) :
+    ∃ r : SRep, checkSupp C B mc Bi mci (repS s r) = true ∧ precAtLeast (repS s r) N₀ = true := by
+  exact _root_.Risch.G5.exists_rep B mc Bi mci s hs N₀
+
+example : type_of% @exists_rep = type_of% @_root_.Risch.G5.exists_rep := rfl
+#same_binders exists_rep _root_.Risch.G5.exists_rep
+
+-- checkPrin_complete (C4-S1): text of ADR 0038 amendment C, Appendix A (draft v3)
+theorem checkPrin_complete {C : Curve} [Fact (Irreducible C.toPolyK)] (B : OrderBasis)
+    (mc : MaxCert) (Bi : OrderBasis) (mci : MaxCert) (s : WSupp)
+    (hs : checkSupp C B mc Bi mci s = true) (hone : mc.one.length ≤ C.n) (mD mE : Mults)
+    (hmD : checkMults s mD = true) (hmE : checkMults s mE = true)
+    (D E : Divisor C) (hD : ⇑D = wdivFun C s mD) (hE : ⇑E = wdivFun C s mE) (a : FF C)
+    (ha : PrincipalRel C D E a) :
+    ∃ N₀ : ℕ, ∀ r : SRep, checkSupp C B mc Bi mci (repS s r) = true →
+      precAtLeast (repS s r) N₀ = true → ∃ pc : PCert, checkPrin C B mc Bi mci (repS s r) mD mE pc = true := by
+  exact _root_.Risch.G5.checkPrin_complete B mc Bi mci s hs hone mD mE hmD hmE D E hD hE a ha
+
+example : type_of% @checkPrin_complete = type_of% @_root_.Risch.G5.checkPrin_complete := rfl
+#same_binders checkPrin_complete _root_.Risch.G5.checkPrin_complete
+
+-- checkTor5_complete (C4-S2): text of ADR 0038 amendment C, Appendix A (draft v3)
+theorem checkTor5_complete (inp : TorInput5) [Fact (Irreducible inp.C.toPolyK)]
+    (hs : checkSupp inp.C inp.B inp.mc inp.Bi inp.mci inp.s = true)
+    (hone : inp.mc.one.length ≤ inp.C.n) (hD : checkMults inp.s inp.D = true) (m : ℕ) (hm : 1 ≤ m) (E : Divisor inp.C) (a : FF inp.C)
+    (hE : ⇑E = fun P => (m : ℤ) * wdivFun inp.C inp.s inp.D P) (ha : PrincipalRel inp.C E 0 a) :
+    ∃ t : TCert5, t.m = m ∧ checkTor5 inp t = true := by
+  exact _root_.Risch.G5.checkTor5_complete inp hs hone hD m hm E a hE ha
+
+example : type_of% @checkTor5_complete = type_of% @_root_.Risch.G5.checkTor5_complete := rfl
+#same_binders checkTor5_complete _root_.Risch.G5.checkTor5_complete
 
 section Meaning
 
