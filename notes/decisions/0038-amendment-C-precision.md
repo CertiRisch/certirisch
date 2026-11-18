@@ -7,6 +7,15 @@ statements C0-S1–S3, C4-S1, C4-S2 and the amended texts of G5-S1 and P4. **C5-
 with the degree-0 hypothesis (v2), recorded as the target, not built in milestone 1. Review:
 `notes/reviews/2026-11-18-adr38C.md` (draft v1, `92205d1f`). Build: milestone 1 under C-T1/C-T2.
 
+**Build stopped at C-T3 (2026-11-18), before this amendment's merge.** C4-S1 and C4-S2 are false as
+signed off: `checkMax` reads `mc.one` only through `lget` (so a `MaxCert` whose `one` has a trailing
+entry still passes `checkMax` and `checkSupp`), but `checkPrin`'s product conjunct `leqN` requires
+`(lscale (δ·δ′) mc.one).length ≤ n`, which then fails for every certificate. Instance
+(`~/scratch/adr38c/v2/OneLen.lean`): `MC_e31` with `one := MC_e31.one ++ [0]`: `checkMax` and
+`checkSupp` pass, `checkTor5 iE6 ⟨18, [], PC_h3, default⟩` is refused (accepted with `MC_e31`).
+C5-S1 inherits it. Built so far (branch `g5c-m1`): C0-D1/C4-D1, the amended G5-D6, C0-S1–S3,
+`checkSupp_of_repOld`, G5-S1–S7 and P4 re-proved; the lead's decision on the fix is pending.
+
 **Branch:** `adr38-amendC` (`~/scratch/wt-adr38c`). **Scratch:** `~/scratch/adr38c/` (`Draft.lean`,
 `Tests.lean`, `Data48.lean`, `Data96.lean`, `assemble.sh`, `mutants.json`, logs).
 **Scoping report:** `~/scratch/g5c-scope/REPORT.md` (2026-11-18).
