@@ -1140,6 +1140,18 @@ on every input) as a run-level negative control: v1 answered `notElementary` on 
 (`unknown`), never `no`. Two forgeries join it (a root sum with `R = 0`: an internal error; forged
 logs: still a checked `integral`). So P1 is excluded by the run, not by `Sound`.
 
+**The lead's decisions on v2's two points (2026-11-18):**
+
+> Decisions: (1) accepted: P1 is excluded by the run (checkOkK), which
+> is the H-1 fix's purpose; keep its run-level control as permanent.
+> (2) accepted: XP2 listed as a survivor until M1, re-run there and
+> caught by logStageK_ofQ. The targeted re-review is starting.
+
+1. **P1** is excluded by the run (`checkOkK`), not by `Sound`; its run-level controls in Appendix D
+   (P1, P1r, P1l) are permanent.
+2. **XP2** stays a listed survivor until M1. **M1 debt:** re-run the mutation spec there; XP2 must
+   be caught by M1's proof of `logStageK_ofQ`.
+
 **Size.** Part 2's draft is 815 lines (v1 525) and its tests 235 (v1 120); the growth is the goals
 and controls the review asked for, not build work.
 
