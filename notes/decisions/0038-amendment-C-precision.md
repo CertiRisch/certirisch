@@ -1,11 +1,34 @@
 # ADR 0038 amendment C: G5c's first milestone (place replacement, `checkPrin` complete at sufficient precision)
 
-**Status:** draft v1 (2026-11-18, `92205d1f`), under review; the lead's decisions on its open questions recorded (no change to the draft). Nothing is built. The changed
-definitions (G5-D6) and statements (G5-S1, P4) need sign-off before any build (ADR 0038 T1, T10).
+**Status:** draft v2 (2026-11-18). **Milestone 1 signed off by the lead (2026-11-18):** the
+definitions C0-D1 (`SRep`, `repFibre`, `repS`), the amended G5-D6 (`KCert5`, `TCert5`, `checkK5`,
+`checkTor5`, `discRank5`, with the cheaper conjunct `checkRepOld`) and C4-D1 (`precAtLeast`); the
+statements C0-S1–S3, C4-S1, C4-S2 and the amended texts of G5-S1 and P4. **C5-S1 is G5c's target**,
+with the degree-0 hypothesis (v2), recorded as the target, not built in milestone 1. Review:
+`notes/reviews/2026-11-18-adr38C.md` (draft v1, `92205d1f`). Build: milestone 1 under C-T1/C-T2.
 
 **Branch:** `adr38-amendC` (`~/scratch/wt-adr38c`). **Scratch:** `~/scratch/adr38c/` (`Draft.lean`,
 `Tests.lean`, `Data48.lean`, `Data96.lean`, `assemble.sh`, `mutants.json`, logs).
 **Scoping report:** `~/scratch/g5c-scope/REPORT.md` (2026-11-18).
+
+## Draft v2: the review's findings and the sign-off (2026-11-18)
+
+The lead's decision on the review is quoted in the review note. What v2 changed:
+
+- **H-1** (C5-S1 false for `deg D ≠ 0`): new C5-D2 `degW` (`Σ_w D(w)·deg μ_w` over the finite and
+  infinite fibres); C5-S1 gains `degW inp.s inp.D = 0`. Control: the reviewer's `RevC.lean` §5
+  (`D = (2, 3)` on `y² = x³ + 1`: every other hypothesis holds), with v2's `degW … == 1` guard.
+- **L-1:** `enumProd` takes a decoder `dec : ℕ → Option (KCert5 ⊕ TCert5)`; C5-S1 assumes
+  `∀ c, ∃ k, dec k = some c`. The tests use a lawful partial decoder; the false toy instance is gone.
+- **L-3:** the conjunct is `checkRepOld` (`checkFibre` of the replaced old fibres only), with the
+  **proved** lemma `checkSupp_of_repOld` (with `checkSupp s′` it gives `checkSupp inp.s`); G5-S3/S4 use
+  it. This supersedes the earlier answer to Open question 2 (below). New genuine forgery F5∞ at
+  infinity.
+- **L-2:** the general per-place precision demand is stated (§The precision demand); the `N ≥ m + 1`
+  summary is qualified as for `D = P − A` in general position.
+- **The three-place control** (q4, weak separators): `RevC.lean` verbatim in the tests (and a
+  permanent `Test/` file at the build).
+- Checklist re-run (`--strict-listings`): §8, §Commands run.
 
 ## The lead's decisions on draft v1's open questions (2026-11-18), verbatim
 
@@ -52,13 +75,15 @@ The rest of G5c (C1–C5) would continue as further amendments or as ADR 0038's 
 ## Summary
 
 - **The problem (ADR 0038 H-1).** `checkPrin` reads orders only within the place witnesses'
-  precision `N` (24 in the test data). A non-torsion certificate needs `N ≥ m + 1`, with `m` about
-  `p^g`; a torsion certificate needs `N` above `ord(D)·max|D(P)|`. `RevPrec` (now
+  precision `N` (24 in the test data). For `D = P − A` in general position a non-torsion
+  certificate needs `N ≥ m + 1`, with `m` about `p^g` (the general per-place demand: §The precision
+  demand, v2); a torsion certificate needs `N` above `ord(D)·max|D(P)|`. `RevPrec` (now
   `Test/Adr38RevPrec.lean`): `24·D` is principal and refused.
 - **C0 (option (a2)).** A certificate may **replace** the place witnesses of any fibre of `inp.s`,
   finite or at infinity (`rep : SRep`). `π` and `sep` are not part of the replacement: they stay
   `inp.s`'s. The checks read everything on `s′ = extS (repS inp.s rep) ext`, and gain the conjunct
-  `checkSupp … inp.s`. The meaning (G5-D8) is unchanged and reads `inp.s`.
+  `checkRepOld` (v2, review L-3): `checkFibre` of the old fibres the replacement touches, which with
+  `checkSupp s′` gives `checkSupp inp.s` (`checkSupp_of_repOld`, proved). The meaning (G5-D8) is unchanged and reads `inp.s`.
 - **Why that is sound (C0-S1, C0-S2).** Re-running `checkFibre` with the old separators forces
   each new witness to name the old place at its index (the least moved index meets a separator
   that vanishes at the old place and is a unit at the new one). So `wdivFun` is the same on
@@ -88,12 +113,14 @@ The rest of G5c (C1–C5) would continue as further amendments or as ADR 0038's 
 |---|---|---|---|
 | C0-D1 | `SRep`, `repFibre`, `repS` | a replacement: per finite fibre (by index) and for the fibre at infinity, `none` or the new witnesses in order; `repFibre` keeps `π` and `sep`; entries past the last fibre are ignored | new (certificate language) |
 | G5-D6 | `KCert5`, `TCert5` | a last field `rep : SRep` | amended |
-| G5-D6 | `checkK5`, `checkTor5` | `s′ = extS (repS inp.s c.rep) c.ext`; new first conjunct `checkSupp inp.C inp.B inp.mc inp.Bi inp.mci inp.s` | amended |
+| G5-D6 | `checkRepOld` | `checkFibre` of each old finite fibre that `rep` replaces (over `B`) and of the old fibre at infinity if replaced (over `Bi`) (v2, review L-3) | new |
+| G5-D6 | `checkK5`, `checkTor5` | `s′ = extS (repS inp.s c.rep) c.ext`; new first conjunct `checkRepOld inp.C inp.B inp.Bi inp.s c.rep` (v1: `checkSupp … inp.s`) | amended |
 | G5-D6 | `discRank5` | `s′` as above (no new conjunct: G5-S1 needs only `s′` checked) | amended |
 | — | `baseW` | `s′` as above | proof side (not signed off) |
 | G5-D7, G5-D8 | `Bounds5` … `rischG5`, `G5Result.Holds` | text unchanged (restated in the draft because their types changed) | — |
 | C4-D1 | `precAtLeast` | every place witness of `s`, finite and at infinity, has `≥ N₀` coefficients of `y` (`Bool`) | new (statements) |
-| C5-D1 | `enumProd` | the enumeration producer: at prime `p`, the first certificate with code `< K` (any `Encodable` encoding) whose check passes, a non-torsion one only with `c.p = p` | new (C5-S1's producer) |
+| C5-D1 | `enumProd` | the enumeration producer over a decoder `dec : ℕ → Option (KCert5 ⊕ TCert5)` (v2, review L-1): at prime `p`, the first `dec k`, `k < K`, whose check passes, a non-torsion one only with `c.p = p` | new (C5-S1's producer; target) |
+| C5-D2 | `degW` | `degE s D + Σ_{w at ∞} D(w)·deg μ_w`: the degree of the witnessed divisor over the finite and infinite fibres (v2, review H-1) | new (C5-S1's hypothesis; target) |
 
 **Differences from the scoping report** (§4.1):
 - **`rep` covers the fibre at infinity too.** The scoping proposed finite fibres only, since
@@ -103,9 +130,11 @@ The rest of G5c (C1–C5) would continue as further amendments or as ADR 0038's 
   identification lemma covers it (C0-S1 is stated for any curve with `checkMaxAt`, so it serves
   `C.atInf`). In scope (`gcd(n, deg f) = 1`) the fibre at infinity has one place, so the
   identification there is trivial.
-- **The conjunct is `checkSupp inp.s` as approved.** A cheaper equivalent exists (`checkFibre` on
-  the replaced old fibres only; `checkMax`, `checkMaxAt` and distinct `π` are already in `s′`'s
-  `checkSupp`). It would halve the extra kernel work for S8 (Open question 2).
+- **The conjunct (v2, lead on review L-3): `checkRepOld`**, the cheaper equivalent of
+  `checkSupp inp.s`: `checkMax`, `checkMaxAt`, the untouched fibres and the distinct `π` are
+  already in `s′`'s `checkSupp`. `checkSupp_of_repOld` (proved in the draft) gives
+  `checkSupp inp.s` from it and `checkSupp (extS (repS inp.s r) ext)`. With `rep := default` it
+  reads nothing, so G5-S8/S9's kernel work is unchanged.
 
 ## Statements for sign-off (Appendix A)
 
@@ -130,7 +159,8 @@ nothing else changes):
 | C0-S3 | `exists_rep` | `checkSupp s` ⇒ for every `N₀` some `r` with `checkSupp (repS s r)` and `precAtLeast (repS s r) N₀` | 1 |
 | C4-S1 | `checkPrin_complete` | `checkSupp s`, shapes, `D = E + (a)` on `s` ⇒ `∃ N₀, ∀ r`, `checkSupp (repS s r)` and `precAtLeast (repS s r) N₀` ⇒ `∃ pc, checkPrin … (repS s r) mD mE pc` | 1 |
 | C4-S2 | `checkTor5_complete` | `checkSupp inp.s`, `checkMults inp.s inp.D`, `m ≥ 1`, `m·D = (a)` ⇒ `∃ t, t.m = m ∧ checkTor5 inp t` | 1 |
-| C5-S1 | `rischG5_total_enum` | for every `Encodable` encoding: in scope, `checkSupp inp.s`, `checkMults`, a rational affine non-branch base point `(x_A, y_A)` with `nonWeier5` ⇒ `∃ K b`, `rischG5 (enumProd K) inp b` is not a refusal | later (C1–C5) |
+| — | `checkSupp_of_repOld` | `checkRepOld … s r`, `checkSupp (extS (repS s r) ext)` ⇒ `checkSupp s` (**proved** in the draft; v2, review L-3) | 1 |
+| C5-S1 | `rischG5_total_enum` | for every decoder `dec` with `∀ c, ∃ k, dec k = some c` (v2, L-1): in scope, `checkSupp inp.s`, `checkMults`, **`degW inp.s inp.D = 0`** (v2, H-1), a rational affine non-branch base point `(x_A, y_A)` with `nonWeier5` ⇒ `∃ K b`, `rischG5 (enumProd dec K) inp b` is not a refusal | target (later milestones) |
 
 **Why C4-S1 is not vacuous.** `∃ N₀, ∀ r, (…N₀…) → …` would be trivially true if no `r` met the
 precision hypothesis for large `N₀`. C0-S3 says such `r` exist for every `N₀`, so C4-S1 with C0-S3
@@ -165,18 +195,41 @@ gives `∃ r pc, checkPrin … (repS s r) …` (C4-S2's proof).
 - **C4-S2.** C0-S3 and C4-S1 on `s = inp.s` with `ext = []`; G5-S4's padding lemma backwards;
   `wdivFun_repS` to move the relation to `repS inp.s r`.
 - **G5-S1–S7 on the amendment.** `kprime5` and `lemmaS5` hold for every checked `s′`, so only the
-  text changes; G5-S3/S4 add `wdivFun_repS` between `prin_sound` on `s′` and the meaning on
-  `inp.s` (using the new conjunct); S2, S5–S7 are unchanged in substance.
+  text changes; G5-S3/S4 get `checkSupp inp.s` from the new conjunct and `checkPrin`'s
+  `checkSupp s′` by `checkSupp_of_repOld` (v2), then add `wdivFun_repS` between `prin_sound` on
+  `s′` and the meaning on `inp.s`; S2, S5–S7 are unchanged in substance.
 - **C5-S1** (later milestones): ADR 0038 §Completeness's C1–C4 at a prime past T20′'s bound, with
   `rep` for precision and for `p`-integral presentations of places of `E` already in `inp.s`
   (L-2), `ext` for `E`'s other fibres and for the base point (L-1), and the certificate's code as
   `K`. The torsion case is C4-S2.
 
+## The precision demand (v2, review L-2)
+
+`checkPrin` reads `ord_w(a)` at each listed place `w` from the witness's first `N_w` coefficients.
+With `PCert`'s denominator `δ_a = Π π^{aexp_π}` and `oD_w` the order of `δ`'s other factor at `w`
+(the scoping's §1, checked by the reviewer against `finBand`/`ordFin`), `ordFin` returns the true
+order exactly when
+
+- `ord⁺_w(a) + oD_w + e_w·aexp_π < N_w` (the numerator's order is read), and
+- `oD_w + e_w·(aexp_π + 1) ≤ N_w` (the band fits),
+
+and at an infinite place `ordInf` returns it when `ord_∞(a) + e·S < N` (`S` from `infCoords`,
+independent of the witness, but with `infCoords`'s constant; ADR 0038's notes). C4-S1's `N₀` is
+the maximum of these over the listed places for the canonical certificate.
+
+**For `D = P − A` in general position** (`P`, `A` and `E`'s places in distinct fibres, `E(A) = 0`,
+`oD = 0`) this gives `N ≥ m + 1` at `P` and `N ≥ m − d + 1` at `A` and its sisters: sharp
+(the reviewer's `RevC.lean` §3: `24·D` passes with every finite fibre at `N = 25` and fails with
+either left at 24). Otherwise it can be larger: with `E ∋ A` the pole at `A` is `m − d + E(A)`; with
+`P` in `A`'s fibre, `P`'s demand is at least `2m − d + 1`. Nothing depends on the simple form: C4-S1
+is `∃ N₀`.
+
 ## The enumeration producer and the practical one (L-1)
 
 - **What is stated.** C5-S1 is totality for `enumProd`, a fixed computable producer that tries
-  every certificate code below `K` and keeps the first that passes. It holds for every encoding, so
-  it does not depend on a choice of `Encodable` instance. It gives "the run is total for some fixed
+  every certificate code below `K` and keeps the first that passes. It holds for every surjective
+  decoder (v2, review L-1), so for `Encodable.decode` of every instance and for any fixed decoder.
+  It gives "the run is total for some fixed
   producer", which the `∃ prod` form withdrawn in ADR 0038 v2 did not.
 - **What is not stated.** `enumProd` is impractical (codes of certificates with hundreds of digits).
   **A practical producer, and `ImplDecides` for it, are a separate open problem**, outside G5c: it
@@ -184,20 +237,25 @@ gives `∃ r pc, checkPrin … (repS s r) …` (C4-S2's proof).
   in the hundreds), `X = red_A(m·D)` and `a` over `ℚ`, and the witnesses at `N ≈ m + 2`. It can be
   tested against the checker (every answer it gives is checked), but its completeness is not
   claimed.
-- **Non-vacuity debt of C5-S1.** It is stated for every `[Encodable (KCert5 ⊕ TCert5)]`; an
-  instance must be constructed at C5 (the types are built from `ℕ`, `ℤ`, `ℚ`, lists and CompPoly's
-  `CPolynomial ℚ`), else the statement is vacuous. The tests use a toy instance (with
-  `encodek := sorry`, test-only) to run `enumProd`.
+- **Non-vacuity debt of C5-S1.** One surjective decoder must be constructed at C5 (the types are
+  built from `ℕ`, `ℤ`, `ℚ`, lists and CompPoly's `CPolynomial ℚ`), else the statement is vacuous.
+  The tests run `enumProd` on a lawful partial decoder (`toyDec k = toyCodes[k]?`; v2: v1's toy
+  instance was false, review L-1).
+- **Degree 0 (v2, review H-1).** A `D` of nonzero degree has no certificate (principal divisors
+  have degree 0, and `deg X = 0`), so C5-S1 assumes `degW inp.s inp.D = 0`. ADR 0035's cited `D` (a
+  residue divisor) has degree 0.
 
 ## Statement-level controls
 
 | statement | hypothesis | control |
 |---|---|---|
-| G5-S3, G5-S4 (on the amendment) | the new conjunct `checkSupp inp.s` | **machine-checked, genuinely false** (forgery F5): `inp.s`'s witness of `(0, 1)` on `y² = x³ + 1` has a wrong Hensel root, so it names no place and `wdivFun inp.s D` drops `(0, 1)`; the replacement supplies the true witness. `checkPrin` on `s′` passes with `3·D = div(a)`; the claim on `inp.s` would be "`3·(0, −1)` principal", false (degree 3). Refused only by the new conjunct (guards; mutants K1, T1). The same for `checkK5` on `C_g5f` (`A`'s witness broken): `discRank5` and `checkPrin` pass, only the conjunct refuses |
+| G5-S3, G5-S4 (on the amendment) | the new conjunct `checkRepOld` (v1: `checkSupp inp.s`) | **machine-checked, genuinely false** (forgery F5): `inp.s`'s witness of `(0, 1)` on `y² = x³ + 1` has a wrong Hensel root, so it names no place and `wdivFun inp.s D` drops `(0, 1)`; the replacement supplies the true witness. `checkPrin` on `s′` passes with `3·D = div(a)`; the claim on `inp.s` would be "`3·(0, −1)` principal", false (degree 3). Refused only by the new conjunct (guards; mutants K1, T1). The same for `checkK5` on `C_g5f` (`A`'s witness broken): `discRank5` and `checkPrin` pass, only the conjunct refuses |
 | C0-S1 | the old `sep` in the new fibre | the swap forgery: both witnesses of the fibre over `x` pass `checkPlace` and, with a fresh separator for the swapped order, `checkFibre` (guard); with the old separator it fails. On `iE3` the swap would present `−D`, certified by `a⁻¹` (guard: refused) |
 | C0-S1 | `checkFibre` on the old fibre | as F5 (a broken old witness): argued at statement level by F5 |
 | C4-S1 | `precAtLeast … N₀` | `RevPrec`: `24·D` principal and refused at `N = 24`; certified at `N = 48`; `48·D` refused at 48, certified at 96 (guards) |
 | C4-S2 | `m ≥ 1` | `m = 0` refused (guard): `0·D = 0` is principal for every `D`, so without it C4-S2 would ask for a certificate the check refuses |
+| G5-S3, G5-S4 | `checkRepOld` at infinity (v2) | **machine-checked, genuinely false** (F5∞): `D = (0, 1) − ∞` on `y² = x³ + 1`, `3·D = div(y − 1)`; `inp.s`'s witness at infinity has a wrong `z0` and the replacement supplies it. `checkPrin` on `s′` passes; the claim on `inp.s` would be "`3·(0, 1)` principal" (degree 3, false). Refused only by the conjunct (guards; mutant O2) |
+| C5-S1 | `degW inp.s inp.D = 0` (v2) | the reviewer's `RevC.lean` §5: `D = (2, 3)` on `y² = x³ + 1` meets every other hypothesis (guarded) and has no certificate; `degW = 1` (guard) |
 | C5-S1 | the base point (`nonWeier5`) | ADR 0038 §Completeness: at a Weierstrass `A` some classes are uncertifiable at every prime (the genus-4 case of review M-3, `red(31(P − A))`); argued, as there |
 
 ## Pre-sign-off checklist (CLAUDE.md)
@@ -206,11 +264,11 @@ gives `∃ r pc, checkPrin … (repS s r) …` (C4-S2's proof).
 
 | input | of | kind |
 |---|---|---|
-| `C`, `B`, `mc`, `Bi`, `mci`, `s`, `D` | `checkK5`, `checkTor5` | as ADR 0038 (base certificate passed through; `D` computed by ADR 0035's run); **`inp.s` is now checked by its own conjunct** |
+| `C`, `B`, `mc`, `Bi`, `mci`, `s`, `D` | `checkK5`, `checkTor5` | as ADR 0038 (base certificate passed through; `D` computed by ADR 0035's run); **`inp.s` is now checked**: its replaced fibres by `checkRepOld`, the rest inside `checkSupp s′` |
 | `rep` | `KCert5`, `TCert5` | **witness**: place witnesses only. `π` and `sep` are not in it; they are read from `inp.s` |
 | `s′ = extS (repS inp.s rep) ext` | — | **computed** by the checker |
 | `p`, `m`, `ext`, `A`, `E`, `pc`, `gw`, `L` | as ADR 0038 | witnesses |
-| `K`, the encoding | `enumProd` | producer parameters (untrusted; the run checks every answer) |
+| `K`, `dec` | `enumProd` | producer parameters (untrusted; the run checks every answer) |
 
 No sub-problem is cited. The meaning reads `inp.s`, never `s′`.
 
@@ -227,7 +285,11 @@ No sub-problem is cited. The meaning reads `inp.s`, never `s′`.
 | `D = 0`, `a = 1`, on the replaced support | certified (`0` is principal); `a = 1` for `D ≠ 0` refused | guards |
 | the wrong multiple at high precision (`PC_h3` for `24·D`, `PC_e3` for `3·D` of an order-6 `D`) | refused | guards |
 | `precAtLeast` on an empty support, `N₀ = 0` | true | guard (empty support) |
-| a broken `inp.s` | refused by the new conjunct | guards (F5) |
+| a broken `inp.s` in a replaced fibre (finite F5, infinity F5∞) | refused by `checkRepOld` alone | guards |
+| a broken `inp.s` in an untouched fibre (F6, v2) | refused by `checkSupp s′` (`checkRepOld` passes) | guards |
+| `checkRepOld` with the empty replacement | reads nothing (passes on a broken support) | guard |
+| `degW` of `D` with a component at infinity; on the replaced support | counts it (`deg μ = 1`); unchanged | guards |
+| a `D` of degree 1 (C5-S1's hypotheses otherwise) | excluded by `degW = 0` | `RevC.lean` §5 and v2's guard |
 | characteristic `p`, the zero derivation | not applicable (no derivation; `p` only in the unchanged checks) | — |
 | `D` outside the call-site shape | statements hold for any `D` | tests use hand-made `D` |
 
@@ -254,10 +316,10 @@ build; none involves a new signed-off definition.
 ### 6. Stand-ins
 
 - `D` hand-supplied (as ADR 0038).
-- **The toy `Encodable` instance** in the tests (`encodek := sorry`) stands in for C5's instance; it
-  only runs `enumProd`. No statement uses it.
+- **The toy decoder** `toyDec` (lawful, partial; v2) only runs `enumProd`. No statement uses it.
 - The `N = 48` witnesses come from ADR 0029's producer (`NYS = 48`); the `N = 96` ones from the
-  scoping's `genw.py`. No G5c producer exists (F-4).
+  scoping's `genw.py`; the `N = 25` ones and the q4 curve from the reviewer's copy of the producer
+  (`~/scratch/review-adr38C/`). No G5c producer exists (F-4).
 
 ### 7. Failure-site table
 
@@ -266,12 +328,12 @@ build; none involves a new signed-off definition.
 | a replacement witness names another place of the fibre (a swap) | `rep_placeIs` |
 | a replacement witness names a place of another fibre, or none | `rep_placeIs`, `wdivFun_repS` |
 | the divisor on `s′` differs from the one the meaning reads on `inp.s` | `wdivFun_repS`, `checkTor5_sound`, `checkK5_sound` |
-| `inp.s`'s own witnesses unchecked (they name no place) | `checkK5_sound`, `checkTor5_sound` (the new conjunct) |
+| `inp.s`'s own witnesses unchecked (they name no place) | `checkSupp_of_repOld`, `checkK5_sound`, `checkTor5_sound` (the new conjunct) |
 | `checkPrin` refuses a principal relation at every precision | `checkPrin_complete`, `exists_rep` |
 | no witnesses long enough exist (C4-S1 vacuous) | `exists_rep` |
 | a torsion `D` with no certificate | `checkTor5_complete` |
 | Theorem K′ on a replaced support | `kprime5`, `lemmaS5` |
-| the run stuck on a non-torsion `D` with a good base point | `rischG5_total_enum` (later milestone) |
+| the run stuck on a non-torsion `D` of degree 0 with a good base point | `rischG5_total_enum` (target, later milestone) |
 
 `check_failure_sites.py` output: §Commands run.
 
@@ -320,10 +382,9 @@ None claimed (as ADR 0038 item 9).
 ### 10. Non-vacuity
 
 - G5-S8/S9 are restated on the amended definitions; their kernel proofs must be re-run (the
-  certificates gain `rep := default`; `checkK5` and `checkTor5` now evaluate `checkSupp inp.s` too,
-  stop trigger C-T2).
+  certificates gain `rep := default`; with it `checkRepOld` reads nothing; stop trigger C-T2).
 - C4-S1's hypothesis: C0-S3 (above).
-- C5-S1's instance argument: an `Encodable` instance at C5 (above).
+- C5-S1's decoder: one surjective decoder at C5 (above).
 
 ### 11. Routing conservativity
 
@@ -338,6 +399,8 @@ No routing change.
 | wrong count (F3) | witnesses all checked; only the count differs |
 | a finite witness at infinity (F4) | a checked witness of `C` |
 | broken `inp.s` (F5) | every other conjunct passes (guarded: `checkSupp (repS …)`, `checkPrin` on `s′`, `discRank5`) |
+| broken witness at infinity (F5∞, v2) | `checkPrin` on `s′` passes (guarded), and the `D` is honest torsion on the unbroken support |
+| q4 (the review's three-place fibre, weak separators) | of 64 ordered triples of checked witnesses exactly the old order and its re-presentation pass; the swap passes with fresh separators (`RevC.lean` §1) |
 | `48·D` at `N = 48` | the same certificate passes at `N = 96` |
 
 ### 13. `ImplSound` and `ImplDecides`
@@ -374,23 +437,23 @@ Composition rows doubled (ADR 0034 §6.1; ADR 0038's calibration).
 | **total** | | **2,200–5,150** | **3,450–7,800** |
 
 **Remaining G5c after milestone 1** (planning, from the scoping §6): C1 1,500–3,000, C2
-5,000–10,000, C3 1,000–2,000, C4 1,200–2,400, C5 2,000–4,000, plus C5's `Encodable` instance
+5,000–10,000, C3 1,000–2,000, C4 1,200–2,400, C5 2,000–4,000, plus C5's surjective decoder
 (100–300): **10,800–21,700**. The practical producer is not included.
 
 ## Stop triggers (milestone 1)
 
 ADR 0038's T1–T10 apply. In addition:
 - **C-T1:** C0-S3 needs more than 2,000 lines, or a change to ADR 0029's `checkPlace`.
-- **C-T2:** G5-S8's kernel proof (now evaluating `checkSupp inp.s` as well) exceeds 300 s or the
+- **C-T2:** G5-S8's kernel proof (on the amended `checkK5`) exceeds 300 s or the
   parallel memory cap. **Handling (lead, 2026-11-18):** split it into separate kernel declarations,
   as for S8 in ADR 0038 (its pieces in `Test/Kernel/G5NonVacK.lean`), not by weakening the check;
   stop and report only if the split pieces still exceed the limits.
 - **C-T3:** any milestone-1 statement needs a hypothesis not listed here.
 - **C-T4:** the milestone exceeds 1.5× its upper estimate (cumulative; T7's rule).
-- **C-T5 (lead, 2026-11-18; for C5, not milestone 1):** C5-S1 is proved for every encoding. If
-  that proof is disproportionate (beyond the totality argument for a fixed encoding: an
-  encoding-independence argument costing more than C5's own estimate, 2,000–4,000), stop and
-  propose falling back to one fixed encoding named in the statement.
+- **C-T5 (lead, 2026-11-18; for C5, not milestone 1):** C5-S1 is proved for every surjective
+  decoder (v2's form of "every encoding"). If that proof is disproportionate (beyond the totality
+  argument for a fixed decoder, costing more than C5's own estimate, 2,000–4,000), stop and propose
+  falling back to one fixed decoder named in the statement.
 
 ## Open questions for the lead
 
@@ -398,9 +461,10 @@ ADR 0038's T1–T10 apply. In addition:
    witness at infinity.
 2. ~~**The conjunct:** `checkSupp inp.s`, or the cheaper check of the replaced old fibres?~~
    **Answered:** the full `checkSupp inp.s` conjunct (claims are read on `inp.s`); G5-S8's kernel
-   time by split kernel declarations (C-T2).
+   time by split kernel declarations (C-T2). **Superseded in v2** (lead, on review L-3): the cheaper
+   conjunct `checkRepOld`, with the proved `checkSupp_of_repOld` giving `checkSupp inp.s`.
 3. ~~**C5-S1's form:** every encoding, or one fixed instance?~~ **Answered:** every encoding, with
-   stop trigger C-T5 for the fallback.
+   stop trigger C-T5 for the fallback. v2 (review L-1): stated over every surjective decoder.
 
 ## Commands run (2026-11-18)
 
