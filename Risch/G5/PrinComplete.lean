@@ -53,4 +53,333 @@ lemma lget_eq_of_vecL_eq (hmax : checkMaxAt C B mc = true) {u v : List PQ}
 
 end Coords
 
+section Clear
+
+variable {C : Curve} [Fact (Irreducible C.toPolyK)]
+
+local notation "ιA" => algebraMap (Polynomial ℚ) (FF C)
+
+lemma val_poly_le_one (v : HeightOneSpectrum (OC C)) (p : Polynomial ℚ) :
+    v.valuation (FF C) (ιA p) ≤ 1 := by
+  rw [show ιA p = algebraMap (OC C) (FF C) (algebraMap (Polynomial ℚ) (OC C) p) from rfl,
+    HeightOneSpectrum.valuation_of_algebraMap]
+  exact v.intValuation_le_one _
+
+/-- `Π π^K` has valuation `≤ exp(−K)` at a place over one of its fibres. -/
+lemma val_piPow_le (fins : List FibreW) (K k : ℕ) (hk : k < fins.length) (v : HeightOneSpectrum (OC C))
+    (hmem : algebraMap (Polynomial ℚ) (OC C) (CPolynomial.toPoly fins[k].π) ∈ v.asIdeal) :
+    v.valuation (FF C) (ιA (CPolynomial.toPoly (piPow (fins.map (·.π)) (List.replicate fins.length K)))) ≤
+      WithZero.exp (-(K : ℤ)) := by
+  have hdvd := pi_pow_dvd_piPow fins (List.replicate fins.length K) k hk (by simpa using hk)
+  simp only [List.getElem_replicate] at hdvd
+  obtain ⟨q, hq⟩ := hdvd
+  rw [hq, map_mul, Valuation.map_mul, map_pow, Valuation.map_pow]
+  have h1 : v.valuation (FF C) (ιA (CPolynomial.toPoly fins[k].π)) ≤ WithZero.exp (-1) := by
+    rw [show ιA (CPolynomial.toPoly fins[k].π) = algebraMap (OC C) (FF C)
+      (algebraMap (Polynomial ℚ) (OC C) (CPolynomial.toPoly fins[k].π)) from rfl,
+      HeightOneSpectrum.valuation_of_algebraMap]
+    exact le_exp_neg_one_of_lt_one ((v.intValuation_lt_one_iff_mem _).2 hmem)
+  calc v.valuation (FF C) (ιA (CPolynomial.toPoly fins[k].π)) ^ K * v.valuation (FF C) (ιA q)
+      ≤ WithZero.exp (-1) ^ K * 1 := mul_le_mul' (pow_le_pow_left₀ zero_le h1 K) (val_poly_le_one v q)
+    _ = WithZero.exp (-(K : ℤ)) := by rw [mul_one, ← WithZero.exp_nsmul]; congr 1; simp
+
+/-- The witness of a listed finite place names a place over its fibre's `π`. -/
+lemma listed_of_wdivFun_ne {B : OrderBasis} {mc : MaxCert} {Bi : OrderBasis} {mci : MaxCert}
+    {s : WSupp} (hs : checkSupp C B mc Bi mci s = true) {m : Mults} (v : HeightOneSpectrum (OC C))
+    (h : wdivFun C s m (.inl v) ≠ 0) :
+    ∃ k, ∃ hk : k < s.fins.length, algebraMap (Polynomial ℚ) (OC C) (CPolynomial.toPoly s.fins[k].π) ∈ v.asIdeal := by
+  by_contra hno
+  apply h
+  refine wdivFun_inl_zero C v fun fw hfw w hw hP => hno ?_
+  obtain ⟨k, hk, rfl⟩ := List.getElem_of_mem hfw
+  obtain ⟨-, -, hf, -, -, -⟩ := checkSupp_spec C hs
+  exact ⟨k, hk, pi_mem_of_placeIs ((checkFibre_spec (hf _ hfw)).1 w hw) hP⟩
+
+/-- **Clearing the poles:** for `D = E + (a)` on a checked support, some `K` makes `Π π^K · a` and
+`Π π^K · a⁻¹` integral. -/
+lemma exists_clear {B : OrderBasis} {mc : MaxCert} {Bi : OrderBasis} {mci : MaxCert}
+    {s : WSupp} (hs : checkSupp C B mc Bi mci s = true) (mD mE : Mults)
+    (D E : Divisor C) (hD : ⇑D = wdivFun C s mD) (hE : ⇑E = wdivFun C s mE) (a : FF C)
+    (ha : PrincipalRel C D E a) :
+    ∃ K : ℕ, ιA (CPolynomial.toPoly (piPow (s.fins.map (·.π)) (List.replicate s.fins.length K))) * a ∈
+        integralClosure (Polynomial ℚ) (FF C) ∧
+      ιA (CPolynomial.toPoly (piPow (s.fins.map (·.π)) (List.replicate s.fins.length K))) * a⁻¹ ∈
+        integralClosure (Polynomial ℚ) (FF C) := by
+  classical
+  set K := (D.support ∪ E.support).sup fun p => (D p - E p).natAbs with hK
+  have hbound : ∀ p, (D p - E p).natAbs ≤ K := fun p => by
+    by_cases hp : p ∈ D.support ∪ E.support
+    · exact Finset.le_sup (f := fun p => (D p - E p).natAbs) hp
+    · simp only [Finset.mem_union, Finsupp.mem_support_iff, not_or, not_not] at hp
+      rw [hp.1, hp.2]; simp
+  set δ := ιA (CPolynomial.toPoly (piPow (s.fins.map (·.π)) (List.replicate s.fins.length K)))
+  have hval : ∀ v : HeightOneSpectrum (OC C), v.valuation (FF C) a = WithZero.exp (E (.inl v) - D (.inl v)) :=
+    fun v => ha.2 (.inl v)
+  -- the bound at one place, for `t = E − D` (for `a`) or `D − E` (for `a⁻¹`)
+  have key : ∀ (v : HeightOneSpectrum (OC C)) (t : ℤ), t.natAbs ≤ K →
+      (t ≠ 0 → wdivFun C s mD (.inl v) ≠ 0 ∨ wdivFun C s mE (.inl v) ≠ 0) →
+      v.valuation (FF C) δ * WithZero.exp t ≤ 1 := by
+    intro v t htK hlist
+    by_cases ht : t ≤ 0
+    · calc v.valuation (FF C) δ * WithZero.exp t ≤ 1 * 1 :=
+            mul_le_mul' (val_poly_le_one v _) (by rw [← WithZero.exp_zero, WithZero.exp_le_exp]; exact ht)
+        _ = 1 := one_mul 1
+    · have hne : t ≠ 0 := by omega
+      obtain ⟨k, hk, hmem⟩ : ∃ k, ∃ hk : k < s.fins.length,
+          algebraMap (Polynomial ℚ) (OC C) (CPolynomial.toPoly s.fins[k].π) ∈ v.asIdeal := by
+        rcases hlist hne with h | h
+        · exact listed_of_wdivFun_ne hs v h
+        · exact listed_of_wdivFun_ne hs v h
+      calc v.valuation (FF C) δ * WithZero.exp t ≤ WithZero.exp (-(K : ℤ)) * WithZero.exp t :=
+            mul_le_mul' (val_piPow_le s.fins K k hk v hmem) le_rfl
+        _ ≤ 1 := by rw [← WithZero.exp_add, ← WithZero.exp_zero, WithZero.exp_le_exp]; omega
+  have hlistD : ∀ v : HeightOneSpectrum (OC C), D (.inl v) - E (.inl v) ≠ 0 →
+      wdivFun C s mD (.inl v) ≠ 0 ∨ wdivFun C s mE (.inl v) ≠ 0 := fun v h => by
+    rw [← hD, ← hE]; by_contra hc; push Not at hc; apply h; rw [hc.1, hc.2]; simp
+  refine ⟨K, ?_, ?_⟩
+  · obtain ⟨z, hz⟩ := HeightOneSpectrum.mem_integers_of_valuation_le_one (FF C) (δ * a) fun v => by
+      rw [Valuation.map_mul, hval v]
+      exact key v _ (by rw [← Int.natAbs_neg]; simpa using hbound (.inl v))
+        (fun h => hlistD v (by omega))
+    rw [← hz]; exact z.2
+  · obtain ⟨z, hz⟩ := HeightOneSpectrum.mem_integers_of_valuation_le_one (FF C) (δ * a⁻¹) fun v => by
+      rw [Valuation.map_mul, Valuation.map_inv, hval v, ← WithZero.exp_neg, neg_sub]
+      exact key v _ (hbound (.inl v)) (hlistD v)
+    rw [← hz]; exact z.2
+
+end Clear
+
+section FinRead
+
+/-- A `sord` reading equals the true order when that order lies below both precisions. -/
+lemma sord_eq_of_order {μ : PQ} (hμ : (CPolynomial.toPoly μ).Monic) {L T : ℕ} {s : List PQ}
+    {S : PowerSeries (Kμ μ)} (hS : Approx μ L s S) {o : ℕ} (ho : S.order = o) (hL : o < L) (hT : o < T) :
+    sord μ T s = o := by
+  obtain ⟨h1, h2⟩ := PowerSeries.order_eq_nat.1 ho
+  obtain ⟨hs0, hs1⟩ := sord_spec μ T s
+  rcases lt_trichotomy (sord μ T s) o with hlt | heq | hgt
+  · exfalso
+    apply hs1 (by omega)
+    rw [← ev_nred_eq_zero hμ, ev_nred hμ, hS _ (by omega)]
+    exact h2 _ hlt
+  · exact heq
+  · exfalso
+    apply h1
+    rw [← hS o hL, ← ev_nred hμ, hs0 o hgt, map_zero]
+
+variable {C : Curve} [Fact (Irreducible C.toPolyK)] {B : OrderBasis} {mc : MaxCert}
+  (hmax : checkMaxAt C B mc = true) {w : PlaceW} [Fact (Irreducible (CPolynomial.toPoly w.μ))]
+  (hμm : (CPolynomial.toPoly w.μ).Monic)
+  {ε : FF C →+* LaurentSeries (Kμ w.μ)} (hε : IsExpansion C w (RingEquiv.refl _) ε)
+
+include hmax hμm in
+/-- **`ordFin` returns an order** once the true orders of `ρ(Π den)`, `ρ(δ)`, `σ(z_u)` and the
+ramification `e` fit below the precision. -/
+lemma ordFin_some (δ : PQ) (u : List PQ) {oD oδ oZ : ℕ}
+    (hD : (rhoW w (CPolynomial.toPoly (denExcept B C.n C.n))).order = oD)
+    (hd : (rhoW w (CPolynomial.toPoly δ)).order = oδ)
+    (hz : (sigmaW hε (zOC hmax u)).order = oZ) (hlt : oD + oδ + oZ + w.e < w.ys.length) :
+    ∃ t, ordFin C B δ w u = some t := by
+  set T := max (w.M + 1) (w.ys.length + 1) with hT
+  have hsD : sord w.μ T (sevalQ w.μ T (denExcept B C.n C.n) (w.xs T)) = oD :=
+    sord_eq_of_order hμm (approx_sevalQ hμm le_rfl _ (approx_xs w T)) hD (by omega) (by omega)
+  have hsd : sord w.μ T (sevalQ w.μ T δ (w.xs T)) = oδ :=
+    sord_eq_of_order hμm (approx_sevalQ hμm le_rfl _ (approx_xs w T)) hd (by omega) (by omega)
+  have hnum : (numTrue hmax hε u).order = ((oZ + oD : ℕ) : ℕ∞) := by
+    rw [numTrue, PowerSeries.order_mul, hz]
+    simp only [rhoW] at hD ⊢
+    rw [hD]; push_cast; rfl
+  have hsn : sord w.μ w.ys.length (w.elemSeries C B T u).1 = oZ + oD :=
+    sord_eq_of_order hμm (approx_num hmax hμm hε u) hnum (by omega) (by omega)
+  unfold ordFin finBand
+  refine ⟨_, ite_eq_left_of_eq_true _ _ (eq_true ?_)⟩
+  simp only [Bool.and_eq_true, decide_eq_true_eq]
+  rw [← hT, hsD, hsd, hsn]
+  refine ⟨⟨⟨by omega, by omega⟩, by push_cast; omega⟩, by omega⟩
+
+end FinRead
+
+section Orders
+
+open IsDedekindDomain
+
+variable {C : Curve} [Fact (Irreducible C.toPolyK)] {w : PlaceW} [Fact (Irreducible (CPolynomial.toPoly w.μ))]
+  {ε : FF C →+* LaurentSeries (Kμ w.μ)} (hε : IsExpansion C w (RingEquiv.refl _) ε)
+
+/-- The order at a place of an integral element, as a natural number (presentation-free). -/
+noncomputable def ordV (v : HeightOneSpectrum (OC C)) (a : OC C) : ℕ :=
+  (-(WithZero.log (v.intValuation a))).toNat
+
+include hε in
+/-- The `t`-order of `σ(a)` is `ord_v(a)`, for any witness naming `v`. -/
+lemma order_sigma (v : HeightOneSpectrum (OC C)) (hv : IsPlaceValuation C ε v.asIdeal)
+    (a : OC C) (ha : a ≠ 0) : (sigmaW hε a).order = (ordV v a : ℕ∞) := by
+  have hS : sigmaW hε a ≠ 0 := by
+    intro h0
+    apply ha
+    have h1 := ofPS_sigma ε (rhoW w) (eps_algebraMap hε) a
+    rw [show sigma ε (rhoW w) (eps_algebraMap hε) a = sigmaW hε a from rfl, h0, map_zero] at h1
+    exact Subtype.ext ((map_eq_zero_iff ε ε.injective).1 h1.symm)
+  obtain ⟨o, ho⟩ := ENat.ne_top_iff_exists.1 (PowerSeries.order_finite_iff_ne_zero.2 hS).ne
+  have hot := orderTop_ofPS ho.symm
+  have hεa : ε a.1 = HahnSeries.ofPowerSeries ℤ (Kμ w.μ) (sigmaW hε a) := (ofPS_sigma ε (rhoW w) (eps_algebraMap hε) a).symm
+  have hne : ε a.1 ≠ 0 := by rw [hεa]; exact fun h => hS (HahnSeries.ofPowerSeries_injective (by rw [h, map_zero]))
+  have hord : (ε a.1).order = o := by
+    have := HahnSeries.order_eq_orderTop_of_ne_zero hne
+    rw [hεa] at this ⊢
+    rw [hot] at this
+    exact_mod_cast this
+  rw [← ho, ordV, intValuation_eq v hv (orderTop_nonneg hε) a ha, WithZero.log_exp, hord]
+  simp
+
+end Orders
+
+section Bound
+
+open IsDedekindDomain
+
+variable {C : Curve} [Fact (Irreducible C.toPolyK)] {B : OrderBasis} {mc : MaxCert}
+
+local notation "ιO" => algebraMap (Polynomial ℚ) (OC C)
+
+/-- The ramification `e` of a checked witness is the order of `π` at its place. -/
+lemma e_eq_ordV {π : PQ} {w : PlaceW} [Fact (Irreducible (CPolynomial.toPoly w.μ))]
+    (pc : PlaceCheck C B π w) {ε : FF C →+* LaurentSeries (Kμ w.μ)} (hε : IsExpansion C w (RingEquiv.refl _) ε)
+    (v : HeightOneSpectrum (OC C)) (hv : IsPlaceValuation C ε v.asIdeal) :
+    w.e = ordV v (ιO (CPolynomial.toPoly π)) := by
+  have hπ0 : CPolynomial.toPoly π ≠ 0 := (irreducible_of_checkIrrQZ _ _ _ pc.πIrr).ne_zero
+  have hne : ιO (CPolynomial.toPoly π) ≠ 0 := fun h =>
+    hπ0 (algebraMap_OC_injective C (h.trans (map_zero _).symm))
+  have h1 := order_sigma hε v hv _ hne
+  rw [show sigmaW hε (ιO (CPolynomial.toPoly π)) = rhoW w (CPolynomial.toPoly π) from
+    sigma_algebraMap ε (rhoW w) (eps_algebraMap hε) _] at h1
+  have he : (rhoW w (CPolynomial.toPoly π)).order = (w.e : ℕ∞) := by
+    refine PowerSeries.order_eq_nat.2 ⟨fun h0 => ?_, fun i hi => ?_⟩
+    · have hdvd : PowerSeries.X ^ (w.e + 1) ∣ rhoW w (CPolynomial.toPoly π) := by
+        rw [PowerSeries.X_pow_dvd_iff]
+        intro i hi
+        rcases Nat.lt_succ_iff_lt_or_eq.1 hi with hlt | rfl
+        · exact PowerSeries.X_pow_dvd_iff.1 ((X_pow_dvd_rho_pi pc w.e).2 le_rfl) i hlt
+        · exact h0
+      exact absurd ((X_pow_dvd_rho_pi pc (w.e + 1)).1 hdvd) (by omega)
+    · exact PowerSeries.X_pow_dvd_iff.1 ((X_pow_dvd_rho_pi pc w.e).2 le_rfl) i hi
+  rw [he] at h1
+  exact_mod_cast h1
+
+/-- **A witness of `v` long enough reads `ordFin`** (the bound is presentation-free: orders at `v`). -/
+lemma ordFin_some_of_bound (hmax : checkMaxAt C B mc = true) {π : PQ} {w : PlaceW}
+    (hw : checkPlace C B π w = true) (v : HeightOneSpectrum (OC C)) (hP : PlaceIs C w v.asIdeal)
+    (δ : PQ) (hδ : CPolynomial.toPoly δ ≠ 0) (u : List PQ) (hu : zOC hmax u ≠ 0)
+    (hlen : ordV v (ιO (CPolynomial.toPoly (denExcept B C.n C.n))) + ordV v (ιO (CPolynomial.toPoly δ)) +
+      ordV v (zOC hmax u) + ordV v (ιO (CPolynomial.toPoly π)) < w.ys.length) :
+    ∃ t, ordFin C B δ w u = some t := by
+  have pc := placeCheck_of hw
+  have : Fact (Irreducible (CPolynomial.toPoly w.μ)) := ⟨irreducible_of_checkIrrQZ _ _ _ pc.μIrr⟩
+  have hμm := monic_of_checkIrrQZ pc.μIrr
+  obtain ⟨ε, hε, hv⟩ := hP
+  have hden : CPolynomial.toPoly (denExcept B C.n C.n) ≠ 0 := toPoly_denAll_ne_zero hmax
+  have hρ : ∀ p : Polynomial ℚ, p ≠ 0 → (rhoW w p).order = (ordV v (ιO p) : ℕ∞) := fun p hp => by
+    rw [← sigma_algebraMap ε (rhoW w) (eps_algebraMap hε) p]
+    exact order_sigma hε v hv _ (fun h => hp (algebraMap_OC_injective C (h.trans (map_zero _).symm)))
+  refine ordFin_some hmax hμm hε δ u (hρ _ hden) (hρ _ hδ) (order_sigma hε v hv _ hu) ?_
+  rw [e_eq_ordV pc hε v hv]
+  exact hlen
+
+end Bound
+
+section InfRead
+
+open IsDedekindDomain
+
+variable {D : Curve} [Fact (Irreducible D.toPolyK)] {w : PlaceW} [Fact (Irreducible (CPolynomial.toPoly w.μ))]
+  {ε : FF D →+* LaurentSeries (Kμ w.μ)} (hε : IsExpansion D w (RingEquiv.refl _) ε)
+
+include hε in
+/-- At a place named by a checked witness, `ord_t ε(z) = −log v(z)` for every `z ≠ 0`. -/
+lemma orderTop_eq_log (v : HeightOneSpectrum (OC D)) (hv : IsPlaceValuation D ε v.asIdeal)
+    (z : FF D) (hz : z ≠ 0) :
+    (ε z).orderTop = ((-(WithZero.log (v.valuation (FF D) z)) : ℤ) : WithTop ℤ) := by
+  have hint := orderTop_nonneg hε
+  have h0 : v.valuation (FF D) z ≠ 0 := (Valuation.ne_zero_iff _).2 hz
+  set k := WithZero.log (v.valuation (FF D) z)
+  have hk : v.valuation (FF D) z = WithZero.exp k := (WithZero.exp_log h0).symm
+  have h1 := (valuation_le_iff v hv hint z k).1 (le_of_eq hk)
+  have h2 : ¬ v.valuation (FF D) z ≤ WithZero.exp (k - 1) := by
+    rw [hk, WithZero.exp_le_exp]; omega
+  rw [valuation_le_iff v hv hint z (k - 1)] at h2
+  have hne : ε z ≠ 0 := (map_ne_zero_iff ε ε.injective).2 hz
+  rw [← HahnSeries.order_eq_orderTop_of_ne_zero hne] at h1 h2 ⊢
+  have a : -k ≤ (ε z).order := by exact_mod_cast h1
+  have b : ¬ -(k - 1) ≤ (ε z).order := fun h => h2 (by exact_mod_cast h)
+  congr 1; omega
+
+end InfRead
+
+section InfBound
+
+open IsDedekindDomain
+
+variable {C : Curve} [Fact (Irreducible C.toPolyK)] {B : OrderBasis} {mc : MaxCert} {Bi : OrderBasis}
+
+local notation "ιA" => algebraMap (Polynomial ℚ) (FF C)
+local notation "ιI" => algebraMap (Polynomial ℚ) (FF C.atInf)
+
+/-- The power-basis element `ordInf` reads for `u` over `δ` (independent of the witness). -/
+noncomputable def infElem (B : OrderBasis) (δ : PQ) (u : List PQ) : FF C.atInf :=
+  vecL (powB C.atInf.n) C.atInf ((infCoords C B (u.map fun c => [c]) δ [0]).2.getD 0 [])
+
+/-- **A witness at infinity long enough reads `ordInf`.** -/
+lemma ordInf_some_of_bound (hmax : checkMaxAt C B mc = true) {w : PlaceW}
+    (hw : checkPlace C.atInf Bi pX w = true) (v : HeightOneSpectrum (OC C.atInf))
+    (hP : PlaceIs C.atInf w v.asIdeal) (δ : PQ) (hδ : CPolynomial.toPoly δ ≠ 0) (u : List PQ)
+    (hu : vecL B C u ≠ 0)
+    (hlen : (-(WithZero.log (v.valuation (FF C.atInf) (infElem (C := C) B δ u)))).toNat < w.ys.length) :
+    ∃ t, ordInf C B δ w u = some t := by
+  have pc := placeCheck_of hw
+  have : Fact (Irreducible (CPolynomial.toPoly w.μ)) := ⟨irreducible_of_checkIrrQZ _ _ _ pc.μIrr⟩
+  have hμm := monic_of_checkIrrQZ pc.μIrr
+  obtain ⟨ε, hε, hv⟩ := hP
+  have hn0 : 0 < C.n := by have := (checkMaxAt_order hmax).valid.2; omega
+  have hid := phiInf_basis C hmax (u.map fun c => [c]) δ hδ [0] 0 hn0
+  simp only [List.getD_cons_zero, zpow_zero, one_mul, vecL_colN_single] at hid
+  set Q := δ * denExcept B C.n C.n
+  have hQ : CPolynomial.toPoly Q ≠ 0 := by
+    rw [CPolynomial.toPoly_mul]; exact mul_ne_zero hδ (toPoly_denAll_ne_zero hmax)
+  -- the element is nonzero
+  have hA : infElem (C := C) B δ u ≠ 0 := by
+    rw [infElem, ← hid]
+    have hδA : ιA (CPolynomial.toPoly δ) ≠ 0 := fun h => hδ (algebraMap_injective C (h.trans (map_zero _).symm))
+    have hrec : CPolynomial.toPoly (recip Q Q.natDegree) ≠ 0 := fun h => by
+      have := coeff_zero_recip Q hQ; rw [h] at this; simp at this
+    refine mul_ne_zero (mul_ne_zero ?_ (zpow_ne_zero _ (xF_ne_zero C.atInf))) ?_
+    · exact (map_ne_zero_iff _ (phiInf C).injective).2 (div_ne_zero hu hδA)
+    · exact fun h => hrec (algebraMap_injective C.atInf (h.trans (map_zero _).symm))
+  -- its order is presentation-free
+  set A := (infCoords C B (u.map fun c => [c]) δ [0]).2.getD 0 [] with hAdef
+  have hεA : ε (infElem (C := C) B δ u) = HahnSeries.ofPowerSeries ℤ (Kμ w.μ) (numP hε A) := eps_vecL_powB hε A
+  have hS : numP hε A ≠ 0 := fun h0 => by
+    have := hεA; rw [h0, map_zero] at this
+    exact hA ((map_eq_zero_iff ε ε.injective).1 this)
+  obtain ⟨m, hm⟩ := ENat.ne_top_iff_exists.1 (PowerSeries.order_finite_iff_ne_zero.2 hS).ne
+  have h1 := orderTop_ofPS hm.symm
+  rw [← hεA, orderTop_eq_log hε v hv _ hA] at h1
+  have hmv : (-(WithZero.log (v.valuation (FF C.atInf) (infElem (C := C) B δ u)))).toNat = m := by
+    have : (-(WithZero.log (v.valuation (FF C.atInf) (infElem (C := C) B δ u))) : ℤ) = m := by exact_mod_cast h1
+    omega
+  rw [hmv] at hlen
+  -- the reading
+  unfold ordInf
+  have hAeq : A = (infCoords C B (u.map fun c => [c]) δ [0]).2.getD 0 [] := hAdef
+  clear_value A
+  generalize hic : infCoords C B (u.map fun c => [c]) δ [0] = SA at hAeq ⊢
+  obtain ⟨S, As⟩ := SA
+  simp only at hAeq ⊢
+  rw [← hAeq]
+  have hk := sord_eq_of_order hμm (approx_numP hμm hε (T := max (w.M + 1) (w.ys.length + 1)) (by omega) A)
+    hm.symm hlen hlen
+  refine ⟨_, ite_eq_left_of_eq_true _ _ (eq_true ?_)⟩
+  exact lt_of_eq_of_lt hk hlen
+
+end InfBound
+
 end Risch.G5
