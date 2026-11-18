@@ -1,0 +1,120 @@
+{
+ "draft": "/home/claude/scratch/adr38c/Draft.lean",
+ "tests": [
+  "/home/claude/scratch/review-adr38/draft/prod/E31Data.lean",
+  "/home/claude/scratch/adr38c/Data48.lean",
+  "/home/claude/scratch/adr38c/Data96.lean",
+  "/home/claude/scratch/adr38/prod/G5Data.lean",
+  "/home/claude/scratch/adr38c/Tests.lean"
+ ],
+ "helpers": [],
+ "equivalent": {},
+ "required": {},
+ "mutants": [
+  {
+   "name": "R1 repFibre keeps old places",
+   "old": "  | some ps => ⟨fw.π, ps, fw.sep⟩",
+   "new": "  | some ps => fw"
+  },
+  {
+   "name": "R2 repFibre drops sep",
+   "old": "  | some ps => ⟨fw.π, ps, fw.sep⟩",
+   "new": "  | some ps => ⟨fw.π, ps, []⟩"
+  },
+  {
+   "name": "R3 repS index shift",
+   "old": "repFibre fw (r.fin.getD i none)",
+   "new": "repFibre fw (r.fin.getD (i + 1) none)"
+  },
+  {
+   "name": "R4 repS one entry for all",
+   "old": "repFibre fw (r.fin.getD i none)",
+   "new": "repFibre fw (r.fin.getD 0 none)"
+  },
+  {
+   "name": "R5 repS ignores inf",
+   "old": "repFibre s.inf r.inf⟩",
+   "new": "repFibre s.inf none⟩"
+  },
+  {
+   "name": "R6 repS ignores fins",
+   "old": "⟨s.fins.mapIdx fun i fw => repFibre fw (r.fin.getD i none),",
+   "new": "⟨s.fins.mapIdx fun i fw => repFibre fw none,"
+  },
+  {
+   "name": "K1 checkK5 no checkSupp inp.s",
+   "old": "    checkSupp inp.C inp.B inp.mc inp.Bi inp.mci inp.s &&\n    1 ≤ c.m && Nat.gcd",
+   "new": "    1 ≤ c.m && Nat.gcd"
+  },
+  {
+   "name": "K2 checkK5 ignores rep",
+   "old": "    let s' := extS (repS inp.s c.rep) c.ext\n    let w := (s'.fins.getD c.A.1 default).places.getD c.A.2 default\n    let xA",
+   "new": "    let s' := extS inp.s c.ext\n    let w := (s'.fins.getD c.A.1 default).places.getD c.A.2 default\n    let xA"
+  },
+  {
+   "name": "K3 checkK5 checkSupp of s' for inp.s",
+   "old": "    checkSupp inp.C inp.B inp.mc inp.Bi inp.mci inp.s &&\n    1 ≤ c.m && Nat.gcd",
+   "new": "    checkSupp inp.C inp.B inp.mc inp.Bi inp.mci s' &&\n    1 ≤ c.m && Nat.gcd"
+  },
+  {
+   "name": "T1 checkTor5 no checkSupp inp.s",
+   "old": "  checkSupp inp.C inp.B inp.mc inp.Bi inp.mci inp.s &&\n  1 ≤ c.m &&",
+   "new": "  1 ≤ c.m &&"
+  },
+  {
+   "name": "T2 checkTor5 ignores rep",
+   "old": "  let s' := extS (repS inp.s c.rep) c.ext\n  checkSupp",
+   "new": "  let s' := extS inp.s c.ext\n  checkSupp"
+  },
+  {
+   "name": "T3 checkTor5 checkSupp of repS for inp.s",
+   "old": "  checkSupp inp.C inp.B inp.mc inp.Bi inp.mci inp.s &&\n  1 ≤ c.m &&",
+   "new": "  checkSupp inp.C inp.B inp.mc inp.Bi inp.mci (repS inp.s c.rep) &&\n  1 ≤ c.m &&"
+  },
+  {
+   "name": "D1 discRank5 ignores rep",
+   "old": "    let s' := extS (repS inp.s c.rep) c.ext\n    let w := (s'.fins.getD c.A.1 default).places.getD c.A.2 default\n    let d := degE s' c.E",
+   "new": "    let s' := extS inp.s c.ext\n    let w := (s'.fins.getD c.A.1 default).places.getD c.A.2 default\n    let d := degE s' c.E"
+  },
+  {
+   "name": "P1 precAtLeast no inf",
+   "old": "  s.fins.all (fun fw => fw.places.all fun w => N₀ ≤ w.ys.length) &&\n  s.inf.places.all fun w => N₀ ≤ w.ys.length",
+   "new": "  s.fins.all (fun fw => fw.places.all fun w => N₀ ≤ w.ys.length)"
+  },
+  {
+   "name": "P2 precAtLeast strict",
+   "old": "  s.fins.all (fun fw => fw.places.all fun w => N₀ ≤ w.ys.length) &&",
+   "new": "  s.fins.all (fun fw => fw.places.all fun w => N₀ < w.ys.length) &&"
+  },
+  {
+   "name": "P3 precAtLeast any fibre",
+   "old": "  s.fins.all (fun fw => fw.places.all fun w => N₀ ≤ w.ys.length) &&",
+   "new": "  s.fins.any (fun fw => fw.places.all fun w => N₀ ≤ w.ys.length) &&"
+  },
+  {
+   "name": "P4 precAtLeast no fins",
+   "old": "  s.fins.all (fun fw => fw.places.all fun w => N₀ ≤ w.ys.length) &&\n  s.inf.places.all",
+   "new": "  s.inf.places.all"
+  },
+  {
+   "name": "E1 enumProd any prime",
+   "old": "    | some (.inl c) => if c.p == p && checkK5 inp c then some (.inl c) else none\n    | some (.inr t) => if checkTor5 inp t then some (.inr t) else none\n    | none => none",
+   "new": "    | some (.inl c) => if checkK5 inp c then some (.inl c) else none\n    | some (.inr t) => if checkTor5 inp t then some (.inr t) else none\n    | none => none"
+  },
+  {
+   "name": "E2 enumProd unchecked K",
+   "old": "    | some (.inl c) => if c.p == p && checkK5 inp c then some (.inl c) else none\n    | some (.inr t) => if checkTor5 inp t then some (.inr t) else none\n    | none => none",
+   "new": "    | some (.inl c) => if c.p == p then some (.inl c) else none\n    | some (.inr t) => if checkTor5 inp t then some (.inr t) else none\n    | none => none"
+  },
+  {
+   "name": "E3 enumProd unchecked T",
+   "old": "    | some (.inr t) => if checkTor5 inp t then some (.inr t) else none\n    | none => none",
+   "new": "    | some (.inr t) => some (.inr t)\n    | none => none"
+  },
+  {
+   "name": "E4 enumProd off by one",
+   "old": "  (List.range K).findSome? fun k =>",
+   "new": "  (List.range (K + 1)).findSome? fun k =>"
+  }
+ ]
+}
