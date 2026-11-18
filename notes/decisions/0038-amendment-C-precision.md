@@ -1,11 +1,25 @@
 # ADR 0038 amendment C: G5c's first milestone (place replacement, `checkPrin` complete at sufficient precision)
 
-**Status:** draft v1 (2026-11-18), for the lead's review brief. Nothing is built. The changed
+**Status:** draft v1 (2026-11-18, `92205d1f`), under review; the lead's decisions on its open questions recorded (no change to the draft). Nothing is built. The changed
 definitions (G5-D6) and statements (G5-S1, P4) need sign-off before any build (ADR 0038 T1, T10).
 
 **Branch:** `adr38-amendC` (`~/scratch/wt-adr38c`). **Scratch:** `~/scratch/adr38c/` (`Draft.lean`,
 `Tests.lean`, `Data48.lean`, `Data96.lean`, `assemble.sh`, `mutants.json`, logs).
 **Scoping report:** `~/scratch/g5c-scope/REPORT.md` (2026-11-18).
+
+## The lead's decisions on draft v1's open questions (2026-11-18), verbatim
+
+> Decisions: (1) keep replacing the witness at infinity; (2) the full
+> checkSupp inp.s conjunct (claims are read on inp.s); handle G5-S8's
+> kernel time by splitting it into separate kernel declarations, as for
+> S8, not by weakening the check; (3) C5-S1 for every encoding, with a
+> stop trigger to fall back to one fixed encoding if its proof is
+> disproportionate. [...] The review of amendment C is starting.
+
+Recorded after draft v1 (`92205d1f`), which the review covers. No definition, statement or test
+changes: (1) and (3) confirm the draft as written, (2) confirms the conjunct as drafted. What changes
+here: the open questions are answered, C-T2 says how G5-S8's kernel time is handled, and a new stop
+trigger C-T5 covers (3)'s fallback.
 
 ## The lead's decision (2026-11-18), verbatim
 
@@ -368,18 +382,25 @@ Composition rows doubled (ADR 0034 §6.1; ADR 0038's calibration).
 ADR 0038's T1–T10 apply. In addition:
 - **C-T1:** C0-S3 needs more than 2,000 lines, or a change to ADR 0029's `checkPlace`.
 - **C-T2:** G5-S8's kernel proof (now evaluating `checkSupp inp.s` as well) exceeds 300 s or the
-  parallel memory cap (T5's fallback applies; or Open question 2's cheaper conjunct).
+  parallel memory cap. **Handling (lead, 2026-11-18):** split it into separate kernel declarations,
+  as for S8 in ADR 0038 (its pieces in `Test/Kernel/G5NonVacK.lean`), not by weakening the check;
+  stop and report only if the split pieces still exceed the limits.
 - **C-T3:** any milestone-1 statement needs a hypothesis not listed here.
 - **C-T4:** the milestone exceeds 1.5× its upper estimate (cumulative; T7's rule).
+- **C-T5 (lead, 2026-11-18; for C5, not milestone 1):** C5-S1 is proved for every encoding. If
+  that proof is disproportionate (beyond the totality argument for a fixed encoding: an
+  encoding-independence argument costing more than C5's own estimate, 2,000–4,000), stop and
+  propose falling back to one fixed encoding named in the statement.
 
 ## Open questions for the lead
 
-1. **`rep` at infinity:** included in this draft (a change from the scoping's "finite fibres only",
-   for `infCoords`'s constant demand). Keep it?
-2. **The conjunct:** `checkSupp inp.s` as approved, or the cheaper `checkFibre` of the replaced old
-   fibres only (same soundness; less kernel work in G5-S8)?
-3. **C5-S1's form:** every encoding (`[Encodable …]` as an argument), as drafted, or one fixed
-   instance named in the statement?
+1. ~~**`rep` at infinity:** keep it?~~ **Answered (lead, 2026-11-18):** keep replacing the
+   witness at infinity.
+2. ~~**The conjunct:** `checkSupp inp.s`, or the cheaper check of the replaced old fibres?~~
+   **Answered:** the full `checkSupp inp.s` conjunct (claims are read on `inp.s`); G5-S8's kernel
+   time by split kernel declarations (C-T2).
+3. ~~**C5-S1's form:** every encoding, or one fixed instance?~~ **Answered:** every encoding, with
+   stop trigger C-T5 for the fallback.
 
 ## Commands run (2026-11-18)
 
