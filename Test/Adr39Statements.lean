@@ -1,7 +1,7 @@
 import Risch
 
 /-!
-# ADR 0039's signed-off statements at M0, machine-checked against the repository
+# ADR 0039's signed-off statements at M0 and M1, machine-checked against the repository
 
 The statements of ADR 0039 Part 1 (D1–D4, S1′–S5, S8, S8b, S8c, S12; signed off by the lead
 2026-11-17 on draft v2, Appendix A) that M0 merges. Each theorem copy is the signed-off text,
@@ -11,8 +11,11 @@ proved by the repository lemma of the same name, plus `type_of% copy = type_of% 
 `clearP`, `degB`, `lowFam`, `fracWidth`, `fracFrame`), D3 (`QT`, `cvar`) and D4 (`nfToRat`) by
 copies of the signed-off bodies, equal to the repository's by `rfl`. If a repository statement or
 definition drifts from its signed-off text, this file stops compiling. Negative control:
-`scripts/test_adr39_statements.py`. Docstrings are not compared. Later milestones add D5–D6,
-S6, S7 and S9–S11 (Part 2) as they merge.
+`scripts/test_adr39_statements.py`. Docstrings are not compared. **M1** (the lead, 2026-11-18:
+pinned in the same merge) adds Part 2's statements proved at M1 (Appendix C, v3.2):
+`lvlToConst_lawful`, `logStageK_ofQ`, `logStageK_dyn_ok`, `logStageK0_dyn_ok`, S9a
+`integralK_holds`, and M2's `exists_realizationK` (built at M1). Later milestones add the rest of
+Part 2 (S7, S9–S11) as they merge.
 -/
 
 open Lean Elab Command in
@@ -117,6 +120,81 @@ theorem nfToRat_lawful {P : CompPoly.Extension.ExtensionParams ℚ} [Fact (Irred
 
 example : type_of% @nfToRat_lawful = type_of% @_root_.Risch.S2.nfToRat_lawful := rfl
 #same_binders nfToRat_lawful _root_.Risch.S2.nfToRat_lawful
+
+
+/-! ## M1's statements (ADR 0039 Part 2, Appendix C; signed off 2026-11-18, v3.2) -/
+
+universe u
+
+section M1Read
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀]
+
+-- lvlToConst_lawful (goal, M1): text of ADR 0039 Appendix C (signed off 2026-11-18, v3.2)
+theorem lvlToConst_lawful [CharZero K₀] (n : ℕ) : ToConstLawful K₀ (LvlK K₀ n) (LvlK.cst n) := by
+  apply _root_.Risch.S2.lvlToConst_lawful
+
+end M1Read
+
+example : type_of% @lvlToConst_lawful = type_of% @_root_.Risch.S2.lvlToConst_lawful := rfl
+#same_binders lvlToConst_lawful _root_.Risch.S2.lvlToConst_lawful
+
+-- logStageK_ofQ (goal, M1): text of ADR 0039 Appendix C (signed off 2026-11-18, v3.2)
+theorem logStageK_ofQ {K : Type} [Field K] [DecidableEq K] [CharZero K] [Differential K] [ToRat K]
+    [FastResultant K] (η₀ : K) (f : Frac K) :
+    logStageK (Rat.castHom K) (FactorProducer.ofQ K) η₀ f = (logStage η₀ f).toC := by
+  apply _root_.Risch.S2.logStageK_ofQ
+
+example : type_of% @logStageK_ofQ = type_of% @_root_.Risch.S2.logStageK_ofQ := rfl
+#same_binders logStageK_ofQ _root_.Risch.S2.logStageK_ofQ
+
+section M1Stage
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀]
+
+-- logStageK_dyn_ok (goal, M1): text of ADR 0039 Appendix C (signed off 2026-11-18, v3.2)
+theorem logStageK_dyn_ok (hlaw : ∀ n, ToConstLawful K₀ (LvlK K₀ n) (LvlK.cst n)) {n : ℕ}
+    (T : TowerK K₀ n) (u : LvlK K₀ n) (hu : u ≠ 0) (f : LvlK K₀ (n + 1))
+    (hT : (T.snoc (.log u hu)).IsLogTower) (hreg : IsRegularTowerK (T.snoc (.log u hu))) :
+    letI : Differential (LvlK K₀ n) := ⟨T.D⟩
+    logStageK (LvlK.cst n) (FactorProducer.dyn K₀ (LvlK K₀ n)) (T.D u / u) f = .no ∨
+      ∃ v₀ logs roots p, logStageK (LvlK.cst n) (FactorProducer.dyn K₀ (LvlK K₀ n)) (T.D u / u) f =
+        .ok v₀ logs roots ∧ checkOkK (LvlK.cst n) (T.D u / u) f v₀ logs roots = some p ∧
+        ∀ cu ∈ logs, cu.1 ≠ 0 ∧ cu.2 ≠ 0 := by
+  exact _root_.Risch.S2.logStageK_dyn_ok hlaw T u hu f hT hreg
+
+-- logStageK0_dyn_ok (goal, M1): text of ADR 0039 Appendix C (signed off 2026-11-18, v3.2)
+theorem logStageK0_dyn_ok (f : Frac K₀) :
+    letI : Differential K₀ := ⟨0⟩
+    ∃ v₀ logs roots p, logStageK (RingHom.id K₀) (FactorProducer.dyn0 K₀) 1 f = .ok v₀ logs roots ∧
+      checkOkK (RingHom.id K₀) 1 f v₀ logs roots = some p ∧ ∀ cu ∈ logs, cu.1 ≠ 0 ∧ cu.2 ≠ 0 := by
+  exact _root_.Risch.S2.logStageK0_dyn_ok f
+
+-- integralK_holds (S9a, goal, M1): text of ADR 0039 Appendix C (signed off 2026-11-18, v3.2)
+theorem integralK_holds {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L]
+    [Differential L] [Algebra C L] {n : ℕ} {T : TowerK K₀ n} {f : LvlK K₀ n}
+    (c : TowerIntegralCertK T f) (h : checkTowerIntegralK T f c = true) (ρ : RealizationK T C L) :
+    HasElementaryIntegral L (ρ.ρ f) := by
+  exact _root_.Risch.S2.integralK_holds c h ρ
+
+end M1Stage
+
+example : type_of% @logStageK_dyn_ok = type_of% @_root_.Risch.S2.logStageK_dyn_ok := rfl
+#same_binders logStageK_dyn_ok _root_.Risch.S2.logStageK_dyn_ok
+example : type_of% @logStageK0_dyn_ok = type_of% @_root_.Risch.S2.logStageK0_dyn_ok := rfl
+#same_binders logStageK0_dyn_ok _root_.Risch.S2.logStageK0_dyn_ok
+example : type_of% @integralK_holds.{u} = type_of% @_root_.Risch.S2.integralK_holds.{u} := rfl
+#same_binders integralK_holds _root_.Risch.S2.integralK_holds
+
+-- exists_realizationK (goal, M2; proved at M1, option (a)): text of ADR 0039 Appendix C
+-- (signed off 2026-11-18, v3.2)
+theorem exists_realizationK {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] {n : ℕ}
+    (T : TowerK K₀ n) (hT : IsRegularTowerK T) (C : Type u) [Field C] [IsAlgClosed C] [CharZero C]
+    (κ : K₀ →+* C) :
+    ∃ (L : Type u) (_ : Field L) (_ : Differential L) (_ : Algebra C L) (ρ : RealizationK T C L),
+      ρ.κ = κ := by
+  exact _root_.Risch.S2.exists_realizationK T hT C κ
+
+example : type_of% @exists_realizationK.{u} = type_of% @_root_.Risch.S2.exists_realizationK.{u} := rfl
+#same_binders exists_realizationK _root_.Risch.S2.exists_realizationK
 
 /-! ## D1 and D4: the class fields -/
 

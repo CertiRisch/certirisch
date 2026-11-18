@@ -1,7 +1,8 @@
 """Negative control for Test/Adr39Statements.lean (run: python3 scripts/test_adr39_statements.py).
 
 `Test/Adr39Statements.lean` restates ADR 0039's signed-off statements merged at M0 (S1′–S5, S8,
-S8b, S8c, S12, `toRatLawful_iff`) verbatim, each proved by the repository theorem of the same name,
+S8b, S8c, S12, `toRatLawful_iff`) and at M1 (`lvlToConst_lawful`, `logStageK_ofQ`,
+`logStageK_dyn_ok`, `logStageK0_dyn_ok`, S9a, `exists_realizationK`) verbatim, each proved by the repository theorem of the same name,
 with `type_of%` `rfl` and `#same_binders` comparisons; it pins D1's and D4's class fields by their
 types, and D2–D4's definitions by copies of the signed-off bodies equal to the repository's (by
 `rfl`, and `cvar` by induction). This script shows the check has teeth (CLAUDE.md rules 9, 9b):
@@ -78,6 +79,35 @@ PERTURB = [
      "    if ∀ i : Fin P.d, i.val ≠ 0 → Risch.NumField.NF.coord a i = 0 then",
      "    if ∀ i : Fin P.d, i.val ≠ 1 → Risch.NumField.NF.coord a i = 0 then",
      "a different definition body"),
+    # M1 (ADR 0039 Part 2, Appendix C v3.2; the lead, 2026-11-18: pinned in M1's merge)
+    ("M1 lvlToConst_lawful one level up",
+     "theorem lvlToConst_lawful [CharZero K₀] (n : ℕ) : ToConstLawful K₀ (LvlK K₀ n) (LvlK.cst n) := by",
+     "theorem lvlToConst_lawful [CharZero K₀] (n : ℕ) : ToConstLawful K₀ (LvlK K₀ (n + 1)) (LvlK.cst (n + 1)) := by",
+     "a true statement that differs from the signed-off text"),
+    ("M1 logStageK_ofQ with eta0 implicit",
+     "    [FastResultant K] (η₀ : K) (f : Frac K) :",
+     "    [FastResultant K] {η₀ : K} (f : Frac K) :",
+     "a binder kind (only #same_binders catches it)"),
+    ("M1 logStageK_dyn_ok without the nonzero-logs conjunct (XP11)",
+     "        .ok v₀ logs roots ∧ checkOkK (LvlK.cst n) (T.D u / u) f v₀ logs roots = some p ∧\n        ∀ cu ∈ logs, cu.1 ≠ 0 ∧ cu.2 ≠ 0 := by",
+     "        .ok v₀ logs roots ∧ checkOkK (LvlK.cst n) (T.D u / u) f v₀ logs roots = some p := by",
+     "a weaker statement than signed off (re-review L-1)"),
+    ("M1 logStageK_dyn_ok with hT implicit",
+     "    (hT : (T.snoc (.log u hu)).IsLogTower) (hreg : IsRegularTowerK (T.snoc (.log u hu))) :",
+     "    {hT : (T.snoc (.log u hu)).IsLogTower} (hreg : IsRegularTowerK (T.snoc (.log u hu))) :",
+     "a binder kind (only #same_binders catches it)"),
+    ("M1 logStageK0_dyn_ok allowing no",
+     "    ∃ v₀ logs roots p, logStageK (RingHom.id K₀) (FactorProducer.dyn0 K₀) 1 f = .ok v₀ logs roots ∧",
+     "    logStageK (RingHom.id K₀) (FactorProducer.dyn0 K₀) 1 f = .no ∨\n    ∃ v₀ logs roots p, logStageK (RingHom.id K₀) (FactorProducer.dyn0 K₀) 1 f = .ok v₀ logs roots ∧",
+     "a weaker statement than signed off (the base never answers no)"),
+    ("M1 S9a over any C (IsAlgClosed dropped)",
+     "theorem integralK_holds {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L]",
+     "theorem integralK_holds {C L : Type u} [Field C] [CharZero C] [Field L]",
+     "a different statement than signed off"),
+    ("M1 exists_realizationK without the constant map",
+     "    ∃ (L : Type u) (_ : Field L) (_ : Differential L) (_ : Algebra C L) (ρ : RealizationK T C L),\n      ρ.κ = κ := by",
+     "    ∃ (L : Type u) (_ : Field L) (_ : Differential L) (_ : Algebra C L) (ρ : RealizationK T C L),\n      True := by",
+     "a weaker statement than signed off (v2 M-4: the realization's constant map is the given κ)"),
 ]
 # must still pass
 HONEST = [('unchanged', None, None),
