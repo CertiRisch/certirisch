@@ -1,7 +1,17 @@
 {
- "draft": "/home/claude/scratch/adr39/m1mut/M1Draft.lean",
+ "draft": [
+  "../../Risch/Const/LogK.lean",
+  "../../Risch/Const/Reader.lean",
+  "../../Risch/Const/RunK.lean",
+  "../../Risch/Const/StageK.lean",
+  "../../Risch/Const/RealK.lean",
+  "../../Risch/Const/SoundK.lean",
+  "../../Risch/Const/ModelK.lean",
+  "../../Risch/Const/DynSpecK.lean",
+  "../../Risch/Const/TotalK.lean"
+ ],
  "tests": [
-  "/home/claude/scratch/adr39/m1mut/M1Tests.lean"
+  "0039-m1-tests.lean"
  ],
  "helpers": [],
  "equivalent": {},
