@@ -641,6 +641,7 @@ import Risch.G5.SheetSep
 import Risch.G5.ShiftSmall
 import Risch.G5.PolySmall
 import Risch.G5.S5Prep
+import Risch.G5.Gauss
 import Risch.NonVac.Algebraic
 import Risch.NonVac.Defs
 import Risch.NonVac.Ev
