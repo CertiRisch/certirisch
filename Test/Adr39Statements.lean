@@ -14,8 +14,11 @@ definition drifts from its signed-off text, this file stops compiling. Negative 
 `scripts/test_adr39_statements.py`. Docstrings are not compared. **M1** (the lead, 2026-11-18:
 pinned in the same merge) adds Part 2's statements proved at M1 (Appendix C, v3.2):
 `lvlToConst_lawful`, `logStageK_ofQ`, `logStageK_dyn_ok`, `logStageK0_dyn_ok`, S9a
-`integralK_holds`, and M2's `exists_realizationK` (built at M1). Later milestones add the rest of
-Part 2 (S7, S9–S11) as they merge.
+`integralK_holds`, and M2's `exists_realizationK` (built at M1), and **D5–D6's definitions**
+(the lead, 2026-11-18): copies of the bodies equal to the repository's by `rfl` (structural
+recursions by induction), `logStageK`'s M1 body with its helpers, the structures and inductives by
+their constructors' types and the inductives' constructor sets by exhaustive `match`es. Later
+milestones add the rest of Part 2 (S7, S9–S11, `Sound`, `Total`, `F5Model`) as they merge.
 -/
 
 open Lean Elab Command in
@@ -270,5 +273,651 @@ def C_nfToRat {P : CompPoly.Extension.ExtensionParams ℚ} (a : Risch.NumField.N
   else none
 
 example : @C_nfToRat = @nfToRat := rfl
+
+/-! ## D5–D6: the definitions (signed-off bodies; the lead, 2026-11-18: pinned in M1's merge)
+
+Copies of the repository's bodies (each equal to Appendices A and C's text, whitespace normalized,
+except `logStageK`, whose body is M1's: its signature is Appendix C's, and its body and helpers are
+pinned as built), each equal to the repository's by `rfl` (structural recursions by induction).
+The structures and inductives are pinned by their constructors' types, and the inductives' constructor
+sets by an exhaustive `match`. -/
+
+namespace D6
+open Risch.S2 CompPoly
+
+/-! ### `Risch/Const/LogK.lean` -/
+
+open Risch Risch.Run
+open scoped Differential
+set_option linter.unusedSectionVars false
+section RootC
+variable {K₀ : Type*} [Field K₀] [DecidableEq K₀]
+variable {K : Type*} [Field K] [DecidableEq K] [CharZero K] [Differential K]
+def C_rootOkC (ι : K₀ →+* K) (rs : RootSumC K₀ K) : Bool :=
+  decide (rs.R ≠ 0) && decide (1 ≤ rs.R.natDegree) && decide (rs.R.eval 0 ≠ 0) &&
+  decide (rs.u * rs.R + rs.v * CompPoly.CPolynomial.derivative rs.R = 1) &&
+  decide (rs.B ≠ 0) && decide (rs.e ≠ 0) &&
+  decide (rs.g = 0 ∨ rs.g.natDegree < rs.R.natDegree) &&
+  decide (rs.S * rs.A - CompPoly.CPolynomial.C rs.B =
+    CompPoly.CPolynomial.mapRingHom ι rs.R * rs.Q) &&
+  decide (CompPoly.CPolynomial.C (ι rs.e) * CompPoly.CPolynomial.X * dz rs.S * rs.A =
+    rs.g + CompPoly.CPolynomial.mapRingHom ι rs.R * rs.H)
+
+end RootC
+section PS
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀]
+def C_psNextK (e : ℕ → K₀) (n k : ℕ) (ps : List K₀) : K₀ :=
+  if k = 0 then (n : K₀) else
+    (-1) ^ (k + 1) * k * e k -
+      ∑ i ∈ Finset.range (k + 1), if 0 < i ∧ i < k then (-1) ^ i * e i * ps.getD (k - i) 0 else 0
+
+def C_psListK (e : ℕ → K₀) (n : ℕ) : ℕ → List K₀
+  | 0 => []
+  | k + 1 => C_psListK e n k ++ [psNextK e n k (C_psListK e n k)]
+
+def C_esymmK (r : Poly K₀) (i : ℕ) : K₀ :=
+  if i ≤ r.natDegree then (-1) ^ i * r.coeff (r.natDegree - i) / r.leadingCoeff else 0
+
+def C_powerSumsK (r : Poly K₀) : List K₀ := psListK (esymmK r) r.natDegree r.natDegree
+
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+def C_contribK (ι : K₀ →+* K) (rs : RootSumC K₀ K) : K :=
+  (∑ j ∈ Finset.range rs.R.natDegree, ι ((powerSumsK rs.R).getD j 0) * rs.g.coeff j) /
+    (ι rs.e * rs.B)
+
+def C_RootSumC_map {K' : Type} [Field K'] [DecidableEq K'] (φ : K →+* K') (rs : RootSumC K₀ K) :
+    RootSumC K₀ K' :=
+  ⟨rs.R, CompPoly.CPolynomial.mapRingHom φ rs.S, rs.u, rs.v,
+    CompPoly.CPolynomial.mapRingHom φ rs.A, φ rs.B, CompPoly.CPolynomial.mapRingHom φ rs.Q, rs.e,
+    CompPoly.CPolynomial.mapRingHom φ rs.g, CompPoly.CPolynomial.mapRingHom φ rs.H⟩
+
+end PS
+section Cert
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀]
+def C_checkTowerIntegralK {n : ℕ} (T : TowerK K₀ n) (f : LvlK K₀ n) (c : TowerIntegralCertK T f) :
+    Bool :=
+  letI : Differential (LvlK K₀ n) := ⟨T.D⟩
+  c.logs.all (fun cu => decide (cu.1 ≠ 0) && decide (cu.2 ≠ 0)) &&
+  c.roots.all (rootOkC (LvlK.cst n)) &&
+  decide (f = T.D c.v + (c.logs.map fun cu => LvlK.cst n cu.1 * (T.D cu.2 / cu.2)).sum +
+    (c.roots.map (contribK (LvlK.cst n))).sum)
+
+def C_TowerIntegralCert_toK {n : ℕ} {T : Tower n} {f : Lvl n} (c : TowerIntegralCert T f) :
+    TowerIntegralCertK T f :=
+  ⟨c.v, c.logs, c.roots.map RootSumC.ofQ⟩
+
+end Cert
+
+/-! ### `Risch/Const/Reader.lean` -/
+
+open Risch Risch.Run
+set_option linter.unusedSectionVars false
+section Read
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀]
+def C_fracToConst {K : Type} [Field K] [DecidableEq K] (r : K → Option K₀) (f : Frac K) :
+    Option K₀ :=
+  if f.1.num.natDegree = 0 ∧ f.1.den.natDegree = 0 then r (f.1.num.coeff 0 / f.1.den.coeff 0)
+  else none
+
+def C_lvlToConst [CharZero K₀] : (n : ℕ) → LvlK K₀ n → Option K₀
+  | 0 => fracToConst (K := K₀) some
+  | n + 1 => fracToConst (K := LvlK K₀ n) (C_lvlToConst n)
+
+@[reducible] def C_lvlToConstInst [CharZero K₀] (n : ℕ) : ToConst K₀ (LvlK K₀ n) := ⟨lvlToConst n⟩
+
+end Read
+section Read2
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀]
+variable {K : Type} [Field K] [DecidableEq K] [ToConst K₀ K]
+def C_readMonicK (R : Poly K) : Option (Poly K₀) :=
+  let cs := (List.range (R.natDegree + 1)).map fun i =>
+    (ToConst.toConst? (R.coeff i / R.leadingCoeff) : Option K₀)
+  if cs.any Option.isNone then none else
+    some (CompPoly.CPolynomial.ofArray (cs.map fun c => c.getD 0).toArray)
+
+end Read2
+def C_FactorProducer_ofQ (K : Type) [Field K] [DecidableEq K] [ToRat K] : FactorProducer ℚ K :=
+  ⟨readMonic, sqfreeQ, Poly.fastRationalRoots, fun rest => [rest]⟩
+
+def C_FactorProducer_dyn (K₀ : Type) [Field K₀] [DecidableEq K₀] (K : Type) [Field K]
+    [DecidableEq K] [ToConst K₀ K] : FactorProducer K₀ K :=
+  ⟨readMonicK, fun R => CompPoly.CPolynomial.divR R
+      (CompPoly.CPolynomial.gcdU R (CompPoly.CPolynomial.derivative R)),
+    fun _ => [], fun rest => [rest]⟩
+
+def C_selfConst (K₀ : Type) : ToConst K₀ K₀ := ⟨some⟩
+
+section Self
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀]
+def C_FactorProducer_dyn0 (K₀ : Type) [Field K₀] [DecidableEq K₀] : FactorProducer K₀ K₀ :=
+  @FactorProducer.dyn K₀ _ _ K₀ _ _ (selfConst K₀)
+
+end Self
+
+/-! ### `Risch/Const/RunK.lean` -/
+
+open Risch Risch.Run
+open scoped Differential
+set_option linter.unusedSectionVars false
+section Run
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀]
+def C_RunResG_toC {F : Type} [Field F] [DecidableEq F] : RunResG F → RunResC ℚ F
+  | .int v logs roots => .int v logs (roots.map RootSumC.ofQ)
+  | .no => .no
+  | .internalError => .internalError
+  | .notYetImplemented => .notYetImplemented
+
+def C_LogRes_toC {K : Type} [Field K] [DecidableEq K] : LogRes K → LogResC ℚ K
+  | .ok v₀ logs roots _ => .ok v₀ logs (roots.map RootSumC.ofQ)
+  | .no => .no
+  | .err => .err
+
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [Differential K]
+def C_remK (ι : K₀ →+* K) (η₀ : K) (f v₀ : Frac K) (logs : List (K₀ × Frac K))
+    (roots : List (RootSumC K₀ (Frac K))) : Frac K :=
+  letI : Differential (Frac K) := ⟨Frac.derivation (CompPoly.CPolynomial.C η₀)⟩
+  f - v₀′ - (logs.map fun cu => Frac.C (ι cu.1) * (cu.2′ / cu.2)).sum -
+    (roots.map (contribK (Frac.C.comp ι))).sum
+
+def C_checkOkK (ι : K₀ →+* K) (η₀ : K) (f v₀ : Frac K) (logs : List (K₀ × Frac K))
+    (roots : List (RootSumC K₀ (Frac K))) : Option (Poly K) :=
+  letI : Differential (Frac K) := ⟨Frac.derivation (CompPoly.CPolynomial.C η₀)⟩
+  if roots.all (rootOkC (Frac.C.comp ι)) then ippEntryX (remK ι η₀ f v₀ logs roots).1 else none
+
+def C_stepRunK (ι : K₀ →+* K) (stage : LogResC K₀ K) (η₀ : K) (f : Frac K) (LI : K → LIAnswer K)
+    (down : K → RunResC K₀ K) : RunResC K₀ (Frac K) :=
+  match stage with
+  | .no => .no
+  | .err => .internalError
+  | .ok v₀ logs roots =>
+    match checkOkK ι η₀ f v₀ logs roots with
+    | none => .internalError
+    | some p =>
+    match ippLoop η₀ LI (p.natDegree + 1) p 0 with
+    | .no => .no
+    | .err => .internalError
+    | .done a₀ acc =>
+      match down a₀ with
+      | .int v' logs' roots' =>
+        .int (v₀ + acc + Frac.C v') (logs ++ logs'.map fun cu => (cu.1, Frac.C cu.2))
+          (roots ++ roots'.map (RootSumC.map Frac.C))
+      | .no => .no
+      | .internalError => .internalError
+      | .notYetImplemented => .notYetImplemented
+
+variable [ToRat K] [FastResultant K]
+end Run
+section Tower
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀]
+def C_polyIntK (p : Poly K₀) : Poly K₀ :=
+  CompPoly.CPolynomial.ofArray ((List.range (p.natDegree + 2)).map fun i =>
+    if i = 0 then 0 else p.coeff (i - 1) / i).toArray
+
+def C_baseRunK (stage0 : Frac K₀ → LogResC K₀ K₀) (f : Frac K₀) : RunResC K₀ (Frac K₀) :=
+  letI : Differential K₀ := ⟨0⟩
+  match stage0 f with
+  | .ok v₀ logs roots =>
+    match checkOkK (RingHom.id K₀) 1 f v₀ logs roots with
+    | some p => .int (v₀ + Frac.mk (RatFn.ofPoly (polyIntK p))) logs roots
+    | none => .internalError
+  | .no => .internalError
+  | .err => .internalError
+
+def C_runXK (P : RunParamsK K₀) : {n : ℕ} → (T : TowerK K₀ n) → LvlK K₀ n → RunResC K₀ (LvlK K₀ n)
+  | 0, .base, f => baseRunK P.stage0 f
+  | _, .snoc T (.log u _), f =>
+    letI : Differential (LvlK K₀ _) := ⟨T.D⟩
+    stepRunK (LvlK.cst _) (P.stage T u f) (T.D u / u) f (fun lc => P.LI T lc (T.D u / u))
+      (C_runXK P T)
+  | _, .snoc _ (.exp _), _ => .notYetImplemented
+
+def C_RunParamsK_ofQ : RunParamsK ℚ where
+  stage0 f := letI : Differential ℚ := ⟨0⟩; (logStage (1 : ℚ) f).toC
+  stage T u f := letI : Differential (Lvl _) := ⟨T.D⟩; (logStage (T.D u / u) f).toC
+  LI T lc w := limitedIntegrateX T lc w
+
+end Tower
+
+/-! ### `Risch/Const/StageK.lean` -/
+
+open Risch Risch.Run Polynomial CompPoly Risch.Rde
+open scoped Differential
+set_option linter.unusedSectionVars false
+section Producer
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀]
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+def C_unitTestK (ι : K₀ →+* K) (fp : FactorProducer K₀ K) (R : Poly K₀) (c : Poly K) :
+    UnitTestC K₀ K :=
+  let RK := CPolynomial.mapRingHom ι R
+  let x := xgcdUFuel (c.val.size + RK.val.size + 1) c RK 1 0 0 1
+  if x.1 = 0 then .fail else
+  if x.1.natDegree = 0 then
+    let inv := eRed RK (CPolynomial.C (x.1.coeff 0)⁻¹ * x.2.1)
+    if eRed RK (c * inv) = 1 then .unit inv else .fail
+  else
+    let gm := CPolynomial.C x.1.leadingCoeff⁻¹ * x.1
+    match fp.read gm with
+    | none => .fail
+    | some G =>
+      let H := CPolynomial.divR R G
+      if G.leadingCoeff = 1 ∧ 0 < G.natDegree ∧ G.natDegree < R.natDegree ∧ G * H = R then
+        .split G H
+      else .fail
+
+def C_dynRemK (ι : K₀ →+* K) (fp : FactorProducer K₀ K) (R : Poly K₀) :
+    ℕ → List (Poly K) → List (Poly K) → DynGcdC K₀ K
+  | 0, _, _ => .fail
+  | fuel + 1, p, q =>
+    let p := tTrim p
+    let q := tTrim q
+    if p.length < q.length then .gcd p else
+    match q.getLast? with
+    | none => .fail
+    | some lq =>
+      match unitTestK ι fp R lq with
+      | .unit li =>
+        let c := eRed (CPolynomial.mapRingHom ι R) (p.getLastD 0 * li)
+        C_dynRemK ι fp R fuel
+          (tSubShift (CPolynomial.mapRingHom ι R) p q c (p.length - q.length)).dropLast q
+      | .split G H => .split G H
+      | .fail => .fail
+
+def C_dynGcdK (ι : K₀ →+* K) (fp : FactorProducer K₀ K) (R : Poly K₀) :
+    ℕ → List (Poly K) → List (Poly K) → DynGcdC K₀ K
+  | 0, _, _ => .fail
+  | fuel + 1, p, q =>
+    let q := tTrim q
+    if q = [] then
+      let p := tTrim p
+      match p.getLast? with
+      | none => .fail
+      | some lp =>
+        match unitTestK ι fp R lp with
+        | .unit li => .gcd (p.map fun x => eRed (CPolynomial.mapRingHom ι R) (x * li))
+        | .split G H => .split G H
+        | .fail => .fail
+    else
+      match dynRemK ι fp R (p.length + 1) p q with
+      | .gcd r => C_dynGcdK ι fp R fuel q r
+      | .split G H => .split G H
+      | .fail => .fail
+
+def C_monicK (R : Poly K₀) : Poly K₀ := CPolynomial.C R.leadingCoeff⁻¹ * R
+
+def C_factorWitnessOkK (rest : Poly K₀) (Rs : List (Poly K₀)) : Bool :=
+  decide (Rs ≠ []) && Rs.all (fun Ri => decide (1 ≤ Ri.natDegree)) &&
+    decide ((Rs.map monicK).prod = rest)
+
+def C_factorsOfK (rest : Poly K₀) (Rs : List (Poly K₀)) : List (Poly K₀) :=
+  if factorWitnessOkK rest Rs then Rs.map monicK else [rest]
+
+def C_linK (rts : List K₀) : Poly K₀ :=
+  rts.foldr (fun c acc => acc * (CPolynomial.X - CPolynomial.C c)) 1
+
+def C_logOfRootK (ι : K₀ →+* K) (a B d : Poly K) (c : K₀) : K₀ × Frac K :=
+  (c, Frac.mk (RatFn.ofPoly (CPolynomial.gcdU d (a - CPolynomial.C (ι c) * B))))
+
+variable [Differential K]
+def C_rootSumOfSK (ι : K₀ →+* K) (η₀ : K) (R : Poly K₀) (S : List (Poly K)) :
+    Option (RootSumC K₀ (Frac K)) :=
+  letI : Differential (Frac K) := ⟨Frac.derivation (CPolynomial.C η₀)⟩
+  let SF := tToZ S R.natDegree
+  let RF := CPolynomial.mapRingHom ((Frac.C : K →+* Frac K).comp ι) R
+  let x := xgcdUFuel (SF.val.size + RF.val.size + 1) SF RF 1 0 0 1
+  let y := xgcdUFuel (R.val.size + R.val.size + 1) R (CPolynomial.derivative R) 1 0 0 1
+  if x.1 = 0 ∨ x.1.natDegree ≠ 0 ∨ y.1 = 0 ∨ y.1.natDegree ≠ 0 then none else
+  let P := CPolynomial.X * dz SF * x.2.1
+  some ⟨R, SF, CPolynomial.C (y.1.coeff 0)⁻¹ * y.2.1, CPolynomial.C (y.1.coeff 0)⁻¹ * y.2.2,
+    x.2.1, x.1.coeff 0, -x.2.2, 1, CPolynomial.modU P RF, CPolynomial.divR P RF⟩
+
+def C_rootSumsBK (ι : K₀ →+* K) (fp : FactorProducer K₀ K) (η₀ : K) (a B d : Poly K) :
+    ℕ → Poly K₀ → Option (List (RootSumC K₀ (Frac K)))
+  | 0, _ => none
+  | fuel + 1, R =>
+    match dynGcdK ι fp R (d.natDegree + 2) (tConst d) (tRT (CPolynomial.mapRingHom ι R) a B) with
+    | .gcd S => (rootSumOfSK ι η₀ R S).map fun rs => [rs]
+    | .split G H =>
+      match C_rootSumsBK ι fp η₀ a B d fuel G, C_rootSumsBK ι fp η₀ a B d fuel H with
+      | some l₁, some l₂ => some (l₁ ++ l₂)
+      | _, _ => none
+    | .fail => none
+
+def C_logPartBodyBK (ι : K₀ →+* K) (fp : FactorProducer K₀ K) (η₀ : K) (a B d : Poly K) (Rm : Poly K₀) :
+    Option (List (K₀ × Frac K) × List (RootSumC K₀ (Frac K))) :=
+  let Rq := fp.sqfree Rm
+  let rts := fp.roots Rq
+  let logs := rts.map (logOfRootK ι a B d)
+  let rest := CPolynomial.divR Rq (linK rts)
+  if rest.natDegree = 0 then some (logs, []) else
+  ((factorsOfK rest (fp.factors rest)).mapM fun Ri => rootSumsBK ι fp η₀ a B d Ri.natDegree Ri).map
+    fun rss => (logs, rss.flatten)
+
+def C_logPartBK (ι : K₀ →+* K) (fp : FactorProducer K₀ K) (η₀ : K) (a B d R : Poly K) :
+    Option (List (K₀ × Frac K) × List (RootSumC K₀ (Frac K))) :=
+  (fp.read R).bind (logPartBodyBK ι fp η₀ a B d)
+
+def C_rootSumFK (ι : K₀ →+* K) (η₀ : K) (a B d R : Poly K) (Ri : Poly K₀) :
+    Option (RootSumC K₀ (Frac K)) :=
+  let RK := CPolynomial.mapRingHom ι Ri
+  let m := multIn R RK
+  let qT : List (Poly K) := (List.range (max a.natDegree B.natDegree + 1)).map fun i =>
+    CPolynomial.C (a.coeff i) - CPolynomial.X * CPolynomial.C (B.coeff i)
+  let prs := subresPRS (tConst d) qT
+  match prs.find? (fun r => r.length == m + 1) with
+  | none => none
+  | some G =>
+    let Gr := G.map (eRed RK)
+    match eInv RK (tLc Gr) with
+    | none => none
+    | some li => rootSumOfSK ι η₀ Ri (Gr.map fun e => eRed RK (e * li))
+
+def C_logPartBodyFK (ι : K₀ →+* K) (fp : FactorProducer K₀ K) (η₀ : K) (a B d R : Poly K)
+    (Rm : Poly K₀) : Option (List (K₀ × Frac K) × List (RootSumC K₀ (Frac K))) :=
+  let Rq := fp.sqfree Rm
+  let rts := fp.roots Rq
+  let logs := rts.map (logOfRootK ι a B d)
+  let rest := CPolynomial.divR Rq (linK rts)
+  if rest.natDegree = 0 then some (logs, []) else
+  ((factorsOfK rest (fp.factors rest)).mapM fun Ri => rootSumFK ι η₀ a B d R Ri).map
+    fun rss => (logs, rss)
+
+def C_logPartFK (ι : K₀ →+* K) (fp : FactorProducer K₀ K) (η₀ : K) (a B d R : Poly K) :
+    Option (List (K₀ × Frac K) × List (RootSumC K₀ (Frac K))) :=
+  (fp.read R).bind (logPartBodyFK ι fp η₀ a B d R)
+
+end Producer
+section Stage
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀]
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [Differential K]
+def C_logInputsK (η₀ : K) (ghr : RatFn K × RatFn K × RatFn K) : Poly K × Poly K × Poly K × Poly K :=
+  let η : Poly K := CPolynomial.C η₀
+  let qad := residueInputsX ghr.2.1
+  let B := Poly.polyDM η qad.2.2
+  (qad.2.1, B, qad.2.2, rtResultantM qad.2.1 B qad.2.2)
+
+def C_logStageTailK (ι : K₀ →+* K) (fp : FactorProducer K₀ K) (η₀ : K) (f : Frac K)
+    (I : Poly K × Poly K × Poly K × Poly K) (v₀ : Frac K) : LogResC K₀ K :=
+  match logPartBK ι fp η₀ I.1 I.2.1 I.2.2.1 I.2.2.2 with
+  | none => .err
+  | some (logs, roots) =>
+    match checkOkK ι η₀ f v₀ logs roots with
+    | none => .err
+    | some _ => .ok v₀ logs roots
+
+def C_logStageFastK (ι : K₀ →+* K) (fp : FactorProducer K₀ K) (η₀ : K) (f : Frac K)
+    (I : Poly K × Poly K × Poly K × Poly K) (v₀ : Frac K) : Option (LogResC K₀ K) :=
+  match logPartFK ι fp η₀ I.1 I.2.1 I.2.2.1 I.2.2.2 with
+  | none => none
+  | some (logs, roots) =>
+    match checkOkK ι η₀ f v₀ logs roots with
+    | none => none
+    | some _ => some (.ok v₀ logs roots)
+
+def C_logStageK (ι : K₀ →+* K) (fp : FactorProducer K₀ K) (η₀ : K) (f : Frac K) : LogResC K₀ K :=
+  let ghr := RatFn.hermiteReduceM (CPolynomial.C η₀) f.1
+  let I := logInputsK η₀ ghr
+  let v₀ := Frac.mk ghr.1
+  if 0 < I.2.2.1.natDegree ∧ monicConstB I.2.2.2 = false then .no else
+  match logStageFastK ι fp η₀ f I v₀ with
+  | some r => r
+  | none => logStageTailK ι fp η₀ f I v₀
+
+end Stage
+section OfQ
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [ToRat K]
+variable [Differential K]
+end OfQ
+section StageOfQ
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [Differential K] [ToRat K]
+end StageOfQ
+section Params
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀]
+def C_RunParamsK_ofFP (fp0 : FactorProducer K₀ K₀) (fp : (n : ℕ) → FactorProducer K₀ (LvlK K₀ n))
+    (LI : {n : ℕ} → (T : TowerK K₀ n) → LvlK K₀ n → LvlK K₀ n → LIAnswer (LvlK K₀ n)) :
+    RunParamsK K₀ where
+  stage0 f := letI : Differential K₀ := ⟨0⟩; logStageK (RingHom.id K₀) fp0 1 f
+  stage T u f := letI : Differential (LvlK K₀ _) := ⟨T.D⟩; logStageK (LvlK.cst _) (fp _) (T.D u / u) f
+  LI := LI
+
+end Params
+
+/-! ### `Risch/Const/RealK.lean` -/
+
+open Risch Risch.Run
+open scoped Differential
+set_option linter.unusedSectionVars false
+section Real
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀]
+def C_Realization_toK {n : ℕ} {T : Tower n} {C L : Type u} [Field C] [CharZero C]
+    [Field L] [Differential L] [Algebra C L] (R : Realization T C L) : RealizationK T C L where
+  ρ := R.ρ
+  κ := Rat.castHom C
+  cst c := by
+    rw [cst_eq_cast, map_ratCast, Rat.coe_castHom, map_ratCast]
+  deriv := R.deriv
+  const := R.const
+  constants := R.constants
+  gen := R.gen
+
+def C_RischResultK_Holds {n : ℕ} {T : TowerK K₀ n} {f : LvlK K₀ n} {C L : Type u} [Field C] [Field L]
+    [Differential L] [Algebra C L] (ρ : RealizationK T C L) : RischResultK T f → Prop
+  | .integral _ _ => HasElementaryIntegral L (ρ.ρ f)
+  | .notElementary => ¬ HasElementaryIntegralAnyConstants L (ρ.ρ f)
+  | .invalidTower _ => ¬ IsRegularTowerK T
+  | .unknown => True
+
+def C_rischK₀ (P : RunParamsK K₀) (check : {n : ℕ} → (T : TowerK K₀ n) → TowerCheckK T) {n : ℕ}
+    (T : TowerK K₀ n) (f : LvlK K₀ n) : RischResultK T f :=
+  match check T with
+  | .relation w => .invalidTower w
+  | .failed => .unknown
+  | .regular =>
+    match runXK P T f with
+    | .int v logs roots =>
+      if h : checkTowerIntegralK T f ⟨v, logs, roots⟩ = true then .integral ⟨v, logs, roots⟩ h
+      else .unknown
+    | .no => .notElementary
+    | _ => .unknown
+
+end Real
+def C_TowerRelation_toK {n : ℕ} {T : Tower n} (w : TowerRelation T) :
+    TowerRelationK T :=
+  ⟨w.a, w.deriv_eq, fun c h => w.not_rat c (by rw [h, cst_eq_cast])⟩
+
+def C_TowerCheck_toK {n : ℕ} {T : Tower n} : TowerCheck T → TowerCheckK T
+  | .regular => .regular
+  | .relation w => .relation w.toK
+  | .failed => .failed
+
+def C_checkQ {n : ℕ} (T : Tower n) : TowerCheckK T := (checkTower T).toK
+
+
+end D6
+
+section D6Eq
+open D6
+example : @C_rootOkC = @_root_.Risch.S2.rootOkC := rfl
+example : @C_psNextK = @_root_.Risch.S2.psNextK := rfl
+example : @C_esymmK = @_root_.Risch.S2.esymmK := rfl
+example : @C_powerSumsK = @_root_.Risch.S2.powerSumsK := rfl
+example : @C_contribK = @_root_.Risch.S2.contribK := rfl
+example : @C_RootSumC_map = @_root_.Risch.S2.RootSumC.map := rfl
+example : @C_checkTowerIntegralK = @_root_.Risch.S2.checkTowerIntegralK := rfl
+example : @C_TowerIntegralCert_toK = @_root_.Risch.TowerIntegralCert.toK := rfl
+example : @C_fracToConst = @_root_.Risch.S2.fracToConst := rfl
+example : @C_lvlToConstInst = @_root_.Risch.S2.lvlToConstInst := rfl
+example : @C_readMonicK = @_root_.Risch.S2.readMonicK := rfl
+example : @C_FactorProducer_ofQ = @_root_.Risch.S2.FactorProducer.ofQ := rfl
+example : @C_FactorProducer_dyn = @_root_.Risch.S2.FactorProducer.dyn := rfl
+example : @C_selfConst = @_root_.Risch.S2.selfConst := rfl
+example : @C_FactorProducer_dyn0 = @_root_.Risch.S2.FactorProducer.dyn0 := rfl
+example : @C_RunResG_toC = @_root_.Risch.Run.RunResG.toC := rfl
+example : @C_LogRes_toC = @_root_.Risch.Run.LogRes.toC := rfl
+example : @C_remK = @_root_.Risch.S2.remK := rfl
+example : @C_checkOkK = @_root_.Risch.S2.checkOkK := rfl
+example : @C_stepRunK = @_root_.Risch.S2.stepRunK := rfl
+example : @C_polyIntK = @_root_.Risch.S2.polyIntK := rfl
+example : @C_baseRunK = @_root_.Risch.S2.baseRunK := rfl
+example : @C_RunParamsK_ofQ = @_root_.Risch.S2.RunParamsK.ofQ := rfl
+example : @C_unitTestK = @_root_.Risch.S2.unitTestK := rfl
+example : @C_monicK = @_root_.Risch.S2.monicK := rfl
+example : @C_factorWitnessOkK = @_root_.Risch.S2.factorWitnessOkK := rfl
+example : @C_factorsOfK = @_root_.Risch.S2.factorsOfK := rfl
+example : @C_linK = @_root_.Risch.S2.linK := rfl
+example : @C_logOfRootK = @_root_.Risch.S2.logOfRootK := rfl
+example : @C_rootSumOfSK = @_root_.Risch.S2.rootSumOfSK := rfl
+example : @C_logPartBodyBK = @_root_.Risch.S2.logPartBodyBK := rfl
+example : @C_logPartBK = @_root_.Risch.S2.logPartBK := rfl
+example : @C_rootSumFK = @_root_.Risch.S2.rootSumFK := rfl
+example : @C_logPartBodyFK = @_root_.Risch.S2.logPartBodyFK := rfl
+example : @C_logPartFK = @_root_.Risch.S2.logPartFK := rfl
+example : @C_logInputsK = @_root_.Risch.S2.logInputsK := rfl
+example : @C_logStageTailK = @_root_.Risch.S2.logStageTailK := rfl
+example : @C_logStageFastK = @_root_.Risch.S2.logStageFastK := rfl
+example : @C_logStageK = @_root_.Risch.S2.logStageK := rfl
+example : @C_RunParamsK_ofFP = @_root_.Risch.S2.RunParamsK.ofFP := rfl
+example : @C_Realization_toK = @_root_.Risch.Realization.toK := rfl
+example : @C_RischResultK_Holds = @_root_.Risch.S2.RischResultK.Holds := rfl
+example : @C_rischK₀ = @_root_.Risch.S2.rischK₀ := rfl
+example : @C_TowerRelation_toK = @_root_.Risch.TowerRelation.toK := rfl
+example : @C_TowerCheck_toK = @_root_.Risch.TowerCheck.toK := rfl
+example : @C_checkQ = @_root_.Risch.S2.checkQ := rfl
+end D6Eq
+-- structural recursions: equal by induction (not by a top-level `rfl`)
+section D6Ind
+open D6
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀]
+
+example (e : ℕ → K₀) (n : ℕ) : ∀ k, C_psListK e n k = psListK e n k := by
+  intro k
+  induction k with
+  | zero => rfl
+  | succ k ih => simp only [C_psListK, psListK, ih]
+
+example [CharZero K₀] : ∀ n, C_lvlToConst (K₀ := K₀) n = lvlToConst n := by
+  intro n
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    simp only [C_lvlToConst, lvlToConst, ih]
+    rfl
+
+example [CharZero K₀] (P : RunParamsK K₀) : ∀ {n : ℕ} (T : TowerK K₀ n) (f : LvlK K₀ n),
+    C_runXK P T f = runXK P T f := by
+  intro n T
+  induction T with
+  | base => intro f; rfl
+  | snoc T s ih =>
+    have e : C_runXK P T = runXK P T := funext ih
+    cases s with
+    | log u hu =>
+      intro f
+      let _ : Differential (LvlK K₀ _) := ⟨T.D⟩
+      show stepRunK _ _ _ _ _ (C_runXK P T) = stepRunK _ _ _ _ _ (runXK P T)
+      rw [e]
+    | exp b => intro f; rfl
+
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+
+example (ι : K₀ →+* K) (fp : FactorProducer K₀ K) (R : Poly K₀) :
+    ∀ fuel p q, C_dynRemK ι fp R fuel p q = dynRemK ι fp R fuel p q := by
+  intro fuel
+  induction fuel with
+  | zero => intro p q; rfl
+  | succ fuel ih =>
+    intro p q
+    simp only [C_dynRemK, dynRemK, ih]
+    rfl
+
+example (ι : K₀ →+* K) (fp : FactorProducer K₀ K) (R : Poly K₀) :
+    ∀ fuel p q, C_dynGcdK ι fp R fuel p q = dynGcdK ι fp R fuel p q := by
+  intro fuel
+  induction fuel with
+  | zero => intro p q; rfl
+  | succ fuel ih =>
+    intro p q
+    simp only [C_dynGcdK, dynGcdK, ih]
+    rfl
+
+example [Differential K] (ι : K₀ →+* K) (fp : FactorProducer K₀ K) (η₀ : K) (a B d : Poly K) :
+    ∀ fuel R, C_rootSumsBK ι fp η₀ a B d fuel R = rootSumsBK ι fp η₀ a B d fuel R := by
+  intro fuel
+  induction fuel with
+  | zero => intro R; rfl
+  | succ fuel ih =>
+    intro R
+    simp only [C_rootSumsBK, rootSumsBK, ih]
+    rfl
+
+end D6Ind
+
+/-! ### D5–D6: structures and inductives, pinned by their constructors' types; the inductives'
+constructor sets by an exhaustive `match` (an added constructor makes it fail) -/
+
+section D6Types
+universe v w
+open scoped Differential
+
+example : type_of% @RootSumC.mk.{v, w} = ({K₀ : Type v} → {K : Type w} → [Field K₀] → [Field K] →
+    Poly K₀ → Poly K → Poly K₀ → Poly K₀ → Poly K → K → Poly K → K₀ → Poly K → Poly K →
+      RootSumC K₀ K) := rfl
+example : type_of% @TowerIntegralCertK.mk = ({K₀ : Type} → [Field K₀] → [DecidableEq K₀] →
+    [CharZero K₀] → {n : ℕ} → {T : TowerK K₀ n} → {f : LvlK K₀ n} →
+      LvlK K₀ n → List (K₀ × LvlK K₀ n) → List (RootSumC K₀ (LvlK K₀ n)) →
+        TowerIntegralCertK T f) := rfl
+example : type_of% @ToConst.mk = ({K₀ K : Type} → (K → Option K₀) → ToConst K₀ K) := rfl
+example : type_of% @ToConstLawful.mk = ∀ {K₀ K : Type} [Field K₀] [Field K] [ToConst K₀ K]
+    {ι : K₀ →+* K}, (∀ (a : K) (c : K₀), ToConst.toConst? a = some c → a = ι c) →
+      (∀ (c : K₀), ToConst.toConst? (ι c) = some c) → ToConstLawful K₀ K ι := rfl
+example : type_of% @FactorProducer.mk = ({K₀ : Type} → [Field K₀] → [DecidableEq K₀] →
+    {K : Type} → [Field K] → [DecidableEq K] →
+      (Poly K → Option (Poly K₀)) → (Poly K₀ → Poly K₀) → (Poly K₀ → List K₀) →
+        (Poly K₀ → List (Poly K₀)) → FactorProducer K₀ K) := rfl
+example : type_of% @RunResC.int = ({K₀ F : Type} → [Field K₀] → [Field F] →
+    F → List (K₀ × F) → List (RootSumC K₀ F) → RunResC K₀ F) := rfl
+example : type_of% @LogResC.ok = ({K₀ K : Type} → [Field K₀] → [Field K] → [DecidableEq K] →
+    Frac K → List (K₀ × Frac K) → List (RootSumC K₀ (Frac K)) → LogResC K₀ K) := rfl
+example : type_of% @RunParamsK.mk = ({K₀ : Type} → [Field K₀] → [DecidableEq K₀] →
+    [CharZero K₀] → (Frac K₀ → LogResC K₀ K₀) →
+      ({n : ℕ} → TowerK K₀ n → LvlK K₀ n → LvlK K₀ (n + 1) → LogResC K₀ (LvlK K₀ n)) →
+        ({n : ℕ} → TowerK K₀ n → LvlK K₀ n → LvlK K₀ n → LIAnswer (LvlK K₀ n)) →
+          RunParamsK K₀) := rfl
+example : type_of% @RealizationK.mk.{v} = ({K₀ : Type} → [Field K₀] → [DecidableEq K₀] →
+    [CharZero K₀] → {n : ℕ} → {T : TowerK K₀ n} → {C L : Type v} → [Field C] → [Field L] →
+      [Differential L] → [Algebra C L] → (ρ : LvlK K₀ n →+* L) → (κ : K₀ →+* C) →
+        (∀ (c : K₀), ρ ((LvlK.cst n) c) = (algebraMap C L) (κ c)) →
+          (∀ (a : LvlK K₀ n), ρ ((TowerK.D T) a) = (ρ a)′) →
+            (∀ (c : C), ((algebraMap C L) c)′ = 0) →
+              (∀ (y : L), y′ = 0 → y ∈ RingHom.range (algebraMap C L)) →
+                IntermediateField.adjoin C (Set.range ρ) = ⊤ → RealizationK T C L) := rfl
+example : type_of% @RischResultK.integral = ({K₀ : Type} → [Field K₀] → [DecidableEq K₀] →
+    [CharZero K₀] → {n : ℕ} → {T : TowerK K₀ n} → {f : LvlK K₀ n} →
+      (c : TowerIntegralCertK T f) → checkTowerIntegralK T f c = true → RischResultK T f) := rfl
+example : type_of% @RischResultK.invalidTower = ({K₀ : Type} → [Field K₀] → [DecidableEq K₀] →
+    [CharZero K₀] → {n : ℕ} → {T : TowerK K₀ n} → {f : LvlK K₀ n} →
+      TowerRelationK T → RischResultK T f) := rfl
+example : type_of% @UnitTestC.unit = ({K₀ K : Type} → [Field K₀] → [Field K] → [DecidableEq K] →
+    Poly K → UnitTestC K₀ K) := rfl
+example : type_of% @UnitTestC.split = ({K₀ K : Type} → [Field K₀] → [Field K] → [DecidableEq K] →
+    Poly K₀ → Poly K₀ → UnitTestC K₀ K) := rfl
+example : type_of% @DynGcdC.gcd = ({K₀ K : Type} → [Field K₀] → [Field K] → [DecidableEq K] →
+    List (Poly K) → DynGcdC K₀ K) := rfl
+example : type_of% @DynGcdC.split = ({K₀ K : Type} → [Field K₀] → [Field K] → [DecidableEq K] →
+    Poly K₀ → Poly K₀ → DynGcdC K₀ K) := rfl
+
+/-- The constructor sets (nullary constructors are pinned here by name). -/
+def kRunResC {K₀ F : Type} [Field K₀] [Field F] : RunResC K₀ F → ℕ
+  | .int .. => 0 | .no => 1 | .internalError => 2 | .notYetImplemented => 3
+def kLogResC {K₀ K : Type} [Field K₀] [Field K] [DecidableEq K] : LogResC K₀ K → ℕ
+  | .ok .. => 0 | .no => 1 | .err => 2
+def kRischResultK {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] {n : ℕ} {T : TowerK K₀ n}
+    {f : LvlK K₀ n} : RischResultK T f → ℕ
+  | .integral .. => 0 | .notElementary => 1 | .unknown => 2 | .invalidTower _ => 3
+def kUnitTestC {K₀ K : Type} [Field K₀] [Field K] [DecidableEq K] : UnitTestC K₀ K → ℕ
+  | .unit _ => 0 | .split .. => 1 | .fail => 2
+def kDynGcdC {K₀ K : Type} [Field K₀] [Field K] [DecidableEq K] : DynGcdC K₀ K → ℕ
+  | .gcd _ => 0 | .split .. => 1 | .fail => 2
+
+end D6Types
 
 end Adr39Check
