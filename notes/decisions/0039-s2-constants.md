@@ -1630,6 +1630,68 @@ is the control row "D6e RischResultK.Holds: notElementary claims nothing (XP5)",
 (`invalidTower _ => True`) fails `Test/Adr39Statements.lean` at the `Holds` comparison (checked:
 one error, line 780, `example : @C_RischResultK_Holds = …`). Debt: re-run XP5/XP8 (and XP7, XP10,
 XP13) proofs-on at M2/M4 when their consumers merge.
+**Listing (the lead, 2026-11-18):** XP5 and XP8 are listed in the spec's `prop_survivors` with that
+reason, so the M1 record exits 0 (re-run below); at M2, `--strict-listings` flags the listing as
+stale once M2's proofs catch them, and it is removed then.
+**Re-targeted at the library (CLAUDE.md checklist item 8, harness rule 10; merged to `main` after
+the M1 gate, 2026-11-18).** The spec `notes/decisions/0039-m1-mutants.json` now names, as `draft`,
+the nine merged modules `Risch/Const/{LogK, Reader, RunK, StageK, RealK, SoundK, ModelK, DynSpecK,
+TotalK}.lean` in dependency order (imports hoisted by the harness), and, as `tests`,
+`notes/decisions/0039-m1-tests.lean`: `Test/Adr39M1.lean` without its `import` line, since rule 10
+refuses test files with imports. This copy is temporary (the lead, 2026-11-18) and is
+drift-checked: `scripts/test_adr39_statements.py` first asserts that it equals `Test/Adr39M1.lean`
+without its header imports (1 positive, 6 negative controls: an edited body, the import kept, a
+truncated body, a trailing newline, the test file changed under an unchanged body, an empty body;
+also shown to reject an edited body on disk, at line 41). Run: "Adr39Statements negative control
+passed (2 positive, 90 negative controls); M1 test body matches Test/Adr39M1.lean (1 positive, 6
+negative drift controls)", 6m29s, exit 0. `Test/Adr39M1.lean` itself now imports
+`Risch.Const.TotalK` instead of `Risch` (the lead), so it uses only the listed modules and their
+dependencies and can be named directly once the harness allows it: compiles clean, 70.8 s, 4.0 GB
+peak (was 95 s, 4.45 GB). All 25 patterns occur once in the assembled library text.
+
+Re-run (the record, on the library; no lock, nice 19):
+
+```
+$ nice -n 19 python3 scripts/mutate_common.py notes/decisions/0039-m1-mutants.json \
+    --root ~/scratch/wt-adr39-m1 --strict-listings
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors
+XM1 checkTowerIntegralK drops the coefficient-nonzero check: 2 #guard failures, 1 other errors -> caught
+XM2 checkTowerIntegralK drops the log coefficients: 2 #guard failures, 2 other errors -> caught
+XM3 checkTowerIntegralK drops the log-argument-nonzero check: 2 #guard failures, 1 other errors -> caught
+XM4 stepRunK drops the level's own logs: 4 #guard failures, 1 other errors -> caught
+XM5 stepRunK reads IPP's no as an internal error: 5 #guard failures, 1 other errors -> caught
+XM6 baseRunK forgets the polynomial part: 6 #guard failures, 1 other errors -> caught
+XM7 the q-instance stage uses Du instead of Du/u: 4 #guard failures, 2 other errors -> caught
+XM8 runXK answers no on an exp step: 1 #guard failures, 2 other errors -> caught
+XM9 checkOkK drops the root-sum check (v2, H-1): 1 #guard failures, 1 other errors -> caught
+XM10 stepRunK reads a failed check of the stage's ok as no (v2, H-1): 7 #guard failures, 0 other errors -> caught
+XM11 remK drops the log terms (v2, H-1): 3 #guard failures, 1 other errors -> caught
+XM12 fracToConst skips the numerator-degree check (v2, M-2): 4 #guard failures, 4 other errors -> caught
+XM13 TowerCheck.toK drops relations (v2, L-1): 2 #guard failures, 0 other errors -> caught
+XM14 checkOkK's remainder ignores the root sums (v2, H-1): 10 #guard failures, 5 other errors -> caught
+XM15 remK drops Dv₀ (v3, re-review L-3: the v₀ = 1/t forgery): 2 #guard failures, 2 other errors -> caught
+summary: 15 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings []
+BASE (proofs on): 0 #guard failures, 0 other errors
+XP1 ToConstLawful drops completeness: 0 #guard failures, 5 other errors -> caught (proofs on)
+XP2 FactorProducer.ofQ proposes no roots (not today's path): 0 #guard failures, 6 other errors -> caught (proofs on)
+XP3 checkTowerIntegralK accepts every root sum: 0 #guard failures, 3 other errors -> caught (proofs on)
+XP4 RealizationK.toK-incompatible: realizations over K0 drop the constant map's compatibility: 0 #guard failures, 5 other errors -> caught (proofs on)
+XP5 RischResultK.Holds: notElementary claims nothing: 0 #guard failures, 0 other errors -> survives (listed: M1 (the lead, 2026-11-18): RischResultK.Holds's consumers (rischK0_sound, RischResult.toK_holds; S10a/S10c) arrive at M2, so no M1 proof reads Holds; caught now by Test/Adr39Statements.lean's body pin of Holds (rfl; control row 'D6e RischResultK.Holds: notElementary claims nothing (XP5)'; XP8's form checked to fail at the Holds comparison). At M2, --strict-listings flags this listing as stale once M2's proofs catch it; remove it then.)
+XP6 the q-instance LI swaps its arguments: 5 #guard failures, 2 other errors -> caught (proofs on)
+XP8 RischResultK.Holds: invalidTower claims nothing (v2, L-1): 0 #guard failures, 0 other errors -> survives (listed: M1 (the lead, 2026-11-18): RischResultK.Holds's consumers (rischK0_sound, RischResult.toK_holds; S10a/S10c) arrive at M2, so no M1 proof reads Holds; caught now by Test/Adr39Statements.lean's body pin of Holds (rfl; control row 'D6e RischResultK.Holds: notElementary claims nothing (XP5)'; XP8's form checked to fail at the Holds comparison). At M2, --strict-listings flags this listing as stale once M2's proofs catch it; remove it then.)
+XP9 the base stage's ok is checked against Dx = 0 (v2, H-1): 4 #guard failures, 1 other errors -> caught (proofs on)
+XP11 logStageK_dyn_ok drops the nonzero-logs conjunct (v3, re-review L-1): 0 #guard failures, 1 other errors -> caught (proofs on)
+XP12 logStageK0_dyn_ok drops the nonzero-logs conjunct (v3, re-review L-1): 0 #guard failures, 1 other errors -> caught (proofs on)
+proofs-on summary: 8 caught, 2 listed survivors, 0 unexplained survivors [], 0 stale listings []
+
+real	39m10.323s
+user	46m23.908s
+sys	0m29.710s
+exit 0
+```
+
+The same verdicts as the scratch-draft run above: 15/15 executable caught; proofs on, 8 caught
+(XP2 among them), XP5 and XP8 survive as listed; no stale or orphan listings; **exit 0**.
 
 
 ## Appendix A: `Draft.lean` (v2)
