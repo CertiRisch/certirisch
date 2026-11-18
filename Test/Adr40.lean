@@ -1,4 +1,4 @@
-import Risch.Analytic.Complex
+import Risch.Analytic.TrigTransfer
 
 /-! # ADR 0040 A3a: sanity tests of D-C1 to D-C4 (Appendix A's `TestsA3.lean`) and the axiom audit
 
@@ -152,3 +152,12 @@ end Risch.Analytic.TestsA3
 #print axioms Risch.Analytic.eEll_toTrig
 #print axioms Risch.Analytic.eEll_hlog
 #print axioms Risch.Analytic.eEll_hnz
+#print axioms Risch.Analytic.toTrig_defined
+#print axioms Risch.Analytic.eEll_defined_eval
+#print axioms Risch.Analytic.routeTrig3_notElementary_germ
+#print axioms Risch.Analytic.routeTrig3_notElementary_real
+#print axioms Risch.Analytic.ell_germ_not_elementary
+#print axioms Risch.Analytic.cbridge
+#print axioms Risch.Analytic.integrateExpr_notElementary_real
+#print axioms Risch.Analytic.eEll_hmod
+#print axioms Risch.Analytic.eEll_no_flip

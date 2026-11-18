@@ -89,6 +89,7 @@ jobs:
             scripts/test_adr36_statements.py \
             scripts/test_adr38_statements.py \
             scripts/test_adr39_statements.py \
+            scripts/test_adr40_statements.py \
             scripts/test_no_pattern_kill.py \
             scripts/test_install_user_hook.py scripts/test_lemma_map_merge.sh
 
