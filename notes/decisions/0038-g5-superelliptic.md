@@ -6,7 +6,7 @@ changed). v3 was `d2dc9a0b`, after the targeted re-review (`notes/reviews/2026-1
 v2 was `01d58d95`, after the independent review (`notes/reviews/2026-11-17-adr38.md`); v1 was
 `0ac5c788`. Brief check: `notes/reviews/2026-11-17-adr38-v3.md`. Number reserved on `main`
 (`bbdc768b`, rule 14b). Branch `adr38-g5` (`~/scratch/wt-adr38`); draft files in `~/scratch/adr38/`.
-Not yet built: G5a and G5b are next, under the stop triggers (§Stages).
+**Built on `g5-build` (2026-11-18): G5a and G5b proved; the statement check awaits the lead's sign-off before the milestone gate** (§G5a built).
 
 ## The lead's instruction (2026-11-17)
 
@@ -121,6 +121,35 @@ installed, unused.
 **(3) `hDA` and `hN`.** `lemmaS5` does not use them: Lemma S′'s conclusion holds without
 `E ≠ d·A` and for `N = 0`. They stay, since the statement is signed off; the linter is silenced for
 that theorem only. A future amendment may drop them.
+
+## G5a built (2026-11-18)
+
+Every signed-off statement of G5a and G5b is proved verbatim on `g5-build` (statement blocks compared
+with `~/scratch/adr38/Draft.lean` by script; `#print axioms`: `propext`, `Classical.choice`,
+`Quot.sound` for each): G5-S1 `kprime5` (`c91819a7`), S2/S4/S7 and S10 (milestone 1, on `main`),
+S3/S5/S6 (`820d21bd`), S8/S9 in `Test/Kernel/` (`60e0c3df`, `f0ebb446`), P3a–P3e, P4 (`13b7c2fa`).
+The statement check `Test/Adr38Statements.lean` and its negative control
+`scripts/test_adr38_statements.py` (2 positive, 14 negative controls, passed) are committed
+(`ef1af871`) with their `fullsuite.sh`/`ci.yml` registration, **pending the lead's sign-off**
+(trust base); the lemma-map row RISCH-0038-1 (`8871ebc0`; `check_lemma_map.py` passed, 0 warnings).
+
+**Actuals against the re-projection** (`wc -l`):
+
+| piece | re-projected | actual | files |
+|---|---|---|---|
+| P2 | 200–500 | 97 | `SheetHom` |
+| P5 | 600–1,200 | 217 | `ResStep`, `S1Deg` |
+| P6 | 300–600 | 508 | `DiscKernel`, `SheetZeroDiv`, `BaseDisc`, `DiscData` |
+| P7 | 1,000–2,000 | 403 | `PowSer`, `TaylorRowSpec`, `RankLeftInv` |
+| P8 | 0–100 | 0 | (`NilDisc`, in P3) |
+| S1 | 1,000–2,000 | 446 | `S1Prep`, `S0Small`, `Kprime5` |
+| S3, S5, S6 | 500–900 | 93 | `Sound` |
+
+Remaining G5a: 1,764 lines against 3,600–7,300. `Risch/G5` totals **8,284** lines (G5b's 575
+included), with 611 lines in `Test/` and `scripts/` (S8/S9 data and proofs, the statement check and
+its control); G5a's estimate was 8,150–15,950. ADR 0023/0027's tiny Abel, Lemma L (`ell_congr`),
+T6 (`kernel_core`), `lam_pow` and the power sums carried P6/P7 unchanged. Cleanup noted:
+`PowSer.lean`'s `pw` duplicates G5b's `psIter` (`TaylorPrefix.lean`).
 
 ## The lead's sign-off after the brief check (2026-11-17)
 
