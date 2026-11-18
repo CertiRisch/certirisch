@@ -47,11 +47,12 @@ section Statements
 
 variable (inp : TorInput5) [Fact (Irreducible inp.C.toPolyK)]
 
--- kprime5 (G5-S1): text of ADR 0038 Appendix A (signed off 2026-11-17, draft v3)
+-- kprime5 (G5-S1): text of ADR 0038 Appendix A (signed off 2026-11-17, draft v3), as amended by
+-- amendment C (signed off 2026-11-18): `extS inp.s c.ext` becomes `extS (repS inp.s c.rep) c.ext`
 theorem kprime5 (c : KCert5) (h : discRank5 inp c = true) (N : ℕ) (hN : 1 ≤ N) :
     ¬ ∃ (Y : Divisor inp.C) (a : FF inp.C),
-      ⇑Y = (fun P => (N : ℤ) * wdivFun inp.C (extS inp.s c.ext)
-        (xMults c.E c.A (degE (extS inp.s c.ext) c.E)) P) ∧ PrincipalRel inp.C Y 0 a := by
+      ⇑Y = (fun P => (N : ℤ) * wdivFun inp.C (extS (repS inp.s c.rep) c.ext)
+        (xMults c.E c.A (degE (extS (repS inp.s c.rep) c.ext) c.E)) P) ∧ PrincipalRel inp.C Y 0 a := by
   exact _root_.Risch.G5.kprime5 (inp := inp) (c := c) (h := h) (N := N) (hN := hN)
 
 example : type_of% @kprime5 = type_of% @_root_.Risch.G5.kprime5 := rfl
@@ -190,26 +191,27 @@ theorem val_piHat (C : Curve) [Fact (Irreducible C.toPolyK)]
 example : type_of% @val_piHat = type_of% @_root_.Risch.G5.val_piHat := rfl
 #same_binders val_piHat _root_.Risch.G5.val_piHat
 
--- lemmaS5 (P4): text of ADR 0038 Appendix A (signed off 2026-11-17, draft v3)
+-- lemmaS5 (P4): text of ADR 0038 Appendix A (signed off 2026-11-17, draft v3), as amended by
+-- amendment C (signed off 2026-11-18): `extS inp.s c.ext` becomes `extS (repS inp.s c.rep) c.ext`
 theorem lemmaS5 (inp : TorInput5) [Fact (Irreducible inp.C.toPolyK)] (c : KCert5) (f : PQ)
     (hf : superF inp.C = some f)
-    (hsupp : checkSupp inp.C inp.B inp.mc inp.Bi inp.mci (extS inp.s c.ext) = true)
+    (hsupp : checkSupp inp.C inp.B inp.mc inp.Bi inp.mci (extS (repS inp.s c.rep) c.ext) = true)
     (hgcd : Nat.gcd inp.C.n f.natDegree = 1) (hp : goodRed5 c.p inp.C.n f c.gw = true)
-    (hA : baseOK c.p (extS inp.s c.ext) c.A = true)
-    (hE : checkMults (extS inp.s c.ext) c.E = true)
-    (hdisc : discAll c.p (ratPt (baseW inp c)).1 (ratPt (baseW inp c)).2 (extS inp.s c.ext) c.E = true)
-    (hd : 1 ≤ degE (extS inp.s c.ext) c.E) (hDA : notDA c.E c.A = true)
+    (hA : baseOK c.p (extS (repS inp.s c.rep) c.ext) c.A = true)
+    (hE : checkMults (extS (repS inp.s c.rep) c.ext) c.E = true)
+    (hdisc : discAll c.p (ratPt (baseW inp c)).1 (ratPt (baseW inp c)).2 (extS (repS inp.s c.rep) c.ext) c.E = true)
+    (hd : 1 ≤ degE (extS (repS inp.s c.rep) c.ext) c.E) (hDA : notDA c.E c.A = true)
     (N : ℕ) (hN : 1 ≤ N) (Y : Divisor inp.C) (φ : FF inp.C)
-    (hY : ⇑Y = fun P => (N : ℤ) * wdivFun inp.C (extS inp.s c.ext)
-      (xMults c.E c.A (degE (extS inp.s c.ext) c.E)) P)
+    (hY : ⇑Y = fun P => (N : ℤ) * wdivFun inp.C (extS (repS inp.s c.rep) c.ext)
+      (xMults c.E c.A (degE (extS (repS inp.s c.rep) c.ext) c.E)) P)
     (hφ : PrincipalRel inp.C Y 0 φ) :
     ∃ (c₀ : ℚ) (b : Fin inp.C.n → Polynomial ℚ), c₀ ≠ 0 ∧
       InR inp.C ((xF inp.C - algebraMap (RatFunc ℚ) (FF inp.C) (RatFunc.C (ratPt (baseW inp c)).1)) ^
-        (N * (degE (extS inp.s c.ext) c.E).toNat) * φ * algebraMap (RatFunc ℚ) (FF inp.C) (RatFunc.C c₀⁻¹)) b ∧
+        (N * (degE (extS (repS inp.s c.rep) c.ext) c.E).toNat) * φ * algebraMap (RatFunc ℚ) (FF inp.C) (RatFunc.C c₀⁻¹)) b ∧
       (∀ j i, pInt c.p ((b j).coeff i) = true) ∧
       (∀ j : Fin inp.C.n, (j : ℕ) = 0 → ∀ i, pZero c.p ((b j -
         (Polynomial.X - Polynomial.C (ratPt (baseW inp c)).1) ^
-          (N * (degE (extS inp.s c.ext) c.E).toNat)).coeff i) = true) ∧
+          (N * (degE (extS (repS inp.s c.rep) c.ext) c.E).toNat)).coeff i) = true) ∧
       (∀ j : Fin inp.C.n, (j : ℕ) ≠ 0 → ∀ i, pZero c.p ((b j).coeff i) = true) := by
   exact _root_.Risch.G5.lemmaS5 (inp := inp) (c := c) (f := f) (hf := hf) (hsupp := hsupp) (hgcd := hgcd) (hp := hp) (hA := hA) (hE := hE) (hdisc := hdisc) (hd := hd) (hDA := hDA) (N := N) (hN := hN) (Y := Y) (φ := φ) (hY := hY) (hφ := hφ)
 
