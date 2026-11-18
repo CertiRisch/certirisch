@@ -699,6 +699,7 @@ import Risch.Const.Sound
 import Risch.Const.Model
 import Risch.Const.Span
 import Risch.Const.FracSpan
+import Risch.Const.QT
 import Risch.Analytic.Germ
 import Risch.Analytic.Real
 import Risch.Analytic.Elementary
