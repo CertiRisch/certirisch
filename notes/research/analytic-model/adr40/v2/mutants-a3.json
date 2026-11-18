@@ -1,0 +1,74 @@
+{
+ "draft": "DraftA3.lean",
+ "tests": [
+  "TestsA3.lean",
+  "KernelA3.lean"
+ ],
+ "helpers": [],
+ "equivalent": {},
+ "required": {},
+ "mutants": [],
+ "prop_mutants": [
+  {
+   "name": "C1 domain: no condition on the imaginary part",
+   "old": "    (∀ᶠ t : ℝ in 𝓝 r, (f t).im = u t) ∧ a = mk (r : ℂ) f hf.meromorphicAt}",
+   "new": "    True ∧ a = mk (r : ℂ) f hf.meromorphicAt}"
+  },
+  {
+   "name": "C2 domain: imaginary part constant only (ADR 0008's complex model at r)",
+   "old": "def ImAdm (u : ℝ → ℝ) : Prop := AnalyticOnNhd ℝ u Set.univ ∧ ∃ β : ℚ, u 0 = β",
+   "new": "def ImAdm (u : ℝ → ℝ) : Prop := ∃ β : ℚ, u = fun _ => (β : ℝ)"
+  },
+  {
+   "name": "C3 domain: u 0 any real (drop rationality)",
+   "old": "def ImAdm (u : ℝ → ℝ) : Prop := AnalyticOnNhd ℝ u Set.univ ∧ ∃ β : ℚ, u 0 = β",
+   "new": "def ImAdm (u : ℝ → ℝ) : Prop := AnalyticOnNhd ℝ u Set.univ ∧ True"
+  },
+  {
+   "name": "C6 domain: u analytic only at 0 (not on all of R)",
+   "old": "def ImAdm (u : ℝ → ℝ) : Prop := AnalyticOnNhd ℝ u Set.univ ∧ ∃ β : ℚ, u 0 = β",
+   "new": "def ImAdm (u : ℝ → ℝ) : Prop := AnalyticOnNhd ℝ u {0} ∧ ∃ β : ℚ, u 0 = β"
+  },
+  {
+   "name": "C7 domain narrowed to v1's q t + b, q b rational",
+   "old": "def ImAdm (u : ℝ → ℝ) : Prop := AnalyticOnNhd ℝ u Set.univ ∧ ∃ β : ℚ, u 0 = β",
+   "new": "def ImAdm (u : ℝ → ℝ) : Prop := ∃ q β : ℚ, u = fun t => (q : ℝ) * t + β"
+  },
+  {
+   "name": "C8 domain narrowed to real-slope affine q t + b (q real, b rational)",
+   "old": "def ImAdm (u : ℝ → ℝ) : Prop := AnalyticOnNhd ℝ u Set.univ ∧ ∃ β : ℚ, u 0 = β",
+   "new": "def ImAdm (u : ℝ → ℝ) : Prop := ∃ (q : ℝ) (β : ℚ), u = fun t => q * t + β"
+  },
+  {
+   "name": "C4 E is exp(2a)",
+   "old": "    mk (r : ℂ) (Complex.exp ∘ h.choose) h.choose_spec.choose.cexp.meromorphicAt",
+   "new": "    mk (r : ℂ) (Complex.exp ∘ (2 * h.choose)) (analyticAt_const.mul h.choose_spec.choose).cexp.meromorphicAt"
+  },
+  {
+   "name": "C5 Lg is 0",
+   "old": "  if h : p ∈ Pc r then h.choose else 0",
+   "new": "  if h : p ∈ Pc r then 0 else 0"
+  },
+  {
+   "name": "C9 sigma sends i to -I",
+   "old": "  (QuadraticAlgebra.lift ⟨algebraMap ℂ (M (r : ℂ)) Complex.I, by\n    rw [← map_mul, Complex.I_mul_I]; simp⟩).toRingHom",
+   "new": "  (QuadraticAlgebra.lift ⟨algebraMap ℂ (M (r : ℂ)) (-Complex.I), by\n    rw [← map_mul, neg_mul_neg, Complex.I_mul_I]; simp⟩).toRingHom"
+  },
+  {
+   "name": "H1 exclusion: F(r) nonzero instead of negative",
+   "old": "    (hre : ∀ᶠ t : ℝ in 𝓝 r, (F t).im = 0) (hneg : (F r).re < 0) :",
+   "new": "    (hre : ∀ᶠ t : ℝ in 𝓝 r, (F t).im = 0) (hneg : (F r).re ≠ 0) :"
+  },
+  {
+   "name": "T1 A3-T1: an antiderivative over the whole germ field",
+   "old": "    ¬ ∃ g : M z₀, IsElementaryGerm z₀ g ∧ g′ = e.eval S (X z₀) := by\n  obtain",
+   "new": "    ¬ ∃ g : M z₀, ElemOver z₀ ⊤ g ∧ g′ = e.eval S (X z₀) := by\n  obtain"
+  },
+  {
+   "name": "T2 A3-T1: g = e (not g′ = e)",
+   "old": "    ¬ ∃ g : M z₀, IsElementaryGerm z₀ g ∧ g′ = e.eval S (X z₀) := by\n  obtain",
+   "new": "    ¬ ∃ g : M z₀, IsElementaryGerm z₀ g ∧ g = e.eval S (X z₀) := by\n  obtain"
+  }
+ ],
+ "prop_survivors": {}
+}
