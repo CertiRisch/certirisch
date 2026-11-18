@@ -6,7 +6,7 @@ changed). v3 was `d2dc9a0b`, after the targeted re-review (`notes/reviews/2026-1
 v2 was `01d58d95`, after the independent review (`notes/reviews/2026-11-17-adr38.md`); v1 was
 `0ac5c788`. Brief check: `notes/reviews/2026-11-17-adr38-v3.md`. Number reserved on `main`
 (`bbdc768b`, rule 14b). Branch `adr38-g5` (`~/scratch/wt-adr38`); draft files in `~/scratch/adr38/`.
-**Built on `g5-build` (2026-11-18): G5a and G5b proved; the statement check awaits the lead's sign-off before the milestone gate** (§G5a built).
+**Built on `g5-build` (2026-11-18): G5a and G5b proved; the statement check signed off by the lead (2026-11-18); milestone gate next** (§G5a built).
 
 ## The lead's instruction (2026-11-17)
 
@@ -124,14 +124,28 @@ that theorem only. A future amendment may drop them.
 
 ## G5a built (2026-11-18)
 
+The lead's decision (2026-11-18), verbatim:
+
+> Signed off: Test/Adr38Statements.lean, scripts/test_adr38_statements.py
+> and their fullsuite.sh and ci.yml steps (checklist item 14). Run
+> gate_merge.sh g5-build for the G5a/G5b milestone. Follow-ups after
+> the gate: split S1's proof so it builds at the default heartbeat
+> limit (record the 800000 setting until then); check
+> Test/Adr38Statements.lean's imports are narrowed (5.1 GB); merge
+> PowSer's pw with G5b's psIter.
+
+**Recorded until the follow-up:** `kprime5` (`Risch/G5/Kprime5.lean`) and `sheet0_div`
+(`Risch/G5/SheetZeroDiv.lean`) carry `set_option maxHeartbeats 800000`; `kprime5` fails at the
+default 200000.
+
 Every signed-off statement of G5a and G5b is proved verbatim on `g5-build` (statement blocks compared
 with `~/scratch/adr38/Draft.lean` by script; `#print axioms`: `propext`, `Classical.choice`,
 `Quot.sound` for each): G5-S1 `kprime5` (`c91819a7`), S2/S4/S7 and S10 (milestone 1, on `main`),
 S3/S5/S6 (`820d21bd`), S8/S9 in `Test/Kernel/` (`60e0c3df`, `f0ebb446`), P3a–P3e, P4 (`13b7c2fa`).
 The statement check `Test/Adr38Statements.lean` and its negative control
 `scripts/test_adr38_statements.py` (2 positive, 14 negative controls, passed) are committed
-(`ef1af871`) with their `fullsuite.sh`/`ci.yml` registration, **pending the lead's sign-off**
-(trust base); the lemma-map row RISCH-0038-1 (`8871ebc0`; `check_lemma_map.py` passed, 0 warnings).
+(`ef1af871`) with their `fullsuite.sh`/`ci.yml` registration, **signed off by the lead
+(2026-11-18)** (trust base, checklist item 14); the lemma-map row RISCH-0038-1 (`8871ebc0`; `check_lemma_map.py` passed, 0 warnings).
 
 **Actuals against the re-projection** (`wc -l`):
 
