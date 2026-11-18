@@ -687,6 +687,8 @@ evidence until then.
 findings resolved; D6 and S9a–S10c ready); v3 applies the lead's resolutions (§14.10) and re-runs
 the checklist; it stops for a targeted check of S11 and the `Total` changes only. The lead: "D6 and
 S9a–S10c will be signed off with that check."
+**v3.1 (2026-11-18):** adds the goal `exists_F5Model` (M4; S11's non-vacuity), cited in the new
+failure-site row "no `F5Model` exists", at the lead's request (§14.10); checklist re-run (§14.7).
 **v2's status (2026-11-17):** draft v2, **not signed off**. v1 (`bd42388f`) was reviewed
 (`notes/reviews/2026-11-17-adr39p2.md`: H-1, H-2, M-1–M-4, L-1–L-3); v2 applies the lead's
 resolutions (§14.9) and re-runs the checklist (§14.6–14.7); it stops for a targeted re-review.
@@ -778,11 +780,12 @@ component obligations (`RunParamsK.Sound`, `.Total`) and S9–S11's statements.
 | S10b | `rischK₀_total_log` | **proved** from `run_int_or_no` (v2) | log towers: never `unknown`, given `P.Total check` and the check's `regular` correct |
 | S10c | `rischK₀_ofQ` | goal (M2) | log towers at `ℚ`: `(risch T f).toK = rischK₀ RunParamsK.ofQ checkQ T f`, verdict **and certificate** (v2, L-1: irregular towers included; no `Option`) |
 | S11 | `notElem_transfer_indep` | goal (M4) | v2 (M-3): **F5's transfer**, log towers: over `QT k`, given an `F5Model` (independent `γ`, the tower's equations under `cᵢ ↦ γᵢ`), the substitution `σ` exists and `σ f` has no elementary integral when `rischK₀` answers `notElementary`. **v3 (re-review H-1):** `F5Model` has `gen_indep`; proof: S7 gives `κ : QT k →+* C` (`cᵢ ↦ γᵢ`); `gen` independent over `C` extends it through the purely transcendental levels to `σ` (universal property); `eqns` makes `σ` a `RealizationK`; S10a |
+| — | `exists_F5Model` | goal (M4) | **v3.1 (the lead, 2026-11-18): S11's non-vacuity.** For every regular log tower over `QT k` and every algebraically closed `C` of characteristic `0` with `k + 1` algebraically independent `γ` (the hypotheses of `exists_realizationK_QT`), an `F5Model k T C L γ` exists over some `L`. Sketch: S7's `κ`; `exists_realizationK`'s `ρ` over `κ`; `gen := ρ ∘ gens`; `gen_indep` from regularity (each generator transcendental over `C` and the earlier ones); `eqns` since a ring map out of `LvlK (QT k) n` is fixed by the `cᵢ` and the generators; `const`, `constants` from `ρ`, `top` from `ρ.gen` |
 
 **Sorry'd declarations (Part 2, v3):** the goals `lvlToConst_lawful`, `logStageK_ofQ`,
 `logStageK_dyn_ok`, `logStageK0_dyn_ok` (v3), `exists_realizationK`, S9a, S10a, `polyIntK_deriv`,
 `run_int_or_no_of` (v3; v2's goal `run_int_or_no` is now proved from it), `ofQ_sound`, `ofQ_total`,
-S10c, S11, and the body of `logStageK` (M1's; a signature only): 14. Proved from goals (`sorryAx`
+S10c, S11, `exists_F5Model` (v3.1), and the body of `logStageK` (M1's; a signature only): 15. Proved from goals (`sorryAx`
 through them only): `ofFP_ofQ`, `exists_realizationK_QT`, `run_int_or_no` (v3), S10b,
 `ofFP_dyn_total` (v3) (§14.7).
 (Part 1's goals S2, S3, S7, S12 are unchanged.)
@@ -869,10 +872,12 @@ path tests close it).
 given `k + 1` algebraically independent elements of `C` (none over `ℚ̄`: S10 over `QT k` is then
 vacuous, correctly). v2 (M-1): the obligations themselves are satisfiable at `ℚ`: `ofQ_sound`,
 `ofQ_total` (goals, M2); and `Sound` is not satisfied by everything: review P2 fails it
-(`not_sound_P2`, proved). v3 (re-review H-1): `F5Model`'s own non-vacuity (a model exists for
-independent `γ`) is part of S11's M4 work: with `gen_indep`, a model is a realization over
-`ℚ(γ)(gen)` with `D` determined by the tower's equations; the negative side is machine-checked
-(`F5Model_C0_empty`).
+(`not_sound_P2`, proved). v3 (re-review H-1): the negative side of `F5Model` is machine-checked
+(`degen_not_gen_indep`, `F5Model_C0_empty`). **v3.1 (the lead, 2026-11-18): `F5Model`'s positive
+non-vacuity is a goal of this sign-off,** `exists_F5Model` (M4): over every algebraically closed
+`C` of characteristic `0` with `k + 1` algebraically independent `γ`, every regular log tower over
+`QT k` has an `F5Model` (the same `(C, γ)` as `exists_realizationK_QT`; none over `ℚ̄`, where S11 is
+vacuous, correctly). It is cited in the failure-site row "no `F5Model` exists".
 
 **Routing (item 11):** no routing change.
 
@@ -899,8 +904,20 @@ not in scope (Q1); the statement check for D6/S9–S11 joins `Test/Adr39Statemen
 | a meaning over `K₀` that differs from today's at `ℚ` (`invalidTower` included, L-1) | S10 not a generalization | `RischResult.toK_holds`, `TowerRelation.toK` |
 | `notElementary` over `QT k` claimed for dependent constants, or F5's transfer assumed (review M-3) | F5 false | `notElem_transfer_indep`, `F5Model`, `evalQT_exists`, `evalQT_square_none` |
 | an `F5Model` admitting no substitution (`gen` degenerate, `eqns` vacuous; re-review H-1) | S11 false: no sound `notElementary` over `QT k` allowed | `F5Model`, `notElem_transfer_indep`, `evalQT_exists` |
+| no `F5Model` exists (v3.1, the lead; item 10) | S11 vacuous | `exists_F5Model`, `F5Model`, `exists_realizationK`, `evalQT_exists` |
 
-### 14.7 Script outputs (Part 2 v3)
+### 14.7 Script outputs (Part 2 v3.1)
+
+**v3.1 re-run (2026-11-18, after adding `exists_F5Model`):** compile: 0 errors, **19** `sorry`
+warnings (Part 1's 4; Part 2's 15), every `#guard` passes, 37.2 s, 4.12 GB peak RSS (`nice -n 19`;
+not a timing measurement); axioms: 49 declarations, `exists_F5Model` `[propext, sorryAx,
+Classical.choice, Quot.sound]`, every other line as below; mutation: re-run on v3.1's `D2.lean`
+(no docstring caveat), results identical to v3's line for line (`diff` with the timings removed:
+empty), exit 0, 23m25s; failure sites: **16 rows** ok, exit 0 (output below). Negative control for
+the new row: with `exists_F5Model` renamed in a copy of the draft, the check fails
+("FAIL row no `F5Model` exists …: undeclared: exists_F5Model", exit 1). The rest of this section is
+v3's output, unchanged except where marked.
+
 
 **Compilation:** `full2.lean` (Part 1's Draft + Tests, Part 2 v3's draft + tests; `mkfull2.py`, v3
 adds the import `Risch.Run.IppTotal`) compiles with **0 errors** against `~/scratch/wt-s1build`'s
@@ -913,7 +930,7 @@ measurement). **Flipped guards** (v3's new controls are non-vacuous): expecting 
 (`cex3/fullcex2v3.lean`): one error, at `degen`: "Fields missing: `gen_indep`"; its forgery guards
 (130 runs) pass.
 
-**Axioms** (`#print axioms`, 48 declarations; `ax2.lean`):
+**Axioms** (`#print axioms`, 49 declarations in v3.1, `exists_F5Model` added; `ax2.lean`):
 
 ```
 'Risch.S2.psListK_ofQ' depends on axioms: [propext, Classical.choice, Quot.sound]
@@ -952,6 +969,7 @@ measurement). **Flipped guards** (v3's new controls are non-vacuous): expecting 
 'Risch.S2.RunParamsK.ofQ_total' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]
 'Risch.S2.rischK₀_ofQ' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]
 'Risch.S2.notElem_transfer_indep' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]
+'Risch.S2.exists_F5Model' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]
 'Risch.S2.T2.not_sound_P2' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Risch.Realization.toK' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Risch.TowerRelation.toK' depends on axioms: [propext, Classical.choice, Quot.sound]
@@ -966,7 +984,7 @@ measurement). **Flipped guards** (v3's new controls are non-vacuous): expecting 
 'Risch.S2.T2.γ0_indep' depends on axioms: [propext, Classical.choice, Quot.sound]
 ```
 
-`sorryAx` appears exactly in the 14 goals/signature of §14.3 and the five declarations proved from
+`sorryAx` appears exactly in the 15 goals/signature of §14.3 (v3.1) and the five declarations proved from
 goals (`ofFP_ofQ`, `exists_realizationK_QT`, `run_int_or_no`, `rischK₀_total_log`,
 `ofFP_dyn_total`). v3's proved lemmas `ippLoop_ne_err_chk`, `Total.ippLoop_ne_err` and the controls
 `degen_v2_fields`, `degen_not_gen_indep`, `F5Model_C0_empty`, `γ0_indep` use the standard three only
@@ -977,8 +995,9 @@ goals (`ofFP_ofQ`, `exists_realizationK_QT`, `run_int_or_no`, `rischK₀_total_l
 (`mkd2.py`); root `~/scratch/wt-s1build`; both modes). v3 adds XM15 (`remK` drops `Dv₀`: the
 `v₀ = 1/t` guards) and XP10–XP13 (`F5Model.gen_indep`, the nonzero-logs conjuncts of
 `logStageK_dyn_ok` and `logStageK0_dyn_ok`, `Total.LI_sol_ok`). XP2 stays a listed survivor (M1
-debt, §14.10). The run's `D2.lean` differs from the final one only in Part 2's module docstring
-(the header's v3 line, edited after the run; `diff` shows lines 326 and 333 only).
+debt, §14.10). v3's run used a `D2.lean` differing from v3's final one only in Part 2's module
+docstring; the v3.1 re-run used v3.1's final `D2.lean`, with identical results (times below are
+v3.1's).
 Command: `nice -n 19 python3 -u scripts/mutate_common.py ~/scratch/adr39/mutants2.json --root
 ~/scratch/wt-s1build`:
 
@@ -1016,9 +1035,9 @@ XP12 logStageK0_dyn_ok drops the nonzero-logs conjunct (v3, re-review L-1): 0 #g
 XP13 Total.LI_sol_ok claims nothing (v3, re-review L-2): 0 #guard failures, 1 other errors -> caught (proofs on)
 proofs-on summary: 12 caught, 1 listed survivors, 0 unexplained survivors []
 
-real	16m59.536s
-user	17m51.368s
-sys	0m27.656s
+real	23m25.250s
+user	24m32.026s
+sys	0m30.789s
 exit 0
 ```
 
@@ -1041,7 +1060,8 @@ ok   row no realization over `K₀`: realizationK_nonempty_ofQ, exists_realizati
 ok   row a meaning over `K₀` that differs from today's at `ℚ` (`invalidTower` included, L-1): RischResult.toK_holds, TowerRelation.toK
 ok   row `notElementary` over `QT k` claimed for dependent constants, or F5's transfer assumed (review M-3): notElem_transfer_indep, F5Model, evalQT_exists, evalQT_square_none
 ok   row an `F5Model` admitting no substitution (`gen` degenerate, `eqns` vacuous; re-review H-1): F5Model, notElem_transfer_indep, evalQT_exists
-failure-site check passed (15 rows, draft /home/claude/scratch/adr39/D2.lean)
+ok   row no `F5Model` exists (v3.1, the lead; item 10): exists_F5Model, F5Model, exists_realizationK, evalQT_exists
+failure-site check passed (16 rows, draft /home/claude/scratch/adr39/D2.lean)
 exit 0
 ```
 
@@ -1359,6 +1379,19 @@ resolutions, and where v3 applies them:
 3. **The `v₀ = 1/t` forgery** is a permanent guard (Appendix D).
 
 **Size (v3).** Part 2's draft is 920 lines (v2 815) and its tests 337 (v2 235).
+
+**v3.1 (the lead, 2026-11-18), S11's non-vacuity.** The lead: "Add a goal now (proved at M4):
+F5Model existence for independent constants, e.g. for algebraically independent γ in some C (with
+transcendence degree enough for the tower's generators), an F5Model exists over a suitable L. Cite
+it in the failure-site row "no F5Model exists" so S11's non-vacuity is part of the sign-off."
+Applied as `exists_F5Model` (goal, M4; §14.3), with S11's own hypotheses on the tower (log,
+regular: regularity is needed, since a tower with two equal logarithms has a new constant, so no
+`gen` is algebraically independent over `C`) and `exists_realizationK_QT`'s on `(C, γ)` (`C`
+algebraically closed of characteristic `0`, `γ` independent over `ℚ`; `C` itself has the needed
+transcendence degree `≥ k + 1`, and `L` supplies the generators' `n + 1` more). It quantifies over
+every such `C` (not "some `C`"), so S11's hypotheses are satisfiable wherever S10 over `QT k` is.
+It is cited in the new failure-site row "no `F5Model` exists" (16 rows). Size (v3.1): Part 2's
+draft is 941 lines; tests unchanged (337).
 
 ## Appendix A: `Draft.lean` (v2)
 
@@ -1785,7 +1818,7 @@ example (n : ℕ) : ToRatLawful (Lvl n) := inferInstance
 end Risch.S2.T
 ```
 
-## Appendix C: `Part2.lean` (Part 2 draft, v3)
+## Appendix C: `Part2.lean` (Part 2 draft, v3.1)
 
 Appended to Appendix A's `Draft.lean` (its imports merged with Part 2's: `Risch.Run.Risch`,
 `Risch.Run.RischSound`, `Risch.Structure.Switch`, `Risch.P11b.Exec`, `Risch.TowerK.Check`,
@@ -2697,6 +2730,26 @@ theorem notElem_transfer_indep (k : ℕ) (P : RunParamsK (QT k))
         ∀ j, σ (LvlK.gens n j) = M.gen j) ∧
       ∀ σ : LvlK (QT k) n →+* L, (∀ i, σ (LvlK.cst n (cvar k i)) = algebraMap C L (γ i)) →
         (∀ j, σ (LvlK.gens n j) = M.gen j) → ¬ HasElementaryIntegralAnyConstants L (σ f) := by
+  sorry
+
+/-- **(goal, M4; v3.1, the lead 2026-11-18: S11's non-vacuity, item 10)** over every algebraically
+closed `C` of characteristic `0` with `k + 1` algebraically independent elements `γ`, every regular
+log tower over `QT k` has an `F5Model` over some `L`. S11's hypotheses are therefore satisfiable on
+every regular log tower, at the same `(C, γ)` as `exists_realizationK_QT`. Over `C = ℚ̄` there is no
+such `γ` (S8's `evalQT_none`), so none is claimed there. **Proof sketch (M4):** S7
+(`evalQT_exists`, `hγ`) gives `κ : QT k →+* C` with `cᵢ ↦ γᵢ`; `exists_realizationK` gives
+`ρ : RealizationK T C L` over `κ`; take `gen j := ρ (gens j)`. `gen_indep`: regularity (no new
+constants) makes each generator transcendental over `C` adjoined the earlier ones (a log generator
+algebraic over a differential field with the same constants lies in it, which would give a new
+constant of `T`, descended from `C` to `QT k` by linear algebra); `eqns`: a ring map out of
+`LvlK (QT k) n` is fixed by its values on the `cᵢ` and the generators, so every such `σ` is `ρ`'s map,
+which commutes with `D`; `const` and `constants` are `ρ`'s; `top` from `ρ.gen` (`ρ`'s image is
+generated over `C` by the images of the `cᵢ`, which lie in `C`, and of the generators). -/
+theorem exists_F5Model (k : ℕ) {n : ℕ} (T : TowerK (QT k) n) (hT : T.IsLogTower)
+    (hreg : IsRegularTowerK T) (C : Type) [Field C] [IsAlgClosed C] [CharZero C]
+    (γ : Fin (k + 1) → C) (hγ : AlgebraicIndependent ℚ γ) :
+    ∃ (L : Type) (_ : Field L) (_ : Differential L) (_ : Algebra C L),
+      Nonempty (F5Model k T C L γ) := by
   sorry
 
 end Statements
