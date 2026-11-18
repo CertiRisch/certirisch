@@ -697,6 +697,7 @@ import Risch.Const.Spec
 import Risch.Const.Defs
 import Risch.Const.Sound
 import Risch.Const.Model
+import Risch.Const.Span
 import Risch.Analytic.Germ
 import Risch.Analytic.Real
 import Risch.Analytic.Elementary
