@@ -309,8 +309,17 @@ stage's `Test/`**. The table is the binding assignment.
 
 **S2's constants stage, scope note (the lead, 2026-11-17; no action now).** S2's constant fields
 should also admit **purely transcendental constant fields `ℚ(c₁, …, cₖ)`** as levels. Their use, for
-a later ADR, is a **conditional `notElementary`** under stated algebraic independence of the
-constants (ADR 0026's new follow-up). Recorded here and in ARCHITECTURE.md's S2 row.
+a later ADR, is a **conditional `notElementary`** (ADR 0026's follow-up F5). Recorded here and in
+ARCHITECTURE.md's S2 row. **Revised (the lead, 2026-11-18), so that a conditional answer cannot be
+vacuous** (the earlier wording, "under stated algebraic independence of the constants", let the run
+state its own hypothesis, which for dependent constants such as `√2, ∛2` is false, making the answer
+vacuous): (1) the only conditional hypothesis is a fixed statement, Schanuel's conjecture, stated
+once in Lean and signed off, plus proved theorems (Lindemann–Weierstrass, Baker) where they apply;
+the algorithm never states its own hypothesis; (2) an answer carries a checked certificate deriving
+the independence it uses from that statement (e.g. ℚ-linear independence of the `αᵢ`;
+multiplicative independence of rationals by factorization); (3) constants recognizable as algebraic
+go into a number-field level, never into `ℚ(c)`; (4) conditional answers are a distinct result
+kind, reported separately from unconditional verdicts. Details: ADR 0026, F5.
 
 **Estimates for composition proofs (the lead, 2026-11-17).** Later stages' estimates should apply
 a factor of about **2×** to composition proofs (assembling per-implementation obligations into an
