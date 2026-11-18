@@ -135,5 +135,8 @@
    "new": "      checkOkK (RingHom.id K₀) 1 f v₀ logs roots = some p := by"
   }
  ],
- "prop_survivors": {}
+ "prop_survivors": {
+  "XP5": "M1 (the lead, 2026-11-18): RischResultK.Holds's consumers (rischK0_sound, RischResult.toK_holds; S10a/S10c) arrive at M2, so no M1 proof reads Holds; caught now by Test/Adr39Statements.lean's body pin of Holds (rfl; control row 'D6e RischResultK.Holds: notElementary claims nothing (XP5)'; XP8's form checked to fail at the Holds comparison). At M2, --strict-listings flags this listing as stale once M2's proofs catch it; remove it then.",
+  "XP8": "M1 (the lead, 2026-11-18): RischResultK.Holds's consumers (rischK0_sound, RischResult.toK_holds; S10a/S10c) arrive at M2, so no M1 proof reads Holds; caught now by Test/Adr39Statements.lean's body pin of Holds (rfl; control row 'D6e RischResultK.Holds: notElementary claims nothing (XP5)'; XP8's form checked to fail at the Holds comparison). At M2, --strict-listings flags this listing as stale once M2's proofs catch it; remove it then."
+ }
 }
