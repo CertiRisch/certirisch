@@ -9,6 +9,9 @@ its review, re-review and targeted check (`notes/reviews/2026-11-17-adr39p2.md`,
 `2026-11-18-adr39p2v2.md`, `2026-11-18-adr39p2v3.md`). **ADR 0039 (D1–D6, S1–S12) is signed off
 (the lead, 2026-11-18)**; the build starts at M0 (§14.11). The `ToRat` docstring amendment
 (§12) is approved, to be applied with S2's first code merge.
+**Build:** M0 merged (`fa7efc24`, CI record `1bab0cac`). **M1 built** on `adr39-m1` with the
+`K₀` model (option (a), the lead, 2026-11-18): every M1 goal and M2's `exists_realizationK` proved
+(§15).
 - **Branch** `adr39-s2` (`~/scratch/wt-adr39`, documentation only). **Number** 0039, reserved on
   `main` (rule 14b, `3de93ff4`).
 - **Draft files** (Lean, outside the repo): `~/scratch/adr39/Draft.lean` (Appendix A),
@@ -776,15 +779,15 @@ component obligations (`RunParamsK.Sound`, `.Total`) and S9–S11's statements.
 | — | `psListK_ofQ`, `powerSumsK_ofQ`, `contribK_ofQ`, `RootSumC.ofQ_map` | **proved** | conservativity of D6a at `ℚ` |
 | — | `checkTowerIntegralK_ofQ` | **proved** | the `K₀` check at `ℚ` is `checkTowerIntegral` (trigger 3) |
 | — | `toConstLawful_ofQ`, `readMonicK_ofQ`, `lvlToConst_ofQ` | **proved** | the reader's laws at `ℚ` are D4's; `dyn`'s level reader at `ℚ` is `lvlToRat` (v2). (v1's `FactorProducer.ofQ_eq`, about its own definition, is removed: review M-2) |
-| — | `lvlToConst_lawful` | goal (M1) | v2 (M-2): `dyn`'s reader is sound and complete along `LvlK.cst n` |
+| — | `lvlToConst_lawful` | **proved (M1)** | v2 (M-2): `dyn`'s reader is sound and complete along `LvlK.cst n` |
 | — | `checkOkK_ofQ`, `stepRunK_ofQ`, `baseRunK_ofQ`, `polyIntK_ofQ`, **`runXK_ofQ`** | **proved** | the recursion with today's parameters is `runX`; v2: the run's check of today's `ok` is `logStageTailH`'s, and today's `ok` passes it |
-| — | `logStageK_ofQ` | goal (M1) | v2 (M-2): the stage with `FactorProducer.ofQ` is `logStage` (remainder dropped) |
+| — | `logStageK_ofQ` | **proved (M1)** | v2 (M-2): the stage with `FactorProducer.ofQ` is `logStage` (remainder dropped) |
 | — | `RunParamsK.ofFP_ofQ` | **proved** from `logStageK_ofQ` | v2 (M-2): `RunParamsK.ofQ` is `ofFP` with today's producer |
-| — | `logStageK_dyn_ok` | goal (M1) | v2 (L-2): `dyn`'s stage never errs and its `ok` passes the run's check, given the reader law (the reader's consumer); v3 (re-review L-1): in `Total.stage_ok`'s exact shape, **with the nonzero-logs conjunct** |
-| — | `logStageK0_dyn_ok` | goal (M1) | v3 (re-review L-1): the base counterpart: `dyn0`'s base stage never answers `no` or errs, its `ok` passes the check, logs nonzero (`Total.stage0_ok`'s shape) |
+| — | `logStageK_dyn_ok` | **proved (M1, §15)** | v2 (L-2): `dyn`'s stage never errs and its `ok` passes the run's check, given the reader law (the reader's consumer); v3 (re-review L-1): in `Total.stage_ok`'s exact shape, **with the nonzero-logs conjunct** |
+| — | `logStageK0_dyn_ok` | **proved (M1, §15)** | v3 (re-review L-1): the base counterpart: `dyn0`'s base stage never answers `no` or errs, its `ok` passes the check, logs nonzero (`Total.stage0_ok`'s shape) |
 | — | `selfConst_lawful` | **proved** | v3: `selfConst` is lawful along `id` |
 | — | `RunParamsK.ofFP_dyn_total` | **proved** from `logStageK_dyn_ok`, `logStageK0_dyn_ok`, `lvlToConst_lawful` | v3 (re-review L-1): `dyn`'s stages discharge `Total`'s stage fields **exactly** (the structure is built from the goals): replacing a total parameter set's stages by `ofFP` with `dyn0`/`dyn` keeps it total |
-| — | `exists_realizationK` | goal (M2) | v2 (M-4): every regular tower over `K₀` has a realization over any algebraically closed `C` of characteristic 0 with `κ : K₀ →+* C`, with that `κ` |
+| — | `exists_realizationK` | **proved (M1, §15; moved from M2, option (a))** | v2 (M-4): every regular tower over `K₀` has a realization over any algebraically closed `C` of characteristic 0 with `κ : K₀ →+* C`, with that `κ` |
 | — | `exists_realizationK_QT` | **proved** from S7, `exists_realizationK` | v2 (M-4): over `QT k`, given `k + 1` algebraically independent elements of `C` |
 | — | `polyIntK_deriv` | goal (M2) | v2 (M-1): the base's polynomial part is integrated (`D(∫p) = p`) |
 | — | `ippLoop_ne_err_chk`, `RunParamsK.Total.ippLoop_ne_err` | **proved** | v3 (re-review L-2): the fixed IPP loop with fuel `deg p + 1` never errs for an `LI` that never fails and whose `sol` answers pass `ippCheckX` (`ippLoop_ne_err_of`'s argument, `ippNextX_natDegree_lt`); from `Total`'s `LI_ne_fail` and `LI_sol_ok` |
@@ -794,7 +797,7 @@ component obligations (`RunParamsK.Sound`, `.Total`) and S9–S11's statements.
 | — | `runXK_exp` | **proved** | an exp step is S2b's (M-1) |
 | — | `Realization.toK`, `realizationK_nonempty_ofQ` | **proved** | every `ℚ`-realization is one over `K₀ = ℚ`; non-vacuity (item 10) |
 | — | `RischResult.toK_holds` | **proved** | at `ℚ` an answer over `K₀` means in `ρ.toK` what today's means in `ρ` (v2, L-1: `invalidTower` included, `isRegularTowerK_rat_iff`) |
-| S9a | `integralK_holds` | goal (M1) | a checked `K₀` certificate is an elementary integral in every realization over `K₀` |
+| S9a | `integralK_holds` | **proved (M1)** | a checked `K₀` certificate is an elementary integral in every realization over `K₀` |
 | S10a | `rischK₀_sound` | goal (M2) | log towers: every answer of `rischK₀ P check` holds in every realization over `K₀`, given `P.Sound check` (v2: `Sound` over all `(C, L)`) |
 | S10b | `rischK₀_total_log` | **proved** from `run_int_or_no` (v2) | log towers: never `unknown`, given `P.Total check` and the check's `regular` correct |
 | S10c | `rischK₀_ofQ` | goal (M2) | log towers at `ℚ`: `(risch T f).toK = rischK₀ RunParamsK.ofQ checkQ T f`, verdict **and certificate** (v2, L-1: irregular towers included; no `Option`) |
@@ -1457,6 +1460,177 @@ re-review's L-1 and L-2, and D6 and S9a–S11 ready for sign-off. The lead:
 `Test/`, the `#guard_msgs` toolchain note, recompiling against the merge base, the `ToRat`
 docstring amendment (§12) through `gate_merge.sh`, and the statement check
 `Test/Adr39Statements.lean`; under the stop triggers (§6).
+
+
+## 15. M1 build record (option (a): the `K₀` model built in M1)
+
+### 15.1 The lead's decision (2026-11-18)
+
+M1 stopped at **stop trigger 7**: `logStageK_dyn_ok` needed the remainder-is-a-polynomial step
+(`logPartB_rem_poly`) over `K₀`, which works in the model `MO C n` and its constants lemma
+`MO_constants`, both typed over `ℚ`-towers with `IsRegularTower`; rebuilding them with
+`IsRegularTowerK` meant re-proving about 400 lines of one stage (the trigger's limit is 150). The
+lead:
+
+> Option (a): build the K₀ model in M1 (~400 lines), proving
+> logStageK_dyn_ok / logStageK0_dyn_ok, and with it M2's
+> exists_realizationK and M4's descent step. Account for it as work
+> moved from M2/M4 (re-project those milestones in the ADR); stop and
+> report if the model passes ~600 lines. Then finish M1 (XP2 caught)
+> and merge through gate_merge.sh.
+
+### 15.2 What was built (raw Lean lines, as the triggers count them)
+
+| file | lines | content |
+|---|---|---|
+| `Risch/Const/LogK.lean` | 170 | D5, D6a, D6b and their `ofQ` lemmas |
+| `Risch/Const/Reader.lean` | 169 | D6c's reader and producer; `lvlToConst_lawful` (goal) proved |
+| `Risch/Const/RunK.lean` | 230 | D6d and its `ofQ` lemmas |
+| `Risch/Const/StageK.lean` | 580 | `logStageK`'s body (beside `logStageBH`, trigger 4); `logStageK_ofQ` (goal) proved; `ofFP_ofQ` |
+| `Risch/Const/RealK.lean` | 111 | D6e, `Realization.toK`, `checkQ`, `realizationK_nonempty_ofQ` |
+| `Risch/Const/SoundK.lean` | 269 | Newton/Vieta through `κ`, `contribK_sound`; S9a `integralK_holds` (goal) proved |
+| **`Risch/Const/ModelK.lean`** | **402** | **the model over `K₀` (option (a))**: `embK`, `MDK` over the same `MO C n`, `embK_D`, `embK_cst`, `MDK_algC`, `embK_gen`, **`MOK_constants`** (the model's constants are `C` on a tower regular over `K₀`), `constantsAlgClosed_MOK`, `MOK_log_noNewConstants`, `LvlK.eq_cst_of_isAlgebraic`, `monic_dvd_cst`; **`exists_realizationK` (M2's goal) proved** |
+| `Risch/Const/DynSpecK.lean` | 1,073 | `K₀` copies beside today's `ProducerSpec`, `UnitTestTotal`, `DynGcdSpec`, `DynGcdTotal`, `LeafSpec`, `RootOkSpec`, `RootSumIsSome` (mechanical: `Poly ℚ ↦ Poly K₀`, `toK ↦ mapRingHom ι`, the reader hypothesis ↦ `ReadSound ι fp`) |
+| `Risch/Const/TotalK.lean` | 817 | the reader and `dyn`'s squarefree part, `DynLike`, the log part, `remK_mem_range_gen` (the remainder is a polynomial in the model, `logRem_mem_range_gen` over `K₀`), `logStageK_ok_gen`; **`logStageK_dyn_ok`, `logStageK0_dyn_ok` (goals) proved** |
+| `Test/Adr39M1.lean` | 313 | Part 2's tests (Appendix D) for M1's definitions, and `dyn`'s stage over `K₀` (§15.4) |
+| **M1** | **4,134** | of which the model **402** (work moved from M2/M4) |
+
+The model stayed under the lead's 600-line stop (402). The statements of `logStageK_dyn_ok`,
+`logStageK0_dyn_ok` and `exists_realizationK` are Appendix C's verbatim (compared with
+whitespace normalized: identical). Their proofs use the three standard axioms only.
+
+**How the remainder step went over `K₀`.** `logStageK_ok_gen` is stated for any producer that is
+`DynLike` (its reader is sound along `ι` and reads every `ι`-image, it proposes no explicit roots,
+its squarefree part is `R / gcd(R, R′)`) and any differential embedding `φ` into a field with
+algebraically closed constants, `φ ∘ ι` constant, and no new constants in the step. The level
+instance uses `φ := embK C κ n` over `C := AlgebraicClosure K₀`, `κ := algebraMap`
+(`constantsAlgClosed_MOK` from `IsRegularTowerK T`, which `IsRegularTowerK.of_snoc` gives from the
+signed-off hypothesis; `MOK_log_noNewConstants` from `IsRegularTowerK (T.snoc (log u))`); the base
+instance uses `C(x)` with the zero derivation, as today's `logStage_base_ok`. The root sums'
+contributions go through S9a's `contribK_sound` with `κ := (φ ∘ ι)` into the constants of the model.
+The logs are empty for `dyn` (no explicit roots), so the nonzero-logs conjunct holds vacuously; the
+forged-logs controls (re-review L-1, `Test/Adr39M1.lean`) keep it necessary for other stages.
+`hT` (`IsLogTower`) is unused by the proof, as in today's `logStage_ne_err`.
+
+### 15.3 Re-projection of M2 and M4 (the lead: account the model as work moved)
+
+- **M2:** §6.1's (b) in-place row has "realization over `K₀` 150–300": done (`exists_realizationK`).
+  M2 becomes **1,550–3,400** raw (was 1,700–3,700).
+- **M4:** §6.1's v3.2 note adds +400–900 for the bridge's descent: (1) the constants of
+  `Frac (C ⊗_{QT k} K)` are `C`; (2) a `v` with `Dv ∈ K` replaced by one in `K`; then the generator
+  step. For `K = LvlK (QT k) n`, `C ⊗_{QT k} K` is the model `MO C n` through `embK` (iterated
+  rational functions over `C`), so (1) is `MOK_constants` (proved). (2) and the generator step remain:
+  **+250–550**, so M4 becomes **550–1,250** raw (**850–1,950** with the 2× on its (C) part).
+- **M1's own overrun:** M1 without the model is 3,732 raw against 1,500–2,600 (+44% over the upper
+  bound). The re-typed specs (`DynSpecK` 1,073 + `TotalK` 817 = 1,890 against today's ≈ 2,900 in
+  §2.1's 9 files) ran at **0.65×**, above S1's 0.55× transliteration rate; D5–D6 and their `ofQ`
+  lemmas (1,529) were the rest.
+- **S2's running total after M1:** M0 908 + M1 4,134 = **5,042** raw. **Projected total:** 5,042 +
+  M2 1,550–3,400 + M3 400–1,000 + M4 550–1,250 + M5 300–600 = **7,842–11,292** raw (**8,142–11,992**
+  with the 2× on M4's (C) part; M2's figure is re-typing, the factor not applied, as in §6.1).
+  Below trigger 1's **13,500**. If M2's churn overruns as M1's re-typing did (+40%), M2's upper
+  bound is ≈ 4,800 and the total's ≈ 12,700, still below 13,500 but with ≈ 6% margin.
+
+### 15.4 Tests and checks
+
+`Test/Adr39M1.lean` (95 s, 4.45 GB peak RSS, `lake env lean`): Part 2's tests (Appendix D) for the
+definitions merged at M1, minus the parts whose definitions come later (the `Sound` control P2
+with `Sound`, M2; S10c's `RischResult.toK` guards with `rischK₀_ofQ`, M2; the `F5Model` control
+with `F5Model`, M4), and **`dyn`'s stage over `K₀`**: honest inputs (`1/(x² − c)`, `c/x`, `x`,
+`(x + c)/(x² + 1)` over `ℚ(c)`; `1/(x² + 1)`, `1/x` over `ℚ`; `c/(x log x)`, `1/(x (log x + c))`
+over `ℚ(c)(x)(log x)`; `1/(x log x)`, `log x / x` over `ℚ(x)(log x)`) answer an `ok` with no logs
+whose run check passes; **control**: a producer that reads nothing (`noRead`) errs on the same
+inputs (the reader conditions of `logStageK_ok_gen` are not vacuous).
+
+Commands run on `adr39-m1` (after merging `origin/main`, `ce1fa56e`): `lake build` (passed);
+`python3 scripts/check_imports.py` (755 files, passed); `scripts/check_axioms.sh` (21,627
+declarations, passed); `python3 scripts/check_lemma_map.py` (262 proved rows, passed; RISCH-0039-2).
+
+**Statement check (item 14; the lead, 2026-11-18: pinned in the same merge, no separate
+sign-off):** `Test/Adr39Statements.lean` now also pins M1's newly proved signed-off statements
+(`lvlToConst_lawful`, `logStageK_ofQ`, `logStageK_dyn_ok`, `logStageK0_dyn_ok`, S9a
+`integralK_holds`, `exists_realizationK`) by copy, `type_of%` (universes pinned with `.{u}`) and
+`#same_binders` (3.7 s, 4.42 GB). `scripts/test_adr39_statements.py` gains 7 negative-control rows:
+`lvlToConst_lawful` one level up (true, different), `logStageK_ofQ`'s `η₀` implicit and
+`logStageK_dyn_ok`'s `hT` implicit (binder kinds), `logStageK_dyn_ok` without the nonzero-logs
+conjunct (XP11's form), the base stage allowing `no`, S9a without `IsAlgClosed C`, and
+`exists_realizationK` without `ρ.κ = κ`. Output: `Adr39Statements negative control passed (2
+positive, 20 negative controls)`, 1m16s. **D5–D6's definitions (the lead, 2026-11-18: pinned in
+the same merge, as M0 did for D2–D4):** copies of 52 bodies (`rootOkC`, D6a, D6b, D6c's readers and
+producers, D6d, D6e, and `logStageK`'s M1 body with its 18 helpers) equal to the repository's by
+`rfl`, the six structural recursions (`psListK`, `lvlToConst`, `runXK`, `dynRemK`, `dynGcdK`,
+`rootSumsBK`) by induction; the 12 structures and inductives (`RootSumC`, `TowerIntegralCertK`,
+`ToConst`, `ToConstLawful`, `FactorProducer`, `RunResC`, `LogResC`, `RunParamsK`, `RealizationK`,
+`RischResultK`, `UnitTestC`, `DynGcdC`) by their constructors' types, and the five inductives'
+constructor sets by exhaustive `match`es. The repository's D5–D6 text equals Appendices A and C's
+(whitespace normalized; checked by script) except `logStageK`, whose body is M1's (its signature
+is Appendix C's). The negative-control script gains **70 rows**, one per pinned body, constructor
+type and constructor set; each alteration is type-correct and was checked to fail **only** at its
+own comparison (one error each, at the `rfl`/induction/type/`match` line). Two definitions have no
+row: `Realization.toK` and `TowerRelation.toK`, whose data fields are projections fixed by their
+proof fields (no type-correct alteration exists; their `rfl` comparisons stay). File: 3.9 s, 4.47 GB.
+Output: `Adr39Statements negative control passed (2 positive, 90 negative controls)`, 6m52s.
+
+**M2's start (the lead, 2026-11-18):** before M2 starts, its re-typed specs are re-estimated at
+M1's actual **0.65×** ratio (not §6.1's 0.55×), and M2's estimate and the S2 projection above are
+revised from that.
+
+### 15.5 Mutation re-run at M1 (XP2 must be caught)
+
+Spec `~/scratch/adr39/m1mut/mutants_m1.json` (also `notes/decisions/0039-m1-mutants.json`): Part 2's
+spec (`mutants2.json`) with the draft replaced by M1's code (the nine M1 modules concatenated,
+`M1Draft.lean`, 3,837 lines) and the tests by `Test/Adr39M1.lean`; XP7 (`Sound`), XP10 (`F5Model`)
+and XP13 (`Total`) are left out (their definitions merge at M2 and M4); `prop_survivors` emptied
+(XP2 must now be caught). Command (no lock, `nice -n 19`):
+`python3 scripts/mutate_common.py ~/scratch/adr39/m1mut/mutants_m1.json --root ~/scratch/wt-adr39-m1 --strict-listings`
+
+```
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors
+XM1 checkTowerIntegralK drops the coefficient-nonzero check: 2 #guard failures, 1 other errors -> caught
+XM2 checkTowerIntegralK drops the log coefficients: 2 #guard failures, 2 other errors -> caught
+XM3 checkTowerIntegralK drops the log-argument-nonzero check: 2 #guard failures, 1 other errors -> caught
+XM4 stepRunK drops the level's own logs: 4 #guard failures, 1 other errors -> caught
+XM5 stepRunK reads IPP's no as an internal error: 5 #guard failures, 1 other errors -> caught
+XM6 baseRunK forgets the polynomial part: 6 #guard failures, 1 other errors -> caught
+XM7 the q-instance stage uses Du instead of Du/u: 4 #guard failures, 2 other errors -> caught
+XM8 runXK answers no on an exp step: 1 #guard failures, 2 other errors -> caught
+XM9 checkOkK drops the root-sum check (v2, H-1): 1 #guard failures, 1 other errors -> caught
+XM10 stepRunK reads a failed check of the stage's ok as no (v2, H-1): 7 #guard failures, 0 other errors -> caught
+XM11 remK drops the log terms (v2, H-1): 3 #guard failures, 1 other errors -> caught
+XM12 fracToConst skips the numerator-degree check (v2, M-2): 4 #guard failures, 4 other errors -> caught
+XM13 TowerCheck.toK drops relations (v2, L-1): 2 #guard failures, 0 other errors -> caught
+XM14 checkOkK's remainder ignores the root sums (v2, H-1): 10 #guard failures, 5 other errors -> caught
+XM15 remK drops Dv₀ (v3, re-review L-3: the v₀ = 1/t forgery): 2 #guard failures, 2 other errors -> caught
+summary: 15 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings []
+BASE (proofs on): 0 #guard failures, 0 other errors
+XP1 ToConstLawful drops completeness: 0 #guard failures, 5 other errors -> caught (proofs on)
+XP2 FactorProducer.ofQ proposes no roots (not today's path): 0 #guard failures, 6 other errors -> caught (proofs on)
+XP3 checkTowerIntegralK accepts every root sum: 0 #guard failures, 3 other errors -> caught (proofs on)
+XP4 RealizationK.toK-incompatible: realizations over K0 drop the constant map's compatibility: 0 #guard failures, 5 other errors -> caught (proofs on)
+XP5 RischResultK.Holds: notElementary claims nothing: 0 #guard failures, 0 other errors -> SURVIVES
+XP6 the q-instance LI swaps its arguments: 5 #guard failures, 2 other errors -> caught (proofs on)
+XP8 RischResultK.Holds: invalidTower claims nothing (v2, L-1): 0 #guard failures, 0 other errors -> SURVIVES
+XP9 the base stage's ok is checked against Dx = 0 (v2, H-1): 4 #guard failures, 1 other errors -> caught (proofs on)
+XP11 logStageK_dyn_ok drops the nonzero-logs conjunct (v3, re-review L-1): 0 #guard failures, 1 other errors -> caught (proofs on)
+XP12 logStageK0_dyn_ok drops the nonzero-logs conjunct (v3, re-review L-1): 0 #guard failures, 1 other errors -> caught (proofs on)
+proofs-on summary: 8 caught, 0 listed survivors, 2 unexplained survivors ['XP5', 'XP8'], 0 stale listings []
+
+real	39m27.693s
+user	46m37.939s
+sys	0m29.248s
+exit 1
+```
+
+**XP2 is caught** (proofs on: `logStageK_ofQ`'s proof breaks), the debt Part 2 listed for M1 (§14.7)
+is paid. All 15 executable mutants are caught. **XP5 and XP8 survive** (exit 1): both mutate
+`RischResultK.Holds`, whose consumers (`rischK₀_sound`, `RischResult.toK_holds`, S10a/S10c) merge
+at M2, so no M1 proof reads it; in the draft they were caught through those statements. At M1
+they are caught by the statement check instead: `Holds`' body is pinned (`rfl`), XP5's exact form
+is the control row "D6e RischResultK.Holds: notElementary claims nothing (XP5)", and XP8's form
+(`invalidTower _ => True`) fails `Test/Adr39Statements.lean` at the `Holds` comparison (checked:
+one error, line 780, `example : @C_RischResultK_Holds = …`). Debt: re-run XP5/XP8 (and XP7, XP10,
+XP13) proofs-on at M2/M4 when their consumers merge.
+
 
 ## Appendix A: `Draft.lean` (v2)
 

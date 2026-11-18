@@ -1,0 +1,139 @@
+{
+ "draft": "/home/claude/scratch/adr39/m1mut/M1Draft.lean",
+ "tests": [
+  "/home/claude/scratch/adr39/m1mut/M1Tests.lean"
+ ],
+ "helpers": [],
+ "equivalent": {},
+ "required": {},
+ "mutants": [
+  {
+   "name": "XM1 checkTowerIntegralK drops the coefficient-nonzero check",
+   "old": "  c.logs.all (fun cu => decide (cu.1 ≠ 0) && decide (cu.2 ≠ 0)) &&\n  c.roots.all (rootOkC (LvlK.cst n)) &&",
+   "new": "  c.logs.all (fun cu => decide (cu.2 ≠ 0)) &&\n  c.roots.all (rootOkC (LvlK.cst n)) &&"
+  },
+  {
+   "name": "XM2 checkTowerIntegralK drops the log coefficients",
+   "old": "(c.logs.map fun cu => LvlK.cst n cu.1 * (T.D cu.2 / cu.2)).sum",
+   "new": "(c.logs.map fun cu => (T.D cu.2 / cu.2)).sum"
+  },
+  {
+   "name": "XM3 checkTowerIntegralK drops the log-argument-nonzero check",
+   "old": "  c.logs.all (fun cu => decide (cu.1 ≠ 0) && decide (cu.2 ≠ 0)) &&\n  c.roots.all (rootOkC (LvlK.cst n)) &&",
+   "new": "  c.logs.all (fun cu => decide (cu.1 ≠ 0)) &&\n  c.roots.all (rootOkC (LvlK.cst n)) &&"
+  },
+  {
+   "name": "XM4 stepRunK drops the level's own logs",
+   "old": "        .int (v₀ + acc + Frac.C v') (logs ++ logs'.map fun cu => (cu.1, Frac.C cu.2))",
+   "new": "        .int (v₀ + acc + Frac.C v') (logs'.map fun cu => (cu.1, Frac.C cu.2))"
+  },
+  {
+   "name": "XM5 stepRunK reads IPP's no as an internal error",
+   "old": "    match ippLoop η₀ LI (p.natDegree + 1) p 0 with\n    | .no => .no",
+   "new": "    match ippLoop η₀ LI (p.natDegree + 1) p 0 with\n    | .no => .internalError"
+  },
+  {
+   "name": "XM6 baseRunK forgets the polynomial part",
+   "old": "    | some p => .int (v₀ + Frac.mk (RatFn.ofPoly (polyIntK p))) logs roots",
+   "new": "    | some p => .int v₀ logs roots"
+  },
+  {
+   "name": "XM7 the q-instance stage uses Du instead of Du/u",
+   "old": "  stage T u f := letI : Differential (Lvl _) := ⟨T.D⟩; (logStage (T.D u / u) f).toC",
+   "new": "  stage T u f := letI : Differential (Lvl _) := ⟨T.D⟩; (logStage (T.D u) f).toC"
+  },
+  {
+   "name": "XM8 runXK answers no on an exp step",
+   "old": "  | _, .snoc _ (.exp _), _ => .notYetImplemented\n\n/-- **D6d. The `ℚ` parameters",
+   "new": "  | _, .snoc _ (.exp _), _ => .no\n\n/-- **D6d. The `ℚ` parameters"
+  },
+  {
+   "name": "XM9 checkOkK drops the root-sum check (v2, H-1)",
+   "old": "  if roots.all (rootOkC (Frac.C.comp ι)) then ippEntryX (remK ι η₀ f v₀ logs roots).1 else none",
+   "new": "  if true then ippEntryX (remK ι η₀ f v₀ logs roots).1 else none"
+  },
+  {
+   "name": "XM10 stepRunK reads a failed check of the stage's ok as no (v2, H-1)",
+   "old": "    | none => .internalError\n    | some p =>\n    match ippLoop",
+   "new": "    | none => .no\n    | some p =>\n    match ippLoop"
+  },
+  {
+   "name": "XM11 remK drops the log terms (v2, H-1)",
+   "old": "  f - v₀′ - (logs.map fun cu => Frac.C (ι cu.1) * (cu.2′ / cu.2)).sum -",
+   "new": "  f - v₀′ - 0 -"
+  },
+  {
+   "name": "XM12 fracToConst skips the numerator-degree check (v2, M-2)",
+   "old": "  if f.1.num.natDegree = 0 ∧ f.1.den.natDegree = 0 then r (f.1.num.coeff 0 / f.1.den.coeff 0)",
+   "new": "  if f.1.den.natDegree = 0 then r (f.1.num.coeff 0 / f.1.den.coeff 0)"
+  },
+  {
+   "name": "XM13 TowerCheck.toK drops relations (v2, L-1)",
+   "old": "  | .relation w => .relation w.toK",
+   "new": "  | .relation _ => .regular"
+  },
+  {
+   "name": "XM14 checkOkK's remainder ignores the root sums (v2, H-1)",
+   "old": "  if roots.all (rootOkC (Frac.C.comp ι)) then ippEntryX (remK ι η₀ f v₀ logs roots).1 else none",
+   "new": "  if roots.all (rootOkC (Frac.C.comp ι)) then ippEntryX (remK ι η₀ f v₀ logs []).1 else none"
+  },
+  {
+   "name": "XM15 remK drops Dv₀ (v3, re-review L-3: the v₀ = 1/t forgery)",
+   "old": "  f - v₀′ - (logs.map fun cu => Frac.C (ι cu.1) * (cu.2′ / cu.2)).sum -",
+   "new": "  f - (logs.map fun cu => Frac.C (ι cu.1) * (cu.2′ / cu.2)).sum -"
+  }
+ ],
+ "prop_mutants": [
+  {
+   "name": "XP1 ToConstLawful drops completeness",
+   "old": "  complete : ∀ c : K₀, ToConst.toConst? (ι c) = some c\n",
+   "new": "  complete : True\n"
+  },
+  {
+   "name": "XP2 FactorProducer.ofQ proposes no roots (not today's path)",
+   "old": "  ⟨readMonic, sqfreeQ, Poly.fastRationalRoots, fun rest => [rest]⟩",
+   "new": "  ⟨readMonic, sqfreeQ, fun _ => [], fun rest => [rest]⟩"
+  },
+  {
+   "name": "XP3 checkTowerIntegralK accepts every root sum",
+   "old": "  c.roots.all (rootOkC (LvlK.cst n)) &&",
+   "new": "  c.roots.all (fun _ => true) &&"
+  },
+  {
+   "name": "XP4 RealizationK.toK-incompatible: realizations over K0 drop the constant map's compatibility",
+   "old": "  cst : ∀ c : K₀, ρ (LvlK.cst n c) = algebraMap C L (κ c)\n",
+   "new": "  cst : True\n"
+  },
+  {
+   "name": "XP5 RischResultK.Holds: notElementary claims nothing",
+   "old": "  | .notElementary => ¬ HasElementaryIntegralAnyConstants L (ρ.ρ f)\n  | .invalidTower _ => ¬ IsRegularTowerK T",
+   "new": "  | .notElementary => True\n  | .invalidTower _ => ¬ IsRegularTowerK T"
+  },
+  {
+   "name": "XP6 the q-instance LI swaps its arguments",
+   "old": "  LI T lc w := limitedIntegrateX T lc w",
+   "new": "  LI T lc w := limitedIntegrateX T w lc"
+  },
+  {
+   "name": "XP8 RischResultK.Holds: invalidTower claims nothing (v2, L-1)",
+   "old": "  | .invalidTower _ => ¬ IsRegularTowerK T\n  | .unknown => True",
+   "new": "  | .invalidTower _ => True\n  | .unknown => True"
+  },
+  {
+   "name": "XP9 the base stage's ok is checked against Dx = 0 (v2, H-1)",
+   "old": "    match checkOkK (RingHom.id K₀) 1 f v₀ logs roots with",
+   "new": "    match checkOkK (RingHom.id K₀) 0 f v₀ logs roots with"
+  },
+  {
+   "name": "XP11 logStageK_dyn_ok drops the nonzero-logs conjunct (v3, re-review L-1)",
+   "old": "        .ok v₀ logs roots ∧ checkOkK (LvlK.cst n) (T.D u / u) f v₀ logs roots = some p ∧\n        ∀ cu ∈ logs, cu.1 ≠ 0 ∧ cu.2 ≠ 0 := by",
+   "new": "        .ok v₀ logs roots ∧ checkOkK (LvlK.cst n) (T.D u / u) f v₀ logs roots = some p := by"
+  },
+  {
+   "name": "XP12 logStageK0_dyn_ok drops the nonzero-logs conjunct (v3, re-review L-1)",
+   "old": "      checkOkK (RingHom.id K₀) 1 f v₀ logs roots = some p ∧ ∀ cu ∈ logs, cu.1 ≠ 0 ∧ cu.2 ≠ 0 := by",
+   "new": "      checkOkK (RingHom.id K₀) 1 f v₀ logs roots = some p := by"
+  }
+ ],
+ "prop_survivors": {}
+}
