@@ -487,6 +487,14 @@ review, and include the results in the ADR:
    fails the run instead of only warning (harness rule 9). Why: a stale
    listing would silently cover its mutant if the catching test were later
    weakened or removed (lead, 2026-11-18).
+   At the build merge, the ADR's spec is re-targeted at the library
+   (harness rule 10): its `draft` lists the merged modules, its `tests`
+   name committed test bodies (no `import` lines; only those modules and
+   their dependencies), and its mutants' `old` patterns follow the merged
+   text. Re-run it with `--strict-listings` on the merge and record the
+   table in the ADR. Why: a scratch draft that imports `Risch` redeclares
+   the merged code (0022 and 0028R fail at BASE) or drifts from it
+   silently (lead, 2026-11-18).
 9. **Corpus reach is measured through the Lean entry points.** A corpus
    reach claim in an ADR (how many entries the change answers) is measured
    through the Lean entry points' checks themselves, not through prototypes
