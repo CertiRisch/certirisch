@@ -8,7 +8,7 @@ SPEC.json:
     "draft": "path/to/Draft.lean",          # the definitions and statements; or, for a built ADR,
                                             # a list of library files (rule 10; see below)
     "tests": ["path/to/Tests.lean", ...],   # appended in order (Appendix B, KEEP guards); test
-                                            # bodies: no `import` lines (rule 10)
+                                            # imports only with a draft list (rule 10)
     "helpers": ["checkTor_curve", ...],     # proved helpers: their `:= by` proofs become `sorry`
     "equivalent": {"M8": "reason", ...},    # mutants argued equivalent (recorded, not required)
     "required": {"M6": {"statements": ["divisor_facts", "kernel_padic"],
@@ -71,10 +71,15 @@ Rules (each from a review finding; ADR 0020's review and re-review, 2026-11-11):
    `../../Risch/Trig/Defs.lean`), in dependency order. Their `import` lines (outside comments) are
    hoisted to the top, in order and without repeats, dropping the imports of the listed modules
    themselves (module names from the paths relative to `--root`); the bodies follow in the given
-   order, then the tests. A hoisted import that itself imports a listed module would redeclare it,
-   so such a list fails at BASE (exit 2). Test files are bodies: a test file with an `import`
-   line (outside comments) is a spec error (exit 2, before any compile), in both modes; tests may
-   use only the listed modules and their dependencies. Mutant patterns, helpers and rule 7's
+   order, then the tests. Test files' `import` lines are hoisted the same way (lead, 2026-11-18),
+   so a spec can name a committed, narrowly importing `Test/` file: an import of a listed module
+   is dropped (redundant: its body is in the file), and an import of a module *downstream* of a
+   listed one (one that imports it, directly or through others, e.g. `import Risch`) is a spec
+   error (exit 2, before any compile) naming the chain, since it would bring an unmutated second
+   copy; anything else is kept. The draft files' own hoisted imports get the same chain check. The
+   import graph is read from source under `--root`; a module with no file there (Mathlib, Std,
+   CompPoly) is a leaf. Single-file drafts are unchanged: a test file with an `import` line
+   (outside comments) is a spec error (exit 2). Mutant patterns, helpers and rule 7's
    declared statements apply to the combined draft text. At the build merge, the ADR's spec is
    re-targeted this way (CLAUDE.md's pre-sign-off checklist, item 8).
 
@@ -156,26 +161,65 @@ def module_name(path: Path, root: Path):
     return ".".join(rel.with_suffix("").parts)
 
 
-def load_draft(spec, base_dir: Path, root: Path) -> str:
-    """The draft text (rule 10): one file as it is, or a list of library files with their imports
-    hoisted (the listed modules' own imports dropped) and their bodies in order."""
+NO_CHAIN_CHECK = "RISCH_MUTATE_NO_CHAIN_CHECK"  # scripts/test_mutate_common.py's case 7 only
+
+
+def downstream_chain(mod: str, listed: set, root: Path, memo: dict):
+    """The import chain [mod, ..., a listed module] if `mod` imports a listed module (directly or
+    transitively), else None. The graph is read from source under ROOT: ROOT/A/B.lean for `A.B`,
+    its `import` lines outside comments. A module with no file under ROOT (Mathlib, Std, CompPoly)
+    is a leaf: a dependency cannot import this project."""
+    if mod in memo:
+        return memo[mod]
+    memo[mod] = None  # cycles (impossible in Lean) end here
+    f = root / (mod.replace(".", "/") + ".lean")
+    if f.is_file():
+        for _, sub in import_lines(f.read_text()):
+            if sub in listed:
+                memo[mod] = [mod, sub]
+                break
+            c = downstream_chain(sub, listed, root, memo)
+            if c:
+                memo[mod] = [mod] + c
+                break
+    return memo[mod]
+
+
+def load_draft(spec, base_dir: Path, root: Path, test_texts):
+    """(draft text, tests text) (rule 10). A single draft file: as it is, and the tests as they
+    are. A list of library files: every `import` line of the draft files and the test files is
+    hoisted to the top, in order and without repeats; imports of the listed modules are dropped;
+    an import of a module downstream of a listed one is a spec error naming the chain; then the
+    draft bodies in order, and the test bodies."""
     d = spec["draft"]
     if isinstance(d, str):
-        return (base_dir / d).read_text()
+        return (base_dir / d).read_text(), "\n".join(src for _, src in test_texts)
     if not isinstance(d, list) or not d or not all(isinstance(x, str) for x in d):
         raise SpecError("draft: a path, or a non-empty list of paths")
     paths = [base_dir / x for x in d]
     listed = {module_name(p, root) for p in paths} - {None}
-    imports, bodies = [], []
-    for p in paths:
-        src = p.read_text()
+    check = os.environ.get(NO_CHAIN_CHECK) != "1"
+    if not check:
+        print(f"{NO_CHAIN_CHECK}=1: the downstream-import check is OFF (self-test control only)")
+    memo, imports = {}, []
+
+    def body(what, src):
         found = import_lines(src)
         for _, mod in found:
-            if mod not in listed and mod not in imports:
-                imports.append(mod)
+            if mod in listed or mod in imports:
+                continue
+            chain = downstream_chain(mod, listed, root, memo) if check else None
+            if chain:
+                raise SpecError(f"{what}: import {' → '.join(chain[:-1])} → {chain[-1]} (listed): "
+                                f"a module downstream of the draft list (rule 10)")
+            imports.append(mod)
         drop = {i for i, _ in found}
-        bodies.append("\n".join(l for i, l in enumerate(src.split("\n")) if i not in drop))
-    return "".join(f"import {m}\n" for m in imports) + "\n" + "\n\n".join(bodies)
+        return "\n".join(l for i, l in enumerate(src.split("\n")) if i not in drop)
+
+    bodies = [body(f"draft {p.name}", p.read_text()) for p in paths]
+    tbodies = [body(f"tests {t}", src) for t, src in test_texts]
+    return ("".join(f"import {m}\n" for m in imports) + "\n" + "\n\n".join(bodies),
+            "\n".join(tbodies))
 
 
 class SpecError(Exception):
@@ -206,17 +250,18 @@ def main(argv):
     keep = Path(argv[argv.index("--keep") + 1]) if "--keep" in argv else None
     strict = "--strict-listings" in argv
     base_dir = spec_path.parent
+    test_texts = [(t, (base_dir / t).read_text()) for t in spec["tests"]]
+    if isinstance(spec["draft"], str):
+        with_imports = [t for t, src in test_texts if import_lines(src)]
+        if with_imports:
+            print(f"tests {with_imports}: `import` lines in a test body of a single-file draft "
+                  f"(rule 10; spec error)")
+            return 2
     try:
-        raw = load_draft(spec, base_dir, root)
+        raw, tests = load_draft(spec, base_dir, root, test_texts)
     except SpecError as e:
         print(f"{e} (spec error)")
         return 2
-    test_texts = [(t, (base_dir / t).read_text()) for t in spec["tests"]]
-    with_imports = [t for t, src in test_texts if import_lines(src)]
-    if with_imports:
-        print(f"tests {with_imports}: `import` lines in a test body (rule 10; spec error)")
-        return 2
-    tests = "\n".join(src for _, src in test_texts)
     draft = raw
     for h in spec.get("helpers", []):
         draft = sorry_helper(draft, h)
