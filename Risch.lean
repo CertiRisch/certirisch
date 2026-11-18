@@ -657,6 +657,7 @@ import Risch.G5.BaseDisc
 import Risch.G5.S1Prep
 import Risch.G5.DiscData
 import Risch.G5.S0Small
+import Risch.G5.S1Deg
 import Risch.NonVac.Algebraic
 import Risch.NonVac.Defs
 import Risch.NonVac.Ev
