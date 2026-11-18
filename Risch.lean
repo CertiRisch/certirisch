@@ -645,6 +645,7 @@ import Risch.G5.Gauss
 import Risch.G5.S5Psi
 import Risch.G5.S5Coords
 import Risch.G5.S5Disc
+import Risch.G5.LemmaS5
 import Risch.NonVac.Algebraic
 import Risch.NonVac.Defs
 import Risch.NonVac.Ev
