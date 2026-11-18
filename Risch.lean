@@ -701,6 +701,7 @@ import Risch.Const.Span
 import Risch.Const.FracSpan
 import Risch.Const.QT
 import Risch.Const.Lawful
+import Risch.Const.LogK
 import Risch.Analytic.Germ
 import Risch.Analytic.Real
 import Risch.Analytic.Elementary
