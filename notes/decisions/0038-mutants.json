@@ -5,6 +5,7 @@
   "/home/claude/scratch/adr38/prod/G5Data2.lean",
   "/home/claude/scratch/adr38/prod/G5Data3.lean",
   "/home/claude/scratch/adr38/prod/E31Data.lean",
+  "/home/claude/scratch/adr38/prod/E32Data.lean",
   "/home/claude/scratch/adr38/Tests.lean"
  ],
  "helpers": [],
@@ -15,9 +16,7 @@
   "D1": "on yⁿ = f a finite place is ramified only over a root of f, where checkFibre's expansion forces ys₀ ≡ 0 (mod μ); then ys₀ − y_A ≡ −y_A, a p-unit by baseOK, is not nilpotent, so inDisc fails without the e = 1 conjunct",
   "B2": "as D1: a ramified finite rational place has y_A = ys₀ = 0, refused by baseOK's pUnit p y_A",
   "B5": "an out-of-range index gives the default PlaceW, whose μ is 0 (natDegree 0), refused by baseOK's deg μ = 1 conjunct",
-  "H1": "for gcd(n, d) = 1 and 1 ≤ j ≤ n − 1, n·(i + 1) = j·d is impossible (n ∤ j·d), so n·i + n ≤ j·d iff n·i + n + 1 ≤ j·d; every caller has gcd(n, d) = 1 (checkK5's gcd conjunct, inScope5 in G5-S10 to S12)",
-  "K1": "m ≥ 1 (equivalent via G5-S1, review M-2): with m = 0, checkPrin says X = E − d·A is principal, and every other conjunct is discRank5; G5-S1 at N = 1 says no such certificate exists, so the mutant accepts nothing the original refuses unless Theorem K′ is false. Reaching it would be a counterexample to G5-S1; S3's proof does not use m ≥ 1",
-  "RG": "d on inp.s instead of s′ (harmless for soundness, stricter; review M-2): degE inp.s E ≤ degE s′ E (E ≥ 0 by discAll; zip truncates to inp.s). If the mutant accepts and deg D = 0, checkPrin forces deg(E − d′A) = m·deg D = 0, so d′ = deg E = d and the original accepts the same certificate; if deg D ≠ 0, PessTorsion holds anyway (principal divisors have degree 0). It can only refuse honest certificates with E on an ext fibre; no test has one (on C_g5f such an E has d = 3 at the flex, where the rank fails, and P ≡ A mod 7)"
+  "K1": "m ≥ 1 (equivalent via G5-S1, review M-2): with m = 0, checkPrin says X = E − d·A is principal, and every other conjunct is discRank5; G5-S1 at N = 1 says no such certificate exists, so the mutant accepts nothing the original refuses unless Theorem K′ is false. Reaching it would be a counterexample to G5-S1; S3's proof does not use m ≥ 1"
  },
  "required": {},
  "mutants": [

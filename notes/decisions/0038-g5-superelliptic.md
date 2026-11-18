@@ -1,7 +1,8 @@
 # ADR 0038: G5 on superelliptic curves (the single-disc Theorem K′, with completeness)
 
-**Status:** draft v2 (2026-11-17), after the independent review (`notes/reviews/2026-11-17-adr38.md`),
-for a targeted re-review. v1 was `0ac5c788`. Number reserved on `main` (`bbdc768b`, rule 14b).
+**Status:** draft v3 (2026-11-17), after the targeted re-review
+(`notes/reviews/2026-11-17-adr38-v2.md`), for a brief check of P3c and P3d. v2 was `01d58d95`, after the
+independent review (`notes/reviews/2026-11-17-adr38.md`); v1 was `0ac5c788`. Number reserved on `main` (`bbdc768b`, rule 14b).
 Branch `adr38-g5` (`~/scratch/wt-adr38`); draft files in `~/scratch/adr38/`. Nothing here is
 built; no repo file other than this ADR, its mutation spec and the review note changes.
 
@@ -14,6 +15,20 @@ built; no repo file other than this ADR, its mutation spec and the review note c
 > or stop triggers: p = 2, discs at infinity, branch points and of higher degree, genus ≥ 5, plane
 > models (a follow-up after a non-superelliptic prototype). Estimates with the 2× calibration for
 > composition proofs (ADR 0036's actuals). Full checklist; stop for my review brief.
+
+## The lead's decisions on the re-review (2026-11-17), and what v3 changed
+
+The re-review reproduced v2's checklist (116 guards, 16 failure-site rows, run 5 verdict by verdict)
+and found P3c false as stated (H-1) and the stated bridge pieces incomplete (M-1). The decisions are
+quoted in full in its note (`notes/reviews/2026-11-17-adr38-v2.md`). What v3 changed, by finding:
+
+| finding | v3 |
+|---|---|
+| **H-1** (P3c `div_on_sheet0` false: its fibre `fw` is not tied to `w`) | P3c takes a checked support (`checkSupp C B mc Bi mci s = true`) and `fw ∈ s.fins`: ADR 0029's fibre check (`π` certified irreducible, `π(α) ≡ 0 mod μ`). Its docstring is corrected: the exponent `k·(deg μ/deg π)` is right **because** `inDisc` forces residue degree 1 over the fibre on sheet 0. The reviewer's counterexample (`RevP3c.lean`: `π = x` for the place `(7, 1)` of `C_g5f`) is a permanent control, verbatim, with guards that the new hypothesis excludes it and the reducible `π = x(x − 7)`, and admits the genuine fibre |
+| **M-1** (no stated piece covers step 3's norm identity, or `u_E`'s orders at `E`'s places of degree > 1) | **P3d** `norm_of_wdiv`: on a checked support, if `φ`'s divisor is `wdivFun s m` at every finite place, then `Algebra.norm (RatFunc ℚ) φ = c·Π π̂_fw^{m(w)·(deg μ_w/deg π_fw)}`, `c ∈ ℚˣ`. **P3e** `val_piHat`: `ord_v π̂_fw(x) = e_w` at a listed place (ADR 0029 has it in expansion form, `localData_fin`'s `pi_ord`, not as `Place.val`, so it is stated). P3 re-estimated: **2,400–4,900**, above T2's 3,000 at the upper end (Open question 5) |
+| **L-1** (RG reachable, so not equivalent) | The reviewer's case is a permanent test: `y² = x³ + 2`, `P = (−1, 1)`, `A = −P`, `D = P − A`, `m = 3`, `E = 5P` on an `ext` fibre, `p = 7` (data `prod/E32Data.lean` from ADR 0029's place producer; the `PCert` from `F ∈ L(6∞)` vanishing to order 5 at `P`). `checkK5` accepts and the run answers `nonTorsion/7/3`; RG is **caught** (§8) |
+| **L-2** (H1 is caught; its listing is stale) | H1 removed from `equivalent` in the spec; counted caught (§8) |
+| **L-3** (T10 always triggers; a wording slip) | T10 is now **G5c's entry condition**; §Completeness says the order of `a` is `m·D(P) − X(P)` |
 
 ## The lead's decisions on the review (2026-11-17), and what v2 changed
 
@@ -92,20 +107,21 @@ The decisions are quoted in full in the review note. What v2 changed, by finding
     soundness failures); one, `y³ = x⁵ − 2x⁴ − x² + 1` at `p = 7`, has its base point `(0, 1)` at a
     **Weierstrass point** (`det M_4 = 0` over `ℚ`): its class is uncertifiable with that base at
     every prime;
-  - **the draft compiles** (definitions complete; 14 statements `sorry`: G5-S1–S10 and the stated
-    proof pieces P3a–P3c, P4);
-  - **116 `#guard`s pass** (`Tests.lean` on generated ADR 0029 data, 69 s, max RSS 4,541,344 kB) on the
+  - **the draft compiles** (definitions complete; 16 statements `sorry`: G5-S1–S10 and the stated
+    proof pieces P3a–P3e, P4);
+  - **131 `#guard`s pass** (`Tests.lean` on generated ADR 0029 data, 69 s, max RSS 4,552,468 kB) on the
     test curve `y³ = x⁴ − 7x³ + 1` at `p = 7`, whose base point `A = (0, 1)` is a **flex**, on three
-    search curves, and on the reviewer's `y² = x³ + 1`. Among them: **the principal forgery**
+    search curves, on the reviewer's `y² = x³ + 1`, and on `y² = x³ + 2` (v3: an honest certificate
+    with `E` on an `ext` fibre). Among them: **the principal forgery**
     `Z − 3A = div(1 + 7g)` (every point in `A`'s disc, `μ` finite, `checkPrin` passing), refused **by
     the rank check alone** while the same `D` passes the torsion check; and the reviewer's **two
     torsion forgeries for check (i)** (R1, R2), refused by check (i) alone;
-  - the shared mutation harness: run 5 on the v2 spec, 69 mutants: 61 caught, 8 argued equivalent (K1, K5, K7, G2, D1, B2, B5, RG), 0 required, 0 unexplained; the 5 meaning mutants of G5-D8 caught in proofs-on mode; exit 0 (§8).
+  - the shared mutation harness: run 6, 62 caught, 7 equivalent, 0 required by a statement, 0 unexplained, meaning mutants 5 caught, exit 0 (§8).
 - **Corpus reach: none claimed** (no Lean entry point routes to ADR 0035's run or to `rischG5`).
   Of the corpus's 132 superelliptic entries refused for a nonzero finite residue, **40** have
   `gcd(n, deg f) = 1` (all genus 1, `y³ = quadratic`); 92 have `gcd ≠ 1` (several places at `∞`), out
   of this ADR's scope (Follow-up F-2).
-- **Plan:** G5a (soundness) 7,600–14,700 lines, G5b (T20′) 500–1,000, G5c (completeness with the
+- **Plan:** G5a (soundness) 8,500–16,600 lines (P3 re-estimated in v3, Open question 5), G5b (T20′) 500–1,000, G5c (completeness with the
   precision extension; deferred, its own scoping) 12,000–24,000, composition rows already doubled
   (§Stages).
 
@@ -220,14 +236,16 @@ ADR 0029's); routing.
    unit); `ζ ∈ ℤ_p` a primitive `n`-th root of 1. Sheet `r`: `y ↦ ζʳ Y₀`. These are the `n` ring maps
    `R → ℤ_p⟦t⟧[1/p]`, `σʳ`-conjugate.
 2. **The `y`-free reduction (P3, P4).** `ψ := (x − x_A)^{Nd}·φ` and `ψ′ := φ⁻¹·u_E(x)^N` have no poles
-   at finite places, so they lie in `R`: `ψ = Σ_k b_k(x) yᵏ`, `b_k ∈ ℚ[x]` (`u_E` is `E`'s `x`-norm;
+   at finite places (for `ψ′`: `ord_v u_E ≥ E(v)` at `E`'s places, of any degree, by P3e), so they lie in `R`: `ψ = Σ_k b_k(x) yᵏ`, `b_k ∈ ℚ[x]` (`u_E` is `E`'s `x`-norm;
    `ψ ψ′ = (x − x_A)^{Nd} u_E^N`). Scale `ψ` to Gauss norm 1.
 3. **Weierstrass degrees per sheet (P2, P3).** On sheet `r ≠ 0`, the point `t = 0` is `σʳA`, which is
    not in `div φ` (`E` is on sheet 0 by check (i)), so `φ_r` has `t`-order 0 and `ψ_r = tᴺᵈ·φ_r` has
    order exactly `Nd`; since `ψ_r ∈ ℤ_p⟦t⟧`, `φ_r ∈ ℤ_p⟦t⟧`. On sheet 0, the valuations of `φ` at
    `E`'s places make `ψ₀` divisible by `W(t)^N` (`W = u_E(x_A + t)`, `≡ tᵈ mod p` by check (i)). So
    `wdeg ψ_r ≥ Nd` for every `r` (each `ψ̄_r ≠ 0`: the branch expansions of the nonzero `ψ̄` are
-   injective). The norm `∏_r ψ_r = Nm(ψ)(x_A + t) = c·t^{(n−1)Nd}·W^N` has Weierstrass degree `nNd`.
+   injective). The norm `∏_r ψ_r = Nm(ψ)(x_A + t) = c·t^{(n−1)Nd}·W^N` (P2 for the first equality;
+   P3d, `Nm φ = c·u_E^N/(x − x_A)^{Nd}` from `φ`'s divisor at every finite place, for the second) has
+   Weierstrass degree `nNd`.
    Hence **`wdeg ψ_r = Nd` for every `r`**: `φ_r` is a unit power series for `r ≠ 0`, and
    `ψ₀ = (unit)·W^N`.
 4. **Lemma S′ (P4).** Let `ψ′ := (x − x_A)^{Nd}·u_E^N/ψ = φ⁻¹·u_E^N ∈ R` (Gauss norm 1, as `ψ ψ′` is
@@ -275,8 +293,8 @@ point, no `∞` disc (only a degree count at `∞`) and no disc of degree `> 1` 
 
 No proof-side definition is signed off: the headline statements use only the checks above and ADR
 0029/0035's signed-off `Divisor`, `PrincipalRel`, `wdivFun`, `PessTorsion`. The helpers of the stated
-proof pieces (`qpPoly`, `InR`, `sheetExp`, `shiftQp`, `IntPS`, `baseW`; v2, Appendix A) are
-proof-side: they state P3a–P3c and P4 for review, and no headline statement uses them. The tiny-Abel
+proof pieces (`qpPoly`, `InR`, `sheetExp`, `shiftQp`, `IntPS`, `baseW`; v2; `piHat`, v3; Appendix A) are
+proof-side: they state P3a–P3e and P4 for review, and no headline statement uses them. The tiny-Abel
 discs stay internal (as ADR 0027 K1b's `𝒪₂`).
 
 ## Statements for sign-off (Appendix A)
@@ -303,7 +321,9 @@ G5a, signed off with it (stop trigger T1 covers a change); their helpers are pro
 |---|---|---|---|
 | P3a | `inR_of_regular` | on `yⁿ = f`, `f` squarefree (a Bézout pair), an element of `FF C` regular at every finite place is `Σ_{k<n} b_k(x)·yᵏ` with `b_k ∈ ℚ[x]` (`InR`) | P3 |
 | P3b | `order_on_branch` | for a checked unramified place `v` with a `ℚ_p`-point `z₀` at `(x_A, η)`, `η` a unit, and the branch `Y` with `Y(0) = η`: for `z ∈ R`, `ord_v z ≥ k` iff `z`'s expansion on `Y` vanishes to order `k` | P3 |
-| P3c | `div_on_sheet0` | for a place passing `inDisc p x_A y_A`, `z ∈ R` with `p`-integral coordinates and `ord_v z ≥ k`: the place's monic `x`-norm at `x_A + t`, to the power `k`, divides `z`'s sheet-0 expansion in `ℤ_p⟦t⟧` | P3 |
+| P3c | `div_on_sheet0` | for a place `w` of a fibre `fw ∈ s.fins` of a checked support (**v3**, re-review H-1), passing `inDisc p x_A y_A`, and `z ∈ R` with `p`-integral coordinates and `ord_v z ≥ k`: `π̂_fw(x_A + t)^{k·(deg μ/deg π)}` divides `z`'s sheet-0 expansion in `ℤ_p⟦t⟧` (the exponent is `k`, as `inDisc` forces residue degree 1) | P3 |
+| P3d | `norm_of_wdiv` | **v3** (re-review M-1): on a checked support `s`, if `div φ = wdivFun s m` at every finite place, then `Algebra.norm (RatFunc ℚ) φ = c·Π_{fw, w} π̂_fw^{m(w)·(deg μ_w/deg π_fw)}`, `c ∈ ℚˣ` | P3 |
+| P3e | `val_piHat` | **v3** (re-review M-1): at a place `v` witnessed by `w ∈ fw.places`, `fw ∈ s.fins`, `s` checked: `ord_v π̂_fw(x) = e_w` | P3 |
 | P4 | `lemmaS5` | **Lemma S′**: under the disc checks (not the rank), `div φ = N·X` ⇒ for some `c₀ ∈ ℚˣ`, `(x − x_A)^{Nd}·φ/c₀ ∈ R` with `p`-integral coordinates `b`, `b₀ ≡ (x − x_A)^{Nd}`, `b_k ≡ 0` for `k ≥ 1` (mod `p`) | P4 |
 
 **Proof sketches** (*our reading*).
@@ -333,11 +353,24 @@ G5a, signed off with it (stop trigger T1 covers a change); their helpers are pro
 - **P3b:** `t = x − x_A` is a uniformizer at the non-branch point `(x_A, η)`; `PlaceIs` gives an
   expansion of `FF C` with `w`'s data, which composed with `z₀` is the branch expansion `y ↦ Y(t)`
   (Hensel uniqueness of the branch with `Y(0) = η`); `e = 1` makes orders agree.
-- **P3c:** `inDisc` puts every `ℂ_p`-point of `v` in the open disc on sheet 0 (P8); P3b at each of
-  them (over a finite extension) gives a zero of order `≥ k` of the sheet-0 expansion at each root
-  of `π̂(x_A + t)`, a distinguished polynomial; Weierstrass division in `𝒪⟦t⟧` (Mathlib's
+- **P3c:** the fibre check (v3's hypothesis) makes `π_fw` irreducible with `π_fw(α_w) = 0`, so the
+  roots of `π̂_fw(x_A + t)` are exactly the `x`-coordinates of `v`'s `ℂ_p`-points, minus `x_A`.
+  `inDisc` puts every `ℂ_p`-point of `v` in the open disc on sheet 0 (P8), one point over each root
+  (residue degree 1 over the fibre on sheet 0); P3b at each of them (over a finite extension) gives a
+  zero of order `≥ k` of the sheet-0 expansion at each root of `π̂(x_A + t)`, a distinguished
+  polynomial; Weierstrass division in `𝒪⟦t⟧` (Mathlib's
   `PowerSeries.exists_isWeierstrassFactorization`), descended to `ℤ_p` by uniqueness.
-- **P4:** §The mathematics, steps 2–4, from P3a–P3c, P1, P2.
+- **P3d:** write `φ = z/q`, `z ∈ OC C`, `q ∈ ℚ[x]`. The ideal norm of `(z)` from `OC C` to `ℚ[x]` is
+  `Π_v relNorm(v)^{ord_v z}` (`Ideal.relNorm`, multiplicative), with `relNorm(v) = (π)^{f_v}`
+  (`Ideal.relNorm_eq_pow_of_isMaximal`; `f_v = deg μ/deg π` from the witness's residue field
+  `ℚ[z]/(μ)` over `ℚ[x]/(π)`), and `relNorm (z) = (Algebra.intNorm z)` (`Ideal.relNorm_singleton`;
+  `Algebra.intNorm_eq_norm`, `OC C` free over `ℚ[x]`). Only listed places have `ord_v φ ≠ 0` (`wdivFun`
+  is 0 elsewhere), each listed witness is one place (ADR 0029 S8/S9) and the fibres' `π` are distinct
+  (`checkSupp`); two generators of one principal ideal of `ℚ[x]` differ by a constant. Mathlib names
+  `#check`ed (§Commands run, v3).
+- **P3e:** `localData_fin` (ADR 0029, under `checkFibre`) gives `orderTop (ε(π(x))) = e_w` for `w`'s
+  expansion `ε`; `Bridge.intValuation_eq` turns it into `Place.val`; `π̂ = π/lc π` differs by a unit.
+- **P4:** §The mathematics, steps 2–4, from P3a–P3e, P1, P2.
 
 ## Completeness (the lead: "scoped as carefully as the soundness")
 
@@ -364,8 +397,9 @@ G5a, signed off with it (stop trigger T1 covers a change); their helpers are pro
 - **The mechanism.** ADR 0029's `finBand`/`ordFin` read a function's order at a place only below the
   witness's truncation (`oδ < T`, `lo + e ≤ N`, the numerator's order `< N`, `N = w.ys.length`). A
   `KCert5` may add fibres (`ext`), but it cannot re-witness a fibre already in `inp.s`: `checkSupp`
-  refuses a duplicate `π`. The function `a` with `m·D′ = X + (a)` has order `m·D(P)` at each place of
-  `D`'s support (and at the sister places of its fibre, through the denominator).
+  refuses a duplicate `π`. The function `a` with `m·D′ = X + (a)` has order `m·D(P) − X(P)` at each place
+  of `D`'s support (`m·D(P)` where `X` vanishes; v3, re-review L-3), and the checker reads it at the
+  sister places of its fibre too, through the denominator.
 - **Consequence.** A non-torsion certificate exists only at primes where `m·max|D(P)|` stays below
   `inp.s`'s precision (about 24 in the test data), but `m` is a multiple of `ord(D̄)` in
   `Pic⁰(C̄)(F_p)`, about `p^g` (up to 132 in the prototype). So v1's G5-S11 ("eligible `p`, full rank
@@ -380,7 +414,9 @@ G5a, signed off with it (stop trigger T1 covers a change); their helpers are pro
 
 ### G5c: completeness, deferred, re-scoped around witness precision
 
-G5c starts only after its own scoping report and the lead's decision (stop trigger T9). The scoping
+G5c starts only after its own scoping report and the lead's decision (stop trigger T9). **Its entry
+condition is T10** (v3, re-review L-3): the scoping proposes C0's certificate-language change for
+sign-off before any build, since H-1 shows G5c cannot avoid it. The scoping
 must **centre on witness precision**, choosing between (a certificate-language change either way,
 for sign-off):
 
@@ -452,6 +488,7 @@ Rows marked "argued" have no machine-checked control; that is accepted at draft,
 | S1 | `p ≡ 1 (mod n)` | **not necessary for truth** (Theorem K′ holds for `p ∤ n` through `𝒪_r`); a proof convenience. No control |
 | S10 | `nonWeier5` | the flex `A` on `C_g5f`: the determinant is 0 (guard); at `d = 3` no left inverse exists at any prime (column 2 of `taylorM` is zero, guard) |
 | S10 | `y_A ≠ 0` | at a branch point `y_A = 0`, `pUnit` fails at every prime |
+| P3c | `fw ∈ s.fins`, `checkSupp … s` (v3) | **machine-checked parts** (`RevP3c.lean`, re-review H-1): `C_g5f`, `p = 7`, `w` the place `(7, 1)`, `fw = ⟨x, [w], []⟩`, `z = x − 7`, `k = 1`: every computable hypothesis holds, and the conclusion `t − 7 = t·q` is refuted in `ℚ_7⟦t⟧` (proved); the specialization of the `sorry`'d theorem is argued. v3's guards: `fw` and the reducible `x(x − 7)` fail the fibre check |
 
 ## Evidence
 
@@ -474,13 +511,21 @@ Rows marked "argued" have no machine-checked control; that is accepted at draft,
     contradicts Theorem K′; and every rank failure at `d = g` is at a prime dividing `num(det M_g)`
     (or `det M_g = 0`), T20′'s mechanism. (The prototype's 132 against 127 is a deduplication
     difference: `out_super2` repeats some curves.)
-- **The draft** (Appendix A): `lake env lean ~/scratch/adr38/Draft.lean` compiles; 14 `sorry`
-  warnings (G5-S1–S10, P3a–P3c, P4), no error.
+- **The draft** (Appendix A): `lake env lean ~/scratch/adr38/Draft.lean` compiles; 16 `sorry`
+  warnings (G5-S1–S10, P3a–P3e, P4), no error.
 - **The tests** (Appendix B; data `prod/G5Data*.lean`, generated by ADR 0029's producer with added
-  curves, `prod/prod.py --g5 …`, and the reviewer's `prod/E31Data.lean`): **116 `#guard`s pass**,
-  69 s, max RSS 4,541,344 kB (4.33 GiB). Five curves: `C_g5f` (the main one), `C_g5fk` (`C_g5f` with the
+  curves, `prod/prod.py --g5 …`, the reviewer's `prod/E31Data.lean`, and v3's `prod/E32Data.lean`):
+  **131 `#guard`s pass**, 69 s, max RSS 4,552,468 kB (4.34 GiB). Six curves: `C_g5f` (the main one), `C_g5fk` (`C_g5f` with the
   fibre `x² − x + 7`), `C_g5q` (`y² = x⁴ − 5x³ − 25x² + 77x + 1`, `gcd(2, 4) = 2`), `C_g5x`
-  (`y³ = 49x² + 7`), found by v1's survivor searches (§8), and the reviewer's `C_e31` (`y² = x³ + 1`).
+  (`y³ = 49x² + 7`), found by v1's survivor searches (§8), the reviewer's `C_e31` (`y² = x³ + 1`), and
+  `C_e32` (`y² = x³ + 2`, v3, the reviewer's L-1 case).
+  - **The re-review's tests (v3):** `RevP3c.lean` verbatim (P3c's counterexample: its computable
+    hypotheses hold, the genuine fibre is `x − 7`, and `t − 7 = t·q` has no solution in `ℚ_7⟦t⟧`,
+    proved), with v3's guards that P3c's new hypothesis excludes it (`FW_bad` and the reducible
+    `x(x − 7)` fail `checkFibre`; `S_g5f`'s fibre over `x` does not contain `(7, 1)`) and admits the
+    genuine fibre; and **the `ext`-fibre certificate** on `y² = x³ + 2` (RG's test): `checkK5` accepts,
+    the run answers `nonTorsion/7/3`, `deg E` is 1 on `s′` and 0 on `inp.s`; negative controls: the
+    wrong multiple, `E` on its conjugate (off `A`'s disc), the wrong base point.
   - **The review's tests (v2, verbatim):** R1 and R2 (check (i)'s genuine controls), `RevRank`
     (a rank-deficient `3 × 4` Taylor matrix with a diagonal-only `L`, refused), `RevPrec` (the
     precision bound: `18·D` certified, `24·D` refused).
@@ -549,13 +594,14 @@ No sub-problem is cited: the answers carry certificates, and the refusals carry 
 - `outOfScope`: `C_g5f` (genus 3), `y³ = x² + 1` and `y² = x³ + 1` (genus 1) are in scope (guards).
 - `noCertificate`: an honest producer at `p = 7` makes the run answer `nonTorsion/7/1`; a torsion
   producer makes it answer `torsion/1` (guards).
-- every `checkK5` conjunct: the honest certificates `cPA`, `c2PA`, `cPAm2`, `cAP` and the `ext` case
-  pass (guards).
+- every `checkK5` conjunct: the honest certificates `cPA`, `c2PA`, `cPAm2`, `cAP`, the `ext` case
+  and v3's `cRG` (`E` itself on the `ext` fibre, `y² = x³ + 2`) pass (guards).
 
 ### 4. No unstated signatures
 
 Every stage has stated lemmas (S1–S10). **P3 (the bridge) and P4 (Lemma S′) are stated now as Lean
-signatures** (P3a–P3c, P4; Appendix A; Open question 2 answered yes by the lead, review L-4). The
+signatures** (P3a–P3c, P4; Appendix A; Open question 2 answered yes by the lead, review L-4; P3c
+corrected and P3d, P3e added in v3, re-review H-1 and M-1). The
 remaining pieces (P1, P2, P5–P8) are proof-internal; their statements are fixed at build (they
 involve no signed-off definition and are each an instance of a library pattern: `exists_branch_gen`,
 tiny Abel's `hres`, `discOf_hyp`, `kernel_core`).
@@ -592,12 +638,14 @@ answering at two primes (`prodTwo`: the run cites the first; guards). **Not thro
 | `ψ = (x − x_A)^{Nd}·φ` not in `R` (step 2) | `inR_of_regular` |
 | a sheet's `t`-order not the place's order (step 3, sheets `r ≠ 0` and `A`) | `order_on_branch` |
 | `E`'s zeros not a factor `W` of the sheet-0 expansion over `ℤ_p` (step 3) | `div_on_sheet0` |
+| the norm `Nm φ` not `c·u_E^N/(x − x_A)^{Nd}` (step 3: unwitnessed places, residue degrees) | `norm_of_wdiv` |
+| `ψ′ = φ⁻¹u_E^N` with a pole at a place of `E` of degree > 1 (step 2) | `val_piHat` |
 | `φ̄` not constant (Lemma S′, step 4) | `lemmaS5` |
 
 Not a row in v2: "the run stuck at a good prime" (v1's `certificate_complete5`, `rischG5_total`,
 withdrawn by H-1). No statement of this ADR excludes it; it is G5c's (§Completeness).
 
-`python3 scripts/check_failure_sites.py <this ADR> --section "7. Failure-site" --draft ~/scratch/adr38/Draft.lean` (v2):
+`python3 scripts/check_failure_sites.py <this ADR> --section "7. Failure-site" --draft ~/scratch/adr38/Draft.lean` (v3):
 
 ```
 ok   row a false `nonTorsion`: `X` principal up to a multiple: kprime5, checkK5_sound
@@ -615,16 +663,21 @@ ok   row "never stuck on flexes" false: exists_good_prime5
 ok   row `ψ = (x − x_A)^{Nd}·φ` not in `R` (step 2): inR_of_regular
 ok   row a sheet's `t`-order not the place's order (step 3, sheets `r ≠ 0` and `A`): order_on_branch
 ok   row `E`'s zeros not a factor `W` of the sheet-0 expansion over `ℤ_p` (step 3): div_on_sheet0
+ok   row the norm `Nm φ` not `c·u_E^N/(x − x_A)^{Nd}` (step 3: unwitnessed places, residue degrees): norm_of_wdiv
+ok   row `ψ′ = φ⁻¹u_E^N` with a pole at a place of `E` of degree > 1 (step 2): val_piHat
 ok   row `φ̄` not constant (Lemma S′, step 4): lemmaS5
-failure-site check passed (16 rows, draft /home/claude/scratch/adr38/Draft.lean)
-exit 0
+failure-site check passed (18 rows, draft /home/claude/scratch/adr38/Draft.lean)
+(exit 0)
 ```
 
 ### 8. Mutation table (the shared harness)
 
-**Spec (v2):** `~/scratch/adr38/mutants_v2.json` (copied to `notes/decisions/0038-mutants.json`): 69
-mutants of `Draft.lean` (v1's 58 and the reviewer's D2r, D3r, K6r, RA–RE, RF, RG, RJ) and 5
-`prop_mutants` of the meaning G5-D8; tests `prod/G5Data*.lean`, `prod/E31Data.lean`, `Tests.lean`.
+**Spec (v3):** `~/scratch/adr38/mutants_v3.json` (copied to `notes/decisions/0038-mutants.json`): the
+same 69 mutants of `Draft.lean` (v1's 58 and the reviewer's D2r, D3r, K6r, RA–RE, RF, RG, RJ) and 5
+`prop_mutants` of the meaning G5-D8 as v2; tests `prod/G5Data*.lean`, `prod/E31Data.lean`,
+`prod/E32Data.lean` (v3), `Tests.lean`. v3 changes only the listing: **H1 and RG are no longer
+`equivalent`** (re-review L-1, L-2), so a survivor of either would be unexplained. Every mutant's
+`old` text still occurs exactly once in v3's draft (P3c's change touches none of them).
 Command: `nice -n 19 python3 scripts/mutate_common.py <spec> --root ~/scratch/wt-adr38` (no gate
 lock: a correctness run, no timing).
 
@@ -634,13 +687,102 @@ lock: a correctness run, no timing).
 | 2 (`mutate2.log`) | v1, 7 equivalent and 5 required recorded | 85 guards | 46 caught, 7 equivalent, 5 required, 0 unexplained | 0 |
 | 3 (`mutate_t.log`) | v1, the 5 required only, after the survivor searches | 95 guards | K2, K4, B3, B4 caught; K1 survives | 1 (K1 not listed in that targeted spec) |
 | **4** (`mutate4.log`, the lead: a single exit-0 record of v1) | v1 final (`mutants_final.json`) | 95 guards | **51 caught, 6 equivalent, 1 required (K1), 0 unexplained** | **0** |
-| **5** (`mutate5.log`, v2) | **v2** (`mutants_v2.json`) | 116 guards | **61 caught, 8 equivalent, 0 required, 0 unexplained; meaning mutants P1–P5 5 caught (proofs on)** | **0** |
+| 5 (`mutate5.log`, v2) | v2 (`mutants_v2.json`) | 116 guards | 61 caught, 8 equivalent, 0 required, 0 unexplained; meaning mutants P1–P5 5 caught (proofs on) | 0 |
+| **6** (`mutate6.log`, v3) | **v3** (`mutants_v3.json`) | 131 guards | 62 caught, 7 equivalent, 0 required, 0 unexplained; RG now caught; meaning mutants P1–P5 5 caught (proofs on) | **0** |
 
 **Run 4 against runs 1–3 combined:** H1 (`n·i + n + 1 ≤ j·d` → `n·i + n ≤ j·d`), argued equivalent in
 v1, is **caught** in run 4. The guard that catches it is the K2 search curve's: `C_g5q` has
 `gcd(2, 4) = 2`, and its test calls `taylorM` directly (every `checkK5` conjunct but the gcd passes),
 where the two bounds differ. Inside `checkK5` v1's argument still holds (the gcd conjunct comes first),
 so the listing was not wrong, only weaker than the evidence: a caught mutant counts as caught.
+
+**Run 6, the v3 record.** Command (in `~/scratch/wt-adr38`, nice 19, no lock):
+`python3 scripts/mutate_common.py ~/scratch/adr38/mutants_v3.json --root ~/scratch/wt-adr38`. Printed table and exit code, verbatim:
+
+```
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors
+K1 m>=1: 0 #guard failures, 0 other errors -> survives (equivalent: m ≥ 1 (equivalent via G5-S1, review M-2): with m = 0, checkPrin says X = E − d·A is principal, and every other conjunct is discRank5; G5-S1 at N = 1 says no such certificate exists, so the mutant accepts nothing the original refuses unless Theorem K′ is false. Reaching it would be a counterexample to G5-S1; S3's proof does not use m ≥ 1)
+K2 gcd: 1 #guard failures, 0 other errors -> caught
+K3 goodRed: 2 #guard failures, 0 other errors -> caught
+K4 baseOK: 1 #guard failures, 0 other errors -> caught
+K5 checkMults E: 0 #guard failures, 0 other errors -> survives (equivalent: checkPrin (a later conjunct of checkK5) checks checkMults s' (xMults c.E c.A d); xMults only modifies one entry in place, so it has E's shape, and checkMults s' E holds iff checkMults s' (xMults E A d))
+K6 discAll: 7 #guard failures, 0 other errors -> caught
+K7 1<=d: 0 #guard failures, 0 other errors -> survives (equivalent: with discAll (every multiplicity of E ≥ 0) and notDA (some listed place has positive multiplicity), degE ≥ the degree of that place's μ, which is ≥ 1 because checkPrin's checkSupp checks every listed μ irreducible (IrrCert))
+K8 notDA: 1 #guard failures, 0 other errors -> caught
+K9 checkPrin: 2 #guard failures, 0 other errors -> caught
+K10 rank: 5 #guard failures, 0 other errors -> caught
+K11 rank d-1: 9 #guard failures, 0 other errors -> caught
+K12 X=E-(d-1)A: 9 #guard failures, 0 other errors -> caught
+K13 m·D -> D: 3 #guard failures, 0 other errors -> caught
+T1 tor m>=1: 1 #guard failures, 0 other errors -> caught
+T2 tor target 0 -> D: 10 #guard failures, 0 other errors -> caught
+G1 prime: 1 #guard failures, 0 other errors -> caught
+G2 p!=2: 0 #guard failures, 0 other errors -> survives (equivalent: goodRed5 is only reached with n = inp.C.n where superF requires C.Valid (n ≥ 2), and 2 % n = 1 never holds for n ≥ 2, so p % n == 1 already excludes p = 2 (exists_good_prime5 has hf : superF C = some f too))
+G3 p%n: 1 #guard failures, 0 other errors -> caught
+G4 f int: 1 #guard failures, 0 other errors -> caught
+G5 s,t int: 1 #guard failures, 0 other errors -> caught
+G6 lc unit: 1 #guard failures, 0 other errors -> caught
+G7 Bezout: 2 #guard failures, 0 other errors -> caught
+D1 e=1: 0 #guard failures, 0 other errors -> survives (equivalent: on yⁿ = f a finite place is ramified only over a root of f, where checkFibre's expansion forces ys₀ ≡ 0 (mod μ); then ys₀ − y_A ≡ −y_A, a p-unit by baseOK, is not nilpotent, so inDisc fails without the e = 1 conjunct)
+D2 x in disc: 1 #guard failures, 0 other errors -> caught
+D3 sheet: 6 #guard failures, 0 other errors -> caught
+N1 monic: 1 #guard failures, 0 other errors -> caught
+N2 mu int: 1 #guard failures, 0 other errors -> caught
+N3 a int: 1 #guard failures, 0 other errors -> caught
+N4 power deg-1: 20 #guard failures, 0 other errors -> caught
+A1 E>=0: 1 #guard failures, 0 other errors -> caught
+A2 E inf 0: 1 #guard failures, 0 other errors -> caught
+A3 mult 0 skip: 6 #guard failures, 0 other errors -> caught
+B1 rational: 2 #guard failures, 0 other errors -> caught
+B2 A e=1: 0 #guard failures, 0 other errors -> survives (equivalent: as D1: a ramified finite rational place has y_A = ys₀ = 0, refused by baseOK's pUnit p y_A)
+B3 xA int: 1 #guard failures, 0 other errors -> caught
+B4 yA unit: 1 #guard failures, 0 other errors -> caught
+B5 bounds: 0 #guard failures, 0 other errors -> survives (equivalent: an out-of-range index gives the default PlaceW, whose μ is 0 (natDegree 0), refused by baseOK's deg μ = 1 conjunct)
+L1 L int: 1 #guard failures, 0 other errors -> caught
+L2 M int: 1 #guard failures, 0 other errors -> caught
+L3 L rows: 1 #guard failures, 0 other errors -> caught
+L4 identity: 8 #guard failures, 0 other errors -> caught
+H1 holo bound: 1 #guard failures, 0 other errors -> caught
+H2 powSer sign: 4 #guard failures, 0 other errors -> caught
+H3 exponent -j/n: 5 #guard failures, 0 other errors -> caught
+H4 shift: 2 #guard failures, 0 other errors -> caught
+W1 nonWeier: 1 #guard failures, 0 other errors -> caught
+E1 degE weight: 1 #guard failures, 0 other errors -> caught
+E2 notDA A: 2 #guard failures, 0 other errors -> caught
+E3 extD pad: 3 #guard failures, 0 other errors -> caught
+E4 extS: 4 #guard failures, 0 other errors -> caught
+S1 inScope g<=4: 2 #guard failures, 0 other errors -> caught
+S2 inScope gcd: 2 #guard failures, 0 other errors -> caught
+S3 superF low: 1 #guard failures, 0 other errors -> caught
+R1 step prime: 1 #guard failures, 0 other errors -> caught
+R2 step K: 3 #guard failures, 0 other errors -> caught
+R3 step T: 1 #guard failures, 0 other errors -> caught
+R4 scope: 1 #guard failures, 0 other errors -> caught
+R5 maxP: 1 #guard failures, 0 other errors -> caught
+D3r inDisc sheet half dropped: 6 #guard failures, 0 other errors -> caught
+D2r inDisc x half dropped: 1 #guard failures, 0 other errors -> caught
+K6r discAll disc dropped: 6 #guard failures, 0 other errors -> caught
+RA ratPt root sign: 1 #guard failures, 0 other errors -> caught
+RB xMults sign: 16 #guard failures, 0 other errors -> caught
+RC notDA 0 < to 0 ≤: 2 #guard failures, 0 other errors -> caught
+RD taylorRow yA^-1 to yA: 1 #guard failures, 0 other errors -> caught
+RE nilP nilpotency to integrality: 12 #guard failures, 0 other errors -> caught
+RF searchG5 first to last prime: 1 #guard failures, 0 other errors -> caught
+RG checkK5 degree on inp.s: 2 #guard failures, 0 other errors -> caught
+RJ leftInvP diagonal only: 1 #guard failures, 0 other errors -> caught
+summary: 62 caught, 7 equivalent, 0 required by a statement, 0 unexplained survivors []
+BASE (proofs on): 0 #guard failures, 0 other errors
+P1 torsion c := True: 0 #guard failures, 1 other errors -> caught (proofs on)
+P2 nonTorsion := True: 0 #guard failures, 1 other errors -> caught (proofs on)
+P3 refused := False: 0 #guard failures, 1 other errors -> caught (proofs on)
+P4 torsion: the multiple c.m dropped: 0 #guard failures, 1 other errors -> caught (proofs on)
+P5 nonTorsion negated: 0 #guard failures, 1 other errors -> caught (proofs on)
+proofs-on summary: 5 caught, 0 listed survivors, 0 unexplained survivors []
+exit 0
+```
+
+**Run 6 against run 5** (verdicts compared with the guard-failure counts removed): the only change is **RG, now caught** (2 guard failures; the harness prints counts, not which guards; v3's only new test that exercises `checkK5`'s degree is `rg/RevRG.lean`), so the summary moves from 61 caught / 8 equivalent to **62 caught / 7 equivalent**. H1 is caught in both runs (by `C_g5q`'s guard, since run 4); v3 only moves it out of the `equivalent` listing. Meaning mutants P1–P5: 5 caught in both.
+
 
 **Run 5, the v2 record.** Command (in `~/scratch/wt-adr38`, nice 19, no lock):
 `python3 scripts/mutate_common.py ~/scratch/adr38/mutants_v2.json --root ~/scratch/wt-adr38`. Printed table and exit code, verbatim:
@@ -734,11 +876,18 @@ Against run 4: K2, K4, B3 and B4 stay caught (by the survivor-search guards, as 
 | mutant | v1 | v2 | reason |
 |---|---|---|---|
 | K1 (`m ≥ 1` dropped) | required by `checkK5_sound` (structural) | **equivalent via G5-S1** | with `m = 0`, `checkPrin` says `X` is principal and the rest is `discRank5`; G5-S1 at `N = 1` says no such certificate exists. S3's proof does not use `m ≥ 1`, so rule 7's build debt ("remove it and the proof fails") could not be met. Reaching K1 would be a counterexample to G5-S1 |
-| RG (`d` on `inp.s` instead of `s′`) | — (the review's) | **equivalent: harmless for soundness, stricter** | `degE inp.s E ≤ degE s′ E` (`E ≥ 0`). If the mutant accepts and `deg D = 0`, `checkPrin` forces `deg(E − d′A) = 0`, so `d′ = d` and the original accepts the same certificate; if `deg D ≠ 0`, `PessTorsion` holds anyway. It can only refuse honest certificates with `E` on an `ext` fibre. No such test: on `C_g5f` one needs `d = 3` at the flex (the rank fails), and `P ≡ A (mod 7)` |
+| RG (`d` on `inp.s` instead of `s′`) | — (the review's) | **equivalent: harmless for soundness, stricter** (**v3: caught**, below) | `degE inp.s E ≤ degE s′ E` (`E ≥ 0`). If the mutant accepts and `deg D = 0`, `checkPrin` forces `deg(E − d′A) = 0`, so `d′ = d` and the original accepts the same certificate; if `deg D ≠ 0`, `PessTorsion` holds anyway. It can only refuse honest certificates with `E` on an `ext` fibre. No such test: on `C_g5f` one needs `d = 3` at the flex (the rank fails), and `P ≡ A (mod 7)` |
 
 **Caught by v2's new tests:** RF (the two-prime run, `prodTwo`), RJ (`RevRank`), D2r, D3r, K6r (R1,
 R2: a false `nonTorsion` on a torsion `D`), and the meaning mutants P1–P5 (proofs on, by the meaning
 pins).
+
+**Reclassified in v3 (re-review L-1, L-2):**
+
+| mutant | v2 | v3 | why |
+|---|---|---|---|
+| RG (`d` on `inp.s` instead of `s′`) | equivalent ("no `ext`-fibre test") | **caught** | the reviewer's case is a permanent test: `y² = x³ + 2`, `D = P − A`, `m = 3`, `E = 5P` on an `ext` fibre, `p = 7`; `checkK5` accepts, the mutant reads `d = 0` and refuses. Still harmless for soundness (it only refuses) |
+| H1 (`n·i + n + 1 ≤ j·d` → `n·i + n ≤ j·d`) | listed equivalent, caught since run 4 | **caught; unlisted** | caught by `C_g5q`'s direct `taylorM` call (`gcd = 2`). The equivalence held only for `taylorM`'s callers (behind the gcd conjunct), not for `taylorM` itself (G5-D4); v2's reason also cited the withdrawn S11/S12. Unlisted, so removing that guard would show H1 as an unexplained survivor instead of hiding it |
 
 **Argued equivalent (v1's, checked by the review):**
 
@@ -750,7 +899,6 @@ pins).
 | D1 (`e = 1` in `inDisc`) | a ramified finite place lies over a root of `f`, where `ys₀ ≡ 0`; `ys₀ − y_A ≡ −y_A` (a unit) is not nilpotent |
 | B2 (`e = 1` in `baseOK`) | as D1: then `y_A = 0`, refused by `pUnit` |
 | B5 (index bounds) | an out-of-range index gives the default witness (`μ = 0`), refused by `deg μ = 1` |
-| H1 (`n·i + n + 1 ≤ j·d` → `n·i + n ≤ j·d`) | listed; **caught** since run 4 (above) |
 
 **v1's survivor searches (the lead, 2026-11-17)**, which reached four of v1's five "required"
 survivors:
@@ -792,6 +940,8 @@ No routing change.
 | **R1** (review): `E = (0, −1)` on a **torsion** `D` (`y² = x³ + 1`) | every `checkK5` conjunct but the disc check passes (guarded); inside `inDisc` the `x` half passes, the sheet half refuses; `checkTor5` certifies `3D` |
 | **R2** (review): `E = (2, 3)` on a **torsion** `D` | every conjunct but check (i) passes (guarded); `checkTor5` certifies `6D`; refused at every `p ≤ 100` |
 | `RevRank` (review): a diagonal-only `L` on a rank-deficient `3 × 4` Taylor matrix | `L·M` has the identity's diagonal |
+| `RevP3c` (re-review): `π = x` for the place `(7, 1)` | every computable hypothesis of v2's P3c holds (guarded); only v3's fibre hypothesis excludes it |
+| `cRG` with `m = 2`, `E` on its conjugate, `A := (0, 0)` (v3) | each changes one field of an honest certificate that passes |
 | `E` off the sheet (`P′ − 2A`) | `checkPrin` and the rank pass (guarded) |
 | `E = A` | `degE = 1` passes; only `notDA` refuses (guarded) |
 | a negative multiplicity with `d = 1` | `checkPrin` passes (guarded) |
@@ -815,7 +965,7 @@ No routing change.
 ### 14. Statement check in CI
 
 At G5a's merge, `Test/Adr38Statements.lean` and its negative-control script join `fullsuite.sh` and
-`ci.yml`'s trust-base self-tests step in the same merge. It pins G5-S1–S10, P3a–P3c, P4 and the meaning
+`ci.yml`'s trust-base self-tests step in the same merge. It pins G5-S1–S10, P3a–P3e, P4 and the meaning
 G5-D8 (each case of `G5Result.Holds`, as the draft's tests already do by `rfl`; review M-2).
 
 ## Stages, estimate, stop triggers
@@ -830,7 +980,7 @@ soundness) are **doubled** (ADR 0034 §6.1); per-piece rows are not.
 | P0 | definitions (Appendix A, verbatim) | 400 |
 | P1 | `n`-th-root branch over `ℤ_p⟦t⟧` (`exists_branch_gen` with `n·y₀^{n−1}`), `ζ ∈ ℤ_p`, the sheets | 300–600 |
 | P2 | sheet expansions `R → ℤ_p⟦t⟧`, integrality, reduction; `Σ_r` sheet `r` `= n·(y⁰-part)` | 600–1,200 |
-| P3 | **the bridge to ADR 0029**, stated in v2 as P3a (`inR_of_regular`), P3b (`order_on_branch`), P3c (`div_on_sheet0`): regular at finite places ⇒ in `R`; a place's order = the `t`-order on its branch; a place passing `inDisc` gives the factor `W` over `ℤ_p`. The least certain row (review L-4): re-centring expansions, zero orders ↔ `W`, `checkMax`'s basis ↔ the power basis, `PlaceIs` uniqueness | 1,500–3,000 |
+| P3 | **the bridge to ADR 0029**, stated in v2 as P3a (`inR_of_regular`), P3b (`order_on_branch`), P3c (`div_on_sheet0`), and in v3 P3d (`norm_of_wdiv`), P3e (`val_piHat`): regular at finite places ⇒ in `R`; a place's order = the `t`-order on its branch; a place passing `inDisc` gives the factor `W` over `ℤ_p`; the norm from the divisor; `π`'s order. The least certain row (review L-4): re-centring expansions, zero orders ↔ `W`, `checkMax`'s basis ↔ the power basis, `PlaceIs` uniqueness. **v3 re-estimate** (re-review M-1): P3a–P3c 1,500–3,000 as before; P3d 800–1,600 (Mathlib's `Ideal.relNorm` route; the project has no norm lemma; `HeightOneSpectrum` ↔ witness bookkeeping is the bulk); P3e 100–300 (ADR 0029's `pi_ord` and `Bridge.intValuation_eq`) | **2,400–4,900** |
 | P4 | Lemma S′ (steps 2–4), stated in v2 as `lemmaS5` | 800–1,600 |
 | P5 | the residue step (step 5) | 400–800 |
 | P6 | tiny-Abel discs (`discOf_hyp`), `Λ` as power sums | 300–600 |
@@ -839,7 +989,7 @@ soundness) are **doubled** (ADR 0034 §6.1); per-piece rows are not.
 | S1 | assembly (composition ×2: 500–1,000) | 1,000–2,000 |
 | S2–S7 | checker and run soundness, padding, characterization (composition ×2: 500–900) | 1,000–1,800 |
 | S8, S9 | non-vacuity (`decide +kernel`) | 100–300 |
-| **total** | | **7,600–14,700** |
+| **total** | | **8,500–16,600** |
 
 **G5b (T20′):** `detQ = Matrix.det`, the prime, the inverse's rows (S10): **500–1,000**.
 
@@ -852,7 +1002,10 @@ the precision extension C0 (§Completeness; review L-4).
 **Stop triggers:**
 - T1: a signed-off statement or definition needs a change.
 - T2: P3 exceeds 3,000 lines, or needs places other than finite unramified ones (`PlaceIs` at
-  ramified places or at `∞`).
+  ramified places or at `∞`). **v3: the re-estimate (2,400–4,900) exceeds 3,000 at its upper end**,
+  so T2 is expected to fire as written; Open question 5 proposes 5,000 for the line threshold.
+  (P3d reads ramified places only through `e_w` in `π`'s order and the norm, not through `PlaceIs`
+  expansions at them.)
 - T3: Lemma S′ (P4) needs a disc at a branch point, at `∞`, or of degree `> 1` (the lead's
   exclusions).
 - T4: the residue step needs a general residue theorem on `C`.
@@ -862,9 +1015,10 @@ the precision extension C0 (§Completeness; review L-4).
 - T7: a stage exceeds 1.5× its upper estimate (cumulative).
 - T8: a proof needs primes `p ≢ 1 (mod n)` (`𝒪_r`) or genus `≥ 5`.
 - T9: G5c starts only after its own scoping report and the lead's decision.
-- **T10 (v2, review H-1):** G5c, or the producer, needs place witnesses beyond `inp.s`'s precision.
-  Then stop: the fix is a certificate-language change (option (a) or (b), §Completeness), for
-  sign-off.
+- **T10 (v2, review H-1; v3, re-review L-3): G5c's entry condition.** G5c's scoping proposes C0's
+  certificate-language change (option (a) or (b), §Completeness) for sign-off before any build: H-1
+  shows G5c cannot avoid witnesses beyond `inp.s`'s precision, so this is a known fact, not a
+  contingency. Outside G5c, any proof or producer that needs such witnesses stops too.
 
 ## Open questions for the lead
 
@@ -876,6 +1030,8 @@ the precision extension C0 (§Completeness; review L-4).
    (integrator) or this ADR's (a G5-S13, needing Liouville's theorem on general curves and the link from
    `DPlace` residues to ADR 0029's `PlaceIs`)?
 4. **`p ≡ 1 (mod n)`:** keep it (simpler proof, primes only), or drop it and use `𝒪_r` sheets?
+5. **T2's threshold (v3):** P3 is re-estimated at 2,400–4,900 lines with P3d and P3e. Raise T2's line
+   threshold to 5,000 now, or keep 3,000 and stop at it for a decision then?
 
 ## Follow-ups
 
@@ -892,6 +1048,21 @@ the precision extension C0 (§Completeness; review L-4).
 
 ## Commands run (2026-11-17)
 
+**v3** (all from `~/scratch/wt-adr38`, branch `adr38-g5` at `01d58d95` plus v3's commit):
+
+| command | result |
+|---|---|
+| `python3 ~/scratch/adr38/prov/prov38v2.py ~/.claude/projects/-home-claude-risch/1128d01b-….jsonl` | 2 writes (a `Write`, then a `sed -i` replay) and a `cat`; replayed == file: True; final message contains the file: True (re-review note) |
+| the re-review note's copy against `~/scratch/review-adr38v2/REPORT.md` | `diff` of the lines between the note's two `---` separators against REPORT.md: empty output |
+| `cd prod && nice -n 19 python3 prod.py --g5 e32 > E32Data.lean` | exit 0, empty stderr (ADR 0029's place producer, `curve_data("e32")` added in the scratch copy) |
+| `python3 rg/pts.py` (sympy) | `E = 5P = (108305279/48846121, 1226178094681/341385539669)`; `v₇(x_E + 1) = v₇(y_E + 1) = 1`; `F = 6989x³ + 17379x² + 10344xy − 3369x + 14888y − 18303`; `Nm F = (x + 1)⁵(48846121x − 108305279)` |
+| `lake env lean rg/All0.lean` (`#eval taylorM 2 (x³ + 2) (−1) (−1) 1`) | `[[-1]]` (so `L = [[-1]]`) |
+| `lake env lean rg/checks3.lean` | `Algebra.norm`, `Algebra.intNorm`, `Ideal.spanNorm`, `Ideal.relNorm`, `Algebra.norm_algebraMap`, `Algebra.intNorm_eq_norm`, `Ideal.spanNorm_singleton`, `Ideal.relNorm_apply`, `Ideal.inertiaDeg`, `Ideal.relNorm_algebraMap` exist (`Ideal.sum_ramification_inertia` deprecated); `Ideal.spanNorm_algebraMap` does not, and is not cited. `Ideal.relNorm_eq_pow_of_isMaximal`, `Ideal.relNorm_singleton`: in Mathlib's `RingTheory/Ideal/Norm/RelNorm.lean` (`grep`) |
+| `~/scratch/adr38/assemble.sh && /usr/bin/time -v lake env lean ~/scratch/adr38/All.lean` | **131 `#guard`s pass**, exit 0, 16 `sorry` warnings; 1:08.57, max RSS 4,552,468 kB. (A first attempt failed one of v3's own guards, which wrongly said `S_g5f` has no fibre over `x`; it was rewritten to check that `(7, 1)` is not in that fibre) |
+| `python3 scripts/mutate_common.py ~/scratch/adr38/mutants_v3.json --root ~/scratch/wt-adr38` (nice 19, no lock) | 62 caught, 7 equivalent, 0 required, 0 unexplained; P1–P5 5 caught; exit 0 (`mutate6.log`) |
+| the same, after a comment-only edit to the draft's Internal header (made while run 6 ran; every mutant's `old` text re-checked unique) | 131 `#guard`s pass, exit 0, 16 `sorry` warnings, 0 errors; 1:08.89, max RSS 4,552,760 kB |
+| `python3 scripts/check_failure_sites.py <this ADR> --section "7. Failure-site" --draft ~/scratch/adr38/Draft.lean` | 18 rows, exit 0 (`failure-site check passed (18 rows, …)`; each row names a draft lemma) |
+
 **v2** (all from `~/scratch/wt-adr38`, branch `adr38-g5` at `0ac5c788` plus v2's commit):
 
 | command | result |
@@ -901,7 +1072,7 @@ the precision extension C0 (§Completeness; review L-4).
 | `lake env lean ~/scratch/adr38/Draft.lean` | compiles; 14 `sorry` warnings; no error |
 | `~/scratch/adr38/assemble.sh && /usr/bin/time -v lake env lean ~/scratch/adr38/All.lean` | **116 `#guard`s pass**, no error, 14 `sorry` warnings; 1:08.98, max RSS 4,541,344 kB |
 | `python3 scripts/mutate_common.py ~/scratch/adr38/mutants_v2.json --root ~/scratch/wt-adr38` (nice 19, no lock) | 61 caught, 8 equivalent, 0 required, 0 unexplained; proofs-on 5/5 caught; exit 0 (`mutate5.log`) |
-| `python3 scripts/check_failure_sites.py <this ADR> --section "7. Failure-site" --draft ~/scratch/adr38/Draft.lean` | 16 rows, exit 0 (`failure-site check passed (16 rows, …)`; each row names a draft lemma) |
+| `python3 scripts/check_failure_sites.py <this ADR> --section "7. Failure-site" --draft ~/scratch/adr38/Draft.lean` | 16 rows, exit 0 (`failure-site check passed`; v2 draft) |
 
 **v1:** all from `~/scratch/wt-adr38` (branch `adr38-g5` at `bbdc768b`, `.lake/build` seeded from
 `wt-adr26-construn` and rebuilt: `lake build Risch`, 4,611 jobs, exit 0).
@@ -919,7 +1090,7 @@ the precision extension C0 (§Completeness; review L-4).
 | `python3 scripts/check_failure_sites.py <this ADR> --section "7. Failure-site" --draft ~/scratch/adr38/Draft.lean` | 13 rows, exit 0 (`failure-site check passed`; v1 draft) |
 | corpus scan (`corpus/sup_results.json`, sympy) | 132 residue-refused entries: 40 with `gcd = 1` (genus 1), 92 with `gcd ≠ 1`; small rational base points on 3 of the 5 in-scope curves |
 
-## Appendix A: the Lean draft (`~/scratch/adr38/Draft.lean`, verbatim; draft v2)
+## Appendix A: the Lean draft (`~/scratch/adr38/Draft.lean`, verbatim; draft v3)
 
 ```lean
 import Risch
@@ -1302,7 +1473,9 @@ end Statements
 Stated as Lean signatures in v2 (Open question 2, answered yes; review L-4), for the re-review to
 check before the build, as ADR 0027 did for T7/T8. The helpers `qpPoly`, `InR`, `sheetExp`,
 `IntPS` and `baseW` are proof-side: no headline statement uses them, so they are not signed off;
-P3a–P3c and P4 are, as stated statements of G5a (stop trigger T1 covers a change). -/
+P3a–P3c and P4 are, as stated statements of G5a (stop trigger T1 covers a change). v3 (re-review):
+P3c takes ADR 0029's fibre check (H-1); P3d (`norm_of_wdiv`) and P3e (`val_piHat`) are added (M-1),
+with the proof-side helper `piHat`. -/
 
 section Internal
 
@@ -1363,15 +1536,20 @@ theorem order_on_branch (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ)
       ∀ i < k, PowerSeries.coeff i (sheetExp xA Y b) = 0 := by
   sorry
 
-/-- **P3c (the bridge: a place in `A`'s disc).** If `w` (a witness of `v` in the fibre `fw`,
-unramified) passes `inDisc p x_A y_A`, `Y₀` is the sheet-0 branch (`Y₀(0) = y_A`, a `p`-unit), and
-`z ∈ R` has `p`-integral coordinates and `ord_v z ≥ k`, then the place's monic `x`-norm
-`π̂(x_A + t)^{deg μ / deg π}` (`π̂ = π/lc π`), to the power `k`, divides `z`'s sheet-0 expansion in
-`ℤ_p⟦t⟧` (the factor `W` of step 3). Under `inDisc`, `deg μ = deg π` (sheet 0 has one point over each
-`x`), so the exponent is `k`; the statement does not rely on it. -/
+/-- **P3c (the bridge: a place in `A`'s disc).** Let `fw` be a fibre of a checked support
+(`fw ∈ s.fins`, `checkSupp … s = true`: ADR 0029's fibre check, so `π` is certified irreducible and
+`π(α) ≡ 0 mod μ`; v3, re-review H-1), `w ∈ fw.places` a witness of `v`, passing `inDisc p x_A y_A`;
+`Y₀` the sheet-0 branch (`Y₀(0) = y_A`, a `p`-unit); and `z ∈ R` with `p`-integral coordinates and
+`ord_v z ≥ k`. Then `π̂(x_A + t)^{k·(deg μ / deg π)}` (`π̂ = π/lc π`) divides `z`'s sheet-0 expansion
+in `ℤ_p⟦t⟧` (the factor `W` of step 3). The exponent `k·(deg μ/deg π)` is right only because
+`inDisc` forces residue degree 1 over the fibre on sheet 0: two points of `v` over one root of `π`
+would lie on different sheets (re-review H-1). Without the fibre hypothesis the statement is false
+(`RevP3c.lean`: `π = x` for the place `(7, 1)` of `C_g5f`). -/
 theorem div_on_sheet0 (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ)
     (hf : superF C = some f) (gw : GoodW) (hp : goodRed5 p C.n f gw = true)
-    (v : HeightOneSpectrum (OC C)) (fw : FibreW) (w : PlaceW) (hwf : w ∈ fw.places)
+    (B : OrderBasis) (mc : MaxCert) (Bi : OrderBasis) (mci : MaxCert) (s : WSupp)
+    (hsupp : checkSupp C B mc Bi mci s = true)
+    (v : HeightOneSpectrum (OC C)) (fw : FibreW) (hfw : fw ∈ s.fins) (w : PlaceW) (hwf : w ∈ fw.places)
     (hw : PlaceIs C w v.asIdeal) (xA yA : ℚ) (hyA : pUnit p yA = true)
     (hdisc : inDisc p xA yA w = true)
     (Y₀ : PowerSeries ℚ_[p]) (hY : Y₀ ^ C.n = shiftQp p f xA)
@@ -1381,6 +1559,38 @@ theorem div_on_sheet0 (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ)
     ∃ q : PowerSeries ℚ_[p], IntPS q ∧
       sheetExp xA Y₀ b = (PowerSeries.C ((fw.π.coeff fw.π.natDegree : ℚ_[p])⁻¹) * shiftQp p fw.π xA) ^
         (k * (w.μ.natDegree / fw.π.natDegree)) * q := by
+  sorry
+
+/-- `π̂ = π/lc π` as an element of `ℚ(x)`. -/
+noncomputable def piHat (π : PQ) : RatFunc ℚ :=
+  algebraMap (Polynomial ℚ) (RatFunc ℚ) (Polynomial.C (π.coeff π.natDegree)⁻¹ * CPolynomial.toPoly π)
+
+/-- **P3d (the bridge: the norm of a principal function from its divisor;** v3, re-review M-1). On a
+checked support `s`, if `φ`'s divisor is the witnessed `wdivFun s m` at every finite place (so `0`
+at every unlisted finite place), then `Nm_{FF/ℚ(x)} φ = c · Π_{fw ∈ s.fins} Π_{w ∈ fw} π̂_fw^{m(w)·(deg μ_w / deg π_fw)}`
+for a constant `c ≠ 0`. Step 3 uses it for `Nm φ = c·u_E^N/(x − x_A)^{Nd}`: it reads the divisor at
+every finite place, including the unwitnessed ones, and each listed place's residue degree. -/
+theorem norm_of_wdiv (C : Curve) [Fact (Irreducible C.toPolyK)]
+    (B : OrderBasis) (mc : MaxCert) (Bi : OrderBasis) (mci : MaxCert) (s : WSupp)
+    (hsupp : checkSupp C B mc Bi mci s = true) (m : Mults) (hm : checkMults s m = true)
+    (Y : Divisor C) (hY : ∀ v : HeightOneSpectrum (OC C), Y (.inl v) = wdivFun C s m (.inl v))
+    (φ : FF C) (hφ : PrincipalRel C Y 0 φ) :
+    ∃ c : ℚ, c ≠ 0 ∧ Algebra.norm (RatFunc ℚ) φ = RatFunc.C c *
+      ((s.fins.zip m.fin).map fun fm => ((fm.1.places.zip fm.2).map fun wk =>
+        piHat fm.1.π ^ (wk.2 * ((wk.1.μ.natDegree / fm.1.π.natDegree : ℕ) : ℤ))).prod).prod := by
+  sorry
+
+/-- **P3e (the bridge: `π`'s order at a listed place;** v3, re-review M-1). At a place `v` witnessed
+by `w ∈ fw.places` of a checked support, `ord_v π̂_fw(x) = e_w`. Step 2 uses it for
+`ord_v u_E ≥ E(v)` at `E`'s places of degree > 1 (no `ℚ_p`-point, so P3b does not apply). ADR 0029
+has it in expansion form (`localData_fin`'s `pi_ord`, under `checkFibre`); the bridge to
+`Place.val` is `Bridge.intValuation_eq`. -/
+theorem val_piHat (C : Curve) [Fact (Irreducible C.toPolyK)]
+    (B : OrderBasis) (mc : MaxCert) (Bi : OrderBasis) (mci : MaxCert) (s : WSupp)
+    (hsupp : checkSupp C B mc Bi mci s = true) (fw : FibreW) (hfw : fw ∈ s.fins)
+    (w : PlaceW) (hwf : w ∈ fw.places) (v : HeightOneSpectrum (OC C)) (hw : PlaceIs C w v.asIdeal) :
+    Place.val C (.inl v) (algebraMap (RatFunc ℚ) (FF C) (piHat fw.π)) =
+      WithZero.exp (-(w.e : ℤ)) := by
   sorry
 
 /-- **P4 (Lemma S′).** Under the disc checks (check (i), good reduction, the base point, the gcd;
@@ -1447,8 +1657,8 @@ end Risch.G5
 
 ## Appendix B: the tests (`~/scratch/adr38/Tests.lean`, verbatim)
 
-The curve data `prod/G5Data.lean`, `G5Data2.lean`, `G5Data3.lean` (generated by `prod/prod.py --g5 …`)
-and the reviewer's `prod/E31Data.lean` (same producer) are not reproduced; they are appended between Appendix A and B when compiling (`assemble.sh`).
+The curve data `prod/G5Data.lean`, `G5Data2.lean`, `G5Data3.lean` (generated by `prod/prod.py --g5 …`),
+the reviewer's `prod/E31Data.lean` and v3's `prod/E32Data.lean` (same producer) are not reproduced; they are appended between Appendix A and B when compiling (`assemble.sh`).
 
 ```lean
 /-! # ADR 0038 tests (appended after `Draft.lean` and `prod/G5Data.lean`)
@@ -1809,5 +2019,70 @@ example (r : G5Refuse) : (G5Result.refused r).Holds inp = True := rfl
 
 end MeaningPins
 
+end Risch.G5
+
+-- ===== v3 (re-review, 2026-11-17): RevP3c.lean verbatim (the reviewer's H-1 counterexample) =====
+
+/-! Review v2: P3c (`div_on_sheet0`) is false as stated: the fibre `fw` is not tied to `w`.
+Instance: `C_g5f`, `p = 7`, `w = PW_g5f_q71` (the place `(7, 1)`, genuinely in `A = (0, 1)`'s disc),
+`fw := ⟨x, [w], []⟩` (π = x, not the place's x − 7), `z = x − 7`, `k = 1`. -/
+namespace Risch.G5
+open Risch.GC Risch.GCInt CompPoly
+-- the computable hypotheses hold
+#guard goodRed5 7 3 fG GW_g5f && pUnit 7 1 && inDisc 7 0 1 PW_g5f_q71
+def FW_bad : FibreW := ⟨ofList [(0 : ℚ), (1 : ℚ)], [PW_g5f_q71], []⟩
+#guard PW_g5f_q71.μ.natDegree / FW_bad.π.natDegree == 1 && FW_bad.π.natDegree == 1
+-- the genuine fibre has π = x − 7
+#guard FW_g5f1.π == ofList [(-7 : ℚ), (1 : ℚ)]
+end Risch.G5
+
+-- the conclusion's instance `t − 7 = t¹ · q` has no solution (constant coefficients)
+instance : Fact (Nat.Prime 7) := ⟨by decide⟩
+example : ¬ ∃ q : PowerSeries ℚ_[7], (PowerSeries.X - PowerSeries.C (7 : ℚ_[7])) = PowerSeries.X * q := by
+  rintro ⟨q, h⟩
+  have h0 := congrArg PowerSeries.constantCoeff h
+  simp at h0
+#check @Algebra.norm
+
+/-! v3 (re-review H-1): P3c's new hypothesis (`fw ∈ s.fins`, `checkSupp … s`) excludes the
+counterexample above, and the reducible variant `π = x(x − 7)`; the genuine fibre passes. -/
+namespace Risch.G5
+open Risch.GC Risch.GCInt CompPoly
+#guard checkFibre C_g5f B_g5f FW_g5f1 && checkSupp C_g5f B_g5f MC_g5f Bi_g5f MCi_g5f S_g5f
+#guard !checkFibre C_g5f B_g5f FW_bad
+-- `S_g5f` does have a fibre over `x` (places `(0, 1)`, `(0, ζ)`), but it does not contain `(7, 1)`
+#guard S_g5f.fins.all fun fw => fw.π != FW_bad.π || fw.places.all fun w => w.α != PW_g5f_q71.α
+def FW_red : FibreW := ⟨ofList [(0 : ℚ), (-7 : ℚ), (1 : ℚ)], [PW_g5f_q71], []⟩
+#guard !checkFibre C_g5f B_g5f FW_red
+end Risch.G5
+
+/-! v3 (re-review L-1): mutant RG is reachable. `y² = x³ + 2` (data `prod/E32Data.lean`, ADR 0029's
+place producer, `prod.py --g5 e32`), `P = (−1, 1)` of infinite order, `A = −P = (−1, −1)`,
+`D = P − A`, `m = 3`, `E = 5P = (108305279/48846121, …)` on an `ext` fibre, `p = 7` (`6P ≡ O mod 7`,
+so `E` lies in `A`'s disc). The function `a = F/((x+1)²(x − x_E))`, `F ∈ L(6∞)` vanishing to order
+5 at `P` (`rg/pts.py`), has divisor `3P − 2A − E = 3·D − (E − A)`; its inverse is
+`F̄/(48846121·(x+1)³)` (`Nm F = 48846121·(x+1)⁵(x − x_E)`). `checkK5` accepts; under RG
+(`d` read on `inp.s`), `d = 0` and it refuses. -/
+namespace Risch.G5
+open Risch.GC Risch.GCInt CompPoly
+def GW_e32 : GoodW := ⟨ofList [(1/2 : ℚ)], ofList [(0 : ℚ), (-1/6 : ℚ)]⟩
+def PC_e32 : PCert :=
+  ⟨[ofList [(-18303 : ℚ), (-3369 : ℚ), (17379 : ℚ), (6989 : ℚ)], ofList [(14888 : ℚ), (10344 : ℚ)]], [2, 1],
+   [ofList [(-18303/48846121 : ℚ), (-3369/48846121 : ℚ), (17379/48846121 : ℚ), (6989/48846121 : ℚ)],
+    ofList [(-14888/48846121 : ℚ), (-10344/48846121 : ℚ)]], [3, 0]⟩
+def iRG : TorInput5 := ⟨C_e32, B_e32, MC_e32, Bi_e32, MCi_e32, ⟨[FW_e320], FWi_e32⟩, ⟨[[1, -1]], [0]⟩⟩
+def cRG : KCert5 := ⟨7, 3, [FW_e321], (0, 1), ⟨[[0, 0], [1, 0]], [0]⟩, PC_e32, GW_e32, [[-1]]⟩
+-- the support checks, and `E` in `A`'s disc at 7
+#guard checkSupp C_e32 B_e32 MC_e32 Bi_e32 MCi_e32 S_e32
+#guard ratPt PW_e32_vA == (-1, -1) && inDisc 7 (-1) (-1) PW_e32_vE && !inDisc 7 (-1) (-1) PW_e32_vEm
+-- the honest certificate is accepted (the `KCert5` guard RG must break)
+#guard checkK5 iRG cRG
+#guard tag (rischG5 (prodK cRG 7) iRG ⟨10⟩) == "nonTorsion/7/3"
+-- RG's trigger: `E` lies on the `ext` fibre, so `deg E` read on `inp.s` is 0
+#guard degE (extS iRG.s cRG.ext) cRG.E == 1 && degE iRG.s cRG.E == 0
+-- negative controls: the wrong multiple, `E` moved to its conjugate (outside the disc), a wrong `A`
+#guard !checkK5 iRG { cRG with m := 2 }
+#guard !checkK5 iRG { cRG with E := ⟨[[0, 0], [0, 1]], [0]⟩ }
+#guard !checkK5 iRG { cRG with A := (0, 0) }
 end Risch.G5
 ```
