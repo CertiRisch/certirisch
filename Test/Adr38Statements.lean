@@ -1,4 +1,4 @@
-import Risch
+import Risch.G5.Sound
 
 /-!
 # ADR 0038's signed-off statements, machine-checked against the repository
