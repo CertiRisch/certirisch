@@ -81,9 +81,11 @@ subgroup `A`, `Lg` on the set `P` (the "positive" elements); `E` is a homomorphi
 the field of meromorphic germs at a point `r`, `A` the germs analytic at `r`, `P` those positive at
 `r`, `E = Real.exp ∘ ·`, `Lg = Real.log ∘ ·`; a statement at every point of an interval is a
 statement on the interval. So `A ≠ L`: `exp(1/x)` is undefined at `r = 0` (`conditions`). **A complex
-model** also exists (review M-2): meromorphic functions on a simply connected domain `D ∋ z₀`,
-`A` the holomorphic `f` with `f z₀ ∈ ℝ`, `P` the zero-free holomorphic `g` with `g z₀ > 0`, `Lg`
-the branch normalized at `z₀`. The functional equations are what pin the constants:
+model** (ADR 0040, `Risch.Analytic.cS`): at a real point `r`, the field of complex meromorphic germs
+at `r`; `A` the germs analytic at `r` whose imaginary part on the real axis near `r` is the
+restriction of a `u : ℝ → ℝ`, real-analytic on `[0, r]`, with `u 0 ∈ ℚ`; `E = Complex.exp ∘ ·`,
+`P = E(A)`, `Lg = E⁻¹` on `P`. It hosts `e^{iqx}` at every real point. `iπ ∉ A`, as
+`neg_one_not_mem_P` requires of every structure. The functional equations are what pin the constants:
 `Lg (2 * X) = Lg X` forces `E 0 = 2` (`E_zero`, `Lg_mul`). -/
 structure ExpLog (L : Type u) [Field L] [Differential L] where
   A : AddSubgroup L
