@@ -17,6 +17,9 @@ REPO=$PWD
 mkdir -p "$HOME/scratch"
 T=$(mktemp -d "$HOME/scratch/test_ci_local.XXXXXX")
 export CI_LOCAL_DIR="$T/ci" CI_LOCAL_RECORD_DIR="$T/records" CI_LOCAL_CPUS=2
+# no memory wait here (its cases are in test_gate_merge.sh and test_gate_lock.py): a busy machine
+# must not make these cases wait
+export RISCH_MEM_WAIT_GB=0
 fails=0
 
 # mkcommit FILE...: commit = HEAD's tree with ci.yml := $T/ci.yml and the given edits.

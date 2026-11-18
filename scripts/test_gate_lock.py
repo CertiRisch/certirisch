@@ -25,6 +25,17 @@ as ci_local.sh does (`exec 9>"$BASE/lock"; flock 9`) for HOLD seconds:
     "skipped: no sympy" when sympy is absent; outside CI a missing sympy fails the test, never skips
     (lead, 2026-11-14). run_corpus.py and many_logs.py, which share proclimit.gate_lock's decision,
     are always checked.
+  the memory wait (lead, 2026-11-18; proclimit.wait_for_memory and scripts/ci_local/mem_wait.sh,
+    each implementation on the same cases, with a fake meminfo through RISCH_MEMINFO):
+    above the threshold: no wait (positive); below, then the file rewritten above: waits, then
+    starts; below until RISCH_MEM_WAIT_MAX: gives up, exit 1 (negative); an 8 GB MemTotal: the
+    threshold is MemTotal/3 (3 GB available starts, 2 GB waits), and a 122 GB MemTotal with 39 GB
+    available waits (the 40 GB cap); a malformed or missing meminfo: a warning, no wait;
+    RISCH_MEM_WAIT_GB=0: no wait; RISCH_MEM_WAIT_GB=12 with 10 GB: waits; a bad setting: exit 2.
+    Wiring: gate_lock gives up (exit 1) with the lock taken and in correctness mode, and
+    run_corpus.py --no-lock and fullsuite.sh do too, before running anything; under a holder
+    (RISCH_GATE_LOCK_HELD) or inside the gate neither gate_lock nor fullsuite.sh checks. Every
+    other case runs with RISCH_MEM_WAIT_GB=0, so a busy machine cannot make it wait.
 """
 
 import importlib.util
@@ -42,7 +53,10 @@ ROOT = HERE.parent
 HOLD = 4.0
 CLEAN = {k: v for k, v in os.environ.items()
          if k not in ("CI_LOCAL_OUT", "GITHUB_ACTIONS", "RISCH_GATE_LOCK_HELD",
-                      "RISCH_GATE_LOCK_PROBE")}
+                      "RISCH_GATE_LOCK_PROBE", "RISCH_MEMINFO", "RISCH_MEM_WAIT_MAX",
+                      "RISCH_MEM_WAIT_POLL")}
+CLEAN["RISCH_MEM_WAIT_GB"] = "0"  # the lock cases must not wait for memory on a busy machine
+GB = 1048576  # kB
 # the corpus runners that take the lock themselves, each with a --no-lock correctness mode
 # (file names written out, so scripts/test_docs_only.sh's tripwire sees every script this test runs)
 RUNNERS = ("run_corpus.py", "run_expcorpus.py", "run_expr_corpus.py", "run_route_corpus.py",
@@ -69,6 +83,112 @@ def timed(cmd, env, timeout=120):
     except subprocess.TimeoutExpired:
         return f"timeout after {timeout} s (a deadlock?)", "", time.monotonic() - t0
     return r.returncode, r.stdout + r.stderr, time.monotonic() - t0
+
+
+def meminfo(path, total_gb, avail_gb):
+    path.write_text(f"MemTotal:       {int(total_gb * GB)} kB\nMemFree:        1 kB\n"
+                    f"MemAvailable:   {int(avail_gb * GB)} kB\n")
+
+
+def mem_cases(work, fails):
+    """The memory wait: both implementations on the same cases, then its wiring."""
+    d = work / "mem"
+    d.mkdir()
+    base = {k: v for k, v in CLEAN.items() if k != "RISCH_MEM_WAIT_GB"}
+    base.update({"RISCH_MEM_WAIT_POLL": "0.2", "CI_LOCAL_DIR": str(d)})
+    impls = {
+        "python": [sys.executable, "-c", f"import sys; sys.path.insert(0, {str(HERE)!r}); "
+                   f"import proclimit; proclimit.wait_for_memory('memtest')"],
+        "bash": ["bash", "-c", f'. "{HERE}/ci_local/mem_wait.sh"; mem_wait memtest'],
+    }
+    n = 0
+
+    def run(name, cmd, env, want_rc, want=(), unwant=(), min_secs=0.0, timeout=60, during=None):
+        nonlocal n
+        n += 1
+        t0 = time.monotonic()
+        p = subprocess.Popen(cmd, cwd=ROOT, env=env, stdout=subprocess.PIPE,
+                             stderr=subprocess.STDOUT, text=True)
+        if during:
+            during()
+        try:
+            out, _ = p.communicate(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            p.kill()
+            out, _ = p.communicate()
+            fails.append(f"memory wait, {name}: timeout after {timeout} s\n{out[-800:]}")
+            return
+        secs = time.monotonic() - t0
+        bad = []
+        if p.returncode != want_rc:
+            bad.append(f"exit {p.returncode}, wanted {want_rc}")
+        bad += [f"no {w!r}" for w in want if w not in out]
+        bad += [f"unexpected {w!r}" for w in unwant if w in out]
+        if secs < min_secs:
+            bad.append(f"finished after {secs:.1f} s, before the memory was freed")
+        if bad:
+            fails.append(f"memory wait, {name}: {'; '.join(bad)}\n{out[-800:]}")
+
+    for impl, cmd in impls.items():
+        mi = d / f"meminfo-{impl}"
+        env = {**base, "RISCH_MEMINFO": str(mi), "RISCH_MEM_WAIT_MAX": "30"}
+        meminfo(mi, 122, 90)
+        run(f"{impl}: above the threshold", cmd, env, 0, unwant=("waiting:",))
+        meminfo(mi, 122, 10)
+
+        def free_later(mi=mi):
+            time.sleep(1.5)
+            meminfo(mi, 122, 60)
+        run(f"{impl}: below, then above", cmd, env, 0,
+            want=("waiting: MemAvailable 10.0 GB < 40.0 GB", "starting"), min_secs=1.4,
+            during=free_later)
+        meminfo(mi, 122, 10)
+        run(f"{impl}: below until the maximum", cmd, {**env, "RISCH_MEM_WAIT_MAX": "1"}, 1,
+            want=("waiting", "giving up, nothing started"), min_secs=0.9)
+        meminfo(mi, 8, 3)
+        run(f"{impl}: 8 GB MemTotal, 3 GB available (threshold MemTotal/3)", cmd, env, 0,
+            unwant=("waiting:",))
+        meminfo(mi, 8, 2)
+        run(f"{impl}: 8 GB MemTotal, 2 GB available", cmd, {**env, "RISCH_MEM_WAIT_MAX": "1"}, 1,
+            want=("< 2.7 GB",))
+        meminfo(mi, 122, 39)
+        run(f"{impl}: 122 GB MemTotal, 39 GB available (the 40 GB cap)", cmd,
+            {**env, "RISCH_MEM_WAIT_MAX": "1"}, 1, want=("< 40.0 GB",))
+        mi.write_text("MemTotal: lots\nMemAvailable: some\n")
+        run(f"{impl}: malformed meminfo", cmd, env, 0, want=("WARNING",), unwant=("waiting:",))
+        run(f"{impl}: missing meminfo", cmd, {**env, "RISCH_MEMINFO": str(d / "none")}, 0,
+            want=("WARNING",), unwant=("waiting:",))
+        meminfo(mi, 122, 10)
+        run(f"{impl}: RISCH_MEM_WAIT_GB=0", cmd, {**env, "RISCH_MEM_WAIT_GB": "0"}, 0,
+            unwant=("waiting:",))
+        run(f"{impl}: RISCH_MEM_WAIT_GB=12 with 10 GB available", cmd,
+            {**env, "RISCH_MEM_WAIT_GB": "12", "RISCH_MEM_WAIT_MAX": "1"}, 1, want=("< 12.0 GB",))
+        run(f"{impl}: a bad setting", cmd, {**env, "RISCH_MEM_WAIT_GB": "forty"}, 2,
+            want=("bad RISCH_MEM_WAIT_GB",))
+
+    # the wiring, with 10 GB available and a 1 s maximum
+    mi = d / "meminfo-low"
+    meminfo(mi, 122, 10)
+    low = {**base, "RISCH_MEMINFO": str(mi), "RISCH_MEM_WAIT_MAX": "1"}
+
+    def gl(take):
+        return [sys.executable, "-c", f"import sys; sys.path.insert(0, {str(HERE)!r}); "
+                f"import proclimit; proclimit.gate_lock('gl', take={take}); print('STARTED')"]
+    run("gate_lock, lock taken", gl(True), low, 1, want=("giving up",), unwant=("STARTED",))
+    run("gate_lock, correctness mode", gl(False), low, 1, want=("giving up",),
+        unwant=("STARTED",))
+    run("gate_lock under a holder", gl(False), {**low, "RISCH_GATE_LOCK_HELD": "1"}, 0,
+        want=("STARTED",), unwant=("waiting:",))
+    run("gate_lock inside the gate", gl(True), {**low, "CI_LOCAL_OUT": str(d)}, 0,
+        want=("STARTED",), unwant=("waiting:",))
+    run("run_corpus.py --no-lock", [sys.executable, str(HERE / "run_corpus.py"), "--no-lock"], low,
+        1, want=("giving up, nothing started",))
+    fs = [str(HERE / "fullsuite.sh")]
+    fse = {**low, "FULLSUITE_STEPS": "selftest-pass", "FULLSUITE_LOGDIR": str(d / "fs")}
+    run("fullsuite.sh", fs, fse, 1, want=("giving up", "nothing started"), unwant=("## ",))
+    run("fullsuite.sh under a holder", fs, {**fse, "RISCH_GATE_LOCK_HELD": "1"}, 0,
+        unwant=("waiting:",))
+    return n
 
 
 def main():
@@ -142,6 +262,8 @@ def main():
     for runner in skipped:
         print(f"{runner}: skipped: no sympy")
 
+    n_mem = mem_cases(work, fails)
+
     # close-on-exec: the holder exits, its child keeps running; the lock must be free
     base = work / "cloexec"
     base.mkdir()
@@ -168,7 +290,8 @@ def main():
     print("gate lock self-test passed (2 waits: run_tests.py, fullsuite.sh; 4 no-waits: inside the "
           "gate, on GitHub, lock free, nested under a holder; close-on-exec; "
           f"{checked} corpus runners: each waits by default and not with --no-lock"
-          f"{f' ({len(skipped)} skipped: no sympy)' if skipped else ''}; {refusal})")
+          f"{f' ({len(skipped)} skipped: no sympy)' if skipped else ''}; {refusal}; "
+          f"{n_mem} memory-wait cases)")
     return 0
 
 

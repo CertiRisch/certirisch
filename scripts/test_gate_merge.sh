@@ -29,13 +29,21 @@
 #     plain ci_local.sh still waits for it;
 #   10 (close-on-exec) a long-lived process started by the gate (a podman shim leaves a detached
 #     `sleep`, as conmon detaches) does not keep the lock after the wrapper exits.
+#   11 (negative; memory wait, lead 2026-11-18) MemAvailable below the threshold until
+#     RISCH_MEM_WAIT_MAX: exit 1, "memory wait gave up", nothing fetched, no gate run, no push,
+#     lock released;
+#   12 (positive) below, then freed during the wait: it waits, then gates and pushes;
+#   13 ci_local.sh under RISCH_GATE_LOCK_HELD does not check memory (positive); a plain
+#     ci_local.sh with memory short gives up (exit 2) before any run (negative).
 set -u
 cd "$(dirname "$(readlink -f "$0")")/.."
 REPO=$PWD
 mkdir -p "$HOME/scratch"
 T=$(mktemp -d "$HOME/scratch/test_gate_merge.XXXXXX")
 export CI_LOCAL_DIR="$T/ci" CI_LOCAL_CPUS=2
-unset RISCH_GATE_LOCK_HELD CI_LOCAL_RECORD_DIR
+unset RISCH_GATE_LOCK_HELD CI_LOCAL_RECORD_DIR RISCH_MEMINFO RISCH_MEM_WAIT_MAX RISCH_MEM_WAIT_POLL
+# every case but 11-13 runs without the memory wait, so a busy machine cannot make it wait
+export RISCH_MEM_WAIT_GB=0
 mkdir -p "$CI_LOCAL_DIR"
 fails=0
 bad() { echo "FAIL $*"; fails=$((fails + 1)); }
@@ -240,6 +248,44 @@ elif ! [ -s "$T/shim.pids" ]; then bad "$CASE: the podman shim never ran"
 elif [ "$holders" -ne 0 ] || ! lock_free; then bad "$CASE: a detached child of the gate holds the lock"
 else ok; fi
 for p in $(cat "$T/shim.pids" 2>/dev/null); do kill "$p" 2>/dev/null; done   # by PID (CLAUDE.md rule 11)
+
+# --- 11-13: the memory wait (lead, 2026-11-18), with a fake meminfo
+MI="$T/meminfo"
+meminfo() { printf 'MemTotal:       %d kB\nMemAvailable:   %d kB\n' $(($1 * 1048576)) $(($2 * 1048576)) >"$MI"; }
+# 11 (negative): memory short until the maximum: exit 1, nothing fetched, no gate run, nothing pushed
+CASE=mem-gives-up; reset_main; branch b11 'true'; meminfo 122 10
+n0=$(nruns)
+RISCH_MEM_WAIT_GB= RISCH_MEMINFO=$MI RISCH_MEM_WAIT_MAX=1 RISCH_MEM_WAIT_POLL=0.2 gm b11; rc=$?
+if [ "$rc" -ne 1 ]; then bad "$CASE: exit $rc ($T/$CASE.out)"
+elif ! out_has 'waiting: MemAvailable 10.0 GB < 40.0 GB' || ! out_has 'memory wait gave up'; then bad "$CASE: no wait/give-up messages ($T/$CASE.out)"
+elif out_has 'fetching origin'; then bad "$CASE: fetched after giving up"
+elif [ "$(nruns)" -ne "$n0" ]; then bad "$CASE: a gate run started"
+elif [ "$(origin_main)" != "$MAIN" ]; then bad "$CASE: pushed"
+elif ! lock_free; then bad "$CASE: lock still held"
+else ok; fi
+# 12 (positive): memory short, then freed: it waits, then gates and pushes
+CASE=mem-waits; reset_main; branch b12 'true'; meminfo 122 10
+( sleep 3; meminfo 122 60 ) &
+freer=$!
+RISCH_MEM_WAIT_GB= RISCH_MEMINFO=$MI RISCH_MEM_WAIT_MAX=120 RISCH_MEM_WAIT_POLL=0.5 gm b12; rc=$?
+wait "$freer"
+if [ "$rc" -ne 0 ]; then bad "$CASE: exit $rc ($T/$CASE.out)"
+elif ! out_has 'waiting: MemAvailable' || ! out_has 'starting'; then bad "$CASE: did not wait ($T/$CASE.out)"
+elif [ "$(git -C "$ORIGIN" rev-parse "$(origin_main)^^2")" != "$(git -C "$ORIGIN" rev-parse b12)" ]; then bad "$CASE: not pushed"
+else ok; fi
+# 13: ci_local.sh under RISCH_GATE_LOCK_HELD does not check memory (positive); a plain ci_local.sh
+# gives up before any run (negative)
+CASE=mem-ci-local; meminfo 122 10
+n0=$(nruns)
+RISCH_GATE_LOCK_HELD=1 RISCH_MEM_WAIT_GB= RISCH_MEMINFO=$MI RISCH_MEM_WAIT_MAX=1 CI_LOCAL_RECORD_DIR="$T/rec13" \
+  timeout 300 "$T/work/scripts/ci_local.sh" "$MAIN" >"$T/mem-held.out" 2>&1; rch=$?
+n1=$(nruns)
+RISCH_MEM_WAIT_GB= RISCH_MEMINFO=$MI RISCH_MEM_WAIT_MAX=1 RISCH_MEM_WAIT_POLL=0.2 CI_LOCAL_RECORD_DIR="$T/rec13" \
+  timeout 300 "$T/work/scripts/ci_local.sh" "$MAIN" >"$T/mem-plain.out" 2>&1; rcp=$?
+if [ "$rch" -ne 0 ] || grep -q 'waiting:' "$T/mem-held.out"; then bad "$CASE: held: exit $rch or waited ($T/mem-held.out)"
+elif [ "$rcp" -ne 2 ] || ! grep -q 'giving up, nothing started' "$T/mem-plain.out"; then bad "$CASE: plain: exit $rcp, wanted 2 with a give-up ($T/mem-plain.out)"
+elif [ "$(nruns)" -ne "$n1" ] || [ "$n1" -ne $((n0 + 1)) ]; then bad "$CASE: runs $n0 -> $n1 -> $(nruns), wanted one (the held run)"
+else ok; fi
 
 git worktree prune  # the wrapper's worktrees belong to $T/work, not to this repository
 if [ "$fails" -eq 0 ]; then
