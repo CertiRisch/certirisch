@@ -1,0 +1,115 @@
+
+/-! # ADR 0041 draft v1: tests (compiled appended to `DraftA4.lean`) -/
+
+namespace Risch.Analytic.TestsA4
+
+open Risch.Analytic Risch.Build Risch.M2I Risch.Trig
+open scoped Differential
+open Filter Topology
+
+/-! ## D-K sanity: `cval` is the principal choice of `cvalL` -/
+
+/-- The principal branches: `log a ↦ Complex.log ∘ cval a`. -/
+def Lprin : ExprK QI → ℂ → ℂ := fun a z => Complex.log (cval a z)
+
+theorem cvalL_principal (e : ExprK QI) : cvalL Lprin e = cval e := by
+  induction e with
+  | x => rfl
+  | cst c => rfl
+  | add a b iha ihb => funext z; simp [cvalL, cval, iha, ihb]
+  | mul a b iha ihb => funext z; simp [cvalL, cval, iha, ihb]
+  | neg a ih => funext z; simp [cvalL, cval, ih]
+  | inv a ih => funext z; simp [cvalL, cval, ih]
+  | zpow a k ih => funext z; simp [cvalL, cval, ih]
+  | exp a ih => funext z; simp [cvalL, cval, ih]
+  | log a _ => funext z; simp [cvalL, cval, Lprin]
+
+/-! ## D-F sanity: ADR 0040's `cS r` is a domain with the same exponential -/
+
+theorem cSDom_E (r : ℝ) (a : M (r : ℂ)) (ha : a ∈ Ac r) : (cSDom r).toExpLog.E a = (cS r).E a := by
+  obtain ⟨f, hf, u, hu, hfu, rfl⟩ := ha
+  show expAn _ _ = Ec r _
+  rw [expAn_mk hf, Ec_mk hf ⟨f, hf, u, hu, hfu, rfl⟩]
+
+/-! ## Negative controls -/
+
+/-- **Negative control 1 (the κ rule in germs):** no domain contains the constant `iπ` (so
+`log(−1)` is defined under no choice of branch): it would contain `2πi`. -/
+theorem no_domain_iPi (z₀ : ℂ) (D : ExpDomain z₀) :
+    algebraMap ℂ (M z₀) (Real.pi * Complex.I) ∉ D.A := by
+  intro h
+  apply not_inj_twoPiI z₀ D.A _ D.inj
+  have := D.A.zsmul_mem h 2
+  rw [zsmul_eq_mul, ← map_intCast (algebraMap ℂ (M z₀)), ← map_mul] at this
+  convert this using 2
+  push_cast; ring
+
+theorem logOneCos_analytic (r : ℝ) :
+    AnalyticAt ℂ (fun z => Complex.log (1 + Complex.cos z ^ 2)) r :=
+  (analyticAt_const.add (Complex.analyticAt_cos.fun_pow 2)).clog (one_add_cos_sq_slit r)
+
+/-- **Negative control 2:** adding the real logarithm `log(1 + cos²)` to the negative-radicand domain
+breaks injectivity (it would contain `ℓ − log(1 + cos²) = iπ`): no fixed domain containing the real
+model hosts the four entries (ADR 0040 H-1). -/
+theorem negDom_not_real (r : ℝ) (D : ExpDomain (r : ℂ))
+    (h1 : mk (r : ℂ) _ (halfEll_analytic r).meromorphicAt ∈ D.A)
+    (h2 : mk (r : ℂ) (fun z => Complex.log (1 + Complex.cos z ^ 2))
+      (logOneCos_analytic r).meromorphicAt ∈ D.A) : False := by
+  apply no_domain_iPi (r : ℂ) D
+  have hmem := D.A.sub_mem (D.A.zsmul_mem h1 2) h2
+  have heq : (2 : ℤ) • mk (r : ℂ) _ (halfEll_analytic r).meromorphicAt -
+      mk (r : ℂ) (fun z => Complex.log (1 + Complex.cos z ^ 2))
+        (logOneCos_analytic r).meromorphicAt =
+      algebraMap ℂ (M (r : ℂ)) (Real.pi * Complex.I) := by
+    rw [zsmul_eq_mul, ← map_intCast (algebraMap ℂ (M (r : ℂ))), sub_eq_add_neg, mk_neg]
+    show mk _ _ _ * mk _ _ _ + mk _ _ _ = mk _ _ _
+    rw [mk_mul, mk_add, mk_eq_mk]
+    exact Eventually.of_forall fun z => by simp [ellNeg]; ring
+  rw [heq] at hmem
+  exact hmem
+
+/-! ## Honest controls -/
+
+-- `toTrig` accepts the four entries (interpreted).
+#guard (toTrig (eNeg (1/2))).isSome && (toTrig (eNeg (3/2))).isSome &&
+  (toTrig (eNeg (-1/2))).isSome && (toTrig (eNeg (-3/2))).isSome
+
+/-- The value at entry 192 is a branch of `√(−1 − cos² t)` on `ℝ`: its square is the radicand. -/
+theorem negF_half_sq (t : ℝ) : negF (1/2) t ^ 2 = -1 - Complex.cos t ^ 2 := by
+  have hne : (1 + Complex.cos (t : ℂ) ^ 2) ≠ 0 := Complex.slitPlane_ne_zero (one_add_cos_sq_slit t)
+  rw [negF, ← Complex.exp_nat_mul, ellNeg]
+  push_cast
+  rw [show (2 : ℂ) * (1 / 2 * (Complex.log (1 + Complex.cos t ^ 2) + Real.pi * Complex.I)) =
+    Complex.log (1 + Complex.cos t ^ 2) + Real.pi * Complex.I by ring,
+    Complex.exp_add, Complex.exp_log hne, Complex.exp_pi_mul_I]
+  ring
+
+/-! ## The four entries are `Test/RouteNorm0{2,3}.lean`'s (helpers and entry lines copied verbatim;
+`scripts/test_adr41_statements.py` checks the copy at build) -/
+
+abbrev EK := Risch.M2I.ExprK Risch.Trig.QI
+def xK : EK := .x
+def iK : EK := .cst Risch.Trig.ι
+def qK (r : ℚ) : EK := .cst ((r : ℚ) : Risch.Trig.QI)
+def eK192 : EK := (.exp (.mul (qK (1/2)) (.log (.add (qK (-1)) (.neg (.zpow (.mul (.add (.exp (.mul iK xK)) (.exp (.neg (.mul iK xK)))) (.inv (qK (2)))) (2)))))))
+def eK197 : EK := (.exp (.mul (qK (3/2)) (.log (.add (qK (-1)) (.neg (.zpow (.mul (.add (.exp (.mul iK xK)) (.exp (.neg (.mul iK xK)))) (.inv (qK (2)))) (2)))))))
+def eK206 : EK := (.exp (.mul (qK (-1/2)) (.log (.add (qK (-1)) (.neg (.zpow (.mul (.add (.exp (.mul iK xK)) (.exp (.neg (.mul iK xK)))) (.inv (qK (2)))) (2)))))))
+def eK211 : EK := (.exp (.mul (qK (-3/2)) (.log (.add (qK (-1)) (.neg (.zpow (.mul (.add (.exp (.mul iK xK)) (.exp (.neg (.mul iK xK)))) (.inv (qK (2)))) (2)))))))
+
+theorem eNeg_192 : eNeg (1/2) = eK192 := rfl
+theorem eNeg_197 : eNeg (3/2) = eK197 := rfl
+theorem eNeg_206 : eNeg (-1/2) = eK206 := rfl
+theorem eNeg_211 : eNeg (-3/2) = eK211 := rfl
+
+end Risch.Analytic.TestsA4
+
+#print axioms Risch.Analytic.ExpDomain.toExpLog
+#print axioms Risch.Analytic.kbridge
+#print axioms Risch.Analytic.negDom_inj
+#print axioms Risch.Analytic.eNeg_defined_eval
+#print axioms Risch.Analytic.negRad_not_elementary
+#print axioms Risch.Analytic.TestsA4.cvalL_principal
+#print axioms Risch.Analytic.TestsA4.no_domain_iPi
+#print axioms Risch.Analytic.TestsA4.negDom_not_real
+#print axioms Risch.Analytic.TestsA4.eNeg_192
+#print axioms Risch.Analytic.TestsA4.negF_half_sq
