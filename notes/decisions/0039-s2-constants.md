@@ -4,7 +4,10 @@
 an independent review of v1 (`notes/reviews/2026-11-17-adr39.md`) and a re-check of Part 1
 (`notes/reviews/2026-11-17-adr39v2.md`); §13. **Scope (the lead, 2026-11-17): (b), log towers first,
 generalized in place**; the exp-tower part is the next stage **S2b** (§13). **Part 2** (D6/S9–S11,
-restricted to log towers, in Lean) is drafting, for its own review. The `ToRat` docstring amendment
+restricted to log towers, in Lean; §14) **signed off by the lead (2026-11-18) on draft v3.2**, after
+its review, re-review and targeted check (`notes/reviews/2026-11-17-adr39p2.md`,
+`2026-11-18-adr39p2v2.md`, `2026-11-18-adr39p2v3.md`). **ADR 0039 (D1–D6, S1–S12) is signed off
+(the lead, 2026-11-18)**; the build starts at M0 (§14.11). The `ToRat` docstring amendment
 (§12) is approved, to be applied with S2's first code merge.
 - **Branch** `adr39-s2` (`~/scratch/wt-adr39`, documentation only). **Number** 0039, reserved on
   `main` (rule 14b, `3de93ff4`).
@@ -248,6 +251,18 @@ M4 as in §6. With the 2× composition factor on M2 the in-place figures become 
 (b) 6,700–13,900; M2 here is mostly re-typing, not composition, so the factor is shown but not
 applied in the table.)
 
+**M4's estimate, v3.2 (ADR 0039 Part 2's targeted check, L-3; the lead, 2026-11-18).** M4 also
+proves F5's bridge `F5Model.ofRealizationK` (§14.3), whose substantive step is the **descent**
+(`RealizationK.gens_indep`): (1) the constants of `Frac (C ⊗_{QT k} K)` are `C`; (2) a `v` there
+with `Dv ∈ K` can be replaced by one in `K` (trace for the algebraic part of `C`, specialization
+for the transcendental part); then a log generator algebraic over a level with the same constants
+lies in it. New mathematics, not composition: **+400–900** raw, so M4 is **700–1,600** raw and
+**1,000–2,300** with the 2× on its (C) part; S2's totals become **4,900–10,200** raw and
+**6,700–14,400** with the factor, and (b)'s in-place total **5,400–11,100**. The tables above are
+Part 1's (signed off) and are left as they were. **Against stop trigger 1:** the trigger is on the
+running raw total (13,500); the revised raw upper bound (10,200) is below it, but the upper bound
+with the factor (14,400) now exceeds it, so trigger 1 can fire inside the estimate's range.
+
 **So (a) grows well past 13,500** in every variant but in-place's lower end, and past it in all
 variants with the factor. **(b) stays within 13,500** in place (and in copies up to its middle).
 
@@ -488,14 +503,14 @@ for sign-off now, after a short re-check) and Part 2 (before M1).
 
 | finding | resolution |
 |---|---|
-| **H-1** §2's table misses the proofs' rational-constant assumptions | **Part 2, before M1:** the full survey (every site: `IsRegularTower`'s consumers, the rational-constant hypotheses, `linearIndependent_constants_of_rat`, the exp oracles' `ℚ` factorization, `reduceX`; for each: generalizes, speed-only, or outside S10), then M2 re-estimated; if the total grows well past 13,500, a proposal to scope S2 to log towers first. §2 notes the gap now |
-| **H-2** D6, S9–S11 on prose | **Part 2, before M1:** D6/S9–S11 stated in Lean, in an amendment with its own review. Part 1 asks sign-off only for D1–D5, S1–S8, S12 |
-| **M-1** QLog's ℚ coefficients over `K₀` on exp towers | **Part 2, before M1** (with the D6 amendment) |
+| **H-1** §2's table misses the proofs' rational-constant assumptions | **Done (§2.1, §6.1–§6.2; scope decided §13):** the full survey (every site: `IsRegularTower`'s consumers, the rational-constant hypotheses, `linearIndependent_constants_of_rat`, the exp oracles' `ℚ` factorization, `reduceX`; for each: generalizes, speed-only, or outside S10), then M2 re-estimated; if the total grows well past 13,500, a proposal to scope S2 to log towers first. §2 notes the gap now |
+| **H-2** D6, S9–S11 on prose | **Part 2 (§14):** D6 and S9–S11 (log towers) in Lean (Appendix C): the run's recursion, certificate, check, realization, meaning and component obligations concrete; S9a–S11 goals. For its own review |
+| **M-1** QLog's ℚ coefficients over `K₀` on exp towers | **Part 2 (§14.4):** K1 is outside S10 under scope (b) (P10 consults no K1 lemma); exp towers over `K₀` (`x^c`) are S2b (`runXK_exp`) |
 | **M-2** `intLimFrom`'s `.no` exit needs completeness; no control | **Done (v2):** §2's row and the failure-site table say so (two rows: soundness, completeness); `qNone_not_lawful` (a sound, incomplete reader is not lawful); **CP7** `ToRatLawful.ratCast := True` added and caught (§9.9). `ToRat`'s docstring: a proposed amendment, §12 |
 | **M-3** D4 duplicates `Risch.Exp.OracleSpec.ToRatLawful`; S4 restates `lvlToRat_lawful` | **Done (v2):** D4 is a class wrapper with `toRatLawful_iff`; S4 is `lvlToRat_lawful` through it; **S5 proved** (the generic form of `lvlToRat_ratCast`/`lvlToRat_sound_aux`'s successor step), so S5 leaves the goal list |
 | **M-4** S8 a weak control | **Done (v2):** `evalQT_one_none` (`c ↦ 1`) and `evalQT_square_none` (`(c₁, c₂) ↦ (t, t²)`) proved; S8's text says the three pin the hypothesis to dependence |
-| **M-5** conservativity of D6 needs a factor-producer parameter; an `intLimFrom` path test with `c ∉ ℚ` | **Part 2, before M1** (D6 amendment) |
-| **M-6** estimates not supported until H-1; a trigger on H-1's sites | **Part 2, before M1** (with the survey's re-estimate) |
+| **M-5** conservativity of D6 needs a factor-producer parameter; an `intLimFrom` path test with `c ∉ ℚ` | **Part 2 (§14.1, §14.5):** `FactorProducer` with `ofQ` today's path (v2, Part 2 review M-2: connected through `logStageK`, goal `logStageK_ofQ`, `RunParamsK.ofFP_ofQ`), `runXK_ofQ` and `checkTowerIntegralK_ofQ` proved; the `intLimFrom` test over `ℚ(c)(x)` reaches `c ∉ ℚ` (`no`, correct), with a stand-in `LI` until M2 |
+| **M-6** estimates not supported until H-1; a trigger on H-1's sites | **Done:** the survey's re-estimate (§6.1) and trigger 7 (§6, the lead 2026-11-17) |
 | **L-1** vacuous/weak tests | **Done (v2):** rank checks (`indep2`, a nonzero 2×2 minor) for F1 and F2's three pairs, each with a proportional control that fails it |
 | **L-2** CP6's reason; S12's `Fact` | **Done (v2):** CP6's reason says M4; S12 keeps `Fact (Irreducible P.poly)`, explained (§5, §9.1): the statement's cast goes through `NF P`'s `Field` instance |
 | **L-3** the per-row family convention | **Done (v2):** stated in §2 (the convention, why any other family is unsound, the `Fin` cast) |
@@ -675,7 +690,773 @@ Triggers: 4 amended, 7 added (M-6), total 13,500 (§6).
 **S2b, the next stage (named, not yet scoped):** exp towers over `K₀`: P11a and P11b over `K₀`, the
 exp oracles' integrality lemma (a non-rational coefficient of the monic resultant gives a
 non-integer root), B1, K1 (`IsQLogForm`) over `K₀`, and the exp/mixed dispatch; it reaches N4's 26
-trig entries (`e^{ix}` towers), which (b) does not.
+trig entries (`e^{ix}` towers), which (b) does not. It also owns **`intLimFrom`'s own path**
+(the lead, 2026-11-17, at Part 2's open question 1): `intLimFrom` sits on P11b's path
+(`paramPrimX0`), not P10's, so its run over `K₀` is S2b's; Part 2's generic test (§14.5) is kept as
+evidence until then.
+
+## 14. Part 2: D6 and S9–S11 (log towers), v3.2, signed off (the lead, 2026-11-18)
+
+**Status (v3, 2026-11-18):** draft v3, **not signed off**. v2 (`1e95d1e4`) was re-reviewed
+(`notes/reviews/2026-11-18-adr39p2v2.md`: H-1 (S11 false: a degenerate `F5Model`), L-1–L-3; v1's
+findings resolved; D6 and S9a–S10c ready); v3 applies the lead's resolutions (§14.10) and re-runs
+the checklist; it stops for a targeted check of S11 and the `Total` changes only. The lead: "D6 and
+S9a–S10c will be signed off with that check."
+**v3.1 (2026-11-18):** adds the goal `exists_F5Model` (M4; S11's non-vacuity), cited in the new
+failure-site row "no `F5Model` exists", at the lead's request (§14.10); checklist re-run (§14.7).
+**v3.2, signed off (the lead, 2026-11-18):** the targeted check (`notes/reviews/2026-11-18-adr39p2v3.md`;
+no High or Medium; S11, `exists_F5Model` and `Total` ready) recommended sign-off; v3.2 applies its
+lows (§14.11): the bridge `F5Model.ofRealizationK` is the goal and `exists_F5Model` is proved from
+it. **Part 2 (D6, S9–S11) is signed off; with Part 1, ADR 0039 (D1–D6, S1–S12) is signed off.**
+**v2's status (2026-11-17):** draft v2, **not signed off**. v1 (`bd42388f`) was reviewed
+(`notes/reviews/2026-11-17-adr39p2.md`: H-1, H-2, M-1–M-4, L-1–L-3); v2 applies the lead's
+resolutions (§14.9) and re-runs the checklist (§14.6–14.7); it stops for a targeted re-review.
+v1's status: for its own review (the lead, 2026-11-17: "write Part 2's
+Lean amendment (D6/S9–S11 restricted to log towers; M-1; M-5's factor producer as a parameter, with
+the ℚ instance today's path; the intLimFrom path test reaching c ∉ ℚ), run the full checklist, and
+stop for its review"). Draft Lean: `~/scratch/adr39/Part2.lean` (Appendix C), appended to Part 1's
+`Draft.lean` (signed off, unchanged); tests `Part2Tests.lean` (Appendix D). Compiled together as
+`full2.lean` (`mkfull2.py`); the mutation spec's draft is `D2.lean` (Draft + Part 2), tests
+`Tests.lean` + `Part2Tests.lean`. Mutation spec: `~/scratch/adr39/mutants2.json`, also
+`notes/decisions/0039-mutants2.json`. Base: `~/scratch/wt-s1build`'s build (its `Risch/` is
+`main`'s at `e9193a74` plus S1's later milestones, all on `main`; nothing Part 2 imports changed).
+
+### 14.1 Design (review H-2, M-5)
+
+The run over `K₀` is **P10's `runX` recursion re-typed over `TowerK K₀ n`, written concretely**
+(`runXK`), with its two per-level components as **parameters** (`RunParamsK`):
+- the **log stage** at `T.snoc (log u)` and at the base (Hermite, the residue exit, the log part,
+  the IPP entry: `logStage` today). Its body over `K₀` is **M1's**; it takes the **factor
+  producer** (`FactorProducer`, M-5);
+- the **limited integration** on a level (`limitedIntegrateX` today; M2 re-types `paramAns`,
+  `pipeline`, `reduceX` in place);
+- and `rischK₀` takes the tower check (`checkTowerK` over `ConstSpan`, M2b, Q3) as a parameter.
+
+**v2 (H-1): a stage's `ok` is checked by the run, not trusted.** `LogResC.ok` carries `(v₀, logs,
+roots)` and no remainder. The run recomputes the remainder `f − Dv₀ − Σ ι(cᵢ)·Duᵢ/uᵢ − Σ
+contributions` (`remK`), checks every root sum (`rootOkC`) and that the remainder is a polynomial
+in `t` (`ippEntryX`), as `logStageTailH` does today (`checkOkK`), and hands IPP that `p`. A failed
+check is an internal error, never a `no`. So `f = Dv₀ + Σ … + p` holds by construction and `f` is
+elementary iff `p` is, whatever the stage answers: no `stage_ok` obligation. The base level checks
+its stage's `ok` the same way (`baseRunK`). Review P1 is no longer expressible (§14.9).
+
+**The `ℚ` instance of every parameter is today's code** (`RunParamsK.ofQ`: `logStage` with the factor
+source `[rest]`, `limitedIntegrateX`), and **`runXK_ofQ` proves the recursion conservative**:
+`runXK RunParamsK.ofQ T f = (runX T f).toC` on every `ℚ`-tower (by induction; `stepRunK_ofQ` per
+level, `baseRunK_ofQ` at the base). v2: today's `ok` always passes the run's check with today's
+remainder (`logStage_ok_cond`, `checkOkK_ofQ`), so the check costs no conservativity. With
+`checkTowerIntegralK_ofQ` (the `K₀` check at `ℚ` is `checkTowerIntegral`, proved), the remaining
+conservativity work for S10c is `risch`'s log-tower dispatch (`runUW`'s `isLogB` branch,
+`rischB`), and M1's goal `logStageK_ofQ` (v2, M-2: the stage with `FactorProducer.ofQ` is
+`logStage`; `RunParamsK.ofFP_ofQ` then gives `ofFP (ofQ …) limitedIntegrateX = RunParamsK.ofQ`).
+
+**Why parameters, not the bodies:** the log stage over `K₀` is M1's redesign (`RootSumC`, power sums
+over `K₀`, dynamic evaluation over `K₀[z]/(R)`), and `LI` over `K₀` is M2's re-typing; writing them
+here would be the build. What is fixed now, in Lean, is everything the statements depend on: the
+recursion, the answer and certificate types, the check, the realization, the meaning, the
+component obligations (`RunParamsK.Sound`, `.Total`) and S9–S11's statements.
+
+### 14.2 Definitions (D6, for sign-off)
+
+| # | names | content |
+|---|---|---|
+| D6a | `psNextK`, `psListK`, `esymmK`, `powerSumsK`, `contribK`, `RootSumC.map` | power sums and a root sum's contribution over `K₀` (`psList`/`contribG` are `ℚ`-only: a residue site §2's table lacked; M1) |
+| D6b | `TowerIntegralCertK`, `checkTowerIntegralK`, `TowerIntegralCert.toK` | the certificate over `K₀` (logs `(cᵢ, uᵢ)` with `cᵢ ∈ K₀`, `RootSumC` root sums) and its computable check (`rootOkC` with `ι := LvlK.cst n`) |
+| D6c | `ToConst`, `ToConstLawful`, `fracToConst`, `lvlToConst`, `lvlToConstInst`, `readMonicK`, **`FactorProducer`**, `FactorProducer.ofQ`, `FactorProducer.dyn`, **`logStageK`** (signature; body M1), `selfConst`, `FactorProducer.dyn0` (v3) | the `K₀`-constant reader (`ToRat` is its `ℚ` instance), lawful along `ι`; v2 (M-2): `dyn`'s reader on levels (`lvlToConst`, `lvlToRat` with `ℚ ↦ K₀`; law `lvlToConst_lawful`, goal M1); **M-5: the factor producer** (read — on `R` and inside dynamic evaluation —, squarefree part, proposed roots, proposed factors **of `rest`**; all unverified, checked downstream), **its `ℚ` instance today's path** (`readMonic`, `sqfreeQ`, `fastRationalRoots`, `[rest]`), over `K₀` **dynamic evaluation only** (Q4); v2 (M-2): **M1's stage signature** `logStageK (ι : K₀ →+* K) (fp : FactorProducer K₀ K) (η₀ : K) (f : Frac K) : LogResC K₀ K` (`ι` embeds the constants; the body is M1's, `sorry` here); v3 (re-review L-1): the base stage's producer `dyn0` (`dyn` reading `K₀` by `selfConst := ⟨some⟩`, not an instance: it would overlap `ToRat ℚ`'s at `ℚ`) |
+| D6d | `RunResC`, `LogResC`, `RunResG.toC`, `LogRes.toC`, **`remK`**, **`checkOkK`**, `stepRunK`, `baseRunK`, `polyIntK`, `RunParamsK`, **`runXK`**, `RunParamsK.ofQ`, **`RunParamsK.ofFP`** | the run's answers over `K₀` (v2: `LogResC.ok` without a remainder), v2 (H-1): the remainder and the run's check of a stage's `ok`, the level step and the base (both checking the stage), the parameters, the run on `TowerK K₀ n` (log steps; exp steps `.notYetImplemented`, S2b), today's parameters, and v2 (M-2) the parameters built from a factor producer per level through `logStageK` |
+| D6e | `RealizationK`, `Realization.toK`, `RischResultK`, `RischResultK.Holds`, **`rischK₀`**, `RischResult.toK` | a realization of a `K₀`-tower (`Realization` with the constant map extending `κ : K₀ →+* C`), every `ℚ`-realization one; the answer and its meaning (`invalidTower` means `¬ IsRegularTowerK`); `rischK₀` = tower check, `runXK`, the certificate checked |
+| — | `RunParamsK.Sound`, `RunParamsK.Total` | the component obligations M1/M2 discharge (concrete propositions). `Sound` (v2, H-2: every field over **all** `C L : Type u`): a stage's and `LI`'s `.no` true in every realization over `K₀` on regular log towers, the tower check's answers correct; no `ok` obligation (H-1). `Total` (v2, M-1: per component): `stage_ok` (never `err`; `ok` passes `checkOkK`; logs nonzero), `stage0_ok` (never `no`/`err`), `LI_ne_fail`, **`LI_sol_ok`** (v3, re-review L-2, replacing v2's `ipp_fuel`: each `sol b c` of `LI` on a polynomial's leading coefficient passes `ippCheckX`), `check_ne_failed` |
+| — | `TowerRelation.toK`, `TowerCheck.toK`, `checkQ` | v2 (L-1): today's relation and tower check over `K₀ = ℚ` |
+| — | **`F5Model`** | v2 (M-3): F5's structure: algebraically independent `γ`, images `gen` of the tower's generators, and the tower's equations under `cᵢ ↦ γᵢ` (for any ring map with `cᵢ ↦ γᵢ`, generators to `gen`), constants `C`, `L` generated over `C`; **v3 (re-review H-1): `gen_indep : AlgebraicIndependent C gen`**, so the substitution exists (S7 and the universal property of the purely transcendental levels) and `eqns` is not vacuous |
+
+### 14.3 Statements
+
+| # | name | status | content |
+|---|---|---|---|
+| — | `psListK_ofQ`, `powerSumsK_ofQ`, `contribK_ofQ`, `RootSumC.ofQ_map` | **proved** | conservativity of D6a at `ℚ` |
+| — | `checkTowerIntegralK_ofQ` | **proved** | the `K₀` check at `ℚ` is `checkTowerIntegral` (trigger 3) |
+| — | `toConstLawful_ofQ`, `readMonicK_ofQ`, `lvlToConst_ofQ` | **proved** | the reader's laws at `ℚ` are D4's; `dyn`'s level reader at `ℚ` is `lvlToRat` (v2). (v1's `FactorProducer.ofQ_eq`, about its own definition, is removed: review M-2) |
+| — | `lvlToConst_lawful` | goal (M1) | v2 (M-2): `dyn`'s reader is sound and complete along `LvlK.cst n` |
+| — | `checkOkK_ofQ`, `stepRunK_ofQ`, `baseRunK_ofQ`, `polyIntK_ofQ`, **`runXK_ofQ`** | **proved** | the recursion with today's parameters is `runX`; v2: the run's check of today's `ok` is `logStageTailH`'s, and today's `ok` passes it |
+| — | `logStageK_ofQ` | goal (M1) | v2 (M-2): the stage with `FactorProducer.ofQ` is `logStage` (remainder dropped) |
+| — | `RunParamsK.ofFP_ofQ` | **proved** from `logStageK_ofQ` | v2 (M-2): `RunParamsK.ofQ` is `ofFP` with today's producer |
+| — | `logStageK_dyn_ok` | goal (M1) | v2 (L-2): `dyn`'s stage never errs and its `ok` passes the run's check, given the reader law (the reader's consumer); v3 (re-review L-1): in `Total.stage_ok`'s exact shape, **with the nonzero-logs conjunct** |
+| — | `logStageK0_dyn_ok` | goal (M1) | v3 (re-review L-1): the base counterpart: `dyn0`'s base stage never answers `no` or errs, its `ok` passes the check, logs nonzero (`Total.stage0_ok`'s shape) |
+| — | `selfConst_lawful` | **proved** | v3: `selfConst` is lawful along `id` |
+| — | `RunParamsK.ofFP_dyn_total` | **proved** from `logStageK_dyn_ok`, `logStageK0_dyn_ok`, `lvlToConst_lawful` | v3 (re-review L-1): `dyn`'s stages discharge `Total`'s stage fields **exactly** (the structure is built from the goals): replacing a total parameter set's stages by `ofFP` with `dyn0`/`dyn` keeps it total |
+| — | `exists_realizationK` | goal (M2) | v2 (M-4): every regular tower over `K₀` has a realization over any algebraically closed `C` of characteristic 0 with `κ : K₀ →+* C`, with that `κ` |
+| — | `exists_realizationK_QT` | **proved** from S7, `exists_realizationK` | v2 (M-4): over `QT k`, given `k + 1` algebraically independent elements of `C` |
+| — | `polyIntK_deriv` | goal (M2) | v2 (M-1): the base's polynomial part is integrated (`D(∫p) = p`) |
+| — | `ippLoop_ne_err_chk`, `RunParamsK.Total.ippLoop_ne_err` | **proved** | v3 (re-review L-2): the fixed IPP loop with fuel `deg p + 1` never errs for an `LI` that never fails and whose `sol` answers pass `ippCheckX` (`ippLoop_ne_err_of`'s argument, `ippNextX_natDegree_lt`); from `Total`'s `LI_ne_fail` and `LI_sol_ok` |
+| — | `RunParamsK.Total.run_int_or_no_of` | goal (M2) | v3 (re-review L-2): the run's totality from `Total` and the loop's never-err (hypothesis `hipp`) |
+| — | `RunParamsK.Total.run_int_or_no` | **proved** from `run_int_or_no_of` and `Total.ippLoop_ne_err` (v3) | v2 (M-1): the run's totality is a consequence of `Total`'s components (v2: a goal) |
+| — | `RunParamsK.ofQ_sound`, `RunParamsK.ofQ_total` | goal (M2) | v2 (M-1): non-vacuity of `Sound` and `Total` at `ℚ` (with `checkQ`) |
+| — | `runXK_exp` | **proved** | an exp step is S2b's (M-1) |
+| — | `Realization.toK`, `realizationK_nonempty_ofQ` | **proved** | every `ℚ`-realization is one over `K₀ = ℚ`; non-vacuity (item 10) |
+| — | `RischResult.toK_holds` | **proved** | at `ℚ` an answer over `K₀` means in `ρ.toK` what today's means in `ρ` (v2, L-1: `invalidTower` included, `isRegularTowerK_rat_iff`) |
+| S9a | `integralK_holds` | goal (M1) | a checked `K₀` certificate is an elementary integral in every realization over `K₀` |
+| S10a | `rischK₀_sound` | goal (M2) | log towers: every answer of `rischK₀ P check` holds in every realization over `K₀`, given `P.Sound check` (v2: `Sound` over all `(C, L)`) |
+| S10b | `rischK₀_total_log` | **proved** from `run_int_or_no` (v2) | log towers: never `unknown`, given `P.Total check` and the check's `regular` correct |
+| S10c | `rischK₀_ofQ` | goal (M2) | log towers at `ℚ`: `(risch T f).toK = rischK₀ RunParamsK.ofQ checkQ T f`, verdict **and certificate** (v2, L-1: irregular towers included; no `Option`) |
+| S11 | `notElem_transfer_indep` | goal (M4) | v2 (M-3): **F5's transfer**, log towers: over `QT k`, given an `F5Model` (independent `γ`, the tower's equations under `cᵢ ↦ γᵢ`), the substitution `σ` exists and `σ f` has no elementary integral when `rischK₀` answers `notElementary`. **v3 (re-review H-1):** `F5Model` has `gen_indep`; proof: S7 gives `κ : QT k →+* C` (`cᵢ ↦ γᵢ`); `gen` independent over `C` extends it through the purely transcendental levels to `σ` (universal property); `eqns` makes `σ` a `RealizationK`; S10a |
+| — | `F5Model.ofRealizationK` | goal (M4) | **v3.2 (targeted check L-1): F5's bridge.** A realization `ρ` over `QT k` of a regular log tower with `ρ.κ (cvar k i) = γ i` and `γ` independent over `ℚ` gives an `F5Model` with `gen = ρ ∘ gens`; so S11 applies to every realization over independent constants (F5 as ADR 0026 states it). Sketch: `gen_indep` (the substantive step, to be named `RealizationK.gens_indep` at M4: regularity, then the descent from `C` to `QT k`); `eqns` since a ring map out of `LvlK (QT k) n` is fixed by the `cᵢ` and the generators; `const`, `constants` from `ρ`; `top` from `ρ.gen` |
+| — | `exists_F5Model` | **proved** from S7, `exists_realizationK` and `F5Model.ofRealizationK` (v3.2; v3.1's goal) | **v3.1 (the lead, 2026-11-18): S11's non-vacuity.** For every regular log tower over `QT k` and every algebraically closed `C` of characteristic `0` with `k + 1` algebraically independent `γ` (the hypotheses of `exists_realizationK_QT`), an `F5Model k T C L γ` exists over some `L`. `hreg` is necessary; `hT` is used only through the bridge (targeted check L-3) |
+
+**Sorry'd declarations (Part 2, v3):** the goals `lvlToConst_lawful`, `logStageK_ofQ`,
+`logStageK_dyn_ok`, `logStageK0_dyn_ok` (v3), `exists_realizationK`, S9a, S10a, `polyIntK_deriv`,
+`run_int_or_no_of` (v3; v2's goal `run_int_or_no` is now proved from it), `ofQ_sound`, `ofQ_total`,
+S10c, S11, `F5Model.ofRealizationK` (v3.2; v3.1's goal `exists_F5Model` is now proved from it),
+and the body of `logStageK` (M1's; a signature only): 15. Proved from goals (`sorryAx`
+through them only): `ofFP_ofQ`, `exists_realizationK_QT`, `run_int_or_no` (v3), S10b,
+`ofFP_dyn_total` (v3), `exists_F5Model` (v3.2) (§14.7).
+(Part 1's goals S2, S3, S7, S12 are unchanged.)
+
+### 14.4 M-1: K1 (`IsQLogForm`) is outside S10 under scope (b)
+
+`runX` (P10) asks no `PLDQ` question and consults no K1 lemma: K1 serves B1's decidedness on exp
+levels (P11b, `runUW`'s non-log branches), which is S2b. `RunParamsK.stage`, `LI` and S9–S11's
+hypotheses have no `IsQLogForm` argument. Over `K₀` on exp towers, `x^c = exp(c·log x)`
+(`Db = c·x′/x`, `c ∉ ℚ`) is not a ℚ-log form, so S2b needs `IsQLogForm` with `K₀` coefficients (a
+later amendment); under (b) every exp step is `runXK`'s `.notYetImplemented` branch (`runXK_exp`,
+and a `QT 0` exp tower `e^{c·x}` in D's tests).
+
+### 14.5 The `intLimFrom` path test reaching `c ∉ ℚ` (review M-5)
+
+**Fact from the code:** `intLimFrom` (`Risch/P11b/Exec.lean:356`) is on P11b's path
+(`paramPrimX0`'s degree bound), **not** on `runX`'s: P10's limited integration is
+`limitedIntegrateX` (`paramAns`, `pipeline`, `solveSel`, `reduceX`), which has no integer test. So
+under scope (b) `intLimFrom` itself is S2b's; the test exercises it now, generically over a `K₀`
+level, as the review asked.
+
+Over `K = ℚ(c)(x)` (`LvlK (QT 0) 0`, `Dx = 1`, `Dc = 0`), `η₀ = 1/x`. **Stand-in** (checklist item 6):
+the level's limited integration over `K₀` is M2's, so `liStd` answers `(0, α/η₀)` only when `α/η₀`
+is a constant: a checked, correct answer (guard: `α = D0 + s·η₀`, `Ds = 0`). It is replaced by the
+re-typed `limitedIntegrateX` at M2, and the test re-run (S2b for `intLimFrom`'s own path).
+
+| input | reader | `intLimFrom` | correct? |
+|---|---|---|---|
+| `α = c/x` | `toRat? c = none` (`c ∉ ℚ`; guard) | **`no`** (the `none → .no` exit, completeness, M-2) | yes: `c ∉ ℤ` |
+| `α = 3/x` (honest control) | `some 3` | `yes 3` | yes |
+| `α = (1/2)/x` | `some (1/2)` | `no` (`den ≠ 1`) | yes |
+| `α = x` (not of the form) | — | `none` (the stand-in has no answer) | yes (no claim) |
+
+### 14.6 Checklist (Part 2)
+
+**Rule 9c table (D6 rows).**
+
+| stage / checker | input | witness or problem data |
+|---|---|---|
+| `runXK P T f` | `T`, `f` | problem data; every sub-problem computed by the recursion from `f` (v2, H-1: the remainder `p` recomputed from `f` and the stage's witnesses by `checkOkK`, not taken from the stage; `LI`'s leading coefficients; `down`'s `a₀`), as `runX` |
+| `checkOkK ι η₀ f v₀ logs roots` | `v₀`, `logs`, `roots` | witnesses (the stage's), checked: root sums by `rootOkC`, the remainder computed from `f` and checked to be a polynomial |
+| `checkTowerIntegralK T f c` | `c = ⟨v, logs, roots⟩` | witnesses, checked (no gcd: as S14′) |
+| `FactorProducer` | proposed roots, factors | witnesses (unverified; a root yields a log term only through the certificate check; factors pass the witness check or become `[rest]`) |
+| `RunParamsK` | stage, `LI`, check | procedures, not inputs; their outputs are answers checked downstream or obligations (`Sound`, `Total`) |
+
+**Degenerate settings** (machine-checked in Appendix D unless stated): `f = 0` (`runXK = runX`); a
+zero log coefficient, a zero log argument (also with the equation holding: `⟨0, [(c, x), (c, 0)]⟩`),
+a wrong `v`, a rational coefficient for a non-rational residue (`1` for `c`) — all rejected by the
+`K₀` check; `∫ c = c·x` accepted, `x` rejected; an exp step (`nyi`); characteristic `p` and the zero
+derivation are excluded by `CharZero K₀` and `Dx = 1` (D6d's base); `η₀ = 1/x` with `α` not of the
+form (no answer). **v2 (H-1), degenerate stage witnesses:** an empty `ok` (`ok 0 [] []`, review P1's
+closest form) on `D(x)`, `D(x·log x)`, `log x/(x+1)` and `1/log x` (the last: the recomputed
+remainder `1/t` is not a polynomial, an internal error, never `no`); a root sum with `R = 0`
+(fails `rootOkC`: internal error); forged logs `(1, x), (−1, x)` (harmless: a checked `integral`).
+**v3 (re-review L-1, L-3), forged stage logs and `v₀`** (the reviewer's, at `ℚ(x)(log x)`, on 7
+elementary and 3 non-elementary integrands): a zero log coefficient `(0, t)` and a zero log argument
+`(1, 0)` pass `checkOkK`, the run answers `int`, the certificate check rejects it (`unknown` on every
+elementary integrand, never `integral` on a non-elementary one): why `Total.stage_ok` requires
+nonzero logs; `v₀ = 1/t`: an internal error on every input, never `no`. **v3 (re-review H-1), a
+degenerate model:** the reviewer's `degen` (`gen := 0`, `L = C0`) satisfies every v2 field of
+`F5Model` (`degen_v2_fields`, proved) and fails `gen_indep` (`degen_not_gen_indep`); no `F5Model`
+with `L = C0` exists (`F5Model_C0_empty`, proved). **v2 (M-2), the reader:** `c` read at levels 0 and 1, `x`, `t`, `c·x` not read, `(c·x)/x` read after
+normalization.
+
+**Honest-input controls:** `∫ c/x = c·log x` and `∫ c = c·x` accepted over `ℚ(c)`; `α = 3/x` gives
+`yes 3`; at `ℚ`, `runXK` equals `runX` on `1/x`, `x`, `1/(x²+1)` (a root sum), `log x`, `1/log x`
+(`no`), `1/(x·log x)`, `log x/(x+1)` (IPP's `no`). v2: with today's parameters `rischK₀` answers
+`integral` on `D(x)` and `D(x·log x)` and `notElementary` on `log x/(x+1)`; `ℚ(x)(log x)` is
+`regular` under `checkQ`.
+
+**No unstated signatures:** every D6 definition and S9–S11 statement is in Appendix C (review H-2).
+
+**Path coverage:** at `ℚ` the whole log-tower run flows through `runXK` (`runXK_ofQ`, and the guards on
+`ℚ(x)` and `ℚ(x)(log x)`, including a root sum and both `no` exits: the stage's and IPP's). Over
+`K₀ = ℚ(c)` the certificate check and `intLimFrom` run end to end; **the run over `K₀` cannot run
+yet**: its stage is M1's and its `LI` is M2's (a gap recorded, as Part 1's §9.4 did; M1's and M2's
+path tests close it).
+
+**Stand-ins:** `liStd` (§14.5), until M2.
+
+**Non-vacuity (item 10):** S10 quantifies over realizations over `K₀`; `realizationK_nonempty_ofQ`
+(proved) gives one for every regular `ℚ`-tower; v2 (M-4): `exists_realizationK` (goal, M2) for every
+`K₀` with an embedding `κ : K₀ →+* C`, and `exists_realizationK_QT` (proved from it and S7) for `QT k`
+given `k + 1` algebraically independent elements of `C` (none over `ℚ̄`: S10 over `QT k` is then
+vacuous, correctly). v2 (M-1): the obligations themselves are satisfiable at `ℚ`: `ofQ_sound`,
+`ofQ_total` (goals, M2); and `Sound` is not satisfied by everything: review P2 fails it
+(`not_sound_P2`, proved). v3 (re-review H-1): the negative side of `F5Model` is machine-checked
+(`degen_not_gen_indep`, `F5Model_C0_empty`). **v3.1 (the lead, 2026-11-18): `F5Model`'s positive
+non-vacuity is part of this sign-off,** `exists_F5Model`: over every algebraically closed `C` of
+characteristic `0` with `k + 1` algebraically independent `γ`, every regular log tower over `QT k`
+has an `F5Model` (the same `(C, γ)` as `exists_realizationK_QT`; none over `ℚ̄`, where S11 is
+vacuous, correctly). **v3.2 (targeted check L-2):** the model's base is the algebraically closed
+`C` itself (`F5Model.constants`: the constants of `L` are exactly `C`), not `ℚ(γ)`: S7 gives
+`κ : QT k →+* C` with `cᵢ ↦ γᵢ`, `exists_realizationK` a realization `ρ` over `C` and `κ`, and the
+bridge `F5Model.ofRealizationK` (goal, M4) the model with `gen = ρ ∘ gens`; `exists_F5Model` is
+proved from these three. It is cited in the failure-site row "no `F5Model` exists".
+
+**Routing (item 11):** no routing change.
+
+**Items 12–14:** negative controls are non-vacuous (two flipped guards fail: §14.7; v2: two more;
+v3: two more, §14.7); `ImplSound` is
+not in scope (Q1); the statement check for D6/S9–S11 joins `Test/Adr39Statements.lean` at M0/M1.
+
+**Failure sites** (section "14.6 Checklist (Part 2)").
+
+| failure site | consequence | excluded by |
+|---|---|---|
+| a `K₀` certificate accepted with a zero coefficient or log argument | a wrong log term | `checkTowerIntegralK`, `integralK_holds` |
+| the `K₀` check at `ℚ` differs from today's | `ℚ` instance not conservative (trigger 3) | `checkTowerIntegralK_ofQ`, `rootOkC_ofQ`, `contribK_ofQ` |
+| the recursion at `ℚ` differs from `runX` | `ℚ` instance not conservative (trigger 3) | `runXK_ofQ`, `stepRunK_ofQ`, `baseRunK_ofQ`, `checkOkK_ofQ` |
+| a stage's `ok` hands IPP a forged remainder or root sum (review H-1, P1) | a false `no` | `checkOkK`, `remK`, `rischK₀_sound` |
+| a component obligation vacuous below the top realization (review H-2, P2) | a false `no` from an inner level | `RunParamsK.Sound`, `rischK₀_sound`, `notElem_transfer_indep` |
+| the obligations unsatisfiable at `ℚ`, or `Total` the run's totality restated (review M-1) | S10 vacuous; no target per component | `RunParamsK.ofQ_sound`, `RunParamsK.ofQ_total`, `RunParamsK.Total.run_int_or_no`, `rischK₀_total_log` |
+| the IPP loop errs on checked `LI` answers, or `Total` states the fixed loop instead of `LI`'s obligation (re-review L-2) | `unknown` on a log tower; M2's target partly the loop | `ippLoop_ne_err_chk`, `RunParamsK.Total.ippLoop_ne_err`, `RunParamsK.Total.run_int_or_no_of` |
+| a stage's logs with a zero coefficient or argument, or `dyn`'s stage goals weaker than `Total`'s fields (re-review L-1) | the certificate check rejects: `unknown` | `RunParamsK.Total`, `logStageK_dyn_ok`, `logStageK0_dyn_ok`, `RunParamsK.ofFP_dyn_total` |
+| the factor producer at `ℚ` is not today's path (M-5, review M-2) | certificates differ at `ℚ` | `logStageK_ofQ`, `RunParamsK.ofFP_ofQ`, `readMonicK_ofQ` |
+| an unlawful `K₀` reader (`none → .no` false; dyn's stage errs) | a false `no`, or a stage error | `logStageK_dyn_ok`, `logStageK0_dyn_ok`, `selfConst_lawful`, `lvlToConst_lawful`, `lvlToConst_ofQ`, `toConstLawful_ofQ` |
+| an exp step over `K₀` answered (`x^c`, M-1) | a claim outside S10 | `runXK_exp` |
+| no realization over `K₀` | S10 vacuous | `realizationK_nonempty_ofQ`, `exists_realizationK`, `exists_realizationK_QT`, `Realization.toK` |
+| a meaning over `K₀` that differs from today's at `ℚ` (`invalidTower` included, L-1) | S10 not a generalization | `RischResult.toK_holds`, `TowerRelation.toK` |
+| `notElementary` over `QT k` claimed for dependent constants, or F5's transfer assumed (review M-3) | F5 false | `notElem_transfer_indep`, `F5Model`, `evalQT_exists`, `evalQT_square_none` |
+| an `F5Model` admitting no substitution (`gen` degenerate, `eqns` vacuous; re-review H-1) | S11 false: no sound `notElementary` over `QT k` allowed | `F5Model`, `notElem_transfer_indep`, `evalQT_exists` |
+| no `F5Model` exists (v3.1, the lead; item 10; v3.2: the bridge) | S11 vacuous | `exists_F5Model`, `F5Model.ofRealizationK`, `F5Model`, `exists_realizationK`, `evalQT_exists` |
+
+### 14.7 Script outputs (Part 2 v3.2)
+
+**v3.2 re-run (2026-11-18, the final files: the bridge `F5Model.ofRealizationK` a goal,
+`exists_F5Model` proved from it, the header updated):** compile: 0 errors, **19** `sorry` warnings
+(Part 1's 4; Part 2's 15: the bridge replaces `exists_F5Model` among the goals), every `#guard`
+passes, 75.1 s, 4.12 GB peak RSS (`nice -n 19`, a loaded machine; not a timing measurement);
+axioms: 50 declarations (below), `sorryAx` in the 15 goals and the 6 declarations proved from goals;
+mutation: re-run on v3.2's `D2.lean` before the header edit (`diff` with the final `D2.lean`: the
+module docstring only, lines 326 and 335–336), results identical to v3's and v3.1's line for line,
+exit 0, 21m31s; failure sites: **16 rows** ok, exit 0 (output below). **v3.1's** negative control
+for the new row (it fails with `exists_F5Model` renamed: "undeclared: exists_F5Model", exit 1)
+stands. The rest of this section is v3's output, unchanged except where marked.
+
+
+**Compilation:** `full2.lean` (Part 1's Draft + Tests, Part 2 v3's draft + tests; `mkfull2.py`, v3
+adds the import `Risch.Run.IppTotal`) compiles with **0 errors** against `~/scratch/wt-s1build`'s
+build; 18 `declaration uses 'sorry'` warnings (Part 1's 4; Part 2's 14 listed in §14.3); every
+`#guard` passes; **33.5 s, 4.15 GB peak RSS** (`/usr/bin/time`, `nice -n 19`; not a timing
+measurement). **Flipped guards** (v3's new controls are non-vacuous): expecting `no` from the
+`v₀ = 1/t` forgery (`flip3a.lean`) and `err` from the zero-coefficient forgery on `D(x)`
+(`flip3b.lean`) each fail with one error, at the flipped guard ("Expression … did not evaluate to
+`true`"). **The reviewer's `cex/Cex2.lean`**, appended unchanged to v3's `full2.lean`
+(`cex3/fullcex2v3.lean`): one error, at `degen`: "Fields missing: `gen_indep`"; its forgery guards
+(130 runs) pass.
+
+**Axioms** (`#print axioms`, 50 declarations in v3.2: v3.1 added `exists_F5Model`, v3.2 `F5Model.ofRealizationK`; `ax2.lean`):
+
+```
+'Risch.S2.psListK_ofQ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S2.powerSumsK_ofQ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S2.contribK_ofQ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S2.RootSumC.ofQ_map' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S2.cst_eq_cast' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S2.cst_eq_castHom' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S2.checkTowerIntegralK_ofQ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S2.toConstLawful_ofQ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S2.readMonicK_ofQ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S2.lvlToConst_ofQ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S2.lvlToConst_lawful' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]
+'Risch.S2.checkOkK_ofQ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S2.stepRunK_ofQ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S2.polyIntK_ofQ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S2.cst_eq_castHom'' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S2.baseRunK_ofQ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S2.runXK_ofQ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S2.logStageK' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]
+'Risch.S2.logStageK_ofQ' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]
+'Risch.S2.RunParamsK.ofFP_ofQ' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]
+'Risch.S2.logStageK_dyn_ok' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]
+'Risch.S2.runXK_exp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S2.realizationK_nonempty_ofQ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S2.exists_realizationK' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]
+'Risch.S2.exists_realizationK_QT' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]
+'Risch.S2.RischResult.toK_holds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S2.integralK_holds' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]
+'Risch.S2.rischK₀_sound' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]
+'Risch.S2.polyIntK_deriv' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]
+'Risch.S2.RunParamsK.Total.run_int_or_no' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]
+'Risch.S2.RunParamsK.Total.run_int_or_no_of' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]
+'Risch.S2.rischK₀_total_log' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]
+'Risch.S2.RunParamsK.ofQ_sound' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]
+'Risch.S2.RunParamsK.ofQ_total' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]
+'Risch.S2.rischK₀_ofQ' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]
+'Risch.S2.notElem_transfer_indep' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]
+'Risch.S2.F5Model.ofRealizationK' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]
+'Risch.S2.exists_F5Model' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]
+'Risch.S2.T2.not_sound_P2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.Realization.toK' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.TowerRelation.toK' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S2.selfConst_lawful' depends on axioms: [propext, Quot.sound]
+'Risch.S2.logStageK0_dyn_ok' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]
+'Risch.S2.ippLoop_ne_err_chk' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S2.RunParamsK.Total.ippLoop_ne_err' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S2.RunParamsK.ofFP_dyn_total' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]
+'Risch.S2.T2.degen_v2_fields' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S2.T2.degen_not_gen_indep' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S2.T2.F5Model_C0_empty' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S2.T2.γ0_indep' depends on axioms: [propext, Classical.choice, Quot.sound]
+```
+
+`sorryAx` appears exactly in the 15 goals/signature of §14.3 (v3.2) and the six declarations proved from
+goals (`ofFP_ofQ`, `exists_realizationK_QT`, `run_int_or_no`, `rischK₀_total_log`,
+`ofFP_dyn_total`, `exists_F5Model` (v3.2)). v3's proved lemmas `ippLoop_ne_err_chk`, `Total.ippLoop_ne_err` and the controls
+`degen_v2_fields`, `degen_not_gen_indep`, `F5Model_C0_empty`, `γ0_indep` use the standard three only
+(`selfConst_lawful`: `propext`, `Quot.sound`).
+
+**Mutation table** (`origin/main`'s `scripts/mutate_common.py`, checked equal; spec
+`~/scratch/adr39/mutants2.json`, also `notes/decisions/0039-mutants2.json`; draft `D2.lean`
+(`mkd2.py`); root `~/scratch/wt-s1build`; both modes). v3 adds XM15 (`remK` drops `Dv₀`: the
+`v₀ = 1/t` guards) and XP10–XP13 (`F5Model.gen_indep`, the nonzero-logs conjuncts of
+`logStageK_dyn_ok` and `logStageK0_dyn_ok`, `Total.LI_sol_ok`). XP2 stays a listed survivor (M1
+debt, §14.10). v3's run used a `D2.lean` differing from v3's final one only in Part 2's module
+docstring; the v3.1 re-run used v3.1's final `D2.lean`, with identical results (times below are
+v3.2's).
+Command: `nice -n 19 python3 -u scripts/mutate_common.py ~/scratch/adr39/mutants2.json --root
+~/scratch/wt-s1build`:
+
+```
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors
+XM1 checkTowerIntegralK drops the coefficient-nonzero check: 2 #guard failures, 1 other errors -> caught
+XM2 checkTowerIntegralK drops the log coefficients: 2 #guard failures, 1 other errors -> caught
+XM3 checkTowerIntegralK drops the log-argument-nonzero check: 2 #guard failures, 1 other errors -> caught
+XM4 stepRunK drops the level's own logs: 4 #guard failures, 1 other errors -> caught
+XM5 stepRunK reads IPP's no as an internal error: 6 #guard failures, 1 other errors -> caught
+XM6 baseRunK forgets the polynomial part: 7 #guard failures, 1 other errors -> caught
+XM7 the q-instance stage uses Du instead of Du/u: 5 #guard failures, 2 other errors -> caught
+XM8 runXK answers no on an exp step: 1 #guard failures, 4 other errors -> caught
+XM9 checkOkK drops the root-sum check (v2, H-1): 1 #guard failures, 1 other errors -> caught
+XM10 stepRunK reads a failed check of the stage's ok as no (v2, H-1): 7 #guard failures, 0 other errors -> caught
+XM11 remK drops the log terms (v2, H-1): 3 #guard failures, 1 other errors -> caught
+XM12 fracToConst skips the numerator-degree check (v2, M-2): 4 #guard failures, 2 other errors -> caught
+XM13 TowerCheck.toK drops relations (v2, L-1): 3 #guard failures, 0 other errors -> caught
+XM14 checkOkK's remainder ignores the root sums (v2, H-1): 3 #guard failures, 1 other errors -> caught
+XM15 remK drops Dv₀ (v3, re-review L-3: the v₀ = 1/t forgery): 2 #guard failures, 1 other errors -> caught
+summary: 15 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors []
+BASE (proofs on): 0 #guard failures, 0 other errors
+XP1 ToConstLawful drops completeness: 0 #guard failures, 3 other errors -> caught (proofs on)
+XP2 FactorProducer.ofQ proposes no roots (not today's path): 0 #guard failures, 0 other errors -> survives (listed: v2 (review M-2): the producer's conservativity is now the goal logStageK_ofQ (M1; cited by the failure-site row), not v1's self-referential FactorProducer.ofQ_eq (removed); logStageK's body is M1's (sorry), so no proof sees ofQ's fields until M1, whose proof of logStageK_ofQ is false under XP2. Debt: re-run at M1, where XP2 must be caught. v3 (the lead, 2026-11-18): accepted as listed debt; M1's checklist carries 'XP2 must be caught', by M1's proof of logStageK_ofQ (both of today's paths: the fast path, then the tail, in that fallback order).)
+XP3 checkTowerIntegralK accepts every root sum: 0 #guard failures, 1 other errors -> caught (proofs on)
+XP4 RealizationK.toK-incompatible: realizations over K0 drop the constant map's compatibility: 0 #guard failures, 2 other errors -> caught (proofs on)
+XP5 RischResultK.Holds: notElementary claims nothing: 0 #guard failures, 1 other errors -> caught (proofs on)
+XP6 the q-instance LI swaps its arguments: 5 #guard failures, 2 other errors -> caught (proofs on)
+XP7 Sound.LI_no claims nothing (v2, H-2: P2 must fail Sound): 0 #guard failures, 1 other errors -> caught (proofs on)
+XP8 RischResultK.Holds: invalidTower claims nothing (v2, L-1): 0 #guard failures, 1 other errors -> caught (proofs on)
+XP9 the base stage's ok is checked against Dx = 0 (v2, H-1): 5 #guard failures, 1 other errors -> caught (proofs on)
+XP10 F5Model drops gen_indep (v3, re-review H-1: degen must fail to be an F5Model): 0 #guard failures, 1 other errors -> caught (proofs on)
+XP11 logStageK_dyn_ok drops the nonzero-logs conjunct (v3, re-review L-1): 0 #guard failures, 1 other errors -> caught (proofs on)
+XP12 logStageK0_dyn_ok drops the nonzero-logs conjunct (v3, re-review L-1): 0 #guard failures, 1 other errors -> caught (proofs on)
+XP13 Total.LI_sol_ok claims nothing (v3, re-review L-2): 0 #guard failures, 1 other errors -> caught (proofs on)
+proofs-on summary: 12 caught, 1 listed survivors, 0 unexplained survivors []
+
+real	21m30.547s
+user	22m37.995s
+sys	0m28.669s
+exit 0
+```
+
+**Failure sites:** `origin/main`'s `scripts/check_failure_sites.py <ADR> --section "14.6 Checklist
+(Part 2)" --draft ~/scratch/adr39/D2.lean --root ~/scratch/wt-s1build` (checked equal to `main`'s):
+
+```
+ok   row a `K₀` certificate accepted with a zero coefficient or log argument: checkTowerIntegralK, integralK_holds
+ok   row the `K₀` check at `ℚ` differs from today's: checkTowerIntegralK_ofQ, rootOkC_ofQ, contribK_ofQ
+ok   row the recursion at `ℚ` differs from `runX`: runXK_ofQ, stepRunK_ofQ, baseRunK_ofQ, checkOkK_ofQ
+ok   row a stage's `ok` hands IPP a forged remainder or root sum (review H-1, P1): checkOkK, remK, rischK₀_sound
+ok   row a component obligation vacuous below the top realization (review H-2, P2): RunParamsK.Sound, rischK₀_sound, notElem_transfer_indep
+ok   row the obligations unsatisfiable at `ℚ`, or `Total` the run's totality restated (review M-1): RunParamsK.ofQ_sound, RunParamsK.ofQ_total, RunParamsK.Total.run_int_or_no, rischK₀_total_log
+ok   row the IPP loop errs on checked `LI` answers, or `Total` states the fixed loop instead of `LI`'s obligation (re-review L-2): ippLoop_ne_err_chk, RunParamsK.Total.ippLoop_ne_err, RunParamsK.Total.run_int_or_no_of
+ok   row a stage's logs with a zero coefficient or argument, or `dyn`'s stage goals weaker than `Total`'s fields (re-review L-1): RunParamsK.Total, logStageK_dyn_ok, logStageK0_dyn_ok, RunParamsK.ofFP_dyn_total
+ok   row the factor producer at `ℚ` is not today's path (M-5, review M-2): logStageK_ofQ, RunParamsK.ofFP_ofQ, readMonicK_ofQ
+ok   row an unlawful `K₀` reader (`none → .no` false; dyn's stage errs): logStageK_dyn_ok, logStageK0_dyn_ok, selfConst_lawful, lvlToConst_lawful, lvlToConst_ofQ, toConstLawful_ofQ
+ok   row an exp step over `K₀` answered (`x^c`, M-1): runXK_exp
+ok   row no realization over `K₀`: realizationK_nonempty_ofQ, exists_realizationK, exists_realizationK_QT, Realization.toK
+ok   row a meaning over `K₀` that differs from today's at `ℚ` (`invalidTower` included, L-1): RischResult.toK_holds, TowerRelation.toK
+ok   row `notElementary` over `QT k` claimed for dependent constants, or F5's transfer assumed (review M-3): notElem_transfer_indep, F5Model, evalQT_exists, evalQT_square_none
+ok   row an `F5Model` admitting no substitution (`gen` degenerate, `eqns` vacuous; re-review H-1): F5Model, notElem_transfer_indep, evalQT_exists
+ok   row no `F5Model` exists (v3.1, the lead; item 10; v3.2: the bridge): exists_F5Model, F5Model.ofRealizationK, F5Model, exists_realizationK, evalQT_exists
+failure-site check passed (16 rows, draft /home/claude/scratch/adr39/D2.lean)
+exit 0
+```
+
+<details><summary>v2's outputs (1e95d1e4), kept for the record</summary>
+
+**v2 (§14.7 as re-reviewed)**
+
+**Compilation:** `full2.lean` (Part 1's Draft + Tests, Part 2 v2's draft + tests; `mkfull2.py`)
+compiles with **0 errors** against `~/scratch/wt-s1build`'s build; 17 `declaration uses 'sorry'`
+warnings (Part 1's 4: `fracFrame_lin`, `fracFrame_inj`, `nfToRat_lawful`, `evalQT_exists`; Part 2's 13
+listed in §14.3); every `#guard` passes; **27.5 s, 4.13 GB peak RSS** (`/usr/bin/time`, `nice -n 19`;
+not a timing measurement). **Flipped guards** (v2's new controls are non-vacuous): expecting
+`notElementary` from P1 on `∫ D(x)` (`flip2a.lean`) and `some 0` from `lvlToConst` on `x`
+(`flip2b.lean`) each fail (exit 1, "Expression … did not evaluate to `true`"); v1's two flips are
+unchanged.
+
+**Axioms** (`#print axioms`, 38 declarations; `ax2.lean`):
+
+```
+'Risch.S2.psListK_ofQ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S2.powerSumsK_ofQ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S2.contribK_ofQ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S2.RootSumC.ofQ_map' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S2.cst_eq_cast' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S2.cst_eq_castHom' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S2.checkTowerIntegralK_ofQ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S2.toConstLawful_ofQ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S2.readMonicK_ofQ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S2.lvlToConst_ofQ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S2.lvlToConst_lawful' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]
+'Risch.S2.checkOkK_ofQ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S2.stepRunK_ofQ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S2.polyIntK_ofQ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S2.cst_eq_castHom'' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S2.baseRunK_ofQ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S2.runXK_ofQ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S2.logStageK' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]
+'Risch.S2.logStageK_ofQ' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]
+'Risch.S2.RunParamsK.ofFP_ofQ' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]
+'Risch.S2.logStageK_dyn_ok' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]
+'Risch.S2.runXK_exp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S2.realizationK_nonempty_ofQ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S2.exists_realizationK' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]
+'Risch.S2.exists_realizationK_QT' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]
+'Risch.S2.RischResult.toK_holds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S2.integralK_holds' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]
+'Risch.S2.rischK₀_sound' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]
+'Risch.S2.polyIntK_deriv' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]
+'Risch.S2.RunParamsK.Total.run_int_or_no' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]
+'Risch.S2.rischK₀_total_log' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]
+'Risch.S2.RunParamsK.ofQ_sound' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]
+'Risch.S2.RunParamsK.ofQ_total' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]
+'Risch.S2.rischK₀_ofQ' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]
+'Risch.S2.notElem_transfer_indep' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]
+'Risch.S2.T2.not_sound_P2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.Realization.toK' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.TowerRelation.toK' depends on axioms: [propext, Classical.choice, Quot.sound]
+```
+
+`sorryAx` appears exactly in the 13 goals/signature of §14.3 and the three declarations proved from
+goals (`ofFP_ofQ`, `exists_realizationK_QT`, `rischK₀_total_log`). `not_sound_P2` (P2 fails `Sound`)
+uses the standard three only.
+
+**Mutation table** (`origin/main`'s `scripts/mutate_common.py`, checked equal; spec
+`~/scratch/adr39/mutants2.json`, also `notes/decisions/0039-mutants2.json`; draft `D2.lean`
+(`mkd2.py`); root `~/scratch/wt-s1build`; both modes). v2 adds XM9–XM14 (the run's check, the
+reader, the tower check's relations) and XP7–XP9 (P2's `Sound` failure, `invalidTower`'s meaning,
+the base check); XM6's pattern follows `baseRunK`'s new body. **XP2 is a listed survivor** (debt):
+the producer's conservativity is now the goal `logStageK_ofQ` (M1), so nothing proved reads
+`FactorProducer.ofQ`'s fields until M1, where XP2 must be caught (re-run at M1). Command:
+`nice -n 19 python3 -u mutate_common_main.py mutants2.json --root ~/scratch/wt-s1build`:
+
+```
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors
+XM1 checkTowerIntegralK drops the coefficient-nonzero check: 1 #guard failures, 1 other errors -> caught
+XM2 checkTowerIntegralK drops the log coefficients: 2 #guard failures, 1 other errors -> caught
+XM3 checkTowerIntegralK drops the log-argument-nonzero check: 1 #guard failures, 1 other errors -> caught
+XM4 stepRunK drops the level's own logs: 1 #guard failures, 1 other errors -> caught
+XM5 stepRunK reads IPP's no as an internal error: 5 #guard failures, 1 other errors -> caught
+XM6 baseRunK forgets the polynomial part: 6 #guard failures, 1 other errors -> caught
+XM7 the q-instance stage uses Du instead of Du/u: 4 #guard failures, 2 other errors -> caught
+XM8 runXK answers no on an exp step: 1 #guard failures, 4 other errors -> caught
+XM9 checkOkK drops the root-sum check (v2, H-1): 1 #guard failures, 1 other errors -> caught
+XM10 stepRunK reads a failed check of the stage's ok as no (v2, H-1): 3 #guard failures, 0 other errors -> caught
+XM11 remK drops the log terms (v2, H-1): 2 #guard failures, 1 other errors -> caught
+XM12 fracToConst skips the numerator-degree check (v2, M-2): 4 #guard failures, 2 other errors -> caught
+XM13 TowerCheck.toK drops relations (v2, L-1): 3 #guard failures, 0 other errors -> caught
+XM14 checkOkK's remainder ignores the root sums (v2, H-1): 3 #guard failures, 1 other errors -> caught
+summary: 14 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors []
+BASE (proofs on): 0 #guard failures, 0 other errors
+XP1 ToConstLawful drops completeness: 0 #guard failures, 2 other errors -> caught (proofs on)
+XP2 FactorProducer.ofQ proposes no roots (not today's path): 0 #guard failures, 0 other errors -> survives (listed: v2 (review M-2): the producer's conservativity is now the goal logStageK_ofQ (M1; cited by the failure-site row), not v1's self-referential FactorProducer.ofQ_eq (removed); logStageK's body is M1's (sorry), so no proof sees ofQ's fields until M1, whose proof of logStageK_ofQ is false under XP2. Debt: re-run at M1, where XP2 must be caught.)
+XP3 checkTowerIntegralK accepts every root sum: 0 #guard failures, 1 other errors -> caught (proofs on)
+XP4 RealizationK.toK-incompatible: realizations over K0 drop the constant map's compatibility: 0 #guard failures, 2 other errors -> caught (proofs on)
+XP5 RischResultK.Holds: notElementary claims nothing: 0 #guard failures, 1 other errors -> caught (proofs on)
+XP6 the q-instance LI swaps its arguments: 3 #guard failures, 2 other errors -> caught (proofs on)
+XP7 Sound.LI_no claims nothing (v2, H-2: P2 must fail Sound): 0 #guard failures, 1 other errors -> caught (proofs on)
+XP8 RischResultK.Holds: invalidTower claims nothing (v2, L-1): 0 #guard failures, 1 other errors -> caught (proofs on)
+XP9 the base stage's ok is checked against Dx = 0 (v2, H-1): 4 #guard failures, 1 other errors -> caught (proofs on)
+proofs-on summary: 8 caught, 1 listed survivors, 0 unexplained survivors []
+
+real	11m35.025s
+user	12m9.967s
+sys	0m21.725s
+exit 0
+```
+
+**Failure sites:** `origin/main`'s `scripts/check_failure_sites.py <ADR> --section "14.6 Checklist (Part 2)"
+--draft ~/scratch/adr39/D2.lean --root ~/scratch/wt-s1build` (checked equal to `main`'s):
+
+```
+ok   row a `K₀` certificate accepted with a zero coefficient or log argument: checkTowerIntegralK, integralK_holds
+ok   row the `K₀` check at `ℚ` differs from today's: checkTowerIntegralK_ofQ, rootOkC_ofQ, contribK_ofQ
+ok   row the recursion at `ℚ` differs from `runX`: runXK_ofQ, stepRunK_ofQ, baseRunK_ofQ, checkOkK_ofQ
+ok   row a stage's `ok` hands IPP a forged remainder or root sum (review H-1, P1): checkOkK, remK, rischK₀_sound
+ok   row a component obligation vacuous below the top realization (review H-2, P2): RunParamsK.Sound, rischK₀_sound, notElem_transfer_indep
+ok   row the obligations unsatisfiable at `ℚ`, or `Total` the run's totality restated (review M-1): RunParamsK.ofQ_sound, RunParamsK.ofQ_total, RunParamsK.Total.run_int_or_no, rischK₀_total_log
+ok   row the factor producer at `ℚ` is not today's path (M-5, review M-2): logStageK_ofQ, RunParamsK.ofFP_ofQ, readMonicK_ofQ
+ok   row an unlawful `K₀` reader (`none → .no` false; dyn's stage errs): logStageK_dyn_ok, lvlToConst_lawful, lvlToConst_ofQ, toConstLawful_ofQ
+ok   row an exp step over `K₀` answered (`x^c`, M-1): runXK_exp
+ok   row no realization over `K₀`: realizationK_nonempty_ofQ, exists_realizationK, exists_realizationK_QT, Realization.toK
+ok   row a meaning over `K₀` that differs from today's at `ℚ` (`invalidTower` included, L-1): RischResult.toK_holds, TowerRelation.toK
+ok   row `notElementary` over `QT k` claimed for dependent constants, or F5's transfer assumed (review M-3): notElem_transfer_indep, F5Model, evalQT_exists, evalQT_square_none
+failure-site check passed (12 rows, draft /home/claude/scratch/adr39/D2.lean)
+exit 0
+```
+
+</details>
+
+<details><summary>v1's outputs (bd42388f), kept for the record</summary>
+
+**v1 (§14.7 as reviewed)**
+
+**Compilation:** `full2.lean` (Part 1's Draft + Tests, Part 2's draft + tests) compiles with **0
+errors** against `~/scratch/wt-s1build`'s build; 9 `declaration uses 'sorry'` warnings (Part 1's S2,
+S3, S7, S12; Part 2's S9a, S10a, S10b, S10c, S11); every `#guard` passes; **18.4 s, 4.11 GB peak RSS**
+(`/usr/bin/time`, `nice -n 19`; not a timing measurement). **Flipped guards** (negative controls are
+non-vacuous): negating the honest `∫ c/x` certificate guard and expecting `yes 0` from `intLimFrom`
+at `α = c/x` each fail ("did not evaluate to `true`": 2 of 2).
+
+**Axioms** (`#print axioms`, 22 declarations):
+
+```
+'Risch.S2.psListK_ofQ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S2.powerSumsK_ofQ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S2.contribK_ofQ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S2.RootSumC.ofQ_map' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S2.cst_eq_cast' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S2.cst_eq_castHom' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S2.checkTowerIntegralK_ofQ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S2.toConstLawful_ofQ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S2.readMonicK_ofQ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S2.FactorProducer.ofQ_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S2.stepRunK_ofQ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S2.polyIntK_ofQ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S2.runXK_ofQ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S2.runXK_exp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S2.realizationK_nonempty_ofQ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S2.RischResult.toK_holds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S2.integralK_holds' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]
+'Risch.S2.rischK₀_sound' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]
+'Risch.S2.rischK₀_total_log' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]
+'Risch.S2.rischK₀_ofQ' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]
+'Risch.S2.notElem_transfer_indep' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]
+'Risch.Realization.toK' depends on axioms: [propext, Classical.choice, Quot.sound]
+```
+
+**Mutation table** (`origin/main`'s `scripts/mutate_common.py`, checked equal; spec
+`~/scratch/adr39/mutants2.json`, also `notes/decisions/0039-mutants2.json`; root
+`~/scratch/wt-s1build`; both modes). **The first run exited 1** with two survivors, both test gaps:
+XM5 (IPP's `no` read as an error) survived because no guard reached IPP's `no` (`1/log x`'s `no` is
+the stage's); fixed by the `log x/(x+1)` guards (IPP's `LI` answers `no`). XP5 (`notElementary`
+meaning `True`) survived because only goals consumed the meaning; fixed by
+`RischResult.toK_holds` (proved: the meaning at `ℚ` is today's). `realizationK_nonempty_ofQ` moved
+from the tests into the draft (a failure-site citation). The re-run:
+
+```
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors
+XM1 checkTowerIntegralK drops the coefficient-nonzero check: 1 #guard failures, 1 other errors -> caught
+XM2 checkTowerIntegralK drops the log coefficients: 1 #guard failures, 1 other errors -> caught
+XM3 checkTowerIntegralK drops the log-argument-nonzero check: 1 #guard failures, 1 other errors -> caught
+XM4 stepRunK drops the level's own logs: 1 #guard failures, 1 other errors -> caught
+XM5 stepRunK reads IPP's no as an internal error: 2 #guard failures, 1 other errors -> caught
+XM6 baseRunK forgets the polynomial part: 2 #guard failures, 1 other errors -> caught
+XM7 the q-instance stage uses Du instead of Du/u: 3 #guard failures, 1 other errors -> caught
+XM8 runXK answers no on an exp step: 1 #guard failures, 4 other errors -> caught
+summary: 8 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors []
+BASE (proofs on): 0 #guard failures, 0 other errors
+XP1 ToConstLawful drops completeness: 0 #guard failures, 2 other errors -> caught (proofs on)
+XP2 FactorProducer.ofQ proposes no roots (not today's path): 0 #guard failures, 1 other errors -> caught (proofs on)
+XP3 checkTowerIntegralK accepts every root sum: 0 #guard failures, 1 other errors -> caught (proofs on)
+XP4 RealizationK.toK-incompatible: realizations over K0 drop the constant map's compatibility: 0 #guard failures, 2 other errors -> caught (proofs on)
+XP5 RischResultK.Holds: notElementary claims nothing: 0 #guard failures, 1 other errors -> caught (proofs on)
+XP6 the q-instance LI swaps its arguments: 1 #guard failures, 1 other errors -> caught (proofs on)
+proofs-on summary: 6 caught, 0 listed survivors, 0 unexplained survivors []
+
+real	5m1.358s
+user	5m11.965s
+sys	0m13.992s
+exit 0
+```
+
+**Failure sites:** `origin/main`'s `scripts/check_failure_sites.py <ADR> --section "14.6 Checklist (Part 2)"
+--draft ~/scratch/adr39/D2.lean --root ~/scratch/wt-s1build` (checked equal to `main`'s):
+
+```
+ok   row a `K₀` certificate accepted with a zero coefficient or log argument: checkTowerIntegralK, integralK_holds
+ok   row the `K₀` check at `ℚ` differs from today's: checkTowerIntegralK_ofQ, rootOkC_ofQ, contribK_ofQ
+ok   row the recursion at `ℚ` differs from `runX`: runXK_ofQ, stepRunK_ofQ
+ok   row the factor producer at `ℚ` is not today's path (M-5): FactorProducer.ofQ_eq, readMonicK_ofQ
+ok   row an unlawful `K₀` reader (`none → .no` false): toConstLawful_ofQ, toRatLawful_frac
+ok   row an exp step over `K₀` answered (`x^c`, M-1): runXK_exp
+ok   row no realization over `K₀`: realizationK_nonempty_ofQ, Realization.toK
+ok   row a meaning over `K₀` that differs from today's at `ℚ`: RischResult.toK_holds
+ok   row `notElementary` over `QT k` claimed for dependent constants: notElem_transfer_indep, evalQT_square_none
+failure-site check passed (9 rows, draft /home/claude/scratch/adr39/D2.lean)
+exit 0
+```
+
+</details>
+
+### 14.8 Decisions on Part 2's open questions (the lead, 2026-11-17)
+
+> Decisions: (1) yes, intLimFrom's path belongs to S2b; record it in S2b's scope, with the generic
+> test kept as evidence now. (2) Accepted: the stage and limited integration as parameters with
+> their obligations as Lean propositions (RunParamsK.Sound/Total), bodies at M1/M2, each proving the
+> propositions; M1's ℚ stage must equal today's logStage for S10c. The review is starting.
+
+1. **`intLimFrom`'s path is S2b's** (recorded in §13's S2b paragraph). The generic test of §14.5
+   (`c/x`, `3/x`, `(1/2)/x`, `x` over ℚ(c)(x), stand-in `liStd`) stays as evidence; its stand-in
+   entry under checklist item 6 stays open until M2 (P10's limited integration) and S2b
+   (`intLimFrom`'s own run).
+2. **`RunParamsK` as parameters, accepted.** `runXK` keeps the stage and limited integration as
+   parameters, with their obligations the propositions `RunParamsK.Sound` and `RunParamsK.Total`.
+   M1 writes the stage's body and M2 limited integration's, each proving those propositions for
+   its body. **M1 obligation (for S10c):** M1's stage instantiated at `FactorProducer.ofQ` over ℚ
+   equals today's `logStage` (stated and proved at M1, beside `runXK_ofQ`).
+
+Part 2's review is under way; nothing in §14 is signed off.
+
+### 14.9 v2: the review's findings and their resolutions (the lead, 2026-11-17)
+
+The review (`notes/reviews/2026-11-17-adr39p2.md`, of `bd42388f`) found that `RunParamsK.Sound`
+admitted parameter sets making S10a false (H-1: no obligation on a stage's `ok`; H-2: fields stated
+at the top realization's `(C, L)` only), with two counterexamples P1 and P2 (`cex/Cex.lean`). The
+lead's resolutions, and where v2 applies them:
+
+| finding | the lead's resolution | v2 |
+|---|---|---|
+| **H-1** `.ok` trusted | the run recomputes and checks the stage's remainder, as `logStageTailH`; no `stage_ok` obligation | `LogResC.ok` has no remainder; `remK`, `checkOkK` (root sums by `rootOkC`, remainder a polynomial by `ippEntryX`); `stepRunK` and `baseRunK` check the stage, a failed check is `internalError`; conservativity kept (`checkOkK_ofQ`, `baseRunK_ofQ`, `stepRunK_ofQ`, `runXK_ofQ` proved, via `logStage_ok_cond`) |
+| **H-2** `Sound` at one `(C, L)` | quantify the fields over all `C L : Type u`, as `runX_no`; S11 inherits it | `stage_no`, `LI_no` quantify over all `(C, L)` with the section's instances; S10a takes `Sound.{u}`, S11 `Sound.{0}` |
+| **M-1** `Total` = S10b restated | component fields; `run_int_or_no` a consequence; `ofQ.Sound`, `ofQ.Total` as goals | `stage_ok`, `stage0_ok`, `LI_ne_fail`, `ipp_fuel`, `check_ne_failed`; the base part's polynomial integration is fixed code, so it is the goal `polyIntK_deriv`, not a field; `run_int_or_no` (goal), S10b proved from it; `ofQ_sound`, `ofQ_total` (goals, with `checkQ`) |
+| **M-2** producer not connected | fix `logStageK`'s signature; `logStageK (ofQ K) η₀ f = (logStage η₀ f).toC` as a goal cited by the row; `rest` not `R`; the dynamic-evaluation read; `dyn`'s reader instances and laws | `logStageK (ι) (fp) (η₀) (f)` (body M1's; `ι : K₀ →+* K` embeds the constants, which the lead's signature leaves implicit); `logStageK_ofQ` (goal) cited by the row; `RunParamsK.ofFP` and `ofFP_ofQ` (proved from the goal); `factors` documented and instantiated on `rest`; `read` documented as also used in `unitTest`; `lvlToConst`, `lvlToConstInst`, law `lvlToConst_lawful` (goal), `lvlToConst_ofQ` (proved); v1's self-referential `FactorProducer.ofQ_eq` removed |
+| **M-3** S11 not F5's transfer | a structure with independent `γ` and the tower's equations under `cᵢ ↦ γᵢ`; proof via S7 and S10a; drop `hγ` | `F5Model` (no map on `QT k` given; `eqns` for any ring map with `cᵢ ↦ γᵢ` and generators to `gen`); S11 concludes that the substitution exists and `σ f` has no elementary integral; `hγ` dropped (`F5Model.indep`, used for existence) |
+| **M-4** non-vacuity over `K₀ ≠ ℚ` | a goal generalizing `exists_realization` (`κ : K₀ →+* C`; transcendence degree ≥ k+1 for `QT k`) | `exists_realizationK` (goal, M2); `exists_realizationK_QT` proved from it and S7 (γ independent) |
+| **L-1** `invalidTower` dropped | keep it via `isRegularTowerK_rat_iff` | `TowerRelation.toK`, `TowerCheck.toK`, `checkQ`; `RischResult.toK` total; `toK_holds` covers `invalidTower`; S10c over every log tower with `checkQ`, no `Option` |
+| **L-2** reader row without a consumer | name the consumer, or move to S2b | the row cites `logStageK_dyn_ok` (goal, M1: `dyn`'s stage never errs and passes the run's check, **given** the reader law as hypothesis `hlaw`) |
+| L-3 | information | no action (the H-1 survey needs no further pass) |
+| P1, P2 | permanent negative controls; both must fail `Sound` | see below |
+
+**P1 and P2 (rule 9b), and one point for the lead.** P2 (an `LI` answering `no` at level 0 only)
+**fails `Sound`**: `not_sound_P2` (proved, clean axioms: in a realization of `ℚ(x)`, `1 = (x)′ + 0·w`
+refutes `LI_no` at level 0), and the guard keeps its run's `notElementary` on `D(x·log x)` on
+record. **P1 cannot fail `Sound` under H-1's chosen fix**, and should not: with the check in the run
+there is no obligation on `ok` (the lead: "no stage_ok obligation needed"), so a stage that never
+answers `no` satisfies `stage_no` vacuously. P1's forgery (a chosen remainder `(1/(x+1))·t`) is no
+longer expressible, since `LogResC.ok` has no remainder. P1 is kept in its closest form (`ok 0 [] []`
+on every input) as a run-level negative control: v1 answered `notElementary` on `∫ D(x)`, v2 answers
+`integral`; on `1/log x` the recomputed remainder `1/t` is not a polynomial and the run errs
+(`unknown`), never `no`. Two forgeries join it (a root sum with `R = 0`: an internal error; forged
+logs: still a checked `integral`). So P1 is excluded by the run, not by `Sound`.
+
+**The lead's decisions on v2's two points (2026-11-18):**
+
+> Decisions: (1) accepted: P1 is excluded by the run (checkOkK), which
+> is the H-1 fix's purpose; keep its run-level control as permanent.
+> (2) accepted: XP2 listed as a survivor until M1, re-run there and
+> caught by logStageK_ofQ. The targeted re-review is starting.
+
+1. **P1** is excluded by the run (`checkOkK`), not by `Sound`; its run-level controls in Appendix D
+   (P1, P1r, P1l) are permanent.
+2. **XP2** stays a listed survivor until M1. **M1 debt:** re-run the mutation spec there; XP2 must
+   be caught by M1's proof of `logStageK_ofQ`.
+
+**Size.** Part 2's draft is 815 lines (v1 525) and its tests 235 (v1 120); the growth is the goals
+and controls the review asked for, not build work.
+
+
+### 14.10 v3: the re-review's findings and their resolutions (the lead, 2026-11-18)
+
+The re-review (`notes/reviews/2026-11-18-adr39p2v2.md`, of `1e95d1e4`) found v1's findings resolved
+and D6 and S9a–S10c ready for sign-off, and one new finding against S11: **H-1**, an `F5Model` with
+`gen := 0` (`degen`) satisfied every field vacuously, so S11's first conjunct (the substitution
+exists) was false, and S11 would forbid every sound `notElementary` over `QT k`. The lead's
+resolutions, and where v3 applies them:
+
+| finding | the lead's resolution | v3 |
+|---|---|---|
+| **H-1** S11 false (`degen`) | `gen_indep : AlgebraicIndependent C gen` in `F5Model` (option (a)); `degen` a permanent negative control that must fail to be an `F5Model`; S11's proof sketch: S7 plus the universal property of the purely transcendental levels | `F5Model.gen_indep`; S11's docstring sketch rewritten (S7 gives `κ`; `gen` independent over `C` extends it level by level; `eqns` makes `σ` a `RealizationK`; S10a). Controls (Appendix D, proved, clean axioms): `degen_v2_fields` (`degen`'s data satisfies every v2 field: the control is non-vacuous), `degen_not_gen_indep`, `F5Model_C0_empty` (no model with `L = C0` at all). The reviewer's own `cex/Cex2.lean`, re-run unchanged against v3, fails exactly at `degen` ("Fields missing: `gen_indep`"), and its 130 forged runs still pass. Mutant XP10 (`gen_indep` dropped) is caught |
+| **L-1** `logStageK_dyn_ok` weaker than `Total.stage_ok` | `Total.stage_ok`'s exact shape (nonzero logs); the base counterpart; two zero-coefficient/zero-argument forgeries as guards | `logStageK_dyn_ok` with the nonzero-logs conjunct; `logStageK0_dyn_ok` (goal, M1) for `dyn0` (`dyn` with `selfConst`); `RunParamsK.ofFP_dyn_total` (proved from them) builds `Total`'s stage fields from the goals, so the shapes are checked by Lean (mutants XP11, XP12 caught). Guards: the forgeries `(0, t)` and `(1, 0)` (`int`, then `unknown` on all 7 elementary integrands, never `integral` on the 3 non-elementary ones) |
+| **L-2** `ipp_fuel` | `LI_sol_ok` (each `sol` passes `ippCheckX`); the loop's never-err a proved consequence used in `run_int_or_no` | `Total.LI_sol_ok` replaces `ipp_fuel`; `ippLoop_ne_err_chk` and `Total.ippLoop_ne_err` **proved** (clean axioms; `ippLoop_ne_err_of`'s argument with the check as hypothesis); the goal is now `run_int_or_no_of` (with the loop's never-err as hypothesis `hipp`) and `run_int_or_no` is proved from it and `Total.ippLoop_ne_err` (mutant XP13 caught) |
+| **L-3** points for M1 | record: XP2 must be caught; `logStageK_ofQ` covers both of today's paths (fast path, then tail, fallback order); add the `v₀ = 1/t` forgery | recorded below; the `v₀ = 1/t` guards (internal error on all 10 integrands) and mutant XM15 (`remK` drops `Dv₀`), caught |
+
+**Recorded for M1 (re-review L-3; the lead, 2026-11-18):**
+1. **XP2 must be caught at M1.** Re-run the mutation spec (`0039-mutants2.json`) at M1; XP2
+   (`FactorProducer.ofQ` proposes no roots) must be caught by M1's proof of `logStageK_ofQ`. Until
+   then it is a listed survivor (accepted, §14.9).
+2. **`logStageK_ofQ` covers both of today's paths, in today's order.** `logStageBH`
+   (`Risch/Run/Run.lean:535`) first takes the residue exit (`no`), then the fast path
+   (`logStageFastH`, producer `logPartF`), and only when that returns `none` the tail
+   (`logStageTailH`, producer `logPartB`). M1's stage at `ℚ` with `FactorProducer.ofQ` must
+   reproduce both paths, the fast path's `none` cases and the fallback order; otherwise the
+   certificates differ at `ℚ` (S10c). Both paths read the producer's fields, so `FactorProducer`
+   needs no change.
+3. **The `v₀ = 1/t` forgery** is a permanent guard (Appendix D).
+
+**Size (v3).** Part 2's draft is 920 lines (v2 815) and its tests 337 (v2 235).
+
+**v3.1 (the lead, 2026-11-18), S11's non-vacuity.** The lead: "Add a goal now (proved at M4):
+F5Model existence for independent constants, e.g. for algebraically independent γ in some C (with
+transcendence degree enough for the tower's generators), an F5Model exists over a suitable L. Cite
+it in the failure-site row "no F5Model exists" so S11's non-vacuity is part of the sign-off."
+Applied as `exists_F5Model` (goal, M4; §14.3), with S11's own hypotheses on the tower (log,
+regular: regularity is needed, since a tower with two equal logarithms has a new constant, so no
+`gen` is algebraically independent over `C`) and `exists_realizationK_QT`'s on `(C, γ)` (`C`
+algebraically closed of characteristic `0`, `γ` independent over `ℚ`; `C` itself has the needed
+transcendence degree `≥ k + 1`, and `L` supplies the generators' `n + 1` more). It quantifies over
+every such `C` (not "some `C`"), so S11's hypotheses are satisfiable wherever S10 over `QT k` is.
+It is cited in the new failure-site row "no `F5Model` exists" (16 rows). Size (v3.1): Part 2's
+draft is 941 lines; tests unchanged (337).
+
+### 14.11 v3.2: the targeted check, its lows, and the sign-off (the lead, 2026-11-18)
+
+The targeted check (`notes/reviews/2026-11-18-adr39p2v3.md`, of `0e1b9845` and the working copy
+with `exists_F5Model`) found no High or Medium: S11 with `gen_indep` true as stated (given S7 and
+S10a), `exists_F5Model` the right non-vacuity statement, `Total`'s changes resolving the
+re-review's L-1 and L-2, and D6 and S9a–S11 ready for sign-off. The lead:
+
+> No further check needed: the reviewer's targeted check (copy
+> ~/scratch/review-adr39p2v3/REPORT.md verbatim into notes/reviews/ with
+> the provenance check) already covered exists_F5Model from your working
+> copy and recommends sign-off. Apply its lows:
+> - L-1: state F5Model.ofRealizationK as the goal (regular T, a
+>   RealizationK ρ with ρ.κ (cvar k i) = γ i and γ independent ⇒ an
+>   F5Model with gen := ρ ∘ gens), optionally naming
+>   RealizationK.gens_indep; prove exists_F5Model from it, evalQT_exists
+>   and exists_realizationK.
+> - L-2: the row is in; fix §14.6's non-vacuity sentence (the base is C,
+>   via exists_realizationK).
+> - L-3: in M4's estimate, count the descent step; note hreg is
+>   necessary and hT unused.
+> Then record ADR 0039 (D1–D6, S1–S12) as signed off by the lead, merge
+> it (docs-only, under the lock), and start the build at M0 (with Part
+> 1's M0 notes: QNone in Test/, the #guard_msgs toolchain note,
+> recompiling against the merge base, and the ToRat docstring amendment
+> through the gate), under its stop triggers.
+
+| finding | v3.2 |
+|---|---|
+| **L-1** the bridge as its own goal | `F5Model.ofRealizationK` (goal, M4): `T.IsLogTower`, `IsRegularTowerK T`, `ρ : RealizationK T C L`, `∀ i, ρ.κ (cvar k i) = γ i`, `AlgebraicIndependent ℚ γ` ⇒ `∃ M : F5Model k T C L γ, ∀ j, M.gen j = ρ.ρ (gens j)` (a `Prop` with `gen` pinned, since `F5Model` is data). `exists_F5Model` is **proved** from it, `evalQT_exists` and `exists_realizationK` (4 lines). `RealizationK.gens_indep` is named in the bridge's sketch as M4's lemma for the substantive step (not a separate goal now). Two hypotheses beyond the lead's wording, both weakening the goal: `T.IsLogTower` (the sketch's descent is the log case; the exp case is S2b's) and `IsAlgClosed C` (S11's and `exists_F5Model`'s own) |
+| **L-2** non-vacuity sentence; the row | the sentence after item 9 (§14.6) now says the base is the algebraically closed `C` (`F5Model.constants`), via S7, `exists_realizationK` and the bridge; the row "no `F5Model` exists" also cites `F5Model.ofRealizationK`. (`F5Model_C0_empty` is in the tests, which the failure-site check does not read, so it is cited in the non-vacuity text, not the row.) |
+| **L-3** `hreg`, `hT`, the descent | `exists_F5Model`'s docstring: `hreg` is necessary (the `log x`, `log x` tower), `hT` is used only through the bridge. M4's estimate (§6.1, after the tables) counts the descent: +400–900 raw, M4 700–1,600 raw / 1,000–2,300 with the factor. The `hreg`-necessity control needs S11's first conjunct (a goal), so it is an M4 corollary beside `F5Model_C0_empty` |
+
+**Sign-off.** ADR 0039 (D1–D6, S1–S12) is signed off by the lead (2026-11-18): Part 1 on v2
+(2026-11-17), Part 2 on v3.2. **Next: M0** (§6.1), with Part 1's M0 notes (§13): `QNone` into
+`Test/`, the `#guard_msgs` toolchain note, recompiling against the merge base, the `ToRat`
+docstring amendment (§12) through `gate_merge.sh`, and the statement check
+`Test/Adr39Statements.lean`; under the stop triggers (§6).
 
 ## Appendix A: `Draft.lean` (v2)
 
@@ -1100,4 +1881,1319 @@ example {K : Type} [Field K] [DecidableEq K] [CharZero K] [Differential K] (rs :
 example (n : ℕ) : ToRatLawful (Lvl n) := inferInstance
 
 end Risch.S2.T
+```
+
+## Appendix C: `Part2.lean` (Part 2, v3.2, signed off)
+
+Appended to Appendix A's `Draft.lean` (its imports merged with Part 2's: `Risch.Run.Risch`,
+`Risch.Run.RischSound`, `Risch.Structure.Switch`, `Risch.P11b.Exec`, `Risch.TowerK.Check`,
+`Risch.Tower.Realization`, `Risch.Run.LimIntX`, v2's `Risch.StructureK.RegularK`, and v3's `Risch.Run.IppTotal`; `mkfull2.py`,
+`mkd2.py`).
+
+```lean
+/-!
+# ADR 0039 (S2) Part 2: D6 and S9–S11, restricted to log towers (v3.2, signed off by the lead 2026-11-18)
+
+The lead (2026-11-17): scope (b), log towers first, generalized in place; "write Part 2's Lean
+amendment (D6/S9–S11 restricted to log towers; M-1; M-5's factor producer as a parameter, with the
+ℚ instance today's path; the intLimFrom path test reaching c ∉ ℚ)". Appended to Part 1's
+`Draft.lean` (signed off; unchanged). Definitions are concrete; statements whose proofs are M1–M4's
+are `sorry` goals, listed in ADR 0039 §14. **v2** applies the review's resolutions (ADR 0039 §14.9:
+H-1, H-2, M-1–M-4, L-1, L-2). **v3** applies the re-review's (ADR 0039 §14.10: H-1 `F5Model.gen_indep`;
+L-1 `dyn`'s stage goals in `Total`'s shape; L-2 `Total.LI_sol_ok`, the loop's never-err proved).
+**v3.1** adds `exists_F5Model` (S11's non-vacuity); **v3.2** applies the targeted check's L-1
+(ADR 0039 §14.11: the bridge `F5Model.ofRealizationK` is the goal, `exists_F5Model` proved from it).
+
+**Design (review H-2, M-5).** The run over `K₀` is P10's `runX` recursion over `TowerK K₀ n`,
+written here concretely (`runXK`), with its two per-level components as **parameters**:
+- the **log stage** (Hermite, the residue exit, the log part, the IPP entry; `logStage` today),
+  whose body over `K₀` is M1's (`logStageK`, signature fixed here) and which takes the **factor
+  producer** (`FactorProducer`, M-5);
+- the **limited integration** at a log level (`limitedIntegrateX` today; M2 re-types it);
+plus the tower check (`checkTowerK` over `ConstSpan`, M2b, Q3). **v2 (H-1):** a stage's `ok` is
+checked by the run (`checkOkK`: the remainder recomputed from `f`, root sums by `rootOkC`), not
+trusted. The `ℚ` instance of every parameter is today's code (`RunParamsK.ofQ`), and `runXK_ofQ`
+proves the recursion conservative given that.
+-/
+
+namespace Risch.S2
+
+open Risch Risch.Run
+open scoped Differential
+
+set_option linter.unusedSectionVars false
+
+universe u
+
+/-! ## D6a. Power sums and root-sum contributions over `K₀` (`psList`/`contribG` are over `ℚ`) -/
+
+section PS
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀]
+
+/-- One Newton step over `K₀` (`psNext` with `ℚ ↦ K₀`). -/
+def psNextK (e : ℕ → K₀) (n k : ℕ) (ps : List K₀) : K₀ :=
+  if k = 0 then (n : K₀) else
+    (-1) ^ (k + 1) * k * e k -
+      ∑ i ∈ Finset.range (k + 1), if 0 < i ∧ i < k then (-1) ^ i * e i * ps.getD (k - i) 0 else 0
+
+/-- The first `k` power sums over `K₀`. -/
+def psListK (e : ℕ → K₀) (n : ℕ) : ℕ → List K₀
+  | 0 => []
+  | k + 1 => psListK e n k ++ [psNextK e n k (psListK e n k)]
+
+/-- `eᵢ` over `K₀`. -/
+def esymmK (r : Poly K₀) (i : ℕ) : K₀ :=
+  if i ≤ r.natDegree then (-1) ^ i * r.coeff (r.natDegree - i) / r.leadingCoeff else 0
+
+/-- The power sums `p₀ … p_{n−1}` of `R ∈ K₀[z]`. -/
+def powerSumsK (r : Poly K₀) : List K₀ := psListK (esymmK r) r.natDegree r.natDegree
+
+/-- **(proved; conservativity)** `psListK` at `K₀ = ℚ` is `psList`. -/
+theorem psListK_ofQ (e : ℕ → ℚ) (n : ℕ) : ∀ k, psListK e n k = psList e n k
+  | 0 => rfl
+  | k + 1 => by
+    simp only [psListK, psList, psListK_ofQ e n k]
+    rfl
+
+/-- **(proved; conservativity)** `powerSumsK` at `ℚ` is `powerSumsC`. -/
+theorem powerSumsK_ofQ (r : Poly ℚ) : powerSumsK r = powerSumsC r := by
+  unfold powerSumsK powerSumsC
+  rw [psListK_ofQ]
+  rfl
+
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+
+/-- **D6a.** A root sum's contribution `(Σⱼ pⱼ·gⱼ)/(e·B)` over `K₀` (`contribG` with `ℚ ↦ K₀`). -/
+def contribK (ι : K₀ →+* K) (rs : RootSumC K₀ K) : K :=
+  (∑ j ∈ Finset.range rs.R.natDegree, ι ((powerSumsK rs.R).getD j 0) * rs.g.coeff j) /
+    (ι rs.e * rs.B)
+
+/-- **(proved; conservativity)** at `K₀ = ℚ` the contribution is `contribG`'s. -/
+theorem contribK_ofQ [Differential K] (rs : RootSumG K) :
+    contribK (Rat.castHom K) (RootSumC.ofQ rs) = contribG rs := by
+  simp only [contribK, contribG, RootSumC.ofQ, powerSumsK_ofQ, eq_ratCast]
+
+/-- A root sum mapped along a ring hom of the level (as `RootSumG.map`). -/
+def RootSumC.map {K' : Type} [Field K'] [DecidableEq K'] (φ : K →+* K') (rs : RootSumC K₀ K) :
+    RootSumC K₀ K' :=
+  ⟨rs.R, CompPoly.CPolynomial.mapRingHom φ rs.S, rs.u, rs.v,
+    CompPoly.CPolynomial.mapRingHom φ rs.A, φ rs.B, CompPoly.CPolynomial.mapRingHom φ rs.Q, rs.e,
+    CompPoly.CPolynomial.mapRingHom φ rs.g, CompPoly.CPolynomial.mapRingHom φ rs.H⟩
+
+/-- **(proved)** `ofQ` commutes with `map`. -/
+theorem RootSumC.ofQ_map {K' : Type} [Field K'] [DecidableEq K'] (φ : K →+* K') (rs : RootSumG K) :
+    RootSumC.ofQ (RootSumG.map φ rs) = (RootSumC.ofQ rs).map φ := rfl
+
+end PS
+
+/-! ## D6b. The certificate over `K₀` and its check (S14′ with `ℚ ↦ K₀`, `(q : Lvl n) ↦ LvlK.cst n c`) -/
+
+section Cert
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀]
+
+/-- **D6b.** `v`, logs `(cᵢ, uᵢ)` with `cᵢ ∈ K₀`, root sums over `K₀`. -/
+structure TowerIntegralCertK {n : ℕ} (T : TowerK K₀ n) (f : LvlK K₀ n) where
+  v : LvlK K₀ n
+  logs : List (K₀ × LvlK K₀ n)
+  roots : List (RootSumC K₀ (LvlK K₀ n))
+
+/-- **D6b. The check** (computable): `f = Dv + Σ cᵢ·Duᵢ/uᵢ + Σ contributions`, every `cᵢ, uᵢ ≠ 0`,
+every root sum passing `rootOkC` with `ι := LvlK.cst n`. -/
+def checkTowerIntegralK {n : ℕ} (T : TowerK K₀ n) (f : LvlK K₀ n) (c : TowerIntegralCertK T f) :
+    Bool :=
+  letI : Differential (LvlK K₀ n) := ⟨T.D⟩
+  c.logs.all (fun cu => decide (cu.1 ≠ 0) && decide (cu.2 ≠ 0)) &&
+  c.roots.all (rootOkC (LvlK.cst n)) &&
+  decide (f = T.D c.v + (c.logs.map fun cu => LvlK.cst n cu.1 * (T.D cu.2 / cu.2)).sum +
+    (c.roots.map (contribK (LvlK.cst n))).sum)
+
+/-- The `ℚ` certificate as one over `K₀ = ℚ`. -/
+def _root_.Risch.TowerIntegralCert.toK {n : ℕ} {T : Tower n} {f : Lvl n} (c : TowerIntegralCert T f) :
+    TowerIntegralCertK T f :=
+  ⟨c.v, c.logs, c.roots.map RootSumC.ofQ⟩
+
+theorem cst_eq_cast : ∀ (n : ℕ) (q : ℚ), LvlK.cst (K := ℚ) n q = (q : Lvl n) :=
+  fun n q => eq_ratCast (LvlK.cst (K := ℚ) n) q
+
+theorem cst_eq_castHom (n : ℕ) : LvlK.cst (K := ℚ) n = Rat.castHom (Lvl n) :=
+  RingHom.ext fun q => cst_eq_cast n q
+
+/-- **(proved; conservativity, trigger 3)** at `K₀ = ℚ` the check is today's `checkTowerIntegral`. -/
+theorem checkTowerIntegralK_ofQ {n : ℕ} (T : Tower n) (f : Lvl n) (c : TowerIntegralCert T f) :
+    checkTowerIntegralK T f c.toK = checkTowerIntegral T f c := by
+  unfold checkTowerIntegralK checkTowerIntegral TowerIntegralCert.toK
+  simp only [cst_eq_castHom, List.all_map, List.map_map, Function.comp_def, Rat.coe_castHom]
+  have h2 : ∀ rs : RootSumG (Lvl n),
+      (letI : Differential (Lvl n) := ⟨T.D⟩; contribK (Rat.castHom (Lvl n)) (RootSumC.ofQ rs)) =
+        contrib T rs := fun rs => by
+    letI : Differential (Lvl n) := ⟨T.D⟩
+    exact contribK_ofQ rs
+  simp only [h2]
+  rfl
+
+end Cert
+
+
+/-! ## D6c. The constant reader over `K₀`, and the factor producer (review M-5, Q4; v2: M-2) -/
+
+/-- **D6c.** A reader of `K₀`-constants in a field `K` (unverified, as `ToRat`; `ToRat` is its
+`ℚ` instance). -/
+class ToConst (K₀ K : Type) where
+  toConst? : K → Option K₀
+
+instance {K : Type} [ToRat K] : ToConst ℚ K := ⟨ToRat.toRat?⟩
+
+/-- **D6c.** Lawful along `ι : K₀ →+* K` (sound and complete on `K₀`), as D4 for `ℚ`. -/
+class ToConstLawful (K₀ K : Type) [Field K₀] [Field K] [ToConst K₀ K] (ι : K₀ →+* K) : Prop where
+  sound : ∀ (a : K) (c : K₀), ToConst.toConst? a = some c → a = ι c
+  complete : ∀ c : K₀, ToConst.toConst? (ι c) = some c
+
+/-- **(proved)** at `K₀ = ℚ`, `ToConstLawful` along `Rat.castHom` is D4's `ToRatLawful`. -/
+theorem toConstLawful_ofQ (K : Type) [Field K] [CharZero K] [ToRat K] :
+    ToConstLawful ℚ K (Rat.castHom K) ↔ ToRatLawful K := by
+  constructor
+  · intro h
+    exact ⟨fun q => h.complete q, fun a q hq => h.sound a q hq⟩
+  · intro h
+    exact ⟨fun a q hq => h.sound a q hq, fun q => h.ratCast q⟩
+
+section Read
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀]
+
+/-- **D6c (v2, M-2). The reader on fractions** (`ToRat (Frac K)`'s body with `ℚ ↦ K₀`): a fraction
+whose numerator and denominator are constants is read through the lower reader `r`. -/
+def fracToConst {K : Type} [Field K] [DecidableEq K] (r : K → Option K₀) (f : Frac K) :
+    Option K₀ :=
+  if f.1.num.natDegree = 0 ∧ f.1.den.natDegree = 0 then r (f.1.num.coeff 0 / f.1.den.coeff 0)
+  else none
+
+/-- **D6c (v2, M-2). `dyn`'s reader on a level** (`lvlToRat` with `ℚ ↦ K₀`). -/
+def lvlToConst [CharZero K₀] : (n : ℕ) → LvlK K₀ n → Option K₀
+  | 0 => fracToConst (K := K₀) some
+  | n + 1 => fracToConst (K := LvlK K₀ n) (lvlToConst n)
+
+/-- **D6c (v2, M-2). `dyn`'s reader instance** on every level over `K₀`. -/
+instance lvlToConstInst [CharZero K₀] (n : ℕ) : ToConst K₀ (LvlK K₀ n) := ⟨lvlToConst n⟩
+
+/-- **(goal, M1; v2 M-2) `dyn`'s reader law:** sound and complete along `LvlK.cst n` at every level
+(the `K₀` form of `lvlToRat_sound`/`lvlToRat_ratCast`). Its consumer is `logStageK_dyn_ok`. -/
+theorem lvlToConst_lawful [CharZero K₀] (n : ℕ) : ToConstLawful K₀ (LvlK K₀ n) (LvlK.cst n) := by
+  sorry
+
+end Read
+
+/-- **(proved; conservativity)** at `K₀ = ℚ`, `dyn`'s level reader is `lvlToRat`. -/
+theorem lvlToConst_ofQ : (n : ℕ) → lvlToConst (K₀ := ℚ) n = lvlToRat n
+  | 0 => rfl
+  | n + 1 => by
+    show fracToConst (lvlToConst n) = _
+    rw [lvlToConst_ofQ n]
+    rfl
+
+section Read2
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀]
+variable {K : Type} [Field K] [DecidableEq K] [ToConst K₀ K]
+
+/-- **D6c.** The monic part of `R ∈ K[z]` read into `K₀[z]` (`readMonic` with `ℚ ↦ K₀`). -/
+def readMonicK (R : Poly K) : Option (Poly K₀) :=
+  let cs := (List.range (R.natDegree + 1)).map fun i =>
+    (ToConst.toConst? (R.coeff i / R.leadingCoeff) : Option K₀)
+  if cs.any Option.isNone then none else
+    some (CompPoly.CPolynomial.ofArray (cs.map fun c => c.getD 0).toArray)
+
+end Read2
+
+/-- **(proved; conservativity)** at `K₀ = ℚ`, `readMonicK` is `readMonic`. -/
+theorem readMonicK_ofQ {K : Type} [Field K] [DecidableEq K] [ToRat K] (R : Poly K) :
+    readMonicK (K₀ := ℚ) R = readMonic R := rfl
+
+/-- **D6c, M-5 (v2: M-2's corrections). The factor producer** of the log part, **all unverified**:
+- `read`: the monic part of a polynomial over `K` read into `K₀[z]`. It is used **twice** today: on
+  the resultant `R` (`logPartB`), and **inside dynamic evaluation**, on a split's monic gcd
+  (`unitTest`, `Run.lean:210`); M1's stage uses `read` at both places.
+- `sqfree`: the squarefree part `Rq` of the read resultant.
+- `roots`: explicit roots in `K₀` of `Rq` (each gives a log term only after its `gcd` is built and
+  the certificate is checked).
+- `factors`: a factorization of **`rest`** (`Rq` with the explicit roots divided out, `restQ`), not
+  of `R` (today: `factorsOf rest (Rs rest)`; a proposed factorization passes `factorWitnessOk`'s
+  `K₀` form or is replaced by `[rest]`). -/
+structure FactorProducer (K₀ : Type) [Field K₀] [DecidableEq K₀] (K : Type) [Field K]
+    [DecidableEq K] where
+  read : Poly K → Option (Poly K₀)
+  sqfree : Poly K₀ → Poly K₀
+  roots : Poly K₀ → List K₀
+  factors : Poly K₀ → List (Poly K₀)
+
+/-- **D6c. The `ℚ` instance is today's path**: `readMonic` (on `R` and in `unitTest`), `sqfreeQ`,
+`fastRationalRoots`, and `logStage`'s factor source `Rs := fun R => [R]`, applied to `rest`. -/
+def FactorProducer.ofQ (K : Type) [Field K] [DecidableEq K] [ToRat K] : FactorProducer ℚ K :=
+  ⟨readMonic, sqfreeQ, Poly.fastRationalRoots, fun rest => [rest]⟩
+
+/-- **D6c, Q4. Over `K₀`: dynamic evaluation only.** No root finder or factorizer over `K₀`: no
+explicit roots, the whole `rest` one root sum (dynamic evaluation splits it on demand, reading each
+split with `read`). The squarefree part is `R / gcd(R, R′)` as for `ℚ`. Its reader is the
+`ToConst K₀ K` instance (on levels: `lvlToConstInst`, law `lvlToConst_lawful`). -/
+def FactorProducer.dyn (K₀ : Type) [Field K₀] [DecidableEq K₀] (K : Type) [Field K]
+    [DecidableEq K] [ToConst K₀ K] : FactorProducer K₀ K :=
+  ⟨readMonicK, fun R => CompPoly.CPolynomial.divR R
+      (CompPoly.CPolynomial.gcdU R (CompPoly.CPolynomial.derivative R)),
+    fun _ => [], fun rest => [rest]⟩
+
+/-! ## D6d. The run over `TowerK K₀` on log towers (`runX`'s recursion, components as parameters) -/
+
+section Run
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀]
+
+/-- **D6d.** A run's answer over `K₀` (`RunResG` with `ℚ ↦ K₀`). -/
+inductive RunResC (K₀ F : Type) [Field K₀] [Field F] where
+  | int (v : F) (logs : List (K₀ × F)) (roots : List (RootSumC K₀ F))
+  | no
+  | internalError
+  | notYetImplemented
+
+/-- **D6d (v2, H-1).** The log stage's answer over `K₀`. **v2:** `ok` carries no remainder: the
+run recomputes it from `f` and the stage's `(v₀, logs, roots)` and checks it (`checkOkK`). -/
+inductive LogResC (K₀ K : Type) [Field K₀] [Field K] [DecidableEq K] where
+  | ok (v₀ : Frac K) (logs : List (K₀ × Frac K)) (roots : List (RootSumC K₀ (Frac K)))
+  | no
+  | err
+
+/-- Today's answers at `K₀ = ℚ`. -/
+def _root_.Risch.Run.RunResG.toC {F : Type} [Field F] [DecidableEq F] : RunResG F → RunResC ℚ F
+  | .int v logs roots => .int v logs (roots.map RootSumC.ofQ)
+  | .no => .no
+  | .internalError => .internalError
+  | .notYetImplemented => .notYetImplemented
+
+/-- Today's stage answer at `K₀ = ℚ` (its remainder `p` dropped: the run recomputes it). -/
+def _root_.Risch.Run.LogRes.toC {K : Type} [Field K] [DecidableEq K] : LogRes K → LogResC ℚ K
+  | .ok v₀ logs roots _ => .ok v₀ logs (roots.map RootSumC.ofQ)
+  | .no => .no
+  | .err => .err
+
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [Differential K]
+
+/-- **D6d (v2, H-1). The remainder** after the stage's `v₀`, logs and root sums (`logRemH` with
+`ℚ ↦ K₀`, coefficients through `ι`), computed by the run from `f`. -/
+def remK (ι : K₀ →+* K) (η₀ : K) (f v₀ : Frac K) (logs : List (K₀ × Frac K))
+    (roots : List (RootSumC K₀ (Frac K))) : Frac K :=
+  letI : Differential (Frac K) := ⟨Frac.derivation (CompPoly.CPolynomial.C η₀)⟩
+  f - v₀′ - (logs.map fun cu => Frac.C (ι cu.1) * (cu.2′ / cu.2)).sum -
+    (roots.map (contribK (Frac.C.comp ι))).sum
+
+/-- **D6d (v2, H-1). The run's check of a stage's `ok`** (`logStageTailH`'s checks): every root sum
+passes `rootOkC`, and the recomputed remainder is a polynomial `p` in `t` (`ippEntryX`), which the
+run then uses. A stage's `ok` is **checked by the run, not trusted**: `f = Dv₀ + Σ ι(cᵢ)·Duᵢ/uᵢ +
+Σ contributions + p` holds by construction, so `f` is elementary iff `p` is, whatever the stage. -/
+def checkOkK (ι : K₀ →+* K) (η₀ : K) (f v₀ : Frac K) (logs : List (K₀ × Frac K))
+    (roots : List (RootSumC K₀ (Frac K))) : Option (Poly K) :=
+  letI : Differential (Frac K) := ⟨Frac.derivation (CompPoly.CPolynomial.C η₀)⟩
+  if roots.all (rootOkC (Frac.C.comp ι)) then ippEntryX (remK ι η₀ f v₀ logs roots).1 else none
+
+/-- **D6d (v2, H-1). One log level** `K(t)`, `Dt = η₀` (`stepRunG` with `ℚ ↦ K₀`): the stage's
+answer, **checked** (`checkOkK`; a failed check is an internal error, never a `no`), the IPP loop
+with `LI` on the recomputed `p`, then `down` on the degree-0 remainder. -/
+def stepRunK (ι : K₀ →+* K) (stage : LogResC K₀ K) (η₀ : K) (f : Frac K) (LI : K → LIAnswer K)
+    (down : K → RunResC K₀ K) : RunResC K₀ (Frac K) :=
+  match stage with
+  | .no => .no
+  | .err => .internalError
+  | .ok v₀ logs roots =>
+    match checkOkK ι η₀ f v₀ logs roots with
+    | none => .internalError
+    | some p =>
+    match ippLoop η₀ LI (p.natDegree + 1) p 0 with
+    | .no => .no
+    | .err => .internalError
+    | .done a₀ acc =>
+      match down a₀ with
+      | .int v' logs' roots' =>
+        .int (v₀ + acc + Frac.C v') (logs ++ logs'.map fun cu => (cu.1, Frac.C cu.2))
+          (roots ++ roots'.map (RootSumC.map Frac.C))
+      | .no => .no
+      | .internalError => .internalError
+      | .notYetImplemented => .notYetImplemented
+
+/-- **(proved; v2)** at `K₀ = ℚ`, the run's check of a stage's `ok` is `logStageTailH`'s. -/
+theorem checkOkK_ofQ (η₀ : K) (f v₀ : Frac K) (logs : List (ℚ × Frac K))
+    (roots : List (RootSumG (Frac K))) :
+    letI : Differential (Frac K) := ⟨Frac.derivation (CompPoly.CPolynomial.C η₀)⟩
+    checkOkK (Rat.castHom K) η₀ f v₀ logs (roots.map RootSumC.ofQ) =
+      if roots.all rootOkG then ippEntryX (logRemH η₀ f v₀ logs roots).1 else none := by
+  letI : Differential (Frac K) := ⟨Frac.derivation (CompPoly.CPolynomial.C η₀)⟩
+  have hι : (Frac.C : K →+* Frac K).comp (Rat.castHom K) = Rat.castHom (Frac K) :=
+    Subsingleton.elim _ _
+  have hl : ∀ q : ℚ, (Frac.C : K →+* Frac K) (Rat.castHom K q) = (q : Frac K) := by
+    intro q; rw [← RingHom.comp_apply, hι]; rfl
+  unfold checkOkK remK logRemH
+  simp only [List.all_map, Function.comp_def, hι, rootOkC_ofQ, List.map_map, contribK_ofQ, hl]
+
+variable [ToRat K] [FastResultant K]
+
+/-- **(proved; conservativity)** at `K₀ = ℚ`, `stepRunK` on today's stage is `stepRunG`: today's
+`ok` always passes the run's check, with today's remainder (`logStage_ok_cond`). -/
+theorem stepRunK_ofQ (η₀ : K) (LI : K → LIAnswer K) (down : K → RunResG K) (f : Frac K) :
+    stepRunK (Rat.castHom K) (logStage η₀ f).toC η₀ f LI (fun a => (down a).toC) =
+      (stepRunG η₀ LI down f).toC := by
+  unfold stepRunG
+  cases h : logStage η₀ f with
+  | no => rfl
+  | err => rfl
+  | ok v₀ logs roots p =>
+    letI : Differential (Frac K) := ⟨Frac.derivation (CompPoly.CPolynomial.C η₀)⟩
+    obtain ⟨hr, hp⟩ := logStage_ok_cond η₀ f h
+    have hck : checkOkK (Rat.castHom K) η₀ f v₀ logs (roots.map RootSumC.ofQ) = some p := by
+      rw [checkOkK_ofQ]
+      have : roots.all rootOkG = true := List.all_eq_true.mpr hr
+      simp only [this, ↓reduceIte]
+      exact hp
+    simp only [LogRes.toC, stepRunK, hck]
+    cases ippLoop η₀ LI (p.natDegree + 1) p 0 with
+    | no => rfl
+    | err => rfl
+    | done a₀ acc =>
+      simp only
+      cases down a₀ with
+      | int v' logs' roots' =>
+        simp only [RunResG.toC, List.map_append, List.map_map]
+        rfl
+      | no => rfl
+      | internalError => rfl
+      | notYetImplemented => rfl
+
+end Run
+
+section Tower
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀]
+
+/-- **D6d. The run's parameters** (the per-level components; the tower check is `rischK₀`'s). -/
+structure RunParamsK (K₀ : Type) [Field K₀] [DecidableEq K₀] [CharZero K₀] where
+  /-- the base level's log stage (`Dx = 1`, `D = 0` on `K₀`) -/
+  stage0 : Frac K₀ → LogResC K₀ K₀
+  /-- the log stage at `T.snoc (log u)`, `Dt = Du/u` (M1: `logStageK` with a `FactorProducer`) -/
+  stage : {n : ℕ} → (T : TowerK K₀ n) → (u : LvlK K₀ n) → LvlK K₀ (n + 1) →
+    LogResC K₀ (LvlK K₀ n)
+  /-- limited integration on level `T` (M2: `limitedIntegrateX` re-typed) -/
+  LI : {n : ℕ} → (T : TowerK K₀ n) → LvlK K₀ n → LvlK K₀ n → LIAnswer (LvlK K₀ n)
+
+/-- `∫ p dx` for `p ∈ K₀[x]` (`polyIntQ` with `ℚ ↦ K₀`). -/
+def polyIntK (p : Poly K₀) : Poly K₀ :=
+  CompPoly.CPolynomial.ofArray ((List.range (p.natDegree + 2)).map fun i =>
+    if i = 0 then 0 else p.coeff (i - 1) / i).toArray
+
+/-- **D6d (v2, H-1). The base level** over `K₀` (`baseRun`): the stage, its `ok` checked as at a
+log level (`checkOkK`, `Dx = 1`, `D = 0` on `K₀`), the recomputed polynomial part integrated. -/
+def baseRunK (stage0 : Frac K₀ → LogResC K₀ K₀) (f : Frac K₀) : RunResC K₀ (Frac K₀) :=
+  letI : Differential K₀ := ⟨0⟩
+  match stage0 f with
+  | .ok v₀ logs roots =>
+    match checkOkK (RingHom.id K₀) 1 f v₀ logs roots with
+    | some p => .int (v₀ + Frac.mk (RatFn.ofPoly (polyIntK p))) logs roots
+    | none => .internalError
+  | .no => .internalError
+  | .err => .internalError
+
+/-- **D6d. The run on a tower over `K₀`** (`runX`'s recursion; an exp step is S2b). -/
+def runXK (P : RunParamsK K₀) : {n : ℕ} → (T : TowerK K₀ n) → LvlK K₀ n → RunResC K₀ (LvlK K₀ n)
+  | 0, .base, f => baseRunK P.stage0 f
+  | _, .snoc T (.log u _), f =>
+    letI : Differential (LvlK K₀ _) := ⟨T.D⟩
+    stepRunK (LvlK.cst _) (P.stage T u f) (T.D u / u) f (fun lc => P.LI T lc (T.D u / u))
+      (runXK P T)
+  | _, .snoc _ (.exp _), _ => .notYetImplemented
+
+/-- **D6d. The `ℚ` parameters are today's code:** `logStage` (factor source `[rest]`, i.e.
+`FactorProducer.ofQ`'s) and `limitedIntegrateX`. Through `logStageK`: `ofFP_ofQ`. -/
+def RunParamsK.ofQ : RunParamsK ℚ where
+  stage0 f := letI : Differential ℚ := ⟨0⟩; (logStage (1 : ℚ) f).toC
+  stage T u f := letI : Differential (Lvl _) := ⟨T.D⟩; (logStage (T.D u / u) f).toC
+  LI T lc w := limitedIntegrateX T lc w
+
+theorem polyIntK_ofQ (p : Poly ℚ) : polyIntK p = polyIntQ p := rfl
+
+theorem cst_eq_castHom' (n : ℕ) : (LvlK.cst n : ℚ →+* Lvl n) = Rat.castHom (Lvl n) :=
+  Subsingleton.elim _ _
+
+/-- **(proved; conservativity at the base, v2)** today's base stage passes the run's check. -/
+theorem baseRunK_ofQ (f : Frac ℚ) : baseRunK RunParamsK.ofQ.stage0 f = (baseRun f).toC := by
+  letI : Differential ℚ := ⟨0⟩
+  letI : Differential (Frac ℚ) := ⟨Frac.derivation (CompPoly.CPolynomial.C (1 : ℚ))⟩
+  unfold baseRunK baseRun
+  simp only [RunParamsK.ofQ]
+  have hid : RingHom.id ℚ = Rat.castHom ℚ := Subsingleton.elim _ _
+  cases h : logStage (1 : ℚ) f with
+  | no => rfl
+  | err => rfl
+  | ok v₀ logs roots p =>
+    obtain ⟨hr, hp⟩ := logStage_ok_cond (1 : ℚ) f h
+    have hck : checkOkK (RingHom.id ℚ) 1 f v₀ logs (roots.map RootSumC.ofQ) = some p := by
+      rw [hid, checkOkK_ofQ]
+      have : roots.all rootOkG = true := List.all_eq_true.mpr hr
+      simp only [this, ↓reduceIte]
+      exact hp
+    simp only [LogRes.toC, hck, RunResG.toC]
+    rfl
+
+/-- **(proved; conservativity of the recursion)** with today's parameters, `runXK` is `runX`. -/
+theorem runXK_ofQ : {n : ℕ} → (T : Tower n) → (f : Lvl n) →
+    runXK RunParamsK.ofQ T f = (runX T f).toC
+  | 0, .base, f => baseRunK_ofQ f
+  | _, .snoc T (.log u hu), f => by
+    letI : Differential (Lvl _) := ⟨T.D⟩
+    show stepRunK _ _ _ _ _ (runXK RunParamsK.ofQ T) = _
+    have ih : runXK RunParamsK.ofQ T = fun a => (runX T a).toC := funext (runXK_ofQ T)
+    rw [ih, cst_eq_castHom']
+    exact stepRunK_ofQ (T.D u / u) (fun lc => limitedIntegrateX T lc (T.D u / u)) (runX T) f
+  | _, .snoc _ (.exp _), _ => rfl
+
+end Tower
+
+/-! ## D6c/D6d (v2, M-2): M1's stage signature, and the parameters built from a factor producer -/
+
+section Stage
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀]
+
+/-- **D6c (v2, M-2): M1's log stage over `K₀`, signature fixed now; body M1's** (Hermite, the
+residue exit, the log part with the factor producer `fp`, the IPP entry). `ι` embeds the constants.
+Its `ok` needs no obligation (the run checks it, H-1). -/
+def logStageK {K : Type} [Field K] [DecidableEq K] [CharZero K] [Differential K] (ι : K₀ →+* K)
+    (fp : FactorProducer K₀ K) (η₀ : K) (f : Frac K) : LogResC K₀ K :=
+  sorry
+
+/-- **(goal, M1; v2 M-2) The stage with today's producer is today's stage** (M-5's conservativity,
+in Lean): `logStageK` at `ℚ` with `FactorProducer.ofQ` is `logStage`, its remainder dropped (the
+run recomputes it, `checkOkK_ofQ`). Cited by the failure-site row "the factor producer at `ℚ` is
+not today's path". -/
+theorem logStageK_ofQ {K : Type} [Field K] [DecidableEq K] [CharZero K] [Differential K] [ToRat K]
+    [FastResultant K] (η₀ : K) (f : Frac K) :
+    logStageK (Rat.castHom K) (FactorProducer.ofQ K) η₀ f = (logStage η₀ f).toC := by
+  sorry
+
+/-- **D6d (v2, M-2). The parameters from a factor producer per level** and a limited integration:
+`logStageK` at every level (`ι := LvlK.cst n`; at the base `ι := id`, `Dx = 1`). -/
+def RunParamsK.ofFP (fp0 : FactorProducer K₀ K₀) (fp : (n : ℕ) → FactorProducer K₀ (LvlK K₀ n))
+    (LI : {n : ℕ} → (T : TowerK K₀ n) → LvlK K₀ n → LvlK K₀ n → LIAnswer (LvlK K₀ n)) :
+    RunParamsK K₀ where
+  stage0 f := letI : Differential K₀ := ⟨0⟩; logStageK (RingHom.id K₀) fp0 1 f
+  stage T u f := letI : Differential (LvlK K₀ _) := ⟨T.D⟩; logStageK (LvlK.cst _) (fp _) (T.D u / u) f
+  LI := LI
+
+/-- **(proved from `logStageK_ofQ`; v2 M-2)** today's parameters are `ofFP` with today's producer:
+the factor producer is connected to the stage, and `RunParamsK.ofQ` goes through it. -/
+theorem RunParamsK.ofFP_ofQ :
+    RunParamsK.ofFP (FactorProducer.ofQ ℚ) (fun n => FactorProducer.ofQ (Lvl n))
+      (fun T lc w => limitedIntegrateX T lc w) = RunParamsK.ofQ := by
+  unfold RunParamsK.ofFP RunParamsK.ofQ
+  congr 1
+  · funext f
+    letI : Differential ℚ := ⟨0⟩
+    rw [show RingHom.id ℚ = Rat.castHom ℚ from Subsingleton.elim _ _]
+    exact logStageK_ofQ (1 : ℚ) f
+  · funext n T u f
+    letI : Differential (Lvl n) := ⟨T.D⟩
+    show logStageK (LvlK.cst n) (FactorProducer.ofQ (Lvl n)) (T.D u / u) f = _
+    rw [cst_eq_castHom']
+    exact logStageK_ofQ (T.D u / u) f
+
+/-- **(goal, M1; v2 L-2: the reader's consumer) `dyn`'s stage never errs** on a regular log level
+over `K₀`, its `ok` passes the run's check, **and its logs have nonzero coefficients and arguments**
+(v3, re-review L-1: `Total.stage_ok`'s exact shape), given `dyn`'s reader law (`lvlToConst_lawful`,
+the hypothesis `hlaw`): the stage component of `Total` for `ofFP` with `FactorProducer.dyn`
+(`RunParamsK.ofFP_dyn_total`, proved from it). -/
+theorem logStageK_dyn_ok (hlaw : ∀ n, ToConstLawful K₀ (LvlK K₀ n) (LvlK.cst n)) {n : ℕ}
+    (T : TowerK K₀ n) (u : LvlK K₀ n) (hu : u ≠ 0) (f : LvlK K₀ (n + 1))
+    (hT : (T.snoc (.log u hu)).IsLogTower) (hreg : IsRegularTowerK (T.snoc (.log u hu))) :
+    letI : Differential (LvlK K₀ n) := ⟨T.D⟩
+    logStageK (LvlK.cst n) (FactorProducer.dyn K₀ (LvlK K₀ n)) (T.D u / u) f = .no ∨
+      ∃ v₀ logs roots p, logStageK (LvlK.cst n) (FactorProducer.dyn K₀ (LvlK K₀ n)) (T.D u / u) f =
+        .ok v₀ logs roots ∧ checkOkK (LvlK.cst n) (T.D u / u) f v₀ logs roots = some p ∧
+        ∀ cu ∈ logs, cu.1 ≠ 0 ∧ cu.2 ≠ 0 := by
+  sorry
+
+/-- **D6c (v3, re-review L-1). `K₀`'s reader of itself** (`some`), for the base stage's producer.
+Not an instance: at `K₀ = ℚ` it would overlap `ToRat ℚ`'s `ToConst ℚ ℚ`. -/
+def selfConst (K₀ : Type) : ToConst K₀ K₀ := ⟨some⟩
+
+/-- **(proved)** `selfConst` is lawful along `id`. -/
+theorem selfConst_lawful : @ToConstLawful K₀ K₀ _ _ (selfConst K₀) (RingHom.id K₀) :=
+  @ToConstLawful.mk K₀ K₀ _ _ (selfConst K₀) (RingHom.id K₀)
+    (fun a c h => Option.some.inj h) (fun _ => rfl)
+
+/-- **D6c (v3, re-review L-1). The base stage's producer over `K₀`:** `dyn` reading `K₀` by
+`selfConst`. -/
+def FactorProducer.dyn0 (K₀ : Type) [Field K₀] [DecidableEq K₀] : FactorProducer K₀ K₀ :=
+  @FactorProducer.dyn K₀ _ _ K₀ _ _ (selfConst K₀)
+
+/-- **(goal, M1; v3, re-review L-1: the base counterpart of `logStageK_dyn_ok`)** `dyn0`'s base stage
+(`Dx = 1`, `D = 0` on `K₀`) never answers `no` or errs, its `ok` passes the run's check, and its logs
+are nonzero: `Total.stage0_ok`'s exact shape for `ofFP` with `FactorProducer.dyn0`. -/
+theorem logStageK0_dyn_ok (f : Frac K₀) :
+    letI : Differential K₀ := ⟨0⟩
+    ∃ v₀ logs roots p, logStageK (RingHom.id K₀) (FactorProducer.dyn0 K₀) 1 f = .ok v₀ logs roots ∧
+      checkOkK (RingHom.id K₀) 1 f v₀ logs roots = some p ∧ ∀ cu ∈ logs, cu.1 ≠ 0 ∧ cu.2 ≠ 0 := by
+  sorry
+
+end Stage
+
+/-! ## D6e. Realizations over `K₀`, the answer, its meaning, and `rischK₀` -/
+
+section Real
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀]
+
+/-- **D6e. A realization of `T` over `K₀`** (`Realization` with the constant map extending an
+embedding `κ : K₀ → C`): `ρ` sends `K₀`'s constants to `C` through `κ`. At `K₀ = ℚ` every
+`Realization` is one (`κ := Rat.castHom C`; `Realization.toK`). -/
+structure RealizationK {n : ℕ} (T : TowerK K₀ n) (C L : Type u) [Field C] [Field L]
+    [Differential L] [Algebra C L] where
+  ρ : LvlK K₀ n →+* L
+  κ : K₀ →+* C
+  cst : ∀ c : K₀, ρ (LvlK.cst n c) = algebraMap C L (κ c)
+  deriv : ∀ a, ρ (T.D a) = (ρ a)′
+  const : ∀ c : C, (algebraMap C L c)′ = 0
+  constants : ∀ y : L, y′ = 0 → y ∈ (algebraMap C L).range
+  gen : IntermediateField.adjoin C (Set.range ρ) = ⊤
+
+/-- **(proved)** every realization of a `ℚ`-tower is a realization over `K₀ = ℚ`. -/
+def _root_.Risch.Realization.toK {n : ℕ} {T : Tower n} {C L : Type u} [Field C] [CharZero C]
+    [Field L] [Differential L] [Algebra C L] (R : Realization T C L) : RealizationK T C L where
+  ρ := R.ρ
+  κ := Rat.castHom C
+  cst c := by
+    rw [cst_eq_cast, map_ratCast, Rat.coe_castHom, map_ratCast]
+  deriv := R.deriv
+  const := R.const
+  constants := R.constants
+  gen := R.gen
+
+/-- **D6e. The answer over `K₀`** (`RischResult` with D6b's certificate and Tc1's relation). -/
+inductive RischResultK {n : ℕ} (T : TowerK K₀ n) (f : LvlK K₀ n) where
+  | integral (c : TowerIntegralCertK T f) (h : checkTowerIntegralK T f c = true)
+  | notElementary
+  | unknown
+  | invalidTower (w : TowerRelationK T)
+
+/-- **D6e. What an answer means** in a realization over `K₀` (`RischResult.Holds`). -/
+def RischResultK.Holds {n : ℕ} {T : TowerK K₀ n} {f : LvlK K₀ n} {C L : Type u} [Field C] [Field L]
+    [Differential L] [Algebra C L] (ρ : RealizationK T C L) : RischResultK T f → Prop
+  | .integral _ _ => HasElementaryIntegral L (ρ.ρ f)
+  | .notElementary => ¬ HasElementaryIntegralAnyConstants L (ρ.ρ f)
+  | .invalidTower _ => ¬ IsRegularTowerK T
+  | .unknown => True
+
+/-- **D6e. `rischK₀`:** a tower check (`checkTowerK` over `ConstSpan`, M2b), then `runXK`, its
+`int` certificate checked (`rischB` with `checkTowerIntegralK`). -/
+def rischK₀ (P : RunParamsK K₀) (check : {n : ℕ} → (T : TowerK K₀ n) → TowerCheckK T) {n : ℕ}
+    (T : TowerK K₀ n) (f : LvlK K₀ n) : RischResultK T f :=
+  match check T with
+  | .relation w => .invalidTower w
+  | .failed => .unknown
+  | .regular =>
+    match runXK P T f with
+    | .int v logs roots =>
+      if h : checkTowerIntegralK T f ⟨v, logs, roots⟩ = true then .integral ⟨v, logs, roots⟩ h
+      else .unknown
+    | .no => .notElementary
+    | _ => .unknown
+
+end Real
+
+/-! ## L-1 (v2): today's tower check and relation over `K₀ = ℚ` -/
+
+/-- **(v2, L-1)** a `ℚ` relation is one over `K₀ = ℚ` (`cst_eq_cast`). -/
+def _root_.Risch.TowerRelation.toK {n : ℕ} {T : Tower n} (w : TowerRelation T) :
+    TowerRelationK T :=
+  ⟨w.a, w.deriv_eq, fun c h => w.not_rat c (by rw [h, cst_eq_cast])⟩
+
+/-- **(v2, L-1)** today's tower check's answer over `K₀ = ℚ`. -/
+def _root_.Risch.TowerCheck.toK {n : ℕ} {T : Tower n} : TowerCheck T → TowerCheckK T
+  | .regular => .regular
+  | .relation w => .relation w.toK
+  | .failed => .failed
+
+/-- **(v2, L-1)** today's tower check as `rischK₀`'s check at `ℚ`. -/
+def checkQ {n : ℕ} (T : Tower n) : TowerCheckK T := (checkTower T).toK
+
+/-- **(proved; item 10, non-vacuity)** S10 quantifies over realizations over `K₀`: at `K₀ = ℚ` every
+regular tower has one (`exists_realization` through `Realization.toK`). Over other `K₀`:
+`exists_realizationK` (goal, M2). -/
+theorem realizationK_nonempty_ofQ {n : ℕ} (T : Tower n) (hT : IsRegularTower T) (C : Type)
+    [Field C] [IsAlgClosed C] [CharZero C] :
+    ∃ (L : Type) (_ : Field L) (_ : Differential L) (_ : Algebra C L),
+      Nonempty (RealizationK T C L) := by
+  obtain ⟨L, _, _, _, ⟨R⟩⟩ := exists_realization T hT C
+  exact ⟨L, inferInstance, inferInstance, inferInstance, ⟨R.toK⟩⟩
+
+/-- **(goal, M2; v2 M-4) Non-vacuity over `K₀`:** every regular tower over `K₀` has a realization
+over any algebraically closed `C` of characteristic `0` **with an embedding `κ : K₀ →+* C`**, and
+the realization's constant map is that `κ` (`exists_realization` with `ℚ ↦ K₀`). -/
+theorem exists_realizationK {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] {n : ℕ}
+    (T : TowerK K₀ n) (hT : IsRegularTowerK T) (C : Type u) [Field C] [IsAlgClosed C] [CharZero C]
+    (κ : K₀ →+* C) :
+    ∃ (L : Type u) (_ : Field L) (_ : Differential L) (_ : Algebra C L) (ρ : RealizationK T C L),
+      ρ.κ = κ := by
+  sorry
+
+/-- **(proved from S7 and `exists_realizationK`; v2 M-4)** over `QT k`, a realization exists over
+any `C` with `k + 1` algebraically independent elements (transcendence degree `≥ k + 1`). Over
+`C = ℚ̄` there is none (no `QT k →+* ℚ̄`: S8's `evalQT_none`), and S10 over `QT k` is vacuous there,
+correctly. -/
+theorem exists_realizationK_QT (k : ℕ) {n : ℕ} (T : TowerK (QT k) n) (hT : IsRegularTowerK T)
+    (C : Type) [Field C] [IsAlgClosed C] [CharZero C] (γ : Fin (k + 1) → C)
+    (hγ : AlgebraicIndependent ℚ γ) :
+    ∃ (L : Type) (_ : Field L) (_ : Differential L) (_ : Algebra C L),
+      Nonempty (RealizationK T C L) := by
+  obtain ⟨κ, -⟩ := evalQT_exists k γ hγ
+  obtain ⟨L, i1, i2, i3, ρ, -⟩ := exists_realizationK T hT C κ
+  exact ⟨L, i1, i2, i3, ⟨ρ⟩⟩
+
+/-! ## S9–S11, restricted to log towers (goals; M1, M2, M4) -/
+
+section Statements
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀]
+
+/-- **S9a (goal, M1).** The certificate over `K₀` is sound in every realization over `K₀`: a
+checked certificate is an elementary integral (S14′ over `K₀`; `checkTowerIntegral_sound_gen` with
+`rootOkC`/`contribK` and `κ`-coefficients). No regularity, no log-tower hypothesis. -/
+theorem integralK_holds {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L]
+    [Differential L] [Algebra C L] {n : ℕ} {T : TowerK K₀ n} {f : LvlK K₀ n}
+    (c : TowerIntegralCertK T f) (h : checkTowerIntegralK T f c = true) (ρ : RealizationK T C L) :
+    HasElementaryIntegral L (ρ.ρ f) := by
+  sorry
+
+/-- **The component obligations** M1 and M2 discharge for `P` (concrete propositions). **v2 (H-2):**
+every field quantifies over **all** `C L : Type u` (as `runX_no` quantifies over `C`), so a level's
+field is not vacuous below the top. **v2 (H-1):** no obligation on a stage's `ok` (the run checks
+it). On a regular log tower over `K₀`, a stage's `.no` and `LI`'s `.no` are true in every
+realization, and the tower check's answers are correct. -/
+structure RunParamsK.Sound (P : RunParamsK K₀)
+    (check : {n : ℕ} → (T : TowerK K₀ n) → TowerCheckK T) : Prop where
+  stage_no : ∀ {n} (T : TowerK K₀ n) (u : LvlK K₀ n) (hu : u ≠ 0) (f : LvlK K₀ (n + 1)),
+    (T.snoc (.log u hu)).IsLogTower → IsRegularTowerK (T.snoc (.log u hu)) →
+    P.stage T u f = .no → ∀ (C L : Type u) [Field C] [IsAlgClosed C] [CharZero C] [Field L]
+      [Differential L] [Algebra C L] (ρ : RealizationK (T.snoc (.log u hu)) C L),
+      ¬ HasElementaryIntegralAnyConstants L (ρ.ρ f)
+  LI_no : ∀ {n} (T : TowerK K₀ n) (lc w : LvlK K₀ n), T.IsLogTower → IsRegularTowerK T →
+    P.LI T lc w = .no → ∀ (C L : Type u) [Field C] [IsAlgClosed C] [CharZero C] [Field L]
+      [Differential L] [Algebra C L] (ρ : RealizationK T C L),
+      ¬ ∃ b c : L, c′ = 0 ∧ ρ.ρ lc = b′ + c * ρ.ρ w
+  check_relation : ∀ {n} (T : TowerK K₀ n) (w : TowerRelationK T), check T = .relation w →
+    ¬ IsRegularTowerK T
+  check_regular : ∀ {n} (T : TowerK K₀ n), check T = .regular → IsRegularTowerK T
+
+/-- **S10a (goal, M2). Soundness over `K₀`, log towers:** every answer of `rischK₀` holds in every
+realization over `K₀`, given the components' obligations (as `rischW_sound` from the stage specs). -/
+theorem rischK₀_sound (P : RunParamsK K₀) (check : {n : ℕ} → (T : TowerK K₀ n) → TowerCheckK T)
+    (hP : RunParamsK.Sound.{u} P check) {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C]
+    [Field L] [Differential L] [Algebra C L] {n : ℕ} (T : TowerK K₀ n) (hT : T.IsLogTower)
+    (f : LvlK K₀ n) (ρ : RealizationK T C L) : (rischK₀ P check T f).Holds ρ := by
+  sorry
+
+/-- **The totality obligations, per component (v2, M-1)**, M1 and M2 discharge for `P` on regular
+log towers (P10's totality, decomposed):
+- `stage_ok`: the stage never errs, and its `ok` passes the run's check (`checkOkK`), with nonzero
+  log coefficients and arguments (M1);
+- `stage0_ok`: the base stage never answers `no` or errs, and its `ok` passes the check (M1);
+- `LI_ne_fail`: `LI` never fails on a log level's questions (M2);
+- `LI_sol_ok` (**v3, re-review L-2**, replacing v2's `ipp_fuel`): each `sol b c` of `LI` on a
+  polynomial's leading coefficient passes the IPP check `ippCheckX` (M2). That the fixed loop, with
+  its fuel `deg p + 1`, then never errs is a proved consequence (`Total.ippLoop_ne_err`, from
+  `ippLoop_ne_err_chk`: each checked step lowers the degree);
+- `check_ne_failed`: the tower check never fails (M2b).
+The base part's polynomial integration is fixed code, not a parameter: `polyIntK_deriv` (goal).
+`run_int_or_no` is proved from `run_int_or_no_of` (goal, M2) and `Total.ippLoop_ne_err`, and S10b
+from `run_int_or_no` (proved). -/
+structure RunParamsK.Total (P : RunParamsK K₀)
+    (check : {n : ℕ} → (T : TowerK K₀ n) → TowerCheckK T) : Prop where
+  stage_ok : ∀ {n} (T : TowerK K₀ n) (u : LvlK K₀ n) (hu : u ≠ 0) (f : LvlK K₀ (n + 1)),
+    (T.snoc (.log u hu)).IsLogTower → IsRegularTowerK (T.snoc (.log u hu)) →
+    P.stage T u f = .no ∨ ∃ v₀ logs roots p, P.stage T u f = .ok v₀ logs roots ∧
+      (letI : Differential (LvlK K₀ n) := ⟨T.D⟩;
+        checkOkK (LvlK.cst n) (T.D u / u) f v₀ logs roots) = some p ∧
+      ∀ cu ∈ logs, cu.1 ≠ 0 ∧ cu.2 ≠ 0
+  stage0_ok : ∀ f : Frac K₀, ∃ v₀ logs roots p, P.stage0 f = .ok v₀ logs roots ∧
+    (letI : Differential K₀ := ⟨0⟩; checkOkK (RingHom.id K₀) 1 f v₀ logs roots) = some p ∧
+    ∀ cu ∈ logs, cu.1 ≠ 0 ∧ cu.2 ≠ 0
+  LI_ne_fail : ∀ {n} (T : TowerK K₀ n) (u : LvlK K₀ n) (hu : u ≠ 0) (lc : LvlK K₀ n),
+    (T.snoc (.log u hu)).IsLogTower → IsRegularTowerK (T.snoc (.log u hu)) →
+    P.LI T lc (T.D u / u) ≠ .fail
+  LI_sol_ok : ∀ {n} (T : TowerK K₀ n) (u : LvlK K₀ n) (hu : u ≠ 0) (p : Poly (LvlK K₀ n))
+    (b c : LvlK K₀ n), (T.snoc (.log u hu)).IsLogTower → IsRegularTowerK (T.snoc (.log u hu)) →
+    P.LI T p.leadingCoeff (T.D u / u) = .sol b c →
+    (letI : Differential (LvlK K₀ n) := ⟨T.D⟩; ippCheckX (T.D u / u) p b c) = true
+  check_ne_failed : ∀ {n} (T : TowerK K₀ n), check T ≠ .failed
+
+/-- **(goal, M2; v2 M-1: the base part)** the base's polynomial part is integrated: `D(∫p) = p`
+over `K₀(x)` (`Dx = 1`). -/
+theorem polyIntK_deriv (p : Poly K₀) :
+    (TowerK.base : TowerK K₀ 0).D (Frac.mk (RatFn.ofPoly (polyIntK p))) =
+      Frac.mk (RatFn.ofPoly p) := by
+  sorry
+
+/-- **(proved; v3, re-review L-2)** the IPP loop never errs for an `LI` that never fails and whose
+`sol` answers pass `ippCheckX` (`ippLoop_ne_err_of` with the check as hypothesis): each checked
+step lowers the degree (`ippNextX_natDegree_lt`), so the fuel `deg p + 1` suffices. -/
+theorem ippLoop_ne_err_chk {K : Type} [Field K] [DecidableEq K] [CharZero K] [Differential K]
+    (η₀ : K) (LI : K → LIAnswer K) (hLI : ∀ a, LI a ≠ .fail)
+    (hchk : ∀ (p : Poly K) (b c : K), LI p.leadingCoeff = .sol b c → ippCheckX η₀ p b c = true) :
+    ∀ (fuel : ℕ) (p : Poly K) (acc : Frac K), p.natDegree < fuel → ippLoop η₀ LI fuel p acc ≠ .err
+  | 0, p, _, h => absurd h (Nat.not_lt_zero _)
+  | fuel + 1, p, acc, h => by
+    unfold ippLoop
+    split_ifs with h0
+    · exact fun e => by cases e
+    · cases hl : LI p.leadingCoeff with
+      | fail => exact absurd hl (hLI _)
+      | no => simp [ippFromLI]
+      | sol b c =>
+        have hc := hchk p b c hl
+        have hc' := hc
+        simp only [ippCheckX, Bool.and_eq_true, decide_eq_true_eq] at hc'
+        simp only [ippFromLI, hc, ite_true]
+        refine ippLoop_ne_err_chk η₀ LI hLI hchk fuel _ _ ?_
+        have := ippNextX_natDegree_lt η₀ p b c (Nat.pos_of_ne_zero h0) hc'.2 hc'.1
+        omega
+
+/-- **(proved; v3, re-review L-2) The loop's never-err, a consequence of `Total`:** on a regular
+log level, the IPP loop with fuel `deg p + 1` never errs (`LI_ne_fail`, `LI_sol_ok`). -/
+theorem RunParamsK.Total.ippLoop_ne_err {P : RunParamsK K₀}
+    {check : {n : ℕ} → (T : TowerK K₀ n) → TowerCheckK T} (hP : P.Total check) {n : ℕ}
+    (T : TowerK K₀ n) (u : LvlK K₀ n) (hu : u ≠ 0) (p : Poly (LvlK K₀ n))
+    (hT : (T.snoc (.log u hu)).IsLogTower) (hreg : IsRegularTowerK (T.snoc (.log u hu))) :
+    (letI : Differential (LvlK K₀ n) := ⟨T.D⟩;
+      ippLoop (T.D u / u) (fun lc => P.LI T lc (T.D u / u)) (p.natDegree + 1) p 0) ≠ .err := by
+  letI : Differential (LvlK K₀ n) := ⟨T.D⟩
+  exact ippLoop_ne_err_chk _ _ (fun a => hP.LI_ne_fail T u hu a hT hreg)
+    (fun q b c h => hP.LI_sol_ok T u hu q b c hT hreg h) _ _ _ (Nat.lt_succ_self _)
+
+/-- **(goal, M2; v3, re-review L-2) The run's totality from the components and the loop's
+never-err** (the hypothesis `hipp`, discharged by `Total.ippLoop_ne_err` in `run_int_or_no`): on a
+regular log tower, `runXK` answers a checked `int` or `no`. -/
+theorem RunParamsK.Total.run_int_or_no_of {P : RunParamsK K₀}
+    {check : {n : ℕ} → (T : TowerK K₀ n) → TowerCheckK T} (hP : P.Total check)
+    (hipp : ∀ {n} (T : TowerK K₀ n) (u : LvlK K₀ n) (hu : u ≠ 0) (p : Poly (LvlK K₀ n)),
+      (T.snoc (.log u hu)).IsLogTower → IsRegularTowerK (T.snoc (.log u hu)) →
+      (letI : Differential (LvlK K₀ n) := ⟨T.D⟩;
+        ippLoop (T.D u / u) (fun lc => P.LI T lc (T.D u / u)) (p.natDegree + 1) p 0) ≠ .err)
+    {n : ℕ} (T : TowerK K₀ n) (f : LvlK K₀ n) (hT : T.IsLogTower) (hreg : IsRegularTowerK T) :
+    (∃ v logs roots, runXK P T f = .int v logs roots ∧
+      checkTowerIntegralK T f ⟨v, logs, roots⟩ = true) ∨ runXK P T f = .no := by
+  sorry
+
+/-- **(proved from `run_int_or_no_of` and `Total.ippLoop_ne_err`; v2 M-1, v3 L-2) The run's
+totality from the components:** on a regular log tower, `runXK` answers a checked `int` or `no`. -/
+theorem RunParamsK.Total.run_int_or_no {P : RunParamsK K₀}
+    {check : {n : ℕ} → (T : TowerK K₀ n) → TowerCheckK T} (hP : P.Total check) {n : ℕ}
+    (T : TowerK K₀ n) (f : LvlK K₀ n) (hT : T.IsLogTower) (hreg : IsRegularTowerK T) :
+    (∃ v logs roots, runXK P T f = .int v logs roots ∧
+      checkTowerIntegralK T f ⟨v, logs, roots⟩ = true) ∨ runXK P T f = .no :=
+  hP.run_int_or_no_of (fun T u hu p hT hreg => hP.ippLoop_ne_err T u hu p hT hreg) T f hT hreg
+
+/-- **(proved from the goals `logStageK_dyn_ok`, `logStageK0_dyn_ok`, `lvlToConst_lawful`; v3,
+re-review L-1)** `dyn`'s stages discharge `Total`'s stage components **exactly**: replacing any
+total parameter set's stages by `ofFP` with `dyn0`/`dyn` keeps it total. -/
+theorem RunParamsK.ofFP_dyn_total {Q : RunParamsK K₀}
+    {check : {n : ℕ} → (T : TowerK K₀ n) → TowerCheckK T} (hQ : Q.Total check) :
+    (RunParamsK.ofFP (FactorProducer.dyn0 K₀) (fun n => FactorProducer.dyn K₀ (LvlK K₀ n))
+      (fun T lc w => Q.LI T lc w)).Total check :=
+  ⟨fun T u hu f hT hreg => logStageK_dyn_ok (fun n => lvlToConst_lawful n) T u hu f hT hreg,
+    fun f => logStageK0_dyn_ok f, hQ.LI_ne_fail, hQ.LI_sol_ok, hQ.check_ne_failed⟩
+
+/-- **S10b (proved from `run_int_or_no`; v2 M-1). Totality on log towers over `K₀`:** never
+`unknown`. -/
+theorem rischK₀_total_log (P : RunParamsK K₀) (check : {n : ℕ} → (T : TowerK K₀ n) → TowerCheckK T)
+    (hP : P.Total check) (hreg : ∀ {n} (T : TowerK K₀ n), check T = .regular → IsRegularTowerK T)
+    {n : ℕ} (T : TowerK K₀ n) (hT : T.IsLogTower) (f : LvlK K₀ n) :
+    rischK₀ P check T f ≠ .unknown := by
+  unfold rischK₀
+  beta_reduce
+  cases hc : check T with
+  | relation w => simp
+  | failed => exact absurd hc (hP.check_ne_failed T)
+  | regular =>
+    rcases hP.run_int_or_no T f hT (hreg T hc) with ⟨v, logs, roots, hr, hck⟩ | hr
+    · simp only [hr, hck, dite_true]
+      simp
+    · simp only [hr]
+      simp
+
+/-- **(goal, M2; v2 M-1: non-vacuity of `Sound`)** today's parameters and tower check satisfy the
+soundness obligations (from `logStage_no`, `limitedIntegrateX`'s soundness, `checkTower`'s). -/
+theorem RunParamsK.ofQ_sound : RunParamsK.Sound.{u} RunParamsK.ofQ checkQ := by
+  sorry
+
+/-- **(goal, M2; v2 M-1: non-vacuity of `Total`)** today's parameters and tower check satisfy the
+totality obligations (P10's totality with `runXK_ofQ`, `checkTowerIntegralK_ofQ`,
+`checkTower_ne_failed`). -/
+theorem RunParamsK.ofQ_total : RunParamsK.ofQ.Total checkQ := by
+  sorry
+
+/-- The `ℚ` answer as one over `K₀ = ℚ` (**v2, L-1:** `invalidTower` kept, `TowerRelation.toK`). -/
+def _root_.Risch.RischResult.toK {n : ℕ} {T : Tower n} {f : Lvl n} : RischResult T f → RischResultK T f
+  | .integral c h => .integral c.toK ((checkTowerIntegralK_ofQ T f c).trans h)
+  | .notElementary => .notElementary
+  | .unknown _ => .unknown
+  | .invalidTower w => .invalidTower w.toK
+
+/-- **(proved; conservativity of the meaning)** at `K₀ = ℚ`, an answer over `K₀` means in
+`ρ.toK` exactly what today's answer means in `ρ`; **v2 (L-1):** `invalidTower` included, through
+`isRegularTowerK_rat_iff`. -/
+theorem RischResult.toK_holds {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L]
+    [Differential L] [Algebra C L] {n : ℕ} {T : Tower n} {f : Lvl n} (ρ : Realization T C L)
+    (r : RischResult T f) : r.toK.Holds ρ.toK ↔ r.Holds ρ := by
+  cases r with
+  | integral c hc => exact Iff.rfl
+  | notElementary => exact Iff.rfl
+  | unknown _ => exact Iff.rfl
+  | invalidTower _ => exact not_congr (isRegularTowerK_rat_iff T)
+
+/-- **S10c (goal, M2). Conservativity at `ℚ`, log towers:** with today's parameters and today's
+tower check (`checkQ`), `rischK₀` is `risch`, verdict **and certificate** (`RischResult.toK`), on
+every log tower (**v2, L-1:** irregular towers included). With `runXK_ofQ` (proved) and
+`checkTowerIntegralK_ofQ` (proved), the remaining work is `risch`'s log-tower dispatch (`runUW`'s
+`isLogB` branch, `rischB`). -/
+theorem rischK₀_ofQ {n : ℕ} (T : Tower n) (hT : T.IsLogTower) (f : Lvl n) :
+    (risch T f).toK = rischK₀ RunParamsK.ofQ checkQ T f := by
+  sorry
+
+/-- **v2 (M-3). F5's structure:** a differential field `L ⊇ C` and algebraically independent
+constants `γ`, with images `gen` of the tower's generators `x, t₁, …, tₙ` satisfying the tower's
+equations **under `cᵢ ↦ γᵢ`**: any ring map sending `cᵢ ↦ γᵢ` and the generators to `gen` sends
+`D(genⱼ)` to `gen ⱼ′`. No map on `QT k` is given (that is what S11 builds): with dependent `γ` there
+may be none (`evalQT_none`). **v3 (re-review H-1):** `gen` is algebraically independent over `C`
+(`gen_indep`), so with `indep` the family `γ ∪ gen` is algebraically independent over `ℚ` and the
+substitution exists (S7 and the universal property of the purely transcendental levels), so `eqns`
+is not vacuous. Without it, `gen := 0` satisfied every v2 field vacuously (the reviewer's `degen`,
+a permanent negative control in Appendix D: `F5Model_C0_empty`). -/
+structure F5Model (k : ℕ) {n : ℕ} (T : TowerK (QT k) n) (C L : Type) [Field C] [CharZero C] [Field L]
+    [Differential L] [Algebra C L] (γ : Fin (k + 1) → C) where
+  indep : AlgebraicIndependent ℚ γ
+  gen : Fin (n + 1) → L
+  gen_indep : AlgebraicIndependent C gen
+  eqns : ∀ σ : LvlK (QT k) n →+* L, (∀ i, σ (LvlK.cst n (cvar k i)) = algebraMap C L (γ i)) →
+    (∀ j, σ (LvlK.gens n j) = gen j) → ∀ j, σ (T.D (LvlK.gens n j)) = (gen j)′
+  const : ∀ c : C, (algebraMap C L c)′ = 0
+  constants : ∀ y : L, y′ = 0 → y ∈ (algebraMap C L).range
+  top : IntermediateField.adjoin C (Set.range gen) = ⊤
+
+/-- **S11 (goal, M4; v2 M-3: F5's transfer, log towers).** Over a model `M` of the tower with
+algebraically independent constants `γ`, a `notElementary` over `QT k` holds: the substitution
+`σ` (`cᵢ ↦ γᵢ`, generators to `M.gen`) **exists** (S7's `evalQT_exists`, extended through the
+tower), and for it `σ f` has no elementary integral. **Proof (v3, re-review H-1):** S7
+(`evalQT_exists`, `M.indep`) gives `κ : QT k →+* C` with `cᵢ ↦ γᵢ`; since `M.gen` is algebraically
+independent over `C` (`M.gen_indep`), hence over `κ(QT k)`, the universal property of the purely
+transcendental levels `QT k(x)(t₁)…(tₙ)` extends `algebraMap C L ∘ κ` to `σ` with generators to
+`M.gen`, level by level (each level is a rational function field in one variable over the previous;
+its generator is transcendental over the image of the previous level); `M.eqns` makes `σ`
+commute with `D` on the generators, hence everywhere, and `M.const`, `M.constants`, `M.top` make
+it a `RealizationK T C L`; S10a applies to it (`hP` quantifies over all `(C, L)`, H-2), and to any
+other such `σ` likewise (the second conjunct). -/
+theorem notElem_transfer_indep (k : ℕ) (P : RunParamsK (QT k))
+    (check : {n : ℕ} → (T : TowerK (QT k) n) → TowerCheckK T)
+    (hP : RunParamsK.Sound.{0} P check) {n : ℕ} (T : TowerK (QT k) n) (hT : T.IsLogTower)
+    (f : LvlK (QT k) n) {C L : Type} [Field C] [IsAlgClosed C] [CharZero C] [Field L]
+    [Differential L] [Algebra C L] (γ : Fin (k + 1) → C) (M : F5Model k T C L γ)
+    (h : rischK₀ P check T f = .notElementary) :
+    (∃ σ : LvlK (QT k) n →+* L, (∀ i, σ (LvlK.cst n (cvar k i)) = algebraMap C L (γ i)) ∧
+        ∀ j, σ (LvlK.gens n j) = M.gen j) ∧
+      ∀ σ : LvlK (QT k) n →+* L, (∀ i, σ (LvlK.cst n (cvar k i)) = algebraMap C L (γ i)) →
+        (∀ j, σ (LvlK.gens n j) = M.gen j) → ¬ HasElementaryIntegralAnyConstants L (σ f) := by
+  sorry
+
+/-- **F5's bridge (goal, M4; v3.2, targeted check L-1, the lead 2026-11-18).** Every realization
+`ρ` over `QT k` of a regular log tower, at algebraically independent constants (`ρ.κ (cvar k i) =
+γ i`), gives an `F5Model` with `gen := ρ ∘ gens`. So S11 applies to **every** realization over
+independent constants (F5's transfer as ADR 0026 states it: the consumer discharges only
+`AlgebraicIndependent ℚ γ`). **Proof sketch (M4):** `indep := hγ`; `gen j := ρ.ρ (gens j)`.
+`gen_indep` is the substantive step (to be named `RealizationK.gens_indep` at M4): regular `T` ⇒
+`ρ ∘ gens` algebraically independent over `C`. A log generator algebraic over a differential field
+with the same constants lies in it; that would give a new constant of `T` after the **descent**
+from `C` to `QT k`: (1) the constants of `Frac (C ⊗_{QT k} K)` are `C`; (2) a `v` in that field
+with `Dv ∈ K` can be replaced by one in `K` (trace for the algebraic part of `C`, specialization
+for the transcendental part). `eqns`: a ring map out of `LvlK (QT k) n` is fixed by its values on
+the `cᵢ` and the generators, so every such `σ` is `ρ.ρ`, which commutes with `D` (`ρ.deriv`).
+`const`, `constants` are `ρ`'s; `top` from `ρ.gen` (`ρ`'s image is generated over `C` by the
+images of the `cᵢ`, in `C`, and of the generators). `hT` (log) is used only by `gen_indep`'s
+sketch, which is the log case; the exp case is S2b's. `IsAlgClosed C` is S11's own hypothesis. -/
+theorem F5Model.ofRealizationK (k : ℕ) {n : ℕ} (T : TowerK (QT k) n) (hT : T.IsLogTower)
+    (hreg : IsRegularTowerK T) {C L : Type} [Field C] [IsAlgClosed C] [CharZero C] [Field L]
+    [Differential L] [Algebra C L] (ρ : RealizationK T C L) (γ : Fin (k + 1) → C)
+    (hκ : ∀ i, ρ.κ (cvar k i) = γ i) (hγ : AlgebraicIndependent ℚ γ) :
+    ∃ M : F5Model k T C L γ, ∀ j, M.gen j = ρ.ρ (LvlK.gens n j) := by
+  sorry
+
+/-- **(proved from S7, `exists_realizationK` and `F5Model.ofRealizationK`; v3.1 goal, v3.2 proved,
+the lead 2026-11-18: S11's non-vacuity, item 10)** over every algebraically closed `C` of
+characteristic `0` with `k + 1` algebraically independent elements `γ`, every regular log tower
+over `QT k` has an `F5Model` over some `L`. S11's hypotheses are therefore satisfiable on every
+regular log tower, at the same `(C, γ)` as `exists_realizationK_QT`. Over `C = ℚ̄` there is no
+such `γ` (S8's `evalQT_none`), so none is claimed there. `hreg` is necessary (targeted check L-3):
+on `ℚ(c)(x)(log x)(log x)` every model gives `σ` (S11's first conjunct), `σ (t₂ − t₁)` is a
+constant, so in `C`, contradicting `gen_indep`. `hT` is used only through the bridge. -/
+theorem exists_F5Model (k : ℕ) {n : ℕ} (T : TowerK (QT k) n) (hT : T.IsLogTower)
+    (hreg : IsRegularTowerK T) (C : Type) [Field C] [IsAlgClosed C] [CharZero C]
+    (γ : Fin (k + 1) → C) (hγ : AlgebraicIndependent ℚ γ) :
+    ∃ (L : Type) (_ : Field L) (_ : Differential L) (_ : Algebra C L),
+      Nonempty (F5Model k T C L γ) := by
+  obtain ⟨κ, hκ⟩ := evalQT_exists k γ hγ
+  obtain ⟨L, i1, i2, i3, ρ, hρ⟩ := exists_realizationK T hreg C κ
+  obtain ⟨M, -⟩ := F5Model.ofRealizationK k T hT hreg ρ γ (fun i => hρ ▸ hκ i) hγ
+  exact ⟨L, i1, i2, i3, ⟨M⟩⟩
+
+end Statements
+
+/-! ## M-1: K1 (`IsQLogForm`) is outside S10 under scope (b)
+
+`runX` (P10) asks no `PLDQ` question and consults no K1 lemma: K1 serves B1's decidedness on exp
+levels (S2b). The stage parameter `RunParamsK.stage` and `LI` above have no `IsQLogForm` argument,
+and none of S9–S11's hypotheses mention it; `x^c` (`Db = c·x′/x`, `c ∉ ℚ`) is an exp step,
+`runXK`'s `.notYetImplemented` branch (S2b). -/
+
+/-- **(proved)** an exp step is outside `runXK` (S2b), whatever the parameters. -/
+theorem runXK_exp {K₀' : Type} [Field K₀'] [DecidableEq K₀'] [CharZero K₀']
+    (P : RunParamsK K₀') {n : ℕ} (T : TowerK K₀' n) (b : LvlK K₀' n)
+    (f : LvlK K₀' (n + 1)) : runXK P (T.snoc (.exp b)) f = .notYetImplemented := rfl
+
+end Risch.S2
+```
+
+## Appendix D: `Part2Tests.lean` (Part 2 tests, v3; unchanged in v3.2)
+
+```lean
+/-! # ADR 0039 Part 2 tests: D6 sanity tests, the K₀ checker, the intLimFrom path test -/
+namespace Risch.S2.T2
+open Risch Risch.Run Risch.S2 Risch.P11b Risch.Rde
+
+/-! ## D6d at `ℚ`: `runXK` with today's parameters is `runX` (proved: `runXK_ofQ`; these guards
+check the computation, and that `RunResC`'s components are compared, not only kinds) -/
+
+def kindC {K₀ F : Type} [Field K₀] [Field F] : RunResC K₀ F → String
+  | .int .. => "int" | .no => "no" | .internalError => "err" | .notYetImplemented => "nyi"
+
+def kindG {F : Type} [Field F] [DecidableEq F] : RunResG F → String
+  | .int .. => "int" | .no => "no" | .internalError => "err" | .notYetImplemented => "nyi"
+
+def sameRun {n : ℕ} (a : RunResC ℚ (Lvl n)) (b : RunResG (Lvl n)) : Bool :=
+  match a, b with
+  | .int v logs roots, .int v' logs' roots' =>
+    v == v' && logs == logs' && roots.length == roots'.length
+  | .no, .no => true
+  | .internalError, .internalError => true
+  | .notYetImplemented, .notYetImplemented => true
+  | _, _ => false
+
+abbrev x0 : Lvl 0 := LvlK.x 0
+theorem x0_ne : x0 ≠ 0 := by decide
+abbrev Tlog : Tower 1 := Tower.base.snoc (.log x0 x0_ne)
+abbrev u (a : Lvl 0) : Lvl 1 := LvlK.up a
+abbrev t1 : Lvl 1 := LvlK.t 0
+
+-- base level: `∫ 1/x = log x` (a log term), `∫ x = x²/2`, `∫ 1/(x²+1)` (a root sum)
+#guard sameRun (runXK RunParamsK.ofQ Tower.base (1 / x0)) (runX Tower.base (1 / x0))
+#guard sameRun (runXK RunParamsK.ofQ Tower.base x0) (runX Tower.base x0)
+#guard sameRun (runXK RunParamsK.ofQ Tower.base (1 / (x0 ^ 2 + 1)))
+  (runX Tower.base (1 / (x0 ^ 2 + 1)))
+#guard kindC (runXK RunParamsK.ofQ Tower.base (1 / (x0 ^ 2 + 1))) == "int"
+-- `ℚ(x)(log x)`: `∫ log x` (int), `∫ 1/log x` (no: li), `∫ 1/(x·log x)` (log log x)
+#guard sameRun (runXK RunParamsK.ofQ Tlog t1) (runX Tlog t1)
+#guard sameRun (runXK RunParamsK.ofQ Tlog (1 / t1)) (runX Tlog (1 / t1))
+#guard kindC (runXK RunParamsK.ofQ Tlog (1 / t1)) == "no"
+#guard sameRun (runXK RunParamsK.ofQ Tlog (1 / (u x0 * t1))) (runX Tlog (1 / (u x0 * t1)))
+-- `∫ log x/(x+1)` (dilogarithm): the stage passes (a polynomial in `t`), IPP's `LI` answers `no`
+#guard sameRun (runXK RunParamsK.ofQ Tlog (u (1 / (x0 + 1)) * t1)) (runX Tlog (u (1 / (x0 + 1)) * t1))
+#guard kindC (runXK RunParamsK.ofQ Tlog (u (1 / (x0 + 1)) * t1)) == "no"
+-- degenerate input `f = 0`
+#guard sameRun (runXK RunParamsK.ofQ Tlog 0) (runX Tlog 0)
+-- an exp step: `.notYetImplemented` on both (S2b)
+abbrev Texp : Tower 1 := Tower.base.snoc (.exp x0)
+#guard kindC (runXK RunParamsK.ofQ Texp t1) == "nyi"
+
+-- a negative control for `sameRun`: different answers are told apart
+#guard !sameRun (runXK RunParamsK.ofQ Tower.base x0) (runX Tower.base (2 * x0))
+
+/-! ## D6b over `K₀ = ℚ(c)`: `∫ c/x = c·log x`, checked by `checkTowerIntegralK` -/
+
+abbrev c : QT 0 := cvar 0 0
+abbrev B : TowerK (QT 0) 0 := TowerK.base
+abbrev X : LvlK (QT 0) 0 := LvlK.x 0
+abbrev cc (a : QT 0) : LvlK (QT 0) 0 := LvlK.cst 0 a
+
+def certC (k : QT 0) (v : LvlK (QT 0) 0) : TowerIntegralCertK B (cc c / X) := ⟨v, [(k, X)], []⟩
+
+-- honest: `c/x = D 0 + c·(Dx/x)`
+#guard checkTowerIntegralK B (cc c / X) (certC c 0)
+-- forgeries: wrong coefficient (`2c`, the rational `1`), a zero coefficient, a wrong `v`
+#guard !checkTowerIntegralK B (cc c / X) (certC (2 * c) 0)
+#guard !checkTowerIntegralK B (cc c / X) (certC 1 0)
+#guard !checkTowerIntegralK B (cc c / X) ⟨0, [(c, X), (0, X)], []⟩
+#guard !checkTowerIntegralK B (cc c / X) (certC c X)
+-- a log argument `0` (degenerate witness) is rejected
+#guard !checkTowerIntegralK B (cc c / X) ⟨0, [(c, 0)], []⟩
+-- the equation holds (`c·D0/0 = 0`) but a log argument is `0`: rejected only by `cu.2 ≠ 0`
+#guard !checkTowerIntegralK B (cc c / X) ⟨0, [(c, X), (c, 0)], []⟩
+-- `∫ c = c·x` (a polynomial part; `c` constant): honest and a forgery
+#guard checkTowerIntegralK B (cc c) ⟨cc c * X, [], []⟩
+#guard !checkTowerIntegralK B (cc c) ⟨X, [], []⟩
+
+/-! ## The `intLimFrom` path test reaching `c ∉ ℚ` (review M-5)
+
+Over the level `K = ℚ(c)(x)` (`LvlK (QT 0) 0`, `Dx = 1`, `Dc = 0`), `η₀ = 1/x`. The question is
+`α = s·η₀ + Dz` with `s ∈ ℤ`. **Stand-in** (checklist item 6; recorded in ADR 0039 §14): the level's
+limited integration is not yet over `K₀` (M2), so `liStd` answers `(0, α/η₀)` only when `α/η₀` is a
+constant (a checked, correct answer: `α = D 0 + (α/η₀)·η₀`, `D(α/η₀) = 0`). `intLimFrom` then reads
+the constant with the lawful reader (D4/S5): for `α = c/x` it reads `none` (`c ∉ ℚ`) and answers
+`.no`, correctly (`c ∉ ℤ`). -/
+
+instance : ToRat (LvlK (QT 0) 0) := inferInstanceAs (ToRat (Frac (QT 0)))
+
+def DB : LvlK (QT 0) 0 → LvlK (QT 0) 0 := fun a => (B.D a)
+
+def liStd (α η₀ : LvlK (QT 0) 0) : Option (LIAnswer (LvlK (QT 0) 0) × List Unit) :=
+  let s := α / η₀
+  if DB s = 0 then some (.sol 0 s, []) else none
+
+def ilKind : Option (IntLimAns (LvlK (QT 0) 0) × List Unit) → String
+  | some (.yes m _, _) => s!"yes {m}"
+  | some (.no, _) => "no"
+  | none => "none"
+
+-- the stand-in's answer is checked: `α = D 0 + s·η₀` and `D s = 0`
+#guard (match liStd (cc c / X) (1 / X) with
+  | some (.sol b s, _) => decide (cc c / X = DB b + s * (1 / X)) && decide (DB s = 0)
+  | _ => false)
+-- the reader reaches `none` on `c ∉ ℚ` ...
+#guard (ToRat.toRat? (cc c)).isNone
+-- ... so `intLimFrom` answers `no` through the `none → .no` exit (completeness, M-2)
+#guard ilKind (intLimFrom liStd (cc c / X) (1 / X)) == "no"
+-- honest control: `α = 3/x` gives `yes 3`
+#guard ilKind (intLimFrom liStd (cc 3 / X) (1 / X)) == "yes 3"
+-- `α = (1/2)/x`: read, but not an integer: `no` through the `den ≠ 1` exit
+#guard ilKind (intLimFrom liStd (cc (1 / 2) / X) (1 / X)) == "no"
+-- `α = x` (not of the form): the stand-in has no answer, `intLimFrom` none
+#guard ilKind (intLimFrom liStd X (1 / X)) == "none"
+
+/-! ## M-1: `runXK` leaves exp steps to S2b whatever its parameters (`runXK_exp`): `e^{c·x}` over
+`ℚ(c)(x)` (and `x^c = exp(c·log x)` over `ℚ(c)(x)(log x)`, likewise an exp step) is
+`.notYetImplemented` -/
+
+abbrev Txc : TowerK (QT 0) 1 := TowerK.base.snoc (.exp (cc c * X))
+example (P : RunParamsK (QT 0)) (f : LvlK (QT 0) 1) : runXK P Txc f = .notYetImplemented := rfl
+
+
+/-! ## v2 (M-2): `dyn`'s level reader (`lvlToConst`; law `lvlToConst_lawful`, goal M1) -/
+
+-- over `ℚ(c)`: `c` is read at level 0 and level 1; `x`, `t` and `c·x` are not constants
+#guard lvlToConst (K₀ := QT 0) 0 (cc c) == some c
+#guard lvlToConst (K₀ := QT 0) 0 X == none
+#guard lvlToConst (K₀ := QT 0) 0 (cc c * X) == none
+#guard lvlToConst (K₀ := QT 0) 1 (LvlK.cst 1 c) == some c
+#guard lvlToConst (K₀ := QT 0) 1 (LvlK.t 0) == none
+-- a constant written as a quotient (`(c·x)/x`) is read after normalization
+#guard lvlToConst (K₀ := QT 0) 0 (cc c * X / X) == some c
+-- at `ℚ` it is `lvlToRat` (proved: `lvlToConst_ofQ`)
+#guard lvlToConst (K₀ := ℚ) 1 (3 : Lvl 1) == some 3
+#guard lvlToConst (K₀ := ℚ) 1 (u x0) == none
+
+/-! ## v2 (H-1): a stage's `ok` is checked by the run (review P1, permanent negative controls)
+
+The run recomputes the remainder from `f` and the stage's `(v₀, logs, roots)` (`checkOkK`); a stage
+cannot hand IPP a remainder of its choosing. Review P1 (`.ok 0 [] [] ((1/(x+1))·t)` on every input,
+which made v1 answer `notElementary` on `∫ D(x)`) is no longer expressible: `LogResC.ok` has no
+remainder. Its closest form (`ok 0 [] []` everywhere) and two forgeries are run below. -/
+
+def kindK {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] {n : ℕ} {T : TowerK K₀ n}
+    {f : LvlK K₀ n} : RischResultK T f → String
+  | .integral .. => "integral" | .notElementary => "notElementary" | .unknown => "unknown"
+  | .invalidTower _ => "invalidTower"
+
+/-- `∫ D(x) = x` at level 1 of `ℚ(x)(log x)`. -/
+abbrev fD : Lvl 1 := Tlog.D (LvlK.x 1)
+/-- `D(x·log x) = log x + 1`. -/
+abbrev fE : Lvl 1 := Tlog.D (LvlK.x 1 * t1)
+
+/-- Review P1's closest form: a stage answering `ok 0 [] []` on every input. -/
+def P1 : RunParamsK ℚ := { RunParamsK.ofQ with stage := fun _ _ _ => .ok 0 [] [] }
+
+/-- A forged root sum (`R = 0`): fails `rootOkC`. -/
+def badRS : RootSumC ℚ (Lvl 1) := ⟨0, 0, 0, 0, 0, 1, 0, 1, 0, 0⟩
+
+/-- A stage answering `ok` with the forged root sum. -/
+def P1r : RunParamsK ℚ := { RunParamsK.ofQ with stage := fun {n} _ _ _ =>
+  match n with
+  | 0 => .ok 0 [] [badRS]
+  | _ + 1 => .ok 0 [] [] }
+
+/-- A stage answering `ok` with forged logs `(1, x)` and `(−1, x)` (a wrong but harmless split). -/
+def P1l : RunParamsK ℚ := { RunParamsK.ofQ with stage := fun {n} _ _ _ =>
+  match n with
+  | 0 => .ok 0 [(1, LvlK.up (LvlK.x 0)), (-1, LvlK.up (LvlK.x 0))] []
+  | _ + 1 => .ok 0 [] [] }
+
+-- honest controls (today's parameters)
+#guard kindK (rischK₀ RunParamsK.ofQ checkQ Tlog fD) == "integral"
+#guard kindK (rischK₀ RunParamsK.ofQ checkQ Tlog fE) == "integral"
+#guard kindK (rischK₀ RunParamsK.ofQ checkQ Tlog (u (1 / (x0 + 1)) * t1)) == "notElementary"
+-- P1: v1 answered `notElementary` on `∫ D(x)`; v2 recomputes the remainder (`1`) and answers `integral`
+#guard kindK (rischK₀ P1 checkQ Tlog fD) == "integral"
+#guard kindK (rischK₀ P1 checkQ Tlog fE) == "integral"
+-- P1 on `∫ log x/(x+1)`: the remainder is `f` itself, IPP's `no` is sound: `notElementary`
+#guard kindK (rischK₀ P1 checkQ Tlog (u (1 / (x0 + 1)) * t1)) == "notElementary"
+-- P1 on `∫ 1/log x`: the recomputed remainder `1/t` is not a polynomial: an internal error, never `no`
+#guard kindK (rischK₀ P1 checkQ Tlog (1 / t1)) == "unknown"
+#guard kindC (runXK P1 Tlog (1 / t1)) == "err"
+-- the forged root sum fails `rootOkC`: an internal error, never `no`
+#guard kindC (runXK P1r Tlog fD) == "err"
+-- the forged logs are checked through the remainder: still a correct, checked `integral`
+#guard kindK (rischK₀ P1l checkQ Tlog fD) == "integral"
+
+/-! ## v2 (H-2): `Sound` quantifies over every `(C, L)` (review P2, permanent negative control)
+
+Review P2: an `LI` answering `no` at level 0 only. v1's `Sound` at the top realization's `(C, L)`
+was vacuous at level 0, so P2 satisfied it while the run answered `notElementary` on
+`∫ (log x + 1) = x·log x`. v2's `LI_no` quantifies over all `(C, L)`; P2 **fails** it
+(`not_sound_P2`, proved: `1 = (x)′ + 0·w` in a realization of `ℚ(x)`). -/
+
+def lyingLI : {n : ℕ} → (T : TowerK ℚ n) → LvlK ℚ n → LvlK ℚ n → LIAnswer (LvlK ℚ n)
+  | 0, _, _, _ => .no
+  | _ + 1, T, lc, w => limitedIntegrateX T lc w
+
+def P2 : RunParamsK ℚ := { RunParamsK.ofQ with LI := fun T lc w => lyingLI T lc w }
+
+-- the run with P2 still answers `notElementary` on `∫ (log x + 1)` (so `Sound` must exclude P2)
+#guard kindK (rischK₀ P2 checkQ Tlog fE) == "notElementary"
+
+theorem not_sound_P2 : ¬ RunParamsK.Sound.{0} P2 checkQ := by
+  intro hS
+  obtain ⟨L, _, _, _, ⟨R⟩⟩ := exists_realization Tower.base IsRegularTower.base (AlgebraicClosure ℚ)
+  apply hS.LI_no Tower.base 1 1 trivial ((isRegularTowerK_rat_iff _).2 IsRegularTower.base) rfl
+    (AlgebraicClosure ℚ) L R.toK
+  refine ⟨R.ρ (LvlK.x 0), 0, by simp, ?_⟩
+  rw [zero_mul, add_zero]
+  have h := R.deriv (LvlK.x 0)
+  rw [Tower.D_base_x] at h
+  exact h
+
+/-! ## v2 (L-1): `invalidTower` kept at `ℚ` (`TowerRelation.toK`, `checkQ`); S10c's evidence -/
+
+/-- `ℚ(x)(log x)(log 2x)`: `log 2x − log x` is a new constant (irregular). -/
+theorem x1_ne : (u (2 * x0)) ≠ 0 :=
+  (map_ne_zero (LvlK.up (K := ℚ) (n := 0))).mpr (mul_ne_zero two_ne_zero x0_ne)
+abbrev Tbad : Tower 2 := Tlog.snoc (.log (u (2 * x0)) x1_ne)
+
+def kindCk {n : ℕ} {T : Tower n} : TowerCheckK T → String
+  | .regular => "regular" | .relation _ => "relation" | .failed => "failed"
+
+#guard kindCk (checkQ Tbad) == "relation"
+#guard kindCk (checkQ Tlog) == "regular"
+#guard kindK (rischK₀ RunParamsK.ofQ checkQ Tbad (LvlK.t 1)) == "invalidTower"
+-- S10c's evidence: `(risch T f).toK` and `rischK₀ ofQ checkQ T f` agree in kind (goal `rischK₀_ofQ`)
+#guard kindK (risch Tbad (LvlK.t 1)).toK == kindK (rischK₀ RunParamsK.ofQ checkQ Tbad (LvlK.t 1))
+#guard kindK (risch Tlog fD).toK == kindK (rischK₀ RunParamsK.ofQ checkQ Tlog fD)
+#guard kindK (risch Tlog (1 / t1)).toK == kindK (rischK₀ RunParamsK.ofQ checkQ Tlog (1 / t1))
+#guard kindK (risch Tlog (1 / t1)).toK == "notElementary"
+#guard kindK (risch Tower.base (1 / (x0 ^ 2 + 1))).toK ==
+  kindK (rischK₀ RunParamsK.ofQ checkQ Tower.base (1 / (x0 ^ 2 + 1)))
+
+/-! ## v3 (re-review L-1, L-3): forged stage logs and `v₀` (permanent negative controls)
+
+The reviewer's forgeries at the log level of `ℚ(x)(log x)` (`cex/Cex2.lean`). A zero log
+coefficient or a zero log argument passes `checkOkK` (the remainder is unchanged), so the run answers
+`int`, and the certificate check rejects it: `unknown` on an elementary integrand. That is why
+`Total.stage_ok` (and `logStageK_dyn_ok`) require nonzero logs. `v₀ = 1/t` leaves a remainder that
+is not a polynomial: an internal error on every input, never `no`. -/
+
+abbrev tt : Frac (Lvl 0) := LvlK.t 0
+
+/-- `ofQ` with the level-1 stage replaced by a fixed forged answer (the reviewer's `forge`). -/
+def forge (a : LogResC ℚ (Lvl 0)) : RunParamsK ℚ :=
+  { RunParamsK.ofQ with stage := fun {n} _ _ _ => match n with
+      | 0 => a
+      | _ + 1 => .ok 0 [] [] }
+
+/-- the reviewer's elementary (`D x`, `log x + 1`, `1/(x log x)`, `log x`, `1/x`, `0`, `x log x`) and
+non-elementary (`1/log x`, `log x/(x+1)`, `log² x/(x+1)`) integrands -/
+def elemI : List (Lvl 1) := [fD, fE, 1 / (u x0 * t1), t1, u (1 / x0), 0, u x0 * t1]
+def nonelemI : List (Lvl 1) := [1 / t1, u (1 / (x0 + 1)) * t1, u (1 / (x0 + 1)) * t1 ^ 2]
+
+-- zero coefficient `(0, t)`: the run answers `int`, the certificate check rejects it (`unknown`)
+#guard kindC (runXK (forge (.ok 0 [(0, tt)] [])) Tlog fD) == "int"
+#guard elemI.all fun g => kindK (rischK₀ (forge (.ok 0 [(0, tt)] [])) checkQ Tlog g) == "unknown"
+-- zero argument `(1, 0)`: likewise
+#guard kindC (runXK (forge (.ok 0 [(1, 0)] [])) Tlog fD) == "int"
+#guard elemI.all fun g => kindK (rischK₀ (forge (.ok 0 [(1, 0)] [])) checkQ Tlog g) == "unknown"
+-- neither forgery gives a false answer on a non-elementary integrand (never `integral`)
+#guard nonelemI.all fun g => kindK (rischK₀ (forge (.ok 0 [(0, tt)] [])) checkQ Tlog g) != "integral"
+#guard nonelemI.all fun g => kindK (rischK₀ (forge (.ok 0 [(1, 0)] [])) checkQ Tlog g) != "integral"
+-- `v₀ = 1/t`: the remainder is not a polynomial: an internal error on every input, never `no`
+#guard (elemI ++ nonelemI).all fun g => kindC (runXK (forge (.ok (1 / tt) [] [])) Tlog g) == "err"
+#guard (elemI ++ nonelemI).all fun g =>
+  kindK (rischK₀ (forge (.ok (1 / tt) [] [])) checkQ Tlog g) == "unknown"
+-- honest control: today's stage on the same integrands is never `unknown` (P10's totality)
+#guard (elemI ++ nonelemI).all fun g => kindK (rischK₀ RunParamsK.ofQ checkQ Tlog g) != "unknown"
+
+/-! ## v3 (re-review H-1): the degenerate model `degen` is not an `F5Model` (permanent negative control)
+
+The reviewer's `degen` (`cex/Cex2.lean`): `C0 = \overline{ℚ(X₀)}`, `γ0 = X₀`, `L := C0` with the zero
+derivation, over `ℚ(c)(x)(log x)`, and `gen := 0`. It satisfies every field of v2's `F5Model`
+(`degen_v2_fields`: `eqns` holds vacuously, no ring map sends `x ↦ 0`), and made S11 forbid every
+sound `notElementary` there. v3's `gen_indep` excludes it, and every other model with `L = C0`
+(`F5Model_C0_empty`). -/
+
+abbrev C0 := AlgebraicClosure (FractionRing (MvPolynomial (Fin 1) ℚ))
+
+noncomputable def γ0 : Fin 1 → C0 := fun i =>
+  algebraMap (FractionRing (MvPolynomial (Fin 1) ℚ)) C0
+    (algebraMap (MvPolynomial (Fin 1) ℚ) (FractionRing (MvPolynomial (Fin 1) ℚ))
+      (MvPolynomial.X i))
+
+theorem γ0_indep : AlgebraicIndependent ℚ γ0 := by
+  have h := MvPolynomial.algebraicIndependent_X (Fin 1) ℚ
+  have hf : Function.Injective (algebraMap (MvPolynomial (Fin 1) ℚ) C0) := by
+    rw [IsScalarTower.algebraMap_eq (MvPolynomial (Fin 1) ℚ)
+      (FractionRing (MvPolynomial (Fin 1) ℚ)) C0]
+    exact (algebraMap (FractionRing (MvPolynomial (Fin 1) ℚ)) C0).injective.comp
+      (IsFractionRing.injective (MvPolynomial (Fin 1) ℚ) (FractionRing (MvPolynomial (Fin 1) ℚ)))
+  have := h.map' (f := IsScalarTower.toAlgHom ℚ (MvPolynomial (Fin 1) ℚ) C0) hf
+  convert this using 1
+  funext i
+  simp only [γ0, Function.comp_apply, IsScalarTower.toAlgHom_apply]
+  rw [← IsScalarTower.algebraMap_apply]
+
+theorem xQ_ne : (LvlK.x 0 : LvlK (QT 0) 0) ≠ 0 := LvlK.x_ne_zero 0
+/-- `ℚ(c)(x)(log x)`. -/
+abbrev TlogQ : TowerK (QT 0) 1 := TowerK.base.snoc (.log (LvlK.x 0) xQ_ne)
+
+theorem gens_ne : (LvlK.gens 1 0 : LvlK (QT 0) 1) ≠ 0 := by
+  show LvlK.up (LvlK.x 0) ≠ 0
+  exact (map_ne_zero _).mpr xQ_ne
+
+open scoped Differential in
+/-- **The control is non-vacuous:** `degen`'s data satisfies every field of v2's `F5Model` (`indep`,
+`eqns`, `const`, `constants`, `top`), so `gen_indep` is what excludes it. -/
+theorem degen_v2_fields :
+    letI : Differential C0 := ⟨0⟩
+    AlgebraicIndependent ℚ γ0 ∧
+    (∀ σ : LvlK (QT 0) 1 →+* C0, (∀ i, σ (LvlK.cst 1 (cvar 0 i)) = algebraMap C0 C0 (γ0 i)) →
+      (∀ j, σ (LvlK.gens 1 j) = (0 : Fin 2 → C0) j) →
+      ∀ j, σ (TlogQ.D (LvlK.gens 1 j)) = ((0 : Fin 2 → C0) j)′) ∧
+    (∀ c : C0, (algebraMap C0 C0 c)′ = 0) ∧ (∀ y : C0, y′ = 0 → y ∈ (algebraMap C0 C0).range) ∧
+    IntermediateField.adjoin C0 (Set.range (0 : Fin 2 → C0)) = ⊤ := by
+  letI : Differential C0 := ⟨0⟩
+  refine ⟨γ0_indep, fun σ _ hg => ?_, fun _ => rfl, fun y _ => ⟨y, rfl⟩, ?_⟩
+  · exact absurd (hg 0) ((map_ne_zero σ).mpr gens_ne)
+  · rw [eq_top_iff]
+    intro y _
+    exact IntermediateField.algebraMap_mem _ y
+
+/-- `degen`'s `gen := 0` fails `gen_indep`. -/
+theorem degen_not_gen_indep : ¬ AlgebraicIndependent C0 (0 : Fin 2 → C0) :=
+  fun h => h.ne_zero 0 rfl
+
+/-- **(permanent negative control, re-review H-1)** no `F5Model` over `C0` with `L = C0` exists
+(whatever the derivation): every element of `C0` is algebraic over `C0`, so no `gen` is
+algebraically independent. In particular `degen` is not an `F5Model`. -/
+theorem F5Model_C0_empty [Differential C0] : IsEmpty (F5Model 0 TlogQ C0 C0 γ0) :=
+  ⟨fun M => M.gen_indep.transcendental 0 (by
+    simpa using isAlgebraic_algebraMap (R := C0) (A := C0) (M.gen 0))⟩
+
+end Risch.S2.T2
 ```

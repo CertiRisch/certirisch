@@ -1,4 +1,5 @@
 import Risch.G5.ResStep
+import Risch.G5.TaylorPrefix
 
 /-!
 # ADR 0038 P7, part 1: `powSer` computes `F^α`
@@ -13,64 +14,20 @@ namespace Risch.G5
 
 open Polynomial
 
-/-- `powSer`'s step. -/
+/-- The new coefficient of `psStep` (G5b's step of `powSer`). -/
 def pwRec (α : ℚ) (F s : List ℚ) (k : ℕ) : ℚ :=
   ((List.range (k + 1)).map fun (i : ℕ) =>
     (α * ((i : ℚ) + 1) - ((k : ℚ) - i)) * sget F (i + 1) * sget s (k - i)).sum / ((k : ℚ) + 1)
 
-/-- `powSer` without the truncation test. -/
-def pw (α : ℚ) (F : List ℚ) (m : ℕ) : List ℚ :=
-  (List.range m).foldl (fun s k => s ++ [pwRec α F s k]) [1]
+lemma psStep_eq (α : ℚ) (F s : List ℚ) (k : ℕ) : psStep α F s k = s ++ [pwRec α F s k] := rfl
 
-lemma foldl_congr_mem {β : Type*} (g g' : β → ℕ → β) :
-    ∀ (l : List ℕ) (s : β), (∀ k ∈ l, ∀ s, g s k = g' s k) → l.foldl g s = l.foldl g' s
-  | [], _, _ => rfl
-  | k :: l, s, h => by
-    simp only [List.foldl_cons]
-    rw [h k List.mem_cons_self s]
-    exact foldl_congr_mem g g' l _ fun k' hk' => h k' (List.mem_cons_of_mem _ hk')
+lemma sget_psIter_zero (α : ℚ) (F : List ℚ) (m : ℕ) : sget (psIter α F m) 0 = 1 := by
+  rw [sget_psIter_mono α F 0 m (Nat.zero_le _) 0 le_rfl]; rfl
 
-lemma powSer_eq_pw (α : ℚ) (F : List ℚ) (m : ℕ) : powSer α F (m + 1) = pw α F m := by
-  unfold powSer pw
-  rw [List.range_succ, List.foldl_append, List.foldl_cons, List.foldl_nil]
-  simp only [lt_self_iff_false, ↓reduceIte]
-  refine foldl_congr_mem _ _ _ _ fun k hk s => ?_
-  have hk' : k + 1 < m + 1 := by have := List.mem_range.1 hk; omega
-  simp only [hk', ↓reduceIte]
-  rfl
-
-lemma pw_succ (α : ℚ) (F : List ℚ) (m : ℕ) : pw α F (m + 1) = pw α F m ++ [pwRec α F (pw α F m) m] := by
-  unfold pw
-  rw [List.range_succ, List.foldl_append, List.foldl_cons, List.foldl_nil]
-
-lemma length_pw (α : ℚ) (F : List ℚ) : ∀ m, (pw α F m).length = m + 1
-  | 0 => rfl
-  | m + 1 => by rw [pw_succ, List.length_append, length_pw α F m]; rfl
-
-lemma sget_pw_mono (α : ℚ) (F : List ℚ) (k m : ℕ) (hk : k ≤ m) :
-    ∀ d, sget (pw α F (m + d)) k = sget (pw α F m) k
-  | 0 => rfl
-  | d + 1 => by
-    rw [← Nat.add_assoc, pw_succ, sget, List.getD_append _ _ _ _ (by rw [length_pw]; omega)]
-    exact sget_pw_mono α F k m hk d
-
-lemma sget_pw_zero (α : ℚ) (F : List ℚ) (m : ℕ) : sget (pw α F m) 0 = 1 := by
-  have := sget_pw_mono α F 0 0 (le_refl _) m
-  rw [zero_add] at this
-  rw [this]; rfl
-
-lemma sget_pw_succ (α : ℚ) (F : List ℚ) (k : ℕ) :
-    sget (pw α F (k + 1)) (k + 1) = pwRec α F (pw α F k) k := by
-  rw [pw_succ, sget, List.getD_append_right _ _ _ _ (by rw [length_pw])]
-  simp [length_pw]
-
-/-- The step reads only entries `≤ k`. -/
-lemma pwRec_congr (α : ℚ) (F s s' : List ℚ) (k : ℕ) (h : ∀ i ≤ k, sget s i = sget s' i) :
-    pwRec α F s k = pwRec α F s' k := by
-  unfold pwRec
-  congr 2
-  refine List.map_congr_left fun i hi => ?_
-  rw [h (k - i) (Nat.sub_le _ _)]
+lemma sget_psIter_new (α : ℚ) (F : List ℚ) (k : ℕ) :
+    sget (psIter α F (k + 1)) (k + 1) = pwRec α F (psIter α F k) k := by
+  rw [psIter_succ, psStep_eq, sget, List.getD_append_right _ _ _ _ (by rw [length_psIter])]
+  simp [length_psIter]
 
 variable {K : Type*} [Field K] [CharZero K]
 
@@ -116,27 +73,26 @@ theorem powSer_spec (α : ℚ) (F : List ℚ) (Fs G : PowerSeries K) (m : ℕ)
     (hF0 : PowerSeries.coeff 0 Fs = 1) (hG0 : PowerSeries.coeff 0 G = 1)
     (hode : Fs * PowerSeries.derivative G = PowerSeries.C (α : K) * PowerSeries.derivative Fs * G) :
     ∀ k ≤ m, ((sget (powSer α F (m + 1)) k : ℚ) : K) = PowerSeries.coeff k G := by
-  rw [powSer_eq_pw]
+  rw [powSer_eq_psIter, Nat.add_sub_cancel]
   -- entries of `pw k` up to `k`
-  have key : ∀ k, k ≤ m → ∀ i ≤ k, ((sget (pw α F k) i : ℚ) : K) = PowerSeries.coeff i G := by
+  have key : ∀ k, k ≤ m → ∀ i ≤ k, ((sget (psIter α F k) i : ℚ) : K) = PowerSeries.coeff i G := by
     intro k
     induction k with
     | zero =>
       intro _ i hi
-      rw [Nat.le_zero.1 hi, sget_pw_zero, Rat.cast_one, hG0]
+      rw [Nat.le_zero.1 hi, sget_psIter_zero, Rat.cast_one, hG0]
     | succ k ih =>
       intro hk i hi
       rcases Nat.lt_or_ge i (k + 1) with hlt | hge
-      · have := sget_pw_mono α F i k (by omega) 1
-        rw [this]; exact ih (by omega) i (by omega)
+      · rw [sget_psIter_mono α F k (k + 1) (by omega) i (by omega)]; exact ih (by omega) i (by omega)
       · have hi' : i = k + 1 := by omega
         subst hi'
-        rw [sget_pw_succ]
+        rw [sget_psIter_new]
         have hk1 : ((k : K) + 1) ≠ 0 := by exact_mod_cast Nat.succ_ne_zero k
         have hrec := coeff_rec (α : K) Fs G hF0 hode k
         have hlist : ∀ (h : ℕ → K) (n : ℕ), ((List.range n).map h).sum = ∑ i ∈ Finset.range n, h i :=
           fun h n => rfl
-        have hsum : ((pwRec α F (pw α F k) k : ℚ) : K) * ((k : K) + 1) =
+        have hsum : ((pwRec α F (psIter α F k) k : ℚ) : K) * ((k : K) + 1) =
             ∑ i ∈ Finset.range (k + 1), ((α : K) * ((i : K) + 1) - ((k : K) - i)) *
               PowerSeries.coeff (i + 1) Fs * PowerSeries.coeff (k - i) G := by
           unfold pwRec
