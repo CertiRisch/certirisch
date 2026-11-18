@@ -85,6 +85,7 @@ theorem inR_coords (f : PQ) (hf : superF C = some f) (Q : ℚ[X][X]) :
   refine Finset.sum_congr rfl fun j _ => ?_
   rw [coords, ← IsScalarTower.algebraMap_apply]
 
+omit [Fact (Irreducible C.toPolyK)] in
 /-- **Their sheet expansion is the sheet map.** -/
 theorem sheetExp_coords (f : PQ) (hf : superF C = some f) (xA : ℚ) (Y : PowerSeries ℚ_[p])
     (hY : Y ^ C.n = shiftQp p f xA) (Q : ℚ[X][X]) :
