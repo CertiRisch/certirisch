@@ -1,7 +1,7 @@
 """Shared mutation harness for ADR drafts (proposal; a checker script: needs the lead's sign-off).
 
 Usage:
-  python3 scripts/mutate_common.py SPEC.json [--root DIR] [--keep DIR]
+  python3 scripts/mutate_common.py SPEC.json [--root DIR] [--keep DIR] [--strict-listings]
 
 SPEC.json:
   {
@@ -51,6 +51,17 @@ Rules (each from a review finding; ADR 0020's review and re-review, 2026-11-11):
    unmutated draft with proofs, plus tests) must compile with no error, else exit 2. Patterns must
    occur exactly once (else exit 2). A survivor not listed in `prop_survivors` makes the exit status
    1; a listed one is printed with its reason.
+
+9. **Stale and orphan listings** (lead, 2026-11-18). A listing (`equivalent`, `required`,
+   `prop_survivors`) is a claim that its mutant survives. A mutant that is caught although listed is
+   a *stale listing*: it is counted as caught and printed `caught (STALE LISTING: listed as …)`.
+   A listed key that names no mutant (`equivalent`/`required` keys against `mutants`,
+   `prop_survivors` keys against `prop_mutants`; keys match exactly) is an *orphan listing*. Both are
+   printed in a `WARNING:` line after the summaries. Why: a stale listing would silently cover the
+   mutant if the test that catches it were later weakened or removed. By default they are warnings
+   (exit status unchanged); with `--strict-listings` any stale or orphan listing makes the exit
+   status at least 1 (harness and spec errors stay 2). New ADR mutation tables and reviews run with
+   `--strict-listings`.
 
 Each compile runs `lake env lean` from `--root` (default: the current directory), with the
 caller's environment; run it under the gate lock only if timing is reported (it is not).
@@ -133,6 +144,7 @@ def main(argv):
     spec = json.loads(spec_path.read_text())
     root = Path(argv[argv.index("--root") + 1]) if "--root" in argv else Path.cwd()
     keep = Path(argv[argv.index("--keep") + 1]) if "--keep" in argv else None
+    strict = "--strict-listings" in argv
     base_dir = spec_path.parent
     draft = (base_dir / spec["draft"]).read_text()
     tests = "\n".join((base_dir / t).read_text() for t in spec["tests"])
@@ -156,6 +168,11 @@ def main(argv):
             print(f"required {key}: empty hypothesis (spec error)"); spec_bad = True
     if spec_bad:
         return 2
+    keys = {m["name"].split()[0] for m in spec.get("mutants", [])}
+    pkeys = {m["name"].split()[0] for m in spec.get("prop_mutants", [])}
+    orphans = ([f"equivalent:{k}" for k in equivalent if k not in keys]
+               + [f"required:{k}" for k in required if k not in keys]
+               + [f"prop_survivors:{k}" for k in spec.get("prop_survivors", {}) if k not in pkeys])
 
     def run(name, text):
         SCRATCH.mkdir(parents=True, exist_ok=True)
@@ -176,7 +193,7 @@ def main(argv):
     if g or o:
         print("BASE is not clean: stop (exit 2)")
         return 2
-    bad, survivors, survived, n_caught = False, [], [], 0
+    bad, survivors, survived, n_caught, stale = False, [], [], 0, []
     for m in spec["mutants"]:
         key = m["name"].split()[0]
         if draft.count(m["old"]) != 1:
@@ -187,6 +204,11 @@ def main(argv):
         if g:
             verdict = "caught"
             n_caught += 1
+            listed_as = ("equivalent" if key in equivalent else
+                         "required" if key in required else None)
+            if listed_as:
+                verdict = f"caught (STALE LISTING: listed as {listed_as})"
+                stale.append(key)
         elif key in equivalent:
             verdict = f"survives (equivalent: {equivalent[key]})"
         elif key in required:
@@ -201,12 +223,19 @@ def main(argv):
     n_eq = sum(1 for k in survived if k in equivalent)
     n_req = sum(1 for k in survived if k in required)
     print(f"summary: {n_caught} caught, {n_eq} equivalent, {n_req} required by a statement, "
-          f"{len(survivors)} unexplained survivors {survivors}")
+          f"{len(survivors)} unexplained survivors {survivors}, {len(stale)} stale listings {stale}")
     rc = 2 if bad else (1 if survivors else 0)
     prop_mutants = spec.get("prop_mutants", [])
     if prop_mutants:
-        prc = proofs_on(spec, base_dir, tests, run)
+        prc, pstale = proofs_on(spec, base_dir, tests, run)
         rc = max(rc, prc)
+        stale += [f"prop_survivors:{k}" for k in pstale]
+    if stale or orphans:
+        print(f"WARNING: {len(stale)} stale listings {stale} (listed but caught), "
+              f"{len(orphans)} orphan listings {orphans} (no such mutant)"
+              + (" (--strict-listings: exit status at least 1)" if strict else ""))
+        if strict:
+            rc = max(rc, 1)
     return rc
 
 
@@ -218,8 +247,8 @@ def proofs_on(spec, base_dir, tests, run):
     print(f"BASE (proofs on): {g} #guard failures, {o} other errors")
     if g or o:
         print("BASE (proofs on) is not clean: stop (exit 2)")
-        return 2
-    bad, unexplained, n_caught, n_listed = False, [], 0, 0
+        return 2, []
+    bad, unexplained, n_caught, n_listed, stale = False, [], 0, 0, []
     for m in spec["prop_mutants"]:
         key = m["name"].split()[0]
         if raw.count(m["old"]) != 1:
@@ -230,6 +259,9 @@ def proofs_on(spec, base_dir, tests, run):
         if g or o:
             verdict = "caught (proofs on)"
             n_caught += 1
+            if key in listed:
+                verdict = "caught (proofs on) (STALE LISTING: listed as prop_survivor)"
+                stale.append(key)
         elif key in listed:
             verdict = f"survives (listed: {listed[key]})"
             n_listed += 1
@@ -238,10 +270,10 @@ def proofs_on(spec, base_dir, tests, run):
             unexplained.append(key)
         print(f"{m['name']}: {g} #guard failures, {o} other errors -> {verdict}")
     print(f"proofs-on summary: {n_caught} caught, {n_listed} listed survivors, "
-          f"{len(unexplained)} unexplained survivors {unexplained}")
+          f"{len(unexplained)} unexplained survivors {unexplained}, {len(stale)} stale listings {stale}")
     if bad:
-        return 2
-    return 1 if unexplained else 0
+        return 2, stale
+    return (1 if unexplained else 0), stale
 
 
 if __name__ == "__main__":

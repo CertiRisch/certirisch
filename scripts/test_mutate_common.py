@@ -15,6 +15,12 @@ A toy draft `def f (n : Nat) : Bool := n % 2 == 0` with a proved helper whose pr
   an undeclared statement, a statement named only in a comment, an empty hypothesis, a key in both
   `equivalent` and `required`;
 - the summary counts a caught mutant as caught even when it is also listed as equivalent;
+- (rule 9, 2026-11-18) a caught mutant listed as equivalent, required or (proofs on) a
+  prop_survivor is printed as a STALE LISTING; a listed key naming no mutant is an orphan listing;
+  both warn with exit 0 by default and give exit 1 with `--strict-listings`; controls: an honest
+  listed survivor and an unlisted caught mutant give no warning and exit 0 under the flag; a
+  harness error still gives exit 2 with a stale listing; keys match exactly (listing `A`, mutant
+  `A1`: `A` is an orphan, `A1` is not stale);
 - (rule 8, proofs-on mode, 2026-11-16) a Prop mutant whose only effect is to break a proof is
   `caught (proofs on)` (proofs are kept in this mode, the helper included); a Prop mutant that
   breaks nothing is a survivor (exit 1), or a listed one (exit 0); a proofs-on BASE with a broken
@@ -53,7 +59,7 @@ TESTS = """#guard f 2
 """
 
 
-def run(spec, files):
+def run(spec, files, args=()):
     scratch = Path(os.path.expanduser("~/scratch"))  # rule 8: not /tmp
     scratch.mkdir(parents=True, exist_ok=True)
     d = Path(tempfile.mkdtemp(prefix="test-mutate-", dir=scratch))
@@ -61,7 +67,7 @@ def run(spec, files):
         for name, text in files.items():
             (d / name).write_text(text)
         (d / "spec.json").write_text(json.dumps(spec))
-        p = subprocess.run([sys.executable, "scripts/mutate_common.py", str(d / "spec.json")],
+        p = subprocess.run([sys.executable, "scripts/mutate_common.py", str(d / "spec.json"), *args],
                            capture_output=True, text=True)
         return p.returncode, p.stdout
     finally:
@@ -134,8 +140,8 @@ def main():
     rc, out = run({**base, "equivalent": {"A": "listed but caught"},
                    "mutants": [{"name": "A parity flipped", "old": "n % 2 == 0",
                                 "new": "n % 2 == 1"}]}, files)
-    chk("caught-but-listed counts as caught", ("summary: 1 caught, 0 equivalent" in out, rc),
-        (True, 0))
+    chk("caught-but-listed counts as caught", ("summary: 1 caught, 0 equivalent" in out
+        and "STALE LISTING: listed as equivalent" in out, rc), (True, 0))
     # rule 8: the proofs-on mode
     pfiles = {"D.lean": DRAFT_P, "T.lean": TESTS}
     pm_caught = [{"name": "P1 meaning flipped", "old": "n % 2 = 0", "new": "n % 2 = 1"}]
@@ -158,8 +164,8 @@ def main():
     # a listed key that is in fact caught counts as caught
     rc, out = run({**base, "mutants": [], "prop_mutants": pm_caught,
                    "prop_survivors": {"P1": "listed but caught"}}, pfiles)
-    chk("proofs-on: listed but caught counts as caught", ("proofs-on summary: 1 caught, 0 listed" in out,
-        rc), (True, 0))
+    chk("proofs-on: listed but caught counts as caught", ("proofs-on summary: 1 caught, 0 listed" in out
+        and "STALE LISTING: listed as prop_survivor" in out, rc), (True, 0))
     # BASE with proofs must be clean, even if the helpers-sorry'd BASE is
     broken = DRAFT_P.replace("theorem even_two : Even' 2 := by\n  rfl",
                              "theorem even_two : Even' 3 := by\n  rfl")
@@ -174,6 +180,49 @@ def main():
     rc, out = run({**base, "mutants": [{"name": "A parity flipped", "old": "n % 2 == 0",
                                          "new": "n % 2 == 1"}]}, files)
     chk("no prop_mutants: no proofs-on table", ("proofs-on" not in out, rc), (True, 0))
+    # rule 9: stale and orphan listings
+    S = ["--strict-listings"]
+    mA = [{"name": "A parity flipped", "old": "n % 2 == 0", "new": "n % 2 == 1"}]
+    reqA = {"A": {"statements": ["f_spec"], "hypothesis": "f's parity form"}}
+    for flag, want in (((), 0), (S, 1)):
+        tag = " (strict)" if flag else " (default)"
+        rc, out = run({**base, "equivalent": {"A": "stale"}, "mutants": mA}, files, flag)
+        chk("a: caught but listed equivalent" + tag, ("-> caught (STALE LISTING: listed as equivalent)"
+            in out and "1 stale listings ['A']" in out and "WARNING: 1 stale listings" in out, rc),
+            (True, want))
+        rc, out = run({**base, "required": reqA, "mutants": mA}, files, flag)
+        chk("b: caught but listed required" + tag, ("-> caught (STALE LISTING: listed as required)"
+            in out and "WARNING: 1 stale listings" in out, rc), (True, want))
+        rc, out = run({**base, "mutants": [], "prop_mutants": pm_caught,
+                       "prop_survivors": {"P1": "stale"}}, pfiles, flag)
+        chk("c: proofs-on caught but listed" + tag, ("STALE LISTING: listed as prop_survivor" in out
+            and "WARNING: 1 stale listings ['prop_survivors:P1']" in out, rc), (True, want))
+        rc, out = run({**base, "equivalent": {"Z": "no such mutant"}, "mutants": mA}, files, flag)
+        chk("d: orphan listing" + tag, ("1 orphan listings ['equivalent:Z']" in out
+            and "STALE" not in out, rc), (True, want))
+    rc, out = run({**base, "mutants": [], "prop_mutants": pm_surv,
+                   "prop_survivors": {"P2": "x", "P9": "no such prop mutant"}}, pfiles, S)
+    chk("d: orphan prop_survivors listing (strict)", ("['prop_survivors:P9']" in out, rc), (True, 1))
+    rc, out = run({**base, "equivalent": {"B": "honest"}, "mutants": mB}, files, S)
+    chk("e: honest listed survivor (strict)", ("survives (equivalent" in out and "WARNING" not in out
+        and "STALE" not in out, rc), (True, 0))
+    rc, out = run({**base, "required": req, "mutants": mB}, files, S)
+    chk("e: honest required survivor (strict)", ("WARNING" not in out, rc), (True, 0))
+    rc, out = run({**base, "mutants": [], "prop_mutants": pm_surv,
+                   "prop_survivors": {"P2": "nothing uses it"}}, pfiles, S)
+    chk("e: honest listed prop survivor (strict)", ("WARNING" not in out, rc), (True, 0))
+    rc, out = run({**base, "mutants": mA}, files, S)
+    chk("f: unlisted caught mutant (strict)", ("-> caught\n" in out + "\n" and "WARNING" not in out
+        and "STALE" not in out, rc), (True, 0))
+    rc, out = run({**base, "equivalent": {"A": "stale"},
+                   "mutants": mA + [{"name": "C twice", "old": "n", "new": "m"}]}, files, S)
+    chk("g: harness error and a stale listing (strict)", ("PATTERN COUNT" in out
+        and "STALE LISTING" in out, rc), (True, 2))
+    rc, out = run({**base, "equivalent": {"A": "prefix"},
+                   "mutants": [{"name": "A1 parity flipped", "old": "n % 2 == 0",
+                                "new": "n % 2 == 1"}]}, files, S)
+    chk("h: keys match exactly (strict)", ("1 orphan listings ['equivalent:A']" in out
+        and "0 stale listings" in out and "STALE LISTING" not in out, rc), (True, 1))
     print(f"{bad} failures")
     return 1 if bad else 0
 
