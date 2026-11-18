@@ -691,4 +691,55 @@ theorem checkPrin_complete (B : OrderBasis)
 
 end Main
 
+section Tor
+
+variable {C : Curve} [Fact (Irreducible C.toPolyK)]
+
+lemma extS_nil (s : WSupp) : extS s [] = s := by simp [extS]
+
+lemma extD_nil (D : Mults) : extD D [] = D := by simp [extD]
+
+lemma checkMults_scaleM {s : WSupp} {m : Mults} (k : ℤ) (h : checkMults s m = true) :
+    checkMults s (scaleM k m) = true := by
+  simp only [checkMults, scaleM, Bool.and_eq_true, beq_iff_eq, List.all_eq_true, List.length_map] at h ⊢
+  obtain ⟨⟨h1, h2⟩, h3⟩ := h
+  refine ⟨⟨h1, fun fm hfm => ?_⟩, h3⟩
+  obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hfm
+  simp only [List.length_zip, List.length_map] at hj
+  have := h2 (s.fins[j]'(by omega), m.fin[j]'(by omega)) (List.mem_iff_getElem.2 ⟨j, by simp; omega, by simp⟩)
+  simpa [List.getElem_zip] using this
+
+/-- On a checked support every fibre passes `checkFibre`, so any replacement's old fibres do. -/
+lemma checkRepOld_of_checkSupp {B : OrderBasis} {mc : MaxCert} {Bi : OrderBasis} {mci : MaxCert}
+    {s : WSupp} (hs : checkSupp C B mc Bi mci s = true) (r : SRep) :
+    checkRepOld C B Bi s r = true := by
+  obtain ⟨-, -, hf, hfi, -, -⟩ := checkSupp_spec C hs
+  simp only [checkRepOld, Bool.and_eq_true, List.all_eq_true, List.mem_range, Bool.or_eq_true]
+  refine ⟨fun i hi => Or.inr ?_, Or.inr hfi⟩
+  rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi, Option.getD_some]
+  exact hf _ (List.getElem_mem hi)
+
+/-- **C4-S2 (`checkTor5` complete).** On a checked `inp.s`, if `m·D` is principal (`m ≥ 1`), some
+torsion certificate with that `m` passes. With G5-S4, `checkTor5` decides "`m·D` is principal". -/
+theorem checkTor5_complete (inp : TorInput5) [Fact (Irreducible inp.C.toPolyK)]
+    (hs : checkSupp inp.C inp.B inp.mc inp.Bi inp.mci inp.s = true)
+    (hone : inp.mc.one.length ≤ inp.C.n) (hD : checkMults inp.s inp.D = true) (m : ℕ) (hm : 1 ≤ m)
+    (E : Divisor inp.C) (a : FF inp.C)
+    (hE : ⇑E = fun P => (m : ℤ) * wdivFun inp.C inp.s inp.D P) (ha : PrincipalRel inp.C E 0 a) :
+    ∃ t : TCert5, t.m = m ∧ checkTor5 inp t = true := by
+  have hE' : ⇑E = wdivFun inp.C inp.s (scaleM m inp.D) := by
+    rw [hE]; funext P; rw [wdivFun_scaleM]
+  have h0 : ⇑(0 : Divisor inp.C) = wdivFun inp.C inp.s (scaleM 0 inp.D) := by
+    funext P; rw [wdivFun_scaleM]; simp
+  obtain ⟨N₀, hN₀⟩ := checkPrin_complete inp.B inp.mc inp.Bi inp.mci inp.s hs hone
+    (scaleM m inp.D) (scaleM 0 inp.D) (checkMults_scaleM _ hD) (checkMults_scaleM _ hD) E 0 hE' h0 a ha
+  obtain ⟨r, hr, hp⟩ := exists_rep inp.B inp.mc inp.Bi inp.mci inp.s hs N₀
+  obtain ⟨pc, hpc⟩ := hN₀ r hr hp
+  refine ⟨⟨m, [], pc, r⟩, rfl, ?_⟩
+  unfold checkTor5
+  simp only [Bool.and_eq_true, decide_eq_true_eq, extS_nil, extD_nil]
+  exact ⟨⟨checkRepOld_of_checkSupp hs r, hm⟩, by exact_mod_cast hpc⟩
+
+end Tor
+
 end Risch.G5
