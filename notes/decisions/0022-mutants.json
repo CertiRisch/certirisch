@@ -1,7 +1,9 @@
 {
- "draft": "/home/claude/scratch/adr22/Draft.lean",
+ "draft": [
+  "../../Risch/Trig/Defs.lean"
+ ],
  "tests": [
-  "/home/claude/scratch/adr22/Tests.lean"
+  "../../Test/TrigChecks.lean"
  ],
  "helpers": [],
  "equivalent": {
