@@ -26,6 +26,13 @@ A toy draft `def f (n : Nat) : Bool := n % 2 == 0` with a proved helper whose pr
   breaks nothing is a survivor (exit 1), or a listed one (exit 0); a proofs-on BASE with a broken
   proof stops (exit 2), even when the executable BASE (helpers `sorry`'d) is clean; a pattern twice
   is a harness error (exit 2); without `prop_mutants` no proofs-on table is printed.
+- (rule 10, library drafts, 2026-11-18) two toy modules (B imports A) under a private root: as a
+  draft list, BASE is clean and a mutant of A is caught through B's tests; the BASE text has the
+  shared import once, at the top, without the import of the listed A, and the bodies in order;
+  B alone (A not listed) keeps its import of A and fails at BASE (exit 2); an empty list is a spec
+  error; a test body with an `import` line is a spec error before any compile (exit 2), one in a
+  comment is not; negative control (the 0022/0028R failure mode): a draft that imports a library
+  and redeclares one of its names fails at BASE (exit 2).
 """
 
 import json
@@ -59,16 +66,59 @@ TESTS = """#guard f 2
 """
 
 
-def run(spec, files, args=()):
+# rule 10: two toy library modules (B imports A) under a private root, importing only core Std
+LIB_A = """import Std.Data.HashMap.Basic
+
+namespace MutT
+def f (n : Nat) : Bool := n % 2 == 0
+end MutT
+"""
+LIB_B = """import Std.Data.HashMap.Basic
+import MutT.A
+
+namespace MutT
+def g (n : Nat) : Bool := f (n + 1)
+
+theorem g_spec : g 1 = true := by
+  rfl
+end MutT
+"""
+LIB_TESTS = """#guard MutT.g 1
+#guard !MutT.g 2
+"""
+# the 0022/0028R failure mode: a draft imports a library and redeclares one of its names
+CLASH = """import Std.Data.HashMap.Basic
+
+namespace Std
+structure HashMap where
+  x : Nat
+end Std
+"""
+LAST_BASE = ""
+
+
+def run(spec, files, args=(), own_root=False):
+    """Run the harness on `files` in a fresh scratch directory. own_root: that directory is also
+    `--root` (rule 10's module names), with this repository's lean-toolchain, and the BASE file is
+    kept in LAST_BASE."""
+    global LAST_BASE
     scratch = Path(os.path.expanduser("~/scratch"))  # rule 8: not /tmp
     scratch.mkdir(parents=True, exist_ok=True)
     d = Path(tempfile.mkdtemp(prefix="test-mutate-", dir=scratch))
     try:
         for name, text in files.items():
+            (d / name).parent.mkdir(parents=True, exist_ok=True)
             (d / name).write_text(text)
         (d / "spec.json").write_text(json.dumps(spec))
-        p = subprocess.run([sys.executable, "scripts/mutate_common.py", str(d / "spec.json"), *args],
-                           capture_output=True, text=True)
+        extra = []
+        if own_root:
+            shutil.copy("lean-toolchain", d / "lean-toolchain")
+            extra = ["--root", str(d), "--keep", str(d / "keep")]
+        p = subprocess.run([sys.executable, str(Path("scripts/mutate_common.py").resolve()),
+                            str(d / "spec.json"), *args, *extra], capture_output=True, text=True,
+                           cwd=d if own_root else None)
+        kept = d / "keep" / "BASE.lean"
+        LAST_BASE = kept.read_text() if own_root and kept.exists() else ""
         return p.returncode, p.stdout
     finally:
         shutil.rmtree(d, ignore_errors=True)
@@ -223,6 +273,35 @@ def main():
                                 "new": "n % 2 == 1"}]}, files, S)
     chk("h: keys match exactly (strict)", ("1 orphan listings ['equivalent:A']" in out
         and "0 stale listings" in out and "STALE LISTING" not in out, rc), (True, 1))
+    # rule 10: library drafts
+    lib = {"MutT/A.lean": LIB_A, "MutT/B.lean": LIB_B, "T.lean": LIB_TESTS}
+    lspec = {"draft": ["MutT/A.lean", "MutT/B.lean"], "tests": ["T.lean"], "helpers": ["g_spec"],
+             "mutants": [{"name": "L1 parity flipped", "old": "n % 2 == 0", "new": "n % 2 == 1"}]}
+    rc, out = run(lspec, lib, own_root=True)
+    chk("library draft list: BASE clean, a mutant of A caught through B", (
+        "BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors" in out
+        and "L1 parity flipped: 2 #guard failures" in out, rc), (True, 0))
+    chk("library draft list: imports hoisted once, the listed module's import dropped", (
+        LAST_BASE.startswith("import Std.Data.HashMap.Basic\n")
+        and LAST_BASE.count("import Std.Data.HashMap.Basic") == 1 and "import MutT.A" not in LAST_BASE
+        and LAST_BASE.index("def f") < LAST_BASE.index("def g") < LAST_BASE.index("#guard")), True)
+    rc, out = run({**lspec, "draft": ["MutT/B.lean"]}, lib, own_root=True)
+    chk("library draft list without A: B's import of A is kept (unbuilt here), BASE not clean", (
+        "BASE is not clean" in out, rc), (True, 2))
+    rc, out = run({**lspec, "draft": []}, lib, own_root=True)
+    chk("library draft: an empty list is a spec error", ("spec error" in out, rc), (True, 2))
+    rc, out = run(lspec, {**lib, "T.lean": "import Std.Data.HashMap.Basic\n" + LIB_TESTS},
+                  own_root=True)
+    chk("a test body with an import line is a spec error, before any compile", (
+        "rule 10; spec error" in out and "BASE" not in out, rc), (True, 2))
+    rc, out = run(lspec, {**lib, "T.lean": "-- import Std.Data.HashMap.Basic\n" + LIB_TESTS},
+                  own_root=True)
+    chk("an import inside a comment is not an import line", ("spec error" not in out, rc), (True, 0))
+    rc, out = run({**base, "draft": "C.lean", "tests": ["T.lean"], "helpers": [],
+                   "mutants": [{"name": "X1 field", "old": "x : Nat", "new": "x : Int"}]},
+                  {"C.lean": CLASH, "T.lean": "#guard true\n"})
+    chk("negative control: a draft that imports a library and redeclares its name fails at BASE",
+        ("BASE is not clean" in out and "X1" not in out, rc), (True, 2))
     print(f"{bad} failures")
     return 1 if bad else 0
 
