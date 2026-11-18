@@ -1,7 +1,7 @@
 # ADR 0041: the analytic model, stage A4 (per-expression exp/log structures on germs; the `ExprK` bridge with chosen log branches; the trig route's negative-radicand entries; scope of the `integral` answers' analytic meaning)
 
 - **Status:** draft v1 (2026-11-18), for the lead's review brief. Not signed off.
-- **Number:** reserved in `RESERVED.md` on `main` (rule 14b; this branch's first commit).
+- **Number:** reserved in `RESERVED.md` on `main` (rule 14b; commit `0e4cfe87`, merged docs-only).
 - **From:** ADR 0040 (A3, signed off as v3, built and merged `14f4a914`), which left three items to
   A4: the four negative-radicand trig entries (its review's H-1), the `ExprK` bridge (its decision
   L5), and the per-expression family. The lead's A4 brief (2026-11-18), quoted under "Brief".
