@@ -610,6 +610,7 @@ import Risch.G5.NormCount
 import Risch.G5.NormVal
 import Risch.G5.NormWdiv
 import Risch.G5.IntBasis
+import Risch.G5.Branch
 import Risch.NonVac.Algebraic
 import Risch.NonVac.Defs
 import Risch.NonVac.Ev
