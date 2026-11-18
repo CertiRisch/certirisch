@@ -24,6 +24,13 @@ lemma repS_map_π (s : WSupp) (r : SRep) : (repS s r).fins.map (·.π) = s.fins.
   intro i h1 h2
   simp [repS, List.getElem_mapIdx, repFibre_π]
 
+lemma repS_default (s : WSupp) : repS s default = s := by
+  cases s with
+  | mk fins inf =>
+    simp only [repS, WSupp.mk.injEq]
+    refine ⟨List.ext_getElem (by simp) fun i h1 h2 => ?_, rfl⟩
+    simp [List.getElem_mapIdx, repFibre, show (default : SRep).fin = [] from rfl]
+
 /-- The cheaper conjunct and `checkSupp` of `s′` give `checkSupp s` (review L-3). -/
 theorem checkSupp_of_repOld (C : Curve) (B : OrderBasis) (mc : MaxCert) (Bi : OrderBasis)
     (mci : MaxCert) (s : WSupp) (r : SRep) (ext : List FibreW)
@@ -64,6 +71,14 @@ theorem checkSupp_of_repOld (C : Curve) (B : OrderBasis) (mc : MaxCert) (Bi : Or
       rw [List.getElem?_append_left (by simpa using hi'),
         List.getElem?_append_left (by simpa using hj')] at h
       simpa [List.getElem?_map, hi', hj', lget, List.getD_eq_getElem?_getD] using h
+
+/-- A checked extended support has a checked prefix. -/
+lemma checkSupp_of_extS (C : Curve) (B : OrderBasis) (mc : MaxCert) (Bi : OrderBasis)
+    (mci : MaxCert) (s : WSupp) (ext : List FibreW)
+    (h : checkSupp C B mc Bi mci (extS s ext) = true) : checkSupp C B mc Bi mci s = true := by
+  have h' : checkSupp C B mc Bi mci (extS (repS s default) ext) = true := by rw [repS_default]; exact h
+  refine checkSupp_of_repOld C B mc Bi mci s default ext ?_ h'
+  simp [checkRepOld, show (default : SRep).fin = [] from rfl, show (default : SRep).inf = none from rfl]
 
 section Fibre
 

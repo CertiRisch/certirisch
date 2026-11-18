@@ -1,4 +1,4 @@
-import Risch.G5.Pad
+import Risch.G5.Rep
 
 /-!
 # ADR 0038: the checks' projections, the torsion certificate, the run's provenance
@@ -42,15 +42,21 @@ theorem checkTor5_sound (c : TCert5) (h : checkTor5 inp c = true) :
       ⇑E = (fun P => (c.m : ℤ) * wdivFun inp.C inp.s inp.D P) ∧ PrincipalRel inp.C E 0 a := by
   unfold checkTor5 at h
   simp only [Bool.and_eq_true] at h
-  obtain ⟨-, hp⟩ := h
-  have hlen : inp.D.fin.length = inp.s.fins.length := by
+  obtain ⟨⟨hold, -⟩, hp⟩ := h
+  have hsupp' : checkSupp inp.C inp.B inp.mc inp.Bi inp.mci (extS (repS inp.s c.rep) c.ext) = true := by
+    simp only [checkPrin, Bool.and_eq_true] at hp
+    exact hp.1.1.1.1.1.1.1.1.1
+  have hs := checkSupp_of_repOld inp.C inp.B inp.mc inp.Bi inp.mci inp.s c.rep c.ext hold hsupp'
+  have hrs := checkSupp_of_extS inp.C inp.B inp.mc inp.Bi inp.mci _ c.ext hsupp'
+  have hlen : inp.D.fin.length = (repS inp.s c.rep).fins.length := by
     have hm := hp
     simp only [checkPrin, Bool.and_eq_true] at hm
-    exact len_of_checkMults_ext inp.s c.ext inp.D c.m hm.1.1.1.1.1.1.1.1.2
+    exact len_of_checkMults_ext (repS inp.s c.rep) c.ext inp.D c.m hm.1.1.1.1.1.1.1.1.2
   obtain ⟨D, E, hD, hE, hrel⟩ := prin_sound inp.C inp.B inp.mc inp.Bi inp.mci _ _ _ _ hp
-  refine ⟨D, aElem inp.C inp.B (extS inp.s c.ext) c.pc, ?_, ?_⟩
+  refine ⟨D, aElem inp.C inp.B (extS (repS inp.s c.rep) c.ext) c.pc, ?_, ?_⟩
   · funext P
-    rw [hD, wdivFun_scaleM, wdivFun_extD inp.C inp.s c.ext inp.D hlen]
+    rw [hD, wdivFun_scaleM, wdivFun_extD inp.C (repS inp.s c.rep) c.ext inp.D hlen,
+      wdivFun_repS inp.B inp.mc inp.Bi inp.mci inp.s c.rep inp.D hs hrs]
   · have hE0 : E = 0 := by
       ext P
       rw [hE, wdivFun_scaleM]
