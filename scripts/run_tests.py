@@ -81,6 +81,9 @@ TIMED = {
     "Test/Kernel/G5NonVacTor.lean": 300,    # ADR 0038 G5-S9: checkTor5 in the kernel (56.3 s, 14.3 GB
                                              # peak alone under the gate lock, 2026-11-18; sequential
                                              # for its memory; lead, 2026-11-18)
+    "Test/Kernel/G5NonVacK.lean": 400,      # ADR 0038 G5-S8: checkK5 in the kernel, one declaration per
+                                             # expensive conjunct (170.1 s, 13.3 GB peak alone under the
+                                             # gate lock, 2026-11-18; sequential for its memory)
     "Test/RouteRunSlow.lean": 300,           # ADR 0014 R2: route sub's irregular tower (105 s, 3.4 GB
                                              # peak, 2026-11-10; lead's sign-off 2026-11-10)
     "Test/M2ISplit364.lean": 420,            # ADR 0018 F8: alone 185.5 s, 3.29 GB; timed out at 300 s
@@ -124,6 +127,7 @@ RSS_MB = {
     "Test/Kernel/ExitExamples.lean": 20000,
     "Test/Kernel/QLogSemantic.lean": 20000,  # 14.0 GB measured (2026-11-09), with headroom
     "Test/Kernel/G5NonVacTor.lean": 20000,   # 14.3 GB measured (2026-11-18), with headroom
+    "Test/Kernel/G5NonVacK.lean": 20000,     # 13.3 GB measured (2026-11-18), with headroom
 }
 NO_LIMIT = 10 ** 9
 GITHUB_FACTOR = 4
