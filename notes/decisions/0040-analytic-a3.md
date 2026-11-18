@@ -787,6 +787,86 @@ All correctness runs: `nice -n 19`, no gate lock (rule 12); compiled from `~/scr
   passed (12 rows, …)`, exit 0.
 - The mutation run (item 8), exit 0.
 
+## Build log (2026-11-18)
+
+Branch `adr40-a3-build` (worktree `~/scratch/wt-adr40b`), from `origin/main` `9bfb9380`, with
+`origin/main` merged in at `1ca686af` (for this ADR's signed-off text). Every `sorry` of the draft
+is proved; nothing on the branch uses `sorry`, and every new declaration depends only on
+`propext`, `Classical.choice` and `Quot.sound` (`Test/Adr40.lean`'s axiom audit: 24 declarations).
+
+### Files and stages
+
+| stage | commit | files | content | lines (estimate, calibrated) |
+|---|---|---|---|---|
+| A3a | `cb829591` | `Risch/Analytic/Complex.lean`, `Test/Adr40.lean` | D-C1 to D-C4 (`ImAdm` on `[0, r]`, `Cset`, `Ac`, `Ec`, `Pc`, `Lgc`, `cS`, `σI`, `σC`, `cval`), the seven laws, `Ec_injOn`, `neg_not_mem_Pc`, `mk_eq_of_real`, A3-T1, D-C4's sanity lemmas, `eEll_toTrig`; the draft's tests | 531 + 163, a port of the draft (150–250 estimated for the port and statement check) |
+| A3c | `0185419a` | `Risch/Analytic/ComplexReal.lean`, `Test/Kernel/ExitExamples.lean` | **A3-B `cbridge` proved** (induction on `e` as `bridge`, with `mk_zpow`, `real_mem_of_eq`), A3-H; NV-E's section (`gauss_isNE`, `gauss_real_not_elementary`, the `e = 0` `#guard`) | 187 (150–250) |
+| A3e | `df4f7840` | `Risch/Analytic/TrigGerm.lean` | **A3-D `toTrig_defined` proved**: `linK_good` (linear forms), `good_of_nf` (strong induction on size: trig nodes through `iqx_mem`, radical nodes through `log_good`, which uses `A(r) > 0`, and `exp_good`); `eEll_defined_eval` from it | 386 (200–350; over by about 10 %, the `linK` lemma being 90 lines) |
+| A3b | `edfad14c` | `Risch/Analytic/TrigTransfer.lean` | **A3-T2 `routeTrig3_notElementary_germ` proved**: the `ExprK` values-field model (`valFieldK_stable`, `restrict_evalK`, `valFieldK_model`; `σ` restricted to the values field because the constants of `M z₀` are `ℂ`, `σ_mem`), W10c on it, T4, T5, T6; A3-T2r; NV-T as its instance; **`eEll_hmod` proved**, so `eEll_no_flip` (ADR 0022's R4 for entry 205) holds | 359 (460–820) |
+| A3d | `df4f7840`, `edfad14c`, `0185419a` | as above | NV-T's port (`eEll_defined_eval` from A3-D, `ell_germ_not_elementary` from A3-T2r), NV-E in `Test/Kernel/` | in the rows above (30–60) |
+| check | `e98e44c3` | `Test/Adr40Statements.lean`, `scripts/test_adr40_statements.py`, `scripts/fullsuite.sh`, `.github/workflows/ci.yml` | 13 statement copies (`type_of%`, `#same_binders`), body pins of D-C1 to D-C4, `eEll`, `ellF`; the script's 15 negative and 2 positive controls, and L-3's `grep -xF` link check of `Test/Adr40.lean`'s copy against `Test/RouteNorm03.lean` (entry 205), with 2 negative controls; joined to `fullsuite.sh` and `ci.yml`'s statement step in this merge (item 14) | 220 + 193 |
+| spec | `7eaeb62a` | `notes/decisions/0040-mutants.json`, `notes/decisions/0040-tests.lean` | the mutation spec re-targeted at the library (harness rule 10) | — |
+| amendment B | (this merge) | `Risch/Build/Expr.lean` (docstring), `notes/decisions/0008-amendment-B-complex-docstring.md` | ADR 0008 amendment B (L4), with v3's `[0, r]` anchor | 5 + 3 lines of docstring |
+
+The remaining estimate was 990–1,730 lines; the new proofs (A3c, A3e, A3b) are 932 lines with
+their docstrings, so the build came in at the low end.
+
+### Statements as signed off
+
+A Python comparison of each statement's text (from `theorem name` to `:=`) and each definition's
+text in the four library files against `~/scratch/adr40/lean/v3/DraftA3.lean` (Appendix A) printed
+`True` for all 26 statements and 12 definitions compared (A3-T1, A3-T1′, A3-T2, A3-D, A3-T2r, A3-B,
+A3-H, NV-T, `eEll_defined_eval`, `eEll_hmod`, `eEll_no_flip`, the sanity lemmas; `ImAdm`, `Cset`,
+`Ac`, `Ec`, `Pc`, `Lgc`, `cS`, `σI`, `σC`, `cval`, `eEll`, `ellF`). `Test/Adr40Statements.lean`
+now pins them.
+
+### Stop triggers
+
+- **A3-S1** (A3b's model passes 820 lines, or a signed-off statement must change): not fired (359
+  lines; W10c, `ExprK`, `restrictExpLog` used as they are).
+- **A3-S2** (`cbridge` needs a hypothesis beyond `RealHoldsAt`): not fired.
+- **A3-S3** (`Test/Kernel/ExitExamples.lean` over 600 s or 20 GB under the lock): see the
+  measurement below.
+- **A3-S4** (a signed-off definition must change, or A3-D needs a hypothesis beyond real, positive
+  `log` arguments and nonzero inverses): not fired.
+
+### Mutation table (re-targeted at the library, item 8 and harness rule 10)
+
+Command (from `~/scratch/wt-adr40b`, `scripts/mutate_common.py` `cmp`-identical to
+`origin/main`'s): `nice -n 19 python3 scripts/mutate_common.py notes/decisions/0040-mutants.json
+--root ~/scratch/wt-adr40b --strict-listings`. Output:
+
+```
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors
+summary: 0 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings []
+BASE (proofs on): 0 #guard failures, 0 other errors
+C1 domain: no condition on the imaginary part: 0 #guard failures, 23 other errors -> caught (proofs on)
+C2 domain: imaginary part constant only (ADR 0008's complex model at r): 0 #guard failures, 14 other errors -> caught (proofs on)
+C3 domain: u 0 any real (drop rationality): 0 #guard failures, 14 other errors -> caught (proofs on)
+C6 domain: u analytic only at 0 (not on [0, r]): 0 #guard failures, 3 other errors -> caught (proofs on)
+C7 domain narrowed to v1's q t + b, q b rational: 0 #guard failures, 13 other errors -> caught (proofs on)
+C8 domain narrowed to real-slope affine q t + b (q real, b rational): 0 #guard failures, 15 other errors -> caught (proofs on)
+C10 anchor on all of R (v2's D-C1): 0 #guard failures, 3 other errors -> caught (proofs on)
+C4 E is exp(2a): 0 #guard failures, 1 other errors -> caught (proofs on)
+C5 Lg is 0: 0 #guard failures, 3 other errors -> caught (proofs on)
+C9 sigma sends i to -I: 0 #guard failures, 2 other errors -> caught (proofs on)
+H1 exclusion: F(r) nonzero instead of negative: 0 #guard failures, 2 other errors -> caught (proofs on)
+T1 A3-T1: an antiderivative over the whole germ field: 0 #guard failures, 2 other errors -> caught (proofs on)
+T2 A3-T1: g = e (not g′ = e): 0 #guard failures, 2 other errors -> caught (proofs on)
+D4a cval reads log as 0: 0 #guard failures, 2 other errors -> caught (proofs on)
+D4b sigmaC sends i to -I: 0 #guard failures, 3 other errors -> caught (proofs on)
+D4c A3-D hlog: drop positivity: 0 #guard failures, 3 other errors -> caught (proofs on)
+proofs-on summary: 16 caught, 0 listed survivors, 0 unexplained survivors [], 0 stale listings []
+exit 0
+```
+
+The same 16 mutants as v3's table, with the same patterns, each found once in the library text.
+With the goals proved, D4c (A3-D without positivity at `r`) is now caught at `toTrig_defined`
+itself (a separate compile of the mutated library text, `~/scratch/adr40/mutlib/D4c.lean`: errors
+in `toTrig_defined`, `eEll_defined_eval`, `routeTrig3_notElementary_real`). In `toTrig_defined`
+the error is where `hlog` is passed to `good_of_nf`, whose radical case needs the positivity
+(`log_good`); the mutated statement is false (entry 192), so no proof of it exists. The other two
+are argument shape, as in v3.
+
 ## Appendix A: the Lean draft v3 (`~/scratch/adr40/lean/v3/DraftA3.lean`, `TestsA3.lean`, `KernelA3.lean`, verbatim; compiled in that order)
 
 v1's text is in `c0360250`, v2's in `98d0660f` (this file's Appendix A there, and
