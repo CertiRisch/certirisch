@@ -35,8 +35,8 @@
   },
   {
    "name": "XM6 baseRunK forgets the polynomial part",
-   "old": "  | .ok v₀ logs roots p => .int (v₀ + Frac.mk (RatFn.ofPoly (polyIntK p))) logs roots",
-   "new": "  | .ok v₀ logs roots p => .int v₀ logs roots"
+   "old": "    | some p => .int (v₀ + Frac.mk (RatFn.ofPoly (polyIntK p))) logs roots",
+   "new": "    | some p => .int v₀ logs roots"
   },
   {
    "name": "XM7 the q-instance stage uses Du instead of Du/u",
@@ -47,6 +47,36 @@
    "name": "XM8 runXK answers no on an exp step",
    "old": "  | _, .snoc _ (.exp _), _ => .notYetImplemented\n\n/-- **D6d. The `ℚ` parameters",
    "new": "  | _, .snoc _ (.exp _), _ => .no\n\n/-- **D6d. The `ℚ` parameters"
+  },
+  {
+   "name": "XM9 checkOkK drops the root-sum check (v2, H-1)",
+   "old": "  if roots.all (rootOkC (Frac.C.comp ι)) then ippEntryX (remK ι η₀ f v₀ logs roots).1 else none",
+   "new": "  if true then ippEntryX (remK ι η₀ f v₀ logs roots).1 else none"
+  },
+  {
+   "name": "XM10 stepRunK reads a failed check of the stage's ok as no (v2, H-1)",
+   "old": "    | none => .internalError\n    | some p =>\n    match ippLoop",
+   "new": "    | none => .no\n    | some p =>\n    match ippLoop"
+  },
+  {
+   "name": "XM11 remK drops the log terms (v2, H-1)",
+   "old": "  f - v₀′ - (logs.map fun cu => Frac.C (ι cu.1) * (cu.2′ / cu.2)).sum -",
+   "new": "  f - v₀′ - 0 -"
+  },
+  {
+   "name": "XM12 fracToConst skips the numerator-degree check (v2, M-2)",
+   "old": "  if f.1.num.natDegree = 0 ∧ f.1.den.natDegree = 0 then r (f.1.num.coeff 0 / f.1.den.coeff 0)",
+   "new": "  if f.1.den.natDegree = 0 then r (f.1.num.coeff 0 / f.1.den.coeff 0)"
+  },
+  {
+   "name": "XM13 TowerCheck.toK drops relations (v2, L-1)",
+   "old": "  | .relation w => .relation w.toK",
+   "new": "  | .relation _ => .regular"
+  },
+  {
+   "name": "XM14 checkOkK's remainder ignores the root sums (v2, H-1)",
+   "old": "  if roots.all (rootOkC (Frac.C.comp ι)) then ippEntryX (remK ι η₀ f v₀ logs roots).1 else none",
+   "new": "  if roots.all (rootOkC (Frac.C.comp ι)) then ippEntryX (remK ι η₀ f v₀ logs []).1 else none"
   }
  ],
  "prop_mutants": [
@@ -57,8 +87,8 @@
   },
   {
    "name": "XP2 FactorProducer.ofQ proposes no roots (not today's path)",
-   "old": "  ⟨readMonic, sqfreeQ, Poly.fastRationalRoots, fun R => [R]⟩",
-   "new": "  ⟨readMonic, sqfreeQ, fun _ => [], fun R => [R]⟩"
+   "old": "  ⟨readMonic, sqfreeQ, Poly.fastRationalRoots, fun rest => [rest]⟩",
+   "new": "  ⟨readMonic, sqfreeQ, fun _ => [], fun rest => [rest]⟩"
   },
   {
    "name": "XP3 checkTowerIntegralK accepts every root sum",
@@ -79,7 +109,24 @@
    "name": "XP6 the q-instance LI swaps its arguments",
    "old": "  LI T lc w := limitedIntegrateX T lc w",
    "new": "  LI T lc w := limitedIntegrateX T w lc"
+  },
+  {
+   "name": "XP7 Sound.LI_no claims nothing (v2, H-2: P2 must fail Sound)",
+   "old": "      ¬ ∃ b c : L, c′ = 0 ∧ ρ.ρ lc = b′ + c * ρ.ρ w",
+   "new": "      True"
+  },
+  {
+   "name": "XP8 RischResultK.Holds: invalidTower claims nothing (v2, L-1)",
+   "old": "  | .invalidTower _ => ¬ IsRegularTowerK T\n  | .unknown => True",
+   "new": "  | .invalidTower _ => True\n  | .unknown => True"
+  },
+  {
+   "name": "XP9 the base stage's ok is checked against Dx = 0 (v2, H-1)",
+   "old": "    match checkOkK (RingHom.id K₀) 1 f v₀ logs roots with",
+   "new": "    match checkOkK (RingHom.id K₀) 0 f v₀ logs roots with"
   }
  ],
- "prop_survivors": {}
+ "prop_survivors": {
+  "XP2": "v2 (review M-2): the producer's conservativity is now the goal logStageK_ofQ (M1; cited by the failure-site row), not v1's self-referential FactorProducer.ofQ_eq (removed); logStageK's body is M1's (sorry), so no proof sees ofQ's fields until M1, whose proof of logStageK_ofQ is false under XP2. Debt: re-run at M1, where XP2 must be caught."
+ }
 }
