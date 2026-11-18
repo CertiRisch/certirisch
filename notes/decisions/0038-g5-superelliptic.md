@@ -6,7 +6,7 @@ changed). v3 was `d2dc9a0b`, after the targeted re-review (`notes/reviews/2026-1
 v2 was `01d58d95`, after the independent review (`notes/reviews/2026-11-17-adr38.md`); v1 was
 `0ac5c788`. Brief check: `notes/reviews/2026-11-17-adr38-v3.md`. Number reserved on `main`
 (`bbdc768b`, rule 14b). Branch `adr38-g5` (`~/scratch/wt-adr38`); draft files in `~/scratch/adr38/`.
-Not yet built: G5a and G5b are next, under the stop triggers (§Stages).
+**Built on `g5-build` (2026-11-18): G5a and G5b proved; the statement check signed off by the lead (2026-11-18); milestone gate next** (§G5a built).
 
 ## The lead's instruction (2026-11-17)
 
@@ -17,6 +17,153 @@ Not yet built: G5a and G5b are next, under the stop triggers (§Stages).
 > or stop triggers: p = 2, discs at infinity, branch points and of higher degree, genus ≥ 5, plane
 > models (a follow-up after a non-superelliptic prototype). Estimates with the 2× calibration for
 > composition proofs (ADR 0036's actuals). Full checklist; stop for my review brief.
+
+## The lead's decisions during the build (2026-11-18)
+
+After P4 (`lemmaS5`) was proved, its size raised the question whether T7 had fired (per piece:
+P4 at 1.57× its upper estimate; per stage: no). The lead's decisions, verbatim:
+
+> Decisions: (1) T7 reads cumulatively over the stage: continue with
+> P2, P5, P6, P7, S1, S3, S5, S6; record P4's overrun (2,519 vs 800–1,600)
+> with its cause, re-project the remaining pieces from G5's actuals, and
+> reword T7 to "cumulative over the stage". (2) T5: place the S8/S9
+> decide +kernel checks in Test/Kernel/ (sequential phase, 20,000 MB),
+> beside gaussian_risch; record their peaks in run_tests.py's comment;
+> T5 fires only beyond the kernel phase's limits. (3) Keep hDA and hN;
+> record in the ADR that lemmaS5 doesn't need them (a future amendment
+> may drop them).
+
+**(1) P4's overrun and its cause.** P4 (`lemmaS5`, proved verbatim, `13b7c2fa` on `g5-build`) took
+**2,519 lines** (24 files, `git diff --stat 5397948b 13b7c2fa -- Risch/G5`) against 800–1,600. The
+estimate priced Lemma S′'s steps 2–4 on top of P3; the proof needed infrastructure the estimate did
+not list:
+
+| what | files | lines |
+|---|---|---|
+| points ↔ places over `ℚ̄_p` (`OC ≅ ℚ[x][Y]/(Yⁿ − f)`, evaluation at points, unramified places, the place through a point, one disc place per fibre) | `OCEquiv`, `Points`, `Unram`, `Sister`, `DiscPlace`, `DiscUnique` | 627 |
+| `ψ`'s divisor bookkeeping (`wdivFun (E − dA)`, the base point, `ψ ∈ R`, `ord_v ψ`, the sister places, infinity) | `XMults`, `BasePt`, `PsiReg`, `PsiVal`, `S5Psi` | 493 |
+| sheet `0` (combining coprime distinguished divisors, `W^N ∣ ψ₀`) and the sheets `r ≠ 0` | `DistCombine`, `SheetZero`, `SheetZero2`, `OtherSheets` | 409 |
+| the weighted degree at infinity (valuations at `∞`) | `InfBound` | 201 |
+| separating the sheets, the polynomial step, Gauss normalization, the coordinates mod `p`, small facts | `SheetSep`, `ShiftSmall`, `PolySmall`, `Gauss`, `S5Coords`, `S5Prep`, `S5Disc` | 583 |
+| the assembly | `LemmaS5` | 206 |
+
+The route changed from the sketch's step 4 (units of `R̄` via `ψ′` and the norm) to a direct one,
+with no statement change: the branch orders of `ψ` on all `n` sheets, then the weighted degree
+bound at infinity, forces `b̄_j = 0` (`j ≥ 1`) and `b̄₀ = ū(x − x̄_A)^{Nd}`. It needs no `ψ′`, no
+norm and no rank check. The points-and-places layer (627 lines) is reusable by P5.
+
+**Re-projection from G5's actuals** (`wc -l Risch/G5/*.lean`, 6,520 lines at `13b7c2fa`):
+
+| piece | estimate | actual / re-projected |
+|---|---|---|
+| P0 | 400 | 370 |
+| P1 | 300–600 | 87 (`Sheets`; the branch `Y₀` itself, 63 lines, is in `S5Disc`) |
+| P3 | 2,050–4,250 | 2,663 |
+| P4 | 800–1,600 | **2,519** |
+| S2, S4, S7 | (part of 1,000–1,800) | 306 |
+| G5b (S10) | 500–1,000 | 575 |
+| P2 | 600–1,200 | **200–500** (sheet expansions, integrality and the sheet sum are done: `SheetInt`, `PSInt`, `SheetSep`, `ShiftSmall`) |
+| P5 | 400–800 | **600–1,200** (P4's ratio, on top of P4's points-and-places layer) |
+| P6 | 300–600 | 300–600 |
+| P7 | 1,000–2,000 | 1,000–2,000 |
+| P8 | 200–400 | **0–100** (`NilDisc`, done in P3) |
+| S1 | 1,000–2,000 | 1,000–2,000 |
+| S3, S5, S6 | (rest of 1,000–1,800) | 500–900 |
+| S8, S9 | 100–300 | done in `Test/Kernel/` (`G5NonVacTor.lean` 57 lines, `G5NonVacK.lean` 117 lines, mostly data) |
+
+Done G5a pieces: 5,945 lines against 4,050–7,750 for those pieces (S2, S4, S7 counted as half of
+S2–S7's 1,000–1,800). Remaining G5a: **3,600–7,300** (S8 not included). Projected G5a total
+**9,545–13,245**, inside the stage's 8,150–15,950 (T7, cumulative: 23,925).
+
+**(2) S8 and S9 in `Test/Kernel/`.** S9 (`checkTor5_nonvacuous`, the signed-off statement) is proved
+in `Test/Kernel/G5NonVacTor.lean` on `C_e31`'s `3·((0, −1) − (0, 1)) = div((y + 1)/(y − 1))`:
+`run_tests.py --only Test/Kernel/G5NonVacTor.lean`: 56.3 s, 14,324 MB peak, `tests fail=0`; `TIMED`
+300 s and `RSS_MB` 20,000 added with the peaks in comments. **S8 on the current certificate (`cPA`
+on `C_g5f`) exceeds the kernel phase's limit**: `checkK5 iPA cPA` by one `decide +kernel` reached
+33.5 GB and failed after 158 s. Split into conjuncts (each by `decide +kernel`, under a 20,000 MB
+watchdog, `~/scratch/adr38/nv/s8/`), everything passes in 2–51 s and 4.0–13.8 GB, except
+`checkPlace` on the degree-3 fibre's place `PW_g5f_qw6`, whose `G`-series part alone exceeds
+20,000 MB (killed at 20.0 GB after 49 s). So **T5 fires for S8 on `cPA`**; reported to the lead.
+
+The lead's decision (2026-11-18), verbatim:
+
+> S8: option (a): a cheaper certificate, a genuine non-torsion P − A
+> whose support has only rational places (test data only, no statement
+> change). Record in the ADR that kernel-checking the degree-3 place
+> PW_g5f_qw6's series exceeds 20 GB (compiled #guard checks are fine),
+> as a cost note for future kernel tests. Also check `elan default`
+> still points at the pinned v4.35 (the stray v4.36 download), and fix
+> it if not. Then continue with P2, P5, P6, P7, S1, S3, S5 and S6.
+
+**S8 done** (`60e0c3df`): `checkK5_nonvacuous` in `Test/Kernel/G5NonVacK.lean`, on `C_g5f` with the
+support cut to its rational fibres `x = 0`, `x = 7` and infinity: `D = P − A`, `P = (7, 1)`,
+`A = (0, 1)`, `E = P`, `m = 1`, `p = 7`, `a = 1` (so `P − A` is non-torsion by G5-S1). Compiled
+controls in the file: `m = 0`, `E = d·A` and `p = 13` are refused. The whole check in one
+`decide +kernel` was still killed above 20,000 MB (61.6 s), so each expensive conjunct (`checkMax`,
+`checkMaxAt`, the three fibres) is its own kernel declaration, assembled by unfolding
+`checkK5`/`checkPrin`/`checkSupp`. `run_tests.py --only Test/Kernel/G5NonVacK.lean`: 170.1 s,
+13,257 MB peak, `tests fail=0`; `TIMED` 400 s and `RSS_MB` 20,000.
+
+**Cost note for future kernel tests.** Kernel-checking a place of degree 3 is expensive: on
+`C_g5f`'s fibre `x³ + 343x² − 4949x + 17857`, `checkPlace` for `PW_g5f_qw6` (`μ` of degree 6) has
+its `G`-series conjunct alone exceed 20,000 MB under `decide +kernel` (killed after 49 s), and the
+fibre's other place `PW_g5f_qz` takes 51 s and 13.8 GB. Memory accumulates within one `decide`
+(`checkK5` on the rational support alone exceeds 20,000 MB in one declaration; split per
+conjunct, the file peaks at 13.3 GB). Compiled `#guard` checks of the same certificates are cheap
+(`Tests.lean`, about 4 GB with the import). Kernel tests should use rational supports, or split per
+conjunct.
+
+**Toolchain.** A stray `lean` call outside a worktree (the S8 measurements) resolved elan's
+default `stable` channel and downloaded v4.36. `elan default` was `stable`, not the pinned
+v4.35; it is now `leanprover/lean4:v4.35.0` (`~/.elan/settings.toml`). The v4.36 toolchain stays
+installed, unused.
+
+**(3) `hDA` and `hN`.** `lemmaS5` does not use them: Lemma S′'s conclusion holds without
+`E ≠ d·A` and for `N = 0`. They stay, since the statement is signed off; the linter is silenced for
+that theorem only. A future amendment may drop them.
+
+## G5a built (2026-11-18)
+
+The lead's decision (2026-11-18), verbatim:
+
+> Signed off: Test/Adr38Statements.lean, scripts/test_adr38_statements.py
+> and their fullsuite.sh and ci.yml steps (checklist item 14). Run
+> gate_merge.sh g5-build for the G5a/G5b milestone. Follow-ups after
+> the gate: split S1's proof so it builds at the default heartbeat
+> limit (record the 800000 setting until then); check
+> Test/Adr38Statements.lean's imports are narrowed (5.1 GB); merge
+> PowSer's pw with G5b's psIter.
+
+**Recorded until the follow-up:** `kprime5` (`Risch/G5/Kprime5.lean`) and `sheet0_div`
+(`Risch/G5/SheetZeroDiv.lean`) carry `set_option maxHeartbeats 800000`; `kprime5` fails at the
+default 200000.
+
+Every signed-off statement of G5a and G5b is proved verbatim on `g5-build` (statement blocks compared
+with `~/scratch/adr38/Draft.lean` by script; `#print axioms`: `propext`, `Classical.choice`,
+`Quot.sound` for each): G5-S1 `kprime5` (`c91819a7`), S2/S4/S7 and S10 (milestone 1, on `main`),
+S3/S5/S6 (`820d21bd`), S8/S9 in `Test/Kernel/` (`60e0c3df`, `f0ebb446`), P3a–P3e, P4 (`13b7c2fa`).
+The statement check `Test/Adr38Statements.lean` and its negative control
+`scripts/test_adr38_statements.py` (2 positive, 14 negative controls, passed) are committed
+(`ef1af871`) with their `fullsuite.sh`/`ci.yml` registration, **signed off by the lead
+(2026-11-18)** (trust base, checklist item 14); the lemma-map row RISCH-0038-1 (`8871ebc0`; `check_lemma_map.py` passed, 0 warnings).
+
+**Actuals against the re-projection** (`wc -l`):
+
+| piece | re-projected | actual | files |
+|---|---|---|---|
+| P2 | 200–500 | 97 | `SheetHom` |
+| P5 | 600–1,200 | 217 | `ResStep`, `S1Deg` |
+| P6 | 300–600 | 508 | `DiscKernel`, `SheetZeroDiv`, `BaseDisc`, `DiscData` |
+| P7 | 1,000–2,000 | 403 | `PowSer`, `TaylorRowSpec`, `RankLeftInv` |
+| P8 | 0–100 | 0 | (`NilDisc`, in P3) |
+| S1 | 1,000–2,000 | 446 | `S1Prep`, `S0Small`, `Kprime5` |
+| S3, S5, S6 | 500–900 | 93 | `Sound` |
+
+Remaining G5a: 1,764 lines against 3,600–7,300. `Risch/G5` totals **8,284** lines (G5b's 575
+included), with 611 lines in `Test/` and `scripts/` (S8/S9 data and proofs, the statement check and
+its control); G5a's estimate was 8,150–15,950. ADR 0023/0027's tiny Abel, Lemma L (`ell_congr`),
+T6 (`kernel_core`), `lam_pow` and the power sums carried P6/P7 unchanged. Cleanup noted:
+`PowSer.lean`'s `pw` duplicates G5b's `psIter` (`TaylorPrefix.lean`).
 
 ## The lead's sign-off after the brief check (2026-11-17)
 
@@ -1051,7 +1198,8 @@ the precision extension C0 (§Completeness; review L-4).
 - T5: `decide +kernel` for S8/S9 exceeds 300 s or the parallel memory cap; fallback: prove the
   instances by `norm_num`/`simp` on the unfolded checks.
 - T6: test memory above the parallel cap (6,144 MB; now 4.31 GiB).
-- T7: a stage exceeds 1.5× its upper estimate (cumulative).
+- T7: a stage exceeds 1.5× its upper estimate, cumulative over the stage (the lead, 2026-11-18:
+  a single piece over 1.5× its own estimate does not fire T7; it is recorded and re-projected).
 - T8: a proof needs primes `p ≢ 1 (mod n)` (`𝒪_r`) or genus `≥ 5`.
 - T9: G5c starts only after its own scoping report and the lead's decision.
 - **T10 (v2, review H-1; v3, re-review L-3): G5c's entry condition.** G5c's scoping proposes C0's
