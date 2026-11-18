@@ -134,9 +134,18 @@ The lead's decision (2026-11-18), verbatim:
 > Test/Adr38Statements.lean's imports are narrowed (5.1 GB); merge
 > PowSer's pw with G5b's psIter.
 
-**Recorded until the follow-up:** `kprime5` (`Risch/G5/Kprime5.lean`) and `sheet0_div`
-(`Risch/G5/SheetZeroDiv.lean`) carry `set_option maxHeartbeats 800000`; `kprime5` fails at the
-default 200000.
+**Follow-ups (branch `g5-followups`, 2026-11-18).** Until then `kprime5` (`Risch/G5/Kprime5.lean`)
+and `sheet0_div` (`Risch/G5/SheetZeroDiv.lean`) carried `set_option maxHeartbeats 800000`
+(`kprime5` failed at the default 200000). Now both build at the default, statements unchanged:
+
+| follow-up | change | measured |
+|---|---|---|
+| split S1 | `kprime5`: `rank5`, `intPS_inv_of_unit`, `res_sheet`, `res5`, `all_at_base` split out; a 2.0 s `congr 1` replaced by `congrArg`/`Finset.sum_congr` (`7b23b59f`). `sheet0_div`: `sheet0_facts`, `sheet0_factor` split out (`4ec3a00f`) | `#count_heartbeats`: `kprime5` 128,285 (fails at 150,000), `sheet0_div` 101,153 (was 184,199), of 200,000 |
+| narrow the statement check's imports | `Test/Adr38Statements.lean` imports `Risch.G5.Sound` (whose closure holds every lemma it names) instead of `Risch` (`8ce32cf4`; trust base) | 2.45 s, 4.27 GB (was 5.1 GB); negative control passed (2 positive, 14 negative) |
+| merge `pw` with `psIter` | `PowSer.lean` proves `powSer_spec` on G5b's `psIter`; `pw` and its lemmas removed (`052a680c`) | `PowSer.lean` 113 lines (was 157) |
+
+Axioms of `kprime5`, `sheet0_div`, `rischG5_sound`: `propext`, `Classical.choice`, `Quot.sound`.
+`lake build` green (4694 jobs).
 
 Every signed-off statement of G5a and G5b is proved verbatim on `g5-build` (statement blocks compared
 with `~/scratch/adr38/Draft.lean` by script; `#print axioms`: `propext`, `Classical.choice`,
