@@ -638,6 +638,7 @@ import Risch.G5.SheetZero
 import Risch.G5.SheetZero2
 import Risch.G5.InfBound
 import Risch.G5.SheetSep
+import Risch.G5.ShiftSmall
 import Risch.NonVac.Algebraic
 import Risch.NonVac.Defs
 import Risch.NonVac.Ev
