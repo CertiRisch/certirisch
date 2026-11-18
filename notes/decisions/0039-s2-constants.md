@@ -4,7 +4,10 @@
 an independent review of v1 (`notes/reviews/2026-11-17-adr39.md`) and a re-check of Part 1
 (`notes/reviews/2026-11-17-adr39v2.md`); §13. **Scope (the lead, 2026-11-17): (b), log towers first,
 generalized in place**; the exp-tower part is the next stage **S2b** (§13). **Part 2** (D6/S9–S11,
-restricted to log towers, in Lean; §14) is **drafted, for its own review**. The `ToRat` docstring amendment
+restricted to log towers, in Lean; §14) **signed off by the lead (2026-11-18) on draft v3.2**, after
+its review, re-review and targeted check (`notes/reviews/2026-11-17-adr39p2.md`,
+`2026-11-18-adr39p2v2.md`, `2026-11-18-adr39p2v3.md`). **ADR 0039 (D1–D6, S1–S12) is signed off
+(the lead, 2026-11-18)**; the build starts at M0 (§14.11). The `ToRat` docstring amendment
 (§12) is approved, to be applied with S2's first code merge.
 - **Branch** `adr39-s2` (`~/scratch/wt-adr39`, documentation only). **Number** 0039, reserved on
   `main` (rule 14b, `3de93ff4`).
@@ -247,6 +250,18 @@ Estimates (raw lines added, as the triggers count them; in-place churn counted a
 M4 as in §6. With the 2× composition factor on M2 the in-place figures become (a) 13,700–28,900,
 (b) 6,700–13,900; M2 here is mostly re-typing, not composition, so the factor is shown but not
 applied in the table.)
+
+**M4's estimate, v3.2 (ADR 0039 Part 2's targeted check, L-3; the lead, 2026-11-18).** M4 also
+proves F5's bridge `F5Model.ofRealizationK` (§14.3), whose substantive step is the **descent**
+(`RealizationK.gens_indep`): (1) the constants of `Frac (C ⊗_{QT k} K)` are `C`; (2) a `v` there
+with `Dv ∈ K` can be replaced by one in `K` (trace for the algebraic part of `C`, specialization
+for the transcendental part); then a log generator algebraic over a level with the same constants
+lies in it. New mathematics, not composition: **+400–900** raw, so M4 is **700–1,600** raw and
+**1,000–2,300** with the 2× on its (C) part; S2's totals become **4,900–10,200** raw and
+**6,700–14,400** with the factor, and (b)'s in-place total **5,400–11,100**. The tables above are
+Part 1's (signed off) and are left as they were. **Against stop trigger 1:** the trigger is on the
+running raw total (13,500); the revised raw upper bound (10,200) is below it, but the upper bound
+with the factor (14,400) now exceeds it, so trigger 1 can fire inside the estimate's range.
 
 **So (a) grows well past 13,500** in every variant but in-place's lower end, and past it in all
 variants with the factor. **(b) stays within 13,500** in place (and in copies up to its middle).
@@ -680,7 +695,7 @@ trig entries (`e^{ix}` towers), which (b) does not. It also owns **`intLimFrom`'
 (`paramPrimX0`), not P10's, so its run over `K₀` is S2b's; Part 2's generic test (§14.5) is kept as
 evidence until then.
 
-## 14. Part 2: D6 and S9–S11 (log towers), DRAFT v3 for a targeted check of S11 and `Total`
+## 14. Part 2: D6 and S9–S11 (log towers), v3.2, signed off (the lead, 2026-11-18)
 
 **Status (v3, 2026-11-18):** draft v3, **not signed off**. v2 (`1e95d1e4`) was re-reviewed
 (`notes/reviews/2026-11-18-adr39p2v2.md`: H-1 (S11 false: a degenerate `F5Model`), L-1–L-3; v1's
@@ -689,6 +704,10 @@ the checklist; it stops for a targeted check of S11 and the `Total` changes only
 S9a–S10c will be signed off with that check."
 **v3.1 (2026-11-18):** adds the goal `exists_F5Model` (M4; S11's non-vacuity), cited in the new
 failure-site row "no `F5Model` exists", at the lead's request (§14.10); checklist re-run (§14.7).
+**v3.2, signed off (the lead, 2026-11-18):** the targeted check (`notes/reviews/2026-11-18-adr39p2v3.md`;
+no High or Medium; S11, `exists_F5Model` and `Total` ready) recommended sign-off; v3.2 applies its
+lows (§14.11): the bridge `F5Model.ofRealizationK` is the goal and `exists_F5Model` is proved from
+it. **Part 2 (D6, S9–S11) is signed off; with Part 1, ADR 0039 (D1–D6, S1–S12) is signed off.**
 **v2's status (2026-11-17):** draft v2, **not signed off**. v1 (`bd42388f`) was reviewed
 (`notes/reviews/2026-11-17-adr39p2.md`: H-1, H-2, M-1–M-4, L-1–L-3); v2 applies the lead's
 resolutions (§14.9) and re-runs the checklist (§14.6–14.7); it stops for a targeted re-review.
@@ -780,14 +799,16 @@ component obligations (`RunParamsK.Sound`, `.Total`) and S9–S11's statements.
 | S10b | `rischK₀_total_log` | **proved** from `run_int_or_no` (v2) | log towers: never `unknown`, given `P.Total check` and the check's `regular` correct |
 | S10c | `rischK₀_ofQ` | goal (M2) | log towers at `ℚ`: `(risch T f).toK = rischK₀ RunParamsK.ofQ checkQ T f`, verdict **and certificate** (v2, L-1: irregular towers included; no `Option`) |
 | S11 | `notElem_transfer_indep` | goal (M4) | v2 (M-3): **F5's transfer**, log towers: over `QT k`, given an `F5Model` (independent `γ`, the tower's equations under `cᵢ ↦ γᵢ`), the substitution `σ` exists and `σ f` has no elementary integral when `rischK₀` answers `notElementary`. **v3 (re-review H-1):** `F5Model` has `gen_indep`; proof: S7 gives `κ : QT k →+* C` (`cᵢ ↦ γᵢ`); `gen` independent over `C` extends it through the purely transcendental levels to `σ` (universal property); `eqns` makes `σ` a `RealizationK`; S10a |
-| — | `exists_F5Model` | goal (M4) | **v3.1 (the lead, 2026-11-18): S11's non-vacuity.** For every regular log tower over `QT k` and every algebraically closed `C` of characteristic `0` with `k + 1` algebraically independent `γ` (the hypotheses of `exists_realizationK_QT`), an `F5Model k T C L γ` exists over some `L`. Sketch: S7's `κ`; `exists_realizationK`'s `ρ` over `κ`; `gen := ρ ∘ gens`; `gen_indep` from regularity (each generator transcendental over `C` and the earlier ones); `eqns` since a ring map out of `LvlK (QT k) n` is fixed by the `cᵢ` and the generators; `const`, `constants` from `ρ`, `top` from `ρ.gen` |
+| — | `F5Model.ofRealizationK` | goal (M4) | **v3.2 (targeted check L-1): F5's bridge.** A realization `ρ` over `QT k` of a regular log tower with `ρ.κ (cvar k i) = γ i` and `γ` independent over `ℚ` gives an `F5Model` with `gen = ρ ∘ gens`; so S11 applies to every realization over independent constants (F5 as ADR 0026 states it). Sketch: `gen_indep` (the substantive step, to be named `RealizationK.gens_indep` at M4: regularity, then the descent from `C` to `QT k`); `eqns` since a ring map out of `LvlK (QT k) n` is fixed by the `cᵢ` and the generators; `const`, `constants` from `ρ`; `top` from `ρ.gen` |
+| — | `exists_F5Model` | **proved** from S7, `exists_realizationK` and `F5Model.ofRealizationK` (v3.2; v3.1's goal) | **v3.1 (the lead, 2026-11-18): S11's non-vacuity.** For every regular log tower over `QT k` and every algebraically closed `C` of characteristic `0` with `k + 1` algebraically independent `γ` (the hypotheses of `exists_realizationK_QT`), an `F5Model k T C L γ` exists over some `L`. `hreg` is necessary; `hT` is used only through the bridge (targeted check L-3) |
 
 **Sorry'd declarations (Part 2, v3):** the goals `lvlToConst_lawful`, `logStageK_ofQ`,
 `logStageK_dyn_ok`, `logStageK0_dyn_ok` (v3), `exists_realizationK`, S9a, S10a, `polyIntK_deriv`,
 `run_int_or_no_of` (v3; v2's goal `run_int_or_no` is now proved from it), `ofQ_sound`, `ofQ_total`,
-S10c, S11, `exists_F5Model` (v3.1), and the body of `logStageK` (M1's; a signature only): 15. Proved from goals (`sorryAx`
+S10c, S11, `F5Model.ofRealizationK` (v3.2; v3.1's goal `exists_F5Model` is now proved from it),
+and the body of `logStageK` (M1's; a signature only): 15. Proved from goals (`sorryAx`
 through them only): `ofFP_ofQ`, `exists_realizationK_QT`, `run_int_or_no` (v3), S10b,
-`ofFP_dyn_total` (v3) (§14.7).
+`ofFP_dyn_total` (v3), `exists_F5Model` (v3.2) (§14.7).
 (Part 1's goals S2, S3, S7, S12 are unchanged.)
 
 ### 14.4 M-1: K1 (`IsQLogForm`) is outside S10 under scope (b)
@@ -874,10 +895,14 @@ vacuous, correctly). v2 (M-1): the obligations themselves are satisfiable at `�
 `ofQ_total` (goals, M2); and `Sound` is not satisfied by everything: review P2 fails it
 (`not_sound_P2`, proved). v3 (re-review H-1): the negative side of `F5Model` is machine-checked
 (`degen_not_gen_indep`, `F5Model_C0_empty`). **v3.1 (the lead, 2026-11-18): `F5Model`'s positive
-non-vacuity is a goal of this sign-off,** `exists_F5Model` (M4): over every algebraically closed
-`C` of characteristic `0` with `k + 1` algebraically independent `γ`, every regular log tower over
-`QT k` has an `F5Model` (the same `(C, γ)` as `exists_realizationK_QT`; none over `ℚ̄`, where S11 is
-vacuous, correctly). It is cited in the failure-site row "no `F5Model` exists".
+non-vacuity is part of this sign-off,** `exists_F5Model`: over every algebraically closed `C` of
+characteristic `0` with `k + 1` algebraically independent `γ`, every regular log tower over `QT k`
+has an `F5Model` (the same `(C, γ)` as `exists_realizationK_QT`; none over `ℚ̄`, where S11 is
+vacuous, correctly). **v3.2 (targeted check L-2):** the model's base is the algebraically closed
+`C` itself (`F5Model.constants`: the constants of `L` are exactly `C`), not `ℚ(γ)`: S7 gives
+`κ : QT k →+* C` with `cᵢ ↦ γᵢ`, `exists_realizationK` a realization `ρ` over `C` and `κ`, and the
+bridge `F5Model.ofRealizationK` (goal, M4) the model with `gen = ρ ∘ gens`; `exists_F5Model` is
+proved from these three. It is cited in the failure-site row "no `F5Model` exists".
 
 **Routing (item 11):** no routing change.
 
@@ -904,19 +929,20 @@ not in scope (Q1); the statement check for D6/S9–S11 joins `Test/Adr39Statemen
 | a meaning over `K₀` that differs from today's at `ℚ` (`invalidTower` included, L-1) | S10 not a generalization | `RischResult.toK_holds`, `TowerRelation.toK` |
 | `notElementary` over `QT k` claimed for dependent constants, or F5's transfer assumed (review M-3) | F5 false | `notElem_transfer_indep`, `F5Model`, `evalQT_exists`, `evalQT_square_none` |
 | an `F5Model` admitting no substitution (`gen` degenerate, `eqns` vacuous; re-review H-1) | S11 false: no sound `notElementary` over `QT k` allowed | `F5Model`, `notElem_transfer_indep`, `evalQT_exists` |
-| no `F5Model` exists (v3.1, the lead; item 10) | S11 vacuous | `exists_F5Model`, `F5Model`, `exists_realizationK`, `evalQT_exists` |
+| no `F5Model` exists (v3.1, the lead; item 10; v3.2: the bridge) | S11 vacuous | `exists_F5Model`, `F5Model.ofRealizationK`, `F5Model`, `exists_realizationK`, `evalQT_exists` |
 
-### 14.7 Script outputs (Part 2 v3.1)
+### 14.7 Script outputs (Part 2 v3.2)
 
-**v3.1 re-run (2026-11-18, after adding `exists_F5Model`):** compile: 0 errors, **19** `sorry`
-warnings (Part 1's 4; Part 2's 15), every `#guard` passes, 37.2 s, 4.12 GB peak RSS (`nice -n 19`;
-not a timing measurement); axioms: 49 declarations, `exists_F5Model` `[propext, sorryAx,
-Classical.choice, Quot.sound]`, every other line as below; mutation: re-run on v3.1's `D2.lean`
-(no docstring caveat), results identical to v3's line for line (`diff` with the timings removed:
-empty), exit 0, 23m25s; failure sites: **16 rows** ok, exit 0 (output below). Negative control for
-the new row: with `exists_F5Model` renamed in a copy of the draft, the check fails
-("FAIL row no `F5Model` exists …: undeclared: exists_F5Model", exit 1). The rest of this section is
-v3's output, unchanged except where marked.
+**v3.2 re-run (2026-11-18, the final files: the bridge `F5Model.ofRealizationK` a goal,
+`exists_F5Model` proved from it, the header updated):** compile: 0 errors, **19** `sorry` warnings
+(Part 1's 4; Part 2's 15: the bridge replaces `exists_F5Model` among the goals), every `#guard`
+passes, 75.1 s, 4.12 GB peak RSS (`nice -n 19`, a loaded machine; not a timing measurement);
+axioms: 50 declarations (below), `sorryAx` in the 15 goals and the 6 declarations proved from goals;
+mutation: re-run on v3.2's `D2.lean` before the header edit (`diff` with the final `D2.lean`: the
+module docstring only, lines 326 and 335–336), results identical to v3's and v3.1's line for line,
+exit 0, 21m31s; failure sites: **16 rows** ok, exit 0 (output below). **v3.1's** negative control
+for the new row (it fails with `exists_F5Model` renamed: "undeclared: exists_F5Model", exit 1)
+stands. The rest of this section is v3's output, unchanged except where marked.
 
 
 **Compilation:** `full2.lean` (Part 1's Draft + Tests, Part 2 v3's draft + tests; `mkfull2.py`, v3
@@ -930,7 +956,7 @@ measurement). **Flipped guards** (v3's new controls are non-vacuous): expecting 
 (`cex3/fullcex2v3.lean`): one error, at `degen`: "Fields missing: `gen_indep`"; its forgery guards
 (130 runs) pass.
 
-**Axioms** (`#print axioms`, 49 declarations in v3.1, `exists_F5Model` added; `ax2.lean`):
+**Axioms** (`#print axioms`, 50 declarations in v3.2: v3.1 added `exists_F5Model`, v3.2 `F5Model.ofRealizationK`; `ax2.lean`):
 
 ```
 'Risch.S2.psListK_ofQ' depends on axioms: [propext, Classical.choice, Quot.sound]
@@ -969,6 +995,7 @@ measurement). **Flipped guards** (v3's new controls are non-vacuous): expecting 
 'Risch.S2.RunParamsK.ofQ_total' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]
 'Risch.S2.rischK₀_ofQ' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]
 'Risch.S2.notElem_transfer_indep' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]
+'Risch.S2.F5Model.ofRealizationK' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]
 'Risch.S2.exists_F5Model' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]
 'Risch.S2.T2.not_sound_P2' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Risch.Realization.toK' depends on axioms: [propext, Classical.choice, Quot.sound]
@@ -984,9 +1011,9 @@ measurement). **Flipped guards** (v3's new controls are non-vacuous): expecting 
 'Risch.S2.T2.γ0_indep' depends on axioms: [propext, Classical.choice, Quot.sound]
 ```
 
-`sorryAx` appears exactly in the 15 goals/signature of §14.3 (v3.1) and the five declarations proved from
+`sorryAx` appears exactly in the 15 goals/signature of §14.3 (v3.2) and the six declarations proved from
 goals (`ofFP_ofQ`, `exists_realizationK_QT`, `run_int_or_no`, `rischK₀_total_log`,
-`ofFP_dyn_total`). v3's proved lemmas `ippLoop_ne_err_chk`, `Total.ippLoop_ne_err` and the controls
+`ofFP_dyn_total`, `exists_F5Model` (v3.2)). v3's proved lemmas `ippLoop_ne_err_chk`, `Total.ippLoop_ne_err` and the controls
 `degen_v2_fields`, `degen_not_gen_indep`, `F5Model_C0_empty`, `γ0_indep` use the standard three only
 (`selfConst_lawful`: `propext`, `Quot.sound`).
 
@@ -997,7 +1024,7 @@ goals (`ofFP_ofQ`, `exists_realizationK_QT`, `run_int_or_no`, `rischK₀_total_l
 `logStageK_dyn_ok` and `logStageK0_dyn_ok`, `Total.LI_sol_ok`). XP2 stays a listed survivor (M1
 debt, §14.10). v3's run used a `D2.lean` differing from v3's final one only in Part 2's module
 docstring; the v3.1 re-run used v3.1's final `D2.lean`, with identical results (times below are
-v3.1's).
+v3.2's).
 Command: `nice -n 19 python3 -u scripts/mutate_common.py ~/scratch/adr39/mutants2.json --root
 ~/scratch/wt-s1build`:
 
@@ -1035,9 +1062,9 @@ XP12 logStageK0_dyn_ok drops the nonzero-logs conjunct (v3, re-review L-1): 0 #g
 XP13 Total.LI_sol_ok claims nothing (v3, re-review L-2): 0 #guard failures, 1 other errors -> caught (proofs on)
 proofs-on summary: 12 caught, 1 listed survivors, 0 unexplained survivors []
 
-real	23m25.250s
-user	24m32.026s
-sys	0m30.789s
+real	21m30.547s
+user	22m37.995s
+sys	0m28.669s
 exit 0
 ```
 
@@ -1060,7 +1087,7 @@ ok   row no realization over `K₀`: realizationK_nonempty_ofQ, exists_realizati
 ok   row a meaning over `K₀` that differs from today's at `ℚ` (`invalidTower` included, L-1): RischResult.toK_holds, TowerRelation.toK
 ok   row `notElementary` over `QT k` claimed for dependent constants, or F5's transfer assumed (review M-3): notElem_transfer_indep, F5Model, evalQT_exists, evalQT_square_none
 ok   row an `F5Model` admitting no substitution (`gen` degenerate, `eqns` vacuous; re-review H-1): F5Model, notElem_transfer_indep, evalQT_exists
-ok   row no `F5Model` exists (v3.1, the lead; item 10): exists_F5Model, F5Model, exists_realizationK, evalQT_exists
+ok   row no `F5Model` exists (v3.1, the lead; item 10; v3.2: the bridge): exists_F5Model, F5Model.ofRealizationK, F5Model, exists_realizationK, evalQT_exists
 failure-site check passed (16 rows, draft /home/claude/scratch/adr39/D2.lean)
 exit 0
 ```
@@ -1392,6 +1419,44 @@ transcendence degree `≥ k + 1`, and `L` supplies the generators' `n + 1` more)
 every such `C` (not "some `C`"), so S11's hypotheses are satisfiable wherever S10 over `QT k` is.
 It is cited in the new failure-site row "no `F5Model` exists" (16 rows). Size (v3.1): Part 2's
 draft is 941 lines; tests unchanged (337).
+
+### 14.11 v3.2: the targeted check, its lows, and the sign-off (the lead, 2026-11-18)
+
+The targeted check (`notes/reviews/2026-11-18-adr39p2v3.md`, of `0e1b9845` and the working copy
+with `exists_F5Model`) found no High or Medium: S11 with `gen_indep` true as stated (given S7 and
+S10a), `exists_F5Model` the right non-vacuity statement, `Total`'s changes resolving the
+re-review's L-1 and L-2, and D6 and S9a–S11 ready for sign-off. The lead:
+
+> No further check needed: the reviewer's targeted check (copy
+> ~/scratch/review-adr39p2v3/REPORT.md verbatim into notes/reviews/ with
+> the provenance check) already covered exists_F5Model from your working
+> copy and recommends sign-off. Apply its lows:
+> - L-1: state F5Model.ofRealizationK as the goal (regular T, a
+>   RealizationK ρ with ρ.κ (cvar k i) = γ i and γ independent ⇒ an
+>   F5Model with gen := ρ ∘ gens), optionally naming
+>   RealizationK.gens_indep; prove exists_F5Model from it, evalQT_exists
+>   and exists_realizationK.
+> - L-2: the row is in; fix §14.6's non-vacuity sentence (the base is C,
+>   via exists_realizationK).
+> - L-3: in M4's estimate, count the descent step; note hreg is
+>   necessary and hT unused.
+> Then record ADR 0039 (D1–D6, S1–S12) as signed off by the lead, merge
+> it (docs-only, under the lock), and start the build at M0 (with Part
+> 1's M0 notes: QNone in Test/, the #guard_msgs toolchain note,
+> recompiling against the merge base, and the ToRat docstring amendment
+> through the gate), under its stop triggers.
+
+| finding | v3.2 |
+|---|---|
+| **L-1** the bridge as its own goal | `F5Model.ofRealizationK` (goal, M4): `T.IsLogTower`, `IsRegularTowerK T`, `ρ : RealizationK T C L`, `∀ i, ρ.κ (cvar k i) = γ i`, `AlgebraicIndependent ℚ γ` ⇒ `∃ M : F5Model k T C L γ, ∀ j, M.gen j = ρ.ρ (gens j)` (a `Prop` with `gen` pinned, since `F5Model` is data). `exists_F5Model` is **proved** from it, `evalQT_exists` and `exists_realizationK` (4 lines). `RealizationK.gens_indep` is named in the bridge's sketch as M4's lemma for the substantive step (not a separate goal now). Two hypotheses beyond the lead's wording, both weakening the goal: `T.IsLogTower` (the sketch's descent is the log case; the exp case is S2b's) and `IsAlgClosed C` (S11's and `exists_F5Model`'s own) |
+| **L-2** non-vacuity sentence; the row | the sentence after item 9 (§14.6) now says the base is the algebraically closed `C` (`F5Model.constants`), via S7, `exists_realizationK` and the bridge; the row "no `F5Model` exists" also cites `F5Model.ofRealizationK`. (`F5Model_C0_empty` is in the tests, which the failure-site check does not read, so it is cited in the non-vacuity text, not the row.) |
+| **L-3** `hreg`, `hT`, the descent | `exists_F5Model`'s docstring: `hreg` is necessary (the `log x`, `log x` tower), `hT` is used only through the bridge. M4's estimate (§6.1, after the tables) counts the descent: +400–900 raw, M4 700–1,600 raw / 1,000–2,300 with the factor. The `hreg`-necessity control needs S11's first conjunct (a goal), so it is an M4 corollary beside `F5Model_C0_empty` |
+
+**Sign-off.** ADR 0039 (D1–D6, S1–S12) is signed off by the lead (2026-11-18): Part 1 on v2
+(2026-11-17), Part 2 on v3.2. **Next: M0** (§6.1), with Part 1's M0 notes (§13): `QNone` into
+`Test/`, the `#guard_msgs` toolchain note, recompiling against the merge base, the `ToRat`
+docstring amendment (§12) through `gate_merge.sh`, and the statement check
+`Test/Adr39Statements.lean`; under the stop triggers (§6).
 
 ## Appendix A: `Draft.lean` (v2)
 
@@ -1818,7 +1883,7 @@ example (n : ℕ) : ToRatLawful (Lvl n) := inferInstance
 end Risch.S2.T
 ```
 
-## Appendix C: `Part2.lean` (Part 2 draft, v3.1)
+## Appendix C: `Part2.lean` (Part 2, v3.2, signed off)
 
 Appended to Appendix A's `Draft.lean` (its imports merged with Part 2's: `Risch.Run.Risch`,
 `Risch.Run.RischSound`, `Risch.Structure.Switch`, `Risch.P11b.Exec`, `Risch.TowerK.Check`,
@@ -1827,7 +1892,7 @@ Appended to Appendix A's `Draft.lean` (its imports merged with Part 2's: `Risch.
 
 ```lean
 /-!
-# ADR 0039 (S2) Part 2: D6 and S9–S11, restricted to log towers (DRAFT v3, for a targeted check of S11 and `Total`)
+# ADR 0039 (S2) Part 2: D6 and S9–S11, restricted to log towers (v3.2, signed off by the lead 2026-11-18)
 
 The lead (2026-11-17): scope (b), log towers first, generalized in place; "write Part 2's Lean
 amendment (D6/S9–S11 restricted to log towers; M-1; M-5's factor producer as a parameter, with the
@@ -1836,6 +1901,8 @@ amendment (D6/S9–S11 restricted to log towers; M-1; M-5's factor producer as a
 are `sorry` goals, listed in ADR 0039 §14. **v2** applies the review's resolutions (ADR 0039 §14.9:
 H-1, H-2, M-1–M-4, L-1, L-2). **v3** applies the re-review's (ADR 0039 §14.10: H-1 `F5Model.gen_indep`;
 L-1 `dyn`'s stage goals in `Total`'s shape; L-2 `Total.LI_sol_ok`, the loop's never-err proved).
+**v3.1** adds `exists_F5Model` (S11's non-vacuity); **v3.2** applies the targeted check's L-1
+(ADR 0039 §14.11: the bridge `F5Model.ofRealizationK` is the goal, `exists_F5Model` proved from it).
 
 **Design (review H-2, M-5).** The run over `K₀` is P10's `runX` recursion over `TowerK K₀ n`,
 written here concretely (`runXK`), with its two per-level components as **parameters**:
@@ -2732,25 +2799,45 @@ theorem notElem_transfer_indep (k : ℕ) (P : RunParamsK (QT k))
         (∀ j, σ (LvlK.gens n j) = M.gen j) → ¬ HasElementaryIntegralAnyConstants L (σ f) := by
   sorry
 
-/-- **(goal, M4; v3.1, the lead 2026-11-18: S11's non-vacuity, item 10)** over every algebraically
-closed `C` of characteristic `0` with `k + 1` algebraically independent elements `γ`, every regular
-log tower over `QT k` has an `F5Model` over some `L`. S11's hypotheses are therefore satisfiable on
-every regular log tower, at the same `(C, γ)` as `exists_realizationK_QT`. Over `C = ℚ̄` there is no
-such `γ` (S8's `evalQT_none`), so none is claimed there. **Proof sketch (M4):** S7
-(`evalQT_exists`, `hγ`) gives `κ : QT k →+* C` with `cᵢ ↦ γᵢ`; `exists_realizationK` gives
-`ρ : RealizationK T C L` over `κ`; take `gen j := ρ (gens j)`. `gen_indep`: regularity (no new
-constants) makes each generator transcendental over `C` adjoined the earlier ones (a log generator
-algebraic over a differential field with the same constants lies in it, which would give a new
-constant of `T`, descended from `C` to `QT k` by linear algebra); `eqns`: a ring map out of
-`LvlK (QT k) n` is fixed by its values on the `cᵢ` and the generators, so every such `σ` is `ρ`'s map,
-which commutes with `D`; `const` and `constants` are `ρ`'s; `top` from `ρ.gen` (`ρ`'s image is
-generated over `C` by the images of the `cᵢ`, which lie in `C`, and of the generators). -/
+/-- **F5's bridge (goal, M4; v3.2, targeted check L-1, the lead 2026-11-18).** Every realization
+`ρ` over `QT k` of a regular log tower, at algebraically independent constants (`ρ.κ (cvar k i) =
+γ i`), gives an `F5Model` with `gen := ρ ∘ gens`. So S11 applies to **every** realization over
+independent constants (F5's transfer as ADR 0026 states it: the consumer discharges only
+`AlgebraicIndependent ℚ γ`). **Proof sketch (M4):** `indep := hγ`; `gen j := ρ.ρ (gens j)`.
+`gen_indep` is the substantive step (to be named `RealizationK.gens_indep` at M4): regular `T` ⇒
+`ρ ∘ gens` algebraically independent over `C`. A log generator algebraic over a differential field
+with the same constants lies in it; that would give a new constant of `T` after the **descent**
+from `C` to `QT k`: (1) the constants of `Frac (C ⊗_{QT k} K)` are `C`; (2) a `v` in that field
+with `Dv ∈ K` can be replaced by one in `K` (trace for the algebraic part of `C`, specialization
+for the transcendental part). `eqns`: a ring map out of `LvlK (QT k) n` is fixed by its values on
+the `cᵢ` and the generators, so every such `σ` is `ρ.ρ`, which commutes with `D` (`ρ.deriv`).
+`const`, `constants` are `ρ`'s; `top` from `ρ.gen` (`ρ`'s image is generated over `C` by the
+images of the `cᵢ`, in `C`, and of the generators). `hT` (log) is used only by `gen_indep`'s
+sketch, which is the log case; the exp case is S2b's. `IsAlgClosed C` is S11's own hypothesis. -/
+theorem F5Model.ofRealizationK (k : ℕ) {n : ℕ} (T : TowerK (QT k) n) (hT : T.IsLogTower)
+    (hreg : IsRegularTowerK T) {C L : Type} [Field C] [IsAlgClosed C] [CharZero C] [Field L]
+    [Differential L] [Algebra C L] (ρ : RealizationK T C L) (γ : Fin (k + 1) → C)
+    (hκ : ∀ i, ρ.κ (cvar k i) = γ i) (hγ : AlgebraicIndependent ℚ γ) :
+    ∃ M : F5Model k T C L γ, ∀ j, M.gen j = ρ.ρ (LvlK.gens n j) := by
+  sorry
+
+/-- **(proved from S7, `exists_realizationK` and `F5Model.ofRealizationK`; v3.1 goal, v3.2 proved,
+the lead 2026-11-18: S11's non-vacuity, item 10)** over every algebraically closed `C` of
+characteristic `0` with `k + 1` algebraically independent elements `γ`, every regular log tower
+over `QT k` has an `F5Model` over some `L`. S11's hypotheses are therefore satisfiable on every
+regular log tower, at the same `(C, γ)` as `exists_realizationK_QT`. Over `C = ℚ̄` there is no
+such `γ` (S8's `evalQT_none`), so none is claimed there. `hreg` is necessary (targeted check L-3):
+on `ℚ(c)(x)(log x)(log x)` every model gives `σ` (S11's first conjunct), `σ (t₂ − t₁)` is a
+constant, so in `C`, contradicting `gen_indep`. `hT` is used only through the bridge. -/
 theorem exists_F5Model (k : ℕ) {n : ℕ} (T : TowerK (QT k) n) (hT : T.IsLogTower)
     (hreg : IsRegularTowerK T) (C : Type) [Field C] [IsAlgClosed C] [CharZero C]
     (γ : Fin (k + 1) → C) (hγ : AlgebraicIndependent ℚ γ) :
     ∃ (L : Type) (_ : Field L) (_ : Differential L) (_ : Algebra C L),
       Nonempty (F5Model k T C L γ) := by
-  sorry
+  obtain ⟨κ, hκ⟩ := evalQT_exists k γ hγ
+  obtain ⟨L, i1, i2, i3, ρ, hρ⟩ := exists_realizationK T hreg C κ
+  obtain ⟨M, -⟩ := F5Model.ofRealizationK k T hT hreg ρ γ (fun i => hρ ▸ hκ i) hγ
+  exact ⟨L, i1, i2, i3, ⟨M⟩⟩
 
 end Statements
 
@@ -2769,7 +2856,7 @@ theorem runXK_exp {K₀' : Type} [Field K₀'] [DecidableEq K₀'] [CharZero K�
 end Risch.S2
 ```
 
-## Appendix D: `Part2Tests.lean` (Part 2 tests, v3)
+## Appendix D: `Part2Tests.lean` (Part 2 tests, v3; unchanged in v3.2)
 
 ```lean
 /-! # ADR 0039 Part 2 tests: D6 sanity tests, the K₀ checker, the intLimFrom path test -/
