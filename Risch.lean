@@ -618,6 +618,7 @@ import Risch.G5.NilDisc
 import Risch.G5.RootSep
 import Risch.G5.DiscRoots
 import Risch.G5.DiscFactor
+import Risch.G5.PSInt
 import Risch.NonVac.Algebraic
 import Risch.NonVac.Defs
 import Risch.NonVac.Ev
