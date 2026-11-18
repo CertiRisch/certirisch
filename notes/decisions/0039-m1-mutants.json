@@ -11,7 +11,7 @@
   "../../Risch/Const/TotalK.lean"
  ],
  "tests": [
-  "0039-m1-tests.lean"
+  "../../Test/Bodies/Adr39M1.lean"
  ],
  "helpers": [],
  "equivalent": {},

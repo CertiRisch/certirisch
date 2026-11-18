@@ -16,7 +16,7 @@ for inspection when it fails.
 
 It also checks **the M1 mutation spec's test body for drift** (the lead, 2026-11-18): harness rule
 10 needs test files without `import` lines, so `notes/decisions/0039-m1-mutants.json` names
-`notes/decisions/0039-m1-tests.lean`, a copy of `Test/Adr39M1.lean` without its header `import`
+`Test/Bodies/Adr39M1.lean`, a copy of `Test/Adr39M1.lean` without its header `import`
 lines. The copy must equal that text exactly; the check runs first, with its own controls (an
 honest pair accepted; an edited body, a body keeping the import, a truncated body, a trailing
 newline, a test file changed under an unchanged body, and an empty body rejected).
@@ -34,7 +34,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "Test" / "Adr39Statements.lean"
 SCRATCH = Path(os.path.expanduser("~/scratch"))
 M1_TESTS = ROOT / "Test" / "Adr39M1.lean"
-M1_BODY = ROOT / "notes" / "decisions" / "0039-m1-tests.lean"
+M1_BODY = ROOT / "Test" / "Bodies" / "Adr39M1.lean"
 
 
 def test_body(text):
