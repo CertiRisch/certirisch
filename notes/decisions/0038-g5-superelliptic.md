@@ -25,7 +25,7 @@ quoted in full in its note (`notes/reviews/2026-11-17-adr38-v2.md`). What v3 cha
 | finding | v3 |
 |---|---|
 | **H-1** (P3c `div_on_sheet0` false: its fibre `fw` is not tied to `w`) | P3c takes a checked support (`checkSupp C B mc Bi mci s = true`) and `fw ∈ s.fins`: ADR 0029's fibre check (`π` certified irreducible, `π(α) ≡ 0 mod μ`). Its docstring is corrected: the exponent `k·(deg μ/deg π)` is right **because** `inDisc` forces residue degree 1 over the fibre on sheet 0. The reviewer's counterexample (`RevP3c.lean`: `π = x` for the place `(7, 1)` of `C_g5f`) is a permanent control, verbatim, with guards that the new hypothesis excludes it and the reducible `π = x(x − 7)`, and admits the genuine fibre |
-| **M-1** (no stated piece covers step 3's norm identity, or `u_E`'s orders at `E`'s places of degree > 1) | **P3d** `norm_of_wdiv`: on a checked support, if `φ`'s divisor is `wdivFun s m` at every finite place, then `Algebra.norm (RatFunc ℚ) φ = c·Π π̂_fw^{m(w)·(deg μ_w/deg π_fw)}`, `c ∈ ℚˣ`. **P3e** `val_piHat`: `ord_v π̂_fw(x) = e_w` at a listed place (ADR 0029 has it in expansion form, `localData_fin`'s `pi_ord`, not as `Place.val`, so it is stated). P3 re-estimated: **2,400–4,900**, above T2's 3,000 at the upper end (Open question 5) |
+| **M-1** (no stated piece covers step 3's norm identity, or `u_E`'s orders at `E`'s places of degree > 1) | **P3d** `norm_of_wdiv`: on a checked support, if `φ`'s divisor is `wdivFun s m` at every finite place, then `Algebra.norm (RatFunc ℚ) φ = c·Π π̂_fw^{m(w)·(deg μ_w/deg π_fw)}`, `c ∈ ℚˣ`. **P3e** `val_piHat`: `ord_v π̂_fw(x) = e_w` at a listed place (ADR 0029 has it in expansion form, `localData_fin`'s `pi_ord`, not as `Place.val`, so it is stated). P3 re-estimated: **2,400–4,900**, above T2's 3,000 at the upper end; the lead raised T2 to 5,000 (Open question 5, decided) |
 | **L-1** (RG reachable, so not equivalent) | The reviewer's case is a permanent test: `y² = x³ + 2`, `P = (−1, 1)`, `A = −P`, `D = P − A`, `m = 3`, `E = 5P` on an `ext` fibre, `p = 7` (data `prod/E32Data.lean` from ADR 0029's place producer; the `PCert` from `F ∈ L(6∞)` vanishing to order 5 at `P`). `checkK5` accepts and the run answers `nonTorsion/7/3`; RG is **caught** (§8) |
 | **L-2** (H1 is caught; its listing is stale) | H1 removed from `equivalent` in the spec; counted caught (§8) |
 | **L-3** (T10 always triggers; a wording slip) | T10 is now **G5c's entry condition**; §Completeness says the order of `a` is `m·D(P) − X(P)` |
@@ -121,7 +121,7 @@ The decisions are quoted in full in the review note. What v2 changed, by finding
   Of the corpus's 132 superelliptic entries refused for a nonzero finite residue, **40** have
   `gcd(n, deg f) = 1` (all genus 1, `y³ = quadratic`); 92 have `gcd ≠ 1` (several places at `∞`), out
   of this ADR's scope (Follow-up F-2).
-- **Plan:** G5a (soundness) 8,500–16,600 lines (P3 re-estimated in v3, Open question 5), G5b (T20′) 500–1,000, G5c (completeness with the
+- **Plan:** G5a (soundness) 8,500–16,600 lines (P3 re-estimated in v3; T2 raised to 5,000, Open question 5), G5b (T20′) 500–1,000, G5c (completeness with the
   precision extension; deferred, its own scoping) 12,000–24,000, composition rows already doubled
   (§Stages).
 
@@ -1001,9 +1001,9 @@ the precision extension C0 (§Completeness; review L-4).
 
 **Stop triggers:**
 - T1: a signed-off statement or definition needs a change.
-- T2: P3 exceeds 3,000 lines, or needs places other than finite unramified ones (`PlaceIs` at
-  ramified places or at `∞`). **v3: the re-estimate (2,400–4,900) exceeds 3,000 at its upper end**,
-  so T2 is expected to fire as written; Open question 5 proposes 5,000 for the line threshold.
+- T2: P3 exceeds **5,000** lines (3,000 until v3; raised by the lead, 2026-11-17, Open question 5:
+  the scope P3d and P3e added), or needs places other than finite unramified ones (`PlaceIs` at
+  ramified places or at `∞`). The v3 re-estimate (2,400–4,900) is under the new threshold.
   (P3d reads ramified places only through `e_w` in `π`'s order and the norm, not through `PlaceIs`
   expansions at them.)
 - T3: Lemma S′ (P4) needs a disc at a branch point, at `∞`, or of degree `> 1` (the lead's
@@ -1030,8 +1030,8 @@ the precision extension C0 (§Completeness; review L-4).
    (integrator) or this ADR's (a G5-S13, needing Liouville's theorem on general curves and the link from
    `DPlace` residues to ADR 0029's `PlaceIs`)?
 4. **`p ≡ 1 (mod n)`:** keep it (simpler proof, primes only), or drop it and use `𝒪_r` sheets?
-5. **T2's threshold (v3):** P3 is re-estimated at 2,400–4,900 lines with P3d and P3e. Raise T2's line
-   threshold to 5,000 now, or keep 3,000 and stop at it for a decision then?
+5. **T2's threshold (v3): decided** (lead, 2026-11-17): "raise T2's threshold to 5,000 for P3 (scope
+   added by P3d/P3e), recorded in the ADR." T2 now reads 5,000 lines (§Plan, stop triggers).
 
 ## Follow-ups
 
