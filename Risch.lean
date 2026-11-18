@@ -606,6 +606,8 @@ import Risch.G5.HoloCount
 import Risch.G5.TaylorPrefix
 import Risch.G5.GoodPrime
 import Risch.G5.ValPi
+import Risch.G5.NormCount
+import Risch.G5.NormVal
 import Risch.NonVac.Algebraic
 import Risch.NonVac.Defs
 import Risch.NonVac.Ev
