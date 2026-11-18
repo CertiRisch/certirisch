@@ -1,0 +1,396 @@
+{
+ "draft": "/home/claude/scratch/adr38/Draft.lean",
+ "tests": [
+  "/home/claude/scratch/adr38/prod/G5Data.lean",
+  "/home/claude/scratch/adr38/prod/G5Data2.lean",
+  "/home/claude/scratch/adr38/prod/G5Data3.lean",
+  "/home/claude/scratch/adr38/prod/E31Data.lean",
+  "/home/claude/scratch/adr38/prod/E32Data.lean",
+  "/home/claude/scratch/adr38/Tests.lean"
+ ],
+ "helpers": [],
+ "equivalent": {
+  "K5": "checkPrin (a later conjunct of checkK5) checks checkMults s' (xMults c.E c.A d); xMults only modifies one entry in place, so it has E's shape, and checkMults s' E holds iff checkMults s' (xMults E A d)",
+  "K7": "with discAll (every multiplicity of E ≥ 0) and notDA (some listed place has positive multiplicity), degE ≥ the degree of that place's μ, which is ≥ 1 because checkPrin's checkSupp checks every listed μ irreducible (IrrCert)",
+  "G2": "goodRed5 is only reached with n = inp.C.n where superF requires C.Valid (n ≥ 2), and 2 % n = 1 never holds for n ≥ 2, so p % n == 1 already excludes p = 2 (exists_good_prime5 has hf : superF C = some f too)",
+  "D1": "on yⁿ = f a finite place is ramified only over a root of f, where checkFibre's expansion forces ys₀ ≡ 0 (mod μ); then ys₀ − y_A ≡ −y_A, a p-unit by baseOK, is not nilpotent, so inDisc fails without the e = 1 conjunct",
+  "B2": "as D1: a ramified finite rational place has y_A = ys₀ = 0, refused by baseOK's pUnit p y_A",
+  "B5": "an out-of-range index gives the default PlaceW, whose μ is 0 (natDegree 0), refused by baseOK's deg μ = 1 conjunct",
+  "K1": "m ≥ 1 (equivalent via G5-S1, review M-2): with m = 0, checkPrin says X = E − d·A is principal, and every other conjunct is discRank5; G5-S1 at N = 1 says no such certificate exists, so the mutant accepts nothing the original refuses unless Theorem K′ is false. Reaching it would be a counterexample to G5-S1; S3's proof does not use m ≥ 1"
+ },
+ "required": {},
+ "mutants": [
+  {
+   "name": "K1 m>=1",
+   "old": "    1 ≤ c.m && Nat.gcd inp.C.n f.natDegree == 1 &&\n    goodRed5",
+   "new": "    true && Nat.gcd inp.C.n f.natDegree == 1 &&\n    goodRed5"
+  },
+  {
+   "name": "K2 gcd",
+   "old": "    1 ≤ c.m && Nat.gcd inp.C.n f.natDegree == 1 &&\n    goodRed5",
+   "new": "    1 ≤ c.m && true &&\n    goodRed5"
+  },
+  {
+   "name": "K3 goodRed",
+   "old": "    goodRed5 c.p inp.C.n f c.gw && baseOK c.p s' c.A &&\n    checkMults s' c.E && discAll c.p xA yA",
+   "new": "    true && baseOK c.p s' c.A &&\n    checkMults s' c.E && discAll c.p xA yA"
+  },
+  {
+   "name": "K4 baseOK",
+   "old": "    goodRed5 c.p inp.C.n f c.gw && baseOK c.p s' c.A &&\n    checkMults s' c.E && discAll c.p xA yA",
+   "new": "    goodRed5 c.p inp.C.n f c.gw && true &&\n    checkMults s' c.E && discAll c.p xA yA"
+  },
+  {
+   "name": "K5 checkMults E",
+   "old": "    checkMults s' c.E && discAll c.p xA yA s' c.E &&",
+   "new": "    true && discAll c.p xA yA s' c.E &&"
+  },
+  {
+   "name": "K6 discAll",
+   "old": "    checkMults s' c.E && discAll c.p xA yA s' c.E &&",
+   "new": "    checkMults s' c.E && true &&"
+  },
+  {
+   "name": "K7 1<=d",
+   "old": "    1 ≤ d && notDA c.E c.A &&\n    checkPrin",
+   "new": "    true && notDA c.E c.A &&\n    checkPrin"
+  },
+  {
+   "name": "K8 notDA",
+   "old": "    1 ≤ d && notDA c.E c.A &&\n    checkPrin",
+   "new": "    1 ≤ d && true &&\n    checkPrin"
+  },
+  {
+   "name": "K9 checkPrin",
+   "old": "    checkPrin inp.C inp.B inp.mc inp.Bi inp.mci s' (scaleM c.m (extD inp.D c.ext)) (xMults c.E c.A d) c.pc &&\n    leftInvP",
+   "new": "    true &&\n    leftInvP"
+  },
+  {
+   "name": "K10 rank",
+   "old": "    leftInvP c.p c.L (taylorM inp.C.n f xA yA d.toNat) d.toNat\n",
+   "new": "    true\n"
+  },
+  {
+   "name": "K11 rank d-1",
+   "old": "    leftInvP c.p c.L (taylorM inp.C.n f xA yA d.toNat) d.toNat\n",
+   "new": "    leftInvP c.p c.L (taylorM inp.C.n f xA yA (d.toNat - 1)) (d.toNat - 1)\n"
+  },
+  {
+   "name": "K12 X=E-(d-1)A",
+   "old": "(xMults c.E c.A d) c.pc &&\n    leftInvP",
+   "new": "(xMults c.E c.A (d - 1)) c.pc &&\n    leftInvP"
+  },
+  {
+   "name": "K13 m·D -> D",
+   "old": "s' (scaleM c.m (extD inp.D c.ext)) (xMults c.E c.A d)",
+   "new": "s' (scaleM 1 (extD inp.D c.ext)) (xMults c.E c.A d)"
+  },
+  {
+   "name": "T1 tor m>=1",
+   "old": "  1 ≤ c.m &&\n  checkPrin inp.C",
+   "new": "  true &&\n  checkPrin inp.C"
+  },
+  {
+   "name": "T2 tor target 0 -> D",
+   "old": "    (scaleM 0 (extD inp.D c.ext)) c.pc",
+   "new": "    (scaleM 1 (extD inp.D c.ext)) c.pc"
+  },
+  {
+   "name": "G1 prime",
+   "old": "  decide p.Prime && p != 2 && p % n == 1 &&",
+   "new": "  true && p != 2 && p % n == 1 &&"
+  },
+  {
+   "name": "G2 p!=2",
+   "old": "  decide p.Prime && p != 2 && p % n == 1 &&",
+   "new": "  decide p.Prime && true && p % n == 1 &&"
+  },
+  {
+   "name": "G3 p%n",
+   "old": "  decide p.Prime && p != 2 && p % n == 1 &&",
+   "new": "  decide p.Prime && p != 2 && p % n != 0 &&"
+  },
+  {
+   "name": "G4 f int",
+   "old": "  polyInt p f && polyInt p w.s && polyInt p w.t && pUnit p (f.coeff f.natDegree) &&",
+   "new": "  true && polyInt p w.s && polyInt p w.t && pUnit p (f.coeff f.natDegree) &&"
+  },
+  {
+   "name": "G5 s,t int",
+   "old": "  polyInt p f && polyInt p w.s && polyInt p w.t && pUnit p (f.coeff f.natDegree) &&",
+   "new": "  polyInt p f && true && true && pUnit p (f.coeff f.natDegree) &&"
+  },
+  {
+   "name": "G6 lc unit",
+   "old": "  polyInt p f && polyInt p w.s && polyInt p w.t && pUnit p (f.coeff f.natDegree) &&",
+   "new": "  polyInt p f && polyInt p w.s && polyInt p w.t && true &&"
+  },
+  {
+   "name": "G7 Bezout",
+   "old": "  w.s * f + w.t * CPolynomial.derivative f == 1\n",
+   "new": "  true\n"
+  },
+  {
+   "name": "D1 e=1",
+   "old": "  w.e == 1 && nilP p w.μ (w.α - pC xA) && nilP p w.μ (lget w.ys 0 - pC yA)",
+   "new": "  true && nilP p w.μ (w.α - pC xA) && nilP p w.μ (lget w.ys 0 - pC yA)"
+  },
+  {
+   "name": "D2 x in disc",
+   "old": "  w.e == 1 && nilP p w.μ (w.α - pC xA) && nilP p w.μ (lget w.ys 0 - pC yA)",
+   "new": "  w.e == 1 && true && nilP p w.μ (lget w.ys 0 - pC yA)"
+  },
+  {
+   "name": "D3 sheet",
+   "old": "  w.e == 1 && nilP p w.μ (w.α - pC xA) && nilP p w.μ (lget w.ys 0 - pC yA)",
+   "new": "  w.e == 1 && nilP p w.μ (w.α - pC xA) && true"
+  },
+  {
+   "name": "N1 monic",
+   "old": "  μ.coeff μ.natDegree == 1 && polyInt p μ && polyInt p (nred μ a) &&",
+   "new": "  true && polyInt p μ && polyInt p (nred μ a) &&"
+  },
+  {
+   "name": "N2 mu int",
+   "old": "  μ.coeff μ.natDegree == 1 && polyInt p μ && polyInt p (nred μ a) &&",
+   "new": "  μ.coeff μ.natDegree == 1 && true && polyInt p (nred μ a) &&"
+  },
+  {
+   "name": "N3 a int",
+   "old": "  μ.coeff μ.natDegree == 1 && polyInt p μ && polyInt p (nred μ a) &&",
+   "new": "  μ.coeff μ.natDegree == 1 && polyInt p μ && true &&"
+  },
+  {
+   "name": "N4 power deg-1",
+   "old": "  polyZero p (powMod μ (nred μ a) μ.natDegree)",
+   "new": "  polyZero p (powMod μ (nred μ a) (μ.natDegree - 1))"
+  },
+  {
+   "name": "A1 E>=0",
+   "old": "  E.fin.all (·.all (0 ≤ ·)) && E.inf.all (· == 0) &&",
+   "new": "  true && E.inf.all (· == 0) &&"
+  },
+  {
+   "name": "A2 E inf 0",
+   "old": "  E.fin.all (·.all (0 ≤ ·)) && E.inf.all (· == 0) &&",
+   "new": "  E.fin.all (·.all (0 ≤ ·)) && true &&"
+  },
+  {
+   "name": "A3 mult 0 skip",
+   "old": "    wk.2 == 0 || inDisc p xA yA wk.1",
+   "new": "    true || inDisc p xA yA wk.1"
+  },
+  {
+   "name": "B1 rational",
+   "old": "  w.μ.natDegree == 1 && w.e == 1 && pInt p (ratPt w).1 && pUnit p (ratPt w).2",
+   "new": "  true && w.e == 1 && pInt p (ratPt w).1 && pUnit p (ratPt w).2"
+  },
+  {
+   "name": "B2 A e=1",
+   "old": "  w.μ.natDegree == 1 && w.e == 1 && pInt p (ratPt w).1 && pUnit p (ratPt w).2",
+   "new": "  w.μ.natDegree == 1 && true && pInt p (ratPt w).1 && pUnit p (ratPt w).2"
+  },
+  {
+   "name": "B3 xA int",
+   "old": "  w.μ.natDegree == 1 && w.e == 1 && pInt p (ratPt w).1 && pUnit p (ratPt w).2",
+   "new": "  w.μ.natDegree == 1 && w.e == 1 && true && pUnit p (ratPt w).2"
+  },
+  {
+   "name": "B4 yA unit",
+   "old": "  w.μ.natDegree == 1 && w.e == 1 && pInt p (ratPt w).1 && pUnit p (ratPt w).2",
+   "new": "  w.μ.natDegree == 1 && w.e == 1 && pInt p (ratPt w).1 && pInt p (ratPt w).2"
+  },
+  {
+   "name": "B5 bounds",
+   "old": "  A.1 < s.fins.length && A.2 < ((s.fins.getD A.1 default).places).length &&",
+   "new": "  true &&"
+  },
+  {
+   "name": "L1 L int",
+   "old": "  L.length == K && L.all (fun r => r.length == M.length && r.all (pInt p)) &&",
+   "new": "  L.length == K && L.all (fun r => r.length == M.length) &&"
+  },
+  {
+   "name": "L2 M int",
+   "old": "  M.all (fun r => r.all (pInt p)) &&\n",
+   "new": "  true &&\n"
+  },
+  {
+   "name": "L3 L rows",
+   "old": "  L.length == K && L.all (fun r => r.length == M.length && r.all (pInt p)) &&",
+   "new": "  L.all (fun r => r.length == M.length && r.all (pInt p)) &&"
+  },
+  {
+   "name": "L4 identity",
+   "old": "    pZero p ((((L.getD a []).zip M).map fun lr => lr.1 * sget lr.2 b).sum - if a = b then 1 else 0)",
+   "new": "    pInt p ((((L.getD a []).zip M).map fun lr => lr.1 * sget lr.2 b).sum - if a = b then 1 else 0)"
+  },
+  {
+   "name": "H1 holo bound",
+   "old": "    (List.range (j * d + 1)).filterMap fun i => if n * i + n + 1 ≤ j * d then some (i, j) else none",
+   "new": "    (List.range (j * d + 1)).filterMap fun i => if n * i + n ≤ j * d then some (i, j) else none"
+  },
+  {
+   "name": "H2 powSer sign",
+   "old": "        (α * ((i : ℚ) + 1) - ((k : ℚ) - i)) * sget F (i + 1) * sget s (k - i)).sum / ((k : ℚ) + 1)]",
+   "new": "        (α * ((i : ℚ) + 1) + ((k : ℚ) - i)) * sget F (i + 1) * sget s (k - i)).sum / ((k : ℚ) + 1)]"
+  },
+  {
+   "name": "H3 exponent -j/n",
+   "old": "  sMul K xi ((powSer (-(ij.2 : ℚ) / n) F K).map (· * yA⁻¹ ^ ij.2))",
+   "new": "  sMul K xi ((powSer ((ij.2 : ℚ) / n) F K).map (· * yA⁻¹ ^ ij.2))"
+  },
+  {
+   "name": "H4 shift",
+   "old": "      if k ≤ i then f.coeff i * (Nat.choose i k : ℚ) * a ^ (i - k) else 0).sum",
+   "new": "      if k ≤ i then f.coeff i * a ^ (i - k) else 0).sum"
+  },
+  {
+   "name": "W1 nonWeier",
+   "old": "  detQ (taylorM n f xA yA (supGenus n f.natDegree)) != 0",
+   "new": "  detQ (taylorM n f xA yA (supGenus n f.natDegree - 1)) != 0"
+  },
+  {
+   "name": "E1 degE weight",
+   "old": "    wk.2 * (wk.1.μ.natDegree : ℤ)).sum",
+   "new": "    wk.2).sum"
+  },
+  {
+   "name": "E2 notDA A",
+   "old": "    (i, j) != A && 0 < (E.fin.getD i []).getD j 0",
+   "new": "    0 < (E.fin.getD i []).getD j 0"
+  },
+  {
+   "name": "E3 extD pad",
+   "old": "  ⟨D.fin ++ ext.map fun fw => fw.places.map fun _ => 0, D.inf⟩",
+   "new": "  ⟨D.fin, D.inf⟩"
+  },
+  {
+   "name": "E4 extS",
+   "old": "def extS (s : WSupp) (ext : List FibreW) : WSupp := ⟨s.fins ++ ext, s.inf⟩",
+   "new": "def extS (s : WSupp) (ext : List FibreW) : WSupp := ⟨s.fins, s.inf⟩"
+  },
+  {
+   "name": "S1 inScope g<=4",
+   "old": "      supGenus C.n f.natDegree ≤ 4",
+   "new": "      supGenus C.n f.natDegree ≤ 5"
+  },
+  {
+   "name": "S2 inScope gcd",
+   "old": "  | some f => Nat.gcd C.n f.natDegree == 1 && 1 ≤ supGenus C.n f.natDegree &&",
+   "new": "  | some f => 1 ≤ supGenus C.n f.natDegree &&"
+  },
+  {
+   "name": "S3 superF low",
+   "old": "  if C.Valid && (C.low.drop 1).all (· == 0) then some (-(C.low.getD 0 0)) else none",
+   "new": "  if C.Valid then some (-(C.low.getD 0 0)) else none"
+  },
+  {
+   "name": "R1 step prime",
+   "old": "  | some (.inl c) => if c.p == p && checkK5 inp c then some (.nonTorsion c) else none",
+   "new": "  | some (.inl c) => if checkK5 inp c then some (.nonTorsion c) else none"
+  },
+  {
+   "name": "R2 step K",
+   "old": "  | some (.inl c) => if c.p == p && checkK5 inp c then some (.nonTorsion c) else none",
+   "new": "  | some (.inl c) => if c.p == p then some (.nonTorsion c) else none"
+  },
+  {
+   "name": "R3 step T",
+   "old": "  | some (.inr t) => if checkTor5 inp t then some (.torsion t) else none",
+   "new": "  | some (.inr t) => some (.torsion t)"
+  },
+  {
+   "name": "R4 scope",
+   "old": "  if !inScope5 inp.C then .refused .outOfScope",
+   "new": "  if false then .refused .outOfScope"
+  },
+  {
+   "name": "R5 maxP",
+   "old": "  ((List.range (b.maxP + 1)).filterMap (stepG5 prod inp)).head?",
+   "new": "  ((List.range (b.maxP + 2)).filterMap (stepG5 prod inp)).head?"
+  },
+  {
+   "name": "D3r inDisc sheet half dropped",
+   "old": "nilP p w.μ (w.α - pC xA) && nilP p w.μ (lget w.ys 0 - pC yA)",
+   "new": "nilP p w.μ (w.α - pC xA) && true"
+  },
+  {
+   "name": "D2r inDisc x half dropped",
+   "old": "w.e == 1 && nilP p w.μ (w.α - pC xA) &&",
+   "new": "w.e == 1 && true &&"
+  },
+  {
+   "name": "K6r discAll disc dropped",
+   "old": "wk.2 == 0 || inDisc p xA yA wk.1",
+   "new": "true || inDisc p xA yA wk.1"
+  },
+  {
+   "name": "RA ratPt root sign",
+   "old": "let r := -(w.μ.coeff 0) / w.μ.coeff 1",
+   "new": "let r := (w.μ.coeff 0) / w.μ.coeff 1"
+  },
+  {
+   "name": "RB xMults sign",
+   "old": "(·.modify A.2 (· - d))",
+   "new": "(·.modify A.2 (· + d))"
+  },
+  {
+   "name": "RC notDA 0 < to 0 ≤",
+   "old": "(i, j) != A && 0 < (E.fin.getD i []).getD j 0",
+   "new": "(i, j) != A && 0 ≤ (E.fin.getD i []).getD j 0"
+  },
+  {
+   "name": "RD taylorRow yA^-1 to yA",
+   "old": "(· * yA⁻¹ ^ ij.2)",
+   "new": "(· * yA ^ ij.2)"
+  },
+  {
+   "name": "RE nilP nilpotency to integrality",
+   "old": "polyZero p (powMod μ (nred μ a) μ.natDegree)",
+   "new": "polyInt p (powMod μ (nred μ a) μ.natDegree)"
+  },
+  {
+   "name": "RF searchG5 first to last prime",
+   "old": "filterMap (stepG5 prod inp)).head?",
+   "new": "filterMap (stepG5 prod inp)).getLast?"
+  },
+  {
+   "name": "RG checkK5 degree on inp.s",
+   "old": "    let d := degE s' c.E\n    1 ≤ c.m",
+   "new": "    let d := degE inp.s c.E\n    1 ≤ c.m"
+  },
+  {
+   "name": "RJ leftInvP diagonal only",
+   "old": "(List.range K).all fun a => (List.range K).all fun b =>",
+   "new": "(List.range K).all fun a => [a].all fun b =>"
+  }
+ ],
+ "prop_mutants": [
+  {
+   "name": "P1 torsion c := True",
+   "old": "  | .torsion c => ∃ (E : Divisor inp.C) (a : FF inp.C),\n      ⇑E = (fun P => (c.m : ℤ) * wdivFun inp.C inp.s inp.D P) ∧ PrincipalRel inp.C E 0 a\n  | .refused _ => True",
+   "new": "  | .torsion c => True\n  | .refused _ => True"
+  },
+  {
+   "name": "P2 nonTorsion := True",
+   "old": "  | .nonTorsion _ => PessTorsion inp.C inp.s inp.D",
+   "new": "  | .nonTorsion _ => True"
+  },
+  {
+   "name": "P3 refused := False",
+   "old": "  | .refused _ => True\n\nend Meaning",
+   "new": "  | .refused _ => False\n\nend Meaning"
+  },
+  {
+   "name": "P4 torsion: the multiple c.m dropped",
+   "old": "(c.m : ℤ) * wdivFun inp.C inp.s inp.D P) ∧ PrincipalRel inp.C E 0 a\n  | .refused",
+   "new": "wdivFun inp.C inp.s inp.D P) ∧ PrincipalRel inp.C E 0 a\n  | .refused"
+  },
+  {
+   "name": "P5 nonTorsion negated",
+   "old": "  | .nonTorsion _ => PessTorsion inp.C inp.s inp.D",
+   "new": "  | .nonTorsion _ => ¬ PessTorsion inp.C inp.s inp.D"
+  }
+ ]
+}
