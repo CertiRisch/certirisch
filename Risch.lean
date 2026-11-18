@@ -598,8 +598,10 @@ import Risch.GCInt5.Emb
 import Risch.GCInt5.Canon
 import Risch.GCInt5.ResRead
 import Risch.GCInt5.Char
+import Risch.G5.RepDefs
 import Risch.G5.Defs
 import Risch.G5.Pad
+import Risch.G5.Rep
 import Risch.G5.Run
 import Risch.G5.Det
 import Risch.G5.HoloCount

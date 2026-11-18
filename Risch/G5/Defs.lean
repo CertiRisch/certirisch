@@ -1,4 +1,4 @@
-import Risch.GCInt5.Defs
+import Risch.G5.RepDefs
 import Mathlib.NumberTheory.Padics.PadicNumbers
 import Mathlib.RingTheory.PowerSeries.Basic
 
