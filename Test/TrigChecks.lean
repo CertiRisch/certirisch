@@ -1,4 +1,4 @@
-import Risch
+import Risch.Trig.Defs
 
 /-! # ADR 0022: the tests (Appendix B of the signed-off draft v5, verbatim)
 
