@@ -631,6 +631,7 @@ import Risch.G5.Unram
 import Risch.G5.Sister
 import Risch.G5.OtherSheets
 import Risch.G5.DistCombine
+import Risch.G5.PsiVal
 import Risch.NonVac.Algebraic
 import Risch.NonVac.Defs
 import Risch.NonVac.Ev
