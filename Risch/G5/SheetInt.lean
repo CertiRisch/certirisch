@@ -35,7 +35,7 @@ lemma norm_coeff_map_le (a : PQ) (ha : polyInt p a = true) (i : ℕ) :
     simp
 
 /-- Integral polynomials over `ℚ_p`. -/
-def IntP (Q : ℚ_[p][X]) : Prop := ∀ i, ‖Q.coeff i‖ ≤ 1
+abbrev IntP (Q : ℚ_[p][X]) : Prop := ∀ i, ‖Q.coeff i‖ ≤ 1
 
 lemma IntP.add {P Q : ℚ_[p][X]} (hP : IntP P) (hQ : IntP Q) : IntP (P + Q) := fun i => by
   rw [coeff_add]; exact (IsUltrametricDist.norm_add_le_max _ _).trans (max_le (hP i) (hQ i))
