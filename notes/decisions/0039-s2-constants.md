@@ -1705,6 +1705,56 @@ The same verdicts as the scratch-draft run above: 15/15 executable caught; proof
 (XP2 among them), XP5 and XP8 survive as listed; no stale or orphan listings; **exit 0**.
 
 
+### 15.6 M2 re-estimated at M1's 0.65× (the lead, 2026-11-18)
+
+> Re-estimate M2's re-typed specs at 0.65× and record it in the ADR. If S2's projected total stays
+> under trigger 1 (13,500), start M2 without waiting for me; if it crosses, stop and report.
+
+**M2's work** (§14.3's M2 goals and §14.1's parameters): `LI` over `K₀` (`paramAns`, `pipeline`,
+`reduceX` re-typed; its `Sound` and `Total` fields over `K₀`), S10a `rischK₀_sound`, S10c
+`rischK₀_ofQ`, `RunParamsK.Total.run_int_or_no_of`, `RunParamsK.ofQ_sound`/`ofQ_total`,
+`polyIntK_deriv`, and the `ConstSpan` tower check beside Tc2/Tc3 (Q3). `exists_realizationK` is
+done (M1, §15.3).
+
+**Re-typed specs: today's tower-typed lines on that path** (`wc -l` on `main` at `d4b4cf65`;
+files typed over `Tower n`/`Lvl n`/`IsRegularTower`; the generic files `Pipeline`, `PipelineSpec`,
+`PipelineTotal`, `PipeTotal`, `Stages`, `Chain`, `Liou`, `Witness`, `IppTotal`, `Reduce` and the
+generic part of `RischSound` (`logStage_no`, `ippLoop_spec`, `stepRunG_no`) need no re-typing):
+
+| today's file (or part) | lines | M2 item |
+|---|---|---|
+| `Run/LimIntX.lean` | 175 | `LI` over `K₀`; `limitedIntegrateX_no` (its `Sound` field) |
+| `Run/ParamAns.lean` | 160 | `paramAns` over `K₀`, `paramAns_spec` |
+| `Run/LimIntXSpec.lean` | 200 | `liSolve_const`, `limitedIntegrateX_sol` (`LI_sol_ok`) |
+| `Run/ParamAnsTotal.lean` | 94 | `paramAns_isSome`, `limitedIntegrateX_ne_fail` (`LI_ne_fail`) |
+| `Run/RunTotal.lean` | 65 | `run_int_or_no_of` |
+| `Run/RischSound.lean`, `runX_no` (l. 370–397) | 28 | S10a's induction |
+| `Tower/Uniqueness.lean` | 322 | `equivModel` over `K₀` (a realization is the model `MO C n` through `embK`) |
+| `Tower/Invariance.lean`, `transfer_negative` | 17 | S10a's `no` carried to every realization |
+| `Run/Headline.lean`, `rischP11a_sound` (l. 44–67) | 24 | S10a's assembly |
+| **total** | **1,085** | |
+
+At **0.65×**: **705** raw. M1's survey listed 9 files where the build touched 17 (§2.1's
+"undercounts them"), so the upper end allows **+50%** for files not yet found: **705–1,060**.
+
+**Composition and new pieces ((C), not re-typing):** the `ConstSpan` tower check beside Tc2/Tc3
+300–700 (§6.1, unchanged); S10c (`runUW`'s log dispatch and the certificate at `ℚ`) 100–250;
+`ofQ_sound`/`ofQ_total` from today's `ℚ` lemmas 150–350; S10a's glue (`Sound`'s fields to the
+generic `stepRunG_no`, realizations to the model) 100–250; `polyIntK_deriv` 20–50: **670–1,600**.
+
+**M2: 1,375–2,660** raw (§15.3: 1,550–3,400); **2,045–4,260** with the 2× on its (C) part
+(ARCHITECTURE.md, the lead 2026-11-17).
+
+**S2 projected total:** 5,042 + M2 1,375–2,660 + M3 400–1,000 + M4 550–1,250 + M5 300–600 =
+**7,667–10,550** raw; with the 2× on M2's and M4's (C) parts (M4 850–1,950, §15.3):
+**8,637–12,850**. **Below trigger 1 (13,500)**, with a 650-line (4.8%) margin at the top of the
+factored range. **Stress case, recorded:** if M2 also overruns its factored upper bound as M1
+overran its own (+44%, §15.3), M2 is ≈ 6,000 and the total ≈ 14,550, above 13,500. Trigger 1 counts
+the running raw total, so it fires during M2 if that happens; M2's pilot trigger (2,400 raw at
+`runX`'s first stage set, §6.2) and trigger 7 (150 lines re-proved in one stage) apply as before.
+
+**Decision (per the lead's instruction above):** the projection stays under 13,500, so M2 starts.
+
 ## Appendix A: `Draft.lean` (v2)
 
 ```lean
