@@ -1,4 +1,4 @@
-import Risch
+import Risch.Const.TotalK
 
 /-!
 # ADR 0039 M1: tests for D5–D6 (Part 2's draft tests, Appendix C's test block)

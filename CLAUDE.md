@@ -300,9 +300,15 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       Why: `routecheck` re-checks only the R5 entries that finish within
       600 s; the 7 slower `g0f` answers (929–1,199 s) are checked by this
       run alone (ADR 0031 amendment R §8).
-    - After any change to `scripts/ci_local*` or `ci.yml`, run
-      `scripts/test_ci_local.sh`, `scripts/test_docs_only.sh`,
-      `scripts/test_gate_merge.sh` and `scripts/test_preflight.sh`. After a
+    - After any change to a script reachable from CI (anything `ci.yml` or
+      `scripts/fullsuite.sh` runs or imports, not only `scripts/ci_local*`
+      and `ci.yml`), run `scripts/test_ci_local.sh`,
+      `scripts/test_docs_only.sh`, `scripts/test_gate_merge.sh` and
+      `scripts/test_preflight.sh`. Why: `test_docs_only.sh`'s tripwire scans
+      every CI-reachable script for documentation paths; ADR 0039's
+      follow-up gate failed on it (record `7cf4085a`: the new
+      `scripts/test_adr39_statements.py` mentioned `notes`) (lead,
+      2026-11-18). After a
       change to the image, the build or the step emulation, also re-run
       both real-Lean controls with `scripts/ci_local/run_negctl.sh <base>`:
       each must FAIL at its intended step (the type error at the build,

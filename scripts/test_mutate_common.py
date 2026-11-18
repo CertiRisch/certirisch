@@ -30,8 +30,14 @@ A toy draft `def f (n : Nat) : Bool := n % 2 == 0` with a proved helper whose pr
   draft list, BASE is clean and a mutant of A is caught through B's tests; the BASE text has the
   shared import once, at the top, without the import of the listed A, and the bodies in order;
   B alone (A not listed) keeps its import of A and fails at BASE (exit 2); an empty list is a spec
-  error; a test body with an `import` line is a spec error before any compile (exit 2), one in a
-  comment is not; negative control (the 0022/0028R failure mode): a draft that imports a library
+  error; an import in a comment is not an import line. Test files with imports (lead,
+  2026-11-18; toy library MutT built with lake, C imports B, D unrelated): 1 an unrelated module
+  and Std are kept; 2 an import of a listed module is dropped; 3 an import downstream of a listed
+  module is exit 2 with the chain named, before any compile; 4 `import Risch` (this repository)
+  with a listed Risch module, likewise; 5 a draft file's own downstream import, likewise;
+  6 a single-file draft's test file with an import is still a spec error; 7 negative control:
+  with the check off (RISCH_MUTATE_NO_CHAIN_CHECK=1), case 3 fails at BASE, while an unrelated
+  import with the check off is clean. Negative control (the 0022/0028R failure mode): a draft that imports a library
   and redeclares one of its names fails at BASE (exit 2).
 """
 
@@ -95,12 +101,33 @@ structure HashMap where
 end Std
 """
 LAST_BASE = ""
+# test imports in library-draft mode (lead, 2026-11-18): C imports B (so is downstream of A),
+# D is unrelated; built as the toy library MutT
+LIB_C = """import MutT.B
+
+namespace MutT
+def h : Bool := g 3
+end MutT
+"""
+LIB_D = """import Std.Data.HashMap.Basic
+
+namespace MutT
+def d0 : Nat := 7
+end MutT
+"""
+LAKEFILE = """name = "mutt"
+
+[[lean_lib]]
+name = "MutT"
+globs = ["MutT.+"]
+"""
 
 
-def run(spec, files, args=(), own_root=False):
+def run(spec, files, args=(), own_root=False, build=False, env=None):
     """Run the harness on `files` in a fresh scratch directory. own_root: that directory is also
     `--root` (rule 10's module names), with this repository's lean-toolchain, and the BASE file is
-    kept in LAST_BASE."""
+    kept in LAST_BASE. build: a lakefile for the toy library MutT, built first, so test files can
+    import its modules. env: extra environment variables for the harness."""
     global LAST_BASE
     scratch = Path(os.path.expanduser("~/scratch"))  # rule 8: not /tmp
     scratch.mkdir(parents=True, exist_ok=True)
@@ -114,9 +141,14 @@ def run(spec, files, args=(), own_root=False):
         if own_root:
             shutil.copy("lean-toolchain", d / "lean-toolchain")
             extra = ["--root", str(d), "--keep", str(d / "keep")]
+        if build:
+            (d / "lakefile.toml").write_text(LAKEFILE)
+            b = subprocess.run(["lake", "build", "MutT"], cwd=d, capture_output=True, text=True)
+            if b.returncode:
+                return -1, "toy build failed:\n" + b.stdout + b.stderr
         p = subprocess.run([sys.executable, str(Path("scripts/mutate_common.py").resolve()),
                             str(d / "spec.json"), *args, *extra], capture_output=True, text=True,
-                           cwd=d if own_root else None)
+                           cwd=d if own_root else None, env={**os.environ, **(env or {})})
         kept = d / "keep" / "BASE.lean"
         LAST_BASE = kept.read_text() if own_root and kept.exists() else ""
         return p.returncode, p.stdout
@@ -290,13 +322,48 @@ def main():
         "BASE is not clean" in out, rc), (True, 2))
     rc, out = run({**lspec, "draft": []}, lib, own_root=True)
     chk("library draft: an empty list is a spec error", ("spec error" in out, rc), (True, 2))
-    rc, out = run(lspec, {**lib, "T.lean": "import Std.Data.HashMap.Basic\n" + LIB_TESTS},
-                  own_root=True)
-    chk("a test body with an import line is a spec error, before any compile", (
-        "rule 10; spec error" in out and "BASE" not in out, rc), (True, 2))
-    rc, out = run(lspec, {**lib, "T.lean": "-- import Std.Data.HashMap.Basic\n" + LIB_TESTS},
-                  own_root=True)
+    rc, out = run(lspec, {**lib, "T.lean": "-- import MutT.C\n" + LIB_TESTS}, own_root=True)
     chk("an import inside a comment is not an import line", ("spec error" not in out, rc), (True, 0))
+    # test files with imports, in library-draft mode
+    blib = {**lib, "MutT/C.lean": LIB_C, "MutT/D.lean": LIB_D}
+    rc, out = run(lspec, {**blib, "T.lean": "import MutT.D\nimport Std.Data.HashMap.Basic\n"
+                          + LIB_TESTS + "#guard MutT.d0 == 7\n"}, own_root=True, build=True)
+    chk("1: a test's narrow import (unrelated module, Std) is kept", (
+        "L1 parity flipped: 2 #guard failures" in out and "import MutT.D\n" in LAST_BASE
+        and LAST_BASE.count("import Std.Data.HashMap.Basic") == 1, rc), (True, 0))
+    rc, out = run(lspec, {**blib, "T.lean": "import MutT.A\n" + LIB_TESTS}, own_root=True,
+                  build=True)
+    chk("2: a test's import of a listed module is dropped", (
+        "L1 parity flipped: 2 #guard failures" in out and LAST_BASE != ""
+        and "import MutT.A" not in LAST_BASE, rc), (True, 0))
+    rc, out = run(lspec, {**blib, "T.lean": "import MutT.C\n" + LIB_TESTS}, own_root=True,
+                  build=True)
+    chk("3: a test's import downstream of a listed module: exit 2, chain named, before any compile",
+        ("tests T.lean: import MutT.C → MutT.B (listed)" in out and "BASE" not in out, rc),
+        (True, 2))
+    rc, out = run({**lspec, "draft": [str(Path("Risch/Trig/Defs.lean").resolve())]},
+                  {"T.lean": "import Risch\n#guard true\n"})
+    chk("4: a test's `import Risch` (this repository) is downstream of a listed library module",
+        ("tests T.lean: import Risch → " in out and "Risch.Trig.Defs (listed)" in out
+         and "BASE" not in out, rc), (True, 2))
+    rc, out = run({**lspec, "draft": ["MutT/A.lean", "MutT/C.lean"]}, blib, own_root=True)
+    chk("5: a draft file's import downstream of a listed module (B, unlisted, between A and C)",
+        ("draft C.lean: import MutT.B → MutT.A (listed)" in out and "BASE" not in out, rc),
+        (True, 2))
+    rc, out = run({**base, "mutants": []}, {"D.lean": DRAFT,
+                                            "T.lean": "import Std.Data.HashMap.Basic\n" + TESTS})
+    chk("6: a single-file draft's test with an import is still a spec error",
+        ("single-file draft (rule 10; spec error)" in out and "BASE" not in out, rc), (True, 2))
+    off = {"RISCH_MUTATE_NO_CHAIN_CHECK": "1"}
+    rc, out = run(lspec, {**blib, "T.lean": "import MutT.C\n" + LIB_TESTS}, own_root=True,
+                  build=True, env=off)
+    chk("7: negative control: with the check off, the downstream import fails at BASE", (
+        "check is OFF" in out and "BASE is not clean" in out, rc), (True, 2))
+    rc, out = run(lspec, {**blib, "T.lean": "import MutT.D\n" + LIB_TESTS}, own_root=True,
+                  build=True, env=off)
+    chk("7: control of the control: check off, an unrelated import, BASE clean", (
+        "check is OFF" in out and "BASE (no mutation, helpers sorry'd): 0 #guard failures, "
+        "0 other errors" in out, rc), (True, 0))
     rc, out = run({**base, "draft": "C.lean", "tests": ["T.lean"], "helpers": [],
                    "mutants": [{"name": "X1 field", "old": "x : Nat", "new": "x : Int"}]},
                   {"C.lean": CLASH, "T.lean": "#guard true\n"})

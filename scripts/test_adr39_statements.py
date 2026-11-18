@@ -13,9 +13,17 @@ true statements that differ from the signed-off text (S8 at another value, a bin
 change to each pinned definition body. Copies are compiled from the repo root in a fresh per-run
 directory ~/scratch/test_adr39_statements-XXXXXXXX/ (rule 8), removed when the run passes and kept
 for inspection when it fails.
+
+It also checks **the M1 mutation spec's test body for drift** (the lead, 2026-11-18): harness rule
+10 needs test files without `import` lines, so `notes/decisions/0039-m1-mutants.json` names
+`Test/Bodies/Adr39M1.lean`, a copy of `Test/Adr39M1.lean` without its header `import`
+lines. The copy must equal that text exactly; the check runs first, with its own controls (an
+honest pair accepted; an edited body, a body keeping the import, a truncated body, a trailing
+newline, a test file changed under an unchanged body, and an empty body rejected).
 """
 
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -25,6 +33,58 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "Test" / "Adr39Statements.lean"
 SCRATCH = Path(os.path.expanduser("~/scratch"))
+M1_TESTS = ROOT / "Test" / "Adr39M1.lean"
+M1_BODY = ROOT / "Test" / "Bodies" / "Adr39M1.lean"
+
+
+def test_body(text):
+    """`text` without its header `import` lines (Lean allows `import` only before any other
+    command, so later lines starting `import` are inside comments and are kept)."""
+    lines = text.split("\n")
+    i = 0
+    while i < len(lines) and (re.match(r"import\s", lines[i]) or not lines[i].strip()):
+        i += 1
+    header = [l for l in lines[:i] if not re.match(r"import\s", l)]
+    return "\n".join(header + lines[i:])
+
+
+def body_drift(test_text, body_text):
+    """None if `body_text` is `test_text` without its header imports, else the reason."""
+    want = test_body(test_text)
+    if body_text == want:
+        return None
+    a, b = want.split("\n"), body_text.split("\n")
+    for k, (x, y) in enumerate(zip(a, b)):
+        if x != y:
+            return f"line {k + 1} differs: {y[:80]!r} (expected {x[:80]!r})"
+    return f"length differs: {len(b)} lines (expected {len(a)})"
+
+
+def drift_check():
+    """The real check and its controls; returns the list of failures."""
+    t, b = M1_TESTS.read_text(encoding="utf-8"), M1_BODY.read_text(encoding="utf-8")
+    fails = []
+    r = body_drift(t, b)
+    if r is not None:
+        fails.append(f"drift: {M1_BODY.relative_to(ROOT)} is not {M1_TESTS.relative_to(ROOT)} "
+                     f"without its import line: {r}")
+        return fails
+    guard = "#guard "
+    if guard not in b or not t.startswith("import "):
+        return fails + ["drift controls: no #guard in the body, or no import line in the test file"]
+    i = b.index(guard)
+    controls = [
+        ("an edited body", t, b[:i] + "#guard true -- " + b[i + len(guard):]),
+        ("a body keeping the import line", t, t),
+        ("a truncated body", t, b.rsplit("\n", 2)[0]),
+        ("a trailing newline added", t, b + "\n"),
+        ("the test file changed under an unchanged body", t.replace(guard, "-- " + guard, 1), b),
+        ("an empty body", t, ""),
+    ]
+    for name, tt, bb in controls:
+        if body_drift(tt, bb) is None:
+            fails.append(f"drift control not rejected: {name}")
+    return fails
 
 # (name, old, new, why it must fail)
 PERTURB = [
@@ -411,7 +471,7 @@ def main():
     SCRATCH.mkdir(parents=True, exist_ok=True)
     work = Path(tempfile.mkdtemp(prefix="test_adr39_statements-", dir=SCRATCH))
     src = SRC.read_text(encoding="utf-8")
-    fails = []
+    fails = drift_check()
     for name, old, new in HONEST:
         text = src if old is None else src.replace(old, new)
         if old is not None and src.count(old) != 1:
@@ -434,7 +494,8 @@ def main():
         return 1
     shutil.rmtree(work, ignore_errors=True)
     print(f"Adr39Statements negative control passed ({len(HONEST)} positive, {len(PERTURB)} "
-          f"negative controls)")
+          f"negative controls); M1 test body matches Test/Adr39M1.lean (1 positive, 6 negative "
+          f"drift controls)")
     return 0
 
 

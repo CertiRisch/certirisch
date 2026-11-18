@@ -718,6 +718,10 @@ import Risch.Analytic.Germ
 import Risch.Analytic.Real
 import Risch.Analytic.Elementary
 import Risch.Analytic.Gaussian
+import Risch.Analytic.Complex
+import Risch.Analytic.ComplexReal
+import Risch.Analytic.TrigGerm
+import Risch.Analytic.TrigTransfer
 import Risch.Interval.Basic
 import Risch.Interval.Eval
 
