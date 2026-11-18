@@ -77,6 +77,11 @@
    "name": "XM14 checkOkK's remainder ignores the root sums (v2, H-1)",
    "old": "  if roots.all (rootOkC (Frac.C.comp ι)) then ippEntryX (remK ι η₀ f v₀ logs roots).1 else none",
    "new": "  if roots.all (rootOkC (Frac.C.comp ι)) then ippEntryX (remK ι η₀ f v₀ logs []).1 else none"
+  },
+  {
+   "name": "XM15 remK drops Dv₀ (v3, re-review L-3: the v₀ = 1/t forgery)",
+   "old": "  f - v₀′ - (logs.map fun cu => Frac.C (ι cu.1) * (cu.2′ / cu.2)).sum -",
+   "new": "  f - (logs.map fun cu => Frac.C (ι cu.1) * (cu.2′ / cu.2)).sum -"
   }
  ],
  "prop_mutants": [
@@ -124,9 +129,29 @@
    "name": "XP9 the base stage's ok is checked against Dx = 0 (v2, H-1)",
    "old": "    match checkOkK (RingHom.id K₀) 1 f v₀ logs roots with",
    "new": "    match checkOkK (RingHom.id K₀) 0 f v₀ logs roots with"
+  },
+  {
+   "name": "XP10 F5Model drops gen_indep (v3, re-review H-1: degen must fail to be an F5Model)",
+   "old": "  gen_indep : AlgebraicIndependent C gen\n",
+   "new": ""
+  },
+  {
+   "name": "XP11 logStageK_dyn_ok drops the nonzero-logs conjunct (v3, re-review L-1)",
+   "old": "        .ok v₀ logs roots ∧ checkOkK (LvlK.cst n) (T.D u / u) f v₀ logs roots = some p ∧\n        ∀ cu ∈ logs, cu.1 ≠ 0 ∧ cu.2 ≠ 0 := by",
+   "new": "        .ok v₀ logs roots ∧ checkOkK (LvlK.cst n) (T.D u / u) f v₀ logs roots = some p := by"
+  },
+  {
+   "name": "XP12 logStageK0_dyn_ok drops the nonzero-logs conjunct (v3, re-review L-1)",
+   "old": "      checkOkK (RingHom.id K₀) 1 f v₀ logs roots = some p ∧ ∀ cu ∈ logs, cu.1 ≠ 0 ∧ cu.2 ≠ 0 := by",
+   "new": "      checkOkK (RingHom.id K₀) 1 f v₀ logs roots = some p := by"
+  },
+  {
+   "name": "XP13 Total.LI_sol_ok claims nothing (v3, re-review L-2)",
+   "old": "    (letI : Differential (LvlK K₀ n) := ⟨T.D⟩; ippCheckX (T.D u / u) p b c) = true\n",
+   "new": "    True\n"
   }
  ],
  "prop_survivors": {
-  "XP2": "v2 (review M-2): the producer's conservativity is now the goal logStageK_ofQ (M1; cited by the failure-site row), not v1's self-referential FactorProducer.ofQ_eq (removed); logStageK's body is M1's (sorry), so no proof sees ofQ's fields until M1, whose proof of logStageK_ofQ is false under XP2. Debt: re-run at M1, where XP2 must be caught."
+  "XP2": "v2 (review M-2): the producer's conservativity is now the goal logStageK_ofQ (M1; cited by the failure-site row), not v1's self-referential FactorProducer.ofQ_eq (removed); logStageK's body is M1's (sorry), so no proof sees ofQ's fields until M1, whose proof of logStageK_ofQ is false under XP2. Debt: re-run at M1, where XP2 must be caught. v3 (the lead, 2026-11-18): accepted as listed debt; M1's checklist carries 'XP2 must be caught', by M1's proof of logStageK_ofQ (both of today's paths: the fast path, then the tail, in that fallback order)."
  }
 }
