@@ -706,6 +706,7 @@ import Risch.Const.Reader
 import Risch.Const.RunK
 import Risch.Const.StageK
 import Risch.Const.RealK
+import Risch.Const.SoundK
 import Risch.Analytic.Germ
 import Risch.Analytic.Real
 import Risch.Analytic.Elementary
