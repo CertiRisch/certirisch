@@ -1115,25 +1115,53 @@ line names the exception.
   missing smaller one (`log 4`, `log 8`) are refused (`famOK`); a builder that adds prime-log steps
   would answer them, but a step must be a subterm (rule 9c), so that needs a new annotation.
   `log` of non-rational constants (`famOK`'s conservatism).
-- **F5 (conditional `notElementary` under stated independence of the constants; lead,
-  2026-11-17).** It refines F3's route (i). It is a follow-up only, and no ADR number is reserved.
-  **Scheduled after the generic integrator's S2** (constant fields, ADR 0034's plan: `QF`, `BQ`,
-  `NF` as level constant fields).
-  - **Run.** Run the decision procedure with the constants as **independent indeterminates**:
-    constant field `ℚ(c₁, …, cₖ)`, one `cᵢ` per element of the family the run reduces the
-    constants to. The family is computed from `e` (rule 9c), as `famOK`'s family is today; the
-    relations that are proved, such as `log 4 = 2·log 2` and `E (Lg 2) = 2`, are applied before
-    the indeterminates are chosen.
+- **F5 (conditional `notElementary` under Schanuel's conjecture; lead, 2026-11-17, revised
+  2026-11-18 so that a conditional answer cannot be vacuous).** It refines F3's route (i). It is a
+  follow-up only, and no ADR number is reserved. **Scheduled after the generic integrator's S2**
+  (constant fields, ADR 0034's plan: `QF`, `BQ`, `NF` as level constant fields).
+  - **Why the revision (lead, 2026-11-18).** v1's wording ("the answer states exactly that
+    hypothesis, `AlgebraicIndependent ℚ γ`") let the run state its own hypothesis. For dependent
+    constants such as `√2, ∛2` that hypothesis is false, so the conditional answer holds vacuously
+    and says nothing. Four requirements replace it:
+    1. **One fixed hypothesis.** The only conditional hypothesis is a fixed statement,
+       **Schanuel's conjecture**, stated once in Lean and signed off like a definition, together
+       with proved theorems where they apply (Lindemann–Weierstrass in Baker's form; Baker's
+       theorem on linear forms in logarithms), used as theorems, never as hypotheses. The
+       algorithm never states its own hypothesis: no answer carries a hypothesis computed or
+       chosen by the run.
+    2. **A checked certificate.** A conditional answer carries a certificate, checked by the run,
+       that derives the independence it uses from that statement (or from a proved theorem): for
+       example the ℚ-linear independence of the `αᵢ` that Schanuel's conjecture is applied to (a
+       rank check), or the multiplicative independence of positive rationals `q₁, …, qₖ` for
+       `log q₁, …, log qₖ`, checked by factorization (the exponent vectors have full rank). Its
+       transfer theorem reads: Schanuel's conjecture and the passing checks give
+       `AlgebraicIndependent ℚ γ`, and so (Transfer, below) the actual problem has no elementary
+       integral. The certificate carries witnesses only (rule 9c).
+    3. **Algebraic constants go into a number field.** A constant recognizable as algebraic
+       (`√2`, `∛2`, a root of a polynomial over ℚ) goes into a number-field level (S2/S3's `NF`),
+       never into `ℚ(c)`. Only constants the run cannot place in a number field become
+       indeterminates.
+    4. **A distinct result kind.** Conditional answers are a result kind of their own, never
+       `notElementary`, and every report and corpus tally lists them separately from unconditional
+       verdicts.
+  - **Run.** Run the decision procedure with the remaining constants (requirement 3) as
+    **independent indeterminates**: constant field `ℚ(c₁, …, cₖ)`, one `cᵢ` per element of the
+    family the run reduces the constants to. The family is computed from `e` (rule 9c), as
+    `famOK`'s family is today; the relations that are proved, such as `log 4 = 2·log 2` and
+    `E (Lg 2) = 2`, are applied before the indeterminates are chosen.
   - **Transfer.** A `notElementary` over `ℚ(c₁, …, cₖ)` transfers to every structure in which the
     actual constants `γ₁, …, γₖ` (the values the `cᵢ` stand for) are **algebraically independent
     over ℚ**. Then `cᵢ ↦ γᵢ` is an isomorphism `ℚ(c) ≅ ℚ(γ)`, so the structure realizes the formal
     problem.
-  - **Meaning.** The answer states exactly that hypothesis, `AlgebraicIndependent ℚ γ`, and
-    nothing stronger. A corollary notes that **Schanuel's conjecture implies it** for the families
-    the run produces. *Our reading, to be checked at that ADR:* for example `log p₁, …, log pₖ` for
-    multiplicatively independent positive rationals, or `{e, π}` (Schanuel at `(1, iπ)`).
-  - **Unconditional instances.** The hypothesis becomes a theorem wherever a proved result supplies
-    the independence:
+  - **Meaning (revised 2026-11-18).** The answer's only hypothesis is Schanuel's conjecture
+    (requirement 1); the independence `AlgebraicIndependent ℚ γ` is derived from it by the checked
+    certificate (requirement 2), never assumed. *Our reading, to be checked at that ADR:* the
+    families include `log p₁, …, log pₖ` for multiplicatively independent positive rationals, or
+    `{e, π}` (Schanuel at `(1, iπ)`). (v1, superseded: "The answer states exactly that hypothesis,
+    `AlgebraicIndependent ℚ γ`, and nothing stronger", which allowed the vacuous answer above.)
+  - **Unconditional instances.** The answer is an unconditional `notElementary` (requirement 4:
+    not the conditional kind) wherever the certificate derives the independence from a proved
+    result alone:
     - Lindemann–Weierstrass in Baker's form: `e^{a₁}, …, e^{aₙ}` are algebraically independent for
       algebraic, ℚ-linearly independent `aᵢ`;
     - for `k = 1`, Hermite–Lindemann: one `e^a` with `a ≠ 0` algebraic, and so one `log q` with
