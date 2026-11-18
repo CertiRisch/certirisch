@@ -18,7 +18,9 @@
 #
 # One run at a time per $CI_LOCAL_DIR (flock on its `lock`); a second run waits. Under
 # RISCH_GATE_LOCK_HELD (set by scripts/ci_local/gate_merge.sh, which holds the lock for the whole
-# merge) it does not take the lock itself.
+# merge) it does not take the lock itself. When it takes the lock itself, it then waits while
+# MemAvailable is below a threshold (scripts/ci_local/mem_wait.sh; lead, 2026-11-18); under a
+# holder, the holder has waited.
 #
 # Exits 0 when every step passed, 1 when a step failed, 2 on a setup error.
 #
@@ -77,6 +79,9 @@ else
     echo "ci_local: another run holds $BASE/lock; waiting" >&2
     flock 9
   fi
+  # shellcheck source=scripts/ci_local/mem_wait.sh
+  . "$HERE/ci_local/mem_wait.sh" || die "cannot read $HERE/ci_local/mem_wait.sh"
+  mem_wait ci_local || die "memory wait gave up or bad settings: nothing started"
 fi
 TREE=$(git -C "$REPO" rev-parse "$SHA^{tree}")
 # the routed check: run or skip, decided here (the container's clone is depth 1)

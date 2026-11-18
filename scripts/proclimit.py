@@ -28,6 +28,16 @@ measurements do. It prints that the lock is not taken and that the run's times a
 measurements, and returns at once. `pop_no_lock()` reads `--no-lock` for scripts without argparse.
 `RISCH_GATE_LOCK_PROBE=1` (scripts/test_gate_lock.py only): `gate_lock` prints its decision and
 exits 0 right after it, so the self-test checks each runner's decision without running a corpus.
+
+`wait_for_memory(what)` (lead, 2026-11-18): the memory wait, the twin of
+scripts/ci_local/mem_wait.sh (same settings, same messages). `gate_lock` calls it once the lock is
+taken, and in correctness mode (`--no-lock`) after its message, so no long run starts into a
+squeeze; it is skipped where gate_lock skips the lock (inside CI, and under a holder,
+RISCH_GATE_LOCK_HELD: the holder has waited), and after the probe (RISCH_GATE_LOCK_PROBE exits
+first). Threshold: RISCH_MEM_WAIT_GB if set (0 turns it off), else min(40 GB, MemTotal/3); gives
+up after RISCH_MEM_WAIT_MAX seconds (default 14400) with exit status 1, nothing started; a
+malformed setting exits 2; an unreadable or malformed meminfo is a warning and no wait.
+RISCH_MEMINFO and RISCH_MEM_WAIT_POLL (default 30 s) are for the self-test.
 """
 
 import argparse
@@ -60,6 +70,73 @@ def pop_no_lock(argv=None):
     return found
 
 
+def _meminfo_kb(path):
+    """(MemTotal, MemAvailable) in kB from `path`, or None if unreadable or malformed."""
+    try:
+        vals = {}
+        with open(path) as fh:
+            for line in fh:
+                k, _, rest = line.partition(":")
+                if k in ("MemTotal", "MemAvailable"):
+                    vals[k] = int(rest.split()[0])
+        t, a = vals["MemTotal"], vals["MemAvailable"]
+        return (t, a) if t > 0 and a >= 0 else None
+    except (OSError, KeyError, ValueError, IndexError):
+        return None
+
+
+def mem_wait_threshold_kb(total_kb, gb=None):
+    """RISCH_MEM_WAIT_GB (`gb`) in kB if given, else min(40 GB, MemTotal/3)."""
+    if gb is not None:
+        return int(gb * 1048576)
+    return int(min(40 * 1048576, total_kb / 3))
+
+
+def wait_for_memory(what):
+    """Wait while MemAvailable is below the threshold (see the module docstring)."""
+    def num(name, default):
+        v = os.environ.get(name)
+        if v is None or v == "":
+            return default
+        try:
+            x = float(v)
+        except ValueError:
+            x = -1
+        if x < 0:
+            print(f"{what}: bad {name}={v}", file=sys.stderr, flush=True)
+            sys.exit(2)
+        return x
+    gb = num("RISCH_MEM_WAIT_GB", None)
+    mx = num("RISCH_MEM_WAIT_MAX", 14400)
+    poll = num("RISCH_MEM_WAIT_POLL", 30)
+    path = os.environ.get("RISCH_MEMINFO") or "/proc/meminfo"
+    t0, said = time.monotonic(), None
+    while True:
+        m = _meminfo_kb(path)
+        if m is None:
+            print(f"{what}: WARNING: cannot read MemTotal/MemAvailable from {path}; not waiting "
+                  f"for memory", file=sys.stderr, flush=True)
+            return
+        thr = mem_wait_threshold_kb(m[0], gb)
+        if thr == 0 or m[1] >= thr:
+            if said is not None:
+                print(f"{what}: MemAvailable {m[1] / 1048576:.1f} GB after "
+                      f"{time.monotonic() - t0:.0f} s of waiting; starting", file=sys.stderr,
+                      flush=True)
+            return
+        if time.monotonic() - t0 >= mx:
+            print(f"{what}: MemAvailable still below the threshold after "
+                  f"{time.monotonic() - t0:.0f} s (RISCH_MEM_WAIT_MAX={mx:g}); giving up, nothing "
+                  f"started", file=sys.stderr, flush=True)
+            sys.exit(1)
+        if said is None or time.monotonic() - said >= 300:
+            print(f"{what}: waiting: MemAvailable {m[1] / 1048576:.1f} GB < {thr / 1048576:.1f} GB "
+                  f"(another workload?); checking every {poll:g} s, giving up after {mx:g} s",
+                  file=sys.stderr, flush=True)
+            said = time.monotonic()
+        time.sleep(poll)
+
+
 def gate_lock(what, take=True):
     """Wait for, then hold until exit, scripts/ci_local.sh's lock (see the module docstring).
     Returns the lock path, or None when skipped. take=False: correctness mode (`--no-lock`), the
@@ -71,6 +148,8 @@ def gate_lock(what, take=True):
         print(f"{what}: --no-lock (correctness mode): not taking {path}; the times in this run are "
               f"not measurements (CLAUDE.md rule 12)", file=sys.stderr, flush=True)
         _probe(what, "not taken")
+        if not any(os.environ.get(v) for v in ("CI_LOCAL_OUT", "GITHUB_ACTIONS", GATE_LOCK_HELD)):
+            wait_for_memory(what)
         return None
     if any(os.environ.get(v) for v in ("CI_LOCAL_OUT", "GITHUB_ACTIONS", GATE_LOCK_HELD)):
         _probe(what, "skipped")
@@ -89,6 +168,7 @@ def gate_lock(what, take=True):
     _gate_lock_fh = fh
     os.environ[GATE_LOCK_HELD] = "1"
     _probe(what, "taken")
+    wait_for_memory(what)
     return path
 
 

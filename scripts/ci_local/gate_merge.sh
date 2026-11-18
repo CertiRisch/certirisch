@@ -8,6 +8,9 @@
 # 1. Takes $CI_LOCAL_DIR/lock (flock; waits if another run holds it) and exports
 #    RISCH_GATE_LOCK_HELD=1, under which ci_local.sh and the load-sensitive scripts do not take it
 #    again.
+# 1b. Waits while MemAvailable is below a threshold (scripts/ci_local/mem_wait.sh: min(40 GB,
+#    MemTotal/3), RISCH_MEM_WAIT_GB, RISCH_MEM_WAIT_MAX; lead, 2026-11-18), so a gate is never
+#    started into a squeeze. If the wait gives up: exit 1, nothing started, nothing pushed.
 # 2. git fetch origin; a fresh detached worktree at origin/main ($CI_LOCAL_DIR/merge, replaced on
 #    each run); git merge --no-ff origin/BRANCH (MESSAGE, default "Merge BRANCH ...").
 # 3. Pre-flight tier 0 (scripts/ci_local/preflight.sh, the merge result's own). Stops if it fails:
@@ -24,8 +27,8 @@
 #    wrapper exits. On SIGTERM/SIGINT/SIGHUP the running child's process group is terminated and
 #    the gate's own container (named after the gated commit) is stopped.
 #
-# Exits 0 when pushed; 1 when not pushed (merge conflict, pre-flight failure, gate failure, main
-# moved, push rejected); 2 on a usage or setup error; 128+N on signal N. Documentation-only
+# Exits 0 when pushed; 1 when not pushed (memory wait gave up, merge conflict, pre-flight failure,
+# gate failure, main moved, push rejected); 2 on a usage or setup error; 128+N on signal N. Documentation-only
 # merges do not use this wrapper (CLAUDE.md rule 12). Self-test: scripts/test_gate_merge.sh.
 #
 # Environment: CI_LOCAL_DIR (default ~/scratch/ci-local), and ci_local.sh's other variables.
@@ -84,6 +87,16 @@ if ! flock -n 9; then
 fi
 export RISCH_GATE_LOCK_HELD=1
 log "holding $BASE/lock"
+
+# 1b. memory: never start a gate into a squeeze
+# shellcheck source=scripts/ci_local/mem_wait.sh
+. "$HERE/mem_wait.sh" || die "cannot read $HERE/mem_wait.sh"
+mem_wait gate_merge
+case $? in
+  0) ;;
+  1) fail "memory wait gave up: nothing started, nothing pushed" ;;
+  *) die "memory wait: bad settings" ;;
+esac
 
 # 2. fetch, fresh worktree at origin/main, merge
 log "fetching origin"
