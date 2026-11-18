@@ -624,6 +624,7 @@ import Risch.G5.SheetInt
 import Risch.G5.DivSheet
 import Risch.G5.XMults
 import Risch.G5.BasePt
+import Risch.G5.PsiReg
 import Risch.NonVac.Algebraic
 import Risch.NonVac.Defs
 import Risch.NonVac.Ev
