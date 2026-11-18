@@ -70,7 +70,8 @@ Every milestone-1 statement is proved verbatim (draft v3 text; `#print axioms`: 
 - **The statement check** adds C0-S1–S3, C4-S1 and C4-S2, with five negative controls (C0-S2 without
   `hr`, C0-S3 with `N₀ + 1`, C4-S1 without `hone`, C4-S2 with `m + 1`, C0-S1 with the iff
   swapped). `test_adr38_statements.py`: 2 positive, 20 negative, passed; `lake env lean`: 2.3 s,
-  4.19 GB. This is trust base and goes to the lead for sign-off before the gate.
+  4.19 GB. **Signed off by the lead (2026-11-18)**, verbatim: "Signed off: the statement-check
+  additions (C0-S1–S3, C4-S1, C4-S2 and the five negative controls). Run gate_merge.sh g5c-m1."
 - **Lemma map:** RISCH-0038-2 (`check_lemma_map.py`: passed, 0 warnings).
 
 ## Draft v2: the review's findings and the sign-off (2026-11-18)
