@@ -824,10 +824,35 @@ now pins them.
 - **A3-S1** (A3b's model passes 820 lines, or a signed-off statement must change): not fired (359
   lines; W10c, `ExprK`, `restrictExpLog` used as they are).
 - **A3-S2** (`cbridge` needs a hypothesis beyond `RealHoldsAt`): not fired.
-- **A3-S3** (`Test/Kernel/ExitExamples.lean` over 600 s or 20 GB under the lock): see the
-  measurement below.
+- **A3-S3** (`Test/Kernel/ExitExamples.lean` over 600 s or 20 GB under the lock): not fired.
+  Measured with NV-E's section, under the gate lock with a limit inside it (a timing measurement,
+  rule 12): `flock ~/scratch/ci-local/lock timeout 900 /usr/bin/time -f 'ExitExamples %e s %M KB'
+  lake env lean Test/Kernel/ExitExamples.lean`: `ExitExamples 84.40 s 11812620 KB`, exit 0 (load
+  average about 3 on this shared machine). Against `TIMED` 600 s and `RSS_MB` 20,000: well inside.
+  **Reported (L-3):** `scripts/run_tests.py`'s cost comment for the file (a trust-base script;
+  comment only, no logic change) now adds "with ADR 0040's NV-E 84.4 s, 11.8 GB peak under the
+  gate lock, 2026-11-18".
 - **A3-S4** (a signed-off definition must change, or A3-D needs a hypothesis beyond real, positive
   `log` arguments and nonzero inverses): not fired.
+
+### Checks run on the branch (correctness runs, `nice -n 19`, no lock unless stated)
+
+- `lake build`: `Build completed successfully (4712 jobs)`, `240.73 s 5689912 KB`, exit 0 (after
+  amendment B's docstring, which rebuilds everything downstream of `Risch.Build.Expr`).
+- `scripts/check_axioms.sh`: `axiom audit passed (21728 declarations, 25 CompPoly bridge
+  declarations)`, exit 0.
+- `scripts/ci_local/preflight.sh`: `preflight: passed`, exit 0 (a first run failed
+  `check_lemma_map.py --text-only`: the 14 statements of `Test/Adr40Statements.lean` had no
+  `proved` row; rows RISCH-0040-1 to -6 added).
+- `python3 scripts/check_lemma_map.py`: `lemma-map check passed (268 proved rows, … 538
+  signed-off statements checked (2 exempt), 0 warnings, …)`.
+- `python3 scripts/check_imports.py`: `import check passed (759 files under Risch/, all imported)`.
+- `python3 scripts/test_adr40_statements.py`: `Adr40Statements negative control passed (2
+  positive, 15 negative controls; RouteNorm03 link check passed, 2 negative controls)`, `43.22 s`,
+  exit 0.
+- `Test/Adr40.lean`: `2.54 s 3945744 KB`, exit 0, 24 `#print axioms` lines, all
+  `[propext, Classical.choice, Quot.sound]`; `Test/Adr40Statements.lean`: `2.42 s 3925692 KB`,
+  exit 0. Both are in `run_tests.py`'s parallel phase (default 300 s; under the 6,144 MB cap).
 
 ### Mutation table (re-targeted at the library, item 8 and harness rule 10)
 

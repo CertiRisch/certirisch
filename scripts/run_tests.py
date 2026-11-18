@@ -74,7 +74,9 @@ TIMED = {
     "Test/LogPartFast.lean": 400,             # P11.13 item 4: ~105 s; dynGcd alone > 30 min on case 21
     "Test/Kernel/ExitExamples.lean": 600,    # Phase 3 exit: risch in the kernel (~85 s, 13 GB peak;
                                              # with ADR 0037 A1's NV1 instantiation 71.0 s, 11.6 GB
-                                             # peak under the gate lock, 2026-11-17;
+                                             # peak under the gate lock, 2026-11-17; with ADR 0040's
+                                             # NV-E 84.4 s, 11.8 GB peak under the gate lock,
+                                             # 2026-11-18;
                                              # sequential for its memory, not its time)
     "Test/Kernel/QLogSemantic.lean": 300,    # ADR 0007 K3: semantic_ctl, the RDE driver in the kernel
                                              # (58 s, 14.0 GB peak, 2026-11-09; sequential for its memory)
