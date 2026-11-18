@@ -69,7 +69,7 @@ norm and no rank check. The points-and-places layer (627 lines) is reusable by P
 | P8 | 200–400 | **0–100** (`NilDisc`, done in P3) |
 | S1 | 1,000–2,000 | 1,000–2,000 |
 | S3, S5, S6 | (rest of 1,000–1,800) | 500–900 |
-| S8, S9 | 100–300 | S9 done (`Test/Kernel/G5NonVacTor.lean`, 57 lines of data and proof); S8: see (2) |
+| S8, S9 | 100–300 | done in `Test/Kernel/` (`G5NonVacTor.lean` 57 lines, `G5NonVacK.lean` 117 lines, mostly data) |
 
 Done G5a pieces: 5,945 lines against 4,050–7,750 for those pieces (S2, S4, S7 counted as half of
 S2–S7's 1,000–1,800). Remaining G5a: **3,600–7,300** (S8 not included). Projected G5a total
@@ -84,6 +84,39 @@ on `C_g5f`) exceeds the kernel phase's limit**: `checkK5 iPA cPA` by one `decide
 watchdog, `~/scratch/adr38/nv/s8/`), everything passes in 2–51 s and 4.0–13.8 GB, except
 `checkPlace` on the degree-3 fibre's place `PW_g5f_qw6`, whose `G`-series part alone exceeds
 20,000 MB (killed at 20.0 GB after 49 s). So **T5 fires for S8 on `cPA`**; reported to the lead.
+
+The lead's decision (2026-11-18), verbatim:
+
+> S8: option (a): a cheaper certificate, a genuine non-torsion P − A
+> whose support has only rational places (test data only, no statement
+> change). Record in the ADR that kernel-checking the degree-3 place
+> PW_g5f_qw6's series exceeds 20 GB (compiled #guard checks are fine),
+> as a cost note for future kernel tests. Also check `elan default`
+> still points at the pinned v4.35 (the stray v4.36 download), and fix
+> it if not. Then continue with P2, P5, P6, P7, S1, S3, S5 and S6.
+
+**S8 done** (`60e0c3df`): `checkK5_nonvacuous` in `Test/Kernel/G5NonVacK.lean`, on `C_g5f` with the
+support cut to its rational fibres `x = 0`, `x = 7` and infinity: `D = P − A`, `P = (7, 1)`,
+`A = (0, 1)`, `E = P`, `m = 1`, `p = 7`, `a = 1` (so `P − A` is non-torsion by G5-S1). Compiled
+controls in the file: `m = 0`, `E = d·A` and `p = 13` are refused. The whole check in one
+`decide +kernel` was still killed above 20,000 MB (61.6 s), so each expensive conjunct (`checkMax`,
+`checkMaxAt`, the three fibres) is its own kernel declaration, assembled by unfolding
+`checkK5`/`checkPrin`/`checkSupp`. `run_tests.py --only Test/Kernel/G5NonVacK.lean`: 170.1 s,
+13,257 MB peak, `tests fail=0`; `TIMED` 400 s and `RSS_MB` 20,000.
+
+**Cost note for future kernel tests.** Kernel-checking a place of degree 3 is expensive: on
+`C_g5f`'s fibre `x³ + 343x² − 4949x + 17857`, `checkPlace` for `PW_g5f_qw6` (`μ` of degree 6) has
+its `G`-series conjunct alone exceed 20,000 MB under `decide +kernel` (killed after 49 s), and the
+fibre's other place `PW_g5f_qz` takes 51 s and 13.8 GB. Memory accumulates within one `decide`
+(`checkK5` on the rational support alone exceeds 20,000 MB in one declaration; split per
+conjunct, the file peaks at 13.3 GB). Compiled `#guard` checks of the same certificates are cheap
+(`Tests.lean`, about 4 GB with the import). Kernel tests should use rational supports, or split per
+conjunct.
+
+**Toolchain.** A stray `lean` call outside a worktree (the S8 measurements) resolved elan's
+default `stable` channel and downloaded v4.36. `elan default` was `stable`, not the pinned
+v4.35; it is now `leanprover/lean4:v4.35.0` (`~/.elan/settings.toml`). The v4.36 toolchain stays
+installed, unused.
 
 **(3) `hDA` and `hN`.** `lemmaS5` does not use them: Lemma S′'s conclusion holds without
 `E ≠ d·A` and for `N = 0`. They stay, since the statement is signed off; the linter is silenced for
