@@ -5,8 +5,10 @@ Usage:
 
 SPEC.json:
   {
-    "draft": "path/to/Draft.lean",          # the definitions and statements
-    "tests": ["path/to/Tests.lean", ...],   # appended in order (Appendix B, KEEP guards)
+    "draft": "path/to/Draft.lean",          # the definitions and statements; or, for a built ADR,
+                                            # a list of library files (rule 10; see below)
+    "tests": ["path/to/Tests.lean", ...],   # appended in order (Appendix B, KEEP guards); test
+                                            # bodies: no `import` lines (rule 10)
     "helpers": ["checkTor_curve", ...],     # proved helpers: their `:= by` proofs become `sorry`
     "equivalent": {"M8": "reason", ...},    # mutants argued equivalent (recorded, not required)
     "required": {"M6": {"statements": ["divisor_facts", "kernel_padic"],
@@ -62,6 +64,19 @@ Rules (each from a review finding; ADR 0020's review and re-review, 2026-11-11):
    (exit status unchanged); with `--strict-listings` any stale or orphan listing makes the exit
    status at least 1 (harness and spec errors stay 2). New ADR mutation tables and reviews run with
    `--strict-listings`.
+
+10. **Library drafts** (lead, 2026-11-18). Once an ADR is built, its draft's code lives in `Risch/`,
+   and a scratch draft that does `import Risch` redeclares it (BASE fails: 0022, 0028R) or drifts
+   from it silently. So `draft` may be a list of library files (paths relative to the spec, e.g.
+   `../../Risch/Trig/Defs.lean`), in dependency order. Their `import` lines (outside comments) are
+   hoisted to the top, in order and without repeats, dropping the imports of the listed modules
+   themselves (module names from the paths relative to `--root`); the bodies follow in the given
+   order, then the tests. A hoisted import that itself imports a listed module would redeclare it,
+   so such a list fails at BASE (exit 2). Test files are bodies: a test file with an `import`
+   line (outside comments) is a spec error (exit 2, before any compile), in both modes; tests may
+   use only the listed modules and their dependencies. Mutant patterns, helpers and rule 7's
+   declared statements apply to the combined draft text. At the build merge, the ADR's spec is
+   re-targeted this way (CLAUDE.md's pre-sign-off checklist, item 8).
 
 Each compile runs `lake env lean` from `--root` (default: the current directory), with the
 caller's environment; run it under the gate lock only if timing is reported (it is not).
@@ -122,6 +137,51 @@ def sorry_helper(src: str, name: str) -> str:
     return src[:start] + "  sorry\n" + "\n".join(lines[n:])
 
 
+IMPORT = re.compile(r"^import\s+(\S+)\s*$")
+
+
+def import_lines(src: str):
+    """Indices and module names of `src`'s `import` lines, outside comments (strip_comments keeps
+    the line count)."""
+    return [(i, m.group(1)) for i, line in enumerate(strip_comments(src).split("\n"))
+            if (m := IMPORT.match(line))]
+
+
+def module_name(path: Path, root: Path):
+    """`Risch.A.B` for ROOT/Risch/A/B.lean; None outside ROOT."""
+    try:
+        rel = path.resolve().relative_to(root.resolve())
+    except ValueError:
+        return None
+    return ".".join(rel.with_suffix("").parts)
+
+
+def load_draft(spec, base_dir: Path, root: Path) -> str:
+    """The draft text (rule 10): one file as it is, or a list of library files with their imports
+    hoisted (the listed modules' own imports dropped) and their bodies in order."""
+    d = spec["draft"]
+    if isinstance(d, str):
+        return (base_dir / d).read_text()
+    if not isinstance(d, list) or not d or not all(isinstance(x, str) for x in d):
+        raise SpecError("draft: a path, or a non-empty list of paths")
+    paths = [base_dir / x for x in d]
+    listed = {module_name(p, root) for p in paths} - {None}
+    imports, bodies = [], []
+    for p in paths:
+        src = p.read_text()
+        found = import_lines(src)
+        for _, mod in found:
+            if mod not in listed and mod not in imports:
+                imports.append(mod)
+        drop = {i for i, _ in found}
+        bodies.append("\n".join(l for i, l in enumerate(src.split("\n")) if i not in drop))
+    return "".join(f"import {m}\n" for m in imports) + "\n" + "\n\n".join(bodies)
+
+
+class SpecError(Exception):
+    pass
+
+
 ERR = re.compile(r"\S+\.lean:\d+:\d+: error")
 
 
@@ -146,14 +206,23 @@ def main(argv):
     keep = Path(argv[argv.index("--keep") + 1]) if "--keep" in argv else None
     strict = "--strict-listings" in argv
     base_dir = spec_path.parent
-    draft = (base_dir / spec["draft"]).read_text()
-    tests = "\n".join((base_dir / t).read_text() for t in spec["tests"])
+    try:
+        raw = load_draft(spec, base_dir, root)
+    except SpecError as e:
+        print(f"{e} (spec error)")
+        return 2
+    test_texts = [(t, (base_dir / t).read_text()) for t in spec["tests"]]
+    with_imports = [t for t, src in test_texts if import_lines(src)]
+    if with_imports:
+        print(f"tests {with_imports}: `import` lines in a test body (rule 10; spec error)")
+        return 2
+    tests = "\n".join(src for _, src in test_texts)
+    draft = raw
     for h in spec.get("helpers", []):
         draft = sorry_helper(draft, h)
     equivalent = spec.get("equivalent", {})
     required = spec.get("required", {})
-    declared = set(re.findall(r"^\s*(?:theorem|lemma)\s+([^\s:({\[]+)", strip_comments(
-        (base_dir / spec["draft"]).read_text()), re.M))
+    declared = set(re.findall(r"^\s*(?:theorem|lemma)\s+([^\s:({\[]+)", strip_comments(raw), re.M))
     declared |= {n.rsplit(".", 1)[-1] for n in declared}
     spec_bad = False
     for key, r in required.items():
@@ -227,7 +296,7 @@ def main(argv):
     rc = 2 if bad else (1 if survivors else 0)
     prop_mutants = spec.get("prop_mutants", [])
     if prop_mutants:
-        prc, pstale = proofs_on(spec, base_dir, tests, run)
+        prc, pstale = proofs_on(spec, raw, tests, run)
         rc = max(rc, prc)
         stale += [f"prop_survivors:{k}" for k in pstale]
     if stale or orphans:
@@ -239,9 +308,9 @@ def main(argv):
     return rc
 
 
-def proofs_on(spec, base_dir, tests, run):
-    """Rule 8: Prop-definition mutants with every proof kept; caught iff the compile fails."""
-    raw = (base_dir / spec["draft"]).read_text()
+def proofs_on(spec, raw, tests, run):
+    """Rule 8: Prop-definition mutants with every proof kept; caught iff the compile fails.
+    `raw`: the draft text (rule 10) with its proofs."""
     listed = spec.get("prop_survivors", {})
     g, o = run("BASE-PROPS", raw + "\n" + tests)
     print(f"BASE (proofs on): {g} #guard failures, {o} other errors")
