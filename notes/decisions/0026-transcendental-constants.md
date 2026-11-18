@@ -1038,6 +1038,24 @@ two entries in parallel, each under `systemd-run --user --scope -p MemoryMax=12G
   and exit 1 (fails closed);
 - an unknown id exits with 2.
 
+**Kept across regenerations (lead, 2026-11-17).** The compiled rows live in
+`corpus/const_compiled.json` (answer, time, date, command). `const_frontend.py run` merges them into
+every regeneration of `corpus/CONST_RESULTS.md`, and `const_frontend.py render` rewrites the record
+from its own interpreted table and that file without running Lean. The merge fails closed on an
+unknown or repeated id, a missing field, or an answer that is not a `RESULT` line or a timeout. It
+also fails when a compiled answer contradicts a definite interpreted one (`integral` vs refused).
+The combined total takes a compiled answer only where the interpreted run timed out.
+`scripts/test_const_frontend.py` (no Lean; not a gate step) checks that:
+- the committed record is a fixed point of `render`;
+- a regeneration by `run`, with Lean replaced by the recorded answers, reproduces it byte for byte.
+
+Its negative controls are:
+- without the compiled file, the same regeneration fails the check;
+- the forgeries and contradictions listed above are refused;
+- honest copies and agreeing answers are accepted.
+
+`const_frontend.py control` still passes.
+
 **README:** a bullet for `integrateC` under "What is proved", stating the answer as "`e = G′`
 wherever `G`'s conditions hold, including the certified interval around `x₀`". The "Not covered"
 line names the exception.

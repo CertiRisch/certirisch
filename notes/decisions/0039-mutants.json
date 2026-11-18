@@ -1,0 +1,91 @@
+{
+ "draft": "/home/claude/scratch/adr39/Draft.lean",
+ "tests": [
+  "/home/claude/scratch/adr39/Tests.lean"
+ ],
+ "helpers": [],
+ "equivalent": {},
+ "required": {},
+ "mutants": [
+  {
+   "name": "CM1 clearP ignores the denominators",
+   "old": "  let b := a * Frac.ofP (denP F)\n",
+   "new": "  let b := a\n"
+  },
+  {
+   "name": "CM2 degB is 0",
+   "old": "def degB (F : List (Frac K)) : ℕ := (F.map fun f => (clearP F f).natDegree).foldr max 0",
+   "new": "def degB (F : List (Frac K)) : ℕ := 0"
+  },
+  {
+   "name": "CM3 fracFrame reads only the constant coefficient",
+   "old": "((clearP F a).coeff (i.val / w))",
+   "new": "((clearP F a).coeff 0)"
+  },
+  {
+   "name": "CM4 lowFam keeps only constant coefficients",
+   "old": "(F.map fun f => (List.range (degB F + 1)).map fun j => (clearP F f).coeff j).flatten",
+   "new": "(F.map fun f => (List.range 1).map fun j => (clearP F f).coeff j).flatten"
+  },
+  {
+   "name": "CM5 cvar: the new indeterminate is an old one",
+   "old": "Fin.lastCases (LvlK.t k) (fun j => LvlK.up (cvar k j)) i",
+   "new": "Fin.lastCases (LvlK.up (cvar k 0)) (fun j => LvlK.up (cvar k j)) i"
+  },
+  {
+   "name": "CM6 ConstCoords frame is zero",
+   "old": "  frame _ := ConstCoords.coords\n",
+   "new": "  frame _ := fun _ => 0\n"
+  },
+  {
+   "name": "CM7 nfToRat skips the coordinate check",
+   "old": "    if ∀ i : Fin P.d, i.val ≠ 0 → Risch.NumField.NF.coord a i = 0 then",
+   "new": "    if True then"
+  },
+  {
+   "name": "CM8 fracFrame zero when the lower width is positive",
+   "old": "  if h : 0 < w then ConstSpan.frame",
+   "new": "  if h : w < 0 then ConstSpan.frame"
+  }
+ ],
+ "prop_mutants": [
+  {
+   "name": "CP1 rootOkC drops e ≠ 0",
+   "old": "  decide (rs.B ≠ 0) && decide (rs.e ≠ 0) &&\n  decide (rs.g = 0 ∨ rs.g.natDegree < rs.R.natDegree) &&\n  decide (rs.S * rs.A - CompPoly.CPolynomial.C rs.B =\n    CompPoly.CPolynomial.mapRingHom ι rs.R * rs.Q)",
+   "new": "  decide (rs.B ≠ 0) &&\n  decide (rs.g = 0 ∨ rs.g.natDegree < rs.R.natDegree) &&\n  decide (rs.S * rs.A - CompPoly.CPolynomial.C rs.B =\n    CompPoly.CPolynomial.mapRingHom ι rs.R * rs.Q)"
+  },
+  {
+   "name": "CP2 rootOkC uses ι on S·A's constant (B mapped twice)",
+   "old": "    rs.g + CompPoly.CPolynomial.mapRingHom ι rs.R * rs.H)",
+   "new": "    rs.g + CompPoly.CPolynomial.mapRingHom ι rs.R * rs.H * 1 + 0 * rs.A)"
+  },
+  {
+   "name": "CP3 ConstSpan.frame_inj := True",
+   "old": "    frame F (∑ i, (c i : K) * F.get i) = 0 → ∑ i, (c i : K) * F.get i = 0\n",
+   "new": "    True\n"
+  },
+  {
+   "name": "CP4 ConstSpan.frame_lin := True",
+   "old": "    frame F (∑ i, (c i : K) * F.get i) = ∑ i, c i • frame F (F.get i)\n  frame_inj",
+   "new": "    True\n  frame_inj"
+  },
+  {
+   "name": "CP5 ToRatLawful.sound := True",
+   "old": "  sound : ∀ (a : K) (q : ℚ), ToRat.toRat? a = some q → a = (q : K)\n",
+   "new": "  sound : True\n"
+  },
+  {
+   "name": "CP6 evalQT_exists without independence",
+   "old": "    (hγ : AlgebraicIndependent ℚ γ) : ∃ ρ : QT k →+* C,",
+   "new": "    : ∃ ρ : QT k →+* C,"
+  },
+  {
+   "name": "CP7 ToRatLawful.ratCast := True (v2, review M-2: the completeness law)",
+   "old": "  ratCast : ∀ q : ℚ, ToRat.toRat? (q : K) = some q\n  sound : ∀ (a : K) (q : ℚ), ToRat.toRat? a = some q → a = (q : K)\n\n/-- **D4 (v2, M-3).**",
+   "new": "  ratCast : True\n  sound : ∀ (a : K) (q : ℚ), ToRat.toRat? a = some q → a = (q : K)\n\n/-- **D4 (v2, M-3).**"
+  }
+ ],
+ "prop_survivors": {
+  "CP6": "goal (S7 evalQT_exists is a sorry'd goal in the draft): the false statement survives until M4 proves S7 (v2, review L-2: S7 is at M4, not M3); the needed-hypothesis direction is S8/S8b/S8c (evalQT_zero_none, evalQT_one_none, evalQT_square_none, proved), the permanent controls"
+ }
+}
