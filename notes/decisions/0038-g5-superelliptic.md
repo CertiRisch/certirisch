@@ -193,6 +193,20 @@ Negative controls: with either guard's `!` flipped, the file fails at that guard
 The rest of Appendix B (`Tests.lean`, `RevTests.lean`, `RevRank.lean`, the `ext`-fibre case of
 review L-1) is not in `Test/` either; it is not moved by this change.
 
+**The rest of Appendix B is now a permanent test too** (lead, 2026-11-18: "add ADR 0038's missing
+permanent tests to Test/ (Tests.lean, RevTests.lean with R1/R2, RevRank.lean, the L-1 ext-fibre
+case), narrow-imported, with measured time and peak"). `Test/Adr38Tests.lean` is
+`~/scratch/adr38/Tests.lean` verbatim (identical to Appendix B but for a leading blank line; script
+comparison), which already contains the reviewer's `RevTests.lean` (R1, R2), `RevRank.lean`,
+`RevPrec.lean`, `RevP3c.lean` and v3's `ext`-fibre case (`y² = x³ + 2`), on the data
+`prod/G5Data.lean`, `G5Data2.lean`, `G5Data3.lean`, `E31Data.lean`, `E32Data.lean` (verbatim, import
+lines dropped). It runs against the repository (`import Risch.G5.Run`, not the draft; `Risch.G5.Sound`
+measured 4.30 GB, `Risch.G5.Run` 4.18 GB). **131 `#guard`s pass**; under the gate lock: 68.3 s,
+max RSS 4,186,956 kB; `run_tests.py --only`: 69.5 s, 4,875 MB, `tests fail=0` (default 300 s
+limit; under the 6,144 MB parallel cap, so no `TIMED`/`RSS_MB` entry). Negative controls: one
+guard flipped in each of the author's block (`superF C_g5f`), R1/R2 (`checkK5 iE6 cE6`), `RevRank`
+and the `ext`-fibre case (`checkK5 iRG cRG`): the copy fails at exactly those four lines.
+
 **Infinity's constant precision demand (`infCoords`'s zero coordinates).** `infCoords`
 (`Risch/GC/Div/Defs.lean`) takes a column's weighted degree bound as
 `K = max_i (deg cᵢ + E·i)` over all coordinates `cᵢ`, zero ones included, which count as degree 0

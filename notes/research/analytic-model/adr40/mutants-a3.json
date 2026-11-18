@@ -1,0 +1,49 @@
+{
+ "draft": "DraftA3.lean",
+ "tests": [
+  "TestsA3.lean",
+  "KernelA3.lean"
+ ],
+ "helpers": [],
+ "equivalent": {},
+ "required": {},
+ "mutants": [],
+ "prop_mutants": [
+  {
+   "name": "C1 domain: no condition on the imaginary part",
+   "old": "    (∀ᶠ t : ℝ in 𝓝 r, (f t).im = q * t + β) ∧ a = mk (r : ℂ) f hf.meromorphicAt}",
+   "new": "    True ∧ a = mk (r : ℂ) f hf.meromorphicAt}"
+  },
+  {
+   "name": "C2 domain: imaginary part constant only (ADR 0008's complex model, q = 0)",
+   "old": "    (∀ᶠ t : ℝ in 𝓝 r, (f t).im = q * t + β) ∧ a = mk (r : ℂ) f hf.meromorphicAt}",
+   "new": "    (∀ᶠ t : ℝ in 𝓝 r, (f t).im = 0 * t + β) ∧ a = mk (r : ℂ) f hf.meromorphicAt}"
+  },
+  {
+   "name": "C3 domain: real (not rational) constant imaginary part",
+   "old": "    (∀ᶠ t : ℝ in 𝓝 r, (f t).im = q * t + β) ∧ a = mk (r : ℂ) f hf.meromorphicAt}",
+   "new": "    (∃ γ : ℝ, ∀ᶠ t : ℝ in 𝓝 r, (f t).im = q * t + γ) ∧ a = mk (r : ℂ) f hf.meromorphicAt}"
+  },
+  {
+   "name": "C4 E is exp(2a)",
+   "old": "    mk (r : ℂ) (Complex.exp ∘ h.choose) h.choose_spec.choose.cexp.meromorphicAt",
+   "new": "    mk (r : ℂ) (Complex.exp ∘ (2 * h.choose)) (analyticAt_const.mul h.choose_spec.choose).cexp.meromorphicAt"
+  },
+  {
+   "name": "C5 Lg is 0",
+   "old": "  if h : p ∈ Pc r then h.choose else 0",
+   "new": "  if h : p ∈ Pc r then 0 else 0"
+  },
+  {
+   "name": "T1 A3-T1: an antiderivative over the whole germ field",
+   "old": "    ¬ ∃ g : M z₀, IsElementaryGerm z₀ g ∧ g′ = e.eval S (X z₀) := by\n  obtain",
+   "new": "    ¬ ∃ g : M z₀, ElemOver z₀ ⊤ g ∧ g′ = e.eval S (X z₀) := by\n  obtain"
+  },
+  {
+   "name": "T2 A3-T1: g = e (not g′ = e)",
+   "old": "    ¬ ∃ g : M z₀, IsElementaryGerm z₀ g ∧ g′ = e.eval S (X z₀) := by\n  obtain",
+   "new": "    ¬ ∃ g : M z₀, IsElementaryGerm z₀ g ∧ g = e.eval S (X z₀) := by\n  obtain"
+  }
+ ],
+ "prop_survivors": {}
+}
