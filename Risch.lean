@@ -716,6 +716,7 @@ import Risch.Analytic.Elementary
 import Risch.Analytic.Gaussian
 import Risch.Analytic.Complex
 import Risch.Analytic.ComplexReal
+import Risch.Analytic.TrigGerm
 import Risch.Interval.Basic
 import Risch.Interval.Eval
 
