@@ -481,6 +481,12 @@ review, and include the results in the ADR:
    counted proof breakage as caught (re-review M-1); the shared one uses a
    fresh copy per mutant, `sorry`s proved helpers, and counts only
    `#guard` failures (lead, 2026-11-11).
+   New ADR mutation tables and reviews run the harness with
+   `--strict-listings`: a listing (`equivalent`, `required`,
+   `prop_survivors`) whose mutant is caught, or that names no mutant, then
+   fails the run instead of only warning (harness rule 9). Why: a stale
+   listing would silently cover its mutant if the catching test were later
+   weakened or removed (lead, 2026-11-18).
 9. **Corpus reach is measured through the Lean entry points.** A corpus
    reach claim in an ADR (how many entries the change answers) is measured
    through the Lean entry points' checks themselves, not through prototypes
