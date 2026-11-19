@@ -139,8 +139,9 @@ theorem RunParamsK.Total.run_int_or_no_of {P : RunParamsK K₀}
         ippLoop (T.D u / u) (fun lc => P.LI T lc (T.D u / u)) (p.natDegree + 1) p 0) ≠ .err)
     {n : ℕ} (T : TowerK K₀ n) (f : LvlK K₀ n) (hT : T.IsLogTower) (hreg : IsRegularTowerK T) :
     (∃ v logs roots, runXK P T f = .int v logs roots ∧
-      checkTowerIntegralK T f ⟨v, logs, roots⟩ = true) ∨ runXK P T f = .no := by
-  sorry
+      checkTowerIntegralK T f ⟨v, logs, roots⟩ = true) ∨ runXK P T f = .no :=
+  runXK_int_or_no_aux P (fun T u hu f hT hreg => hP.stage_ok T u hu f hT hreg) hP.stage0_ok
+    (fun T u hu p hT hreg => hipp T u hu p hT hreg) T f hT hreg
 
 /-- **(proved from `run_int_or_no_of` and `Total.ippLoop_ne_err`; v2 M-1, v3 L-2) The run's
 totality from the components:** on a regular log tower, `runXK` answers a checked `int` or `no`. -/
