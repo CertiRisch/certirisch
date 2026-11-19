@@ -58,8 +58,9 @@ A toy draft `def f (n : Nat) : Bool := n % 2 == 0` with a proved helper whose pr
   finishes, the proofs-on mode gives a rule-11 verdict (inconclusive: the draft alone hangs);
   s4 the forms: tactic block, term, same-line `by`, attribute and modifier, an autoParam in the
   statement, a parenthesized `let … :=` in the statement, `example`, and `:=` in a docstring, a
-  comment and a multi-line string are handled (8 sorried); equation-style and `where` proofs
-  are kept and listed; BASE clean; s5 control: rule 10's library case gives the same verdicts
+  comment and a multi-line string are handled; and (2026-11-19, found on 0023's 16 Jac modules)
+  a bare `haveI … :=` and a bare `let … :=` in the statement (10 sorried); equation-style
+  proofs, also one with a `:=` inside its equations, and `where` proofs are kept and listed; BASE clean; s5 control: rule 10's library case gives the same verdicts
   with the rule on and off; s6 control: a single-file draft's non-helper proof is kept; s7 a
   pattern only inside a sorried proof: PATTERN COUNT 0, exit 2, noted as a proofs-on case.
 """
@@ -344,6 +345,21 @@ theorem p_eqn : ∀ n : Nat, p n = n + 1
   | 0 => rfl
   | _ + 1 => rfl
 
+theorem p_eqn2 : ∀ n : Nat, p n = n + 1
+  | 0 => by
+    obtain ⟨h1, _⟩ := (⟨rfl, trivial⟩ : p 0 = 1 ∧ True)
+    exact h1
+  | _ + 1 => rfl
+
+theorem p_have (n : Nat) (hn : 0 < n) :
+    haveI : NeZero n := ⟨Nat.pos_iff_ne_zero.mp hn⟩
+    p n = n + 1 := by
+  rfl
+
+theorem p_let : let x := 1; p x = 2 := by
+  intro x
+  rfl
+
 theorem p_where : p 3 = 4 := aux
   where aux : p 3 = 4 := rfl
 
@@ -395,12 +411,17 @@ def sorry_cases(chk, lspec, lib):
         [])
     # 4 the forms
     rc, out = run({**fspec, "mutants": [], "prop_mutants": []}, ffiles, own_root=True)
-    chk("s4: forms: 8 sorried, equations and where kept and listed, BASE clean", (
-        "proofs sorried (rule 12): 8; kept: ['p_eqn (equations)', 'p_where (where)']" in out
+    chk("s4: forms: 10 sorried, equations and where kept and listed, BASE clean", (
+        "proofs sorried (rule 12): 10; kept: ['p_eqn (equations)', 'p_eqn2 (equations)', "
+        "'p_where (where)']" in out
         and "BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors" in out, rc),
         (True, 0))
+    chk("s4: forms: a bare haveI and a bare let in the statement, an equation's inner :=", (
+        "haveI : NeZero n := ⟨Nat.pos_iff_ne_zero.mp hn⟩\n    p n = n + 1 := sorry" in LAST_BASE,
+        "theorem p_let : let x := 1; p x = 2 := sorry" in LAST_BASE,
+        "obtain ⟨h1, _⟩ := (⟨rfl, trivial⟩ : p 0 = 1 ∧ True)" in LAST_BASE), (True,) * 3)
     chk("s4: forms: the BASE text", (
-        LAST_BASE.count(":= sorry") == 8, "(_h : n = n := by rfl) : p n = n + 1 := sorry" in LAST_BASE,
+        LAST_BASE.count(":= sorry") == 10, "(_h : n = n := by rfl) : p n = n + 1 := sorry" in LAST_BASE,
         "theorem p_paren : (let x := 1; p x = 2) := sorry" in LAST_BASE,
         "/-- a docstring with := inside -/\ntheorem p_tac" in LAST_BASE,
         "| 0 => rfl" in LAST_BASE, "where aux : p 3 = 4 := rfl" in LAST_BASE,
