@@ -1705,6 +1705,16 @@ The same verdicts as the scratch-draft run above: 15/15 executable caught; proof
 (XP2 among them), XP5 and XP8 survive as listed; no stale or orphan listings; **exit 0**.
 
 
+**Copy removed (the lead, 2026-11-18): harness narrow imports.** With `mutate_common.py`'s
+narrow-import support on `main` (`a2151075`: test files' imports hoisted, an import of a listed
+module dropped, a downstream import a spec error), the spec names `Test/Adr39M1.lean` directly
+(its only import, `Risch.Const.TotalK`, is a listed module); `Test/Bodies/Adr39M1.lean` is deleted
+and the drift check removed from `scripts/test_adr39_statements.py` (restored to its text before
+`c801419c`; trust base, reported). Re-run, no lock, nice 19: 15/15 executable caught; proofs on, 8
+caught, XP5/XP8 listed survivors; 0 stale, 0 orphan listings; **exit 0**, 36m45s
+(`~/scratch/adr39/m1mut/mutants_m1_direct.out`). The statement check: "Adr39Statements negative
+control passed (2 positive, 90 negative controls)", 6m13s, exit 0.
+
 ### 15.6 M2 re-estimated at M1's 0.65× (the lead, 2026-11-18)
 
 > Re-estimate M2's re-typed specs at 0.65× and record it in the ADR. If S2's projected total stays
