@@ -680,6 +680,7 @@ import Risch.G5.RedDisc
 import Risch.G5.RedSpec
 import Risch.G5.RedMul
 import Risch.G5.RedCoords
+import Risch.G5.RedCompare
 import Risch.NonVac.Algebraic
 import Risch.NonVac.Defs
 import Risch.NonVac.Ev
