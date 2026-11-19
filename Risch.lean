@@ -711,6 +711,7 @@ import Risch.Const.ModelK
 import Risch.Const.DynSpecK
 import Risch.Const.TotalK
 import Risch.Const.IntCheckK
+import Risch.Const.OfQK
 import Risch.Const.StatementsK
 import Risch.Analytic.Germ
 import Risch.Analytic.Real

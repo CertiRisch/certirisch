@@ -1,4 +1,4 @@
-import Risch.Const.IntCheckK
+import Risch.Const.OfQK
 import Risch.Run.RunTotal
 import Risch.Run.Headline
 
@@ -217,7 +217,30 @@ every log tower (**v2, L-1:** irregular towers included). With `runXK_ofQ` (prov
 `isLogB` branch, `rischB`). -/
 theorem rischK₀_ofQ {n : ℕ} (T : Tower n) (hT : T.IsLogTower) (f : Lvl n) :
     (risch T f).toK = rischK₀ RunParamsK.ofQ checkQ T f := by
-  sorry
+  show (B1.rischW T f).toK = _
+  unfold B1.rischW rischK₀ checkQ
+  beta_reduce
+  cases hc : checkTower T with
+  | relation w => rfl
+  | failed => rfl
+  | regular =>
+    simp only [TowerCheck.toK]
+    unfold B1.rischB
+    rw [runUW_logTower _ T hT f, runXK_ofQ]
+    cases hr : runX T f with
+    | int v logs roots =>
+      simp only [Exp.ofRunResG, RunResG.toC]
+      have hk : checkTowerIntegralK T f ⟨v, logs, roots.map RootSumC.ofQ⟩ =
+          checkTowerIntegral T f (certOf v logs roots) :=
+        checkTowerIntegralK_ofQ T f (certOf v logs roots)
+      by_cases h : checkTowerIntegral T f (certOf v logs roots) = true
+      · rw [dif_pos h, dif_pos (hk.trans h)]
+        rfl
+      · rw [dif_neg h, dif_neg (by rw [hk]; exact h)]
+        rfl
+    | no => rfl
+    | internalError => rfl
+    | notYetImplemented => rfl
 
 end Statements
 
