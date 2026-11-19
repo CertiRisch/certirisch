@@ -101,6 +101,50 @@ theorem eNeg_197 : eNeg (3/2) = eK197 := rfl
 theorem eNeg_206 : eNeg (-1/2) = eK206 := rfl
 theorem eNeg_211 : eNeg (-3/2) = eK211 := rfl
 
+/-! ### Addendum v1.1: `exists_domain_iff` on both sides -/
+
+/-- **Positive control:** the four entries' generators meet the condition (from `negDom`). -/
+theorem negGens_cond (r : ℝ) (n : ℤ)
+    (h : algebraMap ℂ (M (r : ℂ)) (n * (2 * Real.pi * Complex.I)) ∈
+      AddSubgroup.closure (negGens r)) : n = 0 := by
+  have hS : negGens r ⊆ AnG (r : ℂ) := by
+    rintro _ (rfl | rfl)
+    · exact ⟨_, iX_analytic r, rfl⟩
+    · exact ⟨_, halfEll_analytic r, rfl⟩
+  exact (exists_domain_iff (r : ℂ) (negGens r) hS).1
+    ⟨negDom r, AddSubgroup.subset_closure⟩ n h
+
+/-- **Negative control (the κ rule through the iff):** `{iπ}` fails the condition at `n = 1`
+(`2πi = 2·iπ`), so no domain contains `iπ`, recovering `no_domain_iPi`. -/
+theorem iPi_cond_fails (z₀ : ℂ) :
+    ¬ ∃ D : ExpDomain z₀, ({algebraMap ℂ (M z₀) (Real.pi * Complex.I)} : Set (M z₀)) ⊆ D.A := by
+  rw [exists_domain_iff z₀ _ (by
+    rintro _ rfl; exact ⟨fun _ => Real.pi * Complex.I, analyticAt_const, rfl⟩)]
+  intro h
+  have h1 := h 1 (by
+    have := (AddSubgroup.closure
+      ({algebraMap ℂ (M z₀) (Real.pi * Complex.I)} : Set (M z₀))).zsmul_mem
+      (AddSubgroup.subset_closure rfl) 2
+    rw [zsmul_eq_mul, ← map_intCast (algebraMap ℂ (M z₀)), ← map_mul] at this
+    convert this using 2
+    push_cast; ring)
+  exact one_ne_zero h1
+
+/-- **`expAn`'s kernel, non-vacuity:** `2πi` is in it, `iπ` is not. -/
+theorem expAn_kernel_controls (z₀ : ℂ) :
+    expAn z₀ (algebraMap ℂ (M z₀) (2 * Real.pi * Complex.I)) = 1 ∧
+      expAn z₀ (algebraMap ℂ (M z₀) (Real.pi * Complex.I)) ≠ 1 := by
+  have hA : ∀ c : ℂ, algebraMap ℂ (M z₀) c ∈ AnG z₀ := fun c => ⟨fun _ => c, analyticAt_const, rfl⟩
+  refine ⟨(expAn_eq_one_iff z₀ (hA _)).2 ⟨1, by simp⟩, fun h => ?_⟩
+  obtain ⟨n, hn⟩ := (expAn_eq_one_iff z₀ (hA _)).1 h
+  have hn' := (algebraMap ℂ (M z₀)).injective hn
+  have hpi : (Real.pi : ℂ) * Complex.I ≠ 0 := by simp [Real.pi_ne_zero, Complex.I_ne_zero]
+  have h2 : (1 : ℂ) = 2 * n := by
+    apply mul_right_cancel₀ hpi
+    linear_combination hn'
+  have h3 : (1 : ℤ) = 2 * n := by exact_mod_cast h2
+  omega
+
 end Risch.Analytic.TestsA4
 
 #print axioms Risch.Analytic.ExpDomain.toExpLog
@@ -113,3 +157,7 @@ end Risch.Analytic.TestsA4
 #print axioms Risch.Analytic.TestsA4.negDom_not_real
 #print axioms Risch.Analytic.TestsA4.eNeg_192
 #print axioms Risch.Analytic.TestsA4.negF_half_sq
+#print axioms Risch.Analytic.exists_domain_iff
+#print axioms Risch.Analytic.TestsA4.negGens_cond
+#print axioms Risch.Analytic.TestsA4.iPi_cond_fails
+#print axioms Risch.Analytic.TestsA4.expAn_kernel_controls

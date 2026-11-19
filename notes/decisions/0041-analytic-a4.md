@@ -1,6 +1,8 @@
 # ADR 0041: the analytic model, stage A4 (per-expression exp/log structures on germs; the `ExprK` bridge with chosen log branches; the trig route's negative-radicand entries; scope of the `integral` answers' analytic meaning)
 
-- **Status:** draft v1 (2026-11-18), for the lead's review brief. Not signed off.
+- **Status:** draft v1 (2026-11-18), under review (the review covers `08318b0b`). Not signed off.
+  The lead's answers to D1–D6 are recorded under "The lead's answers"; the v1.1 addendum (the
+  domain-existence condition, after the review started) is in its own section and Appendix B.
 - **Number:** reserved in `RESERVED.md` on `main` (rule 14b; commit `0e4cfe87`, merged docs-only).
 - **From:** ADR 0040 (A3, signed off as v3, built and merged `14f4a914`), which left three items to
   A4: the four negative-radicand trig entries (its review's H-1), the `ExprK` bridge (its decision
@@ -129,6 +131,41 @@ Axioms (`#print axioms`, Commands run): `ExpDomain.toExpLog`, `kbridge`, `negDom
    it only through an embedding `Expr → ExprK ℚ(i)` that preserves `eval` and `Defined`. That
    embedding is not in this draft. Recommended: add it in A5a, which needs it for `log` arguments
    that are negative or complex at the point.
+
+## The lead's answers (2026-11-18, while the review started)
+
+Recorded as L1–L6, verbatim content of the lead's two messages:
+
+- **L1 (D1):** as recommended, pending the review (a new ADR, 0041).
+- **L2 (D2):** the domain is an input of `kbridge`. The existence requirement is **"a domain exists
+  for each case the ADR claims to cover"**, not for every expression: the four entries already
+  have one (`negDom`), and the κ rule rightly excludes `log(−1)`. If cheap, state the condition
+  under which a domain exists (the needed germs' `ℤ`-span meets `2πiℤ` trivially), so A5a knows
+  what `kbridge` can host. **Done in the v1.1 addendum** (`exists_domain_iff`, proved).
+- **L3 (D3):** Part III stays scope only; A5a drafts its own statement.
+- **L4 (D4):** as recommended (`hv` a hypothesis), pending the review.
+- **L5 (D5):** ADR 0037's expression corollary is recorded as open, after A5a.
+- **L6 (D6):** the `Expr → ExprK` embedding is added in A5a.
+
+## Addendum v1.1: when a domain exists (L2)
+
+Added after the review of `08318b0b` started, so it is **not** in the reviewed draft. Lean text in
+Appendix B (appended to `DraftA4.lean` and `TestsA4.lean`). No definition is added or changed.
+
+- `expAn_eq_one_iff` (**the kernel of `expAn`**): for an analytic germ `a`,
+  `expAn z₀ a = 1 ↔ ∃ n : ℤ, a = (n·2πi : ℂ)` as a constant germ. Helper:
+  `const_of_exp_const'`, ADR 0040's `const_of_exp_const` at any complex point.
+- `exists_domain_iff` (**the condition**): for any set `S` of analytic germs at `z₀`,
+  `(∃ D : ExpDomain z₀, S ⊆ D.A) ↔ ∀ n : ℤ, (n·2πi) ∈ AddSubgroup.closure S → n = 0`. The span
+  `AddSubgroup.closure S` is then the least such domain.
+- **What A5a gets from it:** `kbridge` hosts an expression with chosen branches `L` at `z₀` iff
+  the set `S` of its `exp` arguments' germs and chosen logarithms' germs (exactly the germs
+  `hexp`/`hlogA` require in `D.A`) has a `ℤ`-span containing no nonzero multiple of `2πi`. The
+  check is per case, as L2 says: A5a states it for the cases it claims.
+- **Tests** (`TestsA4.lean`): `negGens_cond` (positive: the four entries' generators meet the
+  condition, from `negDom`), `iPi_cond_fails` (negative: `{iπ}` fails it at `n = 1`, so no domain
+  contains `iπ`; the κ rule through the iff), `expAn_kernel_controls` (`2πi` is in the kernel,
+  `iπ` is not).
 
 ## Context
 
@@ -384,6 +421,7 @@ and are not for sign-off here (decision 3).
 | `cval` is not the principal case of `cvalL` | `cvalL_principal` |
 | A4-N's `eNeg` is not the guarded entries | `eNeg_192`, `eNeg_197`, `eNeg_206`, `eNeg_211` |
 | no structure hosts the entries (item 10) | `negDom_inj`, `eNeg_defined_eval` |
+| no domain exists for a case the ADR claims to cover, or the existence condition is wrong (L2, v1.1) | `exists_domain_iff`, `expAn_eq_one_iff`, `negGens_cond`, `iPi_cond_fails` |
 | ADR 0040's `cS` is not covered by the new definition | `cSDom`, `cSDom_E` |
 | the `integral` answers have no function-level meaning (Part III) | **plan, not yet excluded:** A5a, A5b, A7 (scope); the structures they will use: `kbridge`, `ExpDomain.toExpLog` |
 
@@ -459,6 +497,7 @@ There is no reach claim: no answer changes.
 | `kbridge` | points, branches, domains | `negDom` at every real `r` (`eNeg_defined_eval`), and `cSDom` |
 | A4-N | trig runs answering `notElementary` on `eNeg γ`, real `r` | the four entries' `#guard`s (S-1); `eNeg_defined_eval` gives the structure at every real `r` |
 | `ExpDomain` | — | `cSDom`, `negDom` (constructed, proved) |
+| a domain for a covered case (L2, v1.1) | sets of analytic germs | `exists_domain_iff` (the condition); `negGens_cond` meets it, `iPi_cond_fails` does not |
 
 Each has a failure-site row.
 
@@ -506,6 +545,18 @@ build, `f1ff365c`; its `Risch` is the code of `main`'s `14f4a914`).
 - `python3 check_failure_sites_main.py notes/decisions/0041-analytic-a4.md --section "7.
   Failure-site table" --draft ~/scratch/adr41/lean/AllA4.lean --root ~/scratch/wt-adr41`
   (`origin/main`'s script): `failure-site check passed (14 rows, …)`, exit 0, every row `ok`.
+
+### v1.1 addendum (2026-11-18, after the review of `08318b0b` started)
+
+- `cat DraftA4.lean TestsA4.lean > AllA4.lean; lake env lean AllA4.lean`: exit 0, `3.90 s 4019656
+  KB`, no `sorry`, no warning. All fourteen printed declarations (the ten of v1, plus
+  `exists_domain_iff`, `negGens_cond`, `iPi_cond_fails`, `expAn_kernel_controls`) use
+  `[propext, Classical.choice, Quot.sound]`.
+- Mutation re-run, same spec and command (`mut11.out`): `proofs-on summary: 10 caught, 0 listed
+  survivors, 0 unexplained survivors [], 0 stale listings []`, exit 0. It differs from v1's table
+  only in error counts: K2 4→8, K3 11→13, N2 3→4, N3 5→7, all of them breakages in the addendum.
+- `check_failure_sites_main.py` (same command): `failure-site check passed (15 rows, …)`, exit 0.
+- `diff` v1 → v1.1: additions only (Appendix B).
 
 ## Appendix A: the Lean draft v1 (`~/scratch/adr41/lean/DraftA4.lean`, `TestsA4.lean`, verbatim; compiled in that order)
 
@@ -1181,4 +1232,156 @@ end Risch.Analytic.TestsA4
 #print axioms Risch.Analytic.TestsA4.negDom_not_real
 #print axioms Risch.Analytic.TestsA4.eNeg_192
 #print axioms Risch.Analytic.TestsA4.negF_half_sq
+```
+
+## Appendix B: the v1.1 addendum (verbatim; pure additions to Appendix A's files)
+
+`diff` of v1 against v1.1: `DraftA4.lean` gains lines 549–633 (before its final
+`end Risch.Analytic`, which moves to the end); `TestsA4.lean` gains lines 104–147 (before
+`end Risch.Analytic.TestsA4`) and 160–163 (the `#print axioms` lines). No v1 line is changed.
+
+### `DraftA4.lean`, lines 549–633
+
+```lean
+/-! ## Addendum v1.1 (after the review started): when a domain exists (lead's D2 answer) -/
+
+section DomainExists
+
+variable (z₀ : ℂ)
+
+/-- An analytic `k` whose exponential is constant on a punctured neighbourhood of `z₀` is constant
+there (`const_of_exp_const` at any complex point). -/
+theorem const_of_exp_const' {k : ℂ → ℂ} (hk : AnalyticAt ℂ k z₀)
+    (hexp : ∀ᶠ z in 𝓝[≠] z₀, Complex.exp (k z) = Complex.exp (k z₀)) :
+    ∀ᶠ z in 𝓝[≠] z₀, k z = k z₀ := by
+  have hpi : (0 : ℝ) < 2 * Real.pi := by positivity
+  have ht : Tendsto (fun z => k z - k z₀) (𝓝 z₀) (𝓝 0) := by
+    simpa using hk.continuousAt.tendsto.sub_const (k z₀)
+  have hnear : ∀ᶠ z in 𝓝 z₀, ‖k z - k z₀‖ < 2 * Real.pi := by
+    filter_upwards [ht.eventually (Metric.ball_mem_nhds 0 hpi)] with z hz
+    simpa using hz
+  filter_upwards [hexp, nhdsWithin_le_nhds hnear] with z hz hn
+  have : Complex.exp (k z - k z₀) = 1 := by
+    rw [Complex.exp_sub, hz, div_self (Complex.exp_ne_zero _)]
+  obtain ⟨n, hn'⟩ := Complex.exp_eq_one_iff.mp this
+  rw [hn'] at hn
+  have hn0 : n = 0 := by
+    by_contra hne
+    have h1 : (1 : ℝ) ≤ |(n : ℝ)| := by exact_mod_cast Int.one_le_abs hne
+    have : ‖(n : ℂ) * (2 * Real.pi * Complex.I)‖ = |(n : ℝ)| * (2 * Real.pi) := by
+      rw [norm_mul, Complex.norm_intCast, norm_mul, Complex.norm_I, mul_one, norm_mul,
+        Complex.norm_ofNat, Complex.norm_real, Real.norm_eq_abs, abs_of_pos Real.pi_pos]
+    rw [this] at hn
+    nlinarith
+  rw [hn0] at hn'
+  simpa [sub_eq_zero] using hn'
+
+/-- **The kernel of `expAn`:** an analytic germ has exponential `1` iff it is a constant in
+`2πiℤ`. -/
+theorem expAn_eq_one_iff {a : M z₀} (ha : a ∈ AnG z₀) :
+    expAn z₀ a = 1 ↔ ∃ n : ℤ, a = algebraMap ℂ (M z₀) (n * (2 * Real.pi * Complex.I)) := by
+  obtain ⟨f, hf, rfl⟩ := ha
+  have hc : ∀ c : ℂ, algebraMap ℂ (M z₀) c = mk z₀ (fun _ => c) analyticAt_const.meromorphicAt :=
+    fun _ => rfl
+  rw [expAn_mk hf, mk_one, mk_eq_mk]
+  constructor
+  · intro h1
+    have hr1 : Complex.exp (f z₀) = 1 :=
+      eq_of_punctured z₀ hf.cexp.continuousAt continuousAt_const h1
+    obtain ⟨n, hn⟩ := Complex.exp_eq_one_iff.mp hr1
+    refine ⟨n, ?_⟩
+    rw [hc, mk_eq_mk, ← hn]
+    apply const_of_exp_const' z₀ hf
+    filter_upwards [h1] with z hz
+    rw [hr1]; exact hz
+  · rintro ⟨n, hn⟩
+    rw [hc, mk_eq_mk] at hn
+    filter_upwards [hn] with z hz
+    simp only [Function.comp, hz]
+    exact Complex.exp_eq_one_iff.mpr ⟨n, rfl⟩
+
+/-- **When a domain exists (D2, the lead's condition).** For a set `S` of analytic germs (the
+germs `kbridge`'s `hexp`/`hlogA` must place in `D.A`), some `ExpDomain` contains `S` iff the
+`ℤ`-span of `S` meets `2πiℤ` (as constant germs) only in `0`; the span itself is then the least
+such domain. -/
+theorem exists_domain_iff (S : Set (M z₀)) (hS : S ⊆ AnG z₀) :
+    (∃ D : ExpDomain z₀, S ⊆ D.A) ↔
+      ∀ n : ℤ, algebraMap ℂ (M z₀) (n * (2 * Real.pi * Complex.I)) ∈ AddSubgroup.closure S →
+        n = 0 := by
+  have hpi : (2 * Real.pi * Complex.I : ℂ) ≠ 0 := by simp [Real.pi_ne_zero, Complex.I_ne_zero]
+  have hzero : ∀ n : ℤ, algebraMap ℂ (M z₀) (n * (2 * Real.pi * Complex.I)) = 0 → n = 0 := by
+    intro n h
+    rw [map_eq_zero_iff _ (algebraMap ℂ (M z₀)).injective] at h
+    exact_mod_cast (mul_eq_zero.1 h).resolve_right hpi
+  have hcl : AddSubgroup.closure S ≤ anSub z₀ := (AddSubgroup.closure_le _).2 hS
+  constructor
+  · rintro ⟨D, hD⟩ n hn
+    apply hzero
+    have hA := (AddSubgroup.closure_le D.A).2 hD hn
+    apply D.inj _ hA
+    exact (expAn_eq_one_iff z₀ (D.an _ hA)).2 ⟨n, rfl⟩
+  · intro h
+    refine ⟨⟨AddSubgroup.closure S, fun a ha => hcl ha, fun a ha h1 => ?_⟩,
+      AddSubgroup.subset_closure⟩
+    obtain ⟨n, rfl⟩ := (expAn_eq_one_iff z₀ (hcl ha)).1 h1
+    rw [h n ha]; simp
+
+end DomainExists
+
+```
+
+### `TestsA4.lean`, lines 104–147 and 160–163
+
+```lean
+/-! ### Addendum v1.1: `exists_domain_iff` on both sides -/
+
+/-- **Positive control:** the four entries' generators meet the condition (from `negDom`). -/
+theorem negGens_cond (r : ℝ) (n : ℤ)
+    (h : algebraMap ℂ (M (r : ℂ)) (n * (2 * Real.pi * Complex.I)) ∈
+      AddSubgroup.closure (negGens r)) : n = 0 := by
+  have hS : negGens r ⊆ AnG (r : ℂ) := by
+    rintro _ (rfl | rfl)
+    · exact ⟨_, iX_analytic r, rfl⟩
+    · exact ⟨_, halfEll_analytic r, rfl⟩
+  exact (exists_domain_iff (r : ℂ) (negGens r) hS).1
+    ⟨negDom r, AddSubgroup.subset_closure⟩ n h
+
+/-- **Negative control (the κ rule through the iff):** `{iπ}` fails the condition at `n = 1`
+(`2πi = 2·iπ`), so no domain contains `iπ`, recovering `no_domain_iPi`. -/
+theorem iPi_cond_fails (z₀ : ℂ) :
+    ¬ ∃ D : ExpDomain z₀, ({algebraMap ℂ (M z₀) (Real.pi * Complex.I)} : Set (M z₀)) ⊆ D.A := by
+  rw [exists_domain_iff z₀ _ (by
+    rintro _ rfl; exact ⟨fun _ => Real.pi * Complex.I, analyticAt_const, rfl⟩)]
+  intro h
+  have h1 := h 1 (by
+    have := (AddSubgroup.closure
+      ({algebraMap ℂ (M z₀) (Real.pi * Complex.I)} : Set (M z₀))).zsmul_mem
+      (AddSubgroup.subset_closure rfl) 2
+    rw [zsmul_eq_mul, ← map_intCast (algebraMap ℂ (M z₀)), ← map_mul] at this
+    convert this using 2
+    push_cast; ring)
+  exact one_ne_zero h1
+
+/-- **`expAn`'s kernel, non-vacuity:** `2πi` is in it, `iπ` is not. -/
+theorem expAn_kernel_controls (z₀ : ℂ) :
+    expAn z₀ (algebraMap ℂ (M z₀) (2 * Real.pi * Complex.I)) = 1 ∧
+      expAn z₀ (algebraMap ℂ (M z₀) (Real.pi * Complex.I)) ≠ 1 := by
+  have hA : ∀ c : ℂ, algebraMap ℂ (M z₀) c ∈ AnG z₀ := fun c => ⟨fun _ => c, analyticAt_const, rfl⟩
+  refine ⟨(expAn_eq_one_iff z₀ (hA _)).2 ⟨1, by simp⟩, fun h => ?_⟩
+  obtain ⟨n, hn⟩ := (expAn_eq_one_iff z₀ (hA _)).1 h
+  have hn' := (algebraMap ℂ (M z₀)).injective hn
+  have hpi : (Real.pi : ℂ) * Complex.I ≠ 0 := by simp [Real.pi_ne_zero, Complex.I_ne_zero]
+  have h2 : (1 : ℂ) = 2 * n := by
+    apply mul_right_cancel₀ hpi
+    linear_combination hn'
+  have h3 : (1 : ℤ) = 2 * n := by exact_mod_cast h2
+  omega
+
+```
+
+```lean
+#print axioms Risch.Analytic.exists_domain_iff
+#print axioms Risch.Analytic.TestsA4.negGens_cond
+#print axioms Risch.Analytic.TestsA4.iPi_cond_fails
+#print axioms Risch.Analytic.TestsA4.expAn_kernel_controls
 ```

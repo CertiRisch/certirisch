@@ -546,4 +546,89 @@ theorem negRad_not_elementary (γ : ℚ) (hγ : ∃ k : ℤ, 2 * γ = k) (pr : P
 
 end NegRad
 
+/-! ## Addendum v1.1 (after the review started): when a domain exists (lead's D2 answer) -/
+
+section DomainExists
+
+variable (z₀ : ℂ)
+
+/-- An analytic `k` whose exponential is constant on a punctured neighbourhood of `z₀` is constant
+there (`const_of_exp_const` at any complex point). -/
+theorem const_of_exp_const' {k : ℂ → ℂ} (hk : AnalyticAt ℂ k z₀)
+    (hexp : ∀ᶠ z in 𝓝[≠] z₀, Complex.exp (k z) = Complex.exp (k z₀)) :
+    ∀ᶠ z in 𝓝[≠] z₀, k z = k z₀ := by
+  have hpi : (0 : ℝ) < 2 * Real.pi := by positivity
+  have ht : Tendsto (fun z => k z - k z₀) (𝓝 z₀) (𝓝 0) := by
+    simpa using hk.continuousAt.tendsto.sub_const (k z₀)
+  have hnear : ∀ᶠ z in 𝓝 z₀, ‖k z - k z₀‖ < 2 * Real.pi := by
+    filter_upwards [ht.eventually (Metric.ball_mem_nhds 0 hpi)] with z hz
+    simpa using hz
+  filter_upwards [hexp, nhdsWithin_le_nhds hnear] with z hz hn
+  have : Complex.exp (k z - k z₀) = 1 := by
+    rw [Complex.exp_sub, hz, div_self (Complex.exp_ne_zero _)]
+  obtain ⟨n, hn'⟩ := Complex.exp_eq_one_iff.mp this
+  rw [hn'] at hn
+  have hn0 : n = 0 := by
+    by_contra hne
+    have h1 : (1 : ℝ) ≤ |(n : ℝ)| := by exact_mod_cast Int.one_le_abs hne
+    have : ‖(n : ℂ) * (2 * Real.pi * Complex.I)‖ = |(n : ℝ)| * (2 * Real.pi) := by
+      rw [norm_mul, Complex.norm_intCast, norm_mul, Complex.norm_I, mul_one, norm_mul,
+        Complex.norm_ofNat, Complex.norm_real, Real.norm_eq_abs, abs_of_pos Real.pi_pos]
+    rw [this] at hn
+    nlinarith
+  rw [hn0] at hn'
+  simpa [sub_eq_zero] using hn'
+
+/-- **The kernel of `expAn`:** an analytic germ has exponential `1` iff it is a constant in
+`2πiℤ`. -/
+theorem expAn_eq_one_iff {a : M z₀} (ha : a ∈ AnG z₀) :
+    expAn z₀ a = 1 ↔ ∃ n : ℤ, a = algebraMap ℂ (M z₀) (n * (2 * Real.pi * Complex.I)) := by
+  obtain ⟨f, hf, rfl⟩ := ha
+  have hc : ∀ c : ℂ, algebraMap ℂ (M z₀) c = mk z₀ (fun _ => c) analyticAt_const.meromorphicAt :=
+    fun _ => rfl
+  rw [expAn_mk hf, mk_one, mk_eq_mk]
+  constructor
+  · intro h1
+    have hr1 : Complex.exp (f z₀) = 1 :=
+      eq_of_punctured z₀ hf.cexp.continuousAt continuousAt_const h1
+    obtain ⟨n, hn⟩ := Complex.exp_eq_one_iff.mp hr1
+    refine ⟨n, ?_⟩
+    rw [hc, mk_eq_mk, ← hn]
+    apply const_of_exp_const' z₀ hf
+    filter_upwards [h1] with z hz
+    rw [hr1]; exact hz
+  · rintro ⟨n, hn⟩
+    rw [hc, mk_eq_mk] at hn
+    filter_upwards [hn] with z hz
+    simp only [Function.comp, hz]
+    exact Complex.exp_eq_one_iff.mpr ⟨n, rfl⟩
+
+/-- **When a domain exists (D2, the lead's condition).** For a set `S` of analytic germs (the
+germs `kbridge`'s `hexp`/`hlogA` must place in `D.A`), some `ExpDomain` contains `S` iff the
+`ℤ`-span of `S` meets `2πiℤ` (as constant germs) only in `0`; the span itself is then the least
+such domain. -/
+theorem exists_domain_iff (S : Set (M z₀)) (hS : S ⊆ AnG z₀) :
+    (∃ D : ExpDomain z₀, S ⊆ D.A) ↔
+      ∀ n : ℤ, algebraMap ℂ (M z₀) (n * (2 * Real.pi * Complex.I)) ∈ AddSubgroup.closure S →
+        n = 0 := by
+  have hpi : (2 * Real.pi * Complex.I : ℂ) ≠ 0 := by simp [Real.pi_ne_zero, Complex.I_ne_zero]
+  have hzero : ∀ n : ℤ, algebraMap ℂ (M z₀) (n * (2 * Real.pi * Complex.I)) = 0 → n = 0 := by
+    intro n h
+    rw [map_eq_zero_iff _ (algebraMap ℂ (M z₀)).injective] at h
+    exact_mod_cast (mul_eq_zero.1 h).resolve_right hpi
+  have hcl : AddSubgroup.closure S ≤ anSub z₀ := (AddSubgroup.closure_le _).2 hS
+  constructor
+  · rintro ⟨D, hD⟩ n hn
+    apply hzero
+    have hA := (AddSubgroup.closure_le D.A).2 hD hn
+    apply D.inj _ hA
+    exact (expAn_eq_one_iff z₀ (D.an _ hA)).2 ⟨n, rfl⟩
+  · intro h
+    refine ⟨⟨AddSubgroup.closure S, fun a ha => hcl ha, fun a ha h1 => ?_⟩,
+      AddSubgroup.subset_closure⟩
+    obtain ⟨n, rfl⟩ := (expAn_eq_one_iff z₀ (hcl ha)).1 h1
+    rw [h n ha]; simp
+
+end DomainExists
+
 end Risch.Analytic
