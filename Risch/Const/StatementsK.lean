@@ -1,4 +1,4 @@
-import Risch.Const.TotalK
+import Risch.Const.IntCheckK
 import Risch.Run.RunTotal
 import Risch.Run.Headline
 
@@ -89,8 +89,8 @@ structure RunParamsK.Total (P : RunParamsK K₀)
 over `K₀(x)` (`Dx = 1`). -/
 theorem polyIntK_deriv (p : Poly K₀) :
     (TowerK.base : TowerK K₀ 0).D (Frac.mk (RatFn.ofPoly (polyIntK p))) =
-      Frac.mk (RatFn.ofPoly p) := by
-  sorry
+      Frac.mk (RatFn.ofPoly p) :=
+  deriv_polyIntK p
 
 /-- **(proved; v3, re-review L-2)** the IPP loop never errs for an `LI` that never fails and whose
 `sol` answers pass `ippCheckX` (`ippLoop_ne_err_of` with the check as hypothesis): each checked

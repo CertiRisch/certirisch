@@ -710,6 +710,7 @@ import Risch.Const.SoundK
 import Risch.Const.ModelK
 import Risch.Const.DynSpecK
 import Risch.Const.TotalK
+import Risch.Const.IntCheckK
 import Risch.Const.StatementsK
 import Risch.Analytic.Germ
 import Risch.Analytic.Real
