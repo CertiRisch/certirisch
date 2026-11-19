@@ -667,6 +667,7 @@ import Risch.G5.Sound
 import Risch.G5.RedDefs
 import Risch.G5.RedBasic
 import Risch.G5.RedNorm
+import Risch.G5.RedNormNe
 import Risch.NonVac.Algebraic
 import Risch.NonVac.Defs
 import Risch.NonVac.Ev
