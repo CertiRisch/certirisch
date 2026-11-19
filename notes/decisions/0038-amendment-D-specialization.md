@@ -1,6 +1,7 @@
 # ADR 0038 amendment D: G5c's second milestone (C2, specialization of principal divisors)
 
-**Status:** draft v1 (2026-11-18), for the lead's review brief. Nothing is built. The new definitions
+**Status:** draft v1 (2026-11-18), under review; the lead's answers to its open questions are
+recorded (§Open questions), and the one definition change they imply (`ordK` at `∞`) waits for v2. Nothing is built. The new definitions
 (D-D1, D-D2) and statements (D-S1, D-S2) need sign-off before any build (ADR 0038 T1).
 
 **Branch:** `adr38-amendD` (`~/scratch/wt-adr38d`). **Scratch:** `~/scratch/adr38d/` (`Draft.lean`,
@@ -22,6 +23,15 @@ On the spike:
 > statement), the reuse of K6's Unram layer and G5a's divisibility path,
 > estimates with your calibration. Full checklist with
 > --strict-listings; stop for my review brief.
+
+On draft v1's open questions (2026-11-18):
+
+> Answers: (1) keep D-S2 in milestone 2; (2) ordK refuses at ∞ when the
+> gcd isn't 1 (an honest definition rather than a silent single-place
+> assumption; Option or a subtype, the reviewer may weigh in on the
+> form); (3) keep D-S1's call-site hypotheses (good reduction, gcd);
+> record the weaker form (p ∤ n, p-integrality) as an unverified
+> conjecture, not a statement. Record these; the review is starting.
 
 Earlier (on the re-projection): "Use your calibration (0.65× for reuse/composition rows, 0.9× for new
 infrastructure, ×2 planning for assembly). Include the stop triggers you propose."
@@ -289,6 +299,23 @@ ADR 0038's T1–T10 and amendment C's C-T1–C-T5 apply. In addition (the spike'
 - **C2-T6:** a new definition beyond D-D1/D-D2.
 
 ## Open questions for the lead
+
+**Answered by the lead (2026-11-18; verbatim in §The lead's decisions).** Resolutions:
+
+1. **Kept:** D-S2 is in milestone 2, with its +500–1,100 in the estimate.
+2. **`ordK` refuses at `∞` when `gcd(n, deg F) ≠ 1`.** This changes D-D1's `ordK` (the `none` case):
+   it is a definition change, so it is made in draft v2, after the review, whose findings may settle
+   the form (an `Option`-valued `ordK`, or `ordK` on a subtype of `(n, F)` with `gcd = 1`). Draft v1
+   (Appendix A, the version under review) is unchanged. D-S1/D-S2 keep their `gcd` hypothesis either
+   way.
+3. **Kept:** D-S1 keeps the call-site hypotheses (`goodRed5`, `gcd`). The weaker form is recorded below
+   as an **unverified conjecture, not a statement**: nothing is built on it and it is not in the
+   statement check.
+   - *Conjecture D-C1 (unverified).* D-S1's identity holds with only `p ∤ n` and `F` `p`-integral in
+     place of `goodRed5` and `gcd(n, deg F) = 1`. Evidence: the hand check at `p = 3` on
+     `y² = x³ + 1` (§Statement-level controls); no proof and no machine check.
+
+The questions as posed in draft v1:
 
 1. **D-S2 in this milestone.** The bridge was not in the spike's estimate (+500–1,100). It is needed
    by C4/C5, and it is cheapest next to C2's other pieces. Keep it here?
