@@ -51,6 +51,17 @@ A toy draft `def f (n : Nat) : Bool := n % 2 == 0` with a proved helper whose pr
   t7 spec errors: an empty reason, a key also equivalent, a prop key also a prop_survivor; t8 a
   BASE that times out: exit 2; t9 the proofs-on mode: fast BASE caught (timeout), slow BASE
   inconclusive unlisted (exit 1) and listed (exit 0).
+- (rule 12, library drafts' proofs sorried, lead 2026-11-19) s1 a mutant that breaks only a
+  library proof: survives with 0 other errors in the executable phase, caught in the proofs-on
+  mode; s2 negative control: with RISCH_MUTATE_KEEP_PROOFS=1 the same mutant shows 1 other error;
+  s3 a mutant that makes a library proof's tactic loop (through a macro): the executable phase
+  finishes, the proofs-on mode gives a rule-11 verdict (inconclusive: the draft alone hangs);
+  s4 the forms: tactic block, term, same-line `by`, attribute and modifier, an autoParam in the
+  statement, a parenthesized `let … :=` in the statement, `example`, and `:=` in a docstring, a
+  comment and a multi-line string are handled (8 sorried); equation-style and `where` proofs
+  are kept and listed; BASE clean; s5 control: rule 10's library case gives the same verdicts
+  with the rule on and off; s6 control: a single-file draft's non-helper proof is kept; s7 a
+  pattern only inside a sorried proof: PATTERN COUNT 0, exit 2, noted as a proofs-on case.
 """
 
 import json
@@ -294,6 +305,129 @@ def timeout_cases(chk):
         "(listed: slow)" in out and "WARNING" not in out, rc), (True, 0))
 
 
+# rule 12: a library module whose only proof depends on `p`'s exact form, which no guard sees
+LIB_S = """namespace MutT
+def p (n : Nat) : Nat := n + 1
+
+theorem p_one : p 1 = 2 := by
+  rfl
+end MutT
+"""
+# rule 12: the proof forms (a multi-line string with `:=` and a column-0 `theorem` inside it)
+LIB_F = """import Lean
+
+namespace MutT
+def p (n : Nat) : Nat := n + 1
+
+/-- a docstring with := inside -/
+theorem p_tac : p 1 = 2 := by
+  rfl
+
+theorem p_term : p 1 = 2 := rfl
+
+theorem p_same : p 1 = 2 := by rfl
+
+@[simp] private theorem p_attr : p 2 = 3 := by
+  rfl
+
+theorem p_auto (n : Nat) (_h : n = n := by rfl) : p n = n + 1 := by
+  rfl
+
+-- a comment with := inside
+theorem p_paren : (let x := 1; p x = 2) := by
+  rfl
+
+example : p 0 = 1 := by
+  decide
+
+theorem p_eqn : ∀ n : Nat, p n = n + 1
+  | 0 => rfl
+  | _ + 1 => rfl
+
+theorem p_where : p 3 = 4 := aux
+  where aux : p 3 = 4 := rfl
+
+def s : String := "a string with := and
+theorem fake : True := trivial"
+
+macro "my_tac" : tactic => `(tactic| trivial)
+
+theorem p_mac : True := by
+  my_tac
+end MutT
+"""
+
+
+def sorry_cases(chk, lspec, lib):
+    """Rule 12 (lead, 2026-11-19); failures are counted by `chk`."""
+    keep = {"RISCH_MUTATE_KEEP_PROOFS": "1"}
+    sfiles = {"MutT/S.lean": LIB_S, "T.lean": "#guard MutT.p 0 > 0\n"}
+    flip = {"name": "S1 p shifted", "old": "def p (n : Nat) : Nat := n + 1",
+            "new": "def p (n : Nat) : Nat := n + 2"}
+    sspec = {"draft": ["MutT/S.lean"], "tests": ["T.lean"], "mutants": [flip]}
+    # 1 a mutant that breaks only a library proof
+    rc, out = run(sspec, sfiles, own_root=True)
+    chk("s1: library proof sorried: the mutant survives with 0 other errors", (
+        "proofs sorried (rule 12): 1; kept: []" in out
+        and "S1 p shifted: 0 #guard failures, 0 other errors -> SURVIVES" in out, rc), (True, 1))
+    rc, out = run({**sspec, "mutants": [], "prop_mutants": [{**flip, "name": "P1 p shifted"}]},
+                  sfiles, own_root=True)
+    chk("s1: the same mutant in the proofs-on mode is caught", (
+        "P1 p shifted: 0 #guard failures, 1 other errors -> caught (proofs on)" in out, rc),
+        (True, 0))
+    # 2 negative control: the rule off
+    rc, out = run(sspec, sfiles, own_root=True, env=keep)
+    chk("s2: negative control: rule 12 off, the broken proof is an other error", (
+        "rule 12 is OFF" in out and "proofs sorried" not in out
+        and "S1 p shifted: 0 #guard failures, 1 other errors -> SURVIVES" in out, rc), (True, 1))
+    # 3 a mutant that makes a library proof loop (through a macro the proof uses)
+    loop = {"old": "`(tactic| trivial)", "new": "`(tactic| run_tac (do while true do pure ()))"}
+    ffiles = {"MutT/F.lean": LIB_F, "T.lean": "#guard MutT.p 0 == 1\n"}
+    fspec = {"draft": ["MutT/F.lean"], "tests": ["T.lean"],
+             "mutants": [{**loop, "name": "H1 macro loops"}],
+             "prop_mutants": [{**loop, "name": "P6 macro loops"}]}
+    rc, out = run(fspec, ffiles, ["--timeout", "10"], own_root=True)
+    chk("s3: a looping library proof: the executable phase finishes, proofs-on is inconclusive", (
+        "H1 macro loops: 0 #guard failures, 0 other errors -> SURVIVES" in out
+        and "P6 macro loops: timed out after" in out
+        and "-> INCONCLUSIVE (timeout: the draft alone also timed out" in out, rc), (True, 1))
+    chk("s3: no process left behind", procs_naming("P6.lean") + procs_naming("P6-DRAFT-ONLY.lean"),
+        [])
+    # 4 the forms
+    rc, out = run({**fspec, "mutants": [], "prop_mutants": []}, ffiles, own_root=True)
+    chk("s4: forms: 8 sorried, equations and where kept and listed, BASE clean", (
+        "proofs sorried (rule 12): 8; kept: ['p_eqn (equations)', 'p_where (where)']" in out
+        and "BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors" in out, rc),
+        (True, 0))
+    chk("s4: forms: the BASE text", (
+        LAST_BASE.count(":= sorry") == 8, "(_h : n = n := by rfl) : p n = n + 1 := sorry" in LAST_BASE,
+        "theorem p_paren : (let x := 1; p x = 2) := sorry" in LAST_BASE,
+        "/-- a docstring with := inside -/\ntheorem p_tac" in LAST_BASE,
+        "| 0 => rfl" in LAST_BASE, "where aux : p 3 = 4 := rfl" in LAST_BASE,
+        "theorem fake : True := trivial\"" in LAST_BASE, "example : p 0 = 1 := sorry" in LAST_BASE),
+        (True,) * 8)
+    # 5 control: rule 10's library case, the same verdicts with the rule on and off
+    verdicts = []
+    for env in (None, keep):
+        rc, out = run(lspec, lib, own_root=True, env=env)
+        verdicts.append((rc, [l.split(" -> ")[1] for l in out.splitlines() if " -> " in l]))
+    chk("s5: control: the same verdicts with rule 12 on and off", (verdicts[0] == verdicts[1],
+        verdicts[0]), (True, (0, ["caught"])))
+    # 6 control: single-file drafts are unchanged
+    rc, out = run({"draft": "D.lean", "tests": ["T.lean"],
+                   "mutants": [{"name": "B helper-only", "old": "n % 2 == 0", "new": "n % 4 == 2"}]},
+                  {"D.lean": DRAFT, "T.lean": TESTS})
+    chk("s6: control: a single-file draft's non-helper proof is kept", (
+        "proofs sorried" not in out and "0 #guard failures, 1 other errors -> SURVIVES" in out, rc),
+        (True, 1))
+    # 7 a pattern only inside a sorried proof
+    rc, out = run({**sspec, "mutants": [{"name": "S7 proof text", "old": "  rfl",
+                                         "new": "  decide"}]}, sfiles, own_root=True)
+    chk("s7: a pattern only inside a sorried proof: PATTERN COUNT 0, exit 2", (
+        "S7 proof text: PATTERN COUNT 0 (harness error) (it occurs once in the draft with its "
+        "proofs: only inside a proof sorried by rule 12; a prop_mutants case)" in out, rc), (True, 2))
+
+
 def main():
     bad = 0
 
@@ -508,6 +642,7 @@ def main():
     chk("negative control: a draft that imports a library and redeclares its name fails at BASE",
         ("BASE is not clean" in out and "X1" not in out, rc), (True, 2))
     timeout_cases(chk)
+    sorry_cases(chk, lspec, lib)
     print(f"{bad} failures")
     return 1 if bad else 0
 

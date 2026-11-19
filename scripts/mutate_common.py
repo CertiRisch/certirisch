@@ -109,6 +109,24 @@ Rules (each from a review finding; ADR 0020's review and re-review, 2026-11-11):
    timeout, is a stale listing; a key naming no mutant is an orphan. The proofs-on mode (rule 8)
    is treated the same way, with its own BASE's time.
 
+12. **Library drafts: proofs `sorry`'d in the executable phase** (lead, 2026-11-19; 0023-cantor's
+   M27 hung for over 30 minutes in a proof of the 16 Jac modules its draft list needs). With a
+   draft list (rule 10), the executable phase replaces the proof of every `theorem`, `lemma` and
+   `example` in the draft files with `sorry` (rule 3 extended from the helpers to all proofs);
+   the proofs-on mode (rule 8) keeps them all. Verdicts cannot change: only `#guard` failures
+   count (rule 4), and `#guard` runs compiled code, where proofs are erased; a kept proof only
+   adds "other errors" and time. A declaration starts at its keyword at column 0 (after
+   attributes and modifiers) and runs to its last non-blank line before the next line starting
+   at column 0 (comments and strings ignored); its proof is everything from its first `:=` at
+   bracket depth 0 (so an autoParam `(h : p := by tac)` in the statement is untouched), replaced
+   by `:= sorry`. Equation-style proofs (`| …`, no `:=` at depth 0) and proofs with a `where`
+   block (its auxiliary declarations may be used elsewhere) are kept and listed. The run prints
+   `proofs sorried (rule 12): K; kept: [...]`. A wrong cut makes BASE fail (exit 2); a proof the
+   parser does not recognize is kept (time only). A mutant pattern found only inside a sorried
+   proof has pattern count 0: a harness error (exit 2, rule 2), noted as a proofs-on case.
+   Single-file drafts are unchanged (helpers only). `RISCH_MUTATE_KEEP_PROOFS=1` turns the rule
+   off (scripts/test_mutate_common.py's negative control only).
+
 Each compile runs `lake env lean` from `--root` (default: the current directory), with the
 caller's environment. No lock is taken (a correctness run; lead, 2026-11-16); compile times are
 used only for rule 11's quarter-of-the-limit test.
@@ -192,6 +210,85 @@ def module_name(path: Path, root: Path):
 
 
 NO_CHAIN_CHECK = "RISCH_MUTATE_NO_CHAIN_CHECK"  # scripts/test_mutate_common.py's case 7 only
+KEEP_PROOFS = "RISCH_MUTATE_KEEP_PROOFS"  # scripts/test_mutate_common.py's rule-12 control only
+
+
+def mask(src: str) -> str:
+    """`src` with comments (`--`, nested `/- … -/`) and string literals blanked to spaces, newlines
+    kept: the same length, so offsets carry over (rule 12)."""
+    out, i, depth, n = list(src), 0, 0, len(src)
+
+    def blank(a, b):
+        for j in range(a, b):
+            if out[j] != "\n":
+                out[j] = " "
+    while i < n:
+        if src.startswith("/-", i):
+            depth += 1
+            blank(i, i + 2)
+            i += 2
+        elif depth and src.startswith("-/", i):
+            depth -= 1
+            blank(i, i + 2)
+            i += 2
+        elif depth:
+            blank(i, i + 1)
+            i += 1
+        elif src.startswith("--", i):
+            j = src.find("\n", i)
+            j = n if j < 0 else j
+            blank(i, j)
+            i = j
+        elif src.startswith("'\"'", i):
+            i += 3  # the character literal '"' starts no string
+        elif src[i] == '"':
+            j = i + 1
+            while j < n and src[j] != '"':
+                j += 2 if src[j] == "\\" else 1
+            blank(i, min(j + 1, n))
+            i = j + 1
+        else:
+            i += 1
+    return "".join(out)
+
+
+DECL = re.compile(r"^(?:@\[[^\]\n]*\]\s*)*(?:(?:private|protected|nonrec|noncomputable)\s+)*"
+                  r"(theorem|lemma|example)\b\s*([^\s:({\[]*)", re.M)
+OPEN, CLOSE = "([{⟨⦃", ")]}⟩⦄"
+
+
+def sorry_proofs(src: str):
+    """Rule 12: (text with every theorem/lemma/example proof replaced by `:= sorry`, the number
+    replaced, the kept declarations with the reason)."""
+    m_src = mask(src)
+    cuts, kept = [], []
+    for m in DECL.finditer(m_src):
+        name = m.group(2) if m.group(1) != "example" else "example"
+        nxt = re.search(r"\n(?=\S)", m_src[m.end():])
+        end = m.end() + nxt.start() if nxt else len(m_src)
+        while end > m.end() and not m_src[end - 1].strip():
+            end -= 1  # trailing blank or comment-only lines stay (the next docstring)
+        depth, p = 0, None
+        for j in range(m.end(), end):
+            c = m_src[j]
+            if c in OPEN:
+                depth += 1
+            elif c in CLOSE:
+                depth -= 1
+            elif depth == 0 and m_src.startswith(":=", j):
+                p = j
+                break
+        if p is None:
+            kept.append(f"{name} (equations)" if re.search(r"^\s*\|", m_src[m.end():end], re.M)
+                        else f"{name} (no := found)")
+            continue
+        if re.search(r"\bwhere\b", m_src[p:end]):
+            kept.append(f"{name} (where)")
+            continue
+        cuts.append((p, end))
+    for p, end in reversed(cuts):
+        src = src[:p] + ":= sorry" + src[end:]
+    return src, len(cuts), kept
 
 
 def downstream_chain(mod: str, listed: set, root: Path, memo: dict):
@@ -334,6 +431,12 @@ def _main(argv):
     draft = raw
     for h in spec.get("helpers", []):
         draft = sorry_helper(draft, h)
+    if isinstance(spec["draft"], list):
+        if os.environ.get(KEEP_PROOFS) == "1":
+            print(f"{KEEP_PROOFS}=1: rule 12 is OFF, proofs kept (self-test control only)")
+        else:
+            draft, n_sorried, kept = sorry_proofs(draft)
+            print(f"proofs sorried (rule 12): {n_sorried}; kept: {kept}")
     equivalent = spec.get("equivalent", {})
     required = spec.get("required", {})
     inconclusive = spec.get("inconclusive", {})
@@ -393,7 +496,10 @@ def _main(argv):
     for m in spec["mutants"]:
         key = m["name"].split()[0]
         if draft.count(m["old"]) != 1:
-            print(f"{m['name']}: PATTERN COUNT {draft.count(m['old'])} (harness error)")
+            note = (" (it occurs once in the draft with its proofs: only inside a proof sorried by "
+                    "rule 12; a prop_mutants case)"
+                    if draft.count(m["old"]) == 0 and raw.count(m["old"]) == 1 else "")
+            print(f"{m['name']}: PATTERN COUNT {draft.count(m['old'])} (harness error){note}")
             bad = True
             continue
         mutated = draft.replace(m["old"], m["new"])
