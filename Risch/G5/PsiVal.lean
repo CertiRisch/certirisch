@@ -15,21 +15,21 @@ variable (inp : TorInput5) [Fact (Irreducible inp.C.toPolyK)]
 
 /-- **`ord_v ψ ≥ N·E(v)`** at every finite place. -/
 theorem psi_val_le (c : KCert5)
-    (hsupp : checkSupp inp.C inp.B inp.mc inp.Bi inp.mci (extS inp.s c.ext) = true)
-    (hA : baseOK c.p (extS inp.s c.ext) c.A = true)
-    (hE : checkMults (extS inp.s c.ext) c.E = true)
+    (hsupp : checkSupp inp.C inp.B inp.mc inp.Bi inp.mci (extS (repS inp.s c.rep) c.ext) = true)
+    (hA : baseOK c.p (extS (repS inp.s c.rep) c.ext) c.A = true)
+    (hE : checkMults (extS (repS inp.s c.rep) c.ext) c.E = true)
     (hE0 : ∀ l ∈ c.E.fin, ∀ x ∈ l, 0 ≤ x) (hEi : ∀ x ∈ c.E.inf, 0 ≤ x)
-    (hd : 1 ≤ degE (extS inp.s c.ext) c.E)
+    (hd : 1 ≤ degE (extS (repS inp.s c.rep) c.ext) c.E)
     (N : ℕ) (Y : Divisor inp.C) (φ : FF inp.C)
-    (hY : ⇑Y = fun P => (N : ℤ) * wdivFun inp.C (extS inp.s c.ext)
-      (xMults c.E c.A (degE (extS inp.s c.ext) c.E)) P)
+    (hY : ⇑Y = fun P => (N : ℤ) * wdivFun inp.C (extS (repS inp.s c.rep) c.ext)
+      (xMults c.E c.A (degE (extS (repS inp.s c.rep) c.ext) c.E)) P)
     (hφ : PrincipalRel inp.C Y 0 φ) (v : HeightOneSpectrum (OC inp.C)) :
     Place.val inp.C (.inl v)
       ((xF inp.C - algebraMap (RatFunc ℚ) (FF inp.C) (RatFunc.C (ratPt (baseW inp c)).1)) ^
-        (N * (degE (extS inp.s c.ext) c.E).toNat) * φ) ≤
-      WithZero.exp (-((N : ℤ) * wdivFun inp.C (extS inp.s c.ext) c.E (.inl v))) := by
+        (N * (degE (extS (repS inp.s c.rep) c.ext) c.E).toNat) * φ) ≤
+      WithZero.exp (-((N : ℤ) * wdivFun inp.C (extS (repS inp.s c.rep) c.ext) c.E (.inl v))) := by
   classical
-  set s' := extS inp.s c.ext
+  set s' := extS (repS inp.s c.rep) c.ext
   set d := degE s' c.E with hddef
   set w := baseW inp c with hwdef
   simp only [baseOK, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hA

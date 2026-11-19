@@ -36,6 +36,44 @@ milestone 1 as listed above, and the updated `Test/Adr38Statements.lean` with
 `Tests.lean`, `Data48.lean`, `Data96.lean`, `assemble.sh`, `mutants.json`, logs).
 **Scoping report:** `~/scratch/g5c-scope/REPORT.md` (2026-11-18).
 
+## Milestone 1 built (2026-11-18, branch `g5c-m1`)
+
+Every milestone-1 statement is proved verbatim (draft v3 text; `#print axioms`: `propext`,
+`Classical.choice`, `Quot.sound` for each), and the amended definitions are in `Risch/`:
+
+| piece | Lean | lines | estimate (raw) |
+|---|---|---|---|
+| D (C0-D1, C4-D1, amended G5-D6, `s′` through `Risch/G5`) | `RepDefs.lean`, edits to 8 files | 48 + 98 | 150–300 |
+| C0-S1, C0-S2, `checkSupp_of_repOld` (L-3) | `Rep.lean` (`rep_placeIs`, `wdivFun_repS`) | 329 | 250–650 |
+| G5-S1–S7, P4 on the amendment | within the edits above | — | 100–300 |
+| S8/S9 kernel re-runs | `Test/Kernel/`: 170.2 s, 13.2 GB; 54.7 s (unchanged; C-T2 not near) | — | 0–100 |
+| C0-S3 | `RepExt.lean` (`exists_rep`) | 712 | 600–1,500 |
+| C4-S1 | `PrinComplete.lean` (`checkPrin_complete`) | ≈ 680 | 800–1,600 |
+| C4-S2 | `PrinComplete.lean` (`checkTor5_complete`) | ≈ 65 | 100–200 |
+| tests, statement check | `Test/Adr38CTests.lean` (82 guards), `Test/Adr38Statements.lean` (+5 statements, +5 controls) | 400 + 80 | 200–500 |
+| **total** | | **≈ 2,410** | **2,200–5,150** (planning 3,450–7,800) |
+
+- **C0-S3's construction.** A checked witness extends by `k ≥ 1` coefficients of its own Hensel
+  root (`ys ++ Z_{<k}`, Hensel index `M + k`, root `Z_k`, the same `dinv`):
+  `fPS w′ = (fPS w).comp (Z_{<k} + t^k X) = t^{M+k}(Ft′(Z)(X − W) + t^k R)` by a binomial expansion
+  at the root. The other readings transfer because old and new computations approximate one series.
+  The place's expansion is not needed, so the "least certain row" of the sketch did not arise.
+- **C4-S1's construction.** `Π π^K` clears the poles of `a` and `a⁻¹`. The coordinates come from
+  `span_eq_integralClosure`, the product check from `vecL_cmul` with coordinate uniqueness, and that
+  check is where `mc.one.length ≤ n` is used. The readings return an order past a bound made of
+  valuations at each listed place (presentation-free; C0-S1 says every re-witnessing names the same
+  places), and soundness (`ord_of_ordFin`, `ord_inf_exact`) forces the value `mD − mE`.
+- **Tests.** `Test/Adr38CTests.lean` holds the amendment's tests without the C5-only `degW`/`enumProd`
+  sections, plus the review's `RevC.lean` verbatim (the q4 three-place control, the sharp `N = 25`
+  bound, the degree-1 instance). Results: 82 guards; `run_tests.py`: 57 s, 4,859 MB, `fail=0`. One
+  flipped guard per block (N = 48 RevPrec, F5, the `mc.one` control, q4) fails at its line.
+- **The statement check** adds C0-S1–S3, C4-S1 and C4-S2, with five negative controls (C0-S2 without
+  `hr`, C0-S3 with `N₀ + 1`, C4-S1 without `hone`, C4-S2 with `m + 1`, C0-S1 with the iff
+  swapped). `test_adr38_statements.py`: 2 positive, 20 negative, passed; `lake env lean`: 2.3 s,
+  4.19 GB. **Signed off by the lead (2026-11-18)**, verbatim: "Signed off: the statement-check
+  additions (C0-S1–S3, C4-S1, C4-S2 and the five negative controls). Run gate_merge.sh g5c-m1."
+- **Lemma map:** RISCH-0038-2 (`check_lemma_map.py`: passed, 0 warnings).
+
 ## Draft v2: the review's findings and the sign-off (2026-11-18)
 
 The lead's decision on the review is quoted in the review note. What v2 changed:

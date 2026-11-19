@@ -44,13 +44,19 @@ theorem checkK5_sound (c : KCert5) (h : checkK5 inp c = true) : PessTorsion inp.
   · rw [hfC] at h; exact absurd h (by simp)
   rw [hfC] at h
   simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at h
-  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨hm, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩, hprin⟩, -⟩ := h
-  set s' := extS inp.s c.ext
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hold, hm⟩, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩, hprin⟩, -⟩ := h
+  set s' := extS (repS inp.s c.rep) c.ext
   set X := xMults c.E c.A (degE s' c.E)
-  have hlen : inp.D.fin.length = inp.s.fins.length := by
+  have hsupp' : checkSupp inp.C inp.B inp.mc inp.Bi inp.mci s' = true := by
     have hm' := hprin
     simp only [checkPrin, Bool.and_eq_true] at hm'
-    exact len_of_checkMults_ext inp.s c.ext inp.D c.m hm'.1.1.1.1.1.1.1.1.2
+    exact hm'.1.1.1.1.1.1.1.1.1
+  have hs := checkSupp_of_repOld inp.C inp.B inp.mc inp.Bi inp.mci inp.s c.rep c.ext hold hsupp'
+  have hrs := checkSupp_of_extS inp.C inp.B inp.mc inp.Bi inp.mci _ c.ext hsupp'
+  have hlen : inp.D.fin.length = (repS inp.s c.rep).fins.length := by
+    have hm' := hprin
+    simp only [checkPrin, Bool.and_eq_true] at hm'
+    exact len_of_checkMults_ext (repS inp.s c.rep) c.ext inp.D c.m hm'.1.1.1.1.1.1.1.1.2
   obtain ⟨D', E', hD', hE', hrel⟩ := prin_sound inp.C inp.B inp.mc inp.Bi inp.mci _ _ _ _ hprin
   rintro ⟨k, hk, Ek, bb, hEk, hb⟩
   refine kprime5 inp c hdr k hk ⟨k • E', bb ^ c.m * (aElem inp.C inp.B s' c.pc ^ k)⁻¹, ?_, ?_, ?_⟩
@@ -63,7 +69,8 @@ theorem checkK5_sound (c : KCert5) (h : checkK5 inp c = true) : PessTorsion inp.
     rw [← WithZero.exp_nsmul, ← WithZero.exp_nsmul, ← WithZero.exp_neg, ← WithZero.exp_add]
     congr 1
     have hDP : D' P = (c.m : ℤ) * wdivFun inp.C inp.s inp.D P := by
-      rw [hD', wdivFun_scaleM, wdivFun_extD inp.C inp.s c.ext inp.D hlen]
+      rw [hD', wdivFun_scaleM, wdivFun_extD inp.C (repS inp.s c.rep) c.ext inp.D hlen,
+        wdivFun_repS inp.B inp.mc inp.Bi inp.mci inp.s c.rep inp.D hs hrs]
     rw [hDP, hE']
     simp only [nsmul_eq_mul]
     ring
@@ -75,7 +82,7 @@ theorem checkK5_checkTor5 (c : KCert5) (t : TCert5) :
   have hm : 1 ≤ t.m := by
     unfold checkTor5 at ht
     simp only [Bool.and_eq_true, decide_eq_true_eq] at ht
-    exact ht.1
+    exact ht.1.2
   exact checkK5_sound inp c hc ⟨t.m, hm, checkTor5_sound inp t ht⟩
 
 /-- **G5-S6 (the run's soundness).** Every answer holds, for every producer and all bounds. -/
