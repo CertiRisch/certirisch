@@ -15,6 +15,9 @@ tower check)
 * **The run over `ℚ(c)`** with `dyn`'s stages, `limitedIntegrateXK` and `checkTowerS`: elementary
   integrands answer `integral` (checked certificates), non-elementary ones `notElementary`, an
   irregular tower `invalidTower`; never `unknown` on the regular log towers tried (S10b's shape).
+  The `notElementary` guards test the executable run only: no `notElementary` answer over
+  `K₀ ≠ ℚ` is reported until `Sound.stage_no` for `dyn`'s stage is proved (the lead, 2026-11-19;
+  ADR 0039 §16.3).
 -/
 
 namespace Risch.S2.T3

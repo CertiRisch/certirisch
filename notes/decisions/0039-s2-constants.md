@@ -203,6 +203,9 @@ against 6,350–9,900; transliteration ran at **0.55×** its estimate (M2), comp
 | **M5** | corpus: N4's 26 trig entries over `NF`/`QF`/`BQ`; the `ℚ` instance against `risch` on the 173 exp/log entries (verdicts and certificates equal); `QT k` examples; timing | 300–600 | 300–600 |
 | **S2** | | **4,500–9,300** | **6,300–13,500** |
 
+(M3 is deferred to S2b by the lead, 2026-11-19, §16.3. M5's row is narrowed by the lead, 2026-11-19: no `notElementary` answer over `K₀ ≠ ℚ` is reported
+until `Sound.stage_no` for `dyn`'s stage is proved; §16.3.)
+
 If Q1 (S1's specification layer over `K₀`) is in scope: **+3,500–7,000** (C), from S1's 11,881
 lines at 0.3–0.6× (most of S1's proofs are over a generic level field; the class and tree layers are
 re-typed).
@@ -1815,7 +1818,30 @@ S10 holds for any parameters satisfying `Sound`/`Total`; at `ℚ` today's satisf
 and at `K₀ ≠ ℚ` `dyn`'s stages (M1) with `limitedIntegrateXK` and `checkTowerS` satisfy `Total`'s and
 the `LI`/check fields of `Sound` (proved here); `Sound.stage_no` for `dyn`'s stage over `K₀ ≠ ℚ` is
 not an M2 goal (M5's examples over `K₀ ≠ ℚ` cite their answers through it: recorded for M5).
+
+**M5's scope (the lead, 2026-11-19):** no `notElementary` answer over a constant field `K₀ ≠ ℚ` is
+reported (in M5's corpus, examples or this ADR's claims) until `Sound.stage_no` for `dyn`'s stage
+over `K₀` is proved. Until then S10a covers `notElementary` over `K₀ ≠ ℚ` only for parameters whose
+`Sound` is proved, which `dyn`'s stages are not; `integral` and `invalidTower` answers over `K₀ ≠ ℚ`
+are unaffected (`Total`'s fields and `Sound`'s `LI`/check fields are proved for them, §16.3).
+`Test/Adr39M2.lean`'s two `notElementary` guards over `ℚ(c)` test the executable run only and are
+not reported as answers.
 Remaining S2 goals: S11 and `F5Model.ofRealizationK` (M4), S2/S3/S7/S12 per Part 1.
+
+**M3 deferred to S2b (the lead, 2026-11-19).** M3 (O0c, the constant level `K₀ ⊗ ℚ[z]/(m)`) has no
+consumer under scope (b): root sums stay implicit (Q4, Q5), so no log-tower answer needs an
+explicit algebraic constant. It moves to S2b, where N4's trig entries (`e^{ix}`, `i` in `QF`/`NF`)
+consume it. **A second consumer is recorded:** the conditional-Schanuel follow-up (F5, revised),
+which needs algebraic constants over `ℚ(c)` (e.g. `log 2` with `√2`); O0c is to be designed for
+both. Facts gathered for the design (2026-11-19, before the decision): ADR 0034 §6.1 fixes O0c's
+presentations as `(m : Poly ℚ) × IrrCert m`; `k ⊗ ℚ[z]/(m)` is a field over `ℚ` (today's `NF`) and
+over `QT k` (ℚ is algebraically closed in `ℚ(c)`: Mathlib's
+`Polynomial.Monic.irreducible_iff_irreducible_map_fraction_map` with an evaluation at `c = 0`), but
+not in general over `NF P` (`z² − 2` over `ℚ(√2)`). M3's re-estimate from M0–M2's actuals (7,439
+raw against midpoints 5,250, 1.42×) was 1,000–1,400 raw, above its 400–1,000 row; it is S2b's.
+
+**S2 re-projected without M3:** 7,439 + M4 550–1,250 + M5 300–600 = **8,289–9,289** raw
+(**8,589–9,989** with the 2× on M4's (C) part); trigger 1 is 13,500.
 
 ### 16.4 Tests and checks
 
@@ -1912,6 +1938,106 @@ exit 0
 ```
 
 All 20 executable and 15 proofs-on mutants caught; XP5 and XP8 (survivors at M1, listed then) are now caught by S10a's proof, so `prop_survivors` is empty and `--strict-listings` reports no stale listing.
+
+## 17. M4 build record
+
+### 17.1 The lead's decisions (2026-11-19)
+
+After M2's merge (`55d49061`, record `381f4524`): (1) timed-out mutants get their own category in
+`mutate_common.py`, not counted as caught (the main session's harness fix; not this branch);
+(2) M5's scope: no `notElementary` over `K₀ ≠ ℚ` reported until `Sound.stage_no` for `dyn`'s stage
+is proved (§16.3); (3) the M1 spec re-pointed at `Test/Adr39M1.lean` and the `Test/Bodies` copy
+deleted: already on `main` (`f4fbd6bd`, merged in `12c47f5d`, record `05b74267`), nothing left to
+do; (4) M3 deferred to S2b (§16.3); (5) M4 under triggers 1, 2 and 7.
+
+### 17.2 What was built (raw Lean lines, as §15.2 counts them)
+
+| file | lines | content |
+|---|---|---|
+| `Risch/Const/EvalQT.lean` | 75 | **S7** `evalQT_exists`: `QT k ≃ₐ[ℚ] ℚ(γ)` by `algEquivOfIndep` (the indeterminates are the level's generators, `cvar_eq_gens`; independent and generating), then `ℚ(γ) ⊆ C`; `exists_realizationK_QT` (Appendix C's proof) |
+| `Risch/Const/F5K.lean` | 304 | `F5Model` (Appendix C verbatim); `MOgens`, `embK_gens`, **`MO_gens_indep`** (the model's generators are independent over `C` with no regularity); `QT.ringHom_ext`; `F5Model.exists_realizationK` (the substitution exists and is a `RealizationK`: the model through `embK` at S7's `κ`, then `algHomOfIndep` into `L`; `eqns` by `deriv_eq_of_adjoin`), `F5Model.subst_unique`; **S11** `notElem_transfer_indep` (S10a on that realization); **F5's bridge** `F5Model.ofRealizationK`; `exists_F5Model` (Appendix C's proof) |
+| `Test/Adr39M4.lean` | 214 | §17.4 |
+| **M4** | **593** | estimate 550–1,250 (§15.3; 850–1,950 with the 2× on its (C) part) |
+
+**Triggers.** S2's running total is 7,439 + 593 = **8,032** raw (trigger 1: 13,500). Trigger 2
+(M2's pilot) does not apply to M4. Trigger 7: no rational-constant hypothesis was replaced; nothing
+re-proved. **Projection:** 8,032 + M5 300–600 = **8,332–8,632** raw (M3 is S2b's).
+
+**Why M4 came in at the low end.** (1) The descent budgeted for the bridge (§6.1 v3.2, +400–900;
+§15.3, +250–550) was already done: `gen_indep` is `RealizationK.algebraicIndependent` (M2's
+`UniqK`, S12 over `K₀`), which holds on every regular tower over any `K₀`, `QT k` included. (2) S11
+needs no regularity: the model's generators are the `RatFunc.X`s, independent over `C` outright
+(`MO_gens_indep`), so `algHomOfIndep` builds the substitution from `gen_indep` alone.
+
+### 17.3 Statuses and findings
+
+All of M4's goals are proved: S7, `exists_realizationK_QT`, S11, `F5Model.ofRealizationK`,
+`exists_F5Model`. With M0–M2's, **every goal of Parts 1 and 2 is proved**; M5 (corpus, examples,
+timing) remains, under §16.3's scope. Findings:
+
+- **The bridge does not use `hT`** (kept, as signed off; the linter is silenced for that
+  declaration only): `gen_indep`, `eqns`, `top` hold for a realization of any regular tower, exp
+  steps included. S11 itself stays log-only through S10a.
+- **`hreg` is necessary** (§14.11 L-3's control, now proved; `Test/Adr39M4.lean`): on
+  `ℚ(c)(x)(log x)(log x)` no `F5Model` exists over any `(C, L)`, since its substitution is a
+  realization (`F5Model.exists_realizationK`) in which the new constant `t₂ − t₁` lands in `C`,
+  against `gen_indep`; at `(C0, γ0)` every other hypothesis of `exists_F5Model` holds.
+- **`QT 1` runs are slow when interpreted** (measured 2026-11-19, one file per guard, net of a
+  6 s import): at the base 2–46 s (the root sum `1/(x² − c₁c₂)` 46 s); the check on a regular
+  two-log tower 24 s; at a log level 130 s to over 240 s (five integrands: 130, 131, 225, 225 s and
+  over 240 s); the check on irregular towers 179 s (`log(c₁x), log(c₂x)`) and over 240 s
+  (`log(c₁x), log x`), the run on the first over 240 s. `Test/Adr39M4.lean` keeps the base and the regular checks; log-level and
+  irregular runs are tested over `QT 0` (`Test/Adr39M2.lean`). For M5's timing item.
+
+### 17.4 Tests and checks
+
+`Test/Adr39M4.lean` (140.8 s, 4.08 GB peak): Appendix D's permanent controls verbatim
+(`degen_v2_fields`, `degen_not_gen_indep`, `F5Model_C0_empty`); `F5Model_irregular_empty` and
+`exists_F5Model_needs_hreg`; S7's positive control at `(C0, γ0)` beside S8–S8c; over
+`QT 1 = ℚ(c₁, c₂)`: the indeterminates distinct and not rational, `checkTowerS` `regular` on
+`log(c₁x)`, `log(c₁x), log(x + c₁)`, `exp(c₁c₂x)`, and `integral` with checked certificates for
+`c₁/(x + c₂)`, `c₁c₂x`, `1/(x² − c₁c₂)`.
+
+Statement check (checklist item 14, pinned in this merge): the five M4 statements (copies,
+`type_of%`, `#same_binders`), `F5Model` by its seven fields' types and `F5Model.mk`'s; 13 new
+negative-control rows, each failing only at its own comparison (checked one by one). "Adr39Statements
+negative control passed (2 positive, 126 negative controls)", 9m10s; the file alone 4.0 s, 4.53 GB.
+
+`lake build`, `check_axioms.sh`, `check_imports.py`, `check_lemma_map.py` at 8cfbeb52
+(2026-11-19): "Build completed successfully (4727 jobs)"; "axiom audit passed (22149 declarations,
+25 CompPoly bridge declarations)"; "import check passed (774 files under Risch/, all imported)";
+"lemma-map check passed (275 proved rows, 24 superseded rows, 22 headlines checked, 572 signed-off
+statements checked (2 exempt), 0 warnings, 1 external names checked)", and the `--text-only` run
+passed with the same counts (row RISCH-0039-4 added).
+
+### 17.5 Mutation run (M4's spec)
+
+`notes/decisions/0039-m4-mutants.json`: the draft is M2's 17 modules and M4's two (harness rule 10),
+the test `Test/Adr39M4.lean`; five proofs-on mutants on `F5Model`: XP10 (`gen_indep` dropped; M4's
+since Part 2) and XP17–XP20 (`eqns`, `constants`, `top`, `const` claiming nothing). M4 adds no
+executable code and changes none of M1/M2's modules, whose 20 executable and 15 proofs-on mutants
+are M2's spec's (§16.5).
+
+`nice -n 19 python3 -u scripts/mutate_common.py notes/decisions/0039-m4-mutants.json --root ~/scratch/wt-adr39-m2 --strict-listings` at 8cfbeb52, no lock (2026-11-19):
+
+```
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors
+summary: 0 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings []
+BASE (proofs on): 0 #guard failures, 0 other errors
+XP10 F5Model drops gen_indep (v3, re-review H-1: degen must fail to be an F5Model): 0 #guard failures, 6 other errors -> caught (proofs on)
+XP17 F5Model.eqns claims nothing (M4): 0 #guard failures, 2 other errors -> caught (proofs on)
+XP18 F5Model.constants claims nothing (M4): 0 #guard failures, 2 other errors -> caught (proofs on)
+XP19 F5Model.top claims nothing (M4): 0 #guard failures, 3 other errors -> caught (proofs on)
+XP20 F5Model.const claims nothing (M4): 0 #guard failures, 3 other errors -> caught (proofs on)
+proofs-on summary: 5 caught, 0 listed survivors, 0 unexplained survivors [], 0 stale listings []
+
+real	12m50.305s
+user	15m35.702s
+sys	0m8.204s
+exit 0
+```
+
+All five proofs-on mutants caught; XP10, deferred to M4 since Part 2, is paid.
 
 ## Appendix A: `Draft.lean` (v2)
 
