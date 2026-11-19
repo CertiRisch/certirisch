@@ -24,23 +24,23 @@ constant mod `p`: for some `c₀ ∈ ℚˣ`, `ψ = (x − x_A)^{Nd}·φ/c₀` li
 coordinates `b`, `b₀ ≡ (x − x_A)^{Nd}` and `b_k ≡ 0 (mod p)` for `k ≥ 1`. -/
 theorem lemmaS5 (inp : TorInput5) [Fact (Irreducible inp.C.toPolyK)] (c : KCert5) (f : PQ)
     (hf : superF inp.C = some f)
-    (hsupp : checkSupp inp.C inp.B inp.mc inp.Bi inp.mci (extS inp.s c.ext) = true)
+    (hsupp : checkSupp inp.C inp.B inp.mc inp.Bi inp.mci (extS (repS inp.s c.rep) c.ext) = true)
     (hgcd : Nat.gcd inp.C.n f.natDegree = 1) (hp : goodRed5 c.p inp.C.n f c.gw = true)
-    (hA : baseOK c.p (extS inp.s c.ext) c.A = true)
-    (hE : checkMults (extS inp.s c.ext) c.E = true)
-    (hdisc : discAll c.p (ratPt (baseW inp c)).1 (ratPt (baseW inp c)).2 (extS inp.s c.ext) c.E = true)
-    (hd : 1 ≤ degE (extS inp.s c.ext) c.E) (hDA : notDA c.E c.A = true)
+    (hA : baseOK c.p (extS (repS inp.s c.rep) c.ext) c.A = true)
+    (hE : checkMults (extS (repS inp.s c.rep) c.ext) c.E = true)
+    (hdisc : discAll c.p (ratPt (baseW inp c)).1 (ratPt (baseW inp c)).2 (extS (repS inp.s c.rep) c.ext) c.E = true)
+    (hd : 1 ≤ degE (extS (repS inp.s c.rep) c.ext) c.E) (hDA : notDA c.E c.A = true)
     (N : ℕ) (hN : 1 ≤ N) (Y : Divisor inp.C) (φ : FF inp.C)
-    (hY : ⇑Y = fun P => (N : ℤ) * wdivFun inp.C (extS inp.s c.ext)
-      (xMults c.E c.A (degE (extS inp.s c.ext) c.E)) P)
+    (hY : ⇑Y = fun P => (N : ℤ) * wdivFun inp.C (extS (repS inp.s c.rep) c.ext)
+      (xMults c.E c.A (degE (extS (repS inp.s c.rep) c.ext) c.E)) P)
     (hφ : PrincipalRel inp.C Y 0 φ) :
     ∃ (c₀ : ℚ) (b : Fin inp.C.n → Polynomial ℚ), c₀ ≠ 0 ∧
       InR inp.C ((xF inp.C - algebraMap (RatFunc ℚ) (FF inp.C) (RatFunc.C (ratPt (baseW inp c)).1)) ^
-        (N * (degE (extS inp.s c.ext) c.E).toNat) * φ * algebraMap (RatFunc ℚ) (FF inp.C) (RatFunc.C c₀⁻¹)) b ∧
+        (N * (degE (extS (repS inp.s c.rep) c.ext) c.E).toNat) * φ * algebraMap (RatFunc ℚ) (FF inp.C) (RatFunc.C c₀⁻¹)) b ∧
       (∀ j i, pInt c.p ((b j).coeff i) = true) ∧
       (∀ j : Fin inp.C.n, (j : ℕ) = 0 → ∀ i, pZero c.p ((b j -
         (Polynomial.X - Polynomial.C (ratPt (baseW inp c)).1) ^
-          (N * (degE (extS inp.s c.ext) c.E).toNat)).coeff i) = true) ∧
+          (N * (degE (extS (repS inp.s c.rep) c.ext) c.E).toNat)).coeff i) = true) ∧
       (∀ j : Fin inp.C.n, (j : ℕ) ≠ 0 → ∀ i, pZero c.p ((b j).coeff i) = true) := by
   classical
   -- the prime
@@ -75,7 +75,7 @@ theorem lemmaS5 (inp : TorInput5) [Fact (Irreducible inp.C.toPolyK)] (c : KCert5
   have hw' := baseW_eq inp c hA1 hA2
   set xA := (ratPt (baseW inp c)).1 with hxAdef
   set yA := (ratPt (baseW inp c)).2 with hyAdef
-  set s' := extS inp.s c.ext with hs'
+  set s' := extS (repS inp.s c.rep) c.ext with hs'
   obtain ⟨hB, -, hfib, -, -, -⟩ := checkSupp_spec inp.C hsupp
   have hmax := checkMaxAt_of_checkMax hB
   have hfwA : checkFibre inp.C inp.B s'.fins[c.A.1] = true := hfib _ (List.getElem_mem hA1)

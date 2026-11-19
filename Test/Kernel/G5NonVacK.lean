@@ -55,7 +55,7 @@ def mk (fin : List (List ℤ)) : Mults := ⟨fin, [0]⟩
 def S_rat : WSupp := ⟨[FW_g5f0, FW_g5f1], FWi_g5f⟩
 def iPR : TorInput5 := ⟨C_g5f, B_g5f, MC_g5f, Bi_g5f, MCi_g5f, S_rat, mk [[-1, 0], [1, 0]]⟩
 def PC_1r : PCert := ⟨[1, 0, 0], [0, 0], [1, 0, 0], [0, 0]⟩
-def cPR : KCert5 := ⟨7, 1, [], (0, 0), mk [[0, 0], [1, 0]], PC_1r, GW_g5f, [[1, 0, 0]]⟩
+def cPR : KCert5 := ⟨7, 1, [], (0, 0), mk [[0, 0], [1, 0]], PC_1r, GW_g5f, [[1, 0, 0]], default⟩
 
 -- compiled controls: the honest certificate passes; `m = 0`, `E = d·A` and `p = 13` are refused
 #guard checkK5 iPR cPR
@@ -64,7 +64,7 @@ def cPR : KCert5 := ⟨7, 1, [], (0, 0), mk [[0, 0], [1, 0]], PC_1r, GW_g5f, [[1
 #guard !checkK5 iPR { cPR with p := 13 }
 
 def fPR : PQ := -(iPR.C.low.getD 0 0)
-abbrev sPR : WSupp := extS iPR.s cPR.ext
+abbrev sPR : WSupp := extS (repS iPR.s cPR.rep) cPR.ext
 abbrev wPR : PlaceW := (sPR.fins.getD cPR.A.1 default).places.getD cPR.A.2 default
 abbrev dPR : ℤ := degE sPR cPR.E
 abbrev mDPR : Mults := scaleM cPR.m (extD iPR.D cPR.ext)
@@ -72,7 +72,8 @@ abbrev mEPR : Mults := xMults cPR.E cPR.A dPR
 
 theorem pr_super : superF iPR.C = some fPR := by decide +kernel
 
-theorem pr_k5_eq : checkK5 iPR cPR = (decide (1 ≤ cPR.m) && Nat.gcd iPR.C.n fPR.natDegree == 1 &&
+theorem pr_k5_eq : checkK5 iPR cPR = (checkRepOld iPR.C iPR.B iPR.Bi iPR.s cPR.rep &&
+    decide (1 ≤ cPR.m) && Nat.gcd iPR.C.n fPR.natDegree == 1 &&
     goodRed5 cPR.p iPR.C.n fPR cPR.gw && baseOK cPR.p sPR cPR.A &&
     checkMults sPR cPR.E && discAll cPR.p (ratPt wPR).1 (ratPt wPR).2 sPR cPR.E &&
     decide (1 ≤ dPR) && notDA cPR.E cPR.A &&

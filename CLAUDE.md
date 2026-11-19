@@ -324,6 +324,14 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       (`git worktree add ~/scratch/wt-<topic> -b <branch> origin/main`);
       symlink `.lake/packages` from the shared checkout to avoid a
       Mathlib rebuild;
+    - a new worktree should start from a copy of an up-to-date
+      `.lake/build` from another worktree at the same (or a nearby)
+      base, then rebuild; only changed files and their dependents
+      recompile (minutes, versus a long from-scratch build). Copy, never
+      symlink, `.lake/build`; `.lake/packages` stays a symlink to the
+      shared checkout's. Why: ADR 0039 M2 rebuilt in 1m52s this way,
+      where a from-scratch build was two-thirds done after much longer
+      (lead, 2026-11-18);
     - the shared checkout `/home/claude/risch` stays on `main`: never
       `git switch` there. Move refs with `git branch -f`;
     - gates and builds run from a worktree, never from the shared

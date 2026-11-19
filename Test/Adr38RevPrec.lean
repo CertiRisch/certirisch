@@ -63,6 +63,6 @@ def PC_h4 : PCert := ⟨[ofList [(32768 : ℚ), (-393216 : ℚ), (2162688 : ℚ)
 #guard PW_e31_u01.ys.length == 24 && PW_e31_u0m.ys.length == 24
 -- 18·D = div(h³) is certified; 24·D = div(h⁴) is principal too, but its orders (24 at (2,3), and the
 -- denominator x²⁴'s order 24 at (0, ±1)) reach the witnesses' precision: refused
-#guard checkTor5 iE6 ⟨18, [], PC_h3⟩
-#guard !checkTor5 iE6 ⟨24, [], PC_h4⟩
+#guard checkTor5 iE6 ⟨18, [], PC_h3, default⟩
+#guard !checkTor5 iE6 ⟨24, [], PC_h4, default⟩
 end Risch.G5
