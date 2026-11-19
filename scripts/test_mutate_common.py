@@ -39,7 +39,10 @@ A toy draft `def f (n : Nat) : Bool := n % 2 == 0` with a proved helper whose pr
   with the check off (RISCH_MUTATE_NO_CHAIN_CHECK=1), case 3 fails at BASE, while an unrelated
   import with the check off is clean. Negative control (the 0022/0028R failure mode): a draft that imports a library
   and redeclares one of its names fails at BASE (exit 2).
-- (rule 11, timeouts, lead 2026-11-19; `--timeout` 8 to 12 s) t1 a fast BASE and a mutant that
+- (rule 11, timeouts, lead 2026-11-19; limits robust under load, 2026-11-19: `--timeout` 60 s
+  where a compile must finish or BASE must count as fast, 24 s against an 8 s `IO.sleep` where BASE
+  must count as slow, 120 s for t4's forgery (it imports Lean), 8 s only where nothing has to
+  finish; about a 15x slowdown tolerated) t1 a fast BASE and a mutant that
   hangs in the tests (`#guard k 0` reaching a `partial def` loop): `caught (timeout)`, with the
   warning, exit 0 in both modes, and no process left naming the mutant's file (control: the /proc
   scan finds a live process naming a marker); t2 a slow BASE (`IO.sleep`, wall-clock): the same
@@ -125,6 +128,7 @@ structure HashMap where
 end Std
 """
 LAST_BASE = ""
+FAST_S3 = ["--timeout", "60"]  # rule 12's s3: as timeout_cases' FAST (robust under load)
 # rule 11, timeouts: `k 0` hangs when `f 2` is false or when `n == 0` becomes `loop n`; the draft
 # alone (no tests) never evaluates `loop`
 DRAFT_T = DRAFT + """
@@ -133,7 +137,7 @@ partial def loop (n : Nat) : Bool := loop (n + 1)
 def k (n : Nat) : Bool := if f 2 then n == 0 else loop n
 """
 TESTS_T = TESTS + "#guard k 0\n"
-SLOW = "#eval (IO.sleep 4000 : IO Unit)\n"  # a slow BASE, in wall-clock time (not CPU speed)
+SLOW = "#eval (IO.sleep 8000 : IO Unit)\n"  # a slow BASE: at least 8 s wall-clock, whatever the load
 # the tactic-loop forgery: a mutant that hangs while the draft elaborates (rule 4 never counts it)
 FORGE = """import Lean
 
@@ -218,15 +222,23 @@ def timeout_cases(chk):
     fast = {"D.lean": DRAFT_T, "T.lean": TESTS_T}
     slow = {"D.lean": DRAFT_T, "T.lean": SLOW + TESTS_T}
     hang = [{"name": "Q7hang k loops", "old": "then n == 0", "new": "then loop n"}]
-    T8, T10 = ["--timeout", "8"], ["--timeout", "10"]
+    # limits robust under load (2026-11-19; a gate under load failed t9 at --timeout 8): a toy
+    # compile (`lake env lean` in the repository root) takes about 1 s idle, 16 s on a core shared
+    # with 19 busy processes. FAST where a compile must finish, or BASE must count as fast (under a
+    # quarter: 15 s); SLOW_LIM against SLOW's 8 s sleep (BASE at least 8 s, so at least a quarter
+    # of 24 s, with 16 s of headroom below the limit): both hold up to a slowdown of about 15x.
+    # T8 only where no compile has to finish (spec errors; a BASE that loops forever)
+    FAST, SLOW_LIM, T8 = ["--timeout", "60"], ["--timeout", "24"], ["--timeout", "8"]
+    # the forgery imports Lean (about 1.4 s idle): its BASE must stay fast, so a quarter is 30 s
+    FORGE_LIM = ["--timeout", "120"]
     # 1 a fast BASE and a mutant that hangs in the tests: caught (timeout), warned, exit 0
-    rc, out = run({**base, "mutants": hang}, fast, T8)
+    rc, out = run({**base, "mutants": hang}, fast, FAST)
     chk("t1: fast BASE, hanging mutant: caught (timeout), warned", (
         "-> caught (timeout: the draft alone finished" in out
         and "1 caught by a timeout ['Q7hang']" in out
         and "WARNING: 1 mutants caught only by a timeout ['Q7hang']" in out, rc), (True, 0))
     chk("t1: the timed-out compile left no process behind", procs_naming("Q7hang.lean"), [])
-    rc, out = run({**base, "mutants": hang}, fast, T8 + S)
+    rc, out = run({**base, "mutants": hang}, fast, FAST + S)
     chk("t1: the same under --strict-listings (the warning keeps exit 0)",
         ("caught (timeout" in out, rc), (True, 0))
     # control of the process check: it does see a live process naming the marker
@@ -239,14 +251,14 @@ def timeout_cases(chk):
         p.wait()
     # 2 a slow BASE (at least a quarter of the limit): inconclusive, exit 1 in both modes
     for flag, tag in (([], "default"), (S, "strict")):
-        rc, out = run({**base, "mutants": hang}, slow, T10 + flag)
+        rc, out = run({**base, "mutants": hang}, slow, SLOW_LIM + flag)
         chk(f"t2: slow BASE, timed-out mutant: inconclusive, exit 1 ({tag})", (
             "-> INCONCLUSIVE (timeout: BASE took" in out
             and "1 unlisted inconclusive ['Q7hang']" in out and "caught by a timeout []" in out,
             rc), (True, 1))
     # 3 the same, listed: accepted
     rc, out = run({**base, "mutants": hang, "inconclusive": {"Q7hang": "the slow BASE"}}, slow,
-                  T10 + S)
+                  SLOW_LIM + S)
     chk("t3: a listed inconclusive timeout is accepted (strict)", (
         "-> inconclusive (timeout: BASE took" in out and "(listed: the slow BASE)" in out
         and "WARNING" not in out, rc), (True, 0))
@@ -255,7 +267,7 @@ def timeout_cases(chk):
     forge = [{"name": "Q8tac tactic loop", "old": "  trivial",
               "new": "  run_tac (do while true do pure ())\n  trivial"}]
     rc, out = run({"draft": "D.lean", "tests": ["T.lean"], "mutants": forge},
-                  {"D.lean": FORGE, "T.lean": TESTS}, ["--timeout", "12"])
+                  {"D.lean": FORGE, "T.lean": TESTS}, FORGE_LIM)
     chk("t4: forgery: a tactic loop in the draft is inconclusive, not caught", (
         "-> INCONCLUSIVE (timeout: the draft alone also timed out" in out
         and "caught (timeout" not in out, rc), (True, 1))
@@ -264,18 +276,18 @@ def timeout_cases(chk):
     # 5 partial output is ignored: a mutant that fails two guards and then hangs, slow BASE
     flip = [{"name": "Q9flip parity flipped, then k loops", "old": "n % 2 == 0",
              "new": "n % 2 == 1"}]
-    rc, out = run({**base, "mutants": flip}, slow, T10)
+    rc, out = run({**base, "mutants": flip}, slow, SLOW_LIM)
     chk("t5: a guard failure before the timeout does not make it caught", (
         "-> INCONCLUSIVE (timeout" in out and "summary: 0 caught" in out, rc), (True, 1))
     # 6 rule 9: a stale inconclusive listing (the mutant finishes and is caught), an orphan
     mA = [{"name": "A parity flipped", "old": "n % 2 == 0", "new": "n % 2 == 1"}]
     for flag, want in (([], 0), (S, 1)):
         rc, out = run({**base, "mutants": mA, "inconclusive": {"A": "stale"}},
-                      {"D.lean": DRAFT, "T.lean": TESTS}, T8 + flag)
+                      {"D.lean": DRAFT, "T.lean": TESTS}, FAST + flag)
         chk(f"t6: a stale inconclusive listing ({'strict' if flag else 'default'})", (
             "caught (STALE LISTING: listed as inconclusive)" in out, rc), (True, want))
     rc, out = run({**base, "mutants": mA, "inconclusive": {"Z": "no such mutant"}},
-                  {"D.lean": DRAFT, "T.lean": TESTS}, T8 + S)
+                  {"D.lean": DRAFT, "T.lean": TESTS}, FAST + S)
     chk("t6: an orphan inconclusive listing (strict)", (
         "1 orphan listings ['inconclusive:Z']" in out, rc), (True, 1))
     # 7 spec errors, before any compile
@@ -293,15 +305,15 @@ def timeout_cases(chk):
         and "stop (exit 2)" in out and "Q7hang" not in out, rc), (True, 2))
     # 9 the proofs-on mode: fast BASE caught (timeout); slow BASE unlisted, then listed
     phang = [{"name": "P5hang k loops", "old": "then n == 0", "new": "then loop n"}]
-    rc, out = run({**base, "mutants": [], "prop_mutants": phang}, fast, T8)
+    rc, out = run({**base, "mutants": [], "prop_mutants": phang}, fast, FAST)
     chk("t9: proofs on, fast BASE: caught (proofs on) (timeout), warned", (
         "-> caught (proofs on) (timeout: the draft alone finished" in out
         and "WARNING: 1 mutants caught only by a timeout ['prop:P5hang']" in out, rc), (True, 0))
-    rc, out = run({**base, "mutants": [], "prop_mutants": phang}, slow, T10)
+    rc, out = run({**base, "mutants": [], "prop_mutants": phang}, slow, SLOW_LIM)
     chk("t9: proofs on, slow BASE, unlisted: inconclusive, exit 1", (
         "-> INCONCLUSIVE (timeout: BASE took" in out, rc), (True, 1))
     rc, out = run({**base, "mutants": [], "prop_mutants": phang,
-                   "prop_inconclusive": {"P5hang": "slow"}}, slow, T10 + S)
+                   "prop_inconclusive": {"P5hang": "slow"}}, slow, SLOW_LIM + S)
     chk("t9: proofs on, slow BASE, listed: accepted (strict)", (
         "(listed: slow)" in out and "WARNING" not in out, rc), (True, 0))
 
@@ -402,7 +414,7 @@ def sorry_cases(chk, lspec, lib):
     fspec = {"draft": ["MutT/F.lean"], "tests": ["T.lean"],
              "mutants": [{**loop, "name": "H1 macro loops"}],
              "prop_mutants": [{**loop, "name": "P6 macro loops"}]}
-    rc, out = run(fspec, ffiles, ["--timeout", "10"], own_root=True)
+    rc, out = run(fspec, ffiles, FAST_S3, own_root=True)
     chk("s3: a looping library proof: the executable phase finishes, proofs-on is inconclusive", (
         "H1 macro loops: 0 #guard failures, 0 other errors -> SURVIVES" in out
         and "P6 macro loops: timed out after" in out
