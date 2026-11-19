@@ -2,6 +2,7 @@
 
 Usage:
   python3 scripts/mutate_common.py SPEC.json [--root DIR] [--keep DIR] [--strict-listings]
+                                   [--timeout SECS]
 
 SPEC.json:
   {
@@ -17,7 +18,9 @@ SPEC.json:
     "mutants": [{"name": "M1 short label", "old": "exact text", "new": "replacement"}, ...],
     "prop_mutants": [{"name": "P1 short label", "old": "exact text", "new": "replacement"}, ...],
                                             # optional: the proofs-on mode (rule 8; see below)
-    "prop_survivors": {"P7": "reason"}      # optional: proofs-on survivors argued harmless
+    "prop_survivors": {"P7": "reason"},     # optional: proofs-on survivors argued harmless
+    "inconclusive": {"M27": "reason"},      # optional: inconclusive timeouts (rule 11)
+    "prop_inconclusive": {"P4": "reason"}   # optional: the same in the proofs-on mode
   }
 
 Rules (each from a review finding; ADR 0020's review and re-review, 2026-11-11):
@@ -83,8 +86,32 @@ Rules (each from a review finding; ADR 0020's review and re-review, 2026-11-11):
    declared statements apply to the combined draft text. At the build merge, the ADR's spec is
    re-targeted this way (CLAUDE.md's pre-sign-off checklist, item 8).
 
+11. **Timeouts** (lead, 2026-11-19; 0023-cantor's M27 crashed the harness with an uncaught
+   timeout and left its `lean` running). Each compile runs in its own session
+   (`proclimit.run_limited`); at the limit (`--timeout`, default 1800 s) that session, and only
+   it, is killed; a process of it that cannot be killed is a harness error (exit 2). A timed-out
+   compile's partial output is ignored: a `#guard` failure printed before the limit does not make
+   it caught. BASE's time is printed; a BASE (either mode) that times out stops the run (exit 2).
+   A mutant that times out is compiled once more, the mutated draft **without the tests**, with
+   the same limit:
+   - BASE took under a quarter of the limit and the draft alone finishes: the hang is in the
+     tests (a `#guard`'s evaluation), and the mutant is `caught (timeout)`: counted as caught,
+     printed distinctly, and named in a `WARNING:` line recommending a value-level `#guard` that
+     reaches it (as ADR 0039's XM20 fix did); the warning leaves the exit status unchanged;
+   - otherwise (a BASE of at least a quarter of the limit, or the draft alone also times out: the
+     hang is in elaboration, which rule 4 never counts) it is `inconclusive (timeout)`. Unlisted,
+     it makes the exit status at least 1 in both modes, like an unexplained survivor. It may be
+     listed under `inconclusive` (`prop_inconclusive` in the proofs-on mode) with a non-empty
+     reason; an empty reason, or a key also listed as `equivalent` or `required`
+     (`prop_survivors`), is a spec error (exit 2, before any compile). The draft-alone compile is
+     skipped when BASE is slow (the verdict is inconclusive either way).
+   Rule 9 covers these listings: a listed inconclusive mutant that finishes, or is caught by a
+   timeout, is a stale listing; a key naming no mutant is an orphan. The proofs-on mode (rule 8)
+   is treated the same way, with its own BASE's time.
+
 Each compile runs `lake env lean` from `--root` (default: the current directory), with the
-caller's environment; run it under the gate lock only if timing is reported (it is not).
+caller's environment. No lock is taken (a correctness run; lead, 2026-11-16); compile times are
+used only for rule 11's quarter-of-the-limit test.
 """
 
 import json
@@ -95,6 +122,9 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import proclimit  # noqa: E402  (rule 11: each compile in its own session)
 
 
 SCRATCH = Path(os.path.expanduser("~/scratch"))  # rule 8: not /tmp
@@ -229,18 +259,56 @@ class SpecError(Exception):
 ERR = re.compile(r"\S+\.lean:\d+:\d+: error")
 
 
-def compile_count(path: Path, root: Path):
-    """(guard failures, other errors) of `lake env lean path`."""
-    p = subprocess.run(["lake", "env", "lean", str(path)], cwd=root, capture_output=True,
-                       text=True, timeout=1800)
-    out = p.stdout + p.stderr
-    blocks = re.split(r"\n(?=\S+\.lean:\d+:\d+: )", out)
+def compile_count(path: Path, root: Path, secs: float):
+    """(guard failures, other errors, seconds, timed out) of `lake env lean path`, in its own
+    session, killed at `secs` (rule 11). A timed-out compile's partial output is ignored."""
+    status, took, _, _, out, err = proclimit.run_limited(["lake", "env", "lean", str(path)], secs,
+                                                         cwd=root)
+    if status == "timeout":
+        return 0, 0, took, True
+    if status != "ok":
+        raise HarnessError(f"{path.name}: compile ended with status {status!r}")
+    blocks = re.split(r"\n(?=\S+\.lean:\d+:\d+: )", out + err)
     errs = [b for b in blocks if ERR.match(b)]
     guards = [b for b in errs if "did not evaluate to `true`" in b]
-    return len(guards), len(errs) - len(guards)
+    return len(guards), len(errs) - len(guards), took, False
+
+
+class HarnessError(Exception):
+    pass
 
 
 def main(argv):
+    try:
+        return _main(argv)
+    except (HarnessError, proclimit.SurvivorError) as e:
+        print(f"harness error: {e} (exit 2)")
+        return 2
+
+
+def check_listing(name, listing, others):
+    """Rule 11: an `inconclusive`-style listing has non-empty reasons and no key in `others`."""
+    bad = False
+    for key, why in listing.items():
+        if not isinstance(why, str) or not why.strip():
+            print(f"{name} {key}: empty reason (spec error)"); bad = True
+        for oname, other in others:
+            if key in other:
+                print(f"{name} {key}: also listed as {oname} (spec error)"); bad = True
+    return bad
+
+
+def timeout_kind(run, key, draft_text, base_secs, limit):
+    """Rule 11: ("caught", why) or ("inconclusive", why) for a mutant whose compile timed out."""
+    if base_secs >= limit / 4:
+        return "inconclusive", f"BASE took {base_secs:.1f} s, at least a quarter of {limit:g} s"
+    _, _, took, to = run(f"{key}-DRAFT-ONLY", draft_text)
+    if to:
+        return "inconclusive", f"the draft alone also timed out after {took:.0f} s"
+    return "caught", f"the draft alone finished in {took:.1f} s; BASE {base_secs:.1f} s"
+
+
+def _main(argv):
     if not argv:
         print(__doc__)
         return 2
@@ -248,6 +316,7 @@ def main(argv):
     spec = json.loads(spec_path.read_text())
     root = Path(argv[argv.index("--root") + 1]) if "--root" in argv else Path.cwd()
     keep = Path(argv[argv.index("--keep") + 1]) if "--keep" in argv else None
+    limit = float(argv[argv.index("--timeout") + 1]) if "--timeout" in argv else 1800.0
     strict = "--strict-listings" in argv
     base_dir = spec_path.parent
     test_texts = [(t, (base_dir / t).read_text()) for t in spec["tests"]]
@@ -267,6 +336,8 @@ def main(argv):
         draft = sorry_helper(draft, h)
     equivalent = spec.get("equivalent", {})
     required = spec.get("required", {})
+    inconclusive = spec.get("inconclusive", {})
+    p_inconclusive = spec.get("prop_inconclusive", {})
     declared = set(re.findall(r"^\s*(?:theorem|lemma)\s+([^\s:({\[]+)", strip_comments(raw), re.M))
     declared |= {n.rsplit(".", 1)[-1] for n in declared}
     spec_bad = False
@@ -280,13 +351,19 @@ def main(argv):
             spec_bad = True
         if not str(hyp).strip():
             print(f"required {key}: empty hypothesis (spec error)"); spec_bad = True
+    spec_bad |= check_listing("inconclusive", inconclusive,
+                              [("equivalent", equivalent), ("required", required)])
+    spec_bad |= check_listing("prop_inconclusive", p_inconclusive,
+                              [("prop_survivors", spec.get("prop_survivors", {}))])
     if spec_bad:
         return 2
     keys = {m["name"].split()[0] for m in spec.get("mutants", [])}
     pkeys = {m["name"].split()[0] for m in spec.get("prop_mutants", [])}
     orphans = ([f"equivalent:{k}" for k in equivalent if k not in keys]
                + [f"required:{k}" for k in required if k not in keys]
-               + [f"prop_survivors:{k}" for k in spec.get("prop_survivors", {}) if k not in pkeys])
+               + [f"inconclusive:{k}" for k in inconclusive if k not in keys]
+               + [f"prop_survivors:{k}" for k in spec.get("prop_survivors", {}) if k not in pkeys]
+               + [f"prop_inconclusive:{k}" for k in p_inconclusive if k not in pkeys])
 
     def run(name, text):
         SCRATCH.mkdir(parents=True, exist_ok=True)
@@ -294,7 +371,7 @@ def main(argv):
         try:
             f = d / f"{name}.lean"
             f.write_text(text)
-            res = compile_count(f, root)
+            res = compile_count(f, root, limit)
             if keep:
                 keep.mkdir(parents=True, exist_ok=True)
                 shutil.copy(f, keep / f.name)
@@ -302,24 +379,47 @@ def main(argv):
         finally:
             shutil.rmtree(d, ignore_errors=True)
 
-    g, o = run("BASE", draft + "\n" + tests)
-    print(f"BASE (no mutation, helpers sorry'd): {g} #guard failures, {o} other errors")
+    g, o, base_secs, to = run("BASE", draft + "\n" + tests)
+    if to:
+        print(f"BASE (no mutation, helpers sorry'd): timed out after {base_secs:.0f} s: stop (exit 2)")
+        return 2
+    print(f"BASE (no mutation, helpers sorry'd): {g} #guard failures, {o} other errors "
+          f"({base_secs:.1f} s)")
     if g or o:
         print("BASE is not clean: stop (exit 2)")
         return 2
     bad, survivors, survived, n_caught, stale = False, [], [], 0, []
+    t_caught, inc_listed, inc_unlisted = [], [], []
     for m in spec["mutants"]:
         key = m["name"].split()[0]
         if draft.count(m["old"]) != 1:
             print(f"{m['name']}: PATTERN COUNT {draft.count(m['old'])} (harness error)")
             bad = True
             continue
-        g, o = run(key, draft.replace(m["old"], m["new"]) + "\n" + tests)
+        mutated = draft.replace(m["old"], m["new"])
+        g, o, secs, to = run(key, mutated + "\n" + tests)
+        listed_as = ("equivalent" if key in equivalent else "required" if key in required else
+                     "inconclusive" if key in inconclusive else None)
+        if to:
+            kind, why = timeout_kind(run, key, mutated, base_secs, limit)
+            if kind == "caught":
+                verdict = f"caught (timeout: {why})"
+                n_caught += 1
+                t_caught.append(key)
+                if listed_as:
+                    verdict += f" (STALE LISTING: listed as {listed_as})"
+                    stale.append(key)
+            elif key in inconclusive:
+                verdict = f"inconclusive (timeout: {why}) (listed: {inconclusive[key]})"
+                inc_listed.append(key)
+            else:
+                verdict = f"INCONCLUSIVE (timeout: {why})"
+                inc_unlisted.append(key)
+            print(f"{m['name']}: timed out after {secs:.0f} s -> {verdict}")
+            continue
         if g:
             verdict = "caught"
             n_caught += 1
-            listed_as = ("equivalent" if key in equivalent else
-                         "required" if key in required else None)
             if listed_as:
                 verdict = f"caught (STALE LISTING: listed as {listed_as})"
                 stale.append(key)
@@ -331,19 +431,29 @@ def main(argv):
         else:
             verdict = "SURVIVES"
             survivors.append(key)
+            if key in inconclusive:
+                verdict += " (STALE LISTING: listed as inconclusive)"
+                stale.append(key)
         if not g:
             survived.append(key)
         print(f"{m['name']}: {g} #guard failures, {o} other errors -> {verdict}")
     n_eq = sum(1 for k in survived if k in equivalent)
     n_req = sum(1 for k in survived if k in required)
     print(f"summary: {n_caught} caught, {n_eq} equivalent, {n_req} required by a statement, "
-          f"{len(survivors)} unexplained survivors {survivors}, {len(stale)} stale listings {stale}")
-    rc = 2 if bad else (1 if survivors else 0)
+          f"{len(survivors)} unexplained survivors {survivors}, {len(stale)} stale listings {stale}, "
+          f"{len(t_caught)} caught by a timeout {t_caught}, {len(inc_listed)} listed inconclusive "
+          f"{inc_listed}, {len(inc_unlisted)} unlisted inconclusive {inc_unlisted}")
+    rc = 2 if bad else (1 if survivors or inc_unlisted else 0)
     prop_mutants = spec.get("prop_mutants", [])
     if prop_mutants:
-        prc, pstale = proofs_on(spec, raw, tests, run)
+        prc, pstale, pt_caught = proofs_on(spec, raw, tests, run, limit)
         rc = max(rc, prc)
         stale += [f"prop_survivors:{k}" for k in pstale]
+        t_caught += [f"prop:{k}" for k in pt_caught]
+    if t_caught:
+        print(f"WARNING: {len(t_caught)} mutants caught only by a timeout {t_caught}: add a "
+              f"value-level #guard that reaches each (as ADR 0039's XM20 fix did); exit status "
+              f"unchanged")
     if stale or orphans:
         print(f"WARNING: {len(stale)} stale listings {stale} (listed but caught), "
               f"{len(orphans)} orphan listings {orphans} (no such mutant)"
@@ -353,28 +463,53 @@ def main(argv):
     return rc
 
 
-def proofs_on(spec, raw, tests, run):
+def proofs_on(spec, raw, tests, run, limit):
     """Rule 8: Prop-definition mutants with every proof kept; caught iff the compile fails.
-    `raw`: the draft text (rule 10) with its proofs."""
+    `raw`: the draft text (rule 10) with its proofs. Timeouts as in rule 11."""
     listed = spec.get("prop_survivors", {})
-    g, o = run("BASE-PROPS", raw + "\n" + tests)
-    print(f"BASE (proofs on): {g} #guard failures, {o} other errors")
+    inconclusive = spec.get("prop_inconclusive", {})
+    g, o, base_secs, to = run("BASE-PROPS", raw + "\n" + tests)
+    if to:
+        print(f"BASE (proofs on): timed out after {base_secs:.0f} s: stop (exit 2)")
+        return 2, [], []
+    print(f"BASE (proofs on): {g} #guard failures, {o} other errors ({base_secs:.1f} s)")
     if g or o:
         print("BASE (proofs on) is not clean: stop (exit 2)")
-        return 2, []
+        return 2, [], []
     bad, unexplained, n_caught, n_listed, stale = False, [], 0, 0, []
+    t_caught, inc_listed, inc_unlisted = [], [], []
     for m in spec["prop_mutants"]:
         key = m["name"].split()[0]
         if raw.count(m["old"]) != 1:
             print(f"{m['name']}: PATTERN COUNT {raw.count(m['old'])} (harness error)")
             bad = True
             continue
-        g, o = run(key, raw.replace(m["old"], m["new"]) + "\n" + tests)
+        mutated = raw.replace(m["old"], m["new"])
+        g, o, secs, to = run(key, mutated + "\n" + tests)
+        listed_as = ("prop_survivor" if key in listed else
+                     "prop_inconclusive" if key in inconclusive else None)
+        if to:
+            kind, why = timeout_kind(run, key, mutated, base_secs, limit)
+            if kind == "caught":
+                verdict = f"caught (proofs on) (timeout: {why})"
+                n_caught += 1
+                t_caught.append(key)
+                if listed_as:
+                    verdict += f" (STALE LISTING: listed as {listed_as})"
+                    stale.append(key)
+            elif key in inconclusive:
+                verdict = f"inconclusive (timeout: {why}) (listed: {inconclusive[key]})"
+                inc_listed.append(key)
+            else:
+                verdict = f"INCONCLUSIVE (timeout: {why})"
+                inc_unlisted.append(key)
+            print(f"{m['name']}: timed out after {secs:.0f} s -> {verdict}")
+            continue
         if g or o:
             verdict = "caught (proofs on)"
             n_caught += 1
-            if key in listed:
-                verdict = "caught (proofs on) (STALE LISTING: listed as prop_survivor)"
+            if listed_as:
+                verdict = f"caught (proofs on) (STALE LISTING: listed as {listed_as})"
                 stale.append(key)
         elif key in listed:
             verdict = f"survives (listed: {listed[key]})"
@@ -382,12 +517,17 @@ def proofs_on(spec, raw, tests, run):
         else:
             verdict = "SURVIVES"
             unexplained.append(key)
+            if key in inconclusive:
+                verdict += " (STALE LISTING: listed as prop_inconclusive)"
+                stale.append(key)
         print(f"{m['name']}: {g} #guard failures, {o} other errors -> {verdict}")
     print(f"proofs-on summary: {n_caught} caught, {n_listed} listed survivors, "
-          f"{len(unexplained)} unexplained survivors {unexplained}, {len(stale)} stale listings {stale}")
+          f"{len(unexplained)} unexplained survivors {unexplained}, {len(stale)} stale listings {stale}, "
+          f"{len(t_caught)} caught by a timeout {t_caught}, {len(inc_listed)} listed inconclusive "
+          f"{inc_listed}, {len(inc_unlisted)} unlisted inconclusive {inc_unlisted}")
     if bad:
-        return 2, stale
-    return (1 if unexplained else 0), stale
+        return 2, stale, t_caught
+    return (1 if unexplained or inc_unlisted else 0), stale, t_caught
 
 
 if __name__ == "__main__":

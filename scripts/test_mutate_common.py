@@ -39,6 +39,18 @@ A toy draft `def f (n : Nat) : Bool := n % 2 == 0` with a proved helper whose pr
   with the check off (RISCH_MUTATE_NO_CHAIN_CHECK=1), case 3 fails at BASE, while an unrelated
   import with the check off is clean. Negative control (the 0022/0028R failure mode): a draft that imports a library
   and redeclares one of its names fails at BASE (exit 2).
+- (rule 11, timeouts, lead 2026-11-19; `--timeout` 8 to 12 s) t1 a fast BASE and a mutant that
+  hangs in the tests (`#guard k 0` reaching a `partial def` loop): `caught (timeout)`, with the
+  warning, exit 0 in both modes, and no process left naming the mutant's file (control: the /proc
+  scan finds a live process naming a marker); t2 a slow BASE (`IO.sleep`, wall-clock): the same
+  mutant is inconclusive, exit 1 in both modes; t3 listed under `inconclusive`: accepted, exit 0
+  under `--strict-listings`; t4 the forgery: a tactic loop (`run_tac` with `while true`) in the
+  draft, with a fast BASE: the draft alone also times out, so inconclusive, never caught; t5 a
+  mutant that fails two guards before hanging (slow BASE): inconclusive, 0 caught (partial output
+  ignored); t6 a stale inconclusive listing (warning; exit 1 under the flag) and an orphan one;
+  t7 spec errors: an empty reason, a key also equivalent, a prop key also a prop_survivor; t8 a
+  BASE that times out: exit 2; t9 the proofs-on mode: fast BASE caught (timeout), slow BASE
+  inconclusive unlisted (exit 1) and listed (exit 0).
 """
 
 import json
@@ -101,6 +113,24 @@ structure HashMap where
 end Std
 """
 LAST_BASE = ""
+# rule 11, timeouts: `k 0` hangs when `f 2` is false or when `n == 0` becomes `loop n`; the draft
+# alone (no tests) never evaluates `loop`
+DRAFT_T = DRAFT + """
+partial def loop (n : Nat) : Bool := loop (n + 1)
+
+def k (n : Nat) : Bool := if f 2 then n == 0 else loop n
+"""
+TESTS_T = TESTS + "#guard k 0\n"
+SLOW = "#eval (IO.sleep 4000 : IO Unit)\n"  # a slow BASE, in wall-clock time (not CPU speed)
+# the tactic-loop forgery: a mutant that hangs while the draft elaborates (rule 4 never counts it)
+FORGE = """import Lean
+
+def f (n : Nat) : Bool := n % 2 == 0
+
+open Lean Elab Tactic in
+theorem t : True := by
+  trivial
+"""
 # test imports in library-draft mode (lead, 2026-11-18): C imports B (so is downstream of A),
 # D is unrelated; built as the toy library MutT
 LIB_C = """import MutT.B
@@ -154,6 +184,114 @@ def run(spec, files, args=(), own_root=False, build=False, env=None):
         return p.returncode, p.stdout
     finally:
         shutil.rmtree(d, ignore_errors=True)
+
+
+def procs_naming(marker):
+    """PIDs whose command line contains `marker` (a mutant's file name), from /proc."""
+    found = []
+    for d in Path("/proc").iterdir():
+        if d.name.isdigit():
+            try:
+                if marker.encode() in (d / "cmdline").read_bytes():
+                    found.append(int(d.name))
+            except OSError:
+                pass
+    return found
+
+
+def timeout_cases(chk):
+    """Rule 11 (lead, 2026-11-19); failures are counted by `chk`."""
+    S = ["--strict-listings"]
+    base = {"draft": "D.lean", "tests": ["T.lean"], "helpers": ["f_helper"]}
+    fast = {"D.lean": DRAFT_T, "T.lean": TESTS_T}
+    slow = {"D.lean": DRAFT_T, "T.lean": SLOW + TESTS_T}
+    hang = [{"name": "Q7hang k loops", "old": "then n == 0", "new": "then loop n"}]
+    T8, T10 = ["--timeout", "8"], ["--timeout", "10"]
+    # 1 a fast BASE and a mutant that hangs in the tests: caught (timeout), warned, exit 0
+    rc, out = run({**base, "mutants": hang}, fast, T8)
+    chk("t1: fast BASE, hanging mutant: caught (timeout), warned", (
+        "-> caught (timeout: the draft alone finished" in out
+        and "1 caught by a timeout ['Q7hang']" in out
+        and "WARNING: 1 mutants caught only by a timeout ['Q7hang']" in out, rc), (True, 0))
+    chk("t1: the timed-out compile left no process behind", procs_naming("Q7hang.lean"), [])
+    rc, out = run({**base, "mutants": hang}, fast, T8 + S)
+    chk("t1: the same under --strict-listings (the warning keeps exit 0)",
+        ("caught (timeout" in out, rc), (True, 0))
+    # control of the process check: it does see a live process naming the marker
+    p = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)", "Q7ctl.lean"])
+    try:
+        chk("t1 control: the process scan finds a live process", procs_naming("Q7ctl.lean"),
+            [p.pid])
+    finally:
+        p.kill()  # by PID: the process this test started
+        p.wait()
+    # 2 a slow BASE (at least a quarter of the limit): inconclusive, exit 1 in both modes
+    for flag, tag in (([], "default"), (S, "strict")):
+        rc, out = run({**base, "mutants": hang}, slow, T10 + flag)
+        chk(f"t2: slow BASE, timed-out mutant: inconclusive, exit 1 ({tag})", (
+            "-> INCONCLUSIVE (timeout: BASE took" in out
+            and "1 unlisted inconclusive ['Q7hang']" in out and "caught by a timeout []" in out,
+            rc), (True, 1))
+    # 3 the same, listed: accepted
+    rc, out = run({**base, "mutants": hang, "inconclusive": {"Q7hang": "the slow BASE"}}, slow,
+                  T10 + S)
+    chk("t3: a listed inconclusive timeout is accepted (strict)", (
+        "-> inconclusive (timeout: BASE took" in out and "(listed: the slow BASE)" in out
+        and "WARNING" not in out, rc), (True, 0))
+    # 4 the forgery: a fast BASE and a mutant that hangs in the draft's elaboration (a tactic
+    # loop): the draft alone also times out, so inconclusive, never caught
+    forge = [{"name": "Q8tac tactic loop", "old": "  trivial",
+              "new": "  run_tac (do while true do pure ())\n  trivial"}]
+    rc, out = run({"draft": "D.lean", "tests": ["T.lean"], "mutants": forge},
+                  {"D.lean": FORGE, "T.lean": TESTS}, ["--timeout", "12"])
+    chk("t4: forgery: a tactic loop in the draft is inconclusive, not caught", (
+        "-> INCONCLUSIVE (timeout: the draft alone also timed out" in out
+        and "caught (timeout" not in out, rc), (True, 1))
+    chk("t4: the draft-alone compile left no process behind",
+        procs_naming("Q8tac-DRAFT-ONLY.lean") + procs_naming("Q8tac.lean"), [])
+    # 5 partial output is ignored: a mutant that fails two guards and then hangs, slow BASE
+    flip = [{"name": "Q9flip parity flipped, then k loops", "old": "n % 2 == 0",
+             "new": "n % 2 == 1"}]
+    rc, out = run({**base, "mutants": flip}, slow, T10)
+    chk("t5: a guard failure before the timeout does not make it caught", (
+        "-> INCONCLUSIVE (timeout" in out and "summary: 0 caught" in out, rc), (True, 1))
+    # 6 rule 9: a stale inconclusive listing (the mutant finishes and is caught), an orphan
+    mA = [{"name": "A parity flipped", "old": "n % 2 == 0", "new": "n % 2 == 1"}]
+    for flag, want in (([], 0), (S, 1)):
+        rc, out = run({**base, "mutants": mA, "inconclusive": {"A": "stale"}},
+                      {"D.lean": DRAFT, "T.lean": TESTS}, T8 + flag)
+        chk(f"t6: a stale inconclusive listing ({'strict' if flag else 'default'})", (
+            "caught (STALE LISTING: listed as inconclusive)" in out, rc), (True, want))
+    rc, out = run({**base, "mutants": mA, "inconclusive": {"Z": "no such mutant"}},
+                  {"D.lean": DRAFT, "T.lean": TESTS}, T8 + S)
+    chk("t6: an orphan inconclusive listing (strict)", (
+        "1 orphan listings ['inconclusive:Z']" in out, rc), (True, 1))
+    # 7 spec errors, before any compile
+    for name, extra in (("an empty reason", {"inconclusive": {"Q7hang": " "}}),
+                        ("also equivalent", {"inconclusive": {"Q7hang": "x"},
+                                             "equivalent": {"Q7hang": "y"}}),
+                        ("prop: also a prop_survivor", {"prop_inconclusive": {"P1": "x"},
+                                                        "prop_survivors": {"P1": "y"}})):
+        rc, out = run({**base, "mutants": hang, **extra}, fast, T8)
+        chk(f"t7: spec error: {name}", ("spec error" in out and "BASE" not in out, rc), (True, 2))
+    # 8 BASE itself times out: exit 2
+    rc, out = run({**base, "mutants": hang}, {"D.lean": DRAFT_T, "T.lean": TESTS + "#guard loop 0\n"},
+                  T8)
+    chk("t8: a BASE that times out stops the run", ("timed out after" in out
+        and "stop (exit 2)" in out and "Q7hang" not in out, rc), (True, 2))
+    # 9 the proofs-on mode: fast BASE caught (timeout); slow BASE unlisted, then listed
+    phang = [{"name": "P5hang k loops", "old": "then n == 0", "new": "then loop n"}]
+    rc, out = run({**base, "mutants": [], "prop_mutants": phang}, fast, T8)
+    chk("t9: proofs on, fast BASE: caught (proofs on) (timeout), warned", (
+        "-> caught (proofs on) (timeout: the draft alone finished" in out
+        and "WARNING: 1 mutants caught only by a timeout ['prop:P5hang']" in out, rc), (True, 0))
+    rc, out = run({**base, "mutants": [], "prop_mutants": phang}, slow, T10)
+    chk("t9: proofs on, slow BASE, unlisted: inconclusive, exit 1", (
+        "-> INCONCLUSIVE (timeout: BASE took" in out, rc), (True, 1))
+    rc, out = run({**base, "mutants": [], "prop_mutants": phang,
+                   "prop_inconclusive": {"P5hang": "slow"}}, slow, T10 + S)
+    chk("t9: proofs on, slow BASE, listed: accepted (strict)", (
+        "(listed: slow)" in out and "WARNING" not in out, rc), (True, 0))
 
 
 def main():
@@ -369,6 +507,7 @@ def main():
                   {"C.lean": CLASH, "T.lean": "#guard true\n"})
     chk("negative control: a draft that imports a library and redeclares its name fails at BASE",
         ("BASE is not clean" in out and "X1" not in out, rc), (True, 2))
+    timeout_cases(chk)
     print(f"{bad} failures")
     return 1 if bad else 0
 
