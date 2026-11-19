@@ -1,6 +1,7 @@
 # ADR 0042: the analytic model, stage A5a (the pointwise analytic meaning of `integrateExpr`'s `integral` answers; the `Expr → ExprK` embedding)
 
-- **Status:** draft v1 (2026-11-19), for the lead's review brief. Not signed off.
+- **Status:** draft v1 (2026-11-19). The lead answered D1–D5 as recommended (2026-11-19, below);
+  the independent review is running. Not signed off.
 - **Number:** reserved in `RESERVED.md` on `main` (rule 14b; commit `b8bb23de`, merged docs-only at
   `9d0538da`).
 - **From:** ADR 0041 (A4, signed off as v2, built and merged `567714fa`), whose Part III scoped A5a,
@@ -125,6 +126,10 @@ Axioms (`#print axioms`, Commands run): `integral_germ_struct`, `integral_germ`,
 and `path_atan` all use only `[propext, Classical.choice, Quot.sound]`.
 
 ## Decisions for the lead
+
+**The lead's answers (2026-11-19, verbatim):** "D1–D5 as you recommend (D4: path_atan to
+Test/Kernel/; D5: branch independence deferred to A6, since A5a holds for every branch choice).
+The review is starting."
 
 1. **`φ` is universally quantified (recommended).** The statements hold for **every** map of the
    tower representing `e` (`IsRep` and `φ o.top = e.eval`), not only the one `repOf_sound` picks.
