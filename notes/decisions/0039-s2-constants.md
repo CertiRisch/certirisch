@@ -789,18 +789,18 @@ component obligations (`RunParamsK.Sound`, `.Total`) and S9–S11's statements.
 | — | `RunParamsK.ofFP_dyn_total` | **proved** from `logStageK_dyn_ok`, `logStageK0_dyn_ok`, `lvlToConst_lawful` | v3 (re-review L-1): `dyn`'s stages discharge `Total`'s stage fields **exactly** (the structure is built from the goals): replacing a total parameter set's stages by `ofFP` with `dyn0`/`dyn` keeps it total |
 | — | `exists_realizationK` | **proved (M1, §15; moved from M2, option (a))** | v2 (M-4): every regular tower over `K₀` has a realization over any algebraically closed `C` of characteristic 0 with `κ : K₀ →+* C`, with that `κ` |
 | — | `exists_realizationK_QT` | **proved** from S7, `exists_realizationK` | v2 (M-4): over `QT k`, given `k + 1` algebraically independent elements of `C` |
-| — | `polyIntK_deriv` | goal (M2) | v2 (M-1): the base's polynomial part is integrated (`D(∫p) = p`) |
+| — | `polyIntK_deriv` | **proved (M2, §16)** | v2 (M-1): the base's polynomial part is integrated (`D(∫p) = p`) |
 | — | `ippLoop_ne_err_chk`, `RunParamsK.Total.ippLoop_ne_err` | **proved** | v3 (re-review L-2): the fixed IPP loop with fuel `deg p + 1` never errs for an `LI` that never fails and whose `sol` answers pass `ippCheckX` (`ippLoop_ne_err_of`'s argument, `ippNextX_natDegree_lt`); from `Total`'s `LI_ne_fail` and `LI_sol_ok` |
-| — | `RunParamsK.Total.run_int_or_no_of` | goal (M2) | v3 (re-review L-2): the run's totality from `Total` and the loop's never-err (hypothesis `hipp`) |
+| — | `RunParamsK.Total.run_int_or_no_of` | **proved (M2, §16)** | v3 (re-review L-2): the run's totality from `Total` and the loop's never-err (hypothesis `hipp`) |
 | — | `RunParamsK.Total.run_int_or_no` | **proved** from `run_int_or_no_of` and `Total.ippLoop_ne_err` (v3) | v2 (M-1): the run's totality is a consequence of `Total`'s components (v2: a goal) |
-| — | `RunParamsK.ofQ_sound`, `RunParamsK.ofQ_total` | goal (M2) | v2 (M-1): non-vacuity of `Sound` and `Total` at `ℚ` (with `checkQ`) |
+| — | `RunParamsK.ofQ_sound`, `RunParamsK.ofQ_total` | **proved (M2, §16)** | v2 (M-1): non-vacuity of `Sound` and `Total` at `ℚ` (with `checkQ`) |
 | — | `runXK_exp` | **proved** | an exp step is S2b's (M-1) |
 | — | `Realization.toK`, `realizationK_nonempty_ofQ` | **proved** | every `ℚ`-realization is one over `K₀ = ℚ`; non-vacuity (item 10) |
 | — | `RischResult.toK_holds` | **proved** | at `ℚ` an answer over `K₀` means in `ρ.toK` what today's means in `ρ` (v2, L-1: `invalidTower` included, `isRegularTowerK_rat_iff`) |
 | S9a | `integralK_holds` | **proved (M1)** | a checked `K₀` certificate is an elementary integral in every realization over `K₀` |
-| S10a | `rischK₀_sound` | goal (M2) | log towers: every answer of `rischK₀ P check` holds in every realization over `K₀`, given `P.Sound check` (v2: `Sound` over all `(C, L)`) |
+| S10a | `rischK₀_sound` | **proved (M2, §16)** | log towers: every answer of `rischK₀ P check` holds in every realization over `K₀`, given `P.Sound check` (v2: `Sound` over all `(C, L)`) |
 | S10b | `rischK₀_total_log` | **proved** from `run_int_or_no` (v2) | log towers: never `unknown`, given `P.Total check` and the check's `regular` correct |
-| S10c | `rischK₀_ofQ` | goal (M2) | log towers at `ℚ`: `(risch T f).toK = rischK₀ RunParamsK.ofQ checkQ T f`, verdict **and certificate** (v2, L-1: irregular towers included; no `Option`) |
+| S10c | `rischK₀_ofQ` | **proved (M2, §16)** | log towers at `ℚ`: `(risch T f).toK = rischK₀ RunParamsK.ofQ checkQ T f`, verdict **and certificate** (v2, L-1: irregular towers included; no `Option`) |
 | S11 | `notElem_transfer_indep` | goal (M4) | v2 (M-3): **F5's transfer**, log towers: over `QT k`, given an `F5Model` (independent `γ`, the tower's equations under `cᵢ ↦ γᵢ`), the substitution `σ` exists and `σ f` has no elementary integral when `rischK₀` answers `notElementary`. **v3 (re-review H-1):** `F5Model` has `gen_indep`; proof: S7 gives `κ : QT k →+* C` (`cᵢ ↦ γᵢ`); `gen` independent over `C` extends it through the purely transcendental levels to `σ` (universal property); `eqns` makes `σ` a `RealizationK`; S10a |
 | — | `F5Model.ofRealizationK` | goal (M4) | **v3.2 (targeted check L-1): F5's bridge.** A realization `ρ` over `QT k` of a regular log tower with `ρ.κ (cvar k i) = γ i` and `γ` independent over `ℚ` gives an `F5Model` with `gen = ρ ∘ gens`; so S11 applies to every realization over independent constants (F5 as ADR 0026 states it). Sketch: `gen_indep` (the substantive step, to be named `RealizationK.gens_indep` at M4: regularity, then the descent from `C` to `QT k`); `eqns` since a ring map out of `LvlK (QT k) n` is fixed by the `cᵢ` and the generators; `const`, `constants` from `ρ`; `top` from `ρ.gen` |
 | — | `exists_F5Model` | **proved** from S7, `exists_realizationK` and `F5Model.ofRealizationK` (v3.2; v3.1's goal) | **v3.1 (the lead, 2026-11-18): S11's non-vacuity.** For every regular log tower over `QT k` and every algebraically closed `C` of characteristic `0` with `k + 1` algebraically independent `γ` (the hypotheses of `exists_realizationK_QT`), an `F5Model k T C L γ` exists over some `L`. `hreg` is necessary; `hT` is used only through the bridge (targeted check L-3) |
@@ -1764,6 +1764,154 @@ the running raw total, so it fires during M2 if that happens; M2's pilot trigger
 `runX`'s first stage set, §6.2) and trigger 7 (150 lines re-proved in one stage) apply as before.
 
 **Decision (per the lead's instruction above):** the projection stays under 13,500, so M2 starts.
+
+## 16. M2 build record
+
+### 16.1 The lead's decisions (2026-11-18)
+
+> Re-estimate M2's re-typed specs at 0.65× and record it in the ADR. If S2's projected total stays
+> under trigger 1 (13,500), start M2 without waiting for me; if it crosses, stop and report.
+
+(§15.6: projected 8,637–12,850 with the factors; M2 started.) At M2's last items (stop for a
+decision: `paramAns` and `limitedIntegrateX` are signed off, ADR 0005 Appendix H v5, so §14.1's
+"re-types … in place" is excluded by trigger 4):
+
+> LI over K₀: Copies, untrusted (Recommended). Tower check: Same as LI (Recommended).
+
+So `LI` over `K₀` and the `ConstSpan` tower check are **untrusted parameter implementations** beside
+today's code, not signed-off definitions: S10's statements quantify over the parameters, and the
+`Sound`/`Total` fields they discharge are proved as theorems.
+
+### 16.2 What was built (raw Lean lines, as §15.2 counts them)
+
+| file | lines | content |
+|---|---|---|
+| `Risch/Const/StatementsK.lean` | 331 | Appendix C's `Statements` section verbatim (`RunParamsK.Sound`, `Total`, S10a–S10c and the proved-from-goals lemmas); **S10a, S10c, `run_int_or_no_of`, `ofQ_sound`, `ofQ_total`, `polyIntK_deriv` proved** |
+| `Risch/Const/IntCheckK.lean` | 284 | `IntCheck`/`RunTotal` re-typed: `rootOkC_map`, `contribK_map`, `checkOkK_eq`, `stepRunK_int`, `runXK_int_or_no_aux` |
+| `Risch/Const/OfQK.lean` | 92 | `runUW_logTower` (S10c's dispatch); `Total`'s fields at `ℚ` |
+| `Risch/Const/UniqK.lean` | 296 | every realization over `K₀` is the model: `LvlK.mem_of_gens`, the generators' independence over `K₀`, S12 over `K₀` (`RealizationK.algebraicIndependent`), `RealizationK.equivModel`, `transfer_negativeK` |
+| `Risch/Const/RunNoK.lean` | 237 | `runX_no` re-typed: `MOK_log_not_deriv`, `down_iffK`, `checkOkK_elem` (with M1's `contribK_sound`), `runXK_no_model` |
+| `Risch/Const/OfQSoundK.lean` | 68 | `embK_ofQ`, `MDK_ofQ` (at `ℚ` the model over `K₀` is today's), `LI_no_transfer` |
+| `Risch/Const/LIK.lean` | 388 | **`LI` over `K₀` (untrusted)**: `paramAnsK`, `limitedIntegrateXK` (`solveArr`), `solveArr_inl_mem`, their spec/totality/`no`/`sol`; `Sound.LI_no`, `Total.LI_ne_fail`, `Total.LI_sol_ok` in their shapes |
+| `Risch/Const/CheckSpanK.lean` | 526 | **the tower check over `ConstSpan` (Q3, untrusted)**: `flatQS` (level 0 in each row's own frame), `spanQS`, `stepCheckS`, `checkTowerS`; `flatQS_spec` (K1), `spanQS_spec` (K2), ADR 0018's support lemmas and K4–K7 copied without the unused `ConstCoords` instance; `checkTowerS_ne_failed`; the check's `Sound`/`Total` fields |
+| `Test/Adr39M2.lean` | 175 | §16.4 |
+| **M2** | **2,397** | §15.6 estimate 1,375–2,660 |
+
+**Triggers.** S2's running total is 5,042 + 2,397 = **7,439** raw (trigger 1: 13,500). M2's pilot
+trigger (2,400 raw at `runX`'s first stage set, §6.2): the first stage set (the six goals) was done
+at 1,314; M2 as a whole is 2,397, 3 lines under 2,400 even on that reading. Trigger 7 (150 lines
+re-proved because a rational-constant hypothesis is replaced): `UniqK` re-types today's uniqueness
+(its one rational-constant site, `linearIndependent_constants_of_rat`, is M1's
+`linearIndependent_constantsK` argument, 22 lines); `CheckSpanK` replaces `ConstCoords`, not a
+rational-constant hypothesis, and re-proves about 80 lines (the frame lemma and K1's level 0), the
+rest being copies without an unused instance. **Projection:** 7,439 + M3 400–1,000 + M4 550–1,250 +
+M5 300–600 = **8,689–10,289** raw (**8,989–10,989** with the 2× on M4's (C) part).
+
+### 16.3 Statuses
+
+All of M2's goals in §14.3 are proved (S10a, S10c, `run_int_or_no_of`, `ofQ_sound`, `ofQ_total`,
+`polyIntK_deriv`; `exists_realizationK` at M1). With `run_int_or_no` and S10b (proved from them),
+S10 holds for any parameters satisfying `Sound`/`Total`; at `ℚ` today's satisfy both (non-vacuity),
+and at `K₀ ≠ ℚ` `dyn`'s stages (M1) with `limitedIntegrateXK` and `checkTowerS` satisfy `Total`'s and
+the `LI`/check fields of `Sound` (proved here); `Sound.stage_no` for `dyn`'s stage over `K₀ ≠ ℚ` is
+not an M2 goal (M5's examples over `K₀ ≠ ℚ` cite their answers through it: recorded for M5).
+Remaining S2 goals: S11 and `F5Model.ofRealizationK` (M4), S2/S3/S7/S12 per Part 1.
+
+### 16.4 Tests and checks
+
+`Test/Adr39M2.lean` (86.8 s, 4.08 GB peak; 64.7 s, 4.07 GB after 7b8837ad): S10c's evidence (`(risch T f).toK` against `rischK₀
+ofQ checkQ`, regular and irregular towers, a non-vacuity control); `LI` over `ℚ(c)(x)` (checked
+`sol`, `no`, the coefficient `c` itself; the same kinds as `limitedIntegrateX` at `ℚ`);
+`checkTowerS` over `ℚ(c)` (regular log and exp towers; the relation `log(cx) − log x`; agrees with
+`checkQ` at `ℚ`); the run over `ℚ(c)` with `dyn`'s stages, `limitedIntegrateXK`, `checkTowerS`
+(`integral` with checked certificates, `notElementary`, `invalidTower`); review P2's `Sound` control
+(moved with `Sound`): `lyingLI` makes the run answer `notElementary` on `∫ (log x + 1)`, and
+`not_sound_P2` is proved.
+
+Statement check (checklist item 14, pinned in this merge): M2's 13 signed-off statements (copies,
+`type_of%`, `#same_binders`), `RunParamsK.Sound`/`Total` by their 9 fields' types, `RischResult.toK`
+by a body copy; 23 new negative-control rows, each failing only at its own comparison (checked one
+by one); one M1 row lengthened by a line to stay unique. "Adr39Statements negative control passed
+(2 positive, 113 negative controls)", 10m39s; the file alone 5.6 s, 4.52 GB.
+
+`lake build` (4,724 jobs), `check_axioms.sh` (the three standard axioms only; S10a–S10c,
+`ofQ_sound`, `ofQ_total`, `run_int_or_no_of`, `polyIntK_deriv` listed), `check_imports.py`:
+at 7b8837ad (2026-11-18): "Build completed successfully (4724 jobs)"; "axiom audit passed
+(22037 declarations, 25 CompPoly bridge declarations)"; "import check passed (771 files under
+Risch/, all imported)"; `check_lemma_map.py`: "lemma-map check passed (270 proved rows, 24
+superseded rows, 22 headlines checked, 556 signed-off statements checked (2 exempt), 0 warnings, 1
+external names checked)", and the `--text-only` run passed with the same counts.
+
+### 16.5 Mutation run (M2's spec)
+
+`notes/decisions/0039-m2-mutants.json`: the draft is M1's nine modules and M2's eight (harness
+rule 10), the tests `Test/Adr39M1.lean` and `Test/Adr39M2.lean` (narrow imports); M1's 25 mutants,
+XP7 and XP13 (deferred at M1, their consumers now merged), five new executable mutants on `LI` over
+`K₀` and `checkTowerS` (XM16–XM20) and three proofs-on mutants on `Sound` (XP14–XP16); XP5/XP8 are
+no longer listed (`prop_survivors` empty): S10a's proof reads `Holds`. XP10 (`F5Model`) stays M4's.
+
+The first run (2026-11-18) stopped at BASE (exit 2, five `universe u already declared`): the
+concatenated draft needs each module to close its namespace and scope its universes; fixed in
+5f7701b0 (`end Risch.S2` in `StatementsK.lean`, `ModelK.lean`'s `universe u` inside its
+namespace; no declaration changed). The second run caught XM1–XM19, then stopped (exit 1) on
+XM20: with `checkTowerS` answering `regular` on every tower, the guard
+`rischK₀ Pc checkTowerS TbadC … == "invalidTower"` ran the integrator on the irregular tower and
+did not finish within the harness's 1800 s compile limit, and `mutate_common.py` exits on the
+`TimeoutExpired` instead of reporting the mutant (no record, no table; noted for the lead, not
+changed: the harness is trust base). The guard now tests the check's answer first (7b8837ad:
+`kindCk (checkTowerS TbadC) == "relation" && …`, same expectations; the test 64.7 s, 4.07 GB
+peak); XM20 alone then: caught, 3 `#guard` failures, exit 0 (4m17s). The full run:
+
+`nice -n 19 python3 -u scripts/mutate_common.py notes/decisions/0039-m2-mutants.json --root ~/scratch/wt-adr39-m2 --strict-listings` at 7b8837ad, no lock (2026-11-18/19):
+
+```
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors
+XM1 checkTowerIntegralK drops the coefficient-nonzero check: 2 #guard failures, 2 other errors -> caught
+XM2 checkTowerIntegralK drops the log coefficients: 2 #guard failures, 3 other errors -> caught
+XM3 checkTowerIntegralK drops the log-argument-nonzero check: 2 #guard failures, 2 other errors -> caught
+XM4 stepRunK drops the level's own logs: 5 #guard failures, 7 other errors -> caught
+XM5 stepRunK reads IPP's no as an internal error: 8 #guard failures, 2 other errors -> caught
+XM6 baseRunK forgets the polynomial part: 8 #guard failures, 2 other errors -> caught
+XM7 the q-instance stage uses Du instead of Du/u: 6 #guard failures, 8 other errors -> caught
+XM8 runXK answers no on an exp step: 1 #guard failures, 4 other errors -> caught
+XM9 checkOkK drops the root-sum check (v2, H-1): 1 #guard failures, 2 other errors -> caught
+XM10 stepRunK reads a failed check of the stage's ok as no (v2, H-1): 7 #guard failures, 1 other errors -> caught
+XM11 remK drops the log terms (v2, H-1): 5 #guard failures, 2 other errors -> caught
+XM12 fracToConst skips the numerator-degree check (v2, M-2): 4 #guard failures, 4 other errors -> caught
+XM13 TowerCheck.toK drops relations (v2, L-1): 5 #guard failures, 2 other errors -> caught
+XM14 checkOkK's remainder ignores the root sums (v2, H-1): 14 #guard failures, 6 other errors -> caught
+XM15 remK drops Dv₀ (v3, re-review L-3: the v₀ = 1/t forgery): 2 #guard failures, 3 other errors -> caught
+XM16 limitedIntegrateXK reads the inconsistency as a failure (M2): 5 #guard failures, 1 other errors -> caught
+XM17 limitedIntegrateXK drops b (M2): 2 #guard failures, 1 other errors -> caught
+XM18 paramAnsK's base oracle fails (M2): 11 #guard failures, 2 other errors -> caught
+XM19 flatQS reads no frame coordinates (M2): 11 #guard failures, 1 other errors -> caught
+XM20 checkTowerS skips the step check (M2): 3 #guard failures, 2 other errors -> caught
+summary: 20 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings []
+BASE (proofs on): 0 #guard failures, 0 other errors
+XP1 ToConstLawful drops completeness: 0 #guard failures, 5 other errors -> caught (proofs on)
+XP2 FactorProducer.ofQ proposes no roots (not today's path): 0 #guard failures, 6 other errors -> caught (proofs on)
+XP3 checkTowerIntegralK accepts every root sum: 0 #guard failures, 4 other errors -> caught (proofs on)
+XP4 RealizationK.toK-incompatible: realizations over K0 drop the constant map's compatibility: 0 #guard failures, 10 other errors -> caught (proofs on)
+XP5 RischResultK.Holds: notElementary claims nothing: 0 #guard failures, 2 other errors -> caught (proofs on)
+XP6 the q-instance LI swaps its arguments: 7 #guard failures, 5 other errors -> caught (proofs on)
+XP8 RischResultK.Holds: invalidTower claims nothing (v2, L-1): 0 #guard failures, 2 other errors -> caught (proofs on)
+XP9 the base stage's ok is checked against Dx = 0 (v2, H-1): 8 #guard failures, 2 other errors -> caught (proofs on)
+XP11 logStageK_dyn_ok drops the nonzero-logs conjunct (v3, re-review L-1): 0 #guard failures, 2 other errors -> caught (proofs on)
+XP12 logStageK0_dyn_ok drops the nonzero-logs conjunct (v3, re-review L-1): 0 #guard failures, 2 other errors -> caught (proofs on)
+XP7 Sound.LI_no claims nothing (v2, H-2: P2 must fail Sound): 0 #guard failures, 3 other errors -> caught (proofs on)
+XP13 Total.LI_sol_ok claims nothing (v3, re-review L-2): 0 #guard failures, 2 other errors -> caught (proofs on)
+XP14 Sound.check_regular claims nothing (M2): 0 #guard failures, 3 other errors -> caught (proofs on)
+XP15 Sound.stage_no claims nothing (M2): 0 #guard failures, 2 other errors -> caught (proofs on)
+XP16 Sound.check_relation claims nothing (M2): 0 #guard failures, 2 other errors -> caught (proofs on)
+proofs-on summary: 15 caught, 0 listed survivors, 0 unexplained survivors [], 0 stale listings []
+
+real	88m41.184s
+user	103m39.543s
+sys	0m45.103s
+exit 0
+```
+
+All 20 executable and 15 proofs-on mutants caught; XP5 and XP8 (survivors at M1, listed then) are now caught by S10a's proof, so `prop_survivors` is empty and `--strict-listings` reports no stale listing.
 
 ## Appendix A: `Draft.lean` (v2)
 
