@@ -391,6 +391,106 @@ def C_RischResult_toK {n : ℕ} {T : Tower n} {f : Lvl n} : RischResult T f → 
 
 example : @C_RischResult_toK = @_root_.Risch.RischResult.toK := rfl
 
+/-! ## M4's statements (ADR 0039 Part 1 Appendix A, S7; Part 2 Appendix C v3.2) -/
+
+section M4Stmts
+
+-- evalQT_exists (S7, M4): text of ADR 0039 Appendix A (signed off 2026-11-17, draft v2)
+theorem evalQT_exists {C : Type} [Field C] [CharZero C] (k : ℕ) (γ : Fin (k + 1) → C)
+    (hγ : AlgebraicIndependent ℚ γ) : ∃ ρ : QT k →+* C, ∀ i, ρ (cvar k i) = γ i := by
+  apply _root_.Risch.S2.evalQT_exists <;> assumption
+
+-- exists_realizationK_QT (M4): text of ADR 0039 Appendix C (signed off 2026-11-18, v3.2)
+theorem exists_realizationK_QT (k : ℕ) {n : ℕ} (T : TowerK (QT k) n) (hT : IsRegularTowerK T)
+    (C : Type) [Field C] [IsAlgClosed C] [CharZero C] (γ : Fin (k + 1) → C)
+    (hγ : AlgebraicIndependent ℚ γ) :
+    ∃ (L : Type) (_ : Field L) (_ : Differential L) (_ : Algebra C L),
+      Nonempty (RealizationK T C L) := by
+  apply _root_.Risch.S2.exists_realizationK_QT <;> assumption
+
+-- notElem_transfer_indep (S11, M4): text of ADR 0039 Appendix C (signed off 2026-11-18, v3.2)
+theorem notElem_transfer_indep (k : ℕ) (P : RunParamsK (QT k))
+    (check : {n : ℕ} → (T : TowerK (QT k) n) → TowerCheckK T)
+    (hP : RunParamsK.Sound.{0} P check) {n : ℕ} (T : TowerK (QT k) n) (hT : T.IsLogTower)
+    (f : LvlK (QT k) n) {C L : Type} [Field C] [IsAlgClosed C] [CharZero C] [Field L]
+    [Differential L] [Algebra C L] (γ : Fin (k + 1) → C) (M : F5Model k T C L γ)
+    (h : rischK₀ P check T f = .notElementary) :
+    (∃ σ : LvlK (QT k) n →+* L, (∀ i, σ (LvlK.cst n (cvar k i)) = algebraMap C L (γ i)) ∧
+        ∀ j, σ (LvlK.gens n j) = M.gen j) ∧
+      ∀ σ : LvlK (QT k) n →+* L, (∀ i, σ (LvlK.cst n (cvar k i)) = algebraMap C L (γ i)) →
+        (∀ j, σ (LvlK.gens n j) = M.gen j) → ¬ HasElementaryIntegralAnyConstants L (σ f) := by
+  apply _root_.Risch.S2.notElem_transfer_indep <;> assumption
+
+-- F5Model.ofRealizationK (M4): text of ADR 0039 Appendix C (signed off 2026-11-18, v3.2)
+theorem F5Model.ofRealizationK (k : ℕ) {n : ℕ} (T : TowerK (QT k) n) (hT : T.IsLogTower)
+    (hreg : IsRegularTowerK T) {C L : Type} [Field C] [IsAlgClosed C] [CharZero C] [Field L]
+    [Differential L] [Algebra C L] (ρ : RealizationK T C L) (γ : Fin (k + 1) → C)
+    (hκ : ∀ i, ρ.κ (cvar k i) = γ i) (hγ : AlgebraicIndependent ℚ γ) :
+    ∃ M : F5Model k T C L γ, ∀ j, M.gen j = ρ.ρ (LvlK.gens n j) := by
+  apply _root_.Risch.S2.F5Model.ofRealizationK <;> assumption
+
+-- exists_F5Model (M4): text of ADR 0039 Appendix C (signed off 2026-11-18, v3.2)
+theorem exists_F5Model (k : ℕ) {n : ℕ} (T : TowerK (QT k) n) (hT : T.IsLogTower)
+    (hreg : IsRegularTowerK T) (C : Type) [Field C] [IsAlgClosed C] [CharZero C]
+    (γ : Fin (k + 1) → C) (hγ : AlgebraicIndependent ℚ γ) :
+    ∃ (L : Type) (_ : Field L) (_ : Differential L) (_ : Algebra C L),
+      Nonempty (F5Model k T C L γ) := by
+  apply _root_.Risch.S2.exists_F5Model <;> assumption
+
+end M4Stmts
+
+example : type_of% @evalQT_exists = type_of% @_root_.Risch.S2.evalQT_exists := rfl
+#same_binders evalQT_exists _root_.Risch.S2.evalQT_exists
+example : type_of% @exists_realizationK_QT = type_of% @_root_.Risch.S2.exists_realizationK_QT := rfl
+#same_binders exists_realizationK_QT _root_.Risch.S2.exists_realizationK_QT
+example : type_of% @notElem_transfer_indep = type_of% @_root_.Risch.S2.notElem_transfer_indep := rfl
+#same_binders notElem_transfer_indep _root_.Risch.S2.notElem_transfer_indep
+example : type_of% @F5Model.ofRealizationK = type_of% @_root_.Risch.S2.F5Model.ofRealizationK := rfl
+#same_binders F5Model.ofRealizationK _root_.Risch.S2.F5Model.ofRealizationK
+example : type_of% @exists_F5Model = type_of% @_root_.Risch.S2.exists_F5Model := rfl
+#same_binders exists_F5Model _root_.Risch.S2.exists_F5Model
+
+/-! ## M4: `F5Model` (signed off, Appendix C v3.2), pinned by its fields' types and constructor -/
+
+example : type_of% @_root_.Risch.S2.F5Model.indep = ∀ {k : ℕ} {n : ℕ} {T : TowerK (QT k) n}
+    {C L : Type} [inst : Field C] [inst_1 : CharZero C] [inst_2 : Field L] [inst_3 : Differential L]
+    [inst_4 : Algebra C L] {γ : Fin (k + 1) → C},
+    F5Model k T C L γ → AlgebraicIndependent ℚ γ := rfl
+example : type_of% @_root_.Risch.S2.F5Model.gen = ∀ {k : ℕ} {n : ℕ} {T : TowerK (QT k) n}
+    {C L : Type} [inst : Field C] [inst_1 : CharZero C] [inst_2 : Field L] [inst_3 : Differential L]
+    [inst_4 : Algebra C L] {γ : Fin (k + 1) → C},
+    F5Model k T C L γ → Fin (n + 1) → L := rfl
+example : type_of% @_root_.Risch.S2.F5Model.gen_indep = ∀ {k : ℕ} {n : ℕ} {T : TowerK (QT k) n}
+    {C L : Type} [inst : Field C] [inst_1 : CharZero C] [inst_2 : Field L] [inst_3 : Differential L]
+    [inst_4 : Algebra C L] {γ : Fin (k + 1) → C} (self : F5Model k T C L γ),
+    AlgebraicIndependent C self.gen := rfl
+example : type_of% @_root_.Risch.S2.F5Model.eqns = ∀ {k : ℕ} {n : ℕ} {T : TowerK (QT k) n}
+    {C L : Type} [inst : Field C] [inst_1 : CharZero C] [inst_2 : Field L] [inst_3 : Differential L]
+    [inst_4 : Algebra C L] {γ : Fin (k + 1) → C} (self : F5Model k T C L γ),
+    ∀ σ : LvlK (QT k) n →+* L, (∀ i, σ (LvlK.cst n (cvar k i)) = algebraMap C L (γ i)) →
+      (∀ j, σ (LvlK.gens n j) = self.gen j) → ∀ j, σ (T.D (LvlK.gens n j)) = (self.gen j)′ := rfl
+example : type_of% @_root_.Risch.S2.F5Model.const = ∀ {k : ℕ} {n : ℕ} {T : TowerK (QT k) n}
+    {C L : Type} [inst : Field C] [inst_1 : CharZero C] [inst_2 : Field L] [inst_3 : Differential L]
+    [inst_4 : Algebra C L] {γ : Fin (k + 1) → C},
+    F5Model k T C L γ → ∀ c : C, (algebraMap C L c)′ = 0 := rfl
+example : type_of% @_root_.Risch.S2.F5Model.constants = ∀ {k : ℕ} {n : ℕ} {T : TowerK (QT k) n}
+    {C L : Type} [inst : Field C] [inst_1 : CharZero C] [inst_2 : Field L] [inst_3 : Differential L]
+    [inst_4 : Algebra C L] {γ : Fin (k + 1) → C},
+    F5Model k T C L γ → ∀ y : L, y′ = 0 → y ∈ (algebraMap C L).range := rfl
+example : type_of% @_root_.Risch.S2.F5Model.top = ∀ {k : ℕ} {n : ℕ} {T : TowerK (QT k) n}
+    {C L : Type} [inst : Field C] [inst_1 : CharZero C] [inst_2 : Field L] [inst_3 : Differential L]
+    [inst_4 : Algebra C L] {γ : Fin (k + 1) → C} (self : F5Model k T C L γ),
+    IntermediateField.adjoin C (Set.range self.gen) = ⊤ := rfl
+-- exactly these seven fields, in this order
+example : type_of% @_root_.Risch.S2.F5Model.mk = ∀ {k : ℕ} {n : ℕ} {T : TowerK (QT k) n}
+    {C L : Type} [inst : Field C] [inst_1 : CharZero C] [inst_2 : Field L] [inst_3 : Differential L]
+    [inst_4 : Algebra C L] {γ : Fin (k + 1) → C},
+    AlgebraicIndependent ℚ γ → ∀ (gen : Fin (n + 1) → L), AlgebraicIndependent C gen →
+    (∀ σ : LvlK (QT k) n →+* L, (∀ i, σ (LvlK.cst n (cvar k i)) = algebraMap C L (γ i)) →
+      (∀ j, σ (LvlK.gens n j) = gen j) → ∀ j, σ (T.D (LvlK.gens n j)) = (gen j)′) →
+    (∀ c : C, (algebraMap C L c)′ = 0) → (∀ y : L, y′ = 0 → y ∈ (algebraMap C L).range) →
+    IntermediateField.adjoin C (Set.range gen) = ⊤ → F5Model k T C L γ := rfl
+
 /-! ## D1 and D4: the class fields -/
 
 example : type_of% @ConstSpan.frame_lin = ∀ {K : Type} [inst : Field K] [inst_1 : CharZero K]
