@@ -714,6 +714,7 @@ import Risch.Const.IntCheckK
 import Risch.Const.OfQK
 import Risch.Const.UniqK
 import Risch.Const.RunNoK
+import Risch.Const.OfQSoundK
 import Risch.Const.StatementsK
 import Risch.Analytic.Germ
 import Risch.Analytic.Real

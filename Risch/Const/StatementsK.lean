@@ -1,4 +1,4 @@
-import Risch.Const.RunNoK
+import Risch.Const.OfQSoundK
 import Risch.Run.RunTotal
 import Risch.Run.Headline
 
@@ -163,7 +163,7 @@ theorem RunParamsK.Total.ippLoop_ne_err {P : RunParamsK K₀}
     (hT : (T.snoc (.log u hu)).IsLogTower) (hreg : IsRegularTowerK (T.snoc (.log u hu))) :
     (letI : Differential (LvlK K₀ n) := ⟨T.D⟩;
       ippLoop (T.D u / u) (fun lc => P.LI T lc (T.D u / u)) (p.natDegree + 1) p 0) ≠ .err := by
-  letI : Differential (LvlK K₀ n) := ⟨T.D⟩
+  let _ : Differential (LvlK K₀ n) := ⟨T.D⟩
   exact ippLoop_ne_err_chk _ _ (fun a => hP.LI_ne_fail T u hu a hT hreg)
     (fun q b c h => hP.LI_sol_ok T u hu q b c hT hreg h) _ _ _ (Nat.lt_succ_self _)
 
@@ -222,14 +222,43 @@ theorem rischK₀_total_log (P : RunParamsK K₀) (check : {n : ℕ} → (T : To
 /-- **(goal, M2; v2 M-1: non-vacuity of `Sound`)** today's parameters and tower check satisfy the
 soundness obligations (from `logStage_no`, `limitedIntegrateX`'s soundness, `checkTower`'s). -/
 theorem RunParamsK.ofQ_sound : RunParamsK.Sound.{u} RunParamsK.ofQ checkQ := by
-  sorry
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · intro n T u hu f hT hreg hs C L _ _ _ _ _ _ ρ
+    let _ : Differential (Lvl n) := ⟨T.D⟩
+    have hreg' : IsRegularTower (T.snoc (.log u hu)) := (isRegularTowerK_rat_iff _).mp hreg
+    have hls : logStage (T.D u / u) f = .no := by
+      have hs' : (logStage (T.D u / u) f).toC = .no := hs
+      revert hs'
+      cases logStage (T.D u / u) f <;> intro hs' <;> first | rfl | exact nomatch hs'
+    have hκ : ρ.κ = algebraMap ℚ C := RingHom.ext_rat _ _
+    apply transfer_negativeK hreg ρ f
+    rw [hκ, MDK_ofQ, embK_ofQ]
+    let _ : Differential (MO C n) := ⟨MD C T⟩
+    have : CharZero (MO C n) :=
+      charZero_of_injective_algebraMap (algebraMap C (MO C n)).injective
+    exact logStage_no (emb C n) (emb_D C T) (T.D u / u) (MO_log_noNewConstants hreg' C)
+      (constantsAlgClosed_MO hreg'.of_snoc C) (constantsAlgClosed_MO hreg' C) f hls
+  · intro n T lc w hT hreg hl C L _ _ _ _ _ _ ρ
+    have hκ : ρ.κ = algebraMap ℚ C := RingHom.ext_rat _ _
+    apply LI_no_transfer hreg ρ lc w
+    rw [hκ, MDK_ofQ, embK_ofQ]
+    exact limitedIntegrateX_no T hT ((isRegularTowerK_rat_iff _).mp hreg) lc w hl C
+  · intro n T w _ hreg
+    obtain ⟨c, hc⟩ := hreg w.a w.deriv_eq
+    exact w.not_const c hc
+  · intro n T hc
+    unfold checkQ at hc
+    cases h : checkTower T with
+    | regular => exact (isRegularTowerK_rat_iff T).mpr ((checkTower_regular_iff T).mp h)
+    | relation w => rw [h] at hc; exact nomatch hc
+    | failed => rw [h] at hc; exact nomatch hc
 
 /-- **(goal, M2; v2 M-1: non-vacuity of `Total`)** today's parameters and tower check satisfy the
 totality obligations (P10's totality with `runXK_ofQ`, `checkTowerIntegralK_ofQ`,
 `checkTower_ne_failed`). -/
 theorem RunParamsK.ofQ_total : RunParamsK.ofQ.Total checkQ :=
   ⟨fun T u hu f hT hreg => ofQ_stage_ok T u hu f hT hreg, ofQ_stage0_ok,
-    fun T u hu lc hT hreg => limitedIntegrateX_ne_fail T (show T.IsLogTower from hT)
+    fun T _ _ lc hT hreg => limitedIntegrateX_ne_fail T (show T.IsLogTower from hT)
       ((isRegularTowerK_rat_iff _).mp hreg).of_snoc lc _,
     fun T u hu p b c hT hreg h => ofQ_LI_sol_ok T u hu p b c hT hreg h, checkQ_ne_failed⟩
 
@@ -276,9 +305,11 @@ theorem rischK₀_ofQ {n : ℕ} (T : Tower n) (hT : T.IsLogTower) (f : Lvl n) :
           checkTowerIntegral T f (certOf v logs roots) :=
         checkTowerIntegralK_ofQ T f (certOf v logs roots)
       by_cases h : checkTowerIntegral T f (certOf v logs roots) = true
-      · rw [dif_pos h, dif_pos (hk.trans h)]
+      · simp only [h, hk, dite_true]
         rfl
-      · rw [dif_neg h, dif_neg (by rw [hk]; exact h)]
+      · have h' : ¬ checkTowerIntegralK T f ⟨v, logs, roots.map RootSumC.ofQ⟩ = true := by
+          rw [hk]; exact h
+        simp only [h, h']
         rfl
     | no => rfl
     | internalError => rfl
