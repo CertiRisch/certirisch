@@ -695,6 +695,7 @@ import Risch.G5.RiemMap
 import Risch.G5.RiemFrob
 import Risch.G5.RiemWeight
 import Risch.G5.RiemCond
+import Risch.G5.RiemClass
 import Risch.NonVac.Algebraic
 import Risch.NonVac.Defs
 import Risch.NonVac.Ev
