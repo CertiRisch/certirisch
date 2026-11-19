@@ -700,6 +700,7 @@ import Risch.G5.RiemAux
 import Risch.G5.RiemCore
 import Risch.G5.RiemProd
 import Risch.G5.RiemTorsAux
+import Risch.G5.RiemTors
 import Risch.NonVac.Algebraic
 import Risch.NonVac.Defs
 import Risch.NonVac.Ev
