@@ -678,6 +678,7 @@ import Risch.G5.RedCentre
 import Risch.G5.RedSheets
 import Risch.G5.RedDisc
 import Risch.G5.RedSpec
+import Risch.G5.RedMul
 import Risch.NonVac.Algebraic
 import Risch.NonVac.Defs
 import Risch.NonVac.Ev
