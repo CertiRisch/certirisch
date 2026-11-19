@@ -136,8 +136,11 @@ abbrev uC (a : LvlK (QT 0) 0) : LvlK (QT 0) 1 := LvlK.up a
 #guard kindK (rischK₀ Pc checkTowerS TlogC (LvlK.cst 1 c * tC / uC X)) == "integral"
 #guard kindK (rischK₀ Pc checkTowerS TlogC (1 / tC)) == "notElementary"
 #guard kindK (rischK₀ Pc checkTowerS TlogC (uC (1 / (X + cc c)) * tC)) == "notElementary"
--- the irregular tower over `ℚ(c)`: `invalidTower`
-#guard kindK (rischK₀ Pc checkTowerS TbadC (LvlK.t 1)) == "invalidTower"
+-- the irregular tower over `ℚ(c)`: `invalidTower`. The check's answer is tested first (`&&`
+-- short-circuits), so a check that wrongly answers `regular` fails here instead of running the
+-- integrator on an irregular tower (which does not finish in 30 min: mutant XM20).
+#guard kindCk (checkTowerS TbadC) == "relation" &&
+  kindK (rischK₀ Pc checkTowerS TbadC (LvlK.t 1)) == "invalidTower"
 
 /-! ## Review P2 (Part 2 v2, H-2): `Sound` quantifies over every `(C, L)` (permanent negative
 control, moved here with `Sound` at M2)
