@@ -63,14 +63,17 @@ lemma prime_X_pow_sub_C (n : ℕ) (hn : 1 ≤ n) (F : K[X]) (a : K) (ha : X - C 
   have hirr := hE.irreducible hPp hmon.isPrimitive (by rw [hdeg]; omega)
   exact hirr.prime
 
-/-- **The norm of a nonzero element is nonzero** (`F` with a simple root, `n ≥ 1`). -/
-theorem nrmK_ne_zero (n : ℕ) (hn : 1 ≤ n) (F : K[X]) (a : K) (ha : X - C a ∣ F)
-    (ha2 : ¬ (X - C a) ^ 2 ∣ F) (b : Fin n → K[X]) (hb : b ≠ 0) : nrmK n F b ≠ 0 := by
+/-- **The norm of a nonzero element is nonzero** when `Yⁿ − F` is prime in `K[X][Y]`. -/
+theorem nrmK_ne_zero_of_prime (n : ℕ) (F : K[X]) (hGp : Prime ((X : (K[X])[X]) ^ n - C F))
+    (b : Fin n → K[X]) (hb : b ≠ 0) : nrmK n F b ≠ 0 := by
+  have hn : 1 ≤ n := by
+    rcases Nat.eq_zero_or_pos n with h | h
+    · subst h; exact absurd (funext fun i => i.elim0) hb
+    · exact h
   intro h0
   rw [nrmK] at h0
   obtain ⟨c, hc0, hc⟩ := Matrix.exists_mulVec_eq_zero_iff.2 h0
   set G : (K[X])[X] := X ^ n - C F
-  have hGp : Prime G := prime_X_pow_sub_C n hn F a ha ha2
   have key : G ∣ sumCX b * sumCX c := by
     rw [← AdjoinRoot.mk_eq_zero]
     set φ := AdjoinRoot.of G
@@ -108,6 +111,11 @@ theorem nrmK_ne_zero (n : ℕ) (hn : 1 ≤ n) (F : K[X]) (a : K) (ha : X - C a �
   · have := natDegree_le_of_dvd h (sumCX_ne_zero c hc0)
     have := sumCX_natDegree c
     omega
+
+/-- **The norm of a nonzero element is nonzero** (`F` with a simple root, `n ≥ 1`). -/
+theorem nrmK_ne_zero (n : ℕ) (hn : 1 ≤ n) (F : K[X]) (a : K) (ha : X - C a ∣ F)
+    (ha2 : ¬ (X - C a) ^ 2 ∣ F) (b : Fin n → K[X]) (hb : b ≠ 0) : nrmK n F b ≠ 0 :=
+  nrmK_ne_zero_of_prime n F (prime_X_pow_sub_C n hn F a ha ha2) b hb
 
 end Field
 
