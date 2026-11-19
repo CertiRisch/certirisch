@@ -1,0 +1,145 @@
+{
+ "draft": "/home/claude/scratch/adr38d/Draft.lean",
+ "tests": [
+  "/home/claude/scratch/adr38d/Tests.lean"
+ ],
+ "helpers": [],
+ "equivalent": {},
+ "required": {},
+ "mutants": [],
+ "prop_mutants": [
+  {
+   "name": "P1 mulMatK F on the other side",
+   "old": "if h : j.1 ≤ i.1 then b ⟨i.1 - j.1, by omega⟩ else F * b ⟨i.1 + n - j.1, by omega⟩",
+   "new": "if h : j.1 ≤ i.1 then F * b ⟨i.1 - j.1, by omega⟩ else b ⟨i.1 + n - j.1, by omega⟩"
+  },
+  {
+   "name": "P2 ordK at infinity without the sign",
+   "old": "if nrmK n F b = 0 then ⊤ else ((-((nrmK n F b).natDegree : ℤ) : ℤ) : WithTop ℤ)",
+   "new": "if nrmK n F b = 0 then ⊤ else ((((nrmK n F b).natDegree : ℤ) : ℤ) : WithTop ℤ)"
+  },
+  {
+   "name": "P3 ordK branch point read at 0",
+   "old": "    else ofENat (shiftK (nrmK n F b) ξ).order",
+   "new": "    else ofENat (shiftK (nrmK n F b) 0).order"
+  },
+  {
+   "name": "P4 ordK the branch test inverted",
+   "old": "    if η ≠ 0 then ofENat",
+   "new": "    if η = 0 then ofENat"
+  },
+  {
+   "name": "P5 shiftK at −ξ",
+   "old": "((F.comp (X + C ξ) : K[X]) : PowerSeries K)",
+   "new": "((F.comp (X - C ξ) : K[X]) : PowerSeries K)"
+  },
+  {
+   "name": "P6 ofENat shifted",
+   "old": "def ofENat (o : ℕ∞) : WithTop ℤ := WithTop.map (fun k : ℕ => (k : ℤ)) o",
+   "new": "def ofENat (o : ℕ∞) : WithTop ℤ := WithTop.map (fun k : ℕ => (k : ℤ) + 1) o"
+  },
+  {
+   "name": "P7 redPt strict",
+   "old": "  | some (ξ, η) => if ‖ξ‖ ≤ 1 then some",
+   "new": "  | some (ξ, η) => if ‖ξ‖ < 1 then some"
+  },
+  {
+   "name": "P8 redPt big points kept",
+   "old": "some (Risch.JacK.rd ξ, Risch.JacK.rd η) else none\n  | none => none",
+   "new": "some (Risch.JacK.rd ξ, Risch.JacK.rd η) else some (0, 0)\n  | none => none"
+  },
+  {
+   "name": "P9 redPoly degree shifted",
+   "old": "Risch.JacK.redP (toKK P)",
+   "new": "Risch.JacK.redP (toKK (P * X))"
+  },
+  {
+   "name": "P10 onCurveK without the power",
+   "old": "  | some (ξ, η) => η ^ n = F.eval ξ",
+   "new": "  | some (ξ, η) => η = F.eval ξ"
+  },
+  {
+   "name": "P11 brK without Y(0) = η",
+   "old": "  if h : ∃ Y : PowerSeries K, Y ^ n = shiftK F ξ ∧ PowerSeries.constantCoeff Y = η then h.choose else 0",
+   "new": "  if h : ∃ Y : PowerSeries K, Y ^ n = shiftK F ξ then h.choose else 0"
+  },
+  {
+   "name": "X1 ordK branch on the other sheet (−η)",
+   "old": "brK n F ξ η ^ (k : ℕ)).order",
+   "new": "brK n F ξ (-η) ^ (k : ℕ)).order"
+  },
+  {
+   "name": "X2 ordK branch centred at 0",
+   "old": "brK n F ξ η ^ (k : ℕ)).order",
+   "new": "brK n F 0 η ^ (k : ℕ)).order"
+  },
+  {
+   "name": "X3 ordK branch powers dropped",
+   "old": "brK n F ξ η ^ (k : ℕ)).order",
+   "new": "brK n F ξ η ^ (0 : ℕ)).order"
+  },
+  {
+   "name": "X4 redPoly doubles coefficients",
+   "old": "Risch.JacK.redP (toKK P)",
+   "new": "Risch.JacK.redP (toKK (2 * P))"
+  },
+  {
+   "name": "D1 pCont valuation negated",
+   "old": "((padicValRat p ((b ki.1).coeff ki.2) : ℤ) : WithTop ℤ)",
+   "new": "((-padicValRat p ((b ki.1).coeff ki.2) : ℤ) : WithTop ℤ)"
+  },
+  {
+   "name": "D2 primB scale sign",
+   "old": "Polynomial.C ((p : ℚ) ^ (-pCont p b)) * b k",
+   "new": "Polynomial.C ((p : ℚ) ^ (pCont p b)) * b k"
+  },
+  {
+   "name": "D3 redFn denominator ignores q",
+   "old": "(primB p (fun _ : Fin 1 => q) 0))",
+   "new": "(primB p (fun _ : Fin 1 => 1) 0))"
+  },
+  {
+   "name": "D4 ptsRed weight 2",
+   "old": "Finsupp.single (redPt P) 1 else 0",
+   "new": "Finsupp.single (redPt P) 2 else 0"
+  },
+  {
+   "name": "D5 redDiv drops the multiplicity",
+   "old": "D.sum fun v m => m • ptsRed (p := p) C f v",
+   "new": "D.sum fun v m => ptsRed (p := p) C f v"
+  },
+  {
+   "name": "D6 degK counts points",
+   "old": "def degK {K : Type*} (D : PtK K →₀ ℤ) : ℤ := D.sum fun _ m => m",
+   "new": "def degK {K : Type*} (D : PtK K →₀ ℤ) : ℤ := D.sum fun _ m => 1"
+  },
+  {
+   "name": "D7 OverPl no point at infinity",
+   "old": "  | .inr _, none => True",
+   "new": "  | .inr _, none => False"
+  },
+  {
+   "name": "D8 OverPl without the vanishing condition",
+   "old": "onCurveK C.n (toKK (p := p) (CompPoly.CPolynomial.toPoly f)) (some (ξ, η)) ∧\n      ∀ (z : FF C) (b : Fin C.n → Polynomial ℚ), InR C z b → Place.val C (.inl v) z < 1 →\n        (∑ k : Fin C.n, (toKK (p := p) (b k)).eval ξ * η ^ (k : ℕ)) = 0",
+   "new": "onCurveK C.n (toKK (p := p) (CompPoly.CPolynomial.toPoly f)) (some (ξ, η))"
+  },
+  {
+   "name": "Y1 pCont reads only the trailing coefficient",
+   "old": "((Finset.univ.sigma fun k => (b k).support).inf fun ki =>",
+   "new": "((Finset.univ.sigma fun k => ({(b k).natTrailingDegree} : Finset ℕ)).inf fun ki =>"
+  },
+  {
+   "name": "Y2 redFn denominator not made primitive",
+   "old": "redPoly (p := p) (primB p (fun _ : Fin 1 => q) 0))",
+   "new": "redPoly (p := p) q)"
+  },
+  {
+   "name": "Y3 OverPl vanishing on integral elements (<= 1)",
+   "old": "InR C z b → Place.val C (.inl v) z < 1 →",
+   "new": "InR C z b → Place.val C (.inl v) z ≤ 1 →"
+  }
+ ],
+ "prop_survivors": {
+  "Y3": "Same gap as D8 (caught since the re-review's rev_overPl_vanish), the other direction: Y3 (`< 1` to `≤ 1`) empties every finite place's set, and no proved lemma shows that some affine point lies over some finite place; that needs C's place theory over 𝕂 (C2a). Pinned only by the sorry'd ordK_bridge and overPl_card (the count would be 0, not deg μ). Closed in the build by C2g's explicit point description (for a checked witness w with PlaceIs C w v: OverPl ↔ ∃ θ, μ(θ) = 0 ∧ P = (α(θ), Y₀(θ)))."
+ }
+}
