@@ -7,7 +7,8 @@ signed off as drafted.** Draft v2 (`0b5d05a8`) was re-reviewed (`notes/reviews/2
 toKK` signed off.** v2b (`3ee9a2ea`) added `ordK`'s `gcd` docstring and two controls; v2c adds the
 re-review's guards (`RevD2.lean`), Y1–Y3 to the spec, C2g's two extra lemmas (L-1, L-2) and C2bc's
 derivation (L-4); no statement or definition changed. The build of milestone 2 follows (C2-T1–T6, the
-approved order).
+approved order). **Milestone 2 built** (2026-11-19, branch `g5c-m2`; §Milestone 2 built): every
+statement proved; the statement-check additions await the lead's sign-off before the gate merge.
 
 **Branch:** `adr38-amendD` (`~/scratch/wt-adr38d`). **Scratch:** `~/scratch/adr38d/` (`Draft.lean`,
 `Tests.lean`, `mutants.json`, logs). **Inputs:** the spike `~/scratch/g5c-scope/SPIKE-C2.md`, the
@@ -412,6 +413,40 @@ This reproduces the re-review's extended run (25 caught, Y3 listed, 0 unexplaine
   over every finite place) is now caught by value (`rev_overPl_vanish`), and its listing is replaced by
   Y3's. Both are closed in the build by C2g's explicit point description (§Estimate, C2g).
 
+### 9. Corpus reach
+
+None claimed.
+
+### 10. Non-vacuity
+
+- D-S1's hypotheses hold on ADR 0038's test curves: `C_g5f` at `p = 7` (`goodRed5` guarded in
+  `Test/Adr38Tests.lean`), `gcd(3, 4) = 1`, `b = 1`.
+- `OverPl` is inhabited (`overPl_card_inf`: `∞` over an infinite place); D-S3b–e's hypotheses hold on
+  any checked support (G5's tests) at such a prime.
+- `ā` is computed on an instance (`redFn_p`); `C̄`'s order on an instance (`ordK_red_e31_branch`).
+
+### 11. Routing conservativity
+
+No routing change.
+
+### 12. Negative controls are non-vacuous
+
+The mutants change one clause each (a sign, an index, an evaluation point, a strict/non-strict
+comparison, a weight, a dropped multiplicity), and each caught one breaks a lemma whose statement is
+a specific value or identity (§8). The M-2 control (`rev_ordK_reducible`) is a real input showing
+D-S1 false without `goodRed5`.
+
+### 13. `ImplSound` and `ImplDecides`
+
+No implementation changes. C2 serves C5-S1's proof (completeness for the enumeration producer), not
+an implementation.
+
+### 14. Statement check in CI
+
+At milestone 2's merge, `Test/Adr38Statements.lean` adds D-S1, D-S2 (three) and D-S3b–e, with
+negative controls in `scripts/test_adr38_statements.py`. That is trust base: proposed for sign-off
+with the build.
+
 ## Estimate (milestone 2)
 
 Calibration from milestone 1 (amendment C, "Milestone 1 built"; the re-projection):
@@ -465,6 +500,68 @@ ADR 0038's T1–T10 and amendment C's C-T1–C-T5 apply. In addition (the spike'
 - **C2-T5:** C2 exceeds 1.5× its upper estimate (raw 12,000 since v2c; v2: 11,700), cumulative.
 - **C2-T6 (restored to the spike's list, review M-1):** a new definition beyond the spike's §4 list
   (`C̄`'s points, orders and divisors; the reduction of divisors; `ā`), that is, beyond D-D1–D-D3.
+
+## Milestone 2 built (2026-11-19, branch `g5c-m2`)
+
+**Every signed-off statement is proved in `Risch/`, verbatim** (text comparison with Appendix A for
+each; `scripts/check_axioms.sh`: only `propext`, `Classical.choice`, `Quot.sound`):
+D-S1 `specialization` (`RedSpec.lean`); D-S2 `ordK_bridge`, `overPl_unique`, `ordK_transc`
+(`RedDS2.lean`); D-S3a `redDiv_add` (`RedBasic.lean`), D-S3b `overPl_card` (`RedCard.lean`), D-S3c
+`redDiv_deg` (`RedDeg.lean`), D-S3d `redDiv_single` (`RedOverPl.lean`), D-S3e `red_principal`
+(`RedPrincipal.lean`). The definitions D-D1–D-D3 are in `RedDefs.lean`, verbatim. The re-review's
+C2g additions are proved: the explicit point description `overPl_iff_root` (L-1) and the finiteness
+of `OverPl` at every place, `overPl_finite` (L-2), with `overPl_atMostOne`.
+
+**How the route went** (the spike's plan, with three changes):
+- **Branch points and `∞` (C2d/e)** needed no ramification count: D-S1 there is a root count of the
+  norm under reduction (K6's `newton_poly`) plus the fibre identity `ordK_fibre` (the orders over a
+  fibre add up to the norm's order, a Vandermonde product). C2-T3 did not come up.
+- **Non-branch points (C2bc)**: the one-sided bound is applied on every sheet, and the fibre identity
+  makes each bound an equality, so no global degree argument is needed (`spec_disc`). The re-centring
+  step is G5a's `evQ` made generic over any complete `IntSub S` (`evS`), with `ordK_ge_of_dvd` the
+  local bound; `exists_centre_n` is K6's `exists_centre` for `yⁿ` (review M-3).
+- **D-S2 (C2-br)**: rather than porting P3b to `𝕂`, `ordK` is shown additive on `OC C`
+  (`ordK_mul`: the norm is multiplicative), positive exactly on the evaluation kernel, which is `v`;
+  a general comparison on Dedekind domains (`eq_mul_ordV`) then gives `ordK = e·ord_v`, and `e = 1`
+  from `π(x)` or `f(x) = yⁿ`. At `∞`, `deg N(b)` is the largest weight (a Laurent sheet product,
+  `natDegree_nrmK_eq`), every infinite place has `log v(x) = n` (values are multiples of
+  `log v(x)/n` and the valuation is normalized), and so there is exactly one infinite place
+  (`infPlace_unique`), with no use of the fundamental identity.
+
+**Sizes** (lines in `Risch/G5/Red*.lean`, 26 files, **4,745** in total), against §Estimate's raw
+figures:
+
+| piece | files | lines | raw estimate |
+|---|---|---|---|
+| C2a (definitions, basic facts: norms, fibres, good reduction) | `RedDefs`, `RedBasic`, `RedNorm`, `RedNormNe`, `RedInt`, `RedFibre`, `RedGood` | 1,034 | 700–1,500 |
+| C2d/e (branch points, `∞`) | `RedSpecBI` | 172 | 400–1,000 |
+| C2bc (non-branch points over `𝒪_r`) | `RedEvS`, `RedRecentre`, `RedCentre`, `RedSheets`, `RedDisc` | 872 | 1,100–2,500 |
+| C2f (D-S1's assembly) | `RedSpec` | 161 | 500–1,100 |
+| C2-br (D-S2) | `RedMul`, `RedCoords`, `RedCompare`, `RedBridge`, `RedInfDeg`, `RedInfVal`, `RedDS2` | 1,441 | 600–1,200 |
+| C2g (D-D3/D-S3, L-1, L-2) | `RedOverPl`, `RedPrim`, `RedPrincipal`, `RedCard`, `RedDeg` | 1,065 | 300–700 |
+| **C2** | | **4,745** | **3,600–8,000** |
+
+C2-br is 20% over its upper figure and C2g 52% over: the bridge at `∞` (the Laurent degree
+computation and the normalization argument) and D-S3c's bookkeeping over witnessed supports were not
+in the estimate. The total is within the range. **Stop triggers:** none fired (C2-T1: C2bc 872 of
+4,000; C2-T2: only K6's `Unram` layer; C2-T3: not needed; C2-T4: the one-sided route held at every
+point; C2-T5: 4,745 of 12,000; C2-T6: no definition beyond D-D1–D-D3; the helper definitions
+`mulMatG`, `evK`, `evIdeal`, `evS`, `ordInt`, `invRH`, … are proof devices that no signed statement
+mentions).
+
+**Tests:** `Test/Adr38DTests.lean` (389 lines: the draft's sanity lemmas and the reviews' guards from
+Appendix B), 3.45 s, 4,139,136 kB. **Statement check (checklist item 14; trust base, proposed for
+sign-off, not merged before it):** `Test/Adr38Statements.lean` restates the nine statements verbatim
+(2.6 s, 4.2 GB); `scripts/test_adr38_statements.py` gains 11 negative controls (2 positive, 31
+negative, passed in 1 min 26 s). `notes/lemma-map.md`: row RISCH-0038-3. `preflight.sh`: passed;
+`check_lemma_map.py` (full): passed.
+
+**Two corrections to report.**
+- The v2c edit of §8 (`425fc800`, merged as part of `9a47560f`) dropped checklist items 9–14 by
+  replacing the text up to §Estimate; they are restored verbatim from `3ee9a2ea` (`826c5836`).
+- One intermediate build commit, `7c5992b3`, was committed with a build error (a chained command did
+  not stop on the failed build); `36f3007a` fixes it, and later commits go through a script that
+  commits only after a green `lake build`.
 
 ## Open questions for the lead
 
