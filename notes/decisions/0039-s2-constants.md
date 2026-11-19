@@ -2170,7 +2170,35 @@ overhead applies only where `K₀ ≠ ℚ`, where no faster run exists.
 
 ### 18.6 Mutation run (M5's spec)
 
-MUTATION_PLACEHOLDER
+`notes/decisions/0039-m5-mutants.json`: the draft is M4's 19 modules and `StageNoK.lean` (harness
+rule 10), the tests `Test/Adr39M5a.lean` and `Test/Adr39M5b.lean`; one executable mutant XM21 and its
+proofs-on twin XP21: `logStageK`'s `no` exit ignores the resultant test (`monicConstB`), so the stage
+answers `no` whenever the residue polynomial has positive degree. M1–M4's mutants are their specs'
+(§15.5, §16.5, §17.5); M5 changes none of their modules' code.
+
+A first run at 951fb1a3 stopped at BASE (exit 2, 65 errors): harness rule 12 (748fda89) cut
+statements whose type contains `letI … :=` at that `:=` (42 cuts). The main session's parser fix
+(`6b2537bb`, merged into the branch at 350724a9) resolves it; the re-run:
+
+`nice -n 19 python3 -u scripts/mutate_common.py notes/decisions/0039-m5-mutants.json --root ~/scratch/wt-adr39-m2 --strict-listings` at 350724a9, no lock (2026-11-19):
+
+```
+proofs sorried (rule 12): 190; kept: ['psListK_ofQ (equations)', 'lvlToConst_lawful_aux (equations)', 'lvlToConst_ofQ (equations)', 'runXK_ofQ (equations)', 'dynRemK_ofQ (equations)', 'dynGcdK_ofQ (equations)', 'mapM_map_ofQ (equations)', 'rootSumsBK_ofQ (equations)', 'length_psListK (equations)', 'psListK_spec (equations)', 'embK_D (equations)', 'MDK_algC (equations)', 'embK_cst (equations)', 'embK_gen (equations)', 'LvlK.eq_cst_of_isAlgebraic (equations)', 'dynRem_splitK (equations)', 'dynGcd_splitK (equations)', 'rootSumsB_prod_auxK (equations)', 'dynRem_specK (equations)', 'dynGcd_spec_auxK (equations)', 'dynRem_total_genK (equations)', 'dynGcd_total_genK (equations)', 'dynGcd_gcd_redK (equations)', 'rootSumsB_leafK (equations)', 'rootSumsB_leaf_dvdK (equations)', 'sum_roots_prodK (equations)', 'runXK_int_or_no_aux (equations)', 'runUW_logTower (equations)', 'LvlK.mem_of_gens (equations)', 'LvlK.algebraicIndependent_gens (equations)', 'runXK_no_model (equations)', 'embK_ofQ (equations)', 'MDK_ofQ (equations)', 'ippLoop_ne_err_chk (equations)', 'solveArr_inl_mem (equations)', 'paramAnsK_spec (equations)', 'paramAnsK_isSome (equations)', 'cvar_eq_gens (equations)', 'embK_gens (equations)', 'MO_gens_indep (equations)']
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (260.4 s)
+XM21 logStageK's no exit ignores the resultant test (M5): 13 #guard failures, 0 other errors -> caught
+summary: 1 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive []
+BASE (proofs on): 0 #guard failures, 0 other errors (281.9 s)
+XP21 logStageK's no exit ignores the resultant test, proofs on (M5: stage_no): 13 #guard failures, 7 other errors -> caught (proofs on)
+proofs-on summary: 1 caught, 0 listed survivors, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive []
+
+real	15m38.325s
+user	17m29.432s
+sys	1m8.699s
+exit 0
+```
+
+Both caught: XM21 by 13 `#guard` failures (integral answers turned `notElementary`); XP21 also breaks `ofFP_stage_no`'s proof (7 other errors), so `stage_no` depends on
+the resultant test, as it must.
 
 ### 18.7 Checks
 
