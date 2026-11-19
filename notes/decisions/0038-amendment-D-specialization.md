@@ -412,6 +412,40 @@ This reproduces the re-review's extended run (25 caught, Y3 listed, 0 unexplaine
   over every finite place) is now caught by value (`rev_overPl_vanish`), and its listing is replaced by
   Y3's. Both are closed in the build by C2g's explicit point description (§Estimate, C2g).
 
+### 9. Corpus reach
+
+None claimed.
+
+### 10. Non-vacuity
+
+- D-S1's hypotheses hold on ADR 0038's test curves: `C_g5f` at `p = 7` (`goodRed5` guarded in
+  `Test/Adr38Tests.lean`), `gcd(3, 4) = 1`, `b = 1`.
+- `OverPl` is inhabited (`overPl_card_inf`: `∞` over an infinite place); D-S3b–e's hypotheses hold on
+  any checked support (G5's tests) at such a prime.
+- `ā` is computed on an instance (`redFn_p`); `C̄`'s order on an instance (`ordK_red_e31_branch`).
+
+### 11. Routing conservativity
+
+No routing change.
+
+### 12. Negative controls are non-vacuous
+
+The mutants change one clause each (a sign, an index, an evaluation point, a strict/non-strict
+comparison, a weight, a dropped multiplicity), and each caught one breaks a lemma whose statement is
+a specific value or identity (§8). The M-2 control (`rev_ordK_reducible`) is a real input showing
+D-S1 false without `goodRed5`.
+
+### 13. `ImplSound` and `ImplDecides`
+
+No implementation changes. C2 serves C5-S1's proof (completeness for the enumeration producer), not
+an implementation.
+
+### 14. Statement check in CI
+
+At milestone 2's merge, `Test/Adr38Statements.lean` adds D-S1, D-S2 (three) and D-S3b–e, with
+negative controls in `scripts/test_adr38_statements.py`. That is trust base: proposed for sign-off
+with the build.
+
 ## Estimate (milestone 2)
 
 Calibration from milestone 1 (amendment C, "Milestone 1 built"; the re-projection):
