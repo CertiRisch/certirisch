@@ -188,8 +188,11 @@ theorem RunParamsK.ofQ_sound : RunParamsK.Sound.{u} RunParamsK.ofQ checkQ := by
 /-- **(goal, M2; v2 M-1: non-vacuity of `Total`)** today's parameters and tower check satisfy the
 totality obligations (P10's totality with `runXK_ofQ`, `checkTowerIntegralK_ofQ`,
 `checkTower_ne_failed`). -/
-theorem RunParamsK.ofQ_total : RunParamsK.ofQ.Total checkQ := by
-  sorry
+theorem RunParamsK.ofQ_total : RunParamsK.ofQ.Total checkQ :=
+  ⟨fun T u hu f hT hreg => ofQ_stage_ok T u hu f hT hreg, ofQ_stage0_ok,
+    fun T u hu lc hT hreg => limitedIntegrateX_ne_fail T (show T.IsLogTower from hT)
+      ((isRegularTowerK_rat_iff _).mp hreg).of_snoc lc _,
+    fun T u hu p b c hT hreg h => ofQ_LI_sol_ok T u hu p b c hT hreg h, checkQ_ne_failed⟩
 
 /-- The `ℚ` answer as one over `K₀ = ℚ` (**v2, L-1:** `invalidTower` kept, `TowerRelation.toK`). -/
 def _root_.Risch.RischResult.toK {n : ℕ} {T : Tower n} {f : Lvl n} : RischResult T f → RischResultK T f
