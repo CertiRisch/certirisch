@@ -17,7 +17,7 @@ open Polynomial
 
 section
 
-variable {K : Type} [Field K]
+variable {K : Type*} [Field K]
 
 local notation "ofPS" => HahnSeries.ofPowerSeries ℤ K
 
@@ -85,9 +85,38 @@ end
 
 section Alg
 
-variable {K : Type} [Field K]
+variable {K : Type*} [Field K]
 
 local notation "ofPS" => HahnSeries.ofPowerSeries ℤ K
+
+/-- `Risch.GC.coeff_ofPS_nat`, universe-polymorphic (for E-S1 over any `K`, G5c milestone 3). -/
+private lemma coeff_ofPS_nat' (S : PowerSeries K) (j : ℕ) :
+    (ofPS S).coeff (j : ℤ) = PowerSeries.coeff j S :=
+  HahnSeries.ofPowerSeries_apply_coeff S j
+
+private lemma coeff_ofPS_neg' (S : PowerSeries K) {i : ℤ} (hi : i < 0) : (ofPS S).coeff i = 0 := by
+  rw [HahnSeries.ofPowerSeries_apply]
+  apply HahnSeries.embDomain_of_notMem_range
+  rintro ⟨j, hj⟩
+  have : (j : ℤ) = i := by simpa using hj
+  omega
+
+/-- `Risch.GC.orderTop_ofPS`, universe-polymorphic (G5c milestone 3). -/
+private lemma orderTop_ofPS' {Q : PowerSeries K} {o : ℕ} (hQ : Q.order = o) :
+    (ofPS Q).orderTop = ((o : ℤ) : WithTop ℤ) := by
+  obtain ⟨hc, hlt⟩ := PowerSeries.order_eq_nat.1 hQ
+  have hne : ofPS Q ≠ 0 := by
+    intro h; apply hc; rw [← coeff_ofPS_nat', h]; rfl
+  rw [← HahnSeries.order_eq_orderTop_of_ne_zero hne, WithTop.coe_inj]
+  apply le_antisymm
+  · exact HahnSeries.order_le_of_coeff_ne_zero (by rw [coeff_ofPS_nat']; exact hc)
+  · by_contra hlt'
+    have hc' : (ofPS Q).coeff (ofPS Q).order ≠ 0 := fun h => hne (HahnSeries.coeff_order_eq_zero.1 h)
+    rcases lt_or_ge (HahnSeries.order (ofPS Q)) 0 with hn | hn
+    · exact hc' (coeff_ofPS_neg' Q hn)
+    · obtain ⟨m, hm⟩ := Int.eq_ofNat_of_zero_le hn
+      rw [hm, coeff_ofPS_nat'] at hc'
+      exact hc' (hlt m (by omega))
 
 lemma orderTop_pow' (Y : LaurentSeries K) (k : ℕ) :
     (Y ^ k).orderTop = k • Y.orderTop := by
@@ -163,7 +192,7 @@ theorem natDegree_nrmK_eq (n : ℕ) (hn : (n : K) ≠ 0) (F : K[X]) (hF0 : F ≠
     by_contra h0
     exact hc0 (hU0 ▸ PowerSeries.order_ne_zero_iff_constCoeff_eq_zero.1 h0)
   have hYord : Y.orderTop = ((-(d : ℤ) : ℤ) : WithTop ℤ) := by
-    rw [HahnSeries.orderTop_mul, Risch.GC.orderTop_ofPS (o := 0) (by rw [hUord]; rfl),
+    rw [HahnSeries.orderTop_mul, orderTop_ofPS' (o := 0) (by rw [hUord]; rfl),
       HahnSeries.orderTop_single one_ne_zero, ← WithTop.coe_add, Nat.cast_zero, zero_add]
   have hY0 : Y ≠ 0 := by
     intro h0; rw [h0, HahnSeries.orderTop_zero] at hYord; exact WithTop.top_ne_coe hYord

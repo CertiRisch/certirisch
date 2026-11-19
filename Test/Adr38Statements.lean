@@ -1,6 +1,8 @@
 import Risch.G5.Sound
 import Risch.G5.PrinComplete
 import Risch.G5.RedDeg
+import Risch.G5.RiemReduced
+import Risch.G5.RiemTorsRed
 
 /-!
 # ADR 0038's signed-off statements, machine-checked against the repository
@@ -19,6 +21,9 @@ C4-S2 `checkTor5_complete`. C5-S1 (G5c's target) is not in `Risch/` until it is 
 Amendment D (milestone 2, C2; signed off 2026-11-18, v2c): D-S1 `specialization`; D-S2
 `ordK_bridge`, `overPl_unique`, `ordK_transc`; D-S3 `redDiv_add`, `overPl_card`, `redDiv_deg`,
 `redDiv_single`, `red_principal`.
+
+Amendment E (milestone 3, C1 + C3; signed off 2026-11-19, v2): E-S1 `riemann_core`, E-S2
+`exists_reduced`, E-S3 `ordK_map`, E-S4 `redDiv_frob`, E-S5 `redDiv_torsion`.
 
 G5-S8 and G5-S9 (`checkK5_nonvacuous`, `checkTor5_nonvacuous`) are proved by `decide +kernel` in
 `Test/Kernel/G5NonVacK.lean` and `Test/Kernel/G5NonVacTor.lean` (the kernel phase; the lead,
@@ -425,6 +430,93 @@ example : type_of% @red_principal = type_of% @_root_.Risch.G5.red_principal := r
 #same_binders red_principal _root_.Risch.G5.red_principal
 
 end AmendD
+
+section AmendE
+
+open Polynomial
+
+universe u v
+
+-- riemann_core (E-S1): text of ADR 0038 amendment E, Appendix A (v2; signed off 2026-11-19)
+theorem riemann_core {K k : Type*} [Field K] [IsAlgClosed K] [Field k] [PerfectField k] [Algebra k K]
+    (n : ℕ) (hn : 2 ≤ n) (hnK : (n : K) ≠ 0) (F : k[X]) (hF : (F.map (algebraMap k K)).Separable)
+    (hgcd : Nat.gcd n F.natDegree = 1)
+    (D : PtK K →₀ ℤ) (hD : RatK k D) (hDc : ∀ P, D P ≠ 0 → onCurveK n (F.map (algebraMap k K)) P)
+    (q₀ : k[X]) (hq₀ : q₀ ≠ 0)
+    (hpole : ∀ ξ η : K, onCurveK n (F.map (algebraMap k K)) (some (ξ, η)) →
+      ((D (some (ξ, η)) : ℤ) : WithTop ℤ) ≤
+        ordK n (F.map (algebraMap k K)) (cstK n (q₀.map (algebraMap k K))) (some (ξ, η))) :
+    ∃ (r : ℕ) (v : Fin r → (Fin n → k[X])), LinearIndependent k v ∧
+      (∀ j, v j ∈ LKq (K := K) k n F q₀ D) ∧
+      degK D - (((n - 1) * (F.natDegree - 1) / 2 : ℕ) : ℤ) + 1 ≤ (r : ℤ) := by
+  exact _root_.Risch.G5.riemann_core n hn hnK F hF hgcd D hD hDc q₀ hq₀ hpole
+
+example : type_of% @riemann_core.{u, v} = type_of% @_root_.Risch.G5.riemann_core.{u, v} := rfl
+#same_binders riemann_core _root_.Risch.G5.riemann_core
+
+-- exists_reduced (E-S2): text of ADR 0038 amendment E, Appendix A (v2; signed off 2026-11-19)
+theorem exists_reduced (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : superF C = some f)
+    (gw : GoodW) (hgw : gw.s * f + gw.t * CompPoly.CPolynomial.derivative f = 1)
+    (hgcd : Nat.gcd C.n f.natDegree = 1) (A : Place C) (D : Divisor C) :
+    ∃ (E : Divisor C) (r : ℤ) (a : FF C),
+      IsReducedAlong C A E ∧ PrincipalRel C D (E + r • Finsupp.single A 1) a := by
+  exact _root_.Risch.G5.exists_reduced C f hf gw hgw hgcd A D
+
+example : type_of% @exists_reduced = type_of% @_root_.Risch.G5.exists_reduced := rfl
+#same_binders exists_reduced _root_.Risch.G5.exists_reduced
+
+-- ordK_map (E-S3): text of ADR 0038 amendment E, Appendix A (v2; signed off 2026-11-19)
+theorem ordK_map {K L : Type*} [Field K] [Field L] (σ : K →+* L) (n : ℕ) (hnK : (n : K) ≠ 0)
+    (F : K[X]) (b : Fin n → K[X]) (P : PtK K) :
+    ordK n (F.map σ) (fun i => (b i).map σ) (P.map (Prod.map σ σ)) = ordK n F b P := by
+  exact _root_.Risch.G5.ordK_map σ n hnK F b P
+
+example : type_of% @ordK_map.{u, v} = type_of% @_root_.Risch.G5.ordK_map.{u, v} := rfl
+#same_binders ordK_map _root_.Risch.G5.ordK_map
+
+section Reduction
+
+variable {p : ℕ} [Fact p.Prime]
+
+local notation "𝕂" => PadicAlgCl p
+
+open Valued
+
+-- redDiv_frob (E-S4): text of ADR 0038 amendment E, Appendix A (v2; signed off 2026-11-19)
+theorem redDiv_frob (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : superF C = some f)
+    (gw : GoodW) (hp : goodRed5 p C.n f gw = true) (hgcd : Nat.gcd C.n f.natDegree = 1)
+    (B : OrderBasis) (mc : MaxCert) (Bi : OrderBasis) (mci : MaxCert) (s : WSupp) (m : Mults)
+    (hs : checkSupp C B mc Bi mci s = true) (hm : checkMults s m = true)
+    (hint : ∀ fw ∈ s.fins, ∀ w ∈ fw.places,
+      polyInt p w.μ = true ∧ polyInt p w.α = true ∧
+        polyInt p (lget w.ys 0) = true)
+    (D : Divisor C) (hD : ∀ v, D v = wdivFun C s m v) (P : PtK 𝓀[𝕂]) :
+    redDiv (p := p) C f D (frobPt p P) = redDiv (p := p) C f D P := by
+  exact _root_.Risch.G5.redDiv_frob C f hf gw hp hgcd B mc Bi mci s m hs hm hint D hD P
+
+example : type_of% @redDiv_frob = type_of% @_root_.Risch.G5.redDiv_frob := rfl
+#same_binders redDiv_frob _root_.Risch.G5.redDiv_frob
+
+-- redDiv_torsion (E-S5): text of ADR 0038 amendment E, Appendix A (v2; signed off 2026-11-19)
+theorem redDiv_torsion (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : superF C = some f)
+    (gw : GoodW) (hp : goodRed5 p C.n f gw = true) (hgcd : Nat.gcd C.n f.natDegree = 1)
+    (B : OrderBasis) (mc : MaxCert) (Bi : OrderBasis) (mci : MaxCert) (s : WSupp) (m : Mults)
+    (hs : checkSupp C B mc Bi mci s = true) (hm : checkMults s m = true)
+    (hint : ∀ fw ∈ s.fins, ∀ w ∈ fw.places,
+      polyInt p w.μ = true ∧ polyInt p w.α = true ∧
+        polyInt p (lget w.ys 0) = true)
+    (hdeg : degE s m + ((s.inf.places.zip m.inf).map fun wk => wk.2 * (wk.1.μ.natDegree : ℤ)).sum = 0)
+    (D : Divisor C) (hD : ∀ v, D v = wdivFun C s m v) :
+    ∃ N : ℕ, 1 ≤ N ∧
+      LinEqK C.n (redPoly (p := p) (CompPoly.CPolynomial.toPoly f)) (N • redDiv (p := p) C f D) 0 := by
+  exact _root_.Risch.G5.redDiv_torsion C f hf gw hp hgcd B mc Bi mci s m hs hm hint hdeg D hD
+
+example : type_of% @redDiv_torsion = type_of% @_root_.Risch.G5.redDiv_torsion := rfl
+#same_binders redDiv_torsion _root_.Risch.G5.redDiv_torsion
+
+end Reduction
+
+end AmendE
 
 section Meaning
 
