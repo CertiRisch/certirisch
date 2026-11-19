@@ -686,6 +686,7 @@ import Risch.G5.RedInfDeg
 import Risch.G5.RedInfVal
 import Risch.G5.RedDS2
 import Risch.G5.RedOverPl
+import Risch.G5.RedPrim
 import Risch.NonVac.Algebraic
 import Risch.NonVac.Defs
 import Risch.NonVac.Ev
