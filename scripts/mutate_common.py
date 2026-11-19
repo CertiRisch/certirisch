@@ -118,8 +118,11 @@ Rules (each from a review finding; ADR 0020's review and re-review, 2026-11-11):
    adds "other errors" and time. A declaration starts at its keyword at column 0 (after
    attributes and modifiers) and runs to its last non-blank line before the next line starting
    at column 0 (comments and strings ignored); its proof is everything from its first `:=` at
-   bracket depth 0 (so an autoParam `(h : p := by tac)` in the statement is untouched), replaced
-   by `:= sorry`. Equation-style proofs (`| …`, no `:=` at depth 0) and proofs with a `where`
+   bracket depth 0 (so an autoParam `(h : p := by tac)` in the statement is untouched) that does
+   not belong to a `let`, `have`, `haveI` or `letI` of the statement (each such keyword at depth 0
+   claims the next depth-0 `:=`; 2026-11-19, 0023's `searchJac_none_iff`), replaced by
+   `:= sorry`. Equation-style proofs (a depth-0 line starting with `|` before that `:=`;
+   2026-11-19, an equation's own `:=` was taken for the proof's) and proofs with a `where`
    block (its auxiliary declarations may be used elsewhere) are kept and listed. The run prints
    `proofs sorried (rule 12): K; kept: [...]`. A wrong cut makes BASE fail (exit 2); a proof the
    parser does not recognize is kept (time only). A mutant pattern found only inside a sorried
@@ -255,6 +258,9 @@ def mask(src: str) -> str:
 DECL = re.compile(r"^(?:@\[[^\]\n]*\]\s*)*(?:(?:private|protected|nonrec|noncomputable)\s+)*"
                   r"(theorem|lemma|example)\b\s*([^\s:({\[]*)", re.M)
 OPEN, CLOSE = "([{⟨⦃", ")]}⟩⦄"
+BINDER = re.compile(r"(?:let|have|haveI|letI)\b")  # binders whose `:=` belongs to the statement
+IDENT_CHAR = re.compile(r"[\w.'!?]")
+EQN_LINE = re.compile(r"\n[ \t]*\|(?!\|)")  # an equation line `| pat => …`
 
 
 def sorry_proofs(src: str):
@@ -268,19 +274,28 @@ def sorry_proofs(src: str):
         end = m.end() + nxt.start() if nxt else len(m_src)
         while end > m.end() and not m_src[end - 1].strip():
             end -= 1  # trailing blank or comment-only lines stay (the next docstring)
-        depth, p = 0, None
+        depth, p, pending, eqns = 0, None, 0, False
         for j in range(m.end(), end):
             c = m_src[j]
             if c in OPEN:
                 depth += 1
             elif c in CLOSE:
                 depth -= 1
-            elif depth == 0 and m_src.startswith(":=", j):
+            elif depth:
+                continue
+            elif c == "\n" and EQN_LINE.match(m_src, j):
+                eqns = True  # an equation line before the proof's `:=`
+                break
+            elif BINDER.match(m_src, j) and not IDENT_CHAR.match(m_src[j - 1]):
+                pending += 1  # a `let`/`have` in the statement: its `:=` is not the proof's
+            elif m_src.startswith(":=", j):
+                if pending:
+                    pending -= 1
+                    continue
                 p = j
                 break
         if p is None:
-            kept.append(f"{name} (equations)" if re.search(r"^\s*\|", m_src[m.end():end], re.M)
-                        else f"{name} (no := found)")
+            kept.append(f"{name} (equations)" if eqns else f"{name} (no := found)")
             continue
         if re.search(r"\bwhere\b", m_src[p:end]):
             kept.append(f"{name} (where)")
