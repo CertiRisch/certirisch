@@ -157,16 +157,24 @@ theorem logStage_no_cond (η₀ : K) (f : Frac K) (h : logStage η₀ f = .no) :
       · split_ifs at h
         split at h <;> cases h
 
-/-- **The residue exit is sound** (generic model). -/
-theorem logStage_no (φ : K →+* k) (hD : ∀ x, φ x′ = (φ x)′) (η₀ : K)
+omit [ToRat K] [FastResultant K] in
+/-- **The residue exit is sound** (generic model), from the exit's condition alone: a non-constant
+denominator and a monic resultant without constant coefficients. Shared by `logStage_no` and the
+stage over `K₀` (ADR 0039 M5, `logStageK_no`). -/
+theorem logStage_no_of_cond (φ : K →+* k) (hD : ∀ x, φ x′ = (φ x)′) (η₀ : K)
     (hnc : ModelNoNewConstants (C (φ η₀))) (hC : ConstantsAlgClosed k)
     (hCF : letI : Differential (RatFunc k) := ⟨monomialDerivation (RatFunc.C (φ η₀))⟩;
       ConstantsAlgClosed (RatFunc k))
-    (f : Frac K) (h : logStage η₀ f = .no) :
+    (f : Frac K)
+    (hd0 : 0 < (residueInputsX (RatFn.hermiteReduceM (CPolynomial.C η₀) f.1).2.1).2.2.natDegree)
+    (hm : monicConstB (rtResultantM
+      (residueInputsX (RatFn.hermiteReduceM (CPolynomial.C η₀) f.1).2.1).2.1
+      (Poly.polyDM (CPolynomial.C η₀)
+        (residueInputsX (RatFn.hermiteReduceM (CPolynomial.C η₀) f.1).2.1).2.2)
+      (residueInputsX (RatFn.hermiteReduceM (CPolynomial.C η₀) f.1).2.1).2.2) = false) :
     letI : Differential (RatFunc k) := ⟨monomialDerivation (RatFunc.C (φ η₀))⟩
     ¬ HasElementaryIntegralAnyConstants (RatFunc k) (psiF φ f) := by
   let _ : Differential (RatFunc k) := ⟨monomialDerivation (RatFunc.C (φ η₀))⟩
-  obtain ⟨hd0, hm⟩ := logStage_no_cond η₀ f h
   set η : Poly K := CPolynomial.C η₀ with hη
   set ghr := RatFn.hermiteReduceM η f.1 with hghr
   set qad := residueInputsX ghr.2.1 with hqad
@@ -209,6 +217,16 @@ theorem logStage_no (φ : K →+* k) (hD : ∀ x, φ x′ = (φ x)′) (η₀ : 
   rw [← monicConstB_iff] at h6
   rw [h6] at hm
   exact absurd hm (by decide)
+
+/-- **The residue exit is sound** (generic model). -/
+theorem logStage_no (φ : K →+* k) (hD : ∀ x, φ x′ = (φ x)′) (η₀ : K)
+    (hnc : ModelNoNewConstants (C (φ η₀))) (hC : ConstantsAlgClosed k)
+    (hCF : letI : Differential (RatFunc k) := ⟨monomialDerivation (RatFunc.C (φ η₀))⟩;
+      ConstantsAlgClosed (RatFunc k))
+    (f : Frac K) (h : logStage η₀ f = .no) :
+    letI : Differential (RatFunc k) := ⟨monomialDerivation (RatFunc.C (φ η₀))⟩
+    ¬ HasElementaryIntegralAnyConstants (RatFunc k) (psiF φ f) :=
+  logStage_no_of_cond φ hD η₀ hnc hC hCF f (logStage_no_cond η₀ f h).1 (logStage_no_cond η₀ f h).2
 
 /-- What `logStage`'s `ok` answer records. -/
 theorem logStage_ok_cond (η₀ : K) (f : Frac K) {v₀ : Frac K} {logs : List (ℚ × Frac K)}
