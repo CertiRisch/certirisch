@@ -1,8 +1,25 @@
 {
- "draft": "/home/claude/scratch/adr23/Draft.lean",
+ "draft": [
+  "../../Risch/Jac/Cantor.lean",
+  "../../Risch/Jac/CantorValid.lean",
+  "../../Risch/Jac/Defs.lean",
+  "../../Risch/Jac/ReduceDiv.lean",
+  "../../Risch/Jac/ComposeData.lean",
+  "../../Risch/Jac/ComposeDiv.lean",
+  "../../Risch/Jac/Chain.lean",
+  "../../Risch/Jac/Trager.lean",
+  "../../Risch/Jac/Rep.lean",
+  "../../Risch/Jac/Descent.lean",
+  "../../Risch/Jac/DivFacts.lean",
+  "../../Risch/Jac/RatCantor.lean",
+  "../../Risch/Jac/V8Model.lean",
+  "../../Risch/Jac/V8.lean",
+  "../../Risch/Jac/Sound.lean",
+  "../../Risch/Jac/RunSpec.lean"
+ ],
  "tests": [
-  "/home/claude/scratch/adr23/TestsCantor.lean",
-  "/home/claude/scratch/adr23/Tests.lean"
+  "../../Test/JacCantorSanity.lean",
+  "../../Test/JacSignedOff.lean"
  ],
  "helpers": [
   "checkCurve_of_checkRes",

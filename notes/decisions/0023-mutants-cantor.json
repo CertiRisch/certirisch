@@ -1,7 +1,10 @@
 {
- "draft": "/home/claude/scratch/adr23/Draft.lean",
+ "draft": [
+  "../../Risch/Jac/Cantor.lean",
+  "../../Risch/Jac/Defs.lean"
+ ],
  "tests": [
-  "/home/claude/scratch/adr23/TestsCantor.lean"
+  "../../Test/JacCantorSanity.lean"
  ],
  "helpers": [
   "checkCurve_of_checkRes",
