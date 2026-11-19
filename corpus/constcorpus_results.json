@@ -1,0 +1,1706 @@
+{
+ "secs": 300.0,
+ "jobs": 10,
+ "summary": {
+  "n": 57,
+  "agree": 57,
+  "integral": 40,
+  "notElementary": 17,
+  "certs": 80,
+  "changed": [
+   "H-nested-log",
+   "H-repeated-pole-log",
+   "S-prim-log",
+   "S-ri-logxx",
+   "S-ri-logsqrt",
+   "R-log-166",
+   "R-log-269",
+   "R-log-271",
+   "R-log-274",
+   "R-log-278",
+   "R-log-280",
+   "R-log-283",
+   "R-log-284",
+   "R-log-286",
+   "R-log-290",
+   "R-log-435",
+   "R-log-449",
+   "R-log-451",
+   "R-log-452",
+   "R-log-453",
+   "R-log-476",
+   "R-log-484",
+   "R-log-486",
+   "R-log-487",
+   "R-log-488",
+   "R-log-489",
+   "R-log-511",
+   "R-log-513",
+   "R-log-514",
+   "R-log-515",
+   "R-log-518",
+   "R-log-532",
+   "R-log-534",
+   "R-log-535",
+   "R-log-537",
+   "R-log-567",
+   "R-log-570",
+   "R-log-576"
+  ]
+ },
+ "rows": [
+  {
+   "id": "H-zero",
+   "route": "P10",
+   "risch": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 0.197311,
+    "wall_s": 0.256,
+    "rss_mb": 82.0
+   },
+   "k0": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 0.195458,
+    "wall_s": 0.13,
+    "rss_mb": 81.9,
+    "same": true
+   },
+   "k0pert": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 0.176803,
+    "wall_s": 0.148,
+    "rss_mb": 78.2
+   }
+  },
+  {
+   "id": "H-const",
+   "route": "P10",
+   "risch": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 0.209013,
+    "wall_s": 0.247,
+    "rss_mb": 81.0
+   },
+   "k0": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 0.236204,
+    "wall_s": 0.138,
+    "rss_mb": 82.1,
+    "same": true
+   },
+   "k0pert": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 0.317998,
+    "wall_s": 0.142,
+    "rss_mb": 78.6
+   }
+  },
+  {
+   "id": "H-nested-log",
+   "route": "P10",
+   "risch": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 532.139678,
+    "wall_s": 0.788,
+    "rss_mb": 81.8
+   },
+   "k0": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 636.150084,
+    "wall_s": 1.927,
+    "rss_mb": 81.6,
+    "same": true
+   },
+   "k0pert": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 5.2813,
+    "wall_s": 0.286,
+    "rss_mb": 81.4
+   }
+  },
+  {
+   "id": "H-repeated-pole-log",
+   "route": "P10",
+   "risch": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 27.933229,
+    "wall_s": 0.254,
+    "rss_mb": 81.0
+   },
+   "k0": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 32.799819,
+    "wall_s": 0.272,
+    "rss_mb": 81.1,
+    "same": true
+   },
+   "k0pert": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 0.07417,
+    "wall_s": 0.131,
+    "rss_mb": 82.4
+   }
+  },
+  {
+   "id": "H-li",
+   "route": "P10",
+   "risch": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 4.449165,
+    "wall_s": 0.253,
+    "rss_mb": 81.7
+   },
+   "k0": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 4.852894,
+    "wall_s": 0.123,
+    "rss_mb": 81.9,
+    "same": true
+   },
+   "k0pert": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 0.080141,
+    "wall_s": 0.152,
+    "rss_mb": 79.4
+   }
+  },
+  {
+   "id": "B-5.6.2",
+   "route": "P10",
+   "risch": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 41.635071,
+    "wall_s": 0.254,
+    "rss_mb": 80.4
+   },
+   "k0": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 38.878548,
+    "wall_s": 0.275,
+    "rss_mb": 82.1,
+    "same": true
+   },
+   "k0pert": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 0.088186,
+    "wall_s": 0.131,
+    "rss_mb": 80.3
+   }
+  },
+  {
+   "id": "S-prim-log",
+   "route": "P10",
+   "risch": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 11.676524,
+    "wall_s": 0.256,
+    "rss_mb": 81.8
+   },
+   "k0": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 13.197694,
+    "wall_s": 0.134,
+    "rss_mb": 82.3,
+    "same": true
+   },
+   "k0pert": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 0.086342,
+    "wall_s": 0.137,
+    "rss_mb": 82.8
+   }
+  },
+  {
+   "id": "S-prim-xlog",
+   "route": "P10",
+   "risch": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 4.772112,
+    "wall_s": 0.251,
+    "rss_mb": 81.2
+   },
+   "k0": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 5.126389,
+    "wall_s": 0.136,
+    "rss_mb": 82.3,
+    "same": true
+   },
+   "k0pert": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 0.080762,
+    "wall_s": 0.139,
+    "rss_mb": 81.5
+   }
+  },
+  {
+   "id": "S-prim-loglog1",
+   "route": "P10",
+   "risch": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 143.112545,
+    "wall_s": 0.36,
+    "rss_mb": 80.5
+   },
+   "k0": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 149.123897,
+    "wall_s": 0.584,
+    "rss_mb": 82.9,
+    "same": true
+   },
+   "k0pert": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 3.240082,
+    "wall_s": 0.213,
+    "rss_mb": 82.1
+   }
+  },
+  {
+   "id": "S-prim-logloglog",
+   "route": "P10",
+   "risch": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 326.48819,
+    "wall_s": 0.522,
+    "rss_mb": 81.3
+   },
+   "k0": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 413.646541,
+    "wall_s": 1.281,
+    "rss_mb": 78.9,
+    "same": true
+   },
+   "k0pert": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 5.411675,
+    "wall_s": 0.148,
+    "rss_mb": 82.1
+   }
+  },
+  {
+   "id": "S-prim-rat",
+   "route": "P10",
+   "risch": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 9.469954,
+    "wall_s": 0.131,
+    "rss_mb": 82.1
+   },
+   "k0": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 9.243109,
+    "wall_s": 0.14,
+    "rss_mb": 82.5,
+    "same": true
+   },
+   "k0pert": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 0.079129,
+    "wall_s": 0.137,
+    "rss_mb": 81.9
+   }
+  },
+  {
+   "id": "S-ri-logxx",
+   "route": "P10",
+   "risch": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 12.908149,
+    "wall_s": 0.137,
+    "rss_mb": 82.1
+   },
+   "k0": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 14.575604,
+    "wall_s": 0.136,
+    "rss_mb": 79.6,
+    "same": true
+   },
+   "k0pert": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 0.126788,
+    "wall_s": 0.139,
+    "rss_mb": 79.9
+   }
+  },
+  {
+   "id": "S-ri-logsqrt",
+   "route": "P10",
+   "risch": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 11.899443,
+    "wall_s": 0.136,
+    "rss_mb": 78.3
+   },
+   "k0": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 16.292483,
+    "wall_s": 0.148,
+    "rss_mb": 82.7,
+    "same": true
+   },
+   "k0pert": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 0.07448,
+    "wall_s": 0.153,
+    "rss_mb": 82.1
+   }
+  },
+  {
+   "id": "R-log-166",
+   "route": "P10",
+   "risch": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 81.211581,
+    "wall_s": 0.209,
+    "rss_mb": 79.0
+   },
+   "k0": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 81.14193,
+    "wall_s": 0.306,
+    "rss_mb": 82.6,
+    "same": true
+   },
+   "k0pert": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 0.151805,
+    "wall_s": 0.201,
+    "rss_mb": 82.1
+   }
+  },
+  {
+   "id": "R-log-209",
+   "route": "P10",
+   "risch": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 11.269619,
+    "wall_s": 0.125,
+    "rss_mb": 82.4
+   },
+   "k0": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 14.045979,
+    "wall_s": 0.141,
+    "rss_mb": 82.2,
+    "same": true
+   },
+   "k0pert": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 0.119264,
+    "wall_s": 0.134,
+    "rss_mb": 81.1
+   }
+  },
+  {
+   "id": "R-log-212",
+   "route": "P10",
+   "risch": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 12.722922,
+    "wall_s": 0.143,
+    "rss_mb": 82.1
+   },
+   "k0": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 20.346886,
+    "wall_s": 0.17,
+    "rss_mb": 80.4,
+    "same": true
+   },
+   "k0pert": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 0.148981,
+    "wall_s": 0.218,
+    "rss_mb": 82.2
+   }
+  },
+  {
+   "id": "R-log-214",
+   "route": "P10",
+   "risch": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 85.878946,
+    "wall_s": 0.209,
+    "rss_mb": 81.2
+   },
+   "k0": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 77.182505,
+    "wall_s": 0.46,
+    "rss_mb": 81.7,
+    "same": true
+   },
+   "k0pert": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 0.120817,
+    "wall_s": 0.181,
+    "rss_mb": 81.7
+   }
+  },
+  {
+   "id": "R-log-269",
+   "route": "P10",
+   "risch": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 20.072248,
+    "wall_s": 0.155,
+    "rss_mb": 81.9
+   },
+   "k0": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 20.508338,
+    "wall_s": 0.235,
+    "rss_mb": 81.6,
+    "same": true
+   },
+   "k0pert": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 0.082516,
+    "wall_s": 0.183,
+    "rss_mb": 82.1
+   }
+  },
+  {
+   "id": "R-log-271",
+   "route": "P10",
+   "risch": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 82.736728,
+    "wall_s": 0.383,
+    "rss_mb": 82.2
+   },
+   "k0": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 97.627836,
+    "wall_s": 0.394,
+    "rss_mb": 82.2,
+    "same": true
+   },
+   "k0pert": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 0.106971,
+    "wall_s": 0.125,
+    "rss_mb": 82.3
+   }
+  },
+  {
+   "id": "R-log-274",
+   "route": "P10",
+   "risch": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 215.504333,
+    "wall_s": 0.385,
+    "rss_mb": 81.7
+   },
+   "k0": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 219.147422,
+    "wall_s": 0.667,
+    "rss_mb": 82.5,
+    "same": true
+   },
+   "k0pert": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 0.071494,
+    "wall_s": 0.197,
+    "rss_mb": 82.4
+   }
+  },
+  {
+   "id": "R-log-278",
+   "route": "P10",
+   "risch": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 280.939772,
+    "wall_s": 0.499,
+    "rss_mb": 81.5
+   },
+   "k0": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 353.431547,
+    "wall_s": 1.051,
+    "rss_mb": 82.3,
+    "same": true
+   },
+   "k0pert": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 0.104496,
+    "wall_s": 0.25,
+    "rss_mb": 82.6
+   }
+  },
+  {
+   "id": "R-log-280",
+   "route": "P10",
+   "risch": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 539.540991,
+    "wall_s": 0.736,
+    "rss_mb": 82.0
+   },
+   "k0": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 621.586263,
+    "wall_s": 2.117,
+    "rss_mb": 83.1,
+    "same": true
+   },
+   "k0pert": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 5.343326,
+    "wall_s": 0.26,
+    "rss_mb": 81.5
+   }
+  },
+  {
+   "id": "R-log-283",
+   "route": "P10",
+   "risch": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 22.157089,
+    "wall_s": 0.203,
+    "rss_mb": 82.4
+   },
+   "k0": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 28.536072,
+    "wall_s": 0.166,
+    "rss_mb": 82.3,
+    "same": true
+   },
+   "k0pert": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 0.074721,
+    "wall_s": 0.111,
+    "rss_mb": 81.7
+   }
+  },
+  {
+   "id": "R-log-284",
+   "route": "P10",
+   "risch": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 38.424905,
+    "wall_s": 0.206,
+    "rss_mb": 82.5
+   },
+   "k0": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 44.355576,
+    "wall_s": 0.226,
+    "rss_mb": 82.3,
+    "same": true
+   },
+   "k0pert": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 0.080572,
+    "wall_s": 0.114,
+    "rss_mb": 81.0
+   }
+  },
+  {
+   "id": "R-log-286",
+   "route": "P10",
+   "risch": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 29.206603,
+    "wall_s": 0.092,
+    "rss_mb": 82.5
+   },
+   "k0": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 33.82773,
+    "wall_s": 0.23,
+    "rss_mb": 82.7,
+    "same": true
+   },
+   "k0pert": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 0.070252,
+    "wall_s": 0.121,
+    "rss_mb": 78.8
+   }
+  },
+  {
+   "id": "R-log-290",
+   "route": "P10",
+   "risch": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 57.42061,
+    "wall_s": 0.209,
+    "rss_mb": 81.9
+   },
+   "k0": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 71.674539,
+    "wall_s": 0.374,
+    "rss_mb": 82.0,
+    "same": true
+   },
+   "k0pert": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 0.073738,
+    "wall_s": 0.224,
+    "rss_mb": 82.7
+   }
+  },
+  {
+   "id": "R-log-435",
+   "route": "P10",
+   "risch": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 18.836616,
+    "wall_s": 0.125,
+    "rss_mb": 83.1
+   },
+   "k0": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 26.545009,
+    "wall_s": 0.152,
+    "rss_mb": 81.8,
+    "same": true
+   },
+   "k0pert": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 0.117902,
+    "wall_s": 0.139,
+    "rss_mb": 81.9
+   }
+  },
+  {
+   "id": "R-log-449",
+   "route": "P10",
+   "risch": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 29.550789,
+    "wall_s": 0.138,
+    "rss_mb": 82.4
+   },
+   "k0": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 34.186036,
+    "wall_s": 0.335,
+    "rss_mb": 82.8,
+    "same": true
+   },
+   "k0pert": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 0.080071,
+    "wall_s": 0.251,
+    "rss_mb": 81.7
+   }
+  },
+  {
+   "id": "R-log-451",
+   "route": "P10",
+   "risch": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 16.548714,
+    "wall_s": 0.115,
+    "rss_mb": 82.5
+   },
+   "k0": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 21.975237,
+    "wall_s": 0.222,
+    "rss_mb": 82.7,
+    "same": true
+   },
+   "k0pert": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 0.082875,
+    "wall_s": 0.233,
+    "rss_mb": 81.9
+   }
+  },
+  {
+   "id": "R-log-452",
+   "route": "P10",
+   "risch": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 17.004441,
+    "wall_s": 0.133,
+    "rss_mb": 81.5
+   },
+   "k0": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 19.057952,
+    "wall_s": 0.222,
+    "rss_mb": 83.1,
+    "same": true
+   },
+   "k0pert": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 0.088797,
+    "wall_s": 0.245,
+    "rss_mb": 82.3
+   }
+  },
+  {
+   "id": "R-log-453",
+   "route": "P10",
+   "risch": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 19.145396,
+    "wall_s": 0.134,
+    "rss_mb": 81.2
+   },
+   "k0": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 21.880428,
+    "wall_s": 0.223,
+    "rss_mb": 82.3,
+    "same": true
+   },
+   "k0pert": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 0.175239,
+    "wall_s": 0.24,
+    "rss_mb": 82.3
+   }
+  },
+  {
+   "id": "R-log-476",
+   "route": "P10",
+   "risch": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 21.541842,
+    "wall_s": 0.228,
+    "rss_mb": 81.8
+   },
+   "k0": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 23.062752,
+    "wall_s": 0.236,
+    "rss_mb": 81.9,
+    "same": true
+   },
+   "k0pert": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 0.067797,
+    "wall_s": 0.246,
+    "rss_mb": 82.7
+   }
+  },
+  {
+   "id": "R-log-484",
+   "route": "P10",
+   "risch": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 73.739542,
+    "wall_s": 0.224,
+    "rss_mb": 82.3
+   },
+   "k0": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 83.589672,
+    "wall_s": 0.396,
+    "rss_mb": 82.2,
+    "same": true
+   },
+   "k0pert": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 0.149121,
+    "wall_s": 0.261,
+    "rss_mb": 78.6
+   }
+  },
+  {
+   "id": "R-log-486",
+   "route": "P10",
+   "risch": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 20.8124,
+    "wall_s": 0.234,
+    "rss_mb": 82.5
+   },
+   "k0": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 24.462113,
+    "wall_s": 0.247,
+    "rss_mb": 81.7,
+    "same": true
+   },
+   "k0pert": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 0.136156,
+    "wall_s": 0.241,
+    "rss_mb": 81.9
+   }
+  },
+  {
+   "id": "R-log-487",
+   "route": "P10",
+   "risch": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 15.582487,
+    "wall_s": 0.235,
+    "rss_mb": 82.2
+   },
+   "k0": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 16.946613,
+    "wall_s": 0.254,
+    "rss_mb": 82.2,
+    "same": true
+   },
+   "k0pert": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 0.103224,
+    "wall_s": 0.236,
+    "rss_mb": 82.2
+   }
+  },
+  {
+   "id": "R-log-488",
+   "route": "P10",
+   "risch": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 17.68459,
+    "wall_s": 0.248,
+    "rss_mb": 82.4
+   },
+   "k0": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 20.587067,
+    "wall_s": 0.247,
+    "rss_mb": 82.3,
+    "same": true
+   },
+   "k0pert": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 0.166924,
+    "wall_s": 0.198,
+    "rss_mb": 82.2
+   }
+  },
+  {
+   "id": "R-log-489",
+   "route": "P10",
+   "risch": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 23.756176,
+    "wall_s": 0.232,
+    "rss_mb": 82.4
+   },
+   "k0": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 25.819605,
+    "wall_s": 0.241,
+    "rss_mb": 81.5,
+    "same": true
+   },
+   "k0pert": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 0.184026,
+    "wall_s": 0.183,
+    "rss_mb": 82.4
+   }
+  },
+  {
+   "id": "R-log-511",
+   "route": "P10",
+   "risch": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 219.143745,
+    "wall_s": 0.422,
+    "rss_mb": 82.6
+   },
+   "k0": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 279.639969,
+    "wall_s": 0.843,
+    "rss_mb": 82.8,
+    "same": true
+   },
+   "k0pert": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 0.072236,
+    "wall_s": 0.263,
+    "rss_mb": 82.1
+   }
+  },
+  {
+   "id": "R-log-513",
+   "route": "P10",
+   "risch": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 229.616646,
+    "wall_s": 0.387,
+    "rss_mb": 81.9
+   },
+   "k0": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 286.420287,
+    "wall_s": 0.984,
+    "rss_mb": 82.2,
+    "same": true
+   },
+   "k0pert": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 0.075903,
+    "wall_s": 0.217,
+    "rss_mb": 81.9
+   }
+  },
+  {
+   "id": "R-log-514",
+   "route": "P10",
+   "risch": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 225.811572,
+    "wall_s": 0.375,
+    "rss_mb": 82.1
+   },
+   "k0": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 293.5864,
+    "wall_s": 1.003,
+    "rss_mb": 81.0,
+    "same": true
+   },
+   "k0pert": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 0.083667,
+    "wall_s": 0.213,
+    "rss_mb": 82.6
+   }
+  },
+  {
+   "id": "R-log-515",
+   "route": "P10",
+   "risch": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 270.040961,
+    "wall_s": 0.547,
+    "rss_mb": 82.1
+   },
+   "k0": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 296.721495,
+    "wall_s": 0.899,
+    "rss_mb": 82.2,
+    "same": true
+   },
+   "k0pert": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 0.077896,
+    "wall_s": 0.276,
+    "rss_mb": 79.0
+   }
+  },
+  {
+   "id": "R-log-518",
+   "route": "P10",
+   "risch": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 1779.14427,
+    "wall_s": 1.895,
+    "rss_mb": 82.3
+   },
+   "k0": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 1713.342996,
+    "wall_s": 5.126,
+    "rss_mb": 81.4,
+    "same": true
+   },
+   "k0pert": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 0.114805,
+    "wall_s": 0.048,
+    "rss_mb": 81.5
+   }
+  },
+  {
+   "id": "R-log-527",
+   "route": "P10",
+   "risch": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 6.636958,
+    "wall_s": 0.152,
+    "rss_mb": 82.6
+   },
+   "k0": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 8.774748,
+    "wall_s": 0.173,
+    "rss_mb": 82.3,
+    "same": true
+   },
+   "k0pert": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 0.075762,
+    "wall_s": 0.201,
+    "rss_mb": 82.8
+   }
+  },
+  {
+   "id": "R-log-532",
+   "route": "P10",
+   "risch": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 108.509705,
+    "wall_s": 0.302,
+    "rss_mb": 82.1
+   },
+   "k0": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 113.49576,
+    "wall_s": 0.493,
+    "rss_mb": 82.1,
+    "same": true
+   },
+   "k0pert": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 0.286509,
+    "wall_s": 0.267,
+    "rss_mb": 81.5
+   }
+  },
+  {
+   "id": "R-log-534",
+   "route": "P10",
+   "risch": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 16.540399,
+    "wall_s": 0.09,
+    "rss_mb": 81.0
+   },
+   "k0": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 17.253249,
+    "wall_s": 0.232,
+    "rss_mb": 82.2,
+    "same": true
+   },
+   "k0pert": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 0.13811,
+    "wall_s": 0.108,
+    "rss_mb": 82.3
+   }
+  },
+  {
+   "id": "R-log-535",
+   "route": "P10",
+   "risch": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 16.522164,
+    "wall_s": 0.087,
+    "rss_mb": 81.7
+   },
+   "k0": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 18.469015,
+    "wall_s": 0.238,
+    "rss_mb": 82.2,
+    "same": true
+   },
+   "k0pert": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 0.125186,
+    "wall_s": 0.106,
+    "rss_mb": 82.1
+   }
+  },
+  {
+   "id": "R-log-537",
+   "route": "P10",
+   "risch": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 106.591098,
+    "wall_s": 0.337,
+    "rss_mb": 81.4
+   },
+   "k0": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 102.058386,
+    "wall_s": 0.42,
+    "rss_mb": 82.2,
+    "same": true
+   },
+   "k0pert": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 0.205276,
+    "wall_s": 0.28,
+    "rss_mb": 81.5
+   }
+  },
+  {
+   "id": "R-log-541",
+   "route": "P10",
+   "risch": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 7.32353,
+    "wall_s": 0.176,
+    "rss_mb": 82.2
+   },
+   "k0": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 10.22792,
+    "wall_s": 0.256,
+    "rss_mb": 82.4,
+    "same": true
+   },
+   "k0pert": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 0.188264,
+    "wall_s": 0.244,
+    "rss_mb": 82.5
+   }
+  },
+  {
+   "id": "R-log-560",
+   "route": "P10",
+   "risch": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 5.301237,
+    "wall_s": 0.172,
+    "rss_mb": 82.3
+   },
+   "k0": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 5.176022,
+    "wall_s": 0.277,
+    "rss_mb": 82.1,
+    "same": true
+   },
+   "k0pert": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 0.079068,
+    "wall_s": 0.223,
+    "rss_mb": 81.8
+   }
+  },
+  {
+   "id": "R-log-561",
+   "route": "P10",
+   "risch": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 5.058691,
+    "wall_s": 0.214,
+    "rss_mb": 82.0
+   },
+   "k0": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 5.131488,
+    "wall_s": 0.26,
+    "rss_mb": 82.2,
+    "same": true
+   },
+   "k0pert": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 0.084409,
+    "wall_s": 0.259,
+    "rss_mb": 81.8
+   }
+  },
+  {
+   "id": "R-log-562",
+   "route": "P10",
+   "risch": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 5.131458,
+    "wall_s": 0.245,
+    "rss_mb": 81.9
+   },
+   "k0": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 4.904221,
+    "wall_s": 0.275,
+    "rss_mb": 82.0,
+    "same": true
+   },
+   "k0pert": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 0.076383,
+    "wall_s": 0.192,
+    "rss_mb": 82.2
+   }
+  },
+  {
+   "id": "R-log-563",
+   "route": "P10",
+   "risch": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 4.961288,
+    "wall_s": 0.261,
+    "rss_mb": 82.1
+   },
+   "k0": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 5.737297,
+    "wall_s": 0.265,
+    "rss_mb": 81.8,
+    "same": true
+   },
+   "k0pert": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 0.083587,
+    "wall_s": 0.148,
+    "rss_mb": 80.8
+   }
+  },
+  {
+   "id": "R-log-564",
+   "route": "P10",
+   "risch": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 5.299084,
+    "wall_s": 0.286,
+    "rss_mb": 81.4
+   },
+   "k0": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 5.177074,
+    "wall_s": 0.244,
+    "rss_mb": 78.6,
+    "same": true
+   },
+   "k0pert": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 0.091933,
+    "wall_s": 0.135,
+    "rss_mb": 82.3
+   }
+  },
+  {
+   "id": "R-log-567",
+   "route": "P10",
+   "risch": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 30.177899,
+    "wall_s": 0.285,
+    "rss_mb": 82.3
+   },
+   "k0": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 32.386071,
+    "wall_s": 0.231,
+    "rss_mb": 81.2,
+    "same": true
+   },
+   "k0pert": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 0.089959,
+    "wall_s": 0.138,
+    "rss_mb": 81.9
+   }
+  },
+  {
+   "id": "R-log-570",
+   "route": "P10",
+   "risch": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 26.74196,
+    "wall_s": 0.28,
+    "rss_mb": 81.4
+   },
+   "k0": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 30.006497,
+    "wall_s": 0.227,
+    "rss_mb": 78.9,
+    "same": true
+   },
+   "k0pert": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 0.092544,
+    "wall_s": 0.119,
+    "rss_mb": 81.9
+   }
+  },
+  {
+   "id": "R-log-571",
+   "route": "P10",
+   "risch": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 11.888172,
+    "wall_s": 0.279,
+    "rss_mb": 81.9
+   },
+   "k0": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 11.948866,
+    "wall_s": 0.22,
+    "rss_mb": 82.3,
+    "same": true
+   },
+   "k0pert": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 0.07437,
+    "wall_s": 0.091,
+    "rss_mb": 82.1
+   }
+  },
+  {
+   "id": "R-log-576",
+   "route": "P10",
+   "risch": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 15.148772,
+    "wall_s": 0.228,
+    "rss_mb": 80.7
+   },
+   "k0": {
+    "status": "ok",
+    "outcome": "integral",
+    "cert": true,
+    "ms": 17.0886,
+    "wall_s": 0.12,
+    "rss_mb": 81.3,
+    "same": true
+   },
+   "k0pert": {
+    "status": "ok",
+    "outcome": "notElementary",
+    "cert": null,
+    "ms": 0.130174,
+    "wall_s": 0.041,
+    "rss_mb": 81.4
+   }
+  }
+ ]
+}
