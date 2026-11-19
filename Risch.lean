@@ -722,6 +722,7 @@ import Risch.Const.OfQSoundK
 import Risch.Const.StatementsK
 import Risch.Const.LIK
 import Risch.Const.CheckSpanK
+import Risch.Const.EvalQT
 import Risch.Analytic.Germ
 import Risch.Analytic.Real
 import Risch.Analytic.Elementary
