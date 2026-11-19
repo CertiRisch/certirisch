@@ -329,3 +329,5 @@ and none of S9–S11's hypotheses mention it; `x^c` (`Db = c·x′/x`, `c ∉ �
 theorem runXK_exp {K₀' : Type} [Field K₀'] [DecidableEq K₀'] [CharZero K₀']
     (P : RunParamsK K₀') {n : ℕ} (T : TowerK K₀' n) (b : LvlK K₀' n)
     (f : LvlK K₀' (n + 1)) : runXK P (T.snoc (.exp b)) f = .notYetImplemented := rfl
+
+end Risch.S2
