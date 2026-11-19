@@ -1,0 +1,68 @@
+{
+ "draft": "/home/claude/scratch/adr38d/Draft.lean",
+ "tests": [
+  "/home/claude/scratch/adr38d/Tests.lean"
+ ],
+ "helpers": [],
+ "equivalent": {},
+ "required": {},
+ "mutants": [],
+ "prop_mutants": [
+  {
+   "name": "P1 mulMatK F on the other side",
+   "old": "if h : j.1 ≤ i.1 then b ⟨i.1 - j.1, by omega⟩ else F * b ⟨i.1 + n - j.1, by omega⟩",
+   "new": "if h : j.1 ≤ i.1 then F * b ⟨i.1 - j.1, by omega⟩ else b ⟨i.1 + n - j.1, by omega⟩"
+  },
+  {
+   "name": "P2 ordK at infinity without the sign",
+   "old": "if nrmK n F b = 0 then ⊤ else ((-((nrmK n F b).natDegree : ℤ) : ℤ) : WithTop ℤ)",
+   "new": "if nrmK n F b = 0 then ⊤ else ((((nrmK n F b).natDegree : ℤ) : ℤ) : WithTop ℤ)"
+  },
+  {
+   "name": "P3 ordK branch point read at 0",
+   "old": "    else ofENat (shiftK (nrmK n F b) ξ).order",
+   "new": "    else ofENat (shiftK (nrmK n F b) 0).order"
+  },
+  {
+   "name": "P4 ordK the branch test inverted",
+   "old": "    if η ≠ 0 then ofENat",
+   "new": "    if η = 0 then ofENat"
+  },
+  {
+   "name": "P5 shiftK at −ξ",
+   "old": "((F.comp (X + C ξ) : K[X]) : PowerSeries K)",
+   "new": "((F.comp (X - C ξ) : K[X]) : PowerSeries K)"
+  },
+  {
+   "name": "P6 ofENat shifted",
+   "old": "def ofENat (o : ℕ∞) : WithTop ℤ := WithTop.map (fun k : ℕ => (k : ℤ)) o",
+   "new": "def ofENat (o : ℕ∞) : WithTop ℤ := WithTop.map (fun k : ℕ => (k : ℤ) + 1) o"
+  },
+  {
+   "name": "P7 redPt strict",
+   "old": "  | some (ξ, η) => if ‖ξ‖ ≤ 1 then some",
+   "new": "  | some (ξ, η) => if ‖ξ‖ < 1 then some"
+  },
+  {
+   "name": "P8 redPt big points kept",
+   "old": "some (Risch.JacK.rd ξ, Risch.JacK.rd η) else none\n  | none => none",
+   "new": "some (Risch.JacK.rd ξ, Risch.JacK.rd η) else some (0, 0)\n  | none => none"
+  },
+  {
+   "name": "P9 redPoly degree shifted",
+   "old": "  P.sum fun i a => C (Risch.JacK.rd (algebraMap ℚ 𝕂 a)) * X ^ i",
+   "new": "  P.sum fun i a => C (Risch.JacK.rd (algebraMap ℚ 𝕂 a)) * X ^ (i + 1)"
+  },
+  {
+   "name": "P10 onCurveK without the power",
+   "old": "  | some (ξ, η) => η ^ n = F.eval ξ",
+   "new": "  | some (ξ, η) => η = F.eval ξ"
+  },
+  {
+   "name": "P11 brK without Y(0) = η",
+   "old": "  if h : ∃ Y : PowerSeries K, Y ^ n = shiftK F ξ ∧ PowerSeries.constantCoeff Y = η then h.choose else 0",
+   "new": "  if h : ∃ Y : PowerSeries K, Y ^ n = shiftK F ξ then h.choose else 0"
+  }
+ ],
+ "prop_survivors": {}
+}
