@@ -50,8 +50,8 @@
   },
   {
    "name": "P9 redPoly degree shifted",
-   "old": "  P.sum fun i a => C (Risch.JacK.rd (algebraMap ℚ 𝕂 a)) * X ^ i",
-   "new": "  P.sum fun i a => C (Risch.JacK.rd (algebraMap ℚ 𝕂 a)) * X ^ (i + 1)"
+   "old": "Risch.JacK.redP (toKK P)",
+   "new": "Risch.JacK.redP (toKK (P * X))"
   },
   {
    "name": "P10 onCurveK without the power",
@@ -62,7 +62,69 @@
    "name": "P11 brK without Y(0) = η",
    "old": "  if h : ∃ Y : PowerSeries K, Y ^ n = shiftK F ξ ∧ PowerSeries.constantCoeff Y = η then h.choose else 0",
    "new": "  if h : ∃ Y : PowerSeries K, Y ^ n = shiftK F ξ then h.choose else 0"
+  },
+  {
+   "name": "X1 ordK branch on the other sheet (−η)",
+   "old": "brK n F ξ η ^ (k : ℕ)).order",
+   "new": "brK n F ξ (-η) ^ (k : ℕ)).order"
+  },
+  {
+   "name": "X2 ordK branch centred at 0",
+   "old": "brK n F ξ η ^ (k : ℕ)).order",
+   "new": "brK n F 0 η ^ (k : ℕ)).order"
+  },
+  {
+   "name": "X3 ordK branch powers dropped",
+   "old": "brK n F ξ η ^ (k : ℕ)).order",
+   "new": "brK n F ξ η ^ (0 : ℕ)).order"
+  },
+  {
+   "name": "X4 redPoly doubles coefficients",
+   "old": "Risch.JacK.redP (toKK P)",
+   "new": "Risch.JacK.redP (toKK (2 * P))"
+  },
+  {
+   "name": "D1 pCont valuation negated",
+   "old": "((padicValRat p ((b ki.1).coeff ki.2) : ℤ) : WithTop ℤ)",
+   "new": "((-padicValRat p ((b ki.1).coeff ki.2) : ℤ) : WithTop ℤ)"
+  },
+  {
+   "name": "D2 primB scale sign",
+   "old": "Polynomial.C ((p : ℚ) ^ (-pCont p b)) * b k",
+   "new": "Polynomial.C ((p : ℚ) ^ (pCont p b)) * b k"
+  },
+  {
+   "name": "D3 redFn denominator ignores q",
+   "old": "(primB p (fun _ : Fin 1 => q) 0))",
+   "new": "(primB p (fun _ : Fin 1 => 1) 0))"
+  },
+  {
+   "name": "D4 ptsRed weight 2",
+   "old": "Finsupp.single (redPt P) 1 else 0",
+   "new": "Finsupp.single (redPt P) 2 else 0"
+  },
+  {
+   "name": "D5 redDiv drops the multiplicity",
+   "old": "D.sum fun v m => m • ptsRed (p := p) C f v",
+   "new": "D.sum fun v m => ptsRed (p := p) C f v"
+  },
+  {
+   "name": "D6 degK counts points",
+   "old": "def degK {K : Type*} (D : PtK K →₀ ℤ) : ℤ := D.sum fun _ m => m",
+   "new": "def degK {K : Type*} (D : PtK K →₀ ℤ) : ℤ := D.sum fun _ m => 1"
+  },
+  {
+   "name": "D7 OverPl no point at infinity",
+   "old": "  | .inr _, none => True",
+   "new": "  | .inr _, none => False"
+  },
+  {
+   "name": "D8 OverPl without the vanishing condition",
+   "old": "onCurveK C.n (toKK (p := p) (CompPoly.CPolynomial.toPoly f)) (some (ξ, η)) ∧\n      ∀ (z : FF C) (b : Fin C.n → Polynomial ℚ), InR C z b → Place.val C (.inl v) z < 1 →\n        (∑ k : Fin C.n, (toKK (p := p) (b k)).eval ξ * η ^ (k : ℕ)) = 0",
+   "new": "onCurveK C.n (toKK (p := p) (CompPoly.CPolynomial.toPoly f)) (some (ξ, η))"
   }
  ],
- "prop_survivors": {}
+ "prop_survivors": {
+  "D8": "No proved lemma pins which affine points lie over a finite place: that needs C's place theory over 𝕂 (C2a's work). It is pinned only by the sorry'd statements D-S2 (ordK_bridge: with every on-curve point over every finite place, ordK at a point off v would have to equal ord_v) and D-S3b (overPl_card: the count would be infinite, not deg μ). Recorded as a known gap; the build's first C2a lemma (points over a witnessed place) closes it."
+ }
 }

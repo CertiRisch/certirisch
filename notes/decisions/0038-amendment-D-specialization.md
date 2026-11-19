@@ -1,15 +1,16 @@
 # ADR 0038 amendment D: G5c's second milestone (C2, specialization of principal divisors)
 
-**Status:** draft v1 (2026-11-18), under review; the lead's answers to its open questions are
-recorded (§Open questions), and the one definition change they imply (`ordK` at `∞`) waits for v2. Nothing is built. The new definitions
-(D-D1, D-D2) and statements (D-S1, D-S2) need sign-off before any build (ADR 0038 T1).
+**Status:** draft v2 (2026-11-18), for a targeted re-review. Draft v1 (`809eae29`) was reviewed
+(`notes/reviews/2026-11-18-adr38D.md`). **Signed off as drafted (the lead, 2026-11-18): D-D1, D-D2 and
+D-S1.** v2 changes `redPoly`'s body only (L-2, at the lead's request), restates D-S2 (H-1), and adds
+D-D3 and D-S3 (M-1); these need sign-off. Nothing is built (ADR 0038 T1).
 
 **Branch:** `adr38-amendD` (`~/scratch/wt-adr38d`). **Scratch:** `~/scratch/adr38d/` (`Draft.lean`,
 `Tests.lean`, `mutants.json`, logs). **Inputs:** the spike `~/scratch/g5c-scope/SPIKE-C2.md`, the
 probe `PROBE-C2.md` and the re-projection `REPROJECT-M2.md` (2026-11-18).
-**Draft environment:** the draft imports `Risch.G5.PrinComplete` (milestone 1, branch `g5c-m1`, at
-its merge gate when this was written) and `Risch.JacK.NewtonPoly`; it is compiled in
-`~/scratch/wt-g5c`.
+**Draft environment:** the draft imports `Risch.G5.PrinComplete` (milestone 1, on `main` since
+`b3ac0c1`) and `Risch.JacK.RedPoly`; it is compiled in `~/scratch/wt-g5c` (`00d52ef8`, no `Risch/`
+difference from `main`'s milestone 1). The branch has `main` merged in (`4607ac8f`).
 
 ## The lead's decisions (2026-11-18), verbatim
 
@@ -33,167 +34,247 @@ On draft v1's open questions (2026-11-18):
 > record the weaker form (p ∤ n, p-integrality) as an unverified
 > conjecture, not a statement. Record these; the review is starting.
 
+On the review (2026-11-18):
+
+> ADR 0038 amendment D review: copy ~/scratch/review-adr38D/REPORT.md
+> verbatim into notes/reviews/ with the provenance check. D-D1, D-D2
+> and D-S1 are signed off as drafted. Then v2:
+> - H-1: restate D-S2 in the reversed direction (option b): for each
+>   place v, its 𝕂-points, at each of which ordK = ord_v, with every
+>   point of nonzero ordK over exactly one place; add the lemma that
+>   ordK = 0 at transcendental points; a failure-site row.
+> - M-1: add D-D3 redDiv (on divisors of C or wdivFun data) and ā (the
+>   class of z̄′/q̄′), and state D-S3: red additive; the point count over
+>   a place (deg μ_v); deg red = deg; red(A) = Ā for p-integral A; the
+>   divisor form red(div a) = div(ā). Restore C2-T6 to the spike's list.
+>   Estimate +300–700 raw.
+> - M-2: correct the control row and Open question 3 (D-S1 keeps
+>   goodRed5; the exact weaker hypothesis would be yⁿ − f̄ irreducible
+>   over k(x)); the reviewer's counterexample as a permanent control.
+> - M-3: reclassify C2b as a port, merged into C2c at r = 1; list
+>   exists_branch_gen's yⁿ generalization.
+> - L-1: RevD.lean's guards (branch and redPoly by value) and a sanity
+>   lemma on C̄ itself; X1–X4 in the spec. L-2: redPoly := redP ∘ toKK.
+>   L-3: the three failure-site rows, with A's p-integrality as the
+>   consumer's (C5's) obligation.
+> Re-run the checklist (--strict-listings); push; stop for a targeted
+> re-review.
+
 Earlier (on the re-projection): "Use your calibration (0.65× for reuse/composition rows, 0.9× for new
 infrastructure, ×2 planning for assembly). Include the stop triggers you propose."
 
 ## Summary
 
 - **What C4 consumes** (the spike, §1): a linear equivalence on the reduced curve `C̄`. If
-  `m·D = X + (a)` over `ℚ`, then `m·D̄ = X̄ + (ā)` on `C̄`. So `X̄ ∼ m·D̄ ∼ 0`, and with C4's
-  `ℓ(dĀ) = 1` this gives `Ē = dĀ`. This amendment states that specialization **pointwise, as an
-  order identity**.
-- **One recipe for orders, used twice (D-D1).** On `yⁿ = F` over any field `K`, an element
+  `m·D = X + (a)` over `ℚ`, then `m·D̄ = X̄ + (ā)` on `C̄`, with `red` additive and degree-preserving and
+  `red(A) = Ā`. So `X̄ ∼ m·D̄ ∼ 0`, and with C4's `ℓ(dĀ) = 1` this gives `Ē = dĀ`.
+- **One recipe for orders, used twice (D-D1, signed off).** On `yⁿ = F` over any field `K`, an element
   `Σ bₖ(x) yᵏ` gets an order at each point:
   - at an affine point with `η ≠ 0`: the `t`-order of `Σ bₖ(ξ + t) Yᵏ` on the branch `Y`;
   - at a branch point `(ξ, 0)`: the order at `ξ` of the **norm** (one totally ramified place above it);
-  - at `∞`: `−deg` of the norm (one place, since `gcd(n, deg F) = 1`).
+  - at `∞`: `−deg` of the norm (one place, since `gcd(n, deg F) = 1`, a hypothesis of every statement).
 
   The recipe is used over `k = 𝓀[ℚ̄_p]` (algebraically closed) for `C̄`, and over `𝕂 = ℚ̄_p` for `C`'s
-  points (D-D2). The norms make branch points and `∞` need no local analysis (the K6 route).
-- **"The reduced curve over `F̄_p` with its points, orders and divisors"** is `PtK k` with `onCurveK`
-  and `ordK` over `k`. **"Reduction of divisors"** is `redPt` (points) with the finite sum in D-S1.
-  **"`ā`"** is `redPoly` applied to the coordinates of a `p`-integral, primitive element.
-  - No `Divisor C̄` type is introduced. A divisor on `C̄` is read through `ordK` at points, and the
-    reduction of a divisor of `C` is the sum over the `ℚ̄_p`-points reducing to a point.
-  - Fractions `a = z/q` are handled downstream, by subtracting the identity for `q` (a polynomial in
-    `x`) from the one for `z`.
-- **D-S1 (C2):** at a good prime, the order of `b̄` at a point `P̄` of `C̄` is the sum of `b`'s orders
-  at the points of `C` over `ℚ̄_p` that reduce to `P̄`.
-- **D-S2 (the bridge, new against the spike):** the recipe's order at a point of `C` over `ℚ̄_p` is the
-  order at a place of `C`. C4/C5 read divisors through `wdivFun` on places, so this is needed. The
-  spike's estimate missed it (500–1,100 raw, mostly reuse).
-- **The proof route (the spike, §2):**
+  points (D-D2, signed off; v2 changes `redPoly`'s body to K6's `redP ∘ toKK`, review L-2).
+- **D-S1 (C2, signed off):** at a good prime, the order of `b̄` at a point `P̄` of `C̄` is the sum of
+  `b`'s orders at the points of `C` over `ℚ̄_p` that reduce to `P̄`.
+- **D-D3 (v2, review M-1): the reduction of divisors and `ā`.**
+  - `OverPl C f v P`: the `𝕂`-points over a place `v` (finite: the on-curve points where every element
+    of `v ∩ R` vanishes; infinite: `∞`). A transcendental point lies over no place.
+  - `redDiv C f D`: `Σ_v D(v)·Σ_{P over v} [redPt P]`, a finitely supported function on `C̄`'s points
+    (`ptsRed`), with `degK` its degree.
+  - `ā = redFn b q`: for `a·q = Σ bₖ yᵏ`, the reduced `p`-primitive numerator coordinates and
+    denominator (`pCont`, `primB`). Its divisor is `ordK(num) − ordK(den)`; D-S3e holds for every
+    presentation, so the divisor is well defined.
+- **D-S2 (v2, restated from the place's side; review H-1):** at a `𝕂`-point over `v`, `ordK = ord_v`
+  (`ordK_bridge`); a point where some nonzero element has nonzero order lies over exactly one place
+  (`overPl_unique`); at a transcendental point every order is `0` (`ordK_transc`).
+- **D-S3 (v2, review M-1): what C4 consumes.** `red` additive (`redDiv_add`, proved); `deg μ` points
+  over a witnessed finite place (`overPl_card`); `deg red = deg` on `wdivFun` data (`redDiv_deg`;
+  `degK_redDiv` proved: `deg red D = Σ D(v)·#points over v`); `red(A) = Ā` for `p`-integral `x_A`
+  (`redDiv_single`); the divisor form `red(div a) = div(ā)` (`red_principal`).
+- **The proof route (the spike, §2; the review confirmed it, brief item 1):**
   - D-S1 by a **one-sided bound** `ord_{P̄}(b̄) ≥ Σ_{P ↦ P̄} ord_P(b)` at every point of `C̄`, plus
-    equal total degrees (both sides sum to `0`).
-  - The bound at ordinary points is G5a's divisibility direction (`div_on_sheet0`). At points of
-    degree `> 1` over `F_p` it is the same on K6's unramified `𝒪_r`. At branch points and `∞` the
-    identity is exact through norms.
+    equal total degrees (both sides sum to `0`; over `k` because the reduced ring is a domain, which
+    `goodRed5` gives: review M-2).
+  - The bound at non-branch points is G5a's divisibility direction, ported to K6's unramified `𝒪_r`
+    for every residue degree `r` (`r = 1` included: review M-3). At branch points and `∞` the identity
+    is exact through norms.
+  - D-S3e from D-S1 (for the numerator and the denominator) and D-S2 (points to places).
 - **Evidence:**
-  - The definitions are not computable (`ℚ̄_p`), so the evidence is **eleven sanity lemmas proved in
-    the draft**: `ordK` of `x − ξ`, of `1`, of `x` and `y` at `∞`, of `y` at a branch point; the norm of
-    `x` and `y`; `redPt` of an integral and a non-integral point; `redPoly X`; the branch's spec; a
-    point on a curve.
-  - The shared harness's proofs-on mode catches **11 of 11 mutants**, exit 0, with
+  - The definitions are not computable (`ℚ̄_p`), so the evidence is proved lemmas: **21 in the draft**
+    (v1's twelve; v2's `redPoly_map_int`, `ordK_red_e31_branch` on `C̄`, `redFn_p`, `degK_ptsRed`,
+    `degK_redDiv`, `overPl_card_inf`, `not_overPl_off`, `degK_single`; and D-S3a `redDiv_add`) and
+    **the review's eight guards** in the tests (the branch by value on both sheets, `redPoly` on `2`,
+    the M-2 counterexample, the H-1 non-root lemma).
+  - The shared harness's proofs-on mode: **23 mutants, 22 caught, 1 listed survivor (D8), exit 0**, with
     `--strict-listings`.
-- **Estimate (milestone 2, calibrated): 3,200–7,200 raw, 3,700–8,300 planning.** The spike's
-  3,200–7,200 planning, plus the bridge D-S2.
+- **Estimate (milestone 2, calibrated): 3,500–7,800 raw, 4,000–8,900 planning** (v1: 3,200–7,200 and
+  3,700–8,300; v2 adds C2g for D-D3/D-S3 and re-rates C2b as a port).
 
 ## Definitions for sign-off (`~/scratch/adr38d/Draft.lean`, Appendix A)
 
-| # | names | content | why sign-off |
+| # | names | content | status |
 |---|---|---|---|
-| D-D1 | `PtK`, `onCurveK` | points of `yⁿ = F` over a field: `some (ξ, η)` affine, `none` the point at infinity; the curve equation | the statements quantify over them |
-| D-D1 | `shiftK`, `brK` | `F(ξ + t)`; the branch `Y` (`Yⁿ = F(ξ + t)`, `Y(0) = η`; chosen, unique when `η ≠ 0` and `n ≠ 0` in `K`) | the order recipe |
-| D-D1 | `mulMatK`, `nrmK` | multiplication by `Σ bₖ yᵏ` on `1, y, …, y^{n−1}` (`yⁿ = F`), and its determinant, the norm | the order recipe at branch points and `∞` |
-| D-D1 | `ofENat`, `ordK` | the order of `Σ bₖ yᵏ` at a point: the branch order (`η ≠ 0`), the norm's order at `ξ` (`η = 0`), `−deg` of the norm at `∞`; `⊤` for `0` | D-S1, D-S2 |
-| D-D2 | `toKK`, `redPoly` | `ℚ[x] → ℚ̄_p[x]`; reduction of a `p`-integral polynomial to `k[x]` (`k = 𝓀[ℚ̄_p]`; K6's `rd` coefficientwise) | D-S1 (`f̄`, `b̄`) |
-| D-D2 | `redPt` | reduction of a point over `ℚ̄_p`: integral `x` gives `(x̄, ȳ)`, otherwise `∞` | D-S1 |
+| D-D1 | `PtK`, `onCurveK` | points of `yⁿ = F` over a field: `some (ξ, η)` affine, `none` the point at infinity; the curve equation | signed off (2026-11-18) |
+| D-D1 | `shiftK`, `brK` | `F(ξ + t)`; the branch `Y` (`Yⁿ = F(ξ + t)`, `Y(0) = η`; chosen, unique when `η ≠ 0` and `n ≠ 0` in `K`) | signed off |
+| D-D1 | `mulMatK`, `nrmK` | multiplication by `Σ bₖ yᵏ` on `1, y, …, y^{n−1}` (`yⁿ = F`), and its determinant, the norm | signed off |
+| D-D1 | `ofENat`, `ordK` | the order of `Σ bₖ yᵏ` at a point: the branch order (`η ≠ 0`), the norm's order at `ξ` (`η = 0`), `−deg` of the norm at `∞`; `⊤` for `0` | signed off |
+| D-D2 | `toKK`, `redPoly` | `ℚ[x] → ℚ̄_p[x]`; reduction of a `p`-integral polynomial to `k[x]`: **v2 body `Risch.JacK.redP (toKK P)`** (K6's `redP`, `rd` coefficientwise, `0` off `𝒪[𝕂]`; review L-2) | signed off; the body change at the lead's request (re-review) |
+| D-D2 | `redPt` | reduction of a point over `ℚ̄_p`: integral `x` gives `(x̄, ȳ)`, otherwise `∞` | signed off |
+| D-D3 | `OverPl` | the `𝕂`-points over a place: finite `v`: on-curve affine points at which every `Σ bₖ yᵏ ∈ R` with `val_v < 1` vanishes; infinite `v`: `∞` | **new (v2)** |
+| D-D3 | `ptsRed`, `redDiv`, `degK` | the reduction of one place (`Σ_{P over v} [redPt P]`, `0` if infinitely many points, which D-S3b excludes); of a divisor (`Σ D(v)·ptsRed v`); the degree of a divisor on points | **new (v2)** |
+| D-D3 | `pCont`, `primB`, `redFn` | the `p`-adic content of `b` (least `v_p` of a nonzero coefficient; `0` for `b = 0`); `p^{−content}·b`; `ā = (redPoly ∘ primB b, redPoly (primB q))` | **new (v2)** |
 
 **Meaning of "the reduced curve over `F̄_p`":** `C̄` is `yⁿ = f̄` over `k`, with `f̄ = redPoly f`. Its
-points are `PtK k` with `onCurveK n f̄`, and its orders are `ordK n f̄` (on `p`-integral elements of the
-coordinate ring, reduced coefficientwise). This is D-D1 instantiated, so no separate definitions.
+points are `PtK k` with `onCurveK n f̄`, its orders are `ordK n f̄`, and its divisors are finitely
+supported `PtK k →₀ ℤ` (`redDiv`'s target, `degK`). This is D-D1 instantiated plus D-D3.
 
 ## Statements for sign-off (Appendix A)
 
-| # | name | statement (informal) | piece |
+| # | name | statement (informal) | status |
 |---|---|---|---|
-| D-S1 | `specialization` | `goodRed5 p n f gw`, `gcd(n, deg f) = 1`, `b` with `p`-integral coefficients and some `p`-unit coefficient, `P̄` on `C̄`: `ordK n f̄ b̄ P̄ = ∑ᶠ_{P on C over ℚ̄_p, redPt P = P̄} ordK n f b P` | C2 |
-| D-S2 | `ordK_bridge` | `f` squarefree (Bézout pair), `gcd(n, deg f) = 1`, `P` on `C` over `ℚ̄_p`: there is a place `v` of `C` with `ordK n f b P = −log val_v(z)` for every nonzero `z = Σ bₖ yᵏ` (`InR C z b`) | C2 (the bridge) |
+| D-S1 | `specialization` | `goodRed5 p n f gw`, `gcd(n, deg f) = 1`, `b` with `p`-integral coefficients and some `p`-unit coefficient, `P̄` on `C̄`: `ordK n f̄ b̄ P̄ = ∑ᶠ_{P on C over ℚ̄_p, redPt P = P̄} ordK n f b P` | signed off (2026-11-18) |
+| D-S2 | `ordK_bridge` | Bézout pair, `gcd = 1`, `OverPl C f v P`, `InR C z b`, `z ≠ 0`: `ordK n f b P = −log val_v(z)` | **restated (v2, H-1 option (b))** |
+| D-S2 | `overPl_unique` | Bézout, `gcd = 1`, `P` on `C`, `b ≠ 0`, `ordK n f b P ≠ 0`: `∃! v, OverPl C f v P` | **new (v2)** |
+| D-S2 | `ordK_transc` | `P = (ξ, η)` on `C`, `ξ` transcendental over `ℚ`, `b ≠ 0`: `ordK n f b P = 0` | **new (v2)** |
+| D-S3a | `redDiv_add` | `redDiv (D + E) = redDiv D + redDiv E` | **new (v2), proved** |
+| D-S3b | `overPl_card` | Bézout, `checkSupp`, `w` a listed finite witness, `PlaceIs C w v`: the points over `v` are finite and `deg w.μ` in number | **new (v2)** |
+| D-S3c | `redDiv_deg` | Bézout, `gcd = 1`, `checkSupp`, `checkMults`, `D = wdivFun C s m`: `degK (redDiv D) = degE s m + Σ_{listed at ∞} mult·deg μ` | **new (v2)** |
+| D-S3d | `redDiv_single` | Bézout, `OverPl C f A (x_A, y_A)` with `x_A, y_A ∈ ℚ`, `x_A` `p`-integral: `redDiv [A] = [(x̄_A, ȳ_A)]` | **new (v2)** |
+| D-S3e | `red_principal` | `goodRed5`, `gcd = 1`, `PrincipalRel C D E a` (`D = E + (a)`), `a·q = Σ bₖ yᵏ`, `q ≠ 0`, `P̄` on `C̄`: `ordK(z̄′)(P̄) = ordK(q̄′)(P̄) + (redDiv D − redDiv E)(P̄)` with `(z̄′, q̄′) = redFn b q` | **new (v2)** |
 
-**Sanity lemmas (proved in the draft; the definitions' evidence):** `ordK_x_sub` (`x − ξ` at an
-affine non-branch point: `1`), `ordK_one_aff` (`1`: `0`), `nrmK_y3`, `nrmK_x3` (norms of `y`, `x` on
-`y³ = F`: `F`, `x³`), `ordK_x_inf3` (`x` at `∞`: `−3`), `ordK_y_inf3` (`y` at `∞`: `−deg F`),
-`ordK_y_branch3` (`y` at a simple root of `F`: `1`), `onCurveK_e31` (`(2, 3)` on `y² = x³ + 1`),
-`brK_spec`, `redPt_int`, `redPt_big`, `redPoly_X`.
+**Proved lemmas (the definitions' evidence).**
+- v1 (D-D1/D-D2): `ordK_x_sub`, `ordK_one_aff`, `nrmK_y3`, `nrmK_x3`, `ordK_x_inf3`, `ordK_y_inf3`,
+  `ordK_y_branch3`, `onCurveK_e31`, `brK_spec`, `redPt_int`, `redPt_big`, `redPoly_X` (re-proved from
+  `redPoly_map_int` for L-2's body).
+- v2: `redPoly_map_int` (`redPoly` of an integer polynomial is its cast: every coefficient, review
+  L-1); `ordK_red_e31_branch` (**on `C̄`**: on the reduction of `y² = x³ + 1`, `x + 1` has order `2` at
+  `(−1, 0)` in every characteristic); `redFn_p` (`ā` for `a = p/x` is `(1, x)`: `pCont`'s value,
+  `primB`'s sign, the denominator's input); `degK_ptsRed`, `degK_redDiv` (the degree of a reduction is
+  the weighted point count); `overPl_card_inf` (one point over an infinite place); `not_overPl_off`;
+  `degK_single`; `redDiv_add` (D-S3a).
+- Tests (the review's `RevD.lean`, permanent; Appendix B): `rev_sq_unique`, `rev_brK_two`,
+  `rev_ordK_y_sub_sheet` and `rev_ordK_y_sub_other` (`y − 1` on `y² = x²`: order `1` at `(1, 1)`, `0` at
+  `(1, −1)`), `rev_ordK_reducible` and `rev_nrmK_reducible` (M-2's control), `rev_ordK_poly_nonroot`
+  (H-1), `rev_redPoly_two`.
 
 **Proof sketches** (*our reading*).
-- **D-S1.**
-  - **(i) One-sided bound at every point of `C̄`.**
-    - At an affine non-branch `P̄ = (ξ̄, η̄)`: lift `ξ̄` to a centre `c` over an unramified `𝒪_r` (K6's
-      `UnramLift`, generalized to `yⁿ`), and take the branch `Y` over `𝒪_r` (`η̄ ≠ 0`, `n` a unit; the
-      roots of unity are in `ℤ_p` since `p ≡ 1 (mod n)`).
-    - Then `Σ bₖ(c + t) Yᵏ` has integral coefficients, and its zeros in the disc divide it over `𝒪_r`
-      (G5a's `div_on_sheet0` path, ported to K6's `IntSub` API).
-    - So the reduction's order is at least the number of zeros on that branch, which is
-      `Σ_{P ↦ P̄} ord_P(b)` through D-S2's per-point orders.
-    - For `r = 1` (`F_p`-rational `ξ̄`) this is G5a's path over `ℤ_p` directly (C2b).
-  - **(ii) Branch points `(ξ̄, 0)`, exactly.**
-    - `ordK` is the order at `ξ̄` of `N(b̄) = red(N(b))`, since the determinant commutes with reduction.
-    - That order is the number of roots of `N(b)` in the disc around `ξ̄` (Weierstrass preparation; K6's
-      `UnramOrd`/`NewtonPoly` style), with `N(b)` primitive because `N(b̄) ≠ 0`.
-    - Per `x`-value `r`, `Σ_{P over r} ordK P b = ord_r N(b)`: the sheets at a non-branch `r`, and the
-      definition at a branch `r`.
-  - **(iii) `∞`, exactly.** `−deg N(b̄)` against the roots of `N(b)` outside the closed disc (Newton
-    polygon, K6's `NewtonPoly`), plus `C`'s own `∞`.
-  - **(iv) Degree.** Both sides of D-S1 summed over all `P̄` are `0`: a nonzero element of the
-    coordinate ring has degree-0 divisor, over `k` and over `𝕂`. So the inequalities in (i) are
-    equalities.
+- **D-S1** (signed off; unchanged).
+  - **(i) One-sided bound at every non-branch affine point of `C̄`.** Lift `ξ̄` to a centre `c` over an
+    unramified `𝒪_r` (`r ≥ 1`; `r = 1` is `ℤ_p`) by K6's `UnramLift`, generalized to `yⁿ`, and take the
+    branch `Y` over `𝒪_r` (`η̄ ≠ 0`, `n` a unit) by `UnramDisc.exists_branch_gen`, generalized from `Y²`
+    to `Yⁿ` (Hensel with `n·ηⁿ⁻¹` a unit). `Σ bₖ(c + t) Yᵏ` has integral coefficients; its zeros in the
+    disc divide it over `𝒪_r` (G5a's divisibility path, ported to K6's `IntSub` API). A point
+    `(c + t₀, Y(t₀))` of the disc is re-centred by G5a's `evQ` device (Weierstrass division and
+    evaluation modulo `(s − β)ᵏ`): `ordK` there is the vanishing order at `t₀`. So the reduction's order
+    is at least the number of zeros on the branch.
+  - **(ii) Branch points `(ξ̄, 0)`, exactly**, through `N(b̄) = red(N(b))` (the determinant commutes
+    with reduction; `rd_add`, `rd_mul` on integral entries) and the roots of `N(b)` in the disc.
+  - **(iii) `∞`, exactly**: `−deg N(b̄)` against the roots of `N(b)` outside the closed disc
+    (`newton_poly`).
+  - **(iv) Degree.** Both sides of D-S1 summed over all `P̄` are `0`: over `𝕂` for any nonzero `b`
+    (transcendental points contribute `0`, `ordK_transc`), over `k` because `b̄ ≠ 0` and the reduced
+    ring is a domain (`goodRed5`: `lc f` a unit and `gcd = 1`, review M-2). So (i) is an equality.
 - **D-S2.**
-  - For an affine `P = (ξ, η)`, `v` is the kernel of evaluation `OC C → 𝕂` at `P`. `OC C` is
-    `ℚ[x][y]/(yⁿ − f)` (P3a, `inR_of_regular`).
-  - At `η ≠ 0` the place is unramified (`Unram.lean`'s `e_eq_one`), and the order is the branch order
-    (P3b's argument over `𝕂` instead of `ℚ_p`).
-  - At `η = 0` and at `∞`: one place over `π` (`ξ`'s minimal polynomial) or over `∞`, with `f = 1`, so
-    the order is `ord_π N(z)` (P3d's norm).
+  - `ordK_bridge`: for a finite `v` and `P` over `v`, evaluation at `P` is a ring map `R → 𝕂` (`R =
+    OC C` under Bézout, P3a's `inR_of_regular`) whose kernel is `v ∩ R` (`OverPl`, and `v` maximal).
+    At `η ≠ 0` the place is unramified over `π` and the order is the branch order (P3b's argument over
+    `𝕂`); at `η = 0` one place lies over `π`, totally ramified, and the order is the norm's (P3d). For
+    the infinite place, one place at `∞` (`gcd = 1`) and `−deg N`.
+  - `overPl_unique`: a point with some nonzero order is algebraic (`ordK_transc`'s contrapositive at
+    affine points), so its evaluation kernel on `R` is a nonzero prime, hence maximal (dimension 1), a
+    unique finite place; `∞` has one infinite place (`gcd = 1`).
+  - `ordK_transc`: `η ≠ 0` (`f(ξ) ≠ 0`); the constant term of the branch sum is `Σ bₖ(ξ)ηᵏ`, and the
+    product over the `n` sheets of these is `N(b)(ξ) ≠ 0` (`N(b) ≠ 0` in `ℚ[x]` since `yⁿ − f` is
+    irreducible, and `ξ` is transcendental).
+- **D-S3.**
+  - `redDiv_add`: `Finsupp.sum_add_index'` (proved).
+  - `overPl_card`: the points over `v` are the `ℚ`-embeddings `κ(v) → 𝕂`, and `κ(v) ≅ ℚ[θ]/(μ)` by the
+    witness (ADR 0029's `PlaceIs`: `μ`'s roots ↔ the place's points), so there are `deg μ` of them.
+  - `redDiv_deg`: `degK_redDiv` (proved) with `overPl_card` at the listed finite places, `overPl_card_inf`
+    and `deg μ = 1` at the one infinite place (`gcd = 1`), and `wdivFun`'s zero at unlisted places.
+  - `redDiv_single`: `A` lies over a `ℚ`-point, so `κ(A) = ℚ` and `(x_A, y_A)` is its only point;
+    `redPt_int` (`x_A` `p`-integral).
+  - `red_principal`: D-S1 for `primB b` and for `primB q` (both `p`-integral and primitive), D-S2 to
+    turn each sum over points into a sum over places, and `PrincipalRel` (`ord_v a = D(v) − E(v)`).
 
 ## Reuse
 
 | from | what | used for |
 |---|---|---|
-| ADR 0027 K6 | `Unram.lean` (436: `𝒪_r = ℤ_p[θ]`, max norm, Weierstrass preparation), `UnramEv` (212), `UnramDisc` (75): generic over any integral complete local `S ⊂ ℚ̄_p` | C2c, as is |
-| ADR 0027 K6 | `UnramLift` (190: lifting points of `C̄` to unramified centres; `n = 2`) | C2c, generalized to `yⁿ` |
-| ADR 0027 K6 | `NewtonPoly` (`rd`, Newton polygon), `ResAlgClosed` (`k` algebraically closed), F1's norm route for Weierstrass points | D-D2, C2d/e |
-| ADR 0038 G5a | the divisibility path: `Branch`, `Sheets`, `SheetInt`, `PSInt`, `DistProd`, `DivSheet`'s factorization half (about 1,100 lines over `ℤ_p`) | C2b as is; C2c ported to `S` |
-| ADR 0038 G5a | P3a (`inR_of_regular`), P3b (`order_on_branch`), P3d (`norm_of_wdiv`), `Unram.e_eq_one` | D-S2 |
-| not needed | K6's `UnramOrd`/`UnramPair` (exact counts for `A + B·y`) | the one-sided route makes counts unnecessary away from branch points and `∞` |
+| ADR 0027 K6 | `Unram.lean` (436: `𝒪_r = ℤ_p[θ]`, max norm, Weierstrass preparation `Gen.exists_factorization`), `UnramEv` (212: `evAtS`, `roots_dist_part_gen`), `UnramOrd`'s `order_map_rdS`: generic over any `IntSub S` | C2bc, as is |
+| ADR 0027 K6 | `UnramDisc` (75): **`exists_branch_gen` is `Y² = F` (`2η` a unit)**; generalized to `Yⁿ` (Hensel with `n·ηⁿ⁻¹` a unit; review M-3) | C2bc, generalized |
+| ADR 0027 K6 | `UnramLift` (190: lifting points of `C̄` to unramified centres; `Y²` with `hp2`) | C2bc, generalized to `yⁿ` |
+| ADR 0027 K6 | `NewtonPoly` (`rd`, `newton_poly`), `RedPoly` (`redP`, `rd_eval`; D-D2's `redPoly` body), `ResAlgClosed` (`k` algebraically closed), F1's norm route for Weierstrass points | D-D2, C2d/e |
+| ADR 0038 G5a | the divisibility path: `Branch`, `Sheets`, `SheetInt`, `PSInt`, `DistProd`, `DivSheet`'s factorization half, `EvQ` (the re-centring step), about 1,100 lines over `ℤ_p`/`ℚ_[p]` | C2bc: **ported** to `S`, at every `r` including `r = 1` (review M-3: `div_on_sheet0` needs a rational centre, a witnessed `ℚ`-place and `inDisc`, which D-S1's bound does not have) |
+| ADR 0038 G5a | P3a (`inR_of_regular`), P3b (`order_on_branch`), P3d (`norm_of_wdiv`), `Unram.e_eq_one` | D-S2, as arguments over `𝕂` |
+| ADR 0029 | `PlaceIs`, `checkSupp`, `wdivFun`, `degE` (G5) | D-S3b, D-S3c |
+| not needed | K6's `UnramOrd`'s counts and `UnramPair` (exact counts for `A + B·y`) | the one-sided route makes counts unnecessary away from branch points and `∞` |
 
 ## Statement-level controls
 
-All argued: the definitions are not computable, so no `#guard` instance exists.
-
 | statement | hypothesis | control (the statement without it is false) |
 |---|---|---|
-| D-S1 | `goodRed5` | **only part of it is used by D-S1.** `p ∤ n` (from `p ≡ 1 (mod n)`) makes the branch over `k` exist and be unique. `p`-integral `f` makes `f̄` meaningful (`rd` reads non-integral coefficients as `0`). **`f̄` squarefree and `lc f` a unit are not needed by D-S1 as an order identity.** The norm recipe sums the places above an `x`-value on both sides. Hand check: `y² = x³ + 1` at `p = 3` (`f̄ = (x + 1)³`): `x + 1` gives `2` on both sides, and `y` gives `3` on both sides. They are needed downstream: C4's `ℓ(dĀ) = 1` and the genus on a smooth `C̄`. Kept as the call-site hypothesis (checklist item 2: more general than its use) |
-| D-S1 | `gcd(n, deg f) = 1` | likewise not needed by D-S1 as an identity (`−deg N` sums the places at `∞` on both sides); needed by D-S2 (one place at `∞`) and downstream. Kept as the call-site hypothesis |
-| D-S2 | `gcd(n, deg f) = 1` | `y² = x⁴ + 1` has two places at `∞`; `ordK` at `∞` (`−deg N`) is their sum, not one place's order (`z = y − x²` vanishes at one of them only). Argued |
+| D-S1 | `goodRed5` | **needed (v2, review M-2; the v1 row was wrong).** `y² = p·x³ + 1` (`f` squarefree, `gcd(2, 3) = 1`, `p`-integral, `lc f = p` not a unit) reduces to `y² = 1`, which is reducible; the primitive `b = y − 1` has `ordK = ⊤` at `(ξ̄, 1)` on `C̄` (**machine-checked, `rev_ordK_reducible`; its norm is `0`, `rev_nrmK_reducible`**), while the right side is finite (only `(0, 1)` contributes, order `3`). Without `gcd`, squarefreeness is needed (`y² = x² + p`: `y − x` reduces to a zero divisor). With `lc f` a unit and `gcd = 1`, squarefreeness is not needed. The exact weaker hypothesis would be `yⁿ − f̄` irreducible over `k(x)` (the reduced ring a domain), plus `p ∤ n` and integrality; not stated (the lead, 2026-11-18) |
+| D-S1 | `gcd(n, deg f) = 1` | with `lc f` a unit, it is what makes `f̄` no `q`-th power (`q | n`) without squarefreeness; also needed by D-S2 (one place at `∞`). Kept (signed off) |
 | D-S1 | `b` primitive | `b = p·b'`: `b̄ = 0` and the left side is `⊤`; the right side is finite. Argued |
 | D-S1 | `b` `p`-integral | `b = b'/p`: `redPoly` reads `rd` of non-integral coefficients as `0`, unrelated to `b`'s orders. Argued |
-| D-S2 | Bézout (`f` squarefree) | for `f` with a repeated root, the singular point has two places above it (`y² = x²(x + 1)`), and one `ordK` cannot be both. Argued |
+| D-S2 (`ordK_bridge`, `overPl_unique`) | `gcd(n, deg f) = 1` | `y² = x⁴ + 1` has two places at `∞`, both with the one point `∞`; `ordK` at `∞` (`−deg N`) is their sum, not one place's order (`z = y − x²` vanishes at one of them only), and `∞` lies over two places. Argued |
+| D-S2 | Bézout (`f` squarefree) | the singular point of `y² = x²(x + 1)` has two places above it, and one `ordK` cannot be both. Argued |
+| D-S2 (v1's direction) | — | **false** at a transcendental point (review H-1): `ordK = 0` for every element (`rev_ordK_poly_nonroot` for polynomials), but every place has a nonzero element of positive order. v2's direction quantifies over the points over a place, and `ordK_transc` records the transcendental case |
+| `ordK_transc` | `ξ` transcendental | at an algebraic `ξ`, `x − ξ`'s minimal polynomial has positive order (`ordK_x_sub` for rational `ξ`). Argued |
+| `ordK_transc` | `b ≠ 0` | `b = 0` has order `⊤`. Argued |
+| D-S3b | `PlaceIs C w v` for a listed `w` | without it, `w.μ` is unrelated to `v`. Argued |
+| D-S3c | `D = wdivFun C s m` | without it, `degE s m` is unrelated to `D`. Argued |
+| D-S3d | `x_A` `p`-integral | a non-integral `x_A` reduces to `∞` (`redPt_big`), not `(x̄_A, ȳ_A)`. **Choosing `p` so that `x_A` is `p`-integral and `ȳ_A ≠ 0` is C5's obligation** (review L-3; `div_on_sheet0`'s `pUnit yA`), not this statement's |
+| D-S3e | `goodRed5`, `gcd` | inherited from D-S1 (above) |
+| D-S3e | `q ≠ 0` | `q = 0` gives `z = 0`, `b = 0`, `ā`'s numerator `0` (`⊤`). Argued |
 | sanity lemmas | `η ≠ 0`, simple root, `F ≠ 0` | each lemma's hypothesis is necessary for its value (e.g. `ordK_y_branch3` at a double root gives `2`); argued |
 
 ## Pre-sign-off checklist (CLAUDE.md)
 
 ### 1. Rule 9c table
 
-No checker or certificate is added. D-S1 and D-S2 are mathematical statements used inside C5-S1's
-proof; their inputs (`f`, `b`, the point) are universally quantified. Nothing is supplied by a
-producer.
+No checker or certificate is added. D-S1–D-S3 are mathematical statements used inside C5-S1's proof;
+their inputs (`f`, `b`, `q`, `a`, `D`, `E`, the support and multiplicities, the point, the place) are
+universally quantified. `s`, `m` in D-S3b/c are the certificate's witnessed support, used only through
+`checkSupp`/`checkMults` and `wdivFun`, as in G3/G5. Nothing is supplied by a producer.
 
 ### 2. Degenerate settings
 
 | setting | result | where |
 |---|---|---|
-| `b = 0` | `ordK = ⊤`; D-S1 excludes it (primitive) | argued |
+| `b = 0` | `ordK = ⊤`; D-S1 excludes it (primitive); `ordK_transc` and `overPl_unique` assume `b ≠ 0`; `pCont = 0` (`untopD 0`), `primB b = 0` | argued |
 | constant `b` | order `0` everywhere | `ordK_one_aff` (affine); at `∞` `N = cⁿ`, `−deg = 0` |
 | `n = 1` | `yⁿ = F` is the line; `mulMatK` is `1 × 1`, the norm is `b₀` | out of scope (`superF` needs `n ≥ 2`) |
 | `F` constant | genus 0; `gcd(n, 0) = n ≠ 1` | out of scope |
 | characteristic `p` | the recipe needs `n ≠ 0` in `K` for the branch's uniqueness | `p ∤ n` from `p ≡ 1 (mod n)` |
+| reducible reduction (`lc f` not a unit) | D-S1 fails without `goodRed5` | `rev_ordK_reducible`, `rev_nrmK_reducible` (machine-checked) |
 | non-integral points | reduce to `∞` | `redPt_big` |
+| transcendental points | over no place, every order `0` | `ordK_transc` (statement), `rev_ordK_poly_nonroot` |
+| `D = 0` | `redDiv 0 = 0` (an empty `Finsupp.sum`); `degK_redDiv` gives `0` | `degK_redDiv` |
+| `D(v) = −E(v)` (cancellation) | `redDiv` is additive, so `red(D + E)` drops `v` | `redDiv_add` |
+| infinitely many points over a place | `ptsRed = 0`; excluded by D-S3b's finiteness | `ptsRed`'s `else` branch, `overPl_card` |
+| a point off the curve | over no place | `not_overPl_off` |
+| `q = 1`, `a = z` | `ā`'s denominator is `1`, order `0` | `redFn_p`'s pattern (`hr1`) |
 
 ### 3. Honest-input controls
 
-No reject exits (no checker). The sanity lemmas give honest values for honest inputs.
+No reject exits (no checker). The sanity lemmas give honest values for honest inputs, including on
+`C̄` itself (`ordK_red_e31_branch`) and for `ā` (`redFn_p`).
 
 ### 4. No unstated signatures
 
-D-S1, D-S2 and the sanity lemmas are stated. Internal pieces (C2a–C2f) are fixed at build; none
-involves a new signed-off definition (C2-T6).
+D-S1–D-S3 and the sanity lemmas are stated. Internal pieces (C2a–C2g) are fixed at build; none
+introduces a definition beyond D-D1–D-D3 (C2-T6).
 
 ### 5. Path coverage
 
-C5-S1's non-torsion path: T20′ (prime), C3 (`m`), C1 (`X`), **D-S2 + D-S1 (`X̄ ∼ m·D̄`)**, C4
-(`Ē = dĀ`), C4-S1 with `rep` (the certificate). C2 is used once, in that chain. No end-to-end test
-exists (C5 is not built).
+C5-S1's non-torsion path: T20′ (prime, with `x_A` `p`-integral and `ȳ_A ≠ 0`: C5's obligation), C3
+(`m`), C1 (`X`), **D-S3e (`red(m·D) = red X + div(ā)`), D-S3c (`deg red X = deg X`), D-S3d
+(`red A = Ā`), D-S3a (additivity)**, C4 (`Ē = dĀ`), C4-S1 with `rep` (the certificate). D-S3e rests on
+D-S1 and D-S2. No end-to-end test exists (C5 is not built).
 
 ### 6. Stand-ins
 
@@ -203,20 +284,27 @@ None: no tests use hand-supplied stage outputs.
 
 | failure site | excluded by |
 |---|---|
-| the reduction of a principal divisor not the divisor of the reduction | `specialization` |
+| the reduction of a principal divisor not the divisor of the reduction | `specialization`, `red_principal` |
 | the recipe's order not the place's order (C4/C5 read places) | `ordK_bridge` |
+| a point of `C` over `ℚ̄_p` lies over no place (v2, review H-1) | `ordK_transc`, `overPl_unique` |
+| the reduction of a divisor does not preserve degree (v2, review M-1/L-3) | `overPl_card`, `redDiv_deg`, `degK_redDiv` |
+| `A ↦ Ā` fails for a non-integral `A` (v2, review L-3; `x_A` `p`-integral is C5's obligation) | `redDiv_single`, `redPt_big` |
+| the reduction of divisors not additive | `redDiv_add` |
 | the order recipe wrong at an ordinary point | `ordK_x_sub`, `ordK_one_aff` |
-| the order recipe wrong at a branch point | `ordK_y_branch3`, `nrmK_y3` |
+| the order recipe wrong at a branch point | `ordK_y_branch3`, `nrmK_y3`, `ordK_red_e31_branch` |
 | the order recipe wrong at `∞` | `ordK_x_inf3`, `ordK_y_inf3`, `nrmK_x3` |
-| the reduction of points or polynomials wrong | `redPt_int`, `redPt_big`, `redPoly_X` |
+| the reduction of points or polynomials wrong | `redPt_int`, `redPt_big`, `redPoly_X`, `redPoly_map_int` |
+| `ā` scaled or chosen wrongly | `redFn_p` |
 
 `check_failure_sites.py` output: §Commands run.
 
 ### 8. Mutation table (the shared harness, `--strict-listings`)
 
 Spec `~/scratch/adr38d/mutants.json` (copied to `notes/decisions/0038D-mutants.json`). The definitions
-are not computable, so there are no `#guard` mutants; **11 `prop_mutants`** (proofs on: the sanity
-lemmas must break). Command (in `~/scratch/wt-g5c`, nice 19, no lock):
+are not computable, so there are no `#guard` mutants; **23 `prop_mutants`** (proofs on: a proved lemma
+must break). P1–P11 are v1's (P9 rewritten for L-2's `redPoly` body); X1–X4 are the review's (X4
+rewritten for L-2: `toKK (2 * P)`); D1–D8 are v2's, on D-D3. Command (in `~/scratch/wt-g5c`, nice 19,
+no lock):
 `python3 scripts/mutate_common.py ~/scratch/adr38d/mutants.json --root ~/scratch/wt-g5c --strict-listings`.
 Printed table and exit code, verbatim:
 
@@ -224,20 +312,43 @@ Printed table and exit code, verbatim:
 BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors
 summary: 0 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings []
 BASE (proofs on): 0 #guard failures, 0 other errors
-P1 mulMatK F on the other side: 0 #guard failures, 2 other errors -> caught (proofs on)
+P1 mulMatK F on the other side: 0 #guard failures, 3 other errors -> caught (proofs on)
 P2 ordK at infinity without the sign: 0 #guard failures, 2 other errors -> caught (proofs on)
-P3 ordK branch point read at 0: 0 #guard failures, 1 other errors -> caught (proofs on)
-P4 ordK the branch test inverted: 0 #guard failures, 3 other errors -> caught (proofs on)
-P5 shiftK at −ξ: 0 #guard failures, 2 other errors -> caught (proofs on)
-P6 ofENat shifted: 0 #guard failures, 3 other errors -> caught (proofs on)
+P3 ordK branch point read at 0: 0 #guard failures, 2 other errors -> caught (proofs on)
+P4 ordK the branch test inverted: 0 #guard failures, 8 other errors -> caught (proofs on)
+P5 shiftK at −ξ: 0 #guard failures, 6 other errors -> caught (proofs on)
+P6 ofENat shifted: 0 #guard failures, 7 other errors -> caught (proofs on)
 P7 redPt strict: 0 #guard failures, 2 other errors -> caught (proofs on)
 P8 redPt big points kept: 0 #guard failures, 1 other errors -> caught (proofs on)
 P9 redPoly degree shifted: 0 #guard failures, 1 other errors -> caught (proofs on)
 P10 onCurveK without the power: 0 #guard failures, 1 other errors -> caught (proofs on)
 P11 brK without Y(0) = η: 0 #guard failures, 1 other errors -> caught (proofs on)
-proofs-on summary: 11 caught, 0 listed survivors, 0 unexplained survivors [], 0 stale listings []
+X1 ordK branch on the other sheet (−η): 0 #guard failures, 6 other errors -> caught (proofs on)
+X2 ordK branch centred at 0: 0 #guard failures, 6 other errors -> caught (proofs on)
+X3 ordK branch powers dropped: 0 #guard failures, 6 other errors -> caught (proofs on)
+X4 redPoly doubles coefficients: 0 #guard failures, 1 other errors -> caught (proofs on)
+D1 pCont valuation negated: 0 #guard failures, 1 other errors -> caught (proofs on)
+D2 primB scale sign: 0 #guard failures, 1 other errors -> caught (proofs on)
+D3 redFn denominator ignores q: 0 #guard failures, 1 other errors -> caught (proofs on)
+D4 ptsRed weight 2: 0 #guard failures, 1 other errors -> caught (proofs on)
+D5 redDiv drops the multiplicity: 0 #guard failures, 2 other errors -> caught (proofs on)
+D6 degK counts points: 0 #guard failures, 4 other errors -> caught (proofs on)
+D7 OverPl no point at infinity: 0 #guard failures, 1 other errors -> caught (proofs on)
+D8 OverPl without the vanishing condition: 0 #guard failures, 0 other errors -> survives (listed: No proved lemma pins which affine points lie over a finite place: that needs C's place theory over 𝕂 (C2a's work). It is pinned only by the sorry'd statements D-S2 (ordK_bridge: with every on-curve point over every finite place, ordK at a point off v would have to equal ord_v) and D-S3b (overPl_card: the count would be infinite, not deg μ). Recorded as a known gap; the build's first C2a lemma (points over a witnessed place) closes it.)
+proofs-on summary: 22 caught, 1 listed survivors, 0 unexplained survivors [], 0 stale listings []
 exit 0
 ```
+
+- **Catches are by value, not proof text** (review L-1, checklist item 12). X1–X3 now break the
+  review's `rev_ordK_y_sub_sheet`/`_other` (specific orders on both sheets); P9 and X4 break
+  `redPoly_map_int`; D1–D3 break `redFn_p` (a specific `ā`); D4 breaks `degK_ptsRed`; D5 breaks
+  `redDiv_add` and `degK_redDiv`; D6 breaks `degK_single`; D7 breaks `overPl_card_inf`. Each of these
+  mutated statements is false.
+- **D8 (listed survivor):** `OverPl` without the vanishing condition (every on-curve affine point over
+  every finite place). No proved lemma pins which points lie over a finite place: that needs `C`'s
+  place theory over `𝕂`, which is C2a's work. It is pinned only by the `sorry`'d D-S2 (`ordK_bridge`
+  would then claim every point's order is every place's) and D-S3b (the count would be infinite, not
+  `deg μ`). The first C2a lemma (the points over a witnessed place) closes it.
 
 ### 9. Corpus reach
 
@@ -247,7 +358,9 @@ None claimed.
 
 - D-S1's hypotheses hold on ADR 0038's test curves: `C_g5f` at `p = 7` (`goodRed5` guarded in
   `Test/Adr38Tests.lean`), `gcd(3, 4) = 1`, `b = 1`.
-- D-S2's on any curve point, e.g. `onCurveK_e31`.
+- `OverPl` is inhabited (`overPl_card_inf`: `∞` over an infinite place); D-S3b–e's hypotheses hold on
+  any checked support (G5's tests) at such a prime.
+- `ā` is computed on an instance (`redFn_p`); `C̄`'s order on an instance (`ordK_red_e31_branch`).
 
 ### 11. Routing conservativity
 
@@ -256,7 +369,9 @@ No routing change.
 ### 12. Negative controls are non-vacuous
 
 The mutants change one clause each (a sign, an index, an evaluation point, a strict/non-strict
-comparison), and each breaks a sanity lemma whose statement is a specific value.
+comparison, a weight, a dropped multiplicity), and each caught one breaks a lemma whose statement is
+a specific value or identity (§8). The M-2 control (`rev_ordK_reducible`) is a real input showing
+D-S1 false without `goodRed5`.
 
 ### 13. `ImplSound` and `ImplDecides`
 
@@ -265,91 +380,81 @@ an implementation.
 
 ### 14. Statement check in CI
 
-At milestone 2's merge, `Test/Adr38Statements.lean` adds D-S1 and D-S2, with negative controls in
-`scripts/test_adr38_statements.py`. That is trust base: proposed for sign-off with the build.
+At milestone 2's merge, `Test/Adr38Statements.lean` adds D-S1, D-S2 (three) and D-S3b–e, with
+negative controls in `scripts/test_adr38_statements.py`. That is trust base: proposed for sign-off
+with the build.
 
 ## Estimate (milestone 2)
 
 Calibration from milestone 1 (amendment C, "Milestone 1 built"; the re-projection):
 - 0.65× the raw midpoint for reuse and composition rows;
-- 0.9× for new infrastructure;
+- 0.9× for new infrastructure and ports;
 - ×2 planning only for assembly.
 
 | piece | content | kind | raw | planning |
 |---|---|---|---|---|
 | C2a | D-D1/D-D2 in `Risch/`, the sanity lemmas, the recipe's basic facts (branch uniqueness, multiplicativity, the norm per `x`-value) | new | 700–1,500 | 700–1,500 |
-| C2-br | D-S2, the bridge (P3a/P3b/P3d, `e_eq_one` over `𝕂`) | reuse | 500–1,100 | 500–1,100 |
+| C2-br | D-S2: `ordK_bridge` (P3a/P3b/P3d, `e_eq_one` over `𝕂`), `overPl_unique`, `ordK_transc` | reuse + new | 600–1,200 | 600–1,200 |
 | C2d/e | branch points and `∞` through norms (exact) | reuse (K6 F1, `NewtonPoly`) | 400–1,000 | 400–1,000 |
-| C2b | one-sided bound at `F_p`-rational non-branch points | reuse (G5a over `ℤ_p`) | 300–700 | 300–700 |
-| C2c | one-sided bound at unramified centres (`𝒪_r`) | port + new | 800–1,800 | 800–1,800 |
+| C2bc | one-sided bound at every non-branch affine point, unramified centres over `𝒪_r` for every `r` (`r = 1` included); G5a's divisibility path and `evQ` ported to `S`; `exists_branch_gen` and `UnramLift` for `yⁿ` | port + new (v2: C2b merged in, review M-3) | 1,000–2,300 | 1,000–2,300 |
+| C2g | D-D3/D-S3: `OverPl`, `redDiv`, `ā`; the point count (`PlaceIs`, `μ`'s roots ↔ the place's points), `deg red = deg`, `red(A) = Ā`, `red(div a) = div(ā)` from D-S1/D-S2 | new (v2, review M-1) | 300–700 | 300–700 |
 | C2f | D-S1's assembly (bound everywhere plus degree 0) | composition | 500–1,100 | 1,000–2,200 |
-| **total** | | | **3,200–7,200** | **3,700–8,300** |
+| **total** | | | **3,500–7,800** | **4,000–8,900** |
 
-G5c after milestone 2 (from the re-projection): C1, C3, C4, C5 at 4,900–10,300 planning.
+v1 had 3,200–7,200 raw and 3,700–8,300 planning, with C2b (300–700, reuse) and C2c (800–1,800)
+separate. G5c after milestone 2 (from the re-projection): C1, C3, C4, C5 at 4,900–10,300 planning.
 
 ## Stop triggers (milestone 2)
 
 ADR 0038's T1–T10 and amendment C's C-T1–C-T5 apply. In addition (the spike's six, signed off):
-- **C2-T1:** C2c exceeds 4,000 lines.
+- **C2-T1:** C2bc exceeds 4,000 lines.
 - **C2-T2:** a need for Mathlib's unramified-extension theory beyond K6's `Unram`.
 - **C2-T3:** the norm argument at branch points or `∞` needs more than the one-place (ramification)
   count.
 - **C2-T4:** the one-sided route fails at some kind of point, so the exact count (`UnramOrd`) is needed.
-- **C2-T5:** C2 exceeds 1.5× its upper estimate, cumulative.
-- **C2-T6:** a new definition beyond D-D1/D-D2.
+- **C2-T5:** C2 exceeds 1.5× its upper estimate (raw 11,700), cumulative.
+- **C2-T6 (restored to the spike's list, review M-1):** a new definition beyond the spike's §4 list
+  (`C̄`'s points, orders and divisors; the reduction of divisors; `ā`), that is, beyond D-D1–D-D3.
 
 ## Open questions for the lead
 
-**Answered by the lead (2026-11-18; verbatim in §The lead's decisions).** Resolutions:
+None new in v2. Draft v1's three, as resolved:
 
-1. **Kept:** D-S2 is in milestone 2, with its +500–1,100 in the estimate.
-2. **`ordK` refuses at `∞` when `gcd(n, deg F) ≠ 1`.** This changes D-D1's `ordK` (the `none` case):
-   it is a definition change, so it is made in draft v2, after the review, whose findings may settle
-   the form (an `Option`-valued `ordK`, or `ordK` on a subtype of `(n, F)` with `gcd = 1`). Draft v1
-   (Appendix A, the version under review) is unchanged. D-S1/D-S2 keep their `gcd` hypothesis either
-   way.
-3. **Kept:** D-S1 keeps the call-site hypotheses (`goodRed5`, `gcd`). The weaker form is recorded below
-   as an **unverified conjecture, not a statement**: nothing is built on it and it is not in the
-   statement check.
-   - *Conjecture D-C1 (unverified).* D-S1's identity holds with only `p ∤ n` and `F` `p`-integral in
-     place of `goodRed5` and `gcd(n, deg F) = 1`. Evidence: the hand check at `p = 3` on
-     `y² = x³ + 1` (§Statement-level controls); no proof and no machine check.
+1. **D-S2 in this milestone: kept** (the lead), restated in v2 (H-1).
+2. **`ordK` at `∞` when `gcd ≠ 1`.** The lead's first answer was that `ordK` should refuse there; the
+   lead then signed off D-D1 as drafted (after the review, which recommended keeping `gcd` as a
+   hypothesis). So `ordK` is unchanged, and `gcd(n, deg f) = 1` is a hypothesis of D-S1, of every D-S2
+   statement and of D-S3c/e. *This reading of the two decisions is ours; v2 follows the later one.*
+3. **D-S1's generality: `goodRed5` kept** (the lead). The weaker form recorded after v1 as conjecture
+   D-C1 (only `p ∤ n` and `p`-integrality) is **false** (review M-2; `rev_ordK_reducible`) and is
+   withdrawn. The exact weaker hypothesis would be `yⁿ − f̄` irreducible over `k(x)`; it is not stated.
 
-The questions as posed in draft v1:
+## Commands run (2026-11-18, v2)
 
-1. **D-S2 in this milestone.** The bridge was not in the spike's estimate (+500–1,100). It is needed
-   by C4/C5, and it is cheapest next to C2's other pieces. Keep it here?
-2. **The recipe at `∞`** assumes one place (`gcd(n, deg F) = 1`), which `ordK`'s definition does not
-   check. Alternatively `ordK` could return `⊤`/`none` when `gcd ≠ 1`. As drafted, D-S1/D-S2 carry the
-   `gcd` hypothesis instead.
-3. **D-S1's generality.** As an order identity, D-S1 appears to need only `p ∤ n` and `p`-integrality,
-   not `f̄` squarefree, `lc f` a unit or `gcd = 1`: the norm recipe sums the places above an
-   `x`-value on both sides (hand check at `p = 3` on `y² = x³ + 1`, §Statement-level controls). The
-   draft keeps `goodRed5` and `gcd` (the call site's). Keep them, or state D-S1 with the weaker
-   hypotheses (a stronger, not yet checked statement)?
-
-## Commands run (2026-11-18)
-
-All in `~/scratch/wt-g5c` (branch `g5c-m1`, milestone 1 built; it has `Risch.G5.PrinComplete`), nice 19, no lock.
+All in `~/scratch/wt-g5c` (`00d52ef8`), nice 19, no lock, except the merge.
 
 | command | result |
 |---|---|
-| `lake env lean ~/scratch/adr38d/chk.lean`, `chk2.lean` | `Matrix.det_fin_three`, `Matrix.det_fin_two`, `PowerSeries.order_X`, `PowerSeries.order_mul`, `finsum`, `PadicAlgCl`, `Polynomial.rootMultiplicity`, `Polynomial.taylor_coeff_zero`, `Polynomial.taylor_coeff_one`, `Polynomial.taylor_apply`, `Polynomial.sum_X_index`, `Risch.JacK.rd_coe` exist (`Polynomial.coe_comp`, `Polynomial.coeff_coe` do not, and are not used as names) |
-| `lake env lean ~/scratch/adr38d/Draft.lean` | compiles; 2 `sorry` warnings (D-S1, D-S2), no other message; every sanity lemma proved; 2.5 s, 4.1 GB |
-| `python3 scripts/mutate_common.py ~/scratch/adr38d/mutants.json --root ~/scratch/wt-g5c --strict-listings` | 11 caught (proofs on), 0 survivors, 0 stale; exit 0 (§8) |
-| `python3 scripts/check_failure_sites.py notes/decisions/0038-amendment-D-specialization.md --section "7. Failure-site" --draft ~/scratch/adr38d/Draft.lean --root ~/scratch/wt-g5c` | `failure-site check passed (6 rows, …)`, exit 0 |
-| `git show origin/main:Risch/JacK/…` (`Unram*`, `NewtonPoly`, `MumOrd`, `MumDiv`, `ResAlgClosed`), `~/scratch/adr27/BUILD-PLAN.md` | the K6 layer's scope (§Reuse); K6's norm route at Weierstrass points ("`ord_W = ord_a N`") |
-| hand computation, `y² = x³ + 1` at `p = 3` | D-S1's identity holds at the non-reduced point `(−1, 0)` for `x + 1` (`2 = 2`) and `y` (`3 = 3`): the basis of Open question 3 |
+| `python3 ~/scratch/adr38d/prov/prov38D.py <reviewer transcript>`; `md5sum`; `diff` of the note's copy with REPORT.md | replayed == file: True; final message contains the file: True; md5 `307e841f…` both; diff empty (the review note) |
+| `git merge origin/main` in `~/scratch/wt-adr38d`; `scripts/ci_local/docs_only.sh origin/main HEAD` | `4607ac8f`; `docs-only` |
+| `lake env lean ~/scratch/adr38d/chk3.lean` | `WithTop.untopD`, `padicValRat`, `Finset.sigma`, `Set.ncard`, `Set.Finite.toFinset`, `Finsupp.sum_add_index'`, `Transcendental`, `Risch.JacK.coeff_redP`, `Risch.JacK.redP`, `Risch.JacK.resK`, `Finsupp.sum_single_index`, `Polynomial.coeff_map`, `map_intCast`, `Risch.GC.PrincipalRel` exist; also used and compiled: `Finsupp.sum_finsetSum_index`, `Finsupp.sum_smul_index`, `Finsupp.mul_sum`, `Set.ncard_eq_toFinset_card`, `Set.Infinite.ncard`, `Set.ncard_singleton`, `padicValRat.self`, `padicValRat.one`, `Polynomial.support_C`, `Polynomial.support_X`, `PowerSeries.order_X_pow`, `IsDedekindDomain.HeightOneSpectrum` |
+| `lake env lean ~/scratch/adr38d/Draft.lean` | compiles; 8 `sorry` warnings (D-S1; D-S2's three; D-S3b–e), no other message |
+| `lake env lean ~/scratch/adr38d/All.lean` (Draft + Tests) | compiles; the same 8 `sorry` warnings only; 3.0 s, 4,157,360 kB |
+| `python3 scripts/mutate_common.py ~/scratch/adr38d/mutants.json --root ~/scratch/wt-g5c --strict-listings` | 22 caught, 1 listed survivor (D8), 0 unexplained, 0 stale; exit 0 (§8); 1 min 15 s |
+| `python3 scripts/check_failure_sites.py notes/decisions/0038-amendment-D-specialization.md --section "7. Failure-site" --draft ~/scratch/adr38d/Draft.lean --root ~/scratch/wt-g5c` | `failure-site check passed (11 rows, draft …/Draft.lean)`, exit 0 (every row `ok`) |
 
+v1's commands (2026-11-18): the draft compiled with 2 `sorry`s; 11 of 11 mutants caught, exit 0; the
+failure-site check passed on 6 rows; the hand computation on `y² = x³ + 1` at `p = 3` (D-S1's identity
+at `(−1, 0)`: `2 = 2`, `3 = 3`).
 
-## Appendix A: the Lean draft (`~/scratch/adr38d/Draft.lean`, verbatim; draft v1)
+## Appendix A: the Lean draft (`~/scratch/adr38d/Draft.lean`, verbatim; draft v2)
 
 ```lean
 import Risch.G5.PrinComplete
-import Risch.JacK.NewtonPoly
+import Risch.JacK.RedPoly
 
 /-!
-# ADR 0038 amendment D (draft v1): G5c milestone 2, specialization (C2)
+# ADR 0038 amendment D (draft v2): G5c milestone 2, specialization (C2)
 
 One recipe for orders on `yⁿ = F` over a field `K` (D-D1), used twice: over `k = 𝓀[ℚ̄_p]` for the
 reduced curve `C̄`, and over `𝕂 = ℚ̄_p` for `C`'s points (D-D2). An element is `Σ bₖ(x) yᵏ`.
@@ -359,7 +464,12 @@ reduced curve `C̄`, and over `𝕂 = ℚ̄_p` for `C`'s points (D-D2). An eleme
   (one place above `ξ`, totally ramified, when `F` is squarefree and `n ≠ 0` in `K`);
 * at `∞`: `−deg N` (one place, when `gcd(n, deg F) = 1`).
 C2 (D-S1): at a good prime, the order of the reduction at a point of `C̄` is the sum of the orders at
-the points of `C` over `ℚ̄_p` that reduce to it. D-S2 ties the recipe to `C`'s places.
+the points of `C` over `ℚ̄_p` that reduce to it. D-S2 ties the recipe to `C`'s places, from the
+place's side (v2, review H-1): the `𝕂`-points over a place `v` (D-D3 `OverPl`) carry `v`'s order, and a
+point of nonzero order lies over exactly one place; at a transcendental point every order is `0`.
+D-D3/D-S3 (v2, review M-1): the reduction of divisors `redDiv`, `ā` as the pair of reduced primitive
+numerator and denominator, and what C4 consumes (additivity, the point count over a place, degree,
+`red(A) = Ā`, and the divisor form `red(div a) = div(ā)`).
 -/
 
 namespace Risch.G5
@@ -418,10 +528,9 @@ local notation "𝕂" => PadicAlgCl p
 /-- **D-D2.** `ℚ[x] → 𝕂[x]`. -/
 noncomputable def toKK (P : Polynomial ℚ) : 𝕂[X] := P.map (algebraMap ℚ 𝕂)
 
-/-- **D-D2.** The reduction of a polynomial with `p`-integral coefficients (`rd` coefficientwise;
-`rd` is `0` off `𝒪[𝕂]`). -/
-noncomputable def redPoly (P : Polynomial ℚ) : (𝓀[𝕂])[X] :=
-  P.sum fun i a => C (Risch.JacK.rd (algebraMap ℚ 𝕂 a)) * X ^ i
+/-- **D-D2.** The reduction of a polynomial with `p`-integral coefficients: K6's `redP` (`rd`
+coefficientwise, `0` off `𝒪[𝕂]`) after `toKK` (v2, review L-2). -/
+noncomputable def redPoly (P : Polynomial ℚ) : (𝓀[𝕂])[X] := Risch.JacK.redP (toKK P)
 
 /-- **D-D2.** The reduction of a point of `C` over `𝕂`: an integral `x` gives `(x̄, ȳ)`, otherwise `∞`. -/
 noncomputable def redPt : PtK 𝕂 → PtK 𝓀[𝕂]
@@ -429,6 +538,61 @@ noncomputable def redPt : PtK 𝕂 → PtK 𝓀[𝕂]
   | none => none
 
 end Padic
+
+/-! ## D-D3 (v2, review M-1): the points over a place, the reduction of divisors, `ā` -/
+
+section Reduction
+
+variable {p : ℕ} [Fact p.Prime]
+
+local notation "𝕂" => PadicAlgCl p
+
+/-- **D-D3.** The `𝕂`-points of `C` over a place `v`. For a finite `v`: the affine points on
+`yⁿ = f` at which every element of `R` in `v`'s prime (`Σ bₖ yᵏ` with valuation `< 1`) vanishes.
+For an infinite `v`: the point `∞` (one place at infinity when `gcd(n, deg f) = 1`, which every
+statement using it assumes). A point transcendental over `ℚ` lies over no place (review H-1). -/
+def OverPl (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) : Place C → PtK 𝕂 → Prop
+  | .inl v, some (ξ, η) =>
+      onCurveK C.n (toKK (p := p) (CompPoly.CPolynomial.toPoly f)) (some (ξ, η)) ∧
+      ∀ (z : FF C) (b : Fin C.n → Polynomial ℚ), InR C z b → Place.val C (.inl v) z < 1 →
+        (∑ k : Fin C.n, (toKK (p := p) (b k)).eval ξ * η ^ (k : ℕ)) = 0
+  | .inl _, none => False
+  | .inr _, some _ => False
+  | .inr _, none => True
+
+open Classical in
+/-- **D-D3.** The reduction of one place: its `𝕂`-points, each sent to its reduction (`0` if the
+set were infinite; D-S3's count excludes that). -/
+noncomputable def ptsRed (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (v : Place C) :
+    PtK 𝓀[𝕂] →₀ ℤ :=
+  if h : {P | OverPl (p := p) C f v P}.Finite then ∑ P ∈ h.toFinset, Finsupp.single (redPt P) 1 else 0
+
+/-- **D-D3.** The reduction of a divisor of `C` to a divisor (finitely supported) on `C̄`'s points. -/
+noncomputable def redDiv (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (D : Divisor C) :
+    PtK 𝓀[𝕂] →₀ ℤ :=
+  D.sum fun v m => m • ptsRed (p := p) C f v
+
+/-- **D-D3.** The degree of a divisor on the points of a curve over `K`. -/
+def degK {K : Type*} (D : PtK K →₀ ℤ) : ℤ := D.sum fun _ m => m
+
+/-- **D-D3.** The `p`-adic content of `Σ bₖ yᵏ`: the least `v_p` of a nonzero coefficient (`0` for
+`b = 0`). -/
+noncomputable def pCont (p : ℕ) {n : ℕ} (b : Fin n → Polynomial ℚ) : ℤ :=
+  ((Finset.univ.sigma fun k => (b k).support).inf fun ki =>
+    ((padicValRat p ((b ki.1).coeff ki.2) : ℤ) : WithTop ℤ)).untopD 0
+
+/-- **D-D3.** `b` scaled to be `p`-primitive: `p^{−content}·b`. -/
+noncomputable def primB (p : ℕ) {n : ℕ} (b : Fin n → Polynomial ℚ) : Fin n → Polynomial ℚ :=
+  fun k => Polynomial.C ((p : ℚ) ^ (-pCont p b)) * b k
+
+/-- **D-D3.** `ā` for `a = z/q` (`z = Σ bₖ yᵏ`, `q ∈ ℚ[x]`): the pair (reduced primitive numerator's
+coordinates, reduced primitive denominator). Its divisor on `C̄` is `ordK` of the first minus `ordK` of
+the second; D-S3e holds for every presentation, so it is well defined as a divisor. -/
+noncomputable def redFn {n : ℕ} (b : Fin n → Polynomial ℚ) (q : Polynomial ℚ) :
+    (Fin n → (𝓀[𝕂])[X]) × (𝓀[𝕂])[X] :=
+  (fun k => redPoly (p := p) (primB p b k), redPoly (p := p) (primB p (fun _ : Fin 1 => q) 0))
+
+end Reduction
 
 /-! ## Statements -/
 
@@ -451,15 +615,94 @@ theorem specialization (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf :
         ordK C.n (toKK (p := p) (CompPoly.CPolynomial.toPoly f)) (fun k => toKK (p := p) (b k)) P := by
   sorry
 
-/-- **D-S2 (the bridge).** Each point of `C` over `ℚ̄_p` lies on a place of `C`, and the recipe's
-order there is that place's order, for every nonzero `z = Σ bₖ yᵏ`. -/
+/-- **D-S2 (the bridge; v2, review H-1, option (b)).** At a `𝕂`-point over a place `v`, the recipe's
+order of every nonzero `z = Σ bₖ yᵏ` is `v`'s order. -/
 theorem ordK_bridge (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : superF C = some f)
     (gw : GoodW) (hgw : gw.s * f + gw.t * CompPoly.CPolynomial.derivative f = 1)
     (hgcd : Nat.gcd C.n f.natDegree = 1)
-    (P : PtK 𝕂) (hP : onCurveK C.n (toKK (p := p) (CompPoly.CPolynomial.toPoly f)) P) :
-    ∃ v : Risch.GC.Place C, ∀ (z : Risch.GC.FF C) (b : Fin C.n → Polynomial ℚ), InR C z b → z ≠ 0 →
-      ordK C.n (toKK (p := p) (CompPoly.CPolynomial.toPoly f)) (fun k => toKK (p := p) (b k)) P =
-        ((-(WithZero.log (Risch.GC.Place.val C v z)) : ℤ) : WithTop ℤ) := by
+    (v : Place C) (P : PtK 𝕂) (hP : OverPl (p := p) C f v P)
+    (z : FF C) (b : Fin C.n → Polynomial ℚ) (hz : InR C z b) (hz0 : z ≠ 0) :
+    ordK C.n (toKK (p := p) (CompPoly.CPolynomial.toPoly f)) (fun k => toKK (p := p) (b k)) P =
+      ((-(WithZero.log (Risch.GC.Place.val C v z)) : ℤ) : WithTop ℤ) := by
+  sorry
+
+/-- **D-S2 (v2, review H-1).** A point of `C` over `𝕂` at which some nonzero `Σ bₖ yᵏ` has nonzero
+order lies over exactly one place. -/
+theorem overPl_unique (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : superF C = some f)
+    (gw : GoodW) (hgw : gw.s * f + gw.t * CompPoly.CPolynomial.derivative f = 1)
+    (hgcd : Nat.gcd C.n f.natDegree = 1)
+    (P : PtK 𝕂) (hP : onCurveK C.n (toKK (p := p) (CompPoly.CPolynomial.toPoly f)) P)
+    (b : Fin C.n → Polynomial ℚ) (hb : ∃ k, b k ≠ 0)
+    (h0 : ordK C.n (toKK (p := p) (CompPoly.CPolynomial.toPoly f)) (fun k => toKK (p := p) (b k)) P ≠ 0) :
+    ∃! v : Place C, OverPl (p := p) C f v P := by
+  sorry
+
+/-- **D-S2 (v2, review H-1).** At an affine point of `C` whose `x` is transcendental over `ℚ`, every
+nonzero `Σ bₖ yᵏ` has order `0` (its norm does not vanish there). -/
+theorem ordK_transc (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : superF C = some f)
+    (ξ η : 𝕂) (hP : onCurveK C.n (toKK (p := p) (CompPoly.CPolynomial.toPoly f)) (some (ξ, η)))
+    (hξ : Transcendental ℚ ξ) (b : Fin C.n → Polynomial ℚ) (hb : ∃ k, b k ≠ 0) :
+    ordK C.n (toKK (p := p) (CompPoly.CPolynomial.toPoly f)) (fun k => toKK (p := p) (b k))
+      (some (ξ, η)) = 0 := by
+  sorry
+
+/-! ### D-S3 (v2, review M-1): what C4 consumes -/
+
+/-- **D-S3a (proved).** `red` is additive. -/
+theorem redDiv_add (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (D E : Divisor C) :
+    redDiv (p := p) C f (D + E) = redDiv (p := p) C f D + redDiv (p := p) C f E := by
+  unfold redDiv
+  exact Finsupp.sum_add_index' (fun _ => zero_smul _ _) (fun _ _ _ => add_smul _ _ _)
+
+/-- **D-S3b.** The point count over a witnessed finite place is `deg μ` (the embeddings of its
+residue field `ℚ[θ]/(μ)` into `𝕂`); in particular the set is finite. -/
+theorem overPl_card (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : superF C = some f)
+    (gw : GoodW) (hgw : gw.s * f + gw.t * CompPoly.CPolynomial.derivative f = 1)
+    (B : OrderBasis) (mc : MaxCert) (Bi : OrderBasis) (mci : MaxCert) (s : WSupp)
+    (hs : checkSupp C B mc Bi mci s = true) (fw : FibreW) (hfw : fw ∈ s.fins) (w : PlaceW)
+    (hw : w ∈ fw.places) (v : IsDedekindDomain.HeightOneSpectrum (OC C)) (hv : PlaceIs C w v.asIdeal) :
+    {P | OverPl (p := p) C f (.inl v) P}.Finite ∧
+      {P | OverPl (p := p) C f (.inl v) P}.ncard = w.μ.natDegree := by
+  sorry
+
+/-- **D-S3c.** `deg red = deg` on witnessed divisors: the degree of the reduction is `Σ mult·deg μ`
+over the listed places (`degE` at the finite ones; at infinity each listed place counts `deg μ`, which
+is `1` when `gcd(n, deg f) = 1`). -/
+theorem redDiv_deg (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : superF C = some f)
+    (gw : GoodW) (hgw : gw.s * f + gw.t * CompPoly.CPolynomial.derivative f = 1)
+    (hgcd : Nat.gcd C.n f.natDegree = 1)
+    (B : OrderBasis) (mc : MaxCert) (Bi : OrderBasis) (mci : MaxCert) (s : WSupp) (m : Mults)
+    (hs : checkSupp C B mc Bi mci s = true) (hm : checkMults s m = true)
+    (D : Divisor C) (hD : ∀ v, D v = wdivFun C s m v) :
+    degK (redDiv (p := p) C f D) =
+      degE s m + ((s.inf.places.zip m.inf).map fun wk => wk.2 * (wk.1.μ.natDegree : ℤ)).sum := by
+  sorry
+
+/-- **D-S3d.** `red(A) = Ā` for a place `A` over a `ℚ`-point with `p`-integral `x` (`A` is then
+rational: one point over it). A non-integral `x_A` reduces to `∞` (`redPt_big`): choosing `p` with
+`x_A` `p`-integral is the consumer's (C5's) obligation (review L-3). -/
+theorem redDiv_single (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : superF C = some f)
+    (gw : GoodW) (hgw : gw.s * f + gw.t * CompPoly.CPolynomial.derivative f = 1)
+    (A : Place C) (xA yA : ℚ)
+    (hA : OverPl (p := p) C f A (some (algebraMap ℚ 𝕂 xA, algebraMap ℚ 𝕂 yA)))
+    (hx : pInt p xA = true) :
+    redDiv (p := p) C f (Finsupp.single A 1) =
+      Finsupp.single (some (Risch.JacK.rd (algebraMap ℚ 𝕂 xA), Risch.JacK.rd (algebraMap ℚ 𝕂 yA))) 1 := by
+  sorry
+
+/-- **D-S3e (C2's divisor form, `red(div a) = div(ā)`).** At a good prime, if `D = E + (a)` on `C`
+(`PrincipalRel`) and `a·q = Σ bₖ yᵏ` (`q ≠ 0`), then at every point of `C̄`:
+`ord(z̄′) = ord(q̄′) + (red D − red E)`, with `(z̄′, q̄′) = ā` (`redFn`). -/
+theorem red_principal (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : superF C = some f)
+    (gw : GoodW) (hp : goodRed5 p C.n f gw = true) (hgcd : Nat.gcd C.n f.natDegree = 1)
+    (D E : Divisor C) (a : FF C) (hDE : PrincipalRel C D E a)
+    (b : Fin C.n → Polynomial ℚ) (q : Polynomial ℚ) (hq : q ≠ 0)
+    (hz : InR C (a * algebraMap (RatFunc ℚ) (FF C) (algebraMap (Polynomial ℚ) (RatFunc ℚ) q)) b)
+    (Pb : PtK 𝓀[𝕂]) (hPb : onCurveK C.n (redPoly (p := p) (CompPoly.CPolynomial.toPoly f)) Pb) :
+    ordK C.n (redPoly (p := p) (CompPoly.CPolynomial.toPoly f)) (redFn (p := p) b q).1 Pb =
+      ordK C.n (redPoly (p := p) (CompPoly.CPolynomial.toPoly f))
+          (fun k => if (k : ℕ) = 0 then (redFn (p := p) b q).2 else 0) Pb +
+        ((redDiv (p := p) C f D Pb - redDiv (p := p) C f E Pb : ℤ) : WithTop ℤ) := by
   sorry
 
 end Statements
@@ -558,22 +801,250 @@ lemma redPt_int (ξ η : 𝕂) (h : ‖ξ‖ ≤ 1) :
 lemma redPt_big (ξ η : 𝕂) (h : 1 < ‖ξ‖) : redPt (some (ξ, η)) = none := by
   simp [redPt, not_le.2 h]
 
+/-- `redPoly` on integer polynomials is the coefficientwise cast (v2, review L-1: pins `rd`'s
+argument on every coefficient, not only `0` and `1`). -/
+lemma redPoly_map_int (P : Polynomial ℤ) :
+    redPoly (p := p) (P.map (Int.castRingHom ℚ)) = P.map (Int.castRingHom 𝓀[𝕂]) := by
+  ext k
+  rw [redPoly, Risch.JacK.coeff_redP, toKK, coeff_map, coeff_map, coeff_map, eq_intCast, eq_intCast,
+    map_intCast, show ((P.coeff k : ℤ) : 𝕂) = (((P.coeff k : ℤ) : 𝒪[𝕂]) : 𝕂) by push_cast; rfl,
+    Risch.JacK.rd_coe, map_intCast]
+
 /-- `x` reduces to `x`. -/
 lemma redPoly_X : redPoly (p := p) (X : Polynomial ℚ) = X := by
-  have h0 : Risch.JacK.rd (0 : 𝕂) = 0 := by
-    have := Risch.JacK.rd_coe (p := p) 0; simpa using this
-  have h1 : Risch.JacK.rd (1 : 𝕂) = 1 := by
-    have := Risch.JacK.rd_coe (p := p) 1; simpa using this
-  rw [redPoly, Polynomial.sum_X_index (by simp [h0])]
-  simp [h1]
+  simpa using redPoly_map_int (p := p) (X : Polynomial ℤ)
+
+/-- **On `C̄` itself (v2, review L-1).** The reduction of `y² = x³ + 1`, at its branch point
+`(−1, 0)`: `x + 1` has order `2` (its norm is `(x + 1)²`), in every residue characteristic. -/
+lemma ordK_red_e31_branch :
+    ordK 2 (redPoly (p := p) (X ^ 3 + 1)) (fun k => if (k : ℕ) = 0 then redPoly (p := p) (X + 1) else 0)
+      (some (-1, 0)) = 2 := by
+  have h1 : redPoly (p := p) (X + 1 : Polynomial ℚ) = X + 1 := by
+    have h := redPoly_map_int (p := p) (X + 1 : Polynomial ℤ)
+    rwa [Polynomial.map_add, Polynomial.map_X, Polynomial.map_one, Polynomial.map_add,
+      Polynomial.map_X, Polynomial.map_one] at h
+  have hF : redPoly (p := p) (X ^ 3 + 1 : Polynomial ℚ) = X ^ 3 + 1 := by
+    have h := redPoly_map_int (p := p) (X ^ 3 + 1 : Polynomial ℤ)
+    rwa [Polynomial.map_add, Polynomial.map_pow, Polynomial.map_X, Polynomial.map_one,
+      Polynomial.map_add, Polynomial.map_pow, Polynomial.map_X, Polynomial.map_one] at h
+  rw [hF, h1]
+  simp only [ordK, ne_eq, not_true_eq_false, ite_false]
+  have hN : nrmK 2 (X ^ 3 + 1 : (𝓀[𝕂])[X]) (fun k : Fin 2 => if (k : ℕ) = 0 then (X + 1 : (𝓀[𝕂])[X]) else 0) =
+      (X + 1) ^ 2 := by
+    rw [nrmK, Matrix.det_fin_two]
+    simp only [mulMatK]
+    norm_num
+    ring
+  rw [hN]
+  have : (shiftK ((X + 1 : (𝓀[𝕂])[X]) ^ 2) (-1)).order = 2 := by
+    rw [shiftK]
+    have : (((X + 1 : (𝓀[𝕂])[X]) ^ 2).comp (X + C (-1))) = X ^ 2 := by simp
+    rw [this, Polynomial.coe_pow, Polynomial.coe_X, PowerSeries.order_X_pow]
+    rfl
+  rw [this]; rfl
+
+/-- **`ā` on an instance (v2).** `a = p/x` (`b = p`, `q = x`, `n = 1`): the numerator's content is
+`1`, so `ā = (1, x)` (pins `pCont`'s value, `primB`'s sign, and which input is the denominator). -/
+lemma redFn_p : redFn (p := p) (fun _ : Fin 1 => Polynomial.C (p : ℚ)) X = (fun _ => 1, X) := by
+  have hp0 : (p : ℚ) ≠ 0 := by exact_mod_cast (Fact.out : p.Prime).ne_zero
+  have hc : pCont p (fun _ : Fin 1 => Polynomial.C (p : ℚ)) = 1 := by
+    have hs : (Finset.univ.sigma fun _ : Fin 1 => (Polynomial.C (p : ℚ)).support) = {⟨0, 0⟩} := by
+      rw [Polynomial.support_C hp0]; rfl
+    rw [pCont, hs, Finset.inf_singleton]
+    simp only [Polynomial.coeff_C_zero, padicValRat.self (Fact.out : p.Prime).one_lt]
+    rfl
+  have hcX : pCont p (fun _ : Fin 1 => (X : Polynomial ℚ)) = 0 := by
+    have hs : (Finset.univ.sigma fun _ : Fin 1 => (X : Polynomial ℚ).support) = {⟨0, 1⟩} := by
+      rw [Polynomial.support_X]; rfl
+    rw [pCont, hs, Finset.inf_singleton, Polynomial.coeff_X_one, padicValRat.one]
+    rfl
+  have hr1 : redPoly (p := p) (1 : Polynomial ℚ) = 1 := by
+    have h := redPoly_map_int (p := p) 1
+    rwa [Polynomial.map_one, Polynomial.map_one] at h
+  ext k
+  · simp only [redFn, primB, hc]
+    rw [← Polynomial.C_mul, zpow_neg_one, inv_mul_cancel₀ hp0, Polynomial.C_1, hr1]
+  · simp only [redFn, primB, hcX, neg_zero, zpow_zero, Polynomial.C_1, one_mul, redPoly_X]
+
+/-- `ptsRed`'s degree is the point count (`0` for an infinite set, which D-S3b excludes). -/
+lemma degK_ptsRed (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (v : Place C) :
+    degK (ptsRed (p := p) C f v) = ({P | OverPl (p := p) C f v P}.ncard : ℤ) := by
+  unfold ptsRed
+  split_ifs with h
+  · rw [degK, ← Finsupp.sum_finsetSum_index (fun _ => rfl) (fun _ _ _ => rfl)]
+    simp only [Finsupp.sum_single_index]
+    rw [Set.ncard_eq_toFinset_card _ h]; simp
+  · rw [Set.Infinite.ncard h]; rfl
+
+/-- **(proved)** The degree of `red D` is `Σ D(v)·#(points over v)`; with D-S3b's count this is
+`deg D`. -/
+lemma degK_redDiv (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (D : Divisor C) :
+    degK (redDiv (p := p) C f D) = D.sum fun v m => m * ({P | OverPl (p := p) C f v P}.ncard : ℤ) := by
+  rw [redDiv, Finsupp.sum, degK, ← Finsupp.sum_finsetSum_index (fun _ => rfl) (fun _ _ _ => rfl),
+    Finsupp.sum]
+  refine Finset.sum_congr rfl fun v _ => ?_
+  rw [Finsupp.sum_smul_index (fun _ => rfl), ← Finsupp.mul_sum, ← degK, degK_ptsRed]
+
+/-- Exactly one point (`∞`) lies over an infinite place. -/
+lemma overPl_card_inf (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (w : InfPlace C) :
+    {P | OverPl (p := p) C f (.inr w) P}.ncard = 1 := by
+  have : {P | OverPl (p := p) C f (.inr w) P} = {none} := by
+    ext P; cases P <;> simp [OverPl]
+  rw [this, Set.ncard_singleton]
+
+/-- A point off the curve lies over no place. -/
+lemma not_overPl_off (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (v : Place C) (ξ η : 𝕂)
+    (h : ¬ onCurveK C.n (toKK (p := p) (CompPoly.CPolynomial.toPoly f)) (some (ξ, η))) :
+    ¬ OverPl (p := p) C f v (some (ξ, η)) := by
+  cases v <;> simp [OverPl, h]
 
 end SanityPadic
+
+/-- The degree of a single point. -/
+lemma degK_single {K : Type*} (a : PtK K) (m : ℤ) : degK (Finsupp.single a m) = m :=
+  Finsupp.sum_single_index rfl
+
 
 end Risch.G5
 ```
 
-## Appendix B: the tests
+Draft v1 (reviewed, `809eae29`) is kept at `~/scratch/adr38d/v1/Draft.lean`.
 
-The definitions are not computable (`ℚ̄_p`, `𝓀[ℚ̄_p]`), so there is no `#guard` file. The evidence is
-the sanity lemmas inside the draft (Appendix A, §Sanity), which the proofs-on mutants must break.
-`~/scratch/adr38d/Tests.lean` is a placeholder comment for the harness.
+## Appendix B: the tests (`~/scratch/adr38d/Tests.lean`, verbatim; draft v2)
+
+The definitions are not computable, so there is no `#guard` file. The evidence is the proved lemmas in
+the draft (Appendix A) and these, which the proofs-on mutants must break. The harness appends this
+file to the draft.
+
+```lean
+/-! # ADR 0038 amendment D tests (v2). The definitions are not computable (`ℚ̄_p`, its residue
+field); the evidence is proved lemmas (proofs-on mutants): the draft's sanity lemmas and these.
+
+From the review (`notes/reviews/2026-11-18-adr38D.md`, its `RevD.lean`, kept as permanent tests;
+L-1, M-2, H-1): the branch exercised on both sheets, `redPoly` by value on a coefficient other than
+`0`, `1`, the reducible-reduction control (M-2: `y² = p·x³ + 1` reduces to `y² = 1`, where the
+primitive `y − 1` has order `⊤`: D-S1 needs `goodRed5`), and a nonzero polynomial with order `0` at a
+non-root (H-1: why a transcendental point lies over no place). Only `rev_redPoly_two`'s proof changed
+(L-2's `redPoly`). -/
+
+namespace Risch.G5
+
+open Polynomial
+
+section RevBranch
+
+variable {K : Type*} [Field K]
+
+/-- Square roots in `K⟦t⟧` with a nonzero constant term are unique given that term (`2 ≠ 0`). -/
+lemma rev_sq_unique (h2 : (2 : K) ≠ 0) {Y G : PowerSeries K} (hY : Y ^ 2 = G ^ 2)
+    (h0 : PowerSeries.constantCoeff Y = PowerSeries.constantCoeff G)
+    (hG : PowerSeries.constantCoeff G ≠ 0) : Y = G := by
+  have : (Y - G) * (Y + G) = 0 := by rw [mul_comm, ← sq_sub_sq, hY, sub_self]
+  rcases mul_eq_zero.1 this with h | h
+  · exact sub_eq_zero.1 h
+  · exfalso
+    have hc := congrArg PowerSeries.constantCoeff h
+    rw [map_add, h0, map_zero, ← two_mul] at hc
+    exact hG ((mul_eq_zero.1 hc).resolve_left h2)
+
+/-- `brK 2 F ξ η` is the square root `G` when one exists. -/
+lemma rev_brK_two (h2 : (2 : K) ≠ 0) (F : K[X]) (ξ η : K) (hη : η ≠ 0) (G : PowerSeries K)
+    (hG : G ^ 2 = shiftK F ξ) (hG0 : PowerSeries.constantCoeff G = η) : brK 2 F ξ η = G := by
+  have h : ∃ Y : PowerSeries K, Y ^ 2 = shiftK F ξ ∧ PowerSeries.constantCoeff Y = η := ⟨G, hG, hG0⟩
+  obtain ⟨h1, h2'⟩ := brK_spec 2 F ξ η h
+  exact rev_sq_unique h2 (h1.trans hG.symm) (h2'.trans hG0.symm) (hG0 ▸ hη)
+
+/-- **The branch is exercised (review L-3).** `y − 1` on `y² = x²` at `(1, 1)`: order `1`
+(`Y = 1 + t`). The draft's sanity lemmas read only `brK ^ 0`. -/
+lemma rev_ordK_y_sub_sheet (h2 : (2 : K) ≠ 0) :
+    ordK 2 (X ^ 2 : K[X]) (fun k => if (k : ℕ) = 0 then -1 else 1) (some (1, 1)) = 1 := by
+  have hB : brK 2 (X ^ 2 : K[X]) 1 1 = 1 + PowerSeries.X := by
+    refine rev_brK_two h2 _ _ _ one_ne_zero _ ?_ (by simp)
+    simp [shiftK, add_comm]
+  simp only [ordK, ne_eq, one_ne_zero, not_false_eq_true, ite_true, hB]
+  have hs : (∑ k : Fin 2, shiftK ((fun k : Fin 2 => if (k : ℕ) = 0 then (-1 : K[X]) else 1) k) 1 *
+      (1 + PowerSeries.X) ^ (k : ℕ)) = PowerSeries.X := by
+    simp [Fin.sum_univ_two, shiftK]
+  rw [hs, PowerSeries.order_X]; rfl
+
+/-- The other sheet: `y − 1` at `(1, −1)`: order `0`. -/
+lemma rev_ordK_y_sub_other (h2 : (2 : K) ≠ 0) :
+    ordK 2 (X ^ 2 : K[X]) (fun k => if (k : ℕ) = 0 then -1 else 1) (some (1, -1)) = 0 := by
+  have hB : brK 2 (X ^ 2 : K[X]) 1 (-1) = -(1 + PowerSeries.X) := by
+    refine rev_brK_two h2 _ _ _ (neg_ne_zero.2 one_ne_zero) _ ?_ (by simp)
+    rw [neg_sq]; simp [shiftK, add_comm]
+  simp only [ordK, ne_eq, neg_eq_zero, one_ne_zero, not_false_eq_true, ite_true, hB]
+  have hs : (∑ k : Fin 2, shiftK ((fun k : Fin 2 => if (k : ℕ) = 0 then (-1 : K[X]) else 1) k) 1 *
+      (-(1 + PowerSeries.X)) ^ (k : ℕ)) = -(2 : PowerSeries K) - PowerSeries.X := by
+    simp [Fin.sum_univ_two, shiftK]; ring
+  rw [hs]
+  have : (-(2 : PowerSeries K) - PowerSeries.X).order = 0 := by
+    by_contra hne
+    have := PowerSeries.order_ne_zero_iff_constCoeff_eq_zero.1 hne
+    simp at this
+    exact h2 this
+  rw [this]; rfl
+
+/-- **Open question 3's weaker D-S1 is false (review M-3).** On `y² = 1` (the reduction of
+`y² = p·x³ + 1`, whose leading coefficient is not a unit), the primitive `b = y − 1` has order `⊤`
+at `(ξ, 1)`: its reduction is a zero divisor. -/
+lemma rev_ordK_reducible (h2 : (2 : K) ≠ 0) (ξ : K) :
+    ordK 2 (1 : K[X]) (fun k => if (k : ℕ) = 0 then -1 else 1) (some (ξ, 1)) = ⊤ := by
+  have hB : brK 2 (1 : K[X]) ξ 1 = 1 := by
+    refine rev_brK_two h2 _ _ _ one_ne_zero _ ?_ (by simp)
+    simp [shiftK]
+  simp only [ordK, ne_eq, one_ne_zero, not_false_eq_true, ite_true, hB]
+  have hs : (∑ k : Fin 2, shiftK ((fun k : Fin 2 => if (k : ℕ) = 0 then (-1 : K[X]) else 1) k) ξ *
+      (1 : PowerSeries K) ^ (k : ℕ)) = 0 := by
+    simp [Fin.sum_univ_two, shiftK]
+  rw [hs, PowerSeries.order_zero]; rfl
+
+/-- Its norm is `0` too (`1 − F` with `F = 1`), so the recipe at a branch point would also give `⊤`. -/
+lemma rev_nrmK_reducible : nrmK 2 (1 : K[X]) (fun k => if (k : ℕ) = 0 then -1 else 1) = 0 := by
+  simp [nrmK, Matrix.det_fin_two, mulMatK]
+
+
+/-- **D-S2's failure at a transcendental point (review H-1).** At an affine point `(ξ, η)`, `η ≠ 0`,
+a polynomial `π(x)` with `π(ξ) ≠ 0` has order `0`. For `ξ ∈ ℚ̄_p` transcendental over `ℚ`, this holds
+for every nonzero `π ∈ ℚ[x]`, but every finite place contains some nonzero `π(x)`. -/
+lemma rev_ordK_poly_nonroot (n : ℕ) (hn : 0 < n) (F : K[X]) (ξ η : K) (hη : η ≠ 0) (π : K[X])
+    (hπ : π.eval ξ ≠ 0) :
+    ordK n F (fun k => if (k : ℕ) = 0 then π else 0) (some (ξ, η)) = 0 := by
+  simp only [ordK, ne_eq, hη, not_false_eq_true, ite_true]
+  have hsum : (∑ k : Fin n, shiftK ((fun k : Fin n => if (k : ℕ) = 0 then π else 0) k) ξ *
+      brK n F ξ η ^ (k : ℕ)) = shiftK π ξ := by
+    rw [Finset.sum_eq_single ⟨0, hn⟩]
+    · simp
+    · intro k _ hk
+      have : (k : ℕ) ≠ 0 := fun h => hk (Fin.ext h)
+      simp [this, shiftK]
+    · simp
+  rw [hsum]
+  have : (shiftK π ξ).order = 0 := by
+    by_contra hne
+    have h0 := PowerSeries.order_ne_zero_iff_constCoeff_eq_zero.1 hne
+    rw [shiftK, ← taylor_apply, ← PowerSeries.coeff_zero_eq_constantCoeff_apply,
+      Polynomial.coeff_coe, taylor_coeff_zero] at h0
+    exact hπ h0
+  rw [this]; rfl
+
+end RevBranch
+
+section RevPadic
+
+open Valued
+
+variable {p : ℕ} [Fact p.Prime]
+
+local notation "𝕂" => PadicAlgCl p
+
+/-- `redPoly` on a coefficient other than `0`, `1` (review L-3: `redPoly_X` alone does not pin
+`rd`'s argument). -/
+lemma rev_redPoly_two : redPoly (p := p) (Polynomial.C (2 : ℚ)) = Polynomial.C (2 : 𝓀[𝕂]) := by
+  have h := redPoly_map_int (p := p) (Polynomial.C 2)
+  rwa [Polynomial.map_C, Polynomial.map_C, eq_intCast, eq_intCast, Int.cast_ofNat, Int.cast_ofNat] at h
+
+end RevPadic
+
+end Risch.G5
+```
