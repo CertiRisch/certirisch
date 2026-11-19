@@ -122,9 +122,24 @@
    "name": "D8 OverPl without the vanishing condition",
    "old": "onCurveK C.n (toKK (p := p) (CompPoly.CPolynomial.toPoly f)) (some (ξ, η)) ∧\n      ∀ (z : FF C) (b : Fin C.n → Polynomial ℚ), InR C z b → Place.val C (.inl v) z < 1 →\n        (∑ k : Fin C.n, (toKK (p := p) (b k)).eval ξ * η ^ (k : ℕ)) = 0",
    "new": "onCurveK C.n (toKK (p := p) (CompPoly.CPolynomial.toPoly f)) (some (ξ, η))"
+  },
+  {
+   "name": "Y1 pCont reads only the trailing coefficient",
+   "old": "((Finset.univ.sigma fun k => (b k).support).inf fun ki =>",
+   "new": "((Finset.univ.sigma fun k => ({(b k).natTrailingDegree} : Finset ℕ)).inf fun ki =>"
+  },
+  {
+   "name": "Y2 redFn denominator not made primitive",
+   "old": "redPoly (p := p) (primB p (fun _ : Fin 1 => q) 0))",
+   "new": "redPoly (p := p) q)"
+  },
+  {
+   "name": "Y3 OverPl vanishing on integral elements (<= 1)",
+   "old": "InR C z b → Place.val C (.inl v) z < 1 →",
+   "new": "InR C z b → Place.val C (.inl v) z ≤ 1 →"
   }
  ],
  "prop_survivors": {
-  "D8": "No proved lemma pins which affine points lie over a finite place: that needs C's place theory over 𝕂 (C2a's work). It is pinned only by the sorry'd statements D-S2 (ordK_bridge: with every on-curve point over every finite place, ordK at a point off v would have to equal ord_v) and D-S3b (overPl_card: the count would be infinite, not deg μ). Recorded as a known gap; the build's first C2a lemma (points over a witnessed place) closes it."
+  "Y3": "Same gap as D8 (caught since the re-review's rev_overPl_vanish), the other direction: Y3 (`< 1` to `≤ 1`) empties every finite place's set, and no proved lemma shows that some affine point lies over some finite place; that needs C's place theory over 𝕂 (C2a). Pinned only by the sorry'd ordK_bridge and overPl_card (the count would be 0, not deg μ). Closed in the build by C2g's explicit point description (for a checked witness w with PlaceIs C w v: OverPl ↔ ∃ θ, μ(θ) = 0 ∧ P = (α(θ), Y₀(θ)))."
  }
 }
