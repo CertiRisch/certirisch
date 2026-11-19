@@ -222,6 +222,12 @@ re-typed).
    edited. (The `ToRat` docstring amendment, §12, is a separately approved docstring-only edit.)
 5. **Timing:** the `ℚ` instance is more than 10% slower on the corpus (a timing measurement, under
    the lock, rule 12).
+   **Amended (the lead, 2026-11-19; §18.4):** at M5 it fired (10.6%, 10.4% on P10's 57 entries),
+   and the profile put the whole overhead in H-1's run-level re-check of each stage's `ok`
+   (`checkOkK` in `stepRunK`/`baseRunK`, signed-off bodies), not in a slip outside them. Trigger 5
+   is amended to allow that measured overhead (10.4–10.6% summed; per entry median 1.13×, up to 1.32× on entries over 5 ms): ℚ users
+   keep today's `risch`, proved equal (`runXK_ofQ`), so the overhead applies only where `K₀ ≠ ℚ`.
+   Any further slowdown beyond it still stops.
 6. **`QT k` frames:** S2/S3 not provable for the iterated construction (D2) as defined: stop and
    report (the frame would need a different normal form).
 7. **Rational-constant hypotheses (review M-6; the lead, 2026-11-17):** stop if replacing a
@@ -2038,6 +2044,150 @@ exit 0
 ```
 
 All five proofs-on mutants caught; XP10, deferred to M4 since Part 2, is paid.
+
+## 18. M5 build record (S2's final milestone)
+
+### 18.1 The lead's decisions (2026-11-19)
+
+M5 starts with `Sound.stage_no` for `dyn`'s stage: estimate it, prove it if it fits under trigger 1
+(else stop and report), so that M5 can report `notElementary` over `K₀ ≠ ℚ` (§16.3's scope). Then
+M5 as planned: P10's 57 entries (equal to `risch` at `ℚ`; the `ℚ` instance within 10% of today's
+time, trigger 5); examples over `NF`, `QF`, `BQ` and `ℚ(c)` sized from §17.3's `QT 1` costs; every
+certificate re-checked; a perturbed-implementation control. At trigger 5 (§18.4): profile for up to
+an hour without editing signed-off bodies; if the cause is the signed-off design, amend trigger 5
+with the measured overhead and finish M5 (the lead, 2026-11-19).
+
+### 18.2 What was built (raw Lean lines, as §15.2 counts them)
+
+| file | lines | content |
+|---|---|---|
+| `Risch/Run/RischSound.lean` | +22 (−4) | `logStage_no` split: its residue argument is now `logStage_no_of_cond` (the `no` exit's condition `0 < natDegree ∧ monicConstB (rtResultantM …) = false`, for any `η₀` with the model's hypotheses); `logStage_no`'s statement is unchanged and is a wrapper (via `logStage_no_cond`) |
+| `Risch/Const/StageNoK.lean` | 94 | `logStageK_no_cond` (the `no` exit of `logStageK` is that condition); **`RunParamsK.ofFP_stage_no`** (`Sound.stage_no` for **every** `ofFP` parameter set: the condition, then `logStage_no_of_cond` in the model (`embK`, `MOK_log_noNewConstants`, `constantsAlgClosed_MOK`), then `transfer_negativeK`); **`RunParamsK.dyn_sound`**: `dyn`'s parameters are `Sound` with `checkTowerS` |
+| `Test/Adr39M5a.lean` | 95 | §18.3 (`QF 2`, `BQ (−1) 2`) |
+| `Test/Adr39M5b.lean` | 88 | §18.3 (`NF (z⁴+1)`, `QT 0`, `QT 1` at the base) |
+| `Scripts/SpecCorpus.lean` | +87 (−2) | opt-in paths `k0`, `k0pert` (§18.4) and the profiling mode `k0prof` (§18.5) |
+| **M5** | **386** | estimate 300–600 (§6); `stage_no` 116 against its estimate 80–150 |
+
+(`Risch.lean`'s import line is not counted, as before; `scripts/run_constcorpus.py` is Python.)
+
+**Triggers.** S2's running total is 8,032 + 386 = **8,418** raw (trigger 1: 13,500). Trigger 7:
+no rational-constant hypothesis replaced, nothing re-proved (the split moves `logStage_no`'s proof).
+Trigger 4: no signed-off body edited (`logStage_no`'s statement unchanged; `logStageK`, `stepRunK`,
+`baseRunK` untouched). Trigger 5 fired and is amended (§6, §18.5).
+
+**Why `stage_no` was small.** The model already had every hypothesis of today's `logStage_no`
+proof at a log level over `K₀` (`MOK_log_noNewConstants`, `constantsAlgClosed_MOK`, M1–M2), and
+`logStageK`'s `no` exit tests the same condition as today's, so the residue argument transfers
+unchanged once split off from `logStage`'s own unfolding.
+
+### 18.3 Statuses and examples
+
+**Every goal of S2 (without M3) is proved**, and §16.3's scope restriction is lifted: since
+`dyn_sound`, S10a covers `notElementary` over `K₀ ≠ ℚ` with `dyn`'s parameters; standard axioms only.
+`Test/Adr39M2.lean`'s two `notElementary` guards over `ℚ(c)` (executable-only until now, §16.3)
+are covered by it too.
+
+Examples (`dyn`'s parameters `PD`, `checkTowerS`; each file instantiates `RunParamsK.Sound.{0}
+(PD K₀) checkTowerS := RunParamsK.dyn_sound` for its fields; `ans` re-checks every `integral`
+certificate by `checkTowerIntegralK` and answers `BADCERT` otherwise):
+
+| field | integral | notElementary | invalidTower | perturbed |
+|---|---|---|---|---|
+| `QF 2 = ℚ(√2)` | `√2/x`, `1/(x²−2)`, `1/(x²+1)`, `√2/(x log x)` | `1/log x` | `log x, log(√2x)` | `√2/(x log x)` → `notElementary` |
+| `BQ (−1) 2 = ℚ(i, √2)` | `i/x`, `1/(x²+1)`, `√2/(x²−2)`, `i/(x log x)` | `1/log x` | | |
+| `NF (z⁴+1) = ℚ(ζ₈)` (cert c8) | `ζ/x`, `1/(x⁴+1)`, `ζ/(x log x)` | `1/log x` | | `ζ/(x log x)` → `notElementary` |
+| `QT 0 = ℚ(c)` | `c/x`, `c/(x log x)` | `1/log x` | | |
+| `QT 1 = ℚ(c₁, c₂)` | `c₁c₂x` (base) | | | |
+
+`QT 1` is at the base only (§17.3: its log-level runs take 130 s to over 240 s interpreted).
+`Test/Adr39M5a.lean` 107.3 s, 4.15 GB peak; `Test/Adr39M5b.lean` 124.9 s, 4.32 GB (one 226 s file
+split under `run_tests.py`'s 300 s default). **Negative control:** in a probe copy with `PD`
+replaced by the perturbed parameters, the honest guards fail (2 guards in part a, the log-level
+integrals), so the guards can fail.
+
+### 18.4 Corpus (P10's 57 entries; correctness, no lock)
+
+`scripts/run_constcorpus.py` (selftest: 2 honest, 7 negative controls, passed) runs
+`.lake/build/bin/speccorpus corpus/explog.json ID {risch,k0,k0pert}` per entry (nice 19, 300 s,
+6144 MB): `k0` is `rischK₀ RunParamsK.ofQ checkQ`, its certificate checked by
+`checkTowerIntegralK` and compared with `(risch T f).toK`, verdict **and** certificate (S10c, by
+`sameK`); `k0pert` is the same with every log stage answering `no`. Output
+(`corpus/CONSTCORPUS.md`, `corpus/constcorpus_results.json`):
+
+```
+| entries | k0 = risch (verdict and certificate) | integral | notElementary |
+|---|---|---|---|
+| 57 | 57 | 40 | 17 |
+
+integral certificates re-checked: 80
+perturbation changed 38 verdicts: H-nested-log, H-repeated-pole-log, S-prim-log, S-ri-logxx, S-ri-logsqrt, R-log-166, R-log-269, R-log-271, R-log-274, R-log-278, R-log-280, R-log-283, R-log-284, R-log-286, R-log-290, R-log-435, R-log-449, R-log-451, R-log-452, R-log-453, R-log-476, R-log-484, R-log-486, R-log-487, R-log-488, R-log-489, R-log-511, R-log-513, R-log-514, R-log-515, R-log-518, R-log-532, R-log-534, R-log-535, R-log-537, R-log-567, R-log-570, R-log-576
+problems: 0
+exit 0
+```
+
+(80 = 40 `risch` and 40 `k0` certificates.) M5's §6 row also named N4's 26 trig entries: they need
+O0c (M3), deferred to S2b with it (§16.3).
+
+### 18.5 Timing (trigger 5) and the profile
+
+`run_constcorpus.py --time`, under the lock (`flock … timeout`), one process at a time, `risch` and
+`k0` alternated, 5 reps, sums of per-entry medians (`corpus/constcorpus_timing_run1.json`,
+`corpus/constcorpus_timing.json`):
+
+| run | `risch` | `k0` | ratio |
+|---|---|---|---|
+| 1 | 5,616.4 ms | 6,210.9 ms | 1.106 |
+| 2 | 5,613.2 ms | 6,196.8 ms | 1.104 |
+
+Per-entry median ratio 1.13–1.14; on entries over 5 ms up to 1.32 (R-log-541, R-log-527); the
+slowest entry, R-log-518 (1.7 s), 1.00. **Trigger 5 fired; M5 stopped and reported.**
+
+**Profile** (the lead: up to an hour, no signed-off body edited). `speccorpus … k0prof` times each
+component alone (median of 5), under the lock, on six mid-sized entries and R-log-518
+(`corpus/constcorpus_profile.jsonl`; ms):
+
+| entry | n | `runUW combFam` | `runX` | `(runX).toC` | `runXK ofQ` | gap | `checkOkK` (top level) | `rCert` | `kCert` | `checkTower` | `checkQ` |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| H-nested-log | 2 | 274.3 | 277.1 | 275.4 | 394.1 | 116.9 | 117.7 | 106.2 | 108.4 | 4.2 | 4.2 |
+| R-log-280 | 2 | 416.7 | 416.5 | 416.9 | 489.2 | 72.7 | 70.7 | 53.7 | 54.6 | 4.2 | 4.2 |
+| S-prim-logloglog | 2 | 312.0 | 310.9 | 309.0 | 371.8 | 60.9 | 66.2 | 0.0 | 0.0 | 4.2 | 4.2 |
+| R-log-278 | 1 | 184.0 | 185.8 | 185.7 | 232.6 | 46.9 | 54.4 | 44.3 | 44.2 | 0.0 | 0.0 |
+| R-log-514 | 1 | 146.9 | 146.3 | 146.3 | 184.4 | 38.1 | 42.4 | 34.4 | 34.3 | 0.0 | 0.0 |
+| R-log-271 | 1 | 53.0 | 52.8 | 53.1 | 65.3 | 12.5 | 12.7 | 10.2 | 10.3 | 0.0 | 0.0 |
+| R-log-518 | 1 | 1677.2 | 1682.0 | 1691.7 | 1713.8 | 31.8 | 3.6 | 2.9 | 2.9 | 0.0 | 0.0 |
+
+(gap = `runXK ofQ` − `runX`; R-log-518's gap is noise at 1.7 s: −1.3 ms in the first profile run.)
+The tower checks, the certificate checkers and the `toC` conversions cost the same on both paths,
+and today's `runUW combFam` equals `runX` on these log towers. The whole gap is `runXK` against
+`runX`, and `checkOkK` on the top level's `ok` alone accounts for it: H-1's design (§14, review v2
+H-1) has the run re-check each stage's `ok` and recompute the remainder `p` (`stepRunK`,
+`baseRunK`) rather than trust it, while today's `stepRunG` uses the `p` that `logStage`'s own tail
+check already computed. That is in signed-off bodies, so there is no cheap fix outside them.
+
+**Trigger 5 amended (the lead, 2026-11-19; §6):** the measured overhead is allowed, with that
+reason. `ℚ` users keep today's `risch`, proved equal (`runXK_ofQ`, S10c; 57/57 above), so the
+overhead applies only where `K₀ ≠ ℚ`, where no faster run exists.
+
+### 18.6 Mutation run (M5's spec)
+
+MUTATION_PLACEHOLDER
+
+### 18.7 Checks
+
+`lake build`, `check_axioms.sh`, `check_imports.py`, `check_lemma_map.py` (and `--text-only`) at
+407000c6 (2026-11-19, no lock):
+
+```
+Build completed successfully (4754 jobs).
+axiom audit passed (22452 declarations, 25 CompPoly bridge declarations)
+import check passed (801 files under Risch/, all imported)
+lemma-map check passed (277 proved rows, 24 superseded rows, 22 headlines checked, 581 signed-off statements checked (2 exempt), 0 warnings, 1 external names checked)
+lemma-map text-only check passed (277 proved rows, 24 superseded rows, 22 headlines, 581 signed-off statements (2 exempt); existence, axioms and external names NOT checked)
+```
+
+Lemma-map row RISCH-0039-5 (`logStage_no_of_cond`, `logStageK_no_cond`, `ofFP_stage_no`,
+`dyn_sound`; Bronstein Thm 5.6.1(ii), p. 149). M5 adds no signed-off statement, so
+`Test/Adr39Statements.lean` is unchanged.
 
 ## Appendix A: `Draft.lean` (v2)
 
