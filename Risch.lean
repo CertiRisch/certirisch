@@ -669,6 +669,7 @@ import Risch.G5.RedBasic
 import Risch.G5.RedNorm
 import Risch.G5.RedNormNe
 import Risch.G5.RedInt
+import Risch.G5.RedFibre
 import Risch.NonVac.Algebraic
 import Risch.NonVac.Defs
 import Risch.NonVac.Ev
