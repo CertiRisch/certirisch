@@ -7,7 +7,7 @@
   stated as an A5b prerequisite and Summary 4 corrected (M-1), and L-1 to L-4, including D-F3
   `ExpDomain.ofClosure` (adopted, L-4). The lead's answers to D1–D6 are under "The lead's answers";
   the v1.1 addendum (after the review started) is in its own section and Appendix B; v2's Lean is
-  in Appendix C. Next: A4a (the build).
+  in Appendix C. A4a built (build log), for the gate merge.
 - **Number:** reserved in `RESERVED.md` on `main` (rule 14b; commit `0e4cfe87`, merged docs-only).
 - **From:** ADR 0040 (A3, signed off as v3, built and merged `14f4a914`), which left three items to
   A4: the four negative-radicand trig entries (its review's H-1), the `ExprK` bridge (its decision
@@ -681,6 +681,26 @@ Not applicable: no new implementations.
 body pins of D-F1, D-F2, D-K1, D-K2 and A4-N's data. Its script, `scripts/test_adr41_statements.py`,
 has negative-control rows and the link check of the four copied corpus lines. It joins `ci.yml`'s
 statement step in the merge that adds it to `fullsuite.sh` (A4a).
+
+## Build log (A4a, 2026-11-18; branch `adr41-a4-build`, worktree `~/scratch/wt-adr41b`)
+
+Started from `main` at `85da2323` (this ADR, signed off as v2), with `.lake/build` copied from
+`~/scratch/wt-adr40b` (CLAUDE.md rule 13; rebuild 139.87 s, then 6.22 s with `Branch` added).
+
+| step | commit | result |
+|---|---|---|
+| port | `96a9f7f4` | `Risch/Analytic/Branch.lean` (711 lines): the draft v2 text with v1.1 and v2, **body identical** (`diff` from the first section on prints nothing; only the module docstring's title and a v1.1/v2 paragraph changed). `Test/Adr41.lean` (217 lines): the tests, with a narrow import and `noncomputable section` (the draft's tests ran inside the draft's). `lake build Risch` passed; `check_imports.py` passed (764 files). 17 axiom lines, all `[propext, Classical.choice, Quot.sound]`; the four `#guard`s pass. |
+| statement check | `3ff732cf` | `Test/Adr41Statements.lean` (204 lines): 11 statements verbatim (`ExpDomain.injOn`, `Lg_E`, `Lg_mk`, `kbridge`, `negDom_inj`, `eNeg_defined_eval`, `negRad_not_elementary`, `negRad_not_elementary_branch`, `expAn_eq_one_iff`, `exists_domain_iff`, `ofClosure_cond_of_const`), each with `type_of%` `rfl` and `#same_binders`; body pins of D-F1–D-F3, D-K1–D-K2 and A4-N's data. `scripts/test_adr41_statements.py` (249 lines): `Adr41Statements negative control passed (2 positive, 19 negative controls; corpus link check passed, 3 negative controls)`, 52.17 s, exit 0. Each control was compiled once more to read its first error (rule 12): all 19 fail on a type error (or `binders differ`, for the binder-kind control) at the perturbed text. In the first version, three "without a hypothesis" controls failed on `Unknown identifier` in the proof term, which says nothing about the statement. They now drop the argument from the proof too, so they fail on the library lemma's type. The `negGens` pattern also had Python's `}}` escape in it, so it would not have matched; it was fixed before the script's first run. The link check: the helpers are full lines of both `RouteNorm02` and `RouteNorm03`, and each entry's line is a full line in its `:NNN:` section (197 in `RouteNorm02`; 192, 206 and 211 in `RouteNorm03`). The script names no documentation path, so the tripwire passes. **Trust base (reported):** the new script, plus one line each in `scripts/fullsuite.sh` and `.github/workflows/ci.yml`'s statement step (checklist item 14), in the same merge. |
+| lemma map | `0d393e05` | rows RISCH-0041-1..4 (`proved`). `check_lemma_map.py`: `passed (273 proved rows, 24 superseded rows, 22 headlines checked, 554 signed-off statements checked (2 exempt), 0 warnings, 1 external names checked)`. The first run asked for `Lg_mk` and `ofClosure_cond_of_const` to be named in a row, and they were added. |
+| mutation (library) | `ae5c3b71` | `notes/decisions/0041-mutants.json`: draft `../../Risch/Analytic/Branch.lean`, tests `../../Test/Adr41.lean` (harness rule 10, narrow import dropped). `main`'s `scripts/mutate_common.py --strict-listings`: `17 caught, 0 listed survivors, 0 unexplained survivors [], 0 stale listings []`, exit 0; **output identical** to the draft v2 run (item 8). |
+| CI self-tests | — | `ci.yml` changed and a CI-reachable script was added, so all four were run: `test_ci_local.sh` (all ok, 266.69 s), `test_docs_only.sh` (all ok; its tripwire covered 83 CI scripts, including `test_adr41_statements.py`), `test_gate_merge.sh` (all ok, 102.93 s), `test_preflight.sh` (all ok); each exit 0. |
+| timing (A4-S3) | — | Under `flock ~/scratch/ci-local/lock timeout 300`: `Test/Adr41.lean` 2.39 s, 3,938,244 KB; `Test/Adr41Statements.lean` 2.37 s, 3,875,148 KB. Well under the 300 s default and the 6,144 MB cap. **A4-S3 did not fire.** |
+
+**Stop triggers:** A4-S1 did not fire (no signed-off definition or statement of ADR 0040 changed).
+A4-S2 did not fire (no definition of this ADR changed at build: the body is identical). A4-S3 did
+not fire (above). **Size:** 1,480 lines new: 711 library, 217 tests, 204 statement check, 249
+script, 99 spec. The statement check and the script are the part the estimate called new, at 453
+lines, against 300–450.
 
 ## Commands run (2026-11-18)
 

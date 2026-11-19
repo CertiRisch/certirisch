@@ -722,6 +722,7 @@ import Risch.Analytic.Complex
 import Risch.Analytic.ComplexReal
 import Risch.Analytic.TrigGerm
 import Risch.Analytic.TrigTransfer
+import Risch.Analytic.Branch
 import Risch.Interval.Basic
 import Risch.Interval.Eval
 
