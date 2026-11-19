@@ -683,6 +683,7 @@ import Risch.G5.RedCoords
 import Risch.G5.RedCompare
 import Risch.G5.RedBridge
 import Risch.G5.RedInfDeg
+import Risch.G5.RedInfVal
 import Risch.NonVac.Algebraic
 import Risch.NonVac.Defs
 import Risch.NonVac.Ev
