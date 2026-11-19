@@ -251,7 +251,7 @@ All five are **signed off** (2026-11-19); E-S4/E-S5 in v2's form (L-4).
 | E-S1 | `LKq` read at points that are not `k`-rational | **machine-checked (`rev_lkq_nonrational`, v2):** over `ℚ ⊆ ℂ`, `1 ∉ LKq` with `q₀ = x² + 1`: the order at `(i, η)` is read |
 | E-D1 (`PrinK`) | `D` supported on the curve | **machine-checked (`rev_linEqK_offcurve`, v2):** on `y² = x + 1`, the off-curve `(0, 0)` with multiplicity `1` is not `∼ 0`; without the conjunct it was |
 | E-S1 | `gcd(n, deg F) = 1` | `ordK` at `∞` is not one place's order (milestone 2's controls `ordK_x_inf_x4`, `ordK_ysubx2_inf_x4`); the weight count (a) needs distinct exponents. Argued |
-| E-S1 | `F` separable | singular points: `ordK` is not a valuation there, and the count fails (`y² = x²(x + 1)`). Argued |
+| E-S1 | `F` separable | **not needed (corrected after the build, 2026-11-19).** E-S1 holds without it, with the arithmetic genus `g = (n − 1)(deg F − 1)/2` (on a singular curve the geometric genus is smaller, so the bound is weaker than the true one, not false); the proof (`riemann_core`) never uses `hF`, only `(x − ξ) ∣ F` at branch points. v1's argued row ("the count fails at singular points") was wrong. `hF` stays as signed off; it is unused and droppable by a later amendment |
 | E-S1 | `(n : K) ≠ 0` | `brK` is not unique, and `yⁿ = F` is inseparable over `K(x)`. Argued |
 | E-S1 | `k` perfect | needed for the class of `P` to have `[k(P) : k]` points. `ℚ` and `F_p` are perfect. Argued |
 | E-S2 | Bézout (`f` squarefree) | the proof's `inR_of_regular` and D-S2 need it. The statement itself probably holds without it (normalization), but this is not claimed |
@@ -482,6 +482,81 @@ re-projection's, agreed by the lead):
 - **E-T5:** the milestone exceeds 7,850 lines (1.5× v1's upper figure 5,235; kept at 7,850 by the
   lead when the estimate was re-derived to 2,875–6,290).
 - **E-T6** (as C2-T6): a new definition beyond E-D1–E-D4.
+
+## Milestone 3 built (2026-11-19, branch `g5c-m3`)
+
+All five signed-off statements are proved in `Risch/G5/`, with the signed-off text (checked by
+`Test/Adr38Statements.lean`). `#print axioms` gives `propext`, `Classical.choice`, `Quot.sound` for
+each. The definitions E-D1–E-D4 are in `Risch/G5/RiemDefs.lean`, verbatim from Appendix A (v2); the
+sanity lemmas, statement controls and the review's guards are in `Test/Adr38ETests.lean` (all proved;
+2.8 s, 4.18 GB).
+
+| stage | files | lines | v2 estimate |
+|---|---|---|---|
+| C1a weights at `∞` (`card_idxW_ge`) | `RiemWeight` | 185 | 255–595 |
+| C1b linear conditions (`exists_cond`, `nrmK_dvd`) | `RiemCond` | 208 | 255–595 |
+| C1c classes and E-S1 (`riemann_core`) | `RiemClass`, `RiemAux`, `RiemCore` | 899 | 255–595 |
+| C1d E-S2 (`exists_reduced`) | `RiemPlace`, `RiemReduced` | 642 | 800–1,800 |
+| C3a E-S3 (`ordK_map`) | `RiemMap` | 112 | 170–340 |
+| C3b E-S4 (`redDiv_frob`) | `RiemFrob` | 206 | 600–1,200 |
+| C3c E-S5 (`redDiv_torsion`) | `RiemProd`, `RiemTorsAux`, `RiemTors`, `RiemTorsRed` | 1,010 | 340–765 |
+| definitions | `RiemDefs` | 66 | — |
+| milestone 2's `RedInfDeg` made universe-polymorphic | `RedInfDeg` | +32 | — |
+| tests and statement check | `Test/Adr38ETests`, `Test/Adr38Statements` (+92), the control script (+42) | 609 | 200–400 |
+| **total** | | **3,972** | **2,875–6,290** |
+
+- **Stop triggers.** None fired.
+  - E-T1: the bridge rows came in under their estimates (C1d 642, C3b 206).
+  - E-T2: no automorphism of `𝕂` is used. E-S4 counts roots of `μ̄`, and E-S5's `RatK` over `F_p`
+    comes from `FiniteField.exists_forall_apply_eq_pow` on the finite field `F_p(ξ, η)`.
+  - E-T3: one core serves both fields. E-S2 applies E-S1 over `ℚ ⊆ ℚ̄₂`; E-S5 over `F_p ⊆ 𝓀[𝕂]`.
+  - E-T5: 3,972 against 7,850.
+  - E-T6: no statement depends on a new definition. The proof-internal helper definitions are
+    `idxW`, `tayK`, `oqZ`, `ConjK`, `ConjPt`, `conjSetoid`, `ptx`, `fibOver`, `ordZ`, `ptsK`, `liftDiv`,
+    and the section-local instance `zmodAlg`, as milestone 2 had `mulMatG`, `shiftRH`, `zLift`.
+- **Calibration (refined, the lead, 2026-11-19).** The bridges (C1d, C3b) came in under 2× because the
+  bridge itself already existed: milestone 2's `ordK_bridge`, `overPl_iff_root` and `evIdeal` did most
+  of the work, so they ran at the reuse rate. The rule is refined to: **2× for a new bridge between
+  representations; the reuse rate (0.45×) for a bridge already built.** New infrastructure came in
+  over 0.85×:
+  - C1c: the classes of conjugate points, with symmetry through field ranges, and the transcendental
+    case;
+  - C3c: the orbit bound, the pigeonhole, and the adjugate inverse.
+- **Observations for the lead.**
+  1. **E-S1's separability hypothesis `hF` is not used by the proof.** The statement-level control
+     row "`F` separable: singular points … the count fails" (argued) is wrong. The inequality holds
+     with the arithmetic genus on any curve, and the proof only uses `(x − ξ) ∣ F` at branch points.
+     The statement is kept as signed off; the controls row is corrected (§Statement-level controls).
+  2. E-S4's `hgcd` and `hm` are not used by its proof (statement kept).
+  - **Unused hypotheses (the lead, 2026-11-19):** `hF` (E-S1), `hgcd` and `hm` (E-S4) are recorded as
+    unused, droppable by a later amendment. They stay in the signed-off text until then.
+  3. E-S2 needed "a point over every place" (review L-5). It is proved for every place, witnessed or
+     not: the residue field is finite over `ℚ` by Zariski's lemma
+     (`finite_of_finite_type_of_isJacobsonRing`) and embeds in `𝕂`.
+  4. `Risch/G5/RedInfDeg.lean` (milestone 2) now takes `K : Type*` in place of `K : Type`, so that
+     E-S1 holds in every universe. It uses private universe-polymorphic copies of `Risch.GC`'s
+     `coeff_ofPS_nat`, `coeff_ofPS_neg`, `orderTop_ofPS`; `Band.lean` is unchanged. No statement
+     changed.
+- **Statement check (checklist item 14; trust base; signed off by the lead, 2026-11-19, commit
+  `820f5cdb`: E-S1–E-S5, nine negative controls, D-S3c's lengthened pattern).**
+  - `Test/Adr38Statements.lean` gains E-S1–E-S5 at Appendix A's v2 text, each proved by the
+    repository theorem, with `type_of%` `rfl` and `#same_binders`. For E-S1 and E-S3, which are
+    universe-polymorphic, `type_of%` is compared at shared universe variables `.{u, v}`.
+  - `scripts/test_adr38_statements.py` gains 9 negative controls (E-S1 without `RatK`; E-S1 with
+    `+ 2`; E-S2 with `D` and `E` swapped; E-S3 with `σ` implicit; E-S3 at another point; E-S4 with
+    Frobenius twice; E-S4 with the v1 monic conjunct; E-S5 with `N = 0`; E-S5 without `hdeg`).
+  - One existing control's pattern changed, not its perturbation: D-S3c's pattern now starts at
+    `degK (redDiv (p := p) C f D) =`, since its old pattern also occurs in E-S5.
+  - Run: `Adr38Statements negative control passed (2 positive, 40 negative controls)`, exit 0,
+    115 s.
+- **Commands run** (in `~/scratch/wt-g5c-m3`, nice 19, no lock):
+  - `lake build`: completed (4,772 jobs);
+  - `scripts/ci_local/preflight.sh`: passed;
+  - `python3 scripts/check_lemma_map.py`: passed (277 proved rows; the new row RISCH-0038-4);
+  - `scripts/check_axioms.sh`: passed (22,604 declarations);
+  - `python3 scripts/check_imports.py`: passed (814 files);
+  - `python3 scripts/test_adr38_statements.py`: passed (above);
+  - `lake env lean` on each new file, and `#print axioms` on E-S1–E-S5.
 
 ## Open questions for the lead (resolved)
 
