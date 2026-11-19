@@ -139,4 +139,37 @@ abbrev uC (a : LvlK (QT 0) 0) : LvlK (QT 0) 1 := LvlK.up a
 -- the irregular tower over `ℚ(c)`: `invalidTower`
 #guard kindK (rischK₀ Pc checkTowerS TbadC (LvlK.t 1)) == "invalidTower"
 
+/-! ## Review P2 (Part 2 v2, H-2): `Sound` quantifies over every `(C, L)` (permanent negative
+control, moved here with `Sound` at M2)
+
+An `LI` answering `no` at level 0 only: the run with it answers `notElementary` on the elementary
+`∫ (log x + 1) = x·log x`, so `Sound` must exclude it, and it does (`not_sound_P2`: `1 = (x)′ + 0·w`
+in a realization of `ℚ(x)`). Today's parameters satisfy `Sound` (`ofQ_sound`, proved). -/
+
+/-- `D(x·log x) = log x + 1`. -/
+abbrev fE : Lvl 1 := Tlog.D (LvlK.x 1 * t1)
+
+def lyingLI : {n : ℕ} → (T : TowerK ℚ n) → LvlK ℚ n → LvlK ℚ n → LIAnswer (LvlK ℚ n)
+  | 0, _, _, _ => .no
+  | _ + 1, T, lc, w => limitedIntegrateX T lc w
+
+def P2 : RunParamsK ℚ := { RunParamsK.ofQ with LI := fun T lc w => lyingLI T lc w }
+
+#guard kindK (rischK₀ P2 checkQ Tlog fE) == "notElementary"
+-- honest control: today's parameters answer `integral`
+#guard kindK (rischK₀ RunParamsK.ofQ checkQ Tlog fE) == "integral"
+
+theorem not_sound_P2 : ¬ RunParamsK.Sound.{0} P2 checkQ := by
+  intro hS
+  obtain ⟨L, _, _, _, ⟨R⟩⟩ := exists_realization Tower.base IsRegularTower.base (AlgebraicClosure ℚ)
+  apply hS.LI_no Tower.base 1 1 trivial ((isRegularTowerK_rat_iff _).2 IsRegularTower.base) rfl
+    (AlgebraicClosure ℚ) L R.toK
+  refine ⟨R.ρ (LvlK.x 0), 0, by simp, ?_⟩
+  rw [zero_mul, add_zero]
+  have h := R.deriv (LvlK.x 0)
+  rw [Tower.D_base_x] at h
+  exact h
+
+example : RunParamsK.Sound.{0} RunParamsK.ofQ checkQ := RunParamsK.ofQ_sound
+
 end Risch.S2.T3
