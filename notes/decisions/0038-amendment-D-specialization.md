@@ -486,7 +486,7 @@ All in `~/scratch/wt-g5c` (`00d52ef8`), nice 19, no lock, except the merge.
 | command | result |
 |---|---|
 | `python3 ~/scratch/adr38d/prov2/prov38D2.py <reviewer transcript>`; `md5sum`; `diff` of the note's copy with REPORT.md | replayed == file: True; final message contains the file: True; md5 `81299425…` both; diff empty (the re-review note) |
-| `git merge origin/main` in `~/scratch/wt-adr38d`; `scripts/ci_local/docs_only.sh origin/main HEAD` | `692141db`; `needs CI: scripts/test_adr41_statements.py` (before and after the v2c commits) |
+| `git merge origin/main` in `~/scratch/wt-adr38d`; `scripts/ci_local/docs_only.sh origin/main HEAD` | `692141db`, then `808ad36b` (`main` moved: ADR 0041 A4a's gate merge); `docs-only` |
 | `lake env lean ~/scratch/adr38d/All.lean` (Draft + Tests with `RevD2.lean`) | compiles; the same 8 `sorry` warnings and the two linter warnings on `rev_overPl_vanish`'s unused alternative (kept, §8); 3.9 s, 4,173,364 kB |
 | `python3 scripts/mutate_common.py ~/scratch/adr38d/mutants.json --root ~/scratch/wt-g5c --strict-listings` | 26 mutants: 25 caught, 1 listed survivor (Y3), 0 unexplained, 0 stale; exit 0 (§8); 1 min 50 s |
 | `python3 scripts/check_failure_sites.py notes/decisions/0038-amendment-D-specialization.md --section "7. Failure-site" --draft ~/scratch/adr38d/Draft.lean --root ~/scratch/wt-g5c` | `failure-site check passed (12 rows, draft …/Draft.lean)`, exit 0 (every row `ok`) |
