@@ -215,6 +215,68 @@ theorem notElem_transfer_indep (k : ℕ) (P : RunParamsK (QT k))
   rw [huniq σ hσc hσg]
   exact hR
 
+-- `hT` is kept as signed off; the proof does not need it (`RealizationK.algebraicIndependent`
+-- holds on every regular tower over `K₀`).
+set_option linter.unusedVariables false in
+/-- **F5's bridge (goal, M4; v3.2, targeted check L-1, the lead 2026-11-18).** Every realization
+`ρ` over `QT k` of a regular log tower, at algebraically independent constants (`ρ.κ (cvar k i) =
+γ i`), gives an `F5Model` with `gen := ρ ∘ gens`. So S11 applies to **every** realization over
+independent constants (F5's transfer as ADR 0026 states it: the consumer discharges only
+`AlgebraicIndependent ℚ γ`). **Proof sketch (M4):** `indep := hγ`; `gen j := ρ.ρ (gens j)`.
+`gen_indep` is the substantive step (to be named `RealizationK.gens_indep` at M4): regular `T` ⇒
+`ρ ∘ gens` algebraically independent over `C`. A log generator algebraic over a differential field
+with the same constants lies in it; that would give a new constant of `T` after the **descent**
+from `C` to `QT k`: (1) the constants of `Frac (C ⊗_{QT k} K)` are `C`; (2) a `v` in that field
+with `Dv ∈ K` can be replaced by one in `K` (trace for the algebraic part of `C`, specialization
+for the transcendental part). `eqns`: a ring map out of `LvlK (QT k) n` is fixed by its values on
+the `cᵢ` and the generators, so every such `σ` is `ρ.ρ`, which commutes with `D` (`ρ.deriv`).
+`const`, `constants` are `ρ`'s; `top` from `ρ.gen` (`ρ`'s image is generated over `C` by the
+images of the `cᵢ`, in `C`, and of the generators). `hT` (log) is used only by `gen_indep`'s
+sketch, which is the log case; the exp case is S2b's. `IsAlgClosed C` is S11's own hypothesis. -/
+theorem F5Model.ofRealizationK (k : ℕ) {n : ℕ} (T : TowerK (QT k) n) (hT : T.IsLogTower)
+    (hreg : IsRegularTowerK T) {C L : Type} [Field C] [IsAlgClosed C] [CharZero C] [Field L]
+    [Differential L] [Algebra C L] (ρ : RealizationK T C L) (γ : Fin (k + 1) → C)
+    (hκ : ∀ i, ρ.κ (cvar k i) = γ i) (hγ : AlgebraicIndependent ℚ γ) :
+    ∃ M : F5Model k T C L γ, ∀ j, M.gen j = ρ.ρ (LvlK.gens n j) := by
+  let M : F5Model k T C L γ :=
+    { indep := hγ
+      gen := fun j => ρ.ρ (LvlK.gens n j)
+      gen_indep := ρ.algebraicIndependent hreg
+      eqns := by
+        intro σ hσc hσg j
+        -- a ring map out of the level is fixed by the `cᵢ` and the generators: `σ = ρ.ρ`
+        have hσ : σ = ρ.ρ := LvlK.ringHom_ext σ ρ.ρ
+          (fun c => RingHom.congr_fun (QT.ringHom_ext (σ.comp (LvlK.cst n)) (ρ.ρ.comp (LvlK.cst n))
+            (fun i => by
+              change σ (LvlK.cst n (cvar k i)) = ρ.ρ (LvlK.cst n (cvar k i))
+              rw [hσc, ρ.cst, hκ])) c)
+          hσg
+        rw [hσ]
+        exact ρ.deriv _
+      const := ρ.const
+      constants := ρ.constants
+      top := adjoin_range_comp_gensK ρ.ρ (fun c => ⟨ρ.κ c, (ρ.cst c).symm⟩) ρ.gen }
+  exact ⟨M, fun _ => rfl⟩
+
+/-- **(proved from S7, `exists_realizationK` and `F5Model.ofRealizationK`; v3.1 goal, v3.2 proved,
+the lead 2026-11-18: S11's non-vacuity, item 10)** over every algebraically closed `C` of
+characteristic `0` with `k + 1` algebraically independent elements `γ`, every regular log tower
+over `QT k` has an `F5Model` over some `L`. S11's hypotheses are therefore satisfiable on every
+regular log tower, at the same `(C, γ)` as `exists_realizationK_QT`. Over `C = ℚ̄` there is no
+such `γ` (S8's `evalQT_none`), so none is claimed there. `hreg` is necessary (targeted check L-3):
+on `ℚ(c)(x)(log x)(log x)` every model gives `σ` (S11's first conjunct), `σ (t₂ − t₁)` is a
+constant, so in `C`, contradicting `gen_indep`. `hT` is used only through the bridge. -/
+theorem exists_F5Model (k : ℕ) {n : ℕ} (T : TowerK (QT k) n) (hT : T.IsLogTower)
+    (hreg : IsRegularTowerK T) (C : Type) [Field C] [IsAlgClosed C] [CharZero C]
+    (γ : Fin (k + 1) → C) (hγ : AlgebraicIndependent ℚ γ) :
+    ∃ (L : Type) (_ : Field L) (_ : Differential L) (_ : Algebra C L),
+      Nonempty (F5Model k T C L γ) := by
+  obtain ⟨κ, hκ⟩ := evalQT_exists k γ hγ
+  obtain ⟨L, i1, i2, i3, ρ, hρ⟩ := exists_realizationK T hreg C κ
+  obtain ⟨M, -⟩ := F5Model.ofRealizationK k T hT hreg ρ γ (fun i => hρ ▸ hκ i) hγ
+  exact ⟨L, i1, i2, i3, ⟨M⟩⟩
+
+
 end Risch.S2
 
 end
