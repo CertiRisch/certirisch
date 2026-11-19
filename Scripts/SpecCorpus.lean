@@ -13,6 +13,11 @@ the integrand of the entry `ID` as `expcorpus` does, and evaluates, each timed:
   the top level's `int` implementation replaced, at an exp step, by `.ret .no` (a false `no`),
   flattened over the same composed levels below.
 
+ADR 0039 M5 adds two opt-in evaluations (not in `all`): `k0`, the run over `K₀ = ℚ` with today's
+parameters (`rischK₀ RunParamsK.ofQ checkQ`), its certificate checked by `checkTowerIntegralK` and
+compared with `(risch T f).toK`, verdict and certificate (S10c); and `k0pert`, the same with every
+log stage answering `no` (the negative control).
+
 It prints one JSON line: the `runUW` route (`P10` log tower, `P11a`, `P11b`: the top step's
 dispatch), each evaluation's outcome kind, whether its `integral` certificate passes
 `checkTowerIntegral`, and the times in milliseconds. Not verified code, no time limit of its own:
@@ -147,6 +152,35 @@ def rCert {n : ℕ} {T : Tower n} {f : Lvl n} : RischResult T f → Json
 def route {n : ℕ} (T : Tower n) : String :=
   if T.isLogB then "P10" else if T.isLogBelowExpB then "P11a" else "P11b"
 
+/-! ## ADR 0039 M5: the `ℚ` instance of the run over `K₀` (`k0`, `k0pert`; opt-in, not in `all`) -/
+
+/-- The perturbed `ℚ` instance (the negative control): every log stage answers `no`. -/
+def pertK0 : Risch.S2.RunParamsK ℚ := { Risch.S2.RunParamsK.ofQ with stage := fun _ _ _ => .no }
+
+def kk {n : ℕ} {T : Tower n} {f : Lvl n} : Risch.S2.RischResultK T f → String
+  | .integral .. => "integral" | .notElementary => "notElementary" | .unknown => "unknown"
+  | .invalidTower _ => "invalidTower"
+
+def kCert {n : ℕ} {T : Tower n} {f : Lvl n} : Risch.S2.RischResultK T f → Json
+  | .integral c _ => Json.bool (Risch.S2.checkTowerIntegralK T f c)
+  | _ => Json.null
+
+def rsEq {n : ℕ} (a b : Risch.S2.RootSumC ℚ (Lvl n)) : Bool :=
+  decide (a.R = b.R) && decide (a.S = b.S) && decide (a.u = b.u) && decide (a.v = b.v) &&
+    decide (a.A = b.A) && decide (a.B = b.B) && decide (a.Q = b.Q) && decide (a.e = b.e) &&
+    decide (a.g = b.g) && decide (a.H = b.H)
+
+/-- Verdict **and certificate** equality of two answers over `K₀ = ℚ` (S10c, checked here). -/
+def sameK {n : ℕ} {T : Tower n} {f : Lvl n} : Risch.S2.RischResultK T f →
+    Risch.S2.RischResultK T f → Bool
+  | .integral a _, .integral b _ =>
+    decide (a.v = b.v) && decide (a.logs = b.logs) && a.roots.length == b.roots.length &&
+      (a.roots.zip b.roots).all fun p => rsEq p.1 p.2
+  | .notElementary, .notElementary => true
+  | .unknown, .unknown => true
+  | .invalidTower _, .invalidTower _ => true
+  | _, _ => false
+
 /-- Run `f ()` and time it (milliseconds, as a float). -/
 def timeIt {α : Type} (f : Unit → α) : IO (α × Float) := do
   let t0 ← IO.monoNanosNow
@@ -165,17 +199,28 @@ def run (id : String) {n : ℕ} (T : Tower n) (f : Lvl n) (which : String) : IO 
   if which == "all" || which == "pert" then
     let ((k, c), t) ← timeIt fun _ => let a := pertA T f; (ak a, aCert a)
     fields := fields ++ [("pert", Json.str k), ("pert_cert", c), ("pert_ms", toJson t)]
+  if which == "k0" then
+    let ((k, c), t) ← timeIt fun _ =>
+      let r := Risch.S2.rischK₀ Risch.S2.RunParamsK.ofQ Risch.S2.checkQ T f; (kk r, kCert r)
+    let same := sameK (risch T f).toK (Risch.S2.rischK₀ Risch.S2.RunParamsK.ofQ Risch.S2.checkQ T f)
+    fields := fields ++ [("k0", Json.str k), ("k0_cert", c), ("k0_ms", toJson t),
+      ("k0_same", Json.bool same)]
+  if which == "k0pert" then
+    let ((k, c), t) ← timeIt fun _ =>
+      let r := Risch.S2.rischK₀ pertK0 Risch.S2.checkQ T f; (kk r, kCert r)
+    fields := fields ++ [("k0pert", Json.str k), ("k0pert_cert", c), ("k0pert_ms", toJson t)]
   return Json.mkObj fields
 
 end SpecCorpus
 
 open SpecCorpus in
-/-- `speccorpus FILE ID [all|risch|spec|pert]` (default `all`). -/
+/-- `speccorpus FILE ID [all|risch|spec|pert|k0|k0pert]` (default `all`; `k0`, `k0pert` are ADR
+0039 M5's, opt-in). -/
 def main (args : List String) : IO UInt32 := do
   let (file, id, which) ← match args with
     | [file, id] => pure (file, id, "all")
     | [file, id, w] => pure (file, id, w)
-    | _ => IO.eprintln "usage: speccorpus FILE ID [all|risch|spec|pert]"; return 2
+    | _ => IO.eprintln "usage: speccorpus FILE ID [all|risch|spec|pert|k0|k0pert]"; return 2
   let txt ← IO.FS.readFile file
   match Json.parse txt with
   | .error e => IO.eprintln s!"cannot parse {file}: {e}"; return 2
