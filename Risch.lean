@@ -691,6 +691,7 @@ import Risch.G5.RedPrincipal
 import Risch.G5.RedCard
 import Risch.G5.RedDeg
 import Risch.G5.RiemDefs
+import Risch.G5.RiemMap
 import Risch.NonVac.Algebraic
 import Risch.NonVac.Defs
 import Risch.NonVac.Ev
