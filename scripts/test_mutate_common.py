@@ -63,6 +63,16 @@ A toy draft `def f (n : Nat) : Bool := n % 2 == 0` with a proved helper whose pr
   proofs, also one with a `:=` inside its equations, and `where` proofs are kept and listed; BASE clean; s5 control: rule 10's library case gives the same verdicts
   with the rule on and off; s6 control: a single-file draft's non-helper proof is kept; s7 a
   pattern only inside a sorried proof: PATTERN COUNT 0, exit 2, noted as a proofs-on case.
+- (rule 10, per-file sections, lead 2026-11-19; found on 0027's 62-module draft) w1 file A's
+  top-level `open P` would make file B's `X` (meant as `Q.X`) ambiguous: BASE clean, the mutant
+  caught; w2 negative control: with RISCH_MUTATE_NO_SECTIONS=1 the same spec's BASE is not clean,
+  exit 2; w3 a `variable (n : Nat)` in A would capture B's constant `n`: clean, and not clean
+  with the sections off; w4 a file ending inside `namespace MutW`, `noncomputable section` and
+  `namespace Inner` (plus a dotted `namespace A.B` closed as `end B`, `end A`, an anonymous
+  `section` closed, and `end`/`namespace` inside comments and strings): the open scopes are
+  closed innermost first before the wrapper's `end` (`end Inner`, `end`, `end MutW`), BASE clean,
+  and not clean with the closers off (RISCH_MUTATE_NO_SECTIONS=noclose); w5 control: a file that closes its own scopes gets no
+  extra `end`; w6 control: a single-file draft is unchanged (no wrapper).
 """
 
 import json
@@ -374,6 +384,107 @@ end MutT
 """
 
 
+# rule 10's per-file sections: A's top-level `open P` and `variable (n : Nat)` must not reach B
+LIB_WA = """namespace P
+def X : Nat := 1
+end P
+namespace Q
+def X : Nat := 2
+end Q
+open P
+def a : Nat := X
+
+variable (n : Nat)
+def va : Nat := n + 1
+"""
+LIB_WB = """import MutW.A
+open Q
+def b : Nat := X
+
+def n : Nat := 5
+def vb : Nat := n
+"""
+# a file that leaves scopes open at its end (closed implicitly when compiled alone)
+LIB_WC = """import MutW.A
+/- in a comment:
+namespace Fake
+-/
+section
+def c0 : Nat := 1
+end
+namespace A.B
+def c1 : Nat := 2
+end B
+end A
+def s : String := "in a string:
+namespace Str"
+namespace MutW
+noncomputable section
+namespace Inner
+def c : Nat := b + 1
+"""
+# a file that closes its own scopes
+LIB_WD = """import MutW.C
+namespace MutW
+def d : Nat := Inner.c + 1
+end MutW
+"""
+
+
+def section_cases(chk):
+    """Rule 10's per-file sections (lead, 2026-11-19); failures are counted by `chk`."""
+    off = {"RISCH_MUTATE_NO_SECTIONS": "1"}
+    wfiles = {"MutW/A.lean": LIB_WA, "MutW/B.lean": LIB_WB,
+              "T.lean": "#guard a == 1\n#guard b == 2\n#guard va 1 == 2\n#guard vb == 5\n"}
+    wspec = {"draft": ["MutW/A.lean", "MutW/B.lean"], "tests": ["T.lean"],
+             "mutants": [{"name": "W1 b", "old": "def b : Nat := X", "new": "def b : Nat := X + 1"}]}
+    clean = "BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors"
+    rc, out = run(wspec, wfiles, own_root=True)
+    chk("w1: A's `open P` and `variable` stay in A: BASE clean, the mutant caught", (
+        clean in out and "W1 b: 1 #guard failures, 0 other errors -> caught" in out,
+        LAST_BASE.count("\nsection\n"), rc), (True, 2, 0))
+    rc, out = run(wspec, wfiles, own_root=True, env=off)
+    chk("w2: negative control: sections off, BASE not clean (ambiguous X, captured n)", (
+        "sections are OFF" in out and "BASE is not clean" in out and "W1" not in out, rc),
+        (True, 2))
+    vfiles = {**wfiles, "MutW/B.lean": LIB_WB.replace("open Q\ndef b : Nat := X\n",
+                                                      "def b : Nat := Q.X\n")}
+    vspec = {**wspec, "mutants": [{"name": "W3 vb", "old": "def vb : Nat := n",
+                                   "new": "def vb : Nat := n + 1"}]}
+    rc, out = run(vspec, vfiles, own_root=True)
+    chk("w3: A's `variable (n : Nat)` does not capture B's constant n", (
+        clean in out and "W3 vb: 1 #guard failures, 0 other errors -> caught" in out, rc),
+        (True, 0))
+    rc, out = run(vspec, vfiles, own_root=True, env=off)
+    chk("w3: negative control: sections off, BASE not clean", (
+        "BASE is not clean" in out, rc), (True, 2))
+    sfiles = {**wfiles, "MutW/C.lean": LIB_WC, "MutW/D.lean": LIB_WD,
+              "T.lean": wfiles["T.lean"] + "#guard MutW.Inner.c == 3\n#guard MutW.d == 4\n"
+                        "#guard A.B.c1 == 2\n"}
+    sspec = {**wspec, "draft": ["MutW/A.lean", "MutW/B.lean", "MutW/C.lean", "MutW/D.lean"],
+             "mutants": [{"name": "W4 c", "old": "def c : Nat := b + 1",
+                          "new": "def c : Nat := b + 2"}]}
+    rc, out = run(sspec, sfiles, own_root=True)
+    chk("w4: open scopes closed innermost first before the wrapper's end: BASE clean, caught", (
+        clean in out and "W4 c: 2 #guard failures, 0 other errors -> caught" in out, rc),
+        (True, 0))
+    chk("w4: the closers, in order", (
+        "def c : Nat := b + 1\n\nend Inner\nend\nend MutW\nend\n" in LAST_BASE,
+        "end B\nend A\n" in LAST_BASE and "end A.B" not in LAST_BASE,
+        "end Fake" not in LAST_BASE and "end Str" not in LAST_BASE), (True, True, True))
+    chk("w5: control: a file that closes its own scopes gets no extra end", (
+        "def d : Nat := Inner.c + 1\nend MutW\n\nend\n" in LAST_BASE), True)
+    # B without its `open Q` (so the sections alone are not needed): only the closers matter
+    rc, out = run(sspec, {**sfiles, "MutW/B.lean": vfiles["MutW/B.lean"]}, own_root=True,
+                  env={"RISCH_MUTATE_NO_SECTIONS": "noclose"})
+    chk("w4: negative control: the wrapper without the closers, BASE not clean", (
+        "closers are OFF" in out and "BASE is not clean" in out, rc), (True, 2))
+    rc, out = run({"draft": "D.lean", "tests": ["T.lean"], "mutants": []},
+                  {"D.lean": DRAFT, "T.lean": TESTS}, own_root=True)
+    chk("w6: control: a single-file draft is unchanged (no wrapper)", (
+        LAST_BASE.startswith(DRAFT) and "\nsection\n" not in LAST_BASE, rc), (True, 0))
+
+
 def sorry_cases(chk, lspec, lib):
     """Rule 12 (lead, 2026-11-19); failures are counted by `chk`."""
     keep = {"RISCH_MUTATE_KEEP_PROOFS": "1"}
@@ -664,6 +775,7 @@ def main():
         ("BASE is not clean" in out and "X1" not in out, rc), (True, 2))
     timeout_cases(chk)
     sorry_cases(chk, lspec, lib)
+    section_cases(chk)
     print(f"{bad} failures")
     return 1 if bad else 0
 
