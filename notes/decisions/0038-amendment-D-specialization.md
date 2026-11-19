@@ -563,6 +563,152 @@ negative, passed in 1 min 26 s). `notes/lemma-map.md`: row RISCH-0038-3. `prefli
   not stop on the failed build); `36f3007a` fixes it, and later commits go through a script that
   commits only after a green `lake build`.
 
+**Merged (2026-11-19):** `gate_merge.sh g5c-m2` passed; merge `9b352e48`, CI record `9d5702a7` ("passed", 42 min 43 s), with the statement-check additions signed off by the lead ("Signed off: the statement-check additions in e5fff364 (nine statements; eleven negative controls).").
+
+## Re-projection after milestone 2 (2026-11-19)
+
+Working: `~/scratch/g5c-scope/REPROJECT-M3.md` (scratch).
+
+### The lead's decision (2026-11-19), verbatim
+
+> Agreed: milestone 3 = C1 + C3 (ending at red(D) torsion on C̄),
+> starting with amendment E (L-space on the ordK side, linear
+> equivalence on C̄, the Frobenius action on points, ordK's invariance
+> under automorphisms, red(D)'s Frobenius stability; one generic
+> Riemann core serving ℚ via D-S2 and F_q via Frobenius orbits);
+> milestone 4 = C4 + C5 with amendment F. Your stop triggers, as
+> proposed. Give "checked witnesses for every place of E" (C5's
+> totality) its own row and estimate now, at the 2× bridge rate, and
+> say whether it should be its own milestone. Record the re-projection
+> and the new calibration rule (0.45× reuse/ports/composition, 0.85×
+> new infrastructure, 2× bridges, no ×2 for assembly) in ADR 0038.
+> After the gate: draft amendment E with the full checklist
+> (--strict-listings) and stop for my review brief.
+
+### Calibration rule (from milestones 1–2)
+
+Each ratio below is the actual line count divided by the midpoint of the raw estimate.
+
+| piece | kind as estimated | raw | actual | ratio |
+|---|---|---|---|---|
+| C0-S1/S2 (M1) | reuse | 250–650 | 329 | 0.73 |
+| C0-S3 (M1) | new | 600–1,500 | 712 | 0.68 |
+| C4-S1 (M1) | composition | 800–1,600 | ≈ 680 | 0.57 |
+| C4-S2 (M1) | composition | 100–200 | ≈ 65 | 0.43 |
+| D + re-proofs (M1) | mechanical | 250–600 | 146 | 0.34 |
+| C2a (M2) | new | 700–1,500 | 1,034 | 0.94 |
+| C2d/e (M2) | reuse | 400–1,000 | 172 | 0.25 |
+| C2bc (M2) | port + new | 1,100–2,500 | 872 | 0.48 |
+| C2f (M2) | composition (×2 planning) | 500–1,100 | 161 | 0.20 |
+| C2-br (M2) | reuse + new | 600–1,200 | 1,441 | **1.60** |
+| C2g (M2) | new | 300–700 | 1,065 | **2.13** |
+| M1 + M2 | | 5,800–13,150 | 7,155 | 0.76 |
+
+- **The two overruns were bridges.** C2-br and C2g each connect two representations: places as
+  `HeightOneSpectrum` against points with `ordK`, and divisors against witnessed supports. The kind
+  assigned in the estimate did not predict either overrun.
+- **The rule** multiplies the raw estimate's bounds:
+  - **0.45×** for reuse, ports and composition inside one representation;
+  - **0.85×** for new infrastructure inside one representation;
+  - **2×** for bridges between representations, and for bookkeeping over witnessed supports;
+  - **no ×2 planning factor for assembly**: the compositions ran at 0.20–0.57.
+- **Backtest.** The rule was fitted on these same rows, so this is a consistency check rather than
+  an independent test. It predicts 5,220 lines for M2 (actual 4,745) and about 1,900 for M1 without
+  tests (actual about 1,930).
+
+### What the built code changes
+
+1. **Two divisor settings.**
+   - Over `ℚ`, divisors are on `Place C`. On `C̄`, milestone 2 built them on points over `𝓀[𝕂]`,
+     with orders given by `ordK`.
+   - Instead of two Riemann proofs, there is one generic core on the `ordK` side: any algebraically
+     closed `K` with `(n : K) ≠ 0`, and coefficients in a subfield `k`.
+   - Over `ℚ`, the core reaches `Place C` through D-S2, with one point per place and coefficient
+     degree `deg μ` (the L-1 description). Over `F_q`, it uses one point per Frobenius orbit.
+2. **Rationality over `F_p`.**
+   - Two new facts are needed: `ordK` is invariant under field automorphisms, and `red(D)` is stable
+     under Frobenius.
+   - Uniqueness of reduced representatives on `C̄` is not needed: `D′_k = D′_l` gives `(k − l)D̄ ∼ 0`
+     directly.
+3. **Step 5 needs no residue theorem.** `res_step` is a character sum on sheets, so it ports to
+   `𝓀[𝕂]`.
+4. **Checked witnesses for the places of `E` (W, below).**
+   - `ext` is a list of `FibreW`. Each one lists **every** place over its `π`, with:
+     - `IrrCert`/`ZCert` irreducibility certificates for `π` and every `μ`;
+     - Hensel data;
+     - a uniformizer and a residue generator in the basis `B`;
+     - a separating element for each pair of places;
+     - `Σ e·f = n`.
+   - So the witnesses also cover places outside `A`'s disc, on the other sheets over the same `π`.
+     These places are all unramified: `f(x_E) ≡ y_Aⁿ ≢ 0`, so `π ∤ f`.
+   - Nothing in `Risch/` proves that such witnesses exist:
+     - C0-S3 extends witnesses but does not create them;
+     - `fibre_complete` is soundness: a checked fibre lists every place;
+     - ADR 0033's `checkIrrZ` has no completeness theorem. Zassenhaus's completeness is listed there
+       as unverified, and its soundness proof does not use it.
+     - `IrrCert` (Rabin's test mod one prime) is incomplete. `x⁴ + 1` is reducible mod every prime.
+       Totality therefore needs `ZCert`'s completeness.
+
+### The row for W (checked witnesses for every place of `E`; C5's totality), at the 2× bridge rate
+
+| sub-piece | content | raw |
+|---|---|---|
+| W1 | `ZCert` complete for an irreducible `g ∈ ℚ[z]`: a good prime exists, Rabin certificates exist for the irreducible factors mod `p` (Rabin's test complete), Hensel lifts of the factorization exist to every precision, and the exhaustion's remainders are nonzero | 1,100–2,600 |
+| W2 | a checked `PlaceW` for each place over `π` (unramified, non-branch): primitive element and `μ`, `α`, `ys` by Hensel (ADR 0029's `Hensel.lean`), `unif` (`π(x)`, since `e = 1`), `resgen` in the basis `B`, enough precision (C0-S3) | 800–1,600 |
+| W3 | a checked `FibreW`: every place over `π` listed, `Σ e·f = n` (Mathlib's fundamental identity), separating elements (CRT in `OC C`) | 400–900 |
+| W4 | `E`'s places in `A`'s disc pass `inDisc`: `z = x_P` presentations, `p`-integral (Hensel uniqueness in `ℤ_p[z]/(μ)`), `nilP` from `Ē = dĀ` | 300–700 |
+| W5 | assembly into `ext`, `extD`, `rep` | 200–400 |
+| **W** | | **2,800–6,200 raw; ×2 = 5,600–12,400** |
+
+W1 is new infrastructure inside one representation (polynomials), not a bridge. At 0.85× for W1,
+2× for W2–W4 and 0.45× for W5, W comes to 4,025–8,790. The figure carried forward is the 2× one,
+as the lead asked.
+
+### Re-projection of the remaining stages
+
+| stage | pieces | calibrated |
+|---|---|---|
+| C1 | C1a weights at `∞` (reuse) 135–315; C1b Taylor functionals and the coefficient-field count (new) 255–595; C1c the generic inequality, `deg div = 0` (composition) 135–315; C1d over `ℚ` via D-S2, `red_A(mD)` exists (bridge) 800–1,800 | 1,325–3,025 |
+| C3 | C3a `ordK` invariant under automorphisms (new) 170–340; C3b `red(D)` Frobenius-stable (bridge) 600–1,200; C3c Riemann over `F_q` and the pigeonhole (composition) 135–270 | 905–1,810 |
+| C4 | C4a `ℓ(dĀ) = 1` by `res_step`'s character sum (port) 135–315; C4b reduced `taylorM` = the `𝓀[𝕂]` branch's Taylor coefficients (bridge) 600–1,400; C4c `X̄ ∼ 0` ⇒ `Ē = dĀ` (composition) 135–270 | 870–1,985 |
+| W | above (replaces C4d, 800–1,800, in REPROJECT-M3) | 5,600–12,400 |
+| C5 | C5a the assembly (composition) 360–720; C5b a surjective decoder (new) 170–425 | 530–1,145 |
+| tests, statement checks | | 400–800 |
+| **remaining** | | **9,630–21,165** |
+
+Without W, the remaining stages come to 4,030–8,765. REPROJECT-M2 had C1 + C3 + C4 + C5 at
+3,600–7,700 raw and 4,900–10,300 planning, and it had no W.
+
+### W as its own milestone (recommendation: yes)
+
+- **Size.** W is larger than C4 and C5 together.
+- **Independence.**
+  - W touches none of C1–C4's mathematics: it is completeness of ADR 0029's place-witness language
+    and of ADR 0033's irreducibility certificates (`Risch/GC/Places`, `Risch/NumField`).
+  - C5 uses only W's statement, so W can be built before, after or alongside milestones 3–4.
+- **Other consumers.** Its two halves have consumers outside G5c:
+  - W2–W3 give the `ImplDecides`-style completeness of the general-curve witnesses;
+  - W1 discharges ADR 0033's unverified Zassenhaus citation.
+- **Proposed order.**
+  - Milestone 3 = C1 + C3 (amendment E).
+  - Milestone 4 = C4 + C5 (amendment F), with C5-S1 conditional on W's statement until W is built.
+  - Milestone W (amendment G), whose ADR and ordering are the lead's call.
+  - C5-S1 is proved unconditionally only once W is in.
+- **Stop triggers for W, proposed:**
+  - W1 over 3,000 lines;
+  - W2 needing ramified or branch places;
+  - W needing Mathlib's factorization or Hensel theory beyond `Polynomial` and ADR 0029's `Hensel`.
+
+### Stop triggers for milestone 3 (as proposed; agreed by the lead)
+
+- **E-T1:** any bridge row (C1d, C3b) over 2,000 lines.
+- **E-T2:** Frobenius stability needs an automorphism of `𝕂` that lifts Frobenius.
+- **E-T3:** the generic core cannot serve both `ℚ` and `F_q`.
+- **E-T4:** C4's witnesses are needed outside `A`'s disc. This is now known to apply: W covers those
+  places, as unramified ones, and E-T4 stands for ramified or branch places, which is W's second
+  trigger.
+- **E-T5:** a milestone exceeds 1.5× its upper figure.
+
 ## Open questions for the lead
 
 None new in v2. Draft v1's three, as resolved:
