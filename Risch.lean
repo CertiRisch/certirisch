@@ -693,6 +693,7 @@ import Risch.G5.RedDeg
 import Risch.G5.RiemDefs
 import Risch.G5.RiemMap
 import Risch.G5.RiemFrob
+import Risch.G5.RiemWeight
 import Risch.NonVac.Algebraic
 import Risch.NonVac.Defs
 import Risch.NonVac.Ev
