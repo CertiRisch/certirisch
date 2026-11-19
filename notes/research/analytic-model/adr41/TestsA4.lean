@@ -145,6 +145,48 @@ theorem expAn_kernel_controls (z₀ : ℂ) :
   have h3 : (1 : ℤ) = 2 * n := by exact_mod_cast h2
   omega
 
+/-! ### v2 (the review of `08318b0b`): L-3's `γ ∈ ℤ` row, M-1's `A ≡ −1` record, L-4 -/
+
+/-- **L-3: `γ ∈ ℤ`.** `toTrig` rejects `eNeg 1` and `eNeg (−1)` (`radNodeK?` takes no integer
+exponent), so `routeTrig3` answers `noRoute` and `hv` is false for every producer. -/
+theorem eNeg_one_toTrig : (toTrig (eNeg 1)).isNone = true := by decide +kernel
+
+theorem eNeg_one_verdict (pr : Risch.Route.Producers) (pr2 : Risch.Route.Producers2) :
+    (routeTrig3 pr pr2 (eNeg 1)).verdict = none := by
+  have h : toTrig (eNeg 1) = none := Option.isNone_iff_eq_none.1 eNeg_one_toTrig
+  unfold routeTrig3
+  split
+  · rfl
+  · simp_all
+
+#guard (toTrig (eNeg 1)).isNone && (toTrig (eNeg (-1))).isNone && (toTrig (eNeg 2)).isNone
+
+/-- `cos` as the corpus writes it. -/
+def cosK : ExprK QI :=
+  .mul (.add (.exp (.mul (.cst ι) .x)) (.exp (.neg (.mul (.cst ι) .x)))) (.inv (.cst ((2 : ℚ) : QI)))
+
+/-- **M-1's exclusion `A ≡ −1`:** `(−1)^{1/2}·cos x`. `toTrig` accepts it with radicand `aT = −1`,
+so `e_t` contains `log(−1)`; `integrateExpr`'s answer on `e_t` is a report that does not route, so
+the producers are never consulted (`Route/Run.lean` `routeExpr`, `Run2.lean`, `Run3.lean`: each
+asks `routable` first) and `routeTrig3`'s verdict is `none` for every producer. -/
+def eMinusOne : ExprK QI :=
+  .mul (.exp (.mul (.cst ((1/2 : ℚ) : QI)) (.log (.cst ((-1 : ℚ) : QI))))) cosK
+
+def pr0 : Risch.Route.Producers := ⟨fun _ => none, fun _ => none, fun _ => none⟩
+def pr20 : Risch.Route.Producers2 := ⟨fun _ => none, fun _ => none, fun _ => none, fun _ => none⟩
+
+#guard (match toTrig eMinusOne with
+  | some p => decide (p.aT = (-1 : Risch.Lvl 0)) && !(Risch.Route.routable (integrateExpr p.et))
+  | none => false)
+#guard (routeTrig3 pr0 pr20 eMinusOne).verdict == none
+
+/-- **L-4:** `negDom`'s generators through `ExpDomain.ofClosure` (the condition from `negGens_cond`). -/
+theorem negDom_ofClosure (r : ℝ) :
+    (ExpDomain.ofClosure (r : ℂ) (negGens r) (by
+      rintro _ (rfl | rfl)
+      · exact ⟨_, iX_analytic r, rfl⟩
+      · exact ⟨_, halfEll_analytic r, rfl⟩) (negGens_cond r)).A = (negDom r).A := rfl
+
 end Risch.Analytic.TestsA4
 
 #print axioms Risch.Analytic.ExpDomain.toExpLog
@@ -161,3 +203,6 @@ end Risch.Analytic.TestsA4
 #print axioms Risch.Analytic.TestsA4.negGens_cond
 #print axioms Risch.Analytic.TestsA4.iPi_cond_fails
 #print axioms Risch.Analytic.TestsA4.expAn_kernel_controls
+#print axioms Risch.Analytic.TestsA4.eNeg_one_verdict
+#print axioms Risch.Analytic.ExpDomain.ofClosure
+#print axioms Risch.Analytic.negRad_not_elementary_branch

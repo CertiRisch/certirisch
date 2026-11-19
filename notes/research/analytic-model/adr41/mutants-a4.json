@@ -57,6 +57,41 @@
    "name": "N4 any rational exponent",
    "old": "theorem negRad_not_elementary (γ : ℚ) (hγ : ∃ k : ℤ, 2 * γ = k) (pr : Producers)",
    "new": "theorem negRad_not_elementary (γ : ℚ) (pr : Producers)"
+  },
+  {
+   "name": "X1 (review) domain generator 2iX instead of iX",
+   "old": "theorem iX_analytic (z₀ : ℂ) : AnalyticAt ℂ (fun z => Complex.I * z) z₀ :=\n  analyticAt_const.mul analyticAt_id",
+   "new": "theorem iX_analytic (z₀ : ℂ) : AnalyticAt ℂ (fun z => 2 * Complex.I * z) z₀ :=\n  analyticAt_const.mul analyticAt_id"
+  },
+  {
+   "name": "X2 (review) domain generator ell/3 instead of ell/2",
+   "old": "theorem halfEll_analytic (r : ℝ) : AnalyticAt ℂ (fun z => ellNeg z / 2) r :=\n  (ellNeg_analytic r).div_const",
+   "new": "theorem halfEll_analytic (r : ℝ) : AnalyticAt ℂ (fun z => ellNeg z / 3) r :=\n  (ellNeg_analytic r).div_const"
+  },
+  {
+   "name": "X3 (review) finer domain generator ell/4 (argued equivalent by meaning: still a domain hosting the entries; caught by proof shape)",
+   "old": "theorem halfEll_analytic (r : ℝ) : AnalyticAt ℂ (fun z => ellNeg z / 2) r :=\n  (ellNeg_analytic r).div_const",
+   "new": "theorem halfEll_analytic (r : ℝ) : AnalyticAt ℂ (fun z => ellNeg z / 4) r :=\n  (ellNeg_analytic r).div_const"
+  },
+  {
+   "name": "X4 (review) the other branch ell = log(1+cos^2) - i pi (argued equivalent by meaning: negRad_not_elementary_branch at k = -1; caught by proof shape)",
+   "old": "def ellNeg (z : ℂ) : ℂ := Complex.log (1 + Complex.cos z ^ 2) + Real.pi * Complex.I",
+   "new": "def ellNeg (z : ℂ) : ℂ := Complex.log (1 + Complex.cos z ^ 2) - Real.pi * Complex.I"
+  },
+  {
+   "name": "X5 (review) branch = principal log of the radicand",
+   "old": "def ellNeg (z : ℂ) : ℂ := Complex.log (1 + Complex.cos z ^ 2) + Real.pi * Complex.I",
+   "new": "def ellNeg (z : ℂ) : ℂ := Complex.log (-1 - Complex.cos z ^ 2)"
+  },
+  {
+   "name": "X6 (review) ExpDomain inj only at constants (argued equivalent by meaning: expAn_eq_one_iff; caught by proof shape)",
+   "old": "  inj : ∀ a ∈ A, expAn z₀ a = 1 → a = 0",
+   "new": "  inj : ∀ c : ℂ, algebraMap ℂ (M z₀) c ∈ A → expAn z₀ (algebraMap ℂ (M z₀) c) = 1 → c = 0"
+  },
+  {
+   "name": "X7 (review) kbridge hlogA dropped",
+   "old": "    (hlogA : ∀ a, ExprK.log a ∈ e.subterms → ∀ h : AnalyticAt ℂ (L a) z₀,\n      mk z₀ (L a) h.meromorphicAt ∈ D.A) :",
+   "new": "    :"
   }
  ],
  "prop_survivors": {}

@@ -1,8 +1,13 @@
 # ADR 0041: the analytic model, stage A4 (per-expression exp/log structures on germs; the `ExprK` bridge with chosen log branches; the trig route's negative-radicand entries; scope of the `integral` answers' analytic meaning)
 
-- **Status:** draft v1 (2026-11-18), under review (the review covers `08318b0b`). Not signed off.
-  The lead's answers to D1–D6 are recorded under "The lead's answers"; the v1.1 addendum (the
-  domain-existence condition, after the review started) is in its own section and Appendix B.
+- **Status:** **signed off by the lead (2026-11-18), as v2.** The review of v1 (`08318b0b`;
+  `notes/reviews/2026-11-18-adr41.md`) found A4's definitions and statements (D-F, D-K, A4-K,
+  A4-N) sound, and the lead signed them off, with the review's fixes directed by the brief
+  (section "Draft v2"): Part III's roadmap corrected (H-1), the negative-radicand domain lemma
+  stated as an A5b prerequisite and Summary 4 corrected (M-1), and L-1 to L-4, including D-F3
+  `ExpDomain.ofClosure` (adopted, L-4). The lead's answers to D1–D6 are under "The lead's answers";
+  the v1.1 addendum (after the review started) is in its own section and Appendix B; v2's Lean is
+  in Appendix C. Next: A4a (the build).
 - **Number:** reserved in `RESERVED.md` on `main` (rule 14b; commit `0e4cfe87`, merged docs-only).
 - **From:** ADR 0040 (A3, signed off as v3, built and merged `14f4a914`), which left three items to
   A4: the four negative-radicand trig entries (its review's H-1), the `ExprK` bridge (its decision
@@ -78,12 +83,16 @@ the exponential, and a choice of local log branches is what picks the domain.**
      the real model works (`negDom_not_real`: adding `log(1 + cos²)` forces `iπ`).
 4. **(3) The analytic meaning of the `integral` answers: scope, with a staged plan (Part III).**
    - **Pointwise:** at a point where the run's conditions hold, every choice of local log
-     branches gives an explicit antiderivative germ. That is, every branch choice makes `e`
-     defined in some domain (`kbridge`), and then the certificate's `v + Σ cᵢ·log uᵢ + root sums`,
+     branches **for which a domain exists** gives an explicit antiderivative germ (v2, review
+     M-1(b); a domain need not exist: `log(−x) + log x` puts `iπ(2k + 1)` in every candidate, and
+     `exists_domain_iff` says exactly when one does). That is, every such branch choice makes `e`
+     defined in that domain (`kbridge`), and then the certificate's `v + Σ cᵢ·log uᵢ + root sums`,
      read through the run's hom into germs with the chosen branches of the `log uᵢ`, has
      derivative `e`'s value.
-   - **Stages:** A5a for `integrateExpr`, A5b for `routeTrig3`, A7 for `routeExpr2`–`routeExpr5`'s
-     algebraic routes, and A6 for whole-interval statements with real forms.
+   - **Stages (v2, review H-1):** A5a for `integrateExpr`, A7 for the algebraic routes (G0, Hyp,
+     HypB and HypK first), A5b for `routeTrig3` (and `routeTrig`) as a composition layer on top of
+     A5a and A7, and A6 for whole-interval statements with real forms. Order: A5a → A7 (those
+     families) → A5b → A6.
    - Estimates are in "Stages". No Lean is drafted for Part III; its statement shapes are in prose
      (decision 3).
 
@@ -167,6 +176,25 @@ Appendix B (appended to `DraftA4.lean` and `TestsA4.lean`). No definition is add
   contains `iπ`; the κ rule through the iff), `expAn_kernel_controls` (`2πi` is in the kernel,
   `iπ` is not).
 
+## Draft v2 (2026-11-18): the review's fixes (the lead's brief)
+
+The review of v1 (`08318b0b`): `notes/reviews/2026-11-18-adr41.md` (REPORT.md copied verbatim, with
+its provenance check). The lead signed off A4's definitions and statements (D-F, D-K, A4-K, A4-N),
+and directed:
+
+| finding | resolution (v2) |
+|---|---|
+| **H-1** (Part III: A5b depends on A7) | Part III corrected: A5b depends on A5a **and** A7's G0, Hyp, HypB and HypK statements; order A5a → A7 (those families) → A5b → A6; A5b re-estimated as the composition layer only (300–600 calibrated); every entry point with `integral` answers named (`integrateExpr`, `routeExpr` via `.base`, `routeExpr2`–`routeExpr5`, `routeTrig`, `routeTrig3`); the `tan(qz/2)` pullback's excluded points `cos(qz₀/2) = 0` recorded, with the second chart (`u = e^{iqz}`) or A6 to cover them. |
+| **M-1** (domain existence beyond `eNeg γ`) | (a) The general negative-radicand domain lemma stated as **A4-NG, an A5b prerequisite** (Part III, A5b): `closure {iqX, ℓ/d}`, the `A ≡ −1` exclusion. What `toTrig`/`routeTrig3` do on `A ≡ −1` inputs is recorded and `#guard`ed: `toTrig` accepts `(−1)^{1/2}·cos x` with `aT = −1`, and `routeTrig3`'s verdict is `none` for every producer (a non-routable report). (b) Summary 4 corrected ("for which a domain exists"). (c) `cSDom` via `cbridge` recorded as A5a's non-vacuity source (Part III, A5a (iv); item 10). |
+| **L-1** (equivalent mutants) | X1–X7 added to the spec; X4 (and X3, X6) recorded as argued-equivalent, caught by shape (item 8). The other-branch corollary proved for **every** branch: `negRad_not_elementary_branch` (`ℓ + 2πik`), from `IsElementaryGerm.const_mul` (closure under constant multiples, which covers negation; no such lemma existed, so it is new). |
+| **L-2** (A5a notes) | Part III, A5a: (i) excluded points, (ii) branches per argument, (iii) two layers of branch choice, (iv) the `Expr → ExprK` embedding's own estimate (A5a′, 160–300 calibrated). |
+| **L-3** (small points) | Failure-site rows: branch dependence (`negRad_not_elementary_branch`), `γ ∈ ℤ`. The `γ ∈ ℤ` row tested: `eNeg_one_toTrig` (kernel), `eNeg_one_verdict` (every producer), and a `#guard` for `γ = 1, −1, 2`. X1–X7 carried to the A4a library spec. |
+| **L-4** (`ofClosure`) | Adopted: **D-F3** `ExpDomain.ofClosure` (with the exact condition of `exists_domain_iff`), `ofClosure_cond_of_const` (the instances' "no nonzero constant" form), `negDom_ofClosure` (`negDom`'s domain is `ofClosure`'s, by `rfl`). `negDom`'s text is unchanged. |
+
+**Definition changes in v2:** one new definition, D-F3 (`ExpDomain.ofClosure`), adopted by the
+brief (L-4). None of v1's definitions changes: `diff` v1.1 → v2 is additions only (Appendix C). The
+test file's v2 helpers `cosK`, `eMinusOne`, `pr0`, `pr20` are test data.
+
 ## Context
 
 - **ADR 0040 (built):**
@@ -225,6 +253,11 @@ In `Risch.Analytic`; at build in `Risch/Analytic/Branch.lean`.
   - `eNeg γ`, the corpus expression;
   - `LNeg` (every `log` node read as `ellNeg`);
   - `negF γ z = exp(γ·ellNeg z)`.
+- **D-F3 (v2, review L-4, adopted by the lead's brief)** `ExpDomain.ofClosure z₀ S hS h`: the
+  domain `AddSubgroup.closure S` for a set `S` of analytic germs (`hS`) whose span meets `2πiℤ` only
+  in `0` (`h`, the condition of `exists_domain_iff`). `ofClosure_cond_of_const` reduces `h` to "the
+  span contains no nonzero constant germ", the argument every instance makes. `negDom r`'s domain
+  is `ofClosure` of `negGens r` (`negDom_ofClosure`, by `rfl`); `negDom` itself is unchanged.
 - `GoodL` is a proof helper only, as A3e's `GoodAt`. There is **no new `instance`**.
 
 Sanity tests (Appendix A, proved):
@@ -249,6 +282,8 @@ Sanity tests (Appendix A, proved):
 | A4-N0 | `negDom_inj` | `exp` injective on `closure (negGens r)` at every real `r` | proved |
 | A4-N1 | `eNeg_defined_eval` | `2γ ∈ ℤ` → `eNeg γ` is defined in `(σZ r, (negDom r).toExpLog)` at `X r`, value the germ of `negF γ` | proved |
 | A4-N | `negRad_not_elementary` | `2γ ∈ ℤ`, `(routeTrig3 pr pr2 (eNeg γ)).verdict = some false` → `∀ r : ℝ`, `∃ hF`, no elementary germ `g` with `g′ = mk (negF γ)` | proved (from A4-N1 and A3-T2) |
+| A4-Nb (v2, L-1) | `negRad_not_elementary_branch` | as A4-N, for every branch `ℓ + 2πik` (`k ∈ ℤ`): no elementary germ antiderivative of `exp(γ·(ℓ + 2πik))` | proved (from A4-N; `IsElementaryGerm.const_mul`) |
+| D-F3′ (v2, L-4) | `exists_domain_iff` (v1.1), `ofClosure_cond_of_const` | a set of analytic germs lies in a domain iff its span meets `2πiℤ` only in `0`; no nonzero constant in the span suffices | proved |
 
 ## Part III: the analytic meaning of the routers' `integral` answers (scope)
 
@@ -284,22 +319,86 @@ logarithms here, and also roots of the curve's equation for the algebraic routes
     by intervals (ADR 0026's layer) or state them as hypotheses is A5a's decision.
   - *Needs:* the `Expr → ExprK` embedding (decision 6), and `logDeriv (mk (exp ∘ ℓ)) = (mk ℓ)′`
     (short).
-  - First guess 150–250 lines (composition), **calibrated 300–500**.
-- **A5b (`routeTrig3`).**
-  - The answer is about `e_t` in `t`. At `z₀` where `cos(qz₀/2) ≠ 0`,
-    `t(z) = tan(q z/2)` is analytic. The pullback of the scaled structure along `t` is a germ
-    structure at `z₀` (the scaling `w` becomes `t′`).
-  - Statement shape: every branch choice for `e_t`'s logs at `t(z₀)` gives, composed with `t`, an
-    antiderivative germ of `e`'s value at `z₀`.
-  - Needs: a composition lemma for germs (`M (t z₀) → M z₀`, a differential hom up to the factor
-    `t′`), and A5a's statement for `e_t`, which is an `Expr`.
-  - First guess 200–400 (composition), **calibrated 400–800**.
+  - *To state explicitly in A5a's ADR (v2, review L-2):*
+    - **(i) Excluded points.** The meaning is silent where some `φ uᵢ` or `S_rs(α)` has a zero or
+      pole at `z₀` while `e` is analytic there: a discrete set, which A6 must cross.
+    - **(ii) Branches are per argument, not per node.** `L` is keyed by the `log` argument, so
+      equal subterms get equal branches (forced by `eval`). "Every choice of local log branches"
+      means every choice per argument.
+    - **(iii) Two independent layers of branch choice:** `L` for the integrand, and the `ℓᵢ`, `λ`
+      for the antiderivative.
+    - **(iv) Non-vacuity source (review M-1(c)).** A5a's meaning quantifies over branch choices
+      that make `e` defined, so it needs one. At real points where ADR 0026's conditions hold,
+      ADR 0040's `cbridge` gives one: `e` is defined in `cS r`, which is the domain `cSDom r`
+      (`cSDom_E`), with principal branches (`cvalL_principal`).
+  - First guess 150–250 lines (composition), **calibrated 300–500**. **Plus the `Expr → ExprK`
+    embedding (decision 6; review L-2(iv)), its own line:** `eval`/`Defined` preservation over
+    `Expr`'s constructors, first guess 80–150, calibrated 160–300.
+- **A5b (`routeTrig3`, and `routeTrig`): a composition layer on top of A5a and A7 (v2, review
+  H-1).**
+  - **Dependency.** `routeTrig3` sends `e_t` through `routeExpr3`. Every one of the 83 guarded
+    trig `integral` answers comes from an algebraic route (the review's command 7: G0 through
+    `routeExpr`'s `g0` 5, Hyp 30, HypB 11, HypK 37), none from a direct `integrateExpr` answer.
+    So A5b needs **A5a and A7's G0, Hyp, HypB and HypK statements**; on A5a alone it would cover
+    0 of 83.
+  - **Entry points with `integral` answers** (every one named, v2, H-1(c)):
+    - `integrateExpr` (ADR 0008): A5a;
+    - `routeExpr` (the v1 router; `Route/Run.lean` cites ADR 0014, R2, where the review wrote
+      ADR 0017), reached through `routeExpr2`'s `.base`: its `g0`, `sub` and `hyp` answers are
+      A7's (G0/Sub, Hyp), its `direct` answers A5a's;
+    - `routeExpr2` (ADR 0017), `routeExpr3` (ADR 0024), `routeExpr4` (ADR 0028) and `routeExpr5`
+      (ADR 0031): A7, one statement per family (G0/Sub, Hyp/HypB/HypK, G0X, G0F), each falling
+      back to the earlier router's case;
+    - `routeTrig` (ADR 0022, `routeExpr2` on `e_t`) and `routeTrig3` (ADR 0024, `routeExpr3` on
+      `e_t`): A5b, composing the above with the pullback.
+  - The answer is about `e_t` in `t`. At `z₀` where `cos(qz₀/2) ≠ 0`, `t(z) = tan(q z/2)` is
+    analytic. The pullback of the scaled structure along `t` is a germ structure at `z₀` (the
+    scaling `w` becomes `t′`).
+  - **Excluded points (v2, H-1(d)).** The `tan(qz/2)` chart excludes the points with
+    `cos(qz₀/2) = 0`. These are real points where the integrand is often analytic (e.g. `x = π`
+    for `1/(2 + cos x)`). A5b either reads there in a second chart (`u = e^{iqz}`, which never
+    vanishes, or `cot(qz/2)`), or leaves them to A6; A5b's ADR decides, and states the excluded
+    set either way.
+  - Statement shape: every branch choice (for which a domain exists) for `e_t`'s logs and curve
+    branches at `t(z₀)` gives, composed with `t`, an antiderivative germ of `e`'s value at `z₀`.
+  - **Prerequisite (v2, review M-1(a)): the general negative-radicand domain lemma.** Stated here
+    as a goal for A5b (not in A4a, which is a port of the signed-off draft):
+
+    > *Goal (A4-NG).* For `e` with `toTrig e ≠ none`, radicand `A` (`radicandK e = some A`), and
+    > real `r` with `A` real near `r`, `A(r) < 0`, **and `A` not identically `−1` near `r`**, let
+    > `q` be `chooseQ`'s and `d` the lcm of the denominators of `e`'s radical exponents, and
+    > `ℓ = log(−A) + iπ` near `r`. Then `S = {iqX, ℓ/d}` satisfies `exists_domain_iff`'s
+    > condition, and `e` is defined in `ExpDomain.ofClosure r S`, with value the germ of
+    > `cvalL (fun _ => ℓ) e` (by `kbridge`).
+
+    *Argument (the review's sketch):* every trig node `i·r_j·X` lies in `ℤ·iqX` (`r_j/q ∈ ℤ`), every
+    `γℓ` in `ℤ·ℓ/d`. A constant `m·iqX + n·ℓ/d` has imaginary part `mqt + nπ/d` on ℝ, so `m = 0`;
+    its real part `n·log|A(t)|/d` forces `n = 0` when `A` is not locally constant, or is a
+    constant with `|A| ≠ 1`. **The exception is exactly `A ≡ −1`, the κ rule.** `eNeg γ` is the
+    instance `q = 1`, `d = 2`, `A = −1 − cos²` (`negDom`).
+
+    **What `toTrig` and `routeTrig3` do on `A ≡ −1` inputs (recorded, v2):** `toTrig` rejects a
+    pure constant power (`(−1)^{1/2}`: `toTrig` gives `none`, so `noRoute`), but accepts one with a
+    trig factor: `(−1)^{1/2}·cos x` (and `(−cos² − 1 + cos²)^{1/2}`, and `(−1)^{3/2}·cos² x`) with
+    radicand `aT = −1`. Then `e_t` contains `log(−1)`; `integrateExpr`'s answer on `e_t` is a
+    report that does not route, so `routeExpr`, `routeExpr2` and `routeExpr3` each return it
+    without consulting a producer (each tests `routable` first: `Route/Run.lean` `routeExpr`,
+    `Run2.lean:148`, `Run3.lean:40`), and **`routeTrig3`'s verdict is `none` for every producer**.
+    So no answer needs the excluded case. Machine-checked for `(−1)^{1/2}·cos x`: the `#guard`s in
+    `TestsA4.lean` (v2: `aT = −1` and not routable; verdict `none`). The probe for the other two is
+    in "Commands run" (v2).
+  - First guess for the composition layer only (the pullback lemma `M (t z₀) → M z₀`, a
+    differential hom up to `t′`; applying A5a's and A7's statements to `e_t`; the excluded set):
+    150–300, **calibrated 300–600**. A4-NG separately: first guess 150–250 (an A3-D analogue
+    through `nf`), **calibrated 300–500**. The second chart, if A5b takes it: first guess 100–200,
+    calibrated 200–400.
 - **A7 (`routeExpr2`–`routeExpr5`'s algebraic routes).**
   - Each reading lives in a curve's function field. A local branch of the curve at `z₀` (an
     analytic `y` with `F(z, y(z)) = 0` near `z₀`, away from branch points and poles) gives a
     differential hom from the function field into `M z₀`. With log branches as in A5a, the route's
     explicit antiderivative becomes a germ.
-  - One statement per route family: G0/Sub, Hyp/HypB/HypK, G0X, G0F.
+  - One statement per route family: G0/Sub, Hyp/HypB/HypK, G0X, G0F. **G0, Hyp, HypB and HypK
+    first** (A5b needs them, v2, H-1).
   - First guess 400–800 (four route families, composition), **calibrated 800–1,600**. This is
     ADR 0037's A7 ("algebraic steps").
 - **A6 (whole intervals, real forms; later, as the brief says).** On a real interval where the
@@ -307,7 +406,7 @@ logarithms here, and also roots of the curve's equation for the algebraic routes
   The real forms that remove the jumps (`log|u|`, `arctan` for conjugate pairs of root-sum terms)
   need a certificate of their own. Not estimated here.
 
-**Order recommended:** A5a, then A5b (it reuses A5a), then A7, then A6.
+**Order (v2, review H-1, the lead's brief):** A5a → A7 (G0, Hyp, HypB, HypK first) → A5b → A6.
 
 ## Stages, estimates, stop triggers
 
@@ -318,10 +417,13 @@ ADR 0040):** composition proofs cost about 2× a first guess. The 2× is applied
 
 | stage | content | done in the draft | first guess | calibrated |
 |---|---|---|---|---|
-| A4a | port D-F, D-K, A4-K and A4-N to `Risch/Analytic/Branch.lean` (549 draft lines, all proved); tests `Test/Adr41.lean`; statement check `Test/Adr41Statements.lean` and `scripts/test_adr41_statements.py` (negative controls, plus the link check of the four copied corpus lines); lemma-map rows; mutation spec re-targeted at the library (harness rule 10) | everything but the statement check and its script | 300–450 new (statement check, script) | 300–450 (no comp.) |
+| A4a | port D-F, D-K, A4-K and A4-N, with v1.1's `exists_domain_iff` and v2's D-F3 and `negRad_not_elementary_branch`, to `Risch/Analytic/Branch.lean` (703 draft lines with v1.1 and v2, all proved); tests `Test/Adr41.lean`; statement check `Test/Adr41Statements.lean` and `scripts/test_adr41_statements.py` (negative controls, plus the link check of the four copied corpus lines); lemma-map rows; mutation spec re-targeted at the library (harness rule 10) | everything but the statement check and its script | 300–450 new (statement check, script) | 300–450 (no comp.) |
 | A5a | Part III (scope; its own ADR) | — | 150–250 (comp.) | 300–500 |
-| A5b | Part III (scope) | — | 200–400 (comp.) | 400–800 |
-| A7 | Part III (scope) | — | 400–800 (comp.) | 800–1,600 |
+| A5a′ | the `Expr → ExprK` embedding (decision 6; v2, L-2(iv)) | — | 80–150 (comp.) | 160–300 |
+| A7 | Part III (scope; G0, Hyp, HypB, HypK first) | — | 400–800 (comp.) | 800–1,600 |
+| A5b | Part III (scope): the composition layer only, on A5a and A7 (v2, H-1(b)) | — | 150–300 (comp.) | 300–600 |
+| A4-NG | the general negative-radicand domain lemma, A5b's prerequisite (v2, M-1(a)) | — | 150–250 (comp.) | 300–500 |
+| A5b′ | the second chart at `cos(qz₀/2) = 0`, if A5b takes it (else A6) | — | 100–200 (comp.) | 200–400 |
 | A6 | Part III (scope) | — | not estimated | — |
 
 Timebox for A4a: 1 day. Past it, stop and report.
@@ -362,7 +464,9 @@ Nothing a producer supplies is cited as a sub-problem.
 | the principal branch at a negative radicand | `Complex.log` of `−1 − cos² t` is not analytic at real `t` (the slit), so the principal choice fails `hL`; `ℓ` is the branch that works | `eNeg_defined_eval` uses `ellNeg`; mutant K4 |
 | a fixed domain containing the real model | cannot host the entries | `negDom_not_real` (proved) |
 | `γ ∉ ½ℤ` (e.g. `1/3`) | `γ·ℓ ∉ ℤ·ℓ/2`, so `kbridge`'s `hexp` fails in `negDom`; `negRad_not_elementary` asks `2γ ∈ ℤ` | mutant N4 |
-| `γ ∈ ℤ` | `eNeg γ` is defined (`2γ ∈ ℤ`), but `radNodeK?` rejects integer exponents, so `routeTrig3` gives no verdict and `hv` is false | statement |
+| `γ ∈ ℤ` | `eNeg γ` is defined (`2γ ∈ ℤ`), but `radNodeK?` rejects integer exponents, so `routeTrig3` gives no verdict and `hv` is false | v2 (L-3): `eNeg_one_toTrig` (kernel), `eNeg_one_verdict` (`none` for every producer), `#guard` for `γ = 1, −1, 2` |
+| `A ≡ −1` (the κ rule; M-1) | `toTrig` accepts `(−1)^{1/2}·cos x` with `aT = −1`; `routeTrig3` answers a non-routable report, verdict `none` for every producer | v2: `#guard`s on `eMinusOne` |
+| another branch `ℓ + 2πik` | the same conclusion (`exp(2πikγ)·negF γ`) | v2 (L-1): `negRad_not_elementary_branch` |
 | `cos r = 0` (`r = π/2`) | `negDom_inj` and `eNeg_defined_eval` hold at every real `r`; `1 + cos² r = 1` | statements (every `r`) |
 | `e` undefined in `D` | `kbridge`'s hypotheses fail; nothing is claimed | statement |
 | inputs beyond the call site | `kbridge`: any `ExprK ℚ(i)`, not only `toTrig`'s class | statement |
@@ -422,6 +526,9 @@ and are not for sign-off here (decision 3).
 | A4-N's `eNeg` is not the guarded entries | `eNeg_192`, `eNeg_197`, `eNeg_206`, `eNeg_211` |
 | no structure hosts the entries (item 10) | `negDom_inj`, `eNeg_defined_eval` |
 | no domain exists for a case the ADR claims to cover, or the existence condition is wrong (L2, v1.1) | `exists_domain_iff`, `expAn_eq_one_iff`, `negGens_cond`, `iPi_cond_fails` |
+| the meaning depends on the branch choice (v2, review L-3) | `negRad_not_elementary_branch`, `IsElementaryGerm.const_mul` |
+| `hv` holds for `γ ∈ ℤ`, where no domain argument was given (v2, L-3) | `eNeg_one_toTrig`, `eNeg_one_verdict` |
+| a domain instance's injectivity argument is repeated and drifts (v2, L-4) | `ExpDomain.ofClosure`, `ofClosure_cond_of_const`, `negDom_ofClosure` |
 | ADR 0040's `cS` is not covered by the new definition | `cSDom`, `cSDom_E` |
 | the `integral` answers have no function-level meaning (Part III) | **plan, not yet excluded:** A5a, A5b, A7 (scope); the structures they will use: `kbridge`, `ExpDomain.toExpLog` |
 
@@ -486,6 +593,53 @@ their declarations.
   on such `γ` is not guarded.
 - The proofs-on caveat of ADR 0037 applies: a compile failure is weaker evidence than a `#guard`.
 
+**v2 (review L-1, L-3): the review's X1–X7 added to the spec.** The same command on the v2 draft
+and tests (`mut2.out`):
+
+```
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors
+summary: 0 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings []
+BASE (proofs on): 0 #guard failures, 0 other errors
+K1 expAn is exp(2a): 0 #guard failures, 1 other errors -> caught (proofs on)
+K2 ExpDomain without injectivity: 0 #guard failures, 10 other errors -> caught (proofs on)
+K3 ExpDomain without analyticity: 0 #guard failures, 14 other errors -> caught (proofs on)
+K4 cvalL reads log by the principal branch: 0 #guard failures, 4 other errors -> caught (proofs on)
+K5 kbridge: branch analytic only (not a logarithm): 0 #guard failures, 6 other errors -> caught (proofs on)
+K6 sigmaZ reads i as -I: 0 #guard failures, 1 other errors -> caught (proofs on)
+N1 ell without i pi (a real log of 1 + cos^2): 0 #guard failures, 5 other errors -> caught (proofs on)
+N2 domain generated by ell, not ell/2: 0 #guard failures, 5 other errors -> caught (proofs on)
+N3 domain also contains i pi: 0 #guard failures, 8 other errors -> caught (proofs on)
+N4 any rational exponent: 0 #guard failures, 3 other errors -> caught (proofs on)
+X1 (review) domain generator 2iX instead of iX: 0 #guard failures, 3 other errors -> caught (proofs on)
+X2 (review) domain generator ell/3 instead of ell/2: 0 #guard failures, 5 other errors -> caught (proofs on)
+X3 (review) finer domain generator ell/4 (argued equivalent by meaning: still a domain hosting the entries; caught by proof shape): 0 #guard failures, 5 other errors -> caught (proofs on)
+X4 (review) the other branch ell = log(1+cos^2) - i pi (argued equivalent by meaning: negRad_not_elementary_branch at k = -1; caught by proof shape): 0 #guard failures, 5 other errors -> caught (proofs on)
+X5 (review) branch = principal log of the radicand: 0 #guard failures, 5 other errors -> caught (proofs on)
+X6 (review) ExpDomain inj only at constants (argued equivalent by meaning: expAn_eq_one_iff; caught by proof shape): 0 #guard failures, 7 other errors -> caught (proofs on)
+X7 (review) kbridge hlogA dropped: 0 #guard failures, 3 other errors -> caught (proofs on)
+proofs-on summary: 17 caught, 0 listed survivors, 0 unexplained survivors [], 0 stale listings []
+exit 0
+```
+
+17 caught, no listing (with `--strict-listings`, a caught mutant cannot be listed). Notes for
+X1–X7 (the review's, checked):
+
+- **X1** (`2iX`) and **X2** (`ℓ/3`): by meaning, at `eNeg_defined_eval` (`iX ∉ ℤ·2iX`,
+  `ℓ/2 ∉ ℤ·ℓ/3`).
+- **X3** (`ℓ/4`): **argued equivalent by meaning** (still a domain hosting the entries); caught
+  by proof shape only.
+- **X4** (the other branch `log(1 + cos²) − iπ`): **argued equivalent by meaning, recorded as such
+  (the lead's brief, L-1)**: v2's `negRad_not_elementary_branch` at `k = −1` proves the conclusion
+  for that branch. Caught by proof shape only.
+- **X5** (principal `log` of the radicand): by meaning, at `ellNeg_analytic` (not analytic on the
+  slit).
+- **X6** (`inj` only at constants): **argued equivalent by meaning** (`expAn_eq_one_iff`: `exp a = 1`
+  forces `a` constant); caught by proof shape only.
+- **X7** (`kbridge` without `hlogA`): by meaning, at `kbridge`'s `log` case.
+
+Of the 17, by proof shape only: N4, X3, X4, X6 (the last three argued equivalent). The A4a library
+spec carries all 17 forward (re-targeted at the library, harness rule 10).
+
 ### 9. Corpus reach
 
 There is no reach claim: no answer changes.
@@ -498,6 +652,7 @@ There is no reach claim: no answer changes.
 | A4-N | trig runs answering `notElementary` on `eNeg γ`, real `r` | the four entries' `#guard`s (S-1); `eNeg_defined_eval` gives the structure at every real `r` |
 | `ExpDomain` | — | `cSDom`, `negDom` (constructed, proved) |
 | a domain for a covered case (L2, v1.1) | sets of analytic germs | `exists_domain_iff` (the condition); `negGens_cond` meets it, `iPi_cond_fails` does not |
+| A5a's meaning (Part III; v2, M-1(c)) | branch choices making `e` defined | ADR 0040's `cbridge` at real points under ADR 0026's conditions: `cS r` = `cSDom r`, principal branches (`cvalL_principal`) |
 
 Each has a failure-site row.
 
@@ -557,6 +712,42 @@ build, `f1ff365c`; its `Risch` is the code of `main`'s `14f4a914`).
   only in error counts: K2 4→8, K3 11→13, N2 3→4, N3 5→7, all of them breakages in the addendum.
 - `check_failure_sites_main.py` (same command): `failure-site check passed (15 rows, …)`, exit 0.
 - `diff` v1 → v1.1: additions only (Appendix B).
+
+### v2 (2026-11-18, after the review; the lead's brief)
+
+- Provenance: `python3 -I ~/scratch/adr41/prov/prov41.py <the reviewer's transcript>` (output in
+  the review note); the copy is byte-identical to REPORT.md (`awk` between the separators, `diff`).
+- `cat DraftA4.lean TestsA4.lean > AllA4.lean; lake env lean AllA4.lean`: exit 0, `4.30 s 4058384
+  KB`, no `sorry`, no warning, the four `#guard`s pass. All 17 printed declarations use
+  `[propext, Classical.choice, Quot.sound]` (counted: 17 of 17 lines).
+- Mutation (item 8, v2): 17 caught, `--strict-listings`, exit 0.
+- `check_failure_sites_main.py` (same command): `failure-site check passed (18 rows, …)`, exit 0.
+- `diff` v1.1 → v2: additions only (`DraftA4.lean` lines 634–703; `TestsA4.lean` 148–189 and
+  206–208; `mutants-a4.json` the seven X entries).
+- **The `A ≡ −1` probe** (`~/scratch/adr41/probe/Probe.lean`, `Probe2.lean`: `Test/RouteNorm03.lean`'s
+  helpers, lines 1–139, then `#eval`s; compiled from `~/scratch/wt-adr40b`, 2.66 s 4.5 GB):
+
+  ```
+  eNeg 1 (gamma integer): toTrig false; routeTrig3 (no producers) tag noRoute, verdict none
+  eNeg -1 (gamma integer): toTrig false; routeTrig3 (no producers) tag noRoute, verdict none
+  (-1)^(1/2): toTrig false; routeTrig3 (no producers) tag noRoute, verdict none
+  (-1)^(1/2) * cos: toTrig true; routeTrig3 (no producers) tag base base direct report, verdict none
+  (-cos^2 - 1 + cos^2)^(1/2): toTrig true; routeTrig3 (no producers) tag base base direct report, verdict none
+  (-2)^(1/2) * cos: toTrig true; routeTrig3 (no producers) tag base base direct report, verdict none
+  (-1 - cos^2)^(1/2) [192 shape]: toTrig true; routeTrig3 (no producers) tag base base direct report, verdict none
+  ```
+
+  ```
+  (-1)^(1/2) * cos: aT==-1 true; toXY true; routable false
+  (-cos^2 - 1 + cos^2)^(1/2): aT==-1 true; toXY true; routable false
+  (-1)^(3/2) * cos^2: aT==-1 true; toXY true; routable false
+  (-2)^(1/2) * cos: aT==-1 false; toXY true; routable false
+  192: aT==-1 false; toXY true; routable true
+  ```
+
+  `routable false` means no producer is consulted (each router tests it first), so the verdict
+  `none` holds for every producer on the three `aT = −1` inputs. (192 is routable: its verdict
+  comes from Hyp with the corpus producers, `Test/RouteNorm03.lean`.)
 
 ## Appendix A: the Lean draft v1 (`~/scratch/adr41/lean/DraftA4.lean`, `TestsA4.lean`, verbatim; compiled in that order)
 
@@ -1384,4 +1575,137 @@ theorem expAn_kernel_controls (z₀ : ℂ) :
 #print axioms Risch.Analytic.TestsA4.negGens_cond
 #print axioms Risch.Analytic.TestsA4.iPi_cond_fails
 #print axioms Risch.Analytic.TestsA4.expAn_kernel_controls
+```
+
+## Appendix C: the v2 additions (verbatim; pure additions to Appendix A and B's files)
+
+`DraftA4.lean` gains lines 634–703 (before the final `end Risch.Analytic`); `TestsA4.lean` gains
+lines 148–189 (before `end Risch.Analytic.TestsA4`) and 206–208 (`#print axioms`).
+
+### `DraftA4.lean`, lines 634–703
+
+```lean
+/-! ## v2 (the review of `08318b0b`): `ExpDomain.ofClosure` (L-4), every branch (L-1) -/
+
+section ReviewV2
+
+/-- **D-F3 (review L-4, adopted).** The domain generated by a set `S` of analytic germs whose
+`ℤ`-span meets `2πiℤ` (as constant germs) only in `0` (`exists_domain_iff`: exactly the sets that
+lie in some domain). -/
+def ExpDomain.ofClosure (z₀ : ℂ) (S : Set (M z₀)) (hS : S ⊆ AnG z₀)
+    (h : ∀ n : ℤ, algebraMap ℂ (M z₀) (n * (2 * Real.pi * Complex.I)) ∈
+      AddSubgroup.closure S → n = 0) : ExpDomain z₀ where
+  A := AddSubgroup.closure S
+  an := fun _ ha => (AddSubgroup.closure_le (anSub z₀)).2 hS ha
+  inj := fun a ha h1 => by
+    obtain ⟨n, rfl⟩ := (expAn_eq_one_iff z₀ ((AddSubgroup.closure_le (anSub z₀)).2 hS ha)).1 h1
+    rw [h n ha]; simp
+
+theorem ExpDomain.ofClosure_A (z₀ : ℂ) (S : Set (M z₀)) (hS) (h) :
+    (ExpDomain.ofClosure z₀ S hS h).A = AddSubgroup.closure S := rfl
+
+/-- **The instances' argument (L-4):** a span with no nonzero constant germ meets the condition. -/
+theorem ofClosure_cond_of_const (z₀ : ℂ) (S : Set (M z₀))
+    (h : ∀ c : ℂ, algebraMap ℂ (M z₀) c ∈ AddSubgroup.closure S → c = 0) :
+    ∀ n : ℤ, algebraMap ℂ (M z₀) (n * (2 * Real.pi * Complex.I)) ∈
+      AddSubgroup.closure S → n = 0 := by
+  intro n hn
+  have := h _ hn
+  have hpi : (2 * Real.pi * Complex.I : ℂ) ≠ 0 := by simp [Real.pi_ne_zero, Complex.I_ne_zero]
+  exact_mod_cast (mul_eq_zero.1 this).resolve_right hpi
+
+/-- Elementary germs are closed under multiplication by a constant. -/
+theorem IsElementaryGerm.const_mul {z₀ : ℂ} {g : M z₀} (hg : IsElementaryGerm z₀ g) (c : ℂ) :
+    IsElementaryGerm z₀ (algebraMap ℂ (M z₀) c * g) := by
+  obtain ⟨n, t, ht, hmem⟩ := hg
+  refine ⟨n, t, ht, mul_mem ?_ hmem⟩
+  exact (IntermediateField.adjoin (ratZ z₀) (Set.range t)).algebraMap_mem
+    (⟨algebraMap ℂ (M z₀) c, (ratZ z₀).algebraMap_mem c⟩ : ratZ z₀)
+
+/-- **Every branch (review L-1(b)).** Every branch `ℓ + 2πik` of `log(−1 − cos²)` near a real `r`
+gives the same conclusion as `negRad_not_elementary`: its power is `exp(2πikγ)·negF γ`, a nonzero
+constant multiple, and elementary germs are closed under constant multiples. So the honest
+reading does not depend on the branch (`k = −1` is the other sign `log(1 + cos²) − iπ`, the
+review's X4). -/
+theorem negRad_not_elementary_branch (γ : ℚ) (hγ : ∃ k : ℤ, 2 * γ = k) (pr : Producers)
+    (pr2 : Producers2) (hv : (routeTrig3 pr pr2 (eNeg γ)).verdict = some false) (r : ℝ) (k : ℤ) :
+    ∃ hF : AnalyticAt ℂ (fun z => Complex.exp ((γ : ℂ) *
+        (ellNeg z + 2 * Real.pi * Complex.I * k))) r,
+      ¬ ∃ g : M (r : ℂ), IsElementaryGerm (r : ℂ) g ∧ g′ = mk (r : ℂ) _ hF.meromorphicAt := by
+  obtain ⟨hF0, hno⟩ := negRad_not_elementary γ hγ pr pr2 hv r
+  set c : ℂ := Complex.exp ((γ : ℂ) * (2 * Real.pi * Complex.I * k)) with hc
+  have hfun : (fun z => Complex.exp ((γ : ℂ) * (ellNeg z + 2 * Real.pi * Complex.I * k))) =
+      fun z => c * negF γ z := by
+    funext z; rw [hc, negF, ← Complex.exp_add]; ring_nf
+  have hF : AnalyticAt ℂ (fun z => Complex.exp ((γ : ℂ) *
+      (ellNeg z + 2 * Real.pi * Complex.I * k))) r := by
+    rw [hfun]; exact analyticAt_const.mul hF0
+  refine ⟨hF, ?_⟩
+  rintro ⟨g, hg, hg'⟩
+  apply hno
+  refine ⟨algebraMap ℂ (M (r : ℂ)) c⁻¹ * g, hg.const_mul _, ?_⟩
+  have hc0 : c ≠ 0 := Complex.exp_ne_zero _
+  rw [Derivation.leibniz, const_deriv, smul_zero, add_zero, smul_eq_mul, hg']
+  have hm : mk (r : ℂ) _ hF.meromorphicAt =
+      algebraMap ℂ (M (r : ℂ)) c * mk (r : ℂ) (negF γ) hF0.meromorphicAt := by
+    show _ = mk (r : ℂ) (fun _ => c) analyticAt_const.meromorphicAt * _
+    rw [mk_mul, mk_eq_mk]
+    exact Eventually.of_forall fun z => congrFun hfun z
+  rw [hm, ← mul_assoc, ← map_mul, inv_mul_cancel₀ hc0, map_one, one_mul]
+
+end ReviewV2
+
+```
+
+### `TestsA4.lean`, lines 148–189 and 206–208
+
+```lean
+/-! ### v2 (the review of `08318b0b`): L-3's `γ ∈ ℤ` row, M-1's `A ≡ −1` record, L-4 -/
+
+/-- **L-3: `γ ∈ ℤ`.** `toTrig` rejects `eNeg 1` and `eNeg (−1)` (`radNodeK?` takes no integer
+exponent), so `routeTrig3` answers `noRoute` and `hv` is false for every producer. -/
+theorem eNeg_one_toTrig : (toTrig (eNeg 1)).isNone = true := by decide +kernel
+
+theorem eNeg_one_verdict (pr : Risch.Route.Producers) (pr2 : Risch.Route.Producers2) :
+    (routeTrig3 pr pr2 (eNeg 1)).verdict = none := by
+  have h : toTrig (eNeg 1) = none := Option.isNone_iff_eq_none.1 eNeg_one_toTrig
+  unfold routeTrig3
+  split
+  · rfl
+  · simp_all
+
+#guard (toTrig (eNeg 1)).isNone && (toTrig (eNeg (-1))).isNone && (toTrig (eNeg 2)).isNone
+
+/-- `cos` as the corpus writes it. -/
+def cosK : ExprK QI :=
+  .mul (.add (.exp (.mul (.cst ι) .x)) (.exp (.neg (.mul (.cst ι) .x)))) (.inv (.cst ((2 : ℚ) : QI)))
+
+/-- **M-1's exclusion `A ≡ −1`:** `(−1)^{1/2}·cos x`. `toTrig` accepts it with radicand `aT = −1`,
+so `e_t` contains `log(−1)`; `integrateExpr`'s answer on `e_t` is a report that does not route, so
+the producers are never consulted (`Route/Run.lean` `routeExpr`, `Run2.lean`, `Run3.lean`: each
+asks `routable` first) and `routeTrig3`'s verdict is `none` for every producer. -/
+def eMinusOne : ExprK QI :=
+  .mul (.exp (.mul (.cst ((1/2 : ℚ) : QI)) (.log (.cst ((-1 : ℚ) : QI))))) cosK
+
+def pr0 : Risch.Route.Producers := ⟨fun _ => none, fun _ => none, fun _ => none⟩
+def pr20 : Risch.Route.Producers2 := ⟨fun _ => none, fun _ => none, fun _ => none, fun _ => none⟩
+
+#guard (match toTrig eMinusOne with
+  | some p => decide (p.aT = (-1 : Risch.Lvl 0)) && !(Risch.Route.routable (integrateExpr p.et))
+  | none => false)
+#guard (routeTrig3 pr0 pr20 eMinusOne).verdict == none
+
+/-- **L-4:** `negDom`'s generators through `ExpDomain.ofClosure` (the condition from `negGens_cond`). -/
+theorem negDom_ofClosure (r : ℝ) :
+    (ExpDomain.ofClosure (r : ℂ) (negGens r) (by
+      rintro _ (rfl | rfl)
+      · exact ⟨_, iX_analytic r, rfl⟩
+      · exact ⟨_, halfEll_analytic r, rfl⟩) (negGens_cond r)).A = (negDom r).A := rfl
+
+```
+
+```lean
+#print axioms Risch.Analytic.TestsA4.eNeg_one_verdict
+#print axioms Risch.Analytic.ExpDomain.ofClosure
+#print axioms Risch.Analytic.negRad_not_elementary_branch
 ```
