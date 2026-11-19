@@ -68,7 +68,7 @@ theorem nrmK_ne_zero_of_prime (n : ℕ) (F : K[X]) (hGp : Prime ((X : (K[X])[X])
     (b : Fin n → K[X]) (hb : b ≠ 0) : nrmK n F b ≠ 0 := by
   have hn : 1 ≤ n := by
     rcases Nat.eq_zero_or_pos n with h | h
-    · subst h; exact absurd (funext fun i => i.elim0) hb
+    · subst h; exact absurd (_root_.funext fun i : Fin 0 => Fin.elim0 i) hb
     · exact h
   intro h0
   rw [nrmK] at h0
