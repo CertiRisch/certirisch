@@ -1,0 +1,461 @@
+import Risch.Analytic.Branch
+
+/-!
+# ADR 0042 (the analytic model, stage A5a), draft v1: the pointwise meaning of `integrateExpr`'s
+`integral` answers
+
+* **D-E** `toK : Expr → ExprK ℚ(i)` (ADR 0041's decision 6): the embedding, `rat q ↦ cst q`.
+  `toK_eval`, `toK_defined`: it preserves values and definedness in every structure, for every
+  ring hom `σ` of the constants.
+* **D-B1** `LogBranches z₀ φ c ℓ`: for each log term `(cᵢ, uᵢ)` of the certificate `c`, the chosen
+  germ `ℓ uᵢ` is analytic at `z₀` and `exp (ℓ uᵢ) = φ uᵢ` (a **local logarithm** of `φ uᵢ`; keyed
+  by the argument `uᵢ`, not by its position). **D-B2** `RootBranches z₀ φ c ρ`: the same for every
+  root-sum term `S_rs(α)` (`α` a root of `R_rs` in `ℂ`), keyed by `(rs, α)`.
+* **D-A** `antiGerm z₀ φ c ℓ ρ = φ v + Σ cᵢ·ℓ uᵢ + Σ_rs Σ_α α·ρ rs α`: the certificate's
+  antiderivative, read through `φ` with the chosen branches.
+* **A5a-S** `integral_germ_struct`: if `integrateExpr e` answers `integral` with certificate `c`,
+  then in **every** exp/log structure `S` on the germ field at **any** `z₀ ∈ ℂ`, for every map `φ`
+  of the run's tower representing `e` there (`IsRep`; it exists when `e` is defined: `repOf_sound`)
+  and every choice of branches `ℓ`, `ρ`, `(antiGerm z₀ φ c ℓ ρ)′ = e.eval S (X z₀)`.
+* **A5a** `integral_germ` (the headline, the brief's shape): with the integrand read by `kbridge`
+  (branches `L` per `log` argument and a domain `D` containing them; ADR 0041),
+  `(antiGerm …)′` is the germ of `cvalL L (toK e)`. **Two independent layers of branch choice:**
+  `L` (the integrand) and `ℓ`, `ρ` (the antiderivative).
+* **A5a-X** `branch_exists_iff` (**the excluded points**): a germ `p` has a local logarithm iff it
+  is the germ of a function analytic and nonzero at `z₀`. So the meaning is silent exactly where
+  some `φ uᵢ` or `S_rs(α)` has a zero or a pole at `z₀` (A6 crosses those points).
+* **A5a-NV** `real_principal_hyps`: at a real `r` where ADR 0026's conditions hold
+  (`RealLocal`), the principal branches and ADR 0041's `cSDom r` satisfy `kbridge`'s hypotheses
+  for `toK e` (as ADR 0040's `cbridge`); with `repOf_sound` and `branch_exists_iff`, A5a's
+  hypotheses are met (`integral_germ_real`).
+-/
+
+open Filter Topology
+
+noncomputable section
+
+namespace Risch.Analytic
+
+open scoped Differential
+open Risch Risch.Build Risch.Interval Risch.M2I Risch.Trig
+
+/-! ## D-E: the embedding `Expr → ExprK ℚ(i)` -/
+
+/-- **D-E.** `Expr` as `ExprK ℚ(i)`: the same tree, `rat q ↦ cst q`. -/
+def toK : Expr → ExprK QI
+  | .x => .x
+  | .rat q => .cst (q : QI)
+  | .add a b => .add (toK a) (toK b)
+  | .mul a b => .mul (toK a) (toK b)
+  | .neg a => .neg (toK a)
+  | .inv a => .inv (toK a)
+  | .zpow a k => .zpow (toK a) k
+  | .exp a => .exp (toK a)
+  | .log a => .log (toK a)
+
+section Embed
+
+variable {L : Type} [Field L] [Differential L]
+
+/-- **D-E, values.** For every ring hom `σ` of the constants. -/
+theorem toK_eval (σ : QI →+* L) (S : ExpLog L) (X : L) (e : Expr) :
+    (toK e).eval σ S X = e.eval S X := by
+  induction e with
+  | x => rfl
+  | rat q => show σ ((q : ℚ) : QI) = (q : L); exact map_ratCast σ q
+  | add a b iha ihb => simp only [toK, ExprK.eval, Expr.eval, iha, ihb]
+  | mul a b iha ihb => simp only [toK, ExprK.eval, Expr.eval, iha, ihb]
+  | neg a iha => simp only [toK, ExprK.eval, Expr.eval, iha]
+  | inv a iha => simp only [toK, ExprK.eval, Expr.eval, iha]
+  | zpow a k iha => simp only [toK, ExprK.eval, Expr.eval, iha]
+  | exp a iha => simp only [toK, ExprK.eval, Expr.eval, iha]
+  | log a iha => simp only [toK, ExprK.eval, Expr.eval, iha]
+
+/-- **D-E, definedness.** -/
+theorem toK_defined (σ : QI →+* L) (S : ExpLog L) (X : L) (e : Expr) :
+    (toK e).Defined σ S X ↔ e.Defined S X := by
+  induction e with
+  | x => exact Iff.rfl
+  | rat q => exact Iff.rfl
+  | add a b iha ihb => simp only [toK, ExprK.Defined, Expr.Defined, iha, ihb]
+  | mul a b iha ihb => simp only [toK, ExprK.Defined, Expr.Defined, iha, ihb]
+  | neg a iha => simp only [toK, ExprK.Defined, Expr.Defined, iha]
+  | inv a iha => simp only [toK, ExprK.Defined, Expr.Defined, iha, toK_eval]
+  | zpow a k iha => simp only [toK, ExprK.Defined, Expr.Defined, iha, toK_eval]
+  | exp a iha => simp only [toK, ExprK.Defined, Expr.Defined, iha, toK_eval]
+  | log a iha => simp only [toK, ExprK.Defined, Expr.Defined, iha, toK_eval]
+
+end Embed
+
+/-! ## D-B, D-A: branches and the antiderivative germ -/
+
+section Anti
+
+variable (z₀ : ℂ) {n : ℕ} {T : Tower n} {f : Lvl n}
+
+/-- The roots of a root sum's `R` in `ℂ` (distinct), as `checkTowerIntegral_sound_gen` sums them. -/
+def rootsC (rs : RootSumX n) : Finset ℂ :=
+  open Classical in ((CompPoly.CPolynomial.toPoly rs.R).map (algebraMap ℚ ℂ)).roots.toFinset
+
+/-- `S_rs(α)` read through `φ`. -/
+def rootArg (φ : Lvl n →+* M z₀) (rs : RootSumX n) (α : ℂ) : M z₀ :=
+  ((CompPoly.CPolynomial.toPoly rs.S).map φ).eval (algebraMap ℂ (M z₀) α)
+
+/-- **D-B1.** Chosen local logarithms of the certificate's log arguments, keyed by argument. -/
+def LogBranches (φ : Lvl n →+* M z₀) (c : TowerIntegralCert T f) (ℓ : Lvl n → M z₀) : Prop :=
+  ∀ cu ∈ c.logs, ℓ cu.2 ∈ AnG z₀ ∧ expAn z₀ (ℓ cu.2) = φ cu.2
+
+/-- **D-B2.** Chosen local logarithms of the root-sum terms `S_rs(α)`, keyed by `(rs, α)`. -/
+def RootBranches (φ : Lvl n →+* M z₀) (c : TowerIntegralCert T f) (ρ : RootSumX n → ℂ → M z₀) :
+    Prop :=
+  ∀ rs ∈ c.roots, ∀ α ∈ rootsC rs, ρ rs α ∈ AnG z₀ ∧ expAn z₀ (ρ rs α) = rootArg z₀ φ rs α
+
+/-- **D-A.** The certificate's antiderivative `v + Σ cᵢ·log uᵢ + Σ_rs Σ_α α·log S_rs(α)`, read
+through `φ` with the chosen branches. -/
+def antiGerm (φ : Lvl n →+* M z₀) (c : TowerIntegralCert T f) (ℓ : Lvl n → M z₀)
+    (ρ : RootSumX n → ℂ → M z₀) : M z₀ :=
+  φ c.v + (c.logs.map fun cu => ((cu.1 : ℚ) : M z₀) * ℓ cu.2).sum +
+    (c.roots.map fun rs => ∑ α ∈ rootsC rs, algebraMap ℂ (M z₀) α * ρ rs α).sum
+
+/-- The logarithmic derivative of `exp a` is `a′` (for analytic `a`). -/
+theorem logDeriv_expAn {a : M z₀} (ha : a ∈ AnG z₀) :
+    Differential.logDeriv (expAn z₀ a) = a′ := by
+  obtain ⟨g, hg, rfl⟩ := ha
+  have hne := expAn_ne_zero (z₀ := z₀) (a := mk z₀ g hg.meromorphicAt) ⟨g, hg, rfl⟩
+  have hd : (expAn z₀ (mk z₀ g hg.meromorphicAt))′ =
+      (mk z₀ g hg.meromorphicAt)′ * expAn z₀ (mk z₀ g hg.meromorphicAt) := by
+    rw [expAn_mk hg, deriv_mk, deriv_mk, mk_mul, mk_eq_mk]
+    filter_upwards [nhdsWithin_le_nhds hg.eventually_analyticAt] with z hz
+    have := hz.differentiableAt.hasDerivAt.cexp
+    simp only [Function.comp_def, Pi.mul_apply]
+    rw [this.deriv, mul_comm]
+  rw [Differential.logDeriv, hd, mul_div_assoc, div_self hne, mul_one]
+
+theorem ratCast_deriv (q : ℚ) : ((q : M z₀))′ = 0 := by
+  rw [← map_ratCast (algebraMap ℂ (M z₀)) q]; exact const_deriv z₀ _
+
+/-- **The derivative of the antiderivative germ**, for any `φ` commuting with the derivations. -/
+theorem antiGerm_deriv (φ : Lvl n →+* M z₀) (c : TowerIntegralCert T f) (ℓ : Lvl n → M z₀)
+    (ρ : RootSumX n → ℂ → M z₀) (hℓ : LogBranches z₀ φ c ℓ) (hρ : RootBranches z₀ φ c ρ) :
+    (antiGerm z₀ φ c ℓ ρ)′ = (φ c.v)′ +
+      (c.logs.map fun cu => ((cu.1 : ℚ) : M z₀) * Differential.logDeriv (φ cu.2)).sum +
+      (c.roots.map fun rs => ∑ α ∈ rootsC rs,
+        algebraMap ℂ (M z₀) α * Differential.logDeriv (rootArg z₀ φ rs α)).sum := by
+  rw [antiGerm, map_add, map_add, map_list_sum, map_list_sum, List.map_map, List.map_map]
+  congr 2
+  · congr 1
+    refine List.map_congr_left fun cu hcu => ?_
+    obtain ⟨hA, hE⟩ := hℓ cu hcu
+    simp only [Function.comp_apply, Derivation.leibniz, ratCast_deriv, smul_eq_mul, mul_zero,
+      add_zero]
+    rw [← hE, logDeriv_expAn z₀ hA, mul_comm]
+  · refine List.map_congr_left fun rs hrs => ?_
+    simp only [Function.comp_apply, map_sum]
+    refine Finset.sum_congr rfl fun α hα => ?_
+    obtain ⟨hA, hE⟩ := hρ rs hrs α hα
+    rw [Derivation.leibniz, const_deriv, smul_zero, add_zero, smul_eq_mul, ← hE,
+      logDeriv_expAn z₀ hA, mul_comm]
+
+end Anti
+
+/-! ## A5a-S and A5a: the headlines -/
+
+/-- **A5a-S (structure form).** For any certificate `c` that `checkTowerIntegral` accepts on the
+run's tower and top value (in particular the one of an `integral` answer of `integrateExpr e`), in
+every exp/log structure `S` on the germ field at any `z₀ ∈ ℂ`, for every map `φ` of the run's
+tower that represents `e` there, and every choice of local logarithms `ℓ` (of the log arguments)
+and `ρ` (of the root-sum terms), the antiderivative germ has derivative `e`'s value. -/
+theorem integral_germ_struct (e : Expr) (o : RepOut)
+    (c : TowerIntegralCert o.T o.top) (hc : checkTowerIntegral o.T o.top c = true)
+    (z₀ : ℂ) (S : ExpLog (M z₀))
+    (φ : Lvl o.n →+* M z₀) (hφ : IsRep e.subterms o.T o.vals S (X z₀) φ)
+    (htop : φ o.top = e.eval S (X z₀)) (ℓ : Lvl o.n → M z₀) (ρ : RootSumX o.n → ℂ → M z₀)
+    (hℓ : LogBranches z₀ φ c ℓ) (hρ : RootBranches z₀ φ c ρ) :
+    (antiGerm z₀ φ c ℓ ρ)′ = e.eval S (X z₀) := by
+  classical
+  rw [antiGerm_deriv z₀ φ c ℓ ρ hℓ hρ, ← htop]
+  have := checkTowerIntegral_sound_gen o.T c hc φ hφ.1 (C := ℂ) (const_deriv z₀)
+  rw [this]
+  rfl
+
+/-- **A5a (the headline).** If `integrateExpr e` answers `integral` with certificate `c`, then at
+any `z₀ ∈ ℂ`, for every choice `L` of local branches of `e`'s logarithms (per `log` argument) for
+which a domain `D` exists (`kbridge`'s hypotheses on `toK e`), for every map `φ` of the run's
+tower representing `e` in `D`'s structure, and every choice of local logarithms `ℓ`, `ρ` for the
+antiderivative, the antiderivative germ has derivative the germ of `cvalL L (toK e)`, the
+integrand's reading with the branches `L`. -/
+theorem integral_germ (e : Expr) (rc : RepCert) (o : RepOut) (h : repOf e rc = .ok o)
+    (c : TowerIntegralCert o.T o.top) (hc : checkTowerIntegral o.T o.top c = true)
+    (hr : integrateExpr e = .ran rc o h (.integral c hc)) (z₀ : ℂ)
+    (L : ExprK QI → ℂ → ℂ) (D : ExpDomain z₀)
+    (hL : ∀ a, ExprK.log a ∈ (toK e).subterms →
+      AnalyticAt ℂ (L a) z₀ ∧ ∀ᶠ z in 𝓝 z₀, Complex.exp (L a z) = cvalL L a z)
+    (hnz : ∀ a, ExprK.Cond.nonzero a ∈ (toK e).conditions → cvalL L a z₀ ≠ 0)
+    (hexp : ∀ a, ExprK.exp a ∈ (toK e).subterms → ∀ h : AnalyticAt ℂ (cvalL L a) z₀,
+      mk z₀ (cvalL L a) h.meromorphicAt ∈ D.A)
+    (hlogA : ∀ a, ExprK.log a ∈ (toK e).subterms → ∀ h : AnalyticAt ℂ (L a) z₀,
+      mk z₀ (L a) h.meromorphicAt ∈ D.A)
+    (φ : Lvl o.n →+* M z₀) (hφ : IsRep e.subterms o.T o.vals D.toExpLog (X z₀) φ)
+    (htop : φ o.top = e.eval D.toExpLog (X z₀)) (ℓ : Lvl o.n → M z₀)
+    (ρ : RootSumX o.n → ℂ → M z₀) (hℓ : LogBranches z₀ φ c ℓ) (hρ : RootBranches z₀ φ c ρ) :
+    ∃ hF : AnalyticAt ℂ (cvalL L (toK e)) z₀,
+      (antiGerm z₀ φ c ℓ ρ)′ = mk z₀ (cvalL L (toK e)) hF.meromorphicAt := by
+  -- `hr` ties `c` to the run's answer (rule 9c); the proof needs only `hc` (A5a-S).
+  have _ := hr
+  obtain ⟨-, hF, hev⟩ := kbridge z₀ L D (toK e) hL hnz hexp hlogA
+  refine ⟨hF, ?_⟩
+  rw [integral_germ_struct e o c hc z₀ D.toExpLog φ hφ htop ℓ ρ hℓ hρ,
+    ← toK_eval (σZ z₀), hev]
+
+/-- **The run's map exists** where `e` is defined (`repOf_sound`, `X′ = 1`). -/
+theorem rep_exists (e : Expr) (rc : RepCert) (o : RepOut) (h : repOf e rc = .ok o) (z₀ : ℂ)
+    (S : ExpLog (M z₀)) (hdef : e.Defined S (X z₀)) :
+    ∃ φ : Lvl o.n →+* M z₀, IsRep e.subterms o.T o.vals S (X z₀) φ ∧ φ o.top = e.eval S (X z₀) :=
+  (repOf_sound e rc o h).2.2 S (X z₀) (X_deriv z₀) hdef
+
+/-! ## A5a-X: the excluded points -/
+
+/-- **A5a-X.** A germ has a local logarithm (an analytic germ `a` with `exp a = p`) iff it is the
+germ of a function analytic and nonzero at `z₀`. So `LogBranches`/`RootBranches` can be met iff no
+`φ uᵢ` and no `S_rs(α)` has a zero or a pole at `z₀`: A5a is silent exactly at those points. -/
+theorem branch_exists_iff (z₀ : ℂ) (p : M z₀) :
+    (∃ a ∈ AnG z₀, expAn z₀ a = p) ↔
+      ∃ g : ℂ → ℂ, ∃ hg : AnalyticAt ℂ g z₀, g z₀ ≠ 0 ∧ p = mk z₀ g hg.meromorphicAt := by
+  constructor
+  · rintro ⟨_, ⟨f, hf, rfl⟩, rfl⟩
+    exact ⟨_, hf.cexp, Complex.exp_ne_zero _, expAn_mk hf⟩
+  · rintro ⟨g, hg, h0, rfl⟩
+    have h1 : g z₀ / g z₀ ∈ Complex.slitPlane := by
+      rw [div_self h0]; exact Complex.one_mem_slitPlane
+    have hq : AnalyticAt ℂ (fun z => g z / g z₀) z₀ := hg.div_const
+    have hℓ : AnalyticAt ℂ (fun z => Complex.log (g z / g z₀) + Complex.log (g z₀)) z₀ :=
+      (hq.clog h1).add analyticAt_const
+    refine ⟨mk z₀ _ hℓ.meromorphicAt, ⟨_, hℓ, rfl⟩, ?_⟩
+    rw [expAn_mk hℓ, mk_eq_mk]
+    have hne : ∀ᶠ z in 𝓝 z₀, g z / g z₀ ≠ 0 :=
+      hq.continuousAt.eventually_ne (by rw [div_self h0]; exact one_ne_zero)
+    filter_upwards [nhdsWithin_le_nhds hne] with z hz
+    simp only [Function.comp_apply, Complex.exp_add, Complex.exp_log hz, Complex.exp_log h0]
+    field_simp
+
+/-! ## A5a-NV: principal branches in `cSDom r` at real points (ADR 0026's conditions) -/
+
+/-- The principal branches: `log a ↦ Complex.log ∘ cval a`. -/
+def Lprin : ExprK QI → ℂ → ℂ := fun a z => Complex.log (cval a z)
+
+theorem cvalL_Lprin (e : ExprK QI) : cvalL Lprin e = cval e := by
+  induction e with
+  | x => rfl
+  | cst c => rfl
+  | add a b iha ihb => funext z; simp [cvalL, cval, iha, ihb]
+  | mul a b iha ihb => funext z; simp [cvalL, cval, iha, ihb]
+  | neg a ih => funext z; simp [cvalL, cval, ih]
+  | inv a ih => funext z; simp [cvalL, cval, ih]
+  | zpow a k ih => funext z; simp [cvalL, cval, ih]
+  | exp a ih => funext z; simp [cvalL, cval, ih]
+  | log a _ => funext z; simp [cvalL, cval, Lprin]
+
+theorem toK_allSub (e : Expr) : (toK e).allSub = e.allSub.map toK := by
+  induction e with
+  | x => rfl
+  | rat q => rfl
+  | add a b iha ihb => simp [toK, ExprK.allSub, Expr.allSub, iha, ihb]
+  | mul a b iha ihb => simp [toK, ExprK.allSub, Expr.allSub, iha, ihb]
+  | neg a ih => simp [toK, ExprK.allSub, Expr.allSub, ih]
+  | inv a ih => simp [toK, ExprK.allSub, Expr.allSub, ih]
+  | zpow a k ih => simp [toK, ExprK.allSub, Expr.allSub, ih]
+  | exp a ih => simp [toK, ExprK.allSub, Expr.allSub, ih]
+  | log a ih => simp [toK, ExprK.allSub, Expr.allSub, ih]
+
+theorem mem_toK_subterms {s : ExprK QI} {e : Expr} :
+    s ∈ (toK e).subterms ↔ ∃ s' ∈ e.subterms, toK s' = s := by
+  rw [ExprK.mem_subterms, toK_allSub, List.mem_map]
+  simp only [Expr.mem_subterms]
+
+/-- At a real `r` where ADR 0026's conditions of every subterm hold, `cval (toK s)` is analytic at
+`r` and agrees with the real reading on `ℝ` near `r` (the induction of ADR 0040's `cbridge`). -/
+theorem cval_toK_real (r : ℝ) (s : Expr) (h : ∀ t ∈ s.subterms, RealLocal r t) :
+    AnalyticAt ℂ (cval (toK s)) r ∧ ∀ᶠ t : ℝ in 𝓝 r, cval (toK s) t = (realValAt t s : ℂ) := by
+  induction s with
+  | x => exact ⟨analyticAt_id, Eventually.of_forall fun t => rfl⟩
+  | rat q =>
+    refine ⟨analyticAt_const, Eventually.of_forall fun t => ?_⟩
+    show σC ((q : ℚ) : QI) = _
+    simp [realValAt, map_ratCast]
+  | add a b iha ihb =>
+    obtain ⟨ha, ra⟩ := iha fun s hs => h s (Expr.mem_subterms_add.2 (.inr (.inl hs)))
+    obtain ⟨hb, rb⟩ := ihb fun s hs => h s (Expr.mem_subterms_add.2 (.inr (.inr hs)))
+    refine ⟨ha.add hb, ?_⟩
+    filter_upwards [ra, rb] with t h1 h2
+    simp [toK, cval, realValAt, h1, h2]
+  | mul a b iha ihb =>
+    obtain ⟨ha, ra⟩ := iha fun s hs => h s (Expr.mem_subterms_mul.2 (.inr (.inl hs)))
+    obtain ⟨hb, rb⟩ := ihb fun s hs => h s (Expr.mem_subterms_mul.2 (.inr (.inr hs)))
+    refine ⟨ha.mul hb, ?_⟩
+    filter_upwards [ra, rb] with t h1 h2
+    simp [toK, cval, realValAt, h1, h2]
+  | neg a iha =>
+    obtain ⟨ha, ra⟩ :=
+      iha fun s hs => h s ((Expr.mem_subterms_unary (f := Expr.neg) rfl).2 (.inr hs))
+    refine ⟨ha.neg, ?_⟩
+    filter_upwards [ra] with t h1
+    simp [toK, cval, realValAt, h1]
+  | inv a iha =>
+    obtain ⟨ha, ra⟩ :=
+      iha fun s hs => h s ((Expr.mem_subterms_unary (f := Expr.inv) rfl).2 (.inr hs))
+    have h0 : realValAt r a ≠ 0 :=
+      h _ ((Expr.mem_subterms_unary (f := Expr.inv) rfl).2 (.inl rfl)) _ rfl
+    have hF0 : cval (toK a) r ≠ 0 := by rw [ra.self_of_nhds]; exact_mod_cast h0
+    refine ⟨ha.inv hF0, ?_⟩
+    filter_upwards [ra] with t h1
+    simp [toK, cval, realValAt, h1]
+  | zpow a k iha =>
+    obtain ⟨ha, ra⟩ := iha fun s hs =>
+      h s ((Expr.mem_subterms_unary (f := fun a => Expr.zpow a k) rfl).2 (.inr hs))
+    have h0 : k < 0 → realValAt r a ≠ 0 := fun hk =>
+      h _ ((Expr.mem_subterms_unary (f := fun a => Expr.zpow a k) rfl).2 (.inl rfl))
+        (.nonzero a) (by simp [Expr.condOf, hk])
+    have hk : 0 ≤ k ∨ cval (toK a) r ≠ 0 := by
+      by_cases hk : k < 0
+      · right; rw [ra.self_of_nhds]; exact_mod_cast h0 hk
+      · left; omega
+    refine ⟨(mk_zpow ha k hk).1, ?_⟩
+    filter_upwards [ra] with t h1
+    simp [toK, cval, realValAt, h1]
+  | exp a iha =>
+    obtain ⟨ha, ra⟩ :=
+      iha fun s hs => h s ((Expr.mem_subterms_unary (f := Expr.exp) rfl).2 (.inr hs))
+    refine ⟨ha.cexp, ?_⟩
+    filter_upwards [ra] with t h1
+    simp [toK, cval, realValAt, h1, Complex.ofReal_exp]
+  | log a iha =>
+    obtain ⟨ha, ra⟩ :=
+      iha fun s hs => h s ((Expr.mem_subterms_unary (f := Expr.log) rfl).2 (.inr hs))
+    have hpos : 0 < realValAt r a :=
+      h _ ((Expr.mem_subterms_unary (f := Expr.log) rfl).2 (.inl rfl)) _ rfl
+    have hFr : cval (toK a) r = (realValAt r a : ℂ) := ra.self_of_nhds
+    have hslit : cval (toK a) r ∈ Complex.slitPlane := by
+      rw [hFr]; exact Complex.ofReal_mem_slitPlane.2 hpos
+    refine ⟨ha.clog hslit, ?_⟩
+    have hposn : ∀ᶠ t : ℝ in 𝓝 r, 0 < realValAt t a := by
+      have hc : ContinuousAt (fun t : ℝ => (cval (toK a) t).re) r :=
+        Complex.continuous_re.continuousAt.comp
+          (ha.continuousAt.comp Complex.continuous_ofReal.continuousAt)
+      have : ∀ᶠ t : ℝ in 𝓝 r, 0 < (cval (toK a) t).re :=
+        hc.eventually (lt_mem_nhds (by show 0 < (cval (toK a) r).re; rw [hFr]; simpa using hpos))
+      filter_upwards [this, ra] with t h1 h2
+      rw [h2] at h1; simpa using h1
+    filter_upwards [ra, hposn] with t h1 h2
+    show Complex.log (cval (toK a) t) = _
+    rw [h1, realValAt, Complex.ofReal_log h2.le]
+
+/-- Subterms of a subterm are subterms (for `RealLocal`). -/
+theorem realLocal_sub {r : ℝ} {e s : Expr} (h : ∀ t ∈ e.subterms, RealLocal r t)
+    (hs : s ∈ e.subterms) : ∀ t ∈ s.subterms, RealLocal r t := fun t ht =>
+  h t (Expr.mem_subterms.2 (Expr.allSub_trans (Expr.mem_subterms.1 ht) (Expr.mem_subterms.1 hs)))
+
+/-- **A5a-NV.** At a real `r` where ADR 0026's conditions of every subterm of `e` hold, the
+principal branches and ADR 0041's `cSDom r` (ADR 0040's `cS r` as a domain) satisfy `kbridge`'s
+hypotheses for `toK e`: a branch choice with a domain exists. -/
+theorem real_principal_hyps (r : ℝ) (e : Expr) (h : ∀ s ∈ e.subterms, RealLocal r s) :
+    (∀ a, ExprK.log a ∈ (toK e).subterms →
+      AnalyticAt ℂ (Lprin a) r ∧ ∀ᶠ z in 𝓝 (r : ℂ), Complex.exp (Lprin a z) = cvalL Lprin a z) ∧
+    (∀ a, ExprK.Cond.nonzero a ∈ (toK e).conditions → cvalL Lprin a r ≠ 0) ∧
+    (∀ a, ExprK.exp a ∈ (toK e).subterms → ∀ h : AnalyticAt ℂ (cvalL Lprin a) r,
+      mk (r : ℂ) (cvalL Lprin a) h.meromorphicAt ∈ (cSDom r).A) ∧
+    (∀ a, ExprK.log a ∈ (toK e).subterms → ∀ h : AnalyticAt ℂ (Lprin a) r,
+      mk (r : ℂ) (Lprin a) h.meromorphicAt ∈ (cSDom r).A) := by
+  -- a log node of `toK e` is `toK` of a log node of `e`, whose argument is real and positive
+  have hlog : ∀ a, ExprK.log a ∈ (toK e).subterms → ∃ a' : Expr, a = toK a' ∧
+      AnalyticAt ℂ (cval (toK a')) r ∧ (∀ᶠ t : ℝ in 𝓝 r, cval (toK a') t = (realValAt t a' : ℂ)) ∧
+      0 < realValAt r a' ∧ AnalyticAt ℂ (Lprin (toK a')) r ∧
+      ∀ᶠ t : ℝ in 𝓝 r, Lprin (toK a') t = (realValAt t (.log a') : ℂ) := by
+    intro a ha
+    obtain ⟨s', hs', hs'e⟩ := mem_toK_subterms.1 ha
+    cases s' <;> simp only [toK, reduceCtorEq] at hs'e
+    rename_i a'
+    obtain rfl := (ExprK.log.inj hs'e)
+    have hl := cval_toK_real r (.log a') (realLocal_sub h hs')
+    have ha' := cval_toK_real r a' fun t ht => realLocal_sub h hs' t
+      ((Expr.mem_subterms_unary (f := Expr.log) rfl).2 (.inr ht))
+    have hpos : 0 < realValAt r a' := h _ hs' _ rfl
+    exact ⟨a', rfl, ha'.1, ha'.2, hpos, hl.1, hl.2⟩
+  -- every subterm's argument is real near `r`
+  have hsub : ∀ s' ∈ e.subterms, AnalyticAt ℂ (cval (toK s')) r ∧
+      ∀ᶠ t : ℝ in 𝓝 r, cval (toK s') t = (realValAt t s' : ℂ) :=
+    fun s' hs' => cval_toK_real r s' (realLocal_sub h hs')
+  have hchild : ∀ s' ∈ e.subterms, ∀ c ∈ s'.children, c ∈ e.subterms := fun s' hs' c hc =>
+    Expr.mem_subterms.2 (Expr.allSub_trans (Expr.child_mem_allSub hc) (Expr.mem_subterms.1 hs'))
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · intro a ha
+    obtain ⟨a', rfl, han, ra', hpos, hL, -⟩ := hlog a ha
+    refine ⟨hL, ?_⟩
+    have hne : ∀ᶠ z in 𝓝 (r : ℂ), cval (toK a') z ≠ 0 :=
+      han.continuousAt.eventually_ne (by rw [ra'.self_of_nhds]; exact_mod_cast hpos.ne')
+    filter_upwards [hne] with z hz
+    rw [cvalL_Lprin, Lprin, Complex.exp_log hz]
+  · intro a ha
+    simp only [ExprK.conditions, List.mem_filterMap] at ha
+    obtain ⟨s, hs, hsx⟩ := ha
+    obtain ⟨s', hs', rfl⟩ := mem_toK_subterms.1 hs
+    rw [cvalL_Lprin]
+    cases s' with
+    | inv a' =>
+      simp only [toK, Option.some.injEq, ExprK.Cond.nonzero.injEq] at hsx
+      subst hsx
+      have h0 : realValAt r a' ≠ 0 := h _ hs' _ rfl
+      have ra' := (hsub a' (hchild _ hs' a' (by simp [Expr.children]))).2
+      rw [ra'.self_of_nhds]; exact_mod_cast h0
+    | zpow a' k =>
+      simp only [toK] at hsx
+      split_ifs at hsx with hk
+      simp only [Option.some.injEq, ExprK.Cond.nonzero.injEq] at hsx
+      subst hsx
+      have h0 : realValAt r a' ≠ 0 := h _ hs' (.nonzero a') (by simp [Expr.condOf, hk])
+      have ra' := (hsub a' (hchild _ hs' a' (by simp [Expr.children]))).2
+      rw [ra'.self_of_nhds]; exact_mod_cast h0
+    | _ => simp [toK] at hsx
+  · intro a ha hA
+    obtain ⟨s', hs', hs'e⟩ := mem_toK_subterms.1 ha
+    cases s' <;> simp only [toK, reduceCtorEq] at hs'e
+    rename_i a'
+    obtain rfl := ExprK.exp.inj hs'e
+    obtain ⟨-, ra'⟩ := hsub a' (hchild _ hs' a' (by simp [Expr.children]))
+    have he : cvalL Lprin (toK a') = cval (toK a') := cvalL_Lprin _
+    revert hA; rw [he]; intro hA
+    exact real_mem_of_eq hA ra'
+  · intro a ha hA
+    obtain ⟨a', rfl, -, -, -, hL, hLr⟩ := hlog a ha
+    exact real_mem_of_eq hA hLr
+
+/-- **A5a-R (the real-point corollary, with non-vacuity).** If `integrateExpr e` answers
+`integral`, then at every real `r` where ADR 0026's real readings of `e`'s conditions hold: `e` is
+defined in `cSDom r`'s structure, the run's map `φ` exists there, and for every such `φ` and every
+choice of local logarithms `ℓ`, `ρ`, the antiderivative germ has derivative the germ of
+`cval (toK e)`, an analytic continuation of the real integrand `t ↦ realValAt t e` near `r`. -/
+theorem integral_germ_real (e : Expr) (rc : RepCert) (o : RepOut) (h : repOf e rc = .ok o)
+    (c : TowerIntegralCert o.T o.top) (hc : checkTowerIntegral o.T o.top c = true)
+    (hr : integrateExpr e = .ran rc o h (.integral c hc)) (r : ℝ)
+    (hcond : ∀ cd ∈ e.conditions, cd.RealHoldsAt r) :
+    e.Defined (cSDom r).toExpLog (X (r : ℂ)) ∧
+    (∃ φ : Lvl o.n →+* M (r : ℂ), IsRep e.subterms o.T o.vals (cSDom r).toExpLog (X (r : ℂ)) φ ∧
+      φ o.top = e.eval (cSDom r).toExpLog (X (r : ℂ))) ∧
+    ∀ φ : Lvl o.n →+* M (r : ℂ), IsRep e.subterms o.T o.vals (cSDom r).toExpLog (X (r : ℂ)) φ →
+      φ o.top = e.eval (cSDom r).toExpLog (X (r : ℂ)) →
+      ∀ (ℓ : Lvl o.n → M (r : ℂ)) (ρ : RootSumX o.n → ℂ → M (r : ℂ)),
+        LogBranches (r : ℂ) φ c ℓ → RootBranches (r : ℂ) φ c ρ →
+        ∃ hF : AnalyticAt ℂ (cval (toK e)) r,
+          (antiGerm (r : ℂ) φ c ℓ ρ)′ = mk (r : ℂ) (cval (toK e)) hF.meromorphicAt ∧
+          ∀ᶠ t : ℝ in 𝓝 r, cval (toK e) t = (realValAt t e : ℂ) := by
+  have hloc := realLocal_of_conditions r hcond
+  obtain ⟨hL, hnz, hexp, hlogA⟩ := real_principal_hyps r e hloc
+  obtain ⟨hdefK, -, -⟩ := kbridge (r : ℂ) Lprin (cSDom r) (toK e) hL hnz hexp hlogA
+  have hdef : e.Defined (cSDom r).toExpLog (X (r : ℂ)) := (toK_defined (σZ r) _ _ e).1 hdefK
+  refine ⟨hdef, rep_exists e rc o h r _ hdef, fun φ hφ htop ℓ ρ hℓ hρ => ?_⟩
+  obtain ⟨hF, hg⟩ := integral_germ e rc o h c hc hr r Lprin (cSDom r) hL hnz hexp hlogA φ hφ htop
+    ℓ ρ hℓ hρ
+  have he : cvalL Lprin (toK e) = cval (toK e) := cvalL_Lprin _
+  revert hF hg; rw [he]; intro hF hg
+  exact ⟨hF, hg, (cval_toK_real r e hloc).2⟩
+
+end Risch.Analytic

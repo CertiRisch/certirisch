@@ -1,0 +1,84 @@
+{
+ "draft": "DraftA5a.lean",
+ "tests": [
+  "TestsA5a.lean",
+  "KernelA5a.lean"
+ ],
+ "helpers": [],
+ "equivalent": {},
+ "required": {},
+ "mutants": [],
+ "prop_mutants": [
+  {
+   "name": "E1 toK reads rat q as 2q",
+   "old": "  | .rat q => .cst (q : QI)\n  | .add a b => .add (toK a) (toK b)",
+   "new": "  | .rat q => .cst ((2 * q : ℚ) : QI)\n  | .add a b => .add (toK a) (toK b)"
+  },
+  {
+   "name": "E2 toK reads log as exp",
+   "old": "  | .log a => .log (toK a)\n\nsection Embed",
+   "new": "  | .log a => .exp (toK a)\n\nsection Embed"
+  },
+  {
+   "name": "B1 LogBranches without analyticity (argued equivalent: expAn is 0 off AnG, phi u is nonzero)",
+   "old": "  ∀ cu ∈ c.logs, ℓ cu.2 ∈ AnG z₀ ∧ expAn z₀ (ℓ cu.2) = φ cu.2",
+   "new": "  ∀ cu ∈ c.logs, expAn z₀ (ℓ cu.2) = φ cu.2"
+  },
+  {
+   "name": "B2 LogBranches: the branch is the argument itself, not its logarithm",
+   "old": "  ∀ cu ∈ c.logs, ℓ cu.2 ∈ AnG z₀ ∧ expAn z₀ (ℓ cu.2) = φ cu.2",
+   "new": "  ∀ cu ∈ c.logs, ℓ cu.2 ∈ AnG z₀ ∧ ℓ cu.2 = φ cu.2"
+  },
+  {
+   "name": "B3 RootBranches: the branch is S(alpha) itself",
+   "old": "  ∀ rs ∈ c.roots, ∀ α ∈ rootsC rs, ρ rs α ∈ AnG z₀ ∧ expAn z₀ (ρ rs α) = rootArg z₀ φ rs α",
+   "new": "  ∀ rs ∈ c.roots, ∀ α ∈ rootsC rs, ρ rs α ∈ AnG z₀ ∧ ρ rs α = rootArg z₀ φ rs α"
+  },
+  {
+   "name": "A1 antiGerm without the root sums",
+   "old": "  φ c.v + (c.logs.map fun cu => ((cu.1 : ℚ) : M z₀) * ℓ cu.2).sum +\n    (c.roots.map fun rs => ∑ α ∈ rootsC rs, algebraMap ℂ (M z₀) α * ρ rs α).sum",
+   "new": "  φ c.v + (c.logs.map fun cu => ((cu.1 : ℚ) : M z₀) * ℓ cu.2).sum"
+  },
+  {
+   "name": "A2 antiGerm with every log coefficient 1",
+   "old": "  φ c.v + (c.logs.map fun cu => ((cu.1 : ℚ) : M z₀) * ℓ cu.2).sum +",
+   "new": "  φ c.v + (c.logs.map fun cu => ℓ cu.2).sum +"
+  },
+  {
+   "name": "A3 antiGerm without the root coefficient alpha",
+   "old": "    (c.roots.map fun rs => ∑ α ∈ rootsC rs, algebraMap ℂ (M z₀) α * ρ rs α).sum",
+   "new": "    (c.roots.map fun rs => ∑ α ∈ rootsC rs, ρ rs α).sum"
+  },
+  {
+   "name": "A4 antiGerm without v",
+   "old": "  φ c.v + (c.logs.map fun cu => ((cu.1 : ℚ) : M z₀) * ℓ cu.2).sum +",
+   "new": "  (c.logs.map fun cu => ((cu.1 : ℚ) : M z₀) * ℓ cu.2).sum +"
+  },
+  {
+   "name": "R1 rootArg reads S at -alpha",
+   "old": "  ((CompPoly.CPolynomial.toPoly rs.S).map φ).eval (algebraMap ℂ (M z₀) α)",
+   "new": "  ((CompPoly.CPolynomial.toPoly rs.S).map φ).eval (algebraMap ℂ (M z₀) (-α))"
+  },
+  {
+   "name": "X1 branch_exists_iff without g z0 /= 0",
+   "old": "      ∃ g : ℂ → ℂ, ∃ hg : AnalyticAt ℂ g z₀, g z₀ ≠ 0 ∧ p = mk z₀ g hg.meromorphicAt := by",
+   "new": "      ∃ g : ℂ → ℂ, ∃ hg : AnalyticAt ℂ g z₀, p = mk z₀ g hg.meromorphicAt := by"
+  },
+  {
+   "name": "P1 Lprin without the logarithm",
+   "old": "def Lprin : ExprK QI → ℂ → ℂ := fun a z => Complex.log (cval a z)",
+   "new": "def Lprin : ExprK QI → ℂ → ℂ := fun a z => cval a z"
+  },
+  {
+   "name": "H1 integral_germ without hlogA",
+   "old": "    (hlogA : ∀ a, ExprK.log a ∈ (toK e).subterms → ∀ h : AnalyticAt ℂ (L a) z₀,\n      mk z₀ (L a) h.meromorphicAt ∈ D.A)\n    (φ : Lvl o.n →+* M z₀) (hφ : IsRep e.subterms o.T o.vals D.toExpLog (X z₀) φ)",
+   "new": "    (φ : Lvl o.n →+* M z₀) (hφ : IsRep e.subterms o.T o.vals D.toExpLog (X z₀) φ)"
+  },
+  {
+   "name": "H2 integral_germ_struct for any phi (no IsRep)",
+   "old": "    (φ : Lvl o.n →+* M z₀) (hφ : IsRep e.subterms o.T o.vals S (X z₀) φ)\n    (htop : φ o.top = e.eval S (X z₀)) (ℓ : Lvl o.n → M z₀) (ρ : RootSumX o.n → ℂ → M z₀)",
+   "new": "    (φ : Lvl o.n →+* M z₀)\n    (htop : φ o.top = e.eval S (X z₀)) (ℓ : Lvl o.n → M z₀) (ρ : RootSumX o.n → ℂ → M z₀)"
+  }
+ ],
+ "prop_survivors": {}
+}
