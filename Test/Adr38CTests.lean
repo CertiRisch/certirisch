@@ -1,4 +1,5 @@
 import Risch.G5.Run
+import Risch.G5.CompleteBasic
 
 /-!
 # ADR 0038 amendment C (milestone 1): permanent tests
@@ -10,6 +11,9 @@ G5c's target C5 (`degW`, `enumProd`), whose definitions are not built; and the r
 C5-S1's degree-1 instance), as the lead asked. Data, verbatim: ADR 0038's `E31Data.lean` and
 `G5Data.lean`, the amendment's `Data48.lean` and `Data96.lean` (place witnesses at `N = 48`, `96`
 and the certificates `PC_h1`–`PC_h8`), the review's `Q4Data.lean` and `E31N25.lean`.
+**Amendment F (milestone 4):** the two C5 sections, now built (`enumProd`, `degW` in
+`Risch/G5/CompleteDefs.lean`), are appended at the end: amendment F's Appendix B (v2), verbatim,
+with the review's L-5 guard and the Bézout control on `C_rep`.
 -/
 
 namespace Risch.GC
@@ -397,4 +401,61 @@ def iDeg1 : TorInput5 := ⟨C_e31, B_e31, MC_e31, Bi_e31, MCi_e31, S_e31, ⟨[[0
   | some f => nonWeier5 C_e31.n f 2 3 && nonWeier5 C_e31.n f 0 1
   | none => false
 #guard degE S_e31 iDeg1.D == 1
+end Risch.G5
+
+/-! # ADR 0038 amendment F tests (v1): F-D1 `enumProd`, F-D2 `degW` on amendment C's data
+(amendment C's draft tests for C5-D1, C5-D2, verbatim apart from the namespace). -/
+
+namespace Risch.G5
+
+open Risch.GC CompPoly
+
+/-! ## F-D2: `degW` -/
+
+#guard degW S_e31 iE6.D == 0 && degW S_e31 iE3.D == 0 && degW S_e31 iInf.D == 0
+#guard degW S_e31 ⟨[[0, 0], [1, 0]], [0]⟩ == 1 && degW S_e31 ⟨[[0, 0], [0, 0]], [1]⟩ == 1
+#guard degW (repS S_e31 r48) iE6.D == 0
+-- `degW` weights each place by `deg μ` at infinity too: a synthetic (unchecked) support with a
+-- degree-2 witness at infinity
+#guard degW ⟨[], ⟨pX, [{ PW_e31_uinf with μ := ofList [(1 : ℚ), (0 : ℚ), (1 : ℚ)] }], []⟩⟩ ⟨[], [1]⟩ == 2
+
+/-! ## F-D1: the enumeration producer on a toy decoder (a lawful partial decoder) -/
+
+def toyCodes : List (KCert5 ⊕ TCert5) :=
+  [.inr ⟨24, [], PC_h4, default⟩, .inr ⟨24, [], PC_h4, r48⟩, .inl { cPA with m := 0 }, .inl cPA]
+def toyDec (k : ℕ) : Option (KCert5 ⊕ TCert5) := toyCodes[k]?
+#guard tag (rischG5 (enumProd toyDec 1) iE6 ⟨3⟩) == "noCertificate/3"
+#guard tag (rischG5 (enumProd toyDec 2) iE6 ⟨3⟩) == "torsion/24"
+#guard tag (rischG5 (enumProd toyDec 4) iPA ⟨6⟩) == "noCertificate/6"
+#guard tag (rischG5 (enumProd toyDec 3) iPA ⟨7⟩) == "noCertificate/7"
+#guard tag (rischG5 (enumProd toyDec 4) iPA ⟨7⟩) == "nonTorsion/7/1"
+#guard (enumProd toyDec 1 iE6 0).isNone && (enumProd toyDec 4 iPA 6).isNone
+-- v2 (review L-5): a passing non-torsion certificate is not returned at a prime above its own.
+#guard (enumProd toyDec 4 iPA 8).isNone
+#guard match enumProd toyDec 4 iPA 7 with | some (.inl c) => c.m == 1 | _ => false
+-- the first passing code wins: the honest `24·D` certificate behind a refused one
+#guard match enumProd toyDec 2 iE6 5 with | some (.inr t) => t.rep.fin.length == 2 | _ => false
+-- two passing codes: the first one wins (`24·D` before `18·D`; review of order, M5)
+def twoDec (k : ℕ) : Option (KCert5 ⊕ TCert5) :=
+  [Sum.inr (⟨24, [], PC_h4, r48⟩ : TCert5), Sum.inr (⟨18, [], PC_h3, default⟩ : TCert5)][k]?
+#guard checkTor5 iE6 ⟨24, [], PC_h4, r48⟩ && checkTor5 iE6 ⟨18, [], PC_h3, default⟩
+#guard tag (rischG5 (enumProd twoDec 2) iE6 ⟨0⟩) == "torsion/24"
+
+/-! ## The Bézout pair (open question 1): `f` with a repeated factor -/
+
+-- `y² = x²·(x³ + x + 1)`: in scope (`gcd(2, 5) = 1`, genus 2 by the formula), `f(0) = f′(0) = 0`
+def fRep : PQ := ofList [(0 : ℚ), (0 : ℚ), (1 : ℚ), (1 : ℚ), (0 : ℚ), (1 : ℚ)]
+def C_rep : Curve := ⟨2, [-fRep, 0]⟩
+#guard inScope5 C_rep && superF C_rep == some fRep
+#guard fRep.coeff 0 == 0 && fRep.coeff 1 == 0 && fRep.natDegree == 5
+-- no prime is good for any Bézout candidate, e.g. these
+#guard !goodRed5 7 2 fRep default && !goodRed5 11 2 fRep ⟨1, 1⟩
+theorem hsF : superF C_rep = some fRep := by decide +kernel
+theorem h0R : fRep.coeff 0 = 0 := by decide +kernel
+theorem h1R : fRep.coeff 1 = 0 := by decide +kernel
+-- every non-torsion certificate fails on `C_rep`, whatever the rest of the input
+example (B : OrderBasis) (mc : MaxCert) (Bi : OrderBasis) (mci : MaxCert) (s : WSupp) (D : Mults)
+    (c : KCert5) : checkK5 ⟨C_rep, B, mc, Bi, mci, s, D⟩ c = false :=
+  checkK5_false_of_double_root _ fRep hsF h0R h1R c
+
 end Risch.G5
