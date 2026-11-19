@@ -251,7 +251,7 @@ All five are **signed off** (2026-11-19); E-S4/E-S5 in v2's form (L-4).
 | E-S1 | `LKq` read at points that are not `k`-rational | **machine-checked (`rev_lkq_nonrational`, v2):** over `ℚ ⊆ ℂ`, `1 ∉ LKq` with `q₀ = x² + 1`: the order at `(i, η)` is read |
 | E-D1 (`PrinK`) | `D` supported on the curve | **machine-checked (`rev_linEqK_offcurve`, v2):** on `y² = x + 1`, the off-curve `(0, 0)` with multiplicity `1` is not `∼ 0`; without the conjunct it was |
 | E-S1 | `gcd(n, deg F) = 1` | `ordK` at `∞` is not one place's order (milestone 2's controls `ordK_x_inf_x4`, `ordK_ysubx2_inf_x4`); the weight count (a) needs distinct exponents. Argued |
-| E-S1 | `F` separable | singular points: `ordK` is not a valuation there, and the count fails (`y² = x²(x + 1)`). Argued |
+| E-S1 | `F` separable | **not needed (corrected after the build, 2026-11-19).** E-S1 holds without it, with the arithmetic genus `g = (n − 1)(deg F − 1)/2` (on a singular curve the geometric genus is smaller, so the bound is weaker than the true one, not false); the proof (`riemann_core`) never uses `hF`, only `(x − ξ) ∣ F` at branch points. v1's argued row ("the count fails at singular points") was wrong. `hF` stays as signed off; it is unused and droppable by a later amendment |
 | E-S1 | `(n : K) ≠ 0` | `brK` is not unique, and `yⁿ = F` is inseparable over `K(x)`. Argued |
 | E-S1 | `k` perfect | needed for the class of `P` to have `[k(P) : k]` points. `ℚ` and `F_p` are perfect. Argued |
 | E-S2 | Bézout (`f` squarefree) | the proof's `inR_of_regular` and D-S2 need it. The statement itself probably holds without it (normalization), but this is not claimed |
@@ -514,9 +514,11 @@ sanity lemmas, statement controls and the review's guards are in `Test/Adr38ETes
   - E-T6: no statement depends on a new definition. The proof-internal helper definitions are
     `idxW`, `tayK`, `oqZ`, `ConjK`, `ConjPt`, `conjSetoid`, `ptx`, `fibOver`, `ordZ`, `ptsK`, `liftDiv`,
     and the section-local instance `zmodAlg`, as milestone 2 had `mulMatG`, `shiftRH`, `zLift`.
-- **Calibration.** The estimate's kinds did not predict where the lines went, as at milestone 2, but the
-  other way round. The bridges (C1d, C3b) were cheaper than 2×: milestone 2's `ordK_bridge`,
-  `overPl_iff_root` and `evIdeal` did most of the work. New infrastructure came in over 0.85×:
+- **Calibration (refined, the lead, 2026-11-19).** The bridges (C1d, C3b) came in under 2× because the
+  bridge itself already existed: milestone 2's `ordK_bridge`, `overPl_iff_root` and `evIdeal` did most
+  of the work, so they ran at the reuse rate. The rule is refined to: **2× for a new bridge between
+  representations; the reuse rate (0.45×) for a bridge already built.** New infrastructure came in
+  over 0.85×:
   - C1c: the classes of conjugate points, with symmetry through field ranges, and the transcendental
     case;
   - C3c: the orbit bound, the pigeonhole, and the adjugate inverse.
@@ -524,9 +526,10 @@ sanity lemmas, statement controls and the review's guards are in `Test/Adr38ETes
   1. **E-S1's separability hypothesis `hF` is not used by the proof.** The statement-level control
      row "`F` separable: singular points … the count fails" (argued) is wrong. The inequality holds
      with the arithmetic genus on any curve, and the proof only uses `(x − ξ) ∣ F` at branch points.
-     The statement is kept as signed off. The row should read "not needed by the proof; kept as signed
-     off".
+     The statement is kept as signed off; the controls row is corrected (§Statement-level controls).
   2. E-S4's `hgcd` and `hm` are not used by its proof (statement kept).
+  - **Unused hypotheses (the lead, 2026-11-19):** `hF` (E-S1), `hgcd` and `hm` (E-S4) are recorded as
+    unused, droppable by a later amendment. They stay in the signed-off text until then.
   3. E-S2 needed "a point over every place" (review L-5). It is proved for every place, witnessed or
      not: the residue field is finite over `ℚ` by Zariski's lemma
      (`finite_of_finite_type_of_isJacobsonRing`) and embeds in `𝕂`.
@@ -534,7 +537,8 @@ sanity lemmas, statement controls and the review's guards are in `Test/Adr38ETes
      E-S1 holds in every universe. It uses private universe-polymorphic copies of `Risch.GC`'s
      `coeff_ofPS_nat`, `coeff_ofPS_neg`, `orderTop_ofPS`; `Band.lean` is unchanged. No statement
      changed.
-- **Statement check (checklist item 14; trust base, proposed for sign-off with the build).**
+- **Statement check (checklist item 14; trust base; signed off by the lead, 2026-11-19, commit
+  `820f5cdb`: E-S1–E-S5, nine negative controls, D-S3c's lengthened pattern).**
   - `Test/Adr38Statements.lean` gains E-S1–E-S5 at Appendix A's v2 text, each proved by the
     repository theorem, with `type_of%` `rfl` and `#same_binders`. For E-S1 and E-S3, which are
     universe-polymorphic, `type_of%` is compared at shared universe variables `.{u, v}`.
