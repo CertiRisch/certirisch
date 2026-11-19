@@ -181,6 +181,20 @@ def sameK {n : ℕ} {T : Tower n} {f : Lvl n} : Risch.S2.RischResultK T f →
   | .invalidTower _, .invalidTower _ => true
   | _, _ => false
 
+/-- Profiling only (trigger 5): the top log level's stage, and `checkOkK` on its `ok`. -/
+def topStage : {n : ℕ} → (T : Tower n) → Lvl n → Option (Unit → Bool) × Option (Unit → Bool)
+  | _, .snoc T (.log u _), f =>
+    letI : Differential (Lvl _) := ⟨T.D⟩
+    let st : Unit → Bool := fun _ =>
+      match (logStage (T.D u / u) f) with | .no => true | _ => false
+    let ck : Option (Unit → Bool) :=
+      match (logStage (T.D u / u) f).toC with
+      | .ok v₀ logs roots => some fun _ =>
+          (Risch.S2.checkOkK (Risch.LvlK.cst _) (T.D u / u) f v₀ logs roots).isNone
+      | _ => none
+    (some st, ck)
+  | _, _, _ => (none, none)
+
 /-- Run `f ()` and time it (milliseconds, as a float). -/
 def timeIt {α : Type} (f : Unit → α) : IO (α × Float) := do
   let t0 ← IO.monoNanosNow
@@ -209,18 +223,44 @@ def run (id : String) {n : ℕ} (T : Tower n) (f : Lvl n) (which : String) : IO 
     let ((k, c), t) ← timeIt fun _ =>
       let r := Risch.S2.rischK₀ pertK0 Risch.S2.checkQ T f; (kk r, kCert r)
     fields := fields ++ [("k0pert", Json.str k), ("k0pert_cert", c), ("k0pert_ms", toJson t)]
+  if which == "k0prof" then
+    -- profiling only (ADR 0039 M5, trigger 5): each component timed separately, median of 5 (the
+    -- whole answers `risch`, `rischK₀` are not timed here: the compiler shares them with `rr`, `kr`)
+    let med (g : Unit → IO Float) : IO Float := do
+      let mut xs : Array Float := #[]
+      for _ in [0:5] do xs := xs.push (← g ())
+      return (xs.qsort (· < ·))[2]!
+    let tm {α : Type} (h : Unit → α) (force : α → Bool) : Unit → IO Float := fun _ => do
+      let (_, t) ← timeIt fun _ => force (h ())
+      pure t
+    let rr := risch T f
+    let kr := Risch.S2.rischK₀ Risch.S2.RunParamsK.ofQ Risch.S2.checkQ T f
+    let comps : List (String × (Unit → IO Float)) := [
+      ("checkTower", tm (fun _ => checkTower T) fun c => match c with | .regular => true | _ => false),
+      ("checkQ", tm (fun _ => Risch.S2.checkQ T) fun c => match c with | .regular => true | _ => false),
+      ("runUW", tm (fun _ => Risch.P11b.runUW Risch.B1.combFam T f) fun r => match r with | .no => true | _ => false),
+      ("runX", tm (fun _ => runX T f) fun r => match r with | .no => true | _ => false),
+      ("runX_toC", tm (fun _ => (runX T f).toC) fun r => match r with | .no => true | _ => false),
+      ("runXK", tm (fun _ => Risch.S2.runXK Risch.S2.RunParamsK.ofQ T f) fun r => match r with | .no => true | _ => false),
+      ("rCert", tm (fun _ => rCert rr) fun j => j == Json.null),
+      ("kCert", tm (fun _ => kCert kr) fun j => j == Json.null)]
+    let (st, ck) := topStage T f
+    let comps := comps ++ (match st with | some g => [("topStage", tm g (fun b => b))] | none => []) ++
+      (match ck with | some g => [("topCheckOkK", tm g (fun b => b))] | none => [])
+    for (nm, g) in comps do
+      fields := fields ++ [(nm ++ "_ms", toJson (← med g))]
   return Json.mkObj fields
 
 end SpecCorpus
 
 open SpecCorpus in
-/-- `speccorpus FILE ID [all|risch|spec|pert|k0|k0pert]` (default `all`; `k0`, `k0pert` are ADR
-0039 M5's, opt-in). -/
+/-- `speccorpus FILE ID [all|risch|spec|pert|k0|k0pert|k0prof]` (default `all`; `k0`, `k0pert`,
+`k0prof` are ADR 0039 M5's, opt-in; `k0prof` times components for trigger 5's profile). -/
 def main (args : List String) : IO UInt32 := do
   let (file, id, which) ← match args with
     | [file, id] => pure (file, id, "all")
     | [file, id, w] => pure (file, id, w)
-    | _ => IO.eprintln "usage: speccorpus FILE ID [all|risch|spec|pert|k0|k0pert]"; return 2
+    | _ => IO.eprintln "usage: speccorpus FILE ID [all|risch|spec|pert|k0|k0pert|k0prof]"; return 2
   let txt ← IO.FS.readFile file
   match Json.parse txt with
   | .error e => IO.eprintln s!"cannot parse {file}: {e}"; return 2
