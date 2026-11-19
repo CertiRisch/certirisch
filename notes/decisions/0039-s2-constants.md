@@ -203,6 +203,9 @@ against 6,350–9,900; transliteration ran at **0.55×** its estimate (M2), comp
 | **M5** | corpus: N4's 26 trig entries over `NF`/`QF`/`BQ`; the `ℚ` instance against `risch` on the 173 exp/log entries (verdicts and certificates equal); `QT k` examples; timing | 300–600 | 300–600 |
 | **S2** | | **4,500–9,300** | **6,300–13,500** |
 
+(M5's row is narrowed by the lead, 2026-11-19: no `notElementary` answer over `K₀ ≠ ℚ` is reported
+until `Sound.stage_no` for `dyn`'s stage is proved; §16.3.)
+
 If Q1 (S1's specification layer over `K₀`) is in scope: **+3,500–7,000** (C), from S1's 11,881
 lines at 0.3–0.6× (most of S1's proofs are over a generic level field; the class and tree layers are
 re-typed).
@@ -1815,6 +1818,14 @@ S10 holds for any parameters satisfying `Sound`/`Total`; at `ℚ` today's satisf
 and at `K₀ ≠ ℚ` `dyn`'s stages (M1) with `limitedIntegrateXK` and `checkTowerS` satisfy `Total`'s and
 the `LI`/check fields of `Sound` (proved here); `Sound.stage_no` for `dyn`'s stage over `K₀ ≠ ℚ` is
 not an M2 goal (M5's examples over `K₀ ≠ ℚ` cite their answers through it: recorded for M5).
+
+**M5's scope (the lead, 2026-11-19):** no `notElementary` answer over a constant field `K₀ ≠ ℚ` is
+reported (in M5's corpus, examples or this ADR's claims) until `Sound.stage_no` for `dyn`'s stage
+over `K₀` is proved. Until then S10a covers `notElementary` over `K₀ ≠ ℚ` only for parameters whose
+`Sound` is proved, which `dyn`'s stages are not; `integral` and `invalidTower` answers over `K₀ ≠ ℚ`
+are unaffected (`Total`'s fields and `Sound`'s `LI`/check fields are proved for them, §16.3).
+`Test/Adr39M2.lean`'s two `notElementary` guards over `ℚ(c)` test the executable run only and are
+not reported as answers.
 Remaining S2 goals: S11 and `F5Model.ofRealizationK` (M4), S2/S3/S7/S12 per Part 1.
 
 ### 16.4 Tests and checks
