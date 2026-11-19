@@ -1,4 +1,4 @@
-import Risch.Const.OfQK
+import Risch.Const.RunNoK
 import Risch.Run.RunTotal
 import Risch.Run.Headline
 
@@ -49,7 +49,46 @@ theorem rischK₀_sound (P : RunParamsK K₀) (check : {n : ℕ} → (T : TowerK
     (hP : RunParamsK.Sound.{u} P check) {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C]
     [Field L] [Differential L] [Algebra C L] {n : ℕ} (T : TowerK K₀ n) (hT : T.IsLogTower)
     (f : LvlK K₀ n) (ρ : RealizationK T C L) : (rischK₀ P check T f).Holds ρ := by
-  sorry
+  -- the parameters' `no` obligations, applied to the model realization
+  have hstage : ∀ {n} (T : TowerK K₀ n) (u : LvlK K₀ n) (hu : u ≠ 0) (f : LvlK K₀ (n + 1)),
+      (T.snoc (.log u hu)).IsLogTower → IsRegularTowerK (T.snoc (.log u hu)) →
+      P.stage T u f = .no → ∀ (C : Type u) [Field C] [IsAlgClosed C] [CharZero C] (κ : K₀ →+* C),
+      letI : Differential (MO C (n + 1)) := ⟨MDK C κ (T.snoc (.log u hu))⟩
+      ¬ HasElementaryIntegralAnyConstants (MO C (n + 1)) (embK C κ (n + 1) f) := by
+    intro n T u hu f hT hreg hs C _ _ _ κ
+    let _ : Differential (MO C (n + 1)) := ⟨MDK C κ (T.snoc (.log u hu))⟩
+    exact hP.stage_no T u hu f hT hreg hs C (MO C (n + 1))
+      { ρ := embK C κ (n + 1), κ := κ, cst := embK_cst C κ (n + 1),
+        deriv := embK_D C κ (T.snoc (.log u hu)), const := MDK_algC C κ (T.snoc (.log u hu)),
+        constants := fun y hy => MOK_constants C κ (T.snoc (.log u hu)) hreg y hy,
+        gen := embK_gen C κ (n + 1) }
+  have hLI : ∀ {n} (T : TowerK K₀ n) (lc w : LvlK K₀ n), T.IsLogTower → IsRegularTowerK T →
+      P.LI T lc w = .no → ∀ (C : Type u) [Field C] [IsAlgClosed C] [CharZero C] (κ : K₀ →+* C),
+      letI : Differential (MO C n) := ⟨MDK C κ T⟩
+      ¬ ∃ b c : MO C n, c′ = 0 ∧ embK C κ n lc = b′ + c * embK C κ n w := by
+    intro n T lc w hT hreg hl C _ _ _ κ
+    let _ : Differential (MO C n) := ⟨MDK C κ T⟩
+    exact hP.LI_no T lc w hT hreg hl C (MO C n)
+      { ρ := embK C κ n, κ := κ, cst := embK_cst C κ n, deriv := embK_D C κ T,
+        const := MDK_algC C κ T, constants := fun y hy => MOK_constants C κ T hreg y hy,
+        gen := embK_gen C κ n }
+  unfold rischK₀
+  beta_reduce
+  cases hc : check T with
+  | relation w => exact hP.check_relation T w hc
+  | failed => trivial
+  | regular =>
+    have hreg := hP.check_regular T hc
+    simp only
+    cases hr : runXK P T f with
+    | int v logs roots =>
+      simp only
+      split
+      · next hk => exact integralK_holds ⟨v, logs, roots⟩ hk ρ
+      · trivial
+    | no => exact transfer_negativeK hreg ρ f (runXK_no_model P hstage hLI T hT hreg f hr C ρ.κ)
+    | internalError => trivial
+    | notYetImplemented => trivial
 
 /-- **The totality obligations, per component (v2, M-1)**, M1 and M2 discharge for `P` on regular
 log towers (P10's totality, decomposed):
