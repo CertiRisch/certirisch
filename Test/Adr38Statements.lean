@@ -1,5 +1,6 @@
 import Risch.G5.Sound
 import Risch.G5.PrinComplete
+import Risch.G5.RedDeg
 
 /-!
 # ADR 0038's signed-off statements, machine-checked against the repository
@@ -14,6 +15,10 @@ compiling. Negative control: `scripts/test_adr38_statements.py`. Docstrings are 
 Amendment C (milestone 1, signed off 2026-11-18, draft v3): G5-S1 and P4 at their amended text;
 C0-S1 `rep_placeIs`, C0-S2 `wdivFun_repS`, C0-S3 `exists_rep`, C4-S1 `checkPrin_complete` and
 C4-S2 `checkTor5_complete`. C5-S1 (G5c's target) is not in `Risch/` until it is proved.
+
+Amendment D (milestone 2, C2; signed off 2026-11-18, v2c): D-S1 `specialization`; D-S2
+`ordK_bridge`, `overPl_unique`, `ordK_transc`; D-S3 `redDiv_add`, `overPl_card`, `redDiv_deg`,
+`redDiv_single`, `red_principal`.
 
 G5-S8 and G5-S9 (`checkK5_nonvacuous`, `checkTor5_nonvacuous`) are proved by `decide +kernel` in
 `Test/Kernel/G5NonVacK.lean` and `Test/Kernel/G5NonVacTor.lean` (the kernel phase; the lead,
@@ -295,6 +300,131 @@ theorem checkTor5_complete (inp : TorInput5) [Fact (Irreducible inp.C.toPolyK)]
 
 example : type_of% @checkTor5_complete = type_of% @_root_.Risch.G5.checkTor5_complete := rfl
 #same_binders checkTor5_complete _root_.Risch.G5.checkTor5_complete
+
+section AmendD
+
+variable {p : ℕ} [Fact p.Prime]
+
+local notation "𝕂" => PadicAlgCl p
+
+open Valued
+
+-- specialization (D-S1): text of ADR 0038 amendment D, Appendix A (v2c; signed off 2026-11-18)
+theorem specialization (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : superF C = some f)
+    (gw : GoodW) (hp : goodRed5 p C.n f gw = true) (hgcd : Nat.gcd C.n f.natDegree = 1)
+    (b : Fin C.n → Polynomial ℚ) (hb : ∀ k i, pInt p ((b k).coeff i) = true)
+    (hb0 : ∃ k i, pUnit p ((b k).coeff i) = true)
+    (Pb : PtK 𝓀[𝕂]) (hPb : onCurveK C.n (redPoly (p := p) (CompPoly.CPolynomial.toPoly f)) Pb) :
+    ordK C.n (redPoly (p := p) (CompPoly.CPolynomial.toPoly f)) (fun k => redPoly (p := p) (b k)) Pb =
+      ∑ᶠ (P : PtK 𝕂) (_ : onCurveK C.n (toKK (p := p) (CompPoly.CPolynomial.toPoly f)) P ∧ redPt P = Pb),
+        ordK C.n (toKK (p := p) (CompPoly.CPolynomial.toPoly f)) (fun k => toKK (p := p) (b k)) P := by
+  exact _root_.Risch.G5.specialization C f hf gw hp hgcd b hb hb0 Pb hPb
+
+example : type_of% @specialization = type_of% @_root_.Risch.G5.specialization := rfl
+#same_binders specialization _root_.Risch.G5.specialization
+
+-- ordK_bridge (D-S2): text of ADR 0038 amendment D, Appendix A (v2c; signed off 2026-11-18)
+theorem ordK_bridge (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : superF C = some f)
+    (gw : GoodW) (hgw : gw.s * f + gw.t * CompPoly.CPolynomial.derivative f = 1)
+    (hgcd : Nat.gcd C.n f.natDegree = 1)
+    (v : Place C) (P : PtK 𝕂) (hP : OverPl (p := p) C f v P)
+    (z : FF C) (b : Fin C.n → Polynomial ℚ) (hz : InR C z b) (hz0 : z ≠ 0) :
+    ordK C.n (toKK (p := p) (CompPoly.CPolynomial.toPoly f)) (fun k => toKK (p := p) (b k)) P =
+      ((-(WithZero.log (Risch.GC.Place.val C v z)) : ℤ) : WithTop ℤ) := by
+  exact _root_.Risch.G5.ordK_bridge C f hf gw hgw hgcd v P hP z b hz hz0
+
+example : type_of% @ordK_bridge = type_of% @_root_.Risch.G5.ordK_bridge := rfl
+#same_binders ordK_bridge _root_.Risch.G5.ordK_bridge
+
+-- overPl_unique (D-S2): text of ADR 0038 amendment D, Appendix A (v2c; signed off 2026-11-18)
+theorem overPl_unique (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : superF C = some f)
+    (gw : GoodW) (hgw : gw.s * f + gw.t * CompPoly.CPolynomial.derivative f = 1)
+    (hgcd : Nat.gcd C.n f.natDegree = 1)
+    (P : PtK 𝕂) (hP : onCurveK C.n (toKK (p := p) (CompPoly.CPolynomial.toPoly f)) P)
+    (b : Fin C.n → Polynomial ℚ) (hb : ∃ k, b k ≠ 0)
+    (h0 : ordK C.n (toKK (p := p) (CompPoly.CPolynomial.toPoly f)) (fun k => toKK (p := p) (b k)) P ≠ 0) :
+    ∃! v : Place C, OverPl (p := p) C f v P := by
+  exact _root_.Risch.G5.overPl_unique C f hf gw hgw hgcd P hP b hb h0
+
+example : type_of% @overPl_unique = type_of% @_root_.Risch.G5.overPl_unique := rfl
+#same_binders overPl_unique _root_.Risch.G5.overPl_unique
+
+-- ordK_transc (D-S2): text of ADR 0038 amendment D, Appendix A (v2c; signed off 2026-11-18)
+theorem ordK_transc (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : superF C = some f)
+    (ξ η : 𝕂) (hP : onCurveK C.n (toKK (p := p) (CompPoly.CPolynomial.toPoly f)) (some (ξ, η)))
+    (hξ : Transcendental ℚ ξ) (b : Fin C.n → Polynomial ℚ) (hb : ∃ k, b k ≠ 0) :
+    ordK C.n (toKK (p := p) (CompPoly.CPolynomial.toPoly f)) (fun k => toKK (p := p) (b k))
+      (some (ξ, η)) = 0 := by
+  exact _root_.Risch.G5.ordK_transc C f hf ξ η hP hξ b hb
+
+example : type_of% @ordK_transc = type_of% @_root_.Risch.G5.ordK_transc := rfl
+#same_binders ordK_transc _root_.Risch.G5.ordK_transc
+
+-- redDiv_add (D-S3a): text of ADR 0038 amendment D, Appendix A (v2c; signed off 2026-11-18)
+theorem redDiv_add (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (D E : Divisor C) :
+    redDiv (p := p) C f (D + E) = redDiv (p := p) C f D + redDiv (p := p) C f E := by
+  exact _root_.Risch.G5.redDiv_add C f D E
+
+example : type_of% @redDiv_add = type_of% @_root_.Risch.G5.redDiv_add := rfl
+#same_binders redDiv_add _root_.Risch.G5.redDiv_add
+
+-- overPl_card (D-S3b): text of ADR 0038 amendment D, Appendix A (v2c; signed off 2026-11-18)
+theorem overPl_card (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : superF C = some f)
+    (gw : GoodW) (hgw : gw.s * f + gw.t * CompPoly.CPolynomial.derivative f = 1)
+    (B : OrderBasis) (mc : MaxCert) (Bi : OrderBasis) (mci : MaxCert) (s : WSupp)
+    (hs : checkSupp C B mc Bi mci s = true) (fw : FibreW) (hfw : fw ∈ s.fins) (w : PlaceW)
+    (hw : w ∈ fw.places) (v : IsDedekindDomain.HeightOneSpectrum (OC C)) (hv : PlaceIs C w v.asIdeal) :
+    {P | OverPl (p := p) C f (.inl v) P}.Finite ∧
+      {P | OverPl (p := p) C f (.inl v) P}.ncard = w.μ.natDegree := by
+  exact _root_.Risch.G5.overPl_card C f hf gw hgw B mc Bi mci s hs fw hfw w hw v hv
+
+example : type_of% @overPl_card = type_of% @_root_.Risch.G5.overPl_card := rfl
+#same_binders overPl_card _root_.Risch.G5.overPl_card
+
+-- redDiv_deg (D-S3c): text of ADR 0038 amendment D, Appendix A (v2c; signed off 2026-11-18)
+theorem redDiv_deg (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : superF C = some f)
+    (gw : GoodW) (hgw : gw.s * f + gw.t * CompPoly.CPolynomial.derivative f = 1)
+    (hgcd : Nat.gcd C.n f.natDegree = 1)
+    (B : OrderBasis) (mc : MaxCert) (Bi : OrderBasis) (mci : MaxCert) (s : WSupp) (m : Mults)
+    (hs : checkSupp C B mc Bi mci s = true) (hm : checkMults s m = true)
+    (D : Divisor C) (hD : ∀ v, D v = wdivFun C s m v) :
+    degK (redDiv (p := p) C f D) =
+      degE s m + ((s.inf.places.zip m.inf).map fun wk => wk.2 * (wk.1.μ.natDegree : ℤ)).sum := by
+  exact _root_.Risch.G5.redDiv_deg C f hf gw hgw hgcd B mc Bi mci s m hs hm D hD
+
+example : type_of% @redDiv_deg = type_of% @_root_.Risch.G5.redDiv_deg := rfl
+#same_binders redDiv_deg _root_.Risch.G5.redDiv_deg
+
+-- redDiv_single (D-S3d): text of ADR 0038 amendment D, Appendix A (v2c; signed off 2026-11-18)
+theorem redDiv_single (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : superF C = some f)
+    (gw : GoodW) (hgw : gw.s * f + gw.t * CompPoly.CPolynomial.derivative f = 1)
+    (A : Place C) (xA yA : ℚ)
+    (hA : OverPl (p := p) C f A (some (algebraMap ℚ 𝕂 xA, algebraMap ℚ 𝕂 yA)))
+    (hx : pInt p xA = true) :
+    redDiv (p := p) C f (Finsupp.single A 1) =
+      Finsupp.single (some (Risch.JacK.rd (algebraMap ℚ 𝕂 xA), Risch.JacK.rd (algebraMap ℚ 𝕂 yA))) 1 := by
+  exact _root_.Risch.G5.redDiv_single C f hf gw hgw A xA yA hA hx
+
+example : type_of% @redDiv_single = type_of% @_root_.Risch.G5.redDiv_single := rfl
+#same_binders redDiv_single _root_.Risch.G5.redDiv_single
+
+-- red_principal (D-S3e): text of ADR 0038 amendment D, Appendix A (v2c; signed off 2026-11-18)
+theorem red_principal (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : superF C = some f)
+    (gw : GoodW) (hp : goodRed5 p C.n f gw = true) (hgcd : Nat.gcd C.n f.natDegree = 1)
+    (D E : Divisor C) (a : FF C) (hDE : PrincipalRel C D E a)
+    (b : Fin C.n → Polynomial ℚ) (q : Polynomial ℚ) (hq : q ≠ 0)
+    (hz : InR C (a * algebraMap (RatFunc ℚ) (FF C) (algebraMap (Polynomial ℚ) (RatFunc ℚ) q)) b)
+    (Pb : PtK 𝓀[𝕂]) (hPb : onCurveK C.n (redPoly (p := p) (CompPoly.CPolynomial.toPoly f)) Pb) :
+    ordK C.n (redPoly (p := p) (CompPoly.CPolynomial.toPoly f)) (redFn (p := p) b q).1 Pb =
+      ordK C.n (redPoly (p := p) (CompPoly.CPolynomial.toPoly f))
+          (fun k => if (k : ℕ) = 0 then (redFn (p := p) b q).2 else 0) Pb +
+        ((redDiv (p := p) C f D Pb - redDiv (p := p) C f E Pb : ℤ) : WithTop ℤ) := by
+  exact _root_.Risch.G5.red_principal C f hf gw hp hgcd D E a hDE b q hq hz Pb hPb
+
+example : type_of% @red_principal = type_of% @_root_.Risch.G5.red_principal := rfl
+#same_binders red_principal _root_.Risch.G5.red_principal
+
+end AmendD
 
 section Meaning
 
