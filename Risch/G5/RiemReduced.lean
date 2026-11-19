@@ -241,4 +241,137 @@ theorem exists_mem_LSpace (X : Divisor C) (q₀ : ℚ[X]) (hq₀ : q₀ ≠ 0) (
 
 end Bound
 
+lemma degK_zsmul {K : Type*} (r : ℤ) (A : PtK K →₀ ℤ) : degK (r • A) = r * degK A := by
+  rw [degK, degK, Finsupp.sum_smul_index' (fun _ => by simp), Finsupp.sum, Finsupp.sum, Finset.mul_sum]
+  exact Finset.sum_congr rfl fun _ _ => by simp
+
+lemma Place.val_inv' (C : Curve) [Fact (Irreducible C.toPolyK)] (v : Place C) {z : FF C}
+    (hz : z ≠ 0) : Place.val C v z⁻¹ = (Place.val C v z)⁻¹ := by
+  have h1 : Place.val C v z * Place.val C v z⁻¹ = 1 := by
+    rw [← Place.val_mul', mul_inv_cancel₀ hz, Place.val_one']
+  exact eq_inv_of_mul_eq_one_right h1
+
+/-- **E-S2 (C1d), reduced representatives exist over `ℚ`.** (Signed off, ADR 0038 amendment E.) -/
+theorem exists_reduced (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : superF C = some f)
+    (gw : GoodW) (hgw : gw.s * f + gw.t * CompPoly.CPolynomial.derivative f = 1)
+    (hgcd : Nat.gcd C.n f.natDegree = 1) (A : Place C) (D : Divisor C) :
+    ∃ (E : Divisor C) (r : ℤ) (a : FF C),
+      IsReducedAlong C A E ∧ PrincipalRel C D (E + r • Finsupp.single A 1) a := by
+  classical
+  have hn : 2 ≤ C.n := two_le_n_of_superF hf
+  have hn0 : 0 < C.n := by omega
+  have hnK : (C.n : PadicAlgCl 2) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
+  -- `S r`: `L(D − r·A) ≠ 0`
+  let S : ℤ → Prop := fun r => ∃ z : FF C, z ≠ 0 ∧ z ∈ LSpace C (D - r • Finsupp.single A 1)
+  have hdeg : ∀ r : ℤ, degK (liftDiv (p := 2) C f (D - r • Finsupp.single A 1)) =
+      degK (liftDiv (p := 2) C f D) - r * degK (ptsK (p := 2) C f A) := by
+    intro r
+    rw [sub_eq_add_neg, liftDiv_add, ← neg_smul, liftDiv_zsmul, liftDiv_single, degK_add, degK_zsmul]
+    ring
+  have hA1 := one_le_degK_ptsK (p := 2) C hf gw hgw A
+  -- bounded above
+  have hbdd : ∃ b : ℤ, ∀ r, S r → r ≤ b := by
+    refine ⟨max 0 (degK (liftDiv (p := 2) C f D)), fun r ⟨z, hz0, hz⟩ => ?_⟩
+    have h := degK_liftDiv_nonneg (p := 2) C hf gw hgw hgcd _ z hz hz0
+    rw [hdeg] at h
+    rcases le_or_gt r 0 with hr | hr
+    · exact hr.trans (le_max_left _ _)
+    · refine le_trans ?_ (le_max_right _ _)
+      nlinarith
+  -- nonempty, by E-S1 over `ℚ ⊆ ℚ̄₂`
+  have hne : ∃ r, S r := by
+    set g : ℤ := (((C.n - 1) * ((CPolynomial.toPoly f).natDegree - 1) / 2 : ℕ) : ℤ)
+    set r₁ : ℤ := -(|degK (liftDiv (p := 2) C f D)| + g)
+    refine ⟨r₁, ?_⟩
+    set X := D - r₁ • Finsupp.single A 1
+    have hsep : ((CPolynomial.toPoly f).map (algebraMap ℚ (PadicAlgCl 2))).Separable := by
+      have hB := bezout_toPoly hgw
+      exact Polynomial.Separable.map ⟨_, _, hB⟩
+    have hgcd' : Nat.gcd C.n (CPolynomial.toPoly f).natDegree = 1 := by
+      rw [← CPolynomial.natDegree_toPoly]; exact hgcd
+    obtain ⟨q₀, hq₀, hpole⟩ := exists_clear_poles (K := PadicAlgCl 2) C.n hn0 (CPolynomial.toPoly f)
+      (liftDiv (p := 2) C f X) (fun ξ η h => (liftDiv_alg C hf gw hgw X ξ η h).1)
+    obtain ⟨r, v, hv, hmem, hr⟩ := riemann_core (K := PadicAlgCl 2) (k := ℚ) C.n hn hnK
+      (CPolynomial.toPoly f) hsep hgcd' (liftDiv (p := 2) C f X) (liftDiv_ratK C hf gw hgw X)
+      (fun P h => liftDiv_onCurve C hf gw hgw X P h) q₀ hq₀ (fun ξ η _ => hpole ξ η)
+    have hX := hdeg r₁
+    have hr1 : 1 ≤ r := by
+      have h1 : degK (liftDiv (p := 2) C f X) ≥ g := by
+        rw [hX]
+        have h2 : -r₁ * degK (ptsK (p := 2) C f A) ≥ -r₁ := by
+          have : 0 ≤ -r₁ := by
+            have := abs_nonneg (degK (liftDiv (p := 2) C f D)); have : (0 : ℤ) ≤ g := Nat.cast_nonneg _; omega
+          nlinarith
+        have := le_abs_self (degK (liftDiv (p := 2) C f D))
+        have := neg_abs_le (degK (liftDiv (p := 2) C f D))
+        linarith
+      have : degK (liftDiv (p := 2) C f X) - g + 1 ≤ (r : ℤ) := hr
+      omega
+    exact exists_mem_LSpace (p := 2) C hf gw hgw hgcd X q₀ hq₀ (v ⟨0, hr1⟩) (hv.ne_zero _) (hmem _)
+  obtain ⟨r₀, hr₀, hmax⟩ := Int.exists_greatest_of_bdd hbdd hne
+  obtain ⟨z, hz0, hz⟩ := hr₀
+  -- the divisor of `z`
+  have hv0 : ∀ q : Place C, Place.val C q z ≠ 0 := fun q => Place.val_ne_zero' C q hz0
+  have hfin : {q : Place C | Place.val C q z ≠ 1}.Finite := by
+    have hinf : (Set.range (Sum.inr : InfPlace C → Place C)).Finite := by
+      have : Subsingleton (InfPlace C) := ⟨fun w₁ w₂ => infPlace_unique C f hf hgcd gw hgw w₁ w₂⟩
+      exact Set.finite_range _
+    refine (((HeightOneSpectrum.Support.finite (OC C) z).union
+      (HeightOneSpectrum.Support.finite (OC C) z⁻¹)).image Sum.inl |>.union hinf).subset ?_
+    rintro (v | w) hq
+    · left
+      refine ⟨v, ?_, rfl⟩
+      have h1 : v.valuation (FF C) z ≠ 1 := hq
+      have h0 : v.valuation (FF C) z ≠ 0 := hv0 (.inl v)
+      rcases lt_or_gt_of_ne h1 with h | h
+      · right
+        show 1 < v.valuation (FF C) z⁻¹
+        rw [map_inv₀]
+        exact (one_lt_inv₀ (zero_lt_iff.2 h0)).2 h
+      · left; exact h
+    · right; exact ⟨w, rfl⟩
+  let divZ : Divisor C := Finsupp.ofSupportFinite (fun q => -(WithZero.log (Place.val C q z))) (by
+    refine hfin.subset fun q hq => ?_
+    intro h1
+    apply hq
+    show -(WithZero.log (Place.val C q z)) = 0
+    rw [h1, WithZero.log_one, neg_zero])
+  have hdivZ : ∀ q, divZ q = -(WithZero.log (Place.val C q z)) := fun q => by
+    simp only [divZ, Finsupp.ofSupportFinite_coe]
+  have hlogz : ∀ q, WithZero.log (Place.val C q z) ≤ (D - r₀ • Finsupp.single A 1 : Divisor C) q := fun q =>
+    (WithZero.log_le_iff_le_exp (hv0 q)).2 (hz q)
+  refine ⟨D - r₀ • Finsupp.single A 1 + divZ, r₀, z⁻¹, ⟨?_, ?_⟩, inv_ne_zero hz0, fun q => ?_⟩
+  · -- `E ≥ 0`
+    rw [Finsupp.le_def]
+    intro q
+    rw [Finsupp.add_apply, hdivZ]
+    have := hlogz q
+    simp only [Finsupp.coe_zero, Pi.zero_apply]
+    linarith
+  · -- `L(E − A) = 0`
+    rw [Set.eq_singleton_iff_unique_mem]
+    refine ⟨fun q => ?_, fun w hw => ?_⟩
+    · rcases q with v | w' <;> simp [Place.val]
+    · by_contra hw0
+      have hS : S (r₀ + 1) := by
+        refine ⟨w * z, mul_ne_zero hw0 hz0, fun q => ?_⟩
+        rw [Place.val_mul', ← WithZero.exp_log (hv0 q)]
+        have h1 := hw q
+        calc Place.val C q w * WithZero.exp (WithZero.log (Place.val C q z))
+            ≤ WithZero.exp ((D - r₀ • Finsupp.single A 1 + divZ - Finsupp.single A 1 : Divisor C) q) *
+                WithZero.exp (WithZero.log (Place.val C q z)) := mul_le_mul_left h1 _
+          _ = WithZero.exp ((D - (r₀ + 1) • Finsupp.single A 1 : Divisor C) q) := by
+              rw [← WithZero.exp_add]
+              congr 1
+              simp only [Finsupp.coe_sub, Finsupp.coe_add, Pi.sub_apply, Pi.add_apply,
+                Finsupp.smul_apply, smul_eq_mul, hdivZ]
+              ring
+      have := hmax _ hS
+      omega
+  · -- `D = E + r·A + (z⁻¹)`
+    rw [Place.val_inv' C q hz0, ← WithZero.exp_log (hv0 q), ← WithZero.exp_neg]
+    congr 1
+    simp only [Finsupp.coe_sub, Finsupp.coe_add, Pi.sub_apply, Pi.add_apply, hdivZ]
+    ring
+
 end Risch.G5
