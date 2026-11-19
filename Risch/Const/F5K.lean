@@ -132,28 +132,18 @@ structure F5Model (k : ℕ) {n : ℕ} (T : TowerK (QT k) n) (C L : Type) [Field 
   constants : ∀ y : L, y′ = 0 → y ∈ (algebraMap C L).range
   top : IntermediateField.adjoin C (Set.range gen) = ⊤
 
-/-- **S11 (goal, M4; v2 M-3: F5's transfer, log towers).** Over a model `M` of the tower with
-algebraically independent constants `γ`, a `notElementary` over `QT k` holds: the substitution
-`σ` (`cᵢ ↦ γᵢ`, generators to `M.gen`) **exists** (S7's `evalQT_exists`, extended through the
-tower), and for it `σ f` has no elementary integral. **Proof (v3, re-review H-1):** S7
-(`evalQT_exists`, `M.indep`) gives `κ : QT k →+* C` with `cᵢ ↦ γᵢ`; since `M.gen` is algebraically
-independent over `C` (`M.gen_indep`), hence over `κ(QT k)`, the universal property of the purely
-transcendental levels `QT k(x)(t₁)…(tₙ)` extends `algebraMap C L ∘ κ` to `σ` with generators to
-`M.gen`, level by level (each level is a rational function field in one variable over the previous;
-its generator is transcendental over the image of the previous level); `M.eqns` makes `σ`
-commute with `D` on the generators, hence everywhere, and `M.const`, `M.constants`, `M.top` make
-it a `RealizationK T C L`; S10a applies to it (`hP` quantifies over all `(C, L)`, H-2), and to any
-other such `σ` likewise (the second conjunct). -/
-theorem notElem_transfer_indep (k : ℕ) (P : RunParamsK (QT k))
-    (check : {n : ℕ} → (T : TowerK (QT k) n) → TowerCheckK T)
-    (hP : RunParamsK.Sound.{0} P check) {n : ℕ} (T : TowerK (QT k) n) (hT : T.IsLogTower)
-    (f : LvlK (QT k) n) {C L : Type} [Field C] [IsAlgClosed C] [CharZero C] [Field L]
-    [Differential L] [Algebra C L] (γ : Fin (k + 1) → C) (M : F5Model k T C L γ)
-    (h : rischK₀ P check T f = .notElementary) :
-    (∃ σ : LvlK (QT k) n →+* L, (∀ i, σ (LvlK.cst n (cvar k i)) = algebraMap C L (γ i)) ∧
-        ∀ j, σ (LvlK.gens n j) = M.gen j) ∧
-      ∀ σ : LvlK (QT k) n →+* L, (∀ i, σ (LvlK.cst n (cvar k i)) = algebraMap C L (γ i)) →
-        (∀ j, σ (LvlK.gens n j) = M.gen j) → ¬ HasElementaryIntegralAnyConstants L (σ f) := by
+section F5Subst
+
+variable {k n : ℕ} {T : TowerK (QT k) n} {C L : Type} [Field C] [CharZero C] [Field L]
+  [Differential L] [Algebra C L] {γ : Fin (k + 1) → C}
+
+/-- **The substitution of an `F5Model` exists and is a realization** (S11's first step): S7's
+`κ : QT k →+* C` (`cᵢ ↦ γᵢ`), the model `MO C n` through `embK`, then `algHomOfIndep` into `L`
+(the model's generators are independent over `C` with no regularity, `MO_gens_indep`; `L`'s by
+`gen_indep`); `eqns` makes it commute with `D`. -/
+theorem F5Model.exists_realizationK (M : F5Model k T C L γ) :
+    ∃ R : RealizationK T C L, (∀ i, R.ρ (LvlK.cst n (cvar k i)) = algebraMap C L (γ i)) ∧
+      ∀ j, R.ρ (LvlK.gens n j) = M.gen j := by
   -- S7: `κ : QT k →+* C` with `cᵢ ↦ γᵢ`
   obtain ⟨κ, hκ⟩ := evalQT_exists k γ M.indep
   -- the substitution: the model, then `algHomOfIndep` into `L`
@@ -168,13 +158,6 @@ theorem notElem_transfer_indep (k : ℕ) (P : RunParamsK (QT k))
   have hc : ∀ i, σ₀ (LvlK.cst n (cvar k i)) = algebraMap C L (γ i) := fun i => by
     rw [hcst, hκ]
   have hg : ∀ j, σ₀ (LvlK.gens n j) = M.gen j := hΦ
-  -- every admissible `σ` is `σ₀`
-  have huniq : ∀ σ : LvlK (QT k) n →+* L, (∀ i, σ (LvlK.cst n (cvar k i)) = algebraMap C L (γ i)) →
-      (∀ j, σ (LvlK.gens n j) = M.gen j) → σ = σ₀ := fun σ hσc hσg =>
-    LvlK.ringHom_ext σ σ₀
-      (fun c => RingHom.congr_fun (QT.ringHom_ext (σ.comp (LvlK.cst n)) (σ₀.comp (LvlK.cst n))
-        (fun i => (hσc i).trans (hc i).symm)) c)
-      (fun j => (hσg j).trans (hg j).symm)
   -- `Φ` carries the model derivation to `L`'s
   let _ : Differential (MO C n) := ⟨MDK C κ T⟩
   have hD : ∀ y, Φ (MDK C κ T y) = (Φ y)′ := fun y => by
@@ -207,12 +190,51 @@ theorem notElem_transfer_indep (k : ℕ) (P : RunParamsK (QT k))
         refine eq_top_iff.2 (M.top ▸ IntermediateField.adjoin_le_iff.mpr ?_)
         rintro _ ⟨j, rfl⟩
         exact IntermediateField.subset_adjoin C _ ⟨LvlK.gens n j, hg j⟩ }
-  have hR : ¬ HasElementaryIntegralAnyConstants L (σ₀ f) := by
+  exact ⟨R, hc, hg⟩
+
+/-- **The substitution is unique:** ring maps out of a level over `QT k` agreeing on the `cᵢ` and
+on the generators are equal. -/
+theorem F5Model.subst_unique (_M : F5Model k T C L γ) (σ τ : LvlK (QT k) n →+* L)
+    (hσc : ∀ i, σ (LvlK.cst n (cvar k i)) = algebraMap C L (γ i))
+    (hσg : ∀ j, σ (LvlK.gens n j) = _M.gen j)
+    (hτc : ∀ i, τ (LvlK.cst n (cvar k i)) = algebraMap C L (γ i))
+    (hτg : ∀ j, τ (LvlK.gens n j) = _M.gen j) : σ = τ :=
+  LvlK.ringHom_ext σ τ
+    (fun c => RingHom.congr_fun (QT.ringHom_ext (σ.comp (LvlK.cst n)) (τ.comp (LvlK.cst n))
+      (fun i => (hσc i).trans (hτc i).symm)) c)
+    (fun j => (hσg j).trans (hτg j).symm)
+
+end F5Subst
+
+/-- **S11 (goal, M4; v2 M-3: F5's transfer, log towers).** Over a model `M` of the tower with
+algebraically independent constants `γ`, a `notElementary` over `QT k` holds: the substitution
+`σ` (`cᵢ ↦ γᵢ`, generators to `M.gen`) **exists** (S7's `evalQT_exists`, extended through the
+tower), and for it `σ f` has no elementary integral. **Proof (v3, re-review H-1):** S7
+(`evalQT_exists`, `M.indep`) gives `κ : QT k →+* C` with `cᵢ ↦ γᵢ`; since `M.gen` is algebraically
+independent over `C` (`M.gen_indep`), hence over `κ(QT k)`, the universal property of the purely
+transcendental levels `QT k(x)(t₁)…(tₙ)` extends `algebraMap C L ∘ κ` to `σ` with generators to
+`M.gen`, level by level (each level is a rational function field in one variable over the previous;
+its generator is transcendental over the image of the previous level); `M.eqns` makes `σ`
+commute with `D` on the generators, hence everywhere, and `M.const`, `M.constants`, `M.top` make
+it a `RealizationK T C L`; S10a applies to it (`hP` quantifies over all `(C, L)`, H-2), and to any
+other such `σ` likewise (the second conjunct). -/
+theorem notElem_transfer_indep (k : ℕ) (P : RunParamsK (QT k))
+    (check : {n : ℕ} → (T : TowerK (QT k) n) → TowerCheckK T)
+    (hP : RunParamsK.Sound.{0} P check) {n : ℕ} (T : TowerK (QT k) n) (hT : T.IsLogTower)
+    (f : LvlK (QT k) n) {C L : Type} [Field C] [IsAlgClosed C] [CharZero C] [Field L]
+    [Differential L] [Algebra C L] (γ : Fin (k + 1) → C) (M : F5Model k T C L γ)
+    (h : rischK₀ P check T f = .notElementary) :
+    (∃ σ : LvlK (QT k) n →+* L, (∀ i, σ (LvlK.cst n (cvar k i)) = algebraMap C L (γ i)) ∧
+        ∀ j, σ (LvlK.gens n j) = M.gen j) ∧
+      ∀ σ : LvlK (QT k) n →+* L, (∀ i, σ (LvlK.cst n (cvar k i)) = algebraMap C L (γ i)) →
+        (∀ j, σ (LvlK.gens n j) = M.gen j) → ¬ HasElementaryIntegralAnyConstants L (σ f) := by
+  obtain ⟨R, hRc, hRg⟩ := M.exists_realizationK
+  have hR : ¬ HasElementaryIntegralAnyConstants L (R.ρ f) := by
     have := rischK₀_sound P check hP T hT f R
     rw [h] at this
     exact this
-  refine ⟨⟨σ₀, hc, hg⟩, fun σ hσc hσg => ?_⟩
-  rw [huniq σ hσc hσg]
+  refine ⟨⟨R.ρ, hRc, hRg⟩, fun σ hσc hσg => ?_⟩
+  rw [M.subst_unique σ R.ρ hσc hσg hRc hRg]
   exact hR
 
 -- `hT` is kept as signed off; the proof does not need it (`RealizationK.algebraicIndependent`
