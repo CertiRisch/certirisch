@@ -199,6 +199,198 @@ theorem exists_realizationK {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZ
 example : type_of% @exists_realizationK.{u} = type_of% @_root_.Risch.S2.exists_realizationK.{u} := rfl
 #same_binders exists_realizationK _root_.Risch.S2.exists_realizationK
 
+/-! ## M2's statements (ADR 0039 Part 2, Appendix C; signed off 2026-11-18, v3.2) -/
+
+open scoped Differential
+
+section M2Stmts
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀]
+
+-- rischK₀_sound (M2): text of ADR 0039 Appendix C (signed off 2026-11-18, v3.2)
+theorem rischK₀_sound (P : RunParamsK K₀) (check : {n : ℕ} → (T : TowerK K₀ n) → TowerCheckK T)
+    (hP : RunParamsK.Sound.{u} P check) {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C]
+    [Field L] [Differential L] [Algebra C L] {n : ℕ} (T : TowerK K₀ n) (hT : T.IsLogTower)
+    (f : LvlK K₀ n) (ρ : RealizationK T C L) : (rischK₀ P check T f).Holds ρ := by
+  apply _root_.Risch.S2.rischK₀_sound <;> assumption
+
+-- polyIntK_deriv (M2): text of ADR 0039 Appendix C (signed off 2026-11-18, v3.2)
+theorem polyIntK_deriv (p : Poly K₀) :
+    (TowerK.base : TowerK K₀ 0).D (Frac.mk (RatFn.ofPoly (polyIntK p))) =
+      Frac.mk (RatFn.ofPoly p) := by
+  apply _root_.Risch.S2.polyIntK_deriv <;> assumption
+
+-- ippLoop_ne_err_chk (M2): text of ADR 0039 Appendix C (signed off 2026-11-18, v3.2)
+theorem ippLoop_ne_err_chk {K : Type} [Field K] [DecidableEq K] [CharZero K] [Differential K]
+    (η₀ : K) (LI : K → LIAnswer K) (hLI : ∀ a, LI a ≠ .fail)
+    (hchk : ∀ (p : Poly K) (b c : K), LI p.leadingCoeff = .sol b c → ippCheckX η₀ p b c = true) :
+    ∀ (fuel : ℕ) (p : Poly K) (acc : Frac K), p.natDegree < fuel → ippLoop η₀ LI fuel p acc ≠ .err := by
+  apply _root_.Risch.S2.ippLoop_ne_err_chk <;> assumption
+
+-- RunParamsK.Total.ippLoop_ne_err (M2): text of ADR 0039 Appendix C (signed off 2026-11-18, v3.2)
+theorem RunParamsK.Total.ippLoop_ne_err {P : RunParamsK K₀}
+    {check : {n : ℕ} → (T : TowerK K₀ n) → TowerCheckK T} (hP : P.Total check) {n : ℕ}
+    (T : TowerK K₀ n) (u : LvlK K₀ n) (hu : u ≠ 0) (p : Poly (LvlK K₀ n))
+    (hT : (T.snoc (.log u hu)).IsLogTower) (hreg : IsRegularTowerK (T.snoc (.log u hu))) :
+    (letI : Differential (LvlK K₀ n) := ⟨T.D⟩;
+      ippLoop (T.D u / u) (fun lc => P.LI T lc (T.D u / u)) (p.natDegree + 1) p 0) ≠ .err := by
+  apply _root_.Risch.S2.RunParamsK.Total.ippLoop_ne_err <;> assumption
+
+-- RunParamsK.Total.run_int_or_no_of (M2): text of ADR 0039 Appendix C (signed off 2026-11-18, v3.2)
+theorem RunParamsK.Total.run_int_or_no_of {P : RunParamsK K₀}
+    {check : {n : ℕ} → (T : TowerK K₀ n) → TowerCheckK T} (hP : P.Total check)
+    (hipp : ∀ {n} (T : TowerK K₀ n) (u : LvlK K₀ n) (hu : u ≠ 0) (p : Poly (LvlK K₀ n)),
+      (T.snoc (.log u hu)).IsLogTower → IsRegularTowerK (T.snoc (.log u hu)) →
+      (letI : Differential (LvlK K₀ n) := ⟨T.D⟩;
+        ippLoop (T.D u / u) (fun lc => P.LI T lc (T.D u / u)) (p.natDegree + 1) p 0) ≠ .err)
+    {n : ℕ} (T : TowerK K₀ n) (f : LvlK K₀ n) (hT : T.IsLogTower) (hreg : IsRegularTowerK T) :
+    (∃ v logs roots, runXK P T f = .int v logs roots ∧
+      checkTowerIntegralK T f ⟨v, logs, roots⟩ = true) ∨ runXK P T f = .no := by
+  apply _root_.Risch.S2.RunParamsK.Total.run_int_or_no_of <;> assumption
+
+-- RunParamsK.Total.run_int_or_no (M2): text of ADR 0039 Appendix C (signed off 2026-11-18, v3.2)
+theorem RunParamsK.Total.run_int_or_no {P : RunParamsK K₀}
+    {check : {n : ℕ} → (T : TowerK K₀ n) → TowerCheckK T} (hP : P.Total check) {n : ℕ}
+    (T : TowerK K₀ n) (f : LvlK K₀ n) (hT : T.IsLogTower) (hreg : IsRegularTowerK T) :
+    (∃ v logs roots, runXK P T f = .int v logs roots ∧
+      checkTowerIntegralK T f ⟨v, logs, roots⟩ = true) ∨ runXK P T f = .no := by
+  apply _root_.Risch.S2.RunParamsK.Total.run_int_or_no <;> assumption
+
+-- RunParamsK.ofFP_dyn_total (M2): text of ADR 0039 Appendix C (signed off 2026-11-18, v3.2)
+theorem RunParamsK.ofFP_dyn_total {Q : RunParamsK K₀}
+    {check : {n : ℕ} → (T : TowerK K₀ n) → TowerCheckK T} (hQ : Q.Total check) :
+    (RunParamsK.ofFP (FactorProducer.dyn0 K₀) (fun n => FactorProducer.dyn K₀ (LvlK K₀ n))
+      (fun T lc w => Q.LI T lc w)).Total check := by
+  apply _root_.Risch.S2.RunParamsK.ofFP_dyn_total <;> assumption
+
+-- rischK₀_total_log (M2): text of ADR 0039 Appendix C (signed off 2026-11-18, v3.2)
+theorem rischK₀_total_log (P : RunParamsK K₀) (check : {n : ℕ} → (T : TowerK K₀ n) → TowerCheckK T)
+    (hP : P.Total check) (hreg : ∀ {n} (T : TowerK K₀ n), check T = .regular → IsRegularTowerK T)
+    {n : ℕ} (T : TowerK K₀ n) (hT : T.IsLogTower) (f : LvlK K₀ n) :
+    rischK₀ P check T f ≠ .unknown := by
+  apply _root_.Risch.S2.rischK₀_total_log <;> assumption
+
+-- RunParamsK.ofQ_sound (M2): text of ADR 0039 Appendix C (signed off 2026-11-18, v3.2)
+theorem RunParamsK.ofQ_sound : RunParamsK.Sound.{u} RunParamsK.ofQ checkQ := by
+  apply _root_.Risch.S2.RunParamsK.ofQ_sound <;> assumption
+
+-- RunParamsK.ofQ_total (M2): text of ADR 0039 Appendix C (signed off 2026-11-18, v3.2)
+theorem RunParamsK.ofQ_total : RunParamsK.ofQ.Total checkQ := by
+  apply _root_.Risch.S2.RunParamsK.ofQ_total <;> assumption
+
+-- RischResult.toK_holds (M2): text of ADR 0039 Appendix C (signed off 2026-11-18, v3.2)
+theorem RischResult.toK_holds {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L]
+    [Differential L] [Algebra C L] {n : ℕ} {T : Tower n} {f : Lvl n} (ρ : Realization T C L)
+    (r : RischResult T f) : r.toK.Holds ρ.toK ↔ r.Holds ρ := by
+  apply _root_.Risch.S2.RischResult.toK_holds <;> assumption
+
+-- rischK₀_ofQ (M2): text of ADR 0039 Appendix C (signed off 2026-11-18, v3.2)
+theorem rischK₀_ofQ {n : ℕ} (T : Tower n) (hT : T.IsLogTower) (f : Lvl n) :
+    (risch T f).toK = rischK₀ RunParamsK.ofQ checkQ T f := by
+  apply _root_.Risch.S2.rischK₀_ofQ <;> assumption
+
+-- runXK_exp (M2): text of ADR 0039 Appendix C (signed off 2026-11-18, v3.2)
+theorem runXK_exp {K₀' : Type} [Field K₀'] [DecidableEq K₀'] [CharZero K₀']
+    (P : RunParamsK K₀') {n : ℕ} (T : TowerK K₀' n) (b : LvlK K₀' n)
+    (f : LvlK K₀' (n + 1)) : runXK P (T.snoc (.exp b)) f = .notYetImplemented := by
+  apply _root_.Risch.S2.runXK_exp
+
+end M2Stmts
+
+example : type_of% @rischK₀_sound.{u} = type_of% @_root_.Risch.S2.rischK₀_sound.{u} := rfl
+#same_binders rischK₀_sound _root_.Risch.S2.rischK₀_sound
+example : type_of% @polyIntK_deriv = type_of% @_root_.Risch.S2.polyIntK_deriv := rfl
+#same_binders polyIntK_deriv _root_.Risch.S2.polyIntK_deriv
+example : type_of% @ippLoop_ne_err_chk = type_of% @_root_.Risch.S2.ippLoop_ne_err_chk := rfl
+#same_binders ippLoop_ne_err_chk _root_.Risch.S2.ippLoop_ne_err_chk
+example : type_of% @RunParamsK.Total.ippLoop_ne_err = type_of% @_root_.Risch.S2.RunParamsK.Total.ippLoop_ne_err := rfl
+#same_binders RunParamsK.Total.ippLoop_ne_err _root_.Risch.S2.RunParamsK.Total.ippLoop_ne_err
+example : type_of% @RunParamsK.Total.run_int_or_no_of = type_of% @_root_.Risch.S2.RunParamsK.Total.run_int_or_no_of := rfl
+#same_binders RunParamsK.Total.run_int_or_no_of _root_.Risch.S2.RunParamsK.Total.run_int_or_no_of
+example : type_of% @RunParamsK.Total.run_int_or_no = type_of% @_root_.Risch.S2.RunParamsK.Total.run_int_or_no := rfl
+#same_binders RunParamsK.Total.run_int_or_no _root_.Risch.S2.RunParamsK.Total.run_int_or_no
+example : type_of% @RunParamsK.ofFP_dyn_total = type_of% @_root_.Risch.S2.RunParamsK.ofFP_dyn_total := rfl
+#same_binders RunParamsK.ofFP_dyn_total _root_.Risch.S2.RunParamsK.ofFP_dyn_total
+example : type_of% @rischK₀_total_log = type_of% @_root_.Risch.S2.rischK₀_total_log := rfl
+#same_binders rischK₀_total_log _root_.Risch.S2.rischK₀_total_log
+example : type_of% @RunParamsK.ofQ_sound.{u} = type_of% @_root_.Risch.S2.RunParamsK.ofQ_sound.{u} := rfl
+#same_binders RunParamsK.ofQ_sound _root_.Risch.S2.RunParamsK.ofQ_sound
+example : type_of% @RunParamsK.ofQ_total = type_of% @_root_.Risch.S2.RunParamsK.ofQ_total := rfl
+#same_binders RunParamsK.ofQ_total _root_.Risch.S2.RunParamsK.ofQ_total
+example : type_of% @RischResult.toK_holds.{u} = type_of% @_root_.Risch.S2.RischResult.toK_holds.{u} := rfl
+#same_binders RischResult.toK_holds _root_.Risch.S2.RischResult.toK_holds
+example : type_of% @rischK₀_ofQ = type_of% @_root_.Risch.S2.rischK₀_ofQ := rfl
+#same_binders rischK₀_ofQ _root_.Risch.S2.rischK₀_ofQ
+example : type_of% @runXK_exp = type_of% @_root_.Risch.S2.runXK_exp := rfl
+#same_binders runXK_exp _root_.Risch.S2.runXK_exp
+
+/-! ## M2: `RunParamsK.Sound` and `RunParamsK.Total` (D6, signed off), pinned by their fields' types -/
+
+example : type_of% @RunParamsK.Sound.stage_no.{u} = ∀ {K₀ : Type} [inst : Field K₀] [inst_1 : DecidableEq K₀] [inst_2 : CharZero K₀]
+    {P : RunParamsK K₀} {check : {n : ℕ} → (T : TowerK K₀ n) → TowerCheckK T},
+    RunParamsK.Sound.{u} P check →
+    ∀ {n} (T : TowerK K₀ n) (u : LvlK K₀ n) (hu : u ≠ 0) (f : LvlK K₀ (n + 1)),
+      (T.snoc (.log u hu)).IsLogTower → IsRegularTowerK (T.snoc (.log u hu)) →
+      P.stage T u f = .no → ∀ (C L : Type u) [Field C] [IsAlgClosed C] [CharZero C] [Field L]
+        [Differential L] [Algebra C L] (ρ : RealizationK (T.snoc (.log u hu)) C L),
+        ¬ HasElementaryIntegralAnyConstants L (ρ.ρ f) := rfl
+example : type_of% @RunParamsK.Sound.LI_no.{u} = ∀ {K₀ : Type} [inst : Field K₀] [inst_1 : DecidableEq K₀] [inst_2 : CharZero K₀]
+    {P : RunParamsK K₀} {check : {n : ℕ} → (T : TowerK K₀ n) → TowerCheckK T},
+    RunParamsK.Sound.{u} P check →
+    ∀ {n} (T : TowerK K₀ n) (lc w : LvlK K₀ n), T.IsLogTower → IsRegularTowerK T →
+      P.LI T lc w = .no → ∀ (C L : Type u) [Field C] [IsAlgClosed C] [CharZero C] [Field L]
+        [Differential L] [Algebra C L] (ρ : RealizationK T C L),
+        ¬ ∃ b c : L, c′ = 0 ∧ ρ.ρ lc = b′ + c * ρ.ρ w := rfl
+example : type_of% @RunParamsK.Sound.check_relation.{u} = ∀ {K₀ : Type} [inst : Field K₀] [inst_1 : DecidableEq K₀] [inst_2 : CharZero K₀]
+    {P : RunParamsK K₀} {check : {n : ℕ} → (T : TowerK K₀ n) → TowerCheckK T},
+    RunParamsK.Sound.{u} P check →
+    ∀ {n} (T : TowerK K₀ n) (w : TowerRelationK T), check T = .relation w →
+      ¬ IsRegularTowerK T := rfl
+example : type_of% @RunParamsK.Sound.check_regular.{u} = ∀ {K₀ : Type} [inst : Field K₀] [inst_1 : DecidableEq K₀] [inst_2 : CharZero K₀]
+    {P : RunParamsK K₀} {check : {n : ℕ} → (T : TowerK K₀ n) → TowerCheckK T},
+    RunParamsK.Sound.{u} P check →
+    ∀ {n} (T : TowerK K₀ n), check T = .regular → IsRegularTowerK T := rfl
+example : type_of% @RunParamsK.Total.stage_ok = ∀ {K₀ : Type} [inst : Field K₀] [inst_1 : DecidableEq K₀] [inst_2 : CharZero K₀]
+    {P : RunParamsK K₀} {check : {n : ℕ} → (T : TowerK K₀ n) → TowerCheckK T},
+    RunParamsK.Total P check →
+    ∀ {n} (T : TowerK K₀ n) (u : LvlK K₀ n) (hu : u ≠ 0) (f : LvlK K₀ (n + 1)),
+      (T.snoc (.log u hu)).IsLogTower → IsRegularTowerK (T.snoc (.log u hu)) →
+      P.stage T u f = .no ∨ ∃ v₀ logs roots p, P.stage T u f = .ok v₀ logs roots ∧
+        (letI : Differential (LvlK K₀ n) := ⟨T.D⟩;
+          checkOkK (LvlK.cst n) (T.D u / u) f v₀ logs roots) = some p ∧
+        ∀ cu ∈ logs, cu.1 ≠ 0 ∧ cu.2 ≠ 0 := rfl
+example : type_of% @RunParamsK.Total.stage0_ok = ∀ {K₀ : Type} [inst : Field K₀] [inst_1 : DecidableEq K₀] [inst_2 : CharZero K₀]
+    {P : RunParamsK K₀} {check : {n : ℕ} → (T : TowerK K₀ n) → TowerCheckK T},
+    RunParamsK.Total P check →
+    ∀ f : Frac K₀, ∃ v₀ logs roots p, P.stage0 f = .ok v₀ logs roots ∧
+      (letI : Differential K₀ := ⟨0⟩; checkOkK (RingHom.id K₀) 1 f v₀ logs roots) = some p ∧
+      ∀ cu ∈ logs, cu.1 ≠ 0 ∧ cu.2 ≠ 0 := rfl
+example : type_of% @RunParamsK.Total.LI_ne_fail = ∀ {K₀ : Type} [inst : Field K₀] [inst_1 : DecidableEq K₀] [inst_2 : CharZero K₀]
+    {P : RunParamsK K₀} {check : {n : ℕ} → (T : TowerK K₀ n) → TowerCheckK T},
+    RunParamsK.Total P check →
+    ∀ {n} (T : TowerK K₀ n) (u : LvlK K₀ n) (hu : u ≠ 0) (lc : LvlK K₀ n),
+      (T.snoc (.log u hu)).IsLogTower → IsRegularTowerK (T.snoc (.log u hu)) →
+      P.LI T lc (T.D u / u) ≠ .fail := rfl
+example : type_of% @RunParamsK.Total.LI_sol_ok = ∀ {K₀ : Type} [inst : Field K₀] [inst_1 : DecidableEq K₀] [inst_2 : CharZero K₀]
+    {P : RunParamsK K₀} {check : {n : ℕ} → (T : TowerK K₀ n) → TowerCheckK T},
+    RunParamsK.Total P check →
+    ∀ {n} (T : TowerK K₀ n) (u : LvlK K₀ n) (hu : u ≠ 0) (p : Poly (LvlK K₀ n))
+      (b c : LvlK K₀ n), (T.snoc (.log u hu)).IsLogTower → IsRegularTowerK (T.snoc (.log u hu)) →
+      P.LI T p.leadingCoeff (T.D u / u) = .sol b c →
+      (letI : Differential (LvlK K₀ n) := ⟨T.D⟩; ippCheckX (T.D u / u) p b c) = true := rfl
+example : type_of% @RunParamsK.Total.check_ne_failed = ∀ {K₀ : Type} [inst : Field K₀] [inst_1 : DecidableEq K₀] [inst_2 : CharZero K₀]
+    {P : RunParamsK K₀} {check : {n : ℕ} → (T : TowerK K₀ n) → TowerCheckK T},
+    RunParamsK.Total P check →
+    ∀ {n} (T : TowerK K₀ n), check T ≠ .failed := rfl
+
+/-- `RischResult.toK` (D6, signed off; Appendix C v3.2), a copy that must equal the repository's. -/
+def C_RischResult_toK {n : ℕ} {T : Tower n} {f : Lvl n} : RischResult T f → RischResultK T f
+  | .integral c h => .integral c.toK ((checkTowerIntegralK_ofQ T f c).trans h)
+  | .notElementary => .notElementary
+  | .unknown _ => .unknown
+  | .invalidTower w => .invalidTower w.toK
+
+example : @C_RischResult_toK = @_root_.Risch.RischResult.toK := rfl
+
 /-! ## D1 and D4: the class fields -/
 
 example : type_of% @ConstSpan.frame_lin = ∀ {K : Type} [inst : Field K] [inst_1 : CharZero K]

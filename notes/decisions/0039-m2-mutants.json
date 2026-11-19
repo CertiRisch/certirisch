@@ -1,0 +1,208 @@
+{
+ "draft": [
+  "../../Risch/Const/LogK.lean",
+  "../../Risch/Const/Reader.lean",
+  "../../Risch/Const/RunK.lean",
+  "../../Risch/Const/StageK.lean",
+  "../../Risch/Const/RealK.lean",
+  "../../Risch/Const/SoundK.lean",
+  "../../Risch/Const/ModelK.lean",
+  "../../Risch/Const/DynSpecK.lean",
+  "../../Risch/Const/TotalK.lean",
+  "../../Risch/Const/IntCheckK.lean",
+  "../../Risch/Const/OfQK.lean",
+  "../../Risch/Const/UniqK.lean",
+  "../../Risch/Const/RunNoK.lean",
+  "../../Risch/Const/OfQSoundK.lean",
+  "../../Risch/Const/StatementsK.lean",
+  "../../Risch/Const/LIK.lean",
+  "../../Risch/Const/CheckSpanK.lean"
+ ],
+ "tests": [
+  "../../Test/Adr39M1.lean",
+  "../../Test/Adr39M2.lean"
+ ],
+ "helpers": [],
+ "equivalent": {},
+ "required": {},
+ "mutants": [
+  {
+   "name": "XM1 checkTowerIntegralK drops the coefficient-nonzero check",
+   "old": "  c.logs.all (fun cu => decide (cu.1 ≠ 0) && decide (cu.2 ≠ 0)) &&\n  c.roots.all (rootOkC (LvlK.cst n)) &&",
+   "new": "  c.logs.all (fun cu => decide (cu.2 ≠ 0)) &&\n  c.roots.all (rootOkC (LvlK.cst n)) &&"
+  },
+  {
+   "name": "XM2 checkTowerIntegralK drops the log coefficients",
+   "old": "  decide (f = T.D c.v + (c.logs.map fun cu => LvlK.cst n cu.1 * (T.D cu.2 / cu.2)).sum",
+   "new": "  decide (f = T.D c.v + (c.logs.map fun cu => (T.D cu.2 / cu.2)).sum"
+  },
+  {
+   "name": "XM3 checkTowerIntegralK drops the log-argument-nonzero check",
+   "old": "  c.logs.all (fun cu => decide (cu.1 ≠ 0) && decide (cu.2 ≠ 0)) &&\n  c.roots.all (rootOkC (LvlK.cst n)) &&",
+   "new": "  c.logs.all (fun cu => decide (cu.1 ≠ 0)) &&\n  c.roots.all (rootOkC (LvlK.cst n)) &&"
+  },
+  {
+   "name": "XM4 stepRunK drops the level's own logs",
+   "old": "        .int (v₀ + acc + Frac.C v') (logs ++ logs'.map fun cu => (cu.1, Frac.C cu.2))",
+   "new": "        .int (v₀ + acc + Frac.C v') (logs'.map fun cu => (cu.1, Frac.C cu.2))"
+  },
+  {
+   "name": "XM5 stepRunK reads IPP's no as an internal error",
+   "old": "    match ippLoop η₀ LI (p.natDegree + 1) p 0 with\n    | .no => .no",
+   "new": "    match ippLoop η₀ LI (p.natDegree + 1) p 0 with\n    | .no => .internalError"
+  },
+  {
+   "name": "XM6 baseRunK forgets the polynomial part",
+   "old": "    | some p => .int (v₀ + Frac.mk (RatFn.ofPoly (polyIntK p))) logs roots",
+   "new": "    | some p => .int v₀ logs roots"
+  },
+  {
+   "name": "XM7 the q-instance stage uses Du instead of Du/u",
+   "old": "  stage T u f := letI : Differential (Lvl _) := ⟨T.D⟩; (logStage (T.D u / u) f).toC",
+   "new": "  stage T u f := letI : Differential (Lvl _) := ⟨T.D⟩; (logStage (T.D u) f).toC"
+  },
+  {
+   "name": "XM8 runXK answers no on an exp step",
+   "old": "  | _, .snoc _ (.exp _), _ => .notYetImplemented\n\n/-- **D6d. The `ℚ` parameters",
+   "new": "  | _, .snoc _ (.exp _), _ => .no\n\n/-- **D6d. The `ℚ` parameters"
+  },
+  {
+   "name": "XM9 checkOkK drops the root-sum check (v2, H-1)",
+   "old": "  if roots.all (rootOkC (Frac.C.comp ι)) then ippEntryX (remK ι η₀ f v₀ logs roots).1 else none",
+   "new": "  if true then ippEntryX (remK ι η₀ f v₀ logs roots).1 else none"
+  },
+  {
+   "name": "XM10 stepRunK reads a failed check of the stage's ok as no (v2, H-1)",
+   "old": "    | none => .internalError\n    | some p =>\n    match ippLoop",
+   "new": "    | none => .no\n    | some p =>\n    match ippLoop"
+  },
+  {
+   "name": "XM11 remK drops the log terms (v2, H-1)",
+   "old": "  f - v₀′ - (logs.map fun cu => Frac.C (ι cu.1) * (cu.2′ / cu.2)).sum -",
+   "new": "  f - v₀′ - 0 -"
+  },
+  {
+   "name": "XM12 fracToConst skips the numerator-degree check (v2, M-2)",
+   "old": "  if f.1.num.natDegree = 0 ∧ f.1.den.natDegree = 0 then r (f.1.num.coeff 0 / f.1.den.coeff 0)",
+   "new": "  if f.1.den.natDegree = 0 then r (f.1.num.coeff 0 / f.1.den.coeff 0)"
+  },
+  {
+   "name": "XM13 TowerCheck.toK drops relations (v2, L-1)",
+   "old": "  | .relation w => .relation w.toK",
+   "new": "  | .relation _ => .regular"
+  },
+  {
+   "name": "XM14 checkOkK's remainder ignores the root sums (v2, H-1)",
+   "old": "  if roots.all (rootOkC (Frac.C.comp ι)) then ippEntryX (remK ι η₀ f v₀ logs roots).1 else none",
+   "new": "  if roots.all (rootOkC (Frac.C.comp ι)) then ippEntryX (remK ι η₀ f v₀ logs []).1 else none"
+  },
+  {
+   "name": "XM15 remK drops Dv₀ (v3, re-review L-3: the v₀ = 1/t forgery)",
+   "old": "  f - v₀′ - (logs.map fun cu => Frac.C (ι cu.1) * (cu.2′ / cu.2)).sum -",
+   "new": "  f - (logs.map fun cu => Frac.C (ι cu.1) * (cu.2′ / cu.2)).sum -"
+  },
+  {
+   "name": "XM16 limitedIntegrateXK reads the inconsistency as a failure (M2)",
+   "old": "      .sol (∑ j : Fin ans.r, xv (Fin.natAdd 1 j) * ans.f j) (xv (Fin.castAdd ans.r 0))\n    | .inr _ => .no",
+   "new": "      .sol (∑ j : Fin ans.r, xv (Fin.natAdd 1 j) * ans.f j) (xv (Fin.castAdd ans.r 0))\n    | .inr _ => .fail"
+  },
+  {
+   "name": "XM17 limitedIntegrateXK drops b (M2)",
+   "old": "      .sol (∑ j : Fin ans.r, xv (Fin.natAdd 1 j) * ans.f j) (xv (Fin.castAdd ans.r 0))\n    | .inr _ => .no",
+   "new": "      .sol 0 (xv (Fin.castAdd ans.r 0))\n    | .inr _ => .no"
+  },
+  {
+   "name": "XM18 paramAnsK's base oracle fails (M2)",
+   "old": "    pipeline (K := K₀) 1 (fun _ y => some (constFieldAns 0 y)) g\n  | _, .snoc T (.log u _), _, g =>\n    letI : Differential (LvlK K₀ _) := ⟨T.D⟩\n    pipeline (T.D u / u) (fun _ y => paramAnsK T y) g",
+   "new": "    pipeline (K := K₀) 1 (fun _ _ => none) g\n  | _, .snoc T (.log u _), _, g =>\n    letI : Differential (LvlK K₀ _) := ⟨T.D⟩\n    pipeline (T.D u / u) (fun _ y => paramAnsK T y) g"
+  },
+  {
+   "name": "XM19 flatQS reads no frame coordinates (M2)",
+   "old": "  | 0, _, v => ((coeffRows fun j => ((v j : LvlK K 0) : Frac K).1).2).flatMap fun row =>\n      List.ofFn fun c : Fin (ConstSpan.width (List.ofFn row)) =>\n        fun j => ConstSpan.frame (List.ofFn row) (row j) c",
+   "new": "  | 0, _, v => ((coeffRows fun j => ((v j : LvlK K 0) : Frac K).1).2).flatMap fun row =>\n      List.ofFn fun c : Fin (ConstSpan.width (List.ofFn row)) =>\n        fun _ => 0"
+  },
+  {
+   "name": "XM20 checkTowerS skips the step check (M2)",
+   "old": "    | .failed => .failed\n    | .regular => stepCheckS T s",
+   "new": "    | .failed => .failed\n    | .regular => .regular"
+  }
+ ],
+ "prop_mutants": [
+  {
+   "name": "XP1 ToConstLawful drops completeness",
+   "old": "  complete : ∀ c : K₀, ToConst.toConst? (ι c) = some c\n",
+   "new": "  complete : True\n"
+  },
+  {
+   "name": "XP2 FactorProducer.ofQ proposes no roots (not today's path)",
+   "old": "  ⟨readMonic, sqfreeQ, Poly.fastRationalRoots, fun rest => [rest]⟩",
+   "new": "  ⟨readMonic, sqfreeQ, fun _ => [], fun rest => [rest]⟩"
+  },
+  {
+   "name": "XP3 checkTowerIntegralK accepts every root sum",
+   "old": "  c.roots.all (rootOkC (LvlK.cst n)) &&",
+   "new": "  c.roots.all (fun _ => true) &&"
+  },
+  {
+   "name": "XP4 RealizationK.toK-incompatible: realizations over K0 drop the constant map's compatibility",
+   "old": "  cst : ∀ c : K₀, ρ (LvlK.cst n c) = algebraMap C L (κ c)\n",
+   "new": "  cst : True\n"
+  },
+  {
+   "name": "XP5 RischResultK.Holds: notElementary claims nothing",
+   "old": "  | .notElementary => ¬ HasElementaryIntegralAnyConstants L (ρ.ρ f)\n  | .invalidTower _ => ¬ IsRegularTowerK T",
+   "new": "  | .notElementary => True\n  | .invalidTower _ => ¬ IsRegularTowerK T"
+  },
+  {
+   "name": "XP6 the q-instance LI swaps its arguments",
+   "old": "  LI T lc w := limitedIntegrateX T lc w",
+   "new": "  LI T lc w := limitedIntegrateX T w lc"
+  },
+  {
+   "name": "XP8 RischResultK.Holds: invalidTower claims nothing (v2, L-1)",
+   "old": "  | .invalidTower _ => ¬ IsRegularTowerK T\n  | .unknown => True",
+   "new": "  | .invalidTower _ => True\n  | .unknown => True"
+  },
+  {
+   "name": "XP9 the base stage's ok is checked against Dx = 0 (v2, H-1)",
+   "old": "    match checkOkK (RingHom.id K₀) 1 f v₀ logs roots with",
+   "new": "    match checkOkK (RingHom.id K₀) 0 f v₀ logs roots with"
+  },
+  {
+   "name": "XP11 logStageK_dyn_ok drops the nonzero-logs conjunct (v3, re-review L-1)",
+   "old": "        .ok v₀ logs roots ∧ checkOkK (LvlK.cst n) (T.D u / u) f v₀ logs roots = some p ∧\n        ∀ cu ∈ logs, cu.1 ≠ 0 ∧ cu.2 ≠ 0 := by",
+   "new": "        .ok v₀ logs roots ∧ checkOkK (LvlK.cst n) (T.D u / u) f v₀ logs roots = some p := by"
+  },
+  {
+   "name": "XP12 logStageK0_dyn_ok drops the nonzero-logs conjunct (v3, re-review L-1)",
+   "old": "      checkOkK (RingHom.id K₀) 1 f v₀ logs roots = some p ∧ ∀ cu ∈ logs, cu.1 ≠ 0 ∧ cu.2 ≠ 0 := by",
+   "new": "      checkOkK (RingHom.id K₀) 1 f v₀ logs roots = some p := by"
+  },
+  {
+   "name": "XP7 Sound.LI_no claims nothing (v2, H-2: P2 must fail Sound)",
+   "old": "      [Differential L] [Algebra C L] (ρ : RealizationK T C L),\n      ¬ ∃ b c : L, c′ = 0 ∧ ρ.ρ lc = b′ + c * ρ.ρ w\n  check_relation",
+   "new": "      [Differential L] [Algebra C L] (ρ : RealizationK T C L),\n      True\n  check_relation"
+  },
+  {
+   "name": "XP13 Total.LI_sol_ok claims nothing (v3, re-review L-2)",
+   "old": "    (letI : Differential (LvlK K₀ n) := ⟨T.D⟩; ippCheckX (T.D u / u) p b c) = true\n  check_ne_failed",
+   "new": "    True\n  check_ne_failed"
+  },
+  {
+   "name": "XP14 Sound.check_regular claims nothing (M2)",
+   "old": "  check_regular : ∀ {n} (T : TowerK K₀ n), check T = .regular → IsRegularTowerK T",
+   "new": "  check_regular : ∀ {n} (T : TowerK K₀ n), check T = .regular → True"
+  },
+  {
+   "name": "XP15 Sound.stage_no claims nothing (M2)",
+   "old": "      [Differential L] [Algebra C L] (ρ : RealizationK (T.snoc (.log u hu)) C L),\n      ¬ HasElementaryIntegralAnyConstants L (ρ.ρ f)\n  LI_no",
+   "new": "      [Differential L] [Algebra C L] (ρ : RealizationK (T.snoc (.log u hu)) C L),\n      True\n  LI_no"
+  },
+  {
+   "name": "XP16 Sound.check_relation claims nothing (M2)",
+   "old": "  check_relation : ∀ {n} (T : TowerK K₀ n) (w : TowerRelationK T), check T = .relation w →\n    ¬ IsRegularTowerK T",
+   "new": "  check_relation : ∀ {n} (T : TowerK K₀ n) (w : TowerRelationK T), check T = .relation w →\n    True"
+  }
+ ],
+ "prop_survivors": {}
+}

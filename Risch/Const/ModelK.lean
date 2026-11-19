@@ -17,9 +17,9 @@ level (`LvlK.eq_cst_of_isAlgebraic`), so a monic divisor of a `K₀`-polynomial 
 (`monic_dvd_cst`, beside `monic_dvd_toK_rat`).
 -/
 
-universe u
-
 namespace Risch.S2
+
+universe u
 
 open Risch Risch.Run Polynomial
 open scoped Differential

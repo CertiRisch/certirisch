@@ -714,6 +714,14 @@ import Risch.Const.SoundK
 import Risch.Const.ModelK
 import Risch.Const.DynSpecK
 import Risch.Const.TotalK
+import Risch.Const.IntCheckK
+import Risch.Const.OfQK
+import Risch.Const.UniqK
+import Risch.Const.RunNoK
+import Risch.Const.OfQSoundK
+import Risch.Const.StatementsK
+import Risch.Const.LIK
+import Risch.Const.CheckSpanK
 import Risch.Analytic.Germ
 import Risch.Analytic.Real
 import Risch.Analytic.Elementary
