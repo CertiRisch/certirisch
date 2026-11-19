@@ -60,6 +60,14 @@ On the review (2026-11-18):
 > Re-run the checklist (--strict-listings); push; stop for a targeted
 > re-review.
 
+On draft v2 (2026-11-18):
+
+> Your reading is right: D-D1 stays as signed, and gcd = 1 stays a
+> hypothesis of D-S1, D-S2 and D-S3c/e. Add a docstring on ordK that its
+> ∞ value is the single place's order only when gcd(n, deg f) = 1, and a
+> control lemma on y² = x⁴ + 1 showing it is not the order at either
+> place at ∞ when gcd ≠ 1. The targeted re-review is starting.
+
 Earlier (on the re-projection): "Use your calibration (0.65× for reuse/composition rows, 0.9× for new
 infrastructure, ×2 planning for assembly). Include the stop triggers you propose."
 
@@ -102,8 +110,8 @@ infrastructure, ×2 planning for assembly). Include the stop triggers you propos
     is exact through norms.
   - D-S3e from D-S1 (for the numerator and the denominator) and D-S2 (points to places).
 - **Evidence:**
-  - The definitions are not computable (`ℚ̄_p`), so the evidence is proved lemmas: **21 in the draft**
-    (v1's twelve; v2's `redPoly_map_int`, `ordK_red_e31_branch` on `C̄`, `redFn_p`, `degK_ptsRed`,
+  - The definitions are not computable (`ℚ̄_p`), so the evidence is proved lemmas: **23 in the draft**
+    (v1's twelve; the `gcd ≠ 1` controls `ordK_x_inf_x4`, `ordK_ysubx2_inf_x4`; v2's `redPoly_map_int`, `ordK_red_e31_branch` on `C̄`, `redFn_p`, `degK_ptsRed`,
     `degK_redDiv`, `overPl_card_inf`, `not_overPl_off`, `degK_single`; and D-S3a `redDiv_add`) and
     **the review's eight guards** in the tests (the branch by value on both sheets, `redPoly` on `2`,
     the M-2 counterexample, the H-1 non-root lemma).
@@ -154,6 +162,11 @@ supported `PtK k →₀ ℤ` (`redDiv`'s target, `degK`). This is D-D1 instantia
   `primB`'s sign, the denominator's input); `degK_ptsRed`, `degK_redDiv` (the degree of a reduction is
   the weighted point count); `overPl_card_inf` (one point over an infinite place); `not_overPl_off`;
   `degK_single`; `redDiv_add` (D-S3a).
+- v2b (the lead, after v2): `ordK`'s docstring says its `∞` value is the single place's order only
+  when `gcd(n, deg F) = 1` (a docstring only; D-D1's text is otherwise unchanged); controls on
+  `y² = x⁴ + 1` (`gcd = 2`, two unramified places at `∞`): `ordK_x_inf_x4` (`x`: `ordK = −2`, the
+  order at each place is `−1`) and `ordK_ysubx2_inf_x4` (`y − x²`: `ordK = 0`, the places' orders are
+  `2` and `−2`). The places' orders are argued; the `ordK` values are proved.
 - Tests (the review's `RevD.lean`, permanent; Appendix B): `rev_sq_unique`, `rev_brK_two`,
   `rev_ordK_y_sub_sheet` and `rev_ordK_y_sub_other` (`y − 1` on `y² = x²`: order `1` at `(1, 1)`, `0` at
   `(1, −1)`), `rev_ordK_reducible` and `rev_nrmK_reducible` (M-2's control), `rev_ordK_poly_nonroot`
@@ -220,7 +233,7 @@ supported `PtK k →₀ ℤ` (`redDiv`'s target, `degK`). This is D-D1 instantia
 | D-S1 | `gcd(n, deg f) = 1` | with `lc f` a unit, it is what makes `f̄` no `q`-th power (`q | n`) without squarefreeness; also needed by D-S2 (one place at `∞`). Kept (signed off) |
 | D-S1 | `b` primitive | `b = p·b'`: `b̄ = 0` and the left side is `⊤`; the right side is finite. Argued |
 | D-S1 | `b` `p`-integral | `b = b'/p`: `redPoly` reads `rd` of non-integral coefficients as `0`, unrelated to `b`'s orders. Argued |
-| D-S2 (`ordK_bridge`, `overPl_unique`) | `gcd(n, deg f) = 1` | `y² = x⁴ + 1` has two places at `∞`, both with the one point `∞`; `ordK` at `∞` (`−deg N`) is their sum, not one place's order (`z = y − x²` vanishes at one of them only), and `∞` lies over two places. Argued |
+| D-S2 (`ordK_bridge`, `overPl_unique`) | `gcd(n, deg f) = 1` | `y² = x⁴ + 1` has two places at `∞`, both with the one point `∞`; `ordK` at `∞` (`−deg N`) is their sum, not one place's order, and `∞` lies over two places. **`ordK` values machine-checked** (`ordK_x_inf_x4`: `−2` against `−1` at each place; `ordK_ysubx2_inf_x4`: `0` against `2` and `−2`); the places' orders argued |
 | D-S2 | Bézout (`f` squarefree) | the singular point of `y² = x²(x + 1)` has two places above it, and one `ordK` cannot be both. Argued |
 | D-S2 (v1's direction) | — | **false** at a transcendental point (review H-1): `ordK = 0` for every element (`rev_ordK_poly_nonroot` for polynomials), but every place has a nonzero element of positive order. v2's direction quantifies over the points over a place, and `ordK_transc` records the transcendental case |
 | `ordK_transc` | `ξ` transcendental | at an algebraic `ξ`, `x − ξ`'s minimal polynomial has positive order (`ordK_x_sub` for rational `ξ`). Argued |
@@ -293,6 +306,7 @@ None: no tests use hand-supplied stage outputs.
 | the order recipe wrong at an ordinary point | `ordK_x_sub`, `ordK_one_aff` |
 | the order recipe wrong at a branch point | `ordK_y_branch3`, `nrmK_y3`, `ordK_red_e31_branch` |
 | the order recipe wrong at `∞` | `ordK_x_inf3`, `ordK_y_inf3`, `nrmK_x3` |
+| `ordK` at `∞` read as one place's order when `gcd ≠ 1` | `ordK_x_inf_x4`, `ordK_ysubx2_inf_x4` |
 | the reduction of points or polynomials wrong | `redPt_int`, `redPt_big`, `redPoly_X`, `redPoly_map_int` |
 | `ā` scaled or chosen wrongly | `redFn_p` |
 
@@ -312,8 +326,8 @@ Printed table and exit code, verbatim:
 BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors
 summary: 0 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings []
 BASE (proofs on): 0 #guard failures, 0 other errors
-P1 mulMatK F on the other side: 0 #guard failures, 3 other errors -> caught (proofs on)
-P2 ordK at infinity without the sign: 0 #guard failures, 2 other errors -> caught (proofs on)
+P1 mulMatK F on the other side: 0 #guard failures, 5 other errors -> caught (proofs on)
+P2 ordK at infinity without the sign: 0 #guard failures, 3 other errors -> caught (proofs on)
 P3 ordK branch point read at 0: 0 #guard failures, 2 other errors -> caught (proofs on)
 P4 ordK the branch test inverted: 0 #guard failures, 8 other errors -> caught (proofs on)
 P5 shiftK at −ξ: 0 #guard failures, 6 other errors -> caught (proofs on)
@@ -439,9 +453,9 @@ All in `~/scratch/wt-g5c` (`00d52ef8`), nice 19, no lock, except the merge.
 | `git merge origin/main` in `~/scratch/wt-adr38d`; `scripts/ci_local/docs_only.sh origin/main HEAD` | `4607ac8f`; `docs-only` |
 | `lake env lean ~/scratch/adr38d/chk3.lean` | `WithTop.untopD`, `padicValRat`, `Finset.sigma`, `Set.ncard`, `Set.Finite.toFinset`, `Finsupp.sum_add_index'`, `Transcendental`, `Risch.JacK.coeff_redP`, `Risch.JacK.redP`, `Risch.JacK.resK`, `Finsupp.sum_single_index`, `Polynomial.coeff_map`, `map_intCast`, `Risch.GC.PrincipalRel` exist; also used and compiled: `Finsupp.sum_finsetSum_index`, `Finsupp.sum_smul_index`, `Finsupp.mul_sum`, `Set.ncard_eq_toFinset_card`, `Set.Infinite.ncard`, `Set.ncard_singleton`, `padicValRat.self`, `padicValRat.one`, `Polynomial.support_C`, `Polynomial.support_X`, `PowerSeries.order_X_pow`, `IsDedekindDomain.HeightOneSpectrum` |
 | `lake env lean ~/scratch/adr38d/Draft.lean` | compiles; 8 `sorry` warnings (D-S1; D-S2's three; D-S3b–e), no other message |
-| `lake env lean ~/scratch/adr38d/All.lean` (Draft + Tests) | compiles; the same 8 `sorry` warnings only; 3.0 s, 4,157,360 kB |
-| `python3 scripts/mutate_common.py ~/scratch/adr38d/mutants.json --root ~/scratch/wt-g5c --strict-listings` | 22 caught, 1 listed survivor (D8), 0 unexplained, 0 stale; exit 0 (§8); 1 min 15 s |
-| `python3 scripts/check_failure_sites.py notes/decisions/0038-amendment-D-specialization.md --section "7. Failure-site" --draft ~/scratch/adr38d/Draft.lean --root ~/scratch/wt-g5c` | `failure-site check passed (11 rows, draft …/Draft.lean)`, exit 0 (every row `ok`) |
+| `lake env lean ~/scratch/adr38d/All.lean` (Draft + Tests) | compiles; the same 8 `sorry` warnings only; 3.0 s, 4,157,360 kB; v2b (docstring, two controls): 3.1 s, 4,159,744 kB |
+| `python3 scripts/mutate_common.py ~/scratch/adr38d/mutants.json --root ~/scratch/wt-g5c --strict-listings` | 22 caught, 1 listed survivor (D8), 0 unexplained, 0 stale; exit 0 (§8); 1 min 15 s. Re-run on v2b: the same verdicts for every mutant (only error counts differ), exit 0; §8 shows v2b's output |
+| `python3 scripts/check_failure_sites.py notes/decisions/0038-amendment-D-specialization.md --section "7. Failure-site" --draft ~/scratch/adr38d/Draft.lean --root ~/scratch/wt-g5c` | `failure-site check passed (11 rows, draft …/Draft.lean)`, exit 0 (every row `ok`); v2b: 12 rows, exit 0 |
 
 v1's commands (2026-11-18): the draft compiled with 2 `sorry`s; 11 of 11 mutants caught, exit 0; the
 failure-site check passed on 6 rows; the hand computation on `y² = x³ + 1` at `p = 3` (D-S1's identity
@@ -510,7 +524,11 @@ noncomputable def nrmK (n : ℕ) (F : K[X]) (b : Fin n → K[X]) : K[X] := (mulM
 def ofENat (o : ℕ∞) : WithTop ℤ := WithTop.map (fun k : ℕ => (k : ℤ)) o
 
 open Classical in
-/-- **D-D1.** The order of `Σ bₖ yᵏ` at a point (`⊤` for the zero element). -/
+/-- **D-D1.** The order of `Σ bₖ yᵏ` at a point (`⊤` for the zero element).
+At `∞` the value `−deg N` is the order at the single place at infinity **only when
+`gcd(n, deg F) = 1`** (one totally ramified place). Otherwise it is the sum of the orders at the
+several places at infinity, and no one place's order (`ordK_x_inf_x4`, `ordK_ysubx2_inf_x4` on
+`y² = x⁴ + 1`); every statement using `ordK` at `∞` assumes `gcd = 1`. -/
 noncomputable def ordK (n : ℕ) (F : K[X]) (b : Fin n → K[X]) : PtK K → WithTop ℤ
   | some (ξ, η) =>
     if η ≠ 0 then ofENat (∑ k : Fin n, shiftK (b k) ξ * brK n F ξ η ^ (k : ℕ)).order
@@ -773,6 +791,26 @@ lemma ordK_y_branch3 (F : K[X]) (ξ : K) (hroot : F.IsRoot ξ) (hsimple : ¬ F.d
     · obtain rfl : i = 0 := by omega
       rw [Polynomial.coeff_coe, taylor_coeff_zero]; exact hroot
   rw [h1]; rfl
+
+/-- **Control (`gcd ≠ 1`, the lead 2026-11-18).** On `y² = x⁴ + 1` (`gcd(2, 4) = 2`) there are two
+places at infinity, each unramified over `x = ∞`, where `x` has order `−1`. `ordK` at `∞` gives `−2`
+(their sum), the order at neither. -/
+lemma ordK_x_inf_x4 :
+    ordK 2 (X ^ 4 + 1 : ℚ[X]) (fun k => if (k : ℕ) = 0 then X else 0) none = ((-2 : ℤ) : WithTop ℤ) := by
+  have hN : nrmK 2 (X ^ 4 + 1 : ℚ[X]) (fun k : Fin 2 => if (k : ℕ) = 0 then (X : ℚ[X]) else 0) = X ^ 2 := by
+    rw [nrmK, Matrix.det_fin_two]; simp only [mulMatK]; norm_num; ring
+  simp only [ordK, hN, pow_ne_zero 2 X_ne_zero, ite_false, natDegree_X_pow]
+  rfl
+
+/-- **Control (`gcd ≠ 1`).** `y − x²` on `y² = x⁴ + 1`: its norm is `x⁴ − (x⁴ + 1) = −1`, so `ordK` at
+`∞` is `0`, while its orders at the two places at infinity are `2` (where `y ∼ x²`:
+`y − x² = 1/(y + x²)`) and `−2` (where `y ∼ −x²`). -/
+lemma ordK_ysubx2_inf_x4 :
+    ordK 2 (X ^ 4 + 1 : ℚ[X]) (fun k => if (k : ℕ) = 0 then -X ^ 2 else 1) none = 0 := by
+  have hN : nrmK 2 (X ^ 4 + 1 : ℚ[X]) (fun k : Fin 2 => if (k : ℕ) = 0 then -X ^ 2 else 1) = -1 := by
+    rw [nrmK, Matrix.det_fin_two]; simp only [mulMatK]; norm_num; ring
+  simp only [ordK, hN, neg_eq_zero, one_ne_zero, ite_false, natDegree_neg, natDegree_one]
+  rfl
 
 /-- The curve equation, on an instance: `(2, 3)` is on `y² = x³ + 1`. -/
 lemma onCurveK_e31 : onCurveK 2 ((X ^ 3 + 1 : ℚ[X])) (some ((2 : ℚ), (3 : ℚ))) := by
