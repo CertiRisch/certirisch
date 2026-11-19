@@ -203,7 +203,7 @@ against 6,350–9,900; transliteration ran at **0.55×** its estimate (M2), comp
 | **M5** | corpus: N4's 26 trig entries over `NF`/`QF`/`BQ`; the `ℚ` instance against `risch` on the 173 exp/log entries (verdicts and certificates equal); `QT k` examples; timing | 300–600 | 300–600 |
 | **S2** | | **4,500–9,300** | **6,300–13,500** |
 
-(M5's row is narrowed by the lead, 2026-11-19: no `notElementary` answer over `K₀ ≠ ℚ` is reported
+(M3 is deferred to S2b by the lead, 2026-11-19, §16.3. M5's row is narrowed by the lead, 2026-11-19: no `notElementary` answer over `K₀ ≠ ℚ` is reported
 until `Sound.stage_no` for `dyn`'s stage is proved; §16.3.)
 
 If Q1 (S1's specification layer over `K₀`) is in scope: **+3,500–7,000** (C), from S1's 11,881
@@ -1827,6 +1827,21 @@ are unaffected (`Total`'s fields and `Sound`'s `LI`/check fields are proved for 
 `Test/Adr39M2.lean`'s two `notElementary` guards over `ℚ(c)` test the executable run only and are
 not reported as answers.
 Remaining S2 goals: S11 and `F5Model.ofRealizationK` (M4), S2/S3/S7/S12 per Part 1.
+
+**M3 deferred to S2b (the lead, 2026-11-19).** M3 (O0c, the constant level `K₀ ⊗ ℚ[z]/(m)`) has no
+consumer under scope (b): root sums stay implicit (Q4, Q5), so no log-tower answer needs an
+explicit algebraic constant. It moves to S2b, where N4's trig entries (`e^{ix}`, `i` in `QF`/`NF`)
+consume it. **A second consumer is recorded:** the conditional-Schanuel follow-up (F5, revised),
+which needs algebraic constants over `ℚ(c)` (e.g. `log 2` with `√2`); O0c is to be designed for
+both. Facts gathered for the design (2026-11-19, before the decision): ADR 0034 §6.1 fixes O0c's
+presentations as `(m : Poly ℚ) × IrrCert m`; `k ⊗ ℚ[z]/(m)` is a field over `ℚ` (today's `NF`) and
+over `QT k` (ℚ is algebraically closed in `ℚ(c)`: Mathlib's
+`Polynomial.Monic.irreducible_iff_irreducible_map_fraction_map` with an evaluation at `c = 0`), but
+not in general over `NF P` (`z² − 2` over `ℚ(√2)`). M3's re-estimate from M0–M2's actuals (7,439
+raw against midpoints 5,250, 1.42×) was 1,000–1,400 raw, above its 400–1,000 row; it is S2b's.
+
+**S2 re-projected without M3:** 7,439 + M4 550–1,250 + M5 300–600 = **8,289–9,289** raw
+(**8,589–9,989** with the 2× on M4's (C) part); trigger 1 is 13,500.
 
 ### 16.4 Tests and checks
 
