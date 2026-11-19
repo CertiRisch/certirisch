@@ -15,13 +15,13 @@
   },
   {
    "name": "P2 PrinK without q ≠ 0",
-   "old": "  q ≠ 0 ∧ ∀ P, onCurveK n F P → ordK n F b P",
-   "new": "  True ∧ ∀ P, onCurveK n F P → ordK n F b P"
+   "old": "  q ≠ 0 ∧ (∀ P, D P ≠ 0 → onCurveK n F P) ∧ ∀ P, onCurveK n F P → ordK n F b P",
+   "new": "  True ∧ (∀ P, D P ≠ 0 → onCurveK n F P) ∧ ∀ P, onCurveK n F P → ordK n F b P"
   },
   {
    "name": "P3 PrinK off the curve too",
-   "old": "  q ≠ 0 ∧ ∀ P, onCurveK n F P → ordK n F b P",
-   "new": "  q ≠ 0 ∧ ∀ P, True → ordK n F b P"
+   "old": "  q ≠ 0 ∧ (∀ P, D P ≠ 0 → onCurveK n F P) ∧ ∀ P, onCurveK n F P → ordK n F b P",
+   "new": "  q ≠ 0 ∧ (∀ P, D P ≠ 0 → onCurveK n F P) ∧ ∀ P, True → ordK n F b P"
   },
   {
    "name": "P4 cstK on the y-coordinate",
@@ -67,6 +67,46 @@
    "name": "P12 frobPt coordinates swapped",
    "old": "| some (ξ, η) => some (frobenius K p ξ, frobenius K p η)",
    "new": "| some (ξ, η) => some (frobenius K p η, frobenius K p ξ)"
+  },
+  {
+   "name": "P13 PrinK without the support conjunct (L-1)",
+   "old": "  q ≠ 0 ∧ (∀ P, D P ≠ 0 → onCurveK n F P) ∧ ∀ P, onCurveK n F P → ordK n F b P",
+   "new": "  q ≠ 0 ∧ (∀ P : PtK K, D P ≠ 0 → True) ∧ ∀ P, onCurveK n F P → ordK n F b P"
+  },
+  {
+   "name": "Y1 RatK via automorphisms of K",
+   "old": "  ∀ (ξ η : K) (σ : IntermediateField.adjoin k ({ξ, η} : Set K) →ₐ[k] K),\n    D (some (σ ⟨ξ, IntermediateField.subset_adjoin k _ (by simp)⟩,\n      σ ⟨η, IntermediateField.subset_adjoin k _ (by simp)⟩)) = D (some (ξ, η))",
+   "new": "  ∀ (ξ η : K) (σ : K ≃ₐ[k] K), D (some (σ ξ, σ η)) = D (some (ξ, η))"
+  },
+  {
+   "name": "Y2 LKq only at k-rational points",
+   "old": "  {b | ∀ P, onCurveK n (F.map (algebraMap k K)) P →",
+   "new": "  {b | ∀ P, (∀ ξ η, P = some (ξ, η) → ξ ∈ Set.range (algebraMap k K) ∧ η ∈ Set.range (algebraMap k K)) →\n    onCurveK n (F.map (algebraMap k K)) P →"
+  },
+  {
+   "name": "Y3 frobPt Frobenius twice",
+   "old": "  | some (ξ, η) => some (frobenius K p ξ, frobenius K p η)",
+   "new": "  | some (ξ, η) => some (frobenius K p (frobenius K p ξ), frobenius K p (frobenius K p η))"
+  },
+  {
+   "name": "Y4 frobPt moves ∞",
+   "old": "  | none => none\n\nend GenericE",
+   "new": "  | none => some (0, 0)\n\nend GenericE"
+  },
+  {
+   "name": "Y5 LKq strict",
+   "old": "P + ((-D P : ℤ) : WithTop ℤ) ≤",
+   "new": "P + ((-D P : ℤ) : WithTop ℤ) <"
+  },
+  {
+   "name": "Y6 LKq affine points only",
+   "old": "  {b | ∀ P, onCurveK n (F.map (algebraMap k K)) P →",
+   "new": "  {b | ∀ P, P ≠ none → onCurveK n (F.map (algebraMap k K)) P →"
+  },
+  {
+   "name": "Y7 PrinK as div(b/q) ≥ D",
+   "old": "ordK n F b P = ordK n F (cstK n q) P + ((D P : ℤ) : WithTop ℤ)",
+   "new": "ordK n F (cstK n q) P + ((D P : ℤ) : WithTop ℤ) ≤ ordK n F b P"
   }
  ]
 }
