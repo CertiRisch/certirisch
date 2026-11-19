@@ -709,6 +709,32 @@ Without W, the remaining stages come to 4,030–8,765. REPROJECT-M2 had C1 + C3 
   trigger.
 - **E-T5:** a milestone exceeds 1.5× its upper figure.
 
+### The lead's answers on amendment E v1 and on W (2026-11-19), verbatim
+
+> Answers: (1) keep the p-integral witness hypothesis on E-S4/E-S5,
+> recording "C5 chooses p past the bound" as C5's obligation; (2) E-S2
+> for any place A; (3) E-S1's "r linearly independent elements" is
+> acceptable if C3's counting needs only that (the review will check).
+> Also: W as its own milestone, agreed; record ZCert completeness
+> (Zassenhaus) as W's prerequisite, to be scoped before W is planned.
+> The review is starting.
+
+What this records:
+
+- **W is its own milestone** (amendment G). C5-S1 stays conditional on W's statement until W is
+  built.
+- **W's prerequisite: `ZCert` completeness (Zassenhaus).** For an irreducible `g ∈ ℚ[z]`, a
+  certificate that `checkIrrZ` (ADR 0033) accepts exists. This is row W1. It is unproved; ADR 0033
+  lists Zassenhaus's completeness as unverified. It is **scoped before W is planned**: a scoping
+  note on W1 alone (its sources, read from the PDFs; the Mathlib and `Risch/NumField` pieces it
+  needs; an estimate against W's first trigger, W1 over 3,000 lines) comes before amendment G.
+- **C5's obligation (from answer 1):** E-S4 and E-S5 keep the hypothesis that the witnesses of
+  `D`'s support are `p`-integral. C5 discharges it by choosing `p` past the bound those witnesses
+  give. Amendment F states this as part of C5-S1's proof plan.
+- **Amendment E v1** (`d36464d3`, branch `adr38-amendE`) is unchanged while its review runs. Answers
+  (1)–(3) go into its v2 together with the review's findings; (3) depends on the review's check that
+  C3's counting needs only `r` linearly independent elements of the `L`-space.
+
 ## Open questions for the lead
 
 None new in v2. Draft v1's three, as resolved:
