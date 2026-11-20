@@ -12,7 +12,7 @@ G5 (ADR 0038). Pointers only; the ADRs hold the statements and build records.
 | 0032 (GI1–GI4) | residue-free integration: Hermite reduction on G1's integral basis, residues by the nilpotency witness, the `L(D∞)` decision; `integral` / `notElementary`; amendment A1 (`GReal.deg`) | `f93ab108` |
 | 0035 (GI5a) | rational residues: read off the place witnesses, each log term certified by an exhibited principal multiple, the remainder through GI1–GI4; `notElementary` only with the whole log part exhibited | `4e4c9f03` |
 | 0038 (G5, amendments C–G) | torsion of a degree-0 divisor on a superelliptic curve `yⁿ = f` by one `p`-adic disc; C5-S1 total for the enumeration producer | `353872ed`; `notes/2026-11-20-g5-status.md` |
-| 0043 (GI5b) | number-field residues: a wrapper around GI5a acting on `residuesIrrational`; root terms `(1/e)·Σ_{R(α)=0} α·log u(α)` (`R` squarefree, `u` with a checked inverse over `ℚ[z]/(R)`), the trace over `ℚ` by power sums, the remainder by ADR 0032's run; residue-level canonicity | GATE-MERGE (record GATE-RECORD) |
+| 0043 (GI5b) | number-field residues: a wrapper around GI5a acting on `residuesIrrational`; root terms `(1/e)·Σ_{R(α)=0} α·log u(α)` (`R` squarefree, `u` with a checked inverse over `ℚ[z]/(R)`), the trace over `ℚ` by power sums, the remainder by ADR 0032's run; residue-level canonicity | `fd9fd89b` (record `140022b9`) |
 
 **What the track answers.** For `g` with a checked support:
 - residue-free: `integral` or `notElementary` (ADR 0032);
