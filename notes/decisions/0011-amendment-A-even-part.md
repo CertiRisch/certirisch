@@ -124,7 +124,15 @@ verbatim:
   tests), narrow import `Risch.Route.EvenPart`; 12.9 s, 3.75 GB (A-S4 not reached).
 - **A-b5.** `Test/Adr11AStatements.lean` and `scripts/test_adr11A_statements.py` (2 positive, 19
   negative controls; each fails at its intended line); lemma-map RISCH-0011-1 to -6; the
-  `fullsuite.sh` and `ci.yml` lines (item 14). **Trust base: awaiting the lead's sign-off.**
+  `fullsuite.sh` and `ci.yml` lines (item 14). **Trust base signed off by the lead (2026-11-20),
+  verbatim:**
+
+  > Signed off: Test/Adr11AStatements.lean, scripts/
+  > test_adr11A_statements.py, and its fullsuite.sh and ci.yml lines.
+  > Route5: quote both lines in the merge message (the full run's 48 of
+  > 71, and the solo re-run of G0F-1376/1377/1392 answering in
+  > 1082–1095 s, noting the load). Run preflight and gate_merge.sh
+  > adr11A-build.
 - **The mutation spec, re-targeted at the library** (harness rule 10): `notes/decisions/0011A-mutants.json`.
   - Its draft is the 147 modules from `Risch.Hyp.Defs` to `Risch.Route.EvenPart`, in dependency order; its test file is `Test/Adr11A.lean`.
   - The patterns were adapted to the library's text (`EvenPart.`-qualified names, `ofQ`).
