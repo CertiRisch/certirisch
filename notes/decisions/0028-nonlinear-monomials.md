@@ -6,6 +6,10 @@ and "if no statement changed beyond B5's hypothesis, record ADR 0028 as signed o
 changes only B5's hypothesis (`hK : ConstantsAlgClosed K`), docstrings, plans and the estimate
 (the `diff` is in Appendix C), and the checklist re-run is unchanged ("Sign-off record" below).
 Nothing is in `Risch/` yet; the build follows the stages and stop triggers of §8.
+- **Amended by** `0028-amendment-R-routing.md` (routing, amendments R and R2) and
+  `0028-amendment-F-full-certificate.md` (amendment F, signed off 2026-11-20: X9's `integral`
+  identity integrates the remainder `w` by ADR 0011 amendment A's `baseInt`; X9 takes `C` with
+  `[CharZero C]`; X-S7, X-S9, X-S10 restated over it with their hypotheses unchanged).
 - **History:**
   - v1 (`526fe62`) was the lead's brief. The lead answered §11's questions on 2026-11-14
     ("Lead's answers" below).
