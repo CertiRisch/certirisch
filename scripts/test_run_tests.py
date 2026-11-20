@@ -214,15 +214,16 @@ def main():
                      "documented 300 s")
     if "5-minute bound" not in (ROOT / "Test" / "P10cAccept.lean").read_text():
         fails.append("Test/P10cAccept.lean no longer documents the 5-minute bound its limit enforces")
-    # the slow, not timing-sensitive files moved from TIMED to BUDGET with their limits (lead,
-    # 2026-11-20): in the parallel phase, and started first (order_parallel)
-    moved = {"Test/M2ISplit368.lean": 450, "Test/M2ISplit364.lean": 420, "Test/LogPartFast.lean": 400,
-             "Test/RouteRunSlow.lean": 300}
+    # the slow, not timing-sensitive files moved from TIMED to BUDGET (lead, 2026-11-20): in the
+    # parallel phase, started first (order_parallel); M2ISplit364/368 and Adr43Checks at about 4x
+    # their solo time (the sizing rule for parallel-phase budgets, after record 59346ddc)
+    moved = {"Test/M2ISplit368.lean": 900, "Test/M2ISplit364.lean": 900, "Test/Adr43Checks.lean": 630,
+             "Test/LogPartFast.lean": 400, "Test/RouteRunSlow.lean": 300}
     got = {f: (run_tests.BUDGET.get(f), f in run_tests.TIMED) for f in moved}
     if got != {f: (s, False) for f, s in moved.items()}:
         fails.append(f"the moved files' (budget, timed) are {got}, not {moved} in BUDGET only")
     order = run_tests.order_parallel(["Test/A.lean", *sorted(moved)], run_tests.BUDGET)
-    if order[:len(moved)] != sorted(moved, key=lambda f: -moved[f]) or order[-1] != "Test/A.lean":
+    if order[:len(moved)] != sorted(moved, key=lambda f: (-moved[f], f)) or order[-1] != "Test/A.lean":
         fails.append(f"order_parallel does not start the moved files first, longest limit first: {order}")
 
     # select_files

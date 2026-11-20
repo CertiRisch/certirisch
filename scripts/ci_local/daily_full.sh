@@ -35,10 +35,15 @@ POLL=${DAILY_POLL:-120}
 WAIT_MAX=${DAILY_WAIT_MAX:-21600}
 CI=${DAILY_CI_LOCAL:-scripts/ci_local.sh}
 
-die() { echo "daily_full: $*" >&2; summary "error: $*"; exit 2; }
-fail() { echo "daily_full: $*" >&2; summary "not pushed: $*"; exit 1; }
+die() { echo "daily_full: $*" >&2; summary "FAIL error: $*"; exit 2; }
+fail() { echo "daily_full: $*" >&2; summary "FAIL not pushed: $*"; exit 1; }
 log() { echo "daily_full: [$(date -Is)] $*"; }
-summary() { mkdir -p "$BASE" && echo "$(date -Is) $*" >"$BASE/daily.last"; }
+# one line: date, PASS / FAIL / NOT-RUN, the record path. $BASE/daily.last holds the latest (the main
+# session reads it each morning and reports anything but PASS to the lead); $BASE/daily.history
+# keeps every line
+summary() {
+  mkdir -p "$BASE" && echo "$(date -Is) $*" | tee -a "$BASE/daily.history" >"$BASE/daily.last"
+}
 [ $# -eq 0 ] || die "usage: scripts/ci_local/daily_full.sh (no arguments)"
 case "$LOAD_MAX$POLL$WAIT_MAX" in *[!0-9.]*) die "bad DAILY_LOAD_MAX, DAILY_POLL or DAILY_WAIT_MAX" ;; esac
 
@@ -50,7 +55,7 @@ while :; do
   if awk -v l="$l" -v m="$LOAD_MAX" 'BEGIN { exit !(l < m) }'; then log "quiet: 5-minute load $l"; break; fi
   if [ $(( $(date +%s) - t0 )) -ge "${WAIT_MAX%.*}" ]; then
     echo "daily_full: the 5-minute load stayed at or above $LOAD_MAX for ${WAIT_MAX} s (last $l): nothing run" >&2
-    summary "skipped: never quiet (5-minute load $l >= $LOAD_MAX for $WAIT_MAX s)"
+    summary "NOT-RUN never quiet (5-minute load $l >= $LOAD_MAX for $WAIT_MAX s); no record"
     exit 3
   fi
   sleep "$POLL"
@@ -107,9 +112,9 @@ NEW=$(git rev-parse origin/main)
 git push -q origin HEAD:main 9>&- || fail "git push rejected; nothing pushed; record kept: $WT/$REC"
 log "pushed the record of ${OLD:0:7}: $result"
 case "$result" in
-  passed) summary "passed: ${OLD:0:12} (record pushed)"; exit 0 ;;
+  passed) summary "PASS ${OLD:0:12} record $REC (pushed; copy $BASE/records/$OLD.md)"; exit 0 ;;
   *) echo "daily_full: the full run on ${OLD:0:12} did not pass: $result (record pushed)" >&2
-     summary "NOT PASSED: ${OLD:0:12}: $result (record pushed)"; exit 1 ;;
+     summary "FAIL ${OLD:0:12} $result; record $REC (pushed; copy $BASE/records/$OLD.md)"; exit 1 ;;
 esac
 }
 main "$@"; exit $?  # one line: bash parses it whole before running main

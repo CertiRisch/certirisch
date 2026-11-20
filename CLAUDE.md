@@ -307,7 +307,12 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       changed. `scripts/ci_local/daily_full.sh` runs the same full set on
       `main` once a day when the machine is quiet, and pushes its record
       like a gate's; a daily record that is not `passed` is reported
-      like a failed gate.
+      like a failed gate. It runs from the user crontab at 03:30
+      (`notes/ci-local.md` §3 has the line and its removal command) and
+      writes one line (date, PASS / FAIL / NOT-RUN, the record path) to
+      `~/scratch/ci-local/daily.last`. **Each morning the main session
+      reads that file and reports to the lead any line that is not PASS,
+      or that is not dated today** (the run did not start).
     - **The routed G0-F corpus run** (lead, 2026-11-16): before any merge
       touching `Risch/Route/` or `Risch/G0F/`, run
       `scripts/run_route5_corpus.py` in full on the branch (no gate lock,
