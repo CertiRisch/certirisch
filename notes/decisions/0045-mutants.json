@@ -1,0 +1,118 @@
+{
+ "draft": "/home/claude/scratch/adr45/Draft.lean",
+ "tests": [
+  "/home/claude/scratch/adr45/Tests.lean"
+ ],
+ "helpers": [
+  "verdict_of_gcTrigger",
+  "routeExpr6_base_of_not_trigger",
+  "routeExpr6_base_of_verdict",
+  "routeExpr6_verdict_of"
+ ],
+ "equivalent": {
+  "M20": "ill-typed, so no run can take it: Routed6.gc's result has type GResult5b (inpOf p st), so the run's input is pinned to inpOf p st by the answer's type (run 1: 0 guard failures, 19 type errors)"
+ },
+ "required": {},
+ "mutants": [
+  {
+   "name": "M1 checkSrcGC drops the comparison",
+   "old": "  | some (N, M) =>\n    wZero p.n T (wAdd (wMul (st.num.map Frac.ofP) M) (wNeg (wMul [Frac.ofP st.den] N)))",
+   "new": "  | some (N, M) =>\n    true"
+  },
+  {
+   "name": "M2 checkSrcGC drops the length check",
+   "old": "st.den != 0 && st.num.length == p.n &&",
+   "new": "st.den != 0 &&"
+  },
+  {
+   "name": "M3 checkSrcGC drops den != 0",
+   "old": "decide (2 ≤ p.n) && st.den != 0 &&",
+   "new": "decide (2 ≤ p.n) &&"
+  },
+  {
+   "name": "M4 checkSrcGC drops kind = g0",
+   "old": "decide (p.kind = .g0) && decide (2 ≤ p.n)",
+   "new": "decide (2 ≤ p.n)"
+  },
+  {
+   "name": "M5 fracGC reads y as w (forgets Q)",
+   "old": "  | .y => some ([0, 1], [Q])",
+   "new": "  | .y => some ([0, 1], [1])"
+  },
+  {
+   "name": "M6 fracGC inverts without the zero check",
+   "old": "    if wZero n T na then none else pure (ma, na)",
+   "new": "    pure (ma, na)"
+  },
+  {
+   "name": "M7 fracGC add drops a cross term",
+   "old": "    pure (wAdd (wMul na mb) (wMul nb ma), wMul ma mb)",
+   "new": "    pure (wAdd (wMul na mb) nb, wMul ma mb)"
+  },
+  {
+   "name": "M8 wStep adds T one place too high",
+   "old": "if i = k then 0 else if i = k - n then wGet b i + c * T else wGet b i",
+   "new": "if i = k then 0 else if i = k - n + 1 then wGet b i + c * T else wGet b i"
+  },
+  {
+   "name": "M9 curveT uses den^n",
+   "old": "def curveT (p : XYProblem) : PQ := p.a.1.num * p.a.1.den ^ (p.n - 1)",
+   "new": "def curveT (p : XYProblem) : PQ := p.a.1.num * p.a.1.den ^ p.n"
+  },
+  {
+   "name": "M10 curveOf with +T",
+   "old": "def curveOf (p : XYProblem) : Curve := ⟨p.n, (-curveT p) :: List.replicate (p.n - 1) 0⟩",
+   "new": "def curveOf (p : XYProblem) : Curve := ⟨p.n, (curveT p) :: List.replicate (p.n - 1) 0⟩"
+  },
+  {
+   "name": "M11 checkDegGC drops the squarefree Bezout pair",
+   "old": "  st.s * st.pi + st.t * CPolynomial.derivative st.pi == 1 &&\n",
+   "new": ""
+  },
+  {
+   "name": "M12 checkDegGC drops the coprime Bezout pair",
+   "old": " &&\n  st.u * st.pi + st.v * st.U == 1",
+   "new": ""
+  },
+  {
+   "name": "M13 checkDegGC drops deg pi >= 1",
+   "old": "  decide (1 ≤ st.pi.natDegree) && st.pi * st.U == curveT p &&",
+   "new": "  st.pi * st.U == curveT p &&"
+  },
+  {
+   "name": "M14 checkDegGC drops pi*U = T",
+   "old": "  decide (1 ≤ st.pi.natDegree) && st.pi * st.U == curveT p &&",
+   "new": "  decide (1 ≤ st.pi.natDegree) &&"
+  },
+  {
+   "name": "M15 the run skips checkSrcGC",
+   "old": "        if checkSrcGC p st && checkDegGC p st then",
+   "new": "        if checkDegGC p st then"
+  },
+  {
+   "name": "M16 the run skips checkDegGC",
+   "old": "        if checkSrcGC p st && checkDegGC p st then",
+   "new": "        if checkSrcGC p st then"
+  },
+  {
+   "name": "M17 gcAnswer keeps refusals",
+   "old": "  | .gi5a (.integral ..) | .gi5a (.notElementary ..) => true\n  | _ => false",
+   "new": "  | .gi5a (.integral ..) | .gi5a (.notElementary ..) => true\n  | _ => true"
+  },
+  {
+   "name": "M18 gcTrigger on every base answer",
+   "old": "  | .base r4 => rootOverLog4 r4",
+   "new": "  | .base _ => true"
+  },
+  {
+   "name": "M19 verdict of a routed notElementary is true",
+   "old": "    | .notElementary .. | .gi5a (.notElementary ..) => some false\n    | _ => none",
+   "new": "    | .notElementary .. | .gi5a (.notElementary ..) => some true\n    | _ => none"
+  },
+  {
+   "name": "M20 the run uses the base certificate's input (ignores the stored integrand)",
+   "old": "          let r := rischGC5b (fun _ => c) (inpOf p st)",
+   "new": "          let r := rischGC5b (fun _ => c) (inpOf p { st with num := [] })"
+  }
+ ]
+}
