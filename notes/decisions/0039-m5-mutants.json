@@ -1,0 +1,48 @@
+{
+ "draft": [
+  "../../Risch/Const/LogK.lean",
+  "../../Risch/Const/Reader.lean",
+  "../../Risch/Const/RunK.lean",
+  "../../Risch/Const/StageK.lean",
+  "../../Risch/Const/RealK.lean",
+  "../../Risch/Const/SoundK.lean",
+  "../../Risch/Const/ModelK.lean",
+  "../../Risch/Const/DynSpecK.lean",
+  "../../Risch/Const/TotalK.lean",
+  "../../Risch/Const/IntCheckK.lean",
+  "../../Risch/Const/OfQK.lean",
+  "../../Risch/Const/UniqK.lean",
+  "../../Risch/Const/RunNoK.lean",
+  "../../Risch/Const/OfQSoundK.lean",
+  "../../Risch/Const/StatementsK.lean",
+  "../../Risch/Const/LIK.lean",
+  "../../Risch/Const/CheckSpanK.lean",
+  "../../Risch/Const/EvalQT.lean",
+  "../../Risch/Const/F5K.lean",
+  "../../Risch/Const/StageNoK.lean"
+ ],
+ "tests": [
+  "../../Test/Adr39M5a.lean",
+  "../../Test/Adr39M5b.lean",
+  "../../Test/Adr39M5c.lean",
+  "../../Test/Adr39M5d.lean"
+ ],
+ "helpers": [],
+ "equivalent": {},
+ "required": {},
+ "mutants": [
+  {
+   "name": "XM21 logStageK's no exit ignores the resultant test (M5)",
+   "old": "  if 0 < I.2.2.1.natDegree ∧ monicConstB I.2.2.2 = false then .no else\n  match logStageFastK",
+   "new": "  if 0 < I.2.2.1.natDegree then .no else\n  match logStageFastK"
+  }
+ ],
+ "prop_mutants": [
+  {
+   "name": "XP21 logStageK's no exit ignores the resultant test, proofs on (M5: stage_no)",
+   "old": "  if 0 < I.2.2.1.natDegree ∧ monicConstB I.2.2.2 = false then .no else\n  match logStageFastK",
+   "new": "  if 0 < I.2.2.1.natDegree then .no else\n  match logStageFastK"
+  }
+ ],
+ "prop_survivors": {}
+}

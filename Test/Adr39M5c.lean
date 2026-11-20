@@ -1,0 +1,71 @@
+import Risch.Const.StageNoK
+import Risch.Const.EvalQT
+import Risch.Const.Biquadratic
+import Risch.NumField.Field
+
+/-!
+# ADR 0039 M5: the run over `QF`, `BQ`, `NF` and `ℚ(c)` (examples, part c: `BQ`)
+
+`dyn`'s parameters (`PD`: `dyn`'s stages, `limitedIntegrateXK`) with `checkTowerS`, over
+`QF 2 = ℚ(√2)`, `BQ (−1) 2 = ℚ(i, √2)`, `NF (z⁴ + 1) = ℚ(ζ₈)` and `QT 0 = ℚ(c)` (`QT 1` at the base
+only: §17.3's costs). Since M5, `dyn`'s parameters are `Sound` (`RunParamsK.dyn_sound`), so S10a
+makes **every** answer here, `notElementary` included, true in every realization over the field
+(the `Sound` instances below type-check for each field). Every `integral` answer's certificate is
+re-checked by `checkTowerIntegralK` (`ans` answers `BADCERT` otherwise). The negative control: a
+perturbed implementation (`Ppert`: the log stage answers `no` everywhere) changes integral answers
+to `notElementary`, so the guards can fail.
+-/
+
+namespace Risch.S2.T7
+
+open Risch Risch.Run Risch.S2
+
+section Gen
+variable (K₀ : Type) [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+
+/-- `dyn`'s parameters over `K₀`. -/
+def PD : RunParamsK K₀ :=
+  RunParamsK.ofFP (FactorProducer.dyn0 K₀) (fun n => FactorProducer.dyn K₀ (LvlK K₀ n))
+    (fun T lc w => limitedIntegrateXK T lc w)
+
+/-- The perturbed implementation: every log stage answers `no`. -/
+def Ppert : RunParamsK K₀ := { PD K₀ with stage := fun _ _ _ => .no }
+
+/-- The answer's kind, with the certificate re-checked. -/
+def ans (P : RunParamsK K₀) {n : ℕ} (T : TowerK K₀ n) (f : LvlK K₀ n) : String :=
+  match rischK₀ P checkTowerS T f with
+  | .integral c _ => if checkTowerIntegralK T f c then "integral" else "BADCERT"
+  | .notElementary => "notElementary"
+  | .unknown => "unknown"
+  | .invalidTower _ => "invalidTower"
+
+abbrev B : TowerK K₀ 0 := TowerK.base
+abbrev X : LvlK K₀ 0 := LvlK.x 0
+abbrev cc (a : K₀) : LvlK K₀ 0 := LvlK.cst 0 a
+abbrev up (a : LvlK K₀ 0) : LvlK K₀ 1 := LvlK.up a
+abbrev t : LvlK K₀ 1 := LvlK.t 0
+/-- `log x` over `K₀`. -/
+abbrev Tlog : TowerK K₀ 1 := TowerK.base.snoc (.log (LvlK.x 0) (LvlK.x_ne_zero 0))
+
+/-- **S10a applies:** `dyn`'s parameters with `checkTowerS` are sound over `K₀`. -/
+example : RunParamsK.Sound.{0} (PD K₀) checkTowerS := RunParamsK.dyn_sound
+
+end Gen
+
+/-! ## `BQ (−1) 2 = ℚ(i, √2)` -/
+
+section BQ
+instance : Fact (¬ IsSquare (-1 : ℚ)) := QF.fact_not_isSquare (by decide +kernel)
+instance : Fact (¬ IsSquare (⟨2, 0⟩ : QF (-1))) := checkBQ_fact_b (by decide +kernel)
+abbrev KB := BQ (-1) 2
+abbrev i : KB := BQ.ωa
+abbrev r2 : KB := BQ.ωb
+
+#guard ans KB (PD KB) (B KB) (cc KB i / X KB) == "integral"
+#guard ans KB (PD KB) (B KB) (1 / (X KB ^ 2 + 1)) == "integral"
+#guard ans KB (PD KB) (B KB) (cc KB r2 / (X KB ^ 2 - 2)) == "integral"
+#guard ans KB (PD KB) (Tlog KB) (LvlK.cst 1 i / (up KB (X KB) * t KB)) == "integral"
+#guard ans KB (PD KB) (Tlog KB) (1 / t KB) == "notElementary"
+end BQ
+
+end Risch.S2.T7
