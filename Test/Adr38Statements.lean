@@ -4,6 +4,7 @@ import Risch.G5.RedDeg
 import Risch.G5.RiemReduced
 import Risch.G5.RiemTorsRed
 import Risch.G5.CompFS2
+import Risch.G5.WFinal
 
 /-!
 # ADR 0038's signed-off statements, machine-checked against the repository
@@ -17,7 +18,7 @@ compiling. Negative control: `scripts/test_adr38_statements.py`. Docstrings are 
 
 Amendment C (milestone 1, signed off 2026-11-18, draft v3): G5-S1 and P4 at their amended text;
 C0-S1 `rep_placeIs`, C0-S2 `wdivFun_repS`, C0-S3 `exists_rep`, C4-S1 `checkPrin_complete` and
-C4-S2 `checkTor5_complete`. C5-S1 (G5c's target) is not in `Risch/` until it is proved.
+C4-S2 `checkTor5_complete`. C5-S1 (G5c's target) is amendment G's G-S6, below.
 
 Amendment D (milestone 2, C2; signed off 2026-11-18, v2c): D-S1 `specialization`; D-S2
 `ordK_bridge`, `overPl_unique`, `ordK_transc`; D-S3 `redDiv_add`, `overPl_card`, `redDiv_deg`,
@@ -29,6 +30,10 @@ Amendment E (milestone 3, C1 + C3; signed off 2026-11-19, v2): E-S1 `riemann_cor
 Amendment F (milestone 4, C4 + C5; signed off 2026-11-19, v2): the definitions F-D1 `enumProd`,
 F-D2 `degW`, F-D3 `ptBar`, `WitnessExt` (copies, compared by `rfl`), and the statements F-S1
 `eq_dA_of_linEq`, F-S2 `rischG5_total_enum_of_W`, F-S3 `exists_surj_dec`.
+
+Amendment G (milestone W; signed off 2026-11-19, v2): G-S1 `checkIrrZ_complete`, G-S2 `exists_placeW`,
+G-S3 `exists_fibreW`, G-S3b `checkFibre_rep`, G-S4 `exists_placeW_disc`, G-S5 `witnessExt_holds`, and
+G-S6 `rischG5_total_enum`, which is C5-S1 (amendment C's target) with the Bézout pair.
 
 G5-S8 and G5-S9 (`checkK5_nonvacuous`, `checkTor5_nonvacuous`) are proved by `decide +kernel` in
 `Test/Kernel/G5NonVacK.lean` and `Test/Kernel/G5NonVacTor.lean` (the kernel phase; the lead,
@@ -638,6 +643,123 @@ example : type_of% @exists_surj_dec = type_of% @_root_.Risch.G5.exists_surj_dec 
 #same_binders exists_surj_dec _root_.Risch.G5.exists_surj_dec
 
 end AmendF
+
+section AmendG
+
+open Polynomial IsDedekindDomain
+
+-- checkIrrZ_complete (G-S1): text of ADR 0038 amendment G, Appendix A (v2; signed off 2026-11-19)
+theorem checkIrrZ_complete (m : PQ) (hm : (CPolynomial.toPoly m).Monic)
+    (hirr : Irreducible (CPolynomial.toPoly m)) :
+    ∃ c : Risch.NumField.ZCert, Risch.NumField.checkIrrZ m c = true := by
+  exact _root_.Risch.G5.checkIrrZ_complete m hm hirr
+
+example : type_of% @checkIrrZ_complete = type_of% @_root_.Risch.G5.checkIrrZ_complete := rfl
+#same_binders checkIrrZ_complete _root_.Risch.G5.checkIrrZ_complete
+
+section Witnesses
+
+variable (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : superF C = some f)
+  (gw : GoodW) (hgw : gw.s * f + gw.t * CompPoly.CPolynomial.derivative f = 1)
+  (B : OrderBasis) (mc : MaxCert) (hB : checkMax C B mc = true)
+
+include hf gw hgw hB in
+-- exists_placeW (G-S2): text of ADR 0038 amendment G, Appendix A (v2; signed off 2026-11-19)
+theorem exists_placeW (π : PQ) (hπm : (CPolynomial.toPoly π).Monic)
+    (hπ : Irreducible (CPolynomial.toPoly π))
+    (hπf : IsCoprime (CPolynomial.toPoly π) (CPolynomial.toPoly f))
+    (v : HeightOneSpectrum (OC C)) (hv : v.asIdeal.LiesOver (Ideal.span {CPolynomial.toPoly π}))
+    (N₀ : ℕ) :
+    ∃ w : PlaceW, checkPlace C B π w = true ∧ PlaceIs C w v.asIdeal ∧ w.e = 1 ∧ N₀ ≤ w.ys.length := by
+  exact _root_.Risch.G5.exists_placeW C f hf gw hgw B mc hB π hπm hπ hπf v hv N₀
+
+example : type_of% @exists_placeW = type_of% @_root_.Risch.G5.exists_placeW := rfl
+#same_binders exists_placeW _root_.Risch.G5.exists_placeW
+
+include hf gw hgw hB in
+-- exists_fibreW (G-S3): text of ADR 0038 amendment G, Appendix A (v2; signed off 2026-11-19)
+theorem exists_fibreW (π : PQ) (hπm : (CPolynomial.toPoly π).Monic)
+    (hπ : Irreducible (CPolynomial.toPoly π))
+    (hπf : IsCoprime (CPolynomial.toPoly π) (CPolynomial.toPoly f)) (ws : List PlaceW)
+    (hws : ∀ w ∈ ws, checkPlace C B π w = true)
+    (hpl : ∀ v : HeightOneSpectrum (OC C), v.asIdeal.LiesOver (Ideal.span {CPolynomial.toPoly π}) →
+        ∃! i : Fin ws.length, PlaceIs C (ws.get i) v.asIdeal) :
+    ∃ sep : List (List PQ), checkFibre C B ⟨π, ws, sep⟩ = true := by
+  exact _root_.Risch.G5.exists_fibreW C f hf gw hgw B mc hB π hπm hπ hπf ws hws hpl
+
+example : type_of% @exists_fibreW = type_of% @_root_.Risch.G5.exists_fibreW := rfl
+#same_binders exists_fibreW _root_.Risch.G5.exists_fibreW
+
+include hf gw hgw hB in
+-- checkFibre_rep (G-S3b): text of ADR 0038 amendment G, Appendix A (v2; signed off 2026-11-19)
+theorem checkFibre_rep (fw : FibreW) (hfw : checkFibre C B fw = true) (ws : List PlaceW)
+    (hlen : ws.length = fw.places.length)
+    (hws : ∀ (i : ℕ) (h : i < ws.length), checkPlace C B fw.π ws[i] = true ∧
+      ∀ Q : Ideal (OC C), PlaceIs C (fw.places[i]'(by omega)) Q → PlaceIs C ws[i] Q) :
+    checkFibre C B ⟨fw.π, ws, fw.sep⟩ = true := by
+  exact _root_.Risch.G5.checkFibre_rep C f hf gw hgw B mc hB fw hfw ws hlen hws
+
+example : type_of% @checkFibre_rep = type_of% @_root_.Risch.G5.checkFibre_rep := rfl
+#same_binders checkFibre_rep _root_.Risch.G5.checkFibre_rep
+
+section Disc
+
+variable {p : ℕ} [Fact p.Prime]
+
+local notation "𝕂" => PadicAlgCl p
+
+open Valued
+
+include hf hgw hB in
+-- exists_placeW_disc (G-S4): text of ADR 0038 amendment G, Appendix A (v2; signed off 2026-11-19)
+theorem exists_placeW_disc (hp5 : goodRed5 p C.n f gw = true) (hgcd : Nat.gcd C.n f.natDegree = 1)
+    (xA yA : ℚ) (hA : yA ^ C.n = (CPolynomial.toPoly f).eval xA) (hx : pInt p xA = true)
+    (hy : pUnit p yA = true) (v : HeightOneSpectrum (OC C))
+    (hV : ∀ P, OverPl (p := p) C f (.inl v) P → redPt P = ptBar (p := p) xA yA)
+    (π : PQ) (hπm : (CPolynomial.toPoly π).Monic) (hπ : Irreducible (CPolynomial.toPoly π))
+    (hv : v.asIdeal.LiesOver (Ideal.span {CPolynomial.toPoly π})) (N₀ : ℕ) :
+    ∃ w : PlaceW, checkPlace C B π w = true ∧ PlaceIs C w v.asIdeal ∧ w.e = 1 ∧
+      N₀ ≤ w.ys.length ∧ inDisc p xA yA w = true ∧
+      (OverPl (p := p) C f (.inl v) (some (algebraMap ℚ 𝕂 xA, algebraMap ℚ 𝕂 yA)) →
+        w.μ.natDegree = 1 ∧ ratPt w = (xA, yA)) := by
+  exact _root_.Risch.G5.exists_placeW_disc C f hf gw hgw B mc hB hp5 hgcd xA yA hA hx hy v hV π hπm hπ hv N₀
+
+example : type_of% @exists_placeW_disc = type_of% @_root_.Risch.G5.exists_placeW_disc := rfl
+#same_binders exists_placeW_disc _root_.Risch.G5.exists_placeW_disc
+
+end Disc
+
+include hf gw hgw in
+-- witnessExt_holds (G-S5): text of ADR 0038 amendment G, Appendix A (v2; signed off 2026-11-19)
+theorem witnessExt_holds (hgcd : Nat.gcd C.n f.natDegree = 1) (Bi : OrderBasis) (mci : MaxCert)
+    (xA yA : ℚ) (hyA : yA ≠ 0) (hA : yA ^ C.n = (CPolynomial.toPoly f).eval xA) :
+    ∀ (p : ℕ) [Fact p.Prime], ∀ gw' : GoodW, goodRed5 p C.n f gw' = true →
+      pInt p xA = true → pUnit p yA = true →
+      WitnessExt (p := p) C f B mc Bi mci xA yA := by
+  exact _root_.Risch.G5.witnessExt_holds C f hf gw hgw B mc hgcd Bi mci xA yA hyA hA
+
+example : type_of% @witnessExt_holds = type_of% @_root_.Risch.G5.witnessExt_holds := rfl
+#same_binders witnessExt_holds _root_.Risch.G5.witnessExt_holds
+
+end Witnesses
+
+-- rischG5_total_enum (G-S6 = C5-S1): text of ADR 0038 amendment G, Appendix A (v2; signed off 2026-11-19)
+theorem rischG5_total_enum (dec : ℕ → Option (KCert5 ⊕ TCert5))
+    (hdec : ∀ c, ∃ k, dec k = some c) (inp : TorInput5)
+    [Fact (Irreducible inp.C.toPolyK)] (f : PQ) (hf : superF inp.C = some f)
+    (gw : GoodW) (hgw : gw.s * f + gw.t * CompPoly.CPolynomial.derivative f = 1)
+    (hscope : inScope5 inp.C = true)
+    (hs : checkSupp inp.C inp.B inp.mc inp.Bi inp.mci inp.s = true)
+    (hone : inp.mc.one.length ≤ inp.C.n) (hD : checkMults inp.s inp.D = true) (hdeg : degW inp.s inp.D = 0)
+    (xA yA : ℚ) (hyA : yA ≠ 0) (hon : yA ^ inp.C.n = (CPolynomial.toPoly f).eval xA)
+    (hW : nonWeier5 inp.C.n f xA yA = true) :
+    ∃ (K : ℕ) (b : Bounds5), ∀ r, rischG5 (enumProd dec K) inp b ≠ .refused r := by
+  exact _root_.Risch.G5.rischG5_total_enum dec hdec inp f hf gw hgw hscope hs hone hD hdeg xA yA hyA hon hW
+
+example : type_of% @rischG5_total_enum = type_of% @_root_.Risch.G5.rischG5_total_enum := rfl
+#same_binders rischG5_total_enum _root_.Risch.G5.rischG5_total_enum
+
+end AmendG
 
 section Meaning
 
