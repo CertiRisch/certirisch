@@ -227,23 +227,42 @@ expect cap-too-large 2 '' CI_LOCAL_MEM=$(( $(awk '/^MemTotal:/ {print $2}' /proc
 # of the reported means. (History: 3 cores and a margin of 2 failed during a concurrent Lean build,
 # 6.9 -> 8.1; 8 cores and a margin of 4 failed at 4.2 -> 8.2, an increase of exactly 4.0 that
 # rounded below 4, 2026-11-11. Margin widened for the lead's sign-off, 2026-11-11.)
+#
+# Robust to a busy host (lead, 2026-11-20: the case failed once on a host already near saturation,
+# where BURN more processes cannot add BURN busy cores). The verdict's logic is checked on fixed
+# inputs by scripts/ci_local/test_busy_report.sh (busy_report.awk), independent of the live load. The
+# live part checks only the monitor's measurement, with the margin scaled to what the host can
+# absorb: half of min(BURN, the cores idle at baseline). When fewer than 4 cores were idle at
+# baseline, the injected load cannot be measured: the case says so and rests on the fixed-input
+# test (which must pass).
 BURN=16
+if scripts/ci_local/test_busy_report.sh >"$T/busy_report.out" 2>&1; then echo "ok   busy-report-fixed-inputs ($(tail -1 "$T/busy_report.out"))"
+else echo "FAIL busy-report-fixed-inputs ($T/busy_report.out)"; fails=$((fails + 1)); fi
 workflow '      - name: wait
         run: sleep 15'
 other_mean() { sed -n 's/^- Busy: [a-z]*: outside the container, mean \([0-9.]*\) .*/\1/p' "$1"; }
 sha=$(mkcommit)
 CI_LOCAL_SAMPLE_SECS=3 scripts/ci_local.sh "$sha" >"$T/busy0.out" 2>&1
 base=$(other_mean "$T/records/$sha.md"); rm -f "$T/records/$sha.md"
-burn=()
-for _ in $(seq "$BURN"); do timeout 25 python3 -c 'while True: pass' & burn+=($!); done
-CI_LOCAL_SAMPLE_SECS=3 scripts/ci_local.sh "$sha" >"$T/busy1.out" 2>&1
-kill "${burn[@]}" 2>/dev/null; wait "${burn[@]}" 2>/dev/null
-loaded=$(other_mean "$T/records/$sha.md")
-if [ -n "$base" ] && [ -n "$loaded" ] && awk -v a="$base" -v b="$loaded" -v m="$BURN" 'BEGIN { exit !(b - a >= m / 2 - 0.05) }' \
-   && grep -q '^- Busy: yes: ' "$T/records/$sha.md"; then
-  echo "ok   busy-detected (mean other cores $base -> $loaded)"
-else echo "FAIL busy-detected: mean other cores '$base' -> '$loaded' ($T/records/$sha.md)"; fails=$((fails + 1)); fi
-rm -f "$T/records/$sha.md"
+NCPU=$(nproc)
+idle=$(awk -v n="$NCPU" -v a="${base:-0}" -v c="${CI_LOCAL_CPUS:-2}" 'BEGIN { i = n - a - c; print (i < 0 ? 0 : int(i)) }')
+need=$(awk -v b="$BURN" -v i="$idle" 'BEGIN { m = (b < i ? b : i); print m / 2 }')
+if [ -z "$base" ]; then
+  echo "FAIL busy-detected: no baseline mean ($T/busy0.out)"; fails=$((fails + 1))
+elif [ "$idle" -lt 4 ]; then
+  echo "ok   busy-detected (live part not measurable: baseline $base other cores busy of $NCPU, $idle idle; the verdict is checked on fixed inputs above)"
+else
+  burn=()
+  for _ in $(seq "$BURN"); do timeout 25 python3 -c 'while True: pass' & burn+=($!); done
+  CI_LOCAL_SAMPLE_SECS=3 scripts/ci_local.sh "$sha" >"$T/busy1.out" 2>&1
+  kill "${burn[@]}" 2>/dev/null; wait "${burn[@]}" 2>/dev/null
+  loaded=$(other_mean "$T/records/$sha.md")
+  if [ -n "$loaded" ] && awk -v a="$base" -v b="$loaded" -v m="$need" 'BEGIN { exit !(b - a >= m - 0.05) }' \
+     && grep -q '^- Busy: yes: ' "$T/records/$sha.md"; then
+    echo "ok   busy-detected (mean other cores $base -> $loaded; needed +$need: half of min($BURN, $idle idle))"
+  else echo "FAIL busy-detected: mean other cores '$base' -> '$loaded', needed +$need ($T/records/$sha.md)"; fails=$((fails + 1)); fi
+  rm -f "$T/records/$sha.md"
+fi
 
 # the script is overwritten while a run is in progress (an edit, a checkout) by one that would
 # report success: the run must still execute what it started with and report the failure. Runs

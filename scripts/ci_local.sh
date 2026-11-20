@@ -402,11 +402,8 @@ secs=$((t1 - t0))
 hms=$(printf '%dh%02dm%02ds' $((secs / 3600)) $((secs % 3600 / 60)) $((secs % 60)))
 
 # busy: at least 10% of samples with 2 or more cores in use outside the container
-busy=$(awk -F'\t' -v nproc="$(nproc)" 'NR > 1 && $2 == "" { pk = $8 } NR > 1 && $2 != "" { s++; o += $4; if ($4 >= 2) b++; if ($4 > mo) mo = $4;
-    if ($5 > ml) ml = $5; if (ma == "" || $6 < ma) ma = $6; if ($7 > mu) mu = $7; pk = $8 }
-  END { if (!s) { print "unknown (no samples)"; exit }
-        printf "%s: outside the container, mean %.1f / max %.1f busy cores of %d (>= 2 cores in %d of %d samples), up to %d active lean/lake processes, up to %d GB used; min MemAvailable %d GB. Container peak memory %.1f GB",
-          (b * 10 >= s ? "yes" : "no"), o / s, mo, nproc, b, s, ml, mu, ma, pk }' "$OUT/host.tsv")
+# (scripts/ci_local/busy_report.awk; its self-test is scripts/ci_local/test_busy_report.sh)
+busy=$(awk -F'\t' -v nproc="$(nproc)" -f "$HERE/ci_local/busy_report.awk" "$OUT/host.tsv")
 
 rec="${CI_LOCAL_RECORD_DIR:-$REPO/notes/ci-runs}/$SHA.md"
 {
