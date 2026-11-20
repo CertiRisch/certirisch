@@ -28,11 +28,22 @@ runs of 600 needed, against 254 with `import Risch`.
 **Left with `import Risch`** (no narrower equivalent set found):
 - `Test/Adr21Statements.lean`;
 - `Test/Adr36Statements.lean`;
-- `Test/Kernel/QLogSemantic.lean`: names such as `semantic_ctl` and `rdeExp` are not found by the
-  declaration search. ADR 7's script names this file, so ADR 7 stays broad too.
+- (`Test/Kernel/QLogSemantic.lean` was left broad at first: the declaration search chased
+  `semantic_ctl`, which the file itself declares. Narrowed by hand on branch `qlog-narrow`, below.)
+
+**`Test/Kernel/QLogSemantic.lean`** (branch `qlog-narrow`, after the first 25). Its `open` line
+names `Risch.QLog`, `Exp`, `Run`, `Rde` and `P11b`. It now imports `Risch.QLog.Headline`,
+`Risch.Exp.Driver`, `Risch.P11b.Switch` and `Risch.Rational.LogDeriv`.
+- **Equivalence check:** the same messages and the same 17 constants with the same hashes. Peak
+  memory went from 13,839 MB to 12,661 MB.
+- **ADR 7's statement script** (which names this file) passes: 3 positive and 52 negative
+  controls, each failing at its intended lines, in 241 s.
+- **The file itself**, through `run_tests.py`'s kernel limits: 0 failures, in 290 s.
+- ADR 7's script no longer depends on all of `Risch`. Only ADRs 21 and 36 stay broad.
 
 | file | imports now |
 |---|---|
+| `Test/Kernel/QLogSemantic.lean` | `Risch.QLog.Headline`, `Risch.Exp.Driver`, `Risch.P11b.Switch`, `Risch.Rational.LogDeriv` |
 | `Test/Adr14Statements.lean` | `Risch.G0.NeUnknown`, `Risch.Route.Run4` |
 | `Test/Adr17Statements.lean` | `Risch.Route.Run4` |
 | `Test/Adr20Statements.lean` | `Risch.Tor.Run` |
