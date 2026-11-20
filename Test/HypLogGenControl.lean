@@ -10,7 +10,13 @@ here; the `notElementaryLog` case, from `checkRem_sound` with its checks by `dec
 once for ADR 0013's Amendment F5-gen and is kept out of this file: 5.5 GB peak). The amended
 clauses (`inp.src.hasGen = false ∧ …`) are **false** in every realization (`new_*_false`).
 Two `Iff.rfl` examples check that the amended clauses are literally F5's: removing the conjunct
-from `HypBResult.Holds` breaks this file. -/
+from `HypBResult.Holds` breaks this file.
+
+ADR 0011 amendment A (signed off 2026-11-20) replaced F5's `integralLog` body: the even part is
+integrated (`certVal C R.ev (baseInt inp.A)` in place of `R.ev inp.A`). The `integralLog` example
+and the two `integralLog` lemmas state the amended clause (they cannot cite `Holds` itself: the
+mutated input `Ig` has no proof of the real check, which `.integralLog` needs); their roles are
+unchanged. The `notElementaryLog` example and lemma are unchanged (amendment A's decision 4). -/
 
 namespace Risch.Hyp.F5Gen
 
@@ -81,10 +87,12 @@ set_option linter.unusedSectionVars false
 variable {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L] [Differential L]
   [Algebra C L]
 
-/-- The amended clauses are F5's. -/
+/-- The amended clauses are F5's (`integralLog` as amended by ADR 0011 amendment A). -/
 example {inp : HypInput} (R : HypRealization inp C L) (c : HypLogCert) (h) :
     HypBResult.Holds R (.integralLog c h) ↔
-      (inp.src.hasGen = false ∧ R.srcVal = R.ev inp.A + (R.ev c.w * R.y)′ + c.logVal R) := Iff.rfl
+      (inp.src.hasGen = false ∧
+        R.srcVal = certVal C R.ev (EvenPart.baseInt inp.A) + (R.ev c.w * R.y)′ + c.logVal R) :=
+  Iff.rfl
 
 example {inp : HypInput} (R : HypRealization inp C L) (c : HypLogCert) (c₂ : HypCert) (h hl) :
     HypBResult.Holds R (.notElementaryLog c c₂ h hl) ↔
@@ -95,15 +103,19 @@ example {inp : HypInput} (R : HypRealization inp C L) (c : HypLogCert) (c₂ : H
         ¬ HasElementaryIntegralAnyConstants L (R.ev (crOf (remInput inp c) c₂) / R.y) ∧
         ¬ HasElementaryIntegralAnyConstants L R.srcVal)) := Iff.rfl
 
-/-- F5's current `integralLog` clause holds for the mutated run's answer, in every realization. -/
+/-- F5's `integralLog` clause (as amended by ADR 0011 amendment A) without its no-generator
+conjunct holds for the mutated run's answer, in every realization. -/
 theorem old_integralLog_holds (R : HypRealization Ig C L) :
-    R.srcVal = R.ev Ig.A + (R.ev cg.w * R.y)′ + cg.logVal R := by
+    R.srcVal = EvenPart.HypBFull.val R ⟨EvenPart.baseInt Ig.A, cg.w, cg.logs⟩ := by
+  simp only [EvenPart.HypBFull.val]
+  rw [EvenPart.certVal_baseInt (C := C) R.ev R.x_deriv R.const Ig.A]
   change (0 : L) = R.ev 0 + (R.ev 0 * R.y)′ + ([] : List L).sum
   simp
 
 /-- The amended clause is false, in every realization. -/
 theorem new_integralLog_false (R : HypRealization Ig C L) :
-    ¬ (Ig.src.hasGen = false ∧ R.srcVal = R.ev Ig.A + (R.ev cg.w * R.y)′ + cg.logVal R) :=
+    ¬ (Ig.src.hasGen = false ∧
+      R.srcVal = EvenPart.HypBFull.val R ⟨EvenPart.baseInt Ig.A, cg.w, cg.logs⟩) :=
   fun h => absurd h.1 (by decide)
 
 /-- The amended clause is false, in every realization. -/

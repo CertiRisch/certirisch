@@ -236,13 +236,57 @@ def LinWit.solVal : LinWit → Lvl 0
   | .sol b => b
   | .incons _ => 0
 
-/-- **E7** (ADR 0011; amended by F3, signed off 2026-11-10). What an answer means, about the
-**source** integrand evaluated in `x` and `y`. `integral`: the source names no generator (`srcVal`
-reads generators as `0`, as ADR 0012's E9; review L-3), and it is the even part plus the
-certificate's antiderivative of the odd part, `(h + b)·y`, differentiated in the realization
-(`HasElementaryIntegral` is the corollary H8′). `notElementary`: no generator, and no elementary
-integral with any constants. Refusals claim nothing. -/
+/-! ## ADR 0011 amendment A (signed off 2026-11-20): the even part's certificate, the complete
+certificate, the amended meaning -/
+
+namespace EvenPart
+
+/-- **D-E1** (ADR 0011 amendment A). The even part's antiderivative certificate: v1's `risch` on
+the base tower `ℚ(x)`. It always answers `integral` (`baseInt_check`, from
+`G0F.risch_base_integral`); the other branches are unreachable and give the empty certificate. -/
+def baseInt (A : Lvl 0) : TowerIntegralCert Tower.base A :=
+  match risch Tower.base A with
+  | .integral ic _ => ic
+  | _ => ⟨0, [], []⟩
+
+/-- **D-E2 (Hyp)** (amendment A). The complete certificate of a Hyp `integral` answer: the even
+part's certificate and the odd part's antiderivative coefficient `h + b` (the antiderivative is
+`∫A + (h + b)·y`). -/
+structure HypFull (inp : HypInput) where
+  base : TowerIntegralCert Tower.base inp.A
+  odd : Lvl 0
+
+/-- **D-E2** (amendment A). The value in a realization of a complete certificate's
+antiderivative, differentiated: `(∫A)′ + ((h + b)·y)′`. -/
+noncomputable def HypFull.val {inp : HypInput} (R : HypRealization inp C L) (f : HypFull inp) : L :=
+  certVal C R.ev f.base + (R.ev f.odd * R.y)′
+
+end EvenPart
+
+open EvenPart
+
+/-- **D-E2** (amendment A). A Hyp answer's complete certificate (`integral` only). -/
+def HypResult.fullCert {inp : HypInput} : HypResult inp → Option (HypFull inp)
+  | .integral c .. => some ⟨baseInt inp.A, c.h + c.lin.solVal⟩
+  | _ => none
+
+/-- **E7** (ADR 0011; amended by F3, signed off 2026-11-10; **amended by amendment A, D-E3,
+signed off 2026-11-20**). What an answer means, about the **source** integrand evaluated in `x`
+and `y`. `integral`: the source names no generator (`srcVal` reads generators as `0`, as ADR
+0012's E9; review L-3), and it is the derivative of the complete certificate's antiderivative
+`∫A + (h + b)·y` in the realization (`HypFull.val`; the even part `A` is integrated by `baseInt`,
+no longer left as an integrand; `HasElementaryIntegral` is the corollary H8′). `notElementary`:
+no generator, and no elementary integral with any constants. Refusals claim nothing. -/
 def HypResult.Holds {inp : HypInput} (R : HypRealization inp C L) : HypResult inp → Prop
+  | .integral c .. =>
+      inp.src.hasGen = false ∧ R.srcVal = HypFull.val R ⟨baseInt inp.A, c.h + c.lin.solVal⟩
+  | .notElementary .. =>
+      inp.src.hasGen = false ∧ ¬ HasElementaryIntegralAnyConstants L R.srcVal
+  | .refused _ => True
+
+/-- E7's body as signed off before amendment A (F3, 2026-11-10): the even part `A` left as an
+integrand. Kept for the equivalence S-E3 (`HypResult.holds_iff_holdsOdd`) and the proofs. -/
+def HypResult.HoldsOdd {inp : HypInput} (R : HypRealization inp C L) : HypResult inp → Prop
   | .integral c .. =>
       inp.src.hasGen = false ∧ R.srcVal = R.ev inp.A + ((R.ev c.h + R.ev c.lin.solVal) * R.y)′
   | .notElementary .. =>

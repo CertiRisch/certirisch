@@ -18,32 +18,6 @@ namespace Risch.G0F
 open Risch Risch.Run Risch.G0
 open scoped Differential
 
-/-- **v1 on the base tower always answers `integral`.** -/
-lemma risch_base_integral (g : Lvl 0) :
-    ∃ ic h, risch Tower.base g = .integral ic h := by
-  cases hr : risch Tower.base g with
-  | integral ic h => exact ⟨ic, h, rfl⟩
-  | unknown r =>
-    exact absurd hr (risch_ne_unknown_of_logTower Tower.base trivial g r)
-  | invalidTower w =>
-    obtain ⟨L, _, _, _, ⟨ρ⟩⟩ := exists_realization Tower.base IsRegularTower.base (AlgebraicClosure ℚ)
-    have hs := risch_sound Tower.base g ρ
-    rw [hr] at hs
-    exact absurd IsRegularTower.base hs
-  | notElementary =>
-    obtain ⟨L, _, _, _, ⟨ρ⟩⟩ := exists_realization Tower.base IsRegularTower.base (AlgebraicClosure ℚ)
-    have hs := risch_sound Tower.base g ρ
-    rw [hr] at hs
-    have : CharZero L :=
-      charZero_of_injective_algebraMap (algebraMap (AlgebraicClosure ℚ) L).injective
-    have hX : (ρ.ρ (Lvl.x 0))′ = 1 := by
-      rw [← ρ.deriv]; simp
-    exfalso
-    apply (show ¬ HasElementaryIntegralAnyConstants L (ρ.ρ g) from hs)
-    rw [Risch.NLM.Core.eq_psiX_iota ρ.const hX ρ.ρ rfl g]
-    exact (Risch.Hyp.hasElementaryIntegral_of_hasLF
-      (Risch.NLM.Core.hasLF_psiX ρ.const hX _)).anyConstants
-
 lemma ratIntegrals_isSome : ∀ fas : List Factor, ∃ ics, ratIntegrals fas = some ics
   | [] => ⟨[], rfl⟩
   | fa :: fas => by
