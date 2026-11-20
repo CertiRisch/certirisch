@@ -513,6 +513,11 @@ else echo "ok   bad-arg (exit $?)"; fi
 if scripts/ci_local/run_negctl.sh --selftest >"$T/run_negctl.out" 2>&1; then echo "ok   run-negctl-verdicts"
 else echo "FAIL run-negctl-verdicts ($T/run_negctl.out)"; fails=$((fails + 1)); fi
 
+# the daily full run (scripts/ci_local/daily_full.sh; lead, 2026-11-20): its own hermetic self-test
+if (unset CI_LOCAL_DIR CI_LOCAL_RECORD_DIR CI_LOCAL_CPUS; scripts/ci_local/test_daily_full.sh) >"$T/daily_full.out" 2>&1
+then echo "ok   daily-full-run ($(tail -1 "$T/daily_full.out"))"
+else echo "FAIL daily-full-run ($T/daily_full.out)"; fails=$((fails + 1)); fi
+
 if [ "$fails" -eq 0 ]; then
   echo "test_ci_local: all cases ok"
   rm -rf "$T"
