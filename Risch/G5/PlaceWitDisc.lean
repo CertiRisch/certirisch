@@ -653,4 +653,255 @@ theorem exists_resMap_pi (hfi : polyInt p f = true) (hpn : ‖((C.n : ℕ) : �
 
 end Points
 
+/-! ## G-S4 (W4) -/
+
+section Disc
+
+local notation "ιK" => algebraMap ℚ 𝕂
+
+lemma eval_modByMonic_of_root {P Q : 𝕂[X]} {ξ : 𝕂} (hQ : Q.eval ξ = 0) :
+    (P %ₘ Q).eval ξ = P.eval ξ := by
+  conv_rhs => rw [← modByMonic_add_div P Q]
+  rw [eval_add, eval_mul, hQ, zero_mul, add_zero]
+
+variable (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : superF C = some f)
+  (gw : GoodW) (hgw : gw.s * f + gw.t * CompPoly.CPolynomial.derivative f = 1)
+  (B : OrderBasis) (mc : MaxCert) (hB : checkMax C B mc = true)
+
+include hf hgw hB in
+/-- **G-S4 (W4; ADR 0038 amendment G), with G-S1's corollary as the hypothesis `hZ`.** At a good
+prime, a place all of whose points reduce to `Ā` has a checked unramified witness passing `inDisc`,
+at any precision; rational at `(x_A, y_A)` when the place carries that point. -/
+theorem exists_placeW_disc_of (hp5 : goodRed5 p C.n f gw = true) (hgcd : Nat.gcd C.n f.natDegree = 1)
+    (xA yA : ℚ) (hA : yA ^ C.n = (CPolynomial.toPoly f).eval xA) (hx : pInt p xA = true)
+    (hy : pUnit p yA = true) (v : HeightOneSpectrum (OC C))
+    (hV : ∀ P, OverPl (p := p) C f (.inl v) P → redPt P = ptBar (p := p) xA yA)
+    (π : PQ) (hπm : (CPolynomial.toPoly π).Monic) (hπ : Irreducible (CPolynomial.toPoly π))
+    (hv : v.asIdeal.LiesOver (Ideal.span {CPolynomial.toPoly π}))
+    (hZ : ∀ m : PQ, (CPolynomial.toPoly m).Monic → Irreducible (CPolynomial.toPoly m) →
+      ∃ (c : IrrCert) (z : Option Risch.NumField.ZCert), checkIrrQZ m c z = true)
+    (N₀ : ℕ) :
+    ∃ w : PlaceW, checkPlace C B π w = true ∧ PlaceIs C w v.asIdeal ∧ w.e = 1 ∧
+      N₀ ≤ w.ys.length ∧ inDisc p xA yA w = true ∧
+      (OverPl (p := p) C f (.inl v) (some (algebraMap ℚ 𝕂 xA, algebraMap ℚ 𝕂 yA)) →
+        w.μ.natDegree = 1 ∧ ratPt w = (xA, yA)) := by
+  classical
+  -- `hgcd` is part of the signed-off statement; this proof does not use it
+  have _ := hgcd
+  have : Fact (Irreducible (CPolynomial.toPoly π)) := ⟨hπ⟩
+  have hn : 2 ≤ C.n := two_le_n_of_superF hf
+  have hp' := hp5
+  simp only [goodRed5, Bool.and_eq_true, decide_eq_true_eq, bne_iff_ne, ne_eq, beq_iff_eq] at hp'
+  obtain ⟨⟨⟨⟨⟨⟨⟨hpr, -⟩, hmod⟩, hfi⟩, -⟩, -⟩, -⟩, -⟩ := hp'
+  have hpn0 : ¬ p ∣ C.n := by
+    intro hd
+    have hle := Nat.le_of_dvd (by omega) hd
+    rcases Nat.lt_or_ge p C.n with hlt | hge
+    · rw [Nat.mod_eq_of_lt hlt] at hmod; exact hpr.one_lt.ne' hmod
+    · have : p = C.n := le_antisymm hle hge
+      rw [this, Nat.mod_self] at hmod; exact absurd hmod (by omega)
+  have hpn : ‖((C.n : ℕ) : 𝕂)‖ = 1 := by
+    rw [show ((C.n : ℕ) : 𝕂) = algebraMap ℚ_[p] 𝕂 (C.n : ℚ_[p]) by simp, norm_algebraMap_Qp]
+    have h1 := Padic.norm_int_le_one (p := p) (C.n : ℤ)
+    have h2 : ¬ ‖((C.n : ℤ) : ℚ_[p])‖ < 1 := by
+      rw [Padic.norm_intCast_lt_one_iff]; exact_mod_cast hpn0
+    push_cast at h1 h2
+    exact le_antisymm h1 (not_lt.1 h2)
+  have hxA1 : ‖ιK xA‖ ≤ 1 := norm_le_one_of_pInt _ hx
+  have hyA1 : ‖ιK yA‖ = 1 := norm_eq_one_of_pUnit _ hy
+  -- the residue map onto `ℚ[z]/(π)`, `x ↦ z`
+  obtain ⟨φ, hφs, hker, hφx⟩ := exists_resMap_pi C hf gw hgw hfi hpn xA yA hx hy v hV π hπm hπ hv
+  have hπv : algebraMap ℚ[X] (OC C) (CPolynomial.toPoly π) ∈ v.asIdeal := by
+    have h := (Ideal.liesOver_iff _ _).1 hv
+    have : CPolynomial.toPoly π ∈ Ideal.under ℚ[X] v.asIdeal := by
+      rw [← h]; exact Ideal.subset_span rfl
+    exact this
+  -- the embeddings at the roots of `π`
+  set R := rootsK (p := p) (CPolynomial.toPoly π) with hR
+  let σ : ∀ ξ : 𝕂, aeval ξ (CPolynomial.toPoly π) = 0 → Kμ π →+* 𝕂 := fun ξ hξ =>
+    AdjoinRoot.lift ιK ξ (by rw [← aeval_def]; exact hξ)
+  have hσx : ∀ ξ (hξ : aeval ξ (CPolynomial.toPoly π) = 0) (a : ℚ[X]),
+      (σ ξ hξ).comp φ (algebraMap ℚ[X] (OC C) a) = aeval ξ a := by
+    intro ξ hξ a
+    have := hom_polyQ (((σ ξ hξ).comp φ).comp (algebraMap ℚ[X] (OC C))) a
+    simp only [RingHom.comp_apply] at this ⊢
+    rw [this, hφx]
+    simp [σ, AdjoinRoot.lift_root]
+  have hσker : ∀ ξ (hξ : aeval ξ (CPolynomial.toPoly π) = 0),
+      RingHom.ker ((σ ξ hξ).comp φ) = v.asIdeal := fun ξ hξ => by
+    rw [RingHom.ker_comp_of_injective _ (σ ξ hξ).injective, hker]
+  have hσev : ∀ ξ (hξ : aeval ξ (CPolynomial.toPoly π) = 0) (a : PQ),
+      σ ξ hξ (ev π a) = aeval ξ (CPolynomial.toPoly a) := fun ξ hξ a => by
+    rw [ev_apply, AdjoinRoot.lift_mk, aeval_def]
+  have hclose := fun ξ (hξ : aeval ξ (CPolynomial.toPoly π) = 0) =>
+    close_of_hom C hf gw hgw hfi xA yA hx hy v hV _ (hσker ξ hξ) ξ (hσx ξ hξ)
+  have hRne : R.Nonempty := by
+    rw [← Finset.card_pos, hR, card_rootsK hπ]; exact hπ.natDegree_pos
+  -- `φ(y) ≠ 0`
+  have hy0 : φ (yOC C) ≠ 0 := by
+    obtain ⟨ξ0, hξ0⟩ := hRne
+    have hξ0' := (mem_rootsK hπ.ne_zero).1 hξ0
+    obtain ⟨-, -, -, h1, -⟩ := hclose ξ0 hξ0'
+    intro h0
+    rw [RingHom.comp_apply, h0, map_zero, norm_zero] at h1
+    exact zero_ne_one h1
+  -- the witness
+  obtain ⟨cπ, zπ, hcπ⟩ := hZ π hπm hπ
+  set g0 : PQ := liftK π (φ (yOC C)) with hg0
+  have hg0e : ev π g0 = φ (yOC C) := ev_liftK π _
+  have hπφ : φ (algebraMap ℚ[X] (OC C) (CPolynomial.toPoly π)) = 0 := by
+    rw [← RingHom.mem_ker, hker]; exact hπv
+  have hpX : φ (algebraMap ℚ[X] (OC C) X) = ev π pX := by
+    rw [hφx, ev_apply, pX, CPolynomial.X_toPoly, AdjoinRoot.mk_X]
+  obtain ⟨w, hw, hP, he, hN, hwμ, hwα, hwy⟩ := exists_checked_of_resMap hf gw hgw hB π cπ zπ hcπ
+    π cπ zπ hcπ φ hφs hπφ pX g0 hpX hg0e.symm (by rw [hg0e]; exact hy0) N₀
+  -- the reading over `𝕂`: `π = ∏ (X − ξ)`, every `ξ` near `x_A`
+  set Pm : 𝕂[X] := (CPolynomial.toPoly π).map ιK with hPm
+  have hPmm : Pm.Monic := hπm.map _
+  set d := (CPolynomial.toPoly π).natDegree with hd
+  have hRcard : R.card = d := card_rootsK hπ
+  have hRprop : ∀ ξ ∈ R, ‖ξ‖ ≤ 1 ∧ ‖ξ - ιK xA‖ < 1 := fun ξ h => by
+    obtain ⟨a, b, -⟩ := hclose ξ ((mem_rootsK hπ.ne_zero).1 h)
+    exact ⟨a, b⟩
+  have hPmprod : Pm = ∏ ξ ∈ R, (X - Polynomial.C ξ) := by
+    have hsep := (hπ.separable).map (f := ιK)
+    have hroots : Pm.roots.card = Pm.natDegree := (IsAlgClosed.splits Pm).natDegree_eq_card_roots.symm
+    conv_lhs => rw [← prod_multiset_X_sub_C_of_monic_of_roots_card_eq hPmm hroots]
+    rw [Finset.prod_eq_multiset_prod, hR, rootsK, Multiset.toFinset_val,
+      Multiset.dedup_eq_self.2 (nodup_roots hsep)]
+  have hPmint : Pm ∈ intSR (p := p) := hPmprod ▸ prod_X_sub_C_mem_intSR R fun ξ h => (hRprop ξ h).1
+  set U : 𝕂[X] := X - Polynomial.C (ιK xA) with hU
+  have hUm : U ∈ intSR (p := p) := Subring.sub_mem _ X_mem_intSR (C_mem_intSR hxA1)
+  have hS0 : SmallP (U ^ d - Pm) := by
+    rw [← hRcard, hPmprod]
+    exact small_pow_sub_prod _ hxA1 R fun ξ h => (hRprop ξ h).2
+  -- `x − x_A`
+  have hnilx : nilP p π (pX - pC xA) = true := by
+    have hmapx : (CPolynomial.toPoly (pX - pC xA)).map ιK = U := by
+      rw [CPolynomial.toPoly_sub, pX, CPolynomial.X_toPoly, pC, CPolynomial.C_toPoly,
+        Polynomial.map_sub, Polynomial.map_X, Polynomial.map_C]
+    obtain ⟨h1, h2⟩ := nil_of_congr d hPmint hPmm hUm hS0 (Subring.one_mem _) smallP_zero
+      (c := U) (by rw [mul_one, add_zero, sub_self]; exact dvd_zero _)
+    refine nilP_of_map π _ hπm hPmint ?_ ?_
+    · rw [hmapx]; exact h1
+    · rw [hmapx]; exact h2
+  -- `y − y_A`: the truncated branch approximates `ȳ` at every root
+  have hnily : nilP p π (g0 - pC yA) = true := by
+    obtain ⟨ξm, hξm, hmax⟩ := Finset.exists_max_image R (fun ξ => ‖ξ - ιK xA‖) hRne
+    set ρ := ‖ξm - ιK xA‖ with hρdef
+    have hρ : ρ < 1 := (hRprop ξm hξm).2
+    have hL := lagC_nonneg (p := p) R
+    obtain ⟨K, hK⟩ := exists_pow_lt_of_lt_one (show (0 : ℝ) < 1 / (lagC R + 1) by positivity) hρ
+    have hKl : ρ ^ K * lagC R < 1 := by
+      have hρK : 0 ≤ ρ ^ K := pow_nonneg (norm_nonneg _) _
+      calc ρ ^ K * lagC R ≤ ρ ^ K * (lagC R + 1) := by nlinarith
+        _ < 1 / (lagC R + 1) * (lagC R + 1) := mul_lt_mul_of_pos_right hK (by linarith)
+        _ = 1 := by field_simp
+    obtain ⟨G, H, Q, hGm, hHm, hQm, hGQ, hGH⟩ :=
+      exists_branch_approx f hfi C.n (by omega) hpn0 xA yA hx hy hA K
+    set s := (G.map ιK).comp U with hs
+    set h := (Q.map ιK).comp U with hh
+    have hhm : h ∈ intSR (p := p) := comp_mem_intSR hQm hUm
+    have hsU : s = Polynomial.C (ιK yA) + U * h := by
+      rw [hs, hh, hGQ, Polynomial.map_add, Polynomial.map_C, Polynomial.map_mul, Polynomial.map_X,
+        add_comp, C_comp, mul_comp, X_comp]
+    set gh := (CPolynomial.toPoly g0).map ιK with hgh
+    set r := (gh - s) %ₘ Pm with hr
+    have hmapy : (CPolynomial.toPoly (g0 - pC yA)).map ιK = gh - Polynomial.C (ιK yA) := by
+      rw [CPolynomial.toPoly_sub, pC, CPolynomial.C_toPoly, Polynomial.map_sub, Polynomial.map_C]
+    have hc : Pm ∣ (gh - Polynomial.C (ιK yA)) - (U * h + r) := by
+      have := modByMonic_add_div (gh - s) Pm
+      have e : (gh - Polynomial.C (ιK yA)) - (U * h + r) = Pm * ((gh - s) /ₘ Pm) := by
+        rw [hr]; linear_combination -this + hsU
+      rw [e]; exact dvd_mul_right _ _
+    have hrs : SmallP r := by
+      intro k
+      have hdeg : r.degree < R.card := by
+        rw [hRcard, hr]
+        have := degree_modByMonic_lt (gh - s) hPmm
+        rwa [degree_eq_natDegree hPmm.ne_zero, hPm, natDegree_map] at this
+      refine lt_of_le_of_lt (norm_coeff_le_of_eval R (fun ξ h => (hRprop ξ h).1) hdeg
+        (ε := ρ ^ K) ?_ k) hKl
+      intro ξ hξ
+      have hξ' := (mem_rootsK hπ.ne_zero).1 hξ
+      obtain ⟨hξ1, hξx, hηy, hη1, hηpow, -⟩ := hclose ξ hξ'
+      set η := (σ ξ hξ').comp φ (yOC C) with hη
+      set t := ξ - ιK xA with ht
+      have hPmξ : Pm.eval ξ = 0 := by rw [hPm, eval_map, ← aeval_def]; exact hξ'
+      have hgη : gh.eval ξ = η := by
+        rw [hη, RingHom.comp_apply, ← hg0e, hσev ξ hξ', hgh, eval_map, aeval_def]
+      have hsξ : s.eval ξ = (G.map ιK).eval t := by
+        rw [hs, eval_comp, hU, eval_sub, eval_X, eval_C]
+      have ht1 : ‖t‖ < 1 := hξx
+      have htρ : ‖t‖ ≤ ρ := hmax ξ hξ
+      have hGt : (G.map ιK).eval t - ιK yA = t * (Q.map ιK).eval t := by
+        rw [hGQ, Polynomial.map_add, Polynomial.map_C, Polynomial.map_mul, Polynomial.map_X, eval_add,
+          eval_C, eval_mul, eval_X]; ring
+      have hQt : ‖(Q.map ιK).eval t‖ ≤ 1 := Risch.JacK.norm_eval_le_one hQm ht1.le
+      have hHt : ‖(H.map ιK).eval t‖ ≤ 1 := Risch.JacK.norm_eval_le_one hHm ht1.le
+      have hGy : ‖(G.map ιK).eval t - ιK yA‖ < 1 := by
+        rw [hGt, norm_mul]
+        calc ‖t‖ * ‖(Q.map ιK).eval t‖ ≤ ‖t‖ * 1 := mul_le_mul_of_nonneg_left hQt (norm_nonneg _)
+          _ < 1 := by rw [mul_one]; exact ht1
+      have hclose2 : ‖η - (G.map ιK).eval t‖ < 1 := by
+        have : η - (G.map ιK).eval t = (η - ιK yA) + -((G.map ιK).eval t - ιK yA) := by ring
+        rw [this]
+        refine lt_of_le_of_lt (IsUltrametricDist.norm_add_le_max _ _) (max_lt hηy ?_)
+        rw [norm_neg]; exact hGy
+      have hkey := norm_sub_le_pow_sub C.n hpn η _ hη1 hclose2
+      have hGn : ((G.map ιK).eval t) ^ C.n = aeval ξ (CPolynomial.toPoly f) + t ^ K * (H.map ιK).eval t := by
+        have := congrArg (fun P : ℚ[X] => (P.map ιK).eval t) hGH
+        simp only [Polynomial.map_sub, Polynomial.map_pow, Polynomial.map_mul, Polynomial.map_comp,
+          Polynomial.map_add, Polynomial.map_X, Polynomial.map_C, eval_sub, eval_pow, eval_mul,
+          eval_comp, eval_add, eval_X, eval_C] at this
+        rw [ht, sub_add_cancel] at this
+        rw [aeval_def, ← eval_map]
+        linear_combination this
+      rw [eval_modByMonic_of_root hPmξ, eval_sub, hgη, hsξ]
+      refine hkey.trans ?_
+      rw [hηpow, hGn, sub_add_cancel_left, norm_neg, norm_mul, norm_pow]
+      calc ‖t‖ ^ K * ‖(H.map ιK).eval t‖ ≤ ‖t‖ ^ K * 1 :=
+            mul_le_mul_of_nonneg_left hHt (pow_nonneg (norm_nonneg _) _)
+        _ ≤ ρ ^ K := by rw [mul_one]; exact pow_le_pow_left₀ (norm_nonneg _) htρ K
+    obtain ⟨h1, h2⟩ := nil_of_congr d hPmint hPmm hUm hS0 hhm hrs hc
+    refine nilP_of_map π _ hπm hPmint ?_ ?_
+    · rw [hmapy]; exact h1
+    · rw [hmapy]; exact h2
+  refine ⟨w, hw, hker ▸ hP, he, hN, ?_, ?_⟩
+  · have hny : nred π (lget w.ys 0 - pC yA) = nred π (g0 - pC yA) :=
+      nred_eq_of_ev hπm (by rw [map_sub, map_sub, hwy])
+    simp only [inDisc, Bool.and_eq_true, beq_iff_eq]
+    rw [hwμ, hwα, nilP_congr π hny]
+    exact ⟨⟨he, hnilx⟩, hnily⟩
+  · -- `A`'s place: `π = x − x_A`, and its only point is `(x_A, y_A)`
+    intro hA'
+    have hv₀ := overPl_inl_eq C hf gw hgw v (ιK xA) (ιK yA) hA'
+    have hxv : algebraMap ℚ[X] (OC C) (X - Polynomial.C xA) ∈ v.asIdeal := by
+      rw [hv₀, mem_evIdeal, coOC_poly, evK_polyB (p := p) (by omega)]
+      simp [toKK]
+    have hdvd : CPolynomial.toPoly π ∣ X - Polynomial.C xA := by
+      have h := (Ideal.liesOver_iff _ _).1 hv
+      have : X - Polynomial.C xA ∈ Ideal.under ℚ[X] v.asIdeal := hxv
+      rw [← h, Ideal.mem_span_singleton] at this
+      exact this
+    have hπeq : CPolynomial.toPoly π = X - Polynomial.C xA :=
+      (eq_of_monic_of_dvd_of_natDegree_le hπm (monic_X_sub_C xA) hdvd (by
+        rw [natDegree_X_sub_C]; exact hπ.natDegree_pos)).symm
+    have hξA : aeval (ιK xA) (CPolynomial.toPoly π) = 0 := by
+      rw [hπeq]; simp
+    obtain ⟨-, -, -, -, -, hover⟩ := hclose (ιK xA) hξA
+    have hη := overPl_rat_eq C hf gw hgw v xA yA hA' _ hover
+    simp only [Option.some.injEq, Prod.mk.injEq, true_and] at hη
+    rw [RingHom.comp_apply, ← hg0e, ← hwy, hσev _ hξA, aeval_algebraMap_apply,
+      aeval_def, Algebra.algebraMap_self, eval₂_eq_eval_map, Polynomial.map_id] at hη
+    have hy' := (algebraMap ℚ 𝕂).injective hη
+    have hr : -(w.μ.coeff 0) / w.μ.coeff 1 = xA := by
+      rw [hwμ, CPolynomial.coeff_toPoly, CPolynomial.coeff_toPoly, hπeq]; simp
+    refine ⟨by rw [hwμ, CPolynomial.natDegree_toPoly, hπeq, natDegree_X_sub_C], ?_⟩
+    simp only [ratPt]
+    rw [hr, CPolynomial.eval_toPoly, CPolynomial.eval_toPoly, hwα, pX, CPolynomial.X_toPoly, eval_X,
+      hy']
+
+end Disc
+
 end Risch.G5
