@@ -18,13 +18,21 @@ true statements that differ from the signed-off text (S8 at another value, a bin
 change to each pinned definition body. Copies are compiled from the repo root in a fresh per-run
 directory ~/scratch/test_adr39_statements-XXXXXXXX/ (rule 8), removed when the run passes and kept
 for inspection when it fails.
+
+The copies compile in parallel, at most `--jobs N` at once (default 2; lead, 2026-11-19: run
+sequentially, about 70 compiles, the script reached 792 s of its 900 s step limit on a busy gate
+and timed out on the next). Each compile still has its own 900 s limit, every control runs, and
+failures are reported in the order the controls are listed. One compile peaks at about 4.6 GB, so
+the default adds one such compile to the trust-base step, which runs four scripts at a time.
 """
 
+import argparse
 import os
 import shutil
 import subprocess
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -561,25 +569,35 @@ def compile_copy(work, name, text):
 
 
 def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--jobs", type=int, default=2, help="compiles at once (default 2)")
+    jobs = ap.parse_args().jobs
+    if jobs < 1:
+        ap.error("--jobs must be at least 1")
     SCRATCH.mkdir(parents=True, exist_ok=True)
     work = Path(tempfile.mkdtemp(prefix="test_adr39_statements-", dir=SCRATCH))
     src = SRC.read_text(encoding="utf-8")
-    fails = []
+    # every control as (kind, name, text, why); a pattern that does not occur once is a failure
+    # found before any compile
+    fails, todo = [], []
     for name, old, new in HONEST:
-        text = src if old is None else src.replace(old, new)
         if old is not None and src.count(old) != 1:
-            fails.append(f"{name}: pattern occurs {src.count(old)} times")
+            fails.append((len(todo), f"{name}: pattern occurs {src.count(old)} times"))
             continue
-        rc, out = compile_copy(work, name, text)
-        if rc != 0 or "error" in out:
-            fails.append(f"{name}: expected to compile, got rc={rc}: {out[:300]}")
+        todo.append(("honest", name, src if old is None else src.replace(old, new), None))
     for name, old, new, why in PERTURB:
         if src.count(old) != 1:
-            fails.append(f"{name}: pattern occurs {src.count(old)} times (the file changed?)")
+            fails.append((len(todo), f"{name}: pattern occurs {src.count(old)} times (the file changed?)"))
             continue
-        rc, out = compile_copy(work, name, src.replace(old, new))
-        if rc == 0 and "error" not in out:
-            fails.append(f"{name}: perturbed copy compiled ({why})")
+        todo.append(("perturb", name, src.replace(old, new), why))
+    with ThreadPoolExecutor(max_workers=jobs) as ex:
+        results = list(ex.map(lambda c: compile_copy(work, c[1], c[2]), todo))
+    for i, ((kind, name, _, why), (rc, out)) in enumerate(zip(todo, results)):
+        if kind == "honest" and (rc != 0 or "error" in out):
+            fails.append((i, f"{name}: expected to compile, got rc={rc}: {out[:300]}"))
+        elif kind == "perturb" and rc == 0 and "error" not in out:
+            fails.append((i, f"{name}: perturbed copy compiled ({why})"))
+    fails = [f for _, f in sorted(fails, key=lambda x: x[0])]
     if fails:
         print("Adr39Statements negative control FAILED:")
         print("\n".join("  " + f for f in fails))
@@ -587,7 +605,7 @@ def main():
         return 1
     shutil.rmtree(work, ignore_errors=True)
     print(f"Adr39Statements negative control passed ({len(HONEST)} positive, {len(PERTURB)} "
-          f"negative controls)")
+          f"negative controls; {len(todo)} compiles, {jobs} at a time)")
     return 0
 
 
