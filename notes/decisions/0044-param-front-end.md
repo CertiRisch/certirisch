@@ -88,6 +88,16 @@ and the tan pullback over ℚ(c) for the ~9,800 parametric trig entries). Full c
      representation; not estimated);
    - leave the many-parameter entries to a follow-up.
 
+## The lead's decisions (2026-11-20, on draft v1 `bcfe2cce`; the review is starting)
+
+1. **In place (P-C0): signed off**, recorded as an amendment to ADR 0018: an unused `ConstCoords`
+   binder dropped from four statements; strictly stronger; bodies unchanged (ADR 0018,
+   "Amendment (ADR 0044 P-C0)").
+2. **Specialization is stated as a non-claim**, with the `log(x + c)/x` example (§ "The meaning, and
+   specialization", as drafted).
+3. **This ADR's reach is the measured 74 entries.** The flat multivariate field for `ℚ(c…)` is the
+   next ADR after this one, before S2b.
+
 ## Context
 
 - **ADR 0039 (S2)** built `rischK₀ P check` over any `ConstSpan` field (D1), with `QT k` (D4) as
