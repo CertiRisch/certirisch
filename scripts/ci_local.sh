@@ -40,6 +40,14 @@
 #                  to main), or when this is `always` (before every release tag). Otherwise its row
 #                  says `skipped (no relevant change; ...)` with the paths checked. A record with no
 #                  routecheck row, or one that disagrees with the decision, is an ERROR.
+#   CI_LOCAL_MUTATE_SELFTEST  `auto` (default) or `always`. The mutation harness self-test
+#                  (scripts/test_mutate_common.py; lead, 2026-11-19) runs its full scope when the
+#                  commit changes, against its first parent, a path under MUTATE_SELFTEST_PATHS, or
+#                  when this is `always` (before every release tag); otherwise its fast scope (all
+#                  but the slow timeout cases t1-t9 and s3). The scope reaches ci.yml's step as
+#                  RISCH_MUTATE_SELFTEST_SCOPE (unset on GitHub: full). The step's log must name the
+#                  decided scope on its first line, and a full scope's log must show case t1 passing
+#                  (a fast one must show no t1 line); otherwise the record is an ERROR.
 #   (Host phase, lead 2026-11-11: before the container, the self-tests that need git history,
 #    HOST_TESTS, run in a --shared clone of the commit; a failure skips the container.)
 #   CI_LOCAL_RECORD_DIR  where records go (default notes/ci-runs of this checkout; the self-test
@@ -104,6 +112,28 @@ case "${CI_LOCAL_ROUTECHECK:-auto}" in
       rc_decision=run; rc_why="no parent commit to compare with"
     fi ;;
   *) die "CI_LOCAL_ROUTECHECK must be auto or always, not ${CI_LOCAL_ROUTECHECK}" ;;
+esac
+# the mutation harness self-test's scope: full or fast, decided here in the same way
+MUTATE_SELFTEST_PATHS="scripts/mutate_common.py scripts/test_mutate_common.py scripts/proclimit.py"
+MUTATE_SELFTEST_STEP="Mutation harness self-test (scripts/mutate_common.py)"
+case "${CI_LOCAL_MUTATE_SELFTEST:-auto}" in
+  always) ms_scope=full; ms_why="CI_LOCAL_MUTATE_SELFTEST=always (release tag)" ;;
+  auto)
+    if parent=$(git -C "$REPO" rev-parse --verify --quiet "$SHA^1"); then
+      # shellcheck disable=SC2086  # the paths are words
+      changed=$(git -C "$REPO" diff --name-only "$parent" "$SHA" -- $MUTATE_SELFTEST_PATHS) \
+        || die "cannot diff $SHA against its first parent"
+      if [ -n "$changed" ]; then
+        ms_scope=full
+        ms_why="changed since first parent ${parent:0:12}: $(echo "$changed" | wc -l) file(s) of $MUTATE_SELFTEST_PATHS, e.g. $(echo "$changed" | head -1)"
+      else
+        ms_scope=fast
+        ms_why="no harness change; paths checked against first parent ${parent:0:12}: $MUTATE_SELFTEST_PATHS"
+      fi
+    else
+      ms_scope=full; ms_why="no parent commit to compare with"
+    fi ;;
+  *) die "CI_LOCAL_MUTATE_SELFTEST must be auto or always, not ${CI_LOCAL_MUTATE_SELFTEST}" ;;
 esac
 STAMP=$(date -u +%Y%m%dT%H%M%SZ)
 RUN="$BASE/runs/${SHA:0:12}-$STAMP"
@@ -194,6 +224,7 @@ MON=$!
 (cd "$RUN" && timeout --kill-after=120 "$GATE_SECS" podman run --rm --name "$NAME" \
   --memory "$MEM" --memory-swap "$MEM" --cpus "$CPUS" \
   -e CI_LOCAL_ROUTECHECK_DECISION="$rc_decision" -e CI_LOCAL_ROUTECHECK_WHY="$rc_why" \
+  -e RISCH_MUTATE_SELFTEST_SCOPE="$ms_scope" -e RISCH_MUTATE_SELFTEST_WHY="$ms_why" \
   "${mounts[@]}" -w /work "$IMAGE" python3 /run_steps.py /out) >>"$LOG" 2>&1
 rc=$?
 if [ "$rc" -eq 124 ] || [ $(( $(date +%s) - t0 )) -ge "$GATE_SECS" ]; then
@@ -227,6 +258,24 @@ if [ "$(printf '%s' "$rc_rows" | grep -c '')" -eq 1 ]; then
     run:passed|"skip:skipped (no relevant change; "*) rc_ok=yes ;;
   esac
 fi
+# the mutation harness self-test ran the decided scope (lead, 2026-11-19): when its step passed, its
+# log names that scope, and shows t1 passing (full) or no t1 line at all (fast). No such step (the
+# self-test's stub workflows): nothing to check, and the record says so.
+ms_n=$(awk -F'\t' -v s="$MUTATE_SELFTEST_STEP" 'NR > 1 && $2 == s && $3 == "passed" { print $1 }' \
+  "$OUT/steps.tsv" 2>/dev/null)
+ms_ok=yes; ms_seen="no step named '$MUTATE_SELFTEST_STEP' passed"
+if [ -n "$ms_n" ]; then
+  ms_log="$OUT/steps/$(printf '%02d' "$ms_n").log"
+  ms_line=$(grep -m1 '^test_mutate_common: scope ' "$ms_log" 2>/dev/null)
+  ms_t1=$(grep -cE '^(ok   |FAIL )t1[: ]' "$ms_log" 2>/dev/null)
+  ms_t1ok=$(grep -cE '^ok   t1: ' "$ms_log" 2>/dev/null)
+  ms_seen="step log: '${ms_line:-no scope line}', $ms_t1ok t1 line(s) passing"
+  case "$ms_scope:$ms_line" in
+    "full:test_mutate_common: scope full"|"full:test_mutate_common: scope full;"*) [ "$ms_t1ok" -ge 1 ] || ms_ok=no ;;
+    "fast:test_mutate_common: scope fast "*|"fast:test_mutate_common: scope fast;"*) [ "$ms_t1" -eq 0 ] || ms_ok=no ;;
+    *) ms_ok=no ;;
+  esac
+fi
 if [ "$host_rows" -ne "$(echo $HOST_TESTS | wc -w)" ]; then
   echo "ci_local: $host_rows host self-test rows, expected $(echo $HOST_TESTS | wc -w)" >&2
   result="ERROR (host self-tests: $host_rows rows, expected $(echo $HOST_TESTS | wc -w))"
@@ -237,6 +286,10 @@ elif [ "$host_bad" -ne 0 ]; then
 elif [ "$rc" -eq 0 ] && [ -s "$OUT/steps.tsv" ] && [ "$notpassed" -eq 0 ] && [ "$rc_ok" = no ]; then
   echo "ci_local: no routecheck row agreeing with the decision ($rc_decision): '$rc_rows'" >&2
   result="ERROR (no routecheck row agreeing with the decision '$rc_decision')"
+  rc=2
+elif [ "$rc" -eq 0 ] && [ -s "$OUT/steps.tsv" ] && [ "$notpassed" -eq 0 ] && [ "$ms_ok" = no ]; then
+  echo "ci_local: the mutation harness self-test did not run the decided scope ($ms_scope): $ms_seen" >&2
+  result="ERROR (the mutation harness self-test did not run the decided scope '$ms_scope')"
   rc=2
 elif [ "$rc" -eq 0 ] && [ -s "$OUT/steps.tsv" ] && [ "$notpassed" -eq 0 ]; then result="passed"
 elif [ "$rc" -eq 1 ] && [ -s "$OUT/steps.tsv" ]; then result="FAILED"
@@ -277,6 +330,7 @@ rec="${CI_LOCAL_RECORD_DIR:-$REPO/notes/ci-runs}/$SHA.md"
     echo "- Container: $MEM memory (no swap), $CPUS CPUs; download caches: $([ "$WARM" = 1 ] && echo "kept ($BASE/cache)" || echo "none (cold)"); out of memory: $oom"
     echo "- Busy: $busy"
     echo "- routecheck: $([ "$rc_decision" = run ] && echo "runs" || echo "skipped (no relevant change)") ($rc_why)"
+    echo "- mutation harness self-test: scope $ms_scope ($ms_why); $ms_seen"
     echo "- Full log: \`$LOG\`; step logs \`$OUT/steps/\`; host samples \`$OUT/host.tsv\`"
     echo
     # Lane, Start, End (lead, 2026-11-11): the stage or lane of scripts/ci_local/run_steps.py, and
