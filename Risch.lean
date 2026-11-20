@@ -729,6 +729,7 @@ import Risch.GC.Places.SepRead
 import Risch.G5.EOne
 import Risch.GC.Places.PlaceInv
 import Risch.G5.WFibre
+import Risch.G5.WFibre2
 import Risch.NonVac.Algebraic
 import Risch.NonVac.Defs
 import Risch.NonVac.Ev
