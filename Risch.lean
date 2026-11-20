@@ -736,6 +736,7 @@ import Risch.G5.WFibre2
 import Risch.G5.WAssembly
 import Risch.G5.PlaceWit
 import Risch.G5.PlaceWitDisc
+import Risch.G5.WFinal
 import Risch.NonVac.Algebraic
 import Risch.NonVac.Defs
 import Risch.NonVac.Ev
