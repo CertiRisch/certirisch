@@ -73,6 +73,8 @@ def main():
     a = ap.parse_args()
     # the routed check's run/skip is decided by ci_local.sh on the host; trace it as if it ran
     os.environ.setdefault("CI_LOCAL_ROUTECHECK_DECISION", "run")
+    # likewise the Lean lanes (lead, 2026-11-20): trace them as if they ran
+    os.environ.setdefault("CI_LOCAL_LEAN_DECISION", "run")
     steps = run_steps.plan(yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text()))
     if a.only_inject:
         steps = [("injected", a.only_inject)]

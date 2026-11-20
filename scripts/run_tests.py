@@ -71,7 +71,6 @@ TIMED = {
                                              # since 2026-11-16 (8.4 s max over 21 gates)
     "Test/HermiteGcdU.lean": 120,              # v0.5 review M-1: ~5 s with gcdU, > 300 s scaled
     "Test/FastResultant.lean": 120,            # P10c status 13: ~30 s; Euclidean ~40 min on case 21
-    "Test/LogPartFast.lean": 400,             # P11.13 item 4: ~105 s; dynGcd alone > 30 min on case 21
     "Test/Kernel/ExitExamples.lean": 600,    # Phase 3 exit: risch in the kernel (~85 s, 13 GB peak;
                                              # with ADR 0037 A1's NV1 instantiation 71.0 s, 11.6 GB
                                              # peak under the gate lock, 2026-11-17; with ADR 0040's
@@ -89,12 +88,6 @@ TIMED = {
     "Test/Kernel/Adr42Atan.lean": 300,      # ADR 0042 D4: path_atan, integrateExpr (1/(x²+1)) in the
                                              # kernel (64.0 s, 7.7 GB alone, 2026-11-19; sequential
                                              # for its memory)
-    "Test/RouteRunSlow.lean": 300,           # ADR 0014 R2: route sub's irregular tower (105 s, 3.4 GB
-                                             # peak, 2026-11-10; lead's sign-off 2026-11-10)
-    "Test/M2ISplit364.lean": 420,            # ADR 0018 F8: alone 185.5 s, 3.29 GB; timed out at 300 s
-    "Test/M2ISplit368.lean": 450,            # in the parallel phase under load (lead, 2026-11-13); raised
-                                             # 2026-11-16 to ~2x the max over 21 gates (204.5, 212.2 s):
-                                             # notes/research/timed-limits-2026-11-16.md
 }
 
 # Budget-only files: file -> time limit in seconds, enforced in the parallel phase. The split
@@ -125,6 +118,17 @@ BUDGET = {
     # lead, 2026-11-19: over the default 300 s on a busy gate (record 4f45792f; 198-289 s in the
     # five passing gates before it); 117 s alone (4.6 GB), so about 2x its worst passing time
     "Test/Adr35Checks.lean": 600,            # ADR 0035's Appendix B (GI5a): tests and controls
+    # Moved from TIMED with their limits (lead, 2026-11-20: shorter gates): slow, not timing-
+    # sensitive; they were sequential only because they timed out in the parallel phase under load.
+    # Budget files start first, longest limit first, so they add no tail to the parallel phase.
+    # Over the 20 gates to 87f0b3a, the timed phase spent ~500 s of its ~660 s on the first three.
+    "Test/M2ISplit368.lean": 450,            # ADR 0018 F8: alone 185.5-212.2 s, 3.29 GB; raised
+                                             # 2026-11-16 to ~2x the max over 21 gates:
+                                             # notes/research/timed-limits-2026-11-16.md
+    "Test/M2ISplit364.lean": 420,            # ADR 0018 F8: alone 185.5 s, 3.29 GB (as above)
+    "Test/LogPartFast.lean": 400,            # P11.13 item 4: ~105 s; dynGcd alone > 30 min on case 21
+    "Test/RouteRunSlow.lean": 300,           # ADR 0014 R2: route sub's irregular tower (105 s, 3.4 GB
+                                             # peak, 2026-11-10; lead's sign-off 2026-11-10)
 }
 assert not set(TIMED) & set(BUDGET)
 
