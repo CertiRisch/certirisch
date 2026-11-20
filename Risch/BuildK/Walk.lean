@@ -21,7 +21,7 @@ open Risch Risch.Run Risch.Exp Risch.P11b
 open Risch.Build (ExpLog zcomb zprod)
 open scoped Differential
 
-variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [ConstCoords K]
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
 
 namespace ExprK
 

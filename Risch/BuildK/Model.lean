@@ -31,7 +31,7 @@ open Risch.Build (ExpLog zcomb zprod ofFamilies zcomb_injective_of zprod_injecti
   deriv_zprod ofFamilies_mem_A ofFamilies_mem_P ofFamilies_E ofFamilies_Lg zprod_ne_zero)
 open scoped Differential
 
-variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [ConstCoords K]
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
 
 /-! ## `θ`, `ρ` and `w` over `K` -/
 
@@ -240,14 +240,14 @@ theorem LocalInv.eval {e : (ExprK K)} {s : (St K)} (hT : IsRegularTowerK s.T) (h
 /-! ## What `repOfK` checked, and K14 -/
 
 /-- `regularB` decides regularity over `K` (K7). -/
-theorem regularB_iffK {n : ℕ} (T : TowerK K n) : regularB T = true ↔ IsRegularTowerK T := by
+theorem regularB_iffK [ConstCoords K] {n : ℕ} (T : TowerK K n) : regularB T = true ↔ IsRegularTowerK T := by
   rw [← checkTowerK_regular_iff]
   unfold regularB
   split <;> simp_all
 
 set_option linter.unusedSimpArgs false in
 /-- What `repOfK` checked. -/
-theorem repOfK_ok {e : ExprK K} {c : RepCertK} {o : RepOutK K} (h : repOfK e c = .ok o) :
+theorem repOfK_ok [ConstCoords K] {e : ExprK K} {c : RepCertK} {o : RepOutK K} (h : repOfK e c = .ok o) :
     ∃ s : St K, walk e.subterms c.visit = .ok s ∧ s.val.length = e.subterms.length ∧
       IsRegularTowerK s.T ∧ ∃ v, s.get (e.subterms.length - 1) = some v ∧
       o = ⟨s.n, s.T, s.val, v⟩ := by
@@ -272,7 +272,7 @@ theorem repOfK_ok {e : ExprK K} {c : RepCertK} {o : RepOutK K} (h : repOfK e c =
 /-- **K14 (ADR 0018, signed off 2026-11-11).** Non-vacuity: for every checked certificate, the
 tower model on the computed tower's own field (`towerExpLogK`: `A = ℤ-span θ`, `P = {∏ ρᵏ}`),
 with the constants read by `σ = LvlK.cst`, makes `e` defined, with the computed value. -/
-theorem towerModelK (e : ExprK K) (c : RepCertK) (o : RepOutK K) (h : repOfK e c = .ok o) :
+theorem towerModelK [ConstCoords K] (e : ExprK K) (c : RepCertK) (o : RepOutK K) (h : repOfK e c = .ok o) :
     letI : Differential (LvlK K o.n) := ⟨o.T.D⟩
     ∃ S : ExpLog (LvlK K o.n), e.Defined (LvlK.cst o.n) S (LvlK.x o.n) ∧
       e.eval (LvlK.cst o.n) S (LvlK.x o.n) = o.top := by
