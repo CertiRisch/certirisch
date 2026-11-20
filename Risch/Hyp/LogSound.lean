@@ -1,4 +1,5 @@
 import Risch.Hyp.LogCert
+import Risch.Hyp.EvenPartB
 
 /-!
 # ADR 0013 S2: the run's statements G3–G8, G10
@@ -108,11 +109,11 @@ theorem checkRem_sound {inp : HypInput} {c : HypLogCert} {c₂ : HypCert} {lam :
   have := hasElementaryIntegralAnyConstants_sub_deriv R (R.ev c₂.h * R.y) hrem'
   rwa [h2, add_sub_cancel_left] at this
 
-/-- **G3 (soundness).** Every answer of `rischHypB` holds in every realization, for every pair of
-producers. -/
-theorem rischHypB_sound (prodA : HypInput → Option HypCert)
+/-- G3 under F5's body as signed off before ADR 0011 amendment A (`HoldsOdd`): the proof of G3,
+which S-E3 (`holds_iff_holdsOdd`) turns into G3 itself. -/
+theorem rischHypB_soundOdd (prodA : HypInput → Option HypCert)
     (prodL : HypInput → Option HypLogCert) (inp : HypInput) (R : HypRealization inp C L) :
-    (rischHypB prodA prodL inp).Holds R := by
+    (rischHypB prodA prodL inp).HoldsOdd R := by
   unfold rischHypB
   split
   · split
@@ -133,7 +134,14 @@ theorem rischHypB_sound (prodA : HypInput → Option HypCert)
             · trivial
         · trivial
       · trivial
-  · exact rischHyp_sound prodA inp R
+  · exact rischHyp_soundOdd prodA inp R
+
+/-- **G3 (soundness)** (its meaning F5 amended by ADR 0011 amendment A, 2026-11-20). Every answer
+of `rischHypB` holds in every realization, for every pair of producers. -/
+theorem rischHypB_sound (prodA : HypInput → Option HypCert)
+    (prodL : HypInput → Option HypLogCert) (inp : HypInput) (R : HypRealization inp C L) :
+    (rischHypB prodA prodL inp).Holds R :=
+  (EvenPart.HypBResult.holds_iff_holdsOdd R _).2 (rischHypB_soundOdd prodA prodL inp R)
 
 /-- **G10 (the corollary).** An `integralLog` answer gives an elementary integral of the source. -/
 theorem rischHypB_integralLog_elementary (prodA : HypInput → Option HypCert)

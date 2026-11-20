@@ -883,6 +883,20 @@ tests and mutants are under `flock ~/scratch/ci-local/lock timeout 900`.
 - **From v1 (unchanged):** Kolchin (`pdftotext -layout`; PDF pp. 421–422 viewed as images); the
   corpus prototype (`trig_corpus.py`, exit 0; 21 verified, 16 / 3 / 2).
 
+## Amendment (ADR 0044 P-C0; signed off by the lead, 2026-11-20)
+
+An unused `[ConstCoords K]` binder is dropped from four of this ADR's statements: K9
+`exists_baseK`, K10 `extend_stepK`, and the walk lemmas they rest on, in
+`Risch/BuildK/{Walk,Model,Embed,Rep}.lean` (the section `variable` lines). The four lemmas about
+`repOfK` itself keep it explicitly: `regularB_iffK`, `repOfK_ok`, K14 `towerModelK` and K11
+`repOfK_sound`.
+- **Strictly stronger:** each changed statement loses a hypothesis it never used.
+- **Proof bodies unchanged.**
+- `Test/M2ISignedOff.lean` compiles unchanged.
+- **Why:** ADR 0044's checker over `ConstSpan` fields (`QT k`, which has no `ConstCoords`) reuses
+  the walk's soundness instead of copying it (about 1,200 lines). Commit `ee6d52bc` on branch
+  `adr44-param-front`; it lands with ADR 0044's build.
+
 ## Appendix A: the Lean draft (`~/scratch/adr18/lean/M2I/{T,E,R}.lean`, verbatim; CK in Appendix C)
 
 ### `T.lean`
