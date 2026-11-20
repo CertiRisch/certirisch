@@ -1,9 +1,14 @@
 {
- "draft": "/home/claude/scratch/adr28/Draft.lean",
+ "draft": [
+  "../../Risch/NLM/Defs.lean",
+  "../../Risch/NLM/Basic.lean",
+  "../../Risch/NLM/Special.lean",
+  "../../Risch/NLM/Reduced.lean",
+  "../../Risch/NLM/Side.lean",
+  "../../Risch/NLM/Realize.lean"
+ ],
  "tests": [
-  "/home/claude/scratch/adr28/CorpusBody.lean",
-  "/home/claude/scratch/adr28/TestsBody.lean",
-  "/home/claude/scratch/adr28/Ctrl.lean"
+  "../../Test/NLMChecks.lean"
  ],
  "helpers": [
   "chain_integral",
@@ -117,8 +122,8 @@
   },
   {
    "name": "M17 substTheta: t^n for t^(−n)",
-   "old": "((Lvl.t 0 : Lvl 1) ^ (-(n : ℤ)) - Lvl.up b)",
-   "new": "((Lvl.t 0 : Lvl 1) ^ (n : ℤ) - Lvl.up b)"
+   "old": "let θt : Lvl 1 := ((Lvl.t 0 : Lvl 1) ^ (-(n : ℤ)) - Lvl.up b)",
+   "new": "let θt : Lvl 1 := ((Lvl.t 0 : Lvl 1) ^ (n : ℤ) - Lvl.up b)"
   },
   {
    "name": "M18 front end: A^γ as t^(+nγ)",

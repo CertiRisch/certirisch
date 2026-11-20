@@ -1,4 +1,5 @@
-import Risch
+import Risch.NLM.Basic
+import Risch.NLM.Realize
 
 /-!
 # ADR 0028, Appendix B (signed off as draft v3): the tests of the G0X run
