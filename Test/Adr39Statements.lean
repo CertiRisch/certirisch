@@ -1,4 +1,10 @@
-import Risch
+import Risch.BuildK.Check
+import Risch.Const.CheckSpanK
+import Risch.Const.F5K
+import Risch.G0.Sub.Defs
+import Risch.NumField.Complete
+import Risch.NumField.Embed
+import Risch.NumField.PlaceCheck
 
 /-!
 # ADR 0039's signed-off statements at M0 and M1, machine-checked against the repository

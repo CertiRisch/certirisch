@@ -1,4 +1,7 @@
-import Risch
+import Risch.QLog.Headline
+import Risch.Exp.Driver
+import Risch.P11b.Switch
+import Risch.Rational.LogDeriv
 
 /-!
 # The semantic control for ℚ-log form (ADR 0007, Conjecture K1; K3), in the kernel

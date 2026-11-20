@@ -1,4 +1,4 @@
-import Risch
+import Risch.G0K.Exists
 
 /-!
 # ADR 0012: R1, K0, K1, K1′, K2, K3 against their signed-off texts

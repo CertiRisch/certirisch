@@ -1,4 +1,4 @@
-import Risch
+import Risch.NLM.SoundNE
 
 /-!
 # ADR 0028's signed-off statements, machine-checked against the repository

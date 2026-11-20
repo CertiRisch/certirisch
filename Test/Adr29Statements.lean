@@ -1,4 +1,5 @@
-import Risch
+import Risch.GC.Div.G4c
+import Risch.GC.Places.PlaceInv
 
 /-!
 # ADR 0029's signed-off statements, machine-checked against the repository

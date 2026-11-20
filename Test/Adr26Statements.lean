@@ -1,4 +1,7 @@
-import Risch
+import Risch.Const.Biquadratic
+import Risch.Const.F5K
+import Risch.Const.Model
+import Risch.Const.StageNoK
 
 /-!
 # ADR 0026's signed-off statements, machine-checked against the repository
