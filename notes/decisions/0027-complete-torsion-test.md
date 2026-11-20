@@ -2059,3 +2059,82 @@ end Review
 
 end Risch.JacK.Tests
 ```
+
+## Mutation spec re-targeted at the library (2026-11-19)
+
+CLAUDE.md checklist item 8 and `scripts/mutate_common.py` rules 10–12: `0027-mutants.json` now
+names the merged code instead of the scratch draft (`~/scratch/adr27/Draft.lean`, whose `import
+Risch` redeclared it).
+
+- **Draft:** 62 modules of `Risch/JacK/`, in dependency order. They are `Risch/JacK/Defs.lean`,
+  where every mutant's pattern is, plus each module that is downstream of Defs and imported, directly
+  or transitively, by `Risch.JacK.KcheckPattern` or `Risch.JacK.DivFactsT9`. Those two modules
+  declare the statements that M8, M9 and M23 are `required` by (`kcheck_pattern`, `divisor_factsK`).
+  Rule 7 needs those statements declared in the draft: with Defs alone as the draft, the spec is a
+  rule-7 spec error (exit 2 before any compile).
+- **Tests:** `Test/JacK.lean` (Appendix B against the library), with its `import Risch` narrowed
+  to `import Risch.JacK.Defs`; the 62 modules are draft files, so a test may not import them
+  (rule 10's chain check).
+  - **Equivalence check:** before and after, the same messages and the same 75 constants with the
+    same hashes. Peak memory went from 4477 MB to 3620 MB.
+  - **Negative control:** the same check with the test's `Fact (Nat.Prime 19)` instance changed
+    to 17 reports the two versions not equivalent.
+- **Per-file sections (rule 10, merged d484b960):** this spec found the bug they fix. Before the
+  fix the concatenated BASE had 101 errors, because a top-level `open` in one module leaked into
+  the modules after it. Each draft file's body now sits in its own `section … end`, and the scopes
+  the file leaves open are closed first.
+- **Rule 12** sorries 398 library proofs in the executable phase. It keeps 9 equation-style proofs
+  and lists them.
+- **Result:** this run used main's harness after d484b960, at nice 19, in 28 min. It matches the
+  table recorded at sign-off (v2, 43 mutants) mutant for mutant: 31 caught, 9 equivalent, 3
+  required, exit 0, with no unexplained survivors, timeouts, or stale or orphan listings.
+
+```
+$ python3 scripts/mutate_common.py notes/decisions/0027-mutants.json --strict-listings
+proofs sorried (rule 12): 398; kept: ['mapM_some_mem (equations)', 'mapM_some_getD (equations)', 'mapM_some_length (equations)', 'foldl_min_le (equations)', 'foldl_min_mem (equations)', 'foldl_max_ge (equations)', 'foldl_max_mem (equations)', 'foldl_mul_eq (equations)', 'list_prod_range_getD (equations)']
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (27.8 s)
+M1 validRed: deg f odd: 1 #guard failures, 0 other errors -> caught
+M2 validRed: u monic: 1 #guard failures, 0 other errors -> caught
+M3 validRed: deg u <= g (H-1): 3 #guard failures, 0 other errors -> caught
+M4 validRed: deg v < deg u: 1 #guard failures, 0 other errors -> caught
+M5 validRed: u | f - v^2: 1 #guard failures, 0 other errors -> caught
+M6 kcheck: deg u >= 1: 0 #guard failures, 0 other errors -> survives (equivalent: X.u = 1 makes every polynomial % 1 = 0 ≠ 1, so the Bézout conjunct (kept) refuses X = 0)
+M7 kcheck: g < p: 2 #guard failures, 0 other errors -> caught
+M8 kcheck: P p-integral: 0 #guard failures, 0 other errors -> survives (required by kcheck_pattern, divisor_factsK: P p-integral: in a finite disc y = v(α) must reduce to ±ȳ_c (T7; with a non-integral P, v(α) ≢ ±y_c is possible inside a disc), and T8's GoodRed in T9's proof)
+M9 kcheck: lc(P) a unit: 0 #guard failures, 0 other errors -> survives (required by divisor_factsK: lc(P) a unit: T8's GoodRed (good reduction) in T9's proof. Not needed by T7 (review M-1: with p ∣ lc the ∞-roots still satisfy |v(α)| ≤ |α|^{g+½}))
+M10 kcheck: P-bar squarefree: 1 #guard failures, 0 other errors -> caught
+M11 kcheck: multiplicities >= 1: 1 #guard failures, 0 other errors -> caught
+M12 kcheck: centres distinct mod p: 1 #guard failures, 0 other errors -> caught
+M13 kcheck: product of centres = u_fin-bar: 1 #guard failures, 0 other errors -> caught
+M14 kcheck: d_fin = sum of multiplicities: 0 #guard failures, 0 other errors -> survives (equivalent: ū_fin = monicize(red) has degree exactly d_fin (its coefficient at d_fin has valuation v_min, a unit after scaling), and the product conjunct (kept) makes Σ nᵢ = deg ū_fin)
+M15 kcheck: Weierstrass multiplicities even: 2 #guard failures, 0 other errors -> caught
+M16 kcheck: Bezout witness q: 2 #guard failures, 0 other errors -> caught
+M17 kcheck: branch balance (trace): 9 #guard failures, 0 other errors -> caught
+M18 kcheck: trace check at W centres too: 0 #guard failures, 0 other errors -> survives (equivalent: harmless for soundness, not equivalent (review M-1): the mutant is stricter, adding the trace check at Weierstrass centres, where T̄ᵢ = 0 for every honest X (Prop. 5.1(d), ȳ = 0); at low precision that trace may be unreadable, so the mutant can refuse honest inputs the original accepts. No test distinguishes them at the producer's precision)
+M19 kcheck: exact-zero shortcut removed: 0 #guard failures, 0 other errors -> survives (equivalent: T = 0 gives redEmb e 0 = some 0 (embQ 0 = 0 is p-integral, im = 0), so the shortcut changes nothing)
+M20 kcheck: M one smaller: 12 #guard failures, 0 other errors -> caught
+M21 redEmb: p-integral image: 0 #guard failures, 0 other errors -> survives (equivalent: equivalent within T7's hypothesis (review M-1): for an agreeing e, Prop. 5.1(d) makes T p-integral whenever the other checks pass, and finPart's reductions are of p^{−v_min}·uⱼ, integral by the choice of v_min. A kcheck call with a non-agreeing e (large k, v(T.im) < 0) distinguishes the mutant; harmless for soundness, since T7 assumes agreement)
+M22 redEmb: precision: 1 #guard failures, 0 other errors -> caught
+M23 resolved: precision: 0 #guard failures, 0 other errors -> survives (required by kcheck_pattern: EmbAgrees: v_𝔭(z) is read through embQ only when the error |b|·p^{−k} is below |embQ e z|. Reachability (review M-1): a misread changes finPart only through a coefficient above the misread j0 whose true valuation is ≤ v_min < 0, since every other misread is caught by redEmb's precision; a bounded search (j·D for iIrr's D, j < 40, p ∈ {3, 5, 7}, k = 0) found no input where the original and the mutant differ)
+M24 finPart: d_fin the smallest minimizer: 19 #guard failures, 0 other errors -> caught
+M25 pembOK: p prime: 0 #guard failures, 0 other errors -> survives (equivalent: checkKPrime dispatches on `if hp : Nat.Prime c.e.p` first (else false), so pembOK's primality conjunct is never decisive (ADR 0023's M30/M34 pattern))
+M26 pembOK: p odd: 0 #guard failures, 0 other errors -> survives (equivalent: kcheck requires g < p with g = (deg P − 1)/2 ≥ 2 (checkRes: deg P odd and ≥ 5), so p ≥ 3)
+M27 pembOK: k >= 1: 1 #guard failures, 0 other errors -> caught
+M28 pembOK: d p-integral: 0 #guard failures, 0 other errors -> survives (equivalent: checkRes's canonRes makes d an integer, so pInt p d always holds (ADR 0023's M3))
+M29 pembOK: p does not divide d: 1 #guard failures, 0 other errors -> caught
+M30 pembOK: sk = s mod p: 2 #guard failures, 0 other errors -> caught
+M31 pembOK: p^k | sk^2 - d: 1 #guard failures, 0 other errors -> caught
+M32 pembOK: rational data skip the split test: 2 #guard failures, 0 other errors -> caught
+M33 checkKPrime: m >= 1: 0 #guard failures, 0 other errors -> survives (equivalent: m = 0 gives XK = MP.zero, which kcheck's Bézout conjunct refuses (as M6))
+M34 checkKPrime: no pembOK: 5 #guard failures, 0 other errors -> caught
+M35 checkK: checkRes: 1 #guard failures, 1 other errors -> caught
+M37 checkKTor: checkRes: 1 #guard failures, 0 other errors -> caught
+M38 checkKTor: m >= 1: 1 #guard failures, 0 other errors -> caught
+M39 checkKTor: X = 0: 5 #guard failures, 0 other errors -> caught
+M40 rischK: no torsion branch: 1 #guard failures, 0 other errors -> caught
+M41 rischK: no scope test: 1 #guard failures, 0 other errors -> caught
+M42 rischK: kernel test on every jac refusal: 5 #guard failures, 0 other errors -> caught
+M43 stepK: torsion branch skipped: 1 #guard failures, 0 other errors -> caught
+M44 searchK: primes in decreasing order: 2 #guard failures, 0 other errors -> caught
+summary: 31 caught, 9 equivalent, 3 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive []
+```

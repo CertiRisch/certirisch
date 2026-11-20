@@ -1,4 +1,4 @@
-import Risch
+import Risch.JacK.Defs
 
 /-!
 # ADR 0027's tests (Appendix B, signed off with K0–K5), against the library
