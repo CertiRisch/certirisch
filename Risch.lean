@@ -717,6 +717,7 @@ import Risch.G5.RunEnum
 import Risch.G5.CompRed
 import Risch.G5.CompPlace
 import Risch.G5.CompDeg
+import Risch.G5.CompMults
 import Risch.NonVac.Algebraic
 import Risch.NonVac.Defs
 import Risch.NonVac.Ev
