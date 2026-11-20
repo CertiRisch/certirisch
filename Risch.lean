@@ -719,6 +719,7 @@ import Risch.G5.CompPlace
 import Risch.G5.CompDeg
 import Risch.G5.CompMults
 import Risch.G5.CompRep
+import Risch.G5.CompExtRep
 import Risch.NonVac.Algebraic
 import Risch.NonVac.Defs
 import Risch.NonVac.Ev
