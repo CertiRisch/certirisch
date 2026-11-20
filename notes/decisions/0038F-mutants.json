@@ -1,0 +1,93 @@
+{
+ "draft": "/home/claude/scratch/adr38f/Draft.lean",
+ "tests": [
+  "/home/claude/scratch/adr38f/Tests.lean"
+ ],
+ "helpers": [
+  "enumProd_inl",
+  "enumProd_inr",
+  "enumProd_isSome_of_tor",
+  "witnessExt_empty",
+  "redPt_ptBar",
+  "checkK5_false_of_double_root",
+  "oldDiv_of_checkSupp",
+  "checkK5_false_of_common_factor"
+ ],
+ "equivalent": {},
+ "required": {},
+ "mutants": [
+  {
+   "name": "M1 enumProd non-torsion at any prime",
+   "old": "| some (.inl c) => if c.p == p && checkK5 inp c then some (.inl c) else none",
+   "new": "| some (.inl c) => if checkK5 inp c then some (.inl c) else none"
+  },
+  {
+   "name": "M2 enumProd without checkK5",
+   "old": "| some (.inl c) => if c.p == p && checkK5 inp c then some (.inl c) else none",
+   "new": "| some (.inl c) => if c.p == p then some (.inl c) else none"
+  },
+  {
+   "name": "M3 enumProd without checkTor5",
+   "old": "| some (.inr t) => if checkTor5 inp t then some (.inr t) else none",
+   "new": "| some (.inr t) => some (.inr t)"
+  },
+  {
+   "name": "M4 enumProd one code more",
+   "old": "  (List.range K).findSome? fun k =>",
+   "new": "  (List.range (K + 1)).findSome? fun k =>"
+  },
+  {
+   "name": "M5 enumProd last code first",
+   "old": "  (List.range K).findSome? fun k =>",
+   "new": "  (List.range K).reverse.findSome? fun k =>"
+  },
+  {
+   "name": "M6 degW without infinity",
+   "old": "  degE s D + ((s.inf.places.zip D.inf).map fun wk => wk.2 * (wk.1.μ.natDegree : ℤ)).sum",
+   "new": "  degE s D"
+  },
+  {
+   "name": "M7 degW infinity unweighted",
+   "old": "  degE s D + ((s.inf.places.zip D.inf).map fun wk => wk.2 * (wk.1.μ.natDegree : ℤ)).sum",
+   "new": "  degE s D + ((s.inf.places.zip D.inf).map fun wk => wk.2).sum"
+  },
+  {
+   "name": "M8 enumProd non-torsion at primes >= its own (review Y2)",
+   "old": "| some (.inl c) => if c.p == p && checkK5 inp c then some (.inl c) else none",
+   "new": "| some (.inl c) => if decide (c.p ≤ p) && checkK5 inp c then some (.inl c) else none"
+  }
+ ],
+ "prop_mutants": [
+  {
+   "name": "P1 ptBar coordinates swapped",
+   "old": "  some (Risch.JacK.rd (algebraMap ℚ 𝕂 xA), Risch.JacK.rd (algebraMap ℚ 𝕂 yA))",
+   "new": "  some (Risch.JacK.rd (algebraMap ℚ 𝕂 yA), Risch.JacK.rd (algebraMap ℚ 𝕂 xA))"
+  },
+  {
+   "name": "P3 WitnessExt without checkSupp",
+   "old": "  ∃ (r : SRep) (ext : List FibreW),\n    checkSupp C B mc Bi mci (extS (repS s r) ext) = true ∧\n    (∀ v ∈ V, ∃ i j,",
+   "new": "  ∃ (r : SRep) (ext : List FibreW),\n    (∀ v ∈ V, ∃ i j,"
+  },
+  {
+   "name": "P5 WitnessExt without inDisc",
+   "old": "      PlaceIs C (((extS (repS s r) ext).fins.getD i default).places.getD j default) v.asIdeal ∧\n      inDisc p xA yA (((extS (repS s r) ext).fins.getD i default).places.getD j default) = true) ∧",
+   "new": "      PlaceIs C (((extS (repS s r) ext).fins.getD i default).places.getD j default) v.asIdeal) ∧"
+  },
+  {
+   "name": "P6 WitnessExt without the rational base witness",
+   "old": "        ratPt (((extS (repS s r) ext).fins.getD i default).places.getD j default) = (xA, yA))",
+   "new": "        True)"
+  },
+  {
+   "name": "P7 WitnessExt V: some point (not every point) reduces to Abar (review Y10)",
+   "old": "    (∀ v ∈ V, ∀ P, OverPl (p := p) C f (.inl v) P → redPt P = ptBar (p := p) xA yA) →",
+   "new": "    (∀ v ∈ V, ∃ P, OverPl (p := p) C f (.inl v) P ∧ redPt P = ptBar (p := p) xA yA) →"
+  }
+ ],
+ "prop_survivors": {
+  "P3": "required by F-S2: checkPrin_complete's hs and exists_rep's base on the extended support, and (with checkSupp s) checkRepOld and the old-divisor meaning (checkRepOld_of_checkSupp, oldDiv_of_checkSupp); argued, pinned at the build by F-S2's proof",
+  "P5": "required by F-S2: discAll (check (i)) asks inDisc for every place of E; argued",
+  "P6": "required by F-S2: baseOK and discAll read A's witness through ratPt; argued",
+  "P7": "weakens W's hypothesis, so strengthens W, and makes it false (review L-3): a degree-2 place over x^2 - c with one conjugate in A's disc and one not has no witness passing inDisc (nilP bounds |alpha(theta) - x_A| < 1 at every root of mu); the 'every point' form is what F-S1 delivers for E's places (redDiv E = dA, E >= 0, ptsRed, overPl_finite). No Lean guard can pin it before W"
+ }
+}
