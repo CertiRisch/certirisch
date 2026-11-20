@@ -275,7 +275,7 @@ theorem runG0X_sound (e : Expr) (hconst : ∀ c : C, (algebraMap C L c)′ = 0)
     (hC : ∀ y : L, y′ = 0 → y ∈ (algebraMap C L).range) (S : ExpLog L) (X : L) (hX : X′ = 1)
     (hgen : IntermediateField.adjoin C (insert X {y | ∃ s ∈ e.subterms, y = s.eval S X}) = ⊤)
     (hdef : e.Defined S X) : (runG0X e).Holds C S X :=
-  (G0XResult.holds_iff_holdsPre hconst S X _).2 (runG0X_soundPre e hconst hC S X hX hgen hdef)
+  (G0XResult.holds_iff_holdsPre S X _).2 (runG0X_soundPre e hconst hC S X hX hgen hdef)
 
 end Statements
 

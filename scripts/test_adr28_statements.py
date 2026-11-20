@@ -126,10 +126,10 @@ PERTURB = [
      "theorem notPowerGuard_irreducible (b : Lvl 0) (n : ℕ) (hn : 1 ≤ n)",
      "a different statement than signed off (the binder's type changes)"),
     # ADR 0028 amendment F (draft): rows in the established pattern
-    ("X-S9 without hconst",
-     "theorem integral_holds_reads (hconst : ∀ c : C, (algebraMap C L c)′ = 0) {e : Expr}\n",
+    ("X-S9 with hconst added back (amendment F draft v1; review M-1)",
      "theorem integral_holds_reads {e : Expr}\n",
-     "a stronger statement than signed off (C need not be constant; the amended X9 then does not read the certificate)"),
+     "theorem integral_holds_reads (hconst : ∀ c : C, (algebraMap C L c)′ = 0) {e : Expr}\n",
+     "a weaker statement than signed off (X-S9 holds without hconst: certVal reads C only at constants)"),
     ("X-S10 with the pre-amendment conclusion",
      "    e.eval S X = G0XFull.val C ρ' ⟨v, c₀, w, Risch.Hyp.EvenPart.baseInt w⟩ :=",
      "    e.eval S X = (ρ' v)′ + (c₀ : L) * Differential.logDeriv (ρ' (Lvl.t 0)) + ρ' (Lvl.up w) :=",

@@ -95,15 +95,15 @@ section Proved
 variable {C L : Type} [Field C] [IsAlgClosed C] [CharZero C] [Field L] [Differential L]
   [Algebra C L]
 
-/-- **F1′, amended** (review H-1's control, for X9 as amended): with `C` constant, an `integral`
+/-- **F1′, amended** (review H-1's control, for X9 as amended): in every model, an `integral`
 whose identity is not `F` fails the amended meaning. -/
-theorem holds_rejects_wrong_identity (hconst : ∀ c : C, (algebraMap C L c)′ = 0) {e : E}
+theorem holds_rejects_wrong_identity {e : E}
     (S : ExpLog L) (X' : L) (P : G0XProblem) (h : toG0X e = some P) (v' : Lvl 1) (c₀ : ℚ)
     (w : Lvl 0)
     (hne : Dη (alphaOf P) (betaOf P) P.n v' + (c₀ : Lvl 1) *
       (Dη (alphaOf P) (betaOf P) P.n (Lvl.t 0) / Lvl.t 0) + Lvl.up w ≠ P.F) :
     ¬ (G0XResult.integral P h v' c₀ w).Holds C S X' :=
-  fun H => hne (integral_holds_reads hconst S X' P h v' c₀ w H)
+  fun H => hne (integral_holds_reads S X' P h v' c₀ w H)
 
 /-- `ℚ(x)` with `d/dx` (local, as in `Risch.NLM.Defs`). -/
 local instance : Differential (Lvl 0) := ⟨Tower.base.D⟩

@@ -386,7 +386,7 @@ def G0XResult.fullCert {e : Expr} : G0XResult e → Option G0XFull
   | .integral _ _ v c₀ w => some ⟨v, c₀, w, Risch.Hyp.EvenPart.baseInt w⟩
   | _ => none
 
-/-- **X9. The meaning of an answer** in `S` at `X` (ADR 0028, v2; **amended by ADR 0011
+/-- **X9. The meaning of an answer** in `S` at `X` (ADR 0028, v2; **amended by ADR 0028
 amendment F, D-G2: the rational remainder `w` is integrated by `baseInt`, no longer left as an
 integrand; signature change: the constants `C` with `[CharZero C]`, required by `certVal`**).
 * `integral`: an elementary integral in `L` (constants contained, as v1's `integral`), **and**

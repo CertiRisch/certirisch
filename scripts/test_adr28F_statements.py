@@ -1,4 +1,4 @@
-"""Negative control for Test/Adr28FStatements.lean (run: python3 scripts/test_adr28f_statements.py).
+"""Negative control for Test/Adr28FStatements.lean (run: python3 scripts/test_adr28F_statements.py).
 
 `Test/Adr28FStatements.lean` restates ADR 0028 amendment F's statements (S-G0, S-G1, S-G3, S-G7b, S-G7c), each proved
 by the repository lemma of the same name, with `type_of%` `rfl` and `#same_binders`
@@ -8,7 +8,7 @@ comparisons; it pins by `Iff.rfl`/`rfl` X9 as amended and its other clauses, the
 9, 9b): each perturbed copy below must **fail** to compile, and the unmodified copy (and a
 whitespace-only change) must pass. On the pattern of `scripts/test_adr11A_statements.py`. Copies
 are compiled from the repo root in a fresh per-run directory
-~/scratch/test_adr28f_statements-XXXXXXXX/ (rule 8), removed when the run passes and kept for
+~/scratch/test_adr28F_statements-XXXXXXXX/ (rule 8), removed when the run passes and kept for
 inspection when it fails.
 """
 
@@ -28,7 +28,7 @@ PERTURB = [
     ('X9 pin: the remainder left as an integrand (the pre-amendment body)',
      '        e.eval S X = (ρ v)′ + (c₀ : L) * Differential.logDeriv (ρ (Lvl.t 0)) +\n          certVal C (ρ.comp Lvl.up) (baseInt w)) := Iff.rfl',
      '        e.eval S X = (ρ v)′ + (c₀ : L) * Differential.logDeriv (ρ (Lvl.t 0)) +\n          ρ (Lvl.up w)) := Iff.rfl',
-     'a different body (equal under hconst by S-G3; only a body pin catches it)'),
+     'a different body (equal in every model by S-G3; only a body pin catches it)'),
     ('X9 pin: the remainder dropped',
      '        e.eval S X = (ρ v)′ + (c₀ : L) * Differential.logDeriv (ρ (Lvl.t 0)) +\n          certVal C (ρ.comp Lvl.up) (baseInt w)) := Iff.rfl',
      '        e.eval S X = (ρ v)′ + (c₀ : L) * Differential.logDeriv (ρ (Lvl.t 0)) +\n          0) := Iff.rfl',
@@ -69,10 +69,18 @@ PERTURB = [
      'theorem deriv_up_x (α β : Lvl 0) (n : ℕ) (ρ : Lvl 1 →+* L)\n    (hD : ∀ g, ρ (Dη α β n g) = (ρ g)′) : ((ρ.comp Lvl.up) (Lvl.x 0))′ = 1 := by',
      'theorem deriv_up_x (α β : Lvl 0) (n : ℕ) (ρ : Lvl 1 →+* L) :\n    ((ρ.comp Lvl.up) (Lvl.x 0))′ = 1 := by',
      'a stronger, false statement (any ring hom)'),
-    ('S-G3 without hconst',
-     'theorem G0XResult.holds_iff_holdsPre (hconst : ∀ c : C, (algebraMap C L c)′ = 0) {e : Expr}\n    (S : ExpLog L)',
+    ('S-G3 with hconst added back (draft v1; review M-1)',
      'theorem G0XResult.holds_iff_holdsPre {e : Expr}\n    (S : ExpLog L)',
-     'a stronger statement than proved (C need not be constant)'),
+     'theorem G0XResult.holds_iff_holdsPre (hconst : ∀ c : C, (algebraMap C L c)′ = 0) {e : Expr}\n    (S : ExpLog L)',
+     'a weaker statement than the library\'s (S-G3 holds in every model)'),
+    ('S-G1 with hconst added back (draft v1; review M-1)',
+     'theorem G0XFull.val_baseInt (α β : Lvl 0) (n : ℕ)',
+     'theorem G0XFull.val_baseInt (hconst : ∀ c : C, (algebraMap C L c)′ = 0) (α β : Lvl 0) (n : ℕ)',
+     'a weaker statement than the library\'s'),
+    ('S-G1a without x′ = 1',
+     'theorem certVal_baseInt_charZero (ev : Lvl 0 →+* L) (hx : (ev (Lvl.x 0))′ = 1) (A : Lvl 0) :',
+     'theorem certVal_baseInt_charZero (ev : Lvl 0 →+* L) (A : Lvl 0) :',
+     'a stronger, false statement (ev may scale x′)'),
     ('S-G7b with the pre-amendment value',
      '    ∃ ρ : Lvl 1 →+* L, ρ (Lvl.x 1) = X ∧ e.eval S X = G0XFull.val C ρ f := by',
      '    ∃ ρ : Lvl 1 →+* L, ρ (Lvl.x 1) = X ∧ e.eval S X = (ρ f.v)′ := by',
@@ -95,7 +103,7 @@ def compile_copy(work, name, text):
 
 def main():
     SCRATCH.mkdir(parents=True, exist_ok=True)
-    work = Path(tempfile.mkdtemp(prefix="test_adr28f_statements-", dir=SCRATCH))
+    work = Path(tempfile.mkdtemp(prefix="test_adr28F_statements-", dir=SCRATCH))
     src = SRC.read_text(encoding="utf-8")
     fails = []
     for name, old, new in HONEST:
