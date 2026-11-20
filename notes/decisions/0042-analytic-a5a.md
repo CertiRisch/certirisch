@@ -606,6 +606,12 @@ identical). A5a-S3 did not fire (above). **Size:** 1,581 lines new: 650 library,
 estimate called new, came to 483 lines, inside v2's 400–550 (v1's 300–450 would have been
 exceeded, as the review's L-5 predicted).
 
+**Merged** through the gate on 2026-11-20: merge `03954016`, CI record `bb3d9e37` (passed, 0h46m01s,
+`Busy: yes`; routecheck skipped, no relevant change). **Trust base signed off retroactively by the
+lead (2026-11-20):** `scripts/test_adr42_statements.py`, its `fullsuite.sh` and `ci.yml` lines, and
+`run_tests.py`'s 300 s / 12,000 MB entry for `Test/Kernel/Adr42Atan.lean` (established pattern). The
+lead's note for future merges: stop for trust-base sign-off before the gate, not after.
+
 ## Commands run (2026-11-19)
 
 All correctness runs use `nice -n 19` with no gate lock, compiled from `~/scratch/wt-adr42`
