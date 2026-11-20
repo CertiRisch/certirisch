@@ -33,13 +33,8 @@
   },
   {
    "name": "P5 G-S3 each place named at least once (not exactly once)",
-   "old": "        ∃! i : Fin ws.length, PlaceIs C (ws.get i) v.asIdeal) →",
-   "new": "        ∃ i : Fin ws.length, PlaceIs C (ws.get i) v.asIdeal) →"
-  },
-  {
-   "name": "P6 G-S3b without the precision condition",
-   "old": "      (fw.places[i]'(by omega)).ys.length ≤ ws[i].ys.length ∧\n",
-   "new": ""
+   "old": "        ∃! i : Fin ws.length, PlaceIs C (ws.get i) v.asIdeal) :",
+   "new": "        ∃ i : Fin ws.length, PlaceIs C (ws.get i) v.asIdeal) :"
   },
   {
    "name": "P7 G-S4 without the disc hypothesis",
@@ -55,13 +50,30 @@
    "name": "P9 G-S6 without the Bézout pair",
    "old": "    (gw : GoodW) (hgw : gw.s * f + gw.t * CompPoly.CPolynomial.derivative f = 1)\n    (hscope : inScope5 inp.C = true)\n    (hs : checkSupp inp.C inp.B inp.mc inp.Bi inp.mci inp.s = true)\n    (hone : inp.mc.one.length ≤ inp.C.n) (hD : checkMults inp.s inp.D = true) (hdeg : degW inp.s inp.D = 0)",
    "new": "    (gw : GoodW)\n    (hscope : inScope5 inp.C = true)\n    (hs : checkSupp inp.C inp.B inp.mc inp.Bi inp.mci inp.s = true)\n    (hone : inp.mc.one.length ≤ inp.C.n) (hD : checkMults inp.s inp.D = true) (hdeg : degW inp.s inp.D = 0)"
+  },
+  {
+   "name": "Y1 G-S2 conclusion without PlaceIs",
+   "old": "∃ w : PlaceW, checkPlace C B π w = true ∧ PlaceIs C w v.asIdeal ∧ w.e = 1 ∧ N₀ ≤ w.ys.length := by",
+   "new": "∃ w : PlaceW, checkPlace C B π w = true ∧ w.e = 1 ∧ N₀ ≤ w.ys.length := by"
+  },
+  {
+   "name": "Y2 G-S4 conclusion without inDisc",
+   "old": "      N₀ ≤ w.ys.length ∧ inDisc p xA yA w = true ∧\n",
+   "new": "      N₀ ≤ w.ys.length ∧\n"
+  },
+  {
+   "name": "Y3 G-S3b with fresh separators",
+   "old": "    checkFibre C B ⟨fw.π, ws, fw.sep⟩ = true := by",
+   "new": "    ∃ sep, checkFibre C B ⟨fw.π, ws, sep⟩ = true := by"
   }
  ],
  "prop_survivors": {
   "P3": "false without it: at a place over a factor of f (a branch point, e = n) no witness has e = 1 (argued; G-T2's case)",
-  "P4": "required by G-S3 and G-S4/G-S5: checkFibre's count Σ e·f = n and inDisc's e = 1 read it (argued)",
+  "P4": "equivalent (review L-2): a checked witness over a π coprime to f has e = 1 (e_one_of_coprime, adopted from the review's RevE.lean, proved in the draft); e = 1 is kept in the conclusion for convenience",
   "P5": "false without uniqueness: a place listed twice breaks checkFibre's count Σ e·f = n (argued)",
-  "P6": "false without it: a separator's orders must be visible within the new witnesses' truncations (oi + 1 < ys.length), so a less precise re-witnessing can fail checkFibre (argued)",
-  "P7": "false without it: a place on another sheet over x̄_A (the fibre-mate) has ys₀ ≡ ζʳy_A, so no witness passes inDisc (argued; the general-curves spike's N7)"
+  "P7": "false without it: a place on another sheet over x̄_A (the fibre-mate) has ys₀ ≡ ζʳy_A, so no witness passes inDisc (argued; the general-curves spike's N7)",
+  "Y1": "required by G-S5 (review L-4): W5's assembly consumes this exact conclusion (Y1, Y2: G-S5 unprovable from a G-S2/G-S4 without PlaceIs/inDisc; Y3: repFibre keeps fw.sep, so the replacement needs the old separators, not fresh ones); pinned by G-S5's proof at the build",
+  "Y2": "required by G-S5 (review L-4): W5's assembly consumes this exact conclusion (Y1, Y2: G-S5 unprovable from a G-S2/G-S4 without PlaceIs/inDisc; Y3: repFibre keeps fw.sep, so the replacement needs the old separators, not fresh ones); pinned by G-S5's proof at the build",
+  "Y3": "required by G-S5 (review L-4): W5's assembly consumes this exact conclusion (Y1, Y2: G-S5 unprovable from a G-S2/G-S4 without PlaceIs/inDisc; Y3: repFibre keeps fw.sep, so the replacement needs the old separators, not fresh ones); pinned by G-S5's proof at the build"
  }
 }

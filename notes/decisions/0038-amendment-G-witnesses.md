@@ -1,6 +1,10 @@
 # ADR 0038 amendment G: G5c's milestone W (witnesses for the places of `E`; C5-S1 unconditional)
 
-**Status:** draft v1, for the lead's review brief. Nothing here is signed off.
+**Status:** **signed off by the lead (2026-11-19), v2.** Signed off: G-S1–G-S6, with review L-1
+applied (G-S3b without its precision condition, G-S3 without `∃ N₀`; the review's `RevSep.lean`
+lemmas adopted) and L-2 (P4 listed as equivalent; G-S3's `w.e = 1` hypothesis dropped; `e = 1` kept in
+the conclusions). Review: `notes/reviews/2026-11-19-adr38G.md`. v1 (`7ab719ca`) was the reviewed
+draft.
 
 - **Branch:** `adr38-amendG` (`~/scratch/wt-adr38g`).
 - **Scratch:** `~/scratch/adr38g/` (`Draft.lean`, `Tests.lean`, `mutants.json`, logs).
@@ -12,9 +16,53 @@
   - ADR 0033 (`ZCert`, `checkIrrZ`; S1 soundness) and ADR 0029 (`PlaceW`, `checkPlace`, `FibreW`,
     `checkFibre`; G2–G3 soundness, `fibre_complete`).
 - **Draft environment:** the draft imports `Risch.G5.CompFS2` (milestone 4) and
-  `Risch.NumField.Irreducible`. It is compiled in `~/scratch/wt-g5c-m4`.
+  `Risch.NumField.Irreducible`. It compiles only once milestone 4 is on `main`, or on branch `g5c-m4`;
+  it is compiled in `~/scratch/wt-g5c-m4` (v2, review nit).
 
-## The lead's instruction (2026-11-19), verbatim
+## The lead's sign-off (2026-11-19), verbatim
+
+> ADR 0038 amendment G review: copy ~/scratch/review-adr38G/REPORT.md
+> verbatim into notes/reviews/ with the provenance check. Signed off:
+> G-S1–G-S6, with L-1 applied: drop G-S3b's precision condition and
+> G-S3's ∃ N₀ (adopt a/RevSep.lean's lemmas); L-2: list P4 as
+> equivalent (rev_e_one_of_coprime), drop G-S3's w.e = 1 hypothesis,
+> keep e = 1 in conclusions if convenient. Fold in: L-3 the
+> non-vacuous replacement guard; L-4 list Y1–Y3 as required by G-S5;
+> L-5 the re-priced estimate (≈ 3,945–8,660); the nits (W1-T3 restored
+> as a trigger; a W4 trigger; the D = 2 certificate test; the G-S3b
+> and G-S3 text; the draft-environment line). Record the sign-off,
+> merge the amendment (docs-only, under the lock) once milestone 4 is
+> on main, and build W: W1 and W2–W5 in parallel against G-S1's
+> statement, under G-T1–G-T6 plus the new triggers.
+
+## The lead's answers on the open questions (2026-11-19), verbatim
+
+> Answers: (1) G-S3's "any witnesses past N₀" form, if the review
+> confirms it holds; (2) G-S2 with a free precision N₀, as drafted;
+> (3) yes, build Part 2 in parallel with W1 against G-S1's signed
+> statement, after sign-off. The review is starting.
+
+(The review confirmed (1), and more: no `N₀` is needed, L-1; G-S3 is in that form in v2.)
+
+## Changes in v2 (the review's findings; resolutions in the review note)
+
+- **L-1:** G-S3b loses its precision conjunct and G-S3 its `∃ N₀` (and the `N₀ ≤ #ys` hypothesis):
+  the separator readings of `checkFibre` are place-intrinsic at any precision. The review's
+  `a/RevSep.lean` is adopted in the draft, its names without the `rev_` prefix (`sepI_of_mem`,
+  `sepJ_of_not_mem`, `elemSeries_snd`, `den_visible`, `sepI_transfer`, `sepJ_transfer`). Mutant P6
+  (the precision condition) is gone with it.
+- **L-2:** `e_one_of_coprime` (the review's `rev_e_one_of_coprime`, adopted): a checked witness over a
+  `π` coprime to `f` has `e = 1`. P4 is listed as equivalent; G-S3's `w.e = 1` hypothesis is dropped;
+  `e = 1` stays in G-S2's and G-S4's conclusions. G-T2 cannot fire (every place W touches is over such
+  a `π`).
+- **L-3:** the vacuous `checkIrrQ` guard is replaced by the review's `frobFix` guards (`X^{q²} ≡ X mod
+  (z⁴ + 1)` for `q = 3, 5, 7`, defeating every Rabin witness), with its contrasts; the review's
+  per-conjunct guards of the reducible-quadratic forgery are added.
+- **L-4:** the review's Y1–Y3 are in the spec, listed as required by G-S5 (pinned by its proof at the
+  build).
+- **L-5:** re-priced: W3b 300–800, W3c 100–300; total 3,945–8,660; G-T5 = 12,990.
+- **Nits:** W1-T3 restored as a trigger (G-T7); a W4 trigger (G-T8); the `D = 2` certificate test; the
+  G-S3b and G-S3 text (controls, sketch); the draft-environment line.
 
 > Signed off: commit 1c7406b6 (F-D1–F-D3 by rfl, F-S1–F-S3 verbatim,
 > nine negative controls). Cite checkSupp_of_extS as is; no rev_-named
@@ -41,15 +89,15 @@
 - **Part 2, the witnesses for every place of `E` (G-S2–G-S5).**
   - G-S2 (W2): a checked unramified witness for each place over an irreducible `π` coprime to `f`, at
     any precision.
-  - G-S3 (W3): past some precision, witnesses naming each place over `π` once form a checked fibre
-    with some separators (CRT in `OC C`); G-S3b: re-witnessing a checked fibre place by place keeps
-    its old separators (the replacement `r` of `WitnessExt`).
+  - G-S3 (W3): checked witnesses naming each place over `π` once, at any precision, form a checked
+    fibre with some separators (CRT in `OC C`); G-S3b: re-witnessing a checked fibre place by place,
+    at any precision, keeps its old separators (the replacement `r` of `WitnessExt`). (v2, L-1.)
   - G-S4 (W4): at a good prime, a place all of whose points reduce to `Ā` has a checked witness
     passing `inDisc`, rational at `(x_A, y_A)` for `A`'s place.
   - G-S5 (W5): the assembly into `WitnessExt`.
 - **No new definitions.** W proves F-D3, signed off; G-S1–G-S6 are statements over existing
   definitions.
-- **Estimate:** 4,245–9,160 (§Estimate), on the refined calibration. Amendment D carried W at
+- **Estimate:** 3,945–8,660 (§Estimate; v2, review L-5), on the refined calibration. Amendment D carried W at
   5,600–12,400 (the blanket 2×).
 
 ## Statements for sign-off (`~/scratch/adr38g/Draft.lean`, Appendix A)
@@ -58,19 +106,23 @@
 |---|---|---|---|
 | G-S1 | `checkIrrZ_complete` | monic irreducible `m ∈ ℚ[z]` ⇒ `∃ c, checkIrrZ m c = true` | 1 (W1) |
 | G-S2 | `exists_placeW` | `checkMax`; `π` monic irreducible, coprime to `f`; `v` over `π`; any `N₀` ⇒ a witness `w` with `checkPlace C B π w`, `PlaceIs C w v`, `e = 1`, `N₀ ≤ #ys` | 2 (W2) |
-| G-S3 | `exists_fibreW` | `π` as in G-S2 ⇒ `∃ N₀`, any checked `e = 1` witnesses of precision `≥ N₀` naming each place over `π` exactly once have separators with `checkFibre` | 2 (W3) |
-| G-S3b | `checkFibre_rep` | a checked fibre, re-witnessed position by position (checked, same place, no lower precision), with its old `π` and `sep`, is checked | 2 (W3) |
+| G-S3 | `exists_fibreW` | `π` as in G-S2 ⇒ any checked witnesses naming each place over `π` exactly once have separators with `checkFibre` (v2: no `N₀`, no `e = 1` hypothesis) | 2 (W3) |
+| G-S3b | `checkFibre_rep` | a checked fibre, re-witnessed position by position (checked, same place, any precision), with its old `π` and `sep`, is checked (v2: no precision condition) | 2 (W3) |
 | G-S4 | `exists_placeW_disc` | `goodRed5`, `gcd = 1`, `A` on `C`, `x_A` integral, `y_A` a unit; every point over `v` reduces to `Ā`; `v` over `π` ⇒ a witness as in G-S2 that passes `inDisc`, and has `deg μ = 1`, `ratPt = (x_A, y_A)` when `v` carries `(x_A, y_A)` | 2 (W4) |
 | G-S5 | `witnessExt_holds` | `hf`, the Bézout pair, `gcd = 1`, `A` on `C` with `y_A ≠ 0` ⇒ amendment F's `hWit`, verbatim | 2 (W5) |
 | G-S6 | `rischG5_total_enum` | C5-S1 (amendment C's text with the Bézout pair) | proved in the draft from F-S2 and G-S5 |
 
 **Proved in the draft:** `checkIrrQZ_complete` (G-S1 for ADR 0029's `checkIrrQZ`),
 `ctl_checkIrrZ_reducible` (G-S1 is false without irreducibility: `z²` would be certified, against
-ADR 0033's S1), and G-S6.
+ADR 0033's S1), G-S6, and (v2, adopted from the review) the separator readings `sepI_of_mem`,
+`sepJ_of_not_mem`, `sepI_transfer`, `sepJ_transfer` (with `elemSeries_snd`, `den_visible`) and
+`e_one_of_coprime`.
 
 **Tests (Appendix B):** the one-prime, lifted shape W1 constructs passes `checkIrrZ` (ADR 0033's
-corpus certificates `z⁴ + 1`, `x⁴ − 10x² + 1`, `x⁴ − 16x² + 4`, verbatim); `checkIrrQ` cannot certify
-`z⁴ + 1` mod 2, 3, 5, 7; a reducible quadratic is refused.
+corpus certificates `z⁴ + 1`, `x⁴ − 10x² + 1`, `x⁴ − 16x² + 4`, verbatim); a reducible quadratic is
+refused, failing only at the exhaustion (the review's per-conjunct guards); v2: `X^{q²} ≡ X mod
+(z⁴ + 1)` for `q = 3, 5, 7` (no Rabin witness can certify it; the v1 guard was vacuous, review L-3),
+and a `D = 2` certificate (`z² − 1/2`) passes, refused with `D = 1`.
 
 **Proof sketches** (*our reading*):
 
@@ -100,9 +152,10 @@ corpus certificates `z⁴ + 1`, `x⁴ − 10x² + 1`, `x⁴ − 16x² + 4`, verb
   `Σ eᵢ fᵢ = n` is `Ideal.sum_ramification_inertia_eq_finrank` (as in `Fibre.lean`), with `eᵢ = 1`
   and `fᵢ = deg μᵢ / deg π` (`placeOf_spec`). Separators by CRT
   (`IsDedekindDomain.exists_forall_sub_mem_ideal`: an element in `Pᵢ`, `≡ 1` mod `Pⱼ`), its coordinates
-  in `B`; `N₀` past their orders. **G-S3b:** each separator's orders are valuations at places (the
-  checks of `checkFibre` read `sord` of `elemSeries`, equal to the order of the expansion within the
-  truncation), unchanged by re-witnessing the same place at no lower precision.
+  in `B`. v2 (review L-1): any checked witnesses read the separators correctly, at any precision
+  (`sepI_of_mem`, `sepJ_of_not_mem`), so no `N₀`. **G-S3b:** the separator readings transfer between
+  any two checked witnesses of a place (`sepI_transfer`, `sepJ_transfer`), and `e`, `deg μ` are place
+  invariants (`placeOf_spec`), so re-witnessing at any precision keeps the fibre checked.
 - **G-S4 (W4).** As the review of amendment F answered (its §3): every conjugate of a point over `v`
   reduces to `Ā`, so `y_P ∈ ℚ(x_P)` and `κ(v) = ℚ(x_P)`; take `θ = x_P`, `μ = π_v`, `α = z`. `μ ≡
   (z − x̄_A)^{deg μ}` mod `p`, so `α − x_A` is topologically nilpotent; `ys₀ − y_A` likewise, by the
@@ -133,9 +186,9 @@ corpus certificates `z⁴ + 1`, `x⁴ − 10x² + 1`, `x⁴ − 16x² + 4`, verb
 |---|---|---|
 | G-S1 | `hirr` | **machine-checked (`ctl_checkIrrZ_reducible`):** `z²` would be certified, against ADR 0033's S1 |
 | G-S1 | `hm` (monic) | `checkIrrZ` asks `lc m = 1`: `2z` is irreducible and refused. Argued |
-| G-S2 | `π` coprime to `f` | at a place over a factor of `f` (a branch point) `e = n ≠ 1`: no witness has `e = 1`. Argued (G-T2's case) |
+| G-S2 | `π` coprime to `f` | at a place over a factor of `f` (a branch point) `e = n ≠ 1`: no witness has `e = 1`. Argued (G-T2's case). The conclusion's `e = 1` is implied by it (`e_one_of_coprime`, proved; P4 equivalent) |
 | G-S3 | each place named exactly once | a duplicate breaks `Σ e·f = n`; a missing place too. Argued |
-| G-S3b | no lower precision | a separator's orders must be visible within the truncation (`oᵢ + 1 < #ys`). Argued |
+| G-S3b | (v1: no lower precision) | v2: dropped, as unnecessary (review L-1): the denominator's visibility is `checkPlace`'s uniformizer conjunct, and the readings transfer (`sepI_transfer`, `sepJ_transfer`, proved) |
 | G-S4 | every point over `v` reduces to `Ā` | a place on another sheet over `x̄_A` (the fibre-mate: `ys₀ ≡ ζʳ y_A`) has no witness passing `inDisc`. Argued (the general-curves spike's N7) |
 | G-S5 | `pUnit p y_A` | it is F-S2's `hWit` verbatim; G-S6's proof pins the form (mutant P8) |
 | G-S6 | the Bézout pair | **machine-checked (amendment F's `checkK5_false_of_common_factor`):** a repeated factor admits no non-torsion certificate |
@@ -192,7 +245,8 @@ None.
 | `checkIrrZ` certifies a reducible polynomial (the statement too strong) | `ctl_checkIrrZ_reducible` |
 | a place of `E` outside every listed fibre has no checked witness | `exists_placeW` |
 | a new fibre cannot be completed (separators, the count) | `exists_fibreW` |
-| re-witnessing an old fibre breaks its separators | `checkFibre_rep` |
+| re-witnessing an old fibre breaks its separators | `checkFibre_rep`, `sepI_transfer`, `sepJ_transfer` |
+| a witness over a `π` coprime to `f` is ramified | `e_one_of_coprime` |
 | a place of `E` has no witness passing `inDisc` | `exists_placeW_disc` |
 | `A`'s place has no rational witness at `(x_A, y_A)` | `exists_placeW_disc` |
 | W's statement fails at some good prime | `witnessExt_holds` |
@@ -202,37 +256,40 @@ None.
 
 ### 8. Mutation table (the shared harness, `--strict-listings`)
 
-Spec `~/scratch/adr38g/mutants.json` (copied to `notes/decisions/0038G-mutants.json`). Amendment G has
-**no new computable definitions**, so there are no `#guard` mutants; its 9 mutants are statement-level
-(proofs on). Command (in `~/scratch/wt-g5c-m4`, nice 19, no lock):
-`python3 scripts/mutate_common.py ~/scratch/adr38g/mutants.json --root ~/scratch/wt-g5c-m4 --strict-listings`.
+**v2.** Spec `~/scratch/adr38g/mutants.json` (copied to `notes/decisions/0038G-mutants.json`). No new
+computable definitions, so no `#guard` mutants; 11 statement-level mutants (proofs on). Changes from
+v1: P6 (G-S3b's precision condition) removed with the condition (review L-1: it was equivalent); P5's
+text follows G-S3's v2 form; P4 listed as **equivalent** (`e_one_of_coprime`, review L-2); the
+review's Y1–Y3 added, listed as required by G-S5 (L-4). Command (in `~/scratch/wt-g5c-m4`, nice 19,
+no lock): `python3 scripts/mutate_common.py ~/scratch/adr38g/mutants.json --root ~/scratch/wt-g5c-m4 --strict-listings`.
 Printed table and exit code, verbatim:
 
 ```
-BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (3.1 s)
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (2.8 s)
 summary: 0 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive []
-BASE (proofs on): 0 #guard failures, 0 other errors (3.0 s)
+BASE (proofs on): 0 #guard failures, 0 other errors (2.9 s)
 P1 G-S1 without irreducibility: 0 #guard failures, 2 other errors -> caught (proofs on)
 P2 G-S1 conclusion weakened to True: 0 #guard failures, 3 other errors -> caught (proofs on)
 P3 G-S2 without coprimality to f: 0 #guard failures, 0 other errors -> survives (listed: false without it: at a place over a factor of f (a branch point, e = n) no witness has e = 1 (argued; G-T2's case))
-P4 G-S2 without e = 1: 0 #guard failures, 0 other errors -> survives (listed: required by G-S3 and G-S4/G-S5: checkFibre's count Σ e·f = n and inDisc's e = 1 read it (argued))
+P4 G-S2 without e = 1: 0 #guard failures, 0 other errors -> survives (listed: equivalent (review L-2): a checked witness over a π coprime to f has e = 1 (e_one_of_coprime, adopted from the review's RevE.lean, proved in the draft); e = 1 is kept in the conclusion for convenience)
 P5 G-S3 each place named at least once (not exactly once): 0 #guard failures, 0 other errors -> survives (listed: false without uniqueness: a place listed twice breaks checkFibre's count Σ e·f = n (argued))
-P6 G-S3b without the precision condition: 0 #guard failures, 0 other errors -> survives (listed: false without it: a separator's orders must be visible within the new witnesses' truncations (oi + 1 < ys.length), so a less precise re-witnessing can fail checkFibre (argued))
 P7 G-S4 without the disc hypothesis: 0 #guard failures, 0 other errors -> survives (listed: false without it: a place on another sheet over x̄_A (the fibre-mate) has ys₀ ≡ ζʳy_A, so no witness passes inDisc (argued; the general-curves spike's N7))
 P8 G-S5 without y_A a unit: 0 #guard failures, 1 other errors -> caught (proofs on)
 P9 G-S6 without the Bézout pair: 0 #guard failures, 2 other errors -> caught (proofs on)
-proofs-on summary: 4 caught, 5 listed survivors, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive []
+Y1 G-S2 conclusion without PlaceIs: 0 #guard failures, 0 other errors -> survives (listed: required by G-S5 (review L-4): W5's assembly consumes this exact conclusion (Y1, Y2: G-S5 unprovable from a G-S2/G-S4 without PlaceIs/inDisc; Y3: repFibre keeps fw.sep, so the replacement needs the old separators, not fresh ones); pinned by G-S5's proof at the build)
+Y2 G-S4 conclusion without inDisc: 0 #guard failures, 0 other errors -> survives (listed: required by G-S5 (review L-4): W5's assembly consumes this exact conclusion (Y1, Y2: G-S5 unprovable from a G-S2/G-S4 without PlaceIs/inDisc; Y3: repFibre keeps fw.sep, so the replacement needs the old separators, not fresh ones); pinned by G-S5's proof at the build)
+Y3 G-S3b with fresh separators: 0 #guard failures, 0 other errors -> survives (listed: required by G-S5 (review L-4): W5's assembly consumes this exact conclusion (Y1, Y2: G-S5 unprovable from a G-S2/G-S4 without PlaceIs/inDisc; Y3: repFibre keeps fw.sep, so the replacement needs the old separators, not fresh ones); pinned by G-S5's proof at the build)
+proofs-on summary: 4 caught, 7 listed survivors, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive []
 exit 0
 ```
 
-- **Caught by a proved consumer:** P2 (G-S1's conclusion) and P1 (G-S1 without `hirr`) break
-  `checkIrrQZ_complete`; P8 (G-S5 without `pUnit p y_A`) and P9 (G-S6 without the Bézout pair) break
-  G-S6's proof, which pins G-S5 to F-S2's `hWit` verbatim. **P1's catch is by arity only**; its
-  meaningful control is `ctl_checkIrrZ_reducible` (G-S1 without `hirr` is false), proved. The first
-  run listed P1 as a survivor and stopped on the stale listing (exit 1); the listing was removed.
-- **Listed survivors (P3–P7):** hypotheses of statements nothing in the draft consumes yet; each is
-  argued necessary (the reasons are in the spec and §Statement-level controls). The build pins them:
-  G-S5's proof uses G-S2–G-S4 with these hypotheses.
+- **Caught by a proved consumer:** P1, P2 (`checkIrrQZ_complete`), P8, P9 (G-S6). P1's catch is by
+  arity only; its real control is `ctl_checkIrrZ_reducible` (proved).
+- **Listed:** P3, P5, P7 false without their hypotheses (argued); P4 equivalent (proved); Y1–Y3
+  required by G-S5, pinned by its proof at the build.
+
+**v1** (`7ab719ca`), for the record: 4 caught, 5 listed (P3–P7; P4 and P6 wrongly as necessary,
+review L-1, L-2), exit 0 after removing P1's stale listing.
 
 ### 9. Corpus reach
 
@@ -282,13 +339,13 @@ supports.
 | W2a | the witness's data: primitive element, `μ`, `α`, `ys`, `z0`, `dinv` from a place | new bridge | 400–800 | 800–1,600 |
 | W2b | `checkPlace` passes (the converse of C0-S3's approximation lemmas; `unif`, `resgen` in `B`) | bridge already built | 400–800 | 180–360 |
 | W3a | the fibre's places and `Σ e·f = n` | reuse | 200–400 | 90–180 |
-| W3b | separators (CRT, coordinates in `B`, orders within the truncation) | new bridge | 200–500 | 400–1,000 |
-| W3c | G-S3b (orders are valuations; re-witnessing keeps them) | bookkeeping over witnessed supports | 150–300 | 300–600 |
+| W3b | separators (CRT, coordinates in `B`; the readings adopted from the review, v2) | new bridge | 150–400 | 300–800 |
+| W3c | G-S3b (`e`, `deg μ` invariance and list bookkeeping; the transfer lemmas adopted, v2) | bookkeeping over witnessed supports | 50–150 | 100–300 |
 | W4 | `inDisc` witnesses (`z = x_P`, the binomial series, `ℤ_(p)` integrality) | new bridge | 300–700 | 600–1,400 |
 | W5 | the assembly into `WitnessExt` (old fibres replaced, new fibres, `checkSupp`) | bookkeeping over witnessed supports | 300–600 | 600–1,200 |
 | C5-S1 | G-S6 (done in the draft) | composition | 10–20 | 5–10 |
 | tests, statement check | | | 300–600 | 300–600 |
-| **total** | | | | **4,245–9,160** |
+| **total** | | | | **3,945–8,660** (v1: 4,245–9,160; review L-5) |
 
 Against amendment D's W row (2,800–6,200 raw, carried at 2× as 5,600–12,400): W1 is mostly new
 infrastructure (SCOPE.md), and W2b, W3a reuse bridges already built, so the refined split replaces the
@@ -305,20 +362,36 @@ the scoping note's):
   definitions, trust base).
 - **G-T4:** a checker or certificate-language change (a place `checkPlace` cannot accept, or a fibre
   `checkFibre` cannot): the language would be incomplete, and the fix is the lead's.
-- **G-T5:** the milestone exceeds 1.5× its upper figure (13,740).
+- **G-T5:** the milestone exceeds 1.5× its upper figure (12,990; v2).
 - **G-T6:** a new definition beyond none that a statement depends on.
+- **G-T7 (v2, the scoping note's W1-T3):** irreducibility of `fz` from `m` needs more than the
+  scaling's invertibility (expected cheap via Mathlib's `Polynomial.scaleRoots`).
+- **G-T8 (v2, review nit):** W4 over 2,100 lines (1.5× its upper figure), or W4 needs a completion or
+  Henselian structure on `ℤ_p[z]/(μ)` beyond Mathlib's `ℤ_p` and `PadicAlgCl`.
+
+(v2, review L-2: G-T2 cannot fire, since every place W touches lies over a `π` coprime to `f`; it is
+kept as a guard.)
 
 ## Open questions for the lead
 
-1. **G-S3's form.** "Past some precision `N₀`, any witnesses naming each place once" (so G-S5 can mix
-   G-S2's and G-S4's witnesses), rather than "some fibre exists". Acceptable?
-2. **G-S2's precision `N₀`** is free (any `N₀`), which G-S3 and G-S3b need. The alternative is
-   C0-S3 after the fact (`exists_rep`), which keeps `μ`, `α`, `e`, `ys₀` (milestone 4's
-   `extRep_witness`). The free form is simpler to consume; the cost is in W2a either way.
-3. **Order of the parts.** Part 1 (W1) first, as asked; Part 2 needs G-S1 only through `checkIrrQZ`
-   for `π` and `μ`, so W2–W5 can be built against G-S1's statement in parallel if useful.
+All resolved (the lead, 2026-11-19):
+1. **G-S3's form:** "any witnesses naming each place once", confirmed by the review, and without `N₀`
+   (L-1).
+2. **G-S2's free precision `N₀`:** kept, as drafted (harmless; no longer needed by G-S3, L-1).
+3. **Order:** W1 and W2–W5 in parallel, W2–W5 against G-S1's signed statement.
 
-## Commands run (2026-11-19)
+## Commands run (v2, 2026-11-19)
+
+All in `~/scratch/wt-g5c-m4`, nice 19, no lock.
+
+| command | result |
+|---|---|
+| `lake env lean ~/scratch/adr38g/chkT.lean` (Draft + Tests, v2) | 6 `sorry` warnings (G-S1–G-S5, G-S3b) and the adopted `den_visible`'s unused-section-variable lint, every `#guard` passes; 2.9 s, 4,284,340 kB |
+| `python3 scripts/mutate_common.py ~/scratch/adr38g/mutants.json --root ~/scratch/wt-g5c-m4 --strict-listings` | 4 caught, 7 listed, exit 0 (§8) |
+| `python3 scripts/check_failure_sites.py <this ADR> --section "7. Failure-site" --draft ~/scratch/adr38g/Draft.lean --root ~/scratch/wt-g5c-m4` | `failure-site check passed (10 rows, …)`, exit 0 |
+| `diff` of the review note's copy with `~/scratch/review-adr38G/REPORT.md` | empty |
+
+## Commands run (v1, 2026-11-19)
 
 All in `~/scratch/wt-g5c-m4` (milestone 4's tree), nice 19, no lock.
 
@@ -329,15 +402,19 @@ All in `~/scratch/wt-g5c-m4` (milestone 4's tree), nice 19, no lock.
 | `python3 scripts/check_failure_sites.py <this ADR> --section "7. Failure-site" --draft ~/scratch/adr38g/Draft.lean --root ~/scratch/wt-g5c-m4` | `failure-site check passed (9 rows, …)`, exit 0 |
 | `lake env lean` on `#check`s of the §Reuse Mathlib names | all exist; `Ideal.sum_ramification_inertia` is deprecated, so `Ideal.sum_ramification_inertia_eq_finrank` (used by `Fibre.lean`) is cited |
 
-## Appendix A: the Lean draft (`~/scratch/adr38g/Draft.lean`, verbatim; v1)
+## Appendix A: the Lean draft (`~/scratch/adr38g/Draft.lean`, verbatim; v2)
 
 ```lean
 import Risch.G5.CompFS2
 import Risch.NumField.Irreducible
 import Risch.NumField.Field
+import Risch.GC.Div.Bridge
+import Risch.G5.Unram
+import Risch.G5.DiscRoots
+import Risch.G5.OCEquiv
 
 /-!
-# ADR 0038 amendment G (milestone W: witnesses for the places of `E`), draft v1
+# ADR 0038 amendment G (milestone W: witnesses for the places of `E`), draft v2
 
 No new definitions: W proves amendment F's signed-off `WitnessExt` (F-D3).
 
@@ -347,9 +424,10 @@ Statements for sign-off (every `sorry` is a proof to be written at milestone W):
 * Part 2, the witnesses:
   * **G-S2** `exists_placeW` (W2): every place over an irreducible `π` coprime to `f` has a checked,
     unramified witness, at any precision.
-  * **G-S3** `exists_fibreW` (W3): past some precision, checked witnesses naming each place over such
-    a `π` once form a checked fibre with some separators; **G-S3b** `checkFibre_rep`: re-witnessing
-    a checked fibre place by place, at no lower precision, keeps it checked with its old separators.
+  * **G-S3** `exists_fibreW` (W3): checked witnesses naming each place over such a `π` once, at any
+    precision, form a checked fibre with some separators; **G-S3b** `checkFibre_rep`: re-witnessing
+    a checked fibre place by place, at any precision, keeps it checked with its old separators (v2,
+    review L-1: the separator readings are place-intrinsic, `sepI_transfer`, `sepJ_transfer`).
   * **G-S4** `exists_placeW_disc` (W4): at a good prime, a place all of whose points reduce to `Ā`
     has a checked witness passing `inDisc`, rational at `(x_A, y_A)` when the place carries it.
   * **G-S5** `witnessExt_holds` (W5): `WitnessExt` holds at every good prime with `x_A` integral and
@@ -358,9 +436,208 @@ Statements for sign-off (every `sorry` is a proof to be written at milestone W):
     here from F-S2 and G-S5.
 -/
 
+/-! ## Adopted from the review (v2): `a/RevSep.lean` (L-1) and `a/RevE.lean` (L-2), verbatim up to
+the `rev_` prefix. The separator readings of `checkFibre` are place-intrinsic, at any precision; a
+checked witness over a `π` coprime to `f` has `e = 1`. -/
+
+namespace Risch.GC
+open CompPoly Polynomial
+
+section RevConj
+
+variable {C : Curve} [Fact (Irreducible C.toPolyK)] {B : OrderBasis} {mc : MaxCert} {w : PlaceW}
+  [Fact (Irreducible (CPolynomial.toPoly w.μ))]
+  {ε : FF C →+* LaurentSeries (Kμ w.μ)} (hε : IsExpansion C w (RingEquiv.refl _) ε)
+  (hmax : checkMaxAt C B mc = true) (hμm : (CPolynomial.toPoly w.μ).Monic)
+
+include hmax hμm in
+/-- Converse of `sep_mem`: an element of the place has numerator order above the denominator's,
+read at any precision for which the denominator's order is visible (`o + 1 < #ys`). -/
+lemma sepI_of_mem {T : ℕ} (hT : w.ys.length ≤ T) (u : List PQ)
+    (h1 : sord w.μ T (w.elemSeries C B T u).2 + 1 < w.ys.length)
+    (hm : zOC hmax u ∈ placeW hε) :
+    sord w.μ T (w.elemSeries C B T u).1 > sord w.μ T (w.elemSeries C B T u).2 := by
+  obtain ⟨hn, hd⟩ := elem_approx (B := B) hε hμm T hT u
+  set o := sord w.μ T (w.elemSeries C B T u).2 with ho
+  obtain ⟨hd0, -⟩ := sord_approx (T := T) hμm hd
+  have hS0 : PowerSeries.constantCoeff (sigmaW hε (zOC hmax u)) = 0 := by
+    rw [mem_placeIdeal_iff] at hm; exact hm
+  have hzero : ∀ k ≤ o, PowerSeries.coeff k (∑ i ∈ Finset.range C.n,
+      rhoW w (CPolynomial.toPoly (lget (numPolyL B C.n u) i)) * sigmaW hε (yOC C) ^ i) = 0 := by
+    intro k hk
+    have key := constantCoeff_mul_coeff (sigma_zOC_mul hε hmax u) (o := k)
+      (fun j hj => hd0 j (by omega) (by omega))
+    rw [← key, hS0, zero_mul]
+  by_contra hcon
+  push Not at hcon
+  set s := sord w.μ T (w.elemSeries C B T u).1
+  have hsT : s < T := by omega
+  have hne := (sord_spec w.μ T (w.elemSeries C B T u).1).2 hsT
+  apply hne
+  rw [← ev_nred_eq_zero hμm, ev_nred hμm, hn s (by omega)]
+  exact hzero s hcon
+
+include hmax hμm in
+/-- Converse of `sep_not_mem`: an element outside the place has numerator order equal to the
+denominator's, read at any precision for which the denominator's order is visible. -/
+lemma sepJ_of_not_mem {T : ℕ} (hT : w.ys.length ≤ T) (u : List PQ)
+    (h1 : sord w.μ T (w.elemSeries C B T u).2 < w.ys.length)
+    (hm : zOC hmax u ∉ placeW hε) :
+    sord w.μ T (w.elemSeries C B T u).1 = sord w.μ T (w.elemSeries C B T u).2 := by
+  obtain ⟨hn, hd⟩ := elem_approx (B := B) hε hμm T hT u
+  set o := sord w.μ T (w.elemSeries C B T u).2 with ho
+  obtain ⟨hd0, hdo⟩ := sord_approx (T := T) hμm hd
+  have hS0 : PowerSeries.constantCoeff (sigmaW hε (zOC hmax u)) ≠ 0 := by
+    rw [mem_placeIdeal_iff] at hm; exact hm
+  have hcoef : ∀ k ≤ o, PowerSeries.coeff k (∑ i ∈ Finset.range C.n,
+      rhoW w (CPolynomial.toPoly (lget (numPolyL B C.n u) i)) * sigmaW hε (yOC C) ^ i) =
+      PowerSeries.constantCoeff (sigmaW hε (zOC hmax u)) *
+        PowerSeries.coeff k (rhoW w (CPolynomial.toPoly (denExcept B C.n C.n))) := by
+    intro k hk
+    exact (constantCoeff_mul_coeff (sigma_zOC_mul hε hmax u) (o := k)
+      (fun j hj => hd0 j (by omega) (by omega))).symm
+  have hoT : o < T := by omega
+  have hDo := hdo hoT hoT
+  set s := sord w.μ T (w.elemSeries C B T u).1
+  obtain ⟨hs0, hs1⟩ := sord_spec w.μ T (w.elemSeries C B T u).1
+  -- s ≥ o: the computed coefficients below o vanish
+  have hge : o ≤ s := by
+    by_contra hlt
+    push Not at hlt
+    apply hs1 (by omega)
+    rw [← ev_nred_eq_zero hμm, ev_nred hμm, hn s (by omega), hcoef s hlt.le,
+      hd0 s hlt (by omega), mul_zero]
+  -- s ≤ o: the coefficient at o does not vanish
+  have hle : s ≤ o := by
+    by_contra hlt
+    push Not at hlt
+    have h0 := hs0 o hlt
+    have : ev w.μ (nred w.μ (lget (w.elemSeries C B T u).1 o)) = 0 := by rw [h0, map_zero]
+    rw [ev_nred hμm, hn o (by omega), hcoef o le_rfl] at this
+    exact (mul_ne_zero hS0 hDo) this
+  omega
+
+end RevConj
+
+
+section RevTransfer
+
+variable {C : Curve} [Fact (Irreducible C.toPolyK)] {B : OrderBasis} {mc : MaxCert}
+
+omit [Fact (Irreducible C.toPolyK)] in
+/-- The denominator series does not depend on the element. -/
+lemma elemSeries_snd (w : PlaceW) (T : ℕ) (u u' : List PQ) :
+    (w.elemSeries C B T u).2 = (w.elemSeries C B T u').2 := rfl
+
+/-- Every checked witness sees its common denominator's order: `o + 1 < #ys` for every element
+(it is the uniformizer conjunct's first half). -/
+lemma den_visible {π : PQ} {w : PlaceW} (h : checkPlace C B π w = true) (u : List PQ) :
+    sord w.μ (max (w.M + 1) (w.ys.length + 1))
+      (w.elemSeries C B (max (w.M + 1) (w.ys.length + 1)) u).2 + 1 < w.ys.length := by
+  rw [elemSeries_snd w _ u w.unif]
+  exact (placeCheck_of h).unif.1
+
+/-- **Separator readings transfer between any two checked witnesses of the same place, at any
+precisions** ("in `P`" half). G-S3b needs no precision hypothesis for its separators. -/
+lemma sepI_transfer (hmax : checkMaxAt C B mc = true) {π π' : PQ} {w w' : PlaceW}
+    (h : checkPlace C B π w = true) (h' : checkPlace C B π' w' = true) {R : Ideal (OC C)}
+    (hw : ∃ ε : FF C →+* LaurentSeries (Kμ w.μ), IsExpansion C w (RingEquiv.refl _) ε ∧
+      IsPlaceValuation C ε R)
+    (hw' : ∃ ε : FF C →+* LaurentSeries (Kμ w'.μ), IsExpansion C w' (RingEquiv.refl _) ε ∧
+      IsPlaceValuation C ε R) (u : List PQ)
+    (h2 : sord w.μ (max (w.M + 1) (w.ys.length + 1))
+      (w.elemSeries C B (max (w.M + 1) (w.ys.length + 1)) u).2 <
+      sord w.μ (max (w.M + 1) (w.ys.length + 1)) (w.elemSeries C B (max (w.M + 1) (w.ys.length + 1)) u).1) :
+    sord w'.μ (max (w'.M + 1) (w'.ys.length + 1))
+      (w'.elemSeries C B (max (w'.M + 1) (w'.ys.length + 1)) u).2 + 1 < w'.ys.length ∧
+    sord w'.μ (max (w'.M + 1) (w'.ys.length + 1))
+      (w'.elemSeries C B (max (w'.M + 1) (w'.ys.length + 1)) u).2 <
+      sord w'.μ (max (w'.M + 1) (w'.ys.length + 1)) (w'.elemSeries C B (max (w'.M + 1) (w'.ys.length + 1)) u).1 := by
+  have pc := placeCheck_of h
+  have pc' := placeCheck_of h'
+  have : Fact (Irreducible (CPolynomial.toPoly w.μ)) := ⟨irreducible_of_checkIrrQZ _ _ _ pc.μIrr⟩
+  have : Fact (Irreducible (CPolynomial.toPoly w'.μ)) := ⟨irreducible_of_checkIrrQZ _ _ _ pc'.μIrr⟩
+  obtain ⟨ε, hε, hv⟩ := hw
+  obtain ⟨ε', hε', hv'⟩ := hw'
+  have hmem : zOC hmax u ∈ placeW hε := by
+    exact sep_mem hε hmax (monic_of_checkIrrQZ pc.μIrr) (by omega) u (den_visible h u) h2
+  rw [← eq_placeW hmax pc hε hv, eq_placeW hmax pc' hε' hv'] at hmem
+  exact ⟨den_visible h' u,
+    sepI_of_mem hε' hmax (monic_of_checkIrrQZ pc'.μIrr) (by omega) u (den_visible h' u) hmem⟩
+
+/-- The "a unit at `P`" half. -/
+lemma sepJ_transfer (hmax : checkMaxAt C B mc = true) {π π' : PQ} {w w' : PlaceW}
+    (h : checkPlace C B π w = true) (h' : checkPlace C B π' w' = true) {R : Ideal (OC C)}
+    (hw : ∃ ε : FF C →+* LaurentSeries (Kμ w.μ), IsExpansion C w (RingEquiv.refl _) ε ∧
+      IsPlaceValuation C ε R)
+    (hw' : ∃ ε : FF C →+* LaurentSeries (Kμ w'.μ), IsExpansion C w' (RingEquiv.refl _) ε ∧
+      IsPlaceValuation C ε R) (u : List PQ)
+    (h2 : sord w.μ (max (w.M + 1) (w.ys.length + 1)) (w.elemSeries C B (max (w.M + 1) (w.ys.length + 1)) u).1 =
+      sord w.μ (max (w.M + 1) (w.ys.length + 1))
+        (w.elemSeries C B (max (w.M + 1) (w.ys.length + 1)) u).2) :
+    sord w'.μ (max (w'.M + 1) (w'.ys.length + 1))
+      (w'.elemSeries C B (max (w'.M + 1) (w'.ys.length + 1)) u).2 < w'.ys.length ∧
+    sord w'.μ (max (w'.M + 1) (w'.ys.length + 1)) (w'.elemSeries C B (max (w'.M + 1) (w'.ys.length + 1)) u).1 =
+      sord w'.μ (max (w'.M + 1) (w'.ys.length + 1))
+        (w'.elemSeries C B (max (w'.M + 1) (w'.ys.length + 1)) u).2 := by
+  have pc := placeCheck_of h
+  have pc' := placeCheck_of h'
+  have : Fact (Irreducible (CPolynomial.toPoly w.μ)) := ⟨irreducible_of_checkIrrQZ _ _ _ pc.μIrr⟩
+  have : Fact (Irreducible (CPolynomial.toPoly w'.μ)) := ⟨irreducible_of_checkIrrQZ _ _ _ pc'.μIrr⟩
+  obtain ⟨ε, hε, hv⟩ := hw
+  obtain ⟨ε', hε', hv'⟩ := hw'
+  have hd := den_visible h u
+  have hd' := den_visible h' u
+  have hnm : zOC hmax u ∉ placeW hε :=
+    sep_not_mem hε hmax (monic_of_checkIrrQZ pc.μIrr) (by omega) u (by omega) h2
+  rw [← eq_placeW hmax pc hε hv, eq_placeW hmax pc' hε' hv'] at hnm
+  exact ⟨by omega,
+    sepJ_of_not_mem hε' hmax (monic_of_checkIrrQZ pc'.μIrr) (by omega) u (by omega) hnm⟩
+
+end RevTransfer
+
+end Risch.GC
+
 namespace Risch.G5
 
 open Polynomial Risch.GC CompPoly IsDedekindDomain Valued
+
+section AdoptedE
+variable {C : Curve} [Fact (Irreducible C.toPolyK)] {B : OrderBasis} {mc : MaxCert}
+
+theorem e_one_of_coprime (f : PQ) (hf : superF C = some f) (gw : GoodW)
+    (hgw : gw.s * f + gw.t * CPolynomial.derivative f = 1) (hmax : checkMaxAt C B mc = true)
+    {π : PQ} {w : PlaceW} (h : checkPlace C B π w = true)
+    (hπf : IsCoprime (CPolynomial.toPoly π) (CPolynomial.toPoly f)) : w.e = 1 := by
+  have pc := placeCheck_of h
+  have : Fact (Irreducible (CPolynomial.toPoly w.μ)) := ⟨irreducible_of_checkIrrQZ _ _ _ pc.μIrr⟩
+  have : CharZero (Kμ w.μ) := algebraRat.charZero _
+  obtain ⟨ε, hε⟩ := exists_expansion C B π w h
+  have hys : 0 < w.ys.length := by have := pc.unif.1; omega
+  refine e_eq_one hε f hf gw hgw hmax pc hys (RingHom.id _) ?_
+  intro h0
+  simp only [RingHom.id_apply] at h0
+  have hmaxl := placeW_isMaximal hε pc
+  have hy : yOC C ∈ placeW hε := by rw [← ker_resW, RingHom.mem_ker, resW_yOC hε hys, h0]
+  have hyn : yOC C ^ C.n = algebraMap ℚ[X] (OC C) (CPolynomial.toPoly f) := by
+    have := yOC_root C
+    rw [toPoly_of_superF C hf, map_sub, map_pow, aeval_X, aeval_C, sub_eq_zero] at this
+    exact this
+  have hn : C.n ≠ 0 := by have := two_le_n_of_superF hf; omega
+  have hfm : algebraMap ℚ[X] (OC C) (CPolynomial.toPoly f) ∈ placeW hε :=
+    hyn ▸ Ideal.pow_mem_of_mem _ hy _ (Nat.pos_of_ne_zero hn)
+  have hπm : algebraMap ℚ[X] (OC C) (CPolynomial.toPoly π) ∈ placeW hε := by
+    rw [mem_placeIdeal_iff, sigma_algebraMap, constantCoeff_rhoW pc.e_pos,
+      ev2_pi (monic_of_checkIrrQZ pc.μIrr) pc.α_root]
+  obtain ⟨a, b, hab⟩ := hπf
+  apply hmaxl.ne_top
+  rw [Ideal.eq_top_iff_one]
+  have := congrArg (algebraMap ℚ[X] (OC C)) hab
+  rw [map_add, map_mul, map_mul, map_one] at this
+  rw [← this]
+  exact Ideal.add_mem _ (Ideal.mul_mem_left _ _ hπm) (Ideal.mul_mem_left _ _ hfm)
+
+end AdoptedE
 
 /-! ## Part 1: W1 -/
 
@@ -410,25 +687,24 @@ theorem exists_placeW (π : PQ) (hπm : (CPolynomial.toPoly π).Monic)
   sorry
 
 include hf gw hgw hB in
-/-- **G-S3 (W3).** Past some precision, checked witnesses naming each place over `π` exactly once
-form a checked fibre with some separators. -/
+/-- **G-S3 (W3).** Checked witnesses naming each place over `π` exactly once, at any precision,
+form a checked fibre with some separators (v2, review L-1, L-2: no precision bound and no `e = 1`
+hypothesis are needed). -/
 theorem exists_fibreW (π : PQ) (hπm : (CPolynomial.toPoly π).Monic)
     (hπ : Irreducible (CPolynomial.toPoly π))
-    (hπf : IsCoprime (CPolynomial.toPoly π) (CPolynomial.toPoly f)) :
-    ∃ N₀ : ℕ, ∀ ws : List PlaceW,
-      (∀ w ∈ ws, checkPlace C B π w = true ∧ w.e = 1 ∧ N₀ ≤ w.ys.length) →
-      (∀ v : HeightOneSpectrum (OC C), v.asIdeal.LiesOver (Ideal.span {CPolynomial.toPoly π}) →
-        ∃! i : Fin ws.length, PlaceIs C (ws.get i) v.asIdeal) →
-      ∃ sep : List (List PQ), checkFibre C B ⟨π, ws, sep⟩ = true := by
+    (hπf : IsCoprime (CPolynomial.toPoly π) (CPolynomial.toPoly f)) (ws : List PlaceW)
+    (hws : ∀ w ∈ ws, checkPlace C B π w = true)
+    (hpl : ∀ v : HeightOneSpectrum (OC C), v.asIdeal.LiesOver (Ideal.span {CPolynomial.toPoly π}) →
+        ∃! i : Fin ws.length, PlaceIs C (ws.get i) v.asIdeal) :
+    ∃ sep : List (List PQ), checkFibre C B ⟨π, ws, sep⟩ = true := by
   sorry
 
 include hf gw hgw hB in
-/-- **G-S3b (W3).** Re-witnessing a checked fibre place by place, at no lower precision, keeps it
-checked with its old separators. -/
+/-- **G-S3b (W3).** Re-witnessing a checked fibre place by place, at any precision, keeps it checked
+with its old separators (v2, review L-1: no precision condition). -/
 theorem checkFibre_rep (fw : FibreW) (hfw : checkFibre C B fw = true) (ws : List PlaceW)
     (hlen : ws.length = fw.places.length)
     (hws : ∀ (i : ℕ) (h : i < ws.length), checkPlace C B fw.π ws[i] = true ∧
-      (fw.places[i]'(by omega)).ys.length ≤ ws[i].ys.length ∧
       ∀ Q : Ideal (OC C), PlaceIs C (fw.places[i]'(by omega)) Q → PlaceIs C ws[i] Q) :
     checkFibre C B ⟨fw.π, ws, fw.sep⟩ = true := by
   sorry
@@ -494,11 +770,11 @@ theorem rischG5_total_enum (dec : ℕ → Option (KCert5 ⊕ TCert5))
 end Risch.G5
 ```
 
-## Appendix B: the tests (`~/scratch/adr38g/Tests.lean`, verbatim; v1)
+## Appendix B: the tests (`~/scratch/adr38g/Tests.lean`, verbatim; v2)
 
 ```lean
 
-/-! # ADR 0038 amendment G tests (v1): the one-prime shape W1 constructs
+/-! # ADR 0038 amendment G tests (v2): the one-prime shape W1 constructs
 
 W1's construction (`~/scratch/w1-scope/SCOPE.md`, steps 3–7) produces certificates with one pattern
 prime, lifted (`pats = [pc]`, `k ≥ 1`). ADR 0033's corpus certificates of that shape pass `checkIrrZ`
@@ -517,10 +793,54 @@ def c_q35 : ZCert := ⟨1, [⟨7, [[1, 0, 1], [4, 0, 1]], [[([0, 4], [1])], [([0
 -- one pattern prime, lifted: the shape W1 constructs
 #guard [c_z4p1, c_sd2, c_q35].all fun c => c.pats.length == 1 && 1 ≤ c.k && c.lifts.length == (c.pats.headD default).facs.length
 #guard checkIrrZ m_z4p1 c_z4p1 && checkIrrZ m_sd2 c_sd2 && checkIrrZ m_q35 c_q35
--- z⁴ + 1 is reducible mod every prime: Rabin mod one prime (`checkIrrQ`) cannot serve (SCOPE §1)
-#guard (List.range 4).all fun q => !checkIrrQ m_z4p1 ⟨[2, 3, 5, 7].getD q 2, []⟩
 -- a reducible polynomial gets no certificate of that shape (the lifted factors divide it)
 #guard !checkIrrZ (ofList [(-1 : ℚ), (0 : ℚ), (1 : ℚ)]) ⟨1, [⟨3, [[2, 1], [1, 1]], [[], []]⟩], 1, [[2, 1], [1, 1]]⟩
+
+-- v2 (review L-3, nits): the review's `a/TestsRev.lean` checks, verbatim (its `#eval` dropped). The
+-- v1 guard "`checkIrrQ` cannot certify `z⁴ + 1` mod 2, 3, 5, 7" was vacuous (empty Rabin witnesses
+-- fail for every quartic) and is replaced by `frobFix`: `X^{q²} ≡ X mod (z⁴ + 1)` defeats every
+-- Rabin witness for q = 3, 5, 7.
+open CompPoly
+
+instance : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
+instance : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
+instance : Fact (Nat.Prime 5) := ⟨Nat.prime_five⟩
+instance : Fact (Nat.Prime 7) := ⟨by decide⟩
+
+-- (1) the `checkIrrQ` test is vacuous: empty Rabin witnesses fail for every quartic,
+-- e.g. z⁴ + z + 1, irreducible mod 2, which passes with its honest witness
+def m_irr2 : PQ := ofList [(1 : ℚ), (1 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)]
+#guard !checkIrrQ m_irr2 ⟨2, []⟩
+#guard checkIrrQ m_irr2 ⟨2, [([1], [0])]⟩
+-- (2) a non-vacuous replacement: X^{q²} ≡ X mod (z⁴ + 1) for q = 3, 5, 7 (all roots in F_{q²}),
+-- so Rabin's Bézout equation s·0 + t·g = 1 has no solution for ANY witness; and q = 2 fails the
+-- first conjunct (z⁴ + 1 ≡ (z + 1)⁴ mod 2)
+def frobFix (q : ℕ) [Fact q.Prime] (m : PQ) (k : ℕ) : Bool :=
+  frob q (redQ q m) k == CPolynomial.X % redQ q m
+#guard frobFix 3 m_z4p1 2 && frobFix 5 m_z4p1 2 && frobFix 7 m_z4p1 2
+#guard !frobFix 2 m_z4p1 4
+-- the same probe is not trivially true: for z⁴ + z + 1 mod 2 it is false at k = 2
+#guard !frobFix 2 m_irr2 2
+
+-- (3) the reducible-quadratic forgery fails only at the exhaustion (near an honest certificate)
+def fz2 : List ℤ := (scaled (ofList [(-1 : ℚ), (0 : ℚ), (1 : ℚ)]) 1).map (·.num)
+def pc2 : ModFac := ⟨3, [[2, 1], [1, 1]], [[], []]⟩
+#guard checkModFac fz2 pc2 == some [1, 1]
+-- every conjunct of checkLift except the exhaustion holds
+#guard (haveI : Fact (1 < 3) := ⟨by norm_num⟩;
+  let ls := [[2, 1], [1, 1]].map (polyZ 3)
+  ls.all (fun g => g.leadingCoeff == 1) && ls.prod == polyZ 3 fz2 &&
+  4 * (Nat.choose 1 0) ^ 2 * ((fz2.map fun a => a.natAbs ^ 2).sum) < 3 ^ 2)
+-- the candidate for S = [0] is z − 1, a divisor: remainder zero
+#guard (haveI : Fact (1 < 3) := ⟨by norm_num⟩;
+  remMonic fz2 (candidate 3 ([[2, 1], [1, 1]].map (polyZ 3)) [0])).all (· == 0)
+#guard !checkLift fz2 2 [1] pc2 1 [[2, 1], [1, 1]]
+-- (4) the scaling step (D > 1), untested by the corpus certificates (all D = 1): z² − 1/2, D = 2,
+-- fz = z² − 2, one pattern prime 7 (2 = 3² mod 7), lifted at k = 1; and D = 1 is refused
+def m_half : PQ := ofList [(-1/2 : ℚ), (0 : ℚ), (1 : ℚ)]
+def c_half : ZCert := ⟨2, [⟨7, [[4, 1], [3, 1]], [[], []]⟩], 1, [[4, 1], [3, 1]]⟩
+#guard checkIrrZ m_half c_half
+#guard !checkIrrZ m_half { c_half with D := 1 }
 
 end Risch.G5.TestsG
 ```
