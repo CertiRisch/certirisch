@@ -1,6 +1,6 @@
 # ADR 0042: the analytic model, stage A5a (the pointwise analytic meaning of `integrateExpr`'s `integral` answers; the `Expr → ExprK` embedding)
 
-- **Status:** **signed off by the lead (2026-11-19) as draft v2** (`d852d895`). The lead answered
+- **Status:** **signed off by the lead (2026-11-19) as draft v2** (`d852d895`); built as A5a-b (build log below). The lead answered
   D1–D5 as recommended. v1 (`d63888ce`) was reviewed (`notes/reviews/2026-11-19-adr42.md`: one
   Medium, six Lows); v2 resolves every finding as the lead's brief directs ("Draft v2" below). The
   brief's sign-off was conditional: "If the statement changes are only those above, record ADR 0042
@@ -583,6 +583,28 @@ Not applicable: A5a implements no level's question.
 At the build (A5a-b): `scripts/test_adr42_statements.py` joins `ci.yml`'s statement step in the
 same merge that adds it to `fullsuite.sh`. The script names no documentation path (the
 `test_docs_only.sh` tripwire, CLAUDE.md rule 12).
+
+## Build log (A5a-b, 2026-11-19; branch `adr42-a5a-build`, worktree `~/scratch/wt-adr42b`)
+
+Started from `main` at `6ac2a04a`, with `.lake/build` copied from `~/scratch/wt-adr42` (CLAUDE.md
+rule 13; `lake build Risch` 135.28 s, 4,772 jobs), then merged `main` at `f7941712` (this ADR,
+signed off as v2, landed docs-only at `d4ce3ffe`; no `Risch/` change in the merge).
+
+| step | commit | result |
+|---|---|---|
+| port | `3588b6d9` | `Risch/Analytic/Antideriv.lean` (650 lines): the draft v2, **body identical** (`diff` from `open Filter Topology` on prints nothing; only the module docstring's title and a sign-off line changed). `Test/Adr42.lean` (204 lines) and `Test/Kernel/Adr42Atan.lean` (123 lines): the tests, with a narrow import and `noncomputable section` (the draft's tests ran inside the draft's). `lake build Risch` passed (4,773 jobs); `check_imports.py` passed (815 files); no `sorry`; every printed axiom line is `[propext, Classical.choice, Quot.sound]`; the `#guard` passes. |
+| statement check | `1623b3bb` | `Test/Adr42Statements.lean` (248 lines): 13 statements verbatim (`toK_eval`, `toK_defined`, `integral_germ_struct`, `rep_exists`, `integral_germ`, `branch_exists_iff`, `real_principal_hyps`, `integral_germ_real`, `rep_exists_of_kbridge`, `logArg_ne_zero`, `rootArg_ne_zero`, `negq_nonvacuous`, `negq_integral_nonvacuous`), each with `type_of%` `rfl` (at a common universe for `logArg_ne_zero`'s `Type*`) and `#same_binders`; body pins of D-E (per constructor), D-B0–D-B2, D-A, D-P and D-N. `scripts/test_adr42_statements.py` (235 lines): `Adr42Statements negative control passed (2 positive, 23 negative controls; path-test statement check passed, 3 negative controls)`, 113.54 s, exit 0. Each control was compiled once more to read its first error (rule 12): all 23 fail on a type error (`binders differ` for the binder-kind control) at the perturbed text; the "without a hypothesis" controls drop the argument from the proof too. **The path-test statement check (review L-1):** the signed-off statements of `path_inv_x`, `inv_x_silent_at_zero` and `path_atan` must occur verbatim, once, in their test files; its controls (the run's answer dropped, the real-integrand conclusion dropped, `path_atan` moved) each fail it. The script names no documentation path. **Trust base (reported):** the new script; one line each in `scripts/fullsuite.sh` and `.github/workflows/ci.yml`'s statement step (item 14), in the same merge; and rows in `scripts/run_tests.py`'s `TIMED` (`Test/Kernel/Adr42Atan.lean`: 300 s) and `RSS_MB` (12,000 MB) tables, in their established pattern (no logic changed), so the 7.7 GB kernel test runs in the sequential phase (decision 4). |
+| lemma map | `a3596698` | rows RISCH-0042-1..4 (`proved`). `check_lemma_map.py`: `passed (281 proved rows, 24 superseded rows, 22 headlines checked, 599 signed-off statements checked (2 exempt), 0 warnings, 1 external names checked)`; `--text-only` passed. Before the rows, `test_preflight.sh` failed 4 cases on exactly this (the new statements had no `proved` row), as it should. |
+| mutation (library) | this commit | `notes/decisions/0042-mutants.json`: draft `../../Risch/Analytic/Antideriv.lean`, tests `../../Test/Adr42.lean`, `../../Test/Kernel/Adr42Atan.lean` (harness rule 10, narrow imports dropped). `main`'s `scripts/mutate_common.py --strict-listings`: `21 caught, 0 listed survivors, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive []`, exit 0; **identical** to the draft v2 run (item 8) apart from per-run times and the library mode's first line `proofs sorried (rule 12): 27; kept: []`. |
+| CI self-tests | — | `ci.yml` and CI-reachable scripts changed, so all four were run: `test_docs_only.sh` (all ok), `test_gate_merge.sh` (all ok), `test_preflight.sh` (all ok, after the lemma-map rows), `test_ci_local.sh` (all ok; a first run failed only `busy-detected`, a load-dependent case: `mean other cores '25.2' -> '32.0'` with the machine's load average near 25, and passed on the re-run); each final exit 0. `scripts/ci_local/test_run_steps.py` passed too. |
+| timing (A5a-S3) | — | Under `flock ~/scratch/ci-local/lock timeout 600`: `Test/Adr42.lean` 5.52 s, 4,240,568 KB; `Test/Adr42Statements.lean` 2.44 s, 3,879,700 KB; `Test/Kernel/Adr42Atan.lean` 41.95 s, 7,698,908 KB. Under the 300 s default and the 6,144 MB cap (the first two), and under 120 s and 12 GB (the kernel file). **A5a-S3 did not fire.** |
+
+**Stop triggers:** A5a-S1 did not fire (no signed-off definition or statement of ADRs 0008, 0040 or
+0041 changed). A5a-S2 did not fire (no definition of this ADR changed at build: the body is
+identical). A5a-S3 did not fire (above). **Size:** 1,581 lines new: 650 library, 204 + 123 tests,
+248 statement check, 235 script, 121 spec. The statement check and its script, the part the
+estimate called new, came to 483 lines, inside v2's 400–550 (v1's 300–450 would have been
+exceeded, as the review's L-5 predicted).
 
 ## Commands run (2026-11-19)
 
