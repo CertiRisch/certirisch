@@ -119,6 +119,9 @@ BUDGET = {
     "Test/BuildForgeries.lean": 60,          # forged certificates against the checker (5 s)
     "Test/BuildTotality.lean": 330,          # totality probes, incl. Lvl 3 towers (154 s)
     "Test/BuildPath.lean": 90,               # Appendix C: the path test, build then risch (44 s)
+    # lead, 2026-11-19: over the default 300 s on a busy gate (record 4f45792f; 198-289 s in the
+    # five passing gates before it); 117 s alone (4.6 GB), so about 2x its worst passing time
+    "Test/Adr35Checks.lean": 600,            # ADR 0035's Appendix B (GI5a): tests and controls
 }
 assert not set(TIMED) & set(BUDGET)
 
