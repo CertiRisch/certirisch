@@ -1,6 +1,6 @@
 # ADR 0011 amendment A: the Hyp-family routes integrate the even part `A` (a complete antiderivative certificate)
 
-- **Status:** **draft v2, for a targeted re-review.** Nothing here is signed off.
+- **Status:** **signed off by the lead, 2026-11-20** (draft v2 at `35788fa1`, after the targeted re-review `notes/reviews/2026-11-20-adr11Av2.md`: ready for sign-off, three Low findings and two nits, folded in below under "Sign-off"). **Build pending** (A-b1–A-b5, under A-S1–A-S4).
   - The lead answered decisions 1–5 (2026-11-19, below).
   - v1 (`24a6016f`) was reviewed: `notes/reviews/2026-11-20-adr11A.md` (two Medium, four Low, four nits).
   - v2 resolves every finding as the lead's brief directs ("Draft v2" below), and folds in the route-family audit ("The route-family audit").
@@ -41,6 +41,39 @@
 > any others) for an integral answer whose certificate leaves part of
 > the integrand unintegrated; report findings before the build. The
 > review is starting.
+
+## Sign-off (the lead, 2026-11-20)
+
+The lead's message, verbatim:
+
+> ADR 0011 amendment A v2 re-review: copy
+> ~/scratch/review-adr11Av2/REPORT.md verbatim into notes/reviews/ with
+> the provenance check. Signed off. Fold in: L-1 (at the build, keep
+> Risch.G0F.risch_base_integral's full name or update lemma-map row
+> RISCH-180 in the same merge); L-3 (the README's G0X and Super
+> paragraphs say the remainder is still left as an integrand); the two
+> nits. Record the sign-off, merge the amendment (docs-only, under the
+> lock), and build it under A-S2 and its triggers. Then draft the
+> G0X/Super follow-up: propose the fix for G0X's missing constant field
+> C (L-2: add C, state at Routed4, or a C-free value) for my decision;
+> measure certificate changes in every test file reaching a G0X answer
+> (Route4*, G0FRouteChecks, Adr28*, NLMChecks).
+
+**What is signed off:** draft v2 as committed at `35788fa1`: D-E1–D-E3, D-E3′, the three replaced `Holds` bodies (E7, F5, L5), S-E1–S-E7, the tests (Appendix B) and the build plan, with the re-review's findings folded in as follows (no Lean text changed):
+
+| finding | folded in |
+|---|---|
+| L-1 | A-b2 keeps the moved lemma's full name `Risch.G0F.risch_base_integral` (its new module reopens `namespace Risch.G0F` for it), so lemma-map row RISCH-180 stays valid. If the name cannot be kept, RISCH-180 is updated in the same merge (pre-flight runs `check_lemma_map.py --text-only`). RISCH-180 and ADR 0031 F4's citation of `hasLF_psiX` are on the touched list (bookkeeping). |
+| L-2 | For the follow-up (below, "Follow-up: G0X and Super"). The audit's "S-E2 applies unchanged" for G0X is withdrawn: G0X's meaning has no constant field `C`. |
+| L-3 | README: the G0X and Super paragraphs say the identity leaves the rational remainder (`w`, `a[0]`) as an integrand, pending the follow-up. |
+| N-1 | The S-E7c row says what the four delegating lemmas state. |
+| N-2 | The appendix headings name the committed copies in `notes/research/hyp-even-part/lean/`. |
+
+## Follow-up: G0X and Super (the lead, 2026-11-20)
+
+The lead's decision, verbatim: "Agreed: extend the fix to G0X and Super as a follow-up amendment after A lands, using A's pattern (full certificate as a function of the answer, meanings proved equivalent, conservativity checked), with R_exp_1295 (w = 3/x) as its motivating corpus case."
+
+The re-review's L-2 adds a design choice for G0X, which goes to the lead with the follow-up's draft: G0X's meaning (ADR 0028's X9, `G0XResult.Holds`) is stated over `L` alone, with no `C`, while `certVal`'s root sums need one. The options are to add `C` to X9, to state the complete identity at `Routed4`'s level, or to use a `C`-free value. Super's realization carries `C`, so A's pattern applies there as is. The follow-up measures certificate changes in every `Test/` file that reaches a G0X answer (the `Route4*` files, `G0FRouteChecks`, the `Adr28*` statement checks, `NLMChecks`).
 
 ## Draft v2 (the review of `24a6016f`)
 
@@ -157,7 +190,9 @@ The full report and its probes are in `notes/research/hyp-even-part/audit/` (`RE
 **Recommendation (for the lead; not in this amendment's scope):** give G0X and Super the same treatment, each in its own amendment or folded in here:
 - `baseInt` on the remainder (`w`, `a[0]`);
 - a complete certificate as a function of the answer;
-- the leftover term replaced by `certVal C ev (baseInt ·)`. S-E2 applies unchanged; for G0X, `ρ ∘ up` is a ring hom out of `ℚ(x)` with `x ↦ X`.
+- the leftover term replaced by `certVal C ev (baseInt ·)`. For Super, S-E2 applies unchanged. For G0X, `ρ ∘ up` is a ring hom out of `ℚ(x)` with `x ↦ X`, but **(re-review L-2) G0X's meaning has no constant field `C`**, which `certVal` and S-E2 need: a design choice for the follow-up (see "Follow-up: G0X and Super").
+
+*Decided 2026-11-20: a follow-up amendment after this one lands (see "Follow-up: G0X and Super").*
 
 G0X's measured certificate change is one corpus entry (`R_exp_1295` gains `3·log x`). No verdict changes.
 
@@ -215,7 +250,9 @@ These are the files that cite the three soundness theorems or W5. Their statemen
 
 At build, all three take the amended clause. Their restated forms are in the draft tests and compiled: the `Iff.rfl` pin, `old_integralLog_holdsA`, `new_integralLog_falseA`. They cannot cite `Holds` itself: the mutated input `Ig` has no proof of the real check, which `.integralLog` needs. `new_notElementaryLog_false` and the `notElementaryLog` example are unchanged (decision 4). The file's purpose, the generator-free control, is unchanged.
 
-**README (v2, review L-4).** In this branch the ADR 0014 paragraph now cites `routeExpr_sound` (through `Routed.Holds`) for the certificate's identity and `routeExpr_integral` for the elementary integral. It says the Hyp identity covers the odd part only, pending this amendment. At build that clause becomes "the complete certificate (`fullCert`, S-E7d)".
+**Lemma-map bookkeeping (re-review L-1).** Row RISCH-180 (ADR 0031) names `Risch.G0F.risch_base_integral` (`proved`), and ADR 0031's F4 row cites `hasLF_psiX`. Neither is a signed-off statement (`Test/Adr31Statements.lean` pins neither), so A-S2 does not fire. A-b2 keeps both full names; otherwise RISCH-180 is updated in the same merge.
+
+**README (v2, review L-4).** In this branch the ADR 0014 paragraph now cites `routeExpr_sound` (through `Routed.Holds`) for the certificate's identity and `routeExpr_integral` for the elementary integral. It says the Hyp identity covers the odd part only, pending this amendment. At build that clause becomes "the complete certificate (`fullCert`, S-E7d)". At sign-off (re-review L-3) the G0X and Super paragraphs also say their identities leave the rational remainder as an integrand, pending the follow-up.
 
 ## Conservativity
 
@@ -281,7 +318,7 @@ There is no new `instance`.
 | S-E3′ (v2) | `TorResult.holdsA_iff`, `JacResult.holdsA_iff`, `KResult.holdsA_iff` | `r.HoldsA R ↔ r.Holds R` (Tor, Jac, JacK) |
 | S-E7a (v2) | `HypBFull.val_toK` | `HypKFull.val R f.toK = HypBFull.val R.toHypRealization f` |
 | S-E7b (v2) | `HypResult.fullCert_val`, `HypBResult.fullCert_val`, `HypKResult.fullCert_val`, `TorResult.fullCert_val`, `JacResult.fullCert_val`, `KResult.fullCert_val` | `r.HoldsA R → r.fullCert = some f → R.srcVal = val R f` |
-| S-E7c (v2) | `….fullCert_isSome_iff` ×6 | `fullCert.isSome` ↔ the answer is `integral`-kind (HypK, Tor, Jac, JacK: through `.base`/`.jac`) |
+| S-E7c (v2) | `….fullCert_isSome_iff` ×6 | Hyp, HypB: `fullCert.isSome` ↔ the answer is `integral`-kind. HypK, Tor, Jac, JacK (re-review N-1): on `.base`/`.jac`, `isSome` ↔ the inner answer's `fullCert.isSome`, and `isSome` on HypK's `integralLogK`; with HypB's S-E7c this gives the closed `integral`-kind form, which is not stated separately |
 | S-E7d (v2; replaces v1's S-E4′) | `rischHyp_fullCert`, `rischHypB_fullCert`, `rischHypK_fullCert`, `rischTor_fullCert`, `rischJac_fullCert`, `rischK_fullCert` | for any producers, in every realization: `fullCert = some f → R.srcVal = val R f` |
 | S-E5 | `rischHyp_norm_origA` | W5 with `certVal C R.ev (baseInt s.A)` in place of `R.ev s.A` |
 | S-E6 | `hypReads_iff`, `hypBReads_iff`, `hypKReads_iff` | the routed readings with `HoldsA` ↔ the signed-off ones |
@@ -467,7 +504,7 @@ Lean lines including tests. Calibration as ADRs 0040–0042: ×2 on the rows mar
 | stage | content | first guess | calibrated |
 |---|---|---|---|
 | A-b1 port | D-E1–D-E3 into `Risch/Hyp/Defs.lean`, `Risch/Hyp/LogCert.lean`, `Risch/HypK/LogCert.lean` (the bodies replaced, decision 2); v2's `fullCert` for Tor, Jac and JacK beside their definitions; S-E1–S-E7 beside the soundness theorems. The v2 draft is 580 lines, all proved; the draft-only `HoldsA`/`…ReadsA` definitions and their `↔` lemmas (about 150 lines) become the `Holds` bodies and rewrites | 450–600 | 450–600 (no comp.) |
-| A-b2 `risch_base_integral` below `Hyp/Sound` | v2 (L-3): shown in scratch (Appendix C). `NLM/Sound.lean`'s `PsiX` section moves verbatim to a new module importing `Risch.Hyp.Split`, `Risch.Hyp.Field`, `Risch.Tower.Uniqueness`; `NLM/Sound.lean` and the new home of `risch_base_integral` import it. No signed-off declaration moves. | 40–100 | 40–100 (no comp.) |
+| A-b2 `risch_base_integral` below `Hyp/Sound` | v2 (L-3): shown in scratch (Appendix C). `NLM/Sound.lean`'s `PsiX` section moves verbatim to a new module importing `Risch.Hyp.Split`, `Risch.Hyp.Field`, `Risch.Tower.Uniqueness`; `NLM/Sound.lean` and the new home of `risch_base_integral` import it. No signed-off declaration moves. Full names kept (`Risch.NLM.Core.*`, `Risch.G0F.risch_base_integral`), so lemma-map RISCH-180 stays valid (re-review L-1). | 40–100 | 40–100 (no comp.) |
 | A-b3 downstream patches | proofs that unfold the `integral` bodies: H8, H8′, G3, M4, W5′/W5″'s proofs, the route and trig corollaries (about 12 files cite them); Tor/Jac/JacK's soundness (expected unchanged, L-1); `Test/HypLogGenControl.lean` (the restated forms are in the draft tests) | 50–150 (comp.) | 100–300 |
 | A-b4 tests | `Test/Adr11A.lean` (Appendix B, 412 lines with the review's probe; narrow imports: `Risch.Route.Run3`, `Risch.Tor.Run`, `Risch.Jac.Sound`, `Risch.JacK.SoundK`, `Risch.G0F.Total` until A-b2; 10.2 s and 3.8 GB with the draft) | 410 | 410 |
 | A-b5 statement check | `Test/Adr11AStatements.lean` (pins the three bodies, L-2), `scripts/test_adr11A_statements.py` (negative controls: a body mutated, and a pinned statement weakened); lemma-map rows; the mutation spec re-targeted at the library (harness rule 10); `fullsuite.sh`/`ci.yml` (item 14); README clause | 300–450 | 300–450 (no comp.) |
@@ -533,7 +570,7 @@ Unless noted, from `~/scratch/wt-hyp-even` (`e41e9424`, branch `hyp-even-part`).
   - The route-family audit's commands are in `notes/research/hyp-even-part/audit/REPORT.md`.
 - From the A7 scope (`origin/main` `f7941712`): `count_A.py` over `Test/RouteNorm0*.lean`, with stored `A = 0` in 30 + 11 + 37 entries, and its negative control.
 
-## Appendix A: the Lean draft v2 (`~/scratch/adr11A/lean/DraftHypA.lean`, verbatim; v1 is in git at `24a6016f`)
+## Appendix A: the Lean draft v2 (`notes/research/hyp-even-part/lean/DraftHypA.lean`, verbatim; scratch copy `~/scratch/adr11A/lean/`; v1 is in git at `24a6016f`)
 
 ```lean
 import Risch.Route.Run3
@@ -1118,7 +1155,7 @@ theorem hypKReads_iff (o : HypKOffer) (inp : HypInput) (r : HypKResult (QF o.d) 
 end Risch.Hyp.EvenPart
 ```
 
-## Appendix B: the tests v2 (`~/scratch/adr11A/lean/TestsHypA.lean`, verbatim; compiled appended to Appendix A)
+## Appendix B: the tests v2 (`notes/research/hyp-even-part/lean/TestsHypA.lean`, verbatim; compiled appended to Appendix A)
 
 ```lean
 /-! # ADR 0011 amendment A (draft v1): tests (appended to `DraftHypA.lean`) -/
@@ -1535,7 +1572,7 @@ end Risch.Hyp.EvenPart.ReviewProbe
 #print axioms Risch.Hyp.EvenPart.Tests.new_integralLog_falseA
 ```
 
-## Appendix C (v2, review L-3): `risch_base_integral` below `Hyp.Sound` (`~/scratch/adr11A/lean/LowBaseInt.lean`, verbatim)
+## Appendix C (v2, review L-3): `risch_base_integral` below `Hyp.Sound` (`notes/research/hyp-even-part/lean/LowBaseInt.lean`, verbatim)
 
 `NLM/Sound.lean`'s lines 6 to the end of its `PsiX` section, verbatim, then `G0F.risch_base_integral`'s proof, verbatim. It imports only `Risch.Hyp.Split`, `Risch.Hyp.Field` and `Risch.Tower.Uniqueness`.
 
