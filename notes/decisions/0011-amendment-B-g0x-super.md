@@ -190,7 +190,9 @@ now a second `w ≠ 0` test. The proposal's scan of named constants is otherwise
    tests `Test/Adr11B.lean` and `Test/Adr11BStatements.lean`; 17 proofs `sorry`'d, rule 12).
    `python3 scripts/mutate_common.py notes/decisions/0011B-mutants.json --root . --strict-listings`
    (`nice -n 19`): **exit 0**; BASE 7.7 s; 12 of 12 caught, nothing listed; proofs-on: BASE 7.7 s,
-   8 of 8 caught. Output: `notes/research/hyp-even-part/mutation-run-B.txt`.
+   8 of 8 caught. Output: `notes/research/hyp-even-part/mutation-run-B.txt` (re-run after merging main at
+   `5f18bcc3`, whose `mutate_common.py` cuts structure-instance proofs at their `where`: output
+   identical apart from times).
 
    | mutant | `#guard` failures | |
    |---|---|---|

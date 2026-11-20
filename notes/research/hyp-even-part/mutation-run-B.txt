@@ -1,5 +1,5 @@
 proofs sorried (rule 12): 17; kept: []
-BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (7.7 s)
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (7.8 s)
 G1 G0X fullCert drops the base certificate: 6 #guard failures, 1 other errors -> caught
 G2 G0X fullCert none on integral: 13 #guard failures, 1 other errors -> caught
 G3 G0X fullCert reads w as 0: 8 #guard failures, 1 other errors -> caught
@@ -13,7 +13,7 @@ S4 Super ofCert no coefficients: 4 #guard failures, 2 other errors -> caught
 S5 Super fullCert none on integral: 4 #guard failures, 1 other errors -> caught
 S6 Super fullCert some off integral: 2 #guard failures, 2 other errors -> caught
 summary: 12 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive []
-BASE (proofs on): 0 #guard failures, 0 other errors (7.7 s)
+BASE (proofs on): 0 #guard failures, 0 other errors (9.9 s)
 Q1 X9 leaves the remainder as an integrand: 0 #guard failures, 3 other errors -> caught (proofs on)
 Q2 X9 drops the source equation: 0 #guard failures, 4 other errors -> caught (proofs on)
 Q3 G0XFull.val drops certVal: 0 #guard failures, 3 other errors -> caught (proofs on)
