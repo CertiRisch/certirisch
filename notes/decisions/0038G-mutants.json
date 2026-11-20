@@ -1,0 +1,67 @@
+{
+ "draft": "/home/claude/scratch/adr38g/Draft.lean",
+ "tests": [
+  "/home/claude/scratch/adr38g/Tests.lean"
+ ],
+ "helpers": [
+  "checkIrrQZ_complete",
+  "ctl_checkIrrZ_reducible"
+ ],
+ "equivalent": {},
+ "required": {},
+ "mutants": [],
+ "prop_mutants": [
+  {
+   "name": "P1 G-S1 without irreducibility",
+   "old": "    (hirr : Irreducible (CPolynomial.toPoly m)) :\n    ∃ c : Risch.NumField.ZCert, Risch.NumField.checkIrrZ m c = true := by",
+   "new": "    :\n    ∃ c : Risch.NumField.ZCert, Risch.NumField.checkIrrZ m c = true := by"
+  },
+  {
+   "name": "P2 G-S1 conclusion weakened to True",
+   "old": "    ∃ c : Risch.NumField.ZCert, Risch.NumField.checkIrrZ m c = true := by\n  sorry",
+   "new": "    True := by\n  sorry"
+  },
+  {
+   "name": "P3 G-S2 without coprimality to f",
+   "old": "    (hπf : IsCoprime (CPolynomial.toPoly π) (CPolynomial.toPoly f))\n    (v : HeightOneSpectrum (OC C)) (hv : v.asIdeal.LiesOver (Ideal.span {CPolynomial.toPoly π}))\n    (N₀ : ℕ) :",
+   "new": "    (v : HeightOneSpectrum (OC C)) (hv : v.asIdeal.LiesOver (Ideal.span {CPolynomial.toPoly π}))\n    (N₀ : ℕ) :"
+  },
+  {
+   "name": "P4 G-S2 without e = 1",
+   "old": "checkPlace C B π w = true ∧ PlaceIs C w v.asIdeal ∧ w.e = 1 ∧ N₀ ≤ w.ys.length := by",
+   "new": "checkPlace C B π w = true ∧ PlaceIs C w v.asIdeal ∧ N₀ ≤ w.ys.length := by"
+  },
+  {
+   "name": "P5 G-S3 each place named at least once (not exactly once)",
+   "old": "        ∃! i : Fin ws.length, PlaceIs C (ws.get i) v.asIdeal) →",
+   "new": "        ∃ i : Fin ws.length, PlaceIs C (ws.get i) v.asIdeal) →"
+  },
+  {
+   "name": "P6 G-S3b without the precision condition",
+   "old": "      (fw.places[i]'(by omega)).ys.length ≤ ws[i].ys.length ∧\n",
+   "new": ""
+  },
+  {
+   "name": "P7 G-S4 without the disc hypothesis",
+   "old": "    (hV : ∀ P, OverPl (p := p) C f (.inl v) P → redPt P = ptBar (p := p) xA yA)\n",
+   "new": ""
+  },
+  {
+   "name": "P8 G-S5 without y_A a unit",
+   "old": "      pInt p xA = true → pUnit p yA = true →\n      WitnessExt (p := p) C f B mc Bi mci xA yA := by\n  sorry",
+   "new": "      pInt p xA = true →\n      WitnessExt (p := p) C f B mc Bi mci xA yA := by\n  sorry"
+  },
+  {
+   "name": "P9 G-S6 without the Bézout pair",
+   "old": "    (gw : GoodW) (hgw : gw.s * f + gw.t * CompPoly.CPolynomial.derivative f = 1)\n    (hscope : inScope5 inp.C = true)\n    (hs : checkSupp inp.C inp.B inp.mc inp.Bi inp.mci inp.s = true)\n    (hone : inp.mc.one.length ≤ inp.C.n) (hD : checkMults inp.s inp.D = true) (hdeg : degW inp.s inp.D = 0)",
+   "new": "    (gw : GoodW)\n    (hscope : inScope5 inp.C = true)\n    (hs : checkSupp inp.C inp.B inp.mc inp.Bi inp.mci inp.s = true)\n    (hone : inp.mc.one.length ≤ inp.C.n) (hD : checkMults inp.s inp.D = true) (hdeg : degW inp.s inp.D = 0)"
+  }
+ ],
+ "prop_survivors": {
+  "P3": "false without it: at a place over a factor of f (a branch point, e = n) no witness has e = 1 (argued; G-T2's case)",
+  "P4": "required by G-S3 and G-S4/G-S5: checkFibre's count Σ e·f = n and inDisc's e = 1 read it (argued)",
+  "P5": "false without uniqueness: a place listed twice breaks checkFibre's count Σ e·f = n (argued)",
+  "P6": "false without it: a separator's orders must be visible within the new witnesses' truncations (oi + 1 < ys.length), so a less precise re-witnessing can fail checkFibre (argued)",
+  "P7": "false without it: a place on another sheet over x̄_A (the fibre-mate) has ys₀ ≡ ζʳy_A, so no witness passes inDisc (argued; the general-curves spike's N7)"
+ }
+}
