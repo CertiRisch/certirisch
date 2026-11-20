@@ -1428,3 +1428,77 @@ All from `~/scratch/wt-adr31` (`main` `5f25812`, built with `lake build`, exit 0
 - Reach (v2): `~/venvs/risch/bin/python -I reach.py` (in `~/scratch/adr31`; each entry in a child process, `produce_one.py`, under `scripts/proclimit.py` at 600 s and 6 GB; the producer imports ADR 0009's front end from `~/scratch/wt-g0meas`, `main` `11c4c43`), then `~/venvs/risch/bin/python -I lean_capped.py ~/scratch/adr31/Reach.lean` (`lake env lean` under `proclimit`, 1,800 s, 6 GB; v3, T7), exit 0 (`CAPPED ok 29.2 4641 0`: 29.2 s, peak 4,641 MB for the process tree), then `~/venvs/risch/bin/python -I srccheck.py Reach.out` (10 points; the controls in `srcctl.json`), exit 0.
 - Review provenance: `python3 ~/scratch/adr31/prov31.py <reviewer transcript>` (v1's review note) and `prov31v2.py` (the re-review's).
 - Producer self-test: `~/venvs/risch/bin/python -I g0f_producer.py --selftest`.
+
+## Mutation spec re-targeted at the library (2026-11-20)
+
+CLAUDE.md checklist item 8 and `scripts/mutate_common.py` rules 10–12: `0031-mutants.json` now
+names the merged code instead of the scratch draft (`~/scratch/adr31/Draft.lean`), whose `import
+Risch` redeclared it.
+
+- **Draft:** 6 files, in dependency order: `Risch/G0F/` `Defs`, `Hom`, `Eval`, `Param`, `Sound`,
+  then `Test/G0FControls.lean`.
+  - All 35 mutant patterns are in `Defs`.
+  - `Sound` declares `runG0F_sound`, which M17 is `required` by.
+  - `Test/G0FControls.lean` is Appendix A's `Ctl` section, which was part of the scratch draft. It
+    declares `holds_forged_false`, which M26 is `required` by (rule 7 needs it declared in the
+    draft), and carries the 9 `Ctl.*` guards.
+- **Tests:** `Test/G0FChecks.lean`. Together with `G0FControls` it holds exactly the scratch tests'
+  73 `#guard`s.
+- **Narrowed imports:** both files' `import Risch` is now `import Risch.G0F.Sound`, a draft file, so
+  the harness drops the import.
+  - **Equivalence checks:** each file shows the same messages and the same constants (40 and 25)
+    with the same hashes. Peak memory went from 4493 to 3271 MB and from 4532 to 3308 MB.
+  - **Negative controls:** `I1`'s coefficient changed in one file, and `I7`'s in the other: each
+    reports the two versions not equivalent.
+- **R4's pattern** now includes the line before it, `(fun bs k => do`, so it matches only
+  `basesOf`'s body in `Defs`. The mutation itself is unchanged.
+  - Without that line, the pattern also occurs in `Eval`, in the statement of `basesOf_realize`
+    and in a proof.
+  - Rule 12 keeps statements, so it would match twice: a harness error.
+- **Rule 12** sorries 47 proofs in the executable phase. It keeps the equation-style ones and lists
+  them.
+- **Result:** this run used main's harness (e2727aa7), at nice 19, in 2 min. It matches the table
+  recorded at sign-off mutant for mutant: 28 caught, 5 equivalent, 2 required, exit 0, with no
+  unexplained survivors, timeouts, or stale or orphan listings.
+
+```
+$ python3 scripts/mutate_common.py notes/decisions/0031-mutants.json --strict-listings
+proofs sorried (rule 12): 47; kept: ['levFrom_eq_sum (equations)', 'toL_const (equations)', 'toL_add (equations)', 'toL_neg (equations)', 'toL_isZero (equations)', 'toL_gen (equations)', 'toL_foldl_add (equations)', 'red_loop (equations)', 'toL_mul (equations)', 'toL_toBase (equations)', 'toL_foldl_mul (equations)', 'basesOf_realize (equations)', 'polyFrom_coeff (equations)', 'ratIntegrals_mem (equations)']
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (3.5 s)
+M1 node index q ≥ 2 dropped: 1 #guard failures, 0 other errors -> caught
+M2 base refs check dropped: 0 #guard failures, 0 other errors -> survives (equivalent: a base that names node j ≥ i is evaluated at level i, where `root j` fails (`if i < j`), so basesOf returns none and checkG0F is false; the conjunct is defensive (the tests' forward-reference forgery is refused either way))
+M3 integrand refs check dropped: 0 #guard failures, 0 other errors -> survives (equivalent: the integrand is evaluated at level k = #nodes, where `root i` with i ≥ k fails, so checkG0F is false; defensive)
+M4 nonempty factors dropped: 0 #guard failures, 0 other errors -> survives (equivalent: the empty product is AW.one k, which is never zero (isZero of the constant 1 is false), so the annihilation conjunct already refuses an empty factor list; defensive)
+M5 leftover witnesses accepted: 2 #guard failures, 0 other errors -> caught
+M6 annihilation dropped: 5 #guard failures, 0 other errors -> caught
+M7 all factors -> any: 2 #guard failures, 0 other errors -> caught
+M8 deg F ≥ 1 dropped: 2 #guard failures, 0 other errors -> caught
+M9 F(X, W) = 0 dropped: 1 #guard failures, 0 other errors -> caught
+M10 coordinate dropped: 2 #guard failures, 0 other errors -> caught
+M11 deg X = n dropped: 1 #guard failures, 0 other errors -> caught
+M12 degW counts trailing zeros: 1 #guard failures, 0 other errors -> caught
+M13 inverse of a zero base allowed: 1 #guard failures, 0 other errors -> caught
+M14 witness not checked: 1 #guard failures, 0 other errors -> caught
+M15 root bound i ≤ j: 0 #guard failures, 0 other errors -> survives (equivalent: `root i` with i = j at level j would read node j inside its own base or the integrand at level #nodes; the refs conjuncts (base.refs ≤ i, f.refs ≤ k) refuse both before evaluation. Defense in depth with M2/M3: each pair member alone suffices)
+M16 reduction drops the base: 14 #guard failures, 1 other errors -> caught
+M17 unreachable rational branch answers integral: 0 #guard failures, 0 other errors -> survives (required by runG0F_sound: S7's lemma: v1's risch on Tower.base answers integral on every W·X′, so the rationalNotIntegral branch is unreachable; under the mutant (that branch answering integral with no certificates) S5 would fail there, since Holds needs a certificate in the list (review L-6; build-stage debt))
+M18 isZero level 0 always true: 8 #guard failures, 1 other errors -> caught
+M19 toBase? ignores higher coefficients: 2 #guard failures, 1 other errors -> caught
+M20 gen at the wrong variable: 14 #guard failures, 1 other errors -> caught
+M21 neg is identity: 1 #guard failures, 1 other errors -> caught
+M22 evalPoly drops the constant term: 6 #guard failures, 0 other errors -> caught
+M23 pow k ignores k: 3 #guard failures, 0 other errors -> caught
+M24 inverse at level 0 not inverted: 2 #guard failures, 0 other errors -> caught
+M25 checkG0F true on failed evaluation: 9 #guard failures, 0 other errors -> caught
+R1 reduction exponent off by one: 14 #guard failures, 1 other errors -> caught
+R2 reduction uses q+1: 14 #guard failures, 1 other errors -> caught
+R3 witness not consumed: 2 #guard failures, 0 other errors -> caught
+R4 base evaluated one level up: 14 #guard failures, 0 other errors -> caught
+R5 deg X <= n: 1 #guard failures, 0 other errors -> caught
+R6 deg X >= n: 0 #guard failures, 0 other errors -> survives (equivalent: `coord(X, W) = s` puts s in ℚ(X, W), so with F(X, W) = 0, deg X = [ℚ(s):ℚ(X)] ≤ deg F always; `n ≤ deg X` is therefore `deg X = n` (review L-3))
+R7 annihilation at level k-1: 5 #guard failures, 0 other errors -> caught
+R8 toBase? reads coefficient 1: 1 #guard failures, 1 other errors -> caught
+R9 product starts at zero: 5 #guard failures, 0 other errors -> caught
+M26 D7 source equation removed: 0 #guard failures, 0 other errors -> survives (required by holds_forged_false: D7's source equation ρ(W) = E: without it, C2 (`holds_forged_false`) is false, since C1 (`holdsW_forged`) shows the clause holds for the raw forgery icN through ρ ∘ σ (review M-1; ADR 0028's M25 precedent). Checked: the mutant breaks C2's proof. For answers (checked certificates) the equation is implied, so M26 is equivalent there (C4; re-review N-2))
+summary: 28 caught, 5 equivalent, 2 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive []
+```

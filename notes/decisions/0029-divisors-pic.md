@@ -2072,3 +2072,79 @@ end Risch.GC
   22 headlines checked, 362 signed-off statements checked (2 exempt), 0 warnings, 1 external names checked)`
 - `scripts/ci_local/preflight.sh`: `preflight: passed`
 - `python3 scripts/test_adr29_statements.py`: `Adr29Statements negative control passed (2 positive, 34 negative controls)`
+
+## Mutation spec re-targeted at the library (2026-11-20)
+
+CLAUDE.md checklist item 8 and `scripts/mutate_common.py` rules 10–12: `0029-mutants.json` now
+names the merged code instead of the scratch draft (`~/scratch/adr29/Draft.lean`), whose `import
+Risch` redeclared it.
+
+- **Draft:** 9 modules of `Risch/GC/Div/`, in dependency order: `Defs`, `LinAlg`, `Bridge`, `Band`,
+  `G3a`, `FibreLocal`, `InfLocal`, `InfBand`, `G3b`.
+  - All 45 mutant patterns are in `Defs`, each once.
+  - `G3b` declares `L_basis`, which B2 and I1 are `required` by. The modules between `Defs` and
+    `G3b` are listed because `G3b` imports them.
+- **Tests:** `Test/Adr29Checks.lean`, with its `import Risch` narrowed to `import Risch.GC.Div.Defs`,
+  a draft file, so the harness drops the import.
+  - The file holds the scratch `Data.lean`, `LinvW.lean` and `Tests.lean`: all 132 of their
+    `#guard`s, plus the review's 2 cusp forgeries (v2).
+  - **Equivalence check:** the same messages and the same 242 constants with the same hashes. Peak
+    memory went from 4585 MB to 4052 MB.
+  - **Negative control:** the same check with `C_cusp`'s cubic coefficient changed from −1 to −2
+    reports the two versions not equivalent.
+- **Rule 12** sorries 117 library proofs in the executable phase and keeps none.
+- **Result:** this run used main's harness (e2727aa7), at nice 19, in 23 min. It matches the table
+  recorded at sign-off mutant for mutant: 37 caught, 6 equivalent, 2 required, exit 0, with no
+  unexplained survivors, timeouts, or stale or orphan listings.
+
+```
+$ python3 scripts/mutate_common.py notes/decisions/0029-mutants.json --strict-listings
+proofs sorried (rule 12): 117; kept: []
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (30.6 s)
+S1 supp checkMax (S4): 1 #guard failures, 0 other errors -> caught
+S2 supp checkMaxAt at infinity (S9): 0 #guard failures, 0 other errors -> survives (equivalent: (v2, review L-1) checkFibre C.atInf Bi uses Bi only through the expansions of unif, resgen and the separators, which certify normalized valuations, the residue degree and distinct places for any Bi with nonzero denominators; with Σ e·f = n the fundamental identity then lists every place over t. Maximality enters S9's proof only through zOC (membership in OC), not its conclusions. A proof-route debt: S9 (and so D-S3, D-S4) is proved with checkMaxAt; dropping it needs S9 re-proved without it)
+S3 supp finite fibres check: 1 #guard failures, 0 other errors -> caught
+S4 supp infinite fibre checks: 1 #guard failures, 0 other errors -> caught
+S5 supp infinite fibre over t: 1 #guard failures, 0 other errors -> caught
+S6 supp fibres distinct: 1 #guard failures, 0 other errors -> caught
+S7 mults fibre count: 1 #guard failures, 0 other errors -> caught
+S8 mults per-fibre length: 1 #guard failures, 0 other errors -> caught
+S9 mults infinite length: 1 #guard failures, 0 other errors -> caught
+B1 finite orders exact: 1 #guard failures, 0 other errors -> caught
+B2 finite band within precision: 0 #guard failures, 0 other errors -> survives (required by L_basis: the finite band lies below the numerator's exact precision |ys| (G2's approx_elem_num). (v2, review M-1) Not reached: on the test curves the inexact window [N, T) is exact (the cusp's c0: y = s³ terminates) or one index at an unramified place, where the first-order error (∝ ∂F/∂y(P)·z₀) vanishes on πM, so the computed band is an invertible transform of the true one (argued, not machine-checked); the non-terminating ramified place of y² = x³ + x (v2, L-2) adds coverage)
+B3 finite band misses delta's order: 27 #guard failures, 0 other errors -> caught
+B4 K2 finite vanishing: 1 #guard failures, 0 other errors -> caught
+B5 band one coefficient short: 43 #guard failures, 0 other errors -> caught
+B6 Psi_pi only i = 0: 13 #guard failures, 0 other errors -> caught
+I1 infinite band within precision: 0 #guard failures, 0 other errors -> survives (required by L_basis: the infinite band lies below |ys| (approx_elem_num on C.atInf). (v2, review M-1) Unreachable when every infinite place is totally ramified with ord w prime to e (the cusp, the Picard curve, y² = x³ + x): the order of Σ aᵢ(t)wⁱ is minᵢ(e·ord aᵢ + i·ord w) with a unique minimizing term needing only w's leading coefficient, so a band beyond T reads zeros, Ψ_∞ is singular and the check refuses. Reachable in principle with several infinite places (y² = x⁶ + 1, v2, L-2); no forgery found)
+I2 K2 infinite vanishing: 1 #guard failures, 0 other errors -> caught
+I3 infinite shift ignores d: 43 #guard failures, 0 other errors -> caught
+I4 infinite band start: 46 #guard failures, 0 other errors -> caught
+V1 leftInv row count: 0 #guard failures, 0 other errors -> survives (equivalent: a left inverse with fewer than c rows has L.getD a [] = [] for some a < c, so (L·Ψ)[a][a] = 0 ≠ 1 and leftInv fails anyway; extra rows are never read)
+V2 leftInv diagonal only: 2 #guard failures, 0 other errors -> caught
+L1 K4 N S = h delta I: 1 #guard failures, 0 other errors -> caught
+L2 K4g g covers D: 1 #guard failures, 0 other errors -> caught
+L3 K2 finite membership: 2 #guard failures, 0 other errors -> caught
+L4 K5 left inverse at each fibre: 5 #guard failures, 0 other errors -> caught
+L5 K2 infinite membership: 1 #guard failures, 0 other errors -> caught
+L6 K6 left inverse at infinity: 5 #guard failures, 0 other errors -> caught
+L7 shapes N: 0 #guard failures, 0 other errors -> survives (equivalent: N and S are read only through mget with default 0 (colN, mmul over n×n), by the check and by the meaning (vElem uses colN) alike, so a ragged or oversized N or S denotes the same elements the check examined)
+L8a1 shape: d's length: 1 #guard failures, 0 other errors -> caught
+L8a2 shapes: dexp, hexp, gexp: 0 #guard failures, 0 other errors -> survives (equivalent: dexp, hexp, gexp are read only through piPow's zip, by the check and by the meaning (vElem uses piPow) alike; a short gexp only weakens g, which is a proof-route witness (K4g; D-S4 holds without it). (v2, review M-2: d's length, L8a1, is split off))
+L8b one left inverse per fibre: 1 #guard failures, 0 other errors -> caught
+P1 prin a a^-1 = 1: 1 #guard failures, 0 other errors -> caught
+P2 prin finite orders: 2 #guard failures, 0 other errors -> caught
+P3 prin infinite orders: 3 #guard failures, 0 other errors -> caught
+P4 prin finite order exact: 1 #guard failures, 0 other errors -> caught
+P5 prin infinite order exact: 2 #guard failures, 0 other errors -> caught
+P6 prin shapes: 0 #guard failures, 0 other errors -> survives (equivalent: u, u′, aexp, aexp′ are read through lget and piPow's zip by the check and by aElem alike)
+R1 red effective (finite): 1 #guard failures, 0 other errors -> caught
+R2 red effective (infinite): 1 #guard failures, 0 other errors -> caught
+R3 red A in range: 0 #guard failures, 0 other errors -> survives (equivalent: an out-of-range A makes placeAt return the default PlaceW, whose μ = 0 has natDegree 0 ≠ 1, so the rationality conjunct (R4) refuses it)
+R4 red A rational: 2 #guard failures, 0 other errors -> caught
+R5 red L(D - A) certified: 1 #guard failures, 0 other errors -> caught
+R6 red every d < 0: 2 #guard failures, 0 other errors -> caught
+R7 subA infinite: 4 #guard failures, 0 other errors -> caught
+R8 subA finite: 1 #guard failures, 0 other errors -> caught
+summary: 37 caught, 6 equivalent, 2 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive []
+```

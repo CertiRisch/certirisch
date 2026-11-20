@@ -2459,3 +2459,73 @@ end CounterA
 
 end Risch.NLM.ReviewCtrl
 ```
+
+## Mutation spec re-targeted at the library (2026-11-20)
+
+CLAUDE.md checklist item 8 and `scripts/mutate_common.py` rules 10–12: `0028-mutants.json` now
+names the merged code instead of the scratch draft (`~/scratch/adr28/Draft.lean`), whose `import
+Risch` redeclared it.
+
+- **Draft:** 6 modules of `Risch/NLM/`, in dependency order: `Defs`, `Basic`, `Special`, `Reduced`,
+  `Side`, `Realize`.
+  - All 32 mutant patterns are in `Defs`.
+  - The helpers and both `required` statements (`chain_integral`, `integral_holds_reads`) are in
+    `Basic`.
+  - `Special` to `Realize` are listed because the tests import `Realize`, which is downstream of
+    `Defs` (rule 10's chain check).
+- **Tests:** `Test/NLMChecks.lean`: Appendix B (`CorpusBody`, `TestsBody`) and Appendix D (`Ctrl`)
+  against the library, 108 `#guard`s. Its `import Risch` is narrowed to `import Risch.NLM.Basic` and
+  `import Risch.NLM.Realize`. Both are draft files, so the harness drops both imports.
+  - With `Basic` alone the file is not equivalent: control R2 uses `toG0X_sound`, from `Realize`.
+  - **Equivalence check (both imports):** the same messages and the same 85 constants. One hash
+    differs, the auto-generated `ReviewCtrl.sigmaRF._proof_1`, and the check confirmed that one is
+    definitionally equal under `import Risch`. Peak memory went from 4564 MB to 3388 MB.
+  - **Negative control:** the same check with corpus entry `R_exp_1226`'s `1/1` changed to `2/1`
+    reports the two versions not equivalent.
+- **M17's pattern** now carries the prefix `let θt : Lvl 1 := `, so it matches only `substTheta`'s
+  body in `Defs`. The mutation itself is unchanged.
+  - Without the prefix, the pattern also occurs in the statement of `Realize`'s `substTheta_eval`.
+  - Rule 12 keeps statements, so it would match twice: a harness error.
+- **Rule 12** sorries 81 library proofs in the executable phase and keeps none.
+- **Result:** this run used main's harness (e2727aa7), at nice 19, in 8 min. It matches the table in
+  §6 item 8 mutant for mutant: 25 caught, 5 equivalent, 2 required, exit 0, with no unexplained
+  survivors, timeouts, or stale or orphan listings.
+
+```
+$ python3 scripts/mutate_common.py notes/decisions/0028-mutants.json --strict-listings
+proofs sorried (rule 12): 81; kept: []
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (14.7 s)
+M1 guard: removed: 5 #guard failures, 0 other errors -> caught
+M2 guard: any → all: 3 #guard failures, 0 other errors -> caught
+M3 guard: denominator ignored: 1 #guard failures, 0 other errors -> caught
+M4 front end: b = 0 allowed: 0 #guard failures, 0 other errors -> survives (equivalent: b = 0 cannot pass the guard: notPowerGuard reads Yun on 0, squarefreeFactor 0 = none, so the guard is false and toG0X refuses either way)
+M5 front end: a = 0 allowed: 0 #guard failures, 0 other errors -> survives (equivalent: linTheta requires natDegree = 1, so the θ-coefficient a = coeff 1 is nonzero: a = 0 never reaches the check)
+M6 front end: Laurent check removed: 2 #guard failures, 0 other errors -> caught
+M7 front end: n < 2 allowed: 0 #guard failures, 0 other errors -> survives (equivalent: radNodes keeps only exponents with denominator ≠ 1, and the head? step requires one, so n (an lcm of denominators ≥ 2) is ≥ 2)
+M8 front end: shared-radicand check removed: 0 #guard failures, 0 other errors -> survives (equivalent: nf refuses every radical node whose radicand is not rad (the `if A = rad` branch), so an input with a second non-integer radicand is refused by nf either way; integer-exponent ones are not in radNodes at all (M9's test))
+M9 nf: any radicand read as rad: 1 #guard failures, 0 other errors -> caught
+M10 nf: non-multiple exponent accepted: 0 #guard failures, 0 other errors -> survives (equivalent: chooseQ only returns a q dividing every exponent in thetaRs e, and nf's exp nodes are exactly those exponents, so m.den = 1 always (as ADR 0022's M7))
+M11 chain: class j≠0 bottom check removed: 21 #guard failures, 0 other errors -> caught
+M12 chain: c₀ not required rational: 2 #guard failures, 0 other errors -> caught
+M13 chain: RDE no read as 0: 2 #guard failures, 0 other errors -> caught
+M14 chain: identity check removed: 0 #guard failures, 0 other errors -> survives (required by chain_integral: X-S3's conclusion is exactly this check: the chain returns integral only under it. chain_integral is proved in v2, and its proof fails with the check removed (checked by hand, Appendix C); no test reaches the else branch, since the chain builds w so that the identity holds (X-S8))
+M15 β: sign of b′: 29 #guard failures, 0 other errors -> caught
+M16 α: sign: 29 #guard failures, 0 other errors -> caught
+M17 substTheta: t^n for t^(−n): 29 #guard failures, 0 other errors -> caught
+M18 front end: A^γ as t^(+nγ): 19 #guard failures, 0 other errors -> caught
+M19 chain: class 1 skipped: 42 #guard failures, 0 other errors -> caught
+M20 chain: w's sign: 2 #guard failures, 0 other errors -> caught
+M21 front end: q = the first exponent: 1 #guard failures, 0 other errors -> caught
+M22 front end: n = max for lcm: 1 #guard failures, 0 other errors -> caught
+M23 guard: n = 2 ∨ n odd removed: 3 #guard failures, 0 other errors -> caught
+P1 chain: RDE recursion descending (review M-2): 1 #guard failures, 0 other errors -> caught
+P2 chain: class-0 top-down skipped (review M-2): 1 #guard failures, 0 other errors -> caught
+P3 chain: c₀ without v_n (review M-2): 1 #guard failures, 0 other errors -> caught
+P6 chain: RDE rhs without the coupling (review M-2): 1 #guard failures, 0 other errors -> caught
+P10 α: a′/a dropped (review M-2): 1 #guard failures, 0 other errors -> caught
+P11 β: a′/a dropped (review M-2): 1 #guard failures, 0 other errors -> caught
+P12 nf: inv keeps γ's sign (review M-2): 1 #guard failures, 0 other errors -> caught
+M24 chain: cites lo, not the failing equation (review N-1): 2 #guard failures, 0 other errors -> caught
+M25 X9: the source equation removed (review H-1): 0 #guard failures, 0 other errors -> survives (required by integral_holds_reads: X-S9's proof uses the source equation e = ρ F (ρ injective); a meaning is a Prop, so no #guard reads it. integral_holds_reads is proved in v2, and its proof fails without the conjunct (checked by hand, Appendix C))
+summary: 25 caught, 5 equivalent, 2 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive []
+```

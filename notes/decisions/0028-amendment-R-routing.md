@@ -679,3 +679,40 @@ def replacesReport (pr : Producers) (pr2 : Producers2) (e : Expr) : Bool :=
 
 end Risch.Route.R4L4
 ```
+
+## Amendment R2's mutation spec re-targeted at the library (2026-11-20)
+
+CLAUDE.md checklist item 8 and `scripts/mutate_common.py` rules 10–12: `0028R2-mutants.json` now
+names the merged code instead of the scratch copies (`~/scratch/adr28r2/`).
+
+- **Draft:** `Risch/Route/Run4.lean`, which holds the 4 patterns (each once), the 5 helpers and
+  RR15 (`routeExpr4_g0x_trigger`, which R2-M2 is required by).
+- **Tests:** two files, both with `import Risch` narrowed to `import Risch.Route.Run4`, the draft
+  file, so the harness drops the import.
+  - `Test/Route4R2Checks.lean`: §8's guards. It equals the scratch `Tests.lean` without that file's
+    last block.
+  - `Test/Route4Checks.lean`: this amendment's Appendix B. That last block's three guards (the G0X
+    entries answer through `g0x`) live here on `main`, as §8 says.
+  - **Equivalence checks:** each file shows the same messages and the same constants (21 and 41)
+    with the same hashes. Peak memory went from 4484 to 3365 MB and from 4491 to 3371 MB.
+  - **Negative controls:** `isG0X` changed in the first file, and `eB0`'s exponent changed in the
+    second: each reports the two versions not equivalent.
+- **Rule 12** sorries 44 library proofs in the executable phase and keeps none.
+- **Result:** this run used main's harness (e2727aa7), at nice 19, in 7.5 min. The verdicts match
+  §8's table mutant for mutant: 3 caught, 1 required, exit 0, with no unexplained survivors,
+  timeouts, or stale or orphan listings. Two guard counts are higher because Appendix B now runs
+  as well: R2-M3 fails 9 guards (6 before) and R2-M4 fails 6 (3 before).
+- **Amendment R's own spec** (`0028R-mutants.json`) is not re-targeted here. 5 of its 10 mutants
+  (M2, M6, C1, C2, C4) mutate RR2's `| some _ => .base (routeExpr3 pr pr2 e)` branch, which RR2′
+  replaced, so their patterns match nothing in the library. The lead decides how it is handled.
+
+```
+$ python3 scripts/mutate_common.py notes/decisions/0028R2-mutants.json --strict-listings
+proofs sorried (rule 12): 44; kept: []
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (97.0 s)
+R2-M1 allowlist dropped (every report triggers): 2 #guard failures, 0 other errors -> caught
+R2-M2 trigger back to 'no verdict' (amendment R's RR2): 0 #guard failures, 0 other errors -> survives (required by routeExpr4_g0x_trigger: RR15: a g0x answer replaces exactly a checked report rootOverLog. No input reaches R2-M2: on every measured input where runG0X answers, routeExpr3's answer is report rootOverLog (the 16 corpus entries, the probes), which is why the trigger is stated, not observed (ADR 0031 R review H-1). Debt discharged at the build: R2-M2 applied to Risch/Route/Run4.lean breaks RR15's proof)
+R2-M3 kind check inverted: 9 #guard failures, 0 other errors -> caught
+R2-M4 never route to G0X: 6 #guard failures, 0 other errors -> caught
+summary: 3 caught, 0 equivalent, 1 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive []
+```

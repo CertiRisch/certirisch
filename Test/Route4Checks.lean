@@ -1,4 +1,4 @@
-import Risch
+import Risch.Route.Run4
 
 /-!
 # ADR 0028 amendment R: `routeExpr4`'s tests (the amendment's Appendix B, verbatim below)

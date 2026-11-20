@@ -1,8 +1,14 @@
 {
- "draft": "/home/claude/scratch/adr31/Draft.lean",
+ "draft": [
+  "../../Risch/G0F/Defs.lean",
+  "../../Risch/G0F/Hom.lean",
+  "../../Risch/G0F/Eval.lean",
+  "../../Risch/G0F/Param.lean",
+  "../../Risch/G0F/Sound.lean",
+  "../../Test/G0FControls.lean"
+ ],
  "tests": [
-  "/home/claude/scratch/adr31/Helpers.lean",
-  "/home/claude/scratch/adr31/Tests.lean"
+  "../../Test/G0FChecks.lean"
  ],
  "helpers": [],
  "equivalent": {
@@ -169,8 +175,8 @@
   },
   {
    "name": "R4 base evaluated one level up",
-   "old": "(nodes.getD k default).base.evalA (qsOf nodes) bs k",
-   "new": "(nodes.getD k default).base.evalA (qsOf nodes) bs (k + 1)"
+   "old": "(fun bs k => do\n    let b ← (nodes.getD k default).base.evalA (qsOf nodes) bs k",
+   "new": "(fun bs k => do\n    let b ← (nodes.getD k default).base.evalA (qsOf nodes) bs (k + 1)"
   },
   {
    "name": "R5 deg X <= n",
