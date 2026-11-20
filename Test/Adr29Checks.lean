@@ -1,4 +1,4 @@
-import Risch
+import Risch.GC.Div.Defs
 
 /-!
 # ADR 0029's tests (Appendix B, verbatim), with the review's forgeries (v2)

@@ -1,9 +1,17 @@
 {
- "draft": "/home/claude/scratch/adr29/Draft.lean",
+ "draft": [
+  "../../Risch/GC/Div/Defs.lean",
+  "../../Risch/GC/Div/LinAlg.lean",
+  "../../Risch/GC/Div/Bridge.lean",
+  "../../Risch/GC/Div/Band.lean",
+  "../../Risch/GC/Div/G3a.lean",
+  "../../Risch/GC/Div/FibreLocal.lean",
+  "../../Risch/GC/Div/InfLocal.lean",
+  "../../Risch/GC/Div/InfBand.lean",
+  "../../Risch/GC/Div/G3b.lean"
+ ],
  "tests": [
-  "/home/claude/scratch/adr29/Data.lean",
-  "/home/claude/scratch/adr29/LinvW.lean",
-  "/home/claude/scratch/adr29/Tests.lean"
+  "../../Test/Adr29Checks.lean"
  ],
  "helpers": [],
  "equivalent": {
