@@ -1,7 +1,9 @@
 {
- "draft": "/home/claude/scratch/adr31r/Draft.lean",
+ "draft": [
+  "../../Risch/G0F/Route.lean"
+ ],
  "tests": [
-  "/home/claude/scratch/adr31r/Tests.lean"
+  "../../Test/G0FRouteChecks.lean"
  ],
  "helpers": [
   "base_eq",

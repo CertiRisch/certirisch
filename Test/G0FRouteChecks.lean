@@ -1,4 +1,4 @@
-import Risch
+import Risch.G0F.Route
 
 /-! # ADR 0031 amendment R: `routeExpr5`'s tests
 

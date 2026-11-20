@@ -1313,3 +1313,53 @@ Run from a worktree of `main` (`lake build` first):
 - Mutation: `python3 scripts/mutate_common.py notes/decisions/0031R-mutants.json --root .` (exit 0).
 - Failure sites: `python3 scripts/check_failure_sites.py notes/decisions/0031-amendment-R-routing.md --section "7. Failure-site table" --draft ~/scratch/adr31r/Draft.lean`.
 - Reach: `flock ~/scratch/ci-local/lock timeout 10800 ~/venvs/risch/bin/python -I ~/scratch/adr31r/reach.py <worktree> --secs 300 --jobs 4` (results `~/scratch/adr31r/reach_results.json`), then `reach_kind.py <worktree>` (`reach_kind.json`).
+
+## Mutation spec re-targeted at the library (2026-11-20)
+
+CLAUDE.md checklist item 8 and `scripts/mutate_common.py` rules 10–12: `0031R-mutants.json` now
+names the merged code instead of the scratch draft (`~/scratch/adr31r/Draft.lean`), whose `import
+Risch` redeclared it.
+
+- **Draft:** `Risch/G0F/Route.lean`. It holds all 23 patterns (each once) and the 17 helpers.
+- **Tests:** `Test/G0FRouteChecks.lean`, which holds exactly the scratch tests' 69 `#guard`s. Its
+  `import Risch` is narrowed to `import Risch.G0F.Route`, the draft file, so the harness drops the
+  import.
+  - **Equivalence check:** the same messages and the same 98 constants with the same hashes. Peak
+    memory went from 4507 MB to 3391 MB.
+  - **Negative control:** the same check with `eA`'s radicand changed from `x + 1` to `x + 2`
+    reports the two versions not equivalent.
+- **Rule 12** sorries 17 library proofs in the executable phase. It keeps `trF_spec`
+  (equation-style) and lists it.
+- **Result:** this run used main's harness (e2727aa7), at nice 19, in 3 min. It matches the table
+  recorded at sign-off mutant for mutant: 23 caught, exit 0, with no survivors, timeouts, or stale
+  or orphan listings.
+
+```
+$ python3 scripts/mutate_common.py notes/decisions/0031R-mutants.json --strict-listings
+proofs sorried (rule 12): 17; kept: ['trF_spec (equations)']
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (8.2 s)
+M1 conservativity dropped: G0-F asked on every answer: 10 #guard failures, 0 other errors -> caught
+M2 a refusal answered as g0f: 10 #guard failures, 0 other errors -> caught
+M13 allowlist dropped: any no-verdict answer replaced (v2, review H-1): 4 #guard failures, 0 other errors -> caught
+M14 allowlist widened to undefined reports (v2, review H-1): 4 #guard failures, 0 other errors -> caught
+MA G0-F asked after a true verdict (review): 6 #guard failures, 0 other errors -> caught
+MB G0-F asked after a normalized-Hyp integral (review): 1 #guard failures, 0 other errors -> caught
+MC G0-F asked after any normalized-Hyp answer (review): 1 #guard failures, 0 other errors -> caught
+MD G0-F asked after an ADR 0014 G0 answer (review): 1 #guard failures, 0 other errors -> caught
+MS G0-F asked after an Sq answer (v2, review M-1): 1 #guard failures, 0 other errors -> caught
+MG node key: radicand only when q = 4 (review L-3): 1 #guard failures, 0 other errors -> caught
+M3 no node reuse: 7 #guard failures, 0 other errors -> caught
+M4 node key without q: 2 #guard failures, 0 other errors -> caught
+M5 integer power made a node: 2 #guard failures, 2 other errors -> caught
+M6 negative power not inverted: 1 #guard failures, 0 other errors -> caught
+M7 no-node guard dropped: 4 #guard failures, 0 other errors -> caught
+M8 other exp/log forms accepted: 2 #guard failures, 25 other errors -> caught
+M9 g0f verdict false: 1 #guard failures, 0 other errors -> caught
+M10 new node's index q fixed to 2: 2 #guard failures, 0 other errors -> caught
+M11 radical numerator dropped: 2 #guard failures, 2 other errors -> caught
+M12 r^-1 read as r: 1 #guard failures, 0 other errors -> caught
+MHB G0-F asked after a HypB answer (re-review M-1′): 1 #guard failures, 0 other errors -> caught
+MHK G0-F asked after a HypK answer (re-review M-1′): 1 #guard failures, 0 other errors -> caught
+MGK G0-F asked after a G0K answer (re-review M-1′): 1 #guard failures, 0 other errors -> caught
+summary: 23 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive []
+```
