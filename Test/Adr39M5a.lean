@@ -4,7 +4,7 @@ import Risch.Const.Biquadratic
 import Risch.NumField.Field
 
 /-!
-# ADR 0039 M5: the run over `QF`, `BQ`, `NF` and `ℚ(c)` (examples, part a: `QF`, `BQ`)
+# ADR 0039 M5: the run over `QF`, `BQ`, `NF` and `ℚ(c)` (examples, part a: `QF`)
 
 `dyn`'s parameters (`PD`: `dyn`'s stages, `limitedIntegrateXK`) with `checkTowerS`, over
 `QF 2 = ℚ(√2)`, `BQ (−1) 2 = ℚ(i, √2)`, `NF (z⁴ + 1) = ℚ(ζ₈)` and `QT 0 = ℚ(c)` (`QT 1` at the base
@@ -73,23 +73,5 @@ abbrev TbadQF : TowerK K 2 := (Tlog K).snoc (.log (up K (cc K s * X K)) ((map_ne
 -- the perturbed implementation turns an integral answer into `notElementary`
 #guard ans K (Ppert K) (Tlog K) (LvlK.cst 1 s / (up K (X K) * t K)) == "notElementary"
 end QF2
-
-/-! ## `BQ (−1) 2 = ℚ(i, √2)` -/
-
-section BQ
-instance : Fact (¬ IsSquare (-1 : ℚ)) := QF.fact_not_isSquare (by decide +kernel)
-instance : Fact (¬ IsSquare (⟨2, 0⟩ : QF (-1))) := checkBQ_fact_b (by decide +kernel)
-abbrev KB := BQ (-1) 2
-abbrev i : KB := BQ.ωa
-abbrev r2 : KB := BQ.ωb
-
-#guard ans KB (PD KB) (B KB) (cc KB i / X KB) == "integral"
-#guard ans KB (PD KB) (B KB) (1 / (X KB ^ 2 + 1)) == "integral"
-#guard ans KB (PD KB) (B KB) (cc KB r2 / (X KB ^ 2 - 2)) == "integral"
-#guard ans KB (PD KB) (Tlog KB) (LvlK.cst 1 i / (up KB (X KB) * t KB)) == "integral"
-#guard ans KB (PD KB) (Tlog KB) (1 / t KB) == "notElementary"
-end BQ
-
-
 
 end Risch.S2.T5

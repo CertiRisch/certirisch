@@ -23,7 +23,9 @@
  ],
  "tests": [
   "../../Test/Adr39M5a.lean",
-  "../../Test/Adr39M5b.lean"
+  "../../Test/Adr39M5b.lean",
+  "../../Test/Adr39M5c.lean",
+  "../../Test/Adr39M5d.lean"
  ],
  "helpers": [],
  "equivalent": {},

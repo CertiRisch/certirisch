@@ -2063,14 +2063,16 @@ with the measured overhead and finish M5 (the lead, 2026-11-19).
 |---|---|---|
 | `Risch/Run/RischSound.lean` | +22 (−4) | `logStage_no` split: its residue argument is now `logStage_no_of_cond` (the `no` exit's condition `0 < natDegree ∧ monicConstB (rtResultantM …) = false`, for any `η₀` with the model's hypotheses); `logStage_no`'s statement is unchanged and is a wrapper (via `logStage_no_cond`) |
 | `Risch/Const/StageNoK.lean` | 94 | `logStageK_no_cond` (the `no` exit of `logStageK` is that condition); **`RunParamsK.ofFP_stage_no`** (`Sound.stage_no` for **every** `ofFP` parameter set: the condition, then `logStage_no_of_cond` in the model (`embK`, `MOK_log_noNewConstants`, `constantsAlgClosed_MOK`), then `transfer_negativeK`); **`RunParamsK.dyn_sound`**: `dyn`'s parameters are `Sound` with `checkTowerS` |
-| `Test/Adr39M5a.lean` | 95 | §18.3 (`QF 2`, `BQ (−1) 2`) |
-| `Test/Adr39M5b.lean` | 88 | §18.3 (`NF (z⁴+1)`, `QT 0`, `QT 1` at the base) |
+| `Test/Adr39M5a.lean` | 77 | §18.3 (`QF 2`) |
+| `Test/Adr39M5b.lean` | 74 | §18.3 (`NF (z⁴+1)`) |
+| `Test/Adr39M5c.lean` | 71 | §18.3 (`BQ (−1) 2`) |
+| `Test/Adr39M5d.lean` | 67 | §18.3 (`QT 0`, `QT 1` at the base) |
 | `Scripts/SpecCorpus.lean` | +87 (−2) | opt-in paths `k0`, `k0pert` (§18.4) and the profiling mode `k0prof` (§18.5) |
-| **M5** | **386** | estimate 300–600 (§6); `stage_no` 116 against its estimate 80–150 |
+| **M5** | **492** | estimate 300–600 (§6); `stage_no` 116 against its estimate 80–150; the tests' split (§18.3) added 106 (each file repeats the shared setup) |
 
 (`Risch.lean`'s import line is not counted, as before; `scripts/run_constcorpus.py` is Python.)
 
-**Triggers.** S2's running total is 8,032 + 386 = **8,418** raw (trigger 1: 13,500). Trigger 7:
+**Triggers.** S2's running total is 8,032 + 492 = **8,524** raw (trigger 1: 13,500). Trigger 7:
 no rational-constant hypothesis replaced, nothing re-proved (the split moves `logStage_no`'s proof).
 Trigger 4: no signed-off body edited (`logStage_no`'s statement unchanged; `logStageK`, `stepRunK`,
 `baseRunK` untouched). Trigger 5 fired and is amended (§6, §18.5).
@@ -2101,7 +2103,12 @@ certificate by `checkTowerIntegralK` and answers `BADCERT` otherwise):
 
 `QT 1` is at the base only (§17.3: its log-level runs take 130 s to over 240 s interpreted).
 `Test/Adr39M5a.lean` 107.3 s, 4.15 GB peak; `Test/Adr39M5b.lean` 124.9 s, 4.32 GB (one 226 s file
-split under `run_tests.py`'s 300 s default). **Negative control:** in a probe copy with `PD`
+split under `run_tests.py`'s 300 s default). **Split again into four files (the lead, 2026-11-20)**
+after gate record `c603643e` (Busy: yes, mean 17.8 busy cores) timed both out at 300 s; the earlier
+gate `4aeeb376` had them at 270.7 s and 290.3 s. Each file now holds one field (`a`: `QF 2`; `b`:
+`NF`; `c`: `BQ`; `d`: `QT`), with the same guards (21 in all) and the shared setup repeated. Under the
+lock on a quiet machine (load about 2; `/usr/bin/time`, `lake env lean`): `a` 48.8 s, `b` 69.6 s,
+`c` 58.4 s, `d` 50.5 s; 4.13–4.31 GB peak. The mutation spec (`0039-m5-mutants.json`) lists all four. **Negative control:** in a probe copy with `PD`
 replaced by the perturbed parameters, the honest guards fail (2 guards in part a, the log-level
 integrals), so the guards can fail.
 

@@ -4,7 +4,7 @@ import Risch.Const.Biquadratic
 import Risch.NumField.Field
 
 /-!
-# ADR 0039 M5: the run over `QF`, `BQ`, `NF` and `ℚ(c)` (examples, part b: `NF`, `ℚ(c)`)
+# ADR 0039 M5: the run over `QF`, `BQ`, `NF` and `ℚ(c)` (examples, part b: `NF`)
 
 `dyn`'s parameters (`PD`: `dyn`'s stages, `limitedIntegrateXK`) with `checkTowerS`, over
 `QF 2 = ℚ(√2)`, `BQ (−1) 2 = ℚ(i, √2)`, `NF (z⁴ + 1) = ℚ(ζ₈)` and `QT 0 = ℚ(c)` (`QT 1` at the base
@@ -52,8 +52,6 @@ example : RunParamsK.Sound.{0} (PD K₀) checkTowerS := RunParamsK.dyn_sound
 
 end Gen
 
-
-
 /-! ## `NF (z⁴ + 1) = ℚ(ζ₈)` -/
 
 section NF8
@@ -72,17 +70,5 @@ abbrev ζ : KN := NF.gen
 -- the perturbed implementation turns an integral answer into `notElementary`
 #guard ans KN (Ppert KN) (Tlog KN) (LvlK.cst 1 ζ / (up KN (X KN) * t KN)) == "notElementary"
 end NF8
-
-/-! ## `QT 0 = ℚ(c)` and `QT 1 = ℚ(c₁, c₂)` (base only, §17.3) -/
-
-section QT
-abbrev c : QT 0 := cvar 0 0
-
-#guard ans (QT 0) (PD (QT 0)) (B (QT 0)) (cc (QT 0) c / X (QT 0)) == "integral"
-#guard ans (QT 0) (PD (QT 0)) (Tlog (QT 0)) (LvlK.cst 1 c / (up (QT 0) (X (QT 0)) * t (QT 0))) ==
-  "integral"
-#guard ans (QT 0) (PD (QT 0)) (Tlog (QT 0)) (1 / t (QT 0)) == "notElementary"
-#guard ans (QT 1) (PD (QT 1)) (B (QT 1)) (cc (QT 1) (cvar 1 0 * cvar 1 1) * X (QT 1)) == "integral"
-end QT
 
 end Risch.S2.T6
