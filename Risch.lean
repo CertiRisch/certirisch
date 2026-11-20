@@ -601,6 +601,7 @@ import Risch.GCInt5.Emb
 import Risch.GCInt5.Canon
 import Risch.GCInt5.ResRead
 import Risch.GCInt5.Char
+import Risch.GCInt5b.Defs
 import Risch.G5.RepDefs
 import Risch.G5.Defs
 import Risch.G5.Pad
