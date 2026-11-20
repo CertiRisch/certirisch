@@ -91,7 +91,7 @@ theorem rischHyp_integral_deriv (prod : HypInput → Option HypCert) (inp : HypI
     {c : HypCert} {h} {hb} (hr : rischHyp prod inp = .integral c h hb) {b : Lvl 0}
     (hcb : c.lin = .sol b) (R : HypRealization inp C L) :
     R.srcVal = R.ev inp.A + ((R.ev c.h + R.ev b) * R.y)′ := by
-  have := rischHyp_sound prod inp R
+  have := rischHyp_soundOdd prod inp R
   rw [hr] at this
   obtain ⟨-, h'⟩ := this
   simpa [LinWit.solVal, hcb] using h'

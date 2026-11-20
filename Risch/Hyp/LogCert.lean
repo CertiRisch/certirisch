@@ -132,9 +132,33 @@ def HypLogCert.logVal {inp : HypInput} (R : HypRealization inp C L) (c : HypLogC
     (Differential.logDeriv (R.ev l.a + R.ev l.b * R.y) -
       Differential.logDeriv (R.ev l.a - R.ev l.b * R.y))).sum
 
-/-- **F5.** What an answer means: stage 2a's meaning for its answers (`HypResult.Holds`); for
-`integralLog`, the certificate's antiderivative read through the realization: the source is the
-even part plus `(w·y)′` and the log part (`HasElementaryIntegral` is the corollary G2, G10); for
+/-- **D-E2 (HypB)** (ADR 0011 amendment A, signed off 2026-11-20). The complete certificate of
+a HypB `integral`-kind answer: `∫A + w·y + Σ c·(log(a + b y) − log(a − b y))`. -/
+structure EvenPart.HypBFull (inp : HypInput) where
+  base : TowerIntegralCert Tower.base inp.A
+  w : Lvl 0
+  logs : List LogTerm
+
+/-- **D-E2** (amendment A). A HypB answer's complete certificate (`integral`-kind answers only;
+`stage2a`'s `integral` as an empty log part). -/
+def HypBResult.fullCert {inp : HypInput} : HypBResult inp → Option (EvenPart.HypBFull inp)
+  | .stage2a (.integral c ..) => some ⟨EvenPart.baseInt inp.A, c.h + c.lin.solVal, []⟩
+  | .integralLog c .. => some ⟨EvenPart.baseInt inp.A, c.w, c.logs⟩
+  | _ => none
+
+/-- **D-E2** (amendment A). `(∫A)′ + (w·y)′ + Σ c·((log u)′ − (log σu)′)`. -/
+noncomputable def EvenPart.HypBFull.val {inp : HypInput} (R : HypRealization inp C L)
+    (f : EvenPart.HypBFull inp) : L :=
+  certVal C R.ev f.base + (R.ev f.w * R.y)′ +
+    (f.logs.map fun l => ((l.c : ℚ) : L) *
+      (Differential.logDeriv (R.ev l.a + R.ev l.b * R.y) -
+        Differential.logDeriv (R.ev l.a - R.ev l.b * R.y))).sum
+
+/-- **F5** (amended by ADR 0011 amendment A, D-E3, signed off 2026-11-20, in its `integralLog`
+clause). What an answer means: stage 2a's meaning for its answers (`HypResult.Holds`); for
+`integralLog`, the complete certificate's antiderivative `∫A + w·y + log part`, differentiated
+in the realization (`HypBFull.val`; before amendment A the even part was left as an integrand:
+`HoldsOdd`; `HasElementaryIntegral` is the corollary G2, G10); for
 `notElementaryLog`, both certificates read through the realization (cf. ADR 0012 review H-1 and
 its E9):
 1. the source is the even part, the remainder, the algebraic part and the log part (`c`);
@@ -148,6 +172,21 @@ without it a run accepting a source with generators would still satisfy G3
 Refusals claim nothing. -/
 def HypBResult.Holds {inp : HypInput} (R : HypRealization inp C L) : HypBResult inp → Prop
   | .stage2a r => r.Holds R
+  | .integralLog c .. =>
+      inp.src.hasGen = false ∧ R.srcVal = EvenPart.HypBFull.val R ⟨EvenPart.baseInt inp.A, c.w, c.logs⟩
+  | .notElementaryLog c c₂ .. =>
+      inp.src.hasGen = false ∧
+      R.srcVal = R.ev inp.A + R.ev (remInput inp c).B * R.y + (R.ev c.w * R.y)′ + c.logVal R ∧
+      R.ev (remInput inp c).B * R.y =
+        (R.ev c₂.h * R.y)′ + R.ev (crOf (remInput inp c) c₂) / R.y ∧
+      ¬ HasElementaryIntegralAnyConstants L (R.ev (crOf (remInput inp c) c₂) / R.y) ∧
+      ¬ HasElementaryIntegralAnyConstants L R.srcVal
+  | .refused .. => True
+
+/-- F5's body as signed off before amendment A (2026-11-10): the even part `A` left as an
+integrand. Kept for the equivalence S-E3 (`HypBResult.holds_iff_holdsOdd`) and the proofs. -/
+def HypBResult.HoldsOdd {inp : HypInput} (R : HypRealization inp C L) : HypBResult inp → Prop
+  | .stage2a r => r.HoldsOdd R
   | .integralLog c .. =>
       inp.src.hasGen = false ∧ R.srcVal = R.ev inp.A + (R.ev c.w * R.y)′ + c.logVal R
   | .notElementaryLog c c₂ .. =>
