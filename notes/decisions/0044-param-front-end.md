@@ -508,9 +508,9 @@ exit 0
 **CI self-tests after the `ci.yml` change** (CLAUDE.md rule 12):
 - `test_docs_only.sh`, `test_preflight.sh` and `test_gate_merge.sh`: all cases ok. The first runs
   of the last two failed because the lemma map then lacked RISCH-0044-1; fixed in `2742d6c9`.
-- `test_ci_local.sh`: one case failed, `busy-detected` (mean other cores 26.6 → 31.9 on an already
-  busy machine). It compares load before and after its own stress, so it is load-sensitive and
-  unrelated to the change. It is to be re-run on a quiet machine before the gate.
+- `test_ci_local.sh`: the first run failed one case, `busy-detected` (mean other cores 26.6 → 31.9
+  on an already busy machine; it compares load before and after its own stress). The re-run after
+  this session's runs ended: all cases ok (358 s).
 - `preflight.sh`: passed.
 
 **The corpus record** (`scripts/run_paramcorpus.py --run --par 6 --secs 120`, no lock): printed "74 of 484 answered (32 integral, 42 notElementary); 410 timeouts;
