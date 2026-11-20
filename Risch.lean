@@ -709,6 +709,9 @@ import Risch.G5.CompleteBasic
 import Risch.G5.RiemDvd
 import Risch.G5.RiemTaylor
 import Risch.G5.RiemRank
+import Risch.G5.RiemDAAux
+import Risch.G5.RiemDA
+import Risch.G5.RiemDAp
 import Risch.NonVac.Algebraic
 import Risch.NonVac.Defs
 import Risch.NonVac.Ev
