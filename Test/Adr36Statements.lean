@@ -1,4 +1,7 @@
-import Risch
+import Risch.Spec.Tower.Headlines
+import Risch.Spec.Tower.Descent
+import Risch.Spec.Tower.RdeExpObl
+import Risch.Spec.Tower.P11bFields
 
 /-!
 # ADR 0036's signed-off statements (S1), machine-checked against the repository

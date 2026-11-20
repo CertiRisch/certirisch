@@ -25,11 +25,24 @@ definitions, with proofs erased). It requires:
 **Effect** (the path rule replayed on the changed files of the 20 gates to 87f0b3a): 72 script
 runs of 600 needed, against 254 with `import Risch`.
 
-**Left with `import Risch`** (no narrower equivalent set found):
-- `Test/Adr21Statements.lean`;
-- `Test/Adr36Statements.lean`;
-- (`Test/Kernel/QLogSemantic.lean` was left broad at first: the declaration search chased
-  `semantic_ctl`, which the file itself declares. Narrowed by hand on branch `qlog-narrow`, below.)
+**Left with `import Risch` at first** (the tool found no narrower equivalent set), and narrowed by
+hand afterwards (below):
+- `Test/Adr21Statements.lean` and `Test/Adr36Statements.lean`: their namespaces (`Risch.BQ`,
+  `Risch.S1`) name no directory, so the tool found no candidate module;
+- `Test/Kernel/QLogSemantic.lean`: the declaration search chased `semantic_ctl`, which the file
+  itself declares.
+
+**`Test/Adr21Statements.lean` and `Test/Adr36Statements.lean`** (branch `stmt-narrow-21-36`,
+lead's follow-up of 2026-11-20). The modules declaring the names they use:
+- **ADR 21** (`Risch.BQ.lift_spec` and the rest are in `Risch/Const/Biquadratic.lean`; it opens
+  `Risch.Tor`): `Risch.Const.Biquadratic`, `Risch.Tor.Run`.
+- **ADR 36** (the `Risch.S1` headlines are in `Risch/Spec/Tower/`): `Risch.Spec.Tower.Headlines`,
+  `Descent`, `RdeExpObl`, `P11bFields`.
+- **Equivalence checks:** the same messages and the same constants (20 and 15) with the same
+  hashes. Peak memory went from 4,441 to 3,300 MB and from 4,445 to 3,211 MB.
+- **Their statement scripts** pass: ADR 21 with 2 positive and 12 negative controls, ADR 36 with
+  2 positive and 8.
+- Since these three, no statement check's Lean file imports all of `Risch`.
 
 **`Test/Kernel/QLogSemantic.lean`** (branch `qlog-narrow`, after the first 25). Its `open` line
 names `Risch.QLog`, `Exp`, `Run`, `Rde` and `P11b`. It now imports `Risch.QLog.Headline`,
@@ -39,10 +52,12 @@ names `Risch.QLog`, `Exp`, `Run`, `Rde` and `P11b`. It now imports `Risch.QLog.H
 - **ADR 7's statement script** (which names this file) passes: 3 positive and 52 negative
   controls, each failing at its intended lines, in 241 s.
 - **The file itself**, through `run_tests.py`'s kernel limits: 0 failures, in 290 s.
-- ADR 7's script no longer depends on all of `Risch`. Only ADRs 21 and 36 stay broad.
+- ADR 7's script no longer depends on all of `Risch`.
 
 | file | imports now |
 |---|---|
+| `Test/Adr21Statements.lean` | `Risch.Const.Biquadratic`, `Risch.Tor.Run` |
+| `Test/Adr36Statements.lean` | `Risch.Spec.Tower.Headlines`, `Risch.Spec.Tower.Descent`, `Risch.Spec.Tower.RdeExpObl`, `Risch.Spec.Tower.P11bFields` |
 | `Test/Kernel/QLogSemantic.lean` | `Risch.QLog.Headline`, `Risch.Exp.Driver`, `Risch.P11b.Switch`, `Risch.Rational.LogDeriv` |
 | `Test/Adr14Statements.lean` | `Risch.G0.NeUnknown`, `Risch.Route.Run4` |
 | `Test/Adr17Statements.lean` | `Risch.Route.Run4` |
