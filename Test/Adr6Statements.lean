@@ -1,4 +1,4 @@
-import Risch
+import Risch.StructureK.Statements
 
 /-!
 # ADR 0006's signed-off statements, machine-checked against the repository (Part A)

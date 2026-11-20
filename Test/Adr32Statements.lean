@@ -1,4 +1,4 @@
-import Risch
+import Risch.GCInt.GIS7
 
 /-!
 # ADR 0032's signed-off statements, machine-checked against the repository
