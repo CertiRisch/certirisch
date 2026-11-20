@@ -1,0 +1,41 @@
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (10.6 s)
+M1 baseInt always empty: 29 #guard failures, 0 other errors -> caught
+M2 baseInt's unreachable branch gives a non-empty certificate: 0 #guard failures, 0 other errors -> survives (equivalent: unreachable: risch on the base tower always answers integral (S-E1 baseInt_check, from G0F.risch_base_integral); no input reaches the fallback)
+M3 Hyp fullCert drops the even part: 4 #guard failures, 0 other errors -> caught
+M4 Hyp fullCert odd part h only: 1 #guard failures, 0 other errors -> caught
+M5 Hyp fullCert odd part b only: 2 #guard failures, 0 other errors -> caught
+M6 Hyp fullCert none: 8 #guard failures, 0 other errors -> caught
+M7 HypB stage2a fullCert drops the even part: 7 #guard failures, 0 other errors -> caught
+M8 HypB stage2a fullCert none: 14 #guard failures, 0 other errors -> caught
+M9 HypB integralLog fullCert drops the even part: 3 #guard failures, 0 other errors -> caught
+M10 HypB integralLog fullCert drops the logs: 3 #guard failures, 0 other errors -> caught
+M11 HypK fullCert drops the even part: 2 #guard failures, 0 other errors -> caught
+M12 HypK fullCert drops the logs: 1 #guard failures, 0 other errors -> caught
+M13 HypK fullCert none: 4 #guard failures, 0 other errors -> caught
+X1 Hyp fullCert some on notElementary: 1 #guard failures, 0 other errors -> caught
+X2 HypB fullCert some on notElementaryLog: 2 #guard failures, 0 other errors -> caught
+X3 HypB stage2a fullCert odd part h only: 1 #guard failures, 0 other errors -> caught
+N1 HypK fullCert none on .base: 7 #guard failures, 0 other errors -> caught
+N2 toK drops the log terms: 1 #guard failures, 0 other errors -> caught
+N3 toK reads w as 0: 1 #guard failures, 0 other errors -> caught
+N4 toK doubles the coefficients: 1 #guard failures, 0 other errors -> caught
+N5 toK swaps a and b: 1 #guard failures, 0 other errors -> caught
+N6 Tor fullCert none on .base: 3 #guard failures, 0 other errors -> caught
+N7 Jac fullCert none on .base: 2 #guard failures, 0 other errors -> caught
+N8 JacK fullCert none on .jac: 1 #guard failures, 0 other errors -> caught
+summary: 23 caught, 1 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive []
+BASE (proofs on): 0 #guard failures, 0 other errors (12.6 s)
+P1 Hyp HoldsA drops the even part: 0 #guard failures, 4 other errors -> caught (proofs on)
+P2 Hyp HoldsA odd part h only: 0 #guard failures, 4 other errors -> caught (proofs on)
+P3 HypB HoldsA drops the even part: 0 #guard failures, 3 other errors -> caught (proofs on)
+P4 HypB HoldsA drops the logs: 0 #guard failures, 3 other errors -> caught (proofs on)
+P5 HypK HoldsA drops the even part: 0 #guard failures, 3 other errors -> caught (proofs on)
+P6 HypFull.val drops certVal: 0 #guard failures, 4 other errors -> caught (proofs on)
+P7 HypBFull.val drops certVal: 0 #guard failures, 6 other errors -> caught (proofs on)
+P8 HypKFull.val drops certVal: 0 #guard failures, 4 other errors -> caught (proofs on)
+P9 HypBFull.val log sign: 0 #guard failures, 4 other errors -> caught (proofs on)
+P10 HypK base case reads HypB's signed-off meaning: 0 #guard failures, 2 other errors -> caught (proofs on)
+P11 Tor HoldsA drops the no-generator conjunct: 0 #guard failures, 1 other errors -> caught (proofs on)
+P12 HypKFull.val log sign: 0 #guard failures, 4 other errors -> caught (proofs on)
+proofs-on summary: 12 caught, 0 listed survivors, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive []
+exit 0
