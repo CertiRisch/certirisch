@@ -1,4 +1,5 @@
-import Risch
+import Risch.QLog.Headline
+import Risch.Structure.CC.Tower
 
 /-!
 # ADR 0007's signed-off statements, machine-checked against the repository (stages P1–P4)

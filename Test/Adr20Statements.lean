@@ -1,4 +1,4 @@
-import Risch
+import Risch.Tor.Run
 
 /-!
 # ADR 0020's signed-off statements, machine-checked against the repository

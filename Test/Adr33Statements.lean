@@ -1,4 +1,9 @@
-import Risch
+import Risch.GC.Div.G4c
+import Risch.GC.Places.PlaceInv
+import Risch.NumField.Complete
+import Risch.NumField.Embed
+import Risch.NumField.Field
+import Risch.NumField.PlaceCheck
 
 /-!
 # ADR 0033's signed-off statements, machine-checked against the repository

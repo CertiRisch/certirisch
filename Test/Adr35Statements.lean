@@ -1,4 +1,6 @@
-import Risch
+import Risch.Analytic.Branch
+import Risch.GCInt5.Char
+import Risch.JacK.UnramLift
 
 /-!
 # ADR 0035's signed-off statements, machine-checked against the repository

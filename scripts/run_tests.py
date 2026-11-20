@@ -118,14 +118,20 @@ BUDGET = {
     # lead, 2026-11-19: over the default 300 s on a busy gate (record 4f45792f; 198-289 s in the
     # five passing gates before it); 117 s alone (4.6 GB), so about 2x its worst passing time
     "Test/Adr35Checks.lean": 600,            # ADR 0035's Appendix B (GI5a): tests and controls
-    # Moved from TIMED with their limits (lead, 2026-11-20: shorter gates): slow, not timing-
-    # sensitive; they were sequential only because they timed out in the parallel phase under load.
-    # Budget files start first, longest limit first, so they add no tail to the parallel phase.
-    # Over the 20 gates to 87f0b3a, the timed phase spent ~500 s of its ~660 s on the first three.
-    "Test/M2ISplit368.lean": 450,            # ADR 0018 F8: alone 185.5-212.2 s, 3.29 GB; raised
-                                             # 2026-11-16 to ~2x the max over 21 gates:
-                                             # notes/research/timed-limits-2026-11-16.md
-    "Test/M2ISplit364.lean": 420,            # ADR 0018 F8: alone 185.5 s, 3.29 GB (as above)
+    # Moved from TIMED (lead, 2026-11-20: shorter gates): slow, not timing-sensitive; they were
+    # sequential only because they timed out in the parallel phase under load. Budget files start
+    # first, longest limit first, so they add no tail to the parallel phase. Over the 20 gates to
+    # 87f0b3a, the timed phase spent ~500 s of its ~660 s on the first three.
+    # SIZING RULE for parallel-phase budgets (lead, 2026-11-20): a generous multiple, about 4x, of
+    # the file's solo time (`lake env lean` alone), because it runs beside up to 13 other files and
+    # the other lanes on a host that may be busy. The timed phase's 2x-of-solo limits are not enough
+    # here: record 59346ddc (busy, 12-20 cores in use outside the container) killed M2ISplit364/368
+    # at their old 420/450 s and Adr43Checks at the default 300 s.
+    "Test/M2ISplit368.lean": 900,            # ADR 0018 F8: alone 237.8 s (2026-11-20; 185.5-212.2 s
+                                             # earlier), 3.26 GB: about 4x solo
+    "Test/M2ISplit364.lean": 900,            # ADR 0018 F8: alone 232.5 s (2026-11-20), 3.27 GB
+    "Test/Adr43Checks.lean": 630,            # ADR 0043 (GI5b): alone 156.4 s (2026-11-20, twice),
+                                             # 4.64 GB: about 4x solo
     "Test/LogPartFast.lean": 400,            # P11.13 item 4: ~105 s; dynGcd alone > 30 min on case 21
     "Test/RouteRunSlow.lean": 300,           # ADR 0014 R2: route sub's irregular tower (105 s, 3.4 GB
                                              # peak, 2026-11-10; lead's sign-off 2026-11-10)
