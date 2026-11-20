@@ -3,6 +3,7 @@ import Risch.G5.PrinComplete
 import Risch.G5.RedDeg
 import Risch.G5.RiemReduced
 import Risch.G5.RiemTorsRed
+import Risch.G5.CompFS2
 
 /-!
 # ADR 0038's signed-off statements, machine-checked against the repository
@@ -24,6 +25,10 @@ Amendment D (milestone 2, C2; signed off 2026-11-18, v2c): D-S1 `specialization`
 
 Amendment E (milestone 3, C1 + C3; signed off 2026-11-19, v2): E-S1 `riemann_core`, E-S2
 `exists_reduced`, E-S3 `ordK_map`, E-S4 `redDiv_frob`, E-S5 `redDiv_torsion`.
+
+Amendment F (milestone 4, C4 + C5; signed off 2026-11-19, v2): the definitions F-D1 `enumProd`,
+F-D2 `degW`, F-D3 `ptBar`, `WitnessExt` (copies, compared by `rfl`), and the statements F-S1
+`eq_dA_of_linEq`, F-S2 `rischG5_total_enum_of_W`, F-S3 `exists_surj_dec`.
 
 G5-S8 and G5-S9 (`checkK5_nonvacuous`, `checkTor5_nonvacuous`) are proved by `decide +kernel` in
 `Test/Kernel/G5NonVacK.lean` and `Test/Kernel/G5NonVacTor.lean` (the kernel phase; the lead,
@@ -517,6 +522,122 @@ example : type_of% @redDiv_torsion = type_of% @_root_.Risch.G5.redDiv_torsion :=
 end Reduction
 
 end AmendE
+
+section AmendF
+
+open Polynomial IsDedekindDomain
+
+-- The definitions' copies live in `DefsF`, so the statements' copies below read the repository's
+-- definitions.
+namespace DefsF
+
+-- enumProd (F-D1): text of ADR 0038 amendment F, Appendix A (v2; signed off 2026-11-19)
+def enumProd (dec : ℕ → Option (KCert5 ⊕ TCert5)) (K : ℕ) : Prod5 := fun inp p =>
+  (List.range K).findSome? fun k =>
+    match dec k with
+    | some (.inl c) => if c.p == p && checkK5 inp c then some (.inl c) else none
+    | some (.inr t) => if checkTor5 inp t then some (.inr t) else none
+    | none => none
+
+example : @Adr38Check.DefsF.enumProd = @_root_.Risch.G5.enumProd := rfl
+
+-- degW (F-D2): text of ADR 0038 amendment F, Appendix A (v2; signed off 2026-11-19)
+def degW (s : WSupp) (D : Mults) : ℤ :=
+  degE s D + ((s.inf.places.zip D.inf).map fun wk => wk.2 * (wk.1.μ.natDegree : ℤ)).sum
+
+example : @Adr38Check.DefsF.degW = @_root_.Risch.G5.degW := rfl
+
+section W
+
+variable {p : ℕ} [Fact p.Prime]
+
+local notation "𝕂" => PadicAlgCl p
+
+open Valued
+
+-- ptBar, WitnessExt (F-D3): text of ADR 0038 amendment F, Appendix A (v2; signed off 2026-11-19)
+noncomputable def ptBar (xA yA : ℚ) : PtK 𝓀[𝕂] :=
+  some (Risch.JacK.rd (algebraMap ℚ 𝕂 xA), Risch.JacK.rd (algebraMap ℚ 𝕂 yA))
+
+example : @Adr38Check.DefsF.ptBar = @_root_.Risch.G5.ptBar := rfl
+
+def WitnessExt (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (B : OrderBasis) (mc : MaxCert)
+    (Bi : OrderBasis) (mci : MaxCert) (xA yA : ℚ) : Prop :=
+  ∀ s : WSupp, checkSupp C B mc Bi mci s = true →
+  ∀ V : Finset (HeightOneSpectrum (OC C)),
+    (∀ v ∈ V, ∀ P, OverPl (p := p) C f (.inl v) P → redPt P = ptBar (p := p) xA yA) →
+  ∃ (r : SRep) (ext : List FibreW),
+    checkSupp C B mc Bi mci (extS (repS s r) ext) = true ∧
+    (∀ v ∈ V, ∃ i j,
+      PlaceIs C (((extS (repS s r) ext).fins.getD i default).places.getD j default) v.asIdeal ∧
+      inDisc p xA yA (((extS (repS s r) ext).fins.getD i default).places.getD j default) = true) ∧
+    (∀ v ∈ V, OverPl (p := p) C f (.inl v) (some (algebraMap ℚ 𝕂 xA, algebraMap ℚ 𝕂 yA)) →
+      ∃ i j, i < (extS (repS s r) ext).fins.length ∧
+        j < (((extS (repS s r) ext).fins.getD i default).places).length ∧
+        PlaceIs C (((extS (repS s r) ext).fins.getD i default).places.getD j default) v.asIdeal ∧
+        (((extS (repS s r) ext).fins.getD i default).places.getD j default).μ.natDegree = 1 ∧
+        (((extS (repS s r) ext).fins.getD i default).places.getD j default).e = 1 ∧
+        ratPt (((extS (repS s r) ext).fins.getD i default).places.getD j default) = (xA, yA))
+
+example : @Adr38Check.DefsF.WitnessExt = @_root_.Risch.G5.WitnessExt := rfl
+
+end W
+
+end DefsF
+
+section Reduction
+
+variable {p : ℕ} [Fact p.Prime]
+
+local notation "𝕂" => PadicAlgCl p
+
+open Valued
+
+-- eq_dA_of_linEq (F-S1): text of ADR 0038 amendment F, Appendix A (v2; signed off 2026-11-19)
+theorem eq_dA_of_linEq (n : ℕ) (f : PQ) (gw : GoodW) (hp : goodRed5 p n f gw = true)
+    (hgcd : Nat.gcd n f.natDegree = 1) (xA yA : ℚ)
+    (hA : yA ^ n = (CompPoly.CPolynomial.toPoly f).eval xA) (hx : pInt p xA = true)
+    (hy : pUnit p yA = true) (d : ℕ) (hd : 1 ≤ d) (L : List (List ℚ))
+    (hL : leftInvP p L (taylorM n f xA yA d) d = true) (E : PtK 𝓀[𝕂] →₀ ℤ) (hE0 : 0 ≤ E)
+    (hlin : LinEqK n (redPoly (p := p) (CompPoly.CPolynomial.toPoly f)) E
+      ((d : ℤ) • Finsupp.single (ptBar (p := p) xA yA) 1)) :
+    E = (d : ℤ) • Finsupp.single (ptBar (p := p) xA yA) 1 := by
+  exact _root_.Risch.G5.eq_dA_of_linEq n f gw hp hgcd xA yA hA hx hy d hd L hL E hE0 hlin
+
+example : type_of% @eq_dA_of_linEq = type_of% @_root_.Risch.G5.eq_dA_of_linEq := rfl
+#same_binders eq_dA_of_linEq _root_.Risch.G5.eq_dA_of_linEq
+
+end Reduction
+
+-- rischG5_total_enum_of_W (F-S2): text of ADR 0038 amendment F, Appendix A (v2; signed off 2026-11-19)
+theorem rischG5_total_enum_of_W (dec : ℕ → Option (KCert5 ⊕ TCert5))
+    (hdec : ∀ c, ∃ k, dec k = some c) (inp : TorInput5)
+    [Fact (Irreducible inp.C.toPolyK)] (f : PQ) (hf : superF inp.C = some f)
+    (gw : GoodW) (hgw : gw.s * f + gw.t * CompPoly.CPolynomial.derivative f = 1)
+    (hscope : inScope5 inp.C = true)
+    (hs : checkSupp inp.C inp.B inp.mc inp.Bi inp.mci inp.s = true)
+    (hone : inp.mc.one.length ≤ inp.C.n) (hD : checkMults inp.s inp.D = true)
+    (hdeg : degW inp.s inp.D = 0)
+    (xA yA : ℚ) (hyA : yA ≠ 0) (hon : yA ^ inp.C.n = (CompPoly.CPolynomial.toPoly f).eval xA)
+    (hW : nonWeier5 inp.C.n f xA yA = true)
+    (hWit : ∀ (p : ℕ) [Fact p.Prime], ∀ gw' : GoodW, goodRed5 p inp.C.n f gw' = true →
+      pInt p xA = true → pUnit p yA = true →
+      WitnessExt (p := p) inp.C f inp.B inp.mc inp.Bi inp.mci xA yA) :
+    ∃ (K : ℕ) (b : Bounds5), ∀ r, rischG5 (enumProd dec K) inp b ≠ .refused r := by
+  exact _root_.Risch.G5.rischG5_total_enum_of_W dec hdec inp f hf gw hgw hscope hs hone hD hdeg xA yA
+    hyA hon hW hWit
+
+example : type_of% @rischG5_total_enum_of_W = type_of% @_root_.Risch.G5.rischG5_total_enum_of_W := rfl
+#same_binders rischG5_total_enum_of_W _root_.Risch.G5.rischG5_total_enum_of_W
+
+-- exists_surj_dec (F-S3): text of ADR 0038 amendment F, Appendix A (v2; signed off 2026-11-19)
+theorem exists_surj_dec : ∃ dec : ℕ → Option (KCert5 ⊕ TCert5), ∀ c, ∃ k, dec k = some c := by
+  exact _root_.Risch.G5.exists_surj_dec
+
+example : type_of% @exists_surj_dec = type_of% @_root_.Risch.G5.exists_surj_dec := rfl
+#same_binders exists_surj_dec _root_.Risch.G5.exists_surj_dec
+
+end AmendF
 
 section Meaning
 
