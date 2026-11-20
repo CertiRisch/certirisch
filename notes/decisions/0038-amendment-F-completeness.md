@@ -430,6 +430,94 @@ ADR 0038's T1–T10 and amendments C–E's triggers apply. In addition:
 3. **F-D1, F-D2's status.** Resolved (the lead, 2026-11-19): not signed off with amendment C; signed
    off with amendment F.
 
+## Milestone 4 built (2026-11-19, branch `g5c-m4`)
+
+F-S1, F-S2 and F-S3 are proved in `Risch/G5/`, each with its signed-off text (checked by
+`Test/Adr38Statements.lean`; the extension is proposed for sign-off, below). `scripts/check_axioms.sh`
+gives `propext`, `Classical.choice`, `Quot.sound` for each. The definitions F-D1–F-D3 are in
+`Risch/G5/CompleteDefs.lean`, verbatim from Appendix A (v2). The sanity lemmas, the Bézout controls
+and F-S3's instances are in `Risch/G5/CompleteBasic.lean`. Appendix B's tests are in
+`Test/Adr38FTests.lean` (75 s, 4.35 GB).
+
+| stage | files | lines | v2 estimate |
+|---|---|---|---|
+| C4a′ regular ⇒ polynomial (`dvd_of_ordK_ge`; the min formula's `≤` half) | `RiemDvd` | 320 | 255–510 |
+| C4b reduced Taylor matrix (`taylorRow_red`) | `RiemTaylor` | 120 | 600–1,400 |
+| C4a `ℓ(dĀ) = 1` (`eq_dA_generic`, over any algebraically closed field; `ker_red_of_leftInvP`) | `RiemRank`, `RiemDAAux`, `RiemDA` | 486 | 135–315 |
+| C4c F-S1 (`eq_dA_of_linEq`) | `RiemDAp` | 104 | 135–270 |
+| C5a-1′ `LinEqK` subtraction (`linEqK_sub`) | `RiemLinSub` | 124 | 45–110 |
+| C5a-1 F-S2's mathematics (`linEqK_redDiv`, `exists_ratPlace`, `nontorsion_red`) | `CompRed`, `CompPlace`, `CompMath` | 293 | 180–360 |
+| C5a-2 degrees on `Place C` | `CompDeg` | 129 | 135–270 |
+| C5a-3 the certificate on `s′` (`exists_mults_of_div`, `repS_extS_comp`, `extRep_spec`, `exists_checkK5_of`) | `CompMults`, `CompRep`, `CompExtRep`, `CompAux`, `CompCert`, `CompCertK` | 781 | 400–800 |
+| C5a the run and F-S2 (`rischG5_ne_refused_of_cert`, `rischG5_total_enum_of_W`) | `RunEnum`, `CompFS2` | 162 | (in C5a-1) |
+| definitions, sanity lemmas, C5b F-S3 | `CompleteDefs`, `CompleteBasic` | 267 | 45–85 |
+| tests and statement check | `Test/Adr38FTests` (275, of which 225 are `Adr38CTests`'s data copied), `Test/Adr38Statements` (+121), the control script (+37) | 433 | 200–400 |
+| **total** | | **3,219** | **2,130–4,520** |
+
+- **Stop triggers.** None fired.
+  - F-T1: C4b 120 lines against 2,000.
+  - F-T2: no residue theorem or differentials. C4a is the character sum over the sheets
+    (`charsum_sheets`), with review L-2's step `dvd_of_ordK_ge`.
+  - F-T3: F-S2 needs nothing from W beyond `WitnessExt`'s three conjuncts. Each is used: dropping
+    `checkSupp s′` (P3), `inDisc` (P5) or the rational base witness (P6) from `CompleteDefs.lean`
+    breaks `CompFS2`'s build (checked, §Commands run (build); the listing debt of §8 is paid).
+  - F-T4: 3,219 against 6,360.
+  - F-T5: no statement depends on a new definition. The proof-internal helpers are `eK`, `smulK`,
+    `rotK` (C4a′), `rhoZ` (C4b), `denSum`, `compRep`, `compExt` (C5a-3).
+- **Calibration.** C4b came in at 120 lines against 600–1,400. As with milestone 3's bridges, the
+  bridge already existed (`taylorRow_spec`, `intPS_branch`, `redPoly_zLift`, `brK_eq`), so it ran at
+  the reuse rate. C4a came in over its "port" figure (486 against 135–315): `res_step` is over `ℚ_p`
+  and through `sheetHom`, so the character sum was rewritten on `ordK`'s power series over any
+  algebraically closed field (`eq_dA_generic`). It ran at the rate for new infrastructure.
+- **Observations for the lead.**
+  1. The review's `rev_checkSupp_of_extS` is milestone 1's `checkSupp_of_extS`. `oldDiv_of_checkSupp`
+     cites that lemma (§Changes in v2).
+  2. Milestone 3's `RiemTors` has an `isProdRep_cstK` (the product of two constants), so C4a′'s lemma
+     (a constant times a vector) is `isProdRep_cstK_smul`.
+  3. `extRep_spec` is C0-S3's proof, copied verbatim, with its witness `extRep` exposed (45 lines).
+     F-S2 needs to know that the replacement keeps `μ`, `α`, `e` and `ys₀` (`extRep_witness`), which
+     `exists_rep`'s existential hides.
+  4. `inDisc` with a `p`-unit `y_A` forces `ys ≠ []` (`ys_ne_nil_of_inDisc`), so `extW`'s extension
+     keeps `inDisc` and `ratPt`.
+  5. **Tests split.** Appended to `Test/Adr38CTests.lean` (as Appendix B says), the file took 244 s at
+     load ≈ 37, against `main`'s 131 s under the 300 s default limit. Appendix B is therefore in its
+     own file, `Test/Adr38FTests.lean`, verbatim, after `Adr38CTests`'s data and definitions copied
+     verbatim (its tests dropped). That file takes 75 s at load ≈ 20 and 4.35 GB. `Test/Adr38CTests.lean`
+     keeps `main`'s text.
+- **Statement check (checklist item 14; trust base; proposed for the lead's sign-off, commit
+  `1c7406b6`).**
+  - `Test/Adr38Statements.lean` gains amendment F. F-D1 `enumProd`, F-D2 `degW` and F-D3 `ptBar`,
+    `WitnessExt` are copied verbatim into a namespace `DefsF` and compared with the repository's by
+    `rfl`. The namespace keeps the statement copies reading the repository's definitions. F-S1–F-S3
+    are restated at Appendix A's v2 text, with `type_of%` `rfl` and `#same_binders`.
+  - `scripts/test_adr38_statements.py` gains 9 negative controls:
+    - F-S1 without `leftInvP`, and without `E ≥ 0`;
+    - F-S2 without W, and without the Bézout pair;
+    - F-S3 with its quantifiers swapped;
+    - F-D1 at any prime;
+    - F-D2 without infinity;
+    - F-D3 without `inDisc`, and with Y10.
+  - Run: 2 positive and 49 negative controls, exit 0.
+- **Next:** with the statement check signed off, `scripts/ci_local/gate_merge.sh g5c-m4`; then milestone
+  W (amendment G, with W1's `ZCert` scoping, `~/scratch/w1-scope/SCOPE.md`).
+
+## Commands run (build, 2026-11-19)
+
+All in `~/scratch/wt-g5c-m4` (branch `g5c-m4`), nice 19, no lock.
+
+| command | result |
+|---|---|
+| `lake build` (after merging `main` at `f7941712`) | `Build completed successfully (4793 jobs)`, exit 0 |
+| `scripts/check_axioms.sh` | `axiom audit passed (22727 declarations, 25 CompPoly bridge declarations)`; F-S1–F-S3: `[propext, Classical.choice, Quot.sound]` |
+| `python3 scripts/check_imports.py` | `Import check passed (835 files under Risch/, all imported)` |
+| `python3 scripts/check_lemma_map.py` | `lemma-map check passed (278 proved rows, …, 589 signed-off statements checked (2 exempt), 0 warnings, …)` |
+| `scripts/ci_local/preflight.sh` | `preflight: passed`, exit 0 |
+| `python3 scripts/test_adr38_statements.py` | `Adr38Statements negative control passed (2 positive, 49 negative controls)`, exit 0 |
+| `lake env lean Test/Adr38FTests.lean` | exit 0, no messages; 75 s, 4,346,932 kB (load ≈ 20) |
+| `lake env lean Test/Adr38Statements.lean` | exit 0; 5.6 s, 4,271,732 kB |
+| `lake env lean` of `main`'s and the appended `Test/Adr38CTests.lean`, back to back | 131 s and 244 s, 4.16 and 4.35 GB (load ≈ 37) |
+| `~/scratch/adr38f/m4/pin_check.sh` (drop each `WitnessExt` conjunct, `lake build Risch.G5.CompFS2`, restore) | P3, P5, P6: build failed in `CompFS2.lean` (pinned); restored build ok; tree clean |
+
 ## Commands run (v2, 2026-11-19)
 
 All in `~/scratch/wt-g5c-m3` (`59d2bbab`), nice 19, no lock.
