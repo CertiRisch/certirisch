@@ -608,6 +608,7 @@ import Risch.GCInt5b.Trace
 import Risch.GCInt5b.Remainder
 import Risch.GCInt5b.Run
 import Risch.GCInt5b.Sound
+import Risch.GCInt5b.Canon
 import Risch.G5.RepDefs
 import Risch.G5.Defs
 import Risch.G5.Pad
