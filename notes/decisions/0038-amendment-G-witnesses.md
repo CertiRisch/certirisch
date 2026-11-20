@@ -380,6 +380,86 @@ All resolved (the lead, 2026-11-19):
 2. **G-S2's free precision `N₀`:** kept, as drafted (harmless; no longer needed by G-S3, L-1).
 3. **Order:** W1 and W2–W5 in parallel, W2–W5 against G-S1's signed statement.
 
+## Milestone W built (2026-11-19, branch `g5w-witnesses`)
+
+G-S1–G-S6 are proved in `Risch/`, each with its signed-off text (checked by
+`Test/Adr38Statements.lean`; the extension is proposed for sign-off, below). `scripts/check_axioms.sh`
+gives `propext`, `Classical.choice`, `Quot.sound` for each. **C5-S1 (G-S6, `rischG5_total_enum`) is
+unconditional.** As the lead asked, W1 and W2–W5 were built in parallel against G-S1's statement:
+W1 on `g5w-w1`, W2 and W4 on `g5w-w2` (with `checkIrrQZ`'s completeness as a hypothesis `hZ`), W3 and
+W5 on `g5w-witnesses` (W5 with G-S2 and G-S4 as hypotheses); the branches were merged and the
+hypotheses discharged in `Risch/G5/WFinal.lean`.
+
+| piece | files | lines | v2 estimate |
+|---|---|---|---|
+| W1 (G-S1): scale, the pattern prime, Rabin witnesses, multi-factor Hensel lifting (177), `checkLift`'s converse | `Risch/NumField/HenselLift`, `ModFacComplete`, `Complete` | 740 | 970–2,210 |
+| W2 (G-S2): the residue field as `ℚ[z]/(μ)`, a seed witness extended by milestone 1's `extW` | `PlaceWit`, `EOne` | 583 | 980–1,960 |
+| W3 (G-S3, G-S3b): the review's separator readings, place invariants, one prime per witness | `SepRead`, `PlaceInv`, `WFibre`, `WFibre2` | 569 | 490–1,280 |
+| W4 (G-S4): `κ(v) = ℚ(x̄)`, `nilP` from Lagrange interpolation at the roots of `π` and the truncated branch | `PlaceWitDisc` | 907 | 600–1,400 |
+| W5 (G-S5) and the discharge (G-S2, G-S4, G-S5, G-S6) | `WAssembly`, `WFinal` | 505 | 605–1,210 |
+| tests and statement check | `Test/Adr38GTests` (101), `Test/Adr38Statements` and its control script (+154) | 255 | 300–600 |
+| **total** | | **3,559** | **3,945–8,660** |
+
+- **Stop triggers.** None fired.
+  - G-T1: W1 740 lines, W1e (Hensel existence) 177.
+  - G-T2: cannot fire (review L-2); W2 sets `e = 1` directly.
+  - G-T3: only `Polynomial`, `ZMod` and the §Reuse names (all `#check`ed); no change to ADR 0025/0033's
+    definitions.
+  - G-T4: `checkPlace`, `checkFibre` and `checkSupp` accept the constructed witnesses; no language
+    change.
+  - G-T5: 3,559 against 12,990.
+  - G-T6: no statement depends on a new definition. Proof-internal helpers: `W1.coeffList`; `seedW`,
+    `intSR`, `SmallP`, `lagC`, `rootsK` (W2, W4).
+  - G-T7: irreducibility of `fz` needed only that scaling by `D⁻¹` undoes scaling by `D`.
+  - G-T8: W4 907 lines; no completion or Henselian structure on `ℤ_p[z]/(μ)` (only `𝕂`'s norm,
+    Lagrange interpolation, `intPS_branch`, `PowerSeries.exists_root_hensel`).
+- **Calibration.** Every piece came in at or under its lower figure except W3 (inside) and W4 (inside):
+  the place language's soundness lemmas and milestone 1's `extW` made W2's "new bridge" mostly reuse,
+  and W1's Hensel existence was short (177 lines) once iterated over `ℤ[X]` with divisibility by `C p`.
+- **Observations for the lead.**
+  1. **Unused hypotheses (statements kept as signed):** G-S3b's `hf`, `hgw`; G-S4's `hgcd`; G-S5's
+     `hgcd`, `hyA` (`pUnit p y_A` covers `y_A ≠ 0`). Droppable by a later amendment.
+  2. G-S4 does not need `π` coprime to `f` (as the review noted, it is derivable): W4 shows `y(v) ≠ 0`
+     from `‖η‖ = 1` at a root of `π`.
+  3. A checked witness names exactly one prime (`placeIs_eq_of_check`): membership of `z_u` is read
+     off the witness's own series (`sep_mem` and its converse), with every element of `OC C` having
+     coordinates in `B`. The library had this only inside a checked fibre (`placeIs_unique`).
+  4. `deg μ = deg π · f(P)` (`placeW_natDegree_mu`) is `placeW_inertiaDeg`'s proof with its tower
+     identity exported; the library exported only the quotient.
+  5. W5's `hS2`, `hS4` take `checkMax C B mc` as a premise: G-S2/G-S4 need it and G-S5 does not
+     state it (the assembly has it from `checkSupp s`).
+  6. Name clashes resolved on `g5w-w2` by renaming the new lemmas (`norm_sum_lt_one_K`,
+     `toPoly_powMod_nilP`); three intermediate commits there do not build the full tree (fixed by
+     `74a04932`; no force-push).
+  7. Duplicated helpers (W1): `W1.map_toPolyZ_scaled`, `W1.monic_of_map_rat` restate steps inside
+     ADR 0033's `exists_int_factor`; `W1.toPoly_list_prod`, `W1.monic_list_prod`, `W1.toPoly_ofIntList`
+     have analogues elsewhere in other namespaces or settings.
+- **Statement check (checklist item 14; trust base; signed off by the lead, 2026-11-19, commit
+  `6548b0f3`: G-S1–G-S6 verbatim, seven negative controls, F-S2's lengthened pattern).** `Test/Adr38Statements.lean` gains G-S1–G-S6 at Appendix A's v2 text, with `type_of%`
+  `rfl` and `#same_binders`. `scripts/test_adr38_statements.py` gains 7 negative controls (G-S1 without
+  irreducibility; G-S2 without coprimality; G-S3 with `∃` for `∃!`; G-S3b with fresh separators;
+  G-S4 without the disc hypothesis; G-S5 without `pUnit p y_A`; G-S6 without the Bézout pair), and
+  **F-S2's Bézout control pattern is lengthened** to its `hWit` line, since G-S6's copy repeats its
+  first lines. Run: 2 positive, 56 negative controls, exit 0.
+- **Next:** `scripts/ci_local/gate_merge.sh g5w-witnesses` (the lead, 2026-11-19). G5c is
+  then complete.
+
+## Commands run (build, 2026-11-19)
+
+All in `~/scratch/wt-g5w` (branch `g5w-witnesses`, after merging `g5w-w1`, `g5w-w2` and
+`adr38-amendG`), nice 19, no lock.
+
+| command | result |
+|---|---|
+| `lake build` | `Build completed successfully (4805 jobs)` |
+| `scripts/check_axioms.sh` | `axiom audit passed (22858 declarations, 25 CompPoly bridge declarations)`; G-S1–G-S6: `[propext, Classical.choice, Quot.sound]` |
+| `python3 scripts/check_imports.py` | `import check passed (847 files under Risch/, all imported)` |
+| `python3 scripts/check_lemma_map.py` | `lemma-map check passed (279 proved rows, …, 596 signed-off statements checked (2 exempt), 0 warnings, …)` (row RISCH-0038-6) |
+| `python3 scripts/test_adr38_statements.py` | `Adr38Statements negative control passed (2 positive, 56 negative controls)`, exit 0 (first run: exit 1, F-S2's pattern occurred twice; lengthened) |
+| `lake env lean Test/Adr38GTests.lean` | exit 0; 2.3 s, 4,262,992 kB |
+| `lake env lean Test/Adr38Statements.lean` | exit 0; 3.4 s, 4,281,096 kB |
+| `scripts/ci_local/preflight.sh` | `preflight: passed` |
+
 ## Commands run (v2, 2026-11-19)
 
 All in `~/scratch/wt-g5c-m4`, nice 19, no lock.

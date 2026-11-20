@@ -542,6 +542,9 @@ import Risch.NumField.PlaceCheck
 import Risch.NumField.FieldDefs
 import Risch.NumField.Embed
 import Risch.NumField.Field
+import Risch.NumField.HenselLift
+import Risch.NumField.ModFacComplete
+import Risch.NumField.Complete
 import Risch.GC.Places.Hensel
 import Risch.GC.Places.Series
 import Risch.GC.Places.Expansion
@@ -725,6 +728,15 @@ import Risch.G5.CompMath
 import Risch.G5.CompCert
 import Risch.G5.CompCertK
 import Risch.G5.CompFS2
+import Risch.GC.Places.SepRead
+import Risch.G5.EOne
+import Risch.GC.Places.PlaceInv
+import Risch.G5.WFibre
+import Risch.G5.WFibre2
+import Risch.G5.WAssembly
+import Risch.G5.PlaceWit
+import Risch.G5.PlaceWitDisc
+import Risch.G5.WFinal
 import Risch.NonVac.Algebraic
 import Risch.NonVac.Defs
 import Risch.NonVac.Ev
