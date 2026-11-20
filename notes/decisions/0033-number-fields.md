@@ -2021,3 +2021,92 @@ def ellOf (lc : LCert) : ℕ := (lc.d.map fun dj => (dj + 1).toNat).sum
   { LCL_q_Pinf with d := LCL_q_Pinf.d.set 0 (LCL_q_Pinf.d.getD 0 0 + 1) }
 end Risch.GC
 ```
+
+## Mutation spec re-targeted at the library (2026-11-20)
+
+CLAUDE.md checklist item 8 and `scripts/mutate_common.py` rules 10–12: `0033-mutants.json` now
+names the merged code instead of the scratch draft (`~/scratch/adr33/mut/DraftM.lean`), whose
+`Draft33` namespace carried amended copies of `main`'s checkers. Since the merge, those amended
+checkers are `main`'s own.
+
+- **Draft:** 24 modules, in dependency order. They are the three files that hold patterns
+  (`Risch/NumField/Defs`, `FieldDefs`, `Risch/GC/Places/Defs`), plus everything downstream of them
+  that the tests or `Irreducible` import.
+  - `Irreducible` declares `irreducible_of_checkIrrZ`, which B2, V4 and V5 are `required` by.
+  - The list runs through `GC/Places/*`, `GC/Div/Defs`, `Complete`, `Embed` and `Field`.
+- **Pattern uniqueness:**
+  - L2 and V3 also match `Risch/GC/Defs.lean`, which is upstream and not a draft file.
+  - S3 also matches proofs in `Scale` and `Complete`, which rule 12 sorries.
+- **Tests:** `Test/GCChecks.lean`, `Adr33Checks.lean`, `Adr33Field.lean` and `Adr33Path.lean`.
+  - With the `Draft33.` prefix stripped, they hold 211 of the scratch tests' 257 distinct guards.
+  - The other 46 are all adapter guards: they compare the `Draft33` checkers with `main`'s
+    pre-merge ones through `PlaceW.ofBase`/`.base`. That comparison is moot now that the two are
+    the same function.
+  - **Narrowed imports:** `GCChecks` now imports `Risch.GC.Places.Defs`, and `Adr33Path` imports
+    `Risch.NumField.Complete` and `Risch.GC.Div.Defs`. The other two already had narrow imports.
+  - **Equivalence checks:** each narrowed file shows the same messages and the same constants (68
+    and 24) with the same hashes.
+  - **Negative controls:** `C_cusp`'s cubic changed in `GCChecks`, and `C_quart`'s constant in
+    `Adr33Path`: each reports the two versions not equivalent.
+- **H2** is adapted to the merged `checkPlace`: `w.base.G` is now `w.G`. The mutation, dropping
+  `N ≤ w.M &&`, is the same, and it is still equivalent (ADR 0025's M32).
+- **G7 is removed (lead, 2026-11-20).** It mutated the draft's adapter `PlaceW.base`, which does not
+  exist in the library, where `checkPlace` reads `w.ys` directly.
+- **Rule 12** sorries 236 library proofs in the executable phase. It keeps 3 equation-style proofs
+  and lists them.
+- **Result:** this run used main's harness, at nice 19, in 26 min. It matches the table recorded at
+  sign-off on all 46 remaining mutants: 32 caught, 11 equivalent, 3 required, exit 0, with no
+  unexplained survivors, timeouts, or stale or orphan listings.
+
+```
+$ python3 scripts/mutate_common.py notes/decisions/0033-mutants.json --strict-listings
+proofs sorried (rule 12): 236; kept: ['mapM_some_mem (equations)', 'exists_forall₂ (equations)', 'eq_of_mem_zip_self (equations)']
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (33.6 s)
+B1 drop Mignotte bound: 1 #guard failures, 1 other errors -> caught
+B2 bound without binomial: 0 #guard failures, 0 other errors -> survives (required by irreducible_of_checkIrrZ: the Mignotte bound C(deg g, i)·‖f‖₂ (mignotte_int, S1e) for a factor g with 2·deg g ≤ n: C(⌊n/2⌋, ⌊n/4⌋) bounds C(deg g, i). A factor coefficient above ‖f‖₂ does occur (review M-2: g = (z − 1)⁴ + 1 divides z(z + 1)(z² + z + 1)·g, coefficient 6 > √18; TestsN1.lean, B33), but every such f found also has a recoverable small divisor that the exhaustion refuses (the reviewer's searches: 1,410 candidates, 0 complete forgeries), so no test reaches B2. Debt (lead, 2026-11-15, as for B2): at N1's build, remove the change from the checker and confirm that S1's proof fails (T3).)
+D1 drop distinctness: 1 #guard failures, 1 other errors -> caught
+R1 drop lift reduces to factor: 2 #guard failures, 0 other errors -> caught
+P1 drop lifted product: 1 #guard failures, 1 other errors -> caught
+P2 drop mod-p product: 4 #guard failures, 0 other errors -> caught
+Q1 drop Rabin: 3 #guard failures, 0 other errors -> caught
+S1 drop D >= 1: 0 #guard failures, 0 other errors -> survives (equivalent: D = 0 gives f = zⁿ, and for n ≥ 2 no list of pairwise distinct irreducibles mod p multiplies to zⁿ (distinctness and the mod-p product refuse it); 0⁰ = 1 keeps f monic (spike, unchanged))
+S2 drop integrality: 1 #guard failures, 0 other errors -> caught
+S3 scaling exponent: 2 #guard failures, 0 other errors -> caught
+L1 drop lifts monic: 1 #guard failures, 1 other errors -> caught
+L2 drop mod-p monic: 0 #guard failures, 0 other errors -> survives (equivalent: Rabin's conditions are invariant under units, and the degree argument holds for any factorization into irreducibles; at the lifted prime, monic lifts reducing to the factors force them monic. Kept because rabinCheck_spec assumes monic (spike, unchanged))
+L3 drop lift count: 0 #guard failures, 0 other errors -> survives (equivalent: with lᵢ ≡ ḡᵢ for the zipped pairs and Π lᵢ ≡ f ≡ Π ḡⱼ mod p, a missing lift leaves a product of certified factors (degree ≥ 1) equal to 1, and an extra monic lift reduces to 1, so has degree 0 (spike, unchanged))
+L4 drop k >= 1: 0 #guard failures, 0 other errors -> survives (equivalent: 1 < N = p^k already forces k ≥ 1)
+E1 skip d = n/2: 4 #guard failures, 3 other errors -> caught
+E2 no halving: 0 #guard failures, 0 other errors -> survives (equivalent: only adds checks (subsets of degree > n/2); a candidate dividing f there is a true factor)
+E3 trust patterns: 13 #guard failures, 7 other errors -> caught
+E4 allow d = 0: 27 #guard failures, 5 other errors -> caught
+E5 nonneg reps: 4 #guard failures, 2 other errors -> caught
+E6 empty pats ok: 1 #guard failures, 0 other errors -> caught
+M1 drop m monic: 0 #guard failures, 0 other errors -> survives (equivalent: for n ≥ 2 a non-monic m gives lc(f) = lc(m) ≠ 1 and Π lᵢ = f mod N needs lc ≡ 1 mod N, so |lc| ≥ N − 1 and the bound fails; without lifting, scaling by a constant does not change irreducibility over ℚ. Kept for the soundness proof's monic f)
+M2 degree-1 shortcut for all: 36 #guard failures, 7 other errors -> caught
+X1 remainder ignored: 5 #guard failures, 4 other errors -> caught
+F1 nfParams shifted coefficients: 14 #guard failures, 2 other errors -> caught
+F2 inverse: t instead of s: 15 #guard failures, 3 other errors -> caught
+F3 inverse: no gcd guard: 1 #guard failures, 0 other errors -> caught
+F4 checkInv always: 2 #guard failures, 0 other errors -> caught
+F5 checkInv by sum: 2 #guard failures, 0 other errors -> caught
+F6 modulus without lower part: 13 #guard failures, 2 other errors -> caught
+G1 checkIrrQZ: and: 21 #guard failures, 0 other errors -> caught
+G2 checkIrrQZ: ignore ZCert: 8 #guard failures, 0 other errors -> caught
+G3 checkIrrQZ: none passes: 13 #guard failures, 0 other errors -> caught
+G4 checkPlace: skip π: 4 #guard failures, 0 other errors -> caught
+G5 checkPlace: skip μ: 10 #guard failures, 0 other errors -> caught
+G6 checkPlace: μ's ZCert used for π: 1 #guard failures, 0 other errors -> caught
+V1 drop Rabin witness count: 2 #guard failures, 1 other errors -> caught
+V3 drop factor degree >= 1: 1 #guard failures, 0 other errors -> caught
+V4 bound non-strict: 0 #guard failures, 0 other errors -> survives (required by irreducible_of_checkIrrZ: (review M-2) the strict < : symRep's window is (−N/2, N/2], so the proof needs |gᵢ| < N/2 strictly (a coefficient −N/2 would be read as +N/2). Not reached by a complete forgery (the same obstacle as B2). Debt (lead, 2026-11-15, as for B2): at N1's build, remove the change from the checker and confirm that S1's proof fails (T3).)
+V5 bound without factor 4: 0 #guard failures, 0 other errors -> survives (required by irreducible_of_checkIrrZ: (review M-2) the factor 4: N² > c²·Σfᵢ² gives only |gᵢ| < N, a factor-2 weakening of the same kind as B2. Not reached by a complete forgery (the same obstacle as B2). Debt (lead, 2026-11-15, as for B2): at N1's build, remove the change from the checker and confirm that S1's proof fails (T3).)
+V6 lift at any prime (pc from the tail): 0 #guard failures, 0 other errors -> survives (equivalent: (review, re-derived) every pattern prime is certified by checkModFac, so lifting at another listed prime is as sound as at the head: the proof's step 4 uses only that the lifted prime's factorization is checked)
+V7 allowed from head pattern only: 2 #guard failures, 0 other errors -> caught
+V8 symRep tie to negative: 0 #guard failures, 0 other errors -> survives (equivalent: (review, re-derived) the strict bound gives |gᵢ| < N/2, so no coefficient sits at the tie ±N/2: which side symRep sends N/2 to is never read for a true factor)
+H1 Draft33 drop e >= 1: 0 #guard failures, 0 other errors -> survives (equivalent: ADR 0025's M29 (the same conjunct, copied verbatim; signed-off equivalent): e = 0 makes x(t) = α + c constant, so the uniformizer conjunct fails. Reached by the 50 equality guards (the forgery { PW_cusp0 with e := 0 } is refused by both checks), but not by this conjunct alone)
+H2 Draft33 drop N <= M: 0 #guard failures, 0 other errors -> survives (equivalent: ADR 0025's M32 (signed-off equivalent): if M < N the t^M-coefficient h(Z) does not involve Z, so h′ = 0 and h′(z0)·dinv = 1 fails)
+H3 Draft33 drop c unit: 0 #guard failures, 0 other errors -> survives (equivalent: ADR 0025's M31 (signed-off equivalent): with μ certified irreducible ℚ(θ) is a field, so a non-invertible c is 0; then x(t) is constant and the uniformizer conjunct fails as for H1)
+H4 Draft33 fibre: drop sep count: 1 #guard failures, 0 other errors -> caught
+summary: 32 caught, 11 equivalent, 3 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive []
+```

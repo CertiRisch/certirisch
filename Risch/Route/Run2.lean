@@ -204,7 +204,7 @@ def g0kReads (C : Type u) [Field C] [Algebra C L] (o : G0KOffer) (inp : G0KInput
     ∀ R : OrigRealizationK inp C K, ((R.srcVal inp.src.f : K) : L) = v → r.Holds R
 
 /-- **E7.** A HypB answer read in `L` (ADR 0014's `hypReads`, for `HypBResult`). -/
-def hypBReads (C : Type u) [Field C] [Algebra C L] (inp : HypInput) (r : HypBResult inp)
+def hypBReads (C : Type u) [Field C] [CharZero C] [Algebra C L] (inp : HypInput) (r : HypBResult inp)
     (v : L) : Prop :=
   (∃ (K : IntermediateField C L) (hK : ∀ z ∈ K, z′ ∈ K),
       letI : Differential K := restrictDifferential K hK
@@ -214,7 +214,7 @@ def hypBReads (C : Type u) [Field C] [Algebra C L] (inp : HypInput) (r : HypBRes
     ∀ R : HypRealization inp C K, ((R.srcVal : K) : L) = v → r.Holds R
 
 /-- **E7.** A HypK answer read in `L` (realizations over `ℚ(√d)`, in subfields). -/
-def hypKReads (C : Type u) [Field C] [Algebra C L] (o : HypKOffer) (inp : HypInput)
+def hypKReads (C : Type u) [Field C] [CharZero C] [Algebra C L] (o : HypKOffer) (inp : HypInput)
     (r : HypKResult (QF o.d) inp) (v : L) : Prop :=
   (∃ (K : IntermediateField C L) (hK : ∀ z ∈ K, z′ ∈ K),
       letI : Differential K := restrictDifferential K hK

@@ -70,8 +70,10 @@ what a cited `unknown` would mean, now hold vacuously for `risch`.
   only a parametrization, a stored tower and a certificate, which the entry points check. A
   routed `integral` states its certificate's identity in every model of ADR 0008's hypotheses
   (`routeExpr_sound`, through `Routed.Holds`), and so has an elementary integral there
-  (`routeExpr_integral`). For Hyp the identity covers the odd part `B·y` only: the even part
-  `A ∈ ℚ(x)` is left as an integrand (ADR 0011 amendment A, signed off 2026-11-20 and not yet built, adds `∫A`). Any refusal,
+  (`routeExpr_integral`). For Hyp (and HypB, HypK) the identity is
+  the complete certificate's (ADR 0011 amendment A): the even part `A ∈ ℚ(x)` is integrated by v1's
+  `risch` on the base tower (`baseInt`), and an answer's `fullCert` has the source as its value
+  (`rischHyp_fullCert` etc., S-E7d). Any refusal,
   and a routed `invalidTower`, gives ADR 0008's report back.
 - **More radicals from expressions** (ADR 0017): `Risch.Route.routeExpr2` runs ADR
   0014's router and, only where it gives the report back, the newer entry points (HypB's log

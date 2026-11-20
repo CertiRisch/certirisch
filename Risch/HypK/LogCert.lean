@@ -113,12 +113,50 @@ def HypLogCertK.logValK {inp : HypInput} (R : HypRealizationK K inp C L) (c : Hy
     (Differential.logDeriv (R.evK l.a + R.evK l.b * R.y) -
       Differential.logDeriv (R.evK l.a - R.evK l.b * R.y))).sum
 
-/-- **L5.** What an answer means: ADR 0013's meaning for its answers; for `integralLogK`, the
-source names no generator (`srcVal` reads generators as `0`; as F3's E7 and ADR 0012's E9; review
-M-1), and it is the even part plus `(w·y)′` and the log part: the certificate's antiderivative
-read through the realization (as ADR 0013's G9). Refusals claim nothing. -/
+/-- **D-E2 (HypK)** (ADR 0011 amendment A, signed off 2026-11-20). As HypB's over `K(x)`. -/
+structure _root_.Risch.Hyp.EvenPart.HypKFull (K : Type) [Field K] [DecidableEq K] [CharZero K] (inp : HypInput) where
+  base : TowerIntegralCert Tower.base inp.A
+  w : LvlK K 0
+  logs : List (LogTermK K)
+
+/-- **D-E2** (amendment A; review M-1). HypB's complete certificate read over `K(x)`: `w` and the
+log terms' `a`, `b` by `ofQ`, the rational coefficients cast into `K`. -/
+def _root_.Risch.Hyp.EvenPart.HypBFull.toK {inp : HypInput} (f : EvenPart.HypBFull inp) :
+    EvenPart.HypKFull K inp :=
+  ⟨f.base, ofQ f.w, f.logs.map fun l => ⟨((l.c : ℚ) : K), ofQ l.a, ofQ l.b⟩⟩
+
+/-- **D-E2** (amendment A; review M-1). A HypK answer's complete certificate: on `.base r`
+(HypB's answer, reachable from `rischHypK` with stage-2a or `ℚ`-log producers) HypB's, read over
+`K(x)`; on `integralLogK` its own. -/
+def HypKResult.fullCert {inp : HypInput} : HypKResult K inp → Option (EvenPart.HypKFull K inp)
+  | .base r => r.fullCert.map EvenPart.HypBFull.toK
+  | .integralLogK c .. => some ⟨EvenPart.baseInt inp.A, c.w, c.logs⟩
+  | _ => none
+
+/-- **D-E2** (amendment A). As `HypBFull.val`, with `evK`. -/
+noncomputable def _root_.Risch.Hyp.EvenPart.HypKFull.val {inp : HypInput}
+    (R : HypRealizationK K inp C L) (f : EvenPart.HypKFull K inp) : L :=
+  certVal C R.ev f.base + (R.evK f.w * R.y)′ +
+    (f.logs.map fun l => R.evK (LvlK.const l.c) *
+      (Differential.logDeriv (R.evK l.a + R.evK l.b * R.y) -
+        Differential.logDeriv (R.evK l.a - R.evK l.b * R.y))).sum
+
+/-- **L5** (amended by ADR 0011 amendment A, D-E3, signed off 2026-11-20, in its `integralLogK`
+clause). What an answer means: ADR 0013's meaning for its answers; for `integralLogK`, the source
+names no generator (`srcVal` reads generators as `0`; as F3's E7 and ADR 0012's E9; review M-1),
+and it is the derivative of the complete certificate's antiderivative `∫A + w·y + log part`
+(`HypKFull.val`; before amendment A the even part was left as an integrand: `HoldsOdd`).
+Refusals claim nothing. -/
 def HypKResult.Holds {inp : HypInput} (R : HypRealizationK K inp C L) : HypKResult K inp → Prop
   | .base r => r.Holds R.toHypRealization
+  | .integralLogK c .. =>
+      inp.src.hasGen = false ∧ R.srcVal = EvenPart.HypKFull.val R ⟨EvenPart.baseInt inp.A, c.w, c.logs⟩
+  | .refused .. => True
+
+/-- L5's body as signed off before amendment A: the even part `A` left as an integrand. Kept for
+the equivalence S-E3 (`HypKResult.holds_iff_holdsOdd`) and the proofs. -/
+def HypKResult.HoldsOdd {inp : HypInput} (R : HypRealizationK K inp C L) : HypKResult K inp → Prop
+  | .base r => r.HoldsOdd R.toHypRealization
   | .integralLogK c .. =>
       inp.src.hasGen = false ∧ R.srcVal = R.ev inp.A + (R.evK c.w * R.y)′ + c.logValK R
   | .refused .. => True

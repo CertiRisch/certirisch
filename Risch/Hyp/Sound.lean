@@ -1,4 +1,5 @@
 import Risch.Hyp.Split
+import Risch.Hyp.EvenPart
 
 /-!
 # ADR 0011 S4: H8, soundness of `rischHyp`
@@ -135,10 +136,10 @@ lemma checkSrcH_hasGen {inp : HypInput} (h : checkSrcH inp = true) : inp.src.has
   · next u hu => exact toH_hasGen hu
   · cases h
 
-/-- **H8 (soundness)** (ADR 0011, signed off). Every answer holds in every realization, for every
-producer. -/
-theorem rischHyp_sound (prod : HypInput → Option HypCert) (inp : HypInput)
-    (R : HypRealization inp C L) : (rischHyp prod inp).Holds R := by
+/-- H8 under E7's body as signed off before ADR 0011 amendment A (`HoldsOdd`, the even part left
+as an integrand): the proof of H8, which S-E3 (`holds_iff_holdsOdd`) turns into H8 itself. -/
+theorem rischHyp_soundOdd (prod : HypInput → Option HypCert) (inp : HypInput)
+    (R : HypRealization inp C L) : (rischHyp prod inp).HoldsOdd R := by
   generalize rischHyp prod inp = r
   rcases r with ⟨c, h, ⟨b, hb⟩⟩ | ⟨c, h, ⟨lam, hl⟩⟩ | why
   · -- integral
@@ -167,6 +168,12 @@ theorem rischHyp_sound (prod : HypInput → Option HypCert) (inp : HypInput)
   · -- refused
     trivial
 
+/-- **H8 (soundness)** (ADR 0011, signed off; its meaning E7 amended by amendment A, 2026-11-20).
+Every answer holds in every realization, for every producer. -/
+theorem rischHyp_sound (prod : HypInput → Option HypCert) (inp : HypInput)
+    (R : HypRealization inp C L) : (rischHyp prod inp).Holds R :=
+  (EvenPart.HypResult.holds_iff_holdsOdd R _).2 (rischHyp_soundOdd prod inp R)
+
 /-- **H8′** (F3, signed off 2026-11-10; the corollary). An `integral` answer gives an elementary integral of the source
 (H4 for the even part). -/
 theorem rischHyp_hasElementaryIntegral (prod : HypInput → Option HypCert) (inp : HypInput)
@@ -174,7 +181,7 @@ theorem rischHyp_hasElementaryIntegral (prod : HypInput → Option HypCert) (inp
     {h : checkCurve inp c && checkSrcH inp && isPoly (crOf inp c) && checkInf inp c &&
       checkLin inp c = true} {hb : ∃ b, c.lin = .sol b}
     (he : rischHyp prod inp = .integral c h hb) : HasElementaryIntegral L R.srcVal := by
-  have hid := rischHyp_sound prod inp R
+  have hid := rischHyp_soundOdd prod inp R
   rw [he] at hid
   replace hid := hid.2
   simp only [Bool.and_eq_true] at h
