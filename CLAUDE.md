@@ -275,9 +275,14 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       session's own processes.
     - A FAILED or ERROR record blocks the push: stop and report it before
       anything else. One exception: if the record says `Busy: yes` and
-      only a timing-sensitive step failed (array timing, the 300 s
-      certificate budgets), re-run once on a quiet machine, and keep both
-      records.
+      its only failures are time limits (a timeout, array timing, the
+      300 s certificate budgets) in steps the merge does not affect, the
+      gate may be re-run once on a quieter machine; both records are
+      kept. A correctness failure (a wrong result, a failed check, an
+      error that is not a time limit) is never re-run. (Lead,
+      2026-11-19, after record 4f45792f: a busy gate timed out on
+      `Test/Adr35Checks.lean` and `scripts/test_adr39_statements.py`,
+      neither touched by the merge.)
     - GitHub CI (`ci.yml`, `workflow_dispatch` only) runs before every
       release tag, and weekly once the Education minutes are active. The
       lead dispatches it: sessions' tokens are read-only. Check a run with
