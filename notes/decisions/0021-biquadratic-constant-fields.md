@@ -321,6 +321,18 @@ kept.
 - **F1.** Multiquadratic fields `ℚ(√a₁, …, √a_k)` by iterating `QuadraticAlgebra`, with
   `checkBQ`'s criterion generalized (every nonempty product a non-square).
 - **F2.** The 26 nested-radical trig entries: fields of degree 8 or non-Galois quartics.
+  **Answered today by `routeTrig3` (note, the lead, 2026-11-20).** All 26 entries are answered
+  `integral` on `main` by ADR 0024's trig route, `routeTrig3`. Every integrand has only rational
+  constants; the nested radicals occur only in Rubi's antiderivatives. The tan pullback (`toTrig`,
+  `t = tan(qx/2)`) gives a rational function of `t` over `ℚ`, and `risch` integrates it at level
+  0, with its checked certificate; the algebraic constants stay implicit in its root sums, so no
+  field of degree 8 is needed. The count of 26 was measured against `integrateK`'s certificate
+  path, before the trig route existed (ADR 0022, signed off 2026-11-12; ADR 0024 v2, 2026-11-14).
+  Record: `corpus/TRIG26_RESULTS.md` (`scripts/run_trig26.py`, compiled through `lake exe
+  speccorpus FILE ID trig26`; 26 of 26 `integral`, 3 negative controls). The certificate path in
+  Rubi's explicit constants (`integrateK` over `NF P`) remains open and costly: in the reach spike
+  (`~/scratch/reach-n4/REPORT.md`, scratch) Rubi's constants needed fields of degree 8 to 36, and
+  `buildK (e + G)` did not finish within 900 s compiled on any degree-8 entry tried.
 - **F3.** Lemma-map rows for B1–B5 and Q1–Q8, with the existing lemma-map follow-up.
 - **F4 (S2).** The ℚ(i) path of `scripts/trig_frontend.py`'s log-relation test still uses
   `sp.nsimplify` (left unchanged so that ADR 0018's producer output stays identical). A misfire
