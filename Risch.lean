@@ -513,6 +513,7 @@ import Risch.NLM.Coeff
 import Risch.NLM.Chain
 import Risch.NLM.Exact
 import Risch.NLM.Kummer
+import Risch.NLM.PsiX
 import Risch.NLM.Sound
 import Risch.NLM.Descent
 import Risch.NLM.DescentC
