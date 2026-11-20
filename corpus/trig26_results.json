@@ -1,0 +1,333 @@
+{
+ "about": "routeTrig3 on the 26 nested-radical trig entries (scripts/run_trig26.py; correctness, no lock)",
+ "entries": [
+  {
+   "id": "B-4.1.7-443",
+   "rubi_integrand": "1/(1 + Sin[x]^4)",
+   "rc": 0,
+   "status": "ok",
+   "secs": 0.1,
+   "peak_rss_mb": 80,
+   "toTrig": true,
+   "kind": "direct ran: risch integral (n = 0)",
+   "verdict": "integral"
+  },
+  {
+   "id": "B-4.1.7-486",
+   "rubi_integrand": "1/(1 + Sin[x]^5)",
+   "rc": 0,
+   "status": "ok",
+   "secs": 2.9,
+   "peak_rss_mb": 79,
+   "toTrig": true,
+   "kind": "direct ran: risch integral (n = 0)",
+   "verdict": "integral"
+  },
+  {
+   "id": "B-4.1.7-487",
+   "rubi_integrand": "1/(1 + Sin[x]^6)",
+   "rc": 0,
+   "status": "ok",
+   "secs": 0.4,
+   "peak_rss_mb": 79,
+   "toTrig": true,
+   "kind": "direct ran: risch integral (n = 0)",
+   "verdict": "integral"
+  },
+  {
+   "id": "B-4.1.7-490",
+   "rubi_integrand": "1/(1 - Sin[x]^5)",
+   "rc": 0,
+   "status": "ok",
+   "secs": 2.7,
+   "peak_rss_mb": 79,
+   "toTrig": true,
+   "kind": "direct ran: risch integral (n = 0)",
+   "verdict": "integral"
+  },
+  {
+   "id": "B-4.1.7-491",
+   "rubi_integrand": "1/(1 - Sin[x]^6)",
+   "rc": 0,
+   "status": "ok",
+   "secs": 0.2,
+   "peak_rss_mb": 80,
+   "toTrig": true,
+   "kind": "direct ran: risch integral (n = 0)",
+   "verdict": "integral"
+  },
+  {
+   "id": "B-4.1.7-492",
+   "rubi_integrand": "1/(1 - Sin[x]^8)",
+   "rc": 0,
+   "status": "ok",
+   "secs": 0.5,
+   "peak_rss_mb": 78,
+   "toTrig": true,
+   "kind": "direct ran: risch integral (n = 0)",
+   "verdict": "integral"
+  },
+  {
+   "id": "B-4.2.7-79",
+   "rubi_integrand": "Sin[x]/(4 - 3*Cos[x]^3)",
+   "rc": 0,
+   "status": "ok",
+   "secs": 0.1,
+   "peak_rss_mb": 27,
+   "toTrig": true,
+   "kind": "direct ran: risch integral (n = 0)",
+   "verdict": "integral"
+  },
+  {
+   "id": "B-4.2.7-246",
+   "rubi_integrand": "1/(1 + Cos[x]^4)",
+   "rc": 0,
+   "status": "ok",
+   "secs": 0.1,
+   "peak_rss_mb": 79,
+   "toTrig": true,
+   "kind": "direct ran: risch integral (n = 0)",
+   "verdict": "integral"
+  },
+  {
+   "id": "B-4.2.7-265",
+   "rubi_integrand": "1/(1 + Cos[x]^5)",
+   "rc": 0,
+   "status": "ok",
+   "secs": 1.0,
+   "peak_rss_mb": 78,
+   "toTrig": true,
+   "kind": "direct ran: risch integral (n = 0)",
+   "verdict": "integral"
+  },
+  {
+   "id": "B-4.2.7-267",
+   "rubi_integrand": "1/(1 + Cos[x]^8)",
+   "rc": 0,
+   "status": "ok",
+   "secs": 0.5,
+   "peak_rss_mb": 80,
+   "toTrig": true,
+   "kind": "direct ran: risch integral (n = 0)",
+   "verdict": "integral"
+  },
+  {
+   "id": "B-4.2.7-269",
+   "rubi_integrand": "1/(1 - Cos[x]^5)",
+   "rc": 0,
+   "status": "ok",
+   "secs": 0.9,
+   "peak_rss_mb": 80,
+   "toTrig": true,
+   "kind": "direct ran: risch integral (n = 0)",
+   "verdict": "integral"
+  },
+  {
+   "id": "B-4.2.7-270",
+   "rubi_integrand": "1/(1 - Cos[x]^6)",
+   "rc": 0,
+   "status": "ok",
+   "secs": 0.1,
+   "peak_rss_mb": 79,
+   "toTrig": true,
+   "kind": "direct ran: risch integral (n = 0)",
+   "verdict": "integral"
+  },
+  {
+   "id": "B-4.2.7-271",
+   "rubi_integrand": "1/(1 - Cos[x]^8)",
+   "rc": 0,
+   "status": "ok",
+   "secs": 0.3,
+   "peak_rss_mb": 79,
+   "toTrig": true,
+   "kind": "direct ran: risch integral (n = 0)",
+   "verdict": "integral"
+  },
+  {
+   "id": "B-4.7.7-186",
+   "rubi_integrand": "Tan[4*x]*Sin[x]",
+   "rc": 0,
+   "status": "ok",
+   "secs": 0.2,
+   "peak_rss_mb": 79,
+   "toTrig": true,
+   "kind": "direct ran: risch integral (n = 0)",
+   "verdict": "integral"
+  },
+  {
+   "id": "B-4.7.7-188",
+   "rubi_integrand": "Tan[6*x]*Sin[x]",
+   "rc": 0,
+   "status": "ok",
+   "secs": 0.5,
+   "peak_rss_mb": 80,
+   "toTrig": true,
+   "kind": "direct ran: risch integral (n = 0)",
+   "verdict": "integral"
+  },
+  {
+   "id": "B-4.7.7-195",
+   "rubi_integrand": "Cot[5*x]*Sin[x]",
+   "rc": 0,
+   "status": "ok",
+   "secs": 0.2,
+   "peak_rss_mb": 79,
+   "toTrig": true,
+   "kind": "direct ran: risch integral (n = 0)",
+   "verdict": "integral"
+  },
+  {
+   "id": "B-4.7.7-201",
+   "rubi_integrand": "Sec[4*x]*Sin[x]",
+   "rc": 0,
+   "status": "ok",
+   "secs": 0.2,
+   "peak_rss_mb": 80,
+   "toTrig": true,
+   "kind": "direct ran: risch integral (n = 0)",
+   "verdict": "integral"
+  },
+  {
+   "id": "B-4.7.7-203",
+   "rubi_integrand": "Sec[6*x]*Sin[x]",
+   "rc": 0,
+   "status": "ok",
+   "secs": 0.8,
+   "peak_rss_mb": 81,
+   "toTrig": true,
+   "kind": "direct ran: risch integral (n = 0)",
+   "verdict": "integral"
+  },
+  {
+   "id": "B-4.7.7-209",
+   "rubi_integrand": "Csc[5*x]*Sin[x]",
+   "rc": 0,
+   "status": "ok",
+   "secs": 0.2,
+   "peak_rss_mb": 80,
+   "toTrig": true,
+   "kind": "direct ran: risch integral (n = 0)",
+   "verdict": "integral"
+  },
+  {
+   "id": "B-4.7.7-234",
+   "rubi_integrand": "Tan[4*x]*Cos[x]",
+   "rc": 0,
+   "status": "ok",
+   "secs": 0.2,
+   "peak_rss_mb": 78,
+   "toTrig": true,
+   "kind": "direct ran: risch integral (n = 0)",
+   "verdict": "integral"
+  },
+  {
+   "id": "B-4.7.7-235",
+   "rubi_integrand": "Tan[5*x]*Cos[x]",
+   "rc": 0,
+   "status": "ok",
+   "secs": 0.2,
+   "peak_rss_mb": 79,
+   "toTrig": true,
+   "kind": "direct ran: risch integral (n = 0)",
+   "verdict": "integral"
+  },
+  {
+   "id": "B-4.7.7-236",
+   "rubi_integrand": "Tan[6*x]*Cos[x]",
+   "rc": 0,
+   "status": "ok",
+   "secs": 0.4,
+   "peak_rss_mb": 80,
+   "toTrig": true,
+   "kind": "direct ran: risch integral (n = 0)",
+   "verdict": "integral"
+  },
+  {
+   "id": "B-4.7.7-249",
+   "rubi_integrand": "Sec[4*x]*Cos[x]",
+   "rc": 0,
+   "status": "ok",
+   "secs": 0.2,
+   "peak_rss_mb": 79,
+   "toTrig": true,
+   "kind": "direct ran: risch integral (n = 0)",
+   "verdict": "integral"
+  },
+  {
+   "id": "B-4.7.7-250",
+   "rubi_integrand": "Sec[5*x]*Cos[x]",
+   "rc": 0,
+   "status": "ok",
+   "secs": 0.2,
+   "peak_rss_mb": 78,
+   "toTrig": true,
+   "kind": "direct ran: risch integral (n = 0)",
+   "verdict": "integral"
+  },
+  {
+   "id": "B-4.7.7-251",
+   "rubi_integrand": "Sec[6*x]*Cos[x]",
+   "rc": 0,
+   "status": "ok",
+   "secs": 1.3,
+   "peak_rss_mb": 80,
+   "toTrig": true,
+   "kind": "direct ran: risch integral (n = 0)",
+   "verdict": "integral"
+  },
+  {
+   "id": "B-4.7.7-1379",
+   "rubi_integrand": "Sec[x]^2/(3 - 4*Tan[x]^3)",
+   "rc": 0,
+   "status": "ok",
+   "secs": 0.1,
+   "peak_rss_mb": 81,
+   "toTrig": true,
+   "kind": "direct ran: risch integral (n = 0)",
+   "verdict": "integral"
+  }
+ ],
+ "controls": [
+  {
+   "id": "ctrl-badnode",
+   "want": "fail",
+   "rc": 1,
+   "got": null,
+   "ok": true
+  },
+  {
+   "id": "ctrl-sinx-over-x",
+   "want": [
+    false,
+    "none"
+   ],
+   "rc": 0,
+   "got": {
+    "id": "ctrl-sinx-over-x",
+    "kind": "noRoute",
+    "ms": 1,
+    "toTrig": false,
+    "verdict": "none"
+   },
+   "ok": true
+  },
+  {
+   "id": "ctrl-sqrt-sin",
+   "want": [
+    true,
+    "none"
+   ],
+   "rc": 0,
+   "got": {
+    "id": "ctrl-sqrt-sin",
+    "kind": "direct report",
+    "ms": 15,
+    "toTrig": true,
+    "verdict": "none"
+   },
+   "ok": true
+  }
+ ],
+ "problems": []
+}
