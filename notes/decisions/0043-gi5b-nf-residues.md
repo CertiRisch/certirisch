@@ -1,10 +1,13 @@
 # ADR 0043: GI5b, number-field residues on general curves
 
-**Status: draft v1, for the lead's review brief. Nothing here is signed off.**
+**Status: signed off by the lead as draft v2 (2026-11-20)**, after the independent review
+(`notes/reviews/2026-11-20-adr43.md`): GI5b-D1–D4 and GI5b-S1–S9 as in Appendix A, with the review's
+M-1, L-1–L-3 and nits applied (§Changes in v2). The build runs under T1–T9.
 - Branch `adr43-gi5b` (`~/scratch/wt-adr43`, off `origin/main` `e41e9424`). Documentation only on
-  the branch: this ADR and its mutation spec `notes/decisions/0043-mutants.json`.
+  the branch: this ADR, its mutation spec `notes/decisions/0043-mutants.json` and the review note.
 - Lean draft `~/scratch/adr43/Draft.lean` (Appendix A, verbatim): `import Risch`; definitions in
-  full and computable; statements `sorry`, except GI5b-S4 and two sanity lemmas, which are proved.
+  full and computable; statements `sorry`, except GI5b-S4, GI5b-S9 (from S3), and the sanity and
+  helper lemmas, which are proved.
 - Tests `~/scratch/adr43/Tests.lean` (Appendix B, verbatim).
 - Mutation spec `~/scratch/adr43/mutants.json` (= `notes/decisions/0043-mutants.json`).
 
@@ -12,6 +15,40 @@
 extends **beside**, never edits. ADR 0035's §Follow-ups: "**GI5b** (number-field residues, `NF`) and
 **G5** (torsion) as recorded; GI5b after the generic integrator's constants stage (the lead,
 2026-11-16)." Scoping report: `~/scratch/gi5b-scope/SCOPE.md` (2026-11-19).
+
+## The lead's sign-off (2026-11-20), verbatim
+
+> ADR 0043 review: copy ~/scratch/review-adr43/REPORT.md verbatim into notes/reviews/ with the
+> provenance check. Then: - M-1: add the reviewer's guards (a/RevTail.lean: RTy, RTy2, the forged
+> twin, RTlin) to Appendix B and X1, X2, X4 to the spec; add a stop trigger: if a root term whose
+> Σ α·log u(α) is genuinely y-dependent can't be produced for the tests by the start of S1's proof,
+> stop. - L-1: relabel RTc/RTe0 as degenerate-witness rejections; list M2, M3 as equivalent
+> (rev_deg0_harmless, rev_e0_harmless) or say the conjuncts are a definitional choice; reword or drop
+> the "deg R = 0" failure-site row. - L-2: the estimate as ≈ 2,280–4,200 calibrated, 2,750–4,700 raw.
+> - L-3: replace open question 1's Q6 sketch with the reviewer's answer 4 (the equivariant section).
+> - Nits: S9 stated for IsIntegral answers (GI5a and GI5b); cite powerSumsC_eq; say plainly that
+> logPartUnproved doesn't distinguish a producer failure from a non-existent log part; the rest.
+> Re-run the checklist (--strict-listings). Record ADR 0043 as signed off by the lead, merge it
+> (docs-only, under the lock), and build it under T1–T8 plus the new trigger, stopping for
+> trust-base sign-off before the gate.
+
+## Changes in v2 (the review's findings; `notes/reviews/2026-11-20-adr43.md`)
+
+| finding | change |
+|---|---|
+| M-1 | The review's 10 guards (`a/RevTail.lean`: `RTy`, `RTy2`, `RTy`'s forged twin, `RTlin`, the trace zeros for `deg R = 0` and `e = 0`) appended to Appendix B verbatim from its namespace line. X1, X2, X4 added to the spec (§8). New stop trigger T9 (a genuinely `y`-dependent root term by the start of S1's proof). §9, §12 and §5 updated. |
+| L-1 | The conjuncts `1 ≤ deg R` and `e ≠ 0` kept as a **definitional choice**: `RTc` and `RTe0` relabelled as degenerate-witness rejections (Appendix B's header, §2, §12). The review's `rev_rootsZ_deg0`, `rev_deg0_harmless`, `rev_e0_harmless` adopted, proved, as `rootsZ_deg0`, `deg0_harmless`, `e0_harmless`. M2, M3 stay caught (the guards pin the choice), not listed as equivalent: `--strict-listings` makes a caught mutant listed as equivalent a stale listing. The "`deg R = 0`" failure-site row reworded as a non-failure, citing the two lemmas. |
+| L-2 | Estimate ≈ 2,280–4,200 calibrated (the table's low end, 2,282), 2,750–4,700 raw, in the Summary and the table. T6 unchanged (≈ 6,300). |
+| L-3 | Open question 1 replaced by the review's answer 4 (the equivariant section, Maschke, Hilbert 90, CRT). |
+| nit: S9 | GI5b-S9 stated for any two `IsIntegral` answers (GI5a's or GI5b's), through a new D4 definition `GResult5b.logPartVal` (an answer's log part; `0` for non-`integral` results). Proved in the draft from S3 with `GResult5b.logPartVal_of_holds` (the review's `rev_S9_of_S3`, generalized). |
+| nit: row H, T5 | Row H noted as generous (S9 is ≈ 25 lines); T5 noted as able to fire only if S3 is not proved. |
+| nit: `RTlin` | Added (with M-1's guards): a degree-1 root term on Q3, `integral/0/2`. |
+| nit: `powerSumsC_eq` | §Context, S2's sketch and §Reuse cite the `ℚ` chain `powerSumsC_eq` → `powerSumsQ_spec` + `esymmQ_eq`, not ADR 0039's `K₀` versions. |
+| nit: `logPartUnproved` | The Summary and decision 5 say plainly that it does not distinguish a producer failure from a log part that does not exist. |
+| nit: `RTsq` | §12: the product conjunct is guarded; the others hold by inspection. |
+
+No other statement or definition changed. `ZCert` completeness is now on `main` (milestone W,
+`353872ed`), so T8 no longer waits.
 
 ## The lead's answers to the scoping questions (2026-11-19), verbatim
 
@@ -53,19 +90,24 @@ certificate language, run and meaning, and ADR 0035's signed-off text stays unto
     place through every listed witness (GI5b-S6).
   - A forger can only push a refusal toward `logPartUnproved`, never toward `remainder` (controls
     `CEhalfZ`, `CEhalfH`).
-- **Canonicity is residue-level** (Q3, GI5b-S9): two GI5b `integral` answers' log parts have the same
-  residue at every place of every realization.
+  - **`logPartUnproved` does not distinguish a producer failure from a log part that does not exist.**
+    It is reported identically when a root term fails `checkRoot`, when the remainder has nonzero
+    residues, and when `rw2` is missing; its characterization (GI5b-S6) is about `g`'s residues only
+    (review answer 3).
+- **Canonicity is residue-level** (Q3, GI5b-S9): the log parts of two `integral` answers (GI5a's or
+  GI5b's, from any two producers) have the same residue at every place of every realization.
 - **Evidence:**
-  - the draft compiles: definitions complete, 10 statements `sorry`, GI5b-S4 and 2 sanity lemmas
+  - the draft compiles: definitions complete, 9 statements `sorry`; GI5b-S4, GI5b-S9 (from S3) and the sanity and helper lemmas
     proved;
-  - **66 `#guard`s pass** on the Picard curve and `x⁴ + y⁴ = 1`:
+  - **76 `#guard`s pass** (v2: 66 plus the review's 10) on the Picard curve and `x⁴ + y⁴ = 1`:
     - 8 constructed answers: 7 `integral`, 1 `notElementary`;
     - GI5a's corpus cases with irrational residues (P6, F6), refused `logPartUnproved`;
     - conservativity guards on GI5a's corpus;
     - controls for every exit;
     - 15 forgeries and degenerate witnesses (rule 9b);
   - the shared mutation harness, `--strict-listings`: §8.
-- **Estimate:** **≈ 2,400–4,350 calibrated Lean lines** (raw 3,000–5,100), tests included (§Estimate).
+- **Estimate:** **≈ 2,280–4,200 calibrated Lean lines** (raw 2,750–4,700), tests included (§Estimate;
+  v2: the table's own sums, review L-2).
   GI5a's actual size was 2,409 `Risch/` lines plus 985 test lines.
 
 ## Context and sources
@@ -86,8 +128,9 @@ certificate language, run and meaning, and ADR 0035's signed-off text stays unto
 - **ADR 0039** (S2), as recorded in SCOPE §2:
   - the root-sum design (D5 `RootSumC`, D6a `contribK`), and the Q4/Q5 answers: root sums stay
     implicit, no O0c (M3 is deferred to S2b and not needed here);
-  - Newton/Vieta: `Risch.Run.powerSumsC` (computable; `powerSumsK_ofQ` equates ADR 0039's
-    `powerSumsK` with it at `ℚ`), proved through `powerSumsQ_spec`/`powerSumsK_spec`;
+  - Newton/Vieta: `Risch.Run.powerSumsC` (computable). The proof needs only the `ℚ` chain:
+    `powerSumsC_eq` (from `powerSumsC` to `powerSumsQ`), then `powerSumsQ_spec` and `esymmQ_eq`
+    (v2, review nit; ADR 0039's `K₀` versions `powerSumsK_spec`/`esymmK_eq` are not needed);
   - `contribK_sound`/`contribG_sound` as the template for GI5b-S2;
   - `rootOkC`'s Bézout conjunct, which `checkRoot` mirrors.
   - S2's tower machinery (`TowerK`, `RealizationK`, `rischK₀`, `ConstSpan`) and the lawful reader
@@ -96,8 +139,8 @@ certificate language, run and meaning, and ADR 0035's signed-off text stays unto
   - `ℚ[z]/(R)` is represented as `List PQ` reduced by `rzRed`, not as `NF P`. The reasons:
     `nfParams` needs `deg ≥ 2` (GI5b allows `deg R = 1`), and the GI1–GI4 coordinate code is over
     `PQ`, so a `List PQ` keeps every existing lemma applicable coefficientwise.
-  - GI5b depends on ZCert completeness (`checkIrrZ_complete`, on `origin/g5w-witnesses`) only for
-    reach (T8): a corpus place witness whose `μ` needs a `ZCert`.
+  - GI5b depends on ZCert completeness (`checkIrrZ_complete`, on `main` since milestone W,
+    `353872ed`) only for reach (T8): a corpus place witness whose `μ` needs a `ZCert`.
 - **Papers.** None cited beyond ADR 0035's (Trager 1984, pp.55–58, read for ADRs 0032/0035). The
   Lazard–Rioboo–Trager form of the log part is our design (from the spike), not a cited theorem.
   *Not re-read for this ADR.*
@@ -148,7 +191,8 @@ certificate language, run and meaning, and ADR 0035's signed-off text stays unto
    - every value `≡ 0 mod μ`.
 
    A failed reading gives `logPartUnproved`. Its characterization (GI5b-S6) is about `g` alone, so
-   it holds whatever the producer supplies.
+   it holds whatever the producer supplies. For the same reason it does not distinguish a producer
+   failure (a wrong or missing root term or witness) from a log part that does not exist.
 6. **Cited data (rule 9c, Q8).** `logPartUnproved A v` cites GI5a's first irrational place `A` and
    the reading `v`, both computed by the run from `f` and the witnesses. No residue polynomial is
    cited.
@@ -166,7 +210,7 @@ certificate language, run and meaning, and ADR 0035's signed-off text stays unto
 | GI5b-D1 | `ZX`, `rzGet`, `rzAdd`, `rzMul`, `rzStep`, `rzRed`, `rzL`, `prodZ`, `RootTerm`, `checkRoot`, `ldZ`, `trZ`, `ldTrace`, `remGB`, `remZero` | arithmetic over `ℚ[x][z]/(R)`; root terms and their check; the computed remainder; the second residue reading | certificate language; the sub-problem passed down (rule 9c) |
 | GI5b-D2 | `GCert5b`, `GRefuse5b`, `GResult5b`, `GResult5b.IsIntegral`, `GResult5b.IsNotElementary` | certificate (witnesses only), refusals, answers | a headline's answer type |
 | GI5b-D3 | `rischGC5b` | **the run, a provenance body** (CLAUDE.md "Definitions need human sign-off"): fixes the remainder, the cited data and which refusal is reported | provenance body |
-| GI5b-D4 | `rootsZ`, `GReal.vz`, `GReal.eValZ`, `GReal.uValZ`, `GReal.rootPart`, `GResult5b.Holds` | values at a root `α ∈ Ck`; the meaning of answers | meaning |
+| GI5b-D4 | `rootsZ`, `GReal.vz`, `GReal.eValZ`, `GReal.uValZ`, `GReal.rootPart`, `GResult5b.Holds`, `GResult5b.logPartVal` (v2) | values at a root `α ∈ Ck`; the meaning of answers; an answer's log part (GI5a's or GI5b's `integral`; `0` otherwise), for S9 | meaning |
 
 Not touched: GI5-D1–D5 and `rischGC5` (ADR 0035), GI-D1–D5 (ADR 0032), ADR 0029's and ADR 0033's
 definitions, `GReal`, every `Differential` instance, the trust-base scripts.
@@ -209,8 +253,9 @@ definitions, `GReal`, every `Differential` instance, the trust-base scripts.
 | GI5b-S6 | `rischGC5b_unproved` | `logPartUnproved A v`: `v` is the run's reading, `A` listed and irrational, and in every realization `v(θ)` is `g`'s residue at every place through every listed witness; (ii′) none off the listed fibres; (ii″e) `ListedEmb` | `sorry` |
 | GI5b-S7 | `rischGC5b_remainder` | `remainder r`: all `u ≠ 0`, `u(α) ≠ 0`, the remainder is `g` minus the log part, and it has no residue at places through listed witnesses nor off the listed fibres; `ListedEmb` | `sorry` |
 | GI5b-S8 | `rischGC5b_consistent` | two producers never give `integral` (GI5a's or GI5b's) and `notElementary` on one input | `sorry` |
-| GI5b-S9 | `rischGC5b_logPart_residues` | (Q3) two GI5b `integral` answers' log parts have equal residues at every `DPlace` | `sorry` |
+| GI5b-S9 | `rischGC5b_logPart_residues` | (Q3) the log parts (`logPartVal`) of two `integral` answers, GI5a's or GI5b's (`IsIntegral`), have equal residues at every `DPlace` (v2: was GI5b's only) | **proved from S3** (with `GResult5b.logPartVal_of_holds`, proved; the review's `rev_S9_of_S3`, generalized) |
 | — | `rzRed_deg0`, `rzRed_length` | sanity: `deg R = 0` reduces to `[]`; the canonical form has `deg R` coefficients | **proved** |
+| — | `rootsZ_deg0`, `deg0_harmless`, `e0_harmless` (v2, the review's `rev_` lemmas, renamed) | a root term with `deg R = 0` or `e = 0` contributes `0` to the trace and to the meaning, so `checkRoot`'s `1 ≤ deg R` and `e ≠ 0` reject degenerate witnesses and are needed by no statement (L-1) | **proved** |
 
 **Proof sketches** (*our reading*):
 - **S1.** Evaluation at `α` is a ring map `ℚ[x][z]/(R) → L` (`R(α) = 0`), so `rzRed` commutes with it
@@ -221,7 +266,7 @@ definitions, `GReal`, every `Differential` instance, the trust-base scripts.
     `GReal.deriv_bL`).
   - **Risk:** the bridge (SCOPE row B).
 - **S2.** `trZ`: with `b = rzRed R (z·a)`, `Σ_i b_i·p_i = Σ_{α with multiplicity} α·a(α)`
-  (`powerSumsQ_spec`). Bézout gives the roots distinct (as `contribG_sound`), so the sum is over
+  (`powerSumsC_eq`, then `powerSumsQ_spec`). Bézout gives the roots distinct (as `contribG_sound`), so the sum is over
   `rootsZ`. Then S1 per root. **Risk:** the bridge (SCOPE row C).
 - **S2b.** GI5a's `GReal.eVal_remG`, then S2 per root term, using `bsub`'s algebra with `a = 1`.
 - **S3.**
@@ -240,19 +285,20 @@ definitions, `GReal`, every `Differential` instance, the trust-base scripts.
   `res_p(g₁) = 0` at places through listed witnesses; (ii′) from `readRes`'s `supported` on the
   remainder; S2b for the value.
 - **S8.** S3 and `exists_gReal`, as `rischGC5_consistent`.
-- **S9.** S3: `lp₁ − lp₂ = (antider c₂ − antider c₁)′`, and `DPlace.res` of a derivative is `0`
-  (`DPlace.res_deriv`), plus linearity of the residue.
+- **S9.** Proved in the draft from S3 (v2): an `integral` answer that holds has
+  `logPartVal = g − (antider c)′` (`GResult5b.logPartVal_of_holds`, both kinds), then `DPlace.res_sub`
+  and `DPlace.res_deriv`.
 
 ## Statement-level controls
 
 | statement | hypothesis | control (the statement without it is false or unprovable) |
 |---|---|---|
-| GI5b-S1 | `checkRoot` | **machine-checked data:** `RT0` (`u = 0`: `u(α) = 0`), `RTc` (`R = 1`: the product check passes in the zero ring, guarded, so without `deg R ≥ 1` S1 is vacuous), `RTv` (`u` vanishes at the root `1`), each refused by `checkRoot` (guarded) |
+| GI5b-S1 | `checkRoot` | **machine-checked data:** `RT0` (`u = 0`: `u(α) = 0`), `RTc` (`R = 1`: the product check passes in the zero ring, guarded; without `deg R ≥ 1` S1 is vacuous for it, but harmlessly: `deg0_harmless`; a degenerate-witness rejection, L-1), `RTv` (`u` vanishes at the root `1`), each refused by `checkRoot` (guarded) |
 | GI5b-S2 | Bézout in `checkRoot` | **machine-checked:** `RTsq`, `R = (z² + 1)²`: every other conjunct holds (guarded), and `remGB` of Q1 with it is `0` (guarded). So without Bézout the trace equals `g` while `rootPart` is `g/2`: S2 fails |
 | GI5b-S3 | (none: every producer) | the forgeries of §12, each refused at its exit |
 | GI5b-S6, S7 | `[Fact (Irreducible inp.C.toPolyK)]` | needed for `ThroughAt` to typecheck, as GI5-S6/S7; reached only after `checkCurveG` (`checkCurveG_irr`) |
 | GI5b-S7 | `remZero` (Hermite check, reading, zero test) | **machine-checked:** `CEhalf` (an honest reading, nonzero), `CEhalfZ` (forged zero quotient series), `CEhalfH` (a Hermite witness `r = 0` whose reading is `0`, guarded): each `logPartUnproved`, never `remainder`; M17–M19 caught |
-| GI5b-S9 | (no shared base) | none needed: residues of a derivative vanish at every `DPlace` |
+| GI5b-S9 | `IsIntegral` of both answers | none needed beyond S3: residues of a derivative vanish at every `DPlace`; proved from S3 |
 
 ## Pre-sign-off checklist (CLAUDE.md)
 
@@ -284,11 +330,11 @@ about `g`), never toward `remainder` (§12).
 | zero derivation | excluded: `GReal.x_deriv : x′ = 1` | (hypothesis) |
 | no irrational residue | GI5a's result passed through (`gi5a`) | GI5b-S4 (proved); 7 conservativity guards |
 | irrational residues, empty log part | `logPartUnproved` | **P6, F6** (both `mk5b` and `only5`) |
-| `deg R = 0` (`R = 1`) | refused; the zero ring passes the product check (guarded) | **`RTc`** |
+| `deg R = 0` (`R = 1`) | refused as a degenerate witness; the zero ring passes the product check (guarded); accepting it would be harmless (`deg0_harmless`) | **`RTc`** |
 | `R = 0` | refused (Bézout `= 0`); `rzRed 0 _ = []` | **guards** |
 | non-squarefree `R` | refused (Bézout) | **`RTsq`** |
 | non-monic `R` | accepted, same answer | **Q6** |
-| `e = 0` | refused | **`RTe0`** |
+| `e = 0` | refused as a degenerate witness; accepting it would be harmless (`e0_harmless`) | **`RTe0`** |
 | `u = 0`, or `u` vanishing at a root | refused | **`RT0`, `RTv`** |
 | a GI5a term with `u = 0` on GI5b's path | refused (`checkInv`) | **`PCzero`** |
 | a root term with a denominator (`δ = x`) | accepted | **Q7 (`RTd`)** |
@@ -323,8 +369,8 @@ Every stage has a stated lemma: `ldZ` (S1), `ldTrace` (S2), `remGB` (S2b), the r
 |---|---|
 | `gi5a r` (GI5a not irrational) | P1, P3b, P7, P8, F5, F7, F2+`RTi` |
 | `gi5a (residuesIrrational A)` (`readRes = none`) | unreachable (M28, equivalent; S5's first clause) |
-| checks fail → `logPartUnproved` | `RT0`, `RTc`, `RTe0`, `RTsq`, `PCzero` |
-| remainder run `integral` | Q1, Q2, Q3, Q5a, Q5b, Q6, Q7 |
+| checks fail → `logPartUnproved` | `RT0`, `RTc`, `RTe0`, `RTsq`, `PCzero`, `RTy`'s forged twin (`checkRoot` only) |
+| remainder run `integral` | Q1, Q2, Q3, Q5a, Q5b, Q6, Q7; `RTy`, `RTy2` (curve-level), `RTlin` + `RTi` (v2) |
 | remainder run `notElementary` | Q4 |
 | refusal, `remZero` → `remainder` | `CEq1L` |
 | refusal, `¬remZero` → `logPartUnproved` | P6, F6, `CEhalf`, `CEhalfZ`, `CEhalfH`, `RTneg`, `CEq1L` without `rw2` |
@@ -345,7 +391,7 @@ hand-supplied.
 |---|---|
 | a root term with `u(α) = 0` makes its log term vacuous (`logDeriv 0 = 0`) | `GReal.ldZ_eval`, `checkRoot` |
 | a non-squarefree `R`: the trace counts roots with multiplicity, the meaning distinct roots (`RTsq`) | `GReal.ldTrace_eval`, `checkRoot` |
-| `deg R = 0`: the zero ring passes every product check (`RTc`) | `rzRed_deg0`, `GReal.ldZ_eval`, `checkRoot` |
+| a degenerate root term (`deg R = 0`, where the zero ring passes every product check, `RTc`; or `e = 0`, `RTe0`) cited as a log term (v2: not a failure; both contribute `0` to the trace and the meaning) | `deg0_harmless`, `e0_harmless`, `rzRed_deg0` |
 | the remainder supplied instead of computed (rule 9c) | `GReal.eVal_remGB`, `remGB` |
 | a false `integral` or `notElementary` | `rischGC5b_sound` |
 | an `integral` meaning weaker than elementarity | `GResult5b.Holds.elementary` |
@@ -363,8 +409,10 @@ hand-supplied.
 ### 8. Mutation table (the shared harness, `--strict-listings`)
 
 Spec `~/scratch/adr43/mutants.json` (copied to `notes/decisions/0043-mutants.json`):
-- 28 executable mutants on GI5b-D1–D3 (each a fresh copy of the draft; the proved helpers
-  `rzRed_deg0`, `rzRed_length` and `rischGC5b_conservative` `sorry`'d);
+- 31 executable mutants on GI5b-D1–D3 in v2 (28 in v1, plus the review's X1, X2, X4), each a fresh
+  copy of the draft, with the proved helpers `sorry`'d (v1: `rzRed_deg0`, `rzRed_length`,
+  `rischGC5b_conservative`; v2 adds `rootsZ_deg0`, `deg0_harmless`, `e0_harmless`,
+  `GResult5b.logPartVal_of_holds`, `rischGC5b_logPart_residues`);
 - **no proofs-on mutants**: D4's meanings are Prop/`L`-valued, and the draft's statements about them
   are `sorry`, so nothing could catch one (as ADR 0035, whose spec had none either). D4 is pinned by
   the statement-level controls (§Statement-level controls), and by the statement check at the build
@@ -418,6 +466,56 @@ sys	3m43.429s
 exit 0
 ```
 
+**Run 3 (v2, 2026-11-20)**, on the v2 spec: the review's X1, X2, X4 added (verbatim from
+`~/scratch/review-adr43/spec_X_review.json`), and the v2 proved lemmas `rootsZ_deg0`,
+`deg0_harmless`, `e0_harmless`, `GResult5b.logPartVal_of_holds` and `rischGC5b_logPart_residues`
+added to the `sorry`'d helpers. The tests are Appendix B v2 (the review's guards included). The
+harness is the branch base's (`e41e9424`); `main`'s later change (`66ba4048`, structure-instance
+proofs cut at `where`) does not apply to this draft, which has none. The printed table and exit code,
+verbatim (not timed; about an hour):
+
+```
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (122.5 s)
+M1 checkRoot drops the Bezout pair: 2 #guard failures, 0 other errors -> caught
+M2 checkRoot drops deg R >= 1: 2 #guard failures, 0 other errors -> caught
+M3 checkRoot drops e != 0: 1 #guard failures, 0 other errors -> caught
+M4 checkRoot drops the product check: 4 #guard failures, 0 other errors -> caught
+M5 checkRoot drops checkSupp: 0 #guard failures, 0 other errors -> survives (equivalent: the run reaches checkRoot only after GI5a's run passed ADR 0032's checkCurveG on the same base certificate (rischGC5 calls rischGC first), and checkCurveG contains checkSupp C c.B c.mc c.Bi c.mci c.s (as ADR 0035's equivalent mutant K2); kept so that checkRoot is self-contained like GI5a's checkInv)
+M6 checkRoot drops the u shapes: 1 #guard failures, 0 other errors -> caught
+M7 checkRoot drops the exponent shapes: 1 #guard failures, 0 other errors -> caught
+M8 trZ without the factor z: 19 #guard failures, 0 other errors -> caught
+M9 trZ power sums shifted: 18 #guard failures, 0 other errors -> caught
+M10 ldTrace drops 1/e: 5 #guard failures, 0 other errors -> caught
+M11 rzStep ignores the leading coefficient: 2 #guard failures, 0 other errors -> caught
+M12 rzRed reduces in ascending order: 2 #guard failures, 0 other errors -> caught
+M13 ldZ differentiates the constant z-coefficient only: 16 #guard failures, 0 other errors -> caught
+M14 remGB adds the root part: 16 #guard failures, 0 other errors -> caught
+M15 run skips the root-term checks: 4 #guard failures, 0 other errors -> caught
+M16 run skips GI5a's inverse checks: 1 #guard failures, 0 other errors -> caught
+M17 remZero drops the Hermite check: 5 #guard failures, 0 other errors -> caught
+M18 remZero drops the zero test: 1 #guard failures, 0 other errors -> caught
+M19 remZero accepts a failed reading: 3 #guard failures, 0 other errors -> caught
+M20 run replaces GI5a's other results: 7 #guard failures, 0 other errors -> caught
+M21 run never reports remainder: 1 #guard failures, 0 other errors -> caught
+M22 run drops GI5a's terms from integral: 1 #guard failures, 0 other errors -> caught
+M23 run's remainder ignores the root terms: 12 #guard failures, 0 other errors -> caught
+M24 prodZ without reduction: 19 #guard failures, 0 other errors -> caught
+M25 rzMul wrong index: 19 #guard failures, 0 other errors -> caught
+M26 ldZ denominator without delta squared: 1 #guard failures, 0 other errors -> caught
+M27 rzRed keeps deg R = 0 inputs: 3 #guard failures, 0 other errors -> caught
+M28 run reads the residue none branch as unproved: 0 #guard failures, 0 other errors -> survives (equivalent: unreachable: GI5a's residuesIrrational exit is taken only after readRes inp.C c c5.rw = some v (rischGC5's body), and rischGC5b re-reads the same certificate's witnesses, so the none branch never runs (GI5b-S5's first clause states it))
+X1 ldZ differentiates basis coordinate 0 only: 2 #guard failures, 0 other errors -> caught
+X2 prodZ ignores the structure constants (y-powers unreduced): 4 #guard failures, 0 other errors -> caught
+X4 checkRoot compares coordinate 0 only: 1 #guard failures, 0 other errors -> caught
+summary: 29 caught, 2 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive []
+exit 0
+```
+
+X1, X2 and X4, which survived the v1 tests (review M-1), are caught by the review's guards. M2 and
+M3 stay caught by guards that pin a definitional choice (`deg0_harmless`, `e0_harmless`; review
+L-1): they are not listed as equivalent, since `--strict-listings` makes a listed equivalent that
+is caught a stale listing.
+
 **Listed as equivalent:** M5 (the run reaches `checkRoot` only after `checkCurveG` passed, which
 contains `checkSupp`; ADR 0035's K2) and M28 (the `none` branch is unreachable: GI5a's
 `residuesIrrational` exit implies `readRes = some _` on the same witnesses). Neither is listed as
@@ -435,9 +533,12 @@ corpus is measured through `rischGC5b` itself:
     `integral`;
   - Q3 (mixed rational and irrational residues): `integral`;
   - Q4 (`−2/(x² + 1) − y/(x⁴ − 1)`): `notElementary`.
-- **Not reached:** a genuinely curve-level root term (`u` involving `y`, e.g. Fermat cuspidal
-  divisors over `ℚ(ζ₈)`). It needs a producer for `u` and place witnesses whose `μ` may need a
-  `ZCert` (T8).
+- **Curve-level root terms (v2):** `RTy`, `RTy2` (`u` involving `y`, review M-1) answer `integral`,
+  but their `y`-part cancels (`Σα = 0`).
+- **Not reached:** a root term whose `Σ α·log u(α)` is genuinely `y`-dependent (e.g. Fermat cuspidal
+  divisors over `ℚ(ζ₈)`). It needs a producer for `u` (an inverse via a norm) and possibly place
+  witnesses whose `μ` needs a `ZCert` (T8). The build must produce one for the tests by the start of
+  S1's proof (T9).
 
 ### 10. Non-vacuity
 
@@ -460,10 +561,26 @@ Every forgery is beside an honest twin that the run accepts, and changes one thi
 - **`RTsq`** (adversarial, rule 9b): every `checkRoot` conjunct but Bézout holds (guarded), and its
   remainder is `0` (guarded). Only the Bézout pair stands between it and a false `integral`
   (mutant M1).
-- **`RTc`**: `R = 1` with a valid Bézout pair; the product check passes in the zero ring (guarded).
-  Only `deg R ≥ 1` refuses it (M2).
-- **`RT0`, `RTe0`**: beside the honest `RTi`, so the remainder is still `0` and only `checkRoot`
-  refuses (M3, M4).
+- **`RTsq`'s other conjuncts** (v2, review nit): the product conjunct is guarded; the others
+  (`deg R = 4 ≥ 1`, `e = 2 ≠ 0`, the shapes) hold by inspection.
+- **`RT0`**: beside the honest `RTi`, so the remainder is still `0` and only `checkRoot` refuses
+  (M4).
+- **Curve-level root terms** (v2, review M-1; the review's guards, verbatim): `RTy` (`u = y·(x − z)`)
+  and `RTy2` (`u = y²·(x − z)`) on `x⁴ + y⁴ = 1` pass `checkRoot` and answer `integral/0/1`; the
+  forged twin of `RTy` (an extra `y` term in `u⁻¹`, off in coordinate 2 only) is refused. They
+  reach `m3 i j k` with `i, j ≥ 1`, `dcoord` on the `y`-coordinates and `checkRoot`'s coordinates
+  `k ≥ 1` (mutants X1, X2, X4). In both, `Σ_α α·log y^k` cancels (`Σα = 0`); a root term whose
+  `Σ α·log u(α)` is genuinely `y`-dependent needs an inverse via a norm, a producer task for the
+  build (trigger T9).
+- **`RTlin`** (v2, review nit): a degree-1 root term (`R = z − 1`, `u = x`) beside `RTi` on Q3,
+  answering `integral/0/2`.
+
+**Degenerate-witness rejections, not forgeries** (v2, review L-1): `RTc` (`R = 1` with a valid
+Bézout pair; the product check passes in the zero ring, guarded) and `RTe0` (`e = 0`) are refused
+only by `checkRoot`'s `1 ≤ deg R` and `e ≠ 0` (M2, M3). Nothing false stands behind them:
+`deg0_harmless` and `e0_harmless` (proved) show such a root term contributes `0` to both the trace
+and the meaning. The two conjuncts are a **definitional choice** (they reject degenerate
+witnesses), and M2, M3 are caught only because the guards pin that choice.
 - **`PCzero`**: GI5a's `log 0` beside an honest mixed log part (M16).
 - **`CEhalfZ`, `CEhalfH`**: forged second witnesses for an incomplete log part. `CEhalfH`'s reading
   is `0` (guarded), so only `checkHerm` refuses it (M17).
@@ -494,9 +611,9 @@ gets row RISCH-0043-1.
 | `rischGC5`, `readRes`, `RVals.at`, `WSupp.idx`, `firstIrr`, `isRat`, `checkInv`, `remG`, `bsub`, `toInput`, `LogTerm`, `LogTerm.out`, `GCert5`, `GResult5`, `GRefuse5`, `RemW`, `GCert.withRem`, `ResW`, `GReal.uVal`, `GReal.logPart`, `GReal.ThroughAt`, `GReal.Through`, `GReal.ListedEmb`, `GResult5.Holds` | `Risch/GCInt5/Defs.lean` | the wrapped run, the reading, GI5a's terms, the meaning |
 | `rischGC5_sound`, `rischGC5_irrational`, `rischGC5_unproved`, `rischGC5_consistent`, `GReal.eVal_remG`, `GReal.toRem`, `GReal.listedEmb`, `res_r_through`, `ldElt_val`, `GReal.res_fin_read`, `GReal.res_inf_read` | `Risch/GCInt5/` | proof route (S2b, S3, S6, S7) |
 | `rischGC`, `GRefuse`, `GResult`, `checkCurveG`, `checkSrcG`, `checkHerm`, `checkDeriv`, `dcoord`, `BElt`, `GCert`, `GInput`, `GReal`, `GReal.vx`, `GReal.bL`, `GReal.eVal`, `GReal.antider`, `GReal.gVal` | `Risch/GCInt/Defs.lean` | the remainder's run, the meaning |
-| `rischGC_sound`, `exists_gReal`, `checkCurveG_irr`, `GReal.deriv_bL`, `DPlace`, `DPlace.res`, `DPlace.res_deriv`, `NN` | `Risch/GCInt/` | proofs, non-vacuity |
+| `rischGC_sound`, `exists_gReal`, `checkCurveG_irr`, `GReal.deriv_bL`, `DPlace`, `DPlace.res`, `DPlace.res_deriv`, `DPlace.res_sub`, `NN` | `Risch/GCInt/` | proofs, non-vacuity |
 | `PCert`, `piPow`, `checkSupp`, `MaxCert`, `m3`, `prodCoords`, `WSupp`, `lget`, `nred`, `pC`, `pX`, `ofList`, `PQ` | `Risch/GC/` | coordinates |
-| `Risch.Run.powerSumsC`, `powerSumsQ_spec`, `contribG_sound` | `Risch/Run/RootSum.lean`, `PowerSums.lean` | the trace and its proof |
+| `Risch.Run.powerSumsC`, `powerSumsC_eq`, `powerSumsQ_spec`, `esymmQ_eq`, `contribG_sound` | `Risch/Run/RootSum.lean`, `PowerSums.lean` | the trace and its proof |
 | `powerSumsK_spec`, `contribK_sound`, `rootOkC`, `RootSumC`, `powerSumsK_ofQ` | `Risch/Const/` (ADR 0039) | design and template |
 | `hasElemAny_sub_finset` | `Risch/Run/RischSound.lean` | S3, S3b |
 | `HasElementaryIntegralAnyConstants`, `Differential.logDeriv` | repo / Mathlib, compiled in the draft | meaning |
@@ -522,11 +639,11 @@ and Q8 match SCOPE's assumptions.
 | F | S6 (cited readings: GI5a's lemmas) | composition 0.45 | 150–300 | 68–135 |
 | G1 | S7 (`remZero`: GI5-S1a/b on the remainder) | composition 0.45 | 200–400 | 90–180 |
 | G2 | S7: the second witness against `c.s` (indices, shapes) | **bookkeeping 2×** | 100–250 | 200–500 |
-| H | S9 residue-level canonicity (Q3) | composition 0.45 | 100–200 | 45–90 |
+| H | S9 residue-level canonicity (Q3); v2: proved in the draft from S3 (≈ 25 lines), so the row is generous (review nit) | composition 0.45 | 100–200 | 45–90 |
 | J | non-vacuity glue (`rootsZ` non-empty) | new 0.85 | 50–100 | 43–85 |
-| K | tests (Appendix B's 245 new lines and 66 guards, plus build-stage controls) | new 0.85 | 700–1,100 | 595–935 |
+| K | tests (Appendix B's new lines and 76 guards (v2), plus build-stage controls) | new 0.85 | 700–1,100 | 595–935 |
 | L | statement check, negative-control script, lemma-map row | port 0.45 | 350–450 | 158–203 |
-| | **total** | | **2,750–4,700** | **≈ 2,330–4,200** |
+| | **total** | | **2,750–4,700** | **≈ 2,280–4,200** |
 
 - **Against SCOPE:** 2,620–4,860 calibrated before the answers. Q3's residue-level canonicity saves
   210–505. The draft's definitions (≈ 240 lines) are near the low end of SCOPE's A1 + A2
@@ -534,7 +651,7 @@ and Q8 match SCOPE's assumptions.
 - **Against GI5a:** estimated 2,550–4,550 proof lines; built at 2,409 `Risch/GCInt5/` lines plus 985
   test lines.
 - **The draft's size does not suggest the estimate is off.** Definitions 240 lines; GI5b's new tests
-  245 lines and 66 guards; compile 2–3 min, ≈ 4.5 GB.
+  245 lines and 66 guards in v1 (76 with the review's, v2); compile 2–3 min, ≈ 4.5 GB.
 
 ## Stop triggers (the build)
 
@@ -547,27 +664,83 @@ and Q8 match SCOPE's assumptions.
 - **T4 (Q2(c)):** GI5b-S7 does not follow from `remZero` as defined (e.g. it needs a witness beyond
   `rem` and `rw2`): a definition change.
 - **T5 (canonicity):** GI5b-S9 needs more than `DPlace.res_deriv` and the residue's linearity.
+  (v2: S9 is proved from S3 in the draft, so T5 can fire only if S3 itself is not proved; review nit.)
 - **T6 (total):** the running total exceeds the calibrated upper bound by 50% (≈ 6,300).
 - **T7 (tests):** a test file exceeds the parallel memory cap (6,144 MB) or its 300 s default budget.
   Appendix B's file: 2–3 min, ≈ 4.5 GB peak, mostly imports and GI5a's data.
 - **T8 (reach):** a planned corpus case needs `checkIrrZ_complete`/W (ZCert completeness) before it
   is on `main`. Wait for W's merge rather than copying it (the lead's Q7).
+- **T9 (curve-level test; the lead, 2026-11-20, review M-1):** if a root term whose `Σ α·log u(α)`
+  is genuinely `y`-dependent cannot be produced for the tests by the start of S1's proof, stop.
 
 ## Open questions
 
-1. **(For the review, per the lead's Q6.)** Does completeness need a general coefficient `c ∈ ℚ[z]/(R)`?
-   - Our reading: Trager's ℚ-basis form (residues `Σ_j b_j·c_{j,P}`) can be rewritten as
-     `z`-coefficient root sums when every residue orbit is the root set of one squarefree `R` (take
-     `R` the product of the residues' minimal polynomials, and `u` the orbit's function).
-   - When conjugate residues need different functions not interpolable by one `u ∈ FF C ⊗ ℚ[z]/(R)`,
-     a general `c` would not help either (the spike's `residueRelation`).
-   - *Unverified*; no lead decision needed now.
+1. **Q6: coefficients `z/e` suffice (answered by the review, answer 4; v2 replaces v1's sketch, L-3).**
+   If `g` has an elementary integral, there is a root-term certificate of the shape
+   `(1/e)·Σ_{R(α)=0} α·log u(α)`:
+   1. **Set-up.** Let `ρ₁ … ρ_r` be the distinct nonzero residues, `G` the Galois group of their
+      normal closure, and `V = span_ℚ{ρ}`. The residue divisor `Δ = Σ_P res_P·P ∈ V ⊗ Div` is
+      `G`-invariant. Elementarity gives `Δ = Σ_j b_j δ_j`, with `(b_j)` a `ℚ`-basis of `V` and every
+      `δ_j` torsion (`m_j δ_j = div v_j`).
+   2. **An equivariant section.** `T : ℚ^{ρ} → V, (t_ρ) ↦ Σ t_ρ ρ` is a surjection of
+      `ℚ[G]`-modules. By Maschke it has a `G`-equivariant section `s(v) = (λ_ρ(v))_ρ`, with
+      `Σ_ρ ρ·λ_ρ = id_V` and `λ_{σρ} ∘ σ = λ_ρ`.
+   3. **The divisors.** `D′_ρ = e·(λ_ρ ⊗ 1)(Δ) = e·Σ_j λ_ρ(b_j)·δ_j` is principal for a suitable
+      `e ∈ ℕ` and supported on the residue places (so over listed fibres);
+      `Σ_ρ (ρ/e)·D′_ρ = Δ`, and `σ D′_ρ = D′_{σρ}`.
+   4. **The functions.** `D′_ρ` is `Stab(ρ)`-invariant, so by Hilbert 90 it is `div u_ρ` with
+      `u_ρ ∈ FF C ⊗ ℚ(ρ)`. Transport by `σ` to the orbit, then the CRT over the irreducible factors
+      of the squarefree `R = Π(z − ρ)` gives one `u ∈ FF C ⊗ ℚ[z]/(R)` with `u(ρ) = u_ρ`, with a
+      checkable inverse and denominators over the listed fibres.
+   5. **The remainder.** `g − (1/e)·Σ_ρ ρ·u(ρ)′/u(ρ)` has zero residues everywhere, so it is `h′`
+      with `h ∈ FF C` over `ℚ` (average over `G`): ADR 0032's domain.
+
+   Example: residues `±i` at `P₁`, `P₂` give `λ_{±i}(i) = ±1/2`, so `D′_i = (e/2)(P₁ − P₂)` and
+   `D′_{−i} = −D′_i`. (v1's "`u` the orbit's function" cannot exist as described: the divisor of
+   the places with residue `ρ` is effective and nonzero, so no multiple of it is principal.) So a
+   general `c ∈ ℚ[z]/(R)` adds no completeness. GI5b claims no completeness (§13), so no statement
+   depends on this; the step from "an elementary integral exists" to "the residue places are listed
+   and `rw` reads them" is GI5a's domain.
 2. **(Representation, for the review.)** The draft represents `ℚ[z]/(R)` as `List PQ` with `rzRed`,
    not ADR 0033's `NF P` (SCOPE §2.3 had both). Reasons: `deg R = 1` is allowed, no `Fact`, and the
    GI1–GI4 coordinate code is over `PQ`. If the lead prefers `NF P`, D1 changes and S1's bridge goes
    through `NF.equivAdjoinRoot`.
 
-## Commands run (2026-11-19)
+## Commands run (v2, 2026-11-20)
+
+All in `~/scratch/wt-adr43` (branch `adr43-gi5b`, base `e41e9424`), `nice -n 19`, no lock:
+
+| command | result |
+|---|---|
+| `python3 ~/scratch/adr43/prov/prov43.py <transcript>`, then the reviewer's in-place replacements applied to the replay; `md5sum` | see the review note's provenance check: replay and REPORT.md both `c0342d0da9f2a6f164cb89f32a4071c2` |
+| `awk` extraction of the note's verbatim copy, `diff` with `~/scratch/review-adr43/REPORT.md` | empty (identical) |
+| `lake env lean ~/scratch/adr43/Draft.lean` | **9 `sorry` warnings** (S1, S2, S2b, S3, S3b, S5, S6, S7, S8); no error. S4, S9 (from S3), `GResult5b.logPartVal_of_holds`, `rzRed_deg0`, `rzRed_length`, `rootsZ_deg0`, `deg0_harmless`, `e0_harmless` proved |
+| `cat Draft.lean Tests.lean > All.lean; /usr/bin/time -v lake env lean ~/scratch/adr43/All.lean` | no error: **76 `#guard`s pass**; 2:04.02 wall, max RSS 4,630,888 kB = 4,522 MB |
+| `python3 scripts/check_failure_sites.py notes/decisions/0043-gi5b-nf-residues.md --section "7. Failure-site table" --draft ~/scratch/adr43/Draft.lean` | `failure-site check passed (14 rows, draft /home/claude/scratch/adr43/Draft.lean)`, exit 0 (output below) |
+| `python3 scripts/mutate_common.py ~/scratch/adr43/mutants.json --root ~/scratch/wt-adr43 --strict-listings` | **29 caught, 2 equivalent (M5, M28), 0 unexplained survivors, 0 stale listings, exit 0** (§8, run 3) |
+| `git grep` on `origin/main` (`21a0ea7a`) | `powerSumsC_eq` (`Risch/Run/RootSum.lean`), `powerSumsQ_spec`, `esymmQ_eq` (`Risch/Run/PowerSums.lean`), `checkIrrZ_complete` (`Risch/NumField/Complete.lean`) |
+
+`check_failure_sites.py` output (v2):
+
+```
+ok   row a root term with `u(α) = 0` makes its log term vacuous (`logDeriv 0 = 0`): GReal.ldZ_eval, checkRoot
+ok   row a non-squarefree `R`: the trace counts roots with multiplicity, the meaning distinct roots (`RTsq`): GReal.ldTrace_eval, checkRoot
+ok   row a degenerate root term (`deg R = 0`, where the zero ring passes every product check, `RTc`; or `e = 0`, `RTe0`) cited as a log term (v2: not a failure; both contribute `0` to the trace and the meaning): deg0_harmless, e0_harmless, rzRed_deg0
+ok   row the remainder supplied instead of computed (rule 9c): GReal.eVal_remGB, remGB
+ok   row a false `integral` or `notElementary`: rischGC5b_sound
+ok   row an `integral` meaning weaker than elementarity: GResult5b.Holds.elementary
+ok   row GI5a's answers changed by the wrapper: rischGC5b_conservative
+ok   row a refusal steered toward `remainder` by a forged second witness (`CEhalfZ`, `CEhalfH`): rischGC5b_iff, rischGC5b_remainder, remZero
+ok   row cited residues chosen by the producer, not computed: rischGC5b_unproved, readRes
+ok   row a residue hidden off the listed fibres: rischGC5b_unproved, rischGC5b_remainder
+ok   row two producers contradict each other: rischGC5b_consistent
+ok   row two `integral` answers' log parts differ in residues: rischGC5b_logPart_residues
+ok   row non-canonical encodings (trailing zeros, unreduced) compared literally: rzRed_length, rzRed
+ok   row a vacuous meaning (no realization): rischGC5b_consistent, exists_gReal
+failure-site check passed (14 rows, draft /home/claude/scratch/adr43/Draft.lean)
+```
+
+## Commands run (v1, 2026-11-19)
 
 All in `~/scratch/wt-adr43` (branch `adr43-gi5b`, `origin/main` `e41e9424`), `nice -n 19`, no lock:
 
@@ -851,6 +1024,13 @@ def GResult5b.Holds (R : GReal inp Ck L) : GResult5b inp → Prop
   | .notElementary _ _ _ => ¬ HasElementaryIntegralAnyConstants L R.gVal
   | .refused _ => True
 
+/-- **GI5b-D4. The log part of an answer** (for S9): GI5a's `Σ a·u′/u` for its `integral`, GI5b's
+`Σ a·u′/u + Σ rootPart` for its own; `0` for every other result. -/
+noncomputable def GResult5b.logPartVal (R : GReal inp Ck L) : GResult5b inp → L
+  | .gi5a (.integral c ts) => R.logPart c ts
+  | .integral c ts rts => R.logPart c ts + (rts.map (R.rootPart c)).sum
+  | _ => 0
+
 /-! ## Statements (GI5b-S1–S9) -/
 
 /-- **GI5b-S1. The evaluation bridge:** with the root term's check, at every root `α` of `R`,
@@ -979,21 +1159,63 @@ theorem rischGC5b_consistent (p₁ p₂ : GInput → GCert5b) (inp : GInput)
     (h₁ : (rischGC5b p₁ inp).IsIntegral) (h₂ : (rischGC5b p₂ inp).IsNotElementary) : False := by
   sorry
 
-/-- **GI5b-S9. Residue-level canonicity** (Q3): the log parts of two GI5b `integral` answers have
-the same residue at every place of every realization. -/
+/-- An `integral` answer that holds has log part `g − (antider c)′` for some `c` (for S9). -/
+theorem GResult5b.logPartVal_of_holds (R : GReal inp Ck L) {r : GResult5b inp} (hi : r.IsIntegral)
+    (hr : r.Holds R) : ∃ c : GCert, r.logPartVal R = R.gVal - (R.antider c)′ := by
+  match r, hi, hr with
+  | .gi5a (.integral c ts), _, hr =>
+    exact ⟨c, by rw [GResult5b.logPartVal, hr.2]; ring⟩
+  | .integral c ts rts, _, hr =>
+    exact ⟨c, by rw [GResult5b.logPartVal, hr.2.2]; ring⟩
+
+/-- **GI5b-S9. Residue-level canonicity** (Q3): the log parts of two `integral` answers (GI5a's or
+GI5b's, from any two producers) have the same residue at every place of every realization. -/
 theorem rischGC5b_logPart_residues (p₁ p₂ : GInput → GCert5b) (inp : GInput)
-    {c₁ c₂ : GCert} {ts₁ ts₂ : List (ℚ × PCert)} {rts₁ rts₂ : List RootTerm}
-    (h₁ : rischGC5b p₁ inp = .integral c₁ ts₁ rts₁)
-    (h₂ : rischGC5b p₂ inp = .integral c₂ ts₂ rts₂) (R : GReal inp Ck L) (p : DPlace Ck L) :
-    p.res (R.logPart c₁ ts₁ + (rts₁.map (R.rootPart c₁)).sum) =
-      p.res (R.logPart c₂ ts₂ + (rts₂.map (R.rootPart c₂)).sum) := by
-  sorry
+    (h₁ : (rischGC5b p₁ inp).IsIntegral) (h₂ : (rischGC5b p₂ inp).IsIntegral)
+    (R : GReal inp Ck L) (p : DPlace Ck L) :
+    p.res ((rischGC5b p₁ inp).logPartVal R) = p.res ((rischGC5b p₂ inp).logPartVal R) := by
+  obtain ⟨c₁, e₁⟩ := GResult5b.logPartVal_of_holds R h₁ (rischGC5b_sound p₁ inp R)
+  obtain ⟨c₂, e₂⟩ := GResult5b.logPartVal_of_holds R h₂ (rischGC5b_sound p₂ inp R)
+  rw [e₁, e₂, p.res_sub, p.res_sub, p.res_deriv, p.res_deriv]
 
 /-! ## Sanity lemmas (proved) -/
 
-/-- `deg R = 0` reduces everything to `[]` (the zero ring): why `checkRoot` asks `deg R ≥ 1`. -/
+/-- `deg R = 0` reduces everything to `[]` (the zero ring); harmless (`deg0_harmless`). -/
 theorem rzRed_deg0 (R : PQ) (a : ZX) (h : R.natDegree = 0) : rzRed R a = [] := by
   simp [rzRed, h]
+
+/-- A `deg R = 0` root term has no roots. -/
+theorem rootsZ_deg0 (R : PQ) (h : R.natDegree = 0) : rootsZ Ck R = ∅ := by
+  have h' : (CPolynomial.toPoly R).natDegree = 0 := by rw [← CPolynomial.natDegree_toPoly]; exact h
+  unfold rootsZ
+  rw [Polynomial.eq_C_of_natDegree_eq_zero h', Polynomial.map_C, Polynomial.roots_C]
+  rfl
+
+/-- **`deg R = 0`: both sides vanish** (the run's trace coordinates and the meaning), so
+`checkRoot`'s `1 ≤ deg R` is needed by no statement: it rejects a degenerate witness (M2; adopted
+from the review's `rev_deg0_harmless`). -/
+theorem deg0_harmless (R : GReal inp Ck L) (n : ℕ) (c : GCert) (rt : RootTerm)
+    (h : rt.R.natDegree = 0) :
+    (∀ q ∈ (ldTrace n c rt).c, q = 0) ∧ R.rootPart c rt = 0 := by
+  refine ⟨?_, ?_⟩
+  · intro q hq
+    simp only [ldTrace, trZ, h, List.range_zero, List.map_nil, List.sum_nil, mul_zero,
+      List.mem_map] at hq
+    obtain ⟨_, _, rfl⟩ := hq
+    rfl
+  · rw [GReal.rootPart, rootsZ_deg0 _ h, Finset.sum_empty, mul_zero]
+
+/-- **`e = 0`: both sides vanish** (`1/0 = 0` in `ℚ`, `0⁻¹ = 0` in `L`), so `checkRoot`'s `e ≠ 0` is
+needed by no statement: it rejects a degenerate witness (M3; adopted from the review's
+`rev_e0_harmless`). -/
+theorem e0_harmless (R : GReal inp Ck L) (n : ℕ) (c : GCert) (rt : RootTerm) (h : rt.e = 0) :
+    (∀ q ∈ (ldTrace n c rt).c, q = 0) ∧ R.rootPart c rt = 0 := by
+  refine ⟨?_, ?_⟩
+  · intro q hq
+    simp only [ldTrace, h, div_zero, List.mem_map] at hq
+    obtain ⟨_, _, rfl⟩ := hq
+    simp [pC]
+  · rw [GReal.rootPart, h, map_zero, inv_zero, zero_mul]
 
 /-- The canonical form has exactly `deg R` coefficients. -/
 theorem rzRed_length (R : PQ) (a : ZX) : (rzRed R a).length = R.natDegree := by
@@ -1695,7 +1917,12 @@ def RT0 : RootTerm := { RTi with u := [[], [], [], []] }
 #guard tag5b (rischGC5b (fun _ => mk5b C_fer baseF Gq1 BZs_q BZt_q [] [RTi, RT0] RZf) INq1) =
   "unproved (false, (2, 0))"
 
-/-- `deg R = 0` (`R = 1`, Bézout `1·1 + 0 = 1`): the zero ring, where every product check passes. -/
+/-! ## Degenerate-witness rejections (not forgeries: `deg0_harmless`, `e0_harmless` show such a root
+term contributes `0` to both the trace and the meaning, so accepting it would claim nothing false;
+`checkRoot`'s `1 ≤ deg R` and `e ≠ 0` are a definitional choice, pinned by these guards) -/
+
+/-- `deg R = 0` (`R = 1`, Bézout `1·1 + 0 = 1`): the zero ring, where every product check passes;
+rejected as a degenerate witness. -/
 def RTc : RootTerm := ⟨1, 1, 0, 1, [[pX], [], [], []], [0, 0, 0, 0], [[1], [], [], []], [0, 0, 0, 0]⟩
 #guard (List.range 4).all fun k =>
   rzL (prodZ 4 MC_fer RTc.R RTc.u RTc.u') k == rzRed RTc.R [lget MC_fer.one k]
@@ -1703,7 +1930,7 @@ def RTc : RootTerm := ⟨1, 1, 0, 1, [[pX], [], [], []], [0, 0, 0, 0], [[1], [],
 #guard tag5b (rischGC5b (fun _ => mk5b C_fer baseF Gq1 BZs_q BZt_q [] [RTi, RTc] RZf) INq1) =
   "unproved (false, (2, 0))"
 
-/-- `e = 0`. -/
+/-- `e = 0`: rejected as a degenerate witness. -/
 def RTe0 : RootTerm := { RTi with e := 0 }
 #guard tag5b (rischGC5b (fun _ => mk5b C_fer baseF Gq1 BZs_q BZt_q [] [RTi, RTe0] RZf) INq1) =
   "unproved (false, (2, 0))"
@@ -1754,6 +1981,52 @@ def RTneg : RootTerm := { RTi with u := [[pX, 1], [], [], []], u' := [[pX, pC (-
 #guard checkRoot C_fer baseF RTneg
 #guard tag5b (rischGC5b (fun _ => mk5b C_fer baseF Gq1 BZs_q BZt_q [] [RTneg] RZf) INq1) =
   "unproved (false, (2, 0))"
+
+end Risch.GCInt
+
+/-! # The review's guards (ADR 0043 review M-1 and nits, `~/scratch/review-adr43/a/RevTail.lean`,
+verbatim from its namespace line) -/
+
+namespace Risch.GCInt
+open Risch.GC CompPoly
+
+
+/-- **A curve-level root term:** `u = y·(x − z)` (basis coordinate 1), `u⁻¹ = −y³(x + z)/δ'` with
+`δ' = (x − 1)(x + 1)(x² + 1)²` (`y⁴ = 1 − x⁴`). `Σ_{α²=−1} α·log u(α) = (Σα)·log y + Σ α·log(x − α)`,
+so it is Q1's answer again, through `m3 1 3 0 = 1 − x⁴` and `dcoord` on the `y`-coordinate. -/
+def RTy : RootTerm :=
+  ⟨Rz2, 1, ofList [0, -1/2], 1, [[], [pX, pC (-1)], [], []], [0, 0, 0, 0],
+   [[], [], [], [-pX, pC (-1)]], [1, 1, 2, 0]⟩
+#guard checkRoot C_fer baseF RTy
+#guard (remGB 4 baseF [] [RTy]).c.all (· == 0)
+def CEqy : GCert5b := mk5b C_fer baseF Gq1 BZs_q BZt_q [] [RTy] RZf
+#guard tag5b (rischGC5b (fun _ => CEqy) INq1) = "integral/0/1"
+-- its forged twin: an inverse with an extra `y` term (product off in coordinate 2 only)
+#guard !checkRoot C_fer baseF { RTy with u' := [[], [1], [], [-pX, pC (-1)]] }
+-- `u = y²·(x − z)`: `u⁻¹ = y²(x + z)/((x − 1)(x + 1)(x² + 1)²)` up to sign; `Σα·log y² = 0` again
+def RTy2 : RootTerm :=
+  ⟨Rz2, 1, ofList [0, -1/2], 1, [[], [], [pX, pC (-1)], []], [0, 0, 0, 0],
+   [[], [], [-pX, pC (-1)], []], [1, 1, 2, 0]⟩
+#guard checkRoot C_fer baseF RTy2
+#guard tag5b (rischGC5b (fun _ => mk5b C_fer baseF Gq1 BZs_q BZt_q [] [RTy2] RZf) INq1) =
+  "integral/0/1"
+-- a curve-level root term with a genuinely `y`-dependent log derivative: `u = y − z·x`?
+-- (not used: its inverse needs a norm computation; RTy/RTy2 already reach m3 with i, j ≥ 1)
+
+/-! ## `deg R = 0` and `e = 0` root terms contribute nothing (the meaning agrees): M2, M3 -/
+
+-- `R = 1` beside the honest term: the trace contributes `0` (empty power-sum range)
+#guard (ldTrace 4 baseF RTc).c.all (· == 0)
+#guard (ldTrace 4 baseF { RTi with e := 0 }).c.all (· == 0)
+
+/-! ## D > deg R coefficient lists and degree-1 root terms -/
+
+-- a degree-1 root term `R = z − 1`, `u = x` (GI5a's `log x` as a root term) on Q3
+def RTlin : RootTerm :=
+  ⟨ofList [-1, 1], 0, 1, 1, [[pX], [], [], []], [0, 0, 0, 0], [[1], [], [], []], [0, 0, 0, 1]⟩
+#guard checkRoot C_fer baseF RTlin
+#guard tag5b (rischGC5b (fun _ => mk5b C_fer baseF Gq3 BZs_q3 BZt_q3 [] [RTlin, RTi] RZf) INq3) =
+  "integral/0/2"
 
 end Risch.GCInt
 ```

@@ -6,7 +6,12 @@
  "helpers": [
   "rzRed_deg0",
   "rzRed_length",
-  "rischGC5b_conservative"
+  "rischGC5b_conservative",
+  "rootsZ_deg0",
+  "deg0_harmless",
+  "e0_harmless",
+  "GResult5b.logPartVal_of_holds",
+  "rischGC5b_logPart_residues"
  ],
  "equivalent": {
   "M5": "the run reaches checkRoot only after GI5a's run passed ADR 0032's checkCurveG on the same base certificate (rischGC5 calls rischGC first), and checkCurveG contains checkSupp C c.B c.mc c.Bi c.mci c.s (as ADR 0035's equivalent mutant K2); kept so that checkRoot is self-contained like GI5a's checkInv",
@@ -153,6 +158,21 @@
    "name": "M28 run reads the residue none branch as unproved",
    "old": "| none => .gi5a (.refused (.residuesIrrational A))",
    "new": "| none => .refused (.remainder .notCurve)"
+  },
+  {
+   "name": "X1 ldZ differentiates basis coordinate 0 only",
+   "old": "dcoord n c.dw ⟨(List.range n).map (fun j => rzGet (rzL rt.u j) i), δ⟩ k",
+   "new": "dcoord n c.dw ⟨(List.range n).map (fun j => if j = 0 then rzGet (rzL rt.u j) i else 0), δ⟩ k"
+  },
+  {
+   "name": "X2 prodZ ignores the structure constants (y-powers unreduced)",
+   "old": "(rzMul (rzL u i) (rzL v j)).map (· * m3 mc i j k)",
+   "new": "(rzMul (rzL u i) (rzL v j)).map (· * (if i + j = k then 1 else 0))"
+  },
+  {
+   "name": "X4 checkRoot compares coordinate 0 only",
+   "old": "  (List.range n).all fun k =>\n    rzL (prodZ n c.mc rt.R rt.u rt.u') k",
+   "new": "  (List.range 1).all fun k =>\n    rzL (prodZ n c.mc rt.R rt.u rt.u') k"
   }
  ]
 }
