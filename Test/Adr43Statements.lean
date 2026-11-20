@@ -4,7 +4,8 @@ import Risch
 # ADR 0043's signed-off statements, machine-checked against the repository
 
 The statements of ADR 0043 (GI5b; signed off by the lead as draft v2, 2026-11-20), Appendix A:
-GI5b-S1, S2, S2b, S3, S3b, S4, S5, S6, S7, S8, S9 (all of them). Each copy is the signed-off text,
+GI5b-S1, S2, S2b, S3, S3b, S4, S5, S6, S7, S8, S9 (all of them), and the body of
+GI5b-D4's `GResult5b.logPartVal` (S9's conclusion), pinned by `rfl`. Each statement copy is the signed-off text,
 proved by the repository lemma of the same name, plus `type_of% copy = type_of% repo := rfl` and
 `#same_binders copy repo` (as ADR 0035's check; the statements over `Ck`, `L` are
 universe-polymorphic, so `type_of%` compares both at universe `0`). If a repository statement
@@ -195,5 +196,16 @@ theorem rischGC5b_logPart_residues (p₁ p₂ : GInput → GCert5b) (inp : GInpu
 
 example : type_of% @rischGC5b_logPart_residues.{0} = type_of% @_root_.Risch.GCInt.rischGC5b_logPart_residues.{0} := rfl
 #same_binders rischGC5b_logPart_residues _root_.Risch.GCInt.rischGC5b_logPart_residues
+
+-- GResult5b.logPartVal (GI5b-D4, which GI5b-S9 states its conclusion with): body of ADR 0043
+-- Appendix A (signed off 2026-11-20, draft v2), pinned by `rfl` against the library's (the lead,
+-- 2026-11-20, at the statement check's sign-off)
+noncomputable def GResult5b.logPartVal (R : GReal inp Ck L) : GResult5b inp → L
+  | .gi5a (.integral c ts) => R.logPart c ts
+  | .integral c ts rts => R.logPart c ts + (rts.map (R.rootPart c)).sum
+  | _ => 0
+
+example (R : GReal inp Ck L) :
+    GResult5b.logPartVal R = _root_.Risch.GCInt.GResult5b.logPartVal R := rfl
 
 end Adr43Check

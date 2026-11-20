@@ -2,7 +2,8 @@
 
 `Test/Adr43Statements.lean` restates ADR 0043's signed-off statements (GI5b-S1-S9) verbatim, each
 proved by the repository lemma of the same name, with `type_of%` `rfl` and `#same_binders`
-comparisons. This script shows the check has teeth (CLAUDE.md rules 9, 9b): each perturbed copy
+comparisons, and pins the body of GI5b-D4's `GResult5b.logPartVal` by `rfl`. This script shows
+the check has teeth (CLAUDE.md rules 9, 9b): each perturbed copy
 below must **fail** to compile, and the unmodified copy (and a whitespace-only change) must pass.
 On the pattern of `scripts/test_adr35_statements.py`. Copies are compiled from the repo root in a
 fresh per-run directory ~/scratch/test_adr43_statements-XXXXXXXX/ (rule 8), removed when the run
@@ -82,6 +83,15 @@ PERTURB = [
      '    (h₁ : (rischGC5b p₁ inp).IsIntegral) (h₂ : (rischGC5b p₂ inp).IsIntegral)\n    (R : GReal inp Ck L) (p : DPlace Ck L) :',
      '    (h₁ : (rischGC5b p₁ inp).IsIntegral) (h₂ : (rischGC5b p₂ inp).IsIntegral)\n    {R : GReal inp Ck L} (p : DPlace Ck L) :',
      'a binder kind (only #same_binders catches it)'),
+    ('GI5b-D4 logPartVal without the root parts',
+     '  | .integral c ts rts => R.logPart c ts + (rts.map (R.rootPart c)).sum\n  | _ => 0',
+     '  | .integral c ts rts => R.logPart c ts\n  | _ => 0',
+     'a different definition (only the rfl pin catches it)'),
+    ('GI5b-D4 logPartVal with notElementary answers given a log part',
+     '  | .integral c ts rts => R.logPart c ts + (rts.map (R.rootPart c)).sum\n  | _ => 0',
+     '  | .integral c ts rts => R.logPart c ts + (rts.map (R.rootPart c)).sum\n  | .notElementary c ts rts => R.logPart c ts\n  | _ => 0',
+     'a different definition (only the rfl pin catches it)'),
+
 ]
 # must still pass
 HONEST = [('unchanged', None, None),
