@@ -1,4 +1,5 @@
-import Risch
+import Risch.Build.EndToEnd
+import Risch.Build.Parse
 
 /-!
 # ADR 0008's signed-off statements, machine-checked against the repository

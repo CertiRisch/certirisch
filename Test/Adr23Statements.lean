@@ -1,4 +1,5 @@
-import Risch
+import Risch.Jac.Bounds
+import Risch.Jac.RunSpec
 
 /-!
 # ADR 0023's signed-off statements, machine-checked against the repository
