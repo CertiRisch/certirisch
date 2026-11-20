@@ -5,7 +5,7 @@ import Risch.NLM.EvenPart
 /-!
 # ADR 0028 stage X4b (part 7): X-S7, soundness (`runG0X_sound`)
 
-`integral`: `integral_holdsOdd` (X-S1, X-S3, H8). `notElementary` (`notElementary_holds`): suppose an
+`integral`: `integral_holdsPre` (X-S1, X-S3, H8). `notElementary` (`notElementary_holds`): suppose an
 elementary integral over `L`. With `K = C(X)` inside `L` (`psiX`) and `τ = ρ(t)` (X-S1), the model
 `M = K(t)` (`Dt = αt + βtⁿ⁺¹`) embeds differentially (`monomialExtLift_deriv`); `L` is an
 elementary tower over `M` by `ℓ = log A` and the algebraic `y₁ = E(ℓ/n)` (`hgen`,
@@ -258,24 +258,24 @@ section Statements
 variable {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L] [Differential L]
   [Algebra C L]
 
-/-- X-S7 for X9's body before ADR 0011 amendment B (`HoldsOdd`): the proof signed off with
-ADR 0028, verbatim but for the name and `HoldsOdd`. -/
-theorem runG0X_soundOdd (e : Expr) (hconst : ∀ c : C, (algebraMap C L c)′ = 0)
+/-- X-S7 for X9's body before ADR 0011 amendment B (`HoldsPre`): the proof signed off with
+ADR 0028, verbatim but for the name and `HoldsPre`. -/
+theorem runG0X_soundPre (e : Expr) (hconst : ∀ c : C, (algebraMap C L c)′ = 0)
     (hC : ∀ y : L, y′ = 0 → y ∈ (algebraMap C L).range) (S : ExpLog L) (X : L) (hX : X′ = 1)
     (hgen : IntermediateField.adjoin C (insert X {y | ∃ s ∈ e.subterms, y = s.eval S X}) = ⊤)
-    (hdef : e.Defined S X) : (runG0X e).HoldsOdd S X := by
+    (hdef : e.Defined S X) : (runG0X e).HoldsPre S X := by
   match hr : runG0X e with
-  | .integral P h v c₀ w => exact integral_holdsOdd e hconst S X hX hdef hr
+  | .integral P h v c₀ w => exact integral_holdsPre e hconst S X hX hdef hr
   | .notElementary P h j m => exact notElementary_holds e hconst hC S X hX hgen hdef hr
   | .refused msg => trivial
 
 /-- **X-S7. Soundness** (the house hypotheses of `integrateExpr_sound`): every answer holds
-(X9 as amended by ADR 0011 amendment B; from `runG0X_soundOdd` and S-G3). -/
+(X9 as amended by ADR 0011 amendment B; from `runG0X_soundPre` and S-G3). -/
 theorem runG0X_sound (e : Expr) (hconst : ∀ c : C, (algebraMap C L c)′ = 0)
     (hC : ∀ y : L, y′ = 0 → y ∈ (algebraMap C L).range) (S : ExpLog L) (X : L) (hX : X′ = 1)
     (hgen : IntermediateField.adjoin C (insert X {y | ∃ s ∈ e.subterms, y = s.eval S X}) = ⊤)
     (hdef : e.Defined S X) : (runG0X e).Holds C S X :=
-  (G0XResult.holds_iff_holdsOdd hconst S X _).2 (runG0X_soundOdd e hconst hC S X hX hgen hdef)
+  (G0XResult.holds_iff_holdsPre hconst S X _).2 (runG0X_soundPre e hconst hC S X hX hgen hdef)
 
 end Statements
 

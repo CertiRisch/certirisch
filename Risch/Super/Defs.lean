@@ -273,8 +273,8 @@ def SupResult.Holds {inp : SupInput} (R : SupRealization inp C L) : SupResult in
   | .refused _ => True
 
 /-- E7′'s body as signed off before amendment B (ADR 0019): the rational component `a₀` left as an
-integrand. Kept for the equivalence S-S3 (`SupResult.holds_iff_holdsOdd`) and the proofs. -/
-def SupResult.HoldsOdd {inp : SupInput} (R : SupRealization inp C L) : SupResult inp → Prop
+integrand. Kept for the equivalence S-S3 (`SupResult.holds_iff_holdsPre`) and the proofs. -/
+def SupResult.HoldsPre {inp : SupInput} (R : SupRealization inp C L) : SupResult inp → Prop
   | .integral c .. =>
       inp.src.hasGen = false ∧ R.srcVal = R.ev (inp.a.getD 0 0) + (R.antideriv c)′
   | .notElementary .. =>

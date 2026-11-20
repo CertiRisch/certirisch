@@ -6,7 +6,7 @@ import Risch.NLM.Defs
 X-S2 (`runG0X_integral_eq`, `runG0X_notElementary_eq`), X-S3 (`chain_integral`), and X-S9/X-S10
 (`integral_holds_reads`, `integral_holds_forall`, with the helper `rho_ident`): Appendix A's text
 and proofs, verbatim. Since ADR 0011 amendment B, X-S9/X-S10 here are stated for the
-pre-amendment body (`integral_holdsOdd_reads`, `integral_holdsOdd_forall`); the signed-off
+pre-amendment body (`integral_holdsPre_reads`, `integral_holdsPre_forall`); the signed-off
 names, over the amended X9, are in `Risch/NLM/EvenPart.lean`.
 -/
 
@@ -78,27 +78,27 @@ theorem rho_ident (P : G0XProblem) (ρ : Lvl 1 →+* L)
         (Dη (alphaOf P) (betaOf P) P.n (Lvl.t 0) / Lvl.t 0) + Lvl.up w) := by
   simp only [map_add, map_mul, map_div₀, map_ratCast, ← hD, Differential.logDeriv]
 
-/-- X-S9 for X9's body as signed off before ADR 0011 amendment B (`HoldsOdd`): Appendix A's
-text and proof, verbatim but for the name and `HoldsOdd`. X-S9 itself, over the amended meaning,
+/-- X-S9 for X9's body as signed off before ADR 0011 amendment B (`HoldsPre`): Appendix A's
+text and proof, verbatim but for the name and `HoldsPre`. X-S9 itself, over the amended meaning,
 is `Risch/NLM/EvenPart.lean`'s `integral_holds_reads`. -/
-theorem integral_holdsOdd_reads {e : Expr} (S : ExpLog L) (X : L) (P : G0XProblem)
+theorem integral_holdsPre_reads {e : Expr} (S : ExpLog L) (X : L) (P : G0XProblem)
     (h : toG0X e = some P) (v : Lvl 1) (c₀ : ℚ) (w : Lvl 0)
-    (H : (G0XResult.integral P h v c₀ w).HoldsOdd S X) :
+    (H : (G0XResult.integral P h v c₀ w).HoldsPre S X) :
     Dη (alphaOf P) (betaOf P) P.n v + (c₀ : Lvl 1) *
       (Dη (alphaOf P) (betaOf P) P.n (Lvl.t 0) / Lvl.t 0) + Lvl.up w = P.F := by
   obtain ⟨-, ρ, -, hD, -, hF, hid⟩ := H
   rw [rho_ident P ρ hD] at hid
   exact ρ.injective (hid.symm.trans hF)
 
-/-- X-S10 for `HoldsOdd` (as `integral_holdsOdd_reads`). X-S10 itself is `Risch/NLM/EvenPart.lean`'s
+/-- X-S10 for `HoldsPre` (as `integral_holdsPre_reads`). X-S10 itself is `Risch/NLM/EvenPart.lean`'s
 `integral_holds_forall`. -/
-theorem integral_holdsOdd_forall {e : Expr} (S : ExpLog L) (X : L) (P : G0XProblem)
+theorem integral_holdsPre_forall {e : Expr} (S : ExpLog L) (X : L) (P : G0XProblem)
     (h : toG0X e = some P) (v : Lvl 1) (c₀ : ℚ) (w : Lvl 0)
-    (H : (G0XResult.integral P h v c₀ w).HoldsOdd S X)
+    (H : (G0XResult.integral P h v c₀ w).HoldsPre S X)
     (ρ' : Lvl 1 →+* L) (hD' : ∀ g, ρ' (Dη (alphaOf P) (betaOf P) P.n g) = (ρ' g)′)
     (hF' : e.eval S X = ρ' P.F) :
     e.eval S X = (ρ' v)′ + (c₀ : L) * Differential.logDeriv (ρ' (Lvl.t 0)) + ρ' (Lvl.up w) := by
-  rw [rho_ident P ρ' hD', integral_holdsOdd_reads S X P h v c₀ w H, hF']
+  rw [rho_ident P ρ' hD', integral_holdsPre_reads S X P h v c₀ w H, hF']
 
 end Statements
 

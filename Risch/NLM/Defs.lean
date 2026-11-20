@@ -412,9 +412,9 @@ def G0XResult.Holds {e : Expr} (C : Type u) [Field C] [CharZero C] [Algebra C L]
   | .refused _ => True
 
 /-- X9's body as signed off before amendment B (ADR 0028 v2): the rational remainder `w` left
-as an integrand (`ρ (up w)`). Kept for the equivalence S-G3 (`G0XResult.holds_iff_holdsOdd`) and
+as an integrand (`ρ (up w)`). Kept for the equivalence S-G3 (`G0XResult.holds_iff_holdsPre`) and
 the proofs. -/
-def G0XResult.HoldsOdd {e : Expr} (S : ExpLog L) (X : L) : G0XResult e → Prop
+def G0XResult.HoldsPre {e : Expr} (S : ExpLog L) (X : L) : G0XResult e → Prop
   | .integral P _ v c₀ w =>
       HasElementaryIntegral L (e.eval S X) ∧
       ∃ ρ : Lvl 1 →+* L, ρ (Lvl.x 1) = X ∧

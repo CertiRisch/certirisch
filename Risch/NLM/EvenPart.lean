@@ -5,12 +5,12 @@ import Risch.Hyp.EvenPart
 # ADR 0011 amendment B (draft): G0X's complete certificate
 
 The definitions (D-G1 `G0XFull`, `G0XFull.val`, `G0XResult.fullCert`; D-G2, X9's amended body,
-with the pre-amendment body kept as `G0XResult.HoldsOdd`) are in `Risch/NLM/Defs.lean`. Here:
+with the pre-amendment body kept as `G0XResult.HoldsPre`) are in `Risch/NLM/Defs.lean`. Here:
 - **S-G0** `deriv_up_x`: a ring hom respecting `Dη` reads `x` with derivative `1` (the
   hypothesis S-E2 needs; the re-review of amendment A's reading, now proved);
 - **S-G1** `G0XFull.val_baseInt`: with `C` constant, the complete certificate's value is the
   pre-amendment identity's right side (`(∫w)′ = w`, from amendment A's S-E2);
-- **S-G3** `G0XResult.holds_iff_holdsOdd`: with `C` constant, the amended X9 is the one signed off
+- **S-G3** `G0XResult.holds_iff_holdsPre`: with `C` constant, the amended X9 is the one signed off
   before the amendment;
 - **S-G7b, S-G7c**: the complete certificate's value is the source wherever X9 holds, and it
   exists exactly on `integral` answers;
@@ -51,11 +51,11 @@ theorem G0XFull.val_baseInt (hconst : ∀ c : C, (algebraMap C L c)′ = 0) (α 
   rw [certVal_baseInt (ρ.comp Lvl.up) (deriv_up_x α β n ρ hD) hconst w, RingHom.comp_apply]
 
 /-- **S-G3.** With `C` constant, the amended X9 is X9 as signed off before amendment B. -/
-theorem G0XResult.holds_iff_holdsOdd (hconst : ∀ c : C, (algebraMap C L c)′ = 0) {e : Expr}
-    (S : ExpLog L) (X : L) (r : G0XResult e) : r.Holds C S X ↔ r.HoldsOdd S X := by
+theorem G0XResult.holds_iff_holdsPre (hconst : ∀ c : C, (algebraMap C L c)′ = 0) {e : Expr}
+    (S : ExpLog L) (X : L) (r : G0XResult e) : r.Holds C S X ↔ r.HoldsPre S X := by
   cases r with
   | integral P h v c₀ w =>
-    simp only [G0XResult.Holds, G0XResult.HoldsOdd]
+    simp only [G0XResult.Holds, G0XResult.HoldsPre]
     refine and_congr_right fun _ => exists_congr fun ρ => ?_
     constructor
     · rintro ⟨hx, hD, hr, hF, hid⟩
@@ -95,7 +95,7 @@ theorem integral_holds_reads (hconst : ∀ c : C, (algebraMap C L c)′ = 0) {e 
     (w : Lvl 0) (H : (G0XResult.integral P h v c₀ w).Holds C S X) :
     Dη (alphaOf P) (betaOf P) P.n v + (c₀ : Lvl 1) *
       (Dη (alphaOf P) (betaOf P) P.n (Lvl.t 0) / Lvl.t 0) + Lvl.up w = P.F :=
-  integral_holdsOdd_reads S X P h v c₀ w ((G0XResult.holds_iff_holdsOdd hconst S X _).1 H)
+  integral_holdsPre_reads S X P h v c₀ w ((G0XResult.holds_iff_holdsPre hconst S X _).1 H)
 
 /-- **X-S10** (ADR 0028; restated over the amended X9 by amendment B, with `hconst`). If X9 holds,
 the complete certificate's identity holds in **every** realization that respects `Dη` and reads
@@ -107,8 +107,8 @@ theorem integral_holds_forall (hconst : ∀ c : C, (algebraMap C L c)′ = 0) {e
     (hF' : e.eval S X = ρ' P.F) :
     e.eval S X = G0XFull.val C ρ' ⟨v, c₀, w, baseInt w⟩ := by
   rw [G0XFull.val_baseInt hconst _ _ _ ρ' hD']
-  exact integral_holdsOdd_forall S X P h v c₀ w
-    ((G0XResult.holds_iff_holdsOdd hconst S X _).1 H) ρ' hD' hF'
+  exact integral_holdsPre_forall S X P h v c₀ w
+    ((G0XResult.holds_iff_holdsPre hconst S X _).1 H) ρ' hD' hF'
 
 end G0X
 

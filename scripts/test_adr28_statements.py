@@ -136,7 +136,7 @@ PERTURB = [
      "a different statement than signed off (the remainder left as an integrand)"),
     ("X-S7 with the pre-amendment meaning",
      "    (hdef : e.Defined S X) : (runG0X e).Holds C S X :=",
-     "    (hdef : e.Defined S X) : (runG0X e).HoldsOdd S X :=",
+     "    (hdef : e.Defined S X) : (runG0X e).HoldsPre S X :=",
      "a different statement than signed off (X9 before amendment B)"),
     ("X-S7 without hgen",
      "    (hgen : IntermediateField.adjoin C (insert X {y | ∃ s ∈ e.subterms, y = s.eval S X}) = ⊤)\n    (hdef : e.Defined S X) : (runG0X e).Holds C S X :=",

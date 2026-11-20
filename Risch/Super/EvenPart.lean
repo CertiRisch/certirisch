@@ -5,11 +5,11 @@ import Risch.Hyp.EvenPart
 # ADR 0011 amendment B (draft): Super's complete certificate
 
 The definitions (D-S1 `SupFull`, `SupFull.val`, `SupFull.ofCert`, `SupResult.fullCert`; D-S2,
-E7′'s amended body, with the pre-amendment body kept as `SupResult.HoldsOdd`) are in
+E7′'s amended body, with the pre-amendment body kept as `SupResult.HoldsPre`) are in
 `Risch/Super/Defs.lean`. Here:
 - **S-S1** `SupFull.val_ofCert`: in every realization, the complete certificate's value is the
   pre-amendment right side (`(∫a₀)′ = a₀`, amendment A's S-E2 with the realization's `x′ = 1`);
-- **S-S3** `SupResult.holds_iff_holdsOdd`: in every realization, the amended E7′ is the one signed
+- **S-S3** `SupResult.holds_iff_holdsPre`: in every realization, the amended E7′ is the one signed
   off before the amendment;
 - **S-S7b, S-S7c**: the complete certificate's value is the source wherever the meaning holds, and
   it exists exactly on `integral` answers.
@@ -33,10 +33,10 @@ theorem SupFull.val_ofCert {inp : SupInput} (R : SupRealization inp C L) (c : Su
     SupRealization.antideriv, List.map_map, Function.comp_def, map_add]
 
 /-- **S-S3.** In every realization, the amended E7′ is E7′ as signed off before amendment B. -/
-theorem SupResult.holds_iff_holdsOdd {inp : SupInput} (R : SupRealization inp C L)
-    (r : SupResult inp) : r.Holds R ↔ r.HoldsOdd R := by
+theorem SupResult.holds_iff_holdsPre {inp : SupInput} (R : SupRealization inp C L)
+    (r : SupResult inp) : r.Holds R ↔ r.HoldsPre R := by
   cases r with
-  | integral c h => simp only [SupResult.Holds, SupResult.HoldsOdd, SupFull.val_ofCert]
+  | integral c h => simp only [SupResult.Holds, SupResult.HoldsPre, SupFull.val_ofCert]
   | notElementary c k h => exact Iff.rfl
   | refused why => exact Iff.rfl
 

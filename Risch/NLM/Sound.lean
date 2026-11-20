@@ -27,13 +27,13 @@ universe u
 variable {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L] [Differential L]
   [Algebra C L]
 
-/-- **X-S7, the `integral` case**, for X9's body before ADR 0011 amendment B (`HoldsOdd`; the
+/-- **X-S7, the `integral` case**, for X9's body before ADR 0011 amendment B (`HoldsPre`; the
 amended meaning follows by S-G3 in `runG0X_sound`): the run's `integral` holds (X-S1, X-S3, and Liouville forms for
 `v′`, `c₀·ρ(t)′/ρ(t)` and `w ∈ ℚ(X)`, H8). -/
-theorem integral_holdsOdd (e : Expr) (hconst : ∀ c : C, (algebraMap C L c)′ = 0) (S : ExpLog L)
+theorem integral_holdsPre (e : Expr) (hconst : ∀ c : C, (algebraMap C L c)′ = 0) (S : ExpLog L)
     (X : L) (hX : X′ = 1) (hdef : e.Defined S X) {P : G0XProblem} {h : toG0X e = some P}
     {v : Lvl 1} {c₀ : ℚ} {w : Lvl 0} (hr : runG0X e = .integral P h v c₀ w) :
-    (G0XResult.integral P h v c₀ w).HoldsOdd S X := by
+    (G0XResult.integral P h v c₀ w).HoldsPre S X := by
   have : CharZero L := charZero_of_injective_ringHom (algebraMap C L).injective
   obtain ⟨ρ, -, hx, hD, hroot, -, hF⟩ := toG0X_sound e P h S X hX hdef
   have hc := chain_integral (runG0X_integral_eq hr)

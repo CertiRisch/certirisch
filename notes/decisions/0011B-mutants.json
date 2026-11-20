@@ -111,7 +111,7 @@
    "new": "  ((f.coeffs.map fun kc => R.ev kc.2 * R.y ^ kc.1).sum)′"
   },
   {
-   "name": "Q8 X9's HoldsOdd drops the remainder",
+   "name": "Q8 X9's HoldsPre drops the remainder",
    "old": "        e.eval S X = (ρ v)′ + (c₀ : L) * Differential.logDeriv (ρ (Lvl.t 0)) + ρ (Lvl.up w)\n  | .notElementary .. => ¬ HasElementaryIntegralAnyConstants L (e.eval S X)\n  | .refused _ => True\n\nend Meaning",
    "new": "        e.eval S X = (ρ v)′ + (c₀ : L) * Differential.logDeriv (ρ (Lvl.t 0))\n  | .notElementary .. => ¬ HasElementaryIntegralAnyConstants L (e.eval S X)\n  | .refused _ => True\n\nend Meaning"
   }

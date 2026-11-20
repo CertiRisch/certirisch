@@ -3,7 +3,7 @@
 `Test/Adr11BStatements.lean` restates ADR 0011 amendment B's statements (S-G0, S-G1, S-G3, S-G7b,
 S-G7c; S-S1, S-S3, S-S7b, S-S7c), each proved by the repository lemma of the same name, with
 `type_of%` `rfl` and `#same_binders` comparisons; it pins by `Iff.rfl`/`rfl` the two amended
-meanings (X9, E7′) and their other clauses, the pre-amendment bodies `HoldsOdd`, every `fullCert`
+meanings (X9, E7′) and their other clauses, the pre-amendment bodies `HoldsPre`, every `fullCert`
 per constructor, `G0XFull.val`, `SupFull.val` and `SupFull.ofCert`; and it compares the types of
 X9 and E7′ (with `[CharZero C]`) by `rfl`. This script shows the check has teeth (CLAUDE.md rules
 9, 9b): each perturbed copy below must **fail** to compile, and the unmodified copy (and a
@@ -46,10 +46,10 @@ PERTURB = [
      '    (G0XResult.notElementary P h j m).Holds C S X ↔\n      ¬ HasElementaryIntegralAnyConstants L (e.eval S X) := Iff.rfl',
      '    (G0XResult.notElementary P h j m).Holds C S X ↔\n      True := Iff.rfl',
      'a false pin'),
-    ('HoldsOdd pin with the amended identity',
+    ('HoldsPre pin with the amended identity',
      '        e.eval S X = (ρ v)′ + (c₀ : L) * Differential.logDeriv (ρ (Lvl.t 0)) + ρ (Lvl.up w)) :=\n  Iff.rfl',
      '        e.eval S X = (ρ v)′ + (c₀ : L) * Differential.logDeriv (ρ (Lvl.t 0)) +\n          certVal C (ρ.comp Lvl.up) (baseInt w)) :=\n  Iff.rfl',
-     'a different body (HoldsOdd keeps the pre-amendment body verbatim)'),
+     'a different body (HoldsPre keeps the pre-amendment body verbatim)'),
     ('G0X fullCert pin: the empty base certificate',
      '    (G0XResult.integral P h v c₀ w).fullCert = some ⟨v, c₀, w, baseInt w⟩ := rfl',
      '    (G0XResult.integral P h v c₀ w).fullCert = some ⟨v, c₀, w, ⟨0, [], []⟩⟩ := rfl',
@@ -74,7 +74,7 @@ PERTURB = [
      '      (inp.src.hasGen = false ∧ R.srcVal = certVal C R.ev (baseInt (inp.a.getD 0 0)) +\n        ((((ks',
      '      (R.srcVal = certVal C R.ev (baseInt (inp.a.getD 0 0)) +\n        ((((ks',
      'a different, weaker body'),
-    ('Super HoldsOdd pin with a₀ dropped',
+    ('Super HoldsPre pin with a₀ dropped',
      '      (inp.src.hasGen = false ∧ R.srcVal = R.ev (inp.a.getD 0 0) + (R.antideriv c)′) := Iff.rfl',
      '      (inp.src.hasGen = false ∧ R.srcVal = (R.antideriv c)′) := Iff.rfl',
      'a different body'),
@@ -103,16 +103,16 @@ PERTURB = [
      'theorem deriv_up_x (α β : Lvl 0) (n : ℕ) (ρ : Lvl 1 →+* L) :\n    ((ρ.comp Lvl.up) (Lvl.x 0))′ = 1 := by',
      'a stronger, false statement (any ring hom)'),
     ('S-G3 without hconst',
-     'theorem G0XResult.holds_iff_holdsOdd (hconst : ∀ c : C, (algebraMap C L c)′ = 0) {e : Expr}\n    (S : ExpLog L)',
-     'theorem G0XResult.holds_iff_holdsOdd {e : Expr}\n    (S : ExpLog L)',
+     'theorem G0XResult.holds_iff_holdsPre (hconst : ∀ c : C, (algebraMap C L c)′ = 0) {e : Expr}\n    (S : ExpLog L)',
+     'theorem G0XResult.holds_iff_holdsPre {e : Expr}\n    (S : ExpLog L)',
      'a stronger statement than proved (C need not be constant)'),
     ('S-G7b with the pre-amendment value',
      '    ∃ ρ : Lvl 1 →+* L, ρ (Lvl.x 1) = X ∧ e.eval S X = G0XFull.val C ρ f := by',
      '    ∃ ρ : Lvl 1 →+* L, ρ (Lvl.x 1) = X ∧ e.eval S X = (ρ f.v)′ := by',
      'a different, false statement'),
     ('S-S3 with R implicit',
-     'theorem SupResult.holds_iff_holdsOdd {inp : SupInput} (R : SupRealization inp C L)',
-     'theorem SupResult.holds_iff_holdsOdd {inp : SupInput} {R : SupRealization inp C L}',
+     'theorem SupResult.holds_iff_holdsPre {inp : SupInput} (R : SupRealization inp C L)',
+     'theorem SupResult.holds_iff_holdsPre {inp : SupInput} {R : SupRealization inp C L}',
      'a binder kind (only #same_binders catches it)'),
     ('S-S7c with notElementary',
      '    r.fullCert.isSome ↔ ∃ c hc, r = .integral c hc := by',

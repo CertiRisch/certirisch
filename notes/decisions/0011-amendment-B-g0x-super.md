@@ -37,11 +37,11 @@ component `a[0]` as integrands; do the fix as a follow-up after amendment A, in 
 - **Super.** E7′'s `integral` clause read `srcVal = ev(a₀) + (Σ_k (h_k + b_k)·y^k)′`. Amended (D-S2),
   `srcVal = SupFull.val R (SupFull.ofCert inp c) = (∫a₀)′ + (Σ_k (h_k + b_k)·y^k)′`. **Signature
   change:** E7′ takes `[CharZero C]` (its realization already carries `C`).
-- **The pre-amendment bodies are kept** as `G0XResult.HoldsOdd` and `SupResult.HoldsOdd`, verbatim,
+- **The pre-amendment bodies are kept** as `G0XResult.HoldsPre` and `SupResult.HoldsPre`, verbatim,
   and the amended meanings are proved equivalent to them: S-G3 (G0X, for `C` constant in `L`) and
   S-S3 (Super, in every realization). The soundness theorems keep their statements (X-S7 gains only
-  the type change; H8′'s text is unchanged) and are proved from the old proofs (`runG0X_soundOdd`,
-  `rischSup_soundOdd`) and S-G3/S-S3, as amendment A's H8/G3/M4.
+  the type change; H8′'s text is unchanged) and are proved from the old proofs (`runG0X_soundPre`,
+  `rischSup_soundPre`) and S-G3/S-S3, as amendment A's H8/G3/M4.
 - **The `Dη` claim is proved** (S-G0 `deriv_up_x`): a ring hom respecting `Dη` reads `x` with
   derivative 1, since `Dη (up x) = up (x′) = 1` (`Frac.derivation_C`, `Tower.D_base_x`). So S-E2
   applies to `ρ ∘ up` with no new hypothesis, and nothing is left to flag for review.
@@ -59,10 +59,10 @@ All in the library on the branch; the Lean text is in the files named, pinned by
 |---|---|---|---|
 | D-G1 | `G0XFull`, `G0XFull.val`, `G0XResult.fullCert` | `Risch/NLM/Defs.lean` | `G0XFull = ⟨v, c₀, w, base : TowerIntegralCert Tower.base w⟩`; `val C ρ f = (ρ f.v)′ + f.c₀·logDeriv(ρ t) + certVal C (ρ.comp up) f.base`; `fullCert (.integral _ _ v c₀ w) = some ⟨v, c₀, w, baseInt w⟩`, `none` otherwise |
 | D-G2 | `G0XResult.Holds` (X9, amended) | `Risch/NLM/Defs.lean` | type `{e} (C) [Field C] [CharZero C] [Algebra C L] (S) (X)`; the `integral` clause's last conjunct is `e.eval S X = G0XFull.val C ρ ⟨v, c₀, w, baseInt w⟩`; every other clause verbatim |
-| — | `G0XResult.HoldsOdd` | `Risch/NLM/Defs.lean` | X9 as signed off (ADR 0028 v2), verbatim |
+| — | `G0XResult.HoldsPre` | `Risch/NLM/Defs.lean` | X9 as signed off (ADR 0028 v2), verbatim |
 | D-S1 | `SupFull`, `SupFull.val`, `SupFull.ofCert`, `SupResult.fullCert` | `Risch/Super/Defs.lean` | `SupFull inp = ⟨base : TowerIntegralCert Tower.base (a.getD 0 0), coeffs : List (ℕ × ℚ(x))⟩`; `val R f = certVal C R.ev f.base + (Σ c·y^k)′`; `ofCert inp c = ⟨baseInt (a.getD 0 0), ks.map (k, h_k + b_k)⟩`; `fullCert (.integral c _) = some (ofCert inp c)`, `none` otherwise |
 | D-S2 | `SupResult.Holds` (E7′, amended) | `Risch/Super/Defs.lean` | gains `[CharZero C]`; `integral`: `hasGen = false ∧ srcVal = SupFull.val R (SupFull.ofCert inp c)`; other clauses verbatim |
-| — | `SupResult.HoldsOdd` | `Risch/Super/Defs.lean` | E7′ as signed off (ADR 0019), verbatim |
+| — | `SupResult.HoldsPre` | `Risch/Super/Defs.lean` | E7′ as signed off (ADR 0019), verbatim |
 
 Rule 9c: the complete certificates are functions of the answer alone (`baseInt w`, `baseInt a₀`:
 v1's `risch` on the base tower, computed from the answer's `w` or the input's `a₀`; the
@@ -74,7 +74,7 @@ coefficients are the checked witnesses). No producer supplies them.
 |---|---|---|---|
 | S-G0 | `deriv_up_x`: `(∀ g, ρ (Dη α β n g) = (ρ g)′) → ((ρ.comp up) x)′ = 1` | `Risch/NLM/EvenPart.lean` | none (no `C`) |
 | S-G1 | `G0XFull.val_baseInt`: `G0XFull.val C ρ ⟨v, c₀, w, baseInt w⟩ = (ρ v)′ + c₀·logDeriv(ρ t) + ρ (up w)` | same | `hconst`, `ρ` respects `Dη` |
-| S-G3 | `G0XResult.holds_iff_holdsOdd`: `r.Holds C S X ↔ r.HoldsOdd S X` | same | `hconst` |
+| S-G3 | `G0XResult.holds_iff_holdsPre`: `r.Holds C S X ↔ r.HoldsPre S X` | same | `hconst` |
 | S-G7b | `G0XResult.fullCert_val`: `r.Holds C S X → r.fullCert = some f → ∃ ρ, ρ x = X ∧ e.eval S X = G0XFull.val C ρ f` | same | none |
 | S-G7c | `G0XResult.fullCert_isSome_iff`: `some` exactly on `integral` | same | none |
 | X-S9 | `integral_holds_reads` (restated): amended X9 → the identity is `F` | same | **`hconst` (new)** |
@@ -82,15 +82,15 @@ coefficients are the checked witnesses). No producer supplies them.
 | X-S7 | `runG0X_sound`: `(runG0X e).Holds C S X` | `Risch/NLM/SoundNE.lean` | unchanged (the type gains `C`) |
 | RR3 | `Routed4.Holds`'s `.g0x r => r.Holds C S X` | `Risch/Route/Run4.lean` | `C` already in scope with `IsAlgClosed`, `CharZero` |
 | S-S1 | `SupFull.val_ofCert`: `val R (ofCert inp c) = ev a₀ + (antideriv c)′` | `Risch/Super/EvenPart.lean` | none (the realization carries `x′ = 1` and `const`) |
-| S-S3 | `SupResult.holds_iff_holdsOdd`: `r.Holds R ↔ r.HoldsOdd R` | same | none |
+| S-S3 | `SupResult.holds_iff_holdsPre`: `r.Holds R ↔ r.HoldsPre R` | same | none |
 | S-S7b | `SupResult.fullCert_val`: `r.Holds R → r.fullCert = some f → srcVal = val R f` | same | none |
 | S-S7c | `SupResult.fullCert_isSome_iff` | same | none |
 | H8′ | `rischSup_sound`: `(rischSup prod inp).Holds R` | `Risch/Super/Sound.lean` | unchanged text (its context already has `CharZero C`) |
 
-The pre-amendment X-S9/X-S10 remain, for `HoldsOdd`, as `integral_holdsOdd_reads` and
-`integral_holdsOdd_forall` (`Risch/NLM/Basic.lean`, the signed-off proofs verbatim); X-S7's old
-proof as `runG0X_soundOdd`; H8′'s as `rischSup_soundOdd`; X-S7's `integral` case as
-`integral_holdsOdd` (`Risch/NLM/Sound.lean`).
+The pre-amendment X-S9/X-S10 remain, for `HoldsPre`, as `integral_holdsPre_reads` and
+`integral_holdsPre_forall` (`Risch/NLM/Basic.lean`, the signed-off proofs verbatim); X-S7's old
+proof as `runG0X_soundPre`; H8′'s as `rischSup_soundPre`; X-S7's `integral` case as
+`integral_holdsPre` (`Risch/NLM/Sound.lean`).
 
 ## Decisions for the lead
 
@@ -98,12 +98,12 @@ proof as `runG0X_soundOdd`; H8′'s as `rischSup_soundOdd`; X-S7's `integral` ca
    `C` is not constant in `L`, `certVal C` of `∫w` need not be `w`, and the identity no longer
    pins the certificate. Proposed: restate them over the amended X9 with
    `(hconst : ∀ c : C, (algebraMap C L c)′ = 0)` (drafted; their purpose, that the meaning reads
-   the certificate, is about the amended meaning). Alternative: keep them about `HoldsOdd` only
-   (`integral_holdsOdd_reads`/`_forall`, already proved), and state nothing new. Every caller
+   the certificate, is about the amended meaning). Alternative: keep them about `HoldsPre` only
+   (`integral_holdsPre_reads`/`_forall`, already proved), and state nothing new. Every caller
    (`runG0X_sound`, `Routed4`'s soundness) has `hconst`.
-2. **`HoldsOdd` as the name** of the pre-amendment bodies for G0X and Super, as amendment A's
+2. **`HoldsPre` as the name** of the pre-amendment bodies for G0X and Super, as amendment A's
    (there it named the odd part). For G0X the kept body leaves the *remainder* as an integrand and
-   for Super the *`y⁰` component*. Proposed: keep `HoldsOdd` for one pattern across the families;
+   for Super the *`y⁰` component*. Proposed: keep `HoldsPre` for one pattern across the families;
    alternative `HoldsPre`.
 3. **Placement:** as ADR 0011 amendment B (the pattern's owner), not as amendments to ADRs 0028
    and 0019. It amends their meanings; their ADRs get a pointer line at build.
@@ -121,11 +121,11 @@ proof as `runG0X_soundOdd`; H8′'s as `rischSup_soundOdd`; X-S7's `integral` ca
 
 Statement-check scripts (trust base): `scripts/test_adr28_statements.py`'s X-S7 rows' anchors
 updated (`.Holds C S X`) and three rows added in the established pattern (X-S9 without `hconst`,
-X-S10 with the pre-amendment conclusion, X-S7 with `HoldsOdd`): 2 positive, 35 negative, pass.
+X-S10 with the pre-amendment conclusion, X-S7 with `HoldsPre`): 2 positive, 35 negative, pass.
 `scripts/test_adr28R_statements.py`: the RR3 pin's and control C5's anchors updated: 3 positive, 24
 negative, pass. New: `Test/Adr11BStatements.lean` and `scripts/test_adr11B_statements.py`
 (below). Test changes: `Test/NLMChecks.lean`'s v1/v2 meaning controls (`HoldsV1`'s fallthrough
-and F1′) now cite `HoldsOdd` and `integral_holdsOdd_reads`, their content unchanged; F1′ for the
+and F1′) now cite `HoldsPre` and `integral_holdsPre_reads`, their content unchanged; F1′ for the
 amended X9 is `Test/Adr11B.lean`'s `holds_rejects_wrong_identity`.
 
 ## Certificate changes, measured (correcting the proposal)
@@ -156,7 +156,7 @@ now a second `w ≠ 0` test. The proposal's scan of named constants is otherwise
 2. **Degenerate settings.**
    - Characteristic `p`: excluded by `[CharZero C]` in the signature (option (a)); the meaning
      changes only for such `C`, which no realization uses (as A's signature change).
-   - `C` not constant in `L`: the amended X9 can differ from `HoldsOdd`; S-G3, X-S9, X-S10 take
+   - `C` not constant in `L`: the amended X9 can differ from `HoldsPre`; S-G3, X-S9, X-S10 take
      `hconst`. Super's realization carries `const`, so S-S3 needs nothing.
    - The zero derivation on `L`: X9's `Dη` conjunct then forces `(ρ (up x))′ = 1 = 0`, impossible;
      the `integral` clause is unsatisfiable, in both bodies (unchanged).
@@ -175,7 +175,7 @@ now a second `w ≠ 0` test. The proposal's scan of named constants is otherwise
 |---|---|
 | `∫w` (`∫a₀`) is not an antiderivative in the realization | `G0XFull.val_baseInt`, `SupFull.val_ofCert` (from amendment A's `certVal_baseInt`) |
 | the `Dη` conjunct does not give `x′ = 1` along `ρ ∘ up` | `deriv_up_x` |
-| the amended meaning is weaker or stronger than the signed-off one | `G0XResult.holds_iff_holdsOdd`, `SupResult.holds_iff_holdsOdd` |
+| the amended meaning is weaker or stronger than the signed-off one | `G0XResult.holds_iff_holdsPre`, `SupResult.holds_iff_holdsPre` |
 | an `integral` answer fails the amended meaning | `runG0X_sound`, `rischSup_sound` |
 | a complete certificate's value is not the source | `G0XResult.fullCert_val`, `SupResult.fullCert_val` |
 | a complete certificate is given off `integral` | `G0XResult.fullCert_isSome_iff`, `SupResult.fullCert_isSome_iff` |
@@ -212,7 +212,7 @@ now a second `w ≠ 0` test. The proposal's scan of named constants is otherwise
    Proofs-on (caught by compile errors, the draft's proofs and the body pins): Q1 X9 leaves the
    remainder as an integrand; Q2 X9 drops the source equation; Q3 `G0XFull.val` drops `certVal`;
    Q4 its log sign; Q5 E7′ leaves `a₀` as an integrand; Q6 E7′ drops the no-generator conjunct;
-   Q7 `SupFull.val` drops `certVal`; Q8 X9's `HoldsOdd` drops the remainder: 8 of 8.
+   Q7 `SupFull.val` drops `certVal`; Q8 X9's `HoldsPre` drops the remainder: 8 of 8.
 
    **The first run (same spec) had two survivors, G5 and S2**: no test input had `c₀ ≠ 0` (no
    corpus `integral` does: probed over the 16 entries) or a Hermite part `h_k ≠ 0` (none of the
@@ -237,8 +237,8 @@ now a second `w ≠ 0` test. The proposal's scan of named constants is otherwise
   (F1′ for the amended X9; S-G0's computation on `Dη 1 1 2`). Narrow imports
   (`Risch.NLM.EvenPart`, `Risch.Super.EvenPart`): about 8 s, 3.4 GB.
 - `Test/Adr11BStatements.lean`: 9 statement copies (`type_of%`, `#same_binders`), body pins of
-  both amended meanings (every clause), both `HoldsOdd`s, every `fullCert` per constructor, both
-  `val`s, `ofCert`, and the types of X9, E7′ and their `HoldsOdd`s. 2.8 s.
+  both amended meanings (every clause), both `HoldsPre`s, every `fullCert` per constructor, both
+  `val`s, `ofCert`, and the types of X9, E7′ and their `HoldsPre`s. 2.8 s.
 - `scripts/test_adr11B_statements.py`: 2 positive, 23 negative controls, pass.
 - Recompiled, unchanged: `Test/Adr31RStatements.lean`, `Test/Route4Checks.lean`,
   `Test/Route4R2Checks.lean`, `Test/SupChecks.lean`, `Test/SupPath.lean`,
