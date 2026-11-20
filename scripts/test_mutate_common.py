@@ -75,7 +75,11 @@ A toy draft `def f (n : Nat) : Bool := n % 2 == 0` with a proved helper whose pr
   a bare `haveI … :=` and a bare `let … :=` in the statement (10 sorried); equation-style
   proofs, also one with a `:=` inside its equations, and `where` proofs are kept and listed; BASE clean; s5 control: rule 10's library case gives the same verdicts
   with the rule on and off; s6 control: a single-file draft's non-helper proof is kept; s7 a
-  pattern only inside a sorried proof: PATTERN COUNT 0, exit 2, noted as a proofs-on case.
+  pattern only inside a sorried proof: PATTERN COUNT 0, exit 2, noted as a proofs-on case;
+  s8 (2026-11-20, found on 0030's `WF.init`) a structure-instance proof (`theorem … : T where
+  a := …` with two fields) is cut from its `where` to `:= sorry`, BASE clean; controls: an
+  identifier `somewhere` does not start a cut, `where` in a comment and a string is ignored, a
+  `:= … where aux` proof is still kept and listed.
 - (rule 10, per-file sections, lead 2026-11-19; found on 0027's 62-module draft) w1 file A's
   top-level `open P` would make file B's `X` (meant as `Q.X`) ambiguous: BASE clean, the mutant
   caught; w2 negative control: with RISCH_MUTATE_NO_SECTIONS=1 the same spec's BASE is not clean,
@@ -406,6 +410,31 @@ theorem p_mac : True := by
   my_tac
 end MutT
 """
+# rule 12: a structure-instance proof (`theorem … : T where f := …`, 0030's `WF.init`), with
+# controls: an identifier containing `where`, `where` in a comment and a string, a `:= … where`
+LIB_I = """namespace MutT
+def p (n : Nat) : Nat := n + 1
+
+structure Two (n : Nat) : Prop where
+  a : p n = n + 1
+  b : 0 < p n
+
+-- a comment: theorem c : Two 0 where
+theorem two_inst (n : Nat) : Two n where
+  a := rfl
+  b := Nat.succ_pos n
+
+def somewhere (n : Nat) : Nat := n
+
+theorem p_somewhere : somewhere (p 0) = 1 := by
+  rfl
+
+theorem p_where2 : p 3 = 4 := aux
+  where aux : p 3 = 4 := rfl
+
+def s : String := "theorem t : Two 0 where"
+end MutT
+"""
 
 
 # rule 10's per-file sections: A's top-level `open P` and `variable (n : Nat)` must not reach B
@@ -583,6 +612,19 @@ def sorry_cases(chk, lspec, lib, slow=True):
     chk("s7: a pattern only inside a sorried proof: PATTERN COUNT 0, exit 2", (
         "S7 proof text: PATTERN COUNT 0 (harness error) (it occurs once in the draft with its "
         "proofs: only inside a proof sorried by rule 12; a prop_mutants case)" in out, rc), (True, 2))
+    # 8 a structure-instance proof is cut from its `where` (lead, 2026-11-20)
+    rc, out = run({"draft": ["MutT/I.lean"], "tests": ["T.lean"], "mutants": []},
+                  {"MutT/I.lean": LIB_I, "T.lean": "#guard MutT.p 0 == 1\n"}, own_root=True)
+    chk("s8: a where-instance proof sorried from its where; controls kept or cut as before", (
+        "proofs sorried (rule 12): 2; kept: ['p_where2 (where)']" in out,
+        "BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors" in out, rc),
+        (True, True, 0))
+    chk("s8: the BASE text", (
+        "theorem two_inst (n : Nat) : Two n := sorry\n" in LAST_BASE, "a := rfl" not in LAST_BASE,
+        "-- a comment: theorem c : Two 0 where\n" in LAST_BASE,
+        "theorem p_somewhere : somewhere (p 0) = 1 := sorry" in LAST_BASE,
+        "where aux : p 3 = 4 := rfl" in LAST_BASE,
+        '"theorem t : Two 0 where"' in LAST_BASE), (True,) * 6)
 
 
 SLOW_CASES = {f"t{i}" for i in range(1, 10)} | {"s3"}   # skipped by --scope fast (see above)
