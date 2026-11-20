@@ -521,8 +521,8 @@ theorem holds_w_succ_false {e : Expr} (S : ExpLog L) (X : L) (P : G0XProblem)
     have h3 : (2 : Lvl 1) = 0 := by linear_combination h2 + h1
     exact two_ne_zero h3
 
-/-! ## 5. v2's meaning (the draft's X9, with the source equation; since ADR 0011 amendment B,
-`HoldsPre`: the amended X9's F1′ control is in `Test/Adr11B.lean`) -/
+/-! ## 5. v2's meaning (the draft's X9, with the source equation; since ADR 0028 amendment F,
+`HoldsPre`: the amended X9's F1′ control is in `Test/Adr28F.lean`) -/
 
 /-- **Control F1′ (the forgery fails v2's meaning).** The branch forgery of R-exp-1244 does not
 satisfy X9 v2: by X-S9 its identity would be `F`, which the `#guard` above refutes

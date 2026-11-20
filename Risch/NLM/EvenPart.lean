@@ -2,7 +2,7 @@ import Risch.NLM.Basic
 import Risch.Hyp.EvenPart
 
 /-!
-# ADR 0011 amendment B (draft): G0X's complete certificate
+# ADR 0028 amendment F (draft): G0X's complete certificate
 
 The definitions (D-G1 `G0XFull`, `G0XFull.val`, `G0XResult.fullCert`; D-G2, X9's amended body,
 with the pre-amendment body kept as `G0XResult.HoldsPre`) are in `Risch/NLM/Defs.lean`. Here:
@@ -50,7 +50,7 @@ theorem G0XFull.val_baseInt (hconst : ∀ c : C, (algebraMap C L c)′ = 0) (α 
   unfold G0XFull.val
   rw [certVal_baseInt (ρ.comp Lvl.up) (deriv_up_x α β n ρ hD) hconst w, RingHom.comp_apply]
 
-/-- **S-G3.** With `C` constant, the amended X9 is X9 as signed off before amendment B. -/
+/-- **S-G3.** With `C` constant, the amended X9 is X9 as signed off before amendment F. -/
 theorem G0XResult.holds_iff_holdsPre (hconst : ∀ c : C, (algebraMap C L c)′ = 0) {e : Expr}
     (S : ExpLog L) (X : L) (r : G0XResult e) : r.Holds C S X ↔ r.HoldsPre S X := by
   cases r with
@@ -88,7 +88,7 @@ theorem G0XResult.fullCert_isSome_iff {e : Expr} (r : G0XResult e) :
   | notElementary P h j m => simp [G0XResult.fullCert]
   | refused msg => simp [G0XResult.fullCert]
 
-/-- **X-S9** (ADR 0028; restated over the amended X9 by amendment B, with `hconst`). If X9 holds,
+/-- **X-S9** (ADR 0028; restated over the amended X9 by amendment F, with `hconst`). If X9 holds,
 the certificate's identity is exactly `F` in `ℚ(x)(t)`. -/
 theorem integral_holds_reads (hconst : ∀ c : C, (algebraMap C L c)′ = 0) {e : Expr}
     (S : ExpLog L) (X : L) (P : G0XProblem) (h : toG0X e = some P) (v : Lvl 1) (c₀ : ℚ)
@@ -97,7 +97,7 @@ theorem integral_holds_reads (hconst : ∀ c : C, (algebraMap C L c)′ = 0) {e 
       (Dη (alphaOf P) (betaOf P) P.n (Lvl.t 0) / Lvl.t 0) + Lvl.up w = P.F :=
   integral_holdsPre_reads S X P h v c₀ w ((G0XResult.holds_iff_holdsPre hconst S X _).1 H)
 
-/-- **X-S10** (ADR 0028; restated over the amended X9 by amendment B, with `hconst`). If X9 holds,
+/-- **X-S10** (ADR 0028; restated over the amended X9 by amendment F, with `hconst`). If X9 holds,
 the complete certificate's identity holds in **every** realization that respects `Dη` and reads
 `e` as `F`. -/
 theorem integral_holds_forall (hconst : ∀ c : C, (algebraMap C L c)′ = 0) {e : Expr}

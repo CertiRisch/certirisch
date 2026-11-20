@@ -27,7 +27,7 @@ universe u
 variable {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L] [Differential L]
   [Algebra C L]
 
-/-- **X-S7, the `integral` case**, for X9's body before ADR 0011 amendment B (`HoldsPre`; the
+/-- **X-S7, the `integral` case**, for X9's body before ADR 0028 amendment F (`HoldsPre`; the
 amended meaning follows by S-G3 in `runG0X_sound`): the run's `integral` holds (X-S1, X-S3, and Liouville forms for
 `v′`, `c₀·ρ(t)′/ρ(t)` and `w ∈ ℚ(X)`, H8). -/
 theorem integral_holdsPre (e : Expr) (hconst : ∀ c : C, (algebraMap C L c)′ = 0) (S : ExpLog L)

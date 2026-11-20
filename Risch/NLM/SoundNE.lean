@@ -258,7 +258,7 @@ section Statements
 variable {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L] [Differential L]
   [Algebra C L]
 
-/-- X-S7 for X9's body before ADR 0011 amendment B (`HoldsPre`): the proof signed off with
+/-- X-S7 for X9's body before ADR 0028 amendment F (`HoldsPre`): the proof signed off with
 ADR 0028, verbatim but for the name and `HoldsPre`. -/
 theorem runG0X_soundPre (e : Expr) (hconst : ∀ c : C, (algebraMap C L c)′ = 0)
     (hC : ∀ y : L, y′ = 0 → y ∈ (algebraMap C L).range) (S : ExpLog L) (X : L) (hX : X′ = 1)
@@ -270,7 +270,7 @@ theorem runG0X_soundPre (e : Expr) (hconst : ∀ c : C, (algebraMap C L c)′ = 
   | .refused msg => trivial
 
 /-- **X-S7. Soundness** (the house hypotheses of `integrateExpr_sound`): every answer holds
-(X9 as amended by ADR 0011 amendment B; from `runG0X_soundPre` and S-G3). -/
+(X9 as amended by ADR 0028 amendment F; from `runG0X_soundPre` and S-G3). -/
 theorem runG0X_sound (e : Expr) (hconst : ∀ c : C, (algebraMap C L c)′ = 0)
     (hC : ∀ y : L, y′ = 0 → y ∈ (algebraMap C L).range) (S : ExpLog L) (X : L) (hX : X′ = 1)
     (hgen : IntermediateField.adjoin C (insert X {y | ∃ s ∈ e.subterms, y = s.eval S X}) = ⊤)

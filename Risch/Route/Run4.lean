@@ -684,7 +684,7 @@ section Meaning
 variable {L : Type u} [Field L] [Differential L]
 
 /-- **RR3. The meaning**: `routeExpr3`'s on `base`, ADR 0028's X9 on `g0x` (X9 as amended by ADR
-0011 amendment B, which takes `C`). -/
+0028 amendment F, which takes `C`). -/
 def Routed4.Holds {e : Expr} (C : Type u) [Field C] [IsAlgClosed C] [CharZero C] [Algebra C L]
     (S : ExpLog L) (X : L) : Routed4 e → Prop
   | .base r => r.Holds C S X

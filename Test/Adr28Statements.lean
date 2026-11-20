@@ -217,7 +217,7 @@ example : type_of% @rho_ident.{u} = type_of% @_root_.Risch.NLM.rho_ident.{u} := 
 #same_binders rho_ident _root_.Risch.NLM.rho_ident
 
 /-- **X-S9. The `integral` meaning reads the certificate** (v2, review H-1; the review's R1;
-restated over X9 as amended by ADR 0011 amendment B, with `hconst`).
+restated over X9 as amended by ADR 0028 amendment F, with `hconst`).
 For every `n`: if X9 holds, the certificate's identity is exactly `F` in `ℚ(x)(t)`. So the branch
 forgery of R-exp-1244 (`−2x·√u`, whose identity is not `F`) fails X9 (Appendix D, F1′).
 **Proved.** -/
@@ -232,7 +232,7 @@ example : type_of% @integral_holds_reads.{u} = type_of% @_root_.Risch.NLM.integr
 #same_binders integral_holds_reads _root_.Risch.NLM.integral_holds_reads
 
 /-- **X-S10. The `∀ ρ` form** (the review's R3; restated over the amended X9 by ADR 0011
-amendment B, with `hconst`, the complete certificate's identity): if X9 holds, the identity holds in **every**
+amendment F, with `hconst`, the complete certificate's identity): if X9 holds, the identity holds in **every**
 realization that respects `Dη` and reads `e` as `F`. **Proved.** -/
 theorem integral_holds_forall (hconst : ∀ c : C, (algebraMap C L c)′ = 0) {e : Expr}
     (S : ExpLog L) (X : L) (P : G0XProblem) (h : toG0X e = some P) (v : Lvl 1) (c₀ : ℚ)

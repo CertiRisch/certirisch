@@ -364,7 +364,7 @@ section Meaning
 
 variable {L : Type u} [Field L] [Differential L]
 
-/-- **D-G1** (ADR 0011 amendment B). The complete certificate of a G0X `integral` answer: the
+/-- **D-G1** (ADR 0028 amendment F). The complete certificate of a G0X `integral` answer: the
 chain's `v` and `c₀`, and the rational remainder `w` **with its antiderivative certificate**
 (`baseInt w`, v1's `risch` on `ℚ(x)`), so the antiderivative is `v + c₀·log t + ∫w`. -/
 structure G0XFull where
@@ -373,7 +373,7 @@ structure G0XFull where
   w : Lvl 0
   base : TowerIntegralCert Tower.base w
 
-/-- **D-G1** (amendment B). The value through `ρ` of a complete certificate's antiderivative,
+/-- **D-G1** (amendment F). The value through `ρ` of a complete certificate's antiderivative,
 differentiated: `(ρ v)′ + c₀·(ρ t)′/(ρ t) + (∫w)′`, the last read by `certVal C` along
 `ρ ∘ up`. -/
 noncomputable def G0XFull.val (C : Type u) [Field C] [CharZero C] [Algebra C L]
@@ -381,13 +381,13 @@ noncomputable def G0XFull.val (C : Type u) [Field C] [CharZero C] [Algebra C L]
   (ρ f.v)′ + (f.c₀ : L) * Differential.logDeriv (ρ (Lvl.t 0)) +
     Risch.G0.certVal C (ρ.comp Lvl.up) f.base
 
-/-- **D-G1** (amendment B). A G0X answer's complete certificate (`integral` only). -/
+/-- **D-G1** (amendment F). A G0X answer's complete certificate (`integral` only). -/
 def G0XResult.fullCert {e : Expr} : G0XResult e → Option G0XFull
   | .integral _ _ v c₀ w => some ⟨v, c₀, w, Risch.Hyp.EvenPart.baseInt w⟩
   | _ => none
 
 /-- **X9. The meaning of an answer** in `S` at `X` (ADR 0028, v2; **amended by ADR 0011
-amendment B, D-G2: the rational remainder `w` is integrated by `baseInt`, no longer left as an
+amendment F, D-G2: the rational remainder `w` is integrated by `baseInt`, no longer left as an
 integrand; signature change: the constants `C` with `[CharZero C]`, required by `certVal`**).
 * `integral`: an elementary integral in `L` (constants contained, as v1's `integral`), **and**
   the complete certificate's identity in `L` through a realization `ρ` of the model `ℚ(x)(t)`
@@ -411,7 +411,7 @@ def G0XResult.Holds {e : Expr} (C : Type u) [Field C] [CharZero C] [Algebra C L]
   | .notElementary .. => ¬ HasElementaryIntegralAnyConstants L (e.eval S X)
   | .refused _ => True
 
-/-- X9's body as signed off before amendment B (ADR 0028 v2): the rational remainder `w` left
+/-- X9's body as signed off before amendment F (ADR 0028 v2): the rational remainder `w` left
 as an integrand (`ρ (up w)`). Kept for the equivalence S-G3 (`G0XResult.holds_iff_holdsPre`) and
 the proofs. -/
 def G0XResult.HoldsPre {e : Expr} (S : ExpLog L) (X : L) : G0XResult e → Prop

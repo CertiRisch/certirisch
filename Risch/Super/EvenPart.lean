@@ -2,7 +2,7 @@ import Risch.Super.Defs
 import Risch.Hyp.EvenPart
 
 /-!
-# ADR 0011 amendment B (draft): Super's complete certificate
+# ADR 0019 amendment F (draft): Super's complete certificate
 
 The definitions (D-S1 `SupFull`, `SupFull.val`, `SupFull.ofCert`, `SupResult.fullCert`; D-S2,
 E7′'s amended body, with the pre-amendment body kept as `SupResult.HoldsPre`) are in
@@ -32,7 +32,7 @@ theorem SupFull.val_ofCert {inp : SupInput} (R : SupRealization inp C L) (c : Su
   simp only [SupFull.val, SupFull.ofCert, certVal_baseInt R.ev R.x_deriv R.const,
     SupRealization.antideriv, List.map_map, Function.comp_def, map_add]
 
-/-- **S-S3.** In every realization, the amended E7′ is E7′ as signed off before amendment B. -/
+/-- **S-S3.** In every realization, the amended E7′ is E7′ as signed off before amendment F. -/
 theorem SupResult.holds_iff_holdsPre {inp : SupInput} (R : SupRealization inp C L)
     (r : SupResult inp) : r.Holds R ↔ r.HoldsPre R := by
   cases r with

@@ -125,7 +125,7 @@ PERTURB = [
      "theorem notPowerGuard_irreducible (b : Lvl 0) (n : ℕ) (hn : 2 ≤ n)",
      "theorem notPowerGuard_irreducible (b : Lvl 0) (n : ℕ) (hn : 1 ≤ n)",
      "a different statement than signed off (the binder's type changes)"),
-    # ADR 0011 amendment B (draft): rows in the established pattern
+    # ADR 0028 amendment F (draft): rows in the established pattern
     ("X-S9 without hconst",
      "theorem integral_holds_reads (hconst : ∀ c : C, (algebraMap C L c)′ = 0) {e : Expr}\n",
      "theorem integral_holds_reads {e : Expr}\n",
@@ -137,7 +137,7 @@ PERTURB = [
     ("X-S7 with the pre-amendment meaning",
      "    (hdef : e.Defined S X) : (runG0X e).Holds C S X :=",
      "    (hdef : e.Defined S X) : (runG0X e).HoldsPre S X :=",
-     "a different statement than signed off (X9 before amendment B)"),
+     "a different statement than signed off (X9 before amendment F)"),
     ("X-S7 without hgen",
      "    (hgen : IntermediateField.adjoin C (insert X {y | ∃ s ∈ e.subterms, y = s.eval S X}) = ⊤)\n    (hdef : e.Defined S X) : (runG0X e).Holds C S X :=",
      "    (hdef : e.Defined S X) : (runG0X e).Holds C S X :=",

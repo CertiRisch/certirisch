@@ -182,7 +182,7 @@ lemma range_eq_zero_cons_ks (inp : SupInput) (hn : 1 ≤ inp.n) :
   rw [ks, List.range_eq_range', show inp.n = (inp.n - 1) + 1 by omega, List.range'_succ]
   simp
 
-/-- H8′ for E7′'s body before ADR 0011 amendment B (`HoldsPre`): the proof signed off with ADR
+/-- H8′ for E7′'s body before ADR 0019 amendment F (`HoldsPre`): the proof signed off with ADR
 0019, verbatim but for the name and `HoldsPre`. -/
 theorem rischSup_soundPre (prod : SupInput → Option SupCert) (inp : SupInput)
     (R : SupRealization inp C L) : (rischSup prod inp).HoldsPre R := by
@@ -224,7 +224,7 @@ theorem rischSup_soundPre (prod : SupInput → Option SupCert) (inp : SupInput)
   · -- refused
     trivial
 
-/-- **H8′ (soundness)** (ADR 0019, signed off; E7′ as amended by ADR 0011 amendment B). Every
+/-- **H8′ (soundness)** (ADR 0019, signed off; E7′ as amended by ADR 0019 amendment F). Every
 answer holds in every realization, for every producer (from `rischSup_soundPre` and S-S3). -/
 theorem rischSup_sound (prod : SupInput → Option SupCert) (inp : SupInput)
     (R : SupRealization inp C L) : (rischSup prod inp).Holds R :=
