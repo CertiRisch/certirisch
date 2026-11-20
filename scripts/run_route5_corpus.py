@@ -25,7 +25,8 @@ Usage:
 6. The answers are recorded as the family's expectations (corpus/route5_results.json); the entries
    that finish within ROUTECHECK_MAX_MS are marked for `routecheck` (CI runs it with a 30 min step
    limit), the family regenerated, `routecheck` rebuilt, and `routecheck --prefix R5:` must pass
-   every marked check and `--wrong --prefix R5:` must fail every one (rule 9). Results:
+   every marked check and `--wrong --prefix R5:` must fail every one (rule 9); when no entry is
+   marked (all over the threshold) this check is a no-op, with a message (lead, 2026-11-20). Results:
    corpus/route5_results.json and corpus/ROUTE5_RESULTS.md.
 
 A correctness run: it asks what the code answers and whether it finishes, so it never takes the
@@ -87,7 +88,64 @@ def compare(rows, got):
     return bad
 
 
+def check_family(fam, jobs, run=subprocess.run):
+    """The final check, (ok, message): `routecheck --prefix R5:` must pass every entry of `fam` (the
+    entries marked for CI's routecheck) and `--wrong --prefix R5:` must fail every one (rule 9). An
+    empty `fam` (every entry over ROUTECHECK_MAX_MS) is a no-op with a message, and routecheck is not
+    run: with no R5 check it exits 1 (lead, 2026-11-20)."""
+    if not fam:
+        return True, (f"routecheck --prefix R5: no entry finishes within {ROUTECHECK_MAX_MS // 1000} s, "
+                      f"so the family is empty: nothing to check (no-op)")
+    for wrong, want in ((False, "PASS"), (True, "FAIL")):
+        p = run([str(BIN)] + (["--wrong"] if wrong else []) + ["--prefix", "R5:", "--jobs", str(jobs)],
+                cwd=ROOT, capture_output=True, text=True)
+        out = [LINE.match(l) for l in p.stdout.splitlines() if LINE.match(l)]
+        if p.returncode != 0 or len(out) != len(fam) or any(m.group(1) != want for m in out):
+            return False, (f"routecheck --wrong --prefix R5: did not fail every check (exit {p.returncode})"
+                           if wrong else
+                           f"routecheck --prefix R5: did not pass every check (exit {p.returncode})")
+    return True, f"routecheck --prefix R5: {len(fam)} passed; --wrong --prefix R5: {len(fam)} failed"
+
+
+def selftest_family():
+    """check_family with a fake routecheck: the empty family is a no-op (routecheck not run); a family
+    is accepted only when every check passes and every --wrong check fails (negative controls)."""
+    class P:
+        def __init__(self, rc, lines):
+            self.returncode, self.stdout = rc, "".join(l + "\n" for l in lines)
+
+    def fake(plain, wrong):
+        calls = []
+
+        def run(cmd, **kw):
+            calls.append(cmd)
+            return wrong if "--wrong" in cmd else plain
+        return run, calls
+
+    line = lambda v, i: f"{v} R5:{i}: got g0f integral, expected g0f integral (5 ms)"
+    fam = [{"id": "a"}, {"id": "b"}]
+    run, calls = fake(P(1, []), P(1, []))  # what routecheck answers when no R5 check exists
+    ok, msg = check_family([], 2, run)
+    assert ok and "no-op" in msg and calls == [], ("empty family", ok, msg, calls)
+    good = (P(0, [line("PASS", "a"), line("PASS", "b")]), P(0, [line("FAIL", "a"), line("FAIL", "b")]))
+    run, calls = fake(*good)
+    ok, msg = check_family(fam, 2, run)
+    assert ok and len(calls) == 2, ("honest family", ok, msg)
+    bad = {
+        "a check failing": (P(0, [line("PASS", "a"), line("FAIL", "b")]), good[1]),
+        "a --wrong check passing": (good[0], P(0, [line("FAIL", "a"), line("PASS", "b")])),
+        "a check missing": (P(0, [line("PASS", "a")]), good[1]),
+        "routecheck exit 1 with nothing run (a family of 2)": (P(1, []), good[1]),
+        "routecheck exit 1 with every check passing": (P(1, good[0].stdout.splitlines()), good[1]),
+    }
+    for name, (plain, wrong) in bad.items():
+        run, _ = fake(plain, wrong)
+        assert not check_family(fam, 2, run)[0], f"selftest: {name} not rejected"
+    return 1 + len(bad)
+
+
 def selftest():
+    n_family = selftest_family()
     rows = [{"id": f"E{k}", "cert": "c"} for k in range(71)]
     honest = {f"E{k}": "g0f integral" for k in range(44)}
     honest.update({f"E{k}": "base report rootOverLog" for k in range(44, 46)})
@@ -106,7 +164,9 @@ def selftest():
     nocert = [dict(r) for r in rows]
     nocert[0]["cert"] = None
     assert compare(nocert, honest), "selftest: a g0f answer without a certificate not rejected"
-    print(f"selftest passed: honest rows pass, {len(cases) + 1} negative controls rejected")
+    print(f"selftest passed: honest rows pass, {len(cases) + 1} negative controls rejected; "
+          f"check_family: the empty family a no-op, an honest family accepted, "
+          f"{n_family - 1} negative controls rejected")
 
 
 def entries(only):
@@ -249,16 +309,9 @@ def main():
     if RC.write_routecheck(r5=fam) != 0:
         return 1
     build()
-    p = subprocess.run([str(BIN), "--prefix", "R5:", "--jobs", str(a.jobs)], cwd=ROOT, capture_output=True, text=True)
-    out = [LINE.match(l) for l in p.stdout.splitlines() if LINE.match(l)]
-    if p.returncode != 0 or len(out) != len(fam) or any(m.group(1) != "PASS" for m in out):
-        print(f"routecheck --prefix R5: did not pass every check (exit {p.returncode})")
-        return 1
-    pw = subprocess.run([str(BIN), "--wrong", "--prefix", "R5:", "--jobs", str(a.jobs)], cwd=ROOT,
-                        capture_output=True, text=True)
-    outw = [LINE.match(l) for l in pw.stdout.splitlines() if LINE.match(l)]
-    if pw.returncode != 0 or len(outw) != len(fam) or any(m.group(1) != "FAIL" for m in outw):
-        print(f"routecheck --wrong --prefix R5: did not fail every check (exit {pw.returncode})")
+    ok, msg = check_family(fam, a.jobs)
+    print(msg)
+    if not ok:
         return 1
     if only:
         print("--only: nothing recorded")
@@ -281,8 +334,7 @@ exactly `toG0F e` (`scripts/g0f_produce_one.py --input`); each entry run alone t
 - **Routed reach: {dist.get('g0f integral', 0)} of {len(rows)} `g0f integral`** (each replacing a `rootOverLog` report, by RF9).
 - Outcomes: {dict(dist)}.
 - In CI's `routecheck` (the R5 family): the {sum(1 for r in rows if r['routecheck'])} entries that finish within
-  {ROUTECHECK_MAX_MS // 1000} s; the slower ones are checked here only. `routecheck --prefix R5:` passed every one,
-  `--wrong --prefix R5:` failed every one.
+  {ROUTECHECK_MAX_MS // 1000} s; the slower ones are checked here only. {msg}.
 
 | file | line | integrand | `routeExpr5` | seconds | in `routecheck` |
 |---|---|---|---|---|---|
