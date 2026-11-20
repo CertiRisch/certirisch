@@ -1225,3 +1225,42 @@ ok   row two runs disagree: routeTrig_no_flip
 failure-site check passed (13 rows, draft /home/claude/scratch/adr22/Draft.lean)
 exit 0
 ```
+
+## Mutation spec re-targeted at the library (2026-11-18)
+
+CLAUDE.md checklist item 8 and `scripts/mutate_common.py` rule 10: the spec `notes/decisions/0022-mutants.json` now names the
+merged code instead of the scratch draft, whose `import Risch` redeclared it. Draft: `Risch/Trig/Defs.lean` (all 27 mutant patterns occur there exactly once, unchanged). Tests: `Test/TrigChecks.lean` (it holds all 45 guards of the scratch `Tests.lean`), its import narrowed from `Risch` to `Risch.Trig.Defs` in the same change (Lean output identical: same 25 constants and hashes, same messages). Result as recorded at sign-off: 24 caught, the same 3 equivalent (M4, M5, M7), exit 0, no stale or orphan listings.
+
+```
+$ python3 scripts/mutate_common.py notes/decisions/0022-mutants.json --strict-listings
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors
+M1 trigNode?: offset allowed: 2 #guard failures, 0 other errors -> caught
+M2 trigNode?: real part allowed: 1 #guard failures, 0 other errors -> caught
+M3 radNodeK?: integer exponent allowed: 1 #guard failures, 0 other errors -> caught
+M3b radNodeK?: complex exponent allowed: 1 #guard failures, 0 other errors -> caught
+M4 chooseQ: no divisibility filter: 0 #guard failures, 0 other errors -> survives (equivalent: nf refuses a trig exponent that is not a multiple of q, so a q that does not divide every r gives none either way)
+M5 chooseQ: largest |r|: 0 #guard failures, 0 other errors -> survives (equivalent: all candidates have the same |q| (any two divide each other), and the mutant's strict |p| < |q| never replaces the first candidate: the output is identical, no sign flip (review L-2))
+M6 nf: x allowed: 1 #guard failures, 0 other errors -> caught
+M7 nf: no multiple-of-q check: 0 #guard failures, 0 other errors -> survives (equivalent: chooseQ only returns a q dividing every exponent, so the check in nf never fails)
+M8 nf: second radicand allowed: 1 #guard failures, 0 other errors -> caught
+M9 nf: log allowed: 1 #guard failures, 0 other errors -> caught
+M10 nf: negative power keeps γ: 1 #guard failures, 0 other errors -> caught
+M11 nf: inverse keeps γ: 1 #guard failures, 0 other errors -> caught
+M12 realPoly: no realness check: 3 #guard failures, 0 other errors -> caught
+M13 mobU: conjugate: 2 #guard failures, 0 other errors -> caught
+M14 invTp: 1/q: 2 #guard failures, 0 other errors -> caught
+M15 toTrig: radicand without the Möbius change: 10 #guard failures, 0 other errors -> caught
+M16 toTrig: coefficients unscaled: 1 #guard failures, 0 other errors -> caught
+M17 etOf: radical factor dropped: 4 #guard failures, 0 other errors -> caught
+M18 linK: mul of two non-constants accepted: 1 #guard failures, 0 other errors -> caught
+M19 cst 0 kept as a term: 1 #guard failures, 0 other errors -> caught
+P1 polyExpr: coefficients reversed: 2 #guard failures, 0 other errors -> caught
+P2 lvlExpr: num/den swapped: 2 #guard failures, 0 other errors -> caught
+P3 etOf: exponent doubled: 3 #guard failures, 0 other errors -> caught
+P4 etOf: radicand replaced by the coefficient: 1 #guard failures, 0 other errors -> caught
+P5 etOf: gamma=0 term dropped: 1 #guard failures, 0 other errors -> caught
+P6 linK: neg keeps the offset: 1 #guard failures, 0 other errors -> caught
+P7 realQ: denominator not checked (read as num): 4 #guard failures, 0 other errors -> caught
+summary: 24 caught, 3 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings []
+exit 0
+```

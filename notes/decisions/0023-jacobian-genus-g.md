@@ -2654,3 +2654,93 @@ def resTS (c : ℤ) : TorCert := { resT with places := [⟨⟨0, 0⟩, ⟨1, 0�
 
 end Risch.Jac.Tests
 ```
+
+## Mutation specs re-targeted at the library (2026-11-19)
+
+CLAUDE.md checklist item 8 and `scripts/mutate_common.py` rules 10–12: both specs now name the
+merged code instead of the scratch draft, whose `import Risch` redeclared it.
+
+- **`0023-mutants.json`:** draft the 16 modules of `Risch/Jac/` that the scratch draft became;
+  tests `Test/JacCantorSanity.lean` and `Test/JacSignedOff.lean` (Appendix B parts 1 and 2).
+- **`0023-mutants-cantor.json`:** draft `Risch/Jac/Cantor.lean` and `Risch/Jac/Defs.lean` (the 4
+  Cantor mutants' patterns and both helpers are there); tests `Test/JacCantorSanity.lean` only.
+- **The test split:** Appendix B part 1 (Cantor sanity, 16 `#guard`s) moved verbatim out of
+  `Test/JacSignedOff.lean` (now part 2 only, 116 `#guard`s; 132 in total, unchanged) into
+  `Test/JacCantorSanity.lean`, with its import narrowed from `Risch.Jac.RunSpec` to
+  `Risch.Jac.Defs`. Equivalence check: the same 12 constants and hashes, the same messages; peak
+  memory 3502 → 3340 MB. Negative control: the same check with P5's `+ 1` changed to `+ 2` reports
+  not equivalent.
+- **Why the split:** §8's reason for two specs. With the full `Test/JacSignedOff.lean` as the
+  Cantor spec's tests, part 2's multiples explode under M27 (the compile hit the 1,800 s limit).
+  Against part 1 alone M27 is caught by 6 guards, as at sign-off.
+- **Rule 12** sorries the library proofs in the executable phase: 2 (Cantor spec) and 226 (main
+  spec); `mapM_some` is kept (equation-style).
+- **Result:** both runs match the tables recorded at sign-off mutant for mutant (Cantor: 4 caught,
+  with the same guard counts; main: 40 caught, 6 equivalent, 2 required), exit 0, with no
+  survivors, timeouts, stale or orphan listings.
+
+```
+$ python3 scripts/mutate_common.py notes/decisions/0023-mutants-cantor.json --strict-listings
+proofs sorried (rule 12): 2; kept: []
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (3.5 s)
+M26 reduce: stops at deg u <= g + 1 (not reduced): 1 #guard failures, 0 other errors -> caught
+M27 compose: P term dropped: 6 #guard failures, 0 other errors -> caught
+M28 reduceStep: v' = v (not -v): 4 #guard failures, 0 other errors -> caught
+M32 czsmul: negative n ignored: 2 #guard failures, 0 other errors -> caught
+summary: 4 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive []
+```
+
+```
+$ python3 scripts/mutate_common.py notes/decisions/0023-mutants.json --strict-listings
+proofs sorried (rule 12): 226; kept: ['mapM_some (equations)']
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (27.0 s)
+M1 checkJacPrime: no primality: 1 #guard failures, 0 other errors -> caught
+M2 checkJacPrime: p = 2 allowed: 1 #guard failures, 0 other errors -> caught
+M3 checkJacPrime: d not p-integral allowed: 0 #guard failures, 0 other errors -> survives (equivalent: v3: canonRes (in checkRes, which checkJac runs first) makes d an integer, so pInt p d always holds)
+M4 checkJacPrime: p | d allowed: 0 #guard failures, 0 other errors -> survives (required by divisor_facts: for irrational D (ratRes false) V8 embeds ℚ(√d) in ℚ_p by the Hensel lift of s, which needs p ∤ 2d (V7 is over ℤ_p); signed off by the lead, 2026-11-12, with M6's build-stage verification in J5b–J5h)
+M5 checkJacPrime: no s^2 = d: 2 #guard failures, 0 other errors -> caught
+M6 checkJacPrime: P not p-integral allowed: 0 #guard failures, 0 other errors -> survives (required by divisor_facts: V8 applies V7 (kernel_padic) with f = P : Polynomial ℤ_[p] in the certificate's x-coordinate, so P must be p-integral (an integral model x = t²x′ moves the discs); signed off by the lead, 2026-11-12; build-stage verification in J5b–J5h)
+M7 checkJacPrime: lc(P) divisible by p allowed: 1 #guard failures, 0 other errors -> caught
+M10 checkJacPrime: m = 0 allowed: 0 #guard failures, 0 other errors -> survives (equivalent: m = 0 gives baseE = baseB (the same computation), which congNe's E ≠ B conjunct rejects)
+M11 checkJacPrime: shift out of range allowed: 1 #guard failures, 0 other errors -> caught
+M12 admissible: degree 0 allowed: 1 #guard failures, 0 other errors -> caught
+M13 admissible: degree > g allowed: 1 #guard failures, 0 other errors -> caught
+M14 admissible: no root count (squarefree, split): 7 #guard failures, 0 other errors -> caught
+M15 admissible: Weierstrass points allowed: 1 #guard failures, 0 other errors -> caught
+M16 congNe: degrees may differ: 0 #guard failures, 0 other errors -> survives (equivalent: redCoeffs returns natDegree + 1 entries, so eu = bu (kept) already forces deg u_E = deg u_B)
+M17 congNe: u not compared: 2 #guard failures, 0 other errors -> caught
+M18 congNe: v not compared: 2 #guard failures, 0 other errors -> caught
+M19 congNe: E = B allowed: 3 #guard failures, 0 other errors -> caught
+M20 checkRes: no residue divisor check: 3 #guard failures, 0 other errors -> caught
+M21 checkRes: no source check: 1 #guard failures, 0 other errors -> caught
+M22 checkRes: even degree allowed: 1 #guard failures, 0 other errors -> caught
+M23 checkRes: genus 1 allowed: 1 #guard failures, 0 other errors -> caught
+M24 shiftMenu: 0 always offered: 1 #guard failures, 0 other errors -> caught
+M25 resDiv: n for 2n: 28 #guard failures, 0 other errors -> caught
+M26 reduce: stops at deg u <= g + 1 (not reduced): 7 #guard failures, 0 other errors -> caught
+M29 redQF: im not checked p-integral: 1 #guard failures, 0 other errors -> caught
+M30 checkJac: square d dispatched to true: 0 #guard failures, 0 other errors -> survives (equivalent: checkJac's else branch (d a square) is unreachable once checkRes's non-square conjunct (kept) passes)
+M31 searchJac: only shift 0: 2 #guard failures, 0 other errors -> caught
+M32 czsmul: negative n ignored: 3 #guard failures, 0 other errors -> caught
+M33 redQF: sqrt(d) image ignored: 2 #guard failures, 0 other errors -> caught
+M34 checkRes: square d allowed: 0 #guard failures, 0 other errors -> survives (equivalent: a square d still fails the if-h dispatch in checkJac (else false) and in rischJac (else badResidue); the conjunct duplicates it so checkRes alone states the residue check)
+M35 checkJac: no checkRes: 6 #guard failures, 0 other errors -> caught
+M36 rischJac: D cited without checkRes: 6 #guard failures, 0 other errors -> caught
+M37 rischJac: torsion enumeration skipped: 1 #guard failures, 0 other errors -> caught
+M38 firstZero: off by one (returns n, not n + 1): 14 #guard failures, 0 other errors -> caught
+M39 firstZero: a non-zero class taken as 0 (u of degree <= 1): 12 #guard failures, 0 other errors -> caught
+M40 sqrtsMod: only one square root: 2 #guard failures, 0 other errors -> caught
+M41 sqrtsMod: p = 2 allowed: 1 #guard failures, 0 other errors -> caught
+M42 sqrtsMod: ramified p allowed: 1 #guard failures, 0 other errors -> caught
+M43 searchJac: only the first s (one prime above p): 0 #guard failures, 0 other errors -> survives (equivalent: within this ADR's scope, Galois conjugation maps D to ±D: checkDivisor's completeness (#places = deg Dn, the distinct roots of the rational Dn) makes the residue points Galois-stable, and with rank 1 sigma(e) = ±e; with uniqueness of reduced representatives (the L-1 follow-up lemma) Cantor's outputs satisfy sigma(cnsmul D k) = cnsmul D k or its iota-image; the shifts are rational 2-torsion. So (p, s) certifies iff (p, p − s) does, with the same (k, m, shift), and findSome? tries s first. The guard pair cIrr 1 / cIrr 2 shows it; the re-review checked it computationally (symOK))
+M44 ordFuel: below the Weil bound: 5 #guard failures, 0 other errors -> caught
+M45 searchJac: m not from ordMod (fixed fuel 20): 8 #guard failures, 0 other errors -> caught
+M46 canonRes: d need not be squarefree: 4 #guard failures, 0 other errors -> caught
+M47 canonRes: d need not be an integer: 1 #guard failures, 0 other errors -> caught
+M48 canonRes: gcd(n_i) not checked: 4 #guard failures, 0 other errors -> caught
+M49 checkRes: canonRes dropped: 9 #guard failures, 0 other errors -> caught
+M50 ratRes: always false (a rational D uses sqrtsMod): 11 #guard failures, 0 other errors -> caught
+M51 ratRes: always true (an irrational D skips the embedding): 4 #guard failures, 0 other errors -> caught
+M52 sqrtsFor: a rational D searched at no prime: 12 #guard failures, 0 other errors -> caught
+summary: 40 caught, 6 equivalent, 2 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive []
+```
