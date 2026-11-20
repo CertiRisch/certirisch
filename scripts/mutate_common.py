@@ -74,7 +74,11 @@ Rules (each from a review finding; ADR 0020's review and re-review, 2026-11-11):
    `../../Risch/Trig/Defs.lean`), in dependency order. Their `import` lines (outside comments) are
    hoisted to the top, in order and without repeats, dropping the imports of the listed modules
    themselves (module names from the paths relative to `--root`); the bodies follow in the given
-   order, then the tests. Test files' `import` lines are hoisted the same way (lead, 2026-11-18),
+   order, then the tests. Each draft body is wrapped in its own `section … end` (lead,
+   2026-11-19; 0027's 62-module draft: one file's top-level `open PowerSeries` made a later
+   file's `X` ambiguous, 101 BASE errors), so a file's `open`, `variable`, local notation and
+   `set_option` end with it; the scopes a file leaves open (`namespace`, `section`,
+   `noncomputable section`) are closed innermost first before the wrapper's `end`. Test files' `import` lines are hoisted the same way (lead, 2026-11-18),
    so a spec can name a committed, narrowly importing `Test/` file: an import of a listed module
    is dropped (redundant: its body is in the file), and an import of a module *downstream* of a
    listed one (one that imports it, directly or through others, e.g. `import Risch`) is a spec
@@ -214,6 +218,7 @@ def module_name(path: Path, root: Path):
 
 NO_CHAIN_CHECK = "RISCH_MUTATE_NO_CHAIN_CHECK"  # scripts/test_mutate_common.py's case 7 only
 KEEP_PROOFS = "RISCH_MUTATE_KEEP_PROOFS"  # scripts/test_mutate_common.py's rule-12 control only
+NO_SECTIONS = "RISCH_MUTATE_NO_SECTIONS"  # scripts/test_mutate_common.py's per-file-section control only
 
 
 def mask(src: str) -> str:
@@ -327,12 +332,43 @@ def downstream_chain(mod: str, listed: set, root: Path, memo: dict):
     return memo[mod]
 
 
+def open_scopes(src: str):
+    """The scopes `src` leaves open at its end, outermost first, as the names an `end` takes (''
+    for an anonymous `section`; a dotted `namespace A.B` is two scopes, `A` and `B`). Commands are
+    read at the start of a line, outside comments and strings."""
+    stack = []
+    for line in mask(src).split("\n"):
+        w = line.split()
+        if w[:2] == ["noncomputable", "section"]:
+            w = w[1:]
+        if not w:
+            continue
+        if w[0] == "namespace" and len(w) > 1:
+            stack += w[1].split(".")
+        elif w[0] == "section":
+            stack += w[1].split(".") if len(w) > 1 else [""]
+        elif w[0] == "mutual":
+            stack.append(None)  # closed by its own `end` inside the file
+        elif w[0] == "end":
+            n = len(w[1].split(".")) if len(w) > 1 else 1
+            del stack[len(stack) - min(n, len(stack)):]
+    return [s for s in stack if s is not None]
+
+
+def wrap_scopes(src: str) -> str:
+    """Rule 10: a draft body in its own `section … end`, closing the scopes it leaves open
+    (innermost first) before the wrapper's `end`."""
+    closers = "".join(f"end {s}\n" if s else "end\n" for s in reversed(open_scopes(src)))
+    return f"section\n{src}\n{closers}end\n"
+
+
 def load_draft(spec, base_dir: Path, root: Path, test_texts):
     """(draft text, tests text) (rule 10). A single draft file: as it is, and the tests as they
     are. A list of library files: every `import` line of the draft files and the test files is
     hoisted to the top, in order and without repeats; imports of the listed modules are dropped;
     an import of a module downstream of a listed one is a spec error naming the chain; then the
-    draft bodies in order, and the test bodies."""
+    draft bodies in order, each in its own `section … end` (`wrap_scopes`), and the test
+    bodies."""
     d = spec["draft"]
     if isinstance(d, str):
         return (base_dir / d).read_text(), "\n".join(src for _, src in test_texts)
@@ -358,7 +394,14 @@ def load_draft(spec, base_dir: Path, root: Path, test_texts):
         drop = {i for i, _ in found}
         return "\n".join(l for i, l in enumerate(src.split("\n")) if i not in drop)
 
-    bodies = [body(f"draft {p.name}", p.read_text()) for p in paths]
+    wrap = wrap_scopes
+    if os.environ.get(NO_SECTIONS) == "1":
+        print(f"{NO_SECTIONS}=1: the per-file sections are OFF (self-test control only)")
+        wrap = lambda s: s  # noqa: E731
+    elif os.environ.get(NO_SECTIONS) == "noclose":
+        print(f"{NO_SECTIONS}=noclose: the sections' closers are OFF (self-test control only)")
+        wrap = lambda s: f"section\n{s}\nend\n"  # noqa: E731
+    bodies = [wrap(body(f"draft {p.name}", p.read_text())) for p in paths]
     tbodies = [body(f"tests {t}", src) for t, src in test_texts]
     return ("".join(f"import {m}\n" for m in imports) + "\n" + "\n\n".join(bodies),
             "\n".join(tbodies))
