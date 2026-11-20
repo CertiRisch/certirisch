@@ -111,6 +111,129 @@ theorem natDegree_of_dvd {F : ℤ[X]} (hF : F.Monic) (hirr : Irreducible (F.map 
   · left; rwa [hG.natDegree_map] at h
   · right; rw [hH.natDegree_map] at h; rw [hG.natDegree_mul hH, h, add_zero]
 
+/-! ## W1f: `checkLift`'s converse -/
+
+theorem eq_of_mem_zip_self {α : Type*} : ∀ (l : List α) (a b : α), (a, b) ∈ l.zip l → a = b
+  | [], _, _, h => by simp at h
+  | x :: l, a, b, h => by
+    rw [List.zip_cons_cons, List.mem_cons] at h
+    rcases h with h | h
+    · rw [Prod.mk.injEq] at h; rw [h.1, h.2]
+    · exact eq_of_mem_zip_self l a b h
+
+theorem natDegree_list_prod_of_monic {R : Type*} [CommSemiring R] [Nontrivial R] (l : List R[X])
+    (h : ∀ x ∈ l, x.Monic) : l.prod.natDegree = (l.map natDegree).sum := by
+  induction l with
+  | nil => simp
+  | cons a l ih =>
+    rw [List.prod_cons, List.map_cons, List.sum_cons,
+      (h a List.mem_cons_self).natDegree_mul (monic_list_prod l fun x hx =>
+        h x (List.mem_cons_of_mem _ hx)), ih fun x hx => h x (List.mem_cons_of_mem _ hx)]
+
+/-- An integer list ending in `1` is a monic polynomial of degree `length − 1`. -/
+theorem toPolyZ_monic_of_getLast (cs : List ℤ) (h : cs.getLast? = some 1) :
+    (toPolyZ cs).Monic ∧ (toPolyZ cs).natDegree = cs.length - 1 := by
+  have hlen : 0 < cs.length := by
+    rcases cs with _ | _ <;> simp_all
+  have hc : (toPolyZ cs).coeff (cs.length - 1) = 1 := by
+    rw [coeff_toPolyZ]
+    rw [List.getLast?_eq_getElem?] at h
+    simp [List.getD_eq_getElem?_getD, h]
+  have hle : (toPolyZ cs).natDegree ≤ cs.length - 1 :=
+    natDegree_le_iff_coeff_eq_zero.mpr fun i hi => by
+      rw [coeff_toPolyZ, List.getD_eq_default _ _ (by omega)]
+  have hnd := natDegree_eq_of_le_of_coeff_ne_zero hle (by rw [hc]; exact one_ne_zero)
+  exact ⟨by rw [Monic, leadingCoeff, hnd, hc], hnd⟩
+
+/-- **`checkLift`'s converse.** Monic integer lifts with product `fz` mod `p^k`, past the bound,
+pass `checkLift` (lifts used as their own pattern factors) for any allowed set of degrees in
+`(0, n)`, when `fz` has no monic integer factor of degree strictly between `0` and `n`. -/
+theorem checkLift_of (p k : ℕ) (hp : 1 < p) (hk : 1 ≤ k) (fz : List ℤ) (n : ℕ)
+    (allowed : List ℕ) (rabin : List (List (List ℤ × List ℤ))) (ls : List ℤ[X])
+    (hmon : ∀ l ∈ ls, l.Monic)
+    (hprod : (ls.map (Polynomial.map (Int.castRingHom (ZMod (p ^ k))))).prod =
+      (toPolyZ fz).map (Int.castRingHom (ZMod (p ^ k))))
+    (hb : 4 * (n / 2).choose (n / 4) ^ 2 * (fz.map fun a => a.natAbs ^ 2).sum < (p ^ k) ^ 2)
+    (hallowed : ∀ d ∈ allowed, 0 < d ∧ d < n)
+    (hnodiv : ∀ G : ℤ[X], G.Monic → G ∣ toPolyZ fz → G.natDegree = 0 ∨ n ≤ G.natDegree) :
+    checkLift fz n allowed ⟨p, ls.map coeffList, rabin⟩ k (ls.map coeffList) = true := by
+  have hN : 1 < p ^ k := Nat.one_lt_pow (by omega) hp
+  have : Fact (1 < p ^ k) := ⟨hN⟩
+  have : Fact (1 < p) := ⟨hp⟩
+  set lifts := ls.map coeffList with hlifts
+  set lsN := lifts.map (polyZ (p ^ k)) with hlsN
+  have hlsNP : lsN.map CPolynomial.toPoly =
+      ls.map (Polynomial.map (Int.castRingHom (ZMod (p ^ k)))) := by
+    simp only [hlsN, hlifts, List.map_map]
+    apply List.map_congr_left
+    intro l _
+    simp only [Function.comp_apply, toPoly_polyZ_coeffList]
+  have hlen : lsN.length = ls.length := by simp [hlsN, hlifts]
+  have hmonN : ∀ x ∈ lsN, (CPolynomial.toPoly x).Monic := by
+    intro x hx
+    simp only [hlsN, hlifts, List.map_map, List.mem_map] at hx
+    obtain ⟨l, hl, rfl⟩ := hx
+    rw [Function.comp_apply, toPoly_polyZ_coeffList]
+    exact (hmon l hl).map _
+  unfold checkLift
+  dsimp only
+  simp only [hN, hp, and_self, ↓reduceDIte]
+  simp only [Bool.and_eq_true, List.all_eq_true, beq_iff_eq, decide_eq_true_eq, Bool.or_eq_true,
+    Bool.not_eq_true']
+  refine ⟨⟨⟨⟨⟨⟨hk, trivial⟩, fun x hx => ?_⟩, fun x hx => ?_⟩, ?_⟩, hb⟩, fun S hS => ?_⟩
+  · rw [CPolynomial.leadingCoeff_toPoly]; exact hmonN x hx
+  · obtain ⟨a, b⟩ := x
+    rw [eq_of_mem_zip_self _ a b hx]
+  · apply CPolynomial.toPoly_injective
+    rw [toPoly_list_prod, hlsNP, hprod, toPoly_polyZ]
+  · -- the exhaustion
+    rw [List.mem_sublists] at hS
+    have hSlt : ∀ j ∈ S, j < lsN.length := fun j hj => by
+      rw [hlen]; simpa [hlifts] using List.mem_range.mp (hS.subset hj)
+    set G := (S.map fun j => lsN.getD j 0).prod with hG
+    have hGP : CPolynomial.toPoly G = (S.map fun j => CPolynomial.toPoly (lsN.getD j 0)).prod := by
+      rw [hG, toPoly_list_prod, List.map_map]; rfl
+    have hGm : (CPolynomial.toPoly G).Monic := by
+      rw [hGP]
+      apply monic_list_prod
+      intro x hx
+      obtain ⟨j, hj, rfl⟩ := List.mem_map.mp hx
+      exact hmonN _ (List.getD_eq_getElem _ _ (hSlt j hj) ▸ List.getElem_mem _)
+    have hGd : (CPolynomial.toPoly G).natDegree =
+        (S.map fun j => ((lifts.map (polyZ (p ^ k))).map (·.natDegree)).getD j 0).sum := by
+      rw [hGP, natDegree_list_prod_of_monic _ (by
+        intro x hx
+        obtain ⟨j, hj, rfl⟩ := List.mem_map.mp hx
+        exact hmonN _ (List.getD_eq_getElem _ _ (hSlt j hj) ▸ List.getElem_mem _)), List.map_map]
+      congr 1
+      apply List.map_congr_left
+      intro j hj
+      have hj' := hSlt j hj
+      rw [← hlsN, Function.comp_apply, List.getD_eq_getElem _ _ hj',
+        List.getD_eq_getElem _ _ (by simpa using hj')]
+      simp [CPolynomial.natDegree_toPoly]
+    set d := (S.map fun j => ((lifts.map (polyZ (p ^ k))).map (·.natDegree)).getD j 0).sum
+    by_cases hc : allowed.contains d = true
+    · right
+      have hd := hallowed d (List.contains_iff_mem.mp hc)
+      have hlast := candidate_getLast (p ^ k) lsN S (by
+        rw [CPolynomial.leadingCoeff_toPoly]; exact hGm)
+      obtain ⟨hcm, hcd⟩ := toPolyZ_monic_of_getLast _ hlast
+      have hclen : (candidate (p ^ k) lsN S).length = G.natDegree + 1 := by
+        simp [candidate, hG]
+      rw [hclen, Nat.add_sub_cancel, CPolynomial.natDegree_toPoly, hGd] at hcd
+      by_contra hz
+      have hall : (remMonic fz (candidate (p ^ k) lsN S)).all (· == 0) = true := by
+        rw [List.all_eq_true]
+        intro x hx
+        by_contra hx0
+        exact hz (List.any_eq_true.mpr ⟨x, hx, by simpa using hx0⟩)
+      have hdvd := (remMonic_eq_zero_iff fz _ hlast).mp hall
+      rcases hnodiv _ hcm hdvd with h0 | h0 <;> omega
+    · left
+      rw [Bool.not_eq_true] at hc
+      rw [hc, Bool.false_and]
+
 end W1
 
 end Risch.NumField
