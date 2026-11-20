@@ -322,16 +322,16 @@ theorem integrateP_sound (prod : ExprK K → Option RepCertK) (e : ExprK K) {C :
         | unknown => trivial
       · trivial
 
-/-- **P-S7 (non-vacuity of P-S5's hypotheses).** For every checked certificate there are `C`,
-`L`, `κ`, `S` and `X` satisfying P-S5's hypotheses (so a `ran` answer is a claim about some
-structure). *Plan: `C` an algebraic closure of `K`, `κ` its inclusion; `L` = ADR 0039's model
-`MO C o.n` with `embK`; the structure `towerExpLogK` carried along `embK` (`ofFamilies` on the
-images of `θ` and `ρ`); `hgen` from `embK_gen` and every generator being a visited value (an
-invariant of the walk: each `push` is a `.gen` visit).* -/
+/-- **P-S7 (non-vacuity of P-S5's hypotheses; v2, review L-3: for every `C` and `κ`).** For every
+checked certificate, every algebraically closed `C` of characteristic 0 and every field hom
+`κ : K →+* C`, there are `L`, `S` and `X` satisfying P-S5's hypotheses. So the meaning is non-vacuous
+for each generic reading, a consumer's actual constants included. *Plan: `L` = ADR 0039's model
+`MO C o.n` with `embK` (`exists_realizationK` at `C`, `κ`); the structure `towerExpLogK` carried along
+`embK` (`ofFamilies` on the images of `θ` and `ρ`); `hgen` from `embK_gen` and every generator being
+a visited value (an invariant of the walk: each `push` is a `.gen` visit).* -/
 theorem integrateP_nonvacuous (e : ExprK K) (c : RepCertK) (o : RepOutK K)
-    (h : repOfS e c = .ok o) :
-    ∃ (C L : Type) (_ : Field C) (_ : IsAlgClosed C) (_ : CharZero C) (_ : Field L)
-      (_ : Differential L) (_ : Algebra C L) (κ : K →+* C) (S : ExpLog L) (X : L),
+    (h : repOfS e c = .ok o) (C : Type) [Field C] [IsAlgClosed C] [CharZero C] (κ : K →+* C) :
+    ∃ (L : Type) (_ : Field L) (_ : Differential L) (_ : Algebra C L) (S : ExpLog L) (X : L),
       (∀ c : C, (algebraMap C L c)′ = 0) ∧ (∀ y : L, y′ = 0 → y ∈ (algebraMap C L).range) ∧
       X′ = 1 ∧
       IntermediateField.adjoin C
@@ -339,6 +339,48 @@ theorem integrateP_nonvacuous (e : ExprK K) (c : RepCertK) (o : RepOutK K)
       e.Defined ((algebraMap C L).comp κ) S X := by
   sorry
 
+/-- **P-S8 (v2, review L-1).** `dyn`'s parameters are total with `checkTowerS` (assembled from
+ADR 0039's components: `logStageK_dyn_ok`, `logStageK0_dyn_ok`, `limitedIntegrateXK_LI_ne_fail`,
+`limitedIntegrateXK_LI_sol_ok`, `checkTowerS_ne_failed`). -/
+theorem PD_total : (PD : RunParamsK K).Total checkTowerS :=
+  ⟨fun T u hu f hT hreg => logStageK_dyn_ok (fun n => lvlToConst_lawful n) T u hu f hT hreg,
+    fun f => logStageK0_dyn_ok f,
+    fun T u hu lc hT hreg => limitedIntegrateXK_LI_ne_fail T u hu lc hT hreg,
+    fun T u hu p b c hT hreg h => limitedIntegrateXK_LI_sol_ok T u hu p b c hT hreg h,
+    fun T => checkTowerS_ne_failed T⟩
+
+/-- **P-S8 (v2, review L-1).** The run never answers `unknown` on a log tower (ADR 0039's
+`rischK₀_total_log` with `PD_total`). -/
+theorem integrateP_ne_unknown {n : ℕ} (T : TowerK K n) (hT : T.IsLogTower) (f : LvlK K n) :
+    rischK₀ PD checkTowerS T f ≠ .unknown :=
+  rischK₀_total_log PD checkTowerS PD_total (fun T h => checkTowerS_regular T h) T hT f
+
 end Statements
+
+/-! ## P-S9: the meaning in terms of algebraically independent values (v2, review L-2) -/
+
+section Indep
+
+open scoped Differential
+
+/-- **P-S9 (v2, review L-2).** For algebraically independent `γ`, the reading `cᵢ ↦ γᵢ` exists
+(ADR 0039's S7, `evalQT_exists`), and the answer holds for it in every structure meeting P-S5's
+hypotheses. With P-S5's `κ` (a field hom: its images are algebraically independent), this is the
+meaning sentence "generic parameters"; specialization is its complement, not claimed. -/
+theorem integrateP_sound_indep (k : ℕ) (prod : ExprK (QT k) → Option RepCertK) (e : ExprK (QT k))
+    {C L : Type} [Field C] [IsAlgClosed C] [CharZero C] [Field L] [Differential L] [Algebra C L]
+    (γ : Fin (k + 1) → C) (hγ : AlgebraicIndependent ℚ γ) :
+    ∃ κ : QT k →+* C, (∀ i, κ (cvar k i) = γ i) ∧
+      ∀ (hconst : ∀ c : C, (algebraMap C L c)′ = 0)
+        (hC : ∀ y : L, y′ = 0 → y ∈ (algebraMap C L).range) (S : ExpLog L) (X : L),
+        X′ = 1 →
+        IntermediateField.adjoin C
+          (insert X {y | ∃ s ∈ e.subterms, y = s.eval ((algebraMap C L).comp κ) S X}) = ⊤ →
+        e.Defined ((algebraMap C L).comp κ) S X → (integrateP prod e).Holds κ S X := by
+  obtain ⟨κ, hκ⟩ := evalQT_exists k γ hγ
+  exact ⟨κ, hκ, fun hconst hC S X hX hgen hdef =>
+    integrateP_sound prod e κ hconst hC S X hX hgen hdef⟩
+
+end Indep
 
 end Risch.PF

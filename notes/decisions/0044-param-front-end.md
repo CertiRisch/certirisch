@@ -1,6 +1,8 @@
 # ADR 0044: the parametric front end (expressions with symbolic parameters → `QT k` → `rischK₀`)
 
-**Status:** draft v1 (2026-11-20), for the lead's review brief. Nothing signed off. Reserved in
+**Status:** **signed off (the lead, 2026-11-20) as draft v2**: draft v1 (`bcfe2cce`) after its
+independent review (`notes/reviews/2026-11-20-adr44.md`; no High or Medium findings), with the
+review's Lows folded in (§ "Draft v2"). Reserved in
 `RESERVED.md` (`37951e03`; first reserved as 0043 at `3fde9959`, then moved because branch
 `adr43-gi5b` already uses 0043 without a reservation on `main`).
 
@@ -72,6 +74,11 @@ and the tan pullback over ℚ(c) for the ~9,800 parametric trig entries). Full c
      - 8 lines; proof bodies unchanged.
      - Every signed-off statement it touches becomes more general by an unused hypothesis.
        K9 and K10 lose the binder; K11 and K14 keep it.
+     - **Definitions in the four files also lose the unused instance argument** (v2, review L-4),
+       with unchanged bodies, so each `Prop` and structure is the same: `LocalOK`, `allSub`,
+       `Visited`, `size`, `LocalAt`, `LocalInv`, `StepLawK`, `RepInvK`, `PosInvK` and `towerExpLogK`
+       (K14's witness). None is in ADR 0018's signed-off CK list, which is all in
+       `BuildK/Check.lean`; P-C0 does not touch that file.
      - `lake build` is green, and `Test/M2ISignedOff.lean` (ADR 0018's statement check, verbatim
        statements applied to the library theorems) compiles unchanged.
      - Committed on this branch as a proposal (`ee6d52bc`), not merged.
@@ -88,7 +95,7 @@ and the tan pullback over ℚ(c) for the ~9,800 parametric trig entries). Full c
      representation; not estimated);
    - leave the many-parameter entries to a follow-up.
 
-## The lead's decisions (2026-11-20, on draft v1 `bcfe2cce`; the review is starting)
+## The lead's decisions (2026-11-20, on draft v1 `bcfe2cce`; then signed off as draft v2 after the review)
 
 1. **In place (P-C0): signed off**, recorded as an amendment to ADR 0018: an unused `ConstCoords`
    binder dropped from four statements; strictly stronger; bodies unchanged (ADR 0018,
@@ -97,6 +104,17 @@ and the tan pullback over ℚ(c) for the ~9,800 parametric trig entries). Full c
    specialization", as drafted).
 3. **This ADR's reach is the measured 74 entries.** The flat multivariate field for `ℚ(c…)` is the
    next ADR after this one, before S2b.
+
+## Draft v2 (the review of `bcfe2cce`, 2026-11-20; the lead: "Signed off. Fold in: …")
+
+| finding | resolution |
+|---|---|
+| L-1 never-`unknown` in prose only | **P-S8** added, proved: `PD_total` (`dyn`'s parameters are `Total` with `checkTowerS`) and `integrateP_ne_unknown` (the review's `cex/Probe.lean`); cited in item 5 and in a failure-site row |
+| L-2 the meaning proved only through `κ` | **P-S9** `integrateP_sound_indep` added, proved (the review's `cex/Indep.lean`): for algebraically independent `γ` the reading `cᵢ ↦ γᵢ` exists and the answer holds; § "The meaning" now cites it |
+| L-3 P-S7 asserts one structure | P-S7 restated as `∀ C κ, ∃ L S X` (same plan) |
+| L-4 the text | P-C0's definitions named (decision 1); "changes form" for `∫ dx/(x² + c)` |
+| L-5 one-log reach only | at the build: one two-log entry measured compiled; guarded if it answers, else the one-log limit recorded |
+| L-6 the harness; the forgeries | the reviewer's forgeries G1–G9 (`cex/Forge.lean`) are in Appendix B as permanent rule-9b controls; the mutation table is re-run at the build with `main`'s harness |
 
 ## Context
 
@@ -157,19 +175,24 @@ inputs, forgeries, conservativity at parameter-free inputs).
 | P-S4 | `repOfS_sound` | K11 over `ConstSpan`, for every `σ` with constant values | proved |
 | P-S5 | `integrateP_sound` | **E2E:** for any producer, under ADR 0008's E2E hypotheses and any field hom `κ : K →+* C`, the answer holds | proved |
 | P-S6 | `towerModelS` | K14 over `ConstSpan` | proved |
-| P-S7 | `integrateP_nonvacuous` | for every checked certificate, P-S5's hypotheses are satisfiable | **stated, plan** |
+| P-S7 | `integrateP_nonvacuous` | for every checked certificate, **every** algebraically closed `C` of characteristic 0 and **every** `κ : K →+* C`, there are `L`, `S`, `X` satisfying P-S5's hypotheses (v2, L-3) | **stated, plan** |
+| P-S8 | `PD_total`, `integrateP_ne_unknown` | `dyn`'s parameters are `Total` with `checkTowerS`; `rischK₀ PD checkTowerS` never answers `unknown` on a log tower (v2, L-1) | proved |
+| P-S9 | `integrateP_sound_indep` | for algebraically independent `γ`, a reading `κ` with `cᵢ ↦ γᵢ` exists and the answer holds for it (v2, L-2) | proved |
 
 ## The meaning, and specialization
 
 - **Generic parameters only.** `κ : K →+* C` is a field hom, so it is injective on
-  `ℚ[c₀, …, c_k]`: the images are algebraically independent over `ℚ`. P-S5 therefore covers every
-  assignment of algebraically independent constants (e.g. `π` and `e^π`, if independent), and no
-  other.
+  `ℚ[c₀, …, c_k]`: the images are algebraically independent over `ℚ`. Conversely, **P-S9**
+  (`integrateP_sound_indep`) gives, for every algebraically independent `γ`, the reading
+  `κ` with `cᵢ ↦ γᵢ` (ADR 0039's S7), and the answer holds for it. So the meaning is exactly
+  "every assignment of algebraically independent constants" (e.g. `π` and `e^π`, if independent),
+  and no other.
 - **Specialization (not claimed).** Reading an answer at numeric or dependent values (`c = 1`,
   `c = √2`, `a = b`) is not covered.
   - `integral`: the certificate's denominators or the log arguments may vanish, or the antiderivative
     may change form at special values (`∫ x^c` at `c = −1`; here `∫ dx/(x + c)` is uniform, but
-    `∫ dx/(x² + c)` changes kind at `c = 0`).
+    `∫ dx/(x² + c)` changes form at `c = 0`: logs over `√−c` against `−1/x`; the answer's kind,
+    `integral`, does not).
   - `notElementary`: at special values the integrand can become elementary to integrate
     (`∫ log(x + c)/x` at `c = 0` is `½ log² x`).
   - A specialization statement would need a separate argument (a Zariski-open set of good values,
@@ -330,8 +353,8 @@ Every definition and statement is in Appendix A; P-S7 is stated, with its plan.
 - a log tower: `rischK₀`, then `integral` and `notElementary` (tested).
 
 `invalidTower` cannot occur after `repOfS` (it checked regularity with the same `checkTowerS`).
-`unknown` is not produced by `rischK₀` on log towers with `dyn` (ADR 0039: total on log towers),
-and the meaning gives it `True`. End-to-end path tests: `x·log(cx)` and `1/log(cx)` flow
+`unknown` is not produced on log towers: **P-S8** (`PD_total`, `integrateP_ne_unknown`; v2, review
+L-1). End-to-end path tests: `x·log(cx)` and `1/log(cx)` flow
 through every stage (producer, checker, `rischK₀`), as do the reach entries.
 
 ### 6. Stand-ins
@@ -349,6 +372,7 @@ None.
 | the realization built from the representation is not a realization (`gen`) | `adjoin_range_of_isRepS`, `integrateP_sound` |
 | an answer at generic parameters is read at special values | `integrateP_sound` (its κ is a field hom: generic only; specialization is a non-claim) |
 | a forged certificate makes the run answer | `integrateP_sound` (any producer) |
+| the run answers `unknown` on a checked log tower (v2, review L-1) | `integrateP_ne_unknown`, `PD_total` |
 | no structure satisfies the hypotheses (item 10) | `integrateP_nonvacuous` (stated; plan), `towerModelS` (proved: the tower model makes the integrand defined with the computed value) |
 
 `check_failure_sites.py` output: see "Commands run".
@@ -395,7 +419,7 @@ through the producer.
 ### 10. Non-vacuity
 
 P-S5's hypotheses quantify over structures. P-S7 (`integrateP_nonvacuous`, stated with its plan)
-says they are satisfiable for every checked certificate, and P-S6 (`towerModelS`, proved) is its
+says they are satisfiable for every checked certificate, every `C` and every `κ` (v2, L-3), and P-S6 (`towerModelS`, proved) is its
 core: the tower model makes `e` defined with the computed value. Failure-site row "no structure
 satisfies the hypotheses".
 
@@ -414,6 +438,7 @@ nonetheless, on four parameter-free inputs embedded in `QT 0` the verdict equals
 | F3 | the honest certificate plus one repeated visit |
 | F5 | an honest-shaped certificate (every node visited, generators for the logs) whose only defect is the dependent second log |
 | F4 (the empty certificate) | **vacuous by item 12's definition**; kept as a degenerate-witness row only |
+| G1–G9 (the review's, v2) | each near an honest certificate: `log c` as a generator (G1), a wrong rewrite (G2), `N = 2` (G5), `1/0` and `log 0` as plain or generator (G6, G7), an out-of-range position (G8), the visits reversed (G9); G3 and G4 are honest certificates of the same shapes, accepted |
 
 ### 13. Implementations of a level's questions
 
@@ -433,8 +458,9 @@ All in `~/scratch/wt-adr44` (branch `adr44-param-front`: `main` at `37951e03` pl
 - **The draft:** `lake env lean ~/scratch/adr44/Draft.lean`: one warning (`integrateP_nonvacuous`
   uses `sorry`), no error.
 - **Draft and tests together** (`cat Draft.lean Tests.lean`): no error, every `#guard` passes;
-  141 s interpreted.
-- **Failure-site check:** `python3 scripts/check_failure_sites.py notes/decisions/0044-param-front-end.md --section "7. Failure-site table" --draft ~/scratch/adr44/Draft.lean --root ~/scratch/wt-adr44`:
+  141 s interpreted (v1); v2 (P-S7 restated, P-S8, P-S9, G1–G9): no error, every `#guard` passes,
+  189 s.
+- **Failure-site check (v2):** `python3 scripts/check_failure_sites.py notes/decisions/0044-param-front-end.md --section "7. Failure-site table" --draft ~/scratch/adr44/Draft.lean --root ~/scratch/wt-adr44`:
 
 ```
 ok   row the checker accepts a certificate whose tower is not regular over `QT k`: repOfS_ok, regularS_iff
@@ -444,8 +470,9 @@ ok   row `rischK₀` runs on an exp tower, where S10a does not apply: logTowerB_
 ok   row the realization built from the representation is not a realization (`gen`): adjoin_range_of_isRepS, integrateP_sound
 ok   row an answer at generic parameters is read at special values: integrateP_sound
 ok   row a forged certificate makes the run answer: integrateP_sound
+ok   row the run answers `unknown` on a checked log tower (v2, review L-1): integrateP_ne_unknown, PD_total
 ok   row no structure satisfies the hypotheses (item 10): integrateP_nonvacuous, towerModelS
-failure-site check passed (8 rows, draft /home/claude/scratch/adr44/Draft.lean)
+failure-site check passed (9 rows, draft /home/claude/scratch/adr44/Draft.lean)
 exit 0
 ```
 
@@ -454,7 +481,7 @@ exit 0
   over all 484, then `run_reach.py 600 6` on 23 sampled timeouts (§ Reach).
 - **Stage profile:** the scratch `paramprof` mode, proclimit 900 s.
 
-## Appendix A: the Lean draft (`~/scratch/adr44/Draft.lean`, verbatim)
+## Appendix A: the Lean draft v2 (`~/scratch/adr44/Draft.lean`, verbatim)
 
 ```lean
 import Risch
@@ -781,16 +808,16 @@ theorem integrateP_sound (prod : ExprK K → Option RepCertK) (e : ExprK K) {C :
         | unknown => trivial
       · trivial
 
-/-- **P-S7 (non-vacuity of P-S5's hypotheses).** For every checked certificate there are `C`,
-`L`, `κ`, `S` and `X` satisfying P-S5's hypotheses (so a `ran` answer is a claim about some
-structure). *Plan: `C` an algebraic closure of `K`, `κ` its inclusion; `L` = ADR 0039's model
-`MO C o.n` with `embK`; the structure `towerExpLogK` carried along `embK` (`ofFamilies` on the
-images of `θ` and `ρ`); `hgen` from `embK_gen` and every generator being a visited value (an
-invariant of the walk: each `push` is a `.gen` visit).* -/
+/-- **P-S7 (non-vacuity of P-S5's hypotheses; v2, review L-3: for every `C` and `κ`).** For every
+checked certificate, every algebraically closed `C` of characteristic 0 and every field hom
+`κ : K →+* C`, there are `L`, `S` and `X` satisfying P-S5's hypotheses. So the meaning is non-vacuous
+for each generic reading, a consumer's actual constants included. *Plan: `L` = ADR 0039's model
+`MO C o.n` with `embK` (`exists_realizationK` at `C`, `κ`); the structure `towerExpLogK` carried along
+`embK` (`ofFamilies` on the images of `θ` and `ρ`); `hgen` from `embK_gen` and every generator being
+a visited value (an invariant of the walk: each `push` is a `.gen` visit).* -/
 theorem integrateP_nonvacuous (e : ExprK K) (c : RepCertK) (o : RepOutK K)
-    (h : repOfS e c = .ok o) :
-    ∃ (C L : Type) (_ : Field C) (_ : IsAlgClosed C) (_ : CharZero C) (_ : Field L)
-      (_ : Differential L) (_ : Algebra C L) (κ : K →+* C) (S : ExpLog L) (X : L),
+    (h : repOfS e c = .ok o) (C : Type) [Field C] [IsAlgClosed C] [CharZero C] (κ : K →+* C) :
+    ∃ (L : Type) (_ : Field L) (_ : Differential L) (_ : Algebra C L) (S : ExpLog L) (X : L),
       (∀ c : C, (algebraMap C L c)′ = 0) ∧ (∀ y : L, y′ = 0 → y ∈ (algebraMap C L).range) ∧
       X′ = 1 ∧
       IntermediateField.adjoin C
@@ -798,12 +825,54 @@ theorem integrateP_nonvacuous (e : ExprK K) (c : RepCertK) (o : RepOutK K)
       e.Defined ((algebraMap C L).comp κ) S X := by
   sorry
 
+/-- **P-S8 (v2, review L-1).** `dyn`'s parameters are total with `checkTowerS` (assembled from
+ADR 0039's components: `logStageK_dyn_ok`, `logStageK0_dyn_ok`, `limitedIntegrateXK_LI_ne_fail`,
+`limitedIntegrateXK_LI_sol_ok`, `checkTowerS_ne_failed`). -/
+theorem PD_total : (PD : RunParamsK K).Total checkTowerS :=
+  ⟨fun T u hu f hT hreg => logStageK_dyn_ok (fun n => lvlToConst_lawful n) T u hu f hT hreg,
+    fun f => logStageK0_dyn_ok f,
+    fun T u hu lc hT hreg => limitedIntegrateXK_LI_ne_fail T u hu lc hT hreg,
+    fun T u hu p b c hT hreg h => limitedIntegrateXK_LI_sol_ok T u hu p b c hT hreg h,
+    fun T => checkTowerS_ne_failed T⟩
+
+/-- **P-S8 (v2, review L-1).** The run never answers `unknown` on a log tower (ADR 0039's
+`rischK₀_total_log` with `PD_total`). -/
+theorem integrateP_ne_unknown {n : ℕ} (T : TowerK K n) (hT : T.IsLogTower) (f : LvlK K n) :
+    rischK₀ PD checkTowerS T f ≠ .unknown :=
+  rischK₀_total_log PD checkTowerS PD_total (fun T h => checkTowerS_regular T h) T hT f
+
 end Statements
+
+/-! ## P-S9: the meaning in terms of algebraically independent values (v2, review L-2) -/
+
+section Indep
+
+open scoped Differential
+
+/-- **P-S9 (v2, review L-2).** For algebraically independent `γ`, the reading `cᵢ ↦ γᵢ` exists
+(ADR 0039's S7, `evalQT_exists`), and the answer holds for it in every structure meeting P-S5's
+hypotheses. With P-S5's `κ` (a field hom: its images are algebraically independent), this is the
+meaning sentence "generic parameters"; specialization is its complement, not claimed. -/
+theorem integrateP_sound_indep (k : ℕ) (prod : ExprK (QT k) → Option RepCertK) (e : ExprK (QT k))
+    {C L : Type} [Field C] [IsAlgClosed C] [CharZero C] [Field L] [Differential L] [Algebra C L]
+    (γ : Fin (k + 1) → C) (hγ : AlgebraicIndependent ℚ γ) :
+    ∃ κ : QT k →+* C, (∀ i, κ (cvar k i) = γ i) ∧
+      ∀ (hconst : ∀ c : C, (algebraMap C L c)′ = 0)
+        (hC : ∀ y : L, y′ = 0 → y ∈ (algebraMap C L).range) (S : ExpLog L) (X : L),
+        X′ = 1 →
+        IntermediateField.adjoin C
+          (insert X {y | ∃ s ∈ e.subterms, y = s.eval ((algebraMap C L).comp κ) S X}) = ⊤ →
+        e.Defined ((algebraMap C L).comp κ) S X → (integrateP prod e).Holds κ S X := by
+  obtain ⟨κ, hκ⟩ := evalQT_exists k γ hγ
+  exact ⟨κ, hκ, fun hconst hC S X hX hgen hdef =>
+    integrateP_sound prod e κ hconst hC S X hX hgen hdef⟩
+
+end Indep
 
 end Risch.PF
 ```
 
-## Appendix B: the tests (`~/scratch/adr44/Tests.lean`, verbatim; appended to the draft)
+## Appendix B: the tests v2 (`~/scratch/adr44/Tests.lean`, verbatim; appended to the draft)
 
 ```lean
 /-! ## Appendix B: the tests (appended to the draft; `QT 0`, and `QT 1` at the base, for cost) -/
@@ -897,6 +966,50 @@ def c5 : RepCertK := ⟨(List.range e5.subterms.length).map fun p =>
 -- the run with a forging producer refuses, never answers
 #guard (kind (integrateP (fun _ => some c5) e5)).startsWith "refused"
 #guard (kind (integrateP (fun _ => some ⟨c1.visit.dropLast⟩) e1)).startsWith "refused"
+
+/-! ### The review's forgeries G1–G9 (v2, review item 2 and L-6: permanent rule-9b controls; each
+near an honest certificate; G3 and G4 are the honest controls for G2's and G5's shapes) -/
+
+/-- a certificate: every position plain, except the given annotations -/
+def cert (e : E0) (f : E0 → Option Ann) : RepCertK :=
+  ⟨(List.range e.subterms.length).map fun p =>
+    match e.subterms[p]? with
+    | some s => (p, (f s).getD Ann.plain)
+    | none => (p, Ann.plain)⟩
+
+-- G1: `log c` forged as a generator (a new constant: `D(log c) = 0`): irregular, rejected
+def g1 : E0 := .mul (.log c) X
+#guard !okB (repOfS g1 (cert g1 fun s => match s with | .log _ => some .gen | _ => none))
+#guard (kind (integrateP (fun _ => some (cert g1 fun s => match s with
+    | .log _ => some .gen | _ => none)) g1)).startsWith "refused"
+-- G2: `log (c x)` forged as the rewrite `log x` (k = [1] after `log x`): identity fails
+def g2 : E0 := .add (.log X) (.log (.mul c X))
+#guard !okB (repOfS g2 (cert g2 fun s => match s with
+    | .log .x => some .gen | .log _ => some (.rw 1 [1]) | _ => none))
+-- G3 (honest control for G2's shape): `log (x²)` as the rewrite `2 log x`: accepted
+def g3 : E0 := .add (.log X) (.log (.zpow X 2))
+#guard okB (repOfS g3 (cert g3 fun s => match s with
+    | .log .x => some .gen | .log _ => some (.rw 1 [2]) | _ => none))
+#guard kind (integrateP (fun _ => some (cert g3 fun s => match s with
+    | .log .x => some .gen | .log _ => some (.rw 1 [2]) | _ => none)) g3) == "integral"
+-- G4: `log (c² x²)` as `2 log (c x)`: accepted (Lg_mul), the run answers
+def g4 : E0 := .mul (.log (.mul c X)) (.log (.zpow (.mul c X) 2))
+#guard okB (repOfS g4 (cert g4 fun s => match s with
+    | .log (.mul _ _) => some .gen | .log _ => some (.rw 1 [2]) | _ => none))
+-- G5: a rewrite with N = 2 (`log x = ½ log x²`-style): rejected by the checker (N ≠ 1)
+#guard !okB (repOfS g3 (cert g3 fun s => match s with
+    | .log .x => some .gen | .log _ => some (.rw 2 [4]) | _ => none))
+-- G6: `1/(c − c)` forged as plain: the checker rejects (inverse of 0)
+def g6 : E0 := .inv (.add c (.neg c))
+#guard !okB (repOfS g6 (cert g6 fun _ => none))
+-- G7: `log(c − c + x)·…` fine; `log (c − c)` forged as a generator: rejected (log 0)
+def g7 : E0 := .log (.add c (.neg c))
+#guard !okB (repOfS g7 (cert g7 fun s => match s with | .log _ => some .gen | _ => none))
+-- G8: an out-of-range position appended: rejected
+#guard !okB (repOfS e1 ⟨c1.visit ++ [(99, Ann.plain)]⟩)
+-- G9: visits permuted (parent before child): rejected
+#guard !okB (repOfS e1 ⟨c1.visit.reverse⟩)
+
 
 /-! ### Conservativity at parameter-free inputs (checklist item 11): the same verdict as
 `integrateExpr` (ADR 0008) on the corresponding `Expr` -/

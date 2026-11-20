@@ -91,6 +91,50 @@ def c5 : RepCertK := ⟨(List.range e5.subterms.length).map fun p =>
 #guard (kind (integrateP (fun _ => some c5) e5)).startsWith "refused"
 #guard (kind (integrateP (fun _ => some ⟨c1.visit.dropLast⟩) e1)).startsWith "refused"
 
+/-! ### The review's forgeries G1–G9 (v2, review item 2 and L-6: permanent rule-9b controls; each
+near an honest certificate; G3 and G4 are the honest controls for G2's and G5's shapes) -/
+
+/-- a certificate: every position plain, except the given annotations -/
+def cert (e : E0) (f : E0 → Option Ann) : RepCertK :=
+  ⟨(List.range e.subterms.length).map fun p =>
+    match e.subterms[p]? with
+    | some s => (p, (f s).getD Ann.plain)
+    | none => (p, Ann.plain)⟩
+
+-- G1: `log c` forged as a generator (a new constant: `D(log c) = 0`): irregular, rejected
+def g1 : E0 := .mul (.log c) X
+#guard !okB (repOfS g1 (cert g1 fun s => match s with | .log _ => some .gen | _ => none))
+#guard (kind (integrateP (fun _ => some (cert g1 fun s => match s with
+    | .log _ => some .gen | _ => none)) g1)).startsWith "refused"
+-- G2: `log (c x)` forged as the rewrite `log x` (k = [1] after `log x`): identity fails
+def g2 : E0 := .add (.log X) (.log (.mul c X))
+#guard !okB (repOfS g2 (cert g2 fun s => match s with
+    | .log .x => some .gen | .log _ => some (.rw 1 [1]) | _ => none))
+-- G3 (honest control for G2's shape): `log (x²)` as the rewrite `2 log x`: accepted
+def g3 : E0 := .add (.log X) (.log (.zpow X 2))
+#guard okB (repOfS g3 (cert g3 fun s => match s with
+    | .log .x => some .gen | .log _ => some (.rw 1 [2]) | _ => none))
+#guard kind (integrateP (fun _ => some (cert g3 fun s => match s with
+    | .log .x => some .gen | .log _ => some (.rw 1 [2]) | _ => none)) g3) == "integral"
+-- G4: `log (c² x²)` as `2 log (c x)`: accepted (Lg_mul), the run answers
+def g4 : E0 := .mul (.log (.mul c X)) (.log (.zpow (.mul c X) 2))
+#guard okB (repOfS g4 (cert g4 fun s => match s with
+    | .log (.mul _ _) => some .gen | .log _ => some (.rw 1 [2]) | _ => none))
+-- G5: a rewrite with N = 2 (`log x = ½ log x²`-style): rejected by the checker (N ≠ 1)
+#guard !okB (repOfS g3 (cert g3 fun s => match s with
+    | .log .x => some .gen | .log _ => some (.rw 2 [4]) | _ => none))
+-- G6: `1/(c − c)` forged as plain: the checker rejects (inverse of 0)
+def g6 : E0 := .inv (.add c (.neg c))
+#guard !okB (repOfS g6 (cert g6 fun _ => none))
+-- G7: `log(c − c + x)·…` fine; `log (c − c)` forged as a generator: rejected (log 0)
+def g7 : E0 := .log (.add c (.neg c))
+#guard !okB (repOfS g7 (cert g7 fun s => match s with | .log _ => some .gen | _ => none))
+-- G8: an out-of-range position appended: rejected
+#guard !okB (repOfS e1 ⟨c1.visit ++ [(99, Ann.plain)]⟩)
+-- G9: visits permuted (parent before child): rejected
+#guard !okB (repOfS e1 ⟨c1.visit.reverse⟩)
+
+
 /-! ### Conservativity at parameter-free inputs (checklist item 11): the same verdict as
 `integrateExpr` (ADR 0008) on the corresponding `Expr` -/
 
