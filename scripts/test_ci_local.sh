@@ -308,6 +308,51 @@ rc_forgery() {  # NAME SED-SCRIPT [EDITS]
 rc_forgery routecheck-row-missing 's/^    if decision == "run":$/    if False:/; s/^    elif decision == "skip":$/    elif False:/; s/^        raise SystemExit(f"run_steps: CI_LOCAL_ROUTECHECK_DECISION/        pass  # (/'
 rc_forgery routecheck-row-contrary 's/^    if decision == "run":$/    if False:/; s/^    elif decision == "skip":$/    elif True:/' "add:Risch/Route/ZSelfTest.lean"
 
+# --- the mutation harness self-test's scope (lead, 2026-11-19): full when the commit changes
+# scripts/mutate_common.py, scripts/test_mutate_common.py or scripts/proclimit.py (or with
+# CI_LOCAL_MUTATE_SELFTEST=always), fast otherwise; the step's log must agree. The step is a stub
+# that behaves like the real one: the scope from RISCH_MUTATE_SELFTEST_SCOPE (default full, as
+# ci.yml's step), a t1 line only when full. (The real script's own check that full runs every slow
+# case and fast none is in scripts/test_mutate_common.py.)
+msstep() {  # BODY: the step's script (bash), as a ci.yml block scalar
+  workflow "      - name: Mutation harness self-test (scripts/mutate_common.py)
+        run: |
+$(printf '%s\n' "$1" | sed 's/^/          /')"
+}
+MS_HONEST='s="${RISCH_MUTATE_SELFTEST_SCOPE:-full}"
+if [ "$s" = full ]; then echo "test_mutate_common: scope full; ${RISCH_MUTATE_SELFTEST_WHY:-}"; echo "ok   t1: stub"
+else echo "test_mutate_common: scope fast (skips s3 t1); ${RISCH_MUTATE_SELFTEST_WHY:-}"; fi
+echo "0 failures"'
+msstep "$MS_HONEST"
+printf -- '# stub\n' >"$T/added.lean"
+MS_PATHS='scripts/mutate_common.py scripts/test_mutate_common.py scripts/proclimit.py'
+expect mutate-scope-fast 0 "^- mutation harness self-test: scope fast \(no harness change; paths checked against first parent [0-9a-f]+: $MS_PATHS\); step log: 'test_mutate_common: scope fast .*', 0 t1 line\(s\) passing$"
+EDITS="add:notes/ZSelfTest.md" \
+  expect mutate-scope-docs-fast 0 '^- mutation harness self-test: scope fast \(no harness change'
+EDITS="add:scripts/mutate_common.py" \
+  expect mutate-scope-harness-full 0 "^- mutation harness self-test: scope full \(changed since first parent [0-9a-f]+: 1 file\(s\) of $MS_PATHS, e.g. scripts/mutate_common.py\); step log: 'test_mutate_common: scope full; .*', 1 t1 line\(s\) passing$"
+EDITS="add:scripts/test_mutate_common.py" \
+  expect mutate-scope-selftest-full 0 '^- mutation harness self-test: scope full \(changed since first parent .* e\.g\. scripts/test_mutate_common\.py\)'
+EDITS="add:scripts/proclimit.py" \
+  expect mutate-scope-proclimit-full 0 '^- mutation harness self-test: scope full \(changed since first parent .* e\.g\. scripts/proclimit\.py\)'
+expect mutate-scope-always 0 '^- mutation harness self-test: scope full \(CI_LOCAL_MUTATE_SELFTEST=always \(release tag\)\); .* 1 t1 line\(s\) passing$' CI_LOCAL_MUTATE_SELFTEST=always
+expect mutate-scope-bad-mode 2 '' CI_LOCAL_MUTATE_SELFTEST=sometimes
+# negative controls: a step whose log disagrees with the decision is an ERROR, not passed
+MS_ERR='^## Run .*: ERROR \(the mutation harness self-test did not run the decided scope'
+msstep 'echo "test_mutate_common: scope fast (skips s3 t1)"; echo "0 failures"'
+EDITS="add:scripts/mutate_common.py" expect mutate-scope-ignored-forgery 2 "$MS_ERR 'full'\)"
+msstep 'echo "test_mutate_common: scope full"; echo "0 failures"'
+EDITS="add:scripts/mutate_common.py" expect mutate-scope-full-without-t1 2 "$MS_ERR 'full'\)"
+msstep 'echo "test_mutate_common: scope fast (skips s3 t1)"; echo "ok   t1: stub"; echo "0 failures"'
+expect mutate-scope-fast-with-t1 2 "$MS_ERR 'fast'\)"
+msstep 'echo "0 failures"'
+expect mutate-scope-no-line 2 "$MS_ERR 'fast'\)"
+msstep 'echo "test_mutate_common: scope fastest"; echo "0 failures"'
+expect mutate-scope-other-word 2 "$MS_ERR 'fast'\)"
+# control: the step failing is FAILED (not an ERROR about the scope)
+msstep 'echo "test_mutate_common: scope fast (skips s3 t1)"; echo "1 failures"; exit 1'
+expect mutate-scope-step-fails 1 '^## Run .*: FAILED$'
+
 # --- the host phase (lead, 2026-11-11): self-tests that need git history, before the container
 workflow '      - name: one
         run: echo one'
