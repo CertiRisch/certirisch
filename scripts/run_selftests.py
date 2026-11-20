@@ -12,17 +12,90 @@ Every script's full output is printed afterwards, in the order given, each under
 step log keeps each test's output whole rather than interleaved. Under local CI ($CI_LOCAL_OUT
 set) each output is also kept as $CI_LOCAL_OUT/selftests/<script>.log, and a table
 $CI_LOCAL_OUT/selftests.tsv (script, status, exit code, seconds, last output line, log) is written,
-which scripts/ci_local.sh copies into the record. Statuses: passed, FAILED, timeout, not run.
+which scripts/ci_local.sh copies into the record. Statuses: passed, FAILED, timeout, not run, and
+`skipped (no relevant change; ...)`.
+
+The statement checks' path rule (lead, 2026-11-20): a statement script (`test_*_statements.py`) runs
+only when one of its inputs changed against the commit's first parent. Its inputs (`inputs_of`):
+the script, the scripts/ modules it imports (transitively), every `Test/*.lean` it names, those
+files' Lean import closure (from source), INPUT_FILES (the toolchain, the lake files, this runner).
+The decision needs the changed files, which only the host knows (the container's clone is depth 1):
+scripts/ci_local.sh sets RISCH_STATEMENTS_SCOPE=auto and RISCH_CHANGED_FILES (a file, one path per
+line). Any other setting (unset on GitHub; `always`, CI_LOCAL_STATEMENTS=always, for release tags)
+runs every script. A statement script naming no Lean file runs. Other scripts always run. The
+decisions (script, run|skip, reason) go to $CI_LOCAL_OUT/selftests_decisions.tsv; ci_local.sh
+makes the record an ERROR when a script decided to run has no passing row.
 """
 
 import argparse
 import os
+import re
 import signal
 import subprocess
 import sys
 import threading
 import time
 from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+STATEMENT_SCRIPT = re.compile(r"(^|/)test_\w+_statements\.py$")
+INPUT_FILES = ("lean-toolchain", "lakefile.toml", "lakefile.lean", "lake-manifest.json",
+               "scripts/run_selftests.py")
+
+
+def lean_closure(root, files):
+    """Repository paths of `files` (Lean) and everything they import from this repository."""
+    seen, stack = set(), list(files)
+    while stack:
+        f = stack.pop()
+        if f in seen or not (root / f).is_file():
+            continue
+        seen.add(f)
+        for m in re.findall(r"^import\s+(\S+)", (root / f).read_text(errors="replace"), re.M):
+            p = m.replace(".", "/") + ".lean"
+            if (root / p).is_file():
+                stack.append(p)
+    return seen
+
+
+def inputs_of(root, script):
+    """(the repository paths a statement script's result depends on, its Lean files): see the
+    module docstring."""
+    paths, leans, stack = set(), set(), [str(Path(script))]
+    while stack:
+        s = stack.pop()
+        if s in paths or not (root / s).is_file():
+            continue
+        paths.add(s)
+        src = (root / s).read_text(errors="replace")
+        leans |= set(re.findall(r"\bTest/[\w/]+\.lean\b", src))
+        leans |= {"Test/" + m for m in re.findall(r'"Test"\s*/\s*"([\w/]+\.lean)"', src)}
+        for m in re.findall(r"^\s*(?:import|from)\s+(\w+)", src, re.M):
+            if (root / "scripts" / f"{m}.py").is_file():
+                stack.append(f"scripts/{m}.py")
+    leans = {f for f in leans if (root / f).is_file()}
+    return paths | lean_closure(root, leans) | {f for f in INPUT_FILES if (root / f).is_file()}, leans
+
+
+def decide(root, scripts, scope, changed):
+    """{script: (run?, reason)}: the statement checks' path rule (module docstring). Scripts are
+    repository-relative paths, as ci.yml's step names them."""
+    out = {}
+    for s in scripts:
+        if not STATEMENT_SCRIPT.search(s):
+            out[s] = (True, "not a statement script: always runs")
+        elif scope != "auto" or changed is None:
+            out[s] = (True, f"RISCH_STATEMENTS_SCOPE={scope or '(unset)'}: every script runs")
+        else:
+            inp, leans = inputs_of(root, s)
+            hit = sorted(inp & changed)
+            if not leans:
+                out[s] = (True, "names no Test/*.lean file: runs")
+            elif hit:
+                out[s] = (True, f"{len(hit)} of its {len(inp)} inputs changed, e.g. {hit[0]}")
+            else:
+                out[s] = (False, f"none of its {len(inp)} inputs changed; Lean files {', '.join(sorted(leans))}")
+    return out
 
 
 def main():
@@ -38,10 +111,26 @@ def main():
     out_dir = Path(os.environ["CI_LOCAL_OUT"]) / "selftests" if os.environ.get("CI_LOCAL_OUT") else None
     if out_dir:
         out_dir.mkdir(parents=True, exist_ok=True)
+    scope = os.environ.get("RISCH_STATEMENTS_SCOPE", "")
+    cf = os.environ.get("RISCH_CHANGED_FILES")
+    changed = set(Path(cf).read_text().split()) if scope == "auto" and cf and Path(cf).is_file() else None
+    if scope == "auto" and changed is None:
+        print(f"run_selftests: RISCH_STATEMENTS_SCOPE=auto without a readable RISCH_CHANGED_FILES "
+              f"({cf!r}): every script runs", flush=True)
+    dec = decide(ROOT, a.scripts, scope, changed)
+    if out_dir:
+        (out_dir.parent / "selftests_decisions.tsv").write_text(
+            "script\tdecision\treason\n" + "".join(
+                f"{Path(s).name}\t{'run' if r else 'skip'}\t{why}\n" for s, (r, why) in dec.items()))
+    for s, (r, why) in dec.items():
+        print(f"run_selftests: {s}: {'runs' if r else 'skipped'} ({why})", flush=True)
     res = {s: ("not run", "", 0.0, "") for s in a.scripts}
+    for s, (r, why) in dec.items():
+        if not r:
+            res[s] = (f"skipped (no relevant change; {why})", "", 0.0, "")
     lock = threading.Lock()
     failed = threading.Event()
-    pending = list(a.scripts)
+    pending = [s for s in a.scripts if dec[s][0]]
 
     def worker():
         while True:
@@ -92,8 +181,10 @@ def main():
     if out_dir:
         (out_dir.parent / "selftests.tsv").write_text(
             "script\tstatus\trc\tsecs\tlast line\tlog\n" + "".join(rows))
-    bad = [s for s in a.scripts if res[s][0] != "passed"]
-    print(f"\nrun_selftests: {len(a.scripts) - len(bad)} of {len(a.scripts)} passed"
+    ran = [s for s in a.scripts if dec[s][0]]
+    bad = [s for s in ran if res[s][0] != "passed"]
+    print(f"\nrun_selftests: {len(ran) - len(bad)} of {len(ran)} run passed; "
+          f"{len(a.scripts) - len(ran)} skipped (no relevant change)"
           + (f"; not passed: {', '.join(bad)}" if bad else ""), flush=True)
     sys.exit(1 if bad else 0)
 
