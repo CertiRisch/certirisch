@@ -68,8 +68,11 @@ what a cited `unknown` would mean, now hold vacuously for `risch`.
   on a `rootOverLog` or `expPair` report, computes the radical problem from the expression itself
   (`toXY`) and hands it to the radicals entry points (G0, G0.Sub, Hyp). Untrusted producers add
   only a parametrization, a stored tower and a certificate, which the entry points check. A
-  routed `integral` states its antiderivative in every model of ADR 0008's hypotheses
-  (`routeExpr_integral`). Any refusal, and a routed `invalidTower`, gives ADR 0008's report back.
+  routed `integral` states its certificate's identity in every model of ADR 0008's hypotheses
+  (`routeExpr_sound`, through `Routed.Holds`), and so has an elementary integral there
+  (`routeExpr_integral`). For Hyp the identity covers the odd part `B·y` only: the even part
+  `A ∈ ℚ(x)` is left as an integrand (ADR 0011 amendment A, under review, adds `∫A`). Any refusal,
+  and a routed `invalidTower`, gives ADR 0008's report back.
 - **More radicals from expressions** (ADR 0017): `Risch.Route.routeExpr2` runs ADR
   0014's router and, only where it gives the report back, the newer entry points (HypB's log
   parts on `y² = P`; G0K's conics over `ℚ(√d)`; then several square roots and HypK). Every answer
