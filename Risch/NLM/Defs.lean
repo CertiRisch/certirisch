@@ -364,18 +364,57 @@ section Meaning
 
 variable {L : Type u} [Field L] [Differential L]
 
-/-- **X9. The meaning of an answer** in `S` at `X`.
+/-- **D-G1** (ADR 0011 amendment B). The complete certificate of a G0X `integral` answer: the
+chain's `v` and `c₀`, and the rational remainder `w` **with its antiderivative certificate**
+(`baseInt w`, v1's `risch` on `ℚ(x)`), so the antiderivative is `v + c₀·log t + ∫w`. -/
+structure G0XFull where
+  v : Lvl 1
+  c₀ : ℚ
+  w : Lvl 0
+  base : TowerIntegralCert Tower.base w
+
+/-- **D-G1** (amendment B). The value through `ρ` of a complete certificate's antiderivative,
+differentiated: `(ρ v)′ + c₀·(ρ t)′/(ρ t) + (∫w)′`, the last read by `certVal C` along
+`ρ ∘ up`. -/
+noncomputable def G0XFull.val (C : Type u) [Field C] [CharZero C] [Algebra C L]
+    (ρ : Lvl 1 →+* L) (f : G0XFull) : L :=
+  (ρ f.v)′ + (f.c₀ : L) * Differential.logDeriv (ρ (Lvl.t 0)) +
+    Risch.G0.certVal C (ρ.comp Lvl.up) f.base
+
+/-- **D-G1** (amendment B). A G0X answer's complete certificate (`integral` only). -/
+def G0XResult.fullCert {e : Expr} : G0XResult e → Option G0XFull
+  | .integral _ _ v c₀ w => some ⟨v, c₀, w, Risch.Hyp.EvenPart.baseInt w⟩
+  | _ => none
+
+/-- **X9. The meaning of an answer** in `S` at `X` (ADR 0028, v2; **amended by ADR 0011
+amendment B, D-G2: the rational remainder `w` is integrated by `baseInt`, no longer left as an
+integrand; signature change: the constants `C` with `[CharZero C]`, required by `certVal`**).
 * `integral`: an elementary integral in `L` (constants contained, as v1's `integral`), **and**
-  the certificate's identity in `L` through a realization `ρ` of the model `ℚ(x)(t)` that sends
-  `x ↦ X`, respects `Dη`, sends `t` to an inverse `n`-th root of the radicand's value, **and
-  reads the problem as `e` (`e = ρ F`, the source equation; v2, review H-1)**. Without the
-  source equation the root condition pins `ρ(t)` only up to an `n`-th root of unity, and for
-  `n = 2` the meaning held for the certificate read on the other branch (the review's F1). With
-  it the meaning reads the certificate exactly (X-S9) and in every realization (X-S10), the
-  `∃ R ∧ ∀ R` pattern of ADRs 0014/0017.
+  the complete certificate's identity in `L` through a realization `ρ` of the model `ℚ(x)(t)`
+  that sends `x ↦ X`, respects `Dη`, sends `t` to an inverse `n`-th root of the radicand's
+  value, **and reads the problem as `e` (`e = ρ F`, the source equation; v2, review H-1)**.
+  Without the source equation the root condition pins `ρ(t)` only up to an `n`-th root of
+  unity, and for `n = 2` the meaning held for the certificate read on the other branch (the
+  review's F1). With it the meaning reads the certificate exactly (X-S9) and in every
+  realization (X-S10), the `∃ R ∧ ∀ R` pattern of ADRs 0014/0017.
 * `notElementary`: no elementary integral over `L`, even with new constants.
 * `refused`: nothing. -/
-def G0XResult.Holds {e : Expr} (S : ExpLog L) (X : L) : G0XResult e → Prop
+def G0XResult.Holds {e : Expr} (C : Type u) [Field C] [CharZero C] [Algebra C L]
+    (S : ExpLog L) (X : L) : G0XResult e → Prop
+  | .integral P _ v c₀ w =>
+      HasElementaryIntegral L (e.eval S X) ∧
+      ∃ ρ : Lvl 1 →+* L, ρ (Lvl.x 1) = X ∧
+        (∀ g, ρ (Dη (alphaOf P) (betaOf P) P.n g) = (ρ g)′) ∧
+        (ρ (Lvl.t 0))⁻¹ ^ P.n = P.rad.eval S X ∧
+        e.eval S X = ρ P.F ∧
+        e.eval S X = G0XFull.val C ρ ⟨v, c₀, w, Risch.Hyp.EvenPart.baseInt w⟩
+  | .notElementary .. => ¬ HasElementaryIntegralAnyConstants L (e.eval S X)
+  | .refused _ => True
+
+/-- X9's body as signed off before amendment B (ADR 0028 v2): the rational remainder `w` left
+as an integrand (`ρ (up w)`). Kept for the equivalence S-G3 (`G0XResult.holds_iff_holdsOdd`) and
+the proofs. -/
+def G0XResult.HoldsOdd {e : Expr} (S : ExpLog L) (X : L) : G0XResult e → Prop
   | .integral P _ v c₀ w =>
       HasElementaryIntegral L (e.eval S X) ∧
       ∃ ρ : Lvl 1 →+* L, ρ (Lvl.x 1) = X ∧

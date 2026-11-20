@@ -389,7 +389,7 @@ def HoldsV1 {e : Expr} (S : ExpLog L) (X : L) : G0XResult e → Prop
         (∀ g, ρ (Dη (alphaOf P) (betaOf P) P.n g) = (ρ g)′) ∧
         (ρ (Lvl.t 0))⁻¹ ^ P.n = P.rad.eval S X ∧
         e.eval S X = (ρ v)′ + (c₀ : L) * Differential.logDeriv (ρ (Lvl.t 0)) + ρ (Lvl.up w)
-  | r => r.Holds S X
+  | r => r.HoldsOdd S X
 
 /-- If `ρ` respects `Dη` (`n = 2`), so does `ρ ∘ sg`. -/
 theorem compat_flip (α β : Lvl 0) (ρ : Lvl 1 →+* L)
@@ -521,15 +521,16 @@ theorem holds_w_succ_false {e : Expr} (S : ExpLog L) (X : L) (P : G0XProblem)
     have h3 : (2 : Lvl 1) = 0 := by linear_combination h2 + h1
     exact two_ne_zero h3
 
-/-! ## 5. v2's meaning (the draft's X9, with the source equation) -/
+/-! ## 5. v2's meaning (the draft's X9, with the source equation; since ADR 0011 amendment B,
+`HoldsOdd`: the amended X9's F1′ control is in `Test/Adr11B.lean`) -/
 
 /-- **Control F1′ (the forgery fails v2's meaning).** The branch forgery of R-exp-1244 does not
 satisfy X9 v2: by X-S9 its identity would be `F`, which the `#guard` above refutes
 (`ident P1244 v1244f 0 0 != P1244.F`). -/
 theorem holds_v2_rejects_forgery (S : ExpLog L) (X : L) (h : toG0X R_exp_1244 = some P1244)
     (hne : ident P1244 v1244f 0 0 ≠ P1244.F) :
-    ¬ (G0XResult.integral P1244 h v1244f 0 0).Holds S X :=
-  fun H => hne (integral_holds_reads S X P1244 h v1244f 0 0 H)
+    ¬ (G0XResult.integral P1244 h v1244f 0 0).HoldsOdd S X :=
+  fun H => hne (integral_holdsOdd_reads S X P1244 h v1244f 0 0 H)
 
 /-- **Control R2 (v2's meaning is as provable as v1's).** Its `∃ ρ` part follows from X-S1
 (`toG0X_sound`, proved at stage X3; amendment A1 assumes only `CharZero L`, which `C` supplies)

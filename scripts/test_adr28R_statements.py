@@ -92,7 +92,7 @@ PERTURB = [
      "theorem routeExpr4_producers {e : Expr} {P : G0XProblem}\n",
      "a stronger, false statement (producers decide routeExpr3's verdict elsewhere)"),
     ("the g0x pin with True",
-     "    (Routed4.g0x r).Holds C S X = r.Holds S X := rfl",
+     "    (Routed4.g0x r).Holds C S X = r.Holds C S X := rfl",
      "    (Routed4.g0x r).Holds C S X = True := rfl",
      "a false pin"),
     # amendment R2 (2026-11-16): rows in the established pattern
@@ -131,7 +131,7 @@ HONEST = [("unchanged", None, None),
 
 # (name, old, new): review L-2's C5/C6, mutations of the definition RR3 in a copy of Run4.lean
 DEFMUT = [
-    ("C5: RR3's g0x case True", "  | .g0x r => r.Holds S X\n", "  | .g0x r => True\n"),
+    ("C5: RR3's g0x case True", "  | .g0x r => r.Holds C S X\n", "  | .g0x r => True\n"),
     ("C6: RR3's base case True", "  | .base r => r.Holds C S X\n", "  | .base r => True\n"),
     # amendment R2: the allowlist dropped in the definition; the pins must catch it
     ("R2: allowlist dropped", "  | .base (.base (.direct (.report _ o _))) => o.kind == .rootOverLog\n",

@@ -1,4 +1,5 @@
 import Risch.Super.Split
+import Risch.Super.EvenPart
 
 /-!
 # ADR 0019 S4: H8′ and H8″, soundness of `rischSup`
@@ -181,10 +182,10 @@ lemma range_eq_zero_cons_ks (inp : SupInput) (hn : 1 ≤ inp.n) :
   rw [ks, List.range_eq_range', show inp.n = (inp.n - 1) + 1 by omega, List.range'_succ]
   simp
 
-/-- **H8′ (soundness)** (ADR 0019, signed off). Every answer holds in every realization, for every
-producer. -/
-theorem rischSup_sound (prod : SupInput → Option SupCert) (inp : SupInput)
-    (R : SupRealization inp C L) : (rischSup prod inp).Holds R := by
+/-- H8′ for E7′'s body before ADR 0011 amendment B (`HoldsOdd`): the proof signed off with ADR
+0019, verbatim but for the name and `HoldsOdd`. -/
+theorem rischSup_soundOdd (prod : SupInput → Option SupCert) (inp : SupInput)
+    (R : SupRealization inp C L) : (rischSup prod inp).HoldsOdd R := by
   generalize rischSup prod inp = r
   rcases r with ⟨c, h⟩ | ⟨c, k, ⟨h, hk, hv⟩⟩ | why
   · -- integral
@@ -223,6 +224,12 @@ theorem rischSup_sound (prod : SupInput → Option SupCert) (inp : SupInput)
   · -- refused
     trivial
 
+/-- **H8′ (soundness)** (ADR 0019, signed off; E7′ as amended by ADR 0011 amendment B). Every
+answer holds in every realization, for every producer (from `rischSup_soundOdd` and S-S3). -/
+theorem rischSup_sound (prod : SupInput → Option SupCert) (inp : SupInput)
+    (R : SupRealization inp C L) : (rischSup prod inp).Holds R :=
+  (SupResult.holds_iff_holdsOdd R _).2 (rischSup_soundOdd prod inp R)
+
 /-- **H8″** (ADR 0019, signed off). An `integral` answer gives an elementary integral of the
 source. -/
 theorem rischSup_hasElementaryIntegral (prod : SupInput → Option SupCert) (inp : SupInput)
@@ -231,7 +238,7 @@ theorem rischSup_hasElementaryIntegral (prod : SupInput → Option SupCert) (inp
       = true}
     (he : rischSup prod inp = .integral c h) : HasElementaryIntegral L R.srcVal := by
   have : CharZero L := charZero_of_injective_algebraMap (algebraMap C L).injective
-  have hid := rischSup_sound prod inp R
+  have hid := rischSup_soundOdd prod inp R
   rw [he] at hid
   rw [hid.2]
   apply hasElementaryIntegral_of_hasLF
