@@ -135,6 +135,10 @@ BUDGET = {
     "Test/LogPartFast.lean": 400,            # P11.13 item 4: ~105 s; dynGcd alone > 30 min on case 21
     "Test/RouteRunSlow.lean": 300,           # ADR 0014 R2: route sub's irregular tower (105 s, 3.4 GB
                                              # peak, 2026-11-10; lead's sign-off 2026-11-10)
+    # lead, 2026-11-20: files above ~75 s alone get a parallel-phase budget of about 4x their solo time
+    "Test/Adr44.lean": 400,                  # ADR 0044 (parametric front end): answers, refusals,
+                                             # degenerate inputs, conservativity (101.5 s alone, 4.1 GB,
+                                             # under the lock at load 1.3, 2026-11-20)
 }
 assert not set(TIMED) & set(BUDGET)
 

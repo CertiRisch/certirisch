@@ -333,15 +333,100 @@ def run (id : String) (j : Json) : IO Json := do
 
 end Trig26
 
+/-! ## `param` and `paramprof`: ADR 0044's front end on the log-only parametric entries
+
+`lake exe speccorpus FILE ID param` reads the entry `ID` of `corpus/param_entries.json`
+(`scripts/run_paramcorpus.py`): the integrand `e` as an `ExprK (QT k)` tree (`["par", i]` is
+`cvar k i`) and `k`, and runs `integrateP buildS e` (ADR 0044 P-D6 with the producer P-D8). It prints
+one JSON line: the answer (with the tower's level `n`) and the time. `paramprof` prints the time after
+the producer, the checker and `rischK₀`. A tree that does not parse stops the run with a nonzero exit
+(fail closed). Not verified code; the driver applies limits (correctness mode, no lock). -/
+
+namespace ParamRun
+open Risch.M2I Risch.PF Risch.S2
+
+partial def parseP (k : ℕ) (j : Json) : Except String (ExprK (QT k)) := do
+  match j with
+  | .str "x" => pure .x
+  | .arr a =>
+    let some (Json.str op) := a[0]? | throw "bad node"
+    let arg (i : ℕ) : Except String Json := match a[i]? with
+      | some v => pure v
+      | none => throw s!"{op}: missing argument {i}"
+    let str (i : ℕ) : Except String String := do
+      match ← arg i with
+      | .str s => pure s
+      | _ => throw s!"{op}: argument {i} is not a string"
+    match op, a.size with
+    | "cst", 2 =>
+      let some r := SpecCorpus.parseRat (← str 1) | throw "cst: bad rational"
+      pure (.cst (r : QT k))
+    | "par", 2 =>
+      let i ← match ← arg 1 with
+        | .num n => pure n.mantissa.toNat
+        | _ => throw "par: bad index"
+      if h : i < k + 1 then pure (.cst (cvar k ⟨i, h⟩)) else throw "par: index out of range"
+    | "add", 3 => pure (.add (← parseP k (← arg 1)) (← parseP k (← arg 2)))
+    | "mul", 3 => pure (.mul (← parseP k (← arg 1)) (← parseP k (← arg 2)))
+    | "neg", 2 => pure (.neg (← parseP k (← arg 1)))
+    | "inv", 2 => pure (.inv (← parseP k (← arg 1)))
+    | "exp", 2 => pure (.exp (← parseP k (← arg 1)))
+    | "log", 2 => pure (.log (← parseP k (← arg 1)))
+    | "zpow", 3 =>
+      let some n := (← str 2).toInt? | throw "zpow: bad exponent"
+      pure (.zpow (← parseP k (← arg 1)) n)
+    | _, _ => throw s!"bad node {op}/{a.size}"
+  | _ => throw "bad tree"
+
+def kindP {k : ℕ} {e : ExprK (QT k)} : ParamResult e → String
+  | .ran _ o _ _ r =>
+    match r with
+    | .integral .. => s!"integral (n = {o.n})"
+    | .notElementary => s!"notElementary (n = {o.n})"
+    | .unknown => s!"unknown (n = {o.n})"
+    | .invalidTower _ => "invalidTower"
+  | .refused m => s!"refused: {m}"
+
+def run (id : String) (k : ℕ) (j : Json) : IO Json := do
+  let e ← match parseP k j with
+    | .ok e => pure e
+    | .error m => throw (IO.userError s!"{id}: {m}")
+  let t0 ← IO.monoMsNow
+  let s := kindP (integrateP buildS e)
+  IO.println s!"progress {s}"
+  let ms := (← IO.monoMsNow) - t0
+  pure <| Json.mkObj [("id", id), ("k", k), ("answer", s), ("ms", ms)]
+
+def prof (id : String) (k : ℕ) (j : Json) : IO Unit := do
+  let e ← match parseP k j with
+    | .ok e => pure e
+    | .error m => throw (IO.userError s!"{id}: {m}")
+  let out ← IO.getStdout
+  let t0 ← IO.monoMsNow
+  let some c := buildS e | IO.println "buildS: none"; return
+  IO.println s!"buildS {(← IO.monoMsNow) - t0} ms, {c.visit.length} visits"; out.flush
+  let t1 ← IO.monoMsNow
+  match repOfS e c with
+  | .error m => IO.println s!"repOfS error {m}"
+  | .ok o =>
+    IO.println s!"repOfS {(← IO.monoMsNow) - t1} ms, n = {o.n}"; out.flush
+    let t2 ← IO.monoMsNow
+    let r := rischK₀ PD checkTowerS o.T o.top
+    let s := match r with | .integral .. => "integral" | .notElementary => "notElementary" | .unknown => "unknown" | .invalidTower _ => "invalidTower"
+    IO.println s!"rischK0 {s} {(← IO.monoMsNow) - t2} ms"; out.flush
+
+end ParamRun
+
 open SpecCorpus in
-/-- `speccorpus FILE ID [all|risch|spec|pert|k0|k0pert|k0prof|trig26]` (default `all`; `k0`, `k0pert`,
+/-- `speccorpus FILE ID [all|risch|spec|pert|k0|k0pert|k0prof|trig26|param|paramprof]` (default `all`; `k0`, `k0pert`,
 `k0prof` are ADR 0039 M5's, opt-in; `k0prof` times components for trigger 5's profile; `trig26`
-runs `routeTrig3` on an entry of `corpus/trig26_entries.json`, `Trig26` above). -/
+runs `routeTrig3` on an entry of `corpus/trig26_entries.json`, `Trig26` above; `param`,
+`paramprof` run ADR 0044's `integrateP` on an entry of `corpus/param_entries.json`, `ParamRun` above). -/
 def main (args : List String) : IO UInt32 := do
   let (file, id, which) ← match args with
     | [file, id] => pure (file, id, "all")
     | [file, id, w] => pure (file, id, w)
-    | _ => IO.eprintln "usage: speccorpus FILE ID [all|risch|spec|pert|k0|k0pert|k0prof|trig26]"; return 2
+    | _ => IO.eprintln "usage: speccorpus FILE ID [all|risch|spec|pert|k0|k0pert|k0prof|trig26|param|paramprof]"; return 2
   let txt ← IO.FS.readFile file
   match Json.parse txt with
   | .error e => IO.eprintln s!"cannot parse {file}: {e}"; return 2
@@ -351,6 +436,16 @@ def main (args : List String) : IO UInt32 := do
       | .error e => IO.eprintln e; return 2
     let some e := entries.find? fun e => (e.getObjValAs? String "id").toOption == some id
       | IO.eprintln s!"no entry {id}"; return 2
+    if which == "paramprof" then
+      let some ej := (e.getObjVal? "e").toOption | IO.eprintln "no e"; return 2
+      let some k := (e.getObjValAs? Nat "k").toOption | IO.eprintln "no k"; return 2
+      ParamRun.prof id k ej
+      return 0
+    if which == "param" then
+      let some ej := (e.getObjVal? "e").toOption | IO.eprintln "no e"; return 2
+      let some k := (e.getObjValAs? Nat "k").toOption | IO.eprintln "no k"; return 2
+      IO.println (← ParamRun.run id k ej).compress
+      return 0
     if which == "trig26" then
       let some ej := (e.getObjVal? "eK").toOption | IO.eprintln "no eK"; return 2
       IO.println (← Trig26.run id ej).compress

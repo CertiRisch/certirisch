@@ -26,7 +26,7 @@ open Risch Risch.Run Risch.Exp Risch.P11b
 open Risch.Build (ExpLog zcomb zprod map_zcomb map_zprod)
 open scoped Differential
 
-variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [ConstCoords K]
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
 
 /-! ## The invariant along the walk -/
 
@@ -257,7 +257,7 @@ variable {L : Type u} [Field L] [Differential L]
 tower regular over `K` in which every subterm of `e` has a value, and **in every exp/log structure
 in which `e` is defined**, for every `σ`, a differential embedding of the tower with `IsRepK σ`
 sends the top value to `e`'s. -/
-theorem repOfK_sound [CharZero L] [Algebra.IsAlgebraic ℚ K] (e : ExprK K) (c : RepCertK)
+theorem repOfK_sound [ConstCoords K] [CharZero L] [Algebra.IsAlgebraic ℚ K] (e : ExprK K) (c : RepCertK)
     (o : RepOutK K) (h : repOfK e c = .ok o) :
     IsRegularTowerK o.T ∧
     (∀ p < e.subterms.length, ∃ v, (p, v) ∈ o.vals) ∧

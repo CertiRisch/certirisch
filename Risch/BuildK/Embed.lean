@@ -24,7 +24,7 @@ open Risch Risch.Run Risch.Exp Risch.P11b
 open Risch.Build (ExpLog)
 open scoped Differential
 
-variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [ConstCoords K]
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
 variable {L : Type u} [Field L] [Differential L]
 
 /-- **K9 (ADR 0018, signed off 2026-11-11).** The base, with `σ`: `X′ = 1` and any `σ` give a
