@@ -484,8 +484,10 @@ and F-S3's instances are in `Risch/G5/CompleteBasic.lean`. Appendix B's tests ar
      own file, `Test/Adr38FTests.lean`, verbatim, after `Adr38CTests`'s data and definitions copied
      verbatim (its tests dropped). That file takes 75 s at load ≈ 20 and 4.35 GB. `Test/Adr38CTests.lean`
      keeps `main`'s text.
-- **Statement check (checklist item 14; trust base; proposed for the lead's sign-off, commit
-  `1c7406b6`).**
+- **Statement check (checklist item 14; trust base; signed off by the lead, 2026-11-19, commit
+  `1c7406b6`: F-D1–F-D3 by `rfl`, F-S1–F-S3 verbatim, nine negative controls).** The lead also
+  approved the separate `Test/Adr38FTests.lean`, and `checkSupp_of_extS` is cited as is (no
+  `rev_`-named copies).
   - `Test/Adr38Statements.lean` gains amendment F. F-D1 `enumProd`, F-D2 `degW` and F-D3 `ptBar`,
     `WitnessExt` are copied verbatim into a namespace `DefsF` and compared with the repository's by
     `rfl`. The namespace keeps the statement copies reading the repository's definitions. F-S1–F-S3
@@ -498,7 +500,7 @@ and F-S3's instances are in `Risch/G5/CompleteBasic.lean`. Appendix B's tests ar
     - F-D2 without infinity;
     - F-D3 without `inDisc`, and with Y10.
   - Run: 2 positive and 49 negative controls, exit 0.
-- **Next:** with the statement check signed off, `scripts/ci_local/gate_merge.sh g5c-m4`; then milestone
+- **Next:** `scripts/ci_local/gate_merge.sh g5c-m4` (the lead, 2026-11-19); then milestone
   W (amendment G, with W1's `ZCert` scoping, `~/scratch/w1-scope/SCOPE.md`).
 
 ## Commands run (build, 2026-11-19)
