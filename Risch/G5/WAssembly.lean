@@ -178,12 +178,12 @@ a new fibre listing every place over it once, G-S4's witnesses for `V`-places an
 others (G-S3 `exists_fibreW`). -/
 theorem witnessExt_holds_of (hgcd : Nat.gcd C.n f.natDegree = 1) (Bi : OrderBasis) (mci : MaxCert)
     (xA yA : ℚ) (hyA : yA ≠ 0) (hA : yA ^ C.n = (CPolynomial.toPoly f).eval xA)
-    (hS2 : ∀ (π : PQ), (CPolynomial.toPoly π).Monic → Irreducible (CPolynomial.toPoly π) →
+    (hS2 : checkMax C B mc = true → ∀ (π : PQ), (CPolynomial.toPoly π).Monic → Irreducible (CPolynomial.toPoly π) →
       IsCoprime (CPolynomial.toPoly π) (CPolynomial.toPoly f) →
       ∀ (v : HeightOneSpectrum (OC C)), v.asIdeal.LiesOver (Ideal.span {CPolynomial.toPoly π}) →
       ∀ (N₀ : ℕ),
       ∃ w : PlaceW, checkPlace C B π w = true ∧ PlaceIs C w v.asIdeal ∧ w.e = 1 ∧ N₀ ≤ w.ys.length)
-    (hS4 : ∀ (p : ℕ) [Fact p.Prime] (gw' : GoodW), goodRed5 p C.n f gw' = true → ∀ (xA yA : ℚ),
+    (hS4 : checkMax C B mc = true → ∀ (p : ℕ) [Fact p.Prime] (gw' : GoodW), goodRed5 p C.n f gw' = true → ∀ (xA yA : ℚ),
       yA ^ C.n = (CPolynomial.toPoly f).eval xA → pInt p xA = true → pUnit p yA = true →
       ∀ (v : HeightOneSpectrum (OC C)),
       (∀ P, OverPl (p := p) C f (.inl v) P → redPt P = ptBar (p := p) xA yA) →
@@ -213,7 +213,7 @@ theorem witnessExt_holds_of (hgcd : Nat.gcd C.n f.natDegree = 1) (Bi : OrderBasi
     by_cases h : (CPolynomial.toPoly π).Monic ∧ Irreducible (CPolynomial.toPoly π) ∧
         v.asIdeal.LiesOver (Ideal.span {CPolynomial.toPoly π}) ∧ v ∈ V
     · obtain ⟨w, h1, h2, h3, -, h5, h6⟩ :=
-        hS4 p gw' hgood xA yA hA hxA hyA' v (hV v h.2.2.2) π h.1 h.2.1 h.2.2.1 0
+        hS4 hB p gw' hgood xA yA hA hxA hyA' v (hV v h.2.2.2) π h.1 h.2.1 h.2.2.1 0
       exact ⟨w, fun _ _ _ _ => ⟨h1, h2, h3, h5, h6⟩⟩
     · exact ⟨default, fun a b c d => absurd ⟨a, b, c, d⟩ h⟩
   choose W4 hW4 using h4
@@ -227,7 +227,7 @@ theorem witnessExt_holds_of (hgcd : Nat.gcd C.n f.natDegree = 1) (Bi : OrderBasi
     by_cases h : (CPolynomial.toPoly π).Monic ∧ Irreducible (CPolynomial.toPoly π) ∧
         IsCoprime (CPolynomial.toPoly π) (CPolynomial.toPoly f) ∧
         v.asIdeal.LiesOver (Ideal.span {CPolynomial.toPoly π})
-    · obtain ⟨w, h1, h2, -, -⟩ := hS2 π h.1 h.2.1 h.2.2.1 v h.2.2.2 0
+    · obtain ⟨w, h1, h2, -, -⟩ := hS2 hB π h.1 h.2.1 h.2.2.1 v h.2.2.2 0
       exact ⟨w, fun _ _ _ _ => ⟨h1, h2⟩⟩
     · exact ⟨default, fun a b c d => absurd ⟨a, b, c, d⟩ h⟩
   choose W2 hW2 using h2
