@@ -2,6 +2,9 @@ import Risch.Route.Run3
 import Risch.HypK.Run
 import Risch.Hyp.LogSound
 import Risch.G0F.Total
+import Risch.Tor.Run
+import Risch.Jac.Sound
+import Risch.JacK.SoundK
 
 /-!
 # ADR 0011 amendment A (draft v1): the Hyp-family routes integrate the even part
@@ -99,10 +102,37 @@ def _root_.Risch.Hyp.HypBResult.fullCert {inp : HypInput} : HypBResult inp → O
   | .integralLog c .. => some ⟨baseInt inp.A, c.w, c.logs⟩
   | _ => none
 
-/-- **D-E2.** A HypK answer's complete certificate (`integralLogK` only; `.base` is HypB's). -/
+/-- **D-E2 (v2, review M-1).** HypB's complete certificate read over `K(x)`: `w` and the log
+terms' `a`, `b` by `ofQ`, the rational coefficients cast into `K`. -/
+def HypBFull.toK {K : Type} [Field K] [DecidableEq K] [CharZero K] {inp : HypInput}
+    (f : HypBFull inp) : HypKFull K inp :=
+  ⟨f.base, Risch.G0K.ofQ f.w, f.logs.map fun l => ⟨((l.c : ℚ) : K), Risch.G0K.ofQ l.a, Risch.G0K.ofQ l.b⟩⟩
+
+/-- **D-E2 (v2, review M-1).** A HypK answer's complete certificate: on `.base r` (HypB's answer,
+reachable from `rischHypK` with stage-2a or `ℚ`-log producers) HypB's, read over `K(x)`; on
+`integralLogK` its own. -/
 def _root_.Risch.HypK.HypKResult.fullCert {K : Type} [Field K] [DecidableEq K] [CharZero K] {inp : HypInput} :
     HypKResult K inp → Option (HypKFull K inp)
+  | .base r => r.fullCert.map HypBFull.toK
   | .integralLogK c .. => some ⟨baseInt inp.A, c.w, c.logs⟩
+  | _ => none
+
+/-- **D-E2 (v2, review M-1).** Tor's (ADR 0020): its `integral` answers are HypK's (`.base`). -/
+def _root_.Risch.Tor.TorResult.fullCert {K : Type} [Field K] [DecidableEq K] [CharZero K]
+    {inp : HypInput} : Risch.Tor.TorResult K inp → Option (HypKFull K inp)
+  | .base r => r.fullCert
+  | _ => none
+
+/-- **D-E2 (v2, review M-1).** Jac's (ADR 0023): its `integral` answers are Tor's (`.base`). -/
+def _root_.Risch.Jac.JacResult.fullCert {K : Type} [Field K] [DecidableEq K] [CharZero K]
+    {inp : HypInput} : Risch.Jac.JacResult K inp → Option (HypKFull K inp)
+  | .base r => r.fullCert
+  | _ => none
+
+/-- **D-E2 (v2, review M-1).** JacK's (ADR 0027): its `integral` answers are Jac's (`.jac`). -/
+def _root_.Risch.JacK.KResult.fullCert {K : Type} [Field K] [DecidableEq K] [CharZero K]
+    {inp : HypInput} : Risch.JacK.KResult K inp → Option (HypKFull K inp)
+  | .jac r => r.fullCert
   | _ => none
 
 /-- **D-E2.** The value in a realization of a complete certificate's antiderivative,
@@ -191,6 +221,63 @@ theorem HypKResult.holdsA_iff {K : Type} [Field K] [DecidableEq K] [CharZero K] 
       certVal_baseInt R.ev R.x_deriv R.const]
   | refused why whyLog whyK => exact Iff.rfl
 
+/-! ## D-E3′/S-E3′ (v2, review L-1): Tor, Jac, JacK, whose `integral` answers are HypK's -/
+
+/-- **D-E3′ (Tor's T7, ADR 0020; at build its text is unchanged: `.base` cites `HypKResult.Holds`).** -/
+def _root_.Risch.Tor.TorResult.HoldsA {K : Type} [Field K] [DecidableEq K] [CharZero K]
+    {inp : HypInput} (R : HypRealizationK K inp C L) : Risch.Tor.TorResult K inp → Prop
+  | .base r => r.HoldsA R
+  | .notElementaryTor .. => inp.src.hasGen = false ∧ ¬ HasElementaryIntegralAnyConstants L R.srcVal
+  | .refused .. => True
+
+/-- **S-E3′ (Tor).** -/
+theorem TorResult.holdsA_iff {K : Type} [Field K] [DecidableEq K] [CharZero K] {inp : HypInput}
+    (R : HypRealizationK K inp C L) (r : Risch.Tor.TorResult K inp) : r.HoldsA R ↔ r.Holds R := by
+  cases r with
+  | base r => exact HypKResult.holdsA_iff R r
+  | notElementaryTor c h => exact Iff.rfl
+  | refused why whyLog whyK whyT => exact Iff.rfl
+
+section TypeZero
+
+variable {C₀ L₀ : Type} [Field C₀] [IsAlgClosed C₀] [CharZero C₀] [Field L₀] [Differential L₀]
+  [Algebra C₀ L₀]
+
+/-- **D-E3′ (Jac's J12, ADR 0023; at build unchanged in text).** -/
+def _root_.Risch.Jac.JacResult.HoldsA {K : Type} [Field K] [DecidableEq K] [CharZero K]
+    {inp : HypInput} (R : HypRealizationK K inp C₀ L₀) : Risch.Jac.JacResult K inp → Prop
+  | .base r => r.HoldsA R
+  | .notElementaryJac .. =>
+      inp.src.hasGen = false ∧ ¬ HasElementaryIntegralAnyConstants L₀ R.srcVal
+  | .refused .. => True
+
+/-- **S-E3′ (Jac).** -/
+theorem JacResult.holdsA_iff {K : Type} [Field K] [DecidableEq K] [CharZero K] {inp : HypInput}
+    (R : HypRealizationK K inp C₀ L₀) (r : Risch.Jac.JacResult K inp) :
+    r.HoldsA R ↔ r.Holds R := by
+  cases r with
+  | base r => exact TorResult.holdsA_iff R r
+  | notElementaryJac c h => exact Iff.rfl
+  | refused r whyJ => exact Iff.rfl
+
+/-- **D-E3′ (JacK's K11, ADR 0027; at build unchanged in text).** -/
+def _root_.Risch.JacK.KResult.HoldsA {K : Type} [Field K] [DecidableEq K] [CharZero K]
+    {inp : HypInput} (R : HypRealizationK K inp C₀ L₀) : Risch.JacK.KResult K inp → Prop
+  | .jac r => r.HoldsA R
+  | .notElementaryK .. => inp.src.hasGen = false ∧ ¬ HasElementaryIntegralAnyConstants L₀ R.srcVal
+  | .refused .. => True
+
+/-- **S-E3′ (JacK).** -/
+theorem KResult.holdsA_iff {K : Type} [Field K] [DecidableEq K] [CharZero K] {inp : HypInput}
+    (R : HypRealizationK K inp C₀ L₀) (r : Risch.JacK.KResult K inp) :
+    r.HoldsA R ↔ r.Holds R := by
+  cases r with
+  | jac r => exact JacResult.holdsA_iff R r
+  | notElementaryK c h => exact Iff.rfl
+  | refused r why => exact Iff.rfl
+
+end TypeZero
+
 /-! ## S-E4: the entry points, under the amended meaning -/
 
 /-- **S-E4 (H8 amended).** -/
@@ -212,15 +299,211 @@ theorem rischHypK_soundA {K : Type} [Field K] [DecidableEq K] [CharZero K]
     (rischHypK prodA prodL prodK inp).HoldsA R :=
   (HypKResult.holdsA_iff R _).2 (rischHypK_sound prodA prodL prodK inp R)
 
-/-- **S-E4 (the answer's certificate is complete).** On an `integral` answer, `fullCert` is
-`some`, and the source value is its value's derivative form. -/
+/-! ## S-E7 (v2, review M-1(c)): the complete certificates, for every family -/
+
+omit [IsAlgClosed C] in
+/-- **S-E7a.** `toK` keeps the value: HypB's complete certificate read over `K(x)` has, in a
+realization over `K`, the value it has over `ℚ(x)`. -/
+theorem HypBFull.val_toK {K : Type} [Field K] [DecidableEq K] [CharZero K] {inp : HypInput}
+    (R : HypRealizationK K inp C L) (f : HypBFull inp) :
+    HypKFull.val R (f.toK (K := K)) = HypBFull.val R.toHypRealization f := by
+  simp only [HypKFull.val, HypBFull.val, HypBFull.toK, R.agree, List.map_map]
+  congr 2
+  refine List.map_congr_left fun l _ => ?_
+  simp only [Function.comp_apply, R.agree, map_ratCast]
+
+omit [IsAlgClosed C] in
+/-- **S-E7b (Hyp).** Wherever the amended meaning holds, a complete certificate's value is the
+source: `fullCert r = some f → srcVal = (∫A + (h + b)·y)′`. -/
+theorem HypResult.fullCert_val {inp : HypInput} (R : HypRealization inp C L) (r : HypResult inp)
+    (h : r.HoldsA R) {f : HypFull inp} (hf : r.fullCert = some f) : R.srcVal = HypFull.val R f := by
+  cases r with
+  | integral c hc hb =>
+    simp only [HypResult.fullCert, Option.some.injEq] at hf
+    subst hf; exact h.2
+  | notElementary c hc hl => simp [HypResult.fullCert] at hf
+  | refused why => simp [HypResult.fullCert] at hf
+
+omit [IsAlgClosed C] in
+/-- **S-E7b (HypB).** -/
+theorem HypBResult.fullCert_val {inp : HypInput} (R : HypRealization inp C L) (r : HypBResult inp)
+    (h : r.HoldsA R) {f : HypBFull inp} (hf : r.fullCert = some f) :
+    R.srcVal = HypBFull.val R f := by
+  cases r with
+  | stage2a r =>
+    cases r with
+    | integral c hc hb =>
+      simp only [HypBResult.fullCert, Option.some.injEq] at hf
+      subst hf
+      rw [show HypBFull.val R ⟨baseInt inp.A, c.h + c.lin.solVal, []⟩ =
+          HypFull.val R ⟨baseInt inp.A, c.h + c.lin.solVal⟩ by
+        simp [HypBFull.val, HypFull.val]]
+      exact h.2
+    | notElementary c hc hl => simp [HypBResult.fullCert] at hf
+    | refused why => simp [HypBResult.fullCert] at hf
+  | integralLog c hc =>
+    simp only [HypBResult.fullCert, Option.some.injEq] at hf
+    subst hf; exact h.2
+  | notElementaryLog c c₂ hc hl => simp [HypBResult.fullCert] at hf
+  | refused why whyLog => simp [HypBResult.fullCert] at hf
+
+omit [IsAlgClosed C] in
+/-- **S-E7b (HypK).** Including `.base` (HypB's certificate, read over `K(x)`). -/
+theorem HypKResult.fullCert_val {K : Type} [Field K] [DecidableEq K] [CharZero K] {inp : HypInput}
+    (R : HypRealizationK K inp C L) (r : HypKResult K inp) (h : r.HoldsA R) {f : HypKFull K inp}
+    (hf : r.fullCert = some f) : R.srcVal = HypKFull.val R f := by
+  cases r with
+  | base r =>
+    simp only [HypKResult.fullCert, Option.map_eq_some_iff] at hf
+    obtain ⟨g, hg, rfl⟩ := hf
+    rw [HypBFull.val_toK]
+    exact HypBResult.fullCert_val R.toHypRealization r h hg
+  | integralLogK c hc =>
+    simp only [HypKResult.fullCert, Option.some.injEq] at hf
+    subst hf; exact h.2
+  | refused why whyLog whyK => simp [HypKResult.fullCert] at hf
+
+omit [IsAlgClosed C] in
+/-- **S-E7b (Tor).** -/
+theorem TorResult.fullCert_val {K : Type} [Field K] [DecidableEq K] [CharZero K] {inp : HypInput}
+    (R : HypRealizationK K inp C L) (r : Risch.Tor.TorResult K inp) (h : r.HoldsA R)
+    {f : HypKFull K inp} (hf : r.fullCert = some f) : R.srcVal = HypKFull.val R f := by
+  cases r with
+  | base r => exact HypKResult.fullCert_val R r h hf
+  | notElementaryTor c hc => simp [Risch.Tor.TorResult.fullCert] at hf
+  | refused why whyLog whyK whyT => simp [Risch.Tor.TorResult.fullCert] at hf
+
+/-- **S-E7c.** `fullCert` is `some` exactly on the `integral`-kind answers (Hyp). -/
+theorem HypResult.fullCert_isSome_iff {inp : HypInput} (r : HypResult inp) :
+    r.fullCert.isSome ↔ ∃ c hc hb, r = .integral c hc hb := by
+  cases r with
+  | integral c hc hb => exact ⟨fun _ => ⟨c, hc, hb, rfl⟩, fun _ => rfl⟩
+  | notElementary c hc hl => simp [HypResult.fullCert]
+  | refused why => simp [HypResult.fullCert]
+
+/-- **S-E7c (HypB).** -/
+theorem HypBResult.fullCert_isSome_iff {inp : HypInput} (r : HypBResult inp) :
+    r.fullCert.isSome ↔
+      (∃ c hc hb, r = .stage2a (.integral c hc hb)) ∨ ∃ c hc, r = .integralLog c hc := by
+  rcases r with ((c | c | why) | c | c | why)
+  · exact ⟨fun _ => .inl ⟨c, ‹_›, ‹_›, rfl⟩, fun _ => rfl⟩
+  · simp [HypBResult.fullCert]
+  · simp [HypBResult.fullCert]
+  · exact ⟨fun _ => .inr ⟨c, ‹_›, rfl⟩, fun _ => rfl⟩
+  · simp [HypBResult.fullCert]
+  · simp [HypBResult.fullCert]
+
+/-- **S-E7c (HypK).** -/
+theorem HypKResult.fullCert_isSome_iff {K : Type} [Field K] [DecidableEq K] [CharZero K]
+    {inp : HypInput} (r : HypKResult K inp) :
+    r.fullCert.isSome ↔
+      (∃ r', r = .base r' ∧ r'.fullCert.isSome) ∨ ∃ c hc, r = .integralLogK c hc := by
+  cases r with
+  | base r => simp [HypKResult.fullCert]
+  | integralLogK c hc => exact ⟨fun _ => .inr ⟨c, hc, rfl⟩, fun _ => rfl⟩
+  | refused why whyLog whyK => simp [HypKResult.fullCert]
+
+/-- **S-E7c (Tor).** -/
+theorem TorResult.fullCert_isSome_iff {K : Type} [Field K] [DecidableEq K] [CharZero K]
+    {inp : HypInput} (r : Risch.Tor.TorResult K inp) :
+    r.fullCert.isSome ↔ ∃ r', r = .base r' ∧ r'.fullCert.isSome := by
+  cases r <;> simp [Risch.Tor.TorResult.fullCert]
+
+/-- **S-E7c (Jac).** -/
+theorem JacResult.fullCert_isSome_iff {K : Type} [Field K] [DecidableEq K] [CharZero K]
+    {inp : HypInput} (r : Risch.Jac.JacResult K inp) :
+    r.fullCert.isSome ↔ ∃ r', r = .base r' ∧ r'.fullCert.isSome := by
+  cases r <;> simp [Risch.Jac.JacResult.fullCert]
+
+/-- **S-E7c (JacK).** -/
+theorem KResult.fullCert_isSome_iff {K : Type} [Field K] [DecidableEq K] [CharZero K]
+    {inp : HypInput} (r : Risch.JacK.KResult K inp) :
+    r.fullCert.isSome ↔ ∃ r', r = .jac r' ∧ r'.fullCert.isSome := by
+  cases r <;> simp [Risch.JacK.KResult.fullCert]
+
+/-- **S-E7d (entry points: Hyp).** For any producers and in every realization, a complete
+certificate of `rischHyp`'s answer has the source as its value. -/
 theorem rischHyp_fullCert (prod : HypInput → Option HypCert) (inp : HypInput)
-    (R : HypRealization inp C L) (hv : ∃ c h hb, rischHyp prod inp = .integral c h hb) :
-    ∃ f, (rischHyp prod inp).fullCert = some f ∧ R.srcVal = HypFull.val R f := by
-  obtain ⟨c, h, hb, hr⟩ := hv
-  have hs := rischHyp_soundA prod inp R
-  rw [hr] at hs ⊢
-  exact ⟨_, rfl, hs.2⟩
+    (R : HypRealization inp C L) {f : HypFull inp} (hf : (rischHyp prod inp).fullCert = some f) :
+    R.srcVal = HypFull.val R f :=
+  HypResult.fullCert_val R _ (rischHyp_soundA prod inp R) hf
+
+/-- **S-E7d (HypB).** -/
+theorem rischHypB_fullCert (prodA : HypInput → Option HypCert)
+    (prodL : HypInput → Option HypLogCert) (inp : HypInput) (R : HypRealization inp C L)
+    {f : HypBFull inp} (hf : (rischHypB prodA prodL inp).fullCert = some f) :
+    R.srcVal = HypBFull.val R f :=
+  HypBResult.fullCert_val R _ (rischHypB_soundA prodA prodL inp R) hf
+
+/-- **S-E7d (HypK).** -/
+theorem rischHypK_fullCert {K : Type} [Field K] [DecidableEq K] [CharZero K]
+    [Algebra.IsAlgebraic ℚ K] (prodA : HypInput → Option HypCert)
+    (prodL : HypInput → Option HypLogCert) (prodK : HypInput → Option (HypLogCertK K))
+    (inp : HypInput) (R : HypRealizationK K inp C L) {f : HypKFull K inp}
+    (hf : (rischHypK prodA prodL prodK inp).fullCert = some f) : R.srcVal = HypKFull.val R f :=
+  HypKResult.fullCert_val R _ (rischHypK_soundA prodA prodL prodK inp R) hf
+
+/-- **S-E7d (Tor).** -/
+theorem rischTor_fullCert {K : Type} [Field K] [DecidableEq K] [CharZero K]
+    [Algebra.IsAlgebraic ℚ K] (prodA : HypInput → Option HypCert)
+    (prodL : HypInput → Option HypLogCert) (prodK : HypInput → Option (HypLogCertK K))
+    (prodT : HypInput → Option Risch.Tor.TorCert) (inp : HypInput) (R : HypRealizationK K inp C L)
+    {f : HypKFull K inp} (hf : (Risch.Tor.rischTor prodA prodL prodK prodT inp).fullCert = some f) :
+    R.srcVal = HypKFull.val R f :=
+  TorResult.fullCert_val R _
+    ((TorResult.holdsA_iff R _).2 (Risch.Tor.rischTor_sound prodA prodL prodK prodT inp R)) hf
+
+section TypeZero'
+
+variable {C₀ L₀ : Type} [Field C₀] [IsAlgClosed C₀] [CharZero C₀] [Field L₀] [Differential L₀]
+  [Algebra C₀ L₀]
+
+omit [IsAlgClosed C₀] in
+/-- **S-E7b (Jac).** -/
+theorem JacResult.fullCert_val {K : Type} [Field K] [DecidableEq K] [CharZero K] {inp : HypInput}
+    (R : HypRealizationK K inp C₀ L₀) (r : Risch.Jac.JacResult K inp) (h : r.HoldsA R)
+    {f : HypKFull K inp} (hf : r.fullCert = some f) : R.srcVal = HypKFull.val R f := by
+  cases r with
+  | base r => exact TorResult.fullCert_val R r h hf
+  | notElementaryJac c hc => simp [Risch.Jac.JacResult.fullCert] at hf
+  | refused r whyJ => simp [Risch.Jac.JacResult.fullCert] at hf
+
+omit [IsAlgClosed C₀] in
+/-- **S-E7b (JacK).** -/
+theorem KResult.fullCert_val {K : Type} [Field K] [DecidableEq K] [CharZero K] {inp : HypInput}
+    (R : HypRealizationK K inp C₀ L₀) (r : Risch.JacK.KResult K inp) (h : r.HoldsA R)
+    {f : HypKFull K inp} (hf : r.fullCert = some f) : R.srcVal = HypKFull.val R f := by
+  cases r with
+  | jac r => exact JacResult.fullCert_val R r h hf
+  | notElementaryK c hc => simp [Risch.JacK.KResult.fullCert] at hf
+  | refused r why => simp [Risch.JacK.KResult.fullCert] at hf
+
+/-- **S-E7d (Jac).** -/
+theorem rischJac_fullCert {K : Type} [Field K] [DecidableEq K] [CharZero K]
+    [Algebra.IsAlgebraic ℚ K] (prodA : HypInput → Option HypCert)
+    (prodL : HypInput → Option HypLogCert) (prodK : HypInput → Option (HypLogCertK K))
+    (prodT : HypInput → Option Risch.Tor.TorCert) (prodR : HypInput → Option Risch.Tor.TorCert)
+    (b : Risch.Jac.SearchBounds) (inp : HypInput) (R : HypRealizationK K inp C₀ L₀)
+    {f : HypKFull K inp}
+    (hf : (Risch.Jac.rischJac prodA prodL prodK prodT prodR b inp).fullCert = some f) :
+    R.srcVal = HypKFull.val R f :=
+  JacResult.fullCert_val R _
+    ((JacResult.holdsA_iff R _).2 (Risch.Jac.rischJac_sound prodA prodL prodK prodT prodR b inp R)) hf
+
+/-- **S-E7d (JacK).** -/
+theorem rischK_fullCert {K : Type} [Field K] [DecidableEq K] [CharZero K]
+    [Algebra.IsAlgebraic ℚ K] (prodA : HypInput → Option HypCert)
+    (prodL : HypInput → Option HypLogCert) (prodK : HypInput → Option (HypLogCertK K))
+    (prodT : HypInput → Option Risch.Tor.TorCert) (prodR : HypInput → Option Risch.Tor.TorCert)
+    (b : Risch.Jac.SearchBounds) (bK : Risch.JacK.KBounds) (inp : HypInput)
+    (R : HypRealizationK K inp C₀ L₀) {f : HypKFull K inp}
+    (hf : (Risch.JacK.rischK prodA prodL prodK prodT prodR b bK inp).fullCert = some f) :
+    R.srcVal = HypKFull.val R f :=
+  KResult.fullCert_val R _
+    ((KResult.holdsA_iff R _).2
+      (Risch.JacK.rischK_sound prodA prodL prodK prodT prodR b bK inp R)) hf
+
+end TypeZero'
 
 /-! ## S-E5: W5 on the original curve, amended -/
 

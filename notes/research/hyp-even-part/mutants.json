@@ -16,7 +16,28 @@
   "rischHyp_norm_origA",
   "hypReads_iff",
   "hypBReads_iff",
-  "hypKReads_iff"
+  "hypKReads_iff",
+  "HypBFull.val_toK",
+  "HypResult.fullCert_val",
+  "HypBResult.fullCert_val",
+  "HypKResult.fullCert_val",
+  "TorResult.fullCert_val",
+  "JacResult.fullCert_val",
+  "KResult.fullCert_val",
+  "HypResult.fullCert_isSome_iff",
+  "HypBResult.fullCert_isSome_iff",
+  "HypKResult.fullCert_isSome_iff",
+  "TorResult.fullCert_isSome_iff",
+  "JacResult.fullCert_isSome_iff",
+  "KResult.fullCert_isSome_iff",
+  "rischHypB_fullCert",
+  "rischHypK_fullCert",
+  "rischTor_fullCert",
+  "rischJac_fullCert",
+  "rischK_fullCert",
+  "TorResult.holdsA_iff",
+  "JacResult.holdsA_iff",
+  "KResult.holdsA_iff"
  ],
  "equivalent": {
   "M2": "unreachable: risch on the base tower always answers integral (S-E1 baseInt_check, from G0F.risch_base_integral); no input reaches the fallback"
@@ -86,6 +107,61 @@
    "name": "M13 HypK fullCert none",
    "old": "  | .integralLogK c .. => some ⟨baseInt inp.A, c.w, c.logs⟩",
    "new": "  | .integralLogK c .. => none"
+  },
+  {
+   "name": "X1 Hyp fullCert some on notElementary",
+   "old": "  | .integral c .. => some ⟨baseInt inp.A, c.h + c.lin.solVal⟩\n  | _ => none",
+   "new": "  | .integral c .. => some ⟨baseInt inp.A, c.h + c.lin.solVal⟩\n  | .notElementary c .. => some ⟨baseInt inp.A, c.h⟩\n  | _ => none"
+  },
+  {
+   "name": "X2 HypB fullCert some on notElementaryLog",
+   "old": "  | .integralLog c .. => some ⟨baseInt inp.A, c.w, c.logs⟩\n  | _ => none",
+   "new": "  | .integralLog c .. => some ⟨baseInt inp.A, c.w, c.logs⟩\n  | .notElementaryLog c .. => some ⟨baseInt inp.A, c.w, c.logs⟩\n  | _ => none"
+  },
+  {
+   "name": "X3 HypB stage2a fullCert odd part h only",
+   "old": "  | .stage2a (.integral c ..) => some ⟨baseInt inp.A, c.h + c.lin.solVal, []⟩",
+   "new": "  | .stage2a (.integral c ..) => some ⟨baseInt inp.A, c.h, []⟩"
+  },
+  {
+   "name": "N1 HypK fullCert none on .base",
+   "old": "  | .base r => r.fullCert.map HypBFull.toK",
+   "new": "  | .base _ => none"
+  },
+  {
+   "name": "N2 toK drops the log terms",
+   "old": "f.logs.map fun l => ⟨((l.c : ℚ) : K), Risch.G0K.ofQ l.a, Risch.G0K.ofQ l.b⟩⟩",
+   "new": "[]⟩"
+  },
+  {
+   "name": "N3 toK reads w as 0",
+   "old": "⟨f.base, Risch.G0K.ofQ f.w,",
+   "new": "⟨f.base, Risch.G0K.ofQ 0,"
+  },
+  {
+   "name": "N4 toK doubles the coefficients",
+   "old": "⟨((l.c : ℚ) : K), Risch.G0K.ofQ l.a",
+   "new": "⟨((2 * l.c : ℚ) : K), Risch.G0K.ofQ l.a"
+  },
+  {
+   "name": "N5 toK swaps a and b",
+   "old": "Risch.G0K.ofQ l.a, Risch.G0K.ofQ l.b⟩⟩",
+   "new": "Risch.G0K.ofQ l.b, Risch.G0K.ofQ l.a⟩⟩"
+  },
+  {
+   "name": "N6 Tor fullCert none on .base",
+   "old": "Risch.Tor.TorResult K inp → Option (HypKFull K inp)\n  | .base r => r.fullCert",
+   "new": "Risch.Tor.TorResult K inp → Option (HypKFull K inp)\n  | .base _ => none"
+  },
+  {
+   "name": "N7 Jac fullCert none on .base",
+   "old": "Risch.Jac.JacResult K inp → Option (HypKFull K inp)\n  | .base r => r.fullCert",
+   "new": "Risch.Jac.JacResult K inp → Option (HypKFull K inp)\n  | .base _ => none"
+  },
+  {
+   "name": "N8 JacK fullCert none on .jac",
+   "old": "  | .jac r => r.fullCert\n",
+   "new": "  | .jac _ => none\n"
   }
  ],
  "prop_mutants": [
@@ -138,6 +214,16 @@
    "name": "P10 HypK base case reads HypB's signed-off meaning",
    "old": "  | .base r => r.HoldsA R.toHypRealization",
    "new": "  | .base r => r.Holds R.toHypRealization"
+  },
+  {
+   "name": "P11 Tor HoldsA drops the no-generator conjunct",
+   "old": "  | .notElementaryTor .. => inp.src.hasGen = false ∧ ¬ HasElementaryIntegralAnyConstants L R.srcVal",
+   "new": "  | .notElementaryTor .. => ¬ HasElementaryIntegralAnyConstants L R.srcVal"
+  },
+  {
+   "name": "P12 HypKFull.val log sign",
+   "old": "      (Differential.logDeriv (R.evK l.a + R.evK l.b * R.y) -\n        Differential.logDeriv (R.evK l.a - R.evK l.b * R.y))).sum",
+   "new": "      (Differential.logDeriv (R.evK l.a + R.evK l.b * R.y) +\n        Differential.logDeriv (R.evK l.a - R.evK l.b * R.y))).sum"
   }
  ]
 }

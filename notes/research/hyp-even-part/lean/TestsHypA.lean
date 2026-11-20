@@ -99,6 +99,10 @@ def prB : Producers :=
 def pr2S : Producers2 :=
   ⟨fun _ => none, fun q => if q.a = P3v then (stored q).map fun s => (s, some hcert, bcert) else none,
    fun _ => none, fun _ => none⟩
+/-- HypB with the stage-2a certificate `h = 0, b = 1` (v2, review M-2: X3). -/
+def pr2SB : Producers2 :=
+  ⟨fun _ => none, fun q => if q.a = P3v then (stored q).map fun s => (s, some hcertB, bcert) else none,
+   fun _ => none, fun _ => none⟩
 def prN : Producers := ⟨fun _ => none, fun _ => none, fun _ => none⟩
 def pr2K : Producers2 :=
   ⟨fun _ => none, fun _ => none,
@@ -129,6 +133,11 @@ def oddR {e : Expr} : Routed e → Option (Lvl 0)
   | .hyp _ _ _ _ _ r => r.fullCert.map (·.odd)
   | _ => none
 
+/-- HypB's complete certificate's `w` (v2, M-2: the stage-2a odd part `h + b`). -/
+def wR3 {e : Expr} : Routed3 e → Option (Lvl 0)
+  | .base (.hypB _ _ _ _ _ r) | .hypB _ _ _ _ _ r => r.fullCert.map (·.w)
+  | _ => none
+
 /-- The HypB/HypK complete certificates' log parts (count), and HypB's `w`. -/
 def logsR3 {e : Expr} : Routed3 e → Option ℕ
   | .base (.hypB _ _ _ _ _ r) | .hypB _ _ _ _ _ r => r.fullCert.map (·.logs.length)
@@ -145,6 +154,13 @@ def logsR3 {e : Expr} : Routed3 e → Option ℕ
 -- HypB answering through stage 2a (`.stage2a (.integral …)`): `∫A` and no log part.
 #guard fullR3 (routeExpr3 prN pr2S e1) == ("base hypB", false, some (X ^ 2 / 2, 0, 0))
 #guard logsR3 (routeExpr3 prN pr2S e1) == some 0
+-- v2 (review M-2, X3): stage 2a with `h = 0`, `b = 1`: the odd part `w = h + b = 1`.
+#guard fullR3 (routeExpr3 prN pr2SB e1) == ("base hypB", false, some (X ^ 2 / 2, 0, 0))
+#guard wR3 (routeExpr3 prN pr2SB e1) == some 1
+#guard wR3 (routeExpr3 prN pr2S e1) == some 1
+-- v2 (review M-2): the normalized HypB through stage 2a.
+#guard fullR3 (routeExpr3 prN pr2S e2) == ("norm hypB", false, some (X ^ 2 / 2, 0, 0))
+#guard logsR3 (routeExpr3 prN pr2S e2) == some 0
 -- … reached through `routeExpr3`'s `.base`:
 #guard fullR3 (routeExpr3 pr pr2B e1) == ("base base hyp", false, some (X ^ 2 / 2, 0, 0))
 -- Hyp, normalized route (ADR 0024): `A = x`.
@@ -168,6 +184,39 @@ def logsR3 {e : Expr} : Routed3 e → Option ℕ
 -- HypK, normalized:
 #guard fullR3 (routeExpr3 prN pr2K k2) == ("norm hypK", false, some (X ^ 2 / 2, 0, 0))
 #guard (routeExpr3 prN pr2K k2).verdict == some true
+
+/-! ## v2 (review M-2): no complete certificate off the `integral`-kind answers -/
+
+/-- Stage 2a's `notElementary` certificate for `1/y` on `y² = x³ + 1` (`Test/HypChecks.lean`). -/
+def hcertNE : HypCert := ⟨1, -(X / 3), 0, .incons [1]⟩
+/-- `x + 1/√(x³+1)`: `A = x`, `notElementary` (`Test/HypChecks.lean:58`). -/
+def inpNE : HypInput := ⟨P3v, .add .x (.inv .y), X, 1 / P3v⟩
+def kindH {inp : HypInput} : HypResult inp → String
+  | .integral .. => "integral"
+  | .notElementary .. => "notElementary"
+  | .refused _ => "refused"
+#guard kindH (rischHyp (fun _ => some hcertNE) inpNE) == "notElementary"
+#guard (rischHyp (fun _ => some hcertNE) inpNE).fullCert.isNone
+#guard kindH (rischHyp (fun _ => none) inpNE) == "refused"
+#guard (rischHyp (fun _ => none) inpNE).fullCert.isNone
+-- HypB through stage 2a's `notElementary` (with `A = x`):
+#guard (rischHypB (fun _ => some hcertNE) (fun _ => none) inpNE).fullCert.isNone
+/-- ADR 0013's `notElementaryLog` example (`Test/HypLogChecks.lean`, copied). -/
+def aS : Lvl 0 := X ^ 3 / 6 + 2 * X ^ 2 - X + 5 / 3
+def inpS : HypInput := ⟨P3v, .mul .x (.inv (.mul (.add (.rat 2) (.neg .x)) .y)), 0, X / ((2 - X) * P3v)⟩
+def cS : HypLogCert := ⟨1, -X / 3, 0, [⟨1/9, aS, X + 1⟩]⟩
+def remS : HypCert := ⟨1, -X / 3, 0, .incons [1]⟩
+def kindB {inp : HypInput} : HypBResult inp → String
+  | .notElementaryLog .. => "notElementaryLog"
+  | _ => "other"
+#guard kindB (rischHypB (fun _ => some remS) (fun _ => some cS) inpS) == "notElementaryLog"
+#guard (rischHypB (fun _ => some remS) (fun _ => some cS) inpS).fullCert.isNone
+-- … and with `A = x` (the same certificates: they read `B` only):
+def inpSx : HypInput := ⟨P3v, .add .x inpS.src, X, inpS.B⟩
+#guard kindB (rischHypB (fun _ => some remS) (fun _ => some cS) inpSx) == "notElementaryLog"
+#guard (rischHypB (fun _ => some remS) (fun _ => some cS) inpSx).fullCert.isNone
+-- HypK on a refusal (no producer at all):
+#guard (rischHypK (K := QF (-1)) (fun _ => none) (fun _ => none) (fun _ => none) inpNE).fullCert.isNone
 
 /-! ## Proved tests -/
 
@@ -197,7 +246,138 @@ theorem certVal_zero_ne (ev : Lvl 0 →+* L) (hx : (ev X)′ = 1)
   simp only [Derivation.map_zero, hx] at this
   exact one_ne_zero this
 
+/-- v2 (review M-2): a proved value test for HypB: with `A = x`, `w = 0` and the corpus log term
+`(1/3)·(log(−1 + y) − log(−1 − y))`, the value is `x + (1/3)·((log u)′ − (log σu)′)`. -/
+def inpB : HypInput := ⟨P3v, .x, X, 0⟩
+theorem val_b (R : HypRealization inpB C L) :
+    HypBFull.val R ⟨baseInt inpB.A, 0, [⟨1 / 3, -1, 1⟩]⟩ =
+      R.ev X + ((1 / 3 : ℚ) : L) * (Differential.logDeriv (R.ev (-1) + R.ev 1 * R.y) -
+        Differential.logDeriv (R.ev (-1) - R.ev 1 * R.y)) := by
+  simp only [HypBFull.val, map_zero, zero_mul, add_zero, List.map_cons,
+    List.map_nil, List.sum_cons, List.sum_nil]
+  rw [certVal_baseInt (C := C) R.ev R.x_deriv R.const inpB.A]
+  rfl
+
+/-- v2 (review M-2): the same for HypK, with `evK` and a coefficient in `K`. -/
+theorem val_k (R : HypRealizationK (QF (-1)) inpB C L) (c : QF (-1)) (a b : LvlK (QF (-1)) 0) :
+    HypKFull.val R ⟨baseInt inpB.A, 0, [⟨c, a, b⟩]⟩ =
+      R.ev X + R.evK (LvlK.const c) * (Differential.logDeriv (R.evK a + R.evK b * R.y) -
+        Differential.logDeriv (R.evK a - R.evK b * R.y)) := by
+  simp only [HypKFull.val, map_zero, zero_mul, add_zero, List.map_cons,
+    List.map_nil, List.sum_cons, List.sum_nil]
+  rw [certVal_baseInt (C := C) R.ev R.x_deriv R.const inpB.A]
+  rfl
+
+/-! v2 (review L-2): the amended bodies, pinned (as `Test/HypLogGenControl.lean` pins F5's). The
+statement check `Test/Adr11AStatements.lean` will carry these at build. -/
+
+example {inp : HypInput} (R : HypRealization inp C L) (c : HypCert) (h hb) :
+    HypResult.HoldsA R (.integral c h hb) ↔ (inp.src.hasGen = false ∧
+      R.srcVal = certVal C R.ev (baseInt inp.A) + (R.ev (c.h + c.lin.solVal) * R.y)′) := Iff.rfl
+
+example {inp : HypInput} (R : HypRealization inp C L) (c : HypLogCert) (h) :
+    HypBResult.HoldsA R (.integralLog c h) ↔ (inp.src.hasGen = false ∧
+      R.srcVal = certVal C R.ev (baseInt inp.A) + (R.ev c.w * R.y)′ +
+        (c.logs.map fun l => ((l.c : ℚ) : L) *
+          (Differential.logDeriv (R.ev l.a + R.ev l.b * R.y) -
+            Differential.logDeriv (R.ev l.a - R.ev l.b * R.y))).sum) := Iff.rfl
+
+example {inp : HypInput} (R : HypRealizationK (QF (-1)) inp C L) (c : HypLogCertK (QF (-1))) (h) :
+    HypKResult.HoldsA R (.integralLogK c h) ↔ (inp.src.hasGen = false ∧
+      R.srcVal = certVal C R.ev (baseInt inp.A) + (R.evK c.w * R.y)′ +
+        (c.logs.map fun l => R.evK (LvlK.const l.c) *
+          (Differential.logDeriv (R.evK l.a + R.evK l.b * R.y) -
+            Differential.logDeriv (R.evK l.a - R.evK l.b * R.y))).sum) := Iff.rfl
+
+/-! v2 (review L-1): `Test/HypLogGenControl.lean`'s two `integralLog` lemmas, restated with the
+amended clause (to replace lines 86–88, 97–108 at build); `new_notElementaryLog_false` is
+unchanged (decision 4). The mutated source check's input: `.gen 0` with `A = B = 0`. -/
+def Ig : HypInput := ⟨P3v, .gen 0, 0, 0⟩
+def cg : HypLogCert := ⟨1, -X / 3, 0, []⟩
+
+/-- The amended clause, without its no-generator conjunct, holds for the mutated run's answer. -/
+theorem old_integralLog_holdsA (R : HypRealization Ig C L) :
+    R.srcVal = HypBFull.val R ⟨baseInt Ig.A, cg.w, cg.logs⟩ := by
+  simp only [HypBFull.val]
+  rw [certVal_baseInt (C := C) R.ev R.x_deriv R.const Ig.A]
+  change (0 : L) = R.ev 0 + (R.ev 0 * R.y)′ + ([] : List L).sum
+  simp
+
+omit [IsAlgClosed C] in
+/-- The amended clause, with the conjunct, is false in every realization. -/
+theorem new_integralLog_falseA (R : HypRealization Ig C L) :
+    ¬ (Ig.src.hasGen = false ∧ R.srcVal = HypBFull.val R ⟨baseInt Ig.A, cg.w, cg.logs⟩) :=
+  fun h => absurd h.1 (by decide)
+
 end Risch.Hyp.EvenPart.Tests
+
+/-! # The review's probe (`~/scratch/review-adr11A/Probe.lean`, P1–P5), kept as a permanent test
+of the stage-2a path (v2, review M-1(d)). P1's second guard asserted the defect (`isSome ==
+some false`); after M-1's fix it is `some true` (the one changed expectation). Extended with Tor,
+Jac and JacK's complete certificates and HypK's `.base (.integralLog …)` path. -/
+namespace Risch.Hyp.EvenPart.ReviewProbe
+open Risch Risch.Run Risch.Build Risch.G0 Risch.Hyp Risch.HypK Risch.Route Risch.Tor
+open Risch.Hyp.EvenPart Risch.Hyp.EvenPart.Tests
+local notation "X" => Lvl.x 0
+
+/-- The Hyp input that `routeExpr pr e1` answers (A = x). -/
+def inpE1 : Option HypInput :=
+  match routeExpr pr e1 with
+  | .hyp p _ _ _ s _ => some (p.toHyp s)
+  | _ => none
+#guard inpE1.isSome
+#guard (inpE1.map (·.A)) == some X
+
+def kindK {inp : HypInput} : HypKResult (QF (-1)) inp → String
+  | .base (.stage2a (.integral ..)) => "base stage2a integral"
+  | .base (.integralLog ..) => "base integralLog"
+  | .base _ => "base other"
+  | .integralLogK .. => "integralLogK"
+  | .refused .. => "refused"
+
+-- P1: rischHypK as an entry point (any producers): an `integral`-kind answer through `.base`.
+#guard (inpE1.map fun inp => kindK (rischHypK (K := QF (-1)) (fun _ => some hcert) (fun _ => none) (fun _ => none) inp)) == some "base stage2a integral"
+-- v2: its complete certificate is HypB's, read over `K(x)` (was `some false`: the defect).
+#guard (inpE1.map fun inp => (rischHypK (K := QF (-1)) (fun _ => some hcert) (fun _ => none) (fun _ => none) inp).fullCert.isSome) == some true
+#guard (inpE1.map fun inp => ((rischHypK (K := QF (-1)) (fun _ => some hcert) (fun _ => none) (fun _ => none) inp).fullCert.map fun f => shape f.base)) == some (some (X ^ 2 / 2, 0, 0))
+#guard (inpE1.map fun inp => ((rischHypK (K := QF (-1)) (fun _ => some hcert) (fun _ => none) (fun _ => none) inp).fullCert.map fun f => decide (f.w = Risch.G0K.ofQ 1))) == some (some true)
+-- … while the HypB answer inside has one:
+#guard (inpE1.map fun inp => (rischHypB (fun _ => some hcert) (fun _ => none) inp).fullCert.isSome) == some true
+
+-- P2: rischTor wraps it in `.base`; v2: Tor, Jac and JacK carry the complete certificate.
+def kindT {inp : HypInput} : TorResult (QF (-1)) inp → String
+  | .base r => "base " ++ kindK r
+  | _ => "other"
+#guard (inpE1.map fun inp => kindT (rischTor (K := QF (-1)) (fun _ => some hcert) (fun _ => none) (fun _ => none) (fun _ => none) inp)) == some "base base stage2a integral"
+#guard (inpE1.map fun inp => ((rischTor (K := QF (-1)) (fun _ => some hcert) (fun _ => none) (fun _ => none) (fun _ => none) inp).fullCert.map fun f => shape f.base)) == some (some (X ^ 2 / 2, 0, 0))
+#guard (inpE1.map fun inp => ((Risch.Jac.rischJac (K := QF (-1)) (fun _ => some hcert) (fun _ => none) (fun _ => none) (fun _ => none) (fun _ => none) ⟨0, 0, 0⟩ inp).fullCert.map fun f => shape f.base)) == some (some (X ^ 2 / 2, 0, 0))
+#guard (inpE1.map fun inp => ((Risch.JacK.rischK (K := QF (-1)) (fun _ => some hcert) (fun _ => none) (fun _ => none) (fun _ => none) (fun _ => none) ⟨0, 0, 0⟩ ⟨0, 0⟩ inp).fullCert.map fun f => shape f.base)) == some (some (X ^ 2 / 2, 0, 0))
+
+-- P3: negative control of the probe: with no stage-2a producer, HypK refuses (not `.base`), and
+-- no family has a complete certificate.
+#guard (inpE1.map fun inp => kindK (rischHypK (K := QF (-1)) (fun _ => none) (fun _ => none) (fun _ => none) inp)) == some "refused"
+#guard (inpE1.map fun inp => (rischHypK (K := QF (-1)) (fun _ => none) (fun _ => none) (fun _ => none) inp).fullCert.isNone) == some true
+
+-- v2: HypK's `.base (.integralLog …)` path (a `ℚ`-log producer), on `b1`'s routed input (`A = x`):
+-- the log term read over `K(x)` (coefficient `1/3 ∈ K`, `a`, `b` by `ofQ`), `w = ofQ 0`.
+def inpB1 : Option HypInput :=
+  match routeExpr3 prN pr2B b1 with
+  | .base (.hypB p _ _ _ s _) => some (p.toHyp s)
+  | _ => none
+#guard (inpB1.map (·.A)) == some X
+#guard (inpB1.map fun inp => kindK (rischHypK (K := QF (-1)) (fun _ => none) (fun _ => some bcert) (fun _ => none) inp)) == some "base integralLog"
+#guard (inpB1.map fun inp => ((rischHypK (K := QF (-1)) (fun _ => none) (fun _ => some bcert) (fun _ => none) inp).fullCert.map fun f =>
+    (shape f.base, decide (f.w = Risch.G0K.ofQ 0),
+      f.logs.map fun l => (decide (l.c = ((1 / 3 : ℚ) : QF (-1))), decide (l.a = Risch.G0K.ofQ (-1)), decide (l.b = Risch.G0K.ofQ 1))))) ==
+  some (some ((X ^ 2 / 2, 0, 0), true, [(true, true, true)]))
+
+-- P4: degenerate A: a non-polynomial even part with both log and root sum parts
+#guard checkTowerIntegral Tower.base (X⁻¹ + 1 / (X ^ 2 + 1) + X ^ 3) (baseInt (X⁻¹ + 1 / (X ^ 2 + 1) + X ^ 3))
+#guard checkTowerIntegral Tower.base (1 / (X ^ 2 + 1) ^ 2) (baseInt (1 / (X ^ 2 + 1) ^ 2))
+#guard checkTowerIntegral Tower.base (1 / (X ^ 3 - 2 * X + 7)) (baseInt (1 / (X ^ 3 - 2 * X + 7)))
+-- P5: the check accepts any constant shift of `v` (an antiderivative up to a constant)
+#guard checkTowerIntegral Tower.base X ⟨X ^ 2 / 2 + 5, [], []⟩
+end Risch.Hyp.EvenPart.ReviewProbe
 
 #print axioms Risch.Hyp.EvenPart.baseInt_check
 #print axioms Risch.Hyp.EvenPart.certVal_baseInt
@@ -208,9 +388,25 @@ end Risch.Hyp.EvenPart.Tests
 #print axioms Risch.Hyp.EvenPart.rischHypB_soundA
 #print axioms Risch.Hyp.EvenPart.rischHypK_soundA
 #print axioms Risch.Hyp.EvenPart.rischHyp_fullCert
+#print axioms Risch.Hyp.EvenPart.rischHypB_fullCert
+#print axioms Risch.Hyp.EvenPart.rischHypK_fullCert
+#print axioms Risch.Hyp.EvenPart.rischTor_fullCert
+#print axioms Risch.Hyp.EvenPart.rischJac_fullCert
+#print axioms Risch.Hyp.EvenPart.rischK_fullCert
+#print axioms Risch.Hyp.EvenPart.HypBFull.val_toK
+#print axioms Risch.Hyp.EvenPart.HypKResult.fullCert_isSome_iff
+#print axioms Risch.Hyp.EvenPart.HypBResult.fullCert_isSome_iff
+#print axioms Risch.Hyp.EvenPart.KResult.fullCert_isSome_iff
+#print axioms Risch.Hyp.EvenPart.TorResult.holdsA_iff
+#print axioms Risch.Hyp.EvenPart.JacResult.holdsA_iff
+#print axioms Risch.Hyp.EvenPart.KResult.holdsA_iff
 #print axioms Risch.Hyp.EvenPart.rischHyp_norm_origA
 #print axioms Risch.Hyp.EvenPart.hypReads_iff
 #print axioms Risch.Hyp.EvenPart.hypBReads_iff
 #print axioms Risch.Hyp.EvenPart.hypKReads_iff
 #print axioms Risch.Hyp.EvenPart.Tests.val_e1
 #print axioms Risch.Hyp.EvenPart.Tests.certVal_zero_ne
+#print axioms Risch.Hyp.EvenPart.Tests.val_b
+#print axioms Risch.Hyp.EvenPart.Tests.val_k
+#print axioms Risch.Hyp.EvenPart.Tests.old_integralLog_holdsA
+#print axioms Risch.Hyp.EvenPart.Tests.new_integralLog_falseA
