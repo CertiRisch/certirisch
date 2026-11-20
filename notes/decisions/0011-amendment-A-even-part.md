@@ -290,7 +290,36 @@ Output: see "Commands run" (`check_failure_sites.py`).
 
 `python3 scripts/mutate_common.py ~/scratch/adr11A/mutants.json --root ~/scratch/wt-hyp-even --strict-listings`. The spec has 13 helpers `sorry`'d, 13 `#guard`-mode mutants and 10 proofs-on mutants. Printed table:
 
-MUTATION_TABLE_PLACEHOLDER
+```
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (6.0 s)
+M1 baseInt always empty: 19 #guard failures, 0 other errors -> caught
+M2 baseInt's unreachable branch gives a non-empty certificate: 0 #guard failures, 0 other errors -> survives (equivalent: unreachable: risch on the base tower always answers integral (S-E1 baseInt_check, from G0F.risch_base_integral); no input reaches the fallback)
+M3 Hyp fullCert drops the even part: 4 #guard failures, 0 other errors -> caught
+M4 Hyp fullCert odd part h only: 1 #guard failures, 0 other errors -> caught
+M5 Hyp fullCert odd part b only: 2 #guard failures, 0 other errors -> caught
+M6 Hyp fullCert none: 8 #guard failures, 0 other errors -> caught
+M7 HypB stage2a fullCert drops the even part: 1 #guard failures, 0 other errors -> caught
+M8 HypB stage2a fullCert none: 2 #guard failures, 0 other errors -> caught
+M9 HypB integralLog fullCert drops the even part: 2 #guard failures, 0 other errors -> caught
+M10 HypB integralLog fullCert drops the logs: 2 #guard failures, 0 other errors -> caught
+M11 HypK fullCert drops the even part: 2 #guard failures, 0 other errors -> caught
+M12 HypK fullCert drops the logs: 1 #guard failures, 0 other errors -> caught
+M13 HypK fullCert none: 4 #guard failures, 0 other errors -> caught
+summary: 12 caught, 1 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive []
+BASE (proofs on): 0 #guard failures, 0 other errors (6.5 s)
+P1 Hyp HoldsA drops the even part: 0 #guard failures, 2 other errors -> caught (proofs on)
+P2 Hyp HoldsA odd part h only: 0 #guard failures, 2 other errors -> caught (proofs on)
+P3 HypB HoldsA drops the even part: 0 #guard failures, 1 other errors -> caught (proofs on)
+P4 HypB HoldsA drops the logs: 0 #guard failures, 1 other errors -> caught (proofs on)
+P5 HypK HoldsA drops the even part: 0 #guard failures, 1 other errors -> caught (proofs on)
+P6 HypFull.val drops certVal: 0 #guard failures, 2 other errors -> caught (proofs on)
+P7 HypBFull.val drops certVal: 0 #guard failures, 1 other errors -> caught (proofs on)
+P8 HypKFull.val drops certVal: 0 #guard failures, 1 other errors -> caught (proofs on)
+P9 HypBFull.val log sign: 0 #guard failures, 1 other errors -> caught (proofs on)
+P10 HypK base case reads HypB's signed-off meaning: 0 #guard failures, 1 other errors -> caught (proofs on)
+proofs-on summary: 10 caught, 0 listed survivors, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive []
+exit 0
+```
 
 - **M2 (equivalent):** `baseInt`'s fallback branch is unreachable. `risch Tower.base A` answers `integral` for every `A` (S-E1).
 - The proofs-on mutants (P1–P10) mutate the Prop-valued meanings and values. Each is caught by the S-E3 proofs failing: weaker evidence than a `#guard` (harness rule 8), as expected for meanings.
