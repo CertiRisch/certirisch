@@ -234,6 +234,82 @@ theorem checkLift_of (p k : ℕ) (hp : 1 < p) (hk : 1 ≤ k) (fz : List ℤ) (n 
       rw [Bool.not_eq_true] at hc
       rw [hc, Bool.false_and]
 
+/-! ## W1g: assembly -/
+
+/-- **G-S1, the proof.** -/
+theorem checkIrrZ_complete_aux (m : PQ) (hm : (CPolynomial.toPoly m).Monic)
+    (hirr : Irreducible (CPolynomial.toPoly m)) : ∃ c : ZCert, checkIrrZ m c = true := by
+  have hlc : m.leadingCoeff = 1 := by rw [CPolynomial.leadingCoeff_toPoly]; exact hm
+  have hn1 : 1 ≤ m.natDegree := by rw [CPolynomial.natDegree_toPoly]; exact hirr.natDegree_pos
+  by_cases hn : m.natDegree = 1
+  · exact ⟨default, by simp [checkIrrZ, hlc, hn]⟩
+  set n := m.natDegree with hndef
+  -- W1a: the scale
+  obtain ⟨D, hD, hint⟩ := exists_scale m hm
+  set fz := (scaled m D).map (·.num) with hfz
+  set F := toPolyZ fz with hF
+  have hmap := map_toPolyZ_scaled m D hint
+  have hFm : F.Monic := monic_of_map_rat (by rw [hmap]; exact (monic_scaleRoots_iff _).mpr hm)
+  have hFn : F.natDegree = n := S1asm.natDegree_toPolyZ_fz hlc
+  have hirrQ : Irreducible (F.map (algebraMap ℤ ℚ)) := by
+    rw [hmap]; exact irreducible_scaleRoots hm hirr (by exact_mod_cast (show D ≠ 0 by omega))
+  -- W1b: the prime
+  obtain ⟨p, hp, hsq⟩ := exists_prime_squarefree F hirrQ.separable
+  have : Fact p.Prime := ⟨hp⟩
+  -- W1c: the factors mod `p`
+  obtain ⟨gs, hgsprod, hgsnd, hgsmi⟩ := exists_factors p _ (hFm.map _) hsq
+  have hpw : gs.Pairwise IsCoprime := hgsnd.imp_of_mem fun ha hb hab =>
+    isCoprime_of_monic_irreducible (hgsmi _ ha).1 (hgsmi _ hb).1 (hgsmi _ ha).2 (hgsmi _ hb).2 hab
+  -- the precision
+  set B := 4 * (n / 2).choose (n / 4) ^ 2 * (fz.map fun a => a.natAbs ^ 2).sum with hB
+  have hkB : B < (p ^ (B + 1)) ^ 2 :=
+    calc B < 2 ^ (B + 1) := lt_trans (Nat.lt_succ_self B) Nat.lt_two_pow_self
+      _ ≤ p ^ (B + 1) := Nat.pow_le_pow_left hp.two_le _
+      _ ≤ (p ^ (B + 1)) ^ 2 := Nat.le_self_pow (by norm_num) _
+  -- W1e: the lifts
+  obtain ⟨ls, hlsm, hlsp, hlsN⟩ := liftList p (B + 1) hp.one_lt (by omega) gs F hFm hgsprod.symm
+    (fun g hg => (hgsmi g hg).1) hpw
+  -- W1c, W1d: the pattern
+  obtain ⟨rabin, ds, hpc⟩ := checkModFac_of p fz ls
+    (fun l hl => ⟨hlsm l hl, (hgsmi _ (hlsp ▸ List.mem_map_of_mem hl)).2⟩) (hlsp ▸ hgsnd)
+    (by rw [hlsp, hgsprod])
+  refine ⟨⟨D, [⟨p, ls.map coeffList, rabin⟩], B + 1, ls.map coeffList⟩, ?_⟩
+  simp only [checkIrrZ, Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq, decide_eq_true_eq]
+  refine ⟨⟨hlc, hn1⟩, Or.inr ⟨⟨hD, hint⟩, ?_⟩⟩
+  simp only [List.mapM_cons, List.mapM_nil, ← hfz, hpc]
+  simp only [Option.pure_def, Option.bind_eq_bind, Option.bind_some, Bool.or_eq_true]
+  right
+  -- W1f: the lifted prime
+  refine checkLift_of p (B + 1) hp.one_lt (by omega) fz n _ rabin ls hlsm hlsN hkB ?_ ?_
+  · intro d hd
+    simp only [List.mem_filter, List.mem_range, Bool.and_eq_true, decide_eq_true_eq] at hd
+    exact ⟨hd.2.1, hd.1⟩
+  · intro G hG hdvd
+    rcases natDegree_of_dvd hFm hirrQ hG hdvd with h | h
+    · exact Or.inl h
+    · exact Or.inr (by rw [h, hFn])
+
 end W1
 
 end Risch.NumField
+
+namespace Risch.G5
+
+open Polynomial Risch.GC CompPoly
+
+/-- **G-S1 (milestone W, W1; signed off by the lead).** Every monic irreducible `m ∈ ℚ[z]` has a
+Zassenhaus certificate that `checkIrrZ` accepts. -/
+theorem checkIrrZ_complete (m : PQ) (hm : (CPolynomial.toPoly m).Monic)
+    (hirr : Irreducible (CPolynomial.toPoly m)) :
+    ∃ c : Risch.NumField.ZCert, Risch.NumField.checkIrrZ m c = true :=
+  Risch.NumField.W1.checkIrrZ_complete_aux m hm hirr
+
+/-- The corollary W uses: `checkIrrQZ` accepts every monic irreducible `m` (through the
+`ZCert` branch). -/
+lemma checkIrrQZ_complete (m : PQ) (hm : (CPolynomial.toPoly m).Monic)
+    (hirr : Irreducible (CPolynomial.toPoly m)) :
+    ∃ (c : IrrCert) (z : Option Risch.NumField.ZCert), checkIrrQZ m c z = true := by
+  obtain ⟨z, hz⟩ := checkIrrZ_complete m hm hirr
+  exact ⟨default, some z, by simp [checkIrrQZ, hz]⟩
+
+end Risch.G5
