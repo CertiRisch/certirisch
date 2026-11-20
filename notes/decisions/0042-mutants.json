@@ -1,0 +1,121 @@
+{
+ "draft": [
+  "../../Risch/Analytic/Antideriv.lean"
+ ],
+ "tests": [
+  "../../Test/Adr42.lean",
+  "../../Test/Kernel/Adr42Atan.lean"
+ ],
+ "helpers": [],
+ "equivalent": {},
+ "required": {},
+ "mutants": [],
+ "prop_mutants": [
+  {
+   "name": "E1 toK reads rat q as 2q",
+   "old": "  | .rat q => .cst (q : QI)\n  | .add a b => .add (toK a) (toK b)",
+   "new": "  | .rat q => .cst ((2 * q : ℚ) : QI)\n  | .add a b => .add (toK a) (toK b)"
+  },
+  {
+   "name": "E2 toK reads log as exp",
+   "old": "  | .log a => .log (toK a)\n\nsection Embed",
+   "new": "  | .log a => .exp (toK a)\n\nsection Embed"
+  },
+  {
+   "name": "B1 LogBranches without analyticity (argued equivalent: expAn is 0 off AnG, phi u is nonzero)",
+   "old": "  ∀ cu ∈ c.logs, ℓ cu.2 ∈ AnG z₀ ∧ expAn z₀ (ℓ cu.2) = φ cu.2",
+   "new": "  ∀ cu ∈ c.logs, expAn z₀ (ℓ cu.2) = φ cu.2"
+  },
+  {
+   "name": "B2 LogBranches: the branch is the argument itself, not its logarithm",
+   "old": "  ∀ cu ∈ c.logs, ℓ cu.2 ∈ AnG z₀ ∧ expAn z₀ (ℓ cu.2) = φ cu.2",
+   "new": "  ∀ cu ∈ c.logs, ℓ cu.2 ∈ AnG z₀ ∧ ℓ cu.2 = φ cu.2"
+  },
+  {
+   "name": "B3 RootBranches: the branch is S(alpha) itself",
+   "old": "  ∀ rs ∈ c.roots, ∀ α ∈ rootsC rs, ρ rs α ∈ AnG z₀ ∧ expAn z₀ (ρ rs α) = rootArg z₀ φ rs α",
+   "new": "  ∀ rs ∈ c.roots, ∀ α ∈ rootsC rs, ρ rs α ∈ AnG z₀ ∧ ρ rs α = rootArg z₀ φ rs α"
+  },
+  {
+   "name": "A1 antiGerm without the root sums",
+   "old": "  φ c.v + (c.logs.map fun cu => ((cu.1 : ℚ) : M z₀) * ℓ cu.2).sum +\n    (c.roots.map fun rs => ∑ α ∈ rootsC rs, algebraMap ℂ (M z₀) α * ρ rs α).sum",
+   "new": "  φ c.v + (c.logs.map fun cu => ((cu.1 : ℚ) : M z₀) * ℓ cu.2).sum"
+  },
+  {
+   "name": "A2 antiGerm with every log coefficient 1",
+   "old": "  φ c.v + (c.logs.map fun cu => ((cu.1 : ℚ) : M z₀) * ℓ cu.2).sum +",
+   "new": "  φ c.v + (c.logs.map fun cu => ℓ cu.2).sum +"
+  },
+  {
+   "name": "A3 antiGerm without the root coefficient alpha",
+   "old": "    (c.roots.map fun rs => ∑ α ∈ rootsC rs, algebraMap ℂ (M z₀) α * ρ rs α).sum",
+   "new": "    (c.roots.map fun rs => ∑ α ∈ rootsC rs, ρ rs α).sum"
+  },
+  {
+   "name": "A4 antiGerm without v",
+   "old": "  φ c.v + (c.logs.map fun cu => ((cu.1 : ℚ) : M z₀) * ℓ cu.2).sum +",
+   "new": "  (c.logs.map fun cu => ((cu.1 : ℚ) : M z₀) * ℓ cu.2).sum +"
+  },
+  {
+   "name": "R1 rootArg reads S at -alpha",
+   "old": "  ((CompPoly.CPolynomial.toPoly rs.S).map φ).eval (algebraMap ℂ (M z₀) α)",
+   "new": "  ((CompPoly.CPolynomial.toPoly rs.S).map φ).eval (algebraMap ℂ (M z₀) (-α))"
+  },
+  {
+   "name": "X1 branch_exists_iff without g z0 /= 0",
+   "old": "      ∃ g : ℂ → ℂ, ∃ hg : AnalyticAt ℂ g z₀, g z₀ ≠ 0 ∧ p = mk z₀ g hg.meromorphicAt := by",
+   "new": "      ∃ g : ℂ → ℂ, ∃ hg : AnalyticAt ℂ g z₀, p = mk z₀ g hg.meromorphicAt := by"
+  },
+  {
+   "name": "P1 Lprin without the logarithm",
+   "old": "def Lprin : ExprK QI → ℂ → ℂ := fun a z => Complex.log (cval a z)",
+   "new": "def Lprin : ExprK QI → ℂ → ℂ := fun a z => cval a z"
+  },
+  {
+   "name": "H1 integral_germ without hlogA",
+   "old": "    (hlogA : ∀ a, ExprK.log a ∈ (toK e).subterms → ∀ h : AnalyticAt ℂ (L a) z₀,\n      mk z₀ (L a) h.meromorphicAt ∈ D.A)\n    (φ : Lvl o.n →+* M z₀) (hφ : IsRep e.subterms o.T o.vals D.toExpLog (X z₀) φ)",
+   "new": "    (φ : Lvl o.n →+* M z₀) (hφ : IsRep e.subterms o.T o.vals D.toExpLog (X z₀) φ)"
+  },
+  {
+   "name": "H2 integral_germ_struct for any phi (no IsRep)",
+   "old": "    (φ : Lvl o.n →+* M z₀) (hφ : IsRep e.subterms o.T o.vals S (X z₀) φ)\n    (htop : φ o.top = e.eval S (X z₀)) (ℓ : Lvl o.n → M z₀) (ρ : RootSumX o.n → ℂ → M z₀)",
+   "new": "    (φ : Lvl o.n →+* M z₀)\n    (htop : φ o.top = e.eval S (X z₀)) (ℓ : Lvl o.n → M z₀) (ρ : RootSumX o.n → ℂ → M z₀)"
+  },
+  {
+   "name": "Y1 integral_germ_real without the real-integrand clause (review L-2; now read by path_inv_x)",
+   "old": "          ∀ᶠ t : ℝ in 𝓝 r, cval (toK e) t = (realValAt t e : ℂ) := by\n  have hloc := realLocal_of_conditions r hcond\n  obtain ⟨hL, hnz, hexp, hlogA⟩ := real_principal_hyps r e hloc\n  obtain ⟨hdefK, -, -⟩ := kbridge (r : ℂ) Lprin (cSDom r) (toK e) hL hnz hexp hlogA\n  have hdef : e.Defined (cSDom r).toExpLog (X (r : ℂ)) := (toK_defined (σZ r) _ _ e).1 hdefK\n  refine ⟨hdef, rep_exists e rc o h r _ hdef, fun φ hφ htop ℓ ρ hℓ hρ => ?_⟩\n  obtain ⟨hF, hg⟩ := integral_germ e rc o h c hc hr r Lprin (cSDom r) hL hnz hexp hlogA φ hφ htop\n    ℓ ρ hℓ hρ\n  have he : cvalL Lprin (toK e) = cval (toK e) := cvalL_Lprin _\n  revert hF hg; rw [he]; intro hF hg\n  exact ⟨hF, hg, (cval_toK_real r e hloc).2⟩",
+   "new": "          True := by\n  have hloc := realLocal_of_conditions r hcond\n  obtain ⟨hL, hnz, hexp, hlogA⟩ := real_principal_hyps r e hloc\n  obtain ⟨hdefK, -, -⟩ := kbridge (r : ℂ) Lprin (cSDom r) (toK e) hL hnz hexp hlogA\n  have hdef : e.Defined (cSDom r).toExpLog (X (r : ℂ)) := (toK_defined (σZ r) _ _ e).1 hdefK\n  refine ⟨hdef, rep_exists e rc o h r _ hdef, fun φ hφ htop ℓ ρ hℓ hρ => ?_⟩\n  obtain ⟨hF, hg⟩ := integral_germ e rc o h c hc hr r Lprin (cSDom r) hL hnz hexp hlogA φ hφ htop\n    ℓ ρ hℓ hρ\n  have he : cvalL Lprin (toK e) = cval (toK e) := cvalL_Lprin _\n  revert hF hg; rw [he]; intro hF hg\n  exact ⟨hF, hg, trivial⟩"
+  },
+  {
+   "name": "V1 negq is x^2+1 (positive on R): the instance is no longer one without a real point",
+   "old": "def negq : Expr := .neg (.add (.mul .x .x) (.rat 1))",
+   "new": "def negq : Expr := .add (.mul .x .x) (.rat 1)"
+  },
+  {
+   "name": "V2 negqDom generated by the empty set (the trivial domain), not by the branch",
+   "old": "  ExpDomain.ofClosure zI {mk zI (Lprin (toK negq)) lnegq_analytic.meromorphicAt}\n    (by rintro _ rfl; exact ⟨_, lnegq_analytic, rfl⟩) negq_span_cond",
+   "new": "  ExpDomain.ofClosure zI ∅ (Set.empty_subset _)\n    (ofClosure_cond_of_const zI _ fun c hc => by\n      rw [AddSubgroup.closure_empty, AddSubgroup.mem_bot] at hc\n      exact (map_eq_zero_iff _ (algebraMap ℂ (M zI)).injective).1 hc)"
+  },
+  {
+   "name": "V3 the instance at the real point 0 instead of 2i",
+   "old": "def zI : ℂ := 2 * Complex.I",
+   "new": "def zI : ℂ := 0"
+  },
+  {
+   "name": "H3 rep_exists_of_kbridge without hlogA",
+   "old": "      mk z₀ (cvalL L a) h.meromorphicAt ∈ D.A)\n    (hlogA : ∀ a, ExprK.log a ∈ (toK e).subterms → ∀ h : AnalyticAt ℂ (L a) z₀,\n      mk z₀ (L a) h.meromorphicAt ∈ D.A) :\n    e.Defined D.toExpLog (X z₀) ∧ ∃ φ : Lvl o.n →+* M z₀,",
+   "new": "      mk z₀ (cvalL L a) h.meromorphicAt ∈ D.A) :\n    e.Defined D.toExpLog (X z₀) ∧ ∃ φ : Lvl o.n →+* M z₀,"
+  },
+  {
+   "name": "K1 logArg_ne_zero for any certificate (no hc)",
+   "old": "theorem logArg_ne_zero {n : ℕ} {T : Tower n} {f : Lvl n} (c : TowerIntegralCert T f)\n    (hc : checkTowerIntegral T f c = true) {L",
+   "new": "theorem logArg_ne_zero {n : ℕ} {T : Tower n} {f : Lvl n} (c : TowerIntegralCert T f)\n    {L"
+  },
+  {
+   "name": "K2 rootArg_ne_zero for any certificate (no hc)",
+   "old": "theorem rootArg_ne_zero (z₀ : ℂ) {n : ℕ} {T : Tower n} {f : Lvl n} (c : TowerIntegralCert T f)\n    (hc : checkTowerIntegral T f c = true) (φ",
+   "new": "theorem rootArg_ne_zero (z₀ : ℂ) {n : ℕ} {T : Tower n} {f : Lvl n} (c : TowerIntegralCert T f)\n    (φ"
+  }
+ ],
+ "prop_survivors": {}
+}
