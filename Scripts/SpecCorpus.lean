@@ -253,14 +253,95 @@ def run (id : String) {n : ℕ} (T : Tower n) (f : Lvl n) (which : String) : IO 
 
 end SpecCorpus
 
+/-! ## `trig26`: `routeTrig3` on the 26 nested-radical trig entries (the lead, 2026-11-20)
+
+`lake exe speccorpus FILE ID trig26` reads the entry `ID` of `corpus/trig26_entries.json`
+(`scripts/run_trig26.py`): the integrand `eK` as an `ExprK ℚ(i)` tree (ADR 0018's spelling,
+`scripts/trig_frontend.py`), and runs `routeTrig3` with producers that offer nothing (the integrands
+have no radical). It prints one JSON line: whether `toTrig` gave a problem, the routed answer's
+kind (for `base`'s direct run, `risch`'s answer and its level), the verdict and the time. A tree
+that does not parse stops the run with a nonzero exit (fail closed); it is never read as `0`.
+Not verified code; the driver applies limits (correctness mode, no lock). -/
+
+namespace Trig26
+open Risch.Trig Risch.M2I Risch.Route Risch.Build
+
+instance : Fact (¬ IsSquare ((-1) : ℚ)) := QF.fact_not_isSquare (by decide +kernel)
+
+/-- A tree: `"x"`, `["cst", re, im]`, `["add"|"mul", a, b]`, `["neg"|"inv"|"exp"|"log", a]`,
+`["zpow", a, k]`. -/
+partial def parseK (j : Json) : Except String (ExprK QI) := do
+  match j with
+  | .str "x" => pure .x
+  | .arr a =>
+    let some (Json.str op) := a[0]? | throw "bad node"
+    let arg (i : ℕ) : Except String Json := match a[i]? with
+      | some v => pure v
+      | none => throw s!"{op}: missing argument {i}"
+    let str (i : ℕ) : Except String String := do
+      match ← arg i with
+      | .str s => pure s
+      | _ => throw s!"{op}: argument {i} is not a string"
+    match op, a.size with
+    | "cst", 3 =>
+      let some re := SpecCorpus.parseRat (← str 1) | throw "cst: bad rational"
+      let some im := SpecCorpus.parseRat (← str 2) | throw "cst: bad rational"
+      pure (.cst ((re : QI) + (im : QI) * ι))
+    | "add", 3 => pure (.add (← parseK (← arg 1)) (← parseK (← arg 2)))
+    | "mul", 3 => pure (.mul (← parseK (← arg 1)) (← parseK (← arg 2)))
+    | "neg", 2 => pure (.neg (← parseK (← arg 1)))
+    | "inv", 2 => pure (.inv (← parseK (← arg 1)))
+    | "exp", 2 => pure (.exp (← parseK (← arg 1)))
+    | "log", 2 => pure (.log (← parseK (← arg 1)))
+    | "zpow", 3 =>
+      let some k := (← str 2).toInt? | throw "zpow: bad exponent"
+      pure (.zpow (← parseK (← arg 1)) k)
+    | _, _ => throw s!"bad node {op}/{a.size}"
+  | _ => throw "bad tree"
+
+def rischKind {n : ℕ} {T : Risch.Tower n} {f : Risch.Lvl n} : Risch.RischResult T f → String
+  | .integral .. => "integral"
+  | .notElementary => "notElementary"
+  | .unknown _ => "unknown"
+  | .invalidTower _ => "invalidTower"
+
+/-- The routed answer's kind: for `base`'s direct run, `risch`'s answer and the tower's level. -/
+def kind3 {e : Risch.Build.Expr} : Routed3 e → String
+  | .base (.base (.direct (.ran _ o _ r))) => s!"direct ran: risch {rischKind r} (n = {o.n})"
+  | .base (.base (.direct (.report ..))) => "direct report"
+  | .base (.base (.direct (.failed m))) => s!"direct failed: {m}"
+  | .base (.base _) => "routed (Routed)"
+  | .base _ => "routed (Routed2)"
+  | _ => "routed (Routed3)"
+
+def run (id : String) (j : Json) : IO Json := do
+  let eK ← match parseK j with
+    | .ok e => pure e
+    | .error m => throw (IO.userError s!"{id}: {m}")
+  let pr : Producers := ⟨fun _ => none, fun _ => none, fun _ => none⟩
+  let pr2 : Producers2 := ⟨fun _ => none, fun _ => none, fun _ => none, fun _ => none⟩
+  let t0 ← IO.monoMsNow
+  let r := routeTrig3 pr pr2 eK
+  let (toTrig?, kind) := match r with
+    | .noRoute => (false, "noRoute")
+    | .routed _ _ r₃ => (true, kind3 r₃)
+  let v := r.verdict
+  let ms := (← IO.monoMsNow) - t0
+  pure <| Json.mkObj [("id", id), ("toTrig", toTrig?), ("kind", kind),
+    ("verdict", match v with | some true => "integral" | some false => "notElementary" | none => "none"),
+    ("ms", ms)]
+
+end Trig26
+
 open SpecCorpus in
-/-- `speccorpus FILE ID [all|risch|spec|pert|k0|k0pert|k0prof]` (default `all`; `k0`, `k0pert`,
-`k0prof` are ADR 0039 M5's, opt-in; `k0prof` times components for trigger 5's profile). -/
+/-- `speccorpus FILE ID [all|risch|spec|pert|k0|k0pert|k0prof|trig26]` (default `all`; `k0`, `k0pert`,
+`k0prof` are ADR 0039 M5's, opt-in; `k0prof` times components for trigger 5's profile; `trig26`
+runs `routeTrig3` on an entry of `corpus/trig26_entries.json`, `Trig26` above). -/
 def main (args : List String) : IO UInt32 := do
   let (file, id, which) ← match args with
     | [file, id] => pure (file, id, "all")
     | [file, id, w] => pure (file, id, w)
-    | _ => IO.eprintln "usage: speccorpus FILE ID [all|risch|spec|pert|k0|k0pert|k0prof]"; return 2
+    | _ => IO.eprintln "usage: speccorpus FILE ID [all|risch|spec|pert|k0|k0pert|k0prof|trig26]"; return 2
   let txt ← IO.FS.readFile file
   match Json.parse txt with
   | .error e => IO.eprintln s!"cannot parse {file}: {e}"; return 2
@@ -270,6 +351,10 @@ def main (args : List String) : IO UInt32 := do
       | .error e => IO.eprintln e; return 2
     let some e := entries.find? fun e => (e.getObjValAs? String "id").toOption == some id
       | IO.eprintln s!"no entry {id}"; return 2
+    if which == "trig26" then
+      let some ej := (e.getObjVal? "eK").toOption | IO.eprintln "no eK"; return 2
+      IO.println (← Trig26.run id ej).compress
+      return 0
     let steps := ((e.getObjVal? "tower").toOption.bind fun t => t.getArr?.toOption).getD #[]
     let some fj := (e.getObjVal? "f").toOption
       | IO.eprintln "no integrand"; return 2
