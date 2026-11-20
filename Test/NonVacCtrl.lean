@@ -1,4 +1,5 @@
-import Risch
+import Risch.NonVac.Sound
+import Risch.NonVac.RouteLevel3
 
 /-!
 # ADR 0030: statement-level controls (Appendix C of the signed-off draft v2) and the model-level

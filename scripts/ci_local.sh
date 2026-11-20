@@ -48,6 +48,18 @@
 #                  RISCH_MUTATE_SELFTEST_SCOPE (unset on GitHub: full). The step's log must name the
 #                  decided scope on its first line, and a full scope's log must show case t1 passing
 #                  (a fast one must show no t1 line); otherwise the record is an ERROR.
+#   CI_LOCAL_LEAN  `auto` (default) or `always`. The Lean lanes (ci.yml's Test files, both phases,
+#                  and the kernel examples; lead, 2026-11-20) run when the commit changes, against
+#                  its first parent, a path under LEAN_PATHS, or when this is `always` (release
+#                  tags, the daily full run); otherwise their rows say `skipped (no relevant
+#                  change; ...)`. Rows that disagree with the decision, or no kernel row, are an
+#                  ERROR.
+#   CI_LOCAL_STATEMENTS  `auto` (default) or `always`. Each statement script (the step "Trust-base
+#                  self-tests") runs only when one of its inputs changed against the first parent,
+#                  decided by scripts/run_selftests.py from /out/changed_files.txt (lead,
+#                  2026-11-20); `always` runs every one (release tags, the daily full run). A script
+#                  decided to run without a passing row, or a skipped one without the skip status,
+#                  is an ERROR; the record lists the skipped scripts and why.
 #   (Host phase, lead 2026-11-11: before the container, the self-tests that need git history,
 #    HOST_TESTS, run in a --shared clone of the commit; a failure skips the container.)
 #   CI_LOCAL_RECORD_DIR  where records go (default notes/ci-runs of this checkout; the self-test
@@ -135,12 +147,53 @@ case "${CI_LOCAL_MUTATE_SELFTEST:-auto}" in
     fi ;;
   *) die "CI_LOCAL_MUTATE_SELFTEST must be auto or always, not ${CI_LOCAL_MUTATE_SELFTEST}" ;;
 esac
+# shorter gates (lead, 2026-11-20): the Lean lanes and the statement checks, decided here in the
+# same way. Every file changed against the first parent goes to the container as
+# /out/changed_files.txt (scripts/run_selftests.py decides each statement script from it).
+LEAN_PATHS="Risch/ Test/ Scripts/ Examples/ Risch.lean Examples.lean lean-toolchain lakefile.toml lakefile.lean lake-manifest.json scripts/run_tests.py scripts/proclimit.py .github/workflows/ci.yml"
+STMT_STEP_PREFIX="Trust-base self-tests"
+parent_all=$(git -C "$REPO" rev-parse --verify --quiet "$SHA^1") || parent_all=""
+changed_all=""
+if [ -n "$parent_all" ]; then
+  changed_all=$(git -C "$REPO" diff --name-only "$parent_all" "$SHA") \
+    || die "cannot diff $SHA against its first parent"
+fi
+case "${CI_LOCAL_LEAN:-auto}" in
+  always) lean_decision=run; lean_why="CI_LOCAL_LEAN=always (release tag or daily full run)" ;;
+  auto)
+    if [ -n "$parent_all" ]; then
+      # shellcheck disable=SC2086  # the paths are words
+      changed=$(git -C "$REPO" diff --name-only "$parent_all" "$SHA" -- $LEAN_PATHS) \
+        || die "cannot diff $SHA against its first parent"
+      if [ -n "$changed" ]; then
+        lean_decision=run
+        lean_why="changed since first parent ${parent_all:0:12}: $(echo "$changed" | wc -l) Lean input(s), e.g. $(echo "$changed" | head -1)"
+      else
+        lean_decision=skip
+        lean_why="no Lean input changed; paths checked against first parent ${parent_all:0:12}: $LEAN_PATHS"
+      fi
+    else
+      lean_decision=run; lean_why="no parent commit to compare with"
+    fi ;;
+  *) die "CI_LOCAL_LEAN must be auto or always, not ${CI_LOCAL_LEAN}" ;;
+esac
+case "${CI_LOCAL_STATEMENTS:-auto}" in
+  always) stmt_scope=always; stmt_why="CI_LOCAL_STATEMENTS=always (release tag or daily full run)" ;;
+  auto)
+    if [ -n "$parent_all" ]; then
+      stmt_scope=auto; stmt_why="each statement script against first parent ${parent_all:0:12} ($(printf '%s' "$changed_all" | grep -c '') file(s) changed)"
+    else
+      stmt_scope=always; stmt_why="no parent commit to compare with"
+    fi ;;
+  *) die "CI_LOCAL_STATEMENTS must be auto or always, not ${CI_LOCAL_STATEMENTS}" ;;
+esac
 STAMP=$(date -u +%Y%m%dT%H%M%SZ)
 RUN="$BASE/runs/${SHA:0:12}-$STAMP"
 OUT="$RUN/out"
 mkdir -p "$OUT" "$BASE/cache/elan-toolchains" "$BASE/cache/mathlib" || die "cannot create $RUN"
 LOG="$OUT/full.log"
 echo "ci_local: commit $SHA; run directory $RUN" | tee "$LOG"
+printf '%s\n' "$changed_all" >"$OUT/changed_files.txt"
 
 # image (rebuilt only when the Containerfile changes: podman reuses cached layers)
 podman build -q -t "$IMAGE" -f "$HERE/ci_local/Containerfile" "$HERE/ci_local" >>"$LOG" 2>&1 \
@@ -225,6 +278,8 @@ MON=$!
   --memory "$MEM" --memory-swap "$MEM" --cpus "$CPUS" \
   -e CI_LOCAL_ROUTECHECK_DECISION="$rc_decision" -e CI_LOCAL_ROUTECHECK_WHY="$rc_why" \
   -e RISCH_MUTATE_SELFTEST_SCOPE="$ms_scope" -e RISCH_MUTATE_SELFTEST_WHY="$ms_why" \
+  -e CI_LOCAL_LEAN_DECISION="$lean_decision" -e CI_LOCAL_LEAN_WHY="$lean_why" \
+  -e RISCH_STATEMENTS_SCOPE="$stmt_scope" -e RISCH_CHANGED_FILES=/out/changed_files.txt \
   "${mounts[@]}" -w /work "$IMAGE" python3 /run_steps.py /out) >>"$LOG" 2>&1
 rc=$?
 if [ "$rc" -eq 124 ] || [ $(( $(date +%s) - t0 )) -ge "$GATE_SECS" ]; then
@@ -276,6 +331,36 @@ if [ -n "$ms_n" ]; then
     *) ms_ok=no ;;
   esac
 fi
+# the Lean lanes agree with the decision (lead, 2026-11-20): every Test files row and the kernel
+# examples row (exactly one; run_steps.py always plans it) is `passed` when they had to run, the
+# skip status when not
+lean_rows=$(awk -F'\t' 'NR > 1 && ($2 == "Test files (parallel phase)" || $2 == "Test files (timed phase)" || index($2, "Kernel examples ") == 1) { print $2 "\t" $3 }' "$OUT/steps.tsv" 2>/dev/null)
+lean_ok=yes
+[ "$(printf '%s\n' "$lean_rows" | grep -c '^Kernel examples ')" -eq 1 ] || lean_ok=no
+while IFS=$'\t' read -r lname lstat; do
+  [ -n "$lname" ] || continue
+  case "$lean_decision:$lstat" in
+    run:passed|"skip:skipped (no relevant change; "*) ;;
+    *) lean_ok=no ;;
+  esac
+done <<<"$lean_rows"
+lean_seen="$(printf '%s\n' "$lean_rows" | grep -c .) row(s): $(printf '%s\n' "$lean_rows" | cut -f2 | sed 's/ (no relevant change;.*//' | sort | uniq -c | tr -s ' ' | tr '\n' ';')"
+# the statement checks (lead, 2026-11-20): scripts/run_selftests.py's decisions agree with its
+# table: a script decided to run has a passing row, a skipped one the skip status. A passed
+# statement step without its decisions file is an error.
+stmt_ok=yes; stmt_seen="no decisions file"; stmt_skipped=""
+DEC="$OUT/selftests_decisions.tsv"
+if [ -s "$DEC" ]; then
+  stmt_bad=$(awk -F'\t' 'FNR == 1 { next } NR == FNR { st[$1] = $2; next } { s = st[$1] }
+    $2 == "run" && s != "passed" { print $1 ": decided to run, row " (s == "" ? "missing" : s) }
+    $2 == "skip" && s !~ /^skipped \(no relevant change; / { print $1 ": decided to skip, row " (s == "" ? "missing" : s) }' \
+    "$OUT/selftests.tsv" "$DEC" 2>/dev/null)
+  [ -z "$stmt_bad" ] || stmt_ok=no
+  stmt_skipped=$(awk -F'\t' 'NR > 1 && $2 == "skip" { printf "%s%s", (n++ ? ", " : ""), $1 }' "$DEC")
+  stmt_seen="$(awk -F'\t' 'NR > 1 && $2 == "run"' "$DEC" | grep -c .) run, $(awk -F'\t' 'NR > 1 && $2 == "skip"' "$DEC" | grep -c .) skipped (no relevant change)${stmt_bad:+; disagreeing: $stmt_bad}"
+elif awk -F'\t' -v p="$STMT_STEP_PREFIX" 'NR > 1 && index($2, p) == 1 && $3 == "passed" { f = 1 } END { exit !f }' "$OUT/steps.tsv" 2>/dev/null; then
+  stmt_ok=no; stmt_seen="the statement step passed without $DEC"
+fi
 if [ "$host_rows" -ne "$(echo $HOST_TESTS | wc -w)" ]; then
   echo "ci_local: $host_rows host self-test rows, expected $(echo $HOST_TESTS | wc -w)" >&2
   result="ERROR (host self-tests: $host_rows rows, expected $(echo $HOST_TESTS | wc -w))"
@@ -290,6 +375,14 @@ elif [ "$rc" -eq 0 ] && [ -s "$OUT/steps.tsv" ] && [ "$notpassed" -eq 0 ] && [ "
 elif [ "$rc" -eq 0 ] && [ -s "$OUT/steps.tsv" ] && [ "$notpassed" -eq 0 ] && [ "$ms_ok" = no ]; then
   echo "ci_local: the mutation harness self-test did not run the decided scope ($ms_scope): $ms_seen" >&2
   result="ERROR (the mutation harness self-test did not run the decided scope '$ms_scope')"
+  rc=2
+elif [ "$rc" -eq 0 ] && [ -s "$OUT/steps.tsv" ] && [ "$notpassed" -eq 0 ] && [ "$lean_ok" = no ]; then
+  echo "ci_local: the Lean lanes' rows do not agree with the decision ($lean_decision): $lean_seen" >&2
+  result="ERROR (the Lean lanes' rows do not agree with the decision '$lean_decision')"
+  rc=2
+elif [ "$rc" -eq 0 ] && [ -s "$OUT/steps.tsv" ] && [ "$notpassed" -eq 0 ] && [ "$stmt_ok" = no ]; then
+  echo "ci_local: the statement checks' rows do not agree with their decisions: $stmt_seen" >&2
+  result="ERROR (the statement checks' rows do not agree with their decisions)"
   rc=2
 elif [ "$rc" -eq 0 ] && [ -s "$OUT/steps.tsv" ] && [ "$notpassed" -eq 0 ]; then result="passed"
 elif [ "$rc" -eq 1 ] && [ -s "$OUT/steps.tsv" ]; then result="FAILED"
@@ -331,6 +424,8 @@ rec="${CI_LOCAL_RECORD_DIR:-$REPO/notes/ci-runs}/$SHA.md"
     echo "- Busy: $busy"
     echo "- routecheck: $([ "$rc_decision" = run ] && echo "runs" || echo "skipped (no relevant change)") ($rc_why)"
     echo "- mutation harness self-test: scope $ms_scope ($ms_why); $ms_seen"
+    echo "- Lean lanes (Test files, kernel examples): $([ "$lean_decision" = run ] && echo "run" || echo "skipped (no relevant change)") ($lean_why); $lean_seen"
+    echo "- statement checks: $stmt_scope ($stmt_why); $stmt_seen${stmt_skipped:+; skipped: $stmt_skipped}"
     echo "- Full log: \`$LOG\`; step logs \`$OUT/steps/\`; host samples \`$OUT/host.tsv\`"
     echo
     # Lane, Start, End (lead, 2026-11-11): the stage or lane of scripts/ci_local/run_steps.py, and

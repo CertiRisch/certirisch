@@ -1,7 +1,9 @@
 {
- "draft": "/home/claude/scratch/adr28r/Draft.lean",
+ "draft": [
+  "../../Risch/Route/Run4.lean"
+ ],
  "tests": [
-  "/home/claude/scratch/adr28r/Tests.lean"
+  "../../Test/Route4Checks.lean"
  ],
  "helpers": [
   "routeExpr4_base_of_verdict",
@@ -14,25 +16,12 @@
   "routed4_no_flip"
  ],
  "equivalent": {},
- "required": {
-  "M2": {
-   "statements": [
-    "routeExpr4_base_of_verdict",
-    "routeExpr4_verdict_of"
-   ],
-   "hypothesis": "RR5/RR6: where routeExpr3 has a verdict, the run is routeExpr3's. No input reaches M2: a G0X answer needs toG0X e = some P, which forces toXY e = toXYk e = none (RR13), so routeExpr3 is ADR 0008's report rootOverLog there (review L-3)"
-  }
- },
+ "required": {},
  "mutants": [
   {
    "name": "M1 never route to G0X",
    "old": "    | r => .g0x r\n",
    "new": "    | r => .base (routeExpr3 pr pr2 e)\n"
-  },
-  {
-   "name": "M2 runG0X tried before routeExpr3's verdict",
-   "old": "  | some _ => .base (routeExpr3 pr pr2 e)\n",
-   "new": "  | some _ =>\n    match runG0X e with\n    | .refused _ => .base (routeExpr3 pr pr2 e)\n    | r => .g0x r\n"
   },
   {
    "name": "M3 a G0X refusal surfaces",
@@ -50,19 +39,14 @@
    "new": "  | .g0x (.integral ..) => none\n"
   },
   {
-   "name": "M6 G0X runs only where routeExpr3 answers",
-   "old": "  match (routeExpr3 pr pr2 e).verdict with\n  | some _ => .base (routeExpr3 pr pr2 e)\n  | none =>\n",
-   "new": "  match (routeExpr3 pr pr2 e).verdict with\n  | none => .base (routeExpr3 pr pr2 e)\n  | some _ =>\n"
-  },
-  {
    "name": "C1 verdict branch keeps only routeExpr2 (drops ADR 0024's normalized answers)",
-   "old": "  | some _ => .base (routeExpr3 pr pr2 e)\n",
-   "new": "  | some _ => .base (.base (routeExpr2 pr pr2 e))\n"
+   "old": "  else .base (routeExpr3 pr pr2 e)\n",
+   "new": "  else .base (.base (routeExpr2 pr pr2 e))\n"
   },
   {
    "name": "C2 verdict branch ignores the producers",
-   "old": "  | some _ => .base (routeExpr3 pr pr2 e)\n",
-   "new": "  | some _ => .base (routeExpr3 ⟨fun _ => none, fun _ => none, fun _ => none⟩ ⟨fun _ => none, fun _ => none, fun _ => none, fun _ => none⟩ e)\n"
+   "old": "  else .base (routeExpr3 pr pr2 e)\n",
+   "new": "  else .base (routeExpr3 ⟨fun _ => none, fun _ => none, fun _ => none⟩ ⟨fun _ => none, fun _ => none, fun _ => none, fun _ => none⟩ e)\n"
   },
   {
    "name": "C3 R4 drops routeExpr3's normalized-route verdicts",
@@ -71,8 +55,8 @@
   },
   {
    "name": "C4 routeExpr3's notElementary answers dropped",
-   "old": "  | some _ => .base (routeExpr3 pr pr2 e)\n",
-   "new": "  | some true => .base (routeExpr3 pr pr2 e)\n  | some false => .base (.base (.base (.direct (.failed \"dropped\"))))\n"
+   "old": "  else .base (routeExpr3 pr pr2 e)\n",
+   "new": "  else match (routeExpr3 pr pr2 e).verdict with\n    | some false => .base (.base (.base (.direct (.failed \"dropped\"))))\n    | _ => .base (routeExpr3 pr pr2 e)\n"
   }
  ]
 }

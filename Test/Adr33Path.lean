@@ -1,4 +1,5 @@
-import Risch
+import Risch.NumField.Complete
+import Risch.GC.Div.Defs
 
 /-!
 # ADR 0033, N3: the place check with `checkIrrZ` (ADR 0025 Amendment 2)

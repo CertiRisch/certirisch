@@ -1,7 +1,18 @@
 {
- "draft": "/home/claude/scratch/adr30f7/DraftF7S7.lean",
+ "draft": [
+  "../../Risch/NonVac/Defs.lean",
+  "../../Risch/NonVac/Pair.lean",
+  "../../Risch/NonVac/Canon.lean",
+  "../../Risch/NonVac/Ev.lean",
+  "../../Risch/NonVac/Walk.lean",
+  "../../Risch/NonVac/CanonWalk.lean",
+  "../../Risch/NonVac/CanonSteps.lean",
+  "../../Risch/NonVac/CanonAccept.lean",
+  "../../Risch/NonVac/Meaning.lean",
+  "../../Risch/NonVac/Model.lean"
+ ],
  "tests": [
-  "/home/claude/scratch/adr30f7/TestsF7.lean"
+  "../../Test/NonVacChecks.lean"
  ],
  "helpers": [],
  "equivalent": {
@@ -26,18 +37,18 @@
   },
   {
    "name": "F4 rootOf: exponent not reduced",
-   "old": "(m % (r.1 : ℤ)).toNat",
-   "new": "m.toNat"
+   "old": "let ex := (List.replicate s.m 0).set i (m % (r.1 : ℤ)).toNat",
+   "new": "let ex := (List.replicate s.m 0).set i m.toNat"
   },
   {
    "name": "F5 rootOf: coefficient without g^(m/N)",
-   "old": "radProd (vecOf k s.n) s.T.rad * rel.g ^ (m / (r.1 : ℤ))",
-   "new": "radProd (vecOf k s.n) s.T.rad"
+   "old": "let c := radProd (vecOf k s.n) s.T.rad * rel.g ^ (m / (r.1 : ℤ))",
+   "new": "let c := radProd (vecOf k s.n) s.T.rad"
   },
   {
    "name": "F6 rootOf: exponent at index 0",
-   "old": "(List.replicate s.m 0).set i",
-   "new": "(List.replicate s.m 0).set 0"
+   "old": "let ex := (List.replicate s.m 0).set i",
+   "new": "let ex := (List.replicate s.m 0).set 0"
   },
   {
    "name": "F7 rootOf: a missing root read as N = 1",
@@ -51,18 +62,18 @@
   },
   {
    "name": "C1 canonCert: later half-integer nodes open a new root (v1's shape)",
-   "old": "          else .rootOf 0 1 [((2 * c).num - k₁) / 2]",
-   "new": "          else .root 2 [(2 * c).num]"
+   "old": "      else .rootOf 0 1 [((2 * c).num - k₁) / 2]",
+   "new": "      else .root 2 [(2 * c).num]"
   },
   {
    "name": "C2 canonCert: rootOf with m = 0 (the root's power dropped)",
-   "old": "          else .rootOf 0 1 [((2 * c).num - k₁) / 2]",
-   "new": "          else .rootOf 0 0 [((2 * c).num - k₁) / 2]"
+   "old": "      else .rootOf 0 1 [((2 * c).num - k₁) / 2]",
+   "new": "      else .rootOf 0 0 [((2 * c).num - k₁) / 2]"
   },
   {
    "name": "C3 canonCert: log a plain instead of gen",
-   "old": "      | .log b => if b = a then .gen else .plain",
-   "new": "      | .log b => .plain"
+   "old": "  | .log b => if b = a then .gen else .plain",
+   "new": "  | .log b => .plain"
   },
   {
    "name": "R1 coefficient without prod rho^k",
@@ -71,13 +82,13 @@
   },
   {
    "name": "R2 truncating quotient (tdiv) with emod",
-   "old": "rel.g ^ (m / (r.1 : ℤ))",
-   "new": "rel.g ^ (Int.tdiv m (r.1 : ℤ))"
+   "old": "let c := radProd (vecOf k s.n) s.T.rad * rel.g ^ (m / (r.1 : ℤ))",
+   "new": "let c := radProd (vecOf k s.n) s.T.rad * rel.g ^ (Int.tdiv m (r.1 : ℤ))"
   },
   {
    "name": "R3 truncating remainder (tmod) with ediv",
-   "old": "(m % (r.1 : ℤ)).toNat",
-   "new": "(Int.tmod m (r.1 : ℤ)).toNat"
+   "old": "let ex := (List.replicate s.m 0).set i (m % (r.1 : ℤ)).toNat",
+   "new": "let ex := (List.replicate s.m 0).set i (Int.tmod m (r.1 : ℤ)).toNat"
   },
   {
    "name": "R4 identity reads k for k_i",

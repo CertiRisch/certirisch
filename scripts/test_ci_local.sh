@@ -23,7 +23,9 @@ export RISCH_MEM_WAIT_GB=0
 fails=0
 
 # mkcommit FILE...: commit = HEAD's tree with ci.yml := $T/ci.yml and the given edits.
-# Edits: "rm:PATH" deletes PATH; "add:PATH" adds PATH with the content of $T/added.lean.
+# Edits: "rm:PATH" deletes PATH; "add:PATH" adds PATH with the content of $T/added.lean;
+# "addf:PATH=FILE" adds PATH with FILE's content. MK_PARENT (default HEAD): the parent, whose tree
+# the commit starts from (a child of a stub commit differs from it only by its own edits).
 # run_tests.py is always a stub: $RUN_TESTS_STUB (Python source) if set, else one that exits 0.
 # scripts/test_preflight.sh, scripts/test_docs_only.sh and scripts/ci_local/test_run_steps.py (the
 # host self-tests) are always stubs: $PREFLIGHT_STUB / $DOCSONLY_STUB (bash) / $RUNSTEPS_STUB
@@ -40,7 +42,7 @@ mkcommit() {
   printf '%s\n' "${PREFLIGHT_STUB:-echo test_preflight stub}" >"$T/test_preflight.sh"
   printf '%s\n' "${DOCSONLY_STUB:-echo test_docs_only stub}" >"$T/test_docs_only.sh"
   printf '%s\n' "${RUNSTEPS_STUB:-print(\"test_run_steps stub\")}" >"$T/test_run_steps.py"
-  GIT_INDEX_FILE=$idx git read-tree HEAD
+  GIT_INDEX_FILE=$idx git read-tree "${MK_PARENT:-HEAD}"
   GIT_INDEX_FILE=$idx git update-index --cacheinfo "100644,$(git hash-object -w "$T/ci.yml"),.github/workflows/ci.yml"
   GIT_INDEX_FILE=$idx git update-index --cacheinfo "100644,$(git hash-object -w "$T/run_tests.py"),scripts/run_tests.py"
   GIT_INDEX_FILE=$idx git update-index --add --cacheinfo "100644,$(git hash-object -w "$T/routecheck.sh"),scripts/ci_local/routecheck.sh"
@@ -52,13 +54,15 @@ mkcommit() {
       rm:*) GIT_INDEX_FILE=$idx git update-index --force-remove "${e#rm:}" ;;
       add:*) GIT_INDEX_FILE=$idx git update-index --add --cacheinfo \
         "100644,$(git hash-object -w "$T/added.lean"),${e#add:}" ;;
+      addf:*) e=${e#addf:}; GIT_INDEX_FILE=$idx git update-index --add --cacheinfo \
+        "100644,$(git hash-object -w "${e#*=}"),${e%%=*}" ;;
     esac
   done
   tree=$(GIT_INDEX_FILE=$idx git write-tree)
   rm -f "$idx"
   GIT_AUTHOR_NAME=ci-local-selftest GIT_AUTHOR_EMAIL=none GIT_AUTHOR_DATE='2026-01-01T00:00:00Z' \
   GIT_COMMITTER_NAME=ci-local-selftest GIT_COMMITTER_EMAIL=none GIT_COMMITTER_DATE='2026-01-01T00:00:00Z' \
-    git commit-tree "$tree" -p HEAD -m "ci_local self-test case"
+    git commit-tree "$tree" -p "${MK_PARENT:-HEAD}" -m "ci_local self-test case"
 }
 
 # workflow STEPS-YAML: write $T/ci.yml with one job 'build' and these steps
@@ -353,6 +357,103 @@ expect mutate-scope-other-word 2 "$MS_ERR 'fast'\)"
 msstep 'echo "test_mutate_common: scope fast (skips s3 t1)"; echo "1 failures"; exit 1'
 expect mutate-scope-step-fails 1 '^## Run .*: FAILED$'
 
+# --- the Lean lanes (lead, 2026-11-20): the Test files phases and the kernel examples run only when
+# a Lean input changed against the first parent (or CI_LOCAL_LEAN=always). Every case commit
+# replaces scripts/run_tests.py (a Lean-lane input) with a stub, so the cases are children of a stub
+# commit LB (MK_PARENT): they differ from it only by their own edits.
+workflow '      - name: one
+        run: echo one'
+LB=$(mkcommit)
+printf -- '# stub\n' >"$T/added.lean"
+LEAN_ROW='^\| [0-9]+ \| Kernel examples [^|]*\| '
+MK_PARENT=$LB EDITS="add:notes/ZSelfTest.md" \
+  expect lean-skip 0 "${LEAN_ROW}skipped \(no relevant change; no Lean input changed; paths checked against first parent [0-9a-f]+: Risch/ Test/"
+MK_PARENT=$LB EDITS="add:notes/ZSelfTest.md" \
+  expect lean-skip-line 0 '^- Lean lanes \(Test files, kernel examples\): skipped \(no relevant change\) \(no Lean input changed'
+printf -- '-- stub\n' >"$T/added.lean"
+MK_PARENT=$LB EDITS="add:Risch/ZSelfTest.lean" expect lean-run-risch 0 "${LEAN_ROW}passed \|"
+MK_PARENT=$LB EDITS="add:Test/ZSelfTest.lean" \
+  expect lean-run-test-line 0 '^- Lean lanes \(Test files, kernel examples\): run \(changed since first parent [0-9a-f]+: 1 Lean input\(s\), e\.g\. Test/ZSelfTest\.lean\)'
+MK_PARENT=$LB EDITS="add:lean-toolchain" expect lean-run-toolchain 0 "${LEAN_ROW}passed \|"
+printf -- '# stub\n' >"$T/added.lean"
+MK_PARENT=$LB EDITS="add:notes/ZSelfTest.md" expect lean-always 0 "${LEAN_ROW}passed \|" CI_LOCAL_LEAN=always
+expect lean-bad-mode 2 '' CI_LOCAL_LEAN=sometimes
+# with the kernel failing (a stub run_tests.py exiting 1): skipped, the run passes; run, it fails
+LBF=$(RUN_TESTS_STUB='import sys; sys.exit(1)' mkcommit)
+MK_PARENT=$LBF RUN_TESTS_STUB='import sys; sys.exit(1)' EDITS="add:notes/ZSelfTest.md" \
+  expect lean-skip-failing-kernel 0 "${LEAN_ROW}skipped \(no relevant change;"
+printf -- '-- stub\n' >"$T/added.lean"
+MK_PARENT=$LBF RUN_TESTS_STUB='import sys; sys.exit(1)' EDITS="add:Risch/ZSelfTest.lean" \
+  expect lean-run-failing-kernel 1 "${LEAN_ROW}FAILED \| 1 \|"
+# forgeries of the runner (copies in the --shared clone): one that runs the kernel examples although
+# skipped, one that skips them although a Lean input changed, one that drops their row: each an
+# ERROR, not passed
+lean_forgery() {  # NAME SED-SCRIPT EDIT
+  local name=$1 sha rc
+  cp scripts/ci_local/run_steps.py "$T/rcclone/scripts/ci_local/run_steps.py"
+  sed -i "$2" "$T/rcclone/scripts/ci_local/run_steps.py"
+  if cmp -s scripts/ci_local/run_steps.py "$T/rcclone/scripts/ci_local/run_steps.py"; then
+    echo "FAIL $name: the forgery did not change run_steps.py"; fails=$((fails + 1)); return
+  fi
+  sha=$(MK_PARENT=$LB mkcommit "$3")
+  "$T/rcclone/scripts/ci_local.sh" "$sha" >"$T/$name.out" 2>&1
+  rc=$?
+  if [ "$rc" -eq 2 ] && grep -q "^## Run .*: ERROR (the Lean lanes' rows do not agree with the decision" "$T/records/$sha.md" 2>/dev/null
+  then echo "ok   $name (exit $rc)"
+  else echo "FAIL $name: exit $rc, wanted 2 and an ERROR record (output $T/$name.out)"; fails=$((fails + 1)); fi
+  rm -f "$T/records/$sha.md"
+  cp scripts/ci_local/run_steps.py "$T/rcclone/scripts/ci_local/run_steps.py"
+}
+LEAN_LINE='    steps.append((KERNEL_NAME, kernel if lean == "run" else lean_skip))'
+printf -- '# stub\n' >"$T/added.lean"
+lean_forgery lean-forged-run "s/^$LEAN_LINE\$/    steps.append((KERNEL_NAME, kernel))/" "add:notes/ZSelfTest.md"
+printf -- '-- stub\n' >"$T/added.lean"
+lean_forgery lean-forged-skip "s/^$LEAN_LINE\$/    steps.append((KERNEL_NAME, lean_skip))/" "add:Risch/ZSelfTest.lean"
+lean_forgery lean-forged-no-row "s/^$LEAN_LINE\$/    pass/" "add:Risch/ZSelfTest.lean"
+
+# --- the statement checks (lead, 2026-11-20): scripts/run_selftests.py runs a statement script
+# (test_*_statements.py) only when one of its inputs changed against the first parent (the
+# commit's own run_selftests.py decides, from /out/changed_files.txt). Two stub statement scripts,
+# each naming its own Test/*.lean; SB adds them, the cases are its children.
+printf '# a statement check of Test/ZZ1.lean (self-test stub)\nprint("zz1 ok")\n' >"$T/zz1.py"
+printf '# a statement check of Test/ZZ2.lean (self-test stub)\nprint("zz2 ok")\n' >"$T/zz2.py"
+printf -- '-- ZZ1, first version\n' >"$T/zz1.lean"
+printf -- '-- ZZ1, second version\n' >"$T/zz1b.lean"
+printf -- '-- ZZ2\n' >"$T/zz2.lean"
+workflow '      - name: Trust-base self-tests (stub)
+        run: python3 scripts/run_selftests.py --jobs 2 scripts/test_zz1_statements.py scripts/test_zz2_statements.py'
+SADD="addf:scripts/test_zz1_statements.py=$T/zz1.py addf:scripts/test_zz2_statements.py=$T/zz2.py addf:Test/ZZ1.lean=$T/zz1.lean addf:Test/ZZ2.lean=$T/zz2.lean"
+EDITS="$SADD" expect stmt-new 0 '^- statement checks: auto \(each statement script against first parent [0-9a-f]+ \([0-9]+ file\(s\) changed\)\); 2 run, 0 skipped \(no relevant change\)$'
+SB=$(mkcommit $SADD)
+MK_PARENT=$SB EDITS="addf:Test/ZZ1.lean=$T/zz1b.lean" \
+  expect stmt-one-changed 0 '^- statement checks: auto .*; 1 run, 1 skipped \(no relevant change\); skipped: test_zz2_statements.py$'
+MK_PARENT=$SB EDITS="addf:Test/ZZ1.lean=$T/zz1b.lean" \
+  expect stmt-one-changed-rows 0 '^\| test_zz2_statements.py \| skipped \(no relevant change; none of its [0-9]+ inputs changed; Lean files Test/ZZ2.lean\) \|'
+printf -- '# stub\n' >"$T/added.lean"
+MK_PARENT=$SB EDITS="add:notes/ZSelfTest.md" \
+  expect stmt-docs 0 '; 0 run, 2 skipped \(no relevant change\); skipped: test_zz1_statements.py, test_zz2_statements.py$'
+MK_PARENT=$SB EDITS="add:notes/ZSelfTest.md" \
+  expect stmt-always 0 '^- statement checks: always \(CI_LOCAL_STATEMENTS=always .*; 2 run, 0 skipped' CI_LOCAL_STATEMENTS=always
+expect stmt-bad-mode 2 '' CI_LOCAL_STATEMENTS=sometimes
+{ cat scripts/run_selftests.py; echo "# changed"; } >"$T/rs_changed.py"
+MK_PARENT=$SB EDITS="addf:scripts/run_selftests.py=$T/rs_changed.py" \
+  expect stmt-runner-changed 0 '; 2 run, 0 skipped \(no relevant change\)$'
+printf 'import sys\nprint("zz1 fails")  # Test/ZZ1.lean\nsys.exit(1)\n' >"$T/zz1f.py"
+MK_PARENT=$SB EDITS="addf:scripts/test_zz1_statements.py=$T/zz1f.py" \
+  expect stmt-changed-fails 1 '^\| test_zz1_statements.py \| FAILED \| 1 \|'
+# forgeries of the commit's own runner: decides to run a script but does not run it and exits 0;
+# writes no decisions file. Each an ERROR, not passed.
+sed 's/^    pending = \[s for s in a.scripts if dec\[s\]\[0\]\]$/    pending = []/; s/^    sys.exit(1 if bad else 0)$/    sys.exit(0)/' \
+  scripts/run_selftests.py >"$T/rs_norun.py"
+sed 's/selftests_decisions\.tsv/selftests_decisions.off/' scripts/run_selftests.py >"$T/rs_nodec.py"
+STMT_ERR="^## Run .*: ERROR \(the statement checks' rows do not agree with their decisions\)"
+if cmp -s scripts/run_selftests.py "$T/rs_norun.py" || cmp -s scripts/run_selftests.py "$T/rs_nodec.py"; then
+  echo "FAIL stmt forgeries: a sed changed nothing"; fails=$((fails + 1))
+else
+  MK_PARENT=$SB EDITS="addf:scripts/run_selftests.py=$T/rs_norun.py" expect stmt-forged-not-run 2 "$STMT_ERR"
+  MK_PARENT=$SB EDITS="addf:scripts/run_selftests.py=$T/rs_nodec.py" expect stmt-forged-no-decisions 2 "$STMT_ERR"
+fi
+
 # --- the host phase (lead, 2026-11-11): self-tests that need git history, before the container
 workflow '      - name: one
         run: echo one'
@@ -411,6 +512,11 @@ else echo "ok   bad-arg (exit $?)"; fi
 # that fails at another step, passes or errors is an error
 if scripts/ci_local/run_negctl.sh --selftest >"$T/run_negctl.out" 2>&1; then echo "ok   run-negctl-verdicts"
 else echo "FAIL run-negctl-verdicts ($T/run_negctl.out)"; fails=$((fails + 1)); fi
+
+# the daily full run (scripts/ci_local/daily_full.sh; lead, 2026-11-20): its own hermetic self-test
+if (unset CI_LOCAL_DIR CI_LOCAL_RECORD_DIR CI_LOCAL_CPUS; scripts/ci_local/test_daily_full.sh) >"$T/daily_full.out" 2>&1
+then echo "ok   daily-full-run ($(tail -1 "$T/daily_full.out"))"
+else echo "FAIL daily-full-run ($T/daily_full.out)"; fails=$((fails + 1)); fi
 
 if [ "$fails" -eq 0 ]; then
   echo "test_ci_local: all cases ok"

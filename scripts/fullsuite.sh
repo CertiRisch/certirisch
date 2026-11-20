@@ -109,6 +109,8 @@ case "${FULLSUITE_STEPS:-real}" in
     step "adr40 statements negative control" 1 python3 scripts/test_adr40_statements.py
     step "adr41 statements negative control" 1 python3 scripts/test_adr41_statements.py
     step "adr42 statements negative control" 1 python3 scripts/test_adr42_statements.py
+    step "adr11A statements negative control" 1 python3 scripts/test_adr11A_statements.py
+    step "adr43 statements negative control" 1 python3 scripts/test_adr43_statements.py
     step "adr44 statements negative control" 1 python3 scripts/test_adr44_statements.py
     step "kill-guard hook selftest" 1 python3 scripts/test_no_pattern_kill.py
     step "user-level hook install selftest" 1 python3 scripts/test_install_user_hook.py

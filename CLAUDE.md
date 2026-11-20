@@ -294,9 +294,20 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       `Risch/Route/`, `Risch/Build/`, `Risch/Sqrt/` or its data
       (`Scripts/RouteCheck*`). Otherwise the record has an explicit
       `skipped (no relevant change; ...)` row naming the paths checked, and
-      a record with neither row is an ERROR. **Before every release tag**,
-      run `CI_LOCAL_ROUTECHECK=always scripts/ci_local.sh <commit>` on the
-      tagged commit, so that it runs whatever changed.
+      a record with neither row is an ERROR. The same kind of path rule,
+      decided against the first parent, governs the mutation harness
+      self-test's slow cases, the Lean lanes (`Test/` files and kernel
+      examples run only when a Lean input changed) and each statement
+      script (it runs only when one of its inputs changed); each is
+      recorded, and a disagreeing record is an ERROR (lead, 2026-11-19
+      and 2026-11-20). **Before every release tag**, run
+      `CI_LOCAL_ROUTECHECK=always CI_LOCAL_MUTATE_SELFTEST=always
+      CI_LOCAL_LEAN=always CI_LOCAL_STATEMENTS=always scripts/ci_local.sh
+      <commit>` on the tagged commit, so that everything runs whatever
+      changed. `scripts/ci_local/daily_full.sh` runs the same full set on
+      `main` once a day when the machine is quiet, and pushes its record
+      like a gate's; a daily record that is not `passed` is reported
+      like a failed gate.
     - **The routed G0-F corpus run** (lead, 2026-11-16): before any merge
       touching `Risch/Route/` or `Risch/G0F/`, run
       `scripts/run_route5_corpus.py` in full on the branch (no gate lock,

@@ -127,7 +127,7 @@ variable {L : Type u} [Field L] [Differential L]
 /-- **F6 (decision 7, R2's form).** Hyp's `integral`: there is a `D`-stable `K ⊆ L` with a
 realization of the routed input whose source integrand is `e`'s value, and through every such
 realization Hyp's answer holds (F3's E7: the certificate's antiderivative `(h + b)·y`). -/
-def hypReads (C : Type u) [Field C] [Algebra C L] (inp : HypInput) (r : HypResult inp)
+def hypReads (C : Type u) [Field C] [CharZero C] [Algebra C L] (inp : HypInput) (r : HypResult inp)
     (v : L) : Prop :=
   (∃ (K : IntermediateField C L) (hK : ∀ z ∈ K, z′ ∈ K),
       letI : Differential K := restrictDifferential K hK
