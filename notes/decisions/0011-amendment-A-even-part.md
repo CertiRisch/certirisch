@@ -1,6 +1,6 @@
 # ADR 0011 amendment A: the Hyp-family routes integrate the even part `A` (a complete antiderivative certificate)
 
-- **Status:** **signed off by the lead, 2026-11-20** (draft v2 at `35788fa1`, after the targeted re-review `notes/reviews/2026-11-20-adr11Av2.md`: ready for sign-off, three Low findings and two nits, folded in below under "Sign-off"). **Build pending** (A-b1–A-b5, under A-S1–A-S4).
+- **Status:** **signed off by the lead, 2026-11-20** (draft v2 at `35788fa1`, after the targeted re-review `notes/reviews/2026-11-20-adr11Av2.md`: ready for sign-off, three Low findings and two nits, folded in below under "Sign-off"). **Built** on branch `adr11A-build` (see "Build"; A-S1 fired and was decided by the lead); trust base awaiting sign-off; not merged.
   - The lead answered decisions 1–5 (2026-11-19, below).
   - v1 (`24a6016f`) was reviewed: `notes/reviews/2026-11-20-adr11A.md` (two Medium, four Low, four nits).
   - v2 resolves every finding as the lead's brief directs ("Draft v2" below), and folds in the route-family audit ("The route-family audit").
@@ -68,6 +68,63 @@ The lead's message, verbatim:
 | L-3 | README: the G0X and Super paragraphs say the identity leaves the rational remainder (`w`, `a[0]`) as an integrand, pending the follow-up. |
 | N-1 | The S-E7c row says what the four delegating lemmas state. |
 | N-2 | The appendix headings name the committed copies in `notes/research/hyp-even-part/lean/`. |
+
+## Build (branch `adr11A-build`, from `main` `b05626d3`; 2026-11-20)
+
+**Stop trigger A-S1 fired at A-b1, and the lead decided it (2026-11-20).** The amended bodies use
+`certVal C`, which needs `[CharZero C]`; the pre-amendment bodies used no instance on `C`. So
+E7, F5 and L5 (and through them T7, J12, K11) take `[CharZero C]`, and the routed readings that
+declared `C` with `[Field C] [Algebra C L]` only no longer elaborated. The lead's decision,
+verbatim:
+
+> Option 1, signed off: add [CharZero C] to hypReads (ADR 0014 F6) and
+> hypBReads/hypKReads (ADR 0017 E7–E8), recorded in the ADR as a
+> signature change required by certVal (the meaning changes only for
+> constant fields of characteristic p, which no realization uses).
+> Confirmed: HoldsOdd keeping the old bodies verbatim with S-E3 as
+> Holds ↔ HoldsOdd; S-E4, S-E3′, S-E6 not restated (record why). Then
+> A-b3–A-b5, the full Test/ run, run_route5_corpus.py, and stop for
+> trust-base sign-off (the new statement check and script, the
+> fullsuite/ci.yml lines) before the gate. Then the G0X/Super draft,
+> with the CharZero constraint in its options for C.
+
+- **The signature change** (signed off): `hypReads` (ADR 0014 F6, `Risch/Route/Run.lean`),
+  `hypBReads` and `hypKReads` (ADR 0017 E7–E8, `Risch/Route/Run2.lean`) take `[CharZero C]`. It is
+  required by `certVal`. Every caller already has the instance (`Routed.Holds`, `Routed2.Holds`,
+  `Routed3.Holds` and the soundness theorems' contexts), and `sqReads` already took it. The
+  meaning changes only for a constant field of characteristic `p`, which no realization uses. The
+  draft's `hypReadsA` etc. had the instance from the draft's `variable` line, so neither review
+  saw it. `Test/Adr11AStatements.lean` compares copies of the three readings with the library's by
+  `rfl`, and its negative-control script checks that the pre-build signature no longer elaborates.
+- **`HoldsOdd`** (confirmed): `HypResult.HoldsOdd`, `HypBResult.HoldsOdd`, `HypKResult.HoldsOdd`
+  keep the pre-amendment bodies verbatim (pinned by `Test/Adr11AStatements.lean`). S-E3 is stated
+  as `Holds ↔ HoldsOdd` (`Risch.Hyp.EvenPart.{HypResult,HypBResult,HypKResult}.holds_iff_holdsOdd`).
+  H8, G3 and M4 keep their statements; each is proved from a `…_soundOdd` theorem (the old proof,
+  stated with `HoldsOdd`) and S-E3.
+- **Not restated (confirmed), and why.** The draft's S-E4 (`rischHyp_soundA` etc.: the entry
+  points satisfy `HoldsA`), S-E3′ (`TorResult.holdsA_iff` etc.: `HoldsA ↔ Holds` for T7, J12, K11)
+  and S-E6 (`hypReads_iff` etc.: the readings with `HoldsA` ↔ the signed-off ones) relate the
+  draft-only definitions `HoldsA`, `…ReadsA` to the signed-off ones. Decision 2 replaces the
+  `Holds` bodies keeping the names, so at build those definitions *are* the signed-off ones, and
+  each of the three statements becomes `P ↔ P` (or H8/G3/M4 themselves). Their content, the
+  amended meaning against the old one, is S-E3's.
+- **Where things are.** D-E1 `baseInt`, `HypFull`, `HypFull.val`, `HypResult.fullCert`, E7's body:
+  `Risch/Hyp/Defs.lean`. `HypBFull`, `HypBFull.val`, `HypBResult.fullCert`, F5's body:
+  `Risch/Hyp/LogCert.lean`. `HypKFull`, `toK`, `HypKFull.val`, `HypKResult.fullCert`, L5's body:
+  `Risch/HypK/LogCert.lean`. S-E1, S-E2, S-E3/S-E7b/S-E7c (Hyp): `Risch/Hyp/EvenPart.lean`; HypB's:
+  `Risch/Hyp/EvenPartB.lean`; HypK's and S-E7a: `Risch/HypK/EvenPart.lean`; Tor/Jac/JacK's
+  `fullCert`, their S-E7b/S-E7c, S-E7d, S-E5: `Risch/Route/EvenPart.lean`. A-b2:
+  `Risch/NLM/PsiX.lean` (the `PsiX` section and `Risch.G0F.risch_base_integral`, verbatim, full
+  names kept; lemma-map RISCH-180 unchanged).
+- **A-b3.** Proof patches: K4a (`Route/Equations.lean`) and W5 (`Route/Norm.lean`) use
+  `rischHyp_soundOdd`. `Test/HypLogGenControl.lean`'s `integralLog` example and lemmas state the
+  amended clause (Appendix B's restatements, under the file's names); `notElementaryLog` unchanged.
+  Tor's, Jac's and JacK's soundness needed no change.
+- **A-b4.** `Test/Adr11A.lean`: Appendix B (73 `#guard`s, the review's probe, the proved value
+  tests), narrow import `Risch.Route.EvenPart`; 12.9 s, 3.75 GB (A-S4 not reached).
+- **A-b5.** `Test/Adr11AStatements.lean` and `scripts/test_adr11A_statements.py` (2 positive, 19
+  negative controls; each fails at its intended line); lemma-map RISCH-0011-1 to -6; the
+  `fullsuite.sh` and `ci.yml` lines (item 14). **Trust base: awaiting the lead's sign-off.**
 
 ## Follow-up: G0X and Super (the lead, 2026-11-20)
 
