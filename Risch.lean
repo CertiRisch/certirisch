@@ -726,6 +726,7 @@ import Risch.G5.CompCert
 import Risch.G5.CompCertK
 import Risch.G5.CompFS2
 import Risch.G5.PlaceWit
+import Risch.G5.PlaceWitDisc
 import Risch.NonVac.Algebraic
 import Risch.NonVac.Defs
 import Risch.NonVac.Ev
