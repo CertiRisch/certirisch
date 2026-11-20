@@ -1,6 +1,16 @@
 """Self-test of scripts/mutate_common.py, with negative controls (rule 9).
 
-Usage: python3 scripts/test_mutate_common.py   (from the repository root; needs `lake env lean`)
+Usage: python3 scripts/test_mutate_common.py [--scope fast|full]   (from the repository root;
+needs `lake env lean`)
+
+Scope (lead, 2026-11-19): `full` (the default) runs every case. `fast` skips exactly the slow
+timeout cases, SLOW_CASES (t1-t9 and s3; about 644 s of the 804 s idle run), and runs all the
+others. scripts/ci_local.sh chooses `fast` only when the commit changes, against its first parent,
+none of MUTATE_SELFTEST_PATHS there (this harness, this self-test, scripts/proclimit.py), and
+passes the scope in RISCH_MUTATE_SELFTEST_SCOPE, which ci.yml's step reads (unset on GitHub:
+`full`). The first line printed names the scope (ci_local.sh checks it against its decision), and
+the case IDs are checked at the end: `full` must have run every SLOW_CASES ID, `fast` none of them
+(a failure otherwise), so a renamed or moved slow case cannot silently drop out of either scope.
 
 A toy draft `def f (n : Nat) : Bool := n % 2 == 0` with a proved helper whose proof depends on
 `f`'s exact form, and tests with `#guard`s. The checks:
@@ -78,8 +88,10 @@ A toy draft `def f (n : Nat) : Bool := n % 2 == 0` with a proved helper whose pr
   extra `end`; w6 control: a single-file draft is unchanged (no wrapper).
 """
 
+import argparse
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -497,8 +509,8 @@ def section_cases(chk):
         LAST_BASE.startswith(DRAFT) and "\nsection\n" not in LAST_BASE, rc), (True, 0))
 
 
-def sorry_cases(chk, lspec, lib):
-    """Rule 12 (lead, 2026-11-19); failures are counted by `chk`."""
+def sorry_cases(chk, lspec, lib, slow=True):
+    """Rule 12 (lead, 2026-11-19); failures are counted by `chk`. slow=False skips s3."""
     keep = {"RISCH_MUTATE_KEEP_PROOFS": "1"}
     sfiles = {"MutT/S.lean": LIB_S, "T.lean": "#guard MutT.p 0 > 0\n"}
     flip = {"name": "S1 p shifted", "old": "def p (n : Nat) : Nat := n + 1",
@@ -525,13 +537,14 @@ def sorry_cases(chk, lspec, lib):
     fspec = {"draft": ["MutT/F.lean"], "tests": ["T.lean"],
              "mutants": [{**loop, "name": "H1 macro loops"}],
              "prop_mutants": [{**loop, "name": "P6 macro loops"}]}
-    rc, out = run(fspec, ffiles, FAST_S3, own_root=True)
-    chk("s3: a looping library proof: the executable phase finishes, proofs-on is inconclusive", (
-        "H1 macro loops: 0 #guard failures, 0 other errors -> SURVIVES" in out
-        and "P6 macro loops: timed out after" in out
-        and "-> INCONCLUSIVE (timeout: the draft alone also timed out" in out, rc), (True, 1))
-    chk("s3: no process left behind", procs_naming("P6.lean") + procs_naming("P6-DRAFT-ONLY.lean"),
-        [])
+    if slow:  # s3 is a slow case (SLOW_CASES)
+        rc, out = run(fspec, ffiles, FAST_S3, own_root=True)
+        chk("s3: a looping library proof: the executable phase finishes, proofs-on is inconclusive", (
+            "H1 macro loops: 0 #guard failures, 0 other errors -> SURVIVES" in out
+            and "P6 macro loops: timed out after" in out
+            and "-> INCONCLUSIVE (timeout: the draft alone also timed out" in out, rc), (True, 1))
+        chk("s3: no process left behind", procs_naming("P6.lean") + procs_naming("P6-DRAFT-ONLY.lean"),
+            [])
     # 4 the forms
     rc, out = run({**fspec, "mutants": [], "prop_mutants": []}, ffiles, own_root=True)
     chk("s4: forms: 10 sorried, equations and where kept and listed, BASE clean", (
@@ -572,11 +585,30 @@ def sorry_cases(chk, lspec, lib):
         "proofs: only inside a proof sorried by rule 12; a prop_mutants case)" in out, rc), (True, 2))
 
 
+SLOW_CASES = {f"t{i}" for i in range(1, 10)} | {"s3"}   # skipped by --scope fast (see above)
+
+
+def case_id(name):
+    """`t1: ...`, `t1 control: ...` -> `t1`; names without a letter-digit ID -> None."""
+    m = re.match(r"([a-z]\d+)\b", name)
+    return m.group(1) if m else None
+
+
 def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--scope", choices=("fast", "full"), default="full",
+                    help="fast: skip the slow timeout cases t1-t9 and s3 (default full)")
+    scope = ap.parse_args().scope
+    why = os.environ.get("RISCH_MUTATE_SELFTEST_WHY", "")
+    print(f"test_mutate_common: scope {scope}"
+          + (f" (skips {' '.join(sorted(SLOW_CASES))})" if scope == "fast" else "")
+          + (f"; {why}" if why else ""), flush=True)
     bad = 0
+    seen = set()
 
     def chk(name, got, want):
         nonlocal bad
+        seen.add(case_id(name))
         ok = got == want
         print(("ok   " if ok else "FAIL ") + f"{name}: {got!r} (want {want!r})")
         bad += not ok
@@ -785,9 +817,13 @@ def main():
                   {"C.lean": CLASH, "T.lean": "#guard true\n"})
     chk("negative control: a draft that imports a library and redeclares its name fails at BASE",
         ("BASE is not clean" in out and "X1" not in out, rc), (True, 2))
-    timeout_cases(chk)
-    sorry_cases(chk, lspec, lib)
+    if scope == "full":
+        timeout_cases(chk)
+    sorry_cases(chk, lspec, lib, slow=scope == "full")
     section_cases(chk)
+    # the scope's own check: full ran every slow case, fast none of them
+    want_slow = SLOW_CASES if scope == "full" else set()
+    chk(f"scope {scope}: the slow cases that ran", sorted(seen & SLOW_CASES), sorted(want_slow))
     print(f"{bad} failures")
     return 1 if bad else 0
 
