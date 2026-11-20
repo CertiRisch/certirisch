@@ -434,14 +434,14 @@ hypotheses discharged in `Risch/G5/WFinal.lean`.
   7. Duplicated helpers (W1): `W1.map_toPolyZ_scaled`, `W1.monic_of_map_rat` restate steps inside
      ADR 0033's `exists_int_factor`; `W1.toPoly_list_prod`, `W1.monic_list_prod`, `W1.toPoly_ofIntList`
      have analogues elsewhere in other namespaces or settings.
-- **Statement check (checklist item 14; trust base; proposed for the lead's sign-off, commit
-  `6548b0f3`).** `Test/Adr38Statements.lean` gains G-S1–G-S6 at Appendix A's v2 text, with `type_of%`
+- **Statement check (checklist item 14; trust base; signed off by the lead, 2026-11-19, commit
+  `6548b0f3`: G-S1–G-S6 verbatim, seven negative controls, F-S2's lengthened pattern).** `Test/Adr38Statements.lean` gains G-S1–G-S6 at Appendix A's v2 text, with `type_of%`
   `rfl` and `#same_binders`. `scripts/test_adr38_statements.py` gains 7 negative controls (G-S1 without
   irreducibility; G-S2 without coprimality; G-S3 with `∃` for `∃!`; G-S3b with fresh separators;
   G-S4 without the disc hypothesis; G-S5 without `pUnit p y_A`; G-S6 without the Bézout pair), and
   **F-S2's Bézout control pattern is lengthened** to its `hWit` line, since G-S6's copy repeats its
   first lines. Run: 2 positive, 56 negative controls, exit 0.
-- **Next:** with the statement check signed off, `scripts/ci_local/gate_merge.sh g5w-witnesses`. G5c is
+- **Next:** `scripts/ci_local/gate_merge.sh g5w-witnesses` (the lead, 2026-11-19). G5c is
   then complete.
 
 ## Commands run (build, 2026-11-19)
