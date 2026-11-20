@@ -385,6 +385,12 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       session's plan goes to the lead first.
     - Never type into another session's terminal (e.g. `tmux send-keys`),
       under any circumstances.
+17. **Never idle on a gate** (lead, 2026-11-20). While your gate runs or
+    waits for the lock, continue with the next task's work that doesn't
+    depend on its outcome (drafting, scoping, read-only measurement, or
+    the next milestone on a branch off the current one). Stop only when
+    the next step needs the merge or a decision from the lead; if the
+    gate fails, return to it first.
 
 ## Definitions need human sign-off
 
