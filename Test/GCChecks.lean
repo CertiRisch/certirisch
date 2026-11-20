@@ -1,4 +1,4 @@
-import Risch
+import Risch.GC.Places.Defs
 
 /-!
 # ADR 0025, G1 and G2 checks: Appendix B against the library
