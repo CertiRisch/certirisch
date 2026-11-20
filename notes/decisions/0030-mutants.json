@@ -1,21 +1,29 @@
 {
- "draft": "/home/claude/scratch/adr30/Draft.lean",
+ "draft": [
+  "../../Risch/NonVac/Algebraic.lean",
+  "../../Risch/NonVac/Defs.lean",
+  "../../Risch/NonVac/Pair.lean",
+  "../../Risch/NonVac/Canon.lean",
+  "../../Risch/NonVac/Ev.lean",
+  "../../Risch/NonVac/Walk.lean",
+  "../../Risch/NonVac/CanonWalk.lean",
+  "../../Risch/NonVac/CanonSteps.lean",
+  "../../Risch/NonVac/CanonAccept.lean",
+  "../../Risch/NonVac/Meaning.lean",
+  "../../Risch/NonVac/Model.lean",
+  "../../Risch/NonVac/RouteLevel.lean",
+  "../../Risch/NonVac/RouteLevel3.lean",
+  "../../Risch/NonVac/Sound.lean"
+ ],
  "tests": [
-  "/home/claude/scratch/adr30/TestsBody.lean",
-  "/home/claude/scratch/adr30/CtrlBody.lean"
+  "../../Test/NonVacChecks.lean",
+  "../../Test/NonVacCtrl.lean"
  ],
  "helpers": [
   "constants_of_algebraic"
  ],
  "equivalent": {},
  "required": {
-  "X1": {
-   "statements": [
-    "mwalk_agrees",
-    "exists_agrees"
-   ],
-   "hypothesis": "MSt.roots is read by no check, only by D4's Agrees.root, which pins root i's value as E(Σkᵢθ/Nᵢ) from the recorded (Nᵢ, kᵢ): L1 uses it for the root node's value, L2 builds z from it (review L-3)"
-  },
   "M5": {
    "statements": [
     "mwalk_agrees"

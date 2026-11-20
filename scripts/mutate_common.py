@@ -127,7 +127,10 @@ Rules (each from a review finding; ADR 0020's review and re-review, 2026-11-11):
    claims the next depth-0 `:=`; 2026-11-19, 0023's `searchJac_none_iff`), replaced by
    `:= sorry`. Equation-style proofs (a depth-0 line starting with `|` before that `:=`;
    2026-11-19, an equation's own `:=` was taken for the proof's) and proofs with a `where`
-   block (its auxiliary declarations may be used elsewhere) are kept and listed. The run prints
+   block (its auxiliary declarations may be used elsewhere) are kept and listed. A proof that is
+   a structure instance, `theorem t : T where f₁ := …` (a depth-0 `where` keyword before any
+   proof `:=`), is cut from that `where`, so it becomes `theorem t : T := sorry` (lead,
+   2026-11-20; 0030's `WF.init` was cut at its first field's `:=`, dropping the rest). The run prints
    `proofs sorried (rule 12): K; kept: [...]`. A wrong cut makes BASE fail (exit 2); a proof the
    parser does not recognize is kept (time only). A mutant pattern found only inside a sorried
    proof has pattern count 0: a harness error (exit 2, rule 2), noted as a proofs-on case.
@@ -279,7 +282,7 @@ def sorry_proofs(src: str):
         end = m.end() + nxt.start() if nxt else len(m_src)
         while end > m.end() and not m_src[end - 1].strip():
             end -= 1  # trailing blank or comment-only lines stay (the next docstring)
-        depth, p, pending, eqns = 0, None, 0, False
+        depth, p, pending, eqns, inst = 0, None, 0, False, False
         for j in range(m.end(), end):
             c = m_src[j]
             if c in OPEN:
@@ -288,6 +291,10 @@ def sorry_proofs(src: str):
                 depth -= 1
             elif depth:
                 continue
+            elif (m_src.startswith("where", j) and not IDENT_CHAR.match(m_src[j - 1])
+                  and not IDENT_CHAR.match(m_src[j + 5:j + 6])):
+                p, inst = j, True  # a structure-instance proof: cut from its `where`
+                break
             elif c == "\n" and EQN_LINE.match(m_src, j):
                 eqns = True  # an equation line before the proof's `:=`
                 break
@@ -302,7 +309,7 @@ def sorry_proofs(src: str):
         if p is None:
             kept.append(f"{name} (equations)" if eqns else f"{name} (no := found)")
             continue
-        if re.search(r"\bwhere\b", m_src[p:end]):
+        if not inst and re.search(r"\bwhere\b", m_src[p:end]):
             kept.append(f"{name} (where)")
             continue
         cuts.append((p, end))

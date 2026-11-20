@@ -716,3 +716,48 @@ R2-M3 kind check inverted: 9 #guard failures, 0 other errors -> caught
 R2-M4 never route to G0X: 6 #guard failures, 0 other errors -> caught
 summary: 3 caught, 0 equivalent, 1 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive []
 ```
+
+## Amendment R's mutation spec re-targeted at the library (2026-11-20)
+
+CLAUDE.md checklist item 8 and `scripts/mutate_common.py` rules 10–12: `0028R-mutants.json` now
+names the merged code instead of the scratch draft (`~/scratch/adr28r/Draft.lean`), whose `import
+Risch` redeclared it. The library has amendment R2's RR2′ (§8), not RR2, so the spec was adapted
+as the lead decided (2026-11-20).
+
+- **Draft:** `Risch/Route/Run4.lean`. It holds the remaining patterns (each once) and the 8
+  helpers.
+- **Tests:** `Test/Route4Checks.lean` (Appendix B), which holds exactly the scratch tests' 26
+  `#guard`s. Its import was already narrowed to `Risch.Route.Run4` when R2's spec was re-targeted.
+- **C1, C2 and C4** are rewritten against RR2′'s replacement branch,
+  `else .base (routeExpr3 pr pr2 e)`. That branch carries the content RR2's `| some _ =>` branch
+  did, the answers kept from `routeExpr3`.
+  - C1 keeps only `routeExpr2`.
+  - C2 runs `routeExpr3` with empty producers.
+  - C4 turns a `some false` verdict into a failure.
+  - Their names are unchanged. "Verdict branch" now means RR2′'s non-trigger branch.
+- **M2 and M6 are removed.** They mutated RR2's own branching, which R2's spec covers:
+  - M2 (G0X tried before `routeExpr3`'s verdict) is covered by **R2-M1** (allowlist dropped: every
+    report triggers).
+  - M6 (G0X only where `routeExpr3` answers) is covered by **R2-M3** (the kind check inverted).
+  - M2's `required` entry (RR5/RR6) goes with it. Both statements are still helpers, and
+    R2-M2 is required by RR15.
+- **Rule 12** sorries 44 library proofs in the executable phase and keeps none.
+- **Result:** this run used main's harness, at nice 19, in 11.5 min. All 8 remaining mutants are
+  caught, as at sign-off, exit 0.
+  - C1, C2 and C4 fail as many guards as before (4, 4 and 2).
+  - M1 fails 6 guards and M3 fails 2 (3 before).
+
+```
+$ python3 scripts/mutate_common.py notes/decisions/0028R-mutants.json --strict-listings
+proofs sorried (rule 12): 44; kept: []
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (74.4 s)
+M1 never route to G0X: 6 #guard failures, 0 other errors -> caught
+M3 a G0X refusal surfaces: 2 #guard failures, 0 other errors -> caught
+M4 G0X notElementary read as integral: 2 #guard failures, 0 other errors -> caught
+M5 G0X integral dropped: 1 #guard failures, 0 other errors -> caught
+C1 verdict branch keeps only routeExpr2 (drops ADR 0024's normalized answers): 4 #guard failures, 0 other errors -> caught
+C2 verdict branch ignores the producers: 4 #guard failures, 0 other errors -> caught
+C3 R4 drops routeExpr3's normalized-route verdicts: 2 #guard failures, 0 other errors -> caught
+C4 routeExpr3's notElementary answers dropped: 2 #guard failures, 0 other errors -> caught
+summary: 8 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive []
+```
