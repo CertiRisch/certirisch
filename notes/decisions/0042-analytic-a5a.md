@@ -1,8 +1,11 @@
 # ADR 0042: the analytic model, stage A5a (the pointwise analytic meaning of `integrateExpr`'s `integral` answers; the `Expr → ExprK` embedding)
 
-- **Status:** draft v2 (2026-11-19). The lead answered D1–D5 as recommended (2026-11-19, below).
-  v1 (`d63888ce`) was reviewed (`notes/reviews/2026-11-19-adr42.md`: one Medium, six Lows); v2
-  resolves every finding as the lead's brief directs ("Draft v2" below).
+- **Status:** **signed off by the lead (2026-11-19) as draft v2** (`d852d895`). The lead answered
+  D1–D5 as recommended. v1 (`d63888ce`) was reviewed (`notes/reviews/2026-11-19-adr42.md`: one
+  Medium, six Lows); v2 resolves every finding as the lead's brief directs ("Draft v2" below). The
+  brief's sign-off was conditional: "If the statement changes are only those above, record ADR 0042
+  as signed off by the lead". They are (the complete list is under "Draft v2"; no v1 definition or
+  statement changed). Next: the build, A5a-b.
 - **Number:** reserved in `RESERVED.md` on `main` (rule 14b; commit `b8bb23de`, merged docs-only at
   `9d0538da`).
 - **From:** ADR 0041 (A4, signed off as v2, built and merged `567714fa`), whose Part III scoped A5a,
