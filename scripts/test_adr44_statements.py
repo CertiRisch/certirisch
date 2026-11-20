@@ -6,8 +6,8 @@
 `integrateP_ne_unknown`, `integrateP_sound_indep`) verbatim, each proved by the repository theorem
 of the same name, with `type_of%` `rfl` and `#same_binders` comparisons, and pins the definitions
 P-D1–P-D7 (`regularS`, `repOfS`, `logTowerB`, `PD`, `ParamResult`, `integrateP`,
-`ParamResult.Holds`) by copies of the signed-off bodies (`rfl`, `logTowerB` by cases, `Holds` by
-cases), `ParamResult` by its constructors' types and an exhaustive `match`. This script shows the
+`ParamResult.Holds`) by copies of the signed-off bodies (`rfl`, `logTowerB` by induction, `Holds`
+by cases), `ParamResult` by its constructors' types and an exhaustive `match`. This script shows the
 check has teeth (CLAUDE.md rules 9, 9b): each perturbed copy below must **fail** to compile, and the
 unmodified copy (and a whitespace-only change) must pass. On the pattern of
 `scripts/test_adr39_statements.py` (its harness, unchanged); the perturbations include a true
@@ -93,8 +93,8 @@ PERTURB = [
      '  if !Risch.PF.regularS s.T',
      "a different definition body (equivalent in effect, review M2; the pin is textual)"),
     ("P-D3 logTowerB accepts exp steps",
-     "  | _, .snoc _ (.exp _) => false\n\ntheorem logTowerB_pin",
-     "  | _, .snoc _ (.exp _) => true\n\ntheorem logTowerB_pin",
+     "  | _, .snoc _ (.exp _) => false\n\nexample : ∀ {n : ℕ} (T : TowerK K n), logTowerB_C T",
+     "  | _, .snoc _ (.exp _) => true\n\nexample : ∀ {n : ℕ} (T : TowerK K n), logTowerB_C T",
      "a different definition body"),
     ("P-D4 PD with the stage `no`",
      "def PD_C : RunParamsK K :=\n  RunParamsK.ofFP (FactorProducer.dyn0 K) (fun n => FactorProducer.dyn K (LvlK K n))\n    (fun T lc w => limitedIntegrateXK T lc w)\n",

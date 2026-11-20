@@ -7,7 +7,7 @@ ADR 0044 (the parametric front end; signed off by the lead 2026-11-20 as draft v
 Each theorem copy is the signed-off text (P-S0–P-S9), proved by the repository theorem of the same
 name, plus `type_of% copy = type_of% repo := rfl` and `#same_binders copy repo` (as ADR 0039's
 check). The definitions P-D1–P-D7 are pinned by copies of their bodies equal to the repository's
-(`rfl`; `logTowerB` by cases), `ParamResult` by its constructors' types and an exhaustive `match`.
+(`rfl`; `logTowerB` by induction), `ParamResult` by its constructors' types and an exhaustive `match`.
 The producer P-D8 (`decideS`, `buildS`) is an untrusted helper, not signed off, and not pinned.
 If a repository statement or definition drifts from its signed-off text, this file stops
 compiling. Negative control: `scripts/test_adr44_statements.py`. Docstrings are not compared.
@@ -261,11 +261,14 @@ def logTowerB_C : {n : ℕ} → TowerK K n → Bool
   | _, .snoc T (.log _ _) => logTowerB_C T
   | _, .snoc _ (.exp _) => false
 
-theorem logTowerB_pin : {n : ℕ} → (T : TowerK K n) → logTowerB_C T = Risch.PF.logTowerB T
-  | 0, .base => rfl
-  | _, .snoc T (.log _ _) => by
-    simp only [logTowerB_C, Risch.PF.logTowerB]; exact logTowerB_pin T
-  | _, .snoc _ (.exp _) => rfl
+example : ∀ {n : ℕ} (T : TowerK K n), logTowerB_C T = Risch.PF.logTowerB T := by
+  intro n T
+  induction T with
+  | base => rfl
+  | snoc T s ih =>
+    cases s with
+    | log u hu => simp only [logTowerB_C, Risch.PF.logTowerB]; exact ih
+    | exp b => rfl
 
 -- P-D4
 def PD_C : RunParamsK K :=
@@ -320,8 +323,8 @@ def Holds_C {e : ExprK K} (κ : K →+* C) (S : ExpLog L) (X : L) :
     | .unknown => True
   | .refused _ => True
 
-theorem holds_pin {e : ExprK K} (κ : K →+* C) (S : ExpLog L) (X : L)
-    (r : Risch.PF.ParamResult e) : Holds_C κ S X r = r.Holds κ S X := by
+example {e : ExprK K} (κ : K →+* C) (S : ExpLog L) (X : L) (r : Risch.PF.ParamResult e) :
+    Holds_C κ S X r = r.Holds κ S X := by
   cases r with
   | ran c o h hL r => cases r <;> rfl
   | refused _ => rfl
