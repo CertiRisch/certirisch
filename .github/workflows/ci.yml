@@ -102,7 +102,7 @@ jobs:
         run: python3 scripts/test_extract_subagent_report.py
 
       - name: Mutation harness self-test (scripts/mutate_common.py)
-        run: python3 scripts/test_mutate_common.py
+        run: python3 scripts/test_mutate_common.py --scope "${RISCH_MUTATE_SELFTEST_SCOPE:-full}"
 
       - name: Array-based elimination timing (P10a.1; closure-based control must time out)
         run: python3 scripts/array_timing.py
