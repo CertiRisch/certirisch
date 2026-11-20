@@ -1,4 +1,5 @@
 import Risch.G5.RiemAux
+import Risch.G5.RiemProd
 import Risch.G5.RedMul
 import Risch.G5.RedNormNe
 import Risch.G5.SheetSep
@@ -43,15 +44,7 @@ lemma sumCX_smulK {n : ℕ} (G : K[X]) (b : Fin n → K[X]) :
     sumCX (smulK G b) = Polynomial.C G * sumCX b := by
   simp only [sumCX, smulK, Finset.mul_sum, map_mul, mul_assoc]
 
-lemma sumCX_cstK (n : ℕ) (hn : 0 < n) (q : K[X]) : sumCX (cstK n q) = Polynomial.C q := by
-  rw [sumCX, Finset.sum_eq_single ⟨0, hn⟩]
-  · simp [cstK]
-  · intro k _ hk
-    have : (k : ℕ) ≠ 0 := fun h => hk (Fin.ext h)
-    simp [cstK, this]
-  · simp
-
-lemma isProdRep_cstK (n : ℕ) (hn : 0 < n) (F G : K[X]) (b : Fin n → K[X]) :
+lemma isProdRep_cstK_smul (n : ℕ) (hn : 0 < n) (F G : K[X]) (b : Fin n → K[X]) :
     IsProdRep n F (cstK n G) b (smulK G b) := by
   rw [IsProdRep, sumCX_cstK n hn, sumCX_smulK, sub_self]; exact dvd_zero _
 
@@ -195,7 +188,7 @@ theorem dvd_of_ordK_branch (n : ℕ) (hn : (n : K) ≠ 0) (hn2 : 2 ≤ n) (F : K
     obtain ⟨c₀, hc₀⟩ := dvd_iff_isRoot.2 hev
     have hprod := isProdRep_rotK n hn2 F G c₀ b (by rw [hc₀, hG]; ring)
     have h1 := ordK_mul n hn F hF _ _ _ hprod _ hP
-    have h2 := ordK_mul n hn F hF _ _ _ (isProdRep_cstK n (by omega) F G b) _ hP
+    have h2 := ordK_mul n hn F hF _ _ _ (isProdRep_cstK_smul n (by omega) F G b) _ hP
     rw [ordK_cstK_aff n (by omega) F G hGne, ordK_eK_one n hn hn2 F hF ξ ⟨G, hG⟩ ha2] at *
     simp only [oqZ, ite_true, hG0, mul_zero, Nat.cast_zero, WithTop.coe_zero, zero_add] at h2
     rw [h2] at h1
