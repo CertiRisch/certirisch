@@ -125,6 +125,13 @@ verbatim:
 - **A-b5.** `Test/Adr11AStatements.lean` and `scripts/test_adr11A_statements.py` (2 positive, 19
   negative controls; each fails at its intended line); lemma-map RISCH-0011-1 to -6; the
   `fullsuite.sh` and `ci.yml` lines (item 14). **Trust base: awaiting the lead's sign-off.**
+- **The mutation spec, re-targeted at the library** (harness rule 10): `notes/decisions/0011A-mutants.json`.
+  - Its draft is the 147 modules from `Risch.Hyp.Defs` to `Risch.Route.EvenPart`, in dependency order; its test file is `Test/Adr11A.lean`.
+  - The patterns were adapted to the library's text (`EvenPart.`-qualified names, `ofQ`).
+  - P10 now mutates HypK's `.base` clause to read `HoldsOdd`: the draft's form became a no-op once `HoldsA` was renamed `Holds`.
+  - P11 mutates T7 itself (`Risch/Tor/Defs.lean`), since the draft's copy D-E3′ no longer exists.
+  - `python3 scripts/mutate_common.py notes/decisions/0011A-mutants.json --root . --strict-listings`: exit 0. BASE 61.6 s (1,429 proofs `sorry`'d, rule 12); 23 caught and 1 equivalent (M2), identical mutant for mutant to the signed-off table. Proofs-on: BASE 130.0 s, 12 of 12 caught.
+  - Output: `notes/research/hyp-even-part/mutation-run-library.txt`.
 
 ## Follow-up: G0X and Super (the lead, 2026-11-20)
 
