@@ -606,6 +606,15 @@ import Risch.GCInt5.Emb
 import Risch.GCInt5.Canon
 import Risch.GCInt5.ResRead
 import Risch.GCInt5.Char
+import Risch.GCInt5b.Defs
+import Risch.GCInt5b.ZEval
+import Risch.GCInt5b.LdZ
+import Risch.GCInt5b.Trace
+import Risch.GCInt5b.Remainder
+import Risch.GCInt5b.Run
+import Risch.GCInt5b.Sound
+import Risch.GCInt5b.Canon
+import Risch.GCInt5b.Char
 import Risch.G5.RepDefs
 import Risch.G5.Defs
 import Risch.G5.Pad
