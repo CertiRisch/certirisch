@@ -1,4 +1,5 @@
-import Risch
+import Risch.NonVac.Model
+import Risch.NonVac.CanonAccept
 
 /-!
 # ADR 0030: the tests (Appendix B of the signed-off draft v2, verbatim)

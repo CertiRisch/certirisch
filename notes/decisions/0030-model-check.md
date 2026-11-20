@@ -3276,3 +3276,129 @@ end E4_4_7__d_trig__m__a_b__c_cot__n__p_m_132
 
 end Risch.NonVac.TestsS7d
 ```
+
+## Mutation spec re-targeted at the library (2026-11-20)
+
+CLAUDE.md checklist item 8 and `scripts/mutate_common.py` rules 10–12: `0030-mutants.json` now
+names the merged code instead of the scratch draft (`~/scratch/adr30/Draft.lean`), whose `import
+Risch` redeclared it.
+
+- **Draft:** 14 modules of `Risch/NonVac/`, in dependency order: `Algebraic`, `Defs`, `Pair`,
+  `Canon`, `Ev`, `Walk`, `CanonWalk`, `CanonSteps`, `CanonAccept`, `Meaning`, `Model`,
+  `RouteLevel`, `RouteLevel3`, `Sound`.
+  - All 24 mutant patterns are in `Defs`.
+  - `Algebraic` declares the helper `constants_of_algebraic`. It imports only Mathlib, so it is
+    listed first.
+  - `Meaning` declares `mwalk_agrees`, which M5 and M6 are `required` by.
+  - The rest are listed because the tests import them.
+- **Tests:** `Test/NonVacChecks.lean` (narrowed to `import Risch.NonVac.Model` and
+  `import Risch.NonVac.CanonAccept`) and `Test/NonVacCtrl.lean` (narrowed to
+  `import Risch.NonVac.Sound` and `import Risch.NonVac.RouteLevel3`).
+  - **Equivalence checks:** each file shows the same messages and the same constants (72 and 32)
+    with the same hashes. Peak memory went from 4501 to 3357 MB and from 4538 to 3401 MB.
+  - **Negative controls:** `eBad`'s `0` changed to `1`, and `sqrtX`'s exponent from 1/2 to 1/3:
+    each reports the two versions not equivalent.
+- **The tests are F7's, not the signed-off v1 tests:**
+  - **Kept:** all 86 of the scratch `TestsBody.lean`'s other guards.
+  - **Flipped:** the 3 guards whose expectation F7 changed, each recorded in §F7.3 with old
+    answer, new answer and reason, accepted by the lead on 2026-11-15:
+    `modelReach (.inv (.add rx (sq'' .x)))` (`1/(√x + √′x)`), and `(modelBuild e4).isSome` and
+    `modelReach e4` (`e4`).
+  - **Added:** F7's 38 new guards, and `NonVacCtrl`'s one guard.
+- **X1's verdict changed (lead, 2026-11-20).** X1 ("addRoot: root data recorded as (N, [])") was
+  signed off as surviving, `required` by `mwalk_agrees` and `exists_agrees`. It is now caught by
+  13 guards, all added after sign-off:
+  - the 3 F7.3 guards;
+  - F7's `TestsRootOf` (5), `TestsE4b` (1), `TestsKill` (2) and `TestsCanon` (1);
+  - `NonVacCtrl`'s guard (1).
+
+  Under F7, `rootOf` reads the root data that `addRoot` records, so a wrong record shows in
+  computation. Under v1 nothing computed with it. X1's `required` listing is dropped. M5 and M6
+  are still required by `mwalk_agrees`.
+- **Rule 12:** this run uses `main`'s harness after the where-instance fix (21a0ea7a). Before the
+  fix, BASE failed: the 7 structure-instance proofs in `Risch/NonVac` (`WF.init` and others) were
+  cut at their first field's `:=`. It sorries 271 library proofs and keeps 10 equation-style ones,
+  which it lists.
+- **Result:** at nice 19, in 33 min: 22 caught, 2 required (M5, M6), exit 0, with no unexplained
+  survivors, timeouts, or stale or orphan listings. Against §8's table, the only difference is X1
+  (survives → caught).
+
+```
+$ python3 scripts/mutate_common.py notes/decisions/0030-mutants.json --strict-listings
+proofs sorried (rule 12): 271; kept: ['mono_set_replicate (equations)', 'mwalk_induction (equations)', 'find_map_append (equations)', 'E_nsmul (equations)', 'find_range_map (equations)', 'findIdx_findSome (equations)', "walk_range' (equations)", 'mono_unitRoot (equations)', 'foldl_lcm_spec (equations)', 'foldl_lcm_pos (equations)']
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (80.0 s)
+M1 root: N ≥ 2 dropped: 2 #guard failures, 0 other errors -> caught
+M2 root: identity dropped: 3 #guard failures, 0 other errors -> caught
+M3 root: length check dropped: 1 #guard failures, 0 other errors -> caught
+M4 pure?: impure read as 0: 1 #guard failures, 0 other errors -> caught
+M5 inverse: v·w = 1 not checked: 0 #guard failures, 0 other errors -> survives (required by mwalk_agrees: L1's inverse case: `Val.ev` of a checked inverse is the inverse, which needs v·w = 1 in the value ring. The candidate comes from an untrusted solver (gaussSolve), which on the tests always returns a true inverse or none, so no #guard can reach a wrong candidate)
+M6 inverse: length guard dropped: 0 #guard failures, 0 other errors -> survives (required by mwalk_agrees: L1's inverse case: `Val.mul` multiplies exponent lists with `zipWith`, which truncates; `Val.ev` is multiplicative only for lists of length m. The untrusted solver returns lists of length m (expBasis), so no #guard reaches a malformed one)
+M7 regularity not checked: 5 #guard failures, 0 other errors -> caught
+M8 visited twice allowed: 1 #guard failures, 0 other errors -> caught
+M9 not every position visited: 4 #guard failures, 1 other errors -> caught
+M10 exp rw: identity dropped: 1 #guard failures, 0 other errors -> caught
+M11 log rw: identity dropped: 2 #guard failures, 0 other errors -> caught
+M12 reduceMono: no reduction: 16 #guard failures, 0 other errors -> caught
+M13 ins: zero kept: 9 #guard failures, 0 other errors -> caught
+M14 addRoot: no padding: 16 #guard failures, 0 other errors -> caught
+M15 pow: one extra factor: 9 #guard failures, 0 other errors -> caught
+M16 negative zpow: no inverse: 2 #guard failures, 0 other errors -> caught
+M17 ins: cancellation kept: 3 #guard failures, 0 other errors -> caught
+M18 inverse of v replaced by v: 23 #guard failures, 0 other errors -> caught
+M19 pure?: first monomial only: 2 #guard failures, 0 other errors -> caught
+X1 addRoot: root data recorded as (N, []) (review L-3): 13 #guard failures, 0 other errors -> caught
+X2 root: N ≥ 1 only (review L-3): 1 #guard failures, 0 other errors -> caught
+X3 exp rw: value 1 (review M-2): 3 #guard failures, 0 other errors -> caught
+X4 log rw: value 0 (review M-2): 2 #guard failures, 0 other errors -> caught
+M20 log gen: arg 0 allowed via rw: 1 #guard failures, 0 other errors -> caught
+summary: 22 caught, 0 equivalent, 2 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive []
+```
+
+## Amendment F7's mutation spec re-targeted at the library (2026-11-20)
+
+CLAUDE.md checklist item 8 and `scripts/mutate_common.py` rules 10–12: `0030-f7-mutants.json` now
+names the merged code instead of the scratch draft (`~/scratch/adr30f7/DraftF7S7.lean`).
+
+- **Draft:** 10 modules of `Risch/NonVac/`, in dependency order: `Defs`, `Pair`, `Canon`, `Ev`,
+  `Walk`, `CanonWalk`, `CanonSteps`, `CanonAccept`, `Meaning`, `Model`.
+  - The patterns are in `Defs` (`MAnn.rootOf`'s check) and `CanonAccept` (`canonCert`).
+  - The rest are listed because the tests import `Model` and `CanonAccept`.
+- **Tests:** `Test/NonVacChecks.lean`, which holds exactly the scratch `TestsF7.lean`'s 127
+  `#guard`s. Its import was narrowed for 0030's re-target (the section above).
+- **Pattern edits** (the mutations are unchanged; each pattern occurs exactly once in the draft as
+  the harness cuts it):
+  - **F4, F5, F6, R2, R3:** each now starts with its `Defs` line's own `let ex := ` or `let c := `.
+    Without it, each also matches `Walk.lean`, in `MVisited`'s constructor type, which rule 12 does
+    not touch.
+  - **C1, C2, C3:** re-indented. The library moved `canonCert`'s per-position match into
+    `canonAnn` (the same code, two levels shallower).
+- **Rule 12:** this run uses `main`'s harness after the where-instance fix (21a0ea7a). It sorries
+  256 library proofs, including `Walk`'s structure-instance proofs (`WF.init` and others), and keeps
+  the equation-style ones and lists them.
+- **Result:** at nice 19, in 26 min. It matches §F7.4's table mutant for mutant: 17 caught,
+  1 equivalent, exit 0, with no unexplained survivors, timeouts, or stale or orphan listings.
+
+```
+$ python3 scripts/mutate_common.py notes/decisions/0030-f7-mutants.json --strict-listings
+proofs sorried (rule 12): 256; kept: ['mono_set_replicate (equations)', 'mwalk_induction (equations)', 'find_map_append (equations)', 'E_nsmul (equations)', 'find_range_map (equations)', 'findIdx_findSome (equations)', "walk_range' (equations)", 'mono_unitRoot (equations)', 'foldl_lcm_spec (equations)', 'foldl_lcm_pos (equations)']
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (81.3 s)
+F1 rootOf: identity dropped: 4 #guard failures, 0 other errors -> caught
+F2 rootOf: identity with -m: 13 #guard failures, 0 other errors -> caught
+F3 rootOf: length check dropped: 1 #guard failures, 0 other errors -> caught
+F4 rootOf: exponent not reduced: 4 #guard failures, 0 other errors -> caught
+F5 rootOf: coefficient without g^(m/N): 3 #guard failures, 0 other errors -> caught
+F6 rootOf: exponent at index 0: 2 #guard failures, 0 other errors -> caught
+F7 rootOf: a missing root read as N = 1: 0 #guard failures, 0 other errors -> survives (equivalent: the next line looks up s.rels[i]? for the same i and refuses a missing index; WF keeps rels and roots the same length (relsLen, rootsLen), so a missing root is refused either way)
+F8 rootOf: the relation read as 1: 3 #guard failures, 0 other errors -> caught
+C1 canonCert: later half-integer nodes open a new root (v1's shape): 2 #guard failures, 0 other errors -> caught
+C2 canonCert: rootOf with m = 0 (the root's power dropped): 2 #guard failures, 0 other errors -> caught
+C3 canonCert: log a plain instead of gen: 2 #guard failures, 0 other errors -> caught
+R1 coefficient without prod rho^k: 5 #guard failures, 0 other errors -> caught
+R2 truncating quotient (tdiv) with emod: 1 #guard failures, 0 other errors -> caught
+R3 truncating remainder (tmod) with ediv: 2 #guard failures, 0 other errors -> caught
+R4 identity reads k for k_i: 6 #guard failures, 0 other errors -> caught
+R5 root data read from root 0: 2 #guard failures, 0 other errors -> caught
+R6 relation read from root 0: 1 #guard failures, 0 other errors -> caught
+R7 identity without the N_i factor: 13 #guard failures, 0 other errors -> caught
+summary: 17 caught, 1 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive []
+```
