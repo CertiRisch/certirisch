@@ -1,7 +1,10 @@
 {
- "draft": "/home/claude/scratch/adr28r2/Draft.lean",
+ "draft": [
+  "../../Risch/Route/Run4.lean"
+ ],
  "tests": [
-  "/home/claude/scratch/adr28r2/Tests.lean"
+  "../../Test/Route4R2Checks.lean",
+  "../../Test/Route4Checks.lean"
  ],
  "helpers": [
   "g0xTrigger_iff",
