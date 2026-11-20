@@ -1,5 +1,5 @@
 
-/-! # ADR 0042 draft v1: tests (compiled appended to `DraftA5a.lean`) -/
+/-! # ADR 0042 draft v2: tests (compiled appended to `DraftA5a.lean`) -/
 
 namespace Risch.Analytic.TestsA5a
 
@@ -90,16 +90,21 @@ theorem inv_x_run : ∃ (rc : RepCert) (o : RepOut) (h : repOf (.inv .x) rc = .o
     exact ⟨rc, o, h, c, hc, heq, this.1, this.2⟩
   · simp at this
 
-/-- **The path test.** `integrateExpr (1/x)` answers `integral`; at `r = 1`, with the run's map
-`φ` (which exists) and the branch `ℓ x = log` (principal, analytic at `1`), the antiderivative germ
-`φ v + 1·log` has derivative the germ of `z ↦ 1/z`. Every stage is used: the run (`decide`), the
-embedding and `kbridge` (A5a-R), `repOf_sound` (`rep_exists`), `checkTowerIntegral_sound_gen` and
-the branch layer (`LogBranches`). -/
-theorem path_inv_x : ∃ (o : RepOut) (c : TowerIntegralCert o.T o.top)
-    (φ : Lvl o.n →+* M ((1 : ℝ) : ℂ)) (ℓ : Lvl o.n → M ((1 : ℝ) : ℂ)),
+/-- **The path test.** `integrateExpr (1/x)` answers `integral` (the conclusion names the run's
+answer, review L-1); at `r = 1`, with the run's map `φ` (which exists) and the branch
+`ℓ x = log` (principal, analytic at `1`), the antiderivative germ `φ v + 1·log` has derivative the
+germ of `F = z ↦ 1/z`, and `F` is the real integrand `t ↦ 1/t` on `ℝ` near `1`, read through
+A5a-R's real-integrand clause (review L-2). Every stage is used: the run (`decide`), the embedding
+and `kbridge` (A5a-R), `repOf_sound` (`rep_exists`), `checkTowerIntegral_sound_gen` and the branch
+layer (`LogBranches`). -/
+theorem path_inv_x : ∃ (rc : RepCert) (o : RepOut) (h : repOf (.inv .x) rc = .ok o)
+    (c : TowerIntegralCert o.T o.top) (hc : checkTowerIntegral o.T o.top c = true),
+    integrateExpr (.inv .x) = .ran rc o h (.integral c hc) ∧
+    ∃ (φ : Lvl o.n →+* M ((1 : ℝ) : ℂ)) (ℓ : Lvl o.n → M ((1 : ℝ) : ℂ)),
     LogBranches ((1 : ℝ) : ℂ) φ c ℓ ∧
     (antiGerm ((1 : ℝ) : ℂ) φ c ℓ (fun _ _ => 0))′ =
-      mk ((1 : ℝ) : ℂ) (fun z => z⁻¹) (analyticAt_id.inv (by norm_num)).meromorphicAt := by
+      mk ((1 : ℝ) : ℂ) (fun z => z⁻¹) (analyticAt_id.inv (by norm_num)).meromorphicAt ∧
+    ∀ᶠ t : ℝ in 𝓝 1, (t : ℂ)⁻¹ = ((realValAt t (.inv .x) : ℝ) : ℂ) := by
   obtain ⟨rc, o, h, c, hc, hr, hlogs, hroots⟩ := inv_x_run
   have hcond : ∀ cd ∈ (Expr.inv .x).conditions, cd.RealHoldsAt 1 := by
     intro cd hcd
@@ -122,10 +127,58 @@ theorem path_inv_x : ∃ (o : RepOut) (c : TowerIntegralCert o.T o.top)
     simp [Complex.exp_log hz]
   have hρ : RootBranches ((1 : ℝ) : ℂ) φ c (fun _ _ => 0) := by
     intro rs hrs; rw [hroots] at hrs; simp at hrs
-  obtain ⟨hF, hg, -⟩ := hall φ hφ htop ℓ _ hℓ hρ
-  refine ⟨o, c, φ, ℓ, hℓ, ?_⟩
-  rw [hg, mk_eq_mk]
-  exact Eventually.of_forall fun z => rfl
+  obtain ⟨hF, hg, hreal⟩ := hall φ hφ htop ℓ _ hℓ hρ
+  refine ⟨rc, o, h, c, hc, hr, φ, ℓ, hℓ, ?_, ?_⟩
+  · rw [hg, mk_eq_mk]
+    exact Eventually.of_forall fun z => rfl
+  · -- the real-integrand clause: `cval (toK (1/x)) t = realValAt t (1/x)` near `1`
+    filter_upwards [hreal] with t ht
+    exact ht
+
+/-! ## L-4: the run's own certificate is silent at its excluded point -/
+
+/-- `X ≠ 0` in the germ field at `0` (`X′ = 1`). -/
+theorem X_zero_ne : X (0 : ℂ) ≠ 0 := fun h => by
+  have := X_deriv (0 : ℂ); rw [h, map_zero] at this; exact zero_ne_one this
+
+/-- **The negative control on the run's certificate (review L-4).** `integrateExpr (1/x)` answers
+`integral` with the log term `1·log x`. At `z₀ = 0`, in **every** exp/log structure `S`, the run's
+map `φ` exists (`1/x` is defined: `X ≠ 0` as a germ), and for every such `φ` no branch choice
+meets `LogBranches`: `φ x = X` has a zero at `0`. The honest side is `path_inv_x` at `1`. -/
+theorem inv_x_silent_at_zero : ∃ (rc : RepCert) (o : RepOut) (h : repOf (.inv .x) rc = .ok o)
+    (c : TowerIntegralCert o.T o.top) (hc : checkTowerIntegral o.T o.top c = true),
+    integrateExpr (.inv .x) = .ran rc o h (.integral c hc) ∧
+    ∀ S : ExpLog (M (0 : ℂ)),
+      (∃ φ : Lvl o.n →+* M (0 : ℂ), IsRep (Expr.inv .x).subterms o.T o.vals S (X 0) φ ∧
+        φ o.top = (Expr.inv .x).eval S (X 0)) ∧
+      ∀ φ : Lvl o.n →+* M (0 : ℂ), IsRep (Expr.inv .x).subterms o.T o.vals S (X 0) φ →
+        ¬ ∃ ℓ, LogBranches (0 : ℂ) φ c ℓ := by
+  obtain ⟨rc, o, h, c, hc, hr, hlogs, -⟩ := inv_x_run
+  refine ⟨rc, o, h, c, hc, hr, fun S => ⟨rep_exists _ rc o h 0 S ⟨trivial, X_zero_ne⟩, ?_⟩⟩
+  rintro φ hφ ⟨ℓ, hℓ⟩
+  obtain ⟨hA, hE⟩ := hℓ (1, Lvl.x o.n) (by rw [hlogs]; exact List.mem_singleton_self _)
+  exact no_log_X_at_zero ⟨_, hA, hE.trans hφ.2.1⟩
+
+/-! ## M-1: the run answers `integral` on `log(−(x² + 1))` (no real point where ADR 0026's
+conditions hold; the kernel run exceeds 12 GB, so it is pinned by `#guard`) -/
+
+def isIntegral (e : Expr) : Bool :=
+  match integrateExpr e with
+  | .ran _ _ _ (.integral _ _) => true
+  | _ => false
+
+#guard isIntegral (.log negq)
+
+/-- ADR 0026's condition on `log(−(x² + 1))` holds at no real point. -/
+example (r : ℝ) : ¬ ∀ cd ∈ (Expr.log negq).conditions, cd.RealHoldsAt r := by
+  intro h
+  have := h (.logArg negq) (by simp [negq, Expr.conditions, Expr.subterms, Expr.post, Expr.ins])
+  simp [Expr.Cond.RealHoldsAt, realValAt, negq] at this
+  nlinarith [sq_nonneg r]
+
+/-- The instance's domain is not the trivial one: its generator `log(−(z² + 1))` is a member. -/
+example : mk zI (Lprin (toK negq)) lnegq_analytic.meromorphicAt ∈ negqDom.A :=
+  AddSubgroup.subset_closure rfl
 
 end Risch.Analytic.TestsA5a
 
@@ -136,3 +189,7 @@ end Risch.Analytic.TestsA5a
 #print axioms Risch.Analytic.real_principal_hyps
 #print axioms Risch.Analytic.TestsA5a.path_inv_x
 #print axioms Risch.Analytic.TestsA5a.no_log_X_at_zero
+#print axioms Risch.Analytic.TestsA5a.inv_x_silent_at_zero
+#print axioms Risch.Analytic.negq_integral_nonvacuous
+#print axioms Risch.Analytic.rep_exists_of_kbridge
+#print axioms Risch.Analytic.rootArg_ne_zero

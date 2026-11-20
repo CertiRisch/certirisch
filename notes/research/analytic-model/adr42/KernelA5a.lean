@@ -1,5 +1,5 @@
 
-/-! # ADR 0042 draft v1: the root-sum path test (kernel; at build `Test/Kernel/`, 22 s / 7.7 GB) -/
+/-! # ADR 0042 draft v2: the root-sum path test (kernel; at build `Test/Kernel/`, 22 s / 7.7 GB) -/
 
 namespace Risch.Analytic.KernelA5a
 
@@ -58,9 +58,11 @@ theorem toPoly_eval {K : Type} [Field K] [DecidableEq K] (p : CompPoly.CPolynomi
 /-- **The root-sum path test.** `integrateExpr (1/(x² + 1))` answers `integral` with one root sum;
 at `r = 0`, with the run's map `φ` and, for each root `α` (`α² = −1/4`, so `x + 2α ≠ 0` at `0`), a
 local logarithm `ρ α` of `x + 2α` (`branch_exists_iff`), the antiderivative germ has derivative the
-germ of `z ↦ 1/(z² + 1)`. -/
-theorem path_atan : ∃ (o : RepOut) (c : TowerIntegralCert o.T o.top)
-    (φ : Lvl o.n →+* M ((0 : ℝ) : ℂ)) (ρ : RootSumX o.n → ℂ → M ((0 : ℝ) : ℂ)),
+germ of `z ↦ 1/(z² + 1)`. The conclusion names the run's answer (review L-1). -/
+theorem path_atan : ∃ (rc : RepCert) (o : RepOut) (h : repOf e2 rc = .ok o)
+    (c : TowerIntegralCert o.T o.top) (hc : checkTowerIntegral o.T o.top c = true),
+    integrateExpr e2 = .ran rc o h (.integral c hc) ∧
+    ∃ (φ : Lvl o.n →+* M ((0 : ℝ) : ℂ)) (ρ : RootSumX o.n → ℂ → M ((0 : ℝ) : ℂ)),
     RootBranches ((0 : ℝ) : ℂ) φ c ρ ∧ ∃ hF : AnalyticAt ℂ (fun z => (z * z + 1)⁻¹) ((0 : ℝ) : ℂ),
     (antiGerm ((0 : ℝ) : ℂ) φ c (fun _ => 0) ρ)′ = mk ((0 : ℝ) : ℂ) _ hF.meromorphicAt := by
   classical
@@ -107,7 +109,7 @@ theorem path_atan : ∃ (o : RepOut) (c : TowerIntegralCert o.T o.top)
   have hfun : cval (toK e2) = fun z => (z * z + 1)⁻¹ := by
     funext z; simp [e2, toK, cval]
   revert hF hg; rw [hfun]; intro hF hg
-  exact ⟨o, c, φ, ρ, hρ, hF, hg⟩
+  exact ⟨rc, o, h, c, hc, hr, φ, ρ, hρ, hF, hg⟩
 
 end Risch.Analytic.KernelA5a
 

@@ -1,16 +1,17 @@
 # ADR 0042: the analytic model, stage A5a (the pointwise analytic meaning of `integrateExpr`'s `integral` answers; the `Expr → ExprK` embedding)
 
-- **Status:** draft v1 (2026-11-19). The lead answered D1–D5 as recommended (2026-11-19, below);
-  the independent review is running. Not signed off.
+- **Status:** draft v2 (2026-11-19). The lead answered D1–D5 as recommended (2026-11-19, below).
+  v1 (`d63888ce`) was reviewed (`notes/reviews/2026-11-19-adr42.md`: one Medium, six Lows); v2
+  resolves every finding as the lead's brief directs ("Draft v2" below).
 - **Number:** reserved in `RESERVED.md` on `main` (rule 14b; commit `b8bb23de`, merged docs-only at
   `9d0538da`).
 - **From:** ADR 0041 (A4, signed off as v2, built and merged `567714fa`), whose Part III scoped A5a,
   and whose review (L-2) listed the points A5a must settle. The lead's A5a brief (2026-11-19),
   quoted under "Brief".
 - **Session:** the analytic-model session; branch `adr42-a5a`, worktree `~/scratch/wt-adr42`.
-- **Lean draft (v1):** `~/scratch/adr42/lean/DraftA5a.lean`, `TestsA5a.lean` and `KernelA5a.lean`
-  (Appendix A, verbatim; in the repo at `notes/research/analytic-model/adr42/`). Compiled against
-  `main` at `9d0538da` (`~/scratch/wt-adr42`, `.lake/build` copied from the A4a build worktree, rule
+- **Lean draft (v2):** `~/scratch/adr42/lean/DraftA5a.lean`, `TestsA5a.lean` and `KernelA5a.lean`
+  (Appendix A, verbatim; in the repo at `notes/research/analytic-model/adr42/`; v1 is in git at
+  `d63888ce`). Compiled against `main` at `9d0538da` (`~/scratch/wt-adr42`, `.lake/build` copied from the A4a build worktree, rule
   13). **The draft has no `sorry`:** every A5a statement is proved, and both end-to-end path tests
   are proved through the run itself (`decide +kernel`).
 
@@ -70,10 +71,21 @@ with chosen local logarithms, is an antiderivative germ of the integrand's readi
 5. **The brief's four points (ADR 0041 review L-2):**
    - **Excluded points (A5a-X, proved, `branch_exists_iff`).** A germ has a local logarithm iff it
      is the germ of a function analytic and nonzero at `z₀`. So `LogBranches` and `RootBranches`
-     can be met iff no `φ uᵢ` and no `S_rs(α)` has a zero or a pole at `z₀`. **A5a is silent
-     exactly at those points**: a discrete set, since the germs are meromorphic. A6 must cross
-     them. Controls: `X` has no local logarithm at `0` (a zero), nor has `X⁻¹` (a pole), while `X`
-     has one at `1`.
+     can be met iff no `φ uᵢ` and no `S_rs(α)` has a zero or a pole at `z₀`. **The
+     antiderivative's branch layer is silent exactly at those points** (v2, review L-3). A6 must
+     cross them. **A5a's full silent set is the union of two layers:** the branch layer's points,
+     and the points where the integrand's layer fails (`kbridge`'s hypotheses on `(L, D)`, or
+     `IsRep` in `D`'s structure; e.g. a pole of the integrand, or no domain for any `L`). The
+     layers interact: `IsRep` pins `φ` in `D.toExpLog`, so `φ uᵢ`, and with it the branch
+     layer's excluded set, **depends on `(L, D)`** (for `∫ 1/(x·log x) = log(log x)` at `1`, the
+     principal `L` makes `φ(log x)` vanish there and `L(log x) = log z + 2πi` does not). A6 works
+     per `(L, D)`.
+     - Neither term is identically `0` (v2, proved): `logArg_ne_zero` (the checker's `uᵢ ≠ 0`)
+       and `rootArg_ne_zero` (`rootOkG`'s `S·A − B = R·Q` with `B ≠ 0`).
+     - Controls: `X` has no local logarithm at `0` (a zero), nor has `X⁻¹` (a pole), while `X` has
+       one at `1`. On the run's own certificate (v2, L-4): `inv_x_silent_at_zero`, the answer for
+       `1/x` admits no `LogBranches` at `0` in any structure, while `path_inv_x` meets them at
+       `1`.
    - **Branches are per argument, not per node.** `L` is keyed by the `log` argument (an
      `ExprK`), as `eval` forces (equal subterms are evaluated once). `ℓ` is keyed by the log
      argument `uᵢ`, and `ρ` by `(rs, α)`. "Every choice of local branches" means one choice per
@@ -94,12 +106,32 @@ with chosen local logarithms, is an antiderivative germ of the integrand's readi
      `r`, `e` is defined in `cSDom r`'s structure, the run's map exists, and for every such map and
      branches, `(antiGerm …)′` is the germ of `cval (toK e)`, an analytic continuation of the real
      integrand `t ↦ realValAt t e` near `r`.
-   - With `branch_exists_iff`, every hypothesis of A5a is met at every real point outside the
-     excluded set where ADR 0026's conditions hold.
+   - **Proved scope (v2, review M-1(a)):** the integrand's layer of A5a is non-vacuous for
+     **answers with a real point where ADR 0026's conditions hold**. With `branch_exists_iff`,
+     the branch layer is met at such a point outside its excluded set.
+   - **Answers with no such point (v2, M-1(b)).** The run answers `integral` on
+     `log(−(x² + 1))` (and on `x·log(−(x² + 1))`), whose condition `−(r² + 1) > 0` holds at no
+     real `r`. For `log(−(x² + 1))` the instance is proved: `negq_nonvacuous` at the non-real
+     point `2i` (where `−(z² + 1) = 3`), with the principal branch and the domain
+     `negqDom = ExpDomain.ofClosure` of its germ (no nonzero constant in the span, since the
+     branch's derivative is `−4i/3 ≠ 0` there), and `negq_integral_nonvacuous` gives `e` defined
+     and the run's map, for every `integral` answer. **The general case** (every `integral` answer
+     with no such real point) **is assigned to A4-NG** (the roadmap). `rep_exists_of_kbridge`
+     (L-6) gives the run's map for every `(L, D)` meeting `kbridge`'s hypotheses.
+   - **Argued, proved at A6 (M-1(c)):** that non-excluded points exist for a given answer. The
+     excluded set is discrete (at a real `r` with ADR 0026's conditions, `φ_r uᵢ` is the germ of
+     one real-analytic function on an interval, and it is not identically `0`), but each `z₀` has
+     its own `φ_{z₀}`, and no lemma relates `φ_r uᵢ` across `r`: that is A6's gluing. Per-answer
+     non-vacuity of the full meaning, branches included, is proved for the two path examples.
 7. **End-to-end path tests (checklist item 5; proved through the run, nothing hand-supplied).**
-   - **`path_inv_x`** (`Test` budget: 5.8 s, 4.3 GB with the draft). `integrateExpr (1/x)` answers
-     `integral` with the certificate `1·log x` (kernel). At `r = 1`, with the run's map and the
-     branch `ℓ x = log`, `(φ v + log)′` is the germ of `1/z`. This exercises the log-term layer.
+   - **`path_inv_x`** (`Test` budget: 11.8 s, 4.3 GB with the draft v2). `integrateExpr (1/x)`
+     answers `integral` with the certificate `1·log x` (kernel). At `r = 1`, with the run's map and
+     the branch `ℓ x = log`, `(φ v + log)′` is the germ of `F = 1/z`, and (v2, L-2) `F` is the real
+     integrand `t ↦ 1/t` on `ℝ` near `1`, read through A5a-R's real-integrand clause. This
+     exercises the log-term layer.
+   - **Both conclusions name the run's answer** (v2, L-1):
+     `integrateExpr e = .ran rc o h (.integral c hc) ∧ …`, so they cannot be re-proved from a
+     hand-built certificate.
    - **`path_atan`** (kernel: 22.3 s, 7.7 GB alone; at build in `Test/Kernel/`).
      `integrateExpr (1/(x² + 1))` answers `integral` with one root sum, `R = Z² + 1/4` and
      `S = x + 2Z` (kernel). At `r = 0`, for each root `α` (`α² = −1/4`, so `x + 2α ≠ 0` at `0`),
@@ -109,7 +141,7 @@ with chosen local logarithms, is an antiderivative germ of the integrand's readi
 
 No answer changes (rule 14): A5a adds meanings only.
 
-| part | content | in the draft (v1) |
+| part | content | in the draft (v2) |
 |---|---|---|
 | D-E | `toK`; `toK_eval`, `toK_defined` | definition; lemmas **proved** |
 | D-B | `rootsC`, `rootArg`, `LogBranches`, `RootBranches` | definitions |
@@ -119,11 +151,15 @@ No answer changes (rule 14): A5a adds meanings only.
 | A5a-X | `branch_exists_iff` | **proved** |
 | A5a-NV | `Lprin`, `cvalL_Lprin`, `toK_allSub`, `mem_toK_subterms`, `cval_toK_real`, `realLocal_sub`, `real_principal_hyps` | **proved** |
 | A5a-R | `integral_germ_real` | **proved** |
-| tests | `toK` sanity, `toK_rat_ne`, `logDeriv_expAn` at `X`, `no_log_X_at_zero`, `no_log_Xinv_at_zero`, `log_X_at_one`, degenerate certificates, `inv_x_log1`/`inv_x_run`/`path_inv_x`; kernel: `e2_atan`/`e2_run`/`toPoly_eval`/`path_atan` | **proved** |
+| v2: L-6, L-3(c) | `rep_exists_of_kbridge`; `logArg_ne_zero`, `rootArg_ne_zero` | **proved** |
+| v2: M-1(b) | `negq`, `zI`, `cval_negq`, `cval_negq_zI`, `lnegq_analytic`, `lnegq_deriv_ne`, `negq_span_cond`, `negqDom`, `negq_logs`, `negq_nonvacuous`, `negq_integral_nonvacuous` | definitions (the instance's data); lemmas **proved** |
+| v2 tests | `path_inv_x` (the run's answer, the real-integrand corollary), `X_zero_ne`, `inv_x_silent_at_zero` (L-4), `#guard` that the run answers `integral` on `log(−(x² + 1))`, its condition false at every real `r`, `negqDom`'s generator a member; kernel: `path_atan` (the run's answer) | **proved** (the `#guard` passes) |
+| tests (v1) | `toK` sanity, `toK_rat_ne`, `logDeriv_expAn` at `X`, `no_log_X_at_zero`, `no_log_Xinv_at_zero`, `log_X_at_one`, degenerate certificates, `inv_x_log1`/`inv_x_run`/`path_inv_x`; kernel: `e2_atan`/`e2_run`/`toPoly_eval`/`path_atan` | **proved** |
 
 Axioms (`#print axioms`, Commands run): `integral_germ_struct`, `integral_germ`,
-`integral_germ_real`, `branch_exists_iff`, `real_principal_hyps`, `path_inv_x`, `no_log_X_at_zero`
-and `path_atan` all use only `[propext, Classical.choice, Quot.sound]`.
+`integral_germ_real`, `branch_exists_iff`, `real_principal_hyps`, `path_inv_x`, `no_log_X_at_zero`,
+and in v2 `inv_x_silent_at_zero`, `negq_integral_nonvacuous`, `rep_exists_of_kbridge`,
+`rootArg_ne_zero`, and `path_atan` all use only `[propext, Classical.choice, Quot.sound]`.
 
 ## Decisions for the lead
 
@@ -155,6 +191,31 @@ The review is starting."
    the same derivative, so they differ by a constant (the germ field's constants are `ℂ`). A
    corollary stating this is short (`constants` in `Germ.lean`) but is not asked for. Recommended:
    add it in A6, where the jumps between branches are the subject.
+
+## Draft v2 (the review of `d63888ce`, 2026-11-19)
+
+The review (`notes/reviews/2026-11-19-adr42.md`) found one Medium and six Lows, and agreed with
+D1–D5. The lead's brief (quoted in the review note) directs each resolution:
+
+| finding | resolution in v2 |
+|---|---|
+| M-1(a) | Item 10, Summary 6 and the failure-site row restated with the proved scope ("answers with a real point where ADR 0026's conditions hold"); a failure-site row and a degenerate row added for answers with no such point (`log(−(x² + 1))`). |
+| M-1(b) | The instance proved: `negq_nonvacuous` (at `2i`, principal branch, `negqDom = ExpDomain.ofClosure` of the branch's germ; the span has no nonzero constant because the branch's derivative is `−4i/3 ≠ 0`), and `negq_integral_nonvacuous` (for every `integral` answer on it: `e` defined, the run's map exists). The run's `integral` answer there is pinned by `#guard` (the kernel run was killed at the 12 GB cap after 80 s; Commands run), and a test shows its ADR 0026 condition fails at every real `r`. The general case is assigned to A4-NG in the roadmap. Size: 128 lines (107 draft, 21 tests), against the review's first guess of 40–80. |
+| M-1(c) | Item 10 labels the existence of non-excluded points as argued, proved at A6; Summary 6 and the roadmap's A6 say so. |
+| L-1 | `path_inv_x` and `path_atan` conclude `integrateExpr e = .ran rc o h (.integral c hc) ∧ …`. |
+| L-2 | `path_inv_x` also concludes `∀ᶠ t : ℝ in 𝓝 1, (t : ℂ)⁻¹ = realValAt t (1/x)`, proved from A5a-R's real-integrand clause. Mutant Y1 (the clause replaced by `True`) is in the spec and is now caught (item 8). |
+| L-3 | (a) Summary 5 and `branch_exists_iff`'s docstring say "the antiderivative's branch layer is silent exactly at …", with A5a's full silent set the union of the two layers. (b) The roadmap's A6 notes that the excluded set is per `(L, D)`. (c) Degenerate rows for `uᵢ = 0` and an identically zero root-sum term, each backed by a proved lemma (`logArg_ne_zero`, `rootArg_ne_zero`); B1's equivalence argument cites them. |
+| L-4 | `inv_x_silent_at_zero`: on the run's own certificate for `1/x`, at `0`, in every structure the run's map exists and no `φ` admits `LogBranches`. The `atan` control at `i` was not added (it would be a second 60 s, 7.7 GB kernel file); the review made it optional. |
+| L-5 | A5a-b's estimate is 400–550. |
+| L-6 | `rep_exists_of_kbridge` (A5a-S″). |
+
+**Statement changes in v2, complete:** the conclusions of the tests `path_inv_x` (L-1, L-2) and
+`path_atan` (L-1); the new statements `rep_exists_of_kbridge` (L-6), `logArg_ne_zero`,
+`rootArg_ne_zero` (L-3(c)), `negq_nonvacuous`, `negq_integral_nonvacuous` (M-1(b)) and
+`inv_x_silent_at_zero` (L-4), with the instance's data `negq`, `zI`, `negqDom` and its helper lemmas
+(`cval_negq`, `cval_negq_zI`, `lnegq_analytic`, `lnegq_deriv_ne`, `negq_span_cond`, `negq_logs`).
+**No v1 definition or statement changed** (D-E, D-B0–D-B2, D-A, D-P; A5a-S, A5a, A5a-X, A5a-NV,
+A5a-R are as in v1, `diff` in Commands run); docstrings changed for L-3(a) and M-1(a).
 
 ## Context
 
@@ -195,6 +256,9 @@ In `Risch.Analytic`; at build in `Risch/Analytic/Antideriv.lean`.
   (c.roots.map fun rs => ∑ α ∈ rootsC rs, algebraMap ℂ (M z₀) α * ρ rs α).sum`.
 - **D-P** `Lprin a z := Complex.log (cval a z)`: the principal branches, used by A5a-NV and A5a-R.
   It is the same as ADR 0041's test helper of the same name, now in the library.
+- **D-N (v2, M-1(b); the instance's data):** `negq := −(x·x + 1)` (an `Expr`), `zI := 2i`,
+  `negqDom := ExpDomain.ofClosure zI {mk zI (Lprin (toK negq))}`. No headline statement depends on
+  them; they state the instance.
 - There is **no new `instance`**.
 
 Sanity tests (Appendix A, proved):
@@ -221,6 +285,9 @@ Sanity tests (Appendix A, proved):
 | A5a-X | `branch_exists_iff` | `(∃ a ∈ AnG z₀, expAn z₀ a = p) ↔ ∃ g hg, g z₀ ≠ 0 ∧ p = mk z₀ g` | proved |
 | A5a-NV | `real_principal_hyps` | `∀ s ∈ e.subterms, RealLocal r s` → `kbridge`'s four hypotheses for `toK e`, `Lprin`, `cSDom r` | proved |
 | A5a-R | `integral_germ_real` | `integrateExpr`'s `integral`, ADR 0026's conditions at real `r` → `e` defined in `cSDom r`, a `φ` exists, and every `φ`, `ℓ`, `ρ` give `(antiGerm …)′ = mk (cval (toK e))` with `cval (toK e) = realValAt · e` on ℝ near `r` | proved |
+| A5a-S″ (v2, L-6) | `rep_exists_of_kbridge` | `repOf e rc = .ok o`, `kbridge`'s four hypotheses on `toK e`, `L`, `D` at `z₀` → `e.Defined D.toExpLog (X z₀)` and a `φ` with `IsRep` and `φ o.top = e.eval …` exists | proved |
+| A5a-D (v2, L-3(c)) | `logArg_ne_zero`, `rootArg_ne_zero` | `checkTowerIntegral T f c = true` → `φ uᵢ ≠ 0` for every `cu ∈ c.logs` and ring hom `φ` into a field; `rootArg z₀ φ rs α ≠ 0` for every `rs ∈ c.roots`, `α ∈ rootsC rs` | proved |
+| A5a-NV′ (v2, M-1(b)) | `negq_nonvacuous`, `negq_integral_nonvacuous` | `kbridge`'s four hypotheses for `toK (log negq)`, `Lprin`, `negqDom` at `2i`; for every `integral` answer on `log negq`, `e` is defined in `negqDom`'s structure and the run's map exists | proved |
 
 ## The roadmap (ADR 0041 v2's Part III, unchanged in order)
 
@@ -234,9 +301,16 @@ Sanity tests (Appendix A, proved):
 - **A5b.** It composes A5a (the `direct` answers through `routeExpr`'s `.base`) and A7's G0, Hyp,
   HypB and HypK statements with the `tan(qz/2)` pullback. Its prerequisite A4-NG uses
   `ExpDomain.ofClosure`, as A5a's `kbridge` hypotheses do.
+- **A4-NG (v2, review M-1(b)): also A5a's general non-vacuity case.** For every `integral` answer
+  of `integrateExpr` with **no real point where ADR 0026's conditions hold** (e.g.
+  `log(−(x² + 1))`, `x·log(−(x² + 1))`), A4-NG states that some `(z₀, L, D)` meets `kbridge`'s
+  hypotheses: the negative-radicand domain applied to `Expr` logs. A5a proves the instance
+  `log(−(x² + 1))` (`negq_nonvacuous`, at `2i`, by `ExpDomain.ofClosure`).
 - **A6.** It crosses A5a's excluded points (`branch_exists_iff`'s complement) and glues the
   pointwise antiderivatives on intervals with real forms. Branch independence (decision 5) belongs
-  there.
+  there. **The excluded set is per `(L, D)`** (review L-3): `φ` is pinned by `IsRep` in
+  `D.toExpLog`. A6 also proves **that non-excluded points exist** for each answer (review
+  M-1(c); argued in A5a).
 
 ## Stages, estimates, stop triggers
 
@@ -258,10 +332,10 @@ kernel path tests (252 lines of tests in all). The total landed inside ADR 0041'
 
 | stage | content | done in the draft | first guess | calibrated |
 |---|---|---|---|---|
-| A5a-b (build) | port the draft to `Risch/Analytic/Antideriv.lean` (461 lines, all proved); tests `Test/Adr42.lean` (narrow import); the root-sum path test in `Test/Kernel/Adr42Atan.lean` (22.3 s, 7.7 GB alone); statement check `Test/Adr42Statements.lean` and `scripts/test_adr42_statements.py` (negative controls); lemma-map rows; mutation spec re-targeted at the library (harness rule 10); `fullsuite.sh`/`ci.yml` lines (item 14) | everything but the statement check and its script | 300–450 new (statement check, script) | 300–450 (no comp.) |
+| A5a-b (build) | port the draft to `Risch/Analytic/Antideriv.lean` (648 lines in v2, all proved); tests `Test/Adr42.lean` (narrow import); the root-sum path test in `Test/Kernel/Adr42Atan.lean` (22.3 s, 7.7 GB alone); statement check `Test/Adr42Statements.lean` and `scripts/test_adr42_statements.py` (negative controls); lemma-map rows; mutation spec re-targeted at the library (harness rule 10); `fullsuite.sh`/`ci.yml` lines (item 14) | everything but the statement check and its script | 300–450 new (statement check, script) | **400–550** (v2, review L-5: ADR 0040's check and script came to 413 lines, ADR 0041's to 453, and this one pins more declarations, several with long signatures) |
 | A7 | G0, Hyp, HypB, HypK first (then G0X, G0F, Sub): the curve branch as `φ`, A5a's branch layer reused | — | 400–800 (comp.) | 800–1,600 (unchanged; the reuse of A5a's branch layer may bring it to the low end) |
 | A5b | the composition layer on A5a and A7 (ADR 0041 v2) | — | 150–300 (comp.) | 300–600 |
-| A4-NG | A5b's prerequisite (ADR 0041 v2) | — | 150–250 (comp.) | 300–500 |
+| A4-NG | A5b's prerequisite (ADR 0041 v2); also A5a's non-vacuity for answers with no real point where ADR 0026's conditions hold (v2, M-1(b); A5a proves the instance `log(−(x² + 1))`, 128 lines with its tests) | — | 150–250 (comp.) | 300–500 |
 | A5b′ | the second chart, if A5b takes it | — | 100–200 (comp.) | 200–400 |
 | A6 | whole intervals, real forms, branch independence | — | not estimated | — |
 
@@ -303,8 +377,12 @@ computed from `R_rs`.
 | a log argument with a zero at `z₀` | no local logarithm; A5a is silent | `no_log_X_at_zero` (proved) |
 | a log argument with a pole at `z₀` | no local logarithm; A5a is silent | `no_log_Xinv_at_zero` (proved) |
 | a root-sum term vanishing at `z₀` | the same (`branch_exists_iff` on `rootArg`) | `branch_exists_iff` |
+| a log argument `uᵢ = 0` (v2, L-3(c)) | impossible: the checker checks `uᵢ ≠ 0`, so `φ uᵢ ≠ 0` for every `φ` | `logArg_ne_zero` (proved) |
+| a root-sum term identically `0` (v2, L-3(c)) | impossible: `rootOkG`'s `S·A − B = R·Q` with `B ≠ 0` gives `S(α)·A(α) = φ B ≠ 0` at each root, so `RootBranches` never asks for a logarithm of `0` | `rootArg_ne_zero` (proved) |
+| an `integral` answer with no real point where ADR 0026's conditions hold (v2, M-1) | A5a-NV and A5a-R never apply; for `log(−(x² + 1))` the integrand's layer is met at `2i`; the general case is A4-NG's | `negq_nonvacuous`, `negq_integral_nonvacuous` (proved); `#guard` that the run answers `integral` there |
+| the run's own certificate at its excluded point (v2, L-4) | `1/x` at `0`: no `LogBranches`, in every structure, for every `φ` | `inv_x_silent_at_zero` (proved) |
 | `e` undefined at `z₀` under every branch choice | `kbridge`'s hypotheses fail; A5a claims nothing; A5a-S needs `IsRep` in some structure | statements |
-| a non-analytic "branch" (`ℓ ∉ AnG`) | `expAn ℓ = 0 ≠ φ u` (`φ` is injective, `u ≠ 0` is checked), so `LogBranches` already fails | mutant B1 (argued equivalent) |
+| a non-analytic "branch" (`ℓ ∉ AnG`) | `expAn ℓ = 0 ≠ φ u` (`logArg_ne_zero`), so `LogBranches` already fails; the same for root sums (`rootArg_ne_zero`) | mutant B1 (argued equivalent) |
 | repeated roots of `R_rs` | `rootsC` takes distinct roots, as `checkTowerIntegral_sound_gen` does | definition |
 | a different `φ` | every `IsRep` map works (decision 1) | statement |
 | inputs beyond the call site | A5a-S: any checked certificate, any structure | statement |
@@ -313,13 +391,15 @@ computed from `R_rs`.
 
 A5a has no reject exit. Its exclusion (`branch_exists_iff`) has an honest control:
 `log_X_at_one`, and the two path tests, whose arguments (`x` at `1`, `x ± i` at `0`) are not
-excluded.
+excluded. The run-level control `inv_x_silent_at_zero` (v2) has its honest side in `path_inv_x`:
+the same certificate at `1`.
 
 ### 4. No unstated signatures
 
 Every stage has a stated lemma (Statements). The proof helpers `logDeriv_expAn`, `ratCast_deriv`,
 `antiGerm_deriv`, `cvalL_Lprin`, `toK_allSub`, `mem_toK_subterms`, `cval_toK_real` and
-`realLocal_sub` are proved.
+`realLocal_sub` are proved, and so are v2's `cval_negq`, `cval_negq_zI`, `lnegq_analytic`,
+`lnegq_deriv_ne`, `negq_span_cond` and `negq_logs`.
 
 ### 5. Path coverage
 
@@ -332,7 +412,9 @@ Every stage has a stated lemma (Statements). The proof helpers `logDeriv_expAn`,
 - at real points, `real_principal_hyps` and `cval_toK_real` (A5a-R).
 
 **Both end-to-end tests run through every stage on real examples, with the run computed by the
-kernel:** `path_inv_x` (the log-term branch) and `path_atan` (the root-sum branch). `integrateExpr`'s
+kernel:** `path_inv_x` (the log-term branch) and `path_atan` (the root-sum branch). Since v2
+(L-1) their conclusions name the run's answer, so the path coverage is in the statements, not only
+in the proofs. `integrateExpr`'s
 other answers are out of scope (Scope).
 
 ### 6. Stand-ins
@@ -350,7 +432,10 @@ from a hand-supplied output.
 | the integrand's reading under branches `L` is not the derivative | `integral_germ` |
 | a branch is not a logarithm, or its derivative depends on the branch | `logDeriv_expAn`, `antiGerm_deriv` |
 | the excluded points are wrong (too many or too few) | `branch_exists_iff` |
-| no branch choice with a domain exists anywhere (item 10) | `real_principal_hyps`, `integral_germ_real` |
+| no branch choice with a domain exists, for an answer with a real point where ADR 0026's conditions hold (item 10) | `real_principal_hyps`, `integral_germ_real` |
+| no branch choice with a domain exists, for an answer with no such real point (e.g. `log(−(x² + 1))`; item 10, v2 M-1) | `negq_nonvacuous`, `negq_integral_nonvacuous` (the instance; the general case is assigned to A4-NG) |
+| the run's map does not exist for a branch choice with a domain (v2, L-6) | `rep_exists_of_kbridge` |
+| a log argument or root-sum term is `0`, so no branch exists anywhere (v2, L-3(c)) | `logArg_ne_zero`, `rootArg_ne_zero` |
 | the real-point meaning differs from the real integrand | `integral_germ_real`, `cval_toK_real` |
 | `cvalL` with principal branches is not `cval` | `cvalL_Lprin` |
 | the root sums are summed over the wrong index set | `antiGerm_deriv` (it matches `checkTowerIntegral_sound_gen` term by term) |
@@ -362,36 +447,63 @@ from a hand-supplied output.
 ### 8. Mutation table (the shared harness, `--strict-listings`)
 
 The spec is `~/scratch/adr42/lean/mutants-a5a.json` (in the repo beside the draft). It holds the
-draft and both test files, with 14 `prop_mutants` and no listings. The harness is `origin/main`'s
-`scripts/mutate_common.py`, copied to `~/scratch/adr42/lean/mutate_common_main.py`. The test files
-have no `import` line. They have no `#guard`, since the path tests are kernel theorems, so the
-proofs-on table is the evidence.
+draft and both test files, with 21 `prop_mutants` (v1's 14, the review's Y1, and v2's V1–V3, H3,
+K1, K2) and no listings. The harness is `origin/main`'s `scripts/mutate_common.py` (at `6ac2a04a`
+for v2; it now also reports per-run times and timeout/inconclusive counts), copied to
+`~/scratch/adr42/lean/mutate_common_main.py` with `proclimit.py`. The test files have no `import`
+line. Their one `#guard` (v2: the run answers `integral` on `log(−(x² + 1))`) is not on a mutated
+path, so the proofs-on table is the evidence.
 
-Command (from `~/scratch/adr42/lean`): `nice -n 19 python3 mutate_common_main.py mutants-a5a.json --root ~/scratch/wt-adr42 --strict-listings`. Output:
+Command (from `~/scratch/adr42/lean`, v2): `nice -n 19 python3 mutate_common_main.py mutants-a5a.json --root ~/scratch/wt-adr42 --strict-listings`. Output (`mut-v2.out`):
 
 ```
-BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors
-summary: 0 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings []
-BASE (proofs on): 0 #guard failures, 0 other errors
-E1 toK reads rat q as 2q: 0 #guard failures, 4 other errors -> caught (proofs on)
-E2 toK reads log as exp: 0 #guard failures, 7 other errors -> caught (proofs on)
-B1 LogBranches without analyticity (argued equivalent: expAn is 0 off AnG, phi u is nonzero): 0 #guard failures, 3 other errors -> caught (proofs on)
-B2 LogBranches: the branch is the argument itself, not its logarithm: 0 #guard failures, 2 other errors -> caught (proofs on)
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (76.1 s)
+summary: 0 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive []
+BASE (proofs on): 0 #guard failures, 0 other errors (75.7 s)
+E1 toK reads rat q as 2q: 0 #guard failures, 6 other errors -> caught (proofs on)
+E2 toK reads log as exp: 0 #guard failures, 9 other errors -> caught (proofs on)
+B1 LogBranches without analyticity (argued equivalent: expAn is 0 off AnG, phi u is nonzero): 0 #guard failures, 4 other errors -> caught (proofs on)
+B2 LogBranches: the branch is the argument itself, not its logarithm: 0 #guard failures, 3 other errors -> caught (proofs on)
 B3 RootBranches: the branch is S(alpha) itself: 0 #guard failures, 2 other errors -> caught (proofs on)
 A1 antiGerm without the root sums: 0 #guard failures, 1 other errors -> caught (proofs on)
 A2 antiGerm with every log coefficient 1: 0 #guard failures, 1 other errors -> caught (proofs on)
 A3 antiGerm without the root coefficient alpha: 0 #guard failures, 1 other errors -> caught (proofs on)
 A4 antiGerm without v: 0 #guard failures, 2 other errors -> caught (proofs on)
-R1 rootArg reads S at -alpha: 0 #guard failures, 2 other errors -> caught (proofs on)
+R1 rootArg reads S at -alpha: 0 #guard failures, 3 other errors -> caught (proofs on)
 X1 branch_exists_iff without g z0 /= 0: 0 #guard failures, 11 other errors -> caught (proofs on)
-P1 Lprin without the logarithm: 0 #guard failures, 3 other errors -> caught (proofs on)
+P1 Lprin without the logarithm: 0 #guard failures, 6 other errors -> caught (proofs on)
 H1 integral_germ without hlogA: 0 #guard failures, 3 other errors -> caught (proofs on)
 H2 integral_germ_struct for any phi (no IsRep): 0 #guard failures, 3 other errors -> caught (proofs on)
-proofs-on summary: 14 caught, 0 listed survivors, 0 unexplained survivors [], 0 stale listings []
+Y1 integral_germ_real without the real-integrand clause (review L-2; now read by path_inv_x): 0 #guard failures, 1 other errors -> caught (proofs on)
+V1 negq is x^2+1 (positive on R): the instance is no longer one without a real point: 0 #guard failures, 2 other errors -> caught (proofs on)
+V2 negqDom generated by the empty set (the trivial domain), not by the branch: 0 #guard failures, 2 other errors -> caught (proofs on)
+V3 the instance at the real point 0 instead of 2i: 0 #guard failures, 2 other errors -> caught (proofs on)
+H3 rep_exists_of_kbridge without hlogA: 0 #guard failures, 2 other errors -> caught (proofs on)
+K1 logArg_ne_zero for any certificate (no hc): 0 #guard failures, 1 other errors -> caught (proofs on)
+K2 rootArg_ne_zero for any certificate (no hc): 0 #guard failures, 1 other errors -> caught (proofs on)
+proofs-on summary: 21 caught, 0 listed survivors, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive []
 exit 0
 ```
 
-**No survivor, so none is listed.** To see where each mutant breaks, each was compiled once
+**No survivor, so none is listed.** v1's 14 mutants are caught again (their error counts grew
+where v2's new lemmas and tests also break, e.g. E1 4 → 6, P1 3 → 6). v2's seven new mutants, with
+their sites (`mutsites/run2.py`, output `sites-v2.out`; `(r` and `:` are the `example (r : ℝ)` and
+`example :` lines), all by meaning:
+
+- **Y1** (`integral_germ_real`'s real-integrand clause replaced by `True`; the review's mutant):
+  at `path_inv_x`, whose real-valued conclusion is read from the clause (L-2). It survived on v1.
+- **V1** (`negq := x² + 1`): at the test that its ADR 0026 condition fails at every real `r`
+  (`x² + 1 > 0` everywhere) and at `cval_negq`.
+- **V2** (`negqDom` generated by `∅`): at `negq_nonvacuous` (the branch's germ is not in the
+  trivial domain) and at the generator-membership test.
+- **V3** (the instance at `0` instead of `2i`): at `cval_negq_zI` (`−(0 + 1) = −1 ≠ 3`, and `−1`
+  is not in the slit plane) and at `lnegq_deriv_ne` (the derivative `2z/(z² + 1)` vanishes at `0`).
+- **H3** (`rep_exists_of_kbridge` without `hlogA`): at `rep_exists_of_kbridge` (`kbridge` needs
+  it); its error in `negq_integral_nonvacuous` is proof shape.
+- **K1, K2** (`logArg_ne_zero`, `rootArg_ne_zero` without `hc`): each at its own lemma; both
+  statements are false without the check (`logs = [(1, 0)]`; a root sum with `S = 0`).
+
+v1's sites (below) were located on v1 (`sites.out`): To see where each mutant breaks, each was compiled once
 more from the same text (`~/scratch/adr42/lean/mutsites/run.py`, output `sites.out`), and the
 errors were mapped to their declarations. The locator names two of them oddly, as `:` and `{n`:
 these are the `example :` and `example {n …}` lines, mapped by line number.
@@ -440,8 +552,9 @@ No reach claim: A5a adds a meaning to existing answers and changes none.
 | meaning | quantifies over | non-vacuity |
 |---|---|---|
 | A5a-S | structures `S`, maps `φ`, branches `ℓ`, `ρ` | `integral_germ_real` (`S = (cSDom r).toExpLog`, `φ` from `rep_exists`) with `branch_exists_iff`; both path tests |
-| A5a | branch choices `L` with a domain `D`, `φ`, `ℓ`, `ρ` | `real_principal_hyps` (`Lprin`, `cSDom r`) at every real `r` where ADR 0026's conditions hold (the brief's route: `cSDom` and `cbridge`'s induction); both path tests |
-| the branch layer | `ℓ`, `ρ` | `branch_exists_iff` outside the excluded set; `path_inv_x` (log terms), `path_atan` (root sums) |
+| A5a, answers with a real point where ADR 0026's conditions hold | branch choices `L` with a domain `D`, `φ`, `ℓ`, `ρ` | `real_principal_hyps` (`Lprin`, `cSDom r`) at every such real `r` (the brief's route: `cSDom` and `cbridge`'s induction); `rep_exists_of_kbridge`; both path tests (proved) |
+| A5a, answers with no such point (v2, M-1) | the same | the instance `log(−(x² + 1))`: `negq_nonvacuous`, `negq_integral_nonvacuous` at `2i` (proved); the general case: **A4-NG** (assigned) |
+| the branch layer | `ℓ`, `ρ` | `branch_exists_iff` outside the excluded set (proved); that non-excluded points exist for each answer: **argued** (the excluded set is discrete), **proved at A6** (v2, M-1(c)); for the path examples, proved (`path_inv_x` log terms, `path_atan` root sums) |
 
 Each has a failure-site row.
 
@@ -454,6 +567,9 @@ No routing change.
 - `no_log_X_at_zero` and `no_log_Xinv_at_zero` are genuinely false claims: a zero and a pole. They
   are next to the honest `log_X_at_one`, and the same `X` at a different point.
 - `toK_rat_ne` is next to the honest `toK (.rat 2) = .cst 2`.
+- `inv_x_silent_at_zero` (v2, L-4) is a genuinely false claim on the run's own certificate (a
+  branch of `log x` at `0`), next to the honest `path_inv_x` (the same certificate at `1`). Its
+  non-vacuity is part of its statement: the run's map exists at `0` in every structure.
 
 ### 13. Implementations of a level's questions
 
@@ -498,7 +614,26 @@ All correctness runs use `nice -n 19` with no gate lock, compiled from `~/scratc
   Failure-site table" --draft ~/scratch/adr42/lean/AllA5a.lean --root ~/scratch/wt-adr42`
   (`origin/main`'s script): `failure-site check passed (12 rows, …)`, exit 0, every row `ok`.
 
-## Appendix A: the Lean draft v1 (verbatim; compiled in this order: `DraftA5a.lean`, `TestsA5a.lean`, `KernelA5a.lean`)
+- **v2 (2026-11-19, after the review):** from `~/scratch/wt-adr42` (`Risch` unchanged since
+  `9d0538da`), `nice -n 19`, no lock.
+  - Provenance of the review: `python3 -I ~/scratch/adr42/prov/prov42.py …` (output in the review
+    note).
+  - The kernel run on `log(−(x² + 1))` (`~/scratch/adr42/probe/P4.lean`,
+    `isIntegral (.log negq) = true` by `decide +kernel`, under `systemd-run -p MemoryMax=12G`):
+    `Command terminated by signal 15`, 79.67 s, exit 143 (killed at the 12 GB cap). So the
+    `integral` answer is pinned by `#guard` (compiled), and the instance is proved for every
+    `integral` answer.
+  - `cat DraftA5a.lean TestsA5a.lean > …; lake env lean`: exit 0, 11.83 s, 4,277,404 KB, no warning.
+  - `AllA5a.lean` (all three files) under `systemd-run -p MemoryMax=12G`: exit 0, 70.38 s,
+    7,780,564 KB, no warning; `grep -c sorry`: 0, 0, 0. Axioms: all twelve printed declarations
+    use `[propext, Classical.choice, Quot.sound]`.
+  - `diff` of v1's and v2's `DraftA5a.lean`: only the header docstring, `branch_exists_iff`'s
+    docstring, and the appended v2 section; no v1 definition or statement changed.
+  - The mutation run (item 8): 21 caught, exit 0.
+  - The failure-site check, as below on v2: `failure-site check passed (15 rows, draft
+    /home/claude/scratch/adr42/lean/AllA5a.lean)`, exit 0, every row `ok`.
+
+## Appendix A: the Lean draft v2 (verbatim; compiled in this order: `DraftA5a.lean`, `TestsA5a.lean`, `KernelA5a.lean`)
 
 ### `DraftA5a.lean`
 
@@ -506,7 +641,7 @@ All correctness runs use `nice -n 19` with no gate lock, compiled from `~/scratc
 import Risch.Analytic.Branch
 
 /-!
-# ADR 0042 (the analytic model, stage A5a), draft v1: the pointwise meaning of `integrateExpr`'s
+# ADR 0042 (the analytic model, stage A5a), draft v2: the pointwise meaning of `integrateExpr`'s
 `integral` answers
 
 * **D-E** `toK : Expr → ExprK ℚ(i)` (ADR 0041's decision 6): the embedding, `rat q ↦ cst q`.
@@ -527,12 +662,22 @@ import Risch.Analytic.Branch
   `(antiGerm …)′` is the germ of `cvalL L (toK e)`. **Two independent layers of branch choice:**
   `L` (the integrand) and `ℓ`, `ρ` (the antiderivative).
 * **A5a-X** `branch_exists_iff` (**the excluded points**): a germ `p` has a local logarithm iff it
-  is the germ of a function analytic and nonzero at `z₀`. So the meaning is silent exactly where
-  some `φ uᵢ` or `S_rs(α)` has a zero or a pole at `z₀` (A6 crosses those points).
+  is the germ of a function analytic and nonzero at `z₀`. So **the antiderivative's branch layer**
+  is silent exactly where some `φ uᵢ` or `S_rs(α)` has a zero or a pole at `z₀` (A6 crosses those
+  points). A5a's full silent set is the union with **the integrand's layer** (`kbridge`'s
+  hypotheses on `(L, D)`, `IsRep` in `D`'s structure); since `IsRep` pins `φ` in `D.toExpLog`, the
+  branch layer's excluded set depends on `(L, D)` (review L-3).
 * **A5a-NV** `real_principal_hyps`: at a real `r` where ADR 0026's conditions hold
   (`RealLocal`), the principal branches and ADR 0041's `cSDom r` satisfy `kbridge`'s hypotheses
   for `toK e` (as ADR 0040's `cbridge`); with `repOf_sound` and `branch_exists_iff`, A5a's
-  hypotheses are met (`integral_germ_real`).
+  hypotheses are met (`integral_germ_real`), **for answers with a real point where ADR 0026's
+  conditions hold** (review M-1).
+* **v2 (the review of `d63888ce`).** `rep_exists_of_kbridge` (L-6: the run's map exists for every
+  `(L, D)` meeting `kbridge`'s hypotheses). `logArg_ne_zero`, `rootArg_ne_zero` (L-3(c): no log
+  argument and no root-sum term is `0`, by the checker's `uᵢ ≠ 0` and `rootOkG`).
+  `negq_nonvacuous`, `negq_integral_nonvacuous` (M-1(b): `log(−(x² + 1))`, an `integral` answer
+  with no real point where ADR 0026's conditions hold, at the non-real point `2i` with
+  `ExpDomain.ofClosure`). The general case is A4-NG's (ADR 0041).
 -/
 
 open Filter Topology
@@ -722,7 +867,10 @@ theorem rep_exists (e : Expr) (rc : RepCert) (o : RepOut) (h : repOf e rc = .ok 
 
 /-- **A5a-X.** A germ has a local logarithm (an analytic germ `a` with `exp a = p`) iff it is the
 germ of a function analytic and nonzero at `z₀`. So `LogBranches`/`RootBranches` can be met iff no
-`φ uᵢ` and no `S_rs(α)` has a zero or a pole at `z₀`: A5a is silent exactly at those points. -/
+`φ uᵢ` and no `S_rs(α)` has a zero or a pole at `z₀`: **the antiderivative's branch layer** is
+silent exactly at those points. A5a is also silent where the integrand's layer fails (`kbridge`'s
+hypotheses on `(L, D)`, `IsRep`), and the branch layer's excluded set depends on `(L, D)`, through
+`φ` (review L-3). -/
 theorem branch_exists_iff (z₀ : ℂ) (p : M z₀) :
     (∃ a ∈ AnG z₀, expAn z₀ a = p) ↔
       ∃ g : ℂ → ℂ, ∃ hg : AnalyticAt ℂ g z₀, g z₀ ≠ 0 ∧ p = mk z₀ g hg.meromorphicAt := by
@@ -963,6 +1111,180 @@ theorem integral_germ_real (e : Expr) (rc : RepCert) (o : RepOut) (h : repOf e r
   revert hF hg; rw [he]; intro hF hg
   exact ⟨hF, hg, (cval_toK_real r e hloc).2⟩
 
+/-! ## v2 (the review of `d63888ce`): L-6, L-3(c), M-1(b) -/
+
+/-- **L-6. The run's map exists for every `(L, D)` meeting `kbridge`'s hypotheses** (`kbridge`,
+`toK_defined`, `rep_exists`): A5a's `φ` hypothesis is satisfiable wherever its `(L, D)` ones are. -/
+theorem rep_exists_of_kbridge (e : Expr) (rc : RepCert) (o : RepOut) (h : repOf e rc = .ok o)
+    (z₀ : ℂ) (L : ExprK QI → ℂ → ℂ) (D : ExpDomain z₀)
+    (hL : ∀ a, ExprK.log a ∈ (toK e).subterms →
+      AnalyticAt ℂ (L a) z₀ ∧ ∀ᶠ z in 𝓝 z₀, Complex.exp (L a z) = cvalL L a z)
+    (hnz : ∀ a, ExprK.Cond.nonzero a ∈ (toK e).conditions → cvalL L a z₀ ≠ 0)
+    (hexp : ∀ a, ExprK.exp a ∈ (toK e).subterms → ∀ h : AnalyticAt ℂ (cvalL L a) z₀,
+      mk z₀ (cvalL L a) h.meromorphicAt ∈ D.A)
+    (hlogA : ∀ a, ExprK.log a ∈ (toK e).subterms → ∀ h : AnalyticAt ℂ (L a) z₀,
+      mk z₀ (L a) h.meromorphicAt ∈ D.A) :
+    e.Defined D.toExpLog (X z₀) ∧ ∃ φ : Lvl o.n →+* M z₀,
+      IsRep e.subterms o.T o.vals D.toExpLog (X z₀) φ ∧ φ o.top = e.eval D.toExpLog (X z₀) := by
+  obtain ⟨hdefK, -, -⟩ := kbridge z₀ L D (toK e) hL hnz hexp hlogA
+  have hdef := (toK_defined (σZ z₀) _ _ e).1 hdefK
+  exact ⟨hdef, rep_exists e rc o h z₀ _ hdef⟩
+
+/-! ### L-3(c): no degenerate log argument or root-sum term (the checker's `uᵢ ≠ 0`, `rootOkG`) -/
+
+/-- A checked certificate's log arguments are nonzero, so `φ uᵢ ≠ 0` for every ring hom `φ` out of
+the tower's field: `LogBranches` never asks for a logarithm of `0`. -/
+theorem logArg_ne_zero {n : ℕ} {T : Tower n} {f : Lvl n} (c : TowerIntegralCert T f)
+    (hc : checkTowerIntegral T f c = true) {L : Type*} [Field L]
+    (φ : Lvl n →+* L) : ∀ cu ∈ c.logs, φ cu.2 ≠ 0 := by
+  simp only [checkTowerIntegral, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true] at hc
+  intro cu hcu
+  exact (map_ne_zero φ).2 (hc.1.1 cu hcu).2
+
+/-- A checked certificate's root-sum terms are nonzero at every root: `rootOkG`'s
+`S·A − B = R·Q` with `B ≠ 0` gives `S(α)·A(α) = φ B ≠ 0` at each root `α` of `R`. So no root-sum
+term is identically `0`, and `RootBranches` never asks for a logarithm of `0`. -/
+theorem rootArg_ne_zero (z₀ : ℂ) {n : ℕ} {T : Tower n} {f : Lvl n} (c : TowerIntegralCert T f)
+    (hc : checkTowerIntegral T f c = true) (φ : Lvl n →+* M z₀) :
+    ∀ rs ∈ c.roots, ∀ α ∈ rootsC rs, rootArg z₀ φ rs α ≠ 0 := by
+  simp only [checkTowerIntegral, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true] at hc
+  intro rs hrs α hα
+  have h := hc.1.2 rs hrs
+  let _ : Differential (Lvl n) := ⟨T.D⟩
+  simp only [rootSumOk, Run.rootOkG, Bool.and_eq_true, decide_eq_true_eq] at h
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨hR0, -⟩, -⟩, -⟩, hB⟩, -⟩, -⟩, hinv⟩, -⟩ := h
+  classical
+  set Rq := CompPoly.CPolynomial.toPoly rs.R with hRq
+  have hRq0 : Rq ≠ 0 := by
+    rw [hRq, Ne, CompPoly.CPolynomial.toPoly_eq_zero_iff]; exact hR0
+  have hQL : (algebraMap ℂ (M z₀)).comp (algebraMap ℚ ℂ) = φ.comp (Rat.castHom (Lvl n)) :=
+    RingHom.ext_rat _ _
+  have hRpm : Run.pm φ (Run.toK (Lvl n) rs.R) = Rq.map ((algebraMap ℂ (M z₀)).comp (algebraMap ℚ ℂ)) := by
+    rw [Run.pm, Run.toPoly_toK, Polynomial.map_map, hQL]
+  have hα' : α ∈ (Rq.map (algebraMap ℚ ℂ)).roots := by
+    have := hα; simp only [rootsC] at this; convert Multiset.mem_toFinset.1 this
+  have hr : (Run.pm φ (Run.toK (Lvl n) rs.R)).eval (algebraMap ℂ (M z₀) α) = 0 := by
+    have hP : Rq.map (algebraMap ℚ ℂ) ≠ 0 :=
+      (Polynomial.map_ne_zero_iff (algebraMap ℚ ℂ).injective).mpr hRq0
+    have h0 : (Rq.map (algebraMap ℚ ℂ)).eval α = 0 := ((Polynomial.mem_roots hP).mp hα').eq_zero
+    rw [hRpm, ← Polynomial.map_map, Polynomial.eval_map, Polynomial.eval₂_at_apply, h0, map_zero]
+  have h1 := congrArg (fun p => (Run.pm φ p).eval (algebraMap ℂ (M z₀) α)) hinv
+  simp only [Run.pm_sub, Run.pm_mul, Run.pm_C, Polynomial.eval_sub, Polynomial.eval_mul,
+    Polynomial.eval_C, hr, zero_mul] at h1
+  have hSA := sub_eq_zero.mp h1
+  intro h0
+  apply (map_ne_zero φ).mpr hB
+  rw [← hSA]
+  have : (Run.pm φ rs.S).eval (algebraMap ℂ (M z₀) α) = rootArg z₀ φ rs α := rfl
+  rw [this, h0, zero_mul]
+
+/-! ### M-1(b): an `integral` answer with no real point where ADR 0026's conditions hold -/
+
+/-- `−(x² + 1)`: negative at every real point, so ADR 0026's condition on `log(−(x² + 1))` holds
+nowhere on `ℝ` (A5a-NV and A5a-R never apply). -/
+def negq : Expr := .neg (.add (.mul .x .x) (.rat 1))
+
+/-- The point `2i`, where `−(z² + 1) = 3`. -/
+def zI : ℂ := 2 * Complex.I
+
+theorem cval_negq : cval (toK negq) = fun z => -(z * z + 1) := by
+  funext z; simp [toK, negq, cval]
+
+theorem cval_negq_zI : cval (toK negq) zI = 3 := by
+  rw [cval_negq, zI]; ring_nf; rw [Complex.I_sq]; norm_num
+
+/-- The principal logarithm of `−(z² + 1)`, analytic at `2i`. -/
+theorem lnegq_analytic : AnalyticAt ℂ (Lprin (toK negq)) zI := by
+  have ha : AnalyticAt ℂ (cval (toK negq)) zI := by rw [cval_negq]; fun_prop
+  exact ha.clog (by rw [cval_negq_zI]; exact Complex.ofReal_mem_slitPlane.2 (by norm_num))
+
+/-- Its derivative at `2i` is `−4i/3 ≠ 0`: the branch is not locally constant. -/
+theorem lnegq_deriv_ne : deriv (Lprin (toK negq)) zI ≠ 0 := by
+  have hq : HasDerivAt (fun z : ℂ => -(z * z + 1)) (-(1 * zI + zI * 1)) zI :=
+    (((hasDerivAt_id zI).mul (hasDerivAt_id zI)).add_const 1).neg
+  have hslit : (fun z : ℂ => -(z * z + 1)) zI ∈ Complex.slitPlane := by
+    have := cval_negq_zI; rw [cval_negq] at this; rw [this]
+    exact Complex.ofReal_mem_slitPlane.2 (by norm_num)
+  have hd := hq.clog hslit
+  have hfun : Lprin (toK negq) = fun z => Complex.log (-(z * z + 1)) := by
+    funext z; simp only [Lprin, cval_negq]
+  rw [hfun, hd.deriv]
+  have h3 : (-(zI * zI + 1) : ℂ) = 3 := by
+    have := cval_negq_zI; rwa [cval_negq] at this
+  rw [h3, zI]
+  simp [Complex.I_ne_zero]
+
+/-- **The domain:** the `ℤ`-span of the branch's germ (ADR 0041's `ExpDomain.ofClosure`). Its
+condition holds because the span has no nonzero constant germ: `n·ℓ = c` gives `n·ℓ′ = 0`, and
+`ℓ′(2i) ≠ 0`. -/
+theorem negq_span_cond :
+    ∀ n : ℤ, algebraMap ℂ (M zI) (n * (2 * Real.pi * Complex.I)) ∈
+      AddSubgroup.closure {mk zI (Lprin (toK negq)) lnegq_analytic.meromorphicAt} → n = 0 := by
+  apply ofClosure_cond_of_const
+  intro c hc
+  obtain ⟨k, hk⟩ := AddSubgroup.mem_closure_singleton.1 hc
+  have hd := congrArg (fun g : M zI => g′) hk
+  simp only [map_zsmul, const_deriv] at hd
+  by_cases hk0 : k = 0
+  · subst hk0
+    rw [zero_smul] at hk
+    exact (map_eq_zero_iff _ (algebraMap ℂ (M zI)).injective).1 hk.symm
+  · exfalso
+    have h0 : (mk zI (Lprin (toK negq)) lnegq_analytic.meromorphicAt)′ = 0 := by
+      rw [zsmul_eq_mul] at hd
+      exact (mul_eq_zero.1 hd).resolve_left (by exact_mod_cast hk0)
+    rw [deriv_mk] at h0
+    have hdA : AnalyticAt ℂ (deriv (Lprin (toK negq))) zI := lnegq_analytic.deriv
+    exact mk_ne_zero _ hdA lnegq_deriv_ne h0
+
+/-- The domain at `2i` generated by the principal branch of `log(−(z² + 1))`. -/
+def negqDom : ExpDomain zI :=
+  ExpDomain.ofClosure zI {mk zI (Lprin (toK negq)) lnegq_analytic.meromorphicAt}
+    (by rintro _ rfl; exact ⟨_, lnegq_analytic, rfl⟩) negq_span_cond
+
+theorem negq_logs : ∀ a, ExprK.log a ∈ (toK (.log negq)).subterms → a = toK negq := by
+  intro a ha
+  simp [toK, negq, ExprK.subterms, ExprK.post, ExprK.ins] at ha
+  rw [ha]; rfl
+
+/-- **M-1(b): the instance.** For `log(−(x² + 1))` (on which `integrateExpr` answers `integral`;
+`Test`'s `#guard`), at the non-real point `2i`, the principal branches and `negqDom` meet
+`kbridge`'s four hypotheses, so `e` is defined there and the run's map `φ` exists
+(`rep_exists_of_kbridge`): A5a's integrand-layer hypotheses are satisfiable for this answer. -/
+theorem negq_nonvacuous :
+    (∀ a, ExprK.log a ∈ (toK (.log negq)).subterms →
+      AnalyticAt ℂ (Lprin a) zI ∧ ∀ᶠ z in 𝓝 zI, Complex.exp (Lprin a z) = cvalL Lprin a z) ∧
+    (∀ a, ExprK.Cond.nonzero a ∈ (toK (.log negq)).conditions → cvalL Lprin a zI ≠ 0) ∧
+    (∀ a, ExprK.exp a ∈ (toK (.log negq)).subterms → ∀ h : AnalyticAt ℂ (cvalL Lprin a) zI,
+      mk zI (cvalL Lprin a) h.meromorphicAt ∈ negqDom.A) ∧
+    (∀ a, ExprK.log a ∈ (toK (.log negq)).subterms → ∀ h : AnalyticAt ℂ (Lprin a) zI,
+      mk zI (Lprin a) h.meromorphicAt ∈ negqDom.A) := by
+  refine ⟨fun a ha => ?_, fun a ha => ?_, fun a ha => ?_, fun a ha _ => ?_⟩
+  · obtain rfl := negq_logs a ha
+    refine ⟨lnegq_analytic, ?_⟩
+    have hc : AnalyticAt ℂ (cval (toK negq)) zI := by rw [cval_negq]; fun_prop
+    have hne : ∀ᶠ z in 𝓝 zI, cval (toK negq) z ≠ 0 :=
+      hc.continuousAt.eventually_ne (by rw [cval_negq_zI]; norm_num)
+    filter_upwards [hne] with z hz
+    rw [cvalL_Lprin, Lprin, Complex.exp_log hz]
+  · simp [toK, negq, ExprK.conditions, ExprK.subterms, ExprK.post, ExprK.ins] at ha
+  · simp [toK, negq, ExprK.subterms, ExprK.post, ExprK.ins] at ha
+  · obtain rfl := negq_logs a ha
+    exact AddSubgroup.subset_closure rfl
+
+/-- **M-1(b), for the run's answers.** Every `integral` answer of `integrateExpr` on
+`log(−(x² + 1))` has, at `2i`, a branch choice with a domain and the run's map: every hypothesis
+of A5a but the antiderivative's branches, which exist exactly at the points `branch_exists_iff`
+allows (argued for this answer; proved at A6). -/
+theorem negq_integral_nonvacuous (rc : RepCert) (o : RepOut) (h : repOf (.log negq) rc = .ok o)
+    (c : TowerIntegralCert o.T o.top) (hc : checkTowerIntegral o.T o.top c = true)
+    (_hr : integrateExpr (.log negq) = .ran rc o h (.integral c hc)) :
+    (Expr.log negq).Defined negqDom.toExpLog (X zI) ∧ ∃ φ : Lvl o.n →+* M zI,
+      IsRep (Expr.log negq).subterms o.T o.vals negqDom.toExpLog (X zI) φ ∧
+        φ o.top = (Expr.log negq).eval negqDom.toExpLog (X zI) := by
+  obtain ⟨hL, hnz, hexp, hlogA⟩ := negq_nonvacuous
+  exact rep_exists_of_kbridge _ rc o h zI Lprin negqDom hL hnz hexp hlogA
+
 end Risch.Analytic
 ```
 
@@ -970,7 +1292,7 @@ end Risch.Analytic
 
 ```lean
 
-/-! # ADR 0042 draft v1: tests (compiled appended to `DraftA5a.lean`) -/
+/-! # ADR 0042 draft v2: tests (compiled appended to `DraftA5a.lean`) -/
 
 namespace Risch.Analytic.TestsA5a
 
@@ -1061,16 +1383,21 @@ theorem inv_x_run : ∃ (rc : RepCert) (o : RepOut) (h : repOf (.inv .x) rc = .o
     exact ⟨rc, o, h, c, hc, heq, this.1, this.2⟩
   · simp at this
 
-/-- **The path test.** `integrateExpr (1/x)` answers `integral`; at `r = 1`, with the run's map
-`φ` (which exists) and the branch `ℓ x = log` (principal, analytic at `1`), the antiderivative germ
-`φ v + 1·log` has derivative the germ of `z ↦ 1/z`. Every stage is used: the run (`decide`), the
-embedding and `kbridge` (A5a-R), `repOf_sound` (`rep_exists`), `checkTowerIntegral_sound_gen` and
-the branch layer (`LogBranches`). -/
-theorem path_inv_x : ∃ (o : RepOut) (c : TowerIntegralCert o.T o.top)
-    (φ : Lvl o.n →+* M ((1 : ℝ) : ℂ)) (ℓ : Lvl o.n → M ((1 : ℝ) : ℂ)),
+/-- **The path test.** `integrateExpr (1/x)` answers `integral` (the conclusion names the run's
+answer, review L-1); at `r = 1`, with the run's map `φ` (which exists) and the branch
+`ℓ x = log` (principal, analytic at `1`), the antiderivative germ `φ v + 1·log` has derivative the
+germ of `F = z ↦ 1/z`, and `F` is the real integrand `t ↦ 1/t` on `ℝ` near `1`, read through
+A5a-R's real-integrand clause (review L-2). Every stage is used: the run (`decide`), the embedding
+and `kbridge` (A5a-R), `repOf_sound` (`rep_exists`), `checkTowerIntegral_sound_gen` and the branch
+layer (`LogBranches`). -/
+theorem path_inv_x : ∃ (rc : RepCert) (o : RepOut) (h : repOf (.inv .x) rc = .ok o)
+    (c : TowerIntegralCert o.T o.top) (hc : checkTowerIntegral o.T o.top c = true),
+    integrateExpr (.inv .x) = .ran rc o h (.integral c hc) ∧
+    ∃ (φ : Lvl o.n →+* M ((1 : ℝ) : ℂ)) (ℓ : Lvl o.n → M ((1 : ℝ) : ℂ)),
     LogBranches ((1 : ℝ) : ℂ) φ c ℓ ∧
     (antiGerm ((1 : ℝ) : ℂ) φ c ℓ (fun _ _ => 0))′ =
-      mk ((1 : ℝ) : ℂ) (fun z => z⁻¹) (analyticAt_id.inv (by norm_num)).meromorphicAt := by
+      mk ((1 : ℝ) : ℂ) (fun z => z⁻¹) (analyticAt_id.inv (by norm_num)).meromorphicAt ∧
+    ∀ᶠ t : ℝ in 𝓝 1, (t : ℂ)⁻¹ = ((realValAt t (.inv .x) : ℝ) : ℂ) := by
   obtain ⟨rc, o, h, c, hc, hr, hlogs, hroots⟩ := inv_x_run
   have hcond : ∀ cd ∈ (Expr.inv .x).conditions, cd.RealHoldsAt 1 := by
     intro cd hcd
@@ -1093,10 +1420,58 @@ theorem path_inv_x : ∃ (o : RepOut) (c : TowerIntegralCert o.T o.top)
     simp [Complex.exp_log hz]
   have hρ : RootBranches ((1 : ℝ) : ℂ) φ c (fun _ _ => 0) := by
     intro rs hrs; rw [hroots] at hrs; simp at hrs
-  obtain ⟨hF, hg, -⟩ := hall φ hφ htop ℓ _ hℓ hρ
-  refine ⟨o, c, φ, ℓ, hℓ, ?_⟩
-  rw [hg, mk_eq_mk]
-  exact Eventually.of_forall fun z => rfl
+  obtain ⟨hF, hg, hreal⟩ := hall φ hφ htop ℓ _ hℓ hρ
+  refine ⟨rc, o, h, c, hc, hr, φ, ℓ, hℓ, ?_, ?_⟩
+  · rw [hg, mk_eq_mk]
+    exact Eventually.of_forall fun z => rfl
+  · -- the real-integrand clause: `cval (toK (1/x)) t = realValAt t (1/x)` near `1`
+    filter_upwards [hreal] with t ht
+    exact ht
+
+/-! ## L-4: the run's own certificate is silent at its excluded point -/
+
+/-- `X ≠ 0` in the germ field at `0` (`X′ = 1`). -/
+theorem X_zero_ne : X (0 : ℂ) ≠ 0 := fun h => by
+  have := X_deriv (0 : ℂ); rw [h, map_zero] at this; exact zero_ne_one this
+
+/-- **The negative control on the run's certificate (review L-4).** `integrateExpr (1/x)` answers
+`integral` with the log term `1·log x`. At `z₀ = 0`, in **every** exp/log structure `S`, the run's
+map `φ` exists (`1/x` is defined: `X ≠ 0` as a germ), and for every such `φ` no branch choice
+meets `LogBranches`: `φ x = X` has a zero at `0`. The honest side is `path_inv_x` at `1`. -/
+theorem inv_x_silent_at_zero : ∃ (rc : RepCert) (o : RepOut) (h : repOf (.inv .x) rc = .ok o)
+    (c : TowerIntegralCert o.T o.top) (hc : checkTowerIntegral o.T o.top c = true),
+    integrateExpr (.inv .x) = .ran rc o h (.integral c hc) ∧
+    ∀ S : ExpLog (M (0 : ℂ)),
+      (∃ φ : Lvl o.n →+* M (0 : ℂ), IsRep (Expr.inv .x).subterms o.T o.vals S (X 0) φ ∧
+        φ o.top = (Expr.inv .x).eval S (X 0)) ∧
+      ∀ φ : Lvl o.n →+* M (0 : ℂ), IsRep (Expr.inv .x).subterms o.T o.vals S (X 0) φ →
+        ¬ ∃ ℓ, LogBranches (0 : ℂ) φ c ℓ := by
+  obtain ⟨rc, o, h, c, hc, hr, hlogs, -⟩ := inv_x_run
+  refine ⟨rc, o, h, c, hc, hr, fun S => ⟨rep_exists _ rc o h 0 S ⟨trivial, X_zero_ne⟩, ?_⟩⟩
+  rintro φ hφ ⟨ℓ, hℓ⟩
+  obtain ⟨hA, hE⟩ := hℓ (1, Lvl.x o.n) (by rw [hlogs]; exact List.mem_singleton_self _)
+  exact no_log_X_at_zero ⟨_, hA, hE.trans hφ.2.1⟩
+
+/-! ## M-1: the run answers `integral` on `log(−(x² + 1))` (no real point where ADR 0026's
+conditions hold; the kernel run exceeds 12 GB, so it is pinned by `#guard`) -/
+
+def isIntegral (e : Expr) : Bool :=
+  match integrateExpr e with
+  | .ran _ _ _ (.integral _ _) => true
+  | _ => false
+
+#guard isIntegral (.log negq)
+
+/-- ADR 0026's condition on `log(−(x² + 1))` holds at no real point. -/
+example (r : ℝ) : ¬ ∀ cd ∈ (Expr.log negq).conditions, cd.RealHoldsAt r := by
+  intro h
+  have := h (.logArg negq) (by simp [negq, Expr.conditions, Expr.subterms, Expr.post, Expr.ins])
+  simp [Expr.Cond.RealHoldsAt, realValAt, negq] at this
+  nlinarith [sq_nonneg r]
+
+/-- The instance's domain is not the trivial one: its generator `log(−(z² + 1))` is a member. -/
+example : mk zI (Lprin (toK negq)) lnegq_analytic.meromorphicAt ∈ negqDom.A :=
+  AddSubgroup.subset_closure rfl
 
 end Risch.Analytic.TestsA5a
 
@@ -1107,13 +1482,17 @@ end Risch.Analytic.TestsA5a
 #print axioms Risch.Analytic.real_principal_hyps
 #print axioms Risch.Analytic.TestsA5a.path_inv_x
 #print axioms Risch.Analytic.TestsA5a.no_log_X_at_zero
+#print axioms Risch.Analytic.TestsA5a.inv_x_silent_at_zero
+#print axioms Risch.Analytic.negq_integral_nonvacuous
+#print axioms Risch.Analytic.rep_exists_of_kbridge
+#print axioms Risch.Analytic.rootArg_ne_zero
 ```
 
 ### `KernelA5a.lean`
 
 ```lean
 
-/-! # ADR 0042 draft v1: the root-sum path test (kernel; at build `Test/Kernel/`, 22 s / 7.7 GB) -/
+/-! # ADR 0042 draft v2: the root-sum path test (kernel; at build `Test/Kernel/`, 22 s / 7.7 GB) -/
 
 namespace Risch.Analytic.KernelA5a
 
@@ -1172,9 +1551,11 @@ theorem toPoly_eval {K : Type} [Field K] [DecidableEq K] (p : CompPoly.CPolynomi
 /-- **The root-sum path test.** `integrateExpr (1/(x² + 1))` answers `integral` with one root sum;
 at `r = 0`, with the run's map `φ` and, for each root `α` (`α² = −1/4`, so `x + 2α ≠ 0` at `0`), a
 local logarithm `ρ α` of `x + 2α` (`branch_exists_iff`), the antiderivative germ has derivative the
-germ of `z ↦ 1/(z² + 1)`. -/
-theorem path_atan : ∃ (o : RepOut) (c : TowerIntegralCert o.T o.top)
-    (φ : Lvl o.n →+* M ((0 : ℝ) : ℂ)) (ρ : RootSumX o.n → ℂ → M ((0 : ℝ) : ℂ)),
+germ of `z ↦ 1/(z² + 1)`. The conclusion names the run's answer (review L-1). -/
+theorem path_atan : ∃ (rc : RepCert) (o : RepOut) (h : repOf e2 rc = .ok o)
+    (c : TowerIntegralCert o.T o.top) (hc : checkTowerIntegral o.T o.top c = true),
+    integrateExpr e2 = .ran rc o h (.integral c hc) ∧
+    ∃ (φ : Lvl o.n →+* M ((0 : ℝ) : ℂ)) (ρ : RootSumX o.n → ℂ → M ((0 : ℝ) : ℂ)),
     RootBranches ((0 : ℝ) : ℂ) φ c ρ ∧ ∃ hF : AnalyticAt ℂ (fun z => (z * z + 1)⁻¹) ((0 : ℝ) : ℂ),
     (antiGerm ((0 : ℝ) : ℂ) φ c (fun _ => 0) ρ)′ = mk ((0 : ℝ) : ℂ) _ hF.meromorphicAt := by
   classical
@@ -1221,7 +1602,7 @@ theorem path_atan : ∃ (o : RepOut) (c : TowerIntegralCert o.T o.top)
   have hfun : cval (toK e2) = fun z => (z * z + 1)⁻¹ := by
     funext z; simp [e2, toK, cval]
   revert hF hg; rw [hfun]; intro hF hg
-  exact ⟨o, c, φ, ρ, hρ, hF, hg⟩
+  exact ⟨rc, o, h, c, hc, hr, φ, ρ, hρ, hF, hg⟩
 
 end Risch.Analytic.KernelA5a
 
