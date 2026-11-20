@@ -41,7 +41,7 @@ local notation "𝕂" => PadicAlgCl p
 section PolyNorm
 
 /-- An ultrametric sum of terms of norm `< 1`. -/
-lemma norm_sum_lt_one {ι' : Type*} (s : Finset ι') (g : ι' → 𝕂) (h : ∀ i ∈ s, ‖g i‖ < 1) :
+lemma norm_sum_lt_one_K {ι' : Type*} (s : Finset ι') (g : ι' → 𝕂) (h : ∀ i ∈ s, ‖g i‖ < 1) :
     ‖∑ i ∈ s, g i‖ < 1 := by
   rcases s.eq_empty_or_nonempty with he | hne
   · rw [he, Finset.sum_empty, norm_zero]; exact zero_lt_one
@@ -92,7 +92,7 @@ lemma SmallP.sub {P Q : 𝕂[X]} (hP : SmallP P) (hQ : SmallP Q) : SmallP (P - Q
 lemma SmallP.mul_int {P Q : 𝕂[X]} (hP : SmallP P) (hQ : Q ∈ intSR (p := p)) : SmallP (P * Q) :=
   fun k => by
   rw [coeff_mul]
-  refine norm_sum_lt_one _ _ fun x _ => ?_
+  refine norm_sum_lt_one_K _ _ fun x _ => ?_
   rw [norm_mul]
   calc ‖P.coeff x.1‖ * ‖Q.coeff x.2‖ ≤ ‖P.coeff x.1‖ * 1 :=
         mul_le_mul_of_nonneg_left (hQ _) (norm_nonneg _)
@@ -256,7 +256,7 @@ lemma norm_sub_le_pow_sub (n : ℕ) (hn : ‖(n : 𝕂)‖ = 1) (u w : 𝕂) (hu
     have : Q - (n : 𝕂) * u ^ (n - 1) = ∑ i ∈ Finset.range n, (u ^ i * w ^ (n - 1 - i) - u ^ (n - 1)) := by
       rw [hQ, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_range, nsmul_eq_mul]
     rw [this]
-    exact norm_sum_lt_one _ _ fun i hi => hterm i (Finset.mem_range.1 hi)
+    exact norm_sum_lt_one_K _ _ fun i hi => hterm i (Finset.mem_range.1 hi)
   have hnu : ‖(n : 𝕂) * u ^ (n - 1)‖ = 1 := by rw [norm_mul, norm_pow, hn, hu, one_pow, one_mul]
   have hQ1 : ‖Q‖ = 1 := by rw [← hnu]; exact Risch.JacK.norm_eq_of_sub_lt (by rw [hnu]; exact hsum)
   have := geom_sum₂_mul u w n
@@ -399,11 +399,11 @@ lemma nred_eq_of_ev {μ : PQ} (hm : (CPolynomial.toPoly μ).Monic) {a b : PQ} (h
   rw [ev_apply, ev_apply, AdjoinRoot.mk_eq_mk] at h
   exact h
 
-lemma toPoly_powMod {μ : PQ} (hm : (CPolynomial.toPoly μ).Monic) (a : PQ) :
+lemma toPoly_powMod_nilP {μ : PQ} (hm : (CPolynomial.toPoly μ).Monic) (a : PQ) :
     ∀ k, CPolynomial.toPoly (powMod μ a k) = CPolynomial.toPoly a ^ k %ₘ CPolynomial.toPoly μ
   | 0 => by rw [powMod, toPoly_nred hm, CPolynomial.toPoly_one, pow_zero]
   | k + 1 => by
-    rw [powMod, toPoly_nred hm, CPolynomial.toPoly_mul, toPoly_powMod hm a k, pow_succ]
+    rw [powMod, toPoly_nred hm, CPolynomial.toPoly_mul, toPoly_powMod_nilP hm a k, pow_succ]
     refine modByMonic_eq_of_dvd_sub hm ?_
     have := modByMonic_add_div (CPolynomial.toPoly a ^ k) (CPolynomial.toPoly μ)
     have e : CPolynomial.toPoly a ^ k %ₘ CPolynomial.toPoly μ * CPolynomial.toPoly a -
@@ -445,7 +445,7 @@ lemma nilP_of_map (μ a : PQ) (hm : (CPolynomial.toPoly μ).Monic)
   simp only [nilP, Bool.and_eq_true, beq_iff_eq]
   refine ⟨⟨⟨?_, polyInt_of_map μ hμ⟩, polyInt_of_map _ (e1 ▸ h1)⟩, polyZero_of_map _ ?_⟩
   · rw [CPolynomial.coeff_toPoly, CPolynomial.natDegree_toPoly]; exact hm.coeff_natDegree
-  · rw [toPoly_powMod hm, Polynomial.map_modByMonic _ hm, Polynomial.map_pow, e1,
+  · rw [toPoly_powMod_nilP hm, Polynomial.map_modByMonic _ hm, Polynomial.map_pow, e1,
       CPolynomial.natDegree_toPoly]
     exact h2
 
