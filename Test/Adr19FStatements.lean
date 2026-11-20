@@ -16,7 +16,7 @@ clauses, the pre-amendment body `HoldsPre`, and D-S1 (`fullCert` per constructor
 is unchanged (`SupSignedOff`'s H8′ copy elaborates the same text against any body, so it does not
 pin E7′). **The signature**: E7′ with `[CharZero C]`, compared with a copy by `rfl`.
 
-Negative controls: `scripts/test_adr19f_statements.py`. Docstrings are not compared.
+Negative controls: `scripts/test_adr19F_statements.py`. Docstrings are not compared.
 -/
 
 open Lean Elab Command in

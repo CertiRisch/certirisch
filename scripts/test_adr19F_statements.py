@@ -1,4 +1,4 @@
-"""Negative control for Test/Adr19FStatements.lean (run: python3 scripts/test_adr19f_statements.py).
+"""Negative control for Test/Adr19FStatements.lean (run: python3 scripts/test_adr19F_statements.py).
 
 `Test/Adr19FStatements.lean` restates ADR 0019 amendment F's statements (S-S1, S-S3, S-S7b, S-S7c), each proved
 by the repository lemma of the same name, with `type_of%` `rfl` and `#same_binders`
@@ -8,7 +8,7 @@ E7′'s type (with `[CharZero C]`) by `rfl`. This script shows the check has tee
 9, 9b): each perturbed copy below must **fail** to compile, and the unmodified copy (and a
 whitespace-only change) must pass. On the pattern of `scripts/test_adr11A_statements.py`. Copies
 are compiled from the repo root in a fresh per-run directory
-~/scratch/test_adr19f_statements-XXXXXXXX/ (rule 8), removed when the run passes and kept for
+~/scratch/test_adr19F_statements-XXXXXXXX/ (rule 8), removed when the run passes and kept for
 inspection when it fails.
 """
 
@@ -83,7 +83,7 @@ def compile_copy(work, name, text):
 
 def main():
     SCRATCH.mkdir(parents=True, exist_ok=True)
-    work = Path(tempfile.mkdtemp(prefix="test_adr19f_statements-", dir=SCRATCH))
+    work = Path(tempfile.mkdtemp(prefix="test_adr19F_statements-", dir=SCRATCH))
     src = SRC.read_text(encoding="utf-8")
     fails = []
     for name, old, new in HONEST:

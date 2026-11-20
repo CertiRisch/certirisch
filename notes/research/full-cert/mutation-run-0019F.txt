@@ -1,5 +1,5 @@
 proofs sorried (rule 12): 4; kept: []
-BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (3.1 s)
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (3.8 s)
 S1 Super ofCert drops the base certificate: 3 #guard failures, 2 other errors -> caught
 S2 Super ofCert drops h_k: 1 #guard failures, 2 other errors -> caught
 S3 Super ofCert drops b_k: 3 #guard failures, 2 other errors -> caught
@@ -7,7 +7,7 @@ S4 Super ofCert no coefficients: 4 #guard failures, 2 other errors -> caught
 S5 Super fullCert none on integral: 4 #guard failures, 1 other errors -> caught
 S6 Super fullCert some off integral: 2 #guard failures, 2 other errors -> caught
 summary: 6 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive []
-BASE (proofs on): 0 #guard failures, 0 other errors (3.3 s)
+BASE (proofs on): 0 #guard failures, 0 other errors (3.4 s)
 Q5 E7' leaves a0 as an integrand: 0 #guard failures, 3 other errors -> caught (proofs on)
 Q6 E7' drops the no-generator conjunct: 0 #guard failures, 3 other errors -> caught (proofs on)
 Q7 SupFull.val drops certVal: 0 #guard failures, 4 other errors -> caught (proofs on)
