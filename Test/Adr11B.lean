@@ -13,6 +13,7 @@ Here:
 - Super: Rubi 1.3.2:1691 (`a₀ = 0`, the empty certificate; the odd coefficients are the signed-off
   ones), `x + Rubi 1691` (`a₀ = x`: `x²/2`), `1/x + Rubi 1691` (`log x`), and no complete
   certificate on `notElementary` (Rubi 1.1.2.2:1181) or refused answers;
+- constructed controls `D(√u) + u′/u` (`c₀ = −2`) and `D(y/x) + x` (`h₁ = 1/x`);
 - proved tests: S-G0 on a concrete `Dη`, and X-S9's contrapositive (the amended X9 rejects any
   certificate whose identity is not `F`, review H-1's F1′ in the amended form).
 
@@ -80,6 +81,12 @@ def chainPart (e : E) : Bool :=
 #guard v R_exp_1226 == "integral"
 #guard sh R_exp_1226 == some (0, 0, 0, 0)
 #guard chainPart R_exp_1226
+-- `D(√u) + u′/u` (constructed; `c₀ = −2`, the log term `log u = −2·log t`): the complete
+-- certificate keeps the answer's `c₀` (no corpus `integral` has `c₀ ≠ 0`; mutation G5).
+def cLog : E := .add (.mul up (.mul (q (1/2)) (isqr u))) (.mul up (.inv u))
+#guard v cLog == "integral"
+#guard chainPart cLog
+#guard ((runG0X cLog).fullCert.map (·.c₀)) == some (-2)
 -- No complete certificate off `integral`.
 #guard v R_exp_1246 == "notElementary"
 #guard sh R_exp_1246 == none
@@ -109,6 +116,15 @@ def ssh (s : XYExpr) : Option (Lvl 0 × ℕ × ℕ × List (ℕ × Lvl 0)) :=
 #guard ssh (.add s1691 (.pow .x 1)) == some (X ^ 2 / 2, 0, 0, [(1, 0), (2, 3/4)])
 #guard kind (run1691 (.add s1691 (.inv (.pow .x 1)))) == "integral"
 #guard ssh (.add s1691 (.inv (.pow .x 1))) == some (0, 1, 0, [(1, 0), (2, 3/4)])
+-- `D(y/x) + x` on `y³ = x² + 1` (constructed; certificate from `scripts/sup_frontend.py`): a
+-- Hermite part `h₁ = 1/x` (no corpus `integral` has `h_k ≠ 0`; mutation S2) and `a₀ = x`.
+def TN3 : Lvl 0 := (1 : Lvl 0) * X ^ 2 + (1 : Lvl 0)
+def sH : XYExpr := (.add ((.pow .x 1)) (.mul (.mul (.add (.rat (-1 : ℚ)) (.mul (.rat (-1/3 : ℚ)) (.pow .x 2))) (.inv (.add (.pow .x 2) (.pow .x 4)))) (.y)))
+def cH : SupCert := ⟨((1 : Lvl 0)), ((-1/2 : Lvl 0) * X ^ 1), [⟨(((1 : Lvl 0)) / ((1 : Lvl 0) * X ^ 1)), .sol (0 : Lvl 0)⟩, ⟨(0 : Lvl 0), .sol (0 : Lvl 0)⟩]⟩
+def runH := rischSup (fun _ => some cH) (inpOf 3 TN3 sH)
+#guard kind runH == "integral"
+#guard (runH.fullCert.map fun f => (f.base.v, f.base.logs.length, f.base.roots.length, f.coeffs)) ==
+    some (X ^ 2 / 2, 0, 0, [(1, X⁻¹), (2, 0)])
 -- refused (no certificate): none.
 #guard kind (rischSup (fun _ => none) (inpOf 3 T1691 s1691)) == "refused"
 #guard (rischSup (fun _ => none) (inpOf 3 T1691 s1691)).fullCert.isNone

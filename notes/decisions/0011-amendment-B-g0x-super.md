@@ -187,8 +187,36 @@ now a second `w ≠ 0` test. The proposal's scan of named constants is otherwise
 
 8. **Mutation table.** Spec `notes/decisions/0011B-mutants.json` (library draft: the 5 modules
    from `Risch/Super/Defs.lean` to `Risch/NLM/EvenPart.lean`, computed as amendment A's 147;
-   tests `Test/Adr11B.lean` and `Test/Adr11BStatements.lean`). **Run pending:** held until
-   amendment A's gate finished (the gate has timing-sensitive steps). Results will be added here.
+   tests `Test/Adr11B.lean` and `Test/Adr11BStatements.lean`; 17 proofs `sorry`'d, rule 12).
+   `python3 scripts/mutate_common.py notes/decisions/0011B-mutants.json --root . --strict-listings`
+   (`nice -n 19`): **exit 0**; BASE 7.7 s; 12 of 12 caught, nothing listed; proofs-on: BASE 7.7 s,
+   8 of 8 caught. Output: `notes/research/hyp-even-part/mutation-run-B.txt`.
+
+   | mutant | `#guard` failures | |
+   |---|---|---|
+   | G1 G0X `fullCert` drops the base certificate | 6 | caught |
+   | G2 G0X `fullCert` none on `integral` | 13 | caught |
+   | G3 G0X `fullCert` reads `w` as 0 | 8 | caught |
+   | G4 G0X `fullCert` drops `v` | 5 | caught |
+   | G5 G0X `fullCert` drops `c₀` | 2 | caught |
+   | G6 G0X `fullCert` some off `integral` | 2 | caught |
+   | S1 Super `ofCert` drops the base certificate | 3 | caught |
+   | S2 Super `ofCert` drops `h_k` | 1 | caught |
+   | S3 Super `ofCert` drops `b_k` | 3 | caught |
+   | S4 Super `ofCert` no coefficients | 4 | caught |
+   | S5 Super `fullCert` none on `integral` | 4 | caught |
+   | S6 Super `fullCert` some off `integral` | 2 | caught |
+
+   Proofs-on (caught by compile errors, the draft's proofs and the body pins): Q1 X9 leaves the
+   remainder as an integrand; Q2 X9 drops the source equation; Q3 `G0XFull.val` drops `certVal`;
+   Q4 its log sign; Q5 E7′ leaves `a₀` as an integrand; Q6 E7′ drops the no-generator conjunct;
+   Q7 `SupFull.val` drops `certVal`; Q8 X9's `HoldsOdd` drops the remainder: 8 of 8.
+
+   **The first run (same spec) had two survivors, G5 and S2**: no test input had `c₀ ≠ 0` (no
+   corpus `integral` does: probed over the 16 entries) or a Hermite part `h_k ≠ 0` (none of the
+   Super test certificates). Two constructed controls were added: `D(√u) + u′/u` (`c₀ = −2`) and
+   `D(y/x) + x` on `y³ = x² + 1` (`h₁ = 1/x`, `a₀ = x`; certificate from
+   `scripts/sup_frontend.py`, accepted by `rischSup`'s checks). The run above is with them.
 9. **Corpus reach.** Measured through the Lean entry points (the table above).
 10. **Non-vacuity.** As the failure-site row: unchanged.
 11. **Routing conservativity.** No routing change. `Routed4.Holds` passes `C`; `Test/Route4Checks.lean`
@@ -202,10 +230,10 @@ now a second `w ≠ 0` test. The proposal's scan of named constants is otherwise
 
 ## Tests
 
-- `Test/Adr11B.lean`: 30 `#guard`s (the table above, `chainPart`: the complete certificate's `v`,
+- `Test/Adr11B.lean`: 35 `#guard`s (the table above, the constructed `c₀` and Hermite-part controls, `chainPart`: the complete certificate's `v`,
   `c₀`, `w` are the answer's; `checkTowerIntegral` on `R_exp_1295`'s), and two proved tests
   (F1′ for the amended X9; S-G0's computation on `Dη 1 1 2`). Narrow imports
-  (`Risch.NLM.EvenPart`, `Risch.Super.EvenPart`): 8.1 s, 3.4 GB.
+  (`Risch.NLM.EvenPart`, `Risch.Super.EvenPart`): about 8 s, 3.4 GB.
 - `Test/Adr11BStatements.lean`: 9 statement copies (`type_of%`, `#same_binders`), body pins of
   both amended meanings (every clause), both `HoldsOdd`s, every `fullCert` per constructor, both
   `val`s, `ofCert`, and the types of X9, E7′ and their `HoldsOdd`s. 2.8 s.
