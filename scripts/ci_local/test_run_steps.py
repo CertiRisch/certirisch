@@ -21,6 +21,9 @@ The scheduler, on stub steps (`sleep`, `exit 1`) in a scratch directory:
     .lake/build/lib during S2 fails the routecheck row (exit 3, its log names the file), and one
     that only adds a file does not (forgery: the rewrite keeps the size, only the mtime differs).
 `merge_test_logs` merges the two phases' logs under one header.
+The Lean lanes (lead, 2026-11-20): CI_LOCAL_LEAN_DECISION=skip plans exactly the two Test files
+phases and the kernel examples as skip rows with CI_LOCAL_LEAN_WHY; run plans none; a bad or a
+missing decision is refused.
 """
 
 import os
@@ -63,7 +66,29 @@ def main():
     check(run_steps.unassigned(wf) == [],
           f"ci.yml steps with no lane (give each one in run_steps.LANES): {run_steps.unassigned(wf)}")
     os.environ["CI_LOCAL_ROUTECHECK_DECISION"], os.environ["CI_LOCAL_ROUTECHECK_WHY"] = "run", "test"
+    # the Lean lanes (lead, 2026-11-20): skip makes both Test files phases and the kernel examples
+    # skip rows (their lanes kept), and nothing else; run plans them as commands; any other
+    # decision, or none, is refused
+    os.environ["CI_LOCAL_LEAN_DECISION"], os.environ["CI_LOCAL_LEAN_WHY"] = "skip", "lean test"
+    skipped = {n for n, s, _ in run_steps.plan(wf) if isinstance(s, tuple) and s[0] == "skip"}
+    want = {"Test files (parallel phase)", "Test files (timed phase)", run_steps.KERNEL_NAME}
+    check(skipped == want, f"CI_LOCAL_LEAN_DECISION=skip skips {sorted(skipped)}, not {sorted(want)}")
+    check(all(s == ("skip", "lean test") for n, s, _ in run_steps.plan(wf) if n in want),
+          "the Lean lanes' skip rows do not carry CI_LOCAL_LEAN_WHY")
+    for bad in ("sometimes", None):
+        if bad is None:
+            del os.environ["CI_LOCAL_LEAN_DECISION"]
+        else:
+            os.environ["CI_LOCAL_LEAN_DECISION"] = bad
+        try:
+            run_steps.plan(wf)
+            fails.append(f"plan accepted CI_LOCAL_LEAN_DECISION={bad!r}")
+        except SystemExit:
+            pass
+    os.environ["CI_LOCAL_LEAN_DECISION"] = "run"
     plan = run_steps.plan(wf)
+    check(not any(isinstance(s, tuple) for n, s, _ in plan if n in want),
+          "CI_LOCAL_LEAN_DECISION=run still skips a Lean lane")
     lanes = {name: lane for name, _, lane in plan}
     cmds = {name: script for name, script, _ in plan}
     check(lanes.get("Test files (parallel phase)") == "L1" and lanes.get("Test files (timed phase)") == "S3",
@@ -197,7 +222,9 @@ def main():
         return 1
     shutil.rmtree(work, ignore_errors=True)
     print("run_steps self-test passed (ci.yml plan: every step has a lane, Test files split, S3 and "
-          "L3/L5 assignments, 4 unsplittable commands refused, a new step reported; scheduler: "
+          "L3/L5 assignments, 4 unsplittable commands refused, a new step reported; the Lean "
+          "lanes: skip skips exactly the 2 Test files phases and the kernel examples, run none, "
+          "a bad or missing decision refused; scheduler: "
           "all-pass ordering and concurrency, a failing L2 step, a failing S1 step, a forged "
           "steps.tsv; build directory: changed_files, a rewrite during S2 fails routecheck, an "
           "added file does not, skipped routecheck not checked; merge_test_logs)")

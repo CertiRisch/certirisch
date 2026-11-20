@@ -281,7 +281,42 @@ busy cores outside the container.
 
    Before every release tag, local CI also runs on the tagged commit with
    `CI_LOCAL_ROUTECHECK=always`, so the compiled routed check runs whatever the last merge
-   touched (lead, 2026-11-11).
+   touched (lead, 2026-11-11). Since 2026-11-20 that run sets every path rule's scope to always:
+   `CI_LOCAL_ROUTECHECK=always CI_LOCAL_MUTATE_SELFTEST=always CI_LOCAL_LEAN=always
+   CI_LOCAL_STATEMENTS=always`.
+
+   **Path rules and the daily full run** (lead, 2026-11-20, from the profile of the 20 gates to
+   87f0b3a: wall time 2,616 s mean; S2 CPU-bound at 16 of 16 cores, S3 at about 1 core):
+   - the Lean lanes (`Test files`, both phases, and the kernel examples) run only when the commit
+     changes a Lean input against its first parent (`LEAN_PATHS` in `scripts/ci_local.sh`);
+   - each statement script runs only when one of its inputs changed (`scripts/run_selftests.py`:
+     the script, its scripts/ imports, its `Test/*.lean` files and their import closure, the
+     toolchain and lake files, the runner);
+   - four slow files that are not timing-sensitive moved from the timed phase to budgets
+     (`scripts/run_tests.py`);
+   - `scripts/ci_local/daily_full.sh` runs local CI on `main`'s tip with every scope `always`
+     once a day, when the 5-minute load is below 4, and pushes the record (documentation-only)
+     like a gate's. It takes the gate lock (waiting behind a running gate) and the memory wait as
+     `gate_merge.sh` does. It writes one line (date, `PASS` / `FAIL` / `NOT-RUN`, the record
+     path) to `~/scratch/ci-local/daily.last`, and appends it to `daily.history`. The main session
+     reads `daily.last` each morning and reports to the lead any line that is not `PASS`, or that
+     is not dated today (CLAUDE.md rule 12).
+
+   **The crontab entry** (installed 2026-11-20 in user `claude`'s crontab; lead's go-ahead). It
+   fetches `origin` in the shared checkout (fetch only, no switch), puts a dedicated detached
+   worktree `~/scratch/ci-local/daily-launch` at `origin/main`, and runs that worktree's
+   `daily_full.sh`. The environment variables are the ones rootless podman needs outside a login
+   session. One line:
+
+   ```
+   30 3 * * * PATH=/home/claude/.elan/bin:/usr/local/bin:/usr/bin:/bin XDG_RUNTIME_DIR=/run/user/1001 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1001/bus /bin/bash -c 'L=/home/claude/scratch/ci-local/daily-launch; git -C /home/claude/risch fetch -q origin && { [ -e "$L" ] || git -C /home/claude/risch worktree add -q --detach "$L" origin/main; } && git -C "$L" checkout -q --detach origin/main && exec "$L/scripts/ci_local/daily_full.sh"' >>/home/claude/scratch/ci-local/daily.log 2>&1 # risch daily full run
+   ```
+
+   - **See it:** `crontab -l`.
+   - **Remove it** (only this entry, by its trailing tag):
+     `crontab -l | grep -v '# risch daily full run$' | crontab -`.
+   - **Run it by hand** (the same full run, now):
+     `scripts/ci_local/daily_full.sh` from an up-to-date checkout of `main`.
 
    It is the only check on a clean machine, and with 2 CPUs and 8 GB it catches host dependence
    and memory growth that the 90 GB cap hides. It costs about 2.5 h of minutes per run.

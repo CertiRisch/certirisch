@@ -28,6 +28,13 @@ is depth 1, so the container cannot see what changed):
   that agrees with its decision.
 A missing or other decision is an error (the run must not silently omit the step).
 
+The Lean lanes (lead, 2026-11-20): ci.yml's `Test files` step (both phases) and the kernel
+examples run only when the commit changes a Lean input against its first parent (LEAN_PATHS in
+scripts/ci_local.sh) or CI_LOCAL_LEAN=always (release tags, the daily full run). ci_local.sh
+decides and passes CI_LOCAL_LEAN_DECISION (`run` or `skip`) and CI_LOCAL_LEAN_WHY; on `skip` the
+three rows say `skipped (no relevant change; ...)`, which ci_local.sh accepts as not failing and
+requires to agree with its decision. A missing or other decision is an error.
+
 Stages and lanes (the restructured gate; signed off by the lead, 2026-11-11). GitHub runs ci.yml's
 steps one after another; here each step is assigned by name (LANES) to a stage:
 - S1, in order: the checkout, the source-only checks, then the build. A failure skips the rest.
@@ -163,7 +170,12 @@ def plan(workflow):
     kernel = (f"test -f {KERNEL_FILE} || {{ echo 'error: {KERNEL_FILE} missing' >&2; exit 1; }}\n"
               f"python3 scripts/run_tests.py --only Test/Kernel/*.lean --jobs 1 "
               f"--log \"$CI_LOCAL_OUT/kernel_examples.tsv\"")
-    steps.append((KERNEL_NAME, kernel))
+    lean = os.environ.get("CI_LOCAL_LEAN_DECISION")
+    lean_why = os.environ.get("CI_LOCAL_LEAN_WHY", "")
+    if lean not in ("run", "skip"):
+        raise SystemExit(f"run_steps: CI_LOCAL_LEAN_DECISION is {lean!r}, not run or skip")
+    lean_skip = ("skip", lean_why)
+    steps.append((KERNEL_NAME, kernel if lean == "run" else lean_skip))
     decision = os.environ.get("CI_LOCAL_ROUTECHECK_DECISION")
     why = os.environ.get("CI_LOCAL_ROUTECHECK_WHY", "")
     if decision == "run":
@@ -178,7 +190,8 @@ def plan(workflow):
     out = []
     for name, script in steps:
         if name == TEST_FILES and isinstance(script, str):
-            out += split_test_files(script)
+            phases = split_test_files(script)
+            out += phases if lean == "run" else [(n, lean_skip, ln) for n, _, ln in phases]
         else:
             out.append((name, script, LANES.get(name, "S3")))
     return out
@@ -249,7 +262,7 @@ class Runner:
             return
         if isinstance(script, tuple):
             status = f"skipped (no relevant change; {script[1]})"
-            log.write_text(f"routecheck: {status}\n")
+            log.write_text(f"{name}: {status}\n")
             self.say(f"== [{n}] {name}: {status}\n")
             self.record(n, name, status, "", 0.0, lane, start, start)
             return

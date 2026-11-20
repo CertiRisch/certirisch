@@ -1,0 +1,70 @@
+{
+ "draft": "Draft.lean",
+ "tests": [
+  "Tests.lean"
+ ],
+ "helpers": [
+  "logTowerB_iff",
+  "regularS_iff",
+  "repOfS_ok",
+  "exists_baseS",
+  "walk_repS",
+  "repOfS_sound",
+  "towerModelS",
+  "adjoin_range_of_isRepS",
+  "integrateP_sound"
+ ],
+ "equivalent": {
+  "M2": "every visit reads its children's values (visitOne's `ch`), and the last position is `e` itself, whose value repOfS reads; every subterm of `e` is a descendant of `e`, so a walk that reaches the last position has visited every subterm: the length check never fires after a successful walk and read"
+ },
+ "required": {},
+ "mutants": [
+  {
+   "name": "M1 regularS accepts every tower",
+   "old": "  | .regular => true\n  | _ => false",
+   "new": "  | _ => true"
+  },
+  {
+   "name": "M2 repOfS without the length check",
+   "old": "  if s.val.length ≠ sub.length then throw \"not every subterm is visited\"\n",
+   "new": ""
+  },
+  {
+   "name": "M3 repOfS returns position 0's value, not e's",
+   "old": "  let v ← s.getE (sub.length - 1)",
+   "new": "  let v ← s.getE 0"
+  },
+  {
+   "name": "M4 logTowerB accepts exp steps",
+   "old": "  | _, .snoc _ (.exp _) => false",
+   "new": "  | _, .snoc _ (.exp _) => true"
+  },
+  {
+   "name": "M5 dyn's stage replaced by `no` everywhere",
+   "old": "  RunParamsK.ofFP (FactorProducer.dyn0 K) (fun n => FactorProducer.dyn K (LvlK K n))\n    (fun T lc w => limitedIntegrateXK T lc w)\n",
+   "new": "  { RunParamsK.ofFP (FactorProducer.dyn0 K) (fun n => FactorProducer.dyn K (LvlK K n))\n    (fun T lc w => limitedIntegrateXK T lc w) with stage := fun _ _ _ => .no }\n"
+  },
+  {
+   "name": "M6 the producer makes every log a generator",
+   "old": "      match spanQS s.T.w (s.T.D v / v) with",
+   "new": "      match (none : Option (Fin s.n → ℚ)) with"
+  }
+ ],
+ "prop_mutants": [
+  {
+   "name": "P1 integral read as its negation",
+   "old": "    | .integral _ _ => HasElementaryIntegral L (e.eval ((algebraMap C L).comp κ) S X)",
+   "new": "    | .integral _ _ => ¬ HasElementaryIntegral L (e.eval ((algebraMap C L).comp κ) S X)"
+  },
+  {
+   "name": "P2 notElementary read without the negation",
+   "old": "        ¬ HasElementaryIntegralAnyConstants L (e.eval ((algebraMap C L).comp κ) S X)",
+   "new": "        HasElementaryIntegralAnyConstants L (e.eval ((algebraMap C L).comp κ) S X)"
+  },
+  {
+   "name": "P3 a refusal read as a claim (False)",
+   "old": "  | .refused _ => True",
+   "new": "  | .refused _ => False"
+  }
+ ]
+}
