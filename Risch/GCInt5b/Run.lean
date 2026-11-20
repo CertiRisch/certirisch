@@ -1,7 +1,7 @@
 import Risch.GCInt5b.Remainder
 
 /-!
-# GI5b-S5 (ADR 0043): every exit of `rischGC5b`, exactly
+# GI5b-S4, S5 (ADR 0043): conservativity over GI5a; every exit of `rischGC5b`, exactly
 -/
 
 set_option linter.unusedSectionVars false
@@ -13,6 +13,19 @@ open Polynomial CompPoly
 namespace Risch.GCInt
 
 open Risch.GC
+
+/-- **GI5b-S4. Conservativity over GI5a** (proved): every GI5a result other than
+`residuesIrrational` is GI5b's, unchanged. -/
+theorem rischGC5b_conservative (prod : GInput → GCert5b) (inp : GInput)
+    (h : ∀ A, rischGC5 (fun i => (prod i).c5) inp ≠ .refused (.residuesIrrational A)) :
+    rischGC5b prod inp = .gi5a (rischGC5 (fun i => (prod i).c5) inp) := by
+  have e : rischGC5 (fun i => (prod i).c5) inp = rischGC5 (fun _ => (prod inp).c5) inp := rfl
+  rw [e] at h ⊢
+  unfold rischGC5b
+  dsimp only
+  split
+  · next A hA => exact absurd hA (h A)
+  · rfl
 
 /-- **GI5b-S5. Every exit exactly** (the run's order). -/
 theorem rischGC5b_iff (prod : GInput → GCert5b) (inp : GInput) :
