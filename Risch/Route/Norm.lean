@@ -469,7 +469,7 @@ theorem rischHyp_norm_orig {p : XYProblem} {nq : NormProblem} (hq : normXY p = s
   obtain ⟨q, g'⟩ := nq
   simp only at hq' hg
   subst hq' hg
-  have H := rischHyp_sound prod
+  have H := rischHyp_soundOdd prod
     ((⟨.g0, 2, r.P, srcSubst (lvlXY r.g) p.src⟩ : XYProblem).toHyp s)
     (realNorm R hg0 hP s.A s.B)
   have hv := realNorm_srcVal R hg0 hP s.A s.B

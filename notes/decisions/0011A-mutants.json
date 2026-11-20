@@ -1,0 +1,342 @@
+{
+ "draft": [
+  "../../Risch/Hyp/Defs.lean",
+  "../../Risch/Hyp/Checks.lean",
+  "../../Risch/Hyp/Field.lean",
+  "../../Risch/Hyp/Places.lean",
+  "../../Risch/Hyp/Explicit.lean",
+  "../../Risch/Hyp/ResInf.lean",
+  "../../Risch/Hyp/Units.lean",
+  "../../Risch/Hyp/Liouville.lean",
+  "../../Risch/Hyp/Bound.lean",
+  "../../Risch/Hyp/Split.lean",
+  "../../Risch/G0/Answer.lean",
+  "../../Risch/G0/Exists.lean",
+  "../../Risch/G0/Sub/Answer.lean",
+  "../../Risch/G0/Sub/Exists.lean",
+  "../../Risch/G0K/Exists.lean",
+  "../../Risch/NLM/PsiX.lean",
+  "../../Risch/Hyp/EvenPart.lean",
+  "../../Risch/Hyp/Sound.lean",
+  "../../Risch/Hyp/Exists.lean",
+  "../../Risch/Hyp/Indep.lean",
+  "../../Risch/Hyp/LogCert.lean",
+  "../../Risch/Hyp/EvenPartB.lean",
+  "../../Risch/Hyp/LogSound.lean",
+  "../../Risch/HypK/LogCert.lean",
+  "../../Risch/HypK/EvenPart.lean",
+  "../../Risch/HypK/Sound.lean",
+  "../../Risch/HypK/Run.lean",
+  "../../Risch/HypK/Exists.lean",
+  "../../Risch/Tor/Defs.lean",
+  "../../Risch/Tor/Model.lean",
+  "../../Risch/Tor/AJ/Local.lean",
+  "../../Risch/Tor/AJ/Div.lean",
+  "../../Risch/Tor/AJ/Steps.lean",
+  "../../Risch/Tor/AJ/Core.lean",
+  "../../Risch/Tor/AbelJacobi.lean",
+  "../../Risch/Tor/Trager.lean",
+  "../../Risch/Tor/Embed.lean",
+  "../../Risch/Tor/Run.lean",
+  "../../Risch/Jac/Defs.lean",
+  "../../Risch/Jac/Places.lean",
+  "../../Risch/Jac/Kinds.lean",
+  "../../Risch/Jac/ReduceDiv.lean",
+  "../../Risch/Jac/ComposeDiv.lean",
+  "../../Risch/Jac/Chain.lean",
+  "../../Risch/Jac/Trager.lean",
+  "../../Risch/Jac/Rep.lean",
+  "../../Risch/Jac/Descent.lean",
+  "../../Risch/Jac/DivFacts.lean",
+  "../../Risch/Jac/RatCantor.lean",
+  "../../Risch/Jac/V8Model.lean",
+  "../../Risch/Jac/V8.lean",
+  "../../Risch/Jac/Sound.lean",
+  "../../Risch/Jac/RunSpec.lean",
+  "../../Risch/JacK/Defs.lean",
+  "../../Risch/JacK/LogCongr.lean",
+  "../../Risch/JacK/KernelCore.lean",
+  "../../Risch/JacK/RankSurj.lean",
+  "../../Risch/JacK/LemmaR.lean",
+  "../../Risch/JacK/T6Assembly.lean",
+  "../../Risch/JacK/Pattern.lean",
+  "../../Risch/JacK/DistRoots.lean",
+  "../../Risch/JacK/EvAt.lean",
+  "../../Risch/JacK/PairDisc.lean",
+  "../../Risch/JacK/PowerSums.lean",
+  "../../Risch/JacK/Trace.lean",
+  "../../Risch/JacK/DiscSums.lean",
+  "../../Risch/JacK/LamPow.lean",
+  "../../Risch/JacK/Ell.lean",
+  "../../Risch/JacK/Columns.lean",
+  "../../Risch/JacK/KernelAssembly.lean",
+  "../../Risch/JacK/DiscSpec.lean",
+  "../../Risch/JacK/Contrib.lean",
+  "../../Risch/JacK/SpecInputs.lean",
+  "../../Risch/JacK/Pkg.lean",
+  "../../Risch/JacK/Hensel.lean",
+  "../../Risch/JacK/O2.lean",
+  "../../Risch/JacK/O2Ev.lean",
+  "../../Risch/JacK/O2Roots.lean",
+  "../../Risch/JacK/O2Pair.lean",
+  "../../Risch/JacK/O2Disc.lean",
+  "../../Risch/JacK/O2Field.lean",
+  "../../Risch/JacK/O2Root.lean",
+  "../../Risch/JacK/O2Sig.lean",
+  "../../Risch/JacK/O2Ell.lean",
+  "../../Risch/JacK/O2Lam.lean",
+  "../../Risch/JacK/O2Spec.lean",
+  "../../Risch/JacK/O2Pkg.lean",
+  "../../Risch/JacK/Centres.lean",
+  "../../Risch/JacK/PatternCore.lean",
+  "../../Risch/JacK/WDisc.lean",
+  "../../Risch/JacK/WDiscZero.lean",
+  "../../Risch/JacK/PkgW.lean",
+  "../../Risch/JacK/Reflect.lean",
+  "../../Risch/JacK/Phase1.lean",
+  "../../Risch/JacK/Phase1C.lean",
+  "../../Risch/JacK/Step8.lean",
+  "../../Risch/JacK/LocalT6.lean",
+  "../../Risch/JacK/O2T6.lean",
+  "../../Risch/JacK/Step8Inst.lean",
+  "../../Risch/JacK/CentreOuts.lean",
+  "../../Risch/JacK/InfOut.lean",
+  "../../Risch/JacK/Partition.lean",
+  "../../Risch/JacK/GlobalSpec.lean",
+  "../../Risch/JacK/O2Res.lean",
+  "../../Risch/JacK/O2Contrib.lean",
+  "../../Risch/JacK/O2Out.lean",
+  "../../Risch/JacK/CentreExists.lean",
+  "../../Risch/JacK/DivFactsK.lean",
+  "../../Risch/JacK/KernelPadic.lean",
+  "../../Risch/JacK/FinPart.lean",
+  "../../Risch/JacK/KGlue.lean",
+  "../../Risch/JacK/TheoremK.lean",
+  "../../Risch/JacK/KcheckPattern.lean",
+  "../../Risch/JacK/KcheckCen.lean",
+  "../../Risch/JacK/DivFactsT9.lean",
+  "../../Risch/JacK/SoundK.lean",
+  "../../Risch/Route/Run.lean",
+  "../../Risch/Route/Bridge.lean",
+  "../../Risch/Sqrt/Defs.lean",
+  "../../Risch/Route/Run2.lean",
+  "../../Risch/Route/BridgeSub.lean",
+  "../../Risch/Route/BridgeHyp.lean",
+  "../../Risch/Route/Equations.lean",
+  "../../Risch/Route/Sound.lean",
+  "../../Risch/Route/Run2Sound.lean",
+  "../../Risch/Route/Model.lean",
+  "../../Risch/Route/BridgeG0K.lean",
+  "../../Risch/Route/BridgeHypK.lean",
+  "../../Risch/Route/XYkSound.lean",
+  "../../Risch/Sqrt/Source.lean",
+  "../../Risch/Sqrt/Indep.lean",
+  "../../Risch/Sqrt/Comp.lean",
+  "../../Risch/Sqrt/Sound.lean",
+  "../../Risch/Sqrt/Basis.lean",
+  "../../Risch/Sqrt/Lift.lean",
+  "../../Risch/Sqrt/Split.lean",
+  "../../Risch/Sqrt/Descend.lean",
+  "../../Risch/Sqrt/Refute.lean",
+  "../../Risch/Sqrt/Exists.lean",
+  "../../Risch/Route/BridgeSq.lean",
+  "../../Risch/Route/ModelSq.lean",
+  "../../Risch/Route/ModelSub.lean",
+  "../../Risch/Route/NoFlip.lean",
+  "../../Risch/Route/Run2Final.lean",
+  "../../Risch/Route/Norm.lean",
+  "../../Risch/Route/Run3.lean",
+  "../../Risch/Route/EvenPart.lean"
+ ],
+ "tests": [
+  "../../Test/Adr11A.lean"
+ ],
+ "helpers": [],
+ "equivalent": {
+  "M2": "unreachable: risch on the base tower always answers integral (S-E1 baseInt_check, from G0F.risch_base_integral); no input reaches the fallback"
+ },
+ "mutants": [
+  {
+   "name": "M1 baseInt always empty",
+   "old": "  | .integral ic _ => ic",
+   "new": "  | .integral _ _ => ⟨0, [], []⟩"
+  },
+  {
+   "name": "M2 baseInt's unreachable branch gives a non-empty certificate",
+   "old": "  | _ => ⟨0, [], []⟩",
+   "new": "  | _ => ⟨1, [], []⟩"
+  },
+  {
+   "name": "M3 Hyp fullCert drops the even part",
+   "old": "  | .integral c .. => some ⟨baseInt inp.A, c.h + c.lin.solVal⟩",
+   "new": "  | .integral c .. => some ⟨⟨0, [], []⟩, c.h + c.lin.solVal⟩"
+  },
+  {
+   "name": "M4 Hyp fullCert odd part h only",
+   "old": "  | .integral c .. => some ⟨baseInt inp.A, c.h + c.lin.solVal⟩",
+   "new": "  | .integral c .. => some ⟨baseInt inp.A, c.h⟩"
+  },
+  {
+   "name": "M5 Hyp fullCert odd part b only",
+   "old": "  | .integral c .. => some ⟨baseInt inp.A, c.h + c.lin.solVal⟩",
+   "new": "  | .integral c .. => some ⟨baseInt inp.A, c.lin.solVal⟩"
+  },
+  {
+   "name": "M6 Hyp fullCert none",
+   "old": "  | .integral c .. => some ⟨baseInt inp.A, c.h + c.lin.solVal⟩",
+   "new": "  | .integral c .. => none"
+  },
+  {
+   "name": "M7 HypB stage2a fullCert drops the even part",
+   "old": "  | .stage2a (.integral c ..) => some ⟨EvenPart.baseInt inp.A, c.h + c.lin.solVal, []⟩",
+   "new": "  | .stage2a (.integral c ..) => some ⟨⟨0, [], []⟩, c.h + c.lin.solVal, []⟩"
+  },
+  {
+   "name": "M8 HypB stage2a fullCert none",
+   "old": "  | .stage2a (.integral c ..) => some ⟨EvenPart.baseInt inp.A, c.h + c.lin.solVal, []⟩",
+   "new": "  | .stage2a (.integral c ..) => none"
+  },
+  {
+   "name": "M9 HypB integralLog fullCert drops the even part",
+   "old": "  | .integralLog c .. => some ⟨EvenPart.baseInt inp.A, c.w, c.logs⟩",
+   "new": "  | .integralLog c .. => some ⟨⟨0, [], []⟩, c.w, c.logs⟩"
+  },
+  {
+   "name": "M10 HypB integralLog fullCert drops the logs",
+   "old": "  | .integralLog c .. => some ⟨EvenPart.baseInt inp.A, c.w, c.logs⟩",
+   "new": "  | .integralLog c .. => some ⟨EvenPart.baseInt inp.A, c.w, []⟩"
+  },
+  {
+   "name": "M11 HypK fullCert drops the even part",
+   "old": "  | .integralLogK c .. => some ⟨EvenPart.baseInt inp.A, c.w, c.logs⟩",
+   "new": "  | .integralLogK c .. => some ⟨⟨0, [], []⟩, c.w, c.logs⟩"
+  },
+  {
+   "name": "M12 HypK fullCert drops the logs",
+   "old": "  | .integralLogK c .. => some ⟨EvenPart.baseInt inp.A, c.w, c.logs⟩",
+   "new": "  | .integralLogK c .. => some ⟨EvenPart.baseInt inp.A, c.w, []⟩"
+  },
+  {
+   "name": "M13 HypK fullCert none",
+   "old": "  | .integralLogK c .. => some ⟨EvenPart.baseInt inp.A, c.w, c.logs⟩",
+   "new": "  | .integralLogK c .. => none"
+  },
+  {
+   "name": "X1 Hyp fullCert some on notElementary",
+   "old": "  | .integral c .. => some ⟨baseInt inp.A, c.h + c.lin.solVal⟩\n  | _ => none",
+   "new": "  | .integral c .. => some ⟨baseInt inp.A, c.h + c.lin.solVal⟩\n  | .notElementary c .. => some ⟨baseInt inp.A, c.h⟩\n  | _ => none"
+  },
+  {
+   "name": "X2 HypB fullCert some on notElementaryLog",
+   "old": "  | .integralLog c .. => some ⟨EvenPart.baseInt inp.A, c.w, c.logs⟩\n  | _ => none",
+   "new": "  | .integralLog c .. => some ⟨EvenPart.baseInt inp.A, c.w, c.logs⟩\n  | .notElementaryLog c .. => some ⟨EvenPart.baseInt inp.A, c.w, c.logs⟩\n  | _ => none"
+  },
+  {
+   "name": "X3 HypB stage2a fullCert odd part h only",
+   "old": "  | .stage2a (.integral c ..) => some ⟨EvenPart.baseInt inp.A, c.h + c.lin.solVal, []⟩",
+   "new": "  | .stage2a (.integral c ..) => some ⟨EvenPart.baseInt inp.A, c.h, []⟩"
+  },
+  {
+   "name": "N1 HypK fullCert none on .base",
+   "old": "  | .base r => r.fullCert.map EvenPart.HypBFull.toK",
+   "new": "  | .base _ => none"
+  },
+  {
+   "name": "N2 toK drops the log terms",
+   "old": "f.logs.map fun l => ⟨((l.c : ℚ) : K), ofQ l.a, ofQ l.b⟩⟩",
+   "new": "[]⟩"
+  },
+  {
+   "name": "N3 toK reads w as 0",
+   "old": "⟨f.base, ofQ f.w,",
+   "new": "⟨f.base, ofQ 0,"
+  },
+  {
+   "name": "N4 toK doubles the coefficients",
+   "old": "⟨((l.c : ℚ) : K), ofQ l.a",
+   "new": "⟨((2 * l.c : ℚ) : K), ofQ l.a"
+  },
+  {
+   "name": "N5 toK swaps a and b",
+   "old": "ofQ l.a, ofQ l.b⟩⟩",
+   "new": "ofQ l.b, ofQ l.a⟩⟩"
+  },
+  {
+   "name": "N6 Tor fullCert none on .base",
+   "old": "Risch.Tor.TorResult K inp → Option (HypKFull K inp)\n  | .base r => r.fullCert",
+   "new": "Risch.Tor.TorResult K inp → Option (HypKFull K inp)\n  | .base _ => none"
+  },
+  {
+   "name": "N7 Jac fullCert none on .base",
+   "old": "Risch.Jac.JacResult K inp → Option (HypKFull K inp)\n  | .base r => r.fullCert",
+   "new": "Risch.Jac.JacResult K inp → Option (HypKFull K inp)\n  | .base _ => none"
+  },
+  {
+   "name": "N8 JacK fullCert none on .jac",
+   "old": "  | .jac r => r.fullCert\n",
+   "new": "  | .jac _ => none\n"
+  }
+ ],
+ "prop_mutants": [
+  {
+   "name": "P1 Hyp Holds drops the even part",
+   "old": "inp.src.hasGen = false ∧ R.srcVal = HypFull.val R ⟨baseInt inp.A, c.h + c.lin.solVal⟩",
+   "new": "inp.src.hasGen = false ∧ R.srcVal = HypFull.val R ⟨⟨0, [], []⟩, c.h + c.lin.solVal⟩"
+  },
+  {
+   "name": "P2 Hyp Holds odd part h only",
+   "old": "inp.src.hasGen = false ∧ R.srcVal = HypFull.val R ⟨baseInt inp.A, c.h + c.lin.solVal⟩",
+   "new": "inp.src.hasGen = false ∧ R.srcVal = HypFull.val R ⟨baseInt inp.A, c.h⟩"
+  },
+  {
+   "name": "P3 HypB Holds drops the even part",
+   "old": "inp.src.hasGen = false ∧ R.srcVal = EvenPart.HypBFull.val R ⟨EvenPart.baseInt inp.A, c.w, c.logs⟩",
+   "new": "inp.src.hasGen = false ∧ R.srcVal = EvenPart.HypBFull.val R ⟨⟨0, [], []⟩, c.w, c.logs⟩"
+  },
+  {
+   "name": "P4 HypB Holds drops the logs",
+   "old": "inp.src.hasGen = false ∧ R.srcVal = EvenPart.HypBFull.val R ⟨EvenPart.baseInt inp.A, c.w, c.logs⟩",
+   "new": "inp.src.hasGen = false ∧ R.srcVal = EvenPart.HypBFull.val R ⟨EvenPart.baseInt inp.A, c.w, []⟩"
+  },
+  {
+   "name": "P5 HypK Holds drops the even part",
+   "old": "inp.src.hasGen = false ∧ R.srcVal = EvenPart.HypKFull.val R ⟨EvenPart.baseInt inp.A, c.w, c.logs⟩",
+   "new": "inp.src.hasGen = false ∧ R.srcVal = EvenPart.HypKFull.val R ⟨⟨0, [], []⟩, c.w, c.logs⟩"
+  },
+  {
+   "name": "P6 HypFull.val drops certVal",
+   "old": "  certVal C R.ev f.base + (R.ev f.odd * R.y)′",
+   "new": "  (R.ev f.odd * R.y)′"
+  },
+  {
+   "name": "P7 HypBFull.val drops certVal",
+   "old": "  certVal C R.ev f.base + (R.ev f.w * R.y)′ +",
+   "new": "  (R.ev f.w * R.y)′ +"
+  },
+  {
+   "name": "P8 HypKFull.val drops certVal",
+   "old": "  certVal C R.ev f.base + (R.evK f.w * R.y)′ +",
+   "new": "  (R.evK f.w * R.y)′ +"
+  },
+  {
+   "name": "P9 HypBFull.val log sign",
+   "old": "        Differential.logDeriv (R.ev l.a - R.ev l.b * R.y))).sum\n\n/-- **F5** (amended",
+   "new": "        (-Differential.logDeriv (R.ev l.a - R.ev l.b * R.y)))).sum\n\n/-- **F5** (amended"
+  },
+  {
+   "name": "P10 HypK base case reads HypB's pre-amendment meaning (HoldsOdd)",
+   "old": "  | .base r => r.Holds R.toHypRealization",
+   "new": "  | .base r => r.HoldsOdd R.toHypRealization"
+  },
+  {
+   "name": "P11 Tor T7 drops the no-generator conjunct",
+   "old": "  | .notElementaryTor .. =>\n      inp.src.hasGen = false ∧ ¬ HasElementaryIntegralAnyConstants L R.srcVal",
+   "new": "  | .notElementaryTor .. =>\n      ¬ HasElementaryIntegralAnyConstants L R.srcVal"
+  },
+  {
+   "name": "P12 HypKFull.val log sign",
+   "old": "      (Differential.logDeriv (R.evK l.a + R.evK l.b * R.y) -\n        Differential.logDeriv (R.evK l.a - R.evK l.b * R.y))).sum",
+   "new": "      (Differential.logDeriv (R.evK l.a + R.evK l.b * R.y) +\n        Differential.logDeriv (R.evK l.a - R.evK l.b * R.y))).sum"
+  }
+ ]
+}

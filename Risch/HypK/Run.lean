@@ -1,4 +1,5 @@
 import Risch.HypK.Sound
+import Risch.HypK.EvenPart
 
 /-!
 # ADR 0015: M4–M6, the run `rischHypK`
@@ -19,12 +20,13 @@ variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
 variable {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L] [Differential L]
   [Algebra C L]
 
-/-- **M4 (soundness of the run), for every three producers.** *Proof: `base` is ADR 0013's G3 on
+/-- M4 under L5's body as signed off before ADR 0011 amendment A (`HoldsOdd`): the proof of M4,
+which S-E3 (`holds_iff_holdsOdd`) turns into M4 itself. *Proof: `base` is ADR 0013's G3 on
 `R.toHypRealization`; `integralLogK` is `checkSrcH_hasGen` and M2; refusals are `True`.* -/
-theorem rischHypK_sound [Algebra.IsAlgebraic ℚ K] (prodA : HypInput → Option HypCert)
+theorem rischHypK_soundOdd [Algebra.IsAlgebraic ℚ K] (prodA : HypInput → Option HypCert)
     (prodL : HypInput → Option HypLogCert) (prodK : HypInput → Option (HypLogCertK K))
     (inp : HypInput) (R : HypRealizationK K inp C L) :
-    (rischHypK prodA prodL prodK inp).Holds R := by
+    (rischHypK prodA prodL prodK inp).HoldsOdd R := by
   unfold rischHypK
   split
   · split
@@ -37,7 +39,16 @@ theorem rischHypK_sound [Algebra.IsAlgebraic ℚ K] (prodA : HypInput → Option
           · trivial
         · trivial
       · trivial
-  · exact rischHypB_sound prodA prodL inp R.toHypRealization
+  · exact rischHypB_soundOdd prodA prodL inp R.toHypRealization
+
+/-- **M4 (soundness of the run), for every three producers** (its meaning L5 amended by ADR 0011
+amendment A, 2026-11-20). *Proof: `rischHypK_soundOdd` and S-E3.* -/
+theorem rischHypK_sound [Algebra.IsAlgebraic ℚ K] (prodA : HypInput → Option HypCert)
+    (prodL : HypInput → Option HypLogCert) (prodK : HypInput → Option (HypLogCertK K))
+    (inp : HypInput) (R : HypRealizationK K inp C L) :
+    (rischHypK prodA prodL prodK inp).Holds R :=
+  (Risch.Hyp.EvenPart.HypKResult.holds_iff_holdsOdd R _).2
+    (rischHypK_soundOdd prodA prodL prodK inp R)
 
 /-- **M5 (ADR 0013's answers unchanged).** When `rischHypB` answers, `rischHypK` returns it.
 *Proof: the review's (`unfold`, `split`).* -/
