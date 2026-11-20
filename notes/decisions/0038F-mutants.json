@@ -9,7 +9,9 @@
   "enumProd_isSome_of_tor",
   "witnessExt_empty",
   "redPt_ptBar",
-  "checkK5_false_of_double_root"
+  "checkK5_false_of_double_root",
+  "oldDiv_of_checkSupp",
+  "checkK5_false_of_common_factor"
  ],
  "equivalent": {},
  "required": {},
@@ -48,6 +50,11 @@
    "name": "M7 degW infinity unweighted",
    "old": "  degE s D + ((s.inf.places.zip D.inf).map fun wk => wk.2 * (wk.1.μ.natDegree : ℤ)).sum",
    "new": "  degE s D + ((s.inf.places.zip D.inf).map fun wk => wk.2).sum"
+  },
+  {
+   "name": "M8 enumProd non-torsion at primes >= its own (review Y2)",
+   "old": "| some (.inl c) => if c.p == p && checkK5 inp c then some (.inl c) else none",
+   "new": "| some (.inl c) => if decide (c.p ≤ p) && checkK5 inp c then some (.inl c) else none"
   }
  ],
  "prop_mutants": [
@@ -57,19 +64,9 @@
    "new": "  some (Risch.JacK.rd (algebraMap ℚ 𝕂 yA), Risch.JacK.rd (algebraMap ℚ 𝕂 xA))"
   },
   {
-   "name": "P2 WitnessExt without checkRepOld",
-   "old": "    checkRepOld C B Bi s r = true ∧\n    checkSupp C B mc Bi mci (extS (repS s r) ext) = true ∧",
-   "new": "    checkSupp C B mc Bi mci (extS (repS s r) ext) = true ∧"
-  },
-  {
    "name": "P3 WitnessExt without checkSupp",
-   "old": "    checkRepOld C B Bi s r = true ∧\n    checkSupp C B mc Bi mci (extS (repS s r) ext) = true ∧",
-   "new": "    checkRepOld C B Bi s r = true ∧"
-  },
-  {
-   "name": "P4 WitnessExt without the meaning of old divisors",
-   "old": "    (∀ m : Mults, checkMults s m = true →\n      wdivFun C (extS (repS s r) ext) (extD m ext) = wdivFun C s m) ∧\n    (∀ v ∈ V, ∃ i j,",
-   "new": "    (∀ v ∈ V, ∃ i j,"
+   "old": "  ∃ (r : SRep) (ext : List FibreW),\n    checkSupp C B mc Bi mci (extS (repS s r) ext) = true ∧\n    (∀ v ∈ V, ∃ i j,",
+   "new": "  ∃ (r : SRep) (ext : List FibreW),\n    (∀ v ∈ V, ∃ i j,"
   },
   {
    "name": "P5 WitnessExt without inDisc",
@@ -80,13 +77,17 @@
    "name": "P6 WitnessExt without the rational base witness",
    "old": "        ratPt (((extS (repS s r) ext).fins.getD i default).places.getD j default) = (xA, yA))",
    "new": "        True)"
+  },
+  {
+   "name": "P7 WitnessExt V: some point (not every point) reduces to Abar (review Y10)",
+   "old": "    (∀ v ∈ V, ∀ P, OverPl (p := p) C f (.inl v) P → redPt P = ptBar (p := p) xA yA) →",
+   "new": "    (∀ v ∈ V, ∃ P, OverPl (p := p) C f (.inl v) P ∧ redPt P = ptBar (p := p) xA yA) →"
   }
  ],
  "prop_survivors": {
-  "P2": "required by F-S2: checkK5's first conjunct is checkRepOld on the certificate's replacement; argued, pinned at the build by F-S2's proof",
-  "P3": "required by F-S2: checkPrin (and discRank5) read checkSupp of the extended support; argued",
-  "P4": "required by F-S2: checkPrin reads m·D as scaleM m (extD inp.D ext) on the extended support, and the claim is about inp.D on inp.s; argued",
+  "P3": "required by F-S2: checkPrin_complete's hs and exists_rep's base on the extended support, and (with checkSupp s) checkRepOld and the old-divisor meaning (checkRepOld_of_checkSupp, oldDiv_of_checkSupp); argued, pinned at the build by F-S2's proof",
   "P5": "required by F-S2: discAll (check (i)) asks inDisc for every place of E; argued",
-  "P6": "required by F-S2: baseOK and discAll read A's witness through ratPt; argued"
+  "P6": "required by F-S2: baseOK and discAll read A's witness through ratPt; argued",
+  "P7": "weakens W's hypothesis, so strengthens W, and makes it false (review L-3): a degree-2 place over x^2 - c with one conjugate in A's disc and one not has no witness passing inDisc (nilP bounds |alpha(theta) - x_A| < 1 at every root of mu); the 'every point' form is what F-S1 delivers for E's places (redDiv E = dA, E >= 0, ptsRed, overPl_finite). No Lean guard can pin it before W"
  }
 }
