@@ -1,0 +1,158 @@
+{
+ "draft": "/home/claude/scratch/adr43/Draft.lean",
+ "tests": [
+  "/home/claude/scratch/adr43/Tests.lean"
+ ],
+ "helpers": [
+  "rzRed_deg0",
+  "rzRed_length",
+  "rischGC5b_conservative"
+ ],
+ "equivalent": {
+  "M5": "the run reaches checkRoot only after GI5a's run passed ADR 0032's checkCurveG on the same base certificate (rischGC5 calls rischGC first), and checkCurveG contains checkSupp C c.B c.mc c.Bi c.mci c.s (as ADR 0035's equivalent mutant K2); kept so that checkRoot is self-contained like GI5a's checkInv",
+  "M28": "unreachable: GI5a's residuesIrrational exit is taken only after readRes inp.C c c5.rw = some v (rischGC5's body), and rischGC5b re-reads the same certificate's witnesses, so the none branch never runs (GI5b-S5's first clause states it)"
+ },
+ "required": {},
+ "mutants": [
+  {
+   "name": "M1 checkRoot drops the Bezout pair",
+   "old": "rt.s * rt.R + rt.t * CPolynomial.derivative rt.R == 1 &&\n",
+   "new": ""
+  },
+  {
+   "name": "M2 checkRoot drops deg R >= 1",
+   "old": "decide (1 ≤ rt.R.natDegree) && rt.e != 0 &&",
+   "new": "rt.e != 0 &&"
+  },
+  {
+   "name": "M3 checkRoot drops e != 0",
+   "old": "decide (1 ≤ rt.R.natDegree) && rt.e != 0 &&",
+   "new": "decide (1 ≤ rt.R.natDegree) &&"
+  },
+  {
+   "name": "M4 checkRoot drops the product check",
+   "old": "(List.range n).all fun k =>\n    rzL (prodZ n c.mc rt.R rt.u rt.u') k == rzRed rt.R [lget c.mc.one k * (δ * δ')]",
+   "new": "true"
+  },
+  {
+   "name": "M5 checkRoot drops checkSupp",
+   "old": "checkSupp C c.B c.mc c.Bi c.mci c.s &&\n  decide (1 ≤",
+   "new": "decide (1 ≤"
+  },
+  {
+   "name": "M6 checkRoot drops the u shapes",
+   "old": "rt.u.length == n && rt.u'.length == n &&",
+   "new": ""
+  },
+  {
+   "name": "M7 checkRoot drops the exponent shapes",
+   "old": "rt.aexp.length == ps.length &&\n  rt.aexp'.length == ps.length &&",
+   "new": ""
+  },
+  {
+   "name": "M8 trZ without the factor z",
+   "old": "let b := rzRed R (0 :: a)",
+   "new": "let b := rzRed R a"
+  },
+  {
+   "name": "M9 trZ power sums shifted",
+   "old": "pC (p.getD i 0) * rzGet b i",
+   "new": "pC (p.getD (i + 1) 0) * rzGet b i"
+  },
+  {
+   "name": "M10 ldTrace drops 1/e",
+   "old": "pC (1 / rt.e) * trZ",
+   "new": "trZ"
+  },
+  {
+   "name": "M11 rzStep ignores the leading coefficient",
+   "old": "R.coeff (i - (k - d)) / R.leadingCoeff",
+   "new": "R.coeff (i - (k - d))"
+  },
+  {
+   "name": "M12 rzRed reduces in ascending order",
+   "old": "(List.range a.length).reverse.filter (d ≤ ·)",
+   "new": "(List.range a.length).filter (d ≤ ·)"
+  },
+  {
+   "name": "M13 ldZ differentiates the constant z-coefficient only",
+   "old": "(fun j => rzGet (rzL rt.u j) i)",
+   "new": "(fun j => rzGet (rzL rt.u j) 0)"
+  },
+  {
+   "name": "M14 remGB adds the root part",
+   "old": "bsub n g (ldTrace n c rt) 1",
+   "new": "bsub n g (ldTrace n c rt) (-1)"
+  },
+  {
+   "name": "M15 run skips the root-term checks",
+   "old": "!(cb.rts.all fun rt => checkRoot inp.C c rt) then unproved",
+   "new": "false then unproved"
+  },
+  {
+   "name": "M16 run skips GI5a's inverse checks",
+   "old": "!(cb.c5.logs.all fun t => checkInv inp.C c t.pc) ||",
+   "new": "false ||"
+  },
+  {
+   "name": "M17 remZero drops the Hermite check",
+   "old": "checkHerm C c₁.B c₁.dw c₁.g c₁.hw &&\n  match",
+   "new": "match"
+  },
+  {
+   "name": "M18 remZero drops the zero test",
+   "old": "c₁.s.idx.all fun A => nred (c₁.s.placeAt A).μ (v.at A) == 0",
+   "new": "true"
+  },
+  {
+   "name": "M19 remZero accepts a failed reading",
+   "old": "| none => false\n  | some v => c₁.s.idx",
+   "new": "| none => true\n  | some v => c₁.s.idx"
+  },
+  {
+   "name": "M20 run replaces GI5a's other results",
+   "old": "| r => .gi5a r",
+   "new": "| _ => .refused (.remainder .notCurve)"
+  },
+  {
+   "name": "M21 run never reports remainder",
+   "old": "then .refused (.remainder r') else unproved",
+   "new": "then unproved else unproved"
+  },
+  {
+   "name": "M22 run drops GI5a's terms from integral",
+   "old": "| .integral c' => .integral c' (cb.c5.logs.map LogTerm.out) cb.rts",
+   "new": "| .integral c' => .integral c' [] cb.rts"
+  },
+  {
+   "name": "M23 run's remainder ignores the root terms",
+   "old": "let g₁ := remGB n c cb.c5.logs cb.rts",
+   "new": "let g₁ := remG n c cb.c5.logs"
+  },
+  {
+   "name": "M24 prodZ without reduction",
+   "old": "(List.range n).map fun k => rzRed R ((((",
+   "new": "(List.range n).map fun k => (((("
+  },
+  {
+   "name": "M25 rzMul wrong index",
+   "old": "rzGet a i * rzGet b (k - i)",
+   "new": "rzGet a i * rzGet b k"
+  },
+  {
+   "name": "M26 ldZ denominator without delta squared",
+   "old": "(prodZ n c.mc rt.R du rt.u', δ * δ * c.dw.E * δ')",
+   "new": "(prodZ n c.mc rt.R du rt.u', δ * c.dw.E * δ')"
+  },
+  {
+   "name": "M27 rzRed keeps deg R = 0 inputs",
+   "old": "if d = 0 then [] else",
+   "new": "if d = 0 then a else"
+  },
+  {
+   "name": "M28 run reads the residue none branch as unproved",
+   "old": "| none => .gi5a (.refused (.residuesIrrational A))",
+   "new": "| none => .refused (.remainder .notCurve)"
+  }
+ ]
+}
