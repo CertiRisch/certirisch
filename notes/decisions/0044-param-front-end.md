@@ -470,6 +470,13 @@ At build: `Test/Adr44Statements.lean` (P-S0 to P-S7 verbatim) with its negative 
 **Tests** (`lake env lean`, a loaded machine): `Adr44` 114 s, `Adr44Forge` 76 s, `Adr44TwoLog` 89 s,
 `Adr44Statements` 3 s, all exit 0.
 
+**Solo times** (under the lock, load 1.25, 2026-11-20; the lead: a file above ~75 s alone gets a
+parallel-phase budget of about 4× solo, in this merge): `Adr44` 101.5 s (4.1 GB), `Adr44Forge`
+61.8 s, `Adr44TwoLog` 62.6 s, `Adr44Statements` 2.6 s. So `Test/Adr44.lean` has a BUDGET of 400 s
+in `scripts/run_tests.py`; the others keep the 300 s default. **Signed off by the lead (2026-11-20):**
+`Test/Adr44Statements.lean`, `scripts/test_adr44_statements.py`, RISCH-0044-1, the `fullsuite.sh`
+and `ci.yml` lines.
+
 **L-5 (two-log towers over `ℚ(c)`, compiled, `paramprof`, proclimit 1,500 s):**
 
 | integrand | answer | time |
