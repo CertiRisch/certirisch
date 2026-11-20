@@ -725,6 +725,8 @@ import Risch.G5.CompMath
 import Risch.G5.CompCert
 import Risch.G5.CompCertK
 import Risch.G5.CompFS2
+import Risch.GC.Places.SepRead
+import Risch.G5.EOne
 import Risch.NonVac.Algebraic
 import Risch.NonVac.Defs
 import Risch.NonVac.Ev
