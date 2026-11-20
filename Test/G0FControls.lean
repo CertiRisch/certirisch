@@ -1,4 +1,4 @@
-import Risch
+import Risch.G0F.Sound
 
 /-!
 # ADR 0031 (G0-F): the statement-level controls C1–C4 (Appendix A's `Ctl`) and their data

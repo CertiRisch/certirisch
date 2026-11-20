@@ -1,4 +1,4 @@
-import Risch
+import Risch.G0F.Sound
 
 /-!
 # ADR 0031 (G0-F): Appendix B, the tests
