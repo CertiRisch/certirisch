@@ -132,6 +132,20 @@ verbatim:
   - P11 mutates T7 itself (`Risch/Tor/Defs.lean`), since the draft's copy D-E3′ no longer exists.
   - `python3 scripts/mutate_common.py notes/decisions/0011A-mutants.json --root . --strict-listings`: exit 0. BASE 61.6 s (1,429 proofs `sorry`'d, rule 12); 23 caught and 1 equivalent (M2), identical mutant for mutant to the signed-off table. Proofs-on: BASE 130.0 s, 12 of 12 caught.
   - Output: `notes/research/hyp-even-part/mutation-run-library.txt`.
+- **The full `Test/` run** (`python3 scripts/run_tests.py --jobs 6`, at `81ef04ae`): `tests fail=0`,
+  exit 0. Parallel: 378 files, 1,436 s; timed: 15 files, 1,128 s; max peak RSS 14,674 MB.
+  `Test/Adr11A.lean` 9.9 s, 4,464 MB; `Test/Adr11AStatements.lean` 2.8 s, 4,450 MB;
+  `Test/HypLogGenControl.lean` 2.9 s, 5,194 MB.
+- **`run_route5_corpus.py`** (in full, `nice -n 19`, 1200 s per entry, no lock, at `81ef04ae`):
+  `route5: 48 g0f integral of 71; {'g0f integral': 48, 'base report rootOverLog': 2, 'over 1200 s': 21}`,
+  exit 0, against the recorded 51. The three missing entries, G0F-1376, -1377 and -1392 (recorded
+  1058–1198 s), hit the 1200 s limit while the machine was also running this build's mutation
+  harness and G0X scans. Re-run alone (`--only 1376,1377,1392`, load average about 15 from other
+  workloads): all three `ok … g0f integral`, in 1094.8, 1084.1 and 1082.2 s. That run's final
+  `routecheck --prefix R5:` step exited 2 only because all three exceed the 600 s routecheck
+  threshold, so its R5 list was empty; the verdict comparison before it passed. Neither run's
+  regenerated files are committed (`--only` records nothing; the loaded full run's outputs are kept
+  at `~/scratch/adr11A/route5_results.loaded.json`).
 
 ## Follow-up: G0X and Super (the lead, 2026-11-20)
 
