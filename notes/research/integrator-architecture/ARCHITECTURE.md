@@ -1,4 +1,4 @@
-# One recursive integrator for all elementary towers: an architecture (v2.1)
+# One recursive integrator for all elementary towers: an architecture (v2.2)
 
 > **v2.1 (2026-11-15):** records the lead's decisions on v2 (§6) and adds the `stepLogW` pilot
 > (§2.7, `pilot/PILOT.md`), GAP-2's isotrivial reduction and the lemma-I scoping (§3.1,
@@ -15,6 +15,183 @@
 > spike's interpretation. *Unverified* marks a citation not checked against a PDF. Page numbers
 > are the printed ones. Lean names were found by grep (by me or by the inventory agents) and not
 > re-`#check`ed.
+
+> **v2.2 (2026-11-21):** adds §G, the project's goal and its status per class, the order of the
+> remaining work, the producer principle, the caveats, and (the lead's addenda) the algebraic
+> case's witness-finding in Lean with a provenance audit and an estimate. Sections 0–9 are v2.1 unchanged; where §G and
+> them differ (the stage order), §G is current. Short form: `notes/2026-11-21-roadmap.md` on `main`.
+
+## G. The goal: a complete implementation of Risch (status 2026-11-21)
+
+### G.1 The target theorem
+
+The project's goal is a **complete** implementation of the Risch algorithm. Informally:
+
+> **For every elementary integrand `f`** in the expression language (over ℚ, with algebraic
+> constants and with symbolic parameters), `integrate f` answers **`integral g`** with a checked
+> antiderivative (`g′ = f` in every realization), or **`notElementary`** with a proof that no
+> elementary antiderivative exists; it **never** answers `unknown`, `refused` or
+> `notYetImplemented`, and this property is **proved per class** of integrands.
+
+As Lean statements, per class `Cls` of integrands, together with §5's soundness and non-vacuity:
+
+```lean
+theorem integrate_total_on (Cls) (f) (hf : f ∈ Cls) :
+    (∃ g, integrate f = .integral g) ∨ integrate f = .notElementary
+```
+
+The project is complete when the classes with such a theorem cover every elementary integrand of
+the language. **Corpus reach is a test, not the progress metric**: a class counts when its totality
+theorem is proved, whatever share of Rubi's corpus it answers; corpus runs check soundness against
+Rubi (rule 14) and find gaps.
+
+### G.2 Status per class
+
+| class | status | what is proved (headlines) | what is missing |
+|---|---|---|---|
+| **transcendental** (exp/log towers over ℚ) | **complete** | `risch_sound`; `risch_ne_unknown_of_logTower` (total on log towers); ADR 0036 S1: the specification never answers `unknown` under the library oracle (`specAnswer_ne_unknown`) and `risch`'s verdict equals it; `checkTower` (`invalidTower` only on irregular towers, ADR 0006) | — |
+| **constants beyond ℚ and parameters** (`ConstSpan` fields: `QF d`, `BQ`, `NF P`, `FQ k = ℚ(c₀…c_k)`) | **log towers done; exp is S2b** | ADR 0039 (`rischK₀` over `K₀`, never `unknown` on log towers), ADR 0044 (the parametric front end, P-S8 never `unknown`; P-S9/P-S9A the meaning at independent values), ADR 0047 (`FQ k`; 438 of 484 parametric log entries answered) | **S2b** (ADR 0051): exp and mixed towers over `K₀`; the trig part's tan pullback over `ℚ(c)(t)` or `i` in the constants (decision 3, after R3) |
+| **algebraic** (radicals and general curves over constants) | **checkers done; the torsion test complete for hyperelliptic genus 2–3 (ADR 0027); witness-finding incomplete and partly hint-assisted; no completeness theorem** | the checkers and their soundness: Hyp/HypB/HypK, Tor, Jac/JacK (ADR 0027: the complete torsion test for genus 2–3 hyperelliptic), Sqrt, Super (ADR 0019), G0/G0K/G0-F, GC (ADRs 0025, 0029, 0032, 0035, 0043: orders, places, divisors, `L(D)`, residue-free integration, residues over ℚ and number fields) | the witnesses come from Python/PARI producers (§G.6); M2-I's certificate path uses a hint (Rubi's antiderivative); **no class has a totality theorem**: a refused certificate means "the producer did not find one", not "none exists" |
+| **mixed** (algebraic over transcendental levels, monomials over curves) | **not started** | — | S3–S7 (§4.2): S3 the algebraic step over constants, S5 radical curves over `eˣ`, S4 monomials over curves, S6 general algebraic steps over transcendental levels, S7 the structure theorems with algebraic steps and §5's top-level theorem |
+
+### G.3 The order of the remaining work
+
+1. **S2b** (ADR 0051, under way): exp towers over `K₀`; R1–R3 measured (§G.5); then its Lean
+   draft. Its trig part's route (a tan-pullback stage over `ℚ(c)(t)`, or `i` in the constants) is
+   decided after R3.
+2. **The algebraic witness-finding layer in Lean (§G.6)**, the lead's addendum: integral bases,
+   places, Hermite reduction on curves, log parts via Riemann–Roch, the torsion search, as total
+   functions with completeness proved. It is the precondition of any totality theorem for the
+   algebraic class, and S3's dispatcher, S5 and S6 build on it.
+3. **S3** (the algebraic step over constants, one dispatcher, conservativity), with the first
+   algebraic totality theorems as the layer lands: hyperelliptic genus ≤ 3 first (its torsion test
+   is complete, ADR 0027), then superelliptic and general curves of genus ≤ 3, then general curves.
+4. **S5, S4, S6, S7** in §4.2's dependency order; S7's T2 can run in parallel.
+
+### G.4 The producer principle (the lead, 2026-11-21)
+
+1. **Every witness-finding algorithm is implemented in Lean** from the published mathematics,
+   **total and proved complete**. The completeness claim rests only on these.
+2. **Sensible representations, no known pathological methods, no micro-optimization** in that
+   first version.
+3. **Efficiency comes after completeness.** Each algorithm first gets a simple, total,
+   proved-complete **reference version**. Efficient versions follow later, either
+   - **proved equal to the reference** (`@[csimp]`), or
+   - **a fast untrusted path whose output is checked**, falling back to the reference.
+
+   The long-term aim is efficient verified implementations throughout, at which point external
+   accelerators become optional.
+4. **External tools (PARI/GP, SymPy) are optional accelerators.** The Lean algorithm may ask one
+   for a witness, uses it only if it passes the proved check, and otherwise computes the witness
+   itself. Missing or failing accelerators cost speed, never answers.
+5. **Licensing.** The core stays Apache-2.0. Accelerators are called as separate external programs,
+   never bundled or linked.
+
+Today's untrusted producers (§G.6's audit) are the accelerators of this principle in waiting:
+each needs its Lean reference algorithm before its class can have a totality theorem.
+
+### G.5 S2b's measured upper bound (R1–R3, 2026-11-21)
+
+Measured in scratch (`~/scratch/s2b-reach/`, correctness mode, no lock, nice 19, 16 GB cap per
+compile); the R2 numbers come from the compiled Lean entry point (`speccorpus paramff`, i.e.
+`integrateP` with the `buildS` producer over `FQ k`), not from a prototype (checklist item 9).
+
+- **R1 (the entries).** Of the reach report's 4,460 parametric exp-tower entries, 4,446 were
+  written as `ExprK` trees over `FQ k` (1–16 parameters; `F^g` became `exp(g·log F)` with
+  `log F` a fresh parameter, a symbolic power `bᵐ` became `exp(m·log b)`); 14 were rejected by
+  the scratch writer (8 log, 3 power, 3 head forms).
+- **R2 (through `integrateP` over `FQ k`, 120 s per entry).**
+
+  | outcome | entries | Rubi-elementary | of which `S-A` / `S-E` |
+  |---|---:|---:|---|
+  | tower checked, refused only at "an exp step (S2b)" (**S2b's admitted set**) | 2,032 | 725 | 1,335 / 697 |
+  | "no representation offered" (the untrusted producer `decideS` found no tower) | 1,929 | 845 | 365 / 1,564 |
+  | timeout (120 s) | 485 | 131 | 294 / 191 |
+
+  Peak RSS ≤ 120 MB throughout; the admitted entries' median time is 0.3 s. Stop trigger 2
+  (fewer than 1,000 admitted) is not hit. The 1,929 producer refusals are mostly symbolic powers
+  of sums (1,266, e.g. `x^(2n−1)·(a+b·xⁿ)`) and exp/log mixtures (448); the producer, not the
+  checker, is what fails there, so by §G.4 they are a producer-completeness item for S2b (the
+  Lean reference producer), not a measured limit of the checked path. The timeouts are mostly
+  symbolic powers of sums with six or more parameters.
+- **R3 (the tan-pullback precondition).** Of 9,775 parametric trig/hyperbolic entries, 6,585
+  (6,546 Rubi-elementary) are one-form pullbacks: a single affine argument, `x` only inside the
+  trig functions, integer powers (6,572 trig, 13 hyperbolic). Excluded: non-integer powers 1,380,
+  `x` outside the trig functions 1,065, nonlinear argument 661, several affine forms 82, no trig
+  head 2. This sizes option (c) (a separate tan-pullback stage over ℚ(c)(t), no exp run).
+
+**Upper bound.** S2b's checked path admits 2,032 entries today; a complete Lean producer could
+raise that by up to 1,929, and the 485 timeouts are undetermined. These are upper bounds: S2b
+answers an admitted entry only if its exp step is decided.
+
+### G.6 The algebraic case's witness-finding in Lean (the lead's addendum, 2026-11-21)
+
+**The requirement.** The algebraic case's completeness requires its witness-finding in Lean:
+integral bases, places, Hermite reduction on curves, log parts via Riemann–Roch, the torsion
+search, **as total functions with completeness proved**, as the transcendental core already does
+(P11b's steps compute their own sub-answers; a refusal there is a proved `notElementary` or a
+cited question, never "the producer gave up"). **Python/PARI producers may remain only as optional
+accelerators whose output is checked, never as the source of the completeness claim.** So for
+each witness kind the Lean side needs: a total function computing the witness, its correctness
+(the checker accepts its output), and its completeness (if a witness exists, it finds one;
+otherwise its failure proves non-existence).
+
+**Provenance audit** (`main` at `53a1a962`; which witnesses come from where):
+
+| witness | used by (Lean checker) | produced today by | Lean computation today |
+|---|---|---|---|
+| Hermite reduction on `y² = P` and superelliptic curves (curve part, Bézout pairs) | `rischHyp` (ADR 0011), `rischSup` (0019) | `scripts/hyp_frontend.py`, `sup_frontend.py`, `sq_frontend.py` (SymPy) | checks only |
+| residues, residue divisors, `u` with `div u = m·E` (log parts) | `rischHypB`/`HypK` (0013/0015), `rischTor` (0020), `rischJac` (0023) | `hyp_log_producer.py`, `hyp_k_producer.py`, `tor_producer.py`, `jac_producer.py` (SymPy; linear algebra over places) | checks the residue data; **the torsion step is computed in Lean**: ADR 0023's `torsionOrder`/`searchJac` (bounded search), made complete for genus 2–3 hyperelliptic by ADR 0027 (`stepK_complete`) |
+| integral bases (orders), p-maximality certificates | GC (ADR 0025: `checkMax`) | `scripts/gc/maxcert.py`, `prodP.py` (SymPy/PARI) | checks only |
+| places over a point (Puiseux / ideal factorization), the base place's Eisenstein witness | GC (0025, 0032 amendment B) | `scripts/gc/places.py`, `prodP.py`, `prod32.py` | checks only |
+| `L(D)` bases, divisors, reduced representatives (Riemann–Roch) | GC (ADR 0029) | `scripts/gc/rr.py` | checks only (the certified-basis checker) |
+| log parts on general curves (residues over ℚ and number fields, root sums) | GI5a/GI5b (ADRs 0035, 0043) | `scripts/gc/prod5b.py` (**PARI/GP**), `rt_roots.py` (PARI), `rt_front.py` | checks only |
+| torsion on general curves (genus ≥ 2, not hyperelliptic) | — | — | none (the caveat below) |
+| parametrizations (genus 0) | G0/G0K/G0-F (ADRs 0009, 0031) | `g0q_frontend.py`, `g0k_frontend.py`, `g0f_producer.py` (SymPy) | checks only |
+| the integral itself, from Rubi's antiderivative (**hint-assisted**) | M2-I (`integrateK`, ADR 0018): checks `G′ = f` | the corpus runners pass Rubi's answer | checks only; no search |
+
+So apart from the hyperelliptic torsion step (ADRs 0023, 0027), **every algebraic witness comes from an
+untrusted producer**, and one route depends on a hint (M2-I's certificate path: Rubi's antiderivative).
+
+**Estimate of the layer** (*our guess*, raw Lean lines, calibrated on the checkers it would sit
+beside: GC 9.2k, GCInt 5.8k, GCInt5/5b 3.9k, JacK 20.4k for the genus 2–3 torsion test with its
+search; S1's ~2× on composition proofs applied to the completeness arguments):
+
+| part | content | raw lines |
+|---|---|---|
+| L1 | polynomial factorization over ℚ and number fields in Lean (Zassenhaus/van Hoeij or LLL-based), with completeness (irreducible factors, all of them): places, residues and orders all need it | 5,000–12,000 |
+| L2 | integral bases: Round 2 / Montes over `ℚ(x)[y]` (and number fields), output accepted by ADR 0025's `checkMax`, with maximality proved | 4,000–9,000 |
+| L3 | places over every point (Puiseux expansions or prime-ideal factorization in the order) and the places at infinity | 2,500–6,000 |
+| L4 | Hermite reduction on curves (Trager's, in the integral basis), total, with the reduced form's uniqueness | 1,500–3,500 |
+| L5 | log parts via Riemann–Roch: residues and their ℚ-span (over number fields), the residue divisor, `L(D)` bases (ADR 0029's checker as the spec), the principal-divisor test, with completeness ("no `u` with `div u = m·E` for `m ≤ N`" proved) | 4,000–10,000 |
+| L6 | the torsion search: superelliptic done (ADR 0027); general curves: Jacobian arithmetic by Riemann–Roch (Hess), good-prime reduction bounds, with completeness | 6,000–15,000 |
+| L7 | genus-0 parametrization in Lean (the conic and its rational point; replaces the SymPy producer) | 1,500–4,000 |
+| L8 | assembly: per-class totality theorems (`integrate_total_on` for hyperelliptic genus ≤ 3, superelliptic, general curves), conservativity with today's routes, the accelerators' "checked or ignored" wrapper | 3,000–7,000 |
+| **total** | | **27,500–66,500 → × 1.2: 33,000–80,000** |
+
+- **The largest risk is L1 and L6.** Factorization with completeness over number fields is a
+  project of its own; Jacobian torsion on general curves is the second caveat below.
+- **What stays in Python/PARI:** fast producers as accelerators, under §G.4: a run may try one,
+  checks its output, and on failure (or with none) runs the Lean reference algorithm; the
+  completeness theorem is about the Lean algorithm alone. The estimate is for the **reference
+  versions**; efficient versions (§G.4.3) come later and are not in it.
+- **This layer is new to §4.2's totals** (S0–S7: 55,000–109,000), which assumed producers.
+
+### G.7 Caveats
+
+1. **Constant zero-testing (Richardson 1968).** Equality of constants built from `exp`, `log`
+   and radicals is undecidable in general, and Risch's algorithm needs it. The project's
+   completeness is relative to constant fields with **decidable equality given explicitly**: ℚ,
+   number fields `NF P`, `ℚ(c₀…c_k)` (`FQ k`, the parameters as indeterminates). Transcendental
+   constants (`π`, `log 2`, `e^{1/7}`) enter as parameters, so answers about them are conditional
+   on their algebraic independence (S11, P-S9/P-S9A), and nothing is claimed about integrands
+   whose constants cannot be put in such a field.
+2. **Jacobian torsion for general curves.** Deciding whether a divisor class is torsion is
+   effective (reduction at good primes bounds the order), but on general curves it needs Jacobian
+   arithmetic and bounds the project does not have (L6); today only the hyperelliptic genus 2–3
+   test is complete (ADR 0027). Until L6, totality on general curves of higher genus is open.
+3. **Corpus reach is a test**, not the progress metric (G.1): reach numbers in ADRs measure
+   coverage and find disagreements; the claim is the per-class theorem.
 
 ## 0. Bottom line
 
