@@ -312,12 +312,12 @@ def produce_row(r, secs=600, mem_gb=6):
     return res
 
 
-def produce_all(rows, jobs=8, secs=600):
+def produce_all(rows, jobs=8, secs=600, mem_gb=6):
     import multiprocessing as mp
     from concurrent.futures import ProcessPoolExecutor, as_completed
     out = []
     with ProcessPoolExecutor(max_workers=jobs, mp_context=mp.get_context("fork")) as ex:
-        futs = {ex.submit(produce_row, r, secs): r for r in rows}
+        futs = {ex.submit(produce_row, r, secs, mem_gb): r for r in rows}
         for fu in as_completed(futs):
             try:
                 res = fu.result()
@@ -355,7 +355,7 @@ def lean_batches(prods, batch=6, jobs=3, secs=900, tag="b"):
     return got
 
 
-def reach(ids, outpath, jobs=8, ljobs=3, batch=6):
+def reach(ids, outpath, jobs=8, ljobs=3, batch=6, secs=600, mem_gb=6):
     p1 = {r["id"]: r for r in json.load(open(PASS1))}
     byid = rows_by_id()
     rows = []
@@ -364,7 +364,7 @@ def reach(ids, outpath, jobs=8, ljobs=3, batch=6):
         r["xy"] = p1.get(i, {}).get("xy")
         rows.append(r)
     t0 = time.time()
-    prods = produce_all(rows, jobs=jobs)
+    prods = produce_all(rows, jobs=jobs, secs=secs, mem_gb=mem_gb)
     t1 = time.time()
     ok = [p for p in prods if p["status"] == "produced"]
     got = lean_batches(ok, batch=batch, jobs=ljobs, tag="reach")
@@ -433,7 +433,8 @@ ST_NEG = [
 def selftest():
     gpbad = RT.gp_errors_selftest()   # GP warnings are not errors; GP errors are (rule 9)
     print("gp_errors negative controls: " + ("FAILED " + "; ".join(gpbad) if gpbad else
-                                              "passed (warning only: none; 1/0 and warning + 1/0: refused)"))
+                                              "passed (warning only: none; 1/0 and warning + 1/0: refused; parisizemax "
+                                              "below the worker cap; stack growth under the cap works)"))
     if gpbad:
         return 1
     byid = rows_by_id()
@@ -492,12 +493,14 @@ def main():
     ap.add_argument("--reach")
     ap.add_argument("--out")
     ap.add_argument("--jobs", type=int, default=8)
+    ap.add_argument("--secs", type=int, default=600, help="producer time limit per entry (s)")
+    ap.add_argument("--mem-gb", type=int, default=6, help="producer address-space cap per worker (GB; gp inherits it)")
     ap.add_argument("-o")
     a = ap.parse_args()
     if a.selftest:
         sys.exit(selftest())
     if a.reach:
-        table = reach(json.load(open(a.reach)), a.out, jobs=a.jobs)
+        table = reach(json.load(open(a.reach)), a.out, jobs=a.jobs, secs=a.secs, mem_gb=a.mem_gb)
         from collections import Counter
         print(Counter(t["producer"] for t in table))
         print(Counter(t["routeExpr6"].split(" ")[0] + " " + t["routeExpr6"].split(" ")[1][:14]
