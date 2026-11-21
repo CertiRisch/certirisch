@@ -1,6 +1,6 @@
 # ADR 0047: the flat multivariate field `FQ k` for `ℚ(c₀, …, c_k)`
 
-**Status:** design draft v0.1 (2026-11-20): v0 plus the lead's decisions on v0 and the benchmarks run before the Lean draft (§ "Benchmarks before the Lean draft"). Nothing signed off. **Stopped before the Lean draft: the polynomial ring is a new decision (decision 4).**
+**Status:** design draft v0.1 (2026-11-20): v0 plus the lead's decisions on v0 and the benchmarks run before the Lean draft (§ "Benchmarks before the Lean draft"). Nothing signed off. **v0.2: decision 4 (a) measured and failed trigger 3; stopped before switching to (b), with a measured estimate (§ "Decision 4 (a), measured").**
 The Lean draft (Appendix A) and the full pre-sign-off checklist (`--strict-listings`) are the next
 step, against this design. Reserved in `RESERVED.md` (`03dedfcb`).
 
@@ -132,6 +132,86 @@ has fraction fields at every level. At 3 variables, 20 products:
 - **Not yet measured:** 9 variables, where the dense levels may cost more, and the run end to end.
 - **An engineering point:** chained `abbrev` levels fail instance synthesis at depth 4 (`Semiring P4`),
   so the type needs a recursive definition with instances by induction on `k`.
+
+## Decision 4 (a), measured (the lead, 2026-11-20: "first run the end-to-end FQXH benchmark over it … specifically measure the 8–9-parameter entries … If it fails, stop and report before switching to (b), with a measured estimate of the spike polynomials' correctness proofs")
+
+**`FQN k`.** `FQXH`'s design over nested univariate `CPolynomial`:
+- `NP 0 = ℤ`, `NP (j+1) = CPolynomial (NP j)`, by recursion on a bundle of the carrier and its
+  instances. This avoids the depth-4 instance failure of chained `abbrev`s.
+- The ring operations are CompPoly's.
+- The gcd is the spike's, through conversions to `RP` and back, untrusted, every division checked by
+  multiplying back in `NP`.
+
+Same run, 484 entries, 120 s, 6 jobs, no lock (`0047-bench/flatn120.jsonl`):
+
+| parameters | entries | `FQXH` | `FQN` |
+|---|---|---|---|
+| 1 | 56 | 56 | 56 |
+| 2 | 19 | 18 | 18 |
+| 3 | 47 | 46 | 46 |
+| 4 | 40 | 31 | 30 |
+| 5 | 14 | 13 | 13 |
+| 6 | 9 | 6 | 6 |
+| 7 | 9 | 9 | 9 |
+| **8** | 141 | 140 | **124** |
+| **9** | 149 | 110 | **82** |
+| **all** | 484 | 429 | **384** |
+| **3+ parameters** | 409 | 355 | **310** |
+
+- **Agreement:** 0 Rubi disagreements, 0 kind mismatches against `FQXH`, 0 failed runs.
+- **Per entry against `FQXH`:** median 38×, p90 105×; 71× at 8 parameters, 98× at 9.
+- **Trigger 3 fails:** 310 < 350, and far more than 2× slower.
+
+**Where the time goes** (counted runs on `P-3.3-18`, 3 parameters, the same operation counts;
+`0047-bench/prof_n.out`, `prof_x.out`):
+
+| | `FQXH` (`RP`) | `FQN` (nested `CPolynomial`) |
+|---|---|---|
+| `mul`, 57,298 calls | 14 ms | 1,216 ms |
+| `eq` (cross-multiplication), 99,194 calls | 2 ms | 262 ms |
+| `add`, 63,731 calls | 1 ms | 143 ms |
+| gcd, with its conversions | 4 ms | 423 ms |
+| conversions `NP ↔ RP` | — | 378 ms |
+
+- **The conversions are about a quarter of the cost.** The rest is the nested ring's own
+  per-operation cost on these small, many-variable polynomials: `eq`, a product and a comparison in
+  `NP`, is 130× `RP`'s. The microbenchmark's 2–2.5× was for large products at 3 variables; the
+  run's operands are small and spread over many levels.
+- **A native `NP` gcd would remove only the conversions**, so (a) would still fail.
+
+## Decision 4 (b): a measured estimate of the spike polynomials' correctness proofs
+
+**The pilot** (`0047-bench/Pilot.lean`, 75 lines; compiled clean, no `sorry`, within a short time
+box):
+- `RP` as a total inductive (the spike's operations are `partial def`s, which cannot be reasoned
+  about);
+- its denotation into Mathlib's `MvPolynomial ℕ ℤ`;
+- **`neg` proved correct**: `den (neg x) = -den x`, by mutual structural recursion;
+- **the sorted-term merge at the heart of `add` proved correct** for any coefficient adder that is
+  (`denT_addT`, well-founded on the lists' lengths).
+
+Each went through on the first compile. So denotation-homomorphism proofs for this representation
+are routine.
+
+**What (b) needs in full, estimated from the pilot:**
+
+| part | raw lines |
+|---|---|
+| total versions of `RP`'s operations (`lvl`, `terms`, `mkP`, `add`, `neg`, `scale`, `mul`, `npow`); `divExact` and `gcd` stay untrusted, since every result is checked by multiplying back | 150–250 |
+| homomorphism proofs: `add` with different top variables, `mul` by distributing terms, `npow` | 200–400 |
+| a well-formedness invariant (strictly decreasing exponents, nonzero coefficients, coefficients in lower variables), preserved by every operation | 250–500 |
+| **zero-test completeness:** a well-formed `x` with `den x = 0` is `c 0` (by a degree or coefficient argument in the top variable). This is the hardest part; with it, `DecidableEq` by cross-multiplication is sound and complete | 150–400 |
+| the bridge to `MvPolynomial (Fin (k+1)) ℤ` and to `FractionRing` (for `FQ k`'s `Field` and F-S5) | 50–150 |
+| **total for (b)** | **800–1,700 → × 1.2: 950–2,050** |
+
+**What (b) means for the ADR.**
+- **The whole ADR:** about 2,700–5,300 raw. That is (b)'s 950–2,050 plus v0's other parts: the
+  quotient, the field, `ConstSpan`, F-S5, the tests and the corpus record, 1,500–2,950 before the
+  1.2 factor, now less the "proved ring" assumption.
+- **Stop triggers:** stop trigger 1 (3,500) would need raising.
+- **Not measured: whether total definitions keep the spike's speed.** Well-founded recursion compiles
+  normally, and `@[implemented_by]` can keep the spike's `partial` code with a proved equation. A
+  rerun of `FQXH` over the total versions belongs in the Lean draft (trigger 3 again).
 
 ## Decisions for the lead
 

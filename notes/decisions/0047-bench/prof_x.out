@@ -1,0 +1,5 @@
+progress "integral (n = 1)"
+{"answer":"integral (n = 1)","counts":"add=63731/1ms mul=57298/14ms inv=20156/0ms eq=99194/2ms neg=11339/0ms gcd=56257/4ms cast=55/0ms frame=3/0ms pow=8/0ms terms_sum=0 terms_max=0","id":"P-3.3-18","k":2,"mode":"flatxc","ms":67}
+progress t=30000ms add=63731/1ms mul=57298/14ms inv=20156/0ms eq=99194/2ms neg=11339/0ms gcd=56257/4ms cast=55/0ms frame=3/0ms pow=8/0ms terms_sum=0 terms_max=0
+progress t=60000ms add=63731/1ms mul=57298/14ms inv=20156/0ms eq=99194/2ms neg=11339/0ms gcd=56257/4ms cast=55/0ms frame=3/0ms pow=8/0ms terms_sum=0 terms_max=0
+progress t=90001ms add=63731/1ms mul=57298/14ms inv=20156/0ms eq=99194/2ms neg=11339/0ms gcd=56257/4ms cast=55/0ms frame=3/0ms pow=8/0ms terms_sum=0 terms_max=0
