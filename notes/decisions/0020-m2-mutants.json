@@ -1,12 +1,13 @@
 {
- "draft": "/home/claude/scratch/adr20m2/Draft.lean",
+ "draft": "/home/claude/scratch/adr20m2/v2/Draft.lean",
  "tests": [
-  "/home/claude/scratch/adr20m2/TestsBody.lean"
+  "/home/claude/scratch/adr20m2/v2/TestsBody.lean"
  ],
- "helpers": [],
- "equivalent": {
-  "M5": "checkTor (halve inp) (T4, kept in checkHalf) runs checkSrcH (halve inp) itself; the conjunct makes checkHalve state the computed cubic's source on its own (U14 reads it from checkHalve)"
- },
+ "helpers": [
+  "one_le_degX_sq",
+  "checkHalf_not_elementary"
+ ],
+ "equivalent": {},
  "required": {},
  "mutants": [
   {
@@ -26,13 +27,8 @@
   },
   {
    "name": "M4 checkHalve: no B even",
-   "old": "  decide (subst (X ^ 2) (halfRat inp.B) = inp.B) &&\n",
-   "new": ""
-  },
-  {
-   "name": "M5 checkHalve: no checkSrcH (halve inp)",
-   "old": "  decide (subst (X ^ 2) (halfRat inp.B) = inp.B) &&\n  checkSrcH (halve inp)",
-   "new": "  decide (subst (X ^ 2) (halfRat inp.B) = inp.B)"
+   "old": " &&\n  decide (subst (X ^ 2) (halfRat inp.B) = inp.B)\n",
+   "new": "\n"
   },
   {
    "name": "M6 checkHalf: no quartic curve",
@@ -71,13 +67,13 @@
   },
   {
    "name": "M13 xyTimesY: no y",
-   "old": "(.inv (xyPoly (dcoeff g) (ddeg g)))) .y",
-   "new": "(.inv (xyPoly (dcoeff g) (ddeg g)))) (.rat 1)"
+   "old": "  .mul (Risch.Route.lvlXY g) .y",
+   "new": "  .mul (Risch.Route.lvlXY g) (.rat 1)"
   },
   {
-   "name": "M14 xyPoly: fold from 1",
-   "old": ".foldl .add (.rat 0)",
-   "new": ".foldl .add (.rat 1)"
+   "name": "M14 xyTimesY: the numerator only (v2: lvlXY replaces xyPoly)",
+   "old": "  .mul (Risch.Route.lvlXY g) .y",
+   "new": "  .mul (Risch.Route.polyXY (show Frac ℚ from g).1.num) .y"
   },
   {
    "name": "M15 halfRat: denominator from the numerator",
