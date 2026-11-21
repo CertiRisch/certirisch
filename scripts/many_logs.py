@@ -25,13 +25,12 @@ library.
 
 import csv
 import json
-import statistics
 from fractions import Fraction
 from math import factorial
 from pathlib import Path
 
-from run_corpus import EXE, HEADER, PRODUCER_RSS_MB, PRODUCER_SECS, ROOT, WORK, cert_decls, \
-    run_limited
+from run_corpus import EXE, HEADER, LEAN_RSS_MB, PRODUCER_RSS_MB, PRODUCER_SECS, ROOT, WORK, \
+    cert_decls, kernel_baseline, run_limited
 import proclimit  # noqa: E402  (on the path through run_corpus)
 
 NS = [5, 10, 15, 20]
@@ -64,7 +63,8 @@ def kernel(tag, entry, res, baseline):
     decls, thm = cert_decls(tag, entry, res)
     path = WORK / f"cert_{tag}.lean"
     path.write_text(HEADER + "\n" + decls + "\n" + thm + "\n")
-    st, secs, rss, rc, _, _ = run_limited(["lake", "env", "lean", str(path)], KERNEL_SECS)
+    st, secs, rss, rc, _, _ = run_limited(["lake", "env", "lean", str(path)], KERNEL_SECS,
+                                          LEAN_RSS_MB)  # "memory" at the cap: its own status
     ok = st == "ok" and rc == 0
     return ("ok" if ok else (st if st != "ok" else "rejected")), round(max(secs - baseline, 0), 2), rss
 
@@ -97,8 +97,7 @@ def main():
     WORK.mkdir(parents=True, exist_ok=True)
     base = WORK / "baseline.lean"
     base.write_text(HEADER + "\n#check checkIntegral\n")
-    baseline = statistics.median(
-        run_limited(["lake", "env", "lean", str(base)], KERNEL_SECS)[1] for _ in range(3))
+    baseline = kernel_baseline(base, KERNEL_SECS)
     rows = []
     for n in NS:
         entry = {"num": ["1"], "den": [str(c) for c in product_coeffs(n)]}

@@ -131,6 +131,8 @@ case "${FULLSUITE_STEPS:-real}" in
     step "prod5b wrapper selftest" 1 ./scripts/test_prod5b_selftest.sh
     step "gi5b producer selftest" 1 ./scripts/gc/prod5b_selftest.sh
     step proclimit 1 python3 scripts/test_proclimit.py
+    # the corpus runners' lean compiles under a memory cap (lead, 2026-11-21)
+    step "lean caps selftest" 1 python3 scripts/test_lean_caps.py
     step "test runner selftest" 1 python3 scripts/test_run_tests.py
     step "gate lock selftest" 1 python3 scripts/test_gate_lock.py
     # correctness files in parallel (per-job memory cap), then the timing-sensitive
