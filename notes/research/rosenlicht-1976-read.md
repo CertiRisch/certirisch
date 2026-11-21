@@ -1,7 +1,7 @@
 # Rosenlicht 1976: research read (unreviewed)
 
 > **Unreviewed research output.** A read-only top-level research session (2026-11-06, briefed by
-> the lead) read `sources/rosenlicht-1976.pdf` against the scoping note, the descent review and
+> the lead) read `~/sources-local/rosenlicht-1976.pdf` against the scoping note, the descent review and
 > ADR 0006. Its findings have **not** been independently reviewed. Claims marked *our reading* are
 > in no source. Its corrections R-1 to R-6 are resolved in the scoping note, the descent review
 > note and ADR 0006 ("Errata after sign-off").
@@ -22,7 +22,7 @@
 
 # Research read: Rosenlicht 1976, "On Liouville's theory of elementary functions"
 
-- **Source:** `sources/rosenlicht-1976.pdf`, *Pacific J. Math.* 65 (1976), no. 2, pp.485–492.
+- **Source:** `~/sources-local/rosenlicht-1976.pdf`, *Pacific J. Math.* 65 (1976), no. 2, pp.485–492.
   - 8 pages, ABBYY FineReader scan; sha256 `4eab8f44…a7a7c`.
   - It is the complete article, references included. Bronstein's bibliography entry [81] names
     exactly this paper (OCR of PDF p.327; printed page not checked).

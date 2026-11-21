@@ -47,10 +47,28 @@ CI_PER_CERT_SECS = 10
 CI_TOTAL_SECS = 300
 
 
+LEAN_RSS_MB = 16384  # the memory cap of a lean compile (CLAUDE.md's rule; lead, 2026-11-21)
+
+
 def run_limited(cmd, secs, rss_mb=None, cwd=ROOT):
     """Run cmd; kill its whole session after `secs` seconds or above `rss_mb`
     MB resident (scripts/proclimit.py; no process survives)."""
     return proclimit.run_limited(cmd, secs, rss_mb, cwd=cwd)
+
+
+def kernel_baseline(base, secs, rss_mb=LEAN_RSS_MB, runs=3):
+    """Median seconds of `runs` compiles of `base` (the kernel baseline: same imports, no theorem),
+    each capped at `rss_mb`. A compile that does not finish cleanly (time or memory limit, or an
+    error) stops the run (exit 2): its time would be a wrong baseline."""
+    times = []
+    for _ in range(runs):
+        st, t, peak, rc, _, err = run_limited(["lake", "env", "lean", str(base)], secs, rss_mb)
+        if st != "ok" or rc != 0:
+            print(f"kernel baseline {base.name}: status {st}, exit {rc}, peak {peak} MB "
+                  f"(cap {rss_mb} MB): {err.strip()[:200]} (exit 2)", file=sys.stderr)
+            raise SystemExit(2)
+        times.append(t)
+    return statistics.median(times)
 
 
 def lean_rat(s):
@@ -97,9 +115,7 @@ def main():
     # kernel baseline: same imports, no theorem
     base = WORK / "baseline.lean"
     base.write_text(HEADER + "\n#check checkIntegral\n")
-    base_times = [run_limited(["lake", "env", "lean", str(base)], KERNEL_SECS)[1]
-                  for _ in range(3)]
-    baseline = statistics.median(base_times)
+    baseline = kernel_baseline(base, KERNEL_SECS)
 
     results = []
     for e in corpus:

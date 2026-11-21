@@ -628,7 +628,7 @@ statements needs a new sign-off.
 ## Errata after sign-off (2026-11-06; Rosenlicht 1976 read)
 
 `notes/research/rosenlicht-1976-read.md` (unreviewed research output) read Rosenlicht 1976, now
-local (`sources/rosenlicht-1976.pdf`). It found **no contradiction** with the stage statements or
+local (`~/sources-local/rosenlicht-1976.pdf`). It found **no contradiction** with the stage statements or
 the descent: `exp_step_descent` and `log_step_descent` are special cases (`n = 1`) of Rosenlicht's
 Thm 2 (p.490). The signed-off text above is **not** rewritten; these errata apply to it.
 - **R-2 (Scope, "Out", "Rosenlicht 1976 via Kähler differentials, traces and residues"):**

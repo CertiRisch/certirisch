@@ -1,0 +1,114 @@
+{
+ "draft": "DraftA7.lean",
+ "tests": [
+  "TestsA7.lean",
+  "KernelA7.lean"
+ ],
+ "helpers": [],
+ "equivalent": {},
+ "required": {},
+ "mutants": [],
+ "prop_mutants": [
+  {
+   "name": "G1 G0GermReads: the antiderivative without its root sums",
+   "old": "          (antiGerm z₀ (inGerm K R.ρ) ic ℓ ρ)′ = mk z₀ (cvalL L (toK e)) hF.meromorphicAt",
+   "new": "          (antiGerm z₀ (inGerm K R.ρ) ic ℓ (fun _ _ => 0))′ = mk z₀ (cvalL L (toK e)) hF.meromorphicAt"
+  },
+  {
+   "name": "G2 G0GermReads: the for-all half without the source-value hypothesis",
+   "old": "        (R.srcVal inp.src.f : M z₀) = mk z₀ (cvalL L (toK e)) hF.meromorphicAt →\n        ∀ (ℓ : Lvl inp.m → M z₀)",
+   "new": "        ∀ (ℓ : Lvl inp.m → M z₀)"
+  },
+  {
+   "name": "G3 G0GermReads: no existence half (no realization claimed)",
+   "old": "    (∃ (K : IntermediateField ℂ (M z₀)) (hK : ∀ z ∈ K, z′ ∈ K),\n      letI := restrictDifferential K hK\n      ∃ R : OrigRealization inp ℂ K,\n        (R.srcVal inp.src.f : M z₀) = mk z₀ (cvalL L (toK e)) hF.meromorphicAt) ∧",
+   "new": "    True ∧"
+  },
+  {
+   "name": "G4 KHyps without hlogA",
+   "old": "  hlogA : ∀ a, ExprK.log a ∈ (toK e).subterms → ∀ h : AnalyticAt ℂ (L a) z₀,\n    mk z₀ (L a) h.meromorphicAt ∈ D.A\n\n/-- The headlines' conclusion",
+   "new": "\n/-- The headlines' conclusion"
+  },
+  {
+   "name": "G5 g0_germ_struct for any v1 certificate (no hic)",
+   "old": "    (hic : checkTowerIntegral inp.T (gOf inp c) ic = true) (z₀ : ℂ)\n    (K : IntermediateField ℂ (M z₀)) [Differential K]",
+   "new": "    (z₀ : ℂ)\n    (K : IntermediateField ℂ (M z₀)) [Differential K]"
+  },
+  {
+   "name": "G6 g0_germ_struct for any derivation on K (no compatibility)",
+   "old": "    (K : IntermediateField ℂ (M z₀)) [Differential K]\n    (hKd : ∀ a : K, ((a′ : K) : M z₀) = (a : M z₀)′) (R : OrigRealization inp ℂ K)",
+   "new": "    (K : IntermediateField ℂ (M z₀)) [Differential K]\n    (R : OrigRealization inp ℂ K)"
+  },
+  {
+   "name": "H1 PairBranches: the branch is the argument itself, not its logarithm",
+   "old": "  ∀ l ∈ logs, lp l ∈ AnG z₀ ∧ expAn z₀ (lp l) = u l ∧ lm l ∈ AnG z₀ ∧ expAn z₀ (lm l) = v l",
+   "new": "  ∀ l ∈ logs, lp l ∈ AnG z₀ ∧ lp l = u l ∧ lm l ∈ AnG z₀ ∧ expAn z₀ (lm l) = v l"
+  },
+  {
+   "name": "H2 PairBranches without the analyticity of the conjugate branch",
+   "old": "  ∀ l ∈ logs, lp l ∈ AnG z₀ ∧ expAn z₀ (lp l) = u l ∧ lm l ∈ AnG z₀ ∧ expAn z₀ (lm l) = v l",
+   "new": "  ∀ l ∈ logs, lp l ∈ AnG z₀ ∧ expAn z₀ (lp l) = u l ∧ expAn z₀ (lm l) = v l"
+  },
+  {
+   "name": "H3 PairBranches: the conjugate branch is a log of the first argument",
+   "old": "  ∀ l ∈ logs, lp l ∈ AnG z₀ ∧ expAn z₀ (lp l) = u l ∧ lm l ∈ AnG z₀ ∧ expAn z₀ (lm l) = v l",
+   "new": "  ∀ l ∈ logs, lp l ∈ AnG z₀ ∧ expAn z₀ (lp l) = u l ∧ lm l ∈ AnG z₀ ∧ expAn z₀ (lm l) = u l"
+  },
+  {
+   "name": "H4 antiHyp without the odd part (h + b)·Y",
+   "old": "  antiGerm z₀ φ f.base ℓ ρ + φ f.odd * Y",
+   "new": "  antiGerm z₀ φ f.base ℓ ρ"
+  },
+  {
+   "name": "H5 antiHyp without the even part's certificate (the pre-amendment gap C2)",
+   "old": "  antiGerm z₀ φ f.base ℓ ρ + φ f.odd * Y",
+   "new": "  φ f.odd * Y"
+  },
+  {
+   "name": "H6 antiHypB: the pair as lp + lm",
+   "old": "antiGerm z₀ φ f.base ℓ ρ + φ f.w * Y + ((nzB f.logs).map fun l => ((l.c : ℚ) : M z₀) * (lp l - lm l)).sum",
+   "new": "antiGerm z₀ φ f.base ℓ ρ + φ f.w * Y + ((nzB f.logs).map fun l => ((l.c : ℚ) : M z₀) * (lp l + lm l)).sum"
+  },
+  {
+   "name": "H7 antiHypB with every log coefficient 1",
+   "old": "antiGerm z₀ φ f.base ℓ ρ + φ f.w * Y + ((nzB f.logs).map fun l => ((l.c : ℚ) : M z₀) * (lp l - lm l)).sum",
+   "new": "antiGerm z₀ φ f.base ℓ ρ + φ f.w * Y + ((nzB f.logs).map fun l => (lp l - lm l)).sum"
+  },
+  {
+   "name": "H8 antiHypB without w·Y",
+   "old": "antiGerm z₀ φ f.base ℓ ρ + φ f.w * Y + ((nzB f.logs).map fun l => ((l.c : ℚ) : M z₀) * (lp l - lm l)).sum",
+   "new": "antiGerm z₀ φ f.base ℓ ρ + ((nzB f.logs).map fun l => ((l.c : ℚ) : M z₀) * (lp l - lm l)).sum"
+  },
+  {
+   "name": "H9 antiHypK with every log coefficient 1",
+   "old": "    ((nzK f.logs).map fun l => φk (LvlK.const l.c) * (lp l - lm l)).sum",
+   "new": "    ((nzK f.logs).map fun l => (lp l - lm l)).sum"
+  },
+  {
+   "name": "H10 nzB keeps the zero terms (D-NZ dropped)",
+   "old": "def nzB (logs : List LogTerm) : List LogTerm :=\n  logs.filter fun l => !(decide (l.a = 0) && decide (l.b = 0))",
+   "new": "def nzB (logs : List LogTerm) : List LogTerm :=\n  logs.filter fun _ => true"
+  },
+  {
+   "name": "H11 nzK keeps the zero terms",
+   "old": "    List (LogTermK k) :=\n  logs.filter fun l => !(decide (l.a = 0) && decide (l.b = 0))",
+   "new": "    List (LogTermK k) :=\n  logs.filter fun _ => true"
+  },
+  {
+   "name": "H12 HypGermReads: the for-all half for embeddings not commuting with the derivation",
+   "old": "      (∀ a : K, ι a′ = (ι a)′) → ∀ R : HypRealization inp ℂ K,\n        ι R.srcVal = mk z₀ (cvalL L (toK e)) hF.meromorphicAt →\n        ∀ (ℓ : Lvl 0 → M z₀) (ρ : RootSumX 0 → ℂ → M z₀),\n          LogBranches",
+   "new": "      ∀ R : HypRealization inp ℂ K,\n        ι R.srcVal = mk z₀ (cvalL L (toK e)) hF.meromorphicAt →\n        ∀ (ℓ : Lvl 0 → M z₀) (ρ : RootSumX 0 → ℂ → M z₀),\n          LogBranches"
+  },
+  {
+   "name": "H13 HypBGermReads: no existence half",
+   "old": "    (∃ (K : Type) (_ : Field K) (_ : Differential K) (_ : Algebra ℂ K) (ι : K →ₐ[ℂ] M z₀),\n      (∀ a : K, ι a′ = (ι a)′) ∧ ∃ R : HypRealization inp ℂ K,\n        ι R.srcVal = mk z₀ (cvalL L (toK e)) hF.meromorphicAt) ∧\n    ∀ (K : Type) [Field K] [Differential K] [Algebra ℂ K] (ι : K →ₐ[ℂ] M z₀),\n      (∀ a : K, ι a′ = (ι a)′) → ∀ R : HypRealization inp ℂ K,\n        ι R.srcVal = mk z₀ (cvalL L (toK e)) hF.meromorphicAt →\n        ∀ (ℓ : Lvl 0 → M z₀) (ρ : RootSumX 0 → ℂ → M z₀) (lp lm : LogTerm → M z₀),",
+   "new": "    True ∧\n    ∀ (K : Type) [Field K] [Differential K] [Algebra ℂ K] (ι : K →ₐ[ℂ] M z₀),\n      (∀ a : K, ι a′ = (ι a)′) → ∀ R : HypRealization inp ℂ K,\n        ι R.srcVal = mk z₀ (cvalL L (toK e)) hF.meromorphicAt →\n        ∀ (ℓ : Lvl 0 → M z₀) (ρ : RootSumX 0 → ℂ → M z₀) (lp lm : LogTerm → M z₀),"
+  },
+  {
+   "name": "H14 hyp_germ3 for any Hyp answer (no hf)",
+   "old": "    (r : HypResult (nq.q.toHyp s)) (hr : routeExpr3 pr pr2 e = .hyp p hp nq hq s r)\n    {f : HypFull (nq.q.toHyp s)} (hf : r.fullCert = some f)",
+   "new": "    (r : HypResult (nq.q.toHyp s)) (hr : routeExpr3 pr pr2 e = .hyp p hp nq hq s r)\n    {f : HypFull (nq.q.toHyp s)}"
+  }
+ ],
+ "prop_survivors": {}
+}

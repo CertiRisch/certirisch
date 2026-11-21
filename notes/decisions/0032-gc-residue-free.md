@@ -46,7 +46,7 @@ with a self-test case reproducing it").
 | **L-1** (I2 is run-equivalent) | The reach sentence is corrected. I2 is equivalent at the run level (`checkResInf` first, on the same data). It is required only by GI-S5, which does not assume `checkResInf`. Its listing says so |
 | **L-2** (`FF C ⊗ Ck` is a domain) | GI-S1's sketch is corrected: the extension is regular (`ℚ` perfect and algebraically closed in `FF C`), so `FF C ⊗_ℚ Ck` is a domain whose fraction field is `Ck(x)[Y]/(f)` |
 | **L-3** (the failure-site check certifies names, not truth) | Recorded in §7. The GI-S6 row stays, now naming a true statement |
-| **Info: Trager** | The thesis is `sources/trager1984-thesis.pdf` in the repo (not `~/sources-local/`). Printed page numbers equal PDF indices for pp.27, 28, 49, 55 (the reviewer's renders). pp.27–28 are "Section 3. Normalize at infinity"; the identification with Hess's reduced basis is not stated there and stays *our reading* |
+| **Info: Trager** | The thesis was `~/sources-local/trager1984-thesis.pdf` in the repository when reviewed; since 2026-11-21 it is `~/sources-local/trager1984-thesis.pdf`. Printed page numbers equal PDF indices for pp.27, 28, 49, 55 (the reviewer's renders). pp.27–28 are "Section 3. Normalize at infinity"; the identification with Hess's reduced basis is not stated there and stays *our reading* |
 | **Info: T2** | The generic Hensel places can use Mathlib's `IsAdicComplete (span {X}) (PowerSeries R)` (`Mathlib/RingTheory/AdicCompletion/Completeness.lean`) with `IsAdicComplete.henselianRing` (`Mathlib/RingTheory/Henselian.lean`). T2 is rated lower |
 
 **Statements changed in v2:** only GI-S6's hypothesis `hh`. No definition changed.
@@ -131,7 +131,7 @@ with a self-test case reproducing it").
 
 | source | what | how read |
 |---|---|---|
-| Trager, *On the Integration of Algebraic Functions*, MIT thesis (1984), `sources/trager1984-thesis.pdf` (in the repo; printed pages equal PDF indices for pp.27, 28, 49, 55: v2, review Info) | **p.49:** Lemma 3, `v_p u′ = v_p u + r` at a place over `∞` of ramification `r` (the `D∞` formula); "the derivative of any algebraic function has zero residue everywhere" (GI-S4) | page image (the spike's render `tr-49.png`), read 2026-11-15 by this session |
+| Trager, *On the Integration of Algebraic Functions*, MIT thesis (1984), `~/sources-local/trager1984-thesis.pdf` (in the repository until 2026-11-21; printed pages equal PDF indices for pp.27, 28, 49, 55: v2, review Info) | **p.49:** Lemma 3, `v_p u′ = v_p u + r` at a place over `∞` of ramification `r` (the `D∞` formula); "the derivative of any algebraic function has zero residue everywhere" (GI-S4) | page image (the spike's render `tr-49.png`), read 2026-11-15 by this session |
 | same | **p.55:** "the residues of each `du_k/u_k` must be zero everywhere. This implies that each `u_k` has order zero everywhere, is thus a constant" (GI-S4's last step) | page image (`tr-55.png`), read 2026-11-15 |
 | same | pp.27–28: "Section 3. Normalize at infinity" | the reviewer's page renders (v2). The identification with Hess's reduced basis is not stated there: *our reading* |
 | same | pp.43–48 (the integral basis, the derivative matrix eq. (9), Hermite eq. (11)); pp.54, 56–63 | **unverified by this session:** the spike's reading (REPORT.md §1.1, §2.1) |
@@ -1695,3 +1695,11 @@ residue reading (GI5a, S1, guarded in its tests) and confirmed by hand. The cont
 unchanged: `checkNil` passes, `∫ g` is an elementary log with no antiderivative in `L`, and no
 test, statement, definition or answer of this ADR depended on the residue values. Only the row's
 text is corrected (above).
+
+## Amendment B (signed off by the lead, 2026-11-21): an Eisenstein witness for the base place
+
+`checkCurveG`'s rational-place conjunct widened to "residue degree 1, or an Eisenstein witness"
+(`EisW`, `checkEis`, `GCert.eis := default`); no statement text changes; GI-S1 gains a branch, GI-S9
+and the consistency statements follow by their existing proofs. The ADR:
+`0032-amendment-B-eisenstein-base.md`; the review: `notes/reviews/2026-11-21-adr32B.md`. Build on
+branch `adr32b-build`.

@@ -227,7 +227,7 @@ against `main` at `8291991` (`~/scratch/scope-check/`):
   - The cost is mainly the model-to-`Lvl` transfer, which the oracle proofs already exercise:
     **unverified**. The agent read those files by declaration name only (§2(a), *[restored]*).
 - **Bronstein's route** goes through Rosenlicht's Thm 9.2.1 (credited on p.280; Rosenlicht 1976,
-  *Pacific J. Math.* 65, Thm 1, pp.488–489; **local since 2026-11-06**, `sources/rosenlicht-1976.pdf`,
+  *Pacific J. Math.* 65, Thm 1, pp.488–489; **local since 2026-11-06**, `~/sources-local/rosenlicht-1976.pdf`,
   read in `rosenlicht-1976-read.md`). It needs (as Bronstein proves it; Rosenlicht's own Prop. 4
   uses a normal closure, sums over `Aut` and partial fractions instead of the trace and residues,
   R-2):
@@ -289,7 +289,7 @@ lowered figure is the main session's, and it rests on the unverified transfer cl
 5. Components 9–10 only if algebraic or primitive steps enter the tower language.
 
 **External sources cited by Ch. 9:**
-- Rosenlicht 1976 (local since 2026-11-06: `sources/rosenlicht-1976.pdf`; read in
+- Rosenlicht 1976 (local since 2026-11-06: `~/sources-local/rosenlicht-1976.pdf`; read in
   `rosenlicht-1976-read.md`, unreviewed);
 - Ax 1971 (motivation only);
 - Risch 1979 (local: `sources/Risch-AlgebraicPropertiesElementary-1979.pdf`; its proof uses

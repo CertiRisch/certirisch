@@ -251,6 +251,19 @@ busy cores outside the container.
   new *input* in `ci.yml` makes the run an ERROR.
 - **Same machine as the work.** A test that depends on the host would pass here and not on a
   clean runner. Examples: something in `~` (the container's `~` is fresh), or the network.
+- **No PARI/GP in the image** (lead's decision, 2026-11-21). The image has neither `gp` nor
+  `sympy`, so `scripts/gc/prod5b.py --selftest` (GI5b's root-term producer) runs only in
+  `scripts/fullsuite.sh`, on the host, through `scripts/gc/prod5b_selftest.sh`. That step fails,
+  never skips, if `gp` is missing, if `gp --version-short` is not exactly `2.17.2` (the producer
+  parses `gp`'s printed output), or if `~/venvs/risch/bin/python` is missing; its self-test is
+  `scripts/test_prod5b_selftest.sh` (1 positive, 8 negative controls). Ubuntu 24.04's archive has
+  only `pari-gp` 2.15.4-2.1build1 and `python3-sympy` 1.12-7.
+  **Plan, if the self-test is ever wanted in `ci.yml`:** build PARI/GP 2.17.2 in the Containerfile
+  from `https://pari.math.u-bordeaux.fr/pub/pari/OLD/2.17/pari-2.17.2.tar.gz`, pinned by SHA-256
+  (`7d30578f5cf97b137a281f4548d131aafc0cde86bcfd10cc1e1bd72a81e65061`, computed from a download
+  on 2026-11-20) and checked against PARI's GPG signature, and install `sympy==1.14.0` (the venv's
+  version) by pip with `--require-hashes`. It is a change to the image, so it needs the lead's
+  sign-off and both `make_negctl.sh` controls re-run (rule 12).
 - **Not the full local suite.** `ci.yml`, and therefore `ci_local.sh`, does not run these four
   self-tests, which `scripts/fullsuite.sh` does:
   - `test_fullsuite.sh`;

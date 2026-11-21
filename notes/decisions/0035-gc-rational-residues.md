@@ -243,7 +243,7 @@ the same clause is added to GI5-S7b; (ii″e) is stated once, as GI5-S7c, with i
 
 | source | what | how read |
 |---|---|---|
-| Trager, *On the Integration of Algebraic Functions* (1984), `sources/trager1984-thesis.pdf` | p.56: the residue of `f dx` at a place of branch index `r` over `x₀` is the value of `r(x − x₀)f`. p.57: with simple finite poles, `g = fD`, the residue is `rg/D′`. p.58: `R(Z)` and the "no escaping" splitting-field cost (why GI5a keeps residues in `ℚ`) | page images (`~/scratch/spike-gi5/tr-56.png`–`tr-58.png`), read 2026-11-16 by this session (the spike) |
+| Trager, *On the Integration of Algebraic Functions* (1984), `~/sources-local/trager1984-thesis.pdf` | p.56: the residue of `f dx` at a place of branch index `r` over `x₀` is the value of `r(x − x₀)f`. p.57: with simple finite poles, `g = fD`, the residue is `rg/D′`. p.58: `R(Z)` and the "no escaping" splitting-field cost (why GI5a keeps residues in `ℚ`) | page images (`~/scratch/spike-gi5/tr-56.png`–`tr-58.png`), read 2026-11-16 by this session (the spike) |
 | same | pp.59–62: constructing divisors for a residue basis; pp.64, 67: principal divisors, torsion order by reduction (G5's) | page images, read 2026-11-16 (the spike) |
 | same | p.55: the residues of `du/u` are `ord u` (used by GI5-S9's proof sketch, through ADR 0032's `DPlace.res_logDeriv`) | page image (`tr-55.png`), read 2026-11-15 for ADR 0032 |
 | Bronstein, JSC 9 (1990), pp.135–138 | Def. 2.3, Props 2.6, 2.9 (residues, the resultant, the generalized Rothstein condition): background only; no statement here depends on them | through `notes/research/algebraic-case-bronstein-1990.md`; *not re-read* |

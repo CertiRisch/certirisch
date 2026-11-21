@@ -8,7 +8,10 @@ GI-S2 (`GReal.deriv_bL`) and GI-S3 (`GReal.herm_sound`), stage GI1; GI-S1 (`chec
 restated by amendment A1) and GI-S9 (`exists_gReal`, as restated by amendment A1), stage GI2; GI-S4
 (`residueFree_algebraic`), stages GI2–GI3; GI-S5 (`antideriv_bound`), GI-S6
 (`checkLinG_incons_sound`), GI-S7 (`rischGC_sound`), GI-S8 (`rischGC_refused_iff`) and GI-S10
-(`rischGC_consistent`), stage GI4 (all of ADR 0032's statements).
+(`rischGC_consistent`), stage GI4 (all of ADR 0032's statements). **Amendment B** (signed off
+2026-11-21): GI-S1 and GI-S9 keep their texts; AB-S1 (`irreducible_of_checkEis`), AB-S3
+(`checkCurveG_eis_irrel`) and AB-S5 (`checkCurveG_spec`) are added, and AB-D1's `checkEis` and
+AB-D2's `checkCurveG` are pinned to their signed-off bodies by `rfl`.
 Each copy is the signed-off text,
 proved by the repository lemma of the same name, plus `type_of% copy = type_of% repo := rfl` and
 `#same_binders copy repo` (as ADR 0023's, 0025's and 0029's checks; the statements are
@@ -163,6 +166,56 @@ theorem exists_gReal (c : GCert) (hc : checkCurveG inp c = true) :
 
 example : type_of% @exists_gReal = type_of% @_root_.Risch.GCInt.exists_gReal := rfl
 #same_binders exists_gReal _root_.Risch.GCInt.exists_gReal
+
+-- irreducible_of_checkEis (AB-S1): text of ADR 0032 amendment B (signed off 2026-11-21)
+theorem irreducible_of_checkEis (C : Curve) (w : EisW) (h : checkEis C w = true)
+    (Ck : Type u) [Field Ck] [IsAlgClosed Ck] [CharZero Ck] :
+    Irreducible (C.toPoly.map ((algebraMap (Polynomial Ck) (RatFunc Ck)).comp
+      (Polynomial.mapRingHom (algebraMap ℚ Ck)))) := by
+  exact _root_.Risch.GCInt.irreducible_of_checkEis C w h Ck
+
+example : type_of% @irreducible_of_checkEis.{0} = type_of% @_root_.Risch.GCInt.irreducible_of_checkEis.{0} := rfl
+#same_binders irreducible_of_checkEis _root_.Risch.GCInt.irreducible_of_checkEis
+
+-- checkCurveG_eis_irrel (AB-S3, conservativity): ADR 0032 amendment B, in the library's form (the
+-- draft's `checkCurveGB_of_checkCurveG`: a certificate accepted without a witness, i.e. by the check
+-- before the amendment, is accepted with any witness)
+theorem checkCurveG_eis_irrel (c : GCert) (w : EisW)
+    (h : checkCurveG inp { c with eis := default } = true) :
+    checkCurveG inp { c with eis := w } = true := by
+  exact _root_.Risch.GCInt.checkCurveG_eis_irrel c w h
+
+example : type_of% @checkCurveG_eis_irrel = type_of% @_root_.Risch.GCInt.checkCurveG_eis_irrel := rfl
+#same_binders checkCurveG_eis_irrel _root_.Risch.GCInt.checkCurveG_eis_irrel
+
+-- checkCurveG_spec (AB-S5): ADR 0032 amendment B (the draft's `checkCurveGB_spec`)
+theorem checkCurveG_spec (c : GCert) (h : checkCurveG inp c = true) :
+    checkIrr inp.C c.a c.irr = true ∧ checkSupp inp.C c.B c.mc c.Bi c.mci c.s = true ∧
+      checkCover inp.C c.s c.cov = true ∧
+      ((c.s.placeAt c.A).μ.natDegree = 1 ∨ checkEis inp.C c.eis = true) := by
+  exact _root_.Risch.GCInt.checkCurveG_spec c h
+
+example : type_of% @checkCurveG_spec = type_of% @_root_.Risch.GCInt.checkCurveG_spec := rfl
+#same_binders checkCurveG_spec _root_.Risch.GCInt.checkCurveG_spec
+
+-- AB-D1 and AB-D2 (amendment B): the signed-off bodies of `checkEis` and of the amended
+-- `checkCurveG`, pinned by `rfl`, so a change to either definition stops this file compiling.
+example : checkEis = fun (C : Curve) (w : EisW) =>
+    decide (1 ≤ w.pi.natDegree) && C.Valid &&
+    lget C.low 0 == w.pi * w.U &&
+    (List.range C.n).all (fun i => decide (i = 0) || lget C.low i == w.pi * lget w.qs i) &&
+    w.s * w.pi + w.t * CPolynomial.derivative w.pi == 1 &&
+    w.u * w.pi + w.v * w.U == 1 := rfl
+
+example : checkCurveG = fun (inp : GInput) (c : GCert) =>
+    checkIrr inp.C c.a c.irr && checkSupp inp.C c.B c.mc c.Bi c.mci c.s &&
+    (if c.A.1 then c.A.2.2 < c.s.inf.places.length
+     else c.A.2.1 < c.s.fins.length && c.A.2.2 < ((c.s.fins.getD c.A.2.1 default).places).length) &&
+    ((c.s.placeAt c.A).μ.natDegree == 1 || checkEis inp.C c.eis) &&
+    checkCover inp.C c.s c.cov := rfl
+
+-- the default witness (AB-D2's `eis := default`) fails `checkEis` on every curve
+example (C : Curve) : checkEis C default = false := checkEis_default C
 
 -- GI-D5's degree condition (amendment A1, the lead 2026-11-15): pinned, so removing the field from
 -- `GReal` (or changing its type) stops this file compiling.

@@ -2,7 +2,7 @@
 
 Usage:
   python3 scripts/mutate_common.py SPEC.json [--root DIR] [--keep DIR] [--strict-listings]
-                                   [--timeout SECS]
+                                   [--timeout SECS] [--memory-max MB]
 
 SPEC.json:
   {
@@ -20,7 +20,8 @@ SPEC.json:
                                             # optional: the proofs-on mode (rule 8; see below)
     "prop_survivors": {"P7": "reason"},     # optional: proofs-on survivors argued harmless
     "inconclusive": {"M27": "reason"},      # optional: inconclusive timeouts (rule 11)
-    "prop_inconclusive": {"P4": "reason"}   # optional: the same in the proofs-on mode
+    "prop_inconclusive": {"P4": "reason"},  # optional: the same in the proofs-on mode
+    "memory": {"M30": "reason"}             # optional: mutants that hit the memory cap (rule 13)
   }
 
 Rules (each from a review finding; ADR 0020's review and re-review, 2026-11-11):
@@ -136,6 +137,23 @@ Rules (each from a review finding; ADR 0020's review and re-review, 2026-11-11):
    proof has pattern count 0: a harness error (exit 2, rule 2), noted as a proofs-on case.
    Single-file drafts are unchanged (helpers only). `RISCH_MUTATE_KEEP_PROOFS=1` turns the rule
    off (scripts/test_mutate_common.py's negative control only).
+
+13. **A memory cap on every compile** (lead, 2026-11-21: twice that day an uncapped `lean` grew to
+   about 118 GB and triggered the global OOM killer). Each compile (BASE, mutants, draft-alone,
+   both modes) runs with `proclimit.run_limited`'s `rss_mb` at the cap, `--memory-max MB` (a
+   positive integer, else exit 2; default 16384), so at the cap that compile's session, and only
+   it, is killed; proclimit's system limit (MemTotal minus its reserve) also applies, and a
+   compile stopped by it (the machine short of memory, not the compile) is a harness error
+   (exit 2). A stopped compile's partial output is ignored. BASE's peak is printed, with a warning
+   when it is over half the cap; a BASE (either mode) that hits the cap stops the run (exit 2).
+   A mutant that hits the cap is `MEMORY (hit the … MB cap …)`, its own category: not caught (no
+   test rejected it), counted in the summaries, and, unlisted, it makes the exit status at least
+   1, like an unlisted inconclusive timeout. It may be listed under `memory` (one listing for both
+   modes; keys match `mutants` or `prop_mutants`) with a non-empty reason; an empty reason, or a
+   key also listed as `equivalent`, `required`, `inconclusive`, `prop_survivors` or
+   `prop_inconclusive`, is a spec error (exit 2, before any compile). Rule 9 covers it: a listed
+   mutant that does not hit the cap is a stale listing, a key naming no mutant an orphan. In rule
+   11's draft-alone compile, hitting the cap makes the timed-out mutant inconclusive.
 
 Each compile runs `lake env lean` from `--root` (default: the current directory), with the
 caller's environment. No lock is taken (a correctness run; lead, 2026-11-16); compile times are
@@ -421,19 +439,26 @@ class SpecError(Exception):
 ERR = re.compile(r"\S+\.lean:\d+:\d+: error")
 
 
-def compile_count(path: Path, root: Path, secs: float):
-    """(guard failures, other errors, seconds, timed out) of `lake env lean path`, in its own
-    session, killed at `secs` (rule 11). A timed-out compile's partial output is ignored."""
-    status, took, _, _, out, err = proclimit.run_limited(["lake", "env", "lean", str(path)], secs,
-                                                         cwd=root)
-    if status == "timeout":
-        return 0, 0, took, True
+MEMORY_MAX_MB = 16384  # rule 13's default cap (lead, 2026-11-21)
+
+
+def compile_count(path: Path, root: Path, secs: float, mem_mb: int = MEMORY_MAX_MB):
+    """(guard failures, other errors, seconds, stop, peak MB) of `lake env lean path`, in its own
+    session, killed at `secs` (rule 11) or when the session's resident memory exceeds `mem_mb`
+    (rule 13); `stop` is None, "timeout" or "memory". A stopped compile's partial output is
+    ignored. The machine running short of memory (proclimit's system limit, MemTotal minus its
+    reserve) is not the compile's verdict: a harness error."""
+    status, took, peak, _, out, err = proclimit.run_limited(
+        ["lake", "env", "lean", str(path)], secs, rss_mb=mem_mb, cwd=root,
+        sys_mb=proclimit.default_sys_mb())
+    if status in ("timeout", "memory"):
+        return 0, 0, took, status, peak
     if status != "ok":
         raise HarnessError(f"{path.name}: compile ended with status {status!r}")
     blocks = re.split(r"\n(?=\S+\.lean:\d+:\d+: )", out + err)
     errs = [b for b in blocks if ERR.match(b)]
     guards = [b for b in errs if "did not evaluate to `true`" in b]
-    return len(guards), len(errs) - len(guards), took, False
+    return len(guards), len(errs) - len(guards), took, None, peak
 
 
 class HarnessError(Exception):
@@ -464,10 +489,33 @@ def timeout_kind(run, key, draft_text, base_secs, limit):
     """Rule 11: ("caught", why) or ("inconclusive", why) for a mutant whose compile timed out."""
     if base_secs >= limit / 4:
         return "inconclusive", f"BASE took {base_secs:.1f} s, at least a quarter of {limit:g} s"
-    _, _, took, to = run(f"{key}-DRAFT-ONLY", draft_text)
-    if to:
+    _, _, took, stop, _ = run(f"{key}-DRAFT-ONLY", draft_text)
+    if stop == "timeout":
         return "inconclusive", f"the draft alone also timed out after {took:.0f} s"
+    if stop == "memory":
+        return "inconclusive", f"the draft alone hit the memory cap after {took:.0f} s"
     return "caught", f"the draft alone finished in {took:.1f} s; BASE {base_secs:.1f} s"
+
+
+def memory_verdict(key, listing, cap, peak, secs, stale_as):
+    """Rule 13: the verdict of a mutant whose compile hit the memory cap, and whether it is listed.
+    `stale_as`: the other listing naming it (equivalent, required, ...), a stale listing."""
+    base = f"hit the {cap} MB cap after {secs:.0f} s; peak {peak:.0f} MB"
+    if key in listing:
+        return f"memory ({base}) (listed: {listing[key]})", True
+    v = f"MEMORY ({base})"
+    if stale_as:
+        v += f" (STALE LISTING: listed as {stale_as})"
+    return v, False
+
+
+def parse_memory_max(argv):
+    """Rule 13: `--memory-max MB`, a positive integer (default MEMORY_MAX_MB); None if malformed."""
+    if "--memory-max" not in argv:
+        return MEMORY_MAX_MB
+    i = argv.index("--memory-max") + 1
+    v = argv[i] if i < len(argv) else ""
+    return int(v) if re.fullmatch(r"[1-9][0-9]*", v) else None
 
 
 def _main(argv):
@@ -479,6 +527,10 @@ def _main(argv):
     root = Path(argv[argv.index("--root") + 1]) if "--root" in argv else Path.cwd()
     keep = Path(argv[argv.index("--keep") + 1]) if "--keep" in argv else None
     limit = float(argv[argv.index("--timeout") + 1]) if "--timeout" in argv else 1800.0
+    cap = parse_memory_max(argv)
+    if cap is None:
+        print("--memory-max: needs a positive integer number of MB (harness error)")
+        return 2
     strict = "--strict-listings" in argv
     base_dir = spec_path.parent
     test_texts = [(t, (base_dir / t).read_text()) for t in spec["tests"]]
@@ -523,6 +575,12 @@ def _main(argv):
                               [("equivalent", equivalent), ("required", required)])
     spec_bad |= check_listing("prop_inconclusive", p_inconclusive,
                               [("prop_survivors", spec.get("prop_survivors", {}))])
+    memory = spec.get("memory", {})
+    spec_bad |= check_listing("memory", memory,
+                              [("equivalent", equivalent), ("required", required),
+                               ("inconclusive", inconclusive),
+                               ("prop_survivors", spec.get("prop_survivors", {})),
+                               ("prop_inconclusive", p_inconclusive)])
     if spec_bad:
         return 2
     keys = {m["name"].split()[0] for m in spec.get("mutants", [])}
@@ -531,7 +589,9 @@ def _main(argv):
                + [f"required:{k}" for k in required if k not in keys]
                + [f"inconclusive:{k}" for k in inconclusive if k not in keys]
                + [f"prop_survivors:{k}" for k in spec.get("prop_survivors", {}) if k not in pkeys]
-               + [f"prop_inconclusive:{k}" for k in p_inconclusive if k not in pkeys])
+               + [f"prop_inconclusive:{k}" for k in p_inconclusive if k not in pkeys]
+               + [f"memory:{k}" for k in memory if k not in keys | pkeys])
+    print(f"memory cap (rule 13): {cap} MB per compile")
 
     def run(name, text):
         SCRATCH.mkdir(parents=True, exist_ok=True)
@@ -539,7 +599,7 @@ def _main(argv):
         try:
             f = d / f"{name}.lean"
             f.write_text(text)
-            res = compile_count(f, root, limit)
+            res = compile_count(f, root, limit, cap)
             if keep:
                 keep.mkdir(parents=True, exist_ok=True)
                 shutil.copy(f, keep / f.name)
@@ -547,17 +607,24 @@ def _main(argv):
         finally:
             shutil.rmtree(d, ignore_errors=True)
 
-    g, o, base_secs, to = run("BASE", draft + "\n" + tests)
-    if to:
+    g, o, base_secs, stop, base_peak = run("BASE", draft + "\n" + tests)
+    if stop == "timeout":
         print(f"BASE (no mutation, helpers sorry'd): timed out after {base_secs:.0f} s: stop (exit 2)")
         return 2
+    if stop == "memory":
+        print(f"BASE (no mutation, helpers sorry'd): hit the {cap} MB memory cap (peak "
+              f"{base_peak:.0f} MB) after {base_secs:.0f} s: stop (exit 2)")
+        return 2
     print(f"BASE (no mutation, helpers sorry'd): {g} #guard failures, {o} other errors "
-          f"({base_secs:.1f} s)")
+          f"({base_secs:.1f} s, peak {base_peak:.0f} MB)")
+    if base_peak > cap / 2:
+        print(f"WARNING: BASE's peak {base_peak:.0f} MB is over half the {cap} MB memory cap")
     if g or o:
         print("BASE is not clean: stop (exit 2)")
         return 2
     bad, survivors, survived, n_caught, stale = False, [], [], 0, []
     t_caught, inc_listed, inc_unlisted = [], [], []
+    mem_listed, mem_unlisted = [], []
     for m in spec["mutants"]:
         key = m["name"].split()[0]
         if draft.count(m["old"]) != 1:
@@ -568,10 +635,19 @@ def _main(argv):
             bad = True
             continue
         mutated = draft.replace(m["old"], m["new"])
-        g, o, secs, to = run(key, mutated + "\n" + tests)
+        g, o, secs, stop, peak = run(key, mutated + "\n" + tests)
         listed_as = ("equivalent" if key in equivalent else "required" if key in required else
-                     "inconclusive" if key in inconclusive else None)
-        if to:
+                     "inconclusive" if key in inconclusive else
+                     "memory" if key in memory else None)
+        if stop == "memory":
+            other = listed_as if listed_as != "memory" else None
+            verdict, listed = memory_verdict(key, memory, cap, peak, secs, other)
+            (mem_listed if listed else mem_unlisted).append(key)
+            if other:
+                stale.append(key)
+            print(f"{m['name']}: -> {verdict}")
+            continue
+        if stop == "timeout":
             kind, why = timeout_kind(run, key, mutated, base_secs, limit)
             if kind == "caught":
                 verdict = f"caught (timeout: {why})"
@@ -586,6 +662,9 @@ def _main(argv):
             else:
                 verdict = f"INCONCLUSIVE (timeout: {why})"
                 inc_unlisted.append(key)
+                if key in memory:
+                    verdict += " (STALE LISTING: listed as memory)"
+                    stale.append(key)
             print(f"{m['name']}: timed out after {secs:.0f} s -> {verdict}")
             continue
         if g:
@@ -602,8 +681,9 @@ def _main(argv):
         else:
             verdict = "SURVIVES"
             survivors.append(key)
-            if key in inconclusive:
-                verdict += " (STALE LISTING: listed as inconclusive)"
+            if key in inconclusive or key in memory:
+                verdict += (" (STALE LISTING: listed as "
+                            f"{'inconclusive' if key in inconclusive else 'memory'})")
                 stale.append(key)
         if not g:
             survived.append(key)
@@ -613,11 +693,13 @@ def _main(argv):
     print(f"summary: {n_caught} caught, {n_eq} equivalent, {n_req} required by a statement, "
           f"{len(survivors)} unexplained survivors {survivors}, {len(stale)} stale listings {stale}, "
           f"{len(t_caught)} caught by a timeout {t_caught}, {len(inc_listed)} listed inconclusive "
-          f"{inc_listed}, {len(inc_unlisted)} unlisted inconclusive {inc_unlisted}")
-    rc = 2 if bad else (1 if survivors or inc_unlisted else 0)
+          f"{inc_listed}, {len(inc_unlisted)} unlisted inconclusive {inc_unlisted}, "
+          f"{len(mem_listed)} listed memory {mem_listed}, {len(mem_unlisted)} unlisted memory "
+          f"{mem_unlisted}")
+    rc = 2 if bad else (1 if survivors or inc_unlisted or mem_unlisted else 0)
     prop_mutants = spec.get("prop_mutants", [])
     if prop_mutants:
-        prc, pstale, pt_caught = proofs_on(spec, raw, tests, run, limit)
+        prc, pstale, pt_caught = proofs_on(spec, raw, tests, run, limit, cap, memory)
         rc = max(rc, prc)
         stale += [f"prop_survivors:{k}" for k in pstale]
         t_caught += [f"prop:{k}" for k in pt_caught]
@@ -634,21 +716,31 @@ def _main(argv):
     return rc
 
 
-def proofs_on(spec, raw, tests, run, limit):
+def proofs_on(spec, raw, tests, run, limit, cap, memory):
     """Rule 8: Prop-definition mutants with every proof kept; caught iff the compile fails.
-    `raw`: the draft text (rule 10) with its proofs. Timeouts as in rule 11."""
+    `raw`: the draft text (rule 10) with its proofs. Timeouts as in rule 11, the memory cap as in
+    rule 13 (`memory`: the spec's listing, shared with the executable phase)."""
     listed = spec.get("prop_survivors", {})
     inconclusive = spec.get("prop_inconclusive", {})
-    g, o, base_secs, to = run("BASE-PROPS", raw + "\n" + tests)
-    if to:
+    g, o, base_secs, stop, base_peak = run("BASE-PROPS", raw + "\n" + tests)
+    if stop == "timeout":
         print(f"BASE (proofs on): timed out after {base_secs:.0f} s: stop (exit 2)")
         return 2, [], []
-    print(f"BASE (proofs on): {g} #guard failures, {o} other errors ({base_secs:.1f} s)")
+    if stop == "memory":
+        print(f"BASE (proofs on): hit the {cap} MB memory cap (peak {base_peak:.0f} MB) after "
+              f"{base_secs:.0f} s: stop (exit 2)")
+        return 2, [], []
+    print(f"BASE (proofs on): {g} #guard failures, {o} other errors ({base_secs:.1f} s, peak "
+          f"{base_peak:.0f} MB)")
+    if base_peak > cap / 2:
+        print(f"WARNING: BASE (proofs on)'s peak {base_peak:.0f} MB is over half the {cap} MB "
+              f"memory cap")
     if g or o:
         print("BASE (proofs on) is not clean: stop (exit 2)")
         return 2, [], []
     bad, unexplained, n_caught, n_listed, stale = False, [], 0, 0, []
     t_caught, inc_listed, inc_unlisted = [], [], []
+    mem_listed, mem_unlisted = [], []
     for m in spec["prop_mutants"]:
         key = m["name"].split()[0]
         if raw.count(m["old"]) != 1:
@@ -656,10 +748,19 @@ def proofs_on(spec, raw, tests, run, limit):
             bad = True
             continue
         mutated = raw.replace(m["old"], m["new"])
-        g, o, secs, to = run(key, mutated + "\n" + tests)
+        g, o, secs, stop, peak = run(key, mutated + "\n" + tests)
         listed_as = ("prop_survivor" if key in listed else
-                     "prop_inconclusive" if key in inconclusive else None)
-        if to:
+                     "prop_inconclusive" if key in inconclusive else
+                     "memory" if key in memory else None)
+        if stop == "memory":
+            other = listed_as if listed_as != "memory" else None
+            verdict, is_listed = memory_verdict(key, memory, cap, peak, secs, other)
+            (mem_listed if is_listed else mem_unlisted).append(key)
+            if other:
+                stale.append(key)
+            print(f"{m['name']}: -> {verdict}")
+            continue
+        if stop == "timeout":
             kind, why = timeout_kind(run, key, mutated, base_secs, limit)
             if kind == "caught":
                 verdict = f"caught (proofs on) (timeout: {why})"
@@ -674,6 +775,9 @@ def proofs_on(spec, raw, tests, run, limit):
             else:
                 verdict = f"INCONCLUSIVE (timeout: {why})"
                 inc_unlisted.append(key)
+                if key in memory:
+                    verdict += " (STALE LISTING: listed as memory)"
+                    stale.append(key)
             print(f"{m['name']}: timed out after {secs:.0f} s -> {verdict}")
             continue
         if g or o:
@@ -688,17 +792,20 @@ def proofs_on(spec, raw, tests, run, limit):
         else:
             verdict = "SURVIVES"
             unexplained.append(key)
-            if key in inconclusive:
-                verdict += " (STALE LISTING: listed as prop_inconclusive)"
+            if key in inconclusive or key in memory:
+                verdict += (" (STALE LISTING: listed as "
+                            f"{'prop_inconclusive' if key in inconclusive else 'memory'})")
                 stale.append(key)
         print(f"{m['name']}: {g} #guard failures, {o} other errors -> {verdict}")
     print(f"proofs-on summary: {n_caught} caught, {n_listed} listed survivors, "
           f"{len(unexplained)} unexplained survivors {unexplained}, {len(stale)} stale listings {stale}, "
           f"{len(t_caught)} caught by a timeout {t_caught}, {len(inc_listed)} listed inconclusive "
-          f"{inc_listed}, {len(inc_unlisted)} unlisted inconclusive {inc_unlisted}")
+          f"{inc_listed}, {len(inc_unlisted)} unlisted inconclusive {inc_unlisted}, "
+          f"{len(mem_listed)} listed memory {mem_listed}, {len(mem_unlisted)} unlisted memory "
+          f"{mem_unlisted}")
     if bad:
         return 2, stale, t_caught
-    return (1 if unexplained or inc_unlisted else 0), stale, t_caught
+    return (1 if unexplained or inc_unlisted or mem_unlisted else 0), stale, t_caught
 
 
 if __name__ == "__main__":

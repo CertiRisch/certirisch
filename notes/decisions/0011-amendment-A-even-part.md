@@ -157,6 +157,13 @@ verbatim:
 
 ## Follow-up: G0X and Super (the lead, 2026-11-20)
 
+**Done** as ADR 0028 amendment F (G0X; option (a): X9 takes `C` with `[CharZero C]`) and ADR 0019
+amendment F (Super), both signed off 2026-11-20 (`0028-amendment-F-full-certificate.md`,
+`0019-amendment-F-full-certificate.md`). L-2's `C` question was decided as option (a); the
+review of the follow-up found S-E2's `hconst` unnecessary for `certVal` (its M-1:
+`certVal_baseInt_charZero`), which this amendment's S-E2 keeps (every use passes a realization's
+`const`).
+
 The lead's decision, verbatim: "Agreed: extend the fix to G0X and Super as a follow-up amendment after A lands, using A's pattern (full certificate as a function of the answer, meanings proved equivalent, conservativity checked), with R_exp_1295 (w = 3/x) as its motivating corpus case."
 
 The re-review's L-2 adds a design choice for G0X, which goes to the lead with the follow-up's draft: G0X's meaning (ADR 0028's X9, `G0XResult.Holds`) is stated over `L` alone, with no `C`, while `certVal`'s root sums need one. The options are to add `C` to X9, to state the complete identity at `Routed4`'s level, or to use a `C`-free value. Super's realization carries `C`, so A's pattern applies there as is. The follow-up measures certificate changes in every `Test/` file that reaches a G0X answer (the `Route4*` files, `G0FRouteChecks`, the `Adr28*` statement checks, `NLMChecks`).

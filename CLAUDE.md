@@ -316,7 +316,8 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
     - **The routed G0-F corpus run** (lead, 2026-11-16): before any merge
       touching `Risch/Route/` or `Risch/G0F/`, run
       `scripts/run_route5_corpus.py` in full on the branch (no gate lock,
-      `nice -n 19`, its default 1200 s per entry), and record its result
+      `nice -n 19`, its default 2400 s per entry, about 2x the slowest
+      entry's solo time; lead, 2026-11-20), and record its result
       line (`route5: N g0f integral of 71; {...}`) in that merge's message.
       Why: `routecheck` re-checks only the R5 entries that finish within
       600 s; the 7 slower `g0f` answers (929–1,199 s) are checked by this
@@ -396,6 +397,29 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
     the next milestone on a branch off the current one). Stop only when
     the next step needs the merge or a decision from the lead; if the
     gate fails, return to it first.
+18. **Every ad-hoc Lean compile runs under a memory cap** (lead,
+    2026-11-21). Outside scripts that cap memory themselves (through
+    `proclimit`'s `rss_mb`, as `run_tests.py`, the corpus runners and
+    `mutate_common.py` do), run `lake env lean`, `lean`, `lake build` and
+    `lake exe` as
+    `systemd-run --user --scope -q -p MemoryMax=16G -p MemorySwapMax=0 <command>`.
+    When one scope wraps several compiles (e.g. a whole harness run), add
+    `-p OOMPolicy=continue`:
+    `systemd-run --user --scope -q -p MemoryMax=16G -p MemorySwapMax=0 -p OOMPolicy=continue <command>`.
+    Without it, systemd stops the whole scope when one compile hits the cap,
+    ending the compiles after it (found by the integrator session,
+    2026-11-21; checked here: the default policy ended the scope with
+    exit 143 and the next process never ran, `OOMPolicy=continue` killed
+    only the process over the cap). A single-compile scope does not need it.
+    Use a higher cap only with a measured peak plus margin, stated in the
+    command's notes. At the cap the kernel kills that scope alone (exit
+    137); without one, a single runaway `lean` reached about 118 GB and
+    triggered the global OOM killer twice on 2026-11-21, ending the
+    sessions that ran it. A full `lake build` (all its parallel jobs in one
+    scope) fits the same 16G cap: a clean build of the project (Mathlib
+    prebuilt, 32 jobs) peaked at 7.3 GB (cgroup `memory.peak`, 2026-11-21),
+    so 16G leaves about 2x margin. Inside the CI container there is no user
+    systemd; the container's own limit applies there.
 
 ## Definitions need human sign-off
 
@@ -633,9 +657,13 @@ review, and include the results in the ADR:
 ## Mathematical sources
 
 Papers are in `sources/` (manifest: `sources/SOURCES.md`), with reading order
-in `bibliography/README.md`. **Local-only sources** (SOURCES.md, "Local
-copies") are in `~/sources-local/`, outside any checkout: read them from
-there, and never copy them into a worktree or commit them. When formalizing a paper lemma, read the actual
+in `bibliography/README.md`. **Copyrighted sources** (publishers' PDFs, books,
+anything not under an open licence) live in `~/sources-local/`, outside the
+repository and any checkout. They are never committed: read them from there,
+and never copy them into a worktree, `sources/` or a commit. Each one is
+recorded in `sources/SOURCES.md` as a bibliographic entry only (authors,
+title, venue and year, DOI or link, local path, what it is used for), taken
+from the file's own first page, not its filename. When formalizing a paper lemma, read the actual
 PDF, cite page and proposition numbers, and add a row to `notes/lemma-map.md`
 (paper reference → Lean name → status). Bronstein's *Symbolic Integration I*
 (2nd ed.) is `~/sources-local/bronstein-symbolic-integration-i.pdf`; its text

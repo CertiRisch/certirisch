@@ -1,0 +1,18 @@
+C1 -> CohF.const, CohF.add, CohF.mul, CohF.neg, CohF.inv, coherent_of_gens, rootArg_coherent, branch_eventually, coh_X, not_coh_jump, not_coh_iso
+C2 -> CohF.const, CohF.inv, coherent_of_gens, branch_eventually, coh_X, not_coh_jump, not_coh_iso
+C3 -> branch_eventually, not_coh_jump, not_coh_iso
+G1 -> coherent_of_gens, run_coherent
+R1 -> run_gens, run_coherent
+R2 -> run_coherent, run_branches_codiscrete, run_branches_exist
+Z1 -> branch_codiscrete, run_branches_codiscrete
+Z2 -> run_branches_codiscrete, path_inv_x_a6, excluded_meets_I
+N1 -> run_branches_exist, integral_germ_real_nonvacuous
+N2 -> integral_germ_real_nonvacuous, path_inv_x_a6
+N3 -> integral_germ_real_nonvacuous, path_inv_x_a6
+E1 -> conditions_eventually, integral_germ_real_nonvacuous
+B1 -> antiGerm_sub_mem_periods, branch_change_nonzero, one_not_mem_periods
+B2 -> antiGerm_sub_mem_periods, branch_change_nonzero, one_not_mem_periods
+B3 -> antiGerm_sub_mem_periods, branch_change_nonzero, one_not_mem_periods
+B4 -> antiGerm_sub_mem_periods
+K1 -> integrateC_hasDerivAt_all
+done

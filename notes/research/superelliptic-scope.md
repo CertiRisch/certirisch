@@ -72,20 +72,20 @@ timeboxes.
   (`72e19cc`).
 - **2b-note §9** and its triage `notes/research/v2-stage2b/sup_triage.py`, with the triage's saved
   output `~/scratch/sup/sup.json` (2026-11-10, 5,309 rows; the same script, `diff` empty).
-- **Bronstein, *Symbolic Integration Tutorial*** (`sources/bronstein1998-tutorial.pdf`), §2.2
+- **Bronstein, *Symbolic Integration Tutorial*** (`~/sources-local/bronstein1998-tutorial.pdf`), §2.2
   "Simple radical extensions", pp.14–15 (printed): for `E = K(x)[y]/(yⁿ − a)` the integral basis
   (11) is `wᵢ = z^{i−1} / Π_j H_j^{⌊(i−1)j/n⌋}`, where `H = H₁H₂²⋯` is the squarefree
   factorization of the normalized radicand. "The Hermite reduction with respect to the above basis
   is always guaranteed to succeed", and the Hermite system (8) "becomes diagonal". p.17: "for
   simple radical extensions, the integral basis (11) is already normal at infinity". Read from
   the text layer, with formulas checked against the page layout.
-- **Marchisotto & Zakeri, *An Invitation to Integration in Finite Terms*** (`sources/marchisotto.pdf`;
+- **Marchisotto & Zakeri, *An Invitation to Integration in Finite Terms*** (`~/sources-local/marchisotto.pdf`;
   College Math. J. 25(4), 1994), p.304 (printed; PDF page 12): **Chebyshev's theorem** (1853):
   `∫ x^p (a + b·x^r)^q dx` (rational `p, q, r`; `a, b, r ≠ 0`) is elementary iff at least one of
   `(p+1)/r`, `q`, `(p+1)/r + q` is an integer. The same page records that Chebyshev (1853) solved the
   logarithmic part of `∫ f/g · h^{−1/n} dx`, the single-radical class of this note. Text layer
   read; the theorem's statement checked against the page.
-- **Trager's thesis** (`sources/trager1984-thesis.pdf`), pp.49, 54–55: cited as ADR 0011 cites it
+- **Trager's thesis** (`~/sources-local/trager1984-thesis.pdf`), pp.49, 54–55: cited as ADR 0011 cites it
   (residues of exact differentials vanish; the residue-free specialization of Ch. 5 §1). Re-read
   only to confirm that the argument is for an arbitrary curve: it does not use `y² = P`.
 - **Mathlib** (pinned): `IsAlgClosed.exists_pow_nat_eq` (`FieldTheory/IsAlgClosed/Basic.lean:82`),

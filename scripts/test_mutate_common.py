@@ -12,6 +12,16 @@ passes the scope in RISCH_MUTATE_SELFTEST_SCOPE, which ci.yml's step reads (unse
 the case IDs are checked at the end: `full` must have run every SLOW_CASES ID, `fast` none of them
 (a failure otherwise), so a renamed or moved slow case cannot silently drop out of either scope.
 
+Rule 13, the memory cap (lead, 2026-11-21; m1-m7, both scopes: each capped compile is killed
+within seconds): m1 a mutant that allocates without bound (`#guard` over a 400-million-cell list)
+is `MEMORY` at `--memory-max 3072`, exit 1 unlisted, exit 0 listed under `memory` (strict), and
+leaves no process; m2 control: it also hits a cap twice as large (unbounded growth, not just over
+the first cap); m3 a BASE over the cap (64 MB) stops the run, exit 2; m4 malformed `--memory-max`
+(0, -5, abc, 1.5, missing): exit 2 before any compile; m5 rule 9: a memory listing on a caught
+mutant and on a survivor is stale (strict: exit 1), a key naming no mutant is an orphan, and an
+empty reason or a key also listed as inconclusive is a spec error; m6 positive control: an ordinary
+spec under the default 16384 MB cap; m7 the proofs-on mode's `MEMORY`, exit 1.
+
 A toy draft `def f (n : Nat) : Bool := n % 2 == 0` with a proved helper whose proof depends on
 `f`'s exact form, and tests with `#guard`s. The checks:
 - a mutant caught by a guard is reported `caught`;
@@ -342,6 +352,82 @@ def timeout_cases(chk):
                    "prop_inconclusive": {"P5hang": "slow"}}, slow, SLOW_LIM + S)
     chk("t9: proofs on, slow BASE, listed: accepted (strict)", (
         "(listed: slow)" in out and "WARNING" not in out, rc), (True, 0))
+
+
+# rule 13, the memory cap: `f 2` evaluates a list of 400 million cells (several GB); the toy BASE's
+# session (lake and lean, RSS summed as proclimit does) peaked at 1119 MB (measured 2026-11-21), so
+# the cap is 3072 MB and the control's 6144 MB
+MEM_MUT = [{"name": "Q10mem f allocates without bound", "old": "n % 2 == 0",
+            "new": "(List.replicate (400000000 + n) 0).length == 0"}]
+CAP = ["--memory-max", "3072"]
+
+
+def memory_cases(chk):
+    """Rule 13 (lead, 2026-11-21); fast (each capped compile is killed within seconds), so both
+    scopes run them. Failures are counted by `chk`."""
+    S = ["--strict-listings"]
+    base = {"draft": "D.lean", "tests": ["T.lean"], "helpers": ["f_helper"]}
+    files = {"D.lean": DRAFT, "T.lean": TESTS}
+    # 1 a mutant that allocates without bound: MEMORY, unlisted exit 1, listed exit 0; nothing left
+    rc, out = run({**base, "mutants": MEM_MUT}, files, CAP)
+    chk("m1: an unbounded mutant hits the cap: MEMORY, unlisted, exit 1", (
+        "memory cap (rule 13): 3072 MB per compile" in out
+        and "Q10mem f allocates without bound: -> MEMORY (hit the 3072 MB cap" in out
+        and "1 unlisted memory ['Q10mem']" in out and "summary: 0 caught" in out, rc), (True, 1))
+    chk("m1: the capped compile left no process behind", procs_naming("Q10mem.lean"), [])
+    rc, out = run({**base, "mutants": MEM_MUT, "memory": {"Q10mem": "allocates by design"}},
+                  files, CAP + S)
+    chk("m1: the same, listed under memory: accepted (strict)", (
+        "-> memory (hit the 3072 MB cap" in out and "(listed: allocates by design)" in out
+        and "1 listed memory ['Q10mem']" in out and "WARNING" not in out, rc), (True, 0))
+    # 2 control: its growth is unbounded, not just over 3072 MB: it also hits twice that cap
+    rc, out = run({**base, "mutants": MEM_MUT}, files, ["--memory-max", "6144"])
+    chk("m2 control: the mutant also hits a cap twice as large", (
+        "-> MEMORY (hit the 6144 MB cap" in out, rc), (True, 1))
+    # 3 BASE over the cap: exit 2 before any mutant
+    rc, out = run({**base, "mutants": MEM_MUT}, files, ["--memory-max", "64"])
+    chk("m3: a BASE over the cap stops the run", (
+        "hit the 64 MB memory cap" in out and "stop (exit 2)" in out and "Q10mem" not in out,
+        rc), (True, 2))
+    # 4 malformed --memory-max: exit 2 before any compile
+    for v in ("0", "-5", "abc", "1.5"):
+        rc, out = run({**base, "mutants": MEM_MUT}, files, ["--memory-max", v])
+        chk(f"m4: --memory-max {v} is a harness error", (
+            "needs a positive integer" in out and "BASE" not in out, rc), (True, 2))
+    rc, out = run({**base, "mutants": MEM_MUT}, files, ["--memory-max"])
+    chk("m4: --memory-max without a value is a harness error", (
+        "needs a positive integer" in out, rc), (True, 2))
+    # 5 rule 9: a stale memory listing (the mutant is caught by a guard), an orphan; spec errors
+    mA = [{"name": "A parity flipped", "old": "n % 2 == 0", "new": "n % 2 == 1"}]
+    for flag, want in (([], 0), (S, 1)):
+        rc, out = run({**base, "mutants": mA, "memory": {"A": "stale"}}, files, CAP + flag)
+        chk(f"m5: a stale memory listing ({'strict' if flag else 'default'})", (
+            "caught (STALE LISTING: listed as memory)" in out, rc), (True, want))
+    mB = [{"name": "B helper-only", "old": "n % 2 == 0", "new": "n % 4 == 2"}]  # survives
+    rc, out = run({**base, "mutants": mB, "memory": {"B": "stale"}}, files, CAP)
+    chk("m5: a memory listing on a survivor is stale", (
+        "SURVIVES (STALE LISTING: listed as memory)" in out and "1 stale listings ['B']" in out,
+        rc), (True, 1))
+    rc, out = run({**base, "mutants": mA, "memory": {"Z": "no such mutant"}}, files, CAP + S)
+    chk("m5: an orphan memory listing (strict)", ("1 orphan listings ['memory:Z']" in out, rc),
+        (True, 1))
+    for name, extra in (("an empty reason", {"memory": {"Q10mem": " "}}),
+                        ("also inconclusive", {"memory": {"Q10mem": "x"},
+                                               "inconclusive": {"Q10mem": "y"}})):
+        rc, out = run({**base, "mutants": MEM_MUT, **extra}, files, CAP)
+        chk(f"m5: spec error: memory listing with {name}",
+            ("spec error" in out and "BASE" not in out, rc), (True, 2))
+    # 6 positive control: an ordinary spec is unchanged under the default cap
+    rc, out = run({**base, "mutants": mA}, files)
+    chk("m6: an ordinary spec under the default cap (16384 MB)", (
+        "memory cap (rule 13): 16384 MB per compile" in out and "-> caught" in out
+        and "0 unlisted memory []" in out, rc), (True, 0))
+    # 7 the proofs-on mode: the same mutant as a Prop-mode mutant
+    rc, out = run({**base, "mutants": [], "prop_mutants": [
+        {**MEM_MUT[0], "name": "P10mem f allocates without bound"}]}, files, CAP)
+    chk("m7: proofs on: an unbounded mutant is MEMORY, exit 1", (
+        "P10mem f allocates without bound: -> MEMORY (hit the 3072 MB cap" in out
+        and "1 unlisted memory ['P10mem']" in out, rc), (True, 1))
 
 
 # rule 12: a library module whose only proof depends on `p`'s exact form, which no guard sees
@@ -861,6 +947,7 @@ def main():
         ("BASE is not clean" in out and "X1" not in out, rc), (True, 2))
     if scope == "full":
         timeout_cases(chk)
+    memory_cases(chk)
     sorry_cases(chk, lspec, lib, slow=scope == "full")
     section_cases(chk)
     # the scope's own check: full ran every slow case, fast none of them
