@@ -29,4 +29,24 @@ sources/richardson-elementary-constant-problem.pdf
 sources/richardson-fitch-the-identity-problem-for-elementary-functions-and-constants.pdf
 sources/bronstein-1990.pdf
 sources/bronstein-2007-parallel.pdf
+# Copyrighted PDFs removed from sources/ on 2026-11-21 (now in ~/sources-local/; lead's approval;
+# notes/pre-release-plan.md)
+sources/risch1969.pdf
+sources/risch1970.pdf
+sources/rosenlicht1972.pdf
+sources/rosenlicht-1976.pdf
+sources/marchisotto.pdf
+sources/trager1984-thesis.pdf
+sources/bronstein1998-tutorial.pdf
+sources/kauers2008.pdf
+sources/raab2013.pdf
+sources/hebisch2021.pdf
+sources/lie2018.pdf
+sources/conrad-elemint.pdf
+sources/churchill2006.pdf
+sources/hku1996-integration-finite-terms.pdf
+sources/xu2021-verified-integrals.pdf
+sources/davenport2016.pdf
+# the SYMSAC '81 abstract once kept untracked here (now ~/sources-local/)
+sources/singer-saunders-caviness-1986.pdf
 __pycache__/
