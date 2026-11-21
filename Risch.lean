@@ -833,6 +833,7 @@ import Risch.Analytic.TrigGerm
 import Risch.Analytic.TrigTransfer
 import Risch.Analytic.Branch
 import Risch.Analytic.Antideriv
+import Risch.Analytic.Glue
 import Risch.Analytic.Algebraic
 import Risch.Analytic.TrigGerm2
 import Risch.Interval.Basic
