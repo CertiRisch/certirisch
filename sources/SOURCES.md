@@ -132,6 +132,74 @@ Flags (⚑): kept local; public copies:
 - **Richardson & Fitch (1994)**: https://doi.org/10.1145/190347.190429 (ACM
   Digital Library).
 
+## Catalogue of `~/sources-local/` (bibliographic entries)
+
+Copyrighted sources live in `~/sources-local/` and are never committed (CLAUDE.md, "Mathematical
+sources"); this table is their record in the repository. One row per file in that directory as of
+2026-11-21 (37 files). Details were taken from each file's first pages (title page, JSTOR or
+publisher cover, copyright page), not from filenames; the van Hoeij file has no text layer and was
+read from its page image. DOIs were matched on Crossref (api.crossref.org, 2026-11-21) against
+those details, or are printed in the file ("printed"). Hashes, page counts and text layers are in
+the "Local copies" table above. Paths are relative to `~/sources-local/`.
+
+**Books**
+
+| Authors | Title | Venue, year | DOI / link | Local path | Relevance |
+|---|---|---|---|---|---|
+| M. Bronstein | *Symbolic Integration I: Transcendental Functions*, 2nd ed. | Springer, Algorithms and Computation in Mathematics 1, 2005 | 10.1007/b138171 | `bronstein-symbolic-integration-i.pdf` | the transcendental algorithm: Phases 1–3, ADRs 0002–0006 |
+| J. H. Davenport | *On the Integration of Algebraic Functions* | Springer, LNCS 102, 1981 | 10.1007/3-540-10290-6 | `davenport-on-the-integration-of-algebraic-functions.pdf` | algebraic case: reduction to torsion on Jacobians (v2 scope, stage 2) |
+| K. O. Geddes, S. R. Czapor, G. Labahn | *Algorithms for Computer Algebra* | Kluwer, 1992 | 10.1007/b102438 | `geddes-czapor-labahn-algorithms-for-computer-algebra.pdf` | rational integration (Hermite, Rothstein–Trager; Phase 1); ADR 0025 |
+| I. Kaplansky | *An Introduction to Differential Algebra* | Hermann, Paris, 1957 | none found | `kaplansky-intro-to-differential-algebra.pdf` | differential-algebra foundations (`Risch/DifferentialAlgebra/`) |
+| E. R. Kolchin | *Differential Algebra and Algebraic Groups* | Academic Press, 1973 | none found | `kolchin-differential-algebra-and-algebraic-groups.pdf` | differential fields and constants (ADR 0005, ADR 0018) |
+| H. Bass, P. J. Cassidy, J. Kovacic (eds.) | *Contributions to Algebra: A Collection of Papers Dedicated to Ellis Kolchin* | Academic Press, 1977 | ISBN 978-0-12-080550-1; the chapter below: 10.1016/B978-0-12-080550-1.50030-5 | `contributions-to-algebra-ded-kolchin-baas-cassidy-1977.pdf` (**empty file, 0 bytes**: not read; "baas" in the name is Bass) | contains M. Rosenlicht & M. F. Singer, "On elementary, generalized elementary, and Liouvillian extension fields", **pp. 329–342** (MR 0466093): pages from Crossref and from Raab & Singer's bibliography (below), not from the file; generalized elementary and Liouvillian extensions |
+| C. Raab, M. F. Singer (eds.) | *Integration in Finite Terms: Fundamental Sources* | Springer, Texts & Monographs in Symbolic Computation, 2022 | 10.1007/978-3-030-98767-1 (printed) | `raab-singer-integration-in-finite-terms-fundamental-sources.pdf` | Liouville's theorem and its history, generalized elementary functions; structure-theorem scoping |
+| J. F. Ritt | *Integration in Finite Terms: Liouville's Theory of Elementary Methods* | Columbia University Press, 1948 | 10.7312/ritt91596 | `ritt-integration-in-finite-terms.pdf` | classical Liouville theory (ADR 0037 review, R1) |
+| M. van der Put, M. F. Singer | *Galois Theory of Linear Differential Equations* (authors' manuscript, July 2002) | published as Grundlehren 328, Springer, 2003 | 10.1007/978-3-642-55750-7 (the book) | `van-der-put-singer-galois-theory-of-linear-differential-equations.pdf` | differential Galois theory, Liouvillian extensions (ADR 0005) |
+| J. H. Silverman | *The Arithmetic of Elliptic Curves*, 2nd ed., GTM 106 | Springer, 2009 | 10.1007/978-0-387-09494-6 (printed) | `silverman-arithmetic-of-elliptic-curves.pdf` | genus-1 torsion by reduction (ADR 0020; algebraic stage 2) |
+| H. Stichtenoth | *Algebraic Function Fields and Codes*, 2nd ed., GTM 254 | Springer, 2009 | 10.1007/978-3-540-76878-4 | `stichtenoth-algebraic-function-fields-and-codes.pdf` | function fields, places, divisors (algebraic stage 2) |
+| J. W. S. Cassels, E. V. Flynn | *Prolegomena to a Middlebrow Arithmetic of Curves of Genus 2*, LMS Lecture Note Series 230 | Cambridge University Press, 1996 | 10.1017/CBO9780511526084 | `prolegomena-to-a-middlebrow-arithmetic-of-curves-of-genus-2.pdf` | genus-2 Jacobians and torsion (stage 2b, ADR 0027) |
+| D. Mumford | *Tata Lectures on Theta I* | Birkhäuser, Modern Birkhäuser Classics, 2007 (reprint of the 1983 ed., Progress in Math. 28) | 10.1007/978-0-8176-4577-9 | `mumford-theta-i.pdf` | theta functions, Jacobians (ADR 0023, ADR 0027 K6) |
+| D. Mumford | *Tata Lectures on Theta II* | Birkhäuser, Modern Birkhäuser Classics, 2007 (reprint of the 1984 ed., Progress in Math. 43) | 10.1007/978-0-8176-4578-6 | `mumford-theta-ii.pdf` | Jacobian theta functions (ADR 0023, ADR 0027 K6) |
+| D. Mumford | *Tata Lectures on Theta III* | Birkhäuser, Modern Birkhäuser Classics, 2007 (reprint of the 1991 ed., Progress in Math. 97) | 10.1007/978-0-8176-4579-3 (Crossref lists it with year 1991) | `mumford-theta-iii.pdf` | algebraic theta functions (ADR 0023, ADR 0027 K6) |
+| B. L. Miller | *On the Integration of Elementary Functions: Computing the Logarithmic Part* (PhD dissertation) | Texas Tech University, 2012 | none found | `MILLER-DISSERTATION.pdf` | the logarithmic part in the algebraic case (stage 2 scoping) |
+
+**Articles**
+
+| Authors | Title | Venue, year | DOI / link | Local path | Relevance |
+|---|---|---|---|---|---|
+| R. H. Risch | Algebraic properties of the elementary functions of analysis | *Amer. J. Math.* 101(4), 743–759, 1979 | 10.2307/2373917 | `Risch-AlgebraicPropertiesElementary-1979.pdf` | Risch's structure theorem (ADR 0006) |
+| M. Rothstein, B. F. Caviness | A structure theorem for exponential and primitive functions | *SIAM J. Comput.* 8(3), 357–367, 1979 | 10.1137/0208028 | `rothstein-caviness-1979.pdf` | structure theorems, tower check (ADR 0006) |
+| M. Bronstein | Integration of elementary functions | *J. Symbolic Comput.* 9, 117–173, 1990 | 10.1016/S0747-7171(08)80027-2 | `bronstein-1990.pdf` | the mixed algebraic/transcendental case; tower construction |
+| M. Bronstein | Structure theorems for parallel integration | *J. Symbolic Comput.* 42, 757–769, 2007 | 10.1016/j.jsc.2007.04.003 (printed) | `bronstein-2007-parallel.pdf` | structure theorems for general derivations; R1 (parametric log-derivatives) |
+| M. Bronstein | The Risch differential equation on an algebraic curve | *ISSAC '91* (ACM), 241–246, 1991 | 10.1145/120694.120731 | `bronstein-risch-differential-equation-on-algebraic-curve.pdf` | the RDE over algebraic extensions (algebraic case) |
+| J. H. Davenport | The Risch differential equation problem | *SIAM J. Comput.* 15(4), 903–918, 1986 | 10.1137/0215063 | `davenport1986.pdf` | the RDE (algebraic case) |
+| F. Hess | Computing Riemann–Roch spaces in algebraic function fields and related topics | *J. Symbolic Comput.* 33, 425–445, 2002 | 10.1006/jsco.2001.0513 (printed) | `hess-computing-riemann-roch-spaces-in-algebraic-function-fields.pdf` | Riemann–Roch spaces, divisors (ADR 0029) |
+| M. van Hoeij | An algorithm for computing an integral basis in an algebraic function field | *J. Symbolic Comput.* 18, 353–363, 1994 | 10.1006/jsco.1994.1051 | `van-hoeij-algorithm-computing-integral-basis-in-algebraic-function-field.pdf` | integral bases (ADR 0025) |
+| D. Masser, U. Zannier | Torsion points, Pell's equation, and integration in elementary terms | *Acta Math.* 225, 227–312, 2020 | 10.4310/ACTA.2020.v225.n2.a2 (printed) | `masser-zannier-torsion-points-pells-equation-integration-in-finite-terms.pdf` | torsion in families and the algebraic case's decidability (v2 scope) |
+| J.-P. Serre, J. Tate | Good reduction of abelian varieties | *Ann. of Math.* 88(3), 492–517, 1968 | 10.2307/1970722 | `Serre-GoodReductionAbelian-1968.pdf` | reduction mod p for torsion bounds (stages 2 and 2b) |
+| D. Grant | Formal groups in genus two | *J. reine angew. Math.* 411, 96–121, 1990 | 10.1515/crll.1990.411.96 | `grant-formal-groups-genus-two.pdf` | genus-2 group law and formal group (ADRs 0025, 0027) |
+| R. F. Coleman | Torsion points on curves and p-adic Abelian integrals | *Ann. of Math.* 121(1), 111–168, 1985 | 10.2307/1971194 | `coleman-torsion-points-on-curves-and-padic-abelian-integrals.pdf` | torsion points on curves (ADR 0023 review, ADR 0027) |
+| R. F. Coleman | Effective Chabauty | *Duke Math. J.* 52(3), 765–770, 1985 | 10.1215/S0012-7094-85-05240-8 | `coleman-effective-chabauty.pdf` | points in residue classes (ADR 0027) |
+| D. Richardson | The elementary constant problem | *ISSAC '92* (ACM), 108–116, 1992 | 10.1145/143242.143284 | `richardson-elementary-constant-problem.pdf` | the constant problem, zero recognition (ADR 0026) |
+| D. Richardson, J. Fitch | The identity problem for elementary functions and constants | *ISSAC '94* (ACM), 285–290, 1994 | 10.1145/190347.190429 | `richardson-fitch-the-identity-problem-for-elementary-functions-and-constants.pdf` | the identity problem for constants (ADR 0026) |
+| J. Ax | On Schanuel's conjectures | *Ann. of Math.* 93(2), 252–268, 1971 | 10.2307/1970774 | `ax1971.pdf` | Ax–Schanuel; special-function layer (`notes/research/v2-scope.md` §8) |
+| J. Ax | Some topics in differential algebraic geometry I: Analytic subgroups of algebraic groups | *Amer. J. Math.* 94(4), 1195–1204, 1972 | 10.2307/2373569 | `ax-i-1972.pdf` | Ax–Schanuel for algebraic groups; special-function layer |
+| J. Ax | Some topics in differential algebraic geometry II: On the zeros of theta functions | *Amer. J. Math.* 94(4), 1205–1213, 1972 | 10.2307/2373570 | `ax-ii-1972.pdf` | zeros of theta functions; special-function layer |
+| G. W. Cherry | Integration in finite terms with special functions: the error function | *J. Symbolic Comput.* 1, 283–302, 1985 | 10.1016/S0747-7171(85)80037-7 | `cherry1985.pdf` | erf decision procedure, special-function layer |
+| G. W. Cherry | Integration in finite terms with special functions: the logarithmic integral | *SIAM J. Comput.* 15(1), 1–21, 1986 | 10.1137/0215001 | `cherry1986.pdf` | li decision procedure, special-function layer |
+| M. F. Singer, B. D. Saunders, B. F. Caviness | An extension of Liouville's theorem on integration in finite terms | *SIAM J. Comput.* 14(4), 966–990, 1985 | 10.1137/0214069 | `singer-saunders-caviness-1985.pdf` | Liouville's theorem for EL-elementary extensions; special-function layer |
+
+**`sources/singer-saunders-caviness-1986.pdf` is a different publication** from
+`singer-saunders-caviness-1985.pdf`. It is an untracked file in the shared checkout
+(`/home/claude/risch/sources/`, 126,922 bytes, SHA-256 `c64e3e60…a2e4b0`, dated 2026-11-21), never
+committed. It holds the 2-page extended abstract of the same work: Singer, Saunders & Caviness, "An
+extension of Liouville's theorem on integration in finite terms", *Proceedings of the 1981 ACM
+Symposium on Symbolic and Algebraic Computation* (SYMSAC '81), pp. 23–24, ©1981 ACM
+(ISBN 0-89791-047-8; doi 10.1145/800206.806366); its footer prints the year and pages. The SIAM paper
+(25 pages, received 1982) cites it as "Proc. 1981 ACM Symposium on Symbolic and Algebraic
+Computation". Its filename's "1986" is wrong: 1981 is printed on it. It is ACM-copyrighted, so it
+belongs in `~/sources-local/`, not `sources/`.
+
 ## Notes on individual files
 
 - **`risch1969.pdf`** is the full Transactions paper (pp. 167–189), scanned
