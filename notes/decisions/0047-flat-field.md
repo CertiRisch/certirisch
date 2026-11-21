@@ -1,8 +1,7 @@
 # ADR 0047: the flat multivariate field `FQ k` for `ℚ(c₀, …, c_k)`
 
 **Status:** **signed off by the lead (2026-11-21), as draft v2; built on branch `adr47-build`
-(every statement proved), stopped for the lead's trust-base sign-off before the gate** (§ "Build
-log"). Draft v1 (`852c6c75`) was
+(every statement proved); trust base signed off (lead, 2026-11-21)** (§ "Build log"). Draft v1 (`852c6c75`) was
 reviewed (`notes/reviews/2026-11-21-adr47.md`: no High, one Medium, four Low); v2 folds in the
 findings (§ "Review resolutions"). The build is next. The history: v0 (design), v0.1 (benchmarks;
 decision 4), v0.2 (decision 4 (a) measured, failed), (b) decided, total definitions measured, draft v1
@@ -678,7 +677,11 @@ At the build: `Test/Adr47Statements.lean` with its negative control, in `fullsui
 
 ## Build log (2026-11-21; branch `adr47-build`)
 
-**State: built, not merged; stopped for the lead's trust-base sign-off before the gate.**
+**State: built; the trust base signed off by the lead (2026-11-21); merging through the gate.**
+
+**Signed off by the lead (2026-11-21):** `Test/Adr47Statements.lean` (54 statements, the definition
+pins), `scripts/test_adr47_statements.py`, the `fullsuite.sh` and `ci.yml` lines, lemma-map row
+RISCH-0047-1.
 
 | commit | content |
 |---|---|
