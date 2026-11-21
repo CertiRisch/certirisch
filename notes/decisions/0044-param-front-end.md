@@ -450,6 +450,94 @@ obligations are `dyn_sound`.
 At build: `Test/Adr44Statements.lean` (P-S0 to P-S7 verbatim) with its negative control. It joins
 `fullsuite.sh` and `ci.yml`'s statement step in the same merge.
 
+## Build log (2026-11-20; branch `adr44-param-front`)
+
+**State: built, not merged; stopped for the lead's trust-base sign-off before the gate.**
+
+| commit | content |
+|---|---|
+| `ee6d52bc` | P-C0 (signed off as an ADR 0018 amendment) |
+| `8b460774` | `Risch/ParamFront/Run.lean` (P-D1–P-D8, 143 lines) and `Sound.lean` (P-S0–P-S9, 400 lines); **P-S7 proved** (ADR 0008's `e2eModel` over `K`, for every `C` and `κ`: `exists_realizationK`, `ofFamilies_map`, an `ExprK` port of `Expr.defined_eval_map`, the walk invariant `GenInvS`, `adjoin_range_comp_gensK`). Every statement uses only `propext`, `Classical.choice`, `Quot.sound` |
+| `ca1b12a0`, `4bbd081a` | `Test/Adr44.lean` (honest answers, refusals, degenerate inputs, conservativity), `Test/Adr44Forge.lean` (F1–F5, G1–G9), `Test/Adr44TwoLog.lean` (L-5); narrow imports (the harness's rule 10) |
+| `d5d03f71`, `2742d6c9` | **trust base:** `Test/Adr44Statements.lean` (P-S0–P-S9 verbatim, `type_of%` `rfl`, `#same_binders`; P-D1–P-D7 by body copies), its negative control `scripts/test_adr44_statements.py` (2 positive, 21 negative controls: passed); the lemma map's RISCH-0044-1 |
+| `45bcd66b` | **trust base (proposal):** the statement check in `fullsuite.sh` and `ci.yml`'s trust-base step (checklist item 14) |
+| `1b323d77` | `speccorpus` modes `param`/`paramprof`; `scripts/run_paramcorpus.py` (selects the 490 entries: the same ids and trees as the reach measurement; selftest 0 failures); `corpus/param_entries.json` |
+| `ea4d911f` | merge of `origin/main` (`main`'s harness `66ba4048`; the trust-base lists keep `main`'s ADR 11A and 43 controls) |
+
+**Lines** (raw, as §15.2 of ADR 0039 counts them): library 543, tests 245, statement check 334,
+`SpecCorpus` +98, P-C0 8, `Risch.lean` 2: **1,230**, inside the estimate (1,070–1,750).
+
+**Tests** (`lake env lean`, a loaded machine): `Adr44` 114 s, `Adr44Forge` 76 s, `Adr44TwoLog` 89 s,
+`Adr44Statements` 3 s, all exit 0.
+
+**Solo times** (under the lock, load 1.25, 2026-11-20; the lead: a file above ~75 s alone gets a
+parallel-phase budget of about 4× solo, in this merge): `Adr44` 101.5 s (4.1 GB), `Adr44Forge`
+61.8 s, `Adr44TwoLog` 62.6 s, `Adr44Statements` 2.6 s. So `Test/Adr44.lean` has a BUDGET of 400 s
+in `scripts/run_tests.py`; the others keep the 300 s default. **Signed off by the lead (2026-11-20):**
+`Test/Adr44Statements.lean`, `scripts/test_adr44_statements.py`, RISCH-0044-1, the `fullsuite.sh`
+and `ci.yml` lines.
+
+**L-5 (two-log towers over `ℚ(c)`, compiled, `paramprof`, proclimit 1,500 s):**
+
+| integrand | answer | time |
+|---|---|---|
+| `log x / (x · log(x + c))` | `notElementary`, `n = 2` | 9 s (guarded: `Test/Adr44TwoLog.lean`, 65–89 s interpreted) |
+| `log x + log(x + c)` | `integral`, `n = 2` | 365 s (too slow for a test file) |
+| `log x · log(x + c)` | timeout | over 1,500 s (producer and checker under 1 s each; `rischK₀` the rest) |
+
+So two-log towers over `ℚ(c)` are answered through this front end, but cost grows quickly with the
+tower as well as with the parameters (the flat field's ADR, next).
+
+**L-6 (mutation with `main`'s harness, `notes/decisions/0044-mutants.json` over the library files, `--strict-listings`, exit 0):**
+
+```
+proofs sorried (rule 12): 14; kept: ['ExprK.defined_eval_mapS (equations)', 'LvlK.gens_zeroS (equations)', 'logTowerB_iff (equations)']
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (295.3 s)
+M1 regularS accepts every tower: 4 #guard failures, 0 other errors -> caught
+M2 repOfS without the length check: 0 #guard failures, 0 other errors -> survives (equivalent: every visit reads its children's values (visitOne's `ch`), and the last position is `e` itself, whose value repOfS reads; every subterm of `e` is a descendant of `e`, so a walk that reaches the last position has visited every subterm: the length check never fires after a successful walk and read)
+M3 repOfS returns position 0's value, not e's: 5 #guard failures, 0 other errors -> caught
+M4 logTowerB accepts exp steps: 1 #guard failures, 1 other errors -> caught
+M5 dyn's stage replaced by `no` everywhere: 6 #guard failures, 0 other errors -> caught
+M6 the producer makes every log a generator: 2 #guard failures, 0 other errors -> caught
+summary: 5 caught, 1 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive []
+BASE (proofs on): 0 #guard failures, 0 other errors (292.1 s)
+P1 integral read as its negation: 0 #guard failures, 1 other errors -> caught (proofs on)
+P2 notElementary read without the negation: 0 #guard failures, 1 other errors -> caught (proofs on)
+P3 a refusal read as a claim (False): 0 #guard failures, 3 other errors -> caught (proofs on)
+proofs-on summary: 3 caught, 0 listed survivors, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive []
+
+real	50m27.036s
+user	52m42.904s
+sys	3m15.070s
+exit 0
+```
+
+**CI self-tests after the `ci.yml` change** (CLAUDE.md rule 12):
+- `test_docs_only.sh`, `test_preflight.sh` and `test_gate_merge.sh`: all cases ok. The first runs
+  of the last two failed because the lemma map then lacked RISCH-0044-1; fixed in `2742d6c9`.
+- `test_ci_local.sh`: the first run failed one case, `busy-detected` (mean other cores 26.6 → 31.9
+  on an already busy machine; it compares load before and after its own stress). The re-run after
+  this session's runs ended: all cases ok (358 s).
+- `preflight.sh`: passed.
+
+**The corpus record** (`scripts/run_paramcorpus.py --run --par 6 --secs 120`, no lock): printed "74 of 484 answered (32 integral, 42 notElementary); 410 timeouts;
+problems 0", exit 0. The same as the reach measurement with the draft (§ Reach): every answered
+entry agrees with Rubi's kind, and every entry with three or more parameters times out at 120 s.
+Records: `corpus/param_results.json`, `corpus/PARAM_RESULTS.md`:
+
+| parameters | entries | `integral` | `notElementary` | timeout | answers agreeing with Rubi's kind |
+|---|---|---|---|---|---|
+| 1 | 56 | 25 | 31 | 0 | 56 of 56 |
+| 2 | 19 | 7 | 11 | 1 | 18 of 18 |
+| 3 | 47 | 0 | 0 | 47 | 0 of 0 |
+| 4 | 40 | 0 | 0 | 40 | 0 of 0 |
+| 5 | 14 | 0 | 0 | 14 | 0 of 0 |
+| 6 | 9 | 0 | 0 | 9 | 0 of 0 |
+| 7 | 9 | 0 | 0 | 9 | 0 of 0 |
+| 8 | 141 | 0 | 0 | 141 | 0 of 0 |
+| 9 | 149 | 0 | 0 | 149 | 0 of 0 |
+
+
 ## Commands run (2026-11-20)
 
 All in `~/scratch/wt-adr44` (branch `adr44-param-front`: `main` at `37951e03` plus P-C0, `ee6d52bc`).

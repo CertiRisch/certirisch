@@ -234,12 +234,47 @@ def SupRealization.srcVal {inp : SupInput} (R : SupRealization inp C L) : L :=
 def SupRealization.antideriv {inp : SupInput} (R : SupRealization inp C L) (c : SupCert) : L :=
   ((ks inp).map fun k => (R.ev (c.comp k).h + R.ev (c.comp k).lin.solVal) * R.y ^ k).sum
 
+/-- **D-S1** (ADR 0019 amendment F). The complete certificate of a Super `integral` answer: the
+rational component's antiderivative certificate (`baseInt (a[0])`, v1's `risch` on `ℚ(x)`) and,
+per component `k`, the antiderivative coefficient `h_k + b_k`; the antiderivative is
+`∫a₀ + Σ_k (h_k + b_k)·y^k`. -/
+structure SupFull (inp : SupInput) where
+  base : TowerIntegralCert Tower.base (inp.a.getD 0 0)
+  coeffs : List (ℕ × Lvl 0)
+
+/-- **D-S1** (amendment F). The value in a realization of a complete certificate's
+antiderivative, differentiated: `(∫a₀)′ + (Σ_k c_k·y^k)′`. -/
+noncomputable def SupFull.val {inp : SupInput} (R : SupRealization inp C L) (f : SupFull inp) : L :=
+  certVal C R.ev f.base + ((f.coeffs.map fun kc => R.ev kc.2 * R.y ^ kc.1).sum)′
+
+/-- **D-S1** (amendment F). The complete certificate built from an `integral` answer's witness. -/
+def SupFull.ofCert (inp : SupInput) (c : SupCert) : SupFull inp :=
+  ⟨Risch.Hyp.EvenPart.baseInt (inp.a.getD 0 0),
+    (ks inp).map fun k => (k, (c.comp k).h + (c.comp k).lin.solVal)⟩
+
+/-- **D-S1** (amendment F). A Super answer's complete certificate (`integral` only). -/
+def SupResult.fullCert {inp : SupInput} : SupResult inp → Option (SupFull inp)
+  | .integral c _ => some (SupFull.ofCert inp c)
+  | _ => none
+
 /-- **E7′.** What an answer means, about the **source** integrand evaluated in `x` and `y`
-(ADR 0011's E7 as amended by F3; the no-generator conjunct as ADR 0013's F5-gen):
-`integral`: no generator, and the source is the rational component plus the certificate's
-antiderivative differentiated (`HasElementaryIntegral` is the corollary H8″); `notElementary`: no
-generator, and no elementary integral with any constants. Refusals claim nothing. -/
+(ADR 0011's E7 as amended by F3; the no-generator conjunct as ADR 0013's F5-gen; **amended by ADR
+0019 amendment F, D-S2: the rational component `a₀` is integrated by `baseInt`, no longer left as
+an integrand; signature change: `[CharZero C]`, required by `certVal`**):
+`integral`: no generator, and the source is the derivative of the complete certificate's
+antiderivative `∫a₀ + Σ_k (h_k + b_k)·y^k` (`HasElementaryIntegral` is the corollary H8″);
+`notElementary`: no generator, and no elementary integral with any constants. Refusals claim
+nothing. -/
 def SupResult.Holds {inp : SupInput} (R : SupRealization inp C L) : SupResult inp → Prop
+  | .integral c .. =>
+      inp.src.hasGen = false ∧ R.srcVal = SupFull.val R (SupFull.ofCert inp c)
+  | .notElementary .. =>
+      inp.src.hasGen = false ∧ ¬ HasElementaryIntegralAnyConstants L R.srcVal
+  | .refused _ => True
+
+/-- E7′'s body as signed off before amendment F (ADR 0019): the rational component `a₀` left as an
+integrand. Kept for the equivalence S-S3 (`SupResult.holds_iff_holdsPre`) and the proofs. -/
+def SupResult.HoldsPre {inp : SupInput} (R : SupRealization inp C L) : SupResult inp → Prop
   | .integral c .. =>
       inp.src.hasGen = false ∧ R.srcVal = R.ev (inp.a.getD 0 0) + (R.antideriv c)′
   | .notElementary .. =>

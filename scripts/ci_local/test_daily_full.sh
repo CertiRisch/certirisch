@@ -66,17 +66,19 @@ rec() { git -C "$T/origin.git" show "main:notes/ci-runs/$before.md"; }
 
 case_ pass 0 'pushed_record && rec | grep -q "^- scopes: always always always always lock=1$" &&
   git -C "$T/origin.git" log -1 --format=%s main | grep -q "^CI record: daily full run on .*: passed (every scope always" &&
-  grep -q " passed: " "$T/ci/daily.last"'
-case_ never-quiet 3 '[ "$(tip)" = "$before" ] && grep -q "skipped: never quiet" "$T/ci/daily.last"' \
+  grep -qE "^[0-9T:+-]+ PASS [0-9a-f]{12} record notes/ci-runs/$before\.md \(pushed; copy " "$T/ci/daily.last" &&
+  [ "$(wc -l <"$T/ci/daily.last")" -eq 1 ]'
+case_ never-quiet 3 '[ "$(tip)" = "$before" ] && grep -qE "^[0-9T:+-]+ NOT-RUN never quiet" "$T/ci/daily.last"' \
   DAILY_LOAD_MAX=0.05
 echo "9.00 9.00 9.00 1/100 1" >"$T/load"
 ( sleep 2; echo "0.10 0.50 0.50 1/100 1" >"$T/load" ) &
 s0=$(date +%s)
 case_ busy-then-quiet 0 'pushed_record && [ $(( $(date +%s) - s0 )) -ge 2 ]' DAILY_WAIT_MAX=60
 wait
-case_ failed-run 1 'pushed_record && rec | grep -q ": FAILED$" && grep -q "NOT PASSED" "$T/ci/daily.last"' \
+case_ failed-run 1 'pushed_record && rec | grep -q ": FAILED$" &&
+  grep -qE "^[0-9T:+-]+ FAIL [0-9a-f]{12} FAILED; record notes/ci-runs/$before\.md \(pushed" "$T/ci/daily.last"' \
   STUB_RESULT=FAILED
-case_ no-record 1 '[ "$(tip)" = "$before" ]' STUB_NO_RECORD=1
+case_ no-record 1 '[ "$(tip)" = "$before" ] && grep -qE "^[0-9T:+-]+ FAIL not pushed: " "$T/ci/daily.last"' STUB_NO_RECORD=1
 case_ main-moved 1 '[ "$(git -C "$T/origin.git" log -1 --format=%s main)" = moved ] &&
   [ "$(git -C "$T/origin.git" rev-parse main^)" = "$before" ]' STUB_MOVE_MAIN="$T/mover"
 mkdir -p "$T/ci"
@@ -85,6 +87,11 @@ sleep 0.5
 s0=$(date +%s)
 case_ lock-held 0 'pushed_record && [ $(( $(date +%s) - s0 )) -ge 2 ] && grep -q "another run holds" "$T/lock-held.out"'
 wait
+# daily.history keeps one line per run (the 7 cases above), daily.last only the latest
+if [ "$(wc -l <"$T/ci/daily.history")" -eq 7 ] && [ "$(wc -l <"$T/ci/daily.last")" -eq 1 ] \
+   && [ "$(tail -1 "$T/ci/daily.history")" = "$(cat "$T/ci/daily.last")" ]
+then echo "ok   history (7 lines, the last one in daily.last)"
+else echo "FAIL history: $(wc -l <"$T/ci/daily.history") lines"; fails=$((fails + 1)); fi
 if "$T/repo/scripts/ci_local/daily_full.sh" extra >"$T/usage.out" 2>&1; then
   echo "FAIL usage: an argument accepted"; fails=$((fails + 1))
 else

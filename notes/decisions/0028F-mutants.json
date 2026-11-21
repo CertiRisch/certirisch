@@ -1,0 +1,72 @@
+{
+  "draft": [
+    "../../Risch/NLM/Defs.lean",
+    "../../Risch/NLM/Basic.lean",
+    "../../Risch/NLM/EvenPart.lean"
+  ],
+  "tests": [
+    "../../Test/Adr28F.lean",
+    "../../Test/Adr28FStatements.lean"
+  ],
+  "helpers": [],
+  "equivalent": {},
+  "mutants": [
+    {
+      "name": "G1 G0X fullCert drops the base certificate",
+      "old": "  | .integral _ _ v c₀ w => some ⟨v, c₀, w, Risch.Hyp.EvenPart.baseInt w⟩",
+      "new": "  | .integral _ _ v c₀ w => some ⟨v, c₀, w, ⟨0, [], []⟩⟩"
+    },
+    {
+      "name": "G2 G0X fullCert none on integral",
+      "old": "  | .integral _ _ v c₀ w => some ⟨v, c₀, w, Risch.Hyp.EvenPart.baseInt w⟩",
+      "new": "  | .integral _ _ v c₀ w => none"
+    },
+    {
+      "name": "G3 G0X fullCert reads w as 0",
+      "old": "  | .integral _ _ v c₀ w => some ⟨v, c₀, w, Risch.Hyp.EvenPart.baseInt w⟩",
+      "new": "  | .integral _ _ v c₀ w => some ⟨v, c₀, 0, Risch.Hyp.EvenPart.baseInt 0⟩"
+    },
+    {
+      "name": "G4 G0X fullCert drops v",
+      "old": "  | .integral _ _ v c₀ w => some ⟨v, c₀, w, Risch.Hyp.EvenPart.baseInt w⟩",
+      "new": "  | .integral _ _ v c₀ w => some ⟨0, c₀, w, Risch.Hyp.EvenPart.baseInt w⟩"
+    },
+    {
+      "name": "G5 G0X fullCert drops c0",
+      "old": "  | .integral _ _ v c₀ w => some ⟨v, c₀, w, Risch.Hyp.EvenPart.baseInt w⟩",
+      "new": "  | .integral _ _ v c₀ w => some ⟨v, 0, w, Risch.Hyp.EvenPart.baseInt w⟩"
+    },
+    {
+      "name": "G6 G0X fullCert some off integral",
+      "old": "  | .integral _ _ v c₀ w => some ⟨v, c₀, w, Risch.Hyp.EvenPart.baseInt w⟩\n  | _ => none",
+      "new": "  | .integral _ _ v c₀ w => some ⟨v, c₀, w, Risch.Hyp.EvenPart.baseInt w⟩\n  | _ => some ⟨0, 0, 0, Risch.Hyp.EvenPart.baseInt 0⟩"
+    }
+  ],
+  "prop_mutants": [
+    {
+      "name": "Q1 X9 leaves the remainder as an integrand",
+      "old": "        e.eval S X = G0XFull.val C ρ ⟨v, c₀, w, Risch.Hyp.EvenPart.baseInt w⟩",
+      "new": "        e.eval S X = (ρ v)′ + (c₀ : L) * Differential.logDeriv (ρ (Lvl.t 0)) + ρ (Lvl.up w)"
+    },
+    {
+      "name": "Q2 X9 drops the source equation",
+      "old": "        e.eval S X = ρ P.F ∧\n        e.eval S X = G0XFull.val C ρ",
+      "new": "        e.eval S X = G0XFull.val C ρ"
+    },
+    {
+      "name": "Q3 G0XFull.val drops certVal",
+      "old": "  (ρ f.v)′ + (f.c₀ : L) * Differential.logDeriv (ρ (Lvl.t 0)) +\n    Risch.G0.certVal C (ρ.comp Lvl.up) f.base",
+      "new": "  (ρ f.v)′ + (f.c₀ : L) * Differential.logDeriv (ρ (Lvl.t 0))"
+    },
+    {
+      "name": "Q4 G0XFull.val log sign",
+      "old": "  (ρ f.v)′ + (f.c₀ : L) * Differential.logDeriv (ρ (Lvl.t 0)) +\n    Risch.G0.certVal",
+      "new": "  (ρ f.v)′ - (f.c₀ : L) * Differential.logDeriv (ρ (Lvl.t 0)) +\n    Risch.G0.certVal"
+    },
+    {
+      "name": "Q8 X9's HoldsPre drops the remainder",
+      "old": "        e.eval S X = (ρ v)′ + (c₀ : L) * Differential.logDeriv (ρ (Lvl.t 0)) + ρ (Lvl.up w)\n  | .notElementary .. => ¬ HasElementaryIntegralAnyConstants L (e.eval S X)\n  | .refused _ => True\n\nend Meaning",
+      "new": "        e.eval S X = (ρ v)′ + (c₀ : L) * Differential.logDeriv (ρ (Lvl.t 0))\n  | .notElementary .. => ¬ HasElementaryIntegralAnyConstants L (e.eval S X)\n  | .refused _ => True\n\nend Meaning"
+    }
+  ]
+}

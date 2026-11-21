@@ -1,4 +1,7 @@
-import Risch
+import Risch.Build.Parse
+import Risch.G0F.Exists
+import Risch.G0F.Print
+import Risch.G0F.Route
 
 /-!
 # ADR 0031 amendment R's signed-off statements, machine-checked against the repository

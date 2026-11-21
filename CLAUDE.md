@@ -307,11 +307,17 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       changed. `scripts/ci_local/daily_full.sh` runs the same full set on
       `main` once a day when the machine is quiet, and pushes its record
       like a gate's; a daily record that is not `passed` is reported
-      like a failed gate.
+      like a failed gate. It runs from the user crontab at 03:30
+      (`notes/ci-local.md` §3 has the line and its removal command) and
+      writes one line (date, PASS / FAIL / NOT-RUN, the record path) to
+      `~/scratch/ci-local/daily.last`. **Each morning the main session
+      reads that file and reports to the lead any line that is not PASS,
+      or that is not dated today** (the run did not start).
     - **The routed G0-F corpus run** (lead, 2026-11-16): before any merge
       touching `Risch/Route/` or `Risch/G0F/`, run
       `scripts/run_route5_corpus.py` in full on the branch (no gate lock,
-      `nice -n 19`, its default 1200 s per entry), and record its result
+      `nice -n 19`, its default 2400 s per entry, about 2x the slowest
+      entry's solo time; lead, 2026-11-20), and record its result
       line (`route5: N g0f integral of 71; {...}`) in that merge's message.
       Why: `routecheck` re-checks only the R5 entries that finish within
       600 s; the 7 slower `g0f` answers (929–1,199 s) are checked by this
@@ -385,6 +391,12 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       session's plan goes to the lead first.
     - Never type into another session's terminal (e.g. `tmux send-keys`),
       under any circumstances.
+17. **Never idle on a gate** (lead, 2026-11-20). While your gate runs or
+    waits for the lock, continue with the next task's work that doesn't
+    depend on its outcome (drafting, scoping, read-only measurement, or
+    the next milestone on a branch off the current one). Stop only when
+    the next step needs the merge or a decision from the lead; if the
+    gate fails, return to it first.
 
 ## Definitions need human sign-off
 

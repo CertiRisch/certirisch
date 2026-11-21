@@ -1,4 +1,8 @@
-import Risch
+import Risch.Build.Parse
+import Risch.G0.NeUnknown
+import Risch.M2I.Sound
+import Risch.Route.Run4
+import Risch.Trig.Run3
 
 /-!
 # ADR 0024 N4: Rubi's trig entries with one radical through `routeTrig3` (part 3 of 3)
