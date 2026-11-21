@@ -1,0 +1,1062 @@
+# ADR 0052: the complete algebraic integrator over `ℚ(x)`: the target theorem, the `K`-generic curve stack, and F1 (factorization over `ℚ` with completeness)
+
+**Status:** draft v1 (2026-11-21), for the lead's review brief. Not signed off; no library code
+(T0).
+- **Number:** reserved on `main` (`e7d121e8`, rule 14b).
+- **Branch:** `adr52-alg-complete` (`~/scratch/wt-adr52`).
+- **Basis:**
+  - the scoping report `~/scratch/scope-algcomplete/REPORT.md`, with its four audits;
+  - the spike `~/scratch/spike-nfcheck/REPORT.md`;
+  - the lead's decisions of 2026-11-21 (below).
+- **Lean draft:** Appendix A (`~/scratch/adr52/Draft.lean`, verbatim). It compiles: 0 errors, 10
+  `sorry` (one per statement).
+- **Tests:** Appendix B (`~/scratch/adr52/TestsBody.lean`, verbatim): 31 `#guard`s and 7
+  `example`s, all passing.
+- **Mutation spec:** `notes/decisions/0052-mutants.json` (a copy of `~/scratch/adr52/mutants.json`).
+
+Everything marked *our reading* is this session's interpretation, not a statement of a source.
+
+## The lead's decisions (2026-11-21), verbatim
+
+On the scoping report:
+
+> Decisions: (1) the target theorem works over the curve's actual constant field (no
+> absolute-irreducibility assumption); a milestone may restrict its scope explicitly in its
+> statements, with the general case scheduled; (2) the answer's constants from the splitting field
+> of the residues, as Trager; (3) totality is semantic; untrusted fast paths stay as checked hints;
+> (4) algebraic integrands only (mixed is S3–S7). Order agreed. Start with: (a) a short spike
+> checking that the existing checkers can run over a number field, then an ADR signing off the
+> target theorem and making the curve stack generic over number fields up front; (b) computable
+> factorization over ℚ with completeness. Read the sources first (Trager pp. 43–48, Hess,
+> Pohst–Zassenhaus, a Puiseux reference, all in ~/sources-local/ where available; implement from
+> the papers, never from GPL code). Report after the spike; stop.
+
+On the spike:
+
+> Agreed: the curve stack generic over a computable field K (ℚ and number fields), with
+> irreducibility certificates over K (today's ℚ certificates kept as a fast path), realizations
+> carrying K's embedding, torsion via K ↪ ℚ_p; the constant field explicit. Leave the performance
+> choice to the ADR (integer coordinates with a common denominator is the natural fit, as the flat
+> field did; completeness comes first). Now: draft the target-theorem ADR (with the K-generic stack
+> as its foundation and the spike's split-fibre finding as the reason irreducibility over K is
+> load-bearing), and start computable factorization over ℚ with completeness, which
+> K-factorization (Trager's norm method) will build on. Full checklist; stop for my review brief on
+> the ADR.
+
+## Summary
+
+**The goal:** a run `integrateAlg` on algebraic integrands over `ℚ(x)` that finds every witness in
+Lean and never refuses a valid input. It answers `integral` with an antiderivative or a proved
+`notElementary`.
+
+This ADR signs off three things:
+
+- **A. The target theorem,** as a specification on runs (`CompleteOn S run`). Every later milestone
+  proves `CompleteOn S run` for its own explicit scope `S`, and the last proves it for
+  `S = fun _ => True`.
+  - The specification is fixed now, so the milestones aim at one statement.
+  - It follows the lead's decisions: the constant field explicit (no absolute irreducibility; a
+    realization picks a component), constants in `ℚ[z]/(μ)` from the residues' splitting field,
+    semantic totality, algebraic integrands only.
+- **B. The foundation, the curve stack generic over a computable field `K`** (ℚ and `NF P`).
+  - **Measured by the spike:** the executable checkers port mechanically.
+  - **The one piece that does not port is irreducibility.** Over `K` it is load-bearing for
+    soundness: with it stubbed, the checkers accepted a Picard-curve fibre whose residue polynomial
+    splits over `ℚ(√−3)` (and another over `ℚ(∛2)`).
+  - B signs off what an irreducibility certificate system over `K` must satisfy (`IrrCertSystem`:
+    sound and complete), and that ℚ has one (ADR 0033's `ZCert`).
+  - The refactor itself is milestone K0, and `K`'s certificates (Trager's norm method) are F2.
+    Both come in later ADRs.
+- **C. Milestone F1: computable factorization over `ℚ`, with completeness.** It is the first
+  dependency of everything else: residues, places, irreducibility over `K`.
+  - **The design:** a computable producer of ADR 0033's `ZCert` (Berlekamp mod `p` with Rabin
+    witnesses, multi-factor Hensel lifting, the Mignotte precision), and Zassenhaus recombination.
+    Its output is checked by `checkIrrZ`, already proved sound (ADR 0033 S1).
+  - **What F1 proves is completeness:** the producer's certificate always passes (`zcertOf_complete`,
+    the computable counterpart of `checkIrrZ_complete`), and `factorQ` returns the factorization
+    (`factorQ_spec`).
+  - **It already runs:** 31 guards, including `x⁴ + 1` and `x⁴ − 10x² + 1` (irreducible but
+    split mod every prime), multiplicities, rational coefficients, and negative controls.
+
+**Estimate for F1's build:** ≈ 3,500–8,000 calibrated Lean lines, 4–6 days (§"Stages").
+
+## Context
+
+**The scoping report** (`~/scratch/scope-algcomplete/REPORT.md`, 2026-11-21, read-only):
+- **Today no witness on a curve is found in Lean.** Every run checks witnesses from untrusted
+  Python. The exceptions are JacK's prime search and the residue reading.
+- **Two completeness theorems exist, both narrow:** `rischK_total` (genus 2–3, odd degree, given
+  Python residue witnesses) and `rischG5_total_enum` (superelliptic, a classical decoder).
+- **The full theorem is ≈ 65,000–160,000 calibrated lines.**
+- **The order the lead agreed:**
+  1. the target theorem and number-field genericity (this ADR, and K0);
+  2. computable factorization over ℚ (F1, this ADR);
+  3. milestone 1: complete on G5's scope with rational residues;
+  4. number-field residues and constant fields;
+  5. hyperelliptic curves in every degree;
+  6. general plane curves;
+  7. the front end and the headline theorem.
+
+**The spike** (`~/scratch/spike-nfcheck/REPORT.md`):
+- **The checkers port.** ADR 0025/0029's executable checkers (about 1,100 lines) compile over
+  `NF P` with `PQ := Poly KK`. ADR 0029's 134 guards give the same verdicts over ℚ(i), ℚ(√−3) and
+  ℚ(∛2), on its data base-changed (0 errors).
+- **The irreducibility checks (Rabin, `ZCert`) are ℚ-only and were stubbed.** The stub accepted
+  wrong data: over ℚ(√−3), `z² + z + 1` splits (and over ℚ(∛2), `z³ − 2`), so a Picard fibre
+  listed too few places.
+- **Cost:** about 9–10× slower (interpreted). The worst case is a field inverse, about 1,000×,
+  because `NF.inv` runs an extended gcd each time.
+
+**Sources read for this ADR:**
+- **Trager 1984, thesis, pp. 43–48** (Hermite on algebraic functions; notes in the spike report).
+  Its relevance here: Hermite runs over any constant field given an integral basis over `K[z]`. Its
+  completeness (the system (11) is solvable mod `V`) rests on places and ramification indices
+  (Lemma [2], `v_p u′ = v_p u − r`).
+- **Geddes, Czapor, Labahn, *Algorithms for Computer Algebra*** (`~/sources-local/`; text layer,
+  printed page numbers from its running heads):
+  - Hensel's lemma, Theorem 6.2 (p. 230), and its uniqueness corollary;
+  - the univariate Hensel lifting algorithm, Algorithm 6.1 (p. 233);
+  - the coefficient bound, Theorem 6.4 (p. 242);
+  - Yun's square-free factorization, Algorithm 8.2;
+  - Berlekamp's algorithm, §8.4 (p. 347): Algorithm 8.4 (p. 352), the Q matrix, Algorithm 8.5
+    (p. 353), the null-space basis, Algorithm 8.6 (p. 355);
+  - Trager's factorization over algebraic number fields, Algorithm 8.10 (p. 383), F2's basis.
+
+  F1's statements were checked against these; the algorithms are written from them.
+- **Hess 2002:** local; not needed by F1. It will be read before the Riemann–Roch milestone.
+- **Pohst–Zassenhaus and a Puiseux reference:** not local (requested from the lead, 2026-11-21).
+  F1 does not need them.
+
+## Decisions proposed
+
+1. **The target theorem is a specification on runs** (A-D6 `CompleteOn S run`).
+   - **Its three fields:**
+     - `sound`: every answer holds in every realization over every algebraically closed `Ck` of
+       characteristic 0;
+     - `total`: no valid input in scope is refused;
+     - `refused_of_invalid`: invalid input is refused.
+   - **Milestones restrict `S` in their own statements** (decision (1)). The final ADR proves
+     `CompleteOn (fun _ => True) integrateAlg`. A run with internal untrusted hints must still be
+     sound as a whole, so hints cannot weaken it (decision (3)).
+   - **The input carries no witnesses** (rule 9c): a curve `f = yⁿ + Σ lowᵢ(x) yⁱ` over `ℚ[x]`
+     and an integrand `Σ numᵢ yⁱ / den`. Plane curves enter after `y ↦ y / lc_y(f)`, done by the
+     front end (W8).
+   - **`Valid`:** a curve, `f` irreducible over `ℚ(x)`, `den ≠ 0`. **Not** absolute
+     irreducibility.
+   - **A realization (`AlgReal`) has no degree field.** When `f` splits over `Ck(x)`, `y` is a root
+     of one component. The meaning then holds component by component, and the constant field is
+     whatever the curve's is (decision (1)). `GReal.deg` (ADR 0032 A1) is not imposed.
+   - **`integral` carries `v + Σ cᵢ log uᵢ` over `ℚ[z]/(μ)`,** with `μ` from the residues'
+     splitting field (decision (2)).
+     - The meaning reads it at **some** root `ρ` of `μ` in `Ck`: the embedding is chosen per
+       realization, as in ADR 0027's `∃ σ, EmbAgrees`.
+     - Over a non-absolutely-irreducible curve the right embedding depends on the component, which
+       is why `∃ ρ` and not `∀ ρ`.
+   - **`notElementary`:** no elementary integral, new constants allowed.
+2. **The foundation: the curve stack generic over a computable field `K`** (the lead,
+   2026-11-21).
+   - **The executable checkers become generic** (`[Field K] [BEq K] [LawfulBEq K]`), instantiated
+     at ℚ and `NF P`. The spike measured the mechanical change.
+   - **Irreducibility over `K` is a certificate system** (B-D1 `IrrCertSystem K W`: a checker,
+     sound and complete). `checkPlace`, `checkFibre` and `checkIrr` take one.
+     - ℚ's existing certificates (Rabin, `ZCert`) are ℚ's fast path; B-S1 records that ℚ has a
+       system.
+     - `K`'s system is F2: Trager's norm method (GCL Algorithm 8.10), built on F1.
+   - **Realizations of the `K`-stack carry an embedding `σ : K →+* Ck`,** as HypK's do.
+   - **Torsion goes through `K ↪ ℚ_p` at a degree-1 prime,** as ADR 0020's `sigmaQF` does for
+     `ℚ(√d)`. G5's ℚ_p theory is reused.
+   - **Performance is left to K0** (the lead: completeness first). Integer coordinates with a common
+     denominator (as ADR 0047's flat field) is the natural fit.
+3. **F1: computable factorization over `ℚ` with completeness,** as a `ZCert` producer plus
+   recombination.
+   - **The producer `zcertOf`:**
+     - the scale `D` (the lcm of the denominators);
+     - a good prime `p`: the least prime with `f mod p` squarefree, searched up to
+       `2·|Res(f, f′)| + 3`, which suffices by Bertrand;
+     - Berlekamp's factorization mod `p` (deterministic), with Rabin witnesses from `normXgcd`;
+     - the precision `k` (ADR 0033's `checkLift` bound);
+     - multi-factor linear Hensel lifting (balanced splitting).
+   - **`checkIrrZ`, unchanged and proved sound, checks the output.** So F1's proof obligations are
+     completeness only.
+   - **`factorQ`:**
+     - Yun (existing, proved complete: `Risch/Rational/YunComplete.lean`);
+     - on each squarefree part, Zassenhaus recombination: candidates of degree `≤ deg/2`, smallest
+       first;
+     - unscaling `G(Dz)/D^(deg G)`.
+   - **Deterministic and total.** Every loop is fuelled with a fuel the statements show suffices.
+     The searches are lazy (`findNat`): materializing `List.range` of the bound hung on `x⁸ − 2`.
+4. **Order after this ADR:**
+   - **F1's build** (this ADR's stages).
+   - **F2 (an ADR):** factorization over `NF P`, then `IrrCertSystem (NF P)`.
+   - **K0 (an ADR):** the `K`-generic refactor of ADR 0025/0029's layer on F2, with the spike's
+     134 guards as its regression tests over three fields. Performance is decided there.
+   - **Then milestone 1 of the scoping report:** complete on G5's scope, rational residues, with
+     its own `S`.
+
+## Definitions for sign-off (Lean text: Appendix A)
+
+| # | name | content |
+|---|---|---|
+| A-D1 | `AlgInput`, `AlgInput.Valid` | the curve (ADR 0025's `Curve`) and the integrand `(num, den)`; no witness. Valid: `C.Valid`, `f` irreducible over `ℚ(x)`, `den ≠ 0` |
+| A-D2 | `AElt`, `AlgAntider` | elements `Σ numᵢ yⁱ / den` over `ℚ[z]/(μ)` (coefficients: polynomials in `x` with coefficients in `ℚ[z]`); the antiderivative `(μ, v, [(cᵢ, uᵢ)])` |
+| A-D3 | `AlgRefuse`, `AlgResult` | `invalidCurve`, `reducible`, `zeroDenominator`, `outOfScope`; `integral a`, `notElementary`, `refused why` |
+| A-D4 | `AlgReal` | `x′ = 1`, `f(x, y) = 0`, constants exactly `Ck`, `L = Ck(x, y)`; **no degree field** |
+| A-D5 | `AlgResult.Holds` (with `vx`, `gVal`, `cval`, `kx`, `eval`) | `integral`: `∃ ρ, μ(ρ) = 0 ∧ uᵢ(ρ) ≠ 0 ∧ g = v(ρ)′ + Σ cᵢ(ρ)·uᵢ(ρ)′/uᵢ(ρ)`; `notElementary`: `¬ HasElementaryIntegralAnyConstants L g`; `refused`: `True` |
+| A-D6 | `CompleteOn S run` | `sound` (every realization), `total` (valid and in scope ⇒ not refused), `refused_of_invalid` |
+| B-D1 | `IrrCertSystem K W` | a checker on witnesses for monic polynomials over `K`, sound and complete |
+| F-D1 | `rref`, `nullspace`, `berlekampAt`, `berlekamp` (with `toFp`, `ofFp`, `fmonic`, `fgcd`) | Berlekamp over `𝔽_p`: the null space of `Q − I` (GCL Alg. 8.5–8.6), splitting by `gcd(g, v − s)` until the count is the null space's dimension (GCL Alg. 8.4) |
+| F-D2 | `rabinWit`, `modFacOf` | Rabin witnesses (Bézout pairs of `X^(p^(d/r)) − X mod g` and `g`), the `ModFac` |
+| F-D3 | `henselStep`, `hensel2`, `henselAll` (with the `ℤ[x]` list helpers `ztrim` … `zquotMonic`) | linear Hensel lifting (GCL Thm 6.2, Alg. 6.1), two factors then balanced multi-factor |
+| F-D4 | `findNat`, `precision`, `goodPrime`, `scaleD` | the lazy search; the precision of ADR 0033's bound; the least prime with `f mod p` squarefree; the scale |
+| F-D5 | `zcertAt`, `zcertOf` | the `ZCert` producer |
+| F-D6 | `recombine`, `unscale`, `factorAt`, `factorSqf` | Zassenhaus recombination; the factors of a squarefree `m` |
+| F-D7 | `factorQ`, `expandF` | Yun, then `factorSqf` per part, with multiplicities |
+
+## Statements for sign-off (Appendix A)
+
+| # | name | statement (informal) | stage |
+|---|---|---|---|
+| A-S1 | `exists_algReal` | a valid input has a realization over every algebraically closed `Ck` of characteristic 0 (non-vacuity; one component of `f`) | W8 (scoping report) |
+| A-S2 | `holds_integral_elementary` | a holding `integral` answer gives an elementary integral (any constants) | W8 |
+| A-S3 | `elementary_iff_of_completeOn` | for a run complete on `S`, on valid inputs in `S`: elementary iff the run answers `integral` (in every realization) | W8 |
+| B-S1 | `irrCertSystem_rat` | ℚ has an irreducibility certificate system (`ZCert`; ADR 0033 S1 and G-S1) | F1c |
+| F-S1 | `berlekamp_spec` | for `p` prime and `f` monic squarefree over `𝔽_p`: the product is `f`, the factors are monic irreducible and pairwise distinct | F1a |
+| F-S2 | `rabinWit_complete` | every monic irreducible `g` over `𝔽_p` passes `rabinCheck` with `rabinWit` | F1a |
+| F-S3 | `henselAll_spec` | for pairwise coprime monic factors of `f mod p` with product `f mod p`: the lifts are monic, reduce to the factors, and multiply to `f mod p^k` | F1a |
+| F-S4 | `zcertOf_complete` | every monic irreducible `m ∈ ℚ[z]` gets a passing certificate: `checkIrrZ m (zcertOf m) = true` | F1b |
+| F-S5 | `factorQ_spec` | for `g ≠ 0`: `g = lc(g)·Π qᵉ`, every `q` monic irreducible, the `q` distinct, `e ≥ 1` | F1c |
+| F-S6 | `factorQ_certified` | every factor's `ZCert` passes | F1c |
+
+**Proof sketches** (*our reading*):
+- **A-S1.** As ADR 0032's `exists_gReal`, with an irreducible factor of `f` over `Ck(x)` in place of
+  `f`. There is no degree field to meet.
+- **A-S2.** `L ⊇ Ck(x, y)`; adjoin `log uᵢ(ρ)` for each `i`: an elementary tower whose last
+  element's derivative is `g`.
+- **A-S3.**
+  - (⇐) is A-S2, through `sound`.
+  - (⇒): `total` excludes `refused`, so the run answers `notElementary` or `integral`. Its
+    `notElementary` would contradict the hypothesis through `sound`.
+- **B-S1.** `check := checkIrrZ`; sound by `irreducible_of_checkIrrZ`, complete by
+  `checkIrrZ_complete` (with `Monic` from `leadingCoeff = 1`).
+- **F-S1 (GCL §8.4).**
+  - **The Berlekamp subalgebra.** `{v : vᵖ ≡ v mod f}` is `≅ 𝔽_p^r` by the Chinese remainder
+    theorem (`f` squarefree, `r` irreducible factors), so the null space of `Q − I` has dimension
+    `r`. `rref`/`nullspace` correctness is linear algebra.
+  - **Separation.** For distinct factors `gᵢ ≠ gⱼ`, some basis vector `v` and some `s ∈ 𝔽_p` have
+    `gᵢ | v − s` and `gⱼ ∤ v − s`: the basis spans the subalgebra, so its elements separate the CRT
+    components. So the loop over all `(v, s)` reaches `r` factors.
+  - **The parts:** every split factor is monic (`fgcd` is `normXgcd`'s monic gcd, and `fmonic`), and
+    the product is preserved.
+- **F-S2.** `g` irreducible of degree `d` over `𝔽_p`:
+  - `g | X^(p^d) − X` and `g ∤ X^(p^(d/r)) − X`, by Mathlib's
+    `Irreducible.natDegree_dvd_iff_dvd_X_pow_card_pow_sub_X` (checked);
+  - so `gcd(X^(p^(d/r)) − X mod g, g) = 1`, and `normXgcd_bezout` gives the pair;
+  - `ofFp`/`ofIntList` round trip.
+- **F-S3 (GCL Thm 6.2, Alg. 6.1).** One linear step keeps `g·h ≡ f (mod p^(j+1))`, monic, by the
+  Bézout pair mod `p`, with `deg τ < deg h` because `deg e < n`. Balanced recursion: the products of
+  the halves are coprime mod `p` (pairwise coprimality).
+- **F-S4.**
+  - A good prime exists in the searched range: `|Res(f, f′)| ≠ 0` because `f` is squarefree over ℚ,
+    and Mathlib's `Nat.exists_prime_lt_and_le_two_mul` (checked) gives a prime above it, which does
+    not divide it.
+  - The precision exists by monotonicity.
+  - F-S1–F-S3 give the `ModFac` and the lifts.
+  - The recombination clause of `checkLift` holds for irreducible `m`: a dividing candidate of degree
+    `≤ n/2` would be a proper factor. This is the argument inside `checkIrrZ_complete`'s
+    recombination half, now for the computed lifts. **Reuse:** `Risch/NumField/Complete.lean`.
+- **F-S5.**
+  - Yun's completeness (`YunComplete.lean`) gives the squarefree parts.
+  - On each, Zassenhaus's argument: every irreducible factor over `ℤ` corresponds to a unique subset
+    of the lifts (unique factorization mod `p^k` by Hensel uniqueness; GCL Thm 6.2's corollary),
+    with candidate equal to the factor by the bound (GCL Thm 6.4).
+  - The smallest-first search therefore splits off irreducible factors, and the remainder at the end
+    is irreducible.
+  - The fuel (the number of lifts) bounds the number of splits.
+- **F-S6.** F-S4 on each factor of F-S5.
+
+## Stages, timeboxes, stop triggers (F1)
+
+| stage | content | raw | factor | calibrated | timebox |
+|---|---|---|---|---|---|
+| F1a | F-D1–F-D3 verbatim (`Risch/Fac/`); F-S1 (Berlekamp: CRT subalgebra, separation, `rref`/`nullspace` correctness), F-S2 (Rabin, through Mathlib's finite-field lemma), F-S3 (Hensel) | 1,400–2,900 | 0.85 | 1,200–2,500 | 2 days |
+| F1b | F-D4–F-D5; F-S4 (good prime by Bertrand; precision; reuse of `checkIrrZ_complete`'s recombination half for the computed lifts) | 600–1,500 | 2× (bridge to ADR 0033's proof) | 1,200–3,000 | 1.5 days |
+| F1c | F-D6–F-D7; F-S5 (Yun's completeness; Zassenhaus with Hensel uniqueness and the coefficient bound), F-S6, B-S1; `Test/` (Appendix B), the statement check, the lemma map | 900–2,000 | 0.85; recombination 2× | 1,100–2,500 | 2 days |
+| **F1** | | **2,900–6,400** | | **≈ 3,500–8,000** | **4–6 days** |
+
+A-S1–A-S3 are proved with the headline (W8 of the scoping report). B's refactor is K0, and `K`'s
+certificate system is F2: separate ADRs.
+
+**Merges:** F1a–F1c at the milestone, through `gate_merge.sh`.
+
+**Stop triggers:**
+- **T0:** no library code before sign-off.
+- **T1:** a false statement means stop and report the counterexample (and add it as a test).
+- **T2:** F1 exceeds 2× its calibrated upper bound (16,000 lines), or any stage exceeds 2× its
+  timebox: stop with options.
+- **T3:** F-S4 cannot reuse `checkIrrZ_complete`'s recombination argument and needs its own
+  coefficient-bound theory beyond 2,000 lines: stop.
+- **T4:** no edits to ADR 0033's `checkIrrZ` or `ZCert`, ADR 0025's `rabinCheck`, or
+  `Risch/Rational/`'s Yun (all signed off).
+- **T5:** time and peak memory for each test file, against the 6,144 MB cap.
+
+## Pre-sign-off checklist
+
+### 1. Rule 9c table
+
+| input | stage/checker | witness or problem data | computed by the run |
+|---|---|---|---|
+| `inp : AlgInput` (`C`, `num`, `den`) | A: any run | problem data | — |
+| `S` (scope) | `CompleteOn` | part of the statement, not an input of the run | — |
+| `g : PQ` | `factorQ` | problem data | — |
+| `m : PQ` | `zcertOf` | problem data | — |
+| the `ZCert` (`D`, `pats`, `k`, `lifts`) | `checkIrrZ` | witness | **computed** by `zcertOf` from `m` (no producer) |
+| `p`, `k`, Berlekamp's basis, Bézout pairs, lifts | F1's runs | — | computed (`goodPrime`, `precision`, `nullspace`, `normXgcd`, `henselAll`) |
+
+F1 takes no witness and no producer. Its only checked output, the `ZCert`, is computed. The
+target's runs take only `inp`; any internal hint must pass inside `sound`.
+
+### 2. Degenerate settings (machine-checked: Appendix B)
+
+| setting | outcome | test |
+|---|---|---|
+| `g = 0`; `g` constant | `factorQ` returns `[]` (F-S5 needs `g ≠ 0`; a constant's factorization is empty) | 1 guard |
+| degree 1 | the factor is itself | (inside `checkF` on `(x − 1)(x − 2)(x − 3)`) |
+| repeated factors | multiplicities from Yun: `(x − 1)²(x + 2)` gives `[1, 2]`; `(x² + 1)²` gives `[2]` | 4 guards |
+| non-monic, rational coefficients | `2x² − 1/2 = 2(x − 1/2)(x + 1/2)`; `x³ + 1/4` (scale `D = 4`) | 2 guards |
+| splits mod every prime (recombination needed) | `x⁴ + 1` and `x⁴ − 10x² + 1` irreducible, certified | 4 guards |
+| `p = 2` bad (`x⁴ + 1 ≡ (x + 1)⁴`) | `goodPrime` skips it (mutant M8 shows the squarefree test matters) | (M8) |
+| reducible input to `zcertOf` | `checkIrrZ` rejects: `x² − 1`, `(x² − 2)(x² − 3)`, `x⁴ + 4` (Sophie Germain: two quadratic factors, no rational root) | 3 guards |
+| non-monic input to Berlekamp; `fmonic` | monic factors; `fmonic` direct | 2 guards |
+| Rabin on a reducible polynomial | `rabinCheck` with `rabinWit` fails | 1 guard |
+| the empty scope `S = ∅` | the refuse-everything run is `CompleteOn ∅`: why milestones state `S` and the target is `S = ⊤` | 1 `example` |
+| characteristic `p`, zero derivation | out of scope: `AlgReal` has `x′ = 1`, `CharZero L` | — |
+| a curve not absolutely irreducible | `Valid` holds; a realization picks a component (no degree field); `integral`'s `∃ ρ` | (A-D4, A-D5; tested at W8) |
+
+**Statements more general than their call site (item 2):**
+- **F-S1:** stated for any monic squarefree `f` over `𝔽_p`. The guards include `x⁶ − 1` mod 7
+  (fully split) and a non-monic input (the spec needs monic; the guard shows the output is monic
+  anyway).
+- **F-S3:** stated for any coprime monic factorization, not only Berlekamp's output.
+
+### 3. Honest-input controls
+
+| exit | honest input that is not rejected |
+|---|---|
+| `checkIrrZ` on `zcertOf` | `x⁴ + 1`, `x⁴ − 10x² + 1`, `x³ + 1/4`, and every factor of 12 factorizations (`checkF`) |
+| `rabinCheck` with `rabinWit` | Berlekamp's factors of `x⁴ + 1` mod 5 |
+| `CompleteOn`'s `total` | (no run yet; the refuse-everything run shows `total` is the content) |
+
+### 4. No unstated signatures
+
+Every stage has a stated lemma:
+- F1a: F-S1–F-S3;
+- F1b: F-S4;
+- F1c: F-S5, F-S6, B-S1;
+- the headline (W8): A-S1–A-S3.
+
+No producer.
+
+### 5. Path coverage
+
+`factorQ`'s path on `x⁶ − 1`: Yun (one part), `factorSqf`, `goodPrime`, `berlekamp`,
+`henselAll`, `recombine` (four factors), `unscale`. Each factor's `zcertOf` goes through
+`modFacOf`, `rabinWit`, `precision` and `henselAll`, then `checkIrrZ`. Guarded end to end by
+`checkF`.
+- Repeated factors exercise Yun's later parts: `(x − 1)²(x + 2)`.
+- Non-integral coefficients exercise the scale: `2x² − 1/2`.
+- `x⁴ + 1` exercises a recombination of two lifts into one factor.
+
+### 6. Stand-ins
+
+None.
+
+### 7. Failure-site table
+
+| failure site | wrong outcome it could give | excluded by |
+|---|---|---|
+| Berlekamp returns a reducible or wrong factor | a false certificate claim, a wrong factorization | `berlekamp_spec` |
+| a Rabin witness fails for an irreducible factor | `zcertOf` fails on an irreducible input (incompleteness) | `rabinWit_complete` |
+| the lifts do not lift | the recombination check fails | `henselAll_spec` |
+| no good prime or precision in range | `zcertOf` falls back and fails | `zcertOf_complete` |
+| the producer's certificate fails on an irreducible polynomial | incompleteness downstream (places, `IrrCertSystem`) | `zcertOf_complete` |
+| `factorQ` misses a factor or returns a reducible one | wrong residue fields, places, splitting fields | `factorQ_spec` |
+| a factor comes without a passing certificate | an unchecked irreducibility claim | `factorQ_certified` |
+| ℚ has no complete irreducibility system | the `K`-stack's ℚ instance fails | `irrCertSystem_rat` |
+| no realization exists | vacuous answers (item 10) | `exists_algReal` |
+| an `integral` answer that holds is not an elementary integral | the meaning disagrees with "elementary" | `holds_integral_elementary` |
+| a complete run does not decide elementarity | the specification is not the decision procedure | `elementary_iff_of_completeOn` |
+
+The output of `check_failure_sites.py` is under "Commands run".
+
+### 8. Mutation table (`scripts/mutate_common.py`, `--strict-listings`)
+
+The spec is `notes/decisions/0052-mutants.json`, a copy of `~/scratch/adr52/mutants.json`.
+- **No proved helpers:** every statement is `sorry`.
+- **16 executable mutants on F1** (`#guard`s), and 6 proofs-on mutants on the meaning A-D5,
+  `Valid` and A-D6. The latter are caught by the tests' `rfl` pins and their uses of
+  `CompleteOn`'s fields (harness rule 8).
+- **On the first run M15 survived** (`fmonic` without its inverse): its call sites only see monic
+  input. It is caught now by a direct guard on `fmonic` and on Berlekamp with a non-monic input
+  (rule 9b), not listed as equivalent.
+
+```
+$ nice -n 19 systemd-run --user --scope -q -p MemoryMax=16G -p MemorySwapMax=0 -p OOMPolicy=continue \
+    python3 scripts/mutate_common.py ~/scratch/adr52/mutants.json --root . --strict-listings --timeout 600
+memory cap (rule 13): 16384 MB per compile
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (3.3 s, peak 5258 MB)
+M1 berlekamp: one null-space vector too few: 15 #guard failures, 0 other errors -> caught
+M2 rref: no elimination in the other rows: 8 #guard failures, 0 other errors -> caught
+M3 berlekampAt: Q, not Q - I: 16 #guard failures, 0 other errors -> caught
+M4 rabinWit: d in place of d / r: 13 #guard failures, 0 other errors -> caught
+M5 henselStep: sigma from t: 12 #guard failures, 0 other errors -> caught
+M6 hensel2: one step skipped: 12 #guard failures, 0 other errors -> caught
+M7 precision: c dropped: 7 #guard failures, 0 other errors -> caught
+M8 goodPrime: no squarefree test: 13 #guard failures, 0 other errors -> caught
+M9 scaleD: fold from 0: 14 #guard failures, 0 other errors -> caught
+M10 recombine: no division test: 5 #guard failures, 0 other errors -> caught
+M11 factorQ: multiplicity i, not i + 1: 14 #guard failures, 0 other errors -> caught
+M12 unscale: D^i and D^d swapped: 1 #guard failures, 0 other errors -> caught
+M13 zquotMonic: the quotient term dropped: 5 #guard failures, 0 other errors -> caught
+M14 modFacOf: Rabin witnesses of f, not of the factors: 8 #guard failures, 0 other errors -> caught
+M15 fmonic: no inverse: 2 #guard failures, 0 other errors -> caught
+M16 factorSqf: degree ≤ 1 test widened to ≤ 2: 1 #guard failures, 0 other errors -> caught
+summary: 16 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory []
+BASE (proofs on): 0 #guard failures, 0 other errors (3.3 s, peak 5253 MB)
+P1 Holds: notElementary reads True: 0 #guard failures, 1 other errors -> caught (proofs on)
+P2 Holds: integral without the nonvanishing of the u_i: 0 #guard failures, 1 other errors -> caught (proofs on)
+P3 Holds: integral without the root of mu: 0 #guard failures, 1 other errors -> caught (proofs on)
+P4 Valid: irreducibility dropped: 0 #guard failures, 1 other errors -> caught (proofs on)
+P5 CompleteOn: total without the scope: 0 #guard failures, 2 other errors -> caught (proofs on)
+P6 CompleteOn: refused_of_invalid dropped: 0 #guard failures, 3 other errors -> caught (proofs on)
+proofs-on summary: 6 caught, 0 listed survivors, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory []
+exit 0
+```
+
+### 9–14.
+
+- **9 (corpus reach):** no corpus claim in this ADR.
+- **10 (non-vacuity):** A-S1, with its failure-site row.
+- **11 (routing):** no routing change.
+- **12 (non-vacuous negative controls):**
+  - `x⁴ + 4` is reducible with no rational root (two quadratic factors), so a root test alone would
+    pass it.
+  - The Rabin control uses the very polynomial whose factors pass.
+  - Each mutant's failing guard is a real mis-factorization.
+- **13 (`ImplSound`/`ImplDecides`):** not applicable. This ADR implements no level question
+  (ADR 0034). F1's completeness is about factorization, and the target's totality will be stated
+  through `CompleteOn` at W8.
+- **14 (statement check):** `Test/Adr52Statements.lean` with its negative-control script joins
+  `fullsuite.sh` and `ci.yml` in the F1 build merge.
+
+## Commands run (2026-11-21)
+
+In worktree `~/scratch/wt-adr52` (from `origin/main` `bd6c054a`; `.lake/build` copied from the
+route S build worktree, then `lake build Risch`: `Build completed successfully (4844 jobs)`).
+Every Lean run was under `nice -n 19 systemd-run --user --scope -p MemoryMax=16G
+-p MemorySwapMax=0`.
+- **The draft and its tests:** `cat Draft.lean TestsBody.lean > Compiled.lean; /usr/bin/time
+  lake env lean Compiled.lean`: exit 0, 0 errors, 10 `sorry` warnings (the statements), 31
+  `#guard`s and 7 `example`s; 3.50 s, 4.56 GB.
+- **Controls on the harness:** a copy with two false guards appended (`checkF (x² − 2) 2`,
+  `checkIrrZ` of `x² − 1`): both errors (the first "did not evaluate to `true`").
+- **Mutation:** the command and output under item 8: exit 0.
+- **Failure sites:** `python3 scripts/check_failure_sites.py notes/decisions/0052-alg-complete.md
+  --section "7. Failure-site table" --draft ~/scratch/adr52/Draft.lean`: `failure-site check passed
+  (11 rows)`, exit 0. Negative controls (`~/scratch/adr52/AdrNeg1.md`, a bogus
+  `zcertOf_complete_bogus`; `AdrNeg2.md`, a row citing only the library's `checkIrrZ`): exit 1 each.
+- **Mathlib names `#check`ed:** `Nat.exists_prime_lt_and_le_two_mul`,
+  `Irreducible.natDegree_dvd_iff_dvd_X_pow_card_pow_sub_X`, `hensels_lemma`,
+  `Polynomial.mahlerMeasure_le_sqrt_sum_sq_norm_coeff` (`~/scratch/adr52/Checks.lean`). Two guessed
+  names (`Polynomial.roots_X_pow_card_sub_X`, `Polynomial.squarefree_iff_coprime_derivative`) do not
+  exist and are not cited.
+- **Sources:** Trager's thesis pp. 43–48 read as page images. GCL's text layer was searched with
+  `pdftotext`, and printed page numbers taken from its running heads.
+- **Reservation:** `RESERVED.md` row 0052, merged to `main` documentation-only under the gate lock
+  (`e7d121e8`; `docs_only.sh`: `docs-only`).
+
+## Appendix A: the Lean draft (`~/scratch/adr52/Draft.lean`, verbatim; draft v1)
+
+```lean
+import Risch
+
+/-!
+# ADR 0052 draft v1: the complete algebraic integrator over `ℚ(x)`
+
+**Draft for sign-off; statements are `sorry`.** Three parts.
+
+* **A. The target theorem, as a specification on runs** (decisions (1)–(4) of the lead,
+  2026-11-21). An input is a curve `f(x, y) = yⁿ + Σ lowᵢ(x) yⁱ` over `ℚ[x]` and an integrand
+  `g = (Σ numᵢ(x) yⁱ)/den(x)`; no witness. A run answers `integral` (an antiderivative
+  `v + Σ cᵢ log uᵢ` with constants in `ℚ[z]/(μ)`, read through a root of `μ` in the constants),
+  `notElementary`, or `refused`. `CompleteOn S run`: the run is sound in every realization,
+  never refuses a valid input in the scope `S`, and refuses exactly invalid or out-of-scope input.
+  The final target is `CompleteOn (fun _ => True) run`; a milestone signs off its own `S`.
+  Realizations have **no degree field** (`GReal.deg` is dropped): the constant field is whatever
+  it is (decision (1)), and a realization picks one component of `f` over the constants.
+* **B. Irreducibility over `K`** (the foundation's one non-mechanical piece): the obligations a
+  certificate system over a computable field `K` must meet (sound and complete). Load-bearing for
+  the `K`-generic stack: with the check stubbed, the spike (`~/scratch/spike-nfcheck/REPORT.md`)
+  accepted a Picard-curve fibre whose residue polynomial splits over `ℚ(√−3)` (resp. `ℚ(∛2)`).
+* **C. Milestone F1: computable factorization over `ℚ` with completeness.** A producer of ADR
+  0033's `ZCert` (Berlekamp's factorization mod `p` with Rabin witnesses, multi-factor Hensel
+  lifting, the Mignotte precision) and Zassenhaus recombination, giving `factorQ`. Soundness is
+  checkable (`checkIrrZ`, ADR 0033's S1); the statements here are the completeness ones.
+-/
+
+universe u
+
+namespace Risch.AlgC
+
+open CompPoly Risch.GC Risch.NumField
+open scoped Differential
+
+/-! ## A. The target theorem -/
+
+/-- **A-D1. The input:** the curve and the integrand, no witness (rule 9c). -/
+structure AlgInput where
+  C : Curve
+  num : List PQ
+  den : PQ
+deriving Inhabited
+
+/-- **A-D1. Valid input:** a curve (`n ≥ 2`, `n` lower coefficients), `f` irreducible over `ℚ(x)`,
+a nonzero denominator. Absolute irreducibility is **not** required (decision (1)). -/
+def AlgInput.Valid (inp : AlgInput) : Prop :=
+  inp.C.Valid = true ∧ Irreducible inp.C.toPolyK ∧ inp.den ≠ 0
+
+/-- **A-D2. Elements of `k(x, y)` over a constant field `k = ℚ[z]/(μ)`:** `Σᵢ numᵢ yⁱ / den`,
+each coefficient a polynomial in `x` whose coefficients are polynomials in `z` (read mod `μ`). -/
+structure AElt where
+  num : List (List PQ)
+  den : List PQ
+deriving Inhabited
+
+/-- **A-D2. An antiderivative** `v + Σ cᵢ log uᵢ` over `ℚ[z]/(μ)` (Trager: `μ` from the residues'
+splitting field, decision (2)). -/
+structure AlgAntider where
+  μ : PQ
+  v : AElt
+  logs : List (PQ × AElt)
+deriving Inhabited
+
+/-- **A-D3. Why a run refused** (it claims nothing). -/
+inductive AlgRefuse where
+  | invalidCurve
+  | reducible
+  | zeroDenominator
+  | outOfScope
+deriving DecidableEq, Repr, Inhabited
+
+/-- **A-D3. Answers.** `notElementary` carries no data the meaning reads (provenance only). -/
+inductive AlgResult (inp : AlgInput) where
+  | integral (a : AlgAntider)
+  | notElementary
+  | refused (why : AlgRefuse)
+deriving Inhabited
+
+/-- **A-D4. A realization** of the curve over the constants `Ck`: `x′ = 1`, `f(x, y) = 0`, the
+constants are exactly `Ck`, `L = Ck(x, y)`. No degree field: when `f` is not absolutely
+irreducible, `y` is a root of one component (decision (1)). -/
+structure AlgReal (inp : AlgInput) (Ck L : Type u) [Field Ck] [Field L] [Differential L]
+    [Algebra Ck L] [CharZero L] where
+  x : L
+  y : L
+  x_deriv : x′ = 1
+  curve : inp.C.toPoly.eval₂ (Polynomial.eval₂RingHom (algebraMap ℚ L) x) y = 0
+  const : ∀ k : Ck, (algebraMap Ck L k)′ = 0
+  constants : ∀ z : L, z′ = 0 → z ∈ (algebraMap Ck L).range
+  gen : IntermediateField.adjoin Ck {x, y} = ⊤
+
+variable {inp : AlgInput} {Ck L : Type u} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L]
+  [Differential L] [Algebra Ck L] [CharZero L]
+
+/-- `p(x)` in `L`. -/
+noncomputable def AlgReal.vx (R : AlgReal inp Ck L) (p : PQ) : L :=
+  (CPolynomial.toPoly p).eval₂ (algebraMap ℚ L) R.x
+
+/-- The integrand's value `(Σ numᵢ(x) yⁱ)/den(x)`. -/
+noncomputable def AlgReal.gVal (R : AlgReal inp Ck L) : L :=
+  (∑ i ∈ Finset.range inp.num.length, R.vx (inp.num.getD i 0) * R.y ^ i) / R.vx inp.den
+
+/-- A constant `c(z) ∈ ℚ[z]` at `z = ρ`. -/
+noncomputable def cval (ρ : Ck) (c : PQ) : Ck := (CPolynomial.toPoly c).eval₂ (algebraMap ℚ Ck) ρ
+
+/-- A polynomial in `x` with coefficients in `ℚ[z]`, at `z = ρ`, in `L`. -/
+noncomputable def AlgReal.kx (R : AlgReal inp Ck L) (ρ : Ck) (a : List PQ) : L :=
+  ∑ j ∈ Finset.range a.length, algebraMap Ck L (cval ρ (a.getD j 0)) * R.x ^ j
+
+/-- An `AElt` at `z = ρ`, in `L`. -/
+noncomputable def AlgReal.eval (R : AlgReal inp Ck L) (ρ : Ck) (e : AElt) : L :=
+  (∑ i ∈ Finset.range e.num.length, R.kx ρ (e.num.getD i []) * R.y ^ i) / R.kx ρ e.den
+
+/-- **A-D5. What an answer means.** `integral`: for some root `ρ` of `μ` in `Ck`, the integrand is
+`(v)′ + Σ cᵢ (uᵢ)′/uᵢ` at `z = ρ`, every `uᵢ ≠ 0`. `notElementary`: no elementary integral, new
+constants allowed. Refusals claim nothing. -/
+def AlgResult.Holds (R : AlgReal inp Ck L) : AlgResult inp → Prop
+  | .integral a => ∃ ρ : Ck, cval ρ a.μ = 0 ∧ (∀ cu ∈ a.logs, R.eval ρ cu.2 ≠ 0) ∧
+      R.gVal = (R.eval ρ a.v)′ +
+        (a.logs.map fun cu => algebraMap Ck L (cval ρ cu.1) * (R.eval ρ cu.2)′ / R.eval ρ cu.2).sum
+  | .notElementary => ¬ HasElementaryIntegralAnyConstants L R.gVal
+  | .refused _ => True
+
+/-- **A-D6. The specification** (decision (3): totality is semantic; runtime is unbounded).
+`CompleteOn S run`: sound in every realization; never refuses a valid input in scope `S`; refuses
+exactly invalid or out-of-scope input, with the reason computed from `inp` (rule 9c). -/
+structure CompleteOn (S : AlgInput → Prop) (run : (inp : AlgInput) → AlgResult inp) : Prop where
+  sound : ∀ (inp : AlgInput) (Ck L : Type) [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L]
+    [Differential L] [Algebra Ck L] [CharZero L] (R : AlgReal inp Ck L), (run inp).Holds R
+  total : ∀ inp, inp.Valid → S inp → ∀ why, run inp ≠ .refused why
+  refused_of_invalid : ∀ inp, ¬ inp.Valid → ∃ why, run inp = .refused why
+
+/-- **A-S1 (non-vacuity).** Every valid input has a realization over every algebraically closed
+`Ck` of characteristic 0 (one component of `f`). -/
+theorem exists_algReal (inp : AlgInput) (h : inp.Valid) (Ck : Type) [Field Ck] [IsAlgClosed Ck]
+    [CharZero Ck] :
+    ∃ (L : Type) (_ : Field L) (_ : Differential L) (_ : Algebra Ck L) (_ : CharZero L),
+      Nonempty (AlgReal inp Ck L) := by
+  sorry
+
+/-- **A-S2 (an `integral` answer is elementary).** -/
+theorem holds_integral_elementary (R : AlgReal inp Ck L) (a : AlgAntider)
+    (h : (AlgResult.integral a : AlgResult inp).Holds R) :
+    HasElementaryIntegralAnyConstants L R.gVal := by
+  sorry
+
+/-- **A-S3 (the decision, as an iff).** A run complete on `S` decides elementarity on valid
+inputs in scope, in every realization. -/
+theorem elementary_iff_of_completeOn {S : AlgInput → Prop}
+    {run : (inp : AlgInput) → AlgResult inp} (hc : CompleteOn S run) {inp : AlgInput}
+    (hv : inp.Valid) (hs : S inp) (Ck L : Type) [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L]
+    [Differential L] [Algebra Ck L] [CharZero L] (R : AlgReal inp Ck L) :
+    HasElementaryIntegralAnyConstants L R.gVal ↔ ∃ a, run inp = .integral a := by
+  sorry
+
+/-! ## B. Irreducibility over a computable field `K` (the foundation's load-bearing piece) -/
+
+/-- **B-D1. A certificate system** for irreducibility of monic polynomials over `K`: a checker
+on witnesses, sound, and complete (every monic irreducible polynomial has a passing witness).
+The `K`-generic curve stack's `checkPlace`/`checkFibre`/`checkIrr` take one (today's ℚ checks
+`checkIrrQZ` are its ℚ fast path). -/
+structure IrrCertSystem (K : Type) [Field K] [BEq K] [LawfulBEq K] (W : Type) where
+  check : Poly K → W → Bool
+  sound : ∀ g w, check g w = true → Irreducible (CPolynomial.toPoly g)
+  complete : ∀ g : Poly K, g.leadingCoeff = 1 → Irreducible (CPolynomial.toPoly g) →
+    ∃ w, check g w = true
+
+/-- **B-S1. ℚ's system exists:** ADR 0033's `checkIrrQZ` with no Rabin witness (`ZCert` only),
+sound by `irreducible_of_checkIrrZ` and complete by `checkIrrZ_complete` (G-S1). -/
+theorem irrCertSystem_rat : Nonempty (IrrCertSystem ℚ ZCert) := by
+  sorry
+
+/-! ## C. Milestone F1: computable factorization over `ℚ` with completeness -/
+
+section IntPoly
+
+/-- Integer polynomials as ascending coefficient lists (trailing zeros trimmed by `ztrim`). -/
+def ztrim (f : List ℤ) : List ℤ := (f.reverse.dropWhile (· == 0)).reverse
+def zadd (f g : List ℤ) : List ℤ :=
+  ztrim ((List.range (max f.length g.length)).map fun i => f.getD i 0 + g.getD i 0)
+def zneg (f : List ℤ) : List ℤ := f.map (- ·)
+def zsub (f g : List ℤ) : List ℤ := zadd f (zneg g)
+def zmul (f g : List ℤ) : List ℤ :=
+  if f.isEmpty || g.isEmpty then [] else
+  ztrim ((List.range (f.length + g.length - 1)).map fun k =>
+    ((List.range (k + 1)).map fun i => f.getD i 0 * g.getD (k - i) 0).sum)
+def zscale (c : ℤ) (f : List ℤ) : List ℤ := ztrim (f.map (c * ·))
+/-- Exact division of the coefficients by `N` (used where they are divisible). -/
+def zdivN (N : ℤ) (f : List ℤ) : List ℤ := ztrim (f.map (· / N))
+/-- Quotient by a monic `g` (long division over `ℤ`). -/
+def zquotMonic (f g : List ℤ) : List ℤ :=
+  let dg := g.length - 1
+  let steps := f.length - dg
+  let (q, _) := (List.range steps).foldl (fun (qr : List ℤ × List ℤ) _ =>
+      let (q, r) := qr
+      let d := r.length - 1
+      if d < dg then (q, r) else
+      let c := r.getD d 0
+      let sh := List.replicate (d - dg) 0 ++ g.map (c * ·)
+      (zadd q (List.replicate (d - dg) 0 ++ [c]),
+       ztrim ((List.range d).map fun i => r.getD i 0 - sh.getD i 0))) ([], f)
+  q
+
+end IntPoly
+
+section ModP
+
+variable (p : ℕ) [Fact p.Prime]
+
+instance : Fact (1 < p) := ⟨(Fact.out : p.Prime).one_lt⟩
+
+/-- `f mod p`. -/
+def toFp (f : List ℤ) : Poly (ZMod p) := polyZ p f
+/-- Coefficients `0 … p−1` of a polynomial over `𝔽_p`, as integers. -/
+def ofFp (g : Poly (ZMod p)) : List ℤ :=
+  ztrim ((List.range (g.natDegree + 1)).map fun i => ((g.coeff i).val : ℤ))
+/-- The monic associate. -/
+def fmonic (g : Poly (ZMod p)) : Poly (ZMod p) := CPolynomial.C (g.leadingCoeff)⁻¹ * g
+/-- The monic gcd (CompPoly's normalized extended gcd). -/
+def fgcd (a b : Poly (ZMod p)) : Poly (ZMod p) := (CPolynomial.normXgcd a b).1
+
+/-- **F-D1.** Reduced row echelon form over `𝔽_p`, returning the pivot columns. -/
+def rref (A : List (List (ZMod p))) (ncols : ℕ) : List (List (ZMod p)) × List ℕ :=
+  (List.range ncols).foldl (fun (st : List (List (ZMod p)) × List ℕ) c =>
+    let (M, piv) := st
+    let r := piv.length
+    match ((List.range M.length).filter (r ≤ ·)).find? (fun i => (M.getD i []).getD c 0 != 0) with
+    | none => (M, piv)
+    | some i =>
+      let rowI := M.getD i []
+      let inv := (rowI.getD c 0)⁻¹
+      let rowN := rowI.map (inv * ·)
+      let M1 := (M.set i (M.getD r [])).set r rowN
+      let M2 := (List.range M1.length).map fun j =>
+        if j = r then rowN else
+          let rj := M1.getD j []
+          let f := rj.getD c 0
+          (List.range ncols).map fun k => rj.getD k 0 - f * rowN.getD k 0
+      (M2, piv ++ [c])) (A, [])
+
+/-- **F-D1.** A basis of the null space `{v : A v = 0}` (`A` with `ncols` columns). -/
+def nullspace (A : List (List (ZMod p))) (ncols : ℕ) : List (List (ZMod p)) :=
+  let (M, piv) := rref p A ncols
+  ((List.range ncols).filter (fun j => !piv.contains j)).map fun j =>
+    (List.range ncols).map fun k =>
+      if k = j then 1 else
+      match piv.idxOf? k with
+      | some i => -((M.getD i []).getD j 0)
+      | none => 0
+
+/-- **F-D1.** Berlekamp's matrix `Q − I` transposed: column `i` holds `X^{ip} mod f − Xⁱ`. -/
+def berlekampAt (f : Poly (ZMod p)) : List (List (ZMod p)) :=
+  let n := f.natDegree
+  let xp := powMod p f CPolynomial.X p
+  let rows := (List.range n).map fun i =>
+    let q := (List.range i).foldl (fun acc _ => (acc * xp) % f) (1 % f)
+    (List.range n).map fun j => q.coeff j - (if i = j then 1 else 0)
+  (List.range n).map fun j => (List.range n).map fun i => (rows.getD i []).getD j 0
+
+/-- **F-D1. Berlekamp's factorization** of a monic squarefree `f` over `𝔽_p` into monic
+irreducibles: split by `gcd(g, v − s)` over the null-space basis `v` and `s ∈ 𝔽_p`, until the
+number of factors is the null space's dimension. Deterministic. -/
+def berlekamp (f : Poly (ZMod p)) : List (Poly (ZMod p)) :=
+  let n := f.natDegree
+  if n ≤ 1 then [fmonic p f] else
+  let basis := (nullspace p (berlekampAt p f) n).map fun v =>
+    ((List.range n).map fun i => CPolynomial.C (v.getD i 0) * CPolynomial.X ^ i).sum
+  let r := basis.length
+  basis.foldl (fun facs v =>
+    (List.range p).foldl (fun facs s =>
+      if r ≤ facs.length then facs else
+      facs.flatMap fun g =>
+        if g.natDegree ≤ 1 then [g] else
+        let h := fgcd p g (v - CPolynomial.C (s : ZMod p))
+        if 0 < h.natDegree && h.natDegree < g.natDegree then [h, fmonic p (g / h)] else [g])
+      facs) [fmonic p f]
+
+/-- **F-D2. Rabin witnesses** for a monic irreducible `g` of degree `d` over `𝔽_p`: for each prime
+`r ∣ d` (deduplicated, in `primeFactorsList` order), the Bézout pair of
+`X^(p^(d/r)) − X mod g` and `g`, as integer lists (ADR 0025's `IrrCert.rabin` format). -/
+def rabinWit (g : Poly (ZMod p)) : List (List ℤ × List ℤ) :=
+  let d := g.natDegree
+  d.primeFactorsList.dedup.map fun r =>
+    let w := frob p g (d / r) - CPolynomial.X % g
+    let (_, s, t) := CPolynomial.normXgcd w g
+    (ofFp p s, ofFp p t)
+
+/-- **F-D2.** The certified factorization of `f mod p` (ADR 0033's `ModFac`). -/
+def modFacOf (f : List ℤ) : ModFac :=
+  let gs := berlekamp p (toFp p f)
+  ⟨p, gs.map (ofFp p), gs.map (rabinWit p)⟩
+
+/-- **F-D3.** One linear Hensel step `p^j → p^(j+1)` for `f ≡ g·h` (all monic over `ℤ`), with
+`s·h + t·g ≡ 1 (mod p)`. -/
+def henselStep (j : ℕ) (f g h : List ℤ) (s t : Poly (ZMod p)) : List ℤ × List ℤ :=
+  let pj : ℤ := (p : ℤ) ^ j
+  let e := toFp p (zdivN pj (zsub f (zmul g h)))
+  let gb := toFp p g
+  let hb := toFp p h
+  let es := e * s
+  let σ := es % gb
+  let q := es / gb
+  let τ := e * t + q * hb
+  (zadd g (zscale pj (ofFp p σ)), zadd h (zscale pj (ofFp p τ)))
+
+/-- **F-D3.** Two-factor lift to `p^k`. -/
+def hensel2 (k : ℕ) (f : List ℤ) (g h : Poly (ZMod p)) : List ℤ × List ℤ :=
+  let (_, s, t) := CPolynomial.normXgcd h g
+  (List.range k).foldl (fun gh j => if j = 0 then gh else henselStep p j f gh.1 gh.2 s t)
+    (ofFp p g, ofFp p h)
+
+/-- **F-D3. Multi-factor Hensel lifting** of a factorization of `f mod p` into pairwise coprime
+monic factors, to `p^k` (balanced splitting; `fuel` = the number of factors). -/
+def henselAll (k : ℕ) : ℕ → List ℤ → List (Poly (ZMod p)) → List (List ℤ)
+  | 0, _, _ => []
+  | _, _, [] => []
+  | _, f, [_] => [f]
+  | fuel + 1, f, gs =>
+    let m := gs.length / 2
+    let (F1, F2) := hensel2 p k f (gs.take m).prod (gs.drop m).prod
+    henselAll k fuel F1 (gs.take m) ++ henselAll k fuel F2 (gs.drop m)
+
+end ModP
+
+/-- **F-D4.** The least `n ≥ start` with `P n` among the next `fuel` naturals (lazy: stops at the
+first hit; `List.range` would build the whole range). -/
+def findNat (P : ℕ → Bool) : ℕ → ℕ → Option ℕ
+  | 0, _ => none
+  | fuel + 1, n => if P n then some n else findNat P fuel (n + 1)
+
+/-- **F-D4.** The precision: the least `k ≥ 1` with `4 c² ‖f‖² < p^(2k)`, `c = C(n/2, n/4)`
+(ADR 0033's `checkLift` bound). -/
+def precision (p n : ℕ) (fz : List ℤ) : ℕ :=
+  let c := Nat.choose (n / 2) (n / 4)
+  let normSq : ℕ := (fz.map fun a => a.natAbs ^ 2).sum
+  (findNat (fun k => 4 * c ^ 2 * normSq < (p ^ k) ^ 2) (4 * c ^ 2 * normSq + 2) 1).getD 1
+
+/-- **F-D4.** A good prime: the least prime `p` with `f mod p` squarefree (degree kept: `f` is
+monic), searched up to `2·|Res(f, f′)| + 3` (Bertrand: a prime above `|Res|` exists there). -/
+def goodPrime (fz : List ℤ) : ℕ :=
+  let fq : PQ := ((List.range fz.length).map fun i =>
+    CPolynomial.C ((fz.getD i 0 : ℤ) : ℚ) * CPolynomial.X ^ i).sum
+  let B := (Risch.Poly.resultant fq (CPolynomial.derivative fq)).num.natAbs
+  (findNat (fun q =>
+    if h : q.Prime then
+      haveI : Fact q.Prime := ⟨h⟩
+      let fb := toFp q fz
+      fb.natDegree == fz.length - 1 && (fgcd q fb (CPolynomial.derivative fb)).natDegree == 0
+    else false) (2 * B + 4) 0).getD 2
+
+/-- **F-D4.** The scale `D`: the lcm of the coefficients' denominators (so `scaled m D` is
+integral: `mᵢ·D^(n−i)` with `n − i ≥ 1` for `i < n`, and `mₙ = 1`). -/
+def scaleD (m : PQ) : ℕ :=
+  (List.range (m.natDegree + 1)).foldl (fun a i => Nat.lcm a (m.coeff i).den) 1
+
+/-- **F-D5.** The certificate at a given prime `p`. -/
+def zcertAt (m : PQ) (p : ℕ) [Fact p.Prime] : ZCert :=
+  let fz := (scaled m (scaleD m)).map (·.num)
+  let mf := modFacOf p fz
+  let k := precision p m.natDegree fz
+  let gs := mf.facs.map (toFp p)
+  ⟨scaleD m, [mf], k, henselAll p k gs.length fz gs⟩
+
+/-- **F-D5. The `ZCert` producer** (computable): scale, a good prime, Berlekamp with Rabin
+witnesses, the Mignotte precision, multi-factor Hensel lifts. -/
+def zcertOf (m : PQ) : ZCert :=
+  if h : (goodPrime ((scaled m (scaleD m)).map (·.num))).Prime then
+    haveI := Fact.mk h
+    zcertAt m (goodPrime ((scaled m (scaleD m)).map (·.num)))
+  else ⟨scaleD m, [], 1, []⟩
+
+/-- **F-D6. Zassenhaus recombination** over `ℤ` for a monic squarefree `fz`: from the lifts at
+`N = p^k`, the subsets `S` of the remaining lifts with `deg ≤ deg(f_cur)/2`, smallest first; a
+candidate that divides is a true factor. -/
+def recombine (N : ℕ) [Fact (1 < N)] (fz : List ℤ) (lifts : List (List ℤ)) : List (List ℤ) :=
+  let ls := lifts.map (polyZ N)
+  let idx := List.range lifts.length
+  let step (st : List ℤ × List ℕ × List (List ℤ)) : List ℤ × List ℕ × List (List ℤ) :=
+    let (f, rem, out) := st
+    let df := f.length - 1
+    let cands := (rem.sublists.filter fun S => !S.isEmpty && S.length < rem.length).filter fun S =>
+      2 * (S.map fun j => (ls.getD j 0).natDegree).sum ≤ df
+    let sorted := cands.mergeSort fun a b => a.length ≤ b.length
+    match sorted.find? (fun S => (remMonic f (candidate N ls S)).all (· == 0)) with
+    | none => (f, rem, out)
+    | some S =>
+      let G := candidate N ls S
+      (zquotMonic f G, rem.filter (fun j => !S.contains j), out ++ [G])
+  let (f, _, out) := (List.range lifts.length).foldl (fun st _ => step st) (fz, idx, [])
+  out ++ [f]
+
+/-- **F-D6.** Unscale an integer factor: `G(Dz)/D^(deg G)`. -/
+def unscale (D : ℕ) (G : List ℤ) : PQ :=
+  let d := G.length - 1
+  ((List.range (d + 1)).map fun i =>
+    CPolynomial.C (((G.getD i 0 : ℤ) : ℚ) * (D : ℚ) ^ i / (D : ℚ) ^ d) * CPolynomial.X ^ i).sum
+
+/-- **F-D6.** The factors at a given prime `p` and precision `k` (`1 < p^k`). -/
+def factorAt (m : PQ) (p : ℕ) [Fact p.Prime] (k : ℕ) [Fact (1 < p ^ k)] : List PQ :=
+  let fz := (scaled m (scaleD m)).map (·.num)
+  let gs := berlekamp p (toFp p fz)
+  (recombine (p ^ k) fz (henselAll p k gs.length fz gs)).map (unscale (scaleD m))
+
+/-- **F-D6.** The monic irreducible factors over `ℚ` of a monic squarefree `m` (scaled to `ℤ`,
+recombined, unscaled). -/
+def factorSqf (m : PQ) : List PQ :=
+  if m.natDegree ≤ 1 then [m] else
+  let fz := (scaled m (scaleD m)).map (·.num)
+  if h : (goodPrime fz).Prime then
+    haveI := Fact.mk h
+    if hN : 1 < goodPrime fz ^ precision (goodPrime fz) m.natDegree fz then
+      haveI := Fact.mk hN
+      factorAt m (goodPrime fz) (precision (goodPrime fz) m.natDegree fz)
+    else [m]
+  else [m]
+
+/-- **F-D7. Factorization over `ℚ`:** `g ≠ 0` ↦ the monic irreducible factors with their
+multiplicities (Yun, then `factorSqf` on each squarefree part); `[]` for `g = 0`. -/
+def factorQ (g : PQ) : List (PQ × ℕ) :=
+  if g = 0 then [] else
+  ((Risch.Poly.yun g).mapIdx fun i a => (a, i + 1)).flatMap fun ae =>
+    if ae.1.natDegree = 0 then [] else (factorSqf ae.1).map fun q => (q, ae.2)
+
+/-- `lc · Π qᵉ`. -/
+def expandF (c : ℚ) (l : List (PQ × ℕ)) : PQ := CPolynomial.C c * (l.map fun qe => qe.1 ^ qe.2).prod
+
+/-! ### F1's statements (completeness; soundness of `checkIrrZ` is ADR 0033's S1) -/
+
+/-- **F-S1.** Berlekamp is correct: for `p` prime and `f` monic squarefree over `𝔽_p`, the
+factors are monic irreducible, pairwise distinct, with product `f`. -/
+theorem berlekamp_spec (p : ℕ) [Fact p.Prime] (f : Poly (ZMod p)) (hf : f.leadingCoeff = 1)
+    (hsq : Squarefree (CPolynomial.toPoly f)) :
+    (berlekamp p f).prod = f ∧ (berlekamp p f).Nodup ∧
+      ∀ g ∈ berlekamp p f, g.leadingCoeff = 1 ∧ Irreducible (CPolynomial.toPoly g) := by
+  sorry
+
+/-- **F-S2.** The Rabin witnesses pass for every monic irreducible `g` over `𝔽_p`. -/
+theorem rabinWit_complete (p : ℕ) [Fact p.Prime] (g : Poly (ZMod p)) (hg : g.leadingCoeff = 1)
+    (hirr : Irreducible (CPolynomial.toPoly g)) :
+    rabinCheck p g g.natDegree (rabinWit p g) = true := by
+  sorry
+
+/-- **F-S3.** Hensel lifting is correct: for pairwise coprime monic factors `gs` of `f mod p`
+with product `f mod p` (`f ∈ ℤ[x]` monic), the lifts are monic, reduce to `gs` mod `p`, and have
+product `f` mod `p^k`. -/
+theorem henselAll_spec (p : ℕ) [Fact p.Prime] (k : ℕ) (hk : 1 ≤ k) (fz : List ℤ)
+    (hmon : fz.getLast? = some 1) (gs : List (Poly (ZMod p)))
+    (hprod : gs.prod = toFp p fz) (hmonic : ∀ g ∈ gs, g.leadingCoeff = 1)
+    (hcop : gs.Pairwise fun a b => IsCoprime (CPolynomial.toPoly a) (CPolynomial.toPoly b))
+    [Fact (1 < p ^ k)] :
+    let ls := henselAll p k gs.length fz gs
+    ls.length = gs.length ∧ (ls.map (polyZ (p ^ k))).prod = polyZ (p ^ k) fz ∧
+      (ls.zip gs).all (fun lg => polyZ p lg.1 == lg.2) = true ∧
+      (ls.map (polyZ (p ^ k))).all (·.leadingCoeff == 1) = true := by
+  sorry
+
+/-- **F-S4 (the producer's completeness).** Every monic irreducible `m ∈ ℚ[z]` gets a passing
+certificate from `zcertOf` (the computable counterpart of ADR 0033's `checkIrrZ_complete`). -/
+theorem zcertOf_complete (m : PQ) (hm : m.leadingCoeff = 1)
+    (hirr : Irreducible (CPolynomial.toPoly m)) : checkIrrZ m (zcertOf m) = true := by
+  sorry
+
+/-- **F-S5 (factorization: correct and total).** For `g ≠ 0`: `g = lc(g) · Π qᵉ`, every `q`
+monic irreducible, the `q` pairwise distinct, every `e ≥ 1`. -/
+theorem factorQ_spec (g : PQ) (hg : g ≠ 0) :
+    expandF g.leadingCoeff (factorQ g) = g ∧ ((factorQ g).map (·.1)).Nodup ∧
+      ∀ qe ∈ factorQ g, qe.1.leadingCoeff = 1 ∧ Irreducible (CPolynomial.toPoly qe.1) ∧ 1 ≤ qe.2 := by
+  sorry
+
+/-- **F-S6 (certified output).** Every factor comes with a passing `ZCert` (F-S4 and F-S5). -/
+theorem factorQ_certified (g : PQ) (hg : g ≠ 0) :
+    ∀ qe ∈ factorQ g, checkIrrZ qe.1 (zcertOf qe.1) = true := by
+  sorry
+
+end Risch.AlgC
+```
+
+## Appendix B: the tests (`~/scratch/adr52/TestsBody.lean`, verbatim; compiled appended to Appendix A)
+
+```lean
+
+/-! # ADR 0052 draft v1: tests (appended to the draft by the harness) -/
+
+namespace Risch.AlgC.T52
+open CompPoly Risch.GC Risch.NumField Risch.AlgC
+open scoped Differential
+
+/-! ## A. The specification: sanity (the scope `S` is not vacuous decoration) -/
+
+/-- The run that refuses everything. -/
+def refuseAll : (inp : AlgInput) → AlgResult inp := fun _ => .refused .outOfScope
+
+-- refusals claim nothing, so `refuseAll` is sound; with the empty scope it is "complete", which is
+-- why every milestone states its scope `S` and the final target is `S = fun _ => True`
+example : CompleteOn (fun _ => False) refuseAll where
+  sound := fun _ _ _ _ _ _ _ _ _ _ _ => trivial
+  total := fun _ _ hs => hs.elim
+  refused_of_invalid := fun _ _ => ⟨.outOfScope, rfl⟩
+-- an `integral` answer must exhibit an antiderivative: the meaning is not `True`
+example {inp : AlgInput} {Ck L : Type} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L]
+    [Differential L] [Algebra Ck L] [CharZero L] (R : AlgReal inp Ck L) :
+    (AlgResult.refused .outOfScope : AlgResult inp).Holds R := trivial
+
+-- the meaning, pinned (a change to A-D5 or A-D6 stops these compiling: the proofs-on mutants)
+example {inp : AlgInput} {Ck L : Type} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L]
+    [Differential L] [Algebra Ck L] [CharZero L] (R : AlgReal inp Ck L) :
+    (AlgResult.notElementary : AlgResult inp).Holds R =
+      ¬ Risch.HasElementaryIntegralAnyConstants L R.gVal := rfl
+example {inp : AlgInput} {Ck L : Type} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L]
+    [Differential L] [Algebra Ck L] [CharZero L] (R : AlgReal inp Ck L) (a : AlgAntider) :
+    (AlgResult.integral a : AlgResult inp).Holds R =
+      ∃ ρ : Ck, cval ρ a.μ = 0 ∧ (∀ cu ∈ a.logs, R.eval ρ cu.2 ≠ 0) ∧
+        R.gVal = (R.eval ρ a.v)′ + (a.logs.map fun cu =>
+          algebraMap Ck L (cval ρ cu.1) * (R.eval ρ cu.2)′ / R.eval ρ cu.2).sum := rfl
+example (inp : AlgInput) : inp.Valid = (inp.C.Valid = true ∧ Irreducible inp.C.toPolyK ∧ inp.den ≠ 0) := rfl
+example (S : AlgInput → Prop) (run : (inp : AlgInput) → AlgResult inp) (h : CompleteOn S run)
+    (inp : AlgInput) (hv : inp.Valid) (hs : S inp) (why : AlgRefuse) : run inp ≠ .refused why :=
+  h.total inp hv hs why
+example (S : AlgInput → Prop) (run : (inp : AlgInput) → AlgResult inp) (h : CompleteOn S run)
+    (inp : AlgInput) (hv : ¬ inp.Valid) : ∃ why, run inp = .refused why :=
+  h.refused_of_invalid inp hv
+
+/-! ## C. F1: factorization over `ℚ` -/
+
+def x : PQ := pX
+def q (cs : List ℚ) : PQ := ofList cs
+
+-- count, product and certificates
+def checkF (g : PQ) (nfac : ℕ) : Bool :=
+  let fs := factorQ g
+  fs.length == nfac && expandF g.leadingCoeff fs == g &&
+  fs.all (fun qe => qe.1.leadingCoeff == 1 && checkIrrZ qe.1 (zcertOf qe.1))
+
+#guard checkF (q [-2, 0, 1]) 1                                   -- x² − 2
+#guard checkF (q [1, 0, 0, 0, 1]) 1                              -- x⁴ + 1: splits mod every p
+#guard checkF (q [1, 0, -10, 0, 1]) 1                            -- x⁴ − 10x² + 1 (Swinnerton-Dyer)
+#guard checkF (q [6, 0, -5, 0, 1]) 2                             -- (x² − 2)(x² − 3)
+#guard checkF (q [-1, 0, 0, 0, 0, 0, 1]) 4                       -- x⁶ − 1
+#guard checkF (q [-2, 0, 0, 0, 0, 0, 0, 0, 1]) 1                 -- x⁸ − 2 (Eisenstein)
+#guard checkF (q [1, -1, 0, 1, -1, 1, 0, -1, 1]) 1               -- Φ₁₅
+#guard checkF (q [-1/2, 0, 2]) 2                                 -- 2x² − 1/2 = 2(x − 1/2)(x + 1/2)
+#guard checkF (q [2, -3, 0, 1]) 2                                -- (x − 1)²(x + 2)
+#guard (factorQ (q [2, -3, 0, 1])).map (·.2) == [1, 2]          -- multiplicities from Yun
+#guard checkF (q [1, 0, 2, 0, 1]) 1                              -- (x² + 1)²: one factor, e = 2
+#guard (factorQ (q [1, 0, 2, 0, 1])).map (·.2) == [2]
+#guard checkF (q [-6, 11, -6, 1]) 3                              -- (x − 1)(x − 2)(x − 3)
+#guard checkF (q [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]) 2           -- x¹⁰ + 1 = (x² + 1)·Φ₂₀
+#guard factorQ 0 == [] && factorQ (q [5]) == []                  -- zero; a constant
+
+-- the producer's certificate passes on irreducibles (F-S4) ...
+#guard checkIrrZ (q [1, 0, 0, 0, 1]) (zcertOf (q [1, 0, 0, 0, 1]))
+#guard checkIrrZ (q [1, 0, -10, 0, 1]) (zcertOf (q [1, 0, -10, 0, 1]))
+#guard checkIrrZ (q [1/4, 0, 0, 1]) (zcertOf (q [1/4, 0, 0, 1]))   -- x³ + 1/4 (scale D = 4)
+-- ... and fails on reducibles (negative controls: the producer cannot certify a false claim)
+#guard !checkIrrZ (q [-1, 0, 1]) (zcertOf (q [-1, 0, 1]))
+#guard !checkIrrZ (q [6, 0, -5, 0, 1]) (zcertOf (q [6, 0, -5, 0, 1]))
+#guard !checkIrrZ (q [4, 0, 0, 0, 1]) (zcertOf (q [4, 0, 0, 0, 1]))   -- x⁴ + 4 = (x²+2x+2)(x²−2x+2)
+
+-- Berlekamp mod 5 and 7, and its Rabin witnesses (F-S1, F-S2)
+section
+instance : Fact (Nat.Prime 5) := ⟨by decide⟩
+instance : Fact (Nat.Prime 7) := ⟨by decide⟩
+#guard (berlekamp 5 (toFp 5 [1, 0, 0, 0, 1])).length == 2            -- x⁴ + 1 ≡ (x² + 2)(x² + 3)
+#guard (berlekamp 5 (toFp 5 [1, 0, 0, 0, 1])).prod == toFp 5 [1, 0, 0, 0, 1]
+#guard (berlekamp 7 (toFp 7 [1, 0, 0, 0, 1])).length == 2
+#guard (berlekamp 7 (toFp 7 [-1, 0, 0, 0, 0, 0, 1])).length == 6      -- x⁶ − 1 splits over 𝔽₇
+#guard (berlekamp 5 (toFp 5 [2, 0, 1])).length == 1                  -- x² + 2 irreducible mod 5
+#guard (berlekamp 5 (toFp 5 [1, 0, 0, 0, 1])).all fun g => rabinCheck 5 g g.natDegree (rabinWit 5 g)
+-- `fmonic` makes monic (a direct test: its call sites only see monic input, so mutant M15 is
+-- invisible to the factorization guards); Berlekamp on a non-monic input returns monic factors
+#guard (fmonic 5 (toFp 5 [1, 2])).leadingCoeff == 1 && fmonic 5 (toFp 5 [1, 2]) == toFp 5 [3, 1]
+#guard (berlekamp 5 (toFp 5 [2, 0, 0, 0, 2])).all fun g => g.leadingCoeff == 1
+-- control: a reducible polynomial has no passing Rabin witness from `rabinWit`
+#guard !rabinCheck 5 (toFp 5 [1, 0, 0, 0, 1]) 4 (rabinWit 5 (toFp 5 [1, 0, 0, 0, 1]))
+-- Hensel to 5³: lifts reduce to the factors and multiply to f mod 125 (F-S3)
+instance : Fact (1 < 5 ^ 3) := ⟨by norm_num⟩
+#guard let gs := berlekamp 5 (toFp 5 [1, 0, 0, 0, 1])
+  let ls := henselAll 5 3 gs.length [1, 0, 0, 0, 1] gs
+  (ls.map (polyZ (5 ^ 3))).prod == polyZ (5 ^ 3) [1, 0, 0, 0, 1] &&
+    (ls.zip gs).all fun lg => polyZ 5 lg.1 == lg.2
+end
+
+end Risch.AlgC.T52
+```

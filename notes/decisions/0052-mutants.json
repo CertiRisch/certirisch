@@ -1,0 +1,124 @@
+{
+ "draft": "/home/claude/scratch/adr52/Draft.lean",
+ "tests": [
+  "/home/claude/scratch/adr52/TestsBody.lean"
+ ],
+ "helpers": [],
+ "equivalent": {},
+ "required": {},
+ "mutants": [
+  {
+   "name": "M1 berlekamp: one null-space vector too few",
+   "old": "  let r := basis.length\n",
+   "new": "  let r := basis.length - 1\n"
+  },
+  {
+   "name": "M2 rref: no elimination in the other rows",
+   "old": "          (List.range ncols).map fun k => rj.getD k 0 - f * rowN.getD k 0",
+   "new": "          (List.range ncols).map fun k => rj.getD k 0"
+  },
+  {
+   "name": "M3 berlekampAt: Q, not Q - I",
+   "old": "    (List.range n).map fun j => q.coeff j - (if i = j then 1 else 0)",
+   "new": "    (List.range n).map fun j => q.coeff j"
+  },
+  {
+   "name": "M4 rabinWit: d in place of d / r",
+   "old": "    let w := frob p g (d / r) - CPolynomial.X % g",
+   "new": "    let w := frob p g d - CPolynomial.X % g"
+  },
+  {
+   "name": "M5 henselStep: sigma from t",
+   "old": "  let es := e * s\n",
+   "new": "  let es := e * t\n"
+  },
+  {
+   "name": "M6 hensel2: one step skipped",
+   "old": "  (List.range k).foldl (fun gh j => if j = 0 then gh else henselStep p j f gh.1 gh.2 s t)",
+   "new": "  (List.range k).foldl (fun gh j => if j ≤ 1 then gh else henselStep p j f gh.1 gh.2 s t)"
+  },
+  {
+   "name": "M7 precision: c dropped",
+   "old": "  (findNat (fun k => 4 * c ^ 2 * normSq < (p ^ k) ^ 2) (4 * c ^ 2 * normSq + 2) 1).getD 1",
+   "new": "  (findNat (fun k => 4 * normSq < (p ^ k) ^ 2) (4 * c ^ 2 * normSq + 2) 1).getD 1"
+  },
+  {
+   "name": "M8 goodPrime: no squarefree test",
+   "old": "      fb.natDegree == fz.length - 1 && (fgcd q fb (CPolynomial.derivative fb)).natDegree == 0",
+   "new": "      fb.natDegree == fz.length - 1"
+  },
+  {
+   "name": "M9 scaleD: fold from 0",
+   "old": "  (List.range (m.natDegree + 1)).foldl (fun a i => Nat.lcm a (m.coeff i).den) 1",
+   "new": "  (List.range (m.natDegree + 1)).foldl (fun a i => Nat.lcm a (m.coeff i).den) 0"
+  },
+  {
+   "name": "M10 recombine: no division test",
+   "old": "    match sorted.find? (fun S => (remMonic f (candidate N ls S)).all (· == 0)) with",
+   "new": "    match sorted.find? (fun _ => true) with"
+  },
+  {
+   "name": "M11 factorQ: multiplicity i, not i + 1",
+   "old": "  ((Risch.Poly.yun g).mapIdx fun i a => (a, i + 1)).flatMap fun ae =>",
+   "new": "  ((Risch.Poly.yun g).mapIdx fun i a => (a, i)).flatMap fun ae =>"
+  },
+  {
+   "name": "M12 unscale: D^i and D^d swapped",
+   "old": "    CPolynomial.C (((G.getD i 0 : ℤ) : ℚ) * (D : ℚ) ^ i / (D : ℚ) ^ d) * CPolynomial.X ^ i).sum",
+   "new": "    CPolynomial.C (((G.getD i 0 : ℤ) : ℚ) * (D : ℚ) ^ d / (D : ℚ) ^ i) * CPolynomial.X ^ i).sum"
+  },
+  {
+   "name": "M13 zquotMonic: the quotient term dropped",
+   "old": "      (zadd q (List.replicate (d - dg) 0 ++ [c]),",
+   "new": "      (q,"
+  },
+  {
+   "name": "M14 modFacOf: Rabin witnesses of f, not of the factors",
+   "old": "  ⟨p, gs.map (ofFp p), gs.map (rabinWit p)⟩",
+   "new": "  ⟨p, gs.map (ofFp p), gs.map (fun _ => rabinWit p (toFp p f))⟩"
+  },
+  {
+   "name": "M15 fmonic: no inverse",
+   "old": "def fmonic (g : Poly (ZMod p)) : Poly (ZMod p) := CPolynomial.C (g.leadingCoeff)⁻¹ * g",
+   "new": "def fmonic (g : Poly (ZMod p)) : Poly (ZMod p) := g"
+  },
+  {
+   "name": "M16 factorSqf: degree ≤ 1 test widened to ≤ 2",
+   "old": "  if m.natDegree ≤ 1 then [m] else\n  let fz",
+   "new": "  if m.natDegree ≤ 2 then [m] else\n  let fz"
+  }
+ ],
+ "prop_mutants": [
+  {
+   "name": "P1 Holds: notElementary reads True",
+   "old": "  | .notElementary => ¬ HasElementaryIntegralAnyConstants L R.gVal",
+   "new": "  | .notElementary => True"
+  },
+  {
+   "name": "P2 Holds: integral without the nonvanishing of the u_i",
+   "old": "  | .integral a => ∃ ρ : Ck, cval ρ a.μ = 0 ∧ (∀ cu ∈ a.logs, R.eval ρ cu.2 ≠ 0) ∧",
+   "new": "  | .integral a => ∃ ρ : Ck, cval ρ a.μ = 0 ∧"
+  },
+  {
+   "name": "P3 Holds: integral without the root of mu",
+   "old": "  | .integral a => ∃ ρ : Ck, cval ρ a.μ = 0 ∧ (∀ cu ∈ a.logs, R.eval ρ cu.2 ≠ 0) ∧",
+   "new": "  | .integral a => ∃ ρ : Ck, (∀ cu ∈ a.logs, R.eval ρ cu.2 ≠ 0) ∧"
+  },
+  {
+   "name": "P4 Valid: irreducibility dropped",
+   "old": "  inp.C.Valid = true ∧ Irreducible inp.C.toPolyK ∧ inp.den ≠ 0",
+   "new": "  inp.C.Valid = true ∧ inp.den ≠ 0"
+  },
+  {
+   "name": "P5 CompleteOn: total without the scope",
+   "old": "  total : ∀ inp, inp.Valid → S inp → ∀ why, run inp ≠ .refused why",
+   "new": "  total : ∀ inp, inp.Valid → ∀ why, run inp ≠ .refused why"
+  },
+  {
+   "name": "P6 CompleteOn: refused_of_invalid dropped",
+   "old": "  refused_of_invalid : ∀ inp, ¬ inp.Valid → ∃ why, run inp = .refused why",
+   "new": "  refused_of_invalid : True"
+  }
+ ],
+ "prop_survivors": {}
+}
