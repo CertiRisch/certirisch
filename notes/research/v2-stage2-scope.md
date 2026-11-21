@@ -58,7 +58,7 @@ the lead's decision 6), ADRs 0009 and 0010 (both built and merged: `Risch/G0/`, 
 
 | Source | How read |
 |---|---|
-| Trager 1984 (`sources/trager1984-thesis.pdf`; the OCR text of V2's appendix) | re-read pp.13, 27–28 (normal at infinity), 48–51 (poles at infinity, Lemmas 3–4, Theorem 1), 65 (principality) |
+| Trager 1984 (`~/sources-local/trager1984-thesis.pdf`; the OCR text of V2's appendix) | re-read pp.13, 27–28 (normal at infinity), 48–51 (poles at infinity, Lemmas 3–4, Theorem 1), 65 (principality) |
 | Silverman, *AEC*, 2nd ed. (2009) | **read** VII intro (p.185), VII.2.1–2.2 (pp.187–191), VII.3.1–3.4 (pp.192–193), VIII.7.1–7.2 (p.240), IV.1–3 (pp.115–124, the formal group and IV.3.2), statements of IV.6.4 (p.132) and III.3.4 (p.61) |
 | Serre & Tate 1968 | **read** §1 (pp.492–495): Theorem 1, Lemmas 1–2, the Néron-model proof |
 | Stichtenoth, 2nd ed. (2009) | **read** p.1 (standing assumptions), Cor 1.1.20 (p.8), §4.2 (pp.161–167: Thm 4.2.6, Prop 4.2.7, Def 4.2.8, Prop 4.2.9), Thm 4.3.2 and the Residue Theorem 4.3.3 (p.171), Prop 3.7.3 (Kummer, p.122); section list of Ch. 1–6 |

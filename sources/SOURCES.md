@@ -1,31 +1,18 @@
 # Source archive
 
-Local PDFs used to ground the project. All files are for private research
-use; copyright remains with the original publishers. Paywalled works are
-listed at the bottom and are **not** included.
+`sources/` holds only openly licensed third-party material, each file with its licence (table
+below). Copyrighted sources (publishers' PDFs, books, theses, unlicensed notes and slides) are kept
+on the maintainer's machine in `~/sources-local/`, are never committed, and are recorded here as
+bibliographic entries only ("Catalogue of `~/sources-local/`" below; CLAUDE.md, "Mathematical
+sources"). Sixteen PDFs committed here until 2026-11-21 moved there on that date (lead's approval;
+`notes/pre-release-plan.md`); their old paths stay in `.gitignore` as a guard.
 
-Generated 2026-10-29.
+Generated 2026-10-29; the committed set reduced to openly licensed files on 2026-11-21.
 
-| File | Work | Access | Size | SHA-256 (first 16) |
+| File | Work | Access and licence | Size | SHA-256 (first 16) |
 |---|---|---|---|---|
-| `risch1969.pdf` | Risch, *The problem of integration in finite terms* (1969) | JSTOR/AMS scan via a university course mirror | 496K | `81633144da8a7e42` |
-| `risch1970.pdf` | Risch, *The solution of the problem of integration in finite terms* (1970) | Project Euclid, via Wayback Machine | 456K | `6da7669ad5bc3f92` |
-| `rosenlicht1972.pdf` | Rosenlicht, *Integration in finite terms* (1972) | JSTOR scan via a university course mirror | 276K | `e70e9a2229c53dfb` |
-| `rosenlicht-1976.pdf` | Rosenlicht, *On Liouville's theory of elementary functions*, Pacific J. Math. 65 (1976), no. 2, pp.485–492 (complete article, references included; Bronstein SI-I's [81]). Scan: 8 pages, ABBYY FineReader (PDF metadata: created 2004); PDF page *i* is printed page 484 + *i*; **the OCR layer is unusable for formulas** (e.g. `ν₀` as "y<»"), so check formulas against the page images. Full SHA-256 `4eab8f4409ed6dc18aa616bf8274b1f5d89981e6f804adb56552b45d718a7a7c`. Read: `notes/research/rosenlicht-1976-read.md` | Project Euclid, open access (marked "Open Access" on the article page, per the lead), https://projecteuclid.org/journals/pacific-journal-of-mathematics/volume-65/issue-2/On-Liouvilles-theory-of-elementary-functions/pjm/1102866806.full (downloaded by the lead, 2026-11-06) | 916K (938079 bytes) | `4eab8f4409ed6dc1` |
-| `bronstein1998-tutorial.pdf` | Bronstein, *Symbolic Integration Tutorial* (1998/2000) | Author's tutorial, mirrored at Kobe | 256K | `4649561e036fc87a` |
-| `trager1984-thesis.pdf` | Trager, *On the Integration of Algebraic Functions* (1984) | MIT DSpace, via Wayback Machine | 5.5M | `4c10be28ab12e363` |
-| `raab2013.pdf` | Raab, *Generalization of Risch's Algorithm to Special Functions* (2013) | arXiv:1305.1481 | 188K | `158a9683da130893` |
-| `kauers2008.pdf` | Kauers, *Integration of Algebraic Functions: A Simple Heuristic...* (2008) | RISC Linz preprint | 176K | `45c11678ce5df4ab` |
-| `chen2022-stability.pdf` | Chen, *Stability Problems in Symbolic Integration* (2022) | arXiv:2202.06305 | 208K | `97942ae125b463ac` |
-| `hebisch2021.pdf` | Hebisch, *Symbolic integration in the spirit of Liouville, Abel and Lie* (2021) | arXiv:2104.06226 | 148K | `dc02007d66a874ab` |
-| `arxiv2510.pdf` | Jaoui & Kirby, *Integration in finite terms and exponentially algebraic functions* (2025) | arXiv:2510.26248, CC BY 4.0 | 684K | `d1ce410c05dc6ad9` |
-| `khovanskii` → `lie2018.pdf` | Khovanskii, *Integrability in finite terms and actions of Lie groups* (2018) | arXiv:1808.06326 | 156K | `3743cb318d788e3b` |
-| `marchisotto.pdf` | Marchisotto & Zakeri, *An Invitation to Integration in Finite Terms* (1994) | JSTOR scan | 3.4M | `404aea3e253c5d35` |
-| `conrad-elemint.pdf` | Conrad, *Impossibility theorems for elementary integration* | Author's notes, Stanford | 312K | `d9947faa2431d772` |
-| `churchill2006.pdf` | Churchill, *Liouville's Theorem on Integration in Terms of Elementary Functions* (2006) | Author's notes, CUNY | 212K | `0a32dd57010a3e73` |
-| `siu1996` → `hku1996-integration-finite-terms.pdf` | Siu, *Integration in Finite Terms: From Liouville's Work to the Calculus Classroom of Today* (1996) | HKU scan | 2.6M | `b4dc17a5256a2d43` |
-| `xu2021-verified-integrals.pdf` | Xu, Li & Zhan, *Verified Interactive Computation of Definite Integrals* (2021) | Author's copy (published version: DOI `10.1007/978-3-030-79876-5_28`) | 520K | `0044843d74ce9b50` |
-| `davenport2016.pdf` | Davenport, *Complexity of Integration, Special Values, and Recent Developments* (2016) | ICMS 2016 slides | 220K | `15bdee2e86198d7d` |
+| `chen2022-stability.pdf` | Chen, *Stability Problems in Symbolic Integration* (2022) | arXiv:2202.06305, CC BY 4.0 (arXiv's licence metadata, checked 2026-11-21) | 208K | `97942ae125b463ac` |
+| `arxiv2510.pdf` | Jaoui & Kirby, *Integration in finite terms and exponentially algebraic functions* (2025) | arXiv:2510.26248, CC BY 4.0 (arXiv's licence metadata, checked 2026-11-21) | 684K | `d1ce410c05dc6ad9` |
 | `du-gao-li-li-complete-reduction-for-derivatives-in-a-primitive-tower.pdf` | Du, Gao, Li & Li, *Complete Reduction for Derivatives in a Primitive Tower* (2025), arXiv:2510.13456v1 preprint of the ISSAC '25 paper. © the authors; licensed CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), redistributed unmodified | arXiv:2510.13456 | 704K | `45d86735409ec2e9` |
 | `sympy-1.14.0-test_rationaltools.py` | SymPy 1.14.0, `sympy/integrals/tests/test_rationaltools.py` (tests of `ratint`); source of about 10 corpus integrands (task 11) | Copied 2026-10-29 from the `sympy==1.14.0` wheel from PyPI (installed in `~/venvs/risch`); SHA-256 matches the wheel's `RECORD`. © 2006-2023 SymPy Development Team, 3-clause BSD licence; redistributed unmodified with its licence, `sympy-1.14.0-LICENSE.txt` | 6K | `ed088f9e905797b9` |
 | `sympy-1.14.0-LICENSE.txt` | The SymPy licence (3-clause BSD) accompanying the file above | From the same wheel (`sympy-1.14.0.dist-info/licenses/LICENSE`) | 8K (7885 bytes) | `07a5e9819f727b49` |
@@ -135,12 +122,14 @@ Flags (⚑): kept local; public copies:
 ## Catalogue of `~/sources-local/` (bibliographic entries)
 
 Copyrighted sources live in `~/sources-local/` and are never committed (CLAUDE.md, "Mathematical
-sources"); this table is their record in the repository. One row per file in that directory as of
-2026-11-21 (37 files). Details were taken from each file's first pages (title page, JSTOR or
-publisher cover, copyright page), not from filenames; the van Hoeij file has no text layer and was
-read from its page image. DOIs were matched on Crossref (api.crossref.org, 2026-11-21) against
-those details, or are printed in the file ("printed"). Hashes, page counts and text layers are in
-the "Local copies" table above. Paths are relative to `~/sources-local/`.
+sources"); these tables are their record in the repository. One row per file in that directory as
+of 2026-11-21 (54 files: 38 under "Books" and "Articles", and the 16 moved from `sources/` that day,
+in the last table). Details were taken from each file's first pages (title page, JSTOR or publisher
+cover, copyright page), not from filenames; the van Hoeij, Trager and Siu files have no text layer
+on their first page and were read from its image. DOIs were matched on Crossref
+(api.crossref.org, 2026-11-21) against those details, or are printed in the file ("printed").
+Hashes, page counts and text layers of the first 38 are in the "Local copies" table above (for the
+festschrift and the SYMSAC abstract, in their rows). Paths are relative to `~/sources-local/`.
 
 **Books**
 
@@ -151,7 +140,7 @@ the "Local copies" table above. Paths are relative to `~/sources-local/`.
 | K. O. Geddes, S. R. Czapor, G. Labahn | *Algorithms for Computer Algebra* | Kluwer, 1992 | 10.1007/b102438 | `geddes-czapor-labahn-algorithms-for-computer-algebra.pdf` | rational integration (Hermite, Rothstein–Trager; Phase 1); ADR 0025 |
 | I. Kaplansky | *An Introduction to Differential Algebra* | Hermann, Paris, 1957 | none found | `kaplansky-intro-to-differential-algebra.pdf` | differential-algebra foundations (`Risch/DifferentialAlgebra/`) |
 | E. R. Kolchin | *Differential Algebra and Algebraic Groups* | Academic Press, 1973 | none found | `kolchin-differential-algebra-and-algebraic-groups.pdf` | differential fields and constants (ADR 0005, ADR 0018) |
-| H. Bass, P. J. Cassidy, J. Kovacic (eds.) | *Contributions to Algebra: A Collection of Papers Dedicated to Ellis Kolchin* | Academic Press, 1977 | ISBN 978-0-12-080550-1; the chapter below: 10.1016/B978-0-12-080550-1.50030-5 | `contributions-to-algebra-ded-kolchin-baas-cassidy-1977.pdf` (**empty file, 0 bytes**: not read; "baas" in the name is Bass) | contains M. Rosenlicht & M. F. Singer, "On elementary, generalized elementary, and Liouvillian extension fields", **pp. 329–342** (MR 0466093): pages from Crossref and from Raab & Singer's bibliography (below), not from the file; generalized elementary and Liouvillian extensions |
+| H. Bass, P. J. Cassidy, J. Kovacic (eds.) | *Contributions to Algebra: A Collection of Papers Dedicated to Ellis Kolchin* | Academic Press, 1977 | ISBN 978-0-12-080550-1; the chapter below: 10.1016/B978-0-12-080550-1.50030-5 | `contributions-to-algebra-kolchin-bass-cassidy-1977.pdf` (423 pages, 27,339,434 bytes, SHA-256 `e371d8f90f1f5bede21720747dc804abae27a7ded84eb6f6851f15142c4bbd86`; OCR; title and copyright pages: "Edited by Hyman Bass … Phyllis J. Cassidy … Jerald Kovacic", Academic Press, ©1977) | contains M. Rosenlicht & M. F. Singer, "On elementary, generalized elementary, and Liouvillian extension fields", **pp. 329–342** (MR 0466093), **confirmed in the file**: the chapter opens on printed p. 329 (PDF p. 330) and ends on printed p. 342 (PDF p. 343; the next paper starts on p. 343); the contributors' list gives "Maxwell Rosenlicht (329)". Generalized elementary and Liouvillian extensions |
 | C. Raab, M. F. Singer (eds.) | *Integration in Finite Terms: Fundamental Sources* | Springer, Texts & Monographs in Symbolic Computation, 2022 | 10.1007/978-3-030-98767-1 (printed) | `raab-singer-integration-in-finite-terms-fundamental-sources.pdf` | Liouville's theorem and its history, generalized elementary functions; structure-theorem scoping |
 | J. F. Ritt | *Integration in Finite Terms: Liouville's Theory of Elementary Methods* | Columbia University Press, 1948 | 10.7312/ritt91596 | `ritt-integration-in-finite-terms.pdf` | classical Liouville theory (ADR 0037 review, R1) |
 | M. van der Put, M. F. Singer | *Galois Theory of Linear Differential Equations* (authors' manuscript, July 2002) | published as Grundlehren 328, Springer, 2003 | 10.1007/978-3-642-55750-7 (the book) | `van-der-put-singer-galois-theory-of-linear-differential-equations.pdf` | differential Galois theory, Liouvillian extensions (ADR 0005) |
@@ -188,20 +177,42 @@ the "Local copies" table above. Paths are relative to `~/sources-local/`.
 | G. W. Cherry | Integration in finite terms with special functions: the error function | *J. Symbolic Comput.* 1, 283–302, 1985 | 10.1016/S0747-7171(85)80037-7 | `cherry1985.pdf` | erf decision procedure, special-function layer |
 | G. W. Cherry | Integration in finite terms with special functions: the logarithmic integral | *SIAM J. Comput.* 15(1), 1–21, 1986 | 10.1137/0215001 | `cherry1986.pdf` | li decision procedure, special-function layer |
 | M. F. Singer, B. D. Saunders, B. F. Caviness | An extension of Liouville's theorem on integration in finite terms | *SIAM J. Comput.* 14(4), 966–990, 1985 | 10.1137/0214069 | `singer-saunders-caviness-1985.pdf` | Liouville's theorem for EL-elementary extensions; special-function layer |
+| M. F. Singer, B. D. Saunders, B. F. Caviness | An extension of Liouville's theorem on integration in finite terms (2-page extended abstract) | *Proceedings of the 1981 ACM Symposium on Symbolic and Algebraic Computation* (SYMSAC '81), pp. 23–24, ©1981 ACM (ISBN 0-89791-047-8), 1981 | 10.1145/800206.806366 | `singer-saunders-caviness-1981-symsac-abstract.pdf` (2 pages, 126,922 bytes, SHA-256 `c64e3e6089284c807014b9644debc69ae69352a56d145fbf81592739c1a2e4b0`; typeset) | the announcement of the 1985 SIAM paper above: **a different publication**, not a copy of it (the SIAM paper cites it as "Proc. 1981 ACM Symposium on Symbolic and Algebraic Computation"); special-function layer |
 
-**`sources/singer-saunders-caviness-1986.pdf` is a different publication** from
-`singer-saunders-caviness-1985.pdf`. It is an untracked file in the shared checkout
-(`/home/claude/risch/sources/`, 126,922 bytes, SHA-256 `c64e3e60…a2e4b0`, dated 2026-11-21), never
-committed. It holds the 2-page extended abstract of the same work: Singer, Saunders & Caviness, "An
-extension of Liouville's theorem on integration in finite terms", *Proceedings of the 1981 ACM
-Symposium on Symbolic and Algebraic Computation* (SYMSAC '81), pp. 23–24, ©1981 ACM
-(ISBN 0-89791-047-8; doi 10.1145/800206.806366); its footer prints the year and pages. The SIAM paper
-(25 pages, received 1982) cites it as "Proc. 1981 ACM Symposium on Symbolic and Algebraic
-Computation". Its filename's "1986" is wrong: 1981 is printed on it. It is ACM-copyrighted, so it
-belongs in `~/sources-local/`, not `sources/`.
+The SYMSAC '81 abstract was kept untracked in the shared checkout as
+`sources/singer-saunders-caviness-1986.pdf` (never committed; "1986" was wrong, its footer prints
+1981) until the lead moved it to `~/sources-local/` on 2026-11-21.
+
+**Moved from `sources/` on 2026-11-21** (committed until then; removed from `main` with the lead's
+approval, history rewrite pending: `notes/pre-release-plan.md`). "Access" is where the file came
+from, as recorded when it was committed.
+
+| Authors | Title | Venue, year | DOI / link | Local path (SHA-256, first 16; access) | Relevance |
+|---|---|---|---|---|---|
+| R. H. Risch | The problem of integration in finite terms | *Trans. Amer. Math. Soc.* 139, 167–189, 1969 | 10.1090/S0002-9947-1969-0237477-8 (JSTOR 1995313) | `risch1969.pdf` (`81633144da8a7e42`; JSTOR scan via a university course mirror) | the transcendental algorithm and the definition of "elementary" |
+| R. H. Risch | The solution of the problem of integration in finite terms | *Bull. Amer. Math. Soc.* 76, 605–608, 1970 | 10.1090/S0002-9904-1970-12454-5 | `risch1970.pdf` (`6da7669ad5bc3f92`; Project Euclid via the Wayback Machine) | the algebraic case's reduction to torsion on Jacobians (announcement) |
+| M. Rosenlicht | Integration in finite terms | *Amer. Math. Monthly* 79(9), 963–972, 1972 | 10.1080/00029890.1972.11993166 | `rosenlicht1972.pdf` (`e70e9a2229c53dfb`; JSTOR scan via a university course mirror) | short algebraic proof of Liouville's theorem |
+| M. Rosenlicht | On Liouville's theory of elementary functions | *Pacific J. Math.* 65(2), 485–492, 1976 | 10.2140/pjm.1976.65.485 | `rosenlicht-1976.pdf` (`4eab8f4409ed6dc1`; Project Euclid, free to read, downloaded by the lead 2026-11-06) | Liouville's theorem via Ax (Bronstein SI-I's [81]; `notes/research/rosenlicht-1976-read.md`) |
+| E. A. Marchisotto, G.-A. Zakeri | An invitation to integration in finite terms | *College Math. J.* 25(4), 295–308, 1994 | 10.1080/07468342.1994.11973625 (JSTOR 2687614) | `marchisotto.pdf` (`404aea3e253c5d35`; JSTOR scan) | expository survey of Liouville's theory |
+| B. M. Trager | Integration of Algebraic Functions (PhD thesis; © Barry M. Trager 1984, permission granted to MIT only) | MIT, EECS, September 1984 | https://dspace.mit.edu/handle/1721.1/15391 | `trager1984-thesis.pdf` (`4c10be28ab12e363`; MIT DSpace via the Wayback Machine) | the canonical source for the algebraic case |
+| M. Bronstein | Symbolic Integration Tutorial | ISSAC '98 tutorial, Rostock (August 1998), and Differential Algebra Workshop, Rutgers (November 2000) | https://www.math.kobe-u.ac.jp/HOME/taka/2007/knx/bronstein-tutorial-issac98.pdf (mirror at Kobe) | `bronstein1998-tutorial.pdf` (`4649561e036fc87a`; the Kobe mirror) | map of the whole algorithm (rational, algebraic, transcendental) |
+| M. Kauers | Integration of algebraic functions: a simple heuristic for finding the logarithmic part | *ISSAC '08* (ACM), 133–140, 2008 | 10.1145/1390768.1390789 | `kauers2008.pdf` (`45c11678ce5df4ab`; RISC Linz preprint) | the logarithmic part in the algebraic case |
+| C. G. Raab | Generalization of Risch's algorithm to special functions | arXiv preprint, 2013 (arXiv's non-exclusive licence) | https://arxiv.org/abs/1305.1481 | `raab2013.pdf` (`158a9683da130893`; arXiv) | Risch's algorithm extended to special functions |
+| W. Hebisch | Symbolic integration in the spirit of Liouville, Abel and Lie | arXiv preprint, 2021 (arXiv's non-exclusive licence) | https://arxiv.org/abs/2104.06226 | `hebisch2021.pdf` (`dc02007d66a874ab`; arXiv, v3) | integration in finite terms, Lie-theoretic view |
+| A. Khovanskii | Integrability in finite terms and actions of Lie groups | arXiv preprint, 2018 (arXiv's non-exclusive licence) | https://arxiv.org/abs/1808.06326 | `lie2018.pdf` (`3743cb318d788e3b`; arXiv) | Liouville's theorem and differential Galois groups |
+| B. Conrad | Impossibility theorems for elementary integration | author's notes (no licence stated) | https://math.stanford.edu/~conrad/papers/elemint.pdf | `conrad-elemint.pdf` (`d9947faa2431d772`; author's page) | expository proof of Liouville's theorem |
+| R. C. Churchill | Liouville's theorem on integration in terms of elementary functions | notes for the Kolchin Seminar on Differential Algebra, CUNY, September 2006 (no licence stated) | https://ksda.ccny.cuny.edu/PostedPapers/liouv06.pdf | `churchill2006.pdf` (`0a32dd57010a3e73`; author's notes) | expository proof of Liouville's theorem |
+| Siu Man-Keung | Integration in finite terms: from Liouville's work to the calculus classroom of today | in R. Calinger (ed.), *Vita Mathematica: Historical Research and Integration with Teaching*, MAA, 1996, pp. 321–330 | none found | `hku1996-integration-finite-terms.pdf` (`b4dc17a5256a2d43`; HKU scan) | historical survey |
+| R. Xu, L. Li, B. Zhan | Verified interactive computation of definite integrals | LNCS (Springer), 485–503, 2021 | 10.1007/978-3-030-79876-5_28 | `xu2021-verified-integrals.pdf` (`0044843d74ce9b50`; authors' copy) | verified integration in a proof assistant (related work) |
+| J. H. Davenport | Complexity of integration, special values, and recent developments (talk slides) | ICMS 2016, Berlin, 2016 (the paper: LNCS 9725) | the paper: 10.1007/978-3-319-42432-3_62 | `davenport2016.pdf` (`15bdee2e86198d7d`; the slides) | complexity of integration, overview |
 
 ## Notes on individual files
 
+These files are in `~/sources-local/` (moved from `sources/` on 2026-11-21).
+
+- **`rosenlicht-1976.pdf`** is a scan (8 pages, ABBYY FineReader; PDF page *i* is printed page
+  484 + *i*); **the OCR layer is unusable for formulas** (e.g. `ν₀` as "y<»"), so check formulas
+  against the page images.
 - **`risch1969.pdf`** is the full Transactions paper (pp. 167–189), scanned
   from JSTOR. It is the primary source for the transcendental algorithm and
   for the precise definition of "elementary".
