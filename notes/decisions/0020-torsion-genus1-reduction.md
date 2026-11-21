@@ -31,7 +31,7 @@
   **Signed off by the lead (2026-11-21) after a targeted re-review**
   (`notes/reviews/2026-11-21-adr20m2-v2.md`), as **draft v2b**: v2 with the re-review's findings
   folded in ("Sign-off (route S, 2026-11-21)" below). **Milestone 2 built** on `adr20m2-build`:
-  U14–U20 proved ("Build record: milestone 2"); the statement check awaits the lead's sign-off.
+  U14–U20 proved ("Build record: milestone 2"); the statement check signed off (2026-11-21).
 
 Everything marked *our reading* is this session's interpretation, not a statement of a source.
 
@@ -1064,7 +1064,9 @@ sign-off merge). One commit per stage piece; nothing merged yet.
 
   Its negative control `scripts/test_adr20m2_statements.py`: 2 positive and 16 negative controls,
   passed. It is wired into `fullsuite.sh` (with `--half --selftest`) and `ci.yml`. **Trust base:
-  awaiting the lead's sign-off before the gate.**
+  signed off by the lead (2026-11-21):** "Signed off: Test/Adr20M2Statements.lean and
+  scripts/test_adr20m2_statements.py (869f9091), the fullsuite.sh and ci.yml wiring (84c966c9),
+  lemma-map row RISCH-0020-1 (6ccfce07). Run gate_merge.sh adr20m2-build."
 - **Lemma map:** RISCH-0020-1. The README's stage 2b-3 section is updated.
 
 **Size:** 608 lines in `Risch/Tor/Half/`, plus 373 lines of hand-written tests and statement check
