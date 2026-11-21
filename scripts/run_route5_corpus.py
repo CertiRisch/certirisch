@@ -16,8 +16,10 @@ Usage:
    certificate (G0-F refuses; `routeExpr4`'s answer).
 4. The R5 family (`r5s s c`: `routeExpr5`'s verdict and route) written with unknown expectations,
    `routecheck` built, and **each entry run alone** (`routecheck --only R5:<id>`) under proclimit
-   with the per-entry limit `--secs` (default 1200 s, about 20 minutes: the lead, 2026-11-16; the
-   compiled `routeExpr4` takes up to 1,114 s on the slowest entries that finish).
+   with the per-entry limit `--secs` (default 2400 s, 40 minutes: lead, 2026-11-20, about 2x the
+   slowest solo time. Five entries, G0F-1376, 1377, 1388, 1389 and 1392, take 1,059-1,199 s solo on
+   main and dropped out under load twice on 2026-11-20 at the earlier 1200 s, which left no
+   margin; 1200 s was set on 2026-11-16, when the slowest entry that finished took 1,114 s).
 5. **The comparison stops the run (exit 1, nothing written)** on: a `g0f refused` answer (RF9 rules
    it out); a `g0f` answer on an entry without a certificate; a parse error; an entry missing;
    routed reach below 44 (stop trigger T5). A `g0f` answer replaced a `rootOverLog` report by RF9;
@@ -34,7 +36,7 @@ gate lock (CLAUDE.md rule 12; the lead, 2026-11-16); run it at `nice -n 19`. Unt
 translation's printout, the producer and this script. Trusted: the Lean run's answer.
 
 **Before every merge that touches `Risch/Route/` or `Risch/G0F/`** (the lead, 2026-11-16), run this
-script in full (no gate lock, `nice -n 19`, the default 1200 s per entry) on the branch, and record
+script in full (no gate lock, `nice -n 19`, the default 2400 s per entry) on the branch, and record
 its result line (`route5: N g0f integral of 71; {...}`) in that merge's message. Why: CI's
 `routecheck` re-checks only the entries that finish within ROUTECHECK_MAX_MS; the slower `g0f`
 answers (929-1,199 s on 2026-11-16) are checked by this run alone.
@@ -60,6 +62,8 @@ BIN = ROOT / ".lake" / "build" / "bin" / "routecheck"
 WORK = Path.home() / "scratch" / "route5-corpus"
 MIN_REACH = 44                 # T5
 ROUTECHECK_MAX_MS = 600_000    # entries slower than this stay out of CI's routecheck (the lead decides)
+SECS_DEFAULT = 2400            # per-entry limit: about 2x the slowest solo time, 1,199 s (lead, 2026-11-20)
+SLOWEST_SOLO_SECS = 1199       # G0F-1376/1377/1388/1389/1392: 1,059-1,199 s solo on main, 2026-11-20
 ANS = re.compile(r"^(g0f integral|g0f refused|base report \w+|base (?:none|some true|some false))$")
 LINE = re.compile(r"^(PASS|FAIL) (\S+): got (.*), expected (.*) \((\d+) ms\)$")
 
@@ -145,6 +149,9 @@ def selftest_family():
 
 
 def selftest():
+    # the per-entry limit keeps a real margin over the slowest solo time (lead, 2026-11-20)
+    assert SECS_DEFAULT >= 2 * SLOWEST_SOLO_SECS - 1, \
+        f"selftest: the default limit {SECS_DEFAULT} s is under 2x the slowest solo time {SLOWEST_SOLO_SECS} s"
     n_family = selftest_family()
     rows = [{"id": f"E{k}", "cert": "c"} for k in range(71)]
     honest = {f"E{k}": "g0f integral" for k in range(44)}
@@ -263,7 +270,7 @@ def main():
     import run_route_corpus as RC
     ap = argparse.ArgumentParser()
     ap.add_argument("--selftest", action="store_true")
-    ap.add_argument("--secs", type=int, default=1200)
+    ap.add_argument("--secs", type=int, default=SECS_DEFAULT)
     ap.add_argument("--jobs", type=int, default=6)
     ap.add_argument("--only")
     a = ap.parse_args()
