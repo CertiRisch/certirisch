@@ -1,7 +1,7 @@
 # ADR 0044 amendment A: the parametric front end over the flat field `FQ k`
 
-**Status:** draft v1 (2026-11-21), for the lead's sign-off. Branch `adr44-amendF`
-(`~/scratch/wt-adr44F`, from `adr47-build`, which is at the gate).
+**Status:** **signed off by the lead (2026-11-21) as draft v1** (A1 and A5); built on branch
+`adr44-amendF` (§ "Build log").
 
 **Requested by the lead (2026-11-21):** "if ADR 0044's user-facing parametric front end
 (integrateP) still runs over QT k, switch it to FQ k (a small amendment to ADR 0044 if a signed-off
@@ -26,7 +26,7 @@ statement names QT; measured through Lean, verdicts unchanged on the 74 already 
 |---|---|---|
 | A1 | **P-S9A `integrateP_sound_indepFQ`**: P-S9's statement with `FQ k`, `FQ.fvar k i` for `cvar k i`; proof: ADR 0047's F-S5 `evalFQ_exists`, then P-S5 (3 lines, as P-S9's). New file `Risch/ParamFront/SoundFQ.lean` (it needs both `Risch.ParamFront.Sound` and `Risch.FF.Span`) | **new signed-off statement** |
 | A2 | P-S9 (over `QT k`) **unchanged**, kept: no signed-off statement or body is edited | — |
-| A3 | the parametric front end's documented field becomes `FQ k`: `Run.lean`'s module docstring, the README's parametric paragraph | docs |
+| A3 | the parametric front end's documented field becomes `FQ k`: `Run.lean`'s module docstring (the README has no parametric paragraph) | docs |
 | A4 | `run_paramcorpus.py --field` defaults to `ff`; `corpus/param_ff_results.json` is the record of the front end's reach; `param` (over `QT k`) stays as a mode | untrusted script |
 | A5 | `Test/Adr44Statements.lean`: P-S9A's copy (`type_of%` `rfl`, `#same_binders`); `scripts/test_adr44_statements.py`: two perturbations (P-S9A without `hγ`; with `QT k`'s `cvar` for `FQ.fvar`); RISCH-0044-1 names `Risch.PF.integrateP_sound_indepFQ` | **trust base** |
 
@@ -78,3 +78,17 @@ Proved on the branch (`Risch/ParamFront/SoundFQ.lean`, compiled against `adr47-b
 Sign off A1 (the statement) and A5 (the trust-base additions); A3, A4 follow. After sign-off: the
 statement-check additions, A3–A4, a docs merge of this amendment, and the code through the gate
 (after ADR 0047's gate lands).
+
+## Build log (2026-11-21)
+
+- **A1:** `Risch/ParamFront/SoundFQ.lean`, imported from `Risch.lean`; `lake build Risch` passed.
+- **A5 (trust base, signed off):** P-S9A's copy in `Test/Adr44Statements.lean` (`type_of%` `rfl`,
+  `#same_binders`); two negative controls in `scripts/test_adr44_statements.py` (P-S9A without
+  `hγ`; every parameter read as `c₀`). **One existing control's pattern was lengthened by a line**
+  (P-S9 "without independence" now includes `∃ κ : QT k →+* C,`): P-S9A's copy made its old
+  one-line pattern occur twice, which the harness reports as a failure. The perturbation itself is
+  unchanged. Result: **2 positive, 23 negative controls, passed.** RISCH-0044-1 names
+  `Risch.PF.integrateP_sound_indepFQ`.
+- **A3:** `Run.lean`'s module docstring. **A4:** `run_paramcorpus.py --field` defaults to `ff`
+  (selftest 0 failures).
+- **Checks:** `preflight.sh` passed; `check_axioms.sh` passed (24,334 declarations; P-S9A uses `propext`, `Classical.choice`, `Quot.sound`); `check_lemma_map.py --audit` passed (812 signed-off statements checked).
