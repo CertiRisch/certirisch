@@ -316,7 +316,8 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
     - **The routed G0-F corpus run** (lead, 2026-11-16): before any merge
       touching `Risch/Route/` or `Risch/G0F/`, run
       `scripts/run_route5_corpus.py` in full on the branch (no gate lock,
-      `nice -n 19`, its default 1200 s per entry), and record its result
+      `nice -n 19`, its default 2400 s per entry, about 2x the slowest
+      entry's solo time; lead, 2026-11-20), and record its result
       line (`route5: N g0f integral of 71; {...}`) in that merge's message.
       Why: `routecheck` re-checks only the R5 entries that finish within
       600 s; the 7 slower `g0f` answers (929–1,199 s) are checked by this

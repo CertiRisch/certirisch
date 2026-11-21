@@ -9,6 +9,10 @@ Tests: Appendix B (62 guards and 3 statement-level controls, all pass). Follows 
 decisions 1–4 as recommended) and ADR 0011 (stage 2a, built). Everything marked *our reading* is
 this session's interpretation, not a statement of a source.
 
+**Amended by** `0019-amendment-F-full-certificate.md` (amendment F, signed off 2026-11-20): E7′'s
+`integral` identity integrates the `y⁰` component `a₀` by ADR 0011 amendment A's `baseInt`; E7′
+takes `[CharZero C]`; H8′'s text is unchanged.
+
 ## Summary
 
 - **What it answers.** Integrands `Σ_{k<n} a_k(x)·y^k` on `yⁿ = T(x)`, with `n ≥ 3` and

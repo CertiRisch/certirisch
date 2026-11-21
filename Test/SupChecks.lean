@@ -133,7 +133,8 @@ def sMix2 : XYExpr := .add sXInvY (.inv (.mul .x (.pow .y 2)))
 
 -- the zero integrand: every component 0, default witnesses: integral (antiderivative 0)
 #guard run 4 T2 (.rat 0) (cert bz2 []) == "integral"
--- a rational integrand (only component 0): integral (the rational part is not integrated here)
+-- a rational integrand (only component 0): integral; its complete certificate integrates the
+-- rational part (`fullCert`'s base `∫x² = x³/3`; ADR 0019 amendment F)
 #guard run 4 T2 (.mul .x .x) (cert bz2 []) == "integral"
 -- y⁴ itself is rational: y⁴ = T
 #guard run 4 T2 (.pow .y 4) (cert bz2 []) == "integral"
