@@ -1,0 +1,22 @@
+memory cap (rule 13): 14336 MB per compile
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (13.0 s, peak 5323 MB)
+M1 relB compares n1*n2 with d1*d2: 15 #guard failures, 0 other errors -> caught
+M2 checkCandidate accepts every candidate: 2 #guard failures, 0 other errors -> caught
+M3 wfB without the sortedness check: 1 #guard failures, 0 other errors -> caught
+M4 bdB accepts every variable: 2 #guard failures, 0 other errors -> caught
+M5 mkP keeps zero coefficients: 21 #guard failures, 0 other errors -> caught
+M6 add0 drops y: 1 #guard failures, 1 other errors -> caught
+M7 mulTerm multiplies exponents: timed out after 1801 s -> caught (timeout: the draft alone finished in 6.1 s; BASE 13.0 s)
+M8 basisIdx keeps every index: 2 #guard failures, 0 other errors -> caught
+M9 frameR reads the wrong coordinates (all zero): 7 #guard failures, 0 other errors -> caught
+M10 Henrici mul with the wrong denominator: 10 #guard failures, 0 other errors -> caught
+M11 inv without the swap: -> memory (hit the 14336 MB cap after 68 s; peak 14353 MB) (listed: inv without the swap: the field-level guards fail first (M11_capped_120s.out: 6 #guard failures in the field sanity section, `c0 / c1 * (c1 / c0) = 1` first, and a 7th in ConstSpan cut off by the kill), then the front-end tests over FQ 0 run rischK0 over a wrong inverse, whose polynomial gcds grow without bound: runaway evaluation, stopped by the rule-13 cap (lead, 2026-11-21))
+M12 simp keeps the old denominator: 2 #guard failures, 0 other errors -> caught
+summary: 11 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 1 caught by a timeout ['M7'], 0 listed inconclusive [], 0 unlisted inconclusive [], 1 listed memory ['M11'], 0 unlisted memory []
+BASE (proofs on): 0 #guard failures, 0 other errors (12.9 s, peak 5343 MB)
+P1 den reads a constant shifted by 1: 0 #guard failures, 8 other errors -> caught (proofs on)
+P2 denT drops the power of the variable: 0 #guard failures, 2 other errors -> caught (proofs on)
+P3 WF without nonzero coefficients: 0 #guard failures, 3 other errors -> caught (proofs on)
+proofs-on summary: 3 caught, 0 listed survivors, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory []
+WARNING: 1 mutants caught only by a timeout ['M7']: add a value-level #guard that reaches each (as ADR 0039's XM20 fix did); exit status unchanged
+exit 0

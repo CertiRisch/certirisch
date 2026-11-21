@@ -1,0 +1,66 @@
+Try this:
+  [apply] ring_nf
+  
+  The `ring` tactic failed to close the goal. Use `ring_nf` to obtain a normal form.
+    
+  Note that `ring` works primarily in *commutative* rings. If you have a noncommutative ring, abelian group or module, consider using `noncomm_ring`, `abel` or `module` instead.
+/home/claude/scratch/adr47/M7.lean:231:20: error: unsolved goals
+v d : ℕ
+a : SP
+e : ℕ
+b : SP
+us : List (ℕ × SP)
+⊢ X v ^ d * a.den * den.denT v us + X v ^ (d * e) * a.den * b.den =
+    X v ^ d * X v ^ e * a.den * b.den + X v ^ d * a.den * den.denT v us
+/home/claude/scratch/adr47/M7.lean:232:70: warning: This simp argument is unused:
+  pow_add
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [mulTerm, den.denT, den_mul a b, denT_mulTerm v d a us]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+/home/claude/scratch/adr47/M7.lean:277:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr47/M7.lean:281:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr47/M7.lean:285:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr47/M7.lean:292:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr47/M7.lean:299:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr47/M7.lean:436:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr47/M7.lean:556:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr47/M7.lean:573:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr47/M7.lean:576:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr47/M7.lean:579:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr47/M7.lean:582:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr47/M7.lean:623:18: warning: declaration uses `sorry`
+/home/claude/scratch/adr47/M7.lean:631:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr47/M7.lean:632:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr47/M7.lean:633:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr47/M7.lean:634:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr47/M7.lean:635:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr47/M7.lean:636:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr47/M7.lean:637:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr47/M7.lean:638:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr47/M7.lean:639:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr47/M7.lean:640:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr47/M7.lean:641:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr47/M7.lean:642:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr47/M7.lean:643:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr47/M7.lean:644:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr47/M7.lean:645:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr47/M7.lean:646:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr47/M7.lean:647:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr47/M7.lean:648:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr47/M7.lean:649:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr47/M7.lean:709:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr47/M7.lean:783:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr47/M7.lean:785:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr47/M7.lean:796:9: warning: declaration uses `sorry`
+/home/claude/scratch/adr47/M7.lean:812:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr47/M7.lean:818:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr47/M7.lean:839:0: error: Expression
+  ((x0.mul x0).sub (p 0 [(2, c 1)])).isZero
+did not evaluate to `true`
+/home/claude/scratch/adr47/M7.lean:841:0: error: Expression
+  (((x0.add x1).mul (x0.add x1)).sub (((x0.mul x0).add (scale 2 (x0.mul x1))).add (x1.mul x1))).isZero
+did not evaluate to `true`
+/home/claude/scratch/adr47/M7.lean:848:0: error: Expression
+  decide ((c0 + c1) ^ 2 = c0 ^ 2 + 2 * c0 * c1 + 

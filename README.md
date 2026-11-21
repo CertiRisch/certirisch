@@ -942,6 +942,23 @@ dropped the (c3) Bézout pair when the Smith entry `gᵢ` was a non-monic associ
 (`y³ = x⁴ + 2` at infinity). `checkMaxAt` then refused the certificate, correctly. The test fails on
 the pre-fix code and passes after.
 
+**`prod5b.py` (ADR 0043's GI5b root-term producer) and PARI/GP: `gp` runs single-threaded
+(2026-11-21).**
+- **The setting.** Each producer worker caps its address space (`RLIMIT_AS`, `--mem-gb`, default 6 GB),
+  and `gp` inherits the cap. A multi-threaded `gp` (`nbthreads` 32 on the main machine) gives every
+  thread its own PARI stack, and together they overflowed the cap. So `rt_roots.gp_args` starts `gp`
+  with `nbthreads=1` and `parisizemax` 2 GB below the inherited cap (8 GB when uncapped). The
+  producer already runs in parallel by process (`--jobs`, default 8).
+- **The cost.** The hardest entries are slower: Rubi 1.1.2.3:497 takes **752 s alone**
+  (single-threaded, under the 6 GB cap). `gp`'s own subprocess timeout now follows the producer's
+  `--secs` (default 600 s), so an entry like 497 needs a larger `--secs`. ADR 0032 amendment B's
+  re-measurement used `--jobs 6 --secs 2400 --mem-gb 8`; its slowest producer run took 892 s.
+  **If the GI5b producer's timeouts fail on hard entries, raise `--secs` first.**
+- **Warnings.** `gp`'s stack-size warnings are not errors: `rt_roots.gp_errors` keeps only `***`
+  lines without `Warning:`. `prod5b.py --selftest` runs `gp_errors_selftest` first: warning-only
+  output, a real error, a warning followed by an error, the stack maximum under 2, 6 and 12 GB caps,
+  a 4·10⁷-entry vector under the 6 GB cap, and `nbthreads = 1`.
+
 ## Contributing
 
 The project is structured for human + AI collaboration. Working rules are in
