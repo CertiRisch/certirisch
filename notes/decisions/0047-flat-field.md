@@ -181,7 +181,7 @@ Same run, 484 entries, 120 s, 6 jobs, no lock (`0047-bench/flatn120.jsonl`):
 
 ## Decision 4 (b): a measured estimate of the spike polynomials' correctness proofs
 
-**The pilot** (`0047-bench/Pilot.lean`, 75 lines; compiled clean, no `sorry`, within a short time
+**The pilot** (`0047-bench/Pilot.lean`, 69 lines; compiled clean, no `sorry`, within a short time
 box):
 - `RP` as a total inductive (the spike's operations are `partial def`s, which cannot be reasoned
   about);
