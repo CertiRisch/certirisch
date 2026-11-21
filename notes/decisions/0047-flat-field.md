@@ -287,7 +287,7 @@ operations. Run beside `FQXH` under the same load: 3 jobs each, 120 s, no lock.
 
 ## Draft v1 (2026-11-21): the Lean draft
 
-`~/scratch/adr47/Draft.lean`, 821 lines; tests `Tests.lean`, 104 lines. Copies are in
+`~/scratch/adr47/Draft.lean`, 821 lines; tests `Tests.lean`, 122 lines. Copies are in
 `notes/decisions/0047-draft/` and Appendices A and B. Compiled against `main` (`import Risch`): no
 error.
 
@@ -377,7 +377,10 @@ detached worktree at `main` (`~/scratch/wt-ffreach`, never committed), the 484 w
 - **The draft answers 438:** 165 `integral`, 273 `notElementary`.
 - **Agreement:** 0 Rubi disagreements, 0 kind mismatches against `FQT`, 0 failed runs.
 - **Speed:** per entry 1.25× `FQT` (median), p90 2.50×; median answer 0.2 s.
-- **Memory:** peak 975 MB.
+- **Memory:** peak 975 MB, on `P-3.2.3-125` (4 parameters), which timed out. It is one of the spike's
+  tower-bound two-log entries, so the memory is the tower's, not the field's. The next highest are
+  439 and 386 MB, also timeouts. The median is 85 MB, the same as the spike's. All are well under
+  the 6,144 MB cap.
 - **Trigger 3 is met.**
 
 ## Evidence
@@ -514,7 +517,81 @@ None.
 
 ### 8. Mutation table (the shared harness, `--strict-listings`)
 
-[MUTATION]
+**Two earlier runs were lost to a runaway mutant (2026-11-21).**
+- **What happened.** Both runs reached M10 and were then ended by the machine's global OOM killer,
+  with the session itself, at 01:14 and 08:24. A `lean` process grew to ~118 GB (the lead, from
+  `journalctl -k`).
+- **The cause is M11** (`inv` without the swap). Each run's output file was last written at exactly
+  those times, with M10's line, and M11 is the next mutant.
+- **Rerun alone under a cap** (`systemd-run --user --scope -p MemoryMax=16G -p MemorySwapMax=0`,
+  `timeout 900`): killed after 85 s, with **6 `#guard` failures** already printed (the field and
+  `ConstSpan` guards it breaks). The runaway follows them, in the front-end guards: with a wrong
+  inverse, `rischK₀`'s polynomial gcds over `FQ` do not terminate and their operands grow.
+- **So M11 is caught by `#guard`s;** the cap only stops the runaway afterwards.
+- **What changed:** every Lean compile in this ADR now runs under that cap, the harness included
+  (the whole run in one capped scope). The scope needs `-p OOMPolicy=continue`: with systemd's
+  default policy, one member hitting the cap stops the whole scope, harness and all. That happened
+  once (exit 143 after M10). The two partial outputs are kept in
+  `~/scratch/adr47/mutants_partial.out` and `mutants_run2_partial.out`.
+
+The run below is that capped run: main's harness (`66ba4048`), `--strict-listings`.
+
+Spec: `notes/decisions/0047-draft/mutants.json` (the draft, the tests; 15 proved helpers sorried in
+the executable phase; 12 executable and 3 proofs-on mutants; no listings). Command, from
+`~/scratch/adr47`:
+`systemd-run --user --scope -q -p MemoryMax=16G -p MemorySwapMax=0 -p OOMPolicy=continue -- nice -n 19
+python3 ~/scratch/wt-ffreach/scripts/mutate_common.py mutants.json --root ~/scratch/wt-adr44
+--strict-listings`. Exit 0, 41 min:
+
+```
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (12.4 s)
+M1 relB compares n1*n2 with d1*d2: 15 #guard failures, 0 other errors -> caught
+M2 checkCandidate accepts every candidate: 2 #guard failures, 0 other errors -> caught
+M3 wfB without the sortedness check: 1 #guard failures, 0 other errors -> caught
+M4 bdB accepts every variable: 2 #guard failures, 0 other errors -> caught
+M5 mkP keeps zero coefficients: 21 #guard failures, 0 other errors -> caught
+M6 add0 drops y: 1 #guard failures, 1 other errors -> caught
+M7 mulTerm multiplies exponents: timed out after 1800 s -> caught (timeout: the draft alone finished in 6.5 s; BASE 12.4 s)
+M8 basisIdx keeps every index: 2 #guard failures, 0 other errors -> caught
+M9 frameR reads the wrong coordinates (all zero): 7 #guard failures, 0 other errors -> caught
+M10 Henrici mul with the wrong denominator: 10 #guard failures, 0 other errors -> caught
+M11 inv without the swap: 1 #guard failures, 1 other errors -> caught
+M12 simp keeps the old denominator: 2 #guard failures, 0 other errors -> caught
+summary: 12 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 1 caught by a timeout ['M7'], 0 listed inconclusive [], 0 unlisted inconclusive []
+BASE (proofs on): 0 #guard failures, 0 other errors (15.8 s)
+P1 den reads a constant shifted by 1: 0 #guard failures, 8 other errors -> caught (proofs on)
+P2 denT drops the power of the variable: 0 #guard failures, 2 other errors -> caught (proofs on)
+P3 WF without nonzero coefficients: 0 #guard failures, 3 other errors -> caught (proofs on)
+proofs-on summary: 3 caught, 0 listed survivors, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive []
+WARNING: 1 mutants caught only by a timeout ['M7']: add a value-level #guard that reaches each (as ADR 0039's XM20 fix did); exit status unchanged
+
+real	41m47.864s
+user	13m13.625s
+sys	3m2.723s
+exit 0
+```
+
+- **12 of 12 executable mutants are caught, and 3 of 3 meaning mutants** (proofs on). There are no
+  survivors and no stale listings.
+- **What the runs found, and the tests added for it:**
+  - **M3** (`wfB` without its sortedness check) survived the first run: the only unsorted forgery
+    also had leading exponent 0. A forgery that is unsorted with a positive leading exponent was
+    added.
+  - **M12** (`simp` keeping the old denominator) survived: no test exercised `simp` directly. Two
+    guards were added: `simp` keeps the class of `c₀c₁/c₁`, and reduces it to `c₀/1`.
+  - **P3's listing** (a `prop_survivor`) was stale: P3 is caught. It was removed.
+- **M7 (`mulTerm` multiplying exponents) is caught by value-level `#guard`s,** though the harness
+  counts it as "caught by a timeout".
+  - The harness warning asked for a value-level guard that reaches it, so the polynomial tests now
+    come first, with `c₀ · c₀ = c₀²` added.
+  - Under M7, that guard and the square-expansion guard fail within seconds
+    (`0047-draft/M7_capped_120s.out`: a capped 120 s compile of the mutant, 2 `#guard` failures).
+    The field guards after them then run away.
+  - The harness does not credit `#guard` failures printed before a timeout (it does for a compile
+    killed by the memory cap, as for M11). So the table still says "caught by a timeout". The guards
+    themselves are value-level and early.
+- **M11 (`inv` without the swap) is caught by a `#guard`** printed before its runaway, which the cap
+  then ends (§ above).
 
 ### 9. Corpus reach
 
@@ -546,7 +623,19 @@ At the build: `Test/Adr47Statements.lean` with its negative control, in `fullsui
 
 ## Commands run (2026-11-21)
 
-[COMMANDS]
+All Lean compiles from 2026-11-21 09:00 under
+`systemd-run --user --scope -q -p MemoryMax=16G -p MemorySwapMax=0 [-p OOMPolicy=continue]`.
+- **The draft:** `lake env lean Draft.lean` in `~/scratch/wt-adr44` (`main` plus ADR 0044): no
+  error; warnings only for the statements stated with plans (`sorry`).
+- **The draft plus tests** (`cat Draft.lean Tests.lean`): exit 0, every `#guard` passes. A
+  deliberately false guard fails (checked).
+- **Computability:** `#eval!` of five field identities over `FQ 1` gave `[true, false, true, true,
+  false]`, as expected.
+- **Reach:** `run_ff.py 120 6` (scratch `speccorpus` mode `paramff`): § "Reach through Lean".
+- **Failure sites:** `python3 scripts/check_failure_sites.py notes/decisions/0047-flat-field.md
+  --section "7. Failure-site table" --draft ~/scratch/adr47/Draft.lean --root ~/scratch/wt-adr44`
+  passed: 9 rows `ok`, exit 0.
+- **Mutation:** §8.
 
 ## Follow-ups (not in this ADR)
 
@@ -1395,6 +1484,17 @@ def c0 : F1 := FQ.fvar 1 0
 def c1 : F1 := FQ.fvar 1 1
 def q (r : ℚ) : F1 := (r : F1)
 
+/-! ### The polynomial operations and the zero test -/
+
+def x0 : SP := p 0 [(1, c 1)]
+def x1 : SP := p 1 [(1, c 1)]
+#guard (add x0 (neg x0)).isZero
+-- a product in one variable adds exponents (`c₀ · c₀ = c₀²`; mutant M7)
+#guard (sub (mul x0 x0) (p 0 [(2, c 1)])).isZero
+#guard !(add x0 x1).isZero
+#guard (sub (mul (add x0 x1) (add x0 x1)) (add (add (mul x0 x0) (scale 2 (mul x0 x1))) (mul x1 x1))).isZero
+#guard wfB (mul (add x0 x1) (add x0 (neg x1)))
+
 /-! ### Sanity tests of the field (CLAUDE.md, definitions) -/
 
 #guard c0 ≠ c1
@@ -1419,15 +1519,6 @@ def q (r : ℚ) : F1 := (r : F1)
 #guard 2 * c0 / (4 * c1) ≠ c0 / c1
 #guard c0 - c0 + c1 ≠ 0
 
-/-! ### The polynomial operations and the zero test -/
-
-def x0 : SP := p 0 [(1, c 1)]
-def x1 : SP := p 1 [(1, c 1)]
-#guard (add x0 (neg x0)).isZero
-#guard !(add x0 x1).isZero
-#guard (sub (mul (add x0 x1) (add x0 x1)) (add (add (mul x0 x0) (scale 2 (mul x0 x1))) (mul x1 x1))).isZero
-#guard wfB (mul (add x0 x1) (add x0 (neg x1)))
-
 /-! ### The checks on the untrusted simplifier's outputs (rule 9b) -/
 
 def pk (x : SP) : Option (PolyK 1) := FQpair.accept x
@@ -1451,6 +1542,21 @@ def pk (x : SP) : Option (PolyK 1) := FQpair.accept x
 #guard (pk (p 0 [(1, p 0 [(1, c 1)])])).isNone          -- a coefficient in the same variable
 #guard (pk (p 2 [(1, c 1)])).isNone                      -- a variable beyond the bound (`FQ 1`: c₀, c₁)
 #guard (pk (p 1 [(2, x0), (1, c 3)])).isSome             -- honest
+
+/-! ### The simplifier itself (review of the mutation table: M12) -/
+
+def pr01 : Option (FQpair 1) := do
+  let a ← pk (mul x0 x1)
+  let b ← pk x1
+  FQpair.mkPair a b
+-- `c₀c₁ / c₁`: the simplifier keeps the class …
+#guard match pr01 with
+  | some x => FQpair.relB (FQpair.simp x) x
+  | none => false
+-- … and reduces it to `c₀ / 1`
+#guard match pr01 with
+  | some x => (sub (FQpair.simp x).n.val x0).isZero && (sub (FQpair.simp x).d.val (c 1)).isZero
+  | none => false
 
 /-! ### `ConstSpan` (decision 1 (a)): the basis and the coordinates -/
 

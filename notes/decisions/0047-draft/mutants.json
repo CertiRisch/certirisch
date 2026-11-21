@@ -100,8 +100,5 @@
    "old": "  | (e, a) :: ts => a.isZero = false ∧ WF a ∧ varsBelow v a ∧ (∀ t ∈ ts, t.1 < e) ∧ WFT v ts",
    "new": "  | (e, a) :: ts => WF a ∧ varsBelow v a ∧ (∀ t ∈ ts, t.1 < e) ∧ WFT v ts"
   }
- ],
- "prop_survivors": {
-  "P3": "WF's nonzero-coefficient conjunct is what P-S6 (den_eq_zero_iff, stated with a plan) needs: without it p 0 [(1, c 0)] is well-formed with meaning 0 but not isZero; the statement's proof at the build breaks without it; no proof in the draft uses it yet"
- }
+ ]
 }

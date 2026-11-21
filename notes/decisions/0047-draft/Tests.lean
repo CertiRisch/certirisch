@@ -9,6 +9,17 @@ def c0 : F1 := FQ.fvar 1 0
 def c1 : F1 := FQ.fvar 1 1
 def q (r : ℚ) : F1 := (r : F1)
 
+/-! ### The polynomial operations and the zero test -/
+
+def x0 : SP := p 0 [(1, c 1)]
+def x1 : SP := p 1 [(1, c 1)]
+#guard (add x0 (neg x0)).isZero
+-- a product in one variable adds exponents (`c₀ · c₀ = c₀²`; mutant M7)
+#guard (sub (mul x0 x0) (p 0 [(2, c 1)])).isZero
+#guard !(add x0 x1).isZero
+#guard (sub (mul (add x0 x1) (add x0 x1)) (add (add (mul x0 x0) (scale 2 (mul x0 x1))) (mul x1 x1))).isZero
+#guard wfB (mul (add x0 x1) (add x0 (neg x1)))
+
 /-! ### Sanity tests of the field (CLAUDE.md, definitions) -/
 
 #guard c0 ≠ c1
@@ -33,15 +44,6 @@ def q (r : ℚ) : F1 := (r : F1)
 #guard 2 * c0 / (4 * c1) ≠ c0 / c1
 #guard c0 - c0 + c1 ≠ 0
 
-/-! ### The polynomial operations and the zero test -/
-
-def x0 : SP := p 0 [(1, c 1)]
-def x1 : SP := p 1 [(1, c 1)]
-#guard (add x0 (neg x0)).isZero
-#guard !(add x0 x1).isZero
-#guard (sub (mul (add x0 x1) (add x0 x1)) (add (add (mul x0 x0) (scale 2 (mul x0 x1))) (mul x1 x1))).isZero
-#guard wfB (mul (add x0 x1) (add x0 (neg x1)))
-
 /-! ### The checks on the untrusted simplifier's outputs (rule 9b) -/
 
 def pk (x : SP) : Option (PolyK 1) := FQpair.accept x
@@ -65,6 +67,21 @@ def pk (x : SP) : Option (PolyK 1) := FQpair.accept x
 #guard (pk (p 0 [(1, p 0 [(1, c 1)])])).isNone          -- a coefficient in the same variable
 #guard (pk (p 2 [(1, c 1)])).isNone                      -- a variable beyond the bound (`FQ 1`: c₀, c₁)
 #guard (pk (p 1 [(2, x0), (1, c 3)])).isSome             -- honest
+
+/-! ### The simplifier itself (review of the mutation table: M12) -/
+
+def pr01 : Option (FQpair 1) := do
+  let a ← pk (mul x0 x1)
+  let b ← pk x1
+  FQpair.mkPair a b
+-- `c₀c₁ / c₁`: the simplifier keeps the class …
+#guard match pr01 with
+  | some x => FQpair.relB (FQpair.simp x) x
+  | none => false
+-- … and reduces it to `c₀ / 1`
+#guard match pr01 with
+  | some x => (sub (FQpair.simp x).n.val x0).isZero && (sub (FQpair.simp x).d.val (c 1)).isZero
+  | none => false
 
 /-! ### `ConstSpan` (decision 1 (a)): the basis and the coordinates -/
 
