@@ -1,6 +1,10 @@
 # ADR 0050: the analytic model, stage A6b (the real form on intervals: `G_ℝ = Re v + Σ cᵢ·log|uᵢ| + root-sum terms`, real roots by `log|·|`, non-real roots by a continuous argument, an antiderivative of the real integrand on every open interval free of excluded points)
 
-- **Status:** **draft v1, for the lead's review brief.** No definition or statement here is signed off.
+- **Status:** **draft v1, under review.**
+  - The lead answered Q1–Q5 as recommended (under "Decisions for the lead").
+  - A6a's handover note was read after v1. What it changes or confirms is recorded under "The A6a
+    handover note".
+  - No definition or statement here is signed off.
 - **Number:** reserved in `RESERVED.md` on `main` (rule 14b). Commit `31ddef53` on `adr50-a6b`,
   merged docs-only at `34a8a101`.
 - **From:**
@@ -14,8 +18,9 @@
     - (4) crossing is folded into A6d.
   - **A6a's handover note.** The brief says it is in `notes/`. At drafting time (`origin/main`
     `bed2f676`) no such note was there: the only 2026-11-21 note is this session's
-    `notes/2026-11-21-analytic-status.md`. This draft therefore works from ADR 0049 and its build
-    log.
+    `notes/2026-11-21-analytic-status.md`. v1 therefore works from ADR 0049 and its build log.
+    - The note, `notes/2026-11-21-a6a-handover.md`, was merged afterwards (`d8aebdbb`) and read
+      after v1 (see "The A6a handover note").
 - **Session:** the analytic-model session (A5b's).
   - Branch `adr50-a6b`, worktree `~/scratch/wt-a6b`.
   - Compiled in a detached worktree of `adr49-a6a-build` (`94cc4377`, whose tree is the one `main`
@@ -145,6 +150,71 @@ definition or statement and no run, and A6a's library is used as merged.
    - Stating `V` real would add a realness lemma for every tower element, a candidate for A6c's
      jump statements rather than for A6b.
 
+**The lead's answers (2026-11-21, verbatim):** "Answers on ADR 0050: Q1–Q5 as you recommend (Q5:
+taking Re of v's value is fine; add a short lemma that it's real on J at the build if cheap). The
+A6a handover note is now on main (notes/2026-11-21-a6a-handover.md, merged d8aebdbb after you
+drafted): read it now and record in the ADR anything it changes or confirms, in particular that
+IsRep's uniqueness is only a docstring, not a lemma, and that D-Π's tightening (an amendment to ADR
+0049) comes before A6c. Crossing stays folded into A6d. The review is starting; wait for its
+report."
+
+Recorded:
+- **Q1–Q5:** as recommended; no draft text changes.
+- **At the build (A6b-b), if cheap:** a lemma that `V`'s value is real on `J`, so `Re V = V` there.
+  - The route: by D-V, near each `t` the function `V` is the restriction of an analytic `g` whose
+    germ is `φ_t v`.
+    - Every generator reads as a function that is real on `ℝ` near `t`. By `run_gens` these are
+      `id` and the functions `cval (toK sub)`, and `cval_toK_real` says each of those equals
+      `realValAt · sub`.
+    - So does every tower element, since its coefficients are in `ℚ`. The proof is a subfield
+      argument like `coherent_of_gens`.
+  - Cost: a guess, 60–120 lines.
+  - It is a new statement, shown for sign-off with the build's statement check. If it proves
+    expensive, it is reported, not forced.
+
+## The A6a handover note (read after v1)
+
+`notes/2026-11-21-a6a-handover.md` (`d8aebdbb`), item by item, against this draft:
+
+| handover item | effect on A6b |
+|---|---|
+| What A6a provides (`run_coherent`, `rootArg_coherent`, `run_branches_exist`, `integral_germ_real_nonvacuous`, …) | **Confirms.** These are the A6a lemmas the draft uses (Context). |
+| Families live on `I` only; the pattern `I := interior {conditions}`, with the maps chosen by `(integral_germ_real …).2.1` | **Confirms.** A6b-S and A6b-R take families on `J` only. A6b-NV uses exactly this pattern, as A6a's A6-NVR does. |
+| Coherence is local; A6b needs either a value of a germ at its point, or an explicit evaluation from `run_gens`' `g` | **A third route was taken (Q1, answered).** D-V quantifies over functions that are, near each point, an analytic function with the run's germ. `realRep_exists` builds one from `CohF`, through `A_t` and `eq_of_punctured`. So no germ-value definition is added, and `realRep_unique` gives uniqueness on `J`. |
+| **The `IsRep` map at a point is unique, but only in `run_gens`' docstring, not as a lemma** | **Confirmed, and it matters here.** See below the table. |
+| **To do before A6c: D-Π over-approximates; tightening it is an amendment to ADR 0049** | **Confirmed; A6b is unaffected.** No A6b definition or statement uses `periods`. See below the table. |
+| The real form's analytic facts in Mathlib (`HasDerivAt.norm_sq`, `liftPath` or the FTC, `Real.log_abs`) | **Other routes, the same facts.** `log‖U‖ = Re L` exactly, for a local analytic logarithm `L` (`Complex.norm_exp`), so no `norm_sq` derivative is needed. Continuous arguments come from `IsCoveringMap.existsUnique_continuousMap_lifts` on a convex (hence simply connected) `J`, not from `liftPath`. |
+| Corpus: 56 / 42 / 3 / 19 answers; `S(α)(t)` typically has no real zero where the integrand is analytic; crossing is mostly the trig route's | **Confirms** item 9's classes and the choice of one path test per class. |
+| Kernel runs cost 7–9 GB and go to `Test/Kernel/` with `TIMED`/`RSS_MB` rows; narrow-import tests take about 5 GB | **Confirms** the build plan: `TestsA6b.lean` takes 4.38 GB (parallel phase), `KernelA6b.lean` 7.84 GB (sequential). |
+| `mutate_common.py` caps memory and warns over half the cap | **The same here.** BASE peaked at 8.5 GB, a warning only (item 8). |
+| `check_failure_sites.py` reads one file, so it runs on the draft and tests concatenated | **Done** (item 7, `AllK.lean`). |
+| `if_pos`, `if_neg` and `dif_pos` are deprecated; use `↓reduceIte` | **Done** in the draft. v1 compiles with no warnings. |
+| Already decided: the implicit continuous argument; crossing in A6d; `ev x = X` signed off with A6d's review | **Confirms** Scope. Crossing stays folded into A6d (the lead, above). |
+
+**`IsRep`'s uniqueness.**
+- `grep` over `Risch/` finds no uniqueness lemma for `IsRep` maps. The docstring cites
+  `ringHom_eq_of_adjoin` and `Lvl.adjoin_gens`; both exist, and they are used together in
+  `NLM/PsiX.lean` and `NLM/DescentC.lean`.
+- What A6b has: its statements hold for **every** family of maps, and `realRep_unique` makes the
+  representatives unique **for one family**.
+- What is missing: that `G_ℝ` is the same for **every** family, that is, that the representatives
+  of two families agree. That needs the uniqueness lemma, which is not proved.
+- **Proposed for the build:**
+  - `isRep_unique`: two maps that are `IsRep` in one structure at one point are equal. The proof is
+    `ringHom_eq_of_adjoin` with `Lvl.adjoin_gens`. `IsRep`'s `x` clause pins the first generator,
+    and its `vals` clause pins the others through `GenInv`, as in `run_gens`.
+  - Its corollary, that any two families' representatives agree on `J`.
+  - Both are new statements, for sign-off with the build. Cost: a guess, 40–80 lines.
+
+**D-Π's tightening.** The jump statements that need the tightened lattice belong to crossing, and
+crossing stays folded into A6d. So the amendment to ADR 0049 comes before A6c/A6d's jump statements,
+and it is not part of A6b-b.
+
+**Nothing in the note changes a v1 definition or statement.** Two lemmas are added to the build plan
+for the review and the lead:
+- that `V` is real on `J` (Q5);
+- `isRep_unique` and its corollary.
+
 ## Context
 
 - **ADR 0049 (`Risch/Analytic/Glue.lean`):** D-C `CohF`, `run_coherent`, `rootArg_coherent`,
@@ -248,7 +318,7 @@ did not foresee.
 
 | stage | content | first guess | calibrated |
 |---|---|---|---|
-| **A6b-b (build)** | port to `Risch/Analytic/RealForm.lean` (one new module, imported from `Risch.lean`); `Test/Adr50.lean` (narrow import) and `Test/Kernel/Adr50Roots.lean`; statement check `Test/Adr50Statements.lean` and `scripts/test_adr50_statements.py`; lemma-map rows; mutation spec re-targeted at the library (harness rule 10); `fullsuite.sh`/`ci.yml` lines (item 14); `TIMED`/`RSS_MB` rows for the kernel file | 450–650 new | **500–750** (as ADR 0049's build, 13 statements and 2 definitions; here 9 statements and 3 definitions, with longer binder lists) |
+| **A6b-b (build)** | port to `Risch/Analytic/RealForm.lean` (one new module, imported from `Risch.lean`); if cheap, the realness of `V` on `J` (Q5) and `isRep_unique` with its corollary (the handover note), each for sign-off with the statement check; `Test/Adr50.lean` (narrow import) and `Test/Kernel/Adr50Roots.lean`; statement check `Test/Adr50Statements.lean` and `scripts/test_adr50_statements.py`; lemma-map rows; mutation spec re-targeted at the library (harness rule 10); `fullsuite.sh`/`ci.yml` lines (item 14); `TIMED`/`RSS_MB` rows for the kernel file | 450–650 new | **500–750** (as ADR 0049's build, 13 statements and 2 definitions; here 9 statements and 3 definitions, with longer binder lists) |
 | A6d | the trig route, crossing (decision 4), `ev x = X` in the routed bridges (decision 3) | 500–900 (comp.) | 1,000–1,800 |
 | A6e | the algebraic routes | 400–800 (comp.) | 800–1,600 |
 
