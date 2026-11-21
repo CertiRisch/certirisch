@@ -1087,6 +1087,7 @@ each against Rubi), so there is no `integral` ↔ `notElementary` flip, and no e
 | `lake env lean Test/TorHalfCorpus.lean`, `Test/TorHalfChecks.lean`, `Test/Adr20M2Statements.lean` | 0 errors each; 43, 57 guards |
 | the corpus with `m ↦ m + 1` (`~/scratch/adr20m2/v2/TorHalfCorpusNeg_m.lean`) | 43 guard failures |
 | `python3 scripts/test_adr20m2_statements.py` | passed (2 positive, 16 negative controls) |
+| after the `ci.yml` change: `scripts/test_ci_local.sh`, `test_docs_only.sh`, `test_gate_merge.sh`, `test_preflight.sh` | all four: `all cases ok` |
 
 ## Review and draft v2 (2026-11-11)
 
