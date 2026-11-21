@@ -1,0 +1,95 @@
+{
+ "draft": [
+  "../../Risch/FF/Poly.lean",
+  "../../Risch/FF/Field.lean",
+  "../../Risch/FF/Span.lean"
+ ],
+ "tests": [
+  "../../Test/Adr47.lean"
+ ],
+ "helpers": [],
+ "equivalent": {},
+ "required": {},
+ "mutants": [
+  {
+   "name": "M1 relB compares n1*n2 with d1*d2",
+   "old": "  (sub (SP.mul x.n.val y.d.val) (SP.mul y.n.val x.d.val)).isZero",
+   "new": "  (sub (SP.mul x.n.val y.n.val) (SP.mul y.d.val x.d.val)).isZero"
+  },
+  {
+   "name": "M2 checkCandidate accepts every candidate",
+   "old": "def checkCandidate (a g q : PolyK k) : Bool := (sub (mul g.val q.val) a.val).isZero",
+   "new": "def checkCandidate (a g q : PolyK k) : Bool := true"
+  },
+  {
+   "name": "M3 wfB without the sortedness check",
+   "old": "!a.isZero && wfB a && bdB v a && ts.all (fun t => decide (t.1 < e)) && wfTB v ts",
+   "new": "!a.isZero && wfB a && bdB v a && wfTB v ts"
+  },
+  {
+   "name": "M4 bdB accepts every variable",
+   "old": "  | p v _ => decide (v < b)",
+   "new": "  | p v _ => true"
+  },
+  {
+   "name": "M5 mkP keeps zero coefficients",
+   "old": "  match ts.filter (fun t => !t.2.isZero) with",
+   "new": "  match ts with"
+  },
+  {
+   "name": "M6 add0 drops y",
+   "old": "  | (d, a) :: ts, y => if d = 0 then (0, add a y) :: ts else (d, a) :: add0 ts y",
+   "new": "  | (d, a) :: ts, y => if d = 0 then (0, a) :: ts else (d, a) :: add0 ts y"
+  },
+  {
+   "name": "M7 mulTerm multiplies exponents",
+   "old": "  | (e, b) :: us => (d + e, mul a b) :: mulTerm d a us",
+   "new": "  | (e, b) :: us => (d * e, mul a b) :: mulTerm d a us"
+  },
+  {
+   "name": "M8 basisIdx keeps every index",
+   "old": "    | some _ => B\n    | none => B ++ [i]) []",
+   "new": "    | some _ => B ++ [i]\n    | none => B ++ [i]) []"
+  },
+  {
+   "name": "M9 frameR reads the wrong coordinates (all zero)",
+   "old": "  | some x => x.toList.take B.length\n  | none => List.replicate B.length 0",
+   "new": "  | some _ => List.replicate B.length 0\n  | none => List.replicate B.length 0"
+  },
+  {
+   "name": "M10 Henrici mul with the wrong denominator",
+   "old": "    mkPair (pmul a c) (pmul d b)).getD (mulPlain x y)",
+   "new": "    mkPair (pmul a c) (pmul d d)).getD (mulPlain x y)"
+  },
+  {
+   "name": "M11 inv without the swap",
+   "old": "  if h : x.n.val.isZero = false then ⟨x.d, x.n, h⟩ else zero",
+   "new": "  if h : x.n.val.isZero = false then x else zero"
+  },
+  {
+   "name": "M12 simp keeps the old denominator",
+   "old": "    let d' ← checkedDiv x.d g\n    mkPair n' d').getD x",
+   "new": "    let d' ← checkedDiv x.d g\n    mkPair n' x.d).getD x"
+  }
+ ],
+ "prop_mutants": [
+  {
+   "name": "P1 den reads a constant shifted by 1",
+   "old": "  | c a => C a\n  | p v ts => denT v ts",
+   "new": "  | c a => C (a + 1)\n  | p v ts => denT v ts"
+  },
+  {
+   "name": "P2 denT drops the power of the variable",
+   "old": "  | (e, a) :: ts => X v ^ e * den a + denT v ts",
+   "new": "  | (e, a) :: ts => den a + denT v ts"
+  },
+  {
+   "name": "P3 WF without nonzero coefficients",
+   "old": "  | (e, a) :: ts => a.isZero = false ∧ WF a ∧ varsBelow v a ∧ (∀ t ∈ ts, t.1 < e) ∧ WFT v ts",
+   "new": "  | (e, a) :: ts => WF a ∧ varsBelow v a ∧ (∀ t ∈ ts, t.1 < e) ∧ WFT v ts"
+  }
+ ],
+ "memory": {
+  "M11": "inv without the swap: the field-level guards fail first (M11_capped_120s.out: 6 #guard failures in the field sanity section, `c0 / c1 * (c1 / c0) = 1` first, and a 7th in ConstSpan cut off by the kill), then the front-end tests over FQ 0 run rischK0 over a wrong inverse, whose polynomial gcds grow without bound: runaway evaluation, stopped by the rule-13 cap (lead, 2026-11-21)"
+ }
+}
