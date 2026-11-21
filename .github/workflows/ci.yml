@@ -71,11 +71,13 @@ jobs:
         # test_const_frontend.py: ADR 0026's compiled-runs merge into CONST_RESULTS.md (no Lean; lead, 2026-11-17).
         # ADR 0036's added with its statement file (checklist item 14; lead, 2026-11-17).
         # ADR 0044's added with its statement file (checklist item 14; lead, 2026-11-20).
+        # ADR 0020 milestone 2's (route S) added with its statement file (checklist item 14; lead, 2026-11-21).
         run: |
           python3 scripts/run_selftests.py --jobs 4 scripts/test_adr7_statements.py \
             scripts/test_adr6_statements.py scripts/test_adr17_statements.py \
             scripts/test_g0k_statements.py scripts/test_adr14_statements.py \
             scripts/test_adr8_statements.py scripts/test_adr20_statements.py \
+            scripts/test_adr20m2_statements.py \
             scripts/test_adr21_statements.py scripts/test_adr22_statements.py \
             scripts/test_adr23_statements.py scripts/test_adr24_statements.py \
             scripts/test_adr25_statements.py scripts/test_adr27_statements.py \

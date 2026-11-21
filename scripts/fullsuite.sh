@@ -84,6 +84,7 @@ case "${FULLSUITE_STEPS:-real}" in
     step "adr14 statements negative control" 1 python3 scripts/test_adr14_statements.py
     step "adr17 statements negative control" 1 python3 scripts/test_adr17_statements.py
     step "adr20 statements negative control" 1 python3 scripts/test_adr20_statements.py
+    step "adr20m2 statements negative control" 1 python3 scripts/test_adr20m2_statements.py
     step "adr23 statements negative control" 1 python3 scripts/test_adr23_statements.py
     step "adr22 statements negative control" 1 python3 scripts/test_adr22_statements.py
     step "adr21 statements negative control" 1 python3 scripts/test_adr21_statements.py
@@ -125,6 +126,8 @@ case "${FULLSUITE_STEPS:-real}" in
     # the untrusted residue-witness producers' self-tests, with their negative controls
     # (ADR 0020 tor_producer.py, ADR 0023 jac_producer.py; lead, 2026-11-13)
     step "tor producer selftest" 1 python3 -I scripts/tor_producer.py --selftest
+    # ADR 0020 milestone 2 (route S): the halved producer (lead, 2026-11-21)
+    step "tor producer --half selftest" 1 python3 -I scripts/tor_producer.py --half --selftest
     step "jac producer selftest" 1 python3 -I scripts/jac_producer.py --selftest
     # ADR 0045 stage P: the general-curve route's producer (19 negative controls; lead, 2026-11-21)
     step "gc route producer selftest" 1 python3 -I scripts/gc/prodP.py --selftest
