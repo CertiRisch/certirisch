@@ -1,0 +1,3 @@
+phis equal to the spike front end's: 71; differ: 0; no triage row: 0; triage genus0 rows: 71
+negative control (phi + 1 flagged): True
+triage row keys: ['F', 'answer_logs', 'comps', 'consts', 'degQ', 'fate', 'fate_note', 'file', 'front', 'genus', 'group', 'in11', 'integrand', 'line', 'max_tiny_res', 'minpoly_fit', 'n', 'n_res_places', 'ncand', 'places', 'qrank', 'rubi', 'rubi_answer', 'secs', 'triage_cls']
