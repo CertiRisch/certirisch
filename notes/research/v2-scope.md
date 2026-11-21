@@ -76,14 +76,14 @@ Builds on: `algebraic-case-bronstein-1990.md` (cited below as **B90-note**),
 
 | Source | Where | How read |
 |---|---|---|
-| Trager, *Integration of Algebraic Functions*, PhD thesis, MIT 1984 | `sources/trager1984-thesis.pdf` (83-page scan, **no text layer**: OCR'd locally with Tesseract, `~/scratch/v2scope/trager1984-thesis.txt`; printed page = scan page) | **read** pp.1–80 (all chapters, Appendix A); OCR formulas checked only where quoted |
+| Trager, *Integration of Algebraic Functions*, PhD thesis, MIT 1984 | `~/sources-local/trager1984-thesis.pdf` (83-page scan, **no text layer**: OCR'd locally with Tesseract, `~/scratch/v2scope/trager1984-thesis.txt`; printed page = scan page) | **read** pp.1–80 (all chapters, Appendix A); OCR formulas checked only where quoted |
 | Bronstein, "Integration of elementary functions", JSC 9 (1990) | `~/sources-local/bronstein-1990.pdf` | B90-note (2026-11-05) as the basis; re-read pp.117–118, 128–131, 171–172 |
 | Davenport, *On the Integration of Algebraic Functions*, LNCS 102 (1981) | `~/sources-local/davenport-…pdf` (OCR) | **read** contents, pp.5–6, Ch. 5 pp.64–68, Ch. 7 pp.92–99, Ch. 8 pp.106–108, Ch. 9 pp.119–123. Ch. 2–4, 6 and Appendix 2 **not read** |
-| Davenport, ICMS 2016 slides | `sources/davenport2016.pdf` | read the "Algebraic Functions" and "Special Values" slides (no page numbers; cited by slide title) |
-| Bronstein, *Symbolic Integration Tutorial* (1998) | `sources/bronstein1998-tutorial.pdf` | read §2 (pp.9–20) |
-| Risch, Bull. AMS 1970 | `sources/risch1970.pdf` | skimmed (torsion paragraphs) |
+| Davenport, ICMS 2016 slides | `~/sources-local/davenport2016.pdf` | read the "Algebraic Functions" and "Special Values" slides (no page numbers; cited by slide title) |
+| Bronstein, *Symbolic Integration Tutorial* (1998) | `~/sources-local/bronstein1998-tutorial.pdf` | read §2 (pp.9–20) |
+| Risch, Bull. AMS 1970 | `~/sources-local/risch1970.pdf` | skimmed (torsion paragraphs) |
 | Risch 1979, *Amer. J. Math.* | `~/sources-local/` | abstract and intro only |
-| Kauers 2008 | `sources/kauers2008.pdf` | abstract only |
+| Kauers 2008 | `~/sources-local/kauers2008.pdf` | abstract only |
 | Bronstein, *SI-I* (2005) | `~/sources-local/` | not re-read. Its monomial framework is used in §2.3 from the project's existing notes |
 
 ### 0.2 Not available (checked `sources/`, `~/sources-local/`, `bibliography/references.bib`)
