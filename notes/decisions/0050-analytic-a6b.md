@@ -8,7 +8,7 @@
   - The review of v1 (`notes/reviews/2026-11-21-adr50.md`) found no defect in a definition or a
     statement: six Lows (L-1 to L-6) and three nits, each folded in at A6b-b as the lead's brief
     directs (the note's Resolutions).
-  - To be built as A6b-b. It stops for trust-base sign-off before the gate.
+  - Built as A6b-b (Build log below). It stops for trust-base sign-off before the gate.
 - **Number:** reserved in `RESERVED.md` on `main` (rule 14b). Commit `31ddef53` on `adr50-a6b`,
   merged docs-only at `34a8a101`.
 - **From:**
@@ -54,9 +54,12 @@ A6b states and proves that.
 1. **D-V `RealRep J p V` (new definition, for sign-off): the values of germs.**
    - A function `V : ℝ → ℂ` represents a family of germs `p s ∈ M s` on `J ⊆ ℝ` if, near each
      `t ∈ J`, `V` is the restriction to `ℝ` of a function `g` analytic at `t` whose germ is `p t`.
-   - The equality is on a **full** real neighbourhood of `t`, `t` included. Germs live on
-     punctured neighbourhoods and never see one point's value, so this clause is what pins `V t`
-     (`not_realRep_iso`, `realRep_unique`).
+   - The equality is on a **full** real neighbourhood of `t`, `t` included. **Corrected at A6b-b
+     (review L-5):** v1 said this clause is what pins `V t`; a pointwise clause `V t = g t` pins
+     it too, and for a coherent family gives D-V (the reviewer's `realRep_of_pointwise`). What the
+     full neighbourhood adds is that `V` is locally the restriction of one analytic function: it is
+     continuous, and representatives glue without assuming coherence, which A6b-S (no `repOf`
+     proof, so no coherence) needs. D-V is kept (`not_realRep_iso`, `realRep_unique`).
 2. **D-θ `ContArg J S θ` (new definition, for sign-off): a continuous argument.** `θ` is continuous
    on `J`, and `S t = ‖S t‖·exp(iθ t)` at every `t ∈ J`.
 3. **D-G `realForm c V U S θ` (new definition, for sign-off): the certificate's real form.**
@@ -96,8 +99,9 @@ A6b states and proves that.
    - `realForm_reps_exist`: for the run, on an open convex `J` with the conditions and branches
      everywhere, representatives (nonzero where required) and continuous arguments exist.
 7. **A6b-NV `realForm_nonvacuous`.** If `integrateExpr e` answers `integral` and the conditions hold
-   at one real `r`, then every neighbourhood of `r` contains an open interval on which every
-   hypothesis of A6b-R is met and its conclusion holds. The proof uses A6a's `run_branches_exist`
+   at one real `r`, then every right-neighbourhood `(r, r + ε)` contains an open interval on which
+   every hypothesis of A6b-R is met and its conclusion holds. The interval excludes `r`, as it must
+   in general (`r` may be an excluded point; review nit 2, worded at A6b-b). The proof uses A6a's `run_branches_exist`
    on the interior of the conditions' set.
 8. **Negative controls (rule 9):**
    - `not_realRep_zero` and `not_realRep_iso` (D-V's germ clause and full neighbourhood);
@@ -363,14 +367,15 @@ No sub-problem is chosen. The formula's terms are the certificate's (`c.v`, `c.l
 |---|---|---|
 | characteristic `p`, zero derivation | not applicable (`M z₀`, ADR 0037) | — |
 | `J = ∅` | A6b-S vacuous; `contArg_exists` gives `θ = 0` | `contArg_exists`' first case |
-| `J` not open | A6b-S assumes `IsOpen J`: at a boundary point `θ`'s continuity within `J` says nothing about the other side, and `G_ℝ` may have no two-sided derivative | statement (argued; not a mutant) |
+| `J` not open | A6b-S assumes `IsOpen J`: at a boundary point `θ`'s continuity within `J` says nothing about the other side, and `G_ℝ` may have no two-sided derivative | statement; **at A6b-b (review L-2):** `structNotOpen_false` (proved, the reviewer's proof: `jump_arg_fails`' data on `(−∞, 0]`); mutant S4 |
 | `J` not connected | A6b-S holds (its proof is local); `contArg_exists` asks convexity, though every open `J ⊆ ℝ` admits continuous arguments per component (decision Q3) | statements |
 | no log term and no root sum | `G_ℝ = Re V` | `path_x` |
 | a log argument negative on `J` | `log‖U‖ = log|U|`, the principal logarithm's cut is irrelevant | `path_inv2x_neg` (on `(−∞, 0)`) |
 | a real root (`Im α = 0`) | the argument does not enter; `G_ℝ`'s term is `α·log|S_α|` | `path_real_roots`; `rootRep_exists`' first case |
 | a non-real root | a continuous argument is needed | `path_atan`; `jump_arg_fails`, `structPointArg_false` (proved); mutant S2 |
 | an argument correct at each point but discontinuous | `G_ℝ` jumps; not a `ContArg` | `not_contArg_jump`, `jump_arg_fails` (proved); mutant A1 |
-| an excluded point inside `J` (a log argument's value `0`) | A6b-S's hypothesis fails; `G_ℝ` need not be differentiable there (Lean's `log 0 = 0`) | `excluded_point_fails`, `structNoU0_false` (proved); mutant S1 |
+| an excluded point inside `J` (a log argument's value `0`) | A6b-S's hypothesis fails. **Reworded at A6b-b (review L-4):** in Lean `G_ℝ` is not differentiable there only through the junk value `log 0 = 0` (off the point the control's `G_ℝ` is `t²/2 − log 2`, smooth across it); mathematically `G_ℝ(t₀)` is undefined. At an excluded point where the conditions hold, log terms and real roots cross with no jump (argued: the residues cancel, `log\|·\|` singularities are symmetric); only non-real roots' arguments jump (A6c's lattice, A6d's crossing) | `excluded_point_fails`, `structNoU0_false` (proved); mutant S1 |
+| an excluded point inside `J` (a root-sum term's value `0`; added at A6b-b, review L-3) | as the row above | `root_excluded_fails`, `structNoS0_false` (proved, a checked certificate with two cancelling root sums); mutant S3 |
 | a cancelling pair `log x − log x` with `J ∋ 0` | `hU0` fails at `0`, yet `G_ℝ` is differentiable there (both terms `0`): the hypothesis is sufficient, not necessary | argued (`log‖x‖ − log‖x‖ = 0` everywhere) |
 | a representative with one wrong value | not D-V; `G_ℝ` built from it is not differentiable there | `not_realRep_iso`, `punct_rep_fails` (proved); mutant V1 |
 | the zero function as a representative | not D-V | `not_realRep_zero`; mutant V2 |
@@ -565,8 +570,9 @@ Each catch classified:
   false** (`structNoU0_false`, from `excluded_point_fails`).
 - **S2** (A6b-S with pointwise arguments). Proof shape at A6b-S and A6b-R. **The mutated statement
   is proved false** (`structPointArg_false`, from `jump_arg_fails`).
-- **N1** (A6b-NV without `a < b`). By meaning at `path_invx_nv` and `path_atan_nv`, which need a
-  point of the interval. Proof shape at `realForm_nonvacuous`.
+- **N1** (A6b-NV without `a < b`). **Proof shape** at `path_invx_nv` and `path_atan_nv` (a
+  consumer needs `a < b`; corrected at A6b-b, review nit 1: v1 said "by meaning", but both test
+  statements stay true under N1) and at `realForm_nonvacuous`.
 - **E1** (`realRep_exists` without coherence). Proof shape at `realRep_exists` and
   `realForm_reps_exist`. **The mutated statement is proved false** (`realRepNoCoh_false`, from
   `no_rep_pconst`).
@@ -681,6 +687,134 @@ merge that adds it to `fullsuite.sh`. The script names no documentation path (th
 8. `python3 -u ~/scratch/a6b/mutsites/run.py` (each mutant compiled once more under the memory cap,
    `nice -n 19`): the error sites in item 8, `exit 0`.
 9. `scripts/check_failure_sites.py` re-run after assembling the ADR (item 7).
+
+## Build log (A6b-b, 2026-11-21; branch `adr50-a6b-build`, worktree `~/scratch/wt-a6b-build`)
+
+Started from `main` at `f6a7c1a7` (this ADR signed off as v1 and landed docs-only at `ed80d1f4`), with `.lake/build` copied from `~/scratch/wt-a6b-c`. `lake build`: exit 0 (257 s). The review's findings are folded in as the lead's brief directs (`notes/reviews/2026-11-21-adr50.md`, Resolutions).
+
+| step | commit | result |
+|---|---|---|
+| port | `1f547a94` | `Risch/Analytic/RealForm.lean` (833 lines), imported from `Risch.lean`: the draft v1 with D-V's docstring corrected (L-5; the definition's body unchanged) and three new statements, **for the lead's sign-off**: `isRep_unique` and `realRep_family_indep` (L-6, the A6a handover note's item 3; the reviewer's proofs) and `realRep_real` (the lead's Q5 answer: every representative of a tower element read by the run's maps is real on `J`; about 75 lines with its helpers `RealGerm`, `realSub` (a subfield) and `run_gens_real`, `run_gens`' proof with a realness clause from `cval_toK_real`). `check_imports.py` passed (882 files); no `sorry`. Tests, each with a narrow import, every `#print axioms` line standard: `Test/Adr50.lean` (681 lines; 16.73 s, 5.04 GB, under the 6,144 MB parallel cap) with L-3's `root_excluded_fails` (a **checked** certificate on `x`'s run, `x²/2 + Σ_{Z=1} Z·log x + Σ_{Z=−1} Z·log 2x`, witnesses by hand; `checkTowerIntegral` accepts it by `decide +kernel`) and `structNoS0_false`, L-4's rewording of `excluded_point_fails`, nit 3's `path_invx_nv` (the interval and every hypothesis), and the realness tests `inv2x_rep_real` (honest) and `realRep_const_I` (control: realness comes from `IsRep`, not D-V); `Test/Kernel/Adr50Roots.lean` (568 lines; 84.68 s, 7.82 GB) with L-2's `structNotOpen_false` (the reviewer's proof) and its mutated statement `StructNotOpen`; `Test/Kernel/Adr50LogAtan.lean` (277 lines; 59.79 s, 8.40 GB), L-1's `path_log_atan`: the run on `(x + 1)/(x² + 1)` gives `R = Z² − Z + 1/2`, `S = (x − 1) + 2Z`, roots `(1 ± i)/2`; on `ℝ`, with `S(α) = t ± i` and `θ = arg(t ± i)`, the real form is `(1/2)·log(t² + 1) + arctan t − π/2`, derivative `(t + 1)/(t² + 1)`. **Trust base (reported):** `TIMED` (300 s) and `RSS_MB` (12,000 MB) rows for the two kernel files in `scripts/run_tests.py`, in their established pattern (no logic changed). |
+| statement check | `ad1e2edf` | `Test/Adr50Statements.lean` (2.94 s): the 10 signed-off statements and the build's 3, as in the library, each with `type_of%` `rfl` and `#same_binders`; body pins of D-V, D-θ (`Iff.rfl`) and D-G (`rfl`). `scripts/test_adr50_statements.py`: `Adr50Statements negative control passed (2 positive, 22 negative controls; path-test statement check passed (43 statements and definitions), 4 negative controls)`, 75.95 s, exit 0. **New in its logic** (against `test_adr49_statements.py`): a perturbation may name the statement whose block it applies to, since A6b-S and A6b-R share most of their text. The path-test check pins every path test and control statement and the definitions they read (the controls' data and the mutated statements `StructNoU0`, `StructNoS0`, `StructPointArg`, `StructNotOpen`); its controls (`path_log_atan`'s log half dropped, `path_invx_nv`'s `a < b` dropped, `StructNoS0` without `hU0`, `path_atan` moved) each fail it. First errors (`~/scratch/a6b/build/first_errors.py`, below): every control fails at its own perturbed statement. **Trust base (reported):** the new script and statement check; one line each in `scripts/fullsuite.sh` and `.github/workflows/ci.yml`'s statement step (item 14). |
+| lemma map | `5f02e331` | rows RISCH-0050-1..4 (`proved`; row 4 the build's three statements). `check_lemma_map.py --audit` (the audit of `Test/Axioms.lean` on this build): `passed (317 proved rows, 24 superseded rows, 22 headlines checked, 824 signed-off statements checked (2 exempt), 0 warnings, 1 external names checked)`; `check_axioms.sh`: `axiom audit passed (24371 declarations, 25 CompPoly bridge declarations)`; `--text-only` passed. |
+| mutation (library) | this commit | `notes/decisions/0050-mutants.json`: draft `../../Risch/Analytic/RealForm.lean`, the three test files (harness rule 10); the draft's 12 mutants plus **S3** (no `hS0`; L-3), **S4** (no `IsOpen J`; L-2), and the review's **G5** (`log\|Re S_α\|`) and **G6** (`Re α·log‖S_α‖` dropped for non-real `α`). `main`'s `scripts/mutate_common.py --strict-listings`: **16 caught**, exit 0 (output below; 3,289 s, BASE peak 9.2 GB, the over-half-cap warning only). **G5 and G6 are now caught by meaning** at `path_log_atan` (each mutant compiled with the library and `Adr50LogAtan.lean` alone: an error inside its closed-form proof, a statement false under each; L-1 closed). S3 and S4 are proof shape at A6b-S, with their mutated statements proved false (`structNoS0_false`, `structNotOpen_false`). |
+| failure sites | this commit | the table below (row 5 split into its log and root-sum halves, L-3; rows for openness, L-1's term, family independence and realness added). `python3 scripts/check_failure_sites.py notes/decisions/0050-analytic-a6b.md --section "Failure-site table (A6b-b)" --draft <library and the three test files concatenated>`: output below. |
+
+**Stopped here for the lead's trust-base sign-off before the gate** (the brief): the new `scripts/test_adr50_statements.py` (with its block-scoped perturbations) and `Test/Adr50Statements.lean`, the `fullsuite.sh` and `ci.yml` lines, the `run_tests.py` rows; and the build's three new statements (`isRep_unique`, `realRep_family_indep`, `realRep_real`).
+
+### Failure-site table (A6b-b)
+
+| failure site | excluded by |
+|---|---|
+| the real form reads a value the germs do not pin (an isolated wrong value) | `RealRep`, `realRep_unique`, `not_realRep_iso`, `punct_rep_fails` |
+| a representative is not tied to the run's germs at all (control) | `not_realRep_zero`, `realRep_X` |
+| the germs' values do not glue to one function on `J` | `realRep_exists`, `run_coherent` |
+| representatives are asked of a non-coherent family (control) | `no_rep_pconst`, `realRepNoCoh_false` |
+| a log argument's value vanishes in `J` (an excluded point) | `realForm_hasDerivAt_struct`, `RealRep.ne_zero`, `excluded_point_fails`, `structNoU0_false` |
+| a root-sum term's value vanishes in `J` (an excluded point; review L-3) | `realForm_hasDerivAt_struct`, `RealRep.ne_zero`, `root_excluded_fails`, `structNoS0_false` |
+| the argument of a non-real root's term jumps in `J` | `ContArg`, `rootRep_exists`, `eventually_eq_of_two_pi`, `jump_arg_fails`, `structPointArg_false` |
+| `J` is not open: an argument continuous within `J` jumps just outside it (review L-2) | `realForm_hasDerivAt_struct`, `structNotOpen_false` |
+| no continuous argument exists on the interval | `contArg_exists` |
+| `v` has a pole in `J` | `anG_of_deriv`, `v_mem_AnG` |
+| the real logarithm of a negative argument (the complex logarithm's cut) | `logRep_exists`, `path_inv2x_neg` |
+| a real root's term needs an argument | `rootRep_exists`, `path_real_roots` |
+| a non-real root's `log‖S_α‖` term dropped or misread (`Re α ≠ 0`; review L-1) | `realForm_hasDerivAt_at`, `path_log_atan` |
+| `G_ℝ` differs from the real part of the complex antiderivative by a non-constant term | `realForm_hasDerivAt_at`, `eventually_eq_of_two_pi` |
+| the complex antiderivative is not the certificate's (`antiGerm`) for the chosen branches | `realForm_hasDerivAt_at`, `mk_list_sum`, `mk_finset_sum`, `integral_germ_struct` |
+| the derivative is not the real integrand | `integrand_real`, `realForm_hasDerivAt_at` |
+| a term's coefficient is wrong (`cᵢ`, `Re α`, `Im α`, `Re v`) | `path_x`, `path_inv2x_neg`, `path_real_roots`, `path_atan`, `path_log_atan` |
+| `J` contains a point where the conditions fail | `realForm_hasDerivAt_struct`, `integrand_real` |
+| the maps are not the run's | `realForm_hasDerivAt_struct`, `realForm_hasDerivAt` |
+| `G_ℝ` depends on the family of the run's maps (the A6a handover note's item 3; review L-6) | `isRep_unique`, `realRep_family_indep` |
+| `Re V` drops an imaginary part of `v`'s value (the lead's Q5 answer) | `realRep_real`, `run_gens_real`, `inv2x_rep_real`, `realRep_const_I` |
+| no realization exists (item 10): no interval, family, representatives or arguments | `realForm_nonvacuous`, `realForm_reps_exist`, `path_invx_nv`, `path_atan_nv` |
+| an answer with no real point where the conditions hold | `realForm_nonvacuous` (its hypothesis; the general case is A4-NG's) |
+
+```
+ok   row the real form reads a value the germs do not pin (an isolated wrong value): RealRep, realRep_unique, not_realRep_iso, punct_rep_fails
+ok   row a representative is not tied to the run's germs at all (control): not_realRep_zero, realRep_X
+ok   row the germs' values do not glue to one function on `J`: realRep_exists, run_coherent
+ok   row representatives are asked of a non-coherent family (control): no_rep_pconst, realRepNoCoh_false
+ok   row a log argument's value vanishes in `J` (an excluded point): realForm_hasDerivAt_struct, RealRep.ne_zero, excluded_point_fails, structNoU0_false
+ok   row a root-sum term's value vanishes in `J` (an excluded point; review L-3): realForm_hasDerivAt_struct, RealRep.ne_zero, root_excluded_fails, structNoS0_false
+ok   row the argument of a non-real root's term jumps in `J`: ContArg, rootRep_exists, eventually_eq_of_two_pi, jump_arg_fails, structPointArg_false
+ok   row `J` is not open: an argument continuous within `J` jumps just outside it (review L-2): realForm_hasDerivAt_struct, structNotOpen_false
+ok   row no continuous argument exists on the interval: contArg_exists
+ok   row `v` has a pole in `J`: anG_of_deriv, v_mem_AnG
+ok   row the real logarithm of a negative argument (the complex logarithm's cut): logRep_exists, path_inv2x_neg
+ok   row a real root's term needs an argument: rootRep_exists, path_real_roots
+ok   row a non-real root's `log‖S_α‖` term dropped or misread (`Re α ≠ 0`; review L-1): realForm_hasDerivAt_at, path_log_atan
+ok   row `G_ℝ` differs from the real part of the complex antiderivative by a non-constant term: realForm_hasDerivAt_at, eventually_eq_of_two_pi
+ok   row the complex antiderivative is not the certificate's (`antiGerm`) for the chosen branches: realForm_hasDerivAt_at, mk_list_sum, mk_finset_sum, integral_germ_struct
+ok   row the derivative is not the real integrand: integrand_real, realForm_hasDerivAt_at
+ok   row a term's coefficient is wrong (`cᵢ`, `Re α`, `Im α`, `Re v`): path_x, path_inv2x_neg, path_real_roots, path_atan, path_log_atan
+ok   row `J` contains a point where the conditions fail: realForm_hasDerivAt_struct, integrand_real
+ok   row the maps are not the run's: realForm_hasDerivAt_struct, realForm_hasDerivAt
+ok   row `G_ℝ` depends on the family of the run's maps (the A6a handover note's item 3; review L-6): isRep_unique, realRep_family_indep
+ok   row `Re V` drops an imaginary part of `v`'s value (the lead's Q5 answer): realRep_real, run_gens_real, inv2x_rep_real, realRep_const_I
+ok   row no realization exists (item 10): no interval, family, representatives or arguments: realForm_nonvacuous, realForm_reps_exist, path_invx_nv, path_atan_nv
+ok   row an answer with no real point where the conditions hold: realForm_nonvacuous
+failure-site check passed (23 rows, draft ~/scratch/a6b/bfs/AllB.lean)
+exit 0
+```
+
+The library mutation run (`notes/research/analytic-model/adr50/mut-lib.out`):
+
+```
+proofs sorried (rule 12): 27; kept: []
+memory cap (rule 13): 16384 MB per compile
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (209.4 s, peak 9151 MB)
+WARNING: BASE's peak 9151 MB is over half the 16384 MB memory cap
+summary: 0 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory []
+BASE (proofs on): 0 #guard failures, 0 other errors (200.5 s, peak 9217 MB)
+WARNING: BASE (proofs on)'s peak 9217 MB is over half the 16384 MB memory cap
+V1 RealRep on punctured neighbourhoods (the value at t not pinned): 0 #guard failures, 11 other errors -> caught (proofs on)
+V2 RealRep without the germ clause (any analytic g): 0 #guard failures, 39 other errors -> caught (proofs on)
+A1 ContArg without continuity: 0 #guard failures, 11 other errors -> caught (proofs on)
+A2 ContArg without the modulus (S = exp(iθ)): 0 #guard failures, 6 other errors -> caught (proofs on)
+G1 realForm with the argument term's sign flipped (+ Im α·θ): 0 #guard failures, 3 other errors -> caught (proofs on)
+G2 realForm without the log terms' coefficients cᵢ: 0 #guard failures, 3 other errors -> caught (proofs on)
+G3 realForm without Re v: 0 #guard failures, 4 other errors -> caught (proofs on)
+G4 realForm without the root sums' log|S| terms (Re α·log‖S_α‖ dropped): 0 #guard failures, 4 other errors -> caught (proofs on)
+G5 realForm with log|Re S_α| for log‖S_α‖ (the review's extra mutant): 0 #guard failures, 3 other errors -> caught (proofs on)
+G6 realForm without Re α·log‖S_α‖ for non-real α only (the review's extra mutant; L-1): 0 #guard failures, 2 other errors -> caught (proofs on)
+S1 realForm_hasDerivAt_struct without the log arguments' values nonzero on J (structNoU0_false): 0 #guard failures, 2 other errors -> caught (proofs on)
+S2 realForm_hasDerivAt_struct with θ an argument at each point only (no continuity; structPointArg_false): 0 #guard failures, 2 other errors -> caught (proofs on)
+S3 realForm_hasDerivAt_struct without the root-sum terms' values nonzero on J (review L-3; structNoS0_false): 0 #guard failures, 2 other errors -> caught (proofs on)
+S4 realForm_hasDerivAt_struct without IsOpen J (review L-2; structNotOpen_false): 0 #guard failures, 2 other errors -> caught (proofs on)
+N1 realForm_nonvacuous: the interval may be empty (a < b dropped): 0 #guard failures, 5 other errors -> caught (proofs on)
+E1 realRep_exists without coherence (realRepNoCoh_false): 0 #guard failures, 4 other errors -> caught (proofs on)
+proofs-on summary: 16 caught, 0 listed survivors, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory []
+3289.29 s 8630216 KB
+exit 0
+```
+
+The statement check's controls, first errors:
+
+```
+RealRep pin: punctured neighbourhoods (mutant V1)            | L55: Iff.rfl | : Type mismatch   Iff.rfl
+RealRep pin: without the germ clause (mutant V2)             | L55: Iff.rfl | : Type mismatch   Iff.rfl
+RealRep pin: the pointwise clause (review L-5)               | L55: Iff.rfl | : Type mismatch   Iff.rfl
+ContArg pin: without continuity (mutant A1)                  | L60: Iff.rfl | : Type mismatch   Iff.rfl
+ContArg pin: without the modulus (mutant A2)                 | L60: Iff.rfl | : Type mismatch   Iff.rfl
+realForm pin: the argument term with + (mutant G1)           | L67: (α.re * Real.log ‖S rs α t‖ + α.im * θ rs α t)).sum := rfl | : Type mismatch   rfl
+realForm pin: without Re v (mutant G3)                       | L67: (α.re * Real.log ‖S rs α t‖ - α.im * θ rs α t)).sum := rfl | : Type mismatch   rfl
+realForm pin: without Re α·log‖S_α‖ (mutant G4)              | L67: (- α.im * θ rs α t)).sum := rfl | : Type mismatch   rfl
+realForm pin: log|Re S_α| (review mutant G5)                 | L67: (α.re * Real.log |(S rs α t).re| - α.im * θ rs α t)).sum := rfl | : Type mismatch   rfl
+A6b-S without hU0 (mutant S1; the proof drops the argument t | L110: @_root_.Risch.Analytic.A6b.realForm_hasDerivAt_struct e o c hc J hJ hc | : Application type mismatch: The argument   hS0
+A6b-S without hS0 (mutant S3, review L-3; the proof drops th | L110: @_root_.Risch.Analytic.A6b.realForm_hasDerivAt_struct e o c hc J hJ hc | : Application type mismatch: The argument   hθ
+A6b-S without hJ (mutant S4, review L-2; the proof drops the | L111: @_root_.Risch.Analytic.A6b.realForm_hasDerivAt_struct e o c hc J hcond | : Application type mismatch: The argument   hcond
+A6b-S with θ an argument at each point only (mutant S2)      | L112: @_root_.Risch.Analytic.A6b.realForm_hasDerivAt_struct e o c hc J hJ hc | : Application type mismatch: The argument   hθ
+A6b-R with the conclusion for f's antiderivative at one poin | L133: @_root_.Risch.Analytic.A6b.realForm_hasDerivAt e rc o h c hc hr J hJ h | : Type mismatch   A6b.realForm_hasDerivAt e rc o h c hc hr J hJ hcond φ hφ htop V U S θ hV hU hS hU0 hS0 hθ
+A6b-E without coherence (mutant E1; the proof drops the argu | L147: @_root_.Risch.Analytic.A6b.realRep_exists J hJ p han | : Application type mismatch: The argument   han
+A6b-E′ without convexity (argued true: per component; not th | L154: @_root_.Risch.Analytic.A6b.contArg_exists J hJ S hS hS0 | : Application type mismatch: The argument   S
+A6b-E′ with J implicit                                       | L156: #same_binders contArg_exists _root_.Risch.Analytic.A6b.contArg_exists | : binders differ:   contArg_exists: [{J}, (hJ), (hJc), (S), (hS), (hS0)]
+A6b-NV: the interval may be empty (mutant N1)                | L218: @_root_.Risch.Analytic.A6b.realForm_nonvacuous e rc o h c hc hr r hcon | : Type mismatch   A6b.realForm_nonvacuous e rc o h c hc hr hcond hε
+A6b-NV at r itself                                           | L218: @_root_.Risch.Analytic.A6b.realForm_nonvacuous e rc o h c hc hr r hcon | : Type mismatch   A6b.realForm_nonvacuous e rc o h c hc hr hcond hε
+isRep_unique without the conditions (the proof drops the arg | L227: @_root_.Risch.Analytic.A6b.isRep_unique e rc o h r φ ψ hφ hψ | : Application type mismatch: The argument   φ
+realRep_family_indep for two different elements              | L239: @_root_.Risch.Analytic.A6b.realRep_family_indep e rc o h J hcond φ ψ h | : Application type mismatch: The argument   hV'
+realRep_real: the real part zero                             | L250: @_root_.Risch.Analytic.A6b.realRep_real e rc o h J hcond φ hφ a V hV | : Type mismatch   A6b.realRep_real e rc o h J hcond φ hφ a V hV
+```
 
 ## Appendix A: the Lean draft v1 (verbatim; compiled in this order: `DraftA6b.lean`, then `TestsA6b.lean` or `KernelA6b.lean` appended)
 
