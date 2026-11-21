@@ -403,6 +403,14 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
     `mutate_common.py` do), run `lake env lean`, `lean`, `lake build` and
     `lake exe` as
     `systemd-run --user --scope -q -p MemoryMax=16G -p MemorySwapMax=0 <command>`.
+    When one scope wraps several compiles (e.g. a whole harness run), add
+    `-p OOMPolicy=continue`:
+    `systemd-run --user --scope -q -p MemoryMax=16G -p MemorySwapMax=0 -p OOMPolicy=continue <command>`.
+    Without it, systemd stops the whole scope when one compile hits the cap,
+    ending the compiles after it (found by the integrator session,
+    2026-11-21; checked here: the default policy ended the scope with
+    exit 143 and the next process never ran, `OOMPolicy=continue` killed
+    only the process over the cap). A single-compile scope does not need it.
     Use a higher cap only with a measured peak plus margin, stated in the
     command's notes. At the cap the kernel kills that scope alone (exit
     137); without one, a single runaway `lean` reached about 118 GB and
