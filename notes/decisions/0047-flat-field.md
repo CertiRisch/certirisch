@@ -1,6 +1,6 @@
 # ADR 0047: the flat multivariate field `FQ k` for `ℚ(c₀, …, c_k)`
 
-**Status:** design draft v0.1 (2026-11-20): v0 plus the lead's decisions on v0 and the benchmarks run before the Lean draft (§ "Benchmarks before the Lean draft"). Nothing signed off. **v0.2: decision 4 (a) measured and failed trigger 3; stopped before switching to (b), with a measured estimate (§ "Decision 4 (a), measured").**
+**Status:** **draft v1 (2026-11-21), for the lead's review brief.** It has the Lean draft (Appendix A) and the full checklist (`--strict-listings`). Nothing is signed off. The history: v0 (design), v0.1 (benchmarks; decision 4), v0.2 (decision 4 (a) measured, failed), (b) decided, total definitions measured.
 The Lean draft (Appendix A) and the full pre-sign-off checklist (`--strict-listings`) are the next
 step, against this design. Reserved in `RESERVED.md` (`03dedfcb`).
 
@@ -285,34 +285,100 @@ operations. Run beside `FQXH` under the same load: 3 jobs each, 120 s, no lock.
      grows accordingly.
    - **(c) CompPoly's `CMvPolynomial`.** Proved, but 60–300× slower than `RP`. Not viable.
 
-## Definitions for sign-off (to be written as Lean in Appendix A)
+## Draft v1 (2026-11-21): the Lean draft
+
+`~/scratch/adr47/Draft.lean`, 821 lines; tests `Tests.lean`, 104 lines. Copies are in
+`notes/decisions/0047-draft/` and Appendices A and B. Compiled against `main` (`import Risch`): no
+error.
+
+### Definitions for sign-off (Appendix A)
 
 | | name | what |
 |---|---|---|
-| F-D1 | `FQpair k` | `(n, d)` over the polynomial ring of decision 4 (v0: `CMvPolynomial (k+1) ℤ`, now ruled out), `d ≠ 0` |
-| F-D2 | `FQ k` | the quotient of `FQpair k` by `n₁·d₂ = n₂·d₁`; `DecidableEq` from `Quotient.decidableEq` and `CMvPolynomial`'s `DecidableEq` |
-| F-D3 | `FQ.add`, `mul`, `neg`, `inv`, `zero`, `one` | pair operations lifted to the quotient (`inv` of zero is zero, as in Mathlib) |
-| F-D4 | `simp` (untrusted) | the gcd simplifier: candidate `g`, cofactors `n'`, `d'`; accepted iff `g·n' = n`, `g·d' = d` and `d' ≠ 0`, else the pair unchanged; applied after `add` and `mul` (it preserves the class by a ring identity) |
-| F-D5 | `FQ.toFrac` | `FQ k → FractionRing (MvPolynomial (Fin (k+1)) ℤ)`, `n/d ↦ φ n / φ d` through `CPoly.polyRingEquiv`; noncomputable, for proofs only |
-| F-D6 | the `Field (FQ k)` instance | by `Function.Injective.field` along `FQ.toFrac` (injective by cross-multiplication) |
-| F-D7 | the `ConstSpan (FQ k)` instance | decision 1 (a): `width F = \|B\|` for the greedy independent subfamily `B`; `frame F a` = `a`'s coordinates relative to `B` when `a` is in `B`'s span, else `0` |
-| F-D8 | `fvar k i` | the parameter `cᵢ` (`X i / 1`), as `cvar` for `QT k` |
+| P-D1 | `SP` | sparse recursive polynomials over `ℤ`: `c a`, or `p v ts` with `ts : List (ℕ × SP)` |
+| P-D2 | `isZero`, `mkP` | the zero test; the normalizer (drops zero coefficients, collapses a lone constant term) |
+| P-D3 | `neg`, `scale`, `add` (`add0`, `addT`), `mul` (`mulL`, `mulTT`, `mulTerm`) | the ring operations, **total** (structural or well-founded recursion; no `partial`, no `implemented_by`) |
+| P-D5 | `den`, `den.denT` | the meaning in `MvPolynomial ℕ ℤ`: `p v ts ↦ Σ X_v^e·⟦a⟧` |
+| P-D6, P-D7 | `varsBelow`, `WF`, `WFT` | the variable bound; well-formedness (strictly decreasing exponents, positive leading exponent, nonzero coefficients, coefficients in lower variables) |
+| P-D8 | `lvl`, `terms`, `deg`, `lc`, `monoMul`, `sub`, `divExact`, `prem`, `content`, `gcd`, `prs`, `fuel` | the untrusted simplifier's arithmetic, **with fuel** (no `partial`); nothing about it is proved or needed |
+| P-D9 | `bdB`, `wfB`, `wfTB` | the decidable checks on untrusted outputs |
+| F-D0 | `denK` | the meaning in `MvPolynomial (Fin (k+1)) ℤ` |
+| F-D1 | `PolyK k`, `FQpair k` | a well-formed polynomial in variables `≤ k` (proofs erased); a pair `n/d` with `d ≠ 0` |
+| F-D2 | `FQpair.setoid`, `FQ k` | cross-multiplication; the quotient |
+| F-D3 | `FQpair.mul`, `add` (Henrici's, falling back to `mulPlain`, `addPlain`), `neg`, `inv`, `zero`, `one`, `ofInt`, `ofRat`, `npow` | the pair operations |
+| F-D4 | `accept`, `checkCandidate`, `checkedDiv`, `gcdK`, `mkPair`, `simp` | the untrusted simplifier and its checks: a candidate is used only if it passes `wfB`/`bdB` and multiplying back (`g·q − a` zero) |
+| F-D5 | `relB`, `DecidableEq (FQ k)`, the operation instances | equality by the zero test of `n₁d₂ − n₂d₁`; the operations lifted with `Quotient.map`/`map₂` |
+| F-D6 | `toFrac`, `fieldAux`, `instField` | the map to `FractionRing (MvPolynomial (Fin (k+1)) ℤ)` (proofs only). **The `Field` instance is computable:** every data field is `FQ`'s own operation, and only the law fields come from `fieldAux` (`Function.Injective.field`), as proofs. A `#eval` confirmed it runs. Building it directly by `Function.Injective.field` made it noncomputable, which the run could not use |
+| F-D7 | `cleared`, `coeffRows`, `solveLast`, `basisIdx`, `widthR`, `frameR`, `repsOf`, `instConstSpan` | decision 1 (a): representatives through `Quotient.finChoice`; each numerator times the other denominators; coefficient rows; a greedy basis by `Linear.solveArr`; coordinates relative to it |
+| F-D8 | `FQ.fvar` | the parameter `cᵢ` |
 
-**Sanity tests** (CLAUDE.md, definitions): `fvar k i ≠ fvar k j` for `i ≠ j`, `(c₀ + c₁)² ≠ c₀² + c₁²`,
-`c₀/c₁ · c₁/c₀ = 1`, `(c₀² − c₁²)/(c₀ − c₁) = c₀ + c₁`, `2c₀/4c₁ = c₀/(2c₁)`, an element that is not a
-rational number, the frame's injectivity on a dependent family (`{c₀, 2c₀}` has width 1), and the
-spike's 6 unequal pairs as negative controls.
+**Sanity tests** (Appendix B, all `#guard`s pass, 14.5 s with the draft):
+- **Field identities:** `(c₀ + c₁)² = c₀² + 2c₀c₁ + c₁²`, `c₀/c₁ · c₁/c₀ = 1`, `(c₀² − c₁²)/(c₀ − c₁) = c₀ + c₁`,
+  `2c₀/4c₁ = c₀/(2c₁)`, `(−c₀)/(−c₁)`, `c₀/(c₀ + c₁) + c₁/(c₀ + c₁) = 1`, `1/(1/(c₀c₁ + 1))`, a common factor,
+  `0⁻¹ = 0`, `½ + ½ = 1`.
+- **Not rational:** `c₀` differs from every small rational.
+- **The spike's six unequal pairs**, as negative controls.
+- **The polynomial operations:** a square expanded, and the zero test on `x − x`.
+- **The checks on untrusted outputs:**
+  - forged quotients rejected by multiplying back (`c₁`, `0`);
+  - malformed candidates rejected by `wfB`/`bdB`: unsorted, a zero coefficient, leading exponent 0, a
+    coefficient in the same variable, a variable beyond the bound;
+  - honest controls accepted.
+- **`ConstSpan`:**
+  - widths: `{c₀, 2c₀}` 1, `{c₀, c₁}` 2, `{c₀, c₁, c₀ + c₁}` 2;
+  - coordinates: `[3, 1]` for `3c₀ + c₁`; `[2, 1]` for `(2 + c₁)/c₀` against `{1/c₀, c₁/c₀}`, and the same
+    for another representative `(2c₁ + c₁²)/(c₀c₁)`;
+  - zero coordinates outside the span.
+- **ADR 0044's front end over `FQ 0`:** the same answers as over `QT 0` (`x·log(cx)`, `1/log(cx)`,
+  `log(x + c)/x`, `1/(x² + c)`, the exp refusal).
 
-## Statements for sign-off (Appendix A)
+A deliberately false guard fails (checked), so the guards are live.
 
-| | statement |
-|---|---|
-| F-S1 | `FQ.toFrac` is injective and preserves the field operations (so F-D6 is lawful) |
-| F-S2 | `simp` preserves the class, for **any** candidate the simplifier returns (rule 9c) |
-| F-S3 | `ConstSpan`'s `frame_lin` and `frame_inj` for F-D7; the width and frame are independent of representatives |
-| F-S4 | `CharZero (FQ k)` |
-| F-S5 (`evalFQ_exists`) | for algebraically independent `γ : Fin (k+1) → C`, there is `κ : FQ k →+* C` with `κ (fvar k i) = γ i` (the `FQ` analogue of ADR 0039's S7, for ADR 0044's P-S9 over `FQ k`) |
-| F-S6 | ADR 0044's P-S5–P-S9 at `K := FQ k`: instances of the generic statements, with P-S9 through F-S5 |
+### Statements (Appendix A)
+
+| | name | status |
+|---|---|---|
+| P-S1 | `den_mkP` (with `den_isZero`, `denT_filter`) | **proved** |
+| P-S2 | `den_neg`, `den_scale` | **proved** |
+| P-S3 | `den_add` (with `denT_add0`, `denT_addT`) | **proved** (mutual, well-founded) |
+| P-S4 | `den_mul` (with `denT_mulL`, `denT_mulTT`, `denT_mulTerm`) | **proved** |
+| P-S5 | `wf_add`, `wf_mul`, `wf_neg` | stated; plan in the docstring |
+| P-S6 | `den_eq_zero_iff` (zero-test completeness) | stated; plan (a nonzero coefficient at `m₀ + single v e₀`) |
+| P-S7 | `bdB_sound` **proved**; `wfB_sound` | stated; plan |
+| F-S0 | `setoid_iseqv`, `relB_iff` | stated; plan |
+| F-S1 | `toFrac_injective`, `toFrac_zero` … `toFrac_ratCast` (19), `add_resp`, `mul_resp`, `neg_resp`, `inv_resp` | stated; plan |
+| F-S2 | `simp_equiv` | stated; plan |
+| F-S3 | `widthR_resp`, `frameR_resp`, `frame_lin`, `frame_inj` | stated; plan |
+| F-S4 | `charZero` | stated; plan |
+| F-S5 | `evalFQ_exists` | stated; plan |
+
+All proved statements use only `propext`, `Classical.choice` and `Quot.sound`.
+
+### Reach through Lean (the draft's own `FQ k`, compiled)
+
+ADR 0044's `integrateP buildS` over the draft's `FQ k`: a scratch `speccorpus` mode `paramff` in a
+detached worktree at `main` (`~/scratch/wt-ffreach`, never committed), the 484 written entries,
+120 s, 6 jobs, no lock.
+
+| parameters | entries | nested `QT k` (ADR 0044) | `FQT` (spike, total) | **draft `FQ k`** |
+|---|---|---|---|---|
+| 1 | 56 | 56 | 56 | 56 |
+| 2 | 19 | 18 | 18 | 18 |
+| 3 | 47 | 0 | 46 | 46 |
+| 4 | 40 | 0 | 31 | 31 |
+| 5 | 14 | 0 | 13 | 13 |
+| 6 | 9 | 0 | 6 | 6 |
+| 7 | 9 | 0 | 9 | 9 |
+| 8 | 141 | 0 | 141 | 141 |
+| 9 | 149 | 0 | 110 | 118 |
+| **all** | **484** | **74** | **430** | **438** |
+| **3+ parameters** | **409** | **0** | **356** | **364** |
+
+- **The draft answers 438:** 165 `integral`, 273 `notElementary`.
+- **Agreement:** 0 Rubi disagreements, 0 kind mismatches against `FQT`, 0 failed runs.
+- **Speed:** per entry 1.25× `FQT` (median), p90 2.50×; median answer 0.2 s.
+- **Memory:** peak 975 MB.
+- **Trigger 3 is met.**
 
 ## Evidence
 
@@ -354,37 +420,133 @@ corpus comes before the estimate is signed off** (stop trigger 3).
 
 ## Stages, estimate, stop triggers
 
-Raw Lean lines, calibrated on S2 and ADR 0044 (ADR 0044 came in at 1,230 against 1,070–1,750):
+The draft (821 lines) holds every definition and statement. What remains is proofs, plus the
+build's packaging:
 
 | part | raw lines |
 |---|---|
-| F-D1–F-D4 (pairs, quotient, operations, the untrusted simplifier with its multiply-back check) | 250–450 |
-| F-D5–F-D6, F-S1, F-S4 (`toFrac`, injectivity, preservation; the field by `Function.Injective.field`) | 300–600 |
-| F-D7, F-S3 (`ConstSpan`: greedy basis, coordinates by `Linear.solveArr` on cleared numerators, uniqueness, well-definedness through the quotient) | 400–900 |
-| F-S2 (the simplifier's class preservation) | 50–100 |
-| F-S5 (`evalFQ_exists`) | 100–250 |
-| tests, sanity tests, statement check | 300–500 |
-| the corpus record over `FQ k` (`speccorpus` mode, driver) | 100–150 |
-| **total** | **1,500–2,950 → × 1.2: 1,800–3,550** |
+| the draft as written (definitions, statements, the proved polynomial homomorphisms) | 821 |
+| P-S5 (well-formedness preservation) | 250–500 |
+| P-S6 (zero-test completeness), P-S7 (`wfB_sound`) | 200–450 |
+| F-S0–F-S2 (the setoid, the 23 `toFrac` and respect lemmas, the simplifier) | 300–600 |
+| F-S3 (`ConstSpan`: coefficient extraction, the solver's specification, uniqueness) | 400–900 |
+| F-S4, F-S5 | 100–250 |
+| tests (split under 300 s), statement check, compiled corpus record | 400–650 |
+| **total** | **2,470–4,170 → × 1.2: 2,960–5,000** |
 
-**Time:** 5–8 working days.
+This is inside stop trigger 1 as raised (5,500).
+
+**Time:** 6–9 working days.
 
 **Stop triggers:**
-1. the running total passes 5,500 raw (raised from 3,500 by the lead, 2026-11-20: the polynomial ring's proofs are this ADR's, decision 4 (b));
+1. the running total passes 5,500 raw (raised from 3,500 by the lead, 2026-11-20: the polynomial
+   ring's proofs are this ADR's, decision 4 (b));
 2. F-S3 passes 1,200 lines;
-3. the quotient version answers fewer than 350 of the 409 at 120 s, or more than 2× slower per
-   entry than the spike (the measurement comes before the estimate is signed off);
+3. the reach through Lean falls below 350 of the 409 at 120 s, or the run becomes more than 2×
+   slower per entry than the spike (the draft: 364, 1.25×);
 4. any disagreement with Rubi's kind of answer (rule 14);
 5. any signed-off body or statement edited (ADR 0039's `ConstSpan`, ADR 0044's definitions).
 
-## Pre-sign-off checklist
+## Pre-sign-off checklist (CLAUDE.md)
 
-To run on the Lean draft:
-- the rule 9c table: the simplifier and the frame's solver are untrusted; everything is checked;
-- degenerate settings: `k = 0`; zero numerators; `d` a constant; a simplifier returning a zero
-  cofactor, a non-divisor, or `g = 0`;
-- the mutation table from the shared harness with `--strict-listings`;
-- failure sites, non-vacuity, and the statement check.
+### 1. Rule 9c table
+
+| stage | input | witness or problem data |
+|---|---|---|
+| `FQpair.add`, `mul`, `simp` | the operands | data (the run's own values) |
+| | the gcd candidate (`gcd`), the quotient (`divExact`) | **witnesses**, untrusted. Used only after `wfB`/`bdB` (`accept`) and multiplying back (`checkCandidate`); otherwise the plain operation |
+| `relB` (`DecidableEq`) | the two pairs | data; decided by the zero test of `n₁d₂ − n₂d₁` (P-S6) |
+| `instConstSpan` | the family, the element | data; the basis and coordinates are computed by `Linear.solveArr` and are unique (F-S3) |
+
+Nothing cites a sub-problem.
+
+### 2. Degenerate settings (machine-checked in Appendix B unless marked)
+
+| setting | behaviour | where |
+|---|---|---|
+| `k = 0` (one parameter) | `FQ 0` | ADR 0044's front end over `FQ 0`, guarded |
+| zero numerator, `0⁻¹` | `0`, `0⁻¹ = 0` | guarded |
+| a constant denominator, rationals | `½ + ½ = 1` | guarded |
+| a gcd candidate that is not a divisor, a zero quotient | rejected by multiplying back | forged-quotient guards |
+| a malformed candidate (unsorted, a zero coefficient, leading exponent 0, a coefficient in its own variable, a variable beyond `k`) | rejected by `wfB`/`bdB` | guarded |
+| exhausted fuel | `divExact` `none`, `gcd` `1`: no simplification | by construction |
+| a dependent family in `ConstSpan` (`{c₀, 2c₀}`) | width 1 | guarded |
+| another representative of the same element | the same coordinates | guarded (`(2c₁ + c₁²)/(c₀c₁)`) |
+| an element outside the span | zero coordinates | guarded |
+
+### 3. Honest-input controls
+
+Each rejection has an honest control:
+- the honest quotient `c₀·c₁ / c₁ = c₀` is accepted;
+- a well-formed candidate is accepted;
+- equal fractions compare equal (ten identities) alongside the six unequal pairs.
+
+### 4. No unstated signatures
+
+Every definition and statement is in Appendix A, and the unproved statements carry their plans.
+
+### 5. Path coverage
+
+- **The run over `FQ k`** is ADR 0044's `integrateP`, whose paths ADR 0044 covers; over `FQ 0` the
+  tests reach `integral`, `notElementary` and the exp refusal.
+- **Inside the field**, every branch of `mul`/`add` (Henrici accepted, fallback to plain, zero
+  operands) is exercised by the corpus run (438 answers, `0047-bench`) and by the guards.
+
+### 6. Stand-ins
+
+None.
+
+### 7. Failure-site table
+
+| failure site | excluded by |
+|---|---|
+| an operation's result does not mean the operation of the meanings | `den_add`, `den_mul`, `den_neg`, `den_scale`, `den_mkP` |
+| the zero test misses a zero (equality incomplete) | `den_eq_zero_iff`, `wf_add`, `wf_mul`, `wf_neg` |
+| an untrusted gcd or quotient changes the element | `simp_equiv`, `wfB_sound`, `bdB_sound` |
+| the field's operations disagree with the fraction field's | `toFrac_injective`, `toFrac_add`, `toFrac_mul`, `toFrac_inv` |
+| cross-multiplication is not an equivalence | `setoid_iseqv` |
+| an operation depends on the representative | `add_resp`, `mul_resp`, `neg_resp`, `inv_resp` |
+| `ConstSpan`'s width or frame depends on the representative | `widthR_resp`, `frameR_resp` |
+| the parameters cannot be read at independent values (ADR 0044's P-S9 over `FQ k`) | `evalFQ_exists` |
+| the field has positive characteristic | `charZero` |
+
+`check_failure_sites.py` output: see "Commands run".
+
+### 8. Mutation table (the shared harness, `--strict-listings`)
+
+[MUTATION]
+
+### 9. Corpus reach
+
+§ "Reach through Lean": the draft's own `FQ k` through ADR 0044's entry point, compiled.
+
+### 10. Non-vacuity
+
+`FQ k` is nonempty, and the meaning (ADR 0044's P-S5 at `K := FQ k`) is non-vacuous by ADR 0044's
+P-S7, which is generic in `K`.
+
+### 11. Routing conservativity
+
+Not a routing change. ADR 0044's answers over `FQ 0` agree with those over `QT 0` on its test
+integrands (guarded).
+
+### 12. Negative controls are non-vacuous
+
+The forged quotients are near honest ones: the divisor itself, and `0`. Each malformed candidate
+differs from a well-formed one in exactly one condition.
+
+### 13. Implementations of a level's questions
+
+None.
+
+### 14. Statement check in ci.yml
+
+At the build: `Test/Adr47Statements.lean` with its negative control, in `fullsuite.sh` and
+`ci.yml` in the same merge.
+
+## Commands run (2026-11-21)
+
+[COMMANDS]
 
 ## Follow-ups (not in this ADR)
 
@@ -393,3 +555,938 @@ To run on the Lean draft:
 - **S2b over `FQ k`** (its estimate and reach measured with `FQ k`).
 - **The 15 tower-bound two-log entries:** the tower's own cost in `rischK₀` (the nested `Frac`
   levels of `LvlK`). This is not a constant-field question.
+
+## Appendix A: the Lean draft v1 (`~/scratch/adr47/Draft.lean`, verbatim)
+
+```lean
+import Risch
+
+/-!
+# ADR 0047 draft, part P: sparse recursive polynomials over `ℤ` with their meaning
+
+`SP` is the spike's representation, total: an integer, or a polynomial `Σ cᵥ^e · aₑ` in a variable
+`v` whose coefficients use only lower variables. P-D1–P-D4: the type, the normalizer `mkP`, the
+operations (`neg`, `scale`, `add`, `mul`; structural or well-founded recursion, no `partial`, no
+`implemented_by`), the zero test. P-D5: the meaning `den` in `MvPolynomial ℕ ℤ`. P-S1–P-S4: every
+operation is a homomorphism for `den`.
+-/
+
+set_option autoImplicit false
+
+namespace Risch.FF
+
+/-- **P-D1.** Sparse recursive polynomials over `ℤ`. -/
+inductive SP where
+  | c : ℤ → SP
+  | p : ℕ → List (ℕ × SP) → SP
+
+namespace SP
+
+/-- **P-D2.** The zero test (complete on well-formed polynomials: P-S6). -/
+def isZero : SP → Bool
+  | c 0 => true
+  | _ => false
+
+/-- **P-D2.** Normalize a term list in variable `v`: drop zero coefficients; a lone constant term is
+its coefficient; no term is `0`. -/
+def mkP (v : ℕ) (ts : List (ℕ × SP)) : SP :=
+  match ts.filter (fun t => !t.2.isZero) with
+  | [] => c 0
+  | [(0, a)] => a
+  | ts => p v ts
+
+mutual
+/-- **P-D3.** -/
+def neg : SP → SP
+  | c a => c (-a)
+  | p v ts => p v (negT ts)
+def negT : List (ℕ × SP) → List (ℕ × SP)
+  | [] => []
+  | (e, a) :: ts => (e, neg a) :: negT ts
+end
+
+mutual
+/-- **P-D3.** -/
+def scale (k : ℤ) : SP → SP
+  | c a => c (k * a)
+  | p v ts => if k == 0 then c 0 else p v (scaleT k ts)
+def scaleT (k : ℤ) : List (ℕ × SP) → List (ℕ × SP)
+  | [] => []
+  | (e, a) :: ts => (e, scale k a) :: scaleT k ts
+end
+
+mutual
+/-- **P-D3.** `x + y`, by the top variables. -/
+def add : SP → SP → SP
+  | c a, c b => c (a + b)
+  | p v ts, c b => mkP v (add0 ts (c b))
+  | c a, p w us => mkP w (add0 us (c a))
+  | p v ts, p w us =>
+    if v = w then mkP v (addT ts us)
+    else if w < v then mkP v (add0 ts (p w us))
+    else mkP w (add0 us (p v ts))
+termination_by x y => sizeOf x + sizeOf y
+/-- Add `y` into the exponent-0 coefficient of a term list. -/
+def add0 : List (ℕ × SP) → SP → List (ℕ × SP)
+  | [], y => [(0, y)]
+  | (d, a) :: ts, y => if d = 0 then (0, add a y) :: ts else (d, a) :: add0 ts y
+termination_by ts y => sizeOf ts + sizeOf y
+/-- Merge two term lists of the same variable (sorted by decreasing exponent). -/
+def addT : List (ℕ × SP) → List (ℕ × SP) → List (ℕ × SP)
+  | [], us => us
+  | ts, [] => ts
+  | (d, a) :: ts, (e, b) :: us =>
+    if d > e then (d, a) :: addT ts ((e, b) :: us)
+    else if d < e then (e, b) :: addT ((d, a) :: ts) us
+    else (d, add a b) :: addT ts us
+termination_by ts us => sizeOf ts + sizeOf us
+end
+
+mutual
+/-- **P-D3.** -/
+def mul : SP → SP → SP
+  | c a, y => scale a y
+  | x, c b => scale b x
+  | p v ts, p w us =>
+    if w < v then mkP v (mulL ts (p w us))
+    else if v < w then mkP w (mulL us (p v ts))
+    else mkP v (mulTT ts us)
+termination_by x y => sizeOf x + sizeOf y
+def mulL : List (ℕ × SP) → SP → List (ℕ × SP)
+  | [], _ => []
+  | (d, a) :: ts, y => (d, mul a y) :: mulL ts y
+termination_by ts y => sizeOf ts + sizeOf y
+def mulTT : List (ℕ × SP) → List (ℕ × SP) → List (ℕ × SP)
+  | [], _ => []
+  | (d, a) :: ts, us => addT (mulTerm d a us) (mulTT ts us)
+termination_by ts us => sizeOf ts + sizeOf us
+def mulTerm (d : ℕ) (a : SP) : List (ℕ × SP) → List (ℕ × SP)
+  | [] => []
+  | (e, b) :: us => (d + e, mul a b) :: mulTerm d a us
+termination_by us => sizeOf a + sizeOf us
+end
+
+open MvPolynomial
+
+/-- **P-D5. The meaning:** `c a ↦ a`, `p v ts ↦ Σ X_v^e · ⟦a⟧`. -/
+noncomputable def den : SP → MvPolynomial ℕ ℤ
+  | c a => C a
+  | p v ts => denT v ts
+where denT (v : ℕ) : List (ℕ × SP) → MvPolynomial ℕ ℤ
+  | [] => 0
+  | (e, a) :: ts => X v ^ e * den a + denT v ts
+
+theorem den_isZero {x : SP} (h : x.isZero = true) : den x = 0 := by
+  match x, h with
+  | c 0, _ => simp [den]
+
+theorem denT_filter (v : ℕ) : ∀ ts : List (ℕ × SP),
+    den.denT v (ts.filter fun t => !t.2.isZero) = den.denT v ts
+  | [] => rfl
+  | (e, a) :: ts => by
+    by_cases h : a.isZero = true
+    · simp [List.filter, h, den.denT, den_isZero h, denT_filter v ts]
+    · simp [List.filter, h, den.denT, denT_filter v ts]
+
+/-- **P-S1.** `mkP` keeps the meaning. -/
+theorem den_mkP (v : ℕ) (ts : List (ℕ × SP)) : den (mkP v ts) = den.denT v ts := by
+  rw [← denT_filter v ts]
+  unfold mkP
+  split
+  · rename_i h; rw [h]; simp [den, den.denT]
+  · rename_i a h; rw [h]; simp [den.denT]
+  · rename_i l _ _; simp [den]
+
+mutual
+/-- **P-S2.** -/
+theorem den_neg : ∀ x : SP, den (neg x) = - den x
+  | c a => by simp [neg, den]
+  | p v ts => by simp only [neg, den]; exact denT_negT v ts
+theorem denT_negT (v : ℕ) : ∀ ts : List (ℕ × SP), den.denT v (negT ts) = - den.denT v ts
+  | [] => by simp [negT, den.denT]
+  | (e, a) :: ts => by simp only [negT, den.denT, den_neg a, denT_negT v ts]; ring
+end
+
+mutual
+/-- **P-S2.** -/
+theorem den_scale (k : ℤ) : ∀ x : SP, den (scale k x) = C k * den x
+  | c a => by simp [scale, den]
+  | p v ts => by
+    by_cases hk : k = 0
+    · subst hk; simp [scale, den]
+    · simp only [scale, den, beq_iff_eq, hk, ite_false]; exact denT_scaleT k v ts
+theorem denT_scaleT (k : ℤ) (v : ℕ) : ∀ ts : List (ℕ × SP),
+    den.denT v (scaleT k ts) = C k * den.denT v ts
+  | [] => by simp [scaleT, den.denT]
+  | (e, a) :: ts => by simp only [scaleT, den.denT, den_scale k a, denT_scaleT k v ts]; ring
+end
+
+mutual
+/-- **P-S3.** -/
+theorem den_add : ∀ x y : SP, den (add x y) = den x + den y
+  | c a, c b => by simp [add, den]
+  | p v ts, c b => by
+    rw [add, den_mkP, denT_add0]; simp [den]
+  | c a, p w us => by
+    rw [add, den_mkP, denT_add0]; simp [den]; ring
+  | p v ts, p w us => by
+    unfold add
+    split_ifs with h1 h2
+    · subst h1; rw [den_mkP, denT_addT]; simp [den]
+    · rw [den_mkP, denT_add0]; simp [den]
+    · rw [den_mkP, denT_add0]; simp [den]; ring
+termination_by x y => sizeOf x + sizeOf y
+theorem denT_add0 (v : ℕ) : ∀ (ts : List (ℕ × SP)) (y : SP),
+    den.denT v (add0 ts y) = den.denT v ts + den y
+  | [], y => by simp [add0, den.denT]
+  | (d, a) :: ts, y => by
+    unfold add0
+    split_ifs with h
+    · subst h; simp only [den.denT, den_add a y, pow_zero, one_mul]; ring
+    · simp only [den.denT, denT_add0 v ts y]; ring
+termination_by ts y => sizeOf ts + sizeOf y
+theorem denT_addT (v : ℕ) : ∀ ts us : List (ℕ × SP),
+    den.denT v (addT ts us) = den.denT v ts + den.denT v us
+  | [], us => by simp [addT, den.denT]
+  | (d, a) :: ts, [] => by simp [addT, den.denT]
+  | (d, a) :: ts, (e, b) :: us => by
+    unfold addT
+    split_ifs with h1 h2
+    · simp only [den.denT, denT_addT v ts ((e, b) :: us)]; ring
+    · simp only [den.denT, denT_addT v ((d, a) :: ts) us]; ring
+    · have : d = e := by omega
+      subst this
+      simp only [den.denT, den_add a b, denT_addT v ts us]; ring
+termination_by ts us => sizeOf ts + sizeOf us
+end
+
+mutual
+/-- **P-S4.** -/
+theorem den_mul : ∀ x y : SP, den (mul x y) = den x * den y
+  | c a, y => by rw [mul, den_scale]; simp [den]
+  | p v ts, c b => by simp only [mul, den_scale]; simp [den]; ring
+  | p v ts, p w us => by
+    unfold mul
+    split_ifs with h1 h2
+    · rw [den_mkP, denT_mulL]; simp [den]
+    · rw [den_mkP, denT_mulL]; simp [den]; ring
+    · have : v = w := by omega
+      subst this
+      rw [den_mkP, denT_mulTT]; simp [den]
+termination_by x y => sizeOf x + sizeOf y
+theorem denT_mulL (v : ℕ) : ∀ (ts : List (ℕ × SP)) (y : SP),
+    den.denT v (mulL ts y) = den.denT v ts * den y
+  | [], y => by simp [mulL, den.denT]
+  | (d, a) :: ts, y => by
+    simp only [mulL, den.denT, den_mul a y, denT_mulL v ts y]; ring
+termination_by ts y => sizeOf ts + sizeOf y
+theorem denT_mulTT (v : ℕ) : ∀ ts us : List (ℕ × SP),
+    den.denT v (mulTT ts us) = den.denT v ts * den.denT v us
+  | [], us => by simp [mulTT, den.denT]
+  | (d, a) :: ts, us => by
+    simp only [mulTT, denT_addT, denT_mulTerm v d a us, denT_mulTT v ts us, den.denT]; ring
+termination_by ts us => sizeOf ts + sizeOf us
+theorem denT_mulTerm (v d : ℕ) (a : SP) : ∀ us : List (ℕ × SP),
+    den.denT v (mulTerm d a us) = X v ^ d * den a * den.denT v us
+  | [] => by simp [mulTerm, den.denT]
+  | (e, b) :: us => by
+    simp only [mulTerm, den.denT, den_mul a b, denT_mulTerm v d a us, pow_add]; ring
+termination_by us => sizeOf a + sizeOf us
+end
+
+
+/-! ## P-D6–P-D7: well-formedness, and the variables a polynomial uses -/
+
+/-- **P-D6.** `x` uses only variables `< b`. -/
+def varsBelow (b : ℕ) : SP → Prop
+  | c _ => True
+  | p v _ => v < b
+
+mutual
+/-- **P-D7. Well-formed:** in `p v ts`, the exponents strictly decrease, the leading one is
+positive, every coefficient is nonzero, well-formed and uses only variables `< v`. -/
+def WF : SP → Prop
+  | c _ => True
+  | p v ts => WFT v ts ∧ ∃ e a ts', ts = (e, a) :: ts' ∧ 0 < e
+def WFT (v : ℕ) : List (ℕ × SP) → Prop
+  | [] => True
+  | (e, a) :: ts => a.isZero = false ∧ WF a ∧ varsBelow v a ∧ (∀ t ∈ ts, t.1 < e) ∧ WFT v ts
+end
+
+/-! ## P-D9: the decidable well-formedness check (for the untrusted simplifier's outputs) -/
+
+/-- **P-D9.** `x` uses only variables `< b`, decided. -/
+def bdB (b : ℕ) : SP → Bool
+  | c _ => true
+  | p v _ => decide (v < b)
+
+mutual
+/-- **P-D9.** Well-formedness, decided. -/
+def wfB : SP → Bool
+  | c _ => true
+  | p v ts => wfTB v ts && (match ts with | (e, _) :: _ => decide (0 < e) | [] => false)
+def wfTB (v : ℕ) : List (ℕ × SP) → Bool
+  | [] => true
+  | (e, a) :: ts => !a.isZero && wfB a && bdB v a && ts.all (fun t => decide (t.1 < e)) && wfTB v ts
+end
+
+/-! ## Statements of part P -/
+
+/-- **P-S5 (stated; plan: induction along each operation's recursion, `mkP` restoring the leading
+exponent and dropping zero coefficients, `addT` and `mulTerm` keeping the exponents sorted).** The
+operations keep well-formedness and the variable bound. -/
+theorem wf_add {b : ℕ} {x y : SP} (hx : WF x) (hy : WF y) (bx : varsBelow b x) (by' : varsBelow b y) :
+    WF (add x y) ∧ varsBelow b (add x y) := by
+  sorry
+
+theorem wf_mul {b : ℕ} {x y : SP} (hx : WF x) (hy : WF y) (bx : varsBelow b x) (by' : varsBelow b y) :
+    WF (mul x y) ∧ varsBelow b (mul x y) := by
+  sorry
+
+theorem wf_neg {b : ℕ} {x : SP} (hx : WF x) (bx : varsBelow b x) : WF (neg x) ∧ varsBelow b (neg x) := by
+  sorry
+
+/-- **P-S7 (stated; plan: structural induction along `wfB`/`wfTB`).** The checks are sound. -/
+theorem bdB_sound {b : ℕ} {x : SP} (h : bdB b x = true) : varsBelow b x := by
+  cases x <;> simp_all [bdB, varsBelow]
+
+theorem wfB_sound {x : SP} (h : wfB x = true) : WF x := by
+  sorry
+
+/-- **P-S6. Zero-test completeness** (the hardest part; plan: a well-formed `p v ts` has a
+nonzero coefficient at `m₀ + single v e₀`, where `e₀ > 0` is the leading exponent and `m₀` is in the
+support of the leading coefficient's meaning; the other terms contribute nothing there, since their
+coefficients use only variables `< v` (`coeff_X_pow_mul'`) and their exponents are `< e₀`). -/
+theorem den_eq_zero_iff {x : SP} (hx : WF x) : den x = 0 ↔ x.isZero = true := by
+  sorry
+
+/-! ## P-D8: the untrusted simplifier's arithmetic (outputs checked by multiplying back)
+
+Exact division and the gcd, with fuel (no `partial`): an exhausted run returns `none` or `1`, which
+the checks turn into "no simplification". Nothing about them is proved or needed. -/
+
+def lvl : SP → ℤ
+  | c _ => -1
+  | p v _ => v
+def terms (v : ℕ) (x : SP) : List (ℕ × SP) :=
+  match x with
+  | p w ts => if w = v then ts else if x.isZero then [] else [(0, x)]
+  | _ => if x.isZero then [] else [(0, x)]
+def deg (v : ℕ) (x : SP) : ℕ := match terms v x with | [] => 0 | (d, _) :: _ => d
+def lc (v : ℕ) (x : SP) : SP := match terms v x with | [] => c 0 | (_, a) :: _ => a
+def monoMul (v d : ℕ) (a : SP) : SP :=
+  if d = 0 then a else mkP v ((terms v a).map fun (e, b) => (e + d, b))
+def sub (x y : SP) : SP := add x (neg y)
+def one : SP := c 1
+def isOne : SP → Bool
+  | c 1 => true
+  | _ => false
+def lint : SP → ℤ
+  | c a => a
+  | p _ [] => 0
+  | p _ ((_, a) :: _) => lint a
+def normSign (x : SP) : SP := if lint x < 0 then neg x else x
+
+def divExact : ℕ → SP → SP → Option SP
+  | 0, _, _ => none
+  | f + 1, x, y =>
+    if y.isZero then none
+    else if x.isZero then some (c 0)
+    else match x, y with
+    | c a, c b => if a % b = 0 then some (c (a / b)) else none
+    | x, y =>
+      if x.lvl < y.lvl then none
+      else if y.lvl < x.lvl then do
+        let v := x.lvl.toNat
+        let qs ← (terms v x).mapM fun (d, a) => do pure (d, ← divExact f a y)
+        pure (mkP v qs)
+      else
+        let v := x.lvl.toNat
+        let dy := deg v y
+        let ly := lc v y
+        let rec go : ℕ → SP → List (ℕ × SP) → Option SP
+          | 0, _, _ => none
+          | g + 1, r, q =>
+            if r.isZero then some (mkP v q.reverse)
+            else if r.lvl < (v : ℤ) then none
+            else
+              let dr := deg v r
+              if dr < dy then none
+              else do
+                let qc ← divExact f (lc v r) ly
+                let t := monoMul v (dr - dy) qc
+                go g (sub r (mul t y)) ((dr - dy, qc) :: q)
+        go (deg v x + 2) x []
+
+def prem (v : ℕ) (a b : SP) : SP :=
+  let db := deg v b
+  let lb := lc v b
+  let rec go : ℕ → SP → SP
+    | 0, r => r
+    | g + 1, r =>
+      if r.isZero || r.lvl < (v : ℤ) then r
+      else
+        let dr := deg v r
+        if dr < db then r
+        else go g (sub (mul lb r) (mul (monoMul v (dr - db) (lc v r)) b))
+  go (deg v a + 2) a
+
+mutual
+def content : ℕ → SP → SP
+  | 0, _ => one
+  | _ + 1, c a => c a.natAbs
+  | f + 1, p _ ts => ts.foldl (fun g t => if g.isOne then g else gcd f g t.2) (c 0)
+def gcd : ℕ → SP → SP → SP
+  | 0, _, _ => one
+  | f + 1, x, y =>
+    if x.isZero then normSign y
+    else if y.isZero then normSign x
+    else match x, y with
+    | c a, c b => c (Int.gcd a b)
+    | c a, y => if a.natAbs = 1 then one else gcd f (c a) (content f y)
+    | x, c b => if b.natAbs = 1 then one else gcd f (content f x) (c b)
+    | x, y =>
+      if x.lvl < y.lvl then gcd f x (content f y)
+      else if y.lvl < x.lvl then gcd f (content f x) y
+      else
+        let v := x.lvl.toNat
+        let cx := content f x
+        let cy := content f y
+        let g0 := gcd f cx cy
+        let px := (divExact (f + 64) x cx).getD x
+        let py := (divExact (f + 64) y cy).getD y
+        mul g0 (prs f v px py)
+def prs : ℕ → ℕ → SP → SP → SP
+  | 0, _, _, _ => one
+  | f + 1, v, a, b =>
+    let (a, b) := if deg v a < deg v b then (b, a) else (a, b)
+    let r := prem v a b
+    if r.isZero then normSign b
+    else if r.lvl < (v : ℤ) || deg v r = 0 then one
+    else prs f v b ((divExact (f + 64) r (content f r)).getD r)
+end
+
+/-- The fuel for one gcd. -/
+def fuel : ℕ := 4096
+
+end SP
+
+/-! ## Part F: the field `FQ k` -/
+
+open SP MvPolynomial
+
+/-- **F-D0.** The meaning in `k + 1` variables (variables `> k` read as `0`; P-S6 and the bound make
+this the meaning on `FQ k`'s polynomials). -/
+noncomputable def denK (k : ℕ) (x : SP) : MvPolynomial (Fin (k + 1)) ℤ :=
+  aeval (fun v : ℕ => if h : v < k + 1 then X (⟨v, h⟩ : Fin (k + 1)) else 0) (den x)
+
+/-- A well-formed polynomial in variables `≤ k`. -/
+structure PolyK (k : ℕ) where
+  val : SP
+  wf : WF val
+  bd : varsBelow (k + 1) val
+
+/-- **F-D1.** A pair `n / d` with `d ≠ 0`. -/
+structure FQpair (k : ℕ) where
+  n : PolyK k
+  d : PolyK k
+  hd : d.val.isZero = false
+
+/-- **F-S0 (stated; plan: reflexivity and symmetry are immediate; transitivity cancels `denK k d₂`,
+nonzero by P-S6 and the bound).** Cross-multiplication is an equivalence. -/
+theorem FQpair.setoid_iseqv (k : ℕ) :
+    Equivalence (fun x y : FQpair k =>
+      denK k x.n.val * denK k y.d.val = denK k y.n.val * denK k x.d.val) := by
+  sorry
+
+/-- **F-D2.** Equal fractions: `n₁ · d₂ = n₂ · d₁` in meaning. -/
+def FQpair.setoid (k : ℕ) : Setoid (FQpair k) where
+  r x y := denK k x.n.val * denK k y.d.val = denK k y.n.val * denK k x.d.val
+  iseqv := FQpair.setoid_iseqv k
+
+/-- **F-D2.** The field: fractions up to cross-multiplication. -/
+def FQ (k : ℕ) : Type := Quotient (FQpair.setoid k)
+
+namespace FQpair
+variable {k : ℕ}
+
+def mkK (x : SP) (hx : WF x) (bx : varsBelow (k + 1) x) : PolyK k := ⟨x, hx, bx⟩
+
+/-- **F-D3.** Products and sums of well-formed polynomials stay well-formed (P-S5). -/
+def pmul (a b : PolyK k) : PolyK k :=
+  ⟨mul a.val b.val, (wf_mul a.wf b.wf a.bd b.bd).1, (wf_mul a.wf b.wf a.bd b.bd).2⟩
+def padd (a b : PolyK k) : PolyK k :=
+  ⟨add a.val b.val, (wf_add a.wf b.wf a.bd b.bd).1, (wf_add a.wf b.wf a.bd b.bd).2⟩
+def pneg (a : PolyK k) : PolyK k :=
+  ⟨neg a.val, (wf_neg a.wf a.bd).1, (wf_neg a.wf a.bd).2⟩
+def pone : PolyK k := ⟨c 1, trivial, trivial⟩
+def pzero : PolyK k := ⟨c 0, trivial, trivial⟩
+
+/-- **F-D4.** Accept an untrusted polynomial as an element of `PolyK k`, if it passes the
+decidable checks. -/
+def accept (q : SP) : Option (PolyK k) :=
+  if h : wfB q = true ∧ bdB (k + 1) q = true then some ⟨q, wfB_sound h.1, bdB_sound h.2⟩ else none
+
+/-- **F-D4. Multiplying back:** `g · q − a` is zero. -/
+def checkCandidate (a g q : PolyK k) : Bool := (sub (mul g.val q.val) a.val).isZero
+
+/-- **F-D4. The checked division:** the untrusted quotient of `a` by `g` (`divExact`), accepted only
+if it passes the checks and `g · q − a` is zero (multiplying back). -/
+def checkedDiv (a g : PolyK k) : Option (PolyK k) := do
+  let q ← divExact fuel a.val g.val
+  let q ← accept q
+  if checkCandidate a g q then some q else none
+
+/-- **F-D4.** The untrusted gcd, accepted as a polynomial if it passes the checks (whether it
+divides is checked by `checkedDiv` where it is used). -/
+def gcdK (a b : PolyK k) : Option (PolyK k) := accept (gcd fuel a.val b.val)
+
+/-- A pair from a numerator and a denominator, if the denominator is nonzero (decided). -/
+def mkPair (n d : PolyK k) : Option (FQpair k) :=
+  if h : d.val.isZero = false then some ⟨n, d, h⟩ else none
+
+def zero : FQpair k := ⟨pzero, pone, rfl⟩
+def one : FQpair k := ⟨pone, pone, rfl⟩
+
+/-- **F-D4. The untrusted simplifier:** divide numerator and denominator by a checked gcd; any
+failed check leaves the pair unchanged. -/
+def simp (x : FQpair k) : FQpair k :=
+  (do
+    let g ← gcdK x.n x.d
+    let n' ← checkedDiv x.n g
+    let d' ← checkedDiv x.d g
+    mkPair n' d').getD x
+
+/-- **F-D3.** The plain product, then the simplifier (its denominator `d₁·d₂` is nonzero, decided;
+the `zero` branch is unreachable by P-S4 and P-S6). -/
+def mulPlain (x y : FQpair k) : FQpair k :=
+  match mkPair (pmul x.n y.n) (pmul x.d y.d) with
+  | some z => simp z
+  | none => zero
+
+/-- **F-D3.** Henrici's product: cancel `gcd(n₁, d₂)` and `gcd(n₂, d₁)` first (checked); any
+failed check falls back to `mulPlain`. -/
+def mul (x y : FQpair k) : FQpair k :=
+  if x.n.val.isZero || y.n.val.isZero then zero else
+  (do
+    let g1 ← gcdK x.n y.d
+    let g2 ← gcdK y.n x.d
+    let a ← checkedDiv x.n g1
+    let b ← checkedDiv y.d g1
+    let c ← checkedDiv y.n g2
+    let d ← checkedDiv x.d g2
+    mkPair (pmul a c) (pmul d b)).getD (mulPlain x y)
+
+/-- **F-D3.** The plain sum, then the simplifier. -/
+def addPlain (x y : FQpair k) : FQpair k :=
+  match mkPair (padd (pmul x.n y.d) (pmul y.n x.d)) (pmul x.d y.d) with
+  | some z => simp z
+  | none => zero
+
+/-- **F-D3.** Henrici's sum: with `g = gcd(d₁, d₂)` (checked), `n = n₁·(d₂/g) + n₂·(d₁/g)`, then
+cancel `gcd(n, g)` (checked); any failed check falls back to `addPlain`. -/
+def add (x y : FQpair k) : FQpair k :=
+  if x.n.val.isZero then y else if y.n.val.isZero then x else
+  (do
+    let g ← gcdK x.d y.d
+    let xd ← checkedDiv x.d g
+    let yd ← checkedDiv y.d g
+    let n := padd (pmul x.n yd) (pmul y.n xd)
+    let g2 ← gcdK n g
+    let n' ← checkedDiv n g2
+    let xd' ← checkedDiv x.d g2
+    mkPair n' (pmul xd' yd)).getD (addPlain x y)
+
+def neg (x : FQpair k) : FQpair k := ⟨pneg x.n, x.d, x.hd⟩
+def inv (x : FQpair k) : FQpair k :=
+  if h : x.n.val.isZero = false then ⟨x.d, x.n, h⟩ else zero
+
+end FQpair
+
+/-! ## F-D5: the quotient's operations -/
+
+namespace FQpair
+variable {k : ℕ}
+
+/-- The cross-multiplication relation, decided by the zero test (complete by P-S6). -/
+def relB (x y : FQpair k) : Bool :=
+  (sub (SP.mul x.n.val y.d.val) (SP.mul y.n.val x.d.val)).isZero
+
+/-- **F-S0′ (stated; plan: P-S3, P-S4, P-S2 for the meaning of `n₁d₂ − n₂d₁`, P-S5 for its
+well-formedness, then P-S6 and the injectivity of `denK` on polynomials in variables `≤ k`).** -/
+theorem relB_iff (x y : FQpair k) : relB x y = true ↔ (FQpair.setoid k).r x y := by
+  sorry
+
+def ofInt (z : ℤ) : FQpair k := ⟨⟨c z, trivial, trivial⟩, pone, rfl⟩
+def ofRat (q : ℚ) : FQpair k :=
+  ⟨⟨c q.num, trivial, trivial⟩, ⟨c q.den, trivial, trivial⟩, by
+    have h : (q.den : ℤ) ≠ 0 := by exact_mod_cast q.den_nz
+    show SP.isZero (c (q.den : ℤ)) = false
+    unfold SP.isZero; split
+    · rename_i h'; injection h' with h''; exact absurd h'' h
+    · rfl⟩
+def npow : ℕ → FQpair k → FQpair k
+  | 0, _ => one
+  | m + 1, x => mul x (npow m x)
+
+/-- **F-S1a (stated; plan: P-S2–P-S4 and F-S2, then cross-multiplication).** Each operation
+respects the relation. -/
+theorem add_resp {x x' y y' : FQpair k} (hx : (FQpair.setoid k).r x x')
+    (hy : (FQpair.setoid k).r y y') : (FQpair.setoid k).r (add x y) (add x' y') := by
+  sorry
+theorem mul_resp {x x' y y' : FQpair k} (hx : (FQpair.setoid k).r x x')
+    (hy : (FQpair.setoid k).r y y') : (FQpair.setoid k).r (mul x y) (mul x' y') := by
+  sorry
+theorem neg_resp {x x' : FQpair k} (hx : (FQpair.setoid k).r x x') :
+    (FQpair.setoid k).r (neg x) (neg x') := by
+  sorry
+theorem inv_resp {x x' : FQpair k} (hx : (FQpair.setoid k).r x x') :
+    (FQpair.setoid k).r (inv x) (inv x') := by
+  sorry
+
+end FQpair
+
+namespace FQ
+variable {k : ℕ}
+
+instance : DecidableEq (FQ k) :=
+  @Quotient.decidableEq _ (FQpair.setoid k)
+    (fun x y => decidable_of_iff _ (FQpair.relB_iff x y))
+
+def mk (x : FQpair k) : FQ k := Quotient.mk (FQpair.setoid k) x
+
+instance : Zero (FQ k) := ⟨mk FQpair.zero⟩
+instance : One (FQ k) := ⟨mk FQpair.one⟩
+instance : Add (FQ k) :=
+  ⟨Quotient.map₂ FQpair.add (fun _ _ hx _ _ hy => FQpair.add_resp hx hy)⟩
+instance : Mul (FQ k) :=
+  ⟨Quotient.map₂ FQpair.mul (fun _ _ hx _ _ hy => FQpair.mul_resp hx hy)⟩
+instance : Neg (FQ k) := ⟨Quotient.map FQpair.neg (fun _ _ hx => FQpair.neg_resp hx)⟩
+instance : Inv (FQ k) := ⟨Quotient.map FQpair.inv (fun _ _ hx => FQpair.inv_resp hx)⟩
+instance : Sub (FQ k) := ⟨fun x y => x + -y⟩
+instance : Div (FQ k) := ⟨fun x y => x * y⁻¹⟩
+instance : NatCast (FQ k) := ⟨fun n => mk (FQpair.ofInt n)⟩
+instance : IntCast (FQ k) := ⟨fun z => mk (FQpair.ofInt z)⟩
+instance : RatCast (FQ k) := ⟨fun q => mk (FQpair.ofRat q)⟩
+instance : NNRatCast (FQ k) := ⟨fun q => mk (FQpair.ofRat q)⟩
+instance : SMul ℕ (FQ k) := ⟨fun n x => (n : FQ k) * x⟩
+instance : SMul ℤ (FQ k) := ⟨fun z x => (z : FQ k) * x⟩
+instance : SMul ℚ (FQ k) := ⟨fun q x => (q : FQ k) * x⟩
+instance : SMul ℚ≥0 (FQ k) := ⟨fun q x => (q : FQ k) * x⟩
+instance : Pow (FQ k) ℕ :=
+  ⟨fun x m => Quotient.map (FQpair.npow m) (fun a b h => by
+    induction m with
+    | zero => exact (FQpair.setoid k).iseqv.refl _
+    | succ m ih => exact FQpair.mul_resp h ih) x⟩
+instance : Pow (FQ k) ℤ := ⟨fun x z => if 0 ≤ z then x ^ z.toNat else (x ^ z.natAbs)⁻¹⟩
+
+/-- **F-D6. The map to the fraction field** (proofs only). -/
+noncomputable def toFrac : FQ k → FractionRing (MvPolynomial (Fin (k + 1)) ℤ) :=
+  Quotient.lift (fun x : FQpair k =>
+      algebraMap _ (FractionRing (MvPolynomial (Fin (k + 1)) ℤ)) (denK k x.n.val) /
+      algebraMap _ (FractionRing (MvPolynomial (Fin (k + 1)) ℤ)) (denK k x.d.val))
+    (fun _ _ h => by sorry)
+
+/-- **F-S1 (stated; plan: injectivity from cross-multiplication and `IsFractionRing`; each
+equation from P-S2–P-S4 and F-S2, the casts from `den (c z) = C z`).** -/
+theorem toFrac_injective : Function.Injective (toFrac (k := k)) := by sorry
+theorem toFrac_zero : toFrac (0 : FQ k) = 0 := by sorry
+theorem toFrac_one : toFrac (1 : FQ k) = 1 := by sorry
+theorem toFrac_add (x y : FQ k) : toFrac (x + y) = toFrac x + toFrac y := by sorry
+theorem toFrac_mul (x y : FQ k) : toFrac (x * y) = toFrac x * toFrac y := by sorry
+theorem toFrac_neg (x : FQ k) : toFrac (-x) = -toFrac x := by sorry
+theorem toFrac_sub (x y : FQ k) : toFrac (x - y) = toFrac x - toFrac y := by sorry
+theorem toFrac_inv (x : FQ k) : toFrac x⁻¹ = (toFrac x)⁻¹ := by sorry
+theorem toFrac_div (x y : FQ k) : toFrac (x / y) = toFrac x / toFrac y := by sorry
+theorem toFrac_nsmul (n : ℕ) (x : FQ k) : toFrac (n • x) = n • toFrac x := by sorry
+theorem toFrac_zsmul (n : ℤ) (x : FQ k) : toFrac (n • x) = n • toFrac x := by sorry
+theorem toFrac_nnqsmul (q : ℚ≥0) (x : FQ k) : toFrac (q • x) = q • toFrac x := by sorry
+theorem toFrac_qsmul (q : ℚ) (x : FQ k) : toFrac (q • x) = q • toFrac x := by sorry
+theorem toFrac_npow (x : FQ k) (n : ℕ) : toFrac (x ^ n) = toFrac x ^ n := by sorry
+theorem toFrac_zpow (x : FQ k) (n : ℤ) : toFrac (x ^ n) = toFrac x ^ n := by sorry
+theorem toFrac_natCast (n : ℕ) : toFrac (n : FQ k) = n := by sorry
+theorem toFrac_intCast (n : ℤ) : toFrac (n : FQ k) = n := by sorry
+theorem toFrac_nnratCast (q : ℚ≥0) : toFrac (q : FQ k) = q := by sorry
+theorem toFrac_ratCast (q : ℚ) : toFrac (q : FQ k) = q := by sorry
+
+/-- The field laws, transported along `toFrac` (`Function.Injective.field`; noncomputable, used only
+for the laws below). -/
+@[instance_reducible] noncomputable def fieldAux : Field (FQ k) :=
+  toFrac_injective.field _ toFrac_zero toFrac_one toFrac_add toFrac_mul toFrac_neg toFrac_sub
+    toFrac_inv toFrac_div toFrac_nsmul toFrac_zsmul toFrac_nnqsmul toFrac_qsmul toFrac_npow
+    toFrac_zpow toFrac_natCast toFrac_intCast toFrac_nnratCast toFrac_ratCast
+
+/-- **F-D6. The field:** every operation is `FQ`'s own, computable one; only the laws come from
+`fieldAux` (proofs, erased by the compiler). -/
+instance instField : Field (FQ k) where
+  zero := 0
+  one := 1
+  add := (· + ·)
+  mul := (· * ·)
+  neg := Neg.neg
+  sub := Sub.sub
+  inv := Inv.inv
+  div := (· / ·)
+  nsmul := fun n x => n • x
+  zsmul := fun n x => n • x
+  nnqsmul := fun q x => q • x
+  qsmul := fun q x => q • x
+  npow := fun n x => x ^ n
+  zpow := fun n x => x ^ n
+  natCast := fun n => (n : FQ k)
+  intCast := fun n => (n : FQ k)
+  nnratCast := fun q => (q : FQ k)
+  ratCast := fun q => (q : FQ k)
+  add_assoc := (fieldAux (k := k)).add_assoc
+  add_comm := (fieldAux (k := k)).add_comm
+  add_zero := (fieldAux (k := k)).add_zero
+  exists_pair_ne := (fieldAux (k := k)).exists_pair_ne
+  inv_zero := (fieldAux (k := k)).inv_zero
+  left_distrib := (fieldAux (k := k)).left_distrib
+  mul_assoc := (fieldAux (k := k)).mul_assoc
+  mul_comm := (fieldAux (k := k)).mul_comm
+  mul_inv_cancel := (fieldAux (k := k)).mul_inv_cancel
+  mul_one := (fieldAux (k := k)).mul_one
+  mul_zero := (fieldAux (k := k)).mul_zero
+  natCast_succ := (fieldAux (k := k)).natCast_succ
+  neg_add_cancel := (fieldAux (k := k)).neg_add_cancel
+  nnratCast_def := (fieldAux (k := k)).nnratCast_def
+  npow_succ := (fieldAux (k := k)).npow_succ
+  npow_zero := (fieldAux (k := k)).npow_zero
+  nsmul_succ := (fieldAux (k := k)).nsmul_succ
+  nsmul_zero := (fieldAux (k := k)).nsmul_zero
+  one_mul := (fieldAux (k := k)).one_mul
+  ratCast_def := (fieldAux (k := k)).ratCast_def
+  right_distrib := (fieldAux (k := k)).right_distrib
+  zero_add := (fieldAux (k := k)).zero_add
+  zero_mul := (fieldAux (k := k)).zero_mul
+  zpow_succ' := (fieldAux (k := k)).zpow_succ'
+  zpow_zero' := (fieldAux (k := k)).zpow_zero'
+  zsmul_neg' := (fieldAux (k := k)).zsmul_neg'
+  zsmul_succ' := (fieldAux (k := k)).zsmul_succ'
+  zsmul_zero' := (fieldAux (k := k)).zsmul_zero'
+
+/-- **F-S4 (stated; plan: `toFrac` is an injective ring map into a field of characteristic 0).** -/
+theorem charZero : CharZero (FQ k) := by sorry
+instance : CharZero (FQ k) := charZero
+
+/-- **F-D8.** The parameter `cᵢ`. -/
+def fvar (k : ℕ) (i : Fin (k + 1)) : FQ k :=
+  mk ⟨⟨p i [(1, c 1)], ⟨⟨rfl, trivial, trivial, by simp, trivial⟩, ⟨1, c 1, [], rfl, by omega⟩⟩, i.isLt⟩,
+    FQpair.pone, rfl⟩
+
+end FQ
+
+/-! ## F-D7: `ConstSpan (FQ k)` (decision 1 (a): a basis by independence tests, coordinates on
+cleared numerators by `Linear.solveArr`) -/
+
+namespace SP
+
+mutual
+/-- The monomials of `x` (variable–exponent lists, outermost first) with their coefficients. -/
+def monos : SP → List (List (ℕ × ℕ) × ℤ)
+  | c a => if a = 0 then [] else [([], a)]
+  | p v ts => monosT v ts
+def monosT (v : ℕ) : List (ℕ × SP) → List (List (ℕ × ℕ) × ℤ)
+  | [] => []
+  | (d, a) :: ts => (monos a).map (fun mk => (if d = 0 then mk.1 else (v, d) :: mk.1, mk.2)) ++ monosT v ts
+end
+
+end SP
+
+namespace FQ
+variable {k : ℕ}
+
+/-- Each numerator times the product of the other denominators (ring operations only). -/
+def cleared (rs : List (FQpair k)) : List SP :=
+  (List.range rs.length).map fun i =>
+    (List.range rs.length).foldl (fun acc j =>
+      if j = i then acc else SP.mul acc ((rs.getD j FQpair.one).d.val)) ((rs.getD i FQpair.one).n.val)
+
+/-- The coefficient rows of a list of polynomials, over the union of their monomials. -/
+def coeffRows (ps : List SP) : Array (Array ℚ) :=
+  let ms := ps.foldl (fun acc q => (SP.monos q).foldl (fun acc mk =>
+    if acc.contains mk.1 then acc else acc.push mk.1) acc) (#[] : Array (List (ℕ × ℕ)))
+  ms.map fun m => (ps.map fun q =>
+    (((((SP.monos q).find? (fun (mk : List (ℕ × ℕ) × ℤ) => mk.1 == m)).map (·.2)).getD 0 : ℤ) : ℚ)).toArray
+
+/-- Is the last column in the span of the first `n` columns? (`Linear.solveArr`) -/
+def solveLast (A : Array (Array ℚ)) (n : ℕ) : Option (Array ℚ) :=
+  let rows := A.size
+  let M := A.map fun row => (row.extract 0 n)
+  let b := A.map fun row => row.getD n 0
+  match Risch.Linear.solveArr rows n M b with
+  | .inl x => some x
+  | .inr _ => none
+
+/-- The greedy basis: indices `i` (in order) whose cleared numerator is not in the span of the
+previous basis members. -/
+def basisIdx (ps : List SP) : List ℕ :=
+  (List.range ps.length).foldl (fun B i =>
+    let A := coeffRows ((B.map fun j => ps.getD j (c 0)) ++ [ps.getD i (c 0)])
+    match solveLast A B.length with
+    | some _ => B
+    | none => B ++ [i]) []
+
+/-- **F-D7.** On representatives: the family `rs` (last entry: `a`), the width and the frame. -/
+def widthR (rs : List (FQpair k)) : ℕ := (basisIdx (cleared rs)).length
+def frameR (rs : List (FQpair k)) (a : FQpair k) : List ℚ :=
+  let ps := cleared (rs ++ [a])
+  let B := basisIdx (cleared rs)
+  let A := coeffRows ((B.map fun j => ps.getD j (c 0)) ++ [ps.getD rs.length (c 0)])
+  match solveLast A B.length with
+  | some x => x.toList.take B.length
+  | none => List.replicate B.length 0
+
+/-- **F-S3a (stated; plan: the basis is decided by independence over `ℚ`, which depends only on
+the classes; coordinates relative to an independent family are unique).** The width and frame do
+not depend on the representatives. -/
+theorem widthR_resp (rs rs' : List (FQpair k)) (h : List.Forall₂ (FQpair.setoid k).r rs rs') :
+    widthR rs = widthR rs' := by sorry
+theorem frameR_resp (rs rs' : List (FQpair k)) (a a' : FQpair k)
+    (h : List.Forall₂ (FQpair.setoid k).r rs rs') (ha : (FQpair.setoid k).r a a') :
+    frameR rs a = frameR rs' a' := by sorry
+
+/-- Representatives of a list of classes (`Quotient.finChoice`), as a class of lists. -/
+def repsOf (F : List (FQ k)) : Quotient (@piSetoid (Fin F.length) (fun _ => FQpair k)
+    (fun _ => FQpair.setoid k)) :=
+  Quotient.finChoice (fun i => F.get i)
+
+/-- **F-S3b (stated; plan: P-S coefficient extraction (`monos` is `den`'s coefficients), the solver's
+specification (`solveArr_eq`), uniqueness; `frame_inj` from the basis spanning `F` over `ℚ`).** -/
+instance instConstSpan : Risch.S2.ConstSpan (FQ k) where
+  width F := Quotient.lift (fun f : (i : Fin F.length) → FQpair k => widthR (List.ofFn f))
+    (fun _ _ h => by sorry) (repsOf F)
+  frame F a := fun i =>
+    (Quotient.lift₂ (fun (f : (i : Fin F.length) → FQpair k) (x : FQpair k) =>
+        frameR (List.ofFn f) x) (fun _ _ _ _ h1 h2 => by sorry) (repsOf F) a).getD i.val 0
+  frame_lin := by sorry
+  frame_inj := by sorry
+
+end FQ
+
+/-! ## F-S5: the `FQ` version of ADR 0039's S7 -/
+
+/-- **F-S5 (stated; plan: `MvPolynomial.aeval γ` is injective (algebraic independence over `ℚ`,
+hence over `ℤ`), so `IsFractionRing.lift` gives a field map out of `FractionRing`, composed with
+`toFrac` (a ring map by F-S1)).** -/
+theorem evalFQ_exists (k : ℕ) {C : Type*} [Field C] [CharZero C] (γ : Fin (k + 1) → C)
+    (hγ : AlgebraicIndependent ℚ γ) :
+    ∃ κ : FQ k →+* C, ∀ i, κ (FQ.fvar k i) = γ i := by
+  sorry
+
+/-- **F-S2.** The simplifier preserves the class, for any candidate it accepts. -/
+theorem simp_equiv {k : ℕ} (x : FQpair k) : (FQpair.setoid k).r (FQpair.simp x) x := by
+  sorry
+
+end Risch.FF
+```
+
+## Appendix B: the tests (`~/scratch/adr47/Tests.lean`, verbatim; appended to the draft)
+
+```lean
+/-! ## Appendix B: the tests (appended to the draft) -/
+
+namespace Risch.FF.Tests
+open Risch Risch.FF Risch.FF.SP Risch.M2I Risch.S2 Risch.PF
+
+abbrev F1 := FQ 1
+def c0 : F1 := FQ.fvar 1 0
+def c1 : F1 := FQ.fvar 1 1
+def q (r : ℚ) : F1 := (r : F1)
+
+/-! ### Sanity tests of the field (CLAUDE.md, definitions) -/
+
+#guard c0 ≠ c1
+#guard c0 * c1 = c1 * c0
+#guard (c0 + c1) ^ 2 = c0 ^ 2 + 2 * c0 * c1 + c1 ^ 2
+#guard c0 / c1 * (c1 / c0) = 1
+#guard (c0 ^ 2 - c1 ^ 2) / (c0 - c1) = c0 + c1
+#guard 2 * c0 / (4 * c1) = c0 / (2 * c1)
+#guard (-c0) / (-c1) = c0 / c1
+#guard c0 / (c0 + c1) + c1 / (c0 + c1) = 1
+#guard 1 / (1 / (c0 * c1 + 1)) = c0 * c1 + 1
+#guard (c1 * c0 - c0 * c0) / (c1 - c0) = c0
+#guard (0 : F1)⁻¹ = 0
+#guard q (1/2) + q (1/2) = 1
+-- not a rational number
+#guard (List.range 7).all fun i => c0 ≠ q (i : ℚ)
+-- negative controls: unequal pairs must compare unequal (the spike's six)
+#guard (c0 + c1) ^ 2 ≠ c0 ^ 2 + c1 ^ 2
+#guard c0 / c1 ≠ c1 / c0
+#guard c0 / c1 ≠ -c0 / c1
+#guard c0 ≠ c0 + 1 / (c1 * c1)
+#guard 2 * c0 / (4 * c1) ≠ c0 / c1
+#guard c0 - c0 + c1 ≠ 0
+
+/-! ### The polynomial operations and the zero test -/
+
+def x0 : SP := p 0 [(1, c 1)]
+def x1 : SP := p 1 [(1, c 1)]
+#guard (add x0 (neg x0)).isZero
+#guard !(add x0 x1).isZero
+#guard (sub (mul (add x0 x1) (add x0 x1)) (add (add (mul x0 x0) (scale 2 (mul x0 x1))) (mul x1 x1))).isZero
+#guard wfB (mul (add x0 x1) (add x0 (neg x1)))
+
+/-! ### The checks on the untrusted simplifier's outputs (rule 9b) -/
+
+def pk (x : SP) : Option (PolyK 1) := FQpair.accept x
+-- honest: c0·c1 divided by c1 is c0
+#guard match pk (mul x0 x1), pk x1, pk x0 with
+  | some a, some g, some qq => FQpair.checkCandidate a g qq
+  | _, _, _ => false
+-- forged quotient: c0·c1 divided by c1 claimed to be c1
+#guard match pk (mul x0 x1), pk x1 with
+  | some a, some g => !FQpair.checkCandidate a g g
+  | _, _ => false
+-- forged quotient: zero
+#guard match pk (mul x0 x1), pk x1, pk (c 0) with
+  | some a, some g, some z => !FQpair.checkCandidate a g z
+  | _, _, _ => false
+-- malformed candidates are refused by the checks
+#guard (pk (p 0 [(0, c 1), (1, c 1)])).isNone            -- exponents not decreasing
+#guard (pk (p 0 [(1, c 1), (2, c 1)])).isNone            -- exponents increasing, leading exponent positive (only the sortedness check)
+#guard (pk (p 0 [(1, c 0)])).isNone                      -- a zero coefficient
+#guard (pk (p 0 [(0, c 5)])).isNone                      -- leading exponent 0
+#guard (pk (p 0 [(1, p 0 [(1, c 1)])])).isNone          -- a coefficient in the same variable
+#guard (pk (p 2 [(1, c 1)])).isNone                      -- a variable beyond the bound (`FQ 1`: c₀, c₁)
+#guard (pk (p 1 [(2, x0), (1, c 3)])).isSome             -- honest
+
+/-! ### `ConstSpan` (decision 1 (a)): the basis and the coordinates -/
+
+def fr (F : List F1) (a : F1) : List ℚ :=
+  (List.range (ConstSpan.width F)).map fun i =>
+    if h : i < ConstSpan.width F then ConstSpan.frame F a ⟨i, h⟩ else 0
+#guard ConstSpan.width [c0, 2 * c0] = 1
+#guard ConstSpan.width [c0, c1] = 2
+#guard ConstSpan.width [c0, c1, c0 + c1] = 2
+#guard fr [c0, c1] (3 * c0 + c1) = [3, 1]
+#guard ConstSpan.width [1 / c0, c1 / c0] = 2
+#guard fr [1 / c0, c1 / c0] ((2 + c1) / c0) = [2, 1]
+-- the same element by another computation (another representative): the same coordinates
+#guard fr [1 / c0, c1 / c0] ((2 * c1 + c1 * c1) / (c0 * c1)) = [2, 1]
+-- an element outside the span: zero coordinates (frame_inj needs the span)
+#guard fr [c0] c1 = [0]
+
+/-! ### ADR 0044's front end over `FQ 0` (the same answers as over `QT 0`) -/
+
+abbrev E := ExprK (FQ 0)
+def cc : E := .cst (FQ.fvar 0 0)
+def X : E := .x
+def kind {e : E} : ParamResult e → String
+  | .ran _ _ _ _ r =>
+    match r with
+    | .integral .. => "integral"
+    | .notElementary => "notElementary"
+    | .unknown => "unknown"
+    | .invalidTower _ => "invalidTower"
+  | .refused m => s!"refused: {m}"
+def run (e : E) : String := kind (integrateP buildS e)
+#guard run (.mul X (.log (.mul cc X))) == "integral"
+#guard run (.inv (.log (.mul cc X))) == "notElementary"
+#guard run (.mul (.log (.add X cc)) (.inv X)) == "notElementary"
+#guard run (.inv (.add (.zpow X 2) cc)) == "integral"
+#guard run (.exp (.mul cc X)) == "refused: an exp step (S2b)"
+
+end Risch.FF.Tests
+```
