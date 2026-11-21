@@ -1,6 +1,8 @@
 # ADR 0049: the analytic model, stage A6a (gluing the run's per-point maps on real intervals: coherence, discreteness of the excluded points, non-vacuity, branch independence at a point; `integrateC` at every point)
 
-- **Status:** **draft v1, for the lead's review brief** (not signed off).
+- **Status:** **draft v1, under review** (not signed off). The lead answered A6a-Q1 to Q4 as
+  recommended (2026-11-21, under "Decisions for the lead") and asked for the root-sum
+  branch-independence test at the build.
 - **Number:** reserved in `RESERVED.md` on `main` (rule 14b): commit `d130ce5a` on `adr49-a6a`, merged
   docs-only at `25522a9a`.
 - **From:**
@@ -126,6 +128,17 @@ signed-off definition or statement, and no run.
      unchanged.
    - `corpus/CONST_RESULTS.md`'s wording ("e = G′ wherever G's conditions hold") then has a
      real-function reading. Changing that file is out of scope (rule 6).
+
+**The lead's answers (2026-11-21, verbatim):** "Answers: Q1–Q4 as you recommend (the map family on I
+only; codiscreteWithin I; non-vacuity from one real point; the integrateC corollary as drafted, A2-H
+and CONST_RESULTS.md unchanged). Add the root-sum branch-independence test at the build. The review
+is starting."
+
+Recorded:
+- **Q1–Q4:** as recommended; no draft text changes.
+- **At the build (A6a-b): a root-sum test of A6-B.** On the run for `1/(x² + 1)` (ADR 0042's
+  `e2_run`, in `Test/Kernel/`), two branch choices of `log(x + 2α)` at `0` differ by a nonzero
+  element of `periods`. This closes item 8's note on mutant B2 (A6-B had no root-sum test).
 
 ## Context
 
