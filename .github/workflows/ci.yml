@@ -102,6 +102,7 @@ jobs:
             scripts/test_adr46_statements.py \
             scripts/test_adr48_statements.py \
             scripts/test_adr49_statements.py \
+            scripts/test_adr47_statements.py \
             scripts/test_no_pattern_kill.py \
             scripts/test_install_user_hook.py scripts/test_lemma_map_merge.sh
 

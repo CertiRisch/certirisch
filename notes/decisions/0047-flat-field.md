@@ -1,6 +1,7 @@
 # ADR 0047: the flat multivariate field `FQ k` for `ℚ(c₀, …, c_k)`
 
-**Status:** **signed off by the lead (2026-11-21), as draft v2.** Draft v1 (`852c6c75`) was
+**Status:** **signed off by the lead (2026-11-21), as draft v2; built on branch `adr47-build`
+(every statement proved); trust base signed off (lead, 2026-11-21)** (§ "Build log"). Draft v1 (`852c6c75`) was
 reviewed (`notes/reviews/2026-11-21-adr47.md`: no High, one Medium, four Low); v2 folds in the
 findings (§ "Review resolutions"). The build is next. The history: v0 (design), v0.1 (benchmarks;
 decision 4), v0.2 (decision 4 (a) measured, failed), (b) decided, total definitions measured, draft v1
@@ -348,17 +349,17 @@ A deliberately false guard fails (checked), so the guards are live.
 | P-S2 | `den_neg`, `den_scale` | **proved** |
 | P-S3 | `den_add` (with `denT_add0`, `denT_addT`) | **proved** (mutual, well-founded) |
 | P-S4 | `den_mul` (with `denT_mulL`, `denT_mulTT`, `denT_mulTerm`) | **proved** |
-| P-S5 | `wf_add`, `wf_mul`, `wf_neg` | stated; plan in the docstring |
-| P-S6 | `den_eq_zero_iff` (zero-test completeness) | stated; plan (a nonzero coefficient at `m₀ + single v e₀`) |
-| P-S7 | `bdB_sound` **proved**; `wfB_sound` | stated; plan |
-| F-S0 | `setoid_iseqv`, `relB_iff` | stated; plan |
-| F-S1a | `toFrac_wd` (`toFrac`'s lift obligation) | stated; plan |
-| F-S1 | `toFrac_injective`, `toFrac_zero` … `toFrac_ratCast` (19), `add_resp`, `mul_resp`, `neg_resp`, `inv_resp` | stated; plan |
-| F-S2 | `simp_equiv` | stated; plan |
-| F-S3a | `widthR_resp`, `frameR_resp` (they discharge `widthQ`'s and `frameQ`'s lift obligations) | stated; plan |
-| F-S3b, F-S3c | `frame_lin'`, `frame_inj'` (`ConstSpan`'s two laws for `widthQ`/`frameF`) | stated; plan |
-| F-S4 | `charZero` | stated; plan |
-| F-S5 | `evalFQ_exists` | stated; plan |
+| P-S5 | `wf_add`, `wf_mul`, `wf_neg` | **proved** (build, 2026-11-21) |
+| P-S6 | `den_eq_zero_iff` (zero-test completeness) | **proved** (build, 2026-11-21) |
+| P-S7 | `bdB_sound`, `wfB_sound` | **proved** (`wfB_sound` at the build, 2026-11-21) |
+| F-S0 | `setoid_iseqv`, `relB_iff` | **proved** (build, 2026-11-21) |
+| F-S1a | `toFrac_wd` (`toFrac`'s lift obligation) | **proved** (build, 2026-11-21) |
+| F-S1 | `toFrac_injective`, `toFrac_zero` … `toFrac_ratCast` (19), `add_resp`, `mul_resp`, `neg_resp`, `inv_resp` | **proved** (build, 2026-11-21) |
+| F-S2 | `simp_equiv` | **proved** (build, 2026-11-21) |
+| F-S3a | `widthR_resp`, `frameR_resp` (they discharge `widthQ`'s and `frameQ`'s lift obligations) | **proved** (build, 2026-11-21) |
+| F-S3b, F-S3c | `frame_lin'`, `frame_inj'` (`ConstSpan`'s two laws for `widthQ`/`frameF`) | **proved** (build, 2026-11-21) |
+| F-S4 | `charZero` | **proved** (build, 2026-11-21) |
+| F-S5 | `evalFQ_exists` | **proved** (build, 2026-11-21) |
 
 All proved statements use only `propext`, `Classical.choice` and `Quot.sound`.
 
@@ -673,6 +674,130 @@ None.
 
 At the build: `Test/Adr47Statements.lean` with its negative control, in `fullsuite.sh` and
 `ci.yml` in the same merge.
+
+## Build log (2026-11-21; branch `adr47-build`)
+
+**State: built; the trust base signed off by the lead (2026-11-21); merging through the gate.**
+
+**Signed off by the lead (2026-11-21):** `Test/Adr47Statements.lean` (54 statements, the definition
+pins), `scripts/test_adr47_statements.py`, the `fullsuite.sh` and `ci.yml` lines, lemma-map row
+RISCH-0047-1.
+
+| commit | content |
+|---|---|
+| `05f09d95` | `Risch/FF/Poly.lean` (part P), `Field.lean` (part F, F-S5, F-S2), `Span.lean` (F-D7, F-S3), imported from `Risch.lean`. Draft v2's definitions with their bodies unchanged (pinned by the statement check); **every statement proved**, no `sorry`; every declaration uses only `propext`, `Classical.choice`, `Quot.sound` (`check_axioms.sh`: passed, 24,333 declarations) |
+| `f204608c` | `Test/Adr47.lean`: Appendix B, with narrow imports (`Risch.FF.Span`, `Risch.ParamFront.Run`) |
+| `7c7d14f5` | **trust base:** `Test/Adr47Statements.lean` and its negative control `scripts/test_adr47_statements.py` |
+| `24515638` | **trust base (proposal):** the statement check in `fullsuite.sh` and `ci.yml`'s trust-base step (checklist item 14) |
+| `ff80a70b` | **trust base:** the lemma map's RISCH-0047-1 (`proved`), naming the 54 statements |
+| `6126f2ee` | `speccorpus` mode `paramff` (ADR 0044's `integrateP buildS` over `FQ k`; the reach spike's scratch mode, now committed) and `run_paramcorpus.py --field ff` |
+| `ea02bc29` | merge of `origin/main` (with this ADR, `3634658d`) |
+
+**How the proofs went** (the plans held; review L-3's notes were what the proofs needed):
+- **P-S5:** the list helpers keep `SL v` (sorted, coefficients well-formed and below `v`, zeros
+  allowed; L-3), `mkP` turns an `SL` list into a well-formed polynomial (`wf_mkP`), and `scale`'s
+  well-formedness for every factor (`wf_scale`, L-3) serves `mul`'s constant cases. Mutual
+  well-founded induction mirrors `den_add`/`den_mul`.
+- **P-S6:** review L-3's auxiliary lemma `den_vars` (a well-formed polynomial below `i` has no
+  monomial using `i`), then the plan: the coefficient at `m₀ + single v e₀` is the leading
+  coefficient's at `m₀` (`den_ne_zero`).
+- **F-S0–F-S2:** one value map, `FQpair.value x = ι n / ι d` in the fraction field (`ι` the
+  algebra map of `denK`). The relation is `value x = value y` (`r_iff`), and each operation's value
+  is computed for **any** candidate the checks accept (`checkedDiv_spec`: `ι g · ι q = ι a`), so the
+  respect lemmas, `toFrac_*` and `simp_equiv` follow. `denK` loses nothing on polynomials in
+  variables `≤ k` (`rename_denK`, from `den_vars`).
+- **F-S3:** `monos` reads `den`'s coefficients (`coeff_eq_lk`: keys canonical and distinct, by
+  `WF`); the rows' kernel is the ℚ-relations among the images (`rows_iff`, clearing denominators);
+  `solveLast`'s answers by `solve_spec`. `cleared rs`'s images are `Dof rs · Vof rs` (a common
+  nonzero factor times the values), so `basisIdx (cleared rs)` is `basisW (Vof rs)`, a greedy basis
+  of the values (independent and spanning), and the frame is the unique coordinate list
+  (`coord_unique`). The representatives enter only through `Vof`, which equivalent lists share.
+- **F-S5:** `IsFractionRing.lift` of `aeval γ` (injective over ℤ by mapping to ℚ), composed with
+  `toFrac` as a ring map.
+- **Proof-only helper definitions** (no executable code uses them; not signed off): `SL`, `toF`,
+  `Canon`, `lk`, `msOf`, `OK`, `ιs`, `ent`, `InSpanP`, `InSpanW`, `basisW`, `Wof`, `Dof`, `Vof`,
+  `Coord`, `FQpair.Fk`, `FQpair.ι`, `FQpair.value`, `FQ.toFracHom`.
+
+**Lines** (raw): library 2,614 (`Poly` 828, `Field` 646, `Span` 1,140), tests 133, statement check
+876 and its negative control 226, `SpecCorpus` +89, `run_paramcorpus.py` +24, `Risch.lean` 3:
+**3,965**, inside the estimate (3,000–5,040) and stop trigger 1 (5,500). F-S3's proofs are about
+1,030 lines of `Span.lean` (stop trigger 2: 1,200).
+
+**Tests** (`lake env lean`, under the cap, a loaded machine): `Test/Adr47.lean` 8.6 s, 4.1 GB;
+`Test/Adr47Statements.lean` 3.2 s, 3.3 GB; exit 0. Both are far under the 300 s default and the
+6,144 MB parallel cap, so `run_tests.py` needs no row.
+
+**The statement check** (trust base, **pending the lead's sign-off**):
+- `Test/Adr47Statements.lean`: the 54 signed-off statements (P-S1–P-S7 with their helpers, F-S0–F-S5
+  with review L-2's named obligations) verbatim from Appendix A, each proved by the repository
+  theorem of the same name, with `type_of%` `rfl` and `#same_binders` (`evalFQ_exists` at a
+  universe `u`). Definitions: the non-recursive ones (43) by body copies equal by `rfl`; the
+  recursive ones (`neg`, `scale`, `add`, `mul` and their list helpers, `den`, `WF`, `wfB`, `npow`,
+  `monos`) by their defining equations; `SP`'s, `PolyK`'s and `FQpair`'s constructors by their
+  types; the operation instances by their values. P-D8 (the untrusted arithmetic) is not pinned.
+- `scripts/test_adr47_statements.py` (ADR 0044's harness, unchanged): **2 positive, 33 negative
+  controls, passed (42 s, 3 at a time)**. The perturbations: weaker statements, dropped hypotheses,
+  a binder kind, true statements that differ from the text (`simp_equiv` swapped, `frame_inj'`'s
+  converse), and one change to each kind of definition pin (including the mutants M1–M4, M7–M9,
+  M11 as pin changes).
+- **Its `fullsuite.sh` step and `ci.yml` line** (item 14), and **RISCH-0047-1**.
+- **CI self-tests after the `ci.yml` change** (rule 12): `test_docs_only.sh`, `test_preflight.sh`,
+  `test_gate_merge.sh`: all cases ok; `test_ci_local.sh` (after the long runs, load 1.5): all cases ok.
+- **Checks:** `preflight.sh` passed; `check_lemma_map.py --audit` passed (313 proved rows, 811
+  signed-off statements checked).
+
+**The mutation spec re-targeted at the library** (harness rule 10; checklist item 8):
+`notes/decisions/0047-mutants.json` (the draft list `Risch/FF/{Poly,Field,Span}.lean`, the test
+`Test/Adr47.lean`; v2's mutants and listings unchanged), `main`'s harness (`scripts/mutate_common.py`),
+from `notes/decisions`: `systemd-run --user --scope -q -p MemoryMax=16G -p MemorySwapMax=0 -p
+OOMPolicy=continue -- nice -n 19 python3 -u ../../scripts/mutate_common.py 0047-mutants.json --root
+~/scratch/wt-adr47b --strict-listings --memory-max 14336`. **Exit 0**, the same verdicts as the
+draft's run (§8):
+
+```
+proofs sorried (rule 12): 127; kept: ['denT_filter (equations)', 'den_neg (equations)', 'denT_negT (equations)', 'den_scale (equations)', 'denT_scaleT (equations)', 'den_add (equations)', 'denT_add0 (equations)', 'denT_addT (equations)', 'den_mul (equations)', 'denT_mulL (equations)', 'denT_mulTT (equations)', 'denT_mulTerm (equations)', 'varsBelow_mono (equations)', 'WFT.sl (equations)', 'sl_filter (equations)', 'wft_of_sl (equations)', 'isZero_neg (equations)', 'varsBelow_neg (equations)', "wf_neg' (equations)", 'wfT_negT (equations)', 'mem_negT (equations)', 'isZero_scale (equations)', 'varsBelow_scale (equations)', "wf_scale' (equations)", 'wfT_scaleT (equations)', 'mem_scaleT (equations)', 'fst_add0 (equations)', 'fst_addT (equations)', "wf_add' (equations)", 'sl_add0 (equations)', 'sl_addT (equations)', 'fst_mulL (equations)', 'fst_mulTerm (equations)', "wf_mul' (equations)", 'sl_mulL (equations)', 'sl_mulTT (equations)', 'sl_mulTerm (equations)', "wfB_sound' (equations)", 'wfTB_sound (equations)', 'den_vars (equations)', 'denT_vars (equations)', 'denT_coeff_eq_zero (equations)', 'den_ne_zero (equations)', 'toF_apply_of_lt (equations)', 'toF_inj (equations)', 'den_monos (equations)', 'denT_monos (equations)', 'monos_canon (equations)', 'monosT_canon (equations)', 'monosT_v (equations)', 'monos_nodup (equations)', 'monosT_nodup (equations)', 'basisW_lt (equations)', 'basisW_indep (equations)', 'basisW_span (equations)', 'clearedFold_OK (equations)', 'clearedFold_ιs (equations)', 'prod_range_list (equations)']
+memory cap (rule 13): 14336 MB per compile
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (18.5 s, peak 4961 MB)
+M1 relB compares n1*n2 with d1*d2: 15 #guard failures, 0 other errors -> caught
+M2 checkCandidate accepts every candidate: 2 #guard failures, 0 other errors -> caught
+M3 wfB without the sortedness check: 1 #guard failures, 1 other errors -> caught
+M4 bdB accepts every variable: 2 #guard failures, 0 other errors -> caught
+M5 mkP keeps zero coefficients: 21 #guard failures, 0 other errors -> caught
+M6 add0 drops y: 1 #guard failures, 3 other errors -> caught
+M7 mulTerm multiplies exponents: timed out after 1800 s -> caught (timeout: the draft alone finished in 8.4 s; BASE 18.5 s)
+M8 basisIdx keeps every index: 2 #guard failures, 0 other errors -> caught
+M9 frameR reads the wrong coordinates (all zero): 7 #guard failures, 0 other errors -> caught
+M10 Henrici mul with the wrong denominator: 10 #guard failures, 0 other errors -> caught
+M11 inv without the swap: -> memory (hit the 14336 MB cap after 71 s; peak 14353 MB) (listed: inv without the swap: the field-level guards fail first (M11_capped_120s.out: 6 #guard failures in the field sanity section, `c0 / c1 * (c1 / c0) = 1` first, and a 7th in ConstSpan cut off by the kill), then the front-end tests over FQ 0 run rischK0 over a wrong inverse, whose polynomial gcds grow without bound: runaway evaluation, stopped by the rule-13 cap (lead, 2026-11-21))
+M12 simp keeps the old denominator: 2 #guard failures, 0 other errors -> caught
+summary: 11 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 1 caught by a timeout ['M7'], 0 listed inconclusive [], 0 unlisted inconclusive [], 1 listed memory ['M11'], 0 unlisted memory []
+BASE (proofs on): 0 #guard failures, 0 other errors (15.2 s, peak 5053 MB)
+P1 den reads a constant shifted by 1: 0 #guard failures, 13 other errors -> caught (proofs on)
+P2 denT drops the power of the variable: 0 #guard failures, 8 other errors -> caught (proofs on)
+P3 WF without nonzero coefficients: 0 #guard failures, 22 other errors -> caught (proofs on)
+proofs-on summary: 3 caught, 0 listed survivors, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory []
+WARNING: 1 mutants caught only by a timeout ['M7']: add a value-level #guard that reaches each (as ADR 0039's XM20 fix did); exit status unchanged
+exit 0
+```
+
+**The corpus record** (`scripts/run_paramcorpus.py --run --field ff --par 6 --secs 120`, no lock,
+nice 19, per-entry cap 6,144 MB): printed "438 of 484 answered (165 integral, 273 notElementary);
+46 timeouts; problems 0", exit 0. **The same as the draft's reach measurement** (§ "Reach through
+Lean"): 438 of 484, **364 of the 409** with three or more parameters, every answer agreeing with
+Rubi's kind. Peak memory 1054 MB on `P-3.2.3-125` (timeout); median
+86 MB. Records: `corpus/param_ff_results.json`, `corpus/PARAM_FF_RESULTS.md`:
+
+| parameters | entries | `integral` | `notElementary` | timeout | answers agreeing with Rubi's kind |
+|---|---|---|---|---|---|
+| 1 | 56 | 25 | 31 | 0 | 56 of 56 |
+| 2 | 19 | 7 | 11 | 1 | 18 of 18 |
+| 3 | 47 | 12 | 34 | 1 | 46 of 46 |
+| 4 | 40 | 0 | 31 | 9 | 31 of 31 |
+| 5 | 14 | 1 | 12 | 1 | 13 of 13 |
+| 6 | 9 | 3 | 3 | 3 | 6 of 6 |
+| 7 | 9 | 3 | 6 | 0 | 9 of 9 |
+| 8 | 141 | 60 | 81 | 0 | 141 of 141 |
+| 9 | 149 | 54 | 64 | 31 | 118 of 118 |
 
 ## Commands run (2026-11-21)
 

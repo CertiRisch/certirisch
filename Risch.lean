@@ -824,6 +824,9 @@ import Risch.Const.F5K
 import Risch.Const.StageNoK
 import Risch.ParamFront.Run
 import Risch.ParamFront.Sound
+import Risch.FF.Poly
+import Risch.FF.Field
+import Risch.FF.Span
 import Risch.Analytic.Germ
 import Risch.Analytic.Real
 import Risch.Analytic.Elementary
