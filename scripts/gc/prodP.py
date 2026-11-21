@@ -722,8 +722,12 @@ def padl(xs, n, z_="(0 : PQ)"):
     return xs + [z_] * (n - len(xs))
 
 
-def produce(tag, n, anum, aden, tree, Nmin=24, prec_inf=40):
-    """Lean text: `St_tag : GCStored` and `Ce_tag : GCert` (before the Lean-side finishing)"""
+def produce(tag, n, anum, aden, tree, Nmin=24, prec_inf=40, extra_primes=(), g_vec=None, inf_pad=0):
+    """Lean text: `St_tag : GCStored` and `Ce_tag : GCert` (before the Lean-side finishing).
+    For GI5b's remainder (prod5b.py): `extra_primes` are listed as fibres too, `g_vec` (a K-vector in
+    powers of w) replaces the integrand in the certificate's `g`, Hermite and L(D_inf) parts (the
+    stored part stays the integrand's), and the expansions at infinity are lengthened for a D_inf of
+    at least `inf_pad` (so two calls with the same arguments give the same support)."""
     meta = {"n": n}
     anum, aden = P(anum), P(aden)
     T = anum * aden ** (n - 1)
@@ -747,6 +751,8 @@ def produce(tag, n, anum, aden, tree, Nmin=24, prec_inf=40):
     Qk, ak = toK(aden), toK(anum) / toK(aden)
     g = eval_tree(tree, Cc, Qk, ak)
     gnum, gden = belt(g)
+    if g_vec is not None:
+        g = g_vec
     st = f"⟨{ll(padl([lp(c) for c in gnum], n))}, {lp(gden)}, {lp(pie)}, {lp(Ue)}, {lp(s1)}, {lp(t1)}, {lp(u1)}, {lp(v1)}⟩"
     # G1: basis and maximality (finite), local basis at infinity
     B, data, _ = MC.integral_basis(Cc)
@@ -772,6 +778,9 @@ def produce(tag, n, anum, aden, tree, Nmin=24, prec_inf=40):
     # fibres: the primes of T and of the integrand's denominator, and a rational fibre if needed
     primes = [f for f, _ in facs]
     for f, _ in monic_factors(gden)[1] if gden.degree() > 0 else []:
+        if f not in primes:
+            primes.append(f)
+    for f in extra_primes:
         if f not in primes:
             primes.append(f)
     fibs = []
@@ -845,8 +854,9 @@ def produce(tag, n, anum, aden, tree, Nmin=24, prec_inf=40):
             if o is None:
                 raise Refuse("order of the remainder at infinity not determined")
             Dinf.append(max(0, Pl.e - o))
-    if Dinf and max(Dinf) > 0:   # longer expansions at infinity for the poles of r and of L(D_inf)
-        infp = places_over(n, Tinf, P(x), Nmin + 8 * n + 3 * max(Dinf))
+    pad = max(Dinf + [inf_pad])
+    if pad > 0:   # longer expansions at infinity for the poles of r and of L(D_inf)
+        infp = places_over(n, Tinf, P(x), Nmin + 8 * n + 3 * pad)
         fwi = fibreW_lean(Ci, Bi, Biinv, P(x), infp, True)
         rrinf = [InfPlace(Cc, pl, E, f"inf{j}", prec_inf) for j, pl in enumerate(infp)]
     meta["Dinf"] = Dinf
