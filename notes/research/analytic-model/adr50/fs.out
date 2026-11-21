@@ -1,0 +1,20 @@
+ok   row the real form reads a value the germs do not pin (an isolated wrong value): RealRep, realRep_unique, not_realRep_iso, punct_rep_fails
+ok   row a representative is not tied to the run's germs at all (control): not_realRep_zero, realRep_X
+ok   row the germs' values do not glue to one function on `J`: realRep_exists, run_coherent
+ok   row representatives are asked of a non-coherent family (control): no_rep_pconst, realRepNoCoh_false
+ok   row a log argument's or root-sum term's value vanishes in `J` (an excluded point): realForm_hasDerivAt_struct, RealRep.ne_zero, excluded_point_fails, structNoU0_false
+ok   row the argument of a non-real root's term jumps in `J`: ContArg, rootRep_exists, eventually_eq_of_two_pi, jump_arg_fails, structPointArg_false
+ok   row no continuous argument exists on the interval: contArg_exists
+ok   row `v` has a pole in `J`: anG_of_deriv, v_mem_AnG
+ok   row the real logarithm of a negative argument (the complex logarithm's cut): logRep_exists, path_inv2x_neg
+ok   row a real root's term needs an argument: rootRep_exists, path_real_roots
+ok   row `G_ℝ` differs from the real part of the complex antiderivative by a non-constant term: realForm_hasDerivAt_at, eventually_eq_of_two_pi
+ok   row the complex antiderivative is not the certificate's (`antiGerm`) for the chosen branches: realForm_hasDerivAt_at, mk_list_sum, mk_finset_sum, integral_germ_struct
+ok   row the derivative is not the real integrand: integrand_real, realForm_hasDerivAt_at
+ok   row a term's coefficient is wrong (`cᵢ`, `Re α`, `Im α`, `Re v`): path_x, path_inv2x_neg, path_real_roots, path_atan
+ok   row `J` contains a point where the conditions fail: realForm_hasDerivAt_struct, integrand_real
+ok   row the maps are not the run's: realForm_hasDerivAt_struct, realForm_hasDerivAt
+ok   row no realization exists (item 10): no interval, family, representatives or arguments: realForm_nonvacuous, realForm_reps_exist, path_invx_nv, path_atan_nv
+ok   row an answer with no real point where the conditions hold: realForm_nonvacuous
+failure-site check passed (18 rows, draft /home/claude/scratch/a6b/lean/AllK.lean)
+exit 0
