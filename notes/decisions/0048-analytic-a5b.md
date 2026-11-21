@@ -4,7 +4,7 @@
   - v1 (`aca06a54`) was reviewed (`notes/reviews/2026-11-21-adr48.md`): one Medium (M-1) and five Lows, resolved in v2 (under "Draft v2").
   - The targeted re-review of v2 (`notes/reviews/2026-11-21-adr48-v2.md`) found no blocking finding and three Lows (L-1 to L-3), each folded in at A5b-b as the lead's brief directs (the note's Resolutions); also, if cheap, `c = 0` pinned in the existence halves (else deferred to A6).
   - The lead's L-2 decision (during the re-review) is recorded under "Draft v2".
-  - Built as A5b-b. It stops for trust-base sign-off before the gate.
+  - Built as A5b-b (Build log below). It stops for trust-base sign-off before the gate.
 - **Number:** reserved in `RESERVED.md` (rule 14b): commit `956effc8` on `adr48-a5b`, merged docs-only (Commands run).
 - **From:**
   - ADR 0041 (A4) Part III, which scoped A5b as "the composition layer on A5a and A7";
@@ -162,13 +162,13 @@ Recorded accordingly:
 
 ## Stages, estimates, stop triggers
 
-- **A5b-a (this ADR):** draft 581 lines, tests 79, path tests 120 new lines on A7's files. The roadmap's estimate (ADR 0042: 150–300 comp., 300–600 calibrated) fits the draft. The scale saved the composition map.
-- **A5b-b (the build), about 1,500–2,000 lines plus v2's additions (raised at review, L-5; the ratio layer, A5b-D and the control add about 300–450):**
-  - library `Risch/Analytic/TrigGerm2.lean`: about 600–700 lines;
-  - tests: about 120–200;
+- **A5b-a (this ADR):** draft v2 985 lines, tests 273, path tests 72 new lines on A7's files (v1: 581, 79, 120). The roadmap's estimate (ADR 0042: 150–300 comp., 300–600 calibrated) fit v1's draft. The scale saved the composition map.
+- **A5b-b (the build), about 2,100–2,500 lines** (re-review L-1, itemized with v2's figures; v1's itemization and the A5b-D bullet removed: A5b-D was done in v2):
+  - library `Risch/Analytic/TrigGerm2.lean`: about 950–1,100 lines (A7-b ported at 1.0×);
+  - tests: about 250–300;
   - path theorems added to A7-b's `Test/Adr46Path.lean` and `Test/Kernel/Adr46*.lean`: about 130 (no new kernel files; the kernel files' times are unchanged);
-  - statement check and script: 400–600.
-- **A5b-D (later; the `direct` answers):** first guess 80–150 (A5a's `integral_germ_struct` with a scale).
+  - statement check and script: about 800–1,000 (A7-b's was 775 for 25 declarations; A5b pins about 35).
+  - Actual: Build log.
 - **Stop triggers:**
   - **A5b-S1:** a signed-off definition or statement needs a change: `TrigRouted3.Holds`, `trueReads3`, `scaled_setup`, `toTrig`, A7's definitions. It did not fire.
   - **A5b-S2:** a path test exceeds `Test/Kernel/`'s budget. It did not fire (no new kernel run; A7-b's kernel files measured 16–25 s, 7.0–8.5 GB).
@@ -249,6 +249,7 @@ Every statement above is a Lean `theorem` in the draft.
 | no realization exists (item 10) | existence halves from `routeTrig3_integral` at the values field | `trig_model`, `trig_g0_germ`, `trig_hyp_germ` |
 | the scale is `0` | impossible (no realization; v2, L-1) | `trig_model`, `ev_x_offset` |
 | `cos(qz₀/2) = 0` (`t` a pole) | no chart needed; the pair layer generically silent there (conjugates with poles of the same order), the ratio form met; A5a-style single logs per term | `trig_hypK_germR`, `ratioSum_deriv`, `branch_exists_iff` |
+| `cos(qz₀/2) = 0`, where A7's pair branches exist (A5b-b, re-review L-2) | the ratio form is met too (`λ = lp − lm`): its silent set is contained in the pair form's, and the two antiderivatives differ by a constant | `pair_to_ratio`, `trig_hypK_germR` |
 | the embedding ignores the scale | not covered: `embS` scales by `w` | `embS_deriv`, `certVal_map_w` |
 | a branch argument (G0's, `∫A`'s, a pair's), read at `t(z)`, has a zero or pole at `z₀` | A7's branch layers at `φ = ι ∘ R.ev` | `g0_germ_struct_w`, `hypB_germ_struct_w`, `branch_exists_iff` |
 | the pair layer's excluded set depends on the certificate (A7's L-1) | as A7 | `hypB_germ_struct_w`, `hypK_germ_struct_w` |
@@ -257,7 +258,7 @@ Every statement above is a Lean `theorem` in the draft.
 | a `direct` answer on `e_t` (radical-free inputs) | covered (v2): the run's representation in `Scaled (M z₀) w` | `trig_direct_germ`, `integral_germ_struct_w` |
 | Sub / G0K / Sq answers on `e_t` | not covered (A7's later parts, assigned) | `trig_model` |
 | a router above `routeExpr3` (`routeExpr4`, `routeExpr5`) | lifted | `routeExpr4_base_eq`, `routeExpr5_base_base_eq`, `hyp_germ5` |
-| the realization's `ι (R.ev x)` is `t + c` | covered, read at `t(z) + c`; stated in the existence halves (v2, L-2) | `hyp_germ_struct_w`, `ev_x_offset` |
+| the realization's `ι (R.ev x)` is `t + c` | covered, read at `t(z) + c`; stated in the existence halves (v2, L-2); `c = 0` not pinned, deferred to A6 (A5b-b, Build log) | `hyp_germ_struct_w`, `ev_x_offset` |
 
 ### 8. Mutation table (the shared harness, `--strict-listings`; v2)
 
@@ -332,6 +333,110 @@ None.
 ### 14. Statement check in ci.yml
 
 At build (A5b-b), in the same merge as `fullsuite.sh`.
+
+## Build log (A5b-b, 2026-11-21; branch `adr48-a5b-build`, worktree `~/scratch/wt-a5b-build`)
+
+Started from `main` at `fc4381d2` (the docs merge of this ADR). `.lake/build` was copied from `~/scratch/wt-a7b` (rule 13), then `nice -n 19 lake build Risch` ran: `Build completed successfully (4833 jobs)`.
+
+| step | commit | result |
+|---|---|---|
+| port | `18a32081` | `Risch/Analytic/TrigGerm2.lean` (1,015 lines): the signed-off draft v2, with the re-review's **L-2** (`pair_to_ratio`: where A7's pair branches exist, `lp − lm` is a ratio branch, by `anSub`'s `sub_mem`, `expAn_add` and `expAn_ne_zero`) and **L-3** (`trig_direct_germ`'s docstring: `hr` documents which answer is read and the proof does not use it, ADR 0042's decision 3; the statement holds for any checked `(rc, o, h, c)`, as rule 9c asks). Otherwise the body is the draft's. Narrow imports (`Algebraic`, `TrigTransfer`, `Trig.Run3`, `Trig.Sound`, `Route.Run4`, `G0F.Route`, `Build.Rep`); `Risch.lean` imports it after `Algebraic`. `lake build Risch`: 4,834 jobs; `check_imports.py`: `import check passed (876 files under Risch/, all imported)`; no `sorry`, no warning. |
+| tests | `78bd4128` | `Test/Adr48.lean`: the draft's tests, plus `pair_ratio_instance` (L-2 applied on one term; `PiControl.pi_control` shows the inclusion is strict). |
+| path tests | `1557f46e` | `path_trig_g0` in `Test/Adr46Path.lean` (G0's stand-in, as A7) and `path_trig_hyp`, `path_trig_hypB`, `path_trig_hypK` in `Test/Kernel/Adr46{Hyp,HypB,HypK}.lean`, as in the draft's `KernelA5b.lean`; the four files import `Risch.Analytic.TrigGerm2` in place of `Algebraic`. No new kernel run: the kernel check is A7-b's `kernel_isEntryLit`. |
+| statement check | `00c14e36` | `Test/Adr48Statements.lean` (661 lines; generated from the library by `~/scratch/a5b/stmt/gen_stmts48.py`, A7-b's generator with ADR 0048's lists, committed as text): 34 statements verbatim (`pair_to_ratio` included) with `type_of%` `rfl` and `#same_binders`; body pins of `RatioBranches`, `antiHypBr`, `antiHypKr`, `valAlg`, `embS`, `tGerm`, `KHypsK` (four fields, both ways), `TrigG0Reads`, `TrigHypReads`, `TrigHypBReads`, `TrigHypKReads`, `TrigHypBReadsR`, `TrigHypKReadsR`, `TrigDirectReads`. `scripts/test_adr48_statements.py` (233 lines; `test_adr46_statements.py`'s logic, ADR 0048's rows; the path controls perturb only inside the trig path statements, since A7's path tests share the files): `Adr48Statements negative control passed (3 positive, 23 negative controls; path-test statement check passed, 4 negative controls)`, 2 m 30 s, exit 0. Each control was compiled once more to read its first error (rule 12; output below): body-pin controls fail at their `rfl`/`Iff.rfl`, statement controls at the `apply … <;> assumption` proof, the binder-kind control at `#same_binders`. `trig_direct_germ` without `hr` (true, since the proof does not use `hr`) is still rejected: the copy cannot be proved from the library lemma without it. |
+| lemma map | `ffbdfe64` | rows RISCH-0048-1..4 (`proved`). `check_lemma_map.py --audit <Test/Axioms.lean output>`: `lemma-map check passed (306 proved rows, 24 superseded rows, 22 headlines checked, 739 signed-off statements checked (2 exempt), 0 warnings, 1 external names checked)`; `--text-only` passed. |
+| axioms | — | `scripts/check_axioms.sh`: `axiom audit passed (23716 declarations, 25 CompPoly bridge declarations)`, exit 0; the 59 `Risch.Analytic.A5b` declarations all `[propext, Classical.choice, Quot.sound]`. |
+| ADR text | this commit | L-1 (Stages: v2's itemization, A5b-D bullet and v1's counts removed), L-2 (failure-site row; `check_failure_sites.py notes/decisions/0048-analytic-a5b.md --section "7. Failure-site table" --draft Risch/Analytic/TrigGerm2.lean`: `failure-site check passed (14 rows, draft Risch/Analytic/TrigGerm2.lean)`), L-3 (port), `c = 0` (below). |
+| mutation (library) | this commit | `notes/decisions/0048-mutants.json`: draft `../../Risch/Analytic/TrigGerm2.lean`; tests `Test/Adr48.lean`, `Test/Adr46Path.lean` and the three kernel files. The draft's 23 proofs-on mutants plus **Q1** (`pair_to_ratio` with `lp + lm`); T2 in the `#guard`-only mode, listed as `equivalent` (as in v2, ADR 0046's H2). Output below (a second run, to capture the exit code, which the first run's redirection lost; the two outputs agree line by line apart from timings). |
+| timing | — | Under `flock ~/scratch/ci-local/lock timeout 600` per file (`~/scratch/a5b/timing.sh`; the mutation run had finished). The non-kernel files fit the parallel phase (under 6,144 MB); the kernel files keep A7-b's `TIMED` 300 s / `RSS_MB` 12,000 entries (unchanged, within them). |
+| trust base | `00c14e36`, `e2460673` | **Signed off by the lead (2026-11-21), before the gate:** the new script `scripts/test_adr48_statements.py`; `scripts/fullsuite.sh` step "adr48 statements negative control"; `ci.yml`'s statement step `scripts/test_adr48_statements.py` (item 14, same merge). `run_tests.py` unchanged. CI self-tests after the `ci.yml` change: `test_ci_local.sh`, `test_docs_only.sh`, `test_gate_merge.sh`, `test_preflight.sh` (each `all cases ok`, exit 0), `test_run_tests.py` (`self-test passed`, exit 0). |
+
+**`c = 0` in the existence halves (the lead: "if cheap at the build"): not cheap; deferred to A6.**
+- **Finding (recorded at the lead's request, 2026-11-21):** `c = 0` **cannot be derived from the source value**: `e = sec² z` gives `e_t = 1` for every translate. Exactness needs the bridges' `ev x = X` clause, **approved in principle for A6d**.
+- The existence halves take their realization from the route meaning (`trueReads3`, through the signed-off bridges), which states nothing about `ev x`. So `c` can only be pinned by deriving it from the source value `e_t(t + c, ·) = e_t(t, ·)`, the re-review's argument (b).
+- That needs `srcVal` evaluated as a function of `ev x` and `y`, and an argument on the curve (for the radical families, translation invariance of `P`); none of this is in the library.
+- It is not derivable at all when `e_t` does not depend on `x`: e.g. `e = sec² z` (`q = 2`, `t = tan z`) has `e_t = e/t′ = 1`, and every translate gives the same source value. (That `e` is a `direct` answer, where `x` is read at `t` exactly; but it shows the source value alone does not fix `c`.)
+- So pinning `c = 0` in general needs `ev x = X` exposed in the bridges, which the lead deferred to A6.
+
+**Statement-check controls, first errors** (`~/scratch/a5b/stmt/why48.py`):
+
+```
+RatioBranches pin: the ratio inverted (mutant R1)            | 1 err | L83: ∀ l ∈ logs, lam l ∈ AnG z₀ ∧ expAn z₀ (lam l) = v l / u l := Iff.rfl | Type mismatch
+RatioBranches pin: the branch need not be analytic           | 1 err | L83: ∀ l ∈ logs, expAn z₀ (lam l) = u l / v l := Iff.rfl | Type mismatch
+antiHypBr pin: every log coefficient 1 (mutant R2)           | 1 err | L89: antiGerm z₀ φ f.base ℓ ρ + φ f.w * Y + ((nzB f.logs).map fun l => lam  | Type mismatch
+antiHypKr pin: without w·Y (mutant R3)                       | 1 err | L97: ((nzK f.logs).map fun l => φk (LvlK.const l.c) * lam l).sum := rfl | Type mismatch
+tGerm pin: the conjugate chart u = exp(-iqz) (mutant P3)     | 1 err | L245: tOf (σZ z₀) (uOf (σZ z₀) D.toExpLog (X z₀) (-q)) := rfl | Type mismatch
+TrigG0Reads pin: the existence half without w = (t')^-1 (mut | 1 err | L302: (antiGerm z₀ (ι.toRingHom.comp R.ρ) ic ℓ ρ)′ = mk z₀ (cvalL L e) hF.me | Type mismatch
+TrigG0Reads pin: the existence half without the scale on the | 1 err | L302: (antiGerm z₀ (ι.toRingHom.comp R.ρ) ic ℓ ρ)′ = mk z₀ (cvalL L e) hF.me | Type mismatch
+TrigG0Reads pin: the for-all half for w = 0 too (mutant T2,  | 1 err | L302: (antiGerm z₀ (ι.toRingHom.comp R.ρ) ic ℓ ρ)′ = mk z₀ (cvalL L e) hF.me | Type mismatch
+TrigHypReads pin: realizations of the x read at t exactly (t | 1 err | L320: (antiHyp z₀ (ι.toRingHom.comp R.ev) (ι R.y) f ℓ ρ)′ = mk z₀ (cvalL L e | Type mismatch
+TrigHypBReadsR pin: pair branches in place of ratio branches | 1 err | L380: PairBranches z₀ (nzB f.logs) (fun l => ι (R.ev l.a + R.ev l.b * R.y)) | type expected, got
+TrigDirectReads pin: the existence half without the pullback | 1 err | L420: (antiGerm z₀ (ι.toRingHom.comp ψ) c ℓ ρ)′ = mk z₀ (cvalL L e) hF.merom | Type mismatch
+KHypsK pin: hlogA outside D.A (mutant K1's field)            | 1 err | L276: ⟨h.hL, h.hnz, h.hexp, h.hlogA⟩ | Application type mismatch: The argument
+certVal_map_w: the scale dropped (mutant E1)                 | 2 err | L73: apply _root_.Risch.Analytic.A5b.certVal_map_w <;> assumption | Tactic `apply` failed: could not unify the conclusion of `@A5b.certVal
+map_logDeriv_w with a implicit                               | 1 err | L67: #same_binders map_logDeriv_w _root_.Risch.Analytic.A5b.map_logDeriv_w | binders differ:
+ratioSum_deriv without the conjugates' nonvanishing          | 3 err | L105: apply _root_.Risch.Analytic.A5b.ratioSum_deriv <;> assumption | Tactic `assumption` failed
+pair_to_ratio with lp + lm (re-review L-2)                   | 2 err | L113: apply _root_.Risch.Analytic.A5b.pair_to_ratio <;> assumption | Tactic `apply` failed: could not unify the conclusion of `A5b.pair_to_
+g0_germ_struct_w without the scale on the left (mutant S1)   | 2 err | L130: apply _root_.Risch.Analytic.A5b.g0_germ_struct_w <;> assumption | Tactic `apply` failed: could not unify the conclusion of `@A5b.g0_germ
+integral_germ_struct_w for any certificate (no hc; mutant D1 | 3 err | L216: apply _root_.Risch.Analytic.A5b.integral_germ_struct_w <;> assumption | Tactic `assumption` failed
+ev_x_offset without the constant (mutant P2)                 | 2 err | L252: apply _root_.Risch.Analytic.A5b.ev_x_offset <;> assumption | Tactic `apply` failed: could not unify the conclusion of `@A5b.ev_x_of
+trig_model without KHypsK                                    | 3 err | L436: apply _root_.Risch.Analytic.A5b.trig_model <;> assumption | Tactic `assumption` failed
+trig_hyp_germ for any Hyp answer (no hf; mutant H1)          | 3 err | L462: apply _root_.Risch.Analytic.A5b.trig_hyp_germ <;> assumption | Tactic `assumption` failed
+trig_direct_germ without hr (re-review L-3: unused by the pr | 3 err | L588: apply _root_.Risch.Analytic.A5b.trig_direct_germ <;> assumption | Tactic `assumption` failed
+rischHypK_none_ne_base with any stage-2a producer (mutant N1 | 3 err | L471: apply _root_.Risch.Analytic.A5b.rischHypK_none_ne_base <;> assumption | Tactic `apply` failed: could not unify the conclusion of `@A5b.rischHy
+```
+
+**Library mutation run** (`nice -n 19 python3 scripts/mutate_common.py notes/decisions/0048-mutants.json --root ~/scratch/wt-a5b-build --strict-listings`), verbatim:
+
+```
+proofs sorried (rule 12): 34; kept: []
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (59.8 s)
+T2 TrigG0Reads: the for-all half for w = 0 too (argued equivalent: review L-1): 0 #guard failures, 0 other errors -> survives (equivalent: Equivalent (review L-1, probe 10): w = 0 admits no realization behind a scaled embedding, since x_deriv gives 1 = iota 1 = 0 * (iota (ev x))' (TestsA5b's no_orig_w0, no_hyp_w0, no_hypK_w0). Dropping w /= 0 from the for-all half leaves its meaning unchanged; in the proofs-on mode it is caught only at a binder's arity. Listed in the #guard-only mode, where no #guard reads it, as ADR 0046's H2.)
+summary: 0 caught, 1 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive []
+BASE (proofs on): 0 #guard failures, 0 other errors (63.1 s)
+E1 certVal_map_w: the scale dropped (w = 1 in the conclusion): 0 #guard failures, 10 other errors -> caught (proofs on)
+E2 map_logDeriv_w: the scale squared: 0 #guard failures, 7 other errors -> caught (proofs on)
+S1 g0_germ_struct_w without the scale on the left: 0 #guard failures, 2 other errors -> caught (proofs on)
+S2 hyp_germ_struct_w without hι (any embedding): 0 #guard failures, 7 other errors -> caught (proofs on)
+T1 TrigG0Reads: the existence half without the scale (source value = e's germ): 0 #guard failures, 1 other errors -> caught (proofs on)
+T3 TrigG0Reads: no existence half: 0 #guard failures, 12 other errors -> caught (proofs on)
+T4 TrigHypReads: the for-all half without the source-value hypothesis: 0 #guard failures, 4 other errors -> caught (proofs on)
+T5 TrigHypBReads: no existence half: 0 #guard failures, 14 other errors -> caught (proofs on)
+T6 TrigHypKReads: the antiderivative without the even part's root sums: 0 #guard failures, 2 other errors -> caught (proofs on)
+K1 KHypsK without hlogA: 0 #guard failures, 2 other errors -> caught (proofs on)
+M1 trig_model: e_t's value is e's (not w times e's): 0 #guard failures, 12 other errors -> caught (proofs on)
+M2 embS_deriv's statement without the scale (relabelled, review L-4): 0 #guard failures, 23 other errors -> caught (proofs on)
+H1 trig_hyp_germ for any Hyp answer (no hf): 0 #guard failures, 6 other errors -> caught (proofs on)
+N1 rischHypK_none_ne_base with a log producer (the stage-2b route reachable): 0 #guard failures, 6 other errors -> caught (proofs on)
+L1 routeExpr4_base_eq for the g0x answer's base too (a false lift): 0 #guard failures, 4 other errors -> caught (proofs on)
+R1 RatioBranches: the ratio inverted (v/u): 0 #guard failures, 3 other errors -> caught (proofs on)
+R2 antiHypBr with every log coefficient 1: 0 #guard failures, 1 other errors -> caught (proofs on)
+R3 antiHypKr without w·Y: 0 #guard failures, 1 other errors -> caught (proofs on)
+D1 integral_germ_struct_w for any certificate (no hc): 0 #guard failures, 2 other errors -> caught (proofs on)
+D2 TrigDirectReads: the existence half without the pullback (ι (ψ x) = tGerm): 0 #guard failures, 4 other errors -> caught (proofs on)
+P1 TrigG0Reads: the existence half without w = (t′)⁻¹: 0 #guard failures, 4 other errors -> caught (proofs on)
+P2 ev_x_offset without the constant (x read at t exactly): 0 #guard failures, 12 other errors -> caught (proofs on)
+P3 tGerm at u = exp(−iqz) (the conjugate chart): 0 #guard failures, 2 other errors -> caught (proofs on)
+Q1 pair_to_ratio with lp + lm (re-review L-2: the ratio branch is the difference): 0 #guard failures, 3 other errors -> caught (proofs on)
+proofs-on summary: 24 caught, 0 listed survivors, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive []
+exit 0
+```
+
+**Timing** (`~/scratch/a5b/timing.sh`), verbatim:
+
+```
+Test/Adr48.lean 3.60 s 4119284 KB
+Test/Adr48Statements.lean 4.82 s 4103356 KB
+Test/Adr46Path.lean 2.75 s 4069892 KB
+Test/Kernel/Adr46Hyp.lean 15.92 s 7025036 KB
+Test/Kernel/Adr46HypB.lean 16.75 s 7137092 KB
+Test/Kernel/Adr46HypK.lean 24.82 s 8551176 KB
+exit 0
+```
+
+**Size:** about 2,270 lines new: library 1,015, tests 288, path theorems 72 (four files), statement check 661 + script 233 (894). Inside the re-review's 2,100–2,500 (L-1).
+
+**Stop triggers:** A5b-S1 did not fire (no signed-off definition or statement of another ADR changed). A5b-S2 did not fire (no new kernel run; the kernel files measured above).
 
 ## Commands run (2026-11-20)
 
