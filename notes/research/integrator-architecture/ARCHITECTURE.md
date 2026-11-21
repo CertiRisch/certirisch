@@ -51,7 +51,7 @@ Rubi (rule 14) and find gaps.
 |---|---|---|---|
 | **transcendental** (exp/log towers over ℚ) | **complete** | `risch_sound`; `risch_ne_unknown_of_logTower` (total on log towers); ADR 0036 S1: the specification never answers `unknown` under the library oracle (`specAnswer_ne_unknown`) and `risch`'s verdict equals it; `checkTower` (`invalidTower` only on irregular towers, ADR 0006) | — |
 | **constants beyond ℚ and parameters** (`ConstSpan` fields: `QF d`, `BQ`, `NF P`, `FQ k = ℚ(c₀…c_k)`) | **log towers done; exp is S2b** | ADR 0039 (`rischK₀` over `K₀`, never `unknown` on log towers), ADR 0044 (the parametric front end, P-S8 never `unknown`; P-S9/P-S9A the meaning at independent values), ADR 0047 (`FQ k`; 438 of 484 parametric log entries answered) | **S2b** (ADR 0051): exp and mixed towers over `K₀`; the trig part's tan pullback over `ℚ(c)(t)` or `i` in the constants (decision 3, after R3) |
-| **algebraic** (radicals and general curves over constants) | **checkers done; the torsion test complete for hyperelliptic genus 2–3 (ADR 0027); witness-finding incomplete and partly hint-assisted; no completeness theorem** | the checkers and their soundness: Hyp/HypB/HypK, Tor, Jac/JacK (ADR 0027: the complete torsion test for genus 2–3 hyperelliptic), Sqrt, Super (ADR 0019), G0/G0K/G0-F, GC (ADRs 0025, 0029, 0032, 0035, 0043: orders, places, divisors, `L(D)`, residue-free integration, residues over ℚ and number fields) | the witnesses come from Python/PARI producers (§G.6); M2-I's certificate path uses a hint (Rubi's antiderivative); **no class has a totality theorem**: a refused certificate means "the producer did not find one", not "none exists" |
+| **algebraic** (radicals and general curves over constants) | **checkers done; the torsion test complete for hyperelliptic genus 2–3 (ADR 0027); witness-finding incomplete and partly hint-assisted; two narrow completeness theorems, conditional on untrusted witnesses** | the checkers and their soundness: Hyp/HypB/HypK, Tor, Jac/JacK (ADR 0027: the complete torsion test for genus 2–3 hyperelliptic), Sqrt, Super (ADR 0019), G0/G0K/G0-F, GC (ADRs 0025, 0029, 0032, 0035, 0043: orders, places, divisors, `L(D)`, residue-free integration, residues over ℚ and number fields) | the witnesses come from Python/PARI producers (§G.6); M2-I's certificate path uses a hint (Rubi's antiderivative); the two completeness theorems are narrow: `rischK_total` (`Risch/JacK/EligibleK.lean`; genus 2–3, odd degree, given the Python residue witnesses) and `rischG5_total_enum` (`Risch/G5/WFinal.lean`; superelliptic, a classical decoder); elsewhere a refused certificate means "the producer did not find one", not "none exists". ADR 0052 (draft v1, `adr52-alg-complete`) signs off the class's target theorem |
 | **mixed** (algebraic over transcendental levels, monomials over curves) | **not started** | — | S3–S7 (§4.2): S3 the algebraic step over constants, S5 radical curves over `eˣ`, S4 monomials over curves, S6 general algebraic steps over transcendental levels, S7 the structure theorems with algebraic steps and §5's top-level theorem |
 
 ### G.3 The order of the remaining work
@@ -59,7 +59,12 @@ Rubi (rule 14) and find gaps.
 1. **S2b** (ADR 0051, under way): exp towers over `K₀`; R1–R3 measured (§G.5); then its Lean
    draft. Its trig part's route (a tan-pullback stage over `ℚ(c)(t)`, or `i` in the constants) is
    decided after R3.
-2. **The algebraic witness-finding layer in Lean (§G.6)**, the lead's addendum: integral bases,
+2. **The algebraic witness-finding layer in Lean (§G.6)**, under way as ADR 0052 (draft v1: the
+   target theorem `CompleteOn`, the curve stack generic over a computable field `K`, and F1,
+   factorization over ℚ with completeness), in the order the lead agreed there: target theorem and
+   number-field genericity (K0), F1, completeness on G5's scope with rational residues,
+   number-field residues and constant fields, hyperelliptic curves in every degree, general plane
+   curves, the front end and headline theorem. The lead's addendum: integral bases,
    places, Hermite reduction on curves, log parts via Riemann–Roch, the torsion search, as total
    functions with completeness proved. It is the precondition of any totality theorem for the
    algebraic class, and S3's dispatcher, S5 and S6 build on it.
@@ -176,6 +181,13 @@ search; S1's ~2× on composition proofs applied to the completeness arguments):
   completeness theorem is about the Lean algorithm alone. The estimate is for the **reference
   versions**; efficient versions (§G.4.3) come later and are not in it.
 - **This layer is new to §4.2's totals** (S0–S7: 55,000–109,000), which assumed producers.
+- **ADR 0052's scoping report** (`~/scratch/scope-algcomplete/REPORT.md`, a separate session,
+  2026-11-21) puts the **full algebraic theorem** at 65,000–160,000 calibrated lines. The two
+  figures count different things: this table counts the witness-finding layer on top of today's
+  checkers; ADR 0052's adds the `K`-generic refactor of the curve stack, irreducibility
+  certificates over number fields, constant fields from the residues' splitting field, and the
+  front end and headline theorem. **Where they differ, ADR 0052's figure is the one to plan with**
+  (it is built from four audits and is the lead's working basis); this table is a cross-check.
 
 ### G.7 Caveats
 
