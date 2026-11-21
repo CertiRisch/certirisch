@@ -95,6 +95,7 @@ jobs:
             scripts/test_adr42_statements.py \
             scripts/test_adr11A_statements.py \
             scripts/test_adr43_statements.py \
+            scripts/test_adr45_statements.py \
             scripts/test_adr44_statements.py \
             scripts/test_adr28F_statements.py \
             scripts/test_adr19F_statements.py \
