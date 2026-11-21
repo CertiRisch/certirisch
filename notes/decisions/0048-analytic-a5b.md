@@ -1,6 +1,10 @@
 # ADR 0048: the analytic model, stage A5b (the trig route's `integral` answers, composed on A5a and A7)
 
-- **Status:** **draft v2, for a targeted re-review.** v1 (`aca06a54`) was reviewed (`notes/reviews/2026-11-21-adr48.md`), with one Medium (M-1) and five Lows. v2 resolves each finding as the lead's brief directs (under "Draft v2"). Every statement is proved; no `sorry`. The checklist was re-run (`--strict-listings`).
+- **Status:** **signed off by the lead (2026-11-21) as draft v2** (`5bd48a65`), "at the build (A5b-b), fold in" the re-review's Lows.
+  - v1 (`aca06a54`) was reviewed (`notes/reviews/2026-11-21-adr48.md`): one Medium (M-1) and five Lows, resolved in v2 (under "Draft v2").
+  - The targeted re-review of v2 (`notes/reviews/2026-11-21-adr48-v2.md`) found no blocking finding and three Lows (L-1 to L-3), each folded in at A5b-b as the lead's brief directs (the note's Resolutions); also, if cheap, `c = 0` pinned in the existence halves (else deferred to A6).
+  - The lead's L-2 decision (during the re-review) is recorded under "Draft v2".
+  - Built as A5b-b. It stops for trust-base sign-off before the gate.
 - **Number:** reserved in `RESERVED.md` (rule 14b): commit `956effc8` on `adr48-a5b`, merged docs-only (Commands run).
 - **From:**
   - ADR 0041 (A4) Part III, which scoped A5b as "the composition layer on A5a and A7";
@@ -79,6 +83,13 @@
 | L-4 | The harness re-run and its output pasted verbatim (item 8). M2 relabelled ("`embS_deriv`'s statement without the scale"). S2's `omit hι in` placed before the docstring. |
 | L-5 | Estimate raised: A5b-b about 1,500–2,000 lines plus A5b-D's and v2's additions (Stages). |
 | L-6 | Scope: the lifts (`routeExpr4_base_eq`, `routeExpr5_base_base_eq`, `*_germ5`) lift A7's non-trig headlines and close A7's L-6; the trig headlines need no lift (`routeTrig3` calls `routeExpr3` directly). `rischHypK_none_ne_base` replaces A7's `hH.elim` by an actual unreachability. `hp` in the path theorems is satisfiable (the corpus `#guard`'s routed tag implies it), and `p.et = e` ties A7-b's in-file `#guard isFam` to `hr3`. |
+
+**The lead's decision on L-2 (2026-11-21, verbatim):** "L-2: accept equality up to a constant (ι (R.ev x) = t + c); record in the ADR that the ∀ half is the substitution law for every such s, with t + c the constructed instance, and that exposing ev x = X in the signed-off bridges is deferred to A6 if its gluing needs it."
+
+Recorded accordingly:
+- **The `∀` halves are the substitution law.** For every realization behind a scaled embedding, its `x` is read at `s(z) := ι (R.ev x)`, with `s′ = 1/w`. If its source value is `w ·` `e`'s germ, the antiderivative read at `s` has derivative `e`'s germ.
+- **`t + c` is the constructed instance.** The existence halves build one at `s = tGerm + c` (`ev_x_offset`), with `w = (tGerm′)⁻¹`. For `direct` answers it is built at `s = tGerm` exactly.
+- **Exposing `ev x = X` in the signed-off bridges** (`hyp_bridge`, `hyp_bridge_norm`, `hypK_bridge_norm`, `g0_bridge` and the route meanings' existence halves) is **deferred to A6**, if its gluing needs it.
 
 **Every definition and statement change in v2** (no v1 statement was weakened):
 - the four reads (D-TG0, D-TH, D-TB, D-TK) take `q`, and their existence halves gain `w = ((tGerm D q)′)⁻¹` and `∃ c, ι (R.ev x) = tGerm D q + c`;
