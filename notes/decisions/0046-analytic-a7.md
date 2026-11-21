@@ -3,7 +3,7 @@
 - **Status:** **signed off by the lead (2026-11-20) as draft v1** (`d7ec62c5`), "with the lows folded in at A7-b".
   - The review (`notes/reviews/2026-11-20-adr46.md`) found no blocking finding and six Lows (L-1 to L-6). The lead's brief directs each one's resolution at the build (the note's Resolutions).
   - The lead's answers to A7-Q1 to A7-Q3 (2026-11-20) are under Decisions.
-  - Next: the build, A7-b. It stops for trust-base sign-off before the gate.
+  - Built as A7-b (Build log below). It stops for trust-base sign-off before the gate.
 - **Number:** reserved in `RESERVED.md` on `main` (rule 14b). The reservation commit is `5754c060` on `adr-a7`, merged docs-only at `015b3dcc`.
 - **From:**
   - ADR 0042 (A5a, signed off as v2, built and merged `03954016`), whose roadmap row "A7" this is;
@@ -412,6 +412,73 @@ None: A7 implements no question.
 ### 14. Statement check in ci.yml
 
 At build (A7-b), in the same merge as `fullsuite.sh`.
+
+## Build log (A7-b, 2026-11-20; branch `adr46-a7-build`, worktree `~/scratch/wt-a7b`)
+
+Started from `adr-a7` (with `main` merged at `d90d30cb`). `.lake/build` was copied from `~/scratch/wt-a7` (rule 13), then `lake build Risch` ran: `Build completed successfully (4823 jobs)`.
+
+| step | commit | result |
+|---|---|---|
+| port | `84bf0785` | `Risch/Analytic/Algebraic.lean` (765 lines): the signed-off draft, with the lead's Q1 (G0 restated in the embedding form: `certVal_coe`/`inGerm`/coercion lemmas dropped, `certVal_map` shared) and the review's L-1 (D-NZ keeps `c ≠ 0 ∧ a ≠ 0 ∧ b ≠ 0`; `logDeriv_neg_eq`) and L-6 docstrings (D-HR's remark on `ι (R.ev x)`; "every embedding for which a realization exists"). The two draft namespaces are merged into `Risch.Analytic.Alg`. The body is identical to the scratch v2 draft (`diff` from `noncomputable section` on prints nothing). Narrow imports. `Risch.lean` imports it after `Antideriv`. `lake build Risch`: 4,824 jobs; `check_imports.py` passed (866 files); no `sorry`, no warning. |
+| tests | `963a3621`, `9bd4d8f3` | `Test/Adr46.lean`: the draft's tests, with L-1's `checkLog_czero_term` (permanent) and the widened `nzB` test, L-2's `nzK` twin, and L-3's distinct-conjugate controls `pair2_silent_at_two` / `pair2_met_at_one` (`u = X`, `v = 2 − X`, silent at `2`, met at `1`, derivative nonzero). `Test/Adr46Path.lean`: G0's stand-in. `Test/Kernel/Adr46{Hyp,HypB,HypK}.lean`: the kernel path tests, each with L-4's `#guard isFam` next to the literal-input guard. Narrow imports (`Risch.Trig.Run3`, harness rule 10); each path/kernel file in its own namespace, without the corpus header's unused root-level `G0KResult.isIntegral`, so the five compile together (76.65 s, 8.59 GB, exit 0). |
+| statement check | `19f2c816` | `Test/Adr46Statements.lean` (generated from the library by `~/scratch/a7/stmt/gen_stmts.py`, committed as text): 30 statements verbatim with `type_of%` `rfl` (at common universes for the two `Type*` lemmas) and `#same_binders`, in sections repeating the library's `variable`/`include`/`omit` lines; body pins of `nzB`, `nzK`, `PairBranches`, `antiHyp`, `antiHypB`, `antiHypK`, `KHyps` (four fields, both ways), `G0GermReads`, `embOf`, `HypGermReads`, `HypBGermReads`, `HypKGermReads`. `scripts/test_adr46_statements.py` (`test_adr42_statements.py`'s logic, ADR 0046's rows): `Adr46Statements negative control passed (3 positive, 25 negative controls; path-test statement check passed, 4 negative controls)`, 140.92 s, exit 0. Each control was compiled once more to read its first error (rule 12): body-pin controls fail at their `rfl`/`Iff.rfl`, statement controls at the `apply … <;> assumption` proof (`assumption`/`apply` unification/instance synthesis), the binder-kind control at `#same_binders`, the `omit` control at `type_of%`. |
+| lemma map | `30766290` | rows RISCH-0046-1..4 (`proved`). `check_lemma_map.py`: `passed (296 proved rows, 24 superseded rows, 22 headlines checked, 688 signed-off statements checked (2 exempt), 0 warnings, 1 external names checked)`; `--text-only` passed. |
+| ADR text | `a8da92a5` | L-1, L-2, L-5, L-6 folded in (degenerate and failure-site rows, item 12, item 8's classification, estimate, Out, Roadmap after A7; ADR 0042's A5b entry points there). `check_failure_sites.py … --draft Risch/Analytic/Algebraic.lean`: `failure-site check passed (15 rows)`, exit 0. |
+| mutation (library) | this commit | `notes/decisions/0046-mutants.json`: draft `../../Risch/Analytic/Algebraic.lean`; tests the five test files. 20 proofs-on mutants (the draft's, with G0's patterns for the embedding form and H10/H11 for the widened filter, plus **H15**: the `c = 0` terms kept); **H2 moved to the `#guard`-only mutants and listed as `equivalent`** (review L-2: caught only by proof shape). Output below. |
+| timing | — | Under `flock ~/scratch/ci-local/lock timeout 600` per file (machine busy: a mutation run in parallel, load about 10–18). Output below. Every non-kernel file fits the parallel phase (under 6,144 MB); the three kernel files need the sequential phase. |
+| trust base | `290e78d1` | **Awaiting the lead's sign-off before the gate:** `scripts/fullsuite.sh` step "adr46 statements negative control"; `ci.yml`'s statement step `scripts/test_adr46_statements.py` (item 14, same merge); `scripts/run_tests.py` `TIMED` 300 s and `RSS_MB` 12,000 MB for the three kernel files (established pattern, logic unchanged); the new script `scripts/test_adr46_statements.py` itself (`19f2c816`). CI self-tests after the `ci.yml` change: `test_docs_only.sh`, `test_gate_merge.sh`, `test_preflight.sh`, `test_ci_local.sh`, `test_run_tests.py`: all exit 0. `scripts/ci_local/preflight.sh`: passed. |
+
+**Library mutation run** (`nice -n 19 python3 scripts/mutate_common.py notes/decisions/0046-mutants.json --strict-listings`), verbatim:
+
+```
+proofs sorried (rule 12): 31; kept: []
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (81.1 s)
+H2 PairBranches without the analyticity of the conjugate branch (argued equivalent: review L-2): 0 #guard failures, 5 other errors -> survives (equivalent: Argued equivalent for the headlines (review L-2, as A5a's B1): expAn is 0 off AnG, and the headlines and structure forms range over the contributing log terms only, whose conjugate argument v l = iota(a - b y) is nonzero (A7-B-X, A7-K-X, emb_ne_zero), so expAn (lm l) = v l forces lm l in AnG. Only the general helper pairSum_deriv (arbitrary u, v) becomes false, at v l = 0; its proof breaks by shape (destructuring). Listed so that a catch by shape is not counted as a catch by meaning.)
+summary: 0 caught, 1 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive []
+BASE (proofs on): 0 #guard failures, 0 other errors (75.2 s)
+G1 G0GermReads: the antiderivative without its root sums: 0 #guard failures, 1 other errors -> caught (proofs on)
+G2 G0GermReads: the for-all half without the source-value hypothesis: 0 #guard failures, 2 other errors -> caught (proofs on)
+G3 G0GermReads: no existence half (no realization claimed): 0 #guard failures, 7 other errors -> caught (proofs on)
+G4 KHyps without hlogA: 0 #guard failures, 2 other errors -> caught (proofs on)
+G5 g0_germ_struct for any v1 certificate (no hic): 0 #guard failures, 3 other errors -> caught (proofs on)
+G6 g0_germ_struct for an embedding not commuting with the derivation: 0 #guard failures, 3 other errors -> caught (proofs on)
+H1 PairBranches: the branch is the argument itself, not its logarithm: 0 #guard failures, 4 other errors -> caught (proofs on)
+H3 PairBranches: the conjugate branch is a log of the first argument: 0 #guard failures, 3 other errors -> caught (proofs on)
+H4 antiHyp without the odd part (h + b)·Y: 0 #guard failures, 1 other errors -> caught (proofs on)
+H5 antiHyp without the even part's certificate (the pre-amendment gap C2): 0 #guard failures, 2 other errors -> caught (proofs on)
+H6 antiHypB: the pair as lp + lm: 0 #guard failures, 1 other errors -> caught (proofs on)
+H7 antiHypB with every log coefficient 1: 0 #guard failures, 1 other errors -> caught (proofs on)
+H8 antiHypB without w·Y: 0 #guard failures, 2 other errors -> caught (proofs on)
+H9 antiHypK with every log coefficient 1: 0 #guard failures, 1 other errors -> caught (proofs on)
+H10 nzB keeps the zero terms (D-NZ dropped): 0 #guard failures, 4 other errors -> caught (proofs on)
+H11 nzK keeps the zero terms: 0 #guard failures, 3 other errors -> caught (proofs on)
+H12 HypGermReads: the for-all half for embeddings not commuting with the derivation: 0 #guard failures, 4 other errors -> caught (proofs on)
+H13 HypBGermReads: no existence half: 0 #guard failures, 8 other errors -> caught (proofs on)
+H14 hyp_germ3 for any Hyp answer (no hf): 0 #guard failures, 4 other errors -> caught (proofs on)
+H15 nzB keeps the c = 0 terms (review L-1 undone): 0 #guard failures, 3 other errors -> caught (proofs on)
+proofs-on summary: 20 caught, 0 listed survivors, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive []
+exit 0
+```
+
+**Timing** (`~/scratch/a7/timing.sh`), verbatim:
+
+```
+Test/Adr46.lean 3.03 s 4099636 KB
+Test/Adr46Path.lean 2.78 s 4055504 KB
+Test/Adr46Statements.lean 4.01 s 4081352 KB
+Test/Kernel/Adr46Hyp.lean 16.22 s 7017004 KB
+Test/Kernel/Adr46HypB.lean 17.09 s 7123108 KB
+Test/Kernel/Adr46HypK.lean 25.20 s 8535468 KB
+exit 0
+```
+
+**Size:** 2,708 lines new: library 765, tests 212 + 187, kernel tests 257 + 254 + 258, statement check 534 + script 241 (775). Inside the review's 2,300–3,200 (L-5). The library port came to 1.0× the draft (the draft was already library-shaped); the kernel files came to 769 against 650–750, because each repeats the corpus helper header.
+
+**Stop triggers:**
+- A7-S1 did not fire: no signed-off definition of another ADR changed, and the review's L-1 needs no checker change.
+- A7-S2 did not fire.
+- A7-S3: G0 only, as recorded (stand-in accepted, A7-Q3).
+- A7-S4 did not fire.
 
 ## Commands run (2026-11-20)
 
