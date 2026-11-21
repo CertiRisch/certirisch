@@ -617,6 +617,8 @@ Started from `main` at `23345cf3` (this ADR signed off as v2 and landed docs-onl
 
 **Stopped here for the lead's trust-base sign-off before the gate** (the brief): the new `scripts/test_adr49_statements.py` and `Test/Adr49Statements.lean`, the `fullsuite.sh` and `ci.yml` lines, and the `run_tests.py` table rows.
 
+**Trust base signed off by the lead (2026-11-21, verbatim):** "Signed off: scripts/test_adr49_statements.py and Test/Adr49Statements.lean; the fullsuite.sh and ci.yml statement-step lines; run_tests.py's TIMED 300 s / RSS_MB 12,000 rows for the two kernel files. Run gate_merge.sh adr49-a6a-build." 
+
 The library mutation run (`notes/research/analytic-model/adr49/mut-lib.out`):
 
 ```
