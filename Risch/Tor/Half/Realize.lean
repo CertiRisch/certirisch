@@ -179,8 +179,8 @@ theorem halve_realization {inp : HypInput} (hh : checkHalve inp = true)
 /-- **U15.** A checked halved certificate excludes an elementary integral of the quartic's source
 (any constants), in every realization: U14, U13 (`changeGen_tower` with the one-step tower `[x]`
 over `Bh R`: `Risch.ChangeGen.changeGen_adjoin_algebraic`), then milestone 1's
-`checkTor_not_elementary` on the cubic's realization. v2: proved here from U14 (still `sorry`), as
-a check that U14's conclusion is what U15 needs. -/
+`checkTor_not_elementary` on the cubic's realization. (The draft, v2, proved it from U14 before U14
+was proved, as a check that U14's conclusion is what U15 needs; this is that proof.) -/
 theorem checkHalf_not_elementary {inp : HypInput} {c : TorHCert} (h : checkHalf inp c = true)
     (R : HypRealization inp C L) : ¬ HasElementaryIntegralAnyConstants L R.srcVal := by
   intro he
