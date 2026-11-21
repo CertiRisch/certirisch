@@ -265,7 +265,7 @@ theorem path_trig_hyp (p : TrigProblem) (hp : toTrig eK = some p) (pE : XYProble
     (hlit : nq.q.toHyp s = qLit.toHyp s) :
     ∃ f, r.fullCert = some f ∧ f.odd ≠ 0 ∧
       ∀ (z₀ : ℂ) (L : ExprK QI → ℂ → ℂ) (D : ExpDomain z₀), A5b.KHypsK eK z₀ L D →
-        A5b.TrigHypReads eK (nq.q.toHyp s) f z₀ L D := by
+        A5b.TrigHypReads eK p.q (nq.q.toHyp s) f z₀ L D := by
   obtain ⟨-, ⟨c, hpc, hrc⟩, -⟩ := routeExpr3_hyp pr pr2 p.et pE hpE nq hq s r hr3
   have hk := kernel_isEntryLit
   have hpl : pr.hyp qLit = some (s, c) := hpc
@@ -536,7 +536,7 @@ theorem path_trig_hypB (p : TrigProblem) (hp : toTrig eK = some p) (pE : XYProbl
     (hlit : nq.q.toHyp s = qLit.toHyp s) :
     ∃ f, r.fullCert = some f ∧ nzB f.logs ≠ [] ∧
       ∀ (z₀ : ℂ) (L : ExprK QI → ℂ → ℂ) (D : ExpDomain z₀), A5b.KHypsK eK z₀ L D →
-        A5b.TrigHypBReads eK (nq.q.toHyp s) f z₀ L D := by
+        A5b.TrigHypBReads eK p.q (nq.q.toHyp s) f z₀ L D := by
   obtain ⟨-, ⟨ca, cl, hpc, hrc⟩, -⟩ := routeExpr3_hypB pr pr2 p.et pE hpE nq hq s r hr3
   have hk := kernel_isEntryLit
   have hpl : pr2.hypB qLit = some (s, ca, cl) := hpc
@@ -812,7 +812,7 @@ theorem path_trig_hypK (p : TrigProblem) (hp : toTrig eK = some p) (pE : XYProbl
     (hlit : nq.q.toHyp s = qLit.toHyp s) :
     ∃ f, r.fullCert = some f ∧ nzK f.logs ≠ [] ∧
       ∀ (z₀ : ℂ) (L : ExprK QI → ℂ → ℂ) (D : ExpDomain z₀), A5b.KHypsK eK z₀ L D →
-        A5b.TrigHypKReads eK (nq.q.toHyp s) f z₀ L D := by
+        A5b.TrigHypKReads eK p.q (nq.q.toHyp s) f z₀ L D := by
   obtain ⟨-, hpc, hrc, -⟩ := routeExpr3_hypK pr pr2 p.et pE hpE nq hq s o r hr3
   have hk := kernel_isEntryLit
   have hpl : pr2.hypK qLit = some (s, o) := hpc
@@ -1018,7 +1018,7 @@ theorem path_trig_g0 (p : TrigProblem) (hp : toTrig eK = some p) (pE : XYProblem
     (hr3 : routeExpr3 pr pr2 p.et =
       .base (.base (.g0 pE hpE hk' s (.answer c hc hs (.integral ic hic)))))
     (z₀ : ℂ) (L : ExprK QI → ℂ → ℂ) (D : ExpDomain z₀) (hK : A5b.KHypsK eK z₀ L D) :
-    A5b.TrigG0Reads eK (pE.toG0 s) ic z₀ L D :=
+    A5b.TrigG0Reads eK p.q (pE.toG0 s) ic z₀ L D :=
   A5b.trig_g0_germ pr pr2 eK p hp pE hpE hk' s c hc hs ic hic hr3 z₀ L D hK
 
 end PathA7G0
