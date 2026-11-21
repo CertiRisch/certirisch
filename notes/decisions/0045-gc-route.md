@@ -1,6 +1,9 @@
 # ADR 0045: routing to the general-curve runs (R1)
 
-**Status: draft v1, for the lead's review brief. Nothing here is signed off.**
+**Status: signed off by the lead as draft v2 (2026-11-21)**, after the independent review
+(`notes/reviews/2026-11-21-adr45.md`): GC-D1–GC-D5 and GC-S1–GC-S7 as in Appendix A, with the
+review's M-1, L-1, L-2 and nits applied and the lead's answers to Q1–Q4 (§Changes in v2). The build
+runs under T1–T8.
 - Reserved in `RESERVED.md` (`b6f99a60`, rule 14b). Branch `adr45-gc-route` (`~/scratch/wt-adr45`).
   Documentation only on the branch: this ADR and its mutation spec `notes/decisions/0045-mutants.json`.
 - Lean draft `~/scratch/adr45/Draft.lean` (Appendix A, verbatim): `import Risch`. The definitions
@@ -18,6 +21,43 @@
 > statements; reach measured through Lean on the corpus. Calibrated estimate; full checklist
 > (--strict-listings); stop for my review brief. Then the GI5b producer's measurement on its 139
 > candidates, then G5 over a number field, in that order.
+
+## The lead's answers to Q1–Q4 (2026-11-20), verbatim
+
+> Answers: (1) several radicands later, a follow-up after R1; (2) G5 out of the Lean route,
+> agreed; (3) the automatic curve-data producer is part of R1's build (it is R1's real reach), with
+> reach re-measured through Lean once it exists; (4) the stored integrand stays checked producer
+> data (HypStored precedent). The review is starting.
+
+## The lead's sign-off (2026-11-21), verbatim
+
+> ADR 0045 review: copy ~/scratch/review-adr45/REPORT.md verbatim into notes/reviews/ with the
+> provenance check. M-1: restate GC-S6 in hyp_bridge's form (∃ K hK, ∃ R, R.gVal = e.eval S X ∧
+> (Elem L … → Elem K R.gVal)); if the iff is ever wanted, a separate lemma with its own sketch and
+> cost; shrink row E toward hyp_bridge's size. L-1: the reviewer's P8 guards (routed gi5a
+> notElementary) in Appendix B and the path table; X2, X3 in the spec. L-2: reword "unanswered on
+> main" (no route has a producer for them; routeExpr5 with empty producers gives the report,
+> guarded); T7's wording. Nits: X1 as equivalent (or drop 2 ≤ n); the eSubL guard. Re-run the
+> checklist (--strict-listings); then record ADR 0045 as signed off by the lead, merge it
+> (docs-only, under the lock), and build, including the automatic curve-data producer and reach
+> re-measured through Lean, stopping for trust-base sign-off before the gate.
+
+## Changes in v2 (the review's findings, `notes/reviews/2026-11-21-adr45.md`; the lead's answers)
+
+| item | change |
+|---|---|
+| M-1 | GC-S6 restated in `hyp_bridge`'s form: `∃ K hK, ∃ R, R.gVal = e.eval S X ∧ (Elem L … → Elem K R.gVal)`. The iff is dropped; if it is ever wanted, it is a separate lemma with its own sketch and cost (it needs an upward transfer `K → L = K(log a)` and the invariance of elementarity under the automorphisms between realizations; review M-1). Row E shrunk toward `hyp_bridge`'s size. |
+| L-1 | The review's P8 guards (a routed GI5a `notElementary`, ADR 0032's inconsistency vector, on the Picard curve) appended to Appendix B verbatim; the path table gains the row. X2, X3 in the spec (§8). |
+| L-2 | §9 and the Summary reworded: no route on `main` has a producer for the four entries (the records: `hyp_results.json`, `sup_results.json`), and `routeExpr5` with empty producers gives the report (guarded). T7 reworded. |
+| nit: X1 | `2 ≤ n` kept as a definitional choice; X1 listed as equivalent (`toXY`'s route `g0` always has `n ≥ 2`; no statement needs it). |
+| nit: `eSubL` | The review's `√(1 + log x)` guard (route `sub log`) added with L-1's. |
+| nit: rule 9c | The table notes that the answer carries `inpOf p st` (producer-proposed, checked): two producers may give answers with different but equivalent `GInput`s, whose meanings agree. |
+| Q1 | Several radicands: a follow-up after R1 (§Scope, Out). |
+| Q2 | G5 out of the Lean route (decision 5 stands). |
+| Q3 | The automatic curve-data producer is part of R1's build (stage P below), and reach is re-measured through Lean once it exists. |
+| Q4 | The stored integrand stays checked producer data (decision 3 stands). |
+
+No other definition or statement changed.
 
 ## Summary
 
@@ -54,18 +94,21 @@
   through the consumer theorem C-S1, which is not built. By the reach measurement it would answer no
   corpus entry, since the superelliptic residues are irrational. A G5 `torsion` certificate is a
   GI5a log term (`checkPrin` contains `checkInv`), so it is a producer aid and needs no Lean.
-- **Reach, measured through Lean.** `routeExpr6` answers **4 Rubi entries** that `main` does not
-  answer: 1.1.3.2:3077 and 3078, 1.3.2:1598 and 1599. All four are `integral`, as Rubi says. This
-  uses certificates from a producer written for these two curves (`~/scratch/adr45/prod/`).
+- **Reach, measured through Lean.** `routeExpr6` answers **4 Rubi entries** for which no route on
+  `main` has a producer: 1.1.3.2:3077 and 3078, 1.3.2:1598 and 1599. The records are Hyp's and
+  Sup's front-end refusals (`hyp_results.json`, `sup_results.json`), and `routeExpr5` with empty
+  producers gives the report (guarded). All four are `integral`, as Rubi says. This uses
+  certificates from a producer written for these two curves (`~/scratch/adr45/prod/`); stage P
+  generalizes it and re-measures reach through Lean.
   - Measured upper bounds of what follows, not measured through Lean: up to 116 one-radicand
-    `integral` candidates once GI5b's root-term producer exists (the next task); up to 7 more with a
+    `integral` candidates once GI5b's root-term producer exists (being built by another session; R1 consumes it when ready); up to 7 more with a
     several-radicand translation (Q1).
 - **Evidence:**
-  - the draft compiles, and draft plus tests run **162 `#guard`s**, all passing (2:43 solo with 154 guards; 5:49 with 162 while the mutation harness ran alongside; 4.4–4.5 GB);
+  - the draft compiles, and draft plus tests run **166 `#guard`s**, all passing (2:43 solo with 154 guards; 5:49 with 162 while the mutation harness ran alongside; 4.4–4.5 GB);
   - mutation (`--strict-listings`): §8;
   - failure sites: §7.
-- **Estimate:** **≈ 2,330–4,035 calibrated Lean lines** (raw 2,210–3,620), tests included, plus
-  400–800 Python for an automatic curve-data producer for `wⁿ = T` (Q3).
+- **Estimate:** **≈ 2,130–3,635 calibrated Lean lines** (raw 2,110–3,420), tests included, plus stage
+  P (Python, ≈ 800–1,500): the automatic curve-data and ADR 0032 certificate producer for `wⁿ = T`.
 
 ## Context and sources
 
@@ -126,7 +169,8 @@
      (sympy) and by the run.
    - **Needed for reach beyond hand cases:** an automatic curve-data producer for `wⁿ = T` (places
      from `T`'s factorization), GI5a's `prod35.py` and `pcert.py` moved to `main`, and GI5b's
-     root-term producer (the next task).
+     root-term producer (being built by another session; R1's build consumes it when ready and does
+     not build its own; the lead, 2026-11-21).
 
 ## Definitions for sign-off (Appendix A)
 
@@ -136,6 +180,9 @@
 | GC-D2 | `curveT`, `curveOf` | the curve computed from `toXY`'s radicand | problem data (rule 9c) |
 | GC-D3 | `fracGC`, `GCStored`, `inpOf`, `checkDegGC`, `checkSrcGC` | the source as a fraction; the stored part and its two checks | checker |
 | GC-D4 | `ProducerGC`, `Routed6`, `gcTrigger`, `gcAnswer`, `routeExpr6` | the run (a provenance body) | run |
+
+`checkSrcGC`'s `2 ≤ n` is a definitional choice: `toXY`'s route `g0` always has `n ≥ 2` (integer
+exponents give `toXY = none`), and no statement needs it (review nit; X1 equivalent).
 | GC-D5 | `gcReads`, `Routed6.Holds`, `Routed6.verdict` | the meaning and the verdict | meaning |
 
 ## Statements for sign-off (Appendix A)
@@ -147,7 +194,7 @@
 | GC-S3 | `routeExpr6_verdict_of` | no verdict lost or flipped | **proved** |
 | GC-S4 | `routeExpr6_gc` | provenance: the trigger, `toXY e`, the producer's stored part and certificate, both checks, `rischGC5b`, an answer | `sorry` |
 | GC-S5 | `irreducible_of_checkDegGC` | `wⁿ − T` irreducible over `C(x)` | `sorry` |
-| GC-S6 | `gc_bridge` | under the router's hypotheses: a `D`-stable `K ⊆ L` with a `GReal` whose integrand is `e`'s value, and elementarity over `L` iff over `K` | `sorry` |
+| GC-S6 | `gc_bridge` | under the router's hypotheses: a `D`-stable `K ⊆ L` with a `GReal` `R` whose integrand is `e`'s value, and an elementary integral over `L` is one of `R.gVal` over `K` (v2: `hyp_bridge`'s form) | `sorry` |
 | GC-S7 | `routeExpr6_sound` | every answer holds, every producer (the hypotheses of `routeExpr5_sound`) | `sorry` |
 
 **Proof sketches** (*our reading*):
@@ -162,7 +209,8 @@
   - The integrand: `fracGC`'s value is `N(w)/M(w)` with `M(w) ≠ 0`, because `{1, …, wⁿ⁻¹}` is a
     `C(X)`-basis (`deg`) and every inverted value is nonzero modulo `wⁿ − T`. `checkSrcGC` then
     gives `R.gVal = e`'s value.
-  - `L` is an elementary tower over `K`: the routed steps' values, `log a` among them, as K4.
+  - `L` is an elementary tower over `K`: the routed steps' values, `log a` among them, as K4; then
+    `anyConstants_of_tower` gives `Elem L v → Elem K R.gVal` (downward only, as `hyp_bridge`).
 - **GC-S7.** By cases: `base` is `routeExpr5_sound`. `gc` uses GC-S4, GC-S6 and GI5b-S3
   (`rischGC5b_sound`) for `integral`; for `notElementary`, GI5b-S3's meaning in `K` and
   `anyConstants_of_tower`.
@@ -188,6 +236,11 @@
 | `GCStored.pi`, `.U`, `.s`, `.t`, `.u`, `.v` | witnesses (`checkDegGC`) |
 | `GCert5b` | witnesses, checked by ADR 0032's, GI5a's and GI5b's checks |
 | `pr`, `pr2`, `prF` | the existing router's producers, unchanged |
+
+The answer carries `inpOf p st`, which the producer proposes and the checks verify. Two producers
+may give answers with different but equivalent `GInput`s; their meanings agree, both being about
+`e.eval S X`, and no cited data depend on them (`gcAnswer` keeps only `integral` and
+`notElementary`; review nit).
 
 ### 2. Degenerate settings
 
@@ -224,6 +277,7 @@ GC-S1–GC-S7 are stated in Appendix A.
 | `integral` (GI5a's log term) | F1 |
 | `integral` (GI5b's root term) | `RTyd` |
 | `notElementary` (GI5b) | Q4 |
+| `notElementary` (GI5a's pass-through: ADR 0032's inconsistency) | **P8** on the Picard curve (v2, review L-1) |
 | trigger, `toXY e = none` | **`e1434`** (two radicands, 1.1.1.3:1434's shape) |
 
 **End-to-end:** 1.1.3.2:3077 flows through every stage, measured on the corpus: `routeExpr5`'s
@@ -254,19 +308,20 @@ None: the corpus certificates are witnesses checked by the runs.
 
 ### 8. Mutation table (the shared harness, `--strict-listings`)
 
-Spec `~/scratch/adr45/mutants.json` (= `notes/decisions/0045-mutants.json`): 20 executable mutants
-on GC-D1–GC-D5, each a fresh copy of the draft, with the proved helpers (`verdict_of_gcTrigger`,
-GC-S1–GC-S3) `sorry`'d. Command (in `~/scratch/wt-adr45`, `nice -n 19`, no lock):
+Spec `~/scratch/adr45/mutants.json` (= `notes/decisions/0045-mutants.json`): 23 executable mutants
+on GC-D1–GC-D5 (v1's 20 plus the review's X1–X3), each a fresh copy of the draft, with the proved
+helpers (`verdict_of_gcTrigger`, GC-S1–GC-S3) `sorry`'d. Command (in `~/scratch/wt-adr45`,
+`nice -n 19`, no lock):
 `python3 scripts/mutate_common.py ~/scratch/adr45/mutants.json --root ~/scratch/wt-adr45 --strict-listings`.
 
-**Run 1** (154 guards): exit 1, **5 unexplained survivors**, each fixed in the tests (§12):
+**Run 1** (v1, 154 guards): exit 1, **5 unexplained survivors**, each fixed in the tests (§12):
 - **M4** (`kind = g0` dropped; soundness-relevant): a radicand over `eˣ` would be read as a
   polynomial in `x` whenever the source is `y` alone. Guarded by `√(1 + eˣ)`.
 - **M6** (no zero check before an inverse): guarded by `y³ − a` on 3077's curve, with its honest
   twin.
 - **M11** (squarefreeness dropped): guarded by `π = (x² − 1)²` on 1598.
 - **M14** (`π·U = T` dropped): guarded by `π = x + 5`.
-- **M20**: ill-typed, so no run can take it; listed as equivalent in run 2.
+- **M20**: ill-typed, so no run can take it; listed as equivalent.
 
 ```
 BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (202.0 s)
@@ -294,7 +349,7 @@ summary: 15 caught, 0 equivalent, 0 required by a statement, 5 unexplained survi
 exit 1
 ```
 
-**Run 2** (162 guards), the printed table and exit code, verbatim:
+**Run 2** (v1, 162 guards): 19 caught, 1 equivalent, exit 0.
 
 ```
 BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (349.0 s)
@@ -322,21 +377,60 @@ summary: 19 caught, 1 equivalent, 0 required by a statement, 0 unexplained survi
 exit 0
 ```
 
-**Listed as equivalent:** M20, ill-typed: `Routed6.gc`'s result has type
-`GResult5b (inpOf p st)`, so the answer's type pins the run's input. Nothing is listed as required
-by a statement. No stale or orphan listing.
+**Run 3** (v2, 166 guards, X1–X3 added), the printed table and exit code, verbatim:
+
+```
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (300.9 s)
+M1 checkSrcGC drops the comparison: 5 #guard failures, 0 other errors -> caught
+M2 checkSrcGC drops the length check: 1 #guard failures, 0 other errors -> caught
+M3 checkSrcGC drops den != 0: 1 #guard failures, 0 other errors -> caught
+M4 checkSrcGC drops kind = g0: 2 #guard failures, 0 other errors -> caught
+M5 fracGC reads y as w (forgets Q): 10 #guard failures, 0 other errors -> caught
+M6 fracGC inverts without the zero check: 1 #guard failures, 0 other errors -> caught
+M7 fracGC add drops a cross term: 3 #guard failures, 0 other errors -> caught
+M8 wStep adds T one place too high: 10 #guard failures, 0 other errors -> caught
+M9 curveT uses den^n: 11 #guard failures, 0 other errors -> caught
+M10 curveOf with +T: 16 #guard failures, 0 other errors -> caught
+M11 checkDegGC drops the squarefree Bezout pair: 1 #guard failures, 0 other errors -> caught
+M12 checkDegGC drops the coprime Bezout pair: 1 #guard failures, 0 other errors -> caught
+M13 checkDegGC drops deg pi >= 1: 1 #guard failures, 0 other errors -> caught
+M14 checkDegGC drops pi*U = T: 1 #guard failures, 0 other errors -> caught
+M15 the run skips checkSrcGC: 1 #guard failures, 0 other errors -> caught
+M16 the run skips checkDegGC: 1 #guard failures, 0 other errors -> caught
+M17 gcAnswer keeps refusals: 2 #guard failures, 0 other errors -> caught
+M18 gcTrigger on every base answer: 2 #guard failures, 0 other errors -> caught
+M19 verdict of a routed notElementary is true: 2 #guard failures, 0 other errors -> caught
+M20 the run uses the base certificate's input (ignores the stored integrand): 0 #guard failures, 22 other errors -> survives (equivalent: ill-typed, so no run can take it: Routed6.gc's result has type GResult5b (inpOf p st), so the run's input is pinned to inpOf p st by the answer's type (run 1: 0 guard failures, 19 type errors))
+X1 checkSrcGC drops 2 <= n: 0 #guard failures, 0 other errors -> survives (equivalent: toXY's route g0 always has n ≥ 2: integer exponents give toXY = none (the review's ProbeN1.lean), and no statement needs the conjunct (for n = 1 the runs are still sound); kept as a definitional choice)
+X2 verdict of a routed GI5a notElementary is none: 1 #guard failures, 0 other errors -> caught
+X3 gcAnswer drops GI5a's notElementary: 2 #guard failures, 0 other errors -> caught
+summary: 21 caught, 2 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive []
+exit 0
+```
+
+**Listed as equivalent:**
+- **M20:** ill-typed. `Routed6.gc`'s result has type `GResult5b (inpOf p st)`, so the answer's type
+  pins the run's input.
+- **X1:** `toXY`'s route `g0` always has `n ≥ 2` (integer exponents give `toXY = none`), and no
+  statement needs the conjunct; it is a definitional choice (review nit).
+
+Nothing is listed as required by a statement. No stale or orphan listing.
 
 ### 9. Corpus reach (through Lean)
 
 | set | entries | `routeExpr6` | measured how |
 |---|---|---|---|
-| one radicand, residue-free, on ℚ-curves, unanswered on `main` | 4 (1.1.3.2:3077, 3078; 1.3.2:1598, 1599) | **4 `integral`**, each Rubi's kind | guards in Appendix B, with `prod45.py`'s certificates |
+| one radicand, residue-free, on ℚ-curves, no producer on `main` (Hyp's and Sup's front ends refuse them: `hyp_results.json`, `sup_results.json`) | 4 (1.1.3.2:3077, 3078; 1.3.2:1598, 1599) | **4 `integral`**, each Rubi's kind | guards in Appendix B, with `prod45.py`'s certificates; `routeExpr5` with empty producers gives the report (guarded) |
 | one radicand, irrational residues, Rubi-elementary | ≤ 116 | refused until root terms are produced (GI5b without root terms: F6's behaviour) | the triage only; the next task measures them |
 | several radicands, residue-free | ≤ 7 | out (`toXY` refuses) | the triage only (Q1) |
 | Rubi-special with residues | ≤ 166 | refused (no consumer) | the triage only |
 
 No entry answered on `main` is touched: each has a verdict from the routes below or is outside the
-router, so GC-S2 keeps it.
+router, so GC-S2 keeps it. Even if a lower route later gained a producer for one of the four entries,
+GC-S2 keeps its verdict, so no flip is possible (review L-2).
+
+**Stage P re-measures this table through Lean** (the lead's answer 3): every one-radicand entry on a
+ℚ-curve, its certificate from P's producer, through `routeExpr6`.
 
 ### 10. Non-vacuity
 
@@ -358,6 +452,7 @@ Every forgery is beside an honest twin that passes:
 - a certificate for another integrand (`CE3078b` on 3077), refused by the run;
 - **adversarial (rule 9b):** `stYd` with GI5b's honest certificate `CEyd` on `eF1`. Every other
   field is honest; only the source check stands between it and an answer about another integrand.
+- **`√(1 + log x)`** (route `sub log`, v2, review nit): as `√(1 + eˣ)`, refused only by `kind = g0`.
 - **adversarial (rule 9b), from the first mutation run's survivors:**
   - `π = (x² − 1)²` on 1598: `π·U = T` and the coprime Bézout pair hold (guarded); only
     squarefreeness refuses it (M11);
@@ -382,13 +477,18 @@ At the build: `Test/Adr45Statements.lean`, `scripts/test_adr45_statements.py`, `
 | B | GC-S4 provenance | port 0.45 | 60–120 | 30–55 |
 | C | GC-S5 Eisenstein | new 0.85 | 150–300 | 130–255 |
 | D | the evaluation lemmas: `wRed` keeps values; `fracGC`'s value; nonzero modulo `wⁿ − T` ⇒ nonzero | **bridge 2×** | 300–550 | 600–1,100 |
-| E | GC-S6: `K`, the `GReal` fields, the integrand, the elementary tower | **bridge 2×** | 300–600 | 600–1,200 |
+| E | GC-S6 in `hyp_bridge`'s form (v2): `K`, the `GReal` fields, the integrand, the downward transfer (`Risch/Route/BridgeHyp.lean` is 304 lines, generalized to `n` and `deg`) | **bridge 2×** | 200–400 | 400–800 |
 | F | GC-S7 assembly | port 0.45 | 200–350 | 90–160 |
 | G | tests (Appendix B's new ≈ 270 lines and the corpus data) | new 0.85 | 600–900 | 510–765 |
 | H | statement check, script, lemma map | port 0.45 | 350–450 | 160–200 |
-| | **total** | | **2,210–3,620** | **≈ 2,330–4,035** |
+| | **total** | | **2,110–3,420** | **≈ 2,130–3,635** |
 
-Python, not counted: the automatic curve-data producer for `wⁿ = T`, 400–800.
+**Stage P (Python, not in the Lean total; the lead's answer 3):** an automatic producer for
+`wⁿ = T`. It computes the places from `T`'s factorization (ramification `n/gcd(n, k)` over a factor
+of multiplicity `k`, the unramified fibres from `wⁿ − T(α)` over the residue field, and `∞`), G1's
+basis (`maxcert.py`), the support, Eisenstein's witness, and ADR 0032's certificate (Hermite
+reduction on G1's basis, the `L(D∞)` data), emitted as Lean data with self-tests and negative
+controls. ≈ 800–1,500 lines. Then reach is re-measured through Lean (§9).
 
 ## Stop triggers (the build)
 
@@ -398,42 +498,36 @@ Python, not counted: the automatic curve-data producer for `wⁿ = T`, 400–800
 - **T3:** GC-S5 needs more than Eisenstein and Gauss (Newton polygons), or a measured candidate has
   no simple root of `T`.
 - **T4:** GC-S6's `deg` or constants need more than GC-S5 and the router's hypotheses.
-- **T5:** the total exceeds 1.5 × 4,035 ≈ 6,050.
+- **T5:** the total exceeds 1.5 × 3,635 ≈ 5,450.
 - **T6:** a test file exceeds the 6,144 MB cap, or its solo time exceeds 225 s. Under the lead's
   sizing rule (2026-11-20, `run_tests.py`'s BUDGET comments), a parallel-phase budget is about 4× the
   solo time. Appendix B's file is ≈ 2:43 solo as draft plus tests (mostly ADR 0043's data, which
   `Test/Adr43Checks.lean` runs in ≈ 156 s, with 630 s on branch `gate-shorten`), so the build's
   `Test/Adr45Checks.lean` needs a BUDGET entry of about 4× its measured solo time. That is a
   trust-base change, proposed with the build.
-- **T7:** any verdict of `routeExpr5` changes on the corpus (the `routecheck` families).
+- **T7:** a verdict of `routeExpr5` changes. GC-S2 forbids it by proof. On the corpus, the
+  `routecheck` families (which do not contain R1's entries) run unchanged in CI, and stage P's
+  measurement checks every measured entry's `routeExpr5` answer is the report.
+- **T8 (stage P):** the producer cannot certify a measured curve's places with ADR 0029's checks
+  (e.g. a place type the checkers do not cover), or exceeds 1,500 Python lines.
 
 ## Open questions
 
-1. **Several radicands.** R1b would add a cyclic translation (radical nodes of one index whose
-   product is a single generator, as 1.1.1.3:1431–1435's `((1 − x)(2 − x))^{1/3}` and 3973's): up
-   to 7 entries, all Rubi-special, so `notElementary` through ADR 0032. Its meaning lemma is new
-   (K1's analogue). In R1, or after the root-term producer?
-2. **G5 in the route.** Decision 5 keeps G5 out of Lean until the consumer exists. Agreed?
-3. **The automatic curve-data producer** for `wⁿ = T` (places from `T`'s factorization), so that
-   the 116 one-radicand candidates can be measured through Lean once root terms exist. Part of
-   R1's build, or of the next task?
-4. **The stored integrand.** Checked problem data (decision 3, ADR 0014's precedent), or computed
-   in Lean (inverses by norms)?
+None open: Q1–Q4 are answered by the lead (§Changes in v2).
 
-## Commands run (2026-11-20)
+## Commands run (v2, 2026-11-21)
 
-All in `~/scratch/wt-adr45` (branch `adr45-gc-route`, `origin/main` `b6f99a60` and later),
-`nice -n 19`, no lock:
+All in `~/scratch/wt-adr45` (branch `adr45-gc-route`), `nice -n 19`, no lock:
 
 | command | result |
 |---|---|
+| `~/scratch/adr45/prov/prov45.py` on the reviewer's transcript, then the two in-place heredocs applied; `md5sum` | see the review note: the replay and REPORT.md are both `028a729ac903e94719cffcf0fe56ea8a` |
+| `awk` extraction of the note's copy, `diff` with `~/scratch/review-adr45/REPORT.md` | empty (identical) |
 | `lake env lean ~/scratch/adr45/Draft.lean` | exit 0; 4 `sorry` warnings (GC-S4–GC-S7); GC-S1–GC-S3 proved |
-| `cat Draft.lean Tests.lean > All.lean; /usr/bin/time -v lake env lean ~/scratch/adr45/All.lean` | no error: **162 `#guard`s pass**; 5:49 wall with the mutation harness running alongside (2:43 solo with 154 guards), max RSS 4,638,616 kB |
-| `lake env lean ~/scratch/adr45/probe.lean` | `routeExpr5` answers the `rootOverLog` report on 3077, 1598 and a superelliptic candidate |
-| `~/scratch/adr45/prod/`: `prod45.py` (curve data), `Pass1.lean`, `prod45.py --linv`, `verify.py` (sympy: the antiderivatives, derivative matrices and sources) and `Check.lean` | all pass (25 guards, 9 s); `Flip.lean` fails on exactly its two flipped guards |
+| `cat Draft.lean Tests.lean > All.lean; /usr/bin/time -v lake env lean ~/scratch/adr45/All.lean` | no error: **166 `#guard`s pass**; 5:17 wall on a loaded host (v1's solo run: 2:43), max RSS 4,644,424 kB |
+| `~/scratch/adr45/prod/`: `prod45.py`, `Pass1.lean`, `prod45.py --linv`, `verify.py`, `Check.lean` (v1) | all pass (25 guards); `Flip.lean` fails on exactly its two flipped guards |
 | `python3 scripts/check_failure_sites.py notes/decisions/0045-gc-route.md --section "7. Failure-site table" --draft ~/scratch/adr45/Draft.lean` | passed, 10 rows, exit 0 (output below) |
-| `python3 scripts/mutate_common.py ~/scratch/adr45/mutants.json --root ~/scratch/wt-adr45 --strict-listings` | run 1: exit 1 (5 survivors, fixed); run 2: **19 caught, 1 equivalent, exit 0** (§8) |
-| the reach triage `~/scratch/scope-gc-answers/reach/gc_reach.py` (`--selftest`: 30 checks) | the candidate counts of §9 |
+| `python3 scripts/mutate_common.py ~/scratch/adr45/mutants.json --root ~/scratch/wt-adr45 --strict-listings` | run 3 (v2): **21 caught, 2 equivalent (M20, X1), 0 unexplained survivors, exit 0** (§8) |
 
 `check_failure_sites.py` output:
 
@@ -459,7 +553,7 @@ import Risch
 /-!
 # ADR 0045 draft: routing to the general-curve runs (R1)
 
-Draft v1 (2026-11-20), for the lead's review brief; nothing here is signed off.
+Draft v2 (2026-11-21), signed off by the lead.
 
 `routeExpr6` extends ADR 0031's `routeExpr5`. Only where `routeExpr5` gives ADR 0008's checked
 report of kind `rootOverLog` back (the allowlist of ADR 0031 amendment R's RF2b, unchanged), it
@@ -732,9 +826,10 @@ theorem irreducible_of_checkDegGC (p : XYProblem) (st : GCStored) (h : checkDegG
         (algebraMap ℚ C)))) := by
   sorry
 
-/-- **GC-S6 (the bridge).** Under the router's hypotheses, with both checks: a `D`-stable `K ⊆ L`
-carries a realization of the input whose integrand is `e`'s value, and `L` is an elementary tower
-over it (so elementarity transfers both ways, ADR 0014's `anyConstants_of_tower`). -/
+/-- **GC-S6 (the bridge; v2, review M-1: `hyp_bridge`'s form).** Under the router's hypotheses,
+with both checks: a `D`-stable `K ⊆ L` carries a realization of the input whose integrand is `e`'s
+value, and an elementary integral over `L` is one over `K` (`L` is an elementary tower over `K`;
+ADR 0014's `anyConstants_of_tower`). -/
 theorem gc_bridge {L : Type u} [Field L] [Differential L] (C : Type u) [Field C] [IsAlgClosed C]
     [CharZero C] [Algebra C L] [CharZero L] (hconst : ∀ c : C, (algebraMap C L c)′ = 0)
     (hC : ∀ y : L, y′ = 0 → y ∈ (algebraMap C L).range) (S : ExpLog L) (X : L) (hX : X′ = 1)
@@ -743,9 +838,9 @@ theorem gc_bridge {L : Type u} [Field L] [Differential L] (C : Type u) [Field C]
     (hs : checkSrcGC p st = true) (hd : checkDegGC p st = true) :
     ∃ (K : IntermediateField C L) (hK : ∀ z ∈ K, z′ ∈ K),
       letI : Differential K := restrictDifferential K hK
-      (∃ R : GReal (inpOf p st) C K, ((R.gVal : K) : L) = e.eval S X) ∧
-      (HasElementaryIntegralAnyConstants L (e.eval S X) ↔
-        ∀ R : GReal (inpOf p st) C K, HasElementaryIntegralAnyConstants K R.gVal) := by
+      ∃ R : GReal (inpOf p st) C K, ((R.gVal : K) : L) = e.eval S X ∧
+        (HasElementaryIntegralAnyConstants L (e.eval S X) →
+          HasElementaryIntegralAnyConstants K R.gVal) := by
   sorry
 
 /-- **GC-S7. Soundness:** every answer of the extended run holds, for all producers (the router's
@@ -1994,6 +2089,27 @@ def stQ4 : GCStored := { stF with num := [ofList [2, 0, -2], pC (-1), 0, 0], den
 def eRat : Expr := .inv (.add (.zpow .x 2) (.rat 1))
 #guard kind6 (routeExpr6 pr0 pr20 prF0 prGC eRat) = "base verdict true"
 #guard kind6 (routeExpr6 pr0 pr20 prF0 (fun _ => some (stF1, only5 CEf1)) eRat) = "base verdict true"
+
+end Risch.GCRoute.Tests
+
+/-! # The review's guards (ADR 0045 review L-1 and a nit, `~/scratch/review-adr45/a/RevTail.lean`,
+verbatim from its namespace line) -/
+
+namespace Risch.GCRoute.Tests
+open Risch Risch.Run Risch.Build Risch.NLM Risch.Route Risch.G0 Risch.G0F Risch.G0F.Route
+open Risch.GC Risch.GCInt Risch.GCRoute CompPoly
+
+/-- **A routed `notElementary` through GI5a's pass-through (ADR 0032's inconsistency vector):**
+P8, `(1 + x⁴)^{−1/3} = y²/(1 + x⁴)` on the Picard curve `w³ = 1 + x⁴`. -/
+def eP8 : Expr := rpow (.add (.rat 1) (.zpow .x 4)) (-1/3)
+def stP8 : GCStored := ⟨[0, 0, 1], Ep, Ep, 1, 1, ofList [0, -1/4], 0, 1⟩
+#guard (toXY eP8).any fun p => (curveOf p).low == C_pic5.low && checkSrcGC p stP8 && checkDegGC p stP8
+#guard kind6 (routeExpr6 pr0 pr20 prF0 (fun _ => some (stP8, only5 CEp8)) eP8) = "gc gi5a notElementary/0"
+#guard (routeExpr6 pr0 pr20 prF0 (fun _ => some (stP8, only5 CEp8)) eP8).verdict = some false
+
+/-- Route `sub log`: `√(1 + log x)`; its source is `y` alone, so only `kind = g0` refuses. -/
+def eSubL : Expr := rpow (.add (.rat 1) (.log .x)) (1/2)
+#guard (toXY eSubL).any fun p => p.kind != .g0 && checkDegGC p stSub && !checkSrcGC p stSub
 
 end Risch.GCRoute.Tests
 ```

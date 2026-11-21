@@ -10,7 +10,8 @@
   "routeExpr6_verdict_of"
  ],
  "equivalent": {
-  "M20": "ill-typed, so no run can take it: Routed6.gc's result has type GResult5b (inpOf p st), so the run's input is pinned to inpOf p st by the answer's type (run 1: 0 guard failures, 19 type errors)"
+  "M20": "ill-typed, so no run can take it: Routed6.gc's result has type GResult5b (inpOf p st), so the run's input is pinned to inpOf p st by the answer's type (run 1: 0 guard failures, 19 type errors)",
+  "X1": "toXY's route g0 always has n ≥ 2: integer exponents give toXY = none (the review's ProbeN1.lean), and no statement needs the conjunct (for n = 1 the runs are still sound); kept as a definitional choice"
  },
  "required": {},
  "mutants": [
@@ -113,6 +114,21 @@
    "name": "M20 the run uses the base certificate's input (ignores the stored integrand)",
    "old": "          let r := rischGC5b (fun _ => c) (inpOf p st)",
    "new": "          let r := rischGC5b (fun _ => c) (inpOf p { st with num := [] })"
+  },
+  {
+   "name": "X1 checkSrcGC drops 2 <= n",
+   "old": "decide (p.kind = .g0) && decide (2 ≤ p.n) && st.den != 0",
+   "new": "decide (p.kind = .g0) && st.den != 0"
+  },
+  {
+   "name": "X2 verdict of a routed GI5a notElementary is none",
+   "old": "    | .notElementary .. | .gi5a (.notElementary ..) => some false",
+   "new": "    | .notElementary .. => some false"
+  },
+  {
+   "name": "X3 gcAnswer drops GI5a's notElementary",
+   "old": "  | .gi5a (.integral ..) | .gi5a (.notElementary ..) => true",
+   "new": "  | .gi5a (.integral ..) => true"
   }
  ]
 }
