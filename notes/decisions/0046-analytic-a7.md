@@ -3,7 +3,7 @@
 - **Status:** **signed off by the lead (2026-11-20) as draft v1** (`d7ec62c5`), "with the lows folded in at A7-b".
   - The review (`notes/reviews/2026-11-20-adr46.md`) found no blocking finding and six Lows (L-1 to L-6). The lead's brief directs each one's resolution at the build (the note's Resolutions).
   - The lead's answers to A7-Q1 to A7-Q3 (2026-11-20) are under Decisions.
-  - Next: the build, A7-b. It stops for trust-base sign-off before the gate.
+  - Built as A7-b (Build log below). It stops for trust-base sign-off before the gate.
 - **Number:** reserved in `RESERVED.md` on `main` (rule 14b). The reservation commit is `5754c060` on `adr-a7`, merged docs-only at `015b3dcc`.
 - **From:**
   - ADR 0042 (A5a, signed off as v2, built and merged `03954016`), whose roadmap row "A7" this is;
@@ -136,6 +136,7 @@ The lead has already settled D1–D5. Three points came up in drafting:
 - **Out:**
   - G0X, G0F, Sub, G0K, Sq. They are later A7 parts, as the scoping estimated, and amendment A's pattern covers G0X and Super's certificates since `220102df`.
   - The `notElementary` answers (A3's transfer covers the trig route).
+  - **Tor, Jac and JacK** (A7-b, review L-6). Amendment A's `fullCert` covers them too (`HypKFull`-valued, `rischTor_fullCert` etc.), but no `routeExpr3` route reaches them. Their germ reading belongs with the later A7 parts, through `hypK_germ_struct`'s pattern (they share `HypKFull.val`).
   - Discreteness of the excluded sets (A6).
   - The general integrand-layer non-vacuity (A4-NG).
   - Routing changes: A7 changes no run, so item 11 does not apply.
@@ -189,12 +190,21 @@ The lead has already settled D1–D5. Three points came up in drafting:
 - `path_g0`: the stand-in, A7-G0-3 on the G0 entry.
 - `path_hyp`, `path_hypB`, `path_hypK`: given the dispatch `hr` and `hlit`, there is an `f` with `r.fullCert = some f` that is nondegenerate (`f.odd ≠ 0`, respectively `nzB/nzK f.logs ≠ []`), and A7-H/B/K holds for it.
 
+## Roadmap after A7 (A7-b, review L-6)
+
+- **A5b** composes A5a and A7 on `routeTrig3`, which calls `routeExpr3`. A7's headlines stop at `routeExpr3`.
+- **The routers above it** reach these answers as `.base (.base …)`:
+  - `routeExpr4` returns `routeExpr3`'s answers through `.base`;
+  - `routeExpr5` returns `routeExpr4`'s, by `Risch/G0F/Route.lean`'s `base_eq`.
+- **A5b states the lifts** (one-liners from `base_eq` and a `routeExpr4` analogue). Where A5b does not need them, they go with the G0X/G0F parts of A7.
+- ADR 0042's roadmap entry for A5b points here.
+
 ## Stages, estimates, stop triggers
 
 - **A7-a (this ADR):**
   - Draft: 773 lines (G0 236, Hyp family 537). Tests: 128. Kernel path tests: 473 (330 of them generated corpus data and the corpus files' helper header).
   - Against the scoping's first guess of 450–750 for the four families' statements, the draft is at its high end. The scoping did not price D-NZ, the nonvanishing lemmas, or the unnormalized headlines (about 150 lines together).
-- **A7-b (the build), estimate 2,000–2,700 lines:**
+- **A7-b (the build), estimate 2,000–2,700 lines** (raised at sign-off to **about 2,300–3,200**, review L-5: library 800–1,200 at A5a-b's port ratio, tests 150–250, kernel 650–750, statement check 600–900 for about 20 pinned declarations, the G0 restatement 50–100):
   - the library port: about 800 lines, `Risch/Analytic/Algebraic.lean`, body identical to the draft;
   - tests: about 150 lines;
   - three `Test/Kernel/` files, one per Hyp-family entry, each with the helper header: about 650 lines;
@@ -230,6 +240,8 @@ No statement takes problem data except through the run's own answer (`hr`, `hf`)
 | setting | outcome | backing |
 |---|---|---|
 | a log term with `a = b = 0` (accepted by `checkLog`) | excluded from the antiderivative and the branches (D-NZ); contributes `0` to the value | `checkLog_zero_term` (the forgery passes), `nzB` test, mutants H10/H11 caught, `sum_map_filter_of_zero` |
+| **(A7-b, review L-1)** a log term with `c = 0`, or with exactly one of `a`, `b` zero (accepted by `checkLog`; contributes `0`: `c·…`, `logDeriv (−u) = logDeriv u`, `logDeriv a − logDeriv a`) | excluded too: D-NZ widened to keep only `c ≠ 0 ∧ a ≠ 0 ∧ b ≠ 0`, so a producer cannot add excluded points at no cost | `checkLog_czero_term` (permanent test), the widened `nzB` test and its `nzK` twin, `logDeriv_neg_eq`, mutant H15 |
+| **(A7-b, review L-1)** cancelling pairs `⟨c, a, b⟩`, `⟨−c, a, b⟩` (accepted; the pair sums to `0`) | not filtered (not a term-local property): **the pair layer's excluded set depends on the certificate**, not only on the answer's antiderivative (a function of the checked witness, rule 9c). Nothing is false or vacuous: each pair adds finitely many excluded points | stated here and in the failure-site table |
 | `logs = []` (stage 2a's `integral` through HypB, or a pure-algebraic answer) | the pair layer is vacuous (met by every choice); `antiHypB = ∫A + w·Y` | test (`PairBranches` on `[]`); `hypB_pair_ne_zero`'s `stage2a` case |
 | `h + b = 0` (odd part zero) | `antiHyp = ∫A` | test |
 | `A = 0` | `baseInt 0` is the empty certificate; `∫A = 0` | `#guard` |
@@ -302,7 +314,8 @@ These stand-ins are temporary (item 6): re-run with the computed path if kernel 
 | the even part's certificate `∫A` has a log or root-sum argument with a zero or pole at `z₀` | A5a's layer at `φ = ι ∘ R.ev`; none identically `0` | `baseInt_ne_zero`, `HypResult.fullCert_base`, `HypBResult.fullCert_base`, `HypKResult.fullCert_base` |
 | a HypB pair argument `a ± b·Y` has a zero or pole at `z₀` | `PairBranches` unsatisfiable there; none identically `0` | `hypB_pair_ne_zero`, `emb_ne_zero`, `branch_exists_iff` |
 | a HypK pair argument (per embedding of `ℚ(√d)`) | as HypB, per realization (the two embeddings give conjugate arguments) | `hypK_pair_ne_zero`, `emb_ne_zero` |
-| a degenerate log term (`a = b = 0`) in a checked certificate | dropped (D-NZ); contributes `0` | `hypB_germ_struct`, `sum_map_filter_of_zero` |
+| a degenerate log term (`a = b = 0`; since A7-b also `c = 0`, `a = 0` or `b = 0`, review L-1) in a checked certificate | dropped (D-NZ); contributes `0` | `hypB_germ_struct`, `sum_map_filter_of_zero` |
+| the pair layer's excluded set depends on the certificate (cancelling pairs `⟨c, a, b⟩`, `⟨−c, a, b⟩`; review L-1) | the zeros and poles of each kept pair's arguments, for the certificate the run returned (a function of the checked witness) | `hypB_pair_ne_zero`, `hypK_pair_ne_zero` |
 | the answer is not `integral` (`fullCert = none`) | outside A7 (no statement) | `hyp_germ3`, `HypResult.fullCert_isSome_iff` |
 | HypK's `.base` answer through `routeExpr3` | unreachable (`False`) | `hypK_germ3` |
 | the realization's field is nested (`K' ⊆ F ⊆ M z₀`) | read through `ι = F.val ∘ K'.val` | `embOf_deriv`, `hyp_germ3` |
@@ -354,7 +367,11 @@ exit 0
 
 - **Result:** 20 caught, 0 survivors, 0 listings, exit 0.
 - Every mutant is caught in the proofs-on mode: by the draft's own proofs or by the tests that consume its definitions. No `#guard` catches one.
-- The first error of each mutant was **not** inspected individually (A5a's v2 did that site check). It is a candidate step for the review.
+- **First errors (A7-b, review L-2):** the review compiled each mutant and read its errors (REPORT.md, Q5). Its classification, adopted here:
+  - **caught by meaning** (a false statement must be proved, or a test consumes the dropped conjunct): G1–G6, H1, H3–H14;
+  - G2, G4 and H12 are caught at arity or projection sites of a hypothesis the mutant drops;
+  - H10 and H11's mutated headlines are vacuously true. They are caught through A7-B-X / A7-K-X (`tauto` fails: a zero term's arguments are `0`) and, for H10, the `nzB` test. A7-b adds the `nzK` twin;
+  - **H2 by proof shape only** (equivalent for the headlines; item 12).
 
 ### 9. Corpus reach
 
@@ -386,7 +403,7 @@ A7 changes no routing.
 | the literal-agreement `#guard` | compares the computed input |
 | `checkLog_zero_term` | shows the zero-term forgery is accepted by the checker (the reason for D-NZ) |
 
-Every mutant in item 8 is a meaning change: it changes a definition's value or drops a hypothesis or a conjunct. Where a dropped hypothesis is also passed by a caller, part of its errors are arity errors at that call. The sites were not inspected one by one (item 8).
+**Corrected at A7-b (review L-2).** Nineteen of the twenty draft mutants are caught by meaning: the mutated statement is false, or it drops a conjunct that a test consumes. Their first errors are classified in item 8. **H2 is caught only by proof shape** (destructuring in `pairSum_deriv` and the two controls). It is equivalent for the headlines, as A5a's B1: `expAn` is `0` off `AnG`, and every kept term's conjugate argument is nonzero, so `expAn (lm l) = v l` forces `lm l ∈ AnG`. The library spec lists it as equivalent (Build log).
 
 ### 13. Implementations of a level's questions
 
@@ -395,6 +412,73 @@ None: A7 implements no question.
 ### 14. Statement check in ci.yml
 
 At build (A7-b), in the same merge as `fullsuite.sh`.
+
+## Build log (A7-b, 2026-11-20; branch `adr46-a7-build`, worktree `~/scratch/wt-a7b`)
+
+Started from `adr-a7` (with `main` merged at `d90d30cb`). `.lake/build` was copied from `~/scratch/wt-a7` (rule 13), then `lake build Risch` ran: `Build completed successfully (4823 jobs)`.
+
+| step | commit | result |
+|---|---|---|
+| port | `84bf0785` | `Risch/Analytic/Algebraic.lean` (765 lines): the signed-off draft, with the lead's Q1 (G0 restated in the embedding form: `certVal_coe`/`inGerm`/coercion lemmas dropped, `certVal_map` shared) and the review's L-1 (D-NZ keeps `c ≠ 0 ∧ a ≠ 0 ∧ b ≠ 0`; `logDeriv_neg_eq`) and L-6 docstrings (D-HR's remark on `ι (R.ev x)`; "every embedding for which a realization exists"). The two draft namespaces are merged into `Risch.Analytic.Alg`. The body is identical to the scratch v2 draft (`diff` from `noncomputable section` on prints nothing). Narrow imports. `Risch.lean` imports it after `Antideriv`. `lake build Risch`: 4,824 jobs; `check_imports.py` passed (866 files); no `sorry`, no warning. |
+| tests | `963a3621`, `9bd4d8f3` | `Test/Adr46.lean`: the draft's tests, with L-1's `checkLog_czero_term` (permanent) and the widened `nzB` test, L-2's `nzK` twin, and L-3's distinct-conjugate controls `pair2_silent_at_two` / `pair2_met_at_one` (`u = X`, `v = 2 − X`, silent at `2`, met at `1`, derivative nonzero). `Test/Adr46Path.lean`: G0's stand-in. `Test/Kernel/Adr46{Hyp,HypB,HypK}.lean`: the kernel path tests, each with L-4's `#guard isFam` next to the literal-input guard. Narrow imports (`Risch.Trig.Run3`, harness rule 10); each path/kernel file in its own namespace, without the corpus header's unused root-level `G0KResult.isIntegral`, so the five compile together (76.65 s, 8.59 GB, exit 0). |
+| statement check | `19f2c816` | `Test/Adr46Statements.lean` (generated from the library by `~/scratch/a7/stmt/gen_stmts.py`, committed as text): 30 statements verbatim with `type_of%` `rfl` (at common universes for the two `Type*` lemmas) and `#same_binders`, in sections repeating the library's `variable`/`include`/`omit` lines; body pins of `nzB`, `nzK`, `PairBranches`, `antiHyp`, `antiHypB`, `antiHypK`, `KHyps` (four fields, both ways), `G0GermReads`, `embOf`, `HypGermReads`, `HypBGermReads`, `HypKGermReads`. `scripts/test_adr46_statements.py` (`test_adr42_statements.py`'s logic, ADR 0046's rows): `Adr46Statements negative control passed (3 positive, 25 negative controls; path-test statement check passed, 4 negative controls)`, 140.92 s, exit 0. Each control was compiled once more to read its first error (rule 12): body-pin controls fail at their `rfl`/`Iff.rfl`, statement controls at the `apply … <;> assumption` proof (`assumption`/`apply` unification/instance synthesis), the binder-kind control at `#same_binders`, the `omit` control at `type_of%`. |
+| lemma map | `30766290` | rows RISCH-0046-1..4 (`proved`). `check_lemma_map.py`: `passed (296 proved rows, 24 superseded rows, 22 headlines checked, 688 signed-off statements checked (2 exempt), 0 warnings, 1 external names checked)`; `--text-only` passed. |
+| ADR text | `a8da92a5` | L-1, L-2, L-5, L-6 folded in (degenerate and failure-site rows, item 12, item 8's classification, estimate, Out, Roadmap after A7; ADR 0042's A5b entry points there). `check_failure_sites.py … --draft Risch/Analytic/Algebraic.lean`: `failure-site check passed (15 rows)`, exit 0. |
+| mutation (library) | this commit | `notes/decisions/0046-mutants.json`: draft `../../Risch/Analytic/Algebraic.lean`; tests the five test files. 20 proofs-on mutants (the draft's, with G0's patterns for the embedding form and H10/H11 for the widened filter, plus **H15**: the `c = 0` terms kept); **H2 moved to the `#guard`-only mutants and listed as `equivalent`** (review L-2: caught only by proof shape). **Why `#guard`-only mode:** the harness's `equivalent` listing applies to the `#guard`-only mutants. In the proofs-on mode H2 is caught (its proof breaks by shape), so listing it as a proofs-on survivor (`prop_survivors`) would be a stale listing, which `--strict-listings` rejects. In the `#guard`-only mode no `#guard` reads the change, so H2 survives there, listed as equivalent with the review's reason. Output below. |
+| timing | — | Under `flock ~/scratch/ci-local/lock timeout 600` per file (machine busy: a mutation run in parallel, load about 10–18). Output below. Every non-kernel file fits the parallel phase (under 6,144 MB); the three kernel files need the sequential phase. |
+| trust base | `290e78d1` | **Signed off by the lead (2026-11-20), before the gate:** `scripts/fullsuite.sh` step "adr46 statements negative control"; `ci.yml`'s statement step `scripts/test_adr46_statements.py` (item 14, same merge); `scripts/run_tests.py` `TIMED` 300 s and `RSS_MB` 12,000 MB for the three kernel files (established pattern, logic unchanged); the new script `scripts/test_adr46_statements.py` itself (`19f2c816`). CI self-tests after the `ci.yml` change: `test_docs_only.sh`, `test_gate_merge.sh`, `test_preflight.sh`, `test_ci_local.sh`, `test_run_tests.py`: all exit 0. `scripts/ci_local/preflight.sh`: passed. |
+
+**Library mutation run** (`nice -n 19 python3 scripts/mutate_common.py notes/decisions/0046-mutants.json --strict-listings`), verbatim:
+
+```
+proofs sorried (rule 12): 31; kept: []
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (81.1 s)
+H2 PairBranches without the analyticity of the conjugate branch (argued equivalent: review L-2): 0 #guard failures, 5 other errors -> survives (equivalent: Argued equivalent for the headlines (review L-2, as A5a's B1): expAn is 0 off AnG, and the headlines and structure forms range over the contributing log terms only, whose conjugate argument v l = iota(a - b y) is nonzero (A7-B-X, A7-K-X, emb_ne_zero), so expAn (lm l) = v l forces lm l in AnG. Only the general helper pairSum_deriv (arbitrary u, v) becomes false, at v l = 0; its proof breaks by shape (destructuring). Listed so that a catch by shape is not counted as a catch by meaning.)
+summary: 0 caught, 1 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive []
+BASE (proofs on): 0 #guard failures, 0 other errors (75.2 s)
+G1 G0GermReads: the antiderivative without its root sums: 0 #guard failures, 1 other errors -> caught (proofs on)
+G2 G0GermReads: the for-all half without the source-value hypothesis: 0 #guard failures, 2 other errors -> caught (proofs on)
+G3 G0GermReads: no existence half (no realization claimed): 0 #guard failures, 7 other errors -> caught (proofs on)
+G4 KHyps without hlogA: 0 #guard failures, 2 other errors -> caught (proofs on)
+G5 g0_germ_struct for any v1 certificate (no hic): 0 #guard failures, 3 other errors -> caught (proofs on)
+G6 g0_germ_struct for an embedding not commuting with the derivation: 0 #guard failures, 3 other errors -> caught (proofs on)
+H1 PairBranches: the branch is the argument itself, not its logarithm: 0 #guard failures, 4 other errors -> caught (proofs on)
+H3 PairBranches: the conjugate branch is a log of the first argument: 0 #guard failures, 3 other errors -> caught (proofs on)
+H4 antiHyp without the odd part (h + b)·Y: 0 #guard failures, 1 other errors -> caught (proofs on)
+H5 antiHyp without the even part's certificate (the pre-amendment gap C2): 0 #guard failures, 2 other errors -> caught (proofs on)
+H6 antiHypB: the pair as lp + lm: 0 #guard failures, 1 other errors -> caught (proofs on)
+H7 antiHypB with every log coefficient 1: 0 #guard failures, 1 other errors -> caught (proofs on)
+H8 antiHypB without w·Y: 0 #guard failures, 2 other errors -> caught (proofs on)
+H9 antiHypK with every log coefficient 1: 0 #guard failures, 1 other errors -> caught (proofs on)
+H10 nzB keeps the zero terms (D-NZ dropped): 0 #guard failures, 4 other errors -> caught (proofs on)
+H11 nzK keeps the zero terms: 0 #guard failures, 3 other errors -> caught (proofs on)
+H12 HypGermReads: the for-all half for embeddings not commuting with the derivation: 0 #guard failures, 4 other errors -> caught (proofs on)
+H13 HypBGermReads: no existence half: 0 #guard failures, 8 other errors -> caught (proofs on)
+H14 hyp_germ3 for any Hyp answer (no hf): 0 #guard failures, 4 other errors -> caught (proofs on)
+H15 nzB keeps the c = 0 terms (review L-1 undone): 0 #guard failures, 3 other errors -> caught (proofs on)
+proofs-on summary: 20 caught, 0 listed survivors, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive []
+exit 0
+```
+
+**Timing** (`~/scratch/a7/timing.sh`), verbatim:
+
+```
+Test/Adr46.lean 3.03 s 4099636 KB
+Test/Adr46Path.lean 2.78 s 4055504 KB
+Test/Adr46Statements.lean 4.01 s 4081352 KB
+Test/Kernel/Adr46Hyp.lean 16.22 s 7017004 KB
+Test/Kernel/Adr46HypB.lean 17.09 s 7123108 KB
+Test/Kernel/Adr46HypK.lean 25.20 s 8535468 KB
+exit 0
+```
+
+**Size:** 2,708 lines new: library 765, tests 212 + 187, kernel tests 257 + 254 + 258, statement check 534 + script 241 (775). Inside the review's 2,300–3,200 (L-5). The library port came to 1.0× the draft (the draft was already library-shaped); the kernel files came to 769 against 650–750, because each repeats the corpus helper header.
+
+**Stop triggers:**
+- A7-S1 did not fire: no signed-off definition of another ADR changed, and the review's L-1 needs no checker change.
+- A7-S2 did not fire.
+- A7-S3: G0 only, as recorded (stand-in accepted, A7-Q3).
+- A7-S4 did not fire.
 
 ## Commands run (2026-11-20)
 
