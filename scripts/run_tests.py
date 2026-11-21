@@ -137,6 +137,8 @@ BUDGET = {
     "Test/M2ISplit364.lean": 900,            # ADR 0018 F8: alone 232.5 s (2026-11-20), 3.27 GB
     "Test/Adr43Checks.lean": 630,            # ADR 0043 (GI5b): alone 156.4 s (2026-11-20, twice),
                                              # 4.64 GB: about 4x solo
+    "Test/Adr45Checks.lean": 720,            # ADR 0045 (R1): alone 176.1 s (2026-11-21, beside one
+                                             # producer run), 4.65 GB: about 4x solo
     "Test/LogPartFast.lean": 400,            # P11.13 item 4: ~105 s; dynGcd alone > 30 min on case 21
     "Test/RouteRunSlow.lean": 300,           # ADR 0014 R2: route sub's irregular tower (105 s, 3.4 GB
                                              # peak, 2026-11-10; lead's sign-off 2026-11-10)
