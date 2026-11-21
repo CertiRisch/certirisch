@@ -1,4 +1,7 @@
-import Risch
+import Risch.Jac.Bounds
+import Risch.JacK.EligibleK
+import Risch.JacK.NonVacuous
+import Risch.JacK.NonVacuousK
 
 /-!
 # ADR 0027's signed-off statements, machine-checked against the repository
