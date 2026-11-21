@@ -1,6 +1,6 @@
 # ADR 0047: the flat multivariate field `FQ k` for `ℚ(c₀, …, c_k)`
 
-**Status:** design draft v0 (2026-11-20), written while ADR 0044's gate ran. Nothing signed off.
+**Status:** design draft v0.1 (2026-11-20): v0 plus the lead's decisions on v0 and the benchmarks run before the Lean draft (§ "Benchmarks before the Lean draft"). Nothing signed off. **Stopped before the Lean draft: the polynomial ring is a new decision (decision 4).**
 The Lean draft (Appendix A) and the full pre-sign-off checklist (`--strict-listings`) are the next
 step, against this design. Reserved in `RESERVED.md` (`03dedfcb`).
 
@@ -68,6 +68,71 @@ this one [ADR 0044], before S2b", with the evidence:
      independence is a property of the elements. So the width (`|B|`) and frame are independent of
      representatives, and they lift through the quotient.
 
+## The lead's decisions on v0 (2026-11-20)
+
+1. **`ConstSpan` via (a).** A `ℚ`-basis by independence tests, and unique coordinates on cleared
+   numerators (ring operations and `Linear.solveArr` only). Independence of the representatives is
+   proved from uniqueness.
+2. **`FQ k` beside `QT k`,** with an `FQ` version of S7, so that ADR 0044's independent-values
+   statement carries over.
+3. **The gcd:** the spike's simple gcd now (untrusted, checked by multiplying back); a faster one
+   later, as a proof-free change.
+
+## Benchmarks before the Lean draft (2026-11-20; stop trigger 3)
+
+**Setup.** A detached scratch worktree `~/scratch/wt-ffbench` at the spike's commit `410a35d6`
+(never committed), with two variants in `Scripts/FlatSpike/FlatQ.lean`:
+- **`FQX`:** the plain production design. Pair operations `(n₁d₂ + n₂d₁, d₁d₂)` and `(n₁n₂, d₁d₂)`,
+  each followed by the untrusted gcd simplifier, accepted only if multiplying back reproduces `n`
+  and `d`. Equality by cross-multiplication `n₁·d₂ = n₂·d₁`. No canonical form is relied on.
+- **`FQXH`:** the same, with the spike's Henrici-style operations (gcds of the cross pairs), every
+  division by an untrusted gcd checked by multiplying back, falling back to the plain operation.
+
+Both use the spike's sparse recursive polynomials `RP`. The run is ADR 0044's `integrateP buildS` on
+the 484 written entries, at 120 s per entry, under proclimit, nice 19, no lock. The machine was
+shared, with load 10–21.
+
+| field | answered (of 484) | 3+ parameters (of 409) | per entry against `FQ` | Rubi disagreements |
+|---|---|---|---|---|
+| the spike's `FQ` (canonical, structural equality; re-run beside `FQXH`) | 436 | 362 | — | 0 |
+| **`FQXH`** (cross-multiplication, verified Henrici) | **429** | **355** | median 1.20×, p90 2.14× | 0 |
+| `FQX` (cross-multiplication, plain operations) | 422 | 348 | median 1.12×, p90 2.81× | 0 |
+
+- **Agreement:** every `FQXH` answer agrees with `FQ`'s kind, and no run failed.
+- **What `FQXH` loses:** the 7 entries answered by `FQ` alone have 8–9 parameters.
+- **Stop trigger 3** (at least 350 of the 409, at most 2× slower per entry): **met by `FQXH`**, 355
+  and 1.20×. Plain operations (`FQX`, 348) miss it narrowly. **So the draft adopts Henrici-style
+  operations;** they are compatible with the design, since every gcd division is verified.
+
+**The polynomial ring: CompPoly's `CMvPolynomial` is too slow.** v0 assumed `CPoly.CMvPolynomial`,
+because its ring operations are proved (`polyRingEquiv`). Microbenchmark: 5 products of `p^d·q^d` in
+9 variables, compiled, in one process.
+
+| `d` | `RP` (spike) | `CMvPolynomial` | `CMvPolynomial`, equality of two products |
+|---|---|---|---|
+| 1 | 0 ms | 1 ms | 0 ms |
+| 2 | 3 ms | 187 ms | 76 ms |
+| 3 | 46 ms (20,116 terms) | 14,032 ms | 5,501 ms |
+
+That is 60–300× slower. Its representation is a `Std.ExtTreeMap` from monomial vectors.
+
+**A proved alternative: nested univariate `CPolynomial`** (`ℤ[c₀][c₁]…[c_k]`, CompPoly's univariate
+ring, used throughout `Risch` as `Poly`; ring operations proved through its equivalence with
+Mathlib's `Polynomial`). This is a polynomial ring with one fraction at the top, unlike `QT k`, which
+has fraction fields at every level. At 3 variables, 20 products:
+
+| `d` | nested `CPolynomial` | `RP` |
+|---|---|---|
+| 2 | 1 ms | 0 ms |
+| 4 | 8 ms | 4 ms |
+| 6 | 38 ms | 15 ms |
+| 8 | 171 ms | 71 ms |
+
+- **Cost:** about 2–2.5× `RP`.
+- **Not yet measured:** 9 variables, where the dense levels may cost more, and the run end to end.
+- **An engineering point:** chained `abbrev` levels fail instance synthesis at depth 4 (`Semiring P4`),
+  so the type needs a recursive definition with instances by induction on `k`.
+
 ## Decisions for the lead
 
 1. **`ConstSpan` over the quotient:**
@@ -91,11 +156,21 @@ this one [ADR 0044], before S2b", with the evidence:
    now (+ up to 32 entries). Recommended: the PRS now, and a better gcd as a later, proof-free
    change, since it is untrusted.
 
+4. **The polynomial ring (new, from the benchmark; it decides the Lean draft's core type).**
+   - **(a) Recommended: nested univariate `CPolynomial` over `ℤ`** (proved ring operations; 2–2.5×
+     `RP` at 3 variables). First, an end-to-end benchmark of `FQXH` over it on the 484 entries,
+     with a recursive type `NP k` and instances by induction. Expect a reach between `FQXH`'s 355
+     and the nested `QT`'s 0, probably near the former. Stop trigger 3 applies again.
+   - **(b) The spike's `RP` with its own correctness proofs** (sparse recursive add, mul, neg
+     against `MvPolynomial`). The fastest, but new proof work, likely 800–1,500 lines; the estimate
+     grows accordingly.
+   - **(c) CompPoly's `CMvPolynomial`.** Proved, but 60–300× slower than `RP`. Not viable.
+
 ## Definitions for sign-off (to be written as Lean in Appendix A)
 
 | | name | what |
 |---|---|---|
-| F-D1 | `FQpair k` | `(n, d) : CMvPolynomial (k+1) ℤ × CMvPolynomial (k+1) ℤ` with `d ≠ 0` |
+| F-D1 | `FQpair k` | `(n, d)` over the polynomial ring of decision 4 (v0: `CMvPolynomial (k+1) ℤ`, now ruled out), `d ≠ 0` |
 | F-D2 | `FQ k` | the quotient of `FQpair k` by `n₁·d₂ = n₂·d₁`; `DecidableEq` from `Quotient.decidableEq` and `CMvPolynomial`'s `DecidableEq` |
 | F-D3 | `FQ.add`, `mul`, `neg`, `inv`, `zero`, `one` | pair operations lifted to the quotient (`inv` of zero is zero, as in Mathlib) |
 | F-D4 | `simp` (untrusted) | the gcd simplifier: candidate `g`, cofactors `n'`, `d'`; accepted iff `g·n' = n`, `g·d' = d` and `d' ≠ 0`, else the pair unchanged; applied after `add` and `mul` (it preserves the class by a ring identity) |

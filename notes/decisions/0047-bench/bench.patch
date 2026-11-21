@@ -1,0 +1,319 @@
+diff --git a/Scripts/FlatBench.lean b/Scripts/FlatBench.lean
+index fab1e328..6eb99c55 100644
+--- a/Scripts/FlatBench.lean
++++ b/Scripts/FlatBench.lean
+@@ -1,3 +1,4 @@
++import CompPoly.Multivariate.MvPolyEquiv.Instances
+ import Scripts.FlatSpike.FlatQ
+ import Scripts.FlatSpike.SelfTest
+ import Lean.Data.Json
+@@ -98,6 +99,8 @@ def runK {K : Type} [Field K] [DecidableEq K] [CharZero K] [ConstSpan K]
+       ("repOfS_ms", tr), ("rischK0_ms", tk)]
+ 
+ def fqVar (k i : Nat) : Option (FQ k) := if i ≤ k then some (FQ.var i) else none
++def fqxVar (k i : Nat) : Option (FQX k) := if i ≤ k then some (FQX.var i) else none
++def fqxhVar (k i : Nat) : Option (FQXH k) := if i ≤ k then some (FQX.var i : FQX k) else none
+ def qtVar (k i : Nat) : Option (QT k) := if h : i < k + 1 then some (cvar k ⟨i, h⟩) else none
+ 
+ set_option maxHeartbeats 0 in
+@@ -112,7 +115,7 @@ def main (args : List String) : IO UInt32 := do
+     | IO.eprintln s!"no entry {id}"; return 2
+   let some ej := (e.getObjVal? "e").toOption | IO.eprintln "no e"; return 2
+   let some k := (e.getObjValAs? Nat "k").toOption | IO.eprintln "no k"; return 2
+-  let counted := mode == "nestedc" || mode == "flatc"
++  let counted := mode == "nestedc" || mode == "flatc" || mode == "flatxc"
+   enabled.set counted
+   resetCounts
+   if counted then
+@@ -127,6 +130,8 @@ def main (args : List String) : IO UInt32 := do
+     | "nested" => runK (K := QT k) (qtVar k) ej prof
+     | "nestedc" => runK (K := Wrap (QT k)) (qtVar k) ej prof
+     | "flat" | "flatc" => runK (K := FQ k) (fqVar k) ej prof
++    | "flatx" | "flatxc" => runK (K := FQX k) (fqxVar k) ej prof
++    | "flatxh" => runK (K := FQXH k) (fqxhVar k) ej prof
+     | _ => IO.eprintln "bad mode"; return 2
+   let rep ← report
+   let extra := if counted then [("counts", Json.str rep)] else []
+@@ -135,5 +140,111 @@ def main (args : List String) : IO UInt32 := do
+ 
+ end FlatBench
+ 
++
++/-! ## `micro`: CompPoly's `CMvPolynomial` against the spike's `RP` (ADR 0047 benchmark, scratch) -/
++namespace Micro
++open FlatSpike
++
++def rpX (i : Nat) : RP := RP.p i [(1, RP.one)]
++def cmX (n i : Nat) (h : i < n) : CPoly.CMvPolynomial n ℤ := CPoly.CMvPolynomial.X ⟨i, h⟩
++
++def rpPow (a : RP) : Nat → RP
++  | 0 => RP.one
++  | m + 1 => RP.mul a (rpPow a m)
++def cmPow {n : Nat} (a : CPoly.CMvPolynomial n ℤ) : Nat → CPoly.CMvPolynomial n ℤ
++  | 0 => 1
++  | m + 1 => a * cmPow a m
++
++def run (deg reps : Nat) : IO Unit := do
++  -- 9 variables, like the 9-parameter entries
++  let rA : RP := List.foldl RP.add (RP.c 1) ((List.range 9).map fun (i : Nat) => RP.scale (Int.ofNat i + 1) (rpX i))
++  let rB : RP := List.foldl RP.add (RP.c 5) ((List.range 9).map fun (i : Nat) => RP.scale (if i % 2 == 0 then (1 : ℤ) else -1) (RP.mul (rpX i) (rpX ((i + 1) % 9))))
++  let cA : CPoly.CMvPolynomial 9 ℤ := List.foldl (· + ·) (CPoly.CMvPolynomial.C 1)
++    ((List.finRange 9).map fun i => CPoly.CMvPolynomial.C ((i.val : ℤ) + 1) * CPoly.CMvPolynomial.X i)
++  let cB : CPoly.CMvPolynomial 9 ℤ := List.foldl (· + ·) (CPoly.CMvPolynomial.C 5)
++    ((List.finRange 9).map fun i => CPoly.CMvPolynomial.C ((if i.val % 2 == 0 then 1 else -1 : ℤ)) *
++      (CPoly.CMvPolynomial.X i * CPoly.CMvPolynomial.X ⟨(i.val + 1) % 9, Nat.mod_lt _ (by decide)⟩))
++  let t0 ← IO.monoMsNow
++  let ra := rpPow rA deg; let rb := rpPow rB deg
++  let mut acc := 0
++  for _ in [0:reps] do
++    let r := RP.mul ra rb
++    acc := acc + (RP.monos r).length
++  let t1 ← IO.monoMsNow
++  let ca := cmPow cA deg; let cb := cmPow cB deg
++  let mut acc2 := 0
++  for _ in [0:reps] do
++    let r := ca * cb
++    acc2 := acc2 + (if r == 0 then 0 else 1)
++  let t2 ← IO.monoMsNow
++  -- equality by cross-multiplication's cost: one comparison of products
++  let t3 ← IO.monoMsNow
++  let e1 := decide (ca * cb = cb * ca)
++  let t4 ← IO.monoMsNow
++  IO.println s!"deg {deg}: RP mul {(t1 - t0)} ms total ({reps} reps, {(RP.monos (RP.mul ra rb)).length} terms, check {acc}); CMvPolynomial mul {(t2 - t1)} ms ({acc2}); CMv eq of products {(t4 - t3)} ms ({e1})"
++
++end Micro
++
++
++/-! ## `micronp`: nested univariate `CPolynomial`, ℤ[c₀]…[c₈] (ADR 0047 benchmark, scratch) -/
++set_option synthInstance.maxHeartbeats 0
++set_option synthInstance.maxSize 4096
++set_option maxHeartbeats 0
++namespace MicroNP
++open CompPoly FlatSpike
++
++abbrev P1 := CPolynomial ℤ
++abbrev P2 := CPolynomial P1
++abbrev P3 := CPolynomial P2
++
++def x1 : P3 := CPolynomial.C (CPolynomial.C (CPolynomial.X (R := ℤ) : P1))
++def x2 : P3 := CPolynomial.C (CPolynomial.X (R := P1) : P2)
++def x3 : P3 := (CPolynomial.X (R := P2) : P3)
++def xs : List P3 := [x1, x2, x3]
++
++def pw (a : P3) : Nat → P3
++  | 0 => 1
++  | m + 1 => a * pw a m
++def rpw (a : RP) : Nat → RP
++  | 0 => RP.one
++  | m + 1 => RP.mul a (rpw a m)
++def rx (i : Nat) : RP := RP.p i [(1, RP.one)]
++
++def run (deg reps : Nat) : IO Unit := do
++  let a : P3 := (List.range 3).foldl (fun acc i => acc + ((Int.ofNat i + 1 : ℤ) : P3) * xs.getD i 0) 1
++  let b : P3 := (List.range 3).foldl (fun acc i =>
++    acc + ((if i % 2 == 0 then 1 else -1 : ℤ) : P3) * (xs.getD i 0 * xs.getD ((i + 1) % 3) 0)) 5
++  let ra : RP := (List.range 3).foldl (fun acc (i : Nat) => RP.add acc (RP.scale (Int.ofNat i + 1) (rx i))) (RP.c 1)
++  let rb : RP := (List.range 3).foldl (fun acc (i : Nat) =>
++    RP.add acc (RP.scale (if i % 2 == 0 then (1 : ℤ) else -1) (RP.mul (rx i) (rx ((i + 1) % 3))))) (RP.c 5)
++  let t0 ← IO.monoMsNow
++  let pa := pw a deg
++  let pb := pw b deg
++  let mut acc := 0
++  for _ in [0:reps] do
++    let r := pa * pb
++    acc := acc + (if r == 0 then 0 else 1)
++  let t1 ← IO.monoMsNow
++  let qa := rpw ra deg
++  let qb := rpw rb deg
++  let mut acc2 := 0
++  for _ in [0:reps] do
++    let r := RP.mul qa qb
++    acc2 := acc2 + (if r.isZero then 0 else 1)
++  let t2 ← IO.monoMsNow
++  IO.println s!"3 vars, deg {deg}: nested CPolynomial mul {(t1 - t0)} ms ({reps} reps, {acc}); RP mul {(t2 - t1)} ms ({acc2})"
++  (← IO.getStdout).flush
++
++end MicroNP
++
+ def main (args : List String) : IO UInt32 :=
+-  if args == ["selftest"] then FlatSpike.selftest else FlatBench.main args
++  if args.head? == some "micronp" then do
++    MicroNP.run (args.getD 1 "1").toNat! (args.getD 2 "5").toNat!
++    return 0
++  else if args.head? == some "micro" then do
++    let d := (args.getD 1 "1").toNat!
++    let r := (args.getD 2 "5").toNat!
++    Micro.run d r
++    (← IO.getStdout).flush
++    return 0
++  else if args == ["selftest"] then FlatSpike.selftest else FlatBench.main args
+diff --git a/Scripts/FlatSpike/FlatQ.lean b/Scripts/FlatSpike/FlatQ.lean
+index 1eb93c76..39bf2277 100644
+--- a/Scripts/FlatSpike/FlatQ.lean
++++ b/Scripts/FlatSpike/FlatQ.lean
+@@ -429,6 +429,136 @@ instance (k : Nat) : ConstSpan (FQ k) where
+   frame_lin := sorry
+   frame_inj := sorry
+ 
++/-! ## `FQX k`: the production design of ADR 0047 (benchmark, scratch)
++
++Equality by cross-multiplication (`n₁·d₂ = n₂·d₁`); operations are plain pair arithmetic, each
++followed by the untrusted simplifier: a gcd candidate `g` and cofactors by exact division, accepted
++only if multiplying back reproduces `n` and `d` (and the cofactor of `d` is nonzero); otherwise the
++pair is kept unreduced. No canonical form is relied on. -/
++
++structure FQX (k : Nat) where
++  n : RP
++  d : RP
++  deriving Inhabited
++
++namespace FQX
++variable {k : Nat}
++
++/-- The untrusted simplifier, verified by multiplying back. -/
++def simp (n d : RP) : FQX k :=
++  if n.isZero then ⟨RP.c 0, RP.one⟩
++  else
++    let g := tick 5 fun _ => RP.gcd n d
++    if g == RP.one then ⟨n, d⟩ else
++    match RP.divExact n g, RP.divExact d g with
++    | some n', some d' =>
++      if !d'.isZero && RP.mul g n' == n && RP.mul g d' == d then ⟨n', d'⟩ else ⟨n, d⟩
++    | _, _ => ⟨n, d⟩
++
++def zero : FQX k := ⟨RP.c 0, RP.one⟩
++def one : FQX k := ⟨RP.one, RP.one⟩
++def ofRat (q : ℚ) : FQX k := tick 6 fun _ => ⟨RP.c q.num, RP.c q.den⟩
++def var (i : Nat) : FQX k := ⟨RP.p i [(1, RP.one)], RP.one⟩
++def add (x y : FQX k) : FQX k := tick 0 fun _ =>
++  if x.n.isZero then y else if y.n.isZero then x
++  else if x.d == y.d then simp (RP.add x.n y.n) x.d
++  else simp (RP.add (RP.mul x.n y.d) (RP.mul y.n x.d)) (RP.mul x.d y.d)
++def mul (x y : FQX k) : FQX k := tick 1 fun _ =>
++  if x.n.isZero || y.n.isZero then zero else simp (RP.mul x.n y.n) (RP.mul x.d y.d)
++def neg (x : FQX k) : FQX k := tick 4 fun _ => ⟨x.n.neg, x.d⟩
++def inv (x : FQX k) : FQX k := tick 2 fun _ => if x.n.isZero then zero else ⟨x.d, x.n⟩
++/-- Equality by cross-multiplication. -/
++def beq (x y : FQX k) : Bool := tick 3 fun _ =>
++  if x.n.isZero then y.n.isZero else if y.n.isZero then false
++  else RP.mul x.n y.d == RP.mul y.n x.d
++def npow (m : Nat) (x : FQX k) : FQX k := tick 8 fun _ =>
++  let rec pw (a : RP) : Nat → RP
++    | 0 => RP.one
++    | m + 1 => RP.mul a (pw a m)
++  if m == 0 then one else ⟨pw x.n m, pw x.d m⟩
++def zpow (m : Int) (x : FQX k) : FQX k :=
++  if m ≥ 0 then npow m.toNat x else inv (npow m.natAbs x)
++
++end FQX
++
++/-! ### `FQXH`: Henrici-style operations, every division by an untrusted gcd checked by
++multiplying back (a failed check falls back to the plain operation); equality as `FQX` -/
++
++namespace FQXH
++variable {k : Nat}
++
++/-- `a / g`, accepted only if `g · q = a`. -/
++def dvc (a g : RP) : Option RP :=
++  if g == RP.one then some a else
++  match RP.divExact a g with
++  | some q => if RP.mul g q == a then some q else none
++  | none => none
++
++def add (x y : FQX k) : FQX k := tick 0 fun _ =>
++  if x.n.isZero then y else if y.n.isZero then x
++  else if x.d == y.d then FQX.simp (RP.add x.n y.n) x.d
++  else
++    let plain := FQX.simp (RP.add (RP.mul x.n y.d) (RP.mul y.n x.d)) (RP.mul x.d y.d)
++    let g := tick 5 fun _ => RP.gcd x.d y.d
++    if g == RP.one then
++      let n := RP.add (RP.mul x.n y.d) (RP.mul y.n x.d)
++      if n.isZero then FQX.zero else ⟨n, RP.mul x.d y.d⟩
++    else
++      match dvc x.d g, dvc y.d g with
++      | some xd, some yd =>
++        let n := RP.add (RP.mul x.n yd) (RP.mul y.n xd)
++        if n.isZero then FQX.zero else
++        let g2 := tick 5 fun _ => RP.gcd n g
++        match dvc n g2, dvc x.d g2 with
++        | some n', some xd' => if xd'.isZero then plain else ⟨n', RP.mul xd' yd⟩
++        | _, _ => ⟨n, RP.mul x.d yd⟩
++      | _, _ => plain
++
++def mul (x y : FQX k) : FQX k := tick 1 fun _ =>
++  if x.n.isZero || y.n.isZero then FQX.zero
++  else
++    let g1 := tick 5 fun _ => RP.gcd x.n y.d
++    let g2 := tick 5 fun _ => RP.gcd y.n x.d
++    match dvc x.n g1, dvc y.d g1, dvc y.n g2, dvc x.d g2 with
++    | some a, some b, some c, some d =>
++      if b.isZero || d.isZero then FQX.mul x y else ⟨RP.mul a c, RP.mul d b⟩
++    | _, _, _, _ => FQX.mul x y
++
++end FQXH
++
++def FQXH (k : Nat) : Type := FQX k
++instance (k : Nat) : Inhabited (FQXH k) := ⟨(FQX.zero : FQX k)⟩
++
++instance (k : Nat) : Field (FQX k) :=
++  mkField FQX.zero FQX.one FQX.add FQX.mul FQX.neg FQX.inv FQX.npow FQX.zpow FQX.ofRat
++
++instance (k : Nat) : DecidableEq (FQX k) := fun x y =>
++  if FQX.beq x y then isTrue sorry else isFalse sorry
++
++instance (k : Nat) : CharZero (FQX k) := sorry
++
++instance (k : Nat) : Risch.Run.ToRat (FQX k) where
++  toRat? x := match x.n, x.d with
++    | RP.c a, RP.c b => some ((a : ℚ) / b)
++    | _, _ => none
++
++/-- The spike's frame, on unreduced pairs (exact division, so it does not need reduced forms). -/
++instance (k : Nat) : ConstSpan (FQX k) where
++  width F := (fqFrameData (F.map fun x => (⟨x.n, x.d⟩ : FQ k))).2.size
++  frame F a :=
++    let arr : Array ℚ := tick 7 fun _ =>
++      let (D, ms) := fqFrameData (F.map fun x => (⟨x.n, x.d⟩ : FQ k))
++      match RP.divExact (RP.mul a.n D) a.d with
++      | none => Array.replicate ms.size 0
++      | some nd =>
++        let mm := RP.monos nd
++        ms.map fun m => match mm.find? (·.1 == m) with
++          | some (_, z) => (z : ℚ)
++          | none => 0
++    fun i => arr.getD i.val 0
++  frame_lin := sorry
++  frame_inj := sorry
++
+ /-! ## `Wrap K`: `K` with its operations counted (to profile the nested `QT k`) -/
+ 
+ def Wrap (K : Type) : Type := K
+@@ -450,4 +580,28 @@ instance (K : Type) [Field K] [CharZero K] [ConstSpan K] : ConstSpan (Wrap K) wh
+   frame_lin := sorry
+   frame_inj := sorry
+ 
++instance (k : Nat) : Field (FQXH k) :=
++  mkField (α := FQXH k) FQX.zero FQX.one FQXH.add FQXH.mul FQX.neg FQX.inv FQX.npow FQX.zpow FQX.ofRat
++instance (k : Nat) : DecidableEq (FQXH k) := fun x y =>
++  if FQX.beq (k := k) x y then isTrue sorry else isFalse sorry
++instance (k : Nat) : CharZero (FQXH k) := sorry
++instance (k : Nat) : Risch.Run.ToRat (FQXH k) := inferInstanceAs (Risch.Run.ToRat (FQX k))
++instance (k : Nat) : ConstSpan (FQXH k) where
++  width F := (fqFrameData (F.map fun (x : FQX k) => (⟨x.n, x.d⟩ : FQ k))).2.size
++  frame F a :=
++    let a : FQX k := a
++    let arr : Array ℚ := tick 7 fun _ =>
++      let (D, ms) := fqFrameData (F.map fun (x : FQX k) => (⟨x.n, x.d⟩ : FQ k))
++      match RP.divExact (RP.mul a.n D) a.d with
++      | none => Array.replicate ms.size 0
++      | some nd =>
++        let mm := RP.monos nd
++        ms.map fun m => match mm.find? (·.1 == m) with
++          | some (_, z) => (z : ℚ)
++          | none => 0
++    fun i => arr.getD i.val 0
++  frame_lin := sorry
++  frame_inj := sorry
++
+ end FlatSpike
++

@@ -1,0 +1,6 @@
+deg 1: RP mul 0 ms total (5 reps, 91 terms, check 455); CMvPolynomial mul 1 ms (5); CMv eq of products 0 ms (true)
+deg 1 exit 0
+deg 2: RP mul 3 ms total (5 reps, 1990 terms, check 9950); CMvPolynomial mul 187 ms (5); CMv eq of products 76 ms (true)
+deg 2 exit 0
+deg 3: RP mul 46 ms total (5 reps, 20116 terms, check 100580); CMvPolynomial mul 14032 ms (5); CMv eq of products 5501 ms (true)
+deg 3 exit 0
