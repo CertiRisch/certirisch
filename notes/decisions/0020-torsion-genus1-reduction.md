@@ -27,6 +27,8 @@
   amendment" below; Appendices C and D). Not signed off; no library code (T0).
   **Reviewed 2026-11-14; v2 and build shelved by the lead; see the review**
   (`notes/reviews/2026-11-14-adr20m2.md`).
+  **Unshelved by the lead (2026-11-21): draft v2** resolves the review ("Route S draft v2" below).
+  Awaiting the lead's review brief; not signed off; no library code (T0).
 
 Everything marked *our reading* is this session's interpretation, not a statement of a source.
 
@@ -80,11 +82,12 @@ it does not change.
 **Corpus impact:**
 - **milestone 1:** the **8 entries** of the 4 cubic problems, all Rubi-special. Each is a
   presumed → proved `notElementary`;
-- **milestone 2:** **43 more**.
+- **milestone 2:** **43 more** (`notElementaryTorH`, route S).
 
 **Plan:**
 - **milestone 1:** S0–S4, 4,100–10,500 Lean lines, caps of 16 days;
-- **milestone 2:** S5–S6, 1,500–3,500 lines, 5 days.
+- **milestone 2 (route S, draft v2):** S5–S6, about 695–1,560 calibrated Lean lines, about 4–5
+  days ("Stages, timeboxes, stop triggers (route S)"; v2, review L-4).
 
 ## Context
 
@@ -345,7 +348,7 @@ above `p` is integral with `v(Δ) = 0`, and `m·S ∈ E₁`, by `e1check.gp`).
 | milestone | problems | entries | Rubi | answer |
 |---|---|---|---|---|
 | 1 | F, G, H, I (cubics, `x + 3`) | 8 (Rubi 1.3.2 lines 44–47 and 311–314) | special (`EllipticPi`) | `notElementaryTor` |
-| 2 | A–E (quartics) | 43 | special | `notElementaryTor` |
+| 2 | A–E (quartics) | 43 | special | `notElementaryTorH` (route S; v2, review L-4) |
 
 - **Every new answer is a presumed → proved entry.**
 - **Rule 14 (T3):** a `notElementaryTor` against a Rubi-elementary entry stops the run. The
@@ -362,9 +365,10 @@ above `p` is integral with `v(Δ) = 0`, and `m·S ∈ E₁`, by `e1check.gp`).
 | S3 | **U6, Abel–Jacobi** (T2): route (A) or (B). Route (B) adds the vertical and `[ιPᵢ]` steps, about 100–200 lines | 1,600–4,200 | 5 days | **high** |
 | S4 | U5, U7–U11; the producer (Python, from the spike; `gp` not trusted) and corpus (8 entries); `Test/TorSignedOff.lean` | 800–2,000 (+ Python 400–800) | 3 days | medium |
 | **milestone 1** | | **4,100–10,600** | **caps 16 days** | calendar guess 5–8 days (calibration: ADR 0019, 3,091 lines in a day against 2,200–5,500) |
-| S5–S6 | milestone 2 (above; S5 shrunk by N-1) | 1,300–3,000 | 5 days | medium |
+| S5–S6 | **superseded by route S** (v2, review L-4): route Q's milestone 2 (above; S5 shrunk by N-1). Route S's stages: "Stages, timeboxes, stop triggers (route S)" | (route Q: 1,300–3,000) | — | — |
 
-**Merges:** S1–S2 at a milestone through `gate_merge.sh`, then S3–S4, then milestone 2.
+**Merges:** S1–S2 at a milestone through `gate_merge.sh`, then S3–S4, then milestone 2 (route S:
+S5, then S6).
 
 **Stop triggers:**
 - **T0:** no library code before sign-off.
@@ -491,10 +495,18 @@ amended. Stop triggers: only T6 fired, for U6 (the amendment above). T1 and T2 d
 
 ## Milestone 2 amendment: route S, the quartics through `u = x²` (draft for sign-off, 2026-11-13)
 
-**Status: reviewed 2026-11-14; v2 and build shelved by the lead; see the review**
-(`notes/reviews/2026-11-14-adr20m2.md`).
+**Status (2026-11-21): draft v2, not signed off; awaiting the lead's review brief.**
+- **History:** v1 (`fd12706`, 2026-11-13) was reviewed on 2026-11-14
+  (`notes/reviews/2026-11-14-adr20m2.md`): no high finding, "ready for sign-off once M-1 is
+  resolved". The lead shelved v2 and the build that day, and unshelved v2 on 2026-11-21, after the
+  comparison with a G5 stage over a number field (route S covers G5's 12 non-torsion targets;
+  G5's other 33 are torsion cases; G5 over K is parked: `notes/2026-11-20-g5-status.md`).
+- **What v2 changes:** "Route S draft v2: the review's findings" below. In short: U12 and U13 are
+  cited from `Risch/ChangeGen.lean` instead of restated (M-1); U15 is proved in the draft from U14;
+  the cubic's source uses ADR 0024's `lvlXY` (I-2); `sqHom`'s side condition is proved from `degX`'s
+  definition (I-1); 22 guards added (L-1–L-3); the stale text and estimates are corrected (L-4).
 
-**Status (2026-11-13): draft, not signed off.** The lead's correction (2026-11-13): milestone 2 was prose only
+**Status (2026-11-13, v1): draft, not signed off.** The lead's correction (2026-11-13): milestone 2 was prose only
 (the section "Milestone 2: the quartics" above), not signed off, so it needs its own definitions and
 statements before any library code (T0). The lead chose **route S** (2026-11-13) after the
 measurement below, with two instructions:
@@ -505,11 +517,41 @@ measurement below, with two instructions:
 
 **Route S supersedes the biquadratic plan** in "Milestone 2: the quartics". Route Q is recorded
 below as the alternative.
-- **The Lean draft:** Appendix C, a verbatim copy of `~/scratch/adr20m2/Draft.lean`. It compiles,
-  and its 9 statements are `sorry`.
-- **The tests:** Appendix D (`~/scratch/adr20m2/Tests.lean`), 78 guards, all passing.
-- **The mutation spec:** `notes/decisions/0020-m2-mutants.json`.
-- **Branch:** `adr20-m2-draft`.
+- **The Lean draft (v2):** Appendix C, a verbatim copy of `~/scratch/adr20m2/v2/Draft.lean`. It
+  compiles. Of its 7 statements, U15 is proved (from U14) and the other 6 are `sorry`.
+- **The tests (v2):** Appendix D (`~/scratch/adr20m2/v2/Tests.lean`), 100 guards, all passing.
+- **The mutation spec (v2):** `notes/decisions/0020-m2-mutants.json`, a copy of
+  `~/scratch/adr20m2/v2/mutants.json`.
+- **Branch:** `adr20-m2-v2-draft` (v1: `adr20-m2-draft`, `fd12706`).
+
+### Route S draft v2: the review's findings (2026-11-21)
+
+The review (`notes/reviews/2026-11-14-adr20m2.md`, of v1 at `fd12706`) found no high finding.
+v2 resolves each finding as follows. Apart from U12 and U13 (now citations of library theorems)
+and `xyTimesY`'s body (I-2), no definition or statement text changed.
+
+| finding | resolution in v2 |
+|---|---|
+| **M-1** (U12 restates a library theorem; U13 too narrow) | **U12 and U13 are cited, not restated.** The shared library `Risch/ChangeGen.lean` (on `main` since `9d667c2`, 2026-11-14) has the review's `changeGen_tower` (U13 over any elementary tower), `descend_adjoin_algebraic` (U12), the one-step tower builder `towerOfAlgebraic` and the instance `changeGen_adjoin_algebraic`. The draft `#check`s all of them, and U15's proof uses the instance. There is no `Risch/Tor/Half/ChangeGen.lean`. S5's estimate is lowered (L-4). Decision 3, the statements table, the sketches, the failure-site rows and the stages are updated |
+| **L-1** (no statement-level controls) | The table under "8. Mutation table" records which statement each soundness-critical mutant falsifies. Its witnesses are permanent guards (Appendix D §5): `iG` for M1 and M7 (a source naming a generator, with every other conjunct of `checkHalf` passing), and `i0` for M8 (the zero integrand, passing `checkCurve` and `checkHalve`) |
+| **L-2** (the torsion control has order 2) | The review's order-3 control `i3`, `c3` (`u³ − u² − u`, `d = −1`), 8 guards (Appendix D §6), and a row in the degenerate-settings table |
+| **L-3** (missing zero and malformed inputs) | The five guards (`B = 0`, `P = 0`, `P = x⁴`, `P` not a polynomial, `P` scaled), the `Q(0) = 0` row run through `checkHalve` and `checkHalf`, and `halfRat (x/x³) = 1/x` (Appendix D §7); the degenerate-settings rows |
+| **L-4** (stale text and estimates) | The Summary's plan, the corpus-impact answer (`notElementaryTorH`), and route Q's `S5–S6` stages row (marked superseded). S5–S6 are re-estimated with the calibration (≈ 695–1,560 calibrated lines). T8's option 1 is dropped, with the reason. `SubstCorpus.lean`'s header (in scratch) is corrected |
+| **I-1** (`decide +kernel` normalizes `X ^ 2`) | `sqHom`'s side condition is `one_le_degX_sq`, proved from `degX`'s definition through `degX_eq`, with no kernel normalization. Axioms: `[propext, Classical.choice, Quot.sound]` |
+| **I-2** (parallel definitions with ADR 0024) | ADR 0024 landed first: `Risch.Route.polyXY` and `lvlXY` (`Risch/Route/Norm.lean`) are on `main`. v2 drops `xyPoly`, and `xyTimesY g` is `.mul (lvlXY g) .y`. The data are the same: `g`'s reduced numerator over its denominator, with zero coefficients now omitted. The 43 corpus guards and every other guard pass unchanged. Mutant M14 (v1: `xyPoly`'s fold) is retargeted to `xyTimesY` |
+
+**Also in v2:**
+- **U15 is proved in the draft from U14** (still `sorry`). This checks that U14's conclusion
+  (`D`-stability, the realization, the source value, `x` algebraic, `(Bh R)⟮x⟯ = ⊤`) is what the
+  library's `changeGen_adjoin_algebraic` and milestone 1's `checkTor_not_elementary` need. The
+  only extra fact is `s ≠ 0`.
+- **Measured again on today's library** (`origin/main` `d8aebdbb`; `Risch/Tor/` unchanged since
+  milestone 1): milestone 1's `rischTor` answers all 43 route S cubics `notElementaryTor`, and
+  both negative controls fail as they should (`SubstNeg_m` 43 of 43, `SubstNeg_h` 1 of 1).
+  **None of the 43 is answered on `main`** (43 distinct ids, checked against `corpus/`).
+- **Why now (the lead, 2026-11-21):** G5 over a number field had 12 non-torsion targets, exactly
+  route S's problem B (`y² = −x⁴ + x² + 2`, `d = 1190`). Its other 33 targets are torsion cases.
+  G5 over K is parked (`notes/2026-11-20-g5-status.md`).
 
 ### The check against the plan: both routes measured through Lean (2026-11-13)
 
@@ -586,16 +628,23 @@ is all 43. A non-even quartic would need route Q or ADR 0023 in even degree; non
    The certificate carries only witnesses: the quartic's Bézout pair and a milestone-1
    `TorCert` **for the computed cubic**.
 2. **Milestone 1's `checkTor` decides**, signed off and unchanged, on `halve inp`.
-3. **The transport, as a change of generator** (the lead's framing):
-   - **U13, in general.** For a nonzero `s` and a `D`-stable `B ⊆ Scaled L s` with
-     `Scaled L s = B⟮t⟯`, `t` algebraic over `B`: an elementary integral of `f` over `L` gives one
-     of `s·f` over `B`.
-     - A new generator `x̃` with `x̃′ = s⁻¹` has derivative 1 in `Scaled L s` (G2, signed off and
-       built: `hasElementaryIntegral_scale_iff`).
-     - U12 then descends the tower by prepending the algebraic `t`. An `ElementaryTower` admits
-       algebraic steps, so no trace or norm is needed, unlike ADR 0016's Q6, which split a sum
-       of components.
+3. **The transport, as a change of generator** (the lead's framing). **v2 (review M-1): cited from
+   the shared library `Risch/ChangeGen.lean`** (namespace `Risch.ChangeGen`, on `main` since
+   `9d667c2`, 2026-11-14), not restated:
+   - **U13 is `changeGen_tower`**, the general theorem: for `s ≠ 0`, a `D`-stable
+     `B ⊆ Scaled L s` and **any** elementary tower `T : ElementaryTower B (Scaled L s)`, an
+     elementary integral of `f` over `L` (any constants) gives one of `g = s·f` over `B`. Proof: G2
+     (`hasElementaryIntegral_scale_iff`, signed off and built), then `anyConstants_of_tower`. A tower,
+     not one algebraic generator, so ADR 0022's trig route (a logarithm and radicals) is an instance
+     too (the review's test cases).
+   - **U12 is `descend_adjoin_algebraic`:** `anyConstants_of_tower` on the one-step tower
+     `towerOfAlgebraic B [t]`. An `ElementaryTower` admits algebraic steps, so no trace or norm is
+     needed, unlike ADR 0016's Q6, which split a sum of components.
+   - **The one-generator instance** that U15 uses is `changeGen_adjoin_algebraic`: `changeGen_tower`
+     on `towerOfAlgebraic B [t]`, with hypotheses `IsAlgebraic B t` and `B⟮t⟯ = ⊤`.
    - **The halving** is the instance `x̃ = x²`, `s = (2x)⁻¹`, `t = x`, `B = C⟮x², x·y⟯`.
+   - These library statements carry no `CharZero C` or `IsAlgClosed C`; route S adds no hypothesis
+     to them.
 4. **The subfield's derivation is `restrictDifferential`** (ADR 0004 S6), used through `letI`.
    - `B` is not finite-dimensional over `C`, so Mathlib's instance does not apply (the "`letI`
      pitfall" does not arise).
@@ -610,21 +659,21 @@ is all 43. A non-even quartic would need route Q or ADR 0023 in even degree; non
 
 | # | name | content |
 |---|---|---|
-| T8 | `polyOf`, `halfRat`, `xyPoly`, `xyTimesY` | `g̃` from the even-index coefficients of numerator and denominator (odd ones dropped; evenness is checked in T10); a polynomial and `g·y` as source expressions |
+| T8 | `polyOf`, `halfRat`, `xyTimesY` | `g̃` from the even-index coefficients of numerator and denominator (odd ones dropped; evenness is checked in T10); `g·y` as a source expression, `.mul (lvlXY g) .y` with ADR 0024's `Risch.Route.lvlXY` (v2, review I-2: v1's parallel `xyPoly` is dropped) |
 | T9 | `halve` | the cubic problem `⟨x·Q, xyTimesY B', 0, B'⟩`, `Q = halfRat P`, `B' = halfRat B/(2x)`; computed |
 | T10 | `checkHalve`, `TorHCert`, `checkHalf` | `checkSrcH inp`, `A = 0`, `subst (x²) (halfRat P) = P`, `subst (x²) (halfRat B) = B`, `checkSrcH (halve inp)`; the witness (the quartic's curve part, milestone 1's `TorCert` for `halve inp`); `checkCurve inp ∧ checkHalve ∧ checkTor (halve inp)` |
 | T11 | `TorHRefuse`, `TorHResult`, `rischTorH` | `base` (milestone 1's answer), `notElementaryTorH c h`, `refused` with the earlier reasons plus `noCertificate`, `checkFails`; `rischTor` first |
 | T12 | `TorHResult.Holds` | `notElementaryTorH`: T7's meaning (no generator, no elementary integral with any constants); `base`: milestone 1's |
-| — | `sqHom`, `sH`, `Bh` | helpers for the statements: `x ↦ x²` (G0's `substHom`; its side condition `1 ≤ degX (x²)` by `decide +kernel`, a one-off proof that adds no axiom), `s = (2x)⁻¹`, `B = C⟮x², x·y⟯ ⊆ Scaled L s` |
+| — | `sqHom`, `sH`, `Bh` | helpers for the statements: `x ↦ x²` (G0's `substHom`; its side condition `1 ≤ degX (x²)` is `one_le_degX_sq`, proved from `degX`'s definition through `degX_eq`, with no kernel normalization: v2, review I-1), `s = (2x)⁻¹`, `B = C⟮x², x·y⟯ ⊆ Scaled L s` |
 
 ### Statements for sign-off (Appendix C)
 
 | # | name | statement (informal) | stage |
 |---|---|---|---|
-| U12 | `hasElementaryIntegral_descend_adjoin` | `B` a `D`-stable intermediate field of `M`, `M = B⟮t⟯`, `t` algebraic over `B`: an elementary integral (any constants) over `M` of `g ∈ B` is one over `B` (restricted derivation) | S5 |
-| U13 | `hasElementaryIntegral_changeGen` | the change of generator: `s ≠ 0`, `B ⊆ Scaled L s` `D`-stable, `Scaled L s = B⟮t⟯` algebraic: `Elem_L(f) ⇒ Elem_B(s·f)` (G2, then U12) | S5 |
+| U12 | **cited (v2):** `Risch.ChangeGen.descend_adjoin_algebraic` | `B` a `D`-stable intermediate field of `M`, `M = B⟮t⟯`, `t` algebraic over `B`: an elementary integral (any constants) over `M` of `g ∈ B` is one over `B` (restricted derivation). On `main`; not for sign-off | — |
+| U13 | **cited (v2):** `Risch.ChangeGen.changeGen_tower`, and its instance `changeGen_adjoin_algebraic` | the change of generator over any elementary tower `T : ElementaryTower B (Scaled L s)`: `s ≠ 0`, `B ⊆ Scaled L s` `D`-stable: `Elem_L(f) ⇒ Elem_B(s·f)` (G2, then `anyConstants_of_tower`). On `main`; not for sign-off | — |
 | U14 | `halve_realization` | a checked halving makes `Bh R` `D`-stable and a realization of `halve inp` whose source value is `(2x)⁻¹` times the quartic's, with `Scaled L (2x)⁻¹ = B⟮x⟯`, `x` algebraic | S5 |
-| U15 | `checkHalf_not_elementary` | a checked halved certificate excludes an elementary integral of the quartic's source, in every realization (U14, U13, milestone 1's `checkTor_not_elementary`) | S5 |
+| U15 | `checkHalf_not_elementary` | a checked halved certificate excludes an elementary integral of the quartic's source, in every realization (U14, U13, milestone 1's `checkTor_not_elementary`). **v2: proved in the draft from U14** (about 20 lines), so U14's conclusion is checked to be what U15 needs | S5 |
 | U16 | `rischTorH_sound` | every answer holds in every realization over `K`, for every producer | S6 |
 | U17 | `rischTorH_base` | milestone 1's non-refused answers are kept | S6 |
 | U18 | `rischTorH_refused_iff` | the halved step refuses exactly on no certificate or a failed check | S6 |
@@ -632,16 +681,8 @@ is all 43. A non-even quartic would need route Q or ADR 0023 in even degree; non
 | U20 | `exists_realization_torH` | realizations of the quartic exist (ADR 0015's `exists_hypRealizationK`, via the curve part) | S6 |
 
 **Proof sketches** (*our reading*):
-- **U12.** Take the elementary tower `E` over `M`. Over `B`, its generators are `t` followed by
-  `E`'s generators.
-  - `t` is elementary over `B`, because it is algebraic (the first disjunct of
-    `IsElementaryOver`).
-  - Each later generator is elementary over `B⟮t, g<i⟯ = M⟮g<i⟯` (as sets), by
-    `IsElementaryOver.mono`.
-  - `adjoin B (t :: gens) = ⊤` follows from `B⟮t⟯ = ⊤` and `E`'s own `top`.
-  - `DifferentialAlgebra B E` holds because `B`'s derivation is the restriction (`coe_restrictDifferential_deriv`).
-- **U13.** G2's forward direction gives `Elem_{Scaled L s}(of (s·f))`, which is `g` by `hg`. U12
-  finishes.
+- **U12, U13 (v2):** proved on `main` (`Risch/ChangeGen.lean`, lines 219 and 335–354). v1's
+  sketches are superseded.
 - **U14** (ADR 0016's `toB` as the template).
   - **`D`-stability** by `adjoin_deriv_mem`:
     - for `ev(subst (x²) g)`: `(2x)⁻¹ · ev(D(subst (x²) g)) = ev(subst (x²) (Dg))`, by
@@ -658,29 +699,51 @@ is all 43. A non-even quartic would need route Q or ADR 0023 in even degree; non
   - **`Scaled L s = B⟮x⟯`:**
     - `x² ∈ B`, so `x` is algebraic over `B`;
     - `y = (xy)/x ∈ B⟮x⟯`, and `R.gen` covers the rest.
-- **U15.** From U14, U13 (with `t = x`) and milestone 1's `checkTor_not_elementary` applied to
-  `R'`.
+- **U15 (v2: proved in the draft from U14).** From U14, `changeGen_adjoin_algebraic` (with `t = x`
+  and U14's last two conjuncts) and milestone 1's `checkTor_not_elementary` applied to `R'`.
+  `s = (2x)⁻¹ ≠ 0`: `x ≠ 0` from `x′ = 1`, and `2 ≠ 0` in `L` because `C → L` is injective and
+  `C` has characteristic 0.
 - **U16–U20** as U7–U11, with `rischTor` in place of `rischHypK`.
 
 ### Stages, timeboxes, stop triggers (route S)
 
 | stage | content | Lean lines | timebox | risk |
 |---|---|---|---|---|
-| S5 | T8–T12 verbatim (`Risch/Tor/Half/Defs.lean`); U12, U13 (`Risch/Tor/Half/ChangeGen.lean`); U14, U15 | 700–1,400 | 3 days | medium (U14's bookkeeping) |
-| S6 | U16–U20; the producer (`scripts/tor_producer.py --half`, untrusted; Python 200–400); the 43-entry corpus test; the statement check `Test/Adr20M2Statements.lean` with its negative control | 300–700 | 2 days | low |
-| **milestone 2** | | **1,000–2,100** | **5 days** | (was 1,300–3,000 on route Q) |
+| S5 | T8–T12 verbatim (`Risch/Tor/Half/Defs.lean`); U14, U15 (U15's proof from the draft). U12 and U13 are cited from `Risch/ChangeGen.lean`, with no new file for them (v2, M-1) | see below | 3 days | medium (U14's bookkeeping) |
+| S6 | U16–U20; the producer (`scripts/tor_producer.py --half`, untrusted; Python 200–400, of which `subst.py` exists in scratch); the 43-entry corpus test; the statement check `Test/Adr20M2Statements.lean` with its negative control; the lemma map | see below | 2 days | low |
+| **milestone 2** | | **≈ 695–1,560 calibrated** | **5 days** | (v1: 1,000–2,100; route Q: 1,300–3,000) |
+
+**The estimate (v2, review L-4),** with the calibration of ADR 0038 amendment E (0.85 for new
+code, 0.45 for a port of an existing pattern, 2× for a new bridge):
+
+| piece | kind | raw | calibrated |
+|---|---|---|---|
+| T8–T12 (`checkHalve`, `halve`, `halfRat`, `TorHCert`, `checkHalf`) | new, 0.85 | 150–250 | 130–215 |
+| U14 `halve_realization` (the change of generator's bookkeeping; ADR 0016's `toB` as template; T8 guards it) | new bridge, 2× | 150–400 | 300–800 |
+| U15 (from U14, `changeGen_adjoin_algebraic`, `checkTor_not_elementary`; proved in the draft) | port, 0.45 | 50–100 | 25–45 |
+| U16–U20 (run, soundness, provenance, consistency, existence via `exists_hypRealizationK`) | port, 0.45 | 150–350 | 70–160 |
+| tests (Appendix D into `Test/`), statement check, lemma map | new, 0.85 | 200–400 | 170–340 |
+| **total** | | **700–1,500** | **≈ 695–1,560** |
+
+The review put S5 at 300–800 lines (U12 and U13 now cost nothing; `toB` is about 60 lines). The
+table keeps U14 at the 2× bridge rate, because U14 is where route S's risk is. Python is not
+counted.
 
 **Merges:** S5, then S6, each at its milestone through `gate_merge.sh`.
 
 **Stop triggers:**
-- **T0–T7 as above**, with T4 extended: no edits to `Risch/Tor/*`, `Risch/G0/` (`Scaled`, `subst`)
-  or `Risch/DifferentialAlgebra/`.
+- **T0–T7 as above**, with T4 extended: no edits to `Risch/Tor/*`, `Risch/G0/` (`Scaled`, `subst`),
+  `Risch/DifferentialAlgebra/`, `Risch/ChangeGen.lean` or `Risch/Route/Norm.lean` (`lvlXY`).
 - **T8 (new; S5):** stop with options if U14 exceeds 1,000 lines or 2 days. The options:
-  1. a realization built from `exists_hypRealizationK` and an embedding;
-  2. route Q.
-- **T6** applies to U12–U20 as to U1–U11.
+  1. route Q (its place witnesses are measured: 43 of 43, "The check against the plan");
+  2. stop at milestone 1, with the quartics `refused`.
 
-### Pre-sign-off checklist (route S)
+  v2 (review L-4): v1's option 1, "a realization built from `exists_hypRealizationK` and an
+  embedding", is dropped. U15 must hold for **every** realization of the quartic, so an abstract
+  cubic realization would still have to be embedded in `Scaled L s`, which is U14's work.
+- **T6** applies to U14–U20 as to U1–U11.
+
+### Pre-sign-off checklist (route S; re-run on draft v2, 2026-11-21)
 
 #### 1. Rule 9c table
 
@@ -694,7 +757,7 @@ is all 43. A non-even quartic would need route Q or ADR 0023 in even degree; non
 No sub-problem is supplied: the cubic is `halve inp`, and `checkTor` reads only `halve inp` and
 the witness.
 
-#### 2. Degenerate settings (machine-checked: Appendix D)
+#### 2. Degenerate settings (machine-checked: Appendix D; v2 rows marked)
 
 | setting | outcome | test |
 |---|---|---|
@@ -705,16 +768,23 @@ the witness.
 | a zero curve part | rejected | 1 guard |
 | empty places, `e = 0`, `m = 0` (on the cubic) | rejected | 3 guards |
 | another problem's certificate | rejected | 1 guard |
-| `Q(0) = 0` (`P = x²(x² + 3)`, the cubic singular) | rejected (`checkCurve`) | 1 guard |
+| `Q(0) = 0` (`P = x²(x² + 3)`, the cubic singular) | the halving checks pass; `checkHalf` rejected (no Bézout pair: `P` is not squarefree) | v2 (review L-3): 2 guards through `checkHalve` and `checkHalf` on the input (v1's guard read only `checkCurve` on the cubic) |
+| v2 (L-3): `B = 0` (the zero integrand) | rejected | 1 guard |
+| v2 (L-3): `P = 0` | rejected | 1 guard |
+| v2 (L-3): `P = x⁴` (`Q = u²`) | rejected | 1 guard |
+| v2 (L-3): `P` not a polynomial (`1/(x⁴ + 1)`) | rejected | 1 guard |
+| v2 (L-3): `P` scaled (`4·P`, another curve; `B` and the certificate unchanged) | rejected | 1 guard |
+| v2 (L-3): `B = x/x³` | normalized on construction to `1/x²`, so `halfRat` reads the reduced form | 1 guard |
 | even `P` of degree 6 or 2 (the cubic of degree 4 or 2) | halving checks; `checkHalf` rejected | 2 guards |
 | **a torsion divisor through the halving** (`√(x⁴ + 1)/(x² − 1)`: the cubic `u³ + u`, `S` of order 2 in `ℚ(√2)`) | the divisor checks; no `m < 13` certifies at `p = 7` or `p = 17` | 4 guards |
+| **v2 (review L-2): order-3 torsion through the halving** (`1/((x² − 1)·√(x⁴ − x² − 1))`: the cubic `u³ − u² − u`, place `(1, i)`, `d = −1`; `3·S = O`, `S ≠ O`, so the chord-and-tangent multiples are exercised, not only `R ≠ O`) | `checkSrcH`, `checkHalve`, `checkCurve` and the divisor check pass; no `m < 13` certifies at `p = 5, 13, 17, 29` | 8 guards (the review's) |
 | an odd-degree input (milestone 1's entry 44) | not halved; milestone 1's answer kept (`base`) | 2 guards |
-| `s = 0` in U13 | excluded by `hs`; in U14, `x ≠ 0` from `x′ = 1` | (statement) |
+| `s = 0` in U13 | excluded by `hs` (library); in U15, `x ≠ 0` from `x′ = 1` and `2 ≠ 0` in `L` (proved in the draft) | (statement; U15's proof) |
 | characteristic `p`, zero derivation | not in scope: realizations are ADR 0011's (`CharZero C`, `x′ = 1`) | — |
 
 **Statements more general than their call site (item 2).** U12 and U13 are general by design (the
-lead's change-of-generator framing). They are true for any `D`-stable `B` with `M = B⟮t⟯`
-algebraic; the call site is `t = x`. U14 holds for any checked halving, whatever `deg P`; the
+lead's change-of-generator framing), and v2 cites them proved on `main`: U13 for any elementary
+tower over any `D`-stable `B`; the call site is the one-step tower `[x]`. U14 holds for any checked halving, whatever `deg P`; the
 degree-6 and degree-2 guards show the run still refuses those, through milestone 1's degree check.
 
 #### 3. Honest-input controls
@@ -729,7 +799,7 @@ degree-6 and degree-2 guards show the run still refuses those, through milestone
 #### 4. No unstated signatures
 
 Every stage has a stated lemma:
-- S5: U12–U15;
+- S5: U14, U15 (U12, U13: cited library theorems, proved on `main`);
 - S6: U16–U20.
 
 The producer is untrusted.
@@ -760,8 +830,8 @@ The 43 certificates come from the scratch producer (`~/scratch/adr20m2/substlib.
 | the computed cubic is not the quartic's (`P` or `B` not even, a wrong `halve`) | a refutation of the wrong integrand | `halve_realization` |
 | a rational part `A ≠ 0` ignored | the meaning about a different source | `halve_realization`, `checkHalf_not_elementary` |
 | the subfield `C⟮x², xy⟯` not `D`-stable, or its derivation not the scaled one | no realization of the cubic | `halve_realization` |
-| the scaled derivation does not carry elementary integrals | the transport fails | `hasElementaryIntegral_changeGen` |
-| the tower over `L` not elementary over the subfield | the transport fails | `hasElementaryIntegral_descend_adjoin` |
+| the scaled derivation does not carry elementary integrals | the transport fails | `checkHalf_not_elementary`, through `Risch.ChangeGen.changeGen_adjoin_algebraic` (v2: library) |
+| the tower over `L` not elementary over the subfield | the transport fails | `checkHalf_not_elementary`, through `Risch.ChangeGen.changeGen_tower` and `Risch.ChangeGen.towerOfAlgebraic` (v2: library) |
 | the cubic's certificate does not refute the cubic | false `notElementaryTorH` | `checkHalf_not_elementary` |
 | a source with a generator answered | a meaning about the wrong integrand | `rischTorH_sound` |
 | milestone 1's answers changed | a regression | `rischTorH_base` |
@@ -769,49 +839,101 @@ The 43 certificates come from the scratch producer (`~/scratch/adr20m2/substlib.
 | `notElementaryTorH` and an `integral` answer together | inconsistency | `checkHalf_consistent` |
 | realizations of the quartic do not exist | vacuous answers | `exists_realization_torH` |
 
-The output of `check_failure_sites.py` is under "Commands run (route S)".
+The output of `check_failure_sites.py` is under "Commands run (route S, draft v2)". v2: the two
+transport rows cite the library theorems that U15's proof uses, with U15 as the draft lemma (the
+checker requires one draft lemma per row).
 
-#### 8. Mutation table (`scripts/mutate_common.py`)
+#### 8. Mutation table (`scripts/mutate_common.py`; draft v2)
 
-The spec is `notes/decisions/0020-m2-mutants.json`, a copy of `~/scratch/adr20m2/mutants.json`.
-- **The draft has no proved helpers**, so there is nothing to `sorry`.
-- **M5 is argued equivalent:** `checkTor (halve inp)` runs `checkSrcH (halve inp)` itself.
+The spec is `notes/decisions/0020-m2-mutants.json`, a copy of `~/scratch/adr20m2/v2/mutants.json`
+(v1's spec is in git history).
+- **Proved helpers, `sorry`'d by the harness:** `one_le_degX_sq` (I-1) and U15
+  `checkHalf_not_elementary`, which v2 proves from U14.
+- **M5 is argued equivalent, as in v1:** `checkTor (halve inp)` runs `checkSrcH (halve inp)`
+  itself.
+- **M13 and M14 are retargeted** to v2's `xyTimesY` (I-2). v1's M14 mutated `xyPoly`'s fold, and
+  `xyPoly` is gone; v2's M14 keeps only the numerator.
+- **Run with `--strict-listings`** (the lead, 2026-11-21): no stale or orphan listing.
 
-The command and its output follow.
+The command and its output:
 
 ```
-$ python3 scripts/mutate_common.py ~/scratch/adr20m2/mutants.json --root .
-BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors
-M1 checkHalve: no checkSrcH inp: 1 #guard failures, 0 other errors -> caught
+$ nice -n 19 systemd-run --user --scope -q -p MemoryMax=16G -p MemorySwapMax=0 \
+    python3 scripts/mutate_common.py ~/scratch/adr20m2/v2/mutants.json --root . --strict-listings
+memory cap (rule 13): 16384 MB per compile
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (16.0 s, peak 5286 MB)
+M1 checkHalve: no checkSrcH inp: 2 #guard failures, 0 other errors -> caught
 M2 checkHalve: no A = 0: 1 #guard failures, 0 other errors -> caught
 M3 checkHalve: no P even: 2 #guard failures, 0 other errors -> caught
 M4 checkHalve: no B even: 2 #guard failures, 0 other errors -> caught
 M5 checkHalve: no checkSrcH (halve inp): 0 #guard failures, 0 other errors -> survives (equivalent: checkTor (halve inp) (T4, kept in checkHalf) runs checkSrcH (halve inp) itself; the conjunct makes checkHalve state the computed cubic's source on its own (U14 reads it from checkHalve))
 M6 checkHalf: no quartic curve: 1 #guard failures, 0 other errors -> caught
-M7 checkHalf: no checkHalve: 4 #guard failures, 0 other errors -> caught
-M8 checkHalf: no checkTor: 5 #guard failures, 0 other errors -> caught
-M9 halve: B~ without 1/(2u): 53 #guard failures, 0 other errors -> caught
-M10 halve: Q in place of u Q: 53 #guard failures, 0 other errors -> caught
-M11 halfRat: index i, not 2i: 57 #guard failures, 0 other errors -> caught
+M7 checkHalf: no checkHalve: 5 #guard failures, 0 other errors -> caught
+M8 checkHalf: no checkTor: 11 #guard failures, 0 other errors -> caught
+M9 halve: B~ without 1/(2u): 55 #guard failures, 0 other errors -> caught
+M10 halve: Q in place of u Q: 56 #guard failures, 0 other errors -> caught
+M11 halfRat: index i, not 2i: 63 #guard failures, 0 other errors -> caught
 M12 rischTorH: no certificate answers checkFails: 1 #guard failures, 0 other errors -> caught
-M13 xyTimesY: no y: 55 #guard failures, 0 other errors -> caught
-M14 xyPoly: fold from 1: 55 #guard failures, 0 other errors -> caught
-M15 halfRat: denominator from the numerator: 58 #guard failures, 0 other errors -> caught
+M13 xyTimesY: no y: 58 #guard failures, 0 other errors -> caught
+M14 xyTimesY: the numerator only (v2: lvlXY replaces xyPoly): 58 #guard failures, 0 other errors -> caught
+M15 halfRat: denominator from the numerator: 65 #guard failures, 0 other errors -> caught
 M16 rischTorH: base answers dropped to the halved step: 1 #guard failures, 0 other errors -> caught
-summary: 15 caught, 1 equivalent, 0 required by a statement, 0 unexplained survivors []
+summary: 15 caught, 1 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory []
 exit 0
 ```
+
+**Statement-level controls (v2, review L-1).** Which statement each soundness-critical mutant
+would make false, with the concrete witness. Each witness is a permanent guard in Appendix D §5, and
+each passes every other conjunct of `checkHalf` (guarded):
+
+| mutant | statement made false | witness (Appendix D) |
+|---|---|---|
+| M1 (no `checkSrcH inp`), M7 (no `checkHalve`) | U16 (T12's `hasGen = false`) | `iG := ⟨iA.P, .add iA.src (.mul (.rat 0) (.gen 0)), 0, iA.B⟩`: `hasGen = true`; `checkCurve`, `A = 0`, both evenness checks, `checkSrcH (halve iG)` and `checkTor (halve iG)` pass. M1 is now caught by 2 guards (v1: 1) |
+| M8 (no `checkTor`) | U16 (`¬ Elem` is false for `srcVal = 0`) | `i0 := ⟨iA.P, .rat 0, 0, 0⟩`: `checkCurve` and `checkHalve` pass |
+| M2 (no `A = 0`) | U14's source-value conjunct only | `iAx`. Not U15 or U16: `A ∈ ℚ(x)` always has an elementary integral, so `A + B·y` is elementary iff `B·y` is (the review's argument) |
+| M3, M4 (no evenness) | U14 | caught by `iPodd`, `iBodd`. No U15 witness is known; for M4, the automorphism `x ↦ −x` shows the odd part of `B` cannot make a non-elementary `B_e·y` elementary (the review's argument) |
 
 #### 9. Corpus reach (through the Lean entry points)
 
 - **43 of 43** quartic entries answer `notElementaryTorH` through the draft's `rischTorH`, on
-  Appendix D's 43 guards.
+  Appendix D's 43 guards (v2: re-run on `origin/main` `d8aebdbb`, with `xyTimesY` through `lvlXY`).
 - **The same 43 cubics** answer `notElementaryTor` through milestone 1's library `rischTor`
   (`SubstCorpus.lean`).
 - Every new answer is a presumed → proved `notElementary` on a Rubi-special entry, so **no
   integral ↔ notElementary flip** (rule 14).
 
-### Commands run (route S, 2026-11-13)
+### Commands run (route S, draft v2, 2026-11-21)
+
+In worktree `~/scratch/wt-adr20m2-v2b` (branch `adr20-m2-v2-draft`, from `origin/main`
+`d8aebdbb`; `.lake/build` copied from the amendment B build worktree, then `lake build Risch`:
+`Build completed successfully (4836 jobs)`). Every Lean run was under `nice -n 19 systemd-run
+--user --scope -p MemoryMax=16G -p MemorySwapMax=0`.
+- **The draft and its tests:** `cat Draft.lean TestsBody.lean <#print axioms lines> >
+  Compiled.lean; /usr/bin/time -f '%e s %M KB' lake env lean ~/scratch/adr20m2/v2/Compiled.lean`:
+  exit 0, no errors, 6 `sorry` warnings (U14, U16–U20), 100 guards; 16.8 s, 4.60 GB.
+  - The `#check`s of `Risch.ChangeGen.changeGen_tower`, `descend_adjoin_algebraic`,
+    `changeGen_adjoin_algebraic` and `Risch.Route.lvlXY` resolve.
+  - Axioms: `one_le_degX_sq`, `sqHom`, `checkHalf`, `halve` and `rischTorH` use
+    `[propext, Classical.choice, Quot.sound]`. `checkHalf_not_elementary` adds `sorryAx`, through
+    U14 only.
+- **Mutation:** the command and output under "8. Mutation table": exit 0. BASE 16.0 s, peak
+  5,286 MB.
+- **The failure-site check:** `python3 scripts/check_failure_sites.py
+  notes/decisions/0020-torsion-genus1-reduction.md --section "7. Failure-site table (route S)"
+  --draft ~/scratch/adr20m2/v2/Draft.lean`: `failure-site check passed (11 rows)`, exit 0. Its
+  negative controls (copies in `~/scratch/adr20m2/v2/adr/`):
+  - `AdrNeg1.md` cites `Risch.ChangeGen.changeGen_adjoin_algebraic_bogus`: exit 1, `undeclared`;
+  - `AdrNeg2.md` drops the draft lemma from the `changeGen_tower` row: exit 1, `names no
+    theorem/lemma of the draft`.
+- **Route S against the library:** `lake env lean ~/scratch/spike-routeS/{SubstCorpus,SubstNeg_m,SubstNeg_h}.lean`
+  (2026-11-21, on the amendment B build, `Risch/Tor/` unchanged): 0 / 43 / 1 error lines, 9.5 s,
+  4.49 GB each. `~/scratch/adr20m2/SubstCorpus.lean` with its corrected header (L-4): 0 errors on
+  `d8aebdbb`.
+- **New against `main`:** the 43 ids, against a copy of `origin/main:corpus/` (84 files) with the
+  data spike's `newcheck.py` index. 0 of 43 are answered. The controls pass: 1.1.2.2:1179 is found
+  answered, and a fake id is absent.
+
+### Commands run (route S, 2026-11-13) (v1)
 
 - **Build:** `lake build Risch` on `origin/main` `d15dca6`: success.
 - **Route S, against the library:** `lake env lean ~/scratch/adr20m2/SubstCorpus.lean` (43
@@ -1706,13 +1828,15 @@ def cN12 : TorCert := ⟨⟨0, 0, 0, .sol 0⟩, 0, 1, -26, [⟨⟨3, 0⟩, ⟨6,
 end Risch.Tor.Keep2
 ```
 
-## Appendix C: milestone 2's Lean draft (`~/scratch/adr20m2/Draft.lean`, verbatim; route S)
+## Appendix C: milestone 2's Lean draft (`~/scratch/adr20m2/v2/Draft.lean`, verbatim; route S, draft v2)
+
+v1's text (`~/scratch/adr20m2/Draft.lean`) is at `fd12706` and in git history.
 
 ```lean
 import Risch
 
 /-!
-# ADR 0020 milestone 2 draft (route S): the quartics through `u = x²`
+# ADR 0020 milestone 2 draft v2 (route S): the quartics through `u = x²`
 
 **Draft for sign-off; statements are `sorry`.** The class: `y² = P`, `P(x) = Q(x²)` with
 `deg P = 4`, integrand `B·y` with `B(x) = B̃(x²)` (even) and no rational part (`A = 0`). With
@@ -1725,14 +1849,29 @@ The run **computes** the cubic problem `halve inp` (rule 9c) and runs milestone 
 elementary integral of the quartic's integrand to one of the cubic's, by the **change of
 generator** `x ↦ x̃ = x²` (U13): G2's scaled derivation `(2x)⁻¹·D` (`Scaled`, signed off), then the
 subfield `B = C⟮x², x·y⟯` with `restrictDifferential` (ADR 0004 S6), over which `L = B(x)` is
-algebraic, so the elementary tower descends by prepending `x` (U12). Milestone 1's
+algebraic, so the elementary tower descends along the one-step tower `[x]`. Milestone 1's
 `checkTor_not_elementary` on that realization (U14) gives the contradiction.
 
-New: T8–T12 (definitions), U12–U20 (statements). Milestone 1's T1–T7 and U1–U11 are unchanged
-and not edited (T4).
+New: T8–T12 (definitions), U14–U20 (statements). v2 (review M-1): U12 and U13 are no longer new
+statements. Both are cited from the shared library `Risch/ChangeGen.lean` (on `main` since
+`9d667c2`): U12 is `Risch.ChangeGen.descend_adjoin_algebraic` (`anyConstants_of_tower` on the
+one-step tower `towerOfAlgebraic B [t]`), and U13 is `Risch.ChangeGen.changeGen_tower` (the
+review's text) with its one-generator instance `Risch.ChangeGen.changeGen_adjoin_algebraic`, which
+U15 uses. v2 (review I-2): the cubic's source uses ADR 0024's `Risch.Route.lvlXY` (on `main`) in
+place of a parallel `xyPoly`. Milestone 1's T1–T7 and U1–U11 are unchanged and not edited (T4).
 -/
 
 universe u
+
+/-! ## U12, U13 (v2): cited, not restated
+
+The library statements (`Risch/ChangeGen.lean`, namespace `Risch.ChangeGen`), checked here so a
+rename on `main` breaks the draft: -/
+
+#check @Risch.ChangeGen.changeGen_tower
+#check @Risch.ChangeGen.descend_adjoin_algebraic
+#check @Risch.ChangeGen.changeGen_adjoin_algebraic
+#check @Risch.Route.lvlXY
 
 namespace Risch.Tor
 
@@ -1753,13 +1892,11 @@ check `subst (x²) g̃ = g` in `checkHalve` decides evenness.) -/
 def halfRat (g : Lvl 0) : Lvl 0 :=
   polyOf (fun i => pcoeff g (2 * i)) (pdeg g / 2) / polyOf (fun i => dcoeff g (2 * i)) (ddeg g / 2)
 
-/-- **T8.** A polynomial `Σ cᵢ xⁱ` as a source expression. -/
-def xyPoly (c : ℕ → ℚ) (n : ℕ) : XYExpr :=
-  ((List.range (n + 1)).map fun i => XYExpr.mul (.rat (c i)) (.pow .x i)).foldl .add (.rat 0)
-
-/-- **T8.** The source expression `(num g / den g)·y` of a level-0 element `g`. -/
+/-- **T8.** The source expression `g·y` of a level-0 element `g`: `g`'s reduced numerator over its
+denominator, as ADR 0024's `Risch.Route.lvlXY` (v2, review I-2: shared, not a parallel
+`xyPoly`). -/
 def xyTimesY (g : Lvl 0) : XYExpr :=
-  .mul (.mul (xyPoly (pcoeff g) (pdeg g)) (.inv (xyPoly (dcoeff g) (ddeg g)))) .y
+  .mul (Risch.Route.lvlXY g) .y
 
 /-! ## T9: the cubic problem `halve inp` (computed) -/
 
@@ -1838,8 +1975,15 @@ def TorHResult.Holds {inp : HypInput} (R : HypRealizationK K inp C L) : TorHResu
 
 /-! ## Helpers for the statements (definitions of the realization on the subfield) -/
 
+/-- `x²` has positive degree (v2, review I-1: from `degX`'s definition through `degX_eq`, so no
+kernel normalization of `X ^ 2`). -/
+theorem one_le_degX_sq : 1 ≤ degX (X ^ 2) := by
+  rw [degX_eq, map_pow, toR0_x, ← RatFunc.algebraMap_X, ← map_pow, RatFunc.num_algebraMap,
+    RatFunc.denom_algebraMap]
+  simp
+
 /-- `x ↦ x²` on level 0 (G0's `substHom`). -/
-noncomputable def sqHom : Lvl 0 →+* Lvl 0 := substHom (X ^ 2) (by decide +kernel)
+noncomputable def sqHom : Lvl 0 →+* Lvl 0 := substHom (X ^ 2) one_le_degX_sq
 
 /-- The scale `s = (2x)⁻¹`, so that `x̃ = x²` has derivative `1` in `Scaled L s`. -/
 noncomputable def sH {inp : HypInput} (R : HypRealization inp C L) : L :=
@@ -1855,29 +1999,10 @@ noncomputable def Bh {inp : HypInput} (R : HypRealization inp C L) :
 
 section Statements
 
-/-- **U12 (descent along an algebraic generator).** A `D`-stable intermediate field `B` of `M`
-with `M = B⟮t⟯`, `t` algebraic over `B`: an elementary integral (any constants) over `M` of an
-element of `B` is one over `B` (with `B`'s restricted derivation). The tower over `M` with `t`
-prepended is elementary over `B`. -/
-theorem hasElementaryIntegral_descend_adjoin {M : Type u} [Field M] [Differential M] [Algebra C M]
-    (B : IntermediateField C M) (hB : ∀ z ∈ B, z′ ∈ B) {t : M} (ht : IsAlgebraic B t)
-    (htop : IntermediateField.adjoin B {t} = ⊤) (g : B)
-    (hg : HasElementaryIntegralAnyConstants M (g : M)) :
-    letI := restrictDifferential B hB
-    HasElementaryIntegralAnyConstants B g := by
-  sorry
-
-/-- **U13 (change of generator).** For `s ≠ 0`, a `D`-stable `B ⊆ Scaled L s` (the scaled
-derivation `s·D`, G2) with `Scaled L s = B⟮t⟯`, `t` algebraic over `B`: an elementary integral of
-`f` over `L` gives one of `g = s·f` over `B`. (G2, then U12. A new generator `x̃` with `x̃′ = s⁻¹`
-has derivative `1` in `Scaled L s`; the halving is `x̃ = x²`, `s = (2x)⁻¹`, `t = x`.) -/
-theorem hasElementaryIntegral_changeGen {s : L} (hs : s ≠ 0) (B : IntermediateField C (Scaled L s))
-    (hB : ∀ z ∈ B, z′ ∈ B) {t : Scaled L s} (ht : IsAlgebraic B t)
-    (htop : IntermediateField.adjoin B {t} = ⊤) {f : L} (g : B)
-    (hg : (g : Scaled L s) = Scaled.of (s * f)) (hf : HasElementaryIntegralAnyConstants L f) :
-    letI := restrictDifferential B hB
-    HasElementaryIntegralAnyConstants B g := by
-  sorry
+/-! U12, U13 (v2, review M-1): cited from `Risch/ChangeGen.lean`. U15 applies
+`Risch.ChangeGen.changeGen_adjoin_algebraic` (`changeGen_tower` on `towerOfAlgebraic (Bh R) [x]`)
+to U14's realization, with `t = x`; `x` algebraic over `Bh R` and `(Bh R)⟮x⟯ = ⊤` are U14's last
+two conjuncts. -/
 
 /-- **U14 (the cubic's realization).** For a checked halving, `B = C⟮x², x·y⟯ ⊆ Scaled L (2x)⁻¹`
 is `D`-stable and is a realization of the computed cubic `halve inp` (`x̃ = x²`, `ỹ = x·y`), whose
@@ -1894,11 +2019,31 @@ theorem halve_realization {inp : HypInput} (hh : checkHalve inp = true)
   sorry
 
 /-- **U15.** A checked halved certificate excludes an elementary integral of the quartic's source
-(any constants), in every realization: U14, U13, then milestone 1's `checkTor_not_elementary` on
-the cubic's realization. -/
+(any constants), in every realization: U14, U13 (`changeGen_tower` with the one-step tower `[x]`
+over `Bh R`: `Risch.ChangeGen.changeGen_adjoin_algebraic`), then milestone 1's
+`checkTor_not_elementary` on the cubic's realization. v2: proved here from U14 (still `sorry`), as
+a check that U14's conclusion is what U15 needs. -/
 theorem checkHalf_not_elementary {inp : HypInput} {c : TorHCert} (h : checkHalf inp c = true)
     (R : HypRealization inp C L) : ¬ HasElementaryIntegralAnyConstants L R.srcVal := by
-  sorry
+  intro he
+  simp only [checkHalf, Bool.and_eq_true] at h
+  obtain ⟨⟨-, hh⟩, ht⟩ := h
+  obtain ⟨hB, R', hsrc, halg, htop⟩ := halve_realization hh R
+  let _ := restrictDifferential (Bh R) hB
+  have hx : R.ev X ≠ 0 := by
+    intro h0
+    have := R.x_deriv
+    rw [h0] at this
+    simp at this
+  have h2 : (2 : L) ≠ 0 := by
+    intro h0
+    apply (two_ne_zero : (2 : C) ≠ 0)
+    apply (algebraMap C L).injective
+    rw [map_ofNat, map_zero]
+    exact h0
+  have hs : sH R ≠ 0 := inv_ne_zero (mul_ne_zero h2 hx)
+  exact checkTor_not_elementary ht R'
+    (Risch.ChangeGen.changeGen_adjoin_algebraic hs (Bh R) hB halg htop R'.srcVal hsrc he)
 
 open Classical in
 /-- **U16 (soundness).** Every answer holds in every realization over `K`, for every producer. -/
@@ -1951,7 +2096,9 @@ end Statements
 end Risch.Tor
 ```
 
-## Appendix D: milestone 2's tests (`~/scratch/adr20m2/Tests.lean`, verbatim; compiled appended to Appendix C)
+## Appendix D: milestone 2's tests (`~/scratch/adr20m2/v2/Tests.lean`, verbatim; draft v2; compiled appended to Appendix C)
+
+v2 adds sections 5–7 (22 guards: the review's L-1, L-2 and L-3) to v1's 78.
 
 ```lean
 import Risch
@@ -2284,4 +2431,65 @@ def cTor (p s m : ℕ) : TorHCert :=
 #guard nsmulPt (model (halve iTor).P) (pointS (halve iTor) (cTor 7 3 1).tor) 2 = none   -- order 2
 #guard (List.range 13).all fun m => !checkHalf iTor (cTor 7 3 m)
 #guard (List.range 13).all fun m => !checkHalf iTor (cTor 17 6 m)
+
+
+/-! ## 5. Statement-level controls (v2, review L-1; rule 9b): witnesses that make U16 false under
+M1/M7 (a source naming a generator: T12's `hasGen = false`) and under M8 (the zero integrand:
+`¬ Elem` false), each with every other conjunct of `checkHalf` passing. -/
+
+namespace L1Controls
+open Risch Risch.G0 Risch.Hyp Risch.HypK Risch.Tor
+-- M1's / M7's statement-level witness: a source naming a generator (value read as 0), A, B honest
+def iG : HypInput := ⟨iA.P, .add iA.src (.mul (.rat 0) (.gen 0)), 0, iA.B⟩
+#guard iG.src.hasGen = true
+#guard !checkSrcH iG                                  -- rejected by checkSrcH inp
+#guard !checkHalf iG cA
+-- under M1 (no checkSrcH inp) or M7 (no checkHalve), every remaining conjunct passes, so
+-- `notElementaryTorH` would be answered with `hasGen = true`, making U16 false
+#guard checkCurve iG cA.curve && decide (iG.A = 0) &&
+  decide (subst (Lvl.x 0 ^ 2) (halfRat iG.P) = iG.P) && decide (subst (Lvl.x 0 ^ 2) (halfRat iG.B) = iG.B) &&
+  checkSrcH (halve iG) && checkTor (halve iG) cA.tor
+-- M8's statement-level witness: the zero integrand (srcVal = 0, which has an elementary integral)
+def i0 : HypInput := ⟨iA.P, .rat 0, 0, 0⟩
+#guard checkCurve i0 cA.curve && checkHalve i0     -- under M8 (no checkTor) checkHalf would pass
+#guard !checkHalf i0 cA                             -- milestone 1's checkTor rejects
+end L1Controls
+
+/-! ## 6. Order-3 torsion through the halving (v2, review L-2) -/
+
+namespace L2Order3
+open Risch Risch.G0 Risch.Hyp Risch.HypK Risch.Tor
+-- 1/((x²−1)·√(x⁴ − x² − 1)); the cubic u³ − u² − u, place (1, i), d = −1; S of order 3
+def i3 : HypInput := ⟨X ^ 4 - X ^ 2 - 1, .mul (.rat 1) (.inv (.mul (.add (.pow .x 2) (.rat (-1))) .y)), 0,
+  (((1 : Lvl 0)) / ((1 : Lvl 0) * X ^ 6 + (-2 : Lvl 0) * X ^ 4 + (1 : Lvl 0)))⟩
+def c3 (p s m : ℕ) : TorHCert :=
+  ⟨⟨((2/5 : Lvl 0) * X ^ 2 + (-1 : Lvl 0)), ((-1/10 : Lvl 0) * X ^ 3 + (3/10 : Lvl 0) * X ^ 1), 0, .sol 0⟩,
+   (⟨⟨((-24/5 : Lvl 0) * X ^ 1 + (19/5 : Lvl 0)), ((8/5 : Lvl 0) * X ^ 2 + (-9/5 : Lvl 0) * X ^ 1 + (-1 : Lvl 0)), ((0 : Lvl 0)), .sol 0⟩, ((0 : Lvl 0)), ((1 : Lvl 0)), (-1 : ℚ),
+      [⟨⟨(1 : ℚ), 0⟩, ⟨0, (1 : ℚ)⟩, -1⟩], ⟨0, (1/2 : ℚ)⟩, ⟨p, s, m⟩⟩ : TorCert)⟩
+#guard checkSrcH i3 && checkHalve i3 && checkCurve i3 (c3 5 2 1).curve
+#guard checkDivisor (halve i3) (c3 5 2 1).tor
+#guard nsmulPt (model (halve i3).P) (pointS (halve i3) (c3 5 2 1).tor) 3 = none
+#guard nsmulPt (model (halve i3).P) (pointS (halve i3) (c3 5 2 1).tor) 1 ≠ none
+#guard (List.range 13).all fun m => !checkHalf i3 (c3 5 2 m)
+#guard (List.range 13).all fun m => !checkHalf i3 (c3 13 5 m)
+#guard (List.range 13).all fun m => !checkHalf i3 (c3 17 4 m)
+#guard (List.range 13).all fun m => !checkHalf i3 (c3 29 12 m)
+end L2Order3
+
+/-! ## 7. Degenerate inputs on the halving (v2, review L-3; checklist item 2) -/
+
+namespace L3Degenerate
+open Risch Risch.G0 Risch.Hyp Risch.HypK Risch.Tor
+#guard !checkHalf ⟨Lvl.x 0 ^ 4 + 3 * Lvl.x 0 ^ 2 + 2, .rat 0, 0, 0⟩ cA          -- B = 0
+#guard !checkHalf ⟨0, .rat 0, 0, 0⟩ cA                                            -- P = 0
+#guard !checkHalf ⟨Lvl.x 0 ^ 4, iA.src, 0, iA.B⟩ cA                               -- Q(0)=0, Q = u²
+#guard !checkHalf ⟨1 / (Lvl.x 0 ^ 4 + 1), iA.src, 0, iA.B⟩ cA                     -- P not a polynomial
+#guard !checkHalf ⟨(Lvl.x 0 ^ 4 + 3 * Lvl.x 0 ^ 2 + 2) * 4, iA.src, 0, iA.B⟩ cA   -- P scaled (other curve)
+-- the `Q(0) = 0` row of section 3 through `checkHalf` (P = x²(x² + 3)): the halving checks pass,
+-- and `checkHalf` rejects (no Bézout pair: P is not squarefree)
+#guard checkHalve ⟨X ^ 4 + 3 * X ^ 2, iA.src, 0, iA.B⟩
+#guard !checkHalf ⟨X ^ 4 + 3 * X ^ 2, iA.src, 0, iA.B⟩ cA
+-- B = x/x³ is normalized on construction (= 1/x²), so halfRat sees the reduced form
+#guard halfRat (Lvl.x 0 / Lvl.x 0 ^ 3) == 1 / Lvl.x 0
+end L3Degenerate
 ```
