@@ -64,6 +64,11 @@
    "name": "M11 checkCurveGB drops the A index check",
    "old": "  (if c.A.1 then c.A.2.2 < c.s.inf.places.length\n   else c.A.2.1 < c.s.fins.length && c.A.2.2 < ((c.s.fins.getD c.A.2.1 default).places).length) &&\n",
    "new": ""
+  },
+  {
+   "name": "X1 checkEis skips the top middle coefficient a_{n-1}",
+   "old": "(List.range C.n).all (fun i => decide (i = 0) || lget C.low i == w.pi * lget w.qs i)",
+   "new": "(List.range (C.n - 1)).all (fun i => decide (i = 0) || lget C.low i == w.pi * lget w.qs i)"
   }
  ]
 }

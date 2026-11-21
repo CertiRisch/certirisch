@@ -1,10 +1,29 @@
 # ADR 0032 amendment B: an Eisenstein witness for the base place
 
-**Status: draft v1, for the lead's review brief. Nothing here is signed off.**
+**Status:** **accepted** (signed off by the lead, 2026-11-21, on draft v2). The review:
+`notes/reviews/2026-11-21-adr32B.md` (REPORT.md verbatim, the provenance check, the resolutions).
+Draft v2 changes no statement or definition: it adds the review's forgeries to Appendix B and X1 to
+the spec (M-1, L-1), and wording (L-2, nits); §Changes in v2. Nothing here is on `main` as Lean yet.
+
+**The lead's decision** (2026-11-21), verbatim:
+
+> ADR 0032 amendment B review: copy ~/scratch/review-adr32B/REPORT.md verbatim into notes/reviews/
+> with the provenance check. Signed off, with M-1: add Crm/RFm ((Y + x)² − 2(x + 1)²) to Appendix B
+> and X1 to the spec. Fold in: L-1 the reviewer's forgery table (a/RevTail.lean: one per checkEis
+> conjunct, all on curves reducible over ℚ̄(x)), plus the default-witness guard; adopt
+> a/RevS14.lean's proofs (AB-S1, AB-S2, AB-S4, rev_default_fails) at the build; L-2 re-measure the
+> 36 new and the 690 conservativity entries through the amended library at the build, and state that
+> the draft's measurement used copies; note the two duplicate-integrand pairs (34 distinct). The
+> nits. Record the sign-off, merge it (docs-only, under the lock), and build, stopping for
+> trust-base sign-off before the gate. Then G5 over a number field, or the ADR 0020 route S
+> comparison.
+
+v1 (`c9de1ac6`) header, kept:
 - Branch `adr32-amendB` (`~/scratch/wt-adr32b`, off `origin/main` `16426624`). Documentation only on
   the branch: this file and its mutation spec `notes/decisions/0032B-mutants.json`.
 - Lean draft `~/scratch/adr32b/Draft.lean` (Appendix A, verbatim): `import Risch`. The definitions
-  are complete. AB-S3 and AB-S5 are proved; AB-S1, AB-S2 and AB-S4 are `sorry`.
+  are complete. AB-S3 and AB-S5 are proved; AB-S1, AB-S2 and AB-S4 are `sorry` here, and proved by
+  the review (`~/scratch/review-adr32B/a/RevS14.lean`, axiom-clean), adopted at the build.
 - Tests `~/scratch/adr32b/Tests.lean` (Appendix B, verbatim).
 - Scoping: `~/scratch/spike-baseplace/REPORT.md` (2026-11-21), with the prototype `proto/PROTO.md`
   and the measurement `amendB/AMENDB.md`.
@@ -64,7 +83,7 @@ The original brief (2026-11-21), also verbatim:
   1. **Independent cross-validation.** On the 223 entries refused today for "no degree-1 place", the
      general route answers 152 (151 `notElementary`, 1 `integral`). All 152 are answered on `main`,
      by Hyp (ADR 0011) or Sup (ADR 0019), and **the two routes agree on every one**
-     (Hyp: 109 `notElementary` and 1 `integral`; Sup: 42 `notElementary`; 0 disagreements). This is recorded as a corpus cross-check: any disagreement would be a
+     (Hyp 110: 109 `notElementary` and 1 `integral`; Sup 42: all `notElementary`; 0 disagreements). This is recorded as a corpus cross-check: any disagreement would be a
      finding about one route or the other.
   2. **Generality.** The general route no longer needs a rational place on any curve that has a
      totally ramified fibre (Eisenstein). That covers every curve in the measured corpus.
@@ -74,7 +93,11 @@ The original brief (2026-11-21), also verbatim:
   - **36 new `integral` answers** (all Rubi-elementary, 0 disagreements): the 36 entries the GI5b root-term producer (another session,
     `corpus/GI5B_RESULTS.md`) can answer on 10 curves with no rational place (e.g. `w⁴ = 3x² − 1`),
     measured through the full chain with the amended check (GI5b's wrapper, then GI5a's, then ADR
-    0032's run);
+    0032's run). **In the draft the chain is a copy** (`rischGC5B`/`rischGC5bB`, the library's
+    bodies verbatim with the amended run; shown equal to the originals on 47 entries), since the
+    library cannot be amended in a draft; the build re-measures the 36 through the amended library
+    (L-2). Two pairs among the 36 are duplicate integrands in Rubi's suite (1.1.2.4:1674/1696,
+    1706/1729): **36 entries, 34 distinct integrands**;
   - **0 new** among the route's own residue-free answers (the 152 below);
   - **152 cross-validated**;
   - **the 70 reachable with the GI5b producer** (the unanswered residue entries on curves with no
@@ -86,7 +109,8 @@ The original brief (2026-11-21), also verbatim:
   witness. Measured: on the 690 rational-place entries, the amended run with the producer's witness, with the default witness, and today's run give the same answer on every one (324 `notElementary`, 91 `integral`, 275 residue refusals; 0 mismatches). On 47 GI5b entries the amended chain equals today's, with and without a witness.
 - **Evidence:**
   - the draft compiles;
-  - draft plus tests: **49 `#guard`s pass** (26 s, 4.4 GB);
+  - draft plus tests: **59 `#guard`s pass** (v2: 49 plus the review's 10; 29.7 s, 4.55 GB);
+  - AB-S1, AB-S2, AB-S4 and `rev_default_fails` proved by the review, axiom-clean;
   - mutation (`--strict-listings`): §8;
   - failure sites: §7.
 - **Estimate:** **≈ 395–720 calibrated Lean lines** (raw 600–1,090), tests included, plus ≈ 50–150
@@ -113,7 +137,9 @@ The original brief (2026-11-21), also verbatim:
 2. **The witness is general** (`Yⁿ + Σ aᵢ Yⁱ`, the quotients `qᵢ` for the middle coefficients), not
    only superelliptic.
 3. **The A index stays checked** on both branches (an index into the listed places). The producer
-   puts it at a listed place of minimal residue degree when no rational place exists.
+   puts it at a listed place of minimal residue degree when no rational place exists. On the
+   Eisenstein branch the index carries no meaning (nothing reads the place it names); it is checked
+   only so that one certificate shape serves both branches, and the guards pin the check (M11).
 4. **The default witness fails** (`π = 0`, degree 0), so every existing certificate and producer is
    unchanged until it emits a witness.
 
@@ -128,10 +154,10 @@ The original brief (2026-11-21), also verbatim:
 
 | # | name | statement (informal) | at the build | status |
 |---|---|---|---|---|
-| AB-S1 | `irreducible_of_checkEis` | with `checkEis`, `f` irreducible over `Ck(x)`, every algebraically closed `Ck` of characteristic `0` | new lemma | `sorry` |
-| AB-S2 | `checkCurveGB_absIrr` | GI-S1's text with the amended check | **GI-S1 itself** (text unchanged; the proof gains a branch) | `sorry` |
+| AB-S1 | `irreducible_of_checkEis` | with `checkEis`, `f` irreducible over `Ck(x)`, every algebraically closed `Ck` of characteristic `0` | new lemma | `sorry` (proved by the review) |
+| AB-S2 | `checkCurveGB_absIrr` | GI-S1's text with the amended check | **GI-S1 itself** (text unchanged; the proof gains a branch) | `sorry` (proved by the review) |
 | AB-S3 | `checkCurveGB_of_checkCurveG` | conservativity: every certificate accepted today is accepted, any witness | new lemma | **proved** |
-| AB-S4 | `exists_gRealB` | GI-S9's text with the amended check | **GI-S9 itself** (text and proof unchanged: it uses GI-S1) | `sorry` |
+| AB-S4 | `exists_gRealB` | GI-S9's text with the amended check | **GI-S9 itself** (text and proof unchanged: it uses GI-S1) | `sorry` (proved by the review: `exists_gReal`'s proof, 2 lines changed) |
 | AB-S5 | `checkCurveGB_spec` | the other conjuncts are unchanged; one of the two certificates holds | new lemma | **proved** |
 
 **Proof sketches:**
@@ -179,6 +205,13 @@ Nothing the check reads is supplied except witnesses. `aᵢ` is `C.low[i]`, the 
 | `qs` short | refused | **guarded** |
 | `A` out of range, honest witness | refused (`notCurve`) | **guarded**, finite and at infinity (M11) |
 | an invalid curve (`low` too long) | `checkEis` false (a definitional choice; the run's `checkIrr` asks the same) | **guarded** (M7) |
+| **v2 (L-1, the review's table): curves irreducible over `ℚ(x)` (`checkIrr` passes, guarded) but reducible over `ℚ̄(x)`**, where each refused conjunct is all that stands between a certificate and a false GI-S1 | | |
+| `Y² − 2x²`, `π = x`, `U := 1` | refused: only `a₀ = π·U` fails | **guarded** (conjunct vector `[T,T,F,T,T,T]`) |
+| `Y² − 2x²`, `π = x`, `U = −2x` | refused: only the coprime pair fails | **guarded** (`[T,T,T,T,T,F]`) |
+| `Y² − 2x²`, `π = x²`, `U = −2` | refused: only the squarefree pair fails | **guarded** (`[T,T,T,T,F,T]`) |
+| `Y² − 2x²`, `π = 1`, `U = a₀` | refused: only `deg π ≥ 1` fails | **guarded** (`[F,T,T,T,T,T]`) |
+| `(Y + x)² − 2(x + 1)²`, `π = x² + 4x + 2`, `U = −1` | refused: only `π ∣ a₁` (the top middle coefficient) fails | **guarded** (`[T,T,T,F,T,T]`; M-1, catches X1) |
+| the default witness on any curve | `π = 0`, degree 0: refused | **guarded** (`(default : EisW).pi.natDegree == 0`); `rev_default_fails` proved at the build |
 | a rational-place curve with a forged witness | accepted by the rational place (the "or") | **guarded** (3077: `integral` with the default, honest and forged witness) |
 
 Only `checkEis` is guarded for the four built-curve forgeries, not the full run: no certificate
@@ -210,7 +243,12 @@ the source check, Hermite and the linear system to `notElementary`, matching Hyp
 
 ### 6. Stand-ins
 
-None: every certificate is a witness checked by the run.
+No certificate is hand-supplied: every one is a witness checked by the run. **One stand-in for the
+measurement (v2, L-2):** the 36 GI5b entries went through copies of the GI5a/GI5b runs
+(`amendB/gi5b/ChainB.lean`: `rischGC5`'s and `rischGC5b`'s bodies verbatim with the amended
+`rischGC`), shown equal to the originals on 47 entries, because the library cannot be amended in a
+draft. **At the build** the 36 and the 690 conservativity entries are re-measured through the
+amended library itself, and recorded as such; T4 stops on any change.
 
 ### 7. Failure-site table
 
@@ -272,12 +310,32 @@ summary: 11 caught, 0 equivalent, 0 required by a statement, 0 unexplained survi
 exit 0
 ```
 
+**Run 3 (v2: 59 guards, the review's `RevTail.lean` appended; X1 added to the spec)**, verbatim:
+
+```
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (29.8 s)
+M1 checkEis drops deg pi >= 1: 2 #guard failures, 0 other errors -> caught
+M2 checkEis drops a0 = pi*U: 3 #guard failures, 0 other errors -> caught
+M3 checkEis drops the middle coefficients: 3 #guard failures, 0 other errors -> caught
+M4 checkEis drops the squarefree pair: 3 #guard failures, 0 other errors -> caught
+M5 checkEis drops the coprime pair: 3 #guard failures, 0 other errors -> caught
+M6 checkEis skips a1 too: 3 #guard failures, 0 other errors -> caught
+M7 checkEis drops C.Valid: 1 #guard failures, 0 other errors -> caught
+M8 checkCurveGB: the widened conjunct always true: 8 #guard failures, 0 other errors -> caught
+M9 checkCurveGB: degree 1 only (the witness ignored): 7 #guard failures, 0 other errors -> caught
+M10 checkCurveGB: the witness only (degree 1 dropped): 2 #guard failures, 0 other errors -> caught
+M11 checkCurveGB drops the A index check: 2 #guard failures, 0 other errors -> caught
+X1 checkEis skips the top middle coefficient a_{n-1}: 1 #guard failures, 0 other errors -> caught
+summary: 12 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive []
+exit 0
+```
+
 ### 9. Corpus reach (through Lean; `~/scratch/spike-baseplace/amendB/AMENDB.md`)
 
 | set | entries | amended run | on `main` |
 |---|---|---|---|
-| R1's 223 with no rational place | 223 | 151 `notElementary`, 1 `integral` (0 disagreements with Rubi); 71 residue refusals | the 152: all answered (Hyp 110, Sup 42), **all agreeing**; the 71: 70 unanswered |
-| GI5b's 36 on 10 curves with no rational place (the lead's facts) | 36 | **36 `integral`** (0 disagreements) | **none answered: 36 new** |
+| R1's 223 with no rational place | 223 | 151 `notElementary`, 1 `integral` (0 disagreements with Rubi); 71 residue refusals | the 152: all answered (Hyp 110: 109 `notElementary` and 1 `integral`; Sup 42: all `notElementary`), **all agreeing**; the 71: 70 unanswered |
+| GI5b's 36 on 10 curves with no rational place (the lead's facts) | 36 | **36 `integral`** (0 disagreements; through copies of the GI5a/GI5b runs, re-measured through the library at the build; 34 distinct integrands) | **none answered: 36 new** |
 | R1's 690 with a rational place | 690 | identical to today's run, with and without a witness | unchanged |
 
 **Reach:**
@@ -300,7 +358,11 @@ unchanged: its `routeExpr6` simply stops refusing on these curves.
 
 Every forgery is beside an honest twin that passes. One vacuous Hermite forgery in the prototype
 (`h + 1`, whose `h′` is unchanged) was caught and replaced. The `U := 1` forgery is adversarial
-(rule 9b): every conjunct but `a₀ = π·U` holds (guarded).
+(rule 9b): every conjunct but `a₀ = π·U` holds (guarded). v1's forgeries were all on curves
+irreducible over `ℚ̄(x)`, so a forged witness there does not make GI-S1 false; v2 adds the review's
+table (L-1), where each forgery is on a curve reducible over `ℚ̄(x)` and fails exactly one conjunct.
+With AB-S1 proved from exactly `checkEis`'s conjuncts, each conjunct is shown necessary on such
+curves.
 
 ### 13. `ImplSound` and `ImplDecides`
 
@@ -330,6 +392,9 @@ These are trust base, proposed with the build.
 
 Python, not counted: the producer emits `EisW` and drops the no-rational-place refusal, ≈ 50–150.
 
+The estimate is generous (the review's nit): the review's machine-checked AB-S1 is about 90 lines,
+AB-S2's branch about 15, and AB-S4 needs no new proof text. The build adopts those proofs.
+
 ## Stop triggers (the build)
 
 - **T1:** any signed-off statement's text needs a change.
@@ -340,6 +405,34 @@ Python, not counted: the producer emits `EisW` and drops the no-rational-place r
 - **T5:** the total exceeds 1.5 × 720 ≈ 1,080.
 - **T6:** a test file exceeds the 6,144 MB cap, or a solo time needing a BUDGET entry (the lead's
   4× rule) appears.
+
+## The build (v2)
+
+On branch `adr32b-build`, off `main` with this ADR:
+1. AB-D1 in the library; `GCert.eis : EisW := default`; `checkCurveG`'s conjunct widened (AB-D2).
+2. The review's proofs (`a/RevS14.lean`): AB-S1 (`irreducible_of_checkEis`), AB-S2 as GI-S1's new
+   branch, AB-S4 as GI-S9 (proof unchanged), `rev_default_fails` (as `checkEis_default`); AB-S3,
+   AB-S5 from the draft. The projection lemmas `checkCurveG_*` re-indexed where needed.
+3. Appendix B's guards as a `Test/` file (the producers' data, the forgeries, the review's table).
+4. Stage P: the producer (`scripts/gc/prodP.py`) emits the witness when no rational place exists.
+5. Re-measure through the amended library (L-2): the 36 GI5b entries and the 690 conservativity
+   entries, then the route's 223.
+6. The statement check (§14) and lemma map: trust base, stop for the lead's sign-off before the gate.
+
+## Changes in v2
+
+| finding | resolution |
+|---|---|
+| **M-1** X1 (the top middle coefficient unchecked) survived | `Crm`/`RFm` in Appendix B; X1 in the spec, caught (§8, run 3) |
+| **L-1** forgeries only on absolutely irreducible curves | the review's `a/RevTail.lean` appended verbatim to Appendix B (5 forgeries, one per refusable conjunct, on curves reducible over `ℚ̄(x)`, and the default-witness guard); §2's table, §12 |
+| **L-2** the 36 measured through copies | stated in the Summary and §6; re-measured through the amended library at the build (§The build, step 5); 36 entries, 34 distinct integrands |
+| nit: `A` on the Eisenstein branch | one sentence, decision 3 |
+| nit: Hyp 109 + 1 vs 110 | written one way in both places |
+| nit: lead with 36 | the Summary's reach bullet leads with the 36 |
+| nit: the estimate is generous | noted under §Estimate |
+| review proofs | AB-S1, AB-S2, AB-S4, `rev_default_fails` adopted at the build |
+
+No statement, definition or stop trigger changed.
 
 ## Open questions
 
@@ -369,6 +462,18 @@ lock (correctness runs).
 - `scripts/ci_local/docs_only.sh $(git merge-base origin/main HEAD) HEAD` on the branch: `docs-only`
   (two files). Against `origin/main` itself (`105a8f85`, which has moved: the GI5b producer merged) it
   lists `main`'s own new files; a merge of `origin/main` comes before the docs-only merge.
+
+## Commands run (v2, 2026-11-21)
+
+In `~/scratch/wt-adr32b`; Lean at `nice -n 19`, no lock.
+- The provenance check (`~/scratch/adr32b/prov/prov32B.py`): the review note.
+- `/usr/bin/time nice -n 19 timeout 900 lake env lean ~/scratch/adr32b/All.lean` (draft plus v2
+  tests): 0 errors, the 3 `sorry` warnings; 59 `#guard`s pass; 29.7 s, 4,553,872 kB.
+- `nice -n 19 python3 scripts/mutate_common.py ~/scratch/adr32b/mutants.json --root
+  ~/scratch/wt-adr32b --strict-listings`: 12 caught, 0 survivors, exit 0 (§8, run 3).
+- `python3 scripts/check_failure_sites.py <this ADR> --section "7. Failure-site table" --draft
+  ~/scratch/adr32b/Draft.lean`: exit 0, "failure-site check passed (5 rows, …)".
+- `scripts/ci_local/docs_only.sh origin/main HEAD` on the branch (after merging `origin/main`): `docs-only`.
 
 ## Appendix A: the Lean draft (`~/scratch/adr32b/Draft.lean`), verbatim
 
@@ -500,7 +605,7 @@ theorem checkCurveGB_spec {inp : GInput} (c : GCertB) (h : checkCurveGB inp c = 
 end Risch.GCInt
 ```
 
-## Appendix B: the tests (`~/scratch/adr32b/Tests.lean`), verbatim
+## Appendix B: the tests (`~/scratch/adr32b/Tests.lean`, v2), verbatim
 
 ```lean
 
@@ -983,4 +1088,47 @@ open Risch.GCInt Risch.GC CompPoly
 #guard !checkEis ⟨IN_u1190.C.n, IN_u1190.C.low ++ [0]⟩ Eis_u1190
 
 end StageP
+
+
+/-! # Review additions (ADR 0032 amendment B review, 2026-11-21; v2: M-1, L-1, copied verbatim from
+the review's `a/RevTail.lean`): forgeries on curves that are
+irreducible over `ℚ(x)` but reducible over `ℚ̄(x)` (the constant field is bigger than `ℚ`) -/
+
+namespace Risch.GCInt
+open Risch.GC CompPoly
+
+/-- `checkEis`'s six conjuncts, in order. -/
+def eisParts (C : Curve) (w : EisW) : List Bool :=
+  [decide (1 ≤ w.pi.natDegree), C.Valid, lget C.low 0 == w.pi * w.U,
+   (List.range C.n).all (fun i => decide (i = 0) || lget C.low i == w.pi * lget w.qs i),
+   w.s * w.pi + w.t * CPolynomial.derivative w.pi == 1, w.u * w.pi + w.v * w.U == 1]
+
+/-- `Y² − 2x² = (Y − √2·x)(Y + √2·x)`: irreducible over `ℚ(x)` (`checkIrr` passes at `a = 1`:
+`y² − 2` is irreducible mod 3), reducible over `ℚ̄(x)`; constant field `ℚ(√2)`, no rational place. -/
+def Crr : Curve := ⟨2, [ofList [0, 0, -2], 0]⟩
+#guard checkIrr Crr 1 ⟨3, [([0, 2], [1])]⟩
+-- each forgery fails exactly one conjunct, and only that conjunct stands between it and a false GI-S1
+def RFa : EisW := ⟨pX, 1, [0, 0], 0, 1, 0, 1⟩                  -- a₀ ≠ π·U only (U := 1)
+def RFc : EisW := ⟨pX, ofList [0, -2], [0, 0], 0, 1, 0, 0⟩      -- coprime pair only
+def RFs : EisW := ⟨pX ^ 2, pC (-2), [0, 0], 0, 0, 0, pC (-1/2)⟩ -- squarefree pair only
+def RF1 : EisW := ⟨1, ofList [0, 0, -2], [0, 0], 1, 0, 1, 0⟩    -- deg π ≥ 1 only
+#guard eisParts Crr RFa == [true, true, false, true, true, true]
+#guard eisParts Crr RFc == [true, true, true, true, true, false]
+#guard eisParts Crr RFs == [true, true, true, true, false, true]
+#guard eisParts Crr RF1 == [false, true, true, true, true, true]
+#guard !checkEis Crr RFa && !checkEis Crr RFc && !checkEis Crr RFs && !checkEis Crr RF1
+
+/-- `(Y + x)² − 2(x + 1)² = Y² + 2x·Y − (x² + 4x + 2)`: irreducible over `ℚ(x)` (at `a = 0`:
+`y² − 2`), reducible over `ℚ̄(x)`. `π = x² + 4x + 2` is squarefree, coprime to `U = −1` and equals
+`−a₀`, but does not divide `a₁ = 2x`: only the middle-coefficient conjunct refuses it. -/
+def Crm : Curve := ⟨2, [ofList [-2, -4, -1], ofList [0, 2]]⟩
+#guard checkIrr Crm 0 ⟨3, [([0, 2], [1])]⟩
+def RFm : EisW := ⟨ofList [2, 4, 1], -1, [0, pC 7], pC (-1/2), ofList [1/2, 1/4], 0, -1⟩
+#guard eisParts Crm RFm == [true, true, true, false, true, true]
+#guard !checkEis Crm RFm
+
+-- the default witness fails on every curve (`π = 0`)
+#guard (default : EisW).pi.natDegree == 0
+
+end Risch.GCInt
 ```
