@@ -1,0 +1,21 @@
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (16.6 s)
+summary: 0 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive []
+BASE (proofs on): 0 #guard failures, 0 other errors (17.6 s)
+C1 CohF: the function A chosen per point s (quantifiers swapped: no coherence): 0 #guard failures, 11 other errors -> caught (proofs on)
+C2 CohF without MeromorphicAt A r: 0 #guard failures, 11 other errors -> caught (proofs on)
+C3 CohF on the punctured neighbourhood only (argued equivalent on open I): 0 #guard failures, 3 other errors -> caught (proofs on)
+G1 coherent_of_gens with generator functions depending on the point: 0 #guard failures, 2 other errors -> caught (proofs on)
+R1 run_gens without ADR 0026's conditions at r: 0 #guard failures, 2 other errors -> caught (proofs on)
+R2 run_coherent for maps in any structures (not cSDom s): the per-(L, D) case: 0 #guard failures, 3 other errors -> caught (proofs on)
+Z1 branch_codiscrete without the nonvanishing hypothesis: 0 #guard failures, 2 other errors -> caught (proofs on)
+Z2 run_branches_codiscrete: every point of I has branches (no exclusions): 0 #guard failures, 3 other errors -> caught (proofs on)
+N1 run_branches_exist at r itself too (the full neighbourhood): 0 #guard failures, 2 other errors -> caught (proofs on)
+N2 integral_germ_real_nonvacuous without A5a-R's conclusion: 0 #guard failures, 3 other errors -> caught (proofs on)
+E1 conditions_eventually for every t (not near r): 0 #guard failures, 2 other errors -> caught (proofs on)
+B1 periods without the factor 2πi: 0 #guard failures, 4 other errors -> caught (proofs on)
+B2 periods without the root sums' generators: 0 #guard failures, 13 other errors -> caught (proofs on)
+B3 periods: every constant (the subgroup ⊤): 0 #guard failures, 16 other errors -> caught (proofs on)
+B4 antiGerm_sub_mem_periods across two different maps φ, φ': 0 #guard failures, 1 other errors -> caught (proofs on)
+K1 integrateC_hasDerivAt_all with only e's conditions (G's dropped): 0 #guard failures, 1 other errors -> caught (proofs on)
+proofs-on summary: 16 caught, 0 listed survivors, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive []
+exit 0

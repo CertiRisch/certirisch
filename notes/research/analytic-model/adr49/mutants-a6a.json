@@ -1,0 +1,94 @@
+{
+ "draft": "DraftA6a.lean",
+ "tests": [
+  "TestsA6a.lean",
+  "KernelA6a.lean"
+ ],
+ "helpers": [],
+ "equivalent": {},
+ "required": {},
+ "mutants": [],
+ "prop_mutants": [
+  {
+   "name": "C1 CohF: the function A chosen per point s (quantifiers swapped: no coherence)",
+   "old": "  ∀ r (_ : r ∈ I), ∃ A : ℂ → ℂ, MeromorphicAt A r ∧\n    ∀ᶠ s : ℝ in 𝓝 r, ∀ hs : s ∈ I, ∃ h : MeromorphicAt A s, p s hs = mk (s : ℂ) A h",
+   "new": "  ∀ r (_ : r ∈ I), ∀ᶠ s : ℝ in 𝓝 r, ∀ hs : s ∈ I, ∃ A : ℂ → ℂ, MeromorphicAt A r ∧\n    ∃ h : MeromorphicAt A s, p s hs = mk (s : ℂ) A h"
+  },
+  {
+   "name": "C2 CohF without MeromorphicAt A r",
+   "old": "  ∀ r (_ : r ∈ I), ∃ A : ℂ → ℂ, MeromorphicAt A r ∧\n    ∀ᶠ s : ℝ in 𝓝 r,",
+   "new": "  ∀ r (_ : r ∈ I), ∃ A : ℂ → ℂ, True ∧\n    ∀ᶠ s : ℝ in 𝓝 r,"
+  },
+  {
+   "name": "C3 CohF on the punctured neighbourhood only (argued equivalent on open I)",
+   "old": "  ∀ r (_ : r ∈ I), ∃ A : ℂ → ℂ, MeromorphicAt A r ∧\n    ∀ᶠ s : ℝ in 𝓝 r,",
+   "new": "  ∀ r (_ : r ∈ I), ∃ A : ℂ → ℂ, MeromorphicAt A r ∧\n    ∀ᶠ s : ℝ in 𝓝[≠] r,"
+  },
+  {
+   "name": "G1 coherent_of_gens with generator functions depending on the point",
+   "old": "theorem coherent_of_gens (g : Fin (n + 1) → ℂ → ℂ)\n    (hg : ∀ i s (hs : s ∈ I), ∃ h : AnalyticAt ℂ (g i) s,\n      φ s hs (Lvl.gens n i) = mk (s : ℂ) (g i) h.meromorphicAt)",
+   "new": "theorem coherent_of_gens (g : ℝ → Fin (n + 1) → ℂ → ℂ)\n    (hg : ∀ i s (hs : s ∈ I), ∃ h : AnalyticAt ℂ (g s i) s,\n      φ s hs (Lvl.gens n i) = mk (s : ℂ) (g s i) h.meromorphicAt)"
+  },
+  {
+   "name": "R1 run_gens without ADR 0026's conditions at r",
+   "old": "    ∃ g : Fin (o.n + 1) → ℂ → ℂ, ∀ i (r : ℝ), (∀ cd ∈ e.conditions, cd.RealHoldsAt r) →\n      ∀ φ",
+   "new": "    ∃ g : Fin (o.n + 1) → ℂ → ℂ, ∀ i (r : ℝ),\n      ∀ φ"
+  },
+  {
+   "name": "R2 run_coherent for maps in any structures (not cSDom s): the per-(L, D) case",
+   "old": "    (I : Set ℝ) (hcond : ∀ s ∈ I, ∀ cd ∈ e.conditions, cd.RealHoldsAt s)\n    (φ : ∀ s : ℝ, s ∈ I → (Lvl o.n →+* M (s : ℂ)))\n    (hφ : ∀ s (hs : s ∈ I), IsRep e.subterms o.T o.vals (cSDom s).toExpLog (X (s : ℂ)) (φ s hs))\n    (a : Lvl o.n) : CohF I fun s hs => φ s hs a := by",
+   "new": "    (I : Set ℝ) (hcond : ∀ s ∈ I, ∀ cd ∈ e.conditions, cd.RealHoldsAt s)\n    (φ : ∀ s : ℝ, s ∈ I → (Lvl o.n →+* M (s : ℂ))) (S : ∀ s : ℝ, ExpLog (M (s : ℂ)))\n    (hφ : ∀ s (hs : s ∈ I), IsRep e.subterms o.T o.vals (S s) (X (s : ℂ)) (φ s hs))\n    (a : Lvl o.n) : CohF I fun s hs => φ s hs a := by"
+  },
+  {
+   "name": "Z1 branch_codiscrete without the nonvanishing hypothesis",
+   "old": "theorem branch_codiscrete {p : ∀ s : ℝ, s ∈ I → M (s : ℂ)} (hI : IsOpen I) (hp : CohF I p)\n    (hne : ∀ s (hs : s ∈ I), p s hs ≠ 0) :",
+   "new": "theorem branch_codiscrete {p : ∀ s : ℝ, s ∈ I → M (s : ℂ)} (hI : IsOpen I) (hp : CohF I p) :"
+  },
+  {
+   "name": "Z2 run_branches_codiscrete: every point of I has branches (no exclusions)",
+   "old": "    (∀ cu ∈ c.logs, {s : ℝ | ∀ hs : s ∈ I,\n        ∃ b ∈ AnG (s : ℂ), expAn (s : ℂ) b = φ s hs cu.2} ∈ codiscreteWithin I) ∧",
+   "new": "    (∀ cu ∈ c.logs, {s : ℝ | ∀ hs : s ∈ I,\n        ∃ b ∈ AnG (s : ℂ), expAn (s : ℂ) b = φ s hs cu.2} ∈ Filter.principal I) ∧"
+  },
+  {
+   "name": "N1 run_branches_exist at r itself too (the full neighbourhood)",
+   "old": "    {r : ℝ} (hr : r ∈ I) :\n    ∀ᶠ s : ℝ in 𝓝[≠] r, ∃ hs : s ∈ I,",
+   "new": "    {r : ℝ} (hr : r ∈ I) :\n    ∀ᶠ s : ℝ in 𝓝 r, ∃ hs : s ∈ I,"
+  },
+  {
+   "name": "N2 integral_germ_real_nonvacuous without A5a-R's conclusion",
+   "old": "          LogBranches (s : ℂ) φ c ℓ ∧ RootBranches (s : ℂ) φ c ρ ∧\n          ∃ hF : AnalyticAt ℂ (cval (toK e)) s,\n            (antiGerm (s : ℂ) φ c ℓ ρ)′ = mk (s : ℂ) (cval (toK e)) hF.meromorphicAt := by",
+   "new": "          LogBranches (s : ℂ) φ c ℓ ∧ RootBranches (s : ℂ) φ c ρ ∧\n          True := by"
+  },
+  {
+   "name": "E1 conditions_eventually for every t (not near r)",
+   "old": "    ∀ᶠ t : ℝ in 𝓝 r, ∀ cd ∈ e.conditions, cd.RealHoldsAt t := by\n  have hloc",
+   "new": "    ∀ t : ℝ, ∀ cd ∈ e.conditions, cd.RealHoldsAt t := by\n  have hloc"
+  },
+  {
+   "name": "B1 periods without the factor 2πi",
+   "old": "  AddSubgroup.closure ({p | ∃ cu ∈ c.logs, p = 2 * Real.pi * Complex.I * ((cu.1 : ℚ) : ℂ)} ∪\n    {p | ∃ rs ∈ c.roots, ∃ α ∈ rootsC rs, p = 2 * Real.pi * Complex.I * α})",
+   "new": "  AddSubgroup.closure ({p | ∃ cu ∈ c.logs, p = ((cu.1 : ℚ) : ℂ)} ∪\n    {p | ∃ rs ∈ c.roots, ∃ α ∈ rootsC rs, p = α})"
+  },
+  {
+   "name": "B2 periods without the root sums' generators",
+   "old": "  AddSubgroup.closure ({p | ∃ cu ∈ c.logs, p = 2 * Real.pi * Complex.I * ((cu.1 : ℚ) : ℂ)} ∪\n    {p | ∃ rs ∈ c.roots, ∃ α ∈ rootsC rs, p = 2 * Real.pi * Complex.I * α})",
+   "new": "  AddSubgroup.closure {p | ∃ cu ∈ c.logs, p = 2 * Real.pi * Complex.I * ((cu.1 : ℚ) : ℂ)}"
+  },
+  {
+   "name": "B3 periods: every constant (the subgroup ⊤)",
+   "old": "  AddSubgroup.closure ({p | ∃ cu ∈ c.logs, p = 2 * Real.pi * Complex.I * ((cu.1 : ℚ) : ℂ)} ∪\n    {p | ∃ rs ∈ c.roots, ∃ α ∈ rootsC rs, p = 2 * Real.pi * Complex.I * α})",
+   "new": "  AddSubgroup.closure Set.univ"
+  },
+  {
+   "name": "B4 antiGerm_sub_mem_periods across two different maps φ, φ'",
+   "old": "    (hρ : RootBranches z₀ φ c ρ) (hρ' : RootBranches z₀ φ c ρ') :\n    ∃ p ∈ periods c, antiGerm z₀ φ c ℓ ρ - antiGerm z₀ φ c ℓ' ρ' = algebraMap ℂ (M z₀) p := by",
+   "new": "    (hρ : RootBranches z₀ φ c ρ) (hρ' : RootBranches z₀ φ c ρ') (φ' : Lvl n →+* M z₀) :\n    ∃ p ∈ periods c, antiGerm z₀ φ c ℓ ρ - antiGerm z₀ φ' c ℓ' ρ' = algebraMap ℂ (M z₀) p := by"
+  },
+  {
+   "name": "K1 integrateC_hasDerivAt_all with only e's conditions (G's dropped)",
+   "old": "    (hr : ∀ cd ∈ e.conditions ++ G.conditions, cd.RealHoldsAt r) :\n    HasDerivAt (fun t => realValAt t G) (realValAt r e) r := by\n  refine hasDerivAt_of_formal",
+   "new": "    (hr : ∀ cd ∈ e.conditions, cd.RealHoldsAt r) :\n    HasDerivAt (fun t => realValAt t G) (realValAt r e) r := by\n  refine hasDerivAt_of_formal"
+  }
+ ],
+ "prop_survivors": {}
+}
