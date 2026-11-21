@@ -1,6 +1,6 @@
 # ADR 0051: S2b, exp towers over a constant field `K₀` (over `FQ k` first)
 
-**Status:** **v0 (2026-11-21): scope and decisions, for the lead.** No Lean draft yet. Reserved in
+**Status:** **v0.1 (2026-11-21): R1–R3 measured (below); decisions 1–2 and the stop triggers agreed by the lead; decision 3 open.** No Lean draft yet. Reserved in
 `RESERVED.md` (`f6a7c1a7`).
 
 **Requested by the lead (2026-11-21):** "draft S2b (exp towers over K₀, now over FQ k), since its
@@ -74,3 +74,51 @@ Untrusted parts (the selection, the trees) as in ADR 0044's runner. Estimate: a 
    report before drafting.
 3. Any disagreement with Rubi's kind of answer (rule 14).
 4. Any signed-off body or statement edited beyond decision 1's sign-off.
+
+## The lead's decisions (2026-11-21)
+
+"S2b: go with R1–R3 first (the measured upper bound through integrateP over FQ k; R3 sizing the
+tan-pullback precondition). Decisions: (1) in place, approved in principle, with the ℚ instance
+proved rfl-equal to today's P11b bodies, pinned by the statement check, the generalized bodies
+reviewed; (2) generic over any ConstSpan field, FQ k the measured instance; (3) the trig part
+decided after R3, with option (c) (a separate tan-pullback stage over ℚ(c)(t), no exp run) weighed
+seriously. Your stop triggers agreed. Report R1–R3, then the S2b Lean draft."
+
+## R1–R3 results (2026-11-21)
+
+Measured in scratch (`~/scratch/s2b-reach/`, correctness mode, no lock, nice 19, 16 GB cap per
+compile); the R2 numbers come from the compiled Lean entry point (`speccorpus paramff`, i.e.
+`integrateP` with the `buildS` producer over `FQ k`), not from a prototype (checklist item 9).
+
+- **R1 (the entries).** Of the reach report's 4,460 parametric exp-tower entries, 4,446 were
+  written as `ExprK` trees over `FQ k` (1–16 parameters; `F^g` became `exp(g·log F)` with
+  `log F` a fresh parameter, a symbolic power `bᵐ` became `exp(m·log b)`); 14 were rejected by
+  the scratch writer (8 log, 3 power, 3 head forms).
+- **R2 (through `integrateP` over `FQ k`, 120 s per entry).**
+
+  | outcome | entries | Rubi-elementary | of which `S-A` / `S-E` |
+  |---|---:|---:|---|
+  | tower checked, refused only at "an exp step (S2b)" (**S2b's admitted set**) | 2,032 | 725 | 1,335 / 697 |
+  | "no representation offered" (the untrusted producer `decideS` found no tower) | 1,929 | 845 | 365 / 1,564 |
+  | timeout (120 s) | 485 | 131 | 294 / 191 |
+
+  Peak RSS ≤ 120 MB throughout; the admitted entries' median time is 0.3 s. Stop trigger 2
+  (fewer than 1,000 admitted) is not hit. The 1,929 producer refusals are mostly symbolic powers
+  of sums (1,266, e.g. `x^(2n−1)·(a+b·xⁿ)`) and exp/log mixtures (448); the producer, not the
+  checker, is what fails there, so by §G.4 they are a producer-completeness item for S2b (the
+  Lean reference producer), not a measured limit of the checked path. The timeouts are mostly
+  symbolic powers of sums with six or more parameters.
+- **R3 (the tan-pullback precondition).** Of 9,775 parametric trig/hyperbolic entries, 6,585
+  (6,546 Rubi-elementary) are one-form pullbacks: a single affine argument, `x` only inside the
+  trig functions, integer powers (6,572 trig, 13 hyperbolic). Excluded: non-integer powers 1,380,
+  `x` outside the trig functions 1,065, nonlinear argument 661, several affine forms 82, no trig
+  head 2. This sizes option (c) (a separate tan-pullback stage over ℚ(c)(t), no exp run).
+
+**Upper bound.** S2b's checked path admits 2,032 entries today; a complete Lean producer could
+raise that by up to 1,929, and the 485 timeouts are undetermined. These are upper bounds: S2b
+answers an admitted entry only if its exp step is decided.
+
+Scripts and data: `~/scratch/s2b-reach/` (`r1.py` → `s2b_entries.json`, `r2.py` →
+`r2_results.json`, `r3.py` → `r3_results.json`); R2 ran `wt-adr47b`'s compiled `speccorpus`
+(`main`'s ADR 0047 code). No stop trigger fired: 2,032 ≥ 1,000 admitted; no Rubi comparison
+applies yet (no exp step is answered).
