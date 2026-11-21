@@ -739,7 +739,7 @@ At the build: `Test/Adr47Statements.lean` with its negative control, in `fullsui
   M11 as pin changes).
 - **Its `fullsuite.sh` step and `ci.yml` line** (item 14), and **RISCH-0047-1**.
 - **CI self-tests after the `ci.yml` change** (rule 12): `test_docs_only.sh`, `test_preflight.sh`,
-  `test_gate_merge.sh`: all cases ok. CI_LOCAL_PLACEHOLDER
+  `test_gate_merge.sh`: all cases ok; `test_ci_local.sh` (after the long runs, load 1.5): all cases ok.
 - **Checks:** `preflight.sh` passed; `check_lemma_map.py --audit` passed (313 proved rows, 811
   signed-off statements checked).
 
