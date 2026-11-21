@@ -7,9 +7,7 @@
   "one_le_degX_sq",
   "checkHalf_not_elementary"
  ],
- "equivalent": {
-  "M5": "checkTor (halve inp) (T4, kept in checkHalf) runs checkSrcH (halve inp) itself; the conjunct makes checkHalve state the computed cubic's source on its own (U14 reads it from checkHalve)"
- },
+ "equivalent": {},
  "required": {},
  "mutants": [
   {
@@ -29,13 +27,8 @@
   },
   {
    "name": "M4 checkHalve: no B even",
-   "old": "  decide (subst (X ^ 2) (halfRat inp.B) = inp.B) &&\n",
-   "new": ""
-  },
-  {
-   "name": "M5 checkHalve: no checkSrcH (halve inp)",
-   "old": "  decide (subst (X ^ 2) (halfRat inp.B) = inp.B) &&\n  checkSrcH (halve inp)",
-   "new": "  decide (subst (X ^ 2) (halfRat inp.B) = inp.B)"
+   "old": " &&\n  decide (subst (X ^ 2) (halfRat inp.B) = inp.B)\n",
+   "new": "\n"
   },
   {
    "name": "M6 checkHalf: no quartic curve",

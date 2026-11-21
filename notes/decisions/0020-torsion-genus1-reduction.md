@@ -28,7 +28,9 @@
   **Reviewed 2026-11-14; v2 and build shelved by the lead; see the review**
   (`notes/reviews/2026-11-14-adr20m2.md`).
   **Unshelved by the lead (2026-11-21): draft v2** resolves the review ("Route S draft v2" below).
-  Awaiting the lead's review brief; not signed off; no library code (T0).
+  **Signed off by the lead (2026-11-21) after a targeted re-review**
+  (`notes/reviews/2026-11-21-adr20m2-v2.md`), as **draft v2b**: v2 with the re-review's findings
+  folded in ("Sign-off (route S, 2026-11-21)" below). The build of S5–S6 follows.
 
 Everything marked *our reading* is this session's interpretation, not a statement of a source.
 
@@ -493,9 +495,42 @@ amended. Stop triggers: only T6 fired, for U6 (the amendment above). T1 and T2 d
   - Corpus negative control: setting `m = 2` in the four `p = 3` certificates makes exactly those
     4 guards fail.
 
-## Milestone 2 amendment: route S, the quartics through `u = x²` (draft for sign-off, 2026-11-13)
+## Milestone 2 amendment: route S, the quartics through `u = x²` (signed off as draft v2b, 2026-11-21)
 
-**Status (2026-11-21): draft v2, not signed off; awaiting the lead's review brief.**
+**Status (2026-11-21): signed off by the lead as draft v2b**, after the targeted re-review of v2
+(`1d585e20`; `notes/reviews/2026-11-21-adr20m2-v2.md`: no high or medium finding). See "Sign-off
+(route S, 2026-11-21)" below for what v2b changes. Appendices C and D are the signed-off text.
+
+### Sign-off (route S, 2026-11-21)
+
+**The lead's decision (2026-11-21), verbatim:**
+
+> ADR 0020 route S v2 re-review: copy ~/scratch/review-adr20m2/REPORT.md verbatim into
+> notes/reviews/ with the provenance check (the 2026-11-14 report kept as is). Signed off. Fold in:
+> L-1 drop the identically true checkSrcH (halve inp) conjunct (rev_checkSrcH_halve; this removes
+> M5; update §8 and the spec); L-2 relabel the "P scaled" row as a wrong-certificate perturbation;
+> I-1 at the build, use toH_sound (not srcVal_eq), and adopt the reviewer's U14 lemmas (a/Rev.lean:
+> rev_srcVal_arith, rev_rad_arith, rev_xderiv_arith, rev_stable_g, rev_stable_xy); the nits (the
+> duplicate guard; U12 cited for the general form only). Record the sign-off, merge the ADR
+> (docs-only, under the lock), and build S5–S6, stopping for trust-base sign-off before the gate.
+
+**What v2b changes from the reviewed v2 (`1d585e20`):**
+- **L-1:** `checkHalve` loses its last conjunct, `checkSrcH (halve inp)`. The conjunct is
+  identically true (the re-review's `rev_checkSrcH_halve`, through `toH_lvlXY`), and `checkTor
+  (halve inp)` runs `checkSrcH (halve inp)` anyway. So mutant M5 no longer exists: the spec drops
+  it and its listing, M4's pattern follows the shorter text, and §8 is re-run. `rev_checkSrcH_halve`
+  becomes a permanent test at the build.
+- **L-2:** the "`P` scaled" row moves from the degenerate settings to a wrong-certificate
+  perturbation (§2).
+- **I-1 (at the build):** U14 uses `toH_sound`, not `srcVal_eq` (which needs `checkCurve`), and
+  the re-review's five arithmetic lemmas are adopted (S5's row).
+- **Nits:** the L-3 `B = 0` guard, a repeat of L-1's `i0`, is removed (99 guards). The statements
+  table says U12 is cited for the general form only (U15 goes through `changeGen_tower` and
+  `towerOfAlgebraic`).
+- No other definition or statement changed. The draft compiles (6 `sorry`: U14, U16–U20), and its
+  99 guards pass.
+
+**Status (2026-11-21, v2): draft v2, sent to the re-review.**
 - **History:** v1 (`fd12706`, 2026-11-13) was reviewed on 2026-11-14
   (`notes/reviews/2026-11-14-adr20m2.md`): no high finding, "ready for sign-off once M-1 is
   resolved". The lead shelved v2 and the build that day, and unshelved v2 on 2026-11-21, after the
@@ -505,6 +540,7 @@ amended. Stop triggers: only T6 fired, for U6 (the amendment above). T1 and T2 d
   cited from `Risch/ChangeGen.lean` instead of restated (M-1); U15 is proved in the draft from U14;
   the cubic's source uses ADR 0024's `lvlXY` (I-2); `sqHom`'s side condition is proved from `degX`'s
   definition (I-1); 22 guards added (L-1–L-3); the stale text and estimates are corrected (L-4).
+  v2b removes one of the 22, a duplicate (re-review nit).
 
 **Status (2026-11-13, v1): draft, not signed off.** The lead's correction (2026-11-13): milestone 2 was prose only
 (the section "Milestone 2: the quartics" above), not signed off, so it needs its own definitions and
@@ -517,10 +553,11 @@ measurement below, with two instructions:
 
 **Route S supersedes the biquadratic plan** in "Milestone 2: the quartics". Route Q is recorded
 below as the alternative.
-- **The Lean draft (v2):** Appendix C, a verbatim copy of `~/scratch/adr20m2/v2/Draft.lean`. It
-  compiles. Of its 7 statements, U15 is proved (from U14) and the other 6 are `sorry`.
-- **The tests (v2):** Appendix D (`~/scratch/adr20m2/v2/Tests.lean`), 100 guards, all passing.
-- **The mutation spec (v2):** `notes/decisions/0020-m2-mutants.json`, a copy of
+- **The Lean draft (v2b, signed off):** Appendix C, a verbatim copy of
+  `~/scratch/adr20m2/v2/Draft.lean`. It compiles. Of its 7 statements, U15 is proved (from U14)
+  and the other 6 are `sorry`. (The reviewed v2 is kept at `~/scratch/adr20m2/v2-as-reviewed/`.)
+- **The tests (v2b):** Appendix D (`~/scratch/adr20m2/v2/Tests.lean`), 99 guards, all passing.
+- **The mutation spec (v2b):** `notes/decisions/0020-m2-mutants.json`, a copy of
   `~/scratch/adr20m2/v2/mutants.json`.
 - **Branch:** `adr20-m2-v2-draft` (v1: `adr20-m2-draft`, `fd12706`).
 
@@ -623,7 +660,8 @@ is all 43. A non-even quartic would need route Q or ADR 0023 in even degree; non
    - `P = Q(x²)` and `B = B̃(x²)`, through G0's computable `subst` (so evenness is decided, not
      assumed);
    - `A = 0`;
-   - stage 2a's `checkSrcH` on both the quartic and the cubic.
+   - stage 2a's `checkSrcH` on the quartic. (On the cubic it is identically true, by
+     `rev_checkSrcH_halve`, and `checkTor` runs it; v2b drops it from `checkHalve`.)
 
    The certificate carries only witnesses: the quartic's Bézout pair and a milestone-1
    `TorCert` **for the computed cubic**.
@@ -661,7 +699,7 @@ is all 43. A non-even quartic would need route Q or ADR 0023 in even degree; non
 |---|---|---|
 | T8 | `polyOf`, `halfRat`, `xyTimesY` | `g̃` from the even-index coefficients of numerator and denominator (odd ones dropped; evenness is checked in T10); `g·y` as a source expression, `.mul (lvlXY g) .y` with ADR 0024's `Risch.Route.lvlXY` (v2, review I-2: v1's parallel `xyPoly` is dropped) |
 | T9 | `halve` | the cubic problem `⟨x·Q, xyTimesY B', 0, B'⟩`, `Q = halfRat P`, `B' = halfRat B/(2x)`; computed |
-| T10 | `checkHalve`, `TorHCert`, `checkHalf` | `checkSrcH inp`, `A = 0`, `subst (x²) (halfRat P) = P`, `subst (x²) (halfRat B) = B`, `checkSrcH (halve inp)`; the witness (the quartic's curve part, milestone 1's `TorCert` for `halve inp`); `checkCurve inp ∧ checkHalve ∧ checkTor (halve inp)` |
+| T10 | `checkHalve`, `TorHCert`, `checkHalf` | `checkSrcH inp`, `A = 0`, `subst (x²) (halfRat P) = P`, `subst (x²) (halfRat B) = B` (v2b: v2's `checkSrcH (halve inp)` dropped, re-review L-1); the witness (the quartic's curve part, milestone 1's `TorCert` for `halve inp`); `checkCurve inp ∧ checkHalve ∧ checkTor (halve inp)` |
 | T11 | `TorHRefuse`, `TorHResult`, `rischTorH` | `base` (milestone 1's answer), `notElementaryTorH c h`, `refused` with the earlier reasons plus `noCertificate`, `checkFails`; `rischTor` first |
 | T12 | `TorHResult.Holds` | `notElementaryTorH`: T7's meaning (no generator, no elementary integral with any constants); `base`: milestone 1's |
 | — | `sqHom`, `sH`, `Bh` | helpers for the statements: `x ↦ x²` (G0's `substHom`; its side condition `1 ≤ degX (x²)` is `one_le_degX_sq`, proved from `degX`'s definition through `degX_eq`, with no kernel normalization: v2, review I-1), `s = (2x)⁻¹`, `B = C⟮x², x·y⟯ ⊆ Scaled L s` |
@@ -670,7 +708,7 @@ is all 43. A non-even quartic would need route Q or ADR 0023 in even degree; non
 
 | # | name | statement (informal) | stage |
 |---|---|---|---|
-| U12 | **cited (v2):** `Risch.ChangeGen.descend_adjoin_algebraic` | `B` a `D`-stable intermediate field of `M`, `M = B⟮t⟯`, `t` algebraic over `B`: an elementary integral (any constants) over `M` of `g ∈ B` is one over `B` (restricted derivation). On `main`; not for sign-off | — |
+| U12 | **cited (v2), for the general form only:** `Risch.ChangeGen.descend_adjoin_algebraic` | `B` a `D`-stable intermediate field of `M`, `M = B⟮t⟯`, `t` algebraic over `B`: an elementary integral (any constants) over `M` of `g ∈ B` is one over `B` (restricted derivation). On `main`; not for sign-off. Not on U15's path, which goes through `changeGen_tower` and `towerOfAlgebraic` (v2b, re-review nit) | — |
 | U13 | **cited (v2):** `Risch.ChangeGen.changeGen_tower`, and its instance `changeGen_adjoin_algebraic` | the change of generator over any elementary tower `T : ElementaryTower B (Scaled L s)`: `s ≠ 0`, `B ⊆ Scaled L s` `D`-stable: `Elem_L(f) ⇒ Elem_B(s·f)` (G2, then `anyConstants_of_tower`). On `main`; not for sign-off | — |
 | U14 | `halve_realization` | a checked halving makes `Bh R` `D`-stable and a realization of `halve inp` whose source value is `(2x)⁻¹` times the quartic's, with `Scaled L (2x)⁻¹ = B⟮x⟯`, `x` algebraic | S5 |
 | U15 | `checkHalf_not_elementary` | a checked halved certificate excludes an elementary integral of the quartic's source, in every realization (U14, U13, milestone 1's `checkTor_not_elementary`). **v2: proved in the draft from U14** (about 20 lines), so U14's conclusion is checked to be what U15 needs | S5 |
@@ -709,7 +747,7 @@ is all 43. A non-even quartic would need route Q or ADR 0023 in even degree; non
 
 | stage | content | Lean lines | timebox | risk |
 |---|---|---|---|---|
-| S5 | T8–T12 verbatim (`Risch/Tor/Half/Defs.lean`); U14, U15 (U15's proof from the draft). U12 and U13 are cited from `Risch/ChangeGen.lean`, with no new file for them (v2, M-1) | see below | 3 days | medium (U14's bookkeeping) |
+| S5 | T8–T12 verbatim (`Risch/Tor/Half/Defs.lean`); U14, U15 (U15's proof from the draft). U12 and U13 are cited from `Risch/ChangeGen.lean`, with no new file for them (v2, M-1). **U14 (v2b, re-review I-1):** the source value through `toH_sound`, not `srcVal_eq` (which takes `checkCurve`); adopt the re-review's `rev_srcVal_arith`, `rev_rad_arith`, `rev_xderiv_arith`, `rev_stable_g`, `rev_stable_xy` (`~/scratch/review-adr20m2/v2/a/Rev.lean`), which prove U14's identities from `checkHalve` alone; `Bh R` is not ChangeGen's `imageField` (the extra generator `x·y`), so `imageField_stable` and `imageField_constants` are templates only | see below | 3 days | medium (U14's bookkeeping) |
 | S6 | U16–U20; the producer (`scripts/tor_producer.py --half`, untrusted; Python 200–400, of which `subst.py` exists in scratch); the 43-entry corpus test; the statement check `Test/Adr20M2Statements.lean` with its negative control; the lemma map | see below | 2 days | low |
 | **milestone 2** | | **≈ 695–1,560 calibrated** | **5 days** | (v1: 1,000–2,100; route Q: 1,300–3,000) |
 
@@ -769,11 +807,10 @@ the witness.
 | empty places, `e = 0`, `m = 0` (on the cubic) | rejected | 3 guards |
 | another problem's certificate | rejected | 1 guard |
 | `Q(0) = 0` (`P = x²(x² + 3)`, the cubic singular) | the halving checks pass; `checkHalf` rejected (no Bézout pair: `P` is not squarefree) | v2 (review L-3): 2 guards through `checkHalve` and `checkHalf` on the input (v1's guard read only `checkCurve` on the cubic) |
-| v2 (L-3): `B = 0` (the zero integrand) | rejected | 1 guard |
+| v2 (L-3): `B = 0` (the zero integrand) | rejected (`checkTor`; certificate-independent, since `0` is elementary) | L-1's `i0` (§5); v2's repeat guard removed in v2b |
 | v2 (L-3): `P = 0` | rejected | 1 guard |
 | v2 (L-3): `P = x⁴` (`Q = u²`) | rejected | 1 guard |
 | v2 (L-3): `P` not a polynomial (`1/(x⁴ + 1)`) | rejected | 1 guard |
-| v2 (L-3): `P` scaled (`4·P`, another curve; `B` and the certificate unchanged) | rejected | 1 guard |
 | v2 (L-3): `B = x/x³` | normalized on construction to `1/x²`, so `halfRat` reads the reduced form | 1 guard |
 | even `P` of degree 6 or 2 (the cubic of degree 4 or 2) | halving checks; `checkHalf` rejected | 2 guards |
 | **a torsion divisor through the halving** (`√(x⁴ + 1)/(x² − 1)`: the cubic `u³ + u`, `S` of order 2 in `ℚ(√2)`) | the divisor checks; no `m < 13` certifies at `p = 7` or `p = 17` | 4 guards |
@@ -781,6 +818,13 @@ the witness.
 | an odd-degree input (milestone 1's entry 44) | not halved; milestone 1's answer kept (`base`) | 2 guards |
 | `s = 0` in U13 | excluded by `hs` (library); in U15, `x ≠ 0` from `x′ = 1` and `2 ≠ 0` in `L` (proved in the draft) | (statement; U15's proof) |
 | characteristic `p`, zero derivation | not in scope: realizations are ADR 0011's (`CharZero C`, `x′ = 1`) | — |
+
+**Wrong-certificate perturbation (v2b, re-review L-2; not a degenerate setting).** `4·P` (another
+curve), with `B` and `cA` unchanged: rejected, 1 guard. It fails only because `cA` is the wrong
+certificate: `cA`'s Bézout pair is `P`'s, and `cA.tor` is for the cubic `u·Q`, not `4u·Q`. With an
+honest pair for `4P`, `checkCurve` and `checkHalve` pass (the re-review's conjunct vector
+`[T, T, F]`), and the integrand on `y² = 4P` is non-elementary too. So an honest certificate for
+it should be accepted, which S6's producer can check as an honest-input control.
 
 **Statements more general than their call site (item 2).** U12 and U13 are general by design (the
 lead's change-of-generator framing), and v2 cites them proved on `main`: U13 for any elementary
@@ -843,44 +887,49 @@ The output of `check_failure_sites.py` is under "Commands run (route S, draft v2
 transport rows cite the library theorems that U15's proof uses, with U15 as the draft lemma (the
 checker requires one draft lemma per row).
 
-#### 8. Mutation table (`scripts/mutate_common.py`; draft v2)
+#### 8. Mutation table (`scripts/mutate_common.py`; draft v2b, signed off)
 
 The spec is `notes/decisions/0020-m2-mutants.json`, a copy of `~/scratch/adr20m2/v2/mutants.json`
-(v1's spec is in git history).
+(v1's and v2's specs are in git history).
 - **Proved helpers, `sorry`'d by the harness:** `one_le_degX_sq` (I-1) and U15
   `checkHalf_not_elementary`, which v2 proves from U14.
-- **M5 is argued equivalent, as in v1:** `checkTor (halve inp)` runs `checkSrcH (halve inp)`
-  itself.
+- **M5 is gone (v2b, re-review L-1).** v1 and v2 listed it as equivalent: it dropped `checkHalve`'s
+  conjunct `checkSrcH (halve inp)`. v2b drops that conjunct from the definition, because it is
+  identically true (`rev_checkSrcH_halve`). M4's pattern follows the shorter text. The other
+  mutants keep their names, so the numbering skips 5.
 - **M13 and M14 are retargeted** to v2's `xyTimesY` (I-2). v1's M14 mutated `xyPoly`'s fold, and
   `xyPoly` is gone; v2's M14 keeps only the numerator.
-- **Run with `--strict-listings`** (the lead, 2026-11-21): no stale or orphan listing.
+- **Run with `--strict-listings`** (the lead, 2026-11-21): no listing at all now, so none stale or
+  orphan.
 
-The command and its output:
+The command and its output (v2b):
 
 ```
 $ nice -n 19 systemd-run --user --scope -q -p MemoryMax=16G -p MemorySwapMax=0 \
     python3 scripts/mutate_common.py ~/scratch/adr20m2/v2/mutants.json --root . --strict-listings
 memory cap (rule 13): 16384 MB per compile
-BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (16.0 s, peak 5286 MB)
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (15.8 s, peak 5286 MB)
 M1 checkHalve: no checkSrcH inp: 2 #guard failures, 0 other errors -> caught
 M2 checkHalve: no A = 0: 1 #guard failures, 0 other errors -> caught
 M3 checkHalve: no P even: 2 #guard failures, 0 other errors -> caught
 M4 checkHalve: no B even: 2 #guard failures, 0 other errors -> caught
-M5 checkHalve: no checkSrcH (halve inp): 0 #guard failures, 0 other errors -> survives (equivalent: checkTor (halve inp) (T4, kept in checkHalf) runs checkSrcH (halve inp) itself; the conjunct makes checkHalve state the computed cubic's source on its own (U14 reads it from checkHalve))
 M6 checkHalf: no quartic curve: 1 #guard failures, 0 other errors -> caught
 M7 checkHalf: no checkHalve: 5 #guard failures, 0 other errors -> caught
-M8 checkHalf: no checkTor: 11 #guard failures, 0 other errors -> caught
+M8 checkHalf: no checkTor: 10 #guard failures, 0 other errors -> caught
 M9 halve: B~ without 1/(2u): 55 #guard failures, 0 other errors -> caught
 M10 halve: Q in place of u Q: 56 #guard failures, 0 other errors -> caught
 M11 halfRat: index i, not 2i: 63 #guard failures, 0 other errors -> caught
 M12 rischTorH: no certificate answers checkFails: 1 #guard failures, 0 other errors -> caught
-M13 xyTimesY: no y: 58 #guard failures, 0 other errors -> caught
-M14 xyTimesY: the numerator only (v2: lvlXY replaces xyPoly): 58 #guard failures, 0 other errors -> caught
+M13 xyTimesY: no y: 52 #guard failures, 0 other errors -> caught
+M14 xyTimesY: the numerator only (v2: lvlXY replaces xyPoly): 52 #guard failures, 0 other errors -> caught
 M15 halfRat: denominator from the numerator: 65 #guard failures, 0 other errors -> caught
 M16 rischTorH: base answers dropped to the halved step: 1 #guard failures, 0 other errors -> caught
-summary: 15 caught, 1 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory []
+summary: 15 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory []
 exit 0
 ```
+
+v2's run (15 caught, M5 equivalent, exit 0; the re-review reproduced every verdict line) is in
+git history at `1d585e20`.
 
 **Statement-level controls (v2, review L-1).** Which statement each soundness-critical mutant
 would make false, with the concrete witness. Each witness is a permanent guard in Appendix D §5, and
@@ -888,7 +937,7 @@ each passes every other conjunct of `checkHalf` (guarded):
 
 | mutant | statement made false | witness (Appendix D) |
 |---|---|---|
-| M1 (no `checkSrcH inp`), M7 (no `checkHalve`) | U16 (T12's `hasGen = false`) | `iG := ⟨iA.P, .add iA.src (.mul (.rat 0) (.gen 0)), 0, iA.B⟩`: `hasGen = true`; `checkCurve`, `A = 0`, both evenness checks, `checkSrcH (halve iG)` and `checkTor (halve iG)` pass. M1 is now caught by 2 guards (v1: 1) |
+| M1 (no `checkSrcH inp`), M7 (no `checkHalve`) | U16 (T12's `hasGen = false`) | `iG := ⟨iA.P, .add iA.src (.mul (.rat 0) (.gen 0)), 0, iA.B⟩`: `hasGen = true`; `checkCurve`, `A = 0`, both evenness checks and `checkTor (halve iG)` pass (the guard also checks `checkSrcH (halve iG)`, true for every input). M1 is now caught by 2 guards (v1: 1) |
 | M8 (no `checkTor`) | U16 (`¬ Elem` is false for `srcVal = 0`) | `i0 := ⟨iA.P, .rat 0, 0, 0⟩`: `checkCurve` and `checkHalve` pass |
 | M2 (no `A = 0`) | U14's source-value conjunct only | `iAx`. Not U15 or U16: `A ∈ ℚ(x)` always has an elementary integral, so `A + B·y` is elementary iff `B·y` is (the review's argument) |
 | M3, M4 (no evenness) | U14 | caught by `iPodd`, `iBodd`. No U15 witness is known; for M4, the automorphism `x ↦ −x` shows the odd part of `B` cannot make a non-elementary `B_e·y` elementary (the review's argument) |
@@ -901,6 +950,18 @@ each passes every other conjunct of `checkHalf` (guarded):
   (`SubstCorpus.lean`).
 - Every new answer is a presumed → proved `notElementary` on a Rubi-special entry, so **no
   integral ↔ notElementary flip** (rule 14).
+
+### Commands run (route S, draft v2b, at sign-off, 2026-11-21)
+
+Same worktree and caps as v2's below.
+- **The draft and its tests (v2b):** `Compiled.lean` as below: exit 0, no errors, 6 `sorry`
+  warnings (U14, U16–U20), 99 guards; 16.1 s, 4.60 GB.
+- **Mutation (v2b):** the command and output under "8. Mutation table": 15 caught, exit 0. BASE
+  15.8 s, peak 5,286 MB.
+- **The failure-site check:** the same command as below on v2b's draft: `failure-site check passed
+  (11 rows)`, exit 0.
+- **The review note's copy:** checked by script: the text between the note's separators is
+  byte-identical to `~/scratch/review-adr20m2/REPORT.md` (SHA-256 prefix `a39facac4276a749`).
 
 ### Commands run (route S, draft v2, 2026-11-21)
 
@@ -1828,9 +1889,9 @@ def cN12 : TorCert := ⟨⟨0, 0, 0, .sol 0⟩, 0, 1, -26, [⟨⟨3, 0⟩, ⟨6,
 end Risch.Tor.Keep2
 ```
 
-## Appendix C: milestone 2's Lean draft (`~/scratch/adr20m2/v2/Draft.lean`, verbatim; route S, draft v2)
+## Appendix C: milestone 2's Lean draft (`~/scratch/adr20m2/v2/Draft.lean`, verbatim; route S, draft v2b, signed off 2026-11-21)
 
-v1's text (`~/scratch/adr20m2/Draft.lean`) is at `fd12706` and in git history.
+v1's text (`~/scratch/adr20m2/Draft.lean`) is at `fd12706`, and v2's at `1d585e20`, in git history.
 
 ```lean
 import Risch
@@ -1908,13 +1969,13 @@ def halve (inp : HypInput) : HypInput :=
 /-! ## T10: the checks and the certificate -/
 
 /-- **T10.** The quartic is halved exactly: the source is the stored `A + B·y` with `A = 0`,
-`P = Q(x²)` and `B = B̃(x²)` (decided through G0's computable `subst`), and the computed cubic's
-source is its stored integrand. -/
+`P = Q(x²)` and `B = B̃(x²)` (decided through G0's computable `subst`). (v2b, re-review L-1: v2's
+conjunct `checkSrcH (halve inp)` is dropped; it is identically true, `rev_checkSrcH_halve`, through
+`toH_lvlXY`, and `checkTor (halve inp)` runs it anyway.) -/
 def checkHalve (inp : HypInput) : Bool :=
   checkSrcH inp && decide (inp.A = 0) &&
   decide (subst (X ^ 2) (halfRat inp.P) = inp.P) &&
-  decide (subst (X ^ 2) (halfRat inp.B) = inp.B) &&
-  checkSrcH (halve inp)
+  decide (subst (X ^ 2) (halfRat inp.B) = inp.B)
 
 /-- **T10.** The witness: the quartic's curve part (stage 2a's Bézout pair for `P`; for
 non-vacuity and consistency only), and milestone 1's certificate **for the computed cubic**
@@ -2096,9 +2157,10 @@ end Statements
 end Risch.Tor
 ```
 
-## Appendix D: milestone 2's tests (`~/scratch/adr20m2/v2/Tests.lean`, verbatim; draft v2; compiled appended to Appendix C)
+## Appendix D: milestone 2's tests (`~/scratch/adr20m2/v2/Tests.lean`, verbatim; draft v2b; compiled appended to Appendix C)
 
-v2 adds sections 5–7 (22 guards: the review's L-1, L-2 and L-3) to v1's 78.
+v2 added sections 5–7 (22 guards: the review's L-1, L-2 and L-3) to v1's 78; v2b removes one
+duplicate (99 guards).
 
 ```lean
 import Risch
@@ -2480,7 +2542,7 @@ end L2Order3
 
 namespace L3Degenerate
 open Risch Risch.G0 Risch.Hyp Risch.HypK Risch.Tor
-#guard !checkHalf ⟨Lvl.x 0 ^ 4 + 3 * Lvl.x 0 ^ 2 + 2, .rat 0, 0, 0⟩ cA          -- B = 0
+-- B = 0 (the zero integrand) is L-1's `i0` (section 5); its guard is not repeated here (v2b)
 #guard !checkHalf ⟨0, .rat 0, 0, 0⟩ cA                                            -- P = 0
 #guard !checkHalf ⟨Lvl.x 0 ^ 4, iA.src, 0, iA.B⟩ cA                               -- Q(0)=0, Q = u²
 #guard !checkHalf ⟨1 / (Lvl.x 0 ^ 4 + 1), iA.src, 0, iA.B⟩ cA                     -- P not a polynomial
