@@ -1,10 +1,14 @@
 # ADR 0050: the analytic model, stage A6b (the real form on intervals: `G_ℝ = Re v + Σ cᵢ·log|uᵢ| + root-sum terms`, real roots by `log|·|`, non-real roots by a continuous argument, an antiderivative of the real integrand on every open interval free of excluded points)
 
-- **Status:** **draft v1, under review.**
+- **Status:** **signed off by the lead (2026-11-21) as draft v1** (`dcb7c098`: `418a59d6` plus the
+  lead's answers and the handover-note section), "at the build (A6b-b), fold in" the review's Lows.
   - The lead answered Q1–Q5 as recommended (under "Decisions for the lead").
   - A6a's handover note was read after v1. What it changes or confirms is recorded under "The A6a
     handover note".
-  - No definition or statement here is signed off.
+  - The review of v1 (`notes/reviews/2026-11-21-adr50.md`) found no defect in a definition or a
+    statement: six Lows (L-1 to L-6) and three nits, each folded in at A6b-b as the lead's brief
+    directs (the note's Resolutions).
+  - To be built as A6b-b. It stops for trust-base sign-off before the gate.
 - **Number:** reserved in `RESERVED.md` on `main` (rule 14b). Commit `31ddef53` on `adr50-a6b`,
   merged docs-only at `34a8a101`.
 - **From:**
