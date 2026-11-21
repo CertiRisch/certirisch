@@ -183,7 +183,10 @@ def gp_args(as_limit=None):
     if as_limit is None:
         as_limit = resource.getrlimit(resource.RLIMIT_AS)[0]
     mx = 8 * 2 ** 30 if as_limit == resource.RLIM_INFINITY else max(as_limit - 2 * 2 ** 30, 2 ** 30)
-    return ["gp", "-q", "-s", str(min(512000000, mx)), "--default", f"parisizemax={mx}"]
+    # nbthreads=1: the producers parallelize by process; a multi-threaded gp (32 threads here) gives
+    # each thread its own stack, which together exceed the cap ("minpoly: not enough memory")
+    return ["gp", "-q", "-s", str(min(512000000, mx)), "--default", f"parisizemax={mx}",
+            "--default", "nbthreads=1"]
 
 
 def run_gp(script, timeout=600):
@@ -231,6 +234,11 @@ def gp_errors_selftest():
                          timeout=300, preexec_fn=cap)
     if gp_errors(big.stderr) or "40000000" not in big.stdout:
         bad.append(f"stack growth under the worker cap: {big.stderr[-300:]!r}")
+    # one thread (a 32-thread gp's thread stacks exceeded the cap in minpoly)
+    nt = subprocess.run(gp_args(cap_b), input="print(default(nbthreads))\n", capture_output=True, text=True,
+                        timeout=60, preexec_fn=cap)
+    if nt.stdout.strip() != "1":
+        bad.append(f"gp not single-threaded: nbthreads {nt.stdout.strip()!r}")
     return bad
 
 

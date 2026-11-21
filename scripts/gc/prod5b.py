@@ -57,7 +57,10 @@ def parse_gp(s):
     return sp.sympify(s, locals={"X": X, "Y": Y, "Z": Z})
 
 
-def rubi_side(fname, line, tag, timeout=600):
+GP_TIMEOUT = 600   # gp's own limit (s); produce_row sets it to the producer's per-entry limit
+
+
+def rubi_side(fname, line, tag, timeout=None):
     """(n_m, T_m (in x), g_m (in x, Y), [(R, e, U, Ui)] (in X, Y, Z), rem (in X, Y), special)"""
     os.makedirs(WORK, exist_ok=True)
     out = os.path.join(WORK, f"{tag}.gpout")
@@ -69,7 +72,7 @@ def rubi_side(fname, line, tag, timeout=600):
         raise Refuse(f"front end: {ex}")
     if not pairs:
         raise Refuse("no log terms in Rubi's answer" + (" (special functions left out)" if special else ""))
-    so, se = RT.run_gp(script, timeout=timeout)
+    so, se = RT.run_gp(script, timeout=timeout or GP_TIMEOUT)
     errs = RT.gp_errors(se)
     if errs or not os.path.exists(out):
         raise Refuse(f"GP: {(chr(10).join(errs) or se).strip()[:200]}")
@@ -287,6 +290,8 @@ def produce_row(r, secs=600, mem_gb=6):
     import resource
     import signal
     resource.setrlimit(resource.RLIMIT_AS, (mem_gb * 2 ** 30, resource.getrlimit(resource.RLIMIT_AS)[1]))
+    global GP_TIMEOUT
+    GP_TIMEOUT = secs
     PP.IRR.clear()
 
     def alarm(*_):
@@ -434,7 +439,7 @@ def selftest():
     gpbad = RT.gp_errors_selftest()   # GP warnings are not errors; GP errors are (rule 9)
     print("gp_errors negative controls: " + ("FAILED " + "; ".join(gpbad) if gpbad else
                                               "passed (warning only: none; 1/0 and warning + 1/0: refused; parisizemax "
-                                              "below the worker cap; stack growth under the cap works)"))
+                                              "below the worker cap; stack growth under the cap works; gp single-threaded)"))
     if gpbad:
         return 1
     byid = rows_by_id()
