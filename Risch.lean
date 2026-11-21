@@ -619,6 +619,7 @@ import Risch.GCInt5b.Canon
 import Risch.GCInt5b.Char
 import Risch.GCRoute.Defs
 import Risch.GCRoute.Run
+import Risch.GCRoute.Eisen
 import Risch.G5.RepDefs
 import Risch.G5.Defs
 import Risch.G5.Pad
