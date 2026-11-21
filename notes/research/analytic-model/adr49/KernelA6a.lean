@@ -77,14 +77,15 @@ theorem path_atan_a6 : ∃ (rc : RepCert) (o : RepOut) (h : repOf e2 rc = .ok o)
       ∃ (ℓ : Lvl o.n → M (s : ℂ)) (ρ : RootSumX o.n → ℂ → M (s : ℂ)),
         LogBranches (s : ℂ) φ c ℓ ∧ RootBranches (s : ℂ) φ c ρ ∧
         ∃ hF : AnalyticAt ℂ (cval (toK e2)) s,
-          (antiGerm (s : ℂ) φ c ℓ ρ)′ = mk (s : ℂ) (cval (toK e2)) hF.meromorphicAt := by
+          (antiGerm (s : ℂ) φ c ℓ ρ)′ = mk (s : ℂ) (cval (toK e2)) hF.meromorphicAt ∧
+          ∀ᶠ t : ℝ in 𝓝 s, cval (toK e2) t = (realValAt t e2 : ℂ) := by
   obtain ⟨rc, o, h, c, hc, rs, hr, -, hroots, -⟩ := e2_run
   refine ⟨rc, o, h, c, hc, hr, by simp [hroots], fun φ hφ => ?_, ?_⟩
   · exact (run_branches_codiscrete _ rc o h c hc Set.univ isOpen_univ
       (fun s _ => e2_cond s) φ hφ).2
   · filter_upwards [integral_germ_real_nonvacuous _ rc o h c hc hr (r := 0) (e2_cond 0)]
-      with s ⟨_, φ, hφ, _, ℓ, ρ, hℓ, hρ, hF, hg⟩
-    exact ⟨φ, hφ, ℓ, ρ, hℓ, hρ, hF, hg⟩
+      with s ⟨_, φ, hφ, _, ℓ, ρ, hℓ, hρ, hF, hg, hreal⟩
+    exact ⟨φ, hφ, ℓ, ρ, hℓ, hρ, hF, hg, hreal⟩
 
 end Risch.Analytic.KernelA6a
 

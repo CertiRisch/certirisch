@@ -11,18 +11,18 @@
  "prop_mutants": [
   {
    "name": "C1 CohF: the function A chosen per point s (quantifiers swapped: no coherence)",
-   "old": "  ∀ r (_ : r ∈ I), ∃ A : ℂ → ℂ, MeromorphicAt A r ∧\n    ∀ᶠ s : ℝ in 𝓝 r, ∀ hs : s ∈ I, ∃ h : MeromorphicAt A s, p s hs = mk (s : ℂ) A h",
-   "new": "  ∀ r (_ : r ∈ I), ∀ᶠ s : ℝ in 𝓝 r, ∀ hs : s ∈ I, ∃ A : ℂ → ℂ, MeromorphicAt A r ∧\n    ∃ h : MeromorphicAt A s, p s hs = mk (s : ℂ) A h"
+   "old": "  ∀ r (_ : r ∈ I), ∃ A : ℂ → ℂ,\n    ∀ᶠ s : ℝ in 𝓝 r, ∀ hs : s ∈ I, ∃ h : MeromorphicAt A s, p s hs = mk (s : ℂ) A h",
+   "new": "  ∀ r (_ : r ∈ I), ∀ᶠ s : ℝ in 𝓝 r, ∀ hs : s ∈ I, ∃ A : ℂ → ℂ,\n    ∃ h : MeromorphicAt A s, p s hs = mk (s : ℂ) A h"
   },
   {
-   "name": "C2 CohF without MeromorphicAt A r",
-   "old": "  ∀ r (_ : r ∈ I), ∃ A : ℂ → ℂ, MeromorphicAt A r ∧\n    ∀ᶠ s : ℝ in 𝓝 r,",
-   "new": "  ∀ r (_ : r ∈ I), ∃ A : ℂ → ℂ, True ∧\n    ∀ᶠ s : ℝ in 𝓝 r,"
+   "name": "C2 CohF with AnalyticAt in place of MeromorphicAt (v2: v1's C2 conjunct is gone, review L-1)",
+   "old": "  ∀ r (_ : r ∈ I), ∃ A : ℂ → ℂ,\n    ∀ᶠ s : ℝ in 𝓝 r, ∀ hs : s ∈ I, ∃ h : MeromorphicAt A s, p s hs = mk (s : ℂ) A h",
+   "new": "  ∀ r (_ : r ∈ I), ∃ A : ℂ → ℂ,\n    ∀ᶠ s : ℝ in 𝓝 r, ∀ hs : s ∈ I, ∃ h : AnalyticAt ℂ A s, p s hs = mk (s : ℂ) A h.meromorphicAt"
   },
   {
-   "name": "C3 CohF on the punctured neighbourhood only (argued equivalent on open I)",
-   "old": "  ∀ r (_ : r ∈ I), ∃ A : ℂ → ℂ, MeromorphicAt A r ∧\n    ∀ᶠ s : ℝ in 𝓝 r,",
-   "new": "  ∀ r (_ : r ∈ I), ∃ A : ℂ → ℂ, MeromorphicAt A r ∧\n    ∀ᶠ s : ℝ in 𝓝[≠] r,"
+   "name": "C3 CohF on the punctured neighbourhood only (not equivalent: review M-1, not_coh_iso)",
+   "old": "  ∀ r (_ : r ∈ I), ∃ A : ℂ → ℂ,\n    ∀ᶠ s : ℝ in 𝓝 r, ∀ hs : s ∈ I, ∃ h : MeromorphicAt A s, p s hs = mk (s : ℂ) A h",
+   "new": "  ∀ r (_ : r ∈ I), ∃ A : ℂ → ℂ,\n    ∀ᶠ s : ℝ in 𝓝[≠] r, ∀ hs : s ∈ I, ∃ h : MeromorphicAt A s, p s hs = mk (s : ℂ) A h"
   },
   {
    "name": "G1 coherent_of_gens with generator functions depending on the point",
@@ -56,8 +56,13 @@
   },
   {
    "name": "N2 integral_germ_real_nonvacuous without A5a-R's conclusion",
-   "old": "          LogBranches (s : ℂ) φ c ℓ ∧ RootBranches (s : ℂ) φ c ρ ∧\n          ∃ hF : AnalyticAt ℂ (cval (toK e)) s,\n            (antiGerm (s : ℂ) φ c ℓ ρ)′ = mk (s : ℂ) (cval (toK e)) hF.meromorphicAt := by",
-   "new": "          LogBranches (s : ℂ) φ c ℓ ∧ RootBranches (s : ℂ) φ c ρ ∧\n          True := by"
+   "old": "          ∃ hF : AnalyticAt ℂ (cval (toK e)) s,\n            (antiGerm (s : ℂ) φ c ℓ ρ)′ = mk (s : ℂ) (cval (toK e)) hF.meromorphicAt ∧\n            ∀ᶠ t : ℝ in 𝓝 s, cval (toK e) t = (realValAt t e : ℂ) := by",
+   "new": "          True := by"
+  },
+  {
+   "name": "N3 integral_germ_real_nonvacuous without the real-integrand clause (v2, review L-5)",
+   "old": "            (antiGerm (s : ℂ) φ c ℓ ρ)′ = mk (s : ℂ) (cval (toK e)) hF.meromorphicAt ∧\n            ∀ᶠ t : ℝ in 𝓝 s, cval (toK e) t = (realValAt t e : ℂ) := by",
+   "new": "            (antiGerm (s : ℂ) φ c ℓ ρ)′ = mk (s : ℂ) (cval (toK e)) hF.meromorphicAt ∧\n            True := by"
   },
   {
    "name": "E1 conditions_eventually for every t (not near r)",

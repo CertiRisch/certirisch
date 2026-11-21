@@ -3,7 +3,7 @@ import Risch.Tower.Uniqueness
 import Risch.Build.EndToEnd
 
 /-!
-# ADR 0049 (stage A6a): gluing the run's per-point maps on real intervals (draft)
+# ADR 0049 (stage A6a): gluing the run's per-point maps on real intervals (draft v2)
 
 From ADR 0042 (A5a), whose excluded points, their discreteness, the existence of non-excluded
 points (review M-1(c)) and branch independence (decision 5) are assigned to A6; and from the A6
@@ -16,8 +16,8 @@ scoping report (`~/scratch/a6-scope/REPORT.md`), whose `Glue.lean` prototype thi
 * **A6-Z** `branch_codiscrete`; `run_branches_codiscrete`: the branch layer's excluded points (no
   local logarithm of a log argument or a root-sum term) form a discrete set in `I`.
 * **A6-NV** `run_branches_exist`, `integral_germ_real_nonvacuous`: every `integral` answer with a
-  real point where ADR 0026's conditions hold has, arbitrarily near it, points where **every**
-  hypothesis of A5a-R holds, branches included.
+  real point where ADR 0026's conditions hold has a punctured neighbourhood of it at **every**
+  point of which every hypothesis of A5a-R holds, branches included, and its whole conclusion.
 * **A6-B** `antiGerm_sub_mem_periods`: two branch choices give antiderivative germs differing by a
   constant in `2πi·(Σ ℤ·cᵢ + Σ ℤ·α)`; `sub_antiGerm_const`: any germ with the same derivative
   differs from the certificate's by a constant.
@@ -65,11 +65,14 @@ theorem tendsto_ofReal_punct (r : ℝ) :
 
 /-! ## D-C: coherent families of germs -/
 
-/-- **D-C (for sign-off).** A family of germs `p s hs ∈ M s`, one at each real point `s` of `I`,
-is **coherent on `I`** if near each `r ∈ I` the germs `p s` (`s ∈ I` near `r`) are those of
-**one** function `A` meromorphic at `r`. -/
+/-- **D-C (for sign-off; v2).** A family of germs `p s hs ∈ M s`, one at each real point `s` of
+`I`, is **coherent on `I`** if near each `r ∈ I` the germs `p s` (`s ∈ I` near `r`, **`r` itself
+included**) are those of **one** function `A`. That `A` is meromorphic at `r` follows (take
+`s = r`); v1 stated it as a separate conjunct (review L-1). The full neighbourhood `𝓝 r`, not
+`𝓝[≠] r`, is what makes the germ at `r` itself the glued function's (review M-1: the punctured
+form accepts an isolated wrong germ, `not_coh_iso`). -/
 def CohF (I : Set ℝ) (p : ∀ s : ℝ, s ∈ I → M (s : ℂ)) : Prop :=
-  ∀ r (_ : r ∈ I), ∃ A : ℂ → ℂ, MeromorphicAt A r ∧
+  ∀ r (_ : r ∈ I), ∃ A : ℂ → ℂ,
     ∀ᶠ s : ℝ in 𝓝 r, ∀ hs : s ∈ I, ∃ h : MeromorphicAt A s, p s hs = mk (s : ℂ) A h
 
 section CohF
@@ -77,14 +80,13 @@ section CohF
 variable {I : Set ℝ}
 
 theorem CohF.const (c : ℂ) : CohF I fun s _ => algebraMap ℂ (M (s : ℂ)) c :=
-  fun _ _ => ⟨fun _ => c, MeromorphicAt.const c _,
-    Eventually.of_forall fun _ _ => ⟨MeromorphicAt.const c _, rfl⟩⟩
+  fun _ _ => ⟨fun _ => c, Eventually.of_forall fun _ _ => ⟨MeromorphicAt.const c _, rfl⟩⟩
 
 theorem CohF.add {p q : ∀ s : ℝ, s ∈ I → M (s : ℂ)} (hp : CohF I p) (hq : CohF I q) :
     CohF I fun s hs => p s hs + q s hs := fun r hr => by
-  obtain ⟨A, hA, eA⟩ := hp r hr
-  obtain ⟨B, hB, eB⟩ := hq r hr
-  refine ⟨A + B, hA.add hB, ?_⟩
+  obtain ⟨A, eA⟩ := hp r hr
+  obtain ⟨B, eB⟩ := hq r hr
+  refine ⟨A + B, ?_⟩
   filter_upwards [eA, eB] with s e1 e2 hs
   obtain ⟨h1, e1⟩ := e1 hs
   obtain ⟨h2, e2⟩ := e2 hs
@@ -92,9 +94,9 @@ theorem CohF.add {p q : ∀ s : ℝ, s ∈ I → M (s : ℂ)} (hp : CohF I p) (h
 
 theorem CohF.mul {p q : ∀ s : ℝ, s ∈ I → M (s : ℂ)} (hp : CohF I p) (hq : CohF I q) :
     CohF I fun s hs => p s hs * q s hs := fun r hr => by
-  obtain ⟨A, hA, eA⟩ := hp r hr
-  obtain ⟨B, hB, eB⟩ := hq r hr
-  refine ⟨A * B, hA.mul hB, ?_⟩
+  obtain ⟨A, eA⟩ := hp r hr
+  obtain ⟨B, eB⟩ := hq r hr
+  refine ⟨A * B, ?_⟩
   filter_upwards [eA, eB] with s e1 e2 hs
   obtain ⟨h1, e1⟩ := e1 hs
   obtain ⟨h2, e2⟩ := e2 hs
@@ -102,16 +104,16 @@ theorem CohF.mul {p q : ∀ s : ℝ, s ∈ I → M (s : ℂ)} (hp : CohF I p) (h
 
 theorem CohF.neg {p : ∀ s : ℝ, s ∈ I → M (s : ℂ)} (hp : CohF I p) :
     CohF I fun s hs => -p s hs := fun r hr => by
-  obtain ⟨A, hA, eA⟩ := hp r hr
-  refine ⟨-A, hA.neg, ?_⟩
+  obtain ⟨A, eA⟩ := hp r hr
+  refine ⟨-A, ?_⟩
   filter_upwards [eA] with s e1 hs
   obtain ⟨h1, e1⟩ := e1 hs
   exact ⟨h1.neg, by rw [e1, mk_neg]⟩
 
 theorem CohF.inv {p : ∀ s : ℝ, s ∈ I → M (s : ℂ)} (hp : CohF I p) :
     CohF I fun s hs => (p s hs)⁻¹ := fun r hr => by
-  obtain ⟨A, hA, eA⟩ := hp r hr
-  refine ⟨A⁻¹, hA.inv, ?_⟩
+  obtain ⟨A, eA⟩ := hp r hr
+  refine ⟨A⁻¹, ?_⟩
   filter_upwards [eA] with s e1 hs
   obtain ⟨h1, e1⟩ := e1 hs
   exact ⟨h1.inv, by rw [e1, mk_inv']⟩
@@ -168,8 +170,7 @@ theorem coherent_of_gens (g : Fin (n + 1) → ℂ → ℂ)
       φ s hs (Lvl.gens n i) = mk (s : ℂ) (g i) h.meromorphicAt)
     (a : Lvl n) : CohF I fun s hs => φ s hs a := by
   refine Lvl.mem_of_gens (cohSub I φ) (fun i r hr => ?_) a
-  obtain ⟨h0, -⟩ := hg i r hr
-  refine ⟨g i, h0.meromorphicAt, Eventually.of_forall fun s hs => ?_⟩
+  refine ⟨g i, Eventually.of_forall fun s hs => ?_⟩
   obtain ⟨h, e⟩ := hg i s hs
   exact ⟨h.meromorphicAt, e⟩
 
@@ -190,8 +191,8 @@ theorem rootArg_coherent (hφ : ∀ a : Lvl n, CohF I fun s hs => φ s hs a) (rs
     (p := fun i s hs => φ s hs (P.coeff i) * algebraMap ℂ (M (s : ℂ)) α ^ i)
     (fun i _ => (hφ _).mul ((CohF.const α).pow i))
   intro r hr
-  obtain ⟨A, hA, eA⟩ := this r hr
-  refine ⟨A, hA, ?_⟩
+  obtain ⟨A, eA⟩ := this r hr
+  refine ⟨A, ?_⟩
   filter_upwards [eA] with s e hs
   rw [hrw s hs]; exact e hs
 
@@ -208,7 +209,8 @@ logarithm (`branch_exists_iff`) at every real point of a punctured neighbourhood
 theorem branch_eventually {p : ∀ s : ℝ, s ∈ I → M (s : ℂ)} (hI : IsOpen I) (hp : CohF I p)
     (hne : ∀ s (hs : s ∈ I), p s hs ≠ 0) {r : ℝ} (hr : r ∈ I) :
     ∀ᶠ s : ℝ in 𝓝[≠] r, ∀ hs : s ∈ I, ∃ b ∈ AnG (s : ℂ), expAn (s : ℂ) b = p s hs := by
-  obtain ⟨A, hA, eA⟩ := hp r hr
+  obtain ⟨A, eA⟩ := hp r hr
+  obtain ⟨hA, -⟩ := eA.self_of_nhds hr
   have hI' : ∀ᶠ s : ℝ in 𝓝 r, s ∈ I := hI.mem_nhds hr
   rcases hA.eventually_eq_zero_or_eventually_ne_zero with h0 | h1
   · -- `A ≡ 0` near `r` would make `p s = 0` at points of `I`: impossible
@@ -266,7 +268,8 @@ theorem sub_eval_real (e : Expr) (r : ℝ) (hloc : ∀ s ∈ e.subterms, RealLoc
 functions `g i` such that at **every** real `r` with ADR 0026's conditions and for **every** map
 `φ` with `IsRep` in `cSDom r`, `φ` reads generator `i` as the germ of `g i`, analytic at `r`
 (`g 0 = id`; for `i ≠ 0`, `g i = cval (toK sub)` for the subterm whose visited value is `tᵢ`,
-`GenInv`). -/
+`GenInv`). Since a ring hom out of `Lvl n` is fixed by its values on the generators
+(`ringHom_eq_of_adjoin`, `Lvl.adjoin_gens`), the `IsRep` map at `r` is unique. -/
 theorem run_gens (e : Expr) (rc : RepCert) (o : RepOut) (h : repOf e rc = .ok o) :
     ∃ g : Fin (o.n + 1) → ℂ → ℂ, ∀ i (r : ℝ), (∀ cd ∈ e.conditions, cd.RealHoldsAt r) →
       ∀ φ : Lvl o.n →+* M (r : ℂ), IsRep e.subterms o.T o.vals (cSDom r).toExpLog (X (r : ℂ)) φ →
@@ -414,10 +417,11 @@ theorem conditions_eventually (e : Expr) {r : ℝ} (hcond : ∀ cd ∈ e.conditi
 
 
 /-- **A6-NV (the answer).** If `integrateExpr e` answers `integral` and ADR 0026's conditions hold
-at a real `r`, then at real points `s ≠ r` arbitrarily near `r` **every** hypothesis of A5a-R holds
-(the conditions, the run's map `φ` in `cSDom s`, branches `ℓ`, `ρ` meeting `LogBranches` and
-`RootBranches`), and so does its conclusion: the antiderivative germ has derivative the germ of
-`cval (toK e)`. This is ADR 0042's M-1(c): non-excluded points exist for each answer with a real
+at a real `r`, then at **every** real point `s ≠ r` of a punctured neighbourhood of `r`, **every**
+hypothesis of A5a-R holds (the conditions, the run's map `φ` in `cSDom s`, branches `ℓ`, `ρ`
+meeting `LogBranches` and `RootBranches`), and so does its whole conclusion: the antiderivative
+germ has derivative the germ of `cval (toK e)`, which is the real integrand `t ↦ realValAt t e`
+on `ℝ` near `s` (v2, review L-5). This is ADR 0042's M-1(c): non-excluded points exist for each answer with a real
 point where ADR 0026's conditions hold. -/
 theorem integral_germ_real_nonvacuous (e : Expr) (rc : RepCert) (o : RepOut)
     (h : repOf e rc = .ok o) (c : TowerIntegralCert o.T o.top)
@@ -431,7 +435,8 @@ theorem integral_germ_real_nonvacuous (e : Expr) (rc : RepCert) (o : RepOut)
         ∃ (ℓ : Lvl o.n → M (s : ℂ)) (ρ : RootSumX o.n → ℂ → M (s : ℂ)),
           LogBranches (s : ℂ) φ c ℓ ∧ RootBranches (s : ℂ) φ c ρ ∧
           ∃ hF : AnalyticAt ℂ (cval (toK e)) s,
-            (antiGerm (s : ℂ) φ c ℓ ρ)′ = mk (s : ℂ) (cval (toK e)) hF.meromorphicAt := by
+            (antiGerm (s : ℂ) φ c ℓ ρ)′ = mk (s : ℂ) (cval (toK e)) hF.meromorphicAt ∧
+            ∀ᶠ t : ℝ in 𝓝 s, cval (toK e) t = (realValAt t e : ℂ) := by
   let I : Set ℝ := interior {t | ∀ cd ∈ e.conditions, cd.RealHoldsAt t}
   have hI : IsOpen I := isOpen_interior
   have hrI : r ∈ I := mem_interior_iff_mem_nhds.2 (conditions_eventually e hcond)
@@ -445,9 +450,9 @@ theorem integral_germ_real_nonvacuous (e : Expr) (rc : RepCert) (o : RepOut)
     fun s hs => (hex s hs).choose_spec.1
   filter_upwards [run_branches_exist e rc o h c hc I hI hcI φ hφ hrI] with s ⟨hs, ℓ, ρ, hℓ, hρ⟩
   have htop := (hex s hs).choose_spec.2
-  obtain ⟨hF, hg, -⟩ := (integral_germ_real e rc o h c hc hr s (hcI s hs)).2.2 (φ s hs) (hφ s hs)
-    htop ℓ ρ hℓ hρ
-  exact ⟨hcI s hs, φ s hs, hφ s hs, htop, ℓ, ρ, hℓ, hρ, hF, hg⟩
+  obtain ⟨hF, hg, hreal⟩ := (integral_germ_real e rc o h c hc hr s (hcI s hs)).2.2 (φ s hs)
+    (hφ s hs) htop ℓ ρ hℓ hρ
+  exact ⟨hcI s hs, φ s hs, hφ s hs, htop, ℓ, ρ, hℓ, hρ, hF, hg, hreal⟩
 
 /-! ## A6-B: branch independence at a point -/
 
@@ -456,7 +461,14 @@ section Branch
 variable (z₀ : ℂ) {n : ℕ} {T : Tower n} {f : Lvl n}
 
 /-- **D-Π (for sign-off).** The periods of a certificate: the additive subgroup of `ℂ` generated by
-`2πi·cᵢ` for its log terms and `2πi·α` for the roots `α` of its root sums. -/
+`2πi·cᵢ` for its log terms and `2πi·α` for the roots `α` of its root sums.
+
+**An upper bound, exact for distinct arguments** (review L-3). Branches are keyed by argument
+(`LogBranches`, `RootBranches`), so log terms with the same argument `u` change together, and the
+differences actually reached are `2πik·Σ_{cu.2 = u} cu.1`. When the arguments (and the `(rs, α)`
+pairs) are distinct, every element of `periods c` is reached; when a certificate repeats one, it is
+larger (for `log x − log x`, every two choices give equal germs while `periods = 2πiℤ`). To be
+tightened (generators per distinct argument) before A6c, whose jump statements use this lattice. -/
 def periods (c : TowerIntegralCert T f) : AddSubgroup ℂ :=
   AddSubgroup.closure ({p | ∃ cu ∈ c.logs, p = 2 * Real.pi * Complex.I * ((cu.1 : ℚ) : ℂ)} ∪
     {p | ∃ rs ∈ c.roots, ∃ α ∈ rootsC rs, p = 2 * Real.pi * Complex.I * α})

@@ -9,7 +9,10 @@ Appended to `DraftA6a.lean` (no `import` line, as the mutation harness requires)
   - `excluded_meets_I`: a checked certificate (with a cancelling pair `log x − log x`) whose
     excluded set meets `I = ℝ` at `0` (A6-Z's set can be a proper subset: the crossing is real);
   - `one_not_mem_periods`: the periods of `∫ 1/x`'s certificate are not everything;
-  - `integrateC_zero_fails`: A6-C's conclusion is false at `0`, where `log x`'s condition fails.
+  - `integrateC_zero_fails`: A6-C's conclusion is false at `0`, where the conditions fail;
+  - (v2) `not_coh_iso` (review M-1): the germ `1` at `0`, `0` elsewhere, passes the punctured form
+    of D-C (`iso_punct`) and is not coherent;
+  - (v2) `k1_false`, `k1_mutant_false` (review L-2): A6-C without `G`'s conditions is false.
 * **Honest controls and path tests:** `coh_X`, `path_inv_x_a6` (the run on `1/x`, through
   A6-G/Z/NV), `branch_change_nonzero` (A6-B's period reached), `path_integrateC_far` (A6-C at
   `r = 100`, outside every certified interval around `2`).
@@ -28,7 +31,7 @@ open Filter Topology
 
 /-- **Honest control:** `X` (the germ of `id`) is coherent on `ℝ`. -/
 theorem coh_X : CohF Set.univ fun s _ => X (s : ℂ) :=
-  fun _ _ => ⟨id, MeromorphicAt.id _, Eventually.of_forall fun _ _ => ⟨MeromorphicAt.id _, rfl⟩⟩
+  fun _ _ => ⟨id, Eventually.of_forall fun _ _ => ⟨MeromorphicAt.id _, rfl⟩⟩
 
 /-- A germ that is a constant `c` near the real `s` forces `A = c` on a punctured neighbourhood. -/
 theorem eq_const_of_mk {s : ℝ} {A : ℂ → ℂ} (h : MeromorphicAt A s) {c : ℂ}
@@ -45,7 +48,8 @@ no single meromorphic function at `0` has its germs on both sides. (Each germ is
 family whose generator reads changed with `s` would fail the same way.) -/
 theorem not_coh_jump : ¬ CohF Set.univ fun s _ => jump s := by
   intro h
-  obtain ⟨A, hA, eA⟩ := h 0 trivial
+  obtain ⟨A, eA⟩ := h 0 trivial
+  obtain ⟨hA, -⟩ := eA.self_of_nhds trivial
   -- real points on each side where `A` is the constant
   have hside : ∀ᶠ s : ℝ in 𝓝 0, ∀ᶠ w in 𝓝[≠] (s : ℂ), A w = (if s ≤ 0 then 0 else 1) := by
     filter_upwards [eA] with s hs
@@ -87,6 +91,59 @@ theorem not_coh_jump : ¬ CohF Set.univ fun s _ => jump s := by
     obtain ⟨w, hw0, hw1⟩ := (h0s.and h1s).exists
     exact hw1 hw0
 
+/-! ## Review M-1: the germ at the point itself (the reviewer's counterexample and proof, a
+permanent control) -/
+
+/-- The isolated-point family: the germ `1` at `0`, the germ `0` elsewhere. -/
+def iso (s : ℝ) : M (s : ℂ) := algebraMap ℂ (M (s : ℂ)) (if s = 0 then 1 else 0)
+
+/-- **The punctured form of D-C (v1's mutant C3) holds for `iso` at every point** (the punctured neighbourhood never sees the
+isolated germ). -/
+theorem iso_punct : ∀ r (_ : r ∈ (Set.univ : Set ℝ)), ∃ A : ℂ → ℂ,
+    ∀ᶠ s : ℝ in 𝓝[≠] r, ∀ _ : s ∈ (Set.univ : Set ℝ),
+      ∃ h : MeromorphicAt A s, iso s = mk (s : ℂ) A h := by
+  intro r _
+  refine ⟨fun _ => 0, ?_⟩
+  by_cases hr : r = 0
+  · subst hr
+    filter_upwards [self_mem_nhdsWithin] with s hs _
+    refine ⟨MeromorphicAt.const 0 _, ?_⟩
+    have hs' : ¬ s = 0 := hs
+    unfold iso; simp only [hs', ite_false]; rfl
+  · filter_upwards [nhdsWithin_le_nhds (isOpen_ne.mem_nhds hr)] with s hs _
+    refine ⟨MeromorphicAt.const 0 _, ?_⟩
+    have hs' : ¬ s = 0 := hs
+    unfold iso; simp only [hs', ite_false]; rfl
+
+/-- **Negative control (review M-1).** `iso` is **not** coherent: D-C constrains the germ at `r`
+itself, which the punctured form does not, so v1's C3 is not equivalent on open `I` (here `ℝ`). -/
+theorem not_coh_iso : ¬ CohF Set.univ fun s _ => iso s := by
+  intro h
+  obtain ⟨A, eA⟩ := h 0 trivial
+  obtain ⟨hm0, e0⟩ := eA.self_of_nhds trivial
+  have e0' : algebraMap ℂ (M ((0 : ℝ) : ℂ)) 1 = mk _ A hm0 := by
+    rw [← e0]; show _ = iso 0; simp [iso]
+  have h1 : ∀ᶠ w in 𝓝[≠] (0 : ℂ), A w = 1 := by
+    simpa only [Complex.ofReal_zero] using eq_const_of_mk hm0 e0'
+  have h1' : ∀ᶠ z : ℂ in 𝓝 (0 : ℂ), z ≠ 0 → A z = 1 := eventually_nhdsWithin_iff.1 h1
+  have h2 := (Complex.continuous_ofReal.tendsto 0).eventually h1'.eventually_nhds
+  have hs : ∀ᶠ s : ℝ in 𝓝[≠] 0, (∀ᶠ w in 𝓝[≠] (s : ℂ), A w = 0) ∧
+      ∀ᶠ w in 𝓝[≠] (s : ℂ), A w = 1 := by
+    filter_upwards [nhdsWithin_le_nhds eA, nhdsWithin_le_nhds h2, self_mem_nhdsWithin]
+      with s hs1 hs2 hs3
+    obtain ⟨hm, e⟩ := hs1 trivial
+    have hs3' : ¬ s = 0 := hs3
+    have e' : algebraMap ℂ (M (s : ℂ)) 0 = mk _ A hm := by
+      rw [← e]; show _ = iso s; simp [iso, hs3']
+    refine ⟨eq_const_of_mk hm e', ?_⟩
+    have hne : (s : ℂ) ≠ 0 := by exact_mod_cast hs3'
+    filter_upwards [nhdsWithin_le_nhds hs2, nhdsWithin_le_nhds (isOpen_ne.mem_nhds hne)]
+      with w hw hw'
+    exact hw hw'
+  obtain ⟨s, h0s, h1s⟩ := hs.exists
+  obtain ⟨w, hw0, hw1⟩ := (h0s.and h1s).exists
+  rw [hw0] at hw1; exact zero_ne_one hw1
+
 /-! ## The run on `1/x` (as ADR 0042's tests) -/
 
 /-- `X` has no local logarithm at `0` (ADR 0042's control). -/
@@ -127,7 +184,8 @@ theorem inv_x_cond {s : ℝ} (hs : 0 < s) : ∀ cd ∈ (Expr.inv .x).conditions,
 names the run's answer). On `I = (0, ∞)`, with **any** family of the run's maps:
 - (A6-Z) the points with a branch of the log argument `x` form a set in `codiscreteWithin I`;
 - and in fact every point of `I` has one (the honest side of `excluded_meets_I`);
-- (A6-NV) near `r = 1`, every hypothesis and the conclusion of A5a-R hold. -/
+- (A6-NV) near `r = 1`, every hypothesis and the whole conclusion of A5a-R hold, the
+  real-integrand clause included (v2, L-5). -/
 theorem path_inv_x_a6 : ∃ (rc : RepCert) (o : RepOut) (h : repOf (.inv .x) rc = .ok o)
     (c : TowerIntegralCert o.T o.top) (hc : checkTowerIntegral o.T o.top c = true),
     integrateExpr (.inv .x) = .ran rc o h (.integral c hc) ∧
@@ -143,7 +201,8 @@ theorem path_inv_x_a6 : ∃ (rc : RepCert) (o : RepOut) (h : repOf (.inv .x) rc 
       ∃ (ℓ : Lvl o.n → M (s : ℂ)) (ρ : RootSumX o.n → ℂ → M (s : ℂ)),
         LogBranches (s : ℂ) φ c ℓ ∧ RootBranches (s : ℂ) φ c ρ ∧
         ∃ hF : AnalyticAt ℂ (cval (toK (.inv .x))) s,
-          (antiGerm (s : ℂ) φ c ℓ ρ)′ = mk (s : ℂ) (cval (toK (.inv .x))) hF.meromorphicAt := by
+          (antiGerm (s : ℂ) φ c ℓ ρ)′ = mk (s : ℂ) (cval (toK (.inv .x))) hF.meromorphicAt ∧
+          ∀ᶠ t : ℝ in 𝓝 s, cval (toK (.inv .x)) t = ((realValAt t (.inv .x) : ℝ) : ℂ) := by
   obtain ⟨rc, o, h, c, hc, hr, hlogs, -⟩ := inv_x_run
   refine ⟨rc, o, h, c, hc, hr, fun φ hφ => ⟨?_, fun s hs => ?_⟩, ?_⟩
   · have := (run_branches_codiscrete _ rc o h c hc _ isOpen_Ioi
@@ -154,8 +213,8 @@ theorem path_inv_x_a6 : ∃ (rc : RepCert) (o : RepOut) (h : repOf (.inv .x) rc 
     have hs0 : (s : ℂ) ≠ 0 := by exact_mod_cast ne_of_gt (Set.mem_Ioi.1 hs)
     exact (branch_exists_iff _ _).2 ⟨id, analyticAt_id, hs0, rfl⟩
   · filter_upwards [integral_germ_real_nonvacuous _ rc o h c hc hr (r := 1)
-      (inv_x_cond one_pos)] with s ⟨_, φ, hφ, _, ℓ, ρ, hℓ, hρ, hF, hg⟩
-    exact ⟨φ, hφ, ℓ, ρ, hℓ, hρ, hF, hg⟩
+      (inv_x_cond one_pos)] with s ⟨_, φ, hφ, _, ℓ, ρ, hℓ, hρ, hF, hg, hreal⟩
+    exact ⟨φ, hφ, ℓ, ρ, hℓ, hρ, hF, hg, hreal⟩
 
 /-! ## Negative control: a checked certificate whose excluded set meets `I` -/
 
@@ -282,9 +341,10 @@ theorem path_integrateC_far :
     rcases hcd with rfl | rfl <;> norm_num [Expr.Cond.RealHoldsAt, realValAt]
   | refused w => simp [isInt]
 
-/-- **Negative control (A6-C's hypothesis).** At `r = 0` the condition of `log x` fails, and so does
-the conclusion: the real reading of `log x` (`Real.log`, i.e. `log |x|`) is not differentiable at
-`0`. -/
+/-- **Negative control (A6-C at a point where the conditions fail).** At `r = 0` the integrand's own
+condition (`1/x`: `x ≠ 0`) fails, and so does the conclusion: the real reading of `log x`
+(`Real.log`, i.e. `log |x|`) is not differentiable at `0`. (This does not separate `G`'s conditions
+from `e`'s; `k1_false` does, review L-2.) -/
 theorem integrateC_zero_fails :
     ¬ (∀ cd ∈ (Expr.inv .x).conditions ++ (Expr.log .x).conditions, cd.RealHoldsAt 0) ∧
     ¬ HasDerivAt (fun t => realValAt t (.log .x)) (realValAt 0 (.inv .x)) 0 := by
@@ -293,6 +353,38 @@ theorem integrateC_zero_fails :
     simp [Expr.Cond.RealHoldsAt, realValAt] at this
   · have hc : ContinuousAt Real.log 0 := by simpa [realValAt] using h.continuousAt
     exact (Real.continuousAt_log_iff.1 hc) rfl
+
+/-! ## Review L-2: `G`'s conditions are needed (the reviewer's counterexample and proof, a
+permanent control) -/
+
+set_option maxRecDepth 100000 in
+theorem k1_run : isInt (integrateC (.rat 1) (.exp (.log .x)) 2) = true := by decide +kernel
+
+/-- **Negative control (review L-2).** At `−1` the integrand `1` has no conditions, `G = exp (log x)` reads as `|t|`, and
+`(|t|)′ = −1 ≠ 1`. -/
+theorem k1_false : (∀ cd ∈ (Expr.rat 1).conditions, cd.RealHoldsAt (-1)) ∧
+    ¬ HasDerivAt (fun t => realValAt t (.exp (.log .x))) (realValAt (-1) (.rat 1)) (-1) := by
+  refine ⟨by simp [Expr.conditions, Expr.subterms, Expr.post, Expr.ins], fun h => ?_⟩
+  have hf : (fun t : ℝ => -t) =ᶠ[𝓝 (-1)] fun t => realValAt t (Expr.exp (.log .x)) := by
+    filter_upwards [Iio_mem_nhds (show (-1 : ℝ) < 0 by norm_num)] with t ht
+    simp only [realValAt]
+    rw [Real.exp_log_of_neg ht]
+  have h2 := (h.congr_of_eventuallyEq hf).unique ((hasDerivAt_id (-1 : ℝ)).neg)
+  norm_num [realValAt] at h2
+
+/-- **v1's mutant K1 (A6-C without `G`'s conditions) is false**: it would give `HasDerivAt` at `−1` for this run. -/
+theorem k1_mutant_false
+    (H : ∀ (e G : Expr) (x₀ : ℚ) {c : RepCert} {s : St} {hw hid hfam} {p : ℕ} {hsample},
+      integrateC e G x₀ = .integral c s hw hid hfam p hsample → ∀ r : ℝ,
+      (∀ cd ∈ e.conditions, cd.RealHoldsAt r) →
+      HasDerivAt (fun t => realValAt t G) (realValAt r e) r) : False := by
+  have h := k1_run
+  revert h
+  cases hr : integrateC (.rat 1) (.exp (.log .x)) 2 with
+  | integral c s hw hid hfam p hs =>
+    intro _
+    exact k1_false.2 (H _ _ _ hr (-1) k1_false.1)
+  | refused w => simp [isInt]
 
 end Risch.Analytic.TestsA6a
 
@@ -314,3 +406,5 @@ end Risch.Analytic.TestsA6a
 #print axioms Risch.Analytic.TestsA6a.one_not_mem_periods
 #print axioms Risch.Analytic.TestsA6a.path_integrateC_far
 #print axioms Risch.Analytic.TestsA6a.integrateC_zero_fails
+#print axioms Risch.Analytic.TestsA6a.not_coh_iso
+#print axioms Risch.Analytic.TestsA6a.k1_mutant_false
