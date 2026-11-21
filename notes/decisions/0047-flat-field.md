@@ -213,6 +213,45 @@ are routine.
   normally, and `@[implemented_by]` can keep the spike's `partial` code with a proved equation. A
   rerun of `FQXH` over the total versions belongs in the Lean draft (trigger 3 again).
 
+## The lead's decision on v0.2 (2026-11-20)
+
+- **Decision 4: (b).** The spike's polynomials with their own correctness proofs: total definitions,
+  the `MvPolynomial` meaning, the well-formedness invariant, zero-test completeness, the bridge to
+  `FractionRing`. The gcd and exact division stay untrusted, checked by multiplying back.
+- **Stop trigger 1 raised from 3,500 to ~5,500 raw.** The reason: the polynomial ring's proofs are
+  now this ADR's (950–2,050 lines, measured by the pilot). v0 assumed CompPoly's proved
+  `CMvPolynomial`, which is 60–300× too slow, and nested `CPolynomial` failed trigger 3.
+- **No `@[implemented_by]`** (unverified compiled code). If the total definitions are too slow, each
+  gets a fast implementation through `@[csimp]`, with its equality to the total definition proved,
+  and those proofs counted.
+- **Order:** first re-run `FQXH` with the total versions under trigger 3; then the Lean draft and the
+  full checklist (`--strict-listings`); stop for the review brief.
+
+## Total definitions, measured (trigger 3, 2026-11-21)
+
+`FQT` (`0047-bench/FlatT.lean`): `FQXH` with `add`, `neg`, `scale`, `mul` and equality as **total**
+definitions (structural or well-founded recursion; no `partial`, no `implemented_by`). The gcd and
+exact division are the spike's, untrusted, every result checked by multiplying back with the total
+operations. Run beside `FQXH` under the same load: 3 jobs each, 120 s, no lock.
+
+| parameters | entries | `FQXH` (spike's `partial` operations) | `FQT` (total) |
+|---|---|---|---|
+| 1 | 56 | 56 | 56 |
+| 2 | 19 | 18 | 18 |
+| 3 | 47 | 46 | 46 |
+| 4 | 40 | 31 | 31 |
+| 5 | 14 | 13 | 13 |
+| 6 | 9 | 6 | 6 |
+| 7 | 9 | 9 | 9 |
+| 8 | 141 | 141 | 141 |
+| 9 | 149 | 110 | 110 |
+| **all** | 484 | 430 | **430** |
+| **3+ parameters** | 409 | 356 | **356** |
+
+- The same entries answered, with 0 kind mismatches, 0 Rubi disagreements and 0 failed runs.
+- Per entry, `FQT` takes the same time as `FQXH`: median 1.00×, p90 1.25×.
+- **Trigger 3 is met** (356 ≥ 350, about 1×). **No `@[csimp]` fast implementations are needed.**
+
 ## Decisions for the lead
 
 1. **`ConstSpan` over the quotient:**
@@ -331,7 +370,7 @@ Raw Lean lines, calibrated on S2 and ADR 0044 (ADR 0044 came in at 1,230 against
 **Time:** 5–8 working days.
 
 **Stop triggers:**
-1. the running total passes 3,500 raw;
+1. the running total passes 5,500 raw (raised from 3,500 by the lead, 2026-11-20: the polynomial ring's proofs are this ADR's, decision 4 (b));
 2. F-S3 passes 1,200 lines;
 3. the quotient version answers fewer than 350 of the 409 at 120 s, or more than 2× slower per
    entry than the spike (the measurement comes before the estimate is signed off);

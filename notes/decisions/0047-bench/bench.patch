@@ -1,40 +1,47 @@
 diff --git a/Scripts/FlatBench.lean b/Scripts/FlatBench.lean
-index fab1e328..6eb99c55 100644
+index fab1e328..2f995ecf 100644
 --- a/Scripts/FlatBench.lean
 +++ b/Scripts/FlatBench.lean
-@@ -1,3 +1,4 @@
+@@ -1,4 +1,7 @@
 +import CompPoly.Multivariate.MvPolyEquiv.Instances
  import Scripts.FlatSpike.FlatQ
++import Scripts.FlatSpike.FlatN
++import Scripts.FlatSpike.FlatT
  import Scripts.FlatSpike.SelfTest
  import Lean.Data.Json
-@@ -98,6 +99,8 @@ def runK {K : Type} [Field K] [DecidableEq K] [CharZero K] [ConstSpan K]
+ 
+@@ -98,6 +101,10 @@ def runK {K : Type} [Field K] [DecidableEq K] [CharZero K] [ConstSpan K]
        ("repOfS_ms", tr), ("rischK0_ms", tk)]
  
  def fqVar (k i : Nat) : Option (FQ k) := if i ≤ k then some (FQ.var i) else none
 +def fqxVar (k i : Nat) : Option (FQX k) := if i ≤ k then some (FQX.var i) else none
++def fqnVar (k i : Nat) : Option (FQN k) := if h : i ≤ k then some (FQN.var i h) else none
++def fqtVar (k i : Nat) : Option (FQT k) := if i ≤ k then some (FQT.var i) else none
 +def fqxhVar (k i : Nat) : Option (FQXH k) := if i ≤ k then some (FQX.var i : FQX k) else none
  def qtVar (k i : Nat) : Option (QT k) := if h : i < k + 1 then some (cvar k ⟨i, h⟩) else none
  
  set_option maxHeartbeats 0 in
-@@ -112,7 +115,7 @@ def main (args : List String) : IO UInt32 := do
+@@ -112,7 +119,7 @@ def main (args : List String) : IO UInt32 := do
      | IO.eprintln s!"no entry {id}"; return 2
    let some ej := (e.getObjVal? "e").toOption | IO.eprintln "no e"; return 2
    let some k := (e.getObjValAs? Nat "k").toOption | IO.eprintln "no k"; return 2
 -  let counted := mode == "nestedc" || mode == "flatc"
-+  let counted := mode == "nestedc" || mode == "flatc" || mode == "flatxc"
++  let counted := mode == "nestedc" || mode == "flatc" || mode == "flatxc" || mode == "flatnc"
    enabled.set counted
    resetCounts
    if counted then
-@@ -127,6 +130,8 @@ def main (args : List String) : IO UInt32 := do
+@@ -127,6 +134,10 @@ def main (args : List String) : IO UInt32 := do
      | "nested" => runK (K := QT k) (qtVar k) ej prof
      | "nestedc" => runK (K := Wrap (QT k)) (qtVar k) ej prof
      | "flat" | "flatc" => runK (K := FQ k) (fqVar k) ej prof
 +    | "flatx" | "flatxc" => runK (K := FQX k) (fqxVar k) ej prof
 +    | "flatxh" => runK (K := FQXH k) (fqxhVar k) ej prof
++    | "flatt" => runK (K := FQT k) (fqtVar k) ej prof
++    | "flatn" | "flatnc" => runK (K := FQN k) (fqnVar k) ej prof
      | _ => IO.eprintln "bad mode"; return 2
    let rep ← report
    let extra := if counted then [("counts", Json.str rep)] else []
-@@ -135,5 +140,111 @@ def main (args : List String) : IO UInt32 := do
+@@ -135,5 +146,111 @@ def main (args : List String) : IO UInt32 := do
  
  end FlatBench
  
