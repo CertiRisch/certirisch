@@ -1,0 +1,137 @@
+{
+ "draft": "DraftA5b.lean",
+ "tests": [
+  "TestsA5b.lean",
+  "KernelA5b.lean"
+ ],
+ "helpers": [],
+ "equivalent": {
+  "T2": "Equivalent (review L-1, probe 10): w = 0 admits no realization behind a scaled embedding, since x_deriv gives 1 = iota 1 = 0 * (iota (ev x))' (TestsA5b's no_orig_w0, no_hyp_w0, no_hypK_w0). Dropping w /= 0 from the for-all half leaves its meaning unchanged; in the proofs-on mode it is caught only at a binder's arity. Listed in the #guard-only mode, where no #guard reads it, as ADR 0046's H2."
+ },
+ "required": {},
+ "mutants": [
+  {
+   "name": "T2 TrigG0Reads: the for-all half for w = 0 too (argued equivalent: review L-1)",
+   "old": "    ∀ (K : Type) [Field K] [Differential K] [Algebra ℂ K] (ι : K →ₐ[ℂ] M z₀) (w : M z₀),\n      w ≠ 0 → (∀ a : K, ι a′ = w * (ι a)′) → ∀ R : OrigRealization inp ℂ K,",
+   "new": "    ∀ (K : Type) [Field K] [Differential K] [Algebra ℂ K] (ι : K →ₐ[ℂ] M z₀) (w : M z₀),\n      (∀ a : K, ι a′ = w * (ι a)′) → ∀ R : OrigRealization inp ℂ K,"
+  }
+ ],
+ "prop_mutants": [
+  {
+   "name": "E1 certVal_map_w: the scale dropped (w = 1 in the conclusion)",
+   "old": "    ι (certVal ℂ ψ ic) = w * certVal ℂ (ι.toRingHom.comp ψ) ic := by",
+   "new": "    ι (certVal ℂ ψ ic) = certVal ℂ (ι.toRingHom.comp ψ) ic := by"
+  },
+  {
+   "name": "E2 map_logDeriv_w: the scale squared",
+   "old": "theorem map_logDeriv_w (a : K) : ι (Differential.logDeriv a) = w * Differential.logDeriv (ι a) := by",
+   "new": "theorem map_logDeriv_w (a : K) : ι (Differential.logDeriv a) = w * w * Differential.logDeriv (ι a) := by"
+  },
+  {
+   "name": "S1 g0_germ_struct_w without the scale on the left",
+   "old": "    w * (antiGerm z₀ (ι.toRingHom.comp R.ρ) ic ℓ ρ)′ = ι (R.srcVal inp.src.f) := by",
+   "new": "    (antiGerm z₀ (ι.toRingHom.comp R.ρ) ic ℓ ρ)′ = ι (R.srcVal inp.src.f) := by"
+  },
+  {
+   "name": "S2 hyp_germ_struct_w without hι (any embedding)",
+   "old": "/-- **A5b-HS.** A7-H-S with a scale. -/\ntheorem hyp_germ_struct_w (prod",
+   "new": "omit hι in\n/-- **A5b-HS.** A7-H-S with a scale. -/\ntheorem hyp_germ_struct_w (prod"
+  },
+  {
+   "name": "T1 TrigG0Reads: the existence half without the scale (source value = e's germ)",
+   "old": "        ∃ R : OrigRealization inp ℂ K,\n        (∃ c : ℂ, ι (R.ev (Lvl.x 0)) = tGerm D q + algebraMap ℂ (M z₀) c) ∧\n        ι (R.srcVal inp.src.f) = w * mk z₀ (cvalL L e) hF.meromorphicAt) ∧",
+   "new": "        ∃ R : OrigRealization inp ℂ K,\n        (∃ c : ℂ, ι (R.ev (Lvl.x 0)) = tGerm D q + algebraMap ℂ (M z₀) c) ∧\n        ι (R.srcVal inp.src.f) = mk z₀ (cvalL L e) hF.meromorphicAt) ∧"
+  },
+  {
+   "name": "T3 TrigG0Reads: no existence half",
+   "old": "    (∃ (K : Type) (_ : Field K) (_ : Differential K) (_ : Algebra ℂ K) (ι : K →ₐ[ℂ] M z₀)\n        (w : M z₀), w ≠ 0 ∧ w = ((tGerm D q)′)⁻¹ ∧ (∀ a : K, ι a′ = w * (ι a)′) ∧\n        ∃ R : OrigRealization inp ℂ K,\n        (∃ c : ℂ, ι (R.ev (Lvl.x 0)) = tGerm D q + algebraMap ℂ (M z₀) c) ∧\n        ι (R.srcVal inp.src.f) = w * mk z₀ (cvalL L e) hF.meromorphicAt) ∧",
+   "new": "    True ∧"
+  },
+  {
+   "name": "T4 TrigHypReads: the for-all half without the source-value hypothesis",
+   "old": "      w ≠ 0 → (∀ a : K, ι a′ = w * (ι a)′) → ∀ R : HypRealization inp ℂ K,\n        ι R.srcVal = w * mk z₀ (cvalL L e) hF.meromorphicAt →\n        ∀ (ℓ : Lvl 0 → M z₀) (ρ : RootSumX 0 → ℂ → M z₀),\n          LogBranches",
+   "new": "      w ≠ 0 → (∀ a : K, ι a′ = w * (ι a)′) → ∀ R : HypRealization inp ℂ K,\n        ∀ (ℓ : Lvl 0 → M z₀) (ρ : RootSumX 0 → ℂ → M z₀),\n          LogBranches"
+  },
+  {
+   "name": "T5 TrigHypBReads: no existence half",
+   "old": "    (∃ (K : Type) (_ : Field K) (_ : Differential K) (_ : Algebra ℂ K) (ι : K →ₐ[ℂ] M z₀)\n        (w : M z₀), w ≠ 0 ∧ w = ((tGerm D q)′)⁻¹ ∧ (∀ a : K, ι a′ = w * (ι a)′) ∧\n        ∃ R : HypRealization inp ℂ K,\n        (∃ c : ℂ, ι (R.ev (Lvl.x 0)) = tGerm D q + algebraMap ℂ (M z₀) c) ∧\n        ι R.srcVal = w * mk z₀ (cvalL L e) hF.meromorphicAt) ∧\n    ∀ (K : Type) [Field K] [Differential K] [Algebra ℂ K] (ι : K →ₐ[ℂ] M z₀) (w : M z₀),\n      w ≠ 0 → (∀ a : K, ι a′ = w * (ι a)′) → ∀ R : HypRealization inp ℂ K,\n        ι R.srcVal = w * mk z₀ (cvalL L e) hF.meromorphicAt →\n        ∀ (ℓ : Lvl 0 → M z₀) (ρ : RootSumX 0 → ℂ → M z₀) (lp lm : LogTerm → M z₀),",
+   "new": "    True ∧\n    ∀ (K : Type) [Field K] [Differential K] [Algebra ℂ K] (ι : K →ₐ[ℂ] M z₀) (w : M z₀),\n      w ≠ 0 → (∀ a : K, ι a′ = w * (ι a)′) → ∀ R : HypRealization inp ℂ K,\n        ι R.srcVal = w * mk z₀ (cvalL L e) hF.meromorphicAt →\n        ∀ (ℓ : Lvl 0 → M z₀) (ρ : RootSumX 0 → ℂ → M z₀) (lp lm : LogTerm → M z₀),"
+  },
+  {
+   "name": "T6 TrigHypKReads: the antiderivative without the even part's root sums",
+   "old": "          (antiHypK z₀ (ι.toRingHom.comp R.ev) (ι.toRingHom.comp R.evK) (ι R.y) f ℓ ρ lp lm)′ =\n            mk z₀ (cvalL L e) hF.meromorphicAt\n\n/-- **D-TBR",
+   "new": "          (antiHypK z₀ (ι.toRingHom.comp R.ev) (ι.toRingHom.comp R.evK) (ι R.y) f ℓ (fun _ _ => 0) lp lm)′ =\n            mk z₀ (cvalL L e) hF.meromorphicAt\n\n/-- **D-TBR"
+  },
+  {
+   "name": "K1 KHypsK without hlogA",
+   "old": "  hlogA : ∀ a, ExprK.log a ∈ e.subterms → ∀ h : AnalyticAt ℂ (L a) z₀,\n    mk z₀ (L a) h.meromorphicAt ∈ D.A\n\n/-- **D-TG0.**",
+   "new": "\n/-- **D-TG0.**"
+  },
+  {
+   "name": "M1 trig_model: e_t's value is e's (not w times e's)",
+   "old": "          F) : M z₀) = ((wOf σF SF XF p.q : F) : M z₀) * mk z₀ (cvalL L e) hF.meromorphicAt ∧",
+   "new": "          F) : M z₀) = mk z₀ (cvalL L e) hF.meromorphicAt ∧"
+  },
+  {
+   "name": "M2 embS_deriv's statement without the scale (relabelled, review L-4)",
+   "old": "    ∀ a : K', embS F w K' a′ = (w : M z₀) * (embS F w K' a)′ := fun _ _ _ => rfl",
+   "new": "    ∀ a : K', embS F w K' a′ = (embS F w K' a)′ := fun _ _ _ => rfl"
+  },
+  {
+   "name": "H1 trig_hyp_germ for any Hyp answer (no hf)",
+   "old": "    (hr : routeExpr3 pr pr2 p.et = .hyp pE hpE nq hq s r)\n    {f : HypFull (nq.q.toHyp s)} (hf : r.fullCert = some f)",
+   "new": "    (hr : routeExpr3 pr pr2 p.et = .hyp pE hpE nq hq s r)\n    {f : HypFull (nq.q.toHyp s)}"
+  },
+  {
+   "name": "N1 rischHypK_none_ne_base with a log producer (the stage-2b route reachable)",
+   "old": "    rischHypK (fun _ => none) (fun _ => none) prodK inp ≠ .base r' := by",
+   "new": "    ∀ prodL : HypInput → Option HypLogCert, rischHypK (fun _ => none) prodL prodK inp ≠ .base r' := by\n  intro prodL"
+  },
+  {
+   "name": "L1 routeExpr4_base_eq for the g0x answer's base too (a false lift)",
+   "old": "    (h : routeExpr4 pr pr2 e = .base r) : routeExpr3 pr pr2 e = r := by",
+   "new": "    (h : routeExpr4 pr pr2 e = .base r ∨ True) : routeExpr3 pr pr2 e = r := by"
+  },
+  {
+   "name": "R1 RatioBranches: the ratio inverted (v/u)",
+   "old": "  ∀ l ∈ logs, lam l ∈ AnG z₀ ∧ expAn z₀ (lam l) = u l / v l",
+   "new": "  ∀ l ∈ logs, lam l ∈ AnG z₀ ∧ expAn z₀ (lam l) = v l / u l"
+  },
+  {
+   "name": "R2 antiHypBr with every log coefficient 1",
+   "old": "  antiGerm z₀ φ f.base ℓ ρ + φ f.w * Y + ((nzB f.logs).map fun l => ((l.c : ℚ) : M z₀) * lam l).sum",
+   "new": "  antiGerm z₀ φ f.base ℓ ρ + φ f.w * Y + ((nzB f.logs).map fun l => lam l).sum"
+  },
+  {
+   "name": "R3 antiHypKr without w·Y",
+   "old": "  antiGerm z₀ φ f.base ℓ ρ + φk f.w * Y +\n    ((nzK f.logs).map fun l => φk (LvlK.const l.c) * lam l).sum",
+   "new": "  antiGerm z₀ φ f.base ℓ ρ +\n    ((nzK f.logs).map fun l => φk (LvlK.const l.c) * lam l).sum"
+  },
+  {
+   "name": "D1 integral_germ_struct_w for any certificate (no hc)",
+   "old": "    (hc : checkTowerIntegral T f c = true) {z₀ : ℂ} {K : Type} [Field K] [Differential K]",
+   "new": "    {z₀ : ℂ} {K : Type} [Field K] [Differential K]"
+  },
+  {
+   "name": "D2 TrigDirectReads: the existence half without the pullback (ι (ψ x) = tGerm)",
+   "old": "        ∃ ψ : Lvl o.n →+* K, (∀ a, ψ (o.T.D a) = (ψ a)′) ∧ ι (ψ (Lvl.x o.n)) = tGerm D q ∧",
+   "new": "        ∃ ψ : Lvl o.n →+* K, (∀ a, ψ (o.T.D a) = (ψ a)′) ∧"
+  },
+  {
+   "name": "P1 TrigG0Reads: the existence half without w = (t′)⁻¹",
+   "old": "        (w : M z₀), w ≠ 0 ∧ w = ((tGerm D q)′)⁻¹ ∧ (∀ a : K, ι a′ = w * (ι a)′) ∧\n        ∃ R : OrigRealization inp ℂ K,",
+   "new": "        (w : M z₀), w ≠ 0 ∧ (∀ a : K, ι a′ = w * (ι a)′) ∧\n        ∃ R : OrigRealization inp ℂ K,"
+  },
+  {
+   "name": "P2 ev_x_offset without the constant (x read at t exactly)",
+   "old": "    ∃ c : ℂ, ι x = t + algebraMap ℂ (M z₀) c := by",
+   "new": "    ι x = t := by"
+  },
+  {
+   "name": "P3 tGerm at u = exp(−iqz) (the conjugate chart)",
+   "old": "  tOf (σZ z₀) (uOf (σZ z₀) D.toExpLog (X z₀) q)",
+   "new": "  tOf (σZ z₀) (uOf (σZ z₀) D.toExpLog (X z₀) (-q))"
+  }
+ ],
+ "prop_survivors": {}
+}
