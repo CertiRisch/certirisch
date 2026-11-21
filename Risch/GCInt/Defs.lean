@@ -141,6 +141,30 @@ inductive LinW where
   | incons (lam : List (List ℚ))
 deriving Inhabited
 
+/-! ## ADR 0032 amendment B, AB-D1: the Eisenstein witness (signed off by the lead, 2026-11-21) -/
+
+/-- **AB-D1 (ADR 0032 amendment B).** An Eisenstein witness for `f = Yⁿ + Σ_{i<n} aᵢ(x) Yⁱ`
+(`aᵢ = C.low[i]`): `a₀ = π·U`, `aᵢ = π·qᵢ` for `1 ≤ i < n`, `s·π + t·π′ = 1` (`π` squarefree),
+`u·π + v·U = 1` (`gcd(π, U) = 1`). Witnesses only (rule 9c). The default (`π = 0`) fails `checkEis`. -/
+structure EisW where
+  pi : PQ
+  U : PQ
+  qs : List PQ
+  s : PQ
+  t : PQ
+  u : PQ
+  v : PQ
+deriving Inhabited
+
+/-- **AB-D1. The Eisenstein check:** `deg π ≥ 1`, a valid curve, `a₀ = π·U`, `π | aᵢ` for
+`1 ≤ i < n` (by the quotients), and the two Bézout pairs. -/
+def checkEis (C : Curve) (w : EisW) : Bool :=
+  decide (1 ≤ w.pi.natDegree) && C.Valid &&
+  lget C.low 0 == w.pi * w.U &&
+  (List.range C.n).all (fun i => decide (i = 0) || lget C.low i == w.pi * lget w.qs i) &&
+  w.s * w.pi + w.t * CPolynomial.derivative w.pi == 1 &&
+  w.u * w.pi + w.v * w.U == 1
+
 /-- **GI-D2. The certificate** (witnesses only, rule 9c):
 * `a, irr` (G1's irreducibility); `B, mc` (`checkMax`); `Bi, mci` (`checkMaxAt` at infinity);
 * `s` (the fibres over the bad primes and the fibre at infinity, ADR 0029's `WSupp`); `A` (a listed
@@ -166,6 +190,9 @@ structure GCert where
   qs : List (List PQ)
   lc : LCert
   lin : LinW
+  /-- **AB-D2 (ADR 0032 amendment B).** The Eisenstein witness; the default fails `checkEis`, so a
+  certificate without one is checked as before the amendment. -/
+  eis : EisW := default
 deriving Inhabited
 
 /-- Equality of polynomials in `y` (lists, trailing zeros ignored). -/
@@ -177,13 +204,14 @@ def checkCover (C : Curve) (s : WSupp) (w : CoverW) : Bool :=
   leqY (ladd (lmul w.A (fL C)) (lmul w.Bc (ldy (fL C)))) [piPow (s.fins.map (·.π)) w.ex]
 
 /-- **GI-D2. The curve check:** irreducible over `ℚ(x)` (G1), maximal bases at the finite primes
-and at infinity, a checked support, a listed place of residue degree 1 (the exact constant field),
-and the bad primes listed. -/
+and at infinity, a checked support, a listed place of residue degree 1 (the exact constant field)
+**or an Eisenstein witness** (ADR 0032 amendment B, AB-D2: absolute irreducibility directly), and
+the bad primes listed. -/
 def checkCurveG (inp : GInput) (c : GCert) : Bool :=
   checkIrr inp.C c.a c.irr && checkSupp inp.C c.B c.mc c.Bi c.mci c.s &&
   (if c.A.1 then c.A.2.2 < c.s.inf.places.length
    else c.A.2.1 < c.s.fins.length && c.A.2.2 < ((c.s.fins.getD c.A.2.1 default).places).length) &&
-  (c.s.placeAt c.A).μ.natDegree == 1 &&
+  ((c.s.placeAt c.A).μ.natDegree == 1 || checkEis inp.C c.eis) &&
   checkCover inp.C c.s c.cov
 
 /-- **GI-D2. The source check:** `g = Σⱼ gⱼ bⱼ / g.d` equals `Σ numᵢ yⁱ / den` (cross-multiplied,

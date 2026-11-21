@@ -438,6 +438,42 @@ No statement, definition or stop trigger changed.
 
 None.
 
+## Build record (2026-11-21, branch `adr32b-build`)
+
+**Library** (commits one per item):
+- AB-D1 (`EisW`, `checkEis`) in `Risch/GCInt/Defs.lean`, Appendix A's text;
+- AB-S1 (`irreducible_of_checkEis`) and `checkEis_default` in the new `Risch/GCInt/Eis.lean`, the
+  review's proofs;
+- AB-D2 (`GCert.eis := default`; the conjunct widened) with GI-S1's new branch
+  (`checkCurveG_absIrr`, text unchanged; `checkCurveG_rational` now takes the degree-1 branch as a
+  hypothesis). **The full `lake build` is green with no other change:** GI-S9 (`exists_gReal`,
+  AB-S4) and the consistency statements compile with their proofs untouched;
+- AB-S3 as `checkCurveG_eis_irrel` (a certificate accepted with `eis := default` is accepted with
+  any witness) and AB-S5 as `checkCurveG_spec`, in `Eis.lean`.
+
+Axioms: `propext`, `Classical.choice`, `Quot.sound`. No stop trigger fired.
+
+**Tests:** `Test/Adr32BChecks.lean` (Appendix B v2 against the library: `GCertB` → `GCert`,
+`checkCurveGB` → `checkCurveG`, `rischGCB` → `rischGC`; 59 guards; 29.7 s, 4.56 GB, no BUDGET entry).
+The ADR 0032, 0035, 0043, 0045 check and statement files and negative-control scripts pass.
+
+**Statement check (trust base; signed off by the lead, 2026-11-21):** `Test/Adr32Statements.lean`
+adds AB-S1, AB-S3, AB-S5, `rfl` pins of `checkEis` and the amended `checkCurveG`, and
+`checkEis_default`; `scripts/test_adr32_statements.py` 9 new controls (2 positive, 31 negative).
+Lemma map RISCH-0032-1.
+
+**Stage P:** `prodP.py` emits the witness when no rational place is found (self-test 11 honest, 22
+negative). The GI5b producer's PARI/GP handling was fixed for the re-measure (`corpus/GI5B_RESULTS.md`,
+"Update").
+
+**L-2, re-measured through the amended library:**
+- the 914 (`corpus/GC_ROUTE_RESULTS.md`, "Update"): 690 previously produced, **0 answers changed**;
+  the 223 with no rational place: 151 `notElementary`, 1 `integral`, 71 reports; 0 disagreements;
+- the 36 (`corpus/GI5B_RESULTS.md`, "Update"): **36 `integral`**, 0 disagreements.
+
+The draft's copies (`ChainB.lean`) are not needed any more: both measurements went through the
+library.
+
 ## Commands run (2026-11-21)
 
 All in `~/scratch/wt-adr32b` (off `origin/main` `16426624`) unless noted; Lean at `nice -n 19`, no

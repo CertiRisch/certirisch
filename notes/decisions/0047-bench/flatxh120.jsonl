@@ -1,0 +1,484 @@
+{"id": "P-3.1.2-15", "k": 0, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.17, "cpu": 0.12, "mb": 55, "answer": "integral (n = 1)", "ms": 70, "counts": null, "err": ""}
+{"id": "P-3.1.2-16", "k": 0, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.16, "cpu": 0.11, "mb": 52, "answer": "integral (n = 1)", "ms": 62, "counts": null, "err": ""}
+{"id": "P-3.1.2-17", "k": 0, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.17, "cpu": 0.1, "mb": 60, "answer": "integral (n = 1)", "ms": 54, "counts": null, "err": ""}
+{"id": "P-3.1.2-18", "k": 0, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.12, "cpu": 0.09, "mb": 41, "answer": "integral (n = 1)", "ms": 39, "counts": null, "err": ""}
+{"id": "P-3.1.2-19", "k": 0, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.09, "cpu": 0.07, "mb": 67, "answer": "integral (n = 1)", "ms": 24, "counts": null, "err": ""}
+{"id": "P-3.1.2-20", "k": 0, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.12, "cpu": 0.1, "mb": 56, "answer": "integral (n = 1)", "ms": 52, "counts": null, "err": ""}
+{"id": "P-3.1.2-21", "k": 0, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.19, "cpu": 0.19, "mb": 86, "answer": "integral (n = 1)", "ms": 135, "counts": null, "err": ""}
+{"id": "P-3.1.2-24", "k": 0, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.2, "cpu": 0.19, "mb": 86, "answer": "integral (n = 1)", "ms": 137, "counts": null, "err": ""}
+{"id": "P-3.1.2-25", "k": 0, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.14, "cpu": 0.13, "mb": 85, "answer": "integral (n = 1)", "ms": 77, "counts": null, "err": ""}
+{"id": "P-3.1.2-26", "k": 0, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.16, "cpu": null, "mb": 83, "answer": "integral (n = 1)", "ms": 80, "counts": null, "err": ""}
+{"id": "P-3.1.2-27", "k": 0, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.14, "cpu": 0.11, "mb": 85, "answer": "integral (n = 1)", "ms": 62, "counts": null, "err": ""}
+{"id": "P-3.1.2-28", "k": 0, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.12, "cpu": 0.07, "mb": 37, "answer": "integral (n = 1)", "ms": 31, "counts": null, "err": ""}
+{"id": "P-3.1.2-29", "k": 0, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.18, "cpu": 0.15, "mb": 83, "answer": "integral (n = 1)", "ms": 100, "counts": null, "err": ""}
+{"id": "P-3.1.2-30", "k": 0, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.26, "cpu": 0.25, "mb": 85, "answer": "integral (n = 1)", "ms": 213, "counts": null, "err": ""}
+{"id": "P-3.1.2-33", "k": 0, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.19, "cpu": 0.18, "mb": 86, "answer": "integral (n = 1)", "ms": 138, "counts": null, "err": ""}
+{"id": "P-3.1.2-34", "k": 0, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.17, "cpu": 0.16, "mb": 86, "answer": "integral (n = 1)", "ms": 103, "counts": null, "err": ""}
+{"id": "P-3.1.2-35", "k": 0, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.19, "cpu": 0.17, "mb": 86, "answer": "integral (n = 1)", "ms": 128, "counts": null, "err": ""}
+{"id": "P-3.1.2-36", "k": 0, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.16, "cpu": 0.15, "mb": 83, "answer": "integral (n = 1)", "ms": 103, "counts": null, "err": ""}
+{"id": "P-3.1.2-37", "k": 0, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.09, "cpu": 0.09, "mb": 85, "answer": "integral (n = 1)", "ms": 46, "counts": null, "err": ""}
+{"id": "P-3.1.2-38", "k": 0, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.18, "cpu": 0.16, "mb": 86, "answer": "integral (n = 1)", "ms": 112, "counts": null, "err": ""}
+{"id": "P-3.1.2-39", "k": 0, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.28, "cpu": 0.27, "mb": 86, "answer": "integral (n = 1)", "ms": 217, "counts": null, "err": ""}
+{"id": "P-3.1.2-46", "k": 0, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.07, "cpu": 0.06, "mb": 27, "answer": "notElementary (n = 1)", "ms": 18, "counts": null, "err": ""}
+{"id": "P-3.1.2-47", "k": 0, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.07, "cpu": 0.05, "mb": 27, "answer": "notElementary (n = 1)", "ms": 11, "counts": null, "err": ""}
+{"id": "P-3.1.2-48", "k": 0, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.06, "cpu": 0.05, "mb": 28, "answer": "notElementary (n = 1)", "ms": 9, "counts": null, "err": ""}
+{"id": "P-3.1.2-49", "k": 0, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.09, "cpu": 0.06, "mb": 28, "answer": "notElementary (n = 1)", "ms": 13, "counts": null, "err": ""}
+{"id": "P-3.1.2-50", "k": 0, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.24, "cpu": 0.19, "mb": 85, "answer": "integral (n = 1)", "ms": 150, "counts": null, "err": ""}
+{"id": "P-3.1.2-51", "k": 0, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.08, "cpu": 0.07, "mb": 85, "answer": "notElementary (n = 1)", "ms": 16, "counts": null, "err": ""}
+{"id": "P-3.1.2-52", "k": 0, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.06, "cpu": 0.05, "mb": 27, "answer": "notElementary (n = 1)", "ms": 9, "counts": null, "err": ""}
+{"id": "P-3.1.2-55", "k": 0, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.11, "cpu": 0.07, "mb": 28, "answer": "notElementary (n = 1)", "ms": 24, "counts": null, "err": ""}
+{"id": "P-3.1.2-56", "k": 0, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.15, "cpu": 0.08, "mb": 27, "answer": "notElementary (n = 1)", "ms": 31, "counts": null, "err": ""}
+{"id": "P-3.1.2-57", "k": 0, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.09, "cpu": 0.09, "mb": 82, "answer": "notElementary (n = 1)", "ms": 32, "counts": null, "err": ""}
+{"id": "P-3.1.2-58", "k": 0, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.09, "cpu": 0.07, "mb": 74, "answer": "notElementary (n = 1)", "ms": 30, "counts": null, "err": ""}
+{"id": "P-3.1.2-59", "k": 0, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.1, "cpu": 0.09, "mb": 86, "answer": "integral (n = 1)", "ms": 49, "counts": null, "err": ""}
+{"id": "P-3.1.2-60", "k": 0, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.11, "cpu": 0.08, "mb": 83, "answer": "notElementary (n = 1)", "ms": 32, "counts": null, "err": ""}
+{"id": "P-3.1.2-61", "k": 0, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.11, "cpu": 0.07, "mb": 28, "answer": "notElementary (n = 1)", "ms": 31, "counts": null, "err": ""}
+{"id": "P-3.1.2-64", "k": 0, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.11, "cpu": 0.08, "mb": 27, "answer": "notElementary (n = 1)", "ms": 42, "counts": null, "err": ""}
+{"id": "P-3.1.2-65", "k": 0, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.09, "cpu": 0.09, "mb": 84, "answer": "notElementary (n = 1)", "ms": 39, "counts": null, "err": ""}
+{"id": "P-3.1.2-66", "k": 0, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.12, "cpu": 0.11, "mb": 85, "answer": "notElementary (n = 1)", "ms": 51, "counts": null, "err": ""}
+{"id": "P-3.1.2-67", "k": 0, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.11, "cpu": 0.09, "mb": 82, "answer": "notElementary (n = 1)", "ms": 51, "counts": null, "err": ""}
+{"id": "P-3.1.2-68", "k": 0, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.11, "cpu": 0.1, "mb": 85, "answer": "integral (n = 1)", "ms": 50, "counts": null, "err": ""}
+{"id": "P-3.1.2-69", "k": 0, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.11, "cpu": 0.1, "mb": 85, "answer": "notElementary (n = 1)", "ms": 52, "counts": null, "err": ""}
+{"id": "P-3.1.2-70", "k": 0, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.11, "cpu": 0.1, "mb": 85, "answer": "notElementary (n = 1)", "ms": 49, "counts": null, "err": ""}
+{"id": "P-3.1.4-112", "k": 0, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.09, "cpu": 0.07, "mb": 28, "answer": "notElementary (n = 1)", "ms": 31, "counts": null, "err": ""}
+{"id": "P-3.1.4-113", "k": 0, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.09, "cpu": 0.09, "mb": 85, "answer": "notElementary (n = 1)", "ms": 35, "counts": null, "err": ""}
+{"id": "P-3.1.4-433", "k": 0, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.08, "cpu": 0.07, "mb": 28, "answer": "notElementary (n = 1)", "ms": 27, "counts": null, "err": ""}
+{"id": "P-3.1.4-434", "k": 0, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.1, "cpu": 0.09, "mb": 86, "answer": "notElementary (n = 1)", "ms": 34, "counts": null, "err": ""}
+{"id": "P-3.1.4-441", "k": 3, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.11, "cpu": 0.1, "mb": 85, "answer": "notElementary (n = 1)", "ms": 49, "counts": null, "err": ""}
+{"id": "P-3.1.4-645", "k": 4, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.13, "cpu": 0.12, "mb": 86, "answer": "notElementary (n = 1)", "ms": 69, "counts": null, "err": ""}
+{"id": "P-3.1.4-646", "k": 4, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.14, "cpu": 0.11, "mb": 86, "answer": "notElementary (n = 1)", "ms": 65, "counts": null, "err": ""}
+{"id": "P-3.1.4-647", "k": 4, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.1, "cpu": 0.09, "mb": 86, "answer": "notElementary (n = 1)", "ms": 45, "counts": null, "err": ""}
+{"id": "P-3.1.4-648", "k": 4, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.09, "cpu": 0.08, "mb": 86, "answer": "notElementary (n = 1)", "ms": 32, "counts": null, "err": ""}
+{"id": "P-3.1.4-649", "k": 4, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.08, "cpu": 0.07, "mb": 86, "answer": "notElementary (n = 1)", "ms": 31, "counts": null, "err": ""}
+{"id": "P-3.1.4-650", "k": 4, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.11, "cpu": 0.1, "mb": 85, "answer": "notElementary (n = 1)", "ms": 52, "counts": null, "err": ""}
+{"id": "P-3.1.4-651", "k": 4, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.1, "cpu": 0.09, "mb": 85, "answer": "notElementary (n = 1)", "ms": 47, "counts": null, "err": ""}
+{"id": "P-3.1.4-652", "k": 4, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.17, "cpu": 0.15, "mb": 84, "answer": "notElementary (n = 1)", "ms": 112, "counts": null, "err": ""}
+{"id": "P-3.1.4-664", "k": 0, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.1, "cpu": 0.09, "mb": 86, "answer": "notElementary (n = 1)", "ms": 37, "counts": null, "err": ""}
+{"id": "P-3.1.4-665", "k": 0, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.1, "cpu": 0.08, "mb": 86, "answer": "notElementary (n = 1)", "ms": 35, "counts": null, "err": ""}
+{"id": "P-3.2.1-182", "k": 7, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.63, "cpu": 0.62, "mb": 86, "answer": "integral (n = 1)", "ms": 576, "counts": null, "err": ""}
+{"id": "P-3.2.1-183", "k": 7, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.42, "cpu": 0.38, "mb": 86, "answer": "integral (n = 1)", "ms": 343, "counts": null, "err": ""}
+{"id": "P-3.2.1-184", "k": 7, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.34, "cpu": 0.3, "mb": 85, "answer": "integral (n = 1)", "ms": 252, "counts": null, "err": ""}
+{"id": "P-3.2.1-185", "k": 7, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.29, "cpu": 0.27, "mb": 87, "answer": "integral (n = 1)", "ms": 217, "counts": null, "err": ""}
+{"id": "P-3.2.1-186", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.11, "cpu": 0.1, "mb": 86, "answer": "notElementary (n = 1)", "ms": 52, "counts": null, "err": ""}
+{"id": "P-3.2.1-188", "k": 7, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.79, "cpu": 0.78, "mb": 86, "answer": "integral (n = 1)", "ms": 731, "counts": null, "err": ""}
+{"id": "P-3.2.1-189", "k": 7, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 5.3, "cpu": 5.29, "mb": 86, "answer": "integral (n = 1)", "ms": 5234, "counts": null, "err": ""}
+{"id": "P-3.2.1-190", "k": 7, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 36.8, "cpu": 36.78, "mb": 86, "answer": "integral (n = 1)", "ms": 36738, "counts": null, "err": ""}
+{"id": "P-3.2.1-193", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.45, "cpu": 0.43, "mb": 86, "answer": "notElementary (n = 1)", "ms": 374, "counts": null, "err": ""}
+{"id": "P-3.2.1-194", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.37, "cpu": null, "mb": 86, "answer": "notElementary (n = 1)", "ms": 295, "counts": null, "err": ""}
+{"id": "P-3.2.1-195", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.25, "cpu": 0.23, "mb": 86, "answer": "notElementary (n = 1)", "ms": 177, "counts": null, "err": ""}
+{"id": "P-3.2.1-196", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.16, "cpu": 0.15, "mb": 85, "answer": "notElementary (n = 1)", "ms": 107, "counts": null, "err": ""}
+{"id": "P-3.2.1-197", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.14, "cpu": 0.13, "mb": 86, "answer": "notElementary (n = 1)", "ms": 80, "counts": null, "err": ""}
+{"id": "P-3.2.1-198", "k": 7, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.36, "cpu": 0.35, "mb": 86, "answer": "integral (n = 1)", "ms": 299, "counts": null, "err": ""}
+{"id": "P-3.2.1-199", "k": 7, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 1.76, "cpu": 1.75, "mb": 87, "answer": "integral (n = 1)", "ms": 1702, "counts": null, "err": ""}
+{"id": "P-3.2.1-200", "k": 7, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 11.22, "cpu": 11.21, "mb": 85, "answer": "integral (n = 1)", "ms": 11176, "counts": null, "err": ""}
+{"id": "P-3.2.1-201", "k": 7, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 92.95, "cpu": 91.6, "mb": 88, "answer": "integral (n = 1)", "ms": 92873, "counts": null, "err": ""}
+{"id": "P-3.2.1-207", "k": 1, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.06, "cpu": 0.06, "mb": 23, "answer": "notElementary (n = 1)", "ms": 23, "counts": null, "err": ""}
+{"id": "P-3.2.1-208", "k": 1, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.06, "cpu": 0.06, "mb": 25, "answer": "notElementary (n = 1)", "ms": 21, "counts": null, "err": ""}
+{"id": "P-3.2.1-215", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.07, "cpu": 0.06, "mb": 86, "answer": "notElementary (n = 1)", "ms": 25, "counts": null, "err": ""}
+{"id": "P-3.2.1-216", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.06, "cpu": 0.06, "mb": 28, "answer": "notElementary (n = 1)", "ms": 20, "counts": null, "err": ""}
+{"id": "P-3.2.1-217", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.06, "cpu": 0.06, "mb": 40, "answer": "notElementary (n = 1)", "ms": 22, "counts": null, "err": ""}
+{"id": "P-3.2.1-218", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.08, "cpu": 0.08, "mb": 86, "answer": "notElementary (n = 1)", "ms": 40, "counts": null, "err": ""}
+{"id": "P-3.2.1-219", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.12, "cpu": 0.1, "mb": 86, "answer": "notElementary (n = 1)", "ms": 68, "counts": null, "err": ""}
+{"id": "P-3.2.1-222", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.09, "cpu": 0.08, "mb": 85, "answer": "notElementary (n = 1)", "ms": 44, "counts": null, "err": ""}
+{"id": "P-3.2.1-223", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.08, "cpu": 0.07, "mb": 82, "answer": "notElementary (n = 1)", "ms": 36, "counts": null, "err": ""}
+{"id": "P-3.2.1-224", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.08, "cpu": 0.07, "mb": 85, "answer": "notElementary (n = 1)", "ms": 34, "counts": null, "err": ""}
+{"id": "P-3.2.1-225", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.09, "cpu": 0.09, "mb": 85, "answer": "notElementary (n = 1)", "ms": 49, "counts": null, "err": ""}
+{"id": "P-3.2.1-226", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.21, "cpu": 0.21, "mb": 85, "answer": "notElementary (n = 1)", "ms": 170, "counts": null, "err": ""}
+{"id": "P-3.2.1-237", "k": 7, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.46, "cpu": 0.46, "mb": 87, "answer": "integral (n = 1)", "ms": 419, "counts": null, "err": ""}
+{"id": "P-3.2.1-238", "k": 7, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.34, "cpu": 0.34, "mb": 87, "answer": "integral (n = 1)", "ms": 300, "counts": null, "err": ""}
+{"id": "P-3.2.1-239", "k": 7, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.26, "cpu": 0.26, "mb": 86, "answer": "integral (n = 1)", "ms": 220, "counts": null, "err": ""}
+{"id": "P-3.2.1-240", "k": 7, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.21, "cpu": 0.2, "mb": 86, "answer": "integral (n = 1)", "ms": 168, "counts": null, "err": ""}
+{"id": "P-3.2.1-241", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.07, "cpu": 0.07, "mb": 85, "answer": "notElementary (n = 1)", "ms": 35, "counts": null, "err": ""}
+{"id": "P-3.2.1-243", "k": 7, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.58, "cpu": 0.57, "mb": 86, "answer": "integral (n = 1)", "ms": 535, "counts": null, "err": ""}
+{"id": "P-3.2.1-244", "k": 7, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 4.5, "cpu": 4.49, "mb": 86, "answer": "integral (n = 1)", "ms": 4454, "counts": null, "err": ""}
+{"id": "P-3.2.1-245", "k": 7, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 34.14, "cpu": 34.12, "mb": 86, "answer": "integral (n = 1)", "ms": 34101, "counts": null, "err": ""}
+{"id": "P-3.2.1-248", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.35, "cpu": 0.35, "mb": 86, "answer": "notElementary (n = 1)", "ms": 309, "counts": null, "err": ""}
+{"id": "P-3.2.1-249", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.24, "cpu": 0.24, "mb": 86, "answer": "notElementary (n = 1)", "ms": 198, "counts": null, "err": ""}
+{"id": "P-3.2.1-250", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.19, "cpu": 0.18, "mb": 83, "answer": "notElementary (n = 1)", "ms": 144, "counts": null, "err": ""}
+{"id": "P-3.2.1-251", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.14, "cpu": 0.13, "mb": 86, "answer": "notElementary (n = 1)", "ms": 91, "counts": null, "err": ""}
+{"id": "P-3.2.1-252", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.12, "cpu": 0.1, "mb": 86, "answer": "notElementary (n = 1)", "ms": 61, "counts": null, "err": ""}
+{"id": "P-3.2.1-253", "k": 7, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.29, "cpu": 0.28, "mb": 86, "answer": "integral (n = 1)", "ms": 242, "counts": null, "err": ""}
+{"id": "P-3.2.1-254", "k": 7, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 1.26, "cpu": 1.25, "mb": 86, "answer": "integral (n = 1)", "ms": 1221, "counts": null, "err": ""}
+{"id": "P-3.2.1-255", "k": 7, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 10.1, "cpu": 10.09, "mb": 87, "answer": "integral (n = 1)", "ms": 10055, "counts": null, "err": ""}
+{"id": "P-3.2.1-256", "k": 7, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 102.04, "cpu": 100.75, "mb": 86, "answer": "integral (n = 1)", "ms": 101997, "counts": null, "err": ""}
+{"id": "P-3.2.1-263", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.07, "cpu": 0.06, "mb": 27, "answer": "notElementary (n = 1)", "ms": 27, "counts": null, "err": ""}
+{"id": "P-3.2.1-264", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.06, "cpu": 0.06, "mb": 54, "answer": "notElementary (n = 1)", "ms": 23, "counts": null, "err": ""}
+{"id": "P-3.2.1-265", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.06, "cpu": 0.06, "mb": 25, "answer": "notElementary (n = 1)", "ms": 24, "counts": null, "err": ""}
+{"id": "P-3.2.1-266", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.07, "cpu": 0.07, "mb": 85, "answer": "notElementary (n = 1)", "ms": 33, "counts": null, "err": ""}
+{"id": "P-3.2.1-267", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.11, "cpu": 0.1, "mb": 81, "answer": "notElementary (n = 1)", "ms": 68, "counts": null, "err": ""}
+{"id": "P-3.2.1-270", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.08, "cpu": 0.08, "mb": 85, "answer": "notElementary (n = 1)", "ms": 42, "counts": null, "err": ""}
+{"id": "P-3.2.1-271", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.09, "cpu": 0.07, "mb": 85, "answer": "notElementary (n = 1)", "ms": 39, "counts": null, "err": ""}
+{"id": "P-3.2.1-272", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.1, "cpu": 0.07, "mb": 47, "answer": "notElementary (n = 1)", "ms": 36, "counts": null, "err": ""}
+{"id": "P-3.2.1-273", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.09, "cpu": 0.08, "mb": 85, "answer": "notElementary (n = 1)", "ms": 47, "counts": null, "err": ""}
+{"id": "P-3.2.1-274", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.2, "cpu": 0.19, "mb": 85, "answer": "notElementary (n = 1)", "ms": 159, "counts": null, "err": ""}
+{"id": "P-3.2.1-335", "k": 7, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.4, "cpu": 0.4, "mb": 86, "answer": "integral (n = 1)", "ms": 361, "counts": null, "err": ""}
+{"id": "P-3.2.1-336", "k": 7, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.31, "cpu": 0.31, "mb": 85, "answer": "integral (n = 1)", "ms": 275, "counts": null, "err": ""}
+{"id": "P-3.2.1-337", "k": 7, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.24, "cpu": 0.24, "mb": 86, "answer": "integral (n = 1)", "ms": 200, "counts": null, "err": ""}
+{"id": "P-3.2.1-338", "k": 7, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.2, "cpu": 0.19, "mb": 83, "answer": "integral (n = 1)", "ms": 159, "counts": null, "err": ""}
+{"id": "P-3.2.1-339", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.07, "cpu": 0.06, "mb": 41, "answer": "notElementary (n = 1)", "ms": 28, "counts": null, "err": ""}
+{"id": "P-3.2.1-341", "k": 7, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.54, "cpu": 0.54, "mb": 86, "answer": "integral (n = 1)", "ms": 506, "counts": null, "err": ""}
+{"id": "P-3.2.1-342", "k": 7, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 4.14, "cpu": 4.13, "mb": 86, "answer": "integral (n = 1)", "ms": 4096, "counts": null, "err": ""}
+{"id": "P-3.2.1-343", "k": 7, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 44.44, "cpu": 43.34, "mb": 86, "answer": "integral (n = 1)", "ms": 44388, "counts": null, "err": ""}
+{"id": "P-3.2.1-346", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.48, "cpu": 0.44, "mb": 86, "answer": "notElementary (n = 1)", "ms": 395, "counts": null, "err": ""}
+{"id": "P-3.2.1-347", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.37, "cpu": 0.35, "mb": 86, "answer": "notElementary (n = 1)", "ms": 314, "counts": null, "err": ""}
+{"id": "P-3.2.1-348", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.24, "cpu": 0.19, "mb": 86, "answer": "notElementary (n = 1)", "ms": 142, "counts": null, "err": ""}
+{"id": "P-3.2.1-349", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.17, "cpu": 0.15, "mb": 86, "answer": "notElementary (n = 1)", "ms": 110, "counts": null, "err": ""}
+{"id": "P-3.2.1-350", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.13, "cpu": 0.12, "mb": 85, "answer": "notElementary (n = 1)", "ms": 72, "counts": null, "err": ""}
+{"id": "P-3.2.1-351", "k": 7, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.35, "cpu": 0.33, "mb": 86, "answer": "integral (n = 1)", "ms": 301, "counts": null, "err": ""}
+{"id": "P-3.2.1-352", "k": 7, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 1.79, "cpu": 1.73, "mb": 86, "answer": "integral (n = 1)", "ms": 1727, "counts": null, "err": ""}
+{"id": "P-3.2.1-353", "k": 7, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 13.34, "cpu": 13.22, "mb": 86, "answer": "integral (n = 1)", "ms": 13256, "counts": null, "err": ""}
+{"id": "P-3.2.1-354", "k": 7, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 117.18, "cpu": 117.01, "mb": 84, "answer": "integral (n = 1)", "ms": 117122, "counts": null, "err": ""}
+{"id": "P-3.2.1-361", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.09, "cpu": 0.07, "mb": 28, "answer": "notElementary (n = 1)", "ms": 35, "counts": null, "err": ""}
+{"id": "P-3.2.1-362", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.11, "cpu": 0.08, "mb": 85, "answer": "notElementary (n = 1)", "ms": 42, "counts": null, "err": ""}
+{"id": "P-3.2.1-363", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.14, "cpu": 0.08, "mb": 84, "answer": "notElementary (n = 1)", "ms": 75, "counts": null, "err": ""}
+{"id": "P-3.2.1-364", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.15, "cpu": 0.09, "mb": 84, "answer": "notElementary (n = 1)", "ms": 38, "counts": null, "err": ""}
+{"id": "P-3.2.1-365", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.16, "cpu": 0.13, "mb": 85, "answer": "notElementary (n = 1)", "ms": 101, "counts": null, "err": ""}
+{"id": "P-3.2.1-368", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.12, "cpu": 0.11, "mb": 84, "answer": "notElementary (n = 1)", "ms": 57, "counts": null, "err": ""}
+{"id": "P-3.2.1-369", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.13, "cpu": null, "mb": 85, "answer": "notElementary (n = 1)", "ms": 62, "counts": null, "err": ""}
+{"id": "P-3.2.1-370", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.11, "cpu": 0.1, "mb": 85, "answer": "notElementary (n = 1)", "ms": 59, "counts": null, "err": ""}
+{"id": "P-3.2.1-371", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.12, "cpu": 0.12, "mb": 85, "answer": "notElementary (n = 1)", "ms": 74, "counts": null, "err": ""}
+{"id": "P-3.2.1-372", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.35, "cpu": 0.32, "mb": 85, "answer": "notElementary (n = 1)", "ms": 280, "counts": null, "err": ""}
+{"id": "P-3.2.1-383", "k": 7, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.74, "cpu": 0.73, "mb": 86, "answer": "integral (n = 1)", "ms": 683, "counts": null, "err": ""}
+{"id": "P-3.2.1-384", "k": 7, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.48, "cpu": 0.47, "mb": 86, "answer": "integral (n = 1)", "ms": 419, "counts": null, "err": ""}
+{"id": "P-3.2.1-385", "k": 7, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.33, "cpu": 0.31, "mb": 86, "answer": "integral (n = 1)", "ms": 270, "counts": null, "err": ""}
+{"id": "P-3.2.1-386", "k": 7, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.35, "cpu": 0.3, "mb": 86, "answer": "integral (n = 1)", "ms": 264, "counts": null, "err": ""}
+{"id": "P-3.2.1-387", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.11, "cpu": 0.09, "mb": 27, "answer": "notElementary (n = 1)", "ms": 48, "counts": null, "err": ""}
+{"id": "P-3.2.1-388", "k": 7, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.33, "cpu": 0.29, "mb": 83, "answer": "integral (n = 1)", "ms": 247, "counts": null, "err": ""}
+{"id": "P-3.2.1-389", "k": 7, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.9, "cpu": 0.86, "mb": 86, "answer": "integral (n = 1)", "ms": 836, "counts": null, "err": ""}
+{"id": "P-3.2.1-390", "k": 7, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 5.25, "cpu": 5.22, "mb": 85, "answer": "integral (n = 1)", "ms": 5176, "counts": null, "err": ""}
+{"id": "P-3.2.1-391", "k": 7, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 41.61, "cpu": 41.54, "mb": 86, "answer": "integral (n = 1)", "ms": 41563, "counts": null, "err": ""}
+{"id": "P-3.2.1-394", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.36, "cpu": 0.36, "mb": 86, "answer": "notElementary (n = 1)", "ms": 323, "counts": null, "err": ""}
+{"id": "P-3.2.1-395", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.25, "cpu": 0.25, "mb": 86, "answer": "notElementary (n = 1)", "ms": 205, "counts": null, "err": ""}
+{"id": "P-3.2.1-396", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.18, "cpu": 0.17, "mb": 83, "answer": "notElementary (n = 1)", "ms": 132, "counts": null, "err": ""}
+{"id": "P-3.2.1-397", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.13, "cpu": 0.12, "mb": 86, "answer": "notElementary (n = 1)", "ms": 81, "counts": null, "err": ""}
+{"id": "P-3.2.1-398", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.09, "cpu": 0.08, "mb": 86, "answer": "notElementary (n = 1)", "ms": 47, "counts": null, "err": ""}
+{"id": "P-3.2.1-399", "k": 7, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.3, "cpu": 0.29, "mb": 83, "answer": "integral (n = 1)", "ms": 247, "counts": null, "err": ""}
+{"id": "P-3.2.1-400", "k": 7, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 1.36, "cpu": 1.35, "mb": 86, "answer": "integral (n = 1)", "ms": 1313, "counts": null, "err": ""}
+{"id": "P-3.2.1-401", "k": 7, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 10.14, "cpu": 10.13, "mb": 87, "answer": "integral (n = 1)", "ms": 10084, "counts": null, "err": ""}
+{"id": "P-3.2.1-402", "k": 7, "rubi_elementary": true, "status": "timeout", "rc": -9, "secs": 120.11, "cpu": 119.97, "mb": 86, "answer": null, "ms": null, "counts": null, "err": ""}
+{"id": "P-3.2.1-409", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.11, "cpu": 0.1, "mb": 84, "answer": "notElementary (n = 1)", "ms": 53, "counts": null, "err": ""}
+{"id": "P-3.2.1-410", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.1, "cpu": 0.09, "mb": 85, "answer": "notElementary (n = 1)", "ms": 40, "counts": null, "err": ""}
+{"id": "P-3.2.1-411", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.11, "cpu": 0.09, "mb": 84, "answer": "notElementary (n = 1)", "ms": 49, "counts": null, "err": ""}
+{"id": "P-3.2.1-412", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.12, "cpu": 0.12, "mb": 85, "answer": "notElementary (n = 1)", "ms": 63, "counts": null, "err": ""}
+{"id": "P-3.2.1-413", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.19, "cpu": 0.18, "mb": 85, "answer": "notElementary (n = 1)", "ms": 131, "counts": null, "err": ""}
+{"id": "P-3.2.1-416", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.16, "cpu": 0.13, "mb": 85, "answer": "notElementary (n = 1)", "ms": 80, "counts": null, "err": ""}
+{"id": "P-3.2.1-417", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.14, "cpu": 0.12, "mb": 84, "answer": "notElementary (n = 1)", "ms": 72, "counts": null, "err": ""}
+{"id": "P-3.2.1-418", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.13, "cpu": 0.12, "mb": 85, "answer": "notElementary (n = 1)", "ms": 68, "counts": null, "err": ""}
+{"id": "P-3.2.1-419", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.15, "cpu": 0.14, "mb": 85, "answer": "notElementary (n = 1)", "ms": 89, "counts": null, "err": ""}
+{"id": "P-3.2.1-420", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.4, "cpu": 0.39, "mb": 85, "answer": "notElementary (n = 1)", "ms": 336, "counts": null, "err": ""}
+{"id": "P-3.2.1-450", "k": 8, "rubi_elementary": true, "status": "timeout", "rc": -9, "secs": 120.12, "cpu": 120.04, "mb": 97, "answer": null, "ms": null, "counts": null, "err": ""}
+{"id": "P-3.2.1-451", "k": 8, "rubi_elementary": true, "status": "timeout", "rc": -9, "secs": 120.1, "cpu": 119.99, "mb": 98, "answer": null, "ms": null, "counts": null, "err": ""}
+{"id": "P-3.2.1-452", "k": 8, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 13.17, "cpu": 13.16, "mb": 88, "answer": "integral (n = 1)", "ms": 13122, "counts": null, "err": ""}
+{"id": "P-3.2.1-453", "k": 8, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.54, "cpu": 0.54, "mb": 86, "answer": "integral (n = 1)", "ms": 485, "counts": null, "err": ""}
+{"id": "P-3.2.1-454", "k": 6, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.28, "cpu": 0.27, "mb": 86, "answer": "integral (n = 1)", "ms": 213, "counts": null, "err": ""}
+{"id": "P-3.2.1-455", "k": 8, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.88, "cpu": 0.87, "mb": 86, "answer": "notElementary (n = 1)", "ms": 822, "counts": null, "err": ""}
+{"id": "P-3.2.1-456", "k": 8, "rubi_elementary": true, "status": "timeout", "rc": -9, "secs": 120.06, "cpu": 120.01, "mb": 98, "answer": null, "ms": null, "counts": null, "err": ""}
+{"id": "P-3.2.1-457", "k": 8, "rubi_elementary": true, "status": "timeout", "rc": -9, "secs": 120.12, "cpu": 120.03, "mb": 88, "answer": null, "ms": null, "counts": null, "err": ""}
+{"id": "P-3.2.1-458", "k": 8, "rubi_elementary": true, "status": "timeout", "rc": -9, "secs": 120.1, "cpu": 120.01, "mb": 86, "answer": null, "ms": null, "counts": null, "err": ""}
+{"id": "P-3.2.1-459", "k": 8, "rubi_elementary": true, "status": "timeout", "rc": -9, "secs": 120.12, "cpu": 119.98, "mb": 85, "answer": null, "ms": null, "counts": null, "err": ""}
+{"id": "P-3.2.1-462", "k": 8, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 3.69, "cpu": 3.67, "mb": 87, "answer": "notElementary (n = 1)", "ms": 3627, "counts": null, "err": ""}
+{"id": "P-3.2.1-463", "k": 8, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.59, "cpu": 0.58, "mb": 86, "answer": "notElementary (n = 1)", "ms": 529, "counts": null, "err": ""}
+{"id": "P-3.2.1-464", "k": 8, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.24, "cpu": 0.23, "mb": 86, "answer": "notElementary (n = 1)", "ms": 172, "counts": null, "err": ""}
+{"id": "P-3.2.1-465", "k": 6, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.15, "cpu": 0.14, "mb": 82, "answer": "notElementary (n = 1)", "ms": 90, "counts": null, "err": ""}
+{"id": "P-3.2.1-466", "k": 8, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.88, "cpu": 0.87, "mb": 87, "answer": "notElementary (n = 1)", "ms": 823, "counts": null, "err": ""}
+{"id": "P-3.2.1-467", "k": 8, "rubi_elementary": false, "status": "timeout", "rc": -9, "secs": 120.03, "cpu": 119.99, "mb": 97, "answer": null, "ms": null, "counts": null, "err": ""}
+{"id": "P-3.2.1-468", "k": 8, "rubi_elementary": false, "status": "timeout", "rc": -9, "secs": 120.05, "cpu": 120.01, "mb": 88, "answer": null, "ms": null, "counts": null, "err": ""}
+{"id": "P-3.2.1-469", "k": 8, "rubi_elementary": false, "status": "timeout", "rc": -9, "secs": 120.11, "cpu": 120.0, "mb": 85, "answer": null, "ms": null, "counts": null, "err": ""}
+{"id": "P-3.2.1-470", "k": 8, "rubi_elementary": false, "status": "timeout", "rc": -9, "secs": 120.09, "cpu": 119.97, "mb": 86, "answer": null, "ms": null, "counts": null, "err": ""}
+{"id": "P-3.2.1-480", "k": 8, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.1, "cpu": 0.09, "mb": 85, "answer": "notElementary (n = 1)", "ms": 36, "counts": null, "err": ""}
+{"id": "P-3.2.1-481", "k": 8, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.09, "cpu": 0.08, "mb": 85, "answer": "notElementary (n = 1)", "ms": 32, "counts": null, "err": ""}
+{"id": "P-3.2.1-482", "k": 6, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.1, "cpu": 0.08, "mb": 32, "answer": "notElementary (n = 1)", "ms": 25, "counts": null, "err": ""}
+{"id": "P-3.2.1-483", "k": 8, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 3.31, "cpu": 3.28, "mb": 85, "answer": "notElementary (n = 1)", "ms": 3255, "counts": null, "err": ""}
+{"id": "P-3.2.1-484", "k": 8, "rubi_elementary": false, "status": "timeout", "rc": -9, "secs": 120.08, "cpu": 120.0, "mb": 93, "answer": null, "ms": null, "counts": null, "err": ""}
+{"id": "P-3.2.1-485", "k": 8, "rubi_elementary": false, "status": "timeout", "rc": -9, "secs": 120.07, "cpu": 119.84, "mb": 97, "answer": null, "ms": null, "counts": null, "err": ""}
+{"id": "P-3.2.1-488", "k": 8, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.13, "cpu": 0.12, "mb": 85, "answer": "notElementary (n = 1)", "ms": 67, "counts": null, "err": ""}
+{"id": "P-3.2.1-489", "k": 8, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.14, "cpu": 0.11, "mb": 85, "answer": "notElementary (n = 1)", "ms": 76, "counts": null, "err": ""}
+{"id": "P-3.2.1-490", "k": 6, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.12, "cpu": 0.1, "mb": 84, "answer": "notElementary (n = 1)", "ms": 55, "counts": null, "err": ""}
+{"id": "P-3.2.1-491", "k": 8, "rubi_elementary": false, "status": "timeout", "rc": -9, "secs": 120.09, "cpu": 120.0, "mb": 103, "answer": null, "ms": null, "counts": null, "err": ""}
+{"id": "P-3.2.1-492", "k": 8, "rubi_elementary": false, "status": "timeout", "rc": -9, "secs": 120.13, "cpu": 120.0, "mb": 92, "answer": null, "ms": null, "counts": null, "err": ""}
+{"id": "P-3.2.1-493", "k": 8, "rubi_elementary": false, "status": "timeout", "rc": -9, "secs": 120.11, "cpu": 119.91, "mb": 96, "answer": null, "ms": null, "counts": null, "err": ""}
+{"id": "P-3.2.1-504", "k": 8, "rubi_elementary": true, "status": "timeout", "rc": -9, "secs": 120.04, "cpu": 120.0, "mb": 98, "answer": null, "ms": null, "counts": null, "err": ""}
+{"id": "P-3.2.1-505", "k": 8, "rubi_elementary": true, "status": "timeout", "rc": -9, "secs": 120.12, "cpu": 119.94, "mb": 98, "answer": null, "ms": null, "counts": null, "err": ""}
+{"id": "P-3.2.1-506", "k": 8, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 13.1, "cpu": 13.09, "mb": 89, "answer": "integral (n = 1)", "ms": 13034, "counts": null, "err": ""}
+{"id": "P-3.2.1-507", "k": 8, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.54, "cpu": 0.53, "mb": 87, "answer": "integral (n = 1)", "ms": 479, "counts": null, "err": ""}
+{"id": "P-3.2.1-508", "k": 6, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.27, "cpu": 0.26, "mb": 86, "answer": "integral (n = 1)", "ms": 213, "counts": null, "err": ""}
+{"id": "P-3.2.1-509", "k": 8, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.88, "cpu": 0.87, "mb": 86, "answer": "notElementary (n = 1)", "ms": 820, "counts": null, "err": ""}
+{"id": "P-3.2.1-510", "k": 8, "rubi_elementary": true, "status": "timeout", "rc": -9, "secs": 120.09, "cpu": 119.97, "mb": 97, "answer": null, "ms": null, "counts": null, "err": ""}
+{"id": "P-3.2.1-511", "k": 8, "rubi_elementary": true, "status": "timeout", "rc": -9, "secs": 120.04, "cpu": 120.0, "mb": 87, "answer": null, "ms": null, "counts": null, "err": ""}
+{"id": "P-3.2.1-512", "k": 8, "rubi_elementary": true, "status": "timeout", "rc": -9, "secs": 120.09, "cpu": 119.94, "mb": 86, "answer": null, "ms": null, "counts": null, "err": ""}
+{"id": "P-3.2.1-513", "k": 8, "rubi_elementary": true, "status": "timeout", "rc": -9, "secs": 120.1, "cpu": 120.01, "mb": 87, "answer": null, "ms": null, "counts": null, "err": ""}
+{"id": "P-3.2.1-516", "k": 8, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 4.47, "cpu": 4.45, "mb": 86, "answer": "notElementary (n = 1)", "ms": 4396, "counts": null, "err": ""}
+{"id": "P-3.2.1-517", "k": 8, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.52, "cpu": 0.5, "mb": 86, "answer": "notElementary (n = 1)", "ms": 452, "counts": null, "err": ""}
+{"id": "P-3.2.1-518", "k": 8, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.23, "cpu": 0.23, "mb": 86, "answer": "notElementary (n = 1)", "ms": 178, "counts": null, "err": ""}
+{"id": "P-3.2.1-519", "k": 6, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.17, "cpu": 0.15, "mb": 85, "answer": "notElementary (n = 1)", "ms": 100, "counts": null, "err": ""}
+{"id": "P-3.2.1-520", "k": 8, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.93, "cpu": 0.91, "mb": 86, "answer": "notElementary (n = 1)", "ms": 864, "counts": null, "err": ""}
+{"id": "P-3.2.1-521", "k": 8, "rubi_elementary": false, "status": "timeout", "rc": -9, "secs": 120.1, "cpu": 120.04, "mb": 101, "answer": null, "ms": null, "counts": null, "err": ""}
+{"id": "P-3.2.1-522", "k": 8, "rubi_elementary": false, "status": "timeout", "rc": -9, "secs": 120.1, "cpu": 120.03, "mb": 87, "answer": null, "ms": null, "counts": null, "err": ""}
+{"id": "P-3.2.1-523", "k": 8, "rubi_elementary": false, "status": "timeout", "rc": -9, "secs": 120.1, "cpu": 120.04, "mb": 85, "answer": null, "ms": null, "counts": null, "err": ""}
+{"id": "P-3.2.1-524", "k": 8, "rubi_elementary": false, "status": "timeout", "rc": -9, "secs": 120.1, "cpu": 120.04, "mb": 86, "answer": null, "ms": null, "counts": null, "err": ""}
+{"id": "P-3.2.1-531", "k": 8, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.06, "cpu": 0.06, "mb": 27, "answer": "notElementary (n = 1)", "ms": 22, "counts": null, "err": ""}
+{"id": "P-3.2.1-532", "k": 8, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.06, "cpu": 0.05, "mb": 24, "answer": "notElementary (n = 1)", "ms": 20, "counts": null, "err": ""}
+{"id": "P-3.2.1-533", "k": 6, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.05, "cpu": 0.05, "mb": 21, "answer": "notElementary (n = 1)", "ms": 17, "counts": null, "err": ""}
+{"id": "P-3.2.1-534", "k": 8, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 1.66, "cpu": 1.66, "mb": 86, "answer": "notElementary (n = 1)", "ms": 1623, "counts": null, "err": ""}
+{"id": "P-3.2.1-535", "k": 8, "rubi_elementary": false, "status": "timeout", "rc": -9, "secs": 120.12, "cpu": 120.06, "mb": 101, "answer": null, "ms": null, "counts": null, "err": ""}
+{"id": "P-3.2.1-536", "k": 8, "rubi_elementary": false, "status": "timeout", "rc": -9, "secs": 120.11, "cpu": 120.04, "mb": 97, "answer": null, "ms": null, "counts": null, "err": ""}
+{"id": "P-3.2.1-539", "k": 8, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.09, "cpu": 0.08, "mb": 85, "answer": "notElementary (n = 1)", "ms": 40, "counts": null, "err": ""}
+{"id": "P-3.2.1-540", "k": 8, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.08, "cpu": 0.07, "mb": 81, "answer": "notElementary (n = 1)", "ms": 36, "counts": null, "err": ""}
+{"id": "P-3.2.1-541", "k": 6, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.07, "cpu": 0.07, "mb": 85, "answer": "notElementary (n = 1)", "ms": 31, "counts": null, "err": ""}
+{"id": "P-3.2.1-542", "k": 8, "rubi_elementary": false, "status": "timeout", "rc": -9, "secs": 120.09, "cpu": 120.01, "mb": 104, "answer": null, "ms": null, "counts": null, "err": ""}
+{"id": "P-3.2.1-543", "k": 8, "rubi_elementary": false, "status": "timeout", "rc": -9, "secs": 120.11, "cpu": 120.04, "mb": 99, "answer": null, "ms": null, "counts": null, "err": ""}
+{"id": "P-3.2.1-544", "k": 8, "rubi_elementary": false, "status": "timeout", "rc": -9, "secs": 120.07, "cpu": 119.99, "mb": 98, "answer": null, "ms": null, "counts": null, "err": ""}
+{"id": "P-3.2.2-19", "k": 8, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.4, "cpu": 0.4, "mb": 86, "answer": "integral (n = 1)", "ms": 362, "counts": null, "err": ""}
+{"id": "P-3.2.2-20", "k": 8, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.32, "cpu": 0.31, "mb": 86, "answer": "integral (n = 1)", "ms": 277, "counts": null, "err": ""}
+{"id": "P-3.2.2-21", "k": 8, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.24, "cpu": 0.23, "mb": 86, "answer": "integral (n = 1)", "ms": 199, "counts": null, "err": ""}
+{"id": "P-3.2.2-22", "k": 7, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.19, "cpu": 0.18, "mb": 86, "answer": "integral (n = 1)", "ms": 143, "counts": null, "err": ""}
+{"id": "P-3.2.2-23", "k": 8, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.09, "cpu": 0.08, "mb": 85, "answer": "notElementary (n = 1)", "ms": 47, "counts": null, "err": ""}
+{"id": "P-3.2.2-24", "k": 8, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.14, "cpu": 0.13, "mb": 86, "answer": "notElementary (n = 1)", "ms": 98, "counts": null, "err": ""}
+{"id": "P-3.2.2-25", "k": 8, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.69, "cpu": 0.67, "mb": 85, "answer": "integral (n = 1)", "ms": 633, "counts": null, "err": ""}
+{"id": "P-3.2.2-26", "k": 8, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 4.88, "cpu": 4.87, "mb": 85, "answer": "integral (n = 1)", "ms": 4835, "counts": null, "err": ""}
+{"id": "P-3.2.2-27", "k": 8, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 36.69, "cpu": 36.69, "mb": 86, "answer": "integral (n = 1)", "ms": 36655, "counts": null, "err": ""}
+{"id": "P-3.2.2-30", "k": 8, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.5, "cpu": 0.49, "mb": 86, "answer": "integral (n = 1)", "ms": 457, "counts": null, "err": ""}
+{"id": "P-3.2.2-31", "k": 8, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.39, "cpu": 0.38, "mb": 86, "answer": "integral (n = 1)", "ms": 350, "counts": null, "err": ""}
+{"id": "P-3.2.2-32", "k": 8, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.32, "cpu": 0.32, "mb": 86, "answer": "integral (n = 1)", "ms": 280, "counts": null, "err": ""}
+{"id": "P-3.2.2-33", "k": 7, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.24, "cpu": 0.23, "mb": 85, "answer": "integral (n = 1)", "ms": 196, "counts": null, "err": ""}
+{"id": "P-3.2.2-34", "k": 8, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.1, "cpu": 0.1, "mb": 85, "answer": "notElementary (n = 1)", "ms": 61, "counts": null, "err": ""}
+{"id": "P-3.2.2-35", "k": 8, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.19, "cpu": 0.18, "mb": 86, "answer": "notElementary (n = 1)", "ms": 149, "counts": null, "err": ""}
+{"id": "P-3.2.2-36", "k": 8, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.78, "cpu": 0.78, "mb": 86, "answer": "notElementary (n = 1)", "ms": 744, "counts": null, "err": ""}
+{"id": "P-3.2.2-37", "k": 8, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 5.46, "cpu": 5.45, "mb": 85, "answer": "integral (n = 1)", "ms": 5420, "counts": null, "err": ""}
+{"id": "P-3.2.2-38", "k": 8, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 41.81, "cpu": 41.8, "mb": 86, "answer": "integral (n = 1)", "ms": 41772, "counts": null, "err": ""}
+{"id": "P-3.2.2-39", "k": 8, "rubi_elementary": true, "status": "timeout", "rc": -9, "secs": 120.07, "cpu": 119.99, "mb": 85, "answer": null, "ms": null, "counts": null, "err": ""}
+{"id": "P-3.2.2-42", "k": 8, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.58, "cpu": 0.58, "mb": 86, "answer": "integral (n = 1)", "ms": 543, "counts": null, "err": ""}
+{"id": "P-3.2.2-43", "k": 8, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.48, "cpu": 0.46, "mb": 87, "answer": "integral (n = 1)", "ms": 425, "counts": null, "err": ""}
+{"id": "P-3.2.2-44", "k": 8, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.38, "cpu": 0.37, "mb": 86, "answer": "integral (n = 1)", "ms": 337, "counts": null, "err": ""}
+{"id": "P-3.2.2-45", "k": 7, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.27, "cpu": 0.27, "mb": 85, "answer": "integral (n = 1)", "ms": 231, "counts": null, "err": ""}
+{"id": "P-3.2.2-46", "k": 8, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.13, "cpu": 0.13, "mb": 85, "answer": "notElementary (n = 1)", "ms": 90, "counts": null, "err": ""}
+{"id": "P-3.2.2-47", "k": 8, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.26, "cpu": 0.25, "mb": 82, "answer": "notElementary (n = 1)", "ms": 215, "counts": null, "err": ""}
+{"id": "P-3.2.2-48", "k": 8, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 1.19, "cpu": 1.19, "mb": 86, "answer": "notElementary (n = 1)", "ms": 1154, "counts": null, "err": ""}
+{"id": "P-3.2.2-49", "k": 8, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 7.18, "cpu": 7.16, "mb": 86, "answer": "notElementary (n = 1)", "ms": 7134, "counts": null, "err": ""}
+{"id": "P-3.2.2-50", "k": 8, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 46.77, "cpu": 46.76, "mb": 82, "answer": "integral (n = 1)", "ms": 46728, "counts": null, "err": ""}
+{"id": "P-3.2.2-51", "k": 8, "rubi_elementary": true, "status": "timeout", "rc": -9, "secs": 120.07, "cpu": 120.0, "mb": 86, "answer": null, "ms": null, "counts": null, "err": ""}
+{"id": "P-3.2.2-52", "k": 8, "rubi_elementary": true, "status": "timeout", "rc": -9, "secs": 120.09, "cpu": 119.99, "mb": 85, "answer": null, "ms": null, "counts": null, "err": ""}
+{"id": "P-3.2.2-59", "k": 8, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.14, "cpu": 0.14, "mb": 86, "answer": "notElementary (n = 1)", "ms": 104, "counts": null, "err": ""}
+{"id": "P-3.2.2-60", "k": 8, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.11, "cpu": 0.1, "mb": 86, "answer": "notElementary (n = 1)", "ms": 68, "counts": null, "err": ""}
+{"id": "P-3.2.2-61", "k": 8, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.11, "cpu": 0.09, "mb": 85, "answer": "notElementary (n = 1)", "ms": 50, "counts": null, "err": ""}
+{"id": "P-3.2.2-62", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.07, "cpu": 0.07, "mb": 85, "answer": "notElementary (n = 1)", "ms": 29, "counts": null, "err": ""}
+{"id": "P-3.2.2-63", "k": 8, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.15, "cpu": 0.14, "mb": 85, "answer": "integral (n = 1)", "ms": 104, "counts": null, "err": ""}
+{"id": "P-3.2.2-64", "k": 8, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.23, "cpu": 0.22, "mb": 86, "answer": "integral (n = 1)", "ms": 184, "counts": null, "err": ""}
+{"id": "P-3.2.2-65", "k": 8, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.64, "cpu": 0.63, "mb": 86, "answer": "integral (n = 1)", "ms": 596, "counts": null, "err": ""}
+{"id": "P-3.2.2-66", "k": 8, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 4.8, "cpu": 4.79, "mb": 86, "answer": "integral (n = 1)", "ms": 4757, "counts": null, "err": ""}
+{"id": "P-3.2.2-69", "k": 8, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.36, "cpu": 0.35, "mb": 82, "answer": "notElementary (n = 1)", "ms": 311, "counts": null, "err": ""}
+{"id": "P-3.2.2-70", "k": 8, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.24, "cpu": 0.23, "mb": 86, "answer": "notElementary (n = 1)", "ms": 195, "counts": null, "err": ""}
+{"id": "P-3.2.2-71", "k": 8, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.17, "cpu": 0.16, "mb": 86, "answer": "notElementary (n = 1)", "ms": 121, "counts": null, "err": ""}
+{"id": "P-3.2.2-72", "k": 7, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.2, "cpu": 0.19, "mb": 87, "answer": "integral (n = 1)", "ms": 156, "counts": null, "err": ""}
+{"id": "P-3.2.2-73", "k": 8, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.23, "cpu": 0.22, "mb": 85, "answer": "integral (n = 1)", "ms": 180, "counts": null, "err": ""}
+{"id": "P-3.2.2-74", "k": 8, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.45, "cpu": 0.44, "mb": 86, "answer": "integral (n = 1)", "ms": 403, "counts": null, "err": ""}
+{"id": "P-3.2.2-75", "k": 8, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 2.77, "cpu": 2.77, "mb": 85, "answer": "integral (n = 1)", "ms": 2728, "counts": null, "err": ""}
+{"id": "P-3.2.2-76", "k": 8, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 14.69, "cpu": 14.68, "mb": 85, "answer": "integral (n = 1)", "ms": 14651, "counts": null, "err": ""}
+{"id": "P-3.2.2-79", "k": 8, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 1.86, "cpu": 1.85, "mb": 85, "answer": "notElementary (n = 1)", "ms": 1818, "counts": null, "err": ""}
+{"id": "P-3.2.2-80", "k": 8, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 1.21, "cpu": 1.2, "mb": 85, "answer": "notElementary (n = 1)", "ms": 1166, "counts": null, "err": ""}
+{"id": "P-3.2.2-81", "k": 8, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.99, "cpu": 0.98, "mb": 85, "answer": "integral (n = 1)", "ms": 944, "counts": null, "err": ""}
+{"id": "P-3.2.2-82", "k": 7, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.85, "cpu": 0.85, "mb": 86, "answer": "integral (n = 1)", "ms": 802, "counts": null, "err": ""}
+{"id": "P-3.2.2-83", "k": 8, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.86, "cpu": 0.86, "mb": 86, "answer": "integral (n = 1)", "ms": 823, "counts": null, "err": ""}
+{"id": "P-3.2.2-84", "k": 8, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 3.55, "cpu": 3.54, "mb": 86, "answer": "integral (n = 1)", "ms": 3511, "counts": null, "err": ""}
+{"id": "P-3.2.2-85", "k": 8, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 10.29, "cpu": 10.28, "mb": 86, "answer": "integral (n = 1)", "ms": 10245, "counts": null, "err": ""}
+{"id": "P-3.2.2-86", "k": 8, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 87.1, "cpu": 87.07, "mb": 85, "answer": "integral (n = 1)", "ms": 87057, "counts": null, "err": ""}
+{"id": "P-3.2.2-97", "k": 8, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.31, "cpu": 0.31, "mb": 87, "answer": "notElementary (n = 1)", "ms": 270, "counts": null, "err": ""}
+{"id": "P-3.2.2-98", "k": 8, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.25, "cpu": 0.24, "mb": 86, "answer": "notElementary (n = 1)", "ms": 203, "counts": null, "err": ""}
+{"id": "P-3.2.2-99", "k": 8, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.19, "cpu": 0.18, "mb": 86, "answer": "notElementary (n = 1)", "ms": 144, "counts": null, "err": ""}
+{"id": "P-3.2.2-100", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.15, "cpu": 0.12, "mb": 86, "answer": "notElementary (n = 1)", "ms": 82, "counts": null, "err": ""}
+{"id": "P-3.2.2-101", "k": 8, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.12, "cpu": 0.11, "mb": 85, "answer": "notElementary (n = 1)", "ms": 74, "counts": null, "err": ""}
+{"id": "P-3.2.2-102", "k": 8, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.17, "cpu": 0.17, "mb": 86, "answer": "notElementary (n = 1)", "ms": 130, "counts": null, "err": ""}
+{"id": "P-3.2.2-103", "k": 8, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 1.53, "cpu": 1.52, "mb": 86, "answer": "integral (n = 1)", "ms": 1491, "counts": null, "err": ""}
+{"id": "P-3.2.2-104", "k": 8, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 12.37, "cpu": 12.36, "mb": 86, "answer": "integral (n = 1)", "ms": 12331, "counts": null, "err": ""}
+{"id": "P-3.2.2-105", "k": 8, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 103.41, "cpu": 103.39, "mb": 86, "answer": "integral (n = 1)", "ms": 103360, "counts": null, "err": ""}
+{"id": "P-3.2.2-108", "k": 8, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.46, "cpu": 0.46, "mb": 85, "answer": "notElementary (n = 1)", "ms": 424, "counts": null, "err": ""}
+{"id": "P-3.2.2-109", "k": 8, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.29, "cpu": 0.28, "mb": 85, "answer": "notElementary (n = 1)", "ms": 247, "counts": null, "err": ""}
+{"id": "P-3.2.2-110", "k": 8, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.21, "cpu": 0.21, "mb": 82, "answer": "notElementary (n = 1)", "ms": 173, "counts": null, "err": ""}
+{"id": "P-3.2.2-111", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.16, "cpu": 0.15, "mb": 86, "answer": "notElementary (n = 1)", "ms": 118, "counts": null, "err": ""}
+{"id": "P-3.2.2-112", "k": 8, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.15, "cpu": 0.14, "mb": 82, "answer": "notElementary (n = 1)", "ms": 110, "counts": null, "err": ""}
+{"id": "P-3.2.2-113", "k": 8, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.24, "cpu": 0.23, "mb": 86, "answer": "notElementary (n = 1)", "ms": 200, "counts": null, "err": ""}
+{"id": "P-3.2.2-114", "k": 8, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.85, "cpu": 0.85, "mb": 86, "answer": "notElementary (n = 1)", "ms": 811, "counts": null, "err": ""}
+{"id": "P-3.2.2-115", "k": 8, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 13.94, "cpu": 13.93, "mb": 85, "answer": "integral (n = 1)", "ms": 13901, "counts": null, "err": ""}
+{"id": "P-3.2.2-116", "k": 8, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 117.52, "cpu": 117.46, "mb": 82, "answer": "integral (n = 1)", "ms": 117446, "counts": null, "err": ""}
+{"id": "P-3.2.2-117", "k": 8, "rubi_elementary": true, "status": "timeout", "rc": -9, "secs": 120.12, "cpu": 120.04, "mb": 86, "answer": null, "ms": null, "counts": null, "err": ""}
+{"id": "P-3.2.2-120", "k": 8, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.67, "cpu": 0.66, "mb": 86, "answer": "notElementary (n = 1)", "ms": 623, "counts": null, "err": ""}
+{"id": "P-3.2.2-121", "k": 8, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.44, "cpu": 0.43, "mb": 86, "answer": "notElementary (n = 1)", "ms": 394, "counts": null, "err": ""}
+{"id": "P-3.2.2-122", "k": 8, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.3, "cpu": 0.3, "mb": 82, "answer": "notElementary (n = 1)", "ms": 259, "counts": null, "err": ""}
+{"id": "P-3.2.2-123", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.22, "cpu": 0.2, "mb": 86, "answer": "notElementary (n = 1)", "ms": 161, "counts": null, "err": ""}
+{"id": "P-3.2.2-124", "k": 8, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.2, "cpu": 0.19, "mb": 86, "answer": "notElementary (n = 1)", "ms": 153, "counts": null, "err": ""}
+{"id": "P-3.2.2-125", "k": 8, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.32, "cpu": 0.31, "mb": 85, "answer": "notElementary (n = 1)", "ms": 274, "counts": null, "err": ""}
+{"id": "P-3.2.2-126", "k": 8, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 1.22, "cpu": 1.21, "mb": 87, "answer": "notElementary (n = 1)", "ms": 1174, "counts": null, "err": ""}
+{"id": "P-3.2.2-127", "k": 8, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 112.11, "cpu": 112.07, "mb": 86, "answer": "integral (n = 1)", "ms": 112032, "counts": null, "err": ""}
+{"id": "P-3.2.2-128", "k": 8, "rubi_elementary": true, "status": "timeout", "rc": -9, "secs": 120.12, "cpu": 120.02, "mb": 85, "answer": null, "ms": null, "counts": null, "err": ""}
+{"id": "P-3.2.2-129", "k": 8, "rubi_elementary": true, "status": "timeout", "rc": -9, "secs": 120.14, "cpu": 120.03, "mb": 86, "answer": null, "ms": null, "counts": null, "err": ""}
+{"id": "P-3.2.2-136", "k": 8, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.35, "cpu": 0.34, "mb": 86, "answer": "notElementary (n = 1)", "ms": 298, "counts": null, "err": ""}
+{"id": "P-3.2.2-137", "k": 8, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.25, "cpu": 0.24, "mb": 86, "answer": "notElementary (n = 1)", "ms": 194, "counts": null, "err": ""}
+{"id": "P-3.2.2-138", "k": 8, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.17, "cpu": 0.16, "mb": 86, "answer": "notElementary (n = 1)", "ms": 113, "counts": null, "err": ""}
+{"id": "P-3.2.2-139", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.12, "cpu": 0.11, "mb": 84, "answer": "notElementary (n = 1)", "ms": 68, "counts": null, "err": ""}
+{"id": "P-3.2.2-140", "k": 8, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.28, "cpu": 0.27, "mb": 86, "answer": "integral (n = 1)", "ms": 225, "counts": null, "err": ""}
+{"id": "P-3.2.2-141", "k": 8, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.42, "cpu": 0.41, "mb": 86, "answer": "integral (n = 1)", "ms": 367, "counts": null, "err": ""}
+{"id": "P-3.2.2-142", "k": 8, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 1.69, "cpu": 1.68, "mb": 85, "answer": "integral (n = 1)", "ms": 1650, "counts": null, "err": ""}
+{"id": "P-3.2.2-143", "k": 8, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 22.86, "cpu": 22.85, "mb": 85, "answer": "integral (n = 1)", "ms": 22810, "counts": null, "err": ""}
+{"id": "P-3.2.2-146", "k": 8, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.42, "cpu": 0.41, "mb": 82, "answer": "notElementary (n = 1)", "ms": 377, "counts": null, "err": ""}
+{"id": "P-3.2.2-147", "k": 8, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.3, "cpu": 0.29, "mb": 86, "answer": "notElementary (n = 1)", "ms": 252, "counts": null, "err": ""}
+{"id": "P-3.2.2-148", "k": 8, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.19, "cpu": 0.18, "mb": 86, "answer": "notElementary (n = 1)", "ms": 144, "counts": null, "err": ""}
+{"id": "P-3.2.2-149", "k": 7, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.29, "cpu": 0.28, "mb": 86, "answer": "integral (n = 1)", "ms": 245, "counts": null, "err": ""}
+{"id": "P-3.2.2-150", "k": 8, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.32, "cpu": 0.31, "mb": 86, "answer": "integral (n = 1)", "ms": 276, "counts": null, "err": ""}
+{"id": "P-3.2.2-151", "k": 8, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 1.24, "cpu": 1.24, "mb": 86, "answer": "integral (n = 1)", "ms": 1203, "counts": null, "err": ""}
+{"id": "P-3.2.2-152", "k": 8, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 23.03, "cpu": 23.02, "mb": 86, "answer": "integral (n = 1)", "ms": 22988, "counts": null, "err": ""}
+{"id": "P-3.2.2-153", "k": 8, "rubi_elementary": true, "status": "timeout", "rc": -9, "secs": 120.13, "cpu": 120.04, "mb": 87, "answer": null, "ms": null, "counts": null, "err": ""}
+{"id": "P-3.2.2-156", "k": 8, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 2.01, "cpu": null, "mb": 86, "answer": "notElementary (n = 1)", "ms": 1934, "counts": null, "err": ""}
+{"id": "P-3.2.2-157", "k": 8, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 1.3, "cpu": 1.29, "mb": 86, "answer": "notElementary (n = 1)", "ms": 1257, "counts": null, "err": ""}
+{"id": "P-3.2.2-158", "k": 8, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 3.25, "cpu": 3.24, "mb": 85, "answer": "integral (n = 1)", "ms": 3202, "counts": null, "err": ""}
+{"id": "P-3.2.2-159", "k": 7, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 1.89, "cpu": 1.88, "mb": 86, "answer": "integral (n = 1)", "ms": 1849, "counts": null, "err": ""}
+{"id": "P-3.2.2-160", "k": 8, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 2.26, "cpu": 2.25, "mb": 86, "answer": "integral (n = 1)", "ms": 2217, "counts": null, "err": ""}
+{"id": "P-3.2.2-161", "k": 8, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 41.71, "cpu": 41.68, "mb": 85, "answer": "integral (n = 1)", "ms": 41672, "counts": null, "err": ""}
+{"id": "P-3.2.2-162", "k": 8, "rubi_elementary": true, "status": "timeout", "rc": -9, "secs": 120.07, "cpu": 119.99, "mb": 85, "answer": null, "ms": null, "counts": null, "err": ""}
+{"id": "P-3.2.2-163", "k": 8, "rubi_elementary": true, "status": "timeout", "rc": -9, "secs": 120.11, "cpu": 120.01, "mb": 86, "answer": null, "ms": null, "counts": null, "err": ""}
+{"id": "P-3.2.2-423", "k": 4, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.5, "cpu": 0.49, "mb": 86, "answer": "notElementary (n = 1)", "ms": 452, "counts": null, "err": ""}
+{"id": "P-3.2.2-426", "k": 4, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.17, "cpu": 0.16, "mb": 85, "answer": "notElementary (n = 1)", "ms": 123, "counts": null, "err": ""}
+{"id": "P-3.2.2-427", "k": 4, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.17, "cpu": null, "mb": 82, "answer": "notElementary (n = 1)", "ms": 127, "counts": null, "err": ""}
+{"id": "P-3.2.2-428", "k": 4, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.18, "cpu": 0.17, "mb": 87, "answer": "notElementary (n = 1)", "ms": 128, "counts": null, "err": ""}
+{"id": "P-3.2.3-125", "k": 3, "rubi_elementary": false, "status": "timeout", "rc": -9, "secs": 120.12, "cpu": 120.05, "mb": 1132, "answer": null, "ms": null, "counts": null, "err": ""}
+{"id": "P-3.2.3-126", "k": 3, "rubi_elementary": false, "status": "timeout", "rc": -9, "secs": 120.07, "cpu": 120.0, "mb": 334, "answer": null, "ms": null, "counts": null, "err": ""}
+{"id": "P-3.2.3-127", "k": 3, "rubi_elementary": false, "status": "timeout", "rc": -9, "secs": 120.1, "cpu": 120.03, "mb": 132, "answer": null, "ms": null, "counts": null, "err": ""}
+{"id": "P-3.2.3-128", "k": 3, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 12.98, "cpu": 12.96, "mb": 85, "answer": "notElementary (n = 2)", "ms": 12927, "counts": null, "err": ""}
+{"id": "P-3.2.3-129", "k": 3, "rubi_elementary": false, "status": "timeout", "rc": -9, "secs": 120.14, "cpu": 120.05, "mb": 334, "answer": null, "ms": null, "counts": null, "err": ""}
+{"id": "P-3.2.3-147", "k": 3, "rubi_elementary": false, "status": "timeout", "rc": -9, "secs": 120.08, "cpu": 120.0, "mb": 335, "answer": null, "ms": null, "counts": null, "err": ""}
+{"id": "P-3.2.3-148", "k": 3, "rubi_elementary": false, "status": "timeout", "rc": -9, "secs": 120.13, "cpu": 120.03, "mb": 334, "answer": null, "ms": null, "counts": null, "err": ""}
+{"id": "P-3.2.3-151", "k": 3, "rubi_elementary": true, "status": "timeout", "rc": -9, "secs": 120.12, "cpu": 120.02, "mb": 334, "answer": null, "ms": null, "counts": null, "err": ""}
+{"id": "P-3.2.3-152", "k": 3, "rubi_elementary": true, "status": "timeout", "rc": -9, "secs": 120.11, "cpu": 120.01, "mb": 333, "answer": null, "ms": null, "counts": null, "err": ""}
+{"id": "P-3.2.3-179", "k": 2, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.07, "cpu": 0.06, "mb": 18, "answer": "notElementary (n = 1)", "ms": 19, "counts": null, "err": ""}
+{"id": "P-3.2.3-180", "k": 2, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.08, "cpu": 0.07, "mb": 86, "answer": "integral (n = 1)", "ms": 34, "counts": null, "err": ""}
+{"id": "P-3.2.3-183", "k": 2, "rubi_elementary": false, "status": "timeout", "rc": -9, "secs": 120.07, "cpu": 119.99, "mb": 334, "answer": null, "ms": null, "counts": null, "err": ""}
+{"id": "P-3.2.3-186", "k": 5, "rubi_elementary": false, "status": "timeout", "rc": -9, "secs": 120.08, "cpu": 119.93, "mb": 334, "answer": null, "ms": null, "counts": null, "err": ""}
+{"id": "P-3.2.3-190", "k": 2, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.1, "cpu": 0.08, "mb": 86, "answer": "integral (n = 1)", "ms": 46, "counts": null, "err": ""}
+{"id": "P-3.2.3-191", "k": 2, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.09, "cpu": 0.07, "mb": 86, "answer": "notElementary (n = 1)", "ms": 33, "counts": null, "err": ""}
+{"id": "P-3.2.3-192", "k": 2, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.09, "cpu": 0.08, "mb": 39, "answer": "notElementary (n = 1)", "ms": 42, "counts": null, "err": ""}
+{"id": "P-3.2.3-194", "k": 2, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.09, "cpu": 0.09, "mb": 86, "answer": "integral (n = 1)", "ms": 49, "counts": null, "err": ""}
+{"id": "P-3.2.3-195", "k": 2, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.08, "cpu": 0.07, "mb": 86, "answer": "notElementary (n = 1)", "ms": 33, "counts": null, "err": ""}
+{"id": "P-3.2.3-196", "k": 2, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.08, "cpu": 0.08, "mb": 87, "answer": "notElementary (n = 1)", "ms": 39, "counts": null, "err": ""}
+{"id": "P-3.2.3-198", "k": 2, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.09, "cpu": 0.08, "mb": 86, "answer": "integral (n = 1)", "ms": 44, "counts": null, "err": ""}
+{"id": "P-3.2.3-199", "k": 2, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.07, "cpu": 0.07, "mb": 86, "answer": "notElementary (n = 1)", "ms": 32, "counts": null, "err": ""}
+{"id": "P-3.2.3-200", "k": 2, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.08, "cpu": 0.08, "mb": 85, "answer": "notElementary (n = 1)", "ms": 39, "counts": null, "err": ""}
+{"id": "P-3.2.3-206", "k": 4, "rubi_elementary": false, "status": "timeout", "rc": -9, "secs": 120.11, "cpu": 119.91, "mb": 130, "answer": null, "ms": null, "counts": null, "err": ""}
+{"id": "P-3.2.3-209", "k": 5, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.07, "cpu": 0.07, "mb": 82, "answer": "notElementary (n = 1)", "ms": 30, "counts": null, "err": ""}
+{"id": "P-3.2.3-212", "k": 5, "rubi_elementary": false, "status": "timeout", "rc": -9, "secs": 120.11, "cpu": 119.94, "mb": 129, "answer": null, "ms": null, "counts": null, "err": ""}
+{"id": "P-3.2.3-215", "k": 5, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.47, "cpu": 0.46, "mb": 82, "answer": "notElementary (n = 1)", "ms": 415, "counts": null, "err": ""}
+{"id": "P-3.2.3-218", "k": 5, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.46, "cpu": 0.45, "mb": 85, "answer": "notElementary (n = 1)", "ms": 412, "counts": null, "err": ""}
+{"id": "P-3.2.3-221", "k": 5, "rubi_elementary": false, "status": "timeout", "rc": -9, "secs": 120.13, "cpu": 119.99, "mb": 130, "answer": null, "ms": null, "counts": null, "err": ""}
+{"id": "P-3.3-15", "k": 2, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.18, "cpu": 0.17, "mb": 85, "answer": "integral (n = 1)", "ms": 130, "counts": null, "err": ""}
+{"id": "P-3.3-16", "k": 2, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.16, "cpu": 0.14, "mb": 83, "answer": "integral (n = 1)", "ms": 94, "counts": null, "err": ""}
+{"id": "P-3.3-17", "k": 2, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.11, "cpu": 0.1, "mb": 86, "answer": "integral (n = 1)", "ms": 67, "counts": null, "err": ""}
+{"id": "P-3.3-18", "k": 2, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.1, "cpu": 0.09, "mb": 85, "answer": "integral (n = 1)", "ms": 49, "counts": null, "err": ""}
+{"id": "P-3.3-19", "k": 2, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.06, "cpu": 0.05, "mb": 27, "answer": "notElementary (n = 1)", "ms": 8, "counts": null, "err": ""}
+{"id": "P-3.3-20", "k": 2, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.08, "cpu": 0.05, "mb": 24, "answer": "notElementary (n = 1)", "ms": 15, "counts": null, "err": ""}
+{"id": "P-3.3-21", "k": 2, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.08, "cpu": 0.06, "mb": 27, "answer": "notElementary (n = 1)", "ms": 25, "counts": null, "err": ""}
+{"id": "P-3.3-22", "k": 2, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.09, "cpu": 0.08, "mb": 86, "answer": "notElementary (n = 1)", "ms": 48, "counts": null, "err": ""}
+{"id": "P-3.3-142", "k": 1, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.09, "cpu": 0.08, "mb": 86, "answer": "integral (n = 1)", "ms": 44, "counts": null, "err": ""}
+{"id": "P-3.3-143", "k": 1, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.11, "cpu": 0.1, "mb": 87, "answer": "integral (n = 1)", "ms": 63, "counts": null, "err": ""}
+{"id": "P-3.3-144", "k": 1, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.13, "cpu": 0.12, "mb": 86, "answer": "integral (n = 1)", "ms": 83, "counts": null, "err": ""}
+{"id": "P-3.3-147", "k": 2, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.09, "cpu": 0.08, "mb": 82, "answer": "integral (n = 1)", "ms": 49, "counts": null, "err": ""}
+{"id": "P-3.3-148", "k": 2, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.1, "cpu": 0.1, "mb": 86, "answer": "integral (n = 1)", "ms": 61, "counts": null, "err": ""}
+{"id": "P-3.3-149", "k": 2, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.12, "cpu": 0.12, "mb": 87, "answer": "integral (n = 1)", "ms": 81, "counts": null, "err": ""}
+{"id": "P-3.3-155", "k": 3, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.07, "cpu": 0.06, "mb": 27, "answer": "notElementary (n = 1)", "ms": 21, "counts": null, "err": ""}
+{"id": "P-3.3-158", "k": 3, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.07, "cpu": 0.06, "mb": 85, "answer": "notElementary (n = 1)", "ms": 25, "counts": null, "err": ""}
+{"id": "P-3.3-161", "k": 0, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.06, "cpu": 0.06, "mb": 26, "answer": "notElementary (n = 1)", "ms": 17, "counts": null, "err": ""}
+{"id": "P-3.3-162", "k": 0, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.06, "cpu": 0.05, "mb": 27, "answer": "notElementary (n = 1)", "ms": 17, "counts": null, "err": ""}
+{"id": "P-3.3-163", "k": 0, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.07, "cpu": 0.06, "mb": 27, "answer": "notElementary (n = 1)", "ms": 18, "counts": null, "err": ""}
+{"id": "P-3.3-164", "k": 0, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.07, "cpu": 0.06, "mb": 25, "answer": "integral (n = 1)", "ms": 21, "counts": null, "err": ""}
+{"id": "P-3.3-165", "k": 0, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.06, "cpu": 0.05, "mb": 27, "answer": "notElementary (n = 1)", "ms": 17, "counts": null, "err": ""}
+{"id": "P-3.3-166", "k": 0, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.06, "cpu": 0.05, "mb": 24, "answer": "notElementary (n = 1)", "ms": 18, "counts": null, "err": ""}
+{"id": "P-3.3-169", "k": 2, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.07, "cpu": 0.06, "mb": 27, "answer": "notElementary (n = 1)", "ms": 24, "counts": null, "err": ""}
+{"id": "P-3.3-170", "k": 2, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.07, "cpu": 0.06, "mb": 27, "answer": "notElementary (n = 1)", "ms": 23, "counts": null, "err": ""}
+{"id": "P-3.3-171", "k": 2, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.07, "cpu": 0.06, "mb": 27, "answer": "notElementary (n = 1)", "ms": 22, "counts": null, "err": ""}
+{"id": "P-3.3-172", "k": 2, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.1, "cpu": 0.08, "mb": 86, "answer": "integral (n = 1)", "ms": 47, "counts": null, "err": ""}
+{"id": "P-3.3-173", "k": 2, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.07, "cpu": 0.06, "mb": 25, "answer": "notElementary (n = 1)", "ms": 23, "counts": null, "err": ""}
+{"id": "P-3.3-174", "k": 2, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.07, "cpu": 0.06, "mb": 23, "answer": "notElementary (n = 1)", "ms": 25, "counts": null, "err": ""}
+{"id": "P-3.3-369", "k": 7, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.21, "cpu": 0.2, "mb": 86, "answer": "integral (n = 1)", "ms": 165, "counts": null, "err": ""}
+{"id": "P-3.3-370", "k": 7, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.17, "cpu": 0.16, "mb": 86, "answer": "integral (n = 1)", "ms": 119, "counts": null, "err": ""}
+{"id": "P-3.3-371", "k": 7, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.14, "cpu": 0.13, "mb": 85, "answer": "integral (n = 1)", "ms": 97, "counts": null, "err": ""}
+{"id": "P-3.3-372", "k": 7, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.12, "cpu": 0.11, "mb": 85, "answer": "integral (n = 1)", "ms": 75, "counts": null, "err": ""}
+{"id": "P-3.3-373", "k": 5, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.11, "cpu": 0.1, "mb": 82, "answer": "integral (n = 1)", "ms": 52, "counts": null, "err": ""}
+{"id": "P-3.3-374", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.08, "cpu": 0.07, "mb": 87, "answer": "notElementary (n = 1)", "ms": 33, "counts": null, "err": ""}
+{"id": "P-3.3-375", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.13, "cpu": 0.12, "mb": 82, "answer": "notElementary (n = 1)", "ms": 88, "counts": null, "err": ""}
+{"id": "P-3.3-376", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.66, "cpu": 0.66, "mb": 86, "answer": "notElementary (n = 1)", "ms": 618, "counts": null, "err": ""}
+{"id": "P-3.3-379", "k": 7, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.36, "cpu": 0.33, "mb": 85, "answer": "integral (n = 1)", "ms": 296, "counts": null, "err": ""}
+{"id": "P-3.3-380", "k": 7, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.28, "cpu": 0.26, "mb": 87, "answer": "integral (n = 1)", "ms": 227, "counts": null, "err": ""}
+{"id": "P-3.3-381", "k": 7, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.22, "cpu": 0.21, "mb": 85, "answer": "integral (n = 1)", "ms": 177, "counts": null, "err": ""}
+{"id": "P-3.3-382", "k": 7, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.18, "cpu": 0.16, "mb": 86, "answer": "integral (n = 1)", "ms": 116, "counts": null, "err": ""}
+{"id": "P-3.3-383", "k": 5, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.13, "cpu": 0.12, "mb": 86, "answer": "integral (n = 1)", "ms": 83, "counts": null, "err": ""}
+{"id": "P-3.3-384", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.12, "cpu": 0.1, "mb": 85, "answer": "notElementary (n = 1)", "ms": 64, "counts": null, "err": ""}
+{"id": "P-3.3-385", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.16, "cpu": 0.15, "mb": 85, "answer": "notElementary (n = 1)", "ms": 114, "counts": null, "err": ""}
+{"id": "P-3.3-386", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.73, "cpu": 0.71, "mb": 86, "answer": "notElementary (n = 1)", "ms": 672, "counts": null, "err": ""}
+{"id": "P-3.3-393", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.08, "cpu": 0.08, "mb": 28, "answer": "notElementary (n = 1)", "ms": 39, "counts": null, "err": ""}
+{"id": "P-3.3-394", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.07, "cpu": 0.07, "mb": 84, "answer": "notElementary (n = 1)", "ms": 32, "counts": null, "err": ""}
+{"id": "P-3.3-395", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.07, "cpu": 0.06, "mb": 85, "answer": "notElementary (n = 1)", "ms": 27, "counts": null, "err": ""}
+{"id": "P-3.3-396", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.07, "cpu": 0.06, "mb": 27, "answer": "notElementary (n = 1)", "ms": 24, "counts": null, "err": ""}
+{"id": "P-3.3-397", "k": 5, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.2, "cpu": 0.2, "mb": 85, "answer": "integral (n = 1)", "ms": 161, "counts": null, "err": ""}
+{"id": "P-3.3-398", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.07, "cpu": 0.06, "mb": 76, "answer": "notElementary (n = 1)", "ms": 26, "counts": null, "err": ""}
+{"id": "P-3.3-399", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.08, "cpu": 0.07, "mb": 81, "answer": "notElementary (n = 1)", "ms": 35, "counts": null, "err": ""}
+{"id": "P-3.3-579", "k": 1, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.06, "cpu": null, "mb": 27, "answer": "notElementary (n = 1)", "ms": 19, "counts": null, "err": ""}
+{"id": "P-3.3-580", "k": 1, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.07, "cpu": 0.06, "mb": 27, "answer": "notElementary (n = 1)", "ms": 20, "counts": null, "err": ""}
+{"id": "P-3.3-582", "k": 3, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.07, "cpu": 0.06, "mb": 27, "answer": "notElementary (n = 1)", "ms": 27, "counts": null, "err": ""}
+{"id": "P-3.3-583", "k": 3, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.08, "cpu": 0.07, "mb": 85, "answer": "notElementary (n = 1)", "ms": 30, "counts": null, "err": ""}
+{"id": "P-3.3-598", "k": 3, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.09, "cpu": 0.09, "mb": 85, "answer": "notElementary (n = 1)", "ms": 47, "counts": null, "err": ""}
+{"id": "P-3.3-599", "k": 3, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.08, "cpu": 0.07, "mb": 87, "answer": "notElementary (n = 1)", "ms": 30, "counts": null, "err": ""}
+{"id": "P-3.3-600", "k": 3, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.1, "cpu": 0.08, "mb": 86, "answer": "notElementary (n = 1)", "ms": 46, "counts": null, "err": ""}
+{"id": "P-3.3-601", "k": 3, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.46, "cpu": 0.45, "mb": 82, "answer": "notElementary (n = 1)", "ms": 411, "counts": null, "err": ""}
+{"id": "P-3.3-603", "k": 3, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.09, "cpu": 0.09, "mb": 85, "answer": "notElementary (n = 1)", "ms": 50, "counts": null, "err": ""}
+{"id": "P-3.3-604", "k": 3, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.11, "cpu": 0.1, "mb": 85, "answer": "notElementary (n = 1)", "ms": 58, "counts": null, "err": ""}
+{"id": "P-3.3-605", "k": 3, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.07, "cpu": 0.06, "mb": 28, "answer": "notElementary (n = 1)", "ms": 28, "counts": null, "err": ""}
+{"id": "P-3.3-606", "k": 3, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.08, "cpu": 0.07, "mb": 27, "answer": "notElementary (n = 1)", "ms": 30, "counts": null, "err": ""}
+{"id": "P-3.3-607", "k": 3, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.12, "cpu": 0.11, "mb": 87, "answer": "notElementary (n = 1)", "ms": 74, "counts": null, "err": ""}
+{"id": "P-3.3-608", "k": 3, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.17, "cpu": 0.16, "mb": 85, "answer": "notElementary (n = 1)", "ms": 128, "counts": null, "err": ""}
+{"id": "P-3.3-623", "k": 3, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.1, "cpu": 0.1, "mb": 86, "answer": "notElementary (n = 1)", "ms": 59, "counts": null, "err": ""}
+{"id": "P-3.3-624", "k": 3, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.08, "cpu": 0.07, "mb": 64, "answer": "notElementary (n = 1)", "ms": 33, "counts": null, "err": ""}
+{"id": "P-3.3-625", "k": 3, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.1, "cpu": 0.09, "mb": 86, "answer": "notElementary (n = 1)", "ms": 54, "counts": null, "err": ""}
+{"id": "P-3.3-627", "k": 3, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.09, "cpu": 0.08, "mb": 85, "answer": "notElementary (n = 1)", "ms": 43, "counts": null, "err": ""}
+{"id": "P-3.3-628", "k": 3, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.07, "cpu": 0.07, "mb": 86, "answer": "notElementary (n = 1)", "ms": 31, "counts": null, "err": ""}
+{"id": "P-3.3-629", "k": 3, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.19, "cpu": 0.18, "mb": 85, "answer": "notElementary (n = 1)", "ms": 143, "counts": null, "err": ""}
+{"id": "P-3.3-631", "k": 3, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.09, "cpu": 0.08, "mb": 86, "answer": "notElementary (n = 1)", "ms": 39, "counts": null, "err": ""}
+{"id": "P-3.3-632", "k": 3, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.08, "cpu": 0.07, "mb": 28, "answer": "notElementary (n = 1)", "ms": 34, "counts": null, "err": ""}
+{"id": "P-3.3-633", "k": 3, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.07, "cpu": 0.07, "mb": 86, "answer": "notElementary (n = 1)", "ms": 32, "counts": null, "err": ""}
+{"id": "P-3.3-634", "k": 3, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.13, "cpu": 0.13, "mb": 86, "answer": "notElementary (n = 1)", "ms": 90, "counts": null, "err": ""}
+{"id": "P-3.3-671", "k": 3, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.08, "cpu": 0.07, "mb": 86, "answer": "notElementary (n = 1)", "ms": 33, "counts": null, "err": ""}
+{"id": "P-3.3-740", "k": 1, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.06, "cpu": 0.06, "mb": 27, "answer": "notElementary (n = 1)", "ms": 19, "counts": null, "err": ""}
+{"id": "P-3.3-741", "k": 1, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.07, "cpu": 0.06, "mb": 22, "answer": "notElementary (n = 1)", "ms": 19, "counts": null, "err": ""}
+{"id": "P-3.3-743", "k": 2, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.07, "cpu": 0.07, "mb": 86, "answer": "notElementary (n = 1)", "ms": 30, "counts": null, "err": ""}
+{"id": "P-3.3-744", "k": 2, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.07, "cpu": 0.07, "mb": 87, "answer": "notElementary (n = 1)", "ms": 29, "counts": null, "err": ""}
+{"id": "P-3.3-746", "k": 2, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.07, "cpu": 0.07, "mb": 85, "answer": "notElementary (n = 1)", "ms": 31, "counts": null, "err": ""}
+{"id": "P-3.3-747", "k": 2, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.07, "cpu": 0.07, "mb": 86, "answer": "notElementary (n = 1)", "ms": 29, "counts": null, "err": ""}
+{"id": "P-3.3-770", "k": 2, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.09, "cpu": 0.08, "mb": 86, "answer": "notElementary (n = 1)", "ms": 43, "counts": null, "err": ""}
+{"id": "P-3.3-771", "k": 2, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.07, "cpu": 0.07, "mb": 86, "answer": "notElementary (n = 1)", "ms": 31, "counts": null, "err": ""}
+{"id": "P-3.3-772", "k": 2, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.07, "cpu": 0.06, "mb": 27, "answer": "notElementary (n = 1)", "ms": 26, "counts": null, "err": ""}
+{"id": "P-3.3-773", "k": 2, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.09, "cpu": 0.06, "mb": 27, "answer": "notElementary (n = 1)", "ms": 24, "counts": null, "err": ""}
+{"id": "P-3.3-774", "k": 2, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.07, "cpu": 0.06, "mb": 27, "answer": "notElementary (n = 1)", "ms": 26, "counts": null, "err": ""}
+{"id": "P-3.3-775", "k": 2, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.08, "cpu": 0.07, "mb": 85, "answer": "notElementary (n = 1)", "ms": 37, "counts": null, "err": ""}
+{"id": "P-3.3-776", "k": 2, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.13, "cpu": 0.12, "mb": 86, "answer": "notElementary (n = 1)", "ms": 88, "counts": null, "err": ""}
+{"id": "P-3.3-817", "k": 1, "rubi_elementary": false, "status": "timeout", "rc": -9, "secs": 120.12, "cpu": 120.01, "mb": 380, "answer": null, "ms": null, "counts": null, "err": ""}
+{"id": "P-3.3-839", "k": 3, "rubi_elementary": false, "status": "timeout", "rc": -9, "secs": 120.07, "cpu": 119.96, "mb": 129, "answer": null, "ms": null, "counts": null, "err": ""}
+{"id": "P-3.3-902", "k": 4, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.11, "cpu": 0.11, "mb": 82, "answer": "integral (n = 1)", "ms": 73, "counts": null, "err": ""}
+{"id": "P-3.3-903", "k": 6, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.13, "cpu": 0.12, "mb": 85, "answer": "integral (n = 1)", "ms": 87, "counts": null, "err": ""}
+{"id": "P-3.4-75", "k": 0, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.06, "cpu": 0.05, "mb": 27, "answer": "notElementary (n = 1)", "ms": 18, "counts": null, "err": ""}
+{"id": "P-3.4-232", "k": 2, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.06, "cpu": 0.05, "mb": 27, "answer": "notElementary (n = 1)", "ms": 13, "counts": null, "err": ""}
+{"id": "P-3.4-233", "k": 2, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.05, "cpu": 0.05, "mb": 27, "answer": "notElementary (n = 1)", "ms": 10, "counts": null, "err": ""}
+{"id": "P-3.4-236", "k": 2, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.06, "cpu": null, "mb": 23, "answer": "notElementary (n = 1)", "ms": 19, "counts": null, "err": ""}
+{"id": "P-3.4-237", "k": 2, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.07, "cpu": 0.06, "mb": 27, "answer": "notElementary (n = 1)", "ms": 25, "counts": null, "err": ""}
+{"id": "P-3.4-240", "k": 2, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.07, "cpu": 0.07, "mb": 84, "answer": "notElementary (n = 1)", "ms": 31, "counts": null, "err": ""}
+{"id": "P-3.4-241", "k": 2, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.08, "cpu": 0.07, "mb": 85, "answer": "notElementary (n = 1)", "ms": 39, "counts": null, "err": ""}
+{"id": "P-3.4-381", "k": 3, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.1, "cpu": 0.07, "mb": 87, "answer": "notElementary (n = 1)", "ms": 27, "counts": null, "err": ""}
+{"id": "P-3.4-679", "k": 1, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.08, "cpu": 0.06, "mb": 28, "answer": "notElementary (n = 1)", "ms": 22, "counts": null, "err": ""}
+{"id": "P-3.4-762", "k": 0, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.06, "cpu": 0.05, "mb": 27, "answer": "notElementary (n = 1)", "ms": 19, "counts": null, "err": ""}
+{"id": "P-3.4-766", "k": 1, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.06, "cpu": 0.05, "mb": 26, "answer": "notElementary (n = 1)", "ms": 18, "counts": null, "err": ""}
+{"id": "P-3.4-767", "k": 1, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.06, "cpu": 0.05, "mb": 25, "answer": "notElementary (n = 1)", "ms": 20, "counts": null, "err": ""}
+{"id": "P-3.4-771", "k": 3, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.07, "cpu": 0.06, "mb": 85, "answer": "notElementary (n = 1)", "ms": 26, "counts": null, "err": ""}
+{"id": "P-3.4-772", "k": 3, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.08, "cpu": 0.07, "mb": 85, "answer": "notElementary (n = 1)", "ms": 37, "counts": null, "err": ""}
+{"id": "P-3.5-493", "k": 1, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.09, "cpu": 0.09, "mb": 86, "answer": "integral (n = 1)", "ms": 51, "counts": null, "err": ""}
+{"id": "P-3.5-494", "k": 1, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.12, "cpu": 0.1, "mb": 86, "answer": "integral (n = 1)", "ms": 60, "counts": null, "err": ""}
+{"id": "P-3.5-495", "k": 1, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.07, "cpu": 0.06, "mb": 27, "answer": "integral (n = 1)", "ms": 23, "counts": null, "err": ""}
+{"id": "P-3.5-496", "k": 1, "rubi_elementary": true, "status": "ok", "rc": 0, "secs": 0.08, "cpu": 0.08, "mb": 85, "answer": "integral (n = 1)", "ms": 39, "counts": null, "err": ""}
+{"id": "P-3.5-526", "k": 3, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.09, "cpu": 0.06, "mb": 27, "answer": "notElementary (n = 1)", "ms": 25, "counts": null, "err": ""}
+{"id": "P-3.5-528", "k": 1, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.08, "cpu": 0.06, "mb": 27, "answer": "notElementary (n = 1)", "ms": 23, "counts": null, "err": ""}
+{"id": "P-3.5-529", "k": 1, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.07, "cpu": 0.06, "mb": 25, "answer": "notElementary (n = 1)", "ms": 23, "counts": null, "err": ""}
+{"id": "P-3.5-542", "k": 2, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 0.06, "cpu": 0.06, "mb": 23, "answer": "notElementary (n = 1)", "ms": 19, "counts": null, "err": ""}

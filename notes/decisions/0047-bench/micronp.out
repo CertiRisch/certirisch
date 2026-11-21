@@ -1,0 +1,4 @@
+3 vars, deg 2: nested CPolynomial mul 1 ms (20 reps, 20); RP mul 0 ms (20)
+3 vars, deg 4: nested CPolynomial mul 8 ms (20 reps, 20); RP mul 4 ms (20)
+3 vars, deg 6: nested CPolynomial mul 38 ms (20 reps, 20); RP mul 15 ms (20)
+3 vars, deg 8: nested CPolynomial mul 171 ms (20 reps, 20); RP mul 71 ms (20)

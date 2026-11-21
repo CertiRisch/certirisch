@@ -173,10 +173,73 @@ def gp_script(Fr, g, pairs, outfile=None):
     return "\n".join(lines) + "\n"
 
 
+def gp_args(as_limit=None):
+    """gp's command line: a 512 MB stack to start and a generous `parisizemax`, sized from the
+    address-space cap gp inherits (prod5b.produce_row's RLIMIT_AS; default the current process's):
+    2 GB below the cap, or 8 GB with no cap. A `parisizemax` above the cap makes the stack's growth
+    fail with "not enough memory" (an 8 GB maximum under the 6 GB cap did, on 6 of the 36 entries of
+    ADR 0032 amendment B's re-measure); some entries need more than 4 GB of stack."""
+    import resource
+    if as_limit is None:
+        as_limit = resource.getrlimit(resource.RLIMIT_AS)[0]
+    mx = 8 * 2 ** 30 if as_limit == resource.RLIM_INFINITY else max(as_limit - 2 * 2 ** 30, 2 ** 30)
+    # nbthreads=1: the producers parallelize by process; a multi-threaded gp (32 threads here) gives
+    # each thread its own stack, which together exceed the cap ("minpoly: not enough memory")
+    return ["gp", "-q", "-s", str(min(512000000, mx)), "--default", f"parisizemax={mx}",
+            "--default", "nbthreads=1"]
+
+
 def run_gp(script, timeout=600):
-    p = subprocess.run(["gp", "-q", "-s", "200000000", "--default", "parisizemax=2000000000"],
+    # a generous stack within the inherited cap (gp_args); when GP grows it, its "increasing stack
+    # size" warning is not an error (gp_errors)
+    p = subprocess.run(gp_args(),
                        input=script, capture_output=True, text=True, timeout=timeout)
     return p.stdout, p.stderr
+
+
+def gp_errors(stderr):
+    """GP's error lines in `stderr`: lines with `***` that are not warnings (`*** ...: Warning: ...`,
+    e.g. the stack-size warning), so a warning alone is never taken for a failure."""
+    return [l for l in stderr.splitlines() if "***" in l and "Warning:" not in l]
+
+
+def gp_errors_selftest():
+    """Negative controls for `gp_errors` on GP's own output (rule 9): a run that only grows its
+    stack (warnings) has no errors; a division by zero, and the same after a warning, have some."""
+    def run(src, size):
+        return subprocess.run(["gp", "-q", "-s", str(size), "--default", "parisizemax=100000000"],
+                              input=src, capture_output=True, text=True, timeout=60).stderr
+    warn = run("v = vector(10^6, i, i); 1\n", 1000000)
+    err = run("x = 1/0\n", 1000000)
+    both = run("v = vector(10^6, i, i); x = 1/0\n", 1000000)
+    bad = []
+    if "Warning:" not in warn or gp_errors(warn):
+        bad.append(f"warning-only run: {warn!r}")
+    if not gp_errors(err):
+        bad.append(f"division by zero not an error: {err!r}")
+    if "Warning:" not in both or not gp_errors(both):
+        bad.append(f"warning then error: {both!r}")
+    # gp_args under a cap: parisizemax stays below it (an 8 GB maximum under the 6 GB cap failed), and
+    # growing the stack past its start (a 4·10^7-entry vector, over 1 GB) works, with at most warnings
+    import resource
+    cap_b = 6 * 2 ** 30
+    for c in (cap_b, 12 * 2 ** 30, 2 ** 31):
+        mx = int(gp_args(c)[-1].split("=")[1])
+        if not mx < c:
+            bad.append(f"parisizemax {mx} not below the cap {c}")
+
+    def cap():
+        resource.setrlimit(resource.RLIMIT_AS, (cap_b, resource.getrlimit(resource.RLIMIT_AS)[1]))
+    big = subprocess.run(gp_args(cap_b), input="v = vector(4*10^7, i, i); print(#v)\n", capture_output=True, text=True,
+                         timeout=300, preexec_fn=cap)
+    if gp_errors(big.stderr) or "40000000" not in big.stdout:
+        bad.append(f"stack growth under the worker cap: {big.stderr[-300:]!r}")
+    # one thread (a 32-thread gp's thread stacks exceeded the cap in minpoly)
+    nt = subprocess.run(gp_args(cap_b), input="print(default(nbthreads))\n", capture_output=True, text=True,
+                        timeout=60, preexec_fn=cap)
+    if nt.stdout.strip() != "1":
+        bad.append(f"gp not single-threaded: nbthreads {nt.stdout.strip()!r}")
+    return bad
 
 
 def produce(fname, line, rubi, outfile=None):

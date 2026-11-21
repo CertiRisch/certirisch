@@ -1,4 +1,5 @@
 import Risch.GCInt.AbsIrr
+import Risch.GCInt.Eis
 
 /-!
 # ADR 0032 stage GI2: GI-S1 over `ℚ̄` (amendment A1)
@@ -80,12 +81,15 @@ lemma finrank_adjoin_pair_le {θ y : E} {m : ℚ[X]} (hmon : m.Monic) (hθ : aev
 
 end Tower
 
-/-! ## A checked curve has a rational place -/
+/-! ## A checked curve on its degree-1 branch has a rational place -/
 
+/-- On the degree-1 branch of `checkCurveG` (ADR 0032 amendment B: the other branch is the
+Eisenstein witness), the listed place is rational. -/
 lemma checkCurveG_rational {inp : GInput} [Fact (Irreducible inp.C.toPolyK)] {c : GCert}
-    (hc : checkCurveG inp c = true) : ∃ A : Place inp.C, Place.IsRational inp.C A := by
-  simp only [checkCurveG, Bool.and_eq_true, beq_iff_eq] at hc
-  obtain ⟨⟨⟨⟨-, hs⟩, hidx⟩, hdeg⟩, -⟩ := hc
+    (hc : checkCurveG inp c = true) (hdeg : (c.s.placeAt c.A).μ.natDegree = 1) :
+    ∃ A : Place inp.C, Place.IsRational inp.C A := by
+  simp only [checkCurveG, Bool.and_eq_true] at hc
+  obtain ⟨⟨⟨⟨-, hs⟩, hidx⟩, -⟩, -⟩ := hc
   obtain ⟨hB, hBi, hfib, hfi, hπ, -⟩ := checkSupp_spec inp.C hs
   have hmax := checkMaxAt_of_checkMax hB
   cases hA : c.A.1 with
@@ -150,8 +154,15 @@ theorem checkCurveG_absIrr (c : GCert) (h : checkCurveG inp c = true) :
     Irreducible (inp.C.toPoly.map ((algebraMap (Polynomial (AlgebraicClosure ℚ))
       (RatFunc (AlgebraicClosure ℚ))).comp (Polynomial.mapRingHom (algebraMap ℚ (AlgebraicClosure ℚ))))) := by
   classical
+  -- ADR 0032 amendment B: the Eisenstein branch is AB-S1 at `ℚ̄`; the degree-1 branch as before
+  have hor : (c.s.placeAt c.A).μ.natDegree = 1 ∨ checkEis inp.C c.eis = true := by
+    simp only [checkCurveG, Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq] at h
+    exact h.1.2
+  rcases hor with hd | he
+  swap
+  · exact irreducible_of_checkEis inp.C c.eis he (AlgebraicClosure ℚ)
   haveI hF : Fact (Irreducible inp.C.toPolyK) := ⟨checkCurveG_irr h⟩
-  obtain ⟨A, hA⟩ := checkCurveG_rational h
+  obtain ⟨A, hA⟩ := checkCurveG_rational h hd
   have hv := checkCurveG_valid h
   have hn2 : 2 ≤ inp.C.n := by
     simp only [checkCurveG, Bool.and_eq_true, checkIrr, Curve.Valid, decide_eq_true_eq] at h
