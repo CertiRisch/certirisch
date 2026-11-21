@@ -366,7 +366,9 @@ lock (correctness runs).
   check (`amendB/gi5b/ChainB.lean`).
 - The overlap of the 36 with the 71 refusals: a Python count over `results.json` (36 of 36 among the
   refusals; 34 superelliptic, 2 hyperelliptic).
-- `scripts/ci_local/docs_only.sh origin/main HEAD` on the branch: `docs-only`.
+- `scripts/ci_local/docs_only.sh $(git merge-base origin/main HEAD) HEAD` on the branch: `docs-only`
+  (two files). Against `origin/main` itself (`105a8f85`, which has moved: the GI5b producer merged) it
+  lists `main`'s own new files; a merge of `origin/main` comes before the docs-only merge.
 
 ## Appendix A: the Lean draft (`~/scratch/adr32b/Draft.lean`), verbatim
 
