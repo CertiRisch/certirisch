@@ -31,6 +31,23 @@ lack of log terms or root terms: 196 by GI5b (irrational residues) and 79 by GI5
 residues). Re-measure them when the other session's GI5b root-term producer lands. Also: 1
 timeout (1.2.1.2:1153, `w⁶ = x² + 1`, `maxcert.py`'s `k` search).
 
+**Update (2026-11-21): ADR 0032 amendment B, re-measured through the amended library (L-2).** The
+follow-up above was built as ADR 0032 amendment B: `checkCurveG` accepts an Eisenstein witness in
+place of a rational place, and `prodP.py` emits one when it finds no rational place (branch
+`adr32b-build`). The full run was repeated on the build (`prodP.py --reach --jobs 6`, Lean with the
+amended library; work directory `~/scratch/adr32b/reach/`); `corpus/gc_route_results.json` is now
+that run's table (same columns).
+- **Conservativity:** on the 690 entries produced before, **0 answers changed** (324
+  `notElementary`, 91 `integral`, 275 reports).
+- **The 223 with no rational place:** all produced now. **151 `notElementary`** (all
+  Rubi-special), **1 `integral`** (1.1.3.2:1236, Rubi-elementary), and 71 reports (residues need
+  root terms). The 152 answers are all answered on `main` already (Hyp, ADR 0011: 110; Sup, ADR
+  0019: 42) and agree with them: a cross-check between routes.
+- **Disagreements with Rubi: 0** (567 agree; 347 have no verdict).
+- The timeout (1.2.1.2:1153) is unchanged. Producer median 0.26 s per entry (max 300 s, the
+  timeout); producer 348 s and Lean 606 s wall; Lean batch files at most 92 s and 5,070 MB.
+- The tables below are the earlier run's, kept as its record.
+
 ---
 
 ## What was built

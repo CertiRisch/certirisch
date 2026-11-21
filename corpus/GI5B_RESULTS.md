@@ -21,6 +21,26 @@ Among the previous scratch run's 118 complete entries (Python level, `~/scratch/
   base place" follow-up;
 - 5 have several radicands, which `toXY` doesn't take.
 
+## Update (2026-11-21): the 36 on curves with no rational place, through ADR 0032 amendment B
+
+ADR 0032 amendment B (branch `adr32b-build`) lets `checkCurveG` take an Eisenstein witness in place
+of a rational place, and stage P emits one. The 36 entries above that stage P could not certify
+(10 curves with no rational place) were run through the amended library (L-2 of the amendment's
+review): `prod5b.py --reach <the 36> --jobs 6 --secs 2400 --mem-gb 8` (work directory
+`~/scratch/adr32b/reach/`). Per-entry results: `corpus/gi5b_amendB36_results.json`.
+- **36 of 36 produced; all 36 `integral` through `routeExpr6`** (20 `integral/0/2`, 8
+  `integral/1/1`, 4 `integral/1/3`, 2 `integral/0/4`, 2 `integral/0/1`); **0 disagreements with
+  Rubi** (all elementary). None is answered on `main` before the amendment. Two pairs are duplicate
+  integrands in Rubi's suite (1.1.2.4:1674/1696, 1706/1729): 34 distinct integrands.
+- Producer 1,200 s wall (median 9.3 s per entry, max 892 s); Lean 6 batch files, at most 118 s and
+  5,114 MB.
+- **Producer fixes this needed** (`rt_roots.py`, `prod5b.py`): a PARI/GP stack-size warning is no
+  longer a refusal (`gp_errors`); `parisizemax` is sized below the address-space cap gp inherits
+  (`gp_args`); gp runs single-threaded (`nbthreads=1`: 32 threads' stacks exceeded the cap); gp's
+  timeout follows the producer's per-entry limit (`--secs`); `--mem-gb` sets the worker cap. Each
+  has a control in `prod5b.py --selftest`. Single-threaded gp is slower on the hardest entries
+  (1.1.2.3:497: 752 s alone).
+
 ## Method
 1. Rubi's log terms (log, atan, atanh, acot, acoth, asin, asinh) become pairs `(κ, u)`. Averaging
    over `Gal(K0~/ℚ)` gives `R = minpoly κ` and `u` over `ℚ(κ)`, or its norm from `K0` with `e = [K0:ℚ]`.
