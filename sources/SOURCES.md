@@ -123,8 +123,9 @@ Flags (⚑): kept local; public copies:
 
 Copyrighted sources live in `~/sources-local/` and are never committed (CLAUDE.md, "Mathematical
 sources"); these tables are their record in the repository. One row per file in that directory as
-of 2026-11-21 (54 files: 38 under "Books" and "Articles", and the 16 moved from `sources/` that day,
-in the last table). Details were taken from each file's first pages (title page, JSTOR or publisher
+of 2026-11-21 (56 files: 40 under "Books" and "Articles", and the 16 moved from `sources/` that day,
+in the last table; the two Knowles papers, found untracked in the shared checkout's `sources/`,
+moved here that day with the lead's approval, their rows carrying their own hashes). Details were taken from each file's first pages (title page, JSTOR or publisher
 cover, copyright page), not from filenames; the van Hoeij, Trager and Siu files have no text layer
 on their first page and were read from its image. DOIs were matched on Crossref
 (api.crossref.org, 2026-11-21) against those details, or are printed in the file ("printed").
@@ -175,6 +176,8 @@ festschrift and the SYMSAC abstract, in their rows). Paths are relative to `~/so
 | J. Ax | Some topics in differential algebraic geometry I: Analytic subgroups of algebraic groups | *Amer. J. Math.* 94(4), 1195–1204, 1972 | 10.2307/2373569 | `ax-i-1972.pdf` | Ax–Schanuel for algebraic groups; special-function layer |
 | J. Ax | Some topics in differential algebraic geometry II: On the zeros of theta functions | *Amer. J. Math.* 94(4), 1205–1213, 1972 | 10.2307/2373570 | `ax-ii-1972.pdf` | zeros of theta functions; special-function layer |
 | G. W. Cherry | Integration in finite terms with special functions: the error function | *J. Symbolic Comput.* 1, 283–302, 1985 | 10.1016/S0747-7171(85)80037-7 | `cherry1985.pdf` | erf decision procedure, special-function layer |
+| P. H. Knowles | Integration of a class of transcendental Liouvillian functions with error-functions, Part I | *J. Symbolic Comput.* 13, 525–543, 1992 (received 16 May 1988) | 10.1016/S0747-7171(10)80010-0 | `knowles-1992.pdf` (19 pages, 1,133,307 bytes, SHA-256 `b5b55494aaa8e5b2971f694dbbdf33ab74584299e42bc2f1a36b0212e76769cb`; the publisher's file, text layer) | erf integration of Liouvillian functions (extends Cherry 1985), special-function layer |
+| P. H. Knowles | Integration of a class of transcendental Liouvillian functions with error-functions, Part II | *J. Symbolic Comput.* 16, 227–241, 1993, ©1993 Academic Press (received 23 July 1990; pages as printed on its first page; Crossref lists 227–239) | 10.1006/jsco.1993.1042 | `knowles-1993.pdf` (13 pages, 398,015 bytes, SHA-256 `11ebb465f923ddd090d379ff4894f17ca651ce3e4c6f406c5992bfa2714d6dda`; image-only scan, read from the page images; **incomplete**: it ends at printed p. 239, mid-example, so pp. 240–241 are missing) | erf integration, a larger integrand class than Part I; special-function layer |
 | G. W. Cherry | Integration in finite terms with special functions: the logarithmic integral | *SIAM J. Comput.* 15(1), 1–21, 1986 | 10.1137/0215001 | `cherry1986.pdf` | li decision procedure, special-function layer |
 | M. F. Singer, B. D. Saunders, B. F. Caviness | An extension of Liouville's theorem on integration in finite terms | *SIAM J. Comput.* 14(4), 966–990, 1985 | 10.1137/0214069 | `singer-saunders-caviness-1985.pdf` | Liouville's theorem for EL-elementary extensions; special-function layer |
 | M. F. Singer, B. D. Saunders, B. F. Caviness | An extension of Liouville's theorem on integration in finite terms (2-page extended abstract) | *Proceedings of the 1981 ACM Symposium on Symbolic and Algebraic Computation* (SYMSAC '81), pp. 23–24, ©1981 ACM (ISBN 0-89791-047-8), 1981 | 10.1145/800206.806366 | `singer-saunders-caviness-1981-symsac-abstract.pdf` (2 pages, 126,922 bytes, SHA-256 `c64e3e6089284c807014b9644debc69ae69352a56d145fbf81592739c1a2e4b0`; typeset) | the announcement of the 1985 SIAM paper above: **a different publication**, not a copy of it (the SIAM paper cites it as "Proc. 1981 ACM Symposium on Symbolic and Algebraic Computation"); special-function layer |
