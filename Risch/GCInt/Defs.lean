@@ -190,6 +190,9 @@ structure GCert where
   qs : List (List PQ)
   lc : LCert
   lin : LinW
+  /-- **AB-D2 (ADR 0032 amendment B).** The Eisenstein witness; the default fails `checkEis`, so a
+  certificate without one is checked as before the amendment. -/
+  eis : EisW := default
 deriving Inhabited
 
 /-- Equality of polynomials in `y` (lists, trailing zeros ignored). -/
@@ -201,13 +204,14 @@ def checkCover (C : Curve) (s : WSupp) (w : CoverW) : Bool :=
   leqY (ladd (lmul w.A (fL C)) (lmul w.Bc (ldy (fL C)))) [piPow (s.fins.map (·.π)) w.ex]
 
 /-- **GI-D2. The curve check:** irreducible over `ℚ(x)` (G1), maximal bases at the finite primes
-and at infinity, a checked support, a listed place of residue degree 1 (the exact constant field),
-and the bad primes listed. -/
+and at infinity, a checked support, a listed place of residue degree 1 (the exact constant field)
+**or an Eisenstein witness** (ADR 0032 amendment B, AB-D2: absolute irreducibility directly), and
+the bad primes listed. -/
 def checkCurveG (inp : GInput) (c : GCert) : Bool :=
   checkIrr inp.C c.a c.irr && checkSupp inp.C c.B c.mc c.Bi c.mci c.s &&
   (if c.A.1 then c.A.2.2 < c.s.inf.places.length
    else c.A.2.1 < c.s.fins.length && c.A.2.2 < ((c.s.fins.getD c.A.2.1 default).places).length) &&
-  (c.s.placeAt c.A).μ.natDegree == 1 &&
+  ((c.s.placeAt c.A).μ.natDegree == 1 || checkEis inp.C c.eis) &&
   checkCover inp.C c.s c.cov
 
 /-- **GI-D2. The source check:** `g = Σⱼ gⱼ bⱼ / g.d` equals `Σ numᵢ yⁱ / den` (cross-multiplied,
