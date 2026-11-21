@@ -603,6 +603,76 @@ same merge that adds it to `fullsuite.sh`. The script names no documentation pat
      files.
    - Items 7 and 8 were re-run on v2, as shown there.
 
+## Build log (A6a-b, 2026-11-21; branch `adr49-a6a-build`, worktree `~/scratch/wt-a6a-build`)
+
+Started from `main` at `23345cf3` (this ADR signed off as v2 and landed docs-only), with `.lake/build` moved from `~/scratch/wt-a6a`. `lake build Risch`: `Build completed successfully (4835 jobs)`.
+
+| step | commit | result |
+|---|---|---|
+| port | `27e14829` | `Risch/Analytic/Glue.lean` (580 lines): the draft v2, **body identical** (`diff` from `open Filter Topology` on prints nothing; only the module docstring's title and a sign-off paragraph changed), imported from `Risch.lean`. `lake build Risch` passed; `check_imports.py` passed (877 files); no `sorry`. Tests, each with a narrow import (`import Risch.Analytic.Glue`), every `#print axioms` line `[propext, Classical.choice, Quot.sound]`: `Test/Adr49.lean` (380 lines; 12.71 s, 5.15 GB, under the 6,144 MB parallel cap); `Test/Kernel/Adr49Atan.lean` (177 lines; 42.36 s, 7.74 GB), which holds `path_atan_a6` and **the root-sum A6-B test `branch_change_atan`** (the lead's brief): near `0`, shifting the branch of `log(x + 2α)` at `α = i/2` by `2πi` changes the antiderivative germ by `−π`, and `−π ∈ periods c` (`i/2 ∈ rootsC rs` proved from `R = Z² + 1/4`); `Test/Kernel/Adr49K1.lean` (54 lines; 28.34 s, 9.03 GB): review L-2's `k1_run`, `k1_false`, `k1_mutant_false`, moved out of `Test/Adr49.lean` for memory. **Trust base (reported):** rows in `scripts/run_tests.py`'s `TIMED` (300 s each) and `RSS_MB` (12,000 MB each) for the two kernel files, in their established pattern (no logic changed), so they run in the sequential phase. |
+| statement check | `50e992f3` | `Test/Adr49Statements.lean` (225 lines; 2.38 s): the 15 signed-off statements verbatim (section variables written out), each with `type_of%` `rfl` and `#same_binders`; body pins of D-C (`Iff.rfl`) and D-Π (`rfl`). `scripts/test_adr49_statements.py` (232 lines): `Adr49Statements negative control passed (2 positive, 18 negative controls; path-test statement check passed (8 statements), 4 negative controls)`, 48.38 s, exit 0. Each control was compiled once more to read its first error (rule 12, `~/scratch/a6a/build/first_errors.py`): every one fails at its own perturbed statement (a type mismatch at the copy's proof, `binders differ` for the binder-kind control; output below). The path-test statement check pins `path_inv_x_a6`, `not_coh_jump`, `not_coh_iso`, `excluded_meets_I`, `one_not_mem_periods`, `path_atan_a6`, `branch_change_atan` and `k1_mutant_false`; its controls (the run's answer dropped, the real-integrand clause dropped, the period `−π` changed to `π`, `path_atan_a6` moved) each fail it. The script names no documentation path. **Trust base (reported):** the new script and statement check; one line each in `scripts/fullsuite.sh` and `.github/workflows/ci.yml`'s statement step (item 14), in the same merge. |
+| lemma map | `8ee0e72f` | rows RISCH-0049-1..5 (`proved`). `check_lemma_map.py`: `passed (311 proved rows, 24 superseded rows, 22 headlines checked, 754 signed-off statements checked (2 exempt), 0 warnings, 1 external names checked)`; `--text-only` passed. |
+| mutation (library) | this commit | `notes/decisions/0049-mutants.json`: draft `../../Risch/Analytic/Glue.lean`, tests `../../Test/Adr49.lean`, `../../Test/Kernel/Adr49Atan.lean`, `../../Test/Kernel/Adr49K1.lean` (harness rule 10). `main`'s `scripts/mutate_common.py --strict-listings`, exit 0; output below. 17 caught, as the draft v2 run (item 8). **B1, B2, B3 have more errors** (5, 17, 21 against 4, 13, 16): `branch_change_atan` now catches them by meaning, so **B2 is caught by meaning** (its periods lack `−π`), closing item 8's note. The harness on `main` now also reports memory (BASE peak 9.7 GB, over half its 16 GB cap: a warning only). |
+| pre-flight | — | `scripts/ci_local/preflight.sh`: `preflight: passed` (sorry/admit, imports, lemma map `--text-only`, user-level hook). |
+
+**Stopped here for the lead's trust-base sign-off before the gate** (the brief): the new `scripts/test_adr49_statements.py` and `Test/Adr49Statements.lean`, the `fullsuite.sh` and `ci.yml` lines, and the `run_tests.py` table rows.
+
+**Trust base signed off by the lead (2026-11-21, verbatim):** "Signed off: scripts/test_adr49_statements.py and Test/Adr49Statements.lean; the fullsuite.sh and ci.yml statement-step lines; run_tests.py's TIMED 300 s / RSS_MB 12,000 rows for the two kernel files. Run gate_merge.sh adr49-a6a-build." 
+
+The library mutation run (`notes/research/analytic-model/adr49/mut-lib.out`):
+
+```
+proofs sorried (rule 12): 26; kept: []
+memory cap (rule 13): 16384 MB per compile
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (85.1 s, peak 9716 MB)
+WARNING: BASE's peak 9716 MB is over half the 16384 MB memory cap
+summary: 0 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory []
+BASE (proofs on): 0 #guard failures, 0 other errors (85.9 s, peak 9738 MB)
+WARNING: BASE (proofs on)'s peak 9738 MB is over half the 16384 MB memory cap
+C1 CohF: the function A chosen per point s (quantifiers swapped: no coherence): 0 #guard failures, 12 other errors -> caught (proofs on)
+C2 CohF with AnalyticAt in place of MeromorphicAt (v2: v1's C2 conjunct is gone, review L-1): 0 #guard failures, 13 other errors -> caught (proofs on)
+C3 CohF on the punctured neighbourhood only (not equivalent: review M-1, not_coh_iso): 0 #guard failures, 6 other errors -> caught (proofs on)
+G1 coherent_of_gens with generator functions depending on the point: 0 #guard failures, 2 other errors -> caught (proofs on)
+R1 run_gens without ADR 0026's conditions at r: 0 #guard failures, 2 other errors -> caught (proofs on)
+R2 run_coherent for maps in any structures (not cSDom s): the per-(L, D) case: 0 #guard failures, 3 other errors -> caught (proofs on)
+Z1 branch_codiscrete without the nonvanishing hypothesis: 0 #guard failures, 2 other errors -> caught (proofs on)
+Z2 run_branches_codiscrete: every point of I has branches (no exclusions): 0 #guard failures, 3 other errors -> caught (proofs on)
+N1 run_branches_exist at r itself too (the full neighbourhood): 0 #guard failures, 2 other errors -> caught (proofs on)
+N2 integral_germ_real_nonvacuous without A5a-R's conclusion: 0 #guard failures, 5 other errors -> caught (proofs on)
+N3 integral_germ_real_nonvacuous without the real-integrand clause (v2, review L-5): 0 #guard failures, 3 other errors -> caught (proofs on)
+E1 conditions_eventually for every t (not near r): 0 #guard failures, 2 other errors -> caught (proofs on)
+B1 periods without the factor 2πi: 0 #guard failures, 5 other errors -> caught (proofs on)
+B2 periods without the root sums' generators: 0 #guard failures, 17 other errors -> caught (proofs on)
+B3 periods: every constant (the subgroup ⊤): 0 #guard failures, 21 other errors -> caught (proofs on)
+B4 antiGerm_sub_mem_periods across two different maps φ, φ': 0 #guard failures, 1 other errors -> caught (proofs on)
+K1 integrateC_hasDerivAt_all with only e's conditions (G's dropped): 0 #guard failures, 1 other errors -> caught (proofs on)
+proofs-on summary: 17 caught, 0 listed survivors, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory []
+exit 0
+```
+
+The statement check's controls, first errors (`first_errors.out`):
+
+```
+CohF pin: the punctured neighbourhood (v1 mutant C3, review  | L68: Iff.rfl | : Type mismatch   Iff.rfl
+CohF pin: A chosen per point (mutant C1)                     | L68: Iff.rfl | : Type mismatch   Iff.rfl
+CohF pin: v1 text (the MeromorphicAt A r conjunct back; revi | L68: Iff.rfl | : Type mismatch   Iff.rfl
+periods pin: without 2πi (mutant B1)                         | L73: {p | ∃ rs ∈ c.roots, ∃ α ∈ rootsC rs, p = α}) := rfl | : Type mismatch   rfl
+periods pin: without the root sums (mutant B2)               | L72: AddSubgroup.closure {p | ∃ cu ∈ c.logs, p = 2 * Real.pi * Complex.I *  | : Type mismatch   rfl
+A6-G with I implicit                                         | L89: #same_binders coherent_of_gens _root_.Risch.Analytic.A6.coherent_of_ge | : binders differ:   coherent_of_gens: [{n}, {I}, (φ), (g), (hg), (a)]
+A6-G with a weaker generator hypothesis (mutant G1)          | L87: _root_.Risch.Analytic.A6.coherent_of_gens I φ g hg a | : Application type mismatch: The argument   hg
+A6-G' without ADR 0026's conditions (mutant R1)              | L96: _root_.Risch.Analytic.A6.run_gens e rc o h | : Type mismatch   A6.run_gens e rc o h
+A6-Z without hne (mutant Z1; the proof drops the argument to | L129: _root_.Risch.Analytic.A6.branch_codiscrete I hI hp | : Type mismatch   A6.branch_codiscrete I hI hp
+A6-ZR: every point of I has branches (mutant Z2)             | L145: _root_.Risch.Analytic.A6.run_branches_codiscrete e rc o h c hc I hI hc | : Type mismatch   A6.run_branches_codiscrete e rc o h c hc I hI hcond φ hφ
+A6-NV at r itself (mutant N1)                                | L159: _root_.Risch.Analytic.A6.run_branches_exist e rc o h c hc I hI hcond φ | : Type mismatch   A6.run_branches_exist e rc o h c hc I hI hcond φ hφ hr
+A6-O for every t (mutant E1)                                 | L166: _root_.Risch.Analytic.A6.conditions_eventually e hcond | : Type mismatch   A6.conditions_eventually e hcond
+A6-NVR without the real-integrand clause (mutant N3, review  | L185: _root_.Risch.Analytic.A6.integral_germ_real_nonvacuous e rc o h c hc h | : Type mismatch   A6.integral_germ_real_nonvacuous e rc o h c hc hr hcond
+A6-B across two maps (mutant B4)                             | L203: _root_.Risch.Analytic.A6.antiGerm_sub_mem_periods z₀ c φ ℓ ℓ' ρ ρ' hℓ  | : Type mismatch   A6.antiGerm_sub_mem_periods z₀ c φ ℓ ℓ' ρ ρ' hℓ hℓ' hρ hρ'
+A6-B: the difference zero (no periods)                       | L203: _root_.Risch.Analytic.A6.antiGerm_sub_mem_periods z₀ c φ ℓ ℓ' ρ ρ' hℓ  | : Type mismatch   A6.antiGerm_sub_mem_periods z₀ c φ ℓ ℓ' ρ ρ' hℓ hℓ' hρ hρ'
+A6-B0 without ha (the proof drops the argument too)          | L193: _root_.Risch.Analytic.A6.log_sub_log z₀ hb h | : Type mismatch   A6.log_sub_log z₀ hb ?m.39
+A6-C with only e's conditions (mutant K1, review L-2)        | L221: _root_.Risch.Analytic.A6.integrateC_hasDerivAt_all e G x₀ hint r hr | : Application type mismatch: The argument   hr
+A6-I: the inverse read as the germ itself                    | L78: _root_.Risch.Analytic.A6.mk_inv' h | : Type mismatch   A6.mk_inv' h
+```
+
 ## Appendix A: the Lean draft v2 (verbatim; compiled in this order: `DraftA6a.lean`, `TestsA6a.lean`, `KernelA6a.lean`)
 
 ### `DraftA6a.lean`
