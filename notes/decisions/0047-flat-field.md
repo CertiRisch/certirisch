@@ -1,8 +1,10 @@
 # ADR 0047: the flat multivariate field `FQ k` for `ℚ(c₀, …, c_k)`
 
-**Status:** **draft v1 (2026-11-21), for the lead's review brief.** It has the Lean draft (Appendix A) and the full checklist (`--strict-listings`). Nothing is signed off. The history: v0 (design), v0.1 (benchmarks; decision 4), v0.2 (decision 4 (a) measured, failed), (b) decided, total definitions measured.
-The Lean draft (Appendix A) and the full pre-sign-off checklist (`--strict-listings`) are the next
-step, against this design. Reserved in `RESERVED.md` (`03dedfcb`).
+**Status:** **signed off by the lead (2026-11-21), as draft v2.** Draft v1 (`852c6c75`) was
+reviewed (`notes/reviews/2026-11-21-adr47.md`: no High, one Medium, four Low); v2 folds in the
+findings (§ "Review resolutions"). The build is next. The history: v0 (design), v0.1 (benchmarks;
+decision 4), v0.2 (decision 4 (a) measured, failed), (b) decided, total definitions measured, draft v1
+(the Lean draft, the full checklist), v2. Reserved in `RESERVED.md` (`03dedfcb`).
 
 **Requested by the lead (2026-11-20):** "the flat multivariate field for ℚ(c…) is the next ADR after
 this one [ADR 0044], before S2b", with the evidence:
@@ -28,11 +30,13 @@ this one [ADR 0044], before S2b", with the evidence:
    - **The run's operation counts barely change with `k`.**
    - **Projections:** ≈ 25 min per 3-parameter entry, ≈ 16 h at 4, ≈ 27 days at 5. 290 of the 409
      have 8–9 parameters.
-2. **The flat field `FQ k`:** an element is `n / d` with `n, d ∈ ℤ[c₀, …, c_k]` (CompPoly's
-   computable sparse `CPoly.CMvPolynomial (k+1) ℤ`, `d ≠ 0`).
-   - **Equality is decided by cross-multiplication** (`n₁·d₂ = n₂·d₁`), so `FQ k` is a quotient of
-     pairs, and its laws need only CompPoly's ring operations, which are proved
-     (`CPoly.polyRingEquiv : CMvPolynomial n R ≃+* MvPolynomial (Fin n) R`).
+2. **The flat field `FQ k`:** an element is `n / d` with `n, d ∈ ℤ[c₀, …, c_k]`, both this ADR's
+   sparse recursive polynomials `SP` (decision 4 (b); P-D1), well-formed and in variables `≤ k`,
+   `d ≠ 0`.
+   - **Equality is decided by cross-multiplication** (`n₁·d₂ = n₂·d₁`, by `SP`'s zero test), so
+     `FQ k` is a quotient of pairs. Its laws need only `SP`'s ring operations, which this ADR proves
+     against `MvPolynomial ℕ ℤ` (P-S1–P-S4 proved in the draft; well-formedness and zero-test
+     completeness, P-S5–P-S7, stated with plans).
    - **The gcd is an untrusted simplifier.** Its candidate `g` and cofactors are accepted only if
      `g·n' = n` and `g·d' = d` (multiplying back), so a wrong or weak gcd costs only speed.
 3. **The spike's evidence** (the same run, `integrateP buildS`, with `K := FQ k`; compiled, 120 s,
@@ -267,8 +271,10 @@ operations. Run beside `FQXH` under the same load: 3 jobs each, 120 s, no lock.
 2. **Where `FQ k` replaces `QT k`.**
    - **(a) Recommended: beside it.** `FQ k` is a new `ConstSpan` field. ADR 0044's front end is
      generic in `K`, so it runs over `FQ k` unchanged. ADR 0044's P-S9 (independent values,
-     through `evalQT_exists`) gets an `FQ` analogue, `evalFQ_exists`, via `FQ k ≃+* FractionRing
-     (MvPolynomial (Fin (k+1)) ℚ)`. `QT k` and its proved results (S7, S11, F5's bridge) stay as
+     through `evalQT_exists`) gets an `FQ` analogue, `evalFQ_exists`, via an injective ring map
+     `toFrac : FQ k → FractionRing (MvPolynomial (Fin (k+1)) ℤ)` (F-S1; v0 proposed an
+     isomorphism with `FractionRing (MvPolynomial (Fin (k+1)) ℚ)`, which `evalFQ_exists` does not
+     need: its plan uses only injectivity and `IsFractionRing.lift`). `QT k` and its proved results (S7, S11, F5's bridge) stay as
      they are.
    - **(b) Replace `QT k`.** This re-proves ADR 0039 M4's `QT`-specific results; not recommended.
 3. **The gcd.** The spike's naive primitive PRS (untrusted, as decided), or a sparse/modular gcd
@@ -285,9 +291,9 @@ operations. Run beside `FQXH` under the same load: 3 jobs each, 120 s, no lock.
      grows accordingly.
    - **(c) CompPoly's `CMvPolynomial`.** Proved, but 60–300× slower than `RP`. Not viable.
 
-## Draft v1 (2026-11-21): the Lean draft
+## Draft v2 (2026-11-21): the Lean draft
 
-`~/scratch/adr47/Draft.lean`, 821 lines; tests `Tests.lean`, 122 lines. Copies are in
+`~/scratch/adr47/Draft.lean`, 853 lines (v1: 821; v2 names the anonymous obligations, review L-2); tests `Tests.lean`, 122 lines. Copies are in
 `notes/decisions/0047-draft/` and Appendices A and B. Compiled against `main` (`import Risch`): no
 error.
 
@@ -308,8 +314,8 @@ error.
 | F-D3 | `FQpair.mul`, `add` (Henrici's, falling back to `mulPlain`, `addPlain`), `neg`, `inv`, `zero`, `one`, `ofInt`, `ofRat`, `npow` | the pair operations |
 | F-D4 | `accept`, `checkCandidate`, `checkedDiv`, `gcdK`, `mkPair`, `simp` | the untrusted simplifier and its checks: a candidate is used only if it passes `wfB`/`bdB` and multiplying back (`g·q − a` zero) |
 | F-D5 | `relB`, `DecidableEq (FQ k)`, the operation instances | equality by the zero test of `n₁d₂ − n₂d₁`; the operations lifted with `Quotient.map`/`map₂` |
-| F-D6 | `toFrac`, `fieldAux`, `instField` | the map to `FractionRing (MvPolynomial (Fin (k+1)) ℤ)` (proofs only). **The `Field` instance is computable:** every data field is `FQ`'s own operation, and only the law fields come from `fieldAux` (`Function.Injective.field`), as proofs. A `#eval` confirmed it runs. Building it directly by `Function.Injective.field` made it noncomputable, which the run could not use |
-| F-D7 | `cleared`, `coeffRows`, `solveLast`, `basisIdx`, `widthR`, `frameR`, `repsOf`, `instConstSpan` | decision 1 (a): representatives through `Quotient.finChoice`; each numerator times the other denominators; coefficient rows; a greedy basis by `Linear.solveArr`; coordinates relative to it |
+| F-D6 | `toFracR`, `toFrac`, `fieldAux`, `instField` | the map to `FractionRing (MvPolynomial (Fin (k+1)) ℤ)` (proofs only). **The `Field` instance is computable:** every data field is `FQ`'s own operation, and only the law fields come from `fieldAux` (`Function.Injective.field`), as proofs. A `#eval` confirmed it runs. Building it directly by `Function.Injective.field` made it noncomputable, which the run could not use |
+| F-D7 | `cleared`, `coeffRows`, `solveLast`, `basisIdx`, `widthR`, `frameR`, `repsOf`, `widthQ`, `frameQ`, `frameF`, `instConstSpan` | decision 1 (a): representatives through `Quotient.finChoice`; each numerator times the other denominators; coefficient rows; a greedy basis by `Linear.solveArr`; coordinates relative to it. `widthQ`/`frameQ` lift `widthR`/`frameR` by F-S3a (with the proved helper `forall₂_ofFn`); the instance's fields are `widthQ`, `frameF`, `frame_lin'`, `frame_inj'`, with no anonymous obligation (review L-2) |
 | F-D8 | `FQ.fvar` | the parameter `cᵢ` |
 
 **Sanity tests** (Appendix B, all `#guard`s pass, 14.5 s with the draft):
@@ -346,13 +352,20 @@ A deliberately false guard fails (checked), so the guards are live.
 | P-S6 | `den_eq_zero_iff` (zero-test completeness) | stated; plan (a nonzero coefficient at `m₀ + single v e₀`) |
 | P-S7 | `bdB_sound` **proved**; `wfB_sound` | stated; plan |
 | F-S0 | `setoid_iseqv`, `relB_iff` | stated; plan |
+| F-S1a | `toFrac_wd` (`toFrac`'s lift obligation) | stated; plan |
 | F-S1 | `toFrac_injective`, `toFrac_zero` … `toFrac_ratCast` (19), `add_resp`, `mul_resp`, `neg_resp`, `inv_resp` | stated; plan |
 | F-S2 | `simp_equiv` | stated; plan |
-| F-S3 | `widthR_resp`, `frameR_resp`, `frame_lin`, `frame_inj` | stated; plan |
+| F-S3a | `widthR_resp`, `frameR_resp` (they discharge `widthQ`'s and `frameQ`'s lift obligations) | stated; plan |
+| F-S3b, F-S3c | `frame_lin'`, `frame_inj'` (`ConstSpan`'s two laws for `widthQ`/`frameF`) | stated; plan |
 | F-S4 | `charZero` | stated; plan |
 | F-S5 | `evalFQ_exists` | stated; plan |
 
 All proved statements use only `propext`, `Classical.choice` and `Quot.sound`.
+
+**No anonymous obligations** (review L-2, v2): every `sorry` in the draft is the body of a named
+statement in this table. `toFrac`, `widthQ`, `frameQ` and `instConstSpan` take their obligations
+from `toFrac_wd`, `widthR_resp`, `frameR_resp`, `frame_lin'` and `frame_inj'`, so the build's
+statement check (`Test/Adr47Statements.lean`, item 14) pins all of them.
 
 ### Reach through Lean (the draft's own `FQ k`, compiled)
 
@@ -412,34 +425,55 @@ laws are `sorry`, so it is a benchmark only):
 - **One parameter, nested:** the field's per-operation cost is low (7.5 µs), so what remains is the
   tower's operation count. A flat field will not make `log x · log(x + c)` fast.
 
-**The reach this ADR would claim** (to be measured through Lean at the build, as ADR 0044's record):
-- at least the spike's 436 of 484 at 120 s, if the cross-multiplication equality costs little;
-- at most about 394 of the 409 three-or-more-parameter entries for any constant field.
-
-**What cross-multiplication costs is unmeasured.** The spike's equality was structural (canonical
-forms). Each `eq` becomes two multiplications (`eq` is ~1.7× `mul` in count), and unreduced
-operands, where the simplifier fails, grow. **A benchmark of the quotient version on the spike's
-corpus comes before the estimate is signed off** (stop trigger 3).
+**The reach, measured** (v0 left it to be measured; done before the estimate, stop trigger 3):
+- **What cross-multiplication costs** was measured by the `FQXH`/`FQT` benchmarks (§ "Benchmarks
+  before the Lean draft", § "Total definitions, measured"): 430 of 484, the same as the spike's
+  structural equality, median 1.00×.
+- **The draft's own `FQ k` through Lean** answers 438 of 484 and 364 of the 409 (§ "Reach through
+  Lean"), 1.25× `FQT` per entry. The build's compiled corpus record re-measures it.
+- **The ceiling** stays at about 394 of the 409 for any constant field (the 15 tower-bound
+  entries).
 
 ## Stages, estimate, stop triggers
 
-The draft (821 lines) holds every definition and statement. What remains is proofs, plus the
+The draft (853 lines) holds every definition and statement. What remains is proofs, plus the
 build's packaging:
 
 | part | raw lines |
 |---|---|
-| the draft as written (definitions, statements, the proved polynomial homomorphisms) | 821 |
+| the draft as written (definitions, statements, the proved polynomial homomorphisms) | 853 |
 | P-S5 (well-formedness preservation) | 250–500 |
 | P-S6 (zero-test completeness), P-S7 (`wfB_sound`) | 200–450 |
 | F-S0–F-S2 (the setoid, the 23 `toFrac` and respect lemmas, the simplifier) | 300–600 |
 | F-S3 (`ConstSpan`: coefficient extraction, the solver's specification, uniqueness) | 400–900 |
 | F-S4, F-S5 | 100–250 |
 | tests (split under 300 s), statement check, compiled corpus record | 400–650 |
-| **total** | **2,470–4,170 → × 1.2: 2,960–5,000** |
+| **total** | **2,502–4,202 → × 1.2: 3,000–5,040** |
 
 This is inside stop trigger 1 as raised (5,500).
 
 **Time:** 6–9 working days.
+
+### For the build (review L-3, L-4)
+
+- **P-S6 needs an auxiliary lemma** (L-3): `WF a ∧ varsBelow b a` ⇒ every monomial in `den a`'s
+  support has exponent 0 at every variable `≥ b`. `varsBelow` bounds only the top variable, so it
+  goes by induction through `WF`. It is inside P-S6's 200–450 lines.
+- **P-S5's proofs need two things not stated as statements** (L-3):
+  - `wf_mul` needs `scale`'s well-formedness for a nonzero factor (`mul` calls `scale`);
+  - the list helpers (`addT`, `mulTT`, `mulTerm`, `add0`) need an invariant weaker than `WFT`:
+    sorted, coefficients well-formed and bounded, **zeros allowed**, since only the final `mkP`
+    removes zero coefficients.
+
+  Neither changes a statement.
+- **The gcd is untrusted for correctness but essential for cost** (L-4). A wrong gcd changes no
+  class (the review's variants: only the simplification-quality guard fails). But a gcd that never
+  divides, or fuel 0, leaves every pair unsimplified, and the tests then ran out of an 8 GB cap.
+  So:
+  - **the reach run is the regression test for any gcd change** (stop trigger 3 already measures it):
+    a gcd change is merged only with a compiled reach run at least as good as the last record;
+  - **the fuel (4096 per call) is a cost knob, not a correctness one:** exhaustion gives `none` or
+    `1`, and the caller keeps the unsimplified pair, which is correct by F-S2 and the checks.
 
 **Stop triggers:**
 1. the running total passes 5,500 raw (raised from 3,500 by the lead, 2026-11-20: the polynomial
@@ -510,6 +544,8 @@ None.
 | cross-multiplication is not an equivalence | `setoid_iseqv` |
 | an operation depends on the representative | `add_resp`, `mul_resp`, `neg_resp`, `inv_resp` |
 | `ConstSpan`'s width or frame depends on the representative | `widthR_resp`, `frameR_resp` |
+| `ConstSpan`'s frame is not linear, or not injective, on the family's span | `frame_lin'`, `frame_inj'` |
+| `toFrac` depends on the representative | `toFrac_wd` |
 | the parameters cannot be read at independent values (ADR 0044's P-S9 over `FQ k`) | `evalFQ_exists` |
 | the field has positive characteristic | `charZero` |
 
@@ -534,46 +570,65 @@ None.
   once (exit 143 after M10). The two partial outputs are kept in
   `~/scratch/adr47/mutants_partial.out` and `mutants_run2_partial.out`.
 
-The run below is that capped run: main's harness (`66ba4048`), `--strict-listings`.
+**v1's run** (main's harness at `66ba4048`, inside an external 16 GB scope): exit 0, with M11 counted
+as caught by the one `#guard` failure printed before the scope killed it. **The review (M-1) found
+that this does not reproduce under `main`'s harness at `479d6305`** (rule 13, signed off 2026-11-21):
+it caps every compile itself and ignores a stopped compile's partial output, so M11 is MEMORY, and
+unlisted it makes the run exit 1.
 
-Spec: `notes/decisions/0047-draft/mutants.json` (the draft, the tests; 15 proved helpers sorried in
-the executable phase; 12 executable and 3 proofs-on mutants; no listings). Command, from
-`~/scratch/adr47`:
+**v2's run (the lead's choice (a), 2026-11-21).** `main`'s harness (`479d6305`, copied from
+`origin/main` to `~/scratch/adr47/h/`), `--strict-listings`, `--memory-max 14336` inside a 16 GB
+scope (as the review ran it). The spec (`notes/decisions/0047-draft/mutants.json`) is v1's plus:
+- **M11 listed under `memory`,** with its reason: `inv` without the swap; the field-level guards
+  fail first, then the front-end tests over `FQ 0` run `rischK₀` over a wrong inverse, whose
+  polynomial gcds grow without bound.
+- **The guards that fail first** (as for M7): `0047-draft/M11_capped_120s.out`, a capped compile of
+  the mutant alone (`systemd-run … -p MemoryMax=16G -p MemorySwapMax=0 -- timeout 120 lake env lean
+  M11.lean`), killed by the cap at 82 s. Before the kill it printed **6 `#guard` failures, all in
+  the field's sanity section**: `c₀/c₁ · c₁/c₀ = 1`, `(c₀² − c₁²)/(c₀ − c₁) = c₀ + c₁`,
+  `2c₀/(4c₁) = c₀/(2c₁)`, `c₀/(c₀ + c₁) + c₁/(c₀ + c₁) = 1`, `(c₁c₀ − c₀c₀)/(c₁ − c₀) = c₀`,
+  `c₀/c₁ ≠ c₁/c₀`; a 7th, in `ConstSpan` (`fr [1/c₀, c₁/c₀] ((2c₁ + c₁²)/(c₀c₁)) = [2, 1]`), was cut
+  off mid-message by the kill.
+- **The proved helper `forall₂_ofFn`** (v2, review L-2) added to the helpers (16).
+
+Command, from `~/scratch/adr47`:
 `systemd-run --user --scope -q -p MemoryMax=16G -p MemorySwapMax=0 -p OOMPolicy=continue -- nice -n 19
-python3 ~/scratch/wt-ffreach/scripts/mutate_common.py mutants.json --root ~/scratch/wt-adr44
---strict-listings`. Exit 0, 41 min:
+python3 -u h/mutate_common.py mutants.json --root ~/scratch/wt-adr44 --strict-listings
+--memory-max 14336`. **Exit 0**, about 60 min (`~/scratch/adr47/mutants_main.out`, copied to
+`0047-draft/mutants.out`):
 
 ```
-BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (12.4 s)
+memory cap (rule 13): 14336 MB per compile
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (13.0 s, peak 5323 MB)
 M1 relB compares n1*n2 with d1*d2: 15 #guard failures, 0 other errors -> caught
 M2 checkCandidate accepts every candidate: 2 #guard failures, 0 other errors -> caught
 M3 wfB without the sortedness check: 1 #guard failures, 0 other errors -> caught
 M4 bdB accepts every variable: 2 #guard failures, 0 other errors -> caught
 M5 mkP keeps zero coefficients: 21 #guard failures, 0 other errors -> caught
 M6 add0 drops y: 1 #guard failures, 1 other errors -> caught
-M7 mulTerm multiplies exponents: timed out after 1800 s -> caught (timeout: the draft alone finished in 6.5 s; BASE 12.4 s)
+M7 mulTerm multiplies exponents: timed out after 1801 s -> caught (timeout: the draft alone finished in 6.1 s; BASE 13.0 s)
 M8 basisIdx keeps every index: 2 #guard failures, 0 other errors -> caught
 M9 frameR reads the wrong coordinates (all zero): 7 #guard failures, 0 other errors -> caught
 M10 Henrici mul with the wrong denominator: 10 #guard failures, 0 other errors -> caught
-M11 inv without the swap: 1 #guard failures, 1 other errors -> caught
+M11 inv without the swap: -> memory (hit the 14336 MB cap after 68 s; peak 14353 MB) (listed: inv without the swap: the field-level guards fail first (M11_capped_120s.out: 6 #guard failures in the field sanity section, `c0 / c1 * (c1 / c0) = 1` first, and a 7th in ConstSpan cut off by the kill), then the front-end tests over FQ 0 run rischK0 over a wrong inverse, whose polynomial gcds grow without bound: runaway evaluation, stopped by the rule-13 cap (lead, 2026-11-21))
 M12 simp keeps the old denominator: 2 #guard failures, 0 other errors -> caught
-summary: 12 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 1 caught by a timeout ['M7'], 0 listed inconclusive [], 0 unlisted inconclusive []
-BASE (proofs on): 0 #guard failures, 0 other errors (15.8 s)
+summary: 11 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 1 caught by a timeout ['M7'], 0 listed inconclusive [], 0 unlisted inconclusive [], 1 listed memory ['M11'], 0 unlisted memory []
+BASE (proofs on): 0 #guard failures, 0 other errors (12.9 s, peak 5343 MB)
 P1 den reads a constant shifted by 1: 0 #guard failures, 8 other errors -> caught (proofs on)
 P2 denT drops the power of the variable: 0 #guard failures, 2 other errors -> caught (proofs on)
 P3 WF without nonzero coefficients: 0 #guard failures, 3 other errors -> caught (proofs on)
-proofs-on summary: 3 caught, 0 listed survivors, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive []
+proofs-on summary: 3 caught, 0 listed survivors, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory []
 WARNING: 1 mutants caught only by a timeout ['M7']: add a value-level #guard that reaches each (as ADR 0039's XM20 fix did); exit status unchanged
-
-real	41m47.864s
-user	13m13.625s
-sys	3m2.723s
 exit 0
 ```
 
-- **12 of 12 executable mutants are caught, and 3 of 3 meaning mutants** (proofs on). There are no
-  survivors and no stale listings.
-- **What the runs found, and the tests added for it:**
+- **11 of 12 executable mutants are caught by `#guard`s, M7 by a timeout, and M11 is a listed
+  memory result;** 3 of 3 meaning mutants are caught (proofs on). There are no survivors, no stale
+  listings and no unlisted timeouts or memory results.
+- **Every row other than M11 matches v1's,** including the `#guard` counts (the review's run gave
+  the same).
+- **BASE's peak is 5,323 MB,** a third of the cap.
+- **What the runs found, and the tests added for it** (v1):
   - **M3** (`wfB` without its sortedness check) survived the first run: the only unsorted forgery
     also had leading exponent 0. A forgery that is unsorted with a positive leading exponent was
     added.
@@ -582,16 +637,14 @@ exit 0
   - **P3's listing** (a `prop_survivor`) was stale: P3 is caught. It was removed.
 - **M7 (`mulTerm` multiplying exponents) is caught by value-level `#guard`s,** though the harness
   counts it as "caught by a timeout".
-  - The harness warning asked for a value-level guard that reaches it, so the polynomial tests now
-    come first, with `c₀ · c₀ = c₀²` added.
+  - The polynomial tests come first, with `c₀ · c₀ = c₀²`.
   - Under M7, that guard and the square-expansion guard fail within seconds
     (`0047-draft/M7_capped_120s.out`: a capped 120 s compile of the mutant, 2 `#guard` failures).
     The field guards after them then run away.
-  - The harness does not credit `#guard` failures printed before a timeout (it does for a compile
-    killed by the memory cap, as for M11). So the table still says "caught by a timeout". The guards
-    themselves are value-level and early.
-- **M11 (`inv` without the swap) is caught by a `#guard`** printed before its runaway, which the cap
-  then ends (§ above).
+  - The harness does not credit `#guard` failures printed before a timeout or a memory stop, so the
+    table says "caught by a timeout"; the guards themselves are value-level and early.
+- **M11 (`inv` without the swap) is likewise caught by early `#guard`s before its runaway,** and is
+  listed under `memory` (above).
 
 ### 9. Corpus reach
 
@@ -634,8 +687,24 @@ All Lean compiles from 2026-11-21 09:00 under
 - **Reach:** `run_ff.py 120 6` (scratch `speccorpus` mode `paramff`): § "Reach through Lean".
 - **Failure sites:** `python3 scripts/check_failure_sites.py notes/decisions/0047-flat-field.md
   --section "7. Failure-site table" --draft ~/scratch/adr47/Draft.lean --root ~/scratch/wt-adr44`
-  passed: 9 rows `ok`, exit 0.
+  passed: 9 rows `ok`, exit 0 (v1). **v2** (`origin/main`'s script): "failure-site check passed (11
+  rows, …)", exit 0.
+- **v2's draft plus tests** (`cat Draft.lean Tests.lean`, under the cap, in `~/scratch/wt-adr44`):
+  exit 0, 0 errors, every `#guard` passes; 38 `declaration uses 'sorry'` warnings, each at a named
+  statement of the table; 13.2 s, 4.6 GB peak.
 - **Mutation:** §8.
+
+## Review resolutions (v2, 2026-11-21)
+
+The review of draft v1 (`notes/reviews/2026-11-21-adr47.md`) had no High finding.
+
+| finding | resolution |
+|---|---|
+| M-1: the mutation table does not reproduce under `main`'s harness (M11 an unlisted MEMORY result, exit 1) | (a), as the lead chose: re-run with `main`'s harness (`479d6305`, rule 13); M11 listed under `memory` with its reason; the guards that fail first recorded (`0047-draft/M11_capped_120s.out`); the real output in §8 |
+| L-1: stale text | Summary item 2 describes `SP`; the status lines and § "Evidence" updated; decision 2 (a) states the injective `toFrac` into `FractionRing (MvPolynomial (Fin (k+1)) ℤ)` |
+| L-2: anonymous obligations | named: `toFrac_wd` (with `toFracR`), `frame_lin'`, `frame_inj'`; `widthQ`/`frameQ` lifted by `widthR_resp`/`frameR_resp` (helper `forall₂_ofFn`, proved); in the statements table, the failure-site table (two rows added) and the build's statement check |
+| L-3: what P-S5/P-S6 need | recorded for the build (§ "For the build") |
+| L-4: the gcd is essential for cost | recorded for the build: the reach run is the regression test for any gcd change; the fuel is a cost knob |
 
 ## Follow-ups (not in this ADR)
 
@@ -645,7 +714,7 @@ All Lean compiles from 2026-11-21 09:00 under
 - **The 15 tower-bound two-log entries:** the tower's own cost in `rischK₀` (the nested `Frac`
   levels of `LvlK`). This is not a constant-field question.
 
-## Appendix A: the Lean draft v1 (`~/scratch/adr47/Draft.lean`, verbatim)
+## Appendix A: the Lean draft v2 (`~/scratch/adr47/Draft.lean`, verbatim)
 
 ```lean
 import Risch
@@ -1269,12 +1338,20 @@ instance : Pow (FQ k) ℕ :=
     | succ m ih => exact FQpair.mul_resp h ih) x⟩
 instance : Pow (FQ k) ℤ := ⟨fun x z => if 0 ≤ z then x ^ z.toNat else (x ^ z.natAbs)⁻¹⟩
 
-/-- **F-D6. The map to the fraction field** (proofs only). -/
+/-- **F-D6. The map to the fraction field** (proofs only), on representatives. -/
+noncomputable def toFracR (x : FQpair k) : FractionRing (MvPolynomial (Fin (k + 1)) ℤ) :=
+  algebraMap _ (FractionRing (MvPolynomial (Fin (k + 1)) ℤ)) (denK k x.n.val) /
+    algebraMap _ (FractionRing (MvPolynomial (Fin (k + 1)) ℤ)) (denK k x.d.val)
+
+/-- **F-S1a (stated; plan: `relB_iff` gives `denK n₁ · denK d₂ = denK n₂ · denK d₁`, and both
+denominators map to nonzero elements (`mkPair`'s zero test, P-S6, `denK` injective on `PolyK k`),
+so `div_eq_div_iff`).** `toFrac` is well defined. -/
+theorem toFrac_wd (x y : FQpair k) (h : (FQpair.setoid k).r x y) : toFracR x = toFracR y := by
+  sorry
+
+/-- **F-D6.** -/
 noncomputable def toFrac : FQ k → FractionRing (MvPolynomial (Fin (k + 1)) ℤ) :=
-  Quotient.lift (fun x : FQpair k =>
-      algebraMap _ (FractionRing (MvPolynomial (Fin (k + 1)) ℤ)) (denK k x.n.val) /
-      algebraMap _ (FractionRing (MvPolynomial (Fin (k + 1)) ℤ)) (denK k x.d.val))
-    (fun _ _ h => by sorry)
+  Quotient.lift toFracR toFrac_wd
 
 /-- **F-S1 (stated; plan: injectivity from cross-multiplication and `IsFractionRing`; each
 equation from P-S2–P-S4 and F-S2, the casts from `den (c z) = C z`).** -/
@@ -1441,16 +1518,40 @@ def repsOf (F : List (FQ k)) : Quotient (@piSetoid (Fin F.length) (fun _ => FQpa
     (fun _ => FQpair.setoid k)) :=
   Quotient.finChoice (fun i => F.get i)
 
+/-- Pointwise-related representatives give related lists (proved). -/
+theorem forall₂_ofFn {n : ℕ} (f g : Fin n → FQpair k) (h : ∀ i, (FQpair.setoid k).r (f i) (g i)) :
+    List.Forall₂ (FQpair.setoid k).r (List.ofFn f) (List.ofFn g) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [List.ofFn_succ, List.ofFn_succ]
+    exact List.Forall₂.cons (h 0) (ih _ _ fun i => h i.succ)
+
+/-- **F-D7 on classes.** The width and the frame, lifted by F-S3a. -/
+def widthQ (F : List (FQ k)) : ℕ :=
+  Quotient.lift (fun f : (i : Fin F.length) → FQpair k => widthR (List.ofFn f))
+    (fun a b h => widthR_resp _ _ (forall₂_ofFn a b h)) (repsOf F)
+def frameQ (F : List (FQ k)) (a : FQ k) : List ℚ :=
+  Quotient.lift₂ (fun (f : (i : Fin F.length) → FQpair k) (x : FQpair k) => frameR (List.ofFn f) x)
+    (fun a₁ _ a₂ _ h1 h2 => frameR_resp _ _ _ _ (forall₂_ofFn a₁ a₂ h1) h2) (repsOf F) a
+def frameF (F : List (FQ k)) (a : FQ k) : Fin (widthQ F) → ℚ := fun i => (frameQ F a).getD i.val 0
+
 /-- **F-S3b (stated; plan: P-S coefficient extraction (`monos` is `den`'s coefficients), the solver's
-specification (`solveArr_eq`), uniqueness; `frame_inj` from the basis spanning `F` over `ℚ`).** -/
+specification (`solveArr_eq`), uniqueness).** `ConstSpan`'s `frame_lin` for `widthQ`/`frameF`. -/
+theorem frame_lin' (F : List (FQ k)) (c : Fin F.length → ℚ) :
+    frameF F (∑ i, (c i : FQ k) * F.get i) = ∑ i, c i • frameF F (F.get i) := by
+  sorry
+/-- **F-S3c (stated; plan: as F-S3b, with the basis spanning `F` over `ℚ`).** `ConstSpan`'s
+`frame_inj` for `widthQ`/`frameF`. -/
+theorem frame_inj' (F : List (FQ k)) (c : Fin F.length → ℚ) :
+    frameF F (∑ i, (c i : FQ k) * F.get i) = 0 → ∑ i, (c i : FQ k) * F.get i = 0 := by
+  sorry
+
 instance instConstSpan : Risch.S2.ConstSpan (FQ k) where
-  width F := Quotient.lift (fun f : (i : Fin F.length) → FQpair k => widthR (List.ofFn f))
-    (fun _ _ h => by sorry) (repsOf F)
-  frame F a := fun i =>
-    (Quotient.lift₂ (fun (f : (i : Fin F.length) → FQpair k) (x : FQpair k) =>
-        frameR (List.ofFn f) x) (fun _ _ _ _ h1 h2 => by sorry) (repsOf F) a).getD i.val 0
-  frame_lin := by sorry
-  frame_inj := by sorry
+  width := widthQ
+  frame := frameF
+  frame_lin := frame_lin'
+  frame_inj := frame_inj'
 
 end FQ
 

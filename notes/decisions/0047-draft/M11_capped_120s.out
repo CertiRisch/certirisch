@@ -1,0 +1,63 @@
+/home/claude/scratch/adr47/M11.lean:277:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr47/M11.lean:281:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr47/M11.lean:285:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr47/M11.lean:292:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr47/M11.lean:299:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr47/M11.lean:436:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr47/M11.lean:541:5: warning: Variable name `h` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _h
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+/home/claude/scratch/adr47/M11.lean:556:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr47/M11.lean:573:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr47/M11.lean:576:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr47/M11.lean:579:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr47/M11.lean:582:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr47/M11.lean:630:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr47/M11.lean:639:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr47/M11.lean:640:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr47/M11.lean:641:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr47/M11.lean:642:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr47/M11.lean:643:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr47/M11.lean:644:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr47/M11.lean:645:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr47/M11.lean:646:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr47/M11.lean:647:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr47/M11.lean:648:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr47/M11.lean:649:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr47/M11.lean:650:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr47/M11.lean:651:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr47/M11.lean:652:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr47/M11.lean:653:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr47/M11.lean:654:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr47/M11.lean:655:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr47/M11.lean:656:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr47/M11.lean:657:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr47/M11.lean:717:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr47/M11.lean:791:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr47/M11.lean:793:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr47/M11.lean:822:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr47/M11.lean:827:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr47/M11.lean:844:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr47/M11.lean:850:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr47/M11.lean:881:0: error: Expression
+  decide (c0 / c1 * (c1 / c0) = 1)
+did not evaluate to `true`
+/home/claude/scratch/adr47/M11.lean:882:0: error: Expression
+  decide ((c0 ^ 2 - c1 ^ 2) / (c0 - c1) = c0 + c1)
+did not evaluate to `true`
+/home/claude/scratch/adr47/M11.lean:883:0: error: Expression
+  decide (2 * c0 / (4 * c1) = c0 / (2 * c1))
+did not evaluate to `true`
+/home/claude/scratch/adr47/M11.lean:885:0: error: Expression
+  decide (c0 / (c0 + c1) + c1 / (c0 + c1) = 1)
+did not evaluate to `true`
+/home/claude/scratch/adr47/M11.lean:887:0: error: Expression
+  decide ((c1 * c0 - c0 * c0) / (c1 - c0) = c0)
+did not evaluate to `true`
+/home/claude/scratch/adr47/M11.lean:894:0: error: Expression
+  decide (c0 / c1 ≠ c1 / c0)
+did not evaluate to `true`
+/home/claude/scratch/adr47/M11.lean:951:0: e

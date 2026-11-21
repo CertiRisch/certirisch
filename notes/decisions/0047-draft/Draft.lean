@@ -619,12 +619,20 @@ instance : Pow (FQ k) ℕ :=
     | succ m ih => exact FQpair.mul_resp h ih) x⟩
 instance : Pow (FQ k) ℤ := ⟨fun x z => if 0 ≤ z then x ^ z.toNat else (x ^ z.natAbs)⁻¹⟩
 
-/-- **F-D6. The map to the fraction field** (proofs only). -/
+/-- **F-D6. The map to the fraction field** (proofs only), on representatives. -/
+noncomputable def toFracR (x : FQpair k) : FractionRing (MvPolynomial (Fin (k + 1)) ℤ) :=
+  algebraMap _ (FractionRing (MvPolynomial (Fin (k + 1)) ℤ)) (denK k x.n.val) /
+    algebraMap _ (FractionRing (MvPolynomial (Fin (k + 1)) ℤ)) (denK k x.d.val)
+
+/-- **F-S1a (stated; plan: `relB_iff` gives `denK n₁ · denK d₂ = denK n₂ · denK d₁`, and both
+denominators map to nonzero elements (`mkPair`'s zero test, P-S6, `denK` injective on `PolyK k`),
+so `div_eq_div_iff`).** `toFrac` is well defined. -/
+theorem toFrac_wd (x y : FQpair k) (h : (FQpair.setoid k).r x y) : toFracR x = toFracR y := by
+  sorry
+
+/-- **F-D6.** -/
 noncomputable def toFrac : FQ k → FractionRing (MvPolynomial (Fin (k + 1)) ℤ) :=
-  Quotient.lift (fun x : FQpair k =>
-      algebraMap _ (FractionRing (MvPolynomial (Fin (k + 1)) ℤ)) (denK k x.n.val) /
-      algebraMap _ (FractionRing (MvPolynomial (Fin (k + 1)) ℤ)) (denK k x.d.val))
-    (fun _ _ h => by sorry)
+  Quotient.lift toFracR toFrac_wd
 
 /-- **F-S1 (stated; plan: injectivity from cross-multiplication and `IsFractionRing`; each
 equation from P-S2–P-S4 and F-S2, the casts from `den (c z) = C z`).** -/
@@ -791,16 +799,40 @@ def repsOf (F : List (FQ k)) : Quotient (@piSetoid (Fin F.length) (fun _ => FQpa
     (fun _ => FQpair.setoid k)) :=
   Quotient.finChoice (fun i => F.get i)
 
+/-- Pointwise-related representatives give related lists (proved). -/
+theorem forall₂_ofFn {n : ℕ} (f g : Fin n → FQpair k) (h : ∀ i, (FQpair.setoid k).r (f i) (g i)) :
+    List.Forall₂ (FQpair.setoid k).r (List.ofFn f) (List.ofFn g) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [List.ofFn_succ, List.ofFn_succ]
+    exact List.Forall₂.cons (h 0) (ih _ _ fun i => h i.succ)
+
+/-- **F-D7 on classes.** The width and the frame, lifted by F-S3a. -/
+def widthQ (F : List (FQ k)) : ℕ :=
+  Quotient.lift (fun f : (i : Fin F.length) → FQpair k => widthR (List.ofFn f))
+    (fun a b h => widthR_resp _ _ (forall₂_ofFn a b h)) (repsOf F)
+def frameQ (F : List (FQ k)) (a : FQ k) : List ℚ :=
+  Quotient.lift₂ (fun (f : (i : Fin F.length) → FQpair k) (x : FQpair k) => frameR (List.ofFn f) x)
+    (fun a₁ _ a₂ _ h1 h2 => frameR_resp _ _ _ _ (forall₂_ofFn a₁ a₂ h1) h2) (repsOf F) a
+def frameF (F : List (FQ k)) (a : FQ k) : Fin (widthQ F) → ℚ := fun i => (frameQ F a).getD i.val 0
+
 /-- **F-S3b (stated; plan: P-S coefficient extraction (`monos` is `den`'s coefficients), the solver's
-specification (`solveArr_eq`), uniqueness; `frame_inj` from the basis spanning `F` over `ℚ`).** -/
+specification (`solveArr_eq`), uniqueness).** `ConstSpan`'s `frame_lin` for `widthQ`/`frameF`. -/
+theorem frame_lin' (F : List (FQ k)) (c : Fin F.length → ℚ) :
+    frameF F (∑ i, (c i : FQ k) * F.get i) = ∑ i, c i • frameF F (F.get i) := by
+  sorry
+/-- **F-S3c (stated; plan: as F-S3b, with the basis spanning `F` over `ℚ`).** `ConstSpan`'s
+`frame_inj` for `widthQ`/`frameF`. -/
+theorem frame_inj' (F : List (FQ k)) (c : Fin F.length → ℚ) :
+    frameF F (∑ i, (c i : FQ k) * F.get i) = 0 → ∑ i, (c i : FQ k) * F.get i = 0 := by
+  sorry
+
 instance instConstSpan : Risch.S2.ConstSpan (FQ k) where
-  width F := Quotient.lift (fun f : (i : Fin F.length) → FQpair k => widthR (List.ofFn f))
-    (fun _ _ h => by sorry) (repsOf F)
-  frame F a := fun i =>
-    (Quotient.lift₂ (fun (f : (i : Fin F.length) → FQpair k) (x : FQpair k) =>
-        frameR (List.ofFn f) x) (fun _ _ _ _ h1 h2 => by sorry) (repsOf F) a).getD i.val 0
-  frame_lin := by sorry
-  frame_inj := by sorry
+  width := widthQ
+  frame := frameF
+  frame_lin := frame_lin'
+  frame_inj := frame_inj'
 
 end FQ
 

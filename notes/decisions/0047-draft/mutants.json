@@ -18,7 +18,8 @@
   "denT_mulL",
   "denT_mulTT",
   "denT_mulTerm",
-  "bdB_sound"
+  "bdB_sound",
+  "forall₂_ofFn"
  ],
  "equivalent": {},
  "required": {},
@@ -100,5 +101,8 @@
    "old": "  | (e, a) :: ts => a.isZero = false ∧ WF a ∧ varsBelow v a ∧ (∀ t ∈ ts, t.1 < e) ∧ WFT v ts",
    "new": "  | (e, a) :: ts => WF a ∧ varsBelow v a ∧ (∀ t ∈ ts, t.1 < e) ∧ WFT v ts"
   }
- ]
+ ],
+ "memory": {
+  "M11": "inv without the swap: the field-level guards fail first (M11_capped_120s.out: 6 #guard failures in the field sanity section, `c0 / c1 * (c1 / c0) = 1` first, and a 7th in ConstSpan cut off by the kill), then the front-end tests over FQ 0 run rischK0 over a wrong inverse, whose polynomial gcds grow without bound: runaway evaluation, stopped by the rule-13 cap (lead, 2026-11-21)"
+ }
 }
