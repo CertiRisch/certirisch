@@ -88,6 +88,11 @@ TIMED = {
     "Test/Kernel/Adr42Atan.lean": 300,      # ADR 0042 D4: path_atan, integrateExpr (1/(x²+1)) in the
                                              # kernel (64.0 s, 7.7 GB alone, 2026-11-19; sequential
                                              # for its memory)
+    "Test/Kernel/Adr46Hyp.lean": 300,       # ADR 0046 A7-D3: path_hyp, rischHyp on the literal input in
+                                             # the kernel (16.2 s, 7.0 GB alone under the lock,
+                                             # 2026-11-20; sequential for its memory)
+    "Test/Kernel/Adr46HypB.lean": 300,      # ADR 0046: path_hypB (17.1 s, 7.1 GB; as above)
+    "Test/Kernel/Adr46HypK.lean": 300,      # ADR 0046: path_hypK (25.2 s, 8.5 GB; as above)
 }
 
 # Budget-only files: file -> time limit in seconds, enforced in the parallel phase. The split
@@ -151,6 +156,9 @@ RSS_MB = {
     "Test/Kernel/G5NonVacTor.lean": 20000,   # 14.3 GB measured (2026-11-18), with headroom
     "Test/Kernel/G5NonVacK.lean": 20000,     # 13.3 GB measured (2026-11-18), with headroom
     "Test/Kernel/Adr42Atan.lean": 12000,     # 7.7 GB measured (2026-11-19), with headroom
+    "Test/Kernel/Adr46Hyp.lean": 12000,      # 7.0 GB measured (2026-11-20), with headroom
+    "Test/Kernel/Adr46HypB.lean": 12000,     # 7.1 GB measured (2026-11-20), with headroom
+    "Test/Kernel/Adr46HypK.lean": 12000,     # 8.5 GB measured (2026-11-20), with headroom
 }
 NO_LIMIT = 10 ** 9
 GITHUB_FACTOR = 4
