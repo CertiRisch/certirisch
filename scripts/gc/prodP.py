@@ -812,9 +812,19 @@ def produce(tag, n, anum, aden, tree, Nmin=24, prec_inf=40, extra_primes=(), g_v
             j = next(j for j, pl in enumerate(pls) if len(pl.mu) == 2)
             fibs.append((pi, pls))
             Aplace = ("false", len(fibs) - 1, j)
+    eis_field = ""
     if Aplace is None:
-        raise Refuse(f"no rational place found (no listed place of degree 1; no x = p/q, height <= {HMAX}, "
-                     "with T(x) a rational n-th power): ADR 0032's checkCurveG needs one")
+        # ADR 0032 amendment B: no rational place found, so certify absolute irreducibility by the
+        # Eisenstein witness instead (f = w^n - T: a_0 = -T = pi * (-Ue), a_i = 0 for 0 < i < n), and
+        # put A at a listed place of minimal residue degree (checkCurveG still checks its index)
+        cands = [((len(pl.mu) - 1), ("true", 0, j)) for j, pl in enumerate(infp)] + \
+                [((len(pl.mu) - 1), ("false", i, j)) for i, (_, pls) in enumerate(fibs) for j, pl in enumerate(pls)]
+        if not cands:
+            raise Refuse("no listed place (amendment B needs one for the index A)")
+        meta["A_degree"], Aplace = min(cands, key=lambda c: c[0])
+        meta["eis"] = True
+        eis_field = (f", eis := ⟨{lp(pie)}, {lp(-Ue)}, {ll(['0'] * n)}, {lp(s1)}, {lp(t1)}, {lp(u1)}, "
+                     f"{lp(-v1)}⟩")
     meta["places"] = {"fin": [[str(pi.as_expr()), [(pl.e, len(pl.mu) - 1) for pl in pls]] for pi, pls in fibs],
                       "inf": [(pl.e, len(pl.mu) - 1) for pl in infp]}
     fws = [fibreW_lean(Cc, B, Binv, pi, pls, False) for pi, pls in fibs]
@@ -874,7 +884,7 @@ def produce(tag, n, anum, aden, tree, Nmin=24, prec_inf=40, extra_primes=(), g_v
           f"mc := {EM.maxcert_lean(Cc, B, cert)}, Bi := {EM.basis_lean(Ci, Bi)}, mci := {P29.local_cert(Ci, Bi, x)}, "
           f"s := ⟨{ll(fws)}, {fwi}⟩, A := ({Aplace[0]}, {Aplace[1]}, {Aplace[2]}), cov := {cov}, dw := {dw}, "
           f"g := {belt_l(gc, gd)}, hw := ⟨{belt_l(hc, hd)}, {belt_l(rc, rd)}, {lp(rs)}, {lp(rt)}⟩, k := 1, "
-          f"Q := [], qs := [], lc := {lcl}, lin := .sol [] }}")
+          f"Q := [], qs := [], lc := {lcl}, lin := .sol []{eis_field} }}")
     text = f"def St_{tag} : GCStored := {st}\n\ndef Ce_{tag} : GCert := {ce}\n"
     return text, meta
 
@@ -1167,6 +1177,10 @@ ST_CASES = [  # (tag, sympy text, expected routeExpr6 answer)
     ("dd", "x**2/(1 - x**3)**(1/3)", "gc gi5a integral/0"),
     ("ell", "1/sqrt(x**3 + 1)", "gc gi5a notElementary/0"),
     ("ex1", "(2*x**3 + 3)/(x*sqrt(x**3 + 1))", "base rootOverLog"),
+    # ADR 0032 amendment B: curves with no rational place (the Eisenstein witness)
+    ("u1190", "1/(2 - 3*x**2)**(1/4)", "gc gi5a notElementary/0"),
+    ("u1182", "1/(3*x**2 + 2)**(1/4)", "gc gi5a notElementary/0"),
+    ("u1236", "x**7*sqrt(3*x**4 + 5)", "gc gi5a integral/0"),
 ]
 B_ = "base rootOverLog"
 HR = "run gi5a base Risch.GCInt.GRefuse.hermiteRejected"
@@ -1204,6 +1218,14 @@ ST_NEG = [
      "{ Ce_r3077 with s := ⟨Ce_r3077.s.fins, { Ce_r3077.s.inf with sep := [[1, 0, 0]] }⟩ }", None, B_, NC),
     ("the rational place pointed at a degree-2 place (3077)", "r3077", None,
      "{ Ce_r3077 with A := (false, 1, 0) }", None, B_, NC),
+    # ADR 0032 amendment B: the witness is what admits a curve with no rational place
+    ("amendment B: no witness on a curve with no rational place (1190)", "u1190", None,
+     "{ Ce_u1190 with eis := default }", None, B_, NC),
+    ("amendment B: witness U := 1, coprime pair valid (1190; 9b)", "u1190", None,
+     "{ Ce_u1190 with eis := { Ce_u1190.eis with U := 1, u := 0, v := 1 } }", None, B_, NC),
+    ("amendment B: witness pi := 1, both pairs trivially valid (1190; 9b)", "u1190", None,
+     "{ Ce_u1190 with eis := { Ce_u1190.eis with pi := 1, U := Ce_u1190.eis.pi * Ce_u1190.eis.U, "
+     "s := 1, t := 0, u := 1, v := 0 } }", None, B_, NC),
     ("L(D_inf) with d_0 lowered (dd: a basis element dropped; 9b)", "dd", None,
      "{ Ce_dd with lc := { Ce_dd.lc with d := Ce_dd.lc.d.modify 0 (· - 1) } }", None, B_,
      "run gi5a base Risch.GCInt.GRefuse.boundRejected"),
