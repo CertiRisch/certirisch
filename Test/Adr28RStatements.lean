@@ -211,7 +211,7 @@ variable {L : Type u} [Field L] [Differential L]
 variable {C : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Algebra C L]
 
 example {e : Expr} (S : ExpLog L) (X : L) (r : G0XResult e) :
-    (Routed4.g0x r).Holds C S X = r.Holds S X := rfl
+    (Routed4.g0x r).Holds C S X = r.Holds C S X := rfl
 example {e : Expr} (S : ExpLog L) (X : L) (r : Routed3 e) :
     (Routed4.base r).Holds C S X = r.Holds C S X := rfl
 example {e : Expr} (r : Routed3 e) : (Routed4.base r).verdict = r.verdict := rfl

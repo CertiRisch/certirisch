@@ -216,13 +216,14 @@ theorem rho_ident (P : G0XProblem) (ρ : Lvl 1 →+* L)
 example : type_of% @rho_ident.{u} = type_of% @_root_.Risch.NLM.rho_ident.{u} := rfl
 #same_binders rho_ident _root_.Risch.NLM.rho_ident
 
-/-- **X-S9. The `integral` meaning reads the certificate** (v2, review H-1; the review's R1).
+/-- **X-S9. The `integral` meaning reads the certificate** (v2, review H-1; the review's R1;
+restated over X9 as amended by ADR 0028 amendment F, with its signed-off hypotheses).
 For every `n`: if X9 holds, the certificate's identity is exactly `F` in `ℚ(x)(t)`. So the branch
 forgery of R-exp-1244 (`−2x·√u`, whose identity is not `F`) fails X9 (Appendix D, F1′).
 **Proved.** -/
-theorem integral_holds_reads {e : Expr} (S : ExpLog L) (X : L) (P : G0XProblem)
-    (h : toG0X e = some P) (v : Lvl 1) (c₀ : ℚ) (w : Lvl 0)
-    (H : (G0XResult.integral P h v c₀ w).Holds S X) :
+theorem integral_holds_reads {e : Expr}
+    (S : ExpLog L) (X : L) (P : G0XProblem) (h : toG0X e = some P) (v : Lvl 1) (c₀ : ℚ)
+    (w : Lvl 0) (H : (G0XResult.integral P h v c₀ w).Holds C S X) :
     Dη (alphaOf P) (betaOf P) P.n v + (c₀ : Lvl 1) *
       (Dη (alphaOf P) (betaOf P) P.n (Lvl.t 0) / Lvl.t 0) + Lvl.up w = P.F :=
   _root_.Risch.NLM.integral_holds_reads S X P h v c₀ w H
@@ -230,14 +231,15 @@ theorem integral_holds_reads {e : Expr} (S : ExpLog L) (X : L) (P : G0XProblem)
 example : type_of% @integral_holds_reads.{u} = type_of% @_root_.Risch.NLM.integral_holds_reads.{u} := rfl
 #same_binders integral_holds_reads _root_.Risch.NLM.integral_holds_reads
 
-/-- **X-S10. The `∀ ρ` form** (the review's R3): if X9 holds, the identity holds in **every**
+/-- **X-S10. The `∀ ρ` form** (the review's R3; restated over the amended X9 by ADR 0028
+amendment F, with its signed-off hypotheses; the complete certificate's identity): if X9 holds, the identity holds in **every**
 realization that respects `Dη` and reads `e` as `F`. **Proved.** -/
-theorem integral_holds_forall {e : Expr} (S : ExpLog L) (X : L) (P : G0XProblem)
-    (h : toG0X e = some P) (v : Lvl 1) (c₀ : ℚ) (w : Lvl 0)
-    (H : (G0XResult.integral P h v c₀ w).Holds S X)
+theorem integral_holds_forall {e : Expr}
+    (S : ExpLog L) (X : L) (P : G0XProblem) (h : toG0X e = some P) (v : Lvl 1) (c₀ : ℚ)
+    (w : Lvl 0) (H : (G0XResult.integral P h v c₀ w).Holds C S X)
     (ρ' : Lvl 1 →+* L) (hD' : ∀ g, ρ' (Dη (alphaOf P) (betaOf P) P.n g) = (ρ' g)′)
     (hF' : e.eval S X = ρ' P.F) :
-    e.eval S X = (ρ' v)′ + (c₀ : L) * Differential.logDeriv (ρ' (Lvl.t 0)) + ρ' (Lvl.up w) :=
+    e.eval S X = G0XFull.val C ρ' ⟨v, c₀, w, Risch.Hyp.EvenPart.baseInt w⟩ :=
   _root_.Risch.NLM.integral_holds_forall S X P h v c₀ w H ρ' hD' hF'
 
 example : type_of% @integral_holds_forall.{u} = type_of% @_root_.Risch.NLM.integral_holds_forall.{u} := rfl
@@ -313,7 +315,7 @@ example : type_of% @notPowerGuard_irreducible.{u} = type_of% @_root_.Risch.NLM.n
 theorem runG0X_sound (e : Expr) (hconst : ∀ c : C, (algebraMap C L c)′ = 0)
     (hC : ∀ y : L, y′ = 0 → y ∈ (algebraMap C L).range) (S : ExpLog L) (X : L) (hX : X′ = 1)
     (hgen : IntermediateField.adjoin C (insert X {y | ∃ s ∈ e.subterms, y = s.eval S X}) = ⊤)
-    (hdef : e.Defined S X) : (runG0X e).Holds S X :=
+    (hdef : e.Defined S X) : (runG0X e).Holds C S X :=
   _root_.Risch.NLM.runG0X_sound e hconst hC S X hX hgen hdef
 
 example : type_of% @runG0X_sound.{u} = type_of% @_root_.Risch.NLM.runG0X_sound.{u} := rfl

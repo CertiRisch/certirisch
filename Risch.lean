@@ -118,6 +118,7 @@ import Risch.Super.Units
 import Risch.Super.Bound
 import Risch.Super.Liouville
 import Risch.Super.Split
+import Risch.Super.EvenPart
 import Risch.Super.Sound
 import Risch.Super.Exists
 import Risch.HypK.LogCert
@@ -509,6 +510,7 @@ import Risch.Route.EvenPart
 import Risch.Trig.Run3
 import Risch.NLM.Defs
 import Risch.NLM.Basic
+import Risch.NLM.EvenPart
 import Risch.NLM.Special
 import Risch.NLM.Reduced
 import Risch.NLM.Side

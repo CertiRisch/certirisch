@@ -1,0 +1,61 @@
+{
+  "draft": [
+    "../../Risch/Super/Defs.lean",
+    "../../Risch/Super/EvenPart.lean"
+  ],
+  "tests": [
+    "../../Test/Adr19F.lean",
+    "../../Test/Adr19FStatements.lean"
+  ],
+  "helpers": [],
+  "equivalent": {},
+  "mutants": [
+    {
+      "name": "S1 Super ofCert drops the base certificate",
+      "old": "  ⟨Risch.Hyp.EvenPart.baseInt (inp.a.getD 0 0),",
+      "new": "  ⟨⟨0, [], []⟩,"
+    },
+    {
+      "name": "S2 Super ofCert drops h_k",
+      "old": "    (ks inp).map fun k => (k, (c.comp k).h + (c.comp k).lin.solVal)⟩",
+      "new": "    (ks inp).map fun k => (k, (c.comp k).lin.solVal)⟩"
+    },
+    {
+      "name": "S3 Super ofCert drops b_k",
+      "old": "    (ks inp).map fun k => (k, (c.comp k).h + (c.comp k).lin.solVal)⟩",
+      "new": "    (ks inp).map fun k => (k, (c.comp k).h)⟩"
+    },
+    {
+      "name": "S4 Super ofCert no coefficients",
+      "old": "    (ks inp).map fun k => (k, (c.comp k).h + (c.comp k).lin.solVal)⟩",
+      "new": "    []⟩"
+    },
+    {
+      "name": "S5 Super fullCert none on integral",
+      "old": "  | .integral c _ => some (SupFull.ofCert inp c)",
+      "new": "  | .integral c _ => none"
+    },
+    {
+      "name": "S6 Super fullCert some off integral",
+      "old": "  | .integral c _ => some (SupFull.ofCert inp c)\n  | _ => none",
+      "new": "  | .integral c _ => some (SupFull.ofCert inp c)\n  | _ => some ⟨Risch.Hyp.EvenPart.baseInt (inp.a.getD 0 0), []⟩"
+    }
+  ],
+  "prop_mutants": [
+    {
+      "name": "Q5 E7' leaves a0 as an integrand",
+      "old": "      inp.src.hasGen = false ∧ R.srcVal = SupFull.val R (SupFull.ofCert inp c)",
+      "new": "      inp.src.hasGen = false ∧ R.srcVal = R.ev (inp.a.getD 0 0) + (R.antideriv c)′"
+    },
+    {
+      "name": "Q6 E7' drops the no-generator conjunct",
+      "old": "      inp.src.hasGen = false ∧ R.srcVal = SupFull.val R (SupFull.ofCert inp c)",
+      "new": "      R.srcVal = SupFull.val R (SupFull.ofCert inp c)"
+    },
+    {
+      "name": "Q7 SupFull.val drops certVal",
+      "old": "  certVal C R.ev f.base + ((f.coeffs.map fun kc => R.ev kc.2 * R.y ^ kc.1).sum)′",
+      "new": "  ((f.coeffs.map fun kc => R.ev kc.2 * R.y ^ kc.1).sum)′"
+    }
+  ]
+}
