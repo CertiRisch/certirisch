@@ -107,4 +107,26 @@ theorem checkEis_default (C : Curve) : checkEis C default = false := by
   have : (default : EisW).pi.natDegree = 0 := rfl
   simp [checkEis, this]
 
+/-! ## AB-S3, AB-S5: the amended `checkCurveG` (AB-D2) -/
+
+/-- **AB-S3 (conservativity, rule 14; ADR 0032 amendment B).** Every certificate the curve check
+accepts without a witness (every certificate before the amendment) is accepted whatever its
+witness. -/
+theorem checkCurveG_eis_irrel {inp : GInput} (c : GCert) (w : EisW)
+    (h : checkCurveG inp { c with eis := default } = true) :
+    checkCurveG inp { c with eis := w } = true := by
+  simp only [checkCurveG, Bool.and_eq_true, Bool.or_eq_true, checkEis_default] at h ⊢
+  obtain ⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩ := h
+  exact ⟨⟨⟨⟨h1, h2⟩, h3⟩, Or.inl (h4.resolve_right Bool.false_ne_true)⟩, h5⟩
+
+/-- **AB-S5 (the other conjuncts are unchanged; ADR 0032 amendment B).** The curve check implies
+every conjunct but the residue degree, and one of the two certificates. -/
+theorem checkCurveG_spec {inp : GInput} (c : GCert) (h : checkCurveG inp c = true) :
+    checkIrr inp.C c.a c.irr = true ∧ checkSupp inp.C c.B c.mc c.Bi c.mci c.s = true ∧
+      checkCover inp.C c.s c.cov = true ∧
+      ((c.s.placeAt c.A).μ.natDegree = 1 ∨ checkEis inp.C c.eis = true) := by
+  simp only [checkCurveG, Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq] at h
+  obtain ⟨⟨⟨⟨h1, h2⟩, -⟩, h4⟩, h5⟩ := h
+  exact ⟨h1, h2, h5, h4⟩
+
 end Risch.GCInt
