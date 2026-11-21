@@ -1,6 +1,9 @@
 # ADR 0046: the analytic model, stage A7 (the pointwise analytic meaning of the algebraic routes' `integral` answers: G0, Hyp, HypB, HypK)
 
-- **Status:** **draft v1, for the lead's review brief.** It is not signed off and not built. Every statement is proved in the draft, which has no `sorry`. The full pre-sign-off checklist was run (below).
+- **Status:** **signed off by the lead (2026-11-20) as draft v1** (`d7ec62c5`), "with the lows folded in at A7-b".
+  - The review (`notes/reviews/2026-11-20-adr46.md`) found no blocking finding and six Lows (L-1 to L-6). The lead's brief directs each one's resolution at the build (the note's Resolutions).
+  - The lead's answers to A7-Q1 to A7-Q3 (2026-11-20) are under Decisions.
+  - Next: the build, A7-b. It stops for trust-base sign-off before the gate.
 - **Number:** reserved in `RESERVED.md` on `main` (rule 14b). The reservation commit is `5754c060` on `adr-a7`, merged docs-only at `015b3dcc`.
 - **From:**
   - ADR 0042 (A5a, signed off as v2, built and merged `03954016`), whose roadmap row "A7" this is;
@@ -77,7 +80,14 @@ Earlier instructions on A7 (2026-11-20), in force:
    - that the excluded sets are discrete (A6).
 8. **Estimate for the build, A7-b:** 2,000–2,700 lines, including the statement check (Stages).
 
-## Decisions for the lead
+## Decisions for the lead (answered, 2026-11-20)
+
+The lead's answers, verbatim: "Q1 restate G0 in the embedding form (one form throughout, for A5b's composition), unless disproportionate; Q2 D-NZ for this ADR, plus a recorded follow-up amendment to tighten checkLog to reject zero log terms (a = b = 0) in the Hyp-family route ADRs; Q3 the G0 stand-in accepted."
+
+At sign-off: "My earlier follow-up to tighten checkLog is dropped (no gain in meaning)", and D-NZ is widened (review L-1).
+
+The questions as drafted:
+
 
 The lead has already settled D1–D5. Three points came up in drafting:
 
