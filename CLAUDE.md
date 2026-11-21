@@ -634,9 +634,13 @@ review, and include the results in the ADR:
 ## Mathematical sources
 
 Papers are in `sources/` (manifest: `sources/SOURCES.md`), with reading order
-in `bibliography/README.md`. **Local-only sources** (SOURCES.md, "Local
-copies") are in `~/sources-local/`, outside any checkout: read them from
-there, and never copy them into a worktree or commit them. When formalizing a paper lemma, read the actual
+in `bibliography/README.md`. **Copyrighted sources** (publishers' PDFs, books,
+anything not under an open licence) live in `~/sources-local/`, outside the
+repository and any checkout. They are never committed: read them from there,
+and never copy them into a worktree, `sources/` or a commit. Each one is
+recorded in `sources/SOURCES.md` as a bibliographic entry only (authors,
+title, venue and year, DOI or link, local path, what it is used for), taken
+from the file's own first page, not its filename. When formalizing a paper lemma, read the actual
 PDF, cite page and proposition numbers, and add a row to `notes/lemma-map.md`
 (paper reference → Lean name → status). Bronstein's *Symbolic Integration I*
 (2nd ed.) is `~/sources-local/bronstein-symbolic-integration-i.pdf`; its text
