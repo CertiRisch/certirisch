@@ -617,6 +617,13 @@ import Risch.GCInt5b.Run
 import Risch.GCInt5b.Sound
 import Risch.GCInt5b.Canon
 import Risch.GCInt5b.Char
+import Risch.GCRoute.Defs
+import Risch.GCRoute.Run
+import Risch.GCRoute.Eisen
+import Risch.GCRoute.Deg
+import Risch.GCRoute.Eval
+import Risch.GCRoute.Bridge
+import Risch.GCRoute.Sound
 import Risch.G5.RepDefs
 import Risch.G5.Defs
 import Risch.G5.Pad
@@ -826,6 +833,7 @@ import Risch.Analytic.TrigGerm
 import Risch.Analytic.TrigTransfer
 import Risch.Analytic.Branch
 import Risch.Analytic.Antideriv
+import Risch.Analytic.Algebraic
 import Risch.Interval.Basic
 import Risch.Interval.Eval
 

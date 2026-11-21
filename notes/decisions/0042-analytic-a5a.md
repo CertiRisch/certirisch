@@ -304,6 +304,8 @@ Sanity tests (Appendix A, proved):
 - **A5b.** It composes A5a (the `direct` answers through `routeExpr`'s `.base`) and A7's G0, Hyp,
   HypB and HypK statements with the `tan(qz/2)` pullback. Its prerequisite A4-NG uses
   `ExpDomain.ofClosure`, as A5a's `kbridge` hypotheses do.
+  (2026-11-20, ADR 0046's review L-6:) A7's headlines stop at `routeExpr3`; A5b also states the
+  lifts above it (`routeExpr4`, `routeExpr5`'s `base_eq`). See ADR 0046, "Roadmap after A7".
 - **A4-NG (v2, review M-1(b)): also A5a's general non-vacuity case.** For every `integral` answer
   of `integrateExpr` with **no real point where ADR 0026's conditions hold** (e.g.
   `log(−(x² + 1))`, `x·log(−(x² + 1))`), A4-NG states that some `(z₀, L, D)` meets `kbridge`'s
