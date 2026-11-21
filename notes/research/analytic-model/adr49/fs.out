@@ -1,0 +1,17 @@
+ok   row the run's maps at different points read a tower element as unrelated germs (no gluing): run_coherent, coherent_of_gens, run_gens
+ok   row a generator's reading depends on the point (a branch of the integrand changing between points): run_gens, sub_eval_real
+ok   row coherence is vacuous (holds for every family): coherent_of_gens
+ok   row the inverse of a meromorphic germ is not the germ of the inverse (the subfield argument fails): mk_inv'
+ok   row root-sum terms are not coherent: rootArg_coherent
+ok   row the excluded set is not discrete (accumulates in `I`): branch_eventually, branch_codiscrete, run_branches_codiscrete
+ok   row the excluded set is claimed empty (no crossing needed): run_branches_codiscrete
+ok   row no non-excluded point exists for an answer with a real point where the conditions hold (item 10): integral_germ_real_nonvacuous, run_branches_exist, conditions_eventually
+ok   row no realization of the family exists (item 10): integral_germ_real_nonvacuous, integral_germ_real
+ok   row an answer with no such real point: integral_germ_real_nonvacuous
+ok   row two branch choices give antiderivatives differing by an arbitrary function: antiGerm_sub_mem_periods, log_sub_log
+ok   row two antiderivative germs differ by more than a constant: sub_antiGerm_const
+ok   row the periods are everything (A6-B vacuous): antiGerm_sub_mem_periods
+ok   row `integrateC`'s answer is used where `G`'s conditions fail: integrateC_hasDerivAt_all
+ok   row `integrateC`'s answer holds only on the certified interval: integrateC_hasDerivAt_all
+failure-site check passed (15 rows, draft /home/claude/scratch/a6a/lean/DraftA6a.lean)
+exit 0

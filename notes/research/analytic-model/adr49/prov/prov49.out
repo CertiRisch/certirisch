@@ -1,0 +1,5 @@
+2026-11-21T14:26:51.019Z Write /home/claude/scratch/review-adr49/REPORT.md
+2026-11-21T14:26:58.541Z Bash cat ~/scratch/review-adr49/REPORT.md
+writes: 2
+replayed == file: True
+final message 2026-11-21T14:27:08.876Z 2775 chars; contains the file: False
