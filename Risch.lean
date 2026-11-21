@@ -362,6 +362,10 @@ import Risch.Tor.AbelJacobi
 import Risch.Tor.Trager
 import Risch.Tor.Run
 import Risch.Tor.Defs
+import Risch.Tor.Half.Defs
+import Risch.Tor.Half.Arith
+import Risch.Tor.Half.Realize
+import Risch.Tor.Half.Run
 import Risch.Jac.Kernel
 import Risch.Jac.CantorValid
 import Risch.Jac.ReduceDiv

@@ -30,7 +30,8 @@
   **Unshelved by the lead (2026-11-21): draft v2** resolves the review ("Route S draft v2" below).
   **Signed off by the lead (2026-11-21) after a targeted re-review**
   (`notes/reviews/2026-11-21-adr20m2-v2.md`), as **draft v2b**: v2 with the re-review's findings
-  folded in ("Sign-off (route S, 2026-11-21)" below). The build of S5–S6 follows.
+  folded in ("Sign-off (route S, 2026-11-21)" below). **Milestone 2 built** on `adr20m2-build`:
+  U14–U20 proved ("Build record: milestone 2"); the statement check signed off (2026-11-21).
 
 Everything marked *our reading* is this session's interpretation, not a statement of a source.
 
@@ -1014,6 +1015,81 @@ In worktree `~/scratch/wt-adr20m2-v2b` (branch `adr20-m2-v2-draft`, from `origin
   (`~/scratch/adr20m2/AdrMut.md`, the U13 row citing `hasElementaryIntegral_changeGen_bogus`): exit 1.
 - **Untrusted Python:** `subst.py`, `places_bq.py`, `gen_tests.py` and `torsion_search.py` in
   `~/scratch/adr20m2/` (sympy).
+
+## Build record: milestone 2 (route S, 2026-11-21)
+
+Branch `adr20m2-build` (worktree `~/scratch/wt-adr20m2-build`, from `origin/main` `d95da1da`, the
+sign-off merge). One commit per stage piece; nothing merged yet.
+
+**S5:**
+- **T8–T12 and the statement helpers** (`Risch/Tor/Half/Defs.lean`, 142 lines): Appendix C's text,
+  verbatim.
+- **U14's identities in `L`** (`Risch/Tor/Half/Arith.lean`, 155 lines): the re-review's five lemmas,
+  adopted (re-review I-1), adapted to v2b's four-conjunct `checkHalve` and renamed
+  (`rev_srcVal_arith` → `halve_srcVal_arith`, and so on; the file's header maps the names). The
+  source value goes through `toH_sound`, not `srcVal_eq`. Also `checkSrcH_halve` (the re-review's
+  `rev_checkSrcH_halve`), `XYExpr.eval_map`, `sH_ne_zero`.
+- **U14 `halve_realization` and U15 `checkHalf_not_elementary`** (`Risch/Tor/Half/Realize.lean`,
+  206 lines). U14:
+  - `D`-stability by `adjoin_deriv_mem`;
+  - `toBh`, the realization, with `x_deriv`, `rad`, `const`, `constants` and `gen` as in ADR 0016's
+    `toB`;
+  - the source value through `XYExpr.eval_map`;
+  - `x` algebraic over `Bh R` as a root of `T² − x²`;
+  - `(Bh R)⟮x⟯ = ⊤` through `Risch.Route.ev_mem` and `y = (x·y)/x`.
+
+  U15 is the draft's proof, unchanged. **T8 did not fire:** U14 took about 150 lines and well under
+  a day, against T8's 1,000 lines or 2 days.
+
+**S6:**
+- **U16–U20** (`Risch/Tor/Half/Run.lean`, 105 lines): milestone 1's U7–U11 proofs, ported.
+- **The producer** `scripts/tor_producer.py --half` (untrusted; 227 lines added). It pins the 43
+  entries by Rubi file and line. `--half --selftest` checks:
+  - 43 certificates produced, each `m` minimal at its prime;
+  - the five residue fields (`d = −385, −15, 51, 210, 1190`);
+  - 5 out-of-class inputs refused (`P` not even, `B` not even, `A ≠ 0`, a cubic, degree 6);
+  - Appendix D's order-2 torsion divisor refused;
+  - a wrong `m` rejected.
+
+  Result: 0 failures. Milestone 1's `--selftest` is unchanged: 0 failures.
+- **`Test/TorHalfCorpus.lean`** (generated, 43 guards): **43 of 43 `notElementaryTorH`**; 13.6 s,
+  4.55 GB. Negative control `m ↦ m + 1` in every certificate: 43 of 43 guards fail. This replaces
+  Appendix D §1's scratch certificates (checklist item 6, stand-ins).
+- **`Test/TorHalfChecks.lean`** (57 guards, all pass; 5.6 s, 4.53 GB): Appendix D §2–§7 against
+  the library, plus §8, `checkSrcH_halve` as a permanent test (re-review L-1).
+- **The statement check** `Test/Adr20M2Statements.lean` (2.9 s, 3.43 GB):
+  - U14–U20 verbatim, each with `type_of%` `rfl` and `#same_binders`;
+  - T8–T12 (with the three `TorHResult.Holds` cases) and `sqHom`, `sH`, `Bh` pinned to their bodies
+    by `rfl`.
+
+  Its negative control `scripts/test_adr20m2_statements.py`: 2 positive and 16 negative controls,
+  passed. It is wired into `fullsuite.sh` (with `--half --selftest`) and `ci.yml`. **Trust base:
+  signed off by the lead (2026-11-21):** "Signed off: Test/Adr20M2Statements.lean and
+  scripts/test_adr20m2_statements.py (869f9091), the fullsuite.sh and ci.yml wiring (84c966c9),
+  lemma-map row RISCH-0020-1 (6ccfce07). Run gate_merge.sh adr20m2-build."
+- **Lemma map:** RISCH-0020-1. The README's stage 2b-3 section is updated.
+
+**Size:** 608 lines in `Risch/Tor/Half/`, plus 373 lines of hand-written tests and statement check
+(and the generated corpus file). The calibrated estimate was ≈ 695–1,560.
+
+**Rule 14:** every new answer is `notElementaryTorH` on a Rubi-special entry (the producer checks
+each against Rubi), so there is no `integral` ↔ `notElementary` flip, and no existing answer changes
+(`rischTorH_base`).
+
+**Commands run:**
+
+| command | result |
+|---|---|
+| `lake build Risch` (capped, nice 19) | `Build completed successfully (4843 jobs)` |
+| `scripts/check_axioms.sh` | `axiom audit passed (24445 declarations, 25 CompPoly bridge declarations)`; U14–U20 and `checkSrcH_halve` use `[propext, Classical.choice, Quot.sound]` |
+| `scripts/ci_local/preflight.sh` | `preflight: passed` |
+| `python3 scripts/check_lemma_map.py` | passed (314 proved rows, 818 signed-off statements checked) |
+| `~/venvs/risch/bin/python -I scripts/tor_producer.py --half --selftest` | 0 failures |
+| `~/venvs/risch/bin/python -I scripts/tor_producer.py --selftest` | 0 failures |
+| `lake env lean Test/TorHalfCorpus.lean`, `Test/TorHalfChecks.lean`, `Test/Adr20M2Statements.lean` | 0 errors each; 43, 57 guards |
+| the corpus with `m ↦ m + 1` (`~/scratch/adr20m2/v2/TorHalfCorpusNeg_m.lean`) | 43 guard failures |
+| `python3 scripts/test_adr20m2_statements.py` | passed (2 positive, 16 negative controls) |
+| after the `ci.yml` change: `scripts/test_ci_local.sh`, `test_docs_only.sh`, `test_gate_merge.sh`, `test_preflight.sh` | all four: `all cases ok` |
 
 ## Review and draft v2 (2026-11-11)
 
