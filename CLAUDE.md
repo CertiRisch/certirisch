@@ -397,6 +397,21 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
     the next milestone on a branch off the current one). Stop only when
     the next step needs the merge or a decision from the lead; if the
     gate fails, return to it first.
+18. **Every ad-hoc Lean compile runs under a memory cap** (lead,
+    2026-11-21). Outside scripts that cap memory themselves (through
+    `proclimit`'s `rss_mb`, as `run_tests.py`, the corpus runners and
+    `mutate_common.py` do), run `lake env lean`, `lean`, `lake build` and
+    `lake exe` as
+    `systemd-run --user --scope -q -p MemoryMax=16G -p MemorySwapMax=0 <command>`.
+    Use a higher cap only with a measured peak plus margin, stated in the
+    command's notes. At the cap the kernel kills that scope alone (exit
+    137); without one, a single runaway `lean` reached about 118 GB and
+    triggered the global OOM killer twice on 2026-11-21, ending the
+    sessions that ran it. A full `lake build` (all its parallel jobs in one
+    scope) fits the same 16G cap: a clean build of the project (Mathlib
+    prebuilt, 32 jobs) peaked at 7.3 GB (cgroup `memory.peak`, 2026-11-21),
+    so 16G leaves about 2x margin. Inside the CI container there is no user
+    systemd; the container's own limit applies there.
 
 ## Definitions need human sign-off
 
