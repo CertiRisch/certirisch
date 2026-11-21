@@ -1,0 +1,13 @@
+V1 -> realForm_hasDerivAt_struct, realRep_unique, RealRep.continuousOn, RealRep.ne_zero, realRep_exists, not_realRep_zero, not_realRep_iso, no_rep_pconst
+V2 -> realForm_hasDerivAt_struct, realRep_unique, RealRep.continuousOn, RealRep.ne_zero, realRep_exists, rr_x, rr_zero, realRep_X, not_realRep_zero, not_realRep_iso, path_x, excluded_point_fails, no_rep_pconst, atan_data, atan_hasDerivAt, jump_arg_fails, path_real_roots
+A1 -> realForm_hasDerivAt_struct, contArg_exists, contArg_upper, not_contArg_jump, contArg_shift
+A2 -> realForm_hasDerivAt_struct, contArg_exists, contArg_upper, contArg_shift
+G1 -> realForm_hasDerivAt_at, atan_form
+G2 -> realForm_hasDerivAt_at, path_inv2x_neg, excluded_point_fails
+G3 -> realForm_hasDerivAt_at, path_x, excluded_point_fails
+G4 -> realForm_hasDerivAt_at, path_real_roots
+S1 -> realForm_hasDerivAt_struct, realForm_hasDerivAt
+S2 -> realForm_hasDerivAt_struct, realForm_hasDerivAt
+N1 -> realForm_nonvacuous, path_invx_nv, path_atan_nv
+E1 -> realRep_exists, realForm_reps_exist
+exit 0

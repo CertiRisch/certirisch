@@ -1,0 +1,75 @@
+{
+ "draft": [
+  "DraftA6b.lean"
+ ],
+ "tests": [
+  "TestsA6b.lean",
+  "KernelA6b.lean"
+ ],
+ "helpers": [],
+ "equivalent": {},
+ "required": {},
+ "mutants": [],
+ "prop_mutants": [
+  {
+   "name": "V1 RealRep on punctured neighbourhoods (the value at t not pinned)",
+   "old": "    p t ht = mk (t : ℂ) g hg.meromorphicAt ∧ ∀ᶠ s : ℝ in 𝓝 t, V s = g s",
+   "new": "    p t ht = mk (t : ℂ) g hg.meromorphicAt ∧ ∀ᶠ s : ℝ in 𝓝[≠] t, V s = g s"
+  },
+  {
+   "name": "V2 RealRep without the germ clause (any analytic g)",
+   "old": "    p t ht = mk (t : ℂ) g hg.meromorphicAt ∧ ∀ᶠ s : ℝ in 𝓝 t, V s = g s",
+   "new": "    ∀ᶠ s : ℝ in 𝓝 t, V s = g s"
+  },
+  {
+   "name": "A1 ContArg without continuity",
+   "old": "  ContinuousOn θ J ∧ ∀ t ∈ J, S t = (‖S t‖ : ℂ) * Complex.exp (θ t * Complex.I)",
+   "new": "  True ∧ ∀ t ∈ J, S t = (‖S t‖ : ℂ) * Complex.exp (θ t * Complex.I)"
+  },
+  {
+   "name": "A2 ContArg without the modulus (S = exp(iθ))",
+   "old": "  ContinuousOn θ J ∧ ∀ t ∈ J, S t = (‖S t‖ : ℂ) * Complex.exp (θ t * Complex.I)",
+   "new": "  ContinuousOn θ J ∧ ∀ t ∈ J, S t = Complex.exp (θ t * Complex.I)"
+  },
+  {
+   "name": "G1 realForm with the argument term's sign flipped (+ Im α·θ)",
+   "old": "      (α.re * Real.log ‖S rs α t‖ - α.im * θ rs α t)).sum",
+   "new": "      (α.re * Real.log ‖S rs α t‖ + α.im * θ rs α t)).sum"
+  },
+  {
+   "name": "G2 realForm without the log terms' coefficients cᵢ",
+   "old": "(c.logs.map fun cu => ((cu.1 : ℚ) : ℝ) * Real.log ‖U cu.2 t‖).sum +\n    (c.roots.map",
+   "new": "(c.logs.map fun cu => Real.log ‖U cu.2 t‖).sum +\n    (c.roots.map"
+  },
+  {
+   "name": "G3 realForm without Re v",
+   "old": "  (V t).re + (c.logs.map fun cu => ((cu.1 : ℚ) : ℝ)",
+   "new": "  0 + (c.logs.map fun cu => ((cu.1 : ℚ) : ℝ)"
+  },
+  {
+   "name": "G4 realForm without the root sums' log|S| terms (Re α·log‖S_α‖ dropped)",
+   "old": "      (α.re * Real.log ‖S rs α t‖ - α.im * θ rs α t)).sum",
+   "new": "      (- α.im * θ rs α t)).sum"
+  },
+  {
+   "name": "S1 realForm_hasDerivAt_struct without the log arguments' values nonzero on J (structNoU0_false)",
+   "old": "    (hU0 : ∀ cu ∈ c.logs, ∀ s ∈ J, U cu.2 s ≠ 0)\n    (hS0 : ∀ rs ∈ c.roots, ∀ α ∈ rootsC rs, ∀ s ∈ J, S rs α s ≠ 0)\n    (hθ : ∀ rs ∈ c.roots, ∀ α ∈ rootsC rs, α.im ≠ 0 → ContArg J (S rs α) (θ rs α)) :\n    ∀ t ∈ J, HasDerivAt (realForm c V U S θ) (realValAt t e) t := by\n  intro t ht",
+   "new": "    (hS0 : ∀ rs ∈ c.roots, ∀ α ∈ rootsC rs, ∀ s ∈ J, S rs α s ≠ 0)\n    (hθ : ∀ rs ∈ c.roots, ∀ α ∈ rootsC rs, α.im ≠ 0 → ContArg J (S rs α) (θ rs α)) :\n    ∀ t ∈ J, HasDerivAt (realForm c V U S θ) (realValAt t e) t := by\n  intro t ht"
+  },
+  {
+   "name": "S2 realForm_hasDerivAt_struct with θ an argument at each point only (no continuity; structPointArg_false)",
+   "old": "    (hθ : ∀ rs ∈ c.roots, ∀ α ∈ rootsC rs, α.im ≠ 0 → ContArg J (S rs α) (θ rs α)) :\n    ∀ t ∈ J, HasDerivAt (realForm c V U S θ) (realValAt t e) t := by\n  intro t ht",
+   "new": "    (hθ : ∀ rs ∈ c.roots, ∀ α ∈ rootsC rs, α.im ≠ 0 →\n      ∀ t ∈ J, S rs α t = (‖S rs α t‖ : ℂ) * Complex.exp (θ rs α t * Complex.I)) :\n    ∀ t ∈ J, HasDerivAt (realForm c V U S θ) (realValAt t e) t := by\n  intro t ht"
+  },
+  {
+   "name": "N1 realForm_nonvacuous: the interval may be empty (a < b dropped)",
+   "old": "    ∃ a b : ℝ, r < a ∧ a < b ∧ b < r + ε ∧",
+   "new": "    ∃ a b : ℝ, r < a ∧ b < r + ε ∧"
+  },
+  {
+   "name": "E1 realRep_exists without coherence (realRepNoCoh_false)",
+   "old": "theorem realRep_exists (J : Set ℝ) (hJ : IsOpen J) (p : ∀ s : ℝ, s ∈ J → M (s : ℂ))\n    (hp : CohF J p) (han",
+   "new": "theorem realRep_exists (J : Set ℝ) (hJ : IsOpen J) (p : ∀ s : ℝ, s ∈ J → M (s : ℂ))\n    (han"
+  }
+ ]
+}
