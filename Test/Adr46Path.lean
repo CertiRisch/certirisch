@@ -1,4 +1,4 @@
-import Risch
+import Risch.Trig.Run3
 import Risch.Analytic.Algebraic
 
 /-! # ADR 0046 (stage A7): the G0 path test (the recorded stand-in)
@@ -7,6 +7,8 @@ ADR 0046's `path_g0` (signed off as draft v1; the lead accepted G0's stand-in, A
 smallest G0 corpus entry (Rubi 4.7.7 m:1336; `Test/RouteNorm01.lean`'s entry, the same integrand
 and producers). No kernel form of G0's run fits 12 GB (A7-D3), so the route's answer is pinned by
 `#guard isFam` (compiled) and enters `path_g0` as `hr`. -/
+
+namespace Adr46PathFile
 
 /-!
 # ADR 0024 N4: Rubi's trig entries with one radical through `routeTrig3` (part 3 of 3)
@@ -101,11 +103,6 @@ def g0c (inp : SqInput) (n : ℕ) (Xp Yp : Lvl 0) (coord : List (Lvl 0)) : CompC
   | .rat v logs roots => .g0 Xp Yp coord v logs roots
   | _ => .zero
 
-def _root_.Risch.G0K.G0KResult.isIntegral {K : Type} [Field K] [DecidableEq K] [CharZero K]
-    {i : G0KInput K} : G0KResult i → Bool
-  | .integral .. => true
-  | .refused _ => false
-
 /-- ADR 0017's answer: `base` with ADR 0014's own tag, or the newer entry point's. -/
 def tag2 {e : Expr} : Routed2 e → String
   | .base r => s!"base {tagR r}"
@@ -186,3 +183,5 @@ theorem path_g0 (p : XYProblem) (hp : toXY e = some p) (hk : p.kind = .g0) (s : 
   g0_germ3 pr pr2 e p hp hk s c hc hs ic hic hr z₀ L D hK
 
 end PathA7G0
+
+end Adr46PathFile

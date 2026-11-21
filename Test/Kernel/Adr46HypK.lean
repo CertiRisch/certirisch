@@ -1,4 +1,4 @@
-import Risch
+import Risch.Trig.Run3
 import Risch.Analytic.Algebraic
 
 /-! # ADR 0046 (stage A7): the HypK path test (kernel)
@@ -10,6 +10,8 @@ router's dispatch (`isFam`) and the literal input's agreement with the computed 
 stand-ins, pinned by `#guard`s (A7-D3; `notes/research/analytic-model/adr46/kernel-RESULTS.md`).
 Measured alone in the draft: 20–29 s and 7.4–9.0 GB, so it runs in the sequential phase
 (`scripts/run_tests.py`'s `TIMED` / `RSS_MB`). -/
+
+namespace Adr46HypKFile
 
 /-!
 # ADR 0024 N4: Rubi's trig entries with one radical through `routeTrig3` (part 3 of 3)
@@ -103,11 +105,6 @@ def g0c (inp : SqInput) (n : ℕ) (Xp Yp : Lvl 0) (coord : List (Lvl 0)) : CompC
   match v1c (subst Xp (mqGet inp.comps n) * Yp * D0 Xp) with
   | .rat v logs roots => .g0 Xp Yp coord v logs roots
   | _ => .zero
-
-def _root_.Risch.G0K.G0KResult.isIntegral {K : Type} [Field K] [DecidableEq K] [CharZero K]
-    {i : G0KInput K} : G0KResult i → Bool
-  | .integral .. => true
-  | .refused _ => false
 
 /-- ADR 0017's answer: `base` with ADR 0014's own tag, or the newer entry point's. -/
 def tag2 {e : Expr} : Routed2 e → String
@@ -257,3 +254,5 @@ theorem path_hypK (p : XYProblem) (hp : toXY e = some p) (nq : NormProblem) (hq 
 
 
 end KernelA7HypK
+
+end Adr46HypKFile
