@@ -1,5 +1,5 @@
 import Risch.Trig.Run3
-import Risch.Analytic.Algebraic
+import Risch.Analytic.TrigGerm2
 
 /-! # ADR 0046 (stage A7): the HypB path test (kernel)
 
@@ -248,6 +248,24 @@ theorem path_hypB (p : XYProblem) (hp : toXY e = some p) (nq : NormProblem) (hq 
   obtain ⟨f, hf, hl⟩ := hk
   exact ⟨f, hf, by simpa using hl, fun z₀ L D hK => hypB_germ3 z₀ pr pr2 e p hp nq hq s r hr hf L D hK⟩
 
+
+
+/-- **A5b path test (HypB, through the trig route).** As `path_trig_hyp`. -/
+theorem path_trig_hypB (p : TrigProblem) (hp : toTrig eK = some p) (pE : XYProblem)
+    (hpE : toXY p.et = some pE) (nq : NormProblem) (hq : normXY pE = some nq) (s : HypStored)
+    (r : HypBResult (nq.q.toHyp s)) (hr3 : routeExpr3 pr pr2 p.et = .hypB pE hpE nq hq s r)
+    (hlit : nq.q.toHyp s = qLit.toHyp s) :
+    ∃ f, r.fullCert = some f ∧ nzB f.logs ≠ [] ∧
+      ∀ (z₀ : ℂ) (L : ExprK QI → ℂ → ℂ) (D : ExpDomain z₀), A5b.KHypsK eK z₀ L D →
+        A5b.TrigHypBReads eK p.q (nq.q.toHyp s) f z₀ L D := by
+  obtain ⟨-, ⟨ca, cl, hpc, hrc⟩, -⟩ := routeExpr3_hypB pr pr2 p.et pE hpE nq hq s r hr3
+  have hk := kernel_isEntryLit
+  have hpl : pr2.hypB qLit = some (s, ca, cl) := hpc
+  simp only [isEntryLit, hpl] at hk
+  rw [← hlit, ← hrc, Option.any_eq_true] at hk
+  obtain ⟨f, hf, hl⟩ := hk
+  exact ⟨f, hf, by simpa using hl,
+    fun z₀ L D hK => A5b.trig_hypB_germ pr pr2 eK p hp pE hpE nq hq s r hr3 hf z₀ L D hK⟩
 
 end KernelA7HypB
 

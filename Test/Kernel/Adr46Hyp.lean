@@ -1,5 +1,5 @@
 import Risch.Trig.Run3
-import Risch.Analytic.Algebraic
+import Risch.Analytic.TrigGerm2
 
 /-! # ADR 0046 (stage A7): the Hyp path test (kernel)
 
@@ -251,6 +251,28 @@ theorem path_hyp (p : XYProblem) (hp : toXY e = some p) (nq : NormProblem) (hq :
   obtain ⟨f, hf, hodd⟩ := hk
   exact ⟨f, hf, by simpa using hodd, fun z₀ L D hK => hyp_germ3 z₀ pr pr2 e p hp nq hq s r hr hf L D hK⟩
 
+
+
+/-- **A5b path test (Hyp, through the trig route).** For the run's `toTrig` problem `p` (`hp`)
+and the dispatch `hr3` on `e_t` (the stand-in, pinned by the corpus `#guard` on `routeTrig3`'s tag),
+with the literal input's agreement `hlit`: the answer's complete certificate exists, is
+nondegenerate (kernel-checked), and A5b-TH holds for it at every `(z₀, L, D)` meeting
+`kbridge`'s hypotheses on the trig integrand `eK`. -/
+theorem path_trig_hyp (p : TrigProblem) (hp : toTrig eK = some p) (pE : XYProblem)
+    (hpE : toXY p.et = some pE) (nq : NormProblem) (hq : normXY pE = some nq) (s : HypStored)
+    (r : HypResult (nq.q.toHyp s)) (hr3 : routeExpr3 pr pr2 p.et = .hyp pE hpE nq hq s r)
+    (hlit : nq.q.toHyp s = qLit.toHyp s) :
+    ∃ f, r.fullCert = some f ∧ f.odd ≠ 0 ∧
+      ∀ (z₀ : ℂ) (L : ExprK QI → ℂ → ℂ) (D : ExpDomain z₀), A5b.KHypsK eK z₀ L D →
+        A5b.TrigHypReads eK p.q (nq.q.toHyp s) f z₀ L D := by
+  obtain ⟨-, ⟨c, hpc, hrc⟩, -⟩ := routeExpr3_hyp pr pr2 p.et pE hpE nq hq s r hr3
+  have hk := kernel_isEntryLit
+  have hpl : pr.hyp qLit = some (s, c) := hpc
+  simp only [isEntryLit, hpl] at hk
+  rw [← hlit, ← hrc, Option.any_eq_true] at hk
+  obtain ⟨f, hf, hodd⟩ := hk
+  exact ⟨f, hf, by simpa using hodd,
+    fun z₀ L D hK => A5b.trig_hyp_germ pr pr2 eK p hp pE hpE nq hq s r hr3 hf z₀ L D hK⟩
 
 end KernelA7Hyp
 

@@ -1,5 +1,5 @@
 import Risch.Trig.Run3
-import Risch.Analytic.Algebraic
+import Risch.Analytic.TrigGerm2
 
 /-! # ADR 0046 (stage A7): the G0 path test (the recorded stand-in)
 
@@ -181,6 +181,19 @@ theorem path_g0 (p : XYProblem) (hp : toXY e = some p) (hk : p.kind = .g0) (s : 
     (z₀ : ℂ) (L : ExprK QI → ℂ → ℂ) (D : ExpDomain z₀) (hK : KHyps e z₀ L D) :
     G0GermReads e (p.toG0 s) ic z₀ L D :=
   g0_germ3 pr pr2 e p hp hk s c hc hs ic hic hr z₀ L D hK
+
+
+/-- **A5b path test (G0, through the trig route; the recorded stand-in for the whole path).** -/
+theorem path_trig_g0 (p : TrigProblem) (hp : toTrig eK = some p) (pE : XYProblem)
+    (hpE : toXY p.et = some pE) (hk' : pE.kind = .g0) (s : G0Stored) (c : ParamCert)
+    (hc : checkParam (pE.toG0 s) c = true) (hs : checkSrc (pE.toG0 s) c = true)
+    (ic : TowerIntegralCert (pE.toG0 s).T (gOf (pE.toG0 s) c))
+    (hic : checkTowerIntegral (pE.toG0 s).T (gOf (pE.toG0 s) c) ic = true)
+    (hr3 : routeExpr3 pr pr2 p.et =
+      .base (.base (.g0 pE hpE hk' s (.answer c hc hs (.integral ic hic)))))
+    (z₀ : ℂ) (L : ExprK QI → ℂ → ℂ) (D : ExpDomain z₀) (hK : A5b.KHypsK eK z₀ L D) :
+    A5b.TrigG0Reads eK p.q (pE.toG0 s) ic z₀ L D :=
+  A5b.trig_g0_germ pr pr2 eK p hp pE hpE hk' s c hc hs ic hic hr3 z₀ L D hK
 
 end PathA7G0
 
