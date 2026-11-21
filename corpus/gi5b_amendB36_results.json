@@ -1,0 +1,2800 @@
+[
+{
+"id": "1.1.2.3:514",
+"integrand": "1/((-2 + 3*x^2)*(-1 + 3*x^2)^(1/4))",
+"rubi": "elementary",
+"residue_type": "irrational residues",
+"producer": "produced",
+"reason": "",
+"secs": 6.83,
+"meta": {
+"special": false,
+"n_m": 4,
+"T_m": "3*x**2 - 1",
+"n_rts": 2,
+"map": "y = 1*(1)*w^1",
+"n": 4,
+"T": "3*x**2 - 1",
+"places": {
+"fin": [
+[
+"x**2 - 1/3",
+[
+[
+4,
+2
+]
+]
+],
+[
+"x**2 - 2/3",
+[
+[
+1,
+2
+],
+[
+1,
+2
+],
+[
+1,
+4
+]
+]
+]
+],
+"inf": [
+[
+2,
+2
+]
+]
+},
+"Dinf": [
+0
+],
+"Dinf_rem": [
+0
+],
+"rem_hermite": {
+"h_d": "1",
+"r_d": "1",
+"r_zero": true
+},
+"extra_fibres": [],
+"terms": [
+"root deg 2",
+"root deg 2"
+],
+"roots_R": [
+"96*Z**2 + 1",
+"96*Z**2 - 1"
+]
+},
+"routeExpr6": "gc integral/0/2",
+"diag": "",
+"agree": "yes",
+"batch": "reach_0",
+"batch_secs": 100,
+"batch_peak_mb": 4938
+},
+{
+"id": "1.1.2.3:515",
+"integrand": "1/((-2 - 3*x^2)*(-1 - 3*x^2)^(1/4))",
+"rubi": "elementary",
+"residue_type": "irrational residues",
+"producer": "produced",
+"reason": "",
+"secs": 7.3,
+"meta": {
+"special": false,
+"n_m": 4,
+"T_m": "-3*x**2 - 1",
+"n_rts": 2,
+"map": "y = 1*(1)*w^1",
+"n": 4,
+"T": "-3*x**2 - 1",
+"places": {
+"fin": [
+[
+"x**2 + 1/3",
+[
+[
+4,
+2
+]
+]
+],
+[
+"x**2 + 2/3",
+[
+[
+1,
+2
+],
+[
+1,
+2
+],
+[
+1,
+4
+]
+]
+]
+],
+"inf": [
+[
+2,
+2
+]
+]
+},
+"Dinf": [
+0
+],
+"Dinf_rem": [
+0
+],
+"rem_hermite": {
+"h_d": "1",
+"r_d": "1",
+"r_zero": true
+},
+"extra_fibres": [],
+"terms": [
+"root deg 2",
+"root deg 2"
+],
+"roots_R": [
+"96*Z**2 - 1",
+"96*Z**2 + 1"
+]
+},
+"routeExpr6": "gc integral/0/2",
+"diag": "",
+"agree": "yes",
+"batch": "reach_0",
+"batch_secs": 100,
+"batch_peak_mb": 4938
+},
+{
+"id": "1.1.2.4:1636",
+"integrand": "x^1/((2 - 3*x^2)^(1/4)*(4 - 3*x^2))",
+"rubi": "elementary",
+"residue_type": "irrational residues",
+"producer": "produced",
+"reason": "",
+"secs": 301.16,
+"meta": {
+"special": false,
+"n_m": 4,
+"T_m": "2 - 3*x**2",
+"n_rts": 2,
+"map": "y = 1*(1)*w^1",
+"n": 4,
+"T": "2 - 3*x**2",
+"places": {
+"fin": [
+[
+"x**2 - 2/3",
+[
+[
+4,
+2
+]
+]
+],
+[
+"x**2 - 4/3",
+[
+[
+1,
+8
+]
+]
+]
+],
+"inf": [
+[
+2,
+2
+]
+]
+},
+"Dinf": [
+0
+],
+"Dinf_rem": [
+0
+],
+"rem_hermite": {
+"h_d": "1",
+"r_d": "1",
+"r_zero": true
+},
+"extra_fibres": [],
+"terms": [
+"root deg 4",
+"root deg 4"
+],
+"roots_R": [
+"10368*Z**4 - 1",
+"10368*Z**4 - 1"
+]
+},
+"routeExpr6": "gc integral/0/2",
+"diag": "",
+"agree": "yes",
+"batch": "reach_0",
+"batch_secs": 100,
+"batch_peak_mb": 4938
+},
+{
+"id": "1.1.2.4:1635",
+"integrand": "x^3/((2 - 3*x^2)^(1/4)*(4 - 3*x^2))",
+"rubi": "elementary",
+"residue_type": "irrational residues",
+"producer": "produced",
+"reason": "",
+"secs": 307.05,
+"meta": {
+"special": false,
+"n_m": 4,
+"T_m": "2 - 3*x**2",
+"n_rts": 2,
+"map": "y = 1*(1)*w^1",
+"n": 4,
+"T": "2 - 3*x**2",
+"places": {
+"fin": [
+[
+"x**2 - 2/3",
+[
+[
+4,
+2
+]
+]
+],
+[
+"x**2 - 4/3",
+[
+[
+1,
+8
+]
+]
+]
+],
+"inf": [
+[
+2,
+2
+]
+]
+},
+"Dinf": [
+3
+],
+"Dinf_rem": [
+3
+],
+"rem_hermite": {
+"h_d": "1",
+"r_d": "x**2 - 2/3",
+"r_zero": false
+},
+"extra_fibres": [],
+"terms": [
+"root deg 4",
+"root deg 4"
+],
+"roots_R": [
+"6561*Z**4 - 2",
+"6561*Z**4 - 2"
+]
+},
+"routeExpr6": "gc integral/0/2",
+"diag": "",
+"agree": "yes",
+"batch": "reach_0",
+"batch_secs": 100,
+"batch_peak_mb": 4938
+},
+{
+"id": "1.1.2.4:1651",
+"integrand": "x^7/((-2 + 3*x^2)*(-1 + 3*x^2)^(1/4))",
+"rubi": "elementary",
+"residue_type": "irrational residues",
+"producer": "produced",
+"reason": "",
+"secs": 9.27,
+"meta": {
+"special": false,
+"n_m": 4,
+"T_m": "3*x**2 - 1",
+"n_rts": 2,
+"map": "y = 1*(1)*w^1",
+"n": 4,
+"T": "3*x**2 - 1",
+"places": {
+"fin": [
+[
+"x**2 - 1/3",
+[
+[
+4,
+2
+]
+]
+],
+[
+"x**2 - 2/3",
+[
+[
+1,
+2
+],
+[
+1,
+2
+],
+[
+1,
+4
+]
+]
+]
+],
+"inf": [
+[
+2,
+2
+]
+]
+},
+"Dinf": [
+11
+],
+"Dinf_rem": [
+11
+],
+"rem_hermite": {
+"h_d": "1",
+"r_d": "x**2 - 1/3",
+"r_zero": false
+},
+"extra_fibres": [],
+"terms": [
+"log",
+"root deg 2"
+],
+"roots_R": [
+"6561*Z**2 + 16"
+]
+},
+"routeExpr6": "gc integral/1/1",
+"diag": "",
+"agree": "yes",
+"batch": "reach_0",
+"batch_secs": 100,
+"batch_peak_mb": 4938
+},
+{
+"id": "1.1.2.4:1652",
+"integrand": "x^5/((-2 + 3*x^2)*(-1 + 3*x^2)^(1/4))",
+"rubi": "elementary",
+"residue_type": "irrational residues",
+"producer": "produced",
+"reason": "",
+"secs": 8.28,
+"meta": {
+"special": false,
+"n_m": 4,
+"T_m": "3*x**2 - 1",
+"n_rts": 2,
+"map": "y = 1*(1)*w^1",
+"n": 4,
+"T": "3*x**2 - 1",
+"places": {
+"fin": [
+[
+"x**2 - 1/3",
+[
+[
+4,
+2
+]
+]
+],
+[
+"x**2 - 2/3",
+[
+[
+1,
+2
+],
+[
+1,
+2
+],
+[
+1,
+4
+]
+]
+]
+],
+"inf": [
+[
+2,
+2
+]
+]
+},
+"Dinf": [
+7
+],
+"Dinf_rem": [
+7
+],
+"rem_hermite": {
+"h_d": "1",
+"r_d": "x**2 - 1/3",
+"r_zero": false
+},
+"extra_fibres": [],
+"terms": [
+"log",
+"root deg 2"
+],
+"roots_R": [
+"729*Z**2 + 4"
+]
+},
+"routeExpr6": "gc integral/1/1",
+"diag": "",
+"agree": "yes",
+"batch": "reach_0",
+"batch_secs": 100,
+"batch_peak_mb": 4938
+},
+{
+"id": "1.1.2.4:1653",
+"integrand": "x^3/((-2 + 3*x^2)*(-1 + 3*x^2)^(1/4))",
+"rubi": "elementary",
+"residue_type": "irrational residues",
+"producer": "produced",
+"reason": "",
+"secs": 7.19,
+"meta": {
+"special": false,
+"n_m": 4,
+"T_m": "3*x**2 - 1",
+"n_rts": 2,
+"map": "y = 1*(1)*w^1",
+"n": 4,
+"T": "3*x**2 - 1",
+"places": {
+"fin": [
+[
+"x**2 - 1/3",
+[
+[
+4,
+2
+]
+]
+],
+[
+"x**2 - 2/3",
+[
+[
+1,
+2
+],
+[
+1,
+2
+],
+[
+1,
+4
+]
+]
+]
+],
+"inf": [
+[
+2,
+2
+]
+]
+},
+"Dinf": [
+3
+],
+"Dinf_rem": [
+3
+],
+"rem_hermite": {
+"h_d": "1",
+"r_d": "x**2 - 1/3",
+"r_zero": false
+},
+"extra_fibres": [],
+"terms": [
+"log",
+"root deg 2"
+],
+"roots_R": [
+"81*Z**2 + 1"
+]
+},
+"routeExpr6": "gc integral/1/1",
+"diag": "",
+"agree": "yes",
+"batch": "reach_1",
+"batch_secs": 112,
+"batch_peak_mb": 5084
+},
+{
+"id": "1.1.2.4:1654",
+"integrand": "x^1/((-2 + 3*x^2)*(-1 + 3*x^2)^(1/4))",
+"rubi": "elementary",
+"residue_type": "irrational residues",
+"producer": "produced",
+"reason": "",
+"secs": 6.48,
+"meta": {
+"special": false,
+"n_m": 4,
+"T_m": "3*x**2 - 1",
+"n_rts": 2,
+"map": "y = 1*(1)*w^1",
+"n": 4,
+"T": "3*x**2 - 1",
+"places": {
+"fin": [
+[
+"x**2 - 1/3",
+[
+[
+4,
+2
+]
+]
+],
+[
+"x**2 - 2/3",
+[
+[
+1,
+2
+],
+[
+1,
+2
+],
+[
+1,
+4
+]
+]
+]
+],
+"inf": [
+[
+2,
+2
+]
+]
+},
+"Dinf": [
+0
+],
+"Dinf_rem": [
+0
+],
+"rem_hermite": {
+"h_d": "1",
+"r_d": "1",
+"r_zero": true
+},
+"extra_fibres": [],
+"terms": [
+"log",
+"root deg 2"
+],
+"roots_R": [
+"36*Z**2 + 1"
+]
+},
+"routeExpr6": "gc integral/1/1",
+"diag": "",
+"agree": "yes",
+"batch": "reach_1",
+"batch_secs": 112,
+"batch_peak_mb": 5084
+},
+{
+"id": "1.1.2.4:1655",
+"integrand": "1/(x^1*(-2 + 3*x^2)*(-1 + 3*x^2)^(1/4))",
+"rubi": "elementary",
+"residue_type": "irrational residues",
+"producer": "produced",
+"reason": "",
+"secs": 7.26,
+"meta": {
+"special": false,
+"n_m": 4,
+"T_m": "3*x**2 - 1",
+"n_rts": 4,
+"map": "y = 1*(1)*w^1",
+"n": 4,
+"T": "3*x**2 - 1",
+"places": {
+"fin": [
+[
+"x**2 - 1/3",
+[
+[
+4,
+2
+]
+]
+],
+[
+"x",
+[
+[
+1,
+4
+]
+]
+],
+[
+"x**2 - 2/3",
+[
+[
+1,
+2
+],
+[
+1,
+2
+],
+[
+1,
+4
+]
+]
+]
+],
+"inf": [
+[
+2,
+2
+]
+]
+},
+"Dinf": [
+0
+],
+"Dinf_rem": [
+0
+],
+"rem_hermite": {
+"h_d": "1",
+"r_d": "1",
+"r_zero": true
+},
+"extra_fibres": [],
+"terms": [
+"root deg 2",
+"log",
+"root deg 2",
+"root deg 2"
+],
+"roots_R": [
+"16*Z**2 + 1",
+"32*Z**2 + 1",
+"32*Z**2 - 1"
+]
+},
+"routeExpr6": "gc integral/1/3",
+"diag": "",
+"agree": "yes",
+"batch": "reach_1",
+"batch_secs": 112,
+"batch_peak_mb": 5084
+},
+{
+"id": "1.1.2.4:1656",
+"integrand": "1/(x^3*(-2 + 3*x^2)*(-1 + 3*x^2)^(1/4))",
+"rubi": "elementary",
+"residue_type": "irrational residues",
+"producer": "produced",
+"reason": "",
+"secs": 7.37,
+"meta": {
+"special": false,
+"n_m": 4,
+"T_m": "3*x**2 - 1",
+"n_rts": 4,
+"map": "y = 1*(1)*w^1",
+"n": 4,
+"T": "3*x**2 - 1",
+"places": {
+"fin": [
+[
+"x**2 - 1/3",
+[
+[
+4,
+2
+]
+]
+],
+[
+"x",
+[
+[
+1,
+4
+]
+]
+],
+[
+"x**2 - 2/3",
+[
+[
+1,
+2
+],
+[
+1,
+2
+],
+[
+1,
+4
+]
+]
+]
+],
+"inf": [
+[
+2,
+2
+]
+]
+},
+"Dinf": [
+0
+],
+"Dinf_rem": [
+0
+],
+"rem_hermite": {
+"h_d": "x**2",
+"r_d": "1",
+"r_zero": true
+},
+"extra_fibres": [],
+"terms": [
+"log",
+"root deg 2",
+"root deg 2",
+"root deg 2"
+],
+"roots_R": [
+"64*Z**2 + 9",
+"512*Z**2 + 81",
+"512*Z**2 - 81"
+]
+},
+"routeExpr6": "gc integral/1/3",
+"diag": "",
+"agree": "yes",
+"batch": "reach_1",
+"batch_secs": 112,
+"batch_peak_mb": 5084
+},
+{
+"id": "1.1.2.4:1660",
+"integrand": "x^0/((-2 + 3*x^2)*(-1 + 3*x^2)^(1/4))",
+"rubi": "elementary",
+"residue_type": "irrational residues",
+"producer": "produced",
+"reason": "",
+"secs": 6.74,
+"meta": {
+"special": false,
+"n_m": 4,
+"T_m": "3*x**2 - 1",
+"n_rts": 2,
+"map": "y = 1*(1)*w^1",
+"n": 4,
+"T": "3*x**2 - 1",
+"places": {
+"fin": [
+[
+"x**2 - 1/3",
+[
+[
+4,
+2
+]
+]
+],
+[
+"x**2 - 2/3",
+[
+[
+1,
+2
+],
+[
+1,
+2
+],
+[
+1,
+4
+]
+]
+]
+],
+"inf": [
+[
+2,
+2
+]
+]
+},
+"Dinf": [
+0
+],
+"Dinf_rem": [
+0
+],
+"rem_hermite": {
+"h_d": "1",
+"r_d": "1",
+"r_zero": true
+},
+"extra_fibres": [],
+"terms": [
+"root deg 2",
+"root deg 2"
+],
+"roots_R": [
+"96*Z**2 + 1",
+"96*Z**2 - 1"
+]
+},
+"routeExpr6": "gc integral/0/2",
+"diag": "",
+"agree": "yes",
+"batch": "reach_1",
+"batch_secs": 112,
+"batch_peak_mb": 5084
+},
+{
+"id": "1.1.2.4:1634",
+"integrand": "x^5/((2 - 3*x^2)^(1/4)*(4 - 3*x^2))",
+"rubi": "elementary",
+"residue_type": "irrational residues",
+"producer": "produced",
+"reason": "",
+"secs": 379.77,
+"meta": {
+"special": false,
+"n_m": 4,
+"T_m": "2 - 3*x**2",
+"n_rts": 2,
+"map": "y = 1*(1)*w^1",
+"n": 4,
+"T": "2 - 3*x**2",
+"places": {
+"fin": [
+[
+"x**2 - 2/3",
+[
+[
+4,
+2
+]
+]
+],
+[
+"x**2 - 4/3",
+[
+[
+1,
+8
+]
+]
+]
+],
+"inf": [
+[
+2,
+2
+]
+]
+},
+"Dinf": [
+7
+],
+"Dinf_rem": [
+7
+],
+"rem_hermite": {
+"h_d": "1",
+"r_d": "x**2 - 2/3",
+"r_zero": false
+},
+"extra_fibres": [],
+"terms": [
+"root deg 4",
+"root deg 4"
+],
+"roots_R": [
+"531441*Z**4 - 512",
+"531441*Z**4 - 512"
+]
+},
+"routeExpr6": "gc integral/0/2",
+"diag": "",
+"agree": "yes",
+"batch": "reach_1",
+"batch_secs": 112,
+"batch_peak_mb": 5084
+},
+{
+"id": "1.1.2.3:496",
+"integrand": "1/((2 + 3*x^2)^(1/4)*(4 + 3*x^2))",
+"rubi": "elementary",
+"residue_type": "irrational residues",
+"producer": "produced",
+"reason": "",
+"secs": 400.52,
+"meta": {
+"special": false,
+"n_m": 4,
+"T_m": "3*x**2 + 2",
+"n_rts": 2,
+"map": "y = 1*(1)*w^1",
+"n": 4,
+"T": "3*x**2 + 2",
+"places": {
+"fin": [
+[
+"x**2 + 2/3",
+[
+[
+4,
+2
+]
+]
+],
+[
+"x**2 + 4/3",
+[
+[
+1,
+8
+]
+]
+]
+],
+"inf": [
+[
+2,
+2
+]
+]
+},
+"Dinf": [
+0
+],
+"Dinf_rem": [
+0
+],
+"rem_hermite": {
+"h_d": "1",
+"r_d": "1",
+"r_zero": true
+},
+"extra_fibres": [],
+"terms": [
+"root deg 4",
+"root deg 4"
+],
+"roots_R": [
+"18432*Z**4 - 1",
+"18432*Z**4 - 1"
+]
+},
+"routeExpr6": "gc integral/0/2",
+"diag": "",
+"agree": "yes",
+"batch": "reach_2",
+"batch_secs": 118,
+"batch_peak_mb": 4944
+},
+{
+"id": "1.1.2.4:1673",
+"integrand": "x^2/((2 + 3*x^2)^(3/4)*(4 + 3*x^2))",
+"rubi": "elementary",
+"residue_type": "irrational residues",
+"producer": "produced",
+"reason": "",
+"secs": 77.98,
+"meta": {
+"special": false,
+"n_m": 4,
+"T_m": "27*x**6 + 54*x**4 + 36*x**2 + 8",
+"n_rts": 2,
+"map": "y = 1*(1)*w^3",
+"n": 4,
+"T": "3*x**2 + 2",
+"places": {
+"fin": [
+[
+"x**2 + 2/3",
+[
+[
+4,
+2
+]
+]
+],
+[
+"x**2 + 4/3",
+[
+[
+1,
+8
+]
+]
+]
+],
+"inf": [
+[
+2,
+2
+]
+]
+},
+"Dinf": [
+0
+],
+"Dinf_rem": [
+0
+],
+"rem_hermite": {
+"h_d": "1",
+"r_d": "1",
+"r_zero": true
+},
+"extra_fibres": [],
+"terms": [
+"root deg 4",
+"root deg 4"
+],
+"roots_R": [
+"23328*Z**4 - 1",
+"23328*Z**4 - 1"
+]
+},
+"routeExpr6": "gc integral/0/2",
+"diag": "",
+"agree": "yes",
+"batch": "reach_2",
+"batch_secs": 118,
+"batch_peak_mb": 4944
+},
+{
+"id": "1.1.2.4:1633",
+"integrand": "x^7/((2 - 3*x^2)^(1/4)*(4 - 3*x^2))",
+"rubi": "elementary",
+"residue_type": "irrational residues",
+"producer": "produced",
+"reason": "",
+"secs": 469.17,
+"meta": {
+"special": false,
+"n_m": 4,
+"T_m": "2 - 3*x**2",
+"n_rts": 2,
+"map": "y = 1*(1)*w^1",
+"n": 4,
+"T": "2 - 3*x**2",
+"places": {
+"fin": [
+[
+"x**2 - 2/3",
+[
+[
+4,
+2
+]
+]
+],
+[
+"x**2 - 4/3",
+[
+[
+1,
+8
+]
+]
+]
+],
+"inf": [
+[
+2,
+2
+]
+]
+},
+"Dinf": [
+11
+],
+"Dinf_rem": [
+11
+],
+"rem_hermite": {
+"h_d": "1",
+"r_d": "x**2 - 2/3",
+"r_zero": false
+},
+"extra_fibres": [],
+"terms": [
+"root deg 4",
+"root deg 4"
+],
+"roots_R": [
+"43046721*Z**4 - 131072",
+"43046721*Z**4 - 131072"
+]
+},
+"routeExpr6": "gc integral/0/2",
+"diag": "",
+"agree": "yes",
+"batch": "reach_2",
+"batch_secs": 118,
+"batch_peak_mb": 4944
+},
+{
+"id": "1.1.2.4:1687",
+"integrand": "x^7/((2 - 3*x^2)^(3/4)*(4 - 3*x^2))",
+"rubi": "elementary",
+"residue_type": "irrational residues",
+"producer": "produced",
+"reason": "",
+"secs": 104.63,
+"meta": {
+"special": false,
+"n_m": 4,
+"T_m": "-27*x**6 + 54*x**4 - 36*x**2 + 8",
+"n_rts": 2,
+"map": "y = 1*(1)*w^3",
+"n": 4,
+"T": "2 - 3*x**2",
+"places": {
+"fin": [
+[
+"x**2 - 2/3",
+[
+[
+4,
+2
+]
+]
+],
+[
+"x**2 - 4/3",
+[
+[
+1,
+8
+]
+]
+]
+],
+"inf": [
+[
+2,
+2
+]
+]
+},
+"Dinf": [
+9
+],
+"Dinf_rem": [
+9
+],
+"rem_hermite": {
+"h_d": "1",
+"r_d": "x**2 - 2/3",
+"r_zero": false
+},
+"extra_fibres": [],
+"terms": [
+"root deg 4",
+"root deg 4"
+],
+"roots_R": [
+"43046721*Z**4 - 32768",
+"43046721*Z**4 - 32768"
+]
+},
+"routeExpr6": "gc integral/0/2",
+"diag": "",
+"agree": "yes",
+"batch": "reach_2",
+"batch_secs": 118,
+"batch_peak_mb": 4944
+},
+{
+"id": "1.1.2.4:1688",
+"integrand": "x^5/((2 - 3*x^2)^(3/4)*(4 - 3*x^2))",
+"rubi": "elementary",
+"residue_type": "irrational residues",
+"producer": "produced",
+"reason": "",
+"secs": 93.13,
+"meta": {
+"special": false,
+"n_m": 4,
+"T_m": "-27*x**6 + 54*x**4 - 36*x**2 + 8",
+"n_rts": 2,
+"map": "y = 1*(1)*w^3",
+"n": 4,
+"T": "2 - 3*x**2",
+"places": {
+"fin": [
+[
+"x**2 - 2/3",
+[
+[
+4,
+2
+]
+]
+],
+[
+"x**2 - 4/3",
+[
+[
+1,
+8
+]
+]
+]
+],
+"inf": [
+[
+2,
+2
+]
+]
+},
+"Dinf": [
+5
+],
+"Dinf_rem": [
+5
+],
+"rem_hermite": {
+"h_d": "1",
+"r_d": "x**2 - 2/3",
+"r_zero": false
+},
+"extra_fibres": [],
+"terms": [
+"root deg 4",
+"root deg 4"
+],
+"roots_R": [
+"531441*Z**4 - 128",
+"531441*Z**4 - 128"
+]
+},
+"routeExpr6": "gc integral/0/2",
+"diag": "",
+"agree": "yes",
+"batch": "reach_2",
+"batch_secs": 118,
+"batch_peak_mb": 4944
+},
+{
+"id": "1.1.2.4:1689",
+"integrand": "x^3/((2 - 3*x^2)^(3/4)*(4 - 3*x^2))",
+"rubi": "elementary",
+"residue_type": "irrational residues",
+"producer": "produced",
+"reason": "",
+"secs": 83.69,
+"meta": {
+"special": false,
+"n_m": 4,
+"T_m": "-27*x**6 + 54*x**4 - 36*x**2 + 8",
+"n_rts": 2,
+"map": "y = 1*(1)*w^3",
+"n": 4,
+"T": "2 - 3*x**2",
+"places": {
+"fin": [
+[
+"x**2 - 2/3",
+[
+[
+4,
+2
+]
+]
+],
+[
+"x**2 - 4/3",
+[
+[
+1,
+8
+]
+]
+]
+],
+"inf": [
+[
+2,
+2
+]
+]
+},
+"Dinf": [
+1
+],
+"Dinf_rem": [
+1
+],
+"rem_hermite": {
+"h_d": "1",
+"r_d": "x**2 - 2/3",
+"r_zero": false
+},
+"extra_fibres": [],
+"terms": [
+"root deg 4",
+"root deg 4"
+],
+"roots_R": [
+"13122*Z**4 - 1",
+"13122*Z**4 - 1"
+]
+},
+"routeExpr6": "gc integral/0/2",
+"diag": "",
+"agree": "yes",
+"batch": "reach_2",
+"batch_secs": 118,
+"batch_peak_mb": 4944
+},
+{
+"id": "1.1.2.4:1690",
+"integrand": "x^1/((2 - 3*x^2)^(3/4)*(4 - 3*x^2))",
+"rubi": "elementary",
+"residue_type": "irrational residues",
+"producer": "produced",
+"reason": "",
+"secs": 85.0,
+"meta": {
+"special": false,
+"n_m": 4,
+"T_m": "-27*x**6 + 54*x**4 - 36*x**2 + 8",
+"n_rts": 2,
+"map": "y = 1*(1)*w^3",
+"n": 4,
+"T": "2 - 3*x**2",
+"places": {
+"fin": [
+[
+"x**2 - 2/3",
+[
+[
+4,
+2
+]
+]
+],
+[
+"x**2 - 4/3",
+[
+[
+1,
+8
+]
+]
+]
+],
+"inf": [
+[
+2,
+2
+]
+]
+},
+"Dinf": [
+0
+],
+"Dinf_rem": [
+0
+],
+"rem_hermite": {
+"h_d": "1",
+"r_d": "1",
+"r_zero": true
+},
+"extra_fibres": [],
+"terms": [
+"root deg 4",
+"root deg 4"
+],
+"roots_R": [
+"41472*Z**4 - 1",
+"41472*Z**4 - 1"
+]
+},
+"routeExpr6": "gc integral/0/2",
+"diag": "",
+"agree": "yes",
+"batch": "reach_3",
+"batch_secs": 96,
+"batch_peak_mb": 5114
+},
+{
+"id": "1.1.2.4:1674",
+"integrand": "x^2/((2 - 3*x^2)^(3/4)*(4 - 3*x^2))",
+"rubi": "elementary",
+"residue_type": "irrational residues",
+"producer": "produced",
+"reason": "",
+"secs": 217.61,
+"meta": {
+"special": false,
+"n_m": 4,
+"T_m": "-27*x**6 + 54*x**4 - 36*x**2 + 8",
+"n_rts": 2,
+"map": "y = 1*(1)*w^3",
+"n": 4,
+"T": "2 - 3*x**2",
+"places": {
+"fin": [
+[
+"x**2 - 2/3",
+[
+[
+4,
+2
+]
+]
+],
+[
+"x**2 - 4/3",
+[
+[
+1,
+8
+]
+]
+]
+],
+"inf": [
+[
+2,
+2
+]
+]
+},
+"Dinf": [
+0
+],
+"Dinf_rem": [
+0
+],
+"rem_hermite": {
+"h_d": "1",
+"r_d": "1",
+"r_zero": true
+},
+"extra_fibres": [],
+"terms": [
+"root deg 4",
+"root deg 4"
+],
+"roots_R": [
+"23328*Z**4 - 1",
+"23328*Z**4 - 1"
+]
+},
+"routeExpr6": "gc integral/0/2",
+"diag": "",
+"agree": "yes",
+"batch": "reach_3",
+"batch_secs": 96,
+"batch_peak_mb": 5114
+},
+{
+"id": "1.1.2.4:1706",
+"integrand": "x^2/((-2 + 3*x^2)*(-1 + 3*x^2)^(3/4))",
+"rubi": "elementary",
+"residue_type": "irrational residues",
+"producer": "produced",
+"reason": "",
+"secs": 7.35,
+"meta": {
+"special": false,
+"n_m": 4,
+"T_m": "27*x**6 - 27*x**4 + 9*x**2 - 1",
+"n_rts": 2,
+"map": "y = 1*(1)*w^3",
+"n": 4,
+"T": "3*x**2 - 1",
+"places": {
+"fin": [
+[
+"x**2 - 1/3",
+[
+[
+4,
+2
+]
+]
+],
+[
+"x**2 - 2/3",
+[
+[
+1,
+2
+],
+[
+1,
+2
+],
+[
+1,
+4
+]
+]
+]
+],
+"inf": [
+[
+2,
+2
+]
+]
+},
+"Dinf": [
+0
+],
+"Dinf_rem": [
+0
+],
+"rem_hermite": {
+"h_d": "1",
+"r_d": "1",
+"r_zero": true
+},
+"extra_fibres": [],
+"terms": [
+"root deg 2",
+"root deg 2"
+],
+"roots_R": [
+"216*Z**2 - 1",
+"216*Z**2 + 1"
+]
+},
+"routeExpr6": "gc integral/0/2",
+"diag": "",
+"agree": "yes",
+"batch": "reach_3",
+"batch_secs": 96,
+"batch_peak_mb": 5114
+},
+{
+"id": "1.1.2.4:1707",
+"integrand": "x^2/((-2 - 3*x^2)*(-1 - 3*x^2)^(3/4))",
+"rubi": "elementary",
+"residue_type": "irrational residues",
+"producer": "produced",
+"reason": "",
+"secs": 8.71,
+"meta": {
+"special": false,
+"n_m": 4,
+"T_m": "-27*x**6 - 27*x**4 - 9*x**2 - 1",
+"n_rts": 2,
+"map": "y = 1*(1)*w^3",
+"n": 4,
+"T": "-3*x**2 - 1",
+"places": {
+"fin": [
+[
+"x**2 + 1/3",
+[
+[
+4,
+2
+]
+]
+],
+[
+"x**2 + 2/3",
+[
+[
+1,
+2
+],
+[
+1,
+2
+],
+[
+1,
+4
+]
+]
+]
+],
+"inf": [
+[
+2,
+2
+]
+]
+},
+"Dinf": [
+0
+],
+"Dinf_rem": [
+0
+],
+"rem_hermite": {
+"h_d": "1",
+"r_d": "1",
+"r_zero": true
+},
+"extra_fibres": [],
+"terms": [
+"root deg 2",
+"root deg 2"
+],
+"roots_R": [
+"216*Z**2 + 1",
+"216*Z**2 - 1"
+]
+},
+"routeExpr6": "gc integral/0/2",
+"diag": "",
+"agree": "yes",
+"batch": "reach_3",
+"batch_secs": 96,
+"batch_peak_mb": 5114
+},
+{
+"id": "1.1.2.4:1720",
+"integrand": "x^7/((-2 + 3*x^2)*(-1 + 3*x^2)^(3/4))",
+"rubi": "elementary",
+"residue_type": "irrational residues",
+"producer": "produced",
+"reason": "",
+"secs": 9.26,
+"meta": {
+"special": false,
+"n_m": 4,
+"T_m": "27*x**6 - 27*x**4 + 9*x**2 - 1",
+"n_rts": 2,
+"map": "y = 1*(1)*w^3",
+"n": 4,
+"T": "3*x**2 - 1",
+"places": {
+"fin": [
+[
+"x**2 - 1/3",
+[
+[
+4,
+2
+]
+]
+],
+[
+"x**2 - 2/3",
+[
+[
+1,
+2
+],
+[
+1,
+2
+],
+[
+1,
+4
+]
+]
+]
+],
+"inf": [
+[
+2,
+2
+]
+]
+},
+"Dinf": [
+9
+],
+"Dinf_rem": [
+9
+],
+"rem_hermite": {
+"h_d": "1",
+"r_d": "x**2 - 1/3",
+"r_zero": false
+},
+"extra_fibres": [],
+"terms": [
+"root deg 2",
+"log"
+],
+"roots_R": [
+"6561*Z**2 + 16"
+]
+},
+"routeExpr6": "gc integral/1/1",
+"diag": "",
+"agree": "yes",
+"batch": "reach_3",
+"batch_secs": 96,
+"batch_peak_mb": 5114
+},
+{
+"id": "1.1.2.4:1721",
+"integrand": "x^5/((-2 + 3*x^2)*(-1 + 3*x^2)^(3/4))",
+"rubi": "elementary",
+"residue_type": "irrational residues",
+"producer": "produced",
+"reason": "",
+"secs": 7.92,
+"meta": {
+"special": false,
+"n_m": 4,
+"T_m": "27*x**6 - 27*x**4 + 9*x**2 - 1",
+"n_rts": 2,
+"map": "y = 1*(1)*w^3",
+"n": 4,
+"T": "3*x**2 - 1",
+"places": {
+"fin": [
+[
+"x**2 - 1/3",
+[
+[
+4,
+2
+]
+]
+],
+[
+"x**2 - 2/3",
+[
+[
+1,
+2
+],
+[
+1,
+2
+],
+[
+1,
+4
+]
+]
+]
+],
+"inf": [
+[
+2,
+2
+]
+]
+},
+"Dinf": [
+5
+],
+"Dinf_rem": [
+5
+],
+"rem_hermite": {
+"h_d": "1",
+"r_d": "x**2 - 1/3",
+"r_zero": false
+},
+"extra_fibres": [],
+"terms": [
+"root deg 2",
+"log"
+],
+"roots_R": [
+"729*Z**2 + 4"
+]
+},
+"routeExpr6": "gc integral/1/1",
+"diag": "",
+"agree": "yes",
+"batch": "reach_3",
+"batch_secs": 96,
+"batch_peak_mb": 5114
+},
+{
+"id": "1.1.2.4:1722",
+"integrand": "x^3/((-2 + 3*x^2)*(-1 + 3*x^2)^(3/4))",
+"rubi": "elementary",
+"residue_type": "irrational residues",
+"producer": "produced",
+"reason": "",
+"secs": 6.98,
+"meta": {
+"special": false,
+"n_m": 4,
+"T_m": "27*x**6 - 27*x**4 + 9*x**2 - 1",
+"n_rts": 2,
+"map": "y = 1*(1)*w^3",
+"n": 4,
+"T": "3*x**2 - 1",
+"places": {
+"fin": [
+[
+"x**2 - 1/3",
+[
+[
+4,
+2
+]
+]
+],
+[
+"x**2 - 2/3",
+[
+[
+1,
+2
+],
+[
+1,
+2
+],
+[
+1,
+4
+]
+]
+]
+],
+"inf": [
+[
+2,
+2
+]
+]
+},
+"Dinf": [
+1
+],
+"Dinf_rem": [
+1
+],
+"rem_hermite": {
+"h_d": "1",
+"r_d": "x**2 - 1/3",
+"r_zero": false
+},
+"extra_fibres": [],
+"terms": [
+"root deg 2",
+"log"
+],
+"roots_R": [
+"81*Z**2 + 1"
+]
+},
+"routeExpr6": "gc integral/1/1",
+"diag": "",
+"agree": "yes",
+"batch": "reach_4",
+"batch_secs": 79,
+"batch_peak_mb": 5075
+},
+{
+"id": "1.1.2.4:1723",
+"integrand": "x^1/((-2 + 3*x^2)*(-1 + 3*x^2)^(3/4))",
+"rubi": "elementary",
+"residue_type": "irrational residues",
+"producer": "produced",
+"reason": "",
+"secs": 6.66,
+"meta": {
+"special": false,
+"n_m": 4,
+"T_m": "27*x**6 - 27*x**4 + 9*x**2 - 1",
+"n_rts": 2,
+"map": "y = 1*(1)*w^3",
+"n": 4,
+"T": "3*x**2 - 1",
+"places": {
+"fin": [
+[
+"x**2 - 1/3",
+[
+[
+4,
+2
+]
+]
+],
+[
+"x**2 - 2/3",
+[
+[
+1,
+2
+],
+[
+1,
+2
+],
+[
+1,
+4
+]
+]
+]
+],
+"inf": [
+[
+2,
+2
+]
+]
+},
+"Dinf": [
+0
+],
+"Dinf_rem": [
+0
+],
+"rem_hermite": {
+"h_d": "1",
+"r_d": "1",
+"r_zero": true
+},
+"extra_fibres": [],
+"terms": [
+"root deg 2",
+"log"
+],
+"roots_R": [
+"36*Z**2 + 1"
+]
+},
+"routeExpr6": "gc integral/1/1",
+"diag": "",
+"agree": "yes",
+"batch": "reach_4",
+"batch_secs": 79,
+"batch_peak_mb": 5075
+},
+{
+"id": "1.1.2.4:1724",
+"integrand": "1/(x^1*(-2 + 3*x^2)*(-1 + 3*x^2)^(3/4))",
+"rubi": "elementary",
+"residue_type": "irrational residues",
+"producer": "produced",
+"reason": "",
+"secs": 7.52,
+"meta": {
+"special": false,
+"n_m": 4,
+"T_m": "27*x**6 - 27*x**4 + 9*x**2 - 1",
+"n_rts": 4,
+"map": "y = 1*(1)*w^3",
+"n": 4,
+"T": "3*x**2 - 1",
+"places": {
+"fin": [
+[
+"x**2 - 1/3",
+[
+[
+4,
+2
+]
+]
+],
+[
+"x",
+[
+[
+1,
+4
+]
+]
+],
+[
+"x**2 - 2/3",
+[
+[
+1,
+2
+],
+[
+1,
+2
+],
+[
+1,
+4
+]
+]
+]
+],
+"inf": [
+[
+2,
+2
+]
+]
+},
+"Dinf": [
+0
+],
+"Dinf_rem": [
+0
+],
+"rem_hermite": {
+"h_d": "1",
+"r_d": "1",
+"r_zero": true
+},
+"extra_fibres": [],
+"terms": [
+"root deg 2",
+"log",
+"root deg 2",
+"root deg 2"
+],
+"roots_R": [
+"16*Z**2 + 1",
+"32*Z**2 + 1",
+"32*Z**2 - 1"
+]
+},
+"routeExpr6": "gc integral/1/3",
+"diag": "",
+"agree": "yes",
+"batch": "reach_4",
+"batch_secs": 79,
+"batch_peak_mb": 5075
+},
+{
+"id": "1.1.2.4:1725",
+"integrand": "1/(x^3*(-2 + 3*x^2)*(-1 + 3*x^2)^(3/4))",
+"rubi": "elementary",
+"residue_type": "irrational residues",
+"producer": "produced",
+"reason": "",
+"secs": 7.62,
+"meta": {
+"special": false,
+"n_m": 4,
+"T_m": "27*x**6 - 27*x**4 + 9*x**2 - 1",
+"n_rts": 4,
+"map": "y = 1*(1)*w^3",
+"n": 4,
+"T": "3*x**2 - 1",
+"places": {
+"fin": [
+[
+"x**2 - 1/3",
+[
+[
+4,
+2
+]
+]
+],
+[
+"x",
+[
+[
+1,
+4
+]
+]
+],
+[
+"x**2 - 2/3",
+[
+[
+1,
+2
+],
+[
+1,
+2
+],
+[
+1,
+4
+]
+]
+]
+],
+"inf": [
+[
+2,
+2
+]
+]
+},
+"Dinf": [
+0
+],
+"Dinf_rem": [
+0
+],
+"rem_hermite": {
+"h_d": "x**2",
+"r_d": "1",
+"r_zero": true
+},
+"extra_fibres": [],
+"terms": [
+"root deg 2",
+"log",
+"root deg 2",
+"root deg 2"
+],
+"roots_R": [
+"64*Z**2 + 9",
+"512*Z**2 + 225",
+"512*Z**2 - 225"
+]
+},
+"routeExpr6": "gc integral/1/3",
+"diag": "",
+"agree": "yes",
+"batch": "reach_4",
+"batch_secs": 79,
+"batch_peak_mb": 5075
+},
+{
+"id": "1.1.2.4:1729",
+"integrand": "x^2/((-2 + 3*x^2)*(-1 + 3*x^2)^(3/4))",
+"rubi": "elementary",
+"residue_type": "irrational residues",
+"producer": "produced",
+"reason": "",
+"secs": 7.28,
+"meta": {
+"special": false,
+"n_m": 4,
+"T_m": "27*x**6 - 27*x**4 + 9*x**2 - 1",
+"n_rts": 2,
+"map": "y = 1*(1)*w^3",
+"n": 4,
+"T": "3*x**2 - 1",
+"places": {
+"fin": [
+[
+"x**2 - 1/3",
+[
+[
+4,
+2
+]
+]
+],
+[
+"x**2 - 2/3",
+[
+[
+1,
+2
+],
+[
+1,
+2
+],
+[
+1,
+4
+]
+]
+]
+],
+"inf": [
+[
+2,
+2
+]
+]
+},
+"Dinf": [
+0
+],
+"Dinf_rem": [
+0
+],
+"rem_hermite": {
+"h_d": "1",
+"r_d": "1",
+"r_zero": true
+},
+"extra_fibres": [],
+"terms": [
+"root deg 2",
+"root deg 2"
+],
+"roots_R": [
+"216*Z**2 - 1",
+"216*Z**2 + 1"
+]
+},
+"routeExpr6": "gc integral/0/2",
+"diag": "",
+"agree": "yes",
+"batch": "reach_4",
+"batch_secs": 79,
+"batch_peak_mb": 5075
+},
+{
+"id": "1.3.2:1154",
+"integrand": "x*Sqrt[(5 - 7*x^2)/(7 + 5*x^2)]",
+"rubi": "elementary",
+"residue_type": "irrational residues",
+"producer": "produced",
+"reason": "",
+"secs": 1.88,
+"meta": {
+"special": false,
+"n_m": 2,
+"T_m": "-35*x**4 - 24*x**2 + 35",
+"n_rts": 1,
+"map": "y = -1*(5)*w^1",
+"n": 2,
+"T": "-7*x**4/5 - 24*x**2/25 + 7/5",
+"places": {
+"fin": [
+[
+"x**2 + 7/5",
+[
+[
+2,
+2
+]
+]
+],
+[
+"x**2 - 5/7",
+[
+[
+2,
+2
+]
+]
+]
+],
+"inf": [
+[
+1,
+2
+]
+]
+},
+"Dinf": [
+2
+],
+"Dinf_rem": [
+2
+],
+"rem_hermite": {
+"h_d": "1",
+"r_d": "x**4 + 24*x**2/35 - 1",
+"r_zero": false
+},
+"extra_fibres": [],
+"terms": [
+"root deg 2"
+],
+"roots_R": [
+"3500*Z**2 + 1369"
+]
+},
+"routeExpr6": "gc integral/0/1",
+"diag": "",
+"agree": "yes",
+"batch": "reach_4",
+"batch_secs": 79,
+"batch_peak_mb": 5075
+},
+{
+"id": "1.3.2:1160",
+"integrand": "x^9*Sqrt[(5 - 7*x^5)/(7 + 5*x^5)]",
+"rubi": "elementary",
+"residue_type": "irrational residues",
+"producer": "produced",
+"reason": "",
+"secs": 3.23,
+"meta": {
+"special": false,
+"n_m": 2,
+"T_m": "-35*x**10 - 24*x**5 + 35",
+"n_rts": 1,
+"map": "y = -1*(5)*w^1",
+"n": 2,
+"T": "-7*x**10/5 - 24*x**5/25 + 7/5",
+"places": {
+"fin": [
+[
+"x**5 + 7/5",
+[
+[
+2,
+5
+]
+]
+],
+[
+"x**5 - 5/7",
+[
+[
+2,
+5
+]
+]
+]
+],
+"inf": [
+[
+1,
+2
+]
+]
+},
+"Dinf": [
+10
+],
+"Dinf_rem": [
+10
+],
+"rem_hermite": {
+"h_d": "1",
+"r_d": "x**10 + 24*x**5/35 - 1",
+"r_zero": false
+},
+"extra_fibres": [],
+"terms": [
+"root deg 2"
+],
+"roots_R": [
+"107187500*Z**2 + 5094049"
+]
+},
+"routeExpr6": "gc integral/0/1",
+"diag": "",
+"agree": "yes",
+"batch": "reach_5",
+"batch_secs": 98,
+"batch_peak_mb": 5104
+},
+{
+"id": "1.1.2.4:1691",
+"integrand": "1/(x^1*(2 - 3*x^2)^(3/4)*(4 - 3*x^2))",
+"rubi": "elementary",
+"residue_type": "irrational residues",
+"producer": "produced",
+"reason": "",
+"secs": 179.68,
+"meta": {
+"special": false,
+"n_m": 4,
+"T_m": "-27*x**6 + 54*x**4 - 36*x**2 + 8",
+"n_rts": 4,
+"map": "y = 1*(1)*w^3",
+"n": 4,
+"T": "2 - 3*x**2",
+"places": {
+"fin": [
+[
+"x**2 - 2/3",
+[
+[
+4,
+2
+]
+]
+],
+[
+"x",
+[
+[
+1,
+4
+]
+]
+],
+[
+"x**2 - 4/3",
+[
+[
+1,
+8
+]
+]
+]
+],
+"inf": [
+[
+2,
+2
+]
+]
+},
+"Dinf": [
+0
+],
+"Dinf_rem": [
+0
+],
+"rem_hermite": {
+"h_d": "1",
+"r_d": "1",
+"r_zero": true
+},
+"extra_fibres": [],
+"terms": [
+"root deg 4",
+"root deg 4",
+"root deg 4",
+"root deg 4"
+],
+"roots_R": [
+"32768*Z**4 - 1",
+"32768*Z**4 - 1",
+"131072*Z**4 - 1",
+"131072*Z**4 - 1"
+]
+},
+"routeExpr6": "gc integral/0/4",
+"diag": "",
+"agree": "yes",
+"batch": "reach_5",
+"batch_secs": 98,
+"batch_peak_mb": 5104
+},
+{
+"id": "1.1.2.4:1692",
+"integrand": "1/(x^3*(2 - 3*x^2)^(3/4)*(4 - 3*x^2))",
+"rubi": "elementary",
+"residue_type": "irrational residues",
+"producer": "produced",
+"reason": "",
+"secs": 196.48,
+"meta": {
+"special": false,
+"n_m": 4,
+"T_m": "-27*x**6 + 54*x**4 - 36*x**2 + 8",
+"n_rts": 4,
+"map": "y = 1*(1)*w^3",
+"n": 4,
+"T": "2 - 3*x**2",
+"places": {
+"fin": [
+[
+"x**2 - 2/3",
+[
+[
+4,
+2
+]
+]
+],
+[
+"x",
+[
+[
+1,
+4
+]
+]
+],
+[
+"x**2 - 4/3",
+[
+[
+1,
+8
+]
+]
+]
+],
+"inf": [
+[
+2,
+2
+]
+]
+},
+"Dinf": [
+0
+],
+"Dinf_rem": [
+0
+],
+"rem_hermite": {
+"h_d": "x**2",
+"r_d": "1",
+"r_zero": true
+},
+"extra_fibres": [],
+"terms": [
+"root deg 4",
+"root deg 4",
+"root deg 4",
+"root deg 4"
+],
+"roots_R": [
+"134217728*Z**4 - 50625",
+"134217728*Z**4 - 50625",
+"33554432*Z**4 - 81",
+"33554432*Z**4 - 81"
+]
+},
+"routeExpr6": "gc integral/0/4",
+"diag": "",
+"agree": "yes",
+"batch": "reach_5",
+"batch_secs": 98,
+"batch_peak_mb": 5104
+},
+{
+"id": "1.1.2.4:1696",
+"integrand": "x^2/((2 - 3*x^2)^(3/4)*(4 - 3*x^2))",
+"rubi": "elementary",
+"residue_type": "irrational residues",
+"producer": "produced",
+"reason": "",
+"secs": 217.57,
+"meta": {
+"special": false,
+"n_m": 4,
+"T_m": "-27*x**6 + 54*x**4 - 36*x**2 + 8",
+"n_rts": 2,
+"map": "y = 1*(1)*w^3",
+"n": 4,
+"T": "2 - 3*x**2",
+"places": {
+"fin": [
+[
+"x**2 - 2/3",
+[
+[
+4,
+2
+]
+]
+],
+[
+"x**2 - 4/3",
+[
+[
+1,
+8
+]
+]
+]
+],
+"inf": [
+[
+2,
+2
+]
+]
+},
+"Dinf": [
+0
+],
+"Dinf_rem": [
+0
+],
+"rem_hermite": {
+"h_d": "1",
+"r_d": "1",
+"r_zero": true
+},
+"extra_fibres": [],
+"terms": [
+"root deg 4",
+"root deg 4"
+],
+"roots_R": [
+"23328*Z**4 - 1",
+"23328*Z**4 - 1"
+]
+},
+"routeExpr6": "gc integral/0/2",
+"diag": "",
+"agree": "yes",
+"batch": "reach_5",
+"batch_secs": 98,
+"batch_peak_mb": 5104
+},
+{
+"id": "1.1.2.3:497",
+"integrand": "1/((2 - 3*x^2)^(1/4)*(4 - 3*x^2))",
+"rubi": "elementary",
+"residue_type": "irrational residues",
+"producer": "produced",
+"reason": "",
+"secs": 855.78,
+"meta": {
+"special": false,
+"n_m": 4,
+"T_m": "2 - 3*x**2",
+"n_rts": 2,
+"map": "y = 1*(1)*w^1",
+"n": 4,
+"T": "2 - 3*x**2",
+"places": {
+"fin": [
+[
+"x**2 - 2/3",
+[
+[
+4,
+2
+]
+]
+],
+[
+"x**2 - 4/3",
+[
+[
+1,
+8
+]
+]
+]
+],
+"inf": [
+[
+2,
+2
+]
+]
+},
+"Dinf": [
+0
+],
+"Dinf_rem": [
+0
+],
+"rem_hermite": {
+"h_d": "1",
+"r_d": "1",
+"r_zero": true
+},
+"extra_fibres": [],
+"terms": [
+"root deg 4",
+"root deg 4"
+],
+"roots_R": [
+"18432*Z**4 - 1",
+"18432*Z**4 - 1"
+]
+},
+"routeExpr6": "gc integral/0/2",
+"diag": "",
+"agree": "yes",
+"batch": "reach_5",
+"batch_secs": 98,
+"batch_peak_mb": 5104
+},
+{
+"id": "1.1.2.4:1642",
+"integrand": "x^0/((2 - 3*x^2)^(1/4)*(4 - 3*x^2))",
+"rubi": "elementary",
+"residue_type": "irrational residues",
+"producer": "produced",
+"reason": "",
+"secs": 891.54,
+"meta": {
+"special": false,
+"n_m": 4,
+"T_m": "2 - 3*x**2",
+"n_rts": 2,
+"map": "y = 1*(1)*w^1",
+"n": 4,
+"T": "2 - 3*x**2",
+"places": {
+"fin": [
+[
+"x**2 - 2/3",
+[
+[
+4,
+2
+]
+]
+],
+[
+"x**2 - 4/3",
+[
+[
+1,
+8
+]
+]
+]
+],
+"inf": [
+[
+2,
+2
+]
+]
+},
+"Dinf": [
+0
+],
+"Dinf_rem": [
+0
+],
+"rem_hermite": {
+"h_d": "1",
+"r_d": "1",
+"r_zero": true
+},
+"extra_fibres": [],
+"terms": [
+"root deg 4",
+"root deg 4"
+],
+"roots_R": [
+"18432*Z**4 - 1",
+"18432*Z**4 - 1"
+]
+},
+"routeExpr6": "gc integral/0/2",
+"diag": "",
+"agree": "yes",
+"batch": "reach_5",
+"batch_secs": 98,
+"batch_peak_mb": 5104
+}
+]
