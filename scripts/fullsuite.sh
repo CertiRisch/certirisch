@@ -126,6 +126,10 @@ case "${FULLSUITE_STEPS:-real}" in
     step "jac producer selftest" 1 python3 -I scripts/jac_producer.py --selftest
     # ADR 0045 stage P: the general-curve route's producer (19 negative controls; lead, 2026-11-21)
     step "gc route producer selftest" 1 python3 -I scripts/gc/prodP.py --selftest
+    # GI5b's root-term producer (prod5b.py): fails, not skips, if gp is missing or not exactly
+    # 2.17.2, or the venv python is missing; the wrapper's own self-test first (lead, 2026-11-21)
+    step "prod5b wrapper selftest" 1 ./scripts/test_prod5b_selftest.sh
+    step "gi5b producer selftest" 1 ./scripts/gc/prod5b_selftest.sh
     step proclimit 1 python3 scripts/test_proclimit.py
     step "test runner selftest" 1 python3 scripts/test_run_tests.py
     step "gate lock selftest" 1 python3 scripts/test_gate_lock.py

@@ -1,0 +1,74 @@
+{
+ "draft": "/home/claude/scratch/adr32b/Draft.lean",
+ "tests": [
+  "/home/claude/scratch/adr32b/Tests.lean"
+ ],
+ "helpers": [
+  "checkCurveGB_of_checkCurveG",
+  "checkCurveGB_spec"
+ ],
+ "equivalent": {},
+ "required": {},
+ "mutants": [
+  {
+   "name": "M1 checkEis drops deg pi >= 1",
+   "old": "  decide (1 ≤ w.pi.natDegree) && C.Valid &&",
+   "new": "  C.Valid &&"
+  },
+  {
+   "name": "M2 checkEis drops a0 = pi*U",
+   "old": "  lget C.low 0 == w.pi * w.U &&\n",
+   "new": ""
+  },
+  {
+   "name": "M3 checkEis drops the middle coefficients",
+   "old": "  (List.range C.n).all (fun i => decide (i = 0) || lget C.low i == w.pi * lget w.qs i) &&\n",
+   "new": ""
+  },
+  {
+   "name": "M4 checkEis drops the squarefree pair",
+   "old": "  w.s * w.pi + w.t * CPolynomial.derivative w.pi == 1 &&\n",
+   "new": ""
+  },
+  {
+   "name": "M5 checkEis drops the coprime pair",
+   "old": " &&\n  w.u * w.pi + w.v * w.U == 1",
+   "new": ""
+  },
+  {
+   "name": "M6 checkEis skips a1 too",
+   "old": "decide (i = 0) ||",
+   "new": "decide (i ≤ 1) ||"
+  },
+  {
+   "name": "M7 checkEis drops C.Valid",
+   "old": "  decide (1 ≤ w.pi.natDegree) && C.Valid &&",
+   "new": "  decide (1 ≤ w.pi.natDegree) &&"
+  },
+  {
+   "name": "M8 checkCurveGB: the widened conjunct always true",
+   "old": "  ((c.s.placeAt c.A).μ.natDegree == 1 || checkEis inp.C c.eis) &&",
+   "new": "  true &&"
+  },
+  {
+   "name": "M9 checkCurveGB: degree 1 only (the witness ignored)",
+   "old": "  ((c.s.placeAt c.A).μ.natDegree == 1 || checkEis inp.C c.eis) &&",
+   "new": "  (c.s.placeAt c.A).μ.natDegree == 1 &&"
+  },
+  {
+   "name": "M10 checkCurveGB: the witness only (degree 1 dropped)",
+   "old": "  ((c.s.placeAt c.A).μ.natDegree == 1 || checkEis inp.C c.eis) &&",
+   "new": "  checkEis inp.C c.eis &&"
+  },
+  {
+   "name": "M11 checkCurveGB drops the A index check",
+   "old": "  (if c.A.1 then c.A.2.2 < c.s.inf.places.length\n   else c.A.2.1 < c.s.fins.length && c.A.2.2 < ((c.s.fins.getD c.A.2.1 default).places).length) &&\n",
+   "new": ""
+  },
+  {
+   "name": "X1 checkEis skips the top middle coefficient a_{n-1}",
+   "old": "(List.range C.n).all (fun i => decide (i = 0) || lget C.low i == w.pi * lget w.qs i)",
+   "new": "(List.range (C.n - 1)).all (fun i => decide (i = 0) || lget C.low i == w.pi * lget w.qs i)"
+  }
+ ]
+}

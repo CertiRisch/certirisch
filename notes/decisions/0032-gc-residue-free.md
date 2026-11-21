@@ -1695,3 +1695,11 @@ residue reading (GI5a, S1, guarded in its tests) and confirmed by hand. The cont
 unchanged: `checkNil` passes, `∫ g` is an elementary log with no antiderivative in `L`, and no
 test, statement, definition or answer of this ADR depended on the residue values. Only the row's
 text is corrected (above).
+
+## Amendment B (signed off by the lead, 2026-11-21): an Eisenstein witness for the base place
+
+`checkCurveG`'s rational-place conjunct widened to "residue degree 1, or an Eisenstein witness"
+(`EisW`, `checkEis`, `GCert.eis := default`); no statement text changes; GI-S1 gains a branch, GI-S9
+and the consistency statements follow by their existing proofs. The ADR:
+`0032-amendment-B-eisenstein-base.md`; the review: `notes/reviews/2026-11-21-adr32B.md`. Build on
+branch `adr32b-build`.
