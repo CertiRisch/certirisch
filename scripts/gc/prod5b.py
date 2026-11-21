@@ -70,8 +70,9 @@ def rubi_side(fname, line, tag, timeout=600):
     if not pairs:
         raise Refuse("no log terms in Rubi's answer" + (" (special functions left out)" if special else ""))
     so, se = RT.run_gp(script, timeout=timeout)
-    if "***" in se or not os.path.exists(out):
-        raise Refuse(f"GP: {se.strip()[:200]}")
+    errs = RT.gp_errors(se)
+    if errs or not os.path.exists(out):
+        raise Refuse(f"GP: {(chr(10).join(errs) or se).strip()[:200]}")
     rts, cur, rem = [], [], None
     for ln in open(out):
         tag_, val = ln.split(" ", 1)
@@ -430,6 +431,11 @@ ST_NEG = [
 
 
 def selftest():
+    gpbad = RT.gp_errors_selftest()   # GP warnings are not errors; GP errors are (rule 9)
+    print("gp_errors negative controls: " + ("FAILED " + "; ".join(gpbad) if gpbad else
+                                              "passed (warning only: none; 1/0 and warning + 1/0: refused)"))
+    if gpbad:
+        return 1
     byid = rows_by_id()
     p1 = {r["id"]: r for r in json.load(open(PASS1))}
     out = [lean_header()]

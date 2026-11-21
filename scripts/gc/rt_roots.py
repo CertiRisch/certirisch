@@ -174,9 +174,36 @@ def gp_script(Fr, g, pairs, outfile=None):
 
 
 def run_gp(script, timeout=600):
-    p = subprocess.run(["gp", "-q", "-s", "200000000", "--default", "parisizemax=2000000000"],
+    # a generous stack (1 GB to start, up to 8 GB: reserved, committed only as used), so GP rarely
+    # needs to grow it; when it does, its "increasing stack size" warning is not an error (gp_errors)
+    p = subprocess.run(["gp", "-q", "-s", "1000000000", "--default", "parisizemax=8000000000"],
                        input=script, capture_output=True, text=True, timeout=timeout)
     return p.stdout, p.stderr
+
+
+def gp_errors(stderr):
+    """GP's error lines in `stderr`: lines with `***` that are not warnings (`*** ...: Warning: ...`,
+    e.g. the stack-size warning), so a warning alone is never taken for a failure."""
+    return [l for l in stderr.splitlines() if "***" in l and "Warning:" not in l]
+
+
+def gp_errors_selftest():
+    """Negative controls for `gp_errors` on GP's own output (rule 9): a run that only grows its
+    stack (warnings) has no errors; a division by zero, and the same after a warning, have some."""
+    def run(src, size):
+        return subprocess.run(["gp", "-q", "-s", str(size), "--default", "parisizemax=100000000"],
+                              input=src, capture_output=True, text=True, timeout=60).stderr
+    warn = run("v = vector(10^6, i, i); 1\n", 1000000)
+    err = run("x = 1/0\n", 1000000)
+    both = run("v = vector(10^6, i, i); x = 1/0\n", 1000000)
+    bad = []
+    if "Warning:" not in warn or gp_errors(warn):
+        bad.append(f"warning-only run: {warn!r}")
+    if not gp_errors(err):
+        bad.append(f"division by zero not an error: {err!r}")
+    if "Warning:" not in both or not gp_errors(both):
+        bad.append(f"warning then error: {both!r}")
+    return bad
 
 
 def produce(fname, line, rubi, outfile=None):
