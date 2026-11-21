@@ -824,6 +824,7 @@ import Risch.Analytic.TrigGerm
 import Risch.Analytic.TrigTransfer
 import Risch.Analytic.Branch
 import Risch.Analytic.Antideriv
+import Risch.Analytic.Algebraic
 import Risch.Interval.Basic
 import Risch.Interval.Eval
 
