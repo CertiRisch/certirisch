@@ -4,7 +4,7 @@ import Risch
 # ADR 0044's signed-off statements and definitions, machine-checked against the repository
 
 ADR 0044 (the parametric front end; signed off by the lead 2026-11-20 as draft v2, Appendix A).
-Each theorem copy is the signed-off text (P-S0–P-S9), proved by the repository theorem of the same
+Each theorem copy is the signed-off text (P-S0–P-S9; P-S9A from amendment A), proved by the repository theorem of the same
 name, plus `type_of% copy = type_of% repo := rfl` and `#same_binders copy repo` (as ADR 0039's
 check). The definitions P-D1–P-D7 are pinned by copies of their bodies equal to the repository's
 (`rfl`; `logTowerB` by induction), `ParamResult` by its constructors' types and an exhaustive `match`.
@@ -229,6 +229,27 @@ theorem integrateP_sound_indep (k : ℕ) (prod : ExprK (QT k) → Option RepCert
 
 example : type_of% @integrateP_sound_indep = type_of% @_root_.Risch.PF.integrateP_sound_indep := rfl
 #same_binders integrateP_sound_indep _root_.Risch.PF.integrateP_sound_indep
+end
+
+-- integrateP_sound_indepFQ (P-S9A): text of ADR 0044 amendment A (signed off 2026-11-21, draft v1)
+section
+open Risch.FF
+
+theorem integrateP_sound_indepFQ (k : ℕ) (prod : ExprK (FQ k) → Option RepCertK) (e : ExprK (FQ k))
+    {C L : Type} [Field C] [IsAlgClosed C] [CharZero C] [Field L] [Differential L] [Algebra C L]
+    (γ : Fin (k + 1) → C) (hγ : AlgebraicIndependent ℚ γ) :
+    ∃ κ : FQ k →+* C, (∀ i, κ (FQ.fvar k i) = γ i) ∧
+      ∀ (hconst : ∀ c : C, (algebraMap C L c)′ = 0)
+        (hC : ∀ y : L, y′ = 0 → y ∈ (algebraMap C L).range) (S : ExpLog L) (X : L),
+        X′ = 1 →
+        IntermediateField.adjoin C
+          (insert X {y | ∃ s ∈ e.subterms, y = s.eval ((algebraMap C L).comp κ) S X}) = ⊤ →
+        e.Defined ((algebraMap C L).comp κ) S X → (integrateP prod e).Holds κ S X := by
+  apply _root_.Risch.PF.integrateP_sound_indepFQ <;> assumption
+
+example : type_of% @integrateP_sound_indepFQ = type_of% @_root_.Risch.PF.integrateP_sound_indepFQ :=
+  rfl
+#same_binders integrateP_sound_indepFQ _root_.Risch.PF.integrateP_sound_indepFQ
 end
 
 /-! ## Definitions (P-D1–P-D7): copies of the signed-off bodies -/
