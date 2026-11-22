@@ -94,6 +94,52 @@ lemma toPoly_hPoly (n : ℕ) (T D : PQ) (c : List PQ) (j : ℕ) :
     rw [degBQ_eq]; exact natDegree_map_le.trans (natDegree_hMath_le _ _ _ _)
   exact_mod_cast Nat.lt_succ_of_le h1
 
+open Polynomial in
+lemma natDegree_rMath_le (n : ℕ) (hn : 0 < n) (T D : ℚ[X]) (c : ℕ → ℚ[X]) :
+    (rMath n T D c).natDegree ≤ D.natDegree * n := by
+  set φ := algebraMap ℚ (AlgebraicClosure ℚ)
+  rw [← Polynomial.natDegree_map_eq_of_injective φ.injective, rMath_map φ n hn T D c]
+  refine (Polynomial.natDegree_C_mul_le _ _).trans ((Polynomial.natDegree_multiset_prod_le _).trans ?_)
+  rw [Multiset.map_map]
+  have h1 : ∀ ab : AlgebraicClosure ℚ × AlgebraicClosure ℚ,
+      (Polynomial.C ab.1 - Polynomial.X * Polynomial.C ab.2).natDegree ≤ 1 := fun ab => by
+    refine (Polynomial.natDegree_sub_le _ _).trans (max_le (by simp) ?_)
+    refine (Polynomial.natDegree_mul_le).trans ?_
+    simp
+  refine (Multiset.sum_map_le_sum_map _ (fun _ => 1) fun ab _ => h1 ab).trans ?_
+  rw [Multiset.map_const', Multiset.sum_replicate, smul_eq_mul, mul_one, ptsPairs, Multiset.card_bind]
+  refine (Multiset.sum_map_le_sum_map _ (fun _ => n) fun α _ => ?_).trans ?_
+  · simp only [Function.comp, Multiset.card_map]
+    exact (Polynomial.card_roots' _).trans (by rw [Polynomial.natDegree_X_pow_sub_C])
+  · rw [Multiset.map_const', Multiset.sum_replicate, smul_eq_mul]
+    exact Nat.mul_le_mul_right _ ((Polynomial.card_roots' _).trans (by rw [Polynomial.natDegree_map]))
+
+/-- **`rPoly` computes `R(Z)`.** -/
+theorem toPoly_rPoly (n : ℕ) (hn : 0 < n) (T D : PQ) (c : List PQ) :
+    tp (rPoly n T D c) = rMath n (tp T) (tp D) (fun k => tp (lget c k)) := by
+  have hd : D.natDegree = (tp D).natDegree := CPolynomial.natDegree_toPoly D
+  have hval : ∀ j : ℕ, Risch.Poly.resultantMN D (hPoly n T D c j) D.natDegree (degBQ n T D c) =
+      (rMath n (tp T) (tp D) (fun k => tp (lget c k))).eval (j : ℚ) := by
+    intro j
+    have hH : (hPoly n T D c j).natDegree ≤ degBQ n T D c := by
+      rw [CPolynomial.natDegree_toPoly, toPoly_hPoly, degBQ_eq]
+      exact Polynomial.natDegree_map_le.trans (natDegree_hMath_le _ _ _ _)
+    rw [Risch.Poly.toPoly_resultantMN _ _ le_rfl hH, toPoly_hPoly, rMath, ← Polynomial.coe_evalRingHom,
+      ← Polynomial.resultant_map_map, Polynomial.map_map, degBQ_eq, hd]
+    congr 1
+    rw [show (Polynomial.evalRingHom (j : ℚ)).comp Polynomial.C = RingHom.id ℚ from by ext; simp,
+      Polynomial.map_id]
+  rw [rPoly, CLagrange.cinterpolate_eq_interpolate]
+  symm
+  have hinj : Set.InjOn (fun j : ℕ => (j : ℚ)) ↑(Finset.range (D.natDegree * n + 1)) :=
+    fun a _ b _ h => Nat.cast_injective h
+  refine Lagrange.eq_interpolate_of_eval_eq _ hinj ?_ fun j _ => (hval j).symm
+  rw [Finset.card_range]
+  refine (Polynomial.degree_le_natDegree).trans_lt ?_
+  have h1 := natDegree_rMath_le n hn (tp T) (tp D) (fun k => tp (lget c k))
+  rw [← hd] at h1
+  exact_mod_cast Nat.lt_succ_of_le h1
+
 end Spec
 
 end Risch.AlgC.M1
