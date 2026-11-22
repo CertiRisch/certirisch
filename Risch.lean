@@ -860,6 +860,7 @@ import Risch.AlgC.M1.Herm
 import Risch.AlgC.M1.HermExist
 import Risch.AlgC.M1.HermOf
 import Risch.AlgC.M1.LP
+import Risch.AlgC.M1.Real
 import Risch.Fac.Defs
 import Risch.Fac.ZList
 import Risch.Fac.Rabin
