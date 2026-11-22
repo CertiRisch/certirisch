@@ -859,6 +859,7 @@ import Risch.Fac.BerlekampSplit
 import Risch.Fac.ZCertComplete
 import Risch.Fac.Recombine
 import Risch.Fac.FactorQ
+import Risch.Fac.Instances
 
 /-!
 # Risch: a verified integration procedure
