@@ -1,0 +1,47 @@
+=== gc_route_results.json (producer prodP.py, route routeExpr6)
+rows 914
+   ('produced', 'integral') 92
+   ('produced', 'notElementary') 475
+   ('produced', 'report(rootOverLog)') 346
+   ('timeout', 'report(rootOverLog)') 1
+  routeExpr6 strings among answers: Counter({'gc gi5a notElementary/0': 475, 'gc gi5a integral/0': 92})
+  agree: Counter({'yes': 567, '-': 347})
+  agree x kind: Counter({('notElementary', 'yes', 'special'): 475, ('integral', 'yes', 'elementary'): 92})
+  routeExpr5 field: Counter({'rootOverLog': 914})
+  answered_on_main among gc answers: Counter({('notElementary', True): 475, ('integral', True): 88, ('integral', False): 4})
+=== gi5b_results.json (producer prod5b.py, route routeExpr6)
+rows 275
+   ('produced', 'integral') 198
+   ('produced', 'notElementary') 34
+   ('produced', 'report(rootOverLog)') 22
+   ('refused', '-') 21
+  answer strings: Counter({'gc integral/0/1': 48, 'gc gi5a integral/1': 46, 'gc integral/0/2': 31, 'gc gi5a integral/2': 31, 'base rootOverLog': 22, '-': 21, 'gc notElementary/0/2': 15, 'gc notElementary/0/1': 13, 'gc integral/1/1': 10, 'gc integral/2/1': 9, 'gc integral/0/3': 8, 'gc integral/3/3': 5, 'gc integral/2/3': 4, 'gc notElementary/0/5': 4, 'gc integral/4/4': 3, 'gc integral/3/1': 2, 'gc gi5a notElementary/1': 2, 'gc integral/0/5': 1})
+  agree: Counter({'yes': 232, '-': 43})
+  answers with 0 log and 0 root terms: 0 []
+  GI5a (log terms only, rational residues): {'integral': 77, 'notElementary': 2}  GI5b (root terms): {'integral': 121, 'notElementary': 32}
+  produced rows with nonempty meta.extra_fibres: 0 of 254
+  produced rows where Dinf != Dinf_rem (inf_pad may lengthen the base expansions): 0
+  produced rows with Rubi special terms dropped (meta.special): {False: 198, True: 56}
+  refusal reasons: Counter({"no log terms in Rubi's answer (special functions left out)": 13, 'front end: irrational constant in a radicand': 8})
+=== gi5b_amendB36_results.json (producer prod5b.py, route routeExpr6)
+rows 36
+   ('produced', 'integral') 36
+  answer strings: Counter({'gc integral/0/2': 20, 'gc integral/1/1': 8, 'gc integral/1/3': 4, 'gc integral/0/1': 2, 'gc integral/0/4': 2})
+  agree: Counter({'yes': 36})
+  answers with 0 log and 0 root terms: 0 []
+  GI5a (log terms only, rational residues): {}  GI5b (root terms): {'integral': 36}
+  produced rows with nonempty meta.extra_fibres: 0 of 36
+  produced rows where Dinf != Dinf_rem (inf_pad may lengthen the base expansions): 0
+  produced rows with Rubi special terms dropped (meta.special): {False: 36}
+  refusal reasons: Counter()
+=== param_results.json (producer: Lean buildS inside integrateP; runner run_paramcorpus.py)
+rows 484
+  status x kind: Counter({('timeout', 'none'): 410, ('ok', 'notElementary'): 42, ('ok', 'integral'): 32})
+  kind x rubi_elementary: Counter({('none', False): 260, ('none', True): 150, ('notElementary', False): 42, ('integral', True): 32})
+  by k (params-1) x kind: [((0, 'integral'), 25), ((0, 'notElementary'), 31), ((1, 'integral'), 7), ((1, 'none'), 1), ((1, 'notElementary'), 11), ((2, 'none'), 47), ((3, 'none'), 40), ((4, 'none'), 14), ((5, 'none'), 9), ((6, 'none'), 9), ((7, 'none'), 141), ((8, 'none'), 149)]
+=== param_ff_results.json (producer: Lean buildS inside integrateP; runner run_paramcorpus.py)
+rows 484
+  status x kind: Counter({('ok', 'notElementary'): 273, ('ok', 'integral'): 165, ('timeout', 'none'): 46})
+  kind x rubi_elementary: Counter({('notElementary', False): 273, ('integral', True): 165, ('none', False): 29, ('none', True): 17})
+  by k (params-1) x kind: [((0, 'integral'), 25), ((0, 'notElementary'), 31), ((1, 'integral'), 7), ((1, 'none'), 1), ((1, 'notElementary'), 11), ((2, 'integral'), 12), ((2, 'none'), 1), ((2, 'notElementary'), 34), ((3, 'none'), 9), ((3, 'notElementary'), 31), ((4, 'integral'), 1), ((4, 'none'), 1), ((4, 'notElementary'), 12), ((5, 'integral'), 3), ((5, 'none'), 3), ((5, 'notElementary'), 3), ((6, 'integral'), 3), ((6, 'notElementary'), 6), ((7, 'integral'), 60), ((7, 'notElementary'), 81), ((8, 'integral'), 54), ((8, 'none'), 31), ((8, 'notElementary'), 64)]
+=== param_entries.json: rows 490 with e: 484 producer_reject: 6

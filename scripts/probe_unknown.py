@@ -26,6 +26,8 @@ import re
 import subprocess
 import sys
 import time
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import proclimit  # noqa: E402  (Lean's memory cap, CLAUDE.md rule 18)
 
 HDR = """import Risch
 namespace Risch.ProbeUnknown
@@ -128,8 +130,7 @@ def run_one(case, d, timeout):
         fh.write(HDR + f"\n#eval both {tower} ({expr})\nend Risch.ProbeUnknown\n")
     t0 = time.time()
     try:
-        p = subprocess.run(["lake", "env", "lean", path], capture_output=True, text=True,
-                           timeout=timeout)
+        p = proclimit.run_lean(["lake", "env", "lean", path], timeout=timeout)
         out = p.stdout + p.stderr
     except subprocess.TimeoutExpired:
         out = "TIMEOUT"

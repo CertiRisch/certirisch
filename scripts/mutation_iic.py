@@ -19,8 +19,9 @@ Work files go to ~/scratch/mutation-iic (CLAUDE.md rule 8).
 """
 import os
 import re
-import subprocess
 import sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import proclimit  # noqa: E402  (Lean's memory cap, CLAUDE.md rule 18)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LIB = os.path.join(ROOT, "Risch/DifferentialAlgebra/Elementary.lean")
@@ -61,7 +62,7 @@ def run(name, text):
     path = os.path.join(OUT, name)
     with open(path, "w") as f:
         f.write(text)
-    r = subprocess.run(["lake", "env", "lean", path], cwd=ROOT, capture_output=True, text=True)
+    r = proclimit.run_lean(["lake", "env", "lean", path], cwd=ROOT)
     out = r.stdout + r.stderr
     with open(path + ".out", "w") as f:
         f.write(out)

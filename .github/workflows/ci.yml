@@ -71,11 +71,20 @@ jobs:
         # test_const_frontend.py: ADR 0026's compiled-runs merge into CONST_RESULTS.md (no Lean; lead, 2026-11-17).
         # ADR 0036's added with its statement file (checklist item 14; lead, 2026-11-17).
         # ADR 0044's added with its statement file (checklist item 14; lead, 2026-11-20).
+        # ADR 0020 milestone 2's (route S) added with its statement file (checklist item 14; lead, 2026-11-21).
+        # ADR 0052's added with its statement file (checklist item 14; F1's build, 2026-11-21).
+        # check_no_implemented_by.py: no @[implemented_by]/@[extern] in Risch/ (ADR 0052 rule R2 (a); in every
+        # CI run as well as pre-flight; lead, 2026-11-21). Its self-test is test_preflight.sh, cases 10-16.
+        # check_no_implemented_by_lean.py, the check of record for the same rule: it reads the environment after
+        # `import Risch` (Test/NoImplementedBy.lean), so it runs after the build; the text scan is the fast
+        # tier (lead, 2026-11-21, after the ADR 0052 targeted check's evasions D-F). Self-test, with D, E, F
+        # rejected and G passing: test_no_implemented_by_lean.py.
         run: |
           python3 scripts/run_selftests.py --jobs 4 scripts/test_adr7_statements.py \
             scripts/test_adr6_statements.py scripts/test_adr17_statements.py \
             scripts/test_g0k_statements.py scripts/test_adr14_statements.py \
             scripts/test_adr8_statements.py scripts/test_adr20_statements.py \
+            scripts/test_adr20m2_statements.py \
             scripts/test_adr21_statements.py scripts/test_adr22_statements.py \
             scripts/test_adr23_statements.py scripts/test_adr24_statements.py \
             scripts/test_adr25_statements.py scripts/test_adr27_statements.py \
@@ -104,6 +113,9 @@ jobs:
             scripts/test_adr49_statements.py \
             scripts/test_adr47_statements.py \
             scripts/test_adr50_statements.py \
+            scripts/test_adr52_statements.py \
+            scripts/check_no_implemented_by.py \
+            scripts/test_no_implemented_by_lean.py scripts/check_no_implemented_by_lean.py \
             scripts/test_no_pattern_kill.py \
             scripts/test_install_user_hook.py scripts/test_lemma_map_merge.sh
 

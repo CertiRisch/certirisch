@@ -140,18 +140,26 @@ def main():
                 s = pending.pop(0)
             cmd = ["python3", s] if s.endswith(".py") else [s]
             t0 = time.monotonic()
-            # its own process group, so a timeout also kills the `lake env lean` children
+            # its own process group, so a timeout kills the script and what it started
             p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                                  errors="replace", start_new_session=True)
             try:
                 out, _ = p.communicate(timeout=a.limit)
                 status, rc = ("passed" if p.returncode == 0 else "FAILED"), p.returncode
             except subprocess.TimeoutExpired:
-                try:
-                    os.killpg(p.pid, signal.SIGKILL)
-                except ProcessLookupError:
-                    pass
-                out, _ = p.communicate()
+                # SIGTERM first: a check's capped Lean runs (proclimit.run_lean) are in sessions of
+                # their own, outside this group, and proclimit's SIGTERM handler kills them; then
+                # SIGKILL for whatever is left of the group
+                for sig, grace in ((signal.SIGTERM, 30), (signal.SIGKILL, None)):
+                    try:
+                        os.killpg(p.pid, sig)
+                    except ProcessLookupError:
+                        pass
+                    try:
+                        out, _ = p.communicate(timeout=grace)
+                        break
+                    except subprocess.TimeoutExpired:
+                        continue
                 status, rc = "timeout", ""
             secs = time.monotonic() - t0
             with lock:

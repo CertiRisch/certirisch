@@ -23,11 +23,15 @@ if [[ $# -ge 1 ]]; then
   output="$(cat "$1")"
 else
   cd "$(dirname "$0")/.."
-  if ! output="$(lake env lean Test/Axioms.lean 2>&1)"; then
+  # under Lean's memory cap (proclimit, 16384 MB; CLAUDE.md rule 18): a stop at the cap is
+  # proclimit's exit 124 with its `proclimit: status=memory` line, so it fails like a compile error
+  if ! output="$(python3 scripts/proclimit.py --secs 14400 --rss-mb 16384 -- \
+                 lake env lean Test/Axioms.lean 2>&1)"; then
     printf '%s\n' "$output"
     echo "error: Test/Axioms.lean failed to compile" >&2
     exit 1
   fi
+  output="$(grep -v '^proclimit: status=ok ' <<<"$output")"
 fi
 printf '%s\n' "$output"
 

@@ -65,12 +65,19 @@ case "${FULLSUITE_STEPS:-real}" in
     step "stub after" 1 echo "stub after ran"
     ;;
   real)
-    step build 1 lake build
+    # the build in a systemd user scope under Lean's memory cap (CLAUDE.md rule 18; a full build
+    # peaked at 7.3 GB; the same flags as proclimit.LAKE_BUILD_SCOPE)
+    step build 1 systemd-run --user --scope -q -p MemoryMax=16384M -p MemorySwapMax=0 \
+      -p OOMPolicy=continue lake build
     step sorry 20 no_sorry
     step "imports selftest" 1 python3 scripts/test_check_imports.py
     step imports 1 python3 scripts/check_imports.py
     step "axioms selftest" 1 ./scripts/test_check_axioms.sh
     step axioms 1 ./scripts/check_axioms.sh
+    # no @[implemented_by]/@[extern] on a Risch declaration, read from the environment (ADR 0052 rule R2;
+    # lead, 2026-11-21)
+    step "implemented_by selftest" 1 python3 scripts/test_no_implemented_by_lean.py
+    step "implemented_by" 1 python3 scripts/check_no_implemented_by_lean.py
     step "lemma map selftest" 1 python3 scripts/test_check_lemma_map.py
     step "lemma map" 1 python3 scripts/check_lemma_map.py
     step "fullsuite selftest" 1 ./scripts/test_fullsuite.sh
@@ -84,6 +91,7 @@ case "${FULLSUITE_STEPS:-real}" in
     step "adr14 statements negative control" 1 python3 scripts/test_adr14_statements.py
     step "adr17 statements negative control" 1 python3 scripts/test_adr17_statements.py
     step "adr20 statements negative control" 1 python3 scripts/test_adr20_statements.py
+    step "adr20m2 statements negative control" 1 python3 scripts/test_adr20m2_statements.py
     step "adr23 statements negative control" 1 python3 scripts/test_adr23_statements.py
     step "adr22 statements negative control" 1 python3 scripts/test_adr22_statements.py
     step "adr21 statements negative control" 1 python3 scripts/test_adr21_statements.py
@@ -120,12 +128,15 @@ case "${FULLSUITE_STEPS:-real}" in
     step "adr49 statements negative control" 1 python3 scripts/test_adr49_statements.py
     step "adr47 statements negative control" 1 python3 scripts/test_adr47_statements.py
     step "adr50 statements negative control" 1 python3 scripts/test_adr50_statements.py
+    step "adr52 statements negative control" 1 python3 scripts/test_adr52_statements.py
     step "kill-guard hook selftest" 1 python3 scripts/test_no_pattern_kill.py
     step "user-level hook install selftest" 1 python3 scripts/test_install_user_hook.py
     step "lemma map merge selftest" 1 ./scripts/test_lemma_map_merge.sh
     # the untrusted residue-witness producers' self-tests, with their negative controls
     # (ADR 0020 tor_producer.py, ADR 0023 jac_producer.py; lead, 2026-11-13)
     step "tor producer selftest" 1 python3 -I scripts/tor_producer.py --selftest
+    # ADR 0020 milestone 2 (route S): the halved producer (lead, 2026-11-21)
+    step "tor producer --half selftest" 1 python3 -I scripts/tor_producer.py --half --selftest
     step "jac producer selftest" 1 python3 -I scripts/jac_producer.py --selftest
     # ADR 0045 stage P: the general-curve route's producer (19 negative controls; lead, 2026-11-21)
     step "gc route producer selftest" 1 python3 -I scripts/gc/prodP.py --selftest

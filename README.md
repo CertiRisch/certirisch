@@ -581,8 +581,8 @@ On Rubi's algebraic-function files, stage 2a's refusals give 74 more `integral` 
 (`corpus/HYP_RESULTS.md`). Opposite answers never coexist (`checkLog_consistent`,
 `checkRem_consistent`). The limits: residues must be rational (irrational residues wait for ADR
 0012's number-field constants), and `notElementary` for a residue divisor of infinite order needs
-an infinite-order certificate: stages 2b-3 (genus 1, cubic `P`; ADR 0020) and 2b-4 (genus `≥ 2`,
-odd degree; ADR 0023), below. The producer (`scripts/hyp_log_producer.py`) is untrusted.
+an infinite-order certificate: stages 2b-3 (genus 1: cubic `P`, and even quartic `P` through
+`u = x²`; ADR 0020) and 2b-4 (genus `≥ 2`, odd degree; ADR 0023), below. The producer (`scripts/hyp_log_producer.py`) is untrusted.
 
 **Stage 2b-2: log parts over `ℚ(√d)` on `y² = P` (ADR 0015).** A sixth entry point, `rischHypK`,
 runs `rischHypB` first and keeps its answers (`rischHypK_base`). On its refusals it tries a log-part
@@ -622,8 +622,23 @@ for `y² = P` with `P` squarefree of degree 3, a remainder with simple poles, an
 - **On the corpus:** the 8 cubic entries of Rubi's algebraic files that need it (4 distinct
   problems), each re-checked in Lean (`Test/TorCorpus.lean`; certificates from the untrusted
   `scripts/tor_producer.py`).
-- **Not yet:** the 5 quartic problems (ADR 0020's milestone 2, drafted and not signed off) and the
-  41 superelliptic special entries (out of scope).
+- **The even quartics (ADR 0020's milestone 2, route S; signed off 2026-11-21).** `rischTorH` runs
+  `rischTor` first and keeps its answers (`rischTorH_base`). On its refusals, for `y² = P(x) = Q(x²)`
+  of degree 4 and an integrand `B·y` with `B(x) = B̃(x²)` and no rational part, it can answer
+  **`notElementaryTorH`**. The run computes the cubic `w² = u·Q(u)` with integrand `B̃(u)/(2u)·w`
+  (`halve`; evenness is decided through `subst`), and milestone 1's unchanged `checkTor` decides it.
+  - **Why the cubic's answer is the quartic's:** a change of generator `x̃ = x²`. The subfield
+    `C⟮x², x·y⟯` of `L` with the derivation `(2x)⁻¹·D` is a realization of the cubic
+    (`halve_realization`), and `L` is algebraic over it, so an elementary integral would descend
+    (`Risch.ChangeGen.changeGen_adjoin_algebraic`; `checkHalf_not_elementary`).
+  - **Statements:** soundness, the base pass-through, the refusals, consistency and non-vacuity are
+    proved as for milestone 1 (`rischTorH_sound` … `exists_realization_torH`).
+  - **On the corpus:** all **43** quartic entries (5 problems, residue fields `ℚ(√d)` with
+    `d = 210, 1190, −385, −15, 51`; Rubi 1.2.2.3, 1.2.2.4, 1.2.2.7), each re-checked in Lean
+    (`Test/TorHalfCorpus.lean`; certificates from `scripts/tor_producer.py --half`, untrusted). All are
+    Rubi-special, so there is no `integral` ↔ `notElementary` difference.
+- **Not yet:** the 41 superelliptic special entries (out of scope), and quartics that are not even or
+  have a rational part (none in the corpus).
 
 **Stage 2b-4: infinite order in genus `g ≥ 2` (ADR 0023).** An eighth entry point, `rischJac`, runs
 `rischTor` first and keeps its answers (`rischJac_base`). On its refusals, for `y² = P` with `P`

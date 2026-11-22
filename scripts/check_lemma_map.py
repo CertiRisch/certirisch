@@ -75,10 +75,11 @@ self-test is
 import argparse
 import os
 import re
-import subprocess
 import sys
 import tempfile
 from pathlib import Path
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import proclimit  # noqa: E402  (Lean's memory cap, CLAUDE.md rule 18)
 
 ROOT = Path(__file__).resolve().parent.parent
 ALLOWED = {"propext", "Classical.choice", "Quot.sound"}
@@ -87,8 +88,7 @@ NAME_RE = re.compile(r"^\.?[^\W\d][^\s`/(){}\[\],:=<>+*−·∣≠∈≤≥→�
 
 def load_audit(path):
     if path is None:
-        r = subprocess.run(["lake", "env", "lean", "Test/Axioms.lean"], cwd=ROOT,
-                           capture_output=True, text=True)
+        r = proclimit.run_lean(["lake", "env", "lean", "Test/Axioms.lean"], cwd=ROOT)
         if r.returncode != 0:
             sys.exit("error: Test/Axioms.lean failed:\n" + r.stdout + r.stderr)
         text = r.stdout
@@ -264,8 +264,7 @@ def external_check(names):
     names = sorted(names)
     lines = ["import Risch", ""] + [f"#check @{n}" for n in names]
     f.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    r = subprocess.run(["lake", "env", "lean", str(f)], cwd=ROOT, capture_output=True,
-                       text=True)
+    r = proclimit.run_lean(["lake", "env", "lean", str(f)], cwd=ROOT)
     out = r.stdout + r.stderr
     bad = set()
     for m in re.finditer(r":(\d+):\d+: error", out):

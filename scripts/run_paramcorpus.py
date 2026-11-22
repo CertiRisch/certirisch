@@ -2,7 +2,7 @@
 
 Usage (after `lake build speccorpus`):
     ~/venvs/risch/bin/python -I scripts/run_paramcorpus.py --write-entries RUBI_EXPLOG_DIR
-    ~/venvs/risch/bin/python -I scripts/run_paramcorpus.py --run [--field qt|ff] [--par N] [--secs S] [IDS...]
+    ~/venvs/risch/bin/python -I scripts/run_paramcorpus.py --run [--field ff|qt] [--par N] [--secs S] [IDS...]
     ~/venvs/risch/bin/python -I scripts/run_paramcorpus.py --selftest
 
 Entries (`corpus/param_entries.json`): Rubi's test suite, chapters "2 Exponentials" and
@@ -18,13 +18,13 @@ There are 490 (ADR 0044 § Reach); `--write-entries` stops otherwise. Each integ
 parameter (`√e`) is recorded with `producer_reject` (6; algebraic over `QT k`, out of scope).
 Rubi's antiderivative is "elementary" when it has no special-function head.
 
-`--run`: one `lake exe speccorpus corpus/param_entries.json ID param` per written entry (ADR 0044's
+`--run --field qt`: one `lake exe speccorpus corpus/param_entries.json ID param` per written entry (ADR 0044's
 `integrateP buildS`), N at a time under proclimit (S s, 6,144 MB), **without the gate lock**
 (CLAUDE.md rule 12: correctness; the times are not measurements). Stop (exit 1): an
 `integral`/`notElementary` answer of the other kind than Rubi's (rule 14), or a failed run (a
 nonzero exit that is not a timeout). Records: corpus/param_results.json and corpus/PARAM_RESULTS.md.
 
-`--field ff` (ADR 0047): the same entries through `speccorpus … paramff`, the front end over the flat
+`--field ff` (ADR 0047; the default since ADR 0044 amendment A): the same entries through `speccorpus … paramff`, the front end over the flat
 field `FQ k` instead of the nested `QT k`; records corpus/param_ff_results.json and
 corpus/PARAM_FF_RESULTS.md. The same stops apply.
 
@@ -198,7 +198,7 @@ def kind_of(answer):
     return answer.split(" (")[0] if answer else None
 
 
-def run(par, secs, ids, field="qt"):
+def run(par, secs, ids, field="ff"):
     results_json, results_md, mode, _, about = RESULTS[field]
     proclimit.gate_lock("run_paramcorpus.py --run", take=False)
     entries = json.loads(ENTRIES.read_text())
@@ -307,8 +307,9 @@ def main():
     ap.add_argument("--selftest", action="store_true")
     ap.add_argument("--par", type=int, default=6)
     ap.add_argument("--secs", type=int, default=120)
-    ap.add_argument("--field", choices=["qt", "ff"], default="qt",
-                    help="qt: ADR 0044's QT k (mode param); ff: ADR 0047's FQ k (mode paramff)")
+    ap.add_argument("--field", choices=["qt", "ff"], default="ff",
+                    help="ff (default; ADR 0044 amendment A): ADR 0047's FQ k (mode paramff); "
+                         "qt: ADR 0039's QT k (mode param)")
     ap.add_argument("ids", nargs="*")
     a = ap.parse_args()
     if a.selftest:

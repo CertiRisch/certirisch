@@ -1,0 +1,95 @@
+
+== g0k_rubialg_results.json
+    122  ('integral', 'OWN (g0k_frontend cert, rischG0K #guard)', 'rubi label=integral')
+     30  ('refused', 'NONE', 'rubi label=integral')
+    152  TOTAL
+  fields d used: {-1: 24, -3: 6, 3: 44, 7: 1, 2: 1, -2: 2, 35: 25, 11: 7, 5: 12}
+  refusal reasons: {'no candidate field: residues outside every Q(sqrt(d)) tried': 30}
+
+== route2_g0k_results.json
+    122  ('want=g0k integral', 'routed=g0k integral', 'OWN (produce_g0k from toXY problem)')
+    122  TOTAL
+
+== g0q_results.json
+     22  ('integral', 'OWN (rischG0With = risch on stored problem)', 'expected=integral')
+      2  ('notElementary', 'OWN (rischG0With = risch on stored problem)', 'expected=notElementary')
+    100  ('refused:noCertificate', 'NONE', 'expected=None')
+    124  TOTAL
+  rows with stored_f/stored_args: 24 (all translated rows; outcome != refused: 24)
+
+== g0qsub_results.json
+     25  ('integral', 'OWN (rischSubWith = risch on stored problem)', 'expected=integral')
+     99  ('refused:noCertificate', 'NONE', 'expected=None')
+    124  TOTAL
+
+== g0q_rubialg_results.json
+    158  ('refused:noCertificate', 'NONE', 'rubi label=integral')
+   1114  ('translated; JSON outcome=integral (copied from rubi: True)', 'OWN (rischG0With #guard in Test/G0RubiAlg*.lean)', 'rubi label=integral')
+   1272  TOTAL
+  Test/G0RubiAlg*.lean #guard right-hand sides: {'"integral"': 1114}
+  Test/G0KRubiAlg*.lean #guard right-hand sides: {'"integral"': 122}
+  Test/Route2G0k*.lean #guard right-hand sides: {'"g0k integral"': 122}
+
+== results.json  (label 'expected' from textbook source, compare only)
+     29  ('integral', 'producer_status=ok', 'kernel=ok', 'OWN (Lean integrateRational exe)')
+     21  ('needsAlgebraicExtension', 'producer_status=ok', 'kernel=-', 'OWN (Lean integrateRational exe)')
+     50  TOTAL
+
+== many_logs.csv
+      1  ('n=10', 'integral', 'certificate=producer', 'OWN (producer)')
+      1  ('n=15', 'integral', 'certificate=producer', 'OWN (producer)')
+      1  ('n=20', 'integral', 'certificate=producer', 'OWN (producer)')
+      1  ('n=5', 'integral', 'certificate=producer', 'OWN (producer)')
+      4  TOTAL
+
+== sympy_crosscheck.json  (comparison only; 'ours' copied from results.json)
+     29  ('integral', 'sympy_class=integral', 'ok')
+      1  ('needsAlgebraicExtension', 'sympy_class=None', 'issues')
+     20  ('needsAlgebraicExtension', 'sympy_class=needsAlgebraicExtension', 'ok')
+     50  TOTAL
+
+== explog_results.json
+    121  ('integral', 'OWN (Lean risch)', 'SymPy DifferentialExtension tower')
+      1  ('integral', 'OWN (Lean risch)', 'hand tower')
+     47  ('notElementary', 'OWN (Lean risch)', 'SymPy DifferentialExtension tower')
+      3  ('notElementary', 'OWN (Lean risch)', 'hand tower')
+      1  ('timeout', 'NONE', 'SymPy DifferentialExtension tower')
+    173  TOTAL
+  hand-tower ids: ['H-exp-x-plus-logx', 'H-exp-x-plus-logx-ne', 'H-unknown-T4', 'H-unknown-T4b']
+
+== explog_results.json ours vs SymPy risch_integrate (comparison only)
+    119  ('integral', 'sympy=integral')
+      3  ('integral', 'sympy=notElementary')
+     50  ('notElementary', 'sympy=notElementary')
+      1  ('timeout', 'sympy=integral')
+    173  TOTAL
+
+== explog_results.json ours vs expected label
+     10  ('integral', 'expected=integral', 'source')
+      1  ('integral', 'expected=integral', 'unverified')
+    111  ('integral', 'expected=integral', 'verified')
+     32  ('notElementary', 'expected=notElementary', 'presumed')
+     18  ('notElementary', 'expected=notElementary', 'source')
+      1  ('timeout', 'expected=integral', 'verified')
+    173  TOTAL
+
+== explog_expr_results.json
+      1  ('accepted', 'integral', 'OWN (Lean integrateExpr) [EXPR_HAND expression]')
+    119  ('accepted', 'integral', 'OWN (Lean integrateExpr)')
+      1  ('accepted', 'notElementary', 'OWN (Lean integrateExpr) [EXPR_HAND expression]')
+     49  ('accepted', 'notElementary', 'OWN (Lean integrateExpr)')
+      2  ('accepted', 'report', 'NONE')
+      1  ('accepted', 'timeout', 'NONE')
+     87  ('excluded', 'report', 'NONE')
+     37  ('excluded', 'skipped (no expr)', 'NONE')
+    297  TOTAL
+
+== speccorpus_results.json
+     40  ('P10', 'risch=integral', 'spec=integral', 'OWN (Lean risch/spec)')
+     17  ('P10', 'risch=notElementary', 'spec=notElementary', 'OWN (Lean risch/spec)')
+     80  ('P11a', 'risch=integral', 'spec=integral', 'OWN (Lean risch/spec)')
+     29  ('P11a', 'risch=notElementary', 'spec=notElementary', 'OWN (Lean risch/spec)')
+      2  ('P11b', 'risch=integral', 'spec=integral', 'OWN (Lean risch/spec)')
+      4  ('P11b', 'risch=notElementary', 'spec=notElementary', 'OWN (Lean risch/spec)')
+      1  (None, 'risch=timeout', 'spec=timeout', 'NONE')
+    173  TOTAL
