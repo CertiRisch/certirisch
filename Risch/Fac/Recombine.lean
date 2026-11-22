@@ -479,6 +479,213 @@ theorem exists_cand (hc : RCtx p k fz lifts) [Fact (1 < p ^ k)]
   · rw [remMonic_eq_zero_iff _ _ hlast, hcand]
     exact ⟨a, hab.symm⟩
 
+open Classical in
+/-- **One recombination step.** It keeps the invariant; either nothing divides and `f` is
+irreducible, or an irreducible factor is split off and `rem` shrinks. -/
+theorem rstep_spec (hc : RCtx p k fz lifts) [Fact (1 < p ^ k)]
+    (st : List ℤ × List ℕ × List (List ℤ)) (h : RecInv p k fz lifts st) :
+    RecInv p k fz lifts (rstep (p ^ k) (lifts.map (polyZ (p ^ k))) st) ∧
+      ((rstep (p ^ k) (lifts.map (polyZ (p ^ k))) st = st ∧ Irreducible (toPolyZ st.1)) ∨
+        ((rstep (p ^ k) (lifts.map (polyZ (p ^ k))) st).2.1.length < st.2.1.length ∧
+          ¬ Irreducible (toPolyZ st.1))) := by
+  obtain ⟨f, rem, out⟩ := st
+  set N := p ^ k with hN
+  set ls := lifts.map (polyZ N) with hls
+  set degL : ℕ → ℕ := fun j => (S1f.red N (lifts.getD j [])).natDegree with hdegL
+  obtain ⟨hdf, hdsum⟩ := h.natDegree_f hc
+  simp only at hdf hdsum
+  have hfm : (toPolyZ f).Monic := (W1.toPolyZ_monic_of_getLast _ h.fl).1
+  have hdegpos : ∀ j ∈ rem, 1 ≤ degL j := fun j hj => by
+    have := hc.natDegree_L j (h.lt j hj)
+    show 1 ≤ (S1f.red (p ^ k) (lifts.getD j [])).natDegree
+    rw [this.1]; exact this.2
+  have hsumpos : ∀ S : List ℕ, S ≠ [] → (∀ j ∈ S, j ∈ rem) → 1 ≤ (S.map degL).sum := by
+    intro S hS hsub
+    obtain ⟨j, hj⟩ := List.exists_mem_of_ne_nil S hS
+    exact (hdegpos j (hsub j hj)).trans (List.le_sum_of_mem (List.mem_map_of_mem hj))
+  have hdf1 : 1 ≤ f.length - 1 := by
+    rw [← hdf, hdsum]; exact hsumpos rem h.ne fun j hj => hj
+  set P : List ℕ → Bool := fun S => (remMonic f (candidate N ls S)).all (· == 0) with hP
+  set cands := (rem.sublists.filter fun S => !S.isEmpty && S.length < rem.length).filter fun S =>
+    2 * (S.map fun j => (ls.getD j 0).natDegree).sum ≤ f.length - 1 with hcands
+  set sorted := cands.mergeSort fun a b => a.length ≤ b.length with hsorted
+  have hmemc : ∀ S, S ∈ sorted ↔ S.Sublist rem ∧ S ≠ [] ∧ S.length < rem.length ∧
+      2 * (S.map fun j => (ls.getD j 0).natDegree).sum ≤ f.length - 1 := by
+    intro S
+    simp only [hsorted, hcands, List.mem_mergeSort, List.mem_filter, List.mem_sublists,
+      Bool.and_eq_true, Bool.not_eq_true', decide_eq_true_eq, List.isEmpty_eq_false_iff]
+    tauto
+  have hunf : rstep N ls (f, rem, out) = match sorted.find? P with
+      | none => (f, rem, out)
+      | some S => (zquotMonic f (candidate N ls S), rem.filter (fun j => !S.contains j),
+          out ++ [candidate N ls S]) := rfl
+  rw [hunf]
+  cases hfind : sorted.find? P with
+  | none =>
+    simp only
+    have hirr : Irreducible (toPolyZ f) := by
+      rw [hfm.irreducible_iff_natDegree']
+      refine ⟨fun h1 => by rw [h1, natDegree_one] at hdf; omega, fun a b ha hb hab hdeg => ?_⟩
+      rw [Finset.mem_Ioc] at hdeg
+      obtain ⟨-, hsub, hne, hlt, hle, hPS⟩ :=
+        exists_cand hc h ha hb (by rw [mul_comm]; exact hab) hdeg.1
+          (by show 2 * b.natDegree ≤ f.length - 1; omega)
+      exact List.find?_eq_none.1 hfind _ ((hmemc _).2 ⟨hsub, hne, hlt, hle⟩) hPS
+    exact ⟨h, Or.inl ⟨by trivial, hirr⟩⟩
+  | some S =>
+    simp only
+    obtain ⟨hPS, as, bs, hsrt, has⟩ := List.find?_eq_some_iff_append.1 hfind
+    have hSmem : S ∈ sorted := by rw [hsrt]; simp
+    obtain ⟨hSsub, hSne, hSlt, hSle⟩ := (hmemc S).1 hSmem
+    obtain ⟨hGl, hGred, hGdeg, hGds⟩ := cand_facts hc h S hSsub
+    set G := candidate N ls S with hG
+    have hGm : (toPolyZ G).Monic := (W1.toPolyZ_monic_of_getLast _ hGl).1
+    have hGdvd : toPolyZ G ∣ toPolyZ f := (remMonic_eq_zero_iff _ _ hGl).1 hPS
+    obtain ⟨hq, hqform⟩ := zquotMonic_spec f G hGl hGdvd
+    set f' := zquotMonic f G with hf'
+    have hf'm : (toPolyZ f').Monic := Monic.of_mul_monic_right hGm (by rw [hq]; exact hfm)
+    have hf'l : f'.getLast? = some 1 := by
+      rcases hqform with h0 | ⟨x, hx⟩
+      · exfalso; rw [h0] at hf'm; simp [toPolyZ] at hf'm
+      · rw [hx]; apply getLast?_ztrim_of_monic; rw [← toPolyZ_ztrim, ← hx]; exact hf'm
+    -- degrees
+    have hSin : ∀ j ∈ S, j ∈ rem := fun j hj => hSsub.subset hj
+    have hGdeg1 : 1 ≤ (toPolyZ G).natDegree := by rw [hGdeg]; exact hsumpos S hSne hSin
+    have hGdeg2 : 2 * (toPolyZ G).natDegree ≤ f.length - 1 := by rw [hGdeg, ← hGds]; exact hSle
+    -- the remaining indices
+    set rem' := rem.filter (fun j => !S.contains j) with hrem'
+    have hSnd : S.Nodup := h.nd.sublist hSsub
+    have hperm : rem.Perm (S ++ rem') := by
+      have h1 := (List.filter_append_perm (fun j => S.contains j) rem).symm
+      refine h1.trans (List.Perm.append_right _ ?_)
+      rw [List.perm_ext_iff_of_nodup (h.nd.filter _) hSnd]
+      intro a
+      simp only [List.mem_filter, List.contains_iff_mem]
+      exact ⟨fun h' => h'.2, fun h' => ⟨hSin a h', h'⟩⟩
+    have hsplit : (rem.map fun j => S1f.red N (lifts.getD j [])).prod =
+        (S.map fun j => S1f.red N (lifts.getD j [])).prod *
+          (rem'.map fun j => S1f.red N (lifts.getD j [])).prod := by
+      rw [(hperm.map _).prod_eq, List.map_append, List.prod_append]
+    have hSmon : ((S.map fun j => S1f.red N (lifts.getD j [])).prod).Monic :=
+      W1.monic_list_prod _ fun x hx => by
+        obtain ⟨j, hj, rfl⟩ := List.mem_map.1 hx
+        exact hc.Lm j (h.lt j (hSin j hj))
+    have hred' : S1f.red N f' = (rem'.map fun j => S1f.red N (lifts.getD j [])).prod := by
+      have e1 : S1f.red N f = S1f.red N G * S1f.red N f' := by
+        simp only [S1f.red]; rw [← Polynomial.map_mul, mul_comm, hq]
+      have e2 := h.red
+      simp only at e2
+      rw [e1, hsplit, hGred] at e2
+      have : (S.map fun j => S1f.red N (lifts.getD j [])).prod *
+          (S1f.red N f' - (rem'.map fun j => S1f.red N (lifts.getD j [])).prod) = 0 := by
+        rw [mul_sub, e2, sub_self]
+      exact sub_eq_zero.1 ((hSmon.mul_right_eq_zero_iff).1 this)
+    -- `G` is irreducible: a smaller factor would be found first
+    have hGirr : Irreducible (toPolyZ G) := by
+      rw [hGm.irreducible_iff_natDegree']
+      refine ⟨fun h1 => by rw [h1, natDegree_one] at hGdeg1; omega, fun a b ha hb hab hdeg => ?_⟩
+      rw [Finset.mem_Ioc] at hdeg
+      have hab' : b * (a * toPolyZ f') = toPolyZ f := by rw [← hq, ← hab]; ring
+      obtain ⟨hcand1, hsub1, hne1, hlt1, hle1, hP1⟩ :=
+        exists_cand hc h (ha.mul hf'm) hb hab' hdeg.1
+          (by show 2 * b.natDegree ≤ f.length - 1; omega)
+      simp only at hcand1 hsub1 hne1 hlt1 hle1 hP1
+      set S1 := rem.filter fun j =>
+        decide (S1f.red p (lifts.getD j []) ∣ b.map (Int.castRingHom (ZMod p))) with hS1
+      -- `S1 ⊆ S`
+      have hk0 : k ≠ 0 := by have := hc.hk; omega
+      have hcomp : (ZMod.castHom (dvd_pow_self p hk0) (ZMod p)).comp
+          (Int.castRingHom (ZMod (p ^ k))) = Int.castRingHom (ZMod p) := RingHom.ext_int _ _
+      have hredp : ∀ P : List ℤ, S1f.red p P =
+          (S1f.red N P).map (ZMod.castHom (dvd_pow_self p hk0) (ZMod p)) := fun P => by
+        simp only [S1f.red]; rw [Polynomial.map_map, hcomp]
+      have hGp : (toPolyZ G).map (Int.castRingHom (ZMod p)) =
+          (S.map fun j => S1f.red p (lifts.getD j [])).prod := by
+        have := congrArg (Polynomial.map (ZMod.castHom (dvd_pow_self p hk0) (ZMod p))) hGred
+        rw [Polynomial.map_list_prod, List.map_map] at this
+        rw [show (toPolyZ G).map (Int.castRingHom (ZMod p)) = S1f.red p G from rfl, hredp, this]
+        exact congrArg List.prod (List.map_congr_left fun j _ => (hredp _).symm)
+      have hS1S : ∀ j ∈ S1, j ∈ S := by
+        intro j hj
+        rw [hS1, List.mem_filter, decide_eq_true_eq] at hj
+        obtain ⟨hjr, hjd⟩ := hj
+        have hjL := h.lt j hjr
+        have hd : S1f.red p (lifts.getD j []) ∣ (toPolyZ G).map (Int.castRingHom (ZMod p)) :=
+          hjd.trans (Polynomial.map_dvd _ ⟨a, by rw [← hab, mul_comm]⟩)
+        rw [hGp, (hc.Gi j hjL).prime.dvd_prod_iff] at hd
+        obtain ⟨x, hx, hdx⟩ := hd
+        obtain ⟨i, hi, rfl⟩ := List.mem_map.1 hx
+        have hiL := h.lt i (hSin i hi)
+        have heq := eq_of_monic_of_associated (hc.Gm j hjL) (hc.Gm i hiL)
+          ((hc.Gi j hjL).associated_of_dvd (hc.Gi i hiL) hdx)
+        by_cases hji : j = i
+        · rw [hji]; exact hi
+        · exact absurd heq (hc.Gd j hjL i hiL hji)
+      -- `S1` is strictly shorter than `S`
+      have hremnd : rem.Nodup := h.nd
+      have hS1nd : S1.Nodup := by rw [hS1]; exact hremnd.filter _
+      have hlt : S1.length < S.length := by
+        by_contra hge
+        have hSS1 : ∀ j ∈ S, j ∈ S1 := by
+          by_contra hn
+          push Not at hn
+          obtain ⟨x, hxS, hx1⟩ := hn
+          have : S1.length ≤ (S.erase x).length := hS1nd.length_le_of_subset fun j hj => by
+            rw [hSnd.mem_erase_iff]; exact ⟨fun h' => hx1 (h' ▸ hj), hS1S j hj⟩
+          rw [List.length_erase_of_mem hxS] at this
+          have := List.length_pos_of_mem hxS
+          omega
+        have hperm1 : S1.Perm S := (List.perm_ext_iff_of_nodup hS1nd hSnd).2 fun j =>
+          ⟨hS1S j, hSS1 j⟩
+        have hdeg1 : b.natDegree = (toPolyZ G).natDegree := by
+          rw [← hcand1, (cand_facts hc h S1 hsub1).2.2.1, hGdeg, (hperm1.map _).sum_eq]
+        omega
+      -- the order of `sorted`
+      have hS1mem : S1 ∈ sorted := (hmemc S1).2 ⟨hsub1, hne1, hlt1, hle1⟩
+      have hpw : sorted.Pairwise (fun a b => decide (a.length ≤ b.length) = true) :=
+        List.pairwise_mergeSort (fun a b c h1 h2 => by simp at h1 h2 ⊢; omega)
+          (fun a b => by simp; omega) cands
+      rw [hsrt] at hS1mem hpw
+      rcases List.mem_append.1 hS1mem with h1 | h1
+      · have h3 := has S1 h1
+        simp only [hP, Bool.not_eq_true'] at h3
+        rw [h3] at hP1; exact Bool.false_ne_true hP1
+      · rcases List.mem_cons.1 h1 with h2 | h2
+        · rw [h2] at hlt; omega
+        · have := (List.pairwise_cons.1 (List.pairwise_append.1 hpw).2.1).1 S1 h2
+          simp at this; omega
+    have hremnd : rem.Nodup := h.nd
+    have hrem'nd : rem'.Nodup := by rw [hrem']; exact hremnd.filter _
+    have hrem'lt : ∀ j ∈ rem', j < lifts.length := fun j hj => by
+      rw [hrem'] at hj; exact h.lt j (List.mem_of_mem_filter hj)
+    refine ⟨⟨hf'l, ?_, hrem'nd, hrem'lt, ?_, hred', ?_⟩, Or.inr ⟨?_, ?_⟩⟩
+    · show toPolyZ fz = toPolyZ f' * ((out ++ [G]).map toPolyZ).prod
+      have := h.fac
+      simp only at this
+      rw [this, List.map_append, List.prod_append, ← hq]
+      simp; ring
+    · intro h0
+      have h0' : rem' = [] := h0
+      have hsub : ∀ j ∈ rem, j ∈ S := fun j hj => by
+        by_contra hn
+        have : j ∈ rem' := List.mem_filter.2 ⟨hj, by simpa [List.contains_iff_mem] using hn⟩
+        rw [h0'] at this; exact List.not_mem_nil this
+      have := hremnd.length_le_of_subset hsub
+      omega
+    · intro G' hG'
+      rcases List.mem_append.1 hG' with h1 | h1
+      · exact h.out G' h1
+      · rw [List.mem_singleton.1 h1]; exact ⟨hGl, hGirr⟩
+    · show rem'.length < rem.length
+      rw [List.length_filter_lt_length_iff_exists]
+      obtain ⟨x, hx⟩ := List.exists_mem_of_ne_nil S hSne
+      exact ⟨x, hSin x hx, by simp [hx]⟩
+    · intro hirr
+      rw [hfm.irreducible_iff_natDegree'] at hirr
+      apply hirr.2 _ _ hf'm hGm hq
+      rw [Finset.mem_Ioc]
+      omega
+
 end Loop
 
 end Risch.AlgC
