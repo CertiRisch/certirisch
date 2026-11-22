@@ -8,7 +8,9 @@
   uses `S1b`; route (a) after K0, by the unramified extension `ℚ_q`.
 - **Amendment A** (lead, 2026-11-22): M1-S4b out of M1⁰; M1-S14 for M1⁰ restated as `s = ⟨[], fibreInfOf C⟩`
   (the first narrowing, `s.fins = []`, was false: stop trigger 7, item 3); `fibreInfOf`'s precision
-  raised by `n²·E` (M1-S6 unchanged).
+  raised by `n²·E` (M1-S6 unchanged); the residue clauses and `integrateM10` work on the reduced
+  input `red inp` (item 4: M1-S13⁰ as signed off was false). A short targeted review of amendment A
+  precedes the gate.
 - **Next:** the build of the stages for `S₁⁰` (P1–P5, `integrateM10`), stopping for trust-base
   sign-off before each gate.
 - **Reviews:** `notes/reviews/2026-11-22-adr54.md` (v1) and
@@ -161,6 +163,48 @@ The lead's decision, verbatim:
      ```
      `gcertOf_s : (gcertOf inp).s = ⟨[], fibreInfOf inp.C⟩` (by `rfl`) carries it to M1-D24 and
      M1-S24s, the only M1⁰ call sites (item 1). The general statement still moves to M1e/M1f.
+
+4. **The residue clauses on the reduced input (stop trigger 7; lead, 2026-11-22).** The lead's
+   decision, verbatim:
+
+   > Signed off: option 1. Define red inp (num reduced by yreduce; same
+   > gVal in every realization); resZero and resRational computed on
+   > red inp; integrateM10 runs on red inp; M1-S13⁰'s statement unchanged;
+   > M1-D15 and M1-D20⁰ updated; M1-S24/S24s reused at red inp via
+   > S10 (red inp) ↔ S10 inp (prove that equivalence). Apply the same fix
+   > to M1-S13 (resRational, M1e) now. Record as an ADR 0054 amendment
+   > with the counterexample (y² = x³ + 1, num = [−(x³+1), 0, 1], den = x;
+   > and the nonzero variant num = [−(x³+1), x, 1]) added to
+   > Test/Adr54.lean. Continue with M1-S13⁰, M1-S24s, integrateM10 with
+   > M1-S20⁰, the tests and statement check. Before the gate, amendment A
+   > (all its changes: M1-S14 restated, the precision increase, the
+   > reduction step, the changed definitions) gets a short targeted
+   > review; stop for that and for trust-base sign-off.
+
+   - **Why M1-S13⁰ as signed off was false.** `upper` (M1-D19) and `g₀ = num₀/den` split the
+     numerator as given. When `num` has length `> n`, `yreduce` sends the `yⁿ` terms into the `y⁰`
+     coordinate of `upper`, so the residues of `g₀` and of `upper inp` can cancel.
+   - **The counterexample.** `C : y² = x³ + 1`, `num = [−(x³+1), 0, 1]`, `den = x`. In every
+     realization `gVal = (−(x³+1) + y²)/x = 0`, so `ResidueFree inp` holds (and `S10 inp`). But
+     `g₀ = −x² − 1/x` has residue `−1` at `0`, so `resPolyQ inp` is a nonzero multiple of `Z + 1`,
+     not a monomial, and `resZero inp = false`. The nonzero variant `num = [−(x³+1), x, 1]` has
+     `gVal = y` (residue-free) with the same failure. `integrateM10` (steps 2–3) would refuse both
+     in-scope inputs, so M1-S20⁰ failed too; M1-S13 (`resRational`) has the same flaw (irrational
+     parts can cancel to a rational sum).
+   - **The fix.** `red inp := { inp with num := yreduce inp.C.n inp.C.low inp.num }` (length `n`, the
+     same `gVal` in every realization, since `yⁿ = T`). Then
+     ```lean
+     def resRational (inp : AlgInput) : Bool :=
+       (factorQ (resPolyQ (red inp))).all (fun fe => fe.1.natDegree == 1) &&
+       (factorQ (resPoly (upper (red inp)))).all fun fe => fe.1.natDegree == 1
+     def resZero (inp : AlgInput) : Bool :=
+       isMonoZ (resPolyQ (red inp)) && isMonoZ (resPoly (upper (red inp)))
+     ```
+     (M1-D15), and `integrateM10` (M1-D20⁰, likewise `integrateM1`) computes everything on `red inp`.
+     On `red inp`, `upper` has exactly the `y^{1..n−1}` coordinates and `g₀` is the reduced `y⁰`
+     coordinate. M1-S13⁰'s and M1-S13's statements are unchanged. M1-S24/S24s (about `gcertOf`) are
+     used at `red inp` through a proved `S10 (red inp) ↔ S10 inp`.
+   - Both counterexamples are permanent tests in `Test/Adr54.lean`.
 
 ## Decisions after the TD-S spike (lead, 2026-11-22), verbatim
 
@@ -1211,13 +1255,14 @@ def resPolyQ (inp : AlgInput) : PQ := sorry
 
 /-- **M1-D15. The residue clauses, decided:** rational iff every irreducible factor (F1's
 `factorQ`) of both residue polynomials is linear; residue-free iff both are monomials in `Z`. -/
-def resRational (inp : AlgInput) : Bool :=
-  (factorQ (resPolyQ inp)).all (fun fe => fe.1.natDegree == 1) &&
-  (factorQ (resPoly (upper inp))).all fun fe => fe.1.natDegree == 1
+def resRational (inp : AlgInput) : Bool :=  -- amended (amendment A item 4): on `red inp`
+  (factorQ (resPolyQ (red inp))).all (fun fe => fe.1.natDegree == 1) &&
+  (factorQ (resPoly (upper (red inp)))).all fun fe => fe.1.natDegree == 1
 
 def isMonoZ (P : PQ) : Bool := P != 0 && (List.range P.natDegree).all fun i => P.coeff i == 0
 
-def resZero (inp : AlgInput) : Bool := isMonoZ (resPolyQ inp) && isMonoZ (resPoly (upper inp))
+def resZero (inp : AlgInput) : Bool :=  -- amended (amendment A item 4): on `red inp`
+  isMonoZ (resPolyQ (red inp)) && isMonoZ (resPoly (upper (red inp)))
 
 /-- **M1-S13 (`S₁`'s residue clause is decided).** -/
 theorem resRational_iff (inp : AlgInput) (hS : superM1 inp.C = true) (hd : inp.den ≠ 0) :
