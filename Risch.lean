@@ -891,6 +891,7 @@ import Risch.AlgC.F2.Norm
 import Risch.AlgC.F2.Embed
 import Risch.AlgC.F2.Basic
 import Risch.AlgC.F2.Shift
+import Risch.AlgC.F2.Lift
 import Risch.Fac.Defs
 import Risch.Fac.ZList
 import Risch.Fac.Rabin
