@@ -1,8 +1,11 @@
 """Self-test of scripts/check_failure_sites.py (run: python3 scripts/test_check_failure_sites.py).
 
-One positive control and adversarial negative controls (CLAUDE.md rules 9, 9b), on fixtures in
+Positive controls and adversarial negative controls (CLAUDE.md rules 9, 9b), on fixtures in
 ~/scratch/test_check_failure_sites/ (rule 8): a fake repo with Risch/Lib.lean, a draft, and an
-ADR per case.
+ADR per case. Lean's full identifier syntax (lead, 2026-11-22; ADR 0053's `inTanClass?_iff` was
+skipped by the old pattern): `?`, `!`, primes, subscripts, Greek/letterlike letters and `«…»` names
+are read; a nonexistent ?-name, a ?-name prefix of a lemma and math notation (`f′`) are not
+accepted.
 """
 
 import os
@@ -17,6 +20,7 @@ WORK = Path(os.path.expanduser("~/scratch/test_check_failure_sites"))
 REPO_LIB = """namespace Risch
 theorem repo_lemma : True := trivial
 def repoDef : Nat := 0
+def ratOf? : Nat := 0
 end Risch
 """
 
@@ -31,6 +35,11 @@ def draftDef : Nat := 0
 /- theorem block_commented : True := sorry -/
 theorem _root_.Risch.rooted_lemma : True := sorry
 theorem foo_bar : True := sorry
+theorem inTanClass?_iff : True := sorry
+lemma toTan!_ok : True := sorry
+theorem h₁'_le : True := sorry
+theorem «odd name» : True := sorry
+theorem αβ_ℓ𝔽 : True := sorry
 end Risch.Draft
 """
 
@@ -62,6 +71,14 @@ CASES = [
     ("empty table", adr(""), 1),
     ("good table outside the section", adr("| 1 | a | `nope_lemma` | owed |\n",
                                            extra=HEAD + "| 1 | a | `stage_ne_err` | owed |\n"), 1),
+    ("Lean identifier syntax", adr("| 1 | a | `inTanClass?_iff` and `ratOf?` | owed |\n"
+                                   "| 2 | b | `toTan!_ok`, `Risch.Draft.h₁'_le` | owed |\n"
+                                   "| 3 | c | `«odd name»`, `αβ_ℓ𝔽` | owed |\n"
+                                   "| 4 | d | `«stage_ne_err»` (escaped, same name) | owed |\n"), 0),
+    ("nonexistent ?-name", adr("| 1 | a | `stage_ne_err`, `ghost?_spec` | owed |\n"), 1),
+    ("?-name only a prefix", adr("| 1 | a | `inTanClass?` | owed |\n"), 1),
+    ("?-name of a repo def only", adr("| 1 | a | `ratOf?`, `repoDef` | owed |\n"), 1),
+    ("math prime not a name", adr("| 1 | a | `stage_ne_err′` | owed |\n"), 1),
     ("missing section", adr("| 1 | a | `stage_ne_err` | owed |\n", section="Status 8"), 2),
     ("no failure-site table", "# ADR\n\n## Status 7\n\n| a | b |\n|---|---|\n| 1 | 2 |\n", 2),
 ]
