@@ -6,6 +6,7 @@
   its review; this version replaces it in place.
 - **TD-S spike done; the lead's decisions recorded** (§Decisions after the TD-S spike): milestone 1
   uses `S1b`; route (a) after K0, by the unramified extension `ℚ_q`.
+- **Amendment A** (lead, 2026-11-22): M1-S14 narrowed to `s.fins = []` for M1⁰; M1-S4b out of M1⁰.
 - **Next:** the build of the stages for `S₁⁰` (P1–P5, `integrateM10`), stopping for trust-base
   sign-off before each gate.
 - **Reviews:** `notes/reviews/2026-11-22-adr54.md` (v1) and
@@ -78,6 +79,46 @@
 > place), then run the TD-S feasibility spike (routes (a)–(c), 1.5
 > days, exact Lean dependencies) before any library work; report and
 > stop.
+
+## Amendment A (lead, 2026-11-22): M1-S14 narrowed for M1⁰, M1-S4b deferred
+
+The lead's decision, verbatim:
+
+> Decisions: (1) M1-S14 amended to require s.fins = [] for M1⁰
+> (signed off); show the run's call sites use only ⟨[], fibreInfOf C⟩,
+> so the narrowed statement covers everything M1⁰ does; record the
+> general statement as moving to M1e/f where finite fibres appear.
+> (2) M1-S4b moves out of M1⁰ to the first stage that consumes it; if
+> none in milestone 1 does, drop it then with the reason; correct ADR
+> 0054's text now (M1-S16/S17 don't need it). Record both as an
+> amendment note in ADR 0054. Then continue: M1-S14, M1-S24/S24s,
+> M1-S13⁰, integrateM10 with M1-S20⁰, and the tests and statement check;
+> stop for trust-base sign-off before the gate.
+
+1. **M1-S14 for M1⁰** (signed off) adds the hypothesis `hs0 : s.fins = []`:
+   ```lean
+   theorem checkLP_lcOf (C : Curve) [Fact (Irreducible C.toPolyK)] (s : WSupp)
+       (hs : checkSuppP C s = true) (hs0 : s.fins = []) (mD : Mults) (hm : checkMults s mD = true) :
+       checkLP C s mD (lcOf C s mD) = true
+   ```
+   - **Why it covers M1⁰.** In Appendix A, `lcOf`/`checkLP` are called only by M1-D24 (`gcertOf`,
+     `lc = lcOf` with `s = ⟨[], fibreInfOf⟩` on `S₁⁰`) and M1-S24s (`checkLP inp.C (gcertOf inp).s`).
+     M1-S11's use is in stage M1e. The build adds a lemma `gcertOf_s : (gcertOf inp).s = ⟨[],
+     fibreInfOf inp.C⟩` (by `rfl`), so the narrowed statement applies at every M1⁰ call site.
+   - **Why it is cheap.** With no finite fibre, `L(D)` is the set of `Σ pᵢ(x) yⁱ` (M1-S4) whose order
+     at the one place at infinity is at least `−D(∞)`. The orders `ord∞(xʲyⁱ) = −(n j + d i)` are
+     distinct mod `n` (`gcd(n, d) = 1`), so the power basis is already reduced and the certificate has
+     a closed form (no Popov/Hess reduction).
+   - **The general statement** (any `s`, finite fibres included) moves to M1e/M1f, where finite fibres
+     first appear. It needs a reduced-basis producer with completeness, the 2,000–5,000 item of
+     §Stages.
+2. **M1-S4b (`biInf_max`) leaves M1⁰.** M1-S16 and M1-S17 are proved without it: the signed-off
+   soundness chain reads only (c0)–(c1)'s facts at infinity (`BasisFacts`), and maximality only
+   through the span equality at the finite places (M1-S4). So §Definitions' "soundness … through the
+   span equality (M1-S4) and local maximality (M1-S4b)" is corrected to "through the span equality
+   (M1-S4) and (c0)–(c1)". M1-S4b moves to the first milestone-1 stage that consumes it; if none
+   does, it is dropped then, with the reason. Its integrality half is proved in scratch
+   (`biInf_integral`).
 
 ## Decisions after the TD-S spike (lead, 2026-11-22), verbatim
 
@@ -259,7 +300,8 @@ Notes on the table:
   - `B = powB C.n`, `Bi = biInf C`;
   - `checkMax`/`checkMaxAt` replaced by `superM1 C` and (c0)–(c1) on the computed `mcPow`/`mcInf`.
 
-  Soundness: M1-S16 and M1-S17, through the span equality (M1-S4) and local maximality (M1-S4b).
+  Soundness: M1-S16 and M1-S17, through the span equality (M1-S4) and (c0)–(c1) (corrected by
+  amendment A: M1-S4b is not needed).
   Their proofs refactor the existing soundness proofs to take `hspan` in place of
   `checkMax … = true`. That is a proof refactor, not a change to any signed-off statement or
   checker. This is a trust-base addition: sign-off.
