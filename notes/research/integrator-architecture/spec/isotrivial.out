@@ -1,0 +1,28 @@
+== E1 (C1, non-torsion): y^2 = t^3 + t + 1, D cut out by the line y = x t + 1 ==
+  ok   producer: ok, cert (0, -1, -t*x - 1, 1)
+  ok   checker accepts: class(D) = Q0 = (0, -1)
+  ok   Q0 non-torsion: ADR 0020-type certificate (x0 irrelevant, p, m) = (3, 4)
+
+== E2 (C1, torsion): y^2 = t^3 + 1, D cut out by the line y = x (t + 1) ==
+  ok   checker accepts: class(D) = Q0 = (-1, 0)
+  ok   Q0 = (-1, 0) has order 2: D is torsion of order 2 (exact; no lemma I)
+
+== E3 (non-isotrivial control, C2): y^2 = t^3 - t + x^2 ==
+  ok   producer refuses on C2: third point (-1, x) is not constant: not isotrivial, use specialization
+  ok   checker refuses on C2: c1: curve not a constant monic cubic (not C1)
+
+== Forgeries and perturbations (each must be rejected) ==
+  ok   wrong Q0 (0, 1) instead of (0, -1): rejected (c6: g does not vanish at -Q0)
+  ok   g perturbed: A = -(x t + 2): rejected (c4: N(g) is not c * u * (t - t0))
+  ok   g = 0: rejected (c4: N(g) = 0)
+  ok   g vanishing on iota D (A = +v): rejected (c5: g does not vanish on D)
+  ok   non-constant Q0 (t0 = x): rejected (c3: Q0 not in Q^2)
+  ok   Q0 off the curve (0, 2): rejected (c3: Q0 not on E)
+  ok   invalid Mumford pair (v + 1): rejected (c2: u does not divide v^2 - P)
+  ok   SCOPE: non-squarefree u = t^2 (tangent at (0,1)); everything else passes: rejected (c2: u not squarefree)
+  ok   SCOPE: t0 = 0 a root of u = t(t - 1/4) (overlap); everything else passes: rejected (c3: t0 is a root of u (overlap; refused))
+  ok   non-squarefree P: t^3 (cusp): rejected (c1: P not squarefree)
+  ok   extra zero: A, B with N(g) = c u (t - t0)(t - 5): rejected (c4: N(g) is not c * u * (t - t0))
+  ok   malformed certificate: rejected (malformed)
+
+ALL OK

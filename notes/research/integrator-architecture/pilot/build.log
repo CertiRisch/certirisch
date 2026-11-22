@@ -1,0 +1,2533 @@
+✔ [2738/2934] Built Risch.Rde.Stage (190ms)
+✔ [2739/2934] Built Risch.Rational.Poly (835ms)
+⚠ [2740/2934] Built Risch.DifferentialAlgebra.Basic (1.1s)
+warning: Risch/DifferentialAlgebra/Basic.lean: imports `Mathlib.FieldTheory.Differential.Basic` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Risch/DifferentialAlgebra/Basic.lean: imports `Mathlib.Algebra.Field.Subfield.Basic` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Risch/DifferentialAlgebra/Basic.lean: imports `Mathlib.FieldTheory.Differential.Liouville` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Risch/DifferentialAlgebra/Basic.lean: imports `Mathlib.FieldTheory.IsAlgClosed.Basic` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+⚠ [2741/2934] Built Risch.Rde.Bound (1.2s)
+warning: Risch/Rde/Bound.lean: imports `Mathlib.Algebra.Polynomial.Derivative` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Risch/Rde/Bound.lean: imports `Mathlib.Data.Rat.Defs` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Risch/Rde/Bound.lean: imports `Mathlib.Tactic.FieldSimp` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Risch/Rde/Bound.lean: imports `Mathlib.Tactic.LinearCombination` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Risch/Rde/Bound.lean: imports `Mathlib.Tactic.Linarith` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+⚠ [2742/2934] Built Risch.Run.PowerSums (1.4s)
+warning: Risch/Run/PowerSums.lean: imports `Mathlib.RingTheory.MvPolynomial.Symmetric.NewtonIdentities` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Risch/Run/PowerSums.lean: imports `Mathlib.RingTheory.Polynomial.Vieta` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Risch/Run/PowerSums.lean: imports `Mathlib.FieldTheory.IsAlgClosed.Basic` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Risch/Run/PowerSums.lean: imports `Mathlib.Data.List.GetD` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Risch/Run/PowerSums.lean: imports `Mathlib.Data.Rat.Cast.Lemmas` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+⚠ [2743/2934] Built Risch.Rational.Derivation (1.8s)
+warning: Risch/Rational/Derivation.lean: imports `Mathlib.FieldTheory.RatFunc.AsPolynomial` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Risch/Rational/Derivation.lean: imports `Mathlib.Algebra.Polynomial.Derivation` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Risch/Rational/Derivation.lean: imports `Mathlib.RingTheory.Derivation.DifferentialRing` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+⚠ [2744/2934] Built Risch.Linear.Solve (1.8s)
+warning: Risch/Linear/Solve.lean: imports `Mathlib.LinearAlgebra.Matrix.Notation` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Risch/Linear/Solve.lean: imports `Mathlib.LinearAlgebra.Span.Basic` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Risch/Linear/Solve.lean: imports `Mathlib.Algebra.BigOperators.Fin` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Risch/Linear/Solve.lean: imports `Mathlib.Tactic.FieldSimp` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Risch/Linear/Solve.lean: imports `Mathlib.Tactic.Ring` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Risch/Linear/Solve.lean: imports `Mathlib.Tactic.LinearCombination` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+✔ [2745/2934] Built Risch.DifferentialAlgebra.Monomial (1.1s)
+✔ [2746/2934] Built Risch.DifferentialAlgebra.Restrict (1.4s)
+✔ [2747/2934] Built Risch.Linear.ConstantSystem (1.3s)
+⚠ [2748/2934] Built Risch.DifferentialAlgebra.MonomialDerivation (1.7s)
+warning: Risch/DifferentialAlgebra/MonomialDerivation.lean: imports `Mathlib.RingTheory.Derivation.MapCoeffs` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+✔ [2749/2934] Built Risch.Rational.RatFn (1.7s)
+✔ [2750/2934] Built Risch.Rational.Hermite (2.0s)
+⚠ [2751/2934] Built Risch.Monomial.Specialize (2.7s)
+warning: Risch/Monomial/Specialize.lean: imports `Mathlib.RingTheory.Nullstellensatz` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+✔ [2752/2934] Built Risch.Linear.Arr (1.5s)
+✔ [2753/2934] Built Risch.Rational.FastDiv (1.4s)
+✔ [2754/2934] Built Risch.Monomial.Hermite (1.5s)
+⚠ [2755/2934] Built Risch.DifferentialAlgebra.MonomialExt (1.4s)
+warning: Risch/DifferentialAlgebra/MonomialExt.lean: imports `Mathlib.FieldTheory.RatFunc.IntermediateField` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+⚠ [2756/2934] Built Risch.Certificate.Checker (1.8s)
+warning: Risch/Certificate/Checker.lean: imports `Mathlib.FieldTheory.Differential.Basic` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+⚠ [2757/2934] Built Risch.Monomial.Valuation (1.8s)
+warning: Risch/Monomial/Valuation.lean: imports `Mathlib.RingTheory.DedekindDomain.AdicValuation` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Risch/Monomial/Valuation.lean: imports `Mathlib.RingTheory.DedekindDomain.PID` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+⚠ [2758/2934] Built Risch.Linear.ArrQ (1.5s)
+warning: Risch/Linear/ArrQ.lean:125:41: This simp argument is unused:
+  map_div₀
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Matrix.map_apply, -eq_ratCast]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+✔ [2759/2934] Built Risch.Rational.Squarefree (1.4s)
+✔ [2760/2934] Built Risch.DifferentialAlgebra.MonomialEquiv (1.6s)
+⚠ [2761/2934] Built Risch.Rde.Basic (1.7s)
+warning: Risch/Rde/Basic.lean: imports `Mathlib.Analysis.Polynomial.CauchyBound` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Risch/Rde/Basic.lean: imports `Mathlib.Analysis.Normed.Field.Lemmas` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Risch/Rde/Basic.lean: imports `Mathlib.Algebra.BigOperators.Field` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+✔ [2762/2934] Built Risch.Monomial.Normal (1.9s)
+⚠ [2763/2934] Built Risch.Tower.Frac (2.1s)
+warning: Risch/Tower/Frac.lean:353:0: automatically included section variable(s) unused in theorem `Risch.Frac.monomialDeriv_X'`:
+  [DecidableEq K]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [DecidableEq K] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: Risch/Tower/Frac.lean:358:0: automatically included section variable(s) unused in theorem `Risch.Frac.monomialDeriv_C'`:
+  [DecidableEq K]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [DecidableEq K] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: Risch/Tower/Frac.lean:363:8: automatically included section variable(s) unused in theorem `Risch.Frac.tpRF_C`:
+  [Differential K]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [Differential K] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: Risch/Tower/Frac.lean:366:8: automatically included section variable(s) unused in theorem `Risch.Frac.tpRF_C_mul_X`:
+  [Differential K]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [Differential K] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+✔ [2764/2934] Built Risch.Monomial.Lift (1.5s)
+✔ [2765/2934] Built Risch.Monomial.LogPart (1.8s)
+✔ [2766/2934] Built Risch.Rde.Spde (2.3s)
+✔ [2767/2934] Built Risch.Rational.HermiteReduce (2.8s)
+✔ [2768/2934] Built Risch.Rde.Param (2.1s)
+✔ [2769/2934] Built Risch.Tower.Level (1.6s)
+✔ [2770/2934] Built Risch.Rde.NoCancel (3.2s)
+✔ [2771/2934] Built Risch.Monomial.Constants (1.6s)
+⚠ [2772/2934] Built Risch.Rational.RationalRoots (1.5s)
+warning: Risch/Rational/RationalRoots.lean: imports `Mathlib.RingTheory.Polynomial.RationalRoot` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+⚠ [2773/2934] Built Risch.Rational.Resultant (1.5s)
+warning: Risch/Rational/Resultant.lean: imports `Mathlib.RingTheory.Polynomial.Resultant.Basic` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+✔ [2774/2934] Built Risch.P11b.Spec.Weak (1.4s)
+✔ [2775/2934] Built Risch.Rational.YunComplete (1.6s)
+✔ [2776/2934] Built Risch.Run.ToRat (1.3s)
+✔ [2777/2934] Built Risch.Tower.Regular (1.4s)
+✔ [2778/2934] Built Risch.Rational.FastRoots (1.4s)
+⚠ [2779/2934] Built Risch.Rational.RothsteinTrager (1.6s)
+warning: Risch/Rational/RothsteinTrager.lean: imports `Mathlib.LinearAlgebra.Lagrange` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Risch/Rational/RothsteinTrager.lean: imports `Mathlib.LinearAlgebra.Matrix.Polynomial` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+✔ [2780/2934] Built Risch.Monomial.Liouville (1.9s)
+✔ [2781/2934] Built Risch.Run.ToRatSpec (1.4s)
+⚠ [2782/2934] Built Risch.Rational.NoRootMod (1.5s)
+warning: Risch/Rational/NoRootMod.lean: imports `Mathlib.Algebra.Field.ZMod` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+✔ [2783/2934] Built Risch.Rational.LogResultant (1.9s)
+✔ [2784/2934] Built Risch.DifferentialAlgebra.Elementary (2.1s)
+✔ [2785/2934] Built Risch.Rational.Integrate (1.3s)
+✔ [2786/2934] Built Risch.Monomial.Converse (1.4s)
+✔ [2787/2934] Built Risch.Monomial.ExpCriterion (1.8s)
+✔ [2788/2934] Built Risch.Monomial.HermiteReduce (5.6s)
+✔ [2789/2934] Built Risch.Monomial.ElemExtend (1.5s)
+✔ [2790/2934] Built Risch.Monomial.AnyConstants (1.8s)
+✔ [2791/2934] Built Risch.Rational.IntegrateSound (3.0s)
+✔ [2792/2934] Built Risch.Rational.Transport (1.3s)
+✔ [2793/2934] Built Risch.Monomial.ResidueCriterion (2.6s)
+✔ [2794/2934] Built Risch.Tower.MapDeriv (1.3s)
+✔ [2795/2934] Built Risch.Monomial.ResultantMap (1.4s)
+✔ [2796/2934] Built Risch.Monomial.RTSum (1.7s)
+✔ [2797/2934] Built Risch.Rde.WeakNorm (1.9s)
+✔ [2798/2934] Built Risch.Rde.IPP (1.0s)
+✔ [2799/2934] Built Risch.Tower.ModelOver (1.6s)
+✔ [2800/2934] Built Risch.Run.Map (1.3s)
+✔ [2801/2934] Built Risch.Tower.Model (1.2s)
+⚠ [2802/2934] Built Risch.Tower.Realization (1.9s)
+warning: Risch/Tower/Realization.lean: imports `Mathlib.FieldTheory.RatFunc.IntermediateField` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Risch/Tower/Realization.lean: imports `Mathlib.Algebra.Algebra.Hom.Rat` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+⚠ [2803/2934] Built Risch.Run.RootSum (1.8s)
+warning: Risch/Run/RootSum.lean:198:8: This simp argument is unused:
+  Function.comp_def
+
+Hint: Omit it from the simp argument list.
+  [apply] simp
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+✔ [2804/2934] Built Risch.Rde.NormalDenom (2.7s)
+✔ [2805/2934] Built Risch.Tower.RegularIff (1.5s)
+✔ [2806/2934] Built Risch.Tower.Uniqueness (1.6s)
+⚠ [2807/2934] Built Risch.Run.S14 (1.0s)
+warning: Risch/Run/S14.lean:151:0: automatically included section variable(s) unused in theorem `Risch.Run.toPoly_mapRingHom'`:
+  [CharZero K]
+  [Differential K]
+  [CharZero K']
+  [Differential K']
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [CharZero K] [Differential K] [CharZero K'] [Differential K'] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: Risch/Run/S14.lean:183:8: automatically included section variable(s) unused in theorem `Risch.Run.RootSumG.map_R`:
+  [CharZero K]
+  [Differential K]
+  [CharZero K']
+  [Differential K']
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [CharZero K] [Differential K] [CharZero K'] [Differential K'] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: Risch/Run/S14.lean:184:8: automatically included section variable(s) unused in theorem `Risch.Run.RootSumG.map_u`:
+  [CharZero K]
+  [Differential K]
+  [CharZero K']
+  [Differential K']
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [CharZero K] [Differential K] [CharZero K'] [Differential K'] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: Risch/Run/S14.lean:185:8: automatically included section variable(s) unused in theorem `Risch.Run.RootSumG.map_v`:
+  [CharZero K]
+  [Differential K]
+  [CharZero K']
+  [Differential K']
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [CharZero K] [Differential K] [CharZero K'] [Differential K'] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: Risch/Run/S14.lean:186:8: automatically included section variable(s) unused in theorem `Risch.Run.RootSumG.map_e`:
+  [CharZero K]
+  [Differential K]
+  [CharZero K']
+  [Differential K']
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [CharZero K] [Differential K] [CharZero K'] [Differential K'] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: Risch/Run/S14.lean:187:8: automatically included section variable(s) unused in theorem `Risch.Run.RootSumG.map_B`:
+  [CharZero K]
+  [Differential K]
+  [CharZero K']
+  [Differential K']
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [CharZero K] [Differential K] [CharZero K'] [Differential K'] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: Risch/Run/S14.lean:188:8: automatically included section variable(s) unused in theorem `Risch.Run.RootSumG.map_S`:
+  [CharZero K]
+  [Differential K]
+  [CharZero K']
+  [Differential K']
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [CharZero K] [Differential K] [CharZero K'] [Differential K'] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: Risch/Run/S14.lean:190:8: automatically included section variable(s) unused in theorem `Risch.Run.RootSumG.map_A`:
+  [CharZero K]
+  [Differential K]
+  [CharZero K']
+  [Differential K']
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [CharZero K] [Differential K] [CharZero K'] [Differential K'] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: Risch/Run/S14.lean:192:8: automatically included section variable(s) unused in theorem `Risch.Run.RootSumG.map_Q`:
+  [CharZero K]
+  [Differential K]
+  [CharZero K']
+  [Differential K']
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [CharZero K] [Differential K] [CharZero K'] [Differential K'] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: Risch/Run/S14.lean:194:8: automatically included section variable(s) unused in theorem `Risch.Run.RootSumG.map_g`:
+  [CharZero K]
+  [Differential K]
+  [CharZero K']
+  [Differential K']
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [CharZero K] [Differential K] [CharZero K'] [Differential K'] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: Risch/Run/S14.lean:196:8: automatically included section variable(s) unused in theorem `Risch.Run.RootSumG.map_H`:
+  [CharZero K]
+  [Differential K]
+  [CharZero K']
+  [Differential K']
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [CharZero K] [Differential K] [CharZero K'] [Differential K'] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: Risch/Run/S14.lean:253:6: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: Risch/Run/S14.lean:254:6: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: Risch/Run/S14.lean:265:4: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: Risch/Run/S14.lean:266:4: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+✔ [2808/2934] Built Risch.Rde.SpecialPrim (2.1s)
+✔ [2809/2934] Built Risch.P11b.Spec.NormalDenomParam (2.1s)
+✔ [2810/2934] Built Risch.Tower.Invariance (1.3s)
+✔ [2811/2934] Built Risch.Tower.Down (1.4s)
+✔ [2812/2934] Built Risch.Rde.LimInt (1.8s)
+✔ [2813/2934] Built Risch.P11b.Spec.HOrder (1.9s)
+✔ [2814/2934] Built Risch.Run.Witness (1.4s)
+⚠ [2815/2934] Built Risch.Rde.LimIntStages (5.7s)
+warning: Risch/Rde/LimIntStages.lean: imports `Mathlib.FieldTheory.RatFunc.Degree` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Risch/Rde/LimIntStages.lean:333:2: `push_neg` has been deprecated. Prefer using `push Not` instead.
+If you'd rather continue using `push_neg` in your project, you can implement it as follows:
+```
+open Lean.Parser.Tactic in
+macro "push_neg" cfg:optConfig loc:(location)? : tactic =>
+  `(tactic| push $cfg:optConfig Not $[$loc]?)
+```
+✔ [2816/2934] Built Risch.Rde.Liouvillian (1.9s)
+✔ [2817/2934] Built Risch.Rde.Reencode (1.3s)
+✔ [2818/2934] Built Risch.P11b.Spec.NoCancel1 (1.7s)
+✔ [2819/2934] Built Risch.Rde.ExistsW (1.4s)
+⚠ [2820/2934] Built Risch.Run.Chain (2.7s)
+warning: Risch/Run/Chain.lean:90:0: automatically included section variable(s) unused in theorem `Risch.Run.steps_fwd`:
+  [CharZero k]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [CharZero k] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: Risch/Run/Chain.lean:126:0: automatically included section variable(s) unused in theorem `Risch.Run.steps_bwd`:
+  [CharZero k]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [CharZero k] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: Risch/Run/Chain.lean:217:0: automatically included section variable(s) unused in theorem `Risch.Run.nu_mul`:
+  [Differential k]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [Differential k] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: Risch/Run/Chain.lean:227:0: automatically included section variable(s) unused in theorem `Risch.Run.polyParamRdeSolR_scale`:
+  [CharZero k]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [CharZero k] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: Risch/Run/Chain.lean:393:8: `Polynomial.finset_sum_coeff` has been deprecated: Use `Polynomial.finsetSum_coeff` instead
+
+Hint: Replace the deprecated name:
+  finset_̵s̵S̲um_coeff
+warning: Risch/Run/Chain.lean:475:0: automatically included section variable(s) unused in theorem `Risch.Run.constVec_preimage`:
+  [CharZero k]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [CharZero k] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: Risch/Run/Chain.lean:483:0: automatically included section variable(s) unused in theorem `Risch.Run.alg_mul_phi`:
+  [CharZero k]
+  [Differential k]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [CharZero k] [Differential k] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: Risch/Run/Chain.lean:509:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: Risch/Run/Chain.lean:572:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+⚠ [2821/2934] Built Risch.Run.Stages (1.9s)
+warning: Risch/Run/Stages.lean:84:10: `Polynomial.finset_sum_coeff` has been deprecated: Use `Polynomial.finsetSum_coeff` instead
+
+Hint: Replace the deprecated name:
+  finset_̵s̵S̲um_coeff
+⚠ [2822/2934] Built Risch.Run.Liou (2.1s)
+warning: Risch/Run/Liou.lean:101:15: `dif_pos` has been deprecated: Use `dite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  d̵i̵f̵_̵p̵o̵s̵d̲i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/Run/Liou.lean:229:10: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/Run/Liou.lean:229:21: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/Run/Liou.lean:230:10: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/Run/Liou.lean:230:21: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/Run/Liou.lean:243:33: This simp argument is unused:
+  Pi.single_apply
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [h]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: Risch/Run/Liou.lean:257:47: This simp argument is unused:
+  Pi.single_apply
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [h]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: Risch/Run/Liou.lean:289:54: This simp argument is unused:
+  Pi.single_apply
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [h]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: Risch/Run/Liou.lean:456:24: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/Run/Liou.lean:485:54: `if_true` has been deprecated: Use `ite_true` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵t̵r̵u̵e̵i̲t̲e̲_̲t̲r̲u̲e̲
+warning: Risch/Run/Liou.lean:486:17: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/Run/Liou.lean:491:41: `if_true` has been deprecated: Use `ite_true` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵t̵r̵u̵e̵i̲t̲e̲_̲t̲r̲u̲e̲
+warning: Risch/Run/Liou.lean:560:36: This simp argument is unused:
+  Pi.single_apply
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [h]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: Risch/Run/Liou.lean:607:38: This simp argument is unused:
+  Pi.single_apply
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [h]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+✔ [2823/2934] Built Risch.Run.Pipeline (1.5s)
+⚠ [2824/2934] Built Risch.Run.Reduce (1.8s)
+warning: Risch/Run/Reduce.lean:56:12: This simp argument is unused:
+  Pi.single_apply
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [hj]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: Risch/Run/Reduce.lean:71:0: automatically included section variable(s) unused in theorem `Risch.Run.reduceAns_check`:
+  [CharZero k]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [CharZero k] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: Risch/Run/Reduce.lean:175:32: `if_true` has been deprecated: Use `ite_true` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵t̵r̵u̵e̵i̲t̲e̲_̲t̲r̲u̲e̲
+warning: Risch/Run/Reduce.lean:130:0: automatically included section variable(s) unused in theorem `Risch.Run.reduceAns_spans`:
+  [CharZero k]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [CharZero k] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+✔ [2825/2934] Built Risch.Run.GcdWitSpec (1.4s)
+✔ [2826/2934] Built Risch.Run.PipelineSpec (1.8s)
+✔ [2827/2934] Built Risch.Run.SplitWitSpec (1.9s)
+✔ [2828/2934] Built Risch.Run.ParamAns (2.6s)
+✔ [2829/2934] Built Risch.Run.NdWitSpec (1.3s)
+ℹ [2830/2934] Built Risch.Run.LimIntX (1.7s)
+info: Risch/Run/LimIntX.lean:126:19: Try this:
+  [apply] ring_nf
+  
+  The `ring` tactic failed to close the goal. Use `ring_nf` to obtain a normal form.
+    
+  Note that `ring` works primarily in *commutative* rings. If you have a noncommutative ring, abelian group or module, consider using `noncomm_ring`, `abel` or `module` instead.
+✔ [2831/2934] Built Risch.Run.PipeTotal (2.0s)
+✔ [2832/2934] Built Risch.Run.LimIntXSpec (1.4s)
+✔ [2833/2934] Built Risch.Run.Residue (1.6s)
+✔ [2834/2934] Built Risch.P11b.Spec.SolveConst (1.3s)
+✔ [2835/2934] Built Risch.Run.FastResultant (1.7s)
+⚠ [2836/2934] Built Risch.Run.PipelineTotal (3.9s)
+warning: Risch/Run/PipelineTotal.lean:61:50: This simp argument is unused:
+  Pi.single_apply
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Fin.append_left, h]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: Risch/Run/PipelineTotal.lean:63:70: This simp argument is unused:
+  Pi.single_apply
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Fin.append_left, Fin.append_right, h]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: Risch/Run/PipelineTotal.lean:132:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: Risch/Run/PipelineTotal.lean:133:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: Risch/Run/PipelineTotal.lean:228:8: `dif_neg` has been deprecated: Use `dite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  d̵i̵f̵_̵n̵e̵g̵d̲i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+⚠ [2837/2934] Built Risch.Run.Run (3.4s)
+warning: Risch/Run/Run.lean:265:4: Overlapping instance parameters in `rootSumOfS`:
+
+⚠️ There are 2 `[Differential K]` instances; one is sufficient.
+
+Note: This linter can be disabled with `set_option linter.overlappingInstances false`
+warning: Risch/Run/Run.lean:278:4: Overlapping instance parameters in `rootSumsB`:
+
+⚠️ There are 2 `[Differential K]` instances; one is sufficient.
+
+Note: This linter can be disabled with `set_option linter.overlappingInstances false`
+warning: Risch/Run/Run.lean:290:4: Overlapping instance parameters in `logPartB`:
+
+⚠️ There are 2 `[Differential K]` instances; one is sufficient.
+
+Note: This linter can be disabled with `set_option linter.overlappingInstances false`
+warning: Risch/Run/Run.lean:314:4: Overlapping instance parameters in `tLc`:
+
+⚠️ There are 2 `[Differential K]` instances; one is sufficient.
+
+Note: This linter can be disabled with `set_option linter.overlappingInstances false`
+warning: Risch/Run/Run.lean:316:4: Overlapping instance parameters in `tScale`:
+
+⚠️ There are 2 `[Differential K]` instances; one is sufficient.
+
+Note: This linter can be disabled with `set_option linter.overlappingInstances false`
+warning: Risch/Run/Run.lean:318:4: Overlapping instance parameters in `tSubL`:
+
+⚠️ There are 2 `[Differential K]` instances; one is sufficient.
+
+Note: This linter can be disabled with `set_option linter.overlappingInstances false`
+warning: Risch/Run/Run.lean:321:4: Overlapping instance parameters in `tShiftL`:
+
+⚠️ There are 2 `[Differential K]` instances; one is sufficient.
+
+Note: This linter can be disabled with `set_option linter.overlappingInstances false`
+warning: Risch/Run/Run.lean:323:4: Overlapping instance parameters in `tDivD`:
+
+⚠️ There are 2 `[Differential K]` instances; one is sufficient.
+
+Note: This linter can be disabled with `set_option linter.overlappingInstances false`
+warning: Risch/Run/Run.lean:326:4: Overlapping instance parameters in `tPrem`:
+
+⚠️ There are 2 `[Differential K]` instances; one is sufficient.
+
+Note: This linter can be disabled with `set_option linter.overlappingInstances false`
+warning: Risch/Run/Run.lean:339:4: Overlapping instance parameters in `subresPRS`:
+
+⚠️ There are 2 `[Differential K]` instances; one is sufficient.
+
+Note: This linter can be disabled with `set_option linter.overlappingInstances false`
+warning: Risch/Run/Run.lean:360:4: Overlapping instance parameters in `multIn`:
+
+⚠️ There are 2 `[Differential K]` instances; one is sufficient.
+
+Note: This linter can be disabled with `set_option linter.overlappingInstances false`
+warning: Risch/Run/Run.lean:370:4: Overlapping instance parameters in `rootSumF`:
+
+⚠️ There are 2 `[Differential K]` instances; one is sufficient.
+
+Note: This linter can be disabled with `set_option linter.overlappingInstances false`
+warning: Risch/Run/Run.lean:386:4: Overlapping instance parameters in `logPartF`:
+
+⚠️ There are 2 `[Differential K]` instances; one is sufficient.
+
+Note: This linter can be disabled with `set_option linter.overlappingInstances false`
+warning: Risch/Run/Run.lean:401:4: Overlapping instance parameters in `logInputsH`:
+
+⚠️ There are 2 `[Differential K]` instances; one is sufficient.
+
+Note: This linter can be disabled with `set_option linter.overlappingInstances false`
+warning: Risch/Run/Run.lean:410:4: Overlapping instance parameters in `logInputs`:
+
+⚠️ There are 2 `[Differential K]` instances; one is sufficient.
+
+Note: This linter can be disabled with `set_option linter.overlappingInstances false`
+warning: Risch/Run/Run.lean:414:4: Overlapping instance parameters in `logRemH`:
+
+⚠️ There are 2 `[Differential K]` instances; one is sufficient.
+
+Note: This linter can be disabled with `set_option linter.overlappingInstances false`
+warning: Risch/Run/Run.lean:420:4: Overlapping instance parameters in `logRem`:
+
+⚠️ There are 2 `[Differential K]` instances; one is sufficient.
+
+Note: This linter can be disabled with `set_option linter.overlappingInstances false`
+✔ [2838/2934] Built Risch.Run.IppTotal (1.2s)
+✔ [2839/2934] Built Risch.Run.Question (1.3s)
+⚠ [2840/2934] Built Risch.Run.ProducerSpec (1.4s)
+warning: Risch/Run/ProducerSpec.lean:34:74: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+warning: Risch/Run/ProducerSpec.lean:38:74: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+warning: Risch/Run/ProducerSpec.lean:34:74: Unused tactic linter: `<;>` should be replaced with `;` or be removed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: Risch/Run/ProducerSpec.lean:38:74: Unused tactic linter: `<;>` should be replaced with `;` or be removed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: Risch/Run/ProducerSpec.lean:179:6: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+✔ [2841/2934] Built Risch.Run.Risch (1.3s)
+✔ [2842/2934] Built Risch.Run.ParamAnsTotal (1.5s)
+⚠ [2843/2934] Built Risch.Run.SideSpec (1.3s)
+warning: Risch/Run/SideSpec.lean:21:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: Risch/Run/SideSpec.lean:27:6: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/Run/SideSpec.lean:18:5: Variable name `hR` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hR
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+✔ [2844/2934] Built Risch.Run.Core2 (1.4s)
+✔ [2845/2934] Built Risch.Run.SqfreeSpec (1.8s)
+✔ [2846/2934] Built Risch.Run.CallSite (1.3s)
+✔ [2847/2934] Built Risch.Exp.Stages (3.1s)
+✔ [2848/2934] Built Risch.Run.RischSound (1.8s)
+⚠ [2849/2934] Built Risch.Run.UnitTestTotal (1.9s)
+warning: Risch/Run/UnitTestTotal.lean:27:6: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/Run/UnitTestTotal.lean:82:6: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/Run/UnitTestTotal.lean:153:8: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+✔ [2850/2934] Built Risch.Run.ResultantSide (1.5s)
+✔ [2851/2934] Built Risch.Exp.ElemForm0 (1.3s)
+✔ [2852/2934] Built Risch.P11b.Spec.OrdT (1.5s)
+⚠ [2853/2934] Built Risch.Run.DynGcdSpec (1.8s)
+warning: Risch/Run/DynGcdSpec.lean: imports `Mathlib.Data.List.DropRight` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Risch/Run/DynGcdSpec.lean:140:6: `Polynomial.finset_sum_coeff` has been deprecated: Use `Polynomial.finsetSum_coeff` instead
+
+Hint: Replace the deprecated name:
+  P̵o̵l̵y̵n̵o̵m̵i̵a̵l̵.̵f̵i̵n̵s̵e̵t̵_̵s̵u̵m̵_̵c̵o̵e̵f̵f̵f̲i̲n̲s̲e̲t̲S̲u̲m̲_̲c̲o̲e̲f̲f̲
+warning: Risch/Run/DynGcdSpec.lean:142:36: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+✔ [2854/2934] Built Risch.Exp.Cancel (2.2s)
+✔ [2855/2934] Built Risch.Exp.OracleCore (1.4s)
+✔ [2856/2934] Built Risch.Exp.AnsOk (1.2s)
+⚠ [2857/2934] Built Risch.Run.TToZ (1.5s)
+warning: Risch/Run/TToZ.lean:38:6: `Polynomial.finset_sum_coeff` has been deprecated: Use `Polynomial.finsetSum_coeff` instead
+
+Hint: Replace the deprecated name:
+  P̵o̵l̵y̵n̵o̵m̵i̵a̵l̵.̵f̵i̵n̵s̵e̵t̵_̵s̵u̵m̵_̵c̵o̵e̵f̵f̵f̲i̲n̲s̲e̲t̲S̲u̲m̲_̲c̲o̲e̲f̲f̲
+warning: Risch/Run/TToZ.lean:42:10: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/Run/TToZ.lean:45:10: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/Run/TToZ.lean:51:30: `Polynomial.eval_finset_sum` has been deprecated: Use `Polynomial.eval_finsetSum` instead
+
+Hint: Replace the deprecated name:
+  P̵o̵l̵y̵n̵o̵m̵i̵a̵l̵.̵e̵v̵a̵l̵_̵f̵i̵n̵s̵e̵t̵_̵s̵u̵m̵e̲v̲a̲l̲_̲f̲i̲n̲s̲e̲t̲S̲u̲m̲
+warning: Risch/Run/TToZ.lean:58:6: `Polynomial.finset_sum_coeff` has been deprecated: Use `Polynomial.finsetSum_coeff` instead
+
+Hint: Replace the deprecated name:
+  P̵o̵l̵y̵n̵o̵m̵i̵a̵l̵.̵f̵i̵n̵s̵e̵t̵_̵s̵u̵m̵_̵c̵o̵e̵f̵f̵f̲i̲n̲s̲e̲t̲S̲u̲m̲_̲c̲o̲e̲f̲f̲
+warning: Risch/Run/TToZ.lean:59:57: `Polynomial.finset_sum_coeff` has been deprecated: Use `Polynomial.finsetSum_coeff` instead
+
+Hint: Replace the deprecated name:
+  P̵o̵l̵y̵n̵o̵m̵i̵a̵l̵.̵f̵i̵n̵s̵e̵t̵_̵s̵u̵m̵_̵c̵o̵e̵f̵f̵f̲i̲n̲s̲e̲t̲S̲u̲m̲_̲c̲o̲e̲f̲f̲
+warning: Risch/Run/TToZ.lean:72:8: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/Run/TToZ.lean:77:8: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/Run/TToZ.lean:59:13: This simp argument is unused:
+  ← Polynomial.C_pow
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [Polynomial.coeff_mul_C, Polynomial.finset_sum_coeff, Polynomial.coeff_C_mul_X_pow]
+
+Note: Simp arguments with `←` have the additional effect of removing the other direction from the simp set, even if the simp argument itself is unused. If the hint above does not work, try replacing `←` with `-` to only get that effect and silence this warning.
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+✔ [2858/2934] Built Risch.Run.DynGcdTotal (1.5s)
+✔ [2859/2934] Built Risch.Exp.LogLevel (1.4s)
+✔ [2860/2934] Built Risch.Exp.PolyStages (2.1s)
+✔ [2861/2934] Built Risch.Run.LeafSpec (1.7s)
+⚠ [2862/2934] Built Risch.Exp.Spec.BoundSpec (1.9s)
+warning: Risch/Exp/Spec/BoundSpec.lean:82:10: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/Exp/Spec/BoundSpec.lean:84:12: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/Exp/Spec/BoundSpec.lean:85:10: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/Exp/Spec/BoundSpec.lean:92:10: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/Exp/Spec/BoundSpec.lean:111:14: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/Exp/Spec/BoundSpec.lean:163:8: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/Exp/Spec/BoundSpec.lean:163:19: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/Exp/Spec/BoundSpec.lean:165:8: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+⚠ [2863/2934] Built Risch.Exp.Spec.IntExpSpec (2.1s)
+warning: Risch/Exp/Spec/IntExpSpec.lean:256:12: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+✔ [2864/2934] Built Risch.Exp.Spec.CancelExpSpec (2.2s)
+✔ [2865/2934] Built Risch.Exp.ExpStep (1.6s)
+✔ [2866/2934] Built Risch.Exp.Spec.SpecialDenomSpec (2.5s)
+⚠ [2867/2934] Built Risch.Run.RootOkSpec (1.8s)
+warning: Risch/Run/RootOkSpec.lean:39:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: Risch/Run/RootOkSpec.lean:158:52: Variable name `hd` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hd
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: Risch/Run/RootOkSpec.lean:159:5: Variable name `hd1` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hd1
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: Risch/Run/RootOkSpec.lean:160:48: Variable name `hsq` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hsq
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+✔ [2868/2934] Built Risch.P11b.Spec.Rounds (2.2s)
+⚠ [2869/2934] Built Risch.Run.RootSumIsSome (1.6s)
+warning: Risch/Run/RootSumIsSome.lean: imports `Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Risch/Run/RootSumIsSome.lean:59:6: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/Run/RootSumIsSome.lean:41:53: Variable name `hd` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hd
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: Risch/Run/RootSumIsSome.lean:42:5: Variable name `hR` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hR
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+✔ [2870/2934] Built Risch.P11b.Spec.CoreFinal (1.6s)
+⚠ [2871/2934] Built Risch.Exp.Spec.LogLevelSpec (3.6s)
+warning: Risch/Exp/Spec/LogLevelSpec.lean:87:4: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/Exp/Spec/LogLevelSpec.lean:90:15: `if_true` has been deprecated: Use `ite_true` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵t̵r̵u̵e̵i̲t̲e̲_̲t̲r̲u̲e̲
+warning: Risch/Exp/Spec/LogLevelSpec.lean:92:8: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/Exp/Spec/LogLevelSpec.lean:277:0: automatically included section variable(s) unused in theorem `Risch.Exp.coeff_mul_of_le`:
+  [Differential k]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [Differential k] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: Risch/Exp/Spec/LogLevelSpec.lean:382:0: automatically included section variable(s) unused in theorem `Risch.Exp.boundPrim_nonneg`:
+  [Differential k]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [Differential k] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: Risch/Exp/Spec/LogLevelSpec.lean:389:0: automatically included section variable(s) unused in theorem `Risch.Exp.boundPrim_ge_A`:
+  [Differential k]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [Differential k] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: Risch/Exp/Spec/LogLevelSpec.lean:397:0: automatically included section variable(s) unused in theorem `Risch.Exp.boundPrim_ge_notA`:
+  [Differential k]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [Differential k] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: Risch/Exp/Spec/LogLevelSpec.lean:405:0: automatically included section variable(s) unused in theorem `Risch.Exp.boundPrim_ge_C`:
+  [Differential k]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [Differential k] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: Risch/Exp/Spec/LogLevelSpec.lean:412:0: automatically included section variable(s) unused in theorem `Risch.Exp.boundPrim_ge_D`:
+  [Differential k]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [Differential k] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: Risch/Exp/Spec/LogLevelSpec.lean:571:0: automatically included section variable(s) unused in theorem `Risch.Exp.boundPrimX_agree`:
+  [Differential K]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [Differential K] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+✔ [2872/2934] Built Risch.Exp.Driver (3.6s)
+✔ [2873/2934] Built Risch.Exp.Spec.DriverDefs (1.3s)
+✔ [2874/2934] Built Risch.Exp.Spec.OracleDefs (1.2s)
+✔ [2875/2934] Built Risch.Run.LogPartSpec (2.4s)
+⚠ [2876/2934] Built Risch.Exp.Spec.QuestionsGen (1.6s)
+warning: Risch/Exp/Spec/QuestionsGen.lean:76:11: Unused tactic linter: `exact SolOutU.noConfusion h` does nothing.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: Risch/Exp/Spec/QuestionsGen.lean:77:23: Unused tactic linter: `done` does nothing.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+✔ [2877/2934] Built Risch.P11b.Oracle (1.3s)
+⚠ [2878/2934] Built Risch.Exp.Spec.OracleAB (1.6s)
+warning: Risch/Exp/Spec/OracleAB.lean:219:0: automatically included section variable(s) unused in theorem `Risch.Exp.OracleSpec.intOfG_sound`:
+  [DecidableEq K]
+  [Differential K]
+  [FastResultant K]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [DecidableEq K] [Differential K] [FastResultant K] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: Risch/Exp/Spec/OracleAB.lean:233:0: automatically included section variable(s) unused in theorem `Risch.Exp.OracleSpec.intOfG_int`:
+  [DecidableEq K]
+  [Differential K]
+  [FastResultant K]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [DecidableEq K] [Differential K] [FastResultant K] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: Risch/Exp/Spec/OracleAB.lean:243:0: automatically included section variable(s) unused in theorem `Risch.Exp.OracleSpec.toPoly_polyPart`:
+  [CharZero K]
+  [ToRat K]
+  [FastResultant K]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [CharZero K] [ToRat K] [FastResultant K] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: Risch/Exp/Spec/OracleAB.lean:247:0: automatically included section variable(s) unused in theorem `Risch.Exp.OracleSpec.toRF_derivDiv`:
+  [CharZero K]
+  [ToRat K]
+  [FastResultant K]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [CharZero K] [ToRat K] [FastResultant K] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: Risch/Exp/Spec/OracleAB.lean:253:0: automatically included section variable(s) unused in theorem `Risch.Exp.OracleSpec.toRF_ne_zero'`:
+  [CharZero K]
+  [Differential K]
+  [ToRat K]
+  [FastResultant K]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [CharZero K] [Differential K] [ToRat K] [FastResultant K] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+✔ [2879/2934] Built Risch.P11b.Exec (3.6s)
+⚠ [2880/2934] Built Risch.Exp.Spec.OracleC (3.4s)
+warning: Risch/Exp/Spec/OracleC.lean:75:16: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/Exp/Spec/OracleC.lean:85:16: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/Exp/Spec/OracleC.lean:404:69: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/Exp/Spec/OracleC.lean:406:12: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/Exp/Spec/OracleC.lean:407:65: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/Exp/Spec/OracleC.lean:480:6: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/Exp/Spec/OracleC.lean:541:8: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/Exp/Spec/OracleC.lean:605:8: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/Exp/Spec/OracleC.lean:606:6: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/Exp/Spec/OracleC.lean:625:8: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/Exp/Spec/OracleC.lean:625:19: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/Exp/Spec/OracleC.lean:626:8: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/Exp/Spec/OracleC.lean:626:19: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/Exp/Spec/OracleC.lean:692:6: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/Exp/Spec/OracleC.lean:694:8: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/Exp/Spec/OracleC.lean:702:6: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/Exp/Spec/OracleC.lean:745:6: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+✔ [2881/2934] Built Risch.Exp.Spec.OracleD (3.5s)
+✔ [2882/2934] Built Risch.P11b.Spec.CoreRounds (1.4s)
+✔ [2883/2934] Built Risch.P11b.Spec.CoreAgree (1.5s)
+⚠ [2884/2934] Built Risch.P11b.Spec.Questions (1.6s)
+warning: Risch/P11b/Spec/Questions.lean:68:8: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+✔ [2885/2934] Built Risch.Run.RemPolySpec (4.9s)
+⚠ [2886/2934] Built Risch.P11b.Spec.CoreChain (2.7s)
+warning: Risch/P11b/Spec/CoreChain.lean:154:8: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/P11b/Spec/CoreChain.lean:155:6: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/P11b/Spec/CoreChain.lean:160:8: `dif_pos` has been deprecated: Use `dite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  d̵i̵f̵_̵p̵o̵s̵d̲i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/P11b/Spec/CoreChain.lean:161:6: `dif_neg` has been deprecated: Use `dite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  d̵i̵f̵_̵n̵e̵g̵d̲i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/P11b/Spec/CoreChain.lean:170:8: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/P11b/Spec/CoreChain.lean:173:8: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/P11b/Spec/CoreChain.lean:193:8: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/P11b/Spec/CoreChain.lean:194:6: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/P11b/Spec/CoreChain.lean:199:8: `dif_pos` has been deprecated: Use `dite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  d̵i̵f̵_̵p̵o̵s̵d̲i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/P11b/Spec/CoreChain.lean:200:6: `dif_neg` has been deprecated: Use `dite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  d̵i̵f̵_̵n̵e̵g̵d̲i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/P11b/Spec/CoreChain.lean:294:8: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/P11b/Spec/CoreChain.lean:302:6: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/P11b/Spec/CoreChain.lean:305:8: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/P11b/Spec/CoreChain.lean:309:6: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+⚠ [2887/2934] Built Risch.Exp.Spec.OracleNo (3.2s)
+warning: Risch/Exp/Spec/OracleNo.lean:40:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: Risch/Exp/Spec/OracleNo.lean:59:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: Risch/Exp/Spec/OracleNo.lean:90:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: Risch/Exp/Spec/OracleNo.lean:116:4: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: Risch/Exp/Spec/OracleNo.lean:152:31: This simp argument is unused:
+  ne_eq
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [hne, heq, not_false_eq_true, and_self, ite_true] at h
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: Risch/Exp/Spec/OracleNo.lean:164:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: Risch/Exp/Spec/OracleNo.lean:184:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: Risch/Exp/Spec/OracleNo.lean:202:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: Risch/Exp/Spec/OracleNo.lean:221:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: Risch/Exp/Spec/OracleNo.lean:240:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: Risch/Exp/Spec/OracleNo.lean:359:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: Risch/Exp/Spec/OracleNo.lean:372:4: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: Risch/Exp/Spec/OracleNo.lean:391:4: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+info: Risch/Exp/Spec/OracleNo.lean:416:19: Try this:
+  [apply] ring_nf
+  
+  The `ring` tactic failed to close the goal. Use `ring_nf` to obtain a normal form.
+    
+  Note that `ring` works primarily in *commutative* rings. If you have a noncommutative ring, abelian group or module, consider using `noncomm_ring`, `abel` or `module` instead.
+warning: Risch/Exp/Spec/OracleNo.lean:455:4: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+info: Risch/Exp/Spec/OracleNo.lean:477:87: Try this:
+  [apply] ring_nf
+  
+  The `ring` tactic failed to close the goal. Use `ring_nf` to obtain a normal form.
+    
+  Note that `ring` works primarily in *commutative* rings. If you have a noncommutative ring, abelian group or module, consider using `noncomm_ring`, `abel` or `module` instead.
+warning: Risch/Exp/Spec/OracleNo.lean:573:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: Risch/Exp/Spec/OracleNo.lean:590:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+✔ [2888/2934] Built Risch.P11b.Spec.CoreBack (1.6s)
+⚠ [2889/2934] Built Risch.P11b.Spec.ExpFront (1.9s)
+warning: Risch/P11b/Spec/ExpFront.lean:120:14: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+⚠ [2890/2934] Built Risch.Exp.Spec.BaseChange (1.8s)
+warning: Risch/Exp/Spec/BaseChange.lean:293:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: Risch/Exp/Spec/BaseChange.lean:310:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+⚠ [2891/2934] Built Risch.Run.LogStageTotal (4.5s)
+warning: Risch/Run/LogStageTotal.lean: imports `Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+✔ [2892/2934] Built Risch.P11b.Spec.ExpExec (1.7s)
+⚠ [2893/2934] Built Risch.P11b.Spec.ElemDescent (1.0s)
+warning: Risch/P11b/Spec/ElemDescent.lean:75:27: `Finsupp.coe_finset_sum` has been deprecated: Use `Finsupp.coe_finsetSum` instead
+
+Hint: Replace the deprecated name:
+  Finsupp.coe_finset_̵s̵S̲um
+info: Risch/P11b/Spec/ElemDescent.lean:113:6: Try this:
+  [apply] ring_nf
+  
+  The `ring` tactic failed to close the goal. Use `ring_nf` to obtain a normal form.
+    
+  Note that `ring` works primarily in *commutative* rings. If you have a noncommutative ring, abelian group or module, consider using `noncomm_ring`, `abel` or `module` instead.
+⚠ [2894/2934] Built Risch.Exp.Spec.BaseDecided (4.1s)
+warning: Risch/Exp/Spec/BaseDecided.lean:178:69: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/Exp/Spec/BaseDecided.lean:180:12: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/Exp/Spec/BaseDecided.lean:181:65: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/Exp/Spec/BaseDecided.lean:213:0: automatically included section variable(s) unused in theorem `Risch.Exp.isCoprime_of_gcdU_natDegree`:
+  [CharZero K]
+  [Differential K]
+  [ToRat K]
+  [FastResultant K]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [CharZero K] [Differential K] [ToRat K] [FastResultant K] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: Risch/Exp/Spec/BaseDecided.lean:266:8: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/Exp/Spec/BaseDecided.lean:267:6: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/Exp/Spec/BaseDecided.lean:272:8: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/Exp/Spec/BaseDecided.lean:280:6: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/Exp/Spec/BaseDecided.lean:298:8: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/Exp/Spec/BaseDecided.lean:299:6: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/Exp/Spec/BaseDecided.lean:322:16: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/Exp/Spec/BaseDecided.lean:324:16: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/Exp/Spec/BaseDecided.lean:369:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: Risch/Exp/Spec/BaseDecided.lean:376:2: `push_neg` has been deprecated. Prefer using `push Not` instead.
+If you'd rather continue using `push_neg` in your project, you can implement it as follows:
+```
+open Lean.Parser.Tactic in
+macro "push_neg" cfg:optConfig loc:(location)? : tactic =>
+  `(tactic| push $cfg:optConfig Not $[$loc]?)
+```
+warning: Risch/Exp/Spec/BaseDecided.lean:400:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: Risch/Exp/Spec/BaseDecided.lean:418:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: Risch/Exp/Spec/BaseDecided.lean:424:8: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/Exp/Spec/BaseDecided.lean:425:6: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/Exp/Spec/BaseDecided.lean:427:8: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/Exp/Spec/BaseDecided.lean:428:6: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/Exp/Spec/BaseDecided.lean:509:6: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/Exp/Spec/BaseDecided.lean:541:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: Risch/Exp/Spec/BaseDecided.lean:545:4: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+✔ [2895/2934] Built Risch.Run.LogStageBase (1.5s)
+✔ [2896/2934] Built Risch.Exp.Spec.ExpPoly (2.6s)
+✔ [2897/2934] Built Risch.P11b.Spec.CoreTotal (1.8s)
+⚠ [2898/2934] Built Risch.Exp.Spec.OracleCheap (1.3s)
+warning: Risch/Exp/Spec/OracleCheap.lean:60:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: Risch/Exp/Spec/OracleCheap.lean:54:5: Variable name `hη` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hη
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+✔ [2899/2934] Built Risch.Run.RunTotal (1.3s)
+✔ [2900/2934] Built Risch.Run.IntCheck (1.9s)
+⚠ [2901/2934] Built Risch.P11b.Spec.ExpFrontExec (5.2s)
+warning: Risch/P11b/Spec/ExpFrontExec.lean:363:32: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/P11b/Spec/ExpFrontExec.lean:376:48: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/P11b/Spec/ExpFrontExec.lean:286:19: Variable name `hD` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hD
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: Risch/P11b/Spec/ExpFrontExec.lean:540:10: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/P11b/Spec/ExpFrontExec.lean:541:8: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/P11b/Spec/ExpFrontExec.lean:544:10: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/P11b/Spec/ExpFrontExec.lean:544:27: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/P11b/Spec/ExpFrontExec.lean:547:10: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/P11b/Spec/ExpFrontExec.lean:547:27: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/P11b/Spec/ExpFrontExec.lean:557:10: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/P11b/Spec/ExpFrontExec.lean:512:24: This simp argument is unused:
+  map_add
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [map_mul, map_sub, map_pow, map_neg, map_natCast, map_intCast, hnSs, RatFunc.algebraMap_C,
+    ← RatFunc.algebraMap_eq_C, pm_mul]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+✔ [2902/2934] Built Risch.P11b.Spec.CoreSome (3.4s)
+✔ [2903/2934] Built Risch.P11b.Spec.OracleM (1.5s)
+⚠ [2904/2934] Built Risch.Exp.Spec.BaseLevelSpec (8.4s)
+warning: Risch/Exp/Spec/BaseLevelSpec.lean:211:18: this tactic is never executed
+
+Note: This linter can be disabled with `set_option linter.unreachableTactic false`
+warning: Risch/Exp/Spec/BaseLevelSpec.lean:211:18: Unused tactic linter: `done` does nothing.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: Risch/Exp/Spec/BaseLevelSpec.lean:213:8: Unused tactic linter: `skip` does nothing.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: Risch/Exp/Spec/BaseLevelSpec.lean:236:22: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+warning: Risch/Exp/Spec/BaseLevelSpec.lean:236:22: Unused tactic linter: `<;>` should be replaced with `;` or be removed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: Risch/Exp/Spec/BaseLevelSpec.lean:336:0: automatically included section variable(s) unused in theorem `Risch.Exp.GcdEvX.check_toPoly`:
+  [Differential K]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [Differential K] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: Risch/Exp/Spec/BaseLevelSpec.lean:378:8: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/Exp/Spec/BaseLevelSpec.lean:380:10: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/Exp/Spec/BaseLevelSpec.lean:384:10: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/Exp/Spec/BaseLevelSpec.lean:391:6: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/Exp/Spec/BaseLevelSpec.lean:396:8: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/Exp/Spec/BaseLevelSpec.lean:397:6: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/Exp/Spec/BaseLevelSpec.lean:400:8: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/Exp/Spec/BaseLevelSpec.lean:404:6: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/Exp/Spec/BaseLevelSpec.lean:406:8: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/Exp/Spec/BaseLevelSpec.lean:407:6: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/Exp/Spec/BaseLevelSpec.lean:417:8: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/Exp/Spec/BaseLevelSpec.lean:444:6: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/Exp/Spec/BaseLevelSpec.lean:487:8: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/Exp/Spec/BaseLevelSpec.lean:488:6: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/Exp/Spec/BaseLevelSpec.lean:491:6: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/Exp/Spec/BaseLevelSpec.lean:493:8: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/Exp/Spec/BaseLevelSpec.lean:494:6: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/Exp/Spec/BaseLevelSpec.lean:496:6: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/Exp/Spec/BaseLevelSpec.lean:502:8: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/Exp/Spec/BaseLevelSpec.lean:503:6: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/Exp/Spec/BaseLevelSpec.lean:578:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: Risch/Exp/Spec/BaseLevelSpec.lean:584:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: Risch/Exp/Spec/BaseLevelSpec.lean:590:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: Risch/Exp/Spec/BaseLevelSpec.lean:594:8: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/Exp/Spec/BaseLevelSpec.lean:596:10: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/Exp/Spec/BaseLevelSpec.lean:597:10: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/Exp/Spec/BaseLevelSpec.lean:602:8: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/Exp/Spec/BaseLevelSpec.lean:617:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: Risch/Exp/Spec/BaseLevelSpec.lean:620:8: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/Exp/Spec/BaseLevelSpec.lean:622:10: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/Exp/Spec/BaseLevelSpec.lean:623:10: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/Exp/Spec/BaseLevelSpec.lean:644:8: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/Exp/Spec/BaseLevelSpec.lean:720:0: automatically included section variable(s) unused in theorem `Risch.Exp.gcdU_ne_zero_of_right`:
+  [CharZero K]
+  [Differential K]
+  [FastResultant K]
+  [ToRat K]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [CharZero K] [Differential K] [FastResultant K] [ToRat K] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: Risch/Exp/Spec/BaseLevelSpec.lean:728:0: automatically included section variable(s) unused in theorem `Risch.Exp.poly_mul_ne_zero`:
+  [CharZero K]
+  [Differential K]
+  [FastResultant K]
+  [ToRat K]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [CharZero K] [Differential K] [FastResultant K] [ToRat K] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: Risch/Exp/Spec/BaseLevelSpec.lean:733:0: automatically included section variable(s) unused in theorem `Risch.Exp.poly_pow_ne_zero`:
+  [CharZero K]
+  [Differential K]
+  [FastResultant K]
+  [ToRat K]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [CharZero K] [Differential K] [FastResultant K] [ToRat K] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: Risch/Exp/Spec/BaseLevelSpec.lean:748:0: automatically included section variable(s) unused in theorem `Risch.Exp.weakNormEvForG_g2`:
+  [CharZero K]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [CharZero K] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+warning: Risch/Exp/Spec/BaseLevelSpec.lean:898:11: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/Exp/Spec/BaseLevelSpec.lean:898:36: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/Exp/Spec/BaseLevelSpec.lean:911:8: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/Exp/Spec/BaseLevelSpec.lean:921:6: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/Exp/Spec/BaseLevelSpec.lean:1003:8: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+⚠ [2905/2934] Built Risch.Exp.Spec.ExpStepSpec (8.5s)
+warning: Risch/Exp/Spec/ExpStepSpec.lean:215:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: Risch/Exp/Spec/ExpStepSpec.lean:332:58: Variable name `hd` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hd
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: Risch/Exp/Spec/ExpStepSpec.lean:333:5: Variable name `hd1` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hd1
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: Risch/Exp/Spec/ExpStepSpec.lean:334:48: Variable name `hsq` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hsq
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: Risch/Exp/Spec/ExpStepSpec.lean:367:6: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/Exp/Spec/ExpStepSpec.lean:349:59: Variable name `hd` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hd
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: Risch/Exp/Spec/ExpStepSpec.lean:350:5: Variable name `hR` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hR
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: Risch/Exp/Spec/ExpStepSpec.lean:1029:6: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/Exp/Spec/ExpStepSpec.lean:1078:6: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/Exp/Spec/ExpStepSpec.lean:1100:75: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+✔ [2906/2934] Built Risch.Exp.Spec.WeakNormTotal (6.0s)
+✔ [2907/2934] Built Risch.Exp.Spec.DerivExpSpec (7.1s)
+⚠ [2908/2934] Built Risch.Exp.Spec.LogLevelDriverSpec (7.8s)
+warning: Risch/Exp/Spec/LogLevelDriverSpec.lean:158:46: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/Exp/Spec/LogLevelDriverSpec.lean:160:57: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/Exp/Spec/LogLevelDriverSpec.lean:176:46: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/Exp/Spec/LogLevelDriverSpec.lean:569:8: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/Exp/Spec/LogLevelDriverSpec.lean:571:10: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/Exp/Spec/LogLevelDriverSpec.lean:575:10: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/Exp/Spec/LogLevelDriverSpec.lean:582:6: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/Exp/Spec/LogLevelDriverSpec.lean:588:8: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/Exp/Spec/LogLevelDriverSpec.lean:589:6: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/Exp/Spec/LogLevelDriverSpec.lean:592:8: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/Exp/Spec/LogLevelDriverSpec.lean:596:6: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/Exp/Spec/LogLevelDriverSpec.lean:598:8: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/Exp/Spec/LogLevelDriverSpec.lean:599:6: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/Exp/Spec/LogLevelDriverSpec.lean:609:8: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/Exp/Spec/LogLevelDriverSpec.lean:636:6: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/Exp/Spec/LogLevelDriverSpec.lean:990:6: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/Exp/Spec/LogLevelDriverSpec.lean:1005:6: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/Exp/Spec/LogLevelDriverSpec.lean:1029:6: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/Exp/Spec/LogLevelDriverSpec.lean:1091:11: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/Exp/Spec/LogLevelDriverSpec.lean:1091:36: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/Exp/Spec/LogLevelDriverSpec.lean:1104:8: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/Exp/Spec/LogLevelDriverSpec.lean:1116:6: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/Exp/Spec/LogLevelDriverSpec.lean:1209:12: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/Exp/Spec/LogLevelDriverSpec.lean:1478:6: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+⚠ [2909/2934] Built Risch.Exp.Spec.ExpLevelSpec (7.9s)
+warning: Risch/Exp/Spec/ExpLevelSpec.lean:210:22: Variable name `hT'` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hT'
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: Risch/Exp/Spec/ExpLevelSpec.lean:221:20: Variable name `hT'` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hT'
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: Risch/Exp/Spec/ExpLevelSpec.lean:751:23: Variable name `hT'` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hT'
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: Risch/Exp/Spec/ExpLevelSpec.lean:777:23: Variable name `hT'` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hT'
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: Risch/Exp/Spec/ExpLevelSpec.lean:1173:35: this tactic is never executed
+
+Note: This linter can be disabled with `set_option linter.unreachableTactic false`
+warning: Risch/Exp/Spec/ExpLevelSpec.lean:1173:31: Unused tactic linter: `<;>` should be replaced with `;` or be removed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: Risch/Exp/Spec/ExpLevelSpec.lean:1173:35: Unused tactic linter: `cases h` does nothing.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+⚠ [2910/2934] Built Risch.P11b.Spec.ExpLevel (2.1s)
+warning: Risch/P11b/Spec/ExpLevel.lean:46:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: Risch/P11b/Spec/ExpLevel.lean:62:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: Risch/P11b/Spec/ExpLevel.lean:82:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: Risch/P11b/Spec/ExpLevel.lean:83:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: Risch/P11b/Spec/ExpLevel.lean:104:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: Risch/P11b/Spec/ExpLevel.lean:105:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: Risch/P11b/Spec/ExpLevel.lean:147:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: Risch/P11b/Spec/ExpLevel.lean:169:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: Risch/P11b/Spec/ExpLevel.lean:170:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: Risch/P11b/Spec/ExpLevel.lean:173:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: Risch/P11b/Spec/ExpLevel.lean:174:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+✔ [2911/2934] Built Risch.P11b.Spec.LiFromParam (1.8s)
+⚠ [2912/2934] Built Risch.P11b.Spec.PrimFront (2.6s)
+warning: Risch/P11b/Spec/PrimFront.lean:90:8: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/P11b/Spec/PrimFront.lean:91:6: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/P11b/Spec/PrimFront.lean:162:5: Variable name `li` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _li
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: Risch/P11b/Spec/PrimFront.lean:162:49: Variable name `ld` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _ld
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+✔ [2913/2934] Built Risch.P11b.Spec.ExpTotal (3.4s)
+⚠ [2914/2934] Built Risch.P11b.Spec.RdeFromParam (1.8s)
+warning: Risch/P11b/Spec/RdeFromParam.lean:28:49: Variable name `hreg` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hreg
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+✔ [2915/2934] Built Risch.P11b.Spec.QsCore (1.3s)
+✔ [2916/2934] Built Risch.Exp.Spec.RdeX (7.4s)
+✔ [2917/2934] Built Risch.P11b.Spec.LiReduce (5.7s)
+⚠ [2918/2934] Built Risch.P11b.Spec.ExpLI (1.5s)
+warning: Risch/P11b/Spec/ExpLI.lean:33:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: Risch/P11b/Spec/ExpLI.lean:35:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: Risch/P11b/Spec/ExpLI.lean:45:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: Risch/P11b/Spec/ExpLI.lean:46:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+⚠ [2919/2934] Built Risch.Exp.Spec.RunU (8.1s)
+warning: Risch/Exp/Spec/RunU.lean:643:6: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/Exp/Spec/RunU.lean:753:38: `dif_pos` has been deprecated: Use `dite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  d̵i̵f̵_̵p̵o̵s̵d̲i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/Exp/Spec/RunU.lean:789:6: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/Exp/Spec/RunU.lean:825:6: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+⚠ [2920/2934] Built Risch.Run.Headline (1.2s)
+warning: Risch/Run/Headline.lean:32:6: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/Run/Headline.lean:40:10: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/Run/Headline.lean:57:10: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/Run/Headline.lean:75:71: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+warning: Risch/Run/Headline.lean:75:71: Unused tactic linter: `<;>` should be replaced with `;` or be removed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+⚠ [2921/2934] Built Risch.Run.UnknownIff (5.0s)
+warning: Risch/Run/UnknownIff.lean:36:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: Risch/Run/UnknownIff.lean:78:11: Unused tactic linter: `exact SolOutU.noConfusion h` does nothing.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: Risch/Run/UnknownIff.lean:79:23: Unused tactic linter: `done` does nothing.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: Risch/Run/UnknownIff.lean:180:8: Unused tactic linter: `simp only at hq` does nothing.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+warning: Risch/Run/UnknownIff.lean:206:36: `if_false` has been deprecated: Use `ite_false` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵f̵a̵l̵s̵e̵i̲t̲e̲_̲f̲a̲l̲s̲e̲
+warning: Risch/Run/UnknownIff.lean:212:8: Unused tactic linter: `simp +zetaDelta only at hq` does nothing.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+⚠ [2922/2934] Built Risch.P11b.Spec.PrimLevel (19s)
+warning: Risch/P11b/Spec/PrimLevel.lean:33:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: Risch/P11b/Spec/PrimLevel.lean:49:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: Risch/P11b/Spec/PrimLevel.lean:63:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: Risch/P11b/Spec/PrimLevel.lean:64:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: Risch/P11b/Spec/PrimLevel.lean:87:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: Risch/P11b/Spec/PrimLevel.lean:88:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+info: Risch/P11b/Spec/PrimLevel.lean:118:63: Try this:
+  [apply] ring_nf
+  
+  The `ring` tactic failed to close the goal. Use `ring_nf` to obtain a normal form.
+    
+  Note that `ring` works primarily in *commutative* rings. If you have a noncommutative ring, abelian group or module, consider using `noncomm_ring`, `abel` or `module` instead.
+warning: Risch/P11b/Spec/PrimLevel.lean:165:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: Risch/P11b/Spec/PrimLevel.lean:166:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: Risch/P11b/Spec/PrimLevel.lean:198:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: Risch/P11b/Spec/PrimLevel.lean:199:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: Risch/P11b/Spec/PrimLevel.lean:216:10: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/P11b/Spec/PrimLevel.lean:220:10: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/P11b/Spec/PrimLevel.lean:242:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: Risch/P11b/Spec/PrimLevel.lean:261:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: Risch/P11b/Spec/PrimLevel.lean:262:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: Risch/P11b/Spec/PrimLevel.lean:264:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: Risch/P11b/Spec/PrimLevel.lean:265:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: Risch/P11b/Spec/PrimLevel.lean:277:15: This simp argument is unused:
+  Prod.mk.injEq
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only at hre
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+⚠ [2923/2934] Built Risch.P11b.Spec.LogDeriv3Spec (1.9s)
+warning: Risch/P11b/Spec/LogDeriv3Spec.lean:35:4: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: Risch/P11b/Spec/LogDeriv3Spec.lean:54:12: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/P11b/Spec/LogDeriv3Spec.lean:59:12: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/P11b/Spec/LogDeriv3Spec.lean:79:4: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: Risch/P11b/Spec/LogDeriv3Spec.lean:103:12: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/P11b/Spec/LogDeriv3Spec.lean:108:12: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+⚠ [2924/2934] Built Risch.P11b.Spec.ParamTotal (2.8s)
+warning: Risch/P11b/Spec/ParamTotal.lean:72:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: Risch/P11b/Spec/ParamTotal.lean:217:57: This simp argument is unused:
+  map_one
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [pm_neg, pm_add, pm_mul, pm_C, pm_polyDM φ hD, pm_X, map_neg, map_add, map_mul, map_sub,
+    map_natCast, RatFunc.algebraMap_C, one_mul, map_pow] at heq ⊢
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+✔ [2925/2934] Built Risch.P11b.Spec.LogDeriv3Total (1.8s)
+⚠ [2926/2934] Built Risch.Run.CitedUndecided (5.3s)
+warning: Risch/Run/CitedUndecided.lean:226:71: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+warning: Risch/Run/CitedUndecided.lean:226:71: Unused tactic linter: `<;>` should be replaced with `;` or be removed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+⚠ [2927/2934] Built Risch.P11b.Spec.DrvsQs (1.5s)
+warning: Risch/P11b/Spec/DrvsQs.lean:121:8: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  _̵r̵o̵o̵t̵_̵.̵i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/P11b/Spec/DrvsQs.lean:128:11: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  _̵r̵o̵o̵t̵_̵.̵i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/P11b/Spec/DrvsQs.lean:266:10: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  _̵r̵o̵o̵t̵_̵.̵i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+⚠ [2928/2934] Built Risch.P11b.Spec.BaseLevel (15s)
+warning: Risch/P11b/Spec/BaseLevel.lean:60:10: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/P11b/Spec/BaseLevel.lean:65:6: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/P11b/Spec/BaseLevel.lean:147:8: `dif_pos` has been deprecated: Use `dite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  d̵i̵f̵_̵p̵o̵s̵d̲i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/P11b/Spec/BaseLevel.lean:148:6: `dif_neg` has been deprecated: Use `dite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  d̵i̵f̵_̵n̵e̵g̵d̲i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/P11b/Spec/BaseLevel.lean:150:8: `dif_pos` has been deprecated: Use `dite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  d̵i̵f̵_̵p̵o̵s̵d̲i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/P11b/Spec/BaseLevel.lean:151:6: `dif_neg` has been deprecated: Use `dite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  d̵i̵f̵_̵n̵e̵g̵d̲i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/P11b/Spec/BaseLevel.lean:200:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: Risch/P11b/Spec/BaseLevel.lean:228:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: Risch/P11b/Spec/BaseLevel.lean:229:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: Risch/P11b/Spec/BaseLevel.lean:230:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: Risch/P11b/Spec/BaseLevel.lean:344:12: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/P11b/Spec/BaseLevel.lean:344:38: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/P11b/Spec/BaseLevel.lean:345:12: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/P11b/Spec/BaseLevel.lean:345:50: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/P11b/Spec/BaseLevel.lean:350:25: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/P11b/Spec/BaseLevel.lean:352:29: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/P11b/Spec/BaseLevel.lean:369:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: Risch/P11b/Spec/BaseLevel.lean:440:17: `Polynomial.finset_sum_coeff` has been deprecated: Use `Polynomial.finsetSum_coeff` instead
+
+Hint: Replace the deprecated name:
+  finset_̵s̵S̲um_coeff
+warning: Risch/P11b/Spec/BaseLevel.lean:464:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: Risch/P11b/Spec/BaseLevel.lean:465:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: Risch/P11b/Spec/BaseLevel.lean:466:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: Risch/P11b/Spec/BaseLevel.lean:467:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+⚠ [2929/2934] Built Risch.P11b.Spec.Drvs (1.4s)
+warning: Risch/P11b/Spec/Drvs.lean:28:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: Risch/P11b/Spec/Drvs.lean:29:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: Risch/P11b/Spec/Drvs.lean:44:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: Risch/P11b/Spec/Drvs.lean:68:12: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/P11b/Spec/Drvs.lean:75:12: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+⚠ [2930/2934] Built Risch.P11b.Spec.BaseTotal (1.6s)
+warning: Risch/P11b/Spec/BaseTotal.lean:99:6: `dif_neg` has been deprecated: Use `dite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  d̵i̵f̵_̵n̵e̵g̵d̲i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+⚠ [2931/2934] Built Risch.P11b.Spec.DrvsTotal (1.3s)
+warning: Risch/P11b/Spec/DrvsTotal.lean:45:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: Risch/P11b/Spec/DrvsTotal.lean:62:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: Risch/P11b/Spec/DrvsTotal.lean:85:2: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+warning: Risch/P11b/Spec/DrvsTotal.lean:114:8: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/P11b/Spec/DrvsTotal.lean:118:10: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+✔ [2932/2934] Built Risch.P11b.Spec.RunW (1.6s)
+✔ [2933/2934] Built Risch.P11b.Spec.RunWExp (1.8s)
+⚠ [2934/2934] Built Risch.P11b.Spec.RunWAll (2.1s)
+warning: Risch/P11b/Spec/RunWAll.lean:280:12: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/P11b/Spec/RunWAll.lean:289:12: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/P11b/Spec/RunWAll.lean:309:12: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/P11b/Spec/RunWAll.lean:317:12: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/P11b/Spec/RunWAll.lean:404:23: This simp argument is unused:
+  hl
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: Risch/P11b/Spec/RunWAll.lean:405:33: This simp argument is unused:
+  hl
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: Risch/P11b/Spec/RunWAll.lean:407:17: This simp argument is unused:
+  hl
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: Risch/P11b/Spec/RunWAll.lean:412:24: This simp argument is unused:
+  hd'
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: Risch/P11b/Spec/RunWAll.lean:449:12: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/P11b/Spec/RunWAll.lean:455:12: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/P11b/Spec/RunWAll.lean:473:12: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/P11b/Spec/RunWAll.lean:479:12: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+warning: Risch/P11b/Spec/RunWAll.lean:687:6: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/P11b/Spec/RunWAll.lean:694:8: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/P11b/Spec/RunWAll.lean:694:19: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+warning: Risch/P11b/Spec/RunWAll.lean:697:8: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+Build completed successfully (2934 jobs).
+exit 0
