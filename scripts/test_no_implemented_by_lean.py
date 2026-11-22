@@ -138,7 +138,9 @@ def main() -> int:
     try:
         for case, (src, want_rc, want_out) in CASES.items():
             proj = make_project(base, case, src)
-            b = proclimit.run_lake_build(["Risch"], cwd=proj, timeout=900)
+            # run_lean's memory-polling cap, not run_lake_build's systemd scope: the local CI
+            # container has no systemd-run (gate record ee61341d)
+            b = proclimit.run_lean(["lake", "build", "Risch"], cwd=proj, timeout=900)
             built = b.returncode == 0
             if case == "B":
                 report("B: the broken library does not build (precondition)", not built)
