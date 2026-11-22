@@ -243,16 +243,37 @@ theorem hensel2_spec (k : ℕ) (hk : 1 ≤ k) (f : List ℤ) (g h : Poly (ZMod p
       have := (W1.map_eq_zero_iff_dvd p _).2 ((dvd_pow_self _ hm0 |> _root_.map_dvd C).trans d3)
       rwa [Polynomial.map_sub, sub_eq_zero] at this
 
+/-- Both outputs of `hensel2` are trimmed lists. -/
+theorem hensel2_trim (k : ℕ) (f : List ℤ) (g h : Poly (ZMod p)) :
+    ∃ a b, hensel2 p k f g h = (ztrim a, ztrim b) := by
+  unfold hensel2
+  generalize CPolynomial.normXgcd h g = st
+  obtain ⟨d, s, t⟩ := st
+  simp only
+  suffices ∀ (L : List ℕ) (init : List ℤ × List ℤ), (∃ a b, init = (ztrim a, ztrim b)) →
+      ∃ a b, L.foldl (fun gh j => if j = 0 then gh else henselStep p j f gh.1 gh.2 s t) init =
+        (ztrim a, ztrim b) from this _ _ ⟨_, _, rfl⟩
+  intro L
+  induction L with
+  | nil => intro init h; simpa using h
+  | cons j L ih =>
+    intro init hinit
+    rw [List.foldl_cons]
+    apply ih
+    by_cases hj : j = 0
+    · rw [iteP hj]; exact hinit
+    · rw [iteN hj]; exact ⟨_, _, rfl⟩
+
 /-- **Multi-factor lifting, in `ℤ[X]`**, for any fuel at least the number of factors. -/
 theorem henselAll_aux (k : ℕ) (hk : 1 ≤ k) : ∀ (fuel : ℕ) (F : List ℤ) (gs : List (Poly (ZMod p))),
-    gs.length ≤ fuel → (toPolyZ F).Monic → gs.prod = toFp p F →
+    gs.length ≤ fuel → (toPolyZ F).Monic → F.getLast? = some 1 → gs.prod = toFp p F →
     (∀ g ∈ gs, (CPolynomial.toPoly g).Monic) →
     gs.Pairwise (fun a b => IsCoprime (CPolynomial.toPoly a) (CPolynomial.toPoly b)) →
     let ls := henselAll p k fuel F gs
     ls.length = gs.length ∧
       C ((p : ℤ) ^ k) ∣ toPolyZ F - (ls.map toPolyZ).prod ∧
       List.Forall₂ (fun l g => red p (toPolyZ l) = CPolynomial.toPoly g) ls gs ∧
-      ∀ l ∈ ls, (toPolyZ l).Monic := by
+      (∀ l ∈ ls, (toPolyZ l).Monic) ∧ ∀ l ∈ ls, l.getLast? = some 1 := by
   -- the empty factorization: `F ≡ 1 (mod p)` and monic, so `F = 1`
   have hnil : ∀ F : List ℤ, (toPolyZ F).Monic → ([] : List (Poly (ZMod p))).prod = toFp p F →
       C ((p : ℤ) ^ k) ∣ toPolyZ F - 1 := by
@@ -266,13 +287,13 @@ theorem henselAll_aux (k : ℕ) (hk : 1 ≤ k) : ∀ (fuel : ℕ) (F : List ℤ)
   intro fuel
   induction fuel with
   | zero =>
-    intro F gs hlen hF hp1 _ _
+    intro F gs hlen hF _ hp1 _ _
     obtain rfl : gs = [] := List.length_eq_zero_iff.1 (by omega)
     simp only [henselAll, List.length_nil, List.map_nil, List.prod_nil, List.Forall₂.nil,
       List.not_mem_nil, false_imp_iff, implies_true, true_and, and_true]
     exact hnil F hF hp1
   | succ fuel ih =>
-    intro F gs hlen hF hp1 hmon hcop
+    intro F gs hlen hF hFl hp1 hmon hcop
     match gs, hlen, hp1, hmon, hcop with
     | [], _, hp1, _, _ =>
       simp only [henselAll, List.length_nil, List.map_nil, List.prod_nil, List.Forall₂.nil,
@@ -282,7 +303,7 @@ theorem henselAll_aux (k : ℕ) (hk : 1 ≤ k) : ∀ (fuel : ℕ) (F : List ℤ)
       simp only [henselAll, List.length_singleton, List.map_cons, List.map_nil, List.prod_cons,
         List.prod_nil, mul_one, sub_self, dvd_zero, true_and, List.forall₂_cons, List.Forall₂.nil,
         and_true, List.mem_singleton, forall_eq]
-      refine ⟨?_, hF⟩
+      refine ⟨?_, hF, hFl⟩
       rw [← toPoly_toFp, ← hp1, List.prod_singleton]
     | g1 :: g2 :: rest, hlen, hp1, hmon, hcop =>
       set gs := g1 :: g2 :: rest with hgs
@@ -328,15 +349,22 @@ theorem henselAll_aux (k : ℕ) (hk : 1 ≤ k) : ∀ (fuel : ℕ) (F : List ℤ)
         CPolynomial.toPoly_injective (by rw [toPoly_toFp, rA])
       have hp1B : B.prod = toFp p F2 :=
         CPolynomial.toPoly_injective (by rw [toPoly_toFp, rB])
-      obtain ⟨lA, dA, fA, mlA⟩ := ih F1 A (by omega) mA hp1A
+      obtain ⟨a1, a2, hab⟩ := hensel2_trim p k F A.prod B.prod
+      have hF1l : F1.getLast? = some 1 := by
+        have h1 : F1 = ztrim a1 := by rw [show F1 = (hensel2 p k F A.prod B.prod).1 from rfl, hab]
+        rw [h1]; apply getLast?_ztrim_of_monic; rw [← toPolyZ_ztrim, ← h1]; exact mA
+      have hF2l : F2.getLast? = some 1 := by
+        have h2 : F2 = ztrim a2 := by rw [show F2 = (hensel2 p k F A.prod B.prod).2 from rfl, hab]
+        rw [h2]; apply getLast?_ztrim_of_monic; rw [← toPolyZ_ztrim, ← h2]; exact mB
+      obtain ⟨lA, dA, fA, mlA, glA⟩ := ih F1 A (by omega) mA hF1l hp1A
         (fun g hg => hmon g (List.mem_of_mem_take hg)) hpA
-      obtain ⟨lB, dB, fB, mlB⟩ := ih F2 B (by omega) mB hp1B
+      obtain ⟨lB, dB, fB, mlB, glB⟩ := ih F2 B (by omega) mB hF2l hp1B
         (fun g hg => hmon g (List.mem_of_mem_drop hg)) hpB
       have hunf : henselAll p k (fuel + 1) F gs =
           henselAll p k fuel F1 A ++ henselAll p k fuel F2 B := by
         rw [hgs]; rfl
       rw [hunf]
-      refine ⟨?_, ?_, ?_, ?_⟩
+      refine ⟨?_, ?_, ?_, ?_, ?_⟩
       · rw [List.length_append, lA, lB, ← List.length_append, hAB]
       · rw [List.map_append, List.prod_append]
         have : toPolyZ F - ((henselAll p k fuel F1 A).map toPolyZ).prod *
@@ -352,6 +380,10 @@ theorem henselAll_aux (k : ℕ) (hk : 1 ≤ k) : ∀ (fuel : ℕ) (F : List ℤ)
         rcases List.mem_append.1 hl with h | h
         · exact mlA l h
         · exact mlB l h
+      · intro l hl
+        rcases List.mem_append.1 hl with h | h
+        · exact glA l h
+        · exact glB l h
 
 /-- **F-S3.** Hensel lifting is correct: for pairwise coprime monic factors `gs` of `f mod p`
 with product `f mod p` (`f ∈ ℤ[x]` monic), the lifts are monic, reduce to `gs` mod `p`, and have
@@ -366,8 +398,8 @@ theorem henselAll_spec (k : ℕ) (hk : 1 ≤ k) (fz : List ℤ)
       (ls.zip gs).all (fun lg => polyZ p lg.1 == lg.2) = true ∧
       (ls.map (polyZ (p ^ k))).all (·.leadingCoeff == 1) = true := by
   intro ls
-  obtain ⟨hl, hd, hf, hm⟩ := henselAll_aux p k hk gs.length fz gs le_rfl
-    (W1.toPolyZ_monic_of_getLast fz hmon).1 hprod
+  obtain ⟨hl, hd, hf, hm, -⟩ := henselAll_aux p k hk gs.length fz gs le_rfl
+    (W1.toPolyZ_monic_of_getLast fz hmon).1 hmon hprod
     (fun g hg => by rw [Monic, ← CPolynomial.leadingCoeff_toPoly, hmonic g hg]) hcop
   have hred : ∀ l, CPolynomial.toPoly (polyZ (p ^ k) l) = red (p ^ k) (toPolyZ l) :=
     fun l => toPoly_polyZ (p ^ k) l
