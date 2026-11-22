@@ -16,8 +16,8 @@
   (with `scripts/test_adr54_statements.py`, the `ci.yml` and `fullsuite.sh` lines, and lemma-map row
   `RISCH-0054-1`) is signed off by the lead (item 5). About 7,400 lines in `Risch/AlgC/M1/` (27
   modules) and about 550 more in the GC/GCInt/G5 refactor, against the calibrated 9,530–24,600.
-- **Next:** the gate merge of `m1-s10`; before M1e, `hermOf` once per run and profiled (item 5,
-  L-2); then F2 (its own ADR), M1c, M1e, M1f, M1g.
+- **Next:** F2 (its own ADR), M1c, M1e, M1f, M1g. M1⁰ is merged (`1f025581`, record `3db26468`);
+  item 5's L-2 (the run's cost beyond genus 1) is resolved.
 - **Reviews:** `notes/reviews/2026-11-22-adr54.md` (v1),
   `notes/reviews/2026-11-22-adr54-rereview.md` (v2) and `notes/reviews/2026-11-22-adr54A.md`
   (amendment A and the built M1⁰ run), each with REPORT.md verbatim, the resolutions and the
@@ -263,6 +263,22 @@ The lead's decision, verbatim:
      So no test of the run beyond `n = 2`, `deg T = 3` fits `run_tests.py`'s 300 s default limit.
      **Before M1e:** compute `hermOf` once per run, profile it, and add a second-curve `integrateM10`
      guard once it is under the limit. Not a correctness issue.
+
+     **Done (branch `hermof-once`, lead 2026-11-22: "the hermOf fix … through the gate").** Profiling
+     found two causes, neither the double `hermOf`:
+     - `Risch.Linear.solve` builds each eliminated matrix as a closure over the previous one (work
+       exponential in the columns; the reason P10a.1 added `solveArr`). `hermOf`, `lcOf`'s left
+       inverse and `linOf` now call `solveF` (`solveArr` behind `solve`'s interface, `solveF_eq`).
+       `hermOf` on genus 2: 106 s → 6–17 ms;
+     - `fibreInfOf` recomputed its root series `infS` for each of the `N` expansion coefficients
+       (`N = 140` on `y⁷ = x² + x + 1`, 1.5 s each): 213 s → 1.5 s, with `infS` computed once.
+
+     The run now takes about 0.1–0.15 s on `y² = x⁵ + 1` (`integral` and `notElementary`) and 15 s
+     on `y⁷ = x² + x + 1` (`integral`); both are `#guard`ed in `Test/Adr54.lean` (19 s for the
+     file). **`hermOf` once per run was not done:** at 7–14 ms the second call costs about 10 ms,
+     and sharing it would change the signed-off `integrateM10` body (or need a `@[csimp]` copy of
+     the run). `infN`'s docstring now states the `n²·E` term (L-1). No statement or pinned body
+     changed.
    - **L-3.** Three of `test_adr54_statements.py`'s perturbations (item 1's false M1-S14,
      `prinP_sound` on `biInf`, the unreduced M1-D15) fail by a deterministic heartbeat timeout, not
      a type mismatch. Noted; no change.
