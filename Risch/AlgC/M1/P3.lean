@@ -24,8 +24,11 @@ def invMod (r n : ℕ) : ℕ := ((List.range n).find? fun a => a * r % n == 1 % 
 
 /-- Coefficient `K` of `(Σ sᵢ tⁱ)ⁿ` (lists of rationals). -/
 def powCoeff (s : List ℚ) (n K : ℕ) : ℚ :=
-  let mulT (u v : List ℚ) : List ℚ := (List.range (K + 1)).map fun k =>
-    ((List.range (k + 1)).map fun i => u.getD i 0 * v.getD (k - i) 0).sum
+  let mulT (u v : List ℚ) : List ℚ :=
+    let ua := u.toArray
+    let va := v.toArray
+    (List.range (K + 1)).map fun k =>
+      ((List.range (k + 1)).map fun i => ua.getD i 0 * va.getD (k - i) 0).sum
   ((List.range n).foldl (fun p _ => mulT p s) [1]).getD K 0
 
 /-- The first `K` coefficients of the power series `S` with `Sⁿ = G`, `S(0) = s0` (`s0ⁿ = G 0`):
@@ -62,7 +65,8 @@ def infData (C : Curve) : InfData :=
 def infG (D : InfData) (m : ℕ) : ℚ :=
   if m % D.n = 0 then (D.ℓ ^ D.a)⁻¹ ^ (D.r + m / D.n) * D.U.coeff (D.r + m / D.n) else 0
 
-/-- The precision of the witness at infinity: `N = n·Σ aᵢ + r + 2`. -/
+/-- The precision of the witness at infinity: `N = n·Σ aᵢ + r + 2 + n²·E` (ADR 0054 amendment A
+item 3: the `n²·E` makes the closed-form `L(D)` certificate fit). -/
 def infN (D : InfData) : ℕ := D.n * D.sumA + D.r + 2 + D.n * D.n * D.E
 
 /-- The constants: `c = ℓ^{−a}` (`x = c tⁿ`) and `s0 = ℓ^{−b}` (`S(0)`). -/
@@ -73,14 +77,15 @@ def infs0 (D : InfData) : ℚ := (D.ℓ ^ D.b)⁻¹
 def infS (D : InfData) : List ℚ := rootCoeffs D.n (infs0 D) (infG D) (infN D + 1 - D.r)
 
 /-- The place witness at infinity: `μ = π = z`, `e = n`, `x = c tⁿ`, `y = tʳ S(t)` to precision
-`N`, Hensel index `M = (n−1)r + N`, root `z0 = S_{N−r}`, `dinv = 1/(n·s0^{n−1})`, uniformizer `b_a`,
+`N` (`S` computed once), Hensel index `M = (n−1)r + N`, root `z0 = S_{N−r}`, `dinv = 1/(n·s0^{n−1})`, uniformizer `b_a`,
 residue generator `0`. -/
 abbrev infWOf (D : InfData) : PlaceW :=
+  let S := infS D
   { πIrr := default, μ := pX, μIrr := default, α := 0, e := D.n, c := pC (infc D),
     cinv := pC (D.ℓ ^ D.a),
-    ys := (List.range (infN D)).map fun i => if i < D.r then 0 else pC ((infS D).getD (i - D.r) 0),
+    ys := (List.range (infN D)).map fun i => if i < D.r then 0 else pC (S.getD (i - D.r) 0),
     M := (D.n - 1) * D.r + infN D,
-    z0 := pC ((infS D).getD (infN D - D.r) 0), dinv := pC ((D.n * infs0 D ^ (D.n - 1))⁻¹),
+    z0 := pC (S.getD (infN D - D.r) 0), dinv := pC ((D.n * infs0 D ^ (D.n - 1))⁻¹),
     unif := (List.range D.n).map fun i => if i = D.a then 1 else 0, resgen := [] }
 
 /-- **M1-D9. The fibre at infinity** (one totally ramified rational place, `gcd(n, deg T) = 1`). -/
@@ -102,6 +107,9 @@ lemma coeff_polyL (u : List ℚ) (k : ℕ) : (polyL u).coeff k = u.getD k 0 := b
 
 /-- The truncated product: `(mulT u v)ₖ = Σ_{i ≤ k} uᵢ v_{k−i}` for `k ≤ K`. -/
 lemma powCoeff_spec (s : List ℚ) (n K : ℕ) : powCoeff s n K = (polyL s ^ n).coeff K := by
+  have harr : ∀ (u : List ℚ) (i : ℕ), u.toArray.getD i 0 = u.getD i 0 := fun u i => by simp
+  unfold powCoeff
+  simp only [harr]
   set mulT : List ℚ → List ℚ → List ℚ := fun u v => (List.range (K + 1)).map fun k =>
     ((List.range (k + 1)).map fun i => u.getD i 0 * v.getD (k - i) 0).sum with hmulT
   have key : ∀ m, ∀ k ≤ K, ((List.range m).foldl (fun p _ => mulT p s) [1]).getD k 0 =

@@ -1,5 +1,6 @@
 import Risch.AlgC.M1.ResFree
 import Risch.Linear.Solve
+import Risch.Linear.SolveF
 import Risch.Rational.NoInternalError
 
 /-!
@@ -32,7 +33,7 @@ def linOf (n : ℕ) (c : GCert) : LinW :=
   let cols := linCols n c
   let rhs := linRhs n c
   let M := linBound cols rhs
-  match Risch.Linear.solve (n * M) cols.length (linMat n M cols) (linVec n M rhs) with
+  match Risch.Linear.solveF (n * M) cols.length (linMat n M cols) (linVec n M rhs) with
   | .inl x => .sol ((List.finRange cols.length).map x)
   | .inr y => .incons ((List.range n).map fun k => (List.range M).map fun m =>
       if h : k < n ∧ m < M then y (finProdFinEquiv (⟨k, h.1⟩, ⟨m, h.2⟩)) else 0)
@@ -92,12 +93,13 @@ theorem checkLinG_linOf (n : ℕ) (c : GCert) : checkLinG n { c with lin := linO
   set rhs := linRhs n c with hrd
   set M := linBound cols rhs with hM
   have spec := Risch.Linear.solve_spec (n * M) cols.length (linMat n M cols) (linVec n M rhs)
+  rw [← Risch.Linear.solveF_eq] at spec
   show (match linOf n c with
     | .sol cs => _
     | .incons lam => _) = true
   unfold linOf
   simp only [← hcd, ← hrd, ← hM]
-  generalize Risch.Linear.solve (n * M) cols.length (linMat n M cols) (linVec n M rhs) = res at spec ⊢
+  generalize Risch.Linear.solveF (n * M) cols.length (linMat n M cols) (linVec n M rhs) = res at spec ⊢
   rcases res with x | y
   · simp only [Bool.and_eq_true, beq_iff_eq, List.all_eq_true, List.mem_range]
     refine ⟨by simp [hcd], fun k hk => ?_⟩
