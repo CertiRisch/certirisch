@@ -1,6 +1,6 @@
 # ADR 0051: S2b, exp towers over a constant field `K₀` (over `FQ k` first)
 
-**Status:** **v0.1 (2026-11-21): R1–R3 measured (below); decisions 1–2 and the stop triggers agreed by the lead; decision 3 open.** No Lean draft yet. Reserved in
+**Status:** **v0.2 (2026-11-21): R1–R3 measured; all three decisions taken (decision 3: option (c), as its own stage). Parked: third in the order tan-pullback stage, tower builder, S2b.** No Lean draft yet. Reserved in
 `RESERVED.md` (`f6a7c1a7`).
 
 **Requested by the lead (2026-11-21):** "draft S2b (exp towers over K₀, now over FQ k), since its
@@ -122,3 +122,16 @@ Scripts and data: `~/scratch/s2b-reach/` (`r1.py` → `s2b_entries.json`, `r2.py
 `r2_results.json`, `r3.py` → `r3_results.json`); R2 ran `wt-adr47b`'s compiled `speccorpus`
 (`main`'s ADR 0047 code). No stop trigger fired: 2,032 ≥ 1,000 admitted; no Rubi comparison
 applies yet (no exp step is answered).
+
+## The lead's decisions on R1–R3 (2026-11-21), verbatim
+
+> Decision 3: option (c), first: a separate tan-pullback stage over ℚ(c)(t) (6,585 entries;
+> reusing S2's log-tower run and the trig route's pullback), with its completeness under the
+> precondition stated. The 1,929 producer failures: a separate stage before S2b: a complete Lean
+> tower builder (the Risch structure theorems deciding algebraic independence of exp/log terms,
+> symbolic powers as exp of log), serving every front end. Order: tan-pullback stage, tower
+> builder, then S2b.
+
+So S2b (this ADR) comes third, after the tan-pullback stage and the tower builder; each has its own
+ADR. S2b's trig part is the tan-pullback stage's, and its admitted set will be re-measured once
+the tower builder replaces `buildS`.
