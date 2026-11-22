@@ -1,11 +1,21 @@
 # ADR 0052: the complete algebraic integrator over `ℚ(x)`: the target theorem, the `K`-generic curve stack, and F1 (factorization over `ℚ` with completeness)
 
-**Status:** draft v3 (2026-11-21), for a short targeted check of the re-review's five items. Not
-signed off; no library code (T0).
-- v1 (`ca7c266b`) was reviewed (`notes/reviews/2026-11-21-adr52.md`). v2 folded in those
-  findings as the lead directed (§"Changes in draft v2").
-- v2 (`0dd3b166`) was re-reviewed (`notes/reviews/2026-11-21-adr52-rereview.md`). v3 resolves
-  that re-review as the lead directed (§"Changes in draft v3").
+**Status:** **signed off** (the lead, 2026-11-21), as draft v3 (`57e25d89`), unchanged.
+- v1 (`ca7c266b`) was reviewed (`notes/reviews/2026-11-21-adr52.md`); v2 folded in the findings.
+- v2 (`0dd3b166`) was re-reviewed (`notes/reviews/2026-11-21-adr52-rereview.md`); v3 resolved it.
+- v3 had a targeted check (`notes/reviews/2026-11-21-adr52-check.md`): the five fixes landed, no
+  blocker. Its one finding is the text scan's evasions (rule R2 (a)'s enforcement, not the ADR).
+- **The sign-off (the lead, 2026-11-21), verbatim:**
+
+> ADR 0052 is signed off. Copy ~/scratch/review-adr52v3/REPORT.md
+> verbatim into notes/reviews/ with the provenance check; record the
+> sign-off; merge the ADR docs-only under the lock. Don't merge
+> preflight-no-implemented-by: the main session is replacing the scan
+> with a Lean-side check. Start F1's build (computable factorization
+> over ℚ with completeness), under its stop triggers; stop for
+> trust-base sign-off before the gate.
+- **Rule R2 (a)'s enforcement:** `preflight-no-implemented-by` is not merged. The main session is
+  replacing the text scan with a Lean-side check (later obligations).
 - **Number:** reserved on `main` (`e7d121e8`, rule 14b).
 - **Branch:** `adr52-alg-complete` (`~/scratch/wt-adr52`).
 - **Basis:**
@@ -499,7 +509,7 @@ in the draft and move into F1c verbatim.
 | the resultant bridge; Bertrand's import | F-S4's good-prime bound needs `q ∤ Res(f, f′)` over ℤ ⇒ `f mod q` squarefree: `Risch.Poly.toPoly_resultant`, Mathlib's `Polynomial.resultant_map_map`, `Polynomial.exists_mul_add_mul_eq_C_resultant`, `resultant_eq_zero_iff`. `Nat.exists_prime_lt_and_le_two_mul` is in `Mathlib/NumberTheory/Bertrand.lean`, not imported by `Risch`: F1b adds the import | F1b |
 | Yun's monicity | F-S5 needs Yun's parts monic: the public `squarefreeFactor_eq_some` does not say so, the internal `yunLoop_spec` does; F1c adds the corollary (not an edit of `Risch/Rational/`'s signed-off Yun: T4) | F1c |
 | multi-factor Hensel uniqueness | F-S5 needs uniqueness of factorizations mod `p^k`; Mathlib's `hensels_lemma` lifts roots only | F1c (inside its 2×) |
-| the pre-flight scan on `main` | `scripts/check_no_implemented_by.py` (rule R2 (a)) is on branch `preflight-no-implemented-by`, signed off. It merges through `gate_merge.sh` after the targeted check, and before any milestone's statement check relies on it | this session, after the check |
+| rule R2 (a)'s enforcement | the targeted check found evasions of the text scan (char literals, raw strings, attribute macros). The lead: `preflight-no-implemented-by` is not merged; a Lean-side check (`Lean.Compiler.getImplementedBy?`, `Lean.isExtern` over `Risch.*` constants) replaces it, before any milestone's statement check relies on R2 (a) | the main session |
 | the interface principle's enforcement | consumers taking the interface, not the implementation, is checked by review only (re-review M-2.3). A check script (for example, no import of an implementation module from a consumer) can come with K0, the first consumer | K0 |
 | the semantic sanity test | no realization yet, so no example where `integral` holds or `notElementary` fails: the proofs-on pins catch any edit, not a change of meaning. Recorded as a stand-in (item 6) | W8 (with A-S1) |
 
