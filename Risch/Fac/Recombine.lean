@@ -289,4 +289,95 @@ theorem eq_candidate_rem (p k : ℕ) [Fact p.Prime] (hk : 1 ≤ k) [Fact (1 < p 
     rw [List.getD_eq_getElem _ _ hj2, List.getElem_map, List.getElem_map,
       CPolynomial.natDegree_toPoly, toPoly_polyZ, List.getD_eq_getElem _ _ (hSlt j hj)]
 
+/-! ### The recombination loop -/
+
+/-- `recombine`'s step (F-D6's body). -/
+def rstep (N : ℕ) [Fact (1 < N)] (ls : List (Poly (ZMod N)))
+    (st : List ℤ × List ℕ × List (List ℤ)) : List ℤ × List ℕ × List (List ℤ) :=
+  let (f, rem, out) := st
+  let df := f.length - 1
+  let cands := (rem.sublists.filter fun S => !S.isEmpty && S.length < rem.length).filter fun S =>
+    2 * (S.map fun j => (ls.getD j 0).natDegree).sum ≤ df
+  let sorted := cands.mergeSort fun a b => a.length ≤ b.length
+  match sorted.find? (fun S => (remMonic f (candidate N ls S)).all (· == 0)) with
+  | none => (f, rem, out)
+  | some S =>
+    let G := candidate N ls S
+    (zquotMonic f G, rem.filter (fun j => !S.contains j), out ++ [G])
+
+theorem recombine_eq (N : ℕ) [Fact (1 < N)] (fz : List ℤ) (lifts : List (List ℤ)) :
+    recombine N fz lifts =
+      (let st := (List.range lifts.length).foldl (fun st _ => rstep N (lifts.map (polyZ N)) st)
+        (fz, List.range lifts.length, [])
+       st.2.2 ++ [st.1]) := by
+  unfold recombine rstep
+  rfl
+
+/-- The fixed data of a recombination: Hensel lifts of a squarefree factorization mod `p`. -/
+structure RCtx (p k : ℕ) [Fact p.Prime] (fz : List ℤ) (lifts : List (List ℤ)) : Prop where
+  hk : 1 ≤ k
+  fzl : fz.getLast? = some 1
+  bound : 4 * ((fz.length - 1) / 2).choose ((fz.length - 1) / 4) ^ 2 *
+    (fz.map fun a => a.natAbs ^ 2).sum < (p ^ k) ^ 2
+  Lm : ∀ j < lifts.length, (S1f.red (p ^ k) (lifts.getD j [])).Monic
+  Gm : ∀ j < lifts.length, (S1f.red p (lifts.getD j [])).Monic
+  Gi : ∀ j < lifts.length, Irreducible (S1f.red p (lifts.getD j []))
+  Gd : ∀ i < lifts.length, ∀ j < lifts.length, i ≠ j →
+    S1f.red p (lifts.getD i []) ≠ S1f.red p (lifts.getD j [])
+  prod : S1f.red (p ^ k) fz =
+    ((List.range lifts.length).map fun j => S1f.red (p ^ k) (lifts.getD j [])).prod
+
+/-- The loop invariant: `fz = f · Π out`, `f ≡ Π_{j ∈ rem} L_j`, the outputs irreducible. -/
+structure RecInv (p k : ℕ) [Fact p.Prime] (fz : List ℤ) (lifts : List (List ℤ))
+    (st : List ℤ × List ℕ × List (List ℤ)) : Prop where
+  fl : st.1.getLast? = some 1
+  fac : toPolyZ fz = toPolyZ st.1 * (st.2.2.map toPolyZ).prod
+  nd : st.2.1.Nodup
+  lt : ∀ j ∈ st.2.1, j < lifts.length
+  ne : st.2.1 ≠ []
+  red : S1f.red (p ^ k) st.1 = (st.2.1.map fun j => S1f.red (p ^ k) (lifts.getD j [])).prod
+  out : ∀ G ∈ st.2.2, G.getLast? = some 1 ∧ Irreducible (toPolyZ G)
+
+section Loop
+
+variable {p k : ℕ} [Fact p.Prime] {fz : List ℤ} {lifts : List (List ℤ)}
+
+theorem RCtx.natDegree_L (hc : RCtx p k fz lifts) [Fact (1 < p ^ k)] (j : ℕ) (hj : j < lifts.length) :
+    (S1f.red (p ^ k) (lifts.getD j [])).natDegree = (S1f.red p (lifts.getD j [])).natDegree ∧
+      1 ≤ (S1f.red p (lifts.getD j [])).natDegree := by
+  have hk0 : k ≠ 0 := by have := hc.hk; omega
+  refine ⟨?_, (hc.Gi j hj).natDegree_pos⟩
+  have hcomp : (ZMod.castHom (dvd_pow_self p hk0) (ZMod p)).comp
+      (Int.castRingHom (ZMod (p ^ k))) = Int.castRingHom (ZMod p) := RingHom.ext_int _ _
+  have : S1f.red p (lifts.getD j []) =
+      (S1f.red (p ^ k) (lifts.getD j [])).map (ZMod.castHom (dvd_pow_self p hk0) (ZMod p)) := by
+    simp only [S1f.red]; rw [Polynomial.map_map, hcomp]
+  rw [this, (hc.Lm j hj).natDegree_map]
+
+theorem natDegree_ls (N : ℕ) [Fact (1 < N)] (lifts : List (List ℤ)) (j : ℕ) (hj : j < lifts.length) :
+    ((lifts.map (polyZ N)).getD j 0).natDegree = (S1f.red N (lifts.getD j [])).natDegree ∧
+      ((lifts.map (polyZ N)).map (·.natDegree)).getD j 0 = (S1f.red N (lifts.getD j [])).natDegree := by
+  have hj2 : j < (lifts.map (polyZ N)).length := by simpa using hj
+  have hj3 : j < ((lifts.map (polyZ N)).map (·.natDegree)).length := by simpa using hj
+  constructor
+  · rw [List.getD_eq_getElem _ _ hj2, List.getElem_map, CPolynomial.natDegree_toPoly, toPoly_polyZ,
+      List.getD_eq_getElem _ _ hj]; rfl
+  · rw [List.getD_eq_getElem _ _ hj3, List.getElem_map, List.getElem_map,
+      CPolynomial.natDegree_toPoly, toPoly_polyZ, List.getD_eq_getElem _ _ hj]; rfl
+
+theorem RecInv.natDegree_f (hc : RCtx p k fz lifts) [Fact (1 < p ^ k)]
+    {st : List ℤ × List ℕ × List (List ℤ)} (h : RecInv p k fz lifts st) :
+    (toPolyZ st.1).natDegree = st.1.length - 1 ∧
+      (toPolyZ st.1).natDegree = (st.2.1.map fun j => (S1f.red (p ^ k) (lifts.getD j [])).natDegree).sum := by
+  obtain ⟨hm, hd⟩ := W1.toPolyZ_monic_of_getLast _ h.fl
+  refine ⟨hd, ?_⟩
+  have := congrArg Polynomial.natDegree h.red
+  rw [S1f.red, hm.natDegree_map, W1.natDegree_list_prod_of_monic _ (by
+    intro x hx
+    obtain ⟨j, hj, rfl⟩ := List.mem_map.1 hx
+    exact hc.Lm j (h.lt j hj)), List.map_map] at this
+  exact this
+
+end Loop
+
 end Risch.AlgC
