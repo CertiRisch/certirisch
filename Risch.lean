@@ -865,6 +865,15 @@ import Risch.AlgC.M1.OrdInf
 import Risch.AlgC.M1.GCert
 import Risch.AlgC.M1.LinIff
 import Risch.AlgC.M1.Red
+import Risch.AlgC.M1.ResInf
+import Risch.AlgC.M1.ResFin
+import Risch.AlgC.M1.DPlaceEx
+import Risch.AlgC.M1.ResProd
+import Risch.AlgC.M1.ResPolyDef
+import Risch.AlgC.M1.ResPolyComp
+import Risch.AlgC.M1.ResZero
+import Risch.AlgC.M1.ResAt
+import Risch.AlgC.M1.ResZeroIff
 import Risch.Fac.Defs
 import Risch.Fac.ZList
 import Risch.Fac.Rabin

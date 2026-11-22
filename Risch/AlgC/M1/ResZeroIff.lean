@@ -162,7 +162,7 @@ lemma resPoly_iff {J : AlgInput} (hS : superM1 J.C = true) (hd : J.den ≠ 0) {T
   rw [hres, isMonoZ_iff, toPoly_rPoly _ (by omega)]
   exact rMath_isMono_iff (algebraMap ℚ Ck) J.C.n (by omega) _ _ _ hrd (Polynomial.Separable.map (show (tp (hermOf J.C (gOf J)).r.d).Separable from hcop))
 
-lemma DPlace.res_fin_rat (hS : superM1 inp.C = true) (R : AlgReal inp Ck L) (p : DPlace Ck L) {T : PQ}
+lemma DPlace.res_fin_rat {inp : AlgInput} (hS : superM1 inp.C = true) (R : AlgReal inp Ck L) (p : DPlace Ck L) {T : PQ}
     (hT : superF inp.C = some T) (hx : (0 : WithTop ℤ) ≤ (p.φ R.x).orderTop) {e : ℤ} (he : 1 ≤ e)
     (hse : (p.φ R.x - HahnSeries.C ((p.φ R.x).coeff 0)).orderTop = (e : WithTop ℤ)) (A : Ck[X])
     {D : Ck[X]} (hD : D.Separable) [DecidableEq Ck] :
@@ -181,7 +181,7 @@ lemma eq_zero_of_roots {A D : Ck[X]} (hD : D.Separable) (hA : ∀ α ∈ D.roots
   rw [Multiset.toFinset_card_of_nodup (nodup_roots hD), ← (IsAlgClosed.splits D).natDegree_eq_card_roots]
   exact hdeg
 
-lemma DPlace.res_x_pow (R : AlgReal inp Ck L) (p : DPlace Ck L) (i : ℕ) : p.res (R.x ^ i) = 0 := by
+lemma DPlace.res_x_pow {inp : AlgInput} (R : AlgReal inp Ck L) (p : DPlace Ck L) (i : ℕ) : p.res (R.x ^ i) = 0 := by
   have h : R.x ^ i = (algebraMap ℚ L ((i + 1 : ℕ) : ℚ)⁻¹ * R.x ^ (i + 1))′ := by
     rw [Derivation.leibniz, Derivation.leibniz_pow, R.x_deriv]
     have h0 : (algebraMap ℚ L ((i + 1 : ℕ) : ℚ)⁻¹)′ = 0 := by
@@ -192,7 +192,7 @@ lemma DPlace.res_x_pow (R : AlgReal inp Ck L) (p : DPlace Ck L) (i : ℕ) : p.re
     field_simp
   rw [h, DPlace.res_deriv]
 
-lemma DPlace.res_poly (R : AlgReal inp Ck L) (p : DPlace Ck L) (q : Ck[X]) : p.res (R.ψ (ι q)) = 0 := by
+lemma DPlace.res_poly {inp : AlgInput} (R : AlgReal inp Ck L) (p : DPlace Ck L) (q : Ck[X]) : p.res (R.ψ (ι q)) = 0 := by
   rw [R.ψ_algebraMap, aeval_eq_sum_range, DPlace.res_sum]
   refine Finset.sum_eq_zero fun i _ => ?_
   rw [Algebra.smul_def, DPlace.res_const_mul, DPlace.res_x_pow, mul_zero]
@@ -430,5 +430,26 @@ theorem roots_of_res_zero {J : AlgInput} (hS : superM1 J.C = true) (hd : J.den �
     have := hD0s.aeval_derivative_ne_zero (x := α) (by rw [coe_aeval_eq_eval]; exact hroot)
     rwa [coe_aeval_eq_eval] at this
   exact (div_eq_zero_iff.1 h1).resolve_right hd'
+
+lemma length_red (inp : AlgInput) : (red inp).num.length ≤ (red inp).C.n := by
+  simp [red, yreduce]
+
+/-- **M1-S13⁰ (`S₁⁰`'s residue clause is decided).** -/
+theorem resZero_iff (inp : AlgInput) (hS : superM1 inp.C = true) (hd : inp.den ≠ 0) :
+    resZero inp = true ↔ ResidueFree inp := by
+  rw [← ResidueFree_red_iff hS]
+  obtain ⟨T, hT, -⟩ := infData_facts hS
+  have hS' : superM1 (red inp).C = true := hS
+  have hd' : (red inp).den ≠ 0 := hd
+  have hT' : superF (red inp).C = some T := hT
+  have hlen := length_red inp
+  simp only [resZero, Bool.and_eq_true]
+  constructor
+  · rintro ⟨hQ, hU⟩ Ck L _ _ _ _ _ _ _ R p
+    exact res_zero_of_roots hS' hd' hlen hT' R ((resPolyQ_iff hd').1 hQ) ((resPoly_iff hS' hd' hT').1 hU) p
+  · intro hres
+    obtain ⟨L, _, _, _, _, ⟨R⟩⟩ := exists_algReal hS'
+    obtain ⟨hQ, hU⟩ := roots_of_res_zero hS' hd' hlen hT' R (hres _ L R)
+    exact ⟨(resPolyQ_iff hd').2 hQ, (resPoly_iff hS' hd' hT').2 hU⟩
 
 end Risch.AlgC.M1
