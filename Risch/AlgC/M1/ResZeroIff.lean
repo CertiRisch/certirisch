@@ -1,5 +1,6 @@
 import Risch.AlgC.M1.ResAt
 import Risch.Rational.NoInternalError
+import Risch.GCInt.GIS9
 
 /-!
 # ADR 0054 stage P5 (M1⁰): M1-S13⁰ `resZero_iff`
@@ -108,5 +109,57 @@ lemma up_decomp {J : AlgInput} (hS : superM1 J.C = true) (hd : J.den ≠ 0) (hle
       linear_combination -h0
     show G.ψ (e (hermOf J.C (gOf J)).r 0) = -(G.ψ (e (hermOf J.C (gOf J)).h 0))′
     rw [hr, map_neg, G.ψ_deriv]
+
+/-- **A realization over `ℚ̄` exists** for a G5 curve. -/
+lemma exists_algReal {inp : AlgInput} (hS : superM1 inp.C = true) :
+    ∃ (L : Type) (_ : Field L) (_ : Differential L) (_ : Algebra (AlgebraicClosure ℚ) L)
+      (_ : CharZero L), Nonempty (AlgReal inp (AlgebraicClosure ℚ) L) := by
+  obtain ⟨L, i1, i2, i3, i4, ⟨G⟩⟩ := exists_gReal_of (inp := gin inp)
+    (irreducible_of_checkEis inp.C _ (checkEis_eisOf inp.C hS) (AlgebraicClosure ℚ))
+  exact ⟨L, i1, i2, i3, i4, ⟨⟨G.x, G.y, G.x_deriv, G.curve, G.const, G.constants, G.gen⟩⟩⟩
+
+lemma upper_upper (J : AlgInput) : upper (upper J) = upper J := by
+  simp [upper]
+
+lemma gOf_upper (J : AlgInput) : gOf (upper J) = gOf J := by
+  simp only [gOf, upper_upper]; rfl
+
+lemma separable_map_of_squarefree {p : ℚ[X]} (h : Squarefree p) : (mC p).Separable :=
+  ((PerfectField.separable_iff_squarefree).2 h).map
+
+/-- **`resPolyQ` decided:** a monomial iff `A₀` vanishes at the roots of `D₀`. -/
+lemma resPolyQ_iff {J : AlgInput} (hd : J.den ≠ 0) :
+    isMonoZ (resPolyQ J) = true ↔ ∀ α ∈ (mC (tp (Risch.decompose (g0Fn J hd)).2.2.2)).roots,
+      (mC (tp (Risch.decompose (g0Fn J hd)).2.2.1)).eval α = 0 := by
+  obtain ⟨-, hsq, -, hD0, hdeg⟩ := Risch.decompose_spec (g0Fn J hd)
+  simp only [resPolyQ, dif_neg hd]
+  by_cases h0 : (Risch.decompose (g0Fn J hd)).2.2.2.natDegree = 0
+  · rw [if_pos h0]
+    have hc : (tp (Risch.decompose (g0Fn J hd)).2.2.2).natDegree = 0 := by
+      rw [← CPolynomial.natDegree_toPoly]; exact h0
+    have hroots : (mC (tp (Risch.decompose (g0Fn J hd)).2.2.2)).roots = 0 := by
+      rw [Polynomial.eq_C_of_natDegree_eq_zero hc, Polynomial.map_C, roots_C]
+    rw [hroots]
+    simp [isMonoZ]
+  · rw [if_neg h0, isMonoZ_iff, Risch.Poly.toPoly_rtResultant _ _ (hdeg h0)]
+    exact rt_isMono_iff (algebraMap ℚ Ck) _ _ (hdeg h0) (separable_map_of_squarefree hsq)
+
+/-- **`resPoly` decided:** a monomial iff `G` vanishes at every point over the roots of `D`. -/
+lemma resPoly_iff {J : AlgInput} (hS : superM1 J.C = true) (hd : J.den ≠ 0) {T : PQ}
+    (hT : superF J.C = some T) :
+    isMonoZ (resPoly (upper J)) = true ↔ ∀ α ∈ (mC (tp (hermOf J.C (gOf J)).r.d)).roots,
+      ∀ β ∈ ((X ^ J.C.n - Polynomial.C ((tCk (Ck := Ck) T).eval α) : Ck[X]).roots),
+        gAt (algebraMap ℚ Ck) J.C.n (fun k => tp (lget (hermOf J.C (gOf J)).r.c k)) α β = 0 := by
+  haveI : Fact (Irreducible J.C.toPolyK) := ⟨irreducible_of_checkEis' _ _ (checkEis_eisOf _ hS)⟩
+  obtain ⟨T', hTT, hn2, -⟩ := infData_facts hS
+  have hh := checkHerm_hermOf J.C hS (gOf J) hd
+  obtain ⟨-, hcop⟩ := herm_sound hh
+  have hrd : tp (hermOf J.C (gOf J)).r.d ≠ 0 := by
+    simp only [checkHerm, Bool.and_eq_true, bne_iff_ne, ne_eq] at hh
+    intro h0; exact hh.1.1.2 (CPolynomial.toPoly_injective (h0.trans CPolynomial.toPoly_zero.symm))
+  have hres : resPoly (upper J) = rPoly J.C.n T (hermOf J.C (gOf J)).r.d (hermOf J.C (gOf J)).r.c := by
+    simp only [resPoly, show (upper J).C = J.C from rfl, hT, gOf_upper]
+  rw [hres, isMonoZ_iff, toPoly_rPoly _ (by omega)]
+  exact rMath_isMono_iff (algebraMap ℚ Ck) J.C.n (by omega) _ _ _ hrd (Polynomial.Separable.map (show (tp (hermOf J.C (gOf J)).r.d).Separable from hcop))
 
 end Risch.AlgC.M1
