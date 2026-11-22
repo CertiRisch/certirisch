@@ -5,14 +5,14 @@
  ],
  "helpers": [],
  "equivalent": {
-  "M11": "CompPoly's normXgcd returns the normalized gcd (monic when nonzero; guarded on a ℚ(i) input in Appendix B), so monicNF is a no-op on its output; it is kept so that F2-S3's monicity does not depend on normXgcd's normalization (stop trigger 3)"
+  "M11": "CompPoly's normXgcd returns the normalized gcd: CompPoly.CPolynomial.normXgcd_fst_toPoly gives (normXgcd p q).1.toPoly = normalize (EuclideanDomain.gcd p.toPoly q.toPoly), monic when nonzero over a field (review L-4); so monicNF is a no-op on its output. It is kept so that F2-S3's monicity is local"
  },
  "required": {},
  "mutants": [
   {
    "name": "M1 findShift: always s = 0",
-   "old": "  ((List.range (fuel + 1)).find? fun s : ℕ => M1.sqfreeQ (normQ (shiftNF (s : ℚ) a))).getD 0",
-   "new": "  0"
+   "old": "def findShift (a : Poly (NF P)) (fuel : ℕ) : ℕ := (findShiftFrom a fuel 0).getD 0",
+   "new": "def findShift (a : Poly (NF P)) (fuel : ℕ) : ℕ := 0"
   },
   {
    "name": "M2 shiftBound: 0",
@@ -76,13 +76,23 @@
   },
   {
    "name": "M14 findShift: squarefreeness test inverted",
-   "old": "find? fun s : ℕ => M1.sqfreeQ (normQ",
-   "new": "find? fun s : ℕ => !M1.sqfreeQ (normQ"
+   "old": "def goodShift (a : Poly (NF P)) (s : ℕ) : Bool := M1.sqfreeQ (normQ (shiftNF (s : ℚ) a))",
+   "new": "def goodShift (a : Poly (NF P)) (s : ℕ) : Bool := !M1.sqfreeQ (normQ (shiftNF (s : ℚ) a))"
   },
   {
    "name": "M15 factorSqfNF: gcd with the unshifted a",
    "old": "(CPolynomial.normXgcd b (liftQ pe.1))",
    "new": "(CPolynomial.normXgcd a (liftQ pe.1))"
+  },
+  {
+   "name": "M16 factorSystemNF: another factor function",
+   "old": "def factorSystemNF : FactorDeliverable := fun _ _ => ⟨factorNF, factorNF_spec⟩",
+   "new": "def factorSystemNF : FactorDeliverable := fun _ _ => ⟨fun g => (factorNF g).take 1, sorry⟩"
+  },
+  {
+   "name": "M17 irrCertNF: check weakened to g ≠ 0",
+   "old": "def irrCertNF : IrrCertDeliverable (fun _ => Unit) := fun P _ => (factorSystemNF P).toIrrCert",
+   "new": "def irrCertNF : IrrCertDeliverable (fun _ => Unit) := fun _ _ => ⟨fun g _ => decide (g ≠ 0), fun _ => (), sorry, sorry⟩"
   }
  ]
 }

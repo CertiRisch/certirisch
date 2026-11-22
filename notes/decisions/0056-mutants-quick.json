@@ -14,8 +14,8 @@
   },
   {
    "name": "M14 findShift: squarefreeness test inverted",
-   "old": "find? fun s : ℕ => M1.sqfreeQ (normQ",
-   "new": "find? fun s : ℕ => !M1.sqfreeQ (normQ"
+   "old": "def goodShift (a : Poly (NF P)) (s : ℕ) : Bool := M1.sqfreeQ (normQ (shiftNF (s : ℚ) a))",
+   "new": "def goodShift (a : Poly (NF P)) (s : ℕ) : Bool := !M1.sqfreeQ (normQ (shiftNF (s : ℚ) a))"
   }
  ]
 }

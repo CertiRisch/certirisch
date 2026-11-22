@@ -1,8 +1,12 @@
 # ADR 0056: F2, factorization over a number field `ℚ(α)` by Trager's norm method
 
-- **Status: draft v1**, awaiting the lead's review brief. Nothing is built. The Lean text
-  (Appendix A) compiles against `main`. Its definitions are computable and are the proposed bodies;
-  the stage statements are `sorry` until built. The tests (Appendix B) run the definitions.
+- **Status: signed off by the lead, 2026-11-22, as v2** (v1, `db628cc3`, with the review's fixes
+  folded in; §Sign-off). Nothing is built. The Lean text (Appendix A) compiles against `main`. Its
+  definitions are computable and are the signed-off bodies; the stage statements are `sorry` until
+  built. The tests (Appendix B) run the definitions, and the deliverable through the interface.
+- **Review:** `notes/reviews/2026-11-22-adr56.md` (REPORT.md verbatim, the resolutions, the
+  provenance check).
+- **Next:** the build, F2a–F2e, under the stop triggers; stop for trust-base sign-off before the gate.
 - **Depends on:**
   - ADR 0052, signed off: B-D2 `FactorSystem`, B-D3 `FactorDeliverable` (F2's obligation), B-S3
     (the irreducibility half from a factorization system), decision 5 (the interface principle), F1's
@@ -12,6 +16,40 @@
     `natDegree_resultant_le` and interpolation route (`toPoly_rPoly`) as templates.
 - **Consumer:** milestone 1's stage M1c (ADR 0054: fibres over `π` coprime to `T` factor `Yⁿ − T(α)`
   over `ℚ(α) = ℚ[x]/(π)`), and the curve stack over `NF P` (ADR 0052's `K`-generic stack).
+
+## Sign-off (lead, 2026-11-22), verbatim
+
+> ADR 0056 review: copy ~/scratch/review-adr56/REPORT.md into
+> notes/reviews/ with the provenance check (replay the reviewer's
+> writes). Signed off, with the fixes folded in: L-1 restate the
+> bad-shift count (at most d(d−1)·N(N−1) + 1, counting s = 0) in
+> shiftBound's docstring, the Summary and F2-S2's plan, with the
+> z − 1 over ℚ(3^{1/4}) counterexample as a guard; L-2 #guards through
+> factorSystemNF and irrCertNF over the three fields (irreducible and
+> reducible inputs), a mutant on the deliverable, normQ 0 == 0 and a
+> constant's norm; correct checklist item 5; L-3 name the
+> generalization of yun_monic and the assembly to characteristic-0
+> fields in F2e and the estimate; L-4 cite normXgcd_fst_toPoly for stop
+> trigger 3 and M11's equivalence; L-5 make findShift a structural
+> fuel-recursive search (still a plain computable def); L-6 fix F2a's
+> rounding, the timing figures, and update ADR 0054's milestone totals
+> with F2's new estimate. Record the sign-off, merge the ADR docs-only
+> under the lock, and build F2 under its stop triggers, stopping for
+> trust-base sign-off before the gate.
+
+**Changes in v2** (the review's findings; details in the review note's resolutions):
+- **L-1:** the bad-shift count is `d(d − 1)·N(N − 1) + 1` (`s = 0` counted) in F2-D3's docstring,
+  the Summary and F2-S2's plan; guard `!goodShift (z − 1) 0 && goodShift (z − 1) 1` over `ℚ(3^{1/4})`.
+- **L-2:** `#guard`s through `factorSystemNF` and `irrCertNF` over the three fields, with
+  irreducible and reducible inputs; mutants M16 (the deliverable's `factor`) and M17 (`irrCertNF`'s
+  check); `normQ 0 == 0` and two constants' norms; item 5 corrected.
+- **L-3:** F2e names the generalization of `yun_monic` and of `factorQ_spec`'s assembly to
+  characteristic-0 fields, and the estimate counts them.
+- **L-4:** stop trigger 3 and M11's equivalence cite `CompPoly.CPolynomial.normXgcd_fst_toPoly`.
+- **L-5:** `findShift` is a structural fuel recursion (`findShiftFrom`, `goodShift`), a plain
+  computable `def`; no candidate list is built. F2-S2/S2b are unchanged.
+- **L-6:** F2a is 425–1,020; the timings are re-measured (7.9 s); ADR 0054's totals are updated.
+- The thesis now has an OCR text layer on `main` (`962d8bb8`); this ADR read it from page images.
 
 ## The lead's direction (2026-11-22), verbatim
 
@@ -53,7 +91,8 @@ over `ℚ`.
 
 **What makes it complete.** Three facts from GCL §8.8 give the factorization's correctness and its
 completeness (every factor irreducible):
-- Theorem 8.18 bounds the search: at most `d(d − 1)·N(N − 1)` shifts are bad, with `N = d·deg a`;
+- Theorem 8.18 bounds the search: at most `d(d − 1)·N(N − 1) + 1` shifts are bad (counting
+  `s = 0`), with `N = d·deg a`;
 - Theorem 8.16: the norm of an irreducible factor is a power of an irreducible;
 - Theorem 8.17: with a squarefree norm, the gcds are exactly the irreducible factors.
 
@@ -67,7 +106,7 @@ The prototype factors GCL's Example 8.21 into exactly the book's two quadratics.
 - irreducible inputs;
 - repeated factors.
 
-Appendix B runs in 6.7 s.
+Appendix B (42 guards) runs in 7.9 s.
 
 ## Sources read (printed page numbers)
 
@@ -97,7 +136,8 @@ Appendix B runs in 6.7 s.
     - `f_α = (z² + (1 − α)z + (1 − α²))(z² + αz + (1 + α²))`.
   - **p. 384:** the method's drawback is growth in degree and coefficient size.
 - **Trager, *Integration of Algebraic Functions* (thesis, MIT 1984), read from the page images**
-  (no text layer): it does not present the norm method.
+  (it had no text layer then; `main` has since added an OCR layer, `962d8bb8`): it does not
+  present the norm method.
   - Chapter 3 (pp. 32–39) uses algebraic factoring as a black box: the absolutely irreducible
     factor of `f(x, y)` is found by factoring over `K[w]/(f₁(w))`, p. 37, step 4.
   - The method is cited as [49], Trager, "Algebraic Factoring and Rational Function Integration",
@@ -131,7 +171,8 @@ Appendix B runs in 6.7 s.
    `ℚ[z]` of `m(x)` and `bivar b`.
 3. **A bounded search with a proved bound.**
    - `findShift a (shiftBound a)` takes the least `s ≤ d²·(d·deg a)²` whose shifted norm passes
-     `sqfreeQ`.
+     `sqfreeQ`, by structural recursion on the fuel (`findShiftFrom`; review L-5: no list of all
+     candidates is built, which at M1c's sizes would be up to 1.3·10⁷ cells).
    - Theorem 8.18's count (F2-S2) shows one exists. So the `getD 0` fallback is never reached on the
      statement's inputs, and no `partial def` or well-founded loop is needed (rule R2: a plain
      computable `def`).
@@ -186,7 +227,9 @@ Appendix B runs in 6.7 s.
   - the squarefree part `p` of `Norm(a)` is in `ℚ[z]`, and `a ∣ p` over `ℚ(α)` (`a` is squarefree
     and divides its norm);
   - so `Norm(a(z − sα)) ∣ Norm(p(z − sα)) = Π_{j,i} (z − (s·αⱼ + βᵢ))`, which is squarefree unless
-    `s` is one of at most `d(d − 1)·N(N − 1)` values, `N = deg p ≤ d·deg a`;
+    `s` is one of at most `d(d − 1)·N(N − 1) + 1` values, `N = deg p ≤ d·deg a`: the solutions of
+    `s(αⱼ − αᵤ) = βᵥ − βᵢ` with `j ≠ u`, where `v = i` gives `s = 0` (always bad for `d ≥ 2`, since
+    `Norm(p(z)) = p(z)^d`; review L-1, guarded on `z − 1` over `ℚ(3^{1/4})`);
   - `shiftBound a + 1 = d²N² + 1` candidates exceed that count;
   - `sqfreeQ N = true ↔ Squarefree (tp N)` holds over `ℚ` (`normXgcd`'s gcd with the derivative,
     perfect field).
@@ -195,14 +238,16 @@ Appendix B runs in 6.7 s.
     irreducible. Proof: `aⱼ` divides one coprime factor of a splitting of its norm, and so do all
     its conjugates.
   - **Theorem 8.17 (p. 381):** with `Norm(b)` squarefree, each `Norm(aⱼ)` is irreducible and they
-    are distinct, so `gcd(b, pᵢ)` is exactly one `aⱼ`. `normXgcd`'s gcd is normalized, and
-    `monicNF` makes it monic in any case.
+    are distinct, so `gcd(b, pᵢ)` is exactly one `aⱼ`. `normXgcd`'s gcd is the normalized gcd
+    (`CompPoly.CPolynomial.normXgcd_fst_toPoly`), and `monicNF` makes it monic in any case.
   - The shift is a ring automorphism of `ℚ(α)[z]`, so it preserves irreducibility, distinctness and
     products.
   - `factorQ_spec` (F-S5) gives the factors of the norm.
 - **F2-S4.**
-  - **Yun:** `Risch.Poly.squarefreeFactor_eq_some` over `NF P` (`CharZero`) gives monic, squarefree,
-    pairwise coprime parts with `lc · Π aᵢⁱ = g`.
+  - **Yun:** `Risch.Poly.squarefreeFactor_eq_some` over `NF P` (`CharZero`) gives squarefree,
+    pairwise coprime parts with `lc · Π aᵢⁱ = g`. It does not give monicity (review L-3):
+    F1's `yun_monic` is stated for `PQ` only, so F2e generalizes it to a characteristic-0 field
+    (its proof uses the generic `exists_good`), and likewise `factorQ_spec`'s assembly.
   - **Each part:** F2-S3.
   - **Distinct factors across parts:** the parts are coprime.
   - **Constant parts** (`deg = 0`, so `= 1` for monic parts) are dropped.
@@ -291,9 +336,11 @@ Each branch lands in F2-S4 or F2-S3. End-to-end tests through every stage on rea
 **Against ADR 0052's claims.** B-D3 asks for a computable `FactorDeliverable`, `#guard`ed through
 the interface on real inputs. `factorSystemNF` is a plain `def`.
 
-- **In the draft,** `#eval` refuses `factorSystemNF` because its proof field is a `sorry`. So the
-  draft's tests guard `factorNF`, which F2-S5 says is the deliverable's `factor` by `rfl`.
-- **At the build,** the statement check (item 14) `#guard`s `(factorSystemNF P).factor` itself.
+- **Guarded now** (corrected in v2, review L-2): `#guard` evaluates through `factorSystemNF` even
+  while its proof field is a `sorry` (only `#eval` refuses such a term). Appendix B guards
+  `(factorSystemNF P).factor` and `(irrCertNF P).check` over `ℚ(3^{1/4})`, `ℚ(i)` and `ℚ(√2)`, on
+  irreducible and reducible inputs, and the mutation table includes mutants on both (M16, M17).
+- **At the build,** the statement check (item 14) keeps these guards.
 
 ### 6. Stand-ins
 
@@ -329,7 +376,7 @@ exit 1
 
 ### 8. Mutation table (`scripts/mutate_common.py --strict-listings`; spec `notes/decisions/0056-mutants.json`)
 
-Command: `nice -n 19 systemd-run --user --scope -q -p MemoryMax=20G -p MemorySwapMax=0 -p OOMPolicy=continue python3 scripts/mutate_common.py ~/scratch/adr56/mutants.json --root . --strict-listings --timeout 600` (spec copied as `notes/decisions/0056-mutants.json`). Exit code **0**. BASE: 0 `#guard` failures, 6.3 s, peak 5,281 MB.
+Command: `nice -n 19 systemd-run --user --scope -q -p MemoryMax=20G -p MemorySwapMax=0 -p OOMPolicy=continue python3 scripts/mutate_common.py ~/scratch/adr56/mutants.json --root . --strict-listings --timeout 600` (spec copied as `notes/decisions/0056-mutants.json`). Exit code **0**. BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (8.1 s, peak 5284 MB)
 
 | mutant | result |
 |---|---|
@@ -339,27 +386,34 @@ Command: `nice -n 19 systemd-run --user --scope -q -p MemoryMax=20G -p MemorySwa
 | M4 factorSqfNF: shifted back the wrong way | caught |
 | M5 normQ: one interpolation point short | caught |
 | M6 normAt: evaluated at c + 1 | caught |
-| M7 factorNF: Yun skipped | caught (timeout: the draft alone finished in 2.3 s; BASE 6.3 s) |
+| M7 factorNF: Yun skipped | caught (timeout: the draft alone finished in 2.6 s; BASE 8.1 s) |
 | M8 factorSqfNF: never splits | caught |
 | M9 factorSqfNF: quadratics taken as irreducible | caught |
 | M10 liftQ: coefficients shifted | caught |
-| M11 monicNF: no normalization | survives (equivalent: CompPoly's normXgcd returns the normalized gcd (monic when nonzero; guarded on a ℚ(i) input in Appendix B), so monicNF is a no-op on its output; it is kept so that F2-S3's monicity does not depend on normXgcd's normalization (stop trigger 3)) |
+| M11 monicNF: no normalization | survives (equivalent: CompPoly's normXgcd returns the normalized gcd: CompPoly.CPolynomial.normXgcd_fst_toPoly gives (normXgcd p q).1.toPoly = normalize (EuclideanDomain.gcd p.toPoly q.toPoly), monic when nonzero over a field (review L-4); so monicNF is a no-op on its output. It is kept so that F2-S3's monicity is local) |
 | M12 factorNF: multiplicities off by one | caught |
 | M13 factorNF: constant Yun parts kept | caught |
-| M14 findShift: squarefreeness test inverted | caught (timeout: the draft alone finished in 2.4 s; BASE 6.3 s) |
+| M14 findShift: squarefreeness test inverted | caught (timeout: the draft alone finished in 2.6 s; BASE 8.1 s) |
 | M15 factorSqfNF: gcd with the unshifted a | caught |
+| M16 factorSystemNF: another factor function | caught |
+| M17 irrCertNF: check weakened to g ≠ 0 | caught |
 
 ```
-summary: 14 caught, 1 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 2 caught by a timeout ['M7', 'M14'], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory []
+summary: 16 caught, 1 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 2 caught by a timeout ['M7', 'M14'], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory []
 WARNING: 2 mutants caught only by a timeout ['M7', 'M14']: add a value-level #guard that reaches each (as ADR 0039's XM20 fix did); exit status unchanged
 ```
+
+M16 also breaks F2-S5's `rfl` (its 2 other errors), so the statement catches it as well as the
+interface guards.
 
 **M7 and M14 caught by value-level guards.** Under these two mutants the bounded search runs to its
 bound on the degree-4 test inputs, so the full compile times out, and the harness ignores partial
 output by design (its rule 11). Appendix B's first section has quick guards that reach both (a
 repeated factor over `ℚ(i)`, bound 64; `findShift` with fuel 3). A second run of the same harness on
-`mutants_quick.json` (M7 and M14; the tests are Appendix B up to that section,
-`~/scratch/adr56/QuickTests.lean`) catches both by `#guard`, exit code **0**:
+`notes/decisions/0056-mutants-quick.json` (M7 and M14; the tests are Appendix B up to that section,
+`~/scratch/adr56/QuickTests.lean`) catches both by `#guard`, exit code **0** (the review found this
+arrangement acceptable; at the build, keep both specs or move the quick guards to their own `Test/`
+file):
 
 | mutant | result |
 |---|---|
@@ -373,7 +427,7 @@ summary: 2 caught, 0 equivalent, 0 required by a statement, 0 unexplained surviv
 ### 9–14.
 
 - **9 (corpus reach):** no corpus claim. Performance: Appendix B (8 fields and polynomials, up to a
-  degree-16 norm) runs in 6.7 s (4.6 GB peak). The cost is dominated by the norm's
+  degree-16 norm; 42 guards) runs in 7.9 s (4.6 GB peak). The cost is dominated by the norm's
   `d·deg a + 1` resultants and by F1 on a norm of degree `d·deg a`. GCL p. 384 notes the method's
   growth. M1c's inputs (`Yⁿ − T(α)`, `n ≤ 9`, `d = deg π`) are measured at M1c.
 - **10 (non-vacuity):** the tests run on real fields, from F1's `zcertOf` checked by
@@ -398,14 +452,16 @@ on existing pieces, 2× for a new completeness proof.
 
 | stage | content | statements | raw | factor | calibrated |
 |---|---|---|---|---|---|
-| F2a | the norm: computation, degree bound, interpolation, the resultant meaning | S1 | 500–1,200 | 0.85 | 430–1,000 |
+| F2a | the norm: computation, degree bound, interpolation, the resultant meaning | S1 | 500–1,200 | 0.85 | 425–1,020 |
 | F2b | the product formula over the embeddings; the norm's multiplicativity and behaviour under the shift | (lemmas for S2, S3) | 800–2,000 | 2× | 1,600–4,000 |
 | F2c | Theorem 8.18 with the counted bound | S2, S2b | 600–1,500 | 2× | 1,200–3,000 |
 | F2d | Theorems 8.16–8.17; the gcd lift; the shift back | S3 | 1,000–2,500 | 2× | 2,000–5,000 |
-| F2e | Yun over `NF P`, the assembly, the deliverable, the statement check | S4, S5 | 400–1,000 | 0.85 | 340–850 |
-| **total** | | | | | **5,570–13,850** |
+| F2e | Yun over `NF P` (`yun_monic` and `factorQ_spec`'s assembly generalized from `PQ` to a characteristic-0 field; review L-3), the deliverable, the statement check | S4, S5 | 700–1,600 | 0.85 | 595–1,360 |
+| **total** | | | | | **5,820–14,380** |
 
-ADR 0054's estimate for F2 was 2,600–6,800 calibrated, with completeness. This one is higher because
+ADR 0054's estimate for F2 was 2,600–6,800 calibrated, with completeness; its milestone totals are
+updated with this one (+3,220–7,580: 28,510–74,680 with TD-S fallback (d), 32,510–83,680 with route
+(a); recorded in ADR 0054's §Stages). This one is higher because
 Theorems 8.16–8.18 have no template in the repository. The norm's product formula over the
 embeddings is new (ADR 0033's `card_emb` gives the embeddings, not the formula).
 
@@ -415,7 +471,8 @@ embeddings is new (ADR 0033's `card_emb` gives the embeddings, not the formula).
 1. A stage exceeds twice its calibrated upper figure.
 2. A statement is false on its scope (as ADR 0054's trigger 7): report the counterexample.
 3. `normXgcd`'s gcd over `NF P` turns out not to be normalized or not provably the gcd (the lift
-   needs both).
+   needs both). Already settled by `CompPoly.CPolynomial.normXgcd_fst_toPoly` (review L-4); kept
+   as a trigger for the lift's proof.
 4. The performance on M1c's inputs is above the test limits (300 s per test file).
 5. A definition must change after sign-off.
 
@@ -432,10 +489,12 @@ All Lean compiles ran under
 | `pdftotext -layout` GCL; §8.8 read (printed pp. 378–384); `pdftoppm` PDF pages 393–394 (printed 383–384) | as in §Sources read |
 | `lake env lean ~/scratch/f2/Proto.lean` (the prototype) | Example 8.21 → two quadratics, one GCL's `g1`; `z² − 3` → two linear factors (`s = 1`); `z² + 3` irreducible; `(z − α)²(z + 1)` → multiplicities 2, 1 |
 | `lake env lean ~/scratch/f2/Chk.lean`, `Chk2.lean` (`#check` of every cited name) | all found except `Fintype (NF P →+* ℂ)` (not synthesized: the meaning uses `Polynomial.resultant` instead) and `Polynomial.resultant_map` (does not exist; not cited) |
-| `cat Draft.lean TestsBody.lean > Compiled.lean; lake env lean Compiled.lean` | no errors; 5 `sorry` warnings (the statements); 6.3 s, 4.6 GB |
+| `cat Draft.lean TestsBody.lean > Compiled.lean; lake env lean Compiled.lean` (v1) | no errors; 5 `sorry` warnings (the statements); 6.3 s, 4.6 GB |
+| the same (v2: 42 guards) | no errors; 5 `sorry` warnings; 7.9 s, 4.6 GB |
 | `python3 scripts/check_failure_sites.py …` (§7) | passed (9 rows), exit 0; typo control exit 1 |
-| `mutate_common.py mutants.json …` (§8) | 14 caught (2 by a timeout), 1 equivalent (M11), exit 0 |
-| `mutate_common.py mutants_quick.json …` (§8) | M7, M14 caught by `#guard`, exit 0 |
+| `mutate_common.py mutants.json …` (§8; v1) | 14 caught (2 by a timeout), 1 equivalent (M11), exit 0 |
+| the same (v2: M1/M14 retargeted to `findShift`/`goodShift`, M16, M17 added) | 16 caught (2 by a timeout), 1 equivalent (M11), exit 0 |
+| `mutate_common.py mutants_quick.json …` (§8; v1 and v2) | M7, M14 caught by `#guard`, exit 0 |
 | `flock ~/scratch/ci-local/lock timeout 900 ~/scratch/adr56/reserve_merge.sh` | the reservation row on `main` (`fcea84a5`; docs-only) |
 
 ## Appendix A: the Lean draft (`~/scratch/adr56/Draft.lean`, verbatim)
@@ -444,7 +503,7 @@ All Lean compiles ran under
 import Risch
 
 /-!
-# ADR 0056 (draft v1): F2, factorization over a number field `ℚ(α)` by Trager's norm method
+# ADR 0056 (v2, signed off): F2, factorization over a number field `ℚ(α)` by Trager's norm method
 
 The definitions are computable and are the proposed bodies; the stage statements are `sorry`
 until built. Source: Geddes–Czapor–Labahn, *Algorithms for Computer Algebra*, §8.8, pp. 378–384
@@ -487,13 +546,22 @@ def shiftNF (s : ℚ) (b : Poly (NF P)) : Poly (NF P) :=
     CPolynomial.C (b.coeff k) * (CPolynomial.X - CPolynomial.C (NF.ofRat s * NF.gen)) ^ k).sum
 
 /-- **F2-D3. The search bound** (Theorem 8.18's finite exceptional set, counted): at most
-`d(d − 1)·N(N − 1)` values `s` are bad, `N = d·deg a`, so `0, …, d²·N²` contains a good one. -/
+`d(d − 1)·N(N − 1) + 1` values `s` are bad (the `+ 1` is `s = 0`, always bad on the proof's route
+when `d ≥ 2`, since `Norm(p(z)) = p(z)^d`), `N = d·deg a`, so `0, …, d²·N²` contains a good one. -/
 def shiftBound (a : Poly (NF P)) : ℕ := P.d ^ 2 * (P.d * a.natDegree) ^ 2
 
+/-- Is the shift `s` good: `Norm(a(z − sα))` squarefree (`sqfreeQ`, M1-D1)? -/
+def goodShift (a : Poly (NF P)) (s : ℕ) : Bool := M1.sqfreeQ (normQ (shiftNF (s : ℚ) a))
+
+/-- The search from `s` on, `fuel` more steps (structural recursion on `fuel`; review L-5: no list
+of all candidates is built). -/
+def findShiftFrom (a : Poly (NF P)) : ℕ → ℕ → Option ℕ
+  | 0, s => if goodShift a s then some s else none
+  | fuel + 1, s => if goodShift a s then some s else findShiftFrom a fuel (s + 1)
+
 /-- **F2-D3. The shift search** (Algorithm 8.10's `while` loop, bounded): the least `s ≤ fuel` with
-`Norm(a(z − sα))` squarefree (`sqfreeQ`, M1-D1), else `0`. -/
-def findShift (a : Poly (NF P)) (fuel : ℕ) : ℕ :=
-  ((List.range (fuel + 1)).find? fun s : ℕ => M1.sqfreeQ (normQ (shiftNF (s : ℚ) a))).getD 0
+`Norm(a(z − sα))` squarefree, else `0`. -/
+def findShift (a : Poly (NF P)) (fuel : ℕ) : ℕ := (findShiftFrom a fuel 0).getD 0
 
 /-! ## Lifting the factors of the norm (GCL Theorem 8.17, p. 381) -/
 
@@ -572,7 +640,7 @@ end Risch.AlgC.F2
 ## Appendix B: the tests (`~/scratch/adr56/TestsBody.lean`, verbatim; compiled appended to Appendix A)
 
 ```lean
-/-! # ADR 0056 draft v1: tests (appended to the draft) -/
+/-! # ADR 0056 v2: tests (appended to the draft) -/
 
 namespace Risch.AlgC.F2.T56
 open CompPoly Risch Risch.GC Risch.NumField Risch.AlgC Risch.AlgC.F2
@@ -650,6 +718,15 @@ squarefree at `s = 0` -/
 -- ℚ(√2): z⁴ + 1 = (z² − √2 z + 1)(z² + √2 z + 1)
 #guard specOK (Z ^ 4 + 1 : Poly (NF P2)) && shape (Z ^ 4 + 1 : Poly (NF P2)) == [(2, 1), (2, 1)]
 
+/-! ### Through the interface (rule R2; review L-2): `#guard` evaluates through the deliverable even
+while its proof field is a `sorry` (only `#eval` refuses it) -/
+#guard ((factorSystemNF P4).factor fα).length == 2 && ((factorSystemNF P4).factor fα).any (·.1 == g1)
+#guard ((factorSystemNF Pi).factor (Z ^ 2 + 1)).length == 2 && ((factorSystemNF Pi).factor (Z ^ 2 - cz 2)).length == 1
+#guard ((factorSystemNF P2).factor (Z ^ 4 + 1)).length == 2 && ((factorSystemNF P2).factor (Z ^ 2 - cz 3)).length == 1
+#guard (irrCertNF P4).check h1 () && !(irrCertNF P4).check fα ()
+#guard (irrCertNF Pi).check (Z ^ 2 - cz 2) () && !(irrCertNF Pi).check (Z ^ 2 + 1) ()
+#guard (irrCertNF P2).check (Z ^ 2 - cz 3) () && !(irrCertNF P2).check (Z ^ 4 + 1) ()
+
 /-! ### Honest controls: irreducible inputs stay whole -/
 #guard shape (Z ^ 2 + cz 3 : Poly (NF P4)) == [(2, 1)]        -- ℚ(3^{1/4}) is real
 #guard shape (Z ^ 2 - cz 2 : Poly (NF Pi)) == [(2, 1)]        -- √2 ∉ ℚ(i)
@@ -669,6 +746,10 @@ squarefree at `s = 0` -/
 #guard specOK (Z ^ 2 : Poly (NF P4)) && shape (Z ^ 2 : Poly (NF P4)) == [(1, 2)]   -- z² (0 a root)
 -- the pieces on degenerate data: the norm of 1 is 1, of z − c (c ∈ ℚ) is (z − c)^d; the shift by 0
 #guard normQ (1 : Poly (NF P4)) == 1
+#guard normQ (0 : Poly (NF P4)) == 0                          -- F2-S1 at b = 0 (review L-2)
+#guard normQ (cz α4) == pC (-3) && normQ (cz 2 : Poly (NF Pi)) == pC 4   -- constants: N(3^{1/4}), N(2)
+-- review L-1: `s = 0` is a bad shift (`Norm(z − 1) = (z − 1)⁴`), counted in `shiftBound`'s docstring
+#guard !goodShift (Z - 1 : Poly (NF P4)) 0 && goodShift (Z - 1 : Poly (NF P4)) 1
 #guard normQ (Z - 1 : Poly (NF P4)) == q [-1, 1] ^ 4
 #guard shiftNF 0 fα == fα && shiftNF (-1) (shiftNF 1 fα) == fα
 #guard liftQ (q [-3, 0, 1]) == (Z ^ 2 - cz 3 : Poly (NF P4))

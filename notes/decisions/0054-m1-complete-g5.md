@@ -579,7 +579,7 @@ proof with no template, or a refactor across signed-off proofs. F1 came in at 4,
 | M1⁰ P5 | `resPolyQ`, `resPoly`, `resZero` decided (incl. `R(Z) ≠ 0` and `DPlace`s at ramified places) | S13⁰ | 1,000–2,500 | 2× | 2,000–5,000 |
 | M1⁰ | `integrateM10`, headline, statement check | S20⁰ | 600–1,500 | 0.85 | 500–1,300 |
 | **M1⁰ total** | | | | | **9,530–24,600** |
-| F2 | factorization over `ℚ(α)` with completeness (ADR 0052's F2; its own ADR) | — | 3,000–8,000 | 0.85 | 2,600–6,800 |
+| F2 | factorization over `ℚ(α)` with completeness (ADR 0052's F2; its own ADR) | — | 3,000–8,000 | 0.85 | 2,600–6,800 (superseded: 5,820–14,380, ADR 0056 v2) |
 | M1c | finite fibres (ramified closed form; unramified by F2) | S5 | 800–2,000 | 0.85 | 700–1,700 |
 | M1e | `resRational` decided | S13 | 500–1,500 | 0.85 | 430–1,300 |
 | M1e | no residues at branch places | S22 | 300–900 | 0.85 | 260–770 |
@@ -591,8 +591,8 @@ proof with no template, or a refactor across signed-off proofs. F1 came in at 4,
 | M1f | TD-S by the spike's route: fallback (d) / route (a) | S12 | 1,000–3,000 / 6,000–15,000 | 2× / T5 | 2,000–6,000 / 6,000–15,000 (superseded: 6,000–17,000 after K0, 12,000–32,100 standalone; §Decisions after the TD-S spike) |
 | M1g | `integrateM1`, headline, statement check | S20 | 1,000–2,500 | 0.85 | 850–2,100 |
 | **M1 after M1⁰** (excl. F2, TD-S) | | | | | **11,160–29,700** |
-| **total, TD-S fallback (d)** (M1⁰ + rest + F2 + fallback) | | | | | **25,290–67,100** |
-| **total, TD-S route (a)** (M1⁰ + rest + F2 + route (a)) | | | | | **29,290–76,100** (superseded: 29,290–78,100 after K0) |
+| **total, TD-S fallback (d)** (M1⁰ + rest + F2 + fallback) | | | | | **25,290–67,100** (with ADR 0056's F2: 28,510–74,680) |
+| **total, TD-S route (a)** (M1⁰ + rest + F2 + route (a)) | | | | | **29,290–76,100** (superseded: 29,290–78,100 after K0; with ADR 0056's F2: 32,510–83,680, after K0 32,510–85,680) |
 
 The total is above v1's 15,050–42,000. That is the omitted items (L-4): F2, the closed form at
 infinity, the split, the bridges, TD-S. It is also above the scoping report's 15,000–35,000 for the
