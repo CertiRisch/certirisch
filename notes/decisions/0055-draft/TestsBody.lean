@@ -83,6 +83,10 @@ def C14 : E := .add C1 (.exp (.log X))
 def C15 : E := .add C1 (.log (.zpow X 2))
 #guard report C15 == "gen n=2 L=1"
 
+-- C16 (`xʳ·log(2·xⁿ)`, two parameters) is checked compiled, not here: over `FQ 1 → FQ 4` it costs
+-- about 25 minutes interpreted. R-T entry `S-E-3.1.4-709` (`x⁵(d + e·xʳ)(a + b·log(c·xⁿ))`) is the
+-- same case through `speccorpus tbdraft` (item 9): absorbed, a symbol in the `xʳ` step's argument.
+
 /-! ## D: degenerate inputs (checklist item 2) -/
 
 -- D1 the zero integrand; D2 `x`; D3 `1/0`; D4 `log 0`; D5 `0⁻²`

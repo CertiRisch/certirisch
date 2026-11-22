@@ -108,12 +108,18 @@ def TowerK.mapF (φ : K → K') : {n : ℕ} → TowerK K n → TowerK K' n
     else .snoc (TowerK.mapF φ T) (.log u' h)
   | _, .snoc T (.exp b) => .snoc (TowerK.mapF φ T) (.exp (LvlK.mapF φ _ b))
 
-/-- Equality of towers, step by step (decided). -/
-def towEq : {n : ℕ} → TowerK K' n → TowerK K' n → Bool
-  | 0, .base, .base => true
-  | _, .snoc T (.log u _), .snoc T' (.log u' _) => u == u' && towEq T T'
-  | _, .snoc T (.exp b), .snoc T' (.exp b') => b == b' && towEq T T'
-  | _, _, _ => false
+/-- The steps' kinds (`true` for exp). -/
+def stepKinds : {n : ℕ} → TowerK K' n → List Bool
+  | 0, .base => []
+  | _, .snoc T (.log _ _) => stepKinds T ++ [false]
+  | _, .snoc T (.exp _) => stepKinds T ++ [true]
+
+/-- **TB-D4. The descent's tower test:** the same kinds of steps and the same `wⱼ` (`u′/u` for a
+log step, `b′` for an exp step), i.e. the same derivation on the levels. The steps' data
+themselves may differ by constants (an exp step `exp(r·t − r·σ/n)` descends to `exp(r·t)`): a
+generator is realized up to a constant anyway (TB-S2). -/
+def towEq {n : ℕ} (T₀ T : TowerK K' n) : Bool :=
+  stepKinds T₀ == stepKinds T && List.ofFn T₀.w == List.ofFn T.w
 
 end Map
 

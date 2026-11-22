@@ -202,9 +202,12 @@ entry is a candidate for S2b, not an answer.
   - the defects of v0.1 (`δₚ`, `μₚ`, one per node) became **generator shifts** (`genL h`) plus the
     ledger: a node's value is exact *given* the shifts and the ledger's facts, so the checker
     decides every identity in `LvlK K' n` (no localized ring, no formal `μ`);
-  - absorption is checked by the **descent** (the tower and the top value lie over `FQ k`), not
-    by "the top value is free of the symbols" alone: TB-S2 needs the tower over `FQ k` too, so
-    that S2's run and its answer are over `FQ k`.
+  - absorption is checked by the **descent**: the top value lies over `FQ k`, and so does the
+    tower's derivation (its `w`s); so S2's run and its answer are over `FQ k`. (The draft first
+    compared the steps' data; the reach run found 55 of the first 412 entries absorbed by R-T but
+    not by that test, all with a symbol left in an exp step's argument and not in its derivative,
+    e.g. `S-E-3.1.4-709`, `x⁵(d + e·xʳ)(a + b·log(c·xⁿ))`. Comparing derivations descends them:
+    test C16.)
 
 ## The design (v1: the Lean draft, Appendix A)
 
@@ -253,7 +256,10 @@ in ADR 0037/0040's germ models.
 
 `repOfC ι J σ e c`: the walk; every subterm visited; then either **no descent**, and the tower over
 `K'` must be regular (`regularS`), or **a descent** `(n, T₀, top₀)` over `K₀`, and the checker
-requires `towEq (TowerK.mapF ι T₀) T` (step by step), `LvlK.mapF ι top₀ = top`, and `T₀` regular.
+requires `towEq (TowerK.mapF ι T₀) T`, `LvlK.mapF ι top₀ = top`, and `T₀` regular. `towEq` compares
+the steps' kinds and their `wⱼ` (`u′/u`, `b′`), i.e. the derivation, not the steps' data: an exp
+step's argument may keep a symbol that its derivative loses (`exp(r·t − r·σ/n)` descends to
+`exp(r·t)`), and a generator is realized only up to a constant anyway.
 
 ### TB-D5. The builder
 
@@ -334,8 +340,9 @@ where) and notElementary (non-elementarity at generic symbols implies it at the 
 invariance of elementarity under extension of constants, since the symbols cancel from the
 integrand)".
 
-- **The run on an absorbed input is over `FQ k`, not `FQ (k+3)`.** The descent puts the tower and
-  the top value over `FQ k`, so S2's run (`rischK₀`) and its certificate have no symbol at all.
+- **The run on an absorbed input is over `FQ k`, not `FQ (k+3)`.** The descent puts the top value
+  and the tower's derivation over `FQ k`, so S2's run (`rischK₀`) on `(T₀, top₀)` and its
+  certificate have no symbol at all.
   - *integral:* the antiderivative's denominators contain no symbol, so none can vanish when the
     symbols are read as the actual constants. The statement still says where the
     *specialization of the walk* is defined (`SpecDefined`): the walk's interior values (the
@@ -344,12 +351,15 @@ integrand)".
   - *notElementary:* TB-S2's embedding is a realization of `T₀` in the actual structure, so S2's
     `notElementary` (which holds in every realization) applies there directly. **No
     constant-extension argument is needed**, because nothing is run at generic symbols.
-- **What the lead's route would add.** The invariance argument would cover inputs whose top value
-  is free of the symbols while the tower is not (a tower step's argument keeps a symbol). The
-  draft sends those to `ranGen` (generic). R-T's δ-test tested the `w`s as well as the top, so the
-  measured absorbed entries are of the descending kind; the reach through the draft (item 9)
-  says how many descend. **For the review:** whether the descent is enough, or the lead's
-  generic-run route should be added for the rest.
+- **Where the lead's route was aimed.** The symbols can stay in the tower's step *data* while the
+  top value is free of them (`exp(r·t − r·σ/n)`, from a shifted `log x` inside `xʳ`). The tower's
+  derivation depends only on the steps' `w`s, which lose the symbol, so that tower is the base
+  change of one over `FQ k`: the descent compares derivations (`towEq`) and covers it, with no
+  generic run. A generic run read at the actual values would need more than invariance under
+  constant extension: at generic symbols the realization of `exp(r·t − r·τ/n)` is not the
+  integrand's `xʳ` (it is `xʳ·E(r(s − τ)/n)`), so the generic answer is about another function.
+  **For the review:** whether this replaces the constant-extension route; the inputs the descent
+  does not cover (the top value itself keeps a symbol) are `ranGen`, generic (decision 1 (b)).
 
 ## Decisions for the lead (v1)
 
@@ -528,7 +538,7 @@ least calibrated; its range is the scoping's, unchanged.
 | `rwE k m` | witnesses | `v − Σkⱼθⱼ` constant (computed, `constOfK`); `q + Σkⱼhⱼ = Σmᵢaᵢ` (F7) |
 | `rwL N k m` | witnesses | `v ≠ 0` (F13), `N ≥ 1` (F7), `vᴺ = (Πbᵢ^{mᵢ})·Πρⱼ^{kⱼ}` (F1) |
 | the ledger | witnesses (facts `E(a) = b`) | well formed (F5); its facts are the meaning's hypotheses (`LedgerConsistent`, `LedgerValues`): any ledger is sound given them, and `LedgerValues` *defines* the symbols' values from it |
-| the descent `(T₀, top₀)` | witnesses | lifts equal to the computed tower and top value (F2, F3, F4, F4b), `T₀` regular (F9b) |
+| the descent `(T₀, top₀)` | witnesses | the lifted tower's kinds and `w`s, and the lifted top value, equal to the computed ones (F2, F3, F4, F4b), `T₀` regular (F9b) |
 
 No sub-problem is cited: refusals are typed reasons; the builder's come from relations it computes
 from `e₀` (`spanQS`, `constOfK`).
@@ -578,7 +588,7 @@ None: every test runs the builder and the checker. The builder's ledger search i
 | a subterm's value is wrong in the structure (a rewrite, a shift, a rescaled or rebased generator) | `repOfC_sound`, `repOfC_specialize` |
 | the ledger's fact `E(a) = b` is false at the reading | `repOfC_sound`, `repOfC_specialize` |
 | a symbol's value does not exist (`κ ∉ P`) | `repOfC_specialize`, `absorbed_nonvacuous` |
-| the descent's tower or top value is not the lift | `repOfC_specialize` |
+| the descent's tower (its derivation) or top value is not the lift | `repOfC_specialize` |
 | the symbols are read where a coefficient's denominator vanishes | `repOfC_specialize`, `absorbed_nonvacuous` |
 | a rescaled generator's argument `/d`, or a shift, is not in `A` | `repOfC_sound`, `repOfC_specialize` |
 | the tower is irregular (over `FQ k` or `FQ (k+3)`) | `repOfC_sound`, `repOfC_specialize` |
@@ -600,7 +610,7 @@ $ python3 scripts/check_failure_sites.py notes/decisions/0055-tower-builder.md \
 ok   row a subterm's value is wrong in the structure (a rewrite, a shift, a rescaled or rebased generator): repOfC_sound, repOfC_specialize
 ok   row the ledger's fact `E(a) = b` is false at the reading: repOfC_sound, repOfC_specialize
 ok   row a symbol's value does not exist (`κ ∉ P`): repOfC_specialize, absorbed_nonvacuous
-ok   row the descent's tower or top value is not the lift: repOfC_specialize
+ok   row the descent's tower (its derivation) or top value is not the lift: repOfC_specialize
 ok   row the symbols are read where a coefficient's denominator vanishes: repOfC_specialize, absorbed_nonvacuous
 ok   row a rescaled generator's argument `/d`, or a shift, is not in `A`: repOfC_sound, repOfC_specialize
 ok   row the tower is irregular (over `FQ k` or `FQ (k+3)`): repOfC_sound, repOfC_specialize
