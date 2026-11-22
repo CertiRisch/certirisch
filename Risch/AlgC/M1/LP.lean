@@ -531,4 +531,91 @@ theorem checkLP_lcOf (C : Curve) [Fact (Irreducible C.toPolyK)]
   subst hwm
   exact hmem a ha
 
+/-! ### Why M1-S14 takes the run's support (amendment A item 3) -/
+
+lemma le_foldl_max' {α β : Type*} [LinearOrder α] (l : List β) (g : β → α) (a : α) :
+    a ≤ l.foldl (fun a x => max a (g x)) a ∧ ∀ x ∈ l, g x ≤ l.foldl (fun a x => max a (g x)) a := by
+  induction l generalizing a with
+  | nil => exact ⟨le_rfl, fun x hx => absurd hx List.not_mem_nil⟩
+  | cons y l ih =>
+    rw [List.foldl_cons]
+    obtain ⟨h1, h2⟩ := ih (max a (g y))
+    refine ⟨(le_max_left _ _).trans h1, fun x hx => ?_⟩
+    rcases List.mem_cons.1 hx with rfl | hx
+    · exact (le_max_right _ _).trans h1
+    · exact h2 x hx
+
+lemma le_foldl_max_getD (f : ℕ → ℤ) (n j : ℕ) (hj : j < n) :
+    f j ≤ ((List.range n).map f).foldl max (((List.range n).map f).getD 0 0) :=
+  le_foldl_max_list _ _ _ (List.mem_map.2 ⟨j, List.mem_range.2 hj, rfl⟩)
+
+/-- **The precision a passing certificate needs.** With no finite fibre, one place `w` at infinity
+and `D(∞) = m ≥ 0`, any certificate passing `checkLP` forces `e·E·(n − 1) − m + e ≤ |ys|`: `L(D)`
+contains `1`, so some `dⱼ ≥ 0` (M1-S17), and then the band at infinity starts at
+`lo = e·S − m ≥ e·E·(n − 1) − m`. So `checkSuppP` (which reads no precision) does not make
+`checkLP` satisfiable, and M1-S14 is stated on the run's support `⟨[], fibreInfOf C⟩`. -/
+theorem checkLP_prec (C : Curve) (fw : FibreW) (w : PlaceW) (hpl : fw.places = [w]) (m : ℤ)
+    (hm0 : 0 ≤ m) (lc : LCert) (h : checkLP C ⟨[], fw⟩ ⟨[], [m]⟩ lc = true) :
+    (w.e : ℤ) * (C.infExp * ((C.n : ℤ) - 1)) - m + w.e ≤ w.ys.length := by
+  have hs : checkSuppP C ⟨[], fw⟩ = true := by
+    simp only [checkLP, Bool.and_eq_true] at h; exact h.1.1.1.1.1.1.1.1.1.1.1.1.1.1
+  have hsup : superM1 C = true := by
+    simp only [checkSuppP, Bool.and_eq_true] at hs; exact hs.1.1.1.1.1.1
+  have : Fact (Irreducible C.toPolyK) := ⟨irreducible_of_checkEis' C _ (checkEis_eisOf C hsup)⟩
+  obtain ⟨T, hT, hn2, -⟩ := infData_facts hsup
+  obtain ⟨D, hD, hspan, -⟩ := LP_basis C _ _ lc h
+  -- `1 ∈ L(D)`, so some `dⱼ ≥ 0`
+  have h1 : (1 : FF C) ∈ LSpace C D := by
+    intro p
+    rw [show D p = wdivFun C ⟨[], fw⟩ ⟨[], [m]⟩ p from congrFun hD p]
+    have hval : Place.val C p 1 = 1 := by cases p <;> simp [Place.val]
+    rw [hval, ← WithZero.exp_zero, WithZero.exp_le_exp]
+    cases p with
+    | inl v => simp [wdivFun]
+    | inr v => simp only [wdivFun, hpl]; simp; split_ifs <;> omega
+  rw [hspan] at h1
+  obtain ⟨ji⟩ : Nonempty (LIdx C lc) := by
+    by_contra hne
+    rw [not_nonempty_iff] at hne
+    rw [Set.range_eq_empty, Submodule.span_empty, SetLike.mem_coe, Submodule.mem_bot] at h1
+    exact one_ne_zero h1
+  obtain ⟨j, i⟩ := ji
+  have hdj : 0 ≤ lc.d.getD j 0 := by have := i.2; omega
+  -- K2∞'s precision bit
+  set δ := piPow (([] : List FibreW).map (·.π)) lc.dexp
+  set S := (infCoords C (powB C.n) lc.N δ lc.d).1
+  set As := (infCoords C (powB C.n) lc.N δ lc.d).2
+  have hok : (w.e : ℤ) * S - m + w.e ≤ w.ys.length := by
+    simp only [checkLP, Bool.and_eq_true] at h
+    have h2 := h.2.1
+    simp only [hpl, List.zip_cons_cons, List.zip_nil_left, List.all_cons, List.all_nil, Bool.and_true,
+      List.all_eq_true] at h2
+    have hA : As.getD 0 [] ∈ As := by
+      rw [List.getD_eq_getElem _ _ (by simp [As, infCoords]; omega)]; exact List.getElem_mem _
+    have := h2 _ hA
+    simp only [memInf, infBand, Bool.and_eq_true, decide_eq_true_eq] at this
+    exact this.1
+  -- `S ≥ E·(n − 1) + dⱼ`
+  have hS : C.infExp * ((C.n : ℤ) - 1) + lc.d.getD j 0 ≤ S := by
+    have hδ : δ = 1 := rfl
+    have hQ : (δ * denExcept (powB C.n) C.n C.n).natDegree = 0 := by
+      rw [hδ, denExcept_powB, one_mul, CPolynomial.natDegree_toPoly, CPolynomial.toPoly_one,
+        Polynomial.natDegree_one]
+    simp only [S, infCoords, hQ]
+    have hj : (j : ℕ) < C.n := j.2
+    refine le_trans ?_ (le_foldl_max_getD _ C.n j hj)
+    beta_reduce
+    simp only [List.map_map, getD_map_range _ _ hj, Function.comp, Nat.cast_zero, sub_zero]
+    have hK := (le_foldl_max' (List.range C.n) (fun i => (lget (numPolyL (powB C.n) C.n (colN lc.N C.n j)) i).natDegree +
+      C.infExp * i) 0).2 (C.n - 1) (List.mem_range.2 (by omega))
+    have : ((C.infExp * (C.n - 1) : ℕ) : ℤ) = C.infExp * ((C.n : ℤ) - 1) := by
+      push_cast [Nat.cast_sub (by omega : 1 ≤ C.n)]; ring
+    have hK' : C.infExp * (C.n - 1) ≤ (List.range C.n).foldl (fun a i => max a
+        ((lget (numPolyL (powB C.n) C.n (colN lc.N C.n j)) i).natDegree + C.infExp * i)) 0 := by omega
+    have := (Nat.cast_le (α := ℤ)).2 hK'
+    push_cast [Nat.cast_sub (by omega : 1 ≤ C.n)] at this
+    linarith
+  have he : (0 : ℤ) ≤ w.e := Nat.cast_nonneg _
+  nlinarith
+
 end Risch.AlgC.M1
