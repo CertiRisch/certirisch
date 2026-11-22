@@ -1,0 +1,87 @@
+== 1. Producer and failure survey (x0 of height <= 4) ==
+
+FA: y^2 = t^3 - t + x^2, Q = (1, x)
+  first certificate: (-4, 1, 3, 7)
+    x0 =     0: specialization torsion, order 2
+    (22 of 23 x0 give a certificate)
+
+FB: y^2 = t^3 + (x-1)t + x^2, Q = (0, x)
+  first certificate: (-4, 1, 3, 4)
+    x0 =    -1: specialization torsion, order 4
+    x0 =     0: specialization torsion, order 2
+    x0 =     1: specialization torsion, order 3
+    (20 of 23 x0 give a certificate)
+
+FT: y^2 = t^3 + x^2, Q = (0, x)  [generically 3-torsion]
+  first certificate: None
+    x0 =    -4: specialization torsion, order 3
+    x0 =    -3: specialization torsion, order 3
+    x0 =    -2: specialization torsion, order 3
+    x0 =    -1: specialization torsion, order 3
+    x0 =     0: bad fibre (disc(x0) = 0)
+    x0 =     1: specialization torsion, order 3
+    x0 =     2: specialization torsion, order 3
+    x0 =     3: specialization torsion, order 3
+    x0 =     4: specialization torsion, order 3
+    x0 =  -3/2: specialization torsion, order 3
+    x0 =  -1/2: specialization torsion, order 3
+    x0 =   1/2: specialization torsion, order 3
+    x0 =   3/2: specialization torsion, order 3
+    x0 =  -4/3: specialization torsion, order 3
+    x0 =  -2/3: specialization torsion, order 3
+    x0 =  -1/3: specialization torsion, order 3
+    x0 =   1/3: specialization torsion, order 3
+    x0 =   2/3: specialization torsion, order 3
+    x0 =   4/3: specialization torsion, order 3
+    x0 =  -3/4: specialization torsion, order 3
+    x0 =  -1/4: specialization torsion, order 3
+    x0 =   1/4: specialization torsion, order 3
+    x0 =   3/4: specialization torsion, order 3
+    (0 of 23 x0 give a certificate)
+
+FBAD: y^2 = t^3 + (x-14)t + 16, Q = (0, 4)  [bad fibre at x = 2]
+  first certificate: (-4, 1, 5, 7)
+    x0 =     2: bad fibre (disc(x0) = 0)
+    (22 of 23 x0 give a certificate)
+
+FA2: FA with the point 2Q (denominators vanish at x = 0)
+  first certificate: (-4, 1, 3, 7)
+    x0 =     0: point does not specialize (denominator vanishes at x0)
+    (22 of 23 x0 give a certificate)
+
+== 2. Expectations ==
+  ok   FA: Q certified non-torsion over Q(x) (some x0)
+  ok   FB: Q certified non-torsion over Q(x) (some x0)
+  ok   FT (generic torsion): no certificate at any x0 (negative control)
+  ok   FT: torsion witness n = 3 checks over Q(x) (3Q = O)
+  ok   FT: n = 2 is rejected (2Q != O)
+  ok   FA: no n <= 12 with nQ = O over Q(x)
+  ok   FA at x0 = 0: Q0 = (1, 0) has order 2 although Q is non-torsion
+  ok   FB at x0 = 0: Q0 = (0, 0) has order 2
+  ok   FB at x0 = 1: Q0 = (0, 1) on y^2 = t^3 + 1 has order 3
+  ok   FT: every admissible x0 gives order exactly 3 (consistent with injectivity on torsion, unproved)
+
+== 3. Honest-input controls ==
+  ok   FA certificate (-4, 1, 3, 7) accepted
+  ok   FANC (non-canonical but correct encoding) accepted at x0 = 1 after normalization
+
+== 4. Forgeries and perturbations (each must be rejected) ==
+  ok   FA, x0 = 0 (torsion fibre): all 354 (p, m) rejected
+  ok   FB, x0 = 1 (order-3 fibre): all 354 (p, m) rejected
+  ok   FT (generic torsion): all 780 (x0, p, m) rejected
+    (on the singular fibre x0 = 2, 25 (p, m) pass the valuation test alone, e.g. [(3, 3), (3, 6)])
+  ok   FBAD at the singular fibre x0 = 2 with a (p, m) passing the valuation test: rejected (bad fibre (disc(x0) = 0))
+  ok   FA2 at x0 = 0 (2Q does not specialize): rejected (point does not specialize (denominator vanishes at x0))
+  ok   FOFF with FA's certificate: rejected (Q is not on E over Q(x))
+  ok   FA with p = 2 (valuation condition holds at 2): rejected (p is not an odd prime)
+  ok   FA with p = 9 (valuation condition holds at 3): rejected (p is not an odd prime)
+  ok   FA with p = 15 (valuation condition holds at 3): rejected (p is not an odd prime)
+  ok   m = 0: rejected (m < 1)
+  ok   m negative: rejected (m < 1)
+  ok   x0 with denominator 0: rejected (x0 has zero denominator)
+  ok   malformed (3 fields): rejected (malformed certificate)
+  ok   non-integer p: rejected (non-integer field)
+  ok   m + 1 (honest perturbation): rejected (m*Q0 not in E0_1(Q_p) (x-coordinate p-integral))
+  ok   FA's certificate presented for FT: rejected (m*Q0 not in E0_1(Q_p) (x-coordinate p-integral))
+
+ALL OK

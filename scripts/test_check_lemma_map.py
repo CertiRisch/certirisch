@@ -36,6 +36,13 @@ the control removes one, so no headline error masks its own):
     `→ RISCH-0030-1`, with headings and blank lines.
 20–22. check 6, duplicate IDs: two `proved` rows with one ID; a `todo` row reusing a `proved` row's
     ID; an adversarial copy padded with spaces (`|  INF-D3  |`). Each also in `--text-only` mode.
+33–35. Lean's full identifier syntax (lead, 2026-11-22; ADR 0053's `inTanClass?_iff` and
+    `ratOf?_spec` were cut at the `?`): a `proved` row naming a nonexistent `Risch.ghost?_spec`; a
+    signed-off statement `ratOf?_spec` whose lemma has no row; a forgery citing `Risch.ratOf?`, a
+    ?-name that is a prefix of the statement's name. A positive control: the main positive map also
+    names `Risch.ratOf?_spec`, `Risch.toTan!`, `Risch.h₁'_le`, `Risch.αβ_ℓ𝔽`, the `«…»` name
+    `Risch.Ns.«odd name»` and the escaped `«Risch».good`, and a statements file citing
+    `_root_.Risch.ratOf?_spec` and `_root_.Risch.Ns.«odd name»` passes, in full and `--text-only`.
 
 Warning controls (exit 0, warning printed): a `todo` row whose planned name exists; a `todo` row
 whose planned name's final component exists in another namespace. And no warning for a `todo`
@@ -70,7 +77,13 @@ AUDIT = """'Risch.good' depends on axioms: [propext, Classical.choice, Quot.soun
 'Risch.Sub.sub_ex' depends on axioms: [propext]
 'Risch.Ns.twin' depends on axioms: [propext]
 'Risch.Alt.twin' depends on axioms: [propext]
-audited 15 declarations
+'Risch.ratOf?_spec' depends on axioms: [propext]
+'Risch.ratOf?' depends on axioms: [propext]
+'Risch.toTan!' depends on axioms: [propext]
+'Risch.h₁'_le' depends on axioms: [propext]
+'Risch.αβ_ℓ𝔽' depends on axioms: [propext]
+'Risch.Ns.«odd name»' depends on axioms: [propext]
+audited 21 declarations
 """
 
 EXAMPLES = {
@@ -91,6 +104,8 @@ GOOD = HEAD + HL + HLX + (
     "| INF-A2 | x | y | `Risch.missing` | `todo` |\n"
     "| INF-A3 | x | y | planned name old, replaced | `superseded` → INF-A1 |\n"
     "| INF-A4 | x | y | replaced by `Risch.good` | `superseded` |\n"
+    "| INF-A5 | x | y | `Risch.ratOf?_spec`, `Risch.toTan!`, `Risch.h₁'_le`, `Risch.αβ_ℓ𝔽`; "
+    "`Risch.Ns.«odd name»`; `«Risch».good` | `proved` |\n"
 )
 
 BAD = {
@@ -131,6 +146,8 @@ BAD = {
     "duplicate ID, todo reuses proved": ("| INF-D2 | x | y | `Risch.good` | `proved` |\n"
                                          "| INF-D2 | x | y | `Risch.missing` | `todo` |\n",
                                          "duplicate ID `INF-D2`"),
+    "nonexistent ?-name": ("| INF-B14 | x | y | `Risch.good`, `Risch.ghost?_spec` | `proved` |\n",
+                           "`Risch.ghost?_spec` is not a declaration"),
     "duplicate ID, padded copy": ("| INF-D3 | x | y | `Risch.good` | `proved` |\n"
                                   "|  INF-D3  | x | y | `Risch.Ns.first` | `proved` |\n",
                                   "duplicate ID `INF-D3`"),
@@ -161,6 +178,15 @@ STMT_BAD = {
         "XStatements.lean",
         "theorem twin : True :=\n  (fun _ => _root_.Risch.Ns.twin) (_root_.Risch.Alt.twin)\n",
         "cites more than one repository lemma"),
+    "?-statement lemma without row": (
+        HL + HLX, "XStatements.lean",
+        "theorem ratOf?_spec : True := (_root_.Risch.ratOf?_spec)\n",
+        "signed-off statement `ratOf?_spec`: its lemma `Risch.ratOf?_spec` has no `proved` row"),
+    # forgery: `Risch.ratOf?` is a prefix of the statement's name, not its lemma
+    "?-statement cites a ?-prefix": (
+        HL + HLX + "| INF-S7 | x | y | `Risch.ratOf?` | `proved` |\n", "XStatements.lean",
+        "theorem ratOf?_spec : True := (_root_.Risch.ratOf?)\n",
+        "signed-off statement `ratOf?_spec` cites no repository lemma"),
     "stale exemption": (
         HL + HLX, "P11bStatements.lean", STMT_OK, "matches no statement (stale)"),
 }
@@ -288,6 +314,19 @@ def main():
             if code != 0 or "warning:" in out:
                 print(f"FAIL check 7 positive control rejected {mode}:\n{out}")
                 fail = 1
+        # Lean identifier syntax in a statements file (ADR 0053's pre-flight blocker): full and
+        # --text-only
+        sq = d / "S-qname"
+        sq.mkdir()
+        (sq / "XStatements.lean").write_text(
+            STMT_OK + "theorem ratOf?_spec : True := (_root_.Risch.ratOf?_spec)\n"
+            "theorem «odd name» : True := (_root_.Risch.Ns.«odd name»)\n", encoding="utf-8")
+        for mode in (["--audit", str(audit)], ["--text-only"]):
+            code, out = run(["--map", str(good), "--examples-dir", str(ex), "--statements",
+                             str(sq / "XStatements.lean"), "--decisions-dir", str(decisions)] + mode)
+            if code != 0 or "warning:" in out:
+                print(f"FAIL positive control: ?- and «»-names in a statements file {mode}:\n{out}")
+                fail = 1
         sd = d / "S-exempt"
         sd.mkdir()
         (sd / "P11bStatements.lean").write_text(STMT_EXEMPT_OK, encoding="utf-8")
@@ -311,7 +350,7 @@ def main():
         shutil.rmtree(d)
     if fail:
         sys.exit(1)
-    print(f"check_lemma_map.py self-test passed (2 positive, {len(BAD) + len(STMT_BAD)} "
+    print(f"check_lemma_map.py self-test passed (3 positive, {len(BAD) + len(STMT_BAD)} "
           "negative controls, "
           f"{len(WARN)} warning controls, repository map passes)")
 

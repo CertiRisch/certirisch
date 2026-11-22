@@ -1,0 +1,9 @@
+import Mathlib
+#check @Valued.toNormedField
+#check @Valuation.RankOne
+#check @IsUltrametricDist
+#check @LaurentSeries
+#check @IsDedekindDomain.HeightOneSpectrum.valuation
+#check @RatFunc.inftyValuation
+#check @WeierstrassCurve.Affine.Point
+#check @IsDedekindDomain.HeightOneSpectrum.adicCompletion

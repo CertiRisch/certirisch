@@ -81,6 +81,7 @@ case "${FULLSUITE_STEPS:-real}" in
     step "lemma map selftest" 1 python3 scripts/test_check_lemma_map.py
     step "lemma map" 1 python3 scripts/check_lemma_map.py
     step "fullsuite selftest" 1 ./scripts/test_fullsuite.sh
+    step "lean identifier syntax selftest" 1 python3 scripts/test_lean_ident.py
     step "failure-site check selftest" 1 python3 scripts/test_check_failure_sites.py
     step "report extraction selftest" 1 python3 scripts/test_extract_subagent_report.py
     step "mutation harness selftest" 1 python3 scripts/test_mutate_common.py
@@ -127,7 +128,9 @@ case "${FULLSUITE_STEPS:-real}" in
     step "adr48 statements negative control" 1 python3 scripts/test_adr48_statements.py
     step "adr49 statements negative control" 1 python3 scripts/test_adr49_statements.py
     step "adr47 statements negative control" 1 python3 scripts/test_adr47_statements.py
+    step "adr50 statements negative control" 1 python3 scripts/test_adr50_statements.py
     step "adr52 statements negative control" 1 python3 scripts/test_adr52_statements.py
+    step "adr53 statements negative control" 1 python3 scripts/test_adr53_statements.py
     step "adr54 statements negative control" 1 python3 scripts/test_adr54_statements.py
     step "kill-guard hook selftest" 1 python3 scripts/test_no_pattern_kill.py
     step "user-level hook install selftest" 1 python3 scripts/test_install_user_hook.py

@@ -1,0 +1,26 @@
+proofs sorried (rule 12): 27; kept: []
+memory cap (rule 13): 16384 MB per compile
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (209.4 s, peak 9151 MB)
+WARNING: BASE's peak 9151 MB is over half the 16384 MB memory cap
+summary: 0 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory []
+BASE (proofs on): 0 #guard failures, 0 other errors (200.5 s, peak 9217 MB)
+WARNING: BASE (proofs on)'s peak 9217 MB is over half the 16384 MB memory cap
+V1 RealRep on punctured neighbourhoods (the value at t not pinned): 0 #guard failures, 11 other errors -> caught (proofs on)
+V2 RealRep without the germ clause (any analytic g): 0 #guard failures, 39 other errors -> caught (proofs on)
+A1 ContArg without continuity: 0 #guard failures, 11 other errors -> caught (proofs on)
+A2 ContArg without the modulus (S = exp(iθ)): 0 #guard failures, 6 other errors -> caught (proofs on)
+G1 realForm with the argument term's sign flipped (+ Im α·θ): 0 #guard failures, 3 other errors -> caught (proofs on)
+G2 realForm without the log terms' coefficients cᵢ: 0 #guard failures, 3 other errors -> caught (proofs on)
+G3 realForm without Re v: 0 #guard failures, 4 other errors -> caught (proofs on)
+G4 realForm without the root sums' log|S| terms (Re α·log‖S_α‖ dropped): 0 #guard failures, 4 other errors -> caught (proofs on)
+G5 realForm with log|Re S_α| for log‖S_α‖ (the review's extra mutant): 0 #guard failures, 3 other errors -> caught (proofs on)
+G6 realForm without Re α·log‖S_α‖ for non-real α only (the review's extra mutant; L-1): 0 #guard failures, 2 other errors -> caught (proofs on)
+S1 realForm_hasDerivAt_struct without the log arguments' values nonzero on J (structNoU0_false): 0 #guard failures, 2 other errors -> caught (proofs on)
+S2 realForm_hasDerivAt_struct with θ an argument at each point only (no continuity; structPointArg_false): 0 #guard failures, 2 other errors -> caught (proofs on)
+S3 realForm_hasDerivAt_struct without the root-sum terms' values nonzero on J (review L-3; structNoS0_false): 0 #guard failures, 2 other errors -> caught (proofs on)
+S4 realForm_hasDerivAt_struct without IsOpen J (review L-2; structNotOpen_false): 0 #guard failures, 2 other errors -> caught (proofs on)
+N1 realForm_nonvacuous: the interval may be empty (a < b dropped): 0 #guard failures, 5 other errors -> caught (proofs on)
+E1 realRep_exists without coherence (realRepNoCoh_false): 0 #guard failures, 4 other errors -> caught (proofs on)
+proofs-on summary: 16 caught, 0 listed survivors, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory []
+3289.29 s 8630216 KB
+exit 0
