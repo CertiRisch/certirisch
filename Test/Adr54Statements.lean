@@ -4,8 +4,8 @@ import Risch.AlgC.M1.Run
 # ADR 0054's signed-off statements and definitions (stage M1⁰), machine-checked against the repository
 
 ADR 0054 (milestone 1 of the algebraic integrator; signed off by the lead 2026-11-22 as draft v3,
-Appendix A, with amendment A). Each theorem copy is the signed-off text, proved by the repository
-theorem of the same name, plus `type_of% copy = type_of% repo := rfl` and `#same_binders copy repo`.
+Appendix A, with amendment A). Each theorem copy is the signed-off text, proved by the
+repository's theorem of the same name, plus `type_of% copy = type_of% repo := rfl` and `#same_binders copy repo`.
 M1-S14 (`checkLP_lcOf`) is amendment A item 3's text, which replaced the draft's; M1-D15
 (`resRational`, `resZero`) is amendment A item 4's, with its `red`. The definitions are pinned by
 copies of their bodies equal to the repository's (`rfl`), the structure `Service` by its
@@ -15,8 +15,8 @@ the built body, pinned for the trust-base sign-off.
 Built at M1⁰ and checked here: M1-S1–S3, S4, S4c, S6, S7, S8, S13⁰, S14, S15, S16, S17, S20⁰, S21,
 S24, S24s; M1-D1–D7, D15, D18, D19, D20⁰, `red`. Not built at M1⁰, so not checked: M1-S4b (left
 M1⁰ by amendment A item 2), S5, S9–S13, S18, S19, S20, S22, S23, and M1-D23 (`basePt`) with M1-D3ᵇ
-(`S1b`), all later stages. The producers' bodies (M1-D8–D14, D16, D17, D24, D25) were `sorry` in
-the draft and are not pinned. If a repository statement or definition drifts from its signed-off
+(`S1b`), all later stages. The producers' bodies (M1-D8–D14, D16, D17, D24, D25) were stubs in the
+draft and are not pinned. If a repository statement or definition drifts from its signed-off
 text, this file stops compiling. Rule R2: the run and the services are `#guard`ed on valid in-scope
 inputs. Negative control: `scripts/test_adr54_statements.py`. Docstrings are not compared.
 -/
