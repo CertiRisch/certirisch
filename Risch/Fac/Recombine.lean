@@ -378,6 +378,107 @@ theorem RecInv.natDegree_f (hc : RCtx p k fz lifts) [Fact (1 < p ^ k)]
     exact hc.Lm j (h.lt j hj)), List.map_map] at this
   exact this
 
+/-- Facts about the candidate of a sublist of `rem`. -/
+theorem cand_facts (hc : RCtx p k fz lifts) [Fact (1 < p ^ k)]
+    {st : List ℤ × List ℕ × List (List ℤ)} (h : RecInv p k fz lifts st) (S : List ℕ)
+    (hS : S.Sublist st.2.1) :
+    (candidate (p ^ k) (lifts.map (polyZ (p ^ k))) S).getLast? = some 1 ∧
+      S1f.red (p ^ k) (candidate (p ^ k) (lifts.map (polyZ (p ^ k))) S) =
+        (S.map fun j => S1f.red (p ^ k) (lifts.getD j [])).prod ∧
+      (toPolyZ (candidate (p ^ k) (lifts.map (polyZ (p ^ k))) S)).natDegree =
+        (S.map fun j => (S1f.red (p ^ k) (lifts.getD j [])).natDegree).sum ∧
+      (S.map fun j => ((lifts.map (polyZ (p ^ k))).getD j 0).natDegree).sum =
+        (S.map fun j => (S1f.red (p ^ k) (lifts.getD j [])).natDegree).sum := by
+  have hSlt : ∀ j ∈ S, j < lifts.length := fun j hj => h.lt j (hS.subset hj)
+  have hprodS : CPolynomial.toPoly ((S.map fun j => (lifts.map (polyZ (p ^ k))).getD j 0).prod) =
+      (S.map fun j => S1f.red (p ^ k) (lifts.getD j [])).prod := by
+    rw [← CPolynomial.ringEquiv_apply, map_list_prod, List.map_map]
+    congr 1
+    apply List.map_congr_left
+    intro j hj
+    have hj2 : j < (lifts.map (polyZ (p ^ k))).length := by simpa using hSlt j hj
+    simp only [Function.comp_apply, CPolynomial.ringEquiv_apply, S1f.red]
+    rw [List.getD_eq_getElem _ _ hj2, List.getElem_map, toPoly_polyZ,
+      List.getD_eq_getElem _ _ (hSlt j hj)]
+  have hmon : ((S.map fun j => S1f.red (p ^ k) (lifts.getD j [])).prod).Monic :=
+    W1.monic_list_prod _ fun x hx => by
+      obtain ⟨j, hj, rfl⟩ := List.mem_map.1 hx
+      exact hc.Lm j (hSlt j hj)
+  have hlast : (candidate (p ^ k) (lifts.map (polyZ (p ^ k))) S).getLast? = some 1 :=
+    candidate_getLast _ _ S (by rw [CPolynomial.leadingCoeff_toPoly, hprodS]; exact hmon)
+  have hred : S1f.red (p ^ k) (candidate (p ^ k) (lifts.map (polyZ (p ^ k))) S) =
+      (S.map fun j => S1f.red (p ^ k) (lifts.getD j [])).prod := by
+    rw [S1f.red, map_toPolyZ_candidate, hprodS]
+  refine ⟨hlast, hred, ?_, ?_⟩
+  · have hm := (W1.toPolyZ_monic_of_getLast _ hlast).1
+    have := congrArg Polynomial.natDegree hred
+    rw [S1f.red, hm.natDegree_map, W1.natDegree_list_prod_of_monic _ (by
+      intro x hx
+      obtain ⟨j, hj, rfl⟩ := List.mem_map.1 hx
+      exact hc.Lm j (hSlt j hj)), List.map_map] at this
+    exact this
+  · congr 1
+    apply List.map_congr_left
+    intro j hj
+    exact (natDegree_ls (p ^ k) lifts j (hSlt j hj)).1
+
+open Classical in
+/-- **Every small factor is a dividing candidate.** A monic factor `b` of the current `f` with
+`0 < deg b` and `2 deg b ≤ deg f` is the candidate of a sublist `S₁` of `rem`, which is among
+`rstep`'s candidates and passes its division test. -/
+theorem exists_cand (hc : RCtx p k fz lifts) [Fact (1 < p ^ k)]
+    {st : List ℤ × List ℕ × List (List ℤ)} (h : RecInv p k fz lifts st) {a b : ℤ[X]}
+    (ha : a.Monic) (hb : b.Monic) (hab : b * a = toPolyZ st.1) (hb0 : 0 < b.natDegree)
+    (hb2 : 2 * b.natDegree ≤ st.1.length - 1) :
+    let S1 := st.2.1.filter fun j =>
+      decide (S1f.red p (lifts.getD j []) ∣ b.map (Int.castRingHom (ZMod p)))
+    toPolyZ (candidate (p ^ k) (lifts.map (polyZ (p ^ k))) S1) = b ∧
+      S1.Sublist st.2.1 ∧ S1 ≠ [] ∧ S1.length < st.2.1.length ∧
+      2 * (S1.map fun j => ((lifts.map (polyZ (p ^ k))).getD j 0).natDegree).sum ≤ st.1.length - 1 ∧
+      (remMonic st.1 (candidate (p ^ k) (lifts.map (polyZ (p ^ k))) S1)).all (· == 0) = true := by
+  intro S1
+  obtain ⟨hdf, hdsum⟩ := h.natDegree_f hc
+  have hfm := (W1.toPolyZ_monic_of_getLast _ h.fl).1
+  have hout : ((st.2.2.map toPolyZ).prod).Monic := W1.monic_list_prod _ fun x hx => by
+    obtain ⟨G, hG, rfl⟩ := List.mem_map.1 hx
+    exact (W1.toPolyZ_monic_of_getLast _ (h.out G hG).1).1
+  -- the coefficient bound, through `fz`
+  have hcoef : ∀ i, 2 * |b.coeff i| < p ^ k := by
+    intro i
+    have hfzn : (toPolyZ fz).natDegree = fz.length - 1 := (W1.toPolyZ_monic_of_getLast _ hc.fzl).2
+    have hdeg : (toPolyZ st.1).natDegree ≤ (toPolyZ fz).natDegree := by
+      rw [h.fac, hfm.natDegree_mul hout]; omega
+    exact S1f.coeff_bound (ha.mul hout) (by rw [← mul_assoc, hab, ← h.fac])
+      (by omega : 2 * b.natDegree ≤ fz.length - 1) hc.bound i
+  obtain ⟨hcand, hsum⟩ := eq_candidate_rem p k hc.hk lifts st.2.1 h.nd h.lt
+    (fun j hj => hc.Lm j hj) (fun j hj => hc.Gm j hj) (fun j hj => hc.Gi j hj)
+    (fun i hi j hj hij => hc.Gd i hi j hj hij) st.1 h.red hb hab hcoef
+  have hsub : S1.Sublist st.2.1 := List.filter_sublist
+  obtain ⟨hlast, -, -, hds⟩ := cand_facts hc h S1 hsub
+  have hsum' : (S1.map fun j => ((lifts.map (polyZ (p ^ k))).getD j 0).natDegree).sum =
+      b.natDegree := by
+    rw [hds, ← hsum]
+    congr 1
+    apply List.map_congr_left
+    intro j hj
+    exact ((natDegree_ls (p ^ k) lifts j (h.lt j (hsub.subset hj))).2).symm
+  refine ⟨hcand, hsub, ?_, ?_, by rw [hsum']; exact hb2, ?_⟩
+  · intro h0
+    rw [h0] at hsum'
+    simp at hsum'
+    omega
+  · by_contra hge
+    have heq : S1 = st.2.1 := hsub.eq_of_length (le_antisymm hsub.length_le (by omega))
+    have : b.natDegree = (toPolyZ st.1).natDegree := by
+      rw [← hsum', hdsum, heq]
+      congr 1
+      apply List.map_congr_left
+      intro j hj
+      exact (natDegree_ls (p ^ k) lifts j (h.lt j hj)).1
+    omega
+  · rw [remMonic_eq_zero_iff _ _ hlast, hcand]
+    exact ⟨a, hab.symm⟩
+
 end Loop
 
 end Risch.AlgC
