@@ -1,20 +1,13 @@
 {
- "draft": "/home/claude/scratch/adr54/v2/Draft.lean",
+ "draft": "/home/claude/scratch/adr54/v3/Draft.lean",
  "tests": [
-  "/home/claude/scratch/adr54/v2/TestsBody.lean"
+  "/home/claude/scratch/adr54/v3/TestsBody.lean"
  ],
  "helpers": [
   "checkEis_eisOf"
  ],
  "equivalent": {},
  "required": {
-  "M12": {
-   "statements": [
-    "prinP_sound",
-    "LP_basis"
-   ],
-   "hypothesis": "powB_span and biInf_max need superM1 C (the power basis is maximal only for squarefree T); no test can supply a checked support on a curve outside the scope"
-  },
   "M20": {
    "statements": [
     "ordRed_sound"

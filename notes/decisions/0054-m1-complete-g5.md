@@ -1,11 +1,13 @@
 # ADR 0054: milestone 1, `CompleteOn` on G5's scope with rational residues, end to end in Lean
 
-- **Status:** draft v2 for a short re-review (2026-11-22). Branch `adr54-m1`. Nothing is built and
-  nothing is signed off. The Lean draft compiles (Appendix A). M1-S1 is proved; the other build
-  statements are `sorry`. v1 (`365b23c1`) reached `main` through the reservation merge before its
-  review (it is marked as a draft); this version replaces it.
-- **Review:** `notes/reviews/2026-11-22-adr54.md` (REPORT.md verbatim, the resolutions, the
-  provenance check).
+- **Status: signed off by the lead, 2026-11-22, as v3** (v2 with the re-review's changes, below).
+  Nothing is built. The Lean text compiles (Appendix A). M1-S1 is proved; the other build statements
+  are `sorry` until their stages. v1 (`365b23c1`) reached `main` through the reservation merge before
+  its review; this version replaces it in place.
+- **Next:** the TD-S feasibility spike (stage M1-TD), before any library work.
+- **Reviews:** `notes/reviews/2026-11-22-adr54.md` (v1) and
+  `notes/reviews/2026-11-22-adr54-rereview.md` (v2), each with REPORT.md verbatim, the
+  resolutions and the provenance check.
 - **Depends on:**
   - ADR 0052, signed off (`548dbef1`): `CompleteOn`, R1–R2, decision 5. F1 is merged (`06cfa606`,
     record `dee04a2`).
@@ -52,6 +54,38 @@
 > the Stichtenoth root-of-unity note, a kernel proof for zeroInp_den,
 > the P2 row. Re-run the checklist; push; stop for a short re-review.
 
+## The lead's sign-off (2026-11-22), verbatim
+
+> ADR 0054 re-review: copy ~/scratch/review-adr54v2/REPORT.md verbatim
+> into notes/reviews/ with the provenance check (as before, the
+> "reformatting" is likely the reviewer's own second write: confirm by
+> replay). Signed off, with: M-1 add M1-S24s lin_sol_derivP (the run's
+> concrete antiderivative, antiderOf (gcertOf inp) cs plus g₀'s
+> rational integral, differentiates to R.gVal, through checkHerm,
+> checkLP, checkLinG, lin = .sol cs), plus a failure-site row ("the
+> run's antiderivative is wrong though the system is solvable"); add to
+> the checklist that every answer branch has a lemma about the run's
+> actual output. L-1 the C_bad (y³ = x⁴ + x³) guard as a permanent
+> forgery; drop M12's required listing. L-2 under S1b the prime search
+> adds pInt/pUnit/leftInvP for basePt, with exists_good_prime5 then
+> replacing M1-S23. L-3 step 4's wording (r dx regular, not r); both
+> totals (fallback 25,290–67,100; route (a) 29,290–76,100). Note the
+> reviewer's automorphism proof route for M1-S22. Record the sign-off,
+> merge the ADR docs-only (it's already on main as v1: update in
+> place), then run the TD-S feasibility spike (routes (a)–(c), 1.5
+> days, exact Lean dependencies) before any library work; report and
+> stop.
+
+## Changes in v3 (the re-review)
+
+| finding | v3 |
+|---|---|
+| M-1 | M1-S24s `lin_sol_derivP`: the run's concrete antiderivative (`antiderOf (gcertOf inp) cs`, plus `g₀`'s rational integral `ratAnti inp`, M1-D25) differentiates to `R.gVal`, through `checkHerm`, `checkLP` on the run's `D∞`, `checkLinG` and `lin = .sol cs`. A failure-site row; checklist item 4 now requires a lemma about the run's actual output on every answer branch |
+| L-1 | The `C_bad` guard (`y³ = x⁴ + x³`: a support passing every other check on a curve outside the scope; the re-review's probe, verbatim) is a permanent forgery. M12 is now caught; its `required` listing is dropped |
+| L-2 | Under `S1b`, the prime search also requires `pInt p x₀`, `pUnit p y₀` and the `leftInvP` Taylor conditions at `basePt inp.C` (all decidable from the input), and G5's `exists_good_prime5` (with the computed point) replaces M1-S23 (D5) |
+| L-3 | Run step 4: `r dx`, not `r`, is regular at every finite place (`r = y/(x+1)` on `y² = x³ + 1` is a residue-free remainder with a simple pole of `r`), so `gcertOf` does not assume an integral `r`. Both totals: fallback 25,290–67,100, route (a) 29,290–76,100 |
+| note | M1-S22's proof route is the re-review's automorphism argument (`σ : y ↦ ζy` fixes a totally ramified `P`; `(1 − ζⁱ)·res_P = 0`) |
+
 ## Changes in draft v2
 
 Every finding is resolved. The resolutions table, finding by finding, is in the review note.
@@ -83,9 +117,9 @@ In brief:
   closed-form integral bases, at the finite places (`powB`) and at infinity (`biInf`). This
   removes Round-2's `n^n` (c4) loop on both sides (M-1). It is a trust-base addition for
   sign-off; nothing signed off accepts more than today.
-- **Estimate:** first milestone `S₁⁰` 9,500–24,600 calibrated lines; the rest of `S₁` 11,200–29,700;
-  plus TD-S (fallback 2,000–6,000, route (a) 6,000–15,000); plus F2 (2,600–6,800, its own ADR).
-  §Stages has the details.
+- **Estimate:** first milestone `S₁⁰` 9,530–24,600 calibrated lines; the rest of `S₁` 11,160–29,700;
+  plus F2 (2,600–6,800, its own ADR); plus TD-S. Totals: 25,290–67,100 with the fallback (d),
+  29,290–76,100 with route (a). §Stages has the details.
 
 ## What exists, what replaces the Python, interface, completeness: the per-piece table
 
@@ -96,7 +130,7 @@ File:line references are on `main` `3cdda071` (2026-11-21).
 | **P1 irreducibility of `yⁿ − T`** | `checkEis`/`EisW` `GCInt/Defs:149,161`; `irreducible_of_checkEis` `GCInt/Eis:32` (AB-S1); `isEisensteinAt_X_pow_sub` `G5/IntBasis:82` | `prodP.py:815–827`; `prodP.py curve_irr :597`, `emit.py irr_cert` | `curveService : Service Curve EisW (superM1 ·) (abs. irreducible)`, a computable `def` (M1-D6, L-1) | **M1-S1 `checkEis_eisOf`: proved.** M1-S2 (over `ℚ(x)`), M1-S3 (validity decided) |
 | **P2 integral bases, both sides** | `checkMaxAt`/`checkMax` `GC/Defs:225,272` (Round-2, (c4) costs `n^k`); `span_eq_integralClosure` `Maximal:962`; `mem_span_of_checkMaxAt` `:946`; `inR_of_regular` `G5/IntBasis:186`; `powB` `GC/Div/Defs:121`. Infinity is M-1's problem, not D2's | `maxcert.py integral_basis` (stops at `k > 8`); `prod.py local_basis` | closed forms `powB`/`mcPow` (finite), `biInf`/`mcInf` (infinity), checked by `checkC01`; entry points `checkSuppP`, `checkLP`, `checkPrinP` | M1-S4 `powB_span`, M1-S4b `biInf_max`, M1-S4c `checkC01_mcPow`/`checkC01_mcInf`; soundness M1-S16 `prinP_sound`, M1-S17 `LP_basis` |
 | **P3 places** | `checkPlace`, `FibreW`, `checkFibre` `GC/Places/Defs:107,134,143`; `WSupp`, `checkSupp` `GC/Div/Defs:85,135`; soundness `Places/Fibre:136,235,255`; existence noncomputable, unramified only: `exists_placeW` `WFinal:28`, `exists_fibreW` `WFibre2:95` | `prodP.py places_over :276`, `fibreW_lean :647`, `series_root :264` | `fibreOf F C π` (finite; F2), `fibreInfOf C`; check `checkFibre` on `powB` / `biInf` | M1-S5 `checkFibre_fibreOf`, M1-S6 `checkFibre_fibreInfOf` |
-| **P4 the split, Hermite, the rational part** | `checkDeriv`, `HermW`, `checkHerm` `GCInt/Defs:61,86,101`; `checkLinG` `:279`; `lin_sol_deriv` `GIS7:33`, `checkLinG_incons_sound` `Lin:140` (both through `checkCurveG`, so `checkMax`); `Risch/Linear` `solve`/`solve_spec` `Solve:55,76`; `integrateRational` `Rational/Integrate:99`, `integrateRational_sound` `IntegrateSound:190`. No existence for `HermW`, `LCert`, `LinW` | `prodP.py hermite :449`, `wmatrix :436`; `PHelpers.lean solveLin5 :54`, `mkRW :92`; `rr.py` | `upper`; `derivOf`, `hermOf`, `lcOf`, `linOf`, `gcertOf`; check `checkDeriv`, `checkHerm`, `checkLP`, `checkLinG` | M1-S21 `elementary_iff_upper`; M1-S7 `checkHerm_hermOf`; M1-S14 `checkLP_lcOf`; M1-S15 `checkLinG_linOf`; M1-S8 `elementary_iff_of_residueFree`; M1-S24 `linOf_iff` |
+| **P4 the split, Hermite, the rational part** | `checkDeriv`, `HermW`, `checkHerm` `GCInt/Defs:61,86,101`; `checkLinG` `:279`; `lin_sol_deriv` `GIS7:33`, `checkLinG_incons_sound` `Lin:140` (both through `checkCurveG`, so `checkMax`); `Risch/Linear` `solve`/`solve_spec` `Solve:55,76`; `integrateRational` `Rational/Integrate:99`, `integrateRational_sound` `IntegrateSound:190`. No existence for `HermW`, `LCert`, `LinW` | `prodP.py hermite :449`, `wmatrix :436`; `PHelpers.lean solveLin5 :54`, `mkRW :92`; `rr.py` | `upper`; `derivOf`, `hermOf`, `lcOf`, `linOf`, `gcertOf`; check `checkDeriv`, `checkHerm`, `checkLP`, `checkLinG` | M1-S21 `elementary_iff_upper`; M1-S7 `checkHerm_hermOf`; M1-S14 `checkLP_lcOf`; M1-S15 `checkLinG_linOf`; M1-S8 `elementary_iff_of_residueFree`; M1-S24 `linOf_iff`; M1-S24s `lin_sol_derivP` (the `integral` answer) |
 | **P5 residues and log parts** | `resFinAt`, `resInfAt`, `readRes`, `isRat` `GCInt5/Defs:51,74,120,132`; `LogTerm`, `checkInv` `:155,173`; `checkPrin_complete` `G5/PrinComplete:556` (classical); `Risch.Poly.resultant` `Rational/Resultant:36`. Trager's step only for `y² = P`: `trager_core` `Jac/Trager:314`. No curve `R(Z)` | `prod5b.py`, `hyp_log_producer.py`, `rr.py` | `resPoly` (on `upper inp`), `resPolyQ` (on `g₀`), then F1's `factorQ`; `prinOf`, `resDivOf`; check `resRational`, `resZero`, `checkPrinP` | M1-S13, M1-S13⁰ (the scopes decided); M1-S22 `res_upper_branch`; M1-S9 `trager_super`; M1-S11 `prinOf_spec`; bridges M1-S18 `dplace_over`, M1-S19 `resDiv_spec` |
 | **P6 the torsion decision** | `checkK5`, `checkTor5`, `rischG5` `G5/Defs:237,256,297`; `rischG5_total_enum` `WFinal:81` (classical decoder; **a rational non-Weierstrass base point**); `exists_good_prime5` `GoodPrime:125` (**base point**); `redDiv_torsion` `RiemTorsRed:151`; `nontorsion_red` `CompMath:30`. No `Pic⁰(𝔽_p)` arithmetic, no `L(D)` over `𝔽_p` | `prod5b.py` / `jac_producer.py` | `ordRed p C s m fuel` (search over `𝔽_q`), then `prinOf` on `N·D` | M1-S23 `exists_goodRed5`; M1-S10s `ordRed_sound`; M1-S10 `ordRed_complete`; M1-S12 `torsion_iff_red` (TD-S, research: the spike) |
 | **runs** | `CompleteOn`, `AlgResult`, `Holds` `Risch/AlgC/Spec.lean`; F1 `factorQ`, `zcertOf` | the producer arguments of `rischGC`, `rischGC5`, `rischG5` | `integrateM10`, `integrateM1`: computable, no producer argument | M1-S20⁰ `completeOn_M10`, M1-S20 `completeOn_M1` |
@@ -121,7 +155,10 @@ Notes on the table:
   always elementary (M1-S21). The `y^{≥1}` part goes through diagonal Hermite (App. A, Cases 1–3,
   pp. 75–77), keeping `checkHerm`'s contract.
 - **P5 (M-2).** The `y^{≥1}` part has no residues where `ord y ≠ 0`, that is over the roots of `T`
-  and at infinity (Trager pp. 62–63; M1-S22). So `R(Z)` of `upper inp` reads its residues exactly.
+  and at infinity (Trager pp. 62–63; M1-S22). The proof route is the re-review's: such a `P` is
+  totally ramified, so `σ : y ↦ ζy` fixes it, and `σ(Gᵢyⁱdx) = ζⁱGᵢyⁱdx` gives
+  `(1 − ζⁱ)·res_P = 0` for `1 ≤ i < n`. That needs no Hermite reduction and is not limited to
+  simple poles. So `R(Z)` of `upper inp` reads its residues exactly.
   `g₀`'s residues come from `resPolyQ` (Rothstein–Trager). At a place over `x₀` with index `e`,
   `g₀`'s residue is `e·res_{x₀}(g₀ dx)`: zero or rational together with `res_{x₀}`. **The review's
   counterexample** is `g = 1/(x+1)` on `y² = x³ + 1`, where `R(Z)` of the whole `g` reads `1`
@@ -140,12 +177,15 @@ Notes on the table:
 2. If `resZero inp` fails (both residue polynomials must be monomials in `Z`), refuse
    `.outOfScope`. That is true by M1-S13⁰.
 3. Integrate `g₀` by `integrateRational`. It is residue-free, so its integral is rational.
-4. For the `y^{≥1}` part: Hermite (`derivOf`, `hermOf`) gives `h′ + r`. With all residues `0` and
-   simple poles, `r` is regular at every finite place, so the support is `⟨[], fibreInfOf C⟩`.
+4. For the `y^{≥1}` part: Hermite (`derivOf`, `hermOf`) gives `h′ + r`. With all residues `0`,
+   `r dx` (not `r`) is regular at every finite place, and an antiderivative is regular there, so
+   the support of `D∞` is `⟨[], fibreInfOf C⟩`. (On `y² = x³ + 1`, `r = y/(x+1)` is residue-free
+   with `ord_P r = −1` at the branch place over `−1`; `gcertOf` does not assume `r` integral.)
    Then `D∞` (`dInf`, existing), `L(D∞)` (`lcOf`, checked by `checkLP`) and the linear system
    (`linOf`).
-5. A solution gives `integral` (`v = ∫g₀ + h + Σ cⱼ wⱼ`). An inconsistency gives `notElementary`
-   (M1-S24, M1-S8, M1-S21).
+5. A solution `cs` gives `integral` with `v = ratAnti inp + antiderOf (gcertOf inp) cs`, which
+   differentiates to `g` by M1-S24s. An inconsistency gives `notElementary` (M1-S24, M1-S8,
+   M1-S21).
 
 **`integrateM1` on `S₁` (stage M1g):** steps 1 and 3–5 as above, except:
 - step 2 refuses only if `resRational` fails (M1-S13);
@@ -187,7 +227,10 @@ Notes on the table:
       Lemma 3.2, p. 131, which is a statement about `λ`; the review corrected v1's description).
       This needs the Jacobian's formal group, which Mathlib lacks.
     - (c) Trager's own method (p. 67): prime-to-`p` injectivity at two primes.
-  - **Fallback:** `S1b = S₁ ∧ basePt` (M1-D23). The point is computed by a fixed rule from the
+  - **Fallback:** `S1b = S₁ ∧ basePt` (M1-D23). Under it, the run's prime search also requires,
+    at `(x₀, y₀) = basePt inp.C`, `pInt p x₀`, `pUnit p y₀` and the `leftInvP` Taylor conditions
+    (all decidable from the input), and G5's `exists_good_prime5`, with the computed point,
+    replaces M1-S23 (the re-review's L-2). The point is computed by a fixed rule from the
     input (rule 9c), so it is not a supplied witness, and G5's argument applies. Guards:
     `y² = x³ + 1` gives `(0, 1)`; `y² = x³ + 7` gives none; genus 0 skips `T(x₀) = 0`.
 
@@ -208,6 +251,7 @@ Notes on the table:
 | M1-D19 | `upper`, `g0Val` | the `y⁰` split (M-2) |
 | M1-D11, D12 | `derivOf`, `hermOf` | derivative matrix, diagonal Hermite (stubs) |
 | M1-D16, D17, D24 | `lcOf`, `linOf`, `gcertOf` | `L(D)`, the linear system, the run's GI certificate (stubs) |
+| M1-D25 | `antiderOf`, `ratAnti` | the run's concrete antiderivatives (stubs) |
 | M1-D14, D14b, D15 | `resPoly`, `resPolyQ`, `resRational`, `isMonoZ`, `resZero` | residue polynomials (stubs) and the residue clauses decided |
 | M1-D13 | `prinOf` | principality over `ℚ` (stub) |
 | M1-D21, D22 | `embR`, `DOver`, `resDivOf` | the bridges' objects (stubs except `DOver`) |
@@ -227,7 +271,7 @@ Plus `ordFuel`, an untrusted bound (an overestimate is harmless given M1-S10s).
 | M1-S16, S17 | `prinP_sound`, `LP_basis` | M1⁰ | `sorry` |
 | M1-S6 | `checkFibre_fibreInfOf` | M1⁰ | `sorry` |
 | M1-S21 | `elementary_iff_upper` | M1⁰ | `sorry` |
-| M1-S7, S8, S14, S15, S24 | `checkHerm_hermOf`, `elementary_iff_of_residueFree`, `checkLP_lcOf`, `checkLinG_linOf`, `linOf_iff` | M1⁰ | `sorry` |
+| M1-S7, S8, S14, S15, S24, S24s | `checkHerm_hermOf`, `elementary_iff_of_residueFree`, `checkLP_lcOf`, `checkLinG_linOf`, `linOf_iff`, `lin_sol_derivP` | M1⁰ | `sorry` |
 | M1-S13⁰ | `resZero_iff` | M1⁰ | `sorry` |
 | M1-S20⁰ | `completeOn_M10` | M1⁰ | `sorry` |
 | M1-S5 | `checkFibre_fibreOf` | M1c | `sorry` |
@@ -274,7 +318,7 @@ proof with no template, or a refactor across signed-off proofs. F1 came in at 4,
 | M1⁰ P4 | Hermite (Trager App. A) | S7 | 1,500–4,000 | 0.85 | 1,300–3,400 |
 | M1⁰ P4 | `L(D)` completeness (none exists for `checkL`) | S14 | 1,000–2,500 | 2× | 2,000–5,000 |
 | M1⁰ P4 | linear system | S15 | 200–500 | 0.85 | 170–430 |
-| M1⁰ P4 | split, residue-free decision, the branch through the entry points | S21, S8, S24 | 600–1,800 | 2× | 1,200–3,600 |
+| M1⁰ P4 | split, residue-free decision, the branch through the entry points | S21, S8, S24, S24s | 600–1,800 | 2× | 1,200–3,600 |
 | M1⁰ P5 | `resPolyQ`, `resPoly`, `resZero` decided (incl. `R(Z) ≠ 0` and `DPlace`s at ramified places) | S13⁰ | 1,000–2,500 | 2× | 2,000–5,000 |
 | M1⁰ | `integrateM10`, headline, statement check | S20⁰ | 600–1,500 | 0.85 | 500–1,300 |
 | **M1⁰ total** | | | | | **9,530–24,600** |
@@ -290,7 +334,8 @@ proof with no template, or a refactor across signed-off proofs. F1 came in at 4,
 | M1f | TD-S by the spike's route: fallback (d) / route (a) | S12 | 1,000–3,000 / 6,000–15,000 | 2× / T5 | 2,000–6,000 / 6,000–15,000 |
 | M1g | `integrateM1`, headline, statement check | S20 | 1,000–2,500 | 0.85 | 850–2,100 |
 | **M1 after M1⁰** (excl. F2, TD-S) | | | | | **11,160–29,700** |
-| **total** (M1⁰ + rest + F2 + TD-S fallback) | | | | | **≈ 25,300–67,100** |
+| **total, TD-S fallback (d)** (M1⁰ + rest + F2 + fallback) | | | | | **25,290–67,100** |
+| **total, TD-S route (a)** (M1⁰ + rest + F2 + route (a)) | | | | | **29,290–76,100** |
 
 The total is above v1's 15,050–42,000. That is the omitted items (L-4): F2, the closed form at
 infinity, the split, the bridges, TD-S. It is also above the scoping report's 15,000–35,000 for the
@@ -367,7 +412,11 @@ No stage takes a supplied sub-problem. The runs have no producer argument.
 
 ### 4. No unstated signatures
 
-Every service has a stated producer, checker and completeness lemma. Every branch of both runs has
+**Every answer branch has a lemma about the run's actual output** (the re-review's M-1): `integral`
+on `S₁⁰` by M1-S24s (the concrete `v`); `notElementary` on `S₁⁰` by M1-S24 (`←`), M1-S8, M1-S21; the
+log-part `integral` on `S₁` by M1-S11 and M1-S16 (the certificate `pc` the run outputs) with the
+M1e bookkeeping lemma; `notElementary` on `S₁` by M1-S9, M1-S10s, M1-S12; refusals by M1-S3,
+M1-S13, M1-S13⁰. Every service has a stated producer, checker and completeness lemma. Every branch of both runs has
 a stated lemma (§5). Review H-2's two bridges are now stated (M1-S18, M1-S19). The residue-free
 branch's soundness through the entry points is now stated (M1-S24), since GI's lemmas assume
 `checkCurveG`. Two bookkeeping lemmas are deferred to M1e: the log-part subtraction (about the
@@ -381,7 +430,8 @@ existing `charLog`/`remG`, `GCInt5/Defs:187,207`), and `hermOf`'s `r` against th
 | out of scope (curve) | `superM1` decided |
 | out of scope (residues) | M1-S13⁰ (`S₁⁰`), M1-S13 (`S₁`) |
 | `g₀` | `integrateRational_sound` (existing) + M1-S21 |
-| residue-free, solution or inconsistency | M1-S24, M1-S8, M1-S14, M1-S15, M1-S17 |
+| residue-free, solution (the run's `v`) | M1-S24s, M1-S14, M1-S15, M1-S17 |
+| residue-free, inconsistency | M1-S24, M1-S8, M1-S21 |
 | residues, principal | M1-S11, M1-S16, M1-S18, M1-S19 |
 | residues, not principal | M1-S9, M1-S10s, M1-S12 |
 
@@ -418,6 +468,7 @@ The `notElementary` exhibit for `S₁⁰` (`∫ dx/y`: `ResidueFree`) and a nonz
 | no `L(D∞)` certificate | the run refuses | `checkLP_lcOf` |
 | no linear-system witness | the run refuses | `checkLinG_linOf` |
 | the residue-free branch answers wrongly through the entry points | a false answer | `linOf_iff` |
+| the run's antiderivative is wrong though the system is solvable | a false `integral` | `lin_sol_derivP` |
 | residue-free but a log term needed | a false `notElementary` | `elementary_iff_of_residueFree` |
 | `.outOfScope` inside `S₁` / `S₁⁰` | a false reason | `resRational_iff`, `resZero_iff` |
 | no multiple of `D` principal yet elementary | a false `notElementary` | `trager_super` |
@@ -447,7 +498,7 @@ The `notElementary` exhibit for `S₁⁰` (`∫ dx/y`: `ResidueFree`) and a nonz
 | M9 mcDiag: the exponent below n raised by one | caught |
 | M10 mcDiag: the wrap-around without the division by t^e | caught |
 | M11 infA: r off by one | caught |
-| M12 checkSuppP: superM1 dropped | survives (required by prinP_sound, LP_basis) |
+| M12 checkSuppP: superM1 dropped | caught |
 | M13 checkSuppP: the infinity fibre unchecked | caught |
 | M14 checkPrinP: mc = default (review H-1's forgery) | caught |
 | M15 iroot: no perfect-power test | caught |
@@ -465,14 +516,11 @@ The `notElementary` exhibit for `S₁⁰` (`∫ dx/y`: `ResidueFree`) and a nonz
 | P7 resZero: R(Z) of the whole input (M-2) | caught (proofs on) |
 | P8 S1b: the base point not required | caught (proofs on) |
 
-Totals: 18 executable mutants caught. 2 survive and are listed `required` by a statement:
-- M12 (by `prinP_sound`, `LP_basis`): no test can supply a checked support on a curve outside the
-  scope;
-- M20 `ordRed := some 1` (by `ordRed_sound`): `ordRed` is a stub until M1f.
-
-Each listing is a debt: at its stage, remove the conjunct and confirm that the named statement's
-proof fails (harness rule 7). 0 unexplained survivors, 0 stale or orphan listings. Proofs on, 8 of
-8 caught. Exit 0.
+Totals: 19 executable mutants caught. M12 is caught by the `C_bad` forgery (the re-review's L-1).
+1 survives and is listed `required` by a statement: M20 `ordRed := some 1` (by `ordRed_sound`;
+`ordRed` is a stub until M1f). The listing is a debt: at M1f, replace the stub, confirm that
+`ordRed_sound`'s proof fails on the constant, and `#guard` the real `ordRed` (harness rule 7).
+0 unexplained survivors, 0 stale or orphan listings. Proofs on, 8 of 8 caught. Exit 0.
 
 ### 9–14.
 
@@ -486,6 +534,8 @@ proof fails (harness rule 7). 0 unexplained survivors, 0 stale or orphan listing
   - the forgery `(x) = −3∞` passes every order check, which is shown (`ordInf … = some (−3)`),
     and fails only on the unit check;
   - `y³ = x²` passes `inScope5` and fails only squarefreeness;
+  - `C_bad` (`y³ = x⁴ + x³`) has a support passing every other check of `checkSuppP`, and fails
+    only `superM1`;
   - the `x² + 2x + 1` control uses the producer that passes on squarefree `T`.
 - **13 (`ImplSound`/`ImplDecides`):** not applicable.
 - **14 (statement check):** `Test/Adr54Statements.lean` with its negative-control script, created at
@@ -502,26 +552,26 @@ All Lean compiles ran under
 (F1's branch; F1 is merged into `main`).
 
 ```
-cat Draft.lean TestsBody.lean > Compiled.lean && lake env lean ~/scratch/adr54/v2/Compiled.lean
+cat Draft.lean TestsBody.lean > Compiled.lean && lake env lean ~/scratch/adr54/v3/Compiled.lean
 rc=0; 0 lines containing "error"
 ```
 
 ```
-python3 scripts/mutate_common.py ~/scratch/adr54/v2/mutants.json --root ~/scratch/wt-f1 --strict-listings
+python3 scripts/mutate_common.py ~/scratch/adr54/v3/mutants.json --root ~/scratch/wt-f1 --strict-listings
 memory cap (rule 13): 16384 MB per compile
-BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (3.7 s, peak 5263 MB)
-M1 sqfreeQ: gcd tested against 0: 2 #guard failures, 0 other errors -> caught
-M2 superM1: squarefreeness dropped: 1 #guard failures, 1 other errors -> caught
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (3.7 s, peak 5257 MB)
+M1 sqfreeQ: gcd tested against 0: 4 #guard failures, 0 other errors -> caught
+M2 superM1: squarefreeness dropped: 3 #guard failures, 1 other errors -> caught
 M3 superM1: G5's scope dropped: 3 #guard failures, 1 other errors -> caught
 M4 eisOf: U = 1: 4 #guard failures, 0 other errors -> caught
 M5 eisOf: the Bezout pair swapped: 4 #guard failures, 0 other errors -> caught
 M6 eisOf: nonzero quotients: 4 #guard failures, 0 other errors -> caught
 M7 eisOf: v = 1: 4 #guard failures, 0 other errors -> caught
 M8 checkC01: closure under multiplication (c1) dropped: 2 #guard failures, 0 other errors -> caught
-M9 mcDiag: the exponent below n raised by one: 10 #guard failures, 0 other errors -> caught
-M10 mcDiag: the wrap-around without the division by t^e: 5 #guard failures, 0 other errors -> caught
-M11 infA: r off by one: 9 #guard failures, 0 other errors -> caught
-M12 checkSuppP: superM1 dropped: 0 #guard failures, 0 other errors -> survives (required by prinP_sound, LP_basis: powB_span and biInf_max need superM1 C (the power basis is maximal only for squarefree T); no test can supply a checked support on a curve outside the scope)
+M9 mcDiag: the exponent below n raised by one: 12 #guard failures, 0 other errors -> caught
+M10 mcDiag: the wrap-around without the division by t^e: 6 #guard failures, 0 other errors -> caught
+M11 infA: r off by one: 11 #guard failures, 0 other errors -> caught
+M12 checkSuppP: superM1 dropped: 1 #guard failures, 0 other errors -> caught
 M13 checkSuppP: the infinity fibre unchecked: 1 #guard failures, 0 other errors -> caught
 M14 checkPrinP: mc = default (review H-1's forgery): 1 #guard failures, 0 other errors -> caught
 M15 iroot: no perfect-power test: 2 #guard failures, 0 other errors -> caught
@@ -530,8 +580,8 @@ M17 upper: y⁰ kept: 1 #guard failures, 0 other errors -> caught
 M18 isMonoZ: the zero polynomial accepted: 1 #guard failures, 0 other errors -> caught
 M19 basePt: the nonzero test dropped: 1 #guard failures, 0 other errors -> caught
 M20 ordRed := some 1 (review H-2): 0 #guard failures, 0 other errors -> survives (required by ordRed_sound: LinEqK … (N • redDiv D) 0: a constant ordRed makes the conclusion false for a divisor of order 2 (review H-2's 2P − 2∞ read as P − ∞); ordRed is a stub until M1f, where the statement check #guards it)
-summary: 18 caught, 0 equivalent, 2 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory []
-BASE (proofs on): 0 #guard failures, 0 other errors (3.6 s, peak 5270 MB)
+summary: 19 caught, 0 equivalent, 1 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory []
+BASE (proofs on): 0 #guard failures, 0 other errors (3.7 s, peak 5264 MB)
 P1 S1: rational residues dropped: 0 #guard failures, 3 other errors -> caught (proofs on)
 P2 RationalResidues: residues in Ck (vacuous): 0 #guard failures, 3 other errors -> caught (proofs on)
 P3 curveService: another producer: 1 #guard failures, 2 other errors -> caught (proofs on)
@@ -542,14 +592,14 @@ P7 resZero: R(Z) of the whole input (M-2): 0 #guard failures, 1 other errors -> 
 P8 S1b: the base point not required: 0 #guard failures, 1 other errors -> caught (proofs on)
 proofs-on summary: 8 caught, 0 listed survivors, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory []
 
-real	1m47.858s
-user	1m47.753s
-sys	0m32.790s
+real	1m49.882s
+user	1m46.691s
+sys	0m35.437s
 exit 0
 ```
 
 ```
-python3 scripts/check_failure_sites.py notes/decisions/0054-m1-complete-g5.md --section "7. Failure-site table" --draft ~/scratch/adr54/v2/Draft.lean --root ~/scratch/wt-f1
+python3 scripts/check_failure_sites.py notes/decisions/0054-m1-complete-g5.md --section "7. Failure-site table" --draft ~/scratch/adr54/v3/Draft.lean --root ~/scratch/wt-f1
 ok   row the Eisenstein witness fails on an in-scope curve: checkEis_eisOf
 ok   row irreducibility only over `ℚ̄(x)`: irreducible_of_checkEis'
 ok   row validity needs a search: valid_of_superM1
@@ -565,6 +615,7 @@ ok   row Hermite fails: checkHerm_hermOf
 ok   row no `L(D∞)` certificate: checkLP_lcOf
 ok   row no linear-system witness: checkLinG_linOf
 ok   row the residue-free branch answers wrongly through the entry points: linOf_iff
+ok   row the run's antiderivative is wrong though the system is solvable: lin_sol_derivP
 ok   row residue-free but a log term needed: elementary_iff_of_residueFree
 ok   row `.outOfScope` inside `S₁` / `S₁⁰`: resRational_iff, resZero_iff
 ok   row no multiple of `D` principal yet elementary: trager_super
@@ -576,25 +627,25 @@ ok   row `ordRed` returns a wrong order (H-2): ordRed_sound
 ok   row the order search does not terminate: ordRed_complete
 ok   row `N·D` not principal but `D` torsion: torsion_iff_red
 ok   row the assembled runs refuse in scope: completeOn_M10, completeOn_M1
-failure-site check passed (26 rows, draft /home/claude/scratch/adr54/v2/Draft.lean)
+failure-site check passed (27 rows, draft /home/claude/scratch/adr54/v3/Draft.lean)
 exit 0
-# negative control: `ordRed_sound` renamed `ordRed_sound_typo` in its row (Neg1.md)
-FAIL row `ordRed` returns a wrong order (H-2): names no theorem/lemma of the draft; undeclared: ordRed_sound_typo
+# negative control: `lin_sol_derivP` renamed `lin_sol_derivP_typo` in its row (Neg1.md)
+FAIL row the run's antiderivative is wrong though the system is solvable: names no theorem/lemma of the draft; undeclared: lin_sol_derivP_typo
 exit 1
 ```
 
-## Appendix A: the Lean draft (`~/scratch/adr54/v2/Draft.lean`, verbatim)
+## Appendix A: the Lean draft (`~/scratch/adr54/v3/Draft.lean`, verbatim)
 
 ```lean
 import Risch
 
 /-!
-# ADR 0054 draft v2: milestone 1, `CompleteOn` on G5's scope with rational residues
+# ADR 0054 v3 (signed off): milestone 1, `CompleteOn` on G5's scope with rational residues
 
-**Draft for sign-off; the build stages' statements are `sorry`.** v2 folds in the review
-(`notes/reviews/2026-11-22-adr54.md`): H-1 (new entry points, signed-off checkers unchanged), H-2
-(`ordRed_sound`, the bridges), M-1 (the closed-form basis at infinity), M-2 (the `y⁰` split), M-3
-(the first milestone `S₁⁰`, the fixed-rule base point), L-1, L-2.
+**Signed off by the lead (2026-11-22) as v3; the build stages' statements are `sorry` until
+built.** v2 folded in the review (`notes/reviews/2026-11-22-adr54.md`); v3 the re-review
+(`notes/reviews/2026-11-22-adr54-rereview.md`): M-1 `lin_sol_derivP`, L-1 the `C_bad` forgery,
+M1-S22's automorphism route.
 -/
 
 namespace Risch.AlgC.M1
@@ -930,7 +981,9 @@ theorem elementary_iff_upper {inp : AlgInput} (hS : superM1 inp.C = true) (hd : 
 /-- **M1-S22 (no residues of the `y^{≥1}` part at branch places; Trager pp. 62–63).** At a place
 where `y` has nonzero order (over a root of `T`, or at infinity) the residue of
 `(g − g₀) dx` is `0`. So `R(Z)` of `upper inp` reads the residues exactly (review M-2: at branch
-places `R(Z)` gives residue/`e`, wrong for `g₀`). -/
+places `R(Z)` gives residue/`e`, wrong for `g₀`). Proof route (the re-review): `P` is totally
+ramified, so `σ : y ↦ ζy` fixes it; `σ(Gᵢyⁱdx) = ζⁱGᵢyⁱdx` gives `(1 − ζⁱ)·res_P = 0` for
+`1 ≤ i < n` (no Hermite reduction needed, and not only simple poles). -/
 theorem res_upper_branch {inp : AlgInput} (hS : superM1 inp.C = true) (hd : inp.den ≠ 0)
     (Ck L : Type) [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L] [Differential L]
     [Algebra Ck L] [CharZero L] (R : AlgReal inp Ck L) (p : DPlace Ck L)
@@ -990,6 +1043,27 @@ run's linear system has a solution iff the `y^{≥1}` part is a derivative in `L
 theorem linOf_iff {inp : AlgInput} (hS : S10 inp) (Ck L : Type) [Field Ck] [IsAlgClosed Ck]
     [CharZero Ck] [Field L] [Differential L] [Algebra Ck L] [CharZero L] (R : AlgReal inp Ck L) :
     (∃ cs, linOf inp.C.n (gcertOf inp) = .sol cs) ↔ ∃ v : L, v′ = R.gVal - g0Val R := by
+  sorry
+
+/-- **M1-D25. The run's concrete antiderivatives** (stubs): `antiderOf c cs = h + Σ c_{ji} xⁱ vⱼ` of
+the `y^{≥1}` part, from the GI certificate's Hermite witness and the solution `cs`; `ratAnti inp`
+is the rational part of `integrateRational` on `g₀` (on `S₁⁰` its log part is empty). -/
+def antiderOf (c : GCert) (cs : List ℚ) : AElt := sorry
+
+def ratAnti (inp : AlgInput) : AElt := sorry
+
+/-- **M1-S24s (the `integral` answer is right; the re-review's M-1).** The restatement of GI's
+`GReal.lin_sol_deriv` through the entry points: with the run's certificate passing `checkHerm`,
+`checkLP` on the run-computed `D∞`, and `checkLinG` with `lin = .sol cs`, the run's concrete
+antiderivative, plus `g₀`'s rational integral, differentiates to `g`. -/
+theorem lin_sol_derivP {inp : AlgInput} (hS : S10 inp) (Ck L : Type) [Field Ck] [IsAlgClosed Ck]
+    [CharZero Ck] [Field L] [Differential L] [Algebra Ck L] [CharZero L] (R : AlgReal inp Ck L)
+    (hh : checkHerm inp.C (powB inp.C.n) (derivOf inp.C) (gcertOf inp).g (gcertOf inp).hw = true)
+    (mD : Mults) (hmD : dInf inp.C (gcertOf inp) = some mD)
+    (hL : checkLP inp.C (gcertOf inp).s mD (gcertOf inp).lc = true)
+    (hlin : checkLinG inp.C.n (gcertOf inp) = true) (cs : List ℚ) (hcs : (gcertOf inp).lin = .sol cs)
+    (ρ : Ck) :
+    (R.eval ρ (antiderOf (gcertOf inp) cs) + R.eval ρ (ratAnti inp))′ = R.gVal := by
   sorry
 
 /-! ### P5. The residues and the log part (Trager Ch. 5) -/
@@ -1188,10 +1262,10 @@ theorem completeOn_M1 : CompleteOn S1 integrateM1 := by
 end Risch.AlgC.M1
 ```
 
-## Appendix B: the tests (`~/scratch/adr54/v2/TestsBody.lean`, verbatim; compiled appended to Appendix A)
+## Appendix B: the tests (`~/scratch/adr54/v3/TestsBody.lean`, verbatim; compiled appended to Appendix A)
 
 ```lean
-/-! # ADR 0054 draft v2: tests (appended to the draft by the harness) -/
+/-! # ADR 0054 v3: tests (appended to the draft by the harness) -/
 
 namespace Risch.AlgC.M1.T54
 open CompPoly Risch.GC Risch.GCInt Risch.NumField Risch.AlgC Risch.G5 Risch.AlgC.M1
@@ -1266,6 +1340,19 @@ def FWi_pic : FibreW := ⟨ofList [(0 : ℚ), (1 : ℚ)], [PW_pic_pinf], []⟩
 #guard !checkSuppP C_pic ⟨[], { FWi_pic with places := [] }⟩
 #guard !checkSuppP C_pic ⟨[FWi_pic], FWi_pic⟩
 #guard !checkSuppP (sup 2 (q [1, 2, 1])) ⟨[], FWi_pic⟩
+-- the re-review's forgery (L-1, permanent; rule 9b): y³ = x⁴ + x³ (T = x³(x + 1), not squarefree, so
+-- outside the scope) with the same r = 2 at infinity and a fibre at infinity that passes every
+-- other check (w = s²(1 + s³)^{1/3}, 24 terms, in ADR 0029's format from PW_pic_pinf; the re-review's
+-- a/tail.lean, verbatim): only `superM1` rejects it (mutant M12)
+def C_bad : Curve := sup 3 (q [0, 0, 0, 1, 1])
+def PW_bad : PlaceW := { PW_pic_pinf with ys := [(0 : PQ), (0 : PQ), ofList [(1 : ℚ)], (0 : PQ), (0 : PQ), ofList [(1/3 : ℚ)], (0 : PQ), (0 : PQ), ofList [(-1/9 : ℚ)], (0 : PQ), (0 : PQ), ofList [(5/81 : ℚ)], (0 : PQ), (0 : PQ), ofList [(-10/243 : ℚ)], (0 : PQ), (0 : PQ), ofList [(22/729 : ℚ)], (0 : PQ), (0 : PQ), ofList [(-154/6561 : ℚ)], (0 : PQ), (0 : PQ), ofList [(374/19683 : ℚ)]] }
+def FWi_bad : FibreW := ⟨ofList [(0 : ℚ), (1 : ℚ)], [PW_bad], []⟩
+#guard superM1 C_bad = false
+#guard checkC01 C_bad (powB 3) (mcPow C_bad)
+#guard checkC01 C_bad.atInf (biInf C_bad) (mcInf C_bad)
+#guard checkFibre C_bad.atInf (biInf C_bad) FWi_bad
+-- so checkSuppP without its superM1 conjunct accepts this support: the guard below catches M12
+#guard !checkSuppP C_bad ⟨[], FWi_bad⟩
 -- the principal-divisor entry point on that support: the trivial certificate (a = 1, D = E = 0)
 -- passes; the forgery "(x) = −3∞" (ord_∞ x = −3 is right, but x has zeros over x = 0, which
 -- nothing lists) passes every order check, and is rejected only by the unit check that reads the
