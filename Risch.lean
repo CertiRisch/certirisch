@@ -861,6 +861,8 @@ import Risch.AlgC.M1.HermExist
 import Risch.AlgC.M1.HermOf
 import Risch.AlgC.M1.LP
 import Risch.AlgC.M1.Real
+import Risch.AlgC.M1.OrdInf
+import Risch.AlgC.M1.GCert
 import Risch.Fac.Defs
 import Risch.Fac.ZList
 import Risch.Fac.Rabin
