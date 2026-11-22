@@ -310,12 +310,13 @@ def TanValid (e : ExprT K) : Prop :=
 
 variable [CharZero K]
 
-/-- **TD7. What a refusal reason claims about `e`**, for a run on the scope `S` (ADR 0052's A-D3,
-which also takes the scope): `outOfClass`, that `e` is outside `S`; `undefined`, that `e` is in
-`S` and defined in no germ model. -/
+/-- **TD7. What a refusal reason claims about `e`**, for a run on the scope `S` (ADR 0052's A-D3:
+only the scope reason mentions `S`): `outOfClass`, that `e` is outside `S`; `undefined`, that `e`
+is defined in no germ model. `undefined` does not mention `S` (re-review L-1), so
+`TanCompleteOn` is monotone in `S` (test `TanCompleteOn.mono`). -/
 def TanRefuse.Meaning (S : ExprT K → Prop) (e : ExprT K) : TanRefuse → Prop
   | .outOfClass => ¬ S e
-  | .undefined => S e ∧ ¬ TanValid e
+  | .undefined => ¬ TanValid e
 
 end Valid
 
@@ -366,7 +367,9 @@ variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [ConstSpan K]
 /-- **TD9. ADR 0052's `CompleteOn` (A-D6) in this stage's realizations** (review M-1): sound in
 every realization in which `e` is defined (TP-S3's), never refuses a valid input in scope `S`,
 refuses every invalid input, and every refusal's reason is true of `e` for `S`. ADR 0052's rules
-R1–R2 apply: `S` is a predicate on the input alone and `run` a specific computable `def`. -/
+R1–R2 apply: `S` is a predicate on the input alone and `run` a specific computable `def`.
+`sound` binds no `[CharZero L]` (A-D6 does): it is derivable, since `algebraMap C L` is injective
+and `C` has characteristic 0 (re-review L-3). -/
 structure TanCompleteOn (S : ExprT K → Prop) (run : (e : ExprT K) → TanResult e) : Prop where
   sound : ∀ (e : ExprT K) (C L : Type) [Field C] [IsAlgClosed C] [CharZero C] [Field L]
     [Differential L] [Algebra C L] (κ : K →+* C), (∀ c : C, (algebraMap C L c)′ = 0) →
