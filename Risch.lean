@@ -143,6 +143,7 @@ import Risch.M2I.Sound
 import Risch.HypK.Exists
 import Risch.Linear.Arr
 import Risch.Linear.ArrQ
+import Risch.Linear.SolveF
 import Risch.Linear.ConstantSystem
 import Risch.Linear.Solve
 import Risch.Monomial.AnyConstants

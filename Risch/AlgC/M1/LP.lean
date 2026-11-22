@@ -21,7 +21,7 @@ def leftInvOf (cols : List (List ℚ)) : List (List ℚ) :=
   let c := cols.length
   let M : Matrix (Fin c) (Fin c) ℚ := fun i j => (cols.getD i []).getD j 0
   (List.range c).map fun a =>
-    match Risch.Linear.solve c c M (fun i => if (i : ℕ) = a then 1 else 0) with
+    match Risch.Linear.solveF c c M (fun i => if (i : ℕ) = a then 1 else 0) with
     | .inl x => (List.range c).map fun j => if h : j < c then x ⟨j, h⟩ else 0
     | .inr _ => []
 
@@ -231,7 +231,7 @@ lemma leftInv_leftInvOf (cols : List (List ℚ))
     funext i; have := congrFun h i; simp only [Pi.sub_apply, Pi.zero_apply] at this; linarith
   have hunit : IsUnit M := Matrix.vecMul_injective_iff_isUnit.1 hinj
   have hsurj := Matrix.mulVec_surjective_iff_isUnit.2 hunit
-  have hsol : ∀ a : ℕ, ∃ x, Risch.Linear.solve k k M (fun i : Fin k => if (i : ℕ) = a then (1 : ℚ) else 0) = .inl x ∧
+  have hsol : ∀ a : ℕ, ∃ x, Risch.Linear.solveF k k M (fun i : Fin k => if (i : ℕ) = a then (1 : ℚ) else 0) = .inl x ∧
       M.mulVec x = fun i : Fin k => if (i : ℕ) = a then (1 : ℚ) else 0 := fun a =>
     solve_consistent M (fun i : Fin k => if (i : ℕ) = a then (1 : ℚ) else 0) (hsurj _)
   simp only [leftInv, leftInvOf, List.length_map, List.length_range, beq_self_eq_true, Bool.true_and,
