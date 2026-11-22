@@ -74,6 +74,10 @@ case "${FULLSUITE_STEPS:-real}" in
     step imports 1 python3 scripts/check_imports.py
     step "axioms selftest" 1 ./scripts/test_check_axioms.sh
     step axioms 1 ./scripts/check_axioms.sh
+    # no @[implemented_by]/@[extern] on a Risch declaration, read from the environment (ADR 0052 rule R2;
+    # lead, 2026-11-21)
+    step "implemented_by selftest" 1 python3 scripts/test_no_implemented_by_lean.py
+    step "implemented_by" 1 python3 scripts/check_no_implemented_by_lean.py
     step "lemma map selftest" 1 python3 scripts/test_check_lemma_map.py
     step "lemma map" 1 python3 scripts/check_lemma_map.py
     step "fullsuite selftest" 1 ./scripts/test_fullsuite.sh
