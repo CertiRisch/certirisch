@@ -176,10 +176,188 @@ theorem biInf_max (C : Curve) [Fact (Irreducible C.atInf.toPolyK)] (h : superM1 
       z ∈ (biInf C).span C.atInf := by
   sorry
 
+local notation "tp" => CPolynomial.toPoly
+
+section C01
+
+variable {C : Curve} [Fact (Irreducible C.toPolyK)]
+
+local notation "ιA" => algebraMap (Polynomial ℚ) (FF C)
+
+/-- Two coordinate lists of length `≤ n` with the same value in `FF C` pass `leqN`
+(`1, y, …, y^{n−1}` are linearly independent over `ℚ(x)`). -/
+lemma leqN_of_yval (hv : C.low.length = C.n) {u v : List PQ} (hu : u.length ≤ C.n)
+    (hv' : v.length ≤ C.n) (h : yval C u = yval C v) : leqN C.n u v = true := by
+  have e : ∑ i ∈ Finset.range C.n,
+      (algebraMap ℚ[X] (RatFunc ℚ) (tp (lget u i) - tp (lget v i))) • yF C ^ i = 0 := by
+    rw [yval_eq_sum C u C.n hu, yval_eq_sum C v C.n hv'] at h
+    simp only [map_sub, Finset.sum_sub_distrib, Algebra.smul_def,
+      ← IsScalarTower.algebraMap_apply, sub_mul]
+    rw [h, sub_self]
+  have hz := powers_indep C hv _ e
+  simp only [leqN, Bool.and_eq_true, List.all_eq_true, List.mem_range, beq_iff_eq,
+    decide_eq_true_eq]
+  refine ⟨⟨fun i hi => ?_, hu⟩, hv'⟩
+  have := hz i hi
+  rw [map_sub, sub_eq_zero] at this
+  exact CPolynomial.toPoly_injective (IsFractionRing.injective _ _ this)
+
+lemma length_foldl_ladd (g : ℕ → List PQ) (N : ℕ) :
+    ∀ n, (∀ k < n, (g k).length ≤ N) →
+      ((List.range n).foldl (fun acc k => ladd acc (g k)) []).length ≤ N := by
+  intro n
+  induction n with
+  | zero => intro _; simp
+  | succ n ih =>
+    intro hg
+    rw [List.range_succ, List.foldl_append, List.foldl_cons, List.foldl_nil]
+    simp only [ladd, List.length_map, List.length_range]
+    exact max_le (ih fun k hk => hg k (by omega)) (hg n (by omega))
+
+lemma yval_uvec (k : ℕ) (hk : k < C.n) (c : PQ) :
+    yval C (uvec C.n k c) = ιA (tp c) * yF C ^ k := by
+  rw [yval_eq_sum C _ C.n (by simp [uvec]), Finset.sum_eq_single k]
+  · simp [uvec, lget, List.getD_eq_getElem?_getD, hk]
+  · intro i hi hik
+    have hi' := Finset.mem_range.1 hi
+    simp [uvec, lget, List.getD_eq_getElem?_getD, hi', hik]
+  · intro hk'; exact absurd (Finset.mem_range.2 hk) hk'
+
+lemma lget_powB_num (n i k : ℕ) (hi : i < n) :
+    lget ((powB n).num.getD i []) k = if i = k ∧ k < n then 1 else 0 := by
+  simp only [powB, lget, List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range hi,
+    Option.map_some, Option.getD_some]
+  by_cases hk : k < n
+  · simp [hk]
+  · simp [hk]
+
+lemma length_powB_num (n i : ℕ) (hi : i < n) : ((powB n).num.getD i []).length = n := by
+  simp [powB, List.getD_eq_getElem?_getD, List.getElem?_range hi]
+
+lemma lget_powB_den (n k : ℕ) (hk : k < n) : lget (powB n).den k = 1 := by
+  simp [powB, lget, List.getD_eq_getElem?_getD, hk]
+
+lemma toPoly_denExcept_powB (n k : ℕ) : tp (denExcept (powB n) n k) = 1 := by
+  rw [toPoly_denExcept]
+  refine List.prod_eq_one fun x hx => ?_
+  obtain ⟨j, hj, rfl⟩ := List.mem_map.1 hx
+  have := List.mem_range.1 (List.mem_filter.1 hj).1
+  rw [lget_powB_den n j this, CPolynomial.toPoly_one]
+
+lemma yval_powB_num (i : ℕ) (hi : i < C.n) : yval C ((powB C.n).num.getD i []) = yF C ^ i := by
+  rw [yval_eq_sum C _ C.n (length_powB_num C.n i hi).le, Finset.sum_eq_single i]
+  · rw [lget_powB_num _ _ _ hi, if_pos ⟨rfl, hi⟩, CPolynomial.toPoly_one, map_one, one_mul]
+  · intro k _ hki
+    rw [lget_powB_num _ _ _ hi, if_neg (fun h => hki h.1.symm), CPolynomial.toPoly_zero, map_zero,
+      zero_mul]
+  · intro h; exact absurd (Finset.mem_range.2 hi) h
+
+lemma yF_pow_n {T : PQ} (hT : superF C = some T) : yF C ^ C.n = ιA (tp T) := by
+  have h := aeval_yF_toPoly C
+  rw [toPoly_of_superF C hT, map_sub, map_pow, aeval_X, aeval_C, sub_eq_zero] at h
+  exact h
+
+/-- `pshift U e` is `U / tᵉ` when `tᵉ ∣ U`. -/
+lemma toPoly_pshift_mul (U : PQ) (e : ℕ) (h : ∀ i < e, (tp U).coeff i = 0) :
+    tp (pshift U e) * X ^ e = tp U := by
+  have hP : tp (pshift U e) = ∑ i ∈ Finset.range ((tp U).natDegree + 1 - e),
+      Polynomial.C ((tp U).coeff (i + e)) * X ^ i := by
+    rw [pshift, toPoly_list_sum, List.map_map, list_sum_range, CPolynomial.natDegree_toPoly]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    simp only [Function.comp_apply, CPolynomial.toPoly_mul, CPolynomial.toPoly_pow, pC, pX,
+      CPolynomial.C_toPoly, CPolynomial.X_toPoly, CPolynomial.toPoly_coeff]
+  ext m
+  rw [hP, Polynomial.coeff_mul_X_pow']
+  split_ifs with hm
+  · rw [Polynomial.finset_sum_coeff]
+    simp only [Polynomial.coeff_C_mul_X_pow]
+    rw [Finset.sum_eq_single (m - e)]
+    · rw [if_pos rfl, Nat.sub_add_cancel hm]
+    · intro b _ hb; rw [if_neg (Ne.symm hb)]
+    · intro hn
+      rw [if_pos rfl, Nat.sub_add_cancel hm]
+      rw [Finset.mem_range, not_lt] at hn
+      have hlt : (tp U).natDegree < m := by omega
+      exact Polynomial.coeff_eq_zero_of_natDegree_lt hlt
+  · exact (h m (by omega)).symm
+
+lemma toPoly_pshift_zero (U : PQ) : tp (pshift U 0) = tp U := by
+  simpa using toPoly_pshift_mul U 0 (fun i hi => absurd hi (Nat.not_lt_zero i))
+
+end C01
+
 /-- **M1-S4c (the structure constants pass (c0) and (c1)).** -/
 theorem checkC01_mcPow (C : Curve) (h : superM1 C = true) :
     checkC01 C (powB C.n) (mcPow C) = true := by
-  sorry
+  obtain ⟨T, hT, -⟩ := squarefree_of_superM1 h
+  haveI : Fact (Irreducible C.toPolyK) := ⟨irreducible_of_checkEis' C _ (checkEis_eisOf C h)⟩
+  have hV : C.Valid = true := by
+    have hT' := hT
+    unfold superF at hT'
+    split_ifs at hT' with hV
+    exact (Bool.and_eq_true_iff.1 hV).1
+  have hv : C.low.length = C.n := by
+    simp only [Curve.Valid, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at hV; exact hV.2
+  have hn2 : 2 ≤ C.n := by
+    simp only [Curve.Valid, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at hV; exact hV.1
+  have hmc : mcPow C = mcDiag C.n T (List.replicate C.n 0) := by simp [mcPow, hT]
+  have hlen : (powB C.n).num.length = C.n := by simp [powB]
+  have hdlen : (powB C.n).den.length = C.n := by simp [powB]
+  rw [hmc]
+  simp only [checkC01, Bool.and_eq_true, beq_iff_eq, bne_iff_ne, ne_eq, decide_eq_true_eq,
+    List.all_eq_true, List.mem_range]
+  refine ⟨⟨⟨⟨⟨⟨hV, hlen⟩, hdlen⟩, (fun j hj => ⟨?_, (length_powB_num C.n j hj).le⟩)⟩, ?_⟩, ?_⟩, ?_⟩
+  · rw [lget_powB_den _ _ hj]; exact one_ne_zero
+  · intro h0
+    have h1 := congrArg CPolynomial.toPoly h0
+    rw [toPoly_mdet, CPolynomial.toPoly_zero] at h1
+    have hI : toMat ((List.range C.n).map fun i => (List.range C.n).map fun j =>
+        lget ((powB C.n).num.getD j []) i) C.n = 1 := by
+      refine Matrix.ext fun i j => ?_
+      simp only [toMat, Matrix.of_apply, Matrix.one_apply]
+      rw [mget_numMat _ _ _ _ i.2 j.2, lget_powB_num _ _ _ j.2]
+      by_cases hij : (j : ℕ) = i
+      · rw [if_pos ⟨hij, i.2⟩, if_pos (Fin.ext hij).symm, CPolynomial.toPoly_one]
+      · rw [if_neg (fun h => hij h.1), if_neg (fun h => hij (congrArg Fin.val h).symm),
+          CPolynomial.toPoly_zero]
+    rw [hI, Matrix.det_one] at h1
+    exact one_ne_zero h1
+  · refine leqN_of_yval hv (length_foldl_ladd _ _ _ fun k hk => by
+      rw [lscale, List.length_map, length_powB_num C.n k hk]) (by simp; omega) ?_
+    rw [yval_foldl_ladd, Finset.sum_eq_single 0]
+    · rw [yval_lscale, yval_powB_num 0 (by omega), CPolynomial.toPoly_mul,
+        toPoly_denExcept_powB]
+      simp [mcDiag, yval, toPolyY, lget, toPoly_denExcept_powB]
+    · intro k hk hk0
+      rw [yval_lscale]
+      simp [mcDiag, lget, List.getD_eq_getElem?_getD, hk0]
+    · intro h0; exact absurd (Finset.mem_range.2 (by omega)) h0
+  · intro i hi j hj
+    have hyred : (yreduce C.n C.low (lmul ((powB C.n).num.getD i [])
+        ((powB C.n).num.getD j []))).length = C.n := by simp [yreduce]
+    refine leqN_of_yval hv (by rw [lscale, List.length_map, hyred]) (by
+      rw [lscale, List.length_map]
+      exact length_foldl_ladd _ _ _ fun k hk => by
+        rw [lscale, List.length_map, length_powB_num C.n k hk]) ?_
+    rw [yval_lscale, yval_yreduce C hv, yval_lmul, yval_powB_num i hi, yval_powB_num j hj,
+      toPoly_denExcept_powB, map_one, one_mul, yval_lscale, lget_powB_den _ _ hi,
+      lget_powB_den _ _ hj, mul_one, CPolynomial.toPoly_one, map_one, one_mul, yval_foldl_ladd]
+    have hterm : ∀ k ∈ Finset.range C.n,
+        yval C (lscale (m3 (mcDiag C.n T (List.replicate C.n 0)) i j k * denExcept (powB C.n) C.n k)
+          ((powB C.n).num.getD k [])) =
+        algebraMap (Polynomial ℚ) (FF C) (tp (lget (if i + j < C.n then uvec C.n (i + j) (pX ^ 0) else uvec C.n (i + j - C.n)
+          (pshift T 0)) k)) * yF C ^ k := by
+      intro k hk
+      rw [yval_lscale, yval_powB_num k (Finset.mem_range.1 hk), CPolynomial.toPoly_mul,
+        toPoly_denExcept_powB, mul_one]
+      congr 3
+      simp [m3, mcDiag, lget, List.getD_eq_getElem?_getD, hi, hj]
+    rw [Finset.sum_congr rfl hterm, ← yval_eq_sum C _ C.n (by split_ifs <;> simp [uvec])]
+    split_ifs with hij
+    · rw [yval_uvec _ hij, pow_zero, CPolynomial.toPoly_one, map_one, one_mul, pow_add]
+    · rw [yval_uvec _ (by omega), toPoly_pshift_zero, ← yF_pow_n hT]
+      rw [← pow_add, show i + j = C.n + (i + j - C.n) by omega, pow_add, Nat.add_sub_cancel_left]
+
 
 theorem checkC01_mcInf (C : Curve) (h : superM1 C = true) :
     checkC01 C.atInf (biInf C) (mcInf C) = true := by
