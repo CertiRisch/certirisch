@@ -1,0 +1,71 @@
+{
+ "draft": "/home/claude/scratch/adr54/Draft.lean",
+ "tests": [
+  "/home/claude/scratch/adr54/TestsBody.lean"
+ ],
+ "helpers": [
+  "checkEis_eisOf"
+ ],
+ "equivalent": {},
+ "required": {},
+ "mutants": [
+  {
+   "name": "M1 sqfreeQ: gcd tested against 0",
+   "old": "def sqfreeQ (T : PQ) : Bool := (CPolynomial.normXgcd T (CPolynomial.derivative T)).1 == 1",
+   "new": "def sqfreeQ (T : PQ) : Bool := (CPolynomial.normXgcd T (CPolynomial.derivative T)).1 != 0"
+  },
+  {
+   "name": "M2 superM1: squarefreeness dropped",
+   "old": "    | some T => sqfreeQ T\n    | none => false\n\n/-- **M1-D2.",
+   "new": "    | some T => true\n    | none => false\n\n/-- **M1-D2."
+  },
+  {
+   "name": "M3 superM1: G5's scope dropped",
+   "old": "  inScope5 C && match superF C with",
+   "new": "  match superF C with"
+  },
+  {
+   "name": "M4 eisOf: U = 1",
+   "old": "    ⟨T, -1, List.replicate C.n 0, g.2.1, g.2.2, 0, -1⟩",
+   "new": "    ⟨T, 1, List.replicate C.n 0, g.2.1, g.2.2, 0, -1⟩"
+  },
+  {
+   "name": "M5 eisOf: the Bezout pair swapped",
+   "old": "    ⟨T, -1, List.replicate C.n 0, g.2.1, g.2.2, 0, -1⟩",
+   "new": "    ⟨T, -1, List.replicate C.n 0, g.2.2, g.2.1, 0, -1⟩"
+  },
+  {
+   "name": "M6 eisOf: nonzero quotients",
+   "old": "    ⟨T, -1, List.replicate C.n 0, g.2.1, g.2.2, 0, -1⟩",
+   "new": "    ⟨T, -1, List.replicate C.n 1, g.2.1, g.2.2, 0, -1⟩"
+  },
+  {
+   "name": "M7 eisOf: v = 1",
+   "old": "    ⟨T, -1, List.replicate C.n 0, g.2.1, g.2.2, 0, -1⟩",
+   "new": "    ⟨T, -1, List.replicate C.n 0, g.2.1, g.2.2, 0, 1⟩"
+  }
+ ],
+ "prop_mutants": [
+  {
+   "name": "P1 S1: rational residues dropped",
+   "old": "def S1 (inp : AlgInput) : Prop := superM1 inp.C = true ∧ inp.den ≠ 0 ∧ RationalResidues inp",
+   "new": "def S1 (inp : AlgInput) : Prop := superM1 inp.C = true ∧ inp.den ≠ 0"
+  },
+  {
+   "name": "P2 RationalResidues: residues in Ck (vacuous)",
+   "old": "    p.res R.gVal ∈ Set.range (algebraMap ℚ Ck)\n\n/-- **M1-D3.",
+   "new": "    p.res R.gVal ∈ (Set.univ : Set Ck)\n\n/-- **M1-D3."
+  },
+  {
+   "name": "P3 curveService: another producer",
+   "old": "  produce := eisOf\n",
+   "new": "  produce := fun _ => default\n"
+  },
+  {
+   "name": "P4 resRational: quadratic factors accepted (irrational residues)",
+   "old": "(factorQ (resPoly inp)).all fun fe => fe.1.natDegree == 1\n\n/-- **M1-S13",
+   "new": "(factorQ (resPoly inp)).all fun fe => fe.1.natDegree ≤ 2\n\n/-- **M1-S13"
+  }
+ ],
+ "prop_survivors": {}
+}
