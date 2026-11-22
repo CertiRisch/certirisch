@@ -1,25 +1,45 @@
-"""Self-test of the memory caps on the corpus runners' lean compiles (lead, 2026-11-21), with
-negative controls (rule 9).
+"""Self-test of the memory caps on every Lean run (lead, 2026-11-21: no path runs Lean uncapped),
+with negative controls (rule 9).
 
-Usage: python3 scripts/test_lean_caps.py   (from the repository root; needs `lake env lean`)
+Usage: python3 scripts/test_lean_caps.py   (from the repository root; needs `lake env lean` and,
+for part 5, `systemd-run --user`)
 
-1. Static: every `run_limited` call in the capped functions passes a memory cap (a third
-   positional argument or `rss_mb=`, not None): `run_corpus.kernel_baseline`, `many_logs.kernel`,
-   `mutate_common.compile_count`; and `run_corpus.main` and `many_logs.main` take their kernel
-   baseline from `kernel_baseline` (no uncapped `lake env lean` call of their own, except the one
-   KNOWN_UNCAPPED kernel-check compile in `run_corpus.main`, printed as a note and awaiting the
-   lead's decision). Negative controls: the
-   same check flags a synthetic uncapped call, one with `rss_mb=None`, and a `main` that compiles its
-   own baseline.
-2. Functional (`run_corpus.kernel_baseline` on a toy file, compiled from the repository root): under
-   the default cap it returns a time; at a 64 MB cap (under the toy compile's own peak) it stops the
-   run with exit 2 and names the memory status; a toy file with an error also exits 2 (a failed
-   baseline compile is never a time).
+1. Static, the corpus runners' kernel compiles: every `run_limited` call in `run_corpus.kernel_baseline`,
+   `many_logs.kernel` and `mutate_common.compile_count` passes a memory cap (a third positional
+   argument or `rss_mb=`, not None); `run_corpus.main` and `many_logs.main` take their kernel
+   baseline from `kernel_baseline` and every compile of their own is capped. Negative controls: a
+   synthetic uncapped call, one with `rss_mb=None`, and a `main` that compiles its own baseline.
+2. Functional (`run_corpus.kernel_baseline` on a toy file): under the default cap it returns a time;
+   at a 64 MB cap it stops the run with exit 2 and names the memory status; a toy file with an
+   error also exits 2.
+3. Static, the whole tree (`scripts/**/*.py`): every call that can start Lean is capped. A call
+   "can start Lean" when its command (or, for a variable, what the file assigns to it) names `lake`
+   or `lean` as a list element, contains `lake env`/`lake build`/`lake exe` or `.lake/build/bin`,
+   or names a compiled runner (`EXE`, `BIN`). Capped means `proclimit.run_lean` (or a producer's
+   own `run_lean`, which wraps proclimit's CLI) without `rss_mb=None`; `run_limited` /
+   `run_limited_rusage` with a cap; `proclimit.run_lake_build`; a command that is proclimit's CLI
+   with `--rss-mb`; or a command built on `lake_build_scope(...)`. A bare `subprocess` call fails,
+   except the EXEMPT entries (file, function: why), each printed. Also every `run_limited` call
+   anywhere (Lean or not) outside `test_proclimit.py` passes a cap. Shell (`scripts/**/*.sh`): a
+   line that runs `lake env`/`lake build`/`lake exe` must go through `proclimit.py --rss-mb` or
+   `systemd-run ... MemoryMax`, except SHELL_EXEMPT. `fullsuite.sh`'s build uses the same flags as
+   `proclimit.LAKE_BUILD_SCOPE`. Negative controls: a bare `subprocess.run(["lake", "env", "lean",
+   f])`, a variable command, `run_lean(..., rss_mb=None)`, an uncapped `run_limited` on `[str(EXE)]`,
+   and a bare `lake build` line in a shell script are each flagged; honest forms are not.
+4. Functional, `proclimit.run_lean` on toy files: a good file gives a CompletedProcess with exit 0
+   and its output; a file with an error gives exit 1 (a compile error is a result); a 64 MB cap
+   raises LeanCapError (a memory stop is never a result); a 0.01 s timeout raises
+   subprocess.TimeoutExpired.
+5. Functional, `proclimit.run_lake_build` on a toy Lake project: it builds under the default cap;
+   at a 256 MB cap the build fails (the scope kills lean; the toy file allocates about 1 GB).
 """
 
 import ast
 import io
 import os
+import re
+import shutil
+import subprocess
 import sys
 import tempfile
 from contextlib import redirect_stderr
@@ -27,14 +47,24 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
+import proclimit  # noqa: E402
 import run_corpus  # noqa: E402
 
 CAPPED = {"run_corpus.py": ["kernel_baseline"], "many_logs.py": ["kernel"],
           "mutate_common.py": ["compile_count"]}
 BASELINE_FROM_HELPER = {"run_corpus.py": "main", "many_logs.py": "main"}
-# uncapped compiles not (yet) in the signed-off scope, by file, function and command (not line
-# numbers): printed on every run, listed for the lead's decision (2026-11-21); any other one fails
-KNOWN_UNCAPPED = {("run_corpus.py", "main", "['lake', 'env', 'lean', str(path)]")}
+
+SUBPROCESS = {"run", "Popen", "check_output", "call", "check_call"}
+# bare subprocess calls whose command matches the Lean pattern but runs no uncapped Lean
+EXEMPT = {
+    ("run_trig_corpus.py", "locked"): "re-runs this script with --one, whose compile is run_limited "
+                                      "with RSS_MB (run_one)",
+}
+# shell lines (path relative to scripts/) allowed to run lake without a cap of their own
+SHELL_EXEMPT = {
+    "ci_local/routecheck.sh": "runs only inside the CI container, which scripts/ci_local.sh caps at "
+                              "CI_LOCAL_MEM (--memory, no swap)",
+}
 
 
 def calls(fn):
@@ -81,11 +111,96 @@ def static_problems(name, src):
                 bad.append(f"{name}:{main}: kernel baseline not from kernel_baseline")
             for c in calls(body):
                 if compiles_lean(c) and not is_capped(c):
-                    if (name, main, ast.unparse(c.args[0])) in KNOWN_UNCAPPED:
-                        print(f"note: known uncapped, awaiting a decision: {name}:{c.lineno} ({main})")
-                    else:
-                        bad.append(f"{name}:{c.lineno} ({main}): compiles lean itself, uncapped")
+                    bad.append(f"{name}:{c.lineno} ({main}): compiles lean itself, uncapped")
     return bad
+
+
+# --------------------------------------------------------------------------- 3: the whole tree
+
+LEAN_RE = re.compile(r"""['"](lake|lean)['"]|lake (env|build|exe)\b|\.lake/build/bin|\b(EXE|BIN)\b""")
+
+
+def lean_ish(src):
+    return bool(LEAN_RE.search(src))
+
+
+def tree_problems(rel, src):
+    """(problems, exempt notes) of one Python file under scripts/ (rel: its path relative to it)."""
+    tree = ast.parse(src)
+    assigns = {}
+    for n in ast.walk(tree):
+        if isinstance(n, ast.Assign):
+            for t in n.targets:
+                if isinstance(t, ast.Name):
+                    assigns.setdefault(t.id, []).append(ast.unparse(n.value))
+    owner = {}
+    for fn in ast.walk(tree):
+        if isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            for n in ast.walk(fn):
+                owner.setdefault(id(n), fn.name)  # outermost function first (ast.walk is BFS)
+    bad, notes = [], []
+    for n in ast.walk(tree):
+        if not isinstance(n, ast.Call) or not n.args:
+            continue
+        f = n.func
+        name = f.attr if isinstance(f, ast.Attribute) else getattr(f, "id", "")
+        base = ast.unparse(f.value) if isinstance(f, ast.Attribute) else ""
+        a0 = ast.unparse(n.args[0])
+        cmd = a0 + " " + " ".join(assigns.get(a0, [])) if isinstance(n.args[0], ast.Name) else a0
+        kw = {k.arg: k.value for k in n.keywords}
+        where = f"{rel}:{n.lineno}"
+        fn = owner.get(id(n), "<module>")
+        if name in ("run_limited", "run_limited_rusage"):
+            if not is_capped(n) and rel != "test_proclimit.py":
+                bad.append(f"{where} ({fn}): {name} without a memory cap")
+        elif name == "run_lean":
+            cap = kw.get("rss_mb")
+            if isinstance(cap, ast.Constant) and cap.value is None:
+                bad.append(f"{where} ({fn}): run_lean with rss_mb=None")
+        elif name in SUBPROCESS and base == "subprocess" and lean_ish(cmd):
+            if "proclimit.py" in cmd and "--rss-mb" in cmd:
+                continue  # proclimit's CLI with a cap
+            if "lake_build_scope(" in cmd:
+                continue  # proclimit.run_lake_build's own call
+            why = EXEMPT.get((rel, fn))
+            if why:
+                notes.append(f"exempt: {where} ({fn}): {why}")
+            else:
+                bad.append(f"{where} ({fn}): subprocess.{name} runs Lean uncapped: {a0[:70]}")
+    return bad, notes
+
+
+SH_LAKE = re.compile(r"\blake (env|build|exe)\b")
+
+
+def shell_problems(rel, text):
+    """Problems of one shell script: logical lines (backslash continuations joined) that run lake."""
+    bad, logical, start = [], "", 0
+    for i, ln in enumerate(text.splitlines(), 1):
+        if not logical:
+            start = i
+        s = ln.rstrip()
+        if s.endswith("\\"):
+            logical += s[:-1] + " "
+            continue
+        logical += s
+        code = "" if logical.lstrip().startswith("#") else logical
+        if SH_LAKE.search(code) and not (("proclimit.py" in code and "--rss-mb" in code)
+                                        or ("systemd-run" in code and "MemoryMax=" in code)):
+            if rel not in SHELL_EXEMPT:
+                bad.append(f"{rel}:{start}: runs lake without a memory cap: {code.strip()[:80]}")
+        logical = ""
+    return bad
+
+
+def fullsuite_scope_problems(text):
+    joined = re.sub(r"\\\n\s*", " ", text)  # backslash continuations joined
+    m = re.search(r"step build 1 (systemd-run[^\n]*)", joined)
+    if not m:
+        return ["fullsuite.sh: no `step build 1 systemd-run ...` line"]
+    words = m.group(1).split()
+    want = proclimit.LAKE_BUILD_SCOPE + ["lake", "build"]
+    return [] if words == want else [f"fullsuite.sh: build flags {words} != {want}"]
 
 
 def main():
@@ -97,7 +212,7 @@ def main():
         print(("ok   " if ok else "FAIL ") + f"{label}: {got!r} (want {want!r})")
         bad += not ok
 
-    # 1 static
+    # 1 static, the kernel compiles
     for name in CAPPED:
         chk(f"static: {name}", static_problems(name, (ROOT / "scripts" / name).read_text()), [])
     unc = "def kernel(p):\n    run_limited(['lake', 'env', 'lean', p], 300)\n"
@@ -114,7 +229,62 @@ def main():
         static_problems("many_logs.py", own),
         ["many_logs.py:main: kernel baseline not from kernel_baseline",
          "many_logs.py:4 (main): compiles lean itself, uncapped"])
-    # 2 functional
+
+    # 3 static, the whole tree
+    problems, notes = [], []
+    for p in sorted((ROOT / "scripts").rglob("*.py")):
+        b, n = tree_problems(str(p.relative_to(ROOT / "scripts")), p.read_text(encoding="utf-8"))
+        problems += b
+        notes += n
+    for n in notes:
+        print("note: " + n)
+    chk("static: every Python call that can start Lean is capped", problems, [])
+    used = {(n.split(": ", 2)[1].split(":")[0], n.split("(")[1].split(")")[0]) for n in notes}
+    chk("static: every EXEMPT entry is still used", sorted(set(EXEMPT) - used), [])
+    sh = []
+    for p in sorted((ROOT / "scripts").rglob("*.sh")):
+        sh += shell_problems(str(p.relative_to(ROOT / "scripts")), p.read_text(encoding="utf-8"))
+    chk("static: every shell line that runs lake is capped", sh, [])
+    for rel in SHELL_EXEMPT:
+        text = (ROOT / "scripts" / rel).read_text(encoding="utf-8")
+        print(f"note: shell exempt: {rel}: {SHELL_EXEMPT[rel]}")
+        chk(f"static: SHELL_EXEMPT {rel} still runs lake", bool(SH_LAKE.search(text)), True)
+    chk("static: fullsuite.sh's build scope is proclimit.LAKE_BUILD_SCOPE",
+        fullsuite_scope_problems((ROOT / "scripts" / "fullsuite.sh").read_text(encoding="utf-8")), [])
+    controls = {
+        "a bare subprocess.run of lake env lean":
+            ("import subprocess\ndef f(x):\n    subprocess.run(['lake', 'env', 'lean', x])\n", 1),
+        "a variable command naming lake":
+            ("import subprocess\ndef f(x):\n    cmd = ['nice', 'lake', 'build']\n"
+             "    subprocess.run(cmd, cwd=x)\n", 1),
+        "run_lean with rss_mb=None":
+            ("import proclimit\ndef f(x):\n    proclimit.run_lean(['lake', 'env', 'lean', x], rss_mb=None)\n", 1),
+        "an uncapped run_limited on a compiled runner":
+            ("import proclimit\ndef f(x):\n    proclimit.run_limited([str(EXE), x], 60)\n", 1),
+        "a bare subprocess.Popen of a .lake/build/bin runner":
+            ("import subprocess\ndef f():\n    subprocess.Popen(['.lake/build/bin/corpus'])\n", 1),
+        "honest: run_lean, capped run_limited, run_lake_build, proclimit's CLI with a cap":
+            ("import proclimit, subprocess\ndef f(x):\n    proclimit.run_lean(['lake', 'env', 'lean', x])\n"
+             "    proclimit.run_limited([str(EXE), x], 60, 4096)\n"
+             "    proclimit.run_lake_build(['routecheck'])\n"
+             "    subprocess.run(['python3', 'proclimit.py', '--rss-mb', '9', '--', 'lake', 'env', 'lean', x])\n"
+             "    subprocess.run(['git', 'status'])\n", 0),
+    }
+    for label, (src, want) in controls.items():
+        chk(f"static control: {label}: problems", len(tree_problems("zz_control.py", src)[0]), want)
+    shell_controls = {
+        "a bare lake build line": ("set -e\nlake build\n", 1),
+        "a bare lake env lean in $(...)": ('out="$(lake env lean T.lean 2>&1)"\n', 1),
+        "honest: proclimit's CLI over a continuation, systemd-run, a comment":
+            ("python3 scripts/proclimit.py --rss-mb 16384 -- \\\n  lake env lean T.lean\n"
+             "systemd-run --user --scope -p MemoryMax=16384M lake build\n# lake build in a comment\n", 0),
+    }
+    for label, (text, want) in shell_controls.items():
+        chk(f"shell control: {label}: problems", len(shell_problems("zz_control.sh", text)), want)
+    chk("control: fullsuite.sh with a bare `step build 1 lake build` is flagged",
+        len(fullsuite_scope_problems("    step build 1 lake build\n")), 1)
+
+    # 2, 4 functional
     scratch = Path(os.path.expanduser("~/scratch"))  # rule 8: not /tmp
     scratch.mkdir(parents=True, exist_ok=True)
     d = Path(tempfile.mkdtemp(prefix="test-lean-caps-", dir=scratch))
@@ -134,8 +304,37 @@ def main():
             except SystemExit as e:
                 got = (e.code, word in buf.getvalue())
             chk(f"functional: {label} (exit 2, message names it)", got, (2, True))
+        r = proclimit.run_lean(["lake", "env", "lean", str(good)], cwd=ROOT)
+        chk("run_lean: a good file: exit 0 and its output", (r.returncode, "Nat : Type" in r.stdout), (0, True))
+        r = proclimit.run_lean(["lake", "env", "lean", str(err)], cwd=ROOT)
+        chk("run_lean: an error is a result (exit 1)", r.returncode, 1)
+        for label, kw, exc in (("a 64 MB cap raises LeanCapError", {"rss_mb": 64}, proclimit.LeanCapError),
+                               ("a 0.01 s timeout raises TimeoutExpired", {"timeout": 0.01},
+                                subprocess.TimeoutExpired)):
+            try:
+                proclimit.run_lean(["lake", "env", "lean", str(good)], cwd=ROOT, **kw)
+                got = "returned"
+            except exc:
+                got = exc.__name__
+            except Exception as e:  # noqa: BLE001
+                got = type(e).__name__
+            chk(f"run_lean: {label}", got, exc.__name__)
+
+        # 5 functional: run_lake_build on a toy project
+        proj = d / "proj"
+        proj.mkdir()
+        shutil.copy(ROOT / "lean-toolchain", proj / "lean-toolchain")
+        (proj / "lakefile.toml").write_text('name = "capt"\n\n[[lean_lib]]\nname = "CapT"\n')
+        # about 1 GB of heap at compile time (a cgroup counts anonymous memory, not mapped oleans)
+        (proj / "CapT.lean").write_text("#eval (List.replicate 20000000 (0 : Nat)).length\n")
+        r = proclimit.run_lake_build(["CapT"], cwd=proj, timeout=600)
+        built = (proj / ".lake" / "build" / "lib" / "lean" / "CapT.olean").exists()
+        chk("run_lake_build: the toy project builds under the default cap (exit 0, CapT.olean written)",
+            (r.returncode, built), (0, True))
+        shutil.rmtree(proj / ".lake", ignore_errors=True)
+        r = proclimit.run_lake_build(["CapT"], cwd=proj, timeout=600, mem_mb=256)
+        chk("run_lake_build: at a 256 MB cap the build fails", r.returncode != 0, True)
     finally:
-        import shutil
         shutil.rmtree(d, ignore_errors=True)
     print(f"test_lean_caps: {bad} failures")
     return 1 if bad else 0
