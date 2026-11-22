@@ -1,9 +1,9 @@
 # ADR 0055: the complete Lean tower builder
 
-**Status: draft v0.1 (2026-11-22), for the lead's decisions; nothing signed off.** Prose, the
-measurements R-T1–R-T3, the design, and the decisions it needs. The Lean draft (definitions with
-sanity tests, statements with `sorry`, the pre-sign-off checklist) follows the decisions, as for
-ADR 0051 v0.1.
+**Status: draft v1 (2026-11-22), for the lead's review brief; nothing signed off.** v0.1 (prose,
+the measurements R-T1–R-T3, the decisions) was answered by the lead (below); v1 adds the Lean draft
+(`~/scratch/adr55/Draft.lean`, Appendix A: definitions, statements with `sorry`), its tests
+(Appendix B) and the full pre-sign-off checklist (`--strict-listings`).
 
 Branch `adr55-tower-builder` (`~/scratch/wt-adr55`). Scoping: `~/scratch/tb-scope/SCOPE.md`.
 Measurements: `~/scratch/tb-scope/rt/`. Reserved on `main` at `4921932f`.
@@ -182,7 +182,194 @@ entry): 31 entries built in run 1 time out in run 2, and 37 the other way. Built
 D2); the counts are of entries whose top value the test finds free of the constant. Each built
 entry is a candidate for S2b, not an answer.
 
-## The design
+## Changes in v1 (the Lean draft; the lead's decisions on v0.1)
+
+- **D1 (a):** a new certificate `RepCertC` and checker `repOfC` beside ADR 0018's; `repOfK`,
+  `repOfS` and their statements are untouched (the draft imports them and changes nothing).
+- **D2 (a):** the constant symbols are the three extra variables of `FQ (k + 3)`; a **ledger** of
+  exp facts `E(a) = b` (witnesses) is what lets the checker evaluate the constants a rewrite drops.
+  The symbols must cancel from the tower and the top value, checked by a **descent** witness over
+  `FQ k` (lifts compared exactly). The **specialization theorem** is TB-S2; how it meets the lead's
+  two clauses is below ("How D2 is met"). The δ-test is not used anywhere in the draft.
+- **D3 (a):** completeness is TB-S8, with its own stop trigger (5).
+- **D4:** `rootOverLog` is a typed refusal whose meaning is "outside the transcendental class"
+  (`InTransClass`, TB-D8), TB-S6.
+- **`FQ(k+3)`:** `cfFQ k` fixes `J = 3`; a fourth constant is the refusal `tooMany`.
+- **v0.1's B1 table changed in three places,** found while writing the checker:
+  - a log pair (`.rw N k` on a log) is exact, but its *shifted* generators are not: the shift
+    enters the rewrite's constant (`rwL`'s `λ = (Σ mᵢaᵢ − Σ kⱼhⱼ)/N`), as it does `rwE`'s and
+    `genE`'s (C14, C15 test both directions);
+  - the defects of v0.1 (`δₚ`, `μₚ`, one per node) became **generator shifts** (`genL h`) plus the
+    ledger: a node's value is exact *given* the shifts and the ledger's facts, so the checker
+    decides every identity in `LvlK K' n` (no localized ring, no formal `μ`);
+  - absorption is checked by the **descent** (the tower and the top value lie over `FQ k`), not
+    by "the top value is free of the symbols" alone: TB-S2 needs the tower over `FQ k` too, so
+    that S2's run and its answer are over `FQ k`.
+
+## The design (v1: the Lean draft, Appendix A)
+
+### TB-D1. Lifts
+
+`FQL.liftFn j : FQ k → FQ (k + j)` keeps each sparse polynomial and reads it with more variables
+(the quotient is respected because `relB`, the cross-multiplication test, is computed on the sparse
+polynomials alone: `liftPair_resp`, proved). `Frac.mapF`, `LvlK.mapF`, `TowerK.mapF` map
+coefficients through the levels (`Σ φ(cᵢ)Xⁱ`, then numerator over denominator in `Frac K'`). All
+are plain computable functions; their ring-hom properties are TB-S0a and TB-S0b (statements),
+used only in proofs. (v1 first defined them as `RingHom`s with the proof fields `sorry`; `#guard`
+refuses to evaluate anything that depends on `sorry`, so the computable layer is sorry-free.)
+
+### TB-D2. The ledger
+
+A symbol `σᵢ` (`i < 3`) stands for a constant of the structure. An entry records one exp fact:
+
+| entry | `a` | `b` | the symbol stands for |
+|---|---|---|---|
+| `logK i c b` | `c·σᵢ` | `b` | `Lg b / c` (`E(c·σᵢ) = b`) |
+| `expK i a` | `a` | `σᵢ` | `E(a)`, a new constant `e^a` |
+
+`combA m = Σ mᵢaᵢ`, `combB m = Π bᵢ^{mᵢ}`: an integer combination and its exponential.
+`ledgerOK`: entry `i` is about `σᵢ`, `c ≠ 0`, `b ≠ 0`, at most `J` entries (so each symbol's value
+is determined by its entry: `LedgerValues`).
+
+### TB-D3, TB-D4. The certificate and the checker
+
+`RepCertC = (visit : List (ℕ × AnnC), ledger, descent?)`. `visitC` per node (every value computed
+from `e` and the witnesses; identities decided in `LvlK K' n`):
+
+| annotation | node | checked | value |
+|---|---|---|---|
+| `.plain` | `x`, `cst`, `+`, `·`, `−`, `⁻¹`, `zpow` | as `repOfK` (`1/0`, `0^{−k}` refused) | as `repOfK` |
+| `.genL h` | `log v` | `v ≠ 0` | new step `log v`; value `t − h` (the generator is the log shifted by `h`) |
+| `.genE d c q m` | `exp v` | `d ≥ 1`; `q − Σcⱼhⱼ = Σmᵢaᵢ` | new step `exp((v − q + Σcⱼθⱼ)/d)`; value `tᵈ·Πρⱼ^{−cⱼ}·Πbᵢ^{mᵢ}` |
+| `.rwE k m` | `exp v` | `v = Σkⱼθⱼ + q` (`q` computed, `constOfK`); `q + Σkⱼhⱼ = Σmᵢaᵢ` | `Πρⱼ^{kⱼ}·Πbᵢ^{mᵢ}` |
+| `.rwL N k m` | `log v` | `v ≠ 0`, `N ≥ 1`, `vᴺ = (Πbᵢ^{mᵢ})·Πρⱼ^{kⱼ}` | `Σ(kⱼ/N)θⱼ + (Σmᵢaᵢ − Σkⱼhⱼ)/N` |
+
+Why each value is the subterm's value in a structure (TB-S1's plan): with `ρ(t) = Lg u + h` for a
+shifted log generator and `ρ(G) = E(ρ(arg))` for an exp generator, `E(ρθⱼ) = ρⱼ·E(hⱼ)` (log
+steps) or `ρⱼ` (exp steps); every identity above is `E` of both sides, using `E_add`, `Lg_E`, `E`
+injective on `A`, and the ledger's facts. A rescaled generator `exp(arg/d)` needs `arg/d ∈ A`, and
+a shift `h ∈ A`: the meaning's hypothesis `QDiv` (`A` contains the constants and is divisible), true
+in ADR 0037/0040's germ models.
+
+`repOfC ι J σ e c`: the walk; every subterm visited; then either **no descent**, and the tower over
+`K'` must be regular (`regularS`), or **a descent** `(n, T₀, top₀)` over `K₀`, and the checker
+requires `towEq (TowerK.mapF ι T₀) T` (step by step), `LvlK.mapF ι top₀ = top`, and `T₀` regular.
+
+### TB-D5. The builder
+
+`buildC cf e₀` (computable; untrusted where it searches, but it re-checks its result with
+`repOfC` and its refusals carry meanings):
+
+- **Pass 1**, in post-order, with restarts for rescaling and rebasing (at most 12; the measured
+  maximum was 1): `spanQS` on `D v` (exp) or `D v / v` (log); a fractional coefficient on an exp
+  generator rescales it; on a log generator, an exp generator in the relation is **rebased**
+  (`cₗ` solving `rₑcₗ ≡ rₗ (mod 1)`), else `rootOverLog`; a constant the ledger cannot express gets
+  a new entry (`expK` for `e^q`, `logK i 1 κ` for `log κ`), at most 3, else `tooMany`.
+- **Pass 2**, if pass 1 met log constants: the same with the log generators **shifted** to absorb
+  them (the prototype's choice, `shiftsOf`: a log generator in the relation, or one whose
+  `K`-multiple is an exp generator's argument; `h = σᵢ/(N·rⱼ[·m])`), pass 1's ledger kept.
+- **The mirror:** each pass also runs the checker's walk over `K₀` with the same annotations and the
+  symbols read as `0` (the witnesses `h`, `q` erased). Its tower and top value are the descent
+  candidate, kept only if their lifts equal the main walk's (else no descent). It also supplies the
+  constant `q` a `genE` drops: the main value minus the mirror's lifted value, when constant. (A map
+  `FQ (k+3) → FQ k` that erases the symbols does not exist on the quotient: `n/d` and `n·g/(d·g)`
+  erase differently when `g` vanishes; the mirror avoids it.)
+- Pass 2's certificate when it has a descent, else pass 1's; then `repOfC` (an error is `internal`).
+
+### TB-D6. The run
+
+`integrateC R e₀`: ADR 0044's `integrateP buildS e₀` first (**`viaP`**, conservativity, TB-S4);
+on its refusal, `buildC`; a checked certificate gives **`ranAbs`** (a descent and a log tower over
+`FQ k`: `rischK₀` over `FQ k`), **`ranGen`** (no descent, a log tower over `FQ (k+3)`: `rischK₀`
+over `FQ (k+3)`, the symbols generic: decision 1 (b)), or **`toS2b`** (an exp step: ADR 0051's;
+claims nothing yet); or the builder's typed refusal.
+
+### TB-D7. The meaning and its hypotheses
+
+`ResultC.Holds` is ADR 0044's (`integral`: an elementary integral; `notElementary`: none, with any
+constants; `invalidTower`: the tower is irregular), read at `κ : FQ k →+* C`. `ResultC.Hyp` states,
+per kind, **where** it holds (the lead's "or the statement says where"):
+
+- `ranAbs`: `QDiv`; `LedgerDefined` (the ledger's data lie in `FQ k`, and each `logK` entry's `b`
+  is in `P`: its log is defined); the symbols' values `s` the ledger determines (`LedgerValues`);
+  `SpecDefined` (a subring of `FQ (k+3)` with a ring hom to `C` reading `FQ k` by `κ` and `σ` as
+  `s`, containing every coefficient of the walk's values and the shifts).
+- `ranGen`: `QDiv` and a reading `κ' : FQ (k+3) →+* C` extending `κ` and consistent with the ledger
+  (exists iff the symbols' values are algebraically independent over `κ(FQ k)`: generic).
+
+### TB-D8. The class and the interface
+
+- `ValidC e₀`: defined in some germ model `M r` (ADR 0037) with a `QDiv` structure (as ADR 0053's
+  `TanValid`).
+- `ChainTrans`, `InTransClass e₀`: in some such model, every exp or log subterm's value is in the
+  field generated over `ℂ` by `X` and the earlier subterms' values, or transcendental over it.
+- `RepWith cf e₀`: some certificate with this configuration passes `repOfC`.
+- `RefuseC.Meaning`: `undefined` ↦ `¬ ValidC`; `rootOverLog` ↦ `¬ InTransClass`; `tooMany` ↦
+  `¬ RepWith`; `internal` ↦ `False`.
+- `TowerBuilder` (ADR 0052 decision 5): `build`, `checked`, `complete` (valid, in the class,
+  representable with this configuration ⇒ built), `refused_meaning`; `towerBuilderFQ k` is the
+  instance (TB-S9).
+
+## The statements (Appendix A; each `sorry` in the draft)
+
+| | statement | content |
+|---|---|---|
+| TB-S0a | `FQL.liftFn_hom` | the lift `FQ k → FQ (k+j)` is a ring hom |
+| TB-S0b | `LvlK.mapF_hom` | along a ring hom, `LvlK.mapF` is a ring hom fixing `x` and mapping constants |
+| TB-S1 | `repOfC_sound` | no descent: regular over `K'`, every subterm valued, and for every reading `κ'` consistent with the ledger, in every `QDiv` structure where `e` is defined, an embedding with every subterm's value |
+| TB-S2 | `repOfC_specialize` | **the specialization theorem:** a descent: `T₀` regular, and at the actual values (no independence) an embedding of `T₀` sending `top₀` to `e₀`'s value, under `QDiv`, `LedgerDefined`, `LedgerValues`, `SpecDefined` |
+| TB-S3 | `integrateC_sound` | the run's answers hold (both answers, each kind under its `Hyp`) |
+| TB-S4 | `integrateC_viaP` | conservativity: where ADR 0044's run answers, the run answers the same |
+| TB-S5 | `buildC_checked` | the builder's certificates pass the checker |
+| TB-S6 | `buildC_refused_meaning` | each refusal means what it says (over `FQ k`) |
+| TB-S7 | `absorbed_nonvacuous` | non-vacuity: a valid input with an absorbed certificate has a germ model where every `ranAbs` hypothesis holds |
+| TB-S8 | `buildC_complete` | **completeness** (stop trigger 5): valid, in the class, representable with three symbols ⇒ built |
+| TB-S9 | `towerBuilderFQ` | the interface instance (a `def` from TB-S5, TB-S6, TB-S8) |
+
+## How D2 is met (for the review)
+
+The lead's D2: a specialization theorem covering both answers, "integral (no denominator of the
+antiderivative vanishes when the symbols are read as the actual constants, or the statement says
+where) and notElementary (non-elementarity at generic symbols implies it at the actual values, via
+invariance of elementarity under extension of constants, since the symbols cancel from the
+integrand)".
+
+- **The run on an absorbed input is over `FQ k`, not `FQ (k+3)`.** The descent puts the tower and
+  the top value over `FQ k`, so S2's run (`rischK₀`) and its certificate have no symbol at all.
+  - *integral:* the antiderivative's denominators contain no symbol, so none can vanish when the
+    symbols are read as the actual constants. The statement still says where the
+    *specialization of the walk* is defined (`SpecDefined`): the walk's interior values (the
+    subterms below the top, e.g. `log x = t − σ/n`) carry the symbols, and TB-S2's proof reads them
+    at the actual values to show that the embedding of `T₀` sends `top₀` to the integrand.
+  - *notElementary:* TB-S2's embedding is a realization of `T₀` in the actual structure, so S2's
+    `notElementary` (which holds in every realization) applies there directly. **No
+    constant-extension argument is needed**, because nothing is run at generic symbols.
+- **What the lead's route would add.** The invariance argument would cover inputs whose top value
+  is free of the symbols while the tower is not (a tower step's argument keeps a symbol). The
+  draft sends those to `ranGen` (generic). R-T's δ-test tested the `w`s as well as the top, so the
+  measured absorbed entries are of the descending kind; the reach through the draft (item 9)
+  says how many descend. **For the review:** whether the descent is enough, or the lead's
+  generic-run route should be added for the rest.
+
+## Decisions for the lead (v1)
+
+1. **`QDiv` is a new hypothesis** of the meaning (ADR 0044's meaning has none of this kind): `A`
+   must contain the constants and be divisible, for shifted and rescaled generators. True in the
+   germ models; stated where it is used (`Hyp`).
+2. **`LedgerDefined` asks each `log κ` entry's `κ` to be in `P`** (for `log(c·xⁿ)` this follows
+   from `e` being defined, as `c·xⁿ ∈ P` and `xⁿ ∈ P`; the draft does not derive it in general).
+3. **`tooMany`'s meaning is `¬ RepWith`**, defined through the checker: not "on the input alone"
+   in ADR 0052 R1's strict sense (it names `repOfC`). The alternative is a semantic count of new
+   constants (the transcendence degree of the constants the subterms generate over `κ(FQ k)`),
+   much harder to state and to prove against.
+4. **The builder's ledger search is bounded** (`solveA`/`solveB`: one entry, `|m| ≤ 6`). TB-S8 then
+   needs a complete search (a lattice over the ledger), part of the completeness work.
+5. **`ranAbs` has no example today.** Absorption needs an exp (the constants come from the power
+   encoding), and an absorbed pure log tower does not occur: two logs that differ by a constant
+   both appear, or no constant arises. Every absorbed input in the corpus goes to `toS2b`; S2b
+   (ADR 0051) is `ranAbs`'s consumer. The path is stated and type-checked, not exercised.
+
+## v0.1's design (superseded by v1's where they differ)
 
 ### B1. The certificate language: `RepCertC` (generators up to constants)
 
@@ -274,7 +461,7 @@ rebasing loop terminates (each restart multiplies a denominator into an exp gene
 denominators divide the relation's, bounded by the input). Nothing like it exists in the
 repository.
 
-## Decisions for the lead
+## v0.1's decisions for the lead (answered: see the lead's decisions above)
 
 - **D1. A new certificate type, or the signed-off one amended.**
   - (a) **`RepCertC` beside `RepCertK`** (recommended): `repOfK`/`repOfS` and their signed-off
@@ -327,8 +514,150 @@ least calibrated; its range is the scoping's, unchanged.
    item 9: the claim is re-measured through the built checker).
 5. B5's exchange argument needs a structure theorem not in the repository.
 
-## Pre-sign-off checklist
+## Pre-sign-off checklist (CLAUDE.md), v1
 
-Not yet run: it runs on the Lean draft, after the decisions. The measurements above are through
-compiled Lean (`speccorpus`), but through an untrusted prototype, not a signed-off checker; item 9
-re-measures through `repOfC` at the build.
+### 1. Rule 9c table
+
+| input | kind | how it is checked |
+|---|---|---|
+| `e₀ : ExprK (FQ k)` | problem | (the integrand) |
+| `ι`, `J`, `σ` (`cfFQ k`) | the run's fixed configuration | `σ.length = J` (F8) |
+| visit order, positions | witnesses | each position once, children before parents (`getE`), all visited (F15) |
+| `genL h` | witness (a constant) | none needed: any shift is sound (the generator is realized as `Lg u + h`); a shift that does not absorb leaves the symbols in the top (F10) |
+| `genE d c q m` | witnesses | `d ≥ 1` (F6); `q − Σcⱼhⱼ = Σmᵢaᵢ` (F6); the step and value computed |
+| `rwE k m` | witnesses | `v − Σkⱼθⱼ` constant (computed, `constOfK`); `q + Σkⱼhⱼ = Σmᵢaᵢ` (F7) |
+| `rwL N k m` | witnesses | `v ≠ 0` (F13), `N ≥ 1` (F7), `vᴺ = (Πbᵢ^{mᵢ})·Πρⱼ^{kⱼ}` (F1) |
+| the ledger | witnesses (facts `E(a) = b`) | well formed (F5); its facts are the meaning's hypotheses (`LedgerConsistent`, `LedgerValues`): any ledger is sound given them, and `LedgerValues` *defines* the symbols' values from it |
+| the descent `(T₀, top₀)` | witnesses | lifts equal to the computed tower and top value (F2, F3, F4, F4b), `T₀` regular (F9b) |
+
+No sub-problem is cited: refusals are typed reasons; the builder's come from relations it computes
+from `e₀` (`spanQS`, `constOfK`).
+
+### 2. Degenerate settings (Appendix B)
+
+| setting | row | result |
+|---|---|---|
+| characteristic `p`, zero derivation | — | not reachable: `FQ` has characteristic 0 (instance); the tower's derivation is fixed (`x′ = 1`) |
+| the zero integrand; `x`; constants | D1, D2, D6 (`log 1`), D7 (`e⁰`) | built, height 0, a descent |
+| `1/0`, `log 0`, `0⁻²`, `log(x − x)` | D3, D4, D5, D10 (builder); F11–F14 (checker) | `undefined`; the checker rejects each |
+| a log of a parameter | D8 `log n` | a symbol, generic |
+| repeated factors | C6 `log x² + log x` | a log pair, exact |
+| zero or trivial witnesses | F6 (`d = 0`), F5 (`c = 0`, `b = 0`), F15 (a missing visit), shifts `0` (pass 1 of C1, honest) | rejected / accepted as appropriate |
+| ledger vectors shorter than the ledger | C5 (the `exp` entry made after earlier visits) | accepted: missing entries are `0` |
+| more symbols than `J` | D9 (four constants: `tooMany`), D9b (three: built), F5 (a four-entry ledger) | as stated |
+| a statement more general than its uses | the checker accepts any certificate | F1–F15 |
+
+### 3. Honest-input controls
+
+Every rejecting exit has an honest input that passes it: F0 (C1's certificate with a descent, C2's
+without), the C rows (each builder exit), H1–H2 (ADR 0044's answers untouched), D1–D8.
+
+### 4. No unstated signatures
+
+Every definition the meaning or a statement uses is in Appendix A; TB-S0a–TB-S9 state every
+stage (the lifts, the checker with and without a descent, the run, conservativity, the builder's
+checked output, its refusals, non-vacuity, completeness, the interface).
+
+### 5. Path coverage
+
+`integrateC`'s branches: `viaP` (H1 integral, H2 notElementary), `ranGen` (H3 `log n`: integral over
+`FQ 3`), `toS2b` (H4 C1: an absorbed exp tower), `refused` (H4 C4 `rootOverLog`; D3 `undefined`, D9
+`tooMany`), `unchecked` (unreachable by TB-S5), `ranAbs` (**no example**: decision 5 above). The
+builder's exits: rescale (C3), rebase (C10, C12), `rootOverLog` (C4, C11), new `exp` and `log`
+entries (C5, C2, C7, D8), absorption by both shift candidates (C1, C14; C9 in R-T), `tooMany` (D9).
+
+### 6. Stand-ins
+
+None: every test runs the builder and the checker. The builder's ledger search is bounded
+(decision 4).
+
+### 7. Failure-site table
+
+| failure site | excluded by |
+|---|---|
+| a subterm's value is wrong in the structure (a rewrite, a shift, a rescaled or rebased generator) | `repOfC_sound`, `repOfC_specialize` |
+| the ledger's fact `E(a) = b` is false at the reading | `repOfC_sound`, `repOfC_specialize` |
+| a symbol's value does not exist (`κ ∉ P`) | `repOfC_specialize`, `absorbed_nonvacuous` |
+| the descent's tower or top value is not the lift | `repOfC_specialize` |
+| the symbols are read where a coefficient's denominator vanishes | `repOfC_specialize`, `absorbed_nonvacuous` |
+| a rescaled generator's argument `/d`, or a shift, is not in `A` | `repOfC_sound`, `repOfC_specialize` |
+| the tower is irregular (over `FQ k` or `FQ (k+3)`) | `repOfC_sound`, `repOfC_specialize` |
+| a subterm is left without a value | `repOfC_sound` |
+| an answer is read at dependent symbol values | `integrateC_sound` |
+| an answer changes where ADR 0044's run answers | `integrateC_viaP` |
+| the builder's certificate is rejected | `buildC_checked` |
+| an input in the class is refused, or `internal` happens | `buildC_complete`, `buildC_refused_meaning` |
+| a refusal's reason is false (e.g. R-T run 1's false `algebraic`) | `buildC_refused_meaning` |
+| no realization exists | `absorbed_nonvacuous` |
+| the lifts are not ring homs | `FQL.liftFn_hom`, `LvlK.mapF_hom` |
+| a `notElementary` answer at generic symbols read at the actual values | `repOfC_specialize`, `integrateC_sound` |
+
+Command and output (from `~/scratch/wt-adr55`):
+
+```
+$ python3 scripts/check_failure_sites.py notes/decisions/0055-tower-builder.md \
+    --section "7. Failure-site table" --draft ~/scratch/adr55/Draft.lean
+ok   row a subterm's value is wrong in the structure (a rewrite, a shift, a rescaled or rebased generator): repOfC_sound, repOfC_specialize
+ok   row the ledger's fact `E(a) = b` is false at the reading: repOfC_sound, repOfC_specialize
+ok   row a symbol's value does not exist (`κ ∉ P`): repOfC_specialize, absorbed_nonvacuous
+ok   row the descent's tower or top value is not the lift: repOfC_specialize
+ok   row the symbols are read where a coefficient's denominator vanishes: repOfC_specialize, absorbed_nonvacuous
+ok   row a rescaled generator's argument `/d`, or a shift, is not in `A`: repOfC_sound, repOfC_specialize
+ok   row the tower is irregular (over `FQ k` or `FQ (k+3)`): repOfC_sound, repOfC_specialize
+ok   row a subterm is left without a value: repOfC_sound
+ok   row an answer is read at dependent symbol values: integrateC_sound
+ok   row an answer changes where ADR 0044's run answers: integrateC_viaP
+ok   row the builder's certificate is rejected: buildC_checked
+ok   row an input in the class is refused, or `internal` happens: buildC_complete, buildC_refused_meaning
+ok   row a refusal's reason is false (e.g. R-T run 1's false `algebraic`): buildC_refused_meaning
+ok   row no realization exists: absorbed_nonvacuous
+ok   row the lifts are not ring homs: FQL.liftFn_hom, LvlK.mapF_hom
+ok   row a `notElementary` answer at generic symbols read at the actual values: repOfC_specialize, integrateC_sound
+failure-site check passed (16 rows, draft /home/claude/scratch/adr55/Draft.lean)
+exit 0
+```
+
+### 8. Mutation table (the shared harness, `--strict-listings`)
+
+MUTATION_OUTPUT
+
+### 9. Corpus reach through the Lean entry points
+
+REACH_OUTPUT
+
+### 10. Non-vacuity
+
+TB-S7 (`absorbed_nonvacuous`) and the failure-site row "no realization exists". `ranGen`'s
+hypotheses hold for readings `κ'` that send the symbols to values algebraically independent of
+`κ(FQ k)` (generic, as ADR 0044's P-S9A); `ranAbs`'s need no independence.
+
+### 11. Routing conservativity
+
+`integrateC` runs ADR 0044's `integrateP buildS` first and returns its answer unchanged (TB-S4).
+Guards: H1 (`log x`, integral through the producer `buildS`) and H2 (`1/log x`, notElementary).
+Mutant M24 (ADR 0044's answers not tried first) is caught by them.
+
+### 12. Negative controls are non-vacuous
+
+| control | near an honest certificate |
+|---|---|
+| F1 | C1's certificate with one ledger value changed |
+| F2 | C1's certificate with the descent's top value moved by 1 |
+| F3, F4, F4b | honest certificates with another input's descent (same level for F3, F4b) |
+| F5 | C2's certificate with a malformed ledger (one defect each) |
+| F6, F7 | honest certificates with one annotation changed |
+| F8 | C1's certificate with the wrong number of symbols |
+| F9, F9b | an honest-shaped certificate whose only defect is the dependent second log |
+| F10 | C1's certificate with the shift doubled |
+| F11–F14 | the checker's undefined cases, as plain or generator annotations |
+| F15 | an honest certificate minus its last visits |
+
+### 13. Implementations of a level's questions
+
+None here: the run calls `rischK₀` with ADR 0039's `dyn` parameters (`dyn_sound`), as ADR 0044.
+
+### 14. Statement check in ci.yml
+
+At build: `Test/Adr55Statements.lean` (TB-S0a–TB-S9 verbatim, the definitions pinned) with its
+negative-control script, registered in `ci.yml` and `fullsuite.sh` (trust base: the lead's
+sign-off before the gate, as ADR 0053's).
