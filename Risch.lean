@@ -856,6 +856,7 @@ import Risch.AlgC.M1.P3
 import Risch.AlgC.M1.P4
 import Risch.AlgC.M1.ResFree
 import Risch.AlgC.M1.Lin
+import Risch.AlgC.M1.Herm
 import Risch.Fac.Defs
 import Risch.Fac.ZList
 import Risch.Fac.Rabin
