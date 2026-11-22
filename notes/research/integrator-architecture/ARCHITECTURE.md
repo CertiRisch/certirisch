@@ -49,16 +49,21 @@ Rubi (rule 14) and find gaps.
 
 | class | status | what is proved (headlines) | what is missing |
 |---|---|---|---|
-| **transcendental** (exp/log towers over ℚ) | **complete** | `risch_sound`; `risch_ne_unknown_of_logTower` (total on log towers); ADR 0036 S1: the specification never answers `unknown` under the library oracle (`specAnswer_ne_unknown`) and `risch`'s verdict equals it; `checkTower` (`invalidTower` only on irregular towers, ADR 0006) | — |
+| **transcendental** (exp/log towers over ℚ) | **complete** | `risch_sound`; `risch_ne_unknown_of_logTower` (total on log towers); ADR 0036 S1: the specification never answers `unknown` under the library oracle (`specAnswer_ne_unknown`) and `risch`'s verdict equals it; `checkTower` (`invalidTower` only on irregular towers, ADR 0006) | complete **given a tower**; from an expression the tower comes from an untrusted builder (SymPy, or Lean's `buildS`/`integrateExpr` builder, whose refusals are not proofs): the tower-builder stage (§G.3, §G.6a) |
 | **constants beyond ℚ and parameters** (`ConstSpan` fields: `QF d`, `BQ`, `NF P`, `FQ k = ℚ(c₀…c_k)`) | **log towers done; exp is S2b** | ADR 0039 (`rischK₀` over `K₀`, never `unknown` on log towers), ADR 0044 (the parametric front end, P-S8 never `unknown`; P-S9/P-S9A the meaning at independent values), ADR 0047 (`FQ k`; 438 of 484 parametric log entries answered) | **S2b** (ADR 0051): exp and mixed towers over `K₀`; the trig part's tan pullback over `ℚ(c)(t)` or `i` in the constants (decision 3, after R3) |
-| **algebraic** (radicals and general curves over constants) | **checkers done; the torsion test complete for hyperelliptic genus 2–3 (ADR 0027); witness-finding incomplete and partly hint-assisted; two narrow completeness theorems, conditional on untrusted witnesses** | the checkers and their soundness: Hyp/HypB/HypK, Tor, Jac/JacK (ADR 0027: the complete torsion test for genus 2–3 hyperelliptic), Sqrt, Super (ADR 0019), G0/G0K/G0-F, GC (ADRs 0025, 0029, 0032, 0035, 0043: orders, places, divisors, `L(D)`, residue-free integration, residues over ℚ and number fields) | the witnesses come from Python/PARI producers (§G.6); M2-I's certificate path uses a hint (Rubi's antiderivative); the two completeness theorems are narrow: `rischK_total` (`Risch/JacK/EligibleK.lean`; genus 2–3, odd degree, given the Python residue witnesses) and `rischG5_total_enum` (`Risch/G5/WFinal.lean`; superelliptic, a classical decoder); elsewhere a refused certificate means "the producer did not find one", not "none exists". ADR 0052 (draft v1, `adr52-alg-complete`) signs off the class's target theorem |
+| **algebraic** (radicals and general curves over constants) | **checkers done; the torsion test complete for hyperelliptic genus 2–3 (ADR 0027); witness-finding incomplete and partly hint-assisted; two narrow completeness theorems, conditional on untrusted witnesses** | the checkers and their soundness: Hyp/HypB/HypK, Tor, Jac/JacK (ADR 0027: the complete torsion test for genus 2–3 hyperelliptic), Sqrt, Super (ADR 0019), G0/G0K/G0-F, GC (ADRs 0025, 0029, 0032, 0035, 0043: orders, places, divisors, `L(D)`, residue-free integration, residues over ℚ and number fields) | the witnesses come from Python/PARI producers (§G.6); three routes take Rubi's antiderivative as a hint (M2-I's `integrateK`, `integrateC`, and GI5b's log parts on general curves, §G.6a); there is no hint-free producer of log parts on curves; the two completeness theorems are narrow: `rischK_total` (`Risch/JacK/EligibleK.lean`; genus 2–3, odd degree, given the Python residue witnesses) and `rischG5_total_enum` (`Risch/G5/WFinal.lean`; superelliptic, a classical decoder); elsewhere a refused certificate means "the producer did not find one", not "none exists". ADR 0052 (draft v1, `adr52-alg-complete`) signs off the class's target theorem |
 | **mixed** (algebraic over transcendental levels, monomials over curves) | **not started** | — | S3–S7 (§4.2): S3 the algebraic step over constants, S5 radical curves over `eˣ`, S4 monomials over curves, S6 general algebraic steps over transcendental levels, S7 the structure theorems with algebraic steps and §5's top-level theorem |
 
 ### G.3 The order of the remaining work
 
-1. **S2b** (ADR 0051, under way): exp towers over `K₀`; R1–R3 measured (§G.5); then its Lean
-   draft. Its trig part's route (a tan-pullback stage over `ℚ(c)(t)`, or `i` in the constants) is
-   decided after R3.
+1. **The constants and parameters class, in the lead's order (2026-11-21):**
+   1. **the tan-pullback stage** over `ℚ(c)(t)` (6,585 parametric trig entries meet its
+      precondition, §G.5): S2's log-tower run after the trig route's pullback, with completeness
+      under the stated precondition;
+   2. **the tower builder**: a complete Lean builder deciding the algebraic independence of
+      exp/log terms by the Risch structure theorems (symbolic powers as exp of log), serving every
+      front end (R2's 1,929 producer refusals);
+   3. **S2b** (ADR 0051): exp towers over `K₀`.
 2. **The algebraic witness-finding layer in Lean (§G.6)**, under way as ADR 0052 (draft v1: the
    target theorem `CompleteOn`, the curve stack generic over a computable field `K`, and F1,
    factorization over ℚ with completeness), in the order the lead agreed there: target theorem and
@@ -150,13 +155,14 @@ otherwise its failure proves non-existence).
 | integral bases (orders), p-maximality certificates | GC (ADR 0025: `checkMax`) | `scripts/gc/maxcert.py`, `prodP.py` (SymPy/PARI) | checks only |
 | places over a point (Puiseux / ideal factorization), the base place's Eisenstein witness | GC (0025, 0032 amendment B) | `scripts/gc/places.py`, `prodP.py`, `prod32.py` | checks only |
 | `L(D)` bases, divisors, reduced representatives (Riemann–Roch) | GC (ADR 0029) | `scripts/gc/rr.py` | checks only (the certified-basis checker) |
-| log parts on general curves (residues over ℚ and number fields, root sums) | GI5a/GI5b (ADRs 0035, 0043) | `scripts/gc/prod5b.py` (**PARI/GP**), `rt_roots.py` (PARI), `rt_front.py` | checks only |
+| log parts on general curves (residues over ℚ and number fields, root sums) | GI5a/GI5b (ADRs 0035, 0043) | `scripts/gc/prod5b.py` (**PARI/GP**), `rt_roots.py` (PARI), `rt_front.py`: **hint-assisted**, every log/root term read from Rubi's antiderivative (§G.6a) | checks only |
 | torsion on general curves (genus ≥ 2, not hyperelliptic) | — | — | none (the caveat below) |
 | parametrizations (genus 0) | G0/G0K/G0-F (ADRs 0009, 0031) | `g0q_frontend.py`, `g0k_frontend.py`, `g0f_producer.py` (SymPy) | checks only |
-| the integral itself, from Rubi's antiderivative (**hint-assisted**) | M2-I (`integrateK`, ADR 0018): checks `G′ = f` | the corpus runners pass Rubi's answer | checks only; no search |
+| the integral itself, from Rubi's antiderivative (**hint-assisted**) | M2-I (`integrateK`, ADRs 0018/0021): checks `G′ = f`; `integrateC` (ADR 0026): `G` and `x₀` | the corpus runners pass Rubi's answer (`trig_bq` also takes the field `d` from it) | checks only; no search |
 
 So apart from the hyperelliptic torsion step (ADRs 0023, 0027), **every algebraic witness comes from an
-untrusted producer**, and one route depends on a hint (M2-I's certificate path: Rubi's antiderivative).
+untrusted producer**, and three routes depend on a hint, Rubi's antiderivative: M2-I's
+certificate path, `integrateC`, and GI5b's log parts on general curves (§G.6a).
 
 **Estimate of the layer** (*our guess*, raw Lean lines, calibrated on the checkers it would sit
 beside: GC 9.2k, GCInt 5.8k, GCInt5/5b 3.9k, JacK 20.4k for the genus 2–3 torsion test with its
@@ -188,6 +194,54 @@ search; S1's ~2× on composition proofs applied to the completeness arguments):
   certificates over number fields, constant fields from the residues' splitting field, and the
   front end and headline theorem. **Where they differ, ADR 0052's figure is the one to plan with**
   (it is built from four audits and is the lead's working basis); this table is a cross-check.
+
+### G.6a Cross-check with the producer provenance audit (2026-11-21)
+
+`notes/research/producer-provenance.md` (on `main`, `3c6471e9`; the main session's audit, done
+independently of the table above) asks a different question: whether each producer computes its
+witnesses from the integrand alone (**hint-free**) or reads an external answer (**hint-assisted**).
+The table above asks whether the witness is computed **in Lean**. The two axes are combined here.
+I re-read the audit's citations that bear on a difference (`prod5b.py:63/74/204`,
+`const_frontend.py:190–196`, `tor_producer.py:190`, `Risch/Jac/Defs.lean:232/248`); each holds.
+
+**Agreements.**
+- Hyperelliptic (Hyp/HypB/HypK), superelliptic (Sup), Sq, Tor, Jac, the genus-0 routes
+  (G0-Q, G0K, G0X, G0-F) and stage P compute their witnesses from the integrand: hint-free, and
+  untrusted Python (SymPy/PARI) in both documents. None has a Lean producer.
+- The transcendental core and `integrateP` (`buildS` in Lean) are hint-free.
+- M2-I (`integrateK`, 426 answers) certifies Rubi's antiderivative: hint-assisted in both.
+
+**Differences, now corrected above.**
+1. **Log parts on general curves are hint-assisted.** I listed `prod5b.py` as a PARI producer.
+   The audit shows it reads every GI5a log term and GI5b root term, the remainder `g1` and the
+   extra primes from Rubi's antiderivative, and refuses an entry when Rubi's answer has no log
+   term. All 268 general-curve answers with a non-empty log part (234 integral, 34
+   notElementary) rest on Rubi; the 567 hint-free ones (stage P) all have an empty log part.
+   **So the repo has no hint-free producer of log parts on curves at all, in Python or Lean.** This
+   makes L5 (log parts via Riemann–Roch) the step with no producer to port, not only no Lean one.
+2. **`integrateC` (ADR 0026) is hint-assisted** (9 answers; `G` and `x₀` from Rubi). My table
+   missed it.
+3. **`trig_bq`'s constant field `d`** is read from Rubi's answer as well as the integrand (ADR
+   0021). A field chosen from the answer is a hint even when the certificate is checked.
+4. **Torsion on Tor's route is found in Python.** `tor_producer.py`'s `find_prime` (:190)
+   chooses the prime; only JacK's `searchJac`/`torsionOrder` search in Lean. My row's "computed in
+   Lean" holds for JacK (ADRs 0023, 0027), not for Tor (ADR 0020).
+
+**What the audit adds that this section did not cover.**
+- **Transcendental towers come from SymPy.** The explog and spec corpora's towers are SymPy's
+  `DifferentialExtension` of the integrand (4 hand towers, 2 hand expressions); only
+  `integrateExpr` and `integrateP` build their towers in Lean, and `buildS` is an untrusted
+  producer whose refusals are not proofs (R2: 1,929 "no representation offered"). That is the
+  lead's tower-builder stage (2026-11-21), which this section's L-table does not list:
+  **"the transcendental core complete" (§G.2) means complete given a tower**, and the tower
+  builder is what makes it complete from an expression.
+- **Entry selection by Rubi's answer** (trig runners, G0 publication gates, parse failures in
+  `run_hypcorpus.py`/`run_supcorpus.py`) does not supply witnesses but biases reach numbers.
+  Under §G.1 (reach is a test) this does not affect any completeness claim.
+
+**Effect on the estimate.** None on the totals: L5 already assumed a Lean producer from scratch,
+and the tower builder is a transcendental item, outside the algebraic layer. ADR 0052's
+65,000–160,000 remains the planning figure.
 
 ### G.7 Caveats
 
