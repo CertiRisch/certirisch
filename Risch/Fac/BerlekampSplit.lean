@@ -202,6 +202,122 @@ theorem card_factors_le (f : Poly (ZMod p)) (hm : (CPolynomial.toPoly f).Monic)
     exact (squarefree_iff_nodup_normalizedFactors hm.ne_zero).1 hsq
   omega
 
+/-- `berlekamp`'s refinement of one factor `g` by `gcd(g, v − s)` (F-D1's body). -/
+def splitOne (v : Poly (ZMod p)) (s : ℕ) (g : Poly (ZMod p)) : List (Poly (ZMod p)) :=
+  if g.natDegree ≤ 1 then [g] else
+  let h := fgcd p g (v - CPolynomial.C (s : ZMod p))
+  if 0 < h.natDegree && h.natDegree < g.natDegree then [h, fmonic p (g / h)] else [g]
+
+/-- `g` divides `v − s` or is coprime to it. -/
+def Sep (v : Poly (ZMod p)) (s : ℕ) (g : Poly (ZMod p)) : Prop :=
+  CPolynomial.toPoly g ∣ CPolynomial.toPoly v - C (s : ZMod p) ∨
+    IsCoprime (CPolynomial.toPoly g) (CPolynomial.toPoly v - C (s : ZMod p))
+
+theorem sep_of_dvd {v : Poly (ZMod p)} {s : ℕ} {g g' : Poly (ZMod p)}
+    (h : CPolynomial.toPoly g' ∣ CPolynomial.toPoly g) (hs : Sep p v s g) : Sep p v s g' := by
+  rcases hs with hs | hs
+  · exact Or.inl (h.trans hs)
+  · exact Or.inr (hs.of_isCoprime_of_dvd_left h)
+
+theorem isCoprime_of_gcd_isUnit (a b : (ZMod p)[X]) (h : IsUnit (EuclideanDomain.gcd a b)) :
+    IsCoprime a b := by
+  obtain ⟨u, hu⟩ := h
+  refine ⟨↑u⁻¹ * EuclideanDomain.gcdA a b, ↑u⁻¹ * EuclideanDomain.gcdB a b, ?_⟩
+  have := EuclideanDomain.gcd_eq_gcd_ab a b
+  rw [← hu] at this
+  calc ↑u⁻¹ * EuclideanDomain.gcdA a b * a + ↑u⁻¹ * EuclideanDomain.gcdB a b * b
+      = ↑u⁻¹ * (a * EuclideanDomain.gcdA a b + b * EuclideanDomain.gcdB a b) := by ring
+    _ = 1 := by rw [← this, Units.inv_mul]
+
+/-- **One factor's refinement**: the pieces multiply to `g`, are monic of positive degree, divide
+`g`, and each divides `v − s` or is coprime to it. -/
+theorem splitOne_spec (F : (ZMod p)[X]) (hsq : Squarefree F) (v : Poly (ZMod p)) (s : ℕ)
+    (g : Poly (ZMod p)) (hgm : (CPolynomial.toPoly g).Monic)
+    (hgd : 0 < (CPolynomial.toPoly g).natDegree) (hgF : CPolynomial.toPoly g ∣ F) :
+    ((splitOne p v s g).map CPolynomial.toPoly).prod = CPolynomial.toPoly g ∧
+      ∀ g' ∈ splitOne p v s g, (CPolynomial.toPoly g').Monic ∧
+        0 < (CPolynomial.toPoly g').natDegree ∧ CPolynomial.toPoly g' ∣ CPolynomial.toPoly g ∧
+        Sep p v s g' := by
+  classical
+  set G := CPolynomial.toPoly g with hG
+  set Xv := CPolynomial.toPoly v - C (s : ZMod p) with hXv
+  have hXv' : CPolynomial.toPoly (v - CPolynomial.C (s : ZMod p)) = Xv := by
+    rw [CPolynomial.toPoly_sub, CPolynomial.C_toPoly]
+  have hnd : g.natDegree = G.natDegree := CPolynomial.natDegree_toPoly g
+  have hsingle : ((([g] : List (Poly (ZMod p))).map CPolynomial.toPoly).prod = G) := by simp [hG]
+  unfold splitOne
+  by_cases h1 : g.natDegree ≤ 1
+  · rw [iteP h1]
+    refine ⟨hsingle, fun g' hg' => ?_⟩
+    rw [List.mem_singleton.1 hg']
+    refine ⟨hgm, hgd, dvd_rfl, ?_⟩
+    have hirr : Irreducible G := irreducible_of_degree_eq_one (by
+      rw [degree_eq_natDegree hgm.ne_zero]; exact_mod_cast (by omega : G.natDegree = 1))
+    by_cases hd : G ∣ Xv
+    · exact Or.inl hd
+    · exact Or.inr ((hirr.coprime_iff_not_dvd).2 hd)
+  · rw [iteN h1]
+    simp only
+    set h := fgcd p g (v - CPolynomial.C (s : ZMod p)) with hh
+    set EG := EuclideanDomain.gcd G Xv with hEG
+    have hH : CPolynomial.toPoly h = normalize EG := by
+      rw [hh, fgcd, CPolynomial.normXgcd_fst_toPoly, hXv']
+    have hEG0 : EG ≠ 0 := fun h0 => hgm.ne_zero ((EuclideanDomain.gcd_eq_zero_iff).1 h0).1
+    have hHm : (CPolynomial.toPoly h).Monic := by rw [hH]; exact monic_normalize hEG0
+    have hHG : CPolynomial.toPoly h ∣ G := by
+      rw [hH, normalize_dvd_iff]; exact EuclideanDomain.gcd_dvd_left _ _
+    have hHX : CPolynomial.toPoly h ∣ Xv := by
+      rw [hH, normalize_dvd_iff]; exact EuclideanDomain.gcd_dvd_right _ _
+    have hhd : h.natDegree = (CPolynomial.toPoly h).natDegree := CPolynomial.natDegree_toPoly h
+    by_cases h2 : (0 < h.natDegree && h.natDegree < g.natDegree) = true
+    · rw [iteP h2]
+      simp only [Bool.and_eq_true, decide_eq_true_eq] at h2
+      set H := CPolynomial.toPoly h
+      set Q := G / H with hQ
+      have hGHQ : H * Q = G := EuclideanDomain.mul_div_cancel' hHm.ne_zero hHG
+      have hQm : Q.Monic := hHm.of_mul_monic_left (by rw [hGHQ]; exact hgm)
+      have hdiv : CPolynomial.toPoly (g / h) = Q := by
+        rw [show g / h = g.div h from rfl, CPolynomial.div_toPoly_eq_div]
+      have hfm : CPolynomial.toPoly (fmonic p (g / h)) = Q := by
+        rw [fmonic, CPolynomial.toPoly_mul, CPolynomial.C_toPoly, CPolynomial.leadingCoeff_toPoly,
+          hdiv, hQm.leadingCoeff, inv_one, C_1, one_mul]
+      have hdegs : G.natDegree = H.natDegree + Q.natDegree := by
+        rw [← hGHQ, hHm.natDegree_mul hQm]
+      refine ⟨?_, fun g' hg' => ?_⟩
+      · simp only [List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one, hfm]
+        exact hGHQ
+      · rcases List.mem_cons.1 hg' with heq | hg'
+        · rw [heq]; exact ⟨hHm, by rw [← hhd]; exact h2.1, hHG, Or.inl hHX⟩
+        · rw [List.mem_singleton.1 hg']
+          unfold Sep
+          rw [hfm]
+          refine ⟨hQm, by omega, ⟨H, by rw [← hGHQ, mul_comm]⟩, Or.inr ?_⟩
+          apply isCoprime_of_gcd_isUnit p
+          apply hsq
+          have hdQ : EuclideanDomain.gcd Q Xv ∣ Q := EuclideanDomain.gcd_dvd_left _ _
+          have hdX : EuclideanDomain.gcd Q Xv ∣ Xv := EuclideanDomain.gcd_dvd_right _ _
+          have hdG : EuclideanDomain.gcd Q Xv ∣ G := hdQ.trans ⟨H, by rw [← hGHQ, mul_comm]⟩
+          have hdEG : EuclideanDomain.gcd Q Xv ∣ EG := EuclideanDomain.dvd_gcd hdG hdX
+          have hdH : EuclideanDomain.gcd Q Xv ∣ H := by
+            rw [hH]; exact hdEG.trans (normalize_associated EG).symm.dvd
+          have hHQF : H * Q ∣ F := by rw [hGHQ]; exact hgF
+          exact (mul_dvd_mul hdH hdQ).trans hHQF
+    · rw [iteN h2]
+      simp only [Bool.and_eq_true, decide_eq_true_eq, not_and, not_lt] at h2
+      refine ⟨hsingle, fun g' hg' => ?_⟩
+      rw [List.mem_singleton.1 hg']
+      refine ⟨hgm, hgd, dvd_rfl, ?_⟩
+      by_cases h0 : h.natDegree = 0
+      · right
+        apply isCoprime_of_gcd_isUnit p
+        have h1' : CPolynomial.toPoly h = 1 := eq_one_of_monic_natDegree_zero hHm (by omega)
+        rw [hH] at h1'
+        exact normalize_eq_one.1 h1'
+      · left
+        have := eq_of_monic_of_dvd_of_natDegree_le hHm hgm hHG (by rw [← hhd, ← hnd]; exact h2 (by omega))
+        show G ∣ Xv
+        rw [this]; exact hHX
+
 end Split
 
 end Risch.AlgC
