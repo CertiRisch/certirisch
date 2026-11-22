@@ -297,6 +297,47 @@ Results: `~/scratch/adr53/reach/t2_results.json` (the run), `t3_results.json` (3
   only with `undefined`, after the pullback (which already timed out or passed in v1).
   `t5_results.json`, `t6_results.json`, `t7_results.json`.
 
+## The build (2026-11-22, branch `adr53-tanpull`)
+
+Built under the stop triggers, as the lead directed at the sign-off. **Every statement TP-S0a–TP-S10
+is proved**, with axioms `propext`, `Classical.choice`, `Quot.sound` only (`#print axioms` on each),
+and no `sorry` in `Risch/TanP/`. Stopped for the trust-base sign-off before the gate.
+
+| stage | files | lines (estimate) |
+|---|---|---|
+| T0 | `Risch/TanP/Defs.lean` (TD1–TD9, v3) | 384 |
+| T1 | `Laws.lean` (TP-S0a–c), `Readers.lean` (TP-S1a–c) | 387 (450–750) |
+| T2 | `Pull.lean` (TP-S2: transcendence of `t`, `φ` by `RatFunc.liftRingHom`, the chain rule, `θ₀ ∈ A`, induction on `pull`) | 500 (600–1,000) |
+| T3, T4 | `Sound.lean` (TP-S3 through `ChangeGen` and `rischK₀_sound`, TP-S3A, TP-S4) | 158 (550–1,100) |
+| T5 | `Class.lean` (TP-S5, TP-S6, TP-S8a, TP-S9), `Complete.lean` (TP-S8b, TP-S10) | 420 (700–1,200) |
+| T6 | `Model.lean` (TP-S7: `TrigFns` on `M z₀` from `expAn(±i·a)`; TP-S7b: a transcendence basis of `ℂ/ℚ` is infinite) | 274 (600–1,200) |
+| T7 | `Test/Adr53Tan.lean` (Appendix B on the library, 58 `#guard`s and `TanCompleteOn.mono`), `Test/Adr53Statements.lean`, `scripts/test_adr53_statements.py`, `ci.yml`/`fullsuite.sh` registration, lemma map RISCH-0053-1 | 1,153 (300–500) |
+| **total** | 13 files | **3,276** (3,200–5,750 raw) |
+
+**Stop triggers:** 1 (9,000 lines) did not fire; 2 (a `notElementary` answer) did not fire (TP-S4
+proves it cannot); 3 (the germ model) did not fire (TP-S7 on `M z₀`); 4 (a change to a signed-off
+definition or statement) did not fire: the statement check pins every one, and it found one binder
+drift in the repository's `linT_iff` (instance binders omitted), fixed in the library (`0481a5d2`);
+5 (the corpus at the build): did not fire. The library run (`speccorpus`, `~/scratch/adr53/reach/t8.py`, 60 s per entry, 10 jobs, `--no-lock`) over the 5,972 entries answered `integral` on 4,514 (4,474 at `q = 1`, 40 at `q = 1/2`; all Rubi-elementary) and timed out on 1,458; no entry was refused and none got another answer. Against reach T2 (the draft, 4,542 integral, 1,430 timeout): 4,513 integral in both, 1,429 timeout in both, 29 integral at T2 and timeout now (T2 times 27.7–59.9 s; the run shared the machine with the tower-builder prototype), 1 the other way. Timeouts are cost, not a trigger.
+
+**Checks run** (all Lean compiles under the 16 GB memory cap):
+- `lake build Risch.TanP.Complete speccorpus`: exit 0; `check_imports.py`: passed.
+- `Test/Adr53Tan.lean`: exit 0, 61 s, 4.2 GB.
+- `Test/Adr53Statements.lean`: exit 0. `scripts/test_adr53_statements.py --jobs 3`: "passed (2
+  positive, 51 negative controls; 53 compiles, 3 at a time)", exit 0, on the final file. The
+  negatives include `TanRefuse.Meaning`'s `undefined` as v2's `S e ∧ ¬ TanValid e` (re-review L-1)
+  and as `True`, and `TanCompleteOn` with a field dropped (the re-review's suggestions).
+- `check_lemma_map.py`: two errors, both the `?`-name gap: its cited-lemma pattern
+  `_root_\.(Risch\.[\w.']+)` (`scripts/check_lemma_map.py:250`) excludes `?`, so the statement
+  check's copies of `ratOf?_spec` and `inTanClass?_iff` are reported as citing no repository lemma.
+  This is the same gap as `check_failure_sites.py`'s (re-review L-2, with the main session). Not
+  changed here (trust base). Until it is fixed, pre-flight's `check_lemma_map.py --text-only` fails
+  on this branch.
+
+**For the lead's sign-off (trust base) before the gate:** `Test/Adr53Statements.lean`,
+`scripts/test_adr53_statements.py`, its registration in `ci.yml` and `fullsuite.sh`, and the
+`?`-name fix in `check_lemma_map.py` (or an exemption) that the gate's pre-flight needs.
+
 ## Stages, estimate, stop triggers
 
 | stage | content | raw lines |
