@@ -1,0 +1,21 @@
+{
+ "draft": "/home/claude/scratch/adr56/Draft.lean",
+ "tests": [
+  "/home/claude/scratch/adr56/QuickTests.lean"
+ ],
+ "helpers": [],
+ "equivalent": {},
+ "required": {},
+ "mutants": [
+  {
+   "name": "M7 factorNF: Yun skipped",
+   "old": "  ((Risch.Poly.yun g).mapIdx fun i a => (a, i + 1)).flatMap fun ae =>",
+   "new": "  ([monicNF g].mapIdx fun i a => (a, i + 1)).flatMap fun ae =>"
+  },
+  {
+   "name": "M14 findShift: squarefreeness test inverted",
+   "old": "def goodShift (a : Poly (NF P)) (s : ℕ) : Bool := M1.sqfreeQ (normQ (shiftNF (s : ℚ) a))",
+   "new": "def goodShift (a : Poly (NF P)) (s : ℕ) : Bool := !M1.sqfreeQ (normQ (shiftNF (s : ℚ) a))"
+  }
+ ]
+}
