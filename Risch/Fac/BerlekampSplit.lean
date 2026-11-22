@@ -437,6 +437,156 @@ theorem linv_basis (F : (ZMod p)[X]) (hsq : Squarefree F) (r : ℕ) :
       · exact Or.inl (Or.inr ⟨rfl, hs'⟩)
       · exact Or.inr ⟨hm, hs'⟩
 
+theorem card_nf_pos (G : (ZMod p)[X]) (hm : G.Monic) (hd : 0 < G.natDegree) :
+    0 < (normalizedFactors G).card := by
+  by_contra h0
+  have h : normalizedFactors G = 0 := Multiset.card_eq_zero.1 (by omega)
+  have ha := prod_normalizedFactors hm.ne_zero
+  rw [h, Multiset.prod_zero] at ha
+  have := natDegree_eq_zero_of_isUnit (associated_one_iff_isUnit.1 ha.symm)
+  omega
+
+theorem irr_of_card_nf_one (G : (ZMod p)[X]) (h0 : G ≠ 0) (h : (normalizedFactors G).card = 1) :
+    Irreducible G := by
+  obtain ⟨q, hq⟩ := Multiset.card_eq_one.1 h
+  have ha := prod_normalizedFactors h0
+  rw [hq, Multiset.prod_singleton] at ha
+  exact ha.irreducible (irreducible_of_normalized_factor q (by rw [hq]; exact Multiset.mem_singleton_self q))
+
+theorem card_nf_prod (facs : List (Poly (ZMod p))) (h0 : ∀ g ∈ facs, CPolynomial.toPoly g ≠ 0) :
+    (normalizedFactors (facs.map CPolynomial.toPoly).prod).card =
+      (facs.map fun g => (normalizedFactors (CPolynomial.toPoly g)).card).sum := by
+  induction facs with
+  | nil => simp
+  | cons a t ih =>
+    have ht : (t.map CPolynomial.toPoly).prod ≠ 0 := by
+      exact List.prod_ne_zero fun hm => by
+        obtain ⟨g, hg, h⟩ := List.mem_map.1 hm
+        exact h0 g (List.mem_cons_of_mem _ hg) h
+    rw [List.map_cons, List.prod_cons, normalizedFactors_mul (h0 a List.mem_cons_self) ht,
+      Multiset.card_add, ih fun g hg => h0 g (List.mem_cons_of_mem _ hg), List.map_cons,
+      List.sum_cons]
+
+theorem eq_one_of_sum_le {α : Type*} (l : List α) (c : α → ℕ) (h1 : ∀ x ∈ l, 1 ≤ c x)
+    (hs : (l.map c).sum ≤ l.length) : ∀ x ∈ l, c x = 1 := by
+  have hge : ∀ l' : List α, (∀ x ∈ l', 1 ≤ c x) → l'.length ≤ (l'.map c).sum := by
+    intro l' h
+    induction l' with
+    | nil => simp
+    | cons a t ih =>
+      simp only [List.length_cons, List.map_cons, List.sum_cons]
+      have := h a List.mem_cons_self
+      have := ih fun x hx => h x (List.mem_cons_of_mem _ hx)
+      omega
+  induction l with
+  | nil => simp
+  | cons a t ih =>
+    simp only [List.length_cons, List.map_cons, List.sum_cons] at hs
+    have ha := h1 a List.mem_cons_self
+    have ht := hge t fun x hx => h1 x (List.mem_cons_of_mem _ hx)
+    intro x hx
+    rcases List.mem_cons.1 hx with rfl | hx
+    · omega
+    · exact ih (fun y hy => h1 y (List.mem_cons_of_mem _ hy)) (by omega) x hx
+
+theorem nodup_of_squarefree (l : List (Poly (ZMod p)))
+    (hu : ∀ g ∈ l, ¬ IsUnit (CPolynomial.toPoly g))
+    (hsq : Squarefree (l.map CPolynomial.toPoly).prod) : l.Nodup := by
+  classical
+  induction l with
+  | nil => exact List.nodup_nil
+  | cons a t ih =>
+    rw [List.map_cons, List.prod_cons] at hsq
+    refine List.nodup_cons.2 ⟨fun ha => ?_, ih (fun g hg => hu g (List.mem_cons_of_mem _ hg))
+      hsq.of_mul_right⟩
+    have he := List.prod_map_erase CPolynomial.toPoly ha
+    apply hu a List.mem_cons_self
+    apply hsq
+    rw [← he, ← mul_assoc]
+    exact dvd_mul_right _ _
+
+/-- **F-S1.** Berlekamp is correct: for `p` prime and `f` monic squarefree of degree `≥ 1` over
+`𝔽_p`, the factors are monic irreducible, pairwise distinct, with product `f`. (`1 ≤ deg f` is
+needed: `berlekamp p 1 = [1]`, and `1` is not irreducible; review H-1.) -/
+theorem berlekamp_spec (f : Poly (ZMod p)) (hf : f.leadingCoeff = 1)
+    (hdeg : 1 ≤ f.natDegree) (hsq : Squarefree (CPolynomial.toPoly f)) :
+    (berlekamp p f).prod = f ∧ (berlekamp p f).Nodup ∧
+      ∀ g ∈ berlekamp p f, g.leadingCoeff = 1 ∧ Irreducible (CPolynomial.toPoly g) := by
+  classical
+  set F := CPolynomial.toPoly f with hFdef
+  have hm : F.Monic := by rw [Monic, ← CPolynomial.leadingCoeff_toPoly, hf]
+  have hnF : F.natDegree = f.natDegree := (CPolynomial.natDegree_toPoly f).symm
+  have hfm : CPolynomial.toPoly (fmonic p f) = F := by
+    rw [fmonic, CPolynomial.toPoly_mul, CPolynomial.C_toPoly, hf, inv_one, C_1, one_mul]
+  -- from a good factorization into irreducibles to the statement
+  have hfin : ∀ facs, Good p F facs → (∀ g ∈ facs, Irreducible (CPolynomial.toPoly g)) →
+      facs.prod = f ∧ facs.Nodup ∧
+        ∀ g ∈ facs, g.leadingCoeff = 1 ∧ Irreducible (CPolynomial.toPoly g) := by
+    intro facs hG hirr
+    refine ⟨CPolynomial.toPoly_injective ?_, ?_, fun g hg => ⟨?_, hirr g hg⟩⟩
+    · rw [W1.toPoly_list_prod, hG.prod]
+    · exact nodup_of_squarefree p facs (fun g hg => (hirr g hg).not_isUnit) (by rw [hG.prod]; exact hsq)
+    · rw [CPolynomial.leadingCoeff_toPoly]; exact (hG.mon g hg).1.leadingCoeff
+  by_cases hn : f.natDegree ≤ 1
+  · have hb : berlekamp p f = [fmonic p f] := by unfold berlekamp; rw [iteP hn]
+    rw [hb]
+    refine hfin _ ⟨by simp [hfm], fun g hg => ?_⟩ fun g hg => ?_
+    · rw [List.mem_singleton.1 hg, hfm]; exact ⟨hm, by omega⟩
+    · rw [List.mem_singleton.1 hg, hfm]
+      exact irreducible_of_degree_eq_one (by
+        rw [degree_eq_natDegree hm.ne_zero]; exact_mod_cast (by omega : F.natDegree = 1))
+  · rw [berlekamp_eq p f (by omega)]
+    set r := (bpolys p f).length with hr
+    have h0 : LInv p F r (fun _ _ => False) [fmonic p f] :=
+      ⟨⟨by simp [hfm], fun g hg => by rw [List.mem_singleton.1 hg, hfm]; exact ⟨hm, by omega⟩⟩,
+        Or.inr fun _ _ h => h.elim⟩
+    obtain ⟨hG, hcase⟩ := linv_basis p F hsq r (bpolys p f) _ [fmonic p f] h0
+    set facs := (bpolys p f).foldl (fun facs v => (resList p).foldl (innerStep p r v) facs)
+      [fmonic p f]
+    refine hfin facs hG fun g hg => ?_
+    have hgm := (hG.mon g hg).1
+    have hgd := (hG.mon g hg).2
+    have hgF := hG.dvd p g hg
+    by_contra hni
+    rcases hcase with hlen | hsep
+    · -- the count
+      have hc1 : ∀ x ∈ facs, 1 ≤ (normalizedFactors (CPolynomial.toPoly x)).card := fun x hx =>
+        card_nf_pos p _ (hG.mon x hx).1 (hG.mon x hx).2
+      have hsum := card_nf_prod p facs fun x hx => (hG.mon x hx).1.ne_zero
+      rw [hG.prod] at hsum
+      have hle := card_factors_le p f hm hsq
+      have hsle : (facs.map fun x => (normalizedFactors (CPolynomial.toPoly x)).card).sum ≤
+          facs.length := by
+        rw [← hsum]; exact hle.trans (by rw [← hr]; exact hlen)
+      have := eq_one_of_sum_le facs (fun x => (normalizedFactors (CPolynomial.toPoly x)).card) hc1
+        hsle g hg
+      exact hni (irr_of_card_nf_one p _ hgm.ne_zero this)
+    · -- separation
+      have hsqg : Squarefree (CPolynomial.toPoly g) := hsq.squarefree_of_dvd hgF
+      have hnd := (squarefree_iff_nodup_normalizedFactors hgm.ne_zero).1 hsqg
+      have hc2 : 2 ≤ (normalizedFactors (CPolynomial.toPoly g)).card := by
+        have := card_nf_pos p _ hgm hgd
+        by_contra h'
+        exact hni (irr_of_card_nf_one p _ hgm.ne_zero (by omega))
+      obtain ⟨gi, hgi⟩ := Multiset.card_pos_iff_exists_mem.1 (Nat.lt_of_lt_of_le two_pos hc2)
+      obtain ⟨gj, hgj⟩ := Multiset.card_pos_iff_exists_mem.1 (show
+        0 < ((normalizedFactors (CPolynomial.toPoly g)).erase gi).card by
+        rw [Multiset.card_erase_of_mem hgi]; exact Nat.sub_pos_of_lt (Nat.lt_of_lt_of_le one_lt_two hc2))
+      have hji : gj ≠ gi := ((Multiset.Nodup.mem_erase_iff hnd).1 hgj).1
+      have hgj' : gj ∈ normalizedFactors (CPolynomial.toPoly g) := Multiset.mem_of_mem_erase hgj
+      have hirri := irreducible_of_normalized_factor gi hgi
+      have hirrj := irreducible_of_normalized_factor gj hgj'
+      have hdi := dvd_of_mem_normalizedFactors hgi
+      have hdj := dvd_of_mem_normalizedFactors hgj'
+      have hna : ¬ Associated gj gi := fun ha =>
+        hji (ha.eq_of_normalized (normalize_normalized_factor gj hgj')
+          (normalize_normalized_factor gi hgi))
+      obtain ⟨b, hb, c, hci, hcj⟩ :=
+        exists_separating p f hm hsq gi gj hirri hirrj (hdi.trans hgF) (hdj.trans hgF) hna
+      rcases hsep b c (Or.inr ⟨hb, mem_resList p c⟩) g hg with hd | hcop
+      · exact hcj (hdj.trans hd)
+      · exact hirri.not_isUnit (hcop.isUnit_of_dvd' hdi hci)
+
 end Split
 
 end Risch.AlgC
