@@ -3,6 +3,7 @@ import Mathlib.RingTheory.EuclideanDomain
 import Mathlib.Algebra.Squarefree.Basic
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.IntervalCases
+import Mathlib.RingTheory.Radical.Basic
 import Mathlib.RingTheory.Multiplicity
 import Mathlib.RingTheory.UniqueFactorizationDomain.Multiplicity
 import Mathlib.RingTheory.Polynomial.Basic
@@ -27,13 +28,14 @@ namespace Risch.AlgC.M1.SqfPart
 open Polynomial
 
 /-- The squarefree part `F / gcd(F, F′)`. -/
-noncomputable def sq (F : ℚ[X]) : ℚ[X] := F / EuclideanDomain.gcd F (derivative F)
+noncomputable def sq (F : ℚ[X]) : ℚ[X] := F / normalize (EuclideanDomain.gcd F (derivative F))
 
-lemma sq_mul_gcd {F : ℚ[X]} (hF : F ≠ 0) : sq F * EuclideanDomain.gcd F (derivative F) = F := by
-  have hG : EuclideanDomain.gcd F (derivative F) ≠ 0 := fun h0 =>
-    hF (EuclideanDomain.gcd_eq_zero_iff.1 h0).1
+lemma sq_mul_gcd {F : ℚ[X]} (hF : F ≠ 0) :
+    sq F * normalize (EuclideanDomain.gcd F (derivative F)) = F := by
+  have hG : normalize (EuclideanDomain.gcd F (derivative F)) ≠ 0 := by
+    rw [Ne, normalize_eq_zero]; exact fun h0 => hF (EuclideanDomain.gcd_eq_zero_iff.1 h0).1
   rw [mul_comm, sq]
-  exact EuclideanDomain.mul_div_cancel' hG (EuclideanDomain.gcd_dvd_left _ _)
+  exact EuclideanDomain.mul_div_cancel' hG (normalize_dvd_iff.2 (EuclideanDomain.gcd_dvd_left _ _))
 
 lemma deriv_pow_mul (V B : ℚ[X]) (e : ℕ) (he : 1 ≤ e) :
     derivative (V ^ e * B) = V ^ (e - 1) * ((e : ℚ[X]) * derivative V * B + V * derivative B) := by
@@ -66,9 +68,10 @@ theorem prime_dvd_sq {F V : ℚ[X]} (hF : F ≠ 0) (hV : Prime V) (hVF : V ∣ F
   have he1 : 1 ≤ e := by
     rw [he]; exact Nat.one_le_iff_ne_zero.2 ((multiplicity_ne_zero hfin).2 hVF)
   by_contra hS
-  have hG : V ^ e ∣ EuclideanDomain.gcd F (derivative F) :=
+  have hG : V ^ e ∣ normalize (EuclideanDomain.gcd F (derivative F)) :=
     hV.pow_dvd_of_dvd_mul_left e hS (by rw [sq_mul_gcd hF]; exact ⟨B, hFB⟩)
-  have hd : V ^ e ∣ derivative F := hG.trans (EuclideanDomain.gcd_dvd_right _ _)
+  have hd : V ^ e ∣ derivative F :=
+    hG.trans (normalize_dvd_iff.2 (EuclideanDomain.gcd_dvd_right _ _))
   rw [hFB, deriv_pow_mul V B e he1] at hd
   have hd' : V ∣ (e : ℚ[X]) * derivative V * B + V * derivative B := by
     have : V ^ e = V ^ (e - 1) * V := by rw [← pow_succ, Nat.sub_add_cancel he1]
@@ -102,7 +105,8 @@ theorem squarefree_sq {F : ℚ[X]} (hF : F ≠ 0) : Squarefree (sq F) := by
     rw [hFB, deriv_pow_mul V B e he1]; exact dvd_mul_right _ _
   have hf : V ^ (e - 1) ∣ F := by
     rw [hFB]; exact (pow_dvd_pow V (Nat.sub_le e 1)).trans (dvd_mul_right _ _)
-  have hG : V ^ (e - 1) ∣ EuclideanDomain.gcd F (derivative F) := EuclideanDomain.dvd_gcd hf hd
+  have hG : V ^ (e - 1) ∣ normalize (EuclideanDomain.gcd F (derivative F)) :=
+    dvd_normalize_iff.2 (EuclideanDomain.dvd_gcd hf hd)
   have hbig : V ^ (e + 1) ∣ F := by
     rw [← sq_mul_gcd hF]
     have : V ^ (e + 1) = (V * V) * V ^ (e - 1) := by
@@ -244,6 +248,27 @@ theorem herm_kernel {T Hd Rd H R : ℚ[X]} {n k : ℕ} (hkn : k < n) (hT : Squar
   rcases hV.dvd_or_dvd (this ▸ dvd_mul_right V _ : V ∣ Rd₁ * Br) with h | h
   · exact hVRd₁ h
   · exact hVBr h
+
+open UniqueFactorizationMonoid in
+/-- Every squarefree divisor of `F` divides `F / gcd(F, F′)`. -/
+theorem dvd_sq_of_squarefree {F T : ℚ[X]} (hF : F ≠ 0) (hT : Squarefree T) (hTF : T ∣ F) : T ∣ sq F := by
+  have hS0 : sq F ≠ 0 := fun h0 => hF (by rw [← sq_mul_gcd hF, h0, zero_mul])
+  have hT0 : T ≠ 0 := hT.ne_zero
+  have h1 : T ∣ radical T := hT.isRadical.dvd_radical hT0
+  have h2 : radical T ∣ radical F := radical_dvd_radical hTF hF
+  have h3 : radical F ∣ sq F := by
+    rw [radical_dvd_iff_primeFactors_subset hS0]
+    intro x hx
+    rw [mem_primeFactors] at hx ⊢
+    have hxp : Prime x := prime_of_normalized_factor x hx
+    have hxS : x ∣ sq F := prime_dvd_sq hF hxp (dvd_of_mem_normalizedFactors hx)
+    obtain ⟨y, hy, hxy⟩ := exists_mem_normalizedFactors_of_dvd hS0 hxp.irreducible hxS
+    have hxn : normalize x = x := normalize_normalized_factor x hx
+    have hyn : normalize y = y := normalize_normalized_factor y hy
+    have hxy' : normalize x = normalize y := normalize_eq_normalize hxy.dvd hxy.symm.dvd
+    rw [← hxn, hxy', hyn]; exact hy
+  exact h1.trans (h2.trans h3)
+
 
 /-! ### Horowitz's map and the dimension count -/
 
