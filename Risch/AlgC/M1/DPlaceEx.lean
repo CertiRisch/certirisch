@@ -114,4 +114,109 @@ noncomputable def dplaceOf (φ : L →+* LaurentSeries Ck) (s : LaurentSeries Ck
     (hs0 : ld s ≠ 0) (hd : ∀ z, ld (φ z) = φ (z′) * ld s) : DPlace Ck L :=
   ⟨φ, hφC, ld s, hs0, hd⟩
 
+/-! ### Explicit points `(α, β)` -/
+
+section Points
+
+open Risch.Super
+
+local notation "Cc" => HahnSeries.C (Γ := ℤ) (R := Ck)
+
+/-- Data of a parametrized point `(α, β)` of `yⁿ = T`: `x ↦ s = α + (order e ≥ 1)`, `y ↦ Y` regular with
+`Y(0) = β` and `Yⁿ = T(s)`. -/
+structure PtData (n : ℕ) (Tc : Ck[X]) (α β : Ck) where
+  s : LaurentSeries Ck
+  hs : IsTransc s
+  Y : LaurentSeries Ck
+  hY : Y ^ n = expand s hs (ι Tc)
+  e : ℤ
+  he : 1 ≤ e
+  hse : (s - Cc α).orderTop = (e : WithTop ℤ)
+  hY0 : (0 : WithTop ℤ) ≤ Y.orderTop
+  hYc : Y.coeff 0 = β
+
+lemma ld_ne_zero_of_order {s : LaurentSeries Ck} {α : Ck} {e : ℤ} (he : 1 ≤ e)
+    (hse : (s - Cc α).orderTop = (e : WithTop ℤ)) : ld s ≠ 0 := by
+  have h := orderTop_ld hse (by omega)
+  rw [show ld (s - Cc α) = ld s - ld (Cc α) from map_sub _ _ _, Risch.GCInt.C_eq_algebraMap', ld_C,
+    sub_zero] at h
+  intro h0; rw [h0, HahnSeries.orderTop_zero] at h; exact WithTop.top_ne_coe h
+
+/-- **An unramified point** (`T(α) ≠ 0`): `x = α + t`, `y = β·(T(α+t)/T(α))^{1/n}`. -/
+noncomputable def ptUnram {n : ℕ} (hn : 0 < n) (Tc : Ck[X]) (α β : Ck) (hα : Tc.eval α ≠ 0)
+    (hβ : β ^ n = Tc.eval α) : PtData n Tc α β :=
+  have hG : PowerSeries.constantCoeff ((taylor α Tc : Ck[X]) : PowerSeries Ck) ≠ 0 := by
+    rw [ofPS_coe_constantCoeff, taylor_coeff_zero]; exact hα
+  have hH0 : PowerSeries.constantCoeff (rootPS hn _ hG) ^ n = Tc.eval α := by
+    rw [← map_pow, rootPS_pow, ofPS_coe_constantCoeff, taylor_coeff_zero]
+  have hHne : PowerSeries.constantCoeff (rootPS hn _ hG) ≠ 0 := rootPS_constantCoeff hn _ hG
+  { s := algebraMap Ck _ α + T
+    hs := isTransc_shift α
+    Y := HahnSeries.ofPowerSeries ℤ Ck (PowerSeries.C (β / PowerSeries.constantCoeff (rootPS hn _ hG)) *
+      rootPS hn _ hG)
+    hY := by
+      rw [← map_pow, mul_pow, rootPS_pow, ← map_pow, div_pow, hβ, hH0, div_self hα, map_one, one_mul,
+        expand_shift_poly, kap_eq]
+    e := 1
+    he := le_rfl
+    hse := by
+      rw [← Risch.GCInt.C_eq_algebraMap', add_sub_cancel_left]
+      exact HahnSeries.orderTop_single one_ne_zero
+    hY0 := (Risch.GC.le_orderTop_iff_coeff _ 0).2 fun i hi => Risch.GC.coeff_ofPS_neg _ hi
+    hYc := by
+      rw [show (0 : ℤ) = ((0 : ℕ) : ℤ) from rfl, Risch.GC.coeff_ofPS_nat, PowerSeries.coeff_zero_eq_constantCoeff,
+        map_mul, PowerSeries.constantCoeff_C, div_mul_cancel₀ _ hHne] }
+
+lemma powN_ofPS_nonneg {n : ℕ} (hn : 0 < n) (H : PowerSeries Ck) :
+    (0 : WithTop ℤ) ≤ (powN hn (HahnSeries.ofPowerSeries ℤ Ck H)).orderTop := by
+  refine (Risch.GC.le_orderTop_iff_coeff _ 0).2 fun i hi => ?_
+  by_cases hd : (n : ℤ) ∣ i
+  · obtain ⟨m, rfl⟩ := hd
+    rw [powN_coeff_mul]
+    exact Risch.GC.coeff_ofPS_neg _ (by
+      by_contra h; push Not at h; have : (0 : ℤ) ≤ n * m := mul_nonneg (by positivity) h; omega)
+  · exact powN_coeff_not_dvd hn _ hd
+
+/-- **A ramified point** (`T(α) = 0`, a simple root): `x = α + tⁿ`, `y = t·Q(α+tⁿ)^{1/n}` with
+`T = (X − α)·Q`. -/
+noncomputable def ptRam {n : ℕ} (hn : 0 < n) (Tc : Ck[X]) (hTs : Squarefree Tc) (α : Ck)
+    (hα : Tc.eval α = 0) : PtData n Tc α 0 :=
+  have hfac : (X - Polynomial.C α) * (Tc /ₘ (X - Polynomial.C α)) = Tc := mul_divByMonic_eq_iff_isRoot.2 hα
+  have hQα : (Tc /ₘ (X - Polynomial.C α)).eval α ≠ 0 := by
+    intro h0
+    have hdvd : (X - Polynomial.C α) * (X - Polynomial.C α) ∣ Tc := by
+      rw [← hfac]; exact mul_dvd_mul_left _ (dvd_iff_isRoot.mpr h0)
+    exact not_isUnit_X_sub_C α (hTs _ hdvd)
+  have hG : PowerSeries.constantCoeff ((taylor α (Tc /ₘ (X - Polynomial.C α)) : Ck[X]) : PowerSeries Ck) ≠ 0 := by
+    rw [ofPS_coe_constantCoeff, taylor_coeff_zero]; exact hQα
+  have hkey : kap (taylor α Tc) = T * kap (taylor α (Tc /ₘ (X - Polynomial.C α))) := by
+    conv_lhs => rw [← hfac]
+    rw [taylor_mul, map_mul, map_sub, taylor_X, taylor_C, add_sub_cancel_right, kap, aeval_X]
+  have hP := powN_ofPS_nonneg hn (rootPS hn _ hG)
+  { s := powN hn (algebraMap Ck _ α + T)
+    hs := isTransc_powN hn (isTransc_shift α)
+    Y := T * powN hn (HahnSeries.ofPowerSeries ℤ Ck (rootPS hn _ hG))
+    hY := by
+      rw [expand_powN hn (isTransc_shift α), expand_shift_poly, hkey, map_mul, powN_T, mul_pow,
+        ← map_pow, ← map_pow, rootPS_pow, kap_eq]
+    e := n
+    he := by exact_mod_cast hn
+    hse := by
+      rw [map_add, powN_algebraMap, powN_T, ← Risch.GCInt.C_eq_algebraMap', add_sub_cancel_left]
+      unfold T
+      rw [HahnSeries.single_pow, HahnSeries.orderTop_single (by simp)]
+      simp
+    hY0 := by
+      rw [HahnSeries.orderTop_mul]
+      have h1 : (0 : WithTop ℤ) ≤ (T : LaurentSeries Ck).orderTop := by
+        unfold T; rw [HahnSeries.orderTop_single one_ne_zero]; exact WithTop.coe_le_coe.2 (by norm_num)
+      simpa using add_le_add h1 hP
+    hYc := by
+      unfold T
+      rw [HahnSeries.coeff_single_mul, one_mul]
+      exact HahnSeries.coeff_eq_zero_of_lt_orderTop (lt_of_lt_of_le
+        (WithTop.coe_lt_coe.2 (by norm_num : (0 : ℤ) - 1 < 0)) hP) }
+
+end Points
+
 end Risch.AlgC.M1
