@@ -829,6 +829,14 @@ import Risch.Const.StageNoK
 import Risch.ParamFront.Run
 import Risch.ParamFront.Sound
 import Risch.ParamFront.SoundFQ
+import Risch.TanP.Defs
+import Risch.TanP.Laws
+import Risch.TanP.Readers
+import Risch.TanP.Pull
+import Risch.TanP.Sound
+import Risch.TanP.Class
+import Risch.TanP.Model
+import Risch.TanP.Complete
 import Risch.FF.Poly
 import Risch.FF.Field
 import Risch.FF.Span

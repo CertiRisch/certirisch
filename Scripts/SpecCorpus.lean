@@ -497,6 +497,89 @@ def prof (id : String) (k : ℕ) (j : Json) : IO Unit := do
 
 end ParamRunFF
 
+
+/-! ## `tanp`: ADR 0053's tan-pullback stage over `FQ k` (draft; branch `adr53-tanpull`)
+
+Trees as `paramff`'s, with `sin`/`cos` nodes and no `exp`/`log`. -/
+
+namespace TanRun
+open Risch.TanP Risch.S2 Risch.FF
+
+partial def parseT (k : ℕ) (j : Json) : Except String (ExprT (FQ k)) := do
+  match j with
+  | .str "x" => pure .x
+  | .arr a =>
+    let some (Json.str op) := a[0]? | throw "bad node"
+    let arg (i : ℕ) : Except String Json := match a[i]? with
+      | some v => pure v
+      | none => throw s!"{op}: missing argument {i}"
+    let str (i : ℕ) : Except String String := do
+      match ← arg i with
+      | .str s => pure s
+      | _ => throw s!"{op}: argument {i} is not a string"
+    match op, a.size with
+    | "cst", 2 =>
+      let some r := SpecCorpus.parseRat (← str 1) | throw "cst: bad rational"
+      pure (.cst (r : FQ k))
+    | "par", 2 =>
+      let i ← match ← arg 1 with
+        | .num n => pure n.mantissa.toNat
+        | _ => throw "par: bad index"
+      if h : i < k + 1 then pure (.cst (FQ.fvar k ⟨i, h⟩)) else throw "par: index out of range"
+    | "add", 3 => pure (.add (← parseT k (← arg 1)) (← parseT k (← arg 2)))
+    | "mul", 3 => pure (.mul (← parseT k (← arg 1)) (← parseT k (← arg 2)))
+    | "neg", 2 => pure (.neg (← parseT k (← arg 1)))
+    | "inv", 2 => pure (.inv (← parseT k (← arg 1)))
+    | "sin", 2 => pure (.sin (← parseT k (← arg 1)))
+    | "cos", 2 => pure (.cos (← parseT k (← arg 1)))
+    | "zpow", 3 =>
+      let some n := (← str 2).toInt? | throw "zpow: bad exponent"
+      pure (.zpow (← parseT k (← arg 1)) n)
+    | _, _ => throw s!"bad node {op}/{a.size}"
+  | _ => throw "bad tree"
+
+def kindT {k : ℕ} {e : ExprT (FQ k)} : TanResult e → String
+  | .ran p _ r =>
+    match r with
+    | .integral .. => s!"integral (q = {p.q})"
+    | .notElementary => "notElementary"
+    | .unknown => "unknown"
+    | .invalidTower _ => "invalidTower"
+  | .refused .outOfClass => "refused: outOfClass"
+  | .refused .undefined => "refused: undefined"
+
+def run (id : String) (k : ℕ) (j : Json) : IO Json := do
+  let e ← match parseT k j with
+    | .ok e => pure e
+    | .error m => throw (IO.userError s!"{id}: {m}")
+  let t0 ← IO.monoMsNow
+  let s := kindT (tanRun e)
+  IO.println s!"progress {s}"
+  let ms := (← IO.monoMsNow) - t0
+  pure <| Json.mkObj [("id", id), ("k", k), ("answer", s), ("ms", ms)]
+
+/-- Profile (scratch): `toTan` alone, forcing `g` (compared with `0`). -/
+def runG (id : String) (k : ℕ) (j : Json) : IO Json := do
+  let e ← match parseT k j with
+    | .ok e => pure e
+    | .error m => throw (IO.userError s!"{id}: {m}")
+  let t0 ← IO.monoMsNow
+  let s := match toTan e with
+    | .error .outOfClass => "outOfClass" | .error .undefined => "undefined"
+    | .ok p => if p.g == 0 then "g = 0" else "g computed"
+  IO.println s!"progress {s}"
+  let ms := (← IO.monoMsNow) - t0
+  pure <| Json.mkObj [("id", id), ("k", k), ("answer", s), ("ms", ms)]
+
+/-- Scratch: the class check alone (`inTanClass?`, TP-S9). -/
+def runC (id : String) (k : ℕ) (j : Json) : IO Json := do
+  let e ← match parseT k j with
+    | .ok e => pure e
+    | .error m => throw (IO.userError s!"{id}: {m}")
+  pure <| Json.mkObj [("id", id), ("k", k), ("answer", s!"inTanClass? {inTanClass? e}")]
+
+end TanRun
+
 open SpecCorpus in
 /-- `speccorpus FILE ID [all|risch|spec|pert|k0|k0pert|k0prof|trig26|param|paramprof|paramff]` (default `all`; `k0`, `k0pert`,
 `k0prof` are ADR 0039 M5's, opt-in; `k0prof` times components for trigger 5's profile; `trig26`
@@ -520,6 +603,21 @@ def main (args : List String) : IO UInt32 := do
       let some ej := (e.getObjVal? "e").toOption | IO.eprintln "no e"; return 2
       let some k := (e.getObjValAs? Nat "k").toOption | IO.eprintln "no k"; return 2
       ParamRun.prof id k ej
+      return 0
+    if which == "tanp" then
+      let some ej := (e.getObjVal? "e").toOption | IO.eprintln "no e"; return 2
+      let some k := (e.getObjValAs? Nat "k").toOption | IO.eprintln "no k"; return 2
+      IO.println (← TanRun.run id k ej).compress
+      return 0
+    if which == "tanpc" then
+      let some ej := (e.getObjVal? "e").toOption | IO.eprintln "no e"; return 2
+      let some k := (e.getObjValAs? Nat "k").toOption | IO.eprintln "no k"; return 2
+      IO.println (← TanRun.runC id k ej).compress
+      return 0
+    if which == "tanpg" then
+      let some ej := (e.getObjVal? "e").toOption | IO.eprintln "no e"; return 2
+      let some k := (e.getObjValAs? Nat "k").toOption | IO.eprintln "no k"; return 2
+      IO.println (← TanRun.runG id k ej).compress
       return 0
     if which == "paramff" then
       let some ej := (e.getObjVal? "e").toOption | IO.eprintln "no e"; return 2
