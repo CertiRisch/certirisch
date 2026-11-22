@@ -122,7 +122,7 @@ section Facts
 variable {C : Curve} [Fact (Irreducible C.toPolyK)] {B : OrderBasis} {mc : MaxCert} {π : PQ}
   {w : PlaceW} [Fact (Irreducible (CPolynomial.toPoly w.μ))]
   {ε : FF C →+* LaurentSeries (Kμ w.μ)} (hε : IsExpansion C w (RingEquiv.refl _) ε)
-  (hmax : checkMaxAt C B mc = true) (h : checkPlace C B π w = true)
+  (hmax : BasisFacts C B mc) (h : checkPlace C B π w = true)
 
 instance instTorsionFreeOC : Module.IsTorsionFree ℚ[X] (OC C) :=
   Module.isTorsionFree_iff_algebraMap_injective.2 (algebraMap_OC_injective C)
@@ -295,9 +295,10 @@ lemma checkMaxAt_of_checkMax {C : Curve} {B : OrderBasis} {mc : MaxCert} (hB : c
     checkMaxAt C B mc = true := by
   simp only [checkMax, Bool.and_eq_true] at hB; exact hB.1.1
 
-/-- S7's conclusions for a basis that is only checked at some `p` (S9 uses it at `t`). -/
-theorem place_ideal_of_checkMaxAt {C : Curve} [Fact (Irreducible C.toPolyK)] (B : OrderBasis)
-    (mc : MaxCert) (hmax : checkMaxAt C B mc = true) (π : PQ) (w : PlaceW)
+/-- S7's conclusions for a basis with (c0)–(c1)'s facts only (S9 uses it at `t`; ADR 0054 on the
+closed-form bases). -/
+theorem place_ideal_of_basis {C : Curve} [Fact (Irreducible C.toPolyK)] (B : OrderBasis)
+    (mc : MaxCert) (hmax : BasisFacts C B mc) (π : PQ) (w : PlaceW)
     (h : checkPlace C B π w = true) :
     ∃ (ε : FF C →+* LaurentSeries (AdjoinRoot (CPolynomial.toPoly w.μ))) (P : Ideal (OC C)),
       IsExpansion C w (RingEquiv.refl _) ε ∧ IsPlaceValuation C ε P ∧ P.IsMaximal ∧
@@ -313,6 +314,16 @@ theorem place_ideal_of_checkMaxAt {C : Curve} [Fact (Irreducible C.toPolyK)] (B 
   exact ⟨ε, placeW hε, hε, isPlaceValuation_of_uniformizer _ _ _ (zOC hmax w.unif) hu1 hu2,
     inferInstance, inferInstance, placeW_ramificationIdx hε hmax pc, placeW_inertiaDeg hε hmax pc⟩
 
+theorem place_ideal_of_checkMaxAt {C : Curve} [Fact (Irreducible C.toPolyK)] (B : OrderBasis)
+    (mc : MaxCert) (hmax : checkMaxAt C B mc = true) (π : PQ) (w : PlaceW)
+    (h : checkPlace C B π w = true) :
+    ∃ (ε : FF C →+* LaurentSeries (AdjoinRoot (CPolynomial.toPoly w.μ))) (P : Ideal (OC C)),
+      IsExpansion C w (RingEquiv.refl _) ε ∧ IsPlaceValuation C ε P ∧ P.IsMaximal ∧
+      P.LiesOver (Ideal.span {CPolynomial.toPoly π}) ∧
+      P.ramificationIdx (Polynomial ℚ) = w.e ∧
+      P.inertiaDeg (Polynomial ℚ) = w.μ.natDegree / π.natDegree :=
+  place_ideal_of_basis B mc (checkMaxAt_basis hmax) π w h
+
 variable (C : Curve) [Fact (Irreducible C.toPolyK)]
 
 /-- **S7 (G2).** With a maximal basis, a passing place witness gives the expansion `ε` (S6's
@@ -326,7 +337,7 @@ theorem place_ideal (B : OrderBasis) (mc : MaxCert) (hB : checkMax C B mc = true
       P.LiesOver (Ideal.span {CPolynomial.toPoly π}) ∧
       P.ramificationIdx (Polynomial ℚ) = w.e ∧
       P.inertiaDeg (Polynomial ℚ) = w.μ.natDegree / π.natDegree := by
-  exact place_ideal_of_checkMaxAt B mc (checkMaxAt_of_checkMax hB) π w h
+  exact place_ideal_of_basis B mc (checkMaxAt_basis (checkMaxAt_of_checkMax hB)) π w h
 
 end S7
 

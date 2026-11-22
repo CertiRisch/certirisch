@@ -43,7 +43,7 @@ lemma GReal.ypow_coords [Fact (Irreducible inp.C.toPolyK)] {B : OrderBasis} {mc 
   rw [← h]
   refine Finset.sum_congr rfl fun k _ => ?_
   rw [Algebra.smul_def, map_mul, R.toFF_algebraMap_poly,
-    ← bv_eq_elem (checkMaxAt_of_checkMax hB), show R.toFF (bv B inp.C k) = R.bL B k from R.toFF_bE B k]
+    ← bv_eq_elem (checkMaxAt_basis (checkMaxAt_of_checkMax hB)), show R.toFF (bv B inp.C k) = R.bL B k from R.toFF_bE B k]
 
 lemma exists_lift_of_NN {f : LaurentSeries Ck} (h : NN f) :
     ∃ F : PowerSeries Ck, HahnSeries.ofPowerSeries ℤ Ck F = f := by
@@ -125,7 +125,7 @@ lemma GReal.hensel_family [Fact (Irreducible inp.C.toPolyK)] (c : GCert) (hc : c
       PowerSeries.coeff_zero_eq_constantCoeff_apply, hZ0]
 
 lemma bE_isIntegral [Fact (Irreducible inp.C.toPolyK)] {B : OrderBasis} {mc : MaxCert}
-    (hmax : checkMaxAt inp.C B mc = true) (k : Fin inp.C.n) : IsIntegral ℚ[X] (bE inp.C B k) :=
+    (hmax : BasisFacts inp.C B mc) (k : Fin inp.C.n) : IsIntegral ℚ[X] (bE inp.C B k) :=
   IsIntegral.of_mem_of_fg (ord hmax) (ord_fg hmax) _ (Submodule.subset_span ⟨k, rfl⟩)
 
 lemma DPlace.φ_aeval_Ck (p : DPlace Ck L) (q : Ck[X]) (z : L) : p.φ (aeval z q) = aeval (p.φ z) q := by
@@ -144,7 +144,7 @@ theorem GReal.dvd_at_unlisted [Fact (Irreducible inp.C.toPolyK)] (c : GCert) (hc
   have hB : checkMax inp.C c.B c.mc = true := by
     have hs := checkCurveG_supp hc
     simp only [checkSupp, Bool.and_eq_true] at hs; exact hs.1.1.1.1.1
-  have hmax := checkCurveG_max hc
+  have hmax := checkMaxAt_basis (checkCurveG_max hc)
   obtain ⟨p, β, hβ, hpx, hpy, hpy0⟩ := R.hensel_family c hc α hα
   have hxN : ∀ i, NN ((p i).φ R.x) := fun i => by
     rw [hpx]; exact NN_add (NN_algebraMap α) (Or.inr (by rw [order_T]; norm_num))
@@ -259,7 +259,7 @@ theorem GReal.poly_coords [Fact (Irreducible inp.C.toPolyK)] (c : GCert) (hc : c
     ∃ (N : ℕ) (P : Fin inp.C.n → Ck[X]),
       aeval R.x (Hπ c.s.fins ^ N) * v = ∑ k, aeval R.x (P k) * R.bL c.B k := by
   classical
-  have hmax := checkCurveG_max hc
+  have hmax := checkMaxAt_basis (checkCurveG_max hc)
   -- coordinates over `Ck(x)`
   obtain ⟨a, ha⟩ := (Submodule.mem_span_range_iff_exists_fun R.Kx).1 (R.bL_span hmax (Submodule.mem_top (x := v)))
   set r : Fin inp.C.n → RatFunc Ck := fun k => R.eψ.symm (a k)

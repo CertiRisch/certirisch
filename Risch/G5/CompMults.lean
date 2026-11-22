@@ -16,18 +16,18 @@ open Polynomial Risch.GC CompPoly IsDedekindDomain
 variable {C : Curve} [Fact (Irreducible C.toPolyK)] {B : OrderBasis} {mc : MaxCert}
 
 /-- A witness of a checked fibre names one prime. -/
-lemma placeIs_unique (hmax : checkMaxAt C B mc = true) (fw : FibreW) (h : checkFibre C B fw = true)
+lemma placeIs_unique (hmax : BasisFacts C B mc) (fw : FibreW) (h : checkFibre C B fw = true)
     (i : Fin fw.places.length) {Q₁ Q₂ : Ideal (OC C)} (h₁ : PlaceIs C (fw.places.get i) Q₁)
     (h₂ : PlaceIs C (fw.places.get i) Q₂) : Q₁ = Q₂ := by
-  obtain ⟨P, -, hP, -, hcomp⟩ := fibre_complete_of_checkMaxAt B mc hmax fw h
+  obtain ⟨P, -, hP, -, hcomp⟩ := fibre_complete_of_basis B mc hmax fw h
   obtain ⟨e₁, he₁, hv₁⟩ := h₁
   obtain ⟨e₂, he₂, hv₂⟩ := h₂
   rw [eq_of_expansion hmax fw h P hP hcomp i he₁ hv₁, eq_of_expansion hmax fw h P hP hcomp i he₂ hv₂]
 
 /-- A witness of a checked fibre names some height-one prime. -/
-lemma exists_placeIs (hmax : checkMaxAt C B mc = true) (fw : FibreW) (h : checkFibre C B fw = true)
+lemma exists_placeIs (hmax : BasisFacts C B mc) (fw : FibreW) (h : checkFibre C B fw = true)
     (i : Fin fw.places.length) : ∃ v : HeightOneSpectrum (OC C), PlaceIs C (fw.places.get i) v.asIdeal := by
-  obtain ⟨P, -, hP, hmx, -⟩ := fibre_complete_of_checkMaxAt B mc hmax fw h
+  obtain ⟨P, -, hP, hmx, -⟩ := fibre_complete_of_basis B mc hmax fw h
   obtain ⟨hM, hLO, -, -⟩ := hmx i
   have hne : P i ≠ ⊥ := by
     intro hb
@@ -52,7 +52,7 @@ theorem exists_mults_of_div {Bi : OrderBasis} {mci : MaxCert} {s : WSupp}
         ∃ v : HeightOneSpectrum (OC C), PlaceIs C s.fins[k].places[i] v.asIdeal ∧
           (m.fin.getD k []).getD i 0 = E (.inl v) := by
   obtain ⟨hB, -, hfib, -, -, -⟩ := checkSupp_spec C hs
-  have hmax := checkMaxAt_of_checkMax hB
+  have hmax := checkMaxAt_basis (checkMaxAt_of_checkMax hB)
   set g : PlaceW → ℤ := fun w =>
     if h : ∃ v : HeightOneSpectrum (OC C), PlaceIs C w v.asIdeal then E (.inl h.choose) else 0
   set m : Mults := ⟨s.fins.map fun fw => fw.places.map g, s.inf.places.map fun _ => 0⟩

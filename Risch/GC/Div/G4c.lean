@@ -76,7 +76,7 @@ theorem constField_of_checkFibre (B : OrderBasis) (mc : MaxCert) (hB : checkMax 
     (fw : FibreW) (h : checkFibre C B fw = true) (i : Fin fw.places.length)
     (hdeg : (fw.places.get i).μ.natDegree = 1) (z : FF C) (hz : IsAlgebraic ℚ z) :
     ∃ q : ℚ, z = algebraMap ℚ (FF C) q := by
-  obtain ⟨v, ε, hε, -, -, hbr, -⟩ := fibre_place B mc (checkMaxAt_of_checkMax hB) fw h i
+  obtain ⟨v, ε, hε, -, -, hbr, -⟩ := fibre_place B mc (checkMaxAt_basis (checkMaxAt_of_checkMax hB)) fw h i
   have pcw := placeCheck_of ((checkFibre_spec h).1 _ (List.get_mem _ i))
   have : Fact (Irreducible (CPolynomial.toPoly (fw.places.get i).μ)) := ⟨irreducible_of_checkIrrQZ _ _ _ pcw.μIrr⟩
   rw [CPolynomial.natDegree_toPoly] at hdeg
@@ -89,7 +89,7 @@ theorem constField_of_checkFibre_inf (Bi : OrderBasis) (mci : MaxCert)
     (h : checkFibre C.atInf Bi fw = true) (i : Fin fw.places.length)
     (hdeg : (fw.places.get i).μ.natDegree = 1) (z : FF C) (hz : IsAlgebraic ℚ z) :
     ∃ q : ℚ, z = algebraMap ℚ (FF C) q := by
-  obtain ⟨v, ε, hε, -, -, hbr, hmem⟩ := fibre_place Bi mci hBi fw h i
+  obtain ⟨v, ε, hε, -, -, hbr, hmem⟩ := fibre_place Bi mci (checkMaxAt_basis hBi) fw h i
   have hX : algebraMap (Polynomial ℚ) (OC C.atInf) Polynomial.X ∈ v.asIdeal := by
     rwa [hπ, pX, CPolynomial.X_toPoly] at hmem
   have pcw := placeCheck_of ((checkFibre_spec h).1 _ (List.get_mem _ i))

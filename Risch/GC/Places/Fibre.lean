@@ -27,7 +27,7 @@ noncomputable def placeOf (w : PlaceW) (h : checkPlace C B π w = true) : Ideal 
     ⟨irreducible_of_checkIrrQZ _ _ _ (placeCheck_of h).μIrr⟩
   placeW (Classical.choose_spec (exists_expansion C B π w h))
 
-lemma placeOf_spec {mc : MaxCert} (hmax : checkMaxAt C B mc = true) (w : PlaceW)
+lemma placeOf_spec {mc : MaxCert} (hmax : BasisFacts C B mc) (w : PlaceW)
     (h : checkPlace C B π w = true) :
     ∃ ε : FF C →+* LaurentSeries (AdjoinRoot (CPolynomial.toPoly w.μ)),
       IsExpansion C w (RingEquiv.refl _) ε ∧ IsPlaceValuation C ε (placeOf w h) ∧
@@ -44,7 +44,7 @@ lemma placeOf_spec {mc : MaxCert} (hmax : checkMaxAt C B mc = true) (w : PlaceW)
     placeW_isMaximal hε pc, placeW_liesOver hε pc, placeW_ramificationIdx hε hmax pc,
     placeW_inertiaDeg hε hmax pc⟩
 
-lemma placeOf_sep_mem {mc : MaxCert} (hmax : checkMaxAt C B mc = true) (w : PlaceW)
+lemma placeOf_sep_mem {mc : MaxCert} (hmax : BasisFacts C B mc) (w : PlaceW)
     (h : checkPlace C B π w = true) (u : List PQ)
     (h1 : sord w.μ (max (w.M + 1) (w.ys.length + 1))
       (w.elemSeries C B (max (w.M + 1) (w.ys.length + 1)) u).2 + 1 < w.ys.length)
@@ -57,7 +57,7 @@ lemma placeOf_sep_mem {mc : MaxCert} (hmax : checkMaxAt C B mc = true) (w : Plac
   exact sep_mem (Classical.choose_spec (exists_expansion C B π w h)) hmax (monic_of_checkIrrQZ pc.μIrr)
     (by omega) u h1 h2
 
-lemma placeOf_sep_not_mem {mc : MaxCert} (hmax : checkMaxAt C B mc = true) (w : PlaceW)
+lemma placeOf_sep_not_mem {mc : MaxCert} (hmax : BasisFacts C B mc) (w : PlaceW)
     (h : checkPlace C B π w = true) (u : List PQ)
     (h1 : sord w.μ (max (w.M + 1) (w.ys.length + 1))
       (w.elemSeries C B (max (w.M + 1) (w.ys.length + 1)) u).2 < w.ys.length)
@@ -132,8 +132,9 @@ lemma checkFibre_spec {B : OrderBasis} {fw : FibreW} (h : checkFibre C B fw = tr
   obtain ⟨⟨⟨h1, h2⟩, h3⟩, h4⟩ := h
   exact ⟨fun w hw => (h1 w hw).1, h2, h3, h4⟩
 
-/-- S8's conclusions for a basis checked by `checkMaxAt` (S9 uses it at `t`). -/
-theorem fibre_complete_of_checkMaxAt (B : OrderBasis) (mc : MaxCert) (hmax : checkMaxAt C B mc = true)
+/-- S8's conclusions for a basis with (c0)–(c1)'s facts only (S9 uses it at `t`; ADR 0054 on the
+closed-form bases). -/
+theorem fibre_complete_of_basis (B : OrderBasis) (mc : MaxCert) (hmax : BasisFacts C B mc)
     (fw : FibreW) (h : checkFibre C B fw = true) :
     ∃ P : Fin fw.places.length → Ideal (OC C),
       Function.Injective P ∧
@@ -173,7 +174,7 @@ theorem fibre_complete_of_checkMaxAt (B : OrderBasis) (mc : MaxCert) (hmax : che
   · intro Q hQ hQl
     by_contra hnot
     push_neg at hnot
-    have hof := checkMaxAt_order hmax
+    have hof := hmax.order
     have hn := finrank_FF C hof.valid.1
     have hr : 0 < fw.places.length := by
       rcases Nat.eq_zero_or_pos fw.places.length with h0 | h0
@@ -210,6 +211,19 @@ theorem fibre_complete_of_checkMaxAt (B : OrderBasis) (mc : MaxCert) (hmax : che
     rw [Finset.sum_insert hq0, himg, hsum] at hle
     omega
 
+theorem fibre_complete_of_checkMaxAt (B : OrderBasis) (mc : MaxCert) (hmax : checkMaxAt C B mc = true)
+    (fw : FibreW) (h : checkFibre C B fw = true) :
+    ∃ P : Fin fw.places.length → Ideal (OC C),
+      Function.Injective P ∧
+      (∀ i, ∃ ε : FF C →+* LaurentSeries (AdjoinRoot (CPolynomial.toPoly (fw.places.get i).μ)),
+        IsExpansion C (fw.places.get i) (RingEquiv.refl _) ε ∧ IsPlaceValuation C ε (P i)) ∧
+      (∀ i, (P i).IsMaximal ∧ (P i).LiesOver (Ideal.span {CPolynomial.toPoly fw.π}) ∧
+        (P i).ramificationIdx (Polynomial ℚ) = (fw.places.get i).e ∧
+        (P i).inertiaDeg (Polynomial ℚ) = (fw.places.get i).μ.natDegree / fw.π.natDegree) ∧
+      ∀ Q : Ideal (OC C), Q.IsPrime → Q.LiesOver (Ideal.span {CPolynomial.toPoly fw.π}) →
+        ∃ i, Q = P i :=
+  fibre_complete_of_basis B mc (checkMaxAt_basis hmax) fw h
+
 end Fibre
 
 /-! ## S8, S9 -/
@@ -225,6 +239,7 @@ lemma xSeries_ne_zero {w : PlaceW} [Fact (Irreducible (CPolynomial.toPoly w.μ))
   rw [xPS, map_add, PowerSeries.coeff_C, PowerSeries.coeff_C_mul_X_pow, map_zero] at this
   simp only [show w.e ≠ 0 by omega, ite_false, ite_true, zero_add] at this
   exact hc this
+
 
 variable (C : Curve) [Fact (Irreducible C.toPolyK)]
 
@@ -243,7 +258,7 @@ theorem fibre_complete (B : OrderBasis) (mc : MaxCert) (hB : checkMax C B mc = t
         (P i).inertiaDeg (Polynomial ℚ) = (fw.places.get i).μ.natDegree / fw.π.natDegree) ∧
       ∀ Q : Ideal (OC C), Q.IsPrime → Q.LiesOver (Ideal.span {CPolynomial.toPoly fw.π}) →
         ∃ i, Q = P i := by
-  exact fibre_complete_of_checkMaxAt B mc (checkMaxAt_of_checkMax hB) fw h
+  exact fibre_complete_of_basis B mc (checkMaxAt_basis (checkMaxAt_of_checkMax hB)) fw h
 
 /-- **S9 (G2).** Places at infinity: a fibre witness over `t` for the curve at infinity, with a
 basis maximal at `t`, lists every place of `C.atInf` over `t = 0` exactly once, with S8's
@@ -267,7 +282,7 @@ theorem fibre_complete_atInf [Fact (Irreducible C.atInf.toPolyK)] (B : OrderBasi
       ∀ Q : Ideal (OC C.atInf), Q.IsPrime → Q.LiesOver (Ideal.span {(Polynomial.X : Polynomial ℚ)}) →
         ∃ i, Q = P i := by
   obtain ⟨φ, hφx, hφy⟩ := atInf_equiv C
-  obtain ⟨P, hinj, hexp, hfacts, hcomp⟩ := fibre_complete_of_checkMaxAt B mc hB fw h
+  obtain ⟨P, hinj, hexp, hfacts, hcomp⟩ := fibre_complete_of_basis B mc (checkMaxAt_basis hB) fw h
   have hX : CPolynomial.toPoly fw.π = Polynomial.X := by rw [hπ, pX, CPolynomial.X_toPoly]
   have hdeg : fw.π.natDegree = 1 := by
     rw [CPolynomial.natDegree_toPoly, hX, Polynomial.natDegree_X]

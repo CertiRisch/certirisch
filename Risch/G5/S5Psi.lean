@@ -115,7 +115,7 @@ lemma exists_infPlace {C : Curve} [Fact (Irreducible C.toPolyK)] {B : OrderBasis
       have : C.atInf.n = C.n := rfl
       omega
     · exact h
-  obtain ⟨v, -, -, -, -, -, hmem⟩ := fibre_place Bi mci hBi s.inf hfi ⟨0, hne⟩
+  obtain ⟨v, -, -, -, -, -, hmem⟩ := fibre_place Bi mci (checkMaxAt_basis hBi) s.inf hfi ⟨0, hne⟩
   rw [hπ, pX, CPolynomial.X_toPoly] at hmem
   exact ⟨⟨v, hmem⟩⟩
 

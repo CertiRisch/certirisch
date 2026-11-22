@@ -308,7 +308,7 @@ end Sound
 section Nil
 
 variable {C : Curve} [Fact (Irreducible C.toPolyK)] {B : OrderBasis} {c : MaxCert}
-  (h : checkMaxAt C B c = true)
+  (h : BasisFacts C B c)
 include h
 
 lemma vecL_cpow (u : List PQ) (k : ℕ) : vecL B C (cpow c C.n u k) = vecL B C u ^ k := by

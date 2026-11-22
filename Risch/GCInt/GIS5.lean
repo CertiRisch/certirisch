@@ -40,7 +40,7 @@ lemma Hπ_ne_zero [Fact (Irreducible inp.C.toPolyK)] {c : GCert} (hc : checkCurv
   rw [Hπ, Ne, List.prod_eq_zero_iff]
   intro h0
   obtain ⟨fw, hfw, h⟩ := List.mem_map.1 h0
-  exact toPoly_pi_ne_zero (checkMaxAt_of_checkMax hB) (hfib fw hfw) h
+  exact toPoly_pi_ne_zero (checkMaxAt_basis (checkMaxAt_of_checkMax hB)) (hfib fw hfw) h
 
 /-- **Step E: a `ℚ`-decomposition.** -/
 theorem GReal.Q_decomp [Fact (Irreducible inp.C.toPolyK)] (c : GCert) (hc : checkCurveG inp c = true)
@@ -50,7 +50,7 @@ theorem GReal.Q_decomp [Fact (Irreducible inp.C.toPolyK)] (c : GCert) (hc : chec
       v = ∑ s, algebraMap Ck L (γ s) *
         R.toFF ((num s).1 / algebraMap (Polynomial ℚ) (FF inp.C) (Hπ c.s.fins ^ N)) := by
   classical
-  have hmax := checkCurveG_max hc
+  have hmax := checkMaxAt_basis (checkCurveG_max hc)
   set A : Finset Ck := Finset.univ.biUnion fun k => (P k).support.image (P k).coeff
   set W := Submodule.span ℚ (A : Set Ck)
   have : FiniteDimensional ℚ W := FiniteDimensional.span_finset ℚ A

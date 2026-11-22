@@ -34,7 +34,7 @@ lemma wdivFun_xMults (hs : checkSupp C B mc Bi mci s = true) {E : Mults} (hE : c
     wdivFun C s (xMults E A d) q = wdivFun C s E q - d * Finsupp.single (.inl v₀ : Place C) 1 q := by
   classical
   obtain ⟨hB, -, hfib, -, -, hdist⟩ := checkSupp_spec C hs
-  have hmax := checkMaxAt_of_checkMax hB
+  have hmax := checkMaxAt_basis (checkMaxAt_of_checkMax hB)
   obtain ⟨hl1, hl2, -⟩ := checkMults_spec hE
   have hE' := checkMults_xMults hE A d
   have hfin : (xMults E A d).fin = E.fin.modify A.1 (·.modify A.2 (· - d)) := rfl

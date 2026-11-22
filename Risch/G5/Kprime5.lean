@@ -191,7 +191,7 @@ theorem kprime5 (c : KCert5) (h : discRank5 inp c = true) (N : ℕ) (hN : 1 ≤ 
   set yA := (ratPt (baseW inp c)).2 with hyAdef
   set s' := extS (repS inp.s c.rep) c.ext with hs'
   obtain ⟨hB, -, hfib, -, -, hdist⟩ := checkSupp_spec inp.C hsupp
-  have hmax := checkMaxAt_of_checkMax hB
+  have hmax := checkMaxAt_basis (checkMaxAt_of_checkMax hB)
   have hfwA : checkFibre inp.C inp.B s'.fins[c.A.1] = true := hfib _ (List.getElem_mem hA1)
   obtain ⟨vA, εA, hεA, -, huniq, -, -⟩ := fibre_place inp.B inp.mc hmax s'.fins[c.A.1] hfwA ⟨c.A.2, hA2⟩
   have hvA : PlaceIs inp.C s'.fins[c.A.1].places[c.A.2] vA.asIdeal := (huniq vA).2 rfl

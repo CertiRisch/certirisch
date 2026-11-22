@@ -75,7 +75,7 @@ lemma leqN_spec {n : ℕ} {u v : List PQ} (h : leqN n u v = true) : ∀ i < n, l
   exact h.1.1
 
 /-- `vecL u · vecL u' = δ δ'` from the structure-constant check. -/
-lemma vecL_mul_of_leqN {mc : MaxCert} (hmax : checkMaxAt C B mc = true) {u u' : List PQ} {δ δ' : PQ}
+lemma vecL_mul_of_leqN {mc : MaxCert} (hmax : BasisFacts C B mc) {u u' : List PQ} {δ δ' : PQ}
     (h : leqN C.n (prodCoords C.n mc u u') (lscale (δ * δ') mc.one) = true) :
     vecL B C u * vecL B C u' = ιA (CPolynomial.toPoly δ) * ιA (CPolynomial.toPoly δ') := by
   rw [← vecL_cmul hmax, show cmul mc C.n u u' = prodCoords C.n mc u u' from rfl, vecL_ext (leqN_spec h),
@@ -88,7 +88,7 @@ end Unit
 section Fin
 
 variable {C : Curve} [Fact (Irreducible C.toPolyK)] {B : OrderBasis} {mc : MaxCert}
-  (hmax : checkMaxAt C B mc = true) {w : PlaceW} [Fact (Irreducible (CPolynomial.toPoly w.μ))]
+  (hmax : BasisFacts C B mc) {w : PlaceW} [Fact (Irreducible (CPolynomial.toPoly w.μ))]
   (hμm : (CPolynomial.toPoly w.μ).Monic)
   {ε : FF C →+* LaurentSeries (Kμ w.μ)} (hε : IsExpansion C w (RingEquiv.refl _) ε)
 
@@ -183,17 +183,42 @@ lemma vecL_colN_single (B : OrderBasis) (u : List PQ) :
   simp only [mget, lget, List.getD_eq_getElem?_getD, List.getElem?_map]
   cases u[i]? <;> simp
 
-/-- **D-S6 (G4a).** A passing principal-divisor certificate proves `D = E + (a)`. -/
-theorem prin_sound (B : OrderBasis) (mc : MaxCert) (Bi : OrderBasis) (mci : MaxCert) (s : WSupp)
-    (mD mE : Mults) (pc : PCert) (h : checkPrin C B mc Bi mci s mD mE pc = true) :
+/-- `checkPrin`'s checks after the support check (a proof helper: ADR 0054's closed-form entry
+point `checkPrinP` has the same checks). -/
+def checkPrinRest (C : Curve) (B : OrderBasis) (mc : MaxCert) (s : WSupp) (mD mE : Mults)
+    (pc : PCert) : Bool :=
+  let n := C.n
+  let ps := s.fins.map (·.π)
+  let δ := piPow ps pc.aexp
+  let δ' := piPow ps pc.aexp'
+  checkMults s mD && checkMults s mE &&
+  pc.u.length == n && pc.u'.length == n && pc.aexp.length == ps.length && pc.aexp'.length == ps.length &&
+  leqN n (prodCoords n mc pc.u pc.u') (lscale (δ * δ') mc.one) &&
+  (((s.fins.zip mD.fin).zip mE.fin).all fun fde =>
+    ((fde.1.1.places.zip fde.1.2).zip fde.2).all fun wde =>
+      ordFin C B δ wde.1.1 pc.u == some (wde.1.2 - wde.2)) &&
+  (((s.inf.places.zip mD.inf).zip mE.inf).all fun wde =>
+      ordInf C B δ wde.1.1 pc.u == some (wde.1.2 - wde.2))
+
+omit [Fact (Irreducible C.toPolyK)] in
+lemma checkPrin_eq (B : OrderBasis) (mc : MaxCert) (Bi : OrderBasis) (mci : MaxCert) (s : WSupp)
+    (mD mE : Mults) (pc : PCert) :
+    checkPrin C B mc Bi mci s mD mE pc =
+      (checkSupp C B mc Bi mci s && checkPrinRest C B mc s mD mE pc) := by
+  simp only [checkPrin, checkPrinRest, Bool.and_assoc]
+
+/-- D-S6 from `SuppFacts` and `checkPrin`'s checks after the support check (ADR 0054). -/
+theorem prin_sound_of (B : OrderBasis) (mc : MaxCert) (Bi : OrderBasis) (mci : MaxCert) (s : WSupp)
+    (mD mE : Mults) (pc : PCert) (hs : SuppFacts C B mc Bi mci s)
+    (h : checkPrinRest C B mc s mD mE pc = true) :
     ∃ D E : Divisor C, ⇑D = wdivFun C s mD ∧ ⇑E = wdivFun C s mE ∧
       PrincipalRel C D E (aElem C B s pc) := by
-  simp only [checkPrin, Bool.and_eq_true, beq_iff_eq, List.all_eq_true] at h
-  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨hs, hmD⟩, hmE⟩, -⟩, -⟩, -⟩, -⟩, hleq⟩, hfinO⟩, hinfO⟩ := h
-  obtain ⟨hB, hBi, hfib, hfi, hπ, -⟩ := checkSupp_spec C hs
-  have hmax := checkMaxAt_of_checkMax hB
-  obtain ⟨D, hD⟩ := wdiv_exists C B mc Bi mci s mD hs hmD
-  obtain ⟨E, hE⟩ := wdiv_exists C B mc Bi mci s mE hs hmE
+  simp only [checkPrinRest, Bool.and_eq_true, beq_iff_eq, List.all_eq_true] at h
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨hmD, hmE⟩, -⟩, -⟩, -⟩, -⟩, hleq⟩, hfinO⟩, hinfO⟩ := h
+  obtain ⟨hBF, hBspan, hBi, hfib, hfi, hπ, -⟩ := id hs
+  have hmax := hBF
+  obtain ⟨D, hD⟩ := wdiv_exists_of C B mc Bi mci s mD hs hmD
+  obtain ⟨E, hE⟩ := wdiv_exists_of C B mc Bi mci s mE hs hmE
   set δ := piPow (s.fins.map (·.π)) pc.aexp with hδdef
   set δ' := piPow (s.fins.map (·.π)) pc.aexp' with hδ'def
   have hδ := toPoly_piPow_ne_zero hmax s.fins hfib pc.aexp
@@ -216,9 +241,9 @@ theorem prin_sound (B : OrderBasis) (mc : MaxCert) (Bi : OrderBasis) (mci : MaxC
     · obtain ⟨fw, hfw, w, hw, hPl⟩ := hn
       obtain ⟨k, hk, rfl⟩ := List.mem_iff_getElem.1 hfw
       obtain ⟨i', hi', rfl⟩ := List.mem_iff_getElem.1 hw
-      rw [wdivFun_inl C hs hmD k hk i' hi' v hPl, wdivFun_inl C hs hmE k hk i' hi' v hPl]
+      rw [wdivFun_inl_of C hs hmD k hk i' hi' v hPl, wdivFun_inl_of C hs hmE k hk i' hi' v hPl]
       have hfwk := hfib _ (List.getElem_mem hk)
-      obtain ⟨v₀, ε₀, hε₀, -, huniq, hbr⟩ := val_bridge C B mc hB s.fins[k] hfwk ⟨i', hi'⟩
+      obtain ⟨v₀, ε₀, hε₀, -, huniq, hbr⟩ := val_bridge_of C B mc hBF s.fins[k] hfwk ⟨i', hi'⟩
       obtain rfl : v = v₀ := (huniq v).1 hPl
       have pcw := placeCheck_of ((checkFibre_spec hfwk).1 _ (List.getElem_mem hi'))
       have : Fact (Irreducible (CPolynomial.toPoly s.fins[k].places[i'].μ)) :=
@@ -242,9 +267,9 @@ theorem prin_sound (B : OrderBasis) (mc : MaxCert) (Bi : OrderBasis) (mci : MaxC
         rw [map_div₀, hv1', div_one]
         exact HeightOneSpectrum.valuation_le_one v (zOC hmax pc.u')
       exact val_eq_one_of_le hx hx' (by rw [← map_mul, hunit, map_one])
-  · obtain ⟨i', hi', hPl⟩ := inf_listed C hs w
-    rw [wdivFun_inr C hs hmD i' hi' w hPl, wdivFun_inr C hs hmE i' hi' w hPl]
-    obtain ⟨w₀, ε₀, hε₀, -, huniq, hbr⟩ := val_bridge_inf C Bi mci hBi s.inf hπ hfi ⟨i', hi'⟩
+  · obtain ⟨i', hi', hPl⟩ := inf_listed_of C hs w
+    rw [wdivFun_inr_of C hs hmD i' hi' w hPl, wdivFun_inr_of C hs hmE i' hi' w hPl]
+    obtain ⟨w₀, ε₀, hε₀, -, huniq, hbr⟩ := val_bridge_inf_of C Bi mci hBi s.inf hπ hfi ⟨i', hi'⟩
     obtain rfl : w = w₀ := (huniq w).1 hPl
     have pcw : PlaceCheck C.atInf Bi pX s.inf.places[i'] := by
       have := placeCheck_of ((checkFibre_spec hfi).1 _ (List.getElem_mem hi')); rwa [hπ] at this
@@ -261,7 +286,7 @@ theorem prin_sound (B : OrderBasis) (mc : MaxCert) (Bi : OrderBasis) (mci : MaxC
     set Q := δ * denExcept B C.n C.n
     have hQ : CPolynomial.toPoly Q ≠ 0 := by
       rw [CPolynomial.toPoly_mul]; exact mul_ne_zero hδ (toPoly_denAll_ne_zero hmax)
-    have hn0 : 0 < C.n := by have := (checkMaxAt_order hmax).valid.2; omega
+    have hn0 : 0 < C.n := by have := (hmax.order).valid.2; omega
     have hid := phiInf_basis C hmax (pc.u.map fun c => [c]) δ hδ [0] 0 hn0
     rw [hic] at hid
     simp only [List.getD_cons_zero, zpow_zero, one_mul, vecL_colN_single] at hid
@@ -271,6 +296,14 @@ theorem prin_sound (B : OrderBasis) (mc : MaxCert) (Bi : OrderBasis) (mci : MaxC
     rw [val_eq_of_bridge (x := Place.val C (.inr w) (aElem C B s pc)) (t := mD.inf.getD i' 0 - mE.inf.getD i' 0)
       (fun j => by rw [hbr, hord])]
     congr 1; ring
+
+/-- **D-S6 (G4a).** A passing principal-divisor certificate proves `D = E + (a)`. -/
+theorem prin_sound (B : OrderBasis) (mc : MaxCert) (Bi : OrderBasis) (mci : MaxCert) (s : WSupp)
+    (mD mE : Mults) (pc : PCert) (h : checkPrin C B mc Bi mci s mD mE pc = true) :
+    ∃ D E : Divisor C, ⇑D = wdivFun C s mD ∧ ⇑E = wdivFun C s mE ∧
+      PrincipalRel C D E (aElem C B s pc) := by
+  rw [checkPrin_eq, Bool.and_eq_true] at h
+  exact prin_sound_of C B mc Bi mci s mD mE pc (checkSupp_facts C h.1) h.2
 
 end Assembly
 

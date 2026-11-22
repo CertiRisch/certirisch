@@ -26,9 +26,9 @@ local notation "ιA" => algebraMap (Polynomial ℚ) (FF C)
 def numPolyL (B : OrderBasis) (n : ℕ) (u : List PQ) : List PQ :=
   (List.range n).foldl (fun acc j => ladd acc (lscale (lget u j * denExcept B n j) (B.num.getD j []))) []
 
-lemma vecL_mul_den (h : checkMaxAt C B c = true) (u : List PQ) :
+lemma vecL_mul_den (h : BasisFacts C B c) (u : List PQ) :
     vecL B C u * ιA (CPolynomial.toPoly (denExcept B C.n C.n)) = yval C (numPolyL B C.n u) := by
-  have hof := checkMaxAt_order h
+  have hof := h.order
   set D := ιA (CPolynomial.toPoly (denExcept B C.n C.n))
   rw [numPolyL, yval_foldl_ladd, vecL, Finset.sum_mul]
   rw [show (∑ i : Fin C.n, CPolynomial.toPoly (lget u i) • bv B C i * D) =

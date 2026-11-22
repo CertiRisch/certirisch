@@ -15,7 +15,7 @@ open Risch.GC Polynomial CompPoly
 variable {C : Curve} [Fact (Irreducible C.toPolyK)] {B : OrderBasis} {mc : MaxCert}
 
 theorem e_one_of_coprime (f : PQ) (hf : superF C = some f) (gw : GoodW)
-    (hgw : gw.s * f + gw.t * CPolynomial.derivative f = 1) (hmax : checkMaxAt C B mc = true)
+    (hgw : gw.s * f + gw.t * CPolynomial.derivative f = 1) (hmax : BasisFacts C B mc)
     {π : PQ} {w : PlaceW} (h : checkPlace C B π w = true)
     (hπf : IsCoprime (CPolynomial.toPoly π) (CPolynomial.toPoly f)) : w.e = 1 := by
   have pc := placeCheck_of h

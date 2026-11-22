@@ -22,9 +22,9 @@ variable (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : superF C = so
   (B : OrderBasis) (mc : MaxCert) (hB : checkMax C B mc = true)
 
 /-- Every checked witness names some prime. -/
-lemma placeIs_of_check (hmax : checkMaxAt C B mc = true) {π : PQ} {w : PlaceW}
+lemma placeIs_of_check (hmax : BasisFacts C B mc) {π : PQ} {w : PlaceW}
     (h : checkPlace C B π w = true) : ∃ Q : Ideal (OC C), PlaceIs C w Q := by
-  obtain ⟨ε, P, hε, hv, -⟩ := place_ideal_of_checkMaxAt B mc hmax π w h
+  obtain ⟨ε, P, hε, hv, -⟩ := place_ideal_of_basis B mc hmax π w h
   exact ⟨P, ε, hε, hv⟩
 
 include hf gw hgw hB in
@@ -35,7 +35,7 @@ theorem checkFibre_rep (fw : FibreW) (hfw : checkFibre C B fw = true) (ws : List
     (hws : ∀ (i : ℕ) (h : i < ws.length), checkPlace C B fw.π ws[i] = true ∧
       ∀ Q : Ideal (OC C), PlaceIs C (fw.places[i]'(by omega)) Q → PlaceIs C ws[i] Q) :
     checkFibre C B ⟨fw.π, ws, fw.sep⟩ = true := by
-  have hmax := checkMaxAt_of_checkMax hB
+  have hmax := checkMaxAt_basis (checkMaxAt_of_checkMax hB)
   obtain ⟨hpl, hsum, hplen, hsep⟩ := checkFibre_spec hfw
   have hdeg : ∀ w ∈ fw.places, w.μ.natDegree % fw.π.natDegree = 0 := by
     simp only [checkFibre, Bool.and_eq_true, List.all_eq_true, beq_iff_eq] at hfw

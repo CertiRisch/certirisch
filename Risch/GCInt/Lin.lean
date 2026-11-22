@@ -44,7 +44,7 @@ lemma GReal.Φ₀_mem (r : RatFunc ℚ) : R.Φ₀ r ∈ R.Kx := by
 
 /-- **G1's basis spans `L` over `Ck(x)`.** -/
 lemma GReal.bL_span [Fact (Irreducible inp.C.toPolyK)] {B : OrderBasis} {mc : MaxCert}
-    (hmax : checkMaxAt inp.C B mc = true) :
+    (hmax : BasisFacts inp.C B mc) :
     ⊤ ≤ Submodule.span R.Kx (Set.range fun k : Fin inp.C.n => R.bL B k) := by
   set S := Submodule.span R.Kx (Set.range fun k : Fin inp.C.n => R.bL B k)
   -- the powers of `y`
@@ -75,7 +75,7 @@ lemma GReal.bL_span [Fact (Irreducible inp.C.toPolyK)] {B : OrderBasis} {mc : Ma
 
 /-- **G1's basis is a basis of `L` over `Ck(x)`.** -/
 lemma GReal.bL_indep [Fact (Irreducible inp.C.toPolyK)] {B : OrderBasis} {mc : MaxCert}
-    (hmax : checkMaxAt inp.C B mc = true) :
+    (hmax : BasisFacts inp.C B mc) :
     LinearIndependent R.Kx (fun k : Fin inp.C.n => R.bL B k) := by
   have hfd : FiniteDimensional R.Kx L := by
     refine Module.finite_of_finrank_pos ?_
@@ -134,22 +134,16 @@ lemma GReal.aeval_x_injective : Function.Injective (aeval (R := Ck) R.x) := by
   by_contra hne
   exact R.aeval_x_ne_zero_Ck (sub_ne_zero.2 hne) (by rw [map_sub, h, sub_self])
 
-/-- **GI-S6 (GI4).** On a checked curve, with a checked Hermite certificate (so `r.d ≠ 0`; v2, review
-H-1), an accepted inconsistency vector excludes every combination of the basis whose derivative is
-`r`, over `Ck`. -/
-theorem checkLinG_incons_sound (R : GReal inp Ck L) (c : GCert) (hc : checkCurveG inp c = true)
+/-- **GI-S6 with semantic hypotheses** (`f` irreducible, `BasisFacts`, `δ ≠ 0`). -/
+theorem checkLinG_incons_sound_of (R : GReal inp Ck L) [Fact (Irreducible inp.C.toPolyK)] (c : GCert)
+    (hmax : BasisFacts inp.C c.B c.mc) (hδ : tp (piPow (c.s.fins.map (·.π)) c.lc.dexp) ≠ 0)
     (hd : checkDeriv inp.C c.B c.dw = true) (hh : checkHerm inp.C c.B c.dw c.g c.hw = true)
     (lam : List (List ℚ)) (hlam : c.lin = .incons lam)
     (h : checkLinG inp.C.n c = true) (cs : ℕ × ℕ → Ck) :
     (((gIdx inp.C.n c.lc).map fun ji =>
       algebraMap Ck L (cs ji) * R.eVal c.B (wElt inp.C.n c.s c.lc ji)).sum)′ ≠ R.eVal c.B c.hw.r := by
-  letI : Fact (Irreducible inp.C.toPolyK) := ⟨checkCurveG_irr hc⟩
-  have hmax := checkCurveG_max hc
-  have hs := checkCurveG_supp hc
-  simp only [checkSupp, Bool.and_eq_true, List.all_eq_true] at hs
   set n := inp.C.n
   set δ := piPow (c.s.fins.map (·.π)) c.lc.dexp
-  have hδ : tp δ ≠ 0 := toPoly_piPow_ne_zero hmax c.s.fins hs.1.1.1.2 c.lc.dexp
   have hδ' : δ ≠ 0 := fun h0 => hδ (by rw [h0, CPolynomial.toPoly_zero])
   have hE := checkDeriv_E hd
   simp only [checkHerm, Bool.and_eq_true, bne_iff_ne, ne_eq] at hh
@@ -250,4 +244,20 @@ theorem checkLinG_incons_sound (R : GReal inp Ck L) (c : GCert) (hc : checkCurve
   rw [← hL]
   exact formCk_congr n lam fun k hk => (hpoly k hk).symm
 
+
+/-- **GI-S6 (GI4).** On a checked curve, with a checked Hermite certificate (so `r.d ≠ 0`; v2, review
+H-1), an accepted inconsistency vector excludes every combination of the basis whose derivative is
+`r`, over `Ck`. -/
+theorem checkLinG_incons_sound (R : GReal inp Ck L) (c : GCert) (hc : checkCurveG inp c = true)
+    (hd : checkDeriv inp.C c.B c.dw = true) (hh : checkHerm inp.C c.B c.dw c.g c.hw = true)
+    (lam : List (List ℚ)) (hlam : c.lin = .incons lam)
+    (h : checkLinG inp.C.n c = true) (cs : ℕ × ℕ → Ck) :
+    (((gIdx inp.C.n c.lc).map fun ji =>
+      algebraMap Ck L (cs ji) * R.eVal c.B (wElt inp.C.n c.s c.lc ji)).sum)′ ≠ R.eVal c.B c.hw.r := by
+  letI : Fact (Irreducible inp.C.toPolyK) := ⟨checkCurveG_irr hc⟩
+  have hmax := checkMaxAt_basis (checkCurveG_max hc)
+  have hs := checkCurveG_supp hc
+  simp only [checkSupp, Bool.and_eq_true, List.all_eq_true] at hs
+  exact checkLinG_incons_sound_of R c hmax (toPoly_piPow_ne_zero hmax c.s.fins hs.1.1.1.2 c.lc.dexp)
+    hd hh lam hlam h cs
 end Risch.GCInt

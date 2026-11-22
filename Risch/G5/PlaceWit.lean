@@ -261,7 +261,7 @@ theorem exists_checked_of_resMap (π : PQ) (cπ : IrrCert) (zπ : Option Risch.N
     ∃ w : PlaceW, checkPlace C B π w = true ∧ PlaceIs C w (RingHom.ker φ) ∧ w.e = 1 ∧
       N₀ ≤ w.ys.length ∧ w.μ = μ ∧ w.α = α ∧ ev μ (lget w.ys 0) = ev μ y0 := by
   classical
-  have hmax := checkMaxAt_of_checkMax hB
+  have hmax := checkMaxAt_basis (checkMaxAt_of_checkMax hB)
   have hμm := monic_of_checkIrrQZ hcμ
   have hμirr := irreducible_of_checkIrrQZ _ _ _ hcμ
   have : Fact (Irreducible (CPolynomial.toPoly μ)) := ⟨hμirr⟩

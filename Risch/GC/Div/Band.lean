@@ -103,7 +103,7 @@ end Sord
 section Place
 
 variable {C : Curve} [Fact (Irreducible C.toPolyK)] {B : OrderBasis} {mc : MaxCert}
-  (hmax : checkMaxAt C B mc = true) {w : PlaceW} [Fact (Irreducible (CPolynomial.toPoly w.μ))]
+  (hmax : BasisFacts C B mc) {w : PlaceW} [Fact (Irreducible (CPolynomial.toPoly w.μ))]
   (hμm : (CPolynomial.toPoly w.μ).Monic)
   {ε : FF C →+* LaurentSeries (Kμ w.μ)} (hε : IsExpansion C w (RingEquiv.refl _) ε)
 

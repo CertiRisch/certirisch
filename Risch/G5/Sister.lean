@@ -31,7 +31,7 @@ theorem exists_place_of_point (f : PQ) (hf : superF C = some f) (gw : GoodW)
       (qpPoly p (lget (fw.places.get i).ys 0)).eval z₀ = η ∧
       RingHom.ker (evPt C f hf gw hgw ((xA : ℚ) : ℚ_[p]) η hη) = v.asIdeal := by
   classical
-  have hmax := checkMaxAt_of_checkMax hB
+  have hmax := checkMaxAt_basis (checkMaxAt_of_checkMax hB)
   set evp := evPt C f hf gw hgw ((xA : ℚ) : ℚ_[p]) η hη
   set Q := RingHom.ker evp
   have hQp : Q.IsPrime := RingHom.ker_isPrime evp

@@ -103,11 +103,11 @@ end Descent
 
 /-- A height-one prime containing a listed `π` is one of the fibre's places (S8's completeness). -/
 lemma fin_listed {C : Curve} [Fact (Irreducible C.toPolyK)] {B : OrderBasis} {mc : MaxCert}
-    (hmax : checkMaxAt C B mc = true) {fw : FibreW} (hfw : checkFibre C B fw = true)
+    (hmax : BasisFacts C B mc) {fw : FibreW} (hfw : checkFibre C B fw = true)
     (v : IsDedekindDomain.HeightOneSpectrum (OC C))
     (hπ : algebraMap (Polynomial ℚ) (OC C) (tp fw.π) ∈ v.asIdeal) :
     ∃ (i : ℕ) (hi : i < fw.places.length), PlaceIs C fw.places[i] v.asIdeal := by
-  obtain ⟨P, -, hP, -, hcomp⟩ := fibre_complete_of_checkMaxAt B mc hmax fw hfw
+  obtain ⟨P, -, hP, -, hcomp⟩ := fibre_complete_of_basis B mc hmax fw hfw
   obtain ⟨w0, hw0⟩ := List.exists_mem_of_ne_nil _ (fibre_nonempty hmax hfw)
   have pc := placeCheck_of ((checkFibre_spec hfw).1 w0 hw0)
   have hirr := irreducible_of_checkIrrQZ _ _ _ pc.πIrr
@@ -206,7 +206,7 @@ theorem GReal.z_mem_LSpace [Fact (Irreducible inp.C.toPolyK)] (c : GCert) (hc : 
   classical
   have hs := checkCurveG_supp hc
   obtain ⟨hB, hBi, hfib, hfi, hπX, -⟩ := checkSupp_spec inp.C hs
-  have hmax := checkMaxAt_of_checkMax hB
+  have hmax := checkMaxAt_basis (checkMaxAt_of_checkMax hB)
   have hc1 : ∀ {D : Curve} {B' : OrderBasis} {π : PQ} {w : PlaceW} [Fact (Irreducible (tp w.μ))],
       PlaceCheck D B' π w → ev w.μ w.c ≠ 0 := fun {D B' π w _} pc => by
     intro h0

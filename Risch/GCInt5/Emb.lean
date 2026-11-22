@@ -31,7 +31,7 @@ section Main
 variable {inp : GInput} {Ck L : Type u} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L]
   [Differential L] [Algebra Ck L] [CharZero L] (R : GReal inp Ck L) [Fact (Irreducible inp.C.toPolyK)]
   {D : Curve} [Fact (Irreducible D.toPolyK)] {Bd : OrderBasis} {mcd : MaxCert}
-  (hmaxd : checkMaxAt D Bd mcd = true) {fw : FibreW} (hfib : checkFibre D Bd fw = true)
+  (hmaxd : BasisFacts D Bd mcd) {fw : FibreW} (hfib : checkFibre D Bd fw = true)
   (Φ : FF inp.C ≃+* FF D) (P : ∀ i, rootsμ Ck fw i → DPlace Ck L)
   (hP : ∀ i θ, (P i θ).φ.comp R.toFF = ((lmap (ρθ hfib i θ)).comp (fibEps hfib i)).comp Φ.toRingHom)
   {E : ℕ} (hE : ∀ i : Fin fw.places.length, (fw.places.get i).e ∣ E) (hE0 : 0 < E)
@@ -114,7 +114,7 @@ theorem GReal.embThrough_badfin (c : GCert) (hc : checkCurveG inp c = true)
     (hα₀ : α₀ ∈ rootsπ Ck fw) :
     ∃ (k : ℕ) (hk : 0 < k), R.EmbThrough c.s (R.τfin α₀ k hk) := by
   classical
-  have hmax := checkCurveG_max hc
+  have hmax := checkMaxAt_basis (checkCurveG_max hc)
   have hs := checkCurveG_supp hc
   simp only [checkSupp, Bool.and_eq_true, List.all_eq_true] at hs
   have hfib : checkFibre inp.C c.B fw = true := hs.1.1.1.2 fw hfw
@@ -222,7 +222,7 @@ theorem GReal.embThrough_inf (c : GCert) (hc : checkCurveG inp c = true)
       rw [List.getD_eq_getElem _ _ i.2]; rfl
     exact ⟨(true, 0, i.1), mem_idx_inf c.s i.2,
       R.through_inf c.s hpa θ.1 (mem_rootsμ hfib θ.2) (fibEps hfib i) (fibEps_spec hfib i) _ (hP i θ)⟩
-  refine ⟨E, hE0, embThrough_fibre R hmaxd hfib (phiInf inp.C) P hP' hE hE0 c.s rfl
+  refine ⟨E, hE0, embThrough_fibre R (checkMaxAt_basis hmaxd) hfib (phiInf inp.C) P hP' hE hE0 c.s rfl
     (checkCurveG_n_pos hc) hT (fun _ => R.τinf E hE0) ?_ 0 h0⟩
   · intro α₁ _ a
     refine R.Kx_hom_ext (fun c => ?_) ?_

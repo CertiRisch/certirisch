@@ -206,11 +206,11 @@ end AtInf
 /-! ## Shapes and nonvanishing -/
 
 lemma toPoly_denAll_ne_zero {C : Curve} [Fact (Irreducible C.toPolyK)] {B : OrderBasis} {mc : MaxCert}
-    (hmax : checkMaxAt C B mc = true) : CPolynomial.toPoly (denExcept B C.n C.n) ≠ 0 := by
+    (hmax : BasisFacts C B mc) : CPolynomial.toPoly (denExcept B C.n C.n) ≠ 0 := by
   rw [toPoly_denAll]
   refine List.prod_ne_zero fun h0 => ?_
   obtain ⟨k, hk, hk0⟩ := List.mem_map.1 h0
-  exact (checkMaxAt_order hmax).den_ne k (List.mem_range.1 hk)
+  exact (hmax.order).den_ne k (List.mem_range.1 hk)
     (CPolynomial.toPoly_injective (by rw [hk0, CPolynomial.toPoly_zero]))
 
 /-- The reversal's constant term is the leading coefficient. -/
@@ -252,7 +252,7 @@ lemma phiInf_aeval_inv (q : ℚ[X]) : phiInf C (aeval (xF C)⁻¹ q) = ιI q := 
 
 /-- **The key lemma's hypotheses at infinity**, from `checkL`'s K2∞ (`memInf`) and K6
 (`leftInv L_∞ Ψ_∞`), for any expansions of the infinite fibre's witnesses, through `φ`. -/
-theorem localData_inf (hmax : checkMaxAt C B mc = true) (Bi : OrderBasis) (fw : FibreW) (hπ : fw.π = pX)
+theorem localData_inf (hmax : BasisFacts C B mc) (Bi : OrderBasis) (fw : FibreW) (hπ : fw.π = pX)
     (hfw : checkFibre C.atInf Bi fw = true)
     [hF : ∀ i : Fin fw.places.length, Fact (Irreducible (CPolynomial.toPoly (fw.places.get i).μ))]
     (ε : ∀ i : Fin fw.places.length, FF C.atInf →+* LaurentSeries (Kμ (fw.places.get i).μ))
@@ -312,7 +312,7 @@ theorem localData_inf (hmax : checkMaxAt C B mc = true) (Bi : OrderBasis) (fw : 
   · -- K6: injectivity
     set n := C.n with hn
     intro c hdeg hc
-    have hn0 : 0 < n := by have := (checkMaxAt_order hmax).valid.2; omega
+    have hn0 : 0 < n := by have := (hmax.order).valid.2; omega
     have hconst : ∀ j, c j = Polynomial.C ((c j).coeff 0) := fun j =>
       Polynomial.eq_C_of_degree_le_zero (Nat.WithBot.lt_one_iff_le_zero.1 (by simpa using hdeg j))
     let cv : ℕ → ℚ := fun j => if h : j < n then (c ⟨j, h⟩).coeff 0 else 0

@@ -32,7 +32,7 @@ theorem sheet_vanish (f : PQ) (hf : superF C = some f) (gw : GoodW)
       algebraMap ℚ[X] (OC C) (X - Polynomial.C xA) ∈ v.asIdeal →
       Place.val C (.inl v) z ≤ WithZero.exp (-(k : ℤ))) :
     ∀ i < k, PowerSeries.coeff i (sheetExp xA (PowerSeries.C u * Y₀) b) = 0 := by
-  have hmax := checkMaxAt_of_checkMax hB
+  have hmax := checkMaxAt_basis (checkMaxAt_of_checkMax hB)
   have hu0 : u ≠ 0 := by
     rintro rfl; rw [zero_pow (by have := two_le_n_of_superF hf; omega)] at hun; exact zero_ne_one hun
   set η : ℚ_[p] := u * (yA : ℚ_[p])

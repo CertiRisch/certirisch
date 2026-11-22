@@ -200,7 +200,7 @@ theorem witnessExt_holds_of (hgcd : Nat.gcd C.n f.natDegree = 1) (Bi : OrderBasi
   classical
   intro p _ gw' hgood hxA hyA' s hs V hV
   obtain ⟨hB, hBi, hfins, hinf, hinfπ, hnd⟩ := (checkSupp_iff C B mc Bi mci s).1 hs
-  have hmax := checkMaxAt_of_checkMax hB
+  have hmax := checkMaxAt_basis (checkMaxAt_of_checkMax hB)
   -- G-S4's witnesses, as a function
   have h4 : ∀ (π : PQ) (v : HeightOneSpectrum (OC C)), ∃ w : PlaceW,
       (CPolynomial.toPoly π).Monic → Irreducible (CPolynomial.toPoly π) →

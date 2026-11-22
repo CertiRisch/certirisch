@@ -120,7 +120,7 @@ lemma getD_eq_get (fw : FibreW) (i : Fin fw.places.length) : fw.places.getD i de
 
 /-- The valuation ideal of any expansion with witness `wᵢ`'s data is `placeW` of it. -/
 lemma eq_placeW {π : PQ} {w : PlaceW} [Fact (Irreducible (CPolynomial.toPoly w.μ))]
-    (hmax : checkMaxAt C B mc = true) (pc : PlaceCheck C B π w)
+    (hmax : BasisFacts C B mc) (pc : PlaceCheck C B π w)
     {ε : FF C →+* LaurentSeries (Kμ w.μ)} (hε : IsExpansion C w (RingEquiv.refl _) ε)
     {R : Ideal (OC C)} (hR : IsPlaceValuation C ε R) : R = placeW hε := by
   haveI := placeW_isMaximal hε pc
@@ -130,7 +130,7 @@ lemma eq_placeW {π : PQ} {w : PlaceW} [Fact (Irreducible (CPolynomial.toPoly w.
 
 /-- In a checked fibre with S8's family `P`: an ideal that is the valuation ideal of some
 expansion with `wᵢ`'s data is `P i` (the separators tell the places apart). -/
-lemma eq_of_expansion (hmax : checkMaxAt C B mc = true) (fw : FibreW) (h : checkFibre C B fw = true)
+lemma eq_of_expansion (hmax : BasisFacts C B mc) (fw : FibreW) (h : checkFibre C B fw = true)
     (P : Fin fw.places.length → Ideal (OC C))
     (hP : ∀ i, ∃ ε : FF C →+* LaurentSeries (AdjoinRoot (CPolynomial.toPoly (fw.places.get i).μ)),
       IsExpansion C (fw.places.get i) (RingEquiv.refl _) ε ∧ IsPlaceValuation C ε (P i))

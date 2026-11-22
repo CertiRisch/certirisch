@@ -85,7 +85,7 @@ section Fibre
 variable {C : Curve} [Fact (Irreducible C.toPolyK)] {B : OrderBasis} {mc : MaxCert}
 
 /-- In a checked fibre with S8's family `P`, a separator read as "in `Pᵢ`" by the check is in `P i`. -/
-lemma fib_sep_mem (hmax : checkMaxAt C B mc = true) (fw : FibreW) (h : checkFibre C B fw = true)
+lemma fib_sep_mem (hmax : BasisFacts C B mc) (fw : FibreW) (h : checkFibre C B fw = true)
     (P : Fin fw.places.length → Ideal (OC C))
     (hP : ∀ i, ∃ ε : FF C →+* LaurentSeries (AdjoinRoot (CPolynomial.toPoly (fw.places.get i).μ)),
       IsExpansion C (fw.places.get i) (RingEquiv.refl _) ε ∧ IsPlaceValuation C ε (P i))
@@ -109,7 +109,7 @@ lemma fib_sep_mem (hmax : checkMaxAt C B mc = true) (fw : FibreW) (h : checkFibr
   exact sep_mem hε hmax (monic_of_checkIrrQZ pc.μIrr) (by omega) u h1 h2
 
 /-- In a checked fibre with S8's family `P`, a separator read as "a unit at `Pⱼ`" is not in `P j`. -/
-lemma fib_sep_not_mem (hmax : checkMaxAt C B mc = true) (fw : FibreW) (h : checkFibre C B fw = true)
+lemma fib_sep_not_mem (hmax : BasisFacts C B mc) (fw : FibreW) (h : checkFibre C B fw = true)
     (P : Fin fw.places.length → Ideal (OC C))
     (hP : ∀ i, ∃ ε : FF C →+* LaurentSeries (AdjoinRoot (CPolynomial.toPoly (fw.places.get i).μ)),
       IsExpansion C (fw.places.get i) (RingEquiv.refl _) ε ∧ IsPlaceValuation C ε (P i))
@@ -135,11 +135,11 @@ lemma fib_sep_not_mem (hmax : checkMaxAt C B mc = true) (fw : FibreW) (h : check
 
 /-- `P` restricted to fibre places is onto the primes over `π`, and injective: the lengths of two
 families from S8 for the same `π` agree. -/
-lemma fib_len_eq (hmax : checkMaxAt C B mc = true) (fw fw' : FibreW) (hπ : fw'.π = fw.π)
+lemma fib_len_eq (hmax : BasisFacts C B mc) (fw fw' : FibreW) (hπ : fw'.π = fw.π)
     (h : checkFibre C B fw = true) (h' : checkFibre C B fw' = true) :
     fw'.places.length = fw.places.length := by
-  obtain ⟨P, hinj, -, hfacts, hcomp⟩ := fibre_complete_of_checkMaxAt B mc hmax fw h
-  obtain ⟨Q, qinj, -, qfacts, qcomp⟩ := fibre_complete_of_checkMaxAt B mc hmax fw' h'
+  obtain ⟨P, hinj, -, hfacts, hcomp⟩ := fibre_complete_of_basis B mc hmax fw h
+  obtain ⟨Q, qinj, -, qfacts, qcomp⟩ := fibre_complete_of_basis B mc hmax fw' h'
   have hQ : ∀ k, ∃ i, Q k = P i := fun k => by
     obtain ⟨hmx, hlo, -⟩ := qfacts k
     rw [hπ] at hlo
@@ -160,16 +160,16 @@ lemma fib_len_eq (hmax : checkMaxAt C B mc = true) (fw fw' : FibreW) (hπ : fw'.
 /-- **C0-S1 (identification).** A fibre re-witnessed with the old `π` and `sep` that passes
 `checkFibre` lists the same places in the same order. Stated for any curve with a basis
 checked at the fibre (`checkMaxAt`), so it serves `C` and `C.atInf` alike. -/
-theorem rep_placeIs (B : OrderBasis) (mc : MaxCert)
-    (hB : checkMaxAt C B mc = true) (fw : FibreW) (ps : List PlaceW)
+theorem rep_placeIs_of (B : OrderBasis) (mc : MaxCert)
+    (hB : BasisFacts C B mc) (fw : FibreW) (ps : List PlaceW)
     (h₁ : checkFibre C B fw = true) (h₂ : checkFibre C B (repFibre fw (some ps)) = true) :
     ∃ hlen : ps.length = fw.places.length, ∀ (k : Fin ps.length) (P : Ideal (OC C)),
       PlaceIs C (ps.get k) P ↔ PlaceIs C (fw.places.get (Fin.cast hlen k)) P := by
   set fw' := repFibre fw (some ps) with hfw'
   have hpl : fw'.places = ps := rfl
   have hlen : ps.length = fw.places.length := fib_len_eq hB fw fw' rfl h₁ h₂
-  obtain ⟨P, hinj, hPe, hfacts, hcomp⟩ := fibre_complete_of_checkMaxAt B mc hB fw h₁
-  obtain ⟨Q, qinj, hQe, qfacts, qcomp⟩ := fibre_complete_of_checkMaxAt B mc hB fw' h₂
+  obtain ⟨P, hinj, hPe, hfacts, hcomp⟩ := fibre_complete_of_basis B mc hB fw h₁
+  obtain ⟨Q, qinj, hQe, qfacts, qcomp⟩ := fibre_complete_of_basis B mc hB fw' h₂
   -- `Q k = P k` for every `k`, by strong induction (the least moved index)
   have key : ∀ (n : ℕ) (k : Fin ps.length), k.1 = n → Q k = P (Fin.cast hlen k) := by
     intro n
@@ -245,6 +245,13 @@ theorem rep_placeIs (B : OrderBasis) (mc : MaxCert)
     obtain ⟨ε', hε', hv'⟩ := hQe k
     exact ⟨ε', hε', by rw [hR, ← key k.1 k rfl]; exact hv'⟩
 
+theorem rep_placeIs (B : OrderBasis) (mc : MaxCert)
+    (hB : checkMaxAt C B mc = true) (fw : FibreW) (ps : List PlaceW)
+    (h₁ : checkFibre C B fw = true) (h₂ : checkFibre C B (repFibre fw (some ps)) = true) :
+    ∃ hlen : ps.length = fw.places.length, ∀ (k : Fin ps.length) (P : Ideal (OC C)),
+      PlaceIs C (ps.get k) P ↔ PlaceIs C (fw.places.get (Fin.cast hlen k)) P :=
+  rep_placeIs_of B mc (checkMaxAt_basis hB) fw ps h₁ h₂
+
 end Fibre
 
 lemma zip_map_congr {α β γ : Type*} (G : α → β → γ) :
@@ -282,7 +289,7 @@ variable {C : Curve} [Fact (Irreducible C.toPolyK)]
 open Classical in
 /-- Summands of `wdivFun` over a re-witnessed fibre equal the old ones. -/
 lemma rep_fibre_summands {D : Curve} [Fact (Irreducible D.toPolyK)] (B : OrderBasis) (mc : MaxCert)
-    (hB : checkMaxAt D B mc = true) (fw : FibreW) (o : Option (List PlaceW))
+    (hB : BasisFacts D B mc) (fw : FibreW) (o : Option (List PlaceW))
     (h₁ : checkFibre D B fw = true) (h₂ : checkFibre D B (repFibre fw o) = true)
     (Q : Ideal (OC D)) (ms : List ℤ) :
     ((repFibre fw o).places.zip ms).map (fun wk => if PlaceIs D wk.1 Q then wk.2 else 0) =
@@ -290,7 +297,7 @@ lemma rep_fibre_summands {D : Curve} [Fact (Irreducible D.toPolyK)] (B : OrderBa
   cases o with
   | none => rfl
   | some ps =>
-    obtain ⟨hlen, hiff⟩ := rep_placeIs B mc hB fw ps h₁ h₂
+    obtain ⟨hlen, hiff⟩ := rep_placeIs_of B mc hB fw ps h₁ h₂
     refine zip_map_congr (fun w (k : ℤ) => if PlaceIs D w Q then k else 0) _ _ ms hlen ?_
     intro i ha hb k
     exact if_congr (hiff ⟨i, ha⟩ Q) rfl rfl
@@ -304,7 +311,7 @@ theorem wdivFun_repS (B : OrderBasis) (mc : MaxCert)
     wdivFun C (repS s r) m = wdivFun C s m := by
   obtain ⟨hB, hBi, hf, hi, -, -⟩ := checkSupp_spec C hs
   obtain ⟨-, -, hf', hi', -, -⟩ := checkSupp_spec C hr
-  have hmax := checkMaxAt_of_checkMax hB
+  have hmax := checkMaxAt_basis (checkMaxAt_of_checkMax hB)
   funext P
   cases P with
   | inl v =>
@@ -322,7 +329,7 @@ theorem wdivFun_repS (B : OrderBasis) (mc : MaxCert)
     simp only [wdivFun, List.map_flatMap]
     rw [key]
   | inr w =>
-    exact congrArg List.sum (rep_fibre_summands Bi mci hBi s.inf r.inf hi hi' w.1.asIdeal m.inf)
+    exact congrArg List.sum (rep_fibre_summands Bi mci (checkMaxAt_basis hBi) s.inf r.inf hi hi' w.1.asIdeal m.inf)
 
 end Wdiv
 

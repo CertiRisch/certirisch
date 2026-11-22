@@ -167,7 +167,7 @@ lemma eps_t_eq {D : Curve} [Fact (Irreducible D.toPolyK)] {Bi : OrderBasis} {w :
 `w` of S9's fibre, with G2's expansion `ε` and a root `θ` of `μ`: the place `p` of `L` with
 `p.φ ∘ toFF = ρ ∘ ε ∘ phiInf` has `res_p(r dx) = 0`. -/
 theorem GReal.res_r_inf [Fact (Irreducible inp.C.toPolyK)] {B : OrderBasis} {mc : MaxCert}
-    (hmax : checkMaxAt inp.C B mc = true) (hn : 0 < inp.C.n) {Bi : OrderBasis} {r : BElt}
+    (hmax : BasisFacts inp.C B mc) (hn : 0 < inp.C.n) {Bi : OrderBasis} {r : BElt}
     (hd : r.d ≠ 0) {w : PlaceW} [Fact (Irreducible (tp w.μ))] (pc : PlaceCheck inp.C.atInf Bi pX w)
     {ε : FF inp.C.atInf →+* LaurentSeries (Kμ w.μ)} (hε : IsExpansion inp.C.atInf w (RingEquiv.refl _) ε)
     {q : List PQ} (hq : checkResInfAt inp.C B r w q = true)

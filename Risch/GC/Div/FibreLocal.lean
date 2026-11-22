@@ -123,7 +123,7 @@ local notation "ιA" => algebraMap (Polynomial ℚ) (FF C)
 
 /-- **The key lemma's hypotheses at a listed fibre**, from `checkL`'s K2 (`memFin`) and K5
 (`leftInv L Ψ_π`), for any expansions of the fibre's witnesses. -/
-theorem localData_fin (hmax : checkMaxAt C B mc = true) (fw : FibreW) (hfw : checkFibre C B fw = true)
+theorem localData_fin (hmax : BasisFacts C B mc) (fw : FibreW) (hfw : checkFibre C B fw = true)
     [hF : ∀ i : Fin fw.places.length, Fact (Irreducible (CPolynomial.toPoly (fw.places.get i).μ))]
     (ε : ∀ i : Fin fw.places.length, FF C →+* LaurentSeries (Kμ (fw.places.get i).μ))
     (hε : ∀ i, IsExpansion C (fw.places.get i) (RingEquiv.refl _) (ε i))
@@ -180,7 +180,7 @@ theorem localData_fin (hmax : checkMaxAt C B mc = true) (fw : FibreW) (hfw : che
       intro h0
       have h2 := (checkFibre_spec hfw).2.1
       rw [h0] at h2
-      have := (checkMaxAt_order hmax).valid.2
+      have := (hmax.order).valid.2
       simp at h2; omega
     obtain ⟨w0, hw0⟩ := List.exists_mem_of_ne_nil _ hne
     have pc0 := placeCheck_of ((checkFibre_spec hfw).1 w0 hw0)
@@ -225,7 +225,7 @@ theorem localData_fin (hmax : checkMaxAt C B mc = true) (fw : FibreW) (hfw : che
         cv b * (bandFin C B δ (fw.places.get i) (ms.getD i 0) (u b)).getD q 0 = 0 := by
       intro i q
       have hok : (finBand C B δ (fw.places.get i) (ms.getD i 0) []).2.2 = true := by
-        have h0 := hmemI i 0 (by have := (checkMaxAt_order hmax).valid.2; omega)
+        have h0 := hmemI i 0 (by have := (hmax.order).valid.2; omega)
         simp only [memFin, Bool.and_eq_true] at h0
         rw [← finBand_ok_eq]; exact h0.1
       have hz := hc i

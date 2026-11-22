@@ -144,7 +144,7 @@ lemma ιI_X : ιI X = xF C.atInf := by
 
 /-- **The identity at infinity:** `φ(x^{dⱼ} vⱼ) · t^S · Q̃(t)` has power-basis coordinates `A′ⱼ`
 (`infCoords`). -/
-lemma phiInf_basis (hmax : checkMaxAt C B mc = true) (N : Mat) (δ : PQ) (hδ : CPolynomial.toPoly δ ≠ 0)
+lemma phiInf_basis (hmax : BasisFacts C B mc) (N : Mat) (δ : PQ) (hδ : CPolynomial.toPoly δ ≠ 0)
     (d : List ℤ) (j : ℕ) (hj : j < C.n) :
     phiInf C ((xF C) ^ (d.getD j 0) * (vecL B C (colN N C.n j) / ιA (CPolynomial.toPoly δ))) *
       (xF C.atInf) ^ (infCoords C B N δ d).1 *

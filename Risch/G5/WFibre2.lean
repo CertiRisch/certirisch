@@ -24,10 +24,10 @@ variable {C : Curve} [Fact (Irreducible C.toPolyK)] {B : OrderBasis} {mc : MaxCe
 /-- Membership in the place of a checked witness, read off its series. -/
 lemma mem_iff_reading (hB : checkMax C B mc = true) {π : PQ} {w : PlaceW}
     (h : checkPlace C B π w = true) {Q : Ideal (OC C)} (hQ : PlaceIs C w Q) (u : List PQ) :
-    zOC (checkMaxAt_of_checkMax hB) u ∈ Q ↔
+    zOC (checkMaxAt_basis (checkMaxAt_of_checkMax hB)) u ∈ Q ↔
       sord w.μ (max (w.M + 1) (w.ys.length + 1)) (w.elemSeries C B (max (w.M + 1) (w.ys.length + 1)) u).1 >
       sord w.μ (max (w.M + 1) (w.ys.length + 1)) (w.elemSeries C B (max (w.M + 1) (w.ys.length + 1)) u).2 := by
-  have hmax := checkMaxAt_of_checkMax hB
+  have hmax := checkMaxAt_basis (checkMaxAt_of_checkMax hB)
   have pc := placeCheck_of h
   haveI : Fact (Irreducible (CPolynomial.toPoly w.μ)) := ⟨irreducible_of_checkIrrQZ _ _ _ pc.μIrr⟩
   have hμm := monic_of_checkIrrQZ pc.μIrr
@@ -47,16 +47,16 @@ lemma placeIs_eq_of_check (hB : checkMax C B mc = true) {π : PQ} {w : PlaceW}
     (hQ' : PlaceIs C w Q') : Q = Q' := by
   ext z
   obtain ⟨u, -, hu⟩ := exists_coords hB z.1 z.2
-  have hz : zOC (checkMaxAt_of_checkMax hB) u = z := Subtype.ext hu
+  have hz : zOC (checkMaxAt_basis (checkMaxAt_of_checkMax hB)) u = z := Subtype.ext hu
   rw [← hz, mem_iff_reading hB h hQ u, mem_iff_reading hB h hQ' u]
 
 /-- Non-membership in the place of a checked witness, read off its series. -/
 lemma notmem_reading (hB : checkMax C B mc = true) {π : PQ} {w : PlaceW}
     (h : checkPlace C B π w = true) {Q : Ideal (OC C)} (hQ : PlaceIs C w Q) (u : List PQ)
-    (hnm : zOC (checkMaxAt_of_checkMax hB) u ∉ Q) :
+    (hnm : zOC (checkMaxAt_basis (checkMaxAt_of_checkMax hB)) u ∉ Q) :
     sord w.μ (max (w.M + 1) (w.ys.length + 1)) (w.elemSeries C B (max (w.M + 1) (w.ys.length + 1)) u).1 =
       sord w.μ (max (w.M + 1) (w.ys.length + 1)) (w.elemSeries C B (max (w.M + 1) (w.ys.length + 1)) u).2 := by
-  have hmax := checkMaxAt_of_checkMax hB
+  have hmax := checkMaxAt_basis (checkMaxAt_of_checkMax hB)
   have pc := placeCheck_of h
   haveI : Fact (Irreducible (CPolynomial.toPoly w.μ)) := ⟨irreducible_of_checkIrrQZ _ _ _ pc.μIrr⟩
   have hμm := monic_of_checkIrrQZ pc.μIrr
@@ -100,7 +100,7 @@ theorem exists_fibreW (π : PQ) (hπm : (CPolynomial.toPoly π).Monic)
         ∃! i : Fin ws.length, PlaceIs C (ws.get i) v.asIdeal) :
     ∃ sep : List (List PQ), checkFibre C B ⟨π, ws, sep⟩ = true := by
   classical
-  have hmax := checkMaxAt_of_checkMax hB
+  have hmax := checkMaxAt_basis (checkMaxAt_of_checkMax hB)
   have hwsi : ∀ i : Fin ws.length, checkPlace C B π (ws.get i) = true := fun i =>
     hws _ (List.get_mem _ _)
   -- each witness's prime
@@ -130,7 +130,7 @@ theorem exists_fibreW (π : PQ) (hπm : (CPolynomial.toPoly π).Monic)
     haveI : (Ideal.span {CPolynomial.toPoly π}).IsMaximal :=
       PrincipalIdealRing.isMaximal_of_irreducible hπ
     set p := Ideal.span {CPolynomial.toPoly π} with hp
-    have hof := checkMaxAt_order hmax
+    have hof := hmax.order
     have hsumP := Ideal.sum_ramification_inertia_eq_finrank p (OC C)
     rw [finrank_OC, finrank_FF C hof.valid.1] at hsumP
     let φ : Fin ws.length → p.primesOver (OC C) := fun i =>

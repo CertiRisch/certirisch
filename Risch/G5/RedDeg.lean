@@ -106,7 +106,7 @@ theorem inf_places_length : s.inf.places.length = 1 := by
     obtain ⟨w, ε, -, -, huniq, -⟩ := val_bridge_inf C Bi mci hBi s.inf hπ hfi ⟨i, hi⟩
     rw [infPlace_unique C f hf hgcd gw hgw winf w]
     exact (huniq w).2 rfl
-  exact placeIs_inj hBi s.inf hfi (i := ⟨0, by omega⟩) (i' := ⟨1, h2⟩)
+  exact placeIs_inj (checkMaxAt_basis hBi) s.inf hfi (i := ⟨0, by omega⟩) (i' := ⟨1, h2⟩)
     (fun h => by simp [Fin.ext_iff] at h) (hname 0 (by omega)) (hname 1 h2)
 
 /-- **The listed place at infinity has `deg μ = 1`.** -/
@@ -146,7 +146,7 @@ theorem redDiv_deg (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : sup
   classical
   have hn : 2 ≤ C.n := two_le_n_of_superF hf
   obtain ⟨hB, hBi, hfib, hfi, hπ, hdist⟩ := checkSupp_spec C hs
-  have hmax := checkMaxAt_of_checkMax hB
+  have hmax := checkMaxAt_basis (checkMaxAt_of_checkMax hB)
   obtain ⟨-, -, hl3⟩ := checkMults_spec hm
   -- the places named by the listed finite witnesses
   have hnamed : ∀ x : LPlace s, ∃ v : HeightOneSpectrum (OC C),

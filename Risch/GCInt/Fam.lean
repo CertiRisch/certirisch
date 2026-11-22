@@ -74,6 +74,6 @@ theorem GReal.res_fam (c : GCert) (hc : checkCurveG inp c = true)
   obtain ⟨i, hi', rfl⟩ := List.getElem_of_mem hw
   have hq := hi.2 (c.s.inf.places[i], c.qs[i]'(by omega))
     (List.mem_iff_getElem.2 ⟨i, by simp; omega, by simp⟩)
-  exact R.res_r_inf (checkCurveG_max hc) (checkCurveG_n_pos hc) hd pc hε hq θ hθ p hpε
+  exact R.res_r_inf (checkMaxAt_basis (checkCurveG_max hc)) (checkCurveG_n_pos hc) hd pc hε hq θ hθ p hpε
 
 end Risch.GCInt
