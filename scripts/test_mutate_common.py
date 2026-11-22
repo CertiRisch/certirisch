@@ -111,6 +111,8 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import proclimit  # noqa: E402  (Lean's memory cap, CLAUDE.md rule 18)
 
 DRAFT = """def f (n : Nat) : Bool := n % 2 == 0
 
@@ -225,7 +227,7 @@ def run(spec, files, args=(), own_root=False, build=False, env=None):
             extra = ["--root", str(d), "--keep", str(d / "keep")]
         if build:
             (d / "lakefile.toml").write_text(LAKEFILE)
-            b = subprocess.run(["lake", "build", "MutT"], cwd=d, capture_output=True, text=True)
+            b = proclimit.run_lean(["lake", "build", "MutT"], cwd=d)
             if b.returncode:
                 return -1, "toy build failed:\n" + b.stdout + b.stderr
         p = subprocess.run([sys.executable, str(Path("scripts/mutate_common.py").resolve()),

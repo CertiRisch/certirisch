@@ -35,7 +35,6 @@ import argparse
 import importlib.util
 import json
 import re
-import subprocess
 import sys
 from pathlib import Path
 
@@ -444,7 +443,7 @@ def time_tests():
     for t in data.get("tests", []):
         cmd = ["flock", str(RTC.LOCK), "timeout", "900", "/usr/bin/time", "-f", "%e s %M KB",
                "lake", "env", "lean", t["file"]]
-        p = subprocess.run(cmd, capture_output=True, text=True, cwd=ROOT)
+        p = proclimit.run_lean(cmd, cwd=ROOT)
         m = re.search(r"([\d.]+) s (\d+) KB", p.stderr)
         t["rc"] = p.returncode
         t["secs"] = float(m.group(1)) if m else None

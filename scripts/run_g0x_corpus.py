@@ -25,11 +25,13 @@ controls (rule 9) and exits.
 
 import argparse
 import json
-import subprocess
 import sys
 import tempfile
 import time
 from pathlib import Path
+import os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import proclimit  # noqa: E402  (Lean's memory cap, CLAUDE.md rule 18)
 
 ROOT = Path(__file__).resolve().parent.parent
 CORPORA = [ROOT / "corpus" / "explog.json", ROOT / "corpus" / "explog_excluded.json"]
@@ -143,8 +145,7 @@ def main():
     lf = work / "G0XCorpus.lean"
     lf.write_text(lean_file(es))
     t0 = time.time()
-    p = subprocess.run(["timeout", str(args.secs), "lake", "env", "lean", str(lf)], cwd=ROOT,
-                       capture_output=True, text=True)
+    p = proclimit.run_lean(["timeout", str(args.secs), "lake", "env", "lean", str(lf)], cwd=ROOT)
     secs = time.time() - t0
     results = {}
     for line in p.stdout.splitlines():

@@ -44,7 +44,6 @@ answers (929-1,199 s on 2026-11-16) are checked by this run alone.
 import argparse
 import json
 import re
-import subprocess
 import sys
 import time
 from collections import Counter
@@ -92,7 +91,7 @@ def compare(rows, got):
     return bad
 
 
-def check_family(fam, jobs, run=subprocess.run):
+def check_family(fam, jobs, run=proclimit.run_lean):
     """The final check, (ok, message): `routecheck --prefix R5:` must pass every entry of `fam` (the
     entries marked for CI's routecheck) and `--wrong --prefix R5:` must fail every one (rule 9). An
     empty `fam` (every entry over ROUTECHECK_MAX_MS) is a no-op with a message, and routecheck is not
@@ -102,7 +101,7 @@ def check_family(fam, jobs, run=subprocess.run):
                       f"so the family is empty: nothing to check (no-op)")
     for wrong, want in ((False, "PASS"), (True, "FAIL")):
         p = run([str(BIN)] + (["--wrong"] if wrong else []) + ["--prefix", "R5:", "--jobs", str(jobs)],
-                cwd=ROOT, capture_output=True, text=True)
+                cwd=ROOT)
         out = [LINE.match(l) for l in p.stdout.splitlines() if LINE.match(l)]
         if p.returncode != 0 or len(out) != len(fam) or any(m.group(1) != want for m in out):
             return False, (f"routecheck --wrong --prefix R5: did not fail every check (exit {p.returncode})"
@@ -253,8 +252,7 @@ def certify(r, j, jobs_secs=600):
 
 
 def build(secs=3600):
-    p = subprocess.run(["timeout", str(secs), "lake", "build", "routecheck"], cwd=ROOT,
-                       capture_output=True, text=True)
+    p = proclimit.run_lake_build(["routecheck"], cwd=ROOT, timeout=secs)
     if p.returncode != 0:
         raise SystemExit("lake build routecheck failed:\n" + (p.stdout + p.stderr)[-3000:])
 
