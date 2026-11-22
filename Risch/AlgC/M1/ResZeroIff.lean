@@ -162,4 +162,105 @@ lemma resPoly_iff {J : AlgInput} (hS : superM1 J.C = true) (hd : J.den ≠ 0) {T
   rw [hres, isMonoZ_iff, toPoly_rPoly _ (by omega)]
   exact rMath_isMono_iff (algebraMap ℚ Ck) J.C.n (by omega) _ _ _ hrd (Polynomial.Separable.map (show (tp (hermOf J.C (gOf J)).r.d).Separable from hcop))
 
+lemma DPlace.res_fin_rat (hS : superM1 inp.C = true) (R : AlgReal inp Ck L) (p : DPlace Ck L) {T : PQ}
+    (hT : superF inp.C = some T) (hx : (0 : WithTop ℤ) ≤ (p.φ R.x).orderTop) {e : ℤ} (he : 1 ≤ e)
+    (hse : (p.φ R.x - HahnSeries.C ((p.φ R.x).coeff 0)).orderTop = (e : WithTop ℤ)) (A : Ck[X])
+    {D : Ck[X]} (hD : D.Separable) [DecidableEq Ck] :
+    p.res (R.ψ (ι A) / R.ψ (ι D)) =
+      if D.eval ((p.φ R.x).coeff 0) = 0 then (e : Ck) * A.eval ((p.φ R.x).coeff 0) /
+        D.derivative.eval ((p.φ R.x).coeff 0) else 0 := by
+  have h := DPlace.res_fin hS R p hT hx he hse 1 (fun _ => A) hD
+  simp only [Finset.sum_range_one, pow_zero, mul_one] at h
+  exact h
+
+lemma eq_zero_of_roots {A D : Ck[X]} (hD : D.Separable) (hA : ∀ α ∈ D.roots, A.eval α = 0)
+    (hdeg : A.natDegree < D.natDegree) : A = 0 := by
+  classical
+  refine eq_zero_of_natDegree_lt_card_of_eval_eq_zero' A D.roots.toFinset
+    (fun α hα => hA α (Multiset.mem_toFinset.1 hα)) ?_
+  rw [Multiset.toFinset_card_of_nodup (nodup_roots hD), ← (IsAlgClosed.splits D).natDegree_eq_card_roots]
+  exact hdeg
+
+lemma DPlace.res_x_pow (R : AlgReal inp Ck L) (p : DPlace Ck L) (i : ℕ) : p.res (R.x ^ i) = 0 := by
+  have h : R.x ^ i = (algebraMap ℚ L ((i + 1 : ℕ) : ℚ)⁻¹ * R.x ^ (i + 1))′ := by
+    rw [Derivation.leibniz, Derivation.leibniz_pow, R.x_deriv]
+    have h0 : (algebraMap ℚ L ((i + 1 : ℕ) : ℚ)⁻¹)′ = 0 := by
+      rw [show algebraMap ℚ L ((i + 1 : ℕ) : ℚ)⁻¹ = algebraMap Ck L (((i + 1 : ℕ) : Ck)⁻¹) by simp, R.const]
+    rw [h0, smul_zero, add_zero, smul_eq_mul, nsmul_eq_mul, Nat.add_sub_cancel, smul_eq_mul, mul_one]
+    rw [map_inv₀, map_natCast]
+    have : ((i + 1 : ℕ) : L) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
+    field_simp
+  rw [h, DPlace.res_deriv]
+
+lemma DPlace.res_poly (R : AlgReal inp Ck L) (p : DPlace Ck L) (q : Ck[X]) : p.res (R.ψ (ι q)) = 0 := by
+  rw [R.ψ_algebraMap, aeval_eq_sum_range, DPlace.res_sum]
+  refine Finset.sum_eq_zero fun i _ => ?_
+  rw [Algebra.smul_def, DPlace.res_const_mul, DPlace.res_x_pow, mul_zero]
+
+variable {inp : AlgInput} in
+/-- **(→) of M1-S13⁰ on `J`:** the root conditions give no residue at any place. -/
+theorem res_zero_of_roots {J : AlgInput} (hS : superM1 J.C = true) (hd : J.den ≠ 0) (hlen : J.num.length ≤ J.C.n)
+    {T : PQ} (hT : superF J.C = some T) (R : AlgReal J Ck L)
+    (hQ : ∀ α ∈ (mC (tp (Risch.decompose (g0Fn J hd)).2.2.2)).roots,
+      (mC (tp (Risch.decompose (g0Fn J hd)).2.2.1)).eval α = 0)
+    (hU : ∀ α ∈ (mC (tp (hermOf J.C (gOf J)).r.d)).roots,
+      ∀ β ∈ ((X ^ J.C.n - Polynomial.C ((tCk (Ck := Ck) T).eval α) : Ck[X]).roots),
+        gAt (algebraMap ℚ Ck) J.C.n (fun k => tp (lget (hermOf J.C (gOf J)).r.c k)) α β = 0)
+    (p : DPlace Ck L) : p.res R.gVal = 0 := by
+  classical
+  haveI : Fact (Irreducible J.C.toPolyK) := ⟨irreducible_of_checkEis' _ _ (checkEis_eisOf _ hS)⟩
+  obtain ⟨-, hsq, -, hD0, hdeg⟩ := Risch.decompose_spec (g0Fn J hd)
+  have hh := checkHerm_hermOf J.C hS (gOf J) hd
+  obtain ⟨-, hcop⟩ := herm_sound hh
+  have hD0s : (mC (tp (Risch.decompose (g0Fn J hd)).2.2.2)).Separable := separable_map_of_squarefree hsq
+  have hDrs : (mC (tp (hermOf J.C (gOf J)).r.d)).Separable :=
+    Polynomial.Separable.map (show (tp (hermOf J.C (gOf J)).r.d).Separable from hcop)
+  have hD0' : mC (tp (Risch.decompose (g0Fn J hd)).2.2.2) ≠ 0 :=
+    (Polynomial.map_ne_zero_iff (algebraMap ℚ Ck).injective).2 hD0
+  have hDr' : mC (tp (hermOf J.C (gOf J)).r.d) ≠ 0 := hDrs.ne_zero
+  obtain ⟨hup, hr0⟩ := up_decomp hS hd hlen R
+  have hgV : R.gVal = g0Val R + (R.gVal - g0Val R) := by ring
+  rw [hgV, hup, g0Val_decomp hS hd R, DPlace.res_add, DPlace.res_add, DPlace.res_add, DPlace.res_deriv,
+    DPlace.res_deriv, zero_add, zero_add]
+  rcases DPlace.cases R p with ⟨hx, e, he, hse⟩ | ⟨e, he, hx⟩
+  · -- a finite place
+    obtain ⟨hY0, hYn⟩ := DPlace.y_reg hS R p hT hx
+    rw [DPlace.res_fin_rat hS R p hT hx he hse _ hD0s, DPlace.res_fin hS R p hT hx he hse _ _ hDrs]
+    have hA : ∀ hroot : (mC (tp (Risch.decompose (g0Fn J hd)).2.2.2)).eval ((p.φ R.x).coeff 0) = 0,
+        (mC (tp (Risch.decompose (g0Fn J hd)).2.2.1)).eval ((p.φ R.x).coeff 0) = 0 := fun hroot =>
+      hQ _ ((mem_roots hD0').2 hroot)
+    have hG : ∀ hroot : (mC (tp (hermOf J.C (gOf J)).r.d)).eval ((p.φ R.x).coeff 0) = 0,
+        ∑ k ∈ Finset.range J.C.n, (mC (tp (lget (hermOf J.C (gOf J)).r.c k))).eval ((p.φ R.x).coeff 0) *
+          (p.φ R.y).coeff 0 ^ k = 0 := fun hroot => by
+      have hmem : (p.φ R.y).coeff 0 ∈ ((X ^ J.C.n - Polynomial.C ((tCk (Ck := Ck) T).eval ((p.φ R.x).coeff 0)) :
+          Ck[X]).roots) := by
+        rw [mem_roots (X_pow_sub_C_ne_zero (by obtain ⟨_, _, hn2, _⟩ := infData_facts hS; omega) _)]
+        simp [hYn]
+      exact hU _ ((mem_roots hDr').2 hroot) _ hmem
+    split_ifs with h1 h2 h2
+    · rw [hA h1, hG h2]; simp
+    · rw [hA h1]; simp
+    · rw [hG h2]; simp
+    · simp
+  · -- over `∞`
+    have hrat : p.res (R.ψ (ι (mC (tp (Risch.decompose (g0Fn J hd)).2.2.1))) /
+        R.ψ (ι (mC (tp (Risch.decompose (g0Fn J hd)).2.2.2)))) = 0 := by
+      by_cases hc : (Risch.decompose (g0Fn J hd)).2.2.2.natDegree = 0
+      · have hc' : (tp (Risch.decompose (g0Fn J hd)).2.2.2).natDegree = 0 := by
+          rw [← CPolynomial.natDegree_toPoly]; exact hc
+        rw [Polynomial.eq_C_of_natDegree_eq_zero hc', Polynomial.map_C, RatFunc.algebraMap_C, R.ψ_C,
+          div_eq_mul_inv, mul_comm, ← map_inv₀, DPlace.res_const_mul]
+        rw [DPlace.res_poly R p, mul_zero]
+      · have hA0 : mC (tp (Risch.decompose (g0Fn J hd)).2.2.1) = 0 :=
+          eq_zero_of_roots hD0s hQ (by rw [natDegree_map, natDegree_map]; exact hdeg hc)
+        rw [hA0, map_zero, map_zero, zero_div]
+        simp [DPlace.res, Laurent.res]
+    rw [hrat, zero_add, Finset.sum_div, DPlace.res_sum]
+    refine Finset.sum_eq_zero fun k hk => ?_
+    rw [mul_div_right_comm, ← map_div₀]
+    rcases Nat.eq_zero_or_pos k with rfl | hk1
+    · rw [pow_zero, mul_one, hr0, ← neg_one_mul, show (-1 : L) = algebraMap Ck L (-1) by simp,
+        DPlace.res_const_mul, DPlace.res_deriv, mul_zero]
+    · exact res_inf_y hS R p he hx hk1 (Finset.mem_range.1 hk) _
+
 end Risch.AlgC.M1
