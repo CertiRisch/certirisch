@@ -36,7 +36,7 @@ open Classical in
 include hε in
 /-- **`deg μ ≤ deg π`** at a witnessed place on one sheet. -/
 theorem natDegree_mu_le (f : PQ) (hf : superF C = some f) (gw : GoodW)
-    (hgw : gw.s * f + gw.t * CPolynomial.derivative f = 1) (hmax : checkMaxAt C B mc = true)
+    (hgw : gw.s * f + gw.t * CPolynomial.derivative f = 1) (hmax : BasisFacts C B mc)
     (pc : PlaceCheck C B π w) (hys : 0 < w.ys.length) (yA : ℚ) (hyA : pUnit p yA = true)
     (hpn : ‖((C.n : ℕ) : 𝕂)‖ = 1) (hnil : nilP p w.μ (lget w.ys 0 - pC yA) = true) :
     (CPolynomial.toPoly w.μ).natDegree ≤ (CPolynomial.toPoly π).natDegree := by
@@ -53,7 +53,7 @@ open Classical in
 include hε in
 /-- **The fibre polynomial over `ℚ̄_p`** when `deg μ = deg π`: `π = ∏_θ (X − α(θ))`. -/
 theorem map_pi_eq_prod (f : PQ) (hf : superF C = some f) (gw : GoodW)
-    (hgw : gw.s * f + gw.t * CPolynomial.derivative f = 1) (hmax : checkMaxAt C B mc = true)
+    (hgw : gw.s * f + gw.t * CPolynomial.derivative f = 1) (hmax : BasisFacts C B mc)
     (pc : PlaceCheck C B π w) (hys : 0 < w.ys.length) (yA : ℚ) (hyA : pUnit p yA = true)
     (hpn : ‖((C.n : ℕ) : 𝕂)‖ = 1) (hnil : nilP p w.μ (lget w.ys 0 - pC yA) = true)
     (heq : (CPolynomial.toPoly w.μ).natDegree = (CPolynomial.toPoly π).natDegree) :

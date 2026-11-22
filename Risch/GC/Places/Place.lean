@@ -111,18 +111,18 @@ noncomputable def yOC : OC C := ⟨yF C, isIntegral_yF C⟩
 
 variable {C} {B : OrderBasis} {mc : MaxCert}
 
-lemma ord_fg (hmax : checkMaxAt C B mc = true) : (ord hmax).toSubmodule.FG :=
+lemma ord_fg (hmax : BasisFacts C B mc) : (ord hmax).toSubmodule.FG :=
   Submodule.fg_span (Set.finite_range _)
 
 /-- The element with coordinates `u` (in the basis `B`), in `O`. -/
-noncomputable def zOC (hmax : checkMaxAt C B mc = true) (u : List PQ) : OC C :=
+noncomputable def zOC (hmax : BasisFacts C B mc) (u : List PQ) : OC C :=
   ⟨vecL B C u, IsIntegral.of_mem_of_fg (ord hmax) (ord_fg hmax) _ (vecL_mem hmax u)⟩
 
 lemma length_ladd (u v : List PQ) : (ladd u v).length = max u.length v.length := by simp [ladd]
 
-lemma length_numPolyL (hmax : checkMaxAt C B mc = true) (u : List PQ) :
+lemma length_numPolyL (hmax : BasisFacts C B mc) (u : List PQ) :
     (numPolyL B C.n u).length ≤ C.n := by
-  have hlen := (checkMaxAt_order hmax).len
+  have hlen := (hmax.order).len
   have : ∀ m ≤ C.n, ((List.range m).foldl (fun acc j =>
       ladd acc (lscale (lget u j * denExcept B C.n j) (B.num.getD j []))) []).length ≤ C.n := by
     intro m
@@ -158,7 +158,7 @@ lemma coeff_sigma_yOC (k : ℕ) (hk : k < w.ys.length) :
   exact h1
 
 /-- **The element identity:** `σ(z_u) · ρ(D) = Σᵢ ρ(numᵢ) · σ(y)ⁱ`. -/
-lemma sigma_zOC_mul (hmax : checkMaxAt C B mc = true) (u : List PQ) :
+lemma sigma_zOC_mul (hmax : BasisFacts C B mc) (u : List PQ) :
     sigmaW hε (zOC hmax u) * rhoW w (CPolynomial.toPoly (denExcept B C.n C.n)) =
       ∑ i ∈ Finset.range C.n, rhoW w (CPolynomial.toPoly (lget (numPolyL B C.n u) i)) *
         sigmaW hε (yOC C) ^ i := by
@@ -176,7 +176,7 @@ section Conjuncts
 variable {C : Curve} [Fact (Irreducible C.toPolyK)] {B : OrderBasis} {mc : MaxCert} {w : PlaceW}
   [Fact (Irreducible (CPolynomial.toPoly w.μ))]
   {ε : FF C →+* LaurentSeries (Kμ w.μ)} (hε : IsExpansion C w (RingEquiv.refl _) ε)
-  (hmax : checkMaxAt C B mc = true) (hμm : (CPolynomial.toPoly w.μ).Monic)
+  (hmax : BasisFacts C B mc) (hμm : (CPolynomial.toPoly w.μ).Monic)
 
 include hμm in
 /-- The numerator and denominator series of an element, against the checker's. -/

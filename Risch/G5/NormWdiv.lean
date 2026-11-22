@@ -110,7 +110,7 @@ theorem norm_of_wdiv (C : Curve) [Fact (Irreducible C.toPolyK)]
         piHat fm.1.π ^ (wk.2 * ((wk.1.μ.natDegree / fm.1.π.natDegree : ℕ) : ℤ))).prod).prod := by
   classical
   obtain ⟨hB, -, hfib, -, -, hdist⟩ := checkSupp_spec C hsupp
-  have hmax := checkMaxAt_of_checkMax hB
+  have hmax := checkMaxAt_basis (checkMaxAt_of_checkMax hB)
   obtain ⟨hl1, hl2, -⟩ := checkMults_spec hm
   have hπ : ∀ fw ∈ s.fins, Irreducible (CPolynomial.toPoly fw.π) ∧ (CPolynomial.toPoly fw.π).Monic :=
     fun fw hfw => fibre_pi_facts C hB fw (hfib fw hfw)

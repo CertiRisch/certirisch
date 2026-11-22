@@ -137,7 +137,7 @@ lemma pos_unique {s : WSupp} (hs : checkSupp C B mc Bi mci s = true) {k k' i i' 
     (h : PlaceIs C s.fins[k].places[i] Q) (h' : PlaceIs C s.fins[k'].places[i'] Q) :
     k = k' ∧ i = i' := by
   obtain ⟨hB, -, hfib, -, -, hdist⟩ := checkSupp_spec C hs
-  have hmax := checkMaxAt_of_checkMax hB
+  have hmax := checkMaxAt_basis (checkMaxAt_of_checkMax hB)
   by_cases hkk : k = k'
   · subst hkk
     refine ⟨rfl, ?_⟩

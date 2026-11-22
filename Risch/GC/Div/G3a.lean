@@ -19,7 +19,7 @@ variable {D : Curve} [Fact (Irreducible D.toPolyK)]
 /-- The common core of D-S2 and D-S3: for a fibre checked against a basis checked by
 `checkMaxAt`, each listed witness names a unique height-one prime, containing `π`, at which the
 valuation is `exp (-ord_t ∘ ε)`. -/
-lemma fibre_place (B : OrderBasis) (mc : MaxCert) (hmax : checkMaxAt D B mc = true) (fw : FibreW)
+lemma fibre_place (B : OrderBasis) (mc : MaxCert) (hmax : BasisFacts D B mc) (fw : FibreW)
     (h : checkFibre D B fw = true) (i : Fin fw.places.length) :
     ∃ (v : HeightOneSpectrum (OC D)) (ε : FF D →+*
         LaurentSeries (AdjoinRoot (CPolynomial.toPoly (fw.places.get i).μ))),
@@ -28,7 +28,7 @@ lemma fibre_place (B : OrderBasis) (mc : MaxCert) (hmax : checkMaxAt D B mc = tr
       (∀ (z : FF D) (k : ℤ), v.valuation (FF D) z ≤ WithZero.exp k ↔
         (((-k : ℤ)) : WithTop ℤ) ≤ (ε z).orderTop) ∧
       algebraMap (Polynomial ℚ) (OC D) (CPolynomial.toPoly fw.π) ∈ v.asIdeal := by
-  obtain ⟨P, -, hP, hfacts, hcomp⟩ := fibre_complete_of_checkMaxAt B mc hmax fw h
+  obtain ⟨P, -, hP, hfacts, hcomp⟩ := fibre_complete_of_basis B mc hmax fw h
   obtain ⟨ε, hε, hv⟩ := hP i
   obtain ⟨hmx, hlo, -, -⟩ := hfacts i
   have pc : PlaceCheck D B fw.π (fw.places.get i) := placeCheck_of ((checkFibre_spec h).1 _ (List.get_mem _ i))
@@ -114,13 +114,36 @@ theorem phiInf_unique (φ : FF C ≃+* FF C.atInf) :
   · rintro rfl
     exact hspec
 
-/-- **D-S1 (G3a).** A checked support and well-shaped multiplicities denote a divisor: the function
-`wdivFun` has finite support. -/
-theorem wdiv_exists (B : OrderBasis) (mc : MaxCert) (Bi : OrderBasis) (mci : MaxCert) (s : WSupp)
-    (m : Mults) (hs : checkSupp C B mc Bi mci s = true) (hm : checkMults s m = true) :
+/-- What `checkSupp` gives, semantically: (c0)–(c1)'s facts on both bases, the span equality (the
+global maximality, S4), the checked fibres, `π∞ = t`, distinct `π`s. The lemmas below read only
+these, so ADR 0054's entry point on the closed-form bases (`checkSuppP`) reaches them too. -/
+structure SuppFacts (B : OrderBasis) (mc : MaxCert) (Bi : OrderBasis) (mci : MaxCert) (s : WSupp) :
+    Prop where
+  fin : BasisFacts C B mc
+  span : B.span C = (integralClosure (Polynomial ℚ) (FF C)).toSubmodule
+  inf : BasisFacts C.atInf Bi mci
+  fibs : ∀ fw ∈ s.fins, checkFibre C B fw = true
+  fibInf : checkFibre C.atInf Bi s.inf = true
+  piInf : s.inf.π = pX
+  dist : ∀ i j, i < s.fins.length → j < s.fins.length → i ≠ j → (s.fins[i]?.map (·.π)).getD 0 ≠
+    (s.fins[j]?.map (·.π)).getD 0
+
+lemma checkSupp_facts {B : OrderBasis} {mc : MaxCert} {Bi : OrderBasis} {mci : MaxCert} {s : WSupp}
+    (hs : checkSupp C B mc Bi mci s = true) : SuppFacts C B mc Bi mci s := by
+  simp only [checkSupp, Bool.and_eq_true, List.all_eq_true, List.mem_range, beq_iff_eq, Bool.or_eq_true,
+    bne_iff_ne, ne_eq] at hs
+  obtain ⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩ := hs
+  refine ⟨checkMaxAt_basis (checkMaxAt_of_checkMax h1), span_eq_integralClosure C B mc h1,
+    checkMaxAt_basis h2, h3, h4, h5, fun i j hi hj hij => ?_⟩
+  have := h6 i (by simpa using hi) j (by simpa using hj)
+  simp only [hij, false_or] at this
+  simpa [lget, List.getD_eq_getElem?_getD, List.getElem?_map] using this
+
+/-- D-S1 from `SuppFacts` (ADR 0054). -/
+theorem wdiv_exists_of (B : OrderBasis) (mc : MaxCert) (Bi : OrderBasis) (mci : MaxCert) (s : WSupp)
+    (m : Mults) (hs : SuppFacts C B mc Bi mci s) (hm : checkMults s m = true) :
     ∃ D : Divisor C, ⇑D = wdivFun C s m := by
-  simp only [checkSupp, Bool.and_eq_true, List.all_eq_true] at hs
-  obtain ⟨⟨⟨⟨⟨-, -⟩, hfib⟩, -⟩, -⟩, -⟩ := hs
+  have hfib := hs.fibs
   -- the finite places named by a listed witness contain its fibre's `π` (nonzero)
   set T1 : Set (HeightOneSpectrum (OC C)) := ⋃ fw ∈ {fw | fw ∈ s.fins}, ⋃ w ∈ {w | w ∈ fw.places},
     {v | algebraMap (Polynomial ℚ) (OC C) (CPolynomial.toPoly fw.π) ∈ v.asIdeal} with hT1
@@ -153,6 +176,25 @@ theorem wdiv_exists (B : OrderBasis) (mc : MaxCert) (Bi : OrderBasis) (mci : Max
     · right; exact ⟨w, Set.mem_univ _, rfl⟩
   exact ⟨Finsupp.ofSupportFinite _ hfin, Finsupp.ofSupportFinite_coe⟩
 
+/-- **D-S1 (G3a).** A checked support and well-shaped multiplicities denote a divisor: the function
+`wdivFun` has finite support. -/
+theorem wdiv_exists (B : OrderBasis) (mc : MaxCert) (Bi : OrderBasis) (mci : MaxCert) (s : WSupp)
+    (m : Mults) (hs : checkSupp C B mc Bi mci s = true) (hm : checkMults s m = true) :
+    ∃ D : Divisor C, ⇑D = wdivFun C s m :=
+  wdiv_exists_of C B mc Bi mci s m (checkSupp_facts C hs) hm
+
+/-- D-S2 for a basis with (c0)–(c1)'s facts only (ADR 0054). -/
+theorem val_bridge_of (B : OrderBasis) (mc : MaxCert) (hB : BasisFacts C B mc) (fw : FibreW)
+    (h : checkFibre C B fw = true) (i : Fin fw.places.length) :
+    ∃ (v : HeightOneSpectrum (OC C)) (ε : FF C →+*
+        LaurentSeries (AdjoinRoot (CPolynomial.toPoly (fw.places.get i).μ))),
+      IsExpansion C (fw.places.get i) (RingEquiv.refl _) ε ∧ IsPlaceValuation C ε v.asIdeal ∧
+      (∀ v' : HeightOneSpectrum (OC C), PlaceIs C (fw.places.get i) v'.asIdeal ↔ v' = v) ∧
+      ∀ (z : FF C) (k : ℤ), Place.val C (.inl v) z ≤ WithZero.exp k ↔
+        (((-k : ℤ)) : WithTop ℤ) ≤ (ε z).orderTop := by
+  obtain ⟨v, ε, hε, hv, huniq, hbr, -⟩ := fibre_place B mc hB fw h i
+  exact ⟨v, ε, hε, hv, huniq, hbr⟩
+
 /-- **D-S2 (G3a), the valuation bridge (finite places).** Each place of a checked fibre is a unique
 height-one prime `v`, and at `v` Mathlib's valuation is `exp (-ord_t ∘ ε)`. -/
 theorem val_bridge (B : OrderBasis) (mc : MaxCert) (hB : checkMax C B mc = true) (fw : FibreW)
@@ -163,11 +205,11 @@ theorem val_bridge (B : OrderBasis) (mc : MaxCert) (hB : checkMax C B mc = true)
       (∀ v' : HeightOneSpectrum (OC C), PlaceIs C (fw.places.get i) v'.asIdeal ↔ v' = v) ∧
       ∀ (z : FF C) (k : ℤ), Place.val C (.inl v) z ≤ WithZero.exp k ↔
         (((-k : ℤ)) : WithTop ℤ) ≤ (ε z).orderTop := by
-  obtain ⟨v, ε, hε, hv, huniq, hbr, -⟩ := fibre_place B mc (checkMaxAt_of_checkMax hB) fw h i
+  obtain ⟨v, ε, hε, hv, huniq, hbr, -⟩ := fibre_place B mc (checkMaxAt_basis (checkMaxAt_of_checkMax hB)) fw h i
   exact ⟨v, ε, hε, hv, huniq, hbr⟩
 
-/-- **D-S3 (G3a), the valuation bridge (infinite places).** The same at infinity, through `phiInf`. -/
-theorem val_bridge_inf (Bi : OrderBasis) (mci : MaxCert) (hBi : checkMaxAt C.atInf Bi mci = true)
+/-- D-S3 at infinity for a basis with (c0)–(c1)'s facts only (ADR 0054). -/
+theorem val_bridge_inf_of (Bi : OrderBasis) (mci : MaxCert) (hBi : BasisFacts C.atInf Bi mci)
     (fw : FibreW) (hπ : fw.π = pX) (h : checkFibre C.atInf Bi fw = true)
     (i : Fin fw.places.length) :
     ∃ (w : InfPlace C) (ε : FF C.atInf →+*
@@ -182,6 +224,18 @@ theorem val_bridge_inf (Bi : OrderBasis) (mci : MaxCert) (hBi : checkMaxAt C.atI
   refine ⟨⟨v, hX⟩, ε, hε, hv, fun w' => ?_, fun z k => hbr (phiInf C z) k⟩
   rw [huniq w'.1]
   exact ⟨fun h => Subtype.ext h, fun h => by rw [h]⟩
+
+/-- **D-S3 (G3a), the valuation bridge (infinite places).** The same at infinity, through `phiInf`. -/
+theorem val_bridge_inf (Bi : OrderBasis) (mci : MaxCert) (hBi : checkMaxAt C.atInf Bi mci = true)
+    (fw : FibreW) (hπ : fw.π = pX) (h : checkFibre C.atInf Bi fw = true)
+    (i : Fin fw.places.length) :
+    ∃ (w : InfPlace C) (ε : FF C.atInf →+*
+        LaurentSeries (AdjoinRoot (CPolynomial.toPoly (fw.places.get i).μ))),
+      IsExpansion C.atInf (fw.places.get i) (RingEquiv.refl _) ε ∧ IsPlaceValuation C.atInf ε w.1.asIdeal ∧
+      (∀ w' : InfPlace C, PlaceIs C.atInf (fw.places.get i) w'.1.asIdeal ↔ w' = w) ∧
+      ∀ (z : FF C) (k : ℤ), Place.val C (.inr w) z ≤ WithZero.exp k ↔
+        (((-k : ℤ)) : WithTop ℤ) ≤ (ε (phiInf C z)).orderTop :=
+  val_bridge_inf_of C Bi mci (checkMaxAt_basis hBi) fw hπ h i
 
 end Statements
 

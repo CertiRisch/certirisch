@@ -70,7 +70,7 @@ theorem exists_checkK5_of (inp : TorInput5) [Fact (Irreducible inp.C.toPolyK)] (
   classical
   set s' := extS (repS inp.s r₁) ext with hs'def
   obtain ⟨hB, -, hfib, -, -, -⟩ := checkSupp_spec inp.C hS
-  have hmax := checkMaxAt_of_checkMax hB
+  have hmax := checkMaxAt_basis (checkMaxAt_of_checkMax hB)
   -- positions in range
   have hlist' : ∀ v : HeightOneSpectrum (OC inp.C), E (.inl v) ≠ 0 →
       ∃ (k : ℕ) (hk : k < s'.fins.length) (i : ℕ) (hi : i < s'.fins[k].places.length),

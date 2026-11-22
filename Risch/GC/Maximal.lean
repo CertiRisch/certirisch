@@ -107,6 +107,15 @@ structure OrderFacts (C : Curve) [Fact (Irreducible C.toPolyK)] (B : OrderBasis)
   one : 1 = ∑ j ∈ Finset.range C.n,
       algebraMap (Polynomial ℚ) (FF C) (CPolynomial.toPoly (lget c.one j)) * bE C B j
 
+/-- The facts Round-2's (c0) and (c1) give: the order facts and `det N ≠ 0`. The lemmas below that
+need no more than these take this hypothesis, so a basis checked by (c0)–(c1) alone (ADR 0054's
+closed-form bases) reaches them; `checkMaxAt_basis` gives it from `checkMaxAt`. -/
+structure BasisFacts (C : Curve) [Fact (Irreducible C.toPolyK)] (B : OrderBasis) (c : MaxCert) :
+    Prop where
+  order : OrderFacts C B c
+  det : mdet ((List.range C.n).map fun i => (List.range C.n).map fun j =>
+      lget (B.num.getD j []) i) C.n ≠ 0
+
 end Elements
 
 section Facts
@@ -177,6 +186,13 @@ lemma checkMaxAt_order (h : checkMaxAt C B c = true) : OrderFacts C B c := by
         _ = _ := by ring
     rw [hsum, e, inv_mul_cancel₀ hDall0]
 
+lemma checkMaxAt_basis (h : checkMaxAt C B c = true) : BasisFacts C B c := by
+  refine ⟨checkMaxAt_order h, ?_⟩
+  simp only [checkMaxAt, Curve.Valid, Bool.and_eq_true, beq_iff_eq, bne_iff_ne, ne_eq,
+    decide_eq_true_eq, List.all_eq_true, List.mem_range] at h
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨-, -⟩, -⟩, -⟩, -⟩, hdet⟩, -⟩, -⟩, -⟩, -⟩ := h
+  exact hdet
+
 end Facts
 
 /-! ## Linear independence: a `ℚ(x)`-basis of the function field -/
@@ -214,15 +230,10 @@ lemma mget_numMat (B : OrderBasis) (n i j : ℕ) (hi : i < n) (hj : j < n) :
   simp [mget, hi, hj]
 
 /-- The basis elements are linearly independent over `ℚ(x)` (`det N ≠ 0`). -/
-lemma bE_indep {B : OrderBasis} {c : MaxCert} (h : checkMaxAt C B c = true) :
+lemma bE_indep_of {B : OrderBasis} {c : MaxCert} (h : BasisFacts C B c) :
     LinearIndependent (RatFunc ℚ) (fun j : Fin C.n => bE C B j) := by
-  have hf := checkMaxAt_order h
-  have hdet : mdet ((List.range C.n).map fun i => (List.range C.n).map fun j =>
-      lget (B.num.getD j []) i) C.n ≠ 0 := by
-    simp only [checkMaxAt, Curve.Valid, Bool.and_eq_true, beq_iff_eq, bne_iff_ne, ne_eq,
-      decide_eq_true_eq, List.all_eq_true, List.mem_range] at h
-    obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨-, -⟩, -⟩, -⟩, -⟩, hdet⟩, -⟩, -⟩, -⟩, -⟩ := h
-    exact hdet
+  have hf := h.order
+  have hdet := h.det
   set κ := algebraMap (Polynomial ℚ) (RatFunc ℚ)
   rw [Fintype.linearIndependent_iff]
   intro g hg
@@ -266,6 +277,10 @@ lemma bE_indep {B : OrderBasis} {c : MaxCert} (h : checkMaxAt C B c = true) :
       hf.den_ne j j.2 (CPolynomial.toPoly_injective (by rw [h0, CPolynomial.toPoly_zero]))))
 
 
+lemma bE_indep {B : OrderBasis} {c : MaxCert} (h : checkMaxAt C B c = true) :
+    LinearIndependent (RatFunc ℚ) (fun j : Fin C.n => bE C B j) :=
+  bE_indep_of C (checkMaxAt_basis h)
+
 end Indep
 
 /-! ## The order `O` and its bases -/
@@ -273,7 +288,7 @@ end Indep
 section Order
 
 variable {C : Curve} [Fact (Irreducible C.toPolyK)] {B : OrderBasis} {c : MaxCert}
-  (h : checkMaxAt C B c = true)
+  (h : BasisFacts C B c)
 include h
 
 local notation "ιA" => algebraMap (Polynomial ℚ) (FF C)
@@ -283,17 +298,17 @@ noncomputable def bv (B : OrderBasis) (C : Curve) [Fact (Irreducible C.toPolyK)]
     Fin C.n → FF C := fun j => bE C B j
 
 lemma bv_eq_elem : bv B C = B.elem C := by
-  funext j; exact (elem_eq C B j ((checkMaxAt_order h).len j j.2)).symm
+  funext j; exact (elem_eq C B j (h.order.len j j.2)).symm
 
 lemma bv_mul_mem (i j : Fin C.n) :
     bv B C i * bv B C j ∈ Submodule.span (Polynomial ℚ) (Set.range (bv B C)) := by
-  rw [bv, bv, (checkMaxAt_order h).mul i i.2 j j.2]
+  rw [bv, bv, h.order.mul i i.2 j j.2]
   refine Submodule.sum_mem _ fun k hk => ?_
   rw [← Algebra.smul_def]
   exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨⟨k, Finset.mem_range.1 hk⟩, rfl⟩)
 
 lemma one_mem_span : (1 : FF C) ∈ Submodule.span (Polynomial ℚ) (Set.range (bv B C)) := by
-  rw [(checkMaxAt_order h).one]
+  rw [h.order.one]
   refine Submodule.sum_mem _ fun k hk => ?_
   rw [← Algebra.smul_def]
   exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨⟨k, Finset.mem_range.1 hk⟩, rfl⟩)
@@ -316,13 +331,13 @@ lemma ord_toSubmodule : Subalgebra.toSubmodule (ord h) = B.span C := by
   rw [OrderBasis.span, ← bv_eq_elem h]; rfl
 
 lemma bv_indepA : LinearIndependent (Polynomial ℚ) (bv B C) :=
-  (bE_indep C h).restrict_scalars' (Polynomial ℚ)
+  (bE_indep_of C h).restrict_scalars' (Polynomial ℚ)
 
 /-- The `ℚ(x)`-basis of `FF C`. -/
 noncomputable def bK : Module.Basis (Fin C.n) (RatFunc ℚ) (FF C) :=
-  haveI : Nonempty (Fin C.n) := ⟨⟨0, by have := (checkMaxAt_order h).valid.2; omega⟩⟩
-  basisOfLinearIndependentOfCardEqFinrank (bE_indep C h)
-    (by rw [Fintype.card_fin, finrank_FF C (checkMaxAt_order h).valid.1])
+  haveI : Nonempty (Fin C.n) := ⟨⟨0, by have := h.order.valid.2; omega⟩⟩
+  basisOfLinearIndependentOfCardEqFinrank (bE_indep_of C h)
+    (by rw [Fintype.card_fin, finrank_FF C h.order.valid.1])
 
 lemma bK_apply (i : Fin C.n) : bK h i = bv B C i := by
   simp [bK, bv]
@@ -373,7 +388,7 @@ end TraceDefs
 section Trace
 
 variable {C : Curve} [Fact (Irreducible C.toPolyK)] {B : OrderBasis} {c : MaxCert}
-  (h : checkMaxAt C B c = true)
+  (h : BasisFacts C B c)
 include h
 
 local notation "κ" => algebraMap (Polynomial ℚ) (RatFunc ℚ)
@@ -383,7 +398,7 @@ lemma bO_mul (i j : Fin C.n) :
   apply Subtype.ext
   rw [Subalgebra.coe_mul, AddSubmonoidClass.coe_finset_sum]
   simp only [SetLike.val_smul, bO_apply]
-  rw [bv, bv, (checkMaxAt_order h).mul i i.2 j j.2,
+  rw [bv, bv, h.order.mul i i.2 j j.2,
     ← Fin.sum_univ_eq_sum_range (fun k => algebraMap (Polynomial ℚ) (FF C)
       (CPolynomial.toPoly (m3 c i j k)) * bE C B k)]
   refine Finset.sum_congr rfl fun k _ => ?_
@@ -392,7 +407,7 @@ lemma bO_mul (i j : Fin C.n) :
 lemma bK_mul (i j : Fin C.n) :
     bK h i * bK h j = ∑ k : Fin C.n, κ (mm c i j k) • bK h k := by
   simp only [bK_apply]
-  rw [bv, bv, (checkMaxAt_order h).mul i i.2 j j.2,
+  rw [bv, bv, h.order.mul i i.2 j j.2,
     ← Fin.sum_univ_eq_sum_range (fun k => algebraMap (Polynomial ℚ) (FF C)
       (CPolynomial.toPoly (m3 c i j k)) * bE C B k)]
   refine Finset.sum_congr rfl fun k _ => ?_
@@ -461,7 +476,7 @@ lemma cmul_coord (u v : List PQ) (s : ℕ) (hs : s < C.n) :
   refine Finset.sum_congr rfl fun j _ => ?_
   simp [CPolynomial.toPoly_mul, mm, lget, List.getD_eq_getElem?_getD]
 
-variable (h : checkMaxAt C B c = true)
+variable (h : BasisFacts C B c)
 include h
 
 lemma bv_mul (i j : Fin C.n) : bv B C i * bv B C j = ∑ k : Fin C.n, mm c i j k • bv B C k := by
@@ -483,6 +498,22 @@ lemma vecL_cmul (u v : List PQ) : vecL B C (cmul c C.n u v) = vecL B C u * vecL 
   refine Finset.sum_congr rfl fun i _ => ?_
   exact Finset.sum_comm
 
+lemma vecL_one : vecL B C c.one = 1 := by
+  rw [vecL, h.order.one, ← Fin.sum_univ_eq_sum_range]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  rw [Algebra.smul_def, bv]
+
+lemma vecL_mem (u : List PQ) : vecL B C u ∈ ord h :=
+  Subalgebra.sum_mem _ fun i _ => Subalgebra.smul_mem _ (Submodule.subset_span (Set.mem_range_self i)) _
+
+end Coords
+
+section CoordsCert
+
+variable {C : Curve} [Fact (Irreducible C.toPolyK)] {B : OrderBasis} {c : MaxCert}
+  (h : checkMaxAt C B c = true)
+include h
+
 /-- (c2)'s Bézout pair `s·p + t·p′ = 1` excludes `p = 0`. -/
 lemma p_ne_zero : CPolynomial.toPoly c.p ≠ 0 := by
   intro h0
@@ -495,17 +526,9 @@ lemma p_ne_zero : CPolynomial.toPoly c.p ≠ 0 := by
     CPolynomial.toPoly_one] at this
   exact zero_ne_one this
 
-lemma vecL_one : vecL B C c.one = 1 := by
-  rw [vecL, (checkMaxAt_order h).one, ← Fin.sum_univ_eq_sum_range]
-  refine Finset.sum_congr rfl fun j _ => ?_
-  rw [Algebra.smul_def, bv]
-
-lemma vecL_mem (u : List PQ) : vecL B C u ∈ ord h :=
-  Subalgebra.sum_mem _ fun i _ => Subalgebra.smul_mem _ (Submodule.subset_span (Set.mem_range_self i)) _
-
 /-- Coordinates divisible by `p`: the element is `p` times an element of `O`. -/
 lemma vecL_dvd (u : List PQ) (hu : ∀ x ∈ u, x % c.p = 0) :
-    ∃ o ∈ ord h, vecL B C u = algebraMap (Polynomial ℚ) (FF C) (CPolynomial.toPoly c.p) * o := by
+    ∃ o ∈ ord (checkMaxAt_basis h), vecL B C u = algebraMap (Polynomial ℚ) (FF C) (CPolynomial.toPoly c.p) * o := by
   have hdv : ∀ i, CPolynomial.toPoly c.p ∣ CPolynomial.toPoly (lget u i) := by
     intro i
     by_cases hi : i < u.length
@@ -527,7 +550,7 @@ lemma vecL_dvd (u : List PQ) (hu : ∀ x ∈ u, x % c.p = 0) :
   refine Finset.sum_congr rfl fun i _ => ?_
   rw [hq i, mul_smul, Algebra.smul_def (CPolynomial.toPoly c.p)]
 
-end Coords
+end CoordsCert
 
 /-! ## The certificate's (c2)–(c5) over `ℚ[x]` -/
 
@@ -603,7 +626,7 @@ end CertDefs
 section CertFacts
 
 variable {C : Curve} [Fact (Irreducible C.toPolyK)] {B : OrderBasis} {c : MaxCert}
-  (h : checkMaxAt C B c = true)
+  (h : BasisFacts C B c)
 include h
 
 local notation "tp" => CPolynomial.toPoly
@@ -755,15 +778,15 @@ lemma h_ne (i : Fin C.n) : tp (lget c.h i) ≠ 0 := fun h0 =>
   p_ne_zero h (by rw [hph h i, h0, mul_zero])
 
 /-- The Smith step: the trace radical lies in the span of the generators. -/
-lemma traceRad_eq_V {z : FF C} (hz : z ∈ Maximal.traceRad (ord h) (tp c.p)) :
+lemma traceRad_eq_V {z : FF C} (hz : z ∈ Maximal.traceRad (ord (checkMaxAt_basis h)) (tp c.p)) :
     ∃ y : Fin C.n → A, z = ∑ l, y l • Gel B C c l := by
-  obtain ⟨x, rfl, hx⟩ := traceRad_coords h hz
+  obtain ⟨x, rfl, hx⟩ := traceRad_coords (checkMaxAt_basis h) hz
   obtain ⟨y, hy⟩ := Bridge.smith_traceRad (p_ne_zero h) (Tm c C.n) (toMat c.U C.n) (toMat c.V C.n)
     (toMat c.Vi C.n) (fun i => tp (lget c.d i)) (fun i => tp (lget c.g i)) (fun i => tp (lget c.h i))
     (fun i => tp (lget c.al i)) (fun i => tp (lget c.be i)) (hUT h) (hViV h) (hph h) (hbez h) x hx
   exact ⟨y, by rw [hy, elt_V]⟩
 
-lemma traceRad_sub {z : FF C} (hz : z ∈ Maximal.traceRad (ord h) (tp c.p)) :
+lemma traceRad_sub {z : FF C} (hz : z ∈ Maximal.traceRad (ord (checkMaxAt_basis h)) (tp c.p)) :
     z ∈ Submodule.span A (Set.range fun l : Fin C.n => Gel B C c l) := by
   obtain ⟨y, rfl⟩ := traceRad_eq_V h hz
   exact Submodule.sum_mem _ fun l _ => Submodule.smul_mem _ _ (Submodule.subset_span ⟨l, rfl⟩)
@@ -772,7 +795,7 @@ lemma traceRad_sub {z : FF C} (hz : z ∈ Maximal.traceRad (ord h) (tp c.p)) :
 lemma Gel_indep {y y' : Fin C.n → A}
     (he : ∑ l, y l • Gel B C c l = ∑ l, y' l • Gel B C c l) : y = y' := by
   rw [← elt_V, ← elt_V] at he
-  have h1 := congrArg (Matrix.mulVec (toMat c.Vi C.n)) (elt_injective h he)
+  have h1 := congrArg (Matrix.mulVec (toMat c.Vi C.n)) (elt_injective (checkMaxAt_basis h) he)
   simp only [Matrix.mulVec_mulVec, hViV h, Matrix.one_mulVec] at h1
   funext l
   exact mul_left_cancel₀ (h_ne h l) (congrFun h1 l)
@@ -788,7 +811,7 @@ lemma hrad : (Ideal.span {tp c.p}).IsRadical := by
 
 /-- `p O` as an `A`-submodule. -/
 noncomputable def pO : Submodule A (FF C) where
-  carrier := {x | ∃ o ∈ ord h, x = P * o}
+  carrier := {x | ∃ o ∈ ord (checkMaxAt_basis h), x = P * o}
   add_mem' := by
     rintro _ _ ⟨o, ho, rfl⟩ ⟨o', ho', rfl⟩; exact ⟨o + o', add_mem ho ho', by ring⟩
   zero_mem' := ⟨0, zero_mem _, by ring⟩
@@ -801,7 +824,7 @@ lemma vecL_foldl (l : List ℕ) (acc : List PQ) :
       vecL B C acc * (l.map fun j => Gel B C c j).prod := by
   induction l generalizing acc with
   | nil => simp
-  | cons a l ih => rw [List.foldl_cons, ih, vecL_cmul h, List.map_cons, List.prod_cons, mul_assoc]; rfl
+  | cons a l ih => rw [List.foldl_cons, ih, vecL_cmul (checkMaxAt_basis h), List.map_cons, List.prod_cons, mul_assoc]; rfl
 
 /-- (c4): every `k`-fold product of generators is in `p O`. -/
 lemma prod_G (σ : Fin c.k → Fin C.n) : ∏ j, Gel B C c (σ j) ∈ pO h := by
@@ -810,25 +833,25 @@ lemma prod_G (σ : Fin c.k → Fin C.n) : ∏ j, Gel B C c (σ j) ∈ pO h := by
   have hlt := codeOf_lt (n := C.n) (fun t => (σ t : ℕ)) fun t => (σ t).2
   obtain ⟨o, ho, he⟩ := vecL_dvd h _ ((checkMaxAt_cert h).c4 code hlt)
   refine ⟨o, ho, ?_⟩
-  rw [← he, vecL_foldl h, vecL_one h, one_mul, List.map_map, list_prod_range,
+  rw [← he, vecL_foldl h, vecL_one (checkMaxAt_basis h), one_mul, List.map_map, list_prod_range,
     ← Fin.prod_univ_eq_prod_range]
   refine Finset.prod_congr rfl fun t _ => ?_
   simp only [Function.comp_apply]
   rw [codeOf_digit hn (fun t => (σ t : ℕ)) (fun t => (σ t).2) t]
 
-lemma Gel_mem (l : ℕ) : Gel B C c l ∈ ord h := vecL_mem h _
+lemma Gel_mem (l : ℕ) : Gel B C c l ∈ ord (checkMaxAt_basis h) := vecL_mem (checkMaxAt_basis h) _
 
 /-- Each generator lies in the trace radical (its `k`-th power is in `p O`). -/
-lemma Gel_traceRad (l : Fin C.n) : Gel B C c l ∈ Maximal.traceRad (ord h) (tp c.p) := by
+lemma Gel_traceRad (l : Fin C.n) : Gel B C c l ∈ Maximal.traceRad (ord (checkMaxAt_basis h)) (tp c.p) := by
   obtain ⟨o, ho, he⟩ := prod_G h fun _ => l
   rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin] at he
   refine ⟨Gel_mem h l, fun w => ?_⟩
-  exact TraceRad.trace_mem_of_pow_mem (bO h) (hrad h) (z := ⟨_, Gel_mem h l⟩) (o := ⟨o, ho⟩)
+  exact TraceRad.trace_mem_of_pow_mem (bO (checkMaxAt_basis h)) (hrad h) (z := ⟨_, Gel_mem h l⟩) (o := ⟨o, ho⟩)
     (m := c.k) (by apply Subtype.ext; simpa using he) w
 
 /-- The hypothesis `hk` of `Maximal.mem_of_local`. -/
-lemma hk (f : Fin c.k → FF C) (hf : ∀ j, f j ∈ Maximal.traceRad (ord h) (tp c.p)) :
-    ∃ o ∈ ord h, ∏ j, f j = P * o := by
+lemma hk (f : Fin c.k → FF C) (hf : ∀ j, f j ∈ Maximal.traceRad (ord (checkMaxAt_basis h)) (tp c.p)) :
+    ∃ o ∈ ord (checkMaxAt_basis h), ∏ j, f j = P * o := by
   have := Bridge.prod_mem_of_gen (fun l : Fin C.n => Gel B C c l) (pO h) c.k 1
     (fun σ => by rw [one_mul]; exact prod_G h σ) f (fun j => traceRad_sub h (hf j))
   rw [one_mul] at this
@@ -872,7 +895,7 @@ lemma vecL_unit (m : Fin C.n) :
 lemma bv_mul_Gel (j m : Fin C.n) :
     bv B C m * Gel B C c j = ∑ l : Fin C.n, Cw' c j m l • Gel B C c l := by
   have e := vecL_eq_of_leqN (B := B) ((checkMaxAt_cert h).cw j j.2 m m.2)
-  rw [vecL_cmul h, vecL_unit] at e
+  rw [vecL_cmul (checkMaxAt_basis h), vecL_unit] at e
   rw [Gel, e, vecL_eq_elt, ← elt_V]
   congr 1; funext r
   simp only [lget, List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range r.2,
@@ -888,12 +911,12 @@ lemma hPsi : toMatR c.Psi C.n (C.n * C.n) * toMatR (PhiL c C.n) (C.n * C.n) C.n 
   rwa [toMatR_mmul, toMatR_idpR] at this
 
 /-- The hypothesis `hinj` of `Maximal.mem_of_local`. -/
-lemma hinj (o : FF C) (ho : o ∈ ord h)
-    (hyp : ∀ i ∈ Maximal.traceRad (ord h) (tp c.p),
-      ∃ i' ∈ Maximal.traceRad (ord h) (tp c.p), o * i = P * i') :
-    ∃ o' ∈ ord h, o = P * o' := by
+lemma hinj (o : FF C) (ho : o ∈ ord (checkMaxAt_basis h))
+    (hyp : ∀ i ∈ Maximal.traceRad (ord (checkMaxAt_basis h)) (tp c.p),
+      ∃ i' ∈ Maximal.traceRad (ord (checkMaxAt_basis h)) (tp c.p), o * i = P * i') :
+    ∃ o' ∈ ord (checkMaxAt_basis h), o = P * o' := by
   have hn : 0 < C.n := by have := (checkMaxAt_order h).valid.2; omega
-  obtain ⟨x, rfl⟩ := (mem_ord_iff h o).1 ho
+  obtain ⟨x, rfl⟩ := (mem_ord_iff (checkMaxAt_basis h) o).1 ho
   have key : ∀ j l : Fin C.n, tp c.p ∣ ∑ m, x m * Cw' c j m l := by
     intro j
     obtain ⟨i', hi', he⟩ := hyp _ (Gel_traceRad h j)
@@ -923,7 +946,7 @@ lemma hinj (o : FF C) (ho : o ∈ ord h)
     exact Finset.sum_congr rfl fun m _ => by rw [mget_PhiL c C.n jl m jl.2 m.2]; exact mul_comm _ _
   have hx := Bridge.inj_of_psi _ _ _ (hPsi h) x hPhi
   choose q hq using hx
-  refine ⟨elt B C q, elt_mem h q, ?_⟩
+  refine ⟨elt B C q, elt_mem (checkMaxAt_basis h) q, ?_⟩
   rw [← elt_smul]; exact congrArg _ (funext hq)
 
 end Inj
@@ -938,7 +961,7 @@ local notation "tp" => CPolynomial.toPoly
 local notation "A" => Polynomial ℚ
 
 lemma bv_mem {B : OrderBasis} {c : MaxCert} (h : checkMaxAt C B c = true) (i : Fin C.n) :
-    bv B C i ∈ ord h :=
+    bv B C i ∈ ord (checkMaxAt_basis h) :=
   Submodule.subset_span (Set.mem_range_self i)
 
 /-- **S3 (G1).** Local maximality: an integral element that a power of `p` brings into the span is
@@ -946,13 +969,13 @@ in the span. -/
 theorem mem_span_of_checkMaxAt (B : OrderBasis) (c : MaxCert) (h : checkMaxAt C B c = true)
     (z : FF C) (hz : IsIntegral (Polynomial ℚ) z)
     (hk : ∃ k : ℕ, (CPolynomial.toPoly c.p) ^ k • z ∈ B.span C) : z ∈ B.span C := by
-  rw [← ord_toSubmodule h, Subalgebra.mem_toSubmodule]
+  rw [← ord_toSubmodule (checkMaxAt_basis h), Subalgebra.mem_toSubmodule]
   obtain ⟨m, hm⟩ := hk
-  rw [← ord_toSubmodule h, Subalgebra.mem_toSubmodule, Algebra.smul_def, map_pow] at hm
+  rw [← ord_toSubmodule (checkMaxAt_basis h), Subalgebra.mem_toSubmodule, Algebra.smul_def, map_pow] at hm
   have cf := checkMaxAt_cert h
-  exact Maximal.mem_of_local (ord h) (bO h) (bK h) (fun i => by rw [bK_apply, bO_apply])
+  exact Maximal.mem_of_local (ord (checkMaxAt_basis h)) (bO (checkMaxAt_basis h)) (bK (checkMaxAt_basis h)) (fun i => by rw [bK_apply, bO_apply])
     (tp c.p) (tp c.a) (tp c.a₂) (tp c.w) (tp c.al') (tp c.be') c.e c.k (p_ne_zero h)
-    (by rw [discr_bK h, cf.disc, CPolynomial.toPoly_mul])
+    (by rw [discr_bK (checkMaxAt_basis h), cf.disc, CPolynomial.toPoly_mul])
     (by rw [← CPolynomial.toPoly_mul, cf.aa, CPolynomial.toPoly_pow])
     (by rw [← CPolynomial.toPoly_mul, ← CPolynomial.toPoly_mul, ← CPolynomial.toPoly_add, cf.cop,
       CPolynomial.toPoly_one])
@@ -964,25 +987,25 @@ theorem span_eq_integralClosure (B : OrderBasis) (c : MaxCert) (h : checkMax C B
   simp only [checkMax, Bool.and_eq_true, beq_iff_eq, bne_iff_ne, ne_eq] at h
   obtain ⟨⟨h, hw0⟩, hw⟩ := h
   have cf := checkMaxAt_cert h
-  have : Module.Finite A (ord h) := Module.Finite.of_basis (bO h)
-  have hOint : ∀ x ∈ ord h, IsIntegral A x := fun x hx =>
-    (Algebra.IsIntegral.isIntegral (R := A) (⟨x, hx⟩ : ord h)).map (ord h).val
+  have : Module.Finite A (ord (checkMaxAt_basis h)) := Module.Finite.of_basis (bO (checkMaxAt_basis h))
+  have hOint : ∀ x ∈ ord (checkMaxAt_basis h), IsIntegral A x := fun x hx =>
+    (Algebra.IsIntegral.isIntegral (R := A) (⟨x, hx⟩ : ord (checkMaxAt_basis h))).map (ord (checkMaxAt_basis h)).val
   apply le_antisymm
-  · rw [← ord_toSubmodule h]
+  · rw [← ord_toSubmodule (checkMaxAt_basis h)]
     intro z hz
     exact hOint z hz
   · intro z hz
     have hz' : IsIntegral A z := hz
     refine mem_span_of_checkMaxAt C B c h z hz' ⟨c.e, ?_⟩
-    rw [← ord_toSubmodule h, Subalgebra.mem_toSubmodule]
-    have hBint : ∀ i, IsIntegral A (bK h i) := fun i => by
+    rw [← ord_toSubmodule (checkMaxAt_basis h), Subalgebra.mem_toSubmodule]
+    have hBint : ∀ i, IsIntegral A (bK (checkMaxAt_basis h) i) := fun i => by
       rw [bK_apply]; exact hOint _ (bv_mem C h i)
-    have hmem := DiscBound.discr_smul_mem_span (bK h) hBint hz'
-    have hspan : Submodule.span A (Set.range (bK h)) ≤ Subalgebra.toSubmodule (ord h) := by
+    have hmem := DiscBound.discr_smul_mem_span (bK (checkMaxAt_basis h)) hBint hz'
+    have hspan : Submodule.span A (Set.range (bK (checkMaxAt_basis h))) ≤ Subalgebra.toSubmodule (ord (checkMaxAt_basis h)) := by
       rw [Submodule.span_le]; rintro _ ⟨i, rfl⟩; rw [bK_apply]; exact bv_mem C h i
-    have h1 : algebraMap A (FF C) (tp c.a * tp c.w) * z ∈ ord h := by
+    have h1 : algebraMap A (FF C) (tp c.a * tp c.w) * z ∈ ord (checkMaxAt_basis h) := by
       have := hspan hmem
-      rwa [discr_bK h, cf.disc, Algebra.smul_def, ← IsScalarTower.algebraMap_apply,
+      rwa [discr_bK (checkMaxAt_basis h), cf.disc, Algebra.smul_def, ← IsScalarTower.algebraMap_apply,
         CPolynomial.toPoly_mul, Subalgebra.mem_toSubmodule] at this
     -- `w` is a nonzero constant
     set w0 := (tp c.w).coeff 0 with hw0def
@@ -995,8 +1018,8 @@ theorem span_eq_integralClosure (B : OrderBasis) (c : MaxCert) (h : checkMax C B
       rw [hwC, h0, map_zero, CPolynomial.toPoly_zero]
     have hu : algebraMap A (FF C) (Polynomial.C w0⁻¹) * algebraMap A (FF C) (Polynomial.C w0) = 1 := by
       rw [← map_mul, ← Polynomial.C_mul, inv_mul_cancel₀ hw00, Polynomial.C_1, map_one]
-    have h2 : algebraMap A (FF C) (tp c.a) * z ∈ ord h := by
-      have := (ord h).mul_mem ((ord h).algebraMap_mem (Polynomial.C w0⁻¹)) h1
+    have h2 : algebraMap A (FF C) (tp c.a) * z ∈ ord (checkMaxAt_basis h) := by
+      have := (ord (checkMaxAt_basis h)).mul_mem ((ord (checkMaxAt_basis h)).algebraMap_mem (Polynomial.C w0⁻¹)) h1
       convert this using 1
       rw [hwC, map_mul]
       linear_combination (-(algebraMap A (FF C) (tp c.a) * z)) * hu
@@ -1005,7 +1028,7 @@ theorem span_eq_integralClosure (B : OrderBasis) (c : MaxCert) (h : checkMax C B
       rw [Algebra.smul_def, ← mul_assoc, ← map_mul, mul_comm (tp c.a₂), ← CPolynomial.toPoly_mul,
         cf.aa, CPolynomial.toPoly_pow]
     rw [this]
-    exact (ord h).mul_mem ((ord h).algebraMap_mem _) h2
+    exact (ord (checkMaxAt_basis h)).mul_mem ((ord (checkMaxAt_basis h)).algebraMap_mem _) h2
 
 end Statements
 

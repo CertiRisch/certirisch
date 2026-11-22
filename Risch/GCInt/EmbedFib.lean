@@ -54,7 +54,7 @@ lemma val_coeff_k (ρ : Kμ w.μ →+* Ck) (l : Ck) (hl : l ≠ 0) (k : ℕ) (hk
   rw [hz, show ((k : ℕ) : ℤ) = (k : ℤ) * 1 by ring, lsub_coeff_mul, zpow_one, lmap_coeff,
     show (1 : ℤ) = ((1 : ℕ) : ℤ) from rfl, HahnSeries.ofPowerSeries_apply_coeff]
 
-variable {Bd : OrderBasis} {mcd : MaxCert} (hmaxd : checkMaxAt D Bd mcd = true) {π : PQ}
+variable {Bd : OrderBasis} {mcd : MaxCert} (hmaxd : BasisFacts D Bd mcd) {π : PQ}
   (pc : PlaceCheck D Bd π w)
 
 include pc hε in
@@ -87,7 +87,7 @@ end Values
 section Fibre
 
 variable {Ck : Type*} [Field Ck] [CharZero Ck] {D : Curve} [Fact (Irreducible D.toPolyK)]
-  {Bd : OrderBasis} {mcd : MaxCert} (hmaxd : checkMaxAt D Bd mcd = true) {fw : FibreW}
+  {Bd : OrderBasis} {mcd : MaxCert} (hmaxd : BasisFacts D Bd mcd) {fw : FibreW}
   (hfib : checkFibre D Bd fw = true)
 
 include hfib in
@@ -203,7 +203,7 @@ section Emb
 variable {inp : GInput} {Ck L : Type u} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L]
   [Differential L] [Algebra Ck L] [CharZero L] (R : GReal inp Ck L) [Fact (Irreducible inp.C.toPolyK)]
   {D : Curve} [Fact (Irreducible D.toPolyK)] {Bd : OrderBasis} {mcd : MaxCert}
-  (hmaxd : checkMaxAt D Bd mcd = true) {fw : FibreW} (hfib : checkFibre D Bd fw = true)
+  (hmaxd : BasisFacts D Bd mcd) {fw : FibreW} (hfib : checkFibre D Bd fw = true)
   (Φ : FF inp.C ≃+* FF D) (P : ∀ i (θ : rootsμ Ck fw i), DPlace Ck L)
   (hP : ∀ i θ, (P i θ).φ.comp R.toFF = ((lmap (ρθ hfib i θ)).comp (fibEps hfib i)).comp Φ.toRingHom)
   {E : ℕ} (hE : ∀ i : Fin fw.places.length, (fw.places.get i).e ∣ E) (hE0 : 0 < E)
@@ -438,7 +438,7 @@ section Main
 variable {inp : GInput} {Ck L : Type u} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L]
   [Differential L] [Algebra Ck L] [CharZero L] (R : GReal inp Ck L) [Fact (Irreducible inp.C.toPolyK)]
   {D : Curve} [Fact (Irreducible D.toPolyK)] {Bd : OrderBasis} {mcd : MaxCert}
-  (hmaxd : checkMaxAt D Bd mcd = true) {fw : FibreW} (hfib : checkFibre D Bd fw = true)
+  (hmaxd : BasisFacts D Bd mcd) {fw : FibreW} (hfib : checkFibre D Bd fw = true)
   (Φ : FF inp.C ≃+* FF D) (P : ∀ i (θ : rootsμ Ck fw i), DPlace Ck L)
   (hP : ∀ i θ, (P i θ).φ.comp R.toFF = ((lmap (ρθ hfib i θ)).comp (fibEps hfib i)).comp Φ.toRingHom)
   {E : ℕ} (hE : ∀ i : Fin fw.places.length, (fw.places.get i).e ∣ E) (hE0 : 0 < E)

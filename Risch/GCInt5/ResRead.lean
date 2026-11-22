@@ -150,8 +150,8 @@ variable {inp : GInput} {Ck L : Type u} [Field Ck] [IsAlgClosed Ck] [CharZero Ck
 
 /-- **GI5-S1b. The residue read at a listed place over `∞` is the residue** (ADR 0032's
 `res_r_inf`, with a value). -/
-theorem GReal.res_inf_read [Fact (Irreducible inp.C.toPolyK)] {B : OrderBasis} {mc : MaxCert}
-    (hmax : checkMaxAt inp.C B mc = true) (hn : 0 < inp.C.n) {Bi : OrderBasis} {r : BElt}
+theorem GReal.res_inf_read_of [Fact (Irreducible inp.C.toPolyK)] {B : OrderBasis} {mc : MaxCert}
+    (hmax : BasisFacts inp.C B mc) (hn : 0 < inp.C.n) {Bi : OrderBasis} {r : BElt}
     (hd : r.d ≠ 0) {w : PlaceW} [Fact (Irreducible (tp w.μ))] (pc : PlaceCheck inp.C.atInf Bi pX w)
     {ε : FF inp.C.atInf →+* LaurentSeries (Kμ w.μ)} (hε : IsExpansion inp.C.atInf w (RingEquiv.refl _) ε)
     {q : List PQ} {v : PQ} (hq : resInfAt inp.C B r w q = some v)
@@ -233,10 +233,21 @@ theorem GReal.res_inf_read [Fact (Irreducible inp.C.toPolyK)] {B : OrderBasis} {
   rw [DPlace.res, DPlace.w_eq R p, hφr, hφx, ld_lmap, ← map_mul, res_lmap, hres, hval, ev_apply,
     AdjoinRoot.lift_mk]
 
+theorem GReal.res_inf_read [Fact (Irreducible inp.C.toPolyK)] {B : OrderBasis} {mc : MaxCert}
+    (hmax : checkMaxAt inp.C B mc = true) (hn : 0 < inp.C.n) {Bi : OrderBasis} {r : BElt}
+    (hd : r.d ≠ 0) {w : PlaceW} [Fact (Irreducible (tp w.μ))] (pc : PlaceCheck inp.C.atInf Bi pX w)
+    {ε : FF inp.C.atInf →+* LaurentSeries (Kμ w.μ)} (hε : IsExpansion inp.C.atInf w (RingEquiv.refl _) ε)
+    {q : List PQ} {v : PQ} (hq : resInfAt inp.C B r w q = some v)
+    (θ : Ck) (hθ : (tp w.μ).eval₂ (algebraMap ℚ Ck) θ = 0) (p : DPlace Ck L)
+    (hp : p.φ.comp R.toFF =
+      ((lmap (AdjoinRoot.lift (algebraMap ℚ Ck) θ hθ)).comp ε).comp (phiInf inp.C).toRingHom) :
+    p.res (R.eVal B r) = (tp v).eval₂ (algebraMap ℚ Ck) θ :=
+  R.res_inf_read_of (checkMaxAt_basis hmax) hn hd pc hε hq θ hθ p hp
+
 /-- **GI5-S1a. The residue read at a listed finite place is the residue** at every place of the
 realization through the witness (`θ` a root of `μ`; `ε` G2's expansion). -/
-theorem GReal.res_fin_read [Fact (Irreducible inp.C.toPolyK)] {B : OrderBasis}
-    {mc : MaxCert} (hmax : checkMaxAt inp.C B mc = true) {r : BElt} (hd : r.d ≠ 0) {π : PQ}
+theorem GReal.res_fin_read_of [Fact (Irreducible inp.C.toPolyK)] {B : OrderBasis}
+    {mc : MaxCert} (hmax : BasisFacts inp.C B mc) {r : BElt} (hd : r.d ≠ 0) {π : PQ}
     {w : PlaceW} [Fact (Irreducible (CPolynomial.toPoly w.μ))] (pc : PlaceCheck inp.C B π w)
     {ε : FF inp.C →+* LaurentSeries (Kμ w.μ)} (hε : IsExpansion inp.C w (RingEquiv.refl _) ε)
     {q : List PQ} {v : PQ} (hq : resFinAt inp.C B r w q = some v)
@@ -334,6 +345,16 @@ theorem GReal.res_fin_read [Fact (Irreducible inp.C.toPolyK)] {B : OrderBasis}
     rw [← R.toFF_xF, ← RingHom.comp_apply, hp, RingHom.comp_apply, eps_xF_eq hε]
   rw [DPlace.res, DPlace.w_eq R p, hφr, hφx, ld_lmap, ← map_mul, res_lmap, hres, hval, ev_apply,
     AdjoinRoot.lift_mk]
+
+theorem GReal.res_fin_read [Fact (Irreducible inp.C.toPolyK)] {B : OrderBasis}
+    {mc : MaxCert} (hmax : checkMaxAt inp.C B mc = true) {r : BElt} (hd : r.d ≠ 0) {π : PQ}
+    {w : PlaceW} [Fact (Irreducible (CPolynomial.toPoly w.μ))] (pc : PlaceCheck inp.C B π w)
+    {ε : FF inp.C →+* LaurentSeries (Kμ w.μ)} (hε : IsExpansion inp.C w (RingEquiv.refl _) ε)
+    {q : List PQ} {v : PQ} (hq : resFinAt inp.C B r w q = some v)
+    (θ : Ck) (hθ : (CPolynomial.toPoly w.μ).eval₂ (algebraMap ℚ Ck) θ = 0) (p : DPlace Ck L)
+    (hp : p.φ.comp R.toFF = (lmap (AdjoinRoot.lift (algebraMap ℚ Ck) θ hθ)).comp ε) :
+    p.res (R.eVal B r) = (CPolynomial.toPoly v).eval₂ (algebraMap ℚ Ck) θ :=
+  R.res_fin_read_of (checkMaxAt_basis hmax) hd pc hε hq θ hθ p hp
 
 end AtInf
 

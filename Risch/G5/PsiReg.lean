@@ -42,7 +42,7 @@ theorem psi_regular (c : KCert5)
   have hw' : w = s'.fins[c.A.1].places[c.A.2] := by
     rw [hwdef, baseW]; exact (congrArg (fun fw : FibreW => fw.places.getD c.A.2 default) hfA).trans hpA
   obtain ⟨hB, -, hfib, -, -, -⟩ := checkSupp_spec inp.C hsupp
-  have hmax := checkMaxAt_of_checkMax hB
+  have hmax := checkMaxAt_basis (checkMaxAt_of_checkMax hB)
   obtain ⟨vA, -, -, -, huniq, -, -⟩ := fibre_place inp.B inp.mc hmax s'.fins[c.A.1]
     (hfib _ (List.getElem_mem hA1)) ⟨c.A.2, hA2⟩
   have hvA : PlaceIs inp.C s'.fins[c.A.1].places[c.A.2] vA.asIdeal := (huniq vA).2 rfl

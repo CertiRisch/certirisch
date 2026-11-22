@@ -44,7 +44,7 @@ lemma GReal.Φ₀_mem (r : RatFunc ℚ) : R.Φ₀ r ∈ R.Kx := by
 
 /-- **G1's basis spans `L` over `Ck(x)`.** -/
 lemma GReal.bL_span [Fact (Irreducible inp.C.toPolyK)] {B : OrderBasis} {mc : MaxCert}
-    (hmax : checkMaxAt inp.C B mc = true) :
+    (hmax : BasisFacts inp.C B mc) :
     ⊤ ≤ Submodule.span R.Kx (Set.range fun k : Fin inp.C.n => R.bL B k) := by
   set S := Submodule.span R.Kx (Set.range fun k : Fin inp.C.n => R.bL B k)
   -- the powers of `y`
@@ -75,7 +75,7 @@ lemma GReal.bL_span [Fact (Irreducible inp.C.toPolyK)] {B : OrderBasis} {mc : Ma
 
 /-- **G1's basis is a basis of `L` over `Ck(x)`.** -/
 lemma GReal.bL_indep [Fact (Irreducible inp.C.toPolyK)] {B : OrderBasis} {mc : MaxCert}
-    (hmax : checkMaxAt inp.C B mc = true) :
+    (hmax : BasisFacts inp.C B mc) :
     LinearIndependent R.Kx (fun k : Fin inp.C.n => R.bL B k) := by
   have hfd : FiniteDimensional R.Kx L := by
     refine Module.finite_of_finrank_pos ?_
@@ -144,7 +144,7 @@ theorem checkLinG_incons_sound (R : GReal inp Ck L) (c : GCert) (hc : checkCurve
     (((gIdx inp.C.n c.lc).map fun ji =>
       algebraMap Ck L (cs ji) * R.eVal c.B (wElt inp.C.n c.s c.lc ji)).sum)′ ≠ R.eVal c.B c.hw.r := by
   letI : Fact (Irreducible inp.C.toPolyK) := ⟨checkCurveG_irr hc⟩
-  have hmax := checkCurveG_max hc
+  have hmax := checkMaxAt_basis (checkCurveG_max hc)
   have hs := checkCurveG_supp hc
   simp only [checkSupp, Bool.and_eq_true, List.all_eq_true] at hs
   set n := inp.C.n

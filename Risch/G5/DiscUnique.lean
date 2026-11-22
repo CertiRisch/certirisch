@@ -23,7 +23,7 @@ theorem disc_place_unique (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ)
     (i j : Fin fw.places.length) (hi : inDisc p xA yA (fw.places.get i) = true)
     (hj : inDisc p xA yA (fw.places.get j) = true) : i = j := by
   classical
-  have hmax := checkMaxAt_of_checkMax hB
+  have hmax := checkMaxAt_basis (checkMaxAt_of_checkMax hB)
   have hn : 2 ≤ C.n := two_le_n_of_superF hf
   have hp' := hp
   simp only [goodRed5, Bool.and_eq_true, decide_eq_true_eq, bne_iff_ne, ne_eq, beq_iff_eq] at hp'

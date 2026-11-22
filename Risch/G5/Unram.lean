@@ -19,7 +19,7 @@ variable {C : Curve} [Fact (Irreducible C.toPolyK)] {B : OrderBasis} {mc : MaxCe
 include hε in
 /-- **Unramified at a point with `y ≠ 0`.** -/
 theorem e_eq_one (f : PQ) (hf : superF C = some f) (gw : GoodW)
-    (hgw : gw.s * f + gw.t * CPolynomial.derivative f = 1) (hmax : checkMaxAt C B mc = true)
+    (hgw : gw.s * f + gw.t * CPolynomial.derivative f = 1) (hmax : BasisFacts C B mc)
     (pc : PlaceCheck C B π w) (hys : 0 < w.ys.length) {L : Type*} [Field L] [CharZero L]
     (σ : Kμ w.μ →+* L) (hη : σ (ev w.μ (lget w.ys 0)) ≠ 0) : w.e = 1 := by
   have he1 : 1 ≤ w.e := pc.e_pos

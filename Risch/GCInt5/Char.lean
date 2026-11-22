@@ -127,7 +127,7 @@ lemma GReal.res_r_through [Fact (Irreducible inp.C.toPolyK)] (c : GCert)
     (hθ : (tp (c.s.placeAt A).μ).eval₂ (algebraMap ℚ Ck) θ = 0) (p : DPlace Ck L)
     (hp : R.ThroughAt c.s A θ hθ p) :
     p.res (R.eVal c.B c.hw.r) = (tp (vs.at A)).eval₂ (algebraMap ℚ Ck) θ := by
-  have hmax := checkCurveG_max hc
+  have hmax := checkMaxAt_basis (checkCurveG_max hc)
   have hs := checkCurveG_supp hc
   obtain ⟨-, -, hfibs, hfinf, hπ, -⟩ := checkSupp_spec inp.C hs
   obtain ⟨hμ, hp⟩ := hp
@@ -140,7 +140,7 @@ lemma GReal.res_r_through [Fact (Irreducible inp.C.toPolyK)] (c : GCert)
       placeCheck_of ((checkFibre_spec (hfibs _ (List.getElem_mem hk))).1 _ (List.getElem_mem hi))
     rw [← e] at hqf pc
     rw [at_fin]
-    exact R.res_fin_read hmax hd pc hε hqf θ hθ p hpε
+    exact R.res_fin_read_of hmax hd pc hε hqf θ hθ p hpε
   · simp only [ite_true] at hp
     obtain ⟨ε, hε, hpε⟩ := hp
     obtain ⟨qi, hqi⟩ := readRes_inf hv hi
@@ -150,7 +150,7 @@ lemma GReal.res_r_through [Fact (Irreducible inp.C.toPolyK)] (c : GCert)
     rw [hπ, ← e] at pc
     rw [← e] at hqi
     rw [at_inf]
-    exact R.res_inf_read hmax (checkCurveG_n_pos hc) hd pc hε hqi θ hθ p hpε
+    exact R.res_inf_read_of hmax (checkCurveG_n_pos hc) hd pc hε hqi θ hθ p hpε
 
 /-- **A place through every listed witness exists** (ADR 0032's `exists_witnessedPlace`/`Inf`, with
 G2's expansion and a root `θ` of `μ`). -/
@@ -291,7 +291,7 @@ lemma GReal.res_gVal_off (R : GReal inp Ck L) [Fact (Irreducible inp.C.toPolyK)]
     (p : DPlace Ck L) (hx : NN (p.φ R.x)) (hπ : ∀ fw ∈ c.s.fins, (p.φ (R.vx fw.π)).order = 0) :
     p.res R.gVal = 0 := by
   rw [R.herm_sound c hc hs hh, p.res_add, p.res_deriv, zero_add]
-  have hmax := checkCurveG_max hc
+  have hmax := checkMaxAt_basis (checkCurveG_max hc)
   obtain ⟨-, -, hfibs, -⟩ := checkSupp_spec inp.C (checkCurveG_supp hc)
   have hπ0 : ∀ fw ∈ c.s.fins, fw.π ≠ 0 := by
     intro fw hfw h0
@@ -548,7 +548,7 @@ lemma GReal.order_u_through (R : GReal inp Ck L) [Fact (Irreducible inp.C.toPoly
     (hθ : (tp (c.s.placeAt A).μ).eval₂ (algebraMap ℚ Ck) θ = 0) (p : DPlace Ck L)
     (hp : R.ThroughAt c.s A θ hθ p) :
     (p.φ (R.uVal c.B c.s pc)).order = m.at A := by
-  have hmax := checkCurveG_max hc
+  have hmax := checkMaxAt_basis (checkCurveG_max hc)
   have hP' := hP
   simp only [checkPrin, Bool.and_eq_true, beq_iff_eq, List.all_eq_true] at hP'
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨hs, hmD⟩, hmE⟩, -⟩, -⟩, -⟩, -⟩, hleq⟩, hfinO⟩, hinfO⟩ := hP'

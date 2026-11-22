@@ -26,7 +26,7 @@ lemma exists_coords (hB : checkMax C B mc = true) (z : FF C) (hz : z ∈ integra
   have hz' : z ∈ B.span C := by rw [hspan]; exact hz
   rw [OrderBasis.span, Submodule.mem_span_range_iff_exists_fun] at hz'
   obtain ⟨β, hβ⟩ := hz'
-  have hmax := checkMaxAt_of_checkMax hB
+  have hmax := checkMaxAt_basis (checkMaxAt_of_checkMax hB)
   refine ⟨(List.range C.n).map fun i => if h : i < C.n then
       CPolynomial.ringEquiv.symm (β ⟨i, h⟩) else 0, by simp, ?_⟩
   rw [← hβ, ← bv_eq_elem hmax, vecL]
@@ -39,7 +39,7 @@ lemma exists_coords (hB : checkMax C B mc = true) (z : FF C) (hz : z ∈ integra
   simp [lget, List.getD_eq_getElem?_getD, i.2, e]
 
 /-- Coordinates are unique below `n`. -/
-lemma lget_eq_of_vecL_eq (hmax : checkMaxAt C B mc = true) {u v : List PQ}
+lemma lget_eq_of_vecL_eq (hmax : BasisFacts C B mc) {u v : List PQ}
     (h : vecL B C u = vecL B C v) : ∀ i < C.n, lget u i = lget v i := by
   have hli := bv_indepA hmax
   rw [Fintype.linearIndependent_iff] at hli
@@ -168,7 +168,7 @@ lemma sord_eq_of_order {μ : PQ} (hμ : (CPolynomial.toPoly μ).Monic) {L T : �
     rw [← hS o hL, ← ev_nred hμ, hs0 o hgt, map_zero]
 
 variable {C : Curve} [Fact (Irreducible C.toPolyK)] {B : OrderBasis} {mc : MaxCert}
-  (hmax : checkMaxAt C B mc = true) {w : PlaceW} [Fact (Irreducible (CPolynomial.toPoly w.μ))]
+  (hmax : BasisFacts C B mc) {w : PlaceW} [Fact (Irreducible (CPolynomial.toPoly w.μ))]
   (hμm : (CPolynomial.toPoly w.μ).Monic)
   {ε : FF C →+* LaurentSeries (Kμ w.μ)} (hε : IsExpansion C w (RingEquiv.refl _) ε)
 
@@ -267,7 +267,7 @@ lemma e_eq_ordV {π : PQ} {w : PlaceW} [Fact (Irreducible (CPolynomial.toPoly w.
   exact_mod_cast h1
 
 /-- **A witness of `v` long enough reads `ordFin`** (the bound is presentation-free: orders at `v`). -/
-lemma ordFin_some_of_bound (hmax : checkMaxAt C B mc = true) {π : PQ} {w : PlaceW}
+lemma ordFin_some_of_bound (hmax : BasisFacts C B mc) {π : PQ} {w : PlaceW}
     (hw : checkPlace C B π w = true) (v : HeightOneSpectrum (OC C)) (hP : PlaceIs C w v.asIdeal)
     (δ : PQ) (hδ : CPolynomial.toPoly δ ≠ 0) (u : List PQ) (hu : zOC hmax u ≠ 0)
     (hlen : ordV v (ιO (CPolynomial.toPoly (denExcept B C.n C.n))) + ordV v (ιO (CPolynomial.toPoly δ)) +
@@ -329,7 +329,7 @@ noncomputable def infElem (B : OrderBasis) (δ : PQ) (u : List PQ) : FF C.atInf 
   vecL (powB C.atInf.n) C.atInf ((infCoords C B (u.map fun c => [c]) δ [0]).2.getD 0 [])
 
 /-- **A witness at infinity long enough reads `ordInf`.** -/
-lemma ordInf_some_of_bound (hmax : checkMaxAt C B mc = true) {w : PlaceW}
+lemma ordInf_some_of_bound (hmax : BasisFacts C B mc) {w : PlaceW}
     (hw : checkPlace C.atInf Bi pX w = true) (v : HeightOneSpectrum (OC C.atInf))
     (hP : PlaceIs C.atInf w v.asIdeal) (δ : PQ) (hδ : CPolynomial.toPoly δ ≠ 0) (u : List PQ)
     (hu : vecL B C u ≠ 0)
@@ -339,7 +339,7 @@ lemma ordInf_some_of_bound (hmax : checkMaxAt C B mc = true) {w : PlaceW}
   have : Fact (Irreducible (CPolynomial.toPoly w.μ)) := ⟨irreducible_of_checkIrrQZ _ _ _ pc.μIrr⟩
   have hμm := monic_of_checkIrrQZ pc.μIrr
   obtain ⟨ε, hε, hv⟩ := hP
-  have hn0 : 0 < C.n := by have := (checkMaxAt_order hmax).valid.2; omega
+  have hn0 : 0 < C.n := by have := (hmax.order).valid.2; omega
   have hid := phiInf_basis C hmax (u.map fun c => [c]) δ hδ [0] 0 hn0
   simp only [List.getD_cons_zero, zpow_zero, one_mul, vecL_colN_single] at hid
   set Q := δ * denExcept B C.n C.n
@@ -406,7 +406,7 @@ lemma repS_placeIs_fin (hs : checkSupp C B mc Bi mci s = true) (hr : checkSupp C
   · simp only [repFibre]
     exact ⟨hi, fun P => trivial⟩
   · rw [ho] at hnew
-    obtain ⟨hlen, hiff⟩ := rep_placeIs B mc (checkMaxAt_of_checkMax hB) _ ps hold hnew
+    obtain ⟨hlen, hiff⟩ := rep_placeIs_of B mc (checkMaxAt_basis (checkMaxAt_of_checkMax hB)) _ ps hold hnew
     refine ⟨by simp only [repFibre]; omega, fun P => ?_⟩
     have := hiff ⟨i, by omega⟩ P
     simpa [repFibre] using this
@@ -443,7 +443,7 @@ lemma checkMults_repS (hs : checkSupp C B mc Bi mci s = true) (hr : checkSupp C 
     obtain ⟨hB, -, -, -, -, -⟩ := checkSupp_spec C hs
     have hlen : ((repS s r).fins[k]).places.length = s.fins[k].places.length := by
       obtain ⟨-, -, hf', -, -, -⟩ := checkSupp_spec C hr
-      exact fib_len_eq (checkMaxAt_of_checkMax hB) _ _
+      exact fib_len_eq (checkMaxAt_basis (checkMaxAt_of_checkMax hB)) _ _
         (by rw [repS_fins_getElem k hk1, repFibre_π]) (hf _ (List.getElem_mem hk0)) (hf' _ (List.getElem_mem hk1))
     have := h2 k hk0
     rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by omega), Option.getD_some] at this
@@ -451,7 +451,7 @@ lemma checkMults_repS (hs : checkSupp C B mc Bi mci s = true) (hr : checkSupp C 
   · obtain ⟨-, hBi, -, hi0, -, -⟩ := checkSupp_spec C hs
     obtain ⟨-, -, -, hi1, -, -⟩ := checkSupp_spec C hr
     rw [h3]
-    exact (fib_len_eq hBi _ _ (by rw [show (repS s r).inf = repFibre s.inf r.inf from rfl, repFibre_π]) hi0 hi1).symm
+    exact (fib_len_eq (checkMaxAt_basis hBi) _ _ (by rw [show (repS s r).inf = repFibre s.inf r.inf from rfl, repFibre_π]) hi0 hi1).symm
 
 end Positions
 
@@ -471,7 +471,7 @@ lemma ordFin_value (hs : checkSupp C B mc Bi mci s = true) {mD mE : Mults}
     (hO : ordFin C B δ (s.fins[k].places[i]) u = some t) :
     t = (mD.fin.getD k []).getD i 0 - (mE.fin.getD k []).getD i 0 := by
   obtain ⟨hB, -, hfib, -, -, -⟩ := checkSupp_spec C hs
-  have hmax := checkMaxAt_of_checkMax hB
+  have hmax := checkMaxAt_basis (checkMaxAt_of_checkMax hB)
   have hfwk := hfib _ (List.getElem_mem hk)
   obtain ⟨v₀, ε₀, hε₀, -, huniq, hbr⟩ := val_bridge C B mc hB s.fins[k] hfwk ⟨i, hi⟩
   have hPl : PlaceIs C s.fins[k].places[i] v₀.asIdeal := (huniq v₀).2 rfl
@@ -497,7 +497,7 @@ lemma ordInf_value (hs : checkSupp C B mc Bi mci s = true) {mD mE : Mults}
     (hO : ordInf C B δ (s.inf.places[i]) u = some t) :
     t = mD.inf.getD i 0 - mE.inf.getD i 0 := by
   obtain ⟨hB, hBi, -, hfi, hπ, -⟩ := checkSupp_spec C hs
-  have hmax := checkMaxAt_of_checkMax hB
+  have hmax := checkMaxAt_basis (checkMaxAt_of_checkMax hB)
   obtain ⟨w₀, ε₀, hε₀, -, huniq, hbr⟩ := val_bridge_inf C Bi mci hBi s.inf hπ hfi ⟨i, hi⟩
   have hPl : PlaceIs C.atInf s.inf.places[i] w₀.1.asIdeal := (huniq w₀).2 rfl
   have pcw : PlaceCheck C.atInf Bi pX s.inf.places[i] := by
@@ -516,7 +516,7 @@ lemma ordInf_value (hs : checkSupp C B mc Bi mci s = true) {mD mE : Mults}
   set Q := δ * denExcept B C.n C.n
   have hQ : CPolynomial.toPoly Q ≠ 0 := by
     rw [CPolynomial.toPoly_mul]; exact mul_ne_zero hδ (toPoly_denAll_ne_zero hmax)
-  have hn0 : 0 < C.n := by have := (checkMaxAt_order hmax).valid.2; omega
+  have hn0 : 0 < C.n := by have := (hmax.order).valid.2; omega
   have hid := phiInf_basis C hmax (u.map fun c => [c]) δ hδ [0] 0 hn0
   rw [hic] at hid
   simp only [List.getD_cons_zero, zpow_zero, one_mul, vecL_colN_single] at hid
@@ -563,7 +563,7 @@ theorem checkPrin_complete (B : OrderBasis)
       precAtLeast (repS s r) N₀ = true → ∃ pc : PCert, checkPrin C B mc Bi mci (repS s r) mD mE pc = true := by
   classical
   obtain ⟨hB, hBi, hf, hfi, hπ, -⟩ := checkSupp_spec C hs
-  have hmax := checkMaxAt_of_checkMax hB
+  have hmax := checkMaxAt_basis (checkMaxAt_of_checkMax hB)
   obtain ⟨K, hz, hz'⟩ := exists_clear hs mD mE D E hD hE a ha
   set δ := piPow (s.fins.map (·.π)) (List.replicate s.fins.length K) with hδdef
   have hδ : CPolynomial.toPoly δ ≠ 0 := toPoly_piPow_ne_zero hmax s.fins hf _
@@ -672,7 +672,7 @@ theorem checkPrin_complete (B : OrderBasis)
     simp only at hi1 hi2 hi3 ⊢
     have hinf : s'.inf = repFibre s.inf r.inf := rfl
     have hlenI : s'.inf.places.length = s.inf.places.length :=
-      fib_len_eq hBi s.inf s'.inf (by rw [hinf, repFibre_π]) hfi hi'
+      fib_len_eq (checkMaxAt_basis hBi) s.inf s'.inf (by rw [hinf, repFibre_π]) hfi hi'
     have hiS : i < s.inf.places.length := by omega
     obtain ⟨_, hiff⟩ := repS_placeIs_inf hs hr i hiS
     have hPl : PlaceIs C.atInf s'.inf.places[i] (W i hiS).asIdeal := (hiff _).2 (hW i hiS)

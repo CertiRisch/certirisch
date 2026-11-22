@@ -91,7 +91,7 @@ lemma checkCurveG_rational {inp : GInput} [Fact (Irreducible inp.C.toPolyK)] {c 
   simp only [checkCurveG, Bool.and_eq_true] at hc
   obtain ⟨⟨⟨⟨-, hs⟩, hidx⟩, -⟩, -⟩ := hc
   obtain ⟨hB, hBi, hfib, hfi, hπ, -⟩ := checkSupp_spec inp.C hs
-  have hmax := checkMaxAt_of_checkMax hB
+  have hmax := checkMaxAt_basis (checkMaxAt_of_checkMax hB)
   cases hA : c.A.1 with
   | false =>
     rw [hA] at hidx
@@ -111,7 +111,7 @@ lemma checkCurveG_rational {inp : GInput} [Fact (Irreducible inp.C.toPolyK)] {c 
   | true =>
     rw [hA] at hidx
     simp only [if_true, decide_eq_true_eq] at hidx
-    obtain ⟨v₀, ε₀, hε₀, -, -, hbr, hmem⟩ := fibre_place c.Bi c.mci hBi c.s.inf hfi ⟨c.A.2.2, hidx⟩
+    obtain ⟨v₀, ε₀, hε₀, -, -, hbr, hmem⟩ := fibre_place c.Bi c.mci (checkMaxAt_basis hBi) c.s.inf hfi ⟨c.A.2.2, hidx⟩
     have hX : algebraMap (Polynomial ℚ) (OC inp.C.atInf) Polynomial.X ∈ v₀.asIdeal := by
       rwa [hπ, pX, CompPoly.CPolynomial.X_toPoly] at hmem
     have hPA : c.s.placeAt c.A = c.s.inf.places[c.A.2.2] := by

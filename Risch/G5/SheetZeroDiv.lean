@@ -62,7 +62,7 @@ lemma sheet0_facts (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : sup
       DiscPoly (((qpPoly p s.fins[x.1].π).comp (X + Polynomial.C ((xA : ℚ) : ℚ_[p]))).map
         (algebraMap ℚ_[p] 𝕂)) := by
   obtain ⟨hB, -, hfib, -, -, -⟩ := checkSupp_spec C hsupp
-  have hmax := checkMaxAt_of_checkMax hB
+  have hmax := checkMaxAt_basis (checkMaxAt_of_checkMax hB)
   obtain ⟨v, -, -, -, huniq, -, -⟩ := fibre_place B mc hmax s.fins[x.1]
     (hfib _ (List.getElem_mem _)) ⟨x.2, x.2.2⟩
   have hv : PlaceIs C s.fins[x.1].places[x.2] v.asIdeal := (huniq v).2 rfl
@@ -137,7 +137,7 @@ theorem sheet0_div (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : sup
   classical
   obtain ⟨hx, hY₀, -⟩ := intPS_sheetExp C f hf gw hp xA yA hyA Y₀ hY hY0 b hb
   obtain ⟨hB, -, hfib, -, -, hdist⟩ := checkSupp_spec C hsupp
-  have hmax := checkMaxAt_of_checkMax hB
+  have hmax := checkMaxAt_basis (checkMaxAt_of_checkMax hB)
   set I : Finset (LPlace s) := Finset.univ.filter fun x => multAt s E x ≠ 0 with hIdef
   have hI : ∀ x ∈ I, multAt s E x ≠ 0 := fun x hx => (Finset.mem_filter.1 hx).2
   -- the disc facts at each place of `E`

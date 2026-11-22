@@ -36,7 +36,7 @@ theorem sheet0_vanish (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : 
   classical
   obtain ⟨hx, hY₀, hS⟩ := intPS_sheetExp C f hf gw hp xA yA hyA Y₀ hY hY0 b hb
   obtain ⟨hB, -, hfib, -, -, hdist⟩ := checkSupp_spec C hsupp
-  have hmax := checkMaxAt_of_checkMax hB
+  have hmax := checkMaxAt_basis (checkMaxAt_of_checkMax hB)
   set I : Finset (LPlace s) := Finset.univ.filter fun x => multAt s E x ≠ 0 with hIdef
   have hI : ∀ x ∈ I, multAt s E x ≠ 0 := fun x hx => (Finset.mem_filter.1 hx).2
   -- the disc facts at each place of `E`

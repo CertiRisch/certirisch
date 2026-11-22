@@ -71,7 +71,7 @@ theorem overPl_iff_root (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf 
   obtain ⟨hB, -, hfins, -, -, -⟩ := checkSupp_spec C hs
   have pc := placeCheck_of ((checkFibre_spec (hfins fw hfw)).1 w hw)
   haveI : Fact (Irreducible (CPolynomial.toPoly w.μ)) := ⟨irreducible_of_checkIrrQZ _ _ _ pc.μIrr⟩
-  have hmax := checkMaxAt_of_checkMax hB
+  have hmax := checkMaxAt_basis (checkMaxAt_of_checkMax hB)
   have he := pc.e_pos
   have hys : 0 < w.ys.length := by have := pc.unif.1; omega
   obtain ⟨ε, hε, hval⟩ := hv
@@ -149,7 +149,7 @@ theorem pt_root_injective (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (h
   obtain ⟨hB, -, hfins, -, -, -⟩ := checkSupp_spec C hs
   have pc := placeCheck_of ((checkFibre_spec (hfins fw hfw)).1 w hw)
   haveI : Fact (Irreducible (CPolynomial.toPoly w.μ)) := ⟨irreducible_of_checkIrrQZ _ _ _ pc.μIrr⟩
-  have hmax := checkMaxAt_of_checkMax hB
+  have hmax := checkMaxAt_basis (checkMaxAt_of_checkMax hB)
   have he := pc.e_pos
   have hys : 0 < w.ys.length := by have := pc.unif.1; omega
   obtain ⟨ε, hε, hval⟩ := hv

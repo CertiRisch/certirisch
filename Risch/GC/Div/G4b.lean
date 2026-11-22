@@ -356,22 +356,22 @@ lemma wdivFun_nonneg (h0 : ∀ l ∈ m.fin, ∀ x ∈ l, 0 ≤ x) (h1 : ∀ x �
     · exact le_rfl
 
 /-- Lowering a finite listed place's multiplicity subtracts that place. -/
-lemma wdivFun_subA_fin (hs : checkSupp C B mc Bi mci s = true) (hm : checkMults s m = true)
+lemma wdivFun_subA_fin (hs : SuppFacts C B mc Bi mci s) (hm : checkMults s m = true)
     {A : Bool × ℕ × ℕ} (hm' : checkMults s (m.subA A) = true) (hA : A.1 = false)
     (hk : A.2.1 < s.fins.length) (hi : A.2.2 < s.fins[A.2.1].places.length) (v₀ : HeightOneSpectrum (OC C))
     (hv₀ : PlaceIs C s.fins[A.2.1].places[A.2.2] v₀.asIdeal) (q : Place C) :
     wdivFun C s (m.subA A) q = wdivFun C s m q - Finsupp.single (.inl v₀ : Place C) 1 q := by
   classical
-  obtain ⟨hB, -, hfib, -, -, hdist⟩ := checkSupp_spec C hs
-  have hmax := checkMaxAt_of_checkMax hB
+  obtain ⟨hBF, hBspan, -, hfib, -, -, hdist⟩ := id hs
+  have hmax := hBF
   obtain ⟨hl1, hl2, -⟩ := checkMults_spec hm
   have hfin : (m.subA A).fin = m.fin.modify A.2.1 (·.modify A.2.2 (· - 1)) := by
     simp [Mults.subA, hA]
   have hinf : (m.subA A).inf = m.inf := by simp [Mults.subA, hA]
   cases q with
   | inr w =>
-    obtain ⟨i', hi', hPl⟩ := inf_listed C hs w
-    rw [wdivFun_inr C hs hm' i' hi' w hPl, wdivFun_inr C hs hm i' hi' w hPl, hinf,
+    obtain ⟨i', hi', hPl⟩ := inf_listed_of C hs w
+    rw [wdivFun_inr_of C hs hm' i' hi' w hPl, wdivFun_inr_of C hs hm i' hi' w hPl, hinf,
       Finsupp.single_apply, if_neg (by simp)]
     ring
   | inl v =>
@@ -379,7 +379,7 @@ lemma wdivFun_subA_fin (hs : checkSupp C B mc Bi mci s = true) (hm : checkMults 
     · obtain ⟨fw, hfw, w, hw, hPl⟩ := hn
       obtain ⟨k, hk', rfl⟩ := List.mem_iff_getElem.1 hfw
       obtain ⟨i', hi', rfl⟩ := List.mem_iff_getElem.1 hw
-      rw [wdivFun_inl C hs hm' k hk' i' hi' v hPl, wdivFun_inl C hs hm k hk' i' hi' v hPl, hfin,
+      rw [wdivFun_inl_of C hs hm' k hk' i' hi' v hPl, wdivFun_inl_of C hs hm k hk' i' hi' v hPl, hfin,
         getD_modify _ _ _ _ _ (by omega)]
       -- the place `A` names is `v` iff the indices agree
       have hiff : v₀ = v ↔ A.2.1 = k ∧ A.2.2 = i' := by
@@ -417,13 +417,13 @@ lemma wdivFun_subA_fin (hs : checkSupp C B mc Bi mci s = true) (hm : checkMults 
         exact hn _ (List.getElem_mem hk) _ (List.getElem_mem hi) hv₀
 
 /-- Lowering an infinite listed place's multiplicity subtracts that place. -/
-lemma wdivFun_subA_inf (hs : checkSupp C B mc Bi mci s = true) (hm : checkMults s m = true)
+lemma wdivFun_subA_inf (hs : SuppFacts C B mc Bi mci s) (hm : checkMults s m = true)
     {A : Bool × ℕ × ℕ} (hm' : checkMults s (m.subA A) = true) (hA : A.1 = true)
     (hi : A.2.2 < s.inf.places.length) (w₀ : InfPlace C)
     (hw₀ : PlaceIs C.atInf s.inf.places[A.2.2] w₀.1.asIdeal) (q : Place C) :
     wdivFun C s (m.subA A) q = wdivFun C s m q - Finsupp.single (.inr w₀ : Place C) 1 q := by
   classical
-  obtain ⟨-, hBi, -, hfi, -, -⟩ := checkSupp_spec C hs
+  obtain ⟨-, -, hBi, -, hfi, -, -⟩ := id hs
   obtain ⟨-, -, hl3⟩ := checkMults_spec hm
   have hfin : (m.subA A).fin = m.fin := by simp [Mults.subA, hA]
   have hinf : (m.subA A).inf = m.inf.modify A.2.2 (· - 1) := by simp [Mults.subA, hA]
@@ -434,8 +434,8 @@ lemma wdivFun_subA_inf (hs : checkSupp C B mc Bi mci s = true) (hm : checkMults 
     rw [e _ hfin, Finsupp.single_apply, if_neg (by simp)]
     ring
   | inr w =>
-    obtain ⟨i', hi', hPl⟩ := inf_listed C hs w
-    rw [wdivFun_inr C hs hm' i' hi' w hPl, wdivFun_inr C hs hm i' hi' w hPl, hinf,
+    obtain ⟨i', hi', hPl⟩ := inf_listed_of C hs w
+    rw [wdivFun_inr_of C hs hm' i' hi' w hPl, wdivFun_inr_of C hs hm i' hi' w hPl, hinf,
       getD_modify _ _ _ _ _ (by omega), Finsupp.single_apply]
     have hiff : w₀ = w ↔ A.2.2 = i' := by
       constructor
@@ -470,9 +470,9 @@ theorem reduced_of_check (B : OrderBasis) (mc : MaxCert) (Bi : OrderBasis) (mci 
   obtain ⟨⟨⟨⟨⟨hfin0, hinf0⟩, hidx⟩, hdeg⟩, hL⟩, hd⟩ := h
   have sp := checkL_spec C B mc Bi mci s (m.subA A) lc hL
   have hm := checkMults_of_subA sp.mults
-  obtain ⟨hB, hBi, hfib, hfi, hπ, -⟩ := checkSupp_spec C sp.supp
-  have hmax := checkMaxAt_of_checkMax hB
-  obtain ⟨D, hD⟩ := wdiv_exists C B mc Bi mci s m sp.supp hm
+  obtain ⟨hBF, hBspan, hBi, hfib, hfi, hπ, -⟩ := sp.supp
+  have hmax := hBF
+  obtain ⟨D, hD⟩ := wdiv_exists_of C B mc Bi mci s m sp.supp hm
   obtain ⟨D', hD', hL0⟩ := L_eq_bot C B mc Bi mci s (m.subA A) lc hL hd
   have hnn : 0 ≤ D := Finsupp.le_def.2 fun q => by
     rw [show D q = wdivFun C s m q from congrFun hD q]

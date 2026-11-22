@@ -19,7 +19,7 @@ section Facts
 variable {C : Curve} [Fact (Irreducible C.toPolyK)] {B : OrderBasis} {mc : MaxCert} {π : PQ}
   {w : PlaceW} [Fact (Irreducible (CPolynomial.toPoly w.μ))]
   {ε : FF C →+* LaurentSeries (Kμ w.μ)} (hε : IsExpansion C w (RingEquiv.refl _) ε)
-  (hmax : checkMaxAt C B mc = true) (h : checkPlace C B π w = true)
+  (hmax : BasisFacts C B mc) (h : checkPlace C B π w = true)
 variable (pc : PlaceCheck C B π w)
 
 include pc hmax in
@@ -72,7 +72,7 @@ section Inv
 variable {C : Curve} [Fact (Irreducible C.toPolyK)] {B : OrderBasis} {mc : MaxCert}
 
 /-- The ideal a checked witness names, with its `e` and `deg μ`. -/
-lemma placeIs_facts (hmax : checkMaxAt C B mc = true) {π : PQ} {w : PlaceW}
+lemma placeIs_facts (hmax : BasisFacts C B mc) {π : PQ} {w : PlaceW}
     (h : checkPlace C B π w = true) {Q : Ideal (OC C)} (hQ : PlaceIs C w Q) :
     Q.IsMaximal ∧ Q.LiesOver (Ideal.span {CPolynomial.toPoly π}) ∧ Q.ramificationIdx ℚ[X] = w.e ∧
       w.μ.natDegree = π.natDegree * Q.inertiaDeg ℚ[X] := by
@@ -89,7 +89,7 @@ lemma placeIs_facts (hmax : checkMaxAt C B mc = true) {π : PQ} {w : PlaceW}
     placeW_natDegree_mu hε hmax pc⟩
 
 /-- **`e` and `deg μ` are place invariants.** -/
-lemma placeIs_e_deg (hmax : checkMaxAt C B mc = true) {π : PQ} {w w' : PlaceW}
+lemma placeIs_e_deg (hmax : BasisFacts C B mc) {π : PQ} {w w' : PlaceW}
     (h : checkPlace C B π w = true) (h' : checkPlace C B π w' = true) {Q : Ideal (OC C)}
     (hQ : PlaceIs C w Q) (hQ' : PlaceIs C w' Q) : w.e = w'.e ∧ w.μ.natDegree = w'.μ.natDegree := by
   obtain ⟨-, -, he, hd⟩ := placeIs_facts hmax h hQ

@@ -18,7 +18,7 @@ section RevConj
 variable {C : Curve} [Fact (Irreducible C.toPolyK)] {B : OrderBasis} {mc : MaxCert} {w : PlaceW}
   [Fact (Irreducible (CPolynomial.toPoly w.μ))]
   {ε : FF C →+* LaurentSeries (Kμ w.μ)} (hε : IsExpansion C w (RingEquiv.refl _) ε)
-  (hmax : checkMaxAt C B mc = true) (hμm : (CPolynomial.toPoly w.μ).Monic)
+  (hmax : BasisFacts C B mc) (hμm : (CPolynomial.toPoly w.μ).Monic)
 
 include hmax hμm in
 /-- Converse of `sep_mem`: an element of the place has numerator order above the denominator's,
@@ -109,7 +109,7 @@ lemma den_visible {π : PQ} {w : PlaceW} (h : checkPlace C B π w = true) (u : L
 
 /-- **Separator readings transfer between any two checked witnesses of the same place, at any
 precisions** ("in `P`" half). G-S3b needs no precision hypothesis for its separators. -/
-lemma sepI_transfer (hmax : checkMaxAt C B mc = true) {π π' : PQ} {w w' : PlaceW}
+lemma sepI_transfer (hmax : BasisFacts C B mc) {π π' : PQ} {w w' : PlaceW}
     (h : checkPlace C B π w = true) (h' : checkPlace C B π' w' = true) {R : Ideal (OC C)}
     (hw : ∃ ε : FF C →+* LaurentSeries (Kμ w.μ), IsExpansion C w (RingEquiv.refl _) ε ∧
       IsPlaceValuation C ε R)
@@ -136,7 +136,7 @@ lemma sepI_transfer (hmax : checkMaxAt C B mc = true) {π π' : PQ} {w w' : Plac
     sepI_of_mem hε' hmax (monic_of_checkIrrQZ pc'.μIrr) (by omega) u (den_visible h' u) hmem⟩
 
 /-- The "a unit at `P`" half. -/
-lemma sepJ_transfer (hmax : checkMaxAt C B mc = true) {π π' : PQ} {w w' : PlaceW}
+lemma sepJ_transfer (hmax : BasisFacts C B mc) {π π' : PQ} {w w' : PlaceW}
     (h : checkPlace C B π w = true) (h' : checkPlace C B π' w' = true) {R : Ideal (OC C)}
     (hw : ∃ ε : FF C →+* LaurentSeries (Kμ w.μ), IsExpansion C w (RingEquiv.refl _) ε ∧
       IsPlaceValuation C ε R)

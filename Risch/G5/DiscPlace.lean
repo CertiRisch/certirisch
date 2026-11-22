@@ -27,7 +27,7 @@ theorem disc_place_facts (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ)
       DiscPoly (((qpPoly p fw.π).comp (X + Polynomial.C ((xA : ℚ) : ℚ_[p]))).map
         (algebraMap ℚ_[p] 𝕂)) := by
   obtain ⟨hB, -, pc⟩ := placeCheck_of_supp C B mc Bi mci s hsupp fw hfw w hwf
-  have hmax := checkMaxAt_of_checkMax hB
+  have hmax := checkMaxAt_basis (checkMaxAt_of_checkMax hB)
   have : Fact (Irreducible (CPolynomial.toPoly w.μ)) := ⟨irreducible_of_checkIrrQZ _ _ _ pc.μIrr⟩
   have hπirr := irreducible_of_checkIrrQZ _ _ _ pc.πIrr
   have hπm := monic_of_checkIrrQZ pc.πIrr

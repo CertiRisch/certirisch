@@ -22,7 +22,7 @@ local notation "tp" => CPolynomial.toPoly
 
 /-- The denominator of `ldTrace` (that of `ldZ`) is nonzero once the root term and the derivative
 matrix check. -/
-lemma ldTrace_d_ne {C : Curve} [Fact (Irreducible C.toPolyK)] {c : GCert} (hmax : checkMaxAt C c.B c.mc = true)
+lemma ldTrace_d_ne {C : Curve} [Fact (Irreducible C.toPolyK)] {c : GCert} (hmax : BasisFacts C c.B c.mc)
     (hd : checkDeriv C c.B c.dw = true) {rt : RootTerm} (hp : checkRoot C c rt = true) :
     (ldTrace C.n c rt).d ≠ 0 := by
   unfold checkRoot at hp
@@ -68,7 +68,8 @@ theorem GReal.eVal_remGB (R : GReal inp Ck L) (c : GCert) (hc : checkCurveG inp 
       R.eVal c.B (remGB inp.C.n c ts rts) =
         R.gVal - R.logPart c (ts.map LogTerm.out) - (rts.map (R.rootPart c)).sum := by
   have hd := checkDeriv_of_checkHerm hh
-  have hmax := checkCurveG_max hc
+  haveI : Fact (Irreducible inp.C.toPolyK) := ⟨checkCurveG_irr hc⟩
+  have hmax := checkMaxAt_basis (checkCurveG_max hc)
   obtain ⟨hu, hrem⟩ := R.eVal_remG c hc hs hh ts hinv
   rw [List.all_eq_true] at hroot hinv
   refine ⟨hu, fun rt hrt α hα => (R.ldZ_eval c hc hd (hroot rt hrt) hα).1, ?_⟩

@@ -36,7 +36,7 @@ theorem GReal.lin_sol_deriv (c : GCert) (hc : checkCurveG inp c = true)
     (((cs.zip (gIdx inp.C.n c.lc)).map fun cj =>
       algebraMap ℚ L cj.1 * R.eVal c.B (wElt inp.C.n c.s c.lc cj.2)).sum)′ = R.eVal c.B c.hw.r := by
   letI : Fact (Irreducible inp.C.toPolyK) := ⟨checkCurveG_irr hc⟩
-  have hmax := checkCurveG_max hc
+  have hmax := checkMaxAt_basis (checkCurveG_max hc)
   have hs := checkCurveG_supp hc
   simp only [checkSupp, Bool.and_eq_true, List.all_eq_true] at hs
   set n := inp.C.n
