@@ -6,7 +6,9 @@
   its review; this version replaces it in place.
 - **TD-S spike done; the lead's decisions recorded** (§Decisions after the TD-S spike): milestone 1
   uses `S1b`; route (a) after K0, by the unramified extension `ℚ_q`.
-- **Amendment A** (lead, 2026-11-22): M1-S14 narrowed to `s.fins = []` for M1⁰; M1-S4b out of M1⁰.
+- **Amendment A** (lead, 2026-11-22): M1-S4b out of M1⁰; M1-S14 for M1⁰ restated as `s = ⟨[], fibreInfOf C⟩`
+  (the first narrowing, `s.fins = []`, was false: stop trigger 7, item 3); `fibreInfOf`'s precision
+  raised by `n²·E` (M1-S6 unchanged).
 - **Next:** the build of the stages for `S₁⁰` (P1–P5, `integrateM10`), stopping for trust-base
   sign-off before each gate.
 - **Reviews:** `notes/reviews/2026-11-22-adr54.md` (v1) and
@@ -119,6 +121,46 @@ The lead's decision, verbatim:
    (M1-S4) and (c0)–(c1)". M1-S4b moves to the first milestone-1 stage that consumes it; if none
    does, it is dropped then, with the reason. Its integrality half is proved in scratch
    (`biInf_integral`).
+
+3. **M1-S14 restated (stop trigger 7; lead, 2026-11-22).** The lead's decision, verbatim:
+
+   > Signed off: M1-S14 for M1⁰ requires s = ⟨[], fibreInfOf C⟩ (option
+   > 1), carried by gcertOf_s; and the fibreInfOf precision increase by
+   > n²·E (M1-S6 unchanged). Record both in ADR 0054's amendment A with
+   > the counterexample and why the earlier s.fins = [] wording was false.
+   > Add the counterexample as a permanent negative control (the
+   > precision-3 witness on y² = x³ + 1, mD = ⟨[], [0]⟩: no certificate
+   > passes checkLP). Then continue: M1-S14, M1-S24/S24s, M1-S13⁰,
+   > integrateM10 with M1-S20⁰, the tests and statement check; stop for
+   > trust-base sign-off before the gate.
+
+   - **Why item 1's wording was false.** `checkSuppP C s` accepts any witness at infinity that
+     passes `checkFibre`, whatever its precision `N` (the length of its expansion `ys`).
+     `checkLP`'s test at infinity (`memInf`) reads the expansion of each basis element up to its
+     order bound and needs `lo + e ≤ N`, where `lo = e·S − m`, `m = D(∞)`, and `S` is the
+     certificate's denominator exponent. A witness with small `N` passes `checkSuppP`, and then no
+     certificate passes `checkLP`.
+   - **The counterexample.** `C : y² = x³ + 1`, `s = ⟨[], w₃⟩` with `w₃` the witness `fibreInfOf`
+     produced before the change below (precision `N = n·Σaᵢ + r + 2 = 3`), `mD = ⟨[], [0]⟩`:
+     - `checkSuppP C s = true` (M1-S6 holds for `w₃`) and `checkMults s mD = true`;
+     - every certificate `lc` with `checkLP C s mD lc = true` has some `d_j ≥ 0`: by M1-S17
+       (`LP_basis`) its basis spans `L(0)`, which contains 1;
+     - `infCoords` gives `S ≥ K_j + d_j ≥ E·(n − 1) = 2` (`K_j ≥ E·(n − 1)` always, `E = infExp
+       = 2`), so `lo = e·S − m ≥ 4` and `memInf` needs `6 ≤ 3`.
+     So no certificate passes, and `checkLP_lcOf` with `hs0 : s.fins = []` is false at this `s`.
+     It is a permanent negative control in `Test/Adr54.lean`.
+   - **Why precision suffices now.** `lo ≤ n·E·(n − 1)` for the closed-form certificate,
+     independently of `D(∞)`, so `fibreInfOf`'s precision becomes `N = n·Σaᵢ + r + 2 + n²·E`
+     (`InfData.E = C.infExp`). M1-S6's statement is unchanged and still proved.
+   - **M1-S14 for M1⁰ (signed off)** takes the run's own support:
+     ```lean
+     theorem checkLP_lcOf (C : Curve) [Fact (Irreducible C.toPolyK)]
+         (hs : checkSuppP C ⟨[], fibreInfOf C⟩ = true) (mD : Mults)
+         (hm : checkMults ⟨[], fibreInfOf C⟩ mD = true) :
+         checkLP C ⟨[], fibreInfOf C⟩ mD (lcOf C ⟨[], fibreInfOf C⟩ mD) = true
+     ```
+     `gcertOf_s : (gcertOf inp).s = ⟨[], fibreInfOf inp.C⟩` (by `rfl`) carries it to M1-D24 and
+     M1-S24s, the only M1⁰ call sites (item 1). The general statement still moves to M1e/M1f.
 
 ## Decisions after the TD-S spike (lead, 2026-11-22), verbatim
 
