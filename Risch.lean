@@ -893,6 +893,7 @@ import Risch.AlgC.F2.Basic
 import Risch.AlgC.F2.Shift
 import Risch.AlgC.F2.Lift
 import Risch.AlgC.F2.Trager
+import Risch.AlgC.F2.Sqf
 import Risch.Fac.Defs
 import Risch.Fac.ZList
 import Risch.Fac.Rabin
