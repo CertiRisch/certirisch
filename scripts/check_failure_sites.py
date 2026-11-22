@@ -12,8 +12,10 @@ the failure-site table. For each data row, the backticked Lean names in the "exc
 
 Comments (`--`, `/- … -/`, docstrings) are removed before scanning declarations, so a name
 mentioned only in a comment does not count. Names match by whole dot-separated components
-(`foo` does not match `foo_bar`; `Run.rootOkG` matches `rootOkG`). A table with no data rows
-fails. Exit 0: every row passes; 1: a row fails; 2: section or table not found.
+(`foo` does not match `foo_bar`; `Run.rootOkG` matches `rootOkG`; `«foo»` matches `foo`). Names
+are Lean's full identifier syntax (scripts/lean_ident.py: `?`, `!`, primes, subscripts, Greek and
+letterlike symbols, `«…»`; lead, 2026-11-22, after ADR 0053's `inTanClass?_iff` was skipped). A table
+with no data rows fails. Exit 0: every row passes; 1: a row fails; 2: section or table not found.
 Self-test: scripts/test_check_failure_sites.py.
 """
 
@@ -22,11 +24,13 @@ import re
 import sys
 from pathlib import Path
 
-IDENT = re.compile(r"^[A-Za-z_À-ɏͰ-Ͽ][\w.'′₀-ₜÀ-ɏͰ-Ͽ]*$")
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import lean_ident  # noqa: E402  (Lean's identifier syntax)
+
 DECL = re.compile(
     r"^\s*(?:@\[[^\]]*\]\s*)*(?:(?:private|protected|noncomputable|partial|unsafe)\s+)*"
     r"(theorem|lemma|def|abbrev|structure|inductive|class|instance|opaque|axiom)\s+"
-    r"([^\s:({\[⦃]+)", re.M)
+    r"(" + lean_ident.NAME + r")", re.M)
 
 
 def strip_comments(src):
@@ -62,7 +66,7 @@ def decls(src):
 
 
 def matches(token, name):
-    t, d = token.split("."), name.split(".")
+    t, d = lean_ident.components(token), lean_ident.components(name)
     k = min(len(t), len(d))
     return t[-k:] == d[-k:]
 
@@ -140,7 +144,7 @@ def main():
     for r in rows:
         label = r[0] if r else "?"
         cell = r[excl] if excl < len(r) else ""
-        names = [s for s in re.findall(r"`([^`]+)`", cell) if IDENT.match(s)]
+        names = [s for s in re.findall(r"`([^`]+)`", cell) if lean_ident.is_name(s)]
         problems = []
         if not any(matches(t, nm) for t in names for nm in draft_lemmas):
             problems.append("names no theorem/lemma of the draft")
