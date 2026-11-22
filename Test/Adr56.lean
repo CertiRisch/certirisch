@@ -85,8 +85,7 @@ squarefree at `s = 0` -/
 -- ℚ(√2): z⁴ + 1 = (z² − √2 z + 1)(z² + √2 z + 1)
 #guard specOK (Z ^ 4 + 1 : Poly (NF P2)) && shape (Z ^ 4 + 1 : Poly (NF P2)) == [(2, 1), (2, 1)]
 
-/-! ### Through the interface (rule R2; review L-2): `#guard` evaluates through the deliverable even
-while its proof field is a `sorry` (only `#eval` refuses it) -/
+/-! ### Through the interface (rule R2; review L-2): the deliverable and its irreducibility half -/
 #guard ((factorSystemNF P4).factor fα).length == 2 && ((factorSystemNF P4).factor fα).any (·.1 == g1)
 #guard ((factorSystemNF Pi).factor (Z ^ 2 + 1)).length == 2 && ((factorSystemNF Pi).factor (Z ^ 2 - cz 2)).length == 1
 #guard ((factorSystemNF P2).factor (Z ^ 4 + 1)).length == 2 && ((factorSystemNF P2).factor (Z ^ 2 - cz 3)).length == 1
