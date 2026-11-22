@@ -9,7 +9,7 @@
     statement: six Lows (L-1 to L-6) and three nits, each folded in at A6b-b as the lead's brief
     directs (the note's Resolutions).
   - Built as A6b-b (Build log below). Trust base and the three new statements signed off
-    (lead, 2026-11-22); merged through the gate.
+    (lead, 2026-11-22); goes to `main` through the gate (its record names the merge).
 - **Number:** reserved in `RESERVED.md` on `main` (rule 14b). Commit `31ddef53` on `adr50-a6b`,
   merged docs-only at `34a8a101`.
 - **From:**
