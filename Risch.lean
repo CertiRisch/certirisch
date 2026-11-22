@@ -852,6 +852,7 @@ import Risch.AlgC.Interfaces
 import Risch.AlgC.M1.Scope
 import Risch.AlgC.M1.P1
 import Risch.AlgC.M1.P2
+import Risch.AlgC.M1.P3
 import Risch.Fac.Defs
 import Risch.Fac.ZList
 import Risch.Fac.Rabin
