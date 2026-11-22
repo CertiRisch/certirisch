@@ -14,6 +14,7 @@ The pole and degree arguments behind M1-S24 (`←`), in `Ck(x)`: if
 namespace Risch.AlgC.M1
 
 open Risch Risch.Hyp Risch.Super Polynomial Laurent
+open scoped Differential
 
 section Poles
 
@@ -158,5 +159,119 @@ lemma deg_of_Dk (n k : ℕ) (hn : 0 < n) {Tp c d q : C[X]} (hT0 : Tp ≠ 0) (hTd
   omega
 
 end Poles
+
+/-! ### Coordinates over `Ck(x)` in a realization of a G5 curve -/
+
+section Coords
+
+open Risch.GC Risch.GCInt CompPoly
+
+variable {inp : GInput} {Ck L : Type} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L]
+  [Differential L] [Algebra Ck L] [CharZero L] (G : GReal inp Ck L)
+
+local notation "ι" => algebraMap Ck[X] (RatFunc Ck)
+
+/-- `T` over `Ck`. -/
+noncomputable def tCk (T : PQ) : Ck[X] := (CPolynomial.toPoly T).map (algebraMap ℚ Ck)
+
+lemma _root_.Risch.GCInt.GReal.ψ_deriv (g : RatFunc Ck) : (G.ψ g)′ = G.ψ (ratDeriv g) := by
+  rw [ratFunc_deriv_eq G.ψ (fun z => z′) (fun a b => Derivation.map_add _ a b)
+    (fun a b => by rw [Derivation.leibniz, smul_eq_mul, smul_eq_mul])
+    (fun c => by rw [G.ψ_C, G.const]), G.ψ_X, G.x_deriv, mul_one]
+
+lemma _root_.Risch.GCInt.GReal.vx_eq_ψ (p : PQ) : G.vx p = G.ψ (ι ((CPolynomial.toPoly p).map (algebraMap ℚ Ck))) := by
+  rw [G.ψ_algebraMap, G.aeval_map_vx]
+
+variable {T : PQ} (hT : Risch.G5.superF inp.C = some T)
+include hT
+
+lemma _root_.Risch.GCInt.GReal.y_pow : G.y ^ inp.C.n = G.ψ (ι (tCk T)) := by
+  have hc := G.curve
+  rw [Risch.G5.toPoly_of_superF inp.C hT, Polynomial.eval₂_sub, Polynomial.eval₂_X_pow, Polynomial.eval₂_C,
+    sub_eq_zero] at hc
+  rw [hc, tCk, G.ψ_algebraMap, Polynomial.aeval_map_algebraMap, Polynomial.aeval_def]
+  rfl
+
+lemma tCk_ne_zero (hT0 : CPolynomial.toPoly T ≠ 0) : tCk (Ck := Ck) T ≠ 0 :=
+  (Polynomial.map_ne_zero_iff (algebraMap ℚ Ck).injective).2 hT0
+
+lemma _root_.Risch.GCInt.GReal.y_ne_zero (hT0 : CPolynomial.toPoly T ≠ 0) (hn : 1 ≤ inp.C.n) : G.y ≠ 0 := by
+  intro h0
+  have h := G.y_pow hT
+  rw [h0, zero_pow (by omega)] at h
+  exact tCk_ne_zero hT hT0 ((map_eq_zero_iff _ (RatFunc.algebraMap_injective Ck)).1
+    ((map_eq_zero_iff G.ψ G.ψ.injective).1 h.symm))
+
+/-- `y′ = (T′/(n·T))·y`. -/
+lemma _root_.Risch.GCInt.GReal.y_deriv (hT0 : CPolynomial.toPoly T ≠ 0) (hn : 1 ≤ inp.C.n) :
+    G.y′ = G.ψ (ratDeriv (ι (tCk T)) / ((inp.C.n : RatFunc Ck) * ι (tCk T))) * G.y := by
+  have hy := G.y_ne_zero hT hT0 hn
+  have h2 : (inp.C.n : L) * G.y ^ (inp.C.n - 1) * G.y′ = G.ψ (ratDeriv (ι (tCk T))) := by
+    rw [← G.ψ_deriv, ← G.y_pow hT, Derivation.leibniz_pow]; simp [smul_eq_mul]; ring
+  have hn' : (inp.C.n : L) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
+  have hyn : G.y ^ inp.C.n = G.y ^ (inp.C.n - 1) * G.y := by
+    rw [← pow_succ]; congr 1; omega
+  rw [map_div₀, map_mul, map_natCast, ← h2, ← G.y_pow hT, hyn]
+  have hyp : G.y ^ (inp.C.n - 1) ≠ 0 := pow_ne_zero _ hy
+  field_simp
+
+/-- The derivative of `a·yᵏ`: `(a′ + (k/n)·(T′/T)·a)·yᵏ`. -/
+lemma _root_.Risch.GCInt.GReal.deriv_mono (hT0 : CPolynomial.toPoly T ≠ 0) (hn : 1 ≤ inp.C.n) (a : RatFunc Ck) (k : ℕ) :
+    (G.ψ a * G.y ^ k)′ = G.ψ (ratDeriv a +
+      (k : RatFunc Ck) * ratDeriv (ι (tCk T)) / ((inp.C.n : RatFunc Ck) * ι (tCk T)) * a) * G.y ^ k := by
+  rw [Derivation.leibniz, Derivation.leibniz_pow, G.ψ_deriv, G.y_deriv hT hT0 hn]
+  simp only [smul_eq_mul, nsmul_eq_mul, map_add, map_mul, map_div₀, map_natCast]
+  rcases Nat.eq_zero_or_pos k with rfl | hk
+  · simp
+  · have e : G.y ^ k = G.y ^ (k - 1) * G.y := by rw [← pow_succ]; congr 1; omega
+    rw [e]; ring
+
+omit hT in
+lemma _root_.Risch.GCInt.GReal.bL_powB (k : ℕ) (hk : k < inp.C.n) : G.bL (powB inp.C.n) k = G.y ^ k := by
+  have hden : lget (powB inp.C.n).den k = 1 := by
+    simp [powB, lget, List.getD_eq_getElem?_getD, hk]
+  rw [GReal.bL, hden, GReal.vx, CPolynomial.toPoly_one, eval₂_one, div_one, GReal.vy]
+  have hnum : (powB inp.C.n).num.getD k [] = (List.range inp.C.n).map fun j => if k = j then (1 : PQ) else 0 := by
+    simp [powB, List.getD_eq_getElem?_getD, hk]
+  rw [hnum, List.length_map, List.length_range, Finset.sum_eq_single k]
+  · rw [lget, getD_map_range _ _ hk, if_pos rfl, GReal.vx, CPolynomial.toPoly_one, eval₂_one, one_mul]
+  · intro j hj hjk
+    rw [lget, getD_map_range _ _ (Finset.mem_range.1 hj), if_neg (Ne.symm hjk), GReal.vx,
+      CPolynomial.toPoly_zero, eval₂_zero, zero_mul]
+  · intro h; exact absurd (Finset.mem_range.2 hk) h
+
+omit hT in
+/-- **Coordinates**: every `z ∈ L` is `Σ_{k<n} ψ(Wₖ)·yᵏ`. -/
+lemma _root_.Risch.GCInt.GReal.decomp [Fact (Irreducible inp.C.toPolyK)] {mc : MaxCert}
+    (hmax : BasisFacts inp.C (powB inp.C.n) mc) (z : L) :
+    ∃ W : ℕ → RatFunc Ck, z = ∑ k ∈ Finset.range inp.C.n, G.ψ (W k) * G.y ^ k := by
+  obtain ⟨a, ha⟩ := (Submodule.mem_span_range_iff_exists_fun G.Kx).1 (G.bL_span hmax (Submodule.mem_top (x := z)))
+  refine ⟨fun k => if hk : k < inp.C.n then G.eψ.symm (a ⟨k, hk⟩) else 0, ?_⟩
+  rw [← ha, ← Fin.sum_univ_eq_sum_range]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  simp only [dif_pos k.2]
+  rw [Algebra.smul_def, G.bL_powB k k.2]
+  congr 1
+  rw [← G.eψ_apply, RingEquiv.apply_symm_apply]
+  rfl
+
+omit hT in
+/-- **Uniqueness of coordinates.** -/
+lemma _root_.Risch.GCInt.GReal.decomp_unique [Fact (Irreducible inp.C.toPolyK)] {mc : MaxCert}
+    (hmax : BasisFacts inp.C (powB inp.C.n) mc) {a b : ℕ → RatFunc Ck}
+    (h : ∑ k ∈ Finset.range inp.C.n, G.ψ (a k) * G.y ^ k = ∑ k ∈ Finset.range inp.C.n, G.ψ (b k) * G.y ^ k) :
+    ∀ k < inp.C.n, a k = b k := by
+  have hli := Fintype.linearIndependent_iff.1 (G.bL_indep hmax)
+    (fun k => G.eψ (a k - b k)) (by
+      rw [← sub_eq_zero, ← Finset.sum_sub_distrib, ← Fin.sum_univ_eq_sum_range] at h
+      rw [← h]
+      refine Finset.sum_congr rfl fun k _ => ?_
+      rw [Algebra.smul_def, G.bL_powB k k.2, IntermediateField.algebraMap_apply, G.eψ_apply, map_sub, sub_mul])
+  intro k hk
+  have := hli ⟨k, hk⟩
+  rw [map_eq_zero_iff _ G.eψ.injective, sub_eq_zero] at this
+  exact this
+
+end Coords
 
 end Risch.AlgC.M1
