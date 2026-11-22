@@ -30,6 +30,19 @@ lattice-based generator choice; how many then reach S2b. Report; stop."
 After ADR 0053's gate (2026-11-22): "Report the tower-builder measurements when that run finishes
 (no rush), then draft the tower builder's ADR from them."
 
+## The lead's decisions on v0.1 (2026-11-22), verbatim
+
+"Decisions on ADR 0055: D1 (a) a new RepCertC beside RepCertK, leaving repOfK, repOfS and their
+signed-off statements untouched. D2 (a) formal constant symbols that must cancel in the top value,
+with a proved specialization theorem covering both answers: integral (no denominator of the
+antiderivative vanishes when the symbols are read as the actual constants, or the statement says
+where) and notElementary (non-elementarity at generic symbols implies it at the actual values, via
+invariance of elementarity under extension of constants, since the symbols cancel from the
+integrand); the δ-test stays a measurement only. D3 (a) one ADR, completeness under its own stop
+trigger. D4 refuse rootOverLog with a proved meaning (out of the transcendental class). Use
+FQ(k+3) (no more than 3 new constants measured). Write the Lean draft and the full checklist
+(--strict-listings); stop for my review brief."
+
 ## Summary
 
 Measured through compiled Lean (an untrusted prototype builder in `speccorpus`, over
