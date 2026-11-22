@@ -420,6 +420,13 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
     prebuilt, 32 jobs) peaked at 7.3 GB (cgroup `memory.peak`, 2026-11-21),
     so 16G leaves about 2x margin. Inside the CI container there is no user
     systemd; the container's own limit applies there.
+    Scripts under `scripts/` start Lean only under a cap (lead,
+    2026-11-21): `proclimit.run_lean` (16384 MB; a stop at the cap raises
+    `LeanCapError`, never a compile result), `run_limited` with `rss_mb`,
+    `proclimit.run_lake_build` (`lake build` in the scope above), or
+    `proclimit.py --rss-mb` in shell. `scripts/test_lean_caps.py` (a
+    `fullsuite.sh` step) checks every call statically, with negative
+    controls.
 
 ## Definitions need human sign-off
 
