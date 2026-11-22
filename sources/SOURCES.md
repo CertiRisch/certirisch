@@ -126,17 +126,16 @@ Flags (⚑): kept local; public copies:
 
 Copyrighted sources live in `~/sources-local/` and are never committed (CLAUDE.md, "Mathematical
 sources"); these tables are their record in the repository. One row per file in that directory as
-of 2026-11-21 (56 files: 40 under "Books" and "Articles", and the 16 moved from `sources/` that day,
+of 2026-11-21 (59 files: 43 under "Books" and "Articles", and the 16 moved from `sources/` that day,
 in the last table; the two Knowles papers, found untracked in the shared checkout's `sources/`,
-moved here that day with the lead's approval, their rows carrying their own hashes). Details were taken from each file's first pages (title page, JSTOR or publisher
-cover, copyright page), not from filenames; the van Hoeij, Trager and Siu files have no text layer
-on their first page and were read from its image. DOIs were matched on Crossref
-(api.crossref.org, 2026-11-21) against those details, or are printed in the file ("printed").
-Hashes, page counts and text layers of the first 38 are in the "Local copies" table above (for the
-festschrift and the SYMSAC abstract, in their rows). Paths are relative to `~/sources-local/`.
-
-Three files added later on 2026-11-21 by the lead (Pohst–Zassenhaus, Duval, Walker) have rows in
-the "Local copies" table and below; the counts above do not include them.
+moved here that day with the lead's approval, their rows carrying their own hashes; Pohst–Zassenhaus,
+Duval and Walker were added by the lead later that day). Details were taken from each file's first
+pages (title page, JSTOR or publisher cover, copyright page), not from filenames; the van Hoeij,
+Trager and Siu files have no text layer on their first page and were read from its image. DOIs were
+matched on Crossref (api.crossref.org, 2026-11-21) against those details, or are printed in the file
+("printed"). Hashes, page counts and text layers of the first 38 and of Pohst–Zassenhaus, Duval and
+Walker are in the "Local copies" table above (for the festschrift and the SYMSAC abstract, in their
+rows). Paths are relative to `~/sources-local/`.
 
 **Books**
 
