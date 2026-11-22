@@ -9,13 +9,19 @@
 - **Amendment A** (lead, 2026-11-22): M1-S4b out of M1⁰; M1-S14 for M1⁰ restated as `s = ⟨[], fibreInfOf C⟩`
   (the first narrowing, `s.fins = []`, was false: stop trigger 7, item 3); `fibreInfOf`'s precision
   raised by `n²·E` (M1-S6 unchanged); the residue clauses and `integrateM10` work on the reduced
-  input `red inp` (item 4: M1-S13⁰ as signed off was false). A short targeted review of amendment A
-  precedes the gate.
-- **Next:** the build of the stages for `S₁⁰` (P1–P5, `integrateM10`), stopping for trust-base
-  sign-off before each gate.
-- **Reviews:** `notes/reviews/2026-11-22-adr54.md` (v1) and
-  `notes/reviews/2026-11-22-adr54-rereview.md` (v2), each with REPORT.md verbatim, the
-  resolutions and the provenance check.
+  input `red inp` (item 4: M1-S13⁰ as signed off was false). Its targeted review found it true
+  (item 5); Appendix A's general M1-S14 is marked superseded and false as stated (item 5, M-1).
+- **M1⁰ built (branch `m1-s10`):** `completeOn_M10 : CompleteOn S10 integrateM10` (M1-S20⁰) is
+  proved, the first algebraic class proved complete. Its statement check `Test/Adr54Statements.lean`
+  (with `scripts/test_adr54_statements.py`, the `ci.yml` and `fullsuite.sh` lines, and lemma-map row
+  `RISCH-0054-1`) is signed off by the lead (item 5). About 7,400 lines in `Risch/AlgC/M1/` (27
+  modules) and about 550 more in the GC/GCInt/G5 refactor, against the calibrated 9,530–24,600.
+- **Next:** the gate merge of `m1-s10`; before M1e, `hermOf` once per run and profiled (item 5,
+  L-2); then F2 (its own ADR), M1c, M1e, M1f, M1g.
+- **Reviews:** `notes/reviews/2026-11-22-adr54.md` (v1),
+  `notes/reviews/2026-11-22-adr54-rereview.md` (v2) and `notes/reviews/2026-11-22-adr54A.md`
+  (amendment A and the built M1⁰ run), each with REPORT.md verbatim, the resolutions and the
+  provenance check.
 - **Depends on:**
   - ADR 0052, signed off (`548dbef1`): `CompleteOn`, R1–R2, decision 5. F1 is merged (`06cfa606`,
     record `dee04a2`).
@@ -113,7 +119,7 @@ The lead's decision, verbatim:
      at the one place at infinity is at least `−D(∞)`. The orders `ord∞(xʲyⁱ) = −(n j + d i)` are
      distinct mod `n` (`gcd(n, d) = 1`), so the power basis is already reduced and the certificate has
      a closed form (no Popov/Hess reduction).
-   - **The general statement** (any `s`, finite fibres included) moves to M1e/M1f, where finite fibres
+   - **The general statement** (any `s`, finite fibres included; false as stated, item 5 M-1) moves to M1e/M1f, where finite fibres
      first appear. It needs a reduced-basis producer with completeness, the 2,000–5,000 item of
      §Stages.
 2. **M1-S4b (`biInf_max`) leaves M1⁰.** M1-S16 and M1-S17 are proved without it: the signed-off
@@ -162,7 +168,8 @@ The lead's decision, verbatim:
          checkLP C ⟨[], fibreInfOf C⟩ mD (lcOf C ⟨[], fibreInfOf C⟩ mD) = true
      ```
      `gcertOf_s : (gcertOf inp).s = ⟨[], fibreInfOf inp.C⟩` (by `rfl`) carries it to M1-D24 and
-     M1-S24s, the only M1⁰ call sites (item 1). The general statement still moves to M1e/M1f.
+     M1-S24s, the only M1⁰ call sites (item 1). The general statement is false as stated (the same
+     counterexample; item 5 M-1): M1e/M1f restate it with a precision hypothesis.
 
 4. **The residue clauses on the reduced input (stop trigger 7; lead, 2026-11-22).** The lead's
    decision, verbatim:
@@ -205,6 +212,60 @@ The lead's decision, verbatim:
      coordinate. M1-S13⁰'s and M1-S13's statements are unchanged. M1-S24/S24s (about `gcertOf`) are
      used at `red inp` through a proved `S10 (red inp) ↔ S10 inp`.
    - Both counterexamples are permanent tests in `Test/Adr54.lean`.
+
+5. **The targeted review of amendment A and the built M1⁰ run (lead, 2026-11-22).** The review
+   (`notes/reviews/2026-11-22-adr54A.md`, of `m1-s10` at `a7434709`) found amendment A's changes
+   true and the built run an implementation of the runs section, with one medium and three low
+   findings. The lead's decisions, verbatim:
+
+   > Congratulations: completeOn_M10 is the first algebraic class proved
+   > complete. The trust-base items (Test/Adr54Statements.lean,
+   > scripts/test_adr54_statements.py, the ci.yml and fullsuite.sh lines,
+   > lemma-map row RISCH-0054-1) are signed off, conditional on the
+   > targeted review of amendment A, which is starting now (it also covers
+   > the newly pinned integrateM10 body). Wait for its report before
+   > gate_merge.sh m1-s10.
+
+   > ADR 0054 amendment A review: copy ~/scratch/review-adr54A/REPORT.md
+   > into notes/reviews/ with the provenance check (replay the reviewer's
+   > writes, as before). Trust-base items confirmed signed off. In this
+   > merge's docs: M-1 mark Appendix A's general M1-S14 superseded by item
+   > 3 and false as stated (citing checkLP_prec); record that M1e/M1f must
+   > restate it with a precision hypothesis on every listed place (or on
+   > the run's own producers' supports), with a failure-site row. L-1 the
+   > runs section on red inp (step 5) and ratAnti (step 3); add def red to
+   > Appendix A; fix infN's docstring at the next code change. L-2 record
+   > the measurements (genus 2: >300 s, hermOf ~115 s, computed twice) as
+   > a known cost; before M1e, compute hermOf once per run and profile it,
+   > then add a second-curve guard once under the limit. L-3 noted. Then
+   > gate_merge.sh m1-s10.
+
+   - **M-1. The general M1-S14 is false as stated.** Appendix A's `checkLP_lcOf` for every `s`
+     with `checkSuppP C s` is superseded by item 3 (marked in Appendix A). It is false: `s = ⟨[],
+     w₃⟩` passes `checkSuppP` and no certificate passes `checkLP` (`fib3_no_cert`, from
+     `checkLP_prec` in `Risch/AlgC/M1/LP.lean`: with no finite fibre and `D(∞) = m ≥ 0`, any passing
+     certificate forces `e·E·(n−1) − m + e ≤ |ys|`). **M1e/M1f must restate it** with a precision
+     hypothesis on every listed place (what `checkLP_prec` measures, at the finite places too), or
+     on the supports of the run's own producers only, as item 3 does at infinity. Failure-site row:
+     §7, "a listed place's expansion too short for `checkLP`".
+   - **L-1. The runs section on `red inp`.** Steps 3 and 5 now say `ratAnti (red inp)` and
+     `antiderOf (gcertOf (red inp)) cs` (on `inpA` the unreduced pieces carry residues `∓1` over
+     `x = 0`, which cancel only in their sum); Appendix A has item 4's `def red`. `infN`'s docstring
+     (`P3.lean`, still `N = n·Σ aᵢ + r + 2`; the code adds `n·n·E`) is fixed at the next code change.
+   - **L-2. A known cost: the run is slow beyond genus 1.** The run is `#guard`ed only on `y² = x³ + 1`.
+     The review measured, interpreted, with a 300 s limit:
+     - on `y² = x⁵ + 1` (genus 2), `y′`: the full run did not finish in 300 s; `hermOf` alone took
+       about 115 s, and it is computed twice (by `resZero` through `resPoly`, and by `gcertOf`, on
+       the same `upper (red inp)` data); `resPolyQ`, `checkSuppP` on the run's support and
+       `fibreInfOf` took about 3 s each;
+     - on `y⁷ = x² + x + 1`, `y′`: the full run did not finish in 300 s.
+
+     So no test of the run beyond `n = 2`, `deg T = 3` fits `run_tests.py`'s 300 s default limit.
+     **Before M1e:** compute `hermOf` once per run, profile it, and add a second-curve `integrateM10`
+     guard once it is under the limit. Not a correctness issue.
+   - **L-3.** Three of `test_adr54_statements.py`'s perturbations (item 1's false M1-S14,
+     `prinP_sound` on `biInf`, the unreduced M1-D15) fail by a deterministic heartbeat timeout, not
+     a type mismatch. Noted; no change.
 
 ## Decisions after the TD-S spike (lead, 2026-11-22), verbatim
 
@@ -351,15 +412,19 @@ Notes on the table:
    `.zeroDenominator`. On `superM1`, `Valid` holds by M1-S3.
 2. If `resZero inp` fails (both residue polynomials must be monomials in `Z`), refuse
    `.outOfScope`. That is true by M1-S13⁰.
-3. Integrate `g₀` by `integrateRational`. It is residue-free, so its integral is rational.
+3. Everything below is computed on `red inp` (amendment A item 4). Integrate its `g₀` by `ratAnti
+   (red inp)`: the rational part `H₀ + ∫P₀` of its Hermite decomposition (`decompose`; the rational
+   part of `integrateRational`). Its log part vanishes on `resPolyQ`'s monomial condition, so the
+   integral is rational.
 4. For the `y^{≥1}` part: Hermite (`derivOf`, `hermOf`) gives `h′ + r`. With all residues `0`,
    `r dx` (not `r`) is regular at every finite place, and an antiderivative is regular there, so
    the support of `D∞` is `⟨[], fibreInfOf C⟩`. (On `y² = x³ + 1`, `r = y/(x+1)` is residue-free
    with `ord_P r = −1` at the branch place over `−1`; `gcertOf` does not assume `r` integral.)
    Then `D∞` (`dInf`, existing), `L(D∞)` (`lcOf`, checked by `checkLP`) and the linear system
    (`linOf`).
-5. A solution `cs` gives `integral` with `v = ratAnti inp + antiderOf (gcertOf inp) cs`, which
-   differentiates to `g` by M1-S24s. An inconsistency gives `notElementary` (M1-S24, M1-S8,
+5. A solution `cs` gives `integral` with `v = ratAnti (red inp) + antiderOf (gcertOf (red inp)) cs`
+   (`μ = X`, `ρ = 0`, no logs), which differentiates to `g` by M1-S24s at `red inp` (with
+   `S10 (red inp) ↔ S10 inp` and `gVal_red`). An inconsistency gives `notElementary` (M1-S24, M1-S8,
    M1-S21).
 
 **`integrateM1` on `S₁` (stage M1g):** steps 1 and 3–5 as above, except:
@@ -642,6 +707,7 @@ The `notElementary` exhibit for `S₁⁰` (`∫ dx/y`: `ResidueFree`) and a nonz
 | residues of the upper part at branch places misread (M-2) | wrong divisor | `res_upper_branch` |
 | Hermite fails | the run refuses | `checkHerm_hermOf` |
 | no `L(D∞)` certificate | the run refuses | `checkLP_lcOf` |
+| a listed place's expansion too short for `checkLP` (amendment A item 5, M-1; M1e/M1f restate M1-S14 with a precision hypothesis) | the run refuses, or a false completeness statement | `checkLP_prec` (at M1⁰ the run's own support: `checkLP_lcOf`) |
 | no linear-system witness | the run refuses | `checkLinG_linOf` |
 | the residue-free branch answers wrongly through the entry points | a false answer | `linOf_iff` |
 | the run's antiderivative is wrong though the system is solvable | a false `integral` | `lin_sol_derivP` |
@@ -811,6 +877,10 @@ exit 1
 ```
 
 ## Appendix A: the Lean draft (`~/scratch/adr54/v3/Draft.lean`, verbatim)
+
+As amended by amendment A: M1-D15 on `red inp` and item 4's `def red`; M1-S14 marked superseded
+and false as stated (item 5). It compiles against `Risch` without the M1 build (checked at the merge
+of `m1-s10` with the namespace renamed, since the built declarations now share its names).
 
 ```lean
 import Risch
@@ -1193,7 +1263,10 @@ theorem elementary_iff_of_residueFree {inp : AlgInput} (hS : superM1 inp.C = tru
 pp. 64–65), computed by linear algebra over the power basis (`Risch/Linear`'s `solve`). -/
 def lcOf (C : Curve) (s : WSupp) (mD : Mults) : LCert := sorry
 
-/-- **M1-S14 (the `L(D)` certificate is complete; against `checkLP`, review H-1).** -/
+/-- **M1-S14 (the `L(D)` certificate is complete; against `checkLP`, review H-1).** **Superseded by
+amendment A item 3, and false as stated** (item 5, M-1): `s = ⟨[], w₃⟩` passes `checkSuppP` and no
+certificate passes `checkLP` (`checkLP_prec`, `fib3_no_cert`). M1e/M1f restate it with a precision
+hypothesis. -/
 theorem checkLP_lcOf (C : Curve) [Fact (Irreducible C.toPolyK)] (s : WSupp)
     (hs : checkSuppP C s = true) (mD : Mults) (hm : checkMults s mD = true) :
     checkLP C s mD (lcOf C s mD) = true := by
@@ -1252,6 +1325,9 @@ def resPoly (inp : AlgInput) : PQ := sorry
 /-- **M1-D14b. The rational part's residue polynomial** (Rothstein–Trager for `g₀ = num₀/den`
 after Hermite: `res_x(D, N − Z·D′)`, `Risch.Poly.resultant`), computed. -/
 def resPolyQ (inp : AlgInput) : PQ := sorry
+
+/-- **Amendment A item 4. The reduced input:** the numerator reduced mod `yⁿ − T`. -/
+def red (inp : AlgInput) : AlgInput := { inp with num := yreduce inp.C.n inp.C.low inp.num }
 
 /-- **M1-D15. The residue clauses, decided:** rational iff every irreducible factor (F1's
 `factorQ`) of both residue polynomials is linear; residue-free iff both are monomials in `Z`. -/
