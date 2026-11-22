@@ -14,6 +14,13 @@ open Polynomial Risch.NumField
 
 namespace Risch.AlgC
 
+/-- `if` on a true condition (Mathlib's `if_pos` is deprecated on this toolchain). -/
+theorem iteP {α : Sort*} {c : Prop} [Decidable c] (h : c) {a b : α} : (if c then a else b) = a := by
+  simp [h]
+/-- `if` on a false condition. -/
+theorem iteN {α : Sort*} {c : Prop} [Decidable c] (h : ¬ c) {a b : α} : (if c then a else b) = b := by
+  simp [h]
+
 /-- `ztrim` drops trailing zeros only: coefficients are unchanged. -/
 theorem getD_ztrim (l : List ℤ) (i : ℕ) : (ztrim l).getD i 0 = l.getD i 0 := by
   set Z := (l.reverse.takeWhile (· == 0)).reverse with hZ

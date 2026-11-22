@@ -853,6 +853,7 @@ import Risch.Fac.Defs
 import Risch.Fac.ZList
 import Risch.Fac.Rabin
 import Risch.Fac.Hensel
+import Risch.Fac.RRef
 
 /-!
 # Risch: a verified integration procedure
