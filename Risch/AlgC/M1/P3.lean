@@ -46,6 +46,7 @@ structure InfData where
   ℓ : ℚ
   U : PQ
   sumA : ℕ
+  E : ℕ
 
 def infData (C : Curve) : InfData :=
   match superF C with
@@ -54,15 +55,15 @@ def infData (C : Curve) : InfData :=
     let r := n * C.infExp - T.natDegree
     let a := invMod r n
     ⟨n, r, a, (a * r - 1) / n, T.leadingCoeff, -(C.atInf.low.getD 0 0),
-      ((List.range n).map fun i => i * r / n).sum⟩
-  | none => ⟨0, 0, 0, 0, 1, 0, 0⟩
+      ((List.range n).map fun i => i * r / n).sum, C.infExp⟩
+  | none => ⟨0, 0, 0, 0, 1, 0, 0, 0⟩
 
 /-- `G_m = [tᵐ] U(c tⁿ)/t^{n r}`: `c^{r + m/n} U_{r + m/n}` when `n ∣ m`, else `0`. -/
 def infG (D : InfData) (m : ℕ) : ℚ :=
   if m % D.n = 0 then (D.ℓ ^ D.a)⁻¹ ^ (D.r + m / D.n) * D.U.coeff (D.r + m / D.n) else 0
 
 /-- The precision of the witness at infinity: `N = n·Σ aᵢ + r + 2`. -/
-def infN (D : InfData) : ℕ := D.n * D.sumA + D.r + 2
+def infN (D : InfData) : ℕ := D.n * D.sumA + D.r + 2 + D.n * D.n * D.E
 
 /-- The constants: `c = ℓ^{−a}` (`x = c tⁿ`) and `s0 = ℓ^{−b}` (`S(0)`). -/
 def infc (D : InfData) : ℚ := (D.ℓ ^ D.a)⁻¹
@@ -262,7 +263,7 @@ lemma infData_facts {C : Curve} (h : superM1 C = true) :
         invMod (C.n * C.infExp - T.natDegree) C.n,
         (invMod (C.n * C.infExp - T.natDegree) C.n * (C.n * C.infExp - T.natDegree) - 1) / C.n,
         T.leadingCoeff, -(C.atInf.low.getD 0 0),
-        ((List.range C.n).map fun i => i * (C.n * C.infExp - T.natDegree) / C.n).sum⟩ := by
+        ((List.range C.n).map fun i => i * (C.n * C.infExp - T.natDegree) / C.n).sum, C.infExp⟩ := by
   obtain ⟨T, hT, -⟩ := squarefree_of_superM1 h
   obtain ⟨hV, -, hT0⟩ := superF_valid hT
   have hn2 : 2 ≤ C.n := by
