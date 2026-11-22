@@ -167,14 +167,9 @@ theorem powB_span (C : Curve) [Fact (Irreducible C.toPolyK)] (h : superM1 C = tr
     exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨k, rfl⟩)
 
 
-/-- **M1-S4b (P2, infinity; review M-1).** On G5's curves `biInf` is integral over `ℚ[t]` and
-maximal at `t` (the conclusion `checkMaxAt` gives through `mem_span_of_checkMaxAt`). -/
-theorem biInf_max (C : Curve) [Fact (Irreducible C.atInf.toPolyK)] (h : superM1 C = true) :
-    (∀ j, IsIntegral (Polynomial ℚ) ((biInf C).elem C.atInf j)) ∧
-    ∀ z : FF C.atInf, IsIntegral (Polynomial ℚ) z →
-      (∃ k : ℕ, (Polynomial.X : Polynomial ℚ) ^ k • z ∈ (biInf C).span C.atInf) →
-      z ∈ (biInf C).span C.atInf := by
-  sorry
+/- M1-S4b (`biInf_max`) left M1⁰ by ADR 0054 amendment A (lead, 2026-11-22): M1-S16/S17 do not
+need it; it moves to the first milestone-1 stage that consumes it. -/
+
 
 local notation "tp" => CPolynomial.toPoly
 
