@@ -45,4 +45,68 @@ lemma g0Val_decomp {J : AlgInput} (hS : superM1 J.C = true) (hd : J.den ≠ 0) (
   rw [hg0, hf, map_add, map_add, map_div₀, G.Φ₀_deriv, map_add, hP, hΦψ, hΦψ]
   rw [hΦψ]
 
+lemma lget_gOf_zero {J : AlgInput} (hlen : J.num.length ≤ J.C.n) (hn : 1 ≤ J.C.n) :
+    lget (gOf J).c 0 = 0 := by
+  have hu : (upper J).num.length ≤ J.C.n := by
+    simp only [upper, List.length_cons, List.length_drop]; omega
+  simp only [gOf, yreduce_eq, show (upper J).num.length - J.C.n = 0 by omega, List.range_zero,
+    List.foldl_nil]
+  rw [lget, getD_map_range _ _ (by omega)]
+  simp [upper, lget]
+
+/-- **The `y^{≥1}` part in a realization:** `g − g₀ = h′ + (Σ cₖ yᵏ)/D` for `hermOf`'s pieces, and the
+`y⁰` coordinate of the remainder is a derivative. -/
+lemma up_decomp {J : AlgInput} (hS : superM1 J.C = true) (hd : J.den ≠ 0) (hlen : J.num.length ≤ J.C.n)
+    (R : AlgReal J Ck L) :
+    R.gVal - g0Val R = ((R.toG hS).eVal (powB J.C.n) (hermOf J.C (gOf J)).h)′ +
+      (∑ k ∈ Finset.range J.C.n, R.ψ (ι (mC (tp (lget (hermOf J.C (gOf J)).r.c k)))) * R.y ^ k) /
+        R.ψ (ι (mC (tp (hermOf J.C (gOf J)).r.d))) ∧
+    R.ψ (ι (mC (tp (lget (hermOf J.C (gOf J)).r.c 0))) / ι (mC (tp (hermOf J.C (gOf J)).r.d))) =
+      -(R.ψ (ι (mC (tp (lget (hermOf J.C (gOf J)).h.c 0))) / ι (mC (tp (hermOf J.C (gOf J)).h.d))))′ := by
+  haveI : Fact (Irreducible (gin J).C.toPolyK) := ⟨irreducible_of_checkEis' _ _ (checkEis_eisOf _ hS)⟩
+  haveI : Fact (Irreducible J.C.toPolyK) := ⟨irreducible_of_checkEis' _ _ (checkEis_eisOf _ hS)⟩
+  set G := R.toG hS
+  have hh := checkHerm_hermOf J.C hS (gOf J) hd
+  obtain ⟨hHval, -⟩ := herm_sound (C := (gin J).C) hh
+  have hHL : G.eVal (powB J.C.n) (gOf J) = (G.eVal (powB J.C.n) (hermOf J.C (gOf J)).h)′ +
+      G.eVal (powB J.C.n) (hermOf J.C (gOf J)).r := by
+    have := congrArg G.toFF hHval
+    rwa [map_add, G.toFF_deriv, G.toFF_val, G.toFF_val, G.toFF_val] at this
+  have hsrc : G.eVal (powB J.C.n) (gOf J) = R.gVal - g0Val R := by
+    rw [eVal_gOf (low_length_of_superM1 hS) G, AlgReal.gVal, g0Val]; rfl
+  refine ⟨?_, ?_⟩
+  · rw [← hsrc, hHL]
+    erw [G.eVal_powB (hermOf J.C (gOf J)).r]
+    rw [Finset.sum_div]
+    congr 1
+    refine Finset.sum_congr rfl fun k _ => ?_
+    rw [map_div₀, div_mul_eq_mul_div]; rfl
+  · obtain ⟨T, hT, hn2, hd2, -⟩ := infData_facts hS
+    have hT0 : tp T ≠ 0 := by
+      intro h0; rw [CPolynomial.natDegree_toPoly, h0, Polynomial.natDegree_zero] at hd2; omega
+    have hT' : superF (gin J).C = some T := hT
+    have hmax : BasisFacts J.C (powB J.C.n) (mcPow J.C) := checkC01_basis (checkC01_mcPow J.C hS)
+    set e := fun (b : BElt) (k : ℕ) => ι (mC (tp (lget b.c k))) / ι (mC (tp b.d))
+    have hev : ∀ b : BElt, G.eVal (powB J.C.n) b = ∑ k ∈ Finset.range J.C.n, G.ψ (e b k) * G.y ^ k :=
+      fun b => G.eVal_powB b
+    have hder : (G.eVal (powB J.C.n) (hermOf J.C (gOf J)).h)′ = ∑ k ∈ Finset.range J.C.n,
+        G.ψ (twD J.C.n k (tCk T) (e (hermOf J.C (gOf J)).h k)) * G.y ^ k := by
+      rw [hev, map_sum]
+      exact Finset.sum_congr rfl fun k _ =>
+        G.deriv_mono hT' hT0 (show 1 ≤ (gin J).C.n from show 1 ≤ J.C.n by omega) _ k
+    have hsum : ∑ k ∈ Finset.range J.C.n, G.ψ (e (gOf J) k) * G.y ^ k = ∑ k ∈ Finset.range J.C.n,
+        G.ψ (twD J.C.n k (tCk T) (e (hermOf J.C (gOf J)).h k) + e (hermOf J.C (gOf J)).r k) * G.y ^ k := by
+      rw [← hev, hHL, hder, hev, ← Finset.sum_add_distrib]
+      exact Finset.sum_congr rfl fun k _ => by rw [map_add, add_mul]
+    have h0 := G.decomp_unique hmax hsum 0 (show 0 < (gin J).C.n from show 0 < J.C.n by omega)
+    have hg0 : e (gOf J) 0 = 0 := by
+      simp only [e, lget_gOf_zero hlen (by omega), CPolynomial.toPoly_zero, Polynomial.map_zero, map_zero,
+        zero_div]
+    rw [hg0, twD] at h0
+    simp only [Nat.cast_zero, zero_mul, zero_div, add_zero] at h0
+    have hr : e (hermOf J.C (gOf J)).r 0 = -ratDeriv (e (hermOf J.C (gOf J)).h 0) := by
+      linear_combination -h0
+    show G.ψ (e (hermOf J.C (gOf J)).r 0) = -(G.ψ (e (hermOf J.C (gOf J)).h 0))′
+    rw [hr, map_neg, G.ψ_deriv]
+
 end Risch.AlgC.M1
