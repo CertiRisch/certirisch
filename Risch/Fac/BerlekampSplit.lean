@@ -203,17 +203,17 @@ theorem card_factors_le (f : Poly (ZMod p)) (hm : (CPolynomial.toPoly f).Monic)
   omega
 
 /-- `berlekamp`'s refinement of one factor `g` by `gcd(g, v − s)` (F-D1's body). -/
-def splitOne (v : Poly (ZMod p)) (s : ℕ) (g : Poly (ZMod p)) : List (Poly (ZMod p)) :=
+def splitOne (v : Poly (ZMod p)) (s : ZMod p) (g : Poly (ZMod p)) : List (Poly (ZMod p)) :=
   if g.natDegree ≤ 1 then [g] else
-  let h := fgcd p g (v - CPolynomial.C (s : ZMod p))
+  let h := fgcd p g (v - CPolynomial.C s)
   if 0 < h.natDegree && h.natDegree < g.natDegree then [h, fmonic p (g / h)] else [g]
 
 /-- `g` divides `v − s` or is coprime to it. -/
-def Sep (v : Poly (ZMod p)) (s : ℕ) (g : Poly (ZMod p)) : Prop :=
-  CPolynomial.toPoly g ∣ CPolynomial.toPoly v - C (s : ZMod p) ∨
-    IsCoprime (CPolynomial.toPoly g) (CPolynomial.toPoly v - C (s : ZMod p))
+def Sep (v : Poly (ZMod p)) (s : ZMod p) (g : Poly (ZMod p)) : Prop :=
+  CPolynomial.toPoly g ∣ CPolynomial.toPoly v - C s ∨
+    IsCoprime (CPolynomial.toPoly g) (CPolynomial.toPoly v - C s)
 
-theorem sep_of_dvd {v : Poly (ZMod p)} {s : ℕ} {g g' : Poly (ZMod p)}
+theorem sep_of_dvd {v : Poly (ZMod p)} {s : ZMod p} {g g' : Poly (ZMod p)}
     (h : CPolynomial.toPoly g' ∣ CPolynomial.toPoly g) (hs : Sep p v s g) : Sep p v s g' := by
   rcases hs with hs | hs
   · exact Or.inl (h.trans hs)
@@ -231,7 +231,7 @@ theorem isCoprime_of_gcd_isUnit (a b : (ZMod p)[X]) (h : IsUnit (EuclideanDomain
 
 /-- **One factor's refinement**: the pieces multiply to `g`, are monic of positive degree, divide
 `g`, and each divides `v − s` or is coprime to it. -/
-theorem splitOne_spec (F : (ZMod p)[X]) (hsq : Squarefree F) (v : Poly (ZMod p)) (s : ℕ)
+theorem splitOne_spec (F : (ZMod p)[X]) (hsq : Squarefree F) (v : Poly (ZMod p)) (s : ZMod p)
     (g : Poly (ZMod p)) (hgm : (CPolynomial.toPoly g).Monic)
     (hgd : 0 < (CPolynomial.toPoly g).natDegree) (hgF : CPolynomial.toPoly g ∣ F) :
     ((splitOne p v s g).map CPolynomial.toPoly).prod = CPolynomial.toPoly g ∧
@@ -240,8 +240,8 @@ theorem splitOne_spec (F : (ZMod p)[X]) (hsq : Squarefree F) (v : Poly (ZMod p))
         Sep p v s g' := by
   classical
   set G := CPolynomial.toPoly g with hG
-  set Xv := CPolynomial.toPoly v - C (s : ZMod p) with hXv
-  have hXv' : CPolynomial.toPoly (v - CPolynomial.C (s : ZMod p)) = Xv := by
+  set Xv := CPolynomial.toPoly v - C s with hXv
+  have hXv' : CPolynomial.toPoly (v - CPolynomial.C s) = Xv := by
     rw [CPolynomial.toPoly_sub, CPolynomial.C_toPoly]
   have hnd : g.natDegree = G.natDegree := CPolynomial.natDegree_toPoly g
   have hsingle : ((([g] : List (Poly (ZMod p))).map CPolynomial.toPoly).prod = G) := by simp [hG]
@@ -258,7 +258,7 @@ theorem splitOne_spec (F : (ZMod p)[X]) (hsq : Squarefree F) (v : Poly (ZMod p))
     · exact Or.inr ((hirr.coprime_iff_not_dvd).2 hd)
   · rw [iteN h1]
     simp only
-    set h := fgcd p g (v - CPolynomial.C (s : ZMod p)) with hh
+    set h := fgcd p g (v - CPolynomial.C s) with hh
     set EG := EuclideanDomain.gcd G Xv with hEG
     have hH : CPolynomial.toPoly h = normalize EG := by
       rw [hh, fgcd, CPolynomial.normXgcd_fst_toPoly, hXv']
@@ -317,6 +317,125 @@ theorem splitOne_spec (F : (ZMod p)[X]) (hsq : Squarefree F) (v : Poly (ZMod p))
         have := eq_of_monic_of_dvd_of_natDegree_le hHm hgm hHG (by rw [← hhd, ← hnd]; exact h2 (by omega))
         show G ∣ Xv
         rw [this]; exact hHX
+
+/-- The residues `0, …, p − 1`, as `berlekamp`'s inner loop runs over them (F-D1's body:
+`List.range p` read in `ZMod p`). -/
+def resList : List (ZMod p) := do let a ← List.range p; pure (a : ZMod p)
+
+theorem mem_resList (c : ZMod p) : c ∈ resList p := by
+  simp only [resList, List.bind_eq_flatMap, List.pure_def, List.mem_flatMap, List.mem_range,
+    List.mem_singleton]
+  exact ⟨c.val, ZMod.val_lt c, (ZMod.natCast_zmod_val c).symm⟩
+
+/-- `berlekamp`'s inner step (F-D1's body). -/
+def innerStep (r : ℕ) (v : Poly (ZMod p)) (facs : List (Poly (ZMod p))) (s : ZMod p) :
+    List (Poly (ZMod p)) :=
+  if r ≤ facs.length then facs else facs.flatMap (splitOne p v s)
+
+theorem berlekamp_eq (f : Poly (ZMod p)) (hn : 2 ≤ f.natDegree) :
+    berlekamp p f = (bpolys p f).foldl (fun facs v =>
+      (resList p).foldl (innerStep p (bpolys p f).length v) facs) [fmonic p f] := by
+  unfold berlekamp
+  rw [iteN (by omega)]
+  rfl
+
+/-- A factorization of `F` into monic factors of positive degree. -/
+structure Good (F : (ZMod p)[X]) (facs : List (Poly (ZMod p))) : Prop where
+  prod : (facs.map CPolynomial.toPoly).prod = F
+  mon : ∀ g ∈ facs, (CPolynomial.toPoly g).Monic ∧ 0 < (CPolynomial.toPoly g).natDegree
+
+theorem Good.dvd {F : (ZMod p)[X]} {facs : List (Poly (ZMod p))} (h : Good p F facs) :
+    ∀ g ∈ facs, CPolynomial.toPoly g ∣ F := fun g hg => by
+  rw [← h.prod]; exact List.dvd_prod (List.mem_map_of_mem hg)
+
+theorem prod_map_flatMap (facs : List (Poly (ZMod p))) (sp : Poly (ZMod p) → List (Poly (ZMod p))) :
+    ((facs.flatMap sp).map CPolynomial.toPoly).prod =
+      (facs.map fun g => ((sp g).map CPolynomial.toPoly).prod).prod := by
+  induction facs with
+  | nil => simp
+  | cons a t ih => rw [List.flatMap_cons, List.map_append, List.prod_append, ih]; simp
+
+/-- **One refinement pass** over all factors. -/
+theorem good_flatMap (F : (ZMod p)[X]) (hsq : Squarefree F) (facs : List (Poly (ZMod p)))
+    (h : Good p F facs) (v : Poly (ZMod p)) (s : ZMod p) :
+    Good p F (facs.flatMap (splitOne p v s)) ∧
+      (∀ g' ∈ facs.flatMap (splitOne p v s), ∃ g ∈ facs,
+        CPolynomial.toPoly g' ∣ CPolynomial.toPoly g) ∧
+      ∀ g' ∈ facs.flatMap (splitOne p v s), Sep p v s g' := by
+  have hsp := fun g (hg : g ∈ facs) =>
+    splitOne_spec p F hsq v s g (h.mon g hg).1 (h.mon g hg).2 (h.dvd p g hg)
+  refine ⟨⟨?_, fun g' hg' => ?_⟩, fun g' hg' => ?_, fun g' hg' => ?_⟩
+  · rw [prod_map_flatMap, ← h.prod]
+    congr 1
+    exact List.map_congr_left fun g hg => (hsp g hg).1
+  · obtain ⟨g, hg, hg'⟩ := List.mem_flatMap.1 hg'
+    exact ⟨((hsp g hg).2 g' hg').1, ((hsp g hg).2 g' hg').2.1⟩
+  · obtain ⟨g, hg, hg'⟩ := List.mem_flatMap.1 hg'
+    exact ⟨g, hg, ((hsp g hg).2 g' hg').2.2.1⟩
+  · obtain ⟨g, hg, hg'⟩ := List.mem_flatMap.1 hg'
+    exact ((hsp g hg).2 g' hg').2.2.2
+
+/-- The loop invariant: a good factorization that either reached `r` factors or is separated by
+every processed pair `(v, s)`. -/
+def LInv (F : (ZMod p)[X]) (r : ℕ) (D : Poly (ZMod p) → ZMod p → Prop) (facs : List (Poly (ZMod p))) :
+    Prop :=
+  Good p F facs ∧ (r ≤ facs.length ∨ ∀ v s, D v s → ∀ g ∈ facs, Sep p v s g)
+
+theorem linv_inner (F : (ZMod p)[X]) (hsq : Squarefree F) (r : ℕ) (D : Poly (ZMod p) → ZMod p → Prop)
+    (facs : List (Poly (ZMod p))) (h : LInv p F r D facs) (v : Poly (ZMod p)) (s : ZMod p) :
+    LInv p F r (fun v' s' => D v' s' ∨ (v' = v ∧ s' = s)) (innerStep p r v facs s) := by
+  unfold innerStep
+  by_cases hr : r ≤ facs.length
+  · rw [iteP hr]; exact ⟨h.1, Or.inl hr⟩
+  · rw [iteN hr]
+    obtain ⟨hg, href, hsep⟩ := good_flatMap p F hsq facs h.1 v s
+    have hold := h.2.resolve_left hr
+    refine ⟨hg, Or.inr fun v' s' hD g' hg' => ?_⟩
+    rcases hD with hD | ⟨rfl, rfl⟩
+    · obtain ⟨g, hgm, hdvd⟩ := href g' hg'
+      exact sep_of_dvd p hdvd (hold v' s' hD g hgm)
+    · exact hsep g' hg'
+
+theorem linv_outer (F : (ZMod p)[X]) (hsq : Squarefree F) (r : ℕ) (v : Poly (ZMod p)) :
+    ∀ (L : List (ZMod p)) (D : Poly (ZMod p) → ZMod p → Prop) (facs : List (Poly (ZMod p))),
+      LInv p F r D facs →
+      LInv p F r (fun v' s' => D v' s' ∨ (v' = v ∧ s' ∈ L)) (L.foldl (innerStep p r v) facs) := by
+  intro L
+  induction L with
+  | nil =>
+    intro D facs h
+    exact ⟨h.1, h.2.imp id fun hs v' s' hD => hs v' s' (hD.resolve_right (by simp))⟩
+  | cons c L ih =>
+    intro D facs h
+    rw [List.foldl_cons]
+    have := ih _ _ (linv_inner p F hsq r D facs h v c)
+    refine ⟨this.1, this.2.imp id fun hs v' s' hD => hs v' s' ?_⟩
+    rcases hD with hD | ⟨rfl, hs'⟩
+    · exact Or.inl (Or.inl hD)
+    · rcases List.mem_cons.1 hs' with rfl | hs'
+      · exact Or.inl (Or.inr ⟨rfl, rfl⟩)
+      · exact Or.inr ⟨rfl, hs'⟩
+
+theorem linv_basis (F : (ZMod p)[X]) (hsq : Squarefree F) (r : ℕ) :
+    ∀ (bs : List (Poly (ZMod p))) (D : Poly (ZMod p) → ZMod p → Prop) (facs : List (Poly (ZMod p))),
+      LInv p F r D facs →
+      LInv p F r (fun v' s' => D v' s' ∨ (v' ∈ bs ∧ s' ∈ resList p))
+        (bs.foldl (fun facs v => (resList p).foldl (innerStep p r v) facs) facs) := by
+  intro bs
+  induction bs with
+  | nil =>
+    intro D facs h
+    exact ⟨h.1, h.2.imp id fun hs v' s' hD => hs v' s' (hD.resolve_right (by simp))⟩
+  | cons b bs ih =>
+    intro D facs h
+    rw [List.foldl_cons]
+    have := ih _ _ (linv_outer p F hsq r b (resList p) D facs h)
+    refine ⟨this.1, this.2.imp id fun hs v' s' hD => hs v' s' ?_⟩
+    rcases hD with hD | ⟨hm, hs'⟩
+    · exact Or.inl (Or.inl hD)
+    · rcases List.mem_cons.1 hm with rfl | hm
+      · exact Or.inl (Or.inr ⟨rfl, hs'⟩)
+      · exact Or.inr ⟨hm, hs'⟩
 
 end Split
 
