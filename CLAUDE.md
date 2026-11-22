@@ -670,7 +670,18 @@ repository and any checkout. They are never committed: read them from there,
 and never copy them into a worktree, `sources/` or a commit. Each one is
 recorded in `sources/SOURCES.md` as a bibliographic entry only (authors,
 title, venue and year, DOI or link, local path, what it is used for), taken
-from the file's own first page, not its filename. When formalizing a paper lemma, read the actual
+from the file's own first page, not its filename.
+
+- **Adding a source:** put the untouched PDF in `~/sources-local/originals/`,
+  then run `~/sources-local/ocr-sources.sh`. It writes a copy with a text layer to
+  `~/sources-local/` (`ocrmypdf --skip-text --optimize 0`: pages that already have
+  text are kept and the page images are untouched). Then record that copy in
+  `sources/SOURCES.md`: its SHA-256, and a text layer of "OCR" (added by the script)
+  or "native" (already in the original).
+- **OCR text layers are for searching only** (`pdftotext`, `grep`). Check exact
+  statements, formulas and page citations against the page images.
+
+When formalizing a paper lemma, read the actual
 PDF, cite page and proposition numbers, and add a row to `notes/lemma-map.md`
 (paper reference → Lean name → status). Bronstein's *Symbolic Integration I*
 (2nd ed.) is `~/sources-local/bronstein-symbolic-integration-i.pdf`; its text
