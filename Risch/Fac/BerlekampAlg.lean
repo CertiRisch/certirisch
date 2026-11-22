@@ -141,6 +141,60 @@ theorem nullEq_berlekampAt_iff (f : Poly (ZMod p)) (hm : (CPolynomial.toPoly f).
       (by rw [hdegF]; exact (degree_sub_le _ _).trans_lt (max_lt hSdeg hφdeg))
     rw [hz, coeff_zero]
 
+/-- `berlekamp`'s basis polynomials (F-D1's body). -/
+def bpolys (f : Poly (ZMod p)) : List (Poly (ZMod p)) :=
+  (nullspace p (berlekampAt p f) f.natDegree).map (bvec p f.natDegree)
+
+/-- **(B1)** Every basis polynomial is in the Berlekamp subalgebra. -/
+theorem bpolys_mem (f : Poly (ZMod p)) (hm : (CPolynomial.toPoly f).Monic) :
+    ∀ b ∈ bpolys p f, CPolynomial.toPoly f ∣ CPolynomial.toPoly b ^ p - CPolynomial.toPoly b := by
+  intro b hb
+  obtain ⟨w, hw, rfl⟩ := List.mem_map.1 hb
+  rw [toPoly_bvec, ← nullEq_berlekampAt_iff p f hm]
+  exact nullspace_mem p _ _ w hw
+
+/-- **(B2)** The basis polynomials span the Berlekamp subalgebra (polynomials of degree `< n`
+with `f ∣ a^p − a`). -/
+theorem bpolys_span (f : Poly (ZMod p)) (hm : (CPolynomial.toPoly f).Monic) (a : (ZMod p)[X])
+    (ha : a.degree < f.natDegree) (hfa : CPolynomial.toPoly f ∣ a ^ p - a) :
+    a ∈ Submodule.span (ZMod p) {x | ∃ b ∈ bpolys p f, x = CPolynomial.toPoly b} := by
+  set n := f.natDegree
+  set v : ℕ → ZMod p := fun i => a.coeff i with hv
+  have hphi : phiP p n v = a := by
+    ext j
+    rw [coeff_phiP]
+    split_ifs with hj
+    · rfl
+    · exact (coeff_eq_zero_of_degree_lt (ha.trans_le (by exact_mod_cast not_lt.1 hj))).symm
+  have hnull : NullEq p (berlekampAt p f) n v := by
+    rw [nullEq_berlekampAt_iff p f hm, hphi]; exact hfa
+  have hsp := nullspace_span p _ n v hnull
+  set st := rref p (berlekampAt p f) n
+  have hsum : a = ((nsFree st.2 n).map fun j =>
+      v j • CPolynomial.toPoly (bvec p n (nsVec p st.1 st.2 n j))).sum := by
+    ext k
+    rw [Polynomial.coeff_list_sum, List.map_map]
+    by_cases hk : k < n
+    · rw [show a.coeff k = v k from rfl, hsp k hk]
+      congr 1
+      apply List.map_congr_left
+      intro j _
+      simp only [Function.comp, lcoeff_apply, coeff_smul, smul_eq_mul, toPoly_bvec, coeff_phiP,
+        iteP hk]
+    · rw [coeff_eq_zero_of_degree_lt (ha.trans_le (by exact_mod_cast not_lt.1 hk))]
+      symm
+      apply List.sum_eq_zero
+      intro x hx
+      obtain ⟨j, _, rfl⟩ := List.mem_map.1 hx
+      simp only [Function.comp, lcoeff_apply, coeff_smul, smul_eq_mul, toPoly_bvec, coeff_phiP,
+        iteN hk, mul_zero]
+  rw [hsum]
+  refine list_sum_mem fun x hx => ?_
+  obtain ⟨j, hj, rfl⟩ := List.mem_map.1 hx
+  refine Submodule.smul_mem _ _ (Submodule.subset_span ⟨_, ?_, rfl⟩)
+  rw [bpolys, nullspace_eq]
+  exact List.mem_map.2 ⟨_, List.mem_map.2 ⟨j, hj, rfl⟩, rfl⟩
+
 end Alg
 
 end Risch.AlgC
