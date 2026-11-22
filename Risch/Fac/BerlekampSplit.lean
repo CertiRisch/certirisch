@@ -107,6 +107,101 @@ theorem exists_crt (F g : (ZMod p)[X]) (hF0 : F ≠ 0) (hsq : Squarefree F) (hg 
     rw [this]
     exact dvd_sub (hg'H.trans (dvd_mul_left H w)) (hg'F.trans hFe)
 
+/-- **(L4) Separation.** Two non-associated irreducible factors of the squarefree `f` are
+separated by some basis polynomial `b`: `gi ∣ b − c` and `gj ∤ b − c` for some constant `c`. -/
+theorem exists_separating (f : Poly (ZMod p)) (hm : (CPolynomial.toPoly f).Monic)
+    (hsq : Squarefree (CPolynomial.toPoly f)) (gi gj : (ZMod p)[X]) (hi : Irreducible gi)
+    (hj : Irreducible gj) (hiF : gi ∣ CPolynomial.toPoly f) (hjF : gj ∣ CPolynomial.toPoly f)
+    (hne : ¬ Associated gj gi) :
+    ∃ b ∈ bpolys p f, ∃ c : ZMod p, gi ∣ CPolynomial.toPoly b - C c ∧
+      ¬ gj ∣ CPolynomial.toPoly b - C c := by
+  by_contra hcon
+  push Not at hcon
+  set F := CPolynomial.toPoly f
+  have hnF : F.natDegree = f.natDegree := (CPolynomial.natDegree_toPoly f).symm
+  let S : Submodule (ZMod p) (ZMod p)[X] :=
+    { carrier := {a | ∃ c : ZMod p, gi ∣ a - C c ∧ gj ∣ a - C c}
+      add_mem' := by
+        rintro a b ⟨c, h1, h2⟩ ⟨d, h3, h4⟩
+        refine ⟨c + d, ?_, ?_⟩
+        · have := dvd_add h1 h3; rwa [show a - C c + (b - C d) = a + b - C (c + d) by
+            rw [C_add]; ring] at this
+        · have := dvd_add h2 h4; rwa [show a - C c + (b - C d) = a + b - C (c + d) by
+            rw [C_add]; ring] at this
+      zero_mem' := ⟨0, by simp, by simp⟩
+      smul_mem' := by
+        rintro k a ⟨c, h1, h2⟩
+        refine ⟨k * c, ?_, ?_⟩
+        · have := dvd_mul_of_dvd_right h1 (C k)
+          rwa [show C k * (a - C c) = k • a - C (k * c) by rw [C_mul, smul_eq_C_mul]; ring] at this
+        · have := dvd_mul_of_dvd_right h2 (C k)
+          rwa [show C k * (a - C c) = k • a - C (k * c) by rw [C_mul, smul_eq_C_mul]; ring] at this }
+  have hspan : Submodule.span (ZMod p) {x | ∃ b ∈ bpolys p f, x = CPolynomial.toPoly b} ≤ S := by
+    rw [Submodule.span_le]
+    rintro x ⟨b, hb, rfl⟩
+    obtain ⟨c, hc⟩ := exists_residue p gi _ hi (hiF.trans (bpolys_mem p f hm b hb))
+    exact ⟨c, hc, hcon b hb c hc⟩
+  obtain ⟨e, hdeg, hep, he1, he0⟩ := exists_crt p F gi hm.ne_zero hsq hi hiF
+  obtain ⟨c, hc1, hc2⟩ := hspan (bpolys_span p f hm e (by rw [← hnF]; exact hdeg) hep)
+  have h1 : c = 1 := residue_unique p gi e hi.not_isUnit hc1 (by rw [C_1]; exact he1)
+  have h0 : c = 0 := residue_unique p gj e hj.not_isUnit hc2 (by rw [C_0, sub_zero]; exact he0 gj hj hjF hne)
+  exact one_ne_zero (h1.symm.trans h0)
+
+/-- **(L5) The count.** `f` has at most as many irreducible factors as `berlekamp` has basis
+polynomials: the Chinese-remainder elements, one per factor, are independent and lie in the span
+of the basis (B2). -/
+theorem card_factors_le (f : Poly (ZMod p)) (hm : (CPolynomial.toPoly f).Monic)
+    (hsq : Squarefree (CPolynomial.toPoly f)) :
+    (normalizedFactors (CPolynomial.toPoly f)).card ≤ (bpolys p f).length := by
+  classical
+  set F := CPolynomial.toPoly f with hFdef
+  have hnF : F.natDegree = f.natDegree := (CPolynomial.natDegree_toPoly f).symm
+  set N := (normalizedFactors F).toFinset with hN
+  have hmemN : ∀ q ∈ N, Irreducible q ∧ q ∣ F ∧ normalize q = q := fun q hq => by
+    rw [hN, Multiset.mem_toFinset] at hq
+    exact ⟨irreducible_of_normalized_factor q hq, dvd_of_mem_normalizedFactors hq,
+      normalize_normalized_factor q hq⟩
+  have hE : ∀ q : N, ∃ e : (ZMod p)[X], e.degree < F.natDegree ∧ F ∣ e ^ p - e ∧ (q : (ZMod p)[X]) ∣ e - 1 ∧
+      ∀ g', Irreducible g' → g' ∣ F → ¬ Associated g' q → g' ∣ e := fun q =>
+    exists_crt p F q hm.ne_zero hsq (hmemN q q.2).1 (hmemN q q.2).2.1
+  choose E hEdeg hEp hE1 hE0 using hE
+  -- the span of the basis
+  set T : Finset (ZMod p)[X] := ((bpolys p f).map CPolynomial.toPoly).toFinset with hT
+  set W := Submodule.span (ZMod p) (T : Set (ZMod p)[X]) with hW
+  have hset : {x | ∃ b ∈ bpolys p f, x = CPolynomial.toPoly b} = (T : Set (ZMod p)[X]) := by
+    ext x; simp [hT, eq_comm]
+  have hEW : ∀ q, E q ∈ W := fun q => by
+    rw [hW, ← hset]; exact bpolys_span p f hm (E q) (by rw [← hnF]; exact hEdeg q) (hEp q)
+  -- independence
+  have hind : LinearIndependent (ZMod p) E := by
+    rw [Fintype.linearIndependent_iff]
+    intro g hg q0
+    have hq0 := hmemN q0 q0.2
+    have hd : (q0 : (ZMod p)[X]) ∣ ∑ q, (g q • E q - if q = q0 then C (g q) else 0) := by
+      refine Finset.dvd_sum fun q _ => ?_
+      by_cases hq : q = q0
+      · rw [iteP hq, smul_eq_C_mul, show C (g q) * E q - C (g q) = C (g q) * (E q - 1) by ring]
+        exact dvd_mul_of_dvd_right (hq ▸ hE1 q) _
+      · rw [iteN hq, sub_zero, smul_eq_C_mul]
+        refine dvd_mul_of_dvd_right (hE0 q _ hq0.1 hq0.2.1 fun ha => hq ?_) _
+        exact Subtype.ext (ha.eq_of_normalized hq0.2.2 (hmemN q q.2).2.2).symm
+    rw [Finset.sum_sub_distrib, hg, Finset.sum_ite_eq', iteP (Finset.mem_univ _), zero_sub,
+      dvd_neg] at hd
+    by_contra hne
+    exact hq0.1.not_isUnit (isUnit_of_dvd_unit hd (isUnit_C.2 (isUnit_iff_ne_zero.2 hne)))
+  -- the count
+  have : FiniteDimensional (ZMod p) W := FiniteDimensional.span_finset (ZMod p) T
+  let E' : N → W := fun q => ⟨E q, hEW q⟩
+  have hind' : LinearIndependent (ZMod p) E' := LinearIndependent.of_comp W.subtype hind
+  have h1 := hind'.fintype_card_le_finrank
+  have h2 : Module.finrank (ZMod p) W ≤ T.card := finrank_span_finset_le_card T
+  have h3 : T.card ≤ (bpolys p f).length := by
+    rw [hT]; exact (List.toFinset_card_le _).trans (by rw [List.length_map])
+  have h4 : (normalizedFactors F).card = Fintype.card N := by
+    rw [Fintype.card_coe, hN, Multiset.toFinset_card_of_nodup]
+    exact (squarefree_iff_nodup_normalizedFactors hm.ne_zero).1 hsq
+  omega
+
 end Split
 
 end Risch.AlgC
