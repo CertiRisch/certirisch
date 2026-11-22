@@ -119,6 +119,36 @@ lemma DPlace.y_reg (hS : superM1 inp.C = true) (R : AlgReal inp Ck L) (p : DPlac
   refine ⟨hY0, ?_⟩
   rw [← (coeff_zero_pow hY0 inp.C.n).2, hyn, hAc]
 
+/-- **The residue of `(Σ cₖ(x) yᵏ)/D(x)` at a finite place.** -/
+lemma DPlace.res_fin (hS : superM1 inp.C = true) (R : AlgReal inp Ck L) (p : DPlace Ck L) {T : PQ}
+    (hT : superF inp.C = some T) (hx : (0 : WithTop ℤ) ≤ (p.φ R.x).orderTop) {e : ℤ} (he : 1 ≤ e)
+    (hse : (p.φ R.x - Cc ((p.φ R.x).coeff 0)).orderTop = (e : WithTop ℤ)) (m : ℕ) (c : ℕ → Ck[X])
+    {D : Ck[X]} (hD : D.Separable) [DecidableEq Ck] :
+    p.res ((∑ k ∈ Finset.range m, R.ψ (ι (c k)) * R.y ^ k) / R.ψ (ι D)) =
+      if D.eval ((p.φ R.x).coeff 0) = 0 then
+        (e : Ck) * (∑ k ∈ Finset.range m, (c k).eval ((p.φ R.x).coeff 0) * (p.φ R.y).coeff 0 ^ k) /
+          D.derivative.eval ((p.φ R.x).coeff 0)
+      else 0 := by
+  obtain ⟨hY0, -⟩ := DPlace.y_reg hS R p hT hx
+  have hnear := one_le_orderTop_sub_C hx
+  have hφψ : ∀ q : Ck[X], p.φ (R.ψ (ι q)) = aeval (p.φ R.x) q := fun q => by
+    rw [R.ψ_algebraMap, DPlace.φ_aeval]
+  set F := ∑ k ∈ Finset.range m, aeval (p.φ R.x) (c k) * (p.φ R.y) ^ k
+  have hF : (0 : WithTop ℤ) ≤ F.orderTop ∧ F.coeff 0 =
+      ∑ k ∈ Finset.range m, (c k).eval ((p.φ R.x).coeff 0) * (p.φ R.y).coeff 0 ^ k := by
+    simp only [F]
+    induction m with
+    | zero => simp
+    | succ m ih =>
+      rw [Finset.sum_range_succ, Finset.sum_range_succ]
+      obtain ⟨h1, h2⟩ := aeval_near hnear (c m)
+      obtain ⟨h3, h4⟩ := coeff_zero_pow hY0 m
+      refine ⟨le_trans (le_min ih.1 (nonneg_mul h1 h3)) HahnSeries.min_orderTop_le_orderTop_add, ?_⟩
+      rw [HahnSeries.coeff_add, ih.2, coeff_zero_mul h1 h3, h2, h4]
+  rw [DPlace.res, map_div₀, map_sum, DPlace.w_eq R p]
+  simp only [map_mul, map_pow, hφψ]
+  exact res_FD he hse hF.1 hD ▸ (by rw [hF.2])
+
 end DP
 
 end Risch.AlgC.M1
