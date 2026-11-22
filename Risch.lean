@@ -836,6 +836,7 @@ import Risch.TanP.Pull
 import Risch.TanP.Sound
 import Risch.TanP.Class
 import Risch.TanP.Model
+import Risch.TanP.Complete
 import Risch.FF.Poly
 import Risch.FF.Field
 import Risch.FF.Span
