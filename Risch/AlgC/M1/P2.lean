@@ -1,0 +1,311 @@
+import Risch.AlgC.M1.P1
+import Risch.GC.Div.G4a
+import Risch.GC.Div.G3b
+
+/-!
+# ADR 0054 stage P2: integral bases in closed form, the entry points
+
+M1-D7a–D7d (`checkC01`, `mcDiag`, `infA`, `biInf`, `mcPow`, `mcInf`), M1-S4, M1-S4b, M1-S4c,
+M1-D18a–D18c (`checkSuppP`, `checkLP`, `checkPrinP`), M1-S16 (`prinP_sound`), M1-S17 (`LP_basis`);
+statements and definitions verbatim from ADR 0054 Appendix A (v3). The entry points' soundness goes
+through `SuppFacts` (`Risch/GC/Div/G3a.lean`), `LSpec` and `checkPrinRest`: what the signed-off
+checkers' soundness proofs read, with the global maximality as the span equality (M1-S4).
+-/
+
+namespace Risch.AlgC.M1
+
+open CompPoly Risch.GC Risch.GCInt Risch.NumField Risch.AlgC Risch.G5 IsDedekindDomain
+open scoped Differential
+
+/-! ### P2. Integral bases, both sides, in closed form (review H-1 option (a), M-1)
+
+The signed-off checkers (`checkSupp`, `checkL`, `checkPrin`) are **unchanged**. Milestone 1 calls
+new entry points that take the closed-form bases, `powB` at the finite places and `biInf` at
+infinity, with computed structure constants `mcPow`, `mcInf` checked by Round-2's cheap parts
+(c0) and (c1). Their soundness goes through the span equality (M1-S4) and the local maximality at
+infinity (M1-S4b) in place of `checkMax` / `checkMaxAt`'s (c2)–(c5). -/
+
+/-- **M1-D7a. Round-2's (c0) and (c1)** (verbatim from `checkMaxAt`, `GC/Defs`): shape, nonzero
+denominators, `det ≠ 0`, `1` in the span with coordinates `c.one`, and closure under
+multiplication with structure constants `c.m`. These are what `checkPrin` reads (`prodCoords`,
+`mc.one`; review H-1). -/
+def checkC01 (C : Curve) (B : OrderBasis) (c : MaxCert) : Bool :=
+  let n := C.n
+  let num (j : ℕ) : List PQ := B.num.getD j []
+  let dall := denExcept B n n
+  -- (c0) shape, nonzero denominators, det ≠ 0, 1 in the span
+  C.Valid && B.num.length == n && B.den.length == n &&
+  (List.range n).all (fun j => lget B.den j != 0 && (num j).length ≤ n) &&
+  mdet ((List.range n).map fun i => (List.range n).map fun j => lget (num j) i) n != 0 &&
+  leqN n ((List.range n).foldl (fun acc j =>
+      ladd acc (lscale (lget c.one j * denExcept B n j) (num j))) []) [dall] &&
+  -- (c1) closure under multiplication
+  (List.range n).all (fun i => (List.range n).all fun j =>
+    leqN n (lscale dall (yreduce n C.low (lmul (num i) (num j))))
+      (lscale (lget B.den i * lget B.den j) ((List.range n).foldl (fun acc k =>
+        ladd acc (lscale (m3 c i j k * denExcept B n k) (num k))) [])))
+
+/-- `U / tᵉ` for `tᵉ ∣ U` (drop the `e` lowest coefficients). -/
+def pshift (U : PQ) (e : ℕ) : PQ :=
+  ((List.range (U.natDegree + 1 - e)).map fun i => pC (U.coeff (i + e)) * pX ^ i).sum
+
+/-- The coordinate vector `c·e_k` of length `n`. -/
+def uvec (n k : ℕ) (c : PQ) : List PQ := (List.range n).map fun i => if i = k then c else 0
+
+/-- **M1-D7b. Structure constants of a diagonal basis** `bᵢ = wⁱ/t^{aᵢ}` on `wⁿ = U`
+(`a₀ = 0`): `bᵢbⱼ = t^{a_{i+j} − aᵢ − aⱼ} b_{i+j}` for `i + j < n`, else
+`(U/t^{aᵢ + aⱼ − a_k}) b_k` with `k = i + j − n`. -/
+def mcDiag (n : ℕ) (U : PQ) (a : List ℕ) : MaxCert :=
+  { (default : MaxCert) with
+    one := [1]
+    m := (List.range n).map fun i => (List.range n).map fun j =>
+      if i + j < n then uvec n (i + j) (pX ^ (a.getD (i + j) 0 - a.getD i 0 - a.getD j 0))
+      else uvec n (i + j - n) (pshift U (a.getD i 0 + a.getD j 0 - a.getD (i + j - n) 0)) }
+
+/-- **M1-D7c. The exponents at infinity** `aᵢ = ⌊i·r/n⌋`, `r = n·⌈d/n⌉ − d` (Trager §2.3, p. 29,
+with p. 30's `dᵢ`; review M-1). -/
+def infA (C : Curve) : List ℕ :=
+  match superF C with
+  | some T => (List.range C.n).map fun i => i * (C.n * C.infExp - T.natDegree) / C.n
+  | none => []
+
+/-- **M1-D7d. The closed-form bases and their structure constants:** `powB` with `mcPow` at the
+finite places; `biInf = {wⁱ/t^{aᵢ}}` with `mcInf` on `C.atInf` (`wⁿ = −low₀(C.atInf)`). -/
+def biInf (C : Curve) : OrderBasis := ⟨(powB C.n).num, (infA C).map fun a => pX ^ a⟩
+
+def mcPow (C : Curve) : MaxCert :=
+  match superF C with
+  | some T => mcDiag C.n T (List.replicate C.n 0)
+  | none => default
+
+def mcInf (C : Curve) : MaxCert := mcDiag C.n (-(C.atInf.low.getD 0 0)) (infA C)
+
+/-- **M1-S4 (P2, finite places).** On G5's curves the power basis spans the integral closure of
+`ℚ[x]` (Trager's Proposition, p. 30, with squarefree `T`: `dᵢ = 1`; from G5's `inR_of_regular`). -/
+theorem powB_span (C : Curve) [Fact (Irreducible C.toPolyK)] (h : superM1 C = true) :
+    (powB C.n).span C = (integralClosure (Polynomial ℚ) (FF C)).toSubmodule := by
+  sorry
+
+/-- **M1-S4b (P2, infinity; review M-1).** On G5's curves `biInf` is integral over `ℚ[t]` and
+maximal at `t` (the conclusion `checkMaxAt` gives through `mem_span_of_checkMaxAt`). -/
+theorem biInf_max (C : Curve) [Fact (Irreducible C.atInf.toPolyK)] (h : superM1 C = true) :
+    (∀ j, IsIntegral (Polynomial ℚ) ((biInf C).elem C.atInf j)) ∧
+    ∀ z : FF C.atInf, IsIntegral (Polynomial ℚ) z →
+      (∃ k : ℕ, (Polynomial.X : Polynomial ℚ) ^ k • z ∈ (biInf C).span C.atInf) →
+      z ∈ (biInf C).span C.atInf := by
+  sorry
+
+/-- **M1-S4c (the structure constants pass (c0) and (c1)).** -/
+theorem checkC01_mcPow (C : Curve) (h : superM1 C = true) :
+    checkC01 C (powB C.n) (mcPow C) = true := by
+  sorry
+
+theorem checkC01_mcInf (C : Curve) (h : superM1 C = true) :
+    checkC01 C.atInf (biInf C) (mcInf C) = true := by
+  sorry
+
+/-- **M1-D18a. The support check on the closed-form bases** (`checkSupp` with `checkMax` /
+`checkMaxAt` replaced by `superM1` and (c0)–(c1) on the computed constants). -/
+def checkSuppP (C : Curve) (s : WSupp) : Bool :=
+  let ps := s.fins.map (·.π)
+  superM1 C && checkC01 C (powB C.n) (mcPow C) && checkC01 C.atInf (biInf C) (mcInf C) &&
+  s.fins.all (checkFibre C (powB C.n)) && checkFibre C.atInf (biInf C) s.inf && s.inf.π == pX &&
+  (List.range ps.length).all fun i => (List.range ps.length).all fun j => i == j || lget ps i != lget ps j
+
+/-- **M1-D18b. The `L(D)` check on the closed-form bases** (`checkL`'s body verbatim, `B = powB`,
+the support by `checkSuppP`). -/
+def checkLP (C : Curve) (s : WSupp) (m : Mults) (lc : LCert) : Bool :=
+  let n := C.n
+  let B := powB C.n
+  let ps := s.fins.map (·.π)
+  let r := s.fins.length
+  let δ := piPow ps lc.dexp
+  let h := piPow ps lc.hexp
+  checkSuppP C s && checkMults s m &&
+  lc.N.length == n && lc.N.all (·.length == n) && lc.S.length == n && lc.S.all (·.length == n) &&
+  lc.d.length == n && lc.dexp.length == r && lc.hexp.length == r && lc.gexp.length == r &&
+  lc.L.length == r &&
+  -- K4
+  meq (mmul lc.N lc.S n n n) ((mid n).map (·.map (h * δ * ·))) n n &&
+  -- K4g
+  ((s.fins.zip m.fin).zip lc.gexp).all (fun fmg => (fmg.1.1.places.zip fmg.1.2).all
+    fun wm => wm.2 ≤ (fmg.2 * wm.1.e : ℕ)) &&
+  -- K2, K5 at each fibre
+  ((s.fins.zip m.fin).zip lc.L).all (fun fmL =>
+    let fw := fmL.1.1
+    let ms := fmL.1.2
+    (fw.places.zip ms).all (fun wm => (List.range n).all fun j => memFin C B δ wm.1 wm.2 (colN lc.N n j)) &&
+    leftInv fmL.2 (psiFin C B lc.N δ fw ms)) &&
+  -- K2∞, K6
+  (let (S, As) := infCoords C B lc.N δ lc.d
+   (s.inf.places.zip m.inf).all (fun wm => As.all fun a => memInf C S wm.1 wm.2 a) &&
+   leftInv lc.Linf (psiInf C S As s.inf m.inf))
+
+/-- **M1-D18c. The principal-divisor check on the closed-form bases** (`checkPrin`'s body
+verbatim, `B = powB`, `mc = mcPow C`: the unit check reads the computed, (c1)-checked constants). -/
+def checkPrinP (C : Curve) (s : WSupp) (mD mE : Mults) (pc : PCert) : Bool :=
+  let n := C.n
+  let B := powB C.n
+  let mc := mcPow C
+  let ps := s.fins.map (·.π)
+  let δ := piPow ps pc.aexp
+  let δ' := piPow ps pc.aexp'
+  checkSuppP C s && checkMults s mD && checkMults s mE &&
+  pc.u.length == n && pc.u'.length == n && pc.aexp.length == ps.length && pc.aexp'.length == ps.length &&
+  leqN n (prodCoords n mc pc.u pc.u') (lscale (δ * δ') mc.one) &&
+  (((s.fins.zip mD.fin).zip mE.fin).all fun fde =>
+    ((fde.1.1.places.zip fde.1.2).zip fde.2).all fun wde =>
+      ordFin C B δ wde.1.1 pc.u == some (wde.1.2 - wde.2)) &&
+  (((s.inf.places.zip mD.inf).zip mE.inf).all fun wde =>
+      ordInf C B δ wde.1.1 pc.u == some (wde.1.2 - wde.2))
+
+/-! ### The entry points' soundness (M1-S16, M1-S17) through `SuppFacts`, `LSpec`, `checkPrinRest` -/
+
+section EntrySound
+
+variable {C : Curve} [Fact (Irreducible C.toPolyK)] {B : OrderBasis} {c : MaxCert}
+
+local notation "ιA" => algebraMap (Polynomial ℚ) (FF C)
+
+/-- (c0)–(c1) give the order facts (`checkMaxAt_order`'s proof, on `checkC01`, whose body is
+`checkMaxAt`'s (c0)–(c1) verbatim). -/
+lemma checkC01_order (h : checkC01 C B c = true) : OrderFacts C B c := by
+  simp only [checkC01, Curve.Valid, Bool.and_eq_true, beq_iff_eq, bne_iff_ne, ne_eq,
+    decide_eq_true_eq, List.all_eq_true, List.mem_range] at h
+  obtain ⟨⟨⟨⟨⟨⟨⟨hn2, hlow⟩, -⟩, -⟩, hden⟩, -⟩, hone⟩, hclos⟩ := h
+  have hv : C.low.length = C.n := hlow
+  have hD : ∀ k < C.n, ιA (CPolynomial.toPoly (lget B.den k)) ≠ 0 := fun k hk h0 =>
+    (hden k hk).1 (CPolynomial.toPoly_injective (by
+      rw [CPolynomial.toPoly_zero]; exact (algebraMap_injective C) (by rw [h0, map_zero])))
+  set Dall := ιA (CPolynomial.toPoly (denExcept B C.n C.n)) with hDall
+  have hE : ∀ k < C.n, ιA (CPolynomial.toPoly (denExcept B C.n k)) =
+      Dall * (ιA (CPolynomial.toPoly (lget B.den k)))⁻¹ := fun k hk => by
+    rw [hDall, ← toPoly_denExcept_mul B C.n k hk, map_mul, mul_assoc, mul_inv_cancel₀ (hD k hk),
+      mul_one]
+  have hDall0 : Dall ≠ 0 := by
+    rw [hDall, toPoly_denAll, map_list_prod, List.map_map]
+    exact List.prod_ne_zero (by
+      simp only [List.mem_map, List.mem_range, Function.comp_apply, not_exists, not_and]
+      exact fun k hk h0 => hD k hk h0)
+  refine ⟨⟨hv, hn2⟩, fun j hj => (hden j hj).2, fun j hj => (hden j hj).1, ?_, ?_⟩
+  · intro i hi j hj
+    have e := yval_eq_of_leqN C (hclos i hi j hj)
+    rw [yval_lscale, yval_yreduce C hv, yval_lmul, yval_lscale, yval_foldl_ladd] at e
+    simp only [yval_lscale, CPolynomial.toPoly_mul, map_mul] at e
+    rw [Finset.sum_congr rfl fun k hk => by rw [hE k (Finset.mem_range.1 hk)], ← hDall] at e
+    simp only [bE]
+    set S := ∑ k ∈ Finset.range C.n, ιA (CPolynomial.toPoly (m3 c i j k)) *
+      (Dall * (ιA (CPolynomial.toPoly (lget B.den k)))⁻¹) * yval C (B.num.getD k []) with hS
+    have hsum : ∑ k ∈ Finset.range C.n, ιA (CPolynomial.toPoly (m3 c i j k)) *
+        (yval C (B.num.getD k []) * (ιA (CPolynomial.toPoly (lget B.den k)))⁻¹) = Dall⁻¹ * S := by
+      rw [hS, Finset.mul_sum]
+      refine Finset.sum_congr rfl fun k _ => ?_
+      calc _ = ιA (CPolynomial.toPoly (m3 c i j k)) * yval C (B.num.getD k []) *
+            (ιA (CPolynomial.toPoly (lget B.den k)))⁻¹ * (Dall⁻¹ * Dall) := by
+            rw [inv_mul_cancel₀ hDall0]; ring
+        _ = _ := by ring
+    have hi' := hD i hi
+    have hj' := hD j hj
+    rw [hsum]
+    have hS' : S = (ιA (CPolynomial.toPoly (lget B.den i)) * ιA (CPolynomial.toPoly (lget B.den j)))⁻¹ *
+        (Dall * (yval C (B.num.getD i []) * yval C (B.num.getD j []))) := by
+      rw [e, ← mul_assoc, inv_mul_cancel₀ (mul_ne_zero hi' hj'), one_mul]
+    rw [hS']
+    field_simp
+  · have e := yval_eq_of_leqN C hone
+    rw [yval_foldl_ladd] at e
+    simp only [yval_lscale, CPolynomial.toPoly_mul, map_mul] at e
+    have h1 : yval C [denExcept B C.n C.n] = Dall := by
+      simp [yval, toPolyY, lget, hDall]
+    rw [h1, Finset.sum_congr rfl fun k hk => by rw [hE k (Finset.mem_range.1 hk)]] at e
+    simp only [bE]
+    have hsum : ∑ k ∈ Finset.range C.n, ιA (CPolynomial.toPoly (lget c.one k)) *
+        (yval C (B.num.getD k []) * (ιA (CPolynomial.toPoly (lget B.den k)))⁻¹) =
+        Dall⁻¹ * ∑ k ∈ Finset.range C.n, ιA (CPolynomial.toPoly (lget c.one k)) *
+          (Dall * (ιA (CPolynomial.toPoly (lget B.den k)))⁻¹) * yval C (B.num.getD k []) := by
+      rw [Finset.mul_sum]
+      refine Finset.sum_congr rfl fun k _ => ?_
+      calc _ = ιA (CPolynomial.toPoly (lget c.one k)) * yval C (B.num.getD k []) *
+            (ιA (CPolynomial.toPoly (lget B.den k)))⁻¹ * (Dall⁻¹ * Dall) := by
+            rw [inv_mul_cancel₀ hDall0]; ring
+        _ = _ := by ring
+    rw [hsum, e, inv_mul_cancel₀ hDall0]
+
+/-- (c0)–(c1) give `BasisFacts`. -/
+lemma checkC01_basis (h : checkC01 C B c = true) : BasisFacts C B c := by
+  refine ⟨checkC01_order h, ?_⟩
+  simp only [checkC01, Curve.Valid, Bool.and_eq_true, beq_iff_eq, bne_iff_ne, ne_eq,
+    decide_eq_true_eq, List.all_eq_true, List.mem_range] at h
+  obtain ⟨⟨⟨⟨⟨⟨⟨-, -⟩, -⟩, -⟩, -⟩, hdet⟩, -⟩, -⟩ := h
+  exact hdet
+
+end EntrySound
+
+/-- The closed-form support check gives `SuppFacts` (the span equality by M1-S4). -/
+lemma checkSuppP_facts {C : Curve} [Fact (Irreducible C.toPolyK)] {s : WSupp}
+    (hs : checkSuppP C s = true) :
+    SuppFacts C (powB C.n) (mcPow C) (biInf C) (mcInf C) s := by
+  simp only [checkSuppP, Bool.and_eq_true, List.all_eq_true, List.mem_range, beq_iff_eq,
+    Bool.or_eq_true, bne_iff_ne, ne_eq] at hs
+  obtain ⟨⟨⟨⟨⟨⟨hsup, h1⟩, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩ := hs
+  refine ⟨checkC01_basis h1, powB_span C hsup, checkC01_basis h2, h3, h4, h5,
+    fun i j hi hj hij => ?_⟩
+  have := h6 i (by simpa using hi) j (by simpa using hj)
+  simp only [hij, false_or] at this
+  simpa [lget, List.getD_eq_getElem?_getD, List.getElem?_map] using this
+
+/-- The closed-form `L(D)` check, unpacked (`checkL_spec`'s proof on `checkLP`, whose body is
+`checkL`'s verbatim with the support by `checkSuppP`). -/
+lemma checkLP_spec {C : Curve} [Fact (Irreducible C.toPolyK)] {s : WSupp} {m : Mults} {lc : LCert}
+    (h : checkLP C s m lc = true) :
+    LSpec C (powB C.n) (mcPow C) (biInf C) (mcInf C) s m lc := by
+  simp only [checkLP, Bool.and_eq_true, beq_iff_eq] at h
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hs, hm⟩, -⟩, -⟩, -⟩, -⟩, hdl⟩, hdxl⟩, hhxl⟩, hgl⟩, hLl⟩, hK4⟩, hK4g⟩, hfin⟩, hinf⟩ := h
+  obtain ⟨hl1, hl2, -⟩ := checkMults_spec hm
+  refine ⟨checkSuppP_facts hs, hm, hdl, hK4, ?_, ?_, ?_, ?_, hgl, hLl, hdxl, hhxl⟩
+  · intro k hk i hi
+    simp only [List.all_eq_true, decide_eq_true_eq] at hK4g
+    have hmem : ((s.fins[k], m.fin[k]'(by omega)), lc.gexp[k]'(by omega)) ∈ (s.fins.zip m.fin).zip lc.gexp := by
+      rw [List.mem_iff_getElem]; exact ⟨k, by simp; omega, by simp [List.getElem_zip]⟩
+    have := hK4g _ hmem
+    have hlk : (m.fin[k]'(by omega)).length = s.fins[k].places.length := by
+      have := hl2 k hk; rwa [List.getD_eq_getElem m.fin [] (by omega)] at this
+    have hmem2 : (s.fins[k].places[i], (m.fin[k]'(by omega))[i]'(by omega)) ∈
+        s.fins[k].places.zip (m.fin[k]'(by omega)) := by
+      rw [List.mem_iff_getElem]; exact ⟨i, by simp; omega, by simp [List.getElem_zip]⟩
+    have h2 := this _ hmem2
+    rw [List.getD_eq_getElem m.fin [] (by omega), List.getD_eq_getElem _ 0 (by omega),
+      List.getD_eq_getElem lc.gexp 0 (by omega)]
+    exact h2
+  · intro k hk
+    simp only [List.all_eq_true, Bool.and_eq_true] at hfin
+    have hmem : ((s.fins[k], m.fin[k]'(by omega)), lc.L[k]'(by omega)) ∈ (s.fins.zip m.fin).zip lc.L := by
+      rw [List.mem_iff_getElem]; exact ⟨k, by simp; omega, by simp [List.getElem_zip]⟩
+    obtain ⟨h1, h2⟩ := hfin _ hmem
+    rw [List.getD_eq_getElem m.fin [] (by omega), List.getD_eq_getElem lc.L [] (by omega)]
+    exact ⟨by simpa [List.all_eq_true] using h1, h2⟩
+  · exact hinf.1
+  · exact hinf.2
+
+/-- **M1-S16 (the principal-divisor entry point is sound;** D-S6's conclusion, through M1-S4,
+M1-S4b and (c0)–(c1) in place of `checkMax`). -/
+theorem prinP_sound (C : Curve) [Fact (Irreducible C.toPolyK)] (s : WSupp) (mD mE : Mults)
+    (pc : PCert) (h : checkPrinP C s mD mE pc = true) :
+    ∃ D E : Divisor C, ⇑D = wdivFun C s mD ∧ ⇑E = wdivFun C s mE ∧
+      PrincipalRel C D E (aElem C (powB C.n) s pc) := by
+  have e : checkPrinP C s mD mE pc =
+      (checkSuppP C s && checkPrinRest C (powB C.n) (mcPow C) s mD mE pc) := by
+    simp only [checkPrinP, checkPrinRest, Bool.and_assoc]
+  rw [e, Bool.and_eq_true] at h
+  exact prin_sound_of C (powB C.n) (mcPow C) (biInf C) (mcInf C) s mD mE pc
+    (checkSuppP_facts h.1) h.2
+
+/-- **M1-S17 (the `L(D)` entry point is sound;** G3b's `L_basis` conclusion, likewise). -/
+theorem LP_basis (C : Curve) [Fact (Irreducible C.toPolyK)] (s : WSupp) (m : Mults) (lc : LCert)
+    (h : checkLP C s m lc = true) :
+    ∃ D : Divisor C, ⇑D = wdivFun C s m ∧
+      LSpace C D = Submodule.span ℚ (Set.range (basisL C (powB C.n) s lc)) ∧
+      LinearIndependent ℚ (basisL C (powB C.n) s lc) :=
+  L_basis_of C (powB C.n) (mcPow C) (biInf C) (mcInf C) s m lc (checkLP_spec h)
+
+end Risch.AlgC.M1
