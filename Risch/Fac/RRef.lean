@@ -273,6 +273,191 @@ theorem rinv_step (A : List (List (ZMod p))) (n c : ℕ) (hc : c < n)
         · exact h.zero i' (by show piv.length ≤ i'; omega) h2 c' hc'
       · rw [hNc, mul_one, sub_self]
 
+/-- After all `n` columns, the invariant holds with every column processed. -/
+theorem rinv_rref (A : List (List (ZMod p))) (n : ℕ) : RInv p A n n (rref p A n) := by
+  rw [rref_eq]
+  suffices ∀ m ≤ n, RInv p A n m ((List.range m).foldl (rrefStep p n) (A, [])) from this n le_rfl
+  intro m
+  induction m with
+  | zero => intro _; exact rinv_init p A n
+  | succ m ih =>
+    intro hm
+    rw [List.range_succ, List.foldl_append, List.foldl_cons, List.foldl_nil]
+    exact rinv_step p A n m (by omega) _ (ih (by omega))
+
+/-- A list sum over a filtered range is a sum of `if`s. -/
+theorem sum_filter_range {M : Type*} [AddCommMonoid M] (q : ℕ → Bool) (f : ℕ → M) (n : ℕ) :
+    (((List.range n).filter q).map f).sum = ∑ k ∈ Finset.range n, if q k then f k else 0 := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [List.range_succ, List.filter_append, List.map_append, List.sum_append, ih,
+      Finset.sum_range_succ]
+    by_cases hq : q n <;> simp [List.filter, hq]
+
+/-- `nullspace`'s vector for the free column `j` (F-D1's body). -/
+def nsVec (M : List (List (ZMod p))) (piv : List ℕ) (ncols j : ℕ) : List (ZMod p) :=
+  (List.range ncols).map fun k =>
+    if k = j then 1 else
+    match piv.idxOf? k with
+    | some i => -((M.getD i []).getD j 0)
+    | none => 0
+
+/-- The free columns. -/
+def nsFree (piv : List ℕ) (ncols : ℕ) : List ℕ :=
+  (List.range ncols).filter (fun j => !piv.contains j)
+
+theorem nullspace_eq (A : List (List (ZMod p))) (n : ℕ) :
+    nullspace p A n = (nsFree (rref p A n).2 n).map (nsVec p (rref p A n).1 (rref p A n).2 n) := by
+  unfold nullspace nsFree nsVec
+  rcases rref p A n with ⟨M, piv⟩
+  rfl
+
+theorem pivot_facts (piv : List ℕ) (hnd : piv.Nodup) :
+    (∀ k i, piv.idxOf? k = some i → i < piv.length ∧ piv.getD i 0 = k) ∧
+    (∀ i < piv.length, piv.idxOf? (piv.getD i 0) = some i) ∧
+    (∀ k ∈ piv, ∃ i < piv.length, piv.getD i 0 = k) ∧
+    (∀ i < piv.length, ∀ i' < piv.length, piv.getD i 0 = piv.getD i' 0 → i = i') := by
+  refine ⟨fun k i h => ?_, fun i hi => ?_, fun k hk => ?_, fun i hi i' hi' h => ?_⟩
+  · obtain ⟨hl, he, -⟩ := List.idxOf?_eq_some_iff.1 h
+    exact ⟨hl, by rw [List.getD_eq_getElem _ _ hl]; exact he⟩
+  · rw [List.idxOf?_eq_some_iff]
+    refine ⟨hi, by rw [List.getD_eq_getElem _ _ hi], fun j hj h' => ?_⟩
+    rw [List.getD_eq_getElem _ _ hi] at h'
+    exact absurd ((List.Nodup.getElem_inj_iff hnd).1 h') (by omega)
+  · obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.1 hk
+    exact ⟨i, hi, List.getD_eq_getElem _ _ hi⟩
+  · rw [List.getD_eq_getElem _ _ hi, List.getD_eq_getElem _ _ hi'] at h
+    exact (List.Nodup.getElem_inj_iff hnd).1 h
+
+/-- The entries of `nsVec` on `[0, n)`. -/
+theorem nsVec_getD (M : List (List (ZMod p))) (piv : List ℕ) (hnd : piv.Nodup) (n j k : ℕ)
+    (hk : k < n) :
+    (nsVec p M piv n j).getD k 0 = if k = j then 1 else
+      if k ∈ piv then -ent p M (piv.idxOf k) j else 0 := by
+  rw [nsVec, getD_range_map_gen, iteP hk]
+  split_ifs with hkj hkp
+  · rfl
+  · have : piv.idxOf? k = some (piv.idxOf k) := by
+      rw [List.idxOf?_eq_some_iff]
+      have hl := List.idxOf_lt_length_iff.2 hkp
+      exact ⟨hl, List.getElem_idxOf hl, fun j hj h' => by
+        have := (List.Nodup.getElem_inj_iff hnd (hi := by omega) (hj := hl)).1
+          (h'.trans (List.getElem_idxOf hl).symm)
+        omega⟩
+    rw [this]; rfl
+  · rw [(List.idxOf?_eq_none_iff).2 hkp]
+
+/-- In a pivot row, the entries at pivot columns: `1` at its own pivot, `0` at the others. -/
+theorem ent_piv (A : List (List (ZMod p))) (n : ℕ) (I : RInv p A n n (rref p A n)) (i0 : ℕ)
+    (hi0 : i0 < (rref p A n).2.length) (k : ℕ) (hk : k ∈ (rref p A n).2) :
+    ent p (rref p A n).1 i0 k = if k = (rref p A n).2.getD i0 0 then 1 else 0 := by
+  obtain ⟨-, -, hmem, hinj⟩ := pivot_facts (rref p A n).2 I.nodup
+  obtain ⟨i, hi, rfl⟩ := hmem k hk
+  rw [I.unit i hi i0 (by have := I.rle; omega)]
+  by_cases h : i0 = i
+  · rw [iteP h, iteP (by rw [h])]
+  · rw [iteN h, iteN (fun h' => h (hinj i0 hi0 i hi h'.symm))]
+
+/-- **`nullspace` is sound:** its vectors lie in the null space. -/
+theorem nullspace_mem (A : List (List (ZMod p))) (n : ℕ) :
+    ∀ w ∈ nullspace p A n, NullEq p A n (fun k => w.getD k 0) := by
+  intro w hw
+  have I := rinv_rref p A n
+  rw [nullspace_eq, List.mem_map] at hw
+  obtain ⟨j, hj, rfl⟩ := hw
+  rw [nsFree, List.mem_filter, List.mem_range] at hj
+  obtain ⟨hjn, hjc⟩ := hj
+  set M := (rref p A n).1 with hM
+  set piv := (rref p A n).2 with hpiv
+  have hjp : j ∉ piv := by simpa using hjc
+  have hmem0 : ∀ i0 < piv.length, piv.getD i0 0 ∈ piv ∧ piv.getD i0 0 < n := fun i0 hi0 => by
+    have hm : piv.getD i0 0 ∈ piv := by rw [List.getD_eq_getElem _ _ hi0]; exact List.getElem_mem hi0
+    exact ⟨hm, I.pivlt _ hm⟩
+  have hidx : ∀ i0 < piv.length, piv.idxOf (piv.getD i0 0) = i0 := fun i0 hi0 => by
+    rw [List.getD_eq_getElem _ _ hi0]; exact List.Nodup.idxOf_getElem I.nodup i0 hi0
+  rw [← I.null]
+  intro i0 hi0
+  unfold dotR
+  by_cases hr : i0 < piv.length
+  · obtain ⟨hpm, hpn⟩ := hmem0 i0 hr
+    have hterm : ∀ k ∈ Finset.range n, (M.getD i0 []).getD k 0 * (nsVec p M piv n j).getD k 0 =
+        (if k = j then ent p M i0 j else 0) + (if k = piv.getD i0 0 then -ent p M i0 j else 0) := by
+      intro k hk
+      rw [Finset.mem_range] at hk
+      rw [nsVec_getD p M piv I.nodup n j k hk]
+      change ent p M i0 k * _ = _
+      by_cases hkj : k = j
+      · have hk0 : k ≠ piv.getD i0 0 := fun h => hjp (hkj ▸ h ▸ hpm)
+        rw [iteP hkj, iteP hkj, iteN hk0, mul_one, add_zero, hkj]
+      · rw [iteN hkj, iteN hkj, zero_add]
+        by_cases hkp : k ∈ piv
+        · rw [iteP hkp, ent_piv p A n I i0 hr k hkp]
+          by_cases hk0 : k = piv.getD i0 0
+          · rw [iteP hk0, iteP hk0, one_mul, hk0, hidx i0 hr]
+          · rw [iteN hk0, iteN hk0, zero_mul]
+        · rw [iteN hkp, iteN (fun h => hkp (by rw [h]; exact hpm)), mul_zero]
+    rw [Finset.sum_congr rfl hterm, Finset.sum_add_distrib, Finset.sum_ite_eq', Finset.sum_ite_eq',
+      iteP (Finset.mem_range.2 hjn), iteP (Finset.mem_range.2 hpn), add_neg_cancel]
+  · apply Finset.sum_eq_zero
+    intro k hk
+    have : ent p M i0 k = 0 := I.zero i0 (Nat.le_of_not_lt hr) hi0 k (Finset.mem_range.1 hk)
+    change ent p M i0 k * _ = 0
+    rw [this, zero_mul]
+
+/-- **`nullspace` spans:** every vector in the null space is the combination, with its own
+free coordinates as coefficients, of `nullspace`'s vectors (on `[0, n)`). -/
+theorem nullspace_span (A : List (List (ZMod p))) (n : ℕ) (v : ℕ → ZMod p) (hv : NullEq p A n v) :
+    ∀ k < n, v k = ((nsFree (rref p A n).2 n).map fun j =>
+      v j * (nsVec p (rref p A n).1 (rref p A n).2 n j).getD k 0).sum := by
+  intro k hk
+  have I := rinv_rref p A n
+  set M := (rref p A n).1 with hM
+  set piv := (rref p A n).2 with hpiv
+  have hv' : NullEq p M n v := (I.null v).2 hv
+  rw [nsFree, sum_filter_range]
+  have hc : ∀ j, ((!piv.contains j) = true) ↔ j ∉ piv := fun j => by simp
+  by_cases hkp : k ∈ piv
+  · obtain ⟨-, -, hmem, -⟩ := pivot_facts piv I.nodup
+    obtain ⟨i0, hi0, hk0⟩ := hmem k hkp
+    have hidx : piv.idxOf k = i0 := by
+      rw [← hk0, List.getD_eq_getElem _ _ hi0]; exact List.Nodup.idxOf_getElem I.nodup i0 hi0
+    have hrow := hv' i0 (lt_of_lt_of_le hi0 I.rle)
+    unfold dotR at hrow
+    have hsplit : ∀ k' ∈ Finset.range n, (M.getD i0 []).getD k' 0 * v k' =
+        (if (!piv.contains k') = true then ent p M i0 k' * v k' else 0) +
+          (if k' = k then v k' else 0) := by
+      intro k' _
+      change ent p M i0 k' * v k' = _
+      by_cases hk'p : k' ∈ piv
+      · rw [iteN (by rw [hc]; exact not_not.2 hk'p), zero_add, ent_piv p A n I i0 hi0 k' hk'p, ← hk0]
+        by_cases h' : k' = piv.getD i0 0
+        · rw [iteP h', iteP h', one_mul]
+        · rw [iteN h', iteN h', zero_mul]
+      · rw [iteP ((hc k').2 hk'p), iteN (fun h => hk'p (by rw [h]; exact hkp)), add_zero]
+    rw [Finset.sum_congr rfl hsplit, Finset.sum_add_distrib, Finset.sum_ite_eq',
+      iteP (Finset.mem_range.2 hk)] at hrow
+    have hterm : ∀ j ∈ Finset.range n, (if (!piv.contains j) = true then
+        v j * (nsVec p M piv n j).getD k 0 else 0) =
+        -(if (!piv.contains j) = true then ent p M i0 j * v j else 0) := by
+      intro j _
+      by_cases hj : (!piv.contains j) = true
+      · have hjp := (hc j).1 hj
+        rw [iteP hj, iteP hj, nsVec_getD p M piv I.nodup n j k hk,
+          iteN (fun h => hjp (by rw [← h]; exact hkp)), iteP hkp, hidx]
+        ring
+      · rw [iteN hj, iteN hj, neg_zero]
+    rw [Finset.sum_congr rfl hterm, Finset.sum_neg_distrib]
+    linear_combination hrow
+  · have hterm : ∀ j ∈ Finset.range n, (if (!piv.contains j) = true then
+        v j * (nsVec p M piv n j).getD k 0 else 0) = if k = j then v j else 0 := by
+      intro j _
+      rw [nsVec_getD p M piv I.nodup n j k hk, iteN hkp]
+      by_cases hkj : k = j
+      · rw [iteP hkj, iteP hkj, iteP ((hc j).2 (by rw [← hkj]; exact hkp)), mul_one]
+      · rw [iteN hkj, iteN hkj]; split_ifs <;> simp
+    rw [Finset.sum_congr rfl hterm, Finset.sum_ite_eq, iteP (Finset.mem_range.2 hk)]
+
 end RRef
 
 end Risch.AlgC
