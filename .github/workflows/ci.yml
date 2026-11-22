@@ -113,6 +113,7 @@ jobs:
             scripts/test_adr49_statements.py \
             scripts/test_adr47_statements.py \
             scripts/test_adr52_statements.py \
+            scripts/test_adr54_statements.py \
             scripts/check_no_implemented_by.py \
             scripts/test_no_implemented_by_lean.py scripts/check_no_implemented_by_lean.py \
             scripts/test_no_pattern_kill.py \

@@ -1,0 +1,183 @@
+"""Negative control for Test/Adr54Statements.lean (run: python3 scripts/test_adr54_statements.py).
+
+`Test/Adr54Statements.lean` restates ADR 0054's signed-off statements built at stage M1⁰ (M1-S1–S3,
+S4, S4c, S6, S7, S8, S13⁰, S14 as amended by amendment A item 3, S15, S16, S17, S20⁰, S21, S24,
+S24s) verbatim, each proved by the repository theorem of the same name, with `type_of%` `rfl` and
+`#same_binders` comparisons; pins the signed-off definitions (M1-D1–D7, D15 as amended by item 4,
+D18, D19, item 4's `red`) and the built run (M1-D20⁰) by copies of their bodies (`rfl`), the
+structure `Service` by its constructor's type; and `#guard`s the run and the services (rule R2).
+This script shows the check has teeth (CLAUDE.md rules 9, 9b): each perturbed copy below must
+**fail** to compile, and the unmodified copy (and a whitespace-only change) must pass. On the
+pattern of `scripts/test_adr52_statements.py` (its harness, unchanged); the perturbations include
+the two texts amendment A found false (item 1's `s.fins = []` M1-S14; the unreduced M1-D15),
+weaker statements than signed off, dropped hypotheses, a binder kind (only `#same_binders`
+catches it), a change to each kind of definition pin among them the review's forgeries
+(`superM1` without squarefreeness, M12; `checkPrinP` on default constants, M14), and a flipped
+R2 guard. Copies are compiled from the repo root in a fresh per-run directory
+~/scratch/test_adr54_statements-XXXXXXXX/ (rule 8), removed when the run passes and kept for
+inspection when it fails. At most `--jobs N` compiles at once (default 2).
+"""
+
+import argparse
+import os
+import shutil
+import sys
+import tempfile
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import proclimit  # noqa: E402  (Lean's memory cap, CLAUDE.md rule 18)
+
+ROOT = Path(__file__).resolve().parent.parent
+SRC = ROOT / "Test" / "Adr54Statements.lean"
+SCRATCH = Path(os.path.expanduser("~/scratch"))
+
+# (name, old, new, why it must fail)
+PERTURB = [
+    ("M1-S14 checkLP_lcOf in amendment A item 1's wording (s.fins = [])",
+     "theorem checkLP_lcOf (C : Curve) [Fact (Irreducible C.toPolyK)]\n"
+     "    (hs : checkSuppP C ⟨[], fibreInfOf C⟩ = true) (mD : Mults)\n"
+     "    (hm : checkMults ⟨[], fibreInfOf C⟩ mD = true) :\n"
+     "    checkLP C ⟨[], fibreInfOf C⟩ mD (lcOf C ⟨[], fibreInfOf C⟩ mD) = true := by",
+     "theorem checkLP_lcOf (C : Curve) [Fact (Irreducible C.toPolyK)] (s : WSupp)\n"
+     "    (hs : checkSuppP C s = true) (hs0 : s.fins = []) (mD : Mults) (hm : checkMults s mD = true) :\n"
+     "    checkLP C s mD (lcOf C s mD) = true := by",
+     "false (amendment A item 3's counterexample, the precision-3 witness)"),
+    ("M1-S20⁰ completeOn_M10 on S1",
+     "theorem completeOn_M10 : CompleteOn S10 integrateM10 := by",
+     "theorem completeOn_M10 : CompleteOn S1 integrateM10 := by",
+     "another statement (false: residue inputs in S1 are refused)"),
+    ("M1-S13⁰ resZero_iff one direction only",
+     "    resZero inp = true ↔ ResidueFree inp := by",
+     "    resZero inp = true → ResidueFree inp := by",
+     "a weaker statement than signed off"),
+    ("M1-S24s lin_sol_derivP without the checkLP hypothesis",
+     "    (hL : checkLP inp.C (gcertOf inp).s mD (gcertOf inp).lc = true)\n",
+     "",
+     "a hypothesis dropped"),
+    ("M1-S24 linOf_iff with Ck L implicit",
+     "theorem linOf_iff {inp : AlgInput} (hS : S10 inp) (Ck L : Type) [Field Ck] [IsAlgClosed Ck]",
+     "theorem linOf_iff {inp : AlgInput} (hS : S10 inp) {Ck L : Type} [Field Ck] [IsAlgClosed Ck]",
+     "a binder kind (only #same_binders catches it)"),
+    ("M1-S7 checkHerm_hermOf without g.d ≠ 0",
+     "(g : BElt) (hg : g.d ≠ 0) :", "(g : BElt) :",
+     "a hypothesis dropped (false: g.d = 0)"),
+    ("M1-S8 elementary_iff_of_residueFree without the residue hypothesis",
+     " (R : AlgReal inp Ck L) (h0 : ∀ p : DPlace Ck L, p.res R.gVal = 0) :",
+     " (R : AlgReal inp Ck L) :",
+     "a hypothesis dropped (false: log x-type integrands)"),
+    ("M1-S3 valid_of_superM1 without den ≠ 0",
+     "(h : superM1 inp.C = true) (hd : inp.den ≠ 0) :\n    inp.Valid",
+     "(h : superM1 inp.C = true) :\n    inp.Valid",
+     "a hypothesis dropped (false: den = 0)"),
+    ("M1-S16 prinP_sound with another basis",
+     "      PrincipalRel C D E (aElem C (powB C.n) s pc) := by",
+     "      PrincipalRel C D E (aElem C (biInf C) s pc) := by",
+     "another statement"),
+    ("M1-D15 resZero unreduced (the text amendment A item 4 found false)",
+     "  isMonoZ (resPolyQ (red inp)) && isMonoZ (resPoly (upper (red inp)))",
+     "  isMonoZ (resPolyQ inp) && isMonoZ (resPoly (upper inp))",
+     "the definition before amendment A item 4"),
+    ("item 4 red without the reduction",
+     "def red_C (inp : AlgInput) : AlgInput := { inp with num := yreduce inp.C.n inp.C.low inp.num }",
+     "def red_C (inp : AlgInput) : AlgInput := inp",
+     "another definition"),
+    ("M1-D3⁰ S10 without den ≠ 0",
+     "def S10_C (inp : AlgInput) : Prop := superM1 inp.C = true ∧ inp.den ≠ 0 ∧ ResidueFree inp",
+     "def S10_C (inp : AlgInput) : Prop := superM1 inp.C = true ∧ ResidueFree inp",
+     "another scope"),
+    ("M1-D1 superM1 without squarefreeness (M12)",
+     "    | some T => sqfreeQ T\n    | none => false\nexample : @superM1_C",
+     "    | some T => true\n    | none => false\nexample : @superM1_C",
+     "another scope (the re-review's C_bad passes it)"),
+    ("M1-D18a checkSuppP without superM1",
+     "  superM1 C && checkC01 C (powB C.n) (mcPow C) && checkC01 C.atInf (biInf C) (mcInf C) &&",
+     "  checkC01 C (powB C.n) (mcPow C) && checkC01 C.atInf (biInf C) (mcInf C) &&",
+     "a weaker check (the re-review's L-1 forgery)"),
+    ("M1-D18c checkPrinP on default constants (M14)",
+     "  let mc := mcPow C\n",
+     "  let mc : MaxCert := default\n",
+     "a weaker check (review H-1's vacuous unit check)"),
+    ("M1-D19 upper keeps y⁰",
+     "def upper_C (inp : AlgInput) : AlgInput := { inp with num := 0 :: inp.num.drop 1 }",
+     "def upper_C (inp : AlgInput) : AlgInput := inp",
+     "another definition"),
+    ("M1-D19 g0Val reads num₁",
+     "  R.vx (inp.num.getD 0 0) / R.vx inp.den",
+     "  R.vx (inp.num.getD 1 0) / R.vx inp.den",
+     "another definition"),
+    ("M1-D6 curveService with an accept-all check",
+     "  check := checkEis\n",
+     "  check := fun _ _ => true\n",
+     "another service (its soundness fails too)"),
+    ("M1-D4 Service without completeness",
+     "    (∀ a, Scope a → check a (produce a) = true) → Service α W Scope Claim) := rfl",
+     "    Service α W Scope Claim) := rfl",
+     "another structure"),
+    ("M1-D20⁰ integrateM10 without the residue refusal",
+     "  else if resZero inp = false then .refused .outOfScope\n",
+     "",
+     "another run (its headline then fails: residue inputs answered)"),
+    ("R2 the notElementary guard flipped",
+     "#guard match integrateM10 inpN with | .notElementary => true | _ => false",
+     "#guard match integrateM10 inpN with | .integral _ => true | _ => false",
+     "a false guard"),
+]
+
+# must still pass
+HONEST = [('unchanged', None, None),
+          ('whitespace only', 'theorem resZero_iff (inp', 'theorem  resZero_iff (inp')]
+
+
+def compile_copy(work, name, text):
+    d = work / name.replace(" ", "_").replace("/", "_").replace("·", "")
+    d.mkdir(parents=True, exist_ok=True)
+    f = d / "Adr54Statements.lean"
+    f.write_text(text, encoding="utf-8")
+    r = proclimit.run_lean(["lake", "env", "lean", str(f)], cwd=ROOT, timeout=900)
+    return r.returncode, r.stdout + r.stderr
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--jobs", type=int, default=2, help="compiles at once (default 2)")
+    jobs = ap.parse_args().jobs
+    if jobs < 1:
+        ap.error("--jobs must be at least 1")
+    SCRATCH.mkdir(parents=True, exist_ok=True)
+    work = Path(tempfile.mkdtemp(prefix="test_adr54_statements-", dir=SCRATCH))
+    src = SRC.read_text(encoding="utf-8")
+    # every control as (kind, name, text, why); a pattern that does not occur once is a failure
+    # found before any compile
+    fails, todo = [], []
+    for name, old, new in HONEST:
+        if old is not None and src.count(old) != 1:
+            fails.append((len(todo), f"{name}: pattern occurs {src.count(old)} times"))
+            continue
+        todo.append(("honest", name, src if old is None else src.replace(old, new), None))
+    for name, old, new, why in PERTURB:
+        if src.count(old) != 1:
+            fails.append((len(todo), f"{name}: pattern occurs {src.count(old)} times (the file changed?)"))
+            continue
+        todo.append(("perturb", name, src.replace(old, new), why))
+    with ThreadPoolExecutor(max_workers=jobs) as ex:
+        results = list(ex.map(lambda c: compile_copy(work, c[1], c[2]), todo))
+    for i, ((kind, name, _, why), (rc, out)) in enumerate(zip(todo, results)):
+        if kind == "honest" and (rc != 0 or "error" in out):
+            fails.append((i, f"{name}: expected to compile, got rc={rc}: {out[:300]}"))
+        elif kind == "perturb" and rc == 0 and "error" not in out:
+            fails.append((i, f"{name}: perturbed copy compiled ({why})"))
+    fails = [f for _, f in sorted(fails, key=lambda x: x[0])]
+    if fails:
+        print("Adr54Statements negative control FAILED:")
+        print("\n".join("  " + f for f in fails))
+        print(f"copies kept in {work}")
+        return 1
+    shutil.rmtree(work, ignore_errors=True)
+    print(f"Adr54Statements negative control passed ({len(HONEST)} positive, {len(PERTURB)} "
+          f"negative controls; {len(todo)} compiles, {jobs} at a time)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
