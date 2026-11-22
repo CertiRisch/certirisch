@@ -863,6 +863,7 @@ import Risch.AlgC.M1.LP
 import Risch.AlgC.M1.Real
 import Risch.AlgC.M1.OrdInf
 import Risch.AlgC.M1.GCert
+import Risch.AlgC.M1.LinIff
 import Risch.Fac.Defs
 import Risch.Fac.ZList
 import Risch.Fac.Rabin

@@ -272,6 +272,230 @@ lemma _root_.Risch.GCInt.GReal.decomp_unique [Fact (Irreducible inp.C.toPolyK)] 
   rw [map_eq_zero_iff _ G.eψ.injective, sub_eq_zero] at this
   exact this
 
+omit hT in
+/-- A `BElt` over the power basis in coordinates. -/
+lemma _root_.Risch.GCInt.GReal.eVal_powB (e : BElt) :
+    G.eVal (powB inp.C.n) e = ∑ k ∈ Finset.range inp.C.n,
+      G.ψ (ι ((CPolynomial.toPoly (lget e.c k)).map (algebraMap ℚ Ck)) /
+        ι ((CPolynomial.toPoly e.d).map (algebraMap ℚ Ck))) * G.y ^ k := by
+  rw [GReal.eVal, Finset.sum_div]
+  refine Finset.sum_congr rfl fun k hk => ?_
+  rw [G.bL_powB k (Finset.mem_range.1 hk), map_div₀, ← G.vx_eq_ψ, ← G.vx_eq_ψ]
+  ring
+
+omit hT in
+/-- `xⁱ vⱼ` on the closed-form certificate (`N = I`, no finite fibre) is `xⁱ yʲ`. -/
+lemma _root_.Risch.GCInt.GReal.eVal_wElt_mid (fw : FibreW) (lc : LCert) (hN : lc.N = mid inp.C.n)
+    (j i : ℕ) (hj : j < inp.C.n) :
+    G.eVal (powB inp.C.n) (wElt inp.C.n ⟨[], fw⟩ lc (j, i)) = G.x ^ i * G.y ^ j := by
+  rw [GReal.eVal, Finset.sum_eq_single j]
+  · simp only [wElt, hN, piPow, List.map_nil, List.zip_nil_left, List.prod_nil, GReal.vx,
+      CPolynomial.toPoly_one, eval₂_one, div_one]
+    rw [G.bL_powB j hj, lget, List.getD_eq_getElem?_getD, List.getElem?_map]
+    rw [show (colN (mid inp.C.n) inp.C.n j)[j]? = some 1 by
+      rw [List.getElem?_eq_getElem (by simp [colN]; exact hj)]
+      congr 1
+      simp only [colN, List.getElem_map, List.getElem_range]
+      exact (mget_mid _ j j hj hj).trans (if_pos rfl)]
+    simp [pX, CPolynomial.toPoly_mul, CPolynomial.toPoly_pow, CPolynomial.X_toPoly]
+  · intro k hk hkj
+    simp only [wElt, hN, GReal.vx]
+    rw [lget, List.getD_eq_getElem?_getD, List.getElem?_map]
+    rw [show (colN (mid inp.C.n) inp.C.n j)[k]? = some 0 by
+      rw [List.getElem?_eq_getElem (by simp [colN]; exact Finset.mem_range.1 hk)]
+      congr 1
+      simp only [colN, List.getElem_map, List.getElem_range]
+      exact (mget_mid _ k j (Finset.mem_range.1 hk) hj).trans (if_neg hkj)]
+    simp
+  · intro h; exact absurd (Finset.mem_range.2 hj) h
+
 end Coords
+
+lemma heq_of_Dk {C : Type} [Field C] [CharZero C] (n k : ℕ) (hn : 0 < n) {Tp c d : C[X]} (hT0 : Tp ≠ 0)
+    (W : RatFunc C)
+    (h : ratDeriv W + (k : RatFunc C) * ratDeriv (algebraMap C[X] (RatFunc C) Tp) /
+      ((n : RatFunc C) * algebraMap C[X] (RatFunc C) Tp) * W =
+      algebraMap C[X] (RatFunc C) c / algebraMap C[X] (RatFunc C) d) :
+    (n : RatFunc C) * algebraMap C[X] (RatFunc C) Tp * ratDeriv W +
+      (k : RatFunc C) * ratDeriv (algebraMap C[X] (RatFunc C) Tp) * W =
+      algebraMap C[X] (RatFunc C) ((n : C[X]) * Tp * c) / algebraMap C[X] (RatFunc C) d := by
+  have hTι : algebraMap C[X] (RatFunc C) Tp ≠ 0 :=
+    (map_ne_zero_iff _ (RatFunc.algebraMap_injective C)).mpr hT0
+  have hn0 : (n : RatFunc C) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
+  rw [map_mul, map_mul, map_natCast, mul_div_assoc, ← h]
+  field_simp
+
+/-! ### The bound: an antiderivative of `r` lies in `Ck + span {xⁱ yʲ : (j, i) ∈ gIdx}` -/
+
+section Bound
+
+open Risch.GC Risch.GCInt Risch.G5 CompPoly
+
+variable {inp : AlgInput} {Ck L : Type} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L]
+  [Differential L] [Algebra Ck L] [CharZero L]
+
+local notation "ι" => algebraMap Ck[X] (RatFunc Ck)
+local notation "tp" => CPolynomial.toPoly
+
+lemma squarefree_map_of_separable {p : ℚ[X]} (hp : p.Separable) :
+    Squarefree (p.map (algebraMap ℚ Ck)) :=
+  (hp.map (f := algebraMap ℚ Ck)).squarefree
+
+/-- **GI-S5 for the run's certificate** (M1-S24's bound): an antiderivative `w` of the Hermite
+remainder is a constant plus a `Ck`-combination of the closed-form `L(D∞)` basis. -/
+theorem bound_gcertOf [Fact (Irreducible inp.C.toPolyK)] (hS : superM1 inp.C = true) (hd : inp.den ≠ 0)
+    (G : GReal (gin inp) Ck L) (w : L)
+    (hw : w′ = G.eVal (gcertOf inp).B (gcertOf inp).hw.r) :
+    ∃ (a : Ck) (cs : ℕ × ℕ → Ck), w = algebraMap Ck L a +
+      ((gIdx inp.C.n (gcertOf inp).lc).map fun ji => algebraMap Ck L (cs ji) *
+        G.eVal (gcertOf inp).B (wElt inp.C.n (gcertOf inp).s (gcertOf inp).lc ji)).sum := by
+  classical
+  obtain ⟨T, hT, hn2, hd2, hgcd, hdk, hdat⟩ := infData_facts hS
+  have hT0 : tp T ≠ 0 := by
+    intro h0; rw [CPolynomial.natDegree_toPoly, h0, Polynomial.natDegree_zero] at hd2; omega
+  have hn1 : 1 ≤ inp.C.n := by omega
+  have hmax : BasisFacts inp.C (powB inp.C.n) (mcPow inp.C) := checkC01_basis (checkC01_mcPow inp.C hS)
+  have hh := checkHerm_hermOf inp.C hS (gOf inp) hd
+  obtain ⟨-, hcop⟩ := herm_sound hh
+  set r := (gcertOf inp).hw.r with hrdef
+  have hrd : tp r.d ≠ 0 := by
+    simp only [checkHerm, Bool.and_eq_true, bne_iff_ne, ne_eq] at hh
+    intro h0; exact hh.1.1.2 (CPolynomial.toPoly_injective (h0.trans CPolynomial.toPoly_zero.symm))
+  set dC : Ck[X] := (tp r.d).map (algebraMap ℚ Ck)
+  set cC : ℕ → Ck[X] := fun k => (tp (lget r.c k)).map (algebraMap ℚ Ck)
+  have hdC0 : dC ≠ 0 := (Polynomial.map_ne_zero_iff (algebraMap ℚ Ck).injective).2 hrd
+  have hdCs : Squarefree dC := squarefree_map_of_separable hcop
+  have hTs : Squarefree (tCk (Ck := Ck) T) := by
+    obtain ⟨T', hT', hsq⟩ := squarefree_of_superM1 hS
+    rw [hT] at hT'; cases hT'
+    exact squarefree_map_of_separable ((PerfectField.separable_iff_squarefree).2 hsq)
+  haveI : Fact (Irreducible (gin inp).C.toPolyK) := ‹_›
+  -- coordinates
+  obtain ⟨W, hW⟩ := G.decomp hmax w
+  have hT' : superF (gin inp).C = some T := hT
+  have hwd : w′ = ∑ k ∈ Finset.range inp.C.n, G.ψ (ratDeriv (W k) + (k : RatFunc Ck) *
+      ratDeriv (ι (tCk T)) / ((inp.C.n : RatFunc Ck) * ι (tCk T)) * W k) * G.y ^ k := by
+    rw [hW, map_sum]
+    exact Finset.sum_congr rfl fun k _ => G.deriv_mono hT' hT0 hn1 (W k) k
+  have hrr := G.eVal_powB r
+  have hDk := G.decomp_unique hmax (hwd.symm.trans (hw.trans hrr))
+  -- every coordinate is a polynomial
+  have hpoly : ∀ k < inp.C.n, ∃ q : Ck[X], W k = ι q := fun k hk =>
+    poly_of_Dk inp.C.n k hk (tCk_ne_zero hT' hT0) hTs hdC0 hdCs (W k)
+      (heq_of_Dk inp.C.n k (by omega) (tCk_ne_zero hT' hT0) (W k) (hDk k hk))
+  choose! q hq using hpoly
+  -- `D∞` and the certificate's exponents
+  have sf := checkSuppP_facts (checkSuppP_fibreInfOf inp.C hS)
+  have pc : PlaceCheck inp.C.atInf (biInf inp.C) pX (infWOf (infData inp.C)) :=
+    placeCheck_of ((checkFibre_spec sf.fibInf).1 _ (by simp [fibreInfOf]))
+  haveI : Fact (Irreducible (tp (infWOf (infData inp.C)).μ)) := ⟨irreducible_of_checkIrrQZ _ _ _ pc.μIrr⟩
+  obtain ⟨m, hdI, hm0, hmo⟩ := dInf_gcert0 inp hS hd
+  have hlc : (gcertOf inp).lc = lcOf inp.C ⟨[], fibreInfOf inp.C⟩ ⟨[], [m]⟩ := by
+    rw [gcertOf_lc]; simp only [gcertL, hdI]
+  have hWe : (infWOf (infData inp.C)).e = inp.C.n := by simp only [hdat]
+  -- the degree bound
+  have hdeg : ∀ k < inp.C.n, q k ≠ 0 → (1 ≤ k ∨ 1 ≤ (q k).natDegree) →
+      (inp.C.n : ℤ) * (q k).natDegree + T.natDegree * k ≤ m := by
+    intro k hk hq0 hcond
+    have heq := heq_of_Dk inp.C.n k (by omega) (tCk_ne_zero hT' hT0) (W k) (hDk k hk)
+    rw [hq k hk] at heq
+    obtain ⟨hc0, hdq⟩ := deg_of_Dk inp.C.n k (by omega) (tCk_ne_zero hT' hT0)
+      (by rw [tCk, natDegree_map_eq_of_injective (algebraMap ℚ Ck).injective, ← CPolynomial.natDegree_toPoly];
+          omega) hdC0 hq0 hcond heq
+    have hck : lget r.c k ≠ 0 := by
+      intro h0; apply hc0; simp only [cC, h0, CPolynomial.toPoly_zero, Polynomial.map_zero]
+    have hcdeg : (cC k).natDegree = (lget r.c k).natDegree := by
+      simp only [cC]; rw [natDegree_map_eq_of_injective (algebraMap ℚ Ck).injective, ← CPolynomial.natDegree_toPoly]
+    have hddeg : dC.natDegree = r.d.natDegree := by
+      simp only [dC]; rw [natDegree_map_eq_of_injective (algebraMap ℚ Ck).injective, ← CPolynomial.natDegree_toPoly]
+    rw [hcdeg, hddeg] at hdq
+    obtain ⟨ε, hε⟩ : ∃ ε : FF inp.C.atInf →+* LaurentSeries (Kμ (infWOf (infData inp.C)).μ),
+        IsExpansion inp.C.atInf (infWOf (infData inp.C)) (RingEquiv.refl _) ε := by
+      obtain ⟨-, ε, hε, -⟩ := fibre_place (biInf inp.C) (mcInf inp.C) sf.inf (fibreInfOf inp.C) sf.fibInf
+        ⟨0, by simp [fibreInfOf]⟩
+      exact ⟨ε, hε⟩
+    obtain ⟨o, hord, hom⟩ := hmo ⟨k, hk, hck⟩ ε hε
+    obtain ⟨k₀, hk₀, hk₀0, hmax0, hordv⟩ := ord_phi_vec hε pc hT hT0 hgcd hWe (by omega) r.c ⟨k, hk, hck⟩
+    have hordb : (ε (phiInf inp.C (vecL (powB inp.C.n) inp.C r.c / algebraMap (Polynomial ℚ) (FF inp.C)
+        (tp r.d)))).orderTop = ((-((inp.C.n * (lget r.c k₀).natDegree + T.natDegree * k₀ : ℕ) : ℤ) +
+          inp.C.n * r.d.natDegree : ℤ) : WithTop ℤ) := by
+      rw [map_div₀, map_div₀, vecL_powB, div_eq_mul_inv, HahnSeries.orderTop_mul, hordv, ← zpow_neg_one,
+        orderTop_zpow (ord_phi_poly hε pc _ hrd), ← WithTop.coe_add, hWe, ← CPolynomial.natDegree_toPoly]
+      congr 1; ring
+    have hord' : (ε (phiInf inp.C (vecL (powB inp.C.n) inp.C r.c / algebraMap (Polynomial ℚ) (FF inp.C)
+        (tp r.d)))).orderTop = o := hord
+    rw [hordb, WithTop.coe_inj] at hord'
+    have hord := hord' 
+    have h1 := hmax0 k hk hck
+    zify at h1
+    rw [← hord] at hom
+    have : ((q k).natDegree : ℤ) = (lget r.c k).natDegree - r.d.natDegree + 1 := by omega
+    rw [this]; push_cast at hom; nlinarith
+  -- assemble
+  have hN : (gcertOf inp).lc.N = mid inp.C.n := by rw [hlc]; rfl
+  have hdj : ∀ j < inp.C.n, (gcertOf inp).lc.d.getD j 0 = (m - T.natDegree * j) / inp.C.n := by
+    intro j hj; rw [hlc]
+    simp only [lcOf, lcExps, List.getD_cons_zero, getD_map_range _ _ hj, lcDeg, hT]
+  have hcoef : ∀ j < inp.C.n, (∑ i ∈ Finset.range ((gcertOf inp).lc.d.getD j 0 + 1).toNat,
+      algebraMap Ck L ((q j).coeff i) * G.x ^ i) =
+      aeval G.x (q j) - if j = 0 ∧ (gcertOf inp).lc.d.getD 0 0 < 0 then algebraMap Ck L ((q 0).coeff 0) else 0 := by
+    intro j hj
+    by_cases hlt : (q j).natDegree < ((gcertOf inp).lc.d.getD j 0 + 1).toNat
+    · rw [aeval_eq_sum_range' hlt]
+      have : ¬ (j = 0 ∧ (gcertOf inp).lc.d.getD 0 0 < 0) := by
+        rintro ⟨rfl, hneg⟩; omega
+      rw [if_neg this, sub_zero]
+      exact Finset.sum_congr rfl fun i _ => by rw [Algebra.smul_def]
+    · by_cases hq0 : q j = 0
+      · rw [hq0]
+        simp only [Polynomial.coeff_zero, map_zero, zero_mul, Finset.sum_const_zero]
+        split_ifs with hc
+        · rw [hc.1] at hq0; rw [hq0]; simp
+        · simp
+      have hcond : ¬ (1 ≤ j ∨ 1 ≤ (q j).natDegree) := by
+        intro hc
+        have h1 := hdeg j hj hq0 hc
+        have h2 : ((q j).natDegree : ℤ) ≤ (m - T.natDegree * j) / inp.C.n := by
+          rw [Int.le_ediv_iff_mul_le (by omega)]; linarith
+        rw [hdj j hj] at hlt
+        omega
+      push Not at hcond
+      obtain ⟨hj0, hdeg0⟩ := hcond
+      have hj0' : j = 0 := by omega
+      subst hj0'
+      have hd0 : (gcertOf inp).lc.d.getD 0 0 < 0 := by omega
+      rw [if_pos ⟨rfl, hd0⟩, Polynomial.eq_C_of_natDegree_eq_zero (by omega : (q 0).natDegree = 0), aeval_C,
+        Polynomial.coeff_C_zero, sub_self]
+      rw [show ((gcertOf inp).lc.d.getD 0 0 + 1).toNat = 0 by omega, Finset.sum_range_zero]
+  refine ⟨if (gcertOf inp).lc.d.getD 0 0 < 0 then (q 0).coeff 0 else 0,
+    fun ji => (q ji.1).coeff ji.2, ?_⟩
+  rw [gIdx, List.map_flatMap, list_sum_flatMap_range]
+  have hrow : ∀ j ∈ Finset.range inp.C.n, (((List.range ((gcertOf inp).lc.d.getD j 0 + 1).toNat).map
+      fun i => (j, i)).map fun ji => algebraMap Ck L ((q ji.1).coeff ji.2) *
+        G.eVal (gcertOf inp).B (wElt inp.C.n (gcertOf inp).s (gcertOf inp).lc ji)).sum =
+      (aeval G.x (q j) - if j = 0 ∧ (gcertOf inp).lc.d.getD 0 0 < 0 then
+        algebraMap Ck L ((q 0).coeff 0) else 0) * G.y ^ j := by
+    intro j hj
+    have hj := Finset.mem_range.1 hj
+    rw [← hcoef j hj, List.map_map, GC.list_sum_range, Finset.sum_mul]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    simp only [Function.comp]
+    have he := G.eVal_wElt_mid (fibreInfOf inp.C) _ hN j i hj
+    rw [show (gcertOf inp).B = powB inp.C.n from rfl, show (gcertOf inp).s = ⟨[], fibreInfOf inp.C⟩ from rfl]
+    erw [he]
+    ring
+  have hfinal : w = ∑ k ∈ Finset.range inp.C.n, aeval G.x (q k) * G.y ^ k := by
+    rw [hW]
+    exact Finset.sum_congr rfl fun k hk => by rw [hq k (Finset.mem_range.1 hk), G.ψ_algebraMap]
+  rw [Finset.sum_congr rfl hrow, hfinal]
+  have h0mem : 0 ∈ Finset.range inp.C.n := Finset.mem_range.2 (by omega)
+  have hite : (∑ j ∈ Finset.range inp.C.n, (if j = 0 ∧ (gcertOf inp).lc.d.getD 0 0 < 0 then
+      algebraMap Ck L ((q 0).coeff 0) else 0) * G.y ^ j) =
+      if (gcertOf inp).lc.d.getD 0 0 < 0 then algebraMap Ck L ((q 0).coeff 0) else 0 := by
+    rw [Finset.sum_eq_single_of_mem 0 h0mem (fun j _ hj => by rw [if_neg (fun h => hj h.1), zero_mul])]
+    simp
+  rw [Finset.sum_congr rfl (fun j _ => sub_mul _ _ _), Finset.sum_sub_distrib, hite]
+  split_ifs <;> simp
+end Bound
 
 end Risch.AlgC.M1
