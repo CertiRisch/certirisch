@@ -34,6 +34,41 @@
 
 Everything marked *our reading* is this session's interpretation, not a statement of a source.
 
+## F1 build status (2026-11-21, branch `f1-factor`)
+
+**F1 is built: all six statements are proved**, with no `sorry`, and the axiom audit passes
+(`propext`, `Classical.choice`, `Quot.sound`). It awaits the lead's sign-off of its trust-base
+additions before the gate (the lead: "stop for trust-base sign-off before the gate").
+
+- **The definitions are in the library, verbatim from Appendix A:**
+  - A-D1–A-D6 and A-S4 in `Risch/AlgC/Spec.lean`;
+  - B-D1–B-D3 and B-S3 in `Risch/AlgC/Interfaces.lean`;
+  - F-D1–F-D7 in `Risch/Fac/Defs.lean`;
+  - F-D8, B-S1 and B-S2 in `Risch/Fac/Instances.lean`.
+
+  A-S1–A-S3 are W8's, as planned.
+- **The proofs:**
+  - F1a: F-S1 `berlekamp_spec` (`RRef.lean`, `BerlekampAlg.lean`, `BerlekampSplit.lean`), F-S2
+    `rabinWit_complete` (`Rabin.lean`), F-S3 `henselAll_spec` (`Hensel.lean`, `ZList.lean`);
+  - F1b: F-S4 `zcertOf_complete` (`ZCertComplete.lean`: Bertrand, the resultant's Bézout identity,
+    ADR 0033's `checkLift_of`);
+  - F1c: F-S5 `factorQ_spec` and F-S6 `factorQ_certified` (`Recombine.lean`: Zassenhaus
+    recombination's completeness by minimality and exhaustion, ADR 0033's `eq_candidate` re-indexed;
+    `FactorQ.lean`: unscaling as `scaleRoots (1/D)`, Yun's monicity corollary).
+- **The later obligations met:** the resultant bridge and Bertrand's import (F1b), Yun's monicity
+  (`yun_monic`, F1c), multi-factor Hensel uniqueness (through ADR 0033's `hensel_step`).
+- **Size:** about 4,070 library lines (`Risch/AlgC` 283, `Risch/Fac` 3,786), inside the calibrated
+  estimate (3,500–8,000); no stop trigger reached.
+- **Tests:**
+  - `Test/Adr52.lean`, Appendix B verbatim: 3.6 s, 4.5 GB in `run_tests.py`;
+  - `Test/Adr52Statements.lean`, the statement check of item 14: every signed-off statement in the
+    library verbatim (`type_of%`, `#same_binders`), and every definition pinned. 3.0 s, 4.5 GB.
+- **For sign-off (trust base):**
+  - `Test/Adr52Statements.lean`;
+  - its negative control `scripts/test_adr52_statements.py` (23 perturbations fail, 2 honest copies
+    pass);
+  - their registration in `ci.yml`'s trust-base step and `fullsuite.sh`.
+
 ## The lead's decisions (2026-11-21), verbatim
 
 On the scoping report:
