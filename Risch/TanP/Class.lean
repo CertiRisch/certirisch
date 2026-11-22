@@ -89,7 +89,6 @@ private theorem bareX_false_of_ratTrig {α β : K} {e : ExprT K} (h : RatTrig α
     bareX e = false := by
   induction h <;> simp_all [bareX]
 
-omit [ConstSpan K] in
 private theorem ratTrig_of_front {q : ℚ} {a₀ b₀ : K} (hq : q ≠ 0) :
     ∀ (e : ExprT K), bareX e = false →
       (∀ a ∈ e.trigArgs, ∃ r : ℚ, r ≠ 0 ∧ linT a = some ((r : K) * a₀, (r : K) * b₀)) →

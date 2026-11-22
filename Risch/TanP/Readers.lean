@@ -59,7 +59,7 @@ theorem ratOf?_spec (c : K) (r : ℚ) : ratOf? c = some r ↔ c = (r : K) := by
         rw [hv, Pi.smul_apply, smul_eq_mul, mul_div_assoc, div_self hj0, mul_one]
       simp [hr]
 
-omit [CharZero K] [ConstSpan K] in
+set_option linter.unusedSectionVars false in
 /-- **TP-S1b. `linT` reads exactly the affine forms** of TD8. -/
 theorem linT_iff (e : ExprT K) (α β : K) : linT e = some (α, β) ↔ Affine e α β := by
   constructor
