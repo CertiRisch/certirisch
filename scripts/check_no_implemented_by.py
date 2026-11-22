@@ -12,7 +12,8 @@ the body, and the axiom audit sees nothing (re-review M-1: `runIB`, a classical 
 Scans every `.lean` file under ROOT/Risch (default: this checkout) with comments (`--`, nested
 `/- -/`, docstrings) and string literals removed, for the attribute names `implemented_by` and
 `extern` inside `@[ ... ]` or `attribute [ ... ]`. Exits 1 listing each hit, 0 if none.
-Self-test: scripts/test_preflight.sh (cases 10-12).
+Run by scripts/ci_local/preflight.sh and by ci.yml's step "Trust-base self-tests" (every CI run;
+lead, 2026-11-21). Self-test: scripts/test_preflight.sh (cases 10-12).
 """
 import re
 import sys
