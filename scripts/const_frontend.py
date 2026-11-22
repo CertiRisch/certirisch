@@ -42,6 +42,8 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from fractions import Fraction
 from pathlib import Path
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import proclimit  # noqa: E402  (Lean's memory cap, CLAUDE.md rule 18)
 
 ROOT = Path(__file__).resolve().parent.parent
 SCRATCH = Path(os.path.expanduser("~/scratch"))
@@ -207,8 +209,8 @@ def run_lean(work, name, text, timeout):
     f.write_text(text, encoding="utf-8")
     t0 = time.monotonic()
     try:
-        r = subprocess.run(["nice", "-n", "19", "lake", "env", "lean", str(f)], cwd=ROOT,
-                           capture_output=True, text=True, timeout=timeout)
+        r = proclimit.run_lean(["nice", "-n", "19", "lake", "env", "lean", str(f)], cwd=ROOT,
+                               timeout=timeout)
         out, rc = r.stdout + r.stderr, r.returncode
     except subprocess.TimeoutExpired:
         out, rc = "", None

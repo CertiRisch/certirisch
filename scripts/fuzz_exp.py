@@ -27,6 +27,9 @@ import random
 import re
 import subprocess
 import time
+import sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import proclimit  # noqa: E402  (Lean's memory cap, CLAUDE.md rule 18)
 
 HDR = """import Risch
 namespace Risch.FuzzExp
@@ -116,8 +119,8 @@ def main():
     def run(path):
         t = time.time()
         try:
-            out = subprocess.run(["lake", "env", "lean", path], cwd=root, capture_output=True,
-                                 text=True, timeout=args.timeout).stdout
+            out = proclimit.run_lean(["lake", "env", "lean", path], cwd=root,
+                                     timeout=args.timeout).stdout
         except subprocess.TimeoutExpired:
             out = "TIMEOUT"
         return path, round(time.time() - t), out
