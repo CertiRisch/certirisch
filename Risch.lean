@@ -849,6 +849,8 @@ import Risch.Interval.Basic
 import Risch.Interval.Eval
 import Risch.AlgC.Spec
 import Risch.AlgC.Interfaces
+import Risch.AlgC.M1.Scope
+import Risch.AlgC.M1.P1
 import Risch.Fac.Defs
 import Risch.Fac.ZList
 import Risch.Fac.Rabin
