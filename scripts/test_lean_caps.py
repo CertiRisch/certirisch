@@ -55,15 +55,17 @@ CAPPED = {"run_corpus.py": ["kernel_baseline"], "many_logs.py": ["kernel"],
 BASELINE_FROM_HELPER = {"run_corpus.py": "main", "many_logs.py": "main"}
 
 SUBPROCESS = {"run", "Popen", "check_output", "call", "check_call"}
-# bare subprocess calls whose command matches the Lean pattern but runs no uncapped Lean
+# bare subprocess calls whose command matches the Lean pattern but runs no uncapped Lean, keyed
+# by (script stem under scripts/, function). Stems, not file names: test_docs_only.sh's tripwire
+# counts every script a CI script names as reachable, and these are data, not calls.
 EXEMPT = {
-    ("run_trig_corpus.py", "locked"): "re-runs this script with --one, whose compile is run_limited "
-                                      "with RSS_MB (run_one)",
+    ("run_trig_corpus", "locked"): "re-runs this script with --one, whose compile is run_limited "
+                                   "with RSS_MB (run_one)",
 }
-# shell lines (path relative to scripts/) allowed to run lake without a cap of their own
+# shell scripts (stem under scripts/) allowed to run lake without a cap of their own
 SHELL_EXEMPT = {
-    "ci_local/routecheck.sh": "runs only inside the CI container, which scripts/ci_local.sh caps at "
-                              "CI_LOCAL_MEM (--memory, no swap)",
+    "ci_local/routecheck": "runs only inside the CI gate's container, capped at CI_LOCAL_MEM "
+                           "(--memory, no swap)",
 }
 
 
@@ -162,7 +164,7 @@ def tree_problems(rel, src):
                 continue  # proclimit's CLI with a cap
             if "lake_build_scope(" in cmd:
                 continue  # proclimit.run_lake_build's own call
-            why = EXEMPT.get((rel, fn))
+            why = EXEMPT.get((rel.rsplit(".", 1)[0], fn))
             if why:
                 notes.append(f"exempt: {where} ({fn}): {why}")
             else:
@@ -187,7 +189,7 @@ def shell_problems(rel, text):
         code = "" if logical.lstrip().startswith("#") else logical
         if SH_LAKE.search(code) and not (("proclimit.py" in code and "--rss-mb" in code)
                                         or ("systemd-run" in code and "MemoryMax=" in code)):
-            if rel not in SHELL_EXEMPT:
+            if rel.rsplit(".", 1)[0] not in SHELL_EXEMPT:
                 bad.append(f"{rel}:{start}: runs lake without a memory cap: {code.strip()[:80]}")
         logical = ""
     return bad
@@ -239,14 +241,15 @@ def main():
     for n in notes:
         print("note: " + n)
     chk("static: every Python call that can start Lean is capped", problems, [])
-    used = {(n.split(": ", 2)[1].split(":")[0], n.split("(")[1].split(")")[0]) for n in notes}
+    used = {(n.split(": ", 2)[1].split(":")[0].rsplit(".", 1)[0], n.split("(")[1].split(")")[0])
+            for n in notes}
     chk("static: every EXEMPT entry is still used", sorted(set(EXEMPT) - used), [])
     sh = []
     for p in sorted((ROOT / "scripts").rglob("*.sh")):
         sh += shell_problems(str(p.relative_to(ROOT / "scripts")), p.read_text(encoding="utf-8"))
     chk("static: every shell line that runs lake is capped", sh, [])
     for rel in SHELL_EXEMPT:
-        text = (ROOT / "scripts" / rel).read_text(encoding="utf-8")
+        text = (ROOT / "scripts" / (rel + ".sh")).read_text(encoding="utf-8")
         print(f"note: shell exempt: {rel}: {SHELL_EXEMPT[rel]}")
         chk(f"static: SHELL_EXEMPT {rel} still runs lake", bool(SH_LAKE.search(text)), True)
     chk("static: fullsuite.sh's build scope is proclimit.LAKE_BUILD_SCOPE",
