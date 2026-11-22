@@ -4,7 +4,10 @@
   Nothing is built. The Lean text compiles (Appendix A). M1-S1 is proved; the other build statements
   are `sorry` until their stages. v1 (`365b23c1`) reached `main` through the reservation merge before
   its review; this version replaces it in place.
-- **Next:** the TD-S feasibility spike (stage M1-TD), before any library work.
+- **TD-S spike done; the lead's decisions recorded** (§Decisions after the TD-S spike): milestone 1
+  uses `S1b`; route (a) after K0, by the unramified extension `ℚ_q`.
+- **Next:** the build of the stages for `S₁⁰` (P1–P5, `integrateM10`), stopping for trust-base
+  sign-off before each gate.
 - **Reviews:** `notes/reviews/2026-11-22-adr54.md` (v1) and
   `notes/reviews/2026-11-22-adr54-rereview.md` (v2), each with REPORT.md verbatim, the
   resolutions and the provenance check.
@@ -75,6 +78,51 @@
 > place), then run the TD-S feasibility spike (routes (a)–(c), 1.5
 > days, exact Lean dependencies) before any library work; report and
 > stop.
+
+## Decisions after the TD-S spike (lead, 2026-11-22), verbatim
+
+The spike's report: `notes/research/2026-11-22-adr54-tds-spike.md` (a copy of
+`~/scratch/spike-tds/REPORT.md`). Stop trigger 1 fired ("only route (a)").
+
+> Decisions: (1) milestone 1 uses S1b (the base-point fallback);
+> record the 12/14 rational-residue coverage and the two y² = ±x³ − 1
+> entries as awaiting route (a). (2) Route (a) scheduled after K0, its
+> prime choice via the unramified extension of ℚ_q (Hensel in an
+> unramified extension), not Chebotarev; re-check against Mathlib's
+> unramified-extension support when K0 lands; record the corrected
+> estimate (6,000–17,000 after K0; 12,000–32,100 standalone). Then
+> start milestone 1's build with the stages for S₁⁰ (no F2, no TD-S),
+> in the ADR's order, under its stop triggers; stop for trust-base
+> sign-off before each gate.
+
+**Recorded:**
+
+1. **Milestone 1's scope is `S1b`** (M1-D3ᵇ: `S₁` plus the fixed-rule base point `basePt`), and M1f
+   builds TD-S by the fallback (d) (2,000–6,000). The headline M1-S20 becomes `CompleteOn S1b integrateM1`.
+   - **Coverage** (evaluated in Lean on the 194 distinct corpus curves, `~/scratch/spike-tds/Reach.lean`):
+     of the 14 in-scope rational-residue entries, 12 are on curves with a `basePt` (`y² = x³ ± 1`).
+   - **Awaiting route (a):** the 2 entries on `y² = x³ − 1` and `y² = −x³ − 1`. Their only affine
+     rational points are branch points, so no rational base-point rule reaches them.
+   - `S₁⁰` (84 residue-free entries in scope) needs no TD-S and is unaffected.
+2. **Route (a) is scheduled after ADR 0052's K0** (the `K`-generic divisor stack). Its prime choice
+   (step a2) goes through the unramified extension `ℚ_q`, `q = pⁿ`, with Hensel's lemma there, not
+   through Chebotarev or Schur for Kummer fields.
+   - **Corrected estimate:** 6,000–17,000 after K0; 12,000–32,100 standalone. The §Stages row
+     "route (a) 6,000–15,000" counted only T5 and is superseded. The route (a) total becomes
+     29,290–78,100 after K0 (35,290–93,200 standalone); the fallback total 25,290–67,100 is
+     unchanged.
+   - **How the `ℚ_q` choice moves the figures** (spike table, steps a2 and a3′): it removes Schur's
+     theorem from a2 (1,000–3,000 raw at 2×), and moves a3′'s retyping from `ℤ_p` (1,500–4,000 raw)
+     to the integers of `ℚ_q` (3,000–8,000 raw, which adds the `ℚ_[p]`-specific power-series lemmas,
+     39 files). Net, the recorded figures are not exceeded; they will be re-estimated at K0.
+   - **Re-check when K0 lands:** Mathlib's support for unramified extensions of `ℚ_p`. Seen today
+     on the pinned Mathlib (a file listing only, not checked further): `RingTheory/WittVector/`
+     (`DiscreteValuationRing.lean`, `Complete.lean`, `Frobenius.lean`, so `W(𝔽_q)` as a candidate
+     ring of integers), `RingTheory/Unramified/` and `NumberTheory/RamificationInertia/Unramified.lean`.
+     No named unramified extension `ℚ_q` of `ℚ_[p]` and no Hensel lemma for it were confirmed.
+3. **Next:** milestone 1's build, stages for `S₁⁰` only (no F2, no TD-S), in §Stages' order (P1, P2,
+   P3, P4, P5, then `integrateM10` with M1-S20⁰), under the stop triggers. Stop for trust-base
+   sign-off before each gate.
 
 ## Changes in v3 (the re-review)
 
@@ -331,11 +379,11 @@ proof with no template, or a refactor across signed-off proofs. F1 came in at 4,
 | M1e | bridges | S18, S19 | 800–2,500 | 2× | 1,600–5,000 |
 | M1f | good primes | S23 | 200–500 | 0.85 | 170–430 |
 | M1f | `ordRed` over `𝔽_q` (`L(D)` over `𝔽_p`), sound and complete | S10s, S10 | 2,500–6,000 | 2× | 5,000–12,000 |
-| M1f | TD-S by the spike's route: fallback (d) / route (a) | S12 | 1,000–3,000 / 6,000–15,000 | 2× / T5 | 2,000–6,000 / 6,000–15,000 |
+| M1f | TD-S by the spike's route: fallback (d) / route (a) | S12 | 1,000–3,000 / 6,000–15,000 | 2× / T5 | 2,000–6,000 / 6,000–15,000 (superseded: 6,000–17,000 after K0, 12,000–32,100 standalone; §Decisions after the TD-S spike) |
 | M1g | `integrateM1`, headline, statement check | S20 | 1,000–2,500 | 0.85 | 850–2,100 |
 | **M1 after M1⁰** (excl. F2, TD-S) | | | | | **11,160–29,700** |
 | **total, TD-S fallback (d)** (M1⁰ + rest + F2 + fallback) | | | | | **25,290–67,100** |
-| **total, TD-S route (a)** (M1⁰ + rest + F2 + route (a)) | | | | | **29,290–76,100** |
+| **total, TD-S route (a)** (M1⁰ + rest + F2 + route (a)) | | | | | **29,290–76,100** (superseded: 29,290–78,100 after K0) |
 
 The total is above v1's 15,050–42,000. That is the omitted items (L-4): F2, the closed form at
 infinity, the split, the bridges, TD-S. It is also above the scoping report's 15,000–35,000 for the
