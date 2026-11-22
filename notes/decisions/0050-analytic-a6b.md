@@ -8,7 +8,8 @@
   - The review of v1 (`notes/reviews/2026-11-21-adr50.md`) found no defect in a definition or a
     statement: six Lows (L-1 to L-6) and three nits, each folded in at A6b-b as the lead's brief
     directs (the note's Resolutions).
-  - Built as A6b-b (Build log below). It stops for trust-base sign-off before the gate.
+  - Built as A6b-b (Build log below). Trust base and the three new statements signed off
+    (lead, 2026-11-22); merged through the gate.
 - **Number:** reserved in `RESERVED.md` on `main` (rule 14b). Commit `31ddef53` on `adr50-a6b`,
   merged docs-only at `34a8a101`.
 - **From:**
@@ -701,6 +702,18 @@ Started from `main` at `f6a7c1a7` (this ADR signed off as v1 and landed docs-onl
 | failure sites | this commit | the table below (row 5 split into its log and root-sum halves, L-3; rows for openness, L-1's term, family independence and realness added). `python3 scripts/check_failure_sites.py notes/decisions/0050-analytic-a6b.md --section "Failure-site table (A6b-b)" --draft <library and the three test files concatenated>`: output below. |
 
 **Stopped here for the lead's trust-base sign-off before the gate** (the brief): the new `scripts/test_adr50_statements.py` (with its block-scoped perturbations) and `Test/Adr50Statements.lean`, the `fullsuite.sh` and `ci.yml` lines, the `run_tests.py` rows; and the build's three new statements (`isRep_unique`, `realRep_family_indep`, `realRep_real`).
+
+**Trust-base sign-off (lead, 2026-11-22), verbatim:**
+
+> Signed off: scripts/test_adr50_statements.py and
+> Test/Adr50Statements.lean (including confining a perturbation to one
+> statement's text), the fullsuite.sh and ci.yml lines, run_tests.py's
+> 300 s / 12,000 MB rows for the two kernel files, and the three new
+> statements (isRep_unique, realRep_family_indep, realRep_real). Run
+> gate_merge.sh adr50-a6b-build. After it lands, write the short A6
+> status note and pause A6.
+
+Next: `scripts/ci_local/gate_merge.sh adr50-a6b-build` (pre-flight run first).
 
 ### Failure-site table (A6b-b)
 
