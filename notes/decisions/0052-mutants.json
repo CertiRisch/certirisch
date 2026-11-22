@@ -91,6 +91,11 @@
    "name": "M17 zcertAt: the pattern's factors are Berlekamp's, not the lifts (L-3)",
    "old": "  ⟨scaleD m, [⟨p, ls, mf.rabin⟩], k, ls⟩",
    "new": "  ⟨scaleD m, [mf], k, ls⟩"
+  },
+  {
+   "name": "M18 factorSystemQ: factor through Yun only (decision 5's instance)",
+   "old": "  factor := factorQ\n  spec := factorQ_spec",
+   "new": "  factor := fun g => ((Risch.Poly.yun g).mapIdx fun i a => (a, i + 1)).filter (0 < ·.1.natDegree)\n  spec := sorry"
   }
  ],
  "prop_mutants": [
@@ -153,6 +158,11 @@
    "name": "P12 IrrCertSystem: completeness existential again (M-4)",
    "old": "    check g (produce g) = true",
    "new": "    ∃ w, check g w = true"
+  },
+  {
+   "name": "P13 irrCertSystemQ: a different producer (decision 5's instance)",
+   "old": "  produce := zcertOf\n",
+   "new": "  produce := fun _ => default\n"
   }
  ],
  "prop_survivors": {}

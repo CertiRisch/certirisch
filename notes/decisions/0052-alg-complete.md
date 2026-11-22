@@ -10,8 +10,8 @@ findings as the lead directed (§"Changes in draft v2").
   - the spike `~/scratch/spike-nfcheck/REPORT.md`;
   - the lead's decisions of 2026-11-21 (below).
 - **Lean draft:** Appendix A (`~/scratch/adr52/v2/Draft.lean`, verbatim). It compiles: 0 errors,
-  12 `sorry` (one per statement).
-- **Tests:** Appendix B (`~/scratch/adr52/v2/TestsBody.lean`, verbatim): 37 `#guard`s, 14
+  10 `sorry` (one per unproved statement; B-S1 and B-S2 are proved from F1's instances).
+- **Tests:** Appendix B (`~/scratch/adr52/v2/TestsBody.lean`, verbatim): 40 `#guard`s, 16
   `example`s and 2 test theorems, all passing.
 - **Mutation spec:** `notes/decisions/0052-mutants.json` (a copy of
   `~/scratch/adr52/v2/mutants.json`).
@@ -64,6 +64,20 @@ On the spike:
 > monicity; the semantic sanity test as a recorded stand-in). Fold in the interface principle sent
 > earlier. Re-run the checklist; push; stop for a targeted re-review.
 
+## The lead's interface principle (2026-11-21), verbatim
+
+> The interface principle, to fold into ADR 0052 v2 before the re-review: every algorithmic
+> service the algebraic case needs (factorization over a field, irreducibility certificates,
+> integral bases, places, Riemann–Roch spaces, normal forms) is specified as a Lean interface
+> stating its contract, correctness and completeness, with a computable producer where the service
+> finds something; the Risch code depends only on these interfaces; our implementations are
+> instances. So any other verified implementation (a future Mathlib one, a formalized port of
+> another system's algorithms) can be swapped in, our implementations can be upstreamed, and
+> untrusted accelerators can implement the same interface with checked output. IrrCertSystem and
+> FactorSystem are already of this shape: state F1's factorQ through FactorSystem ℚ as the first
+> instance, and record the principle as a decision governing all later services. Push, then stop:
+> the targeted re-review will start.
+
 ## Changes in draft v2
 
 | finding | change | where |
@@ -78,7 +92,10 @@ On the spike:
 | L-3 | `zcertAt`'s pattern factorization lists the Hensel lifts as its `facs` (they reduce to Berlekamp's factors mod `p`, so the Rabin witnesses stand), as `checkLift_of` expects; a guard pins it, mutant M17 | F-D5 |
 | L-4 | GCL citations: Theorem 6.4 is the "Hensel factors are the true factors once `p^l > 2B`" theorem (F-S5), not the bound; Algorithm 8.6 is on p. 356; the bound is Mignotte's, through ADR 0033 and Mathlib's Mahler measure | "Sources read"; F-D4's docstring; F-S5's sketch |
 | informational | recorded as later obligations | §"Later obligations" |
-| "the interface principle sent earlier" | **not found:** no message with it reached this session (its transcript, the other sessions' transcripts, `main` and the architecture branch were searched). Not folded in; awaiting its text. The roadmap's *producer principle* (`notes/2026-11-21-roadmap.md`, on `main`) is consistent with F1 and noted under decision 3 | — |
+| the interface principle | decision 5 (governs every later service). F-D8: F1's implementations as the first instances, `factorSystemQ : FactorSystem ℚ` (`factor := factorQ`, `spec := factorQ_spec`) and `irrCertSystemQ : IrrCertSystem ℚ ZCert` (`checkIrrZ`, `zcertOf`); B-S1 and B-S2 now proved from them. Tests run F1 through the interfaces (3 guards, 2 `example`s); mutants M18, P13 | decision 5; F-D8; B-S1, B-S2; Appendix B |
+
+(The interface principle's text arrived after the first v2 push, `f7445b4e`, and is folded in
+by the second.)
 
 Unchanged: A-D1, A-D4, A-S1–A-S3, F-D1–F-D4, F-D6–F-D7, F-S2–F-S6, the estimate and the stop
 triggers.
@@ -116,7 +133,7 @@ This ADR signs off three things:
   - **What F1 proves is completeness:** the producer's certificate always passes (`zcertOf_complete`,
     the computable counterpart of `checkIrrZ_complete`), and `factorQ` returns the factorization
     (`factorQ_spec`).
-  - **It already runs:** 37 guards, including `x⁴ + 1` and `x⁴ − 10x² + 1` (irreducible but
+  - **It already runs:** 40 guards, including `x⁴ + 1` and `x⁴ − 10x² + 1` (irreducible but
     split mod every prime), multiplicities, rational coefficients, and negative controls.
 
 **Estimate for F1's build:** ≈ 3,500–8,000 calibrated Lean lines, 4–6 days (§"Stages").
@@ -262,6 +279,24 @@ This ADR signs off three things:
      134 guards as its regression tests over three fields. Performance is decided there.
    - **Then milestone 1 of the scoping report:** complete on G5's scope, rational residues, with
      its own `S`.
+5. **The interface principle** (the lead, 2026-11-21; it governs every later service).
+   - **Every algorithmic service the algebraic case needs is a Lean interface** stating its
+     contract, correctness and completeness, with a computable producer where the service finds
+     something. That covers factorization over a field, irreducibility certificates, integral
+     bases, places, Riemann–Roch spaces and normal forms.
+   - **The Risch code depends only on these interfaces; our implementations are instances.** So:
+     - another verified implementation (a future Mathlib one, a formalized port of another
+       system's algorithms) can be swapped in;
+     - ours can be upstreamed;
+     - an untrusted accelerator can implement the same interface with checked output (the
+       producer principle's accelerators, decision 3).
+   - **This ADR's interfaces:** B-D1 `IrrCertSystem K W` and B-D2 `FactorSystem K`. F1's
+     implementations are their first instances (F-D8: `irrCertSystemQ`, `factorSystemQ`), and
+     B-S1/B-S2 follow from them.
+   - **Each later service's ADR** (F2, K0, integral bases, places, Hermite on curves, Riemann–Roch,
+     torsion) states its interface first, then its implementation as an instance. Its consumers
+     take the interface as a parameter, never the implementation; the `K`-generic stack takes a
+     `FactorSystem K` and an `IrrCertSystem K W`. Each review checks this.
 
 ## Definitions for sign-off (Lean text: Appendix A)
 
@@ -282,6 +317,7 @@ This ADR signs off three things:
 | F-D5 | `zcertAt`, `zcertOf` | the `ZCert` producer (the pattern's factors are the Hensel lifts) |
 | F-D6 | `recombine`, `unscale`, `factorAt`, `factorSqf` | Zassenhaus recombination; the factors of a squarefree `m` |
 | F-D7 | `factorQ`, `expandF` | Yun, then `factorSqf` per part, with multiplicities |
+| F-D8 | `irrCertSystemQ`, `factorSystemQ` | F1 as the first instances of B-D1 and B-D2 (decision 5): `checkIrrZ`/`zcertOf` with soundness `irreducible_of_checkIrrZ` and completeness F-S4; `factorQ` with F-S5 |
 
 ## Statements for sign-off (Appendix A)
 
@@ -291,8 +327,8 @@ This ADR signs off three things:
 | A-S2 | `holds_integral_elementary` | a holding `integral` answer gives an elementary integral (any constants) | W8 |
 | A-S3 | `elementary_iff_of_completeOn` | for a run complete on `S`, on valid inputs in `S`: elementary iff the run answers `integral` (in every realization) | W8 |
 | A-S4 | `holds_integral_explicit` | in a holding `integral` answer, `μ` is monic irreducible over ℚ | F1c (from `irreducible_of_checkIrrZ`) |
-| B-S1 | `irrCertSystem_rat` | ℚ has an irreducibility certificate system with `check = checkIrrZ`, `produce = zcertOf` (ADR 0033 S1; F-S4) | F1c |
-| B-S2 | `factorSystem_rat` | ℚ has a factorization system with `factor = factorQ` (F-S5) | F1c |
+| B-S1 | `irrCertSystem_rat` | ℚ has an irreducibility certificate system with `check = checkIrrZ`, `produce = zcertOf` (ADR 0033 S1; F-S4) | **proved in the draft** from `irrCertSystemQ` (so it rests on F-S4, F1b) |
+| B-S2 | `factorSystem_rat` | ℚ has a factorization system with `factor = factorQ` (F-S5) | **proved in the draft** from `factorSystemQ` (rests on F-S5, F1c) |
 | F-S1 | `berlekamp_spec` | for `p` prime and `f` monic squarefree of degree `≥ 1` over `𝔽_p`: the product is `f`, the factors are monic irreducible and pairwise distinct | F1a |
 | F-S2 | `rabinWit_complete` | every monic irreducible `g` over `𝔽_p` passes `rabinCheck` with `rabinWit` | F1a |
 | F-S3 | `henselAll_spec` | for pairwise coprime monic factors of `f mod p` with product `f mod p`: the lifts are monic, reduce to the factors, and multiply to `f mod p^k` | F1a |
@@ -311,9 +347,9 @@ This ADR signs off three things:
     `notElementary` would contradict the hypothesis through `sound`.
 - **A-S4.** The first conjunct of the meaning, through `irreducible_of_checkIrrZ`; monic because
   `checkIrrZ` tests `lc = 1`.
-- **B-S1.** `check := checkIrrZ`, `produce := zcertOf`; sound by `irreducible_of_checkIrrZ`,
-  complete by F-S4.
-- **B-S2.** `factor := factorQ`; the spec is F-S5 (`expandF` unfolds to B-D2's product).
+- **B-S1, B-S2.** Proved in the draft: `⟨irrCertSystemQ, rfl, rfl⟩` and `⟨factorSystemQ, rfl⟩`.
+  The instances' fields are `irreducible_of_checkIrrZ`, F-S4 and F-S5 (`expandF c l` is
+  `C c * Π qᵉ` by definition, so `factorQ_spec` is B-D2's `spec` as it stands).
 - **F-S1 (GCL §8.4).**
   - **The Berlekamp subalgebra.** `{v : vᵖ ≡ v mod f}` is `≅ 𝔽_p^r` by the Chinese remainder
     theorem (`f` squarefree, `r` irreducible factors), so the null space of `Q − I` has dimension
@@ -449,7 +485,7 @@ target's runs take only `inp`; any internal hint must pass inside `sound`.
 Every stage has a stated lemma:
 - F1a: F-S1–F-S3;
 - F1b: F-S4;
-- F1c: F-S5, F-S6, A-S4, B-S1, B-S2;
+- F1c: F-S5, F-S6, A-S4 (B-S1, B-S2 follow from the instances F-D8);
 - the headline (W8): A-S1–A-S3.
 
 No producer.
@@ -496,9 +532,10 @@ The output of `check_failure_sites.py` is under "Commands run".
 
 The spec is `notes/decisions/0052-mutants.json`, a copy of `~/scratch/adr52/v2/mutants.json`.
 - **No proved helpers:** every statement is `sorry`.
-- **17 executable mutants on F1** (`#guard`s; M17 is v2's L-3), and 12 proofs-on mutants on the
-  meaning A-D3/A-D5, `Valid`, A-D6 and B-D1 (P7–P12 are v2's: M-1, L-1 twice, L-2 twice, M-4;
-  P2 and P3 re-anchored to v2's text). The latter are caught by the tests' `rfl` pins and their
+- **18 executable mutants on F1** (`#guard`s; M17 is v2's L-3, M18 the `FactorSystem ℚ`
+  instance), and 13 proofs-on mutants on the meaning A-D3/A-D5, `Valid`, A-D6, B-D1 and F-D8
+  (P7–P13 are v2's: M-1, L-1 twice, L-2 twice, M-4, the `IrrCertSystem ℚ` instance; P2 and P3
+  re-anchored to v2's text). The latter are caught by the tests' `rfl` pins and their
   uses of the structures' fields (harness rule 8).
 - **On the first run M15 survived** (`fmonic` without its inverse): its call sites only see monic
   input. It is caught now by a direct guard on `fmonic` and on Berlekamp with a non-monic input
@@ -508,26 +545,27 @@ The spec is `notes/decisions/0052-mutants.json`, a copy of `~/scratch/adr52/v2/m
 $ nice -n 19 systemd-run --user --scope -q -p MemoryMax=16G -p MemorySwapMax=0 -p OOMPolicy=continue \
     python3 scripts/mutate_common.py ~/scratch/adr52/v2/mutants.json --root . --strict-listings --timeout 600
 memory cap (rule 13): 16384 MB per compile
-BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (3.3 s, peak 5261 MB)
-M1 berlekamp: one null-space vector too few: 16 #guard failures, 0 other errors -> caught
-M2 rref: no elimination in the other rows: 8 #guard failures, 0 other errors -> caught
-M3 berlekampAt: Q, not Q - I: 17 #guard failures, 0 other errors -> caught
-M4 rabinWit: d in place of d / r: 16 #guard failures, 0 other errors -> caught
-M5 henselStep: sigma from t: 12 #guard failures, 0 other errors -> caught
-M6 hensel2: one step skipped: 12 #guard failures, 0 other errors -> caught
-M7 precision: c dropped: 7 #guard failures, 0 other errors -> caught
-M8 goodPrime: no squarefree test: 15 #guard failures, 0 other errors -> caught
-M9 scaleD: fold from 0: 17 #guard failures, 0 other errors -> caught
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (5.2 s, peak 5274 MB)
+M1 berlekamp: one null-space vector too few: 18 #guard failures, 0 other errors -> caught
+M2 rref: no elimination in the other rows: 9 #guard failures, 0 other errors -> caught
+M3 berlekampAt: Q, not Q - I: 19 #guard failures, 0 other errors -> caught
+M4 rabinWit: d in place of d / r: 17 #guard failures, 0 other errors -> caught
+M5 henselStep: sigma from t: 14 #guard failures, 0 other errors -> caught
+M6 hensel2: one step skipped: 14 #guard failures, 0 other errors -> caught
+M7 precision: c dropped: 8 #guard failures, 0 other errors -> caught
+M8 goodPrime: no squarefree test: 16 #guard failures, 0 other errors -> caught
+M9 scaleD: fold from 0: 19 #guard failures, 0 other errors -> caught
 M10 recombine: no division test: 5 #guard failures, 0 other errors -> caught
 M11 factorQ: multiplicity i, not i + 1: 15 #guard failures, 0 other errors -> caught
 M12 unscale: D^i and D^d swapped: 1 #guard failures, 0 other errors -> caught
 M13 zquotMonic: the quotient term dropped: 5 #guard failures, 0 other errors -> caught
-M14 modFacOf: Rabin witnesses of f, not of the factors: 8 #guard failures, 0 other errors -> caught
+M14 modFacOf: Rabin witnesses of f, not of the factors: 9 #guard failures, 0 other errors -> caught
 M15 fmonic: no inverse: 2 #guard failures, 0 other errors -> caught
 M16 factorSqf: degree ≤ 1 test widened to ≤ 2: 1 #guard failures, 0 other errors -> caught
 M17 zcertAt: the pattern's factors are Berlekamp's, not the lifts (L-3): 1 #guard failures, 0 other errors -> caught
-summary: 17 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory []
-BASE (proofs on): 0 #guard failures, 0 other errors (3.5 s, peak 5260 MB)
+M18 factorSystemQ: factor through Yun only (decision 5's instance): 1 #guard failures, 2 other errors -> caught
+summary: 18 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory []
+BASE (proofs on): 0 #guard failures, 0 other errors (4.9 s, peak 5283 MB)
 P1 Holds: notElementary reads True: 0 #guard failures, 1 other errors -> caught (proofs on)
 P2 Holds: integral without the nonvanishing of the u_i: 0 #guard failures, 1 other errors -> caught (proofs on)
 P3 Holds: integral without the root of mu: 0 #guard failures, 1 other errors -> caught (proofs on)
@@ -539,8 +577,9 @@ P8 Holds: integral without v's nonzero denominator (L-1): 0 #guard failures, 1 o
 P9 Holds: integral without the u_i's nonzero denominators (L-1): 0 #guard failures, 1 other errors -> caught (proofs on)
 P10 CompleteOn: refused_meaning dropped (L-2): 0 #guard failures, 4 other errors -> caught (proofs on)
 P11 Meaning: outOfScope claims nothing (L-2): 0 #guard failures, 3 other errors -> caught (proofs on)
-P12 IrrCertSystem: completeness existential again (M-4): 0 #guard failures, 1 other errors -> caught (proofs on)
-proofs-on summary: 12 caught, 0 listed survivors, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory []
+P12 IrrCertSystem: completeness existential again (M-4): 0 #guard failures, 2 other errors -> caught (proofs on)
+P13 irrCertSystemQ: a different producer (decision 5's instance): 0 #guard failures, 8 other errors -> caught (proofs on)
+proofs-on summary: 13 caught, 0 listed survivors, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory []
 exit 0
 ```
 
@@ -559,7 +598,8 @@ exit 0
   through `CompleteOn` at W8.
 - **14 (statement check):** `Test/Adr52Statements.lean` with its negative-control script joins
   `fullsuite.sh` and `ci.yml` in the F1 build merge. Under rule R2 it also `#guard`s the runs it
-  is about (`factorQ`, `zcertOf`), which fails to compile if one is made `noncomputable`; every
+  is about (`factorQ`, `zcertOf`, and through the interfaces `factorSystemQ`, `irrCertSystemQ`),
+  which fails to compile if one is made `noncomputable`; every
   later milestone's statement check does the same for its run.
 
 ## Commands run (2026-11-21)
@@ -571,11 +611,11 @@ Every Lean run was under `nice -n 19 systemd-run --user --scope -p MemoryMax=16G
 
 **Draft v2:**
 - **The draft and its tests:** `cat Draft.lean TestsBody.lean > Compiled.lean; /usr/bin/time
-  lake env lean Compiled.lean` (in `~/scratch/adr52/v2/`): exit 0, 0 errors, 12 `sorry` warnings
-  (the statements), 37 `#guard`s, 14 `example`s and 2 test theorems; 3.51 s, 4.57 GB.
+  lake env lean Compiled.lean` (in `~/scratch/adr52/v2/`): exit 0, 0 errors, 10 `sorry` warnings
+  (the unproved statements), 40 `#guard`s, 16 `example`s and 2 test theorems; 5.12 s, 4.58 GB.
 - **Controls:**
-  - `AdrNeg3.lean` (`#guard` on the noncomputable `refuseAll`) and `AdrNeg4.lean` (`#eval` on it):
-    exit 1 each, `error(lean.dependsOnNoncomputable): failed to compile definition … depends on
+  - `N3.lean` (`#guard` on the noncomputable `refuseAll`) and `N4.lean` (`#eval` on it), on the
+    final draft (first run as `AdrNeg3`/`AdrNeg4` on the first v2 push): exit 1 each, `error(lean.dependsOnNoncomputable): failed to compile definition … depends on
     'refuseAll', which is 'noncomputable'`;
   - `AdrNegG.lean` (a false guard, `berlekamp 5 1 == [X]`): exit 1, "Expression … did not
     evaluate to `true`".
@@ -818,7 +858,10 @@ structure FactorSystem (K : Type) [Field K] [BEq K] [LawfulBEq K] where
       ∀ qe ∈ factor g, qe.1.leadingCoeff = 1 ∧ Irreducible (CPolynomial.toPoly qe.1) ∧ 1 ≤ qe.2
 
 -- B-S1 and B-S2 (ℚ's systems, from F1's producer and factorization) are stated after F1's
--- definitions, at the end of part C.
+-- definitions, at the end of part C, where F1's `irrCertSystemQ` and `factorSystemQ` are the first
+-- instances of these interfaces (the interface principle: the Risch code depends only on
+-- interfaces stating a service's contract, correctness and completeness; implementations are
+-- instances, so another verified implementation or a checked accelerator can be swapped in).
 
 /-! ## C. Milestone F1: computable factorization over `ℚ` with completeness -/
 
@@ -1127,15 +1170,30 @@ theorem factorQ_certified (g : PQ) (hg : g ≠ 0) :
     ∀ qe ∈ factorQ g, checkIrrZ qe.1 (zcertOf qe.1) = true := by
   sorry
 
-/-- **B-S1. ℚ's certificate system:** `checkIrrZ` (ADR 0033), sound by `irreducible_of_checkIrrZ`,
-with the producer `zcertOf`, complete by F-S4 (review M-4). -/
-theorem irrCertSystem_rat :
-    ∃ S : IrrCertSystem ℚ ZCert, S.check = checkIrrZ ∧ S.produce = zcertOf := by
-  sorry
+/-! ### F1 as the first instances of B's interfaces (the interface principle, decision 5) -/
 
-/-- **B-S2. ℚ's factorization system:** `factorQ`, by F-S5. -/
-theorem factorSystem_rat : ∃ F : FactorSystem ℚ, F.factor = factorQ := by
-  sorry
+/-- **F-D8. ℚ's irreducibility certificate system** (the first `IrrCertSystem` instance):
+`checkIrrZ` (ADR 0033), sound by `irreducible_of_checkIrrZ`, with the producer `zcertOf`, complete
+by F-S4 (review M-4). Code depending on irreducibility over ℚ takes it through this interface. -/
+def irrCertSystemQ : IrrCertSystem ℚ ZCert where
+  check := checkIrrZ
+  produce := zcertOf
+  sound := irreducible_of_checkIrrZ
+  complete := zcertOf_complete
+
+/-- **F-D8. ℚ's factorization system** (the first `FactorSystem` instance): `factorQ`, by F-S5
+(`expandF c l` is `C c * Π qᵉ` by definition). -/
+def factorSystemQ : FactorSystem ℚ where
+  factor := factorQ
+  spec := factorQ_spec
+
+/-- **B-S1. ℚ's certificate system** is `checkIrrZ` with the producer `zcertOf`. -/
+theorem irrCertSystem_rat :
+    ∃ S : IrrCertSystem ℚ ZCert, S.check = checkIrrZ ∧ S.produce = zcertOf :=
+  ⟨irrCertSystemQ, rfl, rfl⟩
+
+/-- **B-S2. ℚ's factorization system** is `factorQ`. -/
+theorem factorSystem_rat : ∃ F : FactorSystem ℚ, F.factor = factorQ := ⟨factorSystemQ, rfl⟩
 
 end Risch.AlgC
 ```
@@ -1236,10 +1294,19 @@ example {K W : Type} [Field K] [BEq K] [LawfulBEq K] (S : IrrCertSystem K W) (g 
     S.check g (S.produce g) = true ↔ Irreducible (CPolynomial.toPoly g) :=
   ⟨S.sound g _, S.complete g hg⟩
 
+-- F1's implementations are instances of the interfaces (decision 5), and run through them
+example : irrCertSystemQ.check = checkIrrZ ∧ irrCertSystemQ.produce = zcertOf := ⟨rfl, rfl⟩
+example : factorSystemQ.factor = factorQ := rfl
+
 /-! ## C. F1: factorization over `ℚ` -/
 
 def x : PQ := pX
 def q (cs : List ℚ) : PQ := ofList cs
+
+-- through the interfaces (decision 5): F1 run as `FactorSystem ℚ` and `IrrCertSystem ℚ ZCert`
+#guard (factorSystemQ.factor (q [6, 0, -5, 0, 1])).length == 2
+#guard irrCertSystemQ.check (q [1, 0, 0, 0, 1]) (irrCertSystemQ.produce (q [1, 0, 0, 0, 1]))
+#guard !irrCertSystemQ.check (q [4, 0, 0, 0, 1]) (irrCertSystemQ.produce (q [4, 0, 0, 0, 1]))
 
 -- count, product and certificates
 def checkF (g : PQ) (nfac : ℕ) : Bool :=
