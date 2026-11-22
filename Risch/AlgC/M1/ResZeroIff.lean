@@ -263,4 +263,172 @@ theorem res_zero_of_roots {J : AlgInput} (hS : superM1 J.C = true) (hd : J.den �
         DPlace.res_const_mul, DPlace.res_deriv, mul_zero]
     · exact res_inf_y hS R p he hx hk1 (Finset.mem_range.1 hk) _
 
+variable {inp : AlgInput} in
+/-- **The residue of `g` at a finite place**, in terms of `A₀/D₀` and `G/D`. -/
+lemma res_gVal_fin {J : AlgInput} (hS : superM1 J.C = true) (hd : J.den ≠ 0) (hlen : J.num.length ≤ J.C.n)
+    {T : PQ} (hT : superF J.C = some T) (R : AlgReal J Ck L) (p : DPlace Ck L)
+    (hx : (0 : WithTop ℤ) ≤ (p.φ R.x).orderTop) {e : ℤ} (he : 1 ≤ e)
+    (hse : (p.φ R.x - HahnSeries.C ((p.φ R.x).coeff 0)).orderTop = (e : WithTop ℤ)) [DecidableEq Ck] :
+    p.res R.gVal =
+      (if (mC (tp (Risch.decompose (g0Fn J hd)).2.2.2)).eval ((p.φ R.x).coeff 0) = 0 then
+        (e : Ck) * (mC (tp (Risch.decompose (g0Fn J hd)).2.2.1)).eval ((p.φ R.x).coeff 0) /
+          (mC (tp (Risch.decompose (g0Fn J hd)).2.2.2)).derivative.eval ((p.φ R.x).coeff 0) else 0) +
+      (if (mC (tp (hermOf J.C (gOf J)).r.d)).eval ((p.φ R.x).coeff 0) = 0 then
+        (e : Ck) * gAt (algebraMap ℚ Ck) J.C.n (fun k => tp (lget (hermOf J.C (gOf J)).r.c k))
+          ((p.φ R.x).coeff 0) ((p.φ R.y).coeff 0) /
+          (mC (tp (hermOf J.C (gOf J)).r.d)).derivative.eval ((p.φ R.x).coeff 0) else 0) := by
+  haveI : Fact (Irreducible J.C.toPolyK) := ⟨irreducible_of_checkEis' _ _ (checkEis_eisOf _ hS)⟩
+  obtain ⟨-, hsq, -, hD0, hdeg⟩ := Risch.decompose_spec (g0Fn J hd)
+  have hh := checkHerm_hermOf J.C hS (gOf J) hd
+  obtain ⟨-, hcop⟩ := herm_sound hh
+  have hD0s : (mC (tp (Risch.decompose (g0Fn J hd)).2.2.2)).Separable := separable_map_of_squarefree hsq
+  have hDrs : (mC (tp (hermOf J.C (gOf J)).r.d)).Separable :=
+    Polynomial.Separable.map (show (tp (hermOf J.C (gOf J)).r.d).Separable from hcop)
+  obtain ⟨hup, -⟩ := up_decomp hS hd hlen R
+  have hgV : R.gVal = g0Val R + (R.gVal - g0Val R) := by ring
+  rw [hgV, hup, g0Val_decomp hS hd R, DPlace.res_add, DPlace.res_add, DPlace.res_add, DPlace.res_deriv,
+    DPlace.res_deriv, zero_add, zero_add, DPlace.res_fin_rat hS R p hT hx he hse _ hD0s,
+    DPlace.res_fin hS R p hT hx he hse _ _ hDrs]
+  rfl
+
+variable {inp : AlgInput} in
+/-- **(←) of M1-S13⁰ on `J`:** zero residues at the places through every point give the root
+conditions. -/
+theorem roots_of_res_zero {J : AlgInput} (hS : superM1 J.C = true) (hd : J.den ≠ 0) (hlen : J.num.length ≤ J.C.n)
+    {T : PQ} (hT : superF J.C = some T) (R : AlgReal J Ck L) (hres : ∀ p : DPlace Ck L, p.res R.gVal = 0) :
+    (∀ α ∈ (mC (tp (Risch.decompose (g0Fn J hd)).2.2.2)).roots,
+      (mC (tp (Risch.decompose (g0Fn J hd)).2.2.1)).eval α = 0) ∧
+    (∀ α ∈ (mC (tp (hermOf J.C (gOf J)).r.d)).roots,
+      ∀ β ∈ ((X ^ J.C.n - Polynomial.C ((tCk (Ck := Ck) T).eval α) : Ck[X]).roots),
+        gAt (algebraMap ℚ Ck) J.C.n (fun k => tp (lget (hermOf J.C (gOf J)).r.c k)) α β = 0) := by
+  classical
+  haveI : Fact (Irreducible J.C.toPolyK) := ⟨irreducible_of_checkEis' _ _ (checkEis_eisOf _ hS)⟩
+  obtain ⟨T', hTT, hn2, -⟩ := infData_facts hS
+  have hn : 0 < J.C.n := by omega
+  obtain ⟨-, hsq, -, hD0, hdeg⟩ := Risch.decompose_spec (g0Fn J hd)
+  have hh := checkHerm_hermOf J.C hS (gOf J) hd
+  obtain ⟨-, hcop⟩ := herm_sound hh
+  have hD0s : (mC (tp (Risch.decompose (g0Fn J hd)).2.2.2)).Separable := separable_map_of_squarefree hsq
+  have hDrs : (mC (tp (hermOf J.C (gOf J)).r.d)).Separable :=
+    Polynomial.Separable.map (show (tp (hermOf J.C (gOf J)).r.d).Separable from hcop)
+  obtain ⟨-, hr0⟩ := up_decomp hS hd hlen R
+  set A0 := mC (tp (Risch.decompose (g0Fn J hd)).2.2.1)
+  set D0 := mC (tp (Risch.decompose (g0Fn J hd)).2.2.2)
+  set Dr := mC (tp (hermOf J.C (gOf J)).r.d)
+  set c : ℕ → Ck[X] := fun k => mC (tp (lget (hermOf J.C (gOf J)).r.c k))
+  -- at a point `(α, β)`: a place, and its residue
+  have hpt : ∀ α β : Ck, β ^ J.C.n = (tCk (Ck := Ck) T).eval α →
+      (if D0.eval α = 0 then A0.eval α / D0.derivative.eval α else 0) +
+        (if Dr.eval α = 0 then gAt (algebraMap ℚ Ck) J.C.n (fun k => tp (lget (hermOf J.C (gOf J)).r.c k)) α β /
+          Dr.derivative.eval α else 0) = 0 ∧
+      (Dr.eval α = 0 → (c 0).eval α = 0) := by
+    intro α β hβ
+    obtain ⟨p, D, hφ, hφy, -⟩ := exists_dplace hS R hT α β hβ
+    have hsx : p.φ R.x = D.s := by rw [← R.ψ_X, hφ, Hyp.expand_X]
+    have hc0 : (p.φ R.x).coeff 0 = α := by
+      have h1 := HahnSeries.coeff_eq_zero_of_lt_orderTop (x := D.s - HahnSeries.C α) (i := 0)
+        (by rw [D.hse]; exact WithTop.coe_lt_coe.2 (by have := D.he; omega))
+      rw [HahnSeries.coeff_sub, HahnSeries.C_apply, HahnSeries.coeff_single_same, sub_eq_zero] at h1
+      rw [hsx, h1]
+    have hx : (0 : WithTop ℤ) ≤ (p.φ R.x).orderTop := by
+      rw [hsx]
+      have h1 : D.s = HahnSeries.C α + (D.s - HahnSeries.C α) := by ring
+      rw [h1]
+      refine le_trans (le_min (orderTop_C α) ?_) HahnSeries.min_orderTop_le_orderTop_add
+      rw [D.hse]; exact WithTop.coe_le_coe.2 (by have := D.he; omega)
+    have hse : (p.φ R.x - HahnSeries.C ((p.φ R.x).coeff 0)).orderTop = (D.e : WithTop ℤ) := by
+      rw [hc0, hsx]; exact D.hse
+    have hyc : (p.φ R.y).coeff 0 = β := by rw [hφy]; exact D.hYc
+    have he0 : (D.e : Ck) ≠ 0 := by have := D.he; exact_mod_cast (show D.e ≠ 0 by omega)
+    refine ⟨?_, fun hroot => ?_⟩
+    · have h := hres p
+      rw [res_gVal_fin hS hd hlen hT R p hx D.he hse, hc0, hyc] at h
+      have : (D.e : Ck) * ((if D0.eval α = 0 then A0.eval α / D0.derivative.eval α else 0) +
+          (if Dr.eval α = 0 then gAt (algebraMap ℚ Ck) J.C.n (fun k => tp (lget (hermOf J.C (gOf J)).r.c k)) α β /
+            Dr.derivative.eval α else 0)) = 0 := by
+        rw [mul_add]; convert h using 2 <;> split_ifs <;> ring
+      exact (mul_eq_zero.1 this).resolve_left he0
+    · have h := congrArg p.res hr0
+      rw [map_div₀ R.ψ] at h
+      rw [DPlace.res_fin_rat hS R p hT hx D.he hse _ hDrs, hc0, if_pos hroot, ← neg_one_mul,
+        show (-1 : L) = algebraMap Ck L (-1) by simp, DPlace.res_const_mul, DPlace.res_deriv, mul_zero] at h
+      have hd' : Dr.derivative.eval α ≠ 0 := by
+        have := hDrs.aeval_derivative_ne_zero (x := α) (by rw [coe_aeval_eq_eval]; exact hroot)
+        rwa [coe_aeval_eq_eval] at this
+      rcases mul_eq_zero.1 ((div_eq_zero_iff.1 h).resolve_right hd') with h1 | h1
+      · exact absurd h1 he0
+      · exact h1
+  have key : ∀ α : Ck, (if D0.eval α = 0 then A0.eval α / D0.derivative.eval α else 0) = 0 ∧
+      (Dr.eval α = 0 → ∀ β ∈ ((X ^ J.C.n - Polynomial.C ((tCk (Ck := Ck) T).eval α) : Ck[X]).roots),
+        gAt (algebraMap ℚ Ck) J.C.n (fun k => tp (lget (hermOf J.C (gOf J)).r.c k)) α β = 0) := by
+    intro α
+    set t := (tCk (Ck := Ck) T).eval α
+    set a := if D0.eval α = 0 then A0.eval α / D0.derivative.eval α else 0
+    obtain ⟨β₀, hβ₀⟩ := IsAlgClosed.exists_pow_nat_eq t hn
+    have hXne : (X ^ J.C.n - Polynomial.C t : Ck[X]) ≠ 0 := X_pow_sub_C_ne_zero hn t
+    by_cases hDr : Dr.eval α = 0
+    · have hc0 := (hpt α β₀ hβ₀).2 hDr
+      have hrel : ∀ β, β ^ J.C.n = t →
+          a + gAt (algebraMap ℚ Ck) J.C.n (fun k => tp (lget (hermOf J.C (gOf J)).r.c k)) α β /
+            Dr.derivative.eval α = 0 := fun β hβ => by
+        have := (hpt α β hβ).1; rwa [if_pos hDr] at this
+      have hG0 : gAt (algebraMap ℚ Ck) J.C.n (fun k => tp (lget (hermOf J.C (gOf J)).r.c k)) α 0 = 0 := by
+        rw [gAt, Finset.sum_eq_single 0 (fun k _ hk => by rw [zero_pow hk, mul_zero])
+          (fun h => absurd (Finset.mem_range.2 hn) h), pow_zero, mul_one]
+        exact hc0
+      by_cases ht : t = 0
+      · have ha : a = 0 := by
+          have := hrel 0 (by rw [zero_pow (by omega), ht]); rwa [hG0, zero_div, add_zero] at this
+        refine ⟨ha, fun _ β hβ => ?_⟩
+        rw [mem_roots hXne, IsRoot, eval_sub, eval_pow, eval_X, eval_C, ht, sub_zero] at hβ
+        rw [pow_eq_zero_iff (by omega) |>.1 hβ]; exact hG0
+      · -- `n` distinct roots: the polynomial `a + G(α, Y)/D′(α)` vanishes
+        set Q : Ck[X] := Polynomial.C a + Polynomial.C (Dr.derivative.eval α)⁻¹ *
+          ∑ k ∈ Finset.range J.C.n, Polynomial.C ((c k).eval α) * X ^ k
+        have hQeval : ∀ β, Q.eval β = a + gAt (algebraMap ℚ Ck) J.C.n
+            (fun k => tp (lget (hermOf J.C (gOf J)).r.c k)) α β / Dr.derivative.eval α := fun β => by
+          simp only [Q, eval_add, eval_C, eval_mul, eval_finset_sum, eval_pow, eval_X, gAt, c]
+          ring
+        have hsep : (X ^ J.C.n - Polynomial.C t : Ck[X]).Separable :=
+          separable_X_pow_sub_C t (by exact_mod_cast (show J.C.n ≠ 0 by omega)) ht
+        have hQ0 : Q = 0 := by
+          refine eq_zero_of_natDegree_lt_card_of_eval_eq_zero' Q (X ^ J.C.n - Polynomial.C t : Ck[X]).roots.toFinset
+            (fun β hβ => ?_) ?_
+          · rw [Multiset.mem_toFinset, mem_roots hXne, IsRoot, eval_sub, eval_pow, eval_X, eval_C,
+              sub_eq_zero] at hβ
+            rw [hQeval]; exact hrel β hβ
+          · rw [Multiset.toFinset_card_of_nodup (nodup_roots hsep),
+              ← (IsAlgClosed.splits _).natDegree_eq_card_roots, natDegree_X_pow_sub_C]
+            refine (natDegree_add_le _ _).trans_lt (max_lt (by simp; omega) ?_)
+            refine (natDegree_C_mul_le _ _).trans_lt ?_
+            refine (natDegree_sum_le_of_forall_le _ _ fun k hk => (natDegree_C_mul_le _ _).trans ?_).trans_lt
+              (show J.C.n - 1 < J.C.n by omega)
+            rw [natDegree_X_pow]; have := Finset.mem_range.1 hk; omega
+        have ha : a = 0 := by
+          have h1 := congrArg (fun P => P.coeff 0) hQ0
+          simp only [Q, coeff_add, coeff_C_zero, coeff_C_mul, finset_sum_coeff,
+            Polynomial.coeff_zero] at h1
+          rw [Finset.sum_eq_single 0 (fun k _ hk => by rw [coeff_X_pow, if_neg (Ne.symm hk), mul_zero])
+            (fun h => absurd (Finset.mem_range.2 hn) h), coeff_X_pow, if_pos rfl, mul_one] at h1
+          rw [show (c 0).eval α = 0 from hc0, mul_zero, add_zero] at h1
+          exact h1
+        refine ⟨ha, fun _ β hβ => ?_⟩
+        rw [mem_roots hXne, IsRoot, eval_sub, eval_pow, eval_X, eval_C, sub_eq_zero] at hβ
+        have h1 := hrel β hβ
+        rw [ha, zero_add] at h1
+        have hd' : Dr.derivative.eval α ≠ 0 := by
+          have := hDrs.aeval_derivative_ne_zero (x := α) (by rw [coe_aeval_eq_eval]; exact hDr)
+          rwa [coe_aeval_eq_eval] at this
+        exact (div_eq_zero_iff.1 h1).resolve_right hd'
+    · refine ⟨?_, fun h => absurd h hDr⟩
+      have := (hpt α β₀ hβ₀).1; rwa [if_neg hDr, add_zero] at this
+  refine ⟨fun α hα => ?_, fun α hα β hβ => (key α).2 ((mem_roots hDrs.ne_zero).1 hα) β hβ⟩
+  have hroot : D0.eval α = 0 := (mem_roots hD0s.ne_zero).1 hα
+  have h1 := (key α).1
+  rw [if_pos hroot] at h1
+  have hd' : D0.derivative.eval α ≠ 0 := by
+    have := hD0s.aeval_derivative_ne_zero (x := α) (by rw [coe_aeval_eq_eval]; exact hroot)
+    rwa [coe_aeval_eq_eval] at this
+  exact (div_eq_zero_iff.1 h1).resolve_right hd'
+
 end Risch.AlgC.M1
