@@ -850,6 +850,7 @@ import Risch.Interval.Eval
 import Risch.AlgC.Spec
 import Risch.AlgC.Interfaces
 import Risch.Fac.Defs
+import Risch.Fac.ZList
 import Risch.Fac.Rabin
 
 /-!

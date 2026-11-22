@@ -1,4 +1,4 @@
-import Risch.Fac.Defs
+import Risch.Fac.ZList
 import Risch.NumField.Complete
 
 /-!
@@ -16,25 +16,6 @@ pair works: `normXgcd`'s gcd is `1` for coprime inputs, and `ofFp` round-trips t
 open Polynomial CompPoly Risch.GC Risch.NumField
 
 namespace Risch.AlgC
-
-/-- `ztrim` drops trailing zeros only: coefficients are unchanged. -/
-theorem getD_ztrim (l : List ℤ) (i : ℕ) : (ztrim l).getD i 0 = l.getD i 0 := by
-  set Z := (l.reverse.takeWhile (· == 0)).reverse with hZ
-  have hsplit : l = ztrim l ++ Z := by
-    rw [hZ]; unfold ztrim
-    rw [← List.reverse_append, List.takeWhile_append_dropWhile, List.reverse_reverse]
-  have hz : ∀ x ∈ Z, x = 0 := by
-    intro x hx
-    rw [hZ, List.mem_reverse] at hx
-    simpa using List.mem_takeWhile_imp hx
-  conv_rhs => rw [hsplit]
-  by_cases hi : i < (ztrim l).length
-  · rw [List.getD_append _ _ _ _ hi]
-  · rw [not_lt] at hi
-    rw [List.getD_append_right _ _ _ _ hi, List.getD_eq_default _ _ hi, List.getD_eq_getElem?_getD]
-    cases h : Z[i - (ztrim l).length]? with
-    | none => rfl
-    | some x => exact (hz x (List.mem_of_getElem? h)).symm
 
 section ModP
 
