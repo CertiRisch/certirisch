@@ -43,8 +43,8 @@ out; **none is refused**:
   156 need `log κ` as a new parameter (42 also `e^q`); 359 time out.
 - **R-T2 (expRoot, 174):** 153 build with a lattice generator choice (115 need an exp generator
   **rebased** by a log generator, `xⁿ` from `x^{4n−1}`; 38 only a rescaling); 21 time out. The
-  first run, without rebasing, refused 119 of them as "algebraic"; all were the prototype's
-  defect, not algebraic values.
+  first run, without rebasing, refused 119 of them as "algebraic": 115 now build (the refusal
+  was the prototype's defect), 4 time out (undecided).
 - **expConst (10):** all build with an `e^q` parameter.
 - **Constants met per built entry** (absorbed or not): at most 3, so `FQ (k + 3)` suffices: 153
   none, 1,203 one, 179 two, 14 three.
@@ -160,7 +160,8 @@ on C10 and C12 (and still passes C3, which is not rebased).
 
 **Run 1 against run 2.** Run 1 (`p_paramproto.v1.jsonl`, the same instrument without rebasing or
 the self-check) built 1,423, refused 134 `algebraic`, and timed out on 372. Of the 134: 115 build
-after rebasing, 5 build with parameters, 14 time out. The self-check costs time (≈ ×1.3–2.5 per
+after rebasing (all `expRoot`), 5 build with parameters (`logConst`), 14 time out (4 `expRoot`,
+10 `logConst`; undecided). The self-check costs time (≈ ×1.3–2.5 per
 entry): 31 entries built in run 1 time out in run 2, and 37 the other way. Built in either run:
 1,580.
 
