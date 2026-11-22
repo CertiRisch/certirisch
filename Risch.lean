@@ -856,6 +856,7 @@ import Risch.Fac.Hensel
 import Risch.Fac.RRef
 import Risch.Fac.BerlekampAlg
 import Risch.Fac.BerlekampSplit
+import Risch.Fac.ZCertComplete
 
 /-!
 # Risch: a verified integration procedure
