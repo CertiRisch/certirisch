@@ -1,0 +1,104 @@
+{
+ "draft": "Draft.lean",
+ "tests": [
+  "TestsBody.lean"
+ ],
+ "helpers": [],
+ "equivalent": {
+  "M6": "mult is called only by pull inside toTan, with q = qgcd rs of every argument's ratio; every ratio is an integer multiple of qgcd (TP-S1c, qgcd_spec), so m.den = 1 always holds there. The check keeps pull's own meaning independent of the caller.",
+  "M11": "with a₀ = 0, ratioTo accepts a form only if a = r·0 = 0 and b = r·b₀ where r = ratOf?(a/0) = 0, so every accepted form is (0, 0), every ratio is 0, qgcd = 0, and toTan refuses at `if q = 0`; so the a₀ = 0 guard is implied (machine-checked by the guard on sin 2, refused both with and without it)."
+ },
+ "required": {},
+ "mutants": [
+  {
+   "name": "M1 s1 without the factor 2",
+   "old": "def s1 : LvlK K 0 := 2 * tT / (1 + tT ^ 2)",
+   "new": "def s1 : LvlK K 0 := tT / (1 + tT ^ 2)"
+  },
+  {
+   "name": "M2 c1 with the wrong sign",
+   "old": "def c1 : LvlK K 0 := (1 - tT ^ 2) / (1 + tT ^ 2)",
+   "new": "def c1 : LvlK K 0 := (tT ^ 2 - 1) / (1 + tT ^ 2)"
+  },
+  {
+   "name": "M3 cos addition law with +",
+   "old": "(p.1 * c1 + p.2 * s1, p.2 * c1 - p.1 * s1)",
+   "new": "(p.1 * c1 + p.2 * s1, p.2 * c1 + p.1 * s1)"
+  },
+  {
+   "name": "M4 no parity for negative multiples",
+   "old": "let p := scNat (-n).toNat; (-p.1, p.2)",
+   "new": "let p := scNat (-n).toNat; (p.1, p.2)"
+  },
+  {
+   "name": "M5 ratioTo drops the shift check",
+   "old": "if ab.1 = (r : K) * a₀ ∧ ab.2 = (r : K) * b₀ then pure r else none",
+   "new": "if ab.1 = (r : K) * a₀ then pure r else none"
+  },
+  {
+   "name": "M6 mult accepts non-integer multiples",
+   "old": "if m.den = 1 then pure m.num else none",
+   "new": "pure m.num"
+  },
+  {
+   "name": "M7 pull inverts zero",
+   "old": "if v = 0 then none else pure v⁻¹",
+   "new": "pure v⁻¹"
+  },
+  {
+   "name": "M8 pull takes negative powers of zero",
+   "old": "if k < 0 ∧ v = 0 then none else pure (v ^ k)",
+   "new": "pure (v ^ k)"
+  },
+  {
+   "name": "M9 pull reads x outside a trig node as t",
+   "old": "  | .x => none\n  | .cst c => some (LvlK.const c)",
+   "new": "  | .x => some (LvlK.x 0)\n  | .cst c => some (LvlK.const c)"
+  },
+  {
+   "name": "M10 toTan without the scale q·a₀",
+   "old": "f * (2 / (LvlK.const ((q : K) * a₀) * (1 + tT ^ 2)))",
+   "new": "f * (2 / (1 + tT ^ 2))"
+  },
+  {
+   "name": "M11 toTan accepts a₀ = 0",
+   "old": "  if a₀ = 0 then none\n",
+   "new": ""
+  },
+  {
+   "name": "M12 qgcd with lcm of numerators",
+   "old": "Nat.gcd g r.num.natAbs",
+   "new": "Nat.lcm g r.num.natAbs"
+  },
+  {
+   "name": "M13 qgcd with gcd of denominators",
+   "old": "Nat.lcm l r.den",
+   "new": "Nat.gcd l r.den"
+  },
+  {
+   "name": "M14 linT drops the constant factor",
+   "old": "if a₁ = 0 then pure (b₁ * a₂, b₁ * b₂)",
+   "new": "if a₁ = 0 then pure (a₂, b₂)"
+  },
+  {
+   "name": "M15 linT inverts zero",
+   "old": "if a₁ = 0 ∧ b₁ ≠ 0 then pure (0, b₁⁻¹) else none",
+   "new": "if a₁ = 0 then pure (0, b₁⁻¹) else none"
+  },
+  {
+   "name": "M16 ratOf? without the final check",
+   "old": "if (r : K) = c then some r else none",
+   "new": "some r"
+  },
+  {
+   "name": "M17 trigArgs skips cos nodes",
+   "old": "  | .sin a | .cos a => a :: trigArgs a",
+   "new": "  | .sin a => a :: trigArgs a\n  | .cos a => trigArgs a"
+  },
+  {
+   "name": "M18 toTan uses the first ratio, not the gcd",
+   "old": "  let q := qgcd rs\n",
+   "new": "  let q := rs.headD 1\n"
+  }
+ ]
+}
