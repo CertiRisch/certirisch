@@ -854,6 +854,7 @@ import Risch.Fac.ZList
 import Risch.Fac.Rabin
 import Risch.Fac.Hensel
 import Risch.Fac.RRef
+import Risch.Fac.BerlekampAlg
 
 /-!
 # Risch: a verified integration procedure
