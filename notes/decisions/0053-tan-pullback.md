@@ -214,7 +214,7 @@ Results: `~/scratch/adr53/reach/t2_results.json` (the run), `t3_results.json` (3
 
 | stage | content | raw lines |
 |---|---|---|
-| T0 | the definitions (exist: `Risch/TanP/Defs.lean`, 330 lines) | — |
+| T0 | the definitions (exist: `Risch/TanP/Defs.lean`, 303 lines) | — |
 | T1 | TP-S0, TP-S1 (laws, readers, `qgcd`) | 400–700 |
 | T2 | TP-S2 (the pullback identity: `θ₀ ∈ A`, transcendence of `t`, `Frac`'s lift, induction) | 600–1,000 |
 | T3 | TP-S3/S3A (the base realization in `C⟮t⟯ ⊆ Scaled L s`, S2's soundness, `ChangeGen`) | 400–800 |
