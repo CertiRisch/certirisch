@@ -1,14 +1,16 @@
 # ADR 0053: the tan-pullback stage over `K(t)` (parametric trig integrands)
 
-**Status:** **draft v1 (2026-11-21), for the lead's review brief.** Not signed off; no library
+**Status:** **draft v2 (2026-11-22), after the review** (`notes/reviews/2026-11-22-adr53.md`: H-1,
+M-1, L-1–L-5, all addressed as the lead directed; § "Changes in v2"), **for a targeted re-review of
+the changed definitions and TP-S5/TP-S8.** Draft v1: 2026-11-21 (`cfc8a5cd`). Not signed off; no library
 code (the definitions are on branch `adr53-tanpull` in `Risch/TanP/Defs.lean` only so that the
 reach is measured through the compiled entry point; they are not for merge before sign-off).
 - **Number:** reserved on `main` (`ca11199e`, rule 14b).
 - **Branch:** `adr53-tanpull` (`~/scratch/wt-adr53`).
-- **Lean draft:** Appendix A (`~/scratch/adr53/Draft.lean`, verbatim): the definitions TD1–TD8
-  and the statements TP-S0–TP-S8. It compiles: 0 errors, 14 `sorry` (one per statement).
-- **Tests:** Appendix B (`~/scratch/adr53/TestsBody.lean`, verbatim): 41 `#guard`s, all passing
-  (draft and tests compile in 56 s).
+- **Lean draft:** Appendix A (`~/scratch/adr53/Draft.lean`, verbatim): the definitions TD1–TD9
+  and the statements TP-S0–TP-S10. It compiles: 0 errors, 18 `sorry` (one per statement).
+- **Tests:** Appendix B (`~/scratch/adr53/TestsBody.lean`, verbatim): 57 `#guard`s, all passing
+  (draft and tests compile in 53 s, peak 4.2 GB, under the memory cap).
 - **Mutation spec:** `notes/decisions/0053-mutants.json` (a copy of `~/scratch/adr53/mutants.json`).
 
 ## The lead's decision (2026-11-21), verbatim
@@ -21,6 +23,34 @@ reach is measured through the compiled entry point; they are not for merge befor
 > builder, then S2b. […] Then draft the tan-pullback stage's ADR; full checklist; stop for my
 > review brief.
 
+## The lead's decisions on the review (2026-11-22), verbatim
+
+> v2: H-1 (a): toTan refuses a zero multiple (ratioTo returns none for r = 0, or check all ratios
+> nonzero); guards on sin x + sin(0·x), sin(0·x) + sin x, sin x · cos(x − x); a degenerate row, a
+> failure-site row, a mutant removing the check; fix M6's reason for the zero case; re-run t1.py to
+> confirm the reach is unchanged. M-1: TanRefuse (outOfClass, undefined) with Meaning; toTan
+> returns Except TanRefuse TanProblem; TP-S8 split into two iffs; a computable inTanClass? with
+> inTanClass?_iff; the CompleteOn-shaped corollary (S = InTanClass, valid = defined in some germ
+> model) stated now. L-1 the plan corrections (TP-S8's directions; TP-S6's lemma on pull, counted
+> in T5; Summary item 3's "where"). L-2 drop deriv_C from TrigFns, proved as a lemma. L-3 the
+> docstring notes ("defined" means as a meromorphic germ) and ADR 0048's ratio-form lesson
+> recorded for decision 4. L-4 stop trigger 1 at ~9,000; add the corpus trigger (any translated
+> entry refused or not integral at the build). L-5 note the trees are SymPy normal forms; M11's
+> reason corrected, with a sin 0 guard. Re-run the checklist; push; stop for a targeted re-review
+> of the changed definitions and TP-S5/TP-S8.
+
+## Changes in v2
+
+| finding | change | where |
+|---|---|---|
+| H-1 (zero multiple: TP-S5, TP-S8 false) | (a): `ratioTo` refuses `r = 0` (TD3), so `toTan` agrees with TD8's `r ≠ 0` in every order. Guards `sin x + sin(0·x)`, `sin(0·x) + sin x`, `sin x · cos(x − x)`, `sin(a x) + cos(0·x)` over `FQ 1`, `ratioTo 1 0 (0, 0) = none`; honest neighbour `sin x + sin 2x`. Degenerate row, failure-site row, mutant M19 (caught). M6's reason now cites the nonzero ratios. Translator re-run: identical trees, none with an `x`-free trig argument | TD3; Appendix B G29–G33; §2, §7, §8; § "Reach" |
+| M-1 (refusal reasons, decidability) | TD5: `TanRefuse` (`outOfClass`, `undefined`); `toTan : ExprT K → Except TanRefuse (TanProblem K)`, with the class check first (`front`, `bareX`) and `undefined` only for an inverse of `0` in `K(t)`; `inTanClass?` (computable, no `K(t)` arithmetic). TD7: `TanValid` (defined in some germ model), `TanRefuse.Meaning` (takes the scope, as ADR 0052's A-D3). TD9: `TanCompleteOn`. TP-S8 split: TP-S8a `toTan_outOfClass_iff`, TP-S8b `toTan_undefined_iff`; TP-S9 `inTanClass?_iff`; TP-S10 `tanRun_completeOn`. Guards G34–G40 (`inTanClass?`, including an in-class undefined input, and an out-of-class input whose pullback would first meet an undefined inverse); every refusal guard names its reason. Mutants M9 (retargeted), M20–M22 (caught), M9b, M23 (equivalent) | TD5, TD7, TD9; TP-S8a/b, S9, S10; Appendix B; §8 |
+| L-1 (plans, text) | TP-S8b's plan has the review's directions; TP-S6's plan names the lemma on `pull` itself, counted in T5; Summary item 3 says "in every model `(κ, T, X)` in which `e` is defined" | Appendix A; § "Stages"; Summary |
+| L-2 (`deriv_C` derivable) | dropped from `TrigFns`; TP-S0c `TrigFns.deriv_C` (the review's argument as the plan) | TD2; TP-S0c |
+| L-3 (meaning at the poles) | TD2's docstring: "defined" means as an element of `L`, in TP-S7's model as a meromorphic germ, not finite at `z₀`. Decision 4 records ADR 0048's ratio-form lesson for the stronger reading | TD2; decision 4 |
+| L-4 (triggers, estimate) | trigger 1 at 9,000; new trigger 5 (the corpus at the build); the estimate re-counted with v2's statements, its upper end called the likelier | § "Stages" |
+| L-5 (reach details) | the trees are SymPy's normal forms (stated); M11's reason corrected (refusal at `ratioTo`'s `r ≠ 0`), guards on `sin 0` | Context; §8; Appendix B |
+
 ## Summary
 
 1. **The class.** Integrands over a `ConstSpan` constant field `K` (ADR 0047's `FQ k = ℚ(c₀…c_k)`
@@ -28,33 +58,41 @@ reach is measured through the compiled entry point; they are not for merge befor
    of rational multiples of one affine form `a·x + b`** (`a ≠ 0`), with `x` nowhere else
    (`InTanClass`, TD8, stated syntactically and without the run's functions).
 2. **The run** (`tanRun`, TD6), all of it computed from `e` (rule 9c: there is no witness):
-   - `toTan` (TD5): the first trig argument's form `(a₀, b₀)`, every argument's ratio to it
-     (rational, in both coordinates: `ratOf?` reads rationality through `ConstSpan`'s frame and
-     checks it), `q` the gcd of the ratios, so `θ₀ = q·(a₀x + b₀)`;
+   - the class check (TD5, `front` and `bareX`; refusal `outOfClass`): the first trig argument's
+     form `(a₀, b₀)` with `a₀ ≠ 0`, every argument's **nonzero** ratio to it (rational, in both
+     coordinates: `ratOf?` reads rationality through `ConstSpan`'s frame and checks it), `q` the
+     gcd of the ratios, so `θ₀ = q·(a₀x + b₀)`, and no `x` outside a trig node. The same check,
+     as `inTanClass?`, decides the class on the input alone (TP-S9);
    - the pullback `pull` (TD4) along `t = tan(θ₀/2)`: `sin θ₀ = 2t/(1+t²)`,
      `cos θ₀ = (1−t²)/(1+t²)`, `sin nθ₀`, `cos nθ₀` by the addition laws; an inverse of `0` in
-     `K(t)` refuses (the integrand is undefined);
+     `K(t)` refuses with `undefined`;
    - `g = f(t)/t′` with `t′ = q·a₀·(1+t²)/2`, and **S2's run on the base level**:
      `rischK₀ PD checkTowerS .base g` (ADR 0039; ADR 0044's parameters `PD`), unchanged.
 3. **What is proved (statements, Appendix A):**
    - **TP-S3 soundness:** in every differential field with `TrigFns` (TD2: derivative laws,
      addition laws, `S² + C² = 1`), constants `C` algebraically closed, parameters read by any
-     field hom `κ`, the answer holds where `e` is defined; **TP-S3A** at algebraically independent
+     field hom `κ`, the answer holds in every model `(κ, T, X)` in which `e` is defined (TD2's
+     `Defined`; in the germ model, defined as a meromorphic germ, not finite at a point); **TP-S3A** at algebraically independent
      values over `FQ k` (as ADR 0044's P-S9A).
    - **TP-S4 totality:** whenever the problem is computed, the answer is `integral` (never
      `unknown`, `invalidTower` or `notElementary`).
    - **TP-S5/TP-S6 completeness under the precondition:** a computed problem means `e` is in the
      class; an `e` in the class that is defined in some model has its problem computed.
+   - **TP-S9:** `inTanClass?` decides the class (computably, on the input alone: ADR 0052's R1).
    - **TP-S7 non-vacuity:** every computed problem is defined in the germ field `M z₀` (ADR 0037)
      with `TrigFns` built from `expAn`, at every `z₀` and every `κ : K →+* ℂ`; **TP-S7b:**
      independent values exist in `ℂ`.
-   - **TP-S8:** the run refuses exactly outside the class or where `e` is defined in no model.
+   - **TP-S8a/b:** each refusal reason is exact: `outOfClass` iff `¬ InTanClass e`; `undefined`
+     iff `e` is in the class and defined in no germ model (`¬ TanValid e`).
+   - **TP-S10:** the stage is `TanCompleteOn InTanClass tanRun` (TD9, ADR 0052's `CompleteOn` in
+     this stage's realizations), for constant fields that embed in `ℂ`.
 4. **Reach (through the compiled entry point, `speccorpus tanp`):** **4,542 of 5,972 translated entries answer `integral`; 1,430 time out at 60 s; 0
    refused, 0 `notElementary`, 0 `unknown`, 0 errors.** Every answer is on a Rubi-elementary entry
    (no rule-14 disagreement). Funnel: 6,585 (R3) → 6,527 rational in `sin`, `cos` (R3b) → 5,972
    translated (555 contain the imaginary unit, outside `FQ k`) → 4,542 answered (76% of translated,
    69% of R3's 6,585).
-5. **Estimate:** 4,000–7,000 calibrated Lean lines for the build (§ "Stages").
+5. **Estimate:** 4,200–7,500 calibrated Lean lines for the build (§ "Stages"; the upper end the
+   likelier).
 
 ## Context
 
@@ -78,7 +116,10 @@ reach is measured through the compiled entry point; they are not for merge befor
   (hyperbolic would be the same stage with `t = tanh(θ₀/2)`; nothing to measure).
 - **The translator** (`~/scratch/adr53/reach/t1.py`, untrusted) then writes 5,972 of the 6,527 as
   `ExprT (FQ k)` trees; **555 contain the imaginary unit `I`** (Rubi's complex-coefficient tests),
-  outside `FQ k`, and are out of the class.
+  outside `FQ k`, and are out of the class. **The trees are SymPy's normal forms**, not Rubi's
+  integrands verbatim (review L-5): `parse_mathematica` evaluates on construction (`sin(x + π/2)`
+  becomes `cos x`, `sin(0)` becomes `0`). They are the same functions, so the reach is unaffected;
+  no tree has `π` as a parameter, and none has an `x`-free trig argument (re-checked for v2).
 - **The 5 rational entries Rubi does not call elementary** (`4.1.7 …`, lines 739–743, e.g.
   `Cos[c+d x]^4/(a+b Sin[c+d x]^3)^2`) have Rubi's answer `Unintegrable[…]`: Rubi found no
   antiderivative; it claims nothing. Not a rule-14 kind disagreement (no `notElementary` on
@@ -109,7 +150,11 @@ reach is measured through the compiled entry point; they are not for merge befor
 4. **What `integral` means:** `HasElementaryIntegral L f`, as ADR 0044's P-D7; the answer carries
    `rischK₀`'s checked certificate (`TowerIntegralCertK .base g`), whose value at `t` is the
    antiderivative. A stronger reading (the certificate pulled back, as a function on intervals) is
-   the analytic model's (ADR 0048 did it for the trig route). **Recommended: as P-D7 now.**
+   the analytic model's (ADR 0048 did it for the trig route). **Recommended: as P-D7 now.** For the
+   stronger reading, carry over ADR 0048's review M-1 (review L-3): at `cos(θ₀(z₀)/2) = 0`
+   (`t = ∞`) the certificate's log arguments generally have poles of equal order while the
+   antiderivative is analytic, so a ratio form is needed there. P-D7's meaning is
+   differential-algebraic and claims nothing about values at those points.
 5. **Cost is not in scope** (the producer principle: efficiency after completeness). Many entries
    time out (§ "Reach": 1,430 of 5,972 at 60 s). A sample of 24 of them, profiled, puts the time in
    two places, about evenly: the pullback itself (`toTan`'s arithmetic in `FQ k(t)`, 11 of 24 still
@@ -121,13 +166,14 @@ reach is measured through the compiled entry point; they are not for merge befor
 | | definition | role |
 |---|---|---|
 | TD1 | `ExprT`, `tan`/`cot`/`sec`/`csc`, `trigArgs` | the input language (sugar untrusted) |
-| TD2 | `TrigFns`, `ExprT.eval`, `ExprT.Defined` | the meaning of an integrand |
-| TD3 | `linT`, `ratOf?`, `qgcd`, `ratioTo` | readers (affine forms, rationality, the generator) |
+| TD2 | `TrigFns` (v2: without `deriv_C`, now TP-S0c), `ExprT.eval`, `ExprT.Defined` | the meaning of an integrand |
+| TD3 | `linT`, `ratOf?`, `qgcd`, `ratioTo` (v2: refuses `r = 0`) | readers (affine forms, rationality, the generator) |
 | TD4 | `s1`, `c1`, `scNat`, `scn`, `mult`, `pull` | the pullback to `K(t)` |
-| TD5 | `TanProblem`, `toTan` | the problem, computed from `e` |
-| TD6 | `TanResult`, `tanRun` | the run |
-| TD7 | `TanResult.Holds` | what an answer means |
+| TD5 | `front`, `bareX`, `inTanClass?`, `TanRefuse`, `TanProblem`, `toTan` (v2: `Except TanRefuse`) | the class check and the problem, computed from `e` |
+| TD6 | `TanResult` (v2: `refused (why : TanRefuse)`), `tanRun` | the run |
+| TD7 | `TanResult.Holds`, `TanValid`, `TanRefuse.Meaning` (v2) | what an answer and a refusal mean |
 | TD8 | `Affine`, `RatTrig`, `InTanClass` | the precondition, without the run's functions |
+| TD9 | `TanCompleteOn` (v2) | ADR 0052's `CompleteOn` in this stage's realizations |
 
 **Nothing signed off is changed:** `rischK₀`, `PD`, `checkTowerS`, `RischResultK`, `FQ k`,
 `HasElementaryIntegral` are used as they are on `main`.
@@ -138,6 +184,7 @@ reach is measured through the compiled entry point; they are not for merge befor
 |---|---|---|
 | TP-S0a | `TrigFns.zero_neg` | `S 0 = 0`, `C 0 = 1`, parity (helpers) |
 | TP-S0b | `TrigFns.half_angle` | `1 + C a ≠ 0` when `a′ ≠ 0`; the half-angle forms; `t′ = a′(1+t²)/2` |
+| TP-S0c | `TrigFns.deriv_C` (v2) | `(C a)′ = −a′·S a`, derived (review L-2) |
 | TP-S1a | `ratOf?_spec` | `ratOf?` decides rationality |
 | TP-S1b | `linT_iff` | `linT` reads exactly `Affine` |
 | TP-S1c | `qgcd_spec` | `qgcd`: positive, divides every ratio, an integer combination |
@@ -149,7 +196,10 @@ reach is measured through the compiled entry point; they are not for merge befor
 | TP-S6 | `toTan_complete` | in the class and defined somewhere ⇒ computed |
 | TP-S7 | `tanRun_nonvacuous` | every computed problem is defined in `M z₀` with `TrigFns` |
 | TP-S7b | `exists_indep_complex` | independent values exist in `ℂ` |
-| TP-S8 | `tanRun_refused_iff` | refused ⇔ outside the class or defined nowhere (`K ↪ ℂ`) |
+| TP-S8a | `toTan_outOfClass_iff` (v2) | `outOfClass` ⇔ `¬ InTanClass e` |
+| TP-S8b | `toTan_undefined_iff` (v2) | `undefined` ⇔ in the class and `¬ TanValid e` (`K ↪ ℂ`) |
+| TP-S9 | `inTanClass?_iff` (v2) | `inTanClass?` decides `InTanClass` |
+| TP-S10 | `tanRun_completeOn` (v2) | `TanCompleteOn InTanClass tanRun` (`K ↪ ℂ`) |
 
 ## Reach through Lean (the draft's `tanRun`, compiled)
 
@@ -210,30 +260,49 @@ not refusals; the build does not change either.
 Results: `~/scratch/adr53/reach/t2_results.json` (the run), `t3_results.json` (300 s),
 `t4_results.json` (the profile).
 
+**v2 (2026-11-22): the reach is unchanged.** The lead asked for `t1.py` to be re-run (review H-1):
+- `t1.py` re-run: `t_entries.json` is byte-identical to v1's (`cmp`); 6,527 → 5,972 translated, 555
+  `ImaginaryUnit`. No tree has a trig argument without `x` (so no zero multiple; SymPy evaluates
+  `sin 0`, `cos 0` away).
+- The class check alone (`speccorpus … tanpc`, `inTanClass?`) on all 5,972: **5,972 `true`**.
+- v2's `tanRun` (`tanp`) on v1's 4,542 answered entries, 60 s: 4,517 `integral` (4,477 `q = 1`, 40
+  `q = 1/2`), 25 timeouts. The 25 had taken 39.5–59.9 s in v1, and this run shared the machine with
+  another session's CI gate (load average about 19). Re-run at 300 s: **all 25 `integral`**
+  (at most 60.4 s). So all 4,542 answers reproduce, and nothing is refused.
+- v1's 1,430 timeouts were not re-run whole: the class check accepts them, so v2 can refuse one
+  only with `undefined`, after the pullback (which already timed out or passed in v1).
+  `t5_results.json`, `t6_results.json`, `t7_results.json`.
+
 ## Stages, estimate, stop triggers
 
 | stage | content | raw lines |
 |---|---|---|
-| T0 | the definitions (exist: `Risch/TanP/Defs.lean`, 303 lines) | — |
-| T1 | TP-S0, TP-S1 (laws, readers, `qgcd`) | 400–700 |
+| T0 | the definitions (exist: `Risch/TanP/Defs.lean`, 381 lines in v2) | — |
+| T1 | TP-S0 (with S0c), TP-S1 (laws, readers, `qgcd`) | 450–750 |
 | T2 | TP-S2 (the pullback identity: `θ₀ ∈ A`, transcendence of `t`, `Frac`'s lift, induction) | 600–1,000 |
 | T3 | TP-S3/S3A (the base realization in `C⟮t⟯ ⊆ Scaled L s`, S2's soundness, `ChangeGen`) | 400–800 |
 | T4 | TP-S4 (base-level unfolding, `PD_total`) | 150–300 |
-| T5 | TP-S5, TP-S6, TP-S8 | 500–900 |
+| T5 | TP-S5, TP-S6 (with the lemma on `pull` itself, review L-1), TP-S8a/b, TP-S9, TP-S10 | 700–1,200 |
 | T6 | TP-S7, TP-S7b (`TrigFns` on germs from `expAn`; independent complex values) | 600–1,200 |
 | T7 | statement check (`Test/Adr53Statements.lean`) and its negative controls, tests, lemma map, router-free corpus record | 300–500 |
-| **total** | | **2,950–5,400 raw → ×1.3: 4,000–7,000** |
+| **total** | | **3,200–5,750 raw → ×1.3: 4,200–7,500** |
 
 The factor is smaller than S1's 2× because the stage composes three proved results (`rischK₀`'s
-soundness, `PD_total`, `ChangeGen`) rather than building a run.
+soundness, `PD_total`, `ChangeGen`) rather than building a run. The review (L-4) notes that recent
+outcomes ran above estimates (A7-b's statement check: 775 lines against 400–550), so **the upper
+end is the likelier**; T6 can reuse ADR 0037/0048's germ machinery (`expAn`, `expAn_add`,
+`constants_range`), and T2 needs the transcendence of `t` and `Frac`'s lift.
 
 **Stop triggers (proposed):**
-1. The build passes 14,000 lines (2× the upper estimate).
+1. The build passes 9,000 lines (the lead, 2026-11-22; v1 had 14,000).
 2. Any rule-14 kind disagreement with Rubi (Rubi never claims non-elementarity here, so this is a
    `notElementary` answer, which TP-S4 excludes: it would mean a wrong statement).
 3. TP-S7's germ model fails (no `TrigFns` on `M z₀` with `A` containing the affine germs): stop
    and report before choosing another model.
 4. Any change to a signed-off definition or statement (none is planned).
+5. **The corpus at the build** (the lead, 2026-11-22; review L-4): when T7 re-runs the reach
+   through the library, any translated entry refused, or answered other than `integral`
+   (TP-S4 and TP-S6 predict neither on this corpus). Timeouts are cost (decision 5), not a trigger.
 
 ## Pre-sign-off checklist (CLAUDE.md)
 
@@ -242,7 +311,8 @@ soundness, `PD_total`, `ChangeGen`) rather than building a run.
 | stage | input | kind |
 |---|---|---|
 | `toTan` | `e` | problem data |
-| `toTan` | `(a₀, b₀)`, ratios, `q`, multiples, `g` | computed from `e` |
+| `toTan` | `(a₀, b₀)`, ratios, `q`, multiples, `g`, the refusal reason | computed from `e` |
+| `inTanClass?` | `e` | problem data (the same readers as `front`) |
 | `rischK₀` | `.base`, `g` | computed from `e` |
 | `rischK₀` (inside, ADR 0039) | `PD`'s factor producer `dyn` | untrusted producer whose output is checked (`checkOkK`, `checkTowerIntegralK`); signed off in ADR 0039/0044 |
 
@@ -256,23 +326,27 @@ No witness is supplied by a caller; there is no producer argument.
 | the zero derivation on `L` | `X′ = 1` fails: TP-S3's hypotheses are unsatisfiable, so nothing is claimed; TP-S7 shows they are satisfiable | TP-S7 |
 | zero integrand `0·sin x` | `integral`, `g = 0` | guards |
 | `(sin² + cos² − 1)²` (zero, defined) | `integral` | guard |
-| `1/(sin² + cos² − 1)`, `(…)^(−1)` (undefined) | refused | guards; TP-S6 (*refused only if undefined in every model*) |
-| constant integrand, no trig node | refused (out of class: `InTanClass` asks for a trig node) | guard |
-| constant argument `sin 2` (`a₀ = 0`) | refused (out of class: `r ≠ 0`, `α ≠ 0`) | guard |
+| `1/(sin² + cos² − 1)`, `(…)^(−1)` (undefined) | refused, `undefined`; `inTanClass?` says yes | guards; TP-S6, TP-S8b (*`undefined` only if undefined in every germ model*) |
+| the same undefined inverse beside a bare `x` | refused, `outOfClass` (the class check comes first) | guard; TP-S8a |
+| constant integrand, no trig node | refused, `outOfClass` (`InTanClass` asks for a trig node) | guard |
+| constant argument `sin 2` (`a₀ = 0`) | refused, `outOfClass` (`r ≠ 0`, `α ≠ 0`; at `ratioTo`'s `r ≠ 0`) | guard |
+| `sin 0` (`a₀ = b₀ = 0`) | refused, `outOfClass` (`front = none`) | guards (review L-5) |
+| **a zero multiple `sin(0·x)`, `cos(x − x)` beside a real form, in either order** (review H-1) | refused, `outOfClass` (TD8's `r ≠ 0`; `ratioTo` refuses `r = 0`); also over `FQ 1` | guards G29–G33, G40; TP-S8a |
 | repeated factors `(2 + cos x)^(−2)` | `integral` | guard |
-| `x` outside, nonlinear argument, nested trig | refused | guards |
-| same slope, other shift (`sin x + sin(x + 1)`) | refused (not a rational multiple of one form) | guard |
-| irrational ratio (`sin x + sin(a·x)`, `a` a parameter) | refused | guard |
+| `x` outside, nonlinear argument, nested trig | refused, `outOfClass` | guards |
+| same slope, other shift (`sin x + sin(x + 1)`) | refused, `outOfClass` (not a rational multiple of one form) | guard |
+| irrational ratio (`sin x + sin(a·x)`, `a` a parameter) | refused, `outOfClass` | guard |
 | a parameter-dependent slope `a` | accepted; specialization `a = 0` is not claimed (TP-S3 needs `κ` a field hom, so `κ a ≠ 0`) | TP-S3, TP-S3A |
 | `1 + cos θ₀ = 0` (the chart's excluded point) | impossible as an element of `L` (TP-S0b: it forces `θ₀′ = 0`); in the germ model it is a pole of `t`, not a zero divisor | TP-S0b |
 | degenerate witnesses | none: the stage takes no witness | — |
-| inputs outside the call-site shape | TP-S2/TP-S3 hold for any `e`; their hypothesis is only `toTan e = some p` (resp. definedness) | statements |
+| inputs outside the call-site shape | TP-S2/TP-S3 hold for any `e`; their hypothesis is only `toTan e = .ok p` (resp. definedness); `pull`'s `x` case and `mult`'s integrality check are unreachable from `toTan` but keep `pull`'s meaning caller-independent (M6, M9b) | statements; §8 |
 
 ### 3. Honest-input controls
 
 Every refusal exit has an honest neighbour answered `integral` (Appendix B, G13–G16, G25–G26):
 `sin x`, `sin x·cos x`, `1/(2 + cos x)`, `(2 + cos x)^(−2)`, `tan(x/2)`, `sec x`, `sin(a x + b)`,
-`1/(a + cos x)`.
+`1/(a + cos x)`; for the zero-multiple exit (v2), `sin x + sin 2x`. `inTanClass?`'s "no" has the
+honest `sin x`, `sin 2x + sin 3x` and the in-class undefined `1/(sin² + cos² − 1)` beside it.
 
 ### 4. No unstated signatures
 
@@ -280,7 +354,8 @@ Every stage has a stated lemma (the table above); S2's run is ADR 0039's, with i
 
 ### 5. Path coverage
 
-`tanRun`: `toTan = none` → `refused` (TP-S8); `toTan = some p` → `rischK₀ PD checkTowerS .base g`:
+`tanRun`: `toTan = .error why` → `refused why` (TP-S8a/b: `front = none` or `bareX` →
+`outOfClass`; `pull = none` → `undefined`); `toTan = .ok p` → `rischK₀ PD checkTowerS .base g`:
 `checkTowerS .base` = `regular` (TP-S4's plan) → `runXK` at level 0 = `baseRunK PD.stage0 g` →
 `.int` (checked by `checkOkK`) or `.internalError` (excluded by `PD_total`) → certificate check →
 `integral` (TP-S4). End-to-end: the corpus run (§ "Reach") flows every answered entry through
@@ -294,7 +369,8 @@ None. The reach run computes everything from the integrand.
 
 | failure site | excluded by |
 |---|---|
-| `x` outside a trig node is read as `t` | `inTanClass_of_toTan`, `pull_eval` |
+| `x` outside a trig node is read as `t` | `inTanClass_of_toTan`, `inTanClass?_iff`, `pull_eval` |
+| a trig argument is the zero multiple of `θ₀` (review H-1) | `inTanClass_of_toTan`, `toTan_outOfClass_iff` |
 | a trig argument is not affine | `linT_iff`, `inTanClass_of_toTan` |
 | a ratio is irrational or the shifts disagree | `ratOf?_spec`, `inTanClass_of_toTan` |
 | `θ₀` is not in `T.A` (the generator is not a node) | `qgcd_spec`, `pull_eval` |
@@ -305,16 +381,20 @@ None. The reach run computes everything from the integrand.
 | `sin nθ₀`, `cos nθ₀` (multiples, negatives) wrong | `TrigFns.zero_neg`, `pull_eval` |
 | S2's answer read in the wrong field | `tanRun_sound` |
 | the answer is `unknown`, `invalidTower` or `notElementary` | `tanRun_total` |
-| an `e` in the class is refused | `toTan_complete`, `tanRun_refused_iff` |
+| an `e` in the class is refused | `toTan_complete`, `toTan_outOfClass_iff`, `toTan_undefined_iff` |
+| a refusal's reason is false of `e` | `toTan_outOfClass_iff`, `toTan_undefined_iff`, `tanRun_completeOn` |
+| the class is not decidable on the input alone | `inTanClass?_iff`, `toTan_outOfClass_iff` |
+| `cos`'s derivative law fails in a model | `TrigFns.deriv_C` |
 | no realization exists | `tanRun_nonvacuous`, `exists_indep_complex` |
 | parameters specialized to dependent values | `tanRun_sound_indepFQ` |
 
-Command and output (run from `~/scratch/wt-adr53`):
+Command and output (run from `~/scratch/wt-adr53`, v2):
 
 ```
 $ python3 scripts/check_failure_sites.py notes/decisions/0053-tan-pullback.md \
     --section "7. Failure-site table" --draft ~/scratch/adr53/Draft.lean --root .
 ok   row `x` outside a trig node is read as `t`: inTanClass_of_toTan, pull_eval
+ok   row a trig argument is the zero multiple of `θ₀` (review H-1): inTanClass_of_toTan, toTan_outOfClass_iff
 ok   row a trig argument is not affine: linT_iff, inTanClass_of_toTan
 ok   row a ratio is irrational or the shifts disagree: inTanClass_of_toTan
 ok   row `θ₀` is not in `T.A` (the generator is not a node): qgcd_spec, pull_eval
@@ -325,16 +405,28 @@ ok   row the scale `t′` is wrong or zero: TrigFns.half_angle, pull_eval
 ok   row `sin nθ₀`, `cos nθ₀` (multiples, negatives) wrong: TrigFns.zero_neg, pull_eval
 ok   row S2's answer read in the wrong field: tanRun_sound
 ok   row the answer is `unknown`, `invalidTower` or `notElementary`: tanRun_total
-ok   row an `e` in the class is refused: toTan_complete, tanRun_refused_iff
+ok   row an `e` in the class is refused: toTan_complete, toTan_outOfClass_iff, toTan_undefined_iff
+ok   row a refusal's reason is false of `e`: toTan_outOfClass_iff, toTan_undefined_iff, tanRun_completeOn
+ok   row the class is not decidable on the input alone: toTan_outOfClass_iff
+ok   row `cos`'s derivative law fails in a model: TrigFns.deriv_C
 ok   row no realization exists: tanRun_nonvacuous, exists_indep_complex
 ok   row parameters specialized to dependent values: tanRun_sound_indepFQ
-failure-site check passed (14 rows, draft /home/claude/scratch/adr53/Draft.lean)
+failure-site check passed (18 rows, draft /home/claude/scratch/adr53/Draft.lean)
 exit 0
 ```
 
+**A gap in the checker (found in v2; reported, not changed: the checker is trust base).** Its
+identifier pattern (`IDENT`, `scripts/check_failure_sites.py:25`) excludes `?`, which Lean allows in
+names, so a backticked `inTanClass?_iff` is skipped silently, neither counted nor checked for
+existence (row 1's output lists only two of its three names). The row "the class is not decidable
+on the input alone" therefore also cites `toTan_outOfClass_iff`, and `inTanClass?_iff`'s declaration
+is checked by hand: `grep -n "^theorem inTanClass?_iff" Draft.lean` → line 595.
+
 ### 8. Mutation table (the shared harness)
 
-Spec `notes/decisions/0053-mutants.json` (18 mutants, no helpers: the draft proves nothing, so nothing is `sorry`'d beyond the statements). Command, under the memory cap:
+Spec `notes/decisions/0053-mutants.json` (v2: 24 mutants, no helpers: the draft proves nothing, so
+nothing is `sorry`'d beyond the statements). Command, under the memory cap (run 2026-11-22 while
+another session's local-CI gate shared the machine):
 
 ```
 systemd-run --user --scope -q -p MemoryMax=16G -p MemorySwapMax=0 -p OOMPolicy=continue -- \
@@ -346,34 +438,51 @@ Its printed table (exit 0):
 
 ```
 memory cap (rule 13): 12288 MB per compile
-BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (69.8 s, peak 4865 MB)
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (65.0 s, peak 4871 MB)
 M1 s1 without the factor 2: 7 #guard failures, 0 other errors -> caught
 M2 c1 with the wrong sign: 4 #guard failures, 0 other errors -> caught
 M3 cos addition law with +: 1 #guard failures, 0 other errors -> caught
 M4 no parity for negative multiples: 1 #guard failures, 0 other errors -> caught
-M5 ratioTo drops the shift check: 2 #guard failures, 0 other errors -> caught
-M6 mult accepts non-integer multiples: 0 #guard failures, 0 other errors -> survives (equivalent: mult is called only by pull inside toTan, with q = qgcd rs of every argument's ratio; every ratio is an integer multiple of qgcd (TP-S1c, qgcd_spec), so m.den = 1 always holds there. The check keeps pull's own meaning independent of the caller.)
+M5 ratioTo drops the shift check: 3 #guard failures, 0 other errors -> caught
+M6 mult accepts non-integer multiples: 0 #guard failures, 0 other errors -> survives (equivalent: mult is reached only from pull inside toTan, after front: the ratios are a nonempty list of nonzero rationals (head? succeeded; ratioTo refuses r = 0, review H-1), so TP-S1c (qgcd_spec) applies and every ratio is an integer multiple of q = qgcd rs. mult's ratio for a node is one of them (the same linT and ratioTo on the same argument), so m.den = 1 always holds there. The check keeps pull's own meaning independent of the caller.)
 M7 pull inverts zero: 1 #guard failures, 0 other errors -> caught
 M8 pull takes negative powers of zero: 1 #guard failures, 0 other errors -> caught
-M9 pull reads x outside a trig node as t: 1 #guard failures, 0 other errors -> caught
+M9 bareX misses a bare x: 3 #guard failures, 0 other errors -> caught
+M9b pull reads x outside a trig node as t: 0 #guard failures, 0 other errors -> survives (equivalent: pull does not descend into trig arguments, so its x case is reached only for an x outside every trig node, which toTan's bareX check refuses (outOfClass) before pull runs (M9 and M22 are caught). The case keeps pull's own meaning independent of the caller.)
 M10 toTan without the scale q·a₀: 1 #guard failures, 0 other errors -> caught
-M11 toTan accepts a₀ = 0: 0 #guard failures, 0 other errors -> survives (equivalent: with a₀ = 0, ratioTo accepts a form only if a = r·0 = 0 and b = r·b₀ where r = ratOf?(a/0) = 0, so every accepted form is (0, 0), every ratio is 0, qgcd = 0, and toTan refuses at `if q = 0`; so the a₀ = 0 guard is implied (machine-checked by the guard on sin 2, refused both with and without it).)
-M12 qgcd with lcm of numerators: 22 #guard failures, 0 other errors -> caught
+M11 toTan accepts a₀ = 0: 0 #guard failures, 0 other errors -> survives (equivalent: with a₀ = 0 every form's ratio is r = ratOf?(a/0) = ratOf? 0 = 0 (a/0 = 0 in a field), which ratioTo refuses (r ≠ 0, review H-1), so front fails at mapM ratioTo for every input: the a₀ = 0 check is implied. Machine-checked by the guards on sin 0 (the form (0, 0)) and sin 2 (the form (0, 2)), refused with and without the check (review L-5: v1's reason placed sin 2's refusal at q = 0).)
+M12 qgcd with lcm of numerators: 28 #guard failures, 0 other errors -> caught
 M13 qgcd with gcd of denominators: 3 #guard failures, 0 other errors -> caught
-M14 linT drops the constant factor: 7 #guard failures, 0 other errors -> caught
+M14 linT drops the constant factor: 11 #guard failures, 0 other errors -> caught
 M15 linT inverts zero: 1 #guard failures, 0 other errors -> caught
 M16 ratOf? without the final check: 1 #guard failures, 0 other errors -> caught
-M17 trigArgs skips cos nodes: 7 #guard failures, 0 other errors -> caught
+M17 trigArgs skips cos nodes: 9 #guard failures, 0 other errors -> caught
 M18 toTan uses the first ratio, not the gcd: 2 #guard failures, 0 other errors -> caught
-summary: 16 caught, 2 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory []
+M19 ratioTo accepts a zero ratio: 5 #guard failures, 0 other errors -> caught
+M20 toTan reports undefined as outOfClass: 2 #guard failures, 0 other errors -> caught
+M21 inTanClass? ignores bareX: 1 #guard failures, 0 other errors -> caught
+M22 toTan skips the bareX check: 2 #guard failures, 0 other errors -> caught
+M23 front without the q = 0 check: 0 #guard failures, 0 other errors -> survives (equivalent: front's ratios are a nonempty list (head? succeeded) of nonzero rationals (ratioTo's r ≠ 0), so qgcd rs > 0 (TP-S1c) and the q = 0 check never fires; it keeps front's meaning independent of qgcd_spec.)
+summary: 20 caught, 4 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory []
 exit 0
 ```
 
-The first run (no listings) found the same 16 caught and **two survivors, M6 and M11**, exit 1. Both are guards that later checks already enforce, so they are listed as equivalent with reasons:
-- **M6** (`mult`'s integrality check): `mult` is reached only with `q = qgcd` of every ratio, and every ratio is an integer multiple of it (TP-S1c). The check stays so that `pull`'s meaning does not depend on its caller.
-- **M11** (`toTan`'s `a₀ = 0` check): with `a₀ = 0` every accepted form is `(0, 0)`, every ratio `0`, so `q = 0` and `toTan` refuses anyway; the guard `sin 2 ↦ refused` passes with and without it.
+**Changes from v1's spec (18 mutants; 16 caught, M6 and M11 equivalent, exit 0):**
+- **M5**, **M9**: retargeted to v2's code. M5's `old` now includes `r ≠ 0`. v1's M9 (`pull` reads
+  `x` as `t`) became **M9b**, now equivalent: the class check `bareX` runs first. The new **M9**
+  mutates `bareX` itself (caught).
+- **New, caught:** **M19** removes H-1's check (`ratioTo` accepts `r = 0`; 5 guards fail, the
+  zero-multiple guards among them); **M20** reports `undefined` as `outOfClass`; **M21**
+  `inTanClass?` ignores `bareX`; **M22** `toTan` skips the `bareX` check.
+- **New, equivalent:** **M23** (`front`'s `q = 0` check, implied once ratios are nonzero).
+- **Reasons corrected:** M6 now cites the nonzero ratios (H-1); M11's places the refusal at
+  `ratioTo`'s `r ≠ 0`, with the `sin 0` guards (review L-5).
 
-**Meanings are not mutated.** `TrigFns`, `ExprT.eval`/`Defined`, `TanResult.Holds` and TD8's class are Prop-valued or non-executable, and every statement is `sorry` in the draft, so the proofs-on mode (checklist item 8, rule 8) would catch nothing. They are for the review and for the build's statement check (`Test/Adr53Statements.lean`, with negative controls perturbing each of them).
+**Meanings are not mutated.** `TrigFns`, `ExprT.eval`/`Defined`, `TanResult.Holds`, `TanValid`,
+`TanRefuse.Meaning`, `TanCompleteOn` and TD8's class are Prop-valued or non-executable, and every
+statement is `sorry` in the draft, so the proofs-on mode (checklist item 8, rule 8) would catch
+nothing. They are for the review and for the build's statement check (`Test/Adr53Statements.lean`,
+with negative controls perturbing each of them).
 
 ### 9. Corpus reach
 
@@ -393,7 +502,7 @@ trig route, which answers non-parametric trig over `ℚ(i)`) is a later ADR, wit
 ### 12. Negative controls are non-vacuous
 
 Each refused control differs from an honest, answered input in one place: `x·sin x` from `sin x`;
-`sin(x²)` from `sin x`; `sin x + sin(x + 1)` from `sin x + sin(2x)`; `1/(sin²+cos²−1)` from
+`sin(x²)` from `sin x`; `sin x + sin(x + 1)` from `sin x + sin(2x)`; `sin x + sin(0·x)` from `sin x + sin(2·x)` (v2); `1/(sin²+cos²−1)` from
 `(sin²+cos²−1)²` (answered); `sin x + sin(a x)` from `sin(a x + b)`; `sin 2` from `sin(2x)`.
 
 ### 13. Implementations of a level's questions
@@ -406,7 +515,7 @@ None: the stage implements no level's questions; it calls S2's run at level 0, w
 At the build: `Test/Adr53Statements.lean` with its negative-control script, in `fullsuite.sh` and
 `ci.yml` in the same merge.
 
-## Commands run (2026-11-21)
+## Commands run (2026-11-21; v2 re-runs 2026-11-22)
 
 All Lean compiles ran under the memory cap (the lead, 2026-11-21). Outputs are in `~/scratch/adr53/`.
 
@@ -448,7 +557,18 @@ systemd-run --user --scope -q -p MemoryMax=40G -p MemorySwapMax=0 -p OOMPolicy=c
   nice -n 19 ~/venvs/risch/bin/python -I t4.py 300 6 > t4.out  # the same 24, `tanpg` (toTan only)
 ```
 
-## Appendix A: the Lean draft v1 (`~/scratch/adr53/Draft.lean`, verbatim)
+v2 (2026-11-22), the same commands on the v2 draft and branch, plus:
+
+```
+nice -n 19 ~/venvs/risch/bin/python -I t1.py; cmp t_entries.json t_entries_v1.json   # identical
+systemd-run … -I t6.py 60 6    # `tanpc` (inTanClass?) on all 5,972: 5,972 true; exit 0
+systemd-run … -I t5.py 60 6    # `tanp` on v1's 4,542 answered: 4,517 integral, 25 timeouts; exit 0
+systemd-run … -I t7.py 300 6   # those 25 at 300 s: 25 integral; exit 0
+# draft: 0 errors, 18 sorry; draft + tests: 57 #guards, exit 0, 53 s, 4.2 GB;
+# mutation (strict): 20 caught, 4 equivalent, exit 0
+```
+
+## Appendix A: the Lean draft v2 (`~/scratch/adr53/Draft.lean`, verbatim)
 
 ```lean
 import Risch.ParamFront.SoundFQ
@@ -456,7 +576,7 @@ import Risch.FF.Span
 import Risch.Analytic.Germ
 
 /-!
-# ADR 0053 (draft v1): the tan-pullback stage, definitions
+# ADR 0053 (draft v2): the tan-pullback stage, definitions
 
 **Draft, not signed off.** Parametric trigonometric integrands that are rational functions of
 `sin` and `cos` of rational multiples of one affine form `a·x + b` (`a ≠ 0`; `a, b` in a
@@ -472,10 +592,13 @@ laws.
   on an additive subgroup `A`); `ExprT.eval`, `ExprT.Defined`.
 - TD3 `linT`, `ratOf?`, `qgcd`: affine forms, rational ratios over `ConstSpan`, the generator.
 - TD4 `scn`, `pull`: the pullback to `K(t)` (`LvlK K 0`, `t` read as `x`).
-- TD5 `TanProblem`, `toTan`: the problem, computed from `e` (rule 9c: no witness is supplied).
+- TD5 `front`, `bareX`, `inTanClass?`, `TanRefuse`, `TanProblem`, `toTan`: the class check and
+  the problem, computed from `e` (rule 9c: no witness is supplied); a refusal has a typed reason.
 - TD6 `TanResult`, `tanRun`: the run.
-- TD7 `TanResult.Holds`: the meaning (ADR 0044's P-D7 with `TrigFns` in place of `ExpLog`).
+- TD7 `TanResult.Holds`, `TanValid`, `TanRefuse.Meaning`: what an answer and a refusal mean
+  (ADR 0044's P-D7 with `TrigFns` in place of `ExpLog`; ADR 0052's A-D3 for the reasons).
 - TD8 `Affine`, `RatTrig`, `InTanClass`: the precondition, stated without the run's functions.
+- TD9 `TanCompleteOn`: ADR 0052's `CompleteOn` (A-D6) in this stage's realizations.
 -/
 
 namespace Risch.TanP
@@ -526,14 +649,14 @@ end ExprT
 /-! ## TD2: the meaning of `sin` and `cos` -/
 
 /-- **TD2. `sin` and `cos` in a differential field `L`**, on an additive subgroup `A` of
-arguments: the derivative laws, the addition laws and `S² + C² = 1`. (`S 0 = 0`, `C 0 = 1`, the
-parity laws and the half-angle forms follow; the derivative laws alone do not fix `S (2a)`.) -/
+arguments: `sin`'s derivative law, the addition laws and `S² + C² = 1`. (`cos`'s derivative law
+`(C a)′ = −a′·S a` follows in characteristic `0` (TP-S0c, review L-2), as do `S 0 = 0`, `C 0 = 1`,
+the parity laws and the half-angle forms; the derivative laws alone do not fix `S (2a)`.) -/
 structure TrigFns (L : Type u) [Field L] [Differential L] where
   A : AddSubgroup L
   S : L → L
   C : L → L
   deriv_S : ∀ a ∈ A, (S a)′ = a′ * C a
-  deriv_C : ∀ a ∈ A, (C a)′ = -(a′ * S a)
   S_add : ∀ a ∈ A, ∀ b ∈ A, S (a + b) = S a * C b + C a * S b
   C_add : ∀ a ∈ A, ∀ b ∈ A, C (a + b) = C a * C b - S a * S b
   pyth : ∀ a ∈ A, S a ^ 2 + C a ^ 2 = 1
@@ -555,7 +678,9 @@ def eval (σ : K →+* L) (T : TrigFns L) (X : L) : ExprT K → L
   | .cos a => T.C (eval σ T X a)
 
 /-- **TD2.** `e` is defined at `X`: no inverse (or negative power) of `0`, every trig argument
-in `T.A`. -/
+in `T.A`. This is definedness **as an element of `L`**: in TP-S7's model, the field of meromorphic
+germs at `z₀`, it means "defined as a meromorphic germ", not "finite at `z₀`" (`1/(1 + cos x)` is
+defined in every model, though it has a pole at `x = π`; review L-3). -/
 def Defined (σ : K →+* L) (T : TrigFns L) (X : L) : ExprT K → Prop
   | .x | .cst _ => True
   | .add a b | .mul a b => Defined σ T X a ∧ Defined σ T X b
@@ -604,10 +729,11 @@ def qgcd (rs : List ℚ) : ℚ :=
   ((rs.foldl (fun (g : ℕ) r => Nat.gcd g r.num.natAbs) 0 : ℕ) : ℚ) /
     ((rs.foldl (fun (l : ℕ) r => Nat.lcm l r.den) 1 : ℕ) : ℚ)
 
-/-- **TD3.** The ratio of the form `(a, b)` to `(a₀, b₀)`: `r` with `a = r·a₀`, `b = r·b₀`. -/
+/-- **TD3.** The ratio of the form `(a, b)` to `(a₀, b₀)`: `r ≠ 0` with `a = r·a₀`, `b = r·b₀`.
+A zero ratio (the argument `0·θ₀`, a constant) is refused, as TD8's `r ≠ 0` (review H-1). -/
 def ratioTo (a₀ b₀ : K) (ab : K × K) : Option ℚ := do
   let r ← ratOf? (ab.1 / a₀)
-  if ab.1 = (r : K) * a₀ ∧ ab.2 = (r : K) * b₀ then pure r else none
+  if r ≠ 0 ∧ ab.1 = (r : K) * a₀ ∧ ab.2 = (r : K) * b₀ then pure r else none
 
 /-! ## TD4: the pullback to `K(t)` -/
 
@@ -652,7 +778,37 @@ def pull (q : ℚ) (a₀ b₀ : K) : ExprT K → Option (LvlK K 0)
   | .sin a => do pure (scn (← mult q a₀ b₀ a)).1
   | .cos a => do pure (scn (← mult q a₀ b₀ a)).2
 
-/-! ## TD5: the problem -/
+/-! ## TD5: the class check and the problem -/
+
+/-- **TD5. The front half:** the first trig argument's form `(a₀, b₀)` (`a₀ ≠ 0`), every
+argument's nonzero rational ratio to it (both coordinates), and `q` their gcd. No `K(t)`
+arithmetic. -/
+def front (e : ExprT K) : Option (ℚ × K × K) := do
+  let forms ← e.trigArgs.mapM linT
+  let (a₀, b₀) ← forms.head?
+  if a₀ = 0 then none
+  let rs ← forms.mapM (ratioTo a₀ b₀)
+  let q := qgcd rs
+  if q = 0 then none
+  pure (q, a₀, b₀)
+
+/-- **TD5.** `x` occurs outside every trig node. -/
+def bareX : ExprT K → Bool
+  | .x => true
+  | .cst _ => false
+  | .add a b | .mul a b => bareX a || bareX b
+  | .neg a | .inv a | .zpow a _ => bareX a
+  | .sin _ | .cos _ => false
+
+/-- **TD5. The class, decided on the input alone** (ADR 0052's R1; review M-1): TP-S9
+`inTanClass?_iff`. -/
+def inTanClass? (e : ExprT K) : Bool := (front e).isSome && !bareX e
+
+/-- **TD5. Why the run refused** (review M-1; meanings: `TanRefuse.Meaning`, TD7). -/
+inductive TanRefuse where
+  | outOfClass
+  | undefined
+  deriving DecidableEq, Repr
 
 /-- **TD5.** The problem `toTan` computes from `e` (problem data only, rule 9c): the generator
 `θ₀ = q·(a₀x + b₀)` and the pulled-back integrand `g = f(t)/t′`, `t′ = q·a₀·(1 + t²)/2`. -/
@@ -662,17 +818,16 @@ structure TanProblem (K : Type) [Field K] [DecidableEq K] [CharZero K] where
   b₀ : K
   g : LvlK K 0
 
-/-- **TD5. `toTan`:** the first trig argument's form `(a₀, b₀)` (`a₀ ≠ 0`), every argument's
-ratio to it (rational, both coordinates), `q` their gcd, the pullback, and `g`. -/
-def toTan (e : ExprT K) : Option (TanProblem K) := do
-  let forms ← e.trigArgs.mapM linT
-  let (a₀, b₀) ← forms.head?
-  if a₀ = 0 then none
-  let rs ← forms.mapM (ratioTo a₀ b₀)
-  let q := qgcd rs
-  if q = 0 then none
-  let f ← pull q a₀ b₀ e
-  pure ⟨q, a₀, b₀, f * (2 / (LvlK.const ((q : K) * a₀) * (1 + tT ^ 2)))⟩
+/-- **TD5. `toTan`:** the class check (`front`, `bareX`: `outOfClass`), then the pullback
+(`none` there is an inverse of `0` in `K(t)`: `undefined`), and `g`. -/
+def toTan (e : ExprT K) : Except TanRefuse (TanProblem K) :=
+  match front e with
+  | none => .error .outOfClass
+  | some (q, a₀, b₀) =>
+    if bareX e then .error .outOfClass
+    else match pull q a₀ b₀ e with
+      | none => .error .undefined
+      | some f => .ok ⟨q, a₀, b₀, f * (2 / (LvlK.const ((q : K) * a₀) * (1 + tT ^ 2)))⟩
 
 end Front
 
@@ -685,14 +840,14 @@ variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [ConstSpan K]
 /-- **TD6.** The stage's answer: S2's answer on the base level for the computed `g`, or a refusal
 (claims nothing). -/
 inductive TanResult (e : ExprT K) where
-  | ran (p : TanProblem K) (hp : toTan e = some p) (r : RischResultK (TowerK.base : TowerK K 0) p.g)
-  | refused (why : String)
+  | ran (p : TanProblem K) (hp : toTan e = .ok p) (r : RischResultK (TowerK.base : TowerK K 0) p.g)
+  | refused (why : TanRefuse)
 
 /-- **TD6. The run.** -/
 def tanRun (e : ExprT K) : TanResult e :=
   match h : toTan e with
-  | none => .refused "not in the tan-pullback class, or undefined"
-  | some p => .ran p h (rischK₀ PD checkTowerS TowerK.base p.g)
+  | .error why => .refused why
+  | .ok p => .ran p h (rischK₀ PD checkTowerS TowerK.base p.g)
 
 end Run
 
@@ -715,6 +870,27 @@ def TanResult.Holds {e : ExprT K} (κ : K →+* C) (T : TrigFns L) (X : L) : Tan
   | .refused _ => True
 
 end Meaning
+
+section Valid
+
+variable {K : Type} [Field K]
+
+open Risch.Analytic in
+/-- **TD7. Valid inputs** (ADR 0052's `Valid`, review M-1): `e` is defined in some germ model of
+TP-S7's kind (parameters read by some `κ : K →+* ℂ`, any `z₀`, any `TrigFns` on `M z₀`). -/
+def TanValid (e : ExprT K) : Prop :=
+  ∃ (κ : K →+* ℂ) (z₀ : ℂ) (T : TrigFns (M z₀)), e.Defined ((algebraMap ℂ (M z₀)).comp κ) T (X z₀)
+
+variable [CharZero K]
+
+/-- **TD7. What a refusal reason claims about `e`**, for a run on the scope `S` (ADR 0052's A-D3,
+which also takes the scope): `outOfClass`, that `e` is outside `S`; `undefined`, that `e` is in
+`S` and defined in no germ model. -/
+def TanRefuse.Meaning (S : ExprT K → Prop) (e : ExprT K) : TanRefuse → Prop
+  | .outOfClass => ¬ S e
+  | .undefined => S e ∧ ¬ TanValid e
+
+end Valid
 
 /-! ## TD8: the precondition, without the run's functions -/
 
@@ -754,9 +930,31 @@ def InTanClass (e : ExprT K) : Prop :=
 
 end Class
 
+/-! ## TD9: the stage's `CompleteOn` -/
+
+section CompleteOnT
+
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [ConstSpan K]
+
+/-- **TD9. ADR 0052's `CompleteOn` (A-D6) in this stage's realizations** (review M-1): sound in
+every realization in which `e` is defined (TP-S3's), never refuses a valid input in scope `S`,
+refuses every invalid input, and every refusal's reason is true of `e` for `S`. ADR 0052's rules
+R1–R2 apply: `S` is a predicate on the input alone and `run` a specific computable `def`. -/
+structure TanCompleteOn (S : ExprT K → Prop) (run : (e : ExprT K) → TanResult e) : Prop where
+  sound : ∀ (e : ExprT K) (C L : Type) [Field C] [IsAlgClosed C] [CharZero C] [Field L]
+    [Differential L] [Algebra C L] (κ : K →+* C), (∀ c : C, (algebraMap C L c)′ = 0) →
+    (∀ y : L, y′ = 0 → y ∈ (algebraMap C L).range) → ∀ (T : TrigFns L) (X : L), X′ = 1 →
+    e.Defined ((algebraMap C L).comp κ) T X → (run e).Holds κ T X
+  total : ∀ e, TanValid e → S e → ∀ why, run e ≠ .refused why
+  refused_of_invalid : ∀ e, ¬ TanValid e → ∃ why, run e = .refused why
+  refused_meaning : ∀ e why, run e = .refused why → why.Meaning S e
+
+end CompleteOnT
+
 end Risch.TanP
 
-/-! # ADR 0053 (draft v1): the statements
+
+/-! # ADR 0053 (draft v2): the statements
 
 Each is `sorry` in the draft; the proof plan is in its docstring. -/
 
@@ -783,12 +981,20 @@ theorem TrigFns.zero_neg (a : L) (ha : a ∈ T.A) :
 /-- **TP-S0b. The half-angle form.** If `a ∈ A`, `a′ ≠ 0`, then `1 + C a ≠ 0`, and with
 `t = S a / (1 + C a)`: `1 + t² ≠ 0`, `S a = 2t/(1+t²)`, `C a = (1−t²)/(1+t²)`,
 `t′ = a′·(1 + t²)/2`. *Plan: `C a = −1` forces `S a = 0` (`S² + C² = 1`), then
-`0 = (S a)′ = a′·C a = −a′`; the rest is field algebra and the derivative laws.* -/
+`0 = (S a)′ = a′·C a = −a′`; the rest is field algebra and the derivative laws (`deriv_S`,
+TP-S0c).* -/
 theorem TrigFns.half_angle (a : L) (ha : a ∈ T.A) (ha' : a′ ≠ 0) :
     1 + T.C a ≠ 0 ∧
       (let t := T.S a / (1 + T.C a)
        1 + t ^ 2 ≠ 0 ∧ T.S a = 2 * t / (1 + t ^ 2) ∧ T.C a = (1 - t ^ 2) / (1 + t ^ 2) ∧
          t′ = a′ * (1 + t ^ 2) / 2) := by
+  sorry
+
+/-- **TP-S0c. `cos`'s derivative law** (review L-2: no longer a field of `TrigFns`). *Plan:
+differentiate `S² + C² = 1`: `2C·(C′ + a′S) = 0`; if `C a ≠ 0`, done; if `C a = 0`, then
+`S a² = 1`, so `C (2a) = −1`, `S (2a) = 0`, and `0 = (S (2a))′ = 2a′·C (2a) = −2a′` gives `a′ = 0`
+(characteristic `0`), so both sides are `0`.* -/
+theorem TrigFns.deriv_C (a : L) (ha : a ∈ T.A) : (T.C a)′ = -(a′ * T.S a) := by
   sorry
 
 end TrigLaws
@@ -827,7 +1033,7 @@ section Pullback
 variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [ConstSpan K]
 variable {L : Type u} [Field L] [Differential L] [CharZero L]
 
-/-- **TP-S2. The pullback.** If `toTan e = some p` and `e` is defined at `X` (`X′ = 1`,
+/-- **TP-S2. The pullback.** If `toTan e = .ok p` and `e` is defined at `X` (`X′ = 1`,
 constants `σ` with `(σ c)′ = 0`), then `θ₀ = σ(q·a₀)·X + σ(q·b₀) ∈ T.A`, `1 + C θ₀ ≠ 0`, and with
 `t = S θ₀/(1 + C θ₀)` there is a ring hom `φ : K(t) → L` extending `σ` with `φ x = t`, and
 `e`'s value is `φ g · t′` with `t′ ≠ 0`. *Plan: `θ₀` is an integer combination of the trig
@@ -835,7 +1041,7 @@ arguments (TP-S1c), so in `T.A`; `θ₀′ = σ(q·a₀) ≠ 0`; TP-S0b; `t′ �
 over `σ(K)` (a constant field: an algebraic element over constants is constant in characteristic
 `0`), which gives `φ` (`Frac`'s lift); induction on `e` with `pull`'s cases, `scn` by the
 addition laws and TP-S0a, each `inv` defined since `pull` checked `v ≠ 0` and `φ` is injective.* -/
-theorem pull_eval (e : ExprT K) (p : TanProblem K) (hp : toTan e = some p) (σ : K →+* L)
+theorem pull_eval (e : ExprT K) (p : TanProblem K) (hp : toTan e = .ok p) (σ : K →+* L)
     (hσ : ∀ c, (σ c)′ = 0) (T : TrigFns L) (X : L) (hX : X′ = 1) (hdef : e.Defined σ T X) :
     let θ₀ := σ ((p.q : K) * p.a₀) * X + σ ((p.q : K) * p.b₀)
     θ₀ ∈ T.A ∧ 1 + T.C θ₀ ≠ 0 ∧
@@ -881,7 +1087,7 @@ theorem tanRun_sound_indepFQ (k : ℕ) (e : ExprT (FQ k)) {C L : Type u} [Field 
 
 end Sound
 
-/-! ## TP-S4 to TP-S8: completeness under the precondition, non-vacuity -/
+/-! ## TP-S4 to TP-S10: completeness under the precondition, non-vacuity, refusals -/
 
 section Complete
 
@@ -891,26 +1097,28 @@ variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [ConstSpan K]
 `unknown`, `invalidTower` or `notElementary`). *Plan: `checkTowerS .base = .regular`; at level 0
 `runXK` is `baseRunK`, which returns only `.int` or `.internalError`; `PD_total` (P-S8) excludes
 `internalError` and a failing certificate check (`integrateP_ne_unknown` at `n = 0`).* -/
-theorem tanRun_total (e : ExprT K) (p : TanProblem K) (hp : toTan e = some p) :
+theorem tanRun_total (e : ExprT K) (p : TanProblem K) (hp : toTan e = .ok p) :
     ∃ c h, tanRun e = .ran p hp (.integral c h) := by
   sorry
 
-/-- **TP-S5. The class is exactly where the problem is computed, up to definedness (⇐).** A
-computed problem means `e` is in the class. *Plan: `toTan`'s steps read `InTanClass`'s witnesses:
-`α = a₀`, `β = b₀`, each node's `r` from `ratioTo` (TP-S1a), `Affine` from TP-S1b, `RatTrig` by
-induction on `pull` (`x` gives `none`).* -/
-theorem inTanClass_of_toTan (e : ExprT K) (p : TanProblem K) (hp : toTan e = some p) :
+/-- **TP-S5. A computed problem means `e` is in the class.** *Plan: TP-S9 (`toTan = .ok` passes
+`front` and `¬ bareX`, i.e. `inTanClass? e`).* -/
+theorem inTanClass_of_toTan (e : ExprT K) (p : TanProblem K) (hp : toTan e = .ok p) :
     InTanClass e := by
   sorry
 
 /-- **TP-S6. Completeness under the precondition (⇒).** If `e` is in the class and defined in
 some model (constants `σ` with `(σ c)′ = 0`, `X′ = 1`), the problem is computed, so (TP-S4) the
-run answers `integral`. *Plan: TP-S1a–c give the forms, ratios, `q > 0` and the multiples; `pull`
-can fail only at an `inv`/negative `zpow` of `v = 0` in `K(t)`; then TP-S2's `φ` (built for the
-subterm, which `toTan` reaches) maps `v` to the subterm's value, `0`, contradicting `hdef`.* -/
+run answers `integral`. *Plan: TP-S9 gives `front e = some (q, a₀, b₀)` and `¬ bareX e`; TP-S1a–c
+give the multiples. TP-S2 does not apply (its hypothesis is `toTan e = .ok p`), so the proof uses
+a lemma on `pull` itself (review L-1; no new statement for sign-off, counted in T5): for `q`, `a₀`,
+`b₀` from `front e`, every subterm `s` of `e` with `pull q a₀ b₀ s = some v` has
+`s.eval σ T X = φ v`, with `φ` built from `θ₀` as in TP-S2. So `pull` can fail only at an
+`inv`/negative `zpow` of `v = 0`, which `φ` maps to the subterm's value `0`, contradicting
+`hdef`.* -/
 theorem toTan_complete (e : ExprT K) (he : InTanClass e) {L : Type u} [Field L] [Differential L]
     [CharZero L] (σ : K →+* L) (hσ : ∀ c, (σ c)′ = 0) (T : TrigFns L) (X : L) (hX : X′ = 1)
-    (hdef : e.Defined σ T X) : ∃ p, toTan e = some p := by
+    (hdef : e.Defined σ T X) : ∃ p, toTan e = .ok p := by
   sorry
 
 /-- **TP-S7. Non-vacuity** (checklist item 10): for every computed problem and every `κ : K →+* ℂ`,
@@ -920,7 +1128,7 @@ TP-S3's hypotheses (constants `ℂ`, `(X z₀)′ = 1`). *Plan: `S a = (expAn(i�
 `const_deriv`, `constants`; definedness: TP-S2's `φ` is injective (`t` is a nonconstant germ, so
 transcendental over `ℂ`), and `pull` checked every inverted `v ≠ 0`; affine arguments are
 analytic.* -/
-theorem tanRun_nonvacuous (e : ExprT K) (p : TanProblem K) (hp : toTan e = some p)
+theorem tanRun_nonvacuous (e : ExprT K) (p : TanProblem K) (hp : toTan e = .ok p)
     (κ : K →+* ℂ) (z₀ : ℂ) :
     ∃ T : TrigFns (Risch.Analytic.M z₀),
       (∀ c : ℂ, (algebraMap ℂ (Risch.Analytic.M z₀) c)′ = 0) ∧
@@ -935,14 +1143,37 @@ over `ℚ` is countable; choose `γᵢ` outside it, inductively.* -/
 theorem exists_indep_complex (k : ℕ) : ∃ γ : Fin (k + 1) → ℂ, AlgebraicIndependent ℚ γ := by
   sorry
 
-/-- **TP-S8. The refusal, exactly** (TP-S4–S7): the run refuses iff `e` is outside the class or
-defined in no model of TP-S6's kind; otherwise it answers `integral`. Stated for `K → ℂ` models
-(TP-S7's germ fields), for constant fields that embed in `ℂ` (`FQ k`: TP-S7b with
-`evalFQ_exists`). *Plan: (⇒) TP-S7 contrapositive with TP-S5; (⇐) TP-S6.* -/
-theorem tanRun_refused_iff (e : ExprT K) (hK : Nonempty (K →+* ℂ)) :
-    (∃ why, tanRun e = .refused why) ↔
-      (¬ InTanClass e ∨ ∀ (κ : K →+* ℂ) (z₀ : ℂ) (T : TrigFns (Risch.Analytic.M z₀)),
-        ¬ e.Defined ((algebraMap ℂ (Risch.Analytic.M z₀)).comp κ) T (Risch.Analytic.X z₀)) := by
+/-- **TP-S8a. `outOfClass`, exactly** (review M-1: one iff per reason). *Plan: `toTan` refuses
+with `outOfClass` exactly when `inTanClass? e = false`; TP-S9.* -/
+theorem toTan_outOfClass_iff (e : ExprT K) :
+    toTan e = .error .outOfClass ↔ ¬ InTanClass e := by
+  sorry
+
+/-- **TP-S8b. `undefined`, exactly:** in the class and defined in no germ model. Stated for
+constant fields that embed in `ℂ` (`FQ k`: TP-S7b with `evalFQ_exists`). *Plan (review L-1's
+directions): (⇒) `toTan` passed the class check, so `InTanClass e` (TP-S9); a germ model in which
+`e` is defined would give `toTan e = .ok _` by TP-S6 (a germ model is one of TP-S6's: `const_deriv`,
+`X_deriv`), so `¬ TanValid e`. (⇐) not `outOfClass` by TP-S8a; not `.ok p`, since then TP-S7 at
+`hK`'s `κ` gives `TanValid e`; `toTan` has no other result.* -/
+theorem toTan_undefined_iff (e : ExprT K) (hK : Nonempty (K →+* ℂ)) :
+    toTan e = .error .undefined ↔ InTanClass e ∧ ¬ TanValid e := by
+  sorry
+
+/-- **TP-S9. The class is decided on the input alone** (ADR 0052's R1; review M-1), without `K(t)`
+arithmetic. *Plan: (⇒) `front`'s readers give `RatTrig`'s witnesses: `α = q·a₀`, `β = q·b₀`, each
+node's multiple `r/q` (nonzero, TP-S1c), `Affine` by TP-S1b, `RatTrig` by induction with
+`¬ bareX`. (⇐) the witnesses `α`, `β`, `r` determine the forms: TP-S1b gives `linT`, the first
+form is `r₀·(α, β)` with `r₀ ≠ 0` so `a₀ ≠ 0`, each ratio to it is `r/r₀ ≠ 0` (TP-S1a), and
+`qgcd > 0` (TP-S1c); `RatTrig` has no `x` constructor, so `¬ bareX`.* -/
+theorem inTanClass?_iff (e : ExprT K) : inTanClass? e = true ↔ InTanClass e := by
+  sorry
+
+/-- **TP-S10. The stage is `CompleteOn` its class** (TD9, ADR 0052's A-D6; review M-1), for
+constant fields that embed in `ℂ`. *Plan: `sound` TP-S3; `total` TP-S6 on the germ model `TanValid`
+gives, then TP-S4; `refused_of_invalid` TP-S8a/S8b (`¬ TanValid` means outside the class or
+`undefined`, since a computed problem is valid by TP-S7); `refused_meaning` TP-S8a, TP-S8b.* -/
+theorem tanRun_completeOn (hK : Nonempty (K →+* ℂ)) :
+    TanCompleteOn (K := K) InTanClass tanRun := by
   sorry
 
 end Complete
@@ -953,7 +1184,7 @@ end Risch.TanP
 ## Appendix B: the tests (`~/scratch/adr53/TestsBody.lean`, verbatim; appended to the draft)
 
 ```lean
-/-! # ADR 0053 (draft v1): tests (Appendix B) -/
+/-! # ADR 0053 (draft v2): tests (Appendix B) -/
 
 namespace Risch.TanP.Tests
 
@@ -964,14 +1195,15 @@ def kind {K : Type} [Field K] [DecidableEq K] [CharZero K] [ConstSpan K] {e : Ex
   | .ran _ _ r => match r with
     | .integral .. => "integral" | .notElementary => "notElementary"
     | .unknown => "unknown" | .invalidTower _ => "invalidTower"
-  | .refused _ => "refused"
+  | .refused .outOfClass => "outOfClass"
+  | .refused .undefined => "undefined"
 
 abbrev E := ExprT ℚ
 def X : E := .x
 def c (q : ℚ) : E := .cst q
 def t : LvlK ℚ 0 := LvlK.x 0
-def gOf (e : E) : Option (LvlK ℚ 0) := (toTan e).map (·.g)
-def qOf (e : E) : Option ℚ := (toTan e).map (·.q)
+def gOf (e : E) : Option (LvlK ℚ 0) := (toTan e).toOption.map (·.g)
+def qOf (e : E) : Option ℚ := (toTan e).toOption.map (·.q)
 
 /-! ## G1–G6: the pulled-back integrand, exactly (`t = tan(θ₀/2)`) -/
 
@@ -1030,28 +1262,55 @@ def qOf (e : E) : Option ℚ := (toTan e).map (·.q)
 #guard kind (tanRun (.zpow (.add (.zpow (.sin X) 2) (.add (.zpow (.cos X) 2) (c (-1)))) 2)) ==
   "integral"
 
-/-! ## G17–G24: every refusal exit, with a deliberately wrong input -/
+/-! ## G17–G28: every refusal exit, with a deliberately wrong input -/
 
 -- `x` outside a trig node
-#guard kind (tanRun (.mul X (.sin X))) == "refused"
+#guard kind (tanRun (.mul X (.sin X))) == "outOfClass"
 -- a nonlinear argument
-#guard kind (tanRun (.sin (.mul X X))) == "refused"
+#guard kind (tanRun (.sin (.mul X X))) == "outOfClass"
 -- no trig node
-#guard kind (tanRun (c 3)) == "refused"
+#guard kind (tanRun (c 3)) == "outOfClass"
 -- a constant argument (`a₀ = 0`)
-#guard kind (tanRun (.sin (c 2))) == "refused"
+#guard kind (tanRun (.sin (c 2))) == "outOfClass"
 -- the inverse of zero (`1/(s² + c² − 1)`): undefined
 #guard kind (tanRun (.inv (.add (.zpow (.sin X) 2) (.add (.zpow (.cos X) 2) (c (-1)))))) ==
-  "refused"
+  "undefined"
 -- a negative power of zero
 #guard kind (tanRun (.zpow (.add (.zpow (.sin X) 2) (.add (.zpow (.cos X) 2) (c (-1)))) (-1))) ==
-  "refused"
+  "undefined"
 -- nested trig
-#guard kind (tanRun (.sin (.sin X))) == "refused"
+#guard kind (tanRun (.sin (.sin X))) == "outOfClass"
 -- two forms with different shifts (`sin x + sin(x + 1)`: same slope, not a rational multiple)
-#guard kind (tanRun (.add (.sin X) (.sin (.add X (c 1))))) == "refused"
+#guard kind (tanRun (.add (.sin X) (.sin (.add X (c 1))))) == "outOfClass"
+-- `sin 0` (`a₀ = 0`, `b₀ = 0`): refused at `ratioTo`'s `r ≠ 0` (review L-5, M11's path)
+#guard kind (tanRun (.sin (c 0))) == "outOfClass"
+#guard front (.sin (c 0) : E) == none
 
-/-! ## G25–G28: parameters (`FQ 1`: `a = c₀`, `b = c₁`) -/
+/-! ## G29–G33: the zero multiple (review H-1), in both orders, and through `cos(x − x)` -/
+
+#guard kind (tanRun (.add (.sin X) (.sin (.mul (c 0) X)))) == "outOfClass"
+#guard kind (tanRun (.add (.sin (.mul (c 0) X)) (.sin X))) == "outOfClass"
+#guard kind (tanRun (.mul (.sin X) (.cos (.add X (.neg X))))) == "outOfClass"
+#guard ratioTo (1 : ℚ) 0 (0, 0) == none
+-- honest neighbour: `sin x + sin(2·x)` is answered
+#guard kind (tanRun (.add (.sin X) (.sin (.mul (c 2) X)))) == "integral"
+
+/-! ## G34–G40: the class decided on the input alone (`inTanClass?`, TP-S9; review M-1) -/
+
+#guard inTanClass? (.sin X : E) == true
+#guard inTanClass? (.add (.sin (.mul (c 2) X)) (.sin (.mul (c 3) X)) : E) == true
+-- in the class but undefined: `inTanClass?` says yes, the run says `undefined`
+#guard inTanClass? (.inv (.add (.zpow (.sin X) 2) (.add (.zpow (.cos X) 2) (c (-1)))) : E) == true
+#guard inTanClass? (.mul X (.sin X) : E) == false
+#guard inTanClass? (.add (.sin X) (.sin (.mul (c 0) X)) : E) == false
+#guard inTanClass? (c 3 : E) == false
+#guard inTanClass? (.add (.sin X) (.sin (.add X (c 1))) : E) == false
+-- `x` outside a trig node is out of class even where the pullback would first meet an undefined
+-- inverse (the class check comes first; TP-S8a)
+#guard kind (tanRun (.add (.inv (.add (.zpow (.sin X) 2) (.add (.zpow (.cos X) 2) (c (-1))))) X)) ==
+  "outOfClass"
+
+/-! ## G41–G45: parameters (`FQ 1`: `a = c₀`, `b = c₁`) -/
 
 abbrev F := ExprT (FQ 1)
 def a : F := .cst (FQ.fvar 1 0)
@@ -1059,10 +1318,12 @@ def b : F := .cst (FQ.fvar 1 1)
 
 #guard kind (tanRun (.sin (.add (.mul a .x) b))) == "integral"
 #guard kind (tanRun (.inv (.add a (.cos .x)))) == "integral"
+-- the zero multiple over `FQ 1` (review P4)
+#guard kind (tanRun (.add (.sin (.mul a .x)) (.cos (.mul (.cst 0) .x)))) == "outOfClass"
 -- an irrational ratio (`sin x + sin(a·x)`)
-#guard kind (tanRun (.add (.sin .x) (.sin (.mul a .x)))) == "refused"
+#guard kind (tanRun (.add (.sin .x) (.sin (.mul a .x)))) == "outOfClass"
 -- a shift that is not the same multiple (`sin(a x) + sin(a x + b)`)
-#guard kind (tanRun (.add (.sin (.mul a .x)) (.sin (.add (.mul a .x) b)))) == "refused"
+#guard kind (tanRun (.add (.sin (.mul a .x)) (.sin (.add (.mul a .x) b)))) == "outOfClass"
 
 end Risch.TanP.Tests
 ```
