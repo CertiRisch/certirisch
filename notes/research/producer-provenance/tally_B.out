@@ -1,0 +1,132 @@
+
+== hyp_results.json (5309 rows)
+  keys: ['A', 'B', 'P', 'file', 'genus', 'k_outcome', 'line', 'log_outcome', 'mathematica', 'outcome', 'rubi', 'sympy']
+  suspect key names: none
+  rubi column values: {'elementary': 4020, 'special': 1272, 'no result': 17}
+  stage 2a (outcome; producer hyp_frontend.produce):
+      4624  -    front end refuses
+       410  OWN  notElementary
+        89  -    producer: no Hermite part
+        73  OWN  integral
+        59  -    producer: remainder not a polynomial
+        54  -    refused residueAtInfinity
+    definite: OWN 483, EXT 0
+  stage 2b-1 (log_outcome, 202 rows; producer hyp_log_producer.certify):
+       118  -    log producer: irrational residue
+        74  OWN  integralLog
+         8  -    log producer: irrational residue at infinity
+         2  OWN  notElementaryLog
+    definite: OWN 76, EXT 0
+  stage 2b-2 (k_outcome, 126 rows; producer hyp_k_producer.certify_K):
+        45  OWN  integralLogK
+        13  -    refused (notElementary candidate, deferred: no certificate, no guard)
+        12  -    K producer: no Fact instance for d = 1190
+        11  -    K producer: no Fact instance for d = -385
+        10  -    K producer: timeout 300 s
+         9  -    K producer: no Fact instance for d = 210
+         8  -    K producer: no Fact instance for d = -15
+         4  -    K producer: no u
+         3  -    K producer: no Fact instance for d = 51
+         2  -    K producer: no Fact instance for d = -2
+         2  -    K producer: no Fact instance for d = -26
+         2  -    K producer: no Fact instance for d = -7
+         2  -    K producer: no Fact instance for d = 26
+         2  -    K producer: no Fact instance for d = 7
+         1  -    K producer: residue field larger
+    definite: OWN 45, EXT 0
+  definite answers x rubi label (comparison only):
+        45  ('k_outcome', 'integralLogK', 'elementary')
+        74  ('log_outcome', 'integralLog', 'elementary')
+         2  ('log_outcome', 'notElementaryLog', 'special')
+        73  ('outcome', 'integral', 'elementary')
+       410  ('outcome', 'notElementary', 'special')
+
+== route_hyp_results.json (483 rows)
+  keys: ['hyp', 'id', 'issues', 'outcome', 'producers', 'refusals', 'route', 'routed', 'sympy', 'xy_secs']
+  suspect key names: none
+  (input/reference answer = our own earlier answer, from the column named; routed answer)
+       410  OWN  ref=notElementary          routed=hyp notElementary
+        73  OWN  ref=integral               routed=hyp integral
+    definite: OWN 483, EXT 0
+  issues: none
+
+== route2_hypB_results.json (76 rows)
+  keys: ['hypB', 'id', 'issues', 'outcome', 'refusals', 'routed', 'sympy', 'xy_secs']
+  suspect key names: none
+  (input/reference answer = our own earlier answer, from the column named; routed answer)
+        74  OWN  ref=integralLog            routed=hypB integralLog
+         2  OWN  ref=notElementaryLog       routed=hypB notElementaryLog
+    definite: OWN 76, EXT 0
+  issues: none
+
+== route2_hypK_results.json (45 rows)
+  keys: ['id', 'issues', 'outcome', 'refusals', 'routed', 'sympy', 'want', 'xy_secs']
+  suspect key names: none
+  (input/reference answer = our own earlier answer, from the column named; routed answer)
+        45  OWN  ref=hypK integralLogK      routed=hypK integralLogK
+    definite: OWN 45, EXT 0
+  issues: none
+
+== sup_results.json (215 rows)
+  keys: ['T', 'file', 'line', 'mathematica', 'n', 'outcome', 'rubi']
+  suspect key names: none
+  rubi column values: {'elementary': 108, 'special': 107}
+  outcome (producer sup_frontend.certify):
+       133  -    refused/report
+        65  OWN  notElementary
+        15  OWN  integral
+         2  -    front end refuses
+    definite: OWN 80, EXT 0
+
+== sq_results.json (1318 rows)
+  keys: ['Q', 'file', 'k', 'line', 'mathematica', 'outcome', 'rubi', 'sympy']
+  suspect key names: none
+  rubi column values: {'elementary': 648, 'special': 653, 'no result': 17}
+  outcome (producer sq_frontend.sq_cert):
+       595  OWN  notElementary
+       552  OWN  integral
+       171  -    refused/report
+    definite: OWN 1147, EXT 0
+
+== route2_sq_results.json (1147 rows)
+  keys: ['id', 'issues', 'outcome', 'refusals', 'routed', 'sympy', 'want', 'xy_secs']
+  suspect key names: none
+  (input/reference answer = our own earlier answer, from the column named; routed answer)
+       587  OWN  ref=sq notElementary       routed=sq notElementary
+       552  OWN  ref=sq integral            routed=sq integral
+         8  -    ref=sq notElementary       routed=timeout
+    definite: OWN 1139, EXT 0
+  issues: {'loss (explained': 8}
+
+== route2_conservativity.json (539 rows)
+  keys: ['file', 'id', 'issues', 'old', 'routed']
+  suspect key names: none
+  (input/reference answer = our own earlier answer, from the column named; routed answer)
+       410  OWN  ref=hyp notElementary      routed=base hyp notElementary
+        73  OWN  ref=hyp integral           routed=base hyp integral
+        28  OWN  ref=sub integral           routed=base sub integral
+        22  OWN  ref=g0 integral            routed=base g0 integral
+         4  -    ref=direct report          routed=refused/report
+         2  OWN  ref=g0 notElementary       routed=base g0 notElementary
+    definite: OWN 535, EXT 0
+  issues: none
+
+== g0x_results.json (260 rows)
+  keys: ['f_sympy', 'id', 'verdict']
+  suspect key names: none
+  verdict (producer none in Python: Lean runG0X computes from expr):
+       244  -    refused/report
+        10  OWN  integral
+         6  OWN  notElementary
+    definite: OWN 16, EXT 0
+
+== Test/TorCorpus.lean: 8 guards
+  guard expectations (producer witnesses; Lean decides):
+         8  OWN  notElementaryTor
+    definite: OWN 8, EXT 0
+
+== Test/JacCorpus.lean: 4 guards
+  guard expectations (producer witnesses; Lean decides):
+         3  OWN  notElementaryJac
+         1  -    refused Risch.Jac.JacRefuse.torsion 5
+    definite: OWN 3, EXT 0
