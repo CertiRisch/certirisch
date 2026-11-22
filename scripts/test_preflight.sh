@@ -17,6 +17,13 @@
 #   6 (positive) the honest copy passes;
 #   7 (positive, scope) a `proved` row naming a `Risch.` declaration that does not exist passes
 #     --text-only: the mode skips existence checks, so nobody mistakes it for the full check.
+#   8-9 (negative) the user-level hook copy stale, or not run by settings.json;
+#   10 (negative) the re-review's bypass `runIB` (ADR 0052 re-review M-1: a classical body behind
+#     `@[implemented_by fakeImpl]`, whose `#guard` tests `fakeImpl`) in a Risch/ file: the
+#     permanent control of check_no_implemented_by.py;
+#   11 (negative) `@[extern]`, inside a multi-attribute list, and `attribute [implemented_by …]`;
+#   12 (positive) the names only in comments, docstrings and strings (as Risch/FF/Poly.lean's
+#     docstring) pass.
 set -u
 cd "$(dirname "$(readlink -f "$0")")/.."
 ROOT=$PWD
@@ -127,6 +134,40 @@ cp "$RISCH_HOOK_HOME/.claude/settings.json" "$T/settings.keep"
 printf '{"theme": "dark"}\n' >"$RISCH_HOOK_HOME/.claude/settings.json"
 expect hook-no-entry 1 'FAIL user-level hook' $PF
 cp "$T/settings.keep" "$RISCH_HOOK_HOME/.claude/settings.json"
+
+# 10. the re-review's runIB (ADR 0052 re-review M-1) in a Risch/ file, imported: pre-flight fails
+D=$(fresh implemented-by)
+cat >"$D/Risch/PreflightIB.lean" <<'LEAN'
+import Mathlib
+noncomputable def choiceBody (n : Nat) : Bool :=
+  haveI := Classical.propDecidable
+  if ∃ m, m * m = n then true else false
+def fakeImpl (_ : Nat) : Bool := false
+@[implemented_by fakeImpl] def runIB (n : Nat) : Bool := choiceBody n
+LEAN
+printf 'import Risch.PreflightIB\n' >>"$D/Risch.lean"
+expect implemented-by 1 'FAIL no implemented_by/extern' $PF
+expect implemented-by-names 1 'Risch/PreflightIB.lean:6: @\[implemented_by\]' python3 scripts/check_no_implemented_by.py
+
+# 11. @[extern] in a multi-attribute list, and the `attribute [...]` form, each reported
+D=$(fresh extern)
+cat >"$D/Risch/PreflightExt.lean" <<'LEAN'
+def g (n : Nat) : Nat := n
+@[inline, extern "lean_g"] def f (n : Nat) : Nat := n
+attribute [implemented_by g] Nat.succ
+LEAN
+printf 'import Risch.PreflightExt\n' >>"$D/Risch.lean"
+expect extern-list 1 'PreflightExt.lean:2: @\[extern\]' python3 scripts/check_no_implemented_by.py
+expect attribute-form 1 'PreflightExt.lean:3: @\[implemented_by\]' python3 scripts/check_no_implemented_by.py
+
+# 12. the names in comments, docstrings and strings only: passes
+D=$(fresh implemented-by-comments)
+cat >"$D/Risch/PreflightCmt.lean" <<'LEAN'
+/-- no `@[implemented_by f]` here /- nor @[extern "x"] -/ -/
+def h (n : Nat) : String := "@[implemented_by f]" -- @[extern "y"]
+LEAN
+printf 'import Risch.PreflightCmt\n' >>"$D/Risch.lean"
+expect implemented-by-comments 0 'no implemented_by/extern in Risch/' python3 scripts/check_no_implemented_by.py
 
 if [ "$fails" -eq 0 ]; then
   echo "test_preflight: all cases ok"
