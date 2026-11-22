@@ -176,6 +176,222 @@ theorem henselStep_spec (j : ℕ) (hj : 1 ≤ j) (f g h : List ℤ) (s t : Poly 
   · rw [pow_succ, C_mul]; exact mul_dvd_mul_left _ hRd
   · rw [hpj, ← pow_add]; exact pow_dvd_pow _ (by omega)
 
+/-- The invariant of the two-factor lift at precision `p^m`. -/
+def Lift2Inv (m : ℕ) (f : List ℤ) (g h : Poly (ZMod p)) (AB : List ℤ × List ℤ) : Prop :=
+  C ((p : ℤ) ^ m) ∣ toPolyZ f - toPolyZ AB.1 * toPolyZ AB.2 ∧
+    red p (toPolyZ AB.1) = CPolynomial.toPoly g ∧ red p (toPolyZ AB.2) = CPolynomial.toPoly h ∧
+    (toPolyZ AB.1).Monic ∧ (toPolyZ AB.2).Monic ∧
+    (toPolyZ AB.1).natDegree = (CPolynomial.toPoly g).natDegree ∧
+    (toPolyZ AB.2).natDegree = (CPolynomial.toPoly h).natDegree
+
+/-- **The two-factor lift** to `p^k` (`k ≥ 1`): for monic `g`, `h` over `𝔽_p`, coprime, with
+`g h = f mod p` and `f ∈ ℤ[x]` monic, `hensel2` returns monic lifts of `g`, `h` (same degrees)
+whose product is `f` mod `p^k`. -/
+theorem hensel2_spec (k : ℕ) (hk : 1 ≤ k) (f : List ℤ) (g h : Poly (ZMod p))
+    (hF : (toPolyZ f).Monic) (hg : (CPolynomial.toPoly g).Monic) (hh : (CPolynomial.toPoly h).Monic)
+    (hgh : g * h = toFp p f) (hcop : IsCoprime (CPolynomial.toPoly g) (CPolynomial.toPoly h)) :
+    Lift2Inv p k f g h (hensel2 p k f g h) := by
+  have hred : red p (toPolyZ f) = CPolynomial.toPoly g * CPolynomial.toPoly h := by
+    rw [← toPoly_toFp, ← hgh, CPolynomial.toPoly_mul]
+  have hn : (toPolyZ f).natDegree = (CPolynomial.toPoly g).natDegree +
+      (CPolynomial.toPoly h).natDegree := by
+    rw [← hF.natDegree_map (Int.castRingHom (ZMod p)), hred, hg.natDegree_mul hh]
+  -- the Bézout pair from `normXgcd h g`
+  set st := CPolynomial.normXgcd h g with hst
+  have hb := CPolynomial.normXgcd_bezout h g 0
+  simp only [CPolynomial.Bezout] at hb
+  have h1 : st.1 = 1 := by
+    apply CPolynomial.toPoly_injective
+    rw [hst, CPolynomial.normXgcd_fst_toPoly, CPolynomial.toPoly_one, normalize_eq_one]
+    exact hcop.symm.isUnit_of_dvd' (EuclideanDomain.gcd_dvd_left _ _)
+      (EuclideanDomain.gcd_dvd_right _ _)
+  have hst1 : CPolynomial.toPoly st.2.1 * CPolynomial.toPoly h +
+      CPolynomial.toPoly st.2.2 * CPolynomial.toPoly g = 1 := by
+    have hb' : st.1 = st.2.1 * h + st.2.2 * g := hb
+    rw [← CPolynomial.toPoly_mul, ← CPolynomial.toPoly_mul, ← CPolynomial.toPoly_add, ← hb', h1,
+      CPolynomial.toPoly_one]
+  set step : List ℤ × List ℤ → ℕ → List ℤ × List ℤ := fun gh j =>
+    if j = 0 then gh else henselStep p j f gh.1 gh.2 st.2.1 st.2.2 with hstep
+  have hunfold : hensel2 p k f g h = (List.range k).foldl step (ofFp p g, ofFp p h) := by
+    simp only [hensel2, hstep, hst]
+  rw [hunfold]
+  clear hunfold
+  induction k, hk using Nat.le_induction with
+  | base =>
+    simp only [List.range_one, List.foldl_cons, List.foldl_nil, hstep, ↓reduceIte]
+    obtain ⟨hA, hAd⟩ := monic_ofFp p g hg
+    obtain ⟨hB, hBd⟩ := monic_ofFp p h hh
+    refine ⟨?_, red_ofFp p g, red_ofFp p h, hA, hB, hAd, hBd⟩
+    rw [pow_one]
+    apply (W1.map_eq_zero_iff_dvd p _).1
+    rw [Polynomial.map_sub, Polynomial.map_mul, red_ofFp, red_ofFp, hred, sub_self]
+  | succ m hm ih =>
+    rw [List.range_succ, List.foldl_append, List.foldl_cons, List.foldl_nil]
+    set AB := (List.range m).foldl step (ofFp p g, ofFp p h)
+    obtain ⟨hdvd, hrA, hrB, hA, hB, hAd, hBd⟩ := ih
+    have hm0 : m ≠ 0 := by omega
+    simp only [hstep, hm0, ↓reduceIte]
+    have hst2 : CPolynomial.toPoly st.2.1 * red p (toPolyZ AB.2) +
+        CPolynomial.toPoly st.2.2 * red p (toPolyZ AB.1) = 1 := by rw [hrA, hrB]; exact hst1
+    obtain ⟨d1, d2, d3, m1, m2, n1, n2⟩ := henselStep_spec p m hm f AB.1 AB.2 st.2.1 st.2.2 hF hA hB
+      (by rw [hAd, hBd, hn]) hdvd hst2
+    refine ⟨d1, ?_, ?_, m1, m2, by rw [n1, hAd], by rw [n2, hBd]⟩
+    · rw [← hrA]
+      have := (W1.map_eq_zero_iff_dvd p _).2 ((dvd_pow_self _ hm0 |> _root_.map_dvd C).trans d2)
+      rwa [Polynomial.map_sub, sub_eq_zero] at this
+    · rw [← hrB]
+      have := (W1.map_eq_zero_iff_dvd p _).2 ((dvd_pow_self _ hm0 |> _root_.map_dvd C).trans d3)
+      rwa [Polynomial.map_sub, sub_eq_zero] at this
+
+/-- **Multi-factor lifting, in `ℤ[X]`**, for any fuel at least the number of factors. -/
+theorem henselAll_aux (k : ℕ) (hk : 1 ≤ k) : ∀ (fuel : ℕ) (F : List ℤ) (gs : List (Poly (ZMod p))),
+    gs.length ≤ fuel → (toPolyZ F).Monic → gs.prod = toFp p F →
+    (∀ g ∈ gs, (CPolynomial.toPoly g).Monic) →
+    gs.Pairwise (fun a b => IsCoprime (CPolynomial.toPoly a) (CPolynomial.toPoly b)) →
+    let ls := henselAll p k fuel F gs
+    ls.length = gs.length ∧
+      C ((p : ℤ) ^ k) ∣ toPolyZ F - (ls.map toPolyZ).prod ∧
+      List.Forall₂ (fun l g => red p (toPolyZ l) = CPolynomial.toPoly g) ls gs ∧
+      ∀ l ∈ ls, (toPolyZ l).Monic := by
+  -- the empty factorization: `F ≡ 1 (mod p)` and monic, so `F = 1`
+  have hnil : ∀ F : List ℤ, (toPolyZ F).Monic → ([] : List (Poly (ZMod p))).prod = toFp p F →
+      C ((p : ℤ) ^ k) ∣ toPolyZ F - 1 := by
+    intro F hF hp1
+    have hr : red p (toPolyZ F) = 1 := by
+      rw [← toPoly_toFp, ← hp1, List.prod_nil, CPolynomial.toPoly_one]
+    have hd : (toPolyZ F).natDegree = 0 := by
+      rw [← hF.natDegree_map (Int.castRingHom (ZMod p)), hr, natDegree_one]
+    rw [Polynomial.eq_one_of_monic_natDegree_zero hF hd, sub_self]
+    exact dvd_zero _
+  intro fuel
+  induction fuel with
+  | zero =>
+    intro F gs hlen hF hp1 _ _
+    obtain rfl : gs = [] := List.length_eq_zero_iff.1 (by omega)
+    simp only [henselAll, List.length_nil, List.map_nil, List.prod_nil, List.Forall₂.nil,
+      List.not_mem_nil, false_imp_iff, implies_true, true_and, and_true]
+    exact hnil F hF hp1
+  | succ fuel ih =>
+    intro F gs hlen hF hp1 hmon hcop
+    match gs, hlen, hp1, hmon, hcop with
+    | [], _, hp1, _, _ =>
+      simp only [henselAll, List.length_nil, List.map_nil, List.prod_nil, List.Forall₂.nil,
+        List.not_mem_nil, false_imp_iff, implies_true, true_and, and_true]
+      exact hnil F hF hp1
+    | [g], _, hp1, _, _ =>
+      simp only [henselAll, List.length_singleton, List.map_cons, List.map_nil, List.prod_cons,
+        List.prod_nil, mul_one, sub_self, dvd_zero, true_and, List.forall₂_cons, List.Forall₂.nil,
+        and_true, List.mem_singleton, forall_eq]
+      refine ⟨?_, hF⟩
+      rw [← toPoly_toFp, ← hp1, List.prod_singleton]
+    | g1 :: g2 :: rest, hlen, hp1, hmon, hcop =>
+      set gs := g1 :: g2 :: rest with hgs
+      set m := gs.length / 2 with hm
+      have hlen2 : 2 ≤ gs.length := by simp [hgs]
+      have hm1 : 1 ≤ m := by omega
+      have hmlt : m < gs.length := by omega
+      set A := gs.take m
+      set B := gs.drop m
+      have hAl : A.length = m := by simp [A]; omega
+      have hBl : B.length = gs.length - m := by simp [B]
+      have hAB : A ++ B = gs := List.take_append_drop m gs
+      have hmonA : (CPolynomial.toPoly A.prod).Monic := by
+        rw [W1.toPoly_list_prod]
+        exact W1.monic_list_prod _ fun x hx => by
+          obtain ⟨y, hy, rfl⟩ := List.mem_map.1 hx
+          exact hmon y (List.mem_of_mem_take hy)
+      have hmonB : (CPolynomial.toPoly B.prod).Monic := by
+        rw [W1.toPoly_list_prod]
+        exact W1.monic_list_prod _ fun x hx => by
+          obtain ⟨y, hy, rfl⟩ := List.mem_map.1 hx
+          exact hmon y (List.mem_of_mem_drop hy)
+      have hpw := hcop
+      rw [← hAB, List.pairwise_append] at hpw
+      obtain ⟨hpA, hpB, hpAB⟩ := hpw
+      have hcopAB : IsCoprime (CPolynomial.toPoly A.prod) (CPolynomial.toPoly B.prod) := by
+        rw [W1.toPoly_list_prod, W1.toPoly_list_prod]
+        apply IsCoprime.symm
+        apply W1.isCoprime_list_prod
+        intro y hy
+        obtain ⟨a, ha, rfl⟩ := List.mem_map.1 hy
+        apply IsCoprime.symm
+        apply W1.isCoprime_list_prod
+        intro z hz
+        obtain ⟨b, hb, rfl⟩ := List.mem_map.1 hz
+        exact hpAB a ha b hb
+      have hgh : A.prod * B.prod = toFp p F := by rw [← List.prod_append, hAB, hp1]
+      obtain ⟨d, rA, rB, mA, mB, -, -⟩ :=
+        hensel2_spec p k hk F A.prod B.prod hF hmonA hmonB hgh hcopAB
+      set F1 := (hensel2 p k F A.prod B.prod).1
+      set F2 := (hensel2 p k F A.prod B.prod).2
+      have hp1A : A.prod = toFp p F1 :=
+        CPolynomial.toPoly_injective (by rw [toPoly_toFp, rA])
+      have hp1B : B.prod = toFp p F2 :=
+        CPolynomial.toPoly_injective (by rw [toPoly_toFp, rB])
+      obtain ⟨lA, dA, fA, mlA⟩ := ih F1 A (by omega) mA hp1A
+        (fun g hg => hmon g (List.mem_of_mem_take hg)) hpA
+      obtain ⟨lB, dB, fB, mlB⟩ := ih F2 B (by omega) mB hp1B
+        (fun g hg => hmon g (List.mem_of_mem_drop hg)) hpB
+      have hunf : henselAll p k (fuel + 1) F gs =
+          henselAll p k fuel F1 A ++ henselAll p k fuel F2 B := by
+        rw [hgs]; rfl
+      rw [hunf]
+      refine ⟨?_, ?_, ?_, ?_⟩
+      · rw [List.length_append, lA, lB, ← List.length_append, hAB]
+      · rw [List.map_append, List.prod_append]
+        have : toPolyZ F - ((henselAll p k fuel F1 A).map toPolyZ).prod *
+            ((henselAll p k fuel F2 B).map toPolyZ).prod =
+            (toPolyZ F - toPolyZ F1 * toPolyZ F2) +
+              (toPolyZ F1 - ((henselAll p k fuel F1 A).map toPolyZ).prod) * toPolyZ F2 +
+              ((henselAll p k fuel F1 A).map toPolyZ).prod *
+                (toPolyZ F2 - ((henselAll p k fuel F2 B).map toPolyZ).prod) := by ring
+        rw [this]
+        exact dvd_add (dvd_add d (dvd_mul_of_dvd_left dA _)) (dvd_mul_of_dvd_right dB _)
+      · rw [← hAB]; exact List.rel_append fA fB
+      · intro l hl
+        rcases List.mem_append.1 hl with h | h
+        · exact mlA l h
+        · exact mlB l h
+
+/-- **F-S3.** Hensel lifting is correct: for pairwise coprime monic factors `gs` of `f mod p`
+with product `f mod p` (`f ∈ ℤ[x]` monic), the lifts are monic, reduce to `gs` mod `p`, and have
+product `f` mod `p^k`. -/
+theorem henselAll_spec (k : ℕ) (hk : 1 ≤ k) (fz : List ℤ)
+    (hmon : fz.getLast? = some 1) (gs : List (Poly (ZMod p)))
+    (hprod : gs.prod = toFp p fz) (hmonic : ∀ g ∈ gs, g.leadingCoeff = 1)
+    (hcop : gs.Pairwise fun a b => IsCoprime (CPolynomial.toPoly a) (CPolynomial.toPoly b))
+    [Fact (1 < p ^ k)] :
+    let ls := henselAll p k gs.length fz gs
+    ls.length = gs.length ∧ (ls.map (polyZ (p ^ k))).prod = polyZ (p ^ k) fz ∧
+      (ls.zip gs).all (fun lg => polyZ p lg.1 == lg.2) = true ∧
+      (ls.map (polyZ (p ^ k))).all (·.leadingCoeff == 1) = true := by
+  intro ls
+  obtain ⟨hl, hd, hf, hm⟩ := henselAll_aux p k hk gs.length fz gs le_rfl
+    (W1.toPolyZ_monic_of_getLast fz hmon).1 hprod
+    (fun g hg => by rw [Monic, ← CPolynomial.leadingCoeff_toPoly, hmonic g hg]) hcop
+  have hred : ∀ l, CPolynomial.toPoly (polyZ (p ^ k) l) = red (p ^ k) (toPolyZ l) :=
+    fun l => toPoly_polyZ (p ^ k) l
+  refine ⟨hl, ?_, ?_, ?_⟩
+  · apply CPolynomial.toPoly_injective
+    rw [W1.toPoly_list_prod, List.map_map, hred]
+    have : (CPolynomial.toPoly ∘ polyZ (p ^ k)) = fun l => red (p ^ k) (toPolyZ l) :=
+      funext hred
+    rw [this, show (ls.map fun l => red (p ^ k) (toPolyZ l)) =
+        (ls.map toPolyZ).map (Polynomial.map (Int.castRingHom (ZMod (p ^ k)))) by
+      rw [List.map_map]; rfl, ← Polynomial.map_list_prod]
+    refine ((W1.map_eq_map_iff (p ^ k) _ _).2 ?_).symm
+    push_cast; exact hd
+  · rw [List.all_eq_true]
+    rintro ⟨l, g⟩ hlg
+    have := (List.forall₂_iff_zip.1 hf).2 hlg
+    rw [beq_iff_eq]
+    exact CPolynomial.toPoly_injective (by rw [toPoly_polyZ]; exact this)
+  · rw [List.all_eq_true]
+    intro x hx
+    obtain ⟨l, hl, rfl⟩ := List.mem_map.1 hx
+    rw [beq_iff_eq, CPolynomial.leadingCoeff_toPoly, hred]
+    exact ((hm l hl).map _).leadingCoeff
+
 end ModP
 
 end Risch.AlgC
