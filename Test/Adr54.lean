@@ -73,6 +73,22 @@ def inpB : AlgInput := ⟨C3, [q [-1, 0, 0, -1], q [0, 1], 1], q [0, 1]⟩
 #guard match integrateM10 ⟨C3, [0, 1], 0⟩ with | .refused .zeroDenominator => true | _ => false
 #guard match integrateM10 ⟨sup 2 (q [1, 2, 1]), [0, 1], 1⟩ with | .refused .outOfScope => true | _ => false
 
+/-! ## Beyond `y² = x³ + 1` (ADR 0054 amendment A item 5, L-2)
+
+After `hermOf`, `lcOf` and `linOf` moved to `solveF` (array elimination) and `fibreInfOf` computes
+its series once, the run takes about 0.1 s on genus 2 and 15 s on `y⁷ = x² + x + 1` (it took more
+than 300 s on both before). -/
+
+abbrev C5 : Curve := sup 2 (q [1, 0, 0, 0, 0, 1])    -- y² = x⁵ + 1 (genus 2)
+abbrev C7 : Curve := sup 7 (q [1, 1, 1])             -- y⁷ = x² + x + 1 (genus 3)
+-- `(y)′ = 5x⁴y/(2(x⁵ + 1))` is integral; `∫ dx/y` (first kind) is not elementary
+#guard superM1 C5 && resZero ⟨C5, [0, q [0, 0, 0, 0, 5]], q [2, 0, 0, 0, 0, 2]⟩
+#guard match integrateM10 ⟨C5, [0, q [0, 0, 0, 0, 5]], q [2, 0, 0, 0, 0, 2]⟩ with
+  | .integral _ => true | _ => false
+#guard match integrateM10 ⟨C5, [0, 1], q [1, 0, 0, 0, 0, 1]⟩ with | .notElementary => true | _ => false
+-- `(y)′ = (2x + 1)y/(7(x² + x + 1))` on `y⁷ = x² + x + 1` is integral
+#guard match integrateM10 ⟨C7, [0, q [1, 2]], q [7, 7, 7]⟩ with | .integral _ => true | _ => false
+
 /-! ## Appendix B of the draft (v3), adapted to the built stages
 
 Left out until their stages are built: D5's fallback base point (`basePt`, `iroot`, `ratRoot`),

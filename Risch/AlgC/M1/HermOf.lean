@@ -1,5 +1,6 @@
 import Risch.AlgC.M1.HermExist
 import Risch.Linear.Solve
+import Risch.Linear.SolveF
 import Risch.Rational.HermiteReduce
 import Mathlib.RingTheory.Polynomial.Radical
 
@@ -47,7 +48,7 @@ def hermCoord (n k : ℕ) (Hd Rd Z Y A : PQ) : PQ × PQ :=
   let Rem := N - S * (Hd * Rd)
   let Mx : Matrix (Fin (h + q)) (Fin (h + q)) ℚ := Matrix.of fun r c => (hcol n k Hd Rd Z Y c).coeff r
   let u : Fin (h + q) → ℚ := fun r => Rem.coeff r
-  match Risch.Linear.solve (h + q) (h + q) Mx u with
+  match Risch.Linear.solveF (h + q) (h + q) Mx u with
   | .inl x =>
     let x' (c : ℕ) : ℚ := if hc : c < h + q then x ⟨c, hc⟩ else 0
     (((List.range h).map fun c => pC (x' c) * pX ^ c).sum,
@@ -147,7 +148,8 @@ end Coord
 section Spec
 
 lemma solve_consistent {m : ℕ} (Mx : Matrix (Fin m) (Fin m) ℚ) (u : Fin m → ℚ)
-    (h : ∃ x, Mx.mulVec x = u) : ∃ x, Risch.Linear.solve m m Mx u = .inl x ∧ Mx.mulVec x = u := by
+    (h : ∃ x, Mx.mulVec x = u) : ∃ x, Risch.Linear.solveF m m Mx u = .inl x ∧ Mx.mulVec x = u := by
+  rw [Risch.Linear.solveF_eq]
   have spec := Risch.Linear.solve_spec m m Mx u
   rcases hs : Risch.Linear.solve m m Mx u with x | y
   · rw [hs] at spec; exact ⟨x, rfl, spec⟩
