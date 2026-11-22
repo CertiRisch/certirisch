@@ -170,4 +170,123 @@ theorem zquotMonic_spec (f g : List ℤ) (hg : g.getLast? = some 1) (hdvd : toPo
     · exact Or.inl h
     · exact Or.inr h
 
+/-! ### The candidate of a factor of the current `f` -/
+
+theorem prod_map_ite {α M : Type*} [CommMonoid M] (l : List α) (q : α → Prop) [DecidablePred q]
+    (F : α → M) : (l.map fun j => if q j then F j else 1).prod = ((l.filter fun j => decide (q j)).map F).prod := by
+  induction l with
+  | nil => simp
+  | cons a l ih => by_cases hq : q a <;> simp [hq, ih]
+
+theorem prod_filter_getD {α M : Type*} [CommMonoid M] (l : List α) (d : α) (q : α → Prop)
+    [DecidablePred q] (F : α → M) :
+    ∏ i ∈ (Finset.range l.length).filter (fun i => q (l.getD i d)), F (l.getD i d) =
+      ((l.filter fun j => decide (q j)).map F).prod := by
+  rw [Finset.prod_filter, S1f.prod_range_getD l d (fun j => if q j then F j else 1), prod_map_ite]
+
+open Classical in
+/-- **ADR 0033's `eq_candidate`, re-indexed** to the lifts listed in `rem` and a monic factor `g`
+of the current `f` (with `f ≡ Π_{j∈rem} L_j` mod `p^k`): `g` is the candidate of the sublist of
+`rem` whose factors mod `p` divide `g`, with degree sum `deg g`. -/
+theorem eq_candidate_rem (p k : ℕ) [Fact p.Prime] (hk : 1 ≤ k) [Fact (1 < p ^ k)]
+    (lifts : List (List ℤ)) (rem : List ℕ) (hrem : rem.Nodup)
+    (hremlt : ∀ j ∈ rem, j < lifts.length)
+    (hLm : ∀ j < lifts.length, (S1f.red (p ^ k) (lifts.getD j [])).Monic)
+    (hGm : ∀ j < lifts.length, (S1f.red p (lifts.getD j [])).Monic)
+    (hGi : ∀ j < lifts.length, Irreducible (S1f.red p (lifts.getD j [])))
+    (hGd : ∀ i < lifts.length, ∀ j < lifts.length, i ≠ j →
+      S1f.red p (lifts.getD i []) ≠ S1f.red p (lifts.getD j []))
+    (f : List ℤ)
+    (hfN : S1f.red (p ^ k) f = (rem.map fun j => S1f.red (p ^ k) (lifts.getD j [])).prod)
+    {g h' : ℤ[X]} (hg : g.Monic) (hgh : g * h' = toPolyZ f)
+    (hcoef : ∀ i, 2 * |g.coeff i| < p ^ k) :
+    toPolyZ (candidate (p ^ k) (lifts.map (polyZ (p ^ k)))
+        (rem.filter fun j => decide (S1f.red p (lifts.getD j []) ∣ g.map (Int.castRingHom (ZMod p))))) = g ∧
+      ((rem.filter fun j => decide (S1f.red p (lifts.getD j []) ∣ g.map (Int.castRingHom (ZMod p)))).map
+        fun j => ((lifts.map (polyZ (p ^ k))).map (·.natDegree)).getD j 0).sum = g.natDegree := by
+  have hk0 : k ≠ 0 := by omega
+  set m := rem.length with hm
+  set e : ℕ → ℕ := fun i => rem.getD i 0 with he
+  have hem : ∀ i < m, e i ∈ rem := fun i hi => by
+    simp only [he]; rw [List.getD_eq_getElem _ _ hi]; exact List.getElem_mem hi
+  have helt : ∀ i < m, e i < lifts.length := fun i hi => hremlt _ (hem i hi)
+  set G : ℕ → (ZMod p)[X] := fun i => S1f.red p (lifts.getD (e i) []) with hG
+  set L : ℕ → (ZMod (p ^ k))[X] := fun i => S1f.red (p ^ k) (lifts.getD (e i) []) with hL
+  have hcomp : (ZMod.castHom (dvd_pow_self p hk0) (ZMod p)).comp
+      (Int.castRingHom (ZMod (p ^ k))) = Int.castRingHom (ZMod p) := RingHom.ext_int _ _
+  have hred : ∀ P : ℤ[X], (P.map (Int.castRingHom (ZMod (p ^ k)))).map
+      (ZMod.castHom (dvd_pow_self p hk0) (ZMod p)) = P.map (Int.castRingHom (ZMod p)) :=
+    fun P => by rw [Polynomial.map_map, hcomp]
+  have hGm' : ∀ i < m, (G i).Monic := fun i hi => hGm _ (helt i hi)
+  have hGi' : ∀ i < m, Irreducible (G i) := fun i hi => hGi _ (helt i hi)
+  have hGd' : ∀ i < m, ∀ i' < m, i ≠ i' → G i ≠ G i' := fun i hi i' hi' hne => by
+    apply hGd _ (helt i hi) _ (helt i' hi')
+    intro heq
+    apply hne
+    simp only [he] at heq
+    rw [List.getD_eq_getElem _ _ hi, List.getD_eq_getElem _ _ hi'] at heq
+    exact (List.Nodup.getElem_inj_iff hrem).1 heq
+  have hLm' : ∀ i < m, (L i).Monic := fun i hi => hLm _ (helt i hi)
+  have hLG : ∀ i < m, (L i).map (ZMod.castHom (dvd_pow_self p hk0) (ZMod p)) = G i := by
+    intro i _; simp only [hL, hG, S1f.red]; rw [hred]
+  have hprodL : ∏ i ∈ Finset.range m, L i = S1f.red (p ^ k) f := by
+    rw [hfN, hm]; exact S1f.prod_range_getD rem 0 (fun j => S1f.red (p ^ k) (lifts.getD j []))
+  have hprodG : ∏ i ∈ Finset.range m, G i = (toPolyZ f).map (Int.castRingHom (ZMod p)) := by
+    have := congrArg (Polynomial.map (ZMod.castHom (dvd_pow_self p hk0) (ZMod p))) hprodL
+    rw [Polynomial.map_prod] at this
+    rw [← Finset.prod_congr rfl fun i hi => hLG i (Finset.mem_range.1 hi), this]
+    simp only [S1f.red]; rw [hred]
+  -- mod `p`: the subset
+  have hABp : g.map (Int.castRingHom (ZMod p)) * h'.map (Int.castRingHom (ZMod p)) =
+      ∏ i ∈ Finset.range m, G i := by rw [← Polynomial.map_mul, hgh, hprodG]
+  obtain ⟨hAp, hBp⟩ := S1f.subset_step m G hGm' hGi' hGd' (hg.map _) hABp
+  -- mod `N`: Hensel uniqueness
+  have hAN := S1f.hensel_step p k hk m L G hLm' hLG hGm' hGi' hGd'
+    (fun i => G i ∣ g.map (Int.castRingHom (ZMod p)))
+    (A := g.map (Int.castRingHom (ZMod (p ^ k))))
+    (B := h'.map (Int.castRingHom (ZMod (p ^ k)))) (hg.map _)
+    (by rw [← Polynomial.map_mul, hgh, hprodL]; rfl) (by rw [hred]; exact hAp)
+    (by rw [hred]; exact hBp)
+  -- back to the global indices
+  set q : ℕ → Prop := fun j => S1f.red p (lifts.getD j []) ∣ g.map (Int.castRingHom (ZMod p))
+    with hq
+  set S := rem.filter fun j => decide (q j) with hS
+  have hAN' : g.map (Int.castRingHom (ZMod (p ^ k))) =
+      (S.map fun j => S1f.red (p ^ k) (lifts.getD j [])).prod := by
+    rw [hAN, hS]
+    exact prod_filter_getD rem 0 q (fun j => S1f.red (p ^ k) (lifts.getD j []))
+  have hSlt : ∀ j ∈ S, j < lifts.length := fun j hj => hremlt j (List.mem_of_mem_filter hj)
+  have hprodS : CPolynomial.toPoly ((S.map fun j => (lifts.map (polyZ (p ^ k))).getD j 0).prod) =
+      (S.map fun j => S1f.red (p ^ k) (lifts.getD j [])).prod := by
+    rw [← CPolynomial.ringEquiv_apply, map_list_prod, List.map_map]
+    congr 1
+    apply List.map_congr_left
+    intro j hj
+    have hj2 : j < (lifts.map (polyZ (p ^ k))).length := by simpa using hSlt j hj
+    simp only [Function.comp_apply, CPolynomial.ringEquiv_apply, S1f.red]
+    rw [List.getD_eq_getElem _ _ hj2, List.getElem_map, toPoly_polyZ,
+      List.getD_eq_getElem _ _ (hSlt j hj)]
+  refine ⟨?_, ?_⟩
+  · have hmapeq : (toPolyZ (candidate (p ^ k) (lifts.map (polyZ (p ^ k))) S)).map
+        (Int.castRingHom (ZMod (p ^ k))) = g.map (Int.castRingHom (ZMod (p ^ k))) := by
+      rw [map_toPolyZ_candidate, hprodS, hAN']
+    ext i
+    rw [S1f.coeff_candidate]
+    have hi := congrArg (·.coeff i) hmapeq
+    simp only [Polynomial.coeff_map, eq_intCast] at hi
+    rw [hi, symRep_intCast _ _ (hcoef i)]
+  · have hdeg := congrArg Polynomial.natDegree hAN'
+    rw [hg.natDegree_map, W1.natDegree_list_prod_of_monic _ (by
+      intro x hx
+      obtain ⟨j, hj, rfl⟩ := List.mem_map.1 hx
+      exact hLm j (hSlt j hj)), List.map_map] at hdeg
+    rw [hdeg]
+    congr 1
+    apply List.map_congr_left
+    intro j hj
+    have hj2 : j < ((lifts.map (polyZ (p ^ k))).map (·.natDegree)).length := by simpa using hSlt j hj
+    simp only [Function.comp_apply, S1f.red]
+    rw [List.getD_eq_getElem _ _ hj2, List.getElem_map, List.getElem_map,
+      CPolynomial.natDegree_toPoly, toPoly_polyZ, List.getD_eq_getElem _ _ (hSlt j hj)]
+
 end Risch.AlgC
