@@ -19,19 +19,29 @@ local notation "tp" => CPolynomial.toPoly
 /-- A polynomial in `x` as an `AElt` coordinate (constant coefficients in `ℚ[z]`). -/
 def aeltPoly (p : PQ) : List PQ := (List.range (p.natDegree + 1)).map fun i => pC (p.coeff i)
 
+/-- The numerators of `h + Σ c_{ji} xⁱ vⱼ` over the power basis: `hₖ·δ + h_d·Σ cₜ wₜₖ`. -/
+def antiNs (c : GCert) (cs : List ℚ) (k : ℕ) : PQ :=
+  lget c.hw.h.c k * piPow (c.s.fins.map (·.π)) c.lc.dexp + c.hw.h.d *
+    ((cs.zip (gIdx c.B.num.length c.lc)).map fun cj => pC cj.1 * lget (wElt c.B.num.length c.s c.lc cj.2).c k).sum
+
+/-- Its denominator `h_d·δ`. -/
+def antiDd (c : GCert) : PQ := c.hw.h.d * piPow (c.s.fins.map (·.π)) c.lc.dexp
+
 /-- **M1-D25.** `h + Σ c_{ji} xⁱ vⱼ` over the power basis: `Σₖ (hₖ·δ + h_d·Σ cₜ wₜₖ) yᵏ / (h_d·δ)`. -/
 def antiderOf (c : GCert) (cs : List ℚ) : AElt :=
-  let n := c.B.num.length
-  let δ := piPow (c.s.fins.map (·.π)) c.lc.dexp
-  ⟨(List.range n).map fun k => aeltPoly (lget c.hw.h.c k * δ + c.hw.h.d *
-      ((cs.zip (gIdx n c.lc)).map fun cj => pC cj.1 * lget (wElt n c.s c.lc cj.2).c k).sum),
-    aeltPoly (c.hw.h.d * δ)⟩
+  ⟨(List.range c.B.num.length).map fun k => aeltPoly (antiNs c cs k), aeltPoly (antiDd c)⟩
+
+/-- The rational part's numerator and denominator: `H₀ + ∫P₀ = (H_num + ∫P₀·H_den)/H_den`. -/
+def ratNr (inp : AlgInput) : PQ :=
+  if h : inp.den = 0 then 0 else
+    (Risch.decompose (g0Fn inp h)).1.num + Risch.Poly.antideriv (Risch.decompose (g0Fn inp h)).2.1 *
+      (Risch.decompose (g0Fn inp h)).1.den
+
+def ratDr (inp : AlgInput) : PQ :=
+  if h : inp.den = 0 then 1 else (Risch.decompose (g0Fn inp h)).1.den
 
 /-- **M1-D25.** The rational part of `g₀ = num₀/den`'s Hermite decomposition: `H₀ + ∫ P₀`. -/
-def ratAnti (inp : AlgInput) : AElt :=
-  if h : inp.den = 0 then default else
-    let d := Risch.decompose (g0Fn inp h)
-    ⟨[aeltPoly (d.1.num + Risch.Poly.antideriv d.2.1 * d.1.den)], aeltPoly d.1.den⟩
+def ratAnti (inp : AlgInput) : AElt := ⟨[aeltPoly (ratNr inp)], aeltPoly (ratDr inp)⟩
 
 variable {inp : AlgInput} {Ck L : Type} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L]
   [Differential L] [Algebra Ck L] [CharZero L]
@@ -74,7 +84,7 @@ lemma eval_antiderOf (hS : superM1 inp.C = true) (R : AlgReal inp Ck L) (ρ : Ck
     congr 1
     exact Finset.sum_congr rfl fun k hk => by
       rw [hB]; erw [G.bL_powB k (Finset.mem_range.1 hk)]; rfl
-  simp only [AlgReal.eval, antiderOf, List.length_map, List.length_range, hlenB, hδ, mul_one]
+  simp only [AlgReal.eval, antiderOf, antiNs, antiDd, List.length_map, List.length_range, hlenB, hδ, mul_one]
   rw [kx_aeltPoly]
   have hkk : ∀ k ∈ Finset.range inp.C.n, R.kx ρ (((List.range inp.C.n).map fun k =>
       aeltPoly (lget (gcertOf inp).hw.h.c k + (gcertOf inp).hw.h.d *
@@ -183,7 +193,7 @@ lemma eval_ratAnti (hS : superM1 inp.C = true) (hd : inp.den ≠ 0) (R : AlgReal
     vx_ne_zero hS R (Risch.decompose (g0Fn inp hd)).1.den_ne_zero
   have hΦ : ∀ q : PQ, G.Φ₀ (algebraMap ℚ[X] (RatFunc ℚ) (tp q)) = R.vx q := fun q => by
     rw [G.Φ₀_algebraMap]; rfl
-  simp only [ratAnti, dif_neg hd, AlgReal.eval, List.length_singleton, Finset.sum_range_one, pow_zero, mul_one,
+  simp only [ratAnti, ratNr, ratDr, dif_neg hd, AlgReal.eval, List.length_singleton, Finset.sum_range_one, pow_zero, mul_one,
     List.getD_cons_zero, kx_aeltPoly]
   rw [Risch.RatFn.toRatFunc_def, map_div₀, hΦ, hΦ, hΦ]
   simp only [← vxHom_apply, map_add, map_mul] at hHd ⊢
