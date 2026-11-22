@@ -1,16 +1,18 @@
 # ADR 0053: the tan-pullback stage over `K(t)` (parametric trig integrands)
 
-**Status:** **draft v2 (2026-11-22), after the review** (`notes/reviews/2026-11-22-adr53.md`: H-1,
-M-1, L-1–L-5, all addressed as the lead directed; § "Changes in v2"), **for a targeted re-review of
-the changed definitions and TP-S5/TP-S8.** Draft v1: 2026-11-21 (`cfc8a5cd`). Not signed off; no library
-code (the definitions are on branch `adr53-tanpull` in `Risch/TanP/Defs.lean` only so that the
-reach is measured through the compiled entry point; they are not for merge before sign-off).
+**Status:** **signed off (the lead, 2026-11-22) as v3**: draft v2 with the re-review's L-1
+fixed and L-3 noted, as the lead directed (§ "The lead's sign-off"; § "Changes in v3"). Review of
+v1: `notes/reviews/2026-11-22-adr53.md`; targeted re-review of v2 (`0a25769a`):
+`notes/reviews/2026-11-22-adr53-rereview.md` (no High or Medium findings; L-1–L-3). Draft v1:
+2026-11-21 (`cfc8a5cd`); v2: 2026-11-22 (`0a25769a`). No library code yet: the definitions are on
+branch `adr53-tanpull` in `Risch/TanP/Defs.lean`, for the build (stages T1–T6).
 - **Number:** reserved on `main` (`ca11199e`, rule 14b).
 - **Branch:** `adr53-tanpull` (`~/scratch/wt-adr53`).
 - **Lean draft:** Appendix A (`~/scratch/adr53/Draft.lean`, verbatim): the definitions TD1–TD9
   and the statements TP-S0–TP-S10. It compiles: 0 errors, 18 `sorry` (one per statement).
-- **Tests:** Appendix B (`~/scratch/adr53/TestsBody.lean`, verbatim): 57 `#guard`s, all passing
-  (draft and tests compile in 53 s, peak 4.2 GB, under the memory cap).
+- **Tests:** Appendix B (`~/scratch/adr53/TestsBody.lean`, verbatim): 58 `#guard`s, all passing,
+  and v3's `TanCompleteOn.mono` (proved); draft and tests compile with exit 0 under the memory
+  cap (v2: 53 s, peak 4.2 GB).
 - **Mutation spec:** `notes/decisions/0053-mutants.json` (a copy of `~/scratch/adr53/mutants.json`).
 
 ## The lead's decision (2026-11-21), verbatim
@@ -38,6 +40,28 @@ reach is measured through the compiled entry point; they are not for merge befor
 > entry refused or not integral at the build). L-5 note the trees are SymPy normal forms; M11's
 > reason corrected, with a sin 0 guard. Re-run the checklist; push; stop for a targeted re-review
 > of the changed definitions and TP-S5/TP-S8.
+
+## The lead's sign-off (2026-11-22), verbatim
+
+> ADR 0053 re-review: copy ~/scratch/review-adr53v2/REPORT.md verbatim
+> into notes/reviews/ with the provenance check. Signed off, with L-1
+> fixed: .undefined ↦ ¬ TanValid e (no scope), so TanCompleteOn is
+> monotone in S; add not_mono's fixed counterpart as a test. L-3: note
+> that [CharZero L] is derivable in TanCompleteOn.sound. L-2 is with
+> the main session (check_failure_sites.py and ?-names, including
+> ratOf?_spec). Record the sign-off, merge the ADR docs-only under the
+> lock, and build the tan-pullback stage under its stop triggers
+> (trigger 1 at 9,000; the corpus trigger), stopping for trust-base
+> sign-off before the gate. Carry on with the tower-builder
+> measurements in parallel if they aren't done.
+
+## Changes in v3 (the re-review, `notes/reviews/2026-11-22-adr53-rereview.md`)
+
+| finding | change | where |
+|---|---|---|
+| L-1 (`undefined`'s meaning mentions `S`, so `TanCompleteOn` is not monotone in `S`) | `TanRefuse.Meaning S e .undefined := ¬ TanValid e` (no scope; `outOfClass ↦ ¬ S e` unchanged), as ADR 0052's A-D3 does for its reasons other than the scope reason. TP-S8b and TP-S10 unchanged. Test: `TanCompleteOn.mono` (`S' ⊆ S` → `TanCompleteOn S run → TanCompleteOn S' run`, proved), the meaning of the re-review's `eU`'s refusal for its scope `InTanClass e ∧ e ≠ eU` is `¬ TanValid eU` (`Iff.rfl`), and a guard that `tanRun eU` refuses `undefined` | TD7; Appendix B |
+| L-2 (`check_failure_sites.py` skips `?`-names) | with the main session (the lead); the checker is not changed here (trust base). §7's note names both skipped names and the re-review's forgery result | §7 |
+| L-3 (`[CharZero L]` in `sound`) | TD9's docstring: derivable (`algebraMap C L` injective, `C` of characteristic 0) | TD9 |
 
 ## Changes in v2
 
@@ -171,9 +195,9 @@ reach is measured through the compiled entry point; they are not for merge befor
 | TD4 | `s1`, `c1`, `scNat`, `scn`, `mult`, `pull` | the pullback to `K(t)` |
 | TD5 | `front`, `bareX`, `inTanClass?`, `TanRefuse`, `TanProblem`, `toTan` (v2: `Except TanRefuse`) | the class check and the problem, computed from `e` |
 | TD6 | `TanResult` (v2: `refused (why : TanRefuse)`), `tanRun` | the run |
-| TD7 | `TanResult.Holds`, `TanValid`, `TanRefuse.Meaning` (v2) | what an answer and a refusal mean |
+| TD7 | `TanResult.Holds`, `TanValid`, `TanRefuse.Meaning` (v2; v3: `undefined ↦ ¬ TanValid e`, no scope) | what an answer and a refusal mean |
 | TD8 | `Affine`, `RatTrig`, `InTanClass` | the precondition, without the run's functions |
-| TD9 | `TanCompleteOn` (v2) | ADR 0052's `CompleteOn` in this stage's realizations |
+| TD9 | `TanCompleteOn` (v2; v3: docstring on `[CharZero L]`) | ADR 0052's `CompleteOn` in this stage's realizations |
 
 **Nothing signed off is changed:** `rischK₀`, `PD`, `checkTowerS`, `RischResultK`, `FQ k`,
 `HasElementaryIntegral` are used as they are on `main`.
@@ -422,6 +446,14 @@ existence (row 1's output lists only two of its three names). The row "the class
 on the input alone" therefore also cites `toTan_outOfClass_iff`, and `inTanClass?_iff`'s declaration
 is checked by hand: `grep -n "^theorem inTanClass?_iff" Draft.lean` → line 595.
 
+**v3 (the re-review's L-2; with the main session, the lead).** The same gap skips `ratOf?_spec`
+(row "a ratio is irrational or the shifts disagree", whose output lists only
+`inTanClass_of_toTan`), and it hides forged names: with `inTanClass?_iffZZ` and `ratOf?_specZZ` in
+place of the real names the check still passes, exit 0 (the re-review). A row whose only citation
+contains `?` fails as "names no theorem", so the gap hides only extra citations. Every row of this
+table also cites a name without `?`; both `?`-names are declared (`grep -n "^theorem <name>"` on
+v3's `Draft.lean`: `inTanClass?_iff` line 598, `ratOf?_spec` line 441).
+
 ### 8. Mutation table (the shared harness)
 
 Spec `notes/decisions/0053-mutants.json` (v2: 24 mutants, no helpers: the draft proves nothing, so
@@ -483,6 +515,13 @@ exit 0
 statement is `sorry` in the draft, so the proofs-on mode (checklist item 8, rule 8) would catch
 nothing. They are for the review and for the build's statement check (`Test/Adr53Statements.lean`,
 with negative controls perturbing each of them).
+As the re-review asks, those controls include `.undefined ↦ True` in `Meaning` and
+`TanCompleteOn` with a field dropped (ADR 0052's P5/P6/P10/P11).
+
+**v3 re-run** (the same spec and command, `--strict-listings`, `~/scratch/adr53/mutants_v3.out`):
+20 caught, 4 equivalent (M6, M9b, M11, M23, the same reasons), exit 0; BASE 0 `#guard` failures
+(56.6 s, peak 4,872 MB). The only differences from v2 are one more failing guard for M1 (8), M7
+(2), M12 (29) and M20 (3): v3's new guard `tanRun eU` refusing `undefined`.
 
 ### 9. Corpus reach
 
@@ -568,7 +607,17 @@ systemd-run … -I t7.py 300 6   # those 25 at 300 s: 25 integral; exit 0
 # mutation (strict): 20 caught, 4 equivalent, exit 0
 ```
 
-## Appendix A: the Lean draft v2 (`~/scratch/adr53/Draft.lean`, verbatim)
+v3 (2026-11-22), after the sign-off (L-1, L-3): the same commands on the v3 draft and branch.
+
+```
+lake build Risch.TanP.Defs speccorpus                          # main_build.out: exit 0
+lake env lean DraftTests.lean   # tests.out: 0 errors, 18 sorry (the statements), 58 #guards,
+                                # TanCompleteOn.mono proved; exit 0
+check_failure_sites.py …        # failure_sites_v3.out: 18 rows ok, exit 0 (the same rows as v2)
+mutate_common.py … --strict-listings   # mutants_v3.out: 20 caught, 4 equivalent, exit 0
+```
+
+## Appendix A: the Lean draft v3 (`~/scratch/adr53/Draft.lean`, verbatim)
 
 ```lean
 import Risch.ParamFront.SoundFQ
@@ -883,12 +932,13 @@ def TanValid (e : ExprT K) : Prop :=
 
 variable [CharZero K]
 
-/-- **TD7. What a refusal reason claims about `e`**, for a run on the scope `S` (ADR 0052's A-D3,
-which also takes the scope): `outOfClass`, that `e` is outside `S`; `undefined`, that `e` is in
-`S` and defined in no germ model. -/
+/-- **TD7. What a refusal reason claims about `e`**, for a run on the scope `S` (ADR 0052's A-D3:
+only the scope reason mentions `S`): `outOfClass`, that `e` is outside `S`; `undefined`, that `e`
+is defined in no germ model. `undefined` does not mention `S` (re-review L-1), so
+`TanCompleteOn` is monotone in `S` (test `TanCompleteOn.mono`). -/
 def TanRefuse.Meaning (S : ExprT K → Prop) (e : ExprT K) : TanRefuse → Prop
   | .outOfClass => ¬ S e
-  | .undefined => S e ∧ ¬ TanValid e
+  | .undefined => ¬ TanValid e
 
 end Valid
 
@@ -939,7 +989,9 @@ variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [ConstSpan K]
 /-- **TD9. ADR 0052's `CompleteOn` (A-D6) in this stage's realizations** (review M-1): sound in
 every realization in which `e` is defined (TP-S3's), never refuses a valid input in scope `S`,
 refuses every invalid input, and every refusal's reason is true of `e` for `S`. ADR 0052's rules
-R1–R2 apply: `S` is a predicate on the input alone and `run` a specific computable `def`. -/
+R1–R2 apply: `S` is a predicate on the input alone and `run` a specific computable `def`.
+`sound` binds no `[CharZero L]` (A-D6 does): it is derivable, since `algebraMap C L` is injective
+and `C` has characteristic 0 (re-review L-3). -/
 structure TanCompleteOn (S : ExprT K → Prop) (run : (e : ExprT K) → TanResult e) : Prop where
   sound : ∀ (e : ExprT K) (C L : Type) [Field C] [IsAlgClosed C] [CharZero C] [Field L]
     [Differential L] [Algebra C L] (κ : K →+* C), (∀ c : C, (algebraMap C L c)′ = 0) →
@@ -1184,6 +1236,7 @@ end Risch.TanP
 ## Appendix B: the tests (`~/scratch/adr53/TestsBody.lean`, verbatim; appended to the draft)
 
 ```lean
+
 /-! # ADR 0053 (draft v2): tests (Appendix B) -/
 
 namespace Risch.TanP.Tests
@@ -1324,6 +1377,31 @@ def b : F := .cst (FQ.fvar 1 1)
 #guard kind (tanRun (.add (.sin .x) (.sin (.mul a .x)))) == "outOfClass"
 -- a shift that is not the same multiple (`sin(a x) + sin(a x + b)`)
 #guard kind (tanRun (.add (.sin (.mul a .x)) (.sin (.add (.mul a .x) b)))) == "outOfClass"
+
+/-! ## Re-review L-1: `TanCompleteOn` is monotone in the scope (the fixed counterpart of the
+re-review's `not_mono`) -/
+
+theorem TanCompleteOn.mono {K : Type} [Field K] [DecidableEq K] [CharZero K] [ConstSpan K]
+    {S S' : ExprT K → Prop} {run : (e : ExprT K) → TanResult e} (hS : ∀ e, S' e → S e)
+    (h : TanCompleteOn S run) : TanCompleteOn S' run where
+  sound := h.sound
+  total e hv hs := h.total e hv (hS e hs)
+  refused_of_invalid := h.refused_of_invalid
+  refused_meaning e why hr := by
+    have hm := h.refused_meaning e why hr
+    cases why with
+    | outOfClass => exact fun hs => hm (hS e hs)
+    | undefined => exact hm
+
+/-- The re-review's `eU = 1/(sin² x + cos² x − 1)` (guard G-undef): the meaning of its
+`undefined` refusal, for the smaller scope `InTanClass e ∧ e ≠ eU` of `not_mono`, no longer
+mentions the scope, so the refusal's meaning no longer claims `S' eU`. -/
+def eU : E := .inv (.add (.zpow (.sin X) 2) (.add (.zpow (.cos X) 2) (c (-1))))
+
+example : TanRefuse.undefined.Meaning (fun e => InTanClass e ∧ e ≠ eU) eU ↔ ¬ TanValid eU :=
+  Iff.rfl
+
+#guard kind (tanRun eU) == "undefined"
 
 end Risch.TanP.Tests
 ```
