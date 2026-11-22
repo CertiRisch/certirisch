@@ -622,7 +622,7 @@ example : type_of% @Affine.mulR = ∀ {K : Type} [inst : Field K] {a b : ExprT K
 example : type_of% @Affine.inv = ∀ {K : Type} [inst : Field K] {a : ExprT K} {β : K},
     Affine a 0 β → β ≠ 0 → Affine (.inv a) 0 β⁻¹ := rfl
 -- exactly these constructors
-theorem affine_ctors {a : ExprT K} {α β : K} (h : Affine a α β) :
+example {a : ExprT K} {α β : K} (h : Affine a α β) :
     a = .x ∨ (∃ c, a = .cst c) ∨ (∃ u v, a = .add u v) ∨ (∃ u, a = .neg u) ∨
       (∃ u v, a = .mul u v) ∨ (∃ u, a = .inv u) := by
   cases h <;> simp
@@ -645,7 +645,7 @@ example : type_of% @RatTrig.sin = ∀ {K : Type} [inst : Field K] {α β : K} {a
 example : type_of% @RatTrig.cos = ∀ {K : Type} [inst : Field K] {α β : K} {a : ExprT K} (r : ℚ),
     r ≠ 0 → Affine a ((r : K) * α) ((r : K) * β) → RatTrig α β (.cos a) := rfl
 -- exactly these constructors
-theorem ratTrig_ctors {α β : K} {e : ExprT K} (h : RatTrig α β e) :
+example {α β : K} {e : ExprT K} (h : RatTrig α β e) :
     (∃ c, e = .cst c) ∨ (∃ u v, e = .add u v) ∨ (∃ u v, e = .mul u v) ∨ (∃ u, e = .neg u) ∨
       (∃ u, e = .inv u) ∨ (∃ u k, e = .zpow u k) ∨ (∃ u, e = .sin u) ∨ (∃ u, e = .cos u) := by
   cases h <;> simp
