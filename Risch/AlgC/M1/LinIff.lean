@@ -498,4 +498,94 @@ theorem bound_gcertOf [Fact (Irreducible inp.C.toPolyK)] (hS : superM1 inp.C = t
   split_ifs <;> simp
 end Bound
 
+/-! ### M1-S24 -/
+
+section S24
+
+open Risch.GC Risch.GCInt Risch.G5 CompPoly
+
+local notation "tp" => CPolynomial.toPoly
+
+lemma vy_upper {inp' : GInput} {Ck L : Type} [Field Ck] [Field L] [Differential L] [Algebra Ck L]
+    [CharZero L] (G : GReal inp' Ck L) (u : List PQ) :
+    G.vy (0 :: u.drop 1) = G.vy u - G.vx (u.getD 0 0) := by
+  cases u with
+  | nil => simp [GReal.vy, GReal.vx, lget]
+  | cons a t =>
+    simp only [List.drop_succ_cons, List.drop_zero, GReal.vy, List.length_cons, Finset.sum_range_succ',
+      List.getD_cons_zero]
+    simp [lget, GReal.vx]
+
+/-- **The source:** the run's `BElt` is the `y^{≥1}` part of `g`. -/
+lemma eVal_gOf {inp : AlgInput} [Fact (Irreducible inp.C.toPolyK)] (hv : inp.C.low.length = inp.C.n)
+    {Ck L : Type} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L] [Differential L] [Algebra Ck L]
+    [CharZero L] (G : GReal (gin inp) Ck L) :
+    G.eVal (powB inp.C.n) (gOf inp) = G.vy inp.num / G.vx inp.den - G.vx (inp.num.getD 0 0) / G.vx inp.den := by
+  haveI : Fact (Irreducible (gin inp).C.toPolyK) := ‹_›
+  have hlen : (yreduce inp.C.n inp.C.low (upper inp).num).length = inp.C.n := by simp [yreduce]
+  have h1 : (∑ j ∈ Finset.range (gin inp).C.n, G.vx (lget (yreduce inp.C.n inp.C.low (upper inp).num) j) *
+      G.bL (powB (gin inp).C.n) j) = G.vy (yreduce inp.C.n inp.C.low (upper inp).num) := by
+    rw [GReal.vy, hlen]
+    exact Finset.sum_congr rfl fun j hj => by rw [G.bL_powB j (Finset.mem_range.1 hj)]
+  show (∑ j ∈ Finset.range (gin inp).C.n, G.vx (lget (yreduce inp.C.n inp.C.low (upper inp).num) j) *
+      G.bL (powB (gin inp).C.n) j) / G.vx inp.den = _
+  rw [h1, ← G.toFF_yval, show yval (gin inp).C (yreduce inp.C.n inp.C.low (upper inp).num) =
+      yval (gin inp).C (upper inp).num from yval_yreduce (C := (gin inp).C) hv _, G.toFF_yval, upper,
+    vy_upper, sub_div]
+
+lemma low_length_of_superM1 {C : Curve} (h : superM1 C = true) : C.low.length = C.n := by
+  obtain ⟨T, hT, -⟩ := squarefree_of_superM1 h
+  obtain ⟨hV, -, -⟩ := superF_valid hT
+  simp only [Curve.Valid, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at hV
+  exact hV.2
+
+/-- **M1-S24 (the residue-free branch decides, in every realization;** review H-1: GI's
+`lin_sol_deriv` and `checkLinG_incons_sound` assume `checkCurveG`, whose `checkMax` the closed-form
+bases do not pass, so the branch's soundness is restated here through M1-S16/S17). On `S₁⁰` the
+run's linear system has a solution iff the `y^{≥1}` part is a derivative in `L`. -/
+theorem linOf_iff {inp : AlgInput} (hS : S10 inp) (Ck L : Type) [Field Ck] [IsAlgClosed Ck]
+    [CharZero Ck] [Field L] [Differential L] [Algebra Ck L] [CharZero L] (R : AlgReal inp Ck L) :
+    (∃ cs, linOf inp.C.n (gcertOf inp) = .sol cs) ↔ ∃ v : L, v′ = R.gVal - g0Val R := by
+  obtain ⟨hsup, hd, -⟩ := hS
+  haveI : Fact (Irreducible inp.C.toPolyK) := ⟨irreducible_of_checkEis' _ _ (checkEis_eisOf _ hsup)⟩
+  haveI : Fact (Irreducible (gin inp).C.toPolyK) := ‹_›
+  set G := R.toG hsup
+  obtain ⟨hdw, hh, hlin⟩ := gcertOf_checks inp hsup hd
+  have hmax : BasisFacts inp.C (powB inp.C.n) (mcPow inp.C) := checkC01_basis (checkC01_mcPow inp.C hsup)
+  obtain ⟨hHval, -⟩ := herm_sound (C := (gin inp).C) hh
+  have hHL : G.eVal (gcertOf inp).B (gcertOf inp).g =
+      (G.eVal (gcertOf inp).B (gcertOf inp).hw.h)′ + G.eVal (gcertOf inp).B (gcertOf inp).hw.r := by
+    have := congrArg G.toFF hHval
+    rwa [map_add, G.toFF_deriv, G.toFF_val, G.toFF_val, G.toFF_val] at this
+  have hsrc : G.eVal (gcertOf inp).B (gcertOf inp).g = R.gVal - g0Val R := by
+    rw [show (gcertOf inp).B = powB inp.C.n from rfl, show (gcertOf inp).g = gOf inp from rfl,
+      eVal_gOf (low_length_of_superM1 hsup) G, AlgReal.gVal, g0Val]
+    rfl
+  have hδ : tp (piPow (((gcertOf inp).s.fins).map (·.π)) (gcertOf inp).lc.dexp) ≠ 0 := by
+    rw [show (gcertOf inp).s.fins = [] from rfl]
+    simp [piPow, CPolynomial.toPoly_one]
+  have hlinOf : linOf inp.C.n (gcertOf inp) = (gcertOf inp).lin := rfl
+  constructor
+  · rintro ⟨cs, hcs⟩
+    have hsol := G.lin_sol_deriv_of (gcertOf inp) hδ hh cs (hlinOf ▸ hcs) hlin
+    refine ⟨G.eVal (gcertOf inp).B (gcertOf inp).hw.h + ((cs.zip (gIdx (gin inp).C.n (gcertOf inp).lc)).map
+      fun cj => algebraMap ℚ L cj.1 * G.eVal (gcertOf inp).B
+        (wElt (gin inp).C.n (gcertOf inp).s (gcertOf inp).lc cj.2)).sum, ?_⟩
+    rw [map_add, hsol, ← hHL, hsrc]
+  · rintro ⟨v, hv⟩
+    rcases hl : linOf inp.C.n (gcertOf inp) with cs | lam
+    · exact ⟨cs, rfl⟩
+    · exfalso
+      have hw : (v - G.eVal (gcertOf inp).B (gcertOf inp).hw.h)′ = G.eVal (gcertOf inp).B (gcertOf inp).hw.r := by
+        rw [map_sub, show v′ = R.gVal - g0Val R from hv, ← hsrc, hHL]; ring
+      obtain ⟨a, cs, hwcs⟩ := bound_gcertOf hsup hd G _ hw
+      have hinc := checkLinG_incons_sound_of G (gcertOf inp) hmax hδ hdw hh lam (hlinOf ▸ hl) hlin cs
+      apply hinc
+      have hwcs' : v - G.eVal (gcertOf inp).B (gcertOf inp).hw.h = algebraMap Ck L a +
+          ((gIdx (gin inp).C.n (gcertOf inp).lc).map fun ji => algebraMap Ck L (cs ji) *
+            G.eVal (gcertOf inp).B (wElt (gin inp).C.n (gcertOf inp).s (gcertOf inp).lc ji)).sum := hwcs
+      rw [← hw, hwcs', map_add, G.const, zero_add]
+
+end S24
+
 end Risch.AlgC.M1
