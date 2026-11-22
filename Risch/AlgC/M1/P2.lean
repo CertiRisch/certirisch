@@ -1,6 +1,7 @@
 import Risch.AlgC.M1.P1
 import Risch.GC.Div.G4a
 import Risch.GC.Div.G3b
+import Risch.G5.IntBasis
 
 /-!
 # ADR 0054 stage P2: integral bases in closed form, the entry points
@@ -14,7 +15,7 @@ checkers' soundness proofs read, with the global maximality as the span equality
 
 namespace Risch.AlgC.M1
 
-open CompPoly Risch.GC Risch.GCInt Risch.NumField Risch.AlgC Risch.G5 IsDedekindDomain
+open CompPoly Risch.GC Risch.GCInt Risch.NumField Risch.AlgC Risch.G5 IsDedekindDomain Polynomial
 open scoped Differential
 
 /-! ### P2. Integral bases, both sides, in closed form (review H-1 option (a), M-1)
@@ -80,11 +81,91 @@ def mcPow (C : Curve) : MaxCert :=
 
 def mcInf (C : Curve) : MaxCert := mcDiag C.n (-(C.atInf.low.getD 0 0)) (infA C)
 
+/-- On G5's curves `T` is squarefree (from `sqfreeQ`'s Bézout identity). -/
+lemma squarefree_of_superM1 {C : Curve} (h : superM1 C = true) :
+    ∃ f, superF C = some f ∧ Squarefree (CPolynomial.toPoly f) := by
+  unfold superM1 at h
+  cases hT : superF C with
+  | none => simp [hT] at h
+  | some T =>
+    simp only [hT, Bool.and_eq_true] at h
+    refine ⟨T, rfl, ?_⟩
+    have hb := CPolynomial.normXgcd_bezout T (CPolynomial.derivative T) 0
+    simp only [CPolynomial.Bezout] at hb
+    have hsq := h.2
+    unfold sqfreeQ at hsq
+    rw [beq_iff_eq] at hsq
+    refine squarefree_of_bezout T ⟨(CPolynomial.normXgcd T (CPolynomial.derivative T)).2.1,
+      (CPolynomial.normXgcd T (CPolynomial.derivative T)).2.2⟩ ?_
+    exact (hb.symm.trans hsq :)
+
+/-- The power basis's `j`-th element is `yʲ`. -/
+lemma powB_elem (C : Curve) [Fact (Irreducible C.toPolyK)] (j : Fin C.n) :
+    (powB C.n).elem C j = yF C ^ (j : ℕ) := by
+  have hnum : ∀ i, lget ((powB C.n).num.getD j []) i = if (j : ℕ) = i ∧ i < C.n then 1 else 0 := by
+    intro i
+    simp only [powB, lget, List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range j.2,
+      Option.map_some, Option.getD_some]
+    by_cases hi : i < C.n
+    · simp [hi]
+    · simp [hi]
+  have hden : lget (powB C.n).den j = 1 := by
+    simp [powB, lget, List.getD_eq_getElem?_getD, j.2]
+  rw [OrderBasis.elem, hden, CPolynomial.toPoly_one, map_one, map_one, inv_one, mul_one]
+  rw [Finset.sum_eq_single (j : ℕ)]
+  · rw [hnum]; simp [j.2]
+  · intro i _ hij
+    rw [hnum, if_neg (by omega), CPolynomial.toPoly_zero, map_zero, map_zero, zero_mul]
+  · intro hj; exact absurd (Finset.mem_range.2 j.2) hj
+
+/-- An integral element has polynomial coordinates in `1, y, …, y^{n−1}` (`inR_of_regular`'s
+argument from integrality). -/
+lemma inR_of_integral (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ)
+    (hf : superF C = some f) (hsq : Squarefree (CPolynomial.toPoly f))
+    (z : FF C) (hzint : IsIntegral ℚ[X] z) : ∃ b : Fin C.n → Polynomial ℚ, InR C z b := by
+  have hn : 2 ≤ C.n := two_le_n_of_superF hf
+  set F := CPolynomial.toPoly f
+  have hF0 : F ≠ 0 := hsq.ne_zero
+  obtain ⟨c, hc, hdisc⟩ := discr_pbY C hf
+  have h1 := Algebra.discr_mul_isIntegral_mem_adjoin (RatFunc ℚ) (B := pbY C)
+    (by rw [pbY_gen]; exact G5.isIntegral_yF C) hzint
+  rw [hdisc, pbY_gen, algebraMap_smul] at h1
+  have hmem := mem_adjoin_of_smul C hf hsq _ (mul_ne_zero (Polynomial.C_ne_zero.2 hc)
+    (pow_ne_zero _ hF0)) (fun q hq hqd => hq.dvd_of_dvd_pow
+      ((Polynomial.isUnit_C.2 (Ne.isUnit hc)).dvd_mul_left.1 hqd)) z hzint h1
+  rw [Algebra.adjoin_singleton_eq_range_aeval] at hmem
+  obtain ⟨P, hP⟩ := hmem
+  have hdegT : C.toPoly.natDegree = C.n := by
+    rw [toPoly_of_superF C hf, Polynomial.natDegree_X_pow_sub_C]
+  have hQ : aeval (yF C) (P %ₘ C.toPoly) = z := by
+    rw [aeval_modByMonic_eq_self_of_root (aeval_yF_toPoly C)]; exact hP
+  have hdeg : (P %ₘ C.toPoly).natDegree < C.n := by
+    have := natDegree_modByMonic_lt P (G5.toPoly_monic C) (fun h => by
+      have := congrArg Polynomial.natDegree h; rw [hdegT, natDegree_one] at this; omega)
+    rwa [hdegT] at this
+  refine ⟨fun k => (P %ₘ C.toPoly).coeff k, ?_⟩
+  unfold InR
+  rw [← hQ, aeval_eq_sum_range' hdeg, Finset.sum_range]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  rw [Algebra.smul_def, IsScalarTower.algebraMap_apply ℚ[X] (RatFunc ℚ) (FF C)]
+
 /-- **M1-S4 (P2, finite places).** On G5's curves the power basis spans the integral closure of
 `ℚ[x]` (Trager's Proposition, p. 30, with squarefree `T`: `dᵢ = 1`; from G5's `inR_of_regular`). -/
 theorem powB_span (C : Curve) [Fact (Irreducible C.toPolyK)] (h : superM1 C = true) :
     (powB C.n).span C = (integralClosure (Polynomial ℚ) (FF C)).toSubmodule := by
-  sorry
+  obtain ⟨f, hf, hsq⟩ := squarefree_of_superM1 h
+  apply le_antisymm
+  · rw [OrderBasis.span, Submodule.span_le]
+    rintro _ ⟨j, rfl⟩
+    rw [powB_elem]
+    exact (integralClosure (Polynomial ℚ) (FF C)).pow_mem (G5.isIntegral_yF C) _
+  · intro z hz
+    obtain ⟨b, hb⟩ := inR_of_integral C f hf hsq z hz
+    rw [hb, OrderBasis.span]
+    refine Submodule.sum_mem _ fun k _ => ?_
+    rw [← IsScalarTower.algebraMap_apply, ← Algebra.smul_def, ← powB_elem]
+    exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨k, rfl⟩)
+
 
 /-- **M1-S4b (P2, infinity; review M-1).** On G5's curves `biInf` is integral over `ℚ[t]` and
 maximal at `t` (the conclusion `checkMaxAt` gives through `mem_span_of_checkMaxAt`). -/
