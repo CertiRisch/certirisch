@@ -192,6 +192,49 @@ lemma rMath_map (n : ℕ) (hn : 0 < n) (T D : K[X]) (c : ℕ → K[X]) :
   rw [Function.comp, hMath_eval φ n hn T D c α, Multiset.map_map]
   rfl
 
+/-- **`R(Z)` is a monomial iff `G` vanishes at every point over the roots of `D`** (`D` squarefree). -/
+lemma rMath_isMono_iff (n : ℕ) (hn : 0 < n) (T D : K[X]) (c : ℕ → K[X]) (hD0 : D ≠ 0)
+    (hDs : (D.map φ).Separable) :
+    IsMono (rMath n T D c) ↔ ∀ α ∈ (D.map φ).roots, ∀ β ∈ ((X ^ n - Polynomial.C ((T.map φ).eval α) : Ck[X]).roots),
+      gAt φ n c α β = 0 := by
+  rw [← isMono_map_iff φ, rMath_map φ n hn T D c]
+  have hlc : (D.map φ).leadingCoeff ^ degB n T D c ≠ 0 :=
+    pow_ne_zero _ (leadingCoeff_ne_zero.2 ((Polynomial.map_ne_zero_iff φ.injective).2 hD0))
+  rw [isMono_prod_iff _ hlc]
+  · simp only [ptsPairs, Multiset.mem_bind, Multiset.mem_map, neg_eq_zero]
+    constructor
+    · intro h α hα β hβ
+      exact neg_eq_zero.1 (h _ ⟨α, hα, β, hβ, rfl⟩)
+    · rintro h _ ⟨α, hα, β, hβ, rfl⟩
+      exact neg_eq_zero.2 (h α hα β hβ)
+  · simp only [ptsPairs, Multiset.mem_bind, Multiset.mem_map]
+    rintro _ ⟨α, hα, β, -, rfl⟩
+    rw [neg_ne_zero]
+    have hr := (mem_roots ((Polynomial.map_ne_zero_iff φ.injective).2 hD0)).1 hα
+    have := hDs.aeval_derivative_ne_zero (x := α) (by rw [coe_aeval_eq_eval]; exact hr)
+    rwa [coe_aeval_eq_eval] at this
+
+/-- **The Rothstein–Trager polynomial is a monomial iff `A` vanishes at the roots of `D`.** -/
+lemma rt_isMono_iff (A D : K[X]) (hAD : A.natDegree < D.natDegree) (hDs : (D.map φ).Separable) :
+    IsMono (Risch.rtResultantMath A D) ↔ ∀ α ∈ (D.map φ).roots, (A.map φ).eval α = 0 := by
+  have hD0 : D ≠ 0 := by rintro rfl; simp at hAD
+  rw [← isMono_map_iff φ, rtResultantMath_map φ A D hAD]
+  have hlc : (D.map φ).leadingCoeff ^ (D.natDegree - 1) ≠ 0 :=
+    pow_ne_zero _ (leadingCoeff_ne_zero.2 ((Polynomial.map_ne_zero_iff φ.injective).2 hD0))
+  have h := isMono_prod_iff _ hlc ((D.map φ).roots.map fun α => ((A.map φ).eval α, (derivative (D.map φ)).eval α))
+    (by
+      simp only [Multiset.mem_map]
+      rintro _ ⟨α, hα, rfl⟩
+      have hr := (mem_roots ((Polynomial.map_ne_zero_iff φ.injective).2 hD0)).1 hα
+      have := hDs.aeval_derivative_ne_zero (x := α) (by rw [coe_aeval_eq_eval]; exact hr)
+      rwa [coe_aeval_eq_eval] at this)
+  rw [Multiset.map_map] at h
+  erw [h]
+  simp only [Multiset.mem_map]
+  constructor
+  · intro h α hα; exact h _ ⟨α, hα, rfl⟩
+  · rintro h _ ⟨α, hα, rfl⟩; exact h α hα
+
 end Prod
 
 end Risch.AlgC.M1
