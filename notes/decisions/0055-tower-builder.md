@@ -32,7 +32,22 @@ After ADR 0053's gate (2026-11-22): "Report the tower-builder measurements when 
 
 ## Summary
 
-MEASURE_SUMMARY
+Measured through compiled Lean (an untrusted prototype builder in `speccorpus`, over
+`FQ (k + 6)`, 180 s per entry, no lock) on the 1,929 parametric entries `buildS` fails on, the
+design below builds **1,549** (80%), all with an exp step, so all go to S2b's queue (R-T3); 380 time
+out; **none is refused**:
+
+- **R-T1 (logConst, 1,745):** 1,186 need no `log κ` parameter (1,115 absorbed by choosing
+  generators up to constants, checked by a δ-test whose control shows the constant reaches the
+  top before absorption; 71 where it never reaches the top), 44 of them with an `e^q` parameter;
+  156 need `log κ` as a new parameter (42 also `e^q`); 359 time out.
+- **R-T2 (expRoot, 174):** 153 build with a lattice generator choice (115 need an exp generator
+  **rebased** by a log generator, `xⁿ` from `x^{4n−1}`; 38 only a rescaling); 21 time out. The
+  first run, without rebasing, refused 119 of them as "algebraic"; all were the prototype's
+  defect, not algebraic values.
+- **expConst (10):** all build with an `e^q` parameter.
+- **Constants met per built entry** (absorbed or not): at most 3, so `FQ (k + 3)` suffices: 153
+  none, 1,203 one, 179 two, 14 three.
 
 **Two findings shape the design.**
 
@@ -97,7 +112,61 @@ Every `logConst` entry has a symbolic power: the constant comes from the front e
 
 ## Measurements R-T1–R-T3
 
-MEASURE_SECTION
+**Instrument.** `speccorpus … paramproto` (scratch: `~/scratch/wt-tb/Scripts/SpecCorpus.lean`,
+uncommitted; copies `~/scratch/tb-scope/rt/SpecCorpus.v1.lean`, `SpecCorpus.v2.lean`), compiled,
+run by `~/scratch/tb-scope/rt/p2.py 180 10 paramproto` (180 s per entry, 10 at a time, `--no-lock`
+correctness mode, nice 19, each compile and run under the 16 GB cap; peak RSS 91 MB). It is an
+untrusted builder over `FQ (k + J)`, `J = 6` spare parameters for the new constants, using the
+repository's `spanQS`, `constOfK`, `radProdK`, `combQK` and `TowerK`:
+
+- exp nodes: the ℚ-span relation; integral → a rewrite (with an `e^q` parameter if `q ≠ 0`);
+  a fractional exp coefficient → restart with that generator **rescaled** (`exp(a/d)`); a
+  fractional log coefficient → restart with an exp generator **rebased**
+  (`exp((a + Σcₗθₗ)/d)`, `cₗ` solving `rₑcₗ ≡ rₗ mod 1`), or refuse `algebraic` if no exp
+  generator's denominator allows it;
+- log nodes: the multiplicative relation `vᴺ = κ·Πρᵏ`; `κ ≠ 1` → a `log κ` parameter;
+- absorption (R-T1): rerun with each log generator shifted by `s = p/(N·r·m)` (`p` the constant's
+  parameter); **absorbed** when the top value and the tower's `w`s are equal under `p` and
+  `p + 1` (the δ-test); the control `run1_depends` checks that without the shift they differ;
+- **self-check** (added in run 2): every exp node's value `V` satisfies `D V = D B·V` and every
+  log node's `D V·U = D U` in the tower (`B`, `U` the child's value).
+
+**Controls** (`controls2.json`, `controls2.out`; all as expected): C1 `xⁿ·log(c·xⁿ)` absorbed;
+C2 the same plus `log x` not absorbed; C3 `e^{2x}·eˣ` rescaled; C4 `log x·exp(½ log x)` algebraic;
+C5 `eˣ·e^{x+1}` an `e^q` parameter, not absorbed; C6 `log x² + log x` a log pair; C7
+`log x + log(−x)` (`κ = −1`) not absorbed; C8 a log tower; C9 two powers absorbed; C10
+`x^{−5n−1}·(c + xⁿ)` rebased; C11 `x^{n+½}·xⁿ` algebraic; C12 `x^{2n+1}·xⁿ` rebased.
+**Negative control of the self-check:** with the rebase's `Πρₗ^{−cₗ}` factor deleted, it fails
+on C10 and C12 (and still passes C3, which is not rebased).
+
+**Results, run 2** (`p_paramproto.jsonl`, `rt_v2_summary.txt`; all 1,929 finished, exit 0):
+
+| first failing reason (`buildS`) | entries | built, no constant | log constant absorbed | log constant never reaches the top | `log κ` parameter | `e^q` parameter only | timeout |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `logConst` | 1,745 | — | 1,115 (44 also `e^q`) | 71 | 156 (42 also `e^q`) | — | 359 |
+| `expRoot` | 174 | 153 (115 rebased, 38 rescaled) | — | — | — | — | 21 |
+| `expConst` | 10 | — | — | — | — | 10 | — |
+| **total** | **1,929** | **153** | **1,115** | **71** | **156** | **10** | **380** |
+
+- **R-T1:** of the 1,745 `logConst` entries, **1,186 need no `log κ` parameter** (1,115 + 71),
+  156 need it; 359 time out.
+- **R-T2:** of the 174 `expRoot` entries, **153 build**; 21 time out.
+- **R-T3:** **all 1,549 built entries have an exp step**, so all reach `integrateP`'s "an exp
+  step (S2b)" exit; none answers today. 739 of them are elementary by Rubi.
+- **Self-check:** passed on all 1,549.
+- **Refusals:** none (`algebraic`: 0).
+- **Timeouts:** 380 (106 Rubi-elementary), the cost of `FQ (k + 6)` arithmetic with 6 spare
+  parameters when at most 3 are used; the builder sizes `j` to need.
+
+**Run 1 against run 2.** Run 1 (`p_paramproto.v1.jsonl`, the same instrument without rebasing or
+the self-check) built 1,423, refused 134 `algebraic`, and timed out on 372. Of the 134: 115 build
+after rebasing, 5 build with parameters, 14 time out. The self-check costs time (≈ ×1.3–2.5 per
+entry): 31 entries built in run 1 time out in run 2, and 37 the other way. Built in either run:
+1,580.
+
+**What the numbers do not show.** The prototype's absorption is the δ-test, not a proof (decision
+D2); the counts are of entries whose top value the test finds free of the constant. Each built
+entry is a candidate for S2b, not an answer.
 
 ## The design
 
@@ -158,7 +227,7 @@ whose arguments contain them where the lattice needs it):
   log generators' realization shifts (the prototype's `shiftsOf`), so that defects cancel where
   they can.
 - **parameters:** the defects left in the top become new parameters (`FQ k → FQ (k + j)`,
-  `j` as needed: R-T1 measured `j ≤ 3`).
+  `j` as needed: R-T measured `j ≤ 3`).
 
 ### B3. The meaning and the refusal reasons
 
