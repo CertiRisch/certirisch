@@ -847,6 +847,19 @@ import Risch.Analytic.Algebraic
 import Risch.Analytic.TrigGerm2
 import Risch.Interval.Basic
 import Risch.Interval.Eval
+import Risch.AlgC.Spec
+import Risch.AlgC.Interfaces
+import Risch.Fac.Defs
+import Risch.Fac.ZList
+import Risch.Fac.Rabin
+import Risch.Fac.Hensel
+import Risch.Fac.RRef
+import Risch.Fac.BerlekampAlg
+import Risch.Fac.BerlekampSplit
+import Risch.Fac.ZCertComplete
+import Risch.Fac.Recombine
+import Risch.Fac.FactorQ
+import Risch.Fac.Instances
 
 /-!
 # Risch: a verified integration procedure
