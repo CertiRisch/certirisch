@@ -327,16 +327,17 @@ drift in the repository's `linT_iff` (instance binders omitted), fixed in the li
   positive, 51 negative controls; 53 compiles, 3 at a time)", exit 0, on the final file. The
   negatives include `TanRefuse.Meaning`'s `undefined` as v2's `S e ∧ ¬ TanValid e` (re-review L-1)
   and as `True`, and `TanCompleteOn` with a field dropped (the re-review's suggestions).
-- `check_lemma_map.py`: two errors, both the `?`-name gap: its cited-lemma pattern
-  `_root_\.(Risch\.[\w.']+)` (`scripts/check_lemma_map.py:250`) excludes `?`, so the statement
-  check's copies of `ratOf?_spec` and `inTanClass?_iff` are reported as citing no repository lemma.
-  This is the same gap as `check_failure_sites.py`'s (re-review L-2, with the main session). Not
-  changed here (trust base). Until it is fixed, pre-flight's `check_lemma_map.py --text-only` fails
-  on this branch.
+- `check_lemma_map.py` before main's `?`-name fix: two errors, both the `?`-name gap (its cited-lemma
+  pattern `_root_\.(Risch\.[\w.']+)` cut `ratOf?_spec` and `inTanClass?_iff` at the `?`; re-review
+  L-2). After merging main's fix (`09502bae`) into the branch (`7c4640f4`): `lake build` exit 0;
+  `check_lemma_map.py`: "passed (320 proved rows, 24 superseded rows, 22 headlines checked, 860
+  signed-off statements checked (2 exempt), 0 warnings ...)"; `check_failure_sites.py` on this ADR
+  with the v3 draft: "passed (18 rows ...)", now reading `inTanClass?_iff`; `preflight.sh`: passed;
+  `Test/Adr53Statements.lean` and `Test/Adr53Tan.lean`: exit 0.
 
 **For the lead's sign-off (trust base) before the gate:** `Test/Adr53Statements.lean`,
-`scripts/test_adr53_statements.py`, its registration in `ci.yml` and `fullsuite.sh`, and the
-`?`-name fix in `check_lemma_map.py` (or an exemption) that the gate's pre-flight needs.
+`scripts/test_adr53_statements.py`, and its registration in `ci.yml` and `fullsuite.sh`. (The
+`?`-name fix is on main, signed off separately.)
 
 ## Stages, estimate, stop triggers
 
