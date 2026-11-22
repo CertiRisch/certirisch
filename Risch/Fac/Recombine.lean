@@ -686,6 +686,54 @@ theorem rstep_spec (hc : RCtx p k fz lifts) [Fact (1 < p ^ k)]
       rw [Finset.mem_Ioc]
       omega
 
+/-- **Zassenhaus recombination is complete**: `recombine` returns monic factors of `fz`, each
+irreducible over `ℤ`, with product `fz`. -/
+theorem recombine_spec (hc : RCtx p k fz lifts) [Fact (1 < p ^ k)] (hL : lifts ≠ []) :
+    toPolyZ fz = ((recombine (p ^ k) fz lifts).map toPolyZ).prod ∧
+      ∀ G ∈ recombine (p ^ k) fz lifts, G.getLast? = some 1 ∧ Irreducible (toPolyZ G) := by
+  set L := lifts.length with hLdef
+  have hL1 : 1 ≤ L := List.length_pos_iff.2 hL
+  set step := fun (st : List ℤ × List ℕ × List (List ℤ)) (_ : ℕ) =>
+    rstep (p ^ k) (lifts.map (polyZ (p ^ k))) st with hstep
+  have h0 : RecInv p k fz lifts (fz, List.range L, []) := by
+    refine ⟨hc.fzl, by simp, List.nodup_range, fun j hj => List.mem_range.1 hj, ?_, hc.prod, by simp⟩
+    intro h'; rw [List.range_eq_nil] at h'; omega
+  have hfold : ∀ t, let st := (List.range t).foldl step (fz, List.range L, [])
+      RecInv p k fz lifts st ∧ (Irreducible (toPolyZ st.1) ∨ st.2.1.length + t ≤ L) := by
+    intro t
+    induction t with
+    | zero => exact ⟨h0, Or.inr (by simp)⟩
+    | succ t ih =>
+      obtain ⟨hI, hD⟩ := ih
+      simp only [List.range_succ, List.foldl_append, List.foldl_cons, List.foldl_nil]
+      set st := (List.range t).foldl step (fz, List.range L, [])
+      obtain ⟨hI', hS⟩ := rstep_spec hc st hI
+      refine ⟨hI', ?_⟩
+      rcases hD with hirr | hlen
+      · rcases hS with ⟨heq, -⟩ | ⟨-, hn⟩
+        · left; rw [show step st t = st from heq]; exact hirr
+        · exact absurd hirr hn
+      · rcases hS with ⟨heq, hirr⟩ | ⟨hlt, -⟩
+        · left; rw [show step st t = st from heq]; exact hirr
+        · right; show (step st t).2.1.length + (t + 1) ≤ L
+          have : (step st t).2.1.length < st.2.1.length := hlt
+          omega
+  obtain ⟨hI, hD⟩ := hfold L
+  set st := (List.range L).foldl step (fz, List.range L, [])
+  have hirr : Irreducible (toPolyZ st.1) := by
+    rcases hD with h' | h'
+    · exact h'
+    · exfalso
+      have : st.2.1.length = 0 := by omega
+      exact hI.ne (List.eq_nil_of_length_eq_zero this)
+  rw [recombine_eq]
+  simp only
+  refine ⟨?_, fun G hG => ?_⟩
+  · rw [List.map_append, List.prod_append, List.map_singleton, List.prod_singleton, hI.fac, mul_comm]
+  · rcases List.mem_append.1 hG with h' | h'
+    · exact hI.out G h'
+    · rw [List.mem_singleton.1 h']; exact ⟨hI.fl, hirr⟩
+
 end Loop
 
 end Risch.AlgC
