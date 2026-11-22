@@ -16,8 +16,11 @@ A row of `notes/lemma-map.md` whose status cell starts with `` `proved` `` passe
      does not resolve in the audit) must pass `#check` in a generated file importing `Risch`
      (skipped with `--no-external`).
 
-Backticked text that is not a name (contains spaces, `/`, or operators, or is a plain word
-with neither `.` nor `_`, such as `K` or `todo`) is ignored. Planned names in a `proved`
+Backticked text that is not a name (not Lean identifier syntax, or a plain word with neither
+`.` nor `_`, such as `K` or `todo`) is ignored. Names are Lean's full identifier syntax, here and in
+the statements files (scripts/lean_ident.py: `?`, `!`, primes, subscripts, Greek and letterlike
+symbols, `«…»`; lead, 2026-11-22, after ADR 0053's cited `inTanClass?_iff` and `ratOf?_spec` were
+cut at the `?`), compared as Lean prints them (`«foo»` is `foo`). Planned names in a `proved`
 row must not be backticked as names; write them in prose or mark the row otherwise.
 
 Further checks (added for the v0.5 review):
@@ -80,10 +83,11 @@ import tempfile
 from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import proclimit  # noqa: E402  (Lean's memory cap, CLAUDE.md rule 18)
+import lean_ident  # noqa: E402  (Lean's identifier syntax)
 
 ROOT = Path(__file__).resolve().parent.parent
 ALLOWED = {"propext", "Classical.choice", "Quot.sound"}
-NAME_RE = re.compile(r"^\.?[^\W\d][^\s`/(){}\[\],:=<>+*−·∣≠∈≤≥→↔∑∏|;\"\\]*$")
+NAME_RE = re.compile(r"^\.?" + lean_ident.NAME + r"$")
 
 
 def load_audit(path):
@@ -110,8 +114,13 @@ def is_name(tok):
 
 
 def namespaces(qualified):
-    parts = qualified.split(".")
-    return [".".join(parts[:i]) for i in range(len(parts) - 1, 0, -1)]
+    parts = lean_ident.components(qualified)
+    return [lean_ident.join(parts[:i]) for i in range(len(parts) - 1, 0, -1)]
+
+
+def canon_tok(tok):
+    """A backticked name as Lean prints it (a relative name keeps its leading `.`)."""
+    return ("." if tok.startswith(".") else "") + lean_ident.canon(tok.lstrip("."))
 
 
 # check 7: the highest plain RISCH-n on main when ADR-scoped IDs started (lead, 2026-11-16)
@@ -211,7 +220,8 @@ def example_theorems(d):
             if m and ns and ns[-1] == m.group(1):
                 ns.pop()
                 continue
-            m = re.match(r"^(?:@\[[^\]]*\]\s*)?(?:protected\s+)?theorem\s+([^\s:({\[]+)", line)
+            m = re.match(r"^(?:@\[[^\]]*\]\s*)?(?:protected\s+)?theorem\s+(" + lean_ident.NAME + ")",
+                         line)
             if m:
                 out.append(".".join(ns + [m.group(1)]))
     return out
@@ -238,17 +248,18 @@ def signed_off_statements(path):
     lines = Path(path).read_text(encoding="utf-8").splitlines()
     out = []
     for i, line in enumerate(lines):
-        m = re.match(r"^theorem\s+([^\s:({\[]+)", line)
+        m = re.match(r"^theorem\s+(" + lean_ident.NAME + ")", line)
         if not m:
             continue
         j = i + 1
         while j < len(lines) and not DECL_START.match(lines[j]):
             j += 1
         chunk = "\n".join(lines[i:j])
-        name = m.group(1)
-        final = name.rsplit(".", 1)[-1]
-        refs = sorted({r for r in re.findall(r"_root_\.(Risch\.[\w.']+)", chunk)
-                       if r.rsplit(".", 1)[-1] == final})
+        name = lean_ident.canon(m.group(1))
+        final = lean_ident.components(name)[-1]
+        refs = sorted({lean_ident.canon(r)
+                       for r in re.findall(r"_root_\.(Risch\." + lean_ident.NAME + ")", chunk)
+                       if lean_ident.components(r)[-1] == final})
         out.append((name, refs))
     return out
 
@@ -323,6 +334,7 @@ def main():
             tok = tok.strip()
             if not is_name(tok):
                 continue
+            tok = canon_tok(tok)
             if tok.startswith("Risch.") and text_only:
                 context.append(tok)
                 covered.add(tok)

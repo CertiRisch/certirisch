@@ -171,6 +171,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import proclimit  # noqa: E402  (rule 11: each compile in its own session)
+import lean_ident  # noqa: E402  (Lean's identifier syntax)
 
 
 SCRATCH = Path(os.path.expanduser("~/scratch"))  # rule 8: not /tmp
@@ -202,7 +203,8 @@ def strip_comments(src: str) -> str:
 def sorry_helper(src: str, name: str) -> str:
     """Replace the tactic proof of `theorem|lemma NAME ... := by` with `sorry` (the indented block
     after `:= by`, up to the next line that is not indented or is blank)."""
-    m = re.search(r"^(theorem|lemma) " + re.escape(name) + r"\b", src, re.M)
+    # lean_ident.END, not \b: \b never matches after a final `?`, `!` or `'` followed by a space
+    m = re.search(r"^(theorem|lemma) " + re.escape(name) + lean_ident.END, src, re.M)
     if not m:
         raise SystemExit(f"helper {name}: not found")
     by = src.find(":= by\n", m.end())

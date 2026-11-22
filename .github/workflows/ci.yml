@@ -120,7 +120,11 @@ jobs:
             scripts/test_install_user_hook.py scripts/test_lemma_map_merge.sh
 
       - name: Failure-site check self-test (scripts/check_failure_sites.py)
-        run: python3 scripts/test_check_failure_sites.py
+        # test_lean_ident.py: Lean's identifier syntax shared by check_failure_sites.py,
+        # check_lemma_map.py and mutate_common.py (lead, 2026-11-22: ?-names were skipped or cut)
+        run: |
+          python3 scripts/test_lean_ident.py
+          python3 scripts/test_check_failure_sites.py
 
       - name: Report extraction self-test (scripts/extract_subagent_report.py)
         run: python3 scripts/test_extract_subagent_report.py
