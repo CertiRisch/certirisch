@@ -339,6 +339,11 @@ drift in the repository's `linT_iff` (instance binders omitted), fixed in the li
 `scripts/test_adr53_statements.py`, and its registration in `ci.yml` and `fullsuite.sh`. (The
 `?`-name fix is on main, signed off separately.)
 
+**The lead's trust-base sign-off (2026-11-22), verbatim:** "Signed off: Test/Adr53Statements.lean,
+scripts/test_adr53_statements.py (2 positive, 51 negative controls), and their ci.yml and fullsuite.sh
+registration. Run gate_merge.sh adr53-tanpull. Report the tower-builder measurements when that run
+finishes (no rush), then draft the tower builder's ADR from them."
+
 ## Stages, estimate, stop triggers
 
 | stage | content | raw lines |
