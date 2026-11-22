@@ -1,7 +1,7 @@
 {
- "draft": "/home/claude/scratch/adr52/Draft.lean",
+ "draft": "/home/claude/scratch/adr52/v2/Draft.lean",
  "tests": [
-  "/home/claude/scratch/adr52/TestsBody.lean"
+  "/home/claude/scratch/adr52/v2/TestsBody.lean"
  ],
  "helpers": [],
  "equivalent": {},
@@ -86,6 +86,11 @@
    "name": "M16 factorSqf: degree ≤ 1 test widened to ≤ 2",
    "old": "  if m.natDegree ≤ 1 then [m] else\n  let fz",
    "new": "  if m.natDegree ≤ 2 then [m] else\n  let fz"
+  },
+  {
+   "name": "M17 zcertAt: the pattern's factors are Berlekamp's, not the lifts (L-3)",
+   "old": "  ⟨scaleD m, [⟨p, ls, mf.rabin⟩], k, ls⟩",
+   "new": "  ⟨scaleD m, [mf], k, ls⟩"
   }
  ],
  "prop_mutants": [
@@ -96,13 +101,13 @@
   },
   {
    "name": "P2 Holds: integral without the nonvanishing of the u_i",
-   "old": "  | .integral a => ∃ ρ : Ck, cval ρ a.μ = 0 ∧ (∀ cu ∈ a.logs, R.eval ρ cu.2 ≠ 0) ∧",
-   "new": "  | .integral a => ∃ ρ : Ck, cval ρ a.μ = 0 ∧"
+   "old": "(∀ cu ∈ a.logs, R.kx ρ cu.2.den ≠ 0 ∧ R.eval ρ cu.2 ≠ 0) ∧",
+   "new": "(∀ cu ∈ a.logs, R.kx ρ cu.2.den ≠ 0) ∧"
   },
   {
    "name": "P3 Holds: integral without the root of mu",
-   "old": "  | .integral a => ∃ ρ : Ck, cval ρ a.μ = 0 ∧ (∀ cu ∈ a.logs, R.eval ρ cu.2 ≠ 0) ∧",
-   "new": "  | .integral a => ∃ ρ : Ck, (∀ cu ∈ a.logs, R.eval ρ cu.2 ≠ 0) ∧"
+   "old": "∃ ρ : Ck, cval ρ a.μ = 0 ∧\n      R.kx ρ a.v.den",
+   "new": "∃ ρ : Ck,\n      R.kx ρ a.v.den"
   },
   {
    "name": "P4 Valid: irreducibility dropped",
@@ -118,6 +123,36 @@
    "name": "P6 CompleteOn: refused_of_invalid dropped",
    "old": "  refused_of_invalid : ∀ inp, ¬ inp.Valid → ∃ why, run inp = .refused why",
    "new": "  refused_of_invalid : True"
+  },
+  {
+   "name": "P7 Holds: integral without the certificate of mu (M-1)",
+   "old": "  | .integral a => checkIrrZ a.μ a.μcert = true ∧ ∃ ρ : Ck,",
+   "new": "  | .integral a => ∃ ρ : Ck,"
+  },
+  {
+   "name": "P8 Holds: integral without v's nonzero denominator (L-1)",
+   "old": "      R.kx ρ a.v.den ≠ 0 ∧ (∀ cu ∈ a.logs,",
+   "new": "      (∀ cu ∈ a.logs,"
+  },
+  {
+   "name": "P9 Holds: integral without the u_i's nonzero denominators (L-1)",
+   "old": "(∀ cu ∈ a.logs, R.kx ρ cu.2.den ≠ 0 ∧ R.eval ρ cu.2 ≠ 0) ∧",
+   "new": "(∀ cu ∈ a.logs, R.eval ρ cu.2 ≠ 0) ∧"
+  },
+  {
+   "name": "P10 CompleteOn: refused_meaning dropped (L-2)",
+   "old": "  refused_meaning : ∀ inp why, run inp = .refused why → why.Meaning inp",
+   "new": "  refused_meaning : True"
+  },
+  {
+   "name": "P11 Meaning: outOfScope claims nothing (L-2)",
+   "old": "  | .outOfScope => inp.Valid",
+   "new": "  | .outOfScope => True"
+  },
+  {
+   "name": "P12 IrrCertSystem: completeness existential again (M-4)",
+   "old": "    check g (produce g) = true",
+   "new": "    ∃ w, check g w = true"
   }
  ],
  "prop_survivors": {}
