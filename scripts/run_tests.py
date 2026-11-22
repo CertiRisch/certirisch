@@ -98,6 +98,12 @@ TIMED = {
                                              # alone, 2026-11-21; sequential for its memory)
     "Test/Kernel/Adr49K1.lean": 300,        # ADR 0049 review L-2: k1_run, integrateC in the kernel
                                              # (28.3 s, 9.0 GB alone, 2026-11-21; as above)
+    "Test/Kernel/Adr50Roots.lean": 300,     # ADR 0050 (A6b): path_atan, path_real_roots, the
+                                             # argument and openness controls, integrateExpr in the
+                                             # kernel (84.7 s, 7.8 GB, nice 19, 2026-11-21; sequential
+                                             # for its memory)
+    "Test/Kernel/Adr50LogAtan.lean": 300,   # ADR 0050 review L-1: path_log_atan (59.8 s, 8.4 GB; as
+                                             # above)
 }
 
 # Budget-only files: file -> time limit in seconds, enforced in the parallel phase. The split
@@ -168,6 +174,8 @@ RSS_MB = {
     "Test/Kernel/Adr46HypK.lean": 12000,     # 8.5 GB measured (2026-11-20), with headroom
     "Test/Kernel/Adr49Atan.lean": 12000,     # 7.7 GB measured (2026-11-21), with headroom
     "Test/Kernel/Adr49K1.lean": 12000,       # 9.0 GB measured (2026-11-21), with headroom
+    "Test/Kernel/Adr50Roots.lean": 12000,    # 7.8 GB measured (2026-11-21), with headroom
+    "Test/Kernel/Adr50LogAtan.lean": 12000,  # 8.4 GB measured (2026-11-21), with headroom
 }
 NO_LIMIT = 10 ** 9
 GITHUB_FACTOR = 4

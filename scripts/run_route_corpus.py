@@ -441,7 +441,7 @@ def time_tests(pattern="RouteCorpus[0-9]*.lean"):
     worst = 0
     for f in sorted((ROOT / "Test").glob(pattern)):
         st, t, rss, rc, out, err = proclimit.run_limited(
-            ["lake", "env", "lean", str(f.relative_to(ROOT))], 600, None, cwd=ROOT)
+            ["lake", "env", "lean", str(f.relative_to(ROOT))], 600, proclimit.LEAN_RSS_MB, cwd=ROOT)
         ok = st == "ok" and rc == 0
         print(f"{f.relative_to(ROOT)}: {'ok' if ok else 'FAILED ' + st} {t:.1f} s, peak {rss:.0f} MB"
               + ("" if ok else "\n" + (out + err)[:800]))

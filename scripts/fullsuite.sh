@@ -65,15 +65,23 @@ case "${FULLSUITE_STEPS:-real}" in
     step "stub after" 1 echo "stub after ran"
     ;;
   real)
-    step build 1 lake build
+    # the build in a systemd user scope under Lean's memory cap (CLAUDE.md rule 18; a full build
+    # peaked at 7.3 GB; the same flags as proclimit.LAKE_BUILD_SCOPE)
+    step build 1 systemd-run --user --scope -q -p MemoryMax=16384M -p MemorySwapMax=0 \
+      -p OOMPolicy=continue lake build
     step sorry 20 no_sorry
     step "imports selftest" 1 python3 scripts/test_check_imports.py
     step imports 1 python3 scripts/check_imports.py
     step "axioms selftest" 1 ./scripts/test_check_axioms.sh
     step axioms 1 ./scripts/check_axioms.sh
+    # no @[implemented_by]/@[extern] on a Risch declaration, read from the environment (ADR 0052 rule R2;
+    # lead, 2026-11-21)
+    step "implemented_by selftest" 1 python3 scripts/test_no_implemented_by_lean.py
+    step "implemented_by" 1 python3 scripts/check_no_implemented_by_lean.py
     step "lemma map selftest" 1 python3 scripts/test_check_lemma_map.py
     step "lemma map" 1 python3 scripts/check_lemma_map.py
     step "fullsuite selftest" 1 ./scripts/test_fullsuite.sh
+    step "lean identifier syntax selftest" 1 python3 scripts/test_lean_ident.py
     step "failure-site check selftest" 1 python3 scripts/test_check_failure_sites.py
     step "report extraction selftest" 1 python3 scripts/test_extract_subagent_report.py
     step "mutation harness selftest" 1 python3 scripts/test_mutate_common.py
@@ -120,6 +128,8 @@ case "${FULLSUITE_STEPS:-real}" in
     step "adr48 statements negative control" 1 python3 scripts/test_adr48_statements.py
     step "adr49 statements negative control" 1 python3 scripts/test_adr49_statements.py
     step "adr47 statements negative control" 1 python3 scripts/test_adr47_statements.py
+    step "adr50 statements negative control" 1 python3 scripts/test_adr50_statements.py
+    step "adr52 statements negative control" 1 python3 scripts/test_adr52_statements.py
     step "adr53 statements negative control" 1 python3 scripts/test_adr53_statements.py
     step "kill-guard hook selftest" 1 python3 scripts/test_no_pattern_kill.py
     step "user-level hook install selftest" 1 python3 scripts/test_install_user_hook.py

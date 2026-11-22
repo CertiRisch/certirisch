@@ -24,7 +24,6 @@ Usage:
 import argparse
 import json
 import re
-import subprocess
 import sys
 import time
 from pathlib import Path
@@ -33,6 +32,9 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 import g0q_frontend as G  # noqa: E402
 import sympy as sp  # noqa: E402
+import os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import proclimit  # noqa: E402  (Lean's memory cap, CLAUDE.md rule 18)
 
 CORPUS = ROOT / "corpus" / "explog_excluded.json"
 RESULTS_JSON = ROOT / "corpus" / "g0q_results.json"
@@ -82,8 +84,7 @@ def run_lean(done):
     src = scratch / "G0QCorpusRun.lean"
     src.write_text("\n".join(body), encoding="utf-8")
     t0 = time.time()
-    p = subprocess.run(["lake", "env", "lean", str(src)], cwd=ROOT, capture_output=True,
-                       text=True)
+    p = proclimit.run_lean(["lake", "env", "lean", str(src)], cwd=ROOT)
     secs = time.time() - t0
     tags = dict(re.findall(r'"RESULT (\S+) ([^"]*)"', p.stdout))
     if p.returncode != 0 or set(tags) != set(ids):
