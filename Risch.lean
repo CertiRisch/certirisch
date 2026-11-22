@@ -847,6 +847,9 @@ import Risch.Analytic.Algebraic
 import Risch.Analytic.TrigGerm2
 import Risch.Interval.Basic
 import Risch.Interval.Eval
+import Risch.AlgC.Spec
+import Risch.AlgC.Interfaces
+import Risch.Fac.Defs
 
 /-!
 # Risch: a verified integration procedure
