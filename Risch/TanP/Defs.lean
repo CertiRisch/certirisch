@@ -1,8 +1,9 @@
 import Risch.ParamFront.SoundFQ
 import Risch.FF.Span
+import Risch.Analytic.Germ
 
 /-!
-# ADR 0053 (draft v1): the tan-pullback stage, definitions
+# ADR 0053 (draft v2): the tan-pullback stage, definitions
 
 **Draft, not signed off.** Parametric trigonometric integrands that are rational functions of
 `sin` and `cos` of rational multiples of one affine form `a·x + b` (`a ≠ 0`; `a, b` in a
@@ -18,10 +19,13 @@ laws.
   on an additive subgroup `A`); `ExprT.eval`, `ExprT.Defined`.
 - TD3 `linT`, `ratOf?`, `qgcd`: affine forms, rational ratios over `ConstSpan`, the generator.
 - TD4 `scn`, `pull`: the pullback to `K(t)` (`LvlK K 0`, `t` read as `x`).
-- TD5 `TanProblem`, `toTan`: the problem, computed from `e` (rule 9c: no witness is supplied).
+- TD5 `front`, `bareX`, `inTanClass?`, `TanRefuse`, `TanProblem`, `toTan`: the class check and
+  the problem, computed from `e` (rule 9c: no witness is supplied); a refusal has a typed reason.
 - TD6 `TanResult`, `tanRun`: the run.
-- TD7 `TanResult.Holds`: the meaning (ADR 0044's P-D7 with `TrigFns` in place of `ExpLog`).
+- TD7 `TanResult.Holds`, `TanValid`, `TanRefuse.Meaning`: what an answer and a refusal mean
+  (ADR 0044's P-D7 with `TrigFns` in place of `ExpLog`; ADR 0052's A-D3 for the reasons).
 - TD8 `Affine`, `RatTrig`, `InTanClass`: the precondition, stated without the run's functions.
+- TD9 `TanCompleteOn`: ADR 0052's `CompleteOn` (A-D6) in this stage's realizations.
 -/
 
 namespace Risch.TanP
@@ -72,14 +76,14 @@ end ExprT
 /-! ## TD2: the meaning of `sin` and `cos` -/
 
 /-- **TD2. `sin` and `cos` in a differential field `L`**, on an additive subgroup `A` of
-arguments: the derivative laws, the addition laws and `S² + C² = 1`. (`S 0 = 0`, `C 0 = 1`, the
-parity laws and the half-angle forms follow; the derivative laws alone do not fix `S (2a)`.) -/
+arguments: `sin`'s derivative law, the addition laws and `S² + C² = 1`. (`cos`'s derivative law
+`(C a)′ = −a′·S a` follows in characteristic `0` (TP-S0c, review L-2), as do `S 0 = 0`, `C 0 = 1`,
+the parity laws and the half-angle forms; the derivative laws alone do not fix `S (2a)`.) -/
 structure TrigFns (L : Type u) [Field L] [Differential L] where
   A : AddSubgroup L
   S : L → L
   C : L → L
   deriv_S : ∀ a ∈ A, (S a)′ = a′ * C a
-  deriv_C : ∀ a ∈ A, (C a)′ = -(a′ * S a)
   S_add : ∀ a ∈ A, ∀ b ∈ A, S (a + b) = S a * C b + C a * S b
   C_add : ∀ a ∈ A, ∀ b ∈ A, C (a + b) = C a * C b - S a * S b
   pyth : ∀ a ∈ A, S a ^ 2 + C a ^ 2 = 1
@@ -101,7 +105,9 @@ def eval (σ : K →+* L) (T : TrigFns L) (X : L) : ExprT K → L
   | .cos a => T.C (eval σ T X a)
 
 /-- **TD2.** `e` is defined at `X`: no inverse (or negative power) of `0`, every trig argument
-in `T.A`. -/
+in `T.A`. This is definedness **as an element of `L`**: in TP-S7's model, the field of meromorphic
+germs at `z₀`, it means "defined as a meromorphic germ", not "finite at `z₀`" (`1/(1 + cos x)` is
+defined in every model, though it has a pole at `x = π`; review L-3). -/
 def Defined (σ : K →+* L) (T : TrigFns L) (X : L) : ExprT K → Prop
   | .x | .cst _ => True
   | .add a b | .mul a b => Defined σ T X a ∧ Defined σ T X b
@@ -150,10 +156,11 @@ def qgcd (rs : List ℚ) : ℚ :=
   ((rs.foldl (fun (g : ℕ) r => Nat.gcd g r.num.natAbs) 0 : ℕ) : ℚ) /
     ((rs.foldl (fun (l : ℕ) r => Nat.lcm l r.den) 1 : ℕ) : ℚ)
 
-/-- **TD3.** The ratio of the form `(a, b)` to `(a₀, b₀)`: `r` with `a = r·a₀`, `b = r·b₀`. -/
+/-- **TD3.** The ratio of the form `(a, b)` to `(a₀, b₀)`: `r ≠ 0` with `a = r·a₀`, `b = r·b₀`.
+A zero ratio (the argument `0·θ₀`, a constant) is refused, as TD8's `r ≠ 0` (review H-1). -/
 def ratioTo (a₀ b₀ : K) (ab : K × K) : Option ℚ := do
   let r ← ratOf? (ab.1 / a₀)
-  if ab.1 = (r : K) * a₀ ∧ ab.2 = (r : K) * b₀ then pure r else none
+  if r ≠ 0 ∧ ab.1 = (r : K) * a₀ ∧ ab.2 = (r : K) * b₀ then pure r else none
 
 /-! ## TD4: the pullback to `K(t)` -/
 
@@ -198,7 +205,37 @@ def pull (q : ℚ) (a₀ b₀ : K) : ExprT K → Option (LvlK K 0)
   | .sin a => do pure (scn (← mult q a₀ b₀ a)).1
   | .cos a => do pure (scn (← mult q a₀ b₀ a)).2
 
-/-! ## TD5: the problem -/
+/-! ## TD5: the class check and the problem -/
+
+/-- **TD5. The front half:** the first trig argument's form `(a₀, b₀)` (`a₀ ≠ 0`), every
+argument's nonzero rational ratio to it (both coordinates), and `q` their gcd. No `K(t)`
+arithmetic. -/
+def front (e : ExprT K) : Option (ℚ × K × K) := do
+  let forms ← e.trigArgs.mapM linT
+  let (a₀, b₀) ← forms.head?
+  if a₀ = 0 then none
+  let rs ← forms.mapM (ratioTo a₀ b₀)
+  let q := qgcd rs
+  if q = 0 then none
+  pure (q, a₀, b₀)
+
+/-- **TD5.** `x` occurs outside every trig node. -/
+def bareX : ExprT K → Bool
+  | .x => true
+  | .cst _ => false
+  | .add a b | .mul a b => bareX a || bareX b
+  | .neg a | .inv a | .zpow a _ => bareX a
+  | .sin _ | .cos _ => false
+
+/-- **TD5. The class, decided on the input alone** (ADR 0052's R1; review M-1): TP-S9
+`inTanClass?_iff`. -/
+def inTanClass? (e : ExprT K) : Bool := (front e).isSome && !bareX e
+
+/-- **TD5. Why the run refused** (review M-1; meanings: `TanRefuse.Meaning`, TD7). -/
+inductive TanRefuse where
+  | outOfClass
+  | undefined
+  deriving DecidableEq, Repr
 
 /-- **TD5.** The problem `toTan` computes from `e` (problem data only, rule 9c): the generator
 `θ₀ = q·(a₀x + b₀)` and the pulled-back integrand `g = f(t)/t′`, `t′ = q·a₀·(1 + t²)/2`. -/
@@ -208,17 +245,16 @@ structure TanProblem (K : Type) [Field K] [DecidableEq K] [CharZero K] where
   b₀ : K
   g : LvlK K 0
 
-/-- **TD5. `toTan`:** the first trig argument's form `(a₀, b₀)` (`a₀ ≠ 0`), every argument's
-ratio to it (rational, both coordinates), `q` their gcd, the pullback, and `g`. -/
-def toTan (e : ExprT K) : Option (TanProblem K) := do
-  let forms ← e.trigArgs.mapM linT
-  let (a₀, b₀) ← forms.head?
-  if a₀ = 0 then none
-  let rs ← forms.mapM (ratioTo a₀ b₀)
-  let q := qgcd rs
-  if q = 0 then none
-  let f ← pull q a₀ b₀ e
-  pure ⟨q, a₀, b₀, f * (2 / (LvlK.const ((q : K) * a₀) * (1 + tT ^ 2)))⟩
+/-- **TD5. `toTan`:** the class check (`front`, `bareX`: `outOfClass`), then the pullback
+(`none` there is an inverse of `0` in `K(t)`: `undefined`), and `g`. -/
+def toTan (e : ExprT K) : Except TanRefuse (TanProblem K) :=
+  match front e with
+  | none => .error .outOfClass
+  | some (q, a₀, b₀) =>
+    if bareX e then .error .outOfClass
+    else match pull q a₀ b₀ e with
+      | none => .error .undefined
+      | some f => .ok ⟨q, a₀, b₀, f * (2 / (LvlK.const ((q : K) * a₀) * (1 + tT ^ 2)))⟩
 
 end Front
 
@@ -231,14 +267,14 @@ variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [ConstSpan K]
 /-- **TD6.** The stage's answer: S2's answer on the base level for the computed `g`, or a refusal
 (claims nothing). -/
 inductive TanResult (e : ExprT K) where
-  | ran (p : TanProblem K) (hp : toTan e = some p) (r : RischResultK (TowerK.base : TowerK K 0) p.g)
-  | refused (why : String)
+  | ran (p : TanProblem K) (hp : toTan e = .ok p) (r : RischResultK (TowerK.base : TowerK K 0) p.g)
+  | refused (why : TanRefuse)
 
 /-- **TD6. The run.** -/
 def tanRun (e : ExprT K) : TanResult e :=
   match h : toTan e with
-  | none => .refused "not in the tan-pullback class, or undefined"
-  | some p => .ran p h (rischK₀ PD checkTowerS TowerK.base p.g)
+  | .error why => .refused why
+  | .ok p => .ran p h (rischK₀ PD checkTowerS TowerK.base p.g)
 
 end Run
 
@@ -261,6 +297,27 @@ def TanResult.Holds {e : ExprT K} (κ : K →+* C) (T : TrigFns L) (X : L) : Tan
   | .refused _ => True
 
 end Meaning
+
+section Valid
+
+variable {K : Type} [Field K]
+
+open Risch.Analytic in
+/-- **TD7. Valid inputs** (ADR 0052's `Valid`, review M-1): `e` is defined in some germ model of
+TP-S7's kind (parameters read by some `κ : K →+* ℂ`, any `z₀`, any `TrigFns` on `M z₀`). -/
+def TanValid (e : ExprT K) : Prop :=
+  ∃ (κ : K →+* ℂ) (z₀ : ℂ) (T : TrigFns (M z₀)), e.Defined ((algebraMap ℂ (M z₀)).comp κ) T (X z₀)
+
+variable [CharZero K]
+
+/-- **TD7. What a refusal reason claims about `e`**, for a run on the scope `S` (ADR 0052's A-D3,
+which also takes the scope): `outOfClass`, that `e` is outside `S`; `undefined`, that `e` is in
+`S` and defined in no germ model. -/
+def TanRefuse.Meaning (S : ExprT K → Prop) (e : ExprT K) : TanRefuse → Prop
+  | .outOfClass => ¬ S e
+  | .undefined => S e ∧ ¬ TanValid e
+
+end Valid
 
 /-! ## TD8: the precondition, without the run's functions -/
 
@@ -299,5 +356,26 @@ def InTanClass (e : ExprT K) : Prop :=
   e.trigArgs ≠ [] ∧ ∃ α β : K, α ≠ 0 ∧ RatTrig α β e
 
 end Class
+
+/-! ## TD9: the stage's `CompleteOn` -/
+
+section CompleteOnT
+
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [ConstSpan K]
+
+/-- **TD9. ADR 0052's `CompleteOn` (A-D6) in this stage's realizations** (review M-1): sound in
+every realization in which `e` is defined (TP-S3's), never refuses a valid input in scope `S`,
+refuses every invalid input, and every refusal's reason is true of `e` for `S`. ADR 0052's rules
+R1–R2 apply: `S` is a predicate on the input alone and `run` a specific computable `def`. -/
+structure TanCompleteOn (S : ExprT K → Prop) (run : (e : ExprT K) → TanResult e) : Prop where
+  sound : ∀ (e : ExprT K) (C L : Type) [Field C] [IsAlgClosed C] [CharZero C] [Field L]
+    [Differential L] [Algebra C L] (κ : K →+* C), (∀ c : C, (algebraMap C L c)′ = 0) →
+    (∀ y : L, y′ = 0 → y ∈ (algebraMap C L).range) → ∀ (T : TrigFns L) (X : L), X′ = 1 →
+    e.Defined ((algebraMap C L).comp κ) T X → (run e).Holds κ T X
+  total : ∀ e, TanValid e → S e → ∀ why, run e ≠ .refused why
+  refused_of_invalid : ∀ e, ¬ TanValid e → ∃ why, run e = .refused why
+  refused_meaning : ∀ e why, run e = .refused why → why.Meaning S e
+
+end CompleteOnT
 
 end Risch.TanP

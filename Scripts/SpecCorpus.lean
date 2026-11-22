@@ -545,7 +545,8 @@ def kindT {k : ℕ} {e : ExprT (FQ k)} : TanResult e → String
     | .notElementary => "notElementary"
     | .unknown => "unknown"
     | .invalidTower _ => "invalidTower"
-  | .refused m => s!"refused: {m}"
+  | .refused .outOfClass => "refused: outOfClass"
+  | .refused .undefined => "refused: undefined"
 
 def run (id : String) (k : ℕ) (j : Json) : IO Json := do
   let e ← match parseT k j with
@@ -564,10 +565,18 @@ def runG (id : String) (k : ℕ) (j : Json) : IO Json := do
     | .error m => throw (IO.userError s!"{id}: {m}")
   let t0 ← IO.monoMsNow
   let s := match toTan e with
-    | none => "none" | some p => if p.g == 0 then "g = 0" else "g computed"
+    | .error .outOfClass => "outOfClass" | .error .undefined => "undefined"
+    | .ok p => if p.g == 0 then "g = 0" else "g computed"
   IO.println s!"progress {s}"
   let ms := (← IO.monoMsNow) - t0
   pure <| Json.mkObj [("id", id), ("k", k), ("answer", s), ("ms", ms)]
+
+/-- Scratch: the class check alone (`inTanClass?`, TP-S9). -/
+def runC (id : String) (k : ℕ) (j : Json) : IO Json := do
+  let e ← match parseT k j with
+    | .ok e => pure e
+    | .error m => throw (IO.userError s!"{id}: {m}")
+  pure <| Json.mkObj [("id", id), ("k", k), ("answer", s!"inTanClass? {inTanClass? e}")]
 
 end TanRun
 
@@ -599,6 +608,11 @@ def main (args : List String) : IO UInt32 := do
       let some ej := (e.getObjVal? "e").toOption | IO.eprintln "no e"; return 2
       let some k := (e.getObjValAs? Nat "k").toOption | IO.eprintln "no k"; return 2
       IO.println (← TanRun.run id k ej).compress
+      return 0
+    if which == "tanpc" then
+      let some ej := (e.getObjVal? "e").toOption | IO.eprintln "no e"; return 2
+      let some k := (e.getObjValAs? Nat "k").toOption | IO.eprintln "no k"; return 2
+      IO.println (← TanRun.runC id k ej).compress
       return 0
     if which == "tanpg" then
       let some ej := (e.getObjVal? "e").toOption | IO.eprintln "no e"; return 2
