@@ -102,6 +102,48 @@ theorem phiT_x (σ : K →+* L) (hσ : ∀ c, (σ c)′ = 0) (t : L) (ht : t′ 
   show liftT σ hσ t ht (Frac.toRFHom Frac.X) = t
   rw [Frac.toRFHom_apply, Frac.toRF_X, ← RatFunc.algebraMap_X, liftT_alg]; simp
 
+/-- The base level's derivation is `d/dX` on `RatFunc K`. -/
+theorem toRF_baseD (g : LvlK K 0) :
+    Frac.toRF ((TowerK.base : TowerK K 0).D g) = ratDeriv (Frac.toRF (show Frac K from g)) := by
+  let _ : Differential K := ⟨0⟩
+  have : Fact (∀ c : K, c′ = 0) := ⟨fun _ => rfl⟩
+  have hD : Frac.toRF ((TowerK.base : TowerK K 0).D g) =
+      monomialDeriv (Frac.tpRF (CompPoly.CPolynomial.C 1)) (Frac.toRF (show Frac K from g)) :=
+    Frac.toRF_derivation _ _
+  rw [Frac.tpRF_C, map_one] at hD
+  rw [hD, ← monomialDerivation_apply, monomialDerivation_one]
+  rfl
+
+omit [DecidableEq K] [CharZero K] in
+/-- The chain rule for `liftT`: `(ψ g)′ = ψ(dg/dX)·t′`. -/
+theorem liftT_deriv (σ : K →+* L) (hσ : ∀ c, (σ c)′ = 0) (t : L) (ht : t′ ≠ 0) (g : RatFunc K) :
+    (liftT σ hσ t ht g)′ = liftT σ hσ t ht (ratDeriv g) * t′ := by
+  have hS : IntermediateField.adjoin K ({RatFunc.X} : Set (RatFunc K)) = ⊤ := RatFunc.adjoin_X
+  have hX : liftT σ hσ t ht RatFunc.X = t := by
+    rw [← RatFunc.algebraMap_X, liftT_alg]; simp
+  have h := deriv_eq_of_adjoin (F := K) hS (liftT σ hσ t ht) (fun g => (liftT σ hσ t ht g)′)
+    (fun g => liftT σ hσ t ht (ratDeriv g) * t′)
+    (fun a b => by rw [map_add, Derivation.map_add])
+    (fun a b => by rw [map_mul, Derivation.leibniz, smul_eq_mul, smul_eq_mul])
+    (fun a b => by rw [ratDeriv_add, map_add, add_mul])
+    (fun a b => by rw [ratDeriv_mul, map_add, map_mul, map_mul]; ring)
+    (fun c => by
+      rw [RatFunc.algebraMap_eq_C, ← RatFunc.algebraMap_C, liftT_alg, eval₂_C]; exact hσ c)
+    (fun c => by
+      rw [RatFunc.algebraMap_eq_C, ← RatFunc.algebraMap_C, ratDeriv_algebraMap, derivative_C,
+        map_zero, map_zero, zero_mul])
+    (fun s hs => by
+      rw [Set.mem_singleton_iff.mp hs, ← RatFunc.algebraMap_X, ratDeriv_algebraMap,
+        derivative_X, map_one, map_one, one_mul, RatFunc.algebraMap_X, hX])
+  exact congrFun h g
+
+/-- **The chain rule for `φ`:** `(φ a)′ = φ(D a)·t′` with `D` the base level's `d/dx`. -/
+theorem phiT_deriv (σ : K →+* L) (hσ : ∀ c, (σ c)′ = 0) (t : L) (ht : t′ ≠ 0) (a : LvlK K 0) :
+    (phiT σ hσ t ht a)′ = phiT σ hσ t ht ((TowerK.base : TowerK K 0).D a) * t′ := by
+  change (liftT σ hσ t ht (Frac.toRF (show Frac K from a)))′ =
+    liftT σ hσ t ht (Frac.toRF (show Frac K from (TowerK.base : TowerK K 0).D a)) * t′
+  rw [toRF_baseD, liftT_deriv]
+
 end Phi
 
 /-! ## Values of affine forms and of the multiples of `θ₀` -/
@@ -392,14 +434,13 @@ theorem pull_value {q : ℚ} {a₀ b₀ : K} (hq : q ≠ 0) (σ : K →+* L) (T 
     rw [ExprT.eval, mult_eval hn hq σ T X]
     exact ((scn_eval φ T _ hA hs hc n).2).symm
 
-/-- **TP-S2. The pullback.** -/
-theorem pull_eval (e : ExprT K) (p : TanProblem K) (hp : toTan e = .ok p) (σ : K →+* L)
+/-- TP-S2 with the explicit `φ = phiT` (for TP-S3's chain rule, `phiT_deriv`). -/
+theorem pull_eval_phiT (e : ExprT K) (p : TanProblem K) (hp : toTan e = .ok p) (σ : K →+* L)
     (hσ : ∀ c, (σ c)′ = 0) (T : TrigFns L) (X : L) (hX : X′ = 1) (hdef : e.Defined σ T X) :
     let θ₀ := σ ((p.q : K) * p.a₀) * X + σ ((p.q : K) * p.b₀)
     θ₀ ∈ T.A ∧ 1 + T.C θ₀ ≠ 0 ∧
       (let t := T.S θ₀ / (1 + T.C θ₀)
-       t′ ≠ 0 ∧ ∃ φ : LvlK K 0 →+* L, (∀ c, φ (LvlK.const c) = σ c) ∧ φ (LvlK.x 0) = t ∧
-         e.eval σ T X = φ p.g * t′) := by
+       ∃ ht : t′ ≠ 0, e.eval σ T X = phiT σ hσ t ht p.g * t′) := by
   -- unfold `toTan`
   unfold toTan at hp
   cases hfr : front e with
@@ -429,7 +470,7 @@ theorem pull_eval (e : ExprT K) (p : TanProblem K) (hp : toTan e = .ok p) (σ : 
       refine ⟨hA, h1C, ?_⟩
       have htne : t′ ≠ 0 := by
         rw [ht']; exact div_ne_zero (mul_ne_zero hθ'0 h1t) two_ne_zero
-      refine ⟨htne, phiT σ hσ t htne, phiT_const σ hσ t htne, phiT_x σ hσ t htne, ?_⟩
+      refine ⟨htne, ?_⟩
       set φ := phiT σ hσ t htne
       have hφx : φ tT = t := phiT_x σ hσ t htne
       have hs : φ s1 = T.S θ₀ := by
@@ -442,6 +483,17 @@ theorem pull_eval (e : ExprT K) (p : TanProblem K) (hp : toTan e = .ok p) (σ : 
       have hqa : φ (LvlK.const ((q : K) * a₀)) = σ ((q : K) * a₀) := hφc _
       rw [map_mul, map_div₀, map_mul, hqa, map_add, map_pow, map_one, map_ofNat, hφx, ht', hθ']
       field_simp
+
+/-- **TP-S2. The pullback.** -/
+theorem pull_eval (e : ExprT K) (p : TanProblem K) (hp : toTan e = .ok p) (σ : K →+* L)
+    (hσ : ∀ c, (σ c)′ = 0) (T : TrigFns L) (X : L) (hX : X′ = 1) (hdef : e.Defined σ T X) :
+    let θ₀ := σ ((p.q : K) * p.a₀) * X + σ ((p.q : K) * p.b₀)
+    θ₀ ∈ T.A ∧ 1 + T.C θ₀ ≠ 0 ∧
+      (let t := T.S θ₀ / (1 + T.C θ₀)
+       t′ ≠ 0 ∧ ∃ φ : LvlK K 0 →+* L, (∀ c, φ (LvlK.const c) = σ c) ∧ φ (LvlK.x 0) = t ∧
+         e.eval σ T X = φ p.g * t′) := by
+  obtain ⟨hA, h1C, htne, hev⟩ := pull_eval_phiT e p hp σ hσ T X hX hdef
+  exact ⟨hA, h1C, htne, _, phiT_const σ hσ _ htne, phiT_x σ hσ _ htne, hev⟩
 
 end PullEval
 
