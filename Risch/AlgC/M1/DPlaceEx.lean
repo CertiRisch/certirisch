@@ -219,4 +219,26 @@ noncomputable def ptRam {n : ℕ} (hn : 0 < n) (Tc : Ck[X]) (hTs : Squarefree Tc
 
 end Points
 
+/-- **A place through every point `(α, β)`** of `yⁿ = T` in a realization. -/
+theorem exists_dplace (hS : superM1 inp.C = true) (R : AlgReal inp Ck L) {T : PQ} (hT : superF inp.C = some T)
+    (α β : Ck) (hβ : β ^ inp.C.n = (tCk T).eval α) :
+    ∃ (p : DPlace Ck L) (D : PtData inp.C.n (tCk T) α β), (∀ W, p.φ (R.ψ W) = expand D.s D.hs W) ∧
+      p.φ R.y = D.Y ∧ p.w = ld D.s := by
+  obtain ⟨T', hTT, hn2, hd2, -⟩ := infData_facts hS
+  have hTe : T' = T := Option.some.inj (hTT.symm.trans hT)
+  obtain ⟨T'', hT'', hsq⟩ := squarefree_of_superM1 hS
+  have hTe' : T'' = T := Option.some.inj (hT''.symm.trans hT)
+  rw [hTe'] at hsq
+  have hTs : Squarefree (tCk (Ck := Ck) T) :=
+    squarefree_map_of_separable ((PerfectField.separable_iff_squarefree).2 hsq)
+  have hn : 0 < inp.C.n := by omega
+  have hD : PtData inp.C.n (tCk T) α β := by
+    by_cases hα : (tCk (Ck := Ck) T).eval α = 0
+    · have hβ0 : β = 0 := by rw [hα] at hβ; exact pow_eq_zero_iff (by omega) |>.1 hβ
+      subst hβ0; exact ptRam hn _ hTs α hα
+    · exact ptUnram hn _ α β hα hβ
+  obtain ⟨φ, hφ, hφy⟩ := exists_lift hS R hT hD.s hD.hs hD.Y hD.hY
+  refine ⟨dplaceOf φ hD.s (fun k => by rw [← R.ψ_C, hφ, Hyp.expand_C, Risch.GCInt.C_eq_algebraMap'])
+    (ld_ne_zero_of_order hD.he hD.hse) (lift_deriv hS R hT hD.s hD.hs hD.Y hD.hY φ hφ hφy), hD, hφ, hφy, rfl⟩
+
 end Risch.AlgC.M1
