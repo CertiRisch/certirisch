@@ -279,4 +279,112 @@ lemma resPoly_rat_iff {J : AlgInput} (hS : superM1 J.C = true) (hd : J.den ≠ 0
   · intro h α hα β hβ; exact h _ α hα β hβ rfl
   · rintro h z α hα β hβ rfl; exact h α hα β hβ
 
+/-! ## The residues -/
+
+lemma RationalResidues_red_iff {inp : AlgInput} (hS : superM1 inp.C = true) :
+    RationalResidues (red inp) ↔ RationalResidues inp := by
+  constructor
+  · intro h Ck L _ _ _ _ _ _ _ R p
+    have := h Ck L R.toRed p
+    rwa [gVal_red hS] at this
+  · intro h Ck L _ _ _ _ _ _ _ R p
+    have := h Ck L R.ofRed p
+    rwa [← gVal_red hS R.ofRed] at this
+
+/-- Power sums of the `n`-th roots of `t ≠ 0` vanish below `n`. -/
+lemma sum_nthRoots_pow {n k : ℕ} (hk : 0 < k) (hkn : k < n) {t : Ck} (ht : t ≠ 0) :
+    ((nthRoots n t).map (· ^ k)).sum = 0 := by
+  have hn : 0 < n := by omega
+  haveI : NeZero (n : Ck) := ⟨by exact_mod_cast hn.ne'⟩
+  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot Ck n
+  obtain ⟨β₀, hβ₀⟩ := IsAlgClosed.exists_pow_nat_eq t hn
+  rw [hζ.nthRoots_eq hβ₀, Multiset.map_map]
+  have h1 : ζ ^ k ≠ 1 := hζ.pow_ne_one_of_pos_of_lt hk.ne' hkn
+  have h2 : (ζ ^ k) ^ n = 1 := by rw [← pow_mul, mul_comm, pow_mul, hζ.pow_eq_one, one_pow]
+  calc ((Multiset.range n).map ((fun x => x ^ k) ∘ fun x => ζ ^ x * β₀)).sum
+      = ∑ j ∈ Finset.range n, β₀ ^ k * (ζ ^ k) ^ j := by
+        rw [Finset.sum_eq_multiset_sum]; congr 1
+        exact Multiset.map_congr rfl fun j _ => by simp only [Function.comp_apply]; ring
+    _ = 0 := by rw [← Finset.mul_sum, geom_sum_eq h1, h2, sub_self, zero_div, mul_zero]
+
+lemma card_nthRoots_eq {n : ℕ} (hn : 0 < n) (t : Ck) : (nthRoots n t).card = n := by
+  haveI : NeZero (n : Ck) := ⟨by exact_mod_cast hn.ne'⟩
+  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot Ck n
+  obtain ⟨β₀, hβ₀⟩ := IsAlgClosed.exists_pow_nat_eq t hn
+  rw [hζ.nthRoots_eq hβ₀, Multiset.card_map, Multiset.card_range]
+
+local notation "Q" => RingHom.fieldRange (algebraMap ℚ Ck)
+
+lemma mem_Q_iff (z : Ck) : z ∈ Q ↔ z ∈ Set.range (algebraMap ℚ Ck) := by
+  rw [← SetLike.mem_coe, RingHom.coe_fieldRange]
+
+variable {inp : AlgInput} in
+/-- **(→) of M1-S13 on `J`:** rational values at the roots give rational residues everywhere. -/
+theorem res_rat_of_roots {J : AlgInput} (hS : superM1 J.C = true) (hd : J.den ≠ 0) (hlen : J.num.length ≤ J.C.n)
+    {T : PQ} (hT : superF J.C = some T) (R : AlgReal J Ck L)
+    (hQ : ∀ α ∈ (mC (tp (Risch.decompose (g0Fn J hd)).2.2.2)).roots,
+      (mC (tp (Risch.decompose (g0Fn J hd)).2.2.1)).eval α /
+        (mC (tp (Risch.decompose (g0Fn J hd)).2.2.2)).derivative.eval α ∈ Set.range (algebraMap ℚ Ck))
+    (hU : ∀ α ∈ (mC (tp (hermOf J.C (gOf J)).r.d)).roots,
+      ∀ β ∈ ((X ^ J.C.n - Polynomial.C ((tCk (Ck := Ck) T).eval α) : Ck[X]).roots),
+        gAt (algebraMap ℚ Ck) J.C.n (fun k => tp (lget (hermOf J.C (gOf J)).r.c k)) α β /
+          (mC (tp (hermOf J.C (gOf J)).r.d)).derivative.eval α ∈ Set.range (algebraMap ℚ Ck))
+    (p : DPlace Ck L) : p.res R.gVal ∈ Set.range (algebraMap ℚ Ck) := by
+  classical
+  haveI : Fact (Irreducible J.C.toPolyK) := ⟨irreducible_of_checkEis' _ _ (checkEis_eisOf _ hS)⟩
+  rw [← mem_Q_iff]
+  obtain ⟨-, hsq, -, hD0, hdeg⟩ := Risch.decompose_spec (g0Fn J hd)
+  have hD0s : (mC (tp (Risch.decompose (g0Fn J hd)).2.2.2)).Separable := separable_map_of_squarefree hsq
+  have hD0' : mC (tp (Risch.decompose (g0Fn J hd)).2.2.2) ≠ 0 := hD0s.ne_zero
+  have hh := checkHerm_hermOf J.C hS (gOf J) hd
+  obtain ⟨-, hcop⟩ := herm_sound hh
+  have hDrs : (mC (tp (hermOf J.C (gOf J)).r.d)).Separable :=
+    Polynomial.Separable.map (show (tp (hermOf J.C (gOf J)).r.d).Separable from hcop)
+  have hDr' : mC (tp (hermOf J.C (gOf J)).r.d) ≠ 0 := hDrs.ne_zero
+  rcases DPlace.cases R p with ⟨hx, e, he, hse⟩ | ⟨e, he, hx⟩
+  · -- a finite place
+    obtain ⟨-, hYn⟩ := DPlace.y_reg hS R p hT hx
+    rw [res_gVal_fin hS hd hlen hT R p hx he hse]
+    have heQ : (e : Ck) ∈ Q := by
+      rw [show (e : Ck) = algebraMap ℚ Ck (e : ℚ) by simp]; exact ⟨_, rfl⟩
+    refine add_mem ?_ ?_
+    · split_ifs with h1
+      · rw [mul_div_assoc]
+        exact mul_mem heQ ((mem_Q_iff _).2 (hQ _ ((mem_roots hD0').2 h1)))
+      · exact zero_mem _
+    · split_ifs with h2
+      · rw [mul_div_assoc]
+        refine mul_mem heQ ((mem_Q_iff _).2 (hU _ ((mem_roots hDr').2 h2) _ ?_))
+        rw [mem_roots (X_pow_sub_C_ne_zero (by obtain ⟨_, _, hn2, _⟩ := infData_facts hS; omega) _)]
+        simp [hYn]
+      · exact zero_mem _
+  · -- over `∞`: only the rational part, `−e·A₀[d−1]/lc D₀`
+    obtain ⟨hup, hr0⟩ := up_decomp hS hd hlen R
+    have hgV : R.gVal = g0Val R + (R.gVal - g0Val R) := by ring
+    rw [hgV, hup, g0Val_decomp hS hd R, DPlace.res_add, DPlace.res_add, DPlace.res_add, DPlace.res_deriv,
+      DPlace.res_deriv, zero_add, zero_add]
+    have hupper : p.res ((∑ k ∈ Finset.range J.C.n, R.ψ (ι (mC (tp (lget (hermOf J.C (gOf J)).r.c k)))) * R.y ^ k) /
+        R.ψ (ι (mC (tp (hermOf J.C (gOf J)).r.d)))) = 0 := by
+      rw [Finset.sum_div, DPlace.res_sum]
+      refine Finset.sum_eq_zero fun k hk => ?_
+      rw [mul_div_right_comm, ← map_div₀]
+      rcases Nat.eq_zero_or_pos k with rfl | hk1
+      · rw [pow_zero, mul_one, hr0, ← neg_one_mul, show (-1 : L) = algebraMap Ck L (-1) by simp,
+          DPlace.res_const_mul, DPlace.res_deriv, mul_zero]
+      · exact res_inf_y hS R p he hx hk1 (Finset.mem_range.1 hk) _
+    rw [hupper, add_zero]
+    have hmemQ : ∀ q : ℚ, algebraMap ℚ Ck q ∈ Q := fun q => ⟨q, rfl⟩
+    by_cases hc : (Risch.decompose (g0Fn J hd)).2.2.2.natDegree = 0
+    · have hc' : (tp (Risch.decompose (g0Fn J hd)).2.2.2).natDegree = 0 := by
+        rw [← CPolynomial.natDegree_toPoly]; exact hc
+      rw [Polynomial.eq_C_of_natDegree_eq_zero hc', Polynomial.map_C, RatFunc.algebraMap_C, R.ψ_C,
+        div_eq_mul_inv, mul_comm, ← map_inv₀, DPlace.res_const_mul, DPlace.res_poly R p, mul_zero]
+      exact zero_mem _
+    · have hlt : (mC (tp (Risch.decompose (g0Fn J hd)).2.2.1)).natDegree <
+          (mC (tp (Risch.decompose (g0Fn J hd)).2.2.2)).natDegree := by
+        rw [natDegree_map, natDegree_map]; exact hdeg hc
+      rw [res_inf_frac R p he hx _ _ hD0' hlt, Polynomial.coeff_map, Polynomial.leadingCoeff_map]
+      refine div_mem (mul_mem (neg_mem ?_) (hmemQ _)) (hmemQ _)
+      rw [show (e : Ck) = algebraMap ℚ Ck (e : ℚ) by simp]; exact hmemQ _
+
 end Risch.AlgC.M1
