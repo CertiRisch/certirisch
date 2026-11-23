@@ -942,6 +942,7 @@ import Risch.AlgC.M1.ResDivTheta
 import Risch.AlgC.M1.ResDivHelp
 import Risch.AlgC.M1.ResDivListed
 import Risch.AlgC.M1.ResDivAll
+import Risch.AlgC.M1.ResDivPt
 import Risch.Fac.Defs
 import Risch.Fac.ZList
 import Risch.Fac.Rabin
