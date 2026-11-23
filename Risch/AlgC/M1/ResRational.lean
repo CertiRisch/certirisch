@@ -226,4 +226,57 @@ lemma resPolyQ_rat_iff {J : AlgInput} (hd : J.den ≠ 0) :
     rw [factorQ_linear_iff (Ck := Ck) _ hne, hP, hmap, hprod]
     simp only [Multiset.mem_map, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂]
 
+variable {inp : AlgInput} in
+/-- **`resPoly` decided (rational):** `G(α, β)/D′(α)` rational at every point over the roots of `D`. -/
+lemma resPoly_rat_iff {J : AlgInput} (hS : superM1 J.C = true) (hd : J.den ≠ 0) {T : PQ}
+    (hT : superF J.C = some T) :
+    (factorQ (resPoly (upper J))).all (fun fe => fe.1.natDegree == 1) = true ↔
+      ∀ α ∈ (mC (tp (hermOf J.C (gOf J)).r.d)).roots,
+        ∀ β ∈ ((X ^ J.C.n - Polynomial.C ((tCk (Ck := Ck) T).eval α) : Ck[X]).roots),
+          gAt (algebraMap ℚ Ck) J.C.n (fun k => tp (lget (hermOf J.C (gOf J)).r.c k)) α β /
+            (mC (tp (hermOf J.C (gOf J)).r.d)).derivative.eval α ∈ Set.range (algebraMap ℚ Ck) := by
+  haveI : Fact (Irreducible J.C.toPolyK) := ⟨irreducible_of_checkEis' _ _ (checkEis_eisOf _ hS)⟩
+  obtain ⟨T', hTT, hn2, -⟩ := infData_facts hS
+  have hh := checkHerm_hermOf J.C hS (gOf J) hd
+  obtain ⟨-, hcop⟩ := herm_sound hh
+  have hrd : tp (hermOf J.C (gOf J)).r.d ≠ 0 := by
+    simp only [checkHerm, Bool.and_eq_true, bne_iff_ne, ne_eq] at hh
+    intro h0; exact hh.1.1.2 (CPolynomial.toPoly_injective (h0.trans CPolynomial.toPoly_zero.symm))
+  have hDs : (mC (tp (hermOf J.C (gOf J)).r.d)).Separable :=
+    Polynomial.Separable.map (show (tp (hermOf J.C (gOf J)).r.d).Separable from hcop)
+  have hres : resPoly (upper J) = rPoly J.C.n T (hermOf J.C (gOf J)).r.d (hermOf J.C (gOf J)).r.c := by
+    simp only [resPoly, show (upper J).C = J.C from rfl, hT, gOf_upper]
+  have hP := toPoly_rPoly J.C.n (by omega) T (hermOf J.C (gOf J)).r.d (hermOf J.C (gOf J)).r.c
+  have hmap := rMath_map (algebraMap ℚ Ck) J.C.n (by omega) (tp T) (tp (hermOf J.C (gOf J)).r.d)
+    (fun k => tp (lget (hermOf J.C (gOf J)).r.c k))
+  have hD' : mC (tp (hermOf J.C (gOf J)).r.d) ≠ 0 := hDs.ne_zero
+  have hlc : (mC (tp (hermOf J.C (gOf J)).r.d)).leadingCoeff ^ degB J.C.n (tp T) (tp (hermOf J.C (gOf J)).r.d)
+      (fun k => tp (lget (hermOf J.C (gOf J)).r.c k)) ≠ 0 := pow_ne_zero _ (leadingCoeff_ne_zero.2 hD')
+  have hb : ∀ ab ∈ ptsPairs (algebraMap ℚ Ck) J.C.n (tp T) (tp (hermOf J.C (gOf J)).r.d)
+      (fun k => tp (lget (hermOf J.C (gOf J)).r.c k)), ab.2 ≠ 0 := by
+    intro ab hab
+    simp only [ptsPairs, Multiset.mem_bind, Multiset.mem_map] at hab
+    obtain ⟨α, hα, β, -, rfl⟩ := hab
+    have := hDs.aeval_derivative_ne_zero (x := α) (by rw [coe_aeval_eq_eval]; exact (mem_roots hD').1 hα)
+    rw [coe_aeval_eq_eval] at this
+    exact neg_ne_zero.2 this
+  have hne0 : Polynomial.C ((mC (tp (hermOf J.C (gOf J)).r.d)).leadingCoeff ^ degB J.C.n (tp T)
+      (tp (hermOf J.C (gOf J)).r.d) (fun k => tp (lget (hermOf J.C (gOf J)).r.c k))) *
+      ((ptsPairs (algebraMap ℚ Ck) J.C.n (tp T) (tp (hermOf J.C (gOf J)).r.d)
+        (fun k => tp (lget (hermOf J.C (gOf J)).r.c k))).map fun ab =>
+          Polynomial.C ab.1 - X * Polynomial.C ab.2).prod ≠ 0 := by
+    refine mul_ne_zero (Polynomial.C_ne_zero.2 hlc) (Multiset.prod_ne_zero fun h => ?_)
+    obtain ⟨ab, hab, h0⟩ := Multiset.mem_map.1 h
+    have := congrArg (fun q => q.coeff 1) h0
+    simp only [coeff_sub, coeff_C, coeff_X_mul, Polynomial.coeff_zero] at this
+    exact hb ab hab (by simpa using this)
+  have hne : resPoly (upper J) ≠ 0 := by
+    intro h0; apply hne0; rw [← hmap, ← hP, ← hres, h0, CPolynomial.toPoly_zero, Polynomial.map_zero]
+  rw [factorQ_linear_iff (Ck := Ck) _ hne, hres, hP, hmap, roots_C_mul_prod _ hlc _ hb]
+  simp only [ptsPairs, Multiset.map_bind, Multiset.mem_bind, Multiset.map_map, Function.comp_def,
+    Multiset.mem_map, neg_div_neg_eq, forall_exists_index, and_imp]
+  constructor
+  · intro h α hα β hβ; exact h _ α hα β hβ rfl
+  · rintro h z α hα β hβ rfl; exact h α hα β hβ
+
 end Risch.AlgC.M1
