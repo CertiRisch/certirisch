@@ -1,6 +1,6 @@
 # ADR 0055: the complete Lean tower builder
 
-**Status: draft v1 (2026-11-22), for the lead's review brief; nothing signed off.** v0.1 (prose,
+**Status: draft v2 in progress (2026-11-23), after the lead's decisions on the completeness spike; v1 (2026-11-22) below where not superseded; nothing signed off.** v0.1 (prose,
 the measurements R-T1–R-T3, the decisions) was answered by the lead (below); v1 adds the Lean draft
 (`~/scratch/adr55/Draft.lean`, Appendix A: definitions, statements with `sorry`), its tests
 (Appendix B) and the full pre-sign-off checklist (`--strict-listings`).
@@ -29,6 +29,19 @@ lattice-based generator choice; how many then reach S2b. Report; stop."
 
 After ADR 0053's gate (2026-11-22): "Report the tower-builder measurements when that run finishes
 (no rush), then draft the tower builder's ADR from them."
+
+## The lead's decisions on the completeness spike (2026-11-23), verbatim
+
+"Decisions on the completeness spike: (1) unbounded symbols (tooMany removed), revising FQ(k+3);
+(2) log arguments split into a squarefree coprime base, with the certificate annotation; (3)
+restarts refused with a reason only if its meaning (outside the class) is proved; otherwise an
+honest out-of-scope refusal; settle CE4 in the review; (4) TB-S8′: ValidC ∧ InTransClass ∧ (SF ∨
+independence hypothesis) ⇒ built. Fix the side finding: symbols chosen to avoid every known
+relation (log constants over a coprime multiplicative base of their arguments, logs of distinct
+primes being provably ℚ-independent; exp constants over a ℚ-basis of exponents), so the
+independence hypothesis is never refuted by a known relation; state and prove that, with CE1b as
+a control. Measure how many of the 1,551 built entries are SF (unconditional) versus conditional.
+Write v2 of ADR 0055 with the full checklist; re-estimate; stop for my review brief."
 
 ## The lead's decisions on v0.1 (2026-11-22), verbatim
 
