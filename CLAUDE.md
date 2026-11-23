@@ -427,6 +427,18 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
     `proclimit.py --rss-mb` in shell. `scripts/test_lean_caps.py` (a
     `fullsuite.sh` step) checks every call statically, with negative
     controls.
+19. **Known debt is recorded in `notes/known-debt.md`** (lead, 2026-11-23).
+    Any debt found during a build or review goes there: a duplicated proof,
+    a deliberate inefficiency, a deferred generalization, a lemma copied
+    rather than refactored. One entry per item, giving:
+    - what the debt is;
+    - where it is (a file and line, or an ADR section, that exists on `main`);
+    - why it is debt;
+    - the suggested fix;
+    - which ADR or review found it.
+
+    An ADR may also record debt in its own text, but the file is the index:
+    each debt an ADR records gets a one-line pointer there.
 
 ## Definitions need human sign-off
 
