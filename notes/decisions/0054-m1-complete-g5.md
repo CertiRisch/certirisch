@@ -20,7 +20,7 @@
   given `π`; `checkFibre` checks a fibre against its own `fw.π`, so M1-S5 alone held for a fibre over
   another polynomial), with the corollary `fibreOf_places` (all places over `π`, with their `e` and
   `f`); M1c's estimate from the places spike, 1,870–4,040.
-- **M1c built (branch `m1c`; awaiting the trust-base sign-off, not merged):** M1-S5
+- **M1c built (branch `m1c`; trust base signed off by the lead 2026-11-22; through the gate):** M1-S5
   `checkFibre_fibreOf`, amendment B's `fibreOf_π` and M1-S5c `fibreOf_places` are proved (axioms
   `propext`, `Classical.choice`, `Quot.sound`). 1,945 lines in 10 modules of `Risch/AlgC/M1/`,
   against the calibrated 1,870–4,040 (§M1c build record).
@@ -328,7 +328,18 @@ The lead's decision, verbatim:
   841 lines for the closed form at infinity against 430–1,000), replacing 700–1,700 (§Stages; the
   totals are updated).
 
-## M1c build record (2026-11-22; branch `m1c`, awaiting the trust-base sign-off)
+## M1c build record (2026-11-22; branch `m1c`; trust base signed off)
+
+**The lead's sign-off (2026-11-22), verbatim:**
+
+> Signed off: Test/Adr54Statements.lean (the three statements and the R2
+> guards), scripts/test_adr54_statements.py (the 6 new perturbations),
+> lemma-map row RISCH-0054-2. No body pin for fibreOf (the ADR's rule
+> for producer bodies holds: the pinned statements fix what the run
+> relies on). Run gate_merge.sh m1c. Then continue milestone 1 with the
+> next stage in the ADR's order, stopping for trust-base sign-off
+> before each gate.
+
 
 **What is proved.** M1-S5 `checkFibre_fibreOf`, amendment B's `fibreOf_π` and M1-S5c
 `fibreOf_places`, as signed off (Appendix A, amendment B), with no `sorry`. Axioms: `propext`,
