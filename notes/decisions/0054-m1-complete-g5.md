@@ -1553,7 +1553,7 @@ the suite's limit.
 - `scripts/test_adr54_statements.py`: 8 new perturbations. Result: `Adr54Statements negative control passed (2 positive, 70
   negative controls; 72 compiles, 2 at a time)`, exit 0.
 - Lemma-map row RISCH-0054-6.
-- `notes/known-debt.md` entries 11–13 (the copies of GI5's and M1⁰'s proofs, and the repeated
+- `notes/known-debt.md` entries 12–14 (the copies of GI5's and M1⁰'s proofs, and the repeated
   support setup).
 
 **Not done:** M1g-b (after M1-S25's targeted review), and the gate.
