@@ -796,6 +796,153 @@ precP, checkPrinP_prec, fibreOfN_prec, wdivFun_fibreOfN`` and `failure-site chec
 
 **Amendment C's review** is resolved: `notes/reviews/2026-11-23-adr54C.md`.
 
+## Amendment E (draft, 2026-11-23; for a short targeted review): TD-S on `S1b`
+
+> Decisions: (1) draft the S1b statements (M1-S12ᵇ torsion_iff_red_b,
+> M1-D24ᵇ primeOfB, M1-S23ᵇ primeOfB_spec) as ADR 0054 amendment E,
+> with Lean texts compiling in the namespaced Appendix A draft and
+> guards; stop for a short targeted review before building them.
+> (2) Proof route (a): construct G5's bases for these curves and carry
+> each place across, applying G5's lemmas unchanged. (3) Start ordRed
+> now (its statements are signed off): reduction mod p, L(N·D̄) over
+> 𝔽_p, the reduced-principality checker via G5's reduction lemmas;
+> discharge the M20 debt (prove ordRed_sound on the real body, confirm
+> the proof breaks under the some 1 mutant, #guard the real ordRed).
+> Stop for trust-base sign-off before any gate.
+
+### Why
+
+D5's fallback (`S1b`) was recorded in prose: "G5's `exists_good_prime5`, with the computed point,
+replaces M1-S23". Appendix A's M1-S12 (`torsion_iff_red`) is the base-point-free statement (route (a),
+after K0). This amendment states the `S1b` versions. M1-S12 and M1-S23 stay as they are, for route (a).
+
+### The texts (compiled in `~/scratch/adr54/amendE/AppADraftNs.lean`: amendment D's namespaced draft
+with these appended; `lake env lean`: no error, the guards below pass)
+
+```lean
+/-! ### Amendment E (draft, 2026-11-23): TD-S on `S1b` (D5's fallback with the fixed-rule base point) -/
+
+/-- The inverse of the `g × g` Taylor matrix at the base point, as rows (`Risch/Linear`'s `solveF`;
+row `a` solves `xᵀ·W = e_a`; an empty row if `W` is singular, which `nonWeier5` excludes). -/
+def taylorInv (n : ℕ) (f : PQ) (x₀ y₀ : ℚ) : List (List ℚ) :=
+  let g := supGenus n f.natDegree
+  let W := taylorM n f x₀ y₀ g
+  let A : Matrix (Fin g) (Fin g) ℚ := fun i j => sget (W.getD j []) i
+  (List.range g).map fun a =>
+    match Risch.Linear.solveF g g A (fun i => if (i : ℕ) = a then 1 else 0) with
+    | .inl x => (List.range g).map fun j => if h : j < g then x ⟨j, h⟩ else 0
+    | .inr _ => []
+
+/-- `p` passes D5's prime conditions at `(x₀, y₀)`: `goodRed5`, `pInt p x₀`, `pUnit p y₀`, and for
+each `d ≤ g` the first `d` rows of `taylorInv` are a left inverse mod `p` of the Taylor matrix's
+first `d` columns (`leftInvP`). -/
+def primeOKB (n : ℕ) (f : PQ) (gw : GoodW) (x₀ y₀ : ℚ) (p : ℕ) : Bool :=
+  goodRed5 p n f gw && pInt p x₀ && pUnit p y₀ &&
+  (List.range (supGenus n f.natDegree)).all fun d' =>
+    leftInvP p ((taylorInv n f x₀ y₀).take (d' + 1)) (taylorM n f x₀ y₀ (d' + 1)) (d' + 1)
+
+/-- **M1-D24ᵇ. The prime search** (computed; rule 9c): the least `p ∈ (B, B + fuel]` passing
+`primeOKB` at `(x₀, y₀)`. -/
+def primeOfB (C : Curve) (f : PQ) (gw : GoodW) (x₀ y₀ : ℚ) (B fuel : ℕ) : Option ℕ :=
+  ((List.range fuel).map fun i => B + 1 + i).find? (primeOKB C.n f gw x₀ y₀)
+
+/-- **M1-S23ᵇ (the prime search answers, and its answer is a D5 prime).** -/
+theorem primeOfB_spec (C : Curve) (h : superM1 C = true) (f : PQ) (hf : superF C = some f)
+    (gw : GoodW) (hgw : gw.s * f + gw.t * CPolynomial.derivative f = 1) (x₀ y₀ : ℚ)
+    (hA : basePt C = some (x₀, y₀)) (B : ℕ) :
+    (∃ fuel p, primeOfB C f gw x₀ y₀ B fuel = some p) ∧
+    ∀ fuel p, primeOfB C f gw x₀ y₀ B fuel = some p →
+      B < p ∧ goodRed5 p C.n f gw = true ∧ pInt p x₀ = true ∧ pUnit p y₀ = true ∧
+      ∀ d, 1 ≤ d → d ≤ supGenus C.n f.natDegree →
+        ∃ L, leftInvP p L (taylorM C.n f x₀ y₀ d) d = true := by
+  sorry
+
+/-- **M1-S12ᵇ (TD-S on `S1b`).** At a D5 prime for the fixed-rule base point, for a checked
+degree-0 support and `N ≥ 1` with `N·D̄` principal on the reduced curve: `N·D` is principal over
+`ℚ` iff `D` is torsion. -/
+theorem torsion_iff_red_b (C : Curve) [Fact (Irreducible C.toPolyK)] (h : superM1 C = true)
+    (f : PQ) (hf : superF C = some f) (gw : GoodW)
+    (hgw : gw.s * f + gw.t * CPolynomial.derivative f = 1)
+    (x₀ y₀ : ℚ) (hA : basePt C = some (x₀, y₀)) (p : ℕ) [Fact p.Prime]
+    (hp5 : goodRed5 p C.n f gw = true) (hx : pInt p x₀ = true) (hy : pUnit p y₀ = true)
+    (hL : ∀ d, 1 ≤ d → d ≤ supGenus C.n f.natDegree →
+      ∃ L, leftInvP p L (taylorM C.n f x₀ y₀ d) d = true)
+    (s : WSupp) (hs : checkSuppP C s = true) (m : Mults) (hm : checkMults s m = true)
+    (hdeg : degW s m = 0) (D : Divisor C) (hD : ⇑D = wdivFun C s m) (N : ℕ) (hN : 1 ≤ N)
+    (hred : LinEqK C.n (redPoly (p := p) (CompPoly.CPolynomial.toPoly f)) (N • redDiv (p := p) C f D) 0) :
+    (∃ a, PrincipalRel C (N • D) 0 a) ↔ ∃ k : ℕ, 1 ≤ k ∧ ∃ a, PrincipalRel C (k • D) 0 a := by
+  sorry
+```
+
+- **`primeOfB`'s left inverses are computed:** `Lᵈ` is the first `d` rows of `W⁻¹`, with `W` the `g × g`
+  Taylor matrix (nonsingular by `nonWeier5`). So `Lᵈ·Wᵈ = I` exactly, and `leftInvP` reduces to
+  `p`-integrality. Completeness (`primeOfB_spec`'s first part) follows: past the fixed denominators of
+  `W`, `W⁻¹`, `s`, `t`, `f`, `x₀`, `y₀`, every prime `p ≡ 1 (mod n)` passes
+  (`Nat.exists_prime_gt_modEq_one`), as in G5's `exists_good_prime5`.
+- **`torsion_iff_red_b`'s proof (route (a), decided).**
+  - The forward direction takes `k = N`.
+  - Backward: if `D` is torsion and `N·D` is not principal, then `nontorsion_red` (semantic) gives the
+    disc data. On a G5 support carrying the same places (G5's bases for these curves, the places
+    carried across), `exists_checkK5_of` gives a passing `checkK5` certificate, and `checkK5_sound`
+    makes `D` non-torsion: a contradiction.
+- **Rule 9c:**
+
+  | input | kind |
+  |---|---|
+  | `(x₀, y₀)` | computed by `basePt C` (`hA`) |
+  | `p` | computed by `primeOfB` (its spec gives the hypotheses) |
+  | `gw` | computed by the run (`normXgcd`); any Bézout pair is accepted (`hgw`) |
+  | `s`, `m` | computed by `resDivOf` (M1-S19) |
+  | `N` | computed by `ordRed` (M1-S10s gives `hred`) |
+  | `B`, `fuel` | the run's bounds; the spec holds for every value |
+
+  No problem data is supplied.
+- **Degenerate settings:**
+  - Genus `0` is outside G5's scope (`inScope5` requires `g ≥ 1`), so `taylorInv` is never empty.
+  - `T(x₀) = 0` is skipped by `basePt`.
+  - A singular `W` is excluded by `nonWeier5`. On `y³ = x⁴ + 1` the point `(0, 1)` is a Weierstrass
+    point, so `basePt` rejects it (checked: `nonWeier5` false there).
+  - `B` and `fuel` are arbitrary: `fuel = 2` from `B = 0` gives `none` (guarded).
+- **Honest-input controls:** `primeOfB` answers on `y² = x³ + 1` (`5`, `11`, and `7` past `5`) and on
+  `y² = x⁵ + 1`.
+- **Negative controls:** a non-unit `y₀`, a non-integral `x₀`, a wrong left inverse, and `p = 13` on
+  `y² = x⁵ + 7` at `(2, 3)` (good except for `leftInvP`: `13` divides the Taylor inverse's
+  denominators) are refused; the search goes past `13`.
+- **Failure-site rows** (§7): two added, citing `torsion_iff_red_b` and `primeOfB_spec`.
+  `check_failure_sites.py … --draft ~/scratch/adr54/amendE/AppADraftNs.lean`: `failure-site check
+  passed (32 rows, …)`.
+
+### Mutation table
+
+Spec `notes/decisions/0054-mutants-amendE.json`; the draft is `~/scratch/adr54/amendE/Draft.lean`, the
+tests are `Tests.lean` beside it. Command: `python3 scripts/mutate_common.py … --strict-listings`.
+
+```
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (3.3 s, peak 5329 MB)
+E1 primeOKB: pUnit y₀ dropped: 0 #guard failures, 0 other errors -> survives (equivalent: pUnit y₀ follows from the other conditions: leftInvP at d = 1 requires the Taylor matrix p-integral, and its entry for x⁰dx/y at t⁰ is y₀⁻¹, so p ∤ num y₀; y₀ⁿ = f(x₀) with x₀ and f p-integral (pInt, goodRed5) makes y₀ p-integral (g ≥ 1 on G5's scope); kept explicit in primeOKB)
+E2 primeOKB: pInt x₀ dropped: 1 #guard failures, 0 other errors -> caught
+E3 primeOKB: goodRed5 dropped: 3 #guard failures, 0 other errors -> caught
+E4 primeOKB: left inverses not checked: 2 #guard failures, 0 other errors -> caught
+E5 primeOfB: the search starts at B: 1 #guard failures, 0 other errors -> caught
+E6 taylorInv: the transpose: 2 #guard failures, 0 other errors -> caught
+E7 primeOKB: d = g not checked: 0 #guard failures, 0 other errors -> survives (required by primeOfB_spec: ∀ d ≤ g, ∃ L, leftInvP p L (taylorM … d) d: at d = g only the check supplies the left inverse (no tested curve has a last Taylor-inverse row with a bad denominator while the earlier rows are good; searched genus 2 and 3, small coefficients))
+summary: 5 caught, 1 equivalent, 1 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory []
+exit 0
+```
+
+- **E1 (`pUnit y₀` dropped) is equivalent:** `leftInvP` at `d = 1` requires the Taylor matrix to be
+  `p`-integral, and its `x⁰dx/y` entry at `t⁰` is `y₀⁻¹`.
+- **E7 (`d = g` not checked) is required by `primeOfB_spec`:** no tested curve has a bad last
+  Taylor-inverse row while the earlier rows are good; I searched genus 2 and 3 with small
+  coefficients. The listing is a debt: at the build, remove the conjunct and confirm that
+  `primeOfB_spec`'s proof fails.
+
+**Estimate.**
+- `primeOfB` with its spec: 300–700 lines.
+- `torsion_iff_red_b` by route (a): 1,500–4,000, which includes G5's bases for these curves and the
+  place transfer.
+- Both lie inside the fallback row's 2,000–6,000.
+
 ## M1c build record (2026-11-22; branch `m1c`; trust base signed off)
 
 **The lead's sign-off (2026-11-22), verbatim:**
@@ -1514,6 +1661,8 @@ The `notElementary` exhibit for `S₁⁰` (`∫ dx/y`: `ResidueFree`) and a nonz
 | `ordRed` returns a wrong order (H-2) | a false `notElementary` | `ordRed_sound` |
 | the order search does not terminate | no answer | `ordRed_complete` |
 | `N·D` not principal but `D` torsion | a false `notElementary` | `torsion_iff_red` |
+| on `S1b`: `N·D` not principal but `D` torsion (amendment E) | a false `notElementary` | `torsion_iff_red_b` |
+| a prime where the base point degenerates (`x₀` not `p`-integral, `y₀ ≡ 0`, the Taylor matrix singular mod `p`; amendment E) | `torsion_iff_red_b` inapplicable, a false answer | `primeOfB_spec` |
 | the assembled runs refuse in scope | incompleteness | `completeOn_M10`, `completeOn_M1` |
 
 `check_failure_sites.py`'s output is in §Commands run.
