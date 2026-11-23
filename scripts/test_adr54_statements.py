@@ -2,7 +2,7 @@
 
 `Test/Adr54Statements.lean` restates ADR 0054's signed-off statements built at stage M1⁰ (M1-S1–S3,
 S4, S4c, S6, S7, S8, S13⁰, S14 as amended by amendment A item 3, S15, S16, S17, S20⁰, S21, S24,
-S24s) verbatim, each proved by the repository theorem of the same name, with `type_of%` `rfl` and
+S24s) and at M1c (M1-S5, amendment B's `fibreOf_π` and M1-S5c) verbatim, each proved by the repository theorem of the same name, with `type_of%` `rfl` and
 `#same_binders` comparisons; pins the signed-off definitions (M1-D1–D7, D15 as amended by item 4,
 D18, D19, item 4's `red`) and the built run (M1-D20⁰) by copies of their bodies (`rfl`), the
 structure `Service` by its constructor's type; and `#guard`s the run and the services (rule R2).
@@ -12,8 +12,8 @@ pattern of `scripts/test_adr52_statements.py` (its harness, unchanged); the pert
 the two texts amendment A found false (item 1's `s.fins = []` M1-S14; the unreduced M1-D15),
 weaker statements than signed off, dropped hypotheses, a binder kind (only `#same_binders`
 catches it), a change to each kind of definition pin among them the review's forgeries
-(`superM1` without squarefreeness, M12; `checkPrinP` on default constants, M14), and a flipped
-R2 guard. Copies are compiled from the repo root in a fresh per-run directory
+(`superM1` without squarefreeness, M12; `checkPrinP` on default constants, M14), amendment B's
+gap (`fibreOf_π` made vacuous; M1-S5c over the fibre's own polynomial), and flipped R2 guards. Copies are compiled from the repo root in a fresh per-run directory
 ~/scratch/test_adr54_statements-XXXXXXXX/ (rule 8), removed when the run passes and kept for
 inspection when it fails. At most `--jobs N` compiles at once (default 2).
 """
@@ -118,6 +118,34 @@ PERTURB = [
      "  else if resZero inp = false then .refused .outOfScope\n",
      "",
      "another run (its headline then fails: residue inputs answered)"),
+    ("M1-S5 checkFibre_fibreOf without irreducibility",
+     "    (hπ : π.leadingCoeff = 1) (hirr : Irreducible (CPolynomial.toPoly π)) :\n"
+     "    checkFibre C (powB C.n) (fibreOf F C π) = true := by",
+     "    (hπ : π.leadingCoeff = 1) :\n"
+     "    checkFibre C (powB C.n) (fibreOf F C π) = true := by",
+     "a hypothesis dropped"),
+    ("amendment B fibreOf_π made vacuous (the gap it closed)",
+     "theorem fibreOf_π (F : FactorDeliverable) (C : Curve) (π : PQ) : (fibreOf F C π).π = π := by",
+     "theorem fibreOf_π (F : FactorDeliverable) (C : Curve) (π : PQ) : (fibreOf F C π).π = (fibreOf F C π).π := by",
+     "a weaker statement than signed off (true of a producer over another π)"),
+    ("M1-S5c fibreOf_places over the fibre's own polynomial (fibre_complete_of_basis's form)",
+     "      (∀ i, (P i).IsMaximal ∧ (P i).LiesOver (Ideal.span {CPolynomial.toPoly π}) ∧",
+     "      (∀ i, (P i).IsMaximal ∧ (P i).LiesOver (Ideal.span {CPolynomial.toPoly (fibreOf F C π).π}) ∧",
+     "the statement before amendment B's substitution"),
+    ("M1-S5c fibreOf_places with the inertia degree unscaled",
+     "        (P i).inertiaDeg (Polynomial ℚ) = ((fibreOf F C π).places.get i).μ.natDegree / π.natDegree) ∧",
+     "        (P i).inertiaDeg (Polynomial ℚ) = ((fibreOf F C π).places.get i).μ.natDegree) ∧",
+     "another statement (false over deg π ≥ 2)"),
+    ("M1-S5c fibreOf_places without the exhaustion",
+     "        (P i).inertiaDeg (Polynomial ℚ) = ((fibreOf F C π).places.get i).μ.natDegree / π.natDegree) ∧\n"
+     "      ∀ Q : Ideal (OC C), Q.IsPrime → Q.LiesOver (Ideal.span {CPolynomial.toPoly π}) →\n"
+     "        ∃ i, Q = P i := by",
+     "        (P i).inertiaDeg (Polynomial ℚ) = ((fibreOf F C π).places.get i).μ.natDegree / π.natDegree) := by",
+     "a weaker statement than signed off (places may be missing)"),
+    ("R2 the fibre guard flipped",
+     "#guard checkFibre C3 (powB 2) (Risch.AlgC.M1.fibreOf Risch.AlgC.F2.factorSystemNF C3 (q [1, 0, 1]))",
+     "#guard !checkFibre C3 (powB 2) (Risch.AlgC.M1.fibreOf Risch.AlgC.F2.factorSystemNF C3 (q [1, 0, 1]))",
+     "a false guard"),
     ("R2 the notElementary guard flipped",
      "#guard match integrateM10 inpN with | .notElementary => true | _ => false",
      "#guard match integrateM10 inpN with | .integral _ => true | _ => false",
