@@ -1,5 +1,6 @@
 import Risch.AlgC.M1.Scope
 import Risch.G5.Defs
+import Risch.G5.GoodPrime
 
 /-!
 # ADR 0054 stage M1f: **M1-D23** the fixed-rule base point and **M1-D3ᵇ** the scope `S1b`
@@ -50,5 +51,65 @@ def S1b (inp : AlgInput) : Prop := S1 inp ∧ (basePt inp.C).isSome = true
 /-- The fuel for the order search: `(n·(p^g + 1) + n)^g` (an unproved reading; it only bounds the
 search, so an overestimate is harmless given M1-S10s). -/
 def ordFuel (p n d : ℕ) : ℕ := (n * (p ^ supGenus n d + 1) + n) ^ supGenus n d
+
+/-! ### `basePt`'s soundness (amendment E, review L-1) -/
+
+lemma iroot_pow {n a r : ℕ} (h : iroot n a = some r) : r ^ n = a := by
+  unfold iroot at h
+  dsimp only at h
+  split_ifs at h with h1
+  · cases h; exact h1
+
+lemma ratRoot_pos_pow {n : ℕ} {q y : ℚ} (hq : 0 ≤ q) (h : ratRoot.pos n q = some y) : y ^ n = q := by
+  unfold ratRoot.pos at h
+  split at h
+  · rename_i a b ha hb
+    cases h
+    have h1 := iroot_pow ha
+    have h2 := iroot_pow hb
+    rw [div_pow, ← Nat.cast_pow, ← Nat.cast_pow, h1, h2]
+    have hnum : ((q.num.toNat : ℕ) : ℚ) = (q.num : ℚ) := by
+      exact_mod_cast Int.toNat_of_nonneg (Rat.num_nonneg.2 hq)
+    rw [hnum]; exact Rat.num_div_den q
+  · cases h
+
+lemma ratRoot_pow {n : ℕ} {q y : ℚ} (h : ratRoot n q = some y) : y ^ n = q := by
+  unfold ratRoot at h
+  split_ifs at h with hq hn
+  · obtain ⟨y', hy', rfl⟩ := Option.map_eq_some_iff.1 h
+    have := ratRoot_pos_pow (by linarith) hy'
+    rw [Odd.neg_pow (Nat.odd_iff.2 hn), this, neg_neg]
+  · exact ratRoot_pos_pow (not_lt.1 hq) h
+
+lemma firstM_some {α β : Type} (g : α → Option β) : ∀ (l : List α) (b : β),
+    l.firstM g = some b → ∃ a ∈ l, g a = some b
+  | [], b, h => by simp [List.firstM] at h
+  | a :: l, b, h => by
+    simp only [List.firstM] at h
+    cases ha : g a with
+    | some b' =>
+      rw [ha] at h
+      exact ⟨a, List.mem_cons_self .., by rw [ha]; exact h⟩
+    | none =>
+      rw [ha] at h
+      obtain ⟨a', ha', h'⟩ := firstM_some g l b h
+      exact ⟨a', List.mem_cons_of_mem _ ha', h'⟩
+
+/-- **Amendment E (review L-1): `basePt` is sound.** -/
+theorem basePt_sound (C : Curve) (f : PQ) (hf : superF C = some f) (x₀ y₀ : ℚ)
+    (hA : basePt C = some (x₀, y₀)) :
+    y₀ ^ C.n = f.eval x₀ ∧ y₀ ≠ 0 ∧ nonWeier5 C.n f x₀ y₀ = true := by
+  unfold basePt at hA
+  rw [hf] at hA
+  dsimp only at hA
+  obtain ⟨x, -, hx⟩ := firstM_some _ _ _ hA
+  split_ifs at hx with h0
+  obtain ⟨y, hy, hxy⟩ := Option.bind_eq_some_iff.1 hx
+  split_ifs at hxy with hW
+  cases hxy
+  have hpow := ratRoot_pow hy
+  have hn := two_le_n_of_superF hf
+  refine ⟨hpow, fun h => h0 ?_, hW⟩
+  rw [← hpow, h, zero_pow (by omega)]
 
 end Risch.AlgC.M1
