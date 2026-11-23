@@ -107,7 +107,7 @@ copies in `0055-draft/v2/`. The completeness spike: `0055-draft/b5-spike.md`.
   Every proposed split and relation is checked exactly by the builder, and `logIndep` is a check
   (TB-S10a). The opaque representative is a proposer only. No axiom: `opaque` with an `Inhabited`
   witness; `#print axioms` at build.
-- **Measured** (checklist item 9, below): REACH_V2_SUMMARY
+- **Measured** (checklist item 9, below): on a fixed seeded sample of 200 of the 1,929 entries (the lead: draft-stage measurements on a sample; the full corpus at build), at 180 s: 141 `abs`, 7 `gen`, 52 timeouts, **none refused**. With the 10 entries v1 built in 116–170 s re-run at 360 s, v2 builds exactly v1's 158, with v1's `abs`/`gen` (v2 is about 1.5× slower). **SF (unconditional) 156, conditional 2** (both `abs`: their pass-1 trace has a symbol in a derivation that pass 2's certificate does not). Every built ledger is certified free. No built entry uses a witness generator.
 
 ### v2 design changes (Appendix A2)
 
@@ -153,7 +153,8 @@ copies in `0055-draft/v2/`. The completeness spike: `0055-draft/b5-spike.md`.
      - (a) State it per witness through the partial realization (TB-S1's induction).
      - (b) Keep `WLogs` and use log-closed models.
      - (c) Restrict witnesses to level 0.
-   - Measured: NW_COUNT built entries use witnesses.
+   - Measured: no built entry of the sample uses a witness (the split is on demand); only CE2,
+     CE3 and V5 do.
 2. **The trace in TB-S8′ and TB-S6.** SF and independence are properties of the run's trace, not of
    the input. A statement on the input alone would quantify over the canonical tower, which is
    what the trace is. Is the trace acceptable in a signed-off statement, or should `traceC` be
@@ -312,7 +313,56 @@ MUTATION_V2
 
 ### 9. Corpus reach and SF through the Lean entry points (v2)
 
-REACH_V2
+**The sample** (the lead, 2026-11-23: "For draft-stage measurement, use a fixed random sample (say
+200 entries, seeded) rather than the full corpus; save full-corpus reach runs for the build, where
+the reach claim is recorded"): `random.seed(55); random.sample(entries, 200)` over the 1,929 entries
+with an expression, saved as `~/scratch/tb-scope/rt/sample200_seed55.json`. The runner is `p2s.py`
+(`p2.py` with the entry file and an output tag as arguments). No lock, nice 19, correctness mode.
+`speccorpus tbdraft` runs `buildCT (cfFQ k (nEL e₀))` once, re-checks with `repOfC`, and reports
+`sfB` on the trace, `ledgerFreeB`, and the witness count.
+
+```
+cd ~/scratch/tb-scope/rt && systemd-run --user --scope -q -p MemoryMax=24G -p MemorySwapMax=0 \
+  -p OOMPolicy=continue nice -n 19 python3 p2s.py 180 10 tbdraft \
+  /home/claude/scratch/tb-scope/rt/sample200_seed55.json s200
+[('abs', 141), ('timeout', 52), ('gen', 7)]
+exit 0
+$ python3 ~/scratch/adr55/v2/reach_s200.py
+sample 200
+v2 status [('abs', 141), ('timeout', 52), ('gen', 7)]
+v1 status on the same entries [('abs', 142), ('timeout', 42), ('gen', 16)]
+v1 -> v2 [(('abs', 'abs'), 141), (('timeout', 'timeout'), 42), (('gen', 'timeout'), 9), (('gen', 'gen'), 7), (('abs', 'timeout'), 1)]
+built 148
+SF (unconditional) vs conditional, by status: [(('abs', 'SF'), 139), (('abs', 'conditional'), 2), (('gen', 'SF'), 7)]
+ledger free: Counter({True: 148})
+witness generators (nW>0): 0
+ledger sizes: [(0, 13), (1, 129), (2, 5), (3, 1)]
+J (symbols given): [(2, 3), (3, 116), (4, 27), (5, 2)]
+```
+
+The 10 entries v1 built and v2 timed out (v1 times 115.9–169.8 s; v2 is about 1.5× slower) were
+re-run at 360 s (`p2s.py 360 10 tbdraft slow10.json slow10`, inside a 30-minute timebox). All 10
+build (161–226 s) with v1's answers (9 `gen`, 1 `abs`), SF, free, ledgers of 1–3 entries.
+
+- **Reach on the sample:** v2 builds the same 158 entries v1 builds, with the same `abs`/`gen`
+  split (142 / 16), and refuses none; 42 time out in both. At 180 s, 10 of them fall outside the
+  limit. The build re-measures on the full corpus (checklist item 9 at build) and owes a speed fix
+  (the per-node freedom proposers, `logRel`, and evaluation at points; stop trigger 4).
+- **SF:** 156 of 158 SF by `sfB` on the trace (TB-S8′ unconditional). 2 are conditional (both
+  `abs`, S-E-2.3-953 and S-E-2.3-1005): the trace is pass 1, whose tower has a symbol in a `wⱼ`;
+  pass 2's certificate does not. TB-S8′'s completeness is conditional for them; their answers need
+  no independence (`ranAbs`). Reading SF on the certificate's tower instead would make them
+  unconditional (decision for the lead 2 above). `sfB` is conservative: `back` may miss a
+  representative.
+- **Freedom:** every built ledger is certified free (148 + 10). No `ranGen` hypothesis on the
+  sample is refuted by a known relation.
+- **Witness generators:** none on the sample. The split is on demand: a first v2 run that split
+  every new log argument timed out on 51 of v1's builds (gcds over `FQ`'s unreduced fractions);
+  making it on demand removed 41 of them. That run is kept as `p_tbdraft_s200.v2a.jsonl`.
+- **CE4** (`eˣ + e^{x/2} + … + e^{x/37}`, decision 3) compiled through `speccorpus` (entry file
+  `~/scratch/adr55-spike/ce4.json`): `timeout 1800` expired (exit 124). **Unconfirmed**, recorded
+  as such (the lead: a 30-minute timebox). Its control CE4′ was stopped unrun to rebuild the binary.
+
 
 ### 10. Non-vacuity
 

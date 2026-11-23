@@ -256,14 +256,13 @@ def CE3 : E := .add (.exp X) (.exp (.add (.mul (q (1/2)) X) (.mul (q (1/2)) (.lo
 #guard report CE3 == "abs n=2 L=0"
 -- V5 `x² + x` is squarefree: alone, `log(x² + x)` is one generator; after `log x` it splits against the
 -- covered `x` into one new part `x + 1`, so the argument itself is a valid generator (`⟨x, x² + x⟩ =
--- ⟨x, x + 1⟩` is pure): `genL`, no witness. `log x² + log(x³ − x)`: `log x²` has the piece `x` with
--- exponent 2, so `log x` is a witness; then `x³ − x` splits into `x` (covered) and `x² − 1` (one
--- squarefree piece: a coprime base, not a factorization), which `genL` takes
+-- ⟨x, x + 1⟩` is pure): `genL`, no witness. Splits are on demand (a later fractional coefficient):
+-- `log x² + log(x³ − x)` has none, so both arguments are generators
 #guard report (.log (.add (.zpow X 2) X)) == "abs n=1 L=0"
 #guard report (.add (.log X) (.log (.add (.zpow X 2) X))) == "abs n=2 L=0"
 #guard hasWOf (.add (.log X) (.log (.add (.zpow X 2) X))) == some false
 #guard report (.add (.log (.zpow X 2)) (.log (.add (.zpow X 3) (.neg X)))) == "abs n=2 L=0"
-#guard hasWOf (.add (.log (.zpow X 2)) (.log (.add (.zpow X 3) (.neg X)))) == some true
+#guard hasWOf (.add (.log (.zpow X 2)) (.log (.add (.zpow X 3) (.neg X)))) == some false
 -- V6 an algebraic constant `e^{½ log 2}` (`√2`, in the class): built with a new exp entry
 -- `E(σ₀/2)`, and the freedom check reports the known relation (`σ₀ = 2·(σ₀/2)`): no refusal
 -- (TB-S8′), the independence hypothesis false (`ranGen`'s answer vacuous, never wrong)

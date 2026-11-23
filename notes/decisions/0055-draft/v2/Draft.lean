@@ -562,6 +562,10 @@ structure BRun (K : Type) where
   /-- (v2) No more re-basing of the exp constants: a fractional coefficient adds an entry (the
   ledger is then not free, `ledgerFreeB` says so, and `IndepRun` fails; the build does not). -/
   efix : Bool := false
+  /-- (v2, decision 2, on demand) Log positions whose argument is split over the coprime base: a
+  later fractional coefficient on their generator requested it (splitting every argument costs
+  gcds over `FQ`'s unreduced fractions). -/
+  splitAt : List ℕ := []
 
 /-- The mirror over `K₀`: the checker's walk with the same annotations, the symbols read as `0`
 (untrusted: it only proposes the descent, which `repOfC` checks by lifting). -/
@@ -592,6 +596,8 @@ inductive BR (K₀ K : Type) [Field K₀] [DecidableEq K₀] [CharZero K₀] [Fi
   | rescale (upd : List (ℕ × ℕ × List (ℕ × ℤ)))
   /-- (v2) The exp constants' basis is refined: entry created at a position, divided further. -/
   | rescaleE (upd : List (ℕ × ℕ))
+  /-- (v2) Split these log positions' arguments over the base (decision 2, on demand). -/
+  | rescaleS (ps : List ℕ)
 
 def lookD {α : Type} (l : List (ℕ × α)) (p : ℕ) (d : α) : α :=
   ((l.find? (·.1 = p)).map (·.2)).getD d
@@ -716,7 +722,9 @@ def bstep (cf : BCfg K₀ K) (rn : BRun K) (sub : List (ExprK K)) (sub0 : List (
         let bad := (List.finRange s.n).filter fun j => (r j).den ≠ 1
         let badL := bad.filter fun j => !(b.isExp.getD j.1 false)
         let badE := bad.filter fun j => b.isExp.getD j.1 false
-        if badL ≠ [] then
+        let unsplit := (badL.map fun l => b.gpos.getD l.1 0).filter fun g => !(rn.splitAt.contains g)
+        if unsplit ≠ [] then .rescaleS unsplit.eraseDups
+        else if badL ≠ [] then
           let tryE (e : Fin s.n) : Option (ℕ × ℕ × List (ℕ × ℤ)) :=
             let q := (r e).den
             let pe := (r e).num
@@ -771,6 +779,9 @@ def bstep (cf : BCfg K₀ K) (rn : BRun K) (sub : List (ExprK K)) (sub0 : List (
       if v = 0 then .fail .undefined (some b) else
       match spanQS s.T.w (s.T.D v / v) with
       | none =>
+        if !(rn.splitAt.contains p) then
+          ap (.genL (lookD rn.shift p 0)) (same (.genL 0)) (some false)
+        else
         -- (v2, decision 2) split the argument over the coprime squarefree base
         let dc := decompLv s.n v
         let sp := splitIn b.base dc.1
@@ -922,28 +933,24 @@ def loopA (cf : BCfg K₀ K) (sub : List (ExprK K)) (sub0 : List (ExprK K₀)) :
     | .rescale upd =>
       let sc := mergeScale (rn.scale, rn.lc) upd
       loopA cf sub sub0 fuel { rn with scale := sc.1, lc := sc.2 } true
+    | .rescaleS ps => loopA cf sub sub0 fuel { rn with splitAt := rn.splitAt ++ ps } tw
     | .rescaleE upd =>
       if fuel = 0 then
         -- re-basing given up: one more pass adding entries (no refusal on constants)
         let rn' := { rn with efix := true }
         match bpass cf rn' sub sub0 [] [] (some []) with
-        | .rescale _ | .rescaleE _ => (.fail .outOfClass none, rn', true)
+        | .rescale _ | .rescaleE _ | .rescaleS _ => (.fail .outOfClass none, rn', true)
         | r => (r, rn', tw)
       else loopA cf sub sub0 fuel { rn with ediv := mergeE rn.ediv upd } tw
     | r => (r, rn, tw)
 
-/-- **TB-D5 (v2). The trace:** pass 1's last state (finished or refused), which SF and the
-independence hypothesis read (TB-D8). -/
-def traceC (cf : BCfg K₀ K) (e₀ : ExprK K₀) : Option (BSt K₀ K) :=
-  match (loopA cf (e₀.mapC cf.ι).subterms e₀.subterms 12 {} false).1 with
-  | .go b => some b
-  | .fail _ b => b
-  | _ => none
-
-/-- **TB-D5 (v2). The builder.** Pass 1 with its restarts; if it met log constants, pass 2 with
-the shifts that absorb them (pass 1's ledger kept); pass 2's certificate when its mirror gives a
-descent, else pass 1's; the result re-checked by `repOfC` (a failure is `internal`). -/
-def buildC (cf : BCfg K₀ K) (e₀ : ExprK K₀) : Except RefuseC (RepCertC K₀ K) :=
+/-- **TB-D5 (v2). The builder with its trace.** Pass 1 with its restarts; if it met log constants,
+pass 2 with the shifts that absorb them (pass 1's ledger kept); pass 2's certificate when its mirror
+gives a descent, else pass 1's; the result re-checked by `repOfC` (a failure is `internal`). The
+trace is pass 1's last state (finished or refused), which SF and the independence hypothesis read
+(TB-D8). -/
+def buildCT (cf : BCfg K₀ K) (e₀ : ExprK K₀) :
+    Except RefuseC (RepCertC K₀ K) × Option (BSt K₀ K) :=
   let sub0 := e₀.subterms
   let sub := (e₀.mapC cf.ι).subterms
   let checked (c : RepCertC K₀ K) : Except RefuseC (RepCertC K₀ K) :=
@@ -951,17 +958,23 @@ def buildC (cf : BCfg K₀ K) (e₀ : ExprK K₀) : Except RefuseC (RepCertC K�
     | .ok _ => .ok c
     | .error m => .error (.internal s!"checker: {m}")
   match loopA cf sub sub0 12 {} false with
-  | (.fail w _, _, _) => .error w
-  | (.rescale _, _, _) | (.rescaleE _, _, _) => .error (.internal "rescale")
+  | (.fail w b, _, _) => (.error w, b)
+  | (.rescale _, _, _) | (.rescaleE _, _, _) | (.rescaleS _, _, _) => (.error (.internal "rescale"), none)
   | (.go b1, rn, _) =>
     let c1 := b1.cert cf sub
-    if b1.ev = [] then checked c1 else
+    if b1.ev = [] then (checked c1, some b1) else
     match bpass cf { rn with shift := shiftsOf cf b1 } sub sub0 b1.L b1.epos
         (b1.m0.map (·.2.2)) with
     | .go b2 =>
       let c2 := b2.cert cf sub
-      if c2.descent.isSome then checked c2 else checked c1
-    | _ => checked c1
+      (if c2.descent.isSome then checked c2 else checked c1, some b1)
+    | _ => (checked c1, some b1)
+
+/-- **TB-D5 (v2). The builder.** -/
+def buildC (cf : BCfg K₀ K) (e₀ : ExprK K₀) : Except RefuseC (RepCertC K₀ K) := (buildCT cf e₀).1
+
+/-- **TB-D5 (v2). The trace** (TB-D8's SF and independence read it). -/
+def traceC (cf : BCfg K₀ K) (e₀ : ExprK K₀) : Option (BSt K₀ K) := (buildCT cf e₀).2
 
 /-- **TB-D5 (v2).** The number of exp/log subterms: the symbols the run is given (decision 1;
 each position adds at most one ledger entry). -/
@@ -1258,21 +1271,44 @@ def evalAt {k : ℕ} (pt : ℕ → ℚ) (x : FQ k) : Option ℚ := do
 /-- The points tried (two). -/
 def points : List (ℕ → ℚ) := [fun i => (3 + 2 * i : ℚ), fun i => (7 + 5 * i : ℚ)]
 
-/-- Trial-division factors of `n ≥ 1` (fuel `n`): smallest divisors first. -/
-def factorN : ℕ → ℕ → ℕ → List ℕ
-  | 0, _, _ => []
-  | fuel + 1, n, d =>
-    if n ≤ 1 then [] else if d * d > n then [n]
-    else if n % d = 0 then d :: factorN fuel (n / d) d else factorN fuel n (d + 1)
+/-- One refinement step of a list of naturals toward a coprime base: the first pair with a common
+factor `g > 1` is replaced by `g`, `a/g`, `b/g` (ones dropped). -/
+def refineStep (xs : List ℕ) : Option (List ℕ) :=
+  let xs := xs.filter (· > 1)
+  (List.range xs.length).findSome? fun i => (List.range xs.length).findSome? fun j =>
+    if i < j then
+      let a := xs.getD i 1; let b := xs.getD j 1; let g := Nat.gcd a b
+      if g > 1 then
+        some (((xs.eraseIdx j).eraseIdx i ++ [g, a / g, b / g]).filter (· > 1))
+      else none
+    else none
 
-def mult (p n : ℕ) : ℕ := ((factorN n n 2).filter (· = p)).length
+/-- A coprime base of the naturals `> 1` in `xs` (gcd refinement, fuel; untrusted: every use checks
+the reconstruction). -/
+def cbase : ℕ → List ℕ → List ℕ
+  | 0, xs => xs.filter (· > 1)
+  | fuel + 1, xs => match refineStep xs with
+    | some ys => cbase fuel ys
+    | none => (xs.filter (· > 1)).eraseDups
 
-/-- Exponent vectors of nonzero rationals over the primes of all of them (signs dropped), as
-elements of `ℚ(x)` (`Σ eᵢ xⁱ`) so that `spanQS` decides their `ℚ`-span exactly. -/
-def expVecs (qs : List ℚ) : List (LvlK ℚ 0) :=
-  let ps := (qs.flatMap fun q => factorN q.num.natAbs q.num.natAbs 2 ++ factorN q.den q.den 2).eraseDups
-  qs.map fun q => (ps.zipIdx.map fun pi =>
-    LvlK.cst 0 (((mult pi.1 q.num.natAbs : ℤ) - (mult pi.1 q.den : ℤ) : ℤ) : ℚ) * LvlK.x 0 ^ pi.2).sum
+/-- The multiplicity of `f > 1` in `n ≥ 1`. -/
+def multB : ℕ → ℕ → ℕ → ℕ
+  | 0, _, _ => 0
+  | fuel + 1, f, n => if f > 1 ∧ n > 0 ∧ n % f = 0 then multB fuel f (n / f) + 1 else 0
+
+/-- Exponent vectors of nonzero rationals over a coprime base of their numerators and denominators
+(signs dropped), as elements of `ℚ(x)` (`Σ eᵢ xⁱ`) so that `spanQS` decides their `ℚ`-span exactly;
+`none` unless every rational is reconstructed exactly from its vector. -/
+def expVecs (qs : List ℚ) : Option (List (LvlK ℚ 0)) :=
+  let ns := qs.flatMap fun q => [q.num.natAbs, q.den]
+  let ps := cbase (8 * ns.length * ns.length + 8) ns
+  let e (f n : ℕ) : ℕ := multB (Nat.log 2 n + 1) f n
+  let ok := qs.all fun q =>
+    (ps.map fun f => f ^ e f q.num.natAbs).prod = q.num.natAbs ∧
+      (ps.map fun f => f ^ e f q.den).prod = q.den
+  if !ok then none else
+  some <| qs.map fun q => (ps.zipIdx.map fun pi =>
+    LvlK.cst 0 ((((e pi.1 q.num.natAbs : ℤ) - (e pi.1 q.den : ℤ) : ℤ) : ℚ)) * LvlK.x 0 ^ pi.2).sum
 
 /-- Independence of `bs ++ [κ]` certified at a point: every exponent vector outside the span of the
 earlier ones (sound: TB-S10a). -/
@@ -1281,7 +1317,9 @@ def indepAt {k : ℕ} (pt : ℕ → ℚ) (bs : List (FQ k)) (κ : FQ k) : Bool :
   | none => false
   | some qs =>
     if qs.any (· = 0) then false else
-    let vs := expVecs qs
+    match expVecs qs with
+    | none => false
+    | some vs =>
     (List.range vs.length).all fun i =>
       let pre := vs.take i
       (spanQS (k := 0) (fun j : Fin pre.length => pre.get j) (vs.getD i 0)).isNone
@@ -1290,7 +1328,7 @@ def indepAt {k : ℕ} (pt : ℕ → ℚ) (bs : List (FQ k)) (κ : FQ k) : Bool :
 def relAt {k : ℕ} (pt : ℕ → ℚ) (bs : List (FQ k)) (κ : FQ k) : Option (ℕ × List ℤ) := do
   let qs ← (bs ++ [κ]).mapM (evalAt pt)
   if qs.any (· = 0) then none else
-  let vs := expVecs qs
+  let vs ← expVecs qs
   let pre := vs.take bs.length
   let r ← spanQS (k := 0) (fun j : Fin pre.length => pre.get j) (vs.getD bs.length 0)
   let N := denL r

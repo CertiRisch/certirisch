@@ -79,8 +79,8 @@
   },
   {
    "name": "M15 builder: no pass 2",
-   "old": "if b1.ev = [] then checked c1 else",
-   "new": "if true then checked c1 else"
+   "old": "if b1.ev = [] then (checked c1, some b1) else",
+   "new": "if true then (checked c1, some b1) else"
   },
   {
    "name": "M16 shifts: no exp-generator candidate",
