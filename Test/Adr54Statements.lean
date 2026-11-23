@@ -1,4 +1,6 @@
 import Risch.AlgC.M1.Run
+import Risch.AlgC.M1.FibreOf
+import Risch.AlgC.F2.Deliver
 
 /-!
 # ADR 0054's signed-off statements and definitions (stage M1⁰), machine-checked against the repository
@@ -13,9 +15,10 @@ constructor's type. `integrateM10`'s body (M1-D20⁰) was a placeholder in the d
 the built body, pinned for the trust-base sign-off.
 
 Built at M1⁰ and checked here: M1-S1–S3, S4, S4c, S6, S7, S8, S13⁰, S14, S15, S16, S17, S20⁰, S21,
-S24, S24s; M1-D1–D7, D15, D18, D19, D20⁰, `red`. Not built at M1⁰, so not checked: M1-S4b (left
-M1⁰ by amendment A item 2), S5, S9–S13, S18, S19, S20, S22, S23, and M1-D23 (`basePt`) with M1-D3ᵇ
-(`S1b`), all later stages. The producers' bodies (M1-D8–D14, D16, D17, D24, D25) were stubs in the
+S24, S24s; M1-D1–D7, D15, D18, D19, D20⁰, `red`. Built at M1c and checked here: M1-S5
+(`checkFibre_fibreOf`) and amendment B's `fibreOf_π` and M1-S5c (`fibreOf_places`). Not built yet,
+so not checked: M1-S4b (left M1⁰ by amendment A item 2), S9–S13, S18, S19, S20, S22, S23, and
+M1-D23 (`basePt`) with M1-D3ᵇ (`S1b`), all later stages. The producers' bodies (M1-D8–D14, D16, D17, D24, D25) were stubs in the
 draft and are not pinned. If a repository statement or definition drifts from its signed-off
 text, this file stops compiling. Rule R2: the run and the services are `#guard`ed on valid in-scope
 inputs. Negative control: `scripts/test_adr54_statements.py`. Docstrings are not compared.
@@ -197,6 +200,36 @@ theorem completeOn_M10 : CompleteOn S10 integrateM10 := by
   first | (apply _root_.Risch.AlgC.M1.completeOn_M10 <;> assumption) | exact _root_.Risch.AlgC.M1.completeOn_M10
 example : type_of% @Adr54Check.T.completeOn_M10 = type_of% @_root_.Risch.AlgC.M1.completeOn_M10 := rfl
 #same_binders Adr54Check.T.completeOn_M10 _root_.Risch.AlgC.M1.completeOn_M10
+
+-- checkFibre_fibreOf: text of ADR 0054 Appendix A (signed off 2026-11-22, draft v3; as on main)
+theorem checkFibre_fibreOf (F : FactorDeliverable) (C : Curve) (h : superM1 C = true) (π : PQ)
+    (hπ : π.leadingCoeff = 1) (hirr : Irreducible (CPolynomial.toPoly π)) :
+    checkFibre C (powB C.n) (fibreOf F C π) = true := by
+  first | (apply _root_.Risch.AlgC.M1.checkFibre_fibreOf <;> assumption) | exact _root_.Risch.AlgC.M1.checkFibre_fibreOf
+example : type_of% @Adr54Check.T.checkFibre_fibreOf = type_of% @_root_.Risch.AlgC.M1.checkFibre_fibreOf := rfl
+#same_binders Adr54Check.T.checkFibre_fibreOf _root_.Risch.AlgC.M1.checkFibre_fibreOf
+
+-- fibreOf_π: text of ADR 0054 amendment B item 1 (signed off 2026-11-22)
+theorem fibreOf_π (F : FactorDeliverable) (C : Curve) (π : PQ) : (fibreOf F C π).π = π := by
+  first | (apply _root_.Risch.AlgC.M1.fibreOf_π <;> assumption) | exact _root_.Risch.AlgC.M1.fibreOf_π
+example : type_of% @Adr54Check.T.fibreOf_π = type_of% @_root_.Risch.AlgC.M1.fibreOf_π := rfl
+#same_binders Adr54Check.T.fibreOf_π _root_.Risch.AlgC.M1.fibreOf_π
+
+-- fibreOf_places: text of ADR 0054 amendment B item 3 (signed off 2026-11-22; Appendix A)
+theorem fibreOf_places (F : FactorDeliverable) (C : Curve) [Fact (Irreducible C.toPolyK)]
+    (h : superM1 C = true) (π : PQ) (hπ : π.leadingCoeff = 1) (hirr : Irreducible (CPolynomial.toPoly π)) :
+    ∃ P : Fin (fibreOf F C π).places.length → Ideal (OC C),
+      Function.Injective P ∧
+      (∀ i, ∃ ε : FF C →+* LaurentSeries (AdjoinRoot (CPolynomial.toPoly ((fibreOf F C π).places.get i).μ)),
+        IsExpansion C ((fibreOf F C π).places.get i) (RingEquiv.refl _) ε ∧ IsPlaceValuation C ε (P i)) ∧
+      (∀ i, (P i).IsMaximal ∧ (P i).LiesOver (Ideal.span {CPolynomial.toPoly π}) ∧
+        (P i).ramificationIdx (Polynomial ℚ) = ((fibreOf F C π).places.get i).e ∧
+        (P i).inertiaDeg (Polynomial ℚ) = ((fibreOf F C π).places.get i).μ.natDegree / π.natDegree) ∧
+      ∀ Q : Ideal (OC C), Q.IsPrime → Q.LiesOver (Ideal.span {CPolynomial.toPoly π}) →
+        ∃ i, Q = P i := by
+  first | (apply _root_.Risch.AlgC.M1.fibreOf_places <;> assumption) | exact _root_.Risch.AlgC.M1.fibreOf_places
+example : type_of% @Adr54Check.T.fibreOf_places = type_of% @_root_.Risch.AlgC.M1.fibreOf_places := rfl
+#same_binders Adr54Check.T.fibreOf_places _root_.Risch.AlgC.M1.fibreOf_places
 
 end Adr54Check.T
 
@@ -452,5 +485,10 @@ def inpN : AlgInput := ⟨C3, [0, 1], q [1, 0, 0, 1]⟩
 #guard superM1 C3 && inpI.den != 0 && resZero inpI && inpN.den != 0 && resZero inpN
 #guard match integrateM10 inpI with | .integral _ => true | _ => false
 #guard match integrateM10 inpN with | .notElementary => true | _ => false
+-- the fibre producer (M1-D8, F2's factorSystemNF): a ramified fibre and a degree-2 unramified one
+-- pass `checkFibre`, over the `π` asked for (M1-S5, amendment B)
+#guard checkFibre C3 (powB 2) (Risch.AlgC.M1.fibreOf Risch.AlgC.F2.factorSystemNF C3 (q [1, -1, 1]))
+#guard checkFibre C3 (powB 2) (Risch.AlgC.M1.fibreOf Risch.AlgC.F2.factorSystemNF C3 (q [1, 0, 1]))
+#guard (Risch.AlgC.M1.fibreOf Risch.AlgC.F2.factorSystemNF C3 (q [1, 0, 1])).π == q [1, 0, 1]
 
 end Adr54Check.R2
