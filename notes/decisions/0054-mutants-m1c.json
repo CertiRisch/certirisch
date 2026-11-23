@@ -31,13 +31,13 @@
   },
   {
    "name": "M5 fibreOf: ramified branch dropped",
-   "old": "if T % π == 0 then ⟨π, [ramW C T π], []⟩",
-   "new": "if false then ⟨π, [ramW C T π], []⟩"
+   "old": "if T % π == 0 then ⟨π, [ramW C T π N], []⟩",
+   "new": "if false then ⟨π, [ramW C T π N], []⟩"
   },
   {
    "name": "M6 fibreOf: deg-1 π sent to fibreNF",
-   "old": "else if π.natDegree ≤ 1 then fibreQ C T π else",
-   "new": "else if π.natDegree ≤ 0 then fibreQ C T π else"
+   "old": "else if π.natDegree ≤ 1 then fibreQ C T π N else",
+   "new": "else if π.natDegree ≤ 0 then fibreQ C T π N else"
   },
   {
    "name": "M7 fibreQ: linear factor's root sign",

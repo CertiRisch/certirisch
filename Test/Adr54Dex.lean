@@ -2,7 +2,7 @@ import Risch.AlgC.M1.PrinThm
 import Risch.AlgC.F2.Deliver
 
 /-!
-# ADR 0054 amendment D: M1-S11's permanent controls, and `prinOf` on `fibreOfN` supports
+# ADR 0054 amendment D: M1-S11's permanent controls
 
 **Permanent negative controls** (amendment D items 1–2), the theorems of amendment C's targeted
 review (`~/scratch/review-adr54C/ProbeS11.lean`, verbatim except the namespace): M1-S11 as first
@@ -13,12 +13,7 @@ signed off is false.
 - `fib3_no_pcert`: on the precision-3 witness at infinity no certificate passes for `D = E = 0`; so
   M1-S11 needs a precision hypothesis (`precP`).
 
-**Guards** (rule R2; amendment D's sanity cases (B)–(C) with the run's `fibreOfN` in place of the
-review's hand-extended witnesses): `y² = x³ + 1` over `x = 2` (`y = ±3`).
-- (B) `a = (x − 2)⁻³`, (C) `a = (x − 2)³`: `precPFin` and `prinOf` fail at precision 2–3 and pass at
-  4–5, and every answer passes `checkPrinP` (the self-check, M1-S11's first conjunct).
-- `3P₊ − 3P₋` is principal, `prinOf` answers; `P₊ − P₋` is not (honest `none` with `precP` true,
-  M1-S11's second conjunct read backwards); `D = 0` answers.
+`prinOf`'s guards on the run's `fibreOfN` supports are in `Test/Adr54Prin.lean`.
 -/
 
 namespace Risch.AlgC.M1.T54D
@@ -171,28 +166,5 @@ theorem fib3_no_pcert (pc : PCert) :
 #print axioms checkPrinP_nil_false
 #print axioms prinOf_spec_false
 #print axioms fib3_no_pcert
-
-/-! ## `prinOf` on the run's `fibreOfN` supports -/
-
-def sN (N : ℕ) : WSupp := ⟨[fibreOfN factorSystemNF C3 (q [-2, 1]) N], fibreInfOf C3⟩
-
-/-- `prinOf`'s answer passes the self-check, or is `none`. -/
-def answers (s : WSupp) (mD : Mults) : Option Bool :=
-  (prinOf C3 s mD).map fun pc => checkPrinP C3 s mD (Mults.zeroOn s) pc
-
-#guard (List.range 4).all fun i => checkSuppP C3 (sN (i + 2))
--- (B) `a = (x − 2)⁻³`: `D = −3P₋ − 3P₊ + 6∞`
-#guard [2, 3, 4, 5].map (fun N => precP C3 (sN N) ⟨[[-3, -3]], [6]⟩) == [false, false, true, true]
-#guard [2, 3, 4, 5].map (fun N => answers (sN N) ⟨[[-3, -3]], [6]⟩) == [none, none, some true, some true]
--- (C) `a = (x − 2)³`: `D = 3P₋ + 3P₊ − 6∞`
-#guard [2, 3, 4, 5].map (fun N => precP C3 (sN N) ⟨[[3, 3]], [-6]⟩) == [false, false, true, true]
-#guard [2, 3, 4, 5].map (fun N => answers (sN N) ⟨[[3, 3]], [-6]⟩) == [none, none, some true, some true]
--- principal and not: `3P₊ − 3P₋` (order 3 in the Jacobian), `P₊ − P₋`, and `D = 0`
-#guard precP C3 (sN 8) ⟨[[3, -3]], [0]⟩ && answers (sN 8) ⟨[[3, -3]], [0]⟩ == some true
-#guard precP C3 (sN 8) ⟨[[1, -1]], [0]⟩ && answers (sN 8) ⟨[[1, -1]], [0]⟩ == none
-#guard answers (sN 2) ⟨[[0, 0]], [0]⟩ == some true
--- the certificates' clearing exponents (`δ = (x − 2)^A`)
-#guard ((prinOf C3 (sN 4) ⟨[[-3, -3]], [6]⟩).map fun pc => (pc.aexp, pc.aexp')) == some ([3], [0])
-#guard ((prinOf C3 (sN 4) ⟨[[3, 3]], [-6]⟩).map fun pc => (pc.aexp, pc.aexp')) == some ([0], [3])
 
 end Risch.AlgC.M1.T54D
