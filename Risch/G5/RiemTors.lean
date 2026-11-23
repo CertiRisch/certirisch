@@ -156,13 +156,19 @@ lemma onCurve_frob (n : ℕ) (F : (ZMod p)[X]) (P : PtK K) :
     rw [eval_frob_of_fixed p _ (map_frobenius_zmod p F), ← map_pow]
     exact (frobenius_inj K p).eq_iff
 
-/-- **A Frobenius-stable divisor of degree `0` with algebraic support is torsion.** -/
-theorem torsion_of_frob (n : ℕ) (hn : 2 ≤ n) (hnK : (n : K) ≠ 0) (F : (ZMod p)[X])
+/-- `torsion_of_frob` with a bound: for any finite set `S` containing every effective, Frobenius-stable
+divisor on the curve of degree `g` (as a function), some `N ∈ [1, |S|]` makes `N·D` principal. -/
+theorem torsion_of_frob_count (n : ℕ) (hn : 2 ≤ n) (hnK : (n : K) ≠ 0) (F : (ZMod p)[X])
     (hF : (F.map (algebraMap (ZMod p) K)).Separable) (hgcd : Nat.gcd n F.natDegree = 1)
     (D : PtK K →₀ ℤ) (hDc : ∀ P, D P ≠ 0 → onCurveK n (F.map (algebraMap (ZMod p) K)) P)
     (hdeg : degK D = 0) (hfrob : ∀ P, D (frobPt p P) = D P)
-    (halg : ∀ ξ η, D (some (ξ, η)) ≠ 0 → IsIntegral (ZMod p) ξ ∧ IsIntegral (ZMod p) η) :
-    ∃ N : ℕ, 1 ≤ N ∧ LinEqK n (F.map (algebraMap (ZMod p) K)) (N • D) 0 := by
+    (halg : ∀ ξ η, D (some (ξ, η)) ≠ 0 → IsIntegral (ZMod p) ξ ∧ IsIntegral (ZMod p) η)
+    (S : Finset (PtK K → ℤ))
+    (hS : ∀ E : PtK K → ℤ, (∀ P, 0 ≤ E P) → (∀ P, E (frobPt p P) = E P) →
+      (∀ P, E P ≠ 0 → onCurveK n (F.map (algebraMap (ZMod p) K)) P) →
+      (∃ T : Finset (PtK K), (∀ P, E P ≠ 0 → P ∈ T) ∧
+        ∑ P ∈ T, E P = (((n - 1) * (F.natDegree - 1) / 2 : ℕ) : ℤ)) → E ∈ S) :
+    ∃ N : ℕ, 1 ≤ N ∧ N ≤ S.card ∧ LinEqK n (F.map (algebraMap (ZMod p) K)) (N • D) 0 := by
   classical
   have hn0 : 0 < n := by omega
   have hd1 : 1 ≤ F.natDegree := by
@@ -354,28 +360,8 @@ theorem torsion_of_frob (n : ℕ) (hn : 2 ≤ n) (hnK : (n : K) ≠ 0) (F : (ZMo
       exact Finset.single_le_sum (fun Q _ => hE0 N Q) hP
     · have : E N P = 0 := by by_contra h; exact hP (hT N P h)
       rw [this]; exact Nat.cast_nonneg _
-  -- the pigeonhole
-  have hfin := finite_fixed (K := K) p g.factorial (Nat.factorial_pos g)
-  set Pts := hfin.toFinset
-  let f : ℕ → Pts → Fin (g + 1) := fun N P => ⟨(E N P).toNat, by have := hEle N P; omega⟩
-  obtain ⟨N, -, M, -, hNM, hf⟩ := Finset.exists_ne_map_eq_of_card_lt_of_maps_to
-    (s := Finset.range (Fintype.card (Pts → Fin (g + 1)) + 1)) (t := Finset.univ) (f := f)
-    (by simp) (fun _ _ => Finset.mem_coe.2 (Finset.mem_univ _))
-  have hEeq : ∀ P, E N P = E M P := by
-    intro P
-    by_cases hP : P ∈ Pts
-    · have := congrArg (fun φ => (φ ⟨P, hP⟩ : ℕ)) hf
-      simp only [f] at this
-      have h1 := hE0 N P
-      have h2 := hE0 M P
-      omega
-    · have h1 : E N P = 0 := by
-        by_contra h; exact hP (hfin.mem_toFinset.2 (hfix N P h))
-      have h2 : E M P = 0 := by
-        by_contra h; exact hP (hfin.mem_toFinset.2 (hfix M P h))
-      rw [h1, h2]
   have key : ∀ N M, M < N → (∀ P, E N P = E M P) →
-      ∃ N' : ℕ, 1 ≤ N' ∧ LinEqK n (F.map (algebraMap (ZMod p) K)) (N' • D) 0 := by
+      LinEqK n (F.map (algebraMap (ZMod p) K)) ((N - M) • D) 0 := by
     intro N M hlt hEeq
     -- the principal divisor `q_N·b_M·b̃_N / (q_M·N(b_N))`
     obtain ⟨c, hc⟩ := exists_invRep n hn0 FK (bK N)
@@ -396,7 +382,7 @@ theorem torsion_of_frob (n : ℕ) (hn : 2 ≤ n) (hnK : (n : K) ≠ 0) (F : (ZMo
       rw [nrmK_cstK]; exact pow_ne_zero _ hq0'
     have hNnrm : nrmK n FK (cstK n (nrmK n FK (bK N))) ≠ 0 := by
       rw [nrmK_cstK]; exact pow_ne_zero _ (hNb N)
-    refine ⟨N - M, by omega, e, qK M * nrmK n FK (bK N), hq0', fun P hP => ?_, fun P hP => ?_⟩
+    refine ⟨e, qK M * nrmK n FK (bK N), hq0', fun P hP => ?_, fun P hP => ?_⟩
     · rw [sub_zero] at hP
       apply hDc
       intro h0
@@ -431,10 +417,54 @@ theorem torsion_of_frob (n : ℕ) (hn : 2 ≤ n) (hnK : (n : K) ≠ 0) (F : (ZMo
         ring
       simp only [sub_zero, Finsupp.smul_apply, nsmul_eq_mul]
       linarith
+  have hEcurve : ∀ N P, E N P ≠ 0 → onCurveK n FK P := by
+    intro N P h
+    by_contra hc
+    apply h
+    simp only [E]
+    rw [if_neg hc]
+  have hmem : ∀ N, E N ∈ S := fun N =>
+    hS (E N) (hE0 N) (hEf N) (hEcurve N) ⟨T N, hT N, hEsum N⟩
+  obtain ⟨N, hN, M, hM, hNM, hf⟩ := Finset.exists_ne_map_eq_of_card_lt_of_maps_to
+    (s := Finset.range (S.card + 1)) (t := S) (f := E) (by simp) (fun N _ => hmem N)
+  rw [Finset.mem_range] at hN hM
+  have hEeq : ∀ P, E N P = E M P := fun P => congrFun hf P
   rcases lt_or_gt_of_ne hNM with h | h
-  · exact key M N h fun P => (hEeq P).symm
-  · exact key N M h hEeq
+  · exact ⟨M - N, by omega, by omega, key M N h fun P => (hEeq P).symm⟩
+  · exact ⟨N - M, by omega, by omega, key N M h hEeq⟩
 
+/-- **A Frobenius-stable divisor of degree `0` with algebraic support is torsion.** -/
+theorem torsion_of_frob (n : ℕ) (hn : 2 ≤ n) (hnK : (n : K) ≠ 0) (F : (ZMod p)[X])
+    (hF : (F.map (algebraMap (ZMod p) K)).Separable) (hgcd : Nat.gcd n F.natDegree = 1)
+    (D : PtK K →₀ ℤ) (hDc : ∀ P, D P ≠ 0 → onCurveK n (F.map (algebraMap (ZMod p) K)) P)
+    (hdeg : degK D = 0) (hfrob : ∀ P, D (frobPt p P) = D P)
+    (halg : ∀ ξ η, D (some (ξ, η)) ≠ 0 → IsIntegral (ZMod p) ξ ∧ IsIntegral (ZMod p) η) :
+    ∃ N : ℕ, 1 ≤ N ∧ LinEqK n (F.map (algebraMap (ZMod p) K)) (N • D) 0 := by
+  classical
+  set g := (n - 1) * (F.natDegree - 1) / 2 with hg
+  have hfin := finite_fixed (K := K) p g.factorial (Nat.factorial_pos g)
+  set Pts := hfin.toFinset
+  let ext : (Pts → Fin (g + 1)) → (PtK K → ℤ) := fun φ P =>
+    if h : P ∈ Pts then ((φ ⟨P, h⟩ : ℕ) : ℤ) else 0
+  obtain ⟨N, hN, -, hlin⟩ := torsion_of_frob_count p n hn hnK F hF hgcd D hDc hdeg hfrob halg
+    (Finset.univ.image ext) (fun E hE0 hEf _ hT => by
+      obtain ⟨T, hT, hsum⟩ := hT
+      have hle : ∀ P, E P ≤ g := fun P => by
+        by_cases hP : P ∈ T
+        · rw [← hsum]; exact Finset.single_le_sum (fun Q _ => hE0 Q) hP
+        · have : E P = 0 := by by_contra h; exact hP (hT P h)
+          rw [this]; exact Nat.cast_nonneg _
+      have hfix : ∀ P, E P ≠ 0 → (frobPt p)^[g.factorial] P = P := fun P h =>
+        fixed_of_bound p E hE0 hEf T hT g (le_of_eq hsum) P (by have := hE0 P; omega)
+      rw [Finset.mem_image]
+      refine ⟨fun P => ⟨(E P.1).toNat, by have := hle P.1; omega⟩, Finset.mem_univ _, ?_⟩
+      funext P
+      simp only [ext]
+      split_ifs with hP
+      · have := hE0 P; omega
+      · by_contra hne
+        exact hP (hfin.mem_toFinset.2 (hfix P (Ne.symm hne))))
+  exact ⟨N, hN, hlin⟩
 end Main
 
 end Risch.G5

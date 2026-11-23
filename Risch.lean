@@ -951,6 +951,7 @@ import Risch.AlgC.M1.ResDivSpec
 import Risch.AlgC.M1.BasePt
 import Risch.AlgC.M1.TorB
 import Risch.AlgC.M1.PrimeB
+import Risch.AlgC.M1.OrdBound
 import Risch.Fac.Defs
 import Risch.Fac.ZList
 import Risch.Fac.Rabin
