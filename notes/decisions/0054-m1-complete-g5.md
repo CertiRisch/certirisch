@@ -1042,6 +1042,22 @@ A flipped guard is refused (checked).
 - `test_adr54_statements.py`: passed (49 negative controls).
 - `mutate_common.py` on the S19 spec: exit 0.
 
+**The lead's sign-off of part 2 (2026-11-23), verbatim:**
+
+> Signed off: Test/Adr54Statements.lean (resDiv_spec and resDivOf's
+> signature), scripts/test_adr54_statements.py (the 5 new
+> perturbations), lemma-map row RISCH-0054-4. Run gate_merge.sh
+> m1e-s19. Then start M1f on a branch off m1e-s19 (don't wait for the
+> gate): the torsion decision on S1b per ADR 0054 (the fixed-rule
+> basePt; the prime search with pInt/pUnit/leftInvP; ordRed and
+> ordRed_sound; the disc argument), discharging the M20 debt (remove the
+> stub, confirm the proof breaks under the mutant, then #guard the real
+> ordRed). Stop for trust-base sign-off before its gate.
+
+**The gate:** `scripts/ci_local/gate_merge.sh m1e-s19` passed in 0h38m11s on the merge `69a616e4`,
+record `notes/ci-runs/69a616e46fd1ad976d78c91dd2e4ca0d212d235f.md` (pushed as `e0ec78d6`). M1e is
+complete on main.
+
 ## Decisions after the TD-S spike (lead, 2026-11-22), verbatim
 
 The spike's report: `notes/research/2026-11-22-adr54-tds-spike.md` (a copy of
