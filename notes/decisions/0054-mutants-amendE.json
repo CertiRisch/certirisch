@@ -1,0 +1,63 @@
+{
+ "draft": "/home/claude/scratch/adr54/amendE/Draft.lean",
+ "tests": [
+  "/home/claude/scratch/adr54/amendE/Tests.lean"
+ ],
+ "helpers": [],
+ "equivalent": {
+  "E1": "pUnit y₀ follows from the other conditions: leftInvP at d = 1 requires the Taylor matrix p-integral, and its entry for x⁰dx/y at t⁰ is y₀⁻¹, so p ∤ num y₀; y₀ⁿ = f(x₀) with x₀ and f p-integral (pInt, goodRed5) makes y₀ p-integral (g ≥ 1 on G5's scope); kept explicit in primeOKB"
+ },
+ "required": {},
+ "mutants": [
+  {
+   "name": "E1 primeOKB: pUnit y₀ dropped",
+   "old": "goodRed5 p n f gw && pInt p x₀ && pUnit p y₀ &&",
+   "new": "goodRed5 p n f gw && pInt p x₀ &&"
+  },
+  {
+   "name": "E2 primeOKB: pInt x₀ dropped",
+   "old": "goodRed5 p n f gw && pInt p x₀ && pUnit p y₀ &&",
+   "new": "goodRed5 p n f gw && pUnit p y₀ &&"
+  },
+  {
+   "name": "E3 primeOKB: goodRed5 dropped",
+   "old": "goodRed5 p n f gw && pInt p x₀ && pUnit p y₀ &&",
+   "new": "pInt p x₀ && pUnit p y₀ &&"
+  },
+  {
+   "name": "E4 primeOKB: left inverses not checked",
+   "old": "    leftInvP p ((taylorInv n f x₀ y₀).take (d' + 1)) (taylorM n f x₀ y₀ (d' + 1)) (d' + 1)",
+   "new": "    true"
+  },
+  {
+   "name": "E5 primeOfB: the search starts at B",
+   "old": "((List.range fuel).map fun i => B + 1 + i).find?",
+   "new": "((List.range fuel).map fun i => B + i).find?"
+  },
+  {
+   "name": "E6 taylorInv: the transpose",
+   "old": "let A : Matrix (Fin g) (Fin g) ℚ := fun i j => sget (W.getD j []) i",
+   "new": "let A : Matrix (Fin g) (Fin g) ℚ := fun i j => sget (W.getD i []) j"
+  },
+  {
+   "name": "E7 primeOKB: d = g not checked",
+   "old": "  (List.range (supGenus n f.natDegree)).all fun d' =>",
+   "new": "  (List.range (supGenus n f.natDegree - 1)).all fun d' =>"
+  },
+  {
+   "name": "E8 sepBound: the Bézout pair for P, P′ dropped",
+   "old": "  let polys : List PQ := [P, bz.2.1, bz.2.2] ++ s.fins.flatMap fun fw =>",
+   "new": "  let polys : List PQ := [P] ++ s.fins.flatMap fun fw =>"
+  },
+  {
+   "name": "E9 sepBound: the Bézout pairs for π, f dropped",
+   "old": "    [fw.π, bz'.2.1, bz'.2.2]",
+   "new": "    [fw.π]"
+  },
+  {
+   "name": "E10 sepBound: the fibre polynomials dropped",
+   "old": "    [fw.π, bz'.2.1, bz'.2.2]",
+   "new": "    [bz'.2.1, bz'.2.2]"
+  }
+ ]
+}

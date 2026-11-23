@@ -1,0 +1,108 @@
+{
+ "draft": [
+  "../../Risch/AlgC/M1/FibreDefs.lean"
+ ],
+ "tests": [
+  "../../Test/Adr54Fibre.lean"
+ ],
+ "helpers": [],
+ "equivalent": {},
+ "required": {},
+ "mutants": [
+  {
+   "name": "M1 ramW: e := 1",
+   "old": "α := pX, e := n, c := c,",
+   "new": "α := pX, e := 1, c := c,"
+  },
+  {
+   "name": "M2 ramW: c = d^n",
+   "old": "let c := d ^ (n - 1) % π",
+   "new": "let c := d ^ n % π"
+  },
+  {
+   "name": "M3 ramW: precision M short",
+   "old": "M := N + n - 1",
+   "new": "M := N"
+  },
+  {
+   "name": "M4 unramW: uniformizer π²",
+   "old": "unif := π :: List.replicate (C.n - 1) 0",
+   "new": "unif := (π * π) :: List.replicate (C.n - 1) 0"
+  },
+  {
+   "name": "M5 fibreOf: ramified branch dropped",
+   "old": "if T % π == 0 then ⟨π, [ramW C T π N], []⟩",
+   "new": "if false then ⟨π, [ramW C T π N], []⟩"
+  },
+  {
+   "name": "M6 fibreOf: deg-1 π sent to fibreNF",
+   "old": "else if π.natDegree ≤ 1 then fibreQ C T π N else",
+   "new": "else if π.natDegree ≤ 0 then fibreQ C T π N else"
+  },
+  {
+   "name": "M7 fibreQ: linear factor's root sign",
+   "old": "unramW C T π π pX (pC (-g.coeff 0))",
+   "new": "unramW C T π π pX (pC (g.coeff 0))"
+  },
+  {
+   "name": "M8 fibreQ: residue generator y⁰",
+   "old": "else unramW C T π g (pC a) pX ((List.range C.n).map fun i => if i = 1 then 1 else 0)",
+   "new": "else unramW C T π g (pC a) pX ((List.range C.n).map fun i => if i = 0 then 1 else 0)"
+  },
+  {
+   "name": "M9 fibreQ: a = π₀ (sign)",
+   "old": "  let a := -π.coeff 0\n  let gs",
+   "new": "  let a := π.coeff 0\n  let gs"
+  },
+  {
+   "name": "M10 resNF: linear factor's root sign",
+   "old": "(π, pX, (-(g.coeff 0)).toCPoly,",
+   "new": "(π, pX, (g.coeff 0).toCPoly,"
+  },
+  {
+   "name": "M11 resNF: residue generator without s·x",
+   "old": "if i = 0 then pC (s : ℚ) * pX else if i = 1",
+   "new": "if i = 0 then 0 else if i = 1"
+  },
+  {
+   "name": "M12 resNF: no shift (s = 0)",
+   "old": "let s := findShift g (shiftBound g)",
+   "new": "let s : ℕ := 0"
+  },
+  {
+   "name": "M13 resAB: y(0) = θ + sA",
+   "old": "((NF.gen : NF Pμ) - NF.ofRat (s : ℚ) * A).toCPoly",
+   "new": "((NF.gen : NF Pμ) + NF.ofRat (s : ℚ) * A).toCPoly"
+  },
+  {
+   "name": "M14 alphaIn: g^X(θ + sX)",
+   "old": "(CPolynomial.C θ - CPolynomial.C (NF.ofRat (s : ℚ)) * X)",
+   "new": "(CPolynomial.C θ + CPolynomial.C (NF.ofRat (s : ℚ)) * X)"
+  },
+  {
+   "name": "M15 alphaIn: root not negated",
+   "old": "Neg.neg ((CPolynomial.normXgcd",
+   "new": "id ((CPolynomial.normXgcd"
+  },
+  {
+   "name": "M16 sepsOf: the j-th factor's coordinates",
+   "old": "fun ij => cs.getD ij.1 []",
+   "new": "fun ij => cs.getD ij.2 []"
+  },
+  {
+   "name": "M17 coordsNF: top coordinate dropped",
+   "old": "(List.range n).map fun k => (g.coeff k).toCPoly\n",
+   "new": "(List.range (n - 1)).map fun k => (g.coeff k).toCPoly\n"
+  },
+  {
+   "name": "M18 coordsQ: coefficients shifted",
+   "old": "pC (g.coeff k)",
+   "new": "pC (g.coeff (k + 1))"
+  },
+  {
+   "name": "M19 fibreNF: Yⁿ − T(α) − 1 factored",
+   "old": "(kummerNF (P := P) C.n T)",
+   "new": "(kummerNF (P := P) C.n (T + 1))"
+  }
+ ]
+}

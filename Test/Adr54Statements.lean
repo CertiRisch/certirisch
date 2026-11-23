@@ -1,4 +1,10 @@
 import Risch.AlgC.M1.Run
+import Risch.AlgC.M1.FibreOf
+import Risch.AlgC.F2.Deliver
+import Risch.AlgC.M1.DPlaceOver
+import Risch.AlgC.M1.TragerSuper
+import Risch.AlgC.M1.Transfer
+import Risch.AlgC.M1.ResDivSpec
 
 /-!
 # ADR 0054's signed-off statements and definitions (stage M1⁰), machine-checked against the repository
@@ -13,9 +19,16 @@ constructor's type. `integrateM10`'s body (M1-D20⁰) was a placeholder in the d
 the built body, pinned for the trust-base sign-off.
 
 Built at M1⁰ and checked here: M1-S1–S3, S4, S4c, S6, S7, S8, S13⁰, S14, S15, S16, S17, S20⁰, S21,
-S24, S24s; M1-D1–D7, D15, D18, D19, D20⁰, `red`. Not built at M1⁰, so not checked: M1-S4b (left
-M1⁰ by amendment A item 2), S5, S9–S13, S18, S19, S20, S22, S23, and M1-D23 (`basePt`) with M1-D3ᵇ
-(`S1b`), all later stages. The producers' bodies (M1-D8–D14, D16, D17, D24, D25) were stubs in the
+S24, S24s; M1-D1–D7, D15, D18, D19, D20⁰, `red`. Built at M1c and checked here: M1-S5
+(`checkFibre_fibreOf`) and amendment B's `fibreOf_π` and M1-S5c (`fibreOf_places`). Built at M1e and
+checked here: M1-S13, S22 and S9 (amendment C's texts), S11 with amendment D's definitions
+(`clearExp`, `precPFin`, `precPInf`, `precP`, `Mults.smul`, `fibreOfN`'s signature) and lemmas
+(`checkPrinP_prec`, `fibreOf_eq`, M1-S5ᴺ, `fibreOfN_π`, `fibreOfN_prec`, `wdivFun_smul`,
+`wdivFun_fibreOfN`), M1-D21's `embR_x`/`embR_y` (amendment C's review L-1), S18 (amendment C's text)
+and M1-D22's `DOver`. Built at M1e (second part) and checked here: M1-S19 (amendment C's text) with
+M1-D22's `resDivOf` signature. Not built yet, so not checked: M1-S4b (left M1⁰ by amendment A item 2),
+S10, S12, S20, S23, and
+M1-D23 (`basePt`) with M1-D3ᵇ (`S1b`), all later stages. The producers' bodies (M1-D8–D14, D16, D17, D24, D25) were stubs in the
 draft and are not pinned. If a repository statement or definition drifts from its signed-off
 text, this file stops compiling. Rule R2: the run and the services are `#guard`ed on valid in-scope
 inputs. Negative control: `scripts/test_adr54_statements.py`. Docstrings are not compared.
@@ -197,6 +210,171 @@ theorem completeOn_M10 : CompleteOn S10 integrateM10 := by
   first | (apply _root_.Risch.AlgC.M1.completeOn_M10 <;> assumption) | exact _root_.Risch.AlgC.M1.completeOn_M10
 example : type_of% @Adr54Check.T.completeOn_M10 = type_of% @_root_.Risch.AlgC.M1.completeOn_M10 := rfl
 #same_binders Adr54Check.T.completeOn_M10 _root_.Risch.AlgC.M1.completeOn_M10
+
+-- checkFibre_fibreOf: text of ADR 0054 Appendix A (signed off 2026-11-22, draft v3; as on main)
+theorem checkFibre_fibreOf (F : FactorDeliverable) (C : Curve) (h : superM1 C = true) (π : PQ)
+    (hπ : π.leadingCoeff = 1) (hirr : Irreducible (CPolynomial.toPoly π)) :
+    checkFibre C (powB C.n) (fibreOf F C π) = true := by
+  first | (apply _root_.Risch.AlgC.M1.checkFibre_fibreOf <;> assumption) | exact _root_.Risch.AlgC.M1.checkFibre_fibreOf
+example : type_of% @Adr54Check.T.checkFibre_fibreOf = type_of% @_root_.Risch.AlgC.M1.checkFibre_fibreOf := rfl
+#same_binders Adr54Check.T.checkFibre_fibreOf _root_.Risch.AlgC.M1.checkFibre_fibreOf
+
+-- fibreOf_π: text of ADR 0054 amendment B item 1 (signed off 2026-11-22)
+theorem fibreOf_π (F : FactorDeliverable) (C : Curve) (π : PQ) : (fibreOf F C π).π = π := by
+  first | (apply _root_.Risch.AlgC.M1.fibreOf_π <;> assumption) | exact _root_.Risch.AlgC.M1.fibreOf_π
+example : type_of% @Adr54Check.T.fibreOf_π = type_of% @_root_.Risch.AlgC.M1.fibreOf_π := rfl
+#same_binders Adr54Check.T.fibreOf_π _root_.Risch.AlgC.M1.fibreOf_π
+
+-- fibreOf_places: text of ADR 0054 amendment B item 3 (signed off 2026-11-22; Appendix A)
+theorem fibreOf_places (F : FactorDeliverable) (C : Curve) [Fact (Irreducible C.toPolyK)]
+    (h : superM1 C = true) (π : PQ) (hπ : π.leadingCoeff = 1) (hirr : Irreducible (CPolynomial.toPoly π)) :
+    ∃ P : Fin (fibreOf F C π).places.length → Ideal (OC C),
+      Function.Injective P ∧
+      (∀ i, ∃ ε : FF C →+* LaurentSeries (AdjoinRoot (CPolynomial.toPoly ((fibreOf F C π).places.get i).μ)),
+        IsExpansion C ((fibreOf F C π).places.get i) (RingEquiv.refl _) ε ∧ IsPlaceValuation C ε (P i)) ∧
+      (∀ i, (P i).IsMaximal ∧ (P i).LiesOver (Ideal.span {CPolynomial.toPoly π}) ∧
+        (P i).ramificationIdx (Polynomial ℚ) = ((fibreOf F C π).places.get i).e ∧
+        (P i).inertiaDeg (Polynomial ℚ) = ((fibreOf F C π).places.get i).μ.natDegree / π.natDegree) ∧
+      ∀ Q : Ideal (OC C), Q.IsPrime → Q.LiesOver (Ideal.span {CPolynomial.toPoly π}) →
+        ∃ i, Q = P i := by
+  first | (apply _root_.Risch.AlgC.M1.fibreOf_places <;> assumption) | exact _root_.Risch.AlgC.M1.fibreOf_places
+example : type_of% @Adr54Check.T.fibreOf_places = type_of% @_root_.Risch.AlgC.M1.fibreOf_places := rfl
+#same_binders Adr54Check.T.fibreOf_places _root_.Risch.AlgC.M1.fibreOf_places
+
+-- Built at M1e (stage order of the ADR): M1-S13, S22 and S9 (amendment C), S11 with amendment D's
+-- definitions and lemmas, M1-D21's embR_x and embR_y, S18 (amendment C).
+
+-- resRational_iff: text of ADR 0054 Appendix A (signed off 2026-11-22, draft v3)
+theorem resRational_iff (inp : AlgInput) (hS : superM1 inp.C = true) (hd : inp.den ≠ 0) :
+    resRational inp = true ↔ RationalResidues inp := by
+  first | (apply _root_.Risch.AlgC.M1.resRational_iff <;> assumption) | exact _root_.Risch.AlgC.M1.resRational_iff
+example : type_of% @Adr54Check.T.resRational_iff = type_of% @_root_.Risch.AlgC.M1.resRational_iff := rfl
+#same_binders Adr54Check.T.resRational_iff _root_.Risch.AlgC.M1.resRational_iff
+
+-- res_upper_branch: text of ADR 0054 amendment C (signed off 2026-11-23)
+theorem res_upper_branch {inp : AlgInput} (hS : superM1 inp.C = true) (hd : inp.den ≠ 0)
+    (hlen : inp.num.length ≤ inp.C.n)
+    (Ck L : Type) [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L] [Differential L]
+    [Algebra Ck L] [CharZero L] (R : AlgReal inp Ck L) (p : DPlace Ck L)
+    (hy : (p.φ R.y).order ≠ 0) : p.res (R.gVal - g0Val R) = 0 := by
+  first | (apply _root_.Risch.AlgC.M1.res_upper_branch <;> assumption) | exact _root_.Risch.AlgC.M1.res_upper_branch
+example : type_of% @Adr54Check.T.res_upper_branch = type_of% @_root_.Risch.AlgC.M1.res_upper_branch := rfl
+#same_binders Adr54Check.T.res_upper_branch _root_.Risch.AlgC.M1.res_upper_branch
+
+-- trager_super: text of ADR 0054 amendment C (signed off 2026-11-23)
+theorem trager_super {inp : AlgInput} (hS : S1 inp) (hlen : inp.num.length ≤ inp.C.n)
+    (Ck L : Type) [Field Ck] [IsAlgClosed Ck]
+    [CharZero Ck] [Field L] [Differential L] [Algebra Ck L] [CharZero L] (R : AlgReal inp Ck L)
+    (hel : Risch.HasElementaryIntegralAnyConstants L (R.gVal - g0Val R)) :
+    ∃ (m : ℕ) (u : L), 1 ≤ m ∧ u ≠ 0 ∧ ∀ p : DPlace Ck L,
+      ((p.φ u).order : Ck) = (m : Ck) * p.res (R.gVal - g0Val R) := by
+  first | (apply _root_.Risch.AlgC.M1.trager_super <;> assumption) | exact _root_.Risch.AlgC.M1.trager_super
+example : type_of% @Adr54Check.T.trager_super = type_of% @_root_.Risch.AlgC.M1.trager_super := rfl
+#same_binders Adr54Check.T.trager_super _root_.Risch.AlgC.M1.trager_super
+
+-- checkPrinP_prec: text of ADR 0054 amendment D (signed off 2026-11-23)
+theorem checkPrinP_prec (C : Curve) [Fact (Irreducible C.toPolyK)] (s : WSupp) (mD : Mults) (pc : PCert)
+    (h : checkPrinP C s mD (Mults.zeroOn s) pc = true) : precPFin s mD = true := by
+  exact _root_.Risch.AlgC.M1.checkPrinP_prec C s mD pc h
+example : type_of% @Adr54Check.T.checkPrinP_prec = type_of% @_root_.Risch.AlgC.M1.checkPrinP_prec := rfl
+#same_binders Adr54Check.T.checkPrinP_prec _root_.Risch.AlgC.M1.checkPrinP_prec
+
+-- prinOf_spec: text of ADR 0054 amendment D (signed off 2026-11-23)
+theorem prinOf_spec (C : Curve) [Fact (Irreducible C.toPolyK)] (h : superM1 C = true)
+    (s : WSupp) (hs : checkSuppP C s = true) (mD : Mults) (hm : checkMults s mD = true)
+    (hp : precP C s mD = true) :
+    (∀ pc, prinOf C s mD = some pc → checkPrinP C s mD (Mults.zeroOn s) pc = true) ∧
+    ((∃ (E : Divisor C) (a : FF C), ⇑E = wdivFun C s mD ∧ PrincipalRel C E 0 a) →
+      (prinOf C s mD).isSome) := by
+  first | (apply _root_.Risch.AlgC.M1.prinOf_spec <;> assumption) | exact _root_.Risch.AlgC.M1.prinOf_spec
+example : type_of% @Adr54Check.T.prinOf_spec = type_of% @_root_.Risch.AlgC.M1.prinOf_spec := rfl
+#same_binders Adr54Check.T.prinOf_spec _root_.Risch.AlgC.M1.prinOf_spec
+
+-- fibreOf_eq: text of ADR 0054 amendment D (signed off 2026-11-23)
+theorem fibreOf_eq (F : FactorDeliverable) (C : Curve) (π : PQ) : fibreOf F C π = fibreOfN F C π 2 := by
+  first | (apply _root_.Risch.AlgC.M1.fibreOf_eq <;> assumption) | exact _root_.Risch.AlgC.M1.fibreOf_eq
+example : type_of% @Adr54Check.T.fibreOf_eq = type_of% @_root_.Risch.AlgC.M1.fibreOf_eq := rfl
+#same_binders Adr54Check.T.fibreOf_eq _root_.Risch.AlgC.M1.fibreOf_eq
+
+-- checkFibre_fibreOfN: text of ADR 0054 amendment D (signed off 2026-11-23)
+theorem checkFibre_fibreOfN (F : FactorDeliverable) (C : Curve) (h : superM1 C = true) (π : PQ)
+    (hπ : π.leadingCoeff = 1) (hirr : Irreducible (CPolynomial.toPoly π)) (N : ℕ) (hN : 2 ≤ N) :
+    checkFibre C (powB C.n) (fibreOfN F C π N) = true := by
+  first | (apply _root_.Risch.AlgC.M1.checkFibre_fibreOfN <;> assumption) | exact _root_.Risch.AlgC.M1.checkFibre_fibreOfN
+example : type_of% @Adr54Check.T.checkFibre_fibreOfN = type_of% @_root_.Risch.AlgC.M1.checkFibre_fibreOfN := rfl
+#same_binders Adr54Check.T.checkFibre_fibreOfN _root_.Risch.AlgC.M1.checkFibre_fibreOfN
+
+-- fibreOfN_π: text of ADR 0054 amendment D (signed off 2026-11-23)
+theorem fibreOfN_π (F : FactorDeliverable) (C : Curve) (π : PQ) (N : ℕ) : (fibreOfN F C π N).π = π := by
+  first | (apply _root_.Risch.AlgC.M1.fibreOfN_π <;> assumption) | exact _root_.Risch.AlgC.M1.fibreOfN_π
+example : type_of% @Adr54Check.T.fibreOfN_π = type_of% @_root_.Risch.AlgC.M1.fibreOfN_π := rfl
+#same_binders Adr54Check.T.fibreOfN_π _root_.Risch.AlgC.M1.fibreOfN_π
+
+-- fibreOfN_prec: text of ADR 0054 amendment D (signed off 2026-11-23)
+theorem fibreOfN_prec (F : FactorDeliverable) (C : Curve) (h : superM1 C = true) (π : PQ) (N : ℕ)
+    (hN : 2 ≤ N) : ∀ w ∈ (fibreOfN F C π N).places, w.ys.length = N ∧ w.e ≤ C.n := by
+  first | (apply _root_.Risch.AlgC.M1.fibreOfN_prec <;> assumption) | exact _root_.Risch.AlgC.M1.fibreOfN_prec
+example : type_of% @Adr54Check.T.fibreOfN_prec = type_of% @_root_.Risch.AlgC.M1.fibreOfN_prec := rfl
+#same_binders Adr54Check.T.fibreOfN_prec _root_.Risch.AlgC.M1.fibreOfN_prec
+
+-- wdivFun_smul: text of ADR 0054 amendment D (signed off 2026-11-23)
+theorem wdivFun_smul (C : Curve) [Fact (Irreducible C.toPolyK)] (s : WSupp) (k : ℤ) (m : Mults) :
+    wdivFun C s (Mults.smul k m) = k • wdivFun C s m := by
+  first | (apply _root_.Risch.AlgC.M1.wdivFun_smul <;> assumption) | exact _root_.Risch.AlgC.M1.wdivFun_smul
+example : type_of% @Adr54Check.T.wdivFun_smul = type_of% @_root_.Risch.AlgC.M1.wdivFun_smul := rfl
+#same_binders Adr54Check.T.wdivFun_smul _root_.Risch.AlgC.M1.wdivFun_smul
+
+-- wdivFun_fibreOfN: text of ADR 0054 amendment D (signed off 2026-11-23)
+theorem wdivFun_fibreOfN (F : FactorDeliverable) (C : Curve) [Fact (Irreducible C.toPolyK)]
+    (h : superM1 C = true) (s : WSupp) (hs : checkSuppP C s = true)
+    (hfib : ∀ fw ∈ s.fins, fw = fibreOf F C fw.π) (N' : ℕ) (hN : 2 ≤ N') (m : Mults) :
+    checkSuppP C ⟨s.fins.map fun fw => fibreOfN F C fw.π N', s.inf⟩ = true ∧
+    checkMults ⟨s.fins.map fun fw => fibreOfN F C fw.π N', s.inf⟩ m = checkMults s m ∧
+    wdivFun C ⟨s.fins.map fun fw => fibreOfN F C fw.π N', s.inf⟩ m = wdivFun C s m := by
+  first | (apply _root_.Risch.AlgC.M1.wdivFun_fibreOfN <;> assumption) | exact _root_.Risch.AlgC.M1.wdivFun_fibreOfN
+example : type_of% @Adr54Check.T.wdivFun_fibreOfN = type_of% @_root_.Risch.AlgC.M1.wdivFun_fibreOfN := rfl
+#same_binders Adr54Check.T.wdivFun_fibreOfN _root_.Risch.AlgC.M1.wdivFun_fibreOfN
+
+-- embR_x: text of ADR 0054 amendment C's review L-1 (decided 2026-11-23: embR_x, embR_y proved and pinned)
+theorem embR_x {inp : AlgInput} {Ck L : Type} [Field Ck] [Field L] [Differential L]
+    [Algebra Ck L] [CharZero L] [Fact (Irreducible inp.C.toPolyK)] (R : AlgReal inp Ck L) :
+    embR R (xF inp.C) = R.x := by
+  first | (apply _root_.Risch.AlgC.M1.embR_x <;> assumption) | exact _root_.Risch.AlgC.M1.embR_x
+example : type_of% @Adr54Check.T.embR_x = type_of% @_root_.Risch.AlgC.M1.embR_x := rfl
+#same_binders Adr54Check.T.embR_x _root_.Risch.AlgC.M1.embR_x
+
+-- embR_y: text of ADR 0054 amendment C's review L-1 (decided 2026-11-23: embR_x, embR_y proved and pinned)
+theorem embR_y {inp : AlgInput} {Ck L : Type} [Field Ck] [Field L] [Differential L]
+    [Algebra Ck L] [CharZero L] [Fact (Irreducible inp.C.toPolyK)] (R : AlgReal inp Ck L) :
+    embR R (yF inp.C) = R.y := by
+  first | (apply _root_.Risch.AlgC.M1.embR_y <;> assumption) | exact _root_.Risch.AlgC.M1.embR_y
+example : type_of% @Adr54Check.T.embR_y = type_of% @_root_.Risch.AlgC.M1.embR_y := rfl
+#same_binders Adr54Check.T.embR_y _root_.Risch.AlgC.M1.embR_y
+
+-- dplace_over: text of ADR 0054 amendment C (signed off 2026-11-23)
+theorem dplace_over {inp : AlgInput} (hS : superM1 inp.C = true) [Fact (Irreducible inp.C.toPolyK)]
+    (Ck L : Type) [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L] [Differential L]
+    [Algebra Ck L] [CharZero L] (R : AlgReal inp Ck L) (p : DPlace Ck L)
+    (hp : ∃ a : FF inp.C, a ≠ 0 ∧ (p.φ (embR R a)).order ≠ 0) :
+    ∃ (P : Place inp.C) (k : ℕ), DOver R p P k := by
+  first | (apply _root_.Risch.AlgC.M1.dplace_over <;> assumption) | exact _root_.Risch.AlgC.M1.dplace_over
+example : type_of% @Adr54Check.T.dplace_over = type_of% @_root_.Risch.AlgC.M1.dplace_over := rfl
+#same_binders Adr54Check.T.dplace_over _root_.Risch.AlgC.M1.dplace_over
+
+-- resDiv_spec: text of ADR 0054 amendment C (signed off 2026-11-23)
+theorem resDiv_spec (F : FactorDeliverable) {inp : AlgInput} (hS : S1 inp)
+    (hlen : inp.num.length ≤ inp.C.n) [Fact (Irreducible inp.C.toPolyK)] :
+    1 ≤ (resDivOf F inp).1 ∧ checkSuppP inp.C (resDivOf F inp).2.1 = true ∧
+    checkMults (resDivOf F inp).2.1 (resDivOf F inp).2.2 = true ∧
+    Risch.G5.degW (resDivOf F inp).2.1 (resDivOf F inp).2.2 = 0 ∧
+    ∀ (Ck L : Type) [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L] [Differential L]
+      [Algebra Ck L] [CharZero L] (R : AlgReal inp Ck L) (p : DPlace Ck L) (P : Place inp.C)
+      (k : ℕ), DOver R p P k →
+      ((resDivOf F inp).1 : Ck) * p.res (R.gVal - g0Val R) =
+        (k : Ck) * (wdivFun inp.C (resDivOf F inp).2.1 (resDivOf F inp).2.2 P : Ck) := by
+  first | (apply _root_.Risch.AlgC.M1.resDiv_spec <;> assumption) | exact _root_.Risch.AlgC.M1.resDiv_spec F hS hlen
+example : type_of% @Adr54Check.T.resDiv_spec = type_of% @_root_.Risch.AlgC.M1.resDiv_spec := rfl
+#same_binders Adr54Check.T.resDiv_spec _root_.Risch.AlgC.M1.resDiv_spec
 
 end Adr54Check.T
 
@@ -411,6 +589,46 @@ def integrateM10_C (inp : AlgInput) : AlgResult inp :=
     | .incons _ => .notElementary
 example : @integrateM10_C = @_root_.Risch.AlgC.M1.integrateM10 := rfl
 
+-- clearExp: body of ADR 0054 amendment D (signed off 2026-11-23)
+def clearExp_C (fw : FibreW) (ds : List ℤ) : ℕ :=
+  ((fw.places.zip ds).map fun wd => (((wd.1.e : ℤ) - 1 - wd.2) / (wd.1.e : ℤ)).toNat).foldl max 0
+example : @clearExp_C = @_root_.Risch.AlgC.M1.clearExp := rfl
+
+-- precPFin: body of ADR 0054 amendment D (signed off 2026-11-23)
+def precPFin_C (s : WSupp) (mD : Mults) : Bool :=
+  (s.fins.zip mD.fin).all fun fd =>
+    (fd.1.places.zip fd.2).all fun wd =>
+      decide (((clearExp fd.1 fd.2 * wd.1.e : ℕ) : ℤ) + wd.2 < (wd.1.ys.length : ℤ) ∧
+        clearExp fd.1 fd.2 * wd.1.e + wd.1.e ≤ wd.1.ys.length)
+example : @precPFin_C = @_root_.Risch.AlgC.M1.precPFin := rfl
+
+-- precPInf: body of ADR 0054 amendment D (signed off 2026-11-23)
+def precPInf_C (C : Curve) (s : WSupp) : Bool :=
+  s.inf.places.all fun w => decide (w.e * C.infExp * (C.n - 1) < w.ys.length)
+example : @precPInf_C = @_root_.Risch.AlgC.M1.precPInf := rfl
+
+-- precP: body of ADR 0054 amendment D (signed off 2026-11-23)
+def precP_C (C : Curve) (s : WSupp) (mD : Mults) : Bool := precPFin s mD && precPInf C s
+example : @precP_C = @_root_.Risch.AlgC.M1.precP := rfl
+
+-- Mults.smul: body of ADR 0054 amendment D (signed off 2026-11-23)
+def Mults_smul_C (k : ℤ) (m : Mults) : Mults := Risch.G5.scaleM k m
+example : @Mults_smul_C = @_root_.Risch.AlgC.M1.Mults.smul := rfl
+
+-- fibreOfN (M1-D8ᴺ): signature of ADR 0054 amendment D (signed off 2026-11-23; body unpinned, a producer)
+example : type_of% @_root_.Risch.AlgC.M1.fibreOfN = (FactorDeliverable → Curve → PQ → ℕ → FibreW) := rfl
+
+-- DOver (M1-D22's predicate): body of ADR 0054 Appendix A (signed off 2026-11-22, draft v3)
+def DOver_C {inp : AlgInput} {Ck L : Type} [Field Ck] [Field L] [Differential L] [Algebra Ck L]
+    [CharZero L] [Fact (Irreducible inp.C.toPolyK)] (R : AlgReal inp Ck L) (p : DPlace Ck L)
+    (P : Place inp.C) (k : ℕ) : Prop :=
+  1 ≤ k ∧ ∀ (a : FF inp.C) (j : ℤ), a ≠ 0 → Place.val inp.C P a = WithZero.exp (-j) →
+    (p.φ (embR R a)).order = (k : ℤ) * j
+example : @DOver_C = @_root_.Risch.AlgC.M1.DOver := rfl
+
+-- resDivOf (M1-D22): signature of ADR 0054 Appendix A (signed off 2026-11-22; body unpinned, a producer)
+example : type_of% @_root_.Risch.AlgC.M1.resDivOf = (FactorDeliverable → AlgInput → ℕ × WSupp × Mults) := rfl
+
 end Adr54Check.D
 
 namespace Adr54Check.DStruct
@@ -452,5 +670,10 @@ def inpN : AlgInput := ⟨C3, [0, 1], q [1, 0, 0, 1]⟩
 #guard superM1 C3 && inpI.den != 0 && resZero inpI && inpN.den != 0 && resZero inpN
 #guard match integrateM10 inpI with | .integral _ => true | _ => false
 #guard match integrateM10 inpN with | .notElementary => true | _ => false
+-- the fibre producer (M1-D8, F2's factorSystemNF): a ramified fibre and a degree-2 unramified one
+-- pass `checkFibre`, over the `π` asked for (M1-S5, amendment B)
+#guard checkFibre C3 (powB 2) (Risch.AlgC.M1.fibreOf Risch.AlgC.F2.factorSystemNF C3 (q [1, -1, 1]))
+#guard checkFibre C3 (powB 2) (Risch.AlgC.M1.fibreOf Risch.AlgC.F2.factorSystemNF C3 (q [1, 0, 1]))
+#guard (Risch.AlgC.M1.fibreOf Risch.AlgC.F2.factorSystemNF C3 (q [1, 0, 1])).π == q [1, 0, 1]
 
 end Adr54Check.R2
