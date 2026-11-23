@@ -117,18 +117,15 @@ lemma two_le_n_of_superF {C : Curve} {f : PQ} (hf : superF C = some f) : 2 ≤ C
   exact h.1.1
 
 set_option linter.unusedVariables false in
-/-- **G5-S10 (T20′: good primes where the rank check passes exist).** For a superelliptic curve in
-scope, a rational affine point `A` with `y_A ≠ 0` that is not a Weierstrass point (`nonWeier5`),
-and a Bézout pair over `ℚ`, there are arbitrarily large eligible primes at which `A` is integral
-and non-branch and the Taylor matrix has a left inverse mod `p` for **every** `d ≤ g`. So the run
-is never stuck on flexes mod `p`: they occur at finitely many primes only. -/
-theorem exists_good_prime5 (C : Curve) (f : PQ) (hf : superF C = some f)
+/-- `exists_good_prime5` with the left inverses explicit: the first `d` rows of the Taylor matrix's
+inverse (`invL`). -/
+theorem exists_good_prime5_inv (C : Curve) (f : PQ) (hf : superF C = some f)
     (hs : inScope5 C = true) (xA yA : ℚ) (hA : yA ^ C.n = f.eval xA) (hy : yA ≠ 0)
     (gw : GoodW) (hgw : gw.s * f + gw.t * CPolynomial.derivative f = 1)
     (hW : nonWeier5 C.n f xA yA = true) (B : ℕ) :
     ∃ p, B < p ∧ goodRed5 p C.n f gw = true ∧ pInt p xA = true ∧ pUnit p yA = true ∧
       ∀ d, 1 ≤ d → d ≤ supGenus C.n f.natDegree →
-        ∃ L, leftInvP p L (taylorM C.n f xA yA d) d = true := by
+        leftInvP p (invL C.n f xA yA (supGenus C.n f.natDegree) d) (taylorM C.n f xA yA d) d = true := by
   set n := C.n
   set D := f.natDegree
   set g := supGenus n D
@@ -209,7 +206,6 @@ theorem exists_good_prime5 (C : Curve) (f : PQ) (hf : superF C = some f)
     simp [hp, hmod, hp2, hgw]
   · -- the left inverses
     intro d hd1 hdg
-    refine ⟨invL n f xA yA g d, ?_⟩
     unfold leftInvP
     simp only [Bool.and_eq_true, beq_iff_eq, List.all_eq_true, List.mem_range]
     refine ⟨⟨⟨by simp [invL], ?_⟩, ?_⟩, ?_⟩
@@ -228,5 +224,20 @@ theorem exists_good_prime5 (C : Curve) (f : PQ) (hf : superF C = some f)
     · intro a ha b hb
       rw [invL_mul n f xA yA g d hdg hlen hdet a b ha hb, sub_self]
       exact pZero_zero p hp1
+
+/-- **G5-S10 (T20′: good primes where the rank check passes exist).** For a superelliptic curve in
+scope, a rational affine point `A` with `y_A ≠ 0` that is not a Weierstrass point (`nonWeier5`),
+and a Bézout pair over `ℚ`, there are arbitrarily large eligible primes at which `A` is integral
+and non-branch and the Taylor matrix has a left inverse mod `p` for **every** `d ≤ g`. So the run
+is never stuck on flexes mod `p`: they occur at finitely many primes only. -/
+theorem exists_good_prime5 (C : Curve) (f : PQ) (hf : superF C = some f)
+    (hs : inScope5 C = true) (xA yA : ℚ) (hA : yA ^ C.n = f.eval xA) (hy : yA ≠ 0)
+    (gw : GoodW) (hgw : gw.s * f + gw.t * CPolynomial.derivative f = 1)
+    (hW : nonWeier5 C.n f xA yA = true) (B : ℕ) :
+    ∃ p, B < p ∧ goodRed5 p C.n f gw = true ∧ pInt p xA = true ∧ pUnit p yA = true ∧
+      ∀ d, 1 ≤ d → d ≤ supGenus C.n f.natDegree →
+        ∃ L, leftInvP p L (taylorM C.n f xA yA d) d = true := by
+  obtain ⟨p, h1, h2, h3, h4, h5⟩ := exists_good_prime5_inv C f hf hs xA yA hA hy gw hgw hW B
+  exact ⟨p, h1, h2, h3, h4, fun d hd1 hdg => ⟨_, h5 d hd1 hdg⟩⟩
 
 end Risch.G5

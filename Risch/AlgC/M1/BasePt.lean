@@ -48,8 +48,8 @@ def basePt (C : Curve) : Option (ℚ × ℚ) :=
 /-- **M1-D3ᵇ. The fallback scope** (used only if TD-S fails; decidable on the input, R1). -/
 def S1b (inp : AlgInput) : Prop := S1 inp ∧ (basePt inp.C).isSome = true
 
-/-- The fuel for the order search: `(n·(p^g + 1) + n)^g` (an unproved reading; it only bounds the
-search, so an overestimate is harmless given M1-S10s). -/
+/-- The fuel for the order search: `(n·(p^g + 1) + n)^g`. That it bounds the order of every
+degree-0 reduced class is `ordFuel_bound` (amendment E item 7), which M1-S10 relies on. -/
 def ordFuel (p n d : ℕ) : ℕ := (n * (p ^ supGenus n d + 1) + n) ^ supGenus n d
 
 /-! ### `basePt`'s soundness (amendment E, review L-1) -/
