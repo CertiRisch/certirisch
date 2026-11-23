@@ -43,7 +43,7 @@ def finN : ℕ := 2
 
 /-- **An unramified place**: residue field `ℚ[z]/(μ)`, `x = A + t`, `y(0) = B`, residue generator
 with coordinates `rg`, uniformizer `π(x)`. -/
-def unramW (C : Curve) (T π μ A B : PQ) (rg : List PQ) : PlaceW :=
+abbrev unramW (C : Curve) (T π μ A B : PQ) (rg : List PQ) : PlaceW :=
   let N := finN
   let S := rootSer μ C.n B (lget (taylorT μ T A 1 1 (N + 2))) (N + 1)
   { πIrr := default, μ := μ, μIrr := default, α := A % μ, e := 1, c := 1, cinv := 1,
@@ -53,7 +53,7 @@ def unramW (C : Curve) (T π μ A B : PQ) (rg : List PQ) : PlaceW :=
 
 /-- **The ramified place over `π ∣ T`**: `μ = π`, `x = z + c tⁿ` (`c = T′(z)ⁿ⁻¹`), `y = t·S(t)`,
 `S(0) = T′(z)`; uniformizer `y`, residue generator `x`. -/
-def ramW (C : Curve) (T π : PQ) : PlaceW :=
+abbrev ramW (C : Curve) (T π : PQ) : PlaceW :=
   let n := C.n
   let N := finN
   let d := CPolynomial.derivative T % π
