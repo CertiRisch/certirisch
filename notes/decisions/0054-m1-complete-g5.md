@@ -1094,7 +1094,7 @@ M1-S10s and M1-S10 gain, after `hdeg`, the hypothesis that G5's `redDiv_torsion`
 
   /-- **Amendment E item 6 (`hsep`). Separated reduction at `p`:** the fibre polynomials are
   `p`-integral, their product reduces to a separable polynomial, and each `π` divides `f` over `ℚ` or
-  reduces to a polynomial coprime to `f̄` (strengthened 2026-11-24 from "`π̄` divides `f̄` or is coprime
+  reduces to a polynomial coprime to `f̄` (strengthened 2026-11-23 from "`π̄` divides `f̄` or is coprime
   to it", which let a fibre with `π ∤ f` collide with the branch locus). With `goodRed5` (`f̄`
   separable, `p ∤ n`) the reduced points of distinct places are distinct and every `μ̄` is squarefree. -/
   def SepRed (p : ℕ) [Fact p.Prime] (s : WSupp) (f : PQ) : Prop :=
@@ -1158,7 +1158,7 @@ M1-S10s and M1-S10 gain, after `hdeg`, the hypothesis that G5's `redDiv_torsion`
   ~/scratch/adr54/amendE/AppADraftNs.lean --root .`: `failure-site check passed (33 rows, …)`, exit 0.
 - **Mutants.** E8–E10 drop `sepBound`'s parts; all are caught (table below).
 
-### Item 6 corrected (the lead's decision, 2026-11-24): `SepRed`'s third clause strengthened
+### Item 6 corrected (the lead's decision, 2026-11-23): `SepRed`'s third clause strengthened
 
 > Signed off: SepRed's third clause becomes "π ∣ f over ℚ, or
 > IsCoprime π̄ f̄" (strictly stronger; what red_inj and the engine use;
