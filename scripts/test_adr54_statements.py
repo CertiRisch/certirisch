@@ -4,7 +4,7 @@
 S4, S4c, S6, S7, S8, S13⁰, S14 as amended by amendment A item 3, S15, S16, S17, S20⁰, S21, S24,
 S24s) and at M1c (M1-S5, amendment B's `fibreOf_π` and M1-S5c) and at M1e (M1-S13, S22 and S9 as amended by
 amendment C, S11 with amendment D's definitions and lemmas, M1-D21's `embR_x`/`embR_y`, S18 as amended,
-M1-D22's `DOver`) verbatim, each proved by the repository theorem of the same name, with `type_of%` `rfl` and
+M1-D22's `DOver`, and M1-S19 with `resDivOf`'s signature) verbatim, each proved by the repository theorem of the same name, with `type_of%` `rfl` and
 `#same_binders` comparisons; pins the signed-off definitions (M1-D1–D7, D15 as amended by item 4,
 D18, D19, item 4's `red`) and the built run (M1-D20⁰) by copies of their bodies (`rfl`), the
 structure `Service` by its constructor's type; and `#guard`s the run and the services (rule R2).
@@ -213,6 +213,26 @@ PERTURB = [
      '  1 ≤ k ∧ ∀ (a : FF inp.C) (j : ℤ),',
      '  0 ≤ k ∧ ∀ (a : FF inp.C) (j : ℤ),',
      'a definition pin changed'),
+    ("M1-S19 resDiv_spec without hlen (amendment C's counterexample 1)",
+     'theorem resDiv_spec (F : FactorDeliverable) {inp : AlgInput} (hS : S1 inp)\n    (hlen : inp.num.length ≤ inp.C.n) [Fact (Irreducible inp.C.toPolyK)] :',
+     'theorem resDiv_spec (F : FactorDeliverable) {inp : AlgInput} (hS : S1 inp)\n    [Fact (Irreducible inp.C.toPolyK)] :',
+     'false on the unreduced input (amendment C, counterexample 1)'),
+    ('M1-S19 resDiv_spec without 1 ≤ m (the vacuous m = 0)',
+     '    1 ≤ (resDivOf F inp).1 ∧ checkSuppP inp.C (resDivOf F inp).2.1 = true ∧',
+     '    checkSuppP inp.C (resDivOf F inp).2.1 = true ∧',
+     "a weaker statement than signed off (amendment C's nondegeneracy)"),
+    ('M1-S19 resDiv_spec without degW = 0',
+     '    Risch.G5.degW (resDivOf F inp).2.1 (resDivOf F inp).2.2 = 0 ∧\n',
+     '',
+     "a weaker statement than signed off (amendment C's nondegeneracy)"),
+    ('M1-S19 resDiv_spec without the index k',
+     '        (k : Ck) * (wdivFun inp.C (resDivOf F inp).2.1 (resDivOf F inp).2.2 P : Ck) := by',
+     '        (wdivFun inp.C (resDivOf F inp).2.1 (resDivOf F inp).2.2 P : Ck) := by',
+     'another statement (false at a ramified reparametrization, k > 1)'),
+    ('M1-D22 resDivOf without the factor deliverable',
+     '(FactorDeliverable → AlgInput → ℕ × WSupp × Mults)',
+     '(AlgInput → ℕ × WSupp × Mults)',
+     'the signature pin changed'),
     ("R2 the fibre guard flipped",
      "#guard checkFibre C3 (powB 2) (Risch.AlgC.M1.fibreOf Risch.AlgC.F2.factorSystemNF C3 (q [1, 0, 1]))",
      "#guard !checkFibre C3 (powB 2) (Risch.AlgC.M1.fibreOf Risch.AlgC.F2.factorSystemNF C3 (q [1, 0, 1]))",
