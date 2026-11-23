@@ -1339,6 +1339,128 @@ exit 0
 - `torsion_iff_red_b` by route (b): 2,300–3,300 (item 5's re-estimate from the computed closure).
 - Both lie inside the fallback row's 2,000–6,000.
 
+## Amendment F (draft, 2026-11-23, for a short targeted review): M1-S25, and M1g split
+
+**The lead's decisions (2026-11-23), verbatim:**
+
+> Decisions: (1) M1-S25 principal_descent approved in principle; draft
+> its Lean text in the namespaced Appendix A draft with guards and stop
+> for a short targeted review before building on it. (2) Split M1g:
+> M1g-a, the integral branch (independent of M1-S25), then M1g-b, the
+> notElementary branch with M1-S25; re-baseline each, and record in
+> ADR 0054 why the estimate grew from 850–2,100 (which pieces the
+> original row didn't foresee) as calibration evidence. (3) Build the
+> pieces independent of M1-S25 now: the rational part's log terms, the
+> prime/order/precision facts, the log term and its remainder; then
+> M1g-a, stopping for trust-base sign-off before its gate.
+
+### Why (the gap found while scoping M1g)
+
+The `notElementary` answer when `prinOf` finds no certificate rests on this chain:
+
+1. `trager_super` (M1-S9): if the integral is elementary, some `u ≠ 0` in the realization `L` has
+   orders `m′·res` at every place of `L`. That is a multiple of the residue divisor, principal in `L`.
+2. `torsion_iff_red_b` (M1-S12ᵇ): `N·D` is principal over `ℚ` iff some `k·D` is principal over `ℚ`.
+3. `prinOf_spec` (M1-S11): `prinOf` answers when `N·D` is principal over `ℚ`.
+
+Step 1 is over `L` and steps 2–3 are over `ℚ`. Nothing stated or proved links them. The
+failure-site row "no multiple of `D` principal yet elementary → `trager_super`" cited only step 1.
+M1-S25 is the missing link (pre-sign-off checklist item 4: no unstated signatures).
+
+### The text (compiled in `~/scratch/adr54/amendF/AppADraftNs.lean`: amendment E's namespaced draft plus this section and its guards; `lake env lean`: exit 0, no errors)
+
+```lean
+open Risch.GCInt in
+/-- **M1-S25 (descent of principality; the link M1-S9 → M1-S12ᵇ, M1-S11).** On G5's curves, a
+divisor `D` of `FF C` that is the divisor of some `u ≠ 0` in a realization `L` (at every place of
+`L` over `P`, with index `e`, `u` has order `e·D(P)`) is the divisor of a function over `ℚ`. … -/
+theorem principal_descent {inp : AlgInput} (hS : superM1 inp.C = true) [Fact (Irreducible inp.C.toPolyK)]
+    (Ck L : Type) [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L] [Differential L]
+    [Algebra Ck L] [CharZero L] (R : AlgReal inp Ck L) (D : Divisor inp.C) (u : L) (hu : u ≠ 0)
+    (hord : ∀ (p : DPlace Ck L) (P : Place inp.C) (e : ℕ), DOver R p P e →
+      (p.φ u).order = (e : ℤ) * D P) :
+    ∃ a : FF inp.C, PrincipalRel inp.C D 0 a
+```
+
+**How the chain uses it.** `resDiv_spec` gives `m·res_p = k·mult_P` at every place `p` over `P`
+with index `k`. So `u^m` (from `trager_super`'s `u`) has orders `m′·k·mult_P`, and M1-S25 applies to
+`D′ = m′•D`. That gives `k·D` principal over `ℚ` with `k = m′`, the input of
+`torsion_iff_red_b`'s right side.
+
+**Proof route.** `ℓ(D)` is invariant under the constant extension `ℚ → Ck`:
+- `L` is generated over `Ck` by `x` and `y`;
+- `yⁿ − T` is absolutely irreducible (M1-S1, M1-S2);
+- the conditions on `u`'s power-basis coordinates are a `ℚ`-linear system, solvable over `Ck` and so
+  over `ℚ` (rank invariance, as `exists_ne_zero_of_map` for `ordRed`).
+
+The ℚ-to-`L` passage reuses M1⁰'s route (`linOf_iff`: `R.toG`, `LP_basis`).
+
+**Guards** (in the draft's test block, proved, not `sorry`):
+- the hypothesis is satisfiable: with `D = 0` and `u = 1` every order is `0`;
+- the conclusion then holds with `a = 1` (`PrincipalRel C 0 0 1`).
+
+`hord` constrains `u` at every place of `L`: every place of `L` with a non-unit lies over a place of
+`FF C` (M1-S18 `dplace_over`, proved).
+
+**Checklist (short form).**
+- Rule 9c: no witnesses or problem data are supplied. `D` and `u` are universally quantified.
+- Degenerate settings: `D = 0` (the guard); `u` constant (orders `0`, so `D = 0`).
+- New definitions: none, so the mutation harness has no mutant (Prop statements only).
+- Failure-site table: the row "no multiple of `D` principal yet elementary" now cites
+  `trager_super` and `principal_descent`.
+
+**Estimate:** raw 600–1,500, a bridge (2×): 1,200–3,000.
+
+### The split, re-baselined
+
+- **M1g-a, the integral branch** (independent of M1-S25). The full run `integrateM1` (M1-D20, all
+  branches), and its integral answers proved to hold. Its statements, for the trust-base sign-off at
+  its gate:
+  - every `integral` answer holds;
+  - the run never refuses a valid input in `S1b` (totality);
+  - it refuses every invalid input, and every refusal's reason is true.
+
+  Pieces (raw):
+  - G1, the rational part's log terms: 400–900;
+  - G2, the prime, order and precision facts: 300–700;
+  - G3, the log term `u′/u`: 600–1,500;
+  - G4a, the remainder through M1⁰'s path, soundness direction: 400–1,000;
+  - G6a, assembly, the statements above, pins and guards: 400–900.
+
+  **M1g-a: raw 2,100–5,000** (mostly 2× bridges and 0.85 ports; calibrated 2,100–6,000).
+- **M1g-b, the `notElementary` branch with M1-S25:**
+  - M1-S25: 1,200–3,000;
+  - the `prinOf = none` chain: 300–700;
+  - the remainder's residue-freeness (for the remainder's `incons` answer): 800–1,800;
+  - the headline `completeOn_M1 : CompleteOn S1b integrateM1`, its pin and guards: 300–600.
+
+  **M1g-b: 2,600–6,100.**
+- **M1g total: 4,700–12,100**, against the original row's 850–2,100.
+
+### Why the estimate grew (calibration evidence)
+
+The original row ("`integrateM1`, headline, statement check", raw 1,000–2,500 at 0.85) treated M1g as
+assembly of built pieces. Per-piece table P5 listed `LogTerm`, `checkInv` and the remainder as
+existing. What it did not foresee:
+1. **The rational part's log terms.** M1⁰ needed only `ratAnti` (`H₀ + ∫P₀`). With rational residues,
+   `g₀` has logs. They need `integrateRational`'s rational certificate, and a lemma that under
+   `resRational` it never asks for an algebraic extension (G1).
+2. **GI5's log-term and remainder lemmas are not reusable as stated.** `ldElt_eval`, `eVal_remG` and
+   the answer lemmas go through `checkCurveG` (Round-2's `checkMax`) and ADR 0032's
+   `GInput`/`GReal`. Only `ldElt_val` takes `BasisFacts`. They need `_of` versions and the `AlgReal`
+   bridge, as M1⁰ needed for its pieces (G3, G4a).
+3. **The remainder's residue-freeness** is a new proof: residues of `u′/u` at places of `L` are
+   orders, combined with `resDiv_spec`. It is needed for the remainder to be in `S10` (G4).
+4. **The `L → ℚ` link M1-S25** was missing from the statements (above).
+5. Smaller items: a concrete fuel for `primeOfB`, whose spec gives one only existentially (a
+   `Nat.find` over the fuel); and the support at `fibreOfN` precision for `N·mD`, foreseen by
+   amendment D but not counted in M1g.
+
+Items 2–4 are bridges or new completeness arguments: the 2× class, costed at 0.85. Items 1–4 come
+from reading the row's existing pieces at the per-piece table's level, without checking each
+lemma's hypotheses against M1's entry points. Lesson for later rows: an "assembly" row is costed
+only after checking each consumed lemma's hypotheses.
+
 ## M1c build record (2026-11-22; branch `m1c`; trust base signed off)
 
 **The lead's sign-off (2026-11-22), verbatim:**
