@@ -954,6 +954,7 @@ import Risch.AlgC.M1.PrimeB
 import Risch.AlgC.M1.OrdBound
 import Risch.AlgC.M1.OrdRedComplete
 import Risch.AlgC.M1.RunRat
+import Risch.AlgC.M1.RunRes
 import Risch.Fac.Defs
 import Risch.Fac.ZList
 import Risch.Fac.Rabin
