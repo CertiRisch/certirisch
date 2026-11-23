@@ -1,4 +1,5 @@
 import Risch.G5.S1Deg
+import Risch.G5.RouteBDefs
 
 /-!
 # ADR 0038 G5-S1: Theorem K′ (single disc, superelliptic)
@@ -59,9 +60,9 @@ lemma rank5 {p : ℕ} [Fact p.Prime] (n : ℕ) (hn : 1 ≤ n) (f : PQ) (xA yA : 
 
 /-- If every place of `E` lies over `x_A` and in `A`'s disc, `E` is supported on `A`, which
 `notDA` refutes (`disc_place_base`, `notDA_contra`). -/
-lemma all_at_base {p : ℕ} [Fact p.Prime] (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ)
+lemma all_at_base_of {p : ℕ} [Fact p.Prime] (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ)
     (hf : superF C = some f) (gw : GoodW) (hp : goodRed5 p C.n f gw = true)
-    (B : OrderBasis) (mc : MaxCert) (hB : checkMax C B mc = true) (s : WSupp) (E : Mults)
+    (B : OrderBasis) (mc : MaxCert) (hB : BasisFacts C B mc) (s : WSupp) (E : Mults)
     (hE : checkMults s E = true) (A : ℕ × ℕ) (hA1 : A.1 < s.fins.length)
     (hA2 : A.2 < s.fins[A.1].places.length) (hfwA : checkFibre C B s.fins[A.1] = true)
     (xA yA : ℚ) (hyA : pUnit p yA = true)
@@ -86,10 +87,28 @@ lemma all_at_base {p : ℕ} [Fact p.Prime] (C : Curve) [Fact (Irreducible C.toPo
   simp only at hk1 hπx hx ⊢
   subst hk1
   have hdx := hdiscE ⟨⟨A.1, hk⟩, ⟨i, hi⟩⟩ hx
-  have := disc_place_base C f hf gw hp B mc hB s.fins[A.1] hfwA xA yA hyA hπA
+  have := disc_place_base_of C f hf gw hp B mc hB s.fins[A.1] hfwA xA yA hyA hπA
     ⟨A.2, hA2⟩ hdA hratA ⟨i, hi⟩ (by rw [List.get_eq_getElem]; exact hdx)
   simp only [Fin.mk.injEq] at this
   rw [this]
+
+lemma all_at_base {p : ℕ} [Fact p.Prime] (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ)
+    (hf : superF C = some f) (gw : GoodW) (hp : goodRed5 p C.n f gw = true)
+    (B : OrderBasis) (mc : MaxCert) (hB : checkMax C B mc = true) (s : WSupp) (E : Mults)
+    (hE : checkMults s E = true) (A : ℕ × ℕ) (hA1 : A.1 < s.fins.length)
+    (hA2 : A.2 < s.fins[A.1].places.length) (hfwA : checkFibre C B s.fins[A.1] = true)
+    (xA yA : ℚ) (hyA : pUnit p yA = true)
+    (hπA : CPolynomial.toPoly s.fins[A.1].π = X - Polynomial.C xA)
+    (hdA : (s.fins[A.1].places.get ⟨A.2, hA2⟩).μ.natDegree = 1)
+    (hratA : ratPt (s.fins[A.1].places.get ⟨A.2, hA2⟩) = (xA, yA))
+    (hdist : ∀ i j, i < s.fins.length → j < s.fins.length → i ≠ j →
+      (s.fins[i]?.map (·.π)).getD 0 ≠ (s.fins[j]?.map (·.π)).getD 0)
+    (hdiscE : ∀ x : LPlace s, multAt s E x ≠ 0 → inDisc p xA yA s.fins[x.1].places[x.2] = true)
+    (hπall : ∀ x : LPlace s, multAt s E x ≠ 0 →
+      CPolynomial.toPoly s.fins[x.1].π = X - Polynomial.C xA)
+    (hDA : notDA E A = true) : False := by
+  classical
+  exact all_at_base_of (hB := checkMaxAt_basis (checkMaxAt_of_checkMax hB)) (p := p) (C := C) (f := f) (hf := hf) (gw := gw) (hp := hp) (B := B) (mc := mc) (s := s) (E := E) (hE := hE) (A := A) (hA1 := hA1) (hA2 := hA2) (hfwA := hfwA) (xA := xA) (yA := yA) (hyA := hyA) (hπA := hπA) (hdA := hdA) (hratA := hratA) (hdist := hdist) (hdiscE := hdiscE) (hπall := hπall) (hDA := hDA)
 
 /-- A tiny-Abel residue of `disc5` from the coefficient of `ω·(S − t^K)^k`
 (`S − t^K = p·G₁`, `res_X_pow`). -/
@@ -142,21 +161,24 @@ lemma res_sheet {p : ℕ} [Fact p.Prime] (C : Curve) [Fact (Irreducible C.toPoly
 
 /-- **G5-S1 (Theorem K′, single disc, superelliptic).** If the disc and rank checks pass, no
 positive multiple of `X = E − d·A` is principal. -/
-theorem kprime5 (c : KCert5) (h : discRank5 inp c = true) (N : ℕ) (hN : 1 ≤ N) :
+theorem kprime5_of (c : KCert5)
+    (hs' : SuppFacts inp.C inp.B inp.mc inp.Bi inp.mci (extS (repS inp.s c.rep) c.ext))
+    (h : discRank5Rest inp c = true) (N : ℕ) (hN : 1 ≤ N) :
     ¬ ∃ (Y : Divisor inp.C) (a : FF inp.C),
       ⇑Y = (fun P => (N : ℤ) * wdivFun inp.C (extS (repS inp.s c.rep) c.ext)
         (xMults c.E c.A (degE (extS (repS inp.s c.rep) c.ext) c.E)) P) ∧ PrincipalRel inp.C Y 0 a := by
   classical
   rintro ⟨Y, φ, hY, hφ⟩
-  unfold discRank5 at h
+  unfold discRank5Rest at h
   rcases hfC : superF inp.C with _ | f
   · rw [hfC] at h; exact absurd h (by simp)
   rw [hfC] at h
   simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at h
-  obtain ⟨⟨⟨⟨⟨⟨⟨⟨hsupp, hgcd⟩, hp⟩, hA⟩, hE⟩, hdisc⟩, hd⟩, hDA⟩, hL⟩ := h
+  obtain ⟨⟨⟨⟨⟨⟨⟨hgcd, hp⟩, hA⟩, hE⟩, hdisc⟩, hd⟩, hDA⟩, hL⟩ := h
+  have hsupp := hs'
   -- Lemma S′
   obtain ⟨c₀, b, hc₀, hb, hbint, hb0, hb1⟩ :=
-    lemmaS5 inp c f hfC hsupp hgcd hp hA hE hdisc hd hDA N hN Y φ hY hφ
+    lemmaS5_of inp c f hfC hsupp hgcd hp hA hE hdisc hd hDA N hN Y φ hY hφ
   -- the prime
   have hp' := hp
   simp only [goodRed5, Bool.and_eq_true, decide_eq_true_eq, bne_iff_ne, ne_eq, beq_iff_eq] at hp'
@@ -190,13 +212,15 @@ theorem kprime5 (c : KCert5) (h : discRank5 inp c = true) (N : ℕ) (hN : 1 ≤ 
   set xA := (ratPt (baseW inp c)).1 with hxAdef
   set yA := (ratPt (baseW inp c)).2 with hyAdef
   set s' := extS (repS inp.s c.rep) c.ext with hs'
-  obtain ⟨hB, -, hfib, -, -, hdist⟩ := checkSupp_spec inp.C hsupp
-  have hmax := checkMaxAt_basis (checkMaxAt_of_checkMax hB)
+  have hB := hsupp.fin
+  have hfib := hsupp.fibs
+  have hdist := hsupp.dist
+  have hmax := hB
   have hfwA : checkFibre inp.C inp.B s'.fins[c.A.1] = true := hfib _ (List.getElem_mem hA1)
   obtain ⟨vA, εA, hεA, -, huniq, -, -⟩ := fibre_place inp.B inp.mc hmax s'.fins[c.A.1] hfwA ⟨c.A.2, hA2⟩
   have hvA : PlaceIs inp.C s'.fins[c.A.1].places[c.A.2] vA.asIdeal := (huniq vA).2 rfl
   have pcA : PlaceCheck inp.C inp.B s'.fins[c.A.1].π s'.fins[c.A.1].places[c.A.2] :=
-    (placeCheck_of_supp inp.C inp.B inp.mc inp.Bi inp.mci s' hsupp _ (List.getElem_mem hA1) _
+    (placeCheck_of_supp_of inp.C inp.B inp.mc inp.Bi inp.mci s' hsupp _ (List.getElem_mem hA1) _
       (List.getElem_mem hA2)).2.2
   have : Fact (Irreducible (CPolynomial.toPoly s'.fins[c.A.1].places[c.A.2].μ)) :=
     ⟨irreducible_of_checkIrrQZ _ _ _ pcA.μIrr⟩
@@ -245,9 +269,9 @@ theorem kprime5 (c : KCert5) (h : discRank5 inp c = true) (N : ℕ) (hN : 1 ≤ 
   obtain ⟨-, hY₀int, hSint⟩ := intPS_sheetExp inp.C f hfC c.gw hp xA yA hpu Y₀ hY₀ hY₀0 b hbint
   have hval0 : ∀ v : HeightOneSpectrum (OC inp.C), Place.val inp.C (.inl v) z ≤
       WithZero.exp (-((N : ℤ) * wdivFun inp.C s' c.E (.inl v))) := fun v => by
-    rw [hvz]; exact psi_val_le inp c hsupp hA hE hE0l hEi hd N Y φ hY hφ v
+    rw [hvz]; exact psi_val_le_of inp c hsupp hA hE hE0l hEi hd N Y φ hY hφ v
   -- sheet `0`: `W`
-  obtain ⟨W, hWd, hWdeg, hWdiv, hWX⟩ := sheet0_div inp.C f hfC c.gw hp inp.B inp.mc inp.Bi inp.mci s'
+  obtain ⟨W, hWd, hWdeg, hWdiv, hWX⟩ := sheet0_div_of inp.C f hfC c.gw hp inp.B inp.mc inp.Bi inp.mci s'
     hsupp c.E hE hE0 xA yA hpu hdiscE Y₀ hY₀ hY₀0 b hbint z hb N hval0 hSint
   have hWnat : W.natDegree = (degE s' c.E).toNat := by
     have : ((W.natDegree : ℕ) : ℤ) = ((degE s' c.E).toNat : ℤ) := by
@@ -289,16 +313,16 @@ theorem kprime5 (c : KCert5) (h : discRank5 inp c = true) (N : ℕ) (hN : 1 ≤ 
       omega
     have hratA : ratPt (s'.fins[c.A.1].places.get ⟨c.A.2, hA2⟩) = (xA, yA) := by
       rw [hxAdef, hyAdef, hw']; rfl
-    refine sheet_vanish inp.C f hfC c.gw hgw inp.B inp.mc hB s'.fins[c.A.1] hfwA xA yA hπA
+    refine sheet_vanish_of inp.C f hfC c.gw hgw inp.B inp.mc hB s'.fins[c.A.1] hfwA xA yA hπA
       ⟨c.A.2, hA2⟩ hμ1 hratA vA hvA hyA1 Y₀ hY₀ hY₀0 _ hun hu1 b z hb K ?_ i hi
     intro v hv hx
     rw [hvz]
     exact psi_val_sister inp xA K φ v
-      (phi_val_le_one inp c hsupp hE hE0l hEi hA1 hA2 vA hvA N Y φ hY hφ v hv) hx
-  obtain ⟨w⟩ := exists_infPlace hsupp (by omega)
+      (phi_val_le_one_of inp c hsupp hE hE0l hEi hA1 hA2 vA hvA N Y φ hY hφ v hv) hx
+  obtain ⟨w⟩ := exists_infPlace_of hsupp (by omega)
   have hzv : Place.val inp.C (.inr w) (toFF inp.C (AdjoinRoot.mk inp.C.toPoly Q)) ≤
       Place.val inp.C (.inr w) (xF inp.C) ^ K := by
-    rw [hQz, hvzw, psi_val_inf inp c hsupp hE hEinf N Y φ hY hφ xA K w]
+    rw [hQz, hvzw, psi_val_inf_of inp c hsupp hE hEinf N Y φ hY hφ xA K w]
   have hW1 : 1 ≤ W.natDegree := by rw [hWnat]; omega
   have hKpos : 1 ≤ K := by rw [← hKW]; exact Nat.mul_pos hN hW1
   have hres : ∀ j k, 1 ≤ k →
@@ -320,7 +344,15 @@ theorem kprime5 (c : KCert5) (h : discRank5 inp c = true) (N : ℕ) (hN : 1 ≤ 
   -- so every place of `E` is `A`
   have hratA : ratPt (s'.fins[c.A.1].places.get ⟨c.A.2, hA2⟩) = (xA, yA) := by
     rw [hxAdef, hyAdef, hw']; rfl
-  exact all_at_base inp.C f hfC c.gw hp inp.B inp.mc hB s' c.E hE c.A hA1 hA2 hfwA xA yA hpu hπA hμ1
+  exact all_at_base_of inp.C f hfC c.gw hp inp.B inp.mc hB s' c.E hE c.A hA1 hA2 hfwA xA yA hpu hπA hμ1
     hratA hdist hdiscE hπall hDA
+
+theorem kprime5 (c : KCert5) (h : discRank5 inp c = true) (N : ℕ) (hN : 1 ≤ N) :
+    ¬ ∃ (Y : Divisor inp.C) (a : FF inp.C),
+      ⇑Y = (fun P => (N : ℤ) * wdivFun inp.C (extS (repS inp.s c.rep) c.ext)
+        (xMults c.E c.A (degE (extS (repS inp.s c.rep) c.ext) c.E)) P) ∧ PrincipalRel inp.C Y 0 a := by
+  have h' := h
+  rw [discRank5_eq_rest, Bool.and_eq_true] at h'
+  exact kprime5_of inp c (checkSupp_facts _ h'.1) h'.2 N hN
 
 end Risch.G5

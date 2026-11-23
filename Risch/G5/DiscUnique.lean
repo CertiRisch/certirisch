@@ -16,14 +16,14 @@ variable {p : ℕ} [Fact p.Prime]
 
 local notation "𝕂" => PadicAlgCl p
 
-theorem disc_place_unique (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ)
+theorem disc_place_unique_of (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ)
     (hf : superF C = some f) (gw : GoodW) (hp : goodRed5 p C.n f gw = true)
-    (B : OrderBasis) (mc : MaxCert) (hB : checkMax C B mc = true) (fw : FibreW)
+    (B : OrderBasis) (mc : MaxCert) (hB : BasisFacts C B mc) (fw : FibreW)
     (hfw : checkFibre C B fw = true) (xA yA : ℚ) (hyA : pUnit p yA = true)
     (i j : Fin fw.places.length) (hi : inDisc p xA yA (fw.places.get i) = true)
     (hj : inDisc p xA yA (fw.places.get j) = true) : i = j := by
   classical
-  have hmax := checkMaxAt_basis (checkMaxAt_of_checkMax hB)
+  have hmax := hB
   have hn : 2 ≤ C.n := two_le_n_of_superF hf
   have hp' := hp
   simp only [goodRed5, Bool.and_eq_true, decide_eq_true_eq, bne_iff_ne, ne_eq, beq_iff_eq] at hp'
@@ -42,7 +42,7 @@ theorem disc_place_unique (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ)
       rw [Padic.norm_intCast_lt_one_iff]; exact_mod_cast hpn0
     push_cast at h1 h2
     exact le_antisymm h1 (not_lt.1 h2)
-  obtain ⟨P, hinj, hP, -, -⟩ := fibre_complete C B mc hB fw hfw
+  obtain ⟨P, hinj, hP, -, -⟩ := fibre_complete_of_basis B mc hB fw hfw
   have hyA1 : ‖algebraMap ℚ 𝕂 yA‖ = 1 := norm_eq_one_of_pUnit _ hyA
   -- each disc place has a point over every root of `π`, with `y` close to `y_A`
   have hpoint : ∀ k : Fin fw.places.length, inDisc p xA yA (fw.places.get k) = true →
@@ -109,5 +109,14 @@ theorem disc_place_unique (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ)
       rintro a _ b _ h h' rfl rfl; rfl
     rw [hcongr _ _ _ _ _ _ (hαi.trans hαj.symm) hηη]
   exact hinj hPij
+
+theorem disc_place_unique (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ)
+    (hf : superF C = some f) (gw : GoodW) (hp : goodRed5 p C.n f gw = true)
+    (B : OrderBasis) (mc : MaxCert) (hB : checkMax C B mc = true) (fw : FibreW)
+    (hfw : checkFibre C B fw = true) (xA yA : ℚ) (hyA : pUnit p yA = true)
+    (i j : Fin fw.places.length) (hi : inDisc p xA yA (fw.places.get i) = true)
+    (hj : inDisc p xA yA (fw.places.get j) = true) : i = j := by
+  classical
+  exact disc_place_unique_of (p := p) (hB := checkMaxAt_basis (checkMaxAt_of_checkMax hB)) (C := C) (f := f) (hf := hf) (gw := gw) (hp := hp) (B := B) (mc := mc) (fw := fw) (hfw := hfw) (xA := xA) (yA := yA) (hyA := hyA) (i := i) (j := j) (hi := hi) (hj := hj)
 
 end Risch.G5

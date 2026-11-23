@@ -948,6 +948,11 @@ import Risch.AlgC.M1.ResDivSurj
 import Risch.AlgC.M1.ResDivVal
 import Risch.AlgC.M1.ResDivFibre
 import Risch.AlgC.M1.ResDivSpec
+import Risch.AlgC.M1.BasePt
+import Risch.AlgC.M1.TorB
+import Risch.AlgC.M1.PrimeB
+import Risch.AlgC.M1.OrdBound
+import Risch.AlgC.M1.OrdRedComplete
 import Risch.Fac.Defs
 import Risch.Fac.ZList
 import Risch.Fac.Rabin

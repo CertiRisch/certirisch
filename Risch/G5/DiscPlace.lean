@@ -16,18 +16,18 @@ variable {p : ℕ} [Fact p.Prime]
 
 local notation "𝕂" => PadicAlgCl p
 
-theorem disc_place_facts (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ)
+theorem disc_place_facts_of (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ)
     (hf : superF C = some f) (gw : GoodW) (hp : goodRed5 p C.n f gw = true)
     (B : OrderBasis) (mc : MaxCert) (Bi : OrderBasis) (mci : MaxCert) (s : WSupp)
-    (hsupp : checkSupp C B mc Bi mci s = true)
+    (hsupp : SuppFacts C B mc Bi mci s)
     (v : HeightOneSpectrum (OC C)) (fw : FibreW) (hfw : fw ∈ s.fins) (w : PlaceW) (hwf : w ∈ fw.places)
     (hw : PlaceIs C w v.asIdeal) (xA yA : ℚ) (hyA : pUnit p yA = true)
     (hdisc : inDisc p xA yA w = true) :
     w.μ.natDegree = fw.π.natDegree ∧ (CPolynomial.toPoly fw.π).Monic ∧
       DiscPoly (((qpPoly p fw.π).comp (X + Polynomial.C ((xA : ℚ) : ℚ_[p]))).map
         (algebraMap ℚ_[p] 𝕂)) := by
-  obtain ⟨hB, -, pc⟩ := placeCheck_of_supp C B mc Bi mci s hsupp fw hfw w hwf
-  have hmax := checkMaxAt_basis (checkMaxAt_of_checkMax hB)
+  obtain ⟨hB, -, pc⟩ := placeCheck_of_supp_of C B mc Bi mci s hsupp fw hfw w hwf
+  have hmax := hB
   have : Fact (Irreducible (CPolynomial.toPoly w.μ)) := ⟨irreducible_of_checkIrrQZ _ _ _ pc.μIrr⟩
   have hπirr := irreducible_of_checkIrrQZ _ _ _ pc.πIrr
   have hπm := monic_of_checkIrrQZ pc.πIrr
@@ -91,5 +91,18 @@ theorem disc_place_facts (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ)
     rw [hPK]; exact prod_X_sub_C_disc _ _ hβ1
   refine ⟨by rw [CPolynomial.natDegree_toPoly, CPolynomial.natDegree_toPoly]; exact hdeq, hπm, ?_⟩
   exact hPdisc
+
+theorem disc_place_facts (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ)
+    (hf : superF C = some f) (gw : GoodW) (hp : goodRed5 p C.n f gw = true)
+    (B : OrderBasis) (mc : MaxCert) (Bi : OrderBasis) (mci : MaxCert) (s : WSupp)
+    (hsupp : checkSupp C B mc Bi mci s = true)
+    (v : HeightOneSpectrum (OC C)) (fw : FibreW) (hfw : fw ∈ s.fins) (w : PlaceW) (hwf : w ∈ fw.places)
+    (hw : PlaceIs C w v.asIdeal) (xA yA : ℚ) (hyA : pUnit p yA = true)
+    (hdisc : inDisc p xA yA w = true) :
+    w.μ.natDegree = fw.π.natDegree ∧ (CPolynomial.toPoly fw.π).Monic ∧
+      DiscPoly (((qpPoly p fw.π).comp (X + Polynomial.C ((xA : ℚ) : ℚ_[p]))).map
+        (algebraMap ℚ_[p] 𝕂)) := by
+  classical
+  exact disc_place_facts_of (p := p) (hsupp := checkSupp_facts _ hsupp) (C := C) (f := f) (hf := hf) (gw := gw) (hp := hp) (B := B) (mc := mc) (Bi := Bi) (mci := mci) (s := s) (v := v) (fw := fw) (hfw := hfw) (w := w) (hwf := hwf) (hw := hw) (xA := xA) (yA := yA) (hyA := hyA) (hdisc := hdisc)
 
 end Risch.G5

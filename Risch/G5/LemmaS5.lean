@@ -22,9 +22,9 @@ set_option linter.unusedVariables false in
 **not** the rank check), if `N·X` is principal with `div φ = N·X`, then `φ` reduces to a nonzero
 constant mod `p`: for some `c₀ ∈ ℚˣ`, `ψ = (x − x_A)^{Nd}·φ/c₀` lies in `R` with `p`-integral
 coordinates `b`, `b₀ ≡ (x − x_A)^{Nd}` and `b_k ≡ 0 (mod p)` for `k ≥ 1`. -/
-theorem lemmaS5 (inp : TorInput5) [Fact (Irreducible inp.C.toPolyK)] (c : KCert5) (f : PQ)
+theorem lemmaS5_of (inp : TorInput5) [Fact (Irreducible inp.C.toPolyK)] (c : KCert5) (f : PQ)
     (hf : superF inp.C = some f)
-    (hsupp : checkSupp inp.C inp.B inp.mc inp.Bi inp.mci (extS (repS inp.s c.rep) c.ext) = true)
+    (hsupp : SuppFacts inp.C inp.B inp.mc inp.Bi inp.mci (extS (repS inp.s c.rep) c.ext))
     (hgcd : Nat.gcd inp.C.n f.natDegree = 1) (hp : goodRed5 c.p inp.C.n f c.gw = true)
     (hA : baseOK c.p (extS (repS inp.s c.rep) c.ext) c.A = true)
     (hE : checkMults (extS (repS inp.s c.rep) c.ext) c.E = true)
@@ -76,13 +76,15 @@ theorem lemmaS5 (inp : TorInput5) [Fact (Irreducible inp.C.toPolyK)] (c : KCert5
   set xA := (ratPt (baseW inp c)).1 with hxAdef
   set yA := (ratPt (baseW inp c)).2 with hyAdef
   set s' := extS (repS inp.s c.rep) c.ext with hs'
-  obtain ⟨hB, -, hfib, -, -, -⟩ := checkSupp_spec inp.C hsupp
-  have hmax := checkMaxAt_basis (checkMaxAt_of_checkMax hB)
+  have hB_basis := hsupp.fin
+  have hB_span := hsupp.span
+  have hfib := hsupp.fibs
+  have hmax := hB_basis
   have hfwA : checkFibre inp.C inp.B s'.fins[c.A.1] = true := hfib _ (List.getElem_mem hA1)
   obtain ⟨vA, εA, hεA, -, huniq, -, -⟩ := fibre_place inp.B inp.mc hmax s'.fins[c.A.1] hfwA ⟨c.A.2, hA2⟩
   have hvA : PlaceIs inp.C s'.fins[c.A.1].places[c.A.2] vA.asIdeal := (huniq vA).2 rfl
   have pcA : PlaceCheck inp.C inp.B s'.fins[c.A.1].π s'.fins[c.A.1].places[c.A.2] :=
-    (placeCheck_of_supp inp.C inp.B inp.mc inp.Bi inp.mci s' hsupp _ (List.getElem_mem hA1) _
+    (placeCheck_of_supp_of inp.C inp.B inp.mc inp.Bi inp.mci s' hsupp _ (List.getElem_mem hA1) _
       (List.getElem_mem hA2)).2.2
   have : Fact (Irreducible (CPolynomial.toPoly s'.fins[c.A.1].places[c.A.2].μ)) :=
     ⟨irreducible_of_checkIrrQZ _ _ _ pcA.μIrr⟩
@@ -99,7 +101,7 @@ theorem lemmaS5 (inp : TorInput5) [Fact (Irreducible inp.C.toPolyK)] (c : KCert5
   obtain ⟨ζ, hζ⟩ := exists_primitiveRoot_padic (p := c.p) inp.C.n (by omega) hmod
   -- `ψ` and its coordinates
   set K := N * (degE s' c.E).toNat with hKdef
-  obtain ⟨b₀, hb₀⟩ := psi_inR inp c f hf hsupp hp hA hE hE0l hEi hd N Y φ hY hφ
+  obtain ⟨b₀, hb₀⟩ := psi_inR_of inp c f hf hsupp hp hA hE hE0l hEi hd N Y φ hY hφ
   set t := xF inp.C - algebraMap (RatFunc ℚ) (FF inp.C) (RatFunc.C xA) with htdef
   set ψ := t ^ K * φ with hψdef
   have ht0 : t ≠ 0 := by
@@ -148,8 +150,8 @@ theorem lemmaS5 (inp : TorInput5) [Fact (Irreducible inp.C.toPolyK)] (c : KCert5
   -- sheet `0`
   have hval0 : ∀ v : HeightOneSpectrum (OC inp.C), Place.val inp.C (.inl v) z ≤
       WithZero.exp (-((N : ℤ) * wdivFun inp.C s' c.E (.inl v))) := fun v => by
-    rw [hvz]; exact psi_val_le inp c hsupp hA hE hE0l hEi hd N Y φ hY hφ v
-  have hS0 := sheet0_vanish inp.C f hf c.gw hp inp.B inp.mc inp.Bi inp.mci s' hsupp c.E hE hE0 xA yA
+    rw [hvz]; exact psi_val_le_of inp c hsupp hA hE hE0l hEi hd N Y φ hY hφ v
+  have hS0 := sheet0_vanish_of inp.C f hf c.gw hp inp.B inp.mc inp.Bi inp.mci s' hsupp c.E hE hE0 xA yA
     hpu hdiscE Y₀ hY₀ hY₀0 b₁ hb₁ z hz N hval0
   have hdK : ((K : ℕ) : ℤ) = N * degE s' c.E := by
     rw [hKdef]; push_cast; rw [Int.toNat_of_nonneg (by omega)]
@@ -160,7 +162,7 @@ theorem lemmaS5 (inp : TorInput5) [Fact (Irreducible inp.C.toPolyK)] (c : KCert5
     intro v hv hx
     rw [hvz]
     exact psi_val_sister inp xA K φ v
-      (phi_val_le_one inp c hsupp hE hE0l hEi hA1 hA2 vA hvA N Y φ hY hφ v hv) hx
+      (phi_val_le_one_of inp c hsupp hE hE0l hEi hA1 hA2 vA hvA N Y φ hY hφ v hv) hx
   have hratA : ratPt (s'.fins[c.A.1].places.get ⟨c.A.2, hA2⟩) = (xA, yA) := by
     rw [hxAdef, hyAdef, hw']; rfl
   have hall : ∀ r < inp.C.n, ∀ i < K, ‖PowerSeries.coeff i
@@ -178,7 +180,7 @@ theorem lemmaS5 (inp : TorInput5) [Fact (Irreducible inp.C.toPolyK)] (c : KCert5
         have : ζ ^ r = 1 := FaithfulSMul.algebraMap_injective ℤ_[c.p] ℚ_[c.p] (h1.trans (map_one _).symm)
         have := Nat.le_of_dvd hr0 ((hζ.pow_eq_one_iff_dvd r).1 this)
         omega
-      rw [sheet_vanish inp.C f hf c.gw hgw inp.B inp.mc hB s'.fins[c.A.1] hfwA xA yA hπA
+      rw [sheet_vanish_of inp.C f hf c.gw hgw inp.B inp.mc hB_basis s'.fins[c.A.1] hfwA xA yA hπA
         ⟨c.A.2, hA2⟩ hμ1 hratA vA hvA hyA1 Y₀ hY₀ hY₀0 _ hun hu1 b₁ z hz K hk i hi, norm_zero]
       exact one_pos
   -- separate the sheets
@@ -186,9 +188,9 @@ theorem lemmaS5 (inp : TorInput5) [Fact (Irreducible inp.C.toPolyK)] (c : KCert5
   have hYu : ‖PowerSeries.constantCoeff Y₀‖ = 1 := by rw [hY₀0]; exact hyA1
   have hshift := shift_small inp.C.n hnU ζ hζ xA hxA1 Y₀ hY₀i hYu b₁ hint₁' K hall
   -- infinity
-  obtain ⟨w⟩ := exists_infPlace hsupp (by omega)
+  obtain ⟨w⟩ := exists_infPlace_of hsupp (by omega)
   have hvinf : Place.val inp.C (.inr w) z ≤ Place.val inp.C (.inr w) (xF inp.C) ^ K := by
-    rw [hvzw, psi_val_inf inp c hsupp hE hEinf N Y φ hY hφ xA K w]
+    rw [hvzw, psi_val_inf_of inp c hsupp hE hEinf N Y φ hY hφ xA K w]
   have hdeg := inf_wdeg inp.C f hf hgcd w b₁ z hz K hvinf
   -- the coordinates mod `p`
   obtain ⟨u, hu0, hpI, hp0, hp1⟩ :=
@@ -202,5 +204,28 @@ theorem lemmaS5 (inp : TorInput5) [Fact (Irreducible inp.C.toPolyK)] (c : KCert5
   refine Finset.sum_congr rfl fun j _ => ?_
   simp only [hb₁def, map_mul, RatFunc.algebraMap_C]
   ring
+
+theorem lemmaS5 (inp : TorInput5) [Fact (Irreducible inp.C.toPolyK)] (c : KCert5) (f : PQ)
+    (hf : superF inp.C = some f)
+    (hsupp : checkSupp inp.C inp.B inp.mc inp.Bi inp.mci (extS (repS inp.s c.rep) c.ext) = true)
+    (hgcd : Nat.gcd inp.C.n f.natDegree = 1) (hp : goodRed5 c.p inp.C.n f c.gw = true)
+    (hA : baseOK c.p (extS (repS inp.s c.rep) c.ext) c.A = true)
+    (hE : checkMults (extS (repS inp.s c.rep) c.ext) c.E = true)
+    (hdisc : discAll c.p (ratPt (baseW inp c)).1 (ratPt (baseW inp c)).2 (extS (repS inp.s c.rep) c.ext) c.E = true)
+    (hd : 1 ≤ degE (extS (repS inp.s c.rep) c.ext) c.E) (hDA : notDA c.E c.A = true)
+    (N : ℕ) (hN : 1 ≤ N) (Y : Divisor inp.C) (φ : FF inp.C)
+    (hY : ⇑Y = fun P => (N : ℤ) * wdivFun inp.C (extS (repS inp.s c.rep) c.ext)
+      (xMults c.E c.A (degE (extS (repS inp.s c.rep) c.ext) c.E)) P)
+    (hφ : PrincipalRel inp.C Y 0 φ) :
+    ∃ (c₀ : ℚ) (b : Fin inp.C.n → Polynomial ℚ), c₀ ≠ 0 ∧
+      InR inp.C ((xF inp.C - algebraMap (RatFunc ℚ) (FF inp.C) (RatFunc.C (ratPt (baseW inp c)).1)) ^
+        (N * (degE (extS (repS inp.s c.rep) c.ext) c.E).toNat) * φ * algebraMap (RatFunc ℚ) (FF inp.C) (RatFunc.C c₀⁻¹)) b ∧
+      (∀ j i, pInt c.p ((b j).coeff i) = true) ∧
+      (∀ j : Fin inp.C.n, (j : ℕ) = 0 → ∀ i, pZero c.p ((b j -
+        (Polynomial.X - Polynomial.C (ratPt (baseW inp c)).1) ^
+          (N * (degE (extS (repS inp.s c.rep) c.ext) c.E).toNat)).coeff i) = true) ∧
+      (∀ j : Fin inp.C.n, (j : ℕ) ≠ 0 → ∀ i, pZero c.p ((b j).coeff i) = true) := by
+  classical
+  exact lemmaS5_of (hsupp := checkSupp_facts _ hsupp) (inp := inp) (c := c) (f := f) (hf := hf) (hgcd := hgcd) (hp := hp) (hA := hA) (hE := hE) (hdisc := hdisc) (hd := hd) (hDA := hDA) (N := N) (hN := hN) (Y := Y) (φ := φ) (hY := hY) (hφ := hφ)
 
 end Risch.G5

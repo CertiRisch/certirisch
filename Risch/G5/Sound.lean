@@ -1,5 +1,6 @@
 import Risch.G5.Kprime5
 import Risch.G5.Run
+import Risch.G5.RouteBDefs
 
 /-!
 # ADR 0038 G5-S3, S5, S6: soundness
@@ -36,10 +37,12 @@ lemma placeVal_inv (P : Place C) (a : FF C) : Place.val C P a⁻¹ = (Place.val 
 variable (inp : TorInput5) [Fact (Irreducible inp.C.toPolyK)]
 
 /-- **G5-S3 (soundness of the non-torsion certificate).** -/
-theorem checkK5_sound (c : KCert5) (h : checkK5 inp c = true) : PessTorsion inp.C inp.s inp.D := by
+theorem checkK5_sound_of (c : KCert5)
+    (hs' : SuppFacts inp.C inp.B inp.mc inp.Bi inp.mci (extS (repS inp.s c.rep) c.ext))
+    (h : checkK5Rest inp c = true) : PessTorsion inp.C inp.s inp.D := by
   classical
-  have hdr := checkK5_discRank inp c h
-  unfold checkK5 at h
+  have hdr := checkK5Rest_discRank inp c h
+  unfold checkK5Rest at h
   rcases hfC : superF inp.C with _ | f
   · rw [hfC] at h; exact absurd h (by simp)
   rw [hfC] at h
@@ -47,19 +50,16 @@ theorem checkK5_sound (c : KCert5) (h : checkK5 inp c = true) : PessTorsion inp.
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hold, hm⟩, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩, hprin⟩, -⟩ := h
   set s' := extS (repS inp.s c.rep) c.ext
   set X := xMults c.E c.A (degE s' c.E)
-  have hsupp' : checkSupp inp.C inp.B inp.mc inp.Bi inp.mci s' = true := by
-    have hm' := hprin
-    simp only [checkPrin, Bool.and_eq_true] at hm'
-    exact hm'.1.1.1.1.1.1.1.1.1
-  have hs := checkSupp_of_repOld inp.C inp.B inp.mc inp.Bi inp.mci inp.s c.rep c.ext hold hsupp'
-  have hrs := checkSupp_of_extS inp.C inp.B inp.mc inp.Bi inp.mci _ c.ext hsupp'
+  have hsupp' := hs'
+  have hs := checkSupp_of_repOld_of inp.C inp.B inp.mc inp.Bi inp.mci inp.s c.rep c.ext hold hsupp'
+  have hrs := checkSupp_of_extS_of inp.C inp.B inp.mc inp.Bi inp.mci _ c.ext hsupp'
   have hlen : inp.D.fin.length = (repS inp.s c.rep).fins.length := by
     have hm' := hprin
-    simp only [checkPrin, Bool.and_eq_true] at hm'
-    exact len_of_checkMults_ext (repS inp.s c.rep) c.ext inp.D c.m hm'.1.1.1.1.1.1.1.1.2
-  obtain ⟨D', E', hD', hE', hrel⟩ := prin_sound inp.C inp.B inp.mc inp.Bi inp.mci _ _ _ _ hprin
+    simp only [checkPrinRest, Bool.and_eq_true] at hm'
+    exact len_of_checkMults_ext (repS inp.s c.rep) c.ext inp.D c.m hm'.1.1.1.1.1.1.1.1
+  obtain ⟨D', E', hD', hE', hrel⟩ := prin_sound_of inp.C inp.B inp.mc inp.Bi inp.mci _ _ _ _ hsupp' hprin
   rintro ⟨k, hk, Ek, bb, hEk, hb⟩
-  refine kprime5 inp c hdr k hk ⟨k • E', bb ^ c.m * (aElem inp.C inp.B s' c.pc ^ k)⁻¹, ?_, ?_, ?_⟩
+  refine kprime5_of inp c hsupp' hdr k hk ⟨k • E', bb ^ c.m * (aElem inp.C inp.B s' c.pc ^ k)⁻¹, ?_, ?_, ?_⟩
   · funext P; simp only [Finsupp.coe_smul, Pi.smul_apply, nsmul_eq_mul, hE']; rfl
   · exact mul_ne_zero (pow_ne_zero _ hb.1) (inv_ne_zero (pow_ne_zero _ hrel.1))
   · intro P
@@ -70,10 +70,15 @@ theorem checkK5_sound (c : KCert5) (h : checkK5 inp c = true) : PessTorsion inp.
     congr 1
     have hDP : D' P = (c.m : ℤ) * wdivFun inp.C inp.s inp.D P := by
       rw [hD', wdivFun_scaleM, wdivFun_extD inp.C (repS inp.s c.rep) c.ext inp.D hlen,
-        wdivFun_repS inp.B inp.mc inp.Bi inp.mci inp.s c.rep inp.D hs hrs]
+        wdivFun_repS_of inp.B inp.mc inp.Bi inp.mci inp.s c.rep inp.D hs hrs]
     rw [hDP, hE']
     simp only [nsmul_eq_mul]
     ring
+
+theorem checkK5_sound (c : KCert5) (h : checkK5 inp c = true) : PessTorsion inp.C inp.s inp.D := by
+  have h' := h
+  rw [checkK5_eq_rest, Bool.and_eq_true] at h'
+  exact checkK5_sound_of inp c (checkSupp_facts _ h'.1) h'.2
 
 /-- **G5-S5 (consistency).** The two certificates exclude each other on the same `D`. -/
 theorem checkK5_checkTor5 (c : KCert5) (t : TCert5) :

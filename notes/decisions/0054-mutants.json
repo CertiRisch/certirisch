@@ -7,14 +7,7 @@
   "checkEis_eisOf"
  ],
  "equivalent": {},
- "required": {
-  "M20": {
-   "statements": [
-    "ordRed_sound"
-   ],
-   "hypothesis": "LinEqK … (N • redDiv D) 0: a constant ordRed makes the conclusion false for a divisor of order 2 (review H-2's 2P − 2∞ read as P − ∞); ordRed is a stub until M1f, where the statement check #guards it"
-  }
- },
+ "required": {},
  "mutants": [
   {
    "name": "M1 sqfreeQ: gcd tested against 0",
@@ -110,11 +103,6 @@
    "name": "M19 basePt: the nonzero test dropped",
    "old": "      if T.eval x₀ = 0 then none else",
    "new": "      if False then none else"
-  },
-  {
-   "name": "M20 ordRed := some 1 (review H-2)",
-   "old": "def ordRed (p : ℕ) [Fact p.Prime] (C : Curve) (s : WSupp) (m : Mults) (fuel : ℕ) : Option ℕ :=\n  sorry",
-   "new": "def ordRed (p : ℕ) [Fact p.Prime] (C : Curve) (s : WSupp) (m : Mults) (fuel : ℕ) : Option ℕ :=\n  some 1"
   }
  ],
  "prop_mutants": [

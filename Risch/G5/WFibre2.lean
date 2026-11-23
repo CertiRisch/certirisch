@@ -22,12 +22,12 @@ section One
 variable {C : Curve} [Fact (Irreducible C.toPolyK)] {B : OrderBasis} {mc : MaxCert}
 
 /-- Membership in the place of a checked witness, read off its series. -/
-lemma mem_iff_reading (hB : checkMax C B mc = true) {π : PQ} {w : PlaceW}
+lemma mem_iff_reading_of (hB : BasisFacts C B mc) {π : PQ} {w : PlaceW}
     (h : checkPlace C B π w = true) {Q : Ideal (OC C)} (hQ : PlaceIs C w Q) (u : List PQ) :
-    zOC (checkMaxAt_basis (checkMaxAt_of_checkMax hB)) u ∈ Q ↔
+    zOC (hB) u ∈ Q ↔
       sord w.μ (max (w.M + 1) (w.ys.length + 1)) (w.elemSeries C B (max (w.M + 1) (w.ys.length + 1)) u).1 >
       sord w.μ (max (w.M + 1) (w.ys.length + 1)) (w.elemSeries C B (max (w.M + 1) (w.ys.length + 1)) u).2 := by
-  have hmax := checkMaxAt_basis (checkMaxAt_of_checkMax hB)
+  have hmax := hB
   have pc := placeCheck_of h
   haveI : Fact (Irreducible (CPolynomial.toPoly w.μ)) := ⟨irreducible_of_checkIrrQZ _ _ _ pc.μIrr⟩
   have hμm := monic_of_checkIrrQZ pc.μIrr
@@ -41,22 +41,38 @@ lemma mem_iff_reading (hB : checkMax C B mc = true) {π : PQ} {w : PlaceW}
   exact ⟨fun hm => sepI_of_mem hε hmax hμm hT u (den_visible h u) hm,
     fun h2 => sep_mem hε hmax hμm hT u (den_visible h u) h2⟩
 
+lemma mem_iff_reading (hB : checkMax C B mc = true) {π : PQ} {w : PlaceW}
+    (h : checkPlace C B π w = true) {Q : Ideal (OC C)} (hQ : PlaceIs C w Q) (u : List PQ) :
+    zOC (checkMaxAt_basis (checkMaxAt_of_checkMax hB)) u ∈ Q ↔
+      sord w.μ (max (w.M + 1) (w.ys.length + 1)) (w.elemSeries C B (max (w.M + 1) (w.ys.length + 1)) u).1 >
+      sord w.μ (max (w.M + 1) (w.ys.length + 1)) (w.elemSeries C B (max (w.M + 1) (w.ys.length + 1)) u).2 := by
+  classical
+  exact mem_iff_reading_of (hB := checkMaxAt_basis (checkMaxAt_of_checkMax hB)) (π := π) (w := w) (h := h) (Q := Q) (hQ := hQ) (u := u)
+
 /-- **A checked witness names one prime.** -/
-lemma placeIs_eq_of_check (hB : checkMax C B mc = true) {π : PQ} {w : PlaceW}
+lemma placeIs_eq_of_check_of (hB : BasisFacts C B mc)
+    (hspan : B.span C = (integralClosure (Polynomial ℚ) (FF C)).toSubmodule) {π : PQ} {w : PlaceW}
     (h : checkPlace C B π w = true) {Q Q' : Ideal (OC C)} (hQ : PlaceIs C w Q)
     (hQ' : PlaceIs C w Q') : Q = Q' := by
   ext z
-  obtain ⟨u, -, hu⟩ := exists_coords hB z.1 z.2
-  have hz : zOC (checkMaxAt_basis (checkMaxAt_of_checkMax hB)) u = z := Subtype.ext hu
-  rw [← hz, mem_iff_reading hB h hQ u, mem_iff_reading hB h hQ' u]
+  obtain ⟨u, -, hu⟩ := exists_coords_of hB hspan z.1 z.2
+  have hz : zOC (hB) u = z := Subtype.ext hu
+  rw [← hz, mem_iff_reading_of hB h hQ u, mem_iff_reading_of hB h hQ' u]
+
+lemma placeIs_eq_of_check (hB : checkMax C B mc = true) {π : PQ} {w : PlaceW}
+    (h : checkPlace C B π w = true) {Q Q' : Ideal (OC C)} (hQ : PlaceIs C w Q)
+    (hQ' : PlaceIs C w Q') : Q = Q' := by
+  classical
+  exact placeIs_eq_of_check_of (hB := checkMaxAt_basis (checkMaxAt_of_checkMax hB))
+    (hspan := span_eq_integralClosure C B mc hB) (π := π) (w := w) (h := h) (Q := Q) (Q' := Q') (hQ := hQ) (hQ' := hQ')
 
 /-- Non-membership in the place of a checked witness, read off its series. -/
-lemma notmem_reading (hB : checkMax C B mc = true) {π : PQ} {w : PlaceW}
+lemma notmem_reading_of (hB : BasisFacts C B mc) {π : PQ} {w : PlaceW}
     (h : checkPlace C B π w = true) {Q : Ideal (OC C)} (hQ : PlaceIs C w Q) (u : List PQ)
-    (hnm : zOC (checkMaxAt_basis (checkMaxAt_of_checkMax hB)) u ∉ Q) :
+    (hnm : zOC (hB) u ∉ Q) :
     sord w.μ (max (w.M + 1) (w.ys.length + 1)) (w.elemSeries C B (max (w.M + 1) (w.ys.length + 1)) u).1 =
       sord w.μ (max (w.M + 1) (w.ys.length + 1)) (w.elemSeries C B (max (w.M + 1) (w.ys.length + 1)) u).2 := by
-  have hmax := checkMaxAt_basis (checkMaxAt_of_checkMax hB)
+  have hmax := hB
   have pc := placeCheck_of h
   haveI : Fact (Irreducible (CPolynomial.toPoly w.μ)) := ⟨irreducible_of_checkIrrQZ _ _ _ pc.μIrr⟩
   have hμm := monic_of_checkIrrQZ pc.μIrr
@@ -68,6 +84,14 @@ lemma notmem_reading (hB : checkMax C B mc = true) {π : PQ} {w : PlaceW}
   subst hP
   have hT : w.ys.length ≤ max (w.M + 1) (w.ys.length + 1) := by omega
   exact sepJ_of_not_mem hε hmax hμm hT u (by have := den_visible h u; omega) hnm
+
+lemma notmem_reading (hB : checkMax C B mc = true) {π : PQ} {w : PlaceW}
+    (h : checkPlace C B π w = true) {Q : Ideal (OC C)} (hQ : PlaceIs C w Q) (u : List PQ)
+    (hnm : zOC (checkMaxAt_basis (checkMaxAt_of_checkMax hB)) u ∉ Q) :
+    sord w.μ (max (w.M + 1) (w.ys.length + 1)) (w.elemSeries C B (max (w.M + 1) (w.ys.length + 1)) u).1 =
+      sord w.μ (max (w.M + 1) (w.ys.length + 1)) (w.elemSeries C B (max (w.M + 1) (w.ys.length + 1)) u).2 := by
+  classical
+  exact notmem_reading_of (hB := checkMaxAt_basis (checkMaxAt_of_checkMax hB)) (π := π) (w := w) (h := h) (Q := Q) (hQ := hQ) (u := u) (hnm := hnm)
 
 /-- A prime over `(π)`, `π` irreducible, is a height-one prime. -/
 lemma ne_bot_of_liesOver {π : PQ} (hπ : Irreducible (CPolynomial.toPoly π)) {Q : Ideal (OC C)}
@@ -88,11 +112,11 @@ variable (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : superF C = so
   (gw : GoodW) (hgw : gw.s * f + gw.t * CompPoly.CPolynomial.derivative f = 1)
   (B : OrderBasis) (mc : MaxCert) (hB : checkMax C B mc = true)
 
-include hf gw hgw hB in
+include hf gw hgw in
 /-- **G-S3 (W3).** Checked witnesses naming each place over `π` exactly once, at any precision,
 form a checked fibre with some separators (v2, review L-1, L-2: no precision bound and no `e = 1`
 hypothesis are needed). -/
-theorem exists_fibreW (π : PQ) (hπm : (CPolynomial.toPoly π).Monic)
+theorem exists_fibreW_of (hB : BasisFacts C B mc) (hspan : B.span C = (integralClosure (Polynomial ℚ) (FF C)).toSubmodule) (π : PQ) (hπm : (CPolynomial.toPoly π).Monic)
     (hπ : Irreducible (CPolynomial.toPoly π))
     (hπf : IsCoprime (CPolynomial.toPoly π) (CPolynomial.toPoly f)) (ws : List PlaceW)
     (hws : ∀ w ∈ ws, checkPlace C B π w = true)
@@ -100,7 +124,7 @@ theorem exists_fibreW (π : PQ) (hπm : (CPolynomial.toPoly π).Monic)
         ∃! i : Fin ws.length, PlaceIs C (ws.get i) v.asIdeal) :
     ∃ sep : List (List PQ), checkFibre C B ⟨π, ws, sep⟩ = true := by
   classical
-  have hmax := checkMaxAt_basis (checkMaxAt_of_checkMax hB)
+  have hmax := hB
   have hwsi : ∀ i : Fin ws.length, checkPlace C B π (ws.get i) = true := fun i =>
     hws _ (List.get_mem _ _)
   -- each witness's prime
@@ -121,7 +145,7 @@ theorem exists_fibreW (π : PQ) (hπm : (CPolynomial.toPoly π).Monic)
       ∃ i, Q = (v i).asIdeal := by
     intro Q hQp hQl
     obtain ⟨i, hi, -⟩ := hpl ⟨Q, hQp, ne_bot_of_liesOver hπ hQl⟩ hQl
-    exact ⟨i, placeIs_eq_of_check hB (hwsi i) hi (hv i)⟩
+    exact ⟨i, placeIs_eq_of_check_of hB hspan (hwsi i) hi (hv i)⟩
   have hπdeg : 0 < π.natDegree := by
     rw [CPolynomial.natDegree_toPoly]
     exact Polynomial.natDegree_pos_iff_degree_pos.2 (Polynomial.degree_pos_of_irreducible hπ)
@@ -156,7 +180,7 @@ theorem exists_fibreW (π : PQ) (hπm : (CPolynomial.toPoly π).Monic)
     have hnle : ¬ (v i).asIdeal ≤ (v j).asIdeal := fun hle =>
       hne ((hfacts i).1.eq_of_le (hfacts j).1.ne_top hle)
     obtain ⟨z, hzi, hzj⟩ := SetLike.not_le_iff_exists.1 hnle
-    obtain ⟨u, -, hu⟩ := exists_coords hB z.1 z.2
+    obtain ⟨u, -, hu⟩ := exists_coords_of hB hspan z.1 z.2
     have hz : zOC hmax u = z := Subtype.ext hu
     exact ⟨u, by rw [hz]; exact hzi, by rw [hz]; exact hzj⟩
   choose U hU using hsepU
@@ -195,10 +219,24 @@ theorem exists_fibreW (π : PQ) (hπm : (CPolynomial.toPoly π).Monic)
     have gj : ws.getD j default = ws.get ⟨j, hjr⟩ := by
       rw [List.getD_eq_getElem _ _ hjr]; rfl
     rw [gi, gj]
-    refine ⟨⟨⟨den_visible (hwsi _) _, (mem_iff_reading hB (hwsi _) (hv _) _).1 hmi⟩,
+    refine ⟨⟨⟨den_visible (hwsi _) _, (mem_iff_reading_of hB (hwsi _) (hv _) _).1 hmi⟩,
       by have := den_visible (hwsi ⟨j, hjr⟩) (U ⟨i, by omega⟩ ⟨j, hjr⟩ (fun e => by
         have := congrArg Fin.val e; simp at this; omega)); omega⟩,
-      notmem_reading hB (hwsi _) (hv _) _ hmj⟩
+      notmem_reading_of hB (hwsi _) (hv _) _ hmj⟩
+
+include hf gw hgw hB in
+/-- **G-S3 (W3).** Checked witnesses naming each place over `π` exactly once, at any precision,
+form a checked fibre with some separators (v2, review L-1, L-2: no precision bound and no `e = 1`
+hypothesis are needed). -/
+theorem exists_fibreW (π : PQ) (hπm : (CPolynomial.toPoly π).Monic)
+    (hπ : Irreducible (CPolynomial.toPoly π))
+    (hπf : IsCoprime (CPolynomial.toPoly π) (CPolynomial.toPoly f)) (ws : List PlaceW)
+    (hws : ∀ w ∈ ws, checkPlace C B π w = true)
+    (hpl : ∀ v : HeightOneSpectrum (OC C), v.asIdeal.LiesOver (Ideal.span {CPolynomial.toPoly π}) →
+        ∃! i : Fin ws.length, PlaceIs C (ws.get i) v.asIdeal) :
+    ∃ sep : List (List PQ), checkFibre C B ⟨π, ws, sep⟩ = true := by
+  classical
+  exact exists_fibreW_of (hB := checkMaxAt_basis (checkMaxAt_of_checkMax hB)) (hspan := span_eq_integralClosure C B mc hB) (hf := hf) (gw := gw) (hgw := hgw) (π := π) (hπm := hπm) (hπ := hπ) (hπf := hπf) (ws := ws) (hws := hws) (hpl := hpl)
 
 end Witnesses
 

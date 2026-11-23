@@ -20,10 +20,10 @@ local notation "𝕂" => PadicAlgCl p
 local notation "ι" => (algebraMap ℤ_[p] ℚ_[p])
 
 /-- **Sheet `0`.** -/
-theorem sheet0_vanish (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : superF C = some f)
+theorem sheet0_vanish_of (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : superF C = some f)
     (gw : GoodW) (hp : goodRed5 p C.n f gw = true)
     (B : OrderBasis) (mc : MaxCert) (Bi : OrderBasis) (mci : MaxCert) (s : WSupp)
-    (hsupp : checkSupp C B mc Bi mci s = true) (E : Mults) (hE : checkMults s E = true)
+    (hsupp : SuppFacts C B mc Bi mci s) (E : Mults) (hE : checkMults s E = true)
     (hE0 : ∀ x : LPlace s, 0 ≤ multAt s E x) (xA yA : ℚ) (hyA : pUnit p yA = true)
     (hdiscE : ∀ x : LPlace s, multAt s E x ≠ 0 → inDisc p xA yA s.fins[x.1].places[x.2] = true)
     (Y₀ : PowerSeries ℚ_[p]) (hY : Y₀ ^ C.n = shiftQp p f xA)
@@ -35,8 +35,11 @@ theorem sheet0_vanish (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : 
     ∀ i : ℕ, (i : ℤ) < N * degE s E → ‖PowerSeries.coeff i (sheetExp xA Y₀ b)‖ < 1 := by
   classical
   obtain ⟨hx, hY₀, hS⟩ := intPS_sheetExp C f hf gw hp xA yA hyA Y₀ hY hY0 b hb
-  obtain ⟨hB, -, hfib, -, -, hdist⟩ := checkSupp_spec C hsupp
-  have hmax := checkMaxAt_basis (checkMaxAt_of_checkMax hB)
+  have hB_basis := hsupp.fin
+  have hB_span := hsupp.span
+  have hfib := hsupp.fibs
+  have hdist := hsupp.dist
+  have hmax := hB_basis
   set I : Finset (LPlace s) := Finset.univ.filter fun x => multAt s E x ≠ 0 with hIdef
   have hI : ∀ x ∈ I, multAt s E x ≠ 0 := fun x hx => (Finset.mem_filter.1 hx).2
   -- the disc facts at each place of `E`
@@ -50,7 +53,7 @@ theorem sheet0_vanish (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : 
     obtain ⟨v, -, -, -, huniq, -, -⟩ := fibre_place B mc hmax s.fins[x.1]
       (hfib _ (List.getElem_mem _)) ⟨x.2, x.2.2⟩
     have hv : PlaceIs C s.fins[x.1].places[x.2] v.asIdeal := (huniq v).2 rfl
-    obtain ⟨h1, h2, h3⟩ := disc_place_facts C f hf gw hp B mc Bi mci s hsupp v s.fins[x.1]
+    obtain ⟨h1, h2, h3⟩ := disc_place_facts_of C f hf gw hp B mc Bi mci s hsupp v s.fins[x.1]
       (List.getElem_mem _) s.fins[x.1].places[x.2] (List.getElem_mem _) hv xA yA hyA
       (hdiscE x (Finset.mem_filter.1 hx).2)
     exact ⟨v, hv, h1, h2, h3⟩
@@ -61,7 +64,7 @@ theorem sheet0_vanish (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : 
   let D : LPlace s → ℤ_[p][X] := fun x =>
     if h : x ∈ I then liftZP (Pq x) (int_of_disc _ (hdiscx x h)) ^ (N * (multAt s E x).toNat) else 1
   have hpc : ∀ x : LPlace s, PlaceCheck C B s.fins[x.1].π s.fins[x.1].places[x.2] := fun x =>
-    (placeCheck_of_supp C B mc Bi mci s hsupp _ (List.getElem_mem _) _ (List.getElem_mem _)).2.2
+    (placeCheck_of_supp_of C B mc Bi mci s hsupp _ (List.getElem_mem _) _ (List.getElem_mem _)).2.2
   have hDd : ∀ x ∈ I, (D x).IsDistinguishedAt (IsLocalRing.maximalIdeal ℤ_[p]) := fun x h => by
     simp only [D, h, ↓reduceDIte]
     exact isDistinguishedAt_pow (isDistinguishedAt_liftZP _ (hdiscx x h)) _
@@ -82,7 +85,7 @@ theorem sheet0_vanish (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : 
         rw [List.get_eq_getElem]; exact hdiscE ⟨k, i⟩ (hI _ hx)
       have hj : inDisc p xA yA (s.fins[k].places.get j) = true := by
         rw [List.get_eq_getElem]; exact hdiscE ⟨k, j⟩ (hI _ hy)
-      have hij : i = j := disc_place_unique C f hf gw hp B mc hB s.fins[k] (hfib _ (List.getElem_mem _))
+      have hij : i = j := disc_place_unique_of C f hf gw hp B mc hB_basis s.fins[k] (hfib _ (List.getElem_mem _))
         xA yA hyA i j hi hj
       exact hxy (by rw [hij])
     · have hne : s.fins[k].π ≠ s.fins[k'].π := by
@@ -94,7 +97,7 @@ theorem sheet0_vanish (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : 
   have hdiv : ∀ x ∈ I, (D x : PowerSeries ℤ_[p]) ∣ liftZ _ hS := by
     intro x hx
     set k : ℕ := N * (multAt s E x).toNat with hkdef
-    have hwd := wdivFun_inl C hsupp hE x.1 x.1.2 x.2 x.2.2 (vx x hx) (hvx x hx)
+    have hwd := wdivFun_inl_of C hsupp hE x.1 x.1.2 x.2 x.2.2 (vx x hx) (hvx x hx)
     have hk : Place.val C (.inl (vx x hx)) z ≤ WithZero.exp (-(k : ℤ)) := by
       have h := hval (vx x hx)
       rw [hwd] at h
@@ -102,7 +105,7 @@ theorem sheet0_vanish (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : 
         rw [hkdef]; push_cast
         rw [Int.toNat_of_nonneg (hE0 x)]; rfl
       rwa [this] at h
-    obtain ⟨q, hq, heq⟩ := div_on_sheet0 C f hf gw hp B mc Bi mci s hsupp (vx x hx) s.fins[x.1]
+    obtain ⟨q, hq, heq⟩ := div_on_sheet0_of C f hf gw hp B mc Bi mci s hsupp (vx x hx) s.fins[x.1]
       (List.getElem_mem _) s.fins[x.1].places[x.2] (List.getElem_mem _) (hvx x hx) xA yA hyA
       (hdiscE x (hI x hx)) Y₀ hY hY0 b hb z hz k hk
     have hπpos : 0 < s.fins[x.1].π.natDegree := by
@@ -158,5 +161,21 @@ theorem sheet0_vanish (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : 
   change ‖((PowerSeries.coeff i (liftZ _ hS) : ℤ_[p]) : ℚ_[p])‖ < 1
   rw [PadicInt.norm_coe]
   rwa [IsLocalRing.mem_maximalIdeal, PadicInt.mem_nonunits] at hc
+
+theorem sheet0_vanish (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : superF C = some f)
+    (gw : GoodW) (hp : goodRed5 p C.n f gw = true)
+    (B : OrderBasis) (mc : MaxCert) (Bi : OrderBasis) (mci : MaxCert) (s : WSupp)
+    (hsupp : checkSupp C B mc Bi mci s = true) (E : Mults) (hE : checkMults s E = true)
+    (hE0 : ∀ x : LPlace s, 0 ≤ multAt s E x) (xA yA : ℚ) (hyA : pUnit p yA = true)
+    (hdiscE : ∀ x : LPlace s, multAt s E x ≠ 0 → inDisc p xA yA s.fins[x.1].places[x.2] = true)
+    (Y₀ : PowerSeries ℚ_[p]) (hY : Y₀ ^ C.n = shiftQp p f xA)
+    (hY0 : PowerSeries.constantCoeff Y₀ = (yA : ℚ_[p]))
+    (b : Fin C.n → Polynomial ℚ) (hb : ∀ j i, pInt p ((b j).coeff i) = true)
+    (z : FF C) (hz : InR C z b) (N : ℕ)
+    (hval : ∀ v : HeightOneSpectrum (OC C),
+      Place.val C (.inl v) z ≤ WithZero.exp (-((N : ℤ) * wdivFun C s E (.inl v)))) :
+    ∀ i : ℕ, (i : ℤ) < N * degE s E → ‖PowerSeries.coeff i (sheetExp xA Y₀ b)‖ < 1 := by
+  classical
+  exact sheet0_vanish_of (p := p) (hsupp := checkSupp_facts _ hsupp) (C := C) (f := f) (hf := hf) (gw := gw) (hp := hp) (B := B) (mc := mc) (Bi := Bi) (mci := mci) (s := s) (E := E) (hE := hE) (hE0 := hE0) (xA := xA) (yA := yA) (hyA := hyA) (hdiscE := hdiscE) (Y₀ := Y₀) (hY := hY) (hY0 := hY0) (b := b) (hb := hb) (z := z) (hz := hz) (N := N) (hval := hval)
 
 end Risch.G5

@@ -5,6 +5,7 @@ import Risch.AlgC.M1.DPlaceOver
 import Risch.AlgC.M1.TragerSuper
 import Risch.AlgC.M1.Transfer
 import Risch.AlgC.M1.ResDivSpec
+import Risch.AlgC.M1.OrdRedComplete
 
 /-!
 # ADR 0054's signed-off statements and definitions (stage M1⁰), machine-checked against the repository
@@ -26,8 +27,11 @@ checked here: M1-S13, S22 and S9 (amendment C's texts), S11 with amendment D's d
 (`checkPrinP_prec`, `fibreOf_eq`, M1-S5ᴺ, `fibreOfN_π`, `fibreOfN_prec`, `wdivFun_smul`,
 `wdivFun_fibreOfN`), M1-D21's `embR_x`/`embR_y` (amendment C's review L-1), S18 (amendment C's text)
 and M1-D22's `DOver`. Built at M1e (second part) and checked here: M1-S19 (amendment C's text) with
-M1-D22's `resDivOf` signature. Not built yet, so not checked: M1-S4b (left M1⁰ by amendment A item 2),
-S10, S12, S20, S23, and
+M1-D22's `resDivOf` signature. Built at M1f and checked here: M1-S10s (`ordRed_sound`) and M1-S10
+(`ordRed_complete`) in amendment E's texts (with `hint` and item 6's `hsep`), item 7's `ordFuel_bound`,
+and the bodies of item 6's `SepRed` (with its strengthened third clause) and of `ordFuel`; `ordRed`'s
+body is not pinned (a producer) but is `#guard`ed under R2 (the M20 debt). Not built yet, so not
+checked: M1-S4b (left M1⁰ by amendment A item 2), S12, S20, S23, and
 M1-D23 (`basePt`) with M1-D3ᵇ (`S1b`), all later stages. The producers' bodies (M1-D8–D14, D16, D17, D24, D25) were stubs in the
 draft and are not pinned. If a repository statement or definition drifts from its signed-off
 text, this file stops compiling. Rule R2: the run and the services are `#guard`ed on valid in-scope
@@ -376,6 +380,51 @@ theorem resDiv_spec (F : FactorDeliverable) {inp : AlgInput} (hS : S1 inp)
 example : type_of% @Adr54Check.T.resDiv_spec = type_of% @_root_.Risch.AlgC.M1.resDiv_spec := rfl
 #same_binders Adr54Check.T.resDiv_spec _root_.Risch.AlgC.M1.resDiv_spec
 
+-- ordRed_sound: text of ADR 0054 amendment E (signed off 2026-11-23)
+theorem ordRed_sound (p : ℕ) [Fact p.Prime] (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ)
+    (hf : superF C = some f) (gw : GoodW) (hp5 : goodRed5 p C.n f gw = true)
+    (s : WSupp) (hs : checkSuppP C s = true) (m : Mults) (hm : checkMults s m = true)
+    (hdeg : degW s m = 0)
+    (hint : ∀ fw ∈ s.fins, ∀ w ∈ fw.places,
+      polyInt p w.μ = true ∧ polyInt p w.α = true ∧ polyInt p (lget w.ys 0) = true)
+    (hsep : SepRed p s f)
+    (fuel N : ℕ) (hN : ordRed p C s m fuel = some N)
+    (D : Divisor C) (hD : ⇑D = wdivFun C s m) :
+    1 ≤ N ∧ LinEqK C.n (redPoly (p := p) (CPolynomial.toPoly f)) (N • redDiv (p := p) C f D) 0 := by
+  first | (apply _root_.Risch.AlgC.M1.ordRed_sound <;> assumption) | exact _root_.Risch.AlgC.M1.ordRed_sound
+example : type_of% @Adr54Check.T.ordRed_sound = type_of% @_root_.Risch.AlgC.M1.ordRed_sound := rfl
+#same_binders Adr54Check.T.ordRed_sound _root_.Risch.AlgC.M1.ordRed_sound
+
+-- ordRed_complete: text of ADR 0054 amendment E (signed off 2026-11-23)
+theorem ordRed_complete (p : ℕ) [Fact p.Prime] (C : Curve) [Fact (Irreducible C.toPolyK)]
+    (f : PQ) (hf : superF C = some f) (gw : GoodW) (hp5 : goodRed5 p C.n f gw = true)
+    (s : WSupp) (hs : checkSuppP C s = true) (m : Mults) (hm : checkMults s m = true)
+    (hdeg : degW s m = 0)
+    (hint : ∀ fw ∈ s.fins, ∀ w ∈ fw.places,
+      polyInt p w.μ = true ∧ polyInt p w.α = true ∧ polyInt p (lget w.ys 0) = true)
+    (hsep : SepRed p s f)
+    (fuel : ℕ) (hfuel : ordFuel p C.n f.natDegree ≤ fuel) :
+    ∃ N, ordRed p C s m fuel = some N := by
+  first | (apply _root_.Risch.AlgC.M1.ordRed_complete <;> assumption) | exact _root_.Risch.AlgC.M1.ordRed_complete
+example : type_of% @Adr54Check.T.ordRed_complete = type_of% @_root_.Risch.AlgC.M1.ordRed_complete := rfl
+#same_binders Adr54Check.T.ordRed_complete _root_.Risch.AlgC.M1.ordRed_complete
+
+-- ordFuel_bound: text of ADR 0054 amendment E (signed off 2026-11-23)
+open Classical in
+theorem ordFuel_bound {K : Type*} [Field K] [IsAlgClosed K] (p : ℕ) [Fact p.Prime]
+    [Algebra (ZMod p) K] [ExpChar K p] (n : ℕ) (hn : 2 ≤ n) (hnK : (n : K) ≠ 0)
+    (F : Polynomial (ZMod p)) (hF : (F.map (algebraMap (ZMod p) K)).Separable)
+    (hgcd : Nat.gcd n F.natDegree = 1)
+    (D : PtK K →₀ ℤ) (hDc : ∀ P, D P ≠ 0 → onCurveK n (F.map (algebraMap (ZMod p) K)) P)
+    (hdeg : degK D = 0) (hfrob : ∀ P, D (frobPt p P) = D P)
+    (halg : ∀ ξ η, D (some (ξ, η)) ≠ 0 → IsIntegral (ZMod p) ξ ∧ IsIntegral (ZMod p) η) :
+    ∃ N : ℕ, 1 ≤ N ∧ N ≤ ordFuel p n F.natDegree ∧
+      LinEqK n (F.map (algebraMap (ZMod p) K)) (N • D) 0 := by
+  first | (apply _root_.Risch.AlgC.M1.ordFuel_bound <;> assumption) | exact _root_.Risch.AlgC.M1.ordFuel_bound
+universe uK in
+example : type_of% @Adr54Check.T.ordFuel_bound.{uK} = type_of% @_root_.Risch.AlgC.M1.ordFuel_bound.{uK} := rfl
+#same_binders Adr54Check.T.ordFuel_bound _root_.Risch.AlgC.M1.ordFuel_bound
+
 end Adr54Check.T
 
 /-! ## Definitions -/
@@ -629,6 +678,18 @@ example : @DOver_C = @_root_.Risch.AlgC.M1.DOver := rfl
 -- resDivOf (M1-D22): signature of ADR 0054 Appendix A (signed off 2026-11-22; body unpinned, a producer)
 example : type_of% @_root_.Risch.AlgC.M1.resDivOf = (FactorDeliverable → AlgInput → ℕ × WSupp × Mults) := rfl
 
+-- SepRed: body of ADR 0054 amendment E (signed off 2026-11-23; item 6 as corrected)
+def SepRed_C (p : ℕ) [Fact p.Prime] (s : WSupp) (f : PQ) : Prop :=
+  (∀ fw ∈ s.fins, polyInt p fw.π = true) ∧
+  (redPoly (p := p) (CPolynomial.toPoly (piProd s))).Separable ∧
+  ∀ fw ∈ s.fins, CPolynomial.toPoly fw.π ∣ CPolynomial.toPoly f ∨
+    IsCoprime (redPoly (p := p) (CPolynomial.toPoly fw.π)) (redPoly (p := p) (CPolynomial.toPoly f))
+example : @SepRed_C = @_root_.Risch.AlgC.M1.SepRed := rfl
+
+-- ordFuel: body of ADR 0054 amendment E (signed off 2026-11-23; Appendix A's text)
+def ordFuel_C (p n d : ℕ) : ℕ := (n * (p ^ supGenus n d + 1) + n) ^ supGenus n d
+example : @ordFuel_C = @_root_.Risch.AlgC.M1.ordFuel := rfl
+
 end Adr54Check.D
 
 namespace Adr54Check.DStruct
@@ -675,5 +736,14 @@ def inpN : AlgInput := ⟨C3, [0, 1], q [1, 0, 0, 1]⟩
 #guard checkFibre C3 (powB 2) (Risch.AlgC.M1.fibreOf Risch.AlgC.F2.factorSystemNF C3 (q [1, -1, 1]))
 #guard checkFibre C3 (powB 2) (Risch.AlgC.M1.fibreOf Risch.AlgC.F2.factorSystemNF C3 (q [1, 0, 1]))
 #guard (Risch.AlgC.M1.fibreOf Risch.AlgC.F2.factorSystemNF C3 (q [1, 0, 1])).π == q [1, 0, 1]
+
+-- `ordRed` (M1-D10, the M20 debt): `y² = x³ + 1`, `(−1, 0) − ∞` has order 2 and `(0, ±1) − ∞` order 3
+-- (`ordRed_sound`/`ordRed_complete` pinned above); fuel below the order answers `none`
+def sB : WSupp := ⟨[Risch.AlgC.M1.fibreOf Risch.AlgC.F2.factorSystemNF C3 (q [1, 1])], fibreInfOf C3⟩
+def sU : WSupp := ⟨[Risch.AlgC.M1.fibreOf Risch.AlgC.F2.factorSystemNF C3 (q [0, 1])], fibreInfOf C3⟩
+instance : Fact (Nat.Prime 7) := ⟨by norm_num⟩
+#guard ordRed 7 C3 sB ⟨[[1]], [-1]⟩ 20 == some 2
+#guard ordRed 7 C3 sU ⟨[[0, 1]], [-1]⟩ 20 == some 3
+#guard ordRed 7 C3 sB ⟨[[1]], [-1]⟩ 1 == none
 
 end Adr54Check.R2

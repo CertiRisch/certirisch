@@ -4,7 +4,9 @@
 S4, S4c, S6, S7, S8, S13⁰, S14 as amended by amendment A item 3, S15, S16, S17, S20⁰, S21, S24,
 S24s) and at M1c (M1-S5, amendment B's `fibreOf_π` and M1-S5c) and at M1e (M1-S13, S22 and S9 as amended by
 amendment C, S11 with amendment D's definitions and lemmas, M1-D21's `embR_x`/`embR_y`, S18 as amended,
-M1-D22's `DOver`, and M1-S19 with `resDivOf`'s signature) verbatim, each proved by the repository theorem of the same name, with `type_of%` `rfl` and
+M1-D22's `DOver`, and M1-S19 with `resDivOf`'s signature) and at M1f (M1-S10s `ordRed_sound`, M1-S10
+`ordRed_complete`, amendment E item 7's `ordFuel_bound`, with the bodies of item 6's `SepRed` and of
+`ordFuel`, and R2 guards on `ordRed`) verbatim, each proved by the repository theorem of the same name, with `type_of%` `rfl` and
 `#same_binders` comparisons; pins the signed-off definitions (M1-D1–D7, D15 as amended by item 4,
 D18, D19, item 4's `red`) and the built run (M1-D20⁰) by copies of their bodies (`rfl`), the
 structure `Service` by its constructor's type; and `#guard`s the run and the services (rule R2).
@@ -241,6 +243,71 @@ PERTURB = [
      "#guard match integrateM10 inpN with | .notElementary => true | _ => false",
      "#guard match integrateM10 inpN with | .integral _ => true | _ => false",
      "a false guard"),
+    ("M1-S10s ordRed_sound without hsep (amendment E item 6)",
+     "    (hsep : SepRed p s f)\n    (fuel N : ℕ) (hN : ordRed p C s m fuel = some N)",
+     "    (fuel N : ℕ) (hN : ordRed p C s m fuel = some N)",
+     "a hypothesis dropped"),
+    ("M1-S10s ordRed_sound without degree 0",
+     "    (hdeg : degW s m = 0)\n    (hint : ∀ fw ∈ s.fins, ∀ w ∈ fw.places,\n"
+     "      polyInt p w.μ = true ∧ polyInt p w.α = true ∧ polyInt p (lget w.ys 0) = true)\n"
+     "    (hsep : SepRed p s f)\n    (fuel N",
+     "    (hint : ∀ fw ∈ s.fins, ∀ w ∈ fw.places,\n"
+     "      polyInt p w.μ = true ∧ polyInt p w.α = true ∧ polyInt p (lget w.ys 0) = true)\n"
+     "    (hsep : SepRed p s f)\n    (fuel N",
+     "a hypothesis dropped (false: a divisor of nonzero degree)"),
+    ("M1-S10s ordRed_sound with N·D̄ replaced by D̄ (review H-2's misreading)",
+     "    1 ≤ N ∧ LinEqK C.n (redPoly (p := p) (CPolynomial.toPoly f)) (N • redDiv (p := p) C f D) 0 := by",
+     "    1 ≤ N ∧ LinEqK C.n (redPoly (p := p) (CPolynomial.toPoly f)) (redDiv (p := p) C f D) 0 := by",
+     "another statement (false: the order-2 divisor (−1, 0) − ∞)"),
+    ("M1-S10 ordRed_complete without the fuel bound",
+     "    (fuel : ℕ) (hfuel : ordFuel p C.n f.natDegree ≤ fuel) :\n    ∃ N, ordRed p C s m fuel = some N := by",
+     "    (fuel : ℕ) :\n    ∃ N, ordRed p C s m fuel = some N := by",
+     "a hypothesis dropped (false: fuel 0)"),
+    ("M1-S10 ordRed_complete without hint",
+     "    (f : PQ) (hf : superF C = some f) (gw : GoodW) (hp5 : goodRed5 p C.n f gw = true)\n"
+     "    (s : WSupp) (hs : checkSuppP C s = true) (m : Mults) (hm : checkMults s m = true)\n"
+     "    (hdeg : degW s m = 0)\n    (hint : ∀ fw ∈ s.fins, ∀ w ∈ fw.places,\n"
+     "      polyInt p w.μ = true ∧ polyInt p w.α = true ∧ polyInt p (lget w.ys 0) = true)\n",
+     "    (f : PQ) (hf : superF C = some f) (gw : GoodW) (hp5 : goodRed5 p C.n f gw = true)\n"
+     "    (s : WSupp) (hs : checkSuppP C s = true) (m : Mults) (hm : checkMults s m = true)\n"
+     "    (hdeg : degW s m = 0)\n",
+     "a hypothesis dropped"),
+    ("item 7 ordFuel_bound without N ≤ ordFuel (torsion_of_frob's weaker form)",
+     "    ∃ N : ℕ, 1 ≤ N ∧ N ≤ ordFuel p n F.natDegree ∧\n",
+     "    ∃ N : ℕ, 1 ≤ N ∧\n",
+     "a weaker statement than signed off"),
+    ("item 7 ordFuel_bound without Frobenius stability",
+     "    (hdeg : degK D = 0) (hfrob : ∀ P, D (frobPt p P) = D P)\n",
+     "    (hdeg : degK D = 0)\n",
+     "a hypothesis dropped (false: a non-torsion class over the algebraic closure)"),
+    ("item 7 ordFuel_bound with K explicit",
+     "theorem ordFuel_bound {K : Type*} [Field K]",
+     "theorem ordFuel_bound (K : Type*) [Field K]",
+     "a binder kind (only #same_binders catches it)"),
+    ("item 6 SepRed with the pre-correction third clause (π̄ ∣ f̄ allowed collisions)",
+     "  ∀ fw ∈ s.fins, CPolynomial.toPoly fw.π ∣ CPolynomial.toPoly f ∨\n"
+     "    IsCoprime (redPoly (p := p) (CPolynomial.toPoly fw.π)) (redPoly (p := p) (CPolynomial.toPoly f))\n"
+     "example : @SepRed_C",
+     "  ∀ fw ∈ s.fins, redPoly (p := p) (CPolynomial.toPoly fw.π) ∣ redPoly (p := p) (CPolynomial.toPoly f) ∨\n"
+     "    IsCoprime (redPoly (p := p) (CPolynomial.toPoly fw.π)) (redPoly (p := p) (CPolynomial.toPoly f))\n"
+     "example : @SepRed_C",
+     "another definition (the weak clause the lead's correction replaced)"),
+    ("item 6 SepRed without separability",
+     "  (∀ fw ∈ s.fins, polyInt p fw.π = true) ∧\n  (redPoly (p := p) (CPolynomial.toPoly (piProd s))).Separable ∧\n",
+     "  (∀ fw ∈ s.fins, polyInt p fw.π = true) ∧\n",
+     "another definition"),
+    ("ordFuel without the + 1",
+     "def ordFuel_C (p n d : ℕ) : ℕ := (n * (p ^ supGenus n d + 1) + n) ^ supGenus n d",
+     "def ordFuel_C (p n d : ℕ) : ℕ := (n * p ^ supGenus n d + n) ^ supGenus n d",
+     "another definition (a smaller bound than ordFuel_bound proves)"),
+    ("R2 the ordRed order-2 guard read as order 1 (mutant M20's value)",
+     "#guard ordRed 7 C3 sB ⟨[[1]], [-1]⟩ 20 == some 2",
+     "#guard ordRed 7 C3 sB ⟨[[1]], [-1]⟩ 20 == some 1",
+     "a flipped guard"),
+    ("R2 the ordRed fuel guard flipped",
+     "#guard ordRed 7 C3 sB ⟨[[1]], [-1]⟩ 1 == none",
+     "#guard ordRed 7 C3 sB ⟨[[1]], [-1]⟩ 1 == some 1",
+     "a flipped guard"),
 ]
 
 # must still pass

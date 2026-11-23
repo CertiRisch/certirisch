@@ -55,10 +55,10 @@ in `ℤ_p⟦t⟧` (the factor `W` of step 3). The exponent `k·(deg μ/deg π)` 
 `inDisc` forces residue degree 1 over the fibre on sheet 0: two points of `v` over one root of `π`
 would lie on different sheets (re-review H-1). Without the fibre hypothesis the statement is false
 (`RevP3c.lean`: `π = x` for the place `(7, 1)` of `C_g5f`). -/
-theorem div_on_sheet0 (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ)
+theorem div_on_sheet0_of (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ)
     (hf : superF C = some f) (gw : GoodW) (hp : goodRed5 p C.n f gw = true)
     (B : OrderBasis) (mc : MaxCert) (Bi : OrderBasis) (mci : MaxCert) (s : WSupp)
-    (hsupp : checkSupp C B mc Bi mci s = true)
+    (hsupp : SuppFacts C B mc Bi mci s)
     (v : HeightOneSpectrum (OC C)) (fw : FibreW) (hfw : fw ∈ s.fins) (w : PlaceW) (hwf : w ∈ fw.places)
     (hw : PlaceIs C w v.asIdeal) (xA yA : ℚ) (hyA : pUnit p yA = true)
     (hdisc : inDisc p xA yA w = true)
@@ -81,8 +81,8 @@ theorem div_on_sheet0 (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ)
     · rw [h, mul_zero] at hex; exact absurd rfl hex
     · exact h
   -- the checks
-  obtain ⟨hB, -, pc⟩ := placeCheck_of_supp C B mc Bi mci s hsupp fw hfw w hwf
-  have hmax := checkMaxAt_basis (checkMaxAt_of_checkMax hB)
+  obtain ⟨hB, -, pc⟩ := placeCheck_of_supp_of C B mc Bi mci s hsupp fw hfw w hwf
+  have hmax := hB
   have : Fact (Irreducible (CPolynomial.toPoly w.μ)) := ⟨irreducible_of_checkIrrQZ _ _ _ pc.μIrr⟩
   have hπirr := irreducible_of_checkIrrQZ _ _ _ pc.πIrr
   have hπm := monic_of_checkIrrQZ pc.πIrr
@@ -409,6 +409,23 @@ theorem div_on_sheet0 (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ)
     ← Polynomial.polynomial_map_coe, hPZdef, map_liftZP] at h
   rw [h]
   rfl
+
+theorem div_on_sheet0 (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ)
+    (hf : superF C = some f) (gw : GoodW) (hp : goodRed5 p C.n f gw = true)
+    (B : OrderBasis) (mc : MaxCert) (Bi : OrderBasis) (mci : MaxCert) (s : WSupp)
+    (hsupp : checkSupp C B mc Bi mci s = true)
+    (v : HeightOneSpectrum (OC C)) (fw : FibreW) (hfw : fw ∈ s.fins) (w : PlaceW) (hwf : w ∈ fw.places)
+    (hw : PlaceIs C w v.asIdeal) (xA yA : ℚ) (hyA : pUnit p yA = true)
+    (hdisc : inDisc p xA yA w = true)
+    (Y₀ : PowerSeries ℚ_[p]) (hY : Y₀ ^ C.n = shiftQp p f xA)
+    (hY0 : PowerSeries.constantCoeff Y₀ = (yA : ℚ_[p]))
+    (b : Fin C.n → Polynomial ℚ) (hb : ∀ j i, pInt p ((b j).coeff i) = true)
+    (z : FF C) (hz : InR C z b) (k : ℕ) (hk : Place.val C (.inl v) z ≤ WithZero.exp (-(k : ℤ))) :
+    ∃ q : PowerSeries ℚ_[p], IntPS q ∧
+      sheetExp xA Y₀ b = (PowerSeries.C ((fw.π.coeff fw.π.natDegree : ℚ_[p])⁻¹) * shiftQp p fw.π xA) ^
+        (k * (w.μ.natDegree / fw.π.natDegree)) * q := by
+  classical
+  exact div_on_sheet0_of (p := p) (hsupp := checkSupp_facts _ hsupp) (C := C) (f := f) (hf := hf) (gw := gw) (hp := hp) (B := B) (mc := mc) (Bi := Bi) (mci := mci) (s := s) (v := v) (fw := fw) (hfw := hfw) (w := w) (hwf := hwf) (hw := hw) (xA := xA) (yA := yA) (hyA := hyA) (hdisc := hdisc) (Y₀ := Y₀) (hY := hY) (hY0 := hY0) (b := b) (hb := hb) (z := z) (hz := hz) (k := k) (hk := hk)
 
 end Internal
 

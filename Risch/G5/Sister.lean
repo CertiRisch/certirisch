@@ -19,9 +19,9 @@ variable (C : Curve) [Fact (Irreducible C.toPolyK)]
 variable {p : ℕ} [Fact p.Prime]
 
 /-- **The place through a point of the fibre over `x − x_A`.** -/
-theorem exists_place_of_point (f : PQ) (hf : superF C = some f) (gw : GoodW)
+theorem exists_place_of_point_of (f : PQ) (hf : superF C = some f) (gw : GoodW)
     (hgw : gw.s * f + gw.t * CPolynomial.derivative f = 1) (B : OrderBasis) (mc : MaxCert)
-    (hB : checkMax C B mc = true) (fw : FibreW) (hfw : checkFibre C B fw = true) (xA : ℚ)
+    (hB : BasisFacts C B mc) (fw : FibreW) (hfw : checkFibre C B fw = true) (xA : ℚ)
     (hπ : CPolynomial.toPoly fw.π = X - Polynomial.C xA) (η : ℚ_[p]) (hη0 : η ≠ 0)
     (hη : η ^ C.n = aeval ((xA : ℚ) : ℚ_[p]) (CPolynomial.toPoly f)) :
     ∃ (i : Fin fw.places.length) (v : HeightOneSpectrum (OC C)) (z₀ : ℚ_[p]),
@@ -31,7 +31,7 @@ theorem exists_place_of_point (f : PQ) (hf : superF C = some f) (gw : GoodW)
       (qpPoly p (lget (fw.places.get i).ys 0)).eval z₀ = η ∧
       RingHom.ker (evPt C f hf gw hgw ((xA : ℚ) : ℚ_[p]) η hη) = v.asIdeal := by
   classical
-  have hmax := checkMaxAt_basis (checkMaxAt_of_checkMax hB)
+  have hmax := hB
   set evp := evPt C f hf gw hgw ((xA : ℚ) : ℚ_[p]) η hη
   set Q := RingHom.ker evp
   have hQp : Q.IsPrime := RingHom.ker_isPrime evp
@@ -45,7 +45,7 @@ theorem exists_place_of_point (f : PQ) (hf : superF C = some f) (gw : GoodW)
     refine hmx.eq_of_le (Ideal.IsPrime.under ℚ[X] Q).ne_top ?_
     rw [Ideal.span_singleton_le_iff_mem]
     exact hxA
-  obtain ⟨P, -, hP, hfacts, hcomp⟩ := fibre_complete C B mc hB fw hfw
+  obtain ⟨P, -, hP, hfacts, hcomp⟩ := fibre_complete_of_basis B mc hB fw hfw
   obtain ⟨i, hQi⟩ := hcomp Q hQp hlo
   obtain ⟨ε, hε, hv⟩ := hP i
   have pc : PlaceCheck C B fw.π (fw.places.get i) :=
@@ -87,5 +87,19 @@ theorem exists_place_of_point (f : PQ) (hf : superF C = some f) (gw : GoodW)
   · rw [← hσev]; exact hσα
   · rw [← hσev]; exact hσy
   · exact hQi
+
+theorem exists_place_of_point (f : PQ) (hf : superF C = some f) (gw : GoodW)
+    (hgw : gw.s * f + gw.t * CPolynomial.derivative f = 1) (B : OrderBasis) (mc : MaxCert)
+    (hB : checkMax C B mc = true) (fw : FibreW) (hfw : checkFibre C B fw = true) (xA : ℚ)
+    (hπ : CPolynomial.toPoly fw.π = X - Polynomial.C xA) (η : ℚ_[p]) (hη0 : η ≠ 0)
+    (hη : η ^ C.n = aeval ((xA : ℚ) : ℚ_[p]) (CPolynomial.toPoly f)) :
+    ∃ (i : Fin fw.places.length) (v : HeightOneSpectrum (OC C)) (z₀ : ℚ_[p]),
+      PlaceIs C (fw.places.get i) v.asIdeal ∧ (fw.places.get i).e = 1 ∧
+      (qpPoly p (fw.places.get i).μ).eval z₀ = 0 ∧
+      (qpPoly p (fw.places.get i).α).eval z₀ = ((xA : ℚ) : ℚ_[p]) ∧
+      (qpPoly p (lget (fw.places.get i).ys 0)).eval z₀ = η ∧
+      RingHom.ker (evPt C f hf gw hgw ((xA : ℚ) : ℚ_[p]) η hη) = v.asIdeal := by
+  classical
+  exact exists_place_of_point_of (p := p) (hB := checkMaxAt_basis (checkMaxAt_of_checkMax hB)) (f := f) (hf := hf) (gw := gw) (hgw := hgw) (B := B) (mc := mc) (fw := fw) (hfw := hfw) (xA := xA) (hπ := hπ) (η := η) (hη0 := hη0) (hη := hη)
 
 end Risch.G5

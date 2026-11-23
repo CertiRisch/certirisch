@@ -36,9 +36,9 @@ lemma redPt_ptBar (xA yA : ℚ) (hx : ‖algebraMap ℚ 𝕂 xA‖ ≤ 1) :
 `checkSupp` (review L-1's `rev_oldDiv_of_checkSupp`, up to the name; its `rev_checkSupp_of_extS` is milestone 1's
 `checkSupp_of_extS` (`Risch/G5/Rep.lean`); C0-S2 `wdivFun_repS` and `wdivFun_extD`; a C5a-3
 lemma). -/
-lemma oldDiv_of_checkSupp {C : Curve} [Fact (Irreducible C.toPolyK)] {B : OrderBasis}
-    {mc : MaxCert} {Bi : OrderBasis} {mci : MaxCert} {s : WSupp} (hs : checkSupp C B mc Bi mci s = true)
-    (r : SRep) (ext : List FibreW) (h : checkSupp C B mc Bi mci (extS (repS s r) ext) = true)
+lemma oldDiv_of_checkSupp_of {C : Curve} [Fact (Irreducible C.toPolyK)] {B : OrderBasis}
+    {mc : MaxCert} {Bi : OrderBasis} {mci : MaxCert} {s : WSupp} (hs : SuppFacts C B mc Bi mci s)
+    (r : SRep) (ext : List FibreW) (h : SuppFacts C B mc Bi mci (extS (repS s r) ext))
     (m : Mults) (hm : checkMults s m = true) :
     wdivFun C (extS (repS s r) ext) (extD m ext) = wdivFun C s m := by
   have hlen : m.fin.length = (repS s r).fins.length := by
@@ -46,7 +46,15 @@ lemma oldDiv_of_checkSupp {C : Curve} [Fact (Irreducible C.toPolyK)] {B : OrderB
     simp [repS, this]
   funext P
   rw [wdivFun_extD C (repS s r) ext m hlen P,
-    wdivFun_repS B mc Bi mci s r m hs (checkSupp_of_extS C B mc Bi mci _ ext h)]
+    wdivFun_repS_of B mc Bi mci s r m hs (checkSupp_of_extS_of C B mc Bi mci _ ext h)]
+
+lemma oldDiv_of_checkSupp {C : Curve} [Fact (Irreducible C.toPolyK)] {B : OrderBasis}
+    {mc : MaxCert} {Bi : OrderBasis} {mci : MaxCert} {s : WSupp} (hs : checkSupp C B mc Bi mci s = true)
+    (r : SRep) (ext : List FibreW) (h : checkSupp C B mc Bi mci (extS (repS s r) ext) = true)
+    (m : Mults) (hm : checkMults s m = true) :
+    wdivFun C (extS (repS s r) ext) (extD m ext) = wdivFun C s m := by
+  classical
+  exact oldDiv_of_checkSupp_of (hs := checkSupp_facts _ hs) (h := checkSupp_facts _ h) (C := C) (B := B) (mc := mc) (Bi := Bi) (mci := mci) (s := s) (r := r) (ext := ext) (m := m) (hm := hm)
 
 end W
 

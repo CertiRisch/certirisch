@@ -19,14 +19,14 @@ section Coords
 
 variable {C : Curve} [Fact (Irreducible C.toPolyK)] {B : OrderBasis} {mc : MaxCert}
 
-/-- Every integral element has coordinates (a list of length `n`) in the checked basis. -/
-lemma exists_coords (hB : checkMax C B mc = true) (z : FF C) (hz : z ∈ integralClosure (Polynomial ℚ) (FF C)) :
+/-- `exists_coords` on support facts (route (b)): the span equation is `SuppFacts.span`. -/
+lemma exists_coords_of (hmax : BasisFacts C B mc)
+    (hspan : B.span C = (integralClosure (Polynomial ℚ) (FF C)).toSubmodule)
+    (z : FF C) (hz : z ∈ integralClosure (Polynomial ℚ) (FF C)) :
     ∃ u : List PQ, u.length = C.n ∧ vecL B C u = z := by
-  have hspan := span_eq_integralClosure C B mc hB
   have hz' : z ∈ B.span C := by rw [hspan]; exact hz
   rw [OrderBasis.span, Submodule.mem_span_range_iff_exists_fun] at hz'
   obtain ⟨β, hβ⟩ := hz'
-  have hmax := checkMaxAt_basis (checkMaxAt_of_checkMax hB)
   refine ⟨(List.range C.n).map fun i => if h : i < C.n then
       CPolynomial.ringEquiv.symm (β ⟨i, h⟩) else 0, by simp, ?_⟩
   rw [← hβ, ← bv_eq_elem hmax, vecL]
@@ -37,6 +37,11 @@ lemma exists_coords (hB : checkMax C B mc = true) (z : FF C) (hz : z ∈ integra
     rw [RingEquiv.apply_symm_apply] at this
     exact this.symm
   simp [lget, List.getD_eq_getElem?_getD, i.2, e]
+
+/-- Every integral element has coordinates (a list of length `n`) in the checked basis. -/
+lemma exists_coords (hB : checkMax C B mc = true) (z : FF C) (hz : z ∈ integralClosure (Polynomial ℚ) (FF C)) :
+    ∃ u : List PQ, u.length = C.n ∧ vecL B C u = z :=
+  exists_coords_of (checkMaxAt_basis (checkMaxAt_of_checkMax hB)) (span_eq_integralClosure C B mc hB) z hz
 
 /-- Coordinates are unique below `n`. -/
 lemma lget_eq_of_vecL_eq (hmax : BasisFacts C B mc) {u v : List PQ}
@@ -84,21 +89,28 @@ lemma val_piPow_le (fins : List FibreW) (K k : ℕ) (hk : k < fins.length) (v : 
     _ = WithZero.exp (-(K : ℤ)) := by rw [mul_one, ← WithZero.exp_nsmul]; congr 1; simp
 
 /-- The witness of a listed finite place names a place over its fibre's `π`. -/
-lemma listed_of_wdivFun_ne {B : OrderBasis} {mc : MaxCert} {Bi : OrderBasis} {mci : MaxCert}
-    {s : WSupp} (hs : checkSupp C B mc Bi mci s = true) {m : Mults} (v : HeightOneSpectrum (OC C))
+lemma listed_of_wdivFun_ne_of {B : OrderBasis} {mc : MaxCert} {Bi : OrderBasis} {mci : MaxCert}
+    {s : WSupp} (hs : SuppFacts C B mc Bi mci s) {m : Mults} (v : HeightOneSpectrum (OC C))
     (h : wdivFun C s m (.inl v) ≠ 0) :
     ∃ k, ∃ hk : k < s.fins.length, algebraMap (Polynomial ℚ) (OC C) (CPolynomial.toPoly s.fins[k].π) ∈ v.asIdeal := by
   by_contra hno
   apply h
   refine wdivFun_inl_zero C v fun fw hfw w hw hP => hno ?_
   obtain ⟨k, hk, rfl⟩ := List.getElem_of_mem hfw
-  obtain ⟨-, -, hf, -, -, -⟩ := checkSupp_spec C hs
+  have hf := hs.fibs
   exact ⟨k, hk, pi_mem_of_placeIs ((checkFibre_spec (hf _ hfw)).1 w hw) hP⟩
+
+lemma listed_of_wdivFun_ne {B : OrderBasis} {mc : MaxCert} {Bi : OrderBasis} {mci : MaxCert}
+    {s : WSupp} (hs : checkSupp C B mc Bi mci s = true) {m : Mults} (v : HeightOneSpectrum (OC C))
+    (h : wdivFun C s m (.inl v) ≠ 0) :
+    ∃ k, ∃ hk : k < s.fins.length, algebraMap (Polynomial ℚ) (OC C) (CPolynomial.toPoly s.fins[k].π) ∈ v.asIdeal := by
+  classical
+  exact listed_of_wdivFun_ne_of (hs := checkSupp_facts _ hs) (B := B) (mc := mc) (Bi := Bi) (mci := mci) (s := s) (m := m) (v := v) (h := h)
 
 /-- **Clearing the poles:** for `D = E + (a)` on a checked support, some `K` makes `Π π^K · a` and
 `Π π^K · a⁻¹` integral. -/
-lemma exists_clear {B : OrderBasis} {mc : MaxCert} {Bi : OrderBasis} {mci : MaxCert}
-    {s : WSupp} (hs : checkSupp C B mc Bi mci s = true) (mD mE : Mults)
+lemma exists_clear_of {B : OrderBasis} {mc : MaxCert} {Bi : OrderBasis} {mci : MaxCert}
+    {s : WSupp} (hs : SuppFacts C B mc Bi mci s) (mD mE : Mults)
     (D E : Divisor C) (hD : ⇑D = wdivFun C s mD) (hE : ⇑E = wdivFun C s mE) (a : FF C)
     (ha : PrincipalRel C D E a) :
     ∃ K : ℕ, ιA (CPolynomial.toPoly (piPow (s.fins.map (·.π)) (List.replicate s.fins.length K))) * a ∈
@@ -128,8 +140,8 @@ lemma exists_clear {B : OrderBasis} {mc : MaxCert} {Bi : OrderBasis} {mci : MaxC
       obtain ⟨k, hk, hmem⟩ : ∃ k, ∃ hk : k < s.fins.length,
           algebraMap (Polynomial ℚ) (OC C) (CPolynomial.toPoly s.fins[k].π) ∈ v.asIdeal := by
         rcases hlist hne with h | h
-        · exact listed_of_wdivFun_ne hs v h
-        · exact listed_of_wdivFun_ne hs v h
+        · exact listed_of_wdivFun_ne_of hs v h
+        · exact listed_of_wdivFun_ne_of hs v h
       calc v.valuation (FF C) δ * WithZero.exp t ≤ WithZero.exp (-(K : ℤ)) * WithZero.exp t :=
             mul_le_mul' (val_piPow_le s.fins K k hk v hmem) le_rfl
         _ ≤ 1 := by rw [← WithZero.exp_add, ← WithZero.exp_zero, WithZero.exp_le_exp]; omega
@@ -146,6 +158,17 @@ lemma exists_clear {B : OrderBasis} {mc : MaxCert} {Bi : OrderBasis} {mci : MaxC
       rw [Valuation.map_mul, Valuation.map_inv, hval v, ← WithZero.exp_neg, neg_sub]
       exact key v _ (hbound (.inl v)) (hlistD v)
     rw [← hz]; exact z.2
+
+lemma exists_clear {B : OrderBasis} {mc : MaxCert} {Bi : OrderBasis} {mci : MaxCert}
+    {s : WSupp} (hs : checkSupp C B mc Bi mci s = true) (mD mE : Mults)
+    (D E : Divisor C) (hD : ⇑D = wdivFun C s mD) (hE : ⇑E = wdivFun C s mE) (a : FF C)
+    (ha : PrincipalRel C D E a) :
+    ∃ K : ℕ, ιA (CPolynomial.toPoly (piPow (s.fins.map (·.π)) (List.replicate s.fins.length K))) * a ∈
+        integralClosure (Polynomial ℚ) (FF C) ∧
+      ιA (CPolynomial.toPoly (piPow (s.fins.map (·.π)) (List.replicate s.fins.length K))) * a⁻¹ ∈
+        integralClosure (Polynomial ℚ) (FF C) := by
+  classical
+  exact exists_clear_of (hs := checkSupp_facts _ hs) (B := B) (mc := mc) (Bi := Bi) (mci := mci) (s := s) (mD := mD) (mE := mE) (D := D) (E := E) (hD := hD) (hE := hE) (a := a) (ha := ha)
 
 end Clear
 
@@ -392,12 +415,14 @@ lemma repS_fins_getElem (k : ℕ) (hk : k < (repS s r).fins.length) :
   simp [repS, List.getElem_mapIdx]
 
 /-- A replaced support names, at each finite position, the place the original names there. -/
-lemma repS_placeIs_fin (hs : checkSupp C B mc Bi mci s = true) (hr : checkSupp C B mc Bi mci (repS s r) = true)
+lemma repS_placeIs_fin_of (hs : SuppFacts C B mc Bi mci s) (hr : SuppFacts C B mc Bi mci (repS s r))
     (k : ℕ) (hk : k < s.fins.length) (i : ℕ) (hi : i < s.fins[k].places.length) :
     ∃ hi' : i < ((repS s r).fins[k]'(by simpa [repS] using hk)).places.length, ∀ P : Ideal (OC C),
       PlaceIs C (((repS s r).fins[k]'(by simpa [repS] using hk)).places[i]) P ↔ PlaceIs C (s.fins[k].places[i]) P := by
-  obtain ⟨hB, -, hf, -, -, -⟩ := checkSupp_spec C hs
-  obtain ⟨-, -, hf', -, -, -⟩ := checkSupp_spec C hr
+  have hB_basis := hs.fin
+  have hB_span := hs.span
+  have hf := hs.fibs
+  have hf' := hr.fibs
   have hk' : k < (repS s r).fins.length := by simpa [repS] using hk
   have hnew := hf' _ (List.getElem_mem hk')
   have hold := hf _ (List.getElem_mem hk)
@@ -406,31 +431,46 @@ lemma repS_placeIs_fin (hs : checkSupp C B mc Bi mci s = true) (hr : checkSupp C
   · simp only [repFibre]
     exact ⟨hi, fun P => trivial⟩
   · rw [ho] at hnew
-    obtain ⟨hlen, hiff⟩ := rep_placeIs_of B mc (checkMaxAt_basis (checkMaxAt_of_checkMax hB)) _ ps hold hnew
+    obtain ⟨hlen, hiff⟩ := rep_placeIs_of B mc (hB_basis) _ ps hold hnew
     refine ⟨by simp only [repFibre]; omega, fun P => ?_⟩
     have := hiff ⟨i, by omega⟩ P
     simpa [repFibre] using this
 
+lemma repS_placeIs_fin (hs : checkSupp C B mc Bi mci s = true) (hr : checkSupp C B mc Bi mci (repS s r) = true)
+    (k : ℕ) (hk : k < s.fins.length) (i : ℕ) (hi : i < s.fins[k].places.length) :
+    ∃ hi' : i < ((repS s r).fins[k]'(by simpa [repS] using hk)).places.length, ∀ P : Ideal (OC C),
+      PlaceIs C (((repS s r).fins[k]'(by simpa [repS] using hk)).places[i]) P ↔ PlaceIs C (s.fins[k].places[i]) P := by
+  classical
+  exact repS_placeIs_fin_of (hs := checkSupp_facts _ hs) (hr := checkSupp_facts _ hr) (k := k) (hk := hk) (i := i) (hi := hi)
+
 /-- The same at infinity. -/
-lemma repS_placeIs_inf (hs : checkSupp C B mc Bi mci s = true) (hr : checkSupp C B mc Bi mci (repS s r) = true)
+lemma repS_placeIs_inf_of (hs : SuppFacts C B mc Bi mci s) (hr : SuppFacts C B mc Bi mci (repS s r))
     (i : ℕ) (hi : i < s.inf.places.length) :
     ∃ hi' : i < (repS s r).inf.places.length, ∀ P : Ideal (OC C.atInf),
       PlaceIs C.atInf ((repS s r).inf.places[i]) P ↔ PlaceIs C.atInf (s.inf.places[i]) P := by
-  obtain ⟨-, hBi, -, hi0, -, -⟩ := checkSupp_spec C hs
-  obtain ⟨-, -, -, hi1, -, -⟩ := checkSupp_spec C hr
+  have hBi_basis := hs.inf
+  have hi0 := hs.fibInf
+  have hi1 := hr.fibInf
   have hinf : (repS s r).inf = repFibre s.inf r.inf := rfl
   rw [hinf] at hi1 ⊢
   rcases ho : r.inf with _ | ps
   · simp only [repFibre]
     exact ⟨hi, fun P => trivial⟩
   · rw [ho] at hi1
-    obtain ⟨hlen, hiff⟩ := rep_placeIs Bi mci hBi _ ps hi0 hi1
+    obtain ⟨hlen, hiff⟩ := rep_placeIs_of Bi mci hBi_basis _ ps hi0 hi1
     refine ⟨by simp only [repFibre]; omega, fun P => ?_⟩
     have := hiff ⟨i, by omega⟩ P
     simpa [repFibre] using this
 
+lemma repS_placeIs_inf (hs : checkSupp C B mc Bi mci s = true) (hr : checkSupp C B mc Bi mci (repS s r) = true)
+    (i : ℕ) (hi : i < s.inf.places.length) :
+    ∃ hi' : i < (repS s r).inf.places.length, ∀ P : Ideal (OC C.atInf),
+      PlaceIs C.atInf ((repS s r).inf.places[i]) P ↔ PlaceIs C.atInf (s.inf.places[i]) P := by
+  classical
+  exact repS_placeIs_inf_of (hs := checkSupp_facts _ hs) (hr := checkSupp_facts _ hr) (i := i) (hi := hi)
+
 /-- Multiplicity shapes carry over to a replaced support. -/
-lemma checkMults_repS (hs : checkSupp C B mc Bi mci s = true) (hr : checkSupp C B mc Bi mci (repS s r) = true)
+lemma checkMults_repS_of (hs : SuppFacts C B mc Bi mci s) (hr : SuppFacts C B mc Bi mci (repS s r))
     {m : Mults} (hm : checkMults s m = true) : checkMults (repS s r) m = true := by
   obtain ⟨h1, h2, h3⟩ := checkMults_spec hm
   simp only [checkMults, Bool.and_eq_true, beq_iff_eq, List.all_eq_true]
@@ -439,19 +479,26 @@ lemma checkMults_repS (hs : checkSupp C B mc Bi mci s = true) (hr : checkSupp C 
     simp only [List.getElem_zip]
     have hk1 : k < (repS s r).fins.length := by simp at hk; omega
     have hk0 : k < s.fins.length := by simpa [repS] using hk1
-    obtain ⟨-, -, hf, -, -, -⟩ := checkSupp_spec C hs
-    obtain ⟨hB, -, -, -, -, -⟩ := checkSupp_spec C hs
+    have hf := hs.fibs
+    have hB_basis := hs.fin
+    have hB_span := hs.span
     have hlen : ((repS s r).fins[k]).places.length = s.fins[k].places.length := by
-      obtain ⟨-, -, hf', -, -, -⟩ := checkSupp_spec C hr
-      exact fib_len_eq (checkMaxAt_basis (checkMaxAt_of_checkMax hB)) _ _
+      have hf' := hr.fibs
+      exact fib_len_eq (hB_basis) _ _
         (by rw [repS_fins_getElem k hk1, repFibre_π]) (hf _ (List.getElem_mem hk0)) (hf' _ (List.getElem_mem hk1))
     have := h2 k hk0
     rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by omega), Option.getD_some] at this
     rw [this, hlen]
-  · obtain ⟨-, hBi, -, hi0, -, -⟩ := checkSupp_spec C hs
-    obtain ⟨-, -, -, hi1, -, -⟩ := checkSupp_spec C hr
+  · have hBi_basis := hs.inf
+    have hi0 := hs.fibInf
+    have hi1 := hr.fibInf
     rw [h3]
-    exact (fib_len_eq (checkMaxAt_basis hBi) _ _ (by rw [show (repS s r).inf = repFibre s.inf r.inf from rfl, repFibre_π]) hi0 hi1).symm
+    exact (fib_len_eq (hBi_basis) _ _ (by rw [show (repS s r).inf = repFibre s.inf r.inf from rfl, repFibre_π]) hi0 hi1).symm
+
+lemma checkMults_repS (hs : checkSupp C B mc Bi mci s = true) (hr : checkSupp C B mc Bi mci (repS s r) = true)
+    {m : Mults} (hm : checkMults s m = true) : checkMults (repS s r) m = true := by
+  classical
+  exact checkMults_repS_of (hs := checkSupp_facts _ hs) (hr := checkSupp_facts _ hr) (m := m) (hm := hm)
 
 end Positions
 
@@ -463,17 +510,19 @@ variable {C : Curve} [Fact (Irreducible C.toPolyK)] {B : OrderBasis} {mc : MaxCe
 local notation "ιA" => algebraMap (Polynomial ℚ) (FF C)
 
 /-- A returned `ordFin` at a listed finite position is `mD − mE` there. -/
-lemma ordFin_value (hs : checkSupp C B mc Bi mci s = true) {mD mE : Mults}
+lemma ordFin_value_of (hs : SuppFacts C B mc Bi mci s) {mD mE : Mults}
     (hmD : checkMults s mD = true) (hmE : checkMults s mE = true) (D E : Divisor C)
     (hD : ⇑D = wdivFun C s mD) (hE : ⇑E = wdivFun C s mE) (a : FF C) (ha : PrincipalRel C D E a)
     (δ : PQ) (hδ : CPolynomial.toPoly δ ≠ 0) (u : List PQ) (hua : vecL B C u = ιA (CPolynomial.toPoly δ) * a)
     (k : ℕ) (hk : k < s.fins.length) (i : ℕ) (hi : i < s.fins[k].places.length) (t : ℤ)
     (hO : ordFin C B δ (s.fins[k].places[i]) u = some t) :
     t = (mD.fin.getD k []).getD i 0 - (mE.fin.getD k []).getD i 0 := by
-  obtain ⟨hB, -, hfib, -, -, -⟩ := checkSupp_spec C hs
-  have hmax := checkMaxAt_basis (checkMaxAt_of_checkMax hB)
+  have hB_basis := hs.fin
+  have hB_span := hs.span
+  have hfib := hs.fibs
+  have hmax := hB_basis
   have hfwk := hfib _ (List.getElem_mem hk)
-  obtain ⟨v₀, ε₀, hε₀, -, huniq, hbr⟩ := val_bridge C B mc hB s.fins[k] hfwk ⟨i, hi⟩
+  obtain ⟨v₀, ε₀, hε₀, -, huniq, hbr⟩ := val_bridge_of C B mc hB_basis s.fins[k] hfwk ⟨i, hi⟩
   have hPl : PlaceIs C s.fins[k].places[i] v₀.asIdeal := (huniq v₀).2 rfl
   have pcw := placeCheck_of ((checkFibre_spec hfwk).1 _ (List.getElem_mem hi))
   have : Fact (Irreducible (CPolynomial.toPoly s.fins[k].places[i].μ)) :=
@@ -484,21 +533,35 @@ lemma ordFin_value (hs : checkSupp C B mc Bi mci s = true) {mD mE : Mults}
     rw [hua, mul_div_cancel_left₀ _ hδA]
   rw [haeq] at hord
   have hval := val_eq_of_bridge (x := Place.val C (.inl v₀) a) (t := t) (fun j => by rw [hbr, hord])
-  rw [ha.2 (.inl v₀), congrFun hD, congrFun hE, wdivFun_inl C hs hmD k hk i hi v₀ hPl,
-    wdivFun_inl C hs hmE k hk i hi v₀ hPl, WithZero.exp_inj] at hval
+  rw [ha.2 (.inl v₀), congrFun hD, congrFun hE, wdivFun_inl_of C hs hmD k hk i hi v₀ hPl,
+    wdivFun_inl_of C hs hmE k hk i hi v₀ hPl, WithZero.exp_inj] at hval
   omega
 
+lemma ordFin_value (hs : checkSupp C B mc Bi mci s = true) {mD mE : Mults}
+    (hmD : checkMults s mD = true) (hmE : checkMults s mE = true) (D E : Divisor C)
+    (hD : ⇑D = wdivFun C s mD) (hE : ⇑E = wdivFun C s mE) (a : FF C) (ha : PrincipalRel C D E a)
+    (δ : PQ) (hδ : CPolynomial.toPoly δ ≠ 0) (u : List PQ) (hua : vecL B C u = ιA (CPolynomial.toPoly δ) * a)
+    (k : ℕ) (hk : k < s.fins.length) (i : ℕ) (hi : i < s.fins[k].places.length) (t : ℤ)
+    (hO : ordFin C B δ (s.fins[k].places[i]) u = some t) :
+    t = (mD.fin.getD k []).getD i 0 - (mE.fin.getD k []).getD i 0 := by
+  classical
+  exact ordFin_value_of (hs := checkSupp_facts _ hs) (mD := mD) (mE := mE) (hmD := hmD) (hmE := hmE) (D := D) (E := E) (hD := hD) (hE := hE) (a := a) (ha := ha) (δ := δ) (hδ := hδ) (u := u) (hua := hua) (k := k) (hk := hk) (i := i) (hi := hi) (t := t) (hO := hO)
+
 /-- A returned `ordInf` at a listed infinite position is `mD − mE` there. -/
-lemma ordInf_value (hs : checkSupp C B mc Bi mci s = true) {mD mE : Mults}
+lemma ordInf_value_of (hs : SuppFacts C B mc Bi mci s) {mD mE : Mults}
     (hmD : checkMults s mD = true) (hmE : checkMults s mE = true) (D E : Divisor C)
     (hD : ⇑D = wdivFun C s mD) (hE : ⇑E = wdivFun C s mE) (a : FF C) (ha : PrincipalRel C D E a)
     (δ : PQ) (hδ : CPolynomial.toPoly δ ≠ 0) (u : List PQ) (hua : vecL B C u = ιA (CPolynomial.toPoly δ) * a)
     (i : ℕ) (hi : i < s.inf.places.length) (t : ℤ)
     (hO : ordInf C B δ (s.inf.places[i]) u = some t) :
     t = mD.inf.getD i 0 - mE.inf.getD i 0 := by
-  obtain ⟨hB, hBi, -, hfi, hπ, -⟩ := checkSupp_spec C hs
-  have hmax := checkMaxAt_basis (checkMaxAt_of_checkMax hB)
-  obtain ⟨w₀, ε₀, hε₀, -, huniq, hbr⟩ := val_bridge_inf C Bi mci hBi s.inf hπ hfi ⟨i, hi⟩
+  have hB_basis := hs.fin
+  have hB_span := hs.span
+  have hBi_basis := hs.inf
+  have hfi := hs.fibInf
+  have hπ := hs.piInf
+  have hmax := hB_basis
+  obtain ⟨w₀, ε₀, hε₀, -, huniq, hbr⟩ := val_bridge_inf_of C Bi mci hBi_basis s.inf hπ hfi ⟨i, hi⟩
   have hPl : PlaceIs C.atInf s.inf.places[i] w₀.1.asIdeal := (huniq w₀).2 rfl
   have pcw : PlaceCheck C.atInf Bi pX s.inf.places[i] := by
     have := placeCheck_of ((checkFibre_spec hfi).1 _ (List.getElem_mem hi)); rwa [hπ] at this
@@ -525,9 +588,19 @@ lemma ordInf_value (hs : checkSupp C B mc Bi mci s = true) {mD mE : Mults}
     _ (coeff_zero_recip Q hQ) hid hk
   rw [hO] at hord
   have hval := val_eq_of_bridge (x := Place.val C (.inr w₀) a) (t := t) (fun j => by rw [hbr, hord])
-  rw [ha.2 (.inr w₀), congrFun hD, congrFun hE, wdivFun_inr C hs hmD i hi w₀ hPl,
-    wdivFun_inr C hs hmE i hi w₀ hPl, WithZero.exp_inj] at hval
+  rw [ha.2 (.inr w₀), congrFun hD, congrFun hE, wdivFun_inr_of C hs hmD i hi w₀ hPl,
+    wdivFun_inr_of C hs hmE i hi w₀ hPl, WithZero.exp_inj] at hval
   omega
+
+lemma ordInf_value (hs : checkSupp C B mc Bi mci s = true) {mD mE : Mults}
+    (hmD : checkMults s mD = true) (hmE : checkMults s mE = true) (D E : Divisor C)
+    (hD : ⇑D = wdivFun C s mD) (hE : ⇑E = wdivFun C s mE) (a : FF C) (ha : PrincipalRel C D E a)
+    (δ : PQ) (hδ : CPolynomial.toPoly δ ≠ 0) (u : List PQ) (hua : vecL B C u = ιA (CPolynomial.toPoly δ) * a)
+    (i : ℕ) (hi : i < s.inf.places.length) (t : ℤ)
+    (hO : ordInf C B δ (s.inf.places[i]) u = some t) :
+    t = mD.inf.getD i 0 - mE.inf.getD i 0 := by
+  classical
+  exact ordInf_value_of (hs := checkSupp_facts _ hs) (mD := mD) (mE := mE) (hmD := hmD) (hmE := hmE) (D := D) (E := E) (hD := hD) (hE := hE) (a := a) (ha := ha) (δ := δ) (hδ := hδ) (u := u) (hua := hua) (i := i) (hi := hi) (t := t) (hO := hO)
 
 end Values
 
@@ -553,34 +626,38 @@ support (and `mc.one` has at most `n` entries, v3: `checkPrin` compares lengths,
 not), then past some precision `N₀` every checked re-witnessing of the support has a
 principal-divisor certificate that `checkPrin` accepts. (With C0-S3 such re-witnessings exist
 for every `N₀`.) -/
-theorem checkPrin_complete (B : OrderBasis)
+theorem checkPrin_complete_of (B : OrderBasis)
     (mc : MaxCert) (Bi : OrderBasis) (mci : MaxCert) (s : WSupp)
-    (hs : checkSupp C B mc Bi mci s = true) (hone : mc.one.length ≤ C.n) (mD mE : Mults)
+    (hs : SuppFacts C B mc Bi mci s) (hone : mc.one.length ≤ C.n) (mD mE : Mults)
     (hmD : checkMults s mD = true) (hmE : checkMults s mE = true)
     (D E : Divisor C) (hD : ⇑D = wdivFun C s mD) (hE : ⇑E = wdivFun C s mE) (a : FF C)
     (ha : PrincipalRel C D E a) :
-    ∃ N₀ : ℕ, ∀ r : SRep, checkSupp C B mc Bi mci (repS s r) = true →
-      precAtLeast (repS s r) N₀ = true → ∃ pc : PCert, checkPrin C B mc Bi mci (repS s r) mD mE pc = true := by
+    ∃ N₀ : ℕ, ∀ r : SRep, SuppFacts C B mc Bi mci (repS s r) →
+      precAtLeast (repS s r) N₀ = true → ∃ pc : PCert, checkPrinRest C B mc (repS s r) mD mE pc = true := by
   classical
-  obtain ⟨hB, hBi, hf, hfi, hπ, -⟩ := checkSupp_spec C hs
-  have hmax := checkMaxAt_basis (checkMaxAt_of_checkMax hB)
-  obtain ⟨K, hz, hz'⟩ := exists_clear hs mD mE D E hD hE a ha
+  have hB := hs.fin
+  have hBi := hs.inf
+  have hf := hs.fibs
+  have hfi := hs.fibInf
+  have hπ := hs.piInf
+  have hmax := hB
+  obtain ⟨K, hz, hz'⟩ := exists_clear_of hs mD mE D E hD hE a ha
   set δ := piPow (s.fins.map (·.π)) (List.replicate s.fins.length K) with hδdef
   have hδ : CPolynomial.toPoly δ ≠ 0 := toPoly_piPow_ne_zero hmax s.fins hf _
   have hδA : ιA (CPolynomial.toPoly δ) ≠ 0 := fun h => hδ (algebraMap_injective C (h.trans (map_zero _).symm))
-  obtain ⟨u, hul, hu⟩ := exists_coords hB _ hz
-  obtain ⟨u', hul', hu'⟩ := exists_coords hB _ hz'
+  obtain ⟨u, hul, hu⟩ := exists_coords_of hB hs.span _ hz
+  obtain ⟨u', hul', hu'⟩ := exists_coords_of hB hs.span _ hz'
   have hvu : vecL B C u ≠ 0 := by rw [hu]; exact mul_ne_zero hδA ha.1
   have hzu : zOC hmax u ≠ 0 := fun h => hvu (congrArg Subtype.val h)
   -- the places of `s`, and the bounds there
   have hfinP : ∀ k (hk : k < s.fins.length) i (hi : i < s.fins[k].places.length),
       ∃ v : HeightOneSpectrum (OC C), PlaceIs C s.fins[k].places[i] v.asIdeal := fun k hk i hi => by
-    obtain ⟨v, -, -, -, huniq, -⟩ := val_bridge C B mc hB s.fins[k] (hf _ (List.getElem_mem hk)) ⟨i, hi⟩
+    obtain ⟨v, -, -, -, huniq, -⟩ := val_bridge_of C B mc hB s.fins[k] (hf _ (List.getElem_mem hk)) ⟨i, hi⟩
     exact ⟨v, (huniq v).2 rfl⟩
   choose V hV using hfinP
   have hinfP : ∀ i (hi : i < s.inf.places.length),
       ∃ v : HeightOneSpectrum (OC C.atInf), PlaceIs C.atInf s.inf.places[i] v.asIdeal := fun i hi => by
-    obtain ⟨w, -, -, -, huniq, -⟩ := val_bridge_inf C Bi mci hBi s.inf hπ hfi ⟨i, hi⟩
+    obtain ⟨w, -, -, -, huniq, -⟩ := val_bridge_inf_of C Bi mci hBi s.inf hπ hfi ⟨i, hi⟩
     exact ⟨w.1, (huniq w).2 rfl⟩
   choose W hW using hinfP
   let bF : ℕ → ℕ → ℕ := fun k i =>
@@ -611,21 +688,23 @@ theorem checkPrin_complete (B : OrderBasis)
       _ ≤ N₀ := Nat.le_add_left _ _
   refine ⟨N₀, fun r hr hprec => ?_⟩
   set s' := repS s r with hs'def
-  obtain ⟨hB', hBi', hf', hi', hπ', -⟩ := checkSupp_spec C hr
-  have hmD' := checkMults_repS hs hr hmD
-  have hmE' := checkMults_repS hs hr hmE
-  have hD' : ⇑D = wdivFun C s' mD := by rw [hD, wdivFun_repS B mc Bi mci s r mD hs hr]
-  have hE' : ⇑E = wdivFun C s' mE := by rw [hE, wdivFun_repS B mc Bi mci s r mE hs hr]
+  have hf' := hr.fibs
+  have hi' := hr.fibInf
+  have hπ' := hr.piInf
+  have hmD' := checkMults_repS_of hs hr hmD
+  have hmE' := checkMults_repS_of hs hr hmE
+  have hD' : ⇑D = wdivFun C s' mD := by rw [hD, wdivFun_repS_of B mc Bi mci s r mD hs hr]
+  have hE' : ⇑E = wdivFun C s' mE := by rw [hE, wdivFun_repS_of B mc Bi mci s r mE hs hr]
   have hπs : s'.fins.map (·.π) = s.fins.map (·.π) := repS_map_π s r
   have hlen' : s'.fins.length = s.fins.length := by simp [hs'def, repS]
   have hδ' : piPow (s'.fins.map (·.π)) (List.replicate s'.fins.length K) = δ := by rw [hπs, hlen']
   simp only [precAtLeast, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq] at hprec
   obtain ⟨hpF, hpI⟩ := hprec
   refine ⟨⟨u, List.replicate s'.fins.length K, u', List.replicate s'.fins.length K⟩, ?_⟩
-  unfold checkPrin
+  unfold checkPrinRest
   simp only [Bool.and_eq_true, beq_iff_eq, List.all_eq_true]
   rw [hδ']
-  refine ⟨⟨⟨⟨⟨⟨⟨⟨⟨hr, hmD'⟩, hmE'⟩, hul⟩, hul'⟩, by simp⟩, by simp⟩, ?_⟩, ?_⟩, ?_⟩
+  refine ⟨⟨⟨⟨⟨⟨⟨⟨hmD', hmE'⟩, hul⟩, hul'⟩, by simp⟩, by simp⟩, ?_⟩, ?_⟩, ?_⟩
   · -- the product
     simp only [leqN, Bool.and_eq_true, List.all_eq_true, List.mem_range, beq_iff_eq, decide_eq_true_eq]
     refine ⟨⟨fun i hi => ?_, by simp [prodCoords]⟩, by simpa [lscale] using hone⟩
@@ -642,7 +721,7 @@ theorem checkPrin_complete (B : OrderBasis)
     obtain ⟨i, hi1, hi2, hi3, rfl⟩ := mem_zip_zip hwde
     simp only at hi1 hi2 hi3 ⊢
     have hk : k < s.fins.length := by omega
-    obtain ⟨hi0, hiff⟩ := repS_placeIs_fin hs hr k hk i (by
+    obtain ⟨hi0, hiff⟩ := repS_placeIs_fin_of hs hr k hk i (by
       have := fib_len_eq hmax s'.fins[k] s.fins[k]
         (by rw [repS_fins_getElem k hk1, repFibre_π]) (hf' _ (List.getElem_mem hk1)) (hf _ (List.getElem_mem hk))
       omega)
@@ -663,7 +742,7 @@ theorem checkPrin_complete (B : OrderBasis)
       rw [hπk]
       omega
     obtain ⟨t, ht⟩ := ordFin_some_of_bound hmax hcw _ hPl δ hδ u hzu hlen
-    rw [ht, ordFin_value hr hmD' hmE' D E hD' hE' a ha δ hδ u hu k hk1 i hi1 t ht]
+    rw [ht, ordFin_value_of hr hmD' hmE' D E hD' hE' a ha δ hδ u hu k hk1 i hi1 t ht]
     simp only [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hk2, List.getElem?_eq_getElem hk3,
       Option.getD_some, List.getElem?_eq_getElem hi2, List.getElem?_eq_getElem hi3]
   · -- infinite places
@@ -672,9 +751,9 @@ theorem checkPrin_complete (B : OrderBasis)
     simp only at hi1 hi2 hi3 ⊢
     have hinf : s'.inf = repFibre s.inf r.inf := rfl
     have hlenI : s'.inf.places.length = s.inf.places.length :=
-      fib_len_eq (checkMaxAt_basis hBi) s.inf s'.inf (by rw [hinf, repFibre_π]) hfi hi'
+      fib_len_eq (hBi) s.inf s'.inf (by rw [hinf, repFibre_π]) hfi hi'
     have hiS : i < s.inf.places.length := by omega
-    obtain ⟨_, hiff⟩ := repS_placeIs_inf hs hr i hiS
+    obtain ⟨_, hiff⟩ := repS_placeIs_inf_of hs hr i hiS
     have hPl : PlaceIs C.atInf s'.inf.places[i] (W i hiS).asIdeal := (hiff _).2 (hW i hiS)
     have hcw : checkPlace C.atInf Bi pX s'.inf.places[i] = true := by
       have := (checkFibre_spec hi').1 _ (List.getElem_mem hi1); rwa [hπ'] at this
@@ -685,9 +764,24 @@ theorem checkPrin_complete (B : OrderBasis)
       simp only [bI, hiS, ↓reduceDIte] at h1
       omega
     obtain ⟨t, ht⟩ := ordInf_some_of_bound hmax hcw _ hPl δ hδ u hvu hlen
-    rw [ht, ordInf_value hr hmD' hmE' D E hD' hE' a ha δ hδ u hu i hi1 t ht]
+    rw [ht, ordInf_value_of hr hmD' hmE' D E hD' hE' a ha δ hδ u hu i hi1 t ht]
     simp only [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi2, List.getElem?_eq_getElem hi3,
       Option.getD_some]
+
+theorem checkPrin_complete (B : OrderBasis)
+    (mc : MaxCert) (Bi : OrderBasis) (mci : MaxCert) (s : WSupp)
+    (hs : checkSupp C B mc Bi mci s = true) (hone : mc.one.length ≤ C.n) (mD mE : Mults)
+    (hmD : checkMults s mD = true) (hmE : checkMults s mE = true)
+    (D E : Divisor C) (hD : ⇑D = wdivFun C s mD) (hE : ⇑E = wdivFun C s mE) (a : FF C)
+    (ha : PrincipalRel C D E a) :
+    ∃ N₀ : ℕ, ∀ r : SRep, checkSupp C B mc Bi mci (repS s r) = true →
+      precAtLeast (repS s r) N₀ = true → ∃ pc : PCert, checkPrin C B mc Bi mci (repS s r) mD mE pc = true := by
+  obtain ⟨N₀, hN⟩ := checkPrin_complete_of (B := B) (mc := mc) (Bi := Bi) (mci := mci) (s := s)
+    (hs := checkSupp_facts _ hs) (hone := hone) (mD := mD) (mE := mE) (hmD := hmD) (hmE := hmE)
+    (D := D) (E := E) (hD := hD) (hE := hE) (a := a) (ha := ha)
+  refine ⟨N₀, fun r hr hprec => ?_⟩
+  obtain ⟨pc, hpc⟩ := hN r (checkSupp_facts _ hr) hprec
+  exact ⟨pc, by rw [checkPrin_eq, hr, hpc]; rfl⟩
 
 end Main
 
@@ -710,14 +804,21 @@ lemma checkMults_scaleM {s : WSupp} {m : Mults} (k : ℤ) (h : checkMults s m = 
   simpa [List.getElem_zip] using this
 
 /-- On a checked support every fibre passes `checkFibre`, so any replacement's old fibres do. -/
-lemma checkRepOld_of_checkSupp {B : OrderBasis} {mc : MaxCert} {Bi : OrderBasis} {mci : MaxCert}
-    {s : WSupp} (hs : checkSupp C B mc Bi mci s = true) (r : SRep) :
+lemma checkRepOld_of_checkSupp_of {B : OrderBasis} {mc : MaxCert} {Bi : OrderBasis} {mci : MaxCert}
+    {s : WSupp} (hs : SuppFacts C B mc Bi mci s) (r : SRep) :
     checkRepOld C B Bi s r = true := by
-  obtain ⟨-, -, hf, hfi, -, -⟩ := checkSupp_spec C hs
+  have hf := hs.fibs
+  have hfi := hs.fibInf
   simp only [checkRepOld, Bool.and_eq_true, List.all_eq_true, List.mem_range, Bool.or_eq_true]
   refine ⟨fun i hi => Or.inr ?_, Or.inr hfi⟩
   rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi, Option.getD_some]
   exact hf _ (List.getElem_mem hi)
+
+lemma checkRepOld_of_checkSupp {B : OrderBasis} {mc : MaxCert} {Bi : OrderBasis} {mci : MaxCert}
+    {s : WSupp} (hs : checkSupp C B mc Bi mci s = true) (r : SRep) :
+    checkRepOld C B Bi s r = true := by
+  classical
+  exact checkRepOld_of_checkSupp_of (hs := checkSupp_facts _ hs) (B := B) (mc := mc) (Bi := Bi) (mci := mci) (s := s) (r := r)
 
 /-- **C4-S2 (`checkTor5` complete).** On a checked `inp.s`, if `m·D` is principal (`m ≥ 1`), some
 torsion certificate with that `m` passes. With G5-S4, `checkTor5` decides "`m·D` is principal". -/
