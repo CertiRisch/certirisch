@@ -44,21 +44,21 @@ lemma unramVal_coordsQ (n : ℕ) (A B : Kμ μ) (g : PQ) (hg : g.natDegree < n) 
     Algebra.smul_def]
 
 /-- The place of a factor `g` over `π = x − a` (as `fibreQ` builds it). -/
-abbrev wQ (C : Curve) (T π g : PQ) : PlaceW :=
-  if g.natDegree ≤ 1 then unramW C T π π pX (pC (-g.coeff 0)) ((List.range C.n).map fun i => if i = 0 then pX else 0)
-  else unramW C T π g (pC (-π.coeff 0)) pX ((List.range C.n).map fun i => if i = 1 then 1 else 0)
+abbrev wQ (C : Curve) (T π g : PQ) (N : ℕ := finN) : PlaceW :=
+  if g.natDegree ≤ 1 then unramW C T π π pX (pC (-g.coeff 0)) ((List.range C.n).map fun i => if i = 0 then pX else 0) N
+  else unramW C T π g (pC (-π.coeff 0)) pX ((List.range C.n).map fun i => if i = 1 then 1 else 0) N
 
-lemma fibreQ_eq (C : Curve) (T π : PQ) :
-    fibreQ C T π = ⟨π, ((factorQ (pX ^ C.n - pC (T.eval (-π.coeff 0)))).map (·.1)).map (wQ C T π),
+lemma fibreQ_eq (C : Curve) (T π : PQ) (N : ℕ) :
+    fibreQ C T π N = ⟨π, ((factorQ (pX ^ C.n - pC (T.eval (-π.coeff 0)))).map (·.1)).map (fun g => wQ C T π g N),
       sepsOf (((factorQ (pX ^ C.n - pC (T.eval (-π.coeff 0)))).map (·.1)).map (coordsQ C.n))⟩ := rfl
 
 /-- **The place of a factor passes**, with `deg μ = deg g` and `g(y(0)) = 0`. -/
 lemma placeQ_spec {C : Curve} {T : PQ} (hT : superF C = some T) (π : PQ) (hπ : π.leadingCoeff = 1)
     (hπirr : Irreducible (tp π)) (h1 : π.natDegree ≤ 1) (g : PQ) (hg : g.leadingCoeff = 1)
     (hgirr : Irreducible (tp g)) (hgK : tp g ∣ X ^ C.n - Polynomial.C ((tp T).eval (-π.coeff 0)))
-    (hc : (tp T).eval (-π.coeff 0) ≠ 0) :
-    ∃ μ A B : PQ, ∃ rg : List PQ, wQ C T π g = unramW C T π μ A B rg ∧
-      checkPlace C (powB C.n) π (unramW C T π μ A B rg) = true ∧ μ.natDegree = g.natDegree ∧
+    (hc : (tp T).eval (-π.coeff 0) ≠ 0) (N : ℕ) (hN : 2 ≤ N) :
+    ∃ μ A B : PQ, ∃ rg : List PQ, wQ C T π g N = unramW C T π μ A B rg N ∧
+      checkPlace C (powB C.n) π (unramW C T π μ A B rg N) = true ∧ μ.natDegree = g.natDegree ∧
       (tp μ).Monic ∧ Irreducible (tp μ) ∧ Polynomial.aeval (ev μ B) (tp g) = 0 := by
   classical
   obtain ⟨hlin, hdπ⟩ := toPoly_lin hπ hπirr h1
@@ -110,7 +110,7 @@ lemma placeQ_spec {C : Curve} {T : PQ} (hT : superF C = some T) (π : PQ) (hπ :
       exact hc ((algebraMap ℚ (Kμ π)).injective (hbn.symm.trans (map_zero _).symm))
     refine ⟨π, pX, pC b, (List.range C.n).map fun i => if i = 0 then pX else 0,
       (by simp only [wQ, if_pos hg1] <;> rfl), ?_, by rw [hdπ, hdg], hπm, hπirr, by rw [ev_pC]; exact hbg⟩
-    refine checkPlace_unramW hT π π pX (pC b) _ hπ hπirr hπ hπirr (hπa _ hθ)
+    refine checkPlace_unramWN hT π π pX (pC b) _ N hN hπ hπirr hπ hπirr (hπa _ hθ)
       (by rw [hπ', map_one]; exact one_ne_zero) (by rw [ev_pC]; exact hbn.trans (hca _ hθ).symm) (by rw [ev_pC]; exact hb0) ?_
     rw [Finset.sum_eq_single 0]
     · rw [lget_map_range _ (by omega), if_pos rfl, pow_zero, mul_one]
@@ -129,7 +129,7 @@ lemma placeQ_spec {C : Curve} {T : PQ} (hT : superF C = some T) (π : PQ) (hπ :
       exact hc ((algebraMap ℚ (Kμ g)).injective (hθn.symm.trans (map_zero _).symm))
     refine ⟨g, pC a, pX, (List.range C.n).map fun i => if i = 1 then 1 else 0,
       (by simp only [wQ, if_neg hg1] <;> rfl), ?_, rfl, hgm, hgirr, hθg⟩
-    refine checkPlace_unramW hT π g (pC a) pX _ hπ hπirr hg hgirr (hπa _ (ev_pC (μ := g) a))
+    refine checkPlace_unramWN hT π g (pC a) pX _ N hN hπ hπirr hg hgirr (hπa _ (ev_pC (μ := g) a))
       (by rw [hπ', map_one]; exact one_ne_zero) (hθn.trans (hca _ (ev_pC (μ := g) a)).symm) hθ0 ?_
     rw [Finset.sum_eq_single 1]
     · rw [lget_map_range _ (by omega), if_pos rfl, pow_one, CPolynomial.toPoly_one, map_one, one_mul]
@@ -143,8 +143,8 @@ lemma toPoly_kummerQ (n : ℕ) (c : ℚ) : tp (pX ^ n - pC c) = X ^ n - Polynomi
 
 /-- **M1c, `deg π = 1`: the fibre passes `checkFibre`.** -/
 theorem checkFibre_fibreQ {C : Curve} {T : PQ} (hT : superF C = some T) (π : PQ) (hπ : π.leadingCoeff = 1)
-    (hπirr : Irreducible (tp π)) (h1 : π.natDegree ≤ 1) (hπT : ¬ T % π = 0) :
-    checkFibre C (powB C.n) (fibreQ C T π) = true := by
+    (hπirr : Irreducible (tp π)) (h1 : π.natDegree ≤ 1) (hπT : ¬ T % π = 0) (N : ℕ) (hN : 2 ≤ N) :
+    checkFibre C (powB C.n) (fibreQ C T π N) = true := by
   classical
   rw [mod_lin_eq_zero hπ hπirr h1] at hπT
   have hdπ := (toPoly_lin hπ hπirr h1).2
@@ -195,11 +195,11 @@ theorem checkFibre_fibreQ {C : Curve} {T : PQ} (hT : superF C = some T) (π : PQ
     intro g hg
     obtain ⟨qe, hqe, rfl⟩ := List.mem_map.1 hg
     exact ⟨(hmem qe hqe).1, (hmem qe hqe).2.1, hgK qe hqe⟩
-  have hspec : ∀ g ∈ gs, ∃ μ A B : PQ, ∃ rg : List PQ, wQ C T π g = unramW C T π μ A B rg ∧
-      checkPlace C (powB C.n) π (unramW C T π μ A B rg) = true ∧ μ.natDegree = g.natDegree ∧
+  have hspec : ∀ g ∈ gs, ∃ μ A B : PQ, ∃ rg : List PQ, wQ C T π g N = unramW C T π μ A B rg N ∧
+      checkPlace C (powB C.n) π (unramW C T π μ A B rg N) = true ∧ μ.natDegree = g.natDegree ∧
       (tp μ).Monic ∧ Irreducible (tp μ) ∧ Polynomial.aeval (ev μ B) (tp g) = 0 := fun g hg =>
-    placeQ_spec hT π hπ hπirr h1 g (hgs_mem g hg).1 (hgs_mem g hg).2.1 (hgs_mem g hg).2.2 hπT
-  refine checkFibre_of_parts C (powB C.n) π (gs.map (wQ C T π)) (gs.map (coordsQ C.n)) (by simp) ?_ ?_ ?_
+    placeQ_spec hT π hπ hπirr h1 g (hgs_mem g hg).1 (hgs_mem g hg).2.1 (hgs_mem g hg).2.2 hπT N hN
+  refine checkFibre_of_parts C (powB C.n) π (gs.map (fun g => wQ C T π g N)) (gs.map (coordsQ C.n)) (by simp) ?_ ?_ ?_
   · intro w hw
     obtain ⟨g, hg, rfl⟩ := List.mem_map.1 hw
     obtain ⟨μ, A, B, rg, heq, hchk, -⟩ := hspec g hg
@@ -212,7 +212,7 @@ theorem checkFibre_fibreQ {C : Curve} {T : PQ} (hT : superF C = some T) (π : PQ
     simp only [List.length_map] at hj
     have hi : i < gs.length := by omega
     rw [List.getD_eq_getElem _ _ (by simpa using hi), List.getD_eq_getElem _ _ (by simpa using hj),
-      List.getD_eq_getElem _ _ (by simpa using hi), List.getElem_map (wQ C T π), List.getElem_map (wQ C T π), List.getElem_map (coordsQ C.n)]
+      List.getD_eq_getElem _ _ (by simpa using hi), List.getElem_map (fun g => wQ C T π g N), List.getElem_map (fun g => wQ C T π g N), List.getElem_map (coordsQ C.n)]
     obtain ⟨hgi1, hgii, hgiK⟩ := hgs_mem _ (List.getElem_mem hi)
     obtain ⟨hgj1, hgji, hgjK⟩ := hgs_mem _ (List.getElem_mem hj)
     obtain ⟨μi, Ai, Bi, rgi, heqi, -, -, hμim, hμii, hBi⟩ := hspec _ (List.getElem_mem hi)
@@ -230,7 +230,7 @@ theorem checkFibre_fibreQ {C : Curve} {T : PQ} (hT : superF C = some T) (π : PQ
       have := hgji.natDegree_pos
       omega
     rw [heqi, heqj]
-    refine sepOK_unram T π rgi rgj hμim hμii hμjm hμji _ ?_ ?_
+    refine sepOK_unramN T π rgi rgj N hN hμim hμii hμjm hμji _ ?_ ?_
     · rw [unramVal_coordsQ _ _ _ _ hdi]; exact hBi
     · rw [unramVal_coordsQ _ _ _ _ hdi]
       have : Fact (Irreducible (tp μj)) := ⟨hμji⟩

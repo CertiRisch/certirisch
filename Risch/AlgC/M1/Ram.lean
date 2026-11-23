@@ -38,10 +38,10 @@ lemma aeval_ram_split (a c : Kμ μ) {e : ℕ} (he : 1 ≤ e) (p : ℚ[X]) (hpa 
       PowerSeries.constantCoeff_X, zero_pow (by omega), mul_zero, add_zero]
 
 /-- **The ramified place passes `checkPlace`** on the power basis. -/
-theorem checkPlace_ramW {C : Curve} {T : PQ} (hT : superF C = some T) (π : PQ)
+theorem checkPlace_ramWN {C : Curve} {T : PQ} (hT : superF C = some T) (π : PQ) (N : ℕ) (hN : 2 ≤ N)
     (hπ : π.leadingCoeff = 1) (hπirr : Irreducible (tp π))
     (hπT : ev π T = 0) (hT' : ev π (CPolynomial.derivative T) ≠ 0) :
-    checkPlace C (powB C.n) π (ramW C T π) = true := by
+    checkPlace C (powB C.n) π (ramW C T π N) = true := by
   classical
   have hμm := monic_of_lc hπ
   have hdeg : 0 < (tp π).natDegree := hπirr.natDegree_pos
@@ -51,22 +51,22 @@ theorem checkPlace_ramW {C : Curve} {T : PQ} (hT : superF C = some T) (π : PQ)
     obtain ⟨hV, -, -⟩ := superF_valid hT
     simp only [Curve.Valid, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at hV; exact hV.1
   set n := C.n with hn
-  set w := ramW C T π with hw
+  set w := ramW C T π N with hw
   set d := CPolynomial.derivative T % π with hd
   set c := d ^ (n - 1) % π with hc
   set θ : Kμ π := ev π pX with hθ
   have hevd : ev π d = ev π (CPolynomial.derivative T) := ev_mod hμm _
   have hevc : ev π c = ev π d ^ (n - 1) := by rw [hc, ev_mod hμm, map_pow]
   have hd0 : ev π d ≠ 0 := by rw [hevd]; exact hT'
-  set Hw : ℕ → PQ := fun k => lget (taylorT π T pX c n (2 + 2 * n + 2)) (k + n) with hHw
-  set S := rootSer π n d Hw 3 with hS
-  have hys : w.ys = (0 :: S).take 2 := rfl
-  have hlen : w.ys.length = 2 := by rw [hys]; simp [hS, length_rootSer]
-  have hM : w.M = 2 + n - 1 := rfl
-  have hz0 : w.z0 = lget (0 :: S) 2 := rfl
+  set Hw : ℕ → PQ := fun k => lget (taylorT π T pX c n (N + 2 * n + 2)) (k + n) with hHw
+  set S := rootSer π n d Hw (N + 1) with hS
+  have hys : w.ys = (0 :: S).take N := rfl
+  have hlen : w.ys.length = N := by rw [hys]; simp [hS, length_rootSer]; omega
+  have hM : w.M = N + n - 1 := rfl
+  have hz0 : w.z0 = lget (0 :: S) N := rfl
   set xs : PowerSeries (Kμ π) := PowerSeries.C θ + PowerSeries.C (ev π c) * PowerSeries.X ^ n with hxs
   have hxPS : xPS w = xs := rfl
-  have hTt : max (w.M + 1) (w.ys.length + 1) = n + 2 := by rw [hM, hlen]; omega
+  have hTt : max (w.M + 1) (w.ys.length + 1) = N + n := by rw [hM, hlen]; omega
   -- `T(x(t)) = tⁿ·G`, `G(0) = T′(θ)·c = dⁿ`
   have hTθ : Polynomial.aeval θ (tp T) = 0 := by rw [hθ]; erw [aeval_ev_pX (μ := π) T]; exact hπT
   obtain ⟨Gs, hGs, hGs0⟩ := aeval_ram_split θ (ev π c) (by omega : 1 ≤ n) (tp T) hTθ
@@ -86,38 +86,40 @@ theorem checkPlace_ramW {C : Curve} {T : PQ} (hT : superF C = some T) (π : PQ)
   have hY : (PowerSeries.X ^ 1 * Sk) ^ n = Polynomial.aeval (xPS w) (tp T) := by
     rw [pow_one, mul_pow, hSkn, hxPS, hxs]; exact hGs.symm
   -- the witness's coefficients are `Sk`'s
-  have hHw : ∀ k < 3, ev π (Hw k) = ev π (G' k) := fun k hk => by
+  have hHw : ∀ k < N + 1, ev π (Hw k) = ev π (G' k) := fun k hk => by
     rw [hevG', hHw]
     simp only
     rw [ev_taylorT hμm T pX c n _ (by omega), ← hθ]
     erw [hGs]
     rw [PowerSeries.coeff_X_pow_mul', if_pos (by omega), Nat.add_sub_cancel]
-  have hcong := ev_rootSer_congr hμm n d 3 hHw
-  have hSc : ∀ j < 3, PowerSeries.coeff j Sk = ev π (lget S j) := fun j hj => by
+  have hcong := ev_rootSer_congr hμm n d (N + 1) hHw
+  have hSc : ∀ j < N + 1, PowerSeries.coeff j Sk = ev π (lget S j) := fun j hj => by
     rw [hSk, rootPS, PowerSeries.coeff_mk, hS, hcong j, lget_rootSer _ _ _ hj]
   have hSk0 : PowerSeries.constantCoeff Sk = ev π d := by
     rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, hSc 0 (by omega), hS, lget_rootSer _ _ _ (by omega),
       rsC_zero, ev_mod hμm]
-  have hyw : ∀ k, ev π (lget w.ys k) = if k < 2 then PowerSeries.coeff k (PowerSeries.X ^ 1 * Sk) else 0 := by
+  have htk : ∀ k < N, lget ((0 :: S).take N) k = lget (0 :: S) k := fun k hk => by
+    simp [lget, List.getD_eq_getElem?_getD, List.getElem?_take, hk]
+  have hyw : ∀ k, ev π (lget w.ys k) = if k < N then PowerSeries.coeff k (PowerSeries.X ^ 1 * Sk) else 0 := by
     intro k
     rw [hys]
-    rcases k with _ | _ | k
-    · simp [lget]
-    · obtain ⟨a, l, hal⟩ : ∃ a l, S = a :: l := List.exists_cons_of_ne_nil (by
-        intro h; have := congrArg List.length h; rw [hS, length_rootSer] at this; simp at this)
-      rw [if_pos (by omega), pow_one, PowerSeries.coeff_succ_X_mul, hSc 0 (by omega), hal]
-      simp [lget]
-    · rw [if_neg (by omega), lget_eq_zero (by simp), map_zero]
+    split_ifs with hk
+    · rw [htk k hk]
+      rcases k with _ | j
+      · simp [lget]
+      · rw [pow_one, PowerSeries.coeff_succ_X_mul, hSc j (by omega)]
+        simp [lget]
+    · rw [lget_eq_zero (by simp; omega), map_zero]
   set Yt : PowerSeries (Kμ π) := PowerSeries.X ^ 1 * Sk with hYt
   -- the element series on the power basis
-  have hden : ∀ u, Approx π (n + 2) (w.elemSeries C (powB C.n) (n + 2) u).2 1 := fun u => by
-    have h := approx_elem_den (C := C) (B := powB C.n) (w := w) hμm (n + 2) u
+  have hden : ∀ u, Approx π (N + n) (w.elemSeries C (powB C.n) (N + n) u).2 1 := fun u => by
+    have h := approx_elem_den (C := C) (B := powB C.n) (w := w) hμm (N + n) u
     rwa [denExcept_powB, CPolynomial.toPoly_one, map_one] at h
-  have hde : ∀ u, sord π (n + 2) (w.elemSeries C (powB C.n) (n + 2) u).2 = 0 := fun u =>
+  have hde : ∀ u, sord π (N + n) (w.elemSeries C (powB C.n) (N + n) u).2 = 0 := fun u =>
     sord_eq_of_coeff hμm (hden u) (fun j hj => absurd hj (Nat.not_lt_zero _)) (by simp) (by omega) (by omega)
-  have hnum : ∀ u, Approx π 2 (w.elemSeries C (powB C.n) (n + 2) u).1 (∑ i ∈ Finset.range C.n,
+  have hnum : ∀ u, Approx π N (w.elemSeries C (powB C.n) (N + n) u).1 (∑ i ∈ Finset.range C.n,
       Polynomial.aeval xs (tp (lget u i)) * Yt ^ i) := fun u => by
-    have h := approx_elem_num (C := C) (B := powB C.n) (w := w) hμm (N := 2) (T := n + 2) (by omega)
+    have h := approx_elem_num (C := C) (B := powB C.n) (w := w) hμm (N := N) (T := N + n) (by omega)
       (fun k hk => by rw [hyw, if_pos hk]) u
     rw [hxPS] at h
     rwa [Finset.sum_congr rfl fun i hi => by rw [lget_numPolyL_powB _ _ _ (Finset.mem_range.1 hi)]] at h
@@ -139,21 +141,22 @@ theorem checkPlace_ramW {C : Curve} {T : PQ} (hT : superF C = some T) (π : PQ)
     show ev π (c * invModP π c) = 1
     rw [map_mul, mul_comm]; exact ev_invModP hμm hπirr hc0
   · -- the Hensel conjuncts
-    set R : PowerSeries (Kμ π) := PowerSeries.mk fun j => PowerSeries.coeff (j + 2) Yt with hR
+    set R : PowerSeries (Kμ π) := PowerSeries.mk fun j => PowerSeries.coeff (j + N) Yt with hR
     have hW : PowerSeries.X ^ 1 * Sk = yPS w + PowerSeries.X ^ w.ys.length * R := by
       rw [← hYt]
       ext j
-      rw [map_add, hlen, PowerSeries.coeff_X_pow_mul' R 2 j, yPS, PowerSeries.coeff_mk, hyw]
-      by_cases h1 : j < 2
+      rw [map_add, hlen, PowerSeries.coeff_X_pow_mul' R N j, yPS, PowerSeries.coeff_mk, hyw]
+      by_cases h1 : j < N
       · rw [if_pos h1, if_neg (by omega), add_zero]
       · rw [if_neg h1, if_pos (by omega), zero_add, hR, PowerSeries.coeff_mk, Nat.sub_add_cancel (by omega)]
     obtain ⟨P, hfac, hPbar⟩ := fPS_fac_gen hT w 1 (by rw [hlen]; omega) Sk R hY hW
     have hR0 : PowerSeries.constantCoeff R = ev π w.z0 := by
+      obtain ⟨N', hN'⟩ : ∃ N', N = N' + 1 := ⟨N - 1, by omega⟩
       rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, hR, PowerSeries.coeff_mk, zero_add, hYt, pow_one,
-        PowerSeries.coeff_succ_X_mul, hSc 1 (by omega), hz0]
+        hN', PowerSeries.coeff_succ_X_mul, hSc N' (by omega), hz0, hN']
       rfl
     rw [hSk0, hR0] at hPbar
-    rw [hlen, show (C.n - 1) * 1 + 2 = w.M by rw [hM]; omega] at hfac
+    rw [hlen, show (C.n - 1) * 1 + N = w.M by rw [hM]; omega] at hfac
     refine hensel_conj (C := C) (w := w) hμm hdeg (by rw [hTt, hM]; omega) P hfac _ hPbar ?_
     show (C.n : Kμ π) * ev π d ^ (C.n - 1) * ev π (invModP π (pC (n : ℚ) * d ^ (n - 1))) = 1
     have := ev_invModP hμm hπirr hdd
@@ -196,5 +199,13 @@ theorem checkPlace_ramW {C : Curve} {T : PQ} (hT : superF C = some T) (π : PQ)
         · rfl
       rw [this, CPolynomial.toPoly_zero, map_zero, zero_mul, map_zero]
     · intro h0; exact absurd (Finset.mem_range.2 (by omega)) h0
+
+
+/-- **The ramified place passes `checkPlace`** at the default precision. -/
+theorem checkPlace_ramW {C : Curve} {T : PQ} (hT : superF C = some T) (π : PQ)
+    (hπ : π.leadingCoeff = 1) (hπirr : Irreducible (tp π))
+    (hπT : ev π T = 0) (hT' : ev π (CPolynomial.derivative T) ≠ 0) :
+    checkPlace C (powB C.n) π (ramW C T π) = true :=
+  checkPlace_ramWN hT π 2 le_rfl hπ hπirr hπT hT'
 
 end Risch.AlgC.M1

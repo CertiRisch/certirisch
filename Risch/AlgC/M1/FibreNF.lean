@@ -108,9 +108,9 @@ data is a root of `g` (at `α ↦ x(0)`). -/
 theorem placeNF_spec {C : Curve} {T : PQ} (hT : superF C = some T) (π : PQ) (hπ : π.leadingCoeff = 1)
     (hπirr : Irreducible (tp π)) [Fact (Irreducible P.poly)] (hP : P.poly = tp π) (hd : P.d = π.natDegree)
     (hTπ : ¬ T % π = 0) (g : Poly (NF P)) (hg : g.leadingCoeff = 1) (hgirr : Irreducible (tp g))
-    (hgK : tp g ∣ X ^ C.n - Polynomial.C (NF.ofCPoly T)) :
+    (hgK : tp g ∣ X ^ C.n - Polynomial.C (NF.ofCPoly T)) (N : ℕ) (hN : 2 ≤ N) :
     ∃ μ A B : PQ, ∃ rg : List PQ, resNF C.n π g = (μ, A, B, rg) ∧
-      checkPlace C (powB C.n) π (unramW C T π μ A B rg) = true ∧ μ.natDegree = π.natDegree * g.natDegree ∧
+      checkPlace C (powB C.n) π (unramW C T π μ A B rg N) = true ∧ μ.natDegree = π.natDegree * g.natDegree ∧
       (tp μ).Monic ∧ Irreducible (tp μ) ∧
       ∃ hA : Polynomial.aeval (ev μ A) P.poly = 0, (tp g).eval₂ (nfLift _ hA) (ev μ B) = 0 := by
   classical
@@ -134,7 +134,7 @@ theorem placeNF_spec {C : Curve} {T : PQ} (hT : superF C = some T) (π : PQ) (h�
     obtain ⟨hBn, hB0⟩ := kummer_root hA (by omega) hroot hgK hc
     refine ⟨π, pX, (-(g.coeff 0)).toCPoly, (List.range C.n).map fun i => if i = 0 then pX else 0,
       by rw [resNF, if_pos hg1], ?_, by rw [hdg, mul_one], monic_of_lc hπ, hπirr, hA, by rw [hBev]; exact hroot⟩
-    refine checkPlace_unramW hT π π pX _ _ hπ hπirr hπ hπirr hAπ (aeval_derivative_ne_zero hπirr hAπ)
+    refine checkPlace_unramWN hT π π pX _ _ N hN hπ hπirr hπ hπirr hAπ (aeval_derivative_ne_zero hπirr hAπ)
       (by rw [hBev]; exact hBn) (by rw [hBev]; exact hB0) ?_
     rw [Finset.sum_eq_single 0]
     · rw [lget_map_range _ (by omega), if_pos rfl, pow_zero, mul_one]
@@ -192,7 +192,7 @@ theorem placeNF_spec {C : Curve} {T : PQ} (hT : superF C = some T) (π : PQ) (h�
       simp only []
       rw [dif_pos ⟨h2, hchk⟩]
       rfl
-    · refine checkPlace_unramW hT π μ _ _ _ hπ hπirr hμlc hμirr (by rw [hAev]; exact hAπ)
+    · refine checkPlace_unramWN hT π μ _ _ _ N hN hπ hπirr hμlc hμirr (by rw [hAev]; exact hAπ)
         (by rw [hAev]; haveI : Fact (Irreducible (tp μ)) := ⟨hμirr⟩; exact aeval_derivative_ne_zero hπirr hAπ) (by rw [hAev, hBev]; exact hBn)
         (by rw [hBev]; exact hB0) ?_
       rw [← Finset.sum_subset (s₁ := {0, 1}) (fun k hk => by
@@ -209,14 +209,14 @@ theorem placeNF_spec {C : Curve} {T : PQ} (hT : superF C = some T) (π : PQ) (h�
 /-! ## The fibre -/
 
 /-- The place of a factor `g` (as `fibreNF` builds it). -/
-abbrev wNF [Fact (Irreducible P.poly)] (C : Curve) (T π : PQ) (g : Poly (NF P)) : PlaceW :=
-  unramW C T π (resNF C.n π g).1 (resNF C.n π g).2.1 (resNF C.n π g).2.2.1 (resNF C.n π g).2.2.2
+abbrev wNF [Fact (Irreducible P.poly)] (C : Curve) (T π : PQ) (N : ℕ) (g : Poly (NF P)) : PlaceW :=
+  unramW C T π (resNF C.n π g).1 (resNF C.n π g).2.1 (resNF C.n π g).2.2.1 (resNF C.n π g).2.2.2 N
 
-lemma fibreNF_eq (F : FactorDeliverable) (C : Curve) (T π : PQ)
+lemma fibreNF_eq (F : FactorDeliverable) (C : Curve) (T π : PQ) (N : ℕ)
     (h : 2 ≤ π.natDegree ∧ checkIrrZ π (zcertOf π) = true) :
-    fibreNF F C T π =
+    fibreNF F C T π N =
       haveI := fact_irreducible_of_checkIrrZ π h.1 (zcertOf π) h.2
-      ⟨π, (((F (nfParams π h.1)).factor (kummerNF C.n T)).map (·.1)).map (wNF C T π),
+      ⟨π, (((F (nfParams π h.1)).factor (kummerNF C.n T)).map (·.1)).map (wNF C T π N),
         sepsOf ((((F (nfParams π h.1)).factor (kummerNF C.n T)).map (·.1)).map (coordsNF C.n))⟩ := by
   rw [fibreNF, dif_pos h]
 
@@ -234,8 +234,8 @@ lemma unramVal_coordsNF [Fact (Irreducible P.poly)] {μ : PQ} (n : ℕ) {a : Kμ
 /-- **M1c, `deg π ≥ 2`: the fibre from any factorization system passes `checkFibre`.** -/
 theorem checkFibre_NF_core [Fact (Irreducible P.poly)] (F : FactorSystem (NF P)) {C : Curve} {T : PQ}
     (hT : superF C = some T) (π : PQ) (hπ : π.leadingCoeff = 1) (hπirr : Irreducible (tp π))
-    (hP : P.poly = tp π) (hd : P.d = π.natDegree) (hTπ : ¬ T % π = 0) :
-    checkFibre C (powB C.n) ⟨π, ((F.factor (kummerNF C.n T)).map (·.1)).map (wNF C T π),
+    (hP : P.poly = tp π) (hd : P.d = π.natDegree) (hTπ : ¬ T % π = 0) (N : ℕ) (hN : 2 ≤ N) :
+    checkFibre C (powB C.n) ⟨π, ((F.factor (kummerNF C.n T)).map (·.1)).map (wNF C T π N),
       sepsOf (((F.factor (kummerNF C.n T)).map (·.1)).map (coordsNF C.n))⟩ = true := by
   classical
   have hn2 : 2 ≤ C.n := by
@@ -287,13 +287,13 @@ theorem checkFibre_NF_core [Fact (Irreducible P.poly)] (F : FactorSystem (NF P))
     obtain ⟨qe, hqe, rfl⟩ := List.mem_map.1 hg
     exact ⟨(hmem qe hqe).1, (hmem qe hqe).2.1, hgK qe hqe⟩
   have hspec : ∀ g ∈ gs, ∃ μ A B : PQ, ∃ rg : List PQ, resNF C.n π g = (μ, A, B, rg) ∧
-      checkPlace C (powB C.n) π (unramW C T π μ A B rg) = true ∧ μ.natDegree = π.natDegree * g.natDegree ∧
+      checkPlace C (powB C.n) π (unramW C T π μ A B rg N) = true ∧ μ.natDegree = π.natDegree * g.natDegree ∧
       (tp μ).Monic ∧ Irreducible (tp μ) ∧
       ∃ hA : Polynomial.aeval (ev μ A) P.poly = 0, (tp g).eval₂ (nfLift _ hA) (ev μ B) = 0 := fun g hg =>
-    placeNF_spec hT π hπ hπirr hP hd hTπ g (hgs_mem g hg).1 (hgs_mem g hg).2.1 (hgs_mem g hg).2.2
-  have hw : ∀ g ∈ gs, ∀ μ A B rg, resNF C.n π g = (μ, A, B, rg) → wNF C T π g = unramW C T π μ A B rg := by
+    placeNF_spec hT π hπ hπirr hP hd hTπ g (hgs_mem g hg).1 (hgs_mem g hg).2.1 (hgs_mem g hg).2.2 N hN
+  have hw : ∀ g ∈ gs, ∀ μ A B rg, resNF C.n π g = (μ, A, B, rg) → wNF C T π N g = unramW C T π μ A B rg N := by
     intro g _ μ A B rg h; simp only [wNF, h]
-  refine checkFibre_of_parts C (powB C.n) π (gs.map (wNF C T π)) (gs.map (coordsNF C.n)) (by simp) ?_ ?_ ?_
+  refine checkFibre_of_parts C (powB C.n) π (gs.map (wNF C T π N)) (gs.map (coordsNF C.n)) (by simp) ?_ ?_ ?_
   · intro w hw'
     obtain ⟨g, hg, rfl⟩ := List.mem_map.1 hw'
     obtain ⟨μ, A, B, rg, hres, hchk, hμd, -⟩ := hspec g hg
@@ -307,7 +307,7 @@ theorem checkFibre_NF_core [Fact (Irreducible P.poly)] (F : FactorSystem (NF P))
     simp only [List.length_map] at hj
     have hi : i < gs.length := by omega
     rw [List.getD_eq_getElem _ _ (by simpa using hi), List.getD_eq_getElem _ _ (by simpa using hj),
-      List.getD_eq_getElem _ _ (by simpa using hi), List.getElem_map (wNF C T π), List.getElem_map (wNF C T π),
+      List.getD_eq_getElem _ _ (by simpa using hi), List.getElem_map (wNF C T π N), List.getElem_map (wNF C T π N),
       List.getElem_map (coordsNF C.n)]
     obtain ⟨hgi1, hgii, hgiK⟩ := hgs_mem _ (List.getElem_mem hi)
     obtain ⟨hgj1, hgji, hgjK⟩ := hgs_mem _ (List.getElem_mem hj)
@@ -327,7 +327,7 @@ theorem checkFibre_NF_core [Fact (Irreducible P.poly)] (F : FactorSystem (NF P))
       have := hgji.natDegree_pos
       omega
     rw [hw _ (List.getElem_mem hi) _ _ _ _ hresi, hw _ (List.getElem_mem hj) _ _ _ _ hresj]
-    refine sepOK_unram T π rgi rgj hμim hμii hμjm hμji _ ?_ ?_
+    refine sepOK_unramN T π rgi rgj N hN hμim hμii hμjm hμji _ ?_ ?_
     · rw [unramVal_coordsNF _ hAi _ _ hdi]; exact hBi
     · rw [unramVal_coordsNF _ hAj _ _ hdi]
       have : Fact (Irreducible (tp μj)) := ⟨hμji⟩
@@ -341,11 +341,12 @@ theorem checkFibre_NF_core [Fact (Irreducible P.poly)] (F : FactorSystem (NF P))
 
 /-- **M1c, `deg π ≥ 2`: `fibreNF` passes `checkFibre`**, for any `FactorDeliverable`. -/
 theorem checkFibre_fibreNF (F : FactorDeliverable) {C : Curve} {T : PQ} (hT : superF C = some T) (π : PQ)
-    (hπ : π.leadingCoeff = 1) (hπirr : Irreducible (tp π)) (h2 : 2 ≤ π.natDegree) (hTπ : ¬ T % π = 0) :
-    checkFibre C (powB C.n) (fibreNF F C T π) = true := by
+    (hπ : π.leadingCoeff = 1) (hπirr : Irreducible (tp π)) (h2 : 2 ≤ π.natDegree) (hTπ : ¬ T % π = 0)
+    (N : ℕ) (hN : 2 ≤ N) :
+    checkFibre C (powB C.n) (fibreNF F C T π N) = true := by
   have hchk : checkIrrZ π (zcertOf π) = true := zcertOf_complete π hπ hπirr
-  rw [fibreNF_eq F C T π ⟨h2, hchk⟩]
+  rw [fibreNF_eq F C T π N ⟨h2, hchk⟩]
   haveI := fact_irreducible_of_checkIrrZ π h2 (zcertOf π) hchk
-  exact checkFibre_NF_core (F (nfParams π h2)) hT π hπ hπirr (nfParams_poly π h2 hπ) rfl hTπ
+  exact checkFibre_NF_core (F (nfParams π h2)) hT π hπ hπirr (nfParams_poly π h2 hπ) rfl hTπ N hN
 
 end Risch.AlgC.M1

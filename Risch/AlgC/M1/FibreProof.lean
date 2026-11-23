@@ -56,19 +56,26 @@ theorem checkFibre_of_parts (C : Curve) (B : OrderBasis) (π : PQ) (ws : List Pl
     simpa [sepOK] using this
 
 /-- **The ramified fibre passes.** -/
-theorem checkFibre_ram {C : Curve} {T : PQ} (hT : superF C = some T) (π : PQ)
+theorem checkFibre_ramN {C : Curve} {T : PQ} (hT : superF C = some T) (π : PQ) (N : ℕ) (hN : 2 ≤ N)
     (hπ : π.leadingCoeff = 1) (hπirr : Irreducible (tp π))
     (hπT : ev π T = 0) (hT' : ev π (CPolynomial.derivative T) ≠ 0) :
-    checkFibre C (powB C.n) ⟨π, [ramW C T π], []⟩ = true := by
+    checkFibre C (powB C.n) ⟨π, [ramW C T π N], []⟩ = true := by
   have hdeg : 0 < π.natDegree := by
     rw [CPolynomial.natDegree_toPoly]; exact hπirr.natDegree_pos
-  have h := checkFibre_of_parts C (powB C.n) π [ramW C T π] [[]] rfl
+  have h := checkFibre_of_parts C (powB C.n) π [ramW C T π N] [[]] rfl
     (fun w hw => by
       rw [List.mem_singleton.1 hw]
-      exact ⟨checkPlace_ramW hT π hπ hπirr hπT hT', by show π.natDegree % π.natDegree = 0; simp⟩)
+      exact ⟨checkPlace_ramWN hT π N hN hπ hπirr hπT hT', by show π.natDegree % π.natDegree = 0; simp⟩)
     (by show C.n * (π.natDegree / π.natDegree) + 0 = C.n; rw [Nat.div_self hdeg]; simp)
     (fun i j hij hj => absurd hj (by simp; omega))
   exact h
+
+/-- **The ramified fibre passes** (default precision). -/
+theorem checkFibre_ram {C : Curve} {T : PQ} (hT : superF C = some T) (π : PQ)
+    (hπ : π.leadingCoeff = 1) (hπirr : Irreducible (tp π))
+    (hπT : ev π T = 0) (hT' : ev π (CPolynomial.derivative T) ≠ 0) :
+    checkFibre C (powB C.n) ⟨π, [ramW C T π], []⟩ = true :=
+  checkFibre_ramN hT π 2 le_rfl hπ hπirr hπT hT'
 
 variable {μ : PQ}
 
@@ -86,22 +93,22 @@ lemma constCoeff_aeval (x : PowerSeries (Kμ μ)) (p : ℚ[X]) :
 noncomputable def unramVal (n : ℕ) (A B : Kμ μ) (u : List PQ) : Kμ μ :=
   ∑ k ∈ Finset.range n, Polynomial.aeval A (tp (lget u k)) * B ^ k
 
-/-- The readings of an element at an unramified place (power basis, `T = 3`). -/
-lemma unram_readings {C : Curve} (T π A B : PQ) (rg : List PQ) (hμm : (tp μ).Monic)
+/-- The readings of an element at an unramified place (power basis, `T = N + 1`). -/
+lemma unram_readings {C : Curve} (T π A B : PQ) (rg : List PQ) (N : ℕ) (hN : 2 ≤ N) (hμm : (tp μ).Monic)
     (hirr : Irreducible (tp μ)) (u : List PQ) :
-    sord μ 3 ((unramW C T π μ A B rg).elemSeries C (powB C.n) 3 u).2 = 0 ∧
+    sord μ (N + 1) ((unramW C T π μ A B rg N).elemSeries C (powB C.n) (N + 1) u).2 = 0 ∧
     (unramVal C.n (ev μ A) (ev μ B) u = 0 →
-      1 ≤ sord μ 3 ((unramW C T π μ A B rg).elemSeries C (powB C.n) 3 u).1) ∧
+      1 ≤ sord μ (N + 1) ((unramW C T π μ A B rg N).elemSeries C (powB C.n) (N + 1) u).1) ∧
     (unramVal C.n (ev μ A) (ev μ B) u ≠ 0 →
-      sord μ 3 ((unramW C T π μ A B rg).elemSeries C (powB C.n) 3 u).1 = 0) := by
+      sord μ (N + 1) ((unramW C T π μ A B rg N).elemSeries C (powB C.n) (N + 1) u).1 = 0) := by
   have : Fact (Irreducible (tp μ)) := ⟨hirr⟩
-  set w := unramW C T π μ A B rg with hw
-  have hden : Approx μ 3 (w.elemSeries C (powB C.n) 3 u).2 1 := by
-    have h := approx_elem_den (C := C) (B := powB C.n) (w := w) hμm 3 u
+  set w := unramW C T π μ A B rg N with hw
+  have hden : Approx μ (N + 1) (w.elemSeries C (powB C.n) (N + 1) u).2 1 := by
+    have h := approx_elem_den (C := C) (B := powB C.n) (w := w) hμm (N + 1) u
     rwa [denExcept_powB, CPolynomial.toPoly_one, map_one] at h
-  have hnum : Approx μ 2 (w.elemSeries C (powB C.n) 3 u).1 (∑ i ∈ Finset.range C.n,
+  have hnum : Approx μ N (w.elemSeries C (powB C.n) (N + 1) u).1 (∑ i ∈ Finset.range C.n,
       Polynomial.aeval (xPS w) (tp (lget u i)) * yPS w ^ i) := by
-    have h := approx_elem_num (C := C) (B := powB C.n) (w := w) hμm (N := 2) (T := 3) (by omega)
+    have h := approx_elem_num (C := C) (B := powB C.n) (w := w) hμm (N := N) (T := N + 1) (by omega)
       (Y := yPS w) (fun k _ => by rw [yPS, PowerSeries.coeff_mk]) u
     rwa [Finset.sum_congr rfl fun i hi => by rw [lget_numPolyL_powB _ _ _ (Finset.mem_range.1 hi)]] at h
   have hx0 : PowerSeries.constantCoeff (xPS w) = ev μ A := by
@@ -111,10 +118,10 @@ lemma unram_readings {C : Curve} (T π A B : PQ) (rg : List PQ) (hμm : (tp μ).
       add_zero, ev_mod hμm]
   have hy0 : PowerSeries.constantCoeff (yPS w) = ev μ B := by
     rw [yPS, ← PowerSeries.coeff_zero_eq_constantCoeff_apply, PowerSeries.coeff_mk]
-    show ev μ (lget ((rootSer μ C.n B (lget (taylorT μ T A 1 1 4)) 3).take 2) 0) = ev μ B
-    rw [show lget ((rootSer μ C.n B (lget (taylorT μ T A 1 1 4)) 3).take 2) 0 =
-      lget (rootSer μ C.n B (lget (taylorT μ T A 1 1 4)) 3) 0 by
-        simp [lget, List.getD_eq_getElem?_getD]]
+    show ev μ (lget ((rootSer μ C.n B (lget (taylorT μ T A 1 1 (N + 2))) (N + 1)).take N) 0) = ev μ B
+    rw [show lget ((rootSer μ C.n B (lget (taylorT μ T A 1 1 (N + 2))) (N + 1)).take N) 0 =
+      lget (rootSer μ C.n B (lget (taylorT μ T A 1 1 (N + 2))) (N + 1)) 0 by
+        simp [lget, List.getD_eq_getElem?_getD, List.getElem?_take, show 0 < N by omega]]
     rw [lget_rootSer _ _ _ (by omega), rsC_zero, ev_mod hμm]
   have hval : PowerSeries.coeff 0 (∑ i ∈ Finset.range C.n,
       Polynomial.aeval (xPS w) (tp (lget u i)) * yPS w ^ i) = unramVal C.n (ev μ A) (ev μ B) u := by
@@ -129,22 +136,29 @@ lemma unram_readings {C : Curve} (T π A B : PQ) (rg : List PQ) (hμm : (tp μ).
   rw [hval, h0]
 
 /-- **The separator condition at two unramified places**, from the values there. -/
-lemma sepOK_unram {C : Curve} (T π : PQ) {μi Ai Bi μj Aj Bj : PQ} (rgi rgj : List PQ)
+lemma sepOK_unramN {C : Curve} (T π : PQ) {μi Ai Bi μj Aj Bj : PQ} (rgi rgj : List PQ) (N : ℕ) (hN : 2 ≤ N)
     (hμi : (tp μi).Monic) (hμii : Irreducible (tp μi)) (hμj : (tp μj).Monic) (hμji : Irreducible (tp μj))
     (u : List PQ) (hvi : unramVal C.n (ev μi Ai) (ev μi Bi) u = 0)
     (hvj : unramVal C.n (ev μj Aj) (ev μj Bj) u ≠ 0) :
-    sepOK C (powB C.n) (unramW C T π μi Ai Bi rgi) (unramW C T π μj Aj Bj rgj) u = true := by
+    sepOK C (powB C.n) (unramW C T π μi Ai Bi rgi N) (unramW C T π μj Aj Bj rgj N) u = true := by
   have hTi : ∀ (μ A B : PQ) (rg : List PQ),
-      max ((unramW C T π μ A B rg).M + 1) ((unramW C T π μ A B rg).ys.length + 1) = 3 := by
-    intro μ A B rg; simp [finN, length_rootSer]
-  have hli : ∀ (μ A B : PQ) (rg : List PQ), (unramW C T π μ A B rg).ys.length = 2 := by
-    intro μ A B rg; simp [unramW, finN, length_rootSer]
-  obtain ⟨hdi, hni, -⟩ := unram_readings (C := C) T π Ai Bi rgi hμi hμii u
-  obtain ⟨hdj, -, hnj⟩ := unram_readings (C := C) T π Aj Bj rgj hμj hμji u
+      max ((unramW C T π μ A B rg N).M + 1) ((unramW C T π μ A B rg N).ys.length + 1) = N + 1 := by
+    intro μ A B rg; simp [length_rootSer]
+  have hli : ∀ (μ A B : PQ) (rg : List PQ), (unramW C T π μ A B rg N).ys.length = N := by
+    intro μ A B rg; simp [unramW, length_rootSer]
+  obtain ⟨hdi, hni, -⟩ := unram_readings (C := C) T π Ai Bi rgi N hN hμi hμii u
+  obtain ⟨hdj, -, hnj⟩ := unram_readings (C := C) T π Aj Bj rgj N hN hμj hμji u
   dsimp only [sepOK]
   rw [hTi, hTi, hli, hli, hdi, hdj, hnj hvj]
   have := hni hvi
   simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq]
-  exact ⟨⟨⟨by norm_num, this⟩, by norm_num⟩, trivial⟩
+  exact ⟨⟨⟨by omega, this⟩, by omega⟩, trivial⟩
 
+
+lemma sepOK_unram {C : Curve} (T π : PQ) {μi Ai Bi μj Aj Bj : PQ} (rgi rgj : List PQ)
+    (hμi : (tp μi).Monic) (hμii : Irreducible (tp μi)) (hμj : (tp μj).Monic) (hμji : Irreducible (tp μj))
+    (u : List PQ) (hvi : unramVal C.n (ev μi Ai) (ev μi Bi) u = 0)
+    (hvj : unramVal C.n (ev μj Aj) (ev μj Bj) u ≠ 0) :
+    sepOK C (powB C.n) (unramW C T π μi Ai Bi rgi) (unramW C T π μj Aj Bj rgj) u = true :=
+  sepOK_unramN T π rgi rgj 2 le_rfl hμi hμii hμj hμji u hvi hvj
 end Risch.AlgC.M1
