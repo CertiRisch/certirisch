@@ -429,9 +429,10 @@ theorem resDiv_spec (F : FactorDeliverable) {inp : AlgInput} (hS : S1 inp)
         (k : Ck) * (wdivFun inp.C (resDivOf F inp).2.1 (resDivOf F inp).2.2 P : Ck)
 ```
 
-(These texts are to be compiled against Appendix A's draft when signed off; `resDiv_spec`'s
-restructuring, the realization binders under the `∀`, is needed for the conjuncts that do not
-depend on a realization.)
+These texts compile in Appendix A's draft (`~/scratch/adr54/amendC/AppADraftNs.lean`: amendment B's
+namespaced draft with the three statements replaced; `lake env lean` reports no error). `resDiv_spec`
+is restructured, with the realization binders under the `∀`, so that the conjuncts that do not depend on a
+realization come first.
 
 **Effect on the run.** None: the run calls all three on `red inp`, which satisfies `hlen`
 (`length_red`). The failure-site table's rows for `res_upper_branch`, `trager_super` and
