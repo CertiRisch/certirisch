@@ -933,6 +933,7 @@ import Risch.AlgC.M1.PrinAux
 import Risch.AlgC.M1.PrinThm
 import Risch.AlgC.M1.PlaceOfVal
 import Risch.AlgC.M1.EmbR
+import Risch.AlgC.M1.DPlaceOver
 import Risch.Fac.Defs
 import Risch.Fac.ZList
 import Risch.Fac.Rabin
