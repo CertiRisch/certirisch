@@ -506,6 +506,24 @@ off): about 300–800 raw lines in the bridges row (the residue theorem on `FF C
 > row for S11. Estimate accepted (2,220–5,230), no split. Draft the
 > amendment text; stop for its short targeted review, then build.
 
+**The lead's follow-up (2026-11-23), verbatim** (the reviewer's preliminary notes,
+`~/scratch/review-adr54D/REPORT.md`, folded in below):
+
+> Before drafting amendment D, read the reviewer's preliminary notes on
+> your PLAN.md (~/scratch/review-adr54D/REPORT.md) and fold them in:
+> N-1 precP's finite clause must be N ≥ max(d_w + e_w·A_π + oD_w + 1,
+> oD_w + e_w·A_π + e_w) (finBand's ok test is stronger when d_w < 0;
+> example: e = 1, d_w = −3, A_π = 3 needs N ≥ 4, not 1), with an honest
+> and a negative guard via a checkPrinP_prec lemma; the clause at
+> infinity needs ordInf's k < N with infCoords' S. N-2 the first
+> conjunct uses Mults.zeroOn s. N-3 adopt checkPrinP_nil_false,
+> prinOf_spec_false and fib3_no_pcert (~/scratch/review-adr54C/
+> ProbeS11.lean) as permanent controls. N-4 the run calls prinOf on N·D,
+> so precP is needed at (s, N•mD), and the support's precision is
+> chosen after ordRed returns N. Commit amendment D's Lean text (the
+> restated M1-S11, precP, fibreOfN, fibreOfN_π, prinOf's plan) on m1e,
+> push, and stop: I'll re-start the targeted review then.
+
 ### Findings
 
 1. **H-1 (amendment C's review).** M1-S11's first conjunct uses `⟨[], []⟩` as the zero divisor.
@@ -532,7 +550,12 @@ off): about 300–800 raw lines in the bridges row (the residue theorem on `FF C
   `A = max(0, max_{w'} ⌈−d_{w'}/e_{w'}⌉)`):
   - `prinOf`'s `u = a·δ`, with `δ = Π π^A`, has order `d + A·e` at `w`;
   - `powB`'s denominators are `1`, so `finBand`'s `oD = 0` and `lo = A·e`;
-  - `ordFin` needs `k = d + A·e < |ys|`, and `finBand`'s `ok` needs `A·e + e ≤ |ys|`.
+  - `ordFin` needs `k = d + A·e + oD < |ys|`, and `finBand`'s `ok` needs `oD + A·e + e ≤ |ys|`.
+    So `|ys| ≥ max(d + A·e + oD + 1, oD + A·e + e)` (review N-1), which is `precPFin` with
+    `oD = 0`. When `d < 0` the second test is the stronger one: `e = 1`, `d = −3`, `A = 3` needs
+    `|ys| ≥ 4`, not `1`.
+  - **The clause is necessary** (`checkPrinP_prec`). A passing certificate's `ordFin` value forces
+    `aexp·e ≥ −d`, so `aexp ≥ A`, and `ok` and `k < N` give the two bounds.
 - **At infinity** (`e = e_∞`, `E = C.infExp`, `d = D(∞)`):
   - `ordInf` returns `k − e·S`, with `S = K − deg δ` and
     `K = max(E·(n − 1), max_i (deg uᵢ + E·i))`. A zero coordinate counts `E·i`, so
@@ -553,14 +576,24 @@ error)
 def clearExp (fw : FibreW) (ds : List ℤ) : ℕ :=
   ((fw.places.zip ds).map fun wd => (((wd.1.e : ℤ) - 1 - wd.2) / (wd.1.e : ℤ)).toNat).foldl max 0
 
-/-- **M1-D13p. The precision hypothesis for `checkPrinP`.** -/
-def precP (C : Curve) (s : WSupp) (mD : Mults) : Bool :=
-  ((s.fins.zip mD.fin).all fun fd =>
+/-- **M1-D13p (finite places):** `N ≥ max(d + e·A + 1, e·A + e)` (`oD = 0` for `powB`; N-1). -/
+def precPFin (s : WSupp) (mD : Mults) : Bool :=
+  (s.fins.zip mD.fin).all fun fd =>
     (fd.1.places.zip fd.2).all fun wd =>
       decide (((clearExp fd.1 fd.2 * wd.1.e : ℕ) : ℤ) + wd.2 < (wd.1.ys.length : ℤ) ∧
-        clearExp fd.1 fd.2 * wd.1.e + wd.1.e ≤ wd.1.ys.length)) &&
+        clearExp fd.1 fd.2 * wd.1.e + wd.1.e ≤ wd.1.ys.length)
+
+/-- **At infinity:** `max(d, 0) + e·E·(n − 1) < N` (`ordInf`'s `k = d + e·S < N`). -/
+def precPInf (C : Curve) (s : WSupp) (mD : Mults) : Bool :=
   (s.inf.places.zip mD.inf).all fun wd =>
     decide (max wd.2 0 + ((wd.1.e * C.infExp * (C.n - 1) : ℕ) : ℤ) < (wd.1.ys.length : ℤ))
+
+/-- **M1-D13p. The precision hypothesis for `checkPrinP`.** -/
+def precP (C : Curve) (s : WSupp) (mD : Mults) : Bool := precPFin s mD && precPInf C s mD
+
+/-- **The finite clause is necessary (N-1).** -/
+theorem checkPrinP_prec (C : Curve) [Fact (Irreducible C.toPolyK)] (s : WSupp) (mD : Mults) (pc : PCert)
+    (h : checkPrinP C s mD (Mults.zeroOn s) pc = true) : precPFin s mD = true
 
 /-- **M1-S11 (amended).** -/
 theorem prinOf_spec (C : Curve) [Fact (Irreducible C.toPolyK)] (h : superM1 C = true)
@@ -591,19 +624,50 @@ theorem fibreInfOfN_prec (C : Curve) (h : superM1 C = true) (N : ℕ) :
     ∀ w ∈ (fibreInfOfN C N).places, N ≤ w.ys.length ∧ w.e ≤ C.n
 ```
 
-**How the run uses them.** Given `(s, mD)` for a computed divisor, the run picks
+**How the run uses them (N-4).** The run calls `prinOf` on `N·D`, where `N` is the order from
+`ordRed` (M1-S10). So `precP` is needed at `(s, N•mD)`, and the support's precision is chosen after
+`ordRed` returns `N`. M1-S10 and M1-S10s read no precision (`ordRed` is a producer, and `wdivFun`
+and `PlaceIs` are precision-independent), so they are unchanged. For `(s, mD') = (s, N•mD)`, the
+run picks
 `N := 1 + max_w (A_w·n + max(d_w, 0) + n)` at the finite places and `N∞ := 1 + max(d_∞, 0) + n·E·(n − 1)`.
-It rebuilds the support with `fibreOfN … N` and `fibreInfOfN C N∞`. `precP` then holds by
+Here `d_w` and `d_∞` are `mD'`'s multiplicities and `A_w` is `clearExp` on them. It rebuilds the
+support with `fibreOfN … N` and `fibreInfOfN C N∞`. `precP` then holds by
 `fibreOfN_prec`, `fibreInfOfN_prec`, `e ≤ n` and `clearExp ≤ max |d|`. The run's lemma, at M1g,
 is bookkeeping; it is not stated here. The places are the same at every precision (separators,
 `μ`, `e`), so the multiplicities transfer: `wdivFun` reads `PlaceIs`, which is independent of
 precision. That is to be proved at the build, as `fibreOfN`'s places for different `N` lie over
 the same primes.
 
-**`prinOf`** (body unpinned, as for every producer). Its design is in `~/scratch/m1e-s11/PLAN.md`
-§3: the kernel of the order conditions over `ℚ` (a new `nullspaceQ`), the inverse by `solveF`, and
-a self-check by `checkPrinP` with `Mults.zeroOn s`. The completeness proof is §4 there. It needs
-the new lemma `L(0) = ℚ`.
+**`prinOf`'s plan** (M1-D13; body unpinned, as for every producer):
+1. `δ := Π_π π^{A_π}` over the listed finite fibres, with `A_π = clearExp`.
+2. Unknowns: `u ∈ ℚ[x]ⁿ`, coordinates in `powB`, with `deg uⱼ ≤ Dg`. `Dg` comes from `D(∞)`,
+   `deg δ` and `infExp`.
+3. Linear conditions:
+   - at each listed finite place, the first `d_w + e_w·A_π` coefficients of `u`'s numerator series
+     (`elemSeries` mod `μ`, `resCoords`) vanish;
+   - at `∞`, the leading expansion coefficients vanish (`infCoords`).
+4. The kernel by exact elimination over `ℚ` (a new `nullspaceQ` with its spec; only `ZMod p`'s
+   `nullspace` exists).
+5. Kernel `0`: answer `none`. Otherwise take a nonzero `u` from the kernel, set
+   `δ' := Π π^{A'_π}` (the clearing exponents of `−D`), and solve `u ⊗ u' = δδ'·one` for `u'`
+   (`mcPow`'s multiplication, `solveF`). Answer `some pc` only if
+   `checkPrinP C s mD (Mults.zeroOn s) pc` passes (a self-check).
+
+**Proof plan for M1-S11.**
+- **The first conjunct:** the self-check.
+- **The second conjunct**, given `precP`:
+  1. `a·δ` is integral (G5's `exists_clear`, `val_piPow_le`, `listed_of_wdivFun_ne`). Its
+     coordinates are polynomial (`powB_span`, M1-S4) and within the degree bound. With `precPFin`,
+     its expansion coefficients read its orders (`ordFin_some_of_bound`, `sord_eq_of_order`). So
+     the kernel is nonzero.
+  2. Any nonzero kernel element gives `z = u/δ` with `div z ≥ D`. Then `z/a ∈ L(0) = ℚ` (**new
+     lemma**: a function with no poles is constant, because `ℚ` is algebraically closed in `FF C`,
+     since `f` is irreducible over `Ck(x)`). So `z = c·a`.
+  3. With `precP` the readings are exact (`ordFin_value`, `ordInf_some_of_bound`, carried over from
+     G5 to `powB`, `mcPow C` through `BasisFacts`), and `a⁻¹δ'` has polynomial coordinates, which
+     `solveF` finds. So `checkPrinP` passes.
+- **G5's `checkPrin_complete`** (`Risch/G5/PrinComplete.lean:556`) is the classical template, with
+  an unspecified `N₀`. `precP` replaces `N₀` by an explicit bound.
 
 **`precP` sanity guards** (`~/scratch/adr54/amendD/PrecGuards.lean`, against the repository; all
 pass):
@@ -616,11 +680,15 @@ pass):
 | the same support, `D = 0` | `true` | |
 | `clearExp` on `[3, −3]` and `[1, 0]` | `3` and `0` | |
 | `D(∞) = 100` on `fibreInfOf` | `false` | `D(∞)` grows the bound |
+| `⟨[fibreOf (x−2)], …⟩`, `−3P₊ + 3P₋` (N-1's case: `e = 1`, `d = −3`, `A = 3`) | `precPFin` `false` | `finBand`'s `ok`: `A·e + e = 4 > 2`, although `d + A·e + 1 = 1 ≤ 2` |
 
 **Permanent controls** (`Test/Adr54Cex.lean`, at the build):
 - `checkPrinP_nil_false` (the review's probe): `⟨[], []⟩` fails on every checked support;
 - `fib3_no_pcert` (the review's probe): no certificate on the precision-3 witness at infinity for
   `D = 0`;
+- `prinOf_spec_false` (the review's probe): the unamended M1-S11 is false for every `prinOf`;
+- `checkPrinP_prec`'s negative guard (N-1's case at precision 2: no certificate) and its honest
+  guard (`some` at the precision the run picks);
 - `precP` false on §1's support at precision 2, and `prinOf` answering `some`, passing
   `checkPrinP`, at the precision the run picks (the honest control).
 
