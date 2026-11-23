@@ -6,7 +6,11 @@
   built. The tests (Appendix B) run the definitions, and the deliverable through the interface.
 - **Review:** `notes/reviews/2026-11-22-adr56.md` (REPORT.md verbatim, the resolutions, the
   provenance check).
-- **Next:** the build, F2a–F2e, under the stop triggers; stop for trust-base sign-off before the gate.
+- **Built (branch `f2-build`, 2026-11-22):** F2-S1–S5 proved, axioms `propext`, `Classical.choice`,
+  `Quot.sound` (§Build). Trust base signed off by the lead (2026-11-22): `Test/Adr56Statements.lean`,
+  `scripts/test_adr56_statements.py`, their `ci.yml` and `fullsuite.sh` lines, lemma-map row
+  `RISCH-0056-1` (§Build, sign-off).
+- **Next:** the gate merge of `f2-build`; then M1c (ADR 0054).
 - **Depends on:**
   - ADR 0052, signed off: B-D2 `FactorSystem`, B-D3 `FactorDeliverable` (F2's obligation), B-S3
     (the irreducibility half from a factorization system), decision 5 (the interface principle), F1's
@@ -50,6 +54,88 @@
   computable `def`; no candidate list is built. F2-S2/S2b are unchanged.
 - **L-6:** F2a is 425–1,020; the timings are re-measured (7.9 s); ADR 0054's totals are updated.
 - The thesis now has an OCR text layer on `main` (`962d8bb8`); this ADR read it from page images.
+
+## Build (2026-11-22)
+
+`Risch/AlgC/F2/`, 1,163 lines in 10 modules; every statement proved, axioms `propext`,
+`Classical.choice`, `Quot.sound`; no stop trigger fired (all stages came in under their calibrated
+lower figures).
+
+| stage | modules | lines | calibrated | statements |
+|---|---|---|---|---|
+| F2a | `Defs` (F2-D1–D6 verbatim), `Norm` | 176 | 425–1,020 | F2-S1 `toPoly_normQ` |
+| F2b | `Embed` (the embeddings `φ θ`, the product formula `normQ_map_eq_prod`), `Basic` (lift and shift under `φ θ`; `Norm(bc) = Norm b · Norm c`; `Norm(p) = pᵈ`) | 171 | 1,600–4,000 | (lemmas) |
+| F2c | `Shift` | 151 | 1,200–3,000 | F2-S2 `exists_good_shift`, F2-S2b `findShift_spec` |
+| F2d | `Lift` (`dvd_normQ`; Theorem 8.16, squarefree case), `Trager` (Theorem 8.17, `trager_step`), `Sqf` | 416 | 2,000–5,000 | F2-S3 `factorSqfNF_spec` |
+| F2e | `Factor` (`yun_monic_gen`, the assembly), `Deliver` (F2-D7, D8 verbatim) | 249 | 595–1,360 | F2-S4 `factorNF_spec`, F2-S5 |
+
+**Proof routes that differ from the plan:**
+- **Theorem 8.18 (F2c)** is counted over an algebraic closure `E` of `L` directly on
+  `Norm(a(z − sα)) = Π_θ a^{ψ θ}(z − s·θ)`: its roots `β + s·θ` are distinct within one `θ` (`a`
+  squarefree), and a collision between `θ ≠ θ'` forces `(s : E) = (β' − β)/(θ − θ')`, so at most
+  `d(d − 1)·n² ≤ shiftBound a` values are bad (no radical of the norm needed). `sqfreeQ_iff`
+  (`sqfreeQ T = true ↔ Squarefree T`) comes from `normXgcd_fst_toPoly`.
+- **Theorem 8.16 (F2d)** is proved only where it is used, for a squarefree norm, and by coprimality
+  with the cofactor: if `Norm f = w·w'` with `w, w'` coprime and `f ∣ w`, each conjugate `f^{φ θ}`
+  divides `w`, so is coprime to `w'`, so `Norm f` is coprime to `w'`, which makes `w'` a unit.
+  GCL's proof (p. 380) concludes `Π σᵢ(a) ∣ b` from `σᵢ(a) ∣ b` for each `i`, which needs the
+  conjugates pairwise coprime; the argument here does not.
+- **Theorem 8.17 (F2d)** matches `normalizedFactors b` with `factorQ`'s factors of the norm by unique
+  factorization (`factors_unique`) and shows each normalized `gcd(b, q)` is exactly the factor with
+  norm `q`, by squarefreeness of `b`.
+- **Two `BEq` instances on `NF P` (F2e).** ADR 0033's `BEq (NF P)` (coefficient vectors) and the one
+  `Risch.Poly.yun` derives from `DecidableEq` are not definitionally equal, so polynomial operations
+  inside `yun` and in `factorSqfNF` use different instances. The proofs stay at the `toPoly` level
+  (Mathlib polynomials, no `BEq`): `yun_monic_gen` is F1's `yun_monic` over any characteristic-0
+  field (review L-3), and `tpl_prod` replaces `Risch.Poly.toPoly_list_prod`. No definition changed.
+
+**The lead's sign-off of the build (2026-11-22), verbatim:**
+
+> Signed off: Test/Adr56Statements.lean, scripts/
+> test_adr56_statements.py, the ci.yml and fullsuite.sh lines, lemma-map
+> row RISCH-0056-1. Record in ADR 0056 the GCL Theorem 8.16 erratum (the
+> coprimality step) and the build's actual size as calibration evidence;
+> record the two BEq instances on NF P as known debt to resolve at K0.
+> Run gate_merge.sh f2-build. […]
+
+**Erratum: GCL Theorem 8.16 (p. 380).** GCL's proof writes `Norm(a) = b·c` with `b, c` coprime and
+`a ∣ b`, notes that every conjugate `σᵢ(a)` divides `b`, and concludes `Norm(a) = Π σᵢ(a) ∣ b`.
+Divisibility of a product by each factor separately needs the factors pairwise coprime, which the
+proof does not establish (and conjugates of an irreducible factor over `F(α)` need not be coprime
+in general). The conclusion holds by coprimality with the cofactor instead: each `σᵢ(a)` divides
+`b`, so is coprime to `c`; hence `Π σᵢ(a) = b·c` is coprime to `c`, so `c` is a unit
+(`isUnit_of_normQ_eq_mul`, `irreducible_normQ`, `Risch/AlgC/F2/Lift.lean`). The build proves the
+theorem only where it is used (a squarefree norm), which is all Algorithm 8.10 needs.
+
+**Calibration evidence.** The build is 1,163 lines against 5,820–14,380 calibrated (raw
+3,600–8,800): about 0.13–0.32× the raw figures, and under every stage's lower calibrated figure
+(F2a 176/425, F2b 171/1,600, F2c 151/1,200, F2d 416/2,000, F2e 249/595). The 2× factor for "a new
+completeness proof with no template" over-estimated this piece: Mathlib supplied the resultant's
+product formula (`resultant_eq_prod_eval`), unique factorization (`factors_unique`,
+`normalizedFactors`) and splitting fields, and F1's assembly carried over almost verbatim.
+
+**Known debt (resolve at K0): two `BEq` instances on `NF P`.** ADR 0033's `instance : BEq (NF P)`
+(coefficient vectors, through `Ext P`) and the `instBEqOfDecidableEq` that `Risch.Poly`'s generic
+code (`yun`, `gcdU`, `toPoly_list_prod`, …) derives from `DecidableEq` are not definitionally equal,
+so a polynomial operation over `NF P` elaborates differently inside generic code and in `NF`-level
+code. F2 works around it at the `toPoly` level; a `K`-generic stack (ADR 0052's K0) should settle on
+one instance (e.g. derive `NF`'s `BEq` from `DecidableEq`, or state the generic lemmas for any
+`LawfulBEq`).
+
+**Tests:** `Test/Adr56.lean` (Appendix B against the library: 42 guards, 8.1 s, 4.3 GB) and
+`Test/Adr56Quick.lean` (its first section, the value-level guards for M7 and M14, split out as the
+review suggested). **Statement check:** `Test/Adr56Statements.lean` (3.8 s, 4.3 GB; F2-S1–S5
+verbatim; F2-D1–D8 by `rfl` copies, `findShiftFrom` by its two equations; R2 guards through
+`factorSystemNF` and `irrCertNF` over three fields) and `scripts/test_adr56_statements.py` (15
+perturbations fail, 2 honest copies pass).
+
+**Mutation, retargeted to the library (harness rule 10):** `notes/decisions/0056-mutants-build.json` (draft: the 10
+library modules in dependency order, 64 proofs `sorry`'d by the harness; tests `Test/Adr56.lean`):
+16 caught, M11 equivalent (as in §8, now citing `normXgcd_fst_toPoly`), M7 and M14 caught by a
+timeout, `--strict-listings`, exit 0 (BASE 9.3 s, 5,042 MB). M12's and M15's patterns were lengthened
+to stay unique in the combined text (the library's statements quote them), with the same
+replacements. `notes/decisions/0056-mutants-build-quick.json` (tests `Test/Adr56Quick.lean`): M7
+and M14 caught by `#guard`, exit 0.
 
 ## The lead's direction (2026-11-22), verbatim
 
