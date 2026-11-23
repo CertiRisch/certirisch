@@ -20,7 +20,7 @@ def piProd (s : WSupp) : PQ := (s.fins.map (·.π)).prod
 
 /-- **Amendment E item 6 (`hsep`). Separated reduction at `p`:** the fibre polynomials are
 `p`-integral, their product reduces to a separable polynomial, and each `π` divides `f` over `ℚ` or
-reduces to a polynomial coprime to `f̄` (strengthened 2026-11-24 from "`π̄` divides `f̄` or is coprime
+reduces to a polynomial coprime to `f̄` (strengthened 2026-11-23 from "`π̄` divides `f̄` or is coprime
 to it", which let a fibre with `π ∤ f` collide with the branch locus). With `goodRed5` (`f̄`
 separable, `p ∤ n`) the reduced points of distinct places are distinct and every `μ̄` is squarefree. -/
 def SepRed (p : ℕ) [Fact p.Prime] (s : WSupp) (f : PQ) : Prop :=
