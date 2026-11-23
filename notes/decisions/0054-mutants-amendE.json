@@ -43,6 +43,21 @@
    "name": "E7 primeOKB: d = g not checked",
    "old": "  (List.range (supGenus n f.natDegree)).all fun d' =>",
    "new": "  (List.range (supGenus n f.natDegree - 1)).all fun d' =>"
+  },
+  {
+   "name": "E8 sepBound: the Bézout pair for P, P′ dropped",
+   "old": "  let polys : List PQ := [P, bz.2.1, bz.2.2] ++ s.fins.flatMap fun fw =>",
+   "new": "  let polys : List PQ := [P] ++ s.fins.flatMap fun fw =>"
+  },
+  {
+   "name": "E9 sepBound: the Bézout pairs for π, f dropped",
+   "old": "    [fw.π, bz'.2.1, bz'.2.2]",
+   "new": "    [fw.π]"
+  },
+  {
+   "name": "E10 sepBound: the fibre polynomials dropped",
+   "old": "    [fw.π, bz'.2.1, bz'.2.2]",
+   "new": "    [bz'.2.1, bz'.2.2]"
   }
  ]
 }

@@ -1060,17 +1060,115 @@ M1-S10s and M1-S10 gain, after `hdeg`, the hypothesis that G5's `redDiv_torsion`
   - **Risk.** It is in the restated conclusions, not in the wrappers. If they run past 1,000 lines, I
     stop and report before finishing M1-S12ᵇ.
 
+### Item 6 (the lead's decision, 2026-11-23): separated reduction (`hsep`) for M1-S10 and M1-S10s
+
+> Option A signed off: add hsep to M1-S10 and M1-S10s (reduced fibre
+> polynomials squarefree, each a factor of f̄ or coprime to it), as
+> amendment E item 6; the run computes a discriminant bound and
+> discharges hsep by a proved lemma (past the bound, every prime
+> satisfies it), as polyInt_of_witBound does for hint; a guard on
+> μ = x² + x + 5 (p = 19 passes witBound but collides: refused) with an
+> honest prime accepted. Merge the item docs-only. Continue ordRed's
+> engine and M1-S12ᵇ's closure. Before M1f's gate, stop for one
+> targeted review covering hsep and the restated certificate-level
+> statements (checkK5Rest, checkK5_sound_of, checkPrin_complete_of,
+> WitnessExtP, and any others in the closure that are restated rather
+> than wrapped), then trust-base sign-off.
+
+- **Why.** With only `hint`, distinct places can reduce to the same point mod `p`, and a `μ̄` can be
+  non-squarefree. Then `ordRed` has to group its linear conditions by reduced point: factor every `μ̄`
+  and compare points across extension fields `𝔽_p[θ]/(h̄)`. Under `hsep`, the reduced points over `π̄`
+  are the `n·deg π` distinct points `(ᾱ, β̄)` with `π̄(ᾱ) = 0` and `β̄ⁿ = f̄(ᾱ)`:
+  - `π̄` is separable;
+  - the `π̄`s are pairwise coprime;
+  - `p ∤ n`;
+  - `f̄(ᾱ) ≠ 0` off the branch fibres.
+  By `pt_root_injective`'s count, each `μ̄` is squarefree. So each place's conditions are the reduction
+  of the ℚ-side ones in `𝔽_p[θ]/(μ̄)`, a product of fields, with no factoring and no grouping.
+- **The texts** (in the namespaced draft; `lake env lean`: exit 0, no error, every guard passes).
+  M1-S10s and M1-S10 gain `(hsep : SepRed p s f)` after `hint`.
+
+  ```lean
+  /-- The product of the support's finite fibre polynomials. -/
+  def piProd (s : WSupp) : PQ := (s.fins.map (·.π)).prod
+
+  /-- **Amendment E item 6 (`hsep`). Separated reduction at `p`:** the fibre polynomials are
+  `p`-integral, their product reduces to a separable polynomial, and each reduced `π̄` divides `f̄` or is
+  coprime to it. With `goodRed5` (`f̄` separable, `p ∤ n`) the reduced points of distinct places are
+  distinct and every `μ̄` is squarefree. -/
+  def SepRed (p : ℕ) [Fact p.Prime] (s : WSupp) (f : PQ) : Prop :=
+    (∀ fw ∈ s.fins, polyInt p fw.π = true) ∧
+    (redPoly (p := p) (CPolynomial.toPoly (piProd s))).Separable ∧
+    ∀ fw ∈ s.fins, redPoly (p := p) (CPolynomial.toPoly fw.π) ∣ redPoly (p := p) (CPolynomial.toPoly f) ∨
+      IsCoprime (redPoly (p := p) (CPolynomial.toPoly fw.π)) (redPoly (p := p) (CPolynomial.toPoly f))
+
+  /-- The run's bound for `hsep` (amendment E item 6): past the coefficients of the support's fibre
+  polynomials, of a Bézout pair for `P = Π π` and `P′`, and of a Bézout pair for each `π` and `f`.
+  These coefficients' denominators divide the discriminant of `P` and the resultants `Res(π, f)`. -/
+  def sepBound (s : WSupp) (f : PQ) : ℕ :=
+    let P := piProd s
+    let bz := CPolynomial.normXgcd P (CPolynomial.derivative P) 0
+    let polys : List PQ := [P, bz.2.1, bz.2.2] ++ s.fins.flatMap fun fw =>
+      let bz' := CPolynomial.normXgcd fw.π f 0
+      [fw.π, bz'.2.1, bz'.2.2]
+    ratBound (polys.flatMap fun a => (List.range (a.natDegree + 1)).map a.coeff)
+
+  /-- **Amendment E item 6 (`hsep` met by the run):** on a checked support (monic, irreducible,
+  pairwise coprime `π`s), past `sepBound s f`, every prime with `goodRed5` meets `SepRed`. -/
+  theorem sepRed_of_sepBound (C : Curve) [Fact (Irreducible C.toPolyK)] (h : superM1 C = true) (f : PQ)
+      (hf : superF C = some f) (gw : GoodW) (s : WSupp) (hs : checkSuppP C s = true) (p : ℕ)
+      [Fact p.Prime] (hp5 : goodRed5 p C.n f gw = true) (hp : sepBound s f < p) : SepRed p s f := by
+    sorry
+  ```
+
+- **How the run meets it.** It calls `primeOfB` with `B ≥ max (witBound s) (sepBound s f)`. By
+  `polyInt_of_witBound` and `sepRed_of_sepBound`, every prime past `B` with `goodRed5` meets both
+  `hint` and `hsep`, and `primeOfB_spec` gives `goodRed5`. `primeOfB_spec` holds for every `B`, so it is
+  unchanged.
+- **Why `sepRed_of_sepBound` is true (proof plan).**
+  - `checkSuppP` makes the `π`s monic, irreducible and pairwise coprime (`pi_coprime_of_checkSuppP`).
+    So `P` is squarefree over `ℚ`, and `normXgcd` gives `a·P + b·P′ = 1`.
+  - Each `π` either divides `f`, or is coprime to it with `u·π + v·f = 1`.
+  - Past the bound every coefficient involved is `p`-integral, and `f` is (`goodRed5`). Reducing the
+    identities gives:
+    - `P̄` separable;
+    - `IsCoprime π̄ f̄`;
+    - or `π̄ ∣ f̄`, because a quotient by a monic `p`-integral polynomial is `p`-integral.
+- **Rule 9c.** `hsep` reads `p`, `s` and `f`, all computed by the run. `sepBound` is computed from `s`
+  and `f`. No problem data is supplied.
+- **Degenerate settings.**
+  - An empty support: `P = 1`, so `SepRed` holds trivially; `sepBound` is the `ratBound` of `[1, …]`.
+  - Branch fibres (`π ∣ f`): a collision there makes `f̄` inseparable, which `goodRed5` already
+    excludes. So `hsep` binds only on unramified fibres.
+- **The guard example differs from the decision's, and why.** On a real support over `x² + x + 5`
+  (`y² = x³ + 1`), `witBound` is `176`: `ratBound` sums `den + |num|` over every witness coefficient,
+  and the place's `μ` there is `x⁴ − 16x² + 140`. So `p = 19` is already refused by `hint`. My earlier
+  claim looked only at `μ`'s coefficients. A collision past `witBound` needs a discriminant larger than
+  a sum of coefficients.
+  - **The example used:** `π = x² + 13x − 1`, with prime discriminant `173`, on
+    `y² = x(x² + 14x − 1)`. There `T ≡ X²` mod `π`, so the fibre has two places with `μ = π`,
+    `α = X`, `y(0) = ±X`.
+  - **At `p = 173`** (`witBound = 48`): `goodRed5` and `hint` hold, but `π̄ = (x + 93)²`, so both
+    points of each place coincide.
+  - **`sepBound = 959`** refuses 173, and the honest prime `967` (with `goodRed5`) is accepted.
+  - **The `x² + x + 5` case** is kept as a guard: `19 ≤ witBound` and `19 ≤ sepBound`.
+  - All are machine-checked `#guard`s in `Tests.lean`.
+- **Failure sites.** One row added, citing `sepRed_of_sepBound`. `check_failure_sites.py … --draft
+  ~/scratch/adr54/amendE/AppADraftNs.lean --root .`: `failure-site check passed (33 rows, …)`, exit 0.
+- **Mutants.** E8–E10 drop `sepBound`'s parts; all are caught (table below).
+
 ### Mutation table
 
 Spec `notes/decisions/0054-mutants-amendE.json`; the draft is `~/scratch/adr54/amendE/Draft.lean`, the
 tests are `Tests.lean` beside it. Command: `python3 scripts/mutate_common.py … --strict-listings`.
 
 Re-recorded after review M-1, with `TestsE7.lean`'s four guards adopted into `Tests.lean` and E7's
-`required` listing dropped (spec diff: `"required": {}`). Exit 0:
+`required` listing dropped (spec diff: `"required": {}`): 6 caught, 1 equivalent, exit 0. Re-recorded
+again for item 6, with mutants E8–E10 and item 6's guards. Exit 0:
 
 ```
 memory cap (rule 13): 16384 MB per compile
-BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (3.2 s, peak 5337 MB)
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (3.6 s, peak 5343 MB)
 E1 primeOKB: pUnit y₀ dropped: 0 #guard failures, 0 other errors -> survives (equivalent: pUnit y₀ follows from the other conditions: leftInvP at d = 1 requires the Taylor matrix p-integral, and its entry for x⁰dx/y at t⁰ is y₀⁻¹, so p ∤ num y₀; y₀ⁿ = f(x₀) with x₀ and f p-integral (pInt, goodRed5) makes y₀ p-integral (g ≥ 1 on G5's scope); kept explicit in primeOKB)
 E2 primeOKB: pInt x₀ dropped: 1 #guard failures, 0 other errors -> caught
 E3 primeOKB: goodRed5 dropped: 4 #guard failures, 0 other errors -> caught
@@ -1078,7 +1176,11 @@ E4 primeOKB: left inverses not checked: 4 #guard failures, 0 other errors -> cau
 E5 primeOfB: the search starts at B: 1 #guard failures, 0 other errors -> caught
 E6 taylorInv: the transpose: 4 #guard failures, 0 other errors -> caught
 E7 primeOKB: d = g not checked: 2 #guard failures, 0 other errors -> caught
-summary: 6 caught, 1 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory []
+E8 sepBound: the Bézout pair for P, P′ dropped: 1 #guard failures, 0 other errors -> caught
+E9 sepBound: the Bézout pairs for π, f dropped: 1 #guard failures, 0 other errors -> caught
+E10 sepBound: the fibre polynomials dropped: 1 #guard failures, 0 other errors -> caught
+summary: 9 caught, 1 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory []
+exit 0
 ```
 
 - **E1 (`pUnit y₀` dropped) is equivalent:** `leftInvP` at `d = 1` requires the Taylor matrix to be
@@ -1861,6 +1963,7 @@ The `notElementary` exhibit for `S₁⁰` (`∫ dx/y`: `ResidueFree`) and a nonz
 | `N·D` not principal but `D` torsion | a false `notElementary` | `torsion_iff_red` |
 | on `S1b`: `N·D` not principal but `D` torsion (amendment E) | a false `notElementary` | `torsion_iff_red_b` |
 | a prime where the base point degenerates (`x₀` not `p`-integral, `y₀ ≡ 0`, the Taylor matrix singular mod `p`; amendment E) | `torsion_iff_red_b` inapplicable, a false answer | `primeOfB_spec` |
+| a prime where distinct places reduce to the same point, or a `μ̄` is not squarefree (amendment E item 6) | `ordRed_sound`/`ordRed_complete` inapplicable | `sepRed_of_sepBound` |
 | the assembled runs refuse in scope | incompleteness | `completeOn_M10`, `completeOn_M1` |
 
 `check_failure_sites.py`'s output is in §Commands run.
