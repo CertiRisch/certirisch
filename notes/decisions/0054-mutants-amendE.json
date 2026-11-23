@@ -1,7 +1,9 @@
 {
- "draft": "/home/claude/scratch/adr54/amendE/Draft.lean",
+ "draft": [
+  "../../Risch/AlgC/M1/PrimeB.lean"
+ ],
  "tests": [
-  "/home/claude/scratch/adr54/amendE/Tests.lean"
+  "../../Test/Adr54E.lean"
  ],
  "helpers": [],
  "equivalent": {
