@@ -62,6 +62,12 @@ out; **none is refused**:
 - **Constants met per built entry** (absorbed or not): at most 3, so `FQ (k + 3)` suffices: 153
   none, 1,203 one, 179 two, 14 three.
 
+- **Through the Lean draft itself** (checklist item 9: `buildC (cfFQ k)` re-checked by `repOfC`,
+  compiled): **1,551 built and checked, none refused, 378 timeouts**. 1,321 have a descent (`abs`)
+  and 230 are generic. 1,113 are absorbed with a constant reaching the top: the prototype's 1,115
+  less 2 timeouts. The prototype's 44 `e^q` absorptions are **not** reproduced (`shiftsOf` absorbs
+  log constants only), so 43 of them are generic.
+
 **Two findings shape the design.**
 
 1. **The signed-off certificate language cannot express any of it.** ADR 0018's `RepCertK`
@@ -629,11 +635,100 @@ exit 0
 
 ### 8. Mutation table (the shared harness, `--strict-listings`)
 
-MUTATION_OUTPUT
+Spec `~/scratch/adr55/mutants.json` (copy: `0055-draft/mutants.json`): the draft, the tests, no
+proved helpers, 26 mutants (M21 dropped: `StepK.log`'s proof field enforces that check), none
+argued equivalent.
+
+```
+cd ~/scratch/wt-adr53 && systemd-run --user --scope -q -p MemoryMax=16G -p MemorySwapMax=0 \
+  -p OOMPolicy=continue -- nice -n 19 python3 scripts/mutate_common.py ~/scratch/adr55/mutants.json \
+  --root ~/scratch/wt-adr53 --timeout 3000 --memory-max 12288 --strict-listings
+memory cap (rule 13): 12288 MB per compile
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (554.4 s, peak 5075 MB)
+M1 genL ignores the shift: 4 #guard failures, 0 other errors -> caught
+M2 genE drops the ledger check: 1 #guard failures, 0 other errors -> caught
+M3 genE value without the ledger factor: 3 #guard failures, 0 other errors -> caught
+M4 rwE constant without the shifts: 1 #guard failures, 0 other errors -> caught
+M5 rwL constant without the shifts: 2 #guard failures, 0 other errors -> caught
+M6 rwL accepts N = 0: 1 #guard failures, 0 other errors -> caught
+M7 descent: the top value unchecked: 1 #guard failures, 0 other errors -> caught
+M8 descent: the tower unchecked: 1 #guard failures, 0 other errors -> caught
+M9 descent: regularity over K0 unchecked: 1 #guard failures, 0 other errors -> caught
+M10 ledger: index unchecked: 1 #guard failures, 0 other errors -> caught
+M11 ledger: c = 0 accepted: 1 #guard failures, 0 other errors -> caught
+M12 ledger: b = 0 accepted: 1 #guard failures, 0 other errors -> caught
+M13 ledger: length unchecked: 1 #guard failures, 0 other errors -> caught
+M14 builder never refuses rootOverLog: 3 #guard failures, 0 other errors -> caught
+M15 builder: no pass 2: 3 #guard failures, 0 other errors -> caught
+M16 shifts: no exp-generator candidate: 3 #guard failures, 0 other errors -> caught
+M17 builder: genE never drops the symbols: 1 #guard failures, 0 other errors -> caught
+M18 builder: one symbol fewer (exp entries): 1 #guard failures, 0 other errors -> caught
+M19 builder: one symbol fewer (log entries): 1 #guard failures, 0 other errors -> caught
+M20 checker inverts zero: 1 #guard failures, 0 other errors -> caught
+M22 checker: log 0 as a rewrite: 1 #guard failures, 0 other errors -> caught
+M23 checker: negative powers of zero: 1 #guard failures, 0 other errors -> caught
+M24 run: ADR 0044's answers not tried first: 2 #guard failures, 0 other errors -> caught
+M25 run: S2's run on an exp tower: 1 #guard failures, 0 other errors -> caught
+M26 ledger exponent with the wrong sign: 12 #guard failures, 0 other errors -> caught
+M27 checker: a subterm left unvisited: 1 #guard failures, 0 other errors -> caught
+summary: 26 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory []
+exit 0
+```
+
+The first run (same command, before the fixes below) exited 1 with 3 unexplained survivors:
+
+- **M16**: its mutation text had an unbalanced parenthesis (31 compile errors, 0 `#guard`
+  failures). Fixed in the spec; now caught by 3 guards.
+- **M17** (`genE` never drops the symbols) survived. After `towEq` began comparing derivations,
+  the dropped constant no longer decides the descent: it fixes which constant factor the exp
+  generator's value carries (generator `eˣ` with value `2t`, against generator `e^{x+σ₀}` with
+  value `t`). New guard **G17** (`exp(x + log 2)`: the certificate's `genE` drops `σ₀`).
+- **M18** (one symbol fewer for exp entries) survived: no test used three exp constants. New guard
+  **G18** (`e + eⁿ + e^{n²}`, independent over ℤ: `gen n=0 L=3`).
+
 
 ### 9. Corpus reach through the Lean entry points
 
-REACH_OUTPUT
+Command (no lock, nice 19, correctness mode: times are not measurements), on the 1,929 parametric
+entries `buildS` fails on, 180 s per entry, 10 in parallel. `speccorpus tbdraft` imports a copy of the
+draft (`Risch/TBDraft.lean` in the scratch worktree `wt-tb`), runs `buildC (cfFQ k)` and re-checks
+the result with `repOfC`:
+
+```
+cd ~/scratch/tb-scope/rt && rm -f p_tbdraft.jsonl && systemd-run --user --scope -q -p MemoryMax=24G \
+  -p MemorySwapMax=0 -p OOMPolicy=continue nice -n 19 python3 p2.py 180 10 tbdraft > p3.out 2>&1
+[('abs', 1321), ('timeout', 378), ('gen', 230)]
+exit 0
+```
+
+Against the prototype (v2, `p_paramproto.jsonl`), per entry (`python3 ~/scratch/adr55/reach_cmp.py`;
+prototype outcome first, then the draft's):
+
+```
+draft [('abs exp', 1321), ('timeout', 378), ('gen exp', 230)]
+ledger sizes [(1, 1186), (2, 200), (0, 151), (3, 14)]
+1320 ('built-abs', 'abs exp')
+357 ('timeout', 'timeout')
+164 ('built', 'gen exp')
+43 ('built-abs', 'gen exp')
+23 ('timeout', 'gen exp')
+20 ('built-abs', 'timeout')
+1 ('built', 'timeout')
+1 ('built', 'abs exp')
+```
+
+- **1,551 built and checked (80%), none refused, 378 timeouts.** Every built entry has an exp step
+  (the `xⁿ` front end), so every one goes to `toS2b` in `integrateC` today. `abs` (a descent
+  passes) is 1,321, `gen` 230.
+- By the prototype's classes (`absorbed` with `run1_depends`: a constant reaches the top before
+  absorption): of its 1,115 absorbed entries without `e^q`, the draft gives `abs` for 1,113 (2 time
+  out). Of its 44 absorbed entries **with** `e^q`, the draft absorbs none: 43 are `gen` (1 times
+  out). `shiftsOf` absorbs log constants only. So the draft's absorbed count is **1,113**, not
+  1,159. The prototype's entries with no constant at the top give `abs` (207) or time out (17). Its
+  non-absorbed entries give `gen` (164) apart from 1 `abs` and 1 timeout. 23 prototype timeouts
+  are built (`gen`).
+- Ledger sizes (built): 0: 151, 1: 1,186, 2: 200, 3: 14. Three symbols suffice on the corpus.
+
 
 ### 10. Non-vacuity
 
@@ -671,3 +766,1249 @@ None here: the run calls `rischK₀` with ADR 0039's `dyn` parameters (`dyn_soun
 At build: `Test/Adr55Statements.lean` (TB-S0a–TB-S9 verbatim, the definitions pinned) with its
 negative-control script, registered in `ci.yml` and `fullsuite.sh` (trust base: the lead's
 sign-off before the gate, as ADR 0053's).
+
+## B5 spike: completeness (2026-11-23, the lead's request; scratch)
+
+A paper proof of TB-S8 with its Lean dependencies, written while the runs finished:
+`0055-draft/b5-spike.md` (copy of `~/scratch/adr55-spike/SPIKE.md`). **Stop trigger 5 applies, and
+more: TB-S8 and three clauses of TB-S6 are false as drafted.** Counterexamples checked in Lean
+(`#eval` on the draft, `~/scratch/adr55-spike/SpikeA.lean`):
+
+- CE1 `e + e⁷ + e⁹ + e¹¹`: `tooMany`, but a one-symbol certificate passes `repOfC`;
+- CE1b `log 2 + log 3 + log 6 + log 5`: `tooMany`, but a three-symbol certificate passes;
+- CE2 `exp(½ log x²)` and CE3 `eˣ + exp(x/2 + ½ log(x²eˣ))`: `rootOverLog` on inputs in
+  `InTransClass`.
+
+Beyond the bounded searches, the drafted statement is not provable as stated. The exchange
+argument compares symbols that mean different constants (no field map relates them), and the
+transfer from the formal builder to the analytic class needs the symbols' actual values to be
+algebraically independent (Schanuel-type) unless no symbol reaches the tower's derivation (SF).
+The spike proposes, for the lead's decision, a restatement with a paper proof:
+
+- unbounded symbols (`tooMany` disappears);
+- log arguments split into a squarefree coprime base (a certificate annotation);
+- restarts refused as `outOfClass`;
+- the class hypothesis with SF or an explicit independence hypothesis.
+
+It also gives a re-estimate of B5 at 2,600–5,100 raw lines (the draft's 1,500–3,000 was for a
+false statement).
+
+## Appendix A: the Lean draft v1 (`~/scratch/adr55/Draft.lean`, verbatim; copy `0055-draft/Draft.lean`)
+
+```lean
+import Risch.ParamFront.SoundFQ
+import Risch.FF.Span
+import Risch.Analytic.Germ
+import Risch.Analytic.Complex
+
+/-!
+# ADR 0055 (draft v1): the complete Lean tower builder, definitions and statements
+
+**Draft, not signed off.** The lead's decisions on v0.1 (2026-11-22): D1 (a) a new certificate
+`RepCertC` beside ADR 0018's `RepCertK` (`repOfK`, `repOfS` and their statements untouched);
+D2 (a) formal constant symbols that must cancel in the top value, with a specialization theorem
+for both answers (the δ-test is a measurement only); D3 (a) one ADR, completeness under its own stop
+trigger; D4 `rootOverLog` refused with a proved meaning; `FQ (k + 3)`.
+
+- TB-D1 `FQL.liftFn`, `Frac.mapF`, `LvlK.mapF`, `TowerK.mapF`: the inclusion `FQ k → FQ (k + j)`
+  and its extension to the levels and towers (computable coefficient maps; their ring-hom
+  properties are TB-S0a, TB-S0b).
+- TB-D2 `LedgerE`, `Ledger.a`, `Ledger.b`, `Ledger.comb`: the constant symbols' ledger. A symbol
+  `σᵢ` (an element of `K'`, `FQ.fvar (k+3) (k+1+i)` for `FQ`) stands for a constant of the
+  structure; an entry records one fact `E(a) = b` about it: `logK i c b` (`E(c·σᵢ) = b`: `σᵢ` is
+  `Lg b / c`) or `expK i a` (`σᵢ = E(a)`).
+- TB-D3 `AnnC`, `RepCertC`, `DescentC`: the certificate (witnesses only, rule 9c): per position an
+  annotation; the ledger; optionally a descent (the tower and the top value over the small field).
+- TB-D4 `visitC`, `walkC`, `repOfC`: the checker. Every value, the tower and every identity are
+  computed from `e` and the witnesses; identities are decided in `LvlK K' n`.
+- TB-D5 `buildC`, `RefuseC`: the builder (untrusted where it searches, but its refusals carry
+  meanings) and its typed refusals.
+- TB-D6 `integrateC`, `ResultC`, `ResultC.Holds`: the run on log towers (S2b takes the exp towers)
+  and what an answer means.
+- TB-D7 `QDiv`, `Ledger.Consistent`, `Ledger.Defined`, `SpecDefined`: the meaning's hypotheses.
+- TB-D8 `ChainTrans`, `InTransClass`, `ValidC`, `NeedsMore`, `RefuseC.Meaning`, `CompleteOnC`: the
+  class, stated without the builder, and the interface (ADR 0052 decision 5).
+-/
+
+namespace Risch.TB
+
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.M2I
+open Risch.Build (ExpLog)
+open scoped Differential
+
+universe u
+
+/-! ## TB-D1: lifts -/
+
+namespace FQL
+
+variable {k : ℕ}
+
+/-- The same sparse polynomial, read with more variables. -/
+def liftP (j : ℕ) (a : PolyK k) : PolyK (k + j) := ⟨a.val, a.wf, SP.varsBelow_mono (by omega) a.bd⟩
+
+def liftPair (j : ℕ) (x : FQpair k) : FQpair (k + j) := ⟨liftP j x.n, liftP j x.d, x.hd⟩
+
+/-- Cross-multiplication is decided on the sparse polynomials alone (`relB`), so it is the same
+before and after the lift. -/
+theorem liftPair_resp (j : ℕ) (x y : FQpair k) (h : (FQpair.setoid k).r x y) :
+    (FQpair.setoid (k + j)).r (liftPair j x) (liftPair j y) :=
+  (FQpair.relB_iff _ _).mp ((FQpair.relB_iff x y).mpr h)
+
+/-- **TB-D1.** The inclusion `FQ k → FQ (k + j)` (the parameters keep their indices). -/
+def liftFn (j : ℕ) : FQ k → FQ (k + j) := Quotient.map (liftPair j) (liftPair_resp j)
+
+/-- **TB-S0a (statement).** The lift is a ring hom. Plan: `toFrac (liftFn j x)` is `x`'s
+fraction renamed along `Fin.castLE` (`rename_denK`), a ring hom on `FractionRing`; `toFrac` is
+injective (`toFrac_injective`). -/
+theorem liftFn_hom (j : ℕ) :
+    liftFn (k := k) j 1 = 1 ∧ (∀ x y, liftFn (k := k) j (x * y) = liftFn j x * liftFn j y) ∧
+      liftFn (k := k) j 0 = 0 ∧ (∀ x y, liftFn (k := k) j (x + y) = liftFn j x + liftFn j y) := by
+  sorry
+
+end FQL
+
+section Map
+
+variable {K K' : Type} [Field K] [DecidableEq K] [CharZero K] [Field K'] [DecidableEq K']
+  [CharZero K']
+
+open CompPoly CPolynomial in
+/-- Coefficient map of a computable polynomial along a function (`Σ φ(cᵢ)·Xⁱ`). -/
+def polyMapF {A B : Type} [Field A] [DecidableEq A] [Field B] [DecidableEq B] (φ : A → B)
+    (p : CPolynomial A) : CPolynomial B :=
+  (List.range (p.natDegree + 1)).foldr (fun i acc => CPolynomial.C (φ (p.coeff i)) * CPolynomial.X ^ i + acc) 0
+
+/-- **TB-D1.** Coefficient map of reduced fractions (numerator over denominator, in `Frac K'`). -/
+def Frac.mapF (φ : K → K') (f : Frac K) : Frac K' :=
+  Frac.ofP (polyMapF φ f.1.num) / Frac.ofP (polyMapF φ f.1.den)
+
+/-- **TB-D1.** The coefficient map through the levels. -/
+def LvlK.mapF (φ : K → K') : (n : ℕ) → LvlK K n → LvlK K' n
+  | 0 => Frac.mapF φ
+  | n + 1 => Frac.mapF (LvlK.mapF φ n)
+
+/-- **TB-S0b (statement).** Along a ring hom, `LvlK.mapF` is a ring hom commuting with `up`, `x`,
+`t` and the constants (plan: `toRF (Frac.mapF φ f) = RatFunc.map φ (toRF f)` via
+`toPoly_mapRingHom` and `polyMapF = mapRingHom`; `toRF` is injective; induction on `n`). -/
+theorem LvlK.mapF_hom (φ : K →+* K') (n : ℕ) :
+    ∃ ψ : LvlK K n →+* LvlK K' n, ⇑ψ = LvlK.mapF φ n ∧ ψ (LvlK.x n) = LvlK.x n ∧
+      ∀ c, ψ (LvlK.cst n c) = LvlK.cst n (φ c) := by
+  sorry
+
+/-- **TB-D1.** The coefficient map of a tower (a step `log u` whose image is `0` cannot occur
+along a ring hom, TB-S0b; it is mapped to `exp 0`, which `towEq` then rejects). -/
+def TowerK.mapF (φ : K → K') : {n : ℕ} → TowerK K n → TowerK K' n
+  | 0, .base => .base
+  | _, .snoc T (.log u _) =>
+    let u' := LvlK.mapF φ _ u
+    if h : u' = 0 then .snoc (TowerK.mapF φ T) (.exp 0)
+    else .snoc (TowerK.mapF φ T) (.log u' h)
+  | _, .snoc T (.exp b) => .snoc (TowerK.mapF φ T) (.exp (LvlK.mapF φ _ b))
+
+/-- The steps' kinds (`true` for exp). -/
+def stepKinds : {n : ℕ} → TowerK K' n → List Bool
+  | 0, .base => []
+  | _, .snoc T (.log _ _) => stepKinds T ++ [false]
+  | _, .snoc T (.exp _) => stepKinds T ++ [true]
+
+/-- **TB-D4. The descent's tower test:** the same kinds of steps and the same `wⱼ` (`u′/u` for a
+log step, `b′` for an exp step), i.e. the same derivation on the levels. The steps' data
+themselves may differ by constants (an exp step `exp(r·t − r·σ/n)` descends to `exp(r·t)`): a
+generator is realized up to a constant anyway (TB-S2). -/
+def towEq {n : ℕ} (T₀ T : TowerK K' n) : Bool :=
+  stepKinds T₀ == stepKinds T && List.ofFn T₀.w == List.ofFn T.w
+
+end Map
+
+/-! ## TB-D2: the ledger of constant symbols -/
+
+/-- **TB-D2.** One fact about a symbol `σᵢ` (`i < J`, the symbols supplied with the run). -/
+inductive LedgerE (K : Type) where
+  /-- `E(c·σᵢ) = b`, `c ≠ 0`, `b ≠ 0`: `σᵢ` stands for `Lg b / c`. -/
+  | logK (i : ℕ) (c b : K)
+  /-- `σᵢ = E(a)`: `σᵢ` stands for the new constant `e^a`. -/
+  | expK (i : ℕ) (a : K)
+  deriving DecidableEq
+
+section Ledger
+
+variable {K : Type} [Field K] [DecidableEq K]
+
+/-- The exponent side `a` of an entry (`c·σᵢ` or `a`). -/
+def LedgerE.a (σ : List K) : LedgerE K → K
+  | .logK i c _ => c * σ.getD i 0
+  | .expK _ a => a
+
+/-- The value side `b` of an entry (`b` or `σᵢ`). -/
+def LedgerE.b (σ : List K) : LedgerE K → K
+  | .logK _ _ b => b
+  | .expK i _ => σ.getD i 0
+
+/-- `Σ mᵢ aᵢ` and `Π bᵢ^{mᵢ}`: an integer combination of the ledger and its exponential. -/
+def combA (σ : List K) (L : List (LedgerE K)) (m : List ℤ) : K :=
+  (L.zip m).foldr (fun em acc => (em.2 : K) * em.1.a σ + acc) 0
+
+def combB (σ : List K) (L : List (LedgerE K)) (m : List ℤ) : K :=
+  (L.zip m).foldr (fun em acc => em.1.b σ ^ em.2 * acc) 1
+
+/-- Well-formed ledger: each symbol has exactly one entry, in order (entry `i` is about `σᵢ`),
+`c ≠ 0`, `b ≠ 0`, and at most `J` entries. So every reading of the symbols that the meaning uses is
+determined by the entries (TB-S7). -/
+def ledgerOK (J : ℕ) (L : List (LedgerE K)) : Bool :=
+  L.length ≤ J &&
+    (L.zipIdx).all fun ⟨e, i⟩ => match e with
+      | .logK j c b => j == i && c != 0 && b != 0
+      | .expK j _ => j == i
+
+end Ledger
+
+/-! ## TB-D3: the certificate -/
+
+/-- **TB-D3.** Per position. The witnesses are integers, rationals' numerators and constants of
+`K'`; none is problem data (rule 9c): each is checked against values the checker computes. -/
+inductive AnnC (K : Type) where
+  | plain
+  /-- A new log step `log v` (`v` the child's value, computed); the node's value is `t − h`
+  (`h` a constant: the generator stands for the log shifted by `h`). -/
+  | genL (h : K)
+  /-- A new exp step `exp((v − q + Σ cⱼθⱼ)/d)`; the node's value is `tᵈ·Πρⱼ^{−cⱼ}·Πbᵢ^{mᵢ}`.
+  Checked: `d ≥ 1`, `q − Σ cⱼhⱼ = Σ mᵢaᵢ` (the constant it drops is a ledger combination). -/
+  | genE (d : ℕ) (c : List ℤ) (q : K) (m : List ℤ)
+  /-- (Ledger vectors `m` may be shorter than the ledger: missing entries are `0`.)
+  An exp rewrite: `v = Σ kⱼθⱼ + q` (`q` computed), `q + Σ kⱼhⱼ = Σ mᵢaᵢ`; value
+  `Πρⱼ^{kⱼ}·Πbᵢ^{mᵢ}`. -/
+  | rwE (k : List ℤ) (m : List ℤ)
+  /-- A log rewrite: `vᴺ = (Πbᵢ^{mᵢ})·Πρⱼ^{kⱼ}`, `N ≥ 1`; value
+  `Σ (kⱼ/N)θⱼ + (Σ mᵢaᵢ − Σ kⱼhⱼ)/N`. -/
+  | rwL (N : ℕ) (k : List ℤ) (m : List ℤ)
+  deriving DecidableEq
+
+/-- **TB-D3.** The descent witness: the tower and the top value over the small field `K₀`; the
+checker compares their lifts with what it computed. -/
+structure DescentC (K₀ : Type) [Field K₀] [DecidableEq K₀] [CharZero K₀] where
+  n : ℕ
+  T₀ : TowerK K₀ n
+  top₀ : LvlK K₀ n
+
+/-- **TB-D3.** The certificate over `K'` (symbols `σ`, supplied with the run), with an optional
+descent to `K₀`. -/
+structure RepCertC (K₀ K : Type) [Field K₀] [DecidableEq K₀] [CharZero K₀] where
+  visit : List (ℕ × AnnC K)
+  ledger : List (LedgerE K)
+  descent : Option (DescentC K₀)
+
+/-! ## TB-D4: the checker -/
+
+section Checker
+
+variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+  [Field K] [DecidableEq K] [CharZero K] [ConstSpan K]
+
+/-- The checker's state: ADR 0018's (tower, values) and each generator's shift `hⱼ` (`0` for exp
+steps). -/
+structure StC (K : Type) [Field K] [DecidableEq K] [CharZero K] where
+  n : ℕ
+  T : TowerK K n
+  val : List (ℕ × LvlK K n)
+  sh : List K
+
+def StC.init : StC K := ⟨0, .base, [], []⟩
+
+def StC.get (s : StC K) (p : ℕ) : Option (LvlK K s.n) := (s.val.find? (·.1 = p)).map (·.2)
+
+def StC.getE (s : StC K) (p : ℕ) : Except String (LvlK K s.n) :=
+  match s.get p with
+  | some v => .ok v
+  | none => .error s!"position {p} used before it is visited"
+
+def StC.set (s : StC K) (p : ℕ) (v : LvlK K s.n) : StC K := ⟨s.n, s.T, s.val ++ [(p, v)], s.sh⟩
+
+/-- Push a step; the position's value is `f t` at the new level. -/
+def StC.push (s : StC K) (st : StepK K s.n) (p : ℕ) (h : K)
+    (f : LvlK K (s.n + 1) → LvlK K (s.n + 1)) : StC K :=
+  ⟨s.n + 1, s.T.snoc st, (s.val.map fun pv => (pv.1, LvlK.up pv.2)) ++ [(p, f (LvlK.t s.n))],
+    s.sh ++ [h]⟩
+
+/-- `Σ kⱼ hⱼ` over the generators. -/
+def StC.shK (s : StC K) (k : List ℤ) : K :=
+  (k.zip s.sh).foldr (fun kh acc => (kh.1 : K) * kh.2 + acc) 0
+
+/-- **TB-D4. One visit.** `σ` the symbols, `L` the ledger. -/
+def visitC (σ : List K) (L : List (LedgerE K)) (sub : List (ExprK K)) (s : StC K) (p : ℕ)
+    (a : AnnC K) : Except String (StC K) := do
+  if (s.get p).isSome then throw s!"position {p} visited twice"
+  let some node := sub[p]? | throw s!"position {p} out of range"
+  let ch (c : ExprK K) := s.getE (posOf sub c)
+  let lenOK (k : List ℤ) (m : List ℤ) : Bool := k.length == s.n && decide (m.length ≤ L.length)
+  match node, a with
+  | .x, .plain => pure (s.set p (LvlK.x s.n))
+  | .cst c, .plain => pure (s.set p (LvlK.cst s.n c))
+  | .add b c, .plain => do pure (s.set p ((← ch b) + (← ch c)))
+  | .mul b c, .plain => do pure (s.set p ((← ch b) * (← ch c)))
+  | .neg b, .plain => do pure (s.set p (- (← ch b)))
+  | .inv b, .plain => do
+      let v ← ch b
+      if v = 0 then throw s!"position {p}: inverse of 0"
+      pure (s.set p v⁻¹)
+  | .zpow b z, .plain => do
+      let v ← ch b
+      if z < 0 ∧ v = 0 then throw s!"position {p}: negative power of 0"
+      pure (s.set p (v ^ z))
+  | .log b, .genL h => do
+      let v ← ch b
+      if hv : v = 0 then throw s!"position {p}: log 0"
+      else pure (s.push (.log v hv) p h (fun t => t - LvlK.cst (s.n + 1) h))
+  | .exp b, .genE d c q m => do
+      let v ← ch b
+      if d = 0 then throw s!"position {p}: scale 0"
+      if !lenOK c m then throw s!"position {p}: witness length"
+      if q - s.shK c ≠ combA σ L m then throw s!"position {p}: dropped constant not in the ledger"
+      let arg := (v - LvlK.cst s.n q + combZ (vecOf c s.n) s.T.theta) / ((d : ℕ) : LvlK K s.n)
+      let corr := radProdK (fun j => - vecOf c s.n j) s.T.rad * LvlK.cst s.n (combB σ L m)
+      pure (s.push (.exp arg) p 0 (fun t => t ^ d * LvlK.up corr))
+  | .exp b, .rwE k m => do
+      let v ← ch b
+      if !lenOK k m then throw s!"position {p}: witness length"
+      let some q := constOfK (v - combZ (vecOf k s.n) s.T.theta)
+        | throw s!"position {p}: exp identity fails"
+      if q + s.shK k ≠ combA σ L m then throw s!"position {p}: exp constant not in the ledger"
+      pure (s.set p (radProdK (vecOf k s.n) s.T.rad * LvlK.cst s.n (combB σ L m)))
+  | .log b, .rwL N k m => do
+      let v ← ch b
+      if v = 0 then throw s!"position {p}: log 0"
+      if N = 0 then throw s!"position {p}: N = 0"
+      if !lenOK k m then throw s!"position {p}: witness length"
+      if v ^ N ≠ LvlK.cst s.n (combB σ L m) * radProdK (vecOf k s.n) s.T.rad then
+        throw s!"position {p}: log identity fails"
+      let lam : K := (combA σ L m - s.shK k) / (N : K)
+      pure (s.set p (combQK (fun j => (vecOf k s.n j : ℚ) / N) s.T.theta + LvlK.cst s.n lam))
+  | _, _ => throw s!"position {p}: the witness does not fit the node"
+
+/-- **TB-D4.** Run the visits in order. -/
+def walkC (σ : List K) (L : List (LedgerE K)) (sub : List (ExprK K)) (vs : List (ℕ × AnnC K)) :
+    Except String (StC K) :=
+  vs.foldlM (fun s pa => visitC σ L sub s pa.1 pa.2) StC.init
+
+/-- **TB-D4.** The checked output: the tower and values over `K'`, the ledger, and, when the
+certificate's descent passes, the tower and top value over `K₀` (the symbols cancelled). -/
+structure RepOutC (K₀ K : Type) [Field K₀] [DecidableEq K₀] [CharZero K₀] [Field K]
+    [DecidableEq K] [CharZero K] where
+  n : ℕ
+  T : TowerK K n
+  vals : List (ℕ × LvlK K n)
+  sh : List K
+  top : LvlK K n
+  ledger : List (LedgerE K)
+  descent : Option (TowerK K₀ n × LvlK K₀ n)
+
+/-- **TB-D4. The checker.** `ι : K₀ →+* K'` the inclusion (`FQL.liftFn 3` for `FQ`), `J` the
+number of symbols, `σ` the symbols. The descent is checked (lifts equal, step by step, and the top
+value), and the tower over `K₀` must be regular (`regularS`); without a descent, the tower over
+`K'` must be regular. -/
+def repOfC (ι : K₀ → K) (J : ℕ) (σ : List K) (e : ExprK K) (c : RepCertC K₀ K) :
+    Except String (RepOutC K₀ K) := do
+  if σ.length ≠ J then throw "symbols"
+  if !ledgerOK J c.ledger then throw "the ledger is not well formed"
+  let sub := e.subterms
+  let s ← walkC σ c.ledger sub c.visit
+  if s.val.length ≠ sub.length then throw "not every subterm is visited"
+  let v ← s.getE (sub.length - 1)
+  match c.descent with
+  | none =>
+    if !regularS s.T then throw "the tower is not regular"
+    pure ⟨s.n, s.T, s.val, s.sh, v, c.ledger, none⟩
+  | some d =>
+    if h : d.n = s.n then
+      let T₀' : TowerK K₀ s.n := h ▸ d.T₀
+      let top₀ : LvlK K₀ s.n := h ▸ d.top₀
+      if !towEq (TowerK.mapF ι T₀') s.T then throw "descent: the tower does not match"
+      if LvlK.mapF ι s.n top₀ ≠ v then throw "descent: the top value does not match"
+      if !regularS T₀' then throw "the tower is not regular"
+      pure ⟨s.n, s.T, s.val, s.sh, v, c.ledger, some (T₀', top₀)⟩
+    else throw "descent: level"
+
+end Checker
+
+
+/-! ## TB-D5: the builder -/
+
+section MapE
+variable {K₀ K : Type} [Field K₀] [Field K]
+/-- The integrand over `K'`. -/
+def _root_.Risch.M2I.ExprK.mapC (φ : K₀ → K) : ExprK K₀ → ExprK K
+  | .x => .x
+  | .cst c => .cst (φ c)
+  | .add a b => .add (a.mapC φ) (b.mapC φ)
+  | .mul a b => .mul (a.mapC φ) (b.mapC φ)
+  | .neg a => .neg (a.mapC φ)
+  | .inv a => .inv (a.mapC φ)
+  | .zpow a z => .zpow (a.mapC φ) z
+  | .exp a => .exp (a.mapC φ)
+  | .log a => .log (a.mapC φ)
+
+end MapE
+
+
+/-- **TB-D5.** Typed refusals. -/
+inductive RefuseC where
+  /-- An inverse of `0`, a negative power of `0` or a `log 0`, in the tower. -/
+  | undefined
+  /-- An exp whose argument's derivative is a rational combination with a fractional coefficient on
+  a log step that no rescaled or rebased exp generator absorbs: an `N`-th root of a log step's
+  argument (ADR 0018's `rootOverLog`). -/
+  | rootOverLog
+  /-- More than `J` new constants. -/
+  | tooMany
+  /-- The builder's own failure (the completeness statement says it does not happen). -/
+  | internal (why : String)
+  deriving DecidableEq
+
+section Builder
+
+variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+  [Field K] [DecidableEq K] [CharZero K] [ConstSpan K]
+
+/-- **TB-D5.** The builder's configuration: the inclusion, the number of symbols, the symbols. -/
+structure BCfg (K₀ K : Type) [Field K₀] [Field K] where
+  ι : K₀ → K
+  J : ℕ
+  σ : List K
+
+/-- One pass's choices: exp generators' scale and rebase (by position), log generators' shifts. -/
+structure BRun (K : Type) where
+  scale : List (ℕ × ℕ) := []
+  lc : List (ℕ × List (ℕ × ℤ)) := []
+  shift : List (ℕ × K) := []
+
+/-- The mirror over `K₀`: the checker's walk with the same annotations, the symbols read as `0`
+(untrusted: it only proposes the descent, which `repOfC` checks by lifting). -/
+abbrev Mirror (K₀ : Type) [Field K₀] [DecidableEq K₀] [CharZero K₀] :=
+  StC K₀ × List (ℕ × AnnC K₀) × List (LedgerE K₀)
+
+/-- The builder's state. -/
+structure BSt (K₀ K : Type) [Field K₀] [DecidableEq K₀] [CharZero K₀] [Field K] [DecidableEq K]
+    [CharZero K] where
+  s : StC K
+  anns : List (ℕ × AnnC K)
+  L : List (LedgerE K)
+  isExp : List Bool
+  gpos : List ℕ
+  /-- Log-constant events `(position, relation, N, ledger entry)` (for the shifts). -/
+  ev : List (ℕ × List ℚ × ℕ × ℕ)
+  m0 : Option (Mirror K₀)
+
+inductive BR (K₀ K : Type) [Field K₀] [DecidableEq K₀] [CharZero K₀] [Field K] [DecidableEq K]
+    [CharZero K] where
+  | go (b : BSt K₀ K)
+  | fail (why : RefuseC)
+  | rescale (upd : List (ℕ × ℕ × List (ℕ × ℤ)))
+
+def lookD {α : Type} (l : List (ℕ × α)) (p : ℕ) (d : α) : α :=
+  ((l.find? (·.1 = p)).map (·.2)).getD d
+
+/-- Integer combinations of the ledger (untrusted search: one entry, `|m| ≤ 6`). -/
+def solveA (σ : List K) (L : List (LedgerE K)) (Q : K) : Option (List ℤ) :=
+  if Q = 0 then some (L.map fun _ => 0) else
+  (List.range L.length).findSome? fun i =>
+    ([1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6] : List ℤ).findSome? fun z =>
+      let m := (List.range L.length).map fun j => if j = i then z else 0
+      if combA σ L m = Q then some m else none
+
+def solveB (σ : List K) (L : List (LedgerE K)) (κ : K) : Option (List ℤ) :=
+  if κ = 1 then some (L.map fun _ => 0) else
+  (List.range L.length).findSome? fun i =>
+    ([1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6] : List ℤ).findSome? fun z =>
+      let m := (List.range L.length).map fun j => if j = i then z else 0
+      if combB σ L m = κ then some m else none
+
+def unitV (n i : ℕ) (z : ℤ) : List ℤ := (List.range n).map fun j => if j = i then z else 0
+
+/-- The mirror's value at a position, read at the main walk's level (or nothing). -/
+def BSt.get0 (b : BSt K₀ K) (q : ℕ) : Option (LvlK K₀ b.s.n) :=
+  b.m0.bind fun m => if h : m.1.n = b.s.n then (m.1.get q).map (h ▸ ·) else none
+
+/-- Apply the checker's own step with the builder's annotation, and the mirror's. -/
+def BSt.apply (cf : BCfg K₀ K) (sub : List (ExprK K)) (sub0 : List (ExprK K₀)) (b : BSt K₀ K)
+    (p : ℕ) (a : AnnC K) (L : List (LedgerE K)) (a0 : Option (AnnC K₀ × List (LedgerE K₀)))
+    (gen : Option Bool) (ev : List (ℕ × List ℚ × ℕ × ℕ)) : BR K₀ K :=
+  match visitC cf.σ L sub b.s p a with
+  | .ok s' =>
+    let m0' : Option (Mirror K₀) := do
+      let (s0, an0, _) ← b.m0
+      let (a0, L0) ← a0
+      match visitC (List.replicate cf.J 0) L0 sub0 s0 p a0 with
+      | .ok s0' => some (s0', an0 ++ [(p, a0)], L0)
+      | .error _ => none
+    .go ⟨s', b.anns ++ [(p, a)], L, b.isExp ++ (gen.map ([·])).getD [],
+      b.gpos ++ (gen.map fun _ => [p]).getD [], ev, m0'⟩
+  | .error m => .fail (.internal m)
+
+/-- **TB-D5. One step of the builder.** -/
+def bstep (cf : BCfg K₀ K) (rn : BRun K) (sub : List (ExprK K)) (sub0 : List (ExprK K₀))
+    (b : BSt K₀ K) (p : ℕ) : BR K₀ K :=
+  let s := b.s
+  let ch (c : ExprK K) := s.get (posOf sub c)
+  let ch0 (c : ExprK K) := b.get0 (posOf sub c)
+  let L := b.L
+  let L0 : Option (List (LedgerE K₀)) := b.m0.map (·.2.2)
+  let same (a0 : AnnC K₀) : Option (AnnC K₀ × List (LedgerE K₀)) := L0.map (a0, ·)
+  match sub[p]? with
+  | none => .fail (.internal "range")
+  | some node =>
+  match node with
+  | .inv c => match ch c with
+    | some v => if v = 0 then .fail .undefined
+      else b.apply cf sub sub0 p .plain L (same .plain) none b.ev
+    | none => .fail (.internal "child")
+  | .zpow c z => match ch c with
+    | some v => if z < 0 ∧ v = 0 then .fail .undefined
+      else b.apply cf sub sub0 p .plain L (same .plain) none b.ev
+    | none => .fail (.internal "child")
+  | .exp c => match ch c with
+    | none => .fail (.internal "child")
+    | some v =>
+      match spanQS s.T.w (s.T.D v) with
+      | none =>
+        let d := lookD rn.scale p 1
+        let cs := lookD rn.lc p []
+        let cv : List ℤ := (List.range s.n).map fun j =>
+          if b.isExp.getD j false then 0 else lookD cs (b.gpos.getD j 0) 0
+        -- the symbols' part of `v`: its difference from the mirror's value, when constant
+        let q : K := ((ch0 c).bind fun v0 => constOfK (v - LvlK.mapF cf.ι s.n v0)).getD 0
+        let try1 := (solveA cf.σ L (q - s.shK cv)).map fun m => AnnC.genE d cv q m
+        let try2 := (solveA cf.σ L (0 - s.shK cv)).map fun m => AnnC.genE d cv 0 m
+        match try1 <|> try2 with
+        | some a =>
+          let a0 : AnnC K₀ := match a with
+            | .genE d cv _ m => .genE d cv 0 m
+            | _ => .plain
+          b.apply cf sub sub0 p a L (same a0) (some true) b.ev
+        | none => .fail (.internal "genE: ledger")
+      | some r =>
+        let bad := (List.finRange s.n).filter fun j => (r j).den ≠ 1
+        let badL := bad.filter fun j => !(b.isExp.getD j.1 false)
+        let badE := bad.filter fun j => b.isExp.getD j.1 false
+        if badL ≠ [] then
+          let tryE (e : Fin s.n) : Option (ℕ × ℕ × List (ℕ × ℤ)) :=
+            let q := (r e).den
+            let pe := (r e).num
+            (badL.foldr (fun l acc => acc.bind fun cl =>
+              ((List.range q).find? fun (c : ℕ) => ((r l - (pe : ℚ) / q * (c : ℚ)).den = 1)).map
+                fun c => (b.gpos.getD l.1 0, (c : ℤ)) :: cl) (some [])).map
+              fun cl => (b.gpos.getD e.1 0, q, cl)
+          match badE.findSome? tryE with
+          | some u => .rescale [u]
+          | none => .fail .rootOverLog
+        else if bad ≠ [] then .rescale (bad.map fun j => (b.gpos.getD j.1 0, (r j).den, []))
+        else
+          let k : List ℤ := (List.finRange s.n).map fun j => (r j).num
+          match constOfK (v - combZ (vecOf k s.n) s.T.theta) with
+          | none => .fail (.internal "exp: not a constant")
+          | some q =>
+            let Q := q + s.shK k
+            match solveA cf.σ L Q with
+            | some m => b.apply cf sub sub0 p (.rwE k m) L (same (.rwE k m)) none b.ev
+            | none =>
+              if L.length < cf.J then
+                let i := L.length
+                let L' := L ++ [.expK i Q]
+                let m := unitV L'.length i 1
+                -- the mirror's entry: its own constant `q₀`
+                let a0 : Option (AnnC K₀ × List (LedgerE K₀)) := do
+                  let L0 ← L0
+                  let v0 ← ch0 c
+                  let m0 ← b.m0
+                  if h : m0.1.n = s.n then
+                    let q0 ← constOfK (v0 - combZ (vecOf k s.n) (h ▸ m0.1.T.theta))
+                    pure (.rwE k m, L0 ++ [.expK i q0])
+                  else none
+                b.apply cf sub sub0 p (.rwE k m) L' a0 none b.ev
+              else .fail .tooMany
+  | .log c => match ch c with
+    | none => .fail (.internal "child")
+    | some v =>
+      if v = 0 then .fail .undefined else
+      match spanQS s.T.w (s.T.D v / v) with
+      | none =>
+        b.apply cf sub sub0 p (.genL (lookD rn.shift p 0)) L (same (.genL 0)) (some false) b.ev
+      | some r =>
+        let N := denL r
+        let k : List ℤ := (List.finRange s.n).map fun j => ((N : ℚ) * r j).num
+        match constOfK (v ^ N / radProdK (vecOf k s.n) s.T.rad) with
+        | none => .fail (.internal "log: not a constant")
+        | some κ =>
+          match solveB cf.σ L κ with
+          | some m => b.apply cf sub sub0 p (.rwL N k m) L (same (.rwL N k m)) none b.ev
+          | none =>
+            if L.length < cf.J then
+              let i := L.length
+              let L' := L ++ [.logK i 1 κ]
+              let m := unitV L'.length i 1
+              let a0 : Option (AnnC K₀ × List (LedgerE K₀)) := do
+                let L0 ← L0
+                let v0 ← ch0 c
+                let m0 ← b.m0
+                if h : m0.1.n = s.n then
+                  let κ0 ← constOfK (v0 ^ N / radProdK (vecOf k s.n) (h ▸ m0.1.T.rad))
+                  pure (.rwL N k m, L0 ++ [.logK i 1 κ0])
+                else none
+              b.apply cf sub sub0 p (.rwL N k m) L' a0 none (b.ev ++ [(p, List.ofFn r, N, i)])
+            else .fail .tooMany
+  | _ => b.apply cf sub sub0 p .plain L (same .plain) none b.ev
+
+/-- One pass over the positions (post-order), with a starting ledger and mirror ledger. -/
+def bpass (cf : BCfg K₀ K) (rn : BRun K) (sub : List (ExprK K)) (sub0 : List (ExprK K₀))
+    (L : List (LedgerE K)) (L0 : Option (List (LedgerE K₀))) : BR K₀ K :=
+  let rec go : List ℕ → BSt K₀ K → BR K₀ K
+    | [], b => .go b
+    | p :: ps, b =>
+      match bstep cf rn sub sub0 b p with
+      | .go b' => go ps b'
+      | r => r
+  go (List.range sub.length) ⟨StC.init, [], L, [], [], [], L0.map fun L0 => (StC.init, [], L0)⟩
+
+def mergeScale (old : List (ℕ × ℕ) × List (ℕ × List (ℕ × ℤ)))
+    (upd : List (ℕ × ℕ × List (ℕ × ℤ))) : List (ℕ × ℕ) × List (ℕ × List (ℕ × ℤ)) :=
+  upd.foldl (fun (sc, lc) (p, d', c') =>
+    let d := lookD sc p 1
+    let c := lookD lc p []
+    let keys := (c.map (·.1) ++ c'.map (·.1)).eraseDups
+    let cNew := keys.map fun g => (g, lookD c g 0 + (d : ℤ) * lookD c' g 0)
+    ((sc.filter (·.1 ≠ p)) ++ [(p, d * d')], (lc.filter (·.1 ≠ p)) ++ [(p, cNew)])) old
+
+/-- The log generators' shifts that absorb pass 1's log constants (the prototype's choice: a log
+generator in the relation, or a log generator whose `K`-multiple is an exp generator's argument). -/
+def shiftsOf (cf : BCfg K₀ K) (b : BSt K₀ K) : List (ℕ × K) :=
+  b.ev.foldl (fun acc (_, r, N, i) =>
+    let c := cf.σ.getD i 0
+    let ws := List.ofFn b.s.T.w
+    let idx := (List.range r.length).filter fun j => r.getD j 0 ≠ 0
+    let cand := idx.findSome? fun j =>
+      if b.isExp.getD j false then none else
+      let g := b.gpos.getD j 0
+      if acc.any (·.1 = g) then none else some (g, c / ((N : K) * (r.getD j 0 : K)))
+    let cand := cand <|> idx.findSome? fun j =>
+      if !(b.isExp.getD j false) then none else
+      (List.range j).findSome? fun l =>
+        if b.isExp.getD l false then none else
+        let g := b.gpos.getD l 0
+        if acc.any (·.1 = g) then none else
+        match ws[j]?, ws[l]? with
+        | some wj, some wl =>
+          if wl = 0 then none else
+          match constOfK (wj / wl) with
+          | some mm => if mm = 0 then none else
+              some (g, c / ((N : K) * (r.getD j 0 : K) * mm))
+          | none => none
+        | _, _ => none
+    match cand with
+    | some gs => acc ++ [gs]
+    | none => acc) []
+
+/-- The certificate from a finished pass; the descent is the mirror's tower and top value. -/
+def BSt.cert (cf : BCfg K₀ K) (sub : List (ExprK K)) (b : BSt K₀ K) : RepCertC K₀ K :=
+  let dsc : Option (DescentC K₀) := do
+    let (s0, _, _) ← b.m0
+    let v0 ← s0.get (sub.length - 1)
+    let v ← b.s.get (sub.length - 1)
+    if h : s0.n = b.s.n then
+      if towEq (TowerK.mapF cf.ι (h ▸ s0.T)) b.s.T && LvlK.mapF cf.ι b.s.n (h ▸ v0) == v then
+        pure ⟨s0.n, s0.T, v0⟩
+      else none
+    else none
+  ⟨b.anns, b.L, dsc⟩
+
+/-- **TB-D5. The builder.** Pass 1 with rescaling and rebasing restarts (at most 12); if it met
+log constants, pass 2 with the shifts that absorb them (pass 1's ledgers kept); pass 2's
+certificate when its mirror gives a descent, else pass 1's; the result is re-checked by `repOfC`
+(a failure is `internal`, which TB-S8 says does not happen). -/
+def buildC (cf : BCfg K₀ K) (e₀ : ExprK K₀) : Except RefuseC (RepCertC K₀ K) :=
+  let sub0 := e₀.subterms
+  let sub := (e₀.mapC cf.ι).subterms
+  let rec loopA : ℕ → List (ℕ × ℕ) × List (ℕ × List (ℕ × ℤ)) →
+      BR K₀ K × (List (ℕ × ℕ) × List (ℕ × List (ℕ × ℤ)))
+    | 0, sc => (.fail (.internal "restarts"), sc)
+    | fuel + 1, sc =>
+      match bpass cf { scale := sc.1, lc := sc.2 } sub sub0 [] (some []) with
+      | .rescale upd => loopA fuel (mergeScale sc upd)
+      | r => (r, sc)
+  let checked (c : RepCertC K₀ K) : Except RefuseC (RepCertC K₀ K) :=
+    match repOfC cf.ι cf.J cf.σ (e₀.mapC cf.ι) c with
+    | .ok _ => .ok c
+    | .error m => .error (.internal s!"checker: {m}")
+  match loopA 12 ([], []) with
+  | (.fail w, _) => .error w
+  | (.rescale _, _) => .error (.internal "rescale")
+  | (.go b1, sc) =>
+    let c1 := b1.cert cf sub
+    if b1.ev = [] then checked c1 else
+    match bpass cf { scale := sc.1, lc := sc.2, shift := shiftsOf cf b1 } sub sub0 b1.L
+        (b1.m0.map (·.2.2)) with
+    | .go b2 =>
+      let c2 := b2.cert cf sub
+      if c2.descent.isSome then checked c2 else checked c1
+    | _ => checked c1
+
+end Builder
+
+
+/-! ## TB-D6: the run -/
+
+section Run
+
+variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+  [Field K] [DecidableEq K] [CharZero K] [ConstSpan K]
+
+/-- **TB-D6.** The run's data: the inclusion, the builder's configuration. -/
+structure RunC (K₀ K : Type) [Field K₀] [Field K] where
+  cf : BCfg K₀ K
+
+/-- **TB-D6.** The answer. -/
+inductive ResultC (e₀ : ExprK K₀) (R : RunC K₀ K) where
+  /-- ADR 0044's run answered (conservativity: tried first, unchanged). -/
+  | viaP (r : ParamResult e₀)
+  /-- The symbols cancelled: S2's run on the tower and top value over `K₀` (a log tower). -/
+  | ranAbs (c : RepCertC K₀ K) (o : RepOutC K₀ K) (h : repOfC R.cf.ι R.cf.J R.cf.σ (e₀.mapC R.cf.ι) c = .ok o)
+      (T₀ : TowerK K₀ o.n) (top₀ : LvlK K₀ o.n) (hd : o.descent = some (T₀, top₀))
+      (r : RischResultK T₀ top₀)
+  /-- Not absorbed: S2's run over `K'`, the remaining symbols generic parameters (decision 1 (b)). -/
+  | ranGen (c : RepCertC K₀ K) (o : RepOutC K₀ K) (h : repOfC R.cf.ι R.cf.J R.cf.σ (e₀.mapC R.cf.ι) c = .ok o)
+      (hd : o.descent = none) (r : RischResultK o.T o.top)
+  /-- A checked representation with an exp step: S2b's (ADR 0051). Claims nothing yet. -/
+  | toS2b (c : RepCertC K₀ K) (o : RepOutC K₀ K) (h : repOfC R.cf.ι R.cf.J R.cf.σ (e₀.mapC R.cf.ι) c = .ok o)
+  | refused (why : RefuseC)
+  /-- The builder's certificate failed the checker (claims nothing). -/
+  | unchecked (m : String)
+
+/-- **TB-D6. The run.** ADR 0044's run first (`buildS`); on its refusal, the tower builder. -/
+def integrateC (R : RunC K₀ K) (e₀ : ExprK K₀) : ResultC e₀ R :=
+  match integrateP buildS e₀ with
+  | .ran c o h hL r => .viaP (.ran c o h hL r)
+  | .refused _ =>
+    let e := e₀.mapC R.cf.ι
+    match buildC R.cf e₀ with
+    | .error w => .refused w
+    | .ok c =>
+      match h : repOfC R.cf.ι R.cf.J R.cf.σ e c with
+      | .error m => .unchecked m
+      | .ok o =>
+        match hd : o.descent with
+        | some (T₀, top₀) =>
+          if logTowerB T₀ then .ranAbs c o h T₀ top₀ hd (rischK₀ PD checkTowerS T₀ top₀)
+          else .toS2b c o h
+        | none =>
+          if logTowerB o.T then .ranGen c o h hd (rischK₀ PD checkTowerS o.T o.top)
+          else .toS2b c o h
+
+end Run
+
+
+/-! ## TB-D7: what an answer means -/
+
+section Meaning
+
+variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+  [Field K] [DecidableEq K] [CharZero K] [ConstSpan K]
+variable {C L : Type u} [Field C] [Field L] [Differential L] [Algebra C L]
+
+/-- **TB-D7.** The structure's `A` contains the constants and is closed under division by positive
+integers (true in ADR 0037/0040's germ models; a rescaled exp generator `exp(a/d)` needs it). -/
+def QDiv (C : Type u) [Field C] [Algebra C L] (S : ExpLog L) : Prop :=
+  (∀ c : C, algebraMap C L c ∈ S.A) ∧ ∀ a ∈ S.A, ∀ d : ℕ, 0 < d → a / (d : L) ∈ S.A
+
+/-- **TB-D7.** A reading of `K'` agrees with the ledger: each entry's `E(a) = b` holds. -/
+def LedgerConsistent (σ : List K) (Lg : List (LedgerE K)) (κ' : K →+* C) (S : ExpLog L) : Prop :=
+  ∀ ent ∈ Lg, algebraMap C L (κ' (ent.a σ)) ∈ S.A ∧
+    S.E (algebraMap C L (κ' (ent.a σ))) = algebraMap C L (κ' (ent.b σ))
+
+/-- **TB-D7.** The ledger's data lie in `K₀` and, read by `κ`, each `log` entry's `b` lies in
+`S.P` (its log is defined). -/
+def LedgerDefined (ι : K₀ → K) (Lg : List (LedgerE K)) (κ : K₀ →+* C) (S : ExpLog L) : Prop :=
+  ∀ ent ∈ Lg, match ent with
+    | .logK _ c b => ∃ c₀ b₀, ι c₀ = c ∧ ι b₀ = b ∧ κ c₀ ≠ 0 ∧ algebraMap C L (κ b₀) ∈ S.P
+    | .expK _ a => ∃ a₀, ι a₀ = a
+
+/-- **TB-D7.** `s` are the symbols' values the ledger determines: `sᵢ = Lg b / c` for a `log`
+entry, `sᵢ = E a` for an `exp` entry; a symbol with no entry is `0`. -/
+def LedgerValues (ι : K₀ → K) (J : ℕ) (Lg : List (LedgerE K)) (κ : K₀ →+* C) (S : ExpLog L)
+    (s : List C) : Prop :=
+  s.length = J ∧ ∀ i < J, match Lg[i]? with
+    | some (.logK _ c b) => ∀ c₀ b₀, ι c₀ = c → ι b₀ = b →
+        algebraMap C L (κ c₀) * algebraMap C L (s.getD i 0) = S.Lg (algebraMap C L (κ b₀))
+    | some (.expK _ a) => ∀ a₀, ι a₀ = a → algebraMap C L (s.getD i 0) = S.E (algebraMap C L (κ a₀))
+    | none => s.getD i 0 = 0
+
+open CompPoly CPolynomial in
+/-- Every coefficient in `K` of a level element (numerators and denominators, through the
+levels). -/
+def coeffsF : (n : ℕ) → LvlK K n → List K
+  | 0, v => (List.range (v.1.num.natDegree + 1)).map v.1.num.coeff ++
+      (List.range (v.1.den.natDegree + 1)).map v.1.den.coeff
+  | n + 1, v => ((List.range (v.1.num.natDegree + 1)).map v.1.num.coeff ++
+      (List.range (v.1.den.natDegree + 1)).map v.1.den.coeff).flatMap (coeffsF n)
+
+/-- **TB-D7. Where the specialization is defined** (the lead's "or the statement says where"):
+a subring `R` of `K'` with a ring hom to `C` that reads `K₀` by `κ` and the symbols as `s`, and
+contains every coefficient of the walk's values, the shifts, and the ledger's data. Reduced
+fractions have monic denominators, so only these coefficients' denominators can vanish. -/
+def SpecDefined (ι : K₀ → K) (σ : List K) (o : RepOutC K₀ K) (κ : K₀ →+* C) (s : List C) : Prop :=
+  ∃ (R : Subring K) (ψ : R →+* C),
+    (∀ c₀, ∃ h : ι c₀ ∈ R, ψ ⟨_, h⟩ = κ c₀) ∧
+    (∀ i < σ.length, ∃ h : σ.getD i 0 ∈ R, ψ ⟨_, h⟩ = s.getD i 0) ∧
+    (∀ pv ∈ o.vals, ∀ c ∈ coeffsF o.n pv.2, c ∈ R) ∧ (∀ h ∈ o.sh, h ∈ R)
+
+/-- **TB-D7.** The answer's claim. `κ` reads `K₀`; `κ'` reads `K'` (used by `ranGen` only). -/
+def ResultC.Holds {e₀ : ExprK K₀} {R : RunC K₀ K} (κ : K₀ →+* C) (S : ExpLog L) (X : L) :
+    ResultC e₀ R → Prop
+  | .viaP r => r.Holds κ S X
+  | .ranAbs _ _ _ T₀ _ _ r =>
+    match r with
+    | .integral _ _ => HasElementaryIntegral L (e₀.eval ((algebraMap C L).comp κ) S X)
+    | .notElementary => ¬ HasElementaryIntegralAnyConstants L (e₀.eval ((algebraMap C L).comp κ) S X)
+    | .invalidTower _ => ¬ IsRegularTowerK T₀
+    | .unknown => True
+  | .ranGen _ o _ _ r =>
+    match r with
+    | .integral _ _ => HasElementaryIntegral L (e₀.eval ((algebraMap C L).comp κ) S X)
+    | .notElementary => ¬ HasElementaryIntegralAnyConstants L (e₀.eval ((algebraMap C L).comp κ) S X)
+    | .invalidTower _ => ¬ IsRegularTowerK o.T
+    | .unknown => True
+  | .toS2b .. | .refused _ | .unchecked _ => True
+
+/-- **TB-D7. The hypotheses an answer needs, per kind** (the statement says where): `ranAbs`
+needs the ledger's data defined, the symbols' values, and the specialization defined; `ranGen`
+needs a reading `κ'` of `K'` extending `κ` and consistent with the ledger (the remaining symbols as
+generic parameters: decision 1 (b)). -/
+def ResultC.Hyp {e₀ : ExprK K₀} {R : RunC K₀ K} (κ : K₀ →+* C) (S : ExpLog L) :
+    ResultC e₀ R → Prop
+  | .ranAbs _ o _ _ _ _ _ => QDiv C S ∧ LedgerDefined R.cf.ι o.ledger κ S ∧
+      ∃ s, LedgerValues R.cf.ι R.cf.J o.ledger κ S s ∧ SpecDefined R.cf.ι R.cf.σ o κ s
+  | .ranGen _ o _ _ _ => QDiv C S ∧ ∃ κ' : K →+* C, (∀ c₀, κ' (R.cf.ι c₀) = κ c₀) ∧
+      LedgerConsistent R.cf.σ o.ledger κ' S
+  | _ => True
+
+end Meaning
+
+/-! ## TB-D8: the class (stated without the builder) and the interface -/
+
+section Class
+
+variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+  [Field K] [DecidableEq K] [CharZero K] [ConstSpan K]
+
+open Risch.Analytic in
+/-- **TB-D8.** Valid: defined in some germ model at a real point, with a structure meeting `QDiv`
+(as ADR 0053's `TanValid`). -/
+def ValidC (e₀ : ExprK K₀) : Prop :=
+  ∃ (κ : K₀ →+* ℂ) (r : ℝ) (S : ExpLog (M (r : ℂ))), QDiv ℂ S ∧
+    e₀.Defined ((algebraMap ℂ (M (r : ℂ))).comp κ) S (X (r : ℂ))
+
+/-- **TB-D8.** The exp/log subterms form a transcendental chain: in post-order, each exp or log
+subterm's value is in the field generated over the constants by `X` and the earlier subterms'
+values, or transcendental over it (never algebraic of degree `≥ 2`). -/
+def ChainTrans {C L : Type} [Field C] [Field L] [Differential L] [Algebra C L]
+    (σ' : K₀ →+* L) (S : ExpLog L) (X : L) (e₀ : ExprK K₀) : Prop :=
+  ∀ p < e₀.subterms.length, (match e₀.subterms.getD p .x with
+      | .exp _ | .log _ => True
+      | _ => False) →
+    let F := IntermediateField.adjoin C
+      (insert X {y | ∃ q < p, y = (e₀.subterms.getD q .x).eval σ' S X})
+    let v := (e₀.subterms.getD p .x).eval σ' S X
+    IsAlgebraic F v → v ∈ F
+
+open Risch.Analytic in
+/-- **TB-D8. The transcendental class:** in some germ model (generic parameter values, `QDiv`)
+where `e₀` is defined, its exp/log subterms form a transcendental chain. -/
+def InTransClass (e₀ : ExprK K₀) : Prop :=
+  ∃ (κ : K₀ →+* ℂ) (r : ℝ) (S : ExpLog (M (r : ℂ))), QDiv ℂ S ∧
+    e₀.Defined ((algebraMap ℂ (M (r : ℂ))).comp κ) S (X (r : ℂ)) ∧
+    ChainTrans (C := ℂ) ((algebraMap ℂ (M (r : ℂ))).comp κ) S (X (r : ℂ)) e₀
+
+/-- **TB-D8.** Some certificate with this configuration's symbols passes the checker. -/
+def RepWith (cf : BCfg K₀ K) (e₀ : ExprK K₀) : Prop :=
+  ∃ c o, repOfC cf.ι cf.J cf.σ (e₀.mapC cf.ι) c = .ok o
+
+/-- **TB-D8. What a refusal claims.** `internal` claims `False`: TB-S8 says it never happens. -/
+def RefuseC.Meaning (cf : BCfg K₀ K) (e₀ : ExprK K₀) : RefuseC → Prop
+  | .undefined => ¬ ValidC e₀
+  | .rootOverLog => ¬ InTransClass e₀
+  | .tooMany => ¬ RepWith cf e₀
+  | .internal _ => False
+
+/-- **TB-D8. The interface (ADR 0052 decision 5):** a builder whose certificates pass the checker,
+complete on the class (with enough symbols), and whose refusals mean what they say. -/
+structure TowerBuilder (K₀ K : Type) [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+    [Field K] [DecidableEq K] [CharZero K] [ConstSpan K] where
+  cf : BCfg K₀ K
+  build : ExprK K₀ → Except RefuseC (RepCertC K₀ K)
+  checked : ∀ e₀ c, build e₀ = .ok c → ∃ o, repOfC cf.ι cf.J cf.σ (e₀.mapC cf.ι) c = .ok o
+  complete : ∀ e₀, ValidC e₀ → InTransClass e₀ → RepWith cf e₀ → ∃ c, build e₀ = .ok c
+  refused_meaning : ∀ e₀ why, build e₀ = .error why → why.Meaning cf e₀
+
+end Class
+
+/-! ## The configuration over `FQ k` -/
+
+/-- **TB-D8.** The symbols `σᵢ = c_{k+1+i}` of `FQ (k + 3)`. -/
+def symsFQ (k : ℕ) : List (FQ (k + 3)) :=
+  [FQ.fvar (k + 3) ⟨k + 1, by omega⟩, FQ.fvar (k + 3) ⟨k + 2, by omega⟩,
+    FQ.fvar (k + 3) ⟨k + 3, by omega⟩]
+
+/-- **TB-D8.** The run over `FQ k` with `FQ (k + 3)` (the lead: `FQ(k+3)`). -/
+def cfFQ (k : ℕ) : BCfg (FQ k) (FQ (k + 3)) := ⟨FQL.liftFn 3, 3, symsFQ k⟩
+
+/-! ## Statements (TB-S1–TB-S9; TB-S0a, TB-S0b above). Each is `sorry` in the draft. -/
+
+section Statements
+
+variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+  [Field K] [DecidableEq K] [CharZero K] [ConstSpan K]
+
+/-- **TB-S1. The checker, generic symbols.** Without a descent, a checked certificate gives a tower
+regular over `K'`, a value for every subterm, and, for every reading `κ'` of `K'` consistent with
+the ledger, in every `QDiv` structure where `e` is defined, a differential embedding sending each
+subterm's value to its evaluation (ADR 0044's P-S4 with shifted log generators, rescaled and
+rebased exp generators, and the ledger's constants). Plan: ADR 0018's walk induction; a shifted log
+generator is realized as `Lg u + κ'(h)`; a `genE` generator as `E(ρ(arg))` (`QDiv` puts `ρ(arg)` in
+`A`); `rwE`, `rwL` by `E_add`, `Lg_E`, `E` injective on `A`, and the ledger's `E(a) = b`. -/
+theorem repOfC_sound (ι : K₀ → K) (J : ℕ) (σ : List K) (e : ExprK K) (c : RepCertC K₀ K)
+    (o : RepOutC K₀ K) (h : repOfC ι J σ e c = .ok o) (hd : o.descent = none)
+    {C L : Type u} [Field C] [Field L] [Differential L] [Algebra C L] :
+    IsRegularTowerK o.T ∧ (∀ p < e.subterms.length, ∃ v, (p, v) ∈ o.vals) ∧
+    ∀ (κ' : K →+* C), (∀ c, (algebraMap C L (κ' c))′ = 0) → ∀ (S : ExpLog L) (X : L), X′ = 1 →
+      QDiv C S → LedgerConsistent σ o.ledger κ' S → e.Defined ((algebraMap C L).comp κ') S X →
+      ∃ φ : LvlK K o.n →+* L, IsRepK ((algebraMap C L).comp κ') e.subterms o.T o.vals S X φ ∧
+        φ o.top = e.eval ((algebraMap C L).comp κ') S X := by
+  sorry
+
+/-- **TB-S2. The specialization theorem (D2).** With a descent (the symbols cancel from the tower
+and the top value), at the actual values: for every reading `κ` of `K₀` and every `QDiv`
+structure where `e₀` is defined, with the ledger's data defined and the specialization defined
+(`SpecDefined`, at the symbols' values `s` the ledger determines), the tower over `K₀` has a
+differential embedding sending the top value over `K₀` to `e₀`'s evaluation. No hypothesis on the
+symbols' values (independence) is needed. Plan: the walk's identities hold in `K'`; `ψ` on `R`
+specializes them (reduced fractions have monic denominators; the inverted values map to the
+inverted subterms' values, nonzero by `Defined`); the generators of `T₀` are realized from the
+subterms' values as in TB-S1 at `s`; the descent's lifts are equal (`towEq`, TB-S0b). -/
+theorem repOfC_specialize (ι : K₀ → K) (ιh : K₀ →+* K) (hι : ⇑ιh = ι) (J : ℕ) (σ : List K)
+    (e₀ : ExprK K₀) (c : RepCertC K₀ K) (o : RepOutC K₀ K) (h : repOfC ι J σ (e₀.mapC ι) c = .ok o)
+    (T₀ : TowerK K₀ o.n) (top₀ : LvlK K₀ o.n) (hd : o.descent = some (T₀, top₀))
+    {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L] [Differential L] [Algebra C L]
+    (κ : K₀ →+* C) (hconst : ∀ c : C, (algebraMap C L c)′ = 0)
+    (hC : ∀ y : L, y′ = 0 → y ∈ (algebraMap C L).range) (S : ExpLog L) (X : L) (hX : X′ = 1)
+    (hQ : QDiv C S) (hLD : LedgerDefined ι o.ledger κ S) (s : List C)
+    (hs : LedgerValues ι J o.ledger κ S s) (hsp : SpecDefined ι σ o κ s)
+    (hdef : e₀.Defined ((algebraMap C L).comp κ) S X) :
+    IsRegularTowerK T₀ ∧ ∃ ρ : LvlK K₀ o.n →+* L, (∀ a, ρ (T₀.D a) = (ρ a)′) ∧
+      ρ (LvlK.x o.n) = X ∧ (∀ c, ρ (LvlK.cst o.n c) = algebraMap C L (κ c)) ∧
+      ρ top₀ = e₀.eval ((algebraMap C L).comp κ) S X := by
+  sorry
+
+/-- **TB-S3. The run is sound, both answers**, under the hypotheses its kind needs (`Hyp`): ADR
+0044's answers unchanged (`viaP`); an absorbed answer (`ranAbs`) at the actual values by TB-S2 and
+`rischK₀_sound` (the antiderivative is over `K₀`: no symbol, so no denominator can vanish; a
+`notElementary` answer is about the tower over `K₀` realized at the actual values, so no
+constant-extension argument is needed); a generic answer (`ranGen`) by TB-S1 and `rischK₀_sound`
+over `K'`. Plan: as ADR 0044's P-S5, with `RealizationK` built from TB-S1/TB-S2's embedding on the
+field the subterms generate (`hgen`). -/
+theorem integrateC_sound (R : RunC K₀ K) (ιh : K₀ →+* K) (hι : ⇑ιh = R.cf.ι) (e₀ : ExprK K₀)
+    {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L] [Differential L] [Algebra C L]
+    (κ : K₀ →+* C) (hconst : ∀ c : C, (algebraMap C L c)′ = 0)
+    (hC : ∀ y : L, y′ = 0 → y ∈ (algebraMap C L).range) (S : ExpLog L) (X : L) (hX : X′ = 1)
+    (hgen : IntermediateField.adjoin C
+      (insert X {y | ∃ s ∈ e₀.subterms, y = s.eval ((algebraMap C L).comp κ) S X}) = ⊤)
+    (hdef : e₀.Defined ((algebraMap C L).comp κ) S X) (hyp : (integrateC R e₀).Hyp κ S) :
+    (integrateC R e₀).Holds κ S X := by
+  sorry
+
+/-- **TB-S4. Conservativity (rule 14, checklist item 11).** Where ADR 0044's run answers, the run
+answers the same. -/
+theorem integrateC_viaP (R : RunC K₀ K) (e₀ : ExprK K₀) (c : RepCertK) (o : RepOutK K₀)
+    (h : repOfS e₀ c = .ok o) (hL : logTowerB o.T = true) (r : RischResultK o.T o.top)
+    (hP : integrateP buildS e₀ = .ran c o h hL r) :
+    integrateC R e₀ = .viaP (.ran c o h hL r) := by
+  sorry
+
+/-- **TB-S5. The builder's certificates pass the checker.** Plan: `buildC` re-checks its result
+(`checked`); an error is `internal`. -/
+theorem buildC_checked (cf : BCfg K₀ K) (e₀ : ExprK K₀) (c : RepCertC K₀ K)
+    (h : buildC cf e₀ = .ok c) : ∃ o, repOfC cf.ι cf.J cf.σ (e₀.mapC cf.ι) c = .ok o := by
+  sorry
+
+/-- **TB-S6. Refusals mean what they say** (over `FQ k`, `FQ (k + 3)`): `undefined` ↦ `e₀` is
+defined in no germ model; `rootOverLog` ↦ outside the transcendental class (D4: an `N`-th root of
+a log step's argument is algebraic of degree `≥ 2` over the earlier values in every model,
+Cor. 9.3.1); `tooMany` ↦ no certificate with three symbols passes; `internal` never. Plan: TP-S8's
+pattern; `rootOverLog` by the structure theorem `deriv_isLogDerivRadical_iffS` and the rebasing
+lemma (a fractional log coefficient no exp denominator absorbs gives `xⁿ`-type roots: `u^{1/N}`
+with `N ∤` the coefficient); `tooMany` needs TB-S8's exchange argument. -/
+theorem buildC_refused_meaning (k : ℕ) (e₀ : ExprK (FQ k)) (why : RefuseC)
+    (h : buildC (cfFQ k) e₀ = .error why) : why.Meaning (cfFQ k) e₀ := by
+  sorry
+
+/-- **TB-S7. Non-vacuity (checklist item 10).** A valid input with an absorbed certificate has a
+germ model with generic parameter values in which every hypothesis of `ranAbs` holds. Plan: real
+germ models at a positive point (`realS`, ADR 0037) with parameter values algebraically independent
+and positive (so every ledger `b` is in `P`), avoiding the countably many values where a
+coefficient's denominator vanishes at the symbols' values (TP-S7b's argument). -/
+theorem absorbed_nonvacuous (k : ℕ) (e₀ : ExprK (FQ k)) (hv : ValidC e₀) (c : RepCertC (FQ k) (FQ (k + 3)))
+    (o : RepOutC (FQ k) (FQ (k + 3)))
+    (h : repOfC (cfFQ k).ι (cfFQ k).J (cfFQ k).σ (e₀.mapC (cfFQ k).ι) c = .ok o)
+    (T₀ : TowerK (FQ k) o.n) (top₀ : LvlK (FQ k) o.n) (hd : o.descent = some (T₀, top₀)) :
+    ∃ (κ : FQ k →+* ℂ) (r : ℝ) (S : ExpLog (Risch.Analytic.M (r : ℂ))), QDiv ℂ S ∧
+      e₀.Defined ((algebraMap ℂ _).comp κ) S (Risch.Analytic.X (r : ℂ)) ∧
+      LedgerDefined (cfFQ k).ι o.ledger κ S ∧
+      ∃ s, LedgerValues (cfFQ k).ι 3 o.ledger κ S s ∧ SpecDefined (cfFQ k).ι (cfFQ k).σ o κ s := by
+  sorry
+
+/-- **TB-S8. Completeness (D3: under its own stop trigger).** A valid input in the class that some
+certificate with three symbols represents gets a certificate from the builder. Plan: the exchange
+argument (ADR 0055 §B5): the subterms' values have a transcendence basis among them;
+`stepCheckS_spec` and `checkTowerS_regular_iff` identify it step by step in post-order; the lattice
+step realizes every other exp/log value as a monomial up to a ledger constant; the rebasing loop
+terminates within the fuel (each restart multiplies a denominator of the input's relations into an
+exp generator); the ledger search finds the constants' combinations. -/
+theorem buildC_complete (k : ℕ) (e₀ : ExprK (FQ k)) (hv : ValidC e₀) (hc : InTransClass e₀)
+    (hr : RepWith (cfFQ k) e₀) : ∃ c, buildC (cfFQ k) e₀ = .ok c := by
+  sorry
+
+/-- **TB-S9. The interface (ADR 0052 decision 5):** the builder over `FQ k` is a `TowerBuilder`. -/
+def towerBuilderFQ (k : ℕ) : TowerBuilder (FQ k) (FQ (k + 3)) where
+  cf := cfFQ k
+  build := buildC (cfFQ k)
+  checked := buildC_checked (cfFQ k)
+  complete := fun e₀ hv hc hr => buildC_complete k e₀ hv hc hr
+  refused_meaning := fun e₀ why h => buildC_refused_meaning k e₀ why h
+
+end Statements
+
+end Risch.TB
+```
+
+## Appendix B: the tests v1 (`~/scratch/adr55/TestsBody.lean`, verbatim; appended to the draft)
+
+```lean
+
+/-! # ADR 0055 (draft v1): tests (Appendix B) -/
+
+namespace Risch.TB.Tests
+
+open Risch Risch.TB Risch.FF Risch.M2I Risch.S2 Risch.PF
+
+abbrev K0 := FQ 0
+abbrev K1 := FQ (0 + 3)
+def cf : BCfg K0 K1 := cfFQ 0
+def ι : K0 → K1 := cf.ι
+def σ : List K1 := cf.σ
+abbrev E := ExprK K0
+def X : E := .x
+/-- The parameter `n` (`c₀`). -/
+def pn : E := .cst (FQ.fvar 0 0)
+def q (r : ℚ) : E := .cst (r : K0)
+/-- `a^b` as the front end encodes it, `exp(b·log a)`. -/
+def pw (a b : E) : E := .exp (.mul b (.log a))
+
+def refuseS : RefuseC → String
+  | .undefined => "undefined" | .rootOverLog => "rootOverLog" | .tooMany => "tooMany"
+  | .internal m => s!"internal {m}"
+
+/-- The builder's outcome, re-checked: `abs` (a descent), `gen` (none), with the tower height and
+the ledger's length. -/
+def report (e : E) : String :=
+  match buildC cf e with
+  | .error w => refuseS w
+  | .ok c =>
+    match repOfC ι 3 σ (e.mapC ι) c with
+    | .error m => s!"rejected: {m}"
+    | .ok o => s!"{if o.descent.isSome then "abs" else "gen"} n={o.n} L={o.ledger.length}"
+
+/-- The checker on a given certificate: `ok`, or the reason. -/
+def chk (e : E) (c : RepCertC K0 K1) : String :=
+  match repOfC ι 3 σ (e.mapC ι) c with
+  | .error m => m
+  | .ok o => s!"ok {o.descent.isSome}"
+
+def certOf (e : E) : Option (RepCertC K0 K1) := (buildC cf e).toOption
+
+/-! ## C: the controls of the measurements (R-T, `controls2.json`), through the builder -/
+
+-- C1 `xⁿ·log(2·xⁿ)`: the constant `log 2` absorbed (a descent), one ledger entry
+def C1 : E := .mul (pw X pn) (.log (.mul (q 2) (pw X pn)))
+#guard report C1 == "abs n=2 L=1"
+-- C2 `C1 + log x`: `log x` appears itself, so `log 2` stays a symbol (generic)
+def C2 : E := .add C1 (.log X)
+#guard report C2 == "gen n=2 L=1"
+-- C3 `e^{2x}·eˣ`: rescaled (`e^{2x}` first, `eˣ` its root)
+def C3 : E := .mul (.exp (.mul (q 2) X)) (.exp X)
+#guard report C3 == "abs n=1 L=0"
+-- C4 `log x·exp(½ log x)`: `√x`, refused (D4)
+def C4 : E := .mul (.log X) (.exp (.mul (q (1/2)) (.log X)))
+#guard report C4 == "rootOverLog"
+-- C5 `eˣ·e^{x+1}`: the new constant `e` (an exp entry), generic
+def C5 : E := .mul (.exp X) (.exp (.add X (q 1)))
+#guard report C5 == "gen n=1 L=1"
+-- C6 `log x² + log x`: a log pair (`N = 2` from `log x²` first), exact
+def C6 : E := .add (.log (.zpow X 2)) (.log X)
+#guard report C6 == "abs n=1 L=0"
+-- C7 `log x + log(−x)`: `κ = −1`, generic
+def C7 : E := .add (.log X) (.log (.neg X))
+#guard report C7 == "gen n=1 L=1"
+-- C8 `x·log x`: a log tower
+def C8 : E := .mul X (.log X)
+#guard report C8 == "abs n=1 L=0"
+-- C10 `x^{−5n−1}·(2 + xⁿ)`: rebased (`xⁿ` from `x^{−5n−1}`)
+def C10 : E := .mul (pw X (.add (q (-1)) (.mul (q (-5)) pn))) (.add (q 2) (pw X pn))
+#guard report C10 == "abs n=2 L=0"
+-- C11 `x^{n+½}·xⁿ`: `√x`, refused
+def C11 : E := .mul (pw X (.add pn (q (1/2)))) (pw X pn)
+#guard report C11 == "rootOverLog"
+-- C12 `x^{2n+1}·xⁿ`: rebased
+def C12 : E := .mul (pw X (.add (.mul (q 2) pn) (q 1))) (pw X pn)
+#guard report C12 == "abs n=2 L=0"
+-- C14 `C1 + exp(log x)`: `exp(log x) = x` whatever the shift of `log x` (the shift enters `rwE`'s
+-- constant and cancels), so the constant stays absorbed
+def C14 : E := .add C1 (.exp (.log X))
+#guard report C14 == "abs n=2 L=1"
+-- C15 `C1 + log x²`: `log x² = 2(t − h)` carries the shift (`rwL`'s constant), so the symbol stays
+def C15 : E := .add C1 (.log (.zpow X 2))
+#guard report C15 == "gen n=2 L=1"
+
+-- C16 (`xʳ·log(2·xⁿ)`, two parameters) is checked compiled, not here: over `FQ 1 → FQ 4` it costs
+-- about 25 minutes interpreted. R-T entry `S-E-3.1.4-709` (`x⁵(d + e·xʳ)(a + b·log(c·xⁿ))`) is the
+-- same case through `speccorpus tbdraft` (item 9): absorbed, a symbol in the `xʳ` step's argument.
+
+/-! ## D: degenerate inputs (checklist item 2) -/
+
+-- D1 the zero integrand; D2 `x`; D3 `1/0`; D4 `log 0`; D5 `0⁻²`
+#guard report (q 0) == "abs n=0 L=0"
+#guard report X == "abs n=0 L=0"
+#guard report (.inv (q 0)) == "undefined"
+#guard report (.log (q 0)) == "undefined"
+#guard report (.zpow (q 0) (-2)) == "undefined"
+-- D6 `log 1 = 0` (a log rewrite with `κ = 1`, no step); D7 `e⁰ = 1`
+#guard report (.log (q 1)) == "abs n=0 L=0"
+#guard report (.exp (q 0)) == "abs n=0 L=0"
+-- D8 `log n` (a log of a parameter): a symbol, generic
+#guard report (.log pn) == "gen n=0 L=1"
+-- D9 four new log constants: more than three symbols
+#guard report (.add (.add (.log pn) (.log (.add pn (q 1))))
+    (.add (.log (.add pn (q 2))) (.log (.add pn (q 3))))) == "tooMany"
+-- D9b three new log constants: exactly the three symbols
+#guard report (.add (.add (.log pn) (.log (.add pn (q 1)))) (.log (.add pn (q 2)))) == "gen n=0 L=3"
+-- D10 `log(x − x)`: a log of the zero value
+#guard report (.log (.add X (.neg X))) == "undefined"
+
+/-! ## F: forged certificates (rule 9b), each rejected by the checker
+
+The forgeries built from the builder's certificates share one `#guard` (each certificate is built
+once; building is the tests' cost); its list is in the order of the comments. -/
+
+def forgeB (c : RepCertC K0 K1) : RepCertC K0 K1 :=
+  { c with ledger := c.ledger.map fun
+      | .logK i c' _ => .logK i c' (3 : K1)
+      | e => e }
+def forgeTop (c : RepCertC K0 K1) : RepCertC K0 K1 :=
+  { c with descent := c.descent.map fun d => { d with top₀ := d.top₀ + 1 } }
+def setAnn (c : RepCertC K0 K1) (p : ℕ) (a : AnnC K1) : RepCertC K0 K1 :=
+  { c with visit := c.visit.map fun pa => if pa.1 = p then (p, a) else pa }
+def doubleShift (c : RepCertC K0 K1) : RepCertC K0 K1 :=
+  { c with visit := c.visit.map fun
+      | (p, .genL h) => (p, .genL (2 * h))
+      | pa => pa }
+
+-- F0 the honest certificates pass (C1 with a descent, C2 without);
+-- F1 a ledger `b` changed (`2 ↦ 3`): the later log identity fails;
+-- F2 the descent's top value moved by `1`;
+-- F3 a descent claimed where the symbols do not cancel (C2 with C1's descent);
+-- F4 another tower's descent a level too low (C3's); F4b at the same level (C12's rebased tower);
+-- F5 malformed ledgers: a wrong index, `c = 0`, `b = 0`, four entries;
+-- F6 a scale `0`; a dropped constant outside the ledger (C3);
+-- F7 a log rewrite with `N = 0` (C6); an exp rewrite whose constant is not in the ledger (C5);
+-- F8 the wrong number of symbols;
+-- F10 a shift that does not absorb (C1's shift doubled): not accepted as is
+#guard (do
+    let c1 ← certOf C1; let c2 ← certOf C2; let c3 ← certOf C3; let c12 ← certOf C12
+    let c5 ← certOf C5; let c6 ← certOf C6
+    pure [chk C1 c1, chk C2 c2, chk C1 (forgeB c1), chk C1 (forgeTop c1),
+      chk C2 { c2 with descent := c1.descent }, chk C1 { c1 with descent := c3.descent },
+      chk C1 { c1 with descent := c12.descent },
+      chk C2 { c2 with ledger := [.logK 1 1 2] }, chk C2 { c2 with ledger := [.logK 0 0 2] },
+      chk C2 { c2 with ledger := [.logK 0 1 0] },
+      chk C2 { c2 with ledger := [.expK 0 1, .expK 1 1, .expK 2 1, .expK 3 1] },
+      chk C3 (setAnn c3 3 (.genE 0 [] 0 [])), chk C3 (setAnn c3 3 (.genE 1 [] 1 [])),
+      chk C6 (setAnn c6 3 (.rwL 0 [1] [])), chk C5 { (setAnn c5 4 (.rwE [1] [])) with ledger := [] },
+      (match repOfC ι 2 σ (C1.mapC ι) c1 with | .error m => m | .ok _ => "ok"),
+      toString ((chk C1 (doubleShift c1)).startsWith "ok")]) ==
+  some ["ok true", "ok false", "position 7: log identity fails",
+    "descent: the top value does not match", "descent: the top value does not match",
+    "descent: level", "descent: the tower does not match",
+    "the ledger is not well formed", "the ledger is not well formed", "the ledger is not well formed",
+    "the ledger is not well formed", "position 3: scale 0",
+    "position 3: dropped constant not in the ledger", "position 3: N = 0",
+    "position 4: exp constant not in the ledger", "symbols", "false"]
+
+-- F9 an irregular tower: `log x` and `log 2x` both as generators
+def C13 : E := .add (.log X) (.log (.mul (q 2) X))
+#guard chk C13 ⟨[(0, .plain), (1, .genL 0), (2, .plain), (3, .plain), (4, .genL 0), (5, .plain)], [], none⟩
+    == "the tower is not regular"
+-- F9b the same irregular tower, now with a descent (the regularity check over `K₀`)
+def anns13₀ : List (ℕ × AnnC K0) :=
+  [(0, .plain), (1, .genL 0), (2, .plain), (3, .plain), (4, .genL 0), (5, .plain)]
+def desc13 : Option (DescentC K0) :=
+  match walkC [0, 0, 0] [] C13.subterms anns13₀ with
+  | .ok s0 => (s0.get 5).map fun v => ⟨s0.n, s0.T, v⟩
+  | .error _ => none
+#guard chk C13 ⟨[(0, .plain), (1, .genL 0), (2, .plain), (3, .plain), (4, .genL 0), (5, .plain)], [],
+    desc13⟩ == "the tower is not regular"
+-- F11–F14 the checker's own undefined cases: `1/0`, `log 0` (as a generator and as a rewrite), `0⁻²`
+#guard chk (.inv (q 0)) ⟨[(0, .plain), (1, .plain)], [], none⟩ == "position 1: inverse of 0"
+#guard chk (.log (q 0)) ⟨[(0, .plain), (1, .genL 0)], [], none⟩ == "position 1: log 0"
+#guard chk (.log (q 0)) ⟨[(0, .plain), (1, .rwL 1 [] [])], [], none⟩ == "position 1: log 0"
+#guard chk (.zpow (q 0) (-2)) ⟨[(0, .plain), (1, .plain)], [], none⟩ ==
+    "position 1: negative power of 0"
+-- F15 a certificate that leaves a subterm unvisited
+#guard chk C8 ⟨[(0, .plain), (1, .genL 0)], [], none⟩ == "not every subterm is visited"
+
+/-! ## H: honest inputs and conservativity (checklist items 3, 11) -/
+
+def kindC {e₀ : E} {R : RunC K0 K1} : ResultC e₀ R → String
+  | .viaP r => match r with
+    | .ran _ _ _ _ r => match r with
+      | .integral .. => "viaP integral" | .notElementary => "viaP notElementary"
+      | .unknown => "viaP unknown" | .invalidTower _ => "viaP invalidTower"
+    | .refused m => s!"viaP refused {m}"
+  | .ranAbs _ _ _ _ _ _ r => match r with
+    | .integral .. => "abs integral" | .notElementary => "abs notElementary" | _ => "abs other"
+  | .ranGen _ _ _ _ r => match r with
+    | .integral .. => "gen integral" | .notElementary => "gen notElementary" | _ => "gen other"
+  | .toS2b .. => "S2b"
+  | .refused w => refuseS w
+  | .unchecked m => s!"unchecked {m}"
+
+def R : RunC K0 K1 := ⟨cf⟩
+-- H1 conservativity: ADR 0044's run answers `log x` (through `buildS`), so the run is `viaP`
+#guard kindC (integrateC R (.log X)) == "viaP integral"
+-- H2 conservativity on a `notElementary` answer: `1/log x`
+#guard kindC (integrateC R (.inv (.log X))) == "viaP notElementary"
+-- H3 a generic answer on a log tower over `FQ 3`: `log n` (a constant), integral
+#guard kindC (integrateC R (.log pn)) == "gen integral"
+-- H4 an exp tower goes to S2b; a refusal is passed through
+#guard kindC (integrateC R C1) == "S2b"
+#guard kindC (integrateC R C4) == "rootOverLog"
+
+/-! ## G: guards added for the mutation run's survivors (M17, M18) -/
+
+-- G17 `exp(x + log 2)`: the exp generator drops the symbol (`genE 1 [] σ₀ [1]`: generator `eˣ`,
+-- value `2·t`), so its argument is symbol-free (M17 keeps `σ₀` in the argument)
+def G17 : E := .exp (.add X (.log (q 2)))
+#guard report G17 == "abs n=1 L=1"
+#guard ((certOf G17).map fun c => c.visit.any fun pa => match pa.2 with
+  | .genE _ _ q _ => q != 0 | _ => false) == some true
+-- G18 `e + eⁿ + e^{n²}`: three exp constants independent over ℤ use all three symbols
+-- (M18 refuses `tooMany`)
+def G18 : E := .add (.add (.exp (q 1)) (.exp pn)) (.exp (.mul pn pn))
+#guard report G18 == "gen n=0 L=3"
+
+end Risch.TB.Tests
+```

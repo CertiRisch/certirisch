@@ -206,4 +206,17 @@ def R : RunC K0 K1 := ⟨cf⟩
 #guard kindC (integrateC R C1) == "S2b"
 #guard kindC (integrateC R C4) == "rootOverLog"
 
+/-! ## G: guards added for the mutation run's survivors (M17, M18) -/
+
+-- G17 `exp(x + log 2)`: the exp generator drops the symbol (`genE 1 [] σ₀ [1]`: generator `eˣ`,
+-- value `2·t`), so its argument is symbol-free (M17 keeps `σ₀` in the argument)
+def G17 : E := .exp (.add X (.log (q 2)))
+#guard report G17 == "abs n=1 L=1"
+#guard ((certOf G17).map fun c => c.visit.any fun pa => match pa.2 with
+  | .genE _ _ q _ => q != 0 | _ => false) == some true
+-- G18 `e + eⁿ + e^{n²}`: three exp constants independent over ℤ use all three symbols
+-- (M18 refuses `tooMany`)
+def G18 : E := .add (.add (.exp (q 1)) (.exp pn)) (.exp (.mul pn pn))
+#guard report G18 == "gen n=0 L=3"
+
 end Risch.TB.Tests

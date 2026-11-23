@@ -85,7 +85,7 @@
   {
    "name": "M16 shifts: no exp-generator candidate",
    "old": "    let cand := cand <|> idx.findSome? fun j =>",
-   "new": "    let cand := cand <|> (([] : List ℕ).findSome? fun j =>"
+   "new": "    let cand := cand <|> ([] : List ℕ).findSome? fun j =>"
   },
   {
    "name": "M17 builder: genE never drops the symbols",
