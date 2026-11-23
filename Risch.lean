@@ -946,6 +946,7 @@ import Risch.AlgC.M1.ResDivPt
 import Risch.AlgC.M1.ResDivC0
 import Risch.AlgC.M1.ResDivSurj
 import Risch.AlgC.M1.ResDivVal
+import Risch.AlgC.M1.ResDivFibre
 import Risch.Fac.Defs
 import Risch.Fac.ZList
 import Risch.Fac.Rabin
