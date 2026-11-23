@@ -48,6 +48,10 @@ def refused? {inp : AlgInput} : AlgResult inp → Bool
 -- M1⁰'s residue-free inputs
 #guard coeffs? (integrateM1 ⟨C3, [0, q [0, 0, 3]], q [2, 0, 0, 2]⟩) == some []
 #guard match integrateM1 ⟨C3, [0, 1], q [1, 0, 0, 1]⟩ with | .notElementary => true | _ => false
+-- M1g-b case (c): `(y − 1)′/(y − 1) + 1/y`: the residue branch finds the log term, and the
+-- remainder `1/y` (residue-free) has no elementary integral: `notElementary` through the remainder
+#guard match integrateM1 ⟨C3, [q [3, 0, 0, 3], q [3, 2]], q [0, 2, 0, 0, 2]⟩ with
+  | .notElementary => true | _ => false
 -- refusals
 #guard refused? (integrateM1 ⟨C3, [0, q [1]], q [-2, 0, 1]⟩)
 #guard refused? (integrateM1 ⟨Cm, [0, q [1]], q [0, 1, 0, 0, -1]⟩)

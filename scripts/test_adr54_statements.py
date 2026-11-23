@@ -8,7 +8,8 @@ M1-D22's `DOver`, and M1-S19 with `resDivOf`'s signature) and at M1f (M1-S10s `o
 `ordRed_complete`, amendment E item 7's `ordFuel_bound`, with the bodies of item 6's `SepRed` and of
 `ordFuel`, and R2 guards on `ordRed`) and at M1g-a (`integrateM1_integral`, `integrateM1_ne_refused`,
 `completeOn_M1_of`, the run's bodies `solveRest`, `resBranch`, `integrateM1`, and R2 guards on
-`integrateM1`) verbatim, each proved by the repository theorem of the same name, with `type_of%` `rfl` and
+`integrateM1`) and at M1g-b (M1-S20 `completeOn_M1`, M1-S25 `principal_descent`, S25a `res_unseen`,
+S25b `dplace_surj`, S25c `powB_integral_Ck`, S25d `integral_of_orders`, amendment F v3's texts) verbatim, each proved by the repository theorem of the same name, with `type_of%` `rfl` and
 `#same_binders` comparisons; pins the signed-off definitions (M1-D1–D7, D15 as amended by item 4,
 D18, D19, item 4's `red`) and the built run (M1-D20⁰) by copies of their bodies (`rfl`), the
 structure `Service` by its constructor's type; and `#guard`s the run and the services (rule R2).
@@ -327,8 +328,8 @@ PERTURB = [
      "    else if isMonoZ",
      "another definition"),
     ("M1-D20 resBranch with the log coefficient 1/m",
-     "        let a : ℚ := 1 / ((rd.1 : ℚ) * N)",
-     "        let a : ℚ := 1 / (rd.1 : ℚ)",
+     "          let a : ℚ := 1 / ((rd.1 : ℚ) * N)",
+     "          let a : ℚ := 1 / (rd.1 : ℚ)",
      "another definition (residues not cancelled for N > 1)"),
     ("M1-D20 solveRest dropping the extra log terms",
      "        (antiDd (gcertOf J)) rc.v.num rc.v.den, ratLogs rc ++ extra⟩",
@@ -342,6 +343,46 @@ PERTURB = [
      "#guard match integrateM1 inpN with | .notElementary => true | _ => false",
      "#guard match integrateM1 inpN with | .integral _ => true | _ => false",
      "a flipped guard"),
+    ("R2 the case (c) notElementary guard flipped",
+     "#guard match integrateM1 ⟨C3, [q [3, 0, 0, 3], q [3, 2]], q [0, 2, 0, 0, 2]⟩ with | .notElementary => true | _ => false",
+     "#guard match integrateM1 ⟨C3, [q [3, 0, 0, 3], q [3, 2]], q [0, 2, 0, 0, 2]⟩ with | .integral _ => true | _ => false",
+     "a flipped guard"),
+    ("M1-S20 completeOn_M1 on S1",
+     "theorem completeOn_M1 : CompleteOn S1b integrateM1 :=",
+     "theorem completeOn_M1 : CompleteOn S1 integrateM1 :=",
+     "another statement (false off S1b: refused without a base point)"),
+    ("M1-S25 principal_descent without hunseen (amendment F v3's known survivor, as a statement)",
+     "      (q.φ u).order = (e : ℤ) * D P)\n"
+     "    (hunseen : ∀ q : DPlace Ck L, (∀ a : FF inp.C, a ≠ 0 → (q.φ (embR R a)).order = 0) →\n"
+     "      (q.φ u).order = 0) :\n"
+     "    ∃ a : FF inp.C, PrincipalRel inp.C D 0 a :=\n"
+     "  _root_.Risch.AlgC.M1.principal_descent hS Ck L R D f hf p hdeg u hu hord hunseen",
+     "      (q.φ u).order = (e : ℤ) * D P) :\n"
+     "    ∃ a : FF inp.C, PrincipalRel inp.C D 0 a :=\n"
+     "  _root_.Risch.AlgC.M1.principal_descent hS Ck L R D f hf p hdeg u hu hord",
+     "a hypothesis dropped (false: amendment F v3's M-2 argument)"),
+    ("M1-S25 principal_descent without hdeg",
+     "    (hdeg : degK (liftDiv (p := p) inp.C f D) = 0)\n    (u : L) (hu : u ≠ 0)\n    (hord : ∀ (q : DPlace Ck L) (P : Place inp.C) (e : ℕ), DOver R q P e →\n      (q.φ u).order = (e : ℤ) * D P)\n    (hunseen",
+     "    (u : L) (hu : u ≠ 0)\n    (hord : ∀ (q : DPlace Ck L) (P : Place inp.C) (e : ℕ), DOver R q P e →\n      (q.φ u).order = (e : ℤ) * D P)\n    (hunseen",
+     "a hypothesis dropped (false: hdeg_fails_Dinf's witness)"),
+    ("M1-S25a res_unseen with Ck L implicit",
+     "    (Ck L : Type) [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L] [Differential L]\n"
+     "    [Algebra Ck L] [CharZero L] (R : AlgReal inp Ck L) (q : DPlace Ck L)\n",
+     "    {Ck L : Type} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L] [Differential L]\n"
+     "    [Algebra Ck L] [CharZero L] (R : AlgReal inp Ck L) (q : DPlace Ck L)\n",
+     "a binder kind (only #same_binders catches it)"),
+    ("M1-S25b dplace_surj with index 1",
+     "    ∃ (q : DPlace Ck L) (e : ℕ), DOver R q P e :=\n  _root_.Risch.AlgC.M1.dplace_surj hS Ck L R P",
+     "    ∃ (q : DPlace Ck L), DOver R q P 1 :=\n  _root_.Risch.AlgC.M1.dplace_surj hS Ck L R P",
+     "another statement (false at a ramified place)"),
+    ("M1-S25c powB_integral_Ck without integrality",
+     "    (hz : IsIntegral (Algebra.adjoin Ck {R.x}) z) :\n    ∃ b : Fin inp.C.n → Polynomial Ck,",
+     "    ∃ b : Fin inp.C.n → Polynomial Ck,",
+     "a hypothesis dropped (false: z = 1/x)"),
+    ("M1-S25d integral_of_orders at every place (x's poles too)",
+     "    (hz : ∀ q : DPlace Ck L, 0 ≤ (q.φ R.x).order → 0 ≤ (q.φ z).order) :\n    IsIntegral (Algebra.adjoin Ck {R.x}) z :=",
+     "    (hz : ∀ q : DPlace Ck L, 0 ≤ (q.φ z).order) :\n    IsIntegral (Algebra.adjoin Ck {R.x}) z :=",
+     "another statement (the copy's hz no longer fits the repository's)"),
 ]
 
 # must still pass

@@ -12,9 +12,10 @@ Everything is computed on `red inp` (amendment A item 4), with no producer argum
 3. Otherwise (`resBranch`), on `S1b` (`basePt`): the residue divisor `(m, s, mD) = resDivOf`
    (M1-S19), a D5 prime past `witBound s` and `sepBound s T` (`primeRun`, M1-S23ᵇ), the order
    `N = ordRed … (ordFuel …)` (M1-S10s, M1-S10), and `prinOf` on `N·mD` over the support at
-   `precN` (M1-S11). A certificate gives the log term `a·log u`, `a = 1/(m·N)`, and the remainder
-   `g − a·u′/u` (`remIn`, `remB`) goes through step 2. No certificate gives `notElementary`
-   (M1-S9, M1-S25, M1-S12ᵇ, M1-S11: stage M1g-b).
+   `precN` (M1-S11). A certificate gives the log term `a·log u`, `a = 1/(m·N)`, with the rational
+   part's logs `Σ cᵢ log vᵢ` (`ratCert`); the remainder `g − a·u′/u − Σ cᵢ·vᵢ′/vᵢ` (`remIn`, `remB2`;
+   residue-free, the lead's decision at M1g-b) goes through step 2. No certificate gives
+   `notElementary` (M1-S9, M1-S25, M1-S12ᵇ, M1-S11: stage M1g-b).
 -/
 
 namespace Risch.AlgC.M1
@@ -50,9 +51,12 @@ def resBranch (inp : AlgInput) (J : AlgInput) (h : superM1 J.C = true) : AlgResu
       match prinOf J.C s' mN with
       | none => .notElementary
       | some pc =>
-        let a : ℚ := 1 / ((rd.1 : ℚ) * N)
-        solveRest inp (remIn J (remB J s' pc a))
-          [(pC a, bAElt J.C.n ⟨pc.u, piPow (s'.fins.map (·.π)) pc.aexp⟩)]
+        match ratCert J with
+        | none => .refused .outOfScope
+        | some rc =>
+          let a : ℚ := 1 / ((rd.1 : ℚ) * N)
+          solveRest inp (remIn J (remB2 J s' pc a rc.logs))
+            (ratLogs rc ++ [(pC a, bAElt J.C.n ⟨pc.u, piPow (s'.fins.map (·.π)) pc.aexp⟩)])
   | _, _ => .refused .outOfScope
 
 /-- **M1-D20. The milestone's run** (stage M1g; no producer argument). -/

@@ -21,15 +21,22 @@ def _root_.Risch.AlgC.AlgReal.ofRem {Ck L : Type} [Field Ck] [Field L] [Differen
     AlgReal J Ck L :=
   ⟨R.x, R.y, R.x_deriv, R.curve, R.const, R.constants, R.gen⟩
 
-/-- **The remainder has rational residues.** -/
+/-- The residue of a list sum. -/
+lemma DPlace.res_list_sum {Ck L : Type} [Field Ck] [Field L] [Differential L] [Algebra Ck L]
+    (p : DPlace Ck L) (l : List L) : p.res l.sum = (l.map p.res).sum := by
+  induction l with
+  | nil => simp only [List.sum_nil, List.map_nil]; rw [DPlace.res, map_zero, zero_mul]; rfl
+  | cons z l ih => rw [List.sum_cons, DPlace.res_add, ih, List.map_cons, List.sum_cons]
+
+/-- **The remainder has rational residues** (`g − a·u′/u − Σ c·v′/v`). -/
 theorem ratRes_rem (F : FactorDeliverable) {inp : AlgInput} (hS : superM1 inp.C = true)
     (hd : inp.den ≠ 0) (hrr : RationalResidues inp) (s : WSupp) (hs : checkSuppP (red inp).C s = true)
     (hfib : ∀ fw ∈ s.fins, fw = fibreOf F (red inp).C fw.π) (hinf : s.inf = fibreInfOf (red inp).C)
     (mD : Mults) (hmD : checkMults s mD = true) (N : ℕ) (pc : PCert)
     (hpc : prinOf (red inp).C (supportN F (red inp).C s (precN (red inp).C.n (Mults.smul (N : ℤ) mD)))
-      (Mults.smul (N : ℤ) mD) = some pc) (a' : ℚ) :
-    RationalResidues (remIn (red inp) (remB (red inp)
-      (supportN F (red inp).C s (precN (red inp).C.n (Mults.smul (N : ℤ) mD))) pc a')) := by
+      (Mults.smul (N : ℤ) mD) = some pc) (a' : ℚ) (logs : List (ℚ × PQ)) (hl : ∀ cv ∈ logs, cv.2 ≠ 0) :
+    RationalResidues (remIn (red inp) (remB2 (red inp)
+      (supportN F (red inp).C s (precN (red inp).C.n (Mults.smul (N : ℤ) mD))) pc a' logs)) := by
   have hS' : superM1 (red inp).C = true := hS
   have hd' : (red inp).den ≠ 0 := hd
   haveI hirr : Fact (Irreducible (red inp).C.toPolyK) :=
@@ -44,15 +51,30 @@ theorem ratRes_rem (F : FactorDeliverable) {inp : AlgInput} (hS : superM1 inp.C 
   have hp' : precP (red inp).C s' mN = true := precP_supportN F (red inp).C hS' s hinf mN
   have hpcP := (prinOf_spec (red inp).C hS' s' hs' mN hmN' hp').1 pc hpc
   intro Ck L _ _ _ _ _ _ _ R p
-  obtain ⟨hu0, hrem⟩ := gVal_rem hS' hd' (length_red inp) R.ofRem s' hs' mN _ pc hpcP a'
-  have hR : R.gVal = (R.ofRem.toRem (remB (red inp) s' pc a')).gVal := rfl
+  obtain ⟨hu0, -, hrem⟩ := gVal_rem2 hS' hd' (length_red inp) R.ofRem s' hs' mN _ pc hpcP a' logs hl
+  have hR : R.gVal = (R.ofRem.toRem (remB2 (red inp) s' pc a' logs)).gVal := rfl
   have hcomp : (algebraMap Ck L).comp (algebraMap ℚ Ck) = algebraMap ℚ L := RingHom.ext_rat _ _
-  rw [hR, hrem, sub_eq_add_neg, DPlace.res_add, ← hcomp, RingHom.comp_apply, ← neg_mul,
-    ← map_neg, DPlace.res_const_mul, Differential.logDeriv, p.res_logDeriv hu0]
-  obtain ⟨q, hq⟩ := hrr' Ck L R.ofRem p
-  refine ⟨q + -a' * ((p.φ ((R.ofRem.toG hS').eVal (powB (red inp).C.n)
-    ⟨pc.u, piPow (s'.fins.map (·.π)) pc.aexp⟩)).order : ℚ), ?_⟩
-  rw [map_add, hq, map_mul, map_neg, map_intCast]
+  -- each log term's residue is rational
+  have hterm : ∀ (c : ℚ) (z : L), z ≠ 0 →
+      p.res (algebraMap ℚ L c * (z′ / z)) ∈ Set.range (algebraMap ℚ Ck) := fun c z hz => by
+    rw [← hcomp, RingHom.comp_apply, DPlace.res_const_mul, p.res_logDeriv hz]
+    exact ⟨c * ((p.φ z).order : ℚ), by rw [map_mul, map_intCast]⟩
+  have hsum : p.res (logs.map fun cv => algebraMap ℚ L cv.1 * ((R.ofRem.vx cv.2)′ / R.ofRem.vx cv.2)).sum ∈
+      Set.range (algebraMap ℚ Ck) := by
+    rw [DPlace.res_list_sum, List.map_map]
+    refine (algebraMap ℚ Ck).range.toAddSubmonoid.list_sum_mem ?_
+    intro r hr
+    obtain ⟨cv, hcv, rfl⟩ := List.mem_map.1 hr
+    exact hterm cv.1 _ (vx_ne_zero hS' R.ofRem (hl cv hcv))
+  obtain ⟨q₁, hq₁⟩ := hrr' Ck L R.ofRem p
+  obtain ⟨q₂, hq₂⟩ := hterm a' _ hu0
+  obtain ⟨q₃, hq₃⟩ := hsum
+  have hld : ∀ z : L, Differential.logDeriv z = z′ / z := fun z => rfl
+  rw [hR, hrem, hld, sub_eq_add_neg, sub_eq_add_neg, DPlace.res_add, DPlace.res_add]
+  have hneg : ∀ z : L, p.res (-z) = -p.res z := fun z => by
+    rw [show -z = algebraMap Ck L (-1) * z by simp, DPlace.res_const_mul]; ring
+  rw [hneg, hneg, ← hq₁, ← hq₂, ← hq₃]
+  exact ⟨q₁ - q₂ - q₃, by simp only [map_sub]; ring⟩
 
 /-- The remainder is already reduced (its numerator has `n` coordinates). -/
 lemma red_remIn (J : AlgInput) (e : BElt) : red (remIn J e) = remIn J e := by
@@ -90,9 +112,10 @@ theorem resStep_ne_refused (F : FactorDeliverable) {inp : AlgInput} (hS : superM
     (hfib : ∀ fw ∈ s.fins, fw = fibreOf F (red inp).C fw.π) (hinf : s.inf = fibreInfOf (red inp).C)
     (mD : Mults) (hmD : checkMults s mD = true) (N : ℕ) (pc : PCert)
     (hpc : prinOf (red inp).C (supportN F (red inp).C s (precN (red inp).C.n (Mults.smul (N : ℤ) mD)))
-      (Mults.smul (N : ℤ) mD) = some pc) (a' : ℚ) (extra : List (PQ × AElt)) (why : AlgRefuse) :
-    solveRest inp (remIn (red inp) (remB (red inp)
-      (supportN F (red inp).C s (precN (red inp).C.n (Mults.smul (N : ℤ) mD))) pc a')) extra ≠
+      (Mults.smul (N : ℤ) mD) = some pc) (a' : ℚ) (logs : List (ℚ × PQ)) (hl : ∀ cv ∈ logs, cv.2 ≠ 0)
+    (extra : List (PQ × AElt)) (why : AlgRefuse) :
+    solveRest inp (remIn (red inp) (remB2 (red inp)
+      (supportN F (red inp).C s (precN (red inp).C.n (Mults.smul (N : ℤ) mD))) pc a' logs)) extra ≠
       .refused why := by
   have hS' : superM1 (red inp).C = true := hS
   have hd' : (red inp).den ≠ 0 := hd
@@ -101,9 +124,17 @@ theorem resStep_ne_refused (F : FactorDeliverable) {inp : AlgInput} (hS : superM
   set s' := supportN F (red inp).C s (precN (red inp).C.n mN) with hs'def
   obtain ⟨hs', -, -⟩ := wdivFun_fibreOfN F (red inp).C hS' s hs hfib
     (precN (red inp).C.n mN) (by unfold precN; nlinarith) mN
-  have hrr' := ratRes_rem F hS hd hrr s hs hfib hinf mD hmD N pc hpc a'
-  have hJd : (remIn (red inp) (remB (red inp) s' pc a')).den ≠ 0 := remB_d_ne hS' hd' s' hs' pc a'
-  have hJS : superM1 (remIn (red inp) (remB (red inp) s' pc a')).C = true := hS
+  have hrr' := ratRes_rem F hS hd hrr s hs hfib hinf mD hmD N pc hpc a' logs hl
+  have hmN' : checkMults s' mN = true := by
+    obtain ⟨-, hm', -⟩ := wdivFun_fibreOfN F (red inp).C hS' s hs hfib
+      (precN (red inp).C.n mN) (by unfold precN; nlinarith) mN
+    rw [hs'def, supportN, hm']; exact checkMults_smul _ hmD
+  have hpcP := (prinOf_spec (red inp).C hS' s' hs' mN hmN'
+    (precP_supportN F (red inp).C hS' s hinf mN)).1 pc hpc
+  have hJd : (remIn (red inp) (remB2 (red inp) s' pc a' logs)).den ≠ 0 := by
+    obtain ⟨L0, _, _, _, _, ⟨R0⟩⟩ := exists_algReal hS'
+    exact (gVal_rem2 hS' hd' (length_red inp) R0 s' hs' mN _ pc hpcP a' logs hl).2.1
+  have hJS : superM1 (remIn (red inp) (remB2 (red inp) s' pc a' logs)).C = true := hS
   have hrat := (resRational_iff _ hJS hJd).2 hrr'
   have hsome := ratCert_isSome _ hJd hrat
   rw [red_remIn] at hsome
@@ -148,8 +179,22 @@ theorem integrateM1_ne_refused (inp : AlgInput) (hS1b : S1b inp) :
         split at hcon
         · cases hcon
         · rename_i pc hpc
+          obtain ⟨rc₀, hrc₀⟩ := Option.isSome_iff_exists.1 (ratCert_isSome inp hd hrat)
+          split at hcon
+          · rename_i hnone; rw [hrc₀] at hnone; cases hnone
+          rename_i rc₀' hrc₀'
+          rw [hrc₀] at hrc₀'; cases hrc₀'
+          have hl : ∀ cv ∈ rc₀.logs, cv.2 ≠ 0 := by
+            have hres : integrateRational (g0Fn (red inp) hd') = .integral rc₀ := by
+              unfold ratCert at hrc₀; rw [dif_neg hd'] at hrc₀
+              split at hrc₀
+              · rename_i c' hc'; cases hrc₀; exact hc'
+              · cases hrc₀
+            have hsound := integrateRational_sound (g0Fn (red inp) hd')
+            rw [hres] at hsound
+            exact hsound.2
           exact resStep_ne_refused _ hS hd hrr _ hs (resDivOf_fib _ _) (resDivOf_inf _ _) _ hm N pc hpc
-            _ _ why hcon
+            _ _ hl _ why hcon
     · rename_i hno
       exfalso
       obtain ⟨T, hT, -⟩ := infData_facts hS'
@@ -174,7 +219,9 @@ lemma resBranch_refused {inp J : AlgInput} {hS : superM1 J.C = true} {why : AlgR
     · cases h; rfl
     · split at h
       · cases h
-      · exact solveRest_refused h
+      · split at h
+        · cases h; rfl
+        · exact solveRest_refused h
   · cases h; rfl
 
 /-- `integrateM1` refuses `outOfScope`, or `zeroDenominator` on a zero denominator. -/

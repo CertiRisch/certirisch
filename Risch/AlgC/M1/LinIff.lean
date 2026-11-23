@@ -542,11 +542,12 @@ lemma low_length_of_superM1 {C : Curve} (h : superM1 C = true) : C.low.length = 
 /-- **M1-S24 (the residue-free branch decides, in every realization;** review H-1: GI's
 `lin_sol_deriv` and `checkLinG_incons_sound` assume `checkCurveG`, whose `checkMax` the closed-form
 bases do not pass, so the branch's soundness is restated here through M1-S16/S17). On `S₁⁰` the
-run's linear system has a solution iff the `y^{≥1}` part is a derivative in `L`. -/
-theorem linOf_iff {inp : AlgInput} (hS : S10 inp) (Ck L : Type) [Field Ck] [IsAlgClosed Ck]
-    [CharZero Ck] [Field L] [Differential L] [Algebra Ck L] [CharZero L] (R : AlgReal inp Ck L) :
+run's linear system has a solution iff the `y^{≥1}` part is a derivative in `L`. Residue-freeness
+is not used: this form, with `superM1` and `den ≠ 0` only, serves M1g-b. -/
+theorem linOf_iff₀ {inp : AlgInput} (hsup : superM1 inp.C = true) (hd : inp.den ≠ 0) (Ck L : Type)
+    [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L] [Differential L] [Algebra Ck L] [CharZero L]
+    (R : AlgReal inp Ck L) :
     (∃ cs, linOf inp.C.n (gcertOf inp) = .sol cs) ↔ ∃ v : L, v′ = R.gVal - g0Val R := by
-  obtain ⟨hsup, hd, -⟩ := hS
   haveI : Fact (Irreducible inp.C.toPolyK) := ⟨irreducible_of_checkEis' _ _ (checkEis_eisOf _ hsup)⟩
   haveI : Fact (Irreducible (gin inp).C.toPolyK) := ‹_›
   set G := R.toG hsup
@@ -585,6 +586,15 @@ theorem linOf_iff {inp : AlgInput} (hS : S10 inp) (Ck L : Type) [Field Ck] [IsAl
           ((gIdx (gin inp).C.n (gcertOf inp).lc).map fun ji => algebraMap Ck L (cs ji) *
             G.eVal (gcertOf inp).B (wElt (gin inp).C.n (gcertOf inp).s (gcertOf inp).lc ji)).sum := hwcs
       rw [← hw, hwcs', map_add, G.const, zero_add]
+
+/-- **M1-S24 (the residue-free branch decides, in every realization;** review H-1: GI's
+`lin_sol_deriv` and `checkLinG_incons_sound` assume `checkCurveG`, whose `checkMax` the closed-form
+bases do not pass, so the branch's soundness is restated here through M1-S16/S17). On `S₁⁰` the
+run's linear system has a solution iff the `y^{≥1}` part is a derivative in `L`. -/
+theorem linOf_iff {inp : AlgInput} (hS : S10 inp) (Ck L : Type) [Field Ck] [IsAlgClosed Ck]
+    [CharZero Ck] [Field L] [Differential L] [Algebra Ck L] [CharZero L] (R : AlgReal inp Ck L) :
+    (∃ cs, linOf inp.C.n (gcertOf inp) = .sol cs) ↔ ∃ v : L, v′ = R.gVal - g0Val R :=
+  linOf_iff₀ hS.1 hS.2.1 Ck L R
 
 end S24
 

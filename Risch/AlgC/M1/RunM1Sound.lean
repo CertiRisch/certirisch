@@ -65,18 +65,20 @@ lemma holds_of_pX {inp : AlgInput} (R : AlgReal inp Ck L) (a : AlgAntider) (hμ 
   rw [hval]; rfl
 
 /-- **M1g-a. The residue branch's `integral` answers hold** (over the computed support `s`,
-multiplicities `mD`, order `N`, certificate `pc` and coefficient `a′`). -/
+multiplicities `mD`, order `N`, certificate `pc`, coefficient `a′` and the rational part's certificate
+`rc₀`; the remainder subtracts `rc₀`'s logs too). -/
 theorem residue_integral_holds (F : FactorDeliverable) {inp : AlgInput} (hS : superM1 inp.C = true)
     (hd : inp.den ≠ 0) (s : WSupp) (hs : checkSuppP (red inp).C s = true)
     (hfib : ∀ fw ∈ s.fins, fw = fibreOf F (red inp).C fw.π) (hinf : s.inf = fibreInfOf (red inp).C)
     (mD : Mults) (hmD : checkMults s mD = true) (N : ℕ) (pc : PCert)
     (hpc : prinOf (red inp).C (supportN F (red inp).C s (precN (red inp).C.n (Mults.smul (N : ℤ) mD)))
       (Mults.smul (N : ℤ) mD) = some pc)
+    (rc₀ : IntegralCert ℚ) (hrc₀ : ratCert (red inp) = some rc₀)
     (a' : ℚ) (a : AlgAntider)
-    (h : solveRest inp (remIn (red inp) (remB (red inp)
-        (supportN F (red inp).C s (precN (red inp).C.n (Mults.smul (N : ℤ) mD))) pc a'))
-      [(pC a', bAElt (red inp).C.n ⟨pc.u, piPow ((supportN F (red inp).C s
-        (precN (red inp).C.n (Mults.smul (N : ℤ) mD))).fins.map (·.π)) pc.aexp⟩)] = .integral a)
+    (h : solveRest inp (remIn (red inp) (remB2 (red inp)
+        (supportN F (red inp).C s (precN (red inp).C.n (Mults.smul (N : ℤ) mD))) pc a' rc₀.logs))
+      (ratLogs rc₀ ++ [(pC a', bAElt (red inp).C.n ⟨pc.u, piPow ((supportN F (red inp).C s
+        (precN (red inp).C.n (Mults.smul (N : ℤ) mD))).fins.map (·.π)) pc.aexp⟩)]) = .integral a)
     (R : AlgReal inp Ck L) : (AlgResult.integral a : AlgResult inp).Holds R := by
   have hS' : superM1 (red inp).C = true := hS
   have hd' : (red inp).den ≠ 0 := hd
@@ -84,37 +86,41 @@ theorem residue_integral_holds (F : FactorDeliverable) {inp : AlgInput} (hS : su
     ⟨irreducible_of_checkEis' _ _ (checkEis_eisOf _ hS')⟩
   set mN := Mults.smul (N : ℤ) mD with hmN
   set s' := supportN F (red inp).C s (precN (red inp).C.n mN) with hs'def
-  set e := remB (red inp) s' pc a' with he
+  set e := remB2 (red inp) s' pc a' rc₀.logs with he
   obtain ⟨hs', hm', -⟩ := wdivFun_fibreOfN F (red inp).C hS' s hs hfib
     (precN (red inp).C.n mN) (by unfold precN; nlinarith) mN
   have hmN' : checkMults s' mN = true := by
     rw [hs'def, supportN, hm']; exact checkMults_smul _ hmD
   have hp' : precP (red inp).C s' mN = true := precP_supportN F (red inp).C hS' s hinf mN
   have hpcP := (prinOf_spec (red inp).C hS' s' hs' mN hmN' hp').1 pc hpc
-  obtain ⟨hu0, hrem⟩ := gVal_rem hS' hd' (length_red inp) R.toRed s' hs' mN _ pc hpcP a'
-  have hed : e.d ≠ 0 := by
-    have h1 := ldElt_d_ne_of (C := (red inp).C) (c := gcLog (red inp).C s')
-      (checkC01_basis (checkC01_mcPow (red inp).C hS')) (checkDeriv_derivOf (red inp).C hS')
-      (checkSuppP_facts hs').fibs pc
-    intro h0
-    have h2 := congrArg CPolynomial.toPoly h0
-    simp only [he, remB, bsub, gFull, CPolynomial.toPoly_mul, CPolynomial.toPoly_zero] at h2
-    rcases mul_eq_zero.1 h2 with h3 | h3
-    · exact hd' (CPolynomial.toPoly_injective (by rw [h3, CPolynomial.toPoly_zero]))
-    · exact h1 (CPolynomial.toPoly_injective (by rw [h3, CPolynomial.toPoly_zero]))
+  -- the rational part's logs are nonzero
+  have hrcl : ∀ cv ∈ rc₀.logs, cv.2 ≠ 0 := by
+    have hres : integrateRational (g0Fn (red inp) hd') = .integral rc₀ := by
+      unfold ratCert at hrc₀; rw [dif_neg hd'] at hrc₀
+      split at hrc₀
+      · rename_i c' hc'; cases hrc₀; exact hc'
+      · cases hrc₀
+    have hsound := integrateRational_sound (g0Fn (red inp) hd')
+    rw [hres] at hsound
+    exact hsound.2
+  obtain ⟨hu0, hed, hrem⟩ := gVal_rem2 hS' hd' (length_red inp) R.toRed s' hs' mN _ pc hpcP a'
+    rc₀.logs hrcl
   have hSr : superM1 (remIn (red inp) e).C = true := hS
   obtain ⟨hμ, hden, l, hl, hlogs, hval⟩ := solveRest_holds hSr hed _ a h (R.toRed.toRem e)
+  obtain ⟨-, hrl, -⟩ := g0Val_ratCert hS' R.toRed rc₀ hrc₀ 0
   have hδ : CPolynomial.toPoly (piPow (s'.fins.map (·.π)) pc.aexp) ≠ 0 :=
     toPoly_piPow_ne_zero (checkC01_basis (checkC01_mcPow (red inp).C hS')) s'.fins
       (checkSuppP_facts hs').fibs pc.aexp
   have hU : R.eval 0 (bAElt (red inp).C.n ⟨pc.u, piPow (s'.fins.map (·.π)) pc.aexp⟩) =
       (R.toRed.toG hS').eVal (powB (red inp).C.n) ⟨pc.u, piPow (s'.fins.map (·.π)) pc.aexp⟩ :=
     eval_bAElt (inp := red inp) hS' R.toRed 0 _
+  have hcomp : (algebraMap Ck L).comp (algebraMap ℚ Ck) = algebraMap ℚ L := RingHom.ext_rat _ _
   refine holds_of_pX R a hμ hden ?_ ?_
   · intro cu hcu
-    rw [hl, List.mem_append] at hcu
-    rcases hcu with hcu | hcu
+    rw [hl, List.mem_append, List.mem_append] at hcu
+    rcases hcu with hcu | hcu | hcu
     · exact hlogs cu hcu
+    · exact hrl cu hcu
     · rw [List.mem_singleton] at hcu
       subst hcu
       refine ⟨?_, by rw [hU]; exact hu0⟩
@@ -123,17 +129,25 @@ theorem residue_integral_holds (F : FactorDeliverable) {inp : AlgInput} (hS : su
       exact vx_ne_zero hS R (fun h0 => hδ (by
         have h1 : piPow (s'.fins.map (·.π)) pc.aexp = 0 := h0
         rw [h1, CPolynomial.toPoly_zero]))
-  · rw [hl, List.map_append, List.sum_append, List.map_singleton, List.sum_singleton,
-      ← gVal_red hS R]
+  · rw [hl, List.map_append, List.sum_append, List.map_append, List.sum_append, List.map_singleton,
+      List.sum_singleton, ← gVal_red hS R]
     have hval' : (R.toRed.toRem e).gVal = (R.eval 0 a.v)′ + (l.map (logTerm R 0)).sum := hval
     have hlt : logTerm R 0 (pC a', bAElt (red inp).C.n ⟨pc.u, piPow (s'.fins.map (·.π)) pc.aexp⟩) =
         algebraMap ℚ L a' * Differential.logDeriv
           ((R.toRed.toG hS').eVal (powB (red inp).C.n) ⟨pc.u, piPow (s'.fins.map (·.π)) pc.aexp⟩) := by
-      have hcomp : (algebraMap Ck L).comp (algebraMap ℚ Ck) = algebraMap ℚ L := RingHom.ext_rat _ _
       rw [logTerm, hU, cval_pC, ← RingHom.comp_apply, hcomp, Differential.logDeriv, mul_div_assoc]
-    rw [hlt]
+    have hrat : ((ratLogs rc₀).map (logTerm R 0)).sum =
+        (rc₀.logs.map fun cv => algebraMap ℚ L cv.1 * ((R.toRed.vx cv.2)′ / R.toRed.vx cv.2)).sum := by
+      rw [ratLogs, List.map_map]
+      congr 1
+      refine List.map_congr_left fun cv _ => ?_
+      simp only [Function.comp_apply, logTerm]
+      rw [eval_single, vx_one, div_one, cval_pC, ← RingHom.comp_apply, hcomp, mul_div_assoc]
+      rfl
+    rw [hlt, hrat]
     have : R.toRed.gVal = (R.toRed.toRem e).gVal + algebraMap ℚ L a' * Differential.logDeriv
-        ((R.toRed.toG hS').eVal (powB (red inp).C.n) ⟨pc.u, piPow (s'.fins.map (·.π)) pc.aexp⟩) := by
+        ((R.toRed.toG hS').eVal (powB (red inp).C.n) ⟨pc.u, piPow (s'.fins.map (·.π)) pc.aexp⟩) +
+        (rc₀.logs.map fun cv => algebraMap ℚ L cv.1 * ((R.toRed.vx cv.2)′ / R.toRed.vx cv.2)).sum := by
       rw [hrem]; ring
     rw [this, hval']
     ring
@@ -162,8 +176,11 @@ theorem integrateM1_integral (inp : AlgInput) (a : AlgAntider) (h : integrateM1 
       split at h
       · cases h
       rename_i pc hpc
+      split at h
+      · cases h
+      rename_i rc₀ hrc₀
       exact residue_integral_holds _ hS hd _ (checkSuppP_resDivOf _ hS' hd') (resDivOf_fib _ _)
-        (resDivOf_inf _ _) _ (checkMults_resDivOf _ _) N pc hpc _ a h R
+        (resDivOf_inf _ _) _ (checkMults_resDivOf _ _) N pc hpc rc₀ hrc₀ _ a h R
     · cases h
 
 end Risch.AlgC.M1
