@@ -1,0 +1,38 @@
+{
+ "draft": [
+  "../../Risch/G5/Defs.lean"
+ ],
+ "tests": [
+  "../../Test/Adr38HScope.lean"
+ ],
+ "helpers": [],
+ "equivalent": {},
+ "required": {},
+ "mutants": [
+  {
+   "name": "H1 the genus bound restored (genus <= 4)",
+   "old": "  | some f => Nat.gcd C.n f.natDegree == 1 && 1 ≤ supGenus C.n f.natDegree\n",
+   "new": "  | some f => Nat.gcd C.n f.natDegree == 1 && 1 ≤ supGenus C.n f.natDegree &&\n      supGenus C.n f.natDegree ≤ 4\n"
+  },
+  {
+   "name": "H2 a looser bound (genus <= 5)",
+   "old": "  | some f => Nat.gcd C.n f.natDegree == 1 && 1 ≤ supGenus C.n f.natDegree\n",
+   "new": "  | some f => Nat.gcd C.n f.natDegree == 1 && 1 ≤ supGenus C.n f.natDegree &&\n      supGenus C.n f.natDegree ≤ 5\n"
+  },
+  {
+   "name": "H3 a bound past both test curves (genus <= 20)",
+   "old": "  | some f => Nat.gcd C.n f.natDegree == 1 && 1 ≤ supGenus C.n f.natDegree\n",
+   "new": "  | some f => Nat.gcd C.n f.natDegree == 1 && 1 ≤ supGenus C.n f.natDegree &&\n      supGenus C.n f.natDegree ≤ 20\n"
+  },
+  {
+   "name": "H4 the gcd conjunct dropped",
+   "old": "  | some f => Nat.gcd C.n f.natDegree == 1 && 1 ≤ supGenus C.n f.natDegree\n",
+   "new": "  | some f => 1 ≤ supGenus C.n f.natDegree\n"
+  },
+  {
+   "name": "H5 genus 0 admitted",
+   "old": "  | some f => Nat.gcd C.n f.natDegree == 1 && 1 ≤ supGenus C.n f.natDegree\n",
+   "new": "  | some f => Nat.gcd C.n f.natDegree == 1\n"
+  }
+ ]
+}

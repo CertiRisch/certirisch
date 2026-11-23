@@ -225,6 +225,23 @@ entry.
   (case (b), `notElem_prinNone`) has no `#guard`: the smallest example found, `(y + 1)/(2y(x + 1))`
   on `y² = x³ + 2` (residue divisor `(−1, 1) − ∞`), answers after 493 s. The M1g mutation spec's G6
   is caught only by `integrateM1_integral`'s proof (harness rule 7).
+- **Growth with the genus (ADR 0038 amendment H, 2026-11-23; `#eval`, interpreted):**
+
+  | curve (genus) | residue-free (`∫ dx/y`, `y′`) | torsion `(y − 1)′/(y − 1)` | the same `+ 1/y` (case (c)) |
+  |---|---|---|---|
+  | `y² = x³ + 1` (1) | < 0.1 s | 0.45 s | 0.45 s |
+  | `y² = x¹¹ + 1` (5) | 3.3 s | 21 s | 21 s |
+  | `y³ = x⁷ + x + 1` (6) | 3.3 s (on `y³ = x⁷ + 1`) | 52 s | 52 s |
+
+  Where it grows with `g`:
+  - the order search's fuel `ordFuel = (n·(p^g + 1) + n)^g`, and the order of `D̄` up to
+    `#J(𝔽_p) ≤ (√p + 1)^{2g}`, so the non-torsion worst case above grows like `p^g` systems;
+  - `primeOfB`'s `leftInvP` Taylor checks, one for every `d ≤ g`;
+  - Hermite reduction and the linear systems in `n·deg T`-sized coordinates.
+
+  The torsion examples have small orders (11 and 1), so they measure the per-system cost, not the
+  search length. The suggested fix is the one above (orders from `#J(𝔽_p)`), and it matters more as
+  `g` grows.
 
 ## 16. `res_up_zero` copies the `hU` half of `res_zero_of_roots` (about 40 lines)
 

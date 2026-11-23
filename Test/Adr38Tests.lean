@@ -413,7 +413,10 @@ def tag (r : G5Result) : String :=
 #guard tag (rischG5 (prodK cZ 7) iZ ⟨10⟩) == "noCertificate/10"
 #guard tag (rischG5 (prodT tZ) iZ ⟨10⟩) == "torsion/1"
 #guard tag (rischG5 (prodT tZ) iPA ⟨10⟩) == "noCertificate/10"
-#guard tag (rischG5 (prodK cPA 7) { iPA with C := ⟨2, [ofList [-1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1], 0]⟩ } ⟨10⟩) == "outOfScope"
+-- amendment H: genus 5 is in scope, so `iPA`'s data on `y² = x¹¹ + 1` reach the checker, which does not
+-- take them (was "outOfScope" before amendment H); the run still refuses `gcd(n, deg f) ≠ 1` (`y² = x⁴ + 1`)
+#guard tag (rischG5 (prodK cPA 7) { iPA with C := ⟨2, [ofList [-1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1], 0]⟩ } ⟨10⟩) == "noCertificate/10"
+#guard tag (rischG5 (prodK cPA 7) { iPA with C := ⟨2, [ofList [-1, 0, 0, 0, -1], 0]⟩ } ⟨10⟩) == "outOfScope"
 
 /-! ## Survivors of the first mutation run (v1, 2026-11-17): tests that separate each conjunct -/
 
