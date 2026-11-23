@@ -160,4 +160,70 @@ lemma factorQ_linear_iff (P : PQ) (hP : P ≠ 0) :
     rw [CPolynomial.natDegree_toPoly]
     exact natDegree_eq_of_degree_eq_some (degree_eq_one_of_irreducible_of_root hirr hq)
 
+/-- The roots of `c·∏ (aᵢ − bᵢ·Z)` (`c ≠ 0`, `bᵢ ≠ 0`) are the `aᵢ/bᵢ`. -/
+lemma roots_C_mul_prod (c : Ck) (hc : c ≠ 0) (s : Multiset (Ck × Ck)) (hb : ∀ ab ∈ s, ab.2 ≠ 0) :
+    (Polynomial.C c * (s.map fun ab => Polynomial.C ab.1 - X * Polynomial.C ab.2).prod).roots =
+      s.map fun ab => ab.1 / ab.2 := by
+  have hfac : (s.map fun ab => Polynomial.C ab.1 - X * Polynomial.C ab.2) =
+      s.map fun ab => Polynomial.C (-ab.2) * (X - Polynomial.C (ab.1 / ab.2)) :=
+    Multiset.map_congr rfl fun ab hab => by
+      rw [mul_sub, ← Polynomial.C_mul, show -ab.2 * (ab.1 / ab.2) = -ab.1 by field_simp [hb ab hab]]
+      simp only [Polynomial.C_neg]; ring
+  have hCprod : (s.map fun ab => Polynomial.C (-ab.2)).prod = Polynomial.C ((s.map fun ab => -ab.2).prod) := by
+    rw [map_multiset_prod, Multiset.map_map]; rfl
+  have hne : (s.map fun ab => -ab.2).prod ≠ 0 := Multiset.prod_ne_zero fun h => by
+    obtain ⟨ab, hab, h0⟩ := Multiset.mem_map.1 h; exact hb ab hab (neg_eq_zero.1 h0)
+  rw [hfac, Multiset.prod_map_mul, ← mul_assoc, hCprod, ← Polynomial.C_mul, roots_C_mul _ (mul_ne_zero hc hne),
+    show (s.map fun ab => X - Polynomial.C (ab.1 / ab.2)) = (s.map fun ab => ab.1 / ab.2).map
+      (fun r => X - Polynomial.C r) by rw [Multiset.map_map]; rfl, roots_multiset_prod_X_sub_C]
+
+variable {inp : AlgInput} in
+/-- **`resPolyQ` decided (rational):** `A₀(α)/D₀′(α)` rational at the roots of `D₀`. -/
+lemma resPolyQ_rat_iff {J : AlgInput} (hd : J.den ≠ 0) :
+    (factorQ (resPolyQ J)).all (fun fe => fe.1.natDegree == 1) = true ↔
+      ∀ α ∈ (mC (tp (Risch.decompose (g0Fn J hd)).2.2.2)).roots,
+        (mC (tp (Risch.decompose (g0Fn J hd)).2.2.1)).eval α /
+          (mC (tp (Risch.decompose (g0Fn J hd)).2.2.2)).derivative.eval α ∈ Set.range (algebraMap ℚ Ck) := by
+  obtain ⟨-, hsq, -, hD0, hdeg⟩ := Risch.decompose_spec (g0Fn J hd)
+  have hD0s : (mC (tp (Risch.decompose (g0Fn J hd)).2.2.2)).Separable := separable_map_of_squarefree hsq
+  by_cases h0 : (Risch.decompose (g0Fn J hd)).2.2.2.natDegree = 0
+  · have hP : resPolyQ J = 1 := by simp only [resPolyQ, dif_neg hd, if_pos h0]
+    have hc : (tp (Risch.decompose (g0Fn J hd)).2.2.2).natDegree = 0 := by
+      rw [← CPolynomial.natDegree_toPoly]; exact h0
+    have hroots : (mC (tp (Risch.decompose (g0Fn J hd)).2.2.2)).roots = 0 := by
+      rw [Polynomial.eq_C_of_natDegree_eq_zero hc, Polynomial.map_C, roots_C]
+    rw [hroots, hP, factorQ_linear_iff (Ck := Ck) _ one_ne_zero, CPolynomial.toPoly_one, Polynomial.map_one, roots_one]
+    simp
+  · have hP : tp (resPolyQ J) = Risch.rtResultantMath (tp (Risch.decompose (g0Fn J hd)).2.2.1)
+        (tp (Risch.decompose (g0Fn J hd)).2.2.2) := by
+      simp only [resPolyQ, dif_neg hd, if_neg h0]; exact Risch.Poly.toPoly_rtResultant _ _ (hdeg h0)
+    have hmap := rtResultantMath_map (algebraMap ℚ Ck) _ _ (hdeg h0)
+    have hD0' : mC (tp (Risch.decompose (g0Fn J hd)).2.2.2) ≠ 0 := hD0s.ne_zero
+    have hlc : (mC (tp (Risch.decompose (g0Fn J hd)).2.2.2)).leadingCoeff ^
+        ((tp (Risch.decompose (g0Fn J hd)).2.2.2).natDegree - 1) ≠ 0 :=
+      pow_ne_zero _ (leadingCoeff_ne_zero.2 hD0')
+    have hb : ∀ ab ∈ (mC (tp (Risch.decompose (g0Fn J hd)).2.2.2)).roots.map (fun α =>
+        ((mC (tp (Risch.decompose (g0Fn J hd)).2.2.1)).eval α,
+          (derivative (mC (tp (Risch.decompose (g0Fn J hd)).2.2.2))).eval α)), ab.2 ≠ 0 := by
+      intro ab hab
+      obtain ⟨α, hα, rfl⟩ := Multiset.mem_map.1 hab
+      have := hD0s.aeval_derivative_ne_zero (x := α) (by rw [coe_aeval_eq_eval]; exact (mem_roots hD0').1 hα)
+      rwa [coe_aeval_eq_eval] at this
+    have hprod := roots_C_mul_prod _ hlc _ hb
+    simp only [Multiset.map_map, Function.comp_def] at hprod
+    have hne0 : Polynomial.C ((mC (tp (Risch.decompose (g0Fn J hd)).2.2.2)).leadingCoeff ^
+        ((tp (Risch.decompose (g0Fn J hd)).2.2.2).natDegree - 1)) *
+        ((mC (tp (Risch.decompose (g0Fn J hd)).2.2.2)).roots.map fun α =>
+          Polynomial.C ((mC (tp (Risch.decompose (g0Fn J hd)).2.2.1)).eval α) -
+            X * Polynomial.C ((derivative (mC (tp (Risch.decompose (g0Fn J hd)).2.2.2))).eval α)).prod ≠ 0 := by
+      refine mul_ne_zero (Polynomial.C_ne_zero.2 hlc) (Multiset.prod_ne_zero fun h => ?_)
+      obtain ⟨α, hα, h0⟩ := Multiset.mem_map.1 h
+      have := congrArg (fun q => q.coeff 1) h0
+      simp only [coeff_sub, coeff_C, coeff_X_mul, Polynomial.coeff_zero] at this
+      exact hb _ (Multiset.mem_map_of_mem _ hα) (by simpa using this)
+    have hne : resPolyQ J ≠ 0 := by
+      intro h0'; apply hne0; rw [← hmap, ← hP, h0', CPolynomial.toPoly_zero, Polynomial.map_zero]
+    rw [factorQ_linear_iff (Ck := Ck) _ hne, hP, hmap, hprod]
+    simp only [Multiset.mem_map, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂]
+
 end Risch.AlgC.M1
