@@ -345,14 +345,6 @@ theorem ordRed_complete (p : ℕ) [Fact p.Prime] (C : Curve) [Fact (Irreducible 
   have hsolv := solvable_of_linEq C f hf gw hp5 s hs m hm hint hsep D hD N hlin
   -- the search meets `N`
   rw [ordRed, hf]
-  dsimp only
-  cases hfind : ((List.range fuel).map (· + 1)).find? (solvableN p C f s m) with
-  | some N' => exact ⟨N', rfl⟩
-  | none =>
-    have hmem : N ∈ (List.range fuel).map (· + 1) :=
-      List.mem_map.2 ⟨N - 1, List.mem_range.2 (by omega), by omega⟩
-    have := List.find?_eq_none.1 hfind N hmem
-    rw [hsolv] at this
-    exact absurd rfl this
+  exact ordSearch_isSome p C f s m fuel 1 N hN1 (by omega) hsolv
 
 end Risch.AlgC.M1

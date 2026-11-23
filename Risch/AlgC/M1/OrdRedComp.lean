@@ -124,13 +124,53 @@ def solvableN (C : Curve) (f : PQ) (s : WSupp) (m : Mults) (N : ℕ) : Bool :=
   let A : Matrix (Fin R.length) (Fin U.length) (ZMod p) := fun i j => (R.getD i []).getD j 0
   (Risch.Linear.kernelF R.length U.length A).any fun v => decide (v ≠ 0)
 
+/-- The lazy order search (review M-1): try `N, N + 1, …` for at most `k` steps, stopping at the
+first `N` whose system is solvable. Its cost grows with the order found, not with `k`. -/
+def ordSearch (C : Curve) (f : PQ) (s : WSupp) (m : Mults) : ℕ → ℕ → Option ℕ
+  | _, 0 => none
+  | N, k + 1 => if solvableN p C f s m N then some N else ordSearch C f s m (N + 1) k
+
+/-- An answer of the search is solvable and in range. -/
+lemma ordSearch_some (C : Curve) (f : PQ) (s : WSupp) (m : Mults) :
+    ∀ (k N M : ℕ), ordSearch p C f s m N k = some M →
+      N ≤ M ∧ M < N + k ∧ solvableN p C f s m M = true := by
+  intro k
+  induction k with
+  | zero => intro N M h; simp [ordSearch] at h
+  | succ k ih =>
+    intro N M h
+    unfold ordSearch at h
+    split_ifs at h with hs
+    · cases h; exact ⟨le_rfl, by omega, hs⟩
+    · obtain ⟨h1, h2, h3⟩ := ih (N + 1) M h
+      exact ⟨by omega, by omega, h3⟩
+
+/-- A solvable `M` in range makes the search answer. -/
+lemma ordSearch_isSome (C : Curve) (f : PQ) (s : WSupp) (m : Mults) :
+    ∀ (k N M : ℕ), N ≤ M → M < N + k → solvableN p C f s m M = true →
+      ∃ M', ordSearch p C f s m N k = some M' := by
+  intro k
+  induction k with
+  | zero => intro N M h1 h2; omega
+  | succ k ih =>
+    intro N M h1 h2 hM
+    unfold ordSearch
+    split_ifs with hs
+    · exact ⟨N, rfl⟩
+    · have hNM : N ≠ M := fun h => hs (h ▸ hM)
+      exact ih (N + 1) M (by omega) (by omega) hM
+
 end OrdRedComp
 
 /-- **M1-D10. The order of `D̄`** on the reduced curve: the least `N ≤ fuel` with `N·D̄` principal
-over `𝔽_p` (an `L(·)` computation over `𝔽_q`, Hess Thm 5.1), or `none`. -/
+over `𝔽_p`, or `none`. The search is lazy (`ordSearch`, review M-1): it stops at the first
+solvable `N`, so its cost grows with the order, not with `fuel`. For each `N` it solves a fixed-denominator linear system over `ZMod p`
+(`solvableN`; this ADR's design, not Hess's algorithm, which is basis reduction over `k[x]`,
+Hess 2002 §4). Background: Hess's Theorem 5.1 (p. 431) gives `L(D)`'s structure as a
+`k[x]`-module (a `k`-basis `{xʲvᵢ : 0 ≤ j ≤ dᵢ + r}` of `L(D + r(x)∞)` for every `r`). -/
 def ordRed (p : ℕ) [Fact p.Prime] (C : Curve) (s : WSupp) (m : Mults) (fuel : ℕ) : Option ℕ :=
   match superF C with
   | none => none
-  | some f => ((List.range fuel).map (· + 1)).find? (solvableN p C f s m)
+  | some f => ordSearch p C f s m 1 fuel
 
 end Risch.AlgC.M1

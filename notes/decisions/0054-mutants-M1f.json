@@ -10,9 +10,9 @@
  "required": {},
  "mutants": [
   {
-   "name": "M20 ordRed := some 1 (review H-2; was required by ordRed_sound until M1f)",
-   "old": "  match superF C with\n  | none => none\n  | some f => ((List.range fuel).map (· + 1)).find? (solvableN p C f s m)",
-   "new": "  some 1"
+   "name": "M20 ordRed := some 1 on G5's scope (review H-2; was required by ordRed_sound until M1f)",
+   "old": "  | some f => ordSearch p C f s m 1 fuel",
+   "new": "  | some f => some 1"
   }
  ]
 }

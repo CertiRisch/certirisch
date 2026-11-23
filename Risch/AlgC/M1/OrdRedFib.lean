@@ -264,10 +264,8 @@ theorem ordRed_sound (p : ℕ) [Fact p.Prime] (C : Curve) [Fact (Irreducible C.t
     omega
   -- the search's answer
   rw [ordRed, hf] at hN
-  have hNmem := List.mem_of_find?_eq_some hN
-  have hsolv := List.find?_some hN
-  obtain ⟨i, -, hi⟩ := List.mem_map.1 hNmem
-  refine ⟨by omega, ?_⟩
+  obtain ⟨hN1, -, hsolv⟩ := ordSearch_some p C f s m fuel 1 N hN
+  refine ⟨hN1, ?_⟩
   unfold solvableN at hsolv
   obtain ⟨v, hv0, hrows⟩ := exists_kernel_rows _ _ hsolv
   refine ⟨bK C.n (ordUnknowns C.n f.natDegree s m N) v, qBar (p := p) s m N, ?_⟩
