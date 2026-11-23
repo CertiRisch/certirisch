@@ -1701,7 +1701,123 @@ complete on main.
 `error` lines). The exception is `c2049cf0`, whose build failed (the name `evθ` clashed); it was
 fixed by `32ed21f3`.
 
-**Not done (after the review and sign-off):** the gate (`gate_merge.sh m1f`) and its CI record.
+### The M1f review and its resolutions (2026-11-23)
+
+The targeted review (`notes/reviews/2026-11-23-adr54-m1f.md`, REPORT.md verbatim, with its
+provenance check) found every statement under review true, proved with the standard axioms and
+non-vacuous, and no G5 or GC statement or definition changed. It changed no statement, so the
+conditional trust-base sign-off of `0d4df81e` stands (the lead, 2026-11-23).
+
+**The lead's direction (2026-11-23), verbatim:**
+
+> M1f review: copy ~/scratch/review-m1f/REPORT.md into notes/reviews/
+> with the provenance check. No statement changed, so the conditional
+> trust-base sign-off stands. Before the gate: M-1 make ordRed's search
+> lazy (first-hit recursion on N ≤ fuel, stopping at the first solvable
+> N), updating ordRed_sound/complete's proofs locally; add a #guard
+> running ordRed at fuel = ordFuel on a genus-2 curve at a prime past
+> both bounds; note the worst-case order cost in the ADR; grep the repo
+> for other strict List.range searches over large bounds and report
+> them. M-2 move amendment E's guards (Tests.lean) and ProbeM1f's
+> library-side guards into a narrow-import Test/Adr54E.lean; re-target
+> 0054-mutants-amendE.json at Risch/AlgC/M1/PrimeB.lean; re-run it with
+> --strict-listings and record the table. L-1 add the p = 17,
+> fuel = ordFuel guard to Test/M1OrdRed.lean. L-2 record the
+> Adr38Statements result and the signature diff against main in the
+> ADR. Then gate_merge.sh m1f.
+
+**M-1, the lazy search.**
+- `ordRed`'s body is now `ordSearch p C f s m 1 fuel`. `ordSearch N k` tries `N, N + 1, …` for at
+  most `k` steps and stops at the first `N` whose system is solvable (`OrdRedComp.lean`).
+- Two lemmas specify it: `ordSearch_some` (an answer is solvable and lies in `[N, N + k)`) and
+  `ordSearch_isSome` (a solvable `M` in range makes it answer).
+- The proofs changed only locally: three lines of `ordRed_sound` (`OrdRedFib.lean`) and the last
+  step of `ordRed_complete`. Both statements are unchanged and still pinned.
+- `ordRed` is a producer body, so this is not a definition sign-off item (review M-1).
+- The M20 check, re-run on the new body: with `ordSearch …` replaced by `some 1`, the build fails in
+  `ordRed_sound`'s proof (`OrdRedFib.lean:267`), and the file was restored.
+- **Guards at the run's fuel** (`Test/M1OrdRed.lean`), each with the facts that put the prime past
+  both bounds (`witBound`, `sepBound`, `goodRed5`):
+  - on the genus-2 curve `y² = x⁵ + 1`:
+    - `(−1, 0) − ∞` has order 2 at `p = 17` (`ordFuel = 338,724`) and at `p = 101`
+      (`ordFuel = 416,404,836`);
+    - `(0, ±1) − ∞` has order 5 at `p = 101`;
+    - control: fuel 4 answers `none`;
+  - L-1: on `y² = x³ + 1` at `p = 17`, `fuel = ordFuel = 38`, with every computable hypothesis.
+
+  At `p = 101` the strict search needed about 10 GB (the review's measurement: 24 bytes per unit of
+  fuel). The file now runs in 2.8 s with a 4.4 GB peak. Two deliberately wrong guards are rejected.
+- **Worst-case cost.**
+  - The lazy search costs one linear system per `N` up to the order of `D̄`. That order divides
+    `#J(𝔽_p) ≤ (√p + 1)^{2g}` (Weil), and the system for `N` grows with `N`: the denominator
+    exponents and the unknowns grow linearly in `N`.
+  - So the worst case, a class of order near `#J(𝔽_p)`, still costs about `p^g` systems of growing
+    size. That is inherent to computing the order by testing multiples, and it is no longer
+    multiplied by `ordFuel`'s `(n·p^g)^g` materialization.
+  - The run's typical case is small orders (torsion of small order on curves over `ℚ`). There the
+    cost is a handful of systems.
+- **Other strict `List.range` searches** (searched in `Risch/`; reported, not changed):
+  - `primeOfB` (`Risch/AlgC/M1/PrimeB.lean:54`) has the same pattern: `(List.range fuel).map …`
+    is built before `find?`. Its first hit is usually near `B`, but the list is O(fuel).
+  - `searchG5` (`Risch/G5/Defs.lean:294`, G5-D7, signed off) takes `filterMap (stepG5 …)` over
+    `List.range (maxP + 1)`, then `.head?`. `filterMap` is strict, so every prime up to `maxP` is
+    stepped before the first answer is taken.
+  - `searchJac` (`Risch/Jac/Defs.lean:251`) and `searchK` (`Risch/JacK/Defs.lean:308`) run
+    `(List.range (maxP + 1)).filter Nat.Prime` first, which builds the list and tests primality up to
+    `maxP` before `findSome?`. Then `(List.range (maxK + 1)).map …).find?` (`Jac/Defs.lean:262`)
+    and `(List.range bK.maxK).findSome?` (`JacK/Defs.lean:297`) build lists of size `maxK`.
+  - `enumProd` (`Risch/G5/CompleteDefs.lean:30`, C5-D1) runs `(List.range K).findSome?`, building a
+    list of size `K` (a completeness producer).
+  - `isRootOfUnityB` (`Risch/BuildK/Expr.lean:119`) runs `(List.range B).any`, of size `B`.
+  - Not searches (full scans by nature, over degree-sized bounds): `Exp/PolyStages.lean:212`
+    (`cauchyBoundX`), `Hyp/Defs.lean:168`, `Super/Defs.lean:141`, and the root scans over `p`
+    (`Jac/Defs.lean:88`, `Rational/FastRoots.lean:82`, `JacK/Defs.lean:263`).
+  - Lazy already: `ordMod` (`Jac/Defs.lean:203`, a `firstZero` recursion with a cap), used by JacK's
+    step.
+
+**M-2, amendment E's guards as a committed test.**
+- `Test/Adr54E.lean` imports only `Risch.AlgC.M1.PrimeB` and F2's factor system. It holds every
+  guard of `~/scratch/adr54/amendE/Tests.lean`, now against the library's names, and the review's
+  `ProbeM1f.lean` library-side guards: the collision's honest control `149`, and the non-vacuity
+  block's computable hypotheses at `p = 17`. Its `ordRed` line is in `Test/M1OrdRed.lean`, since
+  importing the order search would bring in a module downstream of `PrimeB`.
+- It compiles in 2.9 s with a 4.4 GB peak.
+- `notes/decisions/0054-mutants-amendE.json` now targets `Risch/AlgC/M1/PrimeB.lean`, with tests
+  `Test/Adr54E.lean` (harness rule 10). `python3 scripts/mutate_common.py
+  notes/decisions/0054-mutants-amendE.json --root . --strict-listings`:
+
+  ```
+  proofs sorried (rule 12): 8; kept: []
+  BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (2.9 s, peak 5142 MB)
+  E1 primeOKB: pUnit y₀ dropped: 0 #guard failures, 0 other errors -> survives (equivalent: …)
+  E2 primeOKB: pInt x₀ dropped: 1 #guard failures, 0 other errors -> caught
+  E3 primeOKB: goodRed5 dropped: 4 #guard failures, 0 other errors -> caught
+  E4 primeOKB: left inverses not checked: 4 #guard failures, 0 other errors -> caught
+  E5 primeOfB: the search starts at B: 1 #guard failures, 0 other errors -> caught
+  E6 taylorInv: the transpose: 4 #guard failures, 0 other errors -> caught
+  E7 primeOKB: d = g not checked: 2 #guard failures, 0 other errors -> caught
+  E8 sepBound: the Bézout pair for P, P′ dropped: 2 #guard failures, 0 other errors -> caught
+  E9 sepBound: the Bézout pairs for π, f dropped: 2 #guard failures, 0 other errors -> caught
+  E10 sepBound: the fibre polynomials dropped: 2 #guard failures, 0 other errors -> caught
+  summary: 9 caught, 1 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [] …
+  exit 0
+  ```
+
+  This is the same verdict as the scratch-draft table (9 caught, 1 equivalent).
+- M20's spec (`0054-mutants-M1f.json`) is updated to the lazy body's pattern: 17 `#guard` failures,
+  caught, exit 0.
+
+**L-2, the wrappers unchanged.**
+- `lake env lean Test/Adr38Statements.lean` on `m1f`: exit 0, no errors. `python3
+  scripts/test_adr38_statements.py`: `Adr38Statements negative control passed (2 positive, 56 negative controls)`, exit 0.
+- The signature diff against `main`, with the review's textual scripts (`~/scratch/review-m1f/`),
+  is unchanged by M-1 and M-2, which touch neither directory.
+  - `sigdiff.py origin/main HEAD` (`785454f5..df847b17`, `theorem`/`lemma` in `Risch/G5`,
+    `Risch/GC`): 1,330 → 1,398 declarations, 0 changed, 0 removed.
+  - `defdiff.py`: 368 → 371 definitions, 0 changed, 0 removed.
+  - Control on `3a0ffb57..7e93f320`: 54 changed signatures, 4 changed definitions (detected).
+
+**Not done:** the gate (`gate_merge.sh m1f`) and its CI record.
 
 ## Decisions after the TD-S spike (lead, 2026-11-22), verbatim
 
