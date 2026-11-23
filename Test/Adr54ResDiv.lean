@@ -71,4 +71,16 @@ def C4 : Curve := ⟨3, [q [-1, 0, 0, 0, -1], 0, 0]⟩
     (resDivOf factorSystemNF ⟨C4, [0, 1, 1], q [0, 1]⟩).2.2.fin).map
     (fun fm => (fm.1.places.zip fm.2).map fun wk => (wk.1.μ.natDegree, wk.2)) == [[(1, 2), (2, -1)], [(4, 0)]]
 
+/-! ### An irrational `x` with a rational residue: over `π = x² − 4x − 4`, `y = ±(1 + 2α)`
+
+`g = ((52 − 10x)/7)·y/π`: `c₁(α)·β/π′(α) = ±1` (built for it: `(52 − 10α)/7 = π′(α)/(1 + 2α)` in
+`ℚ(α)`). The reading multiplies two elements of `ℚ[θ]/μ` that are not constants, so its reduction
+mod `μ` matters. -/
+
+#guard (summary ⟨C3, [0, q [52/7, -10/7]], q [-4, -4, 1]⟩ []).1
+#guard ((resDivOf factorSystemNF ⟨C3, [0, q [52/7, -10/7]], q [-4, -4, 1]⟩).2.1.fins.zip
+    (resDivOf factorSystemNF ⟨C3, [0, q [52/7, -10/7]], q [-4, -4, 1]⟩).2.2.fin).map
+    (fun fm => (fm.1.places.zip fm.2).map fun wk => (wk.1.μ.natDegree, wk.2)) ==
+  [[(2, 1), (2, -1)], [(1, 0)], [(2, 0)]]
+
 end Risch.AlgC.M1.T54R
