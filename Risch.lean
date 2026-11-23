@@ -965,6 +965,8 @@ import Risch.AlgC.M1.RunNERem
 import Risch.AlgC.M1.DescentFin
 import Risch.AlgC.M1.DescentCoord
 import Risch.AlgC.M1.DescentInf
+import Risch.AlgC.M1.Descent
+import Risch.AlgC.M1.RunNEMain
 import Risch.Fac.Defs
 import Risch.Fac.ZList
 import Risch.Fac.Rabin
