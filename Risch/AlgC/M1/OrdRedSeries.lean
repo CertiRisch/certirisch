@@ -79,30 +79,30 @@ section Taylor
 variable [Algebra (ZMod p) L] (θ : L)
 
 /-- Evaluation at `θ`: `𝔽_p[x] → L`. -/
-noncomputable def evθ : PF p →+* L :=
+noncomputable def oEv : PF p →+* L :=
   (Polynomial.eval₂RingHom (algebraMap (ZMod p) L) θ).comp
     (CPolynomial.ringEquiv : PF p ≃+* (ZMod p)[X]).toRingHom
 
-lemma evθ_apply (r : PF p) :
-    evθ θ r = (CPolynomial.toPoly r).eval₂ (algebraMap (ZMod p) L) θ := by
-  simp [evθ, CPolynomial.ringEquiv_apply]
+lemma oEv_apply (r : PF p) :
+    oEv θ r = (CPolynomial.toPoly r).eval₂ (algebraMap (ZMod p) L) θ := by
+  simp [oEv, CPolynomial.ringEquiv_apply]
 
-lemma evθ_C (a : ZMod p) : evθ θ (CPolynomial.C a) = algebraMap (ZMod p) L a := by
-  rw [evθ_apply, CPolynomial.C_toPoly, eval₂_C]
+lemma oEv_C (a : ZMod p) : oEv θ (CPolynomial.C a) = algebraMap (ZMod p) L a := by
+  rw [oEv_apply, CPolynomial.C_toPoly, eval₂_C]
 
 /-- The series of `[α, 1]` is `α + t`. -/
-lemma oSer_lin (α : PF p) : oSer (evθ θ) [α, 1] = PowerSeries.C (evθ θ α) + PowerSeries.X := by
+lemma oSer_lin (α : PF p) : oSer (oEv θ) [α, 1] = PowerSeries.C (oEv θ α) + PowerSeries.X := by
   ext k
   rw [coeff_oSer, map_add, PowerSeries.coeff_C, PowerSeries.coeff_X]
   rcases k with _ | _ | k <;> simp
 
-variable (μ : PF p) (hμ : (CPolynomial.toPoly μ).Monic) (hφ : evθ θ μ = 0)
+variable (μ : PF p) (hμ : (CPolynomial.toPoly μ).Monic) (hφ : oEv θ μ = 0)
 include hμ hφ
 
 /-- `oTaylor` is the Taylor shift `F(α + t)`. -/
 lemma oTaylor_spec (c : ℕ) (F α : PF p) :
-    ∀ i < c, evθ θ ((oTaylor p c μ F α).getD i 0) =
-      PowerSeries.coeff i (shiftK ((CPolynomial.toPoly F).map (algebraMap (ZMod p) L)) (evθ θ α)) := by
+    ∀ i < c, oEv θ ((oTaylor p c μ F α).getD i 0) =
+      PowerSeries.coeff i (shiftK ((CPolynomial.toPoly F).map (algebraMap (ZMod p) L)) (oEv θ α)) := by
   intro i hi
   set G := (CPolynomial.toPoly F).map (algebraMap (ZMod p) L) with hG
   have hGdeg : G.natDegree < F.natDegree + 1 := by
@@ -110,13 +110,13 @@ lemma oTaylor_spec (c : ℕ) (F α : PF p) :
     rw [← CPolynomial.natDegree_toPoly] at this
     rw [hG]
     omega
-  have hshift : shiftK G (evθ θ α) =
+  have hshift : shiftK G (oEv θ α) =
       ∑ j ∈ Finset.range (F.natDegree + 1),
-        PowerSeries.C (G.coeff j) * (PowerSeries.C (evθ θ α) + PowerSeries.X) ^ j := by
+        PowerSeries.C (G.coeff j) * (PowerSeries.C (oEv θ α) + PowerSeries.X) ^ j := by
     rw [shiftK, Polynomial.comp, eval₂_eq_sum_range' C hGdeg]
-    rw [show ((∑ j ∈ Finset.range (F.natDegree + 1), C (G.coeff j) * (X + C (evθ θ α)) ^ j : L[X]) :
+    rw [show ((∑ j ∈ Finset.range (F.natDegree + 1), C (G.coeff j) * (X + C (oEv θ α)) ^ j : L[X]) :
         PowerSeries L) = ∑ j ∈ Finset.range (F.natDegree + 1),
-          ((C (G.coeff j) * (X + C (evθ θ α)) ^ j : L[X]) : PowerSeries L) from
+          ((C (G.coeff j) * (X + C (oEv θ α)) ^ j : L[X]) : PowerSeries L) from
       map_sum (Polynomial.coeToPowerSeries.ringHom (R := L)) _ _]
     refine Finset.sum_congr rfl fun j _ => ?_
     rw [Polynomial.coe_mul, Polynomial.coe_pow, Polynomial.coe_add, Polynomial.coe_C,
@@ -125,8 +125,8 @@ lemma oTaylor_spec (c : ℕ) (F α : PF p) :
     List.getElem_range, φ_modByMonic _ μ _ hμ hφ, map_list_sum, List.map_map,
     ← List.sum_toFinset _ (List.nodup_range), List.toFinset_range]
   refine Finset.sum_congr rfl fun j _ => ?_
-  simp only [Function.comp_apply, map_mul, evθ_C]
-  rw [oPow_spec (evθ θ) μ hμ hφ c _ j i hi, oSer_lin, PowerSeries.coeff_C_mul, hG, coeff_map,
+  simp only [Function.comp_apply, map_mul, oEv_C]
+  rw [oPow_spec (oEv θ) μ hμ hφ c _ j i hi, oSer_lin, PowerSeries.coeff_C_mul, hG, coeff_map,
     ← CPolynomial.coeff_toPoly]
 
 end Taylor
@@ -134,7 +134,7 @@ end Taylor
 section Branch
 
 variable [Algebra (ZMod p) L] (θ : L) (μ : PF p) (hμ : (CPolynomial.toPoly μ).Monic)
-  (hφ : evθ θ μ = 0)
+  (hφ : oEv θ μ = 0)
 
 /-- The Newton lists before the fold's `c`-th step. -/
 def oList (n c : ℕ) (y₀ : PF p) (G : List (PF p)) : List (PF p) :=
@@ -172,14 +172,14 @@ include hμ hφ
 
 /-- **The branch.** `oBranch` agrees with G5's `brK` up to `tᶜ`. -/
 lemma oBranch_spec (n c : ℕ) (hn : ((n : ℕ) : L) ≠ 0) (F α y₀ : PF p)
-    (hη : evθ θ y₀ ≠ 0)
-    (hP : evθ θ y₀ ^ n = ((CPolynomial.toPoly F).map (algebraMap (ZMod p) L)).eval (evθ θ α))
-    (hinv : evθ θ (oInv p n μ y₀) * (n * evθ θ y₀ ^ (n - 1)) = 1) :
-    ∀ j < c, evθ θ ((oBranch p n c μ F α y₀).getD j 0) =
-      PowerSeries.coeff j (brK n ((CPolynomial.toPoly F).map (algebraMap (ZMod p) L)) (evθ θ α)
-        (evθ θ y₀)) := by
+    (hη : oEv θ y₀ ≠ 0)
+    (hP : oEv θ y₀ ^ n = ((CPolynomial.toPoly F).map (algebraMap (ZMod p) L)).eval (oEv θ α))
+    (hinv : oEv θ (oInv p n μ y₀) * (n * oEv θ y₀ ^ (n - 1)) = 1) :
+    ∀ j < c, oEv θ ((oBranch p n c μ F α y₀).getD j 0) =
+      PowerSeries.coeff j (brK n ((CPolynomial.toPoly F).map (algebraMap (ZMod p) L)) (oEv θ α)
+        (oEv θ y₀)) := by
   classical
-  set φ := evθ (p := p) θ with hφdef
+  set φ := oEv (p := p) θ with hφdef
   set Gb := (CPolynomial.toPoly F).map (algebraMap (ZMod p) L)
   set G := oTaylor p c μ F α with hGdef
   set y : ℕ → L := fun j => φ ((oList μ n (j + 1) y₀ G).getD j 0) with hydef
