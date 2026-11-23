@@ -1093,13 +1093,14 @@ M1-S10s and M1-S10 gain, after `hdeg`, the hypothesis that G5's `redDiv_torsion`
   def piProd (s : WSupp) : PQ := (s.fins.map (·.π)).prod
 
   /-- **Amendment E item 6 (`hsep`). Separated reduction at `p`:** the fibre polynomials are
-  `p`-integral, their product reduces to a separable polynomial, and each reduced `π̄` divides `f̄` or is
-  coprime to it. With `goodRed5` (`f̄` separable, `p ∤ n`) the reduced points of distinct places are
-  distinct and every `μ̄` is squarefree. -/
+  `p`-integral, their product reduces to a separable polynomial, and each `π` divides `f` over `ℚ` or
+  reduces to a polynomial coprime to `f̄` (strengthened 2026-11-24 from "`π̄` divides `f̄` or is coprime
+  to it", which let a fibre with `π ∤ f` collide with the branch locus). With `goodRed5` (`f̄`
+  separable, `p ∤ n`) the reduced points of distinct places are distinct and every `μ̄` is squarefree. -/
   def SepRed (p : ℕ) [Fact p.Prime] (s : WSupp) (f : PQ) : Prop :=
     (∀ fw ∈ s.fins, polyInt p fw.π = true) ∧
     (redPoly (p := p) (CPolynomial.toPoly (piProd s))).Separable ∧
-    ∀ fw ∈ s.fins, redPoly (p := p) (CPolynomial.toPoly fw.π) ∣ redPoly (p := p) (CPolynomial.toPoly f) ∨
+    ∀ fw ∈ s.fins, CPolynomial.toPoly fw.π ∣ CPolynomial.toPoly f ∨
       IsCoprime (redPoly (p := p) (CPolynomial.toPoly fw.π)) (redPoly (p := p) (CPolynomial.toPoly f))
 
   /-- The run's bound for `hsep` (amendment E item 6): past the coefficients of the support's fibre
@@ -1156,6 +1157,36 @@ M1-S10s and M1-S10 gain, after `hdeg`, the hypothesis that G5's `redDiv_torsion`
 - **Failure sites.** One row added, citing `sepRed_of_sepBound`. `check_failure_sites.py … --draft
   ~/scratch/adr54/amendE/AppADraftNs.lean --root .`: `failure-site check passed (33 rows, …)`, exit 0.
 - **Mutants.** E8–E10 drop `sepBound`'s parts; all are caught (table below).
+
+### Item 6 corrected (the lead's decision, 2026-11-24): `SepRed`'s third clause strengthened
+
+> Signed off: SepRed's third clause becomes "π ∣ f over ℚ, or
+> IsCoprime π̄ f̄" (strictly stronger; what red_inj and the engine use;
+> the run is unaffected: sepRed_of_sepBound's first case becomes
+> Or.inl). Amend item 6's text in the draft, the ADR and PrimeB.lean;
+> re-run the draft guards and the harness; merge the corrected item
+> docs-only under the lock. Add the collision case as a guard if cheap
+> (a π coprime to f over ℚ whose reduction divides f̄, refused). Then
+> finish the engine and the M20 debt, and stop for the targeted review
+> (which now also covers SepRed's strengthened clause).
+
+- **Why.** The signed-off clause, "`π̄` divides `f̄` or is coprime to it", allowed `π̄ ∣ f̄` for a fibre
+  with `π ∤ f` over `ℚ`. That fibre's `n` points over `𝕂` (all with `η ≠ 0`) then reduce to the one
+  branch point `(ξ̄, 0)`: a collision. The engine's reduction-injectivity lemma (`red_inj`) needs the
+  stronger clause.
+- **The new clause** (item 6's text above, the draft, `PrimeB.lean`):
+  `∀ fw ∈ s.fins, CPolynomial.toPoly fw.π ∣ CPolynomial.toPoly f ∨ IsCoprime (redPoly π) (redPoly f)`.
+  It is strictly stronger, since `π ∣ f` over `ℚ` gives `π̄ ∣ f̄`.
+- **The run is unaffected.** `sepRed_of_sepBound`'s proof already splits on `π ∣ f` over `ℚ`. Its first
+  case is now `exact Or.inl hd`, and the second is unchanged. `sepBound` and the earlier guards are
+  unchanged.
+- **The collision guard.** On `y² = x³ + 1`, the fibre `π = x − 3` is coprime to `f` over `ℚ`
+  (`f(3) = 28`), but `π̄ ∣ f̄` mod 7, where `goodRed5` holds. `sepBound = 141` refuses 7. (Here
+  `witBound = 39` refuses it too.)
+- **Checks.**
+  - The draft compiles with every guard passing (`lake env lean`: exit 0, no error).
+  - The harness on the committed spec gives 9 caught, 1 equivalent, exit 0 (the table below).
+  - `check_failure_sites.py` passes with 34 rows.
 
 ### Item 7 (the lead's decision, 2026-11-23): the order bound as a named lemma; known debt
 
@@ -1222,11 +1253,12 @@ tests are `Tests.lean` beside it. Command: `python3 scripts/mutate_common.py …
 
 Re-recorded after review M-1, with `TestsE7.lean`'s four guards adopted into `Tests.lean` and E7's
 `required` listing dropped (spec diff: `"required": {}`): 6 caught, 1 equivalent, exit 0. Re-recorded
-again for item 6, with mutants E8–E10 and item 6's guards. Exit 0:
+again for item 6, with mutants E8–E10 and item 6's guards, and for item 6's correction (the collision
+guard). Exit 0:
 
 ```
 memory cap (rule 13): 16384 MB per compile
-BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (3.6 s, peak 5343 MB)
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (3.2 s, peak 5367 MB)
 E1 primeOKB: pUnit y₀ dropped: 0 #guard failures, 0 other errors -> survives (equivalent: pUnit y₀ follows from the other conditions: leftInvP at d = 1 requires the Taylor matrix p-integral, and its entry for x⁰dx/y at t⁰ is y₀⁻¹, so p ∤ num y₀; y₀ⁿ = f(x₀) with x₀ and f p-integral (pInt, goodRed5) makes y₀ p-integral (g ≥ 1 on G5's scope); kept explicit in primeOKB)
 E2 primeOKB: pInt x₀ dropped: 1 #guard failures, 0 other errors -> caught
 E3 primeOKB: goodRed5 dropped: 4 #guard failures, 0 other errors -> caught
@@ -1234,9 +1266,9 @@ E4 primeOKB: left inverses not checked: 4 #guard failures, 0 other errors -> cau
 E5 primeOfB: the search starts at B: 1 #guard failures, 0 other errors -> caught
 E6 taylorInv: the transpose: 4 #guard failures, 0 other errors -> caught
 E7 primeOKB: d = g not checked: 2 #guard failures, 0 other errors -> caught
-E8 sepBound: the Bézout pair for P, P′ dropped: 1 #guard failures, 0 other errors -> caught
-E9 sepBound: the Bézout pairs for π, f dropped: 1 #guard failures, 0 other errors -> caught
-E10 sepBound: the fibre polynomials dropped: 1 #guard failures, 0 other errors -> caught
+E8 sepBound: the Bézout pair for P, P′ dropped: 2 #guard failures, 0 other errors -> caught
+E9 sepBound: the Bézout pairs for π, f dropped: 2 #guard failures, 0 other errors -> caught
+E10 sepBound: the fibre polynomials dropped: 2 #guard failures, 0 other errors -> caught
 summary: 9 caught, 1 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory []
 exit 0
 ```
