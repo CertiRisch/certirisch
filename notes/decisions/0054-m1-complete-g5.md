@@ -24,10 +24,13 @@
   `checkFibre_fibreOf`, amendment B's `fibreOf_π` and M1-S5c `fibreOf_places` are proved (axioms
   `propext`, `Classical.choice`, `Quot.sound`). 1,945 lines in 10 modules of `Risch/AlgC/M1/`,
   against the calibrated 1,870–4,040 (§M1c build record).
-- **Amendment C** (signed off by the lead 2026-11-23; targeted review next): M1-S9, M1-S19, M1-S22 gain `num.length ≤ n` (two
+- **Amendment C** (signed off by the lead 2026-11-23; reviewed, `notes/reviews/2026-11-23-adr54C.md`): M1-S9, M1-S19, M1-S22 gain `num.length ≤ n` (two
   counterexamples, `Test/Adr54Cex.lean`); M1-S19 gains nondegeneracy conjuncts; M1-S18 gains a
   hypothesis that the place sees `FF C` (false over a constant field with transcendentals).
-- **Next:** the M1c gate, then M1e (M1-S13 built on branch `m1e`), M1f, M1g. M1⁰ is merged (`1f025581`, record `3db26468`); F2 is
+- **Amendment D** (signed off by the lead 2026-11-23, after its targeted review): M1-S11 with
+  `Mults.zeroOn s` and the precision hypothesis `precP` (independent of `D` at infinity);
+  `fibreOfN` with M1-S5ᴺ; the transfer lemma `wdivFun_fibreOfN`; `Mults.smul`.
+- **Next:** M1e's stages in order (M1-S13 built on branch `m1e`), then M1f, M1g. M1⁰ is merged (`1f025581`, record `3db26468`); F2 is
   built (ADR 0056).
 - **Reviews:** `notes/reviews/2026-11-22-adr54.md` (v1),
   `notes/reviews/2026-11-22-adr54-rereview.md` (v2) and `notes/reviews/2026-11-22-adr54A.md`
@@ -384,7 +387,7 @@ S22.
 |---|---|---|---|
 | M1-S4b `biInf_max` | — (no input) | — | clean |
 | M1-S9 `trager_super` | **false** | — | counterexample 2 below. It was argued unaffected in the first report (Liouville needs no reduction); that was wrong, because the unreduced `g₀`'s residues need not be rational |
-| M1-S11 `prinOf_spec` | — (no input) | — (both directions pin `prinOf`: a wrong `some` fails the first conjunct, a missing one the second) | clean |
+| M1-S11 `prinOf_spec` | — (no input) | — (both directions pin `prinOf`: a wrong `some` fails the first conjunct, a missing one the second) | ~~clean~~ **false, corrected by amendment D**: its zero divisor `⟨[], []⟩` fails `checkMults` on every checked support (amendment C's review, H-1), and it has no precision hypothesis (M-1) |
 | M1-S10s `ordRed_sound` | — | — (`1 ≤ N` already a conjunct) | clean |
 | M1-S10 `ordRed_complete` | — | — (with S10s) | clean |
 | M1-S12 `torsion_iff_red` | — | — (no producer) | clean |
@@ -408,8 +411,11 @@ S22.
    The unreduced `g₀ = 1/(x² − 2)` has residues `±1/(2√2)`. So `g − g₀` is elementary
    (`g` and `g₀` are) with irrational residues, and no `u` has integer orders `m·res`. Guarded
    (`#guard`): the congruence, `resZero CE2`, and a nonlinear irreducible factor of `resPolyQ CE2`
-   (the unreduced `g₀`'s residue polynomial). The elementarity and the impossibility are argued,
-   not machine-checked.
+   (the unreduced `g₀`'s residue polynomial). **Machine-checked** (amendment C's review, L-2): the
+   reviewer's `trager_super_unreduced_false` is in `Test/Adr54Cex.lean`, with axioms
+   `[propext, Classical.choice, Quot.sound]`. In a realization over `ℚ̄` it proves `CE2 ∈ S₁`, that
+   `g − g₀` is elementary (through M1-S21), and that no `(m, u)` meets M1-S9's conclusion, because
+   the residue at a place over `x = √2` is `−e/(2√2)`.
 
 3. **M1-S18 (a third flaw, found by the sweep: the constant field is too general).** The statement
    quantifies over every algebraically closed `Ck` of characteristic `0`, including ones with elements
@@ -435,9 +441,15 @@ S22.
 3. **M1-S9** gains `(hlen : inp.num.length ≤ inp.C.n)` (after `hS`).
 4. **M1-S18** gains the hypothesis that `p` sees `FF C`:
    `(hp : ∃ a : FF inp.C, a ≠ 0 ∧ (p.φ (embR R a)).order ≠ 0)`. Then the restriction of `p`'s order
-   to `FF C` is a nontrivial discrete valuation, trivial on `ℚ`, so it is a `Place C`. Its use in
-   M1-S19 and the run is at places with a nonzero residue, where `hp` holds (the residue is nonzero
-   only at a pole of the integrand). (Alternative: keep the statement and add the disjunct
+   to `FF C` is a nontrivial discrete valuation, trivial on `ℚ`, so it is a `Place C`. **Discharging
+   `hp`** (corrected by L-3, amendment C's review): `hp` holds at every place over an algebraic point.
+   - At a place through `(α, β)` with `α` algebraic over `ℚ`, the minimal polynomial of `α`, as an
+     element of `FF C`, has positive order.
+   - At a place over `∞`, `x` has negative order.
+
+   The places over transcendental points carry no residue, because the integrand's poles lie over
+   algebraic points. They are covered by M1-S9's conclusion, which is stated at every `DPlace`, not
+   through M1-S18. (Alternative: keep the statement and add the disjunct
    `∀ a ≠ 0, (p.φ (embR R a)).order = 0` to the conclusion; I recommend the hypothesis.)
 
 The new texts:
@@ -487,6 +499,302 @@ realization come first.
 
 **Estimate.** M1e's figure is unchanged except the residue theorem behind `degW = 0` (if signed
 off): about 300–800 raw lines in the bridges row (the residue theorem on `FF C` through the `DPlace`s).
+
+### Amendment C's review: the lows, decided (lead, 2026-11-23)
+
+**Verbatim:**
+
+> Approved: fibreInfOfN with M1-S6 generalized. Amendment C's review
+> lows, decided: L-1 when embR is built (before S18), add embR_x and
+> embR_y, proved and pinned; L-2 move ProbeS9's theorems into
+> Test/Adr54Cex.lean, counterexample 2 now machine-checked; L-3 S18's hp
+> justification (general discharge at places over algebraic points;
+> transcendental places covered by M1-S9), res_upper_branch's docstring
+> at the build. Copy amendment C's review into notes/reviews/ with the
+> provenance check. Amendment D's targeted review is starting; wait for
+> its report.
+
+**Done:**
+- **L-2:** moved. Counterexample 2 is machine-checked.
+- **L-3:** `hp`'s justification corrected (above).
+
+**At the build:**
+- **L-1:** `embR_x : embR R (x) = R.x` and `embR_y : embR R (y) = R.y`, proved and pinned in the
+  statement check when `embR` is built, before M1-S18.
+- **L-3:** `res_upper_branch`'s docstring.
+
+The review note: `notes/reviews/2026-11-23-adr54C.md`.
+
+## Amendment D (signed off by the lead, 2026-11-23, after its targeted review): M1-S11's zero divisor and precision; `fibreOfN`
+
+**The lead's decision (2026-11-23), verbatim:**
+
+> Amendment D for M1-S11, signed off in substance: (1) the zero divisor
+> as Mults.zeroOn s (the review's H-1, ~/scratch/review-adr54C/REPORT.md:
+> ⟨[], []⟩ fails checkMults on every checked support, so M1-S11 was
+> false for every prinOf), with checkPrinP_nil_false as a permanent
+> control; (2) the computable precision hypothesis precP C s mD, the run
+> raising precision with fibreOfN (M1-S5 generalized, with fibreOfN_π),
+> superseding my "prinOf re-witnesses" wording; fib3_no_pcert as a
+> permanent control; a failure-site row. Correct amendment C's sweep
+> row for S11. Estimate accepted (2,220–5,230), no split. Draft the
+> amendment text; stop for its short targeted review, then build.
+
+**The lead's follow-up (2026-11-23), verbatim** (the reviewer's preliminary notes,
+`~/scratch/review-adr54D/REPORT.md`, folded in below):
+
+> Before drafting amendment D, read the reviewer's preliminary notes on
+> your PLAN.md (~/scratch/review-adr54D/REPORT.md) and fold them in:
+> N-1 precP's finite clause must be N ≥ max(d_w + e_w·A_π + oD_w + 1,
+> oD_w + e_w·A_π + e_w) (finBand's ok test is stronger when d_w < 0;
+> example: e = 1, d_w = −3, A_π = 3 needs N ≥ 4, not 1), with an honest
+> and a negative guard via a checkPrinP_prec lemma; the clause at
+> infinity needs ordInf's k < N with infCoords' S. N-2 the first
+> conjunct uses Mults.zeroOn s. N-3 adopt checkPrinP_nil_false,
+> prinOf_spec_false and fib3_no_pcert (~/scratch/review-adr54C/
+> ProbeS11.lean) as permanent controls. N-4 the run calls prinOf on N·D,
+> so precP is needed at (s, N•mD), and the support's precision is
+> chosen after ordRed returns N. Commit amendment D's Lean text (the
+> restated M1-S11, precP, fibreOfN, fibreOfN_π, prinOf's plan) on m1e,
+> push, and stop: I'll re-start the targeted review then.
+
+**The lead's sign-off after the targeted review (2026-11-23), verbatim** (the review:
+`notes/reviews/2026-11-23-adr54D.md`):
+
+> ADR 0054 amendment D review: copy ~/scratch/review-adr54D/REPORT.md
+> into notes/reviews/ with the provenance check (the preliminary notes
+> are REPORT.prelim.md beside it). Signed off, with: M-1 precPInf as
+> e·E·(n−1) < |ys| (independent of D; fibreInfOf meets it); drop
+> fibreInfOfN, M1-S6ᴺ, fibreInfOf_eq, fibreInfOfN_prec and the run's N∞
+> from M1-S11's path, deferred to M1-S14's general restatement; replace
+> the D(∞) = 100 guard with ProbeD's (B) and (D). M-2 state the transfer
+> lemma (wdivFun_fibreOfN, per the reviewer's sketch with hfib) and
+> define Mults.smul with wdivFun_smul. M-3 replace the N-1 guard with
+> ProbeD's (B) and (C) (checkPrinP and precPFin, below and at the
+> bound). L-1 add the failure-site row to §7's table (citing prinOf_spec,
+> checkPrinP_prec, fibreOfN_prec, the transfer lemma) and re-run
+> check_failure_sites.py. L-2 (a) exact degree bounds at infinity; (b)
+> L(0) = ℚ via powB_span and the order at ∞; (c) u′ solved over ℚ with
+> the exact degree bound applied to −D. L-3 rename the precision N′; fix
+> the guard-table row and precPInf's docstring; name checkPrinP_prec's
+> semantic lemma and the transfer lemma in the estimate. Then merge the
+> docs (amendments C and D, both review notes) to main docs-only under
+> the lock, and build M1e's stages in the ADR's order, stopping for
+> trust-base sign-off before the gate.
+
+The text below is the amendment as signed off, with these changes made.
+
+### Findings
+
+1. **H-1 (amendment C's review).** M1-S11's first conjunct uses `⟨[], []⟩` as the zero divisor.
+   `checkPrinP` requires `checkMults s mE`, which fails for `⟨[], []⟩` on every support passing
+   `checkSuppP`, because every such support has a place at infinity. So the first conjunct forces
+   `prinOf = none`, and the second fails at `mD = Mults.zeroOn s`, since `D = 0` is principal. The
+   reviewer machine-checked this: `checkPrinP_nil_false` and `prinOf_spec_false`, in
+   `~/scratch/review-adr54C/ProbeS11.lean`, with axioms `[propext, Classical.choice, Quot.sound]`.
+2. **M-1 (the review) and the S11 scoping (`~/scratch/m1e-s11/PLAN.md` §1).** `ordFin`/`ordInf`
+   read an order only below the place's precision `|ys|`, and `checkSuppP` reads no precision.
+   Two cases:
+   - the review's `fib3_no_pcert`: on the precision-3 witness at infinity no certificate passes for
+     `D = 0`;
+   - the scoping's case: on the run's own `fibreOf` (precision 2) over `x − 2` on `y² = x³ + 1`,
+     `D = 3P₊ − 3P₋` is principal (`(2, 3)` has order 6), but a certificate needs order `≥ 6` at
+     `P₊`.
+3. **At infinity the precision needed does not depend on `D`** (review M-1, below). So
+   `fibreInfOf`, whose precision already includes `n²·E` (amendment A item 3), meets it. The
+   draft's `fibreInfOfN`, M1-S6ᴺ, `fibreInfOf_eq` and `fibreInfOfN_prec` are dropped from M1-S11's
+   path, deferred to M1-S14's general restatement (where `infBand`'s `lo = e·S − m` does grow as
+   `D(∞)` becomes more negative).
+
+### The precision bound (why `precP` reads what it reads)
+
+- **At a listed finite place `w`** (index `e`, multiplicity `d`, its fibre's clearing exponent
+  `A = max(0, max_{w'} ⌈−d_{w'}/e_{w'}⌉)`):
+  - `prinOf`'s `u = a·δ`, with `δ = Π π^A`, has order `d + A·e` at `w`;
+  - `powB`'s denominators are `1`, so `finBand`'s `oD = 0` and `lo = A·e`;
+  - `ordFin` needs `k = d + A·e + oD < |ys|`, and `finBand`'s `ok` needs `oD + A·e + e ≤ |ys|`.
+    So `|ys| ≥ max(d + A·e + oD + 1, oD + A·e + e)` (review N-1), which is `precPFin` with
+    `oD = 0`. When `d < 0` the second test is the stronger one: `e = 1`, `d = −3`, `A = 3` needs
+    `|ys| ≥ 4`, not `1`.
+  - **The clause is necessary** (`checkPrinP_prec`). A passing certificate's `ordFin` value forces
+    `aexp·e ≥ −d`, so `aexp ≥ A`, and `ok` and `k < N` give the two bounds.
+- **At infinity** (review M-1; `e = n`, `ord_∞ x = −n`, `ord_∞ y = −m` with `m = deg T`,
+  `E = C.infExp`):
+  - **The order of `u`.** For nonzero polynomial coordinates `u`, the orders `n·deg uᵢ + m·i` are
+    distinct (`gcd(n, m) = 1`), so `ord_∞ u = −M` with `M = maxᵢ (n·deg uᵢ + m·i)`.
+  - **What `ordInf` reads.** `ordInf` returns `k − e·S`, with `S = K − deg δ` and
+    `K = max(E·(n − 1), maxᵢ (deg uᵢ + E·i))`; a zero coordinate counts `E·i`. So `k = n·K − M`,
+    in which neither `D` nor `δ` appears.
+  - **The bound.** If `K = E·(n − 1)`, then `k ≤ n·E·(n − 1)`. Otherwise `k ≤ (n·E − m)·i ≤ n·E·(n − 1)`,
+    using `m ≤ n·E`. So `k ≤ e·E·(n − 1)` for every certificate with `u ≠ 0`.
+  - **So `ordInf` needs `e·E·(n − 1) < |ys|`**, independent of `D`. `fib3` (precision 3, needing
+    `> 4`) fails it, and `fibreInfOf` (precision `infN ≥ n²·E`) meets it.
+
+The derivation is to be proved at the build (the readings' bound lemmas). If it turns out short,
+that is stop trigger 7.
+
+### The amendment (texts compiled in Appendix A's namespaced draft,
+`~/scratch/adr54/amendD/AppADraftNs.lean`: amendment C's draft with these added; `lake env lean`, no
+error)
+
+```lean
+/-- The clearing exponent at a fibre with multiplicities `ds`: `max(0, max_w ⌈−d_w/e_w⌉)`. -/
+def clearExp (fw : FibreW) (ds : List ℤ) : ℕ :=
+  ((fw.places.zip ds).map fun wd => (((wd.1.e : ℤ) - 1 - wd.2) / (wd.1.e : ℤ)).toNat).foldl max 0
+
+/-- **M1-D13p (finite places):** `N ≥ max(d + e·A + 1, e·A + e)` (`oD = 0` for `powB`; N-1). -/
+def precPFin (s : WSupp) (mD : Mults) : Bool :=
+  (s.fins.zip mD.fin).all fun fd =>
+    (fd.1.places.zip fd.2).all fun wd =>
+      decide (((clearExp fd.1 fd.2 * wd.1.e : ℕ) : ℤ) + wd.2 < (wd.1.ys.length : ℤ) ∧
+        clearExp fd.1 fd.2 * wd.1.e + wd.1.e ≤ wd.1.ys.length)
+
+/-- **At infinity:** `e·E·(n − 1) < N′`, independent of `D`: `ordInf` reads `k = n·K − M ≤ e·E·(n − 1)`
+for every nonzero `u` (review M-1). -/
+def precPInf (C : Curve) (s : WSupp) : Bool :=
+  s.inf.places.all fun w => decide (w.e * C.infExp * (C.n - 1) < w.ys.length)
+
+/-- **M1-D13p. The precision hypothesis for `checkPrinP`.** -/
+def precP (C : Curve) (s : WSupp) (mD : Mults) : Bool := precPFin s mD && precPInf C s
+
+/-- **The finite clause is necessary (N-1).** -/
+theorem checkPrinP_prec (C : Curve) [Fact (Irreducible C.toPolyK)] (s : WSupp) (mD : Mults) (pc : PCert)
+    (h : checkPrinP C s mD (Mults.zeroOn s) pc = true) : precPFin s mD = true
+
+/-- **M1-S11 (amended).** -/
+theorem prinOf_spec (C : Curve) [Fact (Irreducible C.toPolyK)] (h : superM1 C = true)
+    (s : WSupp) (hs : checkSuppP C s = true) (mD : Mults) (hm : checkMults s mD = true)
+    (hp : precP C s mD = true) :
+    (∀ pc, prinOf C s mD = some pc → checkPrinP C s mD (Mults.zeroOn s) pc = true) ∧
+    ((∃ (E : Divisor C) (a : FF C), ⇑E = wdivFun C s mD ∧ PrincipalRel C E 0 a) →
+      (prinOf C s mD).isSome)
+
+/-- **M1-D8ᴺ.** The fibre over `π` at precision `N` (`finN := N`). -/
+def fibreOfN (F : FactorDeliverable) (C : Curve) (π : PQ) (N : ℕ) : FibreW
+theorem fibreOf_eq (F : FactorDeliverable) (C : Curve) (π : PQ) : fibreOf F C π = fibreOfN F C π 2
+/-- **M1-S5ᴺ.** -/
+theorem checkFibre_fibreOfN (F : FactorDeliverable) (C : Curve) (h : superM1 C = true) (π : PQ)
+    (hπ : π.leadingCoeff = 1) (hirr : Irreducible (CPolynomial.toPoly π)) (N : ℕ) (hN : 2 ≤ N) :
+    checkFibre C (powB C.n) (fibreOfN F C π N) = true
+theorem fibreOfN_π (F : FactorDeliverable) (C : Curve) (π : PQ) (N : ℕ) : (fibreOfN F C π N).π = π
+theorem fibreOfN_prec (F : FactorDeliverable) (C : Curve) (h : superM1 C = true) (π : PQ) (N : ℕ)
+    (hN : 2 ≤ N) : ∀ w ∈ (fibreOfN F C π N).places, w.ys.length = N ∧ w.e ≤ C.n
+
+/-- **Scaled multiplicities** (`N•mD`; G5's `scaleM`). -/
+def Mults.smul (k : ℤ) (m : Mults) : Mults := Risch.G5.scaleM k m
+theorem wdivFun_smul (C : Curve) [Fact (Irreducible C.toPolyK)] (s : WSupp) (k : ℤ) (m : Mults) :
+    wdivFun C s (Mults.smul k m) = k • wdivFun C s m
+
+/-- **The precision transfer (review M-2).** Rebuilding a support of `fibreOf` fibres at precision
+`N′` keeps the support check, the multiplicities' shape and the divisor. -/
+theorem wdivFun_fibreOfN (F : FactorDeliverable) (C : Curve) [Fact (Irreducible C.toPolyK)]
+    (h : superM1 C = true) (s : WSupp) (hs : checkSuppP C s = true)
+    (hfib : ∀ fw ∈ s.fins, fw = fibreOf F C fw.π) (N' : ℕ) (hN : 2 ≤ N') (m : Mults) :
+    checkSuppP C ⟨s.fins.map fun fw => fibreOfN F C fw.π N', s.inf⟩ = true ∧
+    checkMults ⟨s.fins.map fun fw => fibreOfN F C fw.π N', s.inf⟩ m = checkMults s m ∧
+    wdivFun C ⟨s.fins.map fun fw => fibreOfN F C fw.π N', s.inf⟩ m = wdivFun C s m
+```
+
+These texts compile in `~/scratch/adr54/amendD/AppADraftNs.lean`, amendment C's namespaced draft with
+amendment D's texts as signed off (`lake env lean`: no error). (`fibreInfOfN`, M1-S6ᴺ, `fibreInfOf_eq` and `fibreInfOfN_prec`, in the draft reviewed, are dropped:
+review M-1. They are deferred to M1-S14's general restatement.)
+
+**How the run uses them (N-4, M-2).** The run calls `prinOf` on `N·D`, where `N` is the order
+from `ordRed` (M1-S10). So `precP` is needed at `(s′, Mults.smul N mD)`, and the support's precision
+`N′` is chosen after `ordRed` returns `N`. M1-S10 and M1-S10s read no precision (`ordRed` is a
+producer, and `wdivFun` and `PlaceIs` are precision-independent), so they are unchanged.
+- **The precision.** With `mD′ = Mults.smul N mD`, the run picks
+  `N′ := 1 + max_w (A_w·n + max(d_w, 0) + n)` over the finite places. Here `d_w` is `mD′`'s
+  multiplicity and `A_w` is `clearExp` on `mD′`.
+- **The support.** It rebuilds `s′ := ⟨s.fins.map (fibreOfN F C ·.π N′), s.inf⟩`; the fibre at
+  infinity is unchanged (review M-1).
+- **The hypotheses at `s′`.**
+  - `precPFin` holds by `fibreOfN_prec`, `e ≤ n` and `clearExp ≤ max |d|`.
+  - `precPInf` holds for `fibreInfOf` (its precision `infN ≥ n²·E > n·E·(n − 1)`).
+  - `checkSuppP C s′`, `checkMults s′ mD′` and `wdivFun C s′ mD′ = N • wdivFun C s mD` hold by
+    `wdivFun_fibreOfN` (with `hfib`, met by `resDivOf`'s `fibreOf` support), `wdivFun_smul` and G5's
+    `checkMults_scaleM`.
+- **The transfer lemma's proof.** The places' order and their `(μ, α, e, c)` are unchanged by `N′`,
+  and the shorter `ys` is a prefix of the longer. So the two witnesses name the same place, through
+  uniqueness of the Hensel-lifted expansion (`PlaceIs`).
+
+**`prinOf`'s plan** (M1-D13; body unpinned, as for every producer):
+1. `δ := Π_π π^{A_π}` over the listed finite fibres, with `A_π = clearExp`.
+2. Unknowns: `u ∈ ℚ[x]ⁿ`, coordinates in `powB`, with the **exact degree bounds at infinity**
+   (review L-2 (a)): `deg uᵢ ≤ ⌊(n·deg δ − D(∞) − m·i)/n⌋` (`m = deg T`). They are exact by the
+   distinct orders of `xʲyⁱ` at `∞` (M-1), the only lemma at infinity, shared with `precPInf`'s
+   bound. A negative bound means `uᵢ = 0`.
+3. Linear conditions: at each listed finite place, the first `d_w + e_w·A_π` coefficients of `u`'s
+   numerator series (`elemSeries` mod `μ`, `resCoords`) vanish.
+4. The kernel by exact elimination over `ℚ` (a new `nullspaceQ` with its spec; only `ZMod p`'s
+   `nullspace` exists).
+5. Kernel `0`: answer `none`. Otherwise take a nonzero `u` from the kernel and set
+   `δ' := Π π^{A'_π}` (the clearing exponents of `−D`). **Solve `u ⊗ u' = δδ'·one` for `u'` over
+   `ℚ`** (review L-2 (c)): the unknowns are the coefficients of `u'ᵢ`, within the same exact degree
+   bound applied to `−D`; `mcPow`'s multiplication is linear in them; `solveF` solves. Answer
+   `some pc` only if `checkPrinP C s mD (Mults.zeroOn s) pc` passes (a self-check).
+
+**Proof plan for M1-S11.**
+- **The first conjunct:** the self-check.
+- **The second conjunct**, given `precP`:
+  1. `a·δ` is integral (G5's `exists_clear`, `val_piPow_le`, `listed_of_wdivFun_ne`). Its
+     coordinates are polynomial (`powB_span`, M1-S4) and within the degree bound. With `precPFin`,
+     its expansion coefficients read its orders (`ordFin_some_of_bound`, `sord_eq_of_order`). So
+     the kernel is nonzero.
+  2. Any nonzero kernel element gives `z = u/δ` with `div z ≥ D`. Then `z/a ∈ L(0) = ℚ`. This is
+     a **new lemma**, proved without absolute irreducibility (review L-2 (b)): a function with no
+     poles is integral, so it has polynomial coordinates in `powB` (`powB_span`); then `ord_∞ ≥ 0`
+     forces `n·deg uᵢ + m·i ≤ 0`, so only a constant `u₀` remains. So `z = c·a`.
+  3. With `precP` the readings are exact (`ordFin_value`, `ordInf_some_of_bound`, carried over from
+     G5 to `powB`, `mcPow C` through `BasisFacts`). `a⁻¹δ'` has polynomial coordinates within the
+     degree bound for `−D`, so the linear system over `ℚ` for `u'` has a solution and `solveF`
+     finds one. So `checkPrinP` passes.
+- **G5's `checkPrin_complete`** (`Risch/G5/PrinComplete.lean:556`) is the classical template, with
+  an unspecified `N₀`. `precP` replaces `N₀` by an explicit bound.
+
+**`precP` sanity guards** (`~/scratch/adr54/amendD/PrecGuards.lean` and the reviewer's
+`~/scratch/review-adr54D/ProbeD.lean` with `precPInf` as signed off, in
+`~/scratch/adr54/amendD/ProbeD2.lean`; against the repository; all pass). The witnesses are
+extended by hand (`rootCoeffs`, `M = N′`, `z0 = y_{N′}`), equal to `fibreOf`'s at `N′ = 2`:
+
+| case | expected | why |
+|---|---|---|
+| `y² = x³ + 1`, `⟨[], fib3⟩`, `D = 0` | `false` | review M-1's witness: precision 3, while the clause needs precision `> 4` |
+| `⟨[], fibreInfOf C3⟩`, `D = 0` | `true` | precision 11 |
+| `⟨[fibreOf (x−2)], fibreInfOf⟩`, `3P₊ − 3P₋` | `false` | precision 2 against the bound 7 |
+| the same support, `D = 0` | `true` | |
+| `clearExp` on `[3, −3]` and `[1, 0]` | `3` and `0` | |
+| ProbeD (B): `a = (x−2)⁻³`, `mD = [[−3, −3]], [6]` (`A = 3`), at `N′ = 2, 3, 4, 5` | `checkPrinP` and `precPFin` both `false, false, true, true` | the `ok` subclause (`A·e + e = 4`), below and at the bound (review M-3) |
+| ProbeD (C): `a = (x−2)³`, `mD = [[3, 3]], [−6]` (`A = 0`), at `N′ = 2, 3, 4, 5` | `checkPrinP` and `precPFin` both `false, false, true, true` | the `k < N′` subclause (`d + 1 = 4`), below and at the bound (M-3) |
+| ProbeD (B) at infinity, precisions 3, 5, 7, 11 | `checkPrinP` `false, true, true, true`; `precPInf` the same | `D(∞) = 6` does not enter the bound (M-1) |
+| ProbeD (D): `a = (x−2)⁻⁵`, `D(∞) = 10` | `checkPrinP` passes at precision 5 at infinity (`N′ = 6`), and not at 3 | the draft's `D`-dependent clause would have asked precision `≥ 15` (M-1) |
+
+**Permanent controls** (`Test/Adr54Cex.lean`, at the build):
+- `checkPrinP_nil_false` (the review's probe): `⟨[], []⟩` fails on every checked support;
+- `fib3_no_pcert` (the review's probe): no certificate on the precision-3 witness at infinity for
+  `D = 0`;
+- `prinOf_spec_false` (the review's probe): the unamended M1-S11 is false for every `prinOf`;
+- `checkPrinP_prec`'s negative and honest guards: ProbeD's (B) and (C), with `checkPrinP` and
+  `precPFin` below and at the bound. These use hand-extended witnesses now and are restated with
+  `fibreOfN` at the build;
+- `precP` false on §1's support at precision 2, and `prinOf` answering `some`, passing
+  `checkPrinP`, at the precision the run picks (the honest control).
+
+**Failure-site row:** added to §7's table (review L-1). The re-run
+`python3 scripts/check_failure_sites.py notes/decisions/0054-m1-complete-g5.md --section "7. Failure-site table" --draft ~/scratch/adr54/amendD/AppADraftNs.lean --root .`
+prints ``ok   row a listed place's expansion too short for `checkPrinP` (amendment D): prinOf_spec,
+precP, checkPrinP_prec, fibreOfN_prec, wdivFun_fibreOfN`` and `failure-site check passed (30 rows, …)`.
+
+**Estimate** (accepted by the lead, no split): 2,220–5,230 calibrated for M1-S11. It covers:
+- `prinOf` and its completeness, with `L(0) = ℚ` and `nullspaceQ`;
+- `fibreOfN` (M1-S5ᴺ, `fibreOfN_π`, `fibreOfN_prec`);
+- `precP` and the readings' bound lemmas, including **`checkPrinP_prec`'s semantic lemma**: the
+  order of `π^a` at a checked place over `π` is `e·a` (`x = α + c·tᵉ`, `π′(α) ≠ 0`);
+- **the transfer lemma `wdivFun_fibreOfN`** (M-2), with `Mults.smul` and `wdivFun_smul`.
+
+`fibreInfOfN` is no longer in the estimate (M-1).
+
+**Amendment C's review** is resolved: `notes/reviews/2026-11-23-adr54C.md`.
 
 ## M1c build record (2026-11-22; branch `m1c`; trust base signed off)
 
@@ -1030,6 +1338,7 @@ The `notElementary` exhibit for `S₁⁰` (`∫ dx/y`: `ResidueFree`) and a nonz
 | `DPlace` orders and `Place C` multiplicities disagree (H-2) | wrong divisor | `dplace_over` |
 | the computed divisor is not the residue divisor (H-2) | wrong divisor | `resDiv_spec` |
 | the principality decision misses a principal divisor | a false `notElementary` | `prinOf_spec` |
+| a listed place's expansion too short for `checkPrinP` (amendment D) | the run refuses, or a false completeness statement | `prinOf_spec` (with `precP`), `checkPrinP_prec`, `fibreOfN_prec`, `wdivFun_fibreOfN` |
 | no good prime without a base point (L-2) | no answer | `exists_goodRed5` |
 | `ordRed` returns a wrong order (H-2) | a false `notElementary` | `ordRed_sound` |
 | the order search does not terminate | no answer | `ordRed_complete` |
