@@ -387,4 +387,149 @@ theorem res_rat_of_roots {J : AlgInput} (hS : superM1 J.C = true) (hd : J.den �
       refine div_mem (mul_mem (neg_mem ?_) (hmemQ _)) (hmemQ _)
       rw [show (e : Ck) = algebraMap ℚ Ck (e : ℚ) by simp]; exact hmemQ _
 
+variable {inp : AlgInput} in
+/-- **(←) of M1-S13 on `J`:** rational residues at the places through every point give rational
+values at the roots (averaging over the `n` roots of `Yⁿ = T(α)`). -/
+theorem roots_of_res_rat {J : AlgInput} (hS : superM1 J.C = true) (hd : J.den ≠ 0) (hlen : J.num.length ≤ J.C.n)
+    {T : PQ} (hT : superF J.C = some T) (R : AlgReal J Ck L)
+    (hres : ∀ p : DPlace Ck L, p.res R.gVal ∈ Set.range (algebraMap ℚ Ck)) :
+    (∀ α ∈ (mC (tp (Risch.decompose (g0Fn J hd)).2.2.2)).roots,
+      (mC (tp (Risch.decompose (g0Fn J hd)).2.2.1)).eval α /
+        (mC (tp (Risch.decompose (g0Fn J hd)).2.2.2)).derivative.eval α ∈ Set.range (algebraMap ℚ Ck)) ∧
+    (∀ α ∈ (mC (tp (hermOf J.C (gOf J)).r.d)).roots,
+      ∀ β ∈ ((X ^ J.C.n - Polynomial.C ((tCk (Ck := Ck) T).eval α) : Ck[X]).roots),
+        gAt (algebraMap ℚ Ck) J.C.n (fun k => tp (lget (hermOf J.C (gOf J)).r.c k)) α β /
+          (mC (tp (hermOf J.C (gOf J)).r.d)).derivative.eval α ∈ Set.range (algebraMap ℚ Ck)) := by
+  classical
+  haveI : Fact (Irreducible J.C.toPolyK) := ⟨irreducible_of_checkEis' _ _ (checkEis_eisOf _ hS)⟩
+  obtain ⟨T', hTT, hn2, -⟩ := infData_facts hS
+  have hn : 0 < J.C.n := by omega
+  obtain ⟨-, hsq, -, hD0, hdeg⟩ := Risch.decompose_spec (g0Fn J hd)
+  have hh := checkHerm_hermOf J.C hS (gOf J) hd
+  obtain ⟨-, hcop⟩ := herm_sound hh
+  have hD0s : (mC (tp (Risch.decompose (g0Fn J hd)).2.2.2)).Separable := separable_map_of_squarefree hsq
+  have hDrs : (mC (tp (hermOf J.C (gOf J)).r.d)).Separable :=
+    Polynomial.Separable.map (show (tp (hermOf J.C (gOf J)).r.d).Separable from hcop)
+  obtain ⟨-, hr0⟩ := up_decomp hS hd hlen R
+  set A0 := mC (tp (Risch.decompose (g0Fn J hd)).2.2.1)
+  set D0 := mC (tp (Risch.decompose (g0Fn J hd)).2.2.2)
+  set Dr := mC (tp (hermOf J.C (gOf J)).r.d)
+  set c : ℕ → Ck[X] := fun k => mC (tp (lget (hermOf J.C (gOf J)).r.c k))
+  set G := gAt (algebraMap ℚ Ck) J.C.n (fun k => tp (lget (hermOf J.C (gOf J)).r.c k))
+  have hGdef : ∀ α β, G α β = ∑ k ∈ Finset.range J.C.n, (c k).eval α * β ^ k := fun α β => rfl
+  -- at a point `(α, β)`: a place, and its residue
+  have hpt : ∀ α β : Ck, β ^ J.C.n = (tCk (Ck := Ck) T).eval α →
+      (if D0.eval α = 0 then A0.eval α / D0.derivative.eval α else 0) +
+        (if Dr.eval α = 0 then G α β / Dr.derivative.eval α else 0) ∈ Q ∧
+      (Dr.eval α = 0 → (c 0).eval α = 0) := by
+    intro α β hβ
+    obtain ⟨p, D, hφ, hφy, -⟩ := exists_dplace hS R hT α β hβ
+    have hsx : p.φ R.x = D.s := by rw [← R.ψ_X, hφ, Hyp.expand_X]
+    have hc0 : (p.φ R.x).coeff 0 = α := by
+      have h1 := HahnSeries.coeff_eq_zero_of_lt_orderTop (x := D.s - HahnSeries.C α) (i := 0)
+        (by rw [D.hse]; exact WithTop.coe_lt_coe.2 (by have := D.he; omega))
+      rw [HahnSeries.coeff_sub, HahnSeries.C_apply, HahnSeries.coeff_single_same, sub_eq_zero] at h1
+      rw [hsx, h1]
+    have hx : (0 : WithTop ℤ) ≤ (p.φ R.x).orderTop := by
+      rw [hsx]
+      have h1 : D.s = HahnSeries.C α + (D.s - HahnSeries.C α) := by ring
+      rw [h1]
+      refine le_trans (le_min (orderTop_C α) ?_) HahnSeries.min_orderTop_le_orderTop_add
+      rw [D.hse]; exact WithTop.coe_le_coe.2 (by have := D.he; omega)
+    have hse : (p.φ R.x - HahnSeries.C ((p.φ R.x).coeff 0)).orderTop = (D.e : WithTop ℤ) := by
+      rw [hc0, hsx]; exact D.hse
+    have hyc : (p.φ R.y).coeff 0 = β := by rw [hφy]; exact D.hYc
+    have he0 : (D.e : Ck) ≠ 0 := by have := D.he; exact_mod_cast (show D.e ≠ 0 by omega)
+    refine ⟨?_, fun hroot => ?_⟩
+    · have h := (mem_Q_iff _).2 (hres p)
+      rw [res_gVal_fin hS hd hlen hT R p hx D.he hse, hc0, hyc] at h
+      have h' : (D.e : Ck) * ((if D0.eval α = 0 then A0.eval α / D0.derivative.eval α else 0) +
+          (if Dr.eval α = 0 then G α β / Dr.derivative.eval α else 0)) ∈ Q := by
+        rw [mul_add]; convert h using 2 <;> split_ifs <;> ring
+      have heQ : (D.e : Ck) ∈ Q := by
+        rw [show (D.e : Ck) = algebraMap ℚ Ck (D.e : ℚ) by simp]; exact ⟨_, rfl⟩
+      have := div_mem h' heQ
+      rwa [mul_div_cancel_left₀ _ he0] at this
+    · have h := congrArg p.res hr0
+      rw [map_div₀ R.ψ] at h
+      rw [DPlace.res_fin_rat hS R p hT hx D.he hse _ hDrs, hc0, if_pos hroot, ← neg_one_mul,
+        show (-1 : L) = algebraMap Ck L (-1) by simp, DPlace.res_const_mul, DPlace.res_deriv, mul_zero] at h
+      have hd' : Dr.derivative.eval α ≠ 0 := by
+        have := hDrs.aeval_derivative_ne_zero (x := α) (by rw [coe_aeval_eq_eval]; exact hroot)
+        rwa [coe_aeval_eq_eval] at this
+      rcases mul_eq_zero.1 ((div_eq_zero_iff.1 h).resolve_right hd') with h1 | h1
+      · exact absurd h1 he0
+      · exact h1
+  have key : ∀ α : Ck, (if D0.eval α = 0 then A0.eval α / D0.derivative.eval α else 0) ∈ Q ∧
+      (Dr.eval α = 0 → ∀ β ∈ ((X ^ J.C.n - Polynomial.C ((tCk (Ck := Ck) T).eval α) : Ck[X]).roots),
+        G α β / Dr.derivative.eval α ∈ Q) := by
+    intro α
+    set t := (tCk (Ck := Ck) T).eval α
+    set a := if D0.eval α = 0 then A0.eval α / D0.derivative.eval α else 0
+    obtain ⟨β₀, hβ₀⟩ := IsAlgClosed.exists_pow_nat_eq t hn
+    have hXne : (X ^ J.C.n - Polynomial.C t : Ck[X]) ≠ 0 := X_pow_sub_C_ne_zero hn t
+    by_cases hDr : Dr.eval α = 0
+    · have hc0 := (hpt α β₀ hβ₀).2 hDr
+      have hrel : ∀ β, β ^ J.C.n = t → a + G α β / Dr.derivative.eval α ∈ Q := fun β hβ => by
+        have := (hpt α β hβ).1; rwa [if_pos hDr] at this
+      have hG0 : G α 0 = 0 := by
+        rw [hGdef, Finset.sum_eq_single 0 (fun k _ hk => by rw [zero_pow hk, mul_zero])
+          (fun h => absurd (Finset.mem_range.2 hn) h), pow_zero, mul_one]
+        exact hc0
+      have haQ : a ∈ Q := by
+        by_cases ht : t = 0
+        · have := hrel 0 (by rw [zero_pow (by omega), ht]); rwa [hG0, zero_div, add_zero] at this
+        · -- average over the `n` roots
+          have hsum : ((nthRoots J.C.n t).map fun β => a + G α β / Dr.derivative.eval α).sum = (J.C.n : Ck) * a := by
+            rw [Multiset.sum_map_add, Multiset.map_const', Multiset.sum_replicate, card_nthRoots_eq hn, nsmul_eq_mul]
+            have hGs : ((nthRoots J.C.n t).map fun β => G α β / Dr.derivative.eval α).sum = 0 := by
+              simp only [div_eq_mul_inv]
+              rw [Multiset.sum_map_mul_right]
+              simp only [hGdef]
+              rw [Multiset.sum_map_sum, Finset.sum_eq_zero, zero_mul]
+              intro k hk
+              rw [Multiset.sum_map_mul_left]
+              rcases Nat.eq_zero_or_pos k with rfl | hk1
+              · rw [hc0, zero_mul]
+              · rw [sum_nthRoots_pow hk1 (Finset.mem_range.1 hk) ht, mul_zero]
+            rw [hGs, add_zero]
+          have hmem : ((nthRoots J.C.n t).map fun β => a + G α β / Dr.derivative.eval α).sum ∈ Q :=
+            Subfield.multiset_sum_mem _ _ fun z hz => by
+              obtain ⟨β, hβ, rfl⟩ := Multiset.mem_map.1 hz
+              exact hrel β ((mem_nthRoots hn).1 hβ)
+          rw [hsum] at hmem
+          have hnQ : (J.C.n : Ck) ∈ Q := by
+            rw [show (J.C.n : Ck) = algebraMap ℚ Ck (J.C.n : ℚ) by simp]; exact ⟨_, rfl⟩
+          have := div_mem hmem hnQ
+          rwa [mul_div_cancel_left₀ _ (by exact_mod_cast hn.ne')] at this
+      refine ⟨haQ, fun _ β hβ => ?_⟩
+      rw [mem_roots hXne, IsRoot, eval_sub, eval_pow, eval_X, eval_C, sub_eq_zero] at hβ
+      have := sub_mem (hrel β hβ) haQ
+      rwa [add_sub_cancel_left] at this
+    · refine ⟨?_, fun h => absurd h hDr⟩
+      have := (hpt α β₀ hβ₀).1; rwa [if_neg hDr, add_zero] at this
+  refine ⟨fun α hα => ?_, fun α hα β hβ => (mem_Q_iff _).1 ((key α).2 ((mem_roots hDrs.ne_zero).1 hα) β hβ)⟩
+  have hroot : D0.eval α = 0 := (mem_roots hD0s.ne_zero).1 hα
+  have h1 := (key α).1
+  rw [if_pos hroot] at h1
+  exact (mem_Q_iff _).1 h1
+
+/-- **M1-S13 (`S₁`'s residue clause is decided).** -/
+theorem resRational_iff (inp : AlgInput) (hS : superM1 inp.C = true) (hd : inp.den ≠ 0) :
+    resRational inp = true ↔ RationalResidues inp := by
+  rw [← RationalResidues_red_iff hS]
+  obtain ⟨T, hT, -⟩ := infData_facts hS
+  have hS' : superM1 (red inp).C = true := hS
+  have hd' : (red inp).den ≠ 0 := hd
+  have hT' : superF (red inp).C = some T := hT
+  have hlen := length_red inp
+  simp only [resRational, Bool.and_eq_true]
+  constructor
+  · rintro ⟨hQ, hU⟩ Ck L _ _ _ _ _ _ _ R p
+    exact res_rat_of_roots hS' hd' hlen hT' R ((resPolyQ_rat_iff hd').1 hQ) ((resPoly_rat_iff hS' hd' hT').1 hU) p
+  · intro hres
+    obtain ⟨L, _, _, _, _, ⟨R⟩⟩ := exists_algReal hS'
+    obtain ⟨hQ, hU⟩ := roots_of_res_rat hS' hd' hlen hT' R (hres _ L R)
+    exact ⟨(resPolyQ_rat_iff hd').2 hQ, (resPoly_rat_iff hS' hd' hT').2 hU⟩
+
 end Risch.AlgC.M1
