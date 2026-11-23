@@ -1,5 +1,7 @@
 import Risch.AlgC.M1.Run
 import Risch.Rational.IntegrateSound
+import Risch.Rational.Complete
+import Risch.Fac.FactorQ
 
 /-!
 # ADR 0054 stage M1g-a, G1: the rational part's log terms
@@ -96,5 +98,62 @@ theorem g0Val_ratCert (hS : superM1 inp.C = true) (R : AlgReal inp Ck L) (c : In
         rw [← RatFunc.algebraMap_C, G.Φ₀_algebraMap, aeval_C, ← RingHom.comp_apply, hcomp]
       rw [map_mul, Differential.logDeriv, map_div₀, G.Φ₀_deriv, hΦ, eval_single, vx_one, div_one,
         cval_pC, hsc, mul_div_assoc]
+
+/-! ### G1, totality: on `S₁` the rational part's certificate exists -/
+
+/-- A polynomial whose `factorQ` factors are all linear splits over `ℚ`. -/
+lemma splits_of_factorQ_linear (g : PQ) (hg : g ≠ 0)
+    (hlin : (factorQ g).all (fun fe => fe.1.natDegree == 1) = true) : (tp g).Splits := by
+  obtain ⟨hexp, -, hfac⟩ := factorQ_spec g hg
+  rw [← hexp, expandF, CPolynomial.toPoly_mul, CPolynomial.C_toPoly]
+  refine Splits.C_mul ?_ _
+  rw [← CPolynomial.ringEquiv_apply, map_list_prod, List.map_map]
+  refine Splits.listProd fun q hq => ?_
+  obtain ⟨fe, hfe, rfl⟩ := List.mem_map.1 hq
+  simp only [Function.comp_apply, CPolynomial.ringEquiv_apply, CPolynomial.toPoly_pow]
+  refine Splits.pow ?_ _
+  have h1 : fe.1.natDegree = 1 := by
+    have := List.all_eq_true.1 hlin fe hfe
+    simpa using this
+  obtain ⟨hlc, -, -⟩ := hfac fe hfe
+  refine Splits.of_natDegree_le_one_of_monic (by rw [← CPolynomial.natDegree_toPoly, h1]) ?_
+  rw [Monic, ← CPolynomial.leadingCoeff_toPoly, hlc]
+
+/-- **G1, totality.** With rational residues (`resRational`), `integrateRational` answers on the
+reduced input's `g₀`. -/
+theorem ratCert_isSome (inp : AlgInput) (hd : inp.den ≠ 0) (hrat : resRational inp = true) :
+    (ratCert (red inp)).isSome = true := by
+  have hd' : (red inp).den ≠ 0 := hd
+  have hlin : (factorQ (resPolyQ (red inp))).all (fun fe => fe.1.natDegree == 1) = true := by
+    simp only [resRational, Bool.and_eq_true] at hrat; exact hrat.1
+  unfold ratCert
+  rw [dif_neg hd']
+  rcases hres : integrateRational (g0Fn (red inp) hd') with c | q | _
+  · rfl
+  · exfalso
+    by_cases hc0 : (decompose (g0Fn (red inp) hd')).2.2.2.natDegree = 0
+    · unfold integrateRational at hres
+      simp only [hc0, ite_true, certify] at hres
+      split_ifs at hres
+    · have hs := integrateRational_sound (g0Fn (red inp) hd')
+      rw [hres] at hs
+      obtain ⟨hdeg, hroots, hdvd⟩ := hs
+      obtain ⟨-, -, -, -, hAD⟩ := decompose_spec (g0Fn (red inp) hd')
+      have hR : resPolyQ (red inp) = Poly.rtResultant (decompose (g0Fn (red inp) hd')).2.2.1
+          (decompose (g0Fn (red inp) hd')).2.2.2 := by
+        unfold resPolyQ; rw [dif_neg hd']; simp only [hc0, ite_false]
+      have hL : logResultant (g0Fn (red inp) hd').toRatFunc = tp (resPolyQ (red inp)) := by
+        rw [logResultant_decompose, hR, Poly.toPoly_rtResultant _ _ (hAD hc0)]
+      have hR0 : resPolyQ (red inp) ≠ 0 := by
+        intro h0
+        have := logResultant_ne_zero (g0Fn (red inp) hd')
+        rw [hL, h0, CPolynomial.toPoly_zero] at this
+        exact this rfl
+      have hsp := splits_of_factorQ_linear _ hR0 hlin
+      rw [← hL] at hsp
+      obtain ⟨a, ha⟩ := (hsp.of_dvd (logResultant_ne_zero _) hdvd).exists_eval_eq_zero
+        (fun h0 => Nat.pos_iff_ne_zero.mp hdeg (Polynomial.natDegree_eq_of_degree_eq_some h0))
+      exact hroots a ha
+  · exact absurd hres (integrateRational_ne_internalError _)
 
 end Risch.AlgC.M1
