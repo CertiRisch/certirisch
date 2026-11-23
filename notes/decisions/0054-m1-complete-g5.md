@@ -4,6 +4,10 @@
   Nothing is built. The Lean text compiles (Appendix A). M1-S1 is proved; the other build statements
   are `sorry` until their stages. v1 (`365b23c1`) reached `main` through the reservation merge before
   its review; this version replaces it in place.
+- **Genus bound lifted** (ADR 0038 amendment H, draft, 2026-11-23): G5-D1's `inScope5` no longer
+  bounds the genus by 4, so M1-D1's `superM1`, and with it `S₁⁰`, `S₁` and `S1b`, admit every genus
+  `≥ 1`. M1-D1's text below ("genus `1 … 4`") is the signed-off text of 2026-11-22. No proof
+  changed (amendment H, §The pins).
 - **TD-S spike done; the lead's decisions recorded** (§Decisions after the TD-S spike): milestone 1
   uses `S1b`; route (a) after K0, by the unramified extension `ℚ_q`.
 - **Amendment A** (lead, 2026-11-22): M1-S4b out of M1⁰; M1-S14 for M1⁰ restated as `s = ⟨[], fibreInfOf C⟩`

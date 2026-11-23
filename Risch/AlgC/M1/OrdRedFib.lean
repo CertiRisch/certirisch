@@ -129,7 +129,7 @@ theorem hge_fib (C : Curve) [Fact (Irreducible C.toPolyK)] (h : superM1 C = true
   have hgcd : Nat.gcd C.n f.natDegree = 1 := by
     have h' := h
     simp only [superM1, inScope5, hf, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at h'
-    exact h'.1.1.1
+    exact h'.1.1
   have hπm : ∀ k' : Fin s.fins.length, (CPolynomial.toPoly (s.fins[(k' : ℕ)]).π).Monic :=
     fun k' => (pi_monic_irr C h s hs _ (List.getElem_mem k'.2)).1
   have hfw : s.fins[(k : ℕ)] ∈ s.fins := List.getElem_mem k.2
@@ -250,7 +250,7 @@ theorem ordRed_sound (p : ℕ) [Fact p.Prime] (C : Curve) [Fact (Irreducible C.t
   have hgcd : Nat.gcd C.n f.natDegree = 1 := by
     have h' := h
     simp only [superM1, inScope5, hf, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at h'
-    exact h'.1.1.1
+    exact h'.1.1
   have hπm : ∀ k : Fin s.fins.length, (CPolynomial.toPoly (s.fins[(k : ℕ)]).π).Monic :=
     fun k => (pi_monic_irr C h s hs _ (List.getElem_mem k.2)).1
   have hlc' : pUnit p ((CPolynomial.toPoly f).coeff (CPolynomial.toPoly f).natDegree) = true := by

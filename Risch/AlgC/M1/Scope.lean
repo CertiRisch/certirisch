@@ -19,8 +19,8 @@ open scoped Differential
 /-- **M1-D1.** `T` squarefree over `ℚ`: `gcd(T, T′) = 1` (CompPoly's normalized gcd). -/
 def sqfreeQ (T : PQ) : Bool := (CPolynomial.normXgcd T (CPolynomial.derivative T)).1 == 1
 
-/-- **M1-D1. G5's curves:** `yⁿ = T`, `gcd(n, deg T) = 1`, genus `1 … 4` (`inScope5`), `T`
-squarefree. -/
+/-- **M1-D1. G5's curves:** `yⁿ = T`, `gcd(n, deg T) = 1`, genus `≥ 1` (`inScope5`; genus `≤ 4`
+before ADR 0038 amendment H), `T` squarefree. -/
 def superM1 (C : Curve) : Bool :=
   inScope5 C && match superF C with
     | some T => sqfreeQ T

@@ -313,7 +313,7 @@ theorem primeOfB_spec (C : Curve) (h : superM1 C = true) (f : PQ) (hf : superF C
   have hcop : Nat.gcd C.n f.natDegree = 1 := by
     have h' := hsc
     simp only [inScope5, hf, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at h'
-    exact h'.1.1
+    exact h'.1
   have hn2 := two_le_n_of_superF hf
   have hlen : (holoIdx C.n f.natDegree).length = supGenus C.n f.natDegree :=
     length_holoIdx C.n _ (by omega) hcop

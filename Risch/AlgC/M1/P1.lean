@@ -35,7 +35,7 @@ theorem checkEis_eisOf (C : Curve) (h : superM1 C = true) : checkEis C (eisOf C)
     obtain ⟨hsc, hsq⟩ := h
     unfold inScope5 at hsc
     simp only [hT, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at hsc
-    obtain ⟨⟨_, hg1⟩, _⟩ := hsc
+    obtain ⟨_, hg1⟩ := hsc
     have hd : 2 ≤ T.natDegree := by
       unfold supGenus at hg1
       by_contra hlt

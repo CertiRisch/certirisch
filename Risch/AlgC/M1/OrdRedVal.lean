@@ -119,7 +119,7 @@ theorem redDiv_at_red (C : Curve) [Fact (Irreducible C.toPolyK)] (h : superM1 C 
   have hgcd : Nat.gcd C.n f.natDegree = 1 := by
     have h' := h
     simp only [superM1, inScope5, hf, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at h'
-    exact h'.1.1.1
+    exact h'.1.1
   have hπm : ∀ k' : Fin s.fins.length, (CompPoly.CPolynomial.toPoly (s.fins[(k' : ℕ)]).π).Monic :=
     fun k' => (pi_monic_irr C h s hs _ (List.getElem_mem k'.2)).1
   have hπi : ∀ k' : Fin s.fins.length, polyInt p (s.fins[(k' : ℕ)]).π = true :=
@@ -240,7 +240,7 @@ theorem redDiv_none (C : Curve) [Fact (Irreducible C.toPolyK)] (h : superM1 C = 
   have hgcd : Nat.gcd C.n f.natDegree = 1 := by
     have h' := h
     simp only [superM1, inScope5, hf, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at h'
-    exact h'.1.1.1
+    exact h'.1.1
   -- the place at infinity
   obtain ⟨w₀⟩ := exists_infPlace_of hsF (by omega)
   have hDw : D (.inr w₀) = m.inf.getD 0 0 := by

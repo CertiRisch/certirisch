@@ -101,7 +101,7 @@ Left out until their stages are built: D5's fallback base point (`basePt`, `iroo
 #guard superM1 (sup 9 (q [-1, 1]))  = false             -- y⁹ = x − 1: genus 0, out of scope
 #guard superM1 (sup 2 (q [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1])) = false  -- x⁹(x+1): not squarefree
 #guard superM1 (sup 2 (q [1, 0, 0, 0, 1])) = false     -- y² = x⁴ + 1: gcd(2, 4) = 2
-#guard superM1 (sup 2 (q [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1])) = false  -- genus 5
+#guard superM1 (sup 2 (q [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]))  -- genus 5 (in since ADR 0038 amendment H; was out)
 #guard superM1 (sup 3 (q [0, 0, 1])) = false            -- y³ = x²: not squarefree
 #guard superM1 ⟨2, [q [-1, 0, 0, 1], q [1]]⟩ = false   -- y² + y = x³ + 1: not of the form yⁿ = T
 #guard sqfreeQ (q [1, 0, 0, 1]) && !sqfreeQ (q [1, 2, 1])

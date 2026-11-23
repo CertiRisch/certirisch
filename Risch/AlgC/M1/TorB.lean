@@ -108,7 +108,7 @@ theorem torsion_iff_red_b (C : Curve) [Fact (Irreducible C.toPolyK)] (h : superM
     have hgcd : Nat.gcd C.n f.natDegree = 1 := by
       have h' := hsc
       simp only [inScope5, hf, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at h'
-      exact h'.1.1
+      exact h'.1
     obtain ⟨hon', hyA, -⟩ := basePt_sound C f hf x₀ y₀ hA
     have hon : y₀ ^ C.n = (CPolynomial.toPoly f).eval x₀ := by rw [hon', CPolynomial.eval_toPoly]
     have hsF := checkSuppP_facts hs
