@@ -20,7 +20,11 @@
   given `π`; `checkFibre` checks a fibre against its own `fw.π`, so M1-S5 alone held for a fibre over
   another polynomial), with the corollary `fibreOf_places` (all places over `π`, with their `e` and
   `f`); M1c's estimate from the places spike, 1,870–4,040.
-- **Next:** M1c (places), then M1e, M1f, M1g. M1⁰ is merged (`1f025581`, record `3db26468`); F2 is
+- **M1c built (branch `m1c`; awaiting the trust-base sign-off, not merged):** M1-S5
+  `checkFibre_fibreOf`, amendment B's `fibreOf_π` and M1-S5c `fibreOf_places` are proved (axioms
+  `propext`, `Classical.choice`, `Quot.sound`). 1,945 lines in 10 modules of `Risch/AlgC/M1/`,
+  against the calibrated 1,870–4,040 (§M1c build record).
+- **Next:** the M1c gate after sign-off, then M1e, M1f, M1g. M1⁰ is merged (`1f025581`, record `3db26468`); F2 is
   built (ADR 0056).
 - **Reviews:** `notes/reviews/2026-11-22-adr54.md` (v1),
   `notes/reviews/2026-11-22-adr54-rereview.md` (v2) and `notes/reviews/2026-11-22-adr54A.md`
@@ -324,6 +328,86 @@ The lead's decision, verbatim:
   841 lines for the closed form at infinity against 430–1,000), replacing 700–1,700 (§Stages; the
   totals are updated).
 
+## M1c build record (2026-11-22; branch `m1c`, awaiting the trust-base sign-off)
+
+**What is proved.** M1-S5 `checkFibre_fibreOf`, amendment B's `fibreOf_π` and M1-S5c
+`fibreOf_places`, as signed off (Appendix A, amendment B), with no `sorry`. Axioms: `propext`,
+`Classical.choice`, `Quot.sound` (`#print axioms` on all three; `scripts/check_axioms.sh` passed,
+26,172 declarations). The producer `fibreOf` (M1-D8) is computable and takes any
+`FactorDeliverable`; the proofs use only its `FactorSystem` spec, never F2's internals.
+
+| module | lines | content |
+|---|---|---|
+| `FibreDefs` | 157 | the producer: `unramW`, `ramW` (abbrevs, so `Kμ w.μ` reduces in types), `fibreQ`, `fibreNF`, `resNF`, `alphaIn`, `sepsOf`, `fibreOf`, `fibreOf_π` |
+| `RootSer`, `Place` | 161, 103 | root series over `ℚ[z]/(μ)` (P3's `rootC_pow` over `Kμ μ`); `fPS` on `yⁿ = T` and the generic Hensel factorization (`r = 0` unramified, `r = 1` ramified) |
+| `Unram`, `Ram` | 247, 200 | `checkPlace_unramW`, `checkPlace_ramW` (`T(z + c tⁿ) = tⁿ·G` by `binomExpansion`) |
+| `FibreProof` | 150 | `checkFibre_of_parts`, `checkFibre_ram`, the unramified readings and separators (`sepOK_unram`) |
+| `FibreQ` | 245 | `deg π = 1`: `placeQ_spec`, `checkFibre_fibreQ` (squarefree `Yⁿ − T(a)`, coprime factors) |
+| `AlphaIn` | 266 | Trager's primitive element: `alphaIn_spec` (below) |
+| `FibreNF` | 351 | `deg π ≥ 2`: `placeNF_spec`, `checkFibre_NF_core`, `checkFibre_fibreNF` |
+| `FibreOf` | 65 | M1-S5 and M1-S5c |
+
+**The primitive element (`alphaIn_spec`).** For a factor `g` of degree `≥ 2` with
+`μ = Norm(g(z − sα))` squarefree, `gcd(π(X), g^X(θ − sX))` over `ℚ(θ) = ℚ[z]/(μ)` is `X − A` with
+`π(A) = 0` and `g^A(θ − sA) = 0`. Proof: map `ℚ(θ)` into F2's algebraically closed `EF P` at a root
+`z₀` of `μ`. F2's product formula (`map_normQ_shift`) gives a root `σα` of `π` with
+`g^σ(z₀ − sσα) = 0`. It is unique, because two would make `(X − z₀)²` divide `μ`. A gcd with exactly
+one common root in an algebraically closed field, dividing the separable `π`, is linear
+(`gcd_linear`, by Bézout and the roots' count). No paper citation is used for this step: it is
+proved in Lean from F2's statements (GCL Theorems 8.16–8.18, through ADR 0056).
+
+**`fibreOf_π`'s proof.** Amendment B asked for an `rfl` lemma. A bare `rfl` cannot work, because
+`fibreOf` matches on `superF C`, which does not reduce for a variable `C`. The proof unfolds
+`fibreOf`, `fibreQ` and `fibreNF`, splits the match and the `if`s, and closes every branch by `rfl`.
+The statement is pinned as signed off.
+
+**Calibration.** 1,945 lines, at the low end of the calibrated 1,870–4,040 (the spike's raw
+2,200–4,750). F2's interface carried the hardest part: `map_normQ_shift`, `findShift_spec` and
+`irreducible_normQ` were reused unchanged.
+
+**Tests** (`Test/Adr54Fibre.lean`, imports only the producer: 2.7 s, peak 4.36 GB):
+- nine fibres on `y² = x³ + 1` and `y³ = x² + 1`: rational and degree-2 `π`, unramified and totally
+  ramified, each `checkFibre`-checked with its `(e, deg μ)`;
+- amendment B's permanent negative control: a producer answering every `π` with the fibre over
+  `x − 2` passes `checkFibre` at `π = x − 3`, and `fibreOf_π` fails for it (`decide +kernel`);
+- four forgeries `checkFibre` rejects: a place dropped, a place repeated, the ramified place with
+  `e := 1`, and the places over `x − 1` moved over `x − 2`.
+
+**Mutation table** (`scripts/mutate_common.py notes/decisions/0054-mutants-m1c.json --root .
+--strict-listings --timeout 600`, under `systemd-run … MemoryMax=20G`). BASE: 0 `#guard` failures,
+0 other errors (2.9 s, peak 5065 MB). **19 caught, 0 equivalent, 0 survivors, exit 0.** The first
+run had two survivors, both fixed before this run:
+- M12's replacement `let s := 0` did not elaborate. It became `let s : ℕ := 0`, which is caught by
+  the fibre over `x² + 2` on `y³ = x² + 1`, where the unshifted norm is a square.
+- M17 (the top coordinate of `coordsNF` dropped) was a test gap: no separator came from a factor of
+  degree `n − 1`. The fibre over `x² − 4x − 4` on `y² = x³ + 1`, where `T(α) = (2α + 1)²`, gives two
+  degree-2 places and catches it.
+
+**Trust base for sign-off:**
+- `Test/Adr54Statements.lean` pins `checkFibre_fibreOf`, `fibreOf_π` and `fibreOf_places`
+  verbatim, with R2 guards on two fibres.
+- `scripts/test_adr54_statements.py` gains 6 perturbations: a hypothesis dropped; `fibreOf_π` made
+  vacuous; M1-S5c over `(fibreOf F C π).π`; the inertia degree unscaled; the exhaustion dropped; a
+  flipped fibre guard. The run passed: 2 positive and 27 negative controls.
+- Lemma-map row `RISCH-0054-2`.
+
+`fibreOf`'s body is not pinned, following this ADR's rule for producer bodies; the three pinned
+statements fix what the run relies on.
+
+**Commands run** (2026-11-22, in `~/scratch/wt-m1c`, each Lean compile under `systemd-run …
+MemoryMax=16G`):
+
+| command | result |
+|---|---|
+| `lake build` | `Build completed successfully (4952 jobs)` |
+| `scripts/check_axioms.sh` | `axiom audit passed (26172 declarations, 25 CompPoly bridge declarations)` |
+| `python3 scripts/check_lemma_map.py` | passed (323 proved rows, 887 signed-off statements checked, 0 warnings) |
+| `python3 scripts/check_imports.py` | passed (956 files) |
+| `scripts/ci_local/preflight.sh` | `preflight: passed` |
+| `python3 scripts/test_adr54_statements.py --jobs 3` | passed (2 positive, 27 negative controls) |
+| `lake env lean Test/Adr54Fibre.lean`, `Test/Adr54.lean`, `Test/Adr54Statements.lean` | rc 0; 2.7 s / 4.36 GB, 19.3 s / 4.32 GB, 3.0 s / 4.37 GB |
+| `mutate_common.py … 0054-mutants-m1c.json` | 19 caught, exit 0 |
+
 ## Decisions after the TD-S spike (lead, 2026-11-22), verbatim
 
 The spike's report: `notes/research/2026-11-22-adr54-tds-spike.md` (a copy of
@@ -572,7 +656,7 @@ Plus `ordFuel`, an untrusted bound (an overestimate is harmless given M1-S10s).
 | M1-S7, S8, S14, S15, S24, S24s | `checkHerm_hermOf`, `elementary_iff_of_residueFree`, `checkLP_lcOf`, `checkLinG_linOf`, `linOf_iff`, `lin_sol_derivP` | M1⁰ | `sorry` |
 | M1-S13⁰ | `resZero_iff` | M1⁰ | `sorry` |
 | M1-S20⁰ | `completeOn_M10` | M1⁰ | `sorry` |
-| M1-S5 | `checkFibre_fibreOf` | M1c | `sorry` |
+| M1-S5, S5c, amendment B | `checkFibre_fibreOf`, `fibreOf_places`, `fibreOf_π` | M1c | **proved** (branch `m1c`) |
 | M1-S13, S22, S9, S11 | `resRational_iff`, `res_upper_branch`, `trager_super`, `prinOf_spec` | M1e | `sorry` |
 | M1-S18, S19 | `dplace_over`, `resDiv_spec` | M1e | `sorry` |
 | M1-S23, S10s, S10 | `exists_goodRed5`, `ordRed_sound`, `ordRed_complete` | M1f | `sorry` |
