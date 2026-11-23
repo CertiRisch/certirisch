@@ -977,6 +977,71 @@ after the gate.
   residue is `0`.
 - My estimate: 2,000–3,000 lines, within the bridges row with S18's 362.
 
+## M1e build record, part 2: M1-S19 (2026-11-23; branch `m1e-s19`; trust base awaiting sign-off)
+
+**Built and proved:** M1-S19 `resDiv_spec`, amendment C's text verbatim (axioms `propext`,
+`Classical.choice`, `Quot.sound`), with M1-D22's `resDivOf`. 14 files `Risch/AlgC/M1/ResDiv*.lean`,
+1,568 lines. With S18's 362, the bridges row comes to about 1,930 lines, inside its calibrated 1,600–5,000
+(plus the residue theorem's 300–800 raw lines, signed off with amendment C).
+
+- **`resDivOf`** (a producer; body unpinned, signature pinned): the support is `fibreOf F C π` over
+  `factorQ` of `D` (`hermOf`'s remainder denominator), with the fibre at infinity. At a place `w` it
+  reads `e_w·gAt(α_w, β_w)·t(α_w)` in `ℚ[θ]/μ_w` (`t` the Hermite Bézout coefficient, so
+  `t(α) = 1/D′(α)` at a root of `D`), as its constant coefficient. `m` is the common denominator, and
+  `mD` is `m·q_w`, with `0` at infinity.
+- **The realization conjunct** (`resDiv_forall`), by cases on `P`:
+  - **Over a listed place:** `res_listed`. The centre of `p` is the witness's point under a root `θ`
+    of `μ_w` (`exists_theta`, through the residue generator and `DOver`). Then `e_p = k·e_w` (`π(x)`
+    is a simple root), `res_p = e_p·gAt/D′(α)` (`DPlace.res_fin`), and the reading is exact on `S₁`
+    (`roots_of_res_rat`, `rat_val`).
+  - **Over an unlisted finite place:** residue `0`. A root of `D` would put a factor `π` in the prime,
+    and `fibreOf F C π` lists it (`fibre_complete_of_basis`).
+  - **Over an infinite place:** residue `0` (`res_upper_inf`), and the multiplicity there is `0`.
+- **`degW = 0`** (`degW_resDivOf`, in a realization over `ℚ̄`, `exists_algReal`), fibre by fibre
+  (`fibre_res_sum`):
+  - **Over `π ∣ T`:** every point has `β = 0`, and `c₀(α) = 0` (`c0_root`: `c₀/D` is a derivative).
+  - **Over `π ∤ T`:** the pairs `(w, θ)` map onto the `n·deg π` points (`exists_witness_of_point`:
+    a place at each point, M1-S18, fibre completeness, `exists_theta`). `fibre_sum` bounds their
+    number by `n·deg π`, so every `e_w = 1` and the map is a bijection. Then the sum is
+    `Σ_α t(α)·Σ_β gAt(α, β) = 0`: the power sums vanish (`sum_nthRoots_pow`) and `c₀(α) = 0`.
+- **No exceptions** (no `maxHeartbeats`, no `sorry`).
+
+**Tests and controls.** `Test/Adr54ResDiv.lean` (rc 0, 3.2 s, 4.38 GB) runs `resDivOf` on `S₁`
+inputs on `y² = x³ + 1` and `y³ = x⁴ + 1`. Its guards check the four checkable conjuncts (`m ≥ 1`,
+`checkSuppP`, `checkMults`, `degW = 0`) and the multiplicities place by place, with their signs:
+- `y/(x − 2)`: `±3`;
+- `y/(3x(x − 2))`: `m = 6`, `∓1`, `±3`;
+- a double pole `y/(x − 2)²`: `±2`;
+- a branch fibre: all `0`;
+- a degree-2 place with residue `−1` on the trigonal curve;
+- an irrational `x` over `x² − 4x − 4` with residues `±1` (the input built for it).
+
+A flipped guard is refused (checked).
+
+**Mutation table** (`notes/decisions/0054-mutants-m1e-s19.json`, `--strict-listings`): 12 mutants of
+`resDivOf`; 10 caught by `#guard`, 2 argued equivalent, exit 0.
+- **M3** (the ramification index dropped) is equivalent on `S₁`: every unramified `e_w = 1`, and
+  branch places read `0`.
+- **M5** (the `y⁰` term dropped) is equivalent: `c₀(α) = 0` at every listed root (`c0_root`).
+- The first runs left M4, M10 and M12 unexplained. The sign-pinned, scaled, degree-2 and irrational-`x`
+  guards above catch them.
+
+**Trust base, for the lead's sign-off** (changed on `m1e-s19`, not merged):
+- `Test/Adr54Statements.lean` pins `resDiv_spec` (amendment C's text) and `resDivOf`'s signature.
+- `scripts/test_adr54_statements.py` has 5 new perturbations: no `hlen`, no `1 ≤ m`, no `degW = 0`,
+  no index `k`, `resDivOf` without `F`. Result: `negative control passed (2 positive, 49 negative
+  controls)`.
+- `notes/lemma-map.md` gets row RISCH-0054-4.
+
+**Commands run:**
+- `lake build`: exit 0 (4,994 jobs).
+- `check_imports.py`: passed (998 files).
+- `check_axioms.sh`: passed (26,409 declarations).
+- `check_lemma_map.py`: passed.
+- `preflight.sh`: passed.
+- `test_adr54_statements.py`: passed (49 negative controls).
+- `mutate_common.py` on the S19 spec: exit 0.
+
 ## Decisions after the TD-S spike (lead, 2026-11-22), verbatim
 
 The spike's report: `notes/research/2026-11-22-adr54-tds-spike.md` (a copy of
