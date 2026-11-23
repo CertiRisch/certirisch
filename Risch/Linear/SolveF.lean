@@ -22,4 +22,11 @@ theorem solveF_eq (m n : ℕ) (A : Matrix (Fin m) (Fin n) K) (u : Fin m → K) :
     solveF m n A u = solve m n A u := by
   rw [solveF, solveArr_eq, Arr.toMatrix_ofMatrix, Arr.toVec_ofFn]
 
+/-- **`kernel` through arrays** (`kernelArr` on the materialized matrix, read back as functions). -/
+def kernelF (m n : ℕ) (A : Matrix (Fin m) (Fin n) K) : List (Fin n → K) :=
+  (kernelArr m n (Arr.ofMatrix fun i j => A i j)).map (Arr.toVec n)
+
+theorem kernelF_eq (m n : ℕ) (A : Matrix (Fin m) (Fin n) K) : kernelF m n A = kernel m n A := by
+  rw [kernelF, kernelArr_eq, Arr.toMatrix_ofMatrix]
+
 end Risch.Linear

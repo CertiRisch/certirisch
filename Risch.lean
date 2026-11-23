@@ -912,6 +912,7 @@ import Risch.AlgC.M1.TragerSuper
 import Risch.AlgC.M1.PrinDefs
 import Risch.AlgC.M1.PrinPrec
 import Risch.AlgC.M1.Transfer
+import Risch.AlgC.M1.PrinOf
 import Risch.Fac.Defs
 import Risch.Fac.ZList
 import Risch.Fac.Rabin
