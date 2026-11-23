@@ -796,7 +796,34 @@ precP, checkPrinP_prec, fibreOfN_prec, wdivFun_fibreOfN`` and `failure-site chec
 
 **Amendment C's review** is resolved: `notes/reviews/2026-11-23-adr54C.md`.
 
-## Amendment E (draft, 2026-11-23; for a short targeted review): TD-S on `S1b`
+## Amendment E (signed off 2026-11-23, after a targeted review): TD-S on `S1b`
+
+**Sign-off (lead, 2026-11-23), verbatim:**
+
+> ADR 0054 amendment E review: copy ~/scratch/review-adr54E/REPORT.md
+> into notes/reviews/ with the provenance check. Amendment E's
+> statements are signed off (M1-S12ᵇ, M1-D24ᵇ, M1-S23ᵇ, hint on
+> M1-S10/S10s). Fold in: M-1 adopt TestsE7.lean's four guards, drop E7's
+> required listing (re-record the table: 6 caught, 1 equivalent), and
+> record why E7 needs n ≥ 3 (impossible for n = 2). M-2 correct item
+> 5's stated reason (checkPrin_complete reads the Round-2 data via
+> span_eq_integralClosure); before building M1-S12ᵇ, compute the real
+> _of closure by following exists_checkK5_of's and W's dependencies:
+> a checkK5 variant without checkSupp (checkK5Rest), checkK5_sound_of,
+> checkRepOld; checkPrin_complete_of via SuppFacts.span and powB_span;
+> W's witnessExt_holds_of, exists_placeW_of, exists_placeW_disc_of on
+> SuppFacts with powB witnesses, WitnessExt restated with checkSuppP.
+> Re-estimate M1-S12ᵇ from that closure; if it exceeds the 1,500–4,000
+> range materially, stop and report before building it. Do the same
+> closure check for ordRed's _of lemmas. L-1 state basePt's soundness
+> lemma in the amendment; L-2 name primeOfB_spec's helpers (reused vs
+> new); L-3 adopt ProbeE's non-vacuity block as a guard. Merge the
+> amendment docs-only under the lock, then continue ordRed.
+
+The review and its resolutions: `notes/reviews/2026-11-23-adr54E.md`. The resolutions are folded in
+below (item 5, the mutation table, "Review resolutions").
+
+The original request (draft):
 
 > Decisions: (1) draft the S1b statements (M1-S12ᵇ torsion_iff_red_b,
 > M1-D24ᵇ primeOfB, M1-S23ᵇ primeOfB_spec) as ADR 0054 amendment E,
@@ -973,44 +1000,145 @@ M1-S10s and M1-S10 gain, after `hdeg`, the hypothesis that G5's `redDiv_torsion`
   products in `pO`, (c5). "G5's bases for these curves" would need a producer of such certificates
   for `powB`/`biInf` on every `superM1` curve, and a proof that they always pass (completeness): the
   deferred M1-S4b, and more.
-- **Why route (b) suffices:** G5 never reads the Round-2 data. Its 43 uses of `checkMax` (31 files) all
-  go through `checkMaxAt_basis`, and only to obtain `BasisFacts`.
-- **What route (b) adds:** `_of` versions of `overPl_iff_root`, `overPl_card`, `redDiv_deg`,
-  `redDiv_frob`, `redDiv_alg` (for `ordRed`) and of `exists_checkK5_of`, `checkK5_sound`, `kprime5`,
-  `discRank5` (for M1-S12ᵇ), on support facts (`SuppFacts`, `BasisFacts`). Every signed-off G5
-  statement stays unchanged, as a thin wrapper over its `_of` version (the M1⁰ refactor's pattern).
+- **Why route (b) suffices (corrected after review M-2):** the draft said "G5 never reads the Round-2
+  data". That was inaccurate. On M1-S12ᵇ's path exactly one lemma reads it: `exists_coords`
+  (`Risch/G5/PrinComplete.lean`, used by `checkPrin_complete`) calls `span_eq_integralClosure`
+  (`Risch/GC/Maximal.lean`), which uses `checkMaxAt_cert`. Its conclusion, `B.span C =
+  integralClosure`, is `SuppFacts.span`, which M1 supplies through `powB_span` (in `checkSuppP_facts`).
+  Every other use goes through `checkMaxAt_basis` for `BasisFacts`. The mechanical closure below found no
+  other reader.
+- **What route (b) adds:** `_of` versions on support facts (`SuppFacts`, `BasisFacts`). Every signed-off
+  G5 statement stays unchanged, as a thin wrapper over its `_of` version (the M1⁰ refactor's pattern).
   M1's supports supply the facts through `checkSuppP_facts`.
-- **Estimate:** the M1-S12ᵇ figure of item 1 (1,500–4,000) stands, now spent on the `_of` versions in
-  place of the bases.
+- **The computed closure (review M-2).**
+  - **Method.** A Lean meta command (`~/scratch/m1f/closure/Closure.lean`) walks proof-term
+    dependencies from the roots. It descends only into `Risch.*` declarations whose *type* mentions a
+    "bad" definition. A definition is bad if it is `checkMax`, `checkMaxAt`, `checkSupp`, `checkK5`,
+    `checkPrin`, `checkRepOld` or `WitnessExt`, or if its body mentions a bad definition (fixpoint:
+    this catches `checkTor5`, `discRank5`, `enumProd`, `rischG5`). Semantic lemmas are reusable
+    unchanged and are not entered. The command stops at the conversions that `SuppFacts` replaces:
+    `checkSupp_spec`, `checkMaxAt_basis`, `checkMaxAt_of_checkMax`, `checkSupp_facts`,
+    `span_eq_integralClosure`. It reports every direct use of `checkMaxAt_cert` or
+    `span_eq_integralClosure`, and the line count of each declaration.
+  - **ordRed** (roots `redDiv_torsion`, `torsion_of_frob`, `riemann_core`, `linEqK_redDiv` and the
+    reduction lemmas). 11 declarations. The reduction lemmas are done: their `_of` versions are
+    committed on `m1f` (`4732b4e2`; all 36 earlier statements in the five files unchanged, `lake build`
+    green). `torsion_of_frob`, `riemann_core` and `linEqK_redDiv` are semantic. The only one left is
+    `redDiv_torsion` (50 lines), a wrapper over `redDiv_{deg,frob,alg}_of`. No direct Round-2 reader.
+  - **M1-S12ᵇ** (roots `nontorsion_red`, `exists_checkK5_of`, `checkK5_sound`, `witnessExt_holds_of`,
+    `exists_placeW_of`, `exists_placeW_disc_of`). 70 declarations, 3,872 lines.
+    - 10 already have `_of` versions (79 lines).
+    - `nontorsion_red` is semantic.
+    - 54 need one: 3,672 lines of existing proof in 26 G5 and GC modules. These include
+      `div_on_sheet0` (363), `exists_placeW_disc_of` (232), `witnessExt_holds_of` (231),
+      `exists_checked_of_resMap` (222), `exists_checkK5_of` (217), `lemmaS5` (184), `kprime5` (182),
+      `checkPrin_complete` (140), `sheet0_vanish` (139), `sheet0_div` (123), `exists_fibreW` (110),
+      `disc_place_base` (106) and `disc_place_unique` (93).
+    - The one direct Round-2 reader is `exists_coords` (via `SuppFacts.span`, above).
+  - **Beyond hypotheses (the review's M-2.1 and M-2.3).** About 10 of the 54 have a check as their
+    *conclusion*:
+    - `exists_checkK5_of`, `checkPrin_complete`, `checkRepOld_of_checkSupp`, `checkSupp_of_repOld`,
+      `checkSupp_of_extS`, `checkSupp_iff`, `checkTor5_complete`, `checkK5_discRank`;
+    - `witnessExt_holds_of` and `WitnessExt`, through the extended support.
+    These cannot hold on `powB`, so they are restated, not wrapped:
+    - a `checkK5Rest` (`checkK5` without `checkSupp`, on `checkPrinRest`'s pattern), with
+      `checkK5 = checkSupp ∧ checkK5Rest`;
+    - `checkK5_sound_of` on `SuppFacts` of `s′`;
+    - a `checkRepOld` variant;
+    - `checkPrin_complete_of` (via `SuppFacts.span` / `powB_span`);
+    - `WitnessExt` restated with `checkSuppP` (`WitnessExtP`), with the witnesses checked against
+      `powB`.
+- **Re-estimate of M1-S12ᵇ from the closure.** About 2,300–3,300 new lines, in the upper half of
+  1,500–4,000 but not materially over it. So no stop.
+  - Wrappers for the 54 (statement plus two lines each): about 650.
+  - The restatements above, with their new definitions: 500–1,000.
+  - `WitnessExtP` and its proof on M1's support: 300–500.
+  - `torsion_iff_red_b`'s assembly: 200–300.
+  - `primeOfB_spec` with its helpers (L-2), `basePt_sound`, `polyInt_of_witBound`: 450–700.
+  - **Labor.** The refactor also edits about 3,700 existing lines in place (moving each proof under its
+    `_of` name and redirecting calls). This morning's refactor did 12 lemmas (about 180 net lines).
+  - **Risk.** It is in the restated conclusions, not in the wrappers. If they run past 1,000 lines, I
+    stop and report before finishing M1-S12ᵇ.
 
 ### Mutation table
 
 Spec `notes/decisions/0054-mutants-amendE.json`; the draft is `~/scratch/adr54/amendE/Draft.lean`, the
 tests are `Tests.lean` beside it. Command: `python3 scripts/mutate_common.py … --strict-listings`.
 
+Re-recorded after review M-1, with `TestsE7.lean`'s four guards adopted into `Tests.lean` and E7's
+`required` listing dropped (spec diff: `"required": {}`). Exit 0:
+
 ```
-BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (3.3 s, peak 5329 MB)
+memory cap (rule 13): 16384 MB per compile
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (3.2 s, peak 5337 MB)
 E1 primeOKB: pUnit y₀ dropped: 0 #guard failures, 0 other errors -> survives (equivalent: pUnit y₀ follows from the other conditions: leftInvP at d = 1 requires the Taylor matrix p-integral, and its entry for x⁰dx/y at t⁰ is y₀⁻¹, so p ∤ num y₀; y₀ⁿ = f(x₀) with x₀ and f p-integral (pInt, goodRed5) makes y₀ p-integral (g ≥ 1 on G5's scope); kept explicit in primeOKB)
 E2 primeOKB: pInt x₀ dropped: 1 #guard failures, 0 other errors -> caught
-E3 primeOKB: goodRed5 dropped: 3 #guard failures, 0 other errors -> caught
-E4 primeOKB: left inverses not checked: 2 #guard failures, 0 other errors -> caught
+E3 primeOKB: goodRed5 dropped: 4 #guard failures, 0 other errors -> caught
+E4 primeOKB: left inverses not checked: 4 #guard failures, 0 other errors -> caught
 E5 primeOfB: the search starts at B: 1 #guard failures, 0 other errors -> caught
-E6 taylorInv: the transpose: 2 #guard failures, 0 other errors -> caught
-E7 primeOKB: d = g not checked: 0 #guard failures, 0 other errors -> survives (required by primeOfB_spec: ∀ d ≤ g, ∃ L, leftInvP p L (taylorM … d) d: at d = g only the check supplies the left inverse (no tested curve has a last Taylor-inverse row with a bad denominator while the earlier rows are good; searched genus 2 and 3, small coefficients))
-summary: 5 caught, 1 equivalent, 1 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory []
-exit 0
+E6 taylorInv: the transpose: 4 #guard failures, 0 other errors -> caught
+E7 primeOKB: d = g not checked: 2 #guard failures, 0 other errors -> caught
+summary: 6 caught, 1 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory []
 ```
 
 - **E1 (`pUnit y₀` dropped) is equivalent:** `leftInvP` at `d = 1` requires the Taylor matrix to be
   `p`-integral, and its `x⁰dx/y` entry at `t⁰` is `y₀⁻¹`.
-- **E7 (`d = g` not checked) is required by `primeOfB_spec`:** no tested curve has a bad last
-  Taylor-inverse row while the earlier rows are good; I searched genus 2 and 3 with small
-  coefficients. The listing is a debt: at the build, remove the conjunct and confirm that
-  `primeOfB_spec`'s proof fails.
+- **E7 (`d = g` not checked) is caught** by the review's guards on `y⁵ = x² + 11x + 1` at `(0, 1)`,
+  `p = 11`. There `d = 1` passes, `d = 2 = g` fails, and from `B = 10` the search returns `31` (the
+  mutant's returns `11`).
+- **Why E7 needs `n ≥ 3`** (the draft's search was over `n = 2`, where the case is impossible):
+  - For `n = 2` the holomorphic differentials are `xⁱ·dx/y` (`i < g`). Their Taylor expansions at
+    `(x₀, y₀)` span `{deg < g}·φ`, with `φ = 1/y(x₀+t)` and `φ(0) = y₀⁻¹`.
+  - So `W` is lower triangular, up to a unimodular change of the `(x₀ + t)ⁱ` basis, with diagonal
+    `y₀⁻¹`. It is `p`-adically unimodular as soon as `y₀` is a `p`-unit, which is the `d = 1` check.
+  - For `n ≥ 3` the differentials `xⁱ·dx/yʲ` have several `j`, and `W̄` can drop rank only in its last
+    column. In general, rows `< g − 1` of `W⁻¹` are integral and row `g − 1` is not exactly when `W̄`
+    has rank `g − 1` with its last column `0` mod `p` (review M-1).
+
+### Review resolutions (L-1 to L-3; M-1 and M-2 are above)
+
+- **L-1: `basePt`'s soundness lemma**, stated in the draft (`AppADraftNs.lean`, after `S1b`; `lake env
+  lean`: exit 0, no error):
+
+  ```lean
+  /-- **Amendment E (review L-1): `basePt` is sound.** Its answer lies on the curve, off the branch
+  locus, and is not a Weierstrass point (`iroot`/`ratRoot` check their roots exactly). -/
+  theorem basePt_sound (C : Curve) (f : PQ) (hf : superF C = some f) (x₀ y₀ : ℚ)
+      (hA : basePt C = some (x₀, y₀)) :
+      y₀ ^ C.n = f.eval x₀ ∧ y₀ ≠ 0 ∧ nonWeier5 C.n f x₀ y₀ = true := by
+    sorry
+  ```
+
+  It is used by `primeOfB_spec` (for `exists_good_prime5`'s argument) and by `torsion_iff_red_b`
+  (`hon`, `y₀ ≠ 0`).
+- **L-2: `primeOfB_spec`'s helpers.**
+  - **Reused (on `main`):**
+    - `length_holoIdx` (`G5/HoloCount`);
+    - `detQ_eq_det` (`G5/Det`);
+    - `tayMat`, `invEnt`, `invL`, `invL_mul` (the exact left inverse `M⁻¹·M = I`, prefix property
+      included through `sget_taylorRow_mono`), `getD_taylorM`;
+    - `ratBound`, `le_ratBound`, `pInt_of_lt`, `pUnit_of_lt` (`G5/GoodPrime`);
+    - `solveF_cases` (`AlgC/M1/PrinInvOf`);
+    - `Nat.exists_prime_gt_modEq_one`.
+  - **New:**
+    - `basePt_sound` (L-1);
+    - `tayMat_det_ne_zero`: `nonWeier5` gives `det ≠ 0`. It is inline in `exists_good_prime5`'s
+      proof and will be extracted.
+    - `taylorInv_eq_invL`: with `det ≠ 0`, `solveF` on `Wᵀ` answers `.inl` with row `a` of `W⁻¹`.
+      `.inr y` is excluded because `y ᵥ* Wᵀ = 0` with `det ≠ 0` forces `y = 0`, against
+      `y ⬝ᵥ e_a ≠ 0`.
+    - `primeOKB_of_lt`: every prime `p ≡ 1 (mod n)` past `ratBound` of `exists_good_prime5`'s list
+      passes `primeOKB` (that proof's argument, with `taylorInv` in place of `∃ L`);
+    - `primeOfB_sound`: `find?`'s answer passes `primeOKB` and is `> B`;
+    - `primeOfB_some_of`: a passing `p ∈ (B, B + fuel]` makes `primeOfB` answer.
+- **L-3: non-vacuity.** `ProbeE.lean`'s last block is adopted as guards in `Tests.lean`. On
+  `y² = x³ + 1`, `superM1` holds, `basePt = (0, 1)`, `primeOKB … 5` holds, and `checkSuppP`,
+  `checkMults` and `degW = 0` hold on the run's support `⟨[], fibreInfOf⟩` with `D = 0`. Every guard
+  passes (the mutation run's BASE: 0 failures).
 
 **Estimate.**
 - `primeOfB` with its spec: 300–700 lines.
-- `torsion_iff_red_b` by route (b): 1,500–4,000 (item 5).
+- `torsion_iff_red_b` by route (b): 2,300–3,300 (item 5's re-estimate from the computed closure).
 - Both lie inside the fallback row's 2,000–6,000.
 
 ## M1c build record (2026-11-22; branch `m1c`; trust base signed off)

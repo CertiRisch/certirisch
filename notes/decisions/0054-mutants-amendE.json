@@ -7,14 +7,7 @@
  "equivalent": {
   "E1": "pUnit y₀ follows from the other conditions: leftInvP at d = 1 requires the Taylor matrix p-integral, and its entry for x⁰dx/y at t⁰ is y₀⁻¹, so p ∤ num y₀; y₀ⁿ = f(x₀) with x₀ and f p-integral (pInt, goodRed5) makes y₀ p-integral (g ≥ 1 on G5's scope); kept explicit in primeOKB"
  },
- "required": {
-  "E7": {
-   "statements": [
-    "primeOfB_spec"
-   ],
-   "hypothesis": "∀ d ≤ g, ∃ L, leftInvP p L (taylorM … d) d: at d = g only the check supplies the left inverse (no tested curve has a last Taylor-inverse row with a bad denominator while the earlier rows are good; searched genus 2 and 3, small coefficients)"
-  }
- },
+ "required": {},
  "mutants": [
   {
    "name": "E1 primeOKB: pUnit y₀ dropped",
