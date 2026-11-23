@@ -896,6 +896,7 @@ import Risch.AlgC.F2.Trager
 import Risch.AlgC.F2.Sqf
 import Risch.AlgC.F2.Factor
 import Risch.AlgC.F2.Deliver
+import Risch.AlgC.M1.FibreDefs
 import Risch.Fac.Defs
 import Risch.Fac.ZList
 import Risch.Fac.Rabin
