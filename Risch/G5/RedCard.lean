@@ -61,17 +61,19 @@ lemma embAt_root (μ : PQ) (θ : 𝕂) (hθ : aeval θ (CPolynomial.toPoly μ) =
 
 /-- **The explicit point description** (re-review L-1): for a checked witness `w` with
 `PlaceIs C w v`, the points over `v` are `(α(θ), Y₀(θ))`, `θ` a root of `μ`, `Y₀ = lget w.ys 0`. -/
-theorem overPl_iff_root (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : superF C = some f)
+theorem overPl_iff_root_of (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : superF C = some f)
     (gw : GoodW) (hgw : gw.s * f + gw.t * CPolynomial.derivative f = 1)
     (B : OrderBasis) (mc : MaxCert) (Bi : OrderBasis) (mci : MaxCert) (s : WSupp)
-    (hs : checkSupp C B mc Bi mci s = true) (fw : FibreW) (hfw : fw ∈ s.fins) (w : PlaceW)
+    (hs : SuppFacts C B mc Bi mci s) (fw : FibreW) (hfw : fw ∈ s.fins) (w : PlaceW)
     (hw : w ∈ fw.places) (v : HeightOneSpectrum (OC C)) (hv : PlaceIs C w v.asIdeal) (P : PtK 𝕂) :
     OverPl (p := p) C f (.inl v) P ↔ ∃ θ : 𝕂, aeval θ (CPolynomial.toPoly w.μ) = 0 ∧
       P = some (aeval θ (CPolynomial.toPoly w.α), aeval θ (CPolynomial.toPoly (lget w.ys 0))) := by
-  obtain ⟨hB, -, hfins, -, -, -⟩ := checkSupp_spec C hs
+  have hB_basis := hs.fin
+  have hB_span := hs.span
+  have hfins := hs.fibs
   have pc := placeCheck_of ((checkFibre_spec (hfins fw hfw)).1 w hw)
   haveI : Fact (Irreducible (CPolynomial.toPoly w.μ)) := ⟨irreducible_of_checkIrrQZ _ _ _ pc.μIrr⟩
-  have hmax := checkMaxAt_basis (checkMaxAt_of_checkMax hB)
+  have hmax := hB_basis
   have he := pc.e_pos
   have hys : 0 < w.ys.length := by have := pc.unif.1; omega
   obtain ⟨ε, hε, hval⟩ := hv
@@ -136,20 +138,31 @@ theorem overPl_iff_root (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf 
     rw [hgv] at this
     simpa only [embAt_ev, σ, aeval_eq_toKK] using this.symm
 
-/-- Distinct roots of `μ` give distinct points. -/
-theorem pt_root_injective (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : superF C = some f)
+theorem overPl_iff_root (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : superF C = some f)
     (gw : GoodW) (hgw : gw.s * f + gw.t * CPolynomial.derivative f = 1)
     (B : OrderBasis) (mc : MaxCert) (Bi : OrderBasis) (mci : MaxCert) (s : WSupp)
     (hs : checkSupp C B mc Bi mci s = true) (fw : FibreW) (hfw : fw ∈ s.fins) (w : PlaceW)
+    (hw : w ∈ fw.places) (v : HeightOneSpectrum (OC C)) (hv : PlaceIs C w v.asIdeal) (P : PtK 𝕂) :
+    OverPl (p := p) C f (.inl v) P ↔ ∃ θ : 𝕂, aeval θ (CPolynomial.toPoly w.μ) = 0 ∧
+      P = some (aeval θ (CPolynomial.toPoly w.α), aeval θ (CPolynomial.toPoly (lget w.ys 0))) := by
+  apply overPl_iff_root_of (hs := checkSupp_facts C hs) <;> assumption
+
+/-- Distinct roots of `μ` give distinct points. -/
+theorem pt_root_injective_of (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : superF C = some f)
+    (gw : GoodW) (hgw : gw.s * f + gw.t * CPolynomial.derivative f = 1)
+    (B : OrderBasis) (mc : MaxCert) (Bi : OrderBasis) (mci : MaxCert) (s : WSupp)
+    (hs : SuppFacts C B mc Bi mci s) (fw : FibreW) (hfw : fw ∈ s.fins) (w : PlaceW)
     (hw : w ∈ fw.places) (v : HeightOneSpectrum (OC C)) (hv : PlaceIs C w v.asIdeal) (θ₁ θ₂ : 𝕂)
     (h₁ : aeval θ₁ (CPolynomial.toPoly w.μ) = 0) (h₂ : aeval θ₂ (CPolynomial.toPoly w.μ) = 0)
     (hα : aeval θ₁ (CPolynomial.toPoly w.α) = aeval θ₂ (CPolynomial.toPoly w.α))
     (hy : aeval θ₁ (CPolynomial.toPoly (lget w.ys 0)) = aeval θ₂ (CPolynomial.toPoly (lget w.ys 0))) :
     θ₁ = θ₂ := by
-  obtain ⟨hB, -, hfins, -, -, -⟩ := checkSupp_spec C hs
+  have hB_basis := hs.fin
+  have hB_span := hs.span
+  have hfins := hs.fibs
   have pc := placeCheck_of ((checkFibre_spec (hfins fw hfw)).1 w hw)
   haveI : Fact (Irreducible (CPolynomial.toPoly w.μ)) := ⟨irreducible_of_checkIrrQZ _ _ _ pc.μIrr⟩
-  have hmax := checkMaxAt_basis (checkMaxAt_of_checkMax hB)
+  have hmax := hB_basis
   have he := pc.e_pos
   have hys : 0 < w.ys.length := by have := pc.unif.1; omega
   obtain ⟨ε, hε, hval⟩ := hv
@@ -163,12 +176,23 @@ theorem pt_root_injective (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (h
   have := congrArg (fun σ : Kμ w.μ →+* 𝕂 => σ (AdjoinRoot.root _)) hσ
   simpa only [embAt_root] using this
 
-/-- **D-S3b.** The point count over a witnessed finite place is `deg μ` (the embeddings of its
-residue field `ℚ[θ]/(μ)` into `𝕂`); in particular the set is finite. -/
-theorem overPl_card (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : superF C = some f)
-    (gw : GoodW) (hgw : gw.s * f + gw.t * CompPoly.CPolynomial.derivative f = 1)
+theorem pt_root_injective (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : superF C = some f)
+    (gw : GoodW) (hgw : gw.s * f + gw.t * CPolynomial.derivative f = 1)
     (B : OrderBasis) (mc : MaxCert) (Bi : OrderBasis) (mci : MaxCert) (s : WSupp)
     (hs : checkSupp C B mc Bi mci s = true) (fw : FibreW) (hfw : fw ∈ s.fins) (w : PlaceW)
+    (hw : w ∈ fw.places) (v : HeightOneSpectrum (OC C)) (hv : PlaceIs C w v.asIdeal) (θ₁ θ₂ : 𝕂)
+    (h₁ : aeval θ₁ (CPolynomial.toPoly w.μ) = 0) (h₂ : aeval θ₂ (CPolynomial.toPoly w.μ) = 0)
+    (hα : aeval θ₁ (CPolynomial.toPoly w.α) = aeval θ₂ (CPolynomial.toPoly w.α))
+    (hy : aeval θ₁ (CPolynomial.toPoly (lget w.ys 0)) = aeval θ₂ (CPolynomial.toPoly (lget w.ys 0))) :
+    θ₁ = θ₂ := by
+  apply pt_root_injective_of (hs := checkSupp_facts C hs) <;> assumption
+
+/-- **D-S3b.** The point count over a witnessed finite place is `deg μ` (the embeddings of its
+residue field `ℚ[θ]/(μ)` into `𝕂`); in particular the set is finite. -/
+theorem overPl_card_of (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : superF C = some f)
+    (gw : GoodW) (hgw : gw.s * f + gw.t * CompPoly.CPolynomial.derivative f = 1)
+    (B : OrderBasis) (mc : MaxCert) (Bi : OrderBasis) (mci : MaxCert) (s : WSupp)
+    (hs : SuppFacts C B mc Bi mci s) (fw : FibreW) (hfw : fw ∈ s.fins) (w : PlaceW)
     (hw : w ∈ fw.places) (v : IsDedekindDomain.HeightOneSpectrum (OC C)) (hv : PlaceIs C w v.asIdeal) :
     {P | OverPl (p := p) C f (.inl v) P}.Finite ∧
       {P | OverPl (p := p) C f (.inl v) P}.ncard = w.μ.natDegree := by
@@ -176,7 +200,7 @@ theorem overPl_card (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : su
   set R := ((CPolynomial.toPoly w.μ).map (algebraMap ℚ 𝕂)).roots.toFinset
   set pt : 𝕂 → PtK 𝕂 := fun θ =>
     some (aeval θ (CPolynomial.toPoly w.α), aeval θ (CPolynomial.toPoly (lget w.ys 0)))
-  obtain ⟨-, -, hfins, -, -, -⟩ := checkSupp_spec C hs
+  have hfins := hs.fibs
   have pc := placeCheck_of ((checkFibre_spec (hfins fw hfw)).1 w hw)
   have hμirr : Irreducible (CPolynomial.toPoly w.μ) := irreducible_of_checkIrrQZ _ _ _ pc.μIrr
   have hμK : (CPolynomial.toPoly w.μ).map (algebraMap ℚ 𝕂) ≠ 0 :=
@@ -185,7 +209,7 @@ theorem overPl_card (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : su
     rw [Multiset.mem_toFinset, mem_roots hμK, IsRoot, eval_map, ← aeval_def]
   have hset : {P : PtK 𝕂 | OverPl (p := p) C f (.inl v) P} = ↑(R.image pt) := by
     ext P
-    rw [Set.mem_setOf_eq, overPl_iff_root C f hf gw hgw B mc Bi mci s hs fw hfw w hw v hv,
+    rw [Set.mem_setOf_eq, overPl_iff_root_of C f hf gw hgw B mc Bi mci s hs fw hfw w hw v hv,
       Finset.coe_image, Set.mem_image]
     constructor
     · rintro ⟨θ, hθ, rfl⟩; exact ⟨θ, (hmemR θ).2 hθ, rfl⟩
@@ -193,12 +217,20 @@ theorem overPl_card (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : su
   have hinj : Set.InjOn pt ↑R := by
     intro θ₁ h₁ θ₂ h₂ h
     simp only [pt, Option.some.injEq, Prod.mk.injEq] at h
-    exact pt_root_injective C f hf gw hgw B mc Bi mci s hs fw hfw w hw v hv θ₁ θ₂
+    exact pt_root_injective_of C f hf gw hgw B mc Bi mci s hs fw hfw w hw v hv θ₁ θ₂
       ((hmemR θ₁).1 h₁) ((hmemR θ₂).1 h₂) h.1 h.2
   refine ⟨by rw [hset]; exact Finset.finite_toSet _, ?_⟩
   rw [hset, Set.ncard_coe_finset, Finset.card_image_of_injOn hinj,
     Multiset.toFinset_card_of_nodup (nodup_roots (hμirr.separable.map)),
     IsAlgClosed.card_roots_eq_natDegree, natDegree_map, ← CPolynomial.natDegree_toPoly]
 
+theorem overPl_card (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : superF C = some f)
+    (gw : GoodW) (hgw : gw.s * f + gw.t * CompPoly.CPolynomial.derivative f = 1)
+    (B : OrderBasis) (mc : MaxCert) (Bi : OrderBasis) (mci : MaxCert) (s : WSupp)
+    (hs : checkSupp C B mc Bi mci s = true) (fw : FibreW) (hfw : fw ∈ s.fins) (w : PlaceW)
+    (hw : w ∈ fw.places) (v : IsDedekindDomain.HeightOneSpectrum (OC C)) (hv : PlaceIs C w v.asIdeal) :
+    {P | OverPl (p := p) C f (.inl v) P}.Finite ∧
+      {P | OverPl (p := p) C f (.inl v) P}.ncard = w.μ.natDegree := by
+  apply overPl_card_of (hs := checkSupp_facts C hs) <;> assumption
 
 end Risch.G5

@@ -118,10 +118,10 @@ lemma isIntegral_eval_red (P : ℚ[X]) (h : QInt p P) (t : 𝓀[𝕂]) (ht : IsI
   exact (mem_integralClosure_iff (ZMod p) 𝓀[𝕂]).1 this
 
 /-- **The affine support of `red D` is algebraic over `F_p`.** -/
-lemma redDiv_alg (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : superF C = some f)
+lemma redDiv_alg_of (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : superF C = some f)
     (gw : GoodW) (hgw : gw.s * f + gw.t * CompPoly.CPolynomial.derivative f = 1)
     (B : OrderBasis) (mc : MaxCert) (Bi : OrderBasis) (mci : MaxCert) (s : WSupp) (m : Mults)
-    (hs : checkSupp C B mc Bi mci s = true)
+    (hs : SuppFacts C B mc Bi mci s)
     (hint : ∀ fw ∈ s.fins, ∀ w ∈ fw.places,
       polyInt p w.μ = true ∧ polyInt p w.α = true ∧ polyInt p (lget w.ys 0) = true)
     (D : Divisor C) (hD : ∀ v, D v = wdivFun C s m v) (ξ η : 𝓀[𝕂])
@@ -137,7 +137,7 @@ lemma redDiv_alg (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : super
       exact hne' (wdivFun_inl_zero C v fun fw hfw w hw hP => hno fw hfw w hw hP)
     obtain ⟨fw, hfw, w, hw, hP⟩ := hex
     obtain ⟨hμi, hαi, hyi⟩ := hint fw hfw w hw
-    rw [ptsRed_witnessed C f hf gw hgw B mc Bi mci s hs fw hfw w hw v hP hμi hαi hyi] at hne
+    rw [ptsRed_witnessed_of C f hf gw hgw B mc Bi mci s hs fw hfw w hw v hP hμi hαi hyi] at hne
     have hmem := Multiset.count_ne_zero.1 (by exact_mod_cast hne)
     obtain ⟨t, ht, he⟩ := Multiset.mem_map.1 hmem
     simp only [Option.some.injEq, Prod.mk.injEq] at he
@@ -146,6 +146,18 @@ lemma redDiv_alg (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : super
     exact ⟨isIntegral_eval_red _ (qInt_toPoly _ hαi) t hti, isIntegral_eval_red _ (qInt_toPoly _ hyi) t hti⟩
   · rw [ptsRed_inr C f w] at hne
     simp at hne
+
+lemma redDiv_alg (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : superF C = some f)
+    (gw : GoodW) (hgw : gw.s * f + gw.t * CompPoly.CPolynomial.derivative f = 1)
+    (B : OrderBasis) (mc : MaxCert) (Bi : OrderBasis) (mci : MaxCert) (s : WSupp) (m : Mults)
+    (hs : checkSupp C B mc Bi mci s = true)
+    (hint : ∀ fw ∈ s.fins, ∀ w ∈ fw.places,
+      polyInt p w.μ = true ∧ polyInt p w.α = true ∧ polyInt p (lget w.ys 0) = true)
+    (D : Divisor C) (hD : ∀ v, D v = wdivFun C s m v) (ξ η : 𝓀[𝕂])
+    (h : redDiv (p := p) C f D (some (ξ, η)) ≠ 0) :
+    IsIntegral (ZMod p) ξ ∧ IsIntegral (ZMod p) η := by
+  classical
+  apply redDiv_alg_of (hs := checkSupp_facts C hs) <;> assumption
 
 /-- **E-S5 (C3), `red(D)` is torsion on `C̄`.** (Signed off, ADR 0038 amendment E v2.) -/
 theorem redDiv_torsion (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : superF C = some f)

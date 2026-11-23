@@ -103,10 +103,12 @@ theorem psi_val_inf (c : KCert5)
     vInf_poly inp.C w _ (X_sub_C_ne_zero xA), natDegree_X_sub_C, pow_one]
 
 /-- **An infinite place exists.** -/
-lemma exists_infPlace {C : Curve} [Fact (Irreducible C.toPolyK)] {B : OrderBasis} {mc : MaxCert}
-    {Bi : OrderBasis} {mci : MaxCert} {s : WSupp} (hsupp : checkSupp C B mc Bi mci s = true)
+lemma exists_infPlace_of {C : Curve} [Fact (Irreducible C.toPolyK)] {B : OrderBasis} {mc : MaxCert}
+    {Bi : OrderBasis} {mci : MaxCert} {s : WSupp} (hsupp : SuppFacts C B mc Bi mci s)
     (hn : 1 ≤ C.n) : Nonempty (InfPlace C) := by
-  obtain ⟨-, hBi, -, hfi, hπ, -⟩ := checkSupp_spec C hsupp
+  have hBi_basis := hsupp.inf
+  have hfi := hsupp.fibInf
+  have hπ := hsupp.piInf
   have hsum := (checkFibre_spec hfi).2.1
   have hne : 0 < s.inf.places.length := by
     rcases Nat.eq_zero_or_pos s.inf.places.length with h | h
@@ -115,8 +117,14 @@ lemma exists_infPlace {C : Curve} [Fact (Irreducible C.toPolyK)] {B : OrderBasis
       have : C.atInf.n = C.n := rfl
       omega
     · exact h
-  obtain ⟨v, -, -, -, -, -, hmem⟩ := fibre_place Bi mci (checkMaxAt_basis hBi) s.inf hfi ⟨0, hne⟩
+  obtain ⟨v, -, -, -, -, -, hmem⟩ := fibre_place Bi mci (hBi_basis) s.inf hfi ⟨0, hne⟩
   rw [hπ, pX, CPolynomial.X_toPoly] at hmem
   exact ⟨⟨v, hmem⟩⟩
+
+lemma exists_infPlace {C : Curve} [Fact (Irreducible C.toPolyK)] {B : OrderBasis} {mc : MaxCert}
+    {Bi : OrderBasis} {mci : MaxCert} {s : WSupp} (hsupp : checkSupp C B mc Bi mci s = true)
+    (hn : 1 ≤ C.n) : Nonempty (InfPlace C) := by
+  classical
+  apply exists_infPlace_of (hsupp := checkSupp_facts C hsupp) <;> assumption
 
 end Risch.G5
