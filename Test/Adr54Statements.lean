@@ -6,6 +6,7 @@ import Risch.AlgC.M1.TragerSuper
 import Risch.AlgC.M1.Transfer
 import Risch.AlgC.M1.ResDivSpec
 import Risch.AlgC.M1.OrdRedComplete
+import Risch.AlgC.M1.RunM1Total
 
 /-!
 # ADR 0054's signed-off statements and definitions (stage M1⁰), machine-checked against the repository
@@ -425,6 +426,31 @@ universe uK in
 example : type_of% @Adr54Check.T.ordFuel_bound.{uK} = type_of% @_root_.Risch.AlgC.M1.ordFuel_bound.{uK} := rfl
 #same_binders Adr54Check.T.ordFuel_bound _root_.Risch.AlgC.M1.ordFuel_bound
 
+-- integrateM1_integral: M1g-a's statement (ADR 0054 amendment F's split; for the trust-base sign-off)
+theorem integrateM1_integral {Ck L : Type} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L]
+    [Differential L] [Algebra Ck L] [CharZero L] (inp : AlgInput) (a : AlgAntider) (h : integrateM1 inp = .integral a)
+    (R : AlgReal inp Ck L) : (AlgResult.integral a : AlgResult inp).Holds R := by
+  first | (apply _root_.Risch.AlgC.M1.integrateM1_integral <;> assumption) | exact _root_.Risch.AlgC.M1.integrateM1_integral
+example : type_of% @Adr54Check.T.integrateM1_integral = type_of% @_root_.Risch.AlgC.M1.integrateM1_integral := rfl
+#same_binders Adr54Check.T.integrateM1_integral _root_.Risch.AlgC.M1.integrateM1_integral
+
+-- integrateM1_ne_refused: M1g-a's statement (ADR 0054 amendment F's split; for the trust-base sign-off)
+theorem integrateM1_ne_refused (inp : AlgInput) (hS1b : S1b inp) :
+    ∀ why, integrateM1 inp ≠ .refused why := by
+  first | (apply _root_.Risch.AlgC.M1.integrateM1_ne_refused <;> assumption) | exact _root_.Risch.AlgC.M1.integrateM1_ne_refused
+example : type_of% @Adr54Check.T.integrateM1_ne_refused = type_of% @_root_.Risch.AlgC.M1.integrateM1_ne_refused := rfl
+#same_binders Adr54Check.T.integrateM1_ne_refused _root_.Risch.AlgC.M1.integrateM1_ne_refused
+
+-- completeOn_M1_of: M1g-a's statement (ADR 0054 amendment F's split; for the trust-base sign-off)
+theorem completeOn_M1_of
+    (hne : ∀ (inp : AlgInput) (Ck L : Type) [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L]
+      [Differential L] [Algebra Ck L] [CharZero L] (R : AlgReal inp Ck L),
+      integrateM1 inp = .notElementary → ¬ Risch.HasElementaryIntegralAnyConstants L R.gVal) :
+    CompleteOn S1b integrateM1 :=
+  _root_.Risch.AlgC.M1.completeOn_M1_of hne
+example : type_of% @Adr54Check.T.completeOn_M1_of = type_of% @_root_.Risch.AlgC.M1.completeOn_M1_of := rfl
+#same_binders Adr54Check.T.completeOn_M1_of _root_.Risch.AlgC.M1.completeOn_M1_of
+
 end Adr54Check.T
 
 /-! ## Definitions -/
@@ -690,6 +716,50 @@ example : @SepRed_C = @_root_.Risch.AlgC.M1.SepRed := rfl
 def ordFuel_C (p n d : ℕ) : ℕ := (n * (p ^ supGenus n d + 1) + n) ^ supGenus n d
 example : @ordFuel_C = @_root_.Risch.AlgC.M1.ordFuel := rfl
 
+-- solveRest: M1g-a's run body (M1-D20; for the trust-base sign-off)
+def solveRest_C (inp : AlgInput) (J : AlgInput) (extra : List (PQ × AElt)) : AlgResult inp :=
+  match ratCert J with
+  | none => .refused .outOfScope
+  | some rc =>
+    match (gcertOf J).lin with
+    | .sol cs => .integral ⟨pX, addAnti (gcertOf J).B.num.length (antiNs (gcertOf J) cs)
+        (antiDd (gcertOf J)) rc.v.num rc.v.den, ratLogs rc ++ extra⟩
+    | .incons _ => .notElementary
+example : @solveRest_C = @_root_.Risch.AlgC.M1.solveRest := rfl
+
+-- resBranch: M1g-a's run body (M1-D20; for the trust-base sign-off)
+def resBranch_C (inp : AlgInput) (J : AlgInput) (h : superM1 J.C = true) : AlgResult inp :=
+  match hT : superF J.C, hA : basePt J.C with
+  | some T, some (x₀, y₀) =>
+    let rd := resDivOf Risch.AlgC.F2.factorSystemNF J
+    let B := max (witBound rd.2.1) (sepBound rd.2.1 T)
+    let p := primeRun J.C T x₀ y₀ B (primeOfB_exists h hT hA B)
+    haveI : Fact p.Prime :=
+      ⟨prime_of_goodRed5 (primeRun_spec h hT hA B (primeOfB_exists h hT hA B)).2.1⟩
+    match ordRed p J.C rd.2.1 rd.2.2 (ordFuel p J.C.n T.natDegree) with
+    | none => .refused .outOfScope
+    | some N =>
+      let mN := Mults.smul N rd.2.2
+      let s' := supportN Risch.AlgC.F2.factorSystemNF J.C rd.2.1 (precN J.C.n mN)
+      match prinOf J.C s' mN with
+      | none => .notElementary
+      | some pc =>
+        let a : ℚ := 1 / ((rd.1 : ℚ) * N)
+        _root_.Risch.AlgC.M1.solveRest inp (remIn J (remB J s' pc a))
+          [(pC a, bAElt J.C.n ⟨pc.u, piPow (s'.fins.map (·.π)) pc.aexp⟩)]
+  | _, _ => .refused .outOfScope
+example : @resBranch_C = @_root_.Risch.AlgC.M1.resBranch := rfl
+
+-- integrateM1: M1g-a's run body (M1-D20; for the trust-base sign-off)
+def integrateM1_C (inp : AlgInput) : AlgResult inp :=
+  if h : superM1 inp.C = true then
+    if inp.den = 0 then .refused .zeroDenominator
+    else if resRational inp = false then .refused .outOfScope
+    else if isMonoZ (resPoly (upper (red inp))) then _root_.Risch.AlgC.M1.solveRest inp (red inp) []
+    else _root_.Risch.AlgC.M1.resBranch inp (red inp) h
+  else .refused .outOfScope
+example : @integrateM1_C = @_root_.Risch.AlgC.M1.integrateM1 := rfl
+
 end Adr54Check.D
 
 namespace Adr54Check.DStruct
@@ -745,5 +815,17 @@ instance : Fact (Nat.Prime 7) := ⟨by norm_num⟩
 #guard ordRed 7 C3 sB ⟨[[1]], [-1]⟩ 20 == some 2
 #guard ordRed 7 C3 sU ⟨[[0, 1]], [-1]⟩ 20 == some 3
 #guard ordRed 7 C3 sB ⟨[[1]], [-1]⟩ 1 == none
+
+-- `integrateM1` (M1-D20, M1g-a), R2: an `integral` with the rational part's log (`1/x`), an
+-- `integral` through the residue branch (`(y − 1)′/(y − 1)`: the log term and the rational log),
+-- the residue branch's `y`-part alone, and a `notElementary` (`∫ dx/y`)
+def logs? {inp : AlgInput} : AlgResult inp → Option ℕ
+  | .integral a => some a.logs.length
+  | _ => none
+#guard logs? (integrateM1 ⟨C3, [q [1]], q [0, 1]⟩) == some 1
+#guard logs? (integrateM1 ⟨C3, [q [3, 0, 0, 3], q [3]], q [0, 2, 0, 0, 2]⟩) == some 2
+#guard logs? (integrateM1 ⟨C3, [0, q [3]], q [0, 2, 0, 0, 2]⟩) == some 1
+#guard match integrateM1 inpI with | .integral _ => true | _ => false
+#guard match integrateM1 inpN with | .notElementary => true | _ => false
 
 end Adr54Check.R2

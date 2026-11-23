@@ -165,3 +165,57 @@ entry.
     that reaches a `ToRat` call.
 - **Found by:** the S2b integrality spike (2026-11-23,
   `~/scratch/s2b-int/SPIKE.md`, §1); recorded at the lead's request.
+
+## 12. `ldElt_val_of` and `ldElt_d_ne_of` copy GI5's proofs (about 60 lines)
+
+- **What:** M1g-a restates GI5-S2 without `checkInv`'s Round-2 `checkSupp`. The proofs are copies
+  of GI5's, reading the fibres' `checkFibre` facts and the product check directly.
+- **Where:** `Risch/AlgC/M1/RunLog.lean` (`ldElt_val_of`); `Risch/AlgC/M1/RunRem.lean`
+  (`ldElt_d_ne_of`); the originals `Risch/GCInt5/Log.lean` (`ldElt_val`) and
+  `Risch/GCInt5/Sound.lean` (`ldElt_d_ne`).
+- **Why it is debt:** two copies of the same argument can drift apart.
+- **Suggested fix:** derive GI5's `ldElt_val` and `ldElt_d_ne` from the `_of` versions, with
+  `checkSupp_spec` supplying the fibres' facts (route (b)'s pattern).
+- **Found by:** ADR 0054 stage M1g-a (the build).
+
+## 13. `upper_sol_deriv` repeats `lin_sol_derivP`'s `y^{≥1}` half (about 30 lines)
+
+- **What:** M1-S24s's proof derives the `y^{≥1}` part's integral and then uses `ResidueFree` only for
+  `g₀`. M1g-a needs that half without `ResidueFree`, and restates it.
+- **Where:** `Risch/AlgC/M1/RunRem.lean` (`upper_sol_deriv`); the original
+  `Risch/AlgC/M1/Anti.lean` (`lin_sol_derivP`).
+- **Why it is debt:** a duplicated argument.
+- **Suggested fix:** prove `lin_sol_derivP` from `upper_sol_deriv` plus its `g₀` step.
+- **Found by:** ADR 0054 stage M1g-a (the build).
+
+## 14. The residue branch's support facts are set up three times (about 15 lines each)
+
+- **What:** the support at `precN` and its facts are derived in each of three lemmas: `checkSuppP`
+  and `checkMults` by `wdivFun_fibreOfN`, `precP` by `precP_supportN`, and `prinOf_spec`'s
+  `checkPrinP`.
+- **Where:** `Risch/AlgC/M1/RunM1Sound.lean` (`residue_integral_holds`);
+  `Risch/AlgC/M1/RunM1Total.lean` (`ratRes_rem`, `resStep_ne_refused`).
+- **Why it is debt:** repeated setup.
+- **Suggested fix:** one lemma giving all four facts for `supportN … (precN …)` from `resDivOf`'s
+  support.
+- **Found by:** ADR 0054 stage M1g-a (the build).
+
+## 15. The run's worst case: the order search when the class is non-torsion
+
+- **What:** `integrateM1` answers `notElementary` on `y/(x + 1)` over the rank-1 curve
+  `y² = x³ + 2` (residue divisor `~ 2(−1, 1) − 2∞`, non-torsion) only after 492 s. `sepBound = 99`
+  forces `p = 101`, and `ordRed` then solves about 100 linear systems of growing size, one per
+  `N` up to the order of `D̄` (near `#E(𝔽₁₀₁)`). `prinOf` follows at a precision that grows with
+  `N`.
+- **Where:** `Risch/AlgC/M1/RunM1.lean` (`resBranch`), `Risch/AlgC/M1/OrdRedComp.lean`
+  (`ordRed`, `ordSearch`, `solvableN`), `Risch/AlgC/M1/PrimeB.lean` (`sepBound`); measured in
+  `notes/decisions/0054-m1-complete-g5.md` § "M1g-a build record (2026-11-23; branch `m1g`; trust
+  base awaiting sign-off)".
+- **Why it is debt:** the order of `D̄` divides `#J(𝔽_p) ≤ (√p + 1)^{2g}`, so testing multiples one
+  at a time costs up to about `p^g` systems. The cost is inherent to computing the order by testing
+  multiples, and it is reached as soon as `sepBound` is large and the class is non-torsion.
+- **Suggested fix:** compute the order from `#J(𝔽_p)` and its factorization (test `N·D̄` only for
+  divisors `N` of the group order, by fast exponentiation in `Pic⁰(𝔽_p)`), or pick the smallest
+  admissible prime by a sharper separation bound than `sepBound`. Both need new completeness
+  arguments.
+- **Found by:** ADR 0054 stage M1g-a (measured while building its mutation guards).
