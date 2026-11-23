@@ -24,7 +24,9 @@
   `checkFibre_fibreOf`, amendment B's `fibreOf_π` and M1-S5c `fibreOf_places` are proved (axioms
   `propext`, `Classical.choice`, `Quot.sound`). 1,945 lines in 10 modules of `Risch/AlgC/M1/`,
   against the calibrated 1,870–4,040 (§M1c build record).
-- **Next:** the M1c gate after sign-off, then M1e, M1f, M1g. M1⁰ is merged (`1f025581`, record `3db26468`); F2 is
+- **Amendment C** (draft, awaiting sign-off): M1-S9, M1-S19, M1-S22 gain `num.length ≤ n` (two
+  counterexamples, `Test/Adr54Cex.lean`); M1-S19 gains nondegeneracy conjuncts.
+- **Next:** the M1c gate, then M1e (M1-S13 built on branch `m1e`), M1f, M1g. M1⁰ is merged (`1f025581`, record `3db26468`); F2 is
   built (ADR 0056).
 - **Reviews:** `notes/reviews/2026-11-22-adr54.md` (v1),
   `notes/reviews/2026-11-22-adr54-rereview.md` (v2) and `notes/reviews/2026-11-22-adr54A.md`
@@ -327,6 +329,118 @@ The lead's decision, verbatim:
 - **M1c's estimate** becomes 1,870–4,040 calibrated (the spike: raw 2,200–4,750; anchored on P3,
   841 lines for the closed form at infinity against 430–1,000), replacing 700–1,700 (§Stages; the
   totals are updated).
+
+## Amendment C (draft for the lead's sign-off, 2026-11-22): `hlen` on S9, S19, S22; S19's nondegeneracy
+
+**The lead's decisions (2026-11-22), verbatim:**
+
+> Decisions: S22 and S19 gain (hlen : inp.num.length ≤ inp.C.n) (red
+> inp satisfies it by length_red); S22 proved by your short route. S19
+> gains the conjunct 1 ≤ (resDivOf F inp).1, pinned in the statement
+> check. Machine-check the counterexample (y² = x³ + 1, num = [0, 0, 1],
+> den = (x+1)²: residue 6 at the ramified place over −1) and keep it as
+> a permanent test. Before building further: sweep every remaining
+> signed-off milestone-1 statement for the two flaws found so far
+> (stated on the unreduced input where the run uses red inp; a
+> producer's output vacuously satisfiable, needing a nondegeneracy
+> conjunct), and fold everything found into one ADR 0054 amendment for
+> my sign-off. Meanwhile continue on M1e stages these findings don't
+> touch.
+
+### The two flaws
+
+- **Flaw 1: the unreduced input.** The run works on `red inp` (amendment A item 4), but some
+  statements are on `inp` with no bound on `num.length`. Then `g − g₀` contains the `yⁿ`-terms, which
+  are rational functions, and the unreduced `g₀ = num₀/den` differs from the reduced one.
+- **Flaw 2: a degenerate producer output.** A statement about a producer's output holds vacuously
+  for a degenerate output (as amendment B found for `fibreOf`).
+
+### The sweep: every signed-off milestone-1 statement not yet built (Appendix A)
+
+| statement | flaw 1 | flaw 2 | finding |
+|---|---|---|---|
+| M1-S4b `biInf_max` | — (no input) | — | clean |
+| M1-S9 `trager_super` | **false** | — | counterexample 2 below. It was argued unaffected in the first report (Liouville needs no reduction); that was wrong, because the unreduced `g₀`'s residues need not be rational |
+| M1-S11 `prinOf_spec` | — (no input) | — (both directions pin `prinOf`: a wrong `some` fails the first conjunct, a missing one the second) | clean |
+| M1-S10s `ordRed_sound` | — | — (`1 ≤ N` already a conjunct) | clean |
+| M1-S10 `ordRed_complete` | — | — (with S10s) | clean |
+| M1-S12 `torsion_iff_red` | — | — (no producer) | clean |
+| M1-S18 `dplace_over` | — (no `gVal`) | — (`DOver` constrains every order; `1 ≤ k` a conjunct) | clean |
+| M1-S19 `resDiv_spec` | **false** if `resDivOf` follows the run's `red inp` (counterexample 1: the reduced upper part is `0`, the unreduced one has residue `6`) | **vacuous**: `resDivOf F inp = (0, s, mD)` with `wdivFun = 0` satisfies it (`0·res = k·0`); and no statement says the output passes `checkSuppP`, `checkMults` or `degW = 0`, which M1-S11, M1-S10s and M1-S10 need as hypotheses (an unstated signature, checklist item 4) | items 2–3 below |
+| M1-S22 `res_upper_branch` | **false** (counterexample 1, machine-checked) | — | item 1 below |
+| M1-S23 `exists_goodRed5` | — | — | clean |
+| M1-S20 `completeOn_M1` | — (the headline: `CompleteOn S1`, the run handles `red`) | — | clean |
+| built statements on `inp` (M1-S8, S13⁰, S13, S14, S15, S21, S24, S24s) | proved, so true | — | M1-S21 holds on `inp` because `g₀` is always elementary; M1-S13⁰ and M1-S13 go through `red` inside their proofs |
+
+### Counterexamples (`Test/Adr54Cex.lean`, permanent)
+
+1. **M1-S22 and M1-S19.** `y² = x³ + 1`, `num = [0, 0, 1]`, `den = (x + 1)²`: `g₀ = 0` and
+   `g − g₀ = y²/(x + 1)² = (x² − x + 1)/(x + 1)`. At the place through `(−1, 0)` (totally ramified,
+   `y` of positive order) the residue is `e·3`. `res_upper_branch_unreduced_false` proves, in a
+   realization over `ℚ̄`, a place with `(p.φ R.y).order ≠ 0` and `p.res (R.gVal − g0Val R) ≠ 0`
+   (it proves `= 3e` with `e ≥ 1`; `e = 2` here, so the residue is `6`, but `exists_dplace` does not
+   expose `e`, so the value `6` is not machine-checked). 3.3 s, 4.4 GB.
+2. **M1-S9.** Same curve, `num = [1, 0, (1 − 2x)/7]`, `den = x² − 2`. Since
+   `1 + (1 − 2x)(x³ + 1)/7 ≡ 0 mod (x² − 2)`, `g` is a polynomial: residue-free, in `S₁⁰ ⊆ S₁`.
+   The unreduced `g₀ = 1/(x² − 2)` has residues `±1/(2√2)`. So `g − g₀` is elementary
+   (`g` and `g₀` are) with irrational residues, and no `u` has integer orders `m·res`. Guarded
+   (`#guard`): the congruence, `resZero CE2`, and a nonlinear irreducible factor of `resPolyQ CE2`
+   (the unreduced `g₀`'s residue polynomial). The elementarity and the impossibility are argued,
+   not machine-checked.
+
+### The amendment (statement changes; definitions unchanged)
+
+1. **M1-S22** gains `(hlen : inp.num.length ≤ inp.C.n)` (after `hd`). Proof route (the lead's
+   decision): at a finite branch place `y(0) = 0`, so the remainder's value there is `c₀(α)`, which
+   vanishes because `c₀/D` is a derivative (`up_decomp`); at `∞`, `res_inf_y` for `k ≥ 1` and the
+   derivative for `k = 0`. No automorphism needed.
+2. **M1-S19** gains `(hlen : inp.num.length ≤ inp.C.n)` (after `hS`) and, for nondegeneracy, the
+   conjuncts on `resDivOf F inp = (m, s, mD)`:
+   `1 ≤ m` (the lead's decision) **and, from the sweep (for sign-off)**, `checkSuppP inp.C s = true`,
+   `checkMults s mD = true` and `degW s mD = 0` (the hypotheses M1-S11, M1-S10s and M1-S10 take; `degW = 0`
+   is the residue theorem on the curve).
+3. **M1-S9** gains `(hlen : inp.num.length ≤ inp.C.n)` (after `hS`).
+
+The new texts:
+
+```lean
+theorem res_upper_branch {inp : AlgInput} (hS : superM1 inp.C = true) (hd : inp.den ≠ 0)
+    (hlen : inp.num.length ≤ inp.C.n)
+    (Ck L : Type) [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L] [Differential L]
+    [Algebra Ck L] [CharZero L] (R : AlgReal inp Ck L) (p : DPlace Ck L)
+    (hy : (p.φ R.y).order ≠ 0) : p.res (R.gVal - g0Val R) = 0
+
+theorem trager_super {inp : AlgInput} (hS : S1 inp) (hlen : inp.num.length ≤ inp.C.n)
+    (Ck L : Type) [Field Ck] [IsAlgClosed Ck]
+    [CharZero Ck] [Field L] [Differential L] [Algebra Ck L] [CharZero L] (R : AlgReal inp Ck L)
+    (hel : Risch.HasElementaryIntegralAnyConstants L (R.gVal - g0Val R)) :
+    ∃ (m : ℕ) (u : L), 1 ≤ m ∧ u ≠ 0 ∧ ∀ p : DPlace Ck L,
+      ((p.φ u).order : Ck) = (m : Ck) * p.res (R.gVal - g0Val R)
+
+theorem resDiv_spec (F : FactorDeliverable) {inp : AlgInput} (hS : S1 inp)
+    (hlen : inp.num.length ≤ inp.C.n) [Fact (Irreducible inp.C.toPolyK)] :
+    1 ≤ (resDivOf F inp).1 ∧ checkSuppP inp.C (resDivOf F inp).2.1 = true ∧
+    checkMults (resDivOf F inp).2.1 (resDivOf F inp).2.2 = true ∧
+    Risch.G5.degW (resDivOf F inp).2.1 (resDivOf F inp).2.2 = 0 ∧
+    ∀ (Ck L : Type) [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L] [Differential L]
+      [Algebra Ck L] [CharZero L] (R : AlgReal inp Ck L) (p : DPlace Ck L) (P : Place inp.C)
+      (k : ℕ), DOver R p P k →
+      ((resDivOf F inp).1 : Ck) * p.res (R.gVal - g0Val R) =
+        (k : Ck) * (wdivFun inp.C (resDivOf F inp).2.1 (resDivOf F inp).2.2 P : Ck)
+```
+
+(These texts are to be compiled against Appendix A's draft when signed off; `resDiv_spec`'s
+restructuring, the realization binders under the `∀`, is needed for the conjuncts that do not
+depend on a realization.)
+
+**Effect on the run.** None: the run calls all three on `red inp`, which satisfies `hlen`
+(`length_red`). The failure-site table's rows for `res_upper_branch`, `trager_super` and
+`resDiv_spec` stand; a row is added: "a degenerate residue divisor (`m = 0`, or a support failing
+`checkSuppP`) | the run refuses | `resDiv_spec`". Completeness only, as for amendment B: no
+`integral` or `notElementary` answer depends on these statements' flaws.
+
+**Estimate.** M1e's figure is unchanged except the residue theorem behind `degW = 0` (if signed
+off): about 300–800 raw lines in the bridges row (the residue theorem on `FF C` through the `DPlace`s).
 
 ## M1c build record (2026-11-22; branch `m1c`; trust base signed off)
 
