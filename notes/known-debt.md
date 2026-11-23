@@ -136,3 +136,32 @@ entry.
 - **Why it is debt:** `O(B)` memory for a test that can stop at the first hit.
 - **Suggested fix:** a first-hit recursion on `m < B`.
 - **Found by:** ADR 0054's M1f targeted review, M-1 (as in entry 6).
+
+## 11. `dumToRat`: the `K₀` run's rational reader never recognizes a rational
+
+- **What:** `dumToRat K : ToRat K := ⟨fun _ => none⟩`. It is sound, but not lawful: it fails
+  `ToRatLawful.ratCast`, since `toRat? (q : K)` should be `some q`.
+- **Where:** declared in `Risch/Const/TotalK.lean` (`dumToRat`). It is a local instance in:
+  - `Risch/Const/TotalK.lean`, three sections;
+  - `Risch/Const/LIK.lean`, two sections;
+  - `Risch/Const/RunNoK.lean`.
+- **Why it is debt:**
+  - **Today it is harmless.** Its docstring says the generic log-path stage lemmas carry
+    `[ToRat K]` only as an unused section instance.
+  - **On S2b's exp path over `K₀` it would be called**, and every call would answer "not a
+    rational":
+    - `intLimFrom` (`Risch/P11b/Exec.lean`) would answer `.no` on every integer constant `c`;
+    - `stripG` would answer "not a logarithmic derivative" on every non-trivial pole;
+    - `candG`/`intOfG` (`Risch/Exp/OracleCore.lean`) would answer "no solution" for every
+      integer `m`.
+  - These are completeness losses, not soundness losses: `stripG_not`, `intOfG_int` and
+    `intLimFrom`'s `.no` exit all need `ToRatLawful`.
+- **Suggested fix:** a lawful reader over any `ConstSpan` field: `c ∈ ℚ` iff
+  `frame [1, c] c = q • frame [1, c] 1` for some `q`.
+  - It is sound by `frame_inj` and complete by `frame_lin`.
+  - It lifts to `LvlK K₀ n` through `fracToConst_lawful`/`toRatLawful_frac`.
+  - About 80–150 lines; it is item N1 of the S2b integrality spike.
+  - Replace `dumToRat` on the exp path when S2b is built. Until then, guard against any new use
+    that reaches a `ToRat` call.
+- **Found by:** the S2b integrality spike (2026-11-23,
+  `~/scratch/s2b-int/SPIKE.md`, §1); recorded at the lead's request.
