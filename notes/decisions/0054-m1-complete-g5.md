@@ -846,6 +846,19 @@ def primeOKB (n : ℕ) (f : PQ) (gw : GoodW) (x₀ y₀ : ℚ) (p : ℕ) : Bool 
 def primeOfB (C : Curve) (f : PQ) (gw : GoodW) (x₀ y₀ : ℚ) (B fuel : ℕ) : Option ℕ :=
   ((List.range fuel).map fun i => B + 1 + i).find? (primeOKB C.n f gw x₀ y₀)
 
+/-- The run's bound for the prime search: past every denominator (and numerator) of the listed
+witnesses' `μ`, `α`, `y(0)` coefficients (G5's `ratBound`), so the chosen prime meets `hint`. -/
+def witBound (s : WSupp) : ℕ :=
+  ratBound ((s.fins.flatMap fun fw => fw.places.flatMap fun w =>
+    [w.μ, w.α, lget w.ys 0]).flatMap fun a => (List.range (a.natDegree + 1)).map a.coeff)
+
+/-- **Amendment E (`hint` met by the run):** past `witBound s`, every prime makes the witnesses
+`p`-integral. -/
+theorem polyInt_of_witBound (s : WSupp) (p : ℕ) (hp : witBound s < p) :
+    ∀ fw ∈ s.fins, ∀ w ∈ fw.places,
+      polyInt p w.μ = true ∧ polyInt p w.α = true ∧ polyInt p (lget w.ys 0) = true := by
+  sorry
+
 /-- **M1-S23ᵇ (the prime search answers, and its answer is a D5 prime).** -/
 theorem primeOfB_spec (C : Curve) (h : superM1 C = true) (f : PQ) (hf : superF C = some f)
     (gw : GoodW) (hgw : gw.s * f + gw.t * CPolynomial.derivative f = 1) (x₀ y₀ : ℚ)
@@ -894,7 +907,8 @@ theorem torsion_iff_red_b (C : Curve) [Fact (Irreducible C.toPolyK)] (h : superM
   | `gw` | computed by the run (`normXgcd`); any Bézout pair is accepted (`hgw`) |
   | `s`, `m` | computed by `resDivOf` (M1-S19) |
   | `N` | computed by `ordRed` (M1-S10s gives `hred`) |
-  | `B`, `fuel` | the run's bounds; the spec holds for every value |
+  | `B` | the run's bound, `≥ witBound s` (computed from the support, item 4); the spec holds for every value |
+  | `fuel` | the run's bound; the spec holds for every value |
 
   No problem data is supplied.
 - **Degenerate settings:**
@@ -911,6 +925,35 @@ theorem torsion_iff_red_b (C : Curve) [Fact (Irreducible C.toPolyK)] (h : superM
 - **Failure-site rows** (§7): two added, citing `torsion_iff_red_b` and `primeOfB_spec`.
   `check_failure_sites.py … --draft ~/scratch/adr54/amendE/AppADraftNs.lean`: `failure-site check
   passed (32 rows, …)`.
+
+### Item 4 (the lead's decision, 2026-11-23): `p`-integral witnesses for M1-S10 and M1-S10s
+
+> Decision: (b): fold into amendment E a p-integrality hypothesis on the
+> support's witnesses (μ, α, y(0)) for M1-S10 ordRed_complete and
+> M1-S10s ordRed_sound, met by the run through primeOfB's B; record
+> that the general case (points reducing to infinity) is out of scope
+> because the run never exercises it. Then start building ordRed per
+> PLAN.md (R1–R6), under the amended statements, stopping for
+> trust-base sign-off before any gate. The targeted review of amendment
+> E (including this change) is starting.
+
+M1-S10s and M1-S10 gain, after `hdeg`, the hypothesis that G5's `redDiv_torsion` takes (`hint`):
+
+```lean
+    (hint : ∀ fw ∈ s.fins, ∀ w ∈ fw.places,
+      polyInt p w.μ = true ∧ polyInt p w.α = true ∧ polyInt p (lget w.ys 0) = true)
+```
+
+- **How the run meets it:** the run calls `primeOfB` with `B ≥ witBound s` (the texts above). By
+  `polyInt_of_witBound`, every prime past `witBound s` makes the witnesses `p`-integral.
+- **Out of scope:** the general case, where witnesses have `p` in their denominators and points reduce
+  to infinity or have to be re-witnessed at `p`. The run never exercises it.
+- **Guard:** on `y² = x³ + 1`'s support over `x² + 1`, every prime among the 20 past `witBound`
+  passes `hint`.
+- **The amended texts** are in the namespaced draft (M1-S10s and M1-S10 in place, `witBound` and
+  `polyInt_of_witBound` appended). `lake env lean`: no error.
+- **Mutation table:** unchanged (5 caught, 1 equivalent, 1 required, exit 0).
+- **Failure sites:** `check_failure_sites.py` passed (32 rows).
 
 ### Mutation table
 
