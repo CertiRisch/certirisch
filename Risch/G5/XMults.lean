@@ -28,21 +28,24 @@ lemma checkMults_xMults {E : Mults} (hE : checkMults s E = true) (A : ℕ × ℕ
   split_ifs <;> simp_all
 
 /-- **`wdivFun (E − d·A) = wdivFun E − d·[v_A]`.** -/
-lemma wdivFun_xMults (hs : checkSupp C B mc Bi mci s = true) {E : Mults} (hE : checkMults s E = true)
+lemma wdivFun_xMults_of (hs : SuppFacts C B mc Bi mci s) {E : Mults} (hE : checkMults s E = true)
     (A : ℕ × ℕ) (hk : A.1 < s.fins.length) (hi : A.2 < s.fins[A.1].places.length) (d : ℤ)
     (v₀ : HeightOneSpectrum (OC C)) (hv₀ : PlaceIs C s.fins[A.1].places[A.2] v₀.asIdeal) (q : Place C) :
     wdivFun C s (xMults E A d) q = wdivFun C s E q - d * Finsupp.single (.inl v₀ : Place C) 1 q := by
   classical
-  obtain ⟨hB, -, hfib, -, -, hdist⟩ := checkSupp_spec C hs
-  have hmax := checkMaxAt_basis (checkMaxAt_of_checkMax hB)
+  have hB_basis := hs.fin
+  have hB_span := hs.span
+  have hfib := hs.fibs
+  have hdist := hs.dist
+  have hmax := hB_basis
   obtain ⟨hl1, hl2, -⟩ := checkMults_spec hE
   have hE' := checkMults_xMults hE A d
   have hfin : (xMults E A d).fin = E.fin.modify A.1 (·.modify A.2 (· - d)) := rfl
   have hinf : (xMults E A d).inf = E.inf := rfl
   cases q with
   | inr w =>
-    obtain ⟨i', hi', hPl⟩ := inf_listed C hs w
-    rw [wdivFun_inr C hs hE' i' hi' w hPl, wdivFun_inr C hs hE i' hi' w hPl, hinf,
+    obtain ⟨i', hi', hPl⟩ := inf_listed_of C hs w
+    rw [wdivFun_inr_of C hs hE' i' hi' w hPl, wdivFun_inr_of C hs hE i' hi' w hPl, hinf,
       Finsupp.single_apply, if_neg (by simp)]
     ring
   | inl v =>
@@ -50,7 +53,7 @@ lemma wdivFun_xMults (hs : checkSupp C B mc Bi mci s = true) {E : Mults} (hE : c
     · obtain ⟨fw, hfw, w, hw, hPl⟩ := hn
       obtain ⟨k, hk', rfl⟩ := List.mem_iff_getElem.1 hfw
       obtain ⟨i', hi', rfl⟩ := List.mem_iff_getElem.1 hw
-      rw [wdivFun_inl C hs hE' k hk' i' hi' v hPl, wdivFun_inl C hs hE k hk' i' hi' v hPl, hfin,
+      rw [wdivFun_inl_of C hs hE' k hk' i' hi' v hPl, wdivFun_inl_of C hs hE k hk' i' hi' v hPl, hfin,
         getD_modify _ _ _ _ _ (by omega)]
       have hiff : v₀ = v ↔ A.1 = k ∧ A.2 = i' := by
         constructor
@@ -85,5 +88,12 @@ lemma wdivFun_xMults (hs : checkSupp C B mc Bi mci s = true) {E : Mults} (hE : c
       · intro h
         obtain rfl := Sum.inl_injective h
         exact hn _ (List.getElem_mem hk) _ (List.getElem_mem hi) hv₀
+
+lemma wdivFun_xMults (hs : checkSupp C B mc Bi mci s = true) {E : Mults} (hE : checkMults s E = true)
+    (A : ℕ × ℕ) (hk : A.1 < s.fins.length) (hi : A.2 < s.fins[A.1].places.length) (d : ℤ)
+    (v₀ : HeightOneSpectrum (OC C)) (hv₀ : PlaceIs C s.fins[A.1].places[A.2] v₀.asIdeal) (q : Place C) :
+    wdivFun C s (xMults E A d) q = wdivFun C s E q - d * Finsupp.single (.inl v₀ : Place C) 1 q := by
+  classical
+  exact wdivFun_xMults_of (hs := checkSupp_facts _ hs) (E := E) (hE := hE) (A := A) (hk := hk) (hi := hi) (d := d) (v₀ := v₀) (hv₀ := hv₀) (q := q)
 
 end Risch.G5

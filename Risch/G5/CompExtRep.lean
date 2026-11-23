@@ -60,13 +60,13 @@ theorem extRep_spec (B : OrderBasis) (mc : MaxCert)
 
 
 /-- Every witness of `repS s (extRep … k)` is an `extW` of the old one. -/
-lemma extRep_witness (B : OrderBasis) (mc : MaxCert) (Bi : OrderBasis) (mci : MaxCert) (s : WSupp)
-    (hs : checkSupp C B mc Bi mci s = true) (k : ℕ) (hk : 1 ≤ k) (i : ℕ) (hi : i < s.fins.length)
+lemma extRep_witness_of (B : OrderBasis) (mc : MaxCert) (Bi : OrderBasis) (mci : MaxCert) (s : WSupp)
+    (hs : SuppFacts C B mc Bi mci s) (k : ℕ) (hk : 1 ≤ k) (i : ℕ) (hi : i < s.fins.length)
     (j : ℕ) (hj : j < s.fins[i].places.length) :
     ∃ Z : PowerSeries (Kμ (s.fins[i].places[j]).μ),
       ((repS s (extRep C B Bi s k)).fins.getD i default).places.getD j default =
         extW (s.fins[i].places[j]) Z k := by
-  obtain ⟨-, -, hf, -, -, -⟩ := checkSupp_spec C hs
+  have hf := hs.fibs
   have hc := (checkFibre_spec (hf _ (List.getElem_mem hi))).1 _ (List.getElem_mem hj)
   obtain ⟨Z, hZ, -⟩ := extend_spec hc hk
   refine ⟨Z, ?_⟩
@@ -77,6 +77,15 @@ lemma extRep_witness (B : OrderBasis) (mc : MaxCert) (Bi : OrderBasis) (mci : Ma
   rw [h1]
   simp only [repFibre]
   rw [List.getD_eq_getElem _ _ (by simpa using hj), List.getElem_map, hZ]
+
+lemma extRep_witness (B : OrderBasis) (mc : MaxCert) (Bi : OrderBasis) (mci : MaxCert) (s : WSupp)
+    (hs : checkSupp C B mc Bi mci s = true) (k : ℕ) (hk : 1 ≤ k) (i : ℕ) (hi : i < s.fins.length)
+    (j : ℕ) (hj : j < s.fins[i].places.length) :
+    ∃ Z : PowerSeries (Kμ (s.fins[i].places[j]).μ),
+      ((repS s (extRep C B Bi s k)).fins.getD i default).places.getD j default =
+        extW (s.fins[i].places[j]) Z k := by
+  classical
+  exact extRep_witness_of (hs := checkSupp_facts _ hs) (B := B) (mc := mc) (Bi := Bi) (mci := mci) (s := s) (k := k) (hk := hk) (i := i) (hi := hi) (j := j) (hj := hj)
 
 omit [Fact (Irreducible C.toPolyK)] in
 /-- `extRep` keeps the number of places of every fibre. -/

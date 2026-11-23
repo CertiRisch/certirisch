@@ -22,12 +22,12 @@ section One
 variable {C : Curve} [Fact (Irreducible C.toPolyK)] {B : OrderBasis} {mc : MaxCert}
 
 /-- Membership in the place of a checked witness, read off its series. -/
-lemma mem_iff_reading (hB : checkMax C B mc = true) {π : PQ} {w : PlaceW}
+lemma mem_iff_reading_of (hB : BasisFacts C B mc) {π : PQ} {w : PlaceW}
     (h : checkPlace C B π w = true) {Q : Ideal (OC C)} (hQ : PlaceIs C w Q) (u : List PQ) :
-    zOC (checkMaxAt_basis (checkMaxAt_of_checkMax hB)) u ∈ Q ↔
+    zOC (hB) u ∈ Q ↔
       sord w.μ (max (w.M + 1) (w.ys.length + 1)) (w.elemSeries C B (max (w.M + 1) (w.ys.length + 1)) u).1 >
       sord w.μ (max (w.M + 1) (w.ys.length + 1)) (w.elemSeries C B (max (w.M + 1) (w.ys.length + 1)) u).2 := by
-  have hmax := checkMaxAt_basis (checkMaxAt_of_checkMax hB)
+  have hmax := hB
   have pc := placeCheck_of h
   haveI : Fact (Irreducible (CPolynomial.toPoly w.μ)) := ⟨irreducible_of_checkIrrQZ _ _ _ pc.μIrr⟩
   have hμm := monic_of_checkIrrQZ pc.μIrr
@@ -41,6 +41,14 @@ lemma mem_iff_reading (hB : checkMax C B mc = true) {π : PQ} {w : PlaceW}
   exact ⟨fun hm => sepI_of_mem hε hmax hμm hT u (den_visible h u) hm,
     fun h2 => sep_mem hε hmax hμm hT u (den_visible h u) h2⟩
 
+lemma mem_iff_reading (hB : checkMax C B mc = true) {π : PQ} {w : PlaceW}
+    (h : checkPlace C B π w = true) {Q : Ideal (OC C)} (hQ : PlaceIs C w Q) (u : List PQ) :
+    zOC (checkMaxAt_basis (checkMaxAt_of_checkMax hB)) u ∈ Q ↔
+      sord w.μ (max (w.M + 1) (w.ys.length + 1)) (w.elemSeries C B (max (w.M + 1) (w.ys.length + 1)) u).1 >
+      sord w.μ (max (w.M + 1) (w.ys.length + 1)) (w.elemSeries C B (max (w.M + 1) (w.ys.length + 1)) u).2 := by
+  classical
+  exact mem_iff_reading_of (hB := checkMaxAt_basis (checkMaxAt_of_checkMax hB)) (π := π) (w := w) (h := h) (Q := Q) (hQ := hQ) (u := u)
+
 /-- **A checked witness names one prime.** -/
 lemma placeIs_eq_of_check (hB : checkMax C B mc = true) {π : PQ} {w : PlaceW}
     (h : checkPlace C B π w = true) {Q Q' : Ideal (OC C)} (hQ : PlaceIs C w Q)
@@ -51,12 +59,12 @@ lemma placeIs_eq_of_check (hB : checkMax C B mc = true) {π : PQ} {w : PlaceW}
   rw [← hz, mem_iff_reading hB h hQ u, mem_iff_reading hB h hQ' u]
 
 /-- Non-membership in the place of a checked witness, read off its series. -/
-lemma notmem_reading (hB : checkMax C B mc = true) {π : PQ} {w : PlaceW}
+lemma notmem_reading_of (hB : BasisFacts C B mc) {π : PQ} {w : PlaceW}
     (h : checkPlace C B π w = true) {Q : Ideal (OC C)} (hQ : PlaceIs C w Q) (u : List PQ)
-    (hnm : zOC (checkMaxAt_basis (checkMaxAt_of_checkMax hB)) u ∉ Q) :
+    (hnm : zOC (hB) u ∉ Q) :
     sord w.μ (max (w.M + 1) (w.ys.length + 1)) (w.elemSeries C B (max (w.M + 1) (w.ys.length + 1)) u).1 =
       sord w.μ (max (w.M + 1) (w.ys.length + 1)) (w.elemSeries C B (max (w.M + 1) (w.ys.length + 1)) u).2 := by
-  have hmax := checkMaxAt_basis (checkMaxAt_of_checkMax hB)
+  have hmax := hB
   have pc := placeCheck_of h
   haveI : Fact (Irreducible (CPolynomial.toPoly w.μ)) := ⟨irreducible_of_checkIrrQZ _ _ _ pc.μIrr⟩
   have hμm := monic_of_checkIrrQZ pc.μIrr
@@ -68,6 +76,14 @@ lemma notmem_reading (hB : checkMax C B mc = true) {π : PQ} {w : PlaceW}
   subst hP
   have hT : w.ys.length ≤ max (w.M + 1) (w.ys.length + 1) := by omega
   exact sepJ_of_not_mem hε hmax hμm hT u (by have := den_visible h u; omega) hnm
+
+lemma notmem_reading (hB : checkMax C B mc = true) {π : PQ} {w : PlaceW}
+    (h : checkPlace C B π w = true) {Q : Ideal (OC C)} (hQ : PlaceIs C w Q) (u : List PQ)
+    (hnm : zOC (checkMaxAt_basis (checkMaxAt_of_checkMax hB)) u ∉ Q) :
+    sord w.μ (max (w.M + 1) (w.ys.length + 1)) (w.elemSeries C B (max (w.M + 1) (w.ys.length + 1)) u).1 =
+      sord w.μ (max (w.M + 1) (w.ys.length + 1)) (w.elemSeries C B (max (w.M + 1) (w.ys.length + 1)) u).2 := by
+  classical
+  exact notmem_reading_of (hB := checkMaxAt_basis (checkMaxAt_of_checkMax hB)) (π := π) (w := w) (h := h) (Q := Q) (hQ := hQ) (u := u) (hnm := hnm)
 
 /-- A prime over `(π)`, `π` irreducible, is a height-one prime. -/
 lemma ne_bot_of_liesOver {π : PQ} (hπ : Irreducible (CPolynomial.toPoly π)) {Q : Ideal (OC C)}

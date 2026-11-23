@@ -305,13 +305,18 @@ lemma rep_fibre_summands {D : Curve} [Fact (Irreducible D.toPolyK)] (B : OrderBa
 open Classical in
 /-- **C0-S2 (the divisor is unchanged).** If `s` and its replacement both pass `checkSupp`, every
 multiplicity vector denotes the same divisor on both. -/
-theorem wdivFun_repS (B : OrderBasis) (mc : MaxCert)
+theorem wdivFun_repS_of (B : OrderBasis) (mc : MaxCert)
     (Bi : OrderBasis) (mci : MaxCert) (s : WSupp) (r : SRep) (m : Mults)
-    (hs : checkSupp C B mc Bi mci s = true) (hr : checkSupp C B mc Bi mci (repS s r) = true) :
+    (hs : SuppFacts C B mc Bi mci s) (hr : SuppFacts C B mc Bi mci (repS s r)) :
     wdivFun C (repS s r) m = wdivFun C s m := by
-  obtain ⟨hB, hBi, hf, hi, -, -⟩ := checkSupp_spec C hs
-  obtain ⟨-, -, hf', hi', -, -⟩ := checkSupp_spec C hr
-  have hmax := checkMaxAt_basis (checkMaxAt_of_checkMax hB)
+  have hB_basis := hs.fin
+  have hB_span := hs.span
+  have hBi_basis := hs.inf
+  have hf := hs.fibs
+  have hi := hs.fibInf
+  have hf' := hr.fibs
+  have hi' := hr.fibInf
+  have hmax := hB_basis
   funext P
   cases P with
   | inl v =>
@@ -329,7 +334,14 @@ theorem wdivFun_repS (B : OrderBasis) (mc : MaxCert)
     simp only [wdivFun, List.map_flatMap]
     rw [key]
   | inr w =>
-    exact congrArg List.sum (rep_fibre_summands Bi mci (checkMaxAt_basis hBi) s.inf r.inf hi hi' w.1.asIdeal m.inf)
+    exact congrArg List.sum (rep_fibre_summands Bi mci (hBi_basis) s.inf r.inf hi hi' w.1.asIdeal m.inf)
+
+theorem wdivFun_repS (B : OrderBasis) (mc : MaxCert)
+    (Bi : OrderBasis) (mci : MaxCert) (s : WSupp) (r : SRep) (m : Mults)
+    (hs : checkSupp C B mc Bi mci s = true) (hr : checkSupp C B mc Bi mci (repS s r) = true) :
+    wdivFun C (repS s r) m = wdivFun C s m := by
+  classical
+  exact wdivFun_repS_of (hs := checkSupp_facts _ hs) (hr := checkSupp_facts _ hr) (B := B) (mc := mc) (Bi := Bi) (mci := mci) (s := s) (r := r) (m := m)
 
 end Wdiv
 
