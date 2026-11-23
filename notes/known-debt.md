@@ -79,3 +79,60 @@ entry.
 - **Where and fix:** `notes/decisions/0056-f2-norm-factor.md` § "Build (2026-11-22)" § "Known debt
   (resolve at K0)…".
 - **Found by:** the lead's sign-off of ADR 0056's build, 2026-11-22.
+
+## 6. `primeOfB` builds its whole candidate list before searching
+
+- **What:** `((List.range fuel).map fun i => B + 1 + i).find? (primeOKB …)` builds the `O(fuel)`
+  list before `find?` looks at it; the first hit is usually near `B`.
+- **Where:** `Risch/AlgC/M1/PrimeB.lean` (`primeOfB`).
+- **Why it is debt:** `List.range` is strict, so memory and time grow with `fuel`, not with the
+  position of the first hit.
+- **Suggested fix:** a first-hit recursion on `N ≤ fuel`, the shape the M1f review's fix gave
+  `ordRed` (`ordSearch`, in `Risch/AlgC/M1/OrdRedComp.lean` on branch `m1f`); its spec
+  `primeOfB_spec` needs only a local proof change.
+- **Pending:** on branch `m1f` as of 2026-11-23, not yet on `main`.
+- **Found by:** ADR 0054's M1f targeted review, M-1 (the review note
+  notes/reviews/2026-11-23-adr54-m1f.md and ADR 0054's section "The M1f review and its
+  resolutions", label "Other strict `List.range` searches", both on branch `m1f`).
+
+## 7. `searchG5` runs `stepG5` at every prime before taking the first answer
+
+- **What:** `((List.range (b.maxP + 1)).filterMap (stepG5 prod inp)).head?`: `filterMap` is
+  strict, so `stepG5` runs at every `p ≤ maxP` before the first answer is taken.
+- **Where:** `Risch/G5/Defs.lean` (`searchG5`, G5-D7); `Risch/G5/Run.lean` (`searchG5_eq`) relates
+  it to `(List.range (b.maxP + 1)).findSome? (stepG5 prod inp)`.
+- **Why it is debt:** full work at every prime up to `maxP`, not only `O(maxP)` memory.
+- **Suggested fix:** `findSome?` over a lazy range, or a first-hit recursion. `searchG5` is a
+  signed-off definition (G5-D7), so the change needs the lead's sign-off.
+- **Found by:** ADR 0054's M1f targeted review, M-1 (as in entry 6).
+
+## 8. `searchJac` and `searchK` decide primality of every `n ≤ maxP` before searching
+
+- **What:** `((List.range (maxP + 1)).filter Nat.Prime).findSome? …` in both. `searchJac` also
+  runs `((List.range (b.maxK + 1)).map …).find?` over precisions, and `stepK` runs
+  `(List.range bK.maxK).findSome?`; each builds a list of size `maxK`.
+- **Where:** `Risch/Jac/Defs.lean` (`searchJac`); `Risch/JacK/Defs.lean` (`searchK`, `stepK`).
+- **Why it is debt:** the `filter` tests every `n ≤ maxP` for primality, and the precision lists
+  are built in full, before the first candidate is tried.
+- **Suggested fix:** a lazy prime enumeration (a first-hit recursion over `p ≤ maxP`, testing
+  primality only as reached), and first-hit recursions over the precisions. (JacK's order search
+  `ordMod` in `Risch/Jac/Defs.lean` is already lazy: a `firstZero` recursion with a cap.)
+- **Found by:** ADR 0054's M1f targeted review, M-1 (as in entry 6).
+
+## 9. `enumProd` builds a list of size `K` before searching
+
+- **What:** `(List.range K).findSome? …` builds a list of size `K`, the decoder's enumeration
+  bound.
+- **Where:** `Risch/G5/CompleteDefs.lean` (`enumProd`, C5-D1).
+- **Why it is debt:** `O(K)` memory before the first candidate. It is a completeness producer,
+  so it is not on the run's path today.
+- **Suggested fix:** a first-hit recursion on `k < K`.
+- **Found by:** ADR 0054's M1f targeted review, M-1 (as in entry 6).
+
+## 10. `isRootOfUnityB` builds a list of size `B`
+
+- **What:** `(List.range B).any …` builds a list of size `B` before testing `κ ^ (m + 1) = 1`.
+- **Where:** `Risch/BuildK/Expr.lean` (`isRootOfUnityB`).
+- **Why it is debt:** `O(B)` memory for a test that can stop at the first hit.
+- **Suggested fix:** a first-hit recursion on `m < B`.
+- **Found by:** ADR 0054's M1f targeted review, M-1 (as in entry 6).
