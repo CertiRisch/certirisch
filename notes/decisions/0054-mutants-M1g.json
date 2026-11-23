@@ -1,0 +1,56 @@
+{
+ "draft": [
+  "../../Risch/AlgC/M1/RunM1.lean",
+  "../../Risch/AlgC/M1/RunM1Sound.lean"
+ ],
+ "tests": [
+  "../../Test/M1Run.lean"
+ ],
+ "helpers": [],
+ "equivalent": {},
+ "required": {
+  "G6": {
+   "statements": [
+    "integrateM1_integral"
+   ],
+   "hypothesis": "prinOf's none answers notElementary: an integral from solveRest on an input whose y^{≥1} part has residues has no Holds proof (residue_integral_holds needs prinOf's certificate); no guard reaches prinOf = none within the suite's limit (y/(x + 1) on y² = x³ + 2: 492 s)"
+  }
+ },
+ "mutants": [
+  {
+   "name": "G1 integrateM1: the residue refusal dropped",
+   "old": "    else if resRational inp = false then .refused .outOfScope\n    else if isMonoZ",
+   "new": "    else if isMonoZ"
+  },
+  {
+   "name": "G2 resBranch: the log coefficient 1/m",
+   "old": "        let a : ℚ := 1 / ((rd.1 : ℚ) * N)",
+   "new": "        let a : ℚ := 1 / (rd.1 : ℚ)"
+  },
+  {
+   "name": "G3 solveRest: the rational logs dropped",
+   "old": "        (antiDd (gcertOf J)) rc.v.num rc.v.den, ratLogs rc ++ extra⟩",
+   "new": "        (antiDd (gcertOf J)) rc.v.num rc.v.den, extra⟩"
+  },
+  {
+   "name": "G4 integrateM1: the residue-free test dropped (always the residue branch)",
+   "old": "    else if isMonoZ (resPoly (upper (red inp))) then solveRest inp (red inp) []\n",
+   "new": ""
+  },
+  {
+   "name": "G5 resBranch: no base point answers notElementary",
+   "old": "  | _, _ => .refused .outOfScope",
+   "new": "  | _, _ => .notElementary"
+  },
+  {
+   "name": "G6 resBranch: prinOf's none answers integral with no log",
+   "old": "      | none => .notElementary",
+   "new": "      | none => solveRest inp J []"
+  },
+  {
+   "name": "G7 solveRest: the extra log terms dropped",
+   "old": "        (antiDd (gcertOf J)) rc.v.num rc.v.den, ratLogs rc ++ extra⟩",
+   "new": "        (antiDd (gcertOf J)) rc.v.num rc.v.den, ratLogs rc⟩"
+  }
+ ]
+}
