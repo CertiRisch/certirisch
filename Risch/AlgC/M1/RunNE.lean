@@ -42,10 +42,10 @@ lemma exists_embR_upper (R : AlgReal inp Ck L) :
   refine Finset.sum_congr rfl fun i _ => ?_
   rw [map_mul, hv, map_pow, embR_y]
 
-/-- **M1-S25a `res_unseen` (amendment F v3).** At a place of `L` that sees no nonzero element of
-`FF C`, the `y^{≥1}` part has residue `0`: `x` has order `0` there, so `w = ld(φ x)` and
-`φ(g − g₀)` have no negative terms. -/
-theorem res_unseen (R : AlgReal inp Ck L) (q : DPlace Ck L)
+/-- **The proof of M1-S25a** (`res_unseen` below has the signed-off binders). At a place of `L`
+that sees no nonzero element of `FF C`, the `y^{≥1}` part has residue `0`: `x` has order `0`
+there, so `w = ld(φ x)` and `φ(g − g₀)` have no negative terms. -/
+theorem res_unseen₀ (R : AlgReal inp Ck L) (q : DPlace Ck L)
     (hq : ∀ a : FF inp.C, a ≠ 0 → (q.φ (embR R a)).order = 0) :
     q.res (R.gVal - g0Val R) = 0 := by
   have hx0 : R.x ≠ 0 := fun h => by
@@ -69,6 +69,17 @@ theorem res_unseen (R : AlgReal inp Ck L) (q : DPlace Ck L)
     · right; rw [hq a h]
   rw [DPlace.res]
   exact res_eq_zero_of_NN (NN_mul hNNg hNNw)
+
+open Risch.GCInt in
+/-- **M1-S25a (discharges `hunseen` from M1-S9).** At a place of `L` that sees no nonzero element of
+`FF C`, the `y^{≥1}` part has residue `0` (`x` and every element of `embR (FF C)` have order `0`, so
+`ld(φ x)` and `φ(g − g₀)` are power series). With `trager_super`'s `ord u = m·res`, `ord u = 0`. -/
+theorem res_unseen {inp : AlgInput} (hS : superM1 inp.C = true) [Fact (Irreducible inp.C.toPolyK)]
+    (Ck L : Type) [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L] [Differential L]
+    [Algebra Ck L] [CharZero L] (R : AlgReal inp Ck L) (q : DPlace Ck L)
+    (hq : ∀ a : FF inp.C, a ≠ 0 → (q.φ (embR R a)).order = 0) :
+    q.res (R.gVal - g0Val R) = 0 :=
+  res_unseen₀ R q hq
 
 /-- **M1g-b. An inconsistent linear system on a residue-free input means no elementary integral**
 (M1⁰'s argument, `completeOn_M10`, for any `J` in `S₁⁰` whose `g₀` has an antiderivative in `L`). -/

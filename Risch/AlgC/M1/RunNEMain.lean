@@ -91,7 +91,7 @@ theorem notElem_prinNone (F : FactorDeliverable) {inp : AlgInput} (hS : superM1 
       (q.φ (u ^ rd.1)).order = 0 := by
     intro q hq
     have h2 := hord q
-    rw [res_unseen R.toRed q hq, mul_zero] at h2
+    rw [res_unseen₀ R.toRed q hq, mul_zero] at h2
     rw [hφpow, Int.cast_eq_zero.1 h2, mul_zero]
   obtain ⟨a, ha⟩ := principal_descent hS' Ck L R.toRed ((m' : ℤ) • D) T hT p
     (by rw [liftDiv_zsmul, degK_zsmul, hdegD, mul_zero]) (u ^ rd.1) (pow_ne_zero _ hu) hord' hunseen'

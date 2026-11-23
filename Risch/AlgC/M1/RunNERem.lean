@@ -123,7 +123,7 @@ theorem resFree_rem (F : FactorDeliverable) {inp : AlgInput} (hS : superM1 inp.C
       linear_combination h1
     · push Not at hseen
       have hq : ∀ b : FF (red inp).C, b ≠ 0 → (p.φ (embR R b)).order = 0 := hseen
-      rw [res_unseen R p hq, hq aEl hprin.1, Int.cast_zero, mul_zero]
+      rw [res_unseen₀ R p hq, hq aEl hprin.1, Int.cast_zero, mul_zero]
   have hR : R'.gVal = (R.toRem (remB2 (red inp) s' pc a rc.logs)).gVal := rfl
   rw [hrat] at hg0
   have hexp : R.gVal - algebraMap ℚ L a * Differential.logDeriv (embR R aEl) -
