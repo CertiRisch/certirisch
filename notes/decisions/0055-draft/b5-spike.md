@@ -25,8 +25,8 @@ missing. §6 re-estimates B5.
 | CE1b | `log 2 + log 3 + log 6 + log 5` | `tooMany` | ledger `[log 2, log 3, log 5]`, `log 6` as `rwL 1 [] [1,1]`: `ok` (no descent) | TB-S8; TB-S6 `tooMany` |
 | CE2 | `exp(½·log x²)` (= ±x ∈ ℂ(x, log x²)) | `rootOverLog` | — | TB-S6 `rootOverLog ↦ ¬InTransClass` |
 | CE3 | `eˣ + exp(x/2 + ½·log(x²eˣ))` (the second = x·eˣ) | `rootOverLog` | — | TB-S6 `rootOverLog` |
-| CE4 | `eˣ + e^{x/2} + e^{x/3} + … + e^{x/37}` (12 primes) | RESULT_CE4 | — | TB-S6 `internal ↦ False` (outside the class) |
-| CE4′ | the same with 11 primes | RESULT_CE4p | — | (control: 12 passes suffice) |
+| CE4 | `eˣ + e^{x/2} + e^{x/3} + … + e^{x/37}` (12 primes) | **not confirmed**: interpreted `#eval` did not finish in 1 h (`timeout 3600`, exit 124; an earlier attempt ran 6.5 h before being stopped); the claim is on paper only | — | TB-S6 `internal ↦ False` (outside the class) |
+| CE4′ | the same with 11 primes | not run (CE4 did not finish) | — | (control: 12 passes suffice) |
 
 Why each is in the class, or why the meaning fails:
 
