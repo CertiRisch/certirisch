@@ -24,7 +24,7 @@
   `checkFibre_fibreOf`, amendment B's `fibreOf_π` and M1-S5c `fibreOf_places` are proved (axioms
   `propext`, `Classical.choice`, `Quot.sound`). 1,945 lines in 10 modules of `Risch/AlgC/M1/`,
   against the calibrated 1,870–4,040 (§M1c build record).
-- **Amendment C** (draft, awaiting sign-off): M1-S9, M1-S19, M1-S22 gain `num.length ≤ n` (two
+- **Amendment C** (signed off by the lead 2026-11-23; targeted review next): M1-S9, M1-S19, M1-S22 gain `num.length ≤ n` (two
   counterexamples, `Test/Adr54Cex.lean`); M1-S19 gains nondegeneracy conjuncts; M1-S18 gains a
   hypothesis that the place sees `FF C` (false over a constant field with transcendentals).
 - **Next:** the M1c gate, then M1e (M1-S13 built on branch `m1e`), M1f, M1g. M1⁰ is merged (`1f025581`, record `3db26468`); F2 is
@@ -331,7 +331,29 @@ The lead's decision, verbatim:
   841 lines for the closed form at infinity against 430–1,000), replacing 700–1,700 (§Stages; the
   totals are updated).
 
-## Amendment C (draft for the lead's sign-off, 2026-11-22): `hlen` on S9, S19, S22; S19's nondegeneracy
+## Amendment C (signed off by the lead, 2026-11-23): `hlen` on S9, S19, S22; S19's nondegeneracy; S18's hypothesis
+
+**The lead's sign-off (2026-11-23), verbatim:**
+
+> Amendment C signed off, all three items: (1) hlen on S9; (2) S19's
+> nondegeneracy conjuncts checkSuppP, checkMults, degW = 0 (accept the
+> residue theorem's cost); (3) S18's hypothesis ∃ a ≠ 0,
+> (p.φ (embR R a)).order ≠ 0. Machine-check S18's counterexample if
+> cheap. Merge the amendment docs-only under the lock; a short targeted
+> review of it follows before any stage builds on S9, S18, S19 or S22.
+> Meanwhile scope M1-S11 (prinOf for general supports: the general L(D)
+> computation, with the precision hypothesis amendment A's review
+> required for the general M1-S14); report the plan; stop.
+
+**S18's counterexample is not machine-checked:** it is not cheap. It needs `embR` (M1-D21, a
+`sorry` body in Appendix A, built at M1e) and a realization over a constant field with a
+transcendental (`exists_algReal` gives only `ℚ̄`), plus the injectivity of evaluation at a generic
+point. It will become a permanent test when `embR` is built (stage M1e, before S18). The
+counterexample tests `Test/Adr54Cex.lean` are on branch `m1e` and merge with that stage's code.
+
+**Next:** a short targeted review of this amendment, before any stage builds on S9, S18, S19 or
+S22.
+
 
 **The lead's decisions (2026-11-22), verbatim:**
 
