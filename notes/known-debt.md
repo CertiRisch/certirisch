@@ -1,0 +1,138 @@
+# Known debt
+
+The repository-wide list of known debt (the lead, 2026-11-23; CLAUDE.md rule 19): code that is
+correct but duplicated, slower than it needs to be, or otherwise worth revisiting, recorded so it
+is not lost. One entry per item, each giving:
+
+- **What:** what the debt is;
+- **Where:** where it is;
+- **Why it is debt:**
+- **Suggested fix:**
+- **Found by:** which ADR or review found it.
+
+An ADR may record debt in its own text; its entry here is then a pointer, whose **Where** cites
+the ADR section and may stand in for **Why it is debt** and **Suggested fix** ("Where and fix").
+
+Entries are scheduled only by the lead. When one is resolved, say so in the entry and keep the
+entry.
+
+**Citations are by name, never by line number** (names are stable, line numbers go stale):
+
+- code: the file, then the declarations in it, as `` `Risch/Dir/File.lean` (`declName`, …) ``; a
+  declaration without a name (an anonymous `instance`) is cited by its header text, as
+  `` (`instance : BEq (NF P)`) ``;
+- an ADR section: the file, then the heading or the bold paragraph label, as
+  `` `notes/decisions/NNNN-….md` § "Heading" ``; a label quoted up to "…" stands for its prefix.
+
+## 1. `noPosIntRootX` scans every integer up to Cauchy's bound
+
+- **What:** the executable "no positive integer root" check evaluates `r(n)` for every
+  `1 ≤ n ≤ cauchyBoundX r`, building `List.range (cauchyBoundX r)` strictly.
+- **Where:** `Risch/Exp/PolyStages.lean` (`noPosIntRootX`, `cauchyBoundX`, `noPosIntRootX_iff`);
+  the spec `noPosIntRootX_iff` relates it to `NoPosIntRootQ`.
+- **Why it is debt:** the bound is `⌈Σ|cᵢ/lc|⌉ + 1`, so it grows with `r`'s coefficients. Large
+  coefficients make the check slow and memory-heavy, although the answer depends only on the
+  rational roots.
+- **Suggested fix:** decide it with the verified `factorQ` (`Risch/Fac/Defs.lean` (`factorQ`);
+  `Risch/Fac/FactorQ.lean` (`factorQ_eq`, `factorQ_spec`, `factorQ_certified`)). That finds the
+  rational roots exactly, at a cost set by the degree. Connect it by a `@[csimp]`-style equivalence
+  or a checked fast path, and add a guard on a polynomial with large coefficients. Low priority
+  (efficiency after completeness).
+- **Found by:** the lead's review notes, 2026-11-23.
+
+## 2. Route (b)'s duplicated proofs (about 450 lines)
+
+- **What:** `exists_checkK5Rest` and `witnessExt_holds_F` restate `exists_checkK5_of` (217 lines)
+  and `witnessExt_holds_of` (231 lines) instead of wrapping them. The originals:
+  `Risch/G5/CompCertK.lean` (`exists_checkK5_of`), `Risch/G5/WAssembly.lean` (`witnessExt_holds_of`).
+- **Where and fix:** `notes/decisions/0054-m1-complete-g5.md` § "Item 7 (the lead's decision,
+  2026-11-23)…" § "Known debt (route (b) duplication)…".
+- **Found by:** the lead's decision on ADR 0054 item 7, 2026-11-23.
+
+## 3. `unram_rows_of_coeff` repeats `unram_coeff`'s column identity (about 25 lines)
+
+- **What:** the completeness side (`unram_rows_of_coeff` in `Risch/AlgC/M1/OrdRedConv.lean`, over
+  an extension field) repeats the soundness side's column identity (`unram_coeff` in
+  `Risch/AlgC/M1/OrdRedRows.lean`, over `ZMod p`).
+- **Where and fix:** ADR 0054, "Known debt (ordRed's column identity; lead, 2026-11-23)".
+- **Pending:** on branch `m1f` as of 2026-11-23, not yet on `main`; its citations become checkable
+  when that branch lands, and its merge turns this into a cited entry.
+- **Found by:** the lead, 2026-11-23.
+
+## 4. Brute-force root finding mod `p` (`O(p)` per call)
+
+- **What:** roots modulo a prime are found by evaluating at every residue: `candidatesModP` by
+  `(List.range p).filter`, `noRootMod` by `(List.range q).all`.
+- **Where:** `Risch/Rational/FastRoots.lean` (`candidatesModP`) and `Risch/Rational/NoRootMod.lean`
+  (`noRootMod`).
+- **Why it is debt:** the cost is linear in `p`, where root finding mod `p` (gcd with
+  `x^p − x`, then splitting) is polynomial in `log p` and the degree.
+- **Suggested fix:** a proper root-finding algorithm mod `p` later, checked by evaluating at the
+  roots it returns. For `noRootMod`, the check `gcd(F, x^q − x) = 1` decides "no root" directly.
+- **Found by:** the lead, 2026-11-23.
+
+## 5. Two `BEq` instances on `NF P` (resolve at K0)
+
+- **What:** ADR 0033's `BEq (NF P)` (coefficient vectors, through `Ext P`), in
+  `Risch/NumField/FieldDefs.lean` (`instance : BEq (NF P)`), and the `instBEqOfDecidableEq` that
+  `Risch.Poly`'s generic code derives from `DecidableEq` are not definitionally equal.
+- **Where and fix:** `notes/decisions/0056-f2-norm-factor.md` § "Build (2026-11-22)" § "Known debt
+  (resolve at K0)…".
+- **Found by:** the lead's sign-off of ADR 0056's build, 2026-11-22.
+
+## 6. `primeOfB` builds its whole candidate list before searching
+
+- **What:** `((List.range fuel).map fun i => B + 1 + i).find? (primeOKB …)` builds the `O(fuel)`
+  list before `find?` looks at it; the first hit is usually near `B`.
+- **Where:** `Risch/AlgC/M1/PrimeB.lean` (`primeOfB`).
+- **Why it is debt:** `List.range` is strict, so memory and time grow with `fuel`, not with the
+  position of the first hit.
+- **Suggested fix:** a first-hit recursion on `N ≤ fuel`, the shape the M1f review's fix gave
+  `ordRed` (`ordSearch`, in `Risch/AlgC/M1/OrdRedComp.lean` on branch `m1f`); its spec
+  `primeOfB_spec` needs only a local proof change.
+- **Pending:** on branch `m1f` as of 2026-11-23, not yet on `main`.
+- **Found by:** ADR 0054's M1f targeted review, M-1 (the review note
+  notes/reviews/2026-11-23-adr54-m1f.md and ADR 0054's section "The M1f review and its
+  resolutions", label "Other strict `List.range` searches", both on branch `m1f`).
+
+## 7. `searchG5` runs `stepG5` at every prime before taking the first answer
+
+- **What:** `((List.range (b.maxP + 1)).filterMap (stepG5 prod inp)).head?`: `filterMap` is
+  strict, so `stepG5` runs at every `p ≤ maxP` before the first answer is taken.
+- **Where:** `Risch/G5/Defs.lean` (`searchG5`, G5-D7); `Risch/G5/Run.lean` (`searchG5_eq`) relates
+  it to `(List.range (b.maxP + 1)).findSome? (stepG5 prod inp)`.
+- **Why it is debt:** full work at every prime up to `maxP`, not only `O(maxP)` memory.
+- **Suggested fix:** `findSome?` over a lazy range, or a first-hit recursion. `searchG5` is a
+  signed-off definition (G5-D7), so the change needs the lead's sign-off.
+- **Found by:** ADR 0054's M1f targeted review, M-1 (as in entry 6).
+
+## 8. `searchJac` and `searchK` decide primality of every `n ≤ maxP` before searching
+
+- **What:** `((List.range (maxP + 1)).filter Nat.Prime).findSome? …` in both. `searchJac` also
+  runs `((List.range (b.maxK + 1)).map …).find?` over precisions, and `stepK` runs
+  `(List.range bK.maxK).findSome?`; each builds a list of size `maxK`.
+- **Where:** `Risch/Jac/Defs.lean` (`searchJac`); `Risch/JacK/Defs.lean` (`searchK`, `stepK`).
+- **Why it is debt:** the `filter` tests every `n ≤ maxP` for primality, and the precision lists
+  are built in full, before the first candidate is tried.
+- **Suggested fix:** a lazy prime enumeration (a first-hit recursion over `p ≤ maxP`, testing
+  primality only as reached), and first-hit recursions over the precisions. (JacK's order search
+  `ordMod` in `Risch/Jac/Defs.lean` is already lazy: a `firstZero` recursion with a cap.)
+- **Found by:** ADR 0054's M1f targeted review, M-1 (as in entry 6).
+
+## 9. `enumProd` builds a list of size `K` before searching
+
+- **What:** `(List.range K).findSome? …` builds a list of size `K`, the decoder's enumeration
+  bound.
+- **Where:** `Risch/G5/CompleteDefs.lean` (`enumProd`, C5-D1).
+- **Why it is debt:** `O(K)` memory before the first candidate. It is a completeness producer,
+  so it is not on the run's path today.
+- **Suggested fix:** a first-hit recursion on `k < K`.
+- **Found by:** ADR 0054's M1f targeted review, M-1 (as in entry 6).
+
+## 10. `isRootOfUnityB` builds a list of size `B`
+
+- **What:** `(List.range B).any …` builds a list of size `B` before testing `κ ^ (m + 1) = 1`.
+- **Where:** `Risch/BuildK/Expr.lean` (`isRootOfUnityB`).
+- **Why it is debt:** `O(B)` memory for a test that can stop at the first hit.
+- **Suggested fix:** a first-hit recursion on `m < B`.
+- **Found by:** ADR 0054's M1f targeted review, M-1 (as in entry 6).
