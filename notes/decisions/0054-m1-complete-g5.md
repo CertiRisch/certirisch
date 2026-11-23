@@ -25,7 +25,8 @@
   `propext`, `Classical.choice`, `Quot.sound`). 1,945 lines in 10 modules of `Risch/AlgC/M1/`,
   against the calibrated 1,870–4,040 (§M1c build record).
 - **Amendment C** (draft, awaiting sign-off): M1-S9, M1-S19, M1-S22 gain `num.length ≤ n` (two
-  counterexamples, `Test/Adr54Cex.lean`); M1-S19 gains nondegeneracy conjuncts.
+  counterexamples, `Test/Adr54Cex.lean`); M1-S19 gains nondegeneracy conjuncts; M1-S18 gains a
+  hypothesis that the place sees `FF C` (false over a constant field with transcendentals).
 - **Next:** the M1c gate, then M1e (M1-S13 built on branch `m1e`), M1f, M1g. M1⁰ is merged (`1f025581`, record `3db26468`); F2 is
   built (ADR 0056).
 - **Reviews:** `notes/reviews/2026-11-22-adr54.md` (v1),
@@ -365,7 +366,7 @@ The lead's decision, verbatim:
 | M1-S10s `ordRed_sound` | — | — (`1 ≤ N` already a conjunct) | clean |
 | M1-S10 `ordRed_complete` | — | — (with S10s) | clean |
 | M1-S12 `torsion_iff_red` | — | — (no producer) | clean |
-| M1-S18 `dplace_over` | — (no `gVal`) | — (`DOver` constrains every order; `1 ≤ k` a conjunct) | clean |
+| M1-S18 `dplace_over` | — (no `gVal`) | — (`DOver` constrains every order; `1 ≤ k` a conjunct) | **false, a third flaw** (an over-general constant field): counterexample 3 below; item 4 |
 | M1-S19 `resDiv_spec` | **false** if `resDivOf` follows the run's `red inp` (counterexample 1: the reduced upper part is `0`, the unreduced one has residue `6`) | **vacuous**: `resDivOf F inp = (0, s, mD)` with `wdivFun = 0` satisfies it (`0·res = k·0`); and no statement says the output passes `checkSuppP`, `checkMults` or `degW = 0`, which M1-S11, M1-S10s and M1-S10 need as hypotheses (an unstated signature, checklist item 4) | items 2–3 below |
 | M1-S22 `res_upper_branch` | **false** (counterexample 1, machine-checked) | — | item 1 below |
 | M1-S23 `exists_goodRed5` | — | — | clean |
@@ -388,6 +389,16 @@ The lead's decision, verbatim:
    (the unreduced `g₀`'s residue polynomial). The elementarity and the impossibility are argued,
    not machine-checked.
 
+3. **M1-S18 (a third flaw, found by the sweep: the constant field is too general).** The statement
+   quantifies over every algebraically closed `Ck` of characteristic `0`, including ones with elements
+   transcendental over `ℚ` (`ℂ`, `AlgebraicClosure (RatFunc ℚ)`). Take a place `p` of a realization
+   through a point `(α, β)` with `α` transcendental over `ℚ` (`exists_dplace`). Evaluation at
+   `(α, β)` embeds `FF C = ℚ(x)[y]/(f)` into `Ck` (`f` is irreducible over `ℚ(x)`, and `x ↦ α` is
+   injective on `ℚ(x)`). So every nonzero `a ∈ FF C` has `a(α, β) ≠ 0` and order `0` at `p`. Then
+   `DOver R p P k` (`1 ≤ k`) forces `val_P` trivial on `FF C`, which no `Place C` is: a height-one
+   prime or an infinite place has a uniformizer of order `1`. Argued, not machine-checked. The run
+   is unaffected: such places carry no residue (the integrand's poles lie over algebraic points).
+
 ### The amendment (statement changes; definitions unchanged)
 
 1. **M1-S22** gains `(hlen : inp.num.length ≤ inp.C.n)` (after `hd`). Proof route (the lead's
@@ -400,6 +411,12 @@ The lead's decision, verbatim:
    `checkMults s mD = true` and `degW s mD = 0` (the hypotheses M1-S11, M1-S10s and M1-S10 take; `degW = 0`
    is the residue theorem on the curve).
 3. **M1-S9** gains `(hlen : inp.num.length ≤ inp.C.n)` (after `hS`).
+4. **M1-S18** gains the hypothesis that `p` sees `FF C`:
+   `(hp : ∃ a : FF inp.C, a ≠ 0 ∧ (p.φ (embR R a)).order ≠ 0)`. Then the restriction of `p`'s order
+   to `FF C` is a nontrivial discrete valuation, trivial on `ℚ`, so it is a `Place C`. Its use in
+   M1-S19 and the run is at places with a nonzero residue, where `hp` holds (the residue is nonzero
+   only at a pole of the integrand). (Alternative: keep the statement and add the disjunct
+   `∀ a ≠ 0, (p.φ (embR R a)).order = 0` to the conclusion; I recommend the hypothesis.)
 
 The new texts:
 
@@ -416,6 +433,12 @@ theorem trager_super {inp : AlgInput} (hS : S1 inp) (hlen : inp.num.length ≤ i
     (hel : Risch.HasElementaryIntegralAnyConstants L (R.gVal - g0Val R)) :
     ∃ (m : ℕ) (u : L), 1 ≤ m ∧ u ≠ 0 ∧ ∀ p : DPlace Ck L,
       ((p.φ u).order : Ck) = (m : Ck) * p.res (R.gVal - g0Val R)
+
+theorem dplace_over {inp : AlgInput} (hS : superM1 inp.C = true) [Fact (Irreducible inp.C.toPolyK)]
+    (Ck L : Type) [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L] [Differential L]
+    [Algebra Ck L] [CharZero L] (R : AlgReal inp Ck L) (p : DPlace Ck L)
+    (hp : ∃ a : FF inp.C, a ≠ 0 ∧ (p.φ (embR R a)).order ≠ 0) :
+    ∃ (P : Place inp.C) (k : ℕ), DOver R p P k
 
 theorem resDiv_spec (F : FactorDeliverable) {inp : AlgInput} (hS : S1 inp)
     (hlen : inp.num.length ≤ inp.C.n) [Fact (Irreducible inp.C.toPolyK)] :
