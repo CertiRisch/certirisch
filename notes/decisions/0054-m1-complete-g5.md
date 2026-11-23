@@ -411,8 +411,11 @@ S22.
    The unreduced `g₀ = 1/(x² − 2)` has residues `±1/(2√2)`. So `g − g₀` is elementary
    (`g` and `g₀` are) with irrational residues, and no `u` has integer orders `m·res`. Guarded
    (`#guard`): the congruence, `resZero CE2`, and a nonlinear irreducible factor of `resPolyQ CE2`
-   (the unreduced `g₀`'s residue polynomial). The elementarity and the impossibility are argued,
-   not machine-checked.
+   (the unreduced `g₀`'s residue polynomial). **Machine-checked** (amendment C's review, L-2): the
+   reviewer's `trager_super_unreduced_false` is in `Test/Adr54Cex.lean`, with axioms
+   `[propext, Classical.choice, Quot.sound]`. In a realization over `ℚ̄` it proves `CE2 ∈ S₁`, that
+   `g − g₀` is elementary (through M1-S21), and that no `(m, u)` meets M1-S9's conclusion, because
+   the residue at a place over `x = √2` is `−e/(2√2)`.
 
 3. **M1-S18 (a third flaw, found by the sweep: the constant field is too general).** The statement
    quantifies over every algebraically closed `Ck` of characteristic `0`, including ones with elements
@@ -438,9 +441,15 @@ S22.
 3. **M1-S9** gains `(hlen : inp.num.length ≤ inp.C.n)` (after `hS`).
 4. **M1-S18** gains the hypothesis that `p` sees `FF C`:
    `(hp : ∃ a : FF inp.C, a ≠ 0 ∧ (p.φ (embR R a)).order ≠ 0)`. Then the restriction of `p`'s order
-   to `FF C` is a nontrivial discrete valuation, trivial on `ℚ`, so it is a `Place C`. Its use in
-   M1-S19 and the run is at places with a nonzero residue, where `hp` holds (the residue is nonzero
-   only at a pole of the integrand). (Alternative: keep the statement and add the disjunct
+   to `FF C` is a nontrivial discrete valuation, trivial on `ℚ`, so it is a `Place C`. **Discharging
+   `hp`** (corrected by L-3, amendment C's review): `hp` holds at every place over an algebraic point.
+   - At a place through `(α, β)` with `α` algebraic over `ℚ`, the minimal polynomial of `α`, as an
+     element of `FF C`, has positive order.
+   - At a place over `∞`, `x` has negative order.
+
+   The places over transcendental points carry no residue, because the integrand's poles lie over
+   algebraic points. They are covered by M1-S9's conclusion, which is stated at every `DPlace`, not
+   through M1-S18. (Alternative: keep the statement and add the disjunct
    `∀ a ≠ 0, (p.φ (embR R a)).order = 0` to the conclusion; I recommend the hypothesis.)
 
 The new texts:
@@ -490,6 +499,31 @@ realization come first.
 
 **Estimate.** M1e's figure is unchanged except the residue theorem behind `degW = 0` (if signed
 off): about 300–800 raw lines in the bridges row (the residue theorem on `FF C` through the `DPlace`s).
+
+### Amendment C's review: the lows, decided (lead, 2026-11-23)
+
+**Verbatim:**
+
+> Approved: fibreInfOfN with M1-S6 generalized. Amendment C's review
+> lows, decided: L-1 when embR is built (before S18), add embR_x and
+> embR_y, proved and pinned; L-2 move ProbeS9's theorems into
+> Test/Adr54Cex.lean, counterexample 2 now machine-checked; L-3 S18's hp
+> justification (general discharge at places over algebraic points;
+> transcendental places covered by M1-S9), res_upper_branch's docstring
+> at the build. Copy amendment C's review into notes/reviews/ with the
+> provenance check. Amendment D's targeted review is starting; wait for
+> its report.
+
+**Done:**
+- **L-2:** moved. Counterexample 2 is machine-checked.
+- **L-3:** `hp`'s justification corrected (above).
+
+**At the build:**
+- **L-1:** `embR_x : embR R (x) = R.x` and `embR_y : embR R (y) = R.y`, proved and pinned in the
+  statement check when `embR` is built, before M1-S18.
+- **L-3:** `res_upper_branch`'s docstring.
+
+The review note: `notes/reviews/2026-11-23-adr54C.md`.
 
 ## Amendment D (draft for its targeted review, 2026-11-23): M1-S11's zero divisor and precision; producers at any precision
 
@@ -614,7 +648,7 @@ theorem fibreOfN_π (F : FactorDeliverable) (C : Curve) (π : PQ) (N : ℕ) : (f
 theorem fibreOfN_prec (F : FactorDeliverable) (C : Curve) (h : superM1 C = true) (π : PQ) (N : ℕ)
     (hN : 2 ≤ N) : ∀ w ∈ (fibreOfN F C π N).places, w.ys.length = N ∧ w.e ≤ C.n
 
-/-- **M1-D9ᴺ (flagged: beyond the lead's wording).** The fibre at infinity with `N` more terms. -/
+/-- **M1-D9ᴺ (approved by the lead, 2026-11-23).** The fibre at infinity with `N` more terms. -/
 def fibreInfOfN (C : Curve) (N : ℕ) : FibreW
 theorem fibreInfOf_eq (C : Curve) : fibreInfOf C = fibreInfOfN C 0
 /-- **M1-S6ᴺ.** -/
