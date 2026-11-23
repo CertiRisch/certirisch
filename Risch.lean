@@ -923,6 +923,7 @@ import Risch.AlgC.M1.PrinMat
 import Risch.AlgC.M1.PrinOrd
 import Risch.AlgC.M1.PrinOrdAll
 import Risch.AlgC.M1.PrinInf
+import Risch.AlgC.M1.PrinVal
 import Risch.Fac.Defs
 import Risch.Fac.ZList
 import Risch.Fac.Rabin
