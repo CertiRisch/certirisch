@@ -152,10 +152,10 @@ lemma sheet0_factor (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : su
   exact sheet0_factor_of (p := p) (hsupp := checkSupp_facts _ hsupp) (C := C) (f := f) (hf := hf) (gw := gw) (hp := hp) (B := B) (mc := mc) (Bi := Bi) (mci := mci) (s := s) (E := E) (hE := hE) (hE0 := hE0) (xA := xA) (yA := yA) (hyA := hyA) (x := x) (hdx := hdx) (v := v) (hv := hv) (hdeg := hdeg) (hmon := hmon) (Y₀ := Y₀) (hY := hY) (hY0 := hY0) (b := b) (hb := hb) (z := z) (hz := hz) (N := N) (hval := hval)
 
 /-- **Sheet `0`, divisibility form.** -/
-theorem sheet0_div (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : superF C = some f)
+theorem sheet0_div_of (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : superF C = some f)
     (gw : GoodW) (hp : goodRed5 p C.n f gw = true)
     (B : OrderBasis) (mc : MaxCert) (Bi : OrderBasis) (mci : MaxCert) (s : WSupp)
-    (hsupp : checkSupp C B mc Bi mci s = true) (E : Mults) (hE : checkMults s E = true)
+    (hsupp : SuppFacts C B mc Bi mci s) (E : Mults) (hE : checkMults s E = true)
     (hE0 : ∀ x : LPlace s, 0 ≤ multAt s E x) (xA yA : ℚ) (hyA : pUnit p yA = true)
     (hdiscE : ∀ x : LPlace s, multAt s E x ≠ 0 → inDisc p xA yA s.fins[x.1].places[x.2] = true)
     (Y₀ : PowerSeries ℚ_[p]) (hY : Y₀ ^ C.n = shiftQp p f xA)
@@ -172,8 +172,11 @@ theorem sheet0_div (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : sup
         CPolynomial.toPoly s.fins[x.1].π = X - Polynomial.C xA) := by
   classical
   obtain ⟨hx, hY₀, -⟩ := intPS_sheetExp C f hf gw hp xA yA hyA Y₀ hY hY0 b hb
-  obtain ⟨hB, -, hfib, -, -, hdist⟩ := checkSupp_spec C hsupp
-  have hmax := checkMaxAt_basis (checkMaxAt_of_checkMax hB)
+  have hB_basis := hsupp.fin
+  have hB_span := hsupp.span
+  have hfib := hsupp.fibs
+  have hdist := hsupp.dist
+  have hmax := hB_basis
   set I : Finset (LPlace s) := Finset.univ.filter fun x => multAt s E x ≠ 0 with hIdef
   have hI : ∀ x ∈ I, multAt s E x ≠ 0 := fun x hx => (Finset.mem_filter.1 hx).2
   -- the disc facts at each place of `E`
@@ -184,7 +187,7 @@ theorem sheet0_div (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : sup
       DiscPoly (((qpPoly p s.fins[x.1].π).comp (X + Polynomial.C ((xA : ℚ) : ℚ_[p]))).map
         (algebraMap ℚ_[p] 𝕂)) := by
     intro x hx
-    exact sheet0_facts C f hf gw hp B mc Bi mci s hsupp xA yA hyA x (hdiscE x (hI x hx))
+    exact sheet0_facts_of C f hf gw hp B mc Bi mci s hsupp xA yA hyA x (hdiscE x (hI x hx))
   choose vx hvx hdegx hmonx hdiscx using hfacts
   -- the factors
   let Pq : LPlace s → ℚ_[p][X] := fun x =>
@@ -193,7 +196,7 @@ theorem sheet0_div (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : sup
     if h : x ∈ I then liftZP (Pq x) (int_of_disc _ (hdiscx x h)) ^ (multAt s E x).toNat else 1
   let D : LPlace s → ℤ_[p][X] := fun x => WP x ^ N
   have hpc : ∀ x : LPlace s, PlaceCheck C B s.fins[x.1].π s.fins[x.1].places[x.2] := fun x =>
-    (placeCheck_of_supp C B mc Bi mci s hsupp _ (List.getElem_mem _) _ (List.getElem_mem _)).2.2
+    (placeCheck_of_supp_of C B mc Bi mci s hsupp _ (List.getElem_mem _) _ (List.getElem_mem _)).2.2
   have hWPd : ∀ x ∈ I, (WP x).IsDistinguishedAt (IsLocalRing.maximalIdeal ℤ_[p]) := fun x h => by
     simp only [WP, h, ↓reduceDIte]
     exact isDistinguishedAt_pow (isDistinguishedAt_liftZP _ (hdiscx x h)) _
@@ -218,7 +221,7 @@ theorem sheet0_div (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : sup
         rw [List.get_eq_getElem]; exact hdiscE ⟨k, i⟩ (hI _ hx)
       have hj : inDisc p xA yA (s.fins[k].places.get j) = true := by
         rw [List.get_eq_getElem]; exact hdiscE ⟨k, j⟩ (hI _ hy)
-      have hij : i = j := disc_place_unique C f hf gw hp B mc hB s.fins[k] (hfib _ (List.getElem_mem _))
+      have hij : i = j := disc_place_unique_of C f hf gw hp B mc hB_basis s.fins[k] (hfib _ (List.getElem_mem _))
         xA yA hyA i j hi hj
       exact hxy (by rw [hij])
     · have hne : s.fins[k].π ≠ s.fins[k'].π := by
@@ -229,7 +232,7 @@ theorem sheet0_div (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : sup
   -- each factor divides the lifted expansion
   have hdiv : ∀ x ∈ I, (D x : PowerSeries ℤ_[p]) ∣ liftZ _ hS := by
     intro x hx
-    obtain ⟨q, hq, heq⟩ := sheet0_factor C f hf gw hp B mc Bi mci s hsupp E hE hE0 xA yA hyA x
+    obtain ⟨q, hq, heq⟩ := sheet0_factor_of C f hf gw hp B mc Bi mci s hsupp E hE hE0 xA yA hyA x
       (hdiscE x (hI x hx)) (vx x hx) (hvx x hx) (hdegx x hx) (hmonx x hx) Y₀ hY hY0 b hb z hz N hval
     refine ⟨liftZ q hq, map_ι_injective ?_⟩
     rw [map_liftZ, map_mul, map_liftZ, ← Polynomial.polynomial_map_coe, hDmap x hx, heq,
@@ -274,5 +277,26 @@ theorem sheet0_div (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : sup
     rwa [map_liftZP, hWX, Polynomial.map_pow, map_X] at this
   exact pi_of_shift_dvd (p := p) _ (irreducible_of_checkIrrQZ _ _ _ (hpc x).πIrr) (hmonx x hx) xA _
     hdvdX
+
+theorem sheet0_div (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : superF C = some f)
+    (gw : GoodW) (hp : goodRed5 p C.n f gw = true)
+    (B : OrderBasis) (mc : MaxCert) (Bi : OrderBasis) (mci : MaxCert) (s : WSupp)
+    (hsupp : checkSupp C B mc Bi mci s = true) (E : Mults) (hE : checkMults s E = true)
+    (hE0 : ∀ x : LPlace s, 0 ≤ multAt s E x) (xA yA : ℚ) (hyA : pUnit p yA = true)
+    (hdiscE : ∀ x : LPlace s, multAt s E x ≠ 0 → inDisc p xA yA s.fins[x.1].places[x.2] = true)
+    (Y₀ : PowerSeries ℚ_[p]) (hY : Y₀ ^ C.n = shiftQp p f xA)
+    (hY0 : PowerSeries.constantCoeff Y₀ = (yA : ℚ_[p]))
+    (b : Fin C.n → Polynomial ℚ) (hb : ∀ j i, pInt p ((b j).coeff i) = true)
+    (z : FF C) (hz : InR C z b) (N : ℕ)
+    (hval : ∀ v : HeightOneSpectrum (OC C),
+      Place.val C (.inl v) z ≤ WithZero.exp (-((N : ℤ) * wdivFun C s E (.inl v))))
+    (hS : IntPS (sheetExp xA Y₀ b)) :
+    ∃ W : ℤ_[p][X], W.IsDistinguishedAt (IsLocalRing.maximalIdeal ℤ_[p]) ∧
+      (W.natDegree : ℤ) = degE s E ∧
+      ((W ^ N : ℤ_[p][X]) : PowerSeries ℤ_[p]) ∣ liftZ (sheetExp xA Y₀ b) hS ∧
+      (W = X ^ W.natDegree → ∀ x : LPlace s, multAt s E x ≠ 0 →
+        CPolynomial.toPoly s.fins[x.1].π = X - Polynomial.C xA) := by
+  classical
+  exact sheet0_div_of (p := p) (hsupp := checkSupp_facts _ hsupp) (C := C) (f := f) (hf := hf) (gw := gw) (hp := hp) (B := B) (mc := mc) (Bi := Bi) (mci := mci) (s := s) (E := E) (hE := hE) (hE0 := hE0) (xA := xA) (yA := yA) (hyA := hyA) (hdiscE := hdiscE) (Y₀ := Y₀) (hY := hY) (hY0 := hY0) (b := b) (hb := hb) (z := z) (hz := hz) (N := N) (hval := hval) (hS := hS)
 
 end Risch.G5

@@ -626,34 +626,38 @@ support (and `mc.one` has at most `n` entries, v3: `checkPrin` compares lengths,
 not), then past some precision `N₀` every checked re-witnessing of the support has a
 principal-divisor certificate that `checkPrin` accepts. (With C0-S3 such re-witnessings exist
 for every `N₀`.) -/
-theorem checkPrin_complete (B : OrderBasis)
+theorem checkPrin_complete_of (B : OrderBasis)
     (mc : MaxCert) (Bi : OrderBasis) (mci : MaxCert) (s : WSupp)
-    (hs : checkSupp C B mc Bi mci s = true) (hone : mc.one.length ≤ C.n) (mD mE : Mults)
+    (hs : SuppFacts C B mc Bi mci s) (hone : mc.one.length ≤ C.n) (mD mE : Mults)
     (hmD : checkMults s mD = true) (hmE : checkMults s mE = true)
     (D E : Divisor C) (hD : ⇑D = wdivFun C s mD) (hE : ⇑E = wdivFun C s mE) (a : FF C)
     (ha : PrincipalRel C D E a) :
-    ∃ N₀ : ℕ, ∀ r : SRep, checkSupp C B mc Bi mci (repS s r) = true →
-      precAtLeast (repS s r) N₀ = true → ∃ pc : PCert, checkPrin C B mc Bi mci (repS s r) mD mE pc = true := by
+    ∃ N₀ : ℕ, ∀ r : SRep, SuppFacts C B mc Bi mci (repS s r) →
+      precAtLeast (repS s r) N₀ = true → ∃ pc : PCert, checkPrinRest C B mc (repS s r) mD mE pc = true := by
   classical
-  obtain ⟨hB, hBi, hf, hfi, hπ, -⟩ := checkSupp_spec C hs
-  have hmax := checkMaxAt_basis (checkMaxAt_of_checkMax hB)
-  obtain ⟨K, hz, hz'⟩ := exists_clear hs mD mE D E hD hE a ha
+  have hB := hs.fin
+  have hBi := hs.inf
+  have hf := hs.fibs
+  have hfi := hs.fibInf
+  have hπ := hs.piInf
+  have hmax := hB
+  obtain ⟨K, hz, hz'⟩ := exists_clear_of hs mD mE D E hD hE a ha
   set δ := piPow (s.fins.map (·.π)) (List.replicate s.fins.length K) with hδdef
   have hδ : CPolynomial.toPoly δ ≠ 0 := toPoly_piPow_ne_zero hmax s.fins hf _
   have hδA : ιA (CPolynomial.toPoly δ) ≠ 0 := fun h => hδ (algebraMap_injective C (h.trans (map_zero _).symm))
-  obtain ⟨u, hul, hu⟩ := exists_coords hB _ hz
-  obtain ⟨u', hul', hu'⟩ := exists_coords hB _ hz'
+  obtain ⟨u, hul, hu⟩ := exists_coords_of hB hs.span _ hz
+  obtain ⟨u', hul', hu'⟩ := exists_coords_of hB hs.span _ hz'
   have hvu : vecL B C u ≠ 0 := by rw [hu]; exact mul_ne_zero hδA ha.1
   have hzu : zOC hmax u ≠ 0 := fun h => hvu (congrArg Subtype.val h)
   -- the places of `s`, and the bounds there
   have hfinP : ∀ k (hk : k < s.fins.length) i (hi : i < s.fins[k].places.length),
       ∃ v : HeightOneSpectrum (OC C), PlaceIs C s.fins[k].places[i] v.asIdeal := fun k hk i hi => by
-    obtain ⟨v, -, -, -, huniq, -⟩ := val_bridge C B mc hB s.fins[k] (hf _ (List.getElem_mem hk)) ⟨i, hi⟩
+    obtain ⟨v, -, -, -, huniq, -⟩ := val_bridge_of C B mc hB s.fins[k] (hf _ (List.getElem_mem hk)) ⟨i, hi⟩
     exact ⟨v, (huniq v).2 rfl⟩
   choose V hV using hfinP
   have hinfP : ∀ i (hi : i < s.inf.places.length),
       ∃ v : HeightOneSpectrum (OC C.atInf), PlaceIs C.atInf s.inf.places[i] v.asIdeal := fun i hi => by
-    obtain ⟨w, -, -, -, huniq, -⟩ := val_bridge_inf C Bi mci hBi s.inf hπ hfi ⟨i, hi⟩
+    obtain ⟨w, -, -, -, huniq, -⟩ := val_bridge_inf_of C Bi mci hBi s.inf hπ hfi ⟨i, hi⟩
     exact ⟨w.1, (huniq w).2 rfl⟩
   choose W hW using hinfP
   let bF : ℕ → ℕ → ℕ := fun k i =>
@@ -684,21 +688,23 @@ theorem checkPrin_complete (B : OrderBasis)
       _ ≤ N₀ := Nat.le_add_left _ _
   refine ⟨N₀, fun r hr hprec => ?_⟩
   set s' := repS s r with hs'def
-  obtain ⟨hB', hBi', hf', hi', hπ', -⟩ := checkSupp_spec C hr
-  have hmD' := checkMults_repS hs hr hmD
-  have hmE' := checkMults_repS hs hr hmE
-  have hD' : ⇑D = wdivFun C s' mD := by rw [hD, wdivFun_repS B mc Bi mci s r mD hs hr]
-  have hE' : ⇑E = wdivFun C s' mE := by rw [hE, wdivFun_repS B mc Bi mci s r mE hs hr]
+  have hf' := hr.fibs
+  have hi' := hr.fibInf
+  have hπ' := hr.piInf
+  have hmD' := checkMults_repS_of hs hr hmD
+  have hmE' := checkMults_repS_of hs hr hmE
+  have hD' : ⇑D = wdivFun C s' mD := by rw [hD, wdivFun_repS_of B mc Bi mci s r mD hs hr]
+  have hE' : ⇑E = wdivFun C s' mE := by rw [hE, wdivFun_repS_of B mc Bi mci s r mE hs hr]
   have hπs : s'.fins.map (·.π) = s.fins.map (·.π) := repS_map_π s r
   have hlen' : s'.fins.length = s.fins.length := by simp [hs'def, repS]
   have hδ' : piPow (s'.fins.map (·.π)) (List.replicate s'.fins.length K) = δ := by rw [hπs, hlen']
   simp only [precAtLeast, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq] at hprec
   obtain ⟨hpF, hpI⟩ := hprec
   refine ⟨⟨u, List.replicate s'.fins.length K, u', List.replicate s'.fins.length K⟩, ?_⟩
-  unfold checkPrin
+  unfold checkPrinRest
   simp only [Bool.and_eq_true, beq_iff_eq, List.all_eq_true]
   rw [hδ']
-  refine ⟨⟨⟨⟨⟨⟨⟨⟨⟨hr, hmD'⟩, hmE'⟩, hul⟩, hul'⟩, by simp⟩, by simp⟩, ?_⟩, ?_⟩, ?_⟩
+  refine ⟨⟨⟨⟨⟨⟨⟨⟨hmD', hmE'⟩, hul⟩, hul'⟩, by simp⟩, by simp⟩, ?_⟩, ?_⟩, ?_⟩
   · -- the product
     simp only [leqN, Bool.and_eq_true, List.all_eq_true, List.mem_range, beq_iff_eq, decide_eq_true_eq]
     refine ⟨⟨fun i hi => ?_, by simp [prodCoords]⟩, by simpa [lscale] using hone⟩
@@ -715,7 +721,7 @@ theorem checkPrin_complete (B : OrderBasis)
     obtain ⟨i, hi1, hi2, hi3, rfl⟩ := mem_zip_zip hwde
     simp only at hi1 hi2 hi3 ⊢
     have hk : k < s.fins.length := by omega
-    obtain ⟨hi0, hiff⟩ := repS_placeIs_fin hs hr k hk i (by
+    obtain ⟨hi0, hiff⟩ := repS_placeIs_fin_of hs hr k hk i (by
       have := fib_len_eq hmax s'.fins[k] s.fins[k]
         (by rw [repS_fins_getElem k hk1, repFibre_π]) (hf' _ (List.getElem_mem hk1)) (hf _ (List.getElem_mem hk))
       omega)
@@ -736,7 +742,7 @@ theorem checkPrin_complete (B : OrderBasis)
       rw [hπk]
       omega
     obtain ⟨t, ht⟩ := ordFin_some_of_bound hmax hcw _ hPl δ hδ u hzu hlen
-    rw [ht, ordFin_value hr hmD' hmE' D E hD' hE' a ha δ hδ u hu k hk1 i hi1 t ht]
+    rw [ht, ordFin_value_of hr hmD' hmE' D E hD' hE' a ha δ hδ u hu k hk1 i hi1 t ht]
     simp only [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hk2, List.getElem?_eq_getElem hk3,
       Option.getD_some, List.getElem?_eq_getElem hi2, List.getElem?_eq_getElem hi3]
   · -- infinite places
@@ -745,9 +751,9 @@ theorem checkPrin_complete (B : OrderBasis)
     simp only at hi1 hi2 hi3 ⊢
     have hinf : s'.inf = repFibre s.inf r.inf := rfl
     have hlenI : s'.inf.places.length = s.inf.places.length :=
-      fib_len_eq (checkMaxAt_basis hBi) s.inf s'.inf (by rw [hinf, repFibre_π]) hfi hi'
+      fib_len_eq (hBi) s.inf s'.inf (by rw [hinf, repFibre_π]) hfi hi'
     have hiS : i < s.inf.places.length := by omega
-    obtain ⟨_, hiff⟩ := repS_placeIs_inf hs hr i hiS
+    obtain ⟨_, hiff⟩ := repS_placeIs_inf_of hs hr i hiS
     have hPl : PlaceIs C.atInf s'.inf.places[i] (W i hiS).asIdeal := (hiff _).2 (hW i hiS)
     have hcw : checkPlace C.atInf Bi pX s'.inf.places[i] = true := by
       have := (checkFibre_spec hi').1 _ (List.getElem_mem hi1); rwa [hπ'] at this
@@ -758,9 +764,24 @@ theorem checkPrin_complete (B : OrderBasis)
       simp only [bI, hiS, ↓reduceDIte] at h1
       omega
     obtain ⟨t, ht⟩ := ordInf_some_of_bound hmax hcw _ hPl δ hδ u hvu hlen
-    rw [ht, ordInf_value hr hmD' hmE' D E hD' hE' a ha δ hδ u hu i hi1 t ht]
+    rw [ht, ordInf_value_of hr hmD' hmE' D E hD' hE' a ha δ hδ u hu i hi1 t ht]
     simp only [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi2, List.getElem?_eq_getElem hi3,
       Option.getD_some]
+
+theorem checkPrin_complete (B : OrderBasis)
+    (mc : MaxCert) (Bi : OrderBasis) (mci : MaxCert) (s : WSupp)
+    (hs : checkSupp C B mc Bi mci s = true) (hone : mc.one.length ≤ C.n) (mD mE : Mults)
+    (hmD : checkMults s mD = true) (hmE : checkMults s mE = true)
+    (D E : Divisor C) (hD : ⇑D = wdivFun C s mD) (hE : ⇑E = wdivFun C s mE) (a : FF C)
+    (ha : PrincipalRel C D E a) :
+    ∃ N₀ : ℕ, ∀ r : SRep, checkSupp C B mc Bi mci (repS s r) = true →
+      precAtLeast (repS s r) N₀ = true → ∃ pc : PCert, checkPrin C B mc Bi mci (repS s r) mD mE pc = true := by
+  obtain ⟨N₀, hN⟩ := checkPrin_complete_of (B := B) (mc := mc) (Bi := Bi) (mci := mci) (s := s)
+    (hs := checkSupp_facts _ hs) (hone := hone) (mD := mD) (mE := mE) (hmD := hmD) (hmE := hmE)
+    (D := D) (E := E) (hD := hD) (hE := hE) (a := a) (ha := ha)
+  refine ⟨N₀, fun r hr hprec => ?_⟩
+  obtain ⟨pc, hpc⟩ := hN r (checkSupp_facts _ hr) hprec
+  exact ⟨pc, by rw [checkPrin_eq, hr, hpc]; rfl⟩
 
 end Main
 
