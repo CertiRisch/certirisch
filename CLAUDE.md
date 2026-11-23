@@ -432,7 +432,9 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
     a deliberate inefficiency, a deferred generalization, a lemma copied
     rather than refactored. One entry per item, giving:
     - what the debt is;
-    - where it is (a file and line, or an ADR section, that exists on `main`);
+    - where it is, cited by name: a file plus a declaration name, or an ADR
+      section, that exists on `main`. Never by line number: names are
+      stable, line numbers go stale;
     - why it is debt;
     - the suggested fix;
     - which ADR or review found it.
