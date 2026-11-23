@@ -959,6 +959,7 @@ import Risch.AlgC.M1.RunLog
 import Risch.AlgC.M1.RunRem
 import Risch.AlgC.M1.RunM1
 import Risch.AlgC.M1.RunM1Sound
+import Risch.AlgC.M1.RunM1Total
 import Risch.Fac.Defs
 import Risch.Fac.ZList
 import Risch.Fac.Rabin
