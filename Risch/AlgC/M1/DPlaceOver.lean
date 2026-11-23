@@ -10,7 +10,6 @@ place; otherwise its transport through `phiInf` is at most `1` on `ℚ[1/x]` and
 place (`1/x` lies in its prime).
 -/
 
-universe u
 
 namespace Risch.AlgC.M1
 
@@ -56,7 +55,7 @@ lemma ordVal_apply {K Ck : Type*} [Field K] [Field Ck] (ψ : K →+* LaurentSeri
   simp [ordVal, this]
 
 section
-variable {inp : AlgInput} {Ck L : Type u} [Field Ck] [Field L] [Differential L] [Algebra Ck L]
+variable {inp : AlgInput} {Ck L : Type} [Field Ck] [Field L] [Differential L] [Algebra Ck L]
   [CharZero L] [Fact (Irreducible inp.C.toPolyK)]
 
 /-- Rationals have order `0`. -/

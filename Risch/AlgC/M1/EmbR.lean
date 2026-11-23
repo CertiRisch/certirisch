@@ -11,14 +11,13 @@ its minimal polynomial `q` would give `q′(x)·x′ = 0` with `x′ = 1`, again
 `FF C = ℚ(x)[Y]/(f)` (`AdjoinRoot.lift`).
 -/
 
-universe u
 
 namespace Risch.AlgC.M1
 
 open Polynomial CompPoly Risch.GC Risch.GCInt
 open scoped Differential
 
-variable {inp : AlgInput} {Ck L : Type u} [Field Ck] [Field L] [Differential L] [Algebra Ck L]
+variable {inp : AlgInput} {Ck L : Type} [Field Ck] [Field L] [Differential L] [Algebra Ck L]
   [CharZero L]
 
 lemma algReal_deriv_aeval_x (R : AlgReal inp Ck L) (p : ℚ[X]) :
