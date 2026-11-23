@@ -43,8 +43,7 @@ def finN : ℕ := 2
 
 /-- **An unramified place**: residue field `ℚ[z]/(μ)`, `x = A + t`, `y(0) = B`, residue generator
 with coordinates `rg`, uniformizer `π(x)`. -/
-abbrev unramW (C : Curve) (T π μ A B : PQ) (rg : List PQ) : PlaceW :=
-  let N := finN
+abbrev unramW (C : Curve) (T π μ A B : PQ) (rg : List PQ) (N : ℕ := finN) : PlaceW :=
   let S := rootSer μ C.n B (lget (taylorT μ T A 1 1 (N + 2))) (N + 1)
   { πIrr := default, μ := μ, μIrr := default, α := A % μ, e := 1, c := 1, cinv := 1,
     ys := S.take N, M := N, z0 := lget S N, dinv := invModP μ (pC (C.n : ℚ) * B ^ (C.n - 1)),
@@ -53,9 +52,8 @@ abbrev unramW (C : Curve) (T π μ A B : PQ) (rg : List PQ) : PlaceW :=
 
 /-- **The ramified place over `π ∣ T`**: `μ = π`, `x = z + c tⁿ` (`c = T′(z)ⁿ⁻¹`), `y = t·S(t)`,
 `S(0) = T′(z)`; uniformizer `y`, residue generator `x`. -/
-abbrev ramW (C : Curve) (T π : PQ) : PlaceW :=
+abbrev ramW (C : Curve) (T π : PQ) (N : ℕ := finN) : PlaceW :=
   let n := C.n
-  let N := finN
   let d := CPolynomial.derivative T % π
   let c := d ^ (n - 1) % π
   let H := taylorT π T pX c n (N + 2 * n + 2)
@@ -117,41 +115,51 @@ def sepsOf (cs : List (List PQ)) : List (List PQ) :=
     fun ij => cs.getD ij.1 []
 
 /-- **The unramified fibre, `deg π = 1`** (`π = x − a`): the factors of `Yⁿ − T(a)` over `ℚ`. -/
-def fibreQ (C : Curve) (T π : PQ) : FibreW :=
+def fibreQ (C : Curve) (T π : PQ) (N : ℕ := finN) : FibreW :=
   let a := -π.coeff 0
   let gs := (factorQ (pX ^ C.n - pC (T.eval a))).map (·.1)
   let w (g : PQ) : PlaceW :=
-    if g.natDegree ≤ 1 then unramW C T π π pX (pC (-g.coeff 0)) ((List.range C.n).map fun i => if i = 0 then pX else 0)
-    else unramW C T π g (pC a) pX ((List.range C.n).map fun i => if i = 1 then 1 else 0)
+    if g.natDegree ≤ 1 then unramW C T π π pX (pC (-g.coeff 0)) ((List.range C.n).map fun i => if i = 0 then pX else 0) N
+    else unramW C T π g (pC a) pX ((List.range C.n).map fun i => if i = 1 then 1 else 0) N
   ⟨π, gs.map w, sepsOf (gs.map (coordsQ C.n))⟩
 
 /-- **The unramified fibre, `deg π ≥ 2`**: the factors of `Yⁿ − T(α)` over `ℚ(α)` from `F`. -/
-def fibreNF (F : FactorDeliverable) (C : Curve) (T π : PQ) : FibreW :=
+def fibreNF (F : FactorDeliverable) (C : Curve) (T π : PQ) (N : ℕ := finN) : FibreW :=
   if h : 2 ≤ π.natDegree ∧ checkIrrZ π (zcertOf π) = true then
     haveI := fact_irreducible_of_checkIrrZ π h.1 (zcertOf π) h.2
     let P := nfParams π h.1
     let gs := ((F P).factor (kummerNF (P := P) C.n T)).map (·.1)
     let w (g : Poly (NF P)) : PlaceW :=
       let r := resNF C.n π g
-      unramW C T π r.1 r.2.1 r.2.2.1 r.2.2.2
+      unramW C T π r.1 r.2.1 r.2.2.1 r.2.2.2 N
     ⟨π, gs.map w, sepsOf (gs.map (coordsNF C.n))⟩
   else ⟨π, [], []⟩
 
-/-- **M1-D8. The fibre over `π`** (a computable producer). Over `π ∣ T` one totally ramified place
+/-- **M1-D8ᴺ. The fibre over `π` at precision `N`** (a computable producer; amendment D). Over `π ∣ T` one totally ramified place
 (Stichtenoth Prop. 3.7.3(b) over `ℚ̄`, descended); over `π` coprime to `T` the irreducible factors
 of `Yⁿ − T(α)` over `ℚ(α) = ℚ[x]/(π)`, from F2 (`F : FactorDeliverable`, ADR 0052 B-D3). -/
-def fibreOf (F : FactorDeliverable) (C : Curve) (π : PQ) : FibreW :=
+def fibreOfN (F : FactorDeliverable) (C : Curve) (π : PQ) (N : ℕ) : FibreW :=
   match superF C with
   | some T =>
-    if T % π == 0 then ⟨π, [ramW C T π], []⟩
-    else if π.natDegree ≤ 1 then fibreQ C T π else fibreNF F C T π
+    if T % π == 0 then ⟨π, [ramW C T π N], []⟩
+    else if π.natDegree ≤ 1 then fibreQ C T π N else fibreNF F C T π N
   | none => ⟨π, [], []⟩
 
-/-- **M1-S5's pin (amendment B).** The fibre is over the given `π`. -/
-theorem fibreOf_π (F : FactorDeliverable) (C : Curve) (π : PQ) : (fibreOf F C π).π = π := by
-  unfold fibreOf fibreQ fibreNF
+/-- **M1-D8. The fibre over `π`** at the default precision `finN = 2` (amendment D: `fibreOfN`). -/
+def fibreOf (F : FactorDeliverable) (C : Curve) (π : PQ) : FibreW := fibreOfN F C π finN
+
+/-- **Amendment D.** `fibreOf` is `fibreOfN` at precision `2`. -/
+theorem fibreOf_eq (F : FactorDeliverable) (C : Curve) (π : PQ) : fibreOf F C π = fibreOfN F C π 2 := rfl
+
+/-- **Amendment D (`fibreOfN_π`).** The fibre at any precision is over the given `π`. -/
+theorem fibreOfN_π (F : FactorDeliverable) (C : Curve) (π : PQ) (N : ℕ) : (fibreOfN F C π N).π = π := by
+  unfold fibreOfN fibreQ fibreNF
   split
   · split_ifs <;> rfl
   · rfl
+
+/-- **M1-S5's pin (amendment B).** The fibre is over the given `π`. -/
+theorem fibreOf_π (F : FactorDeliverable) (C : Curve) (π : PQ) : (fibreOf F C π).π = π :=
+  fibreOfN_π F C π finN
 
 end Risch.AlgC.M1

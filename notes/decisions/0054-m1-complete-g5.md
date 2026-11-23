@@ -887,6 +887,78 @@ MemoryMax=16G`):
 | `lake env lean Test/Adr54Fibre.lean`, `Test/Adr54.lean`, `Test/Adr54Statements.lean` | rc 0; 2.7 s / 4.36 GB, 19.3 s / 4.32 GB, 3.0 s / 4.37 GB |
 | `mutate_common.py … 0054-mutants-m1c.json` | 19 caught, exit 0 |
 
+## M1e build record (in progress, 2026-11-23; branch `m1e`; trust base awaiting sign-off)
+
+**Built and proved**, in the ADR's order (every statement's axioms: `propext`, `Classical.choice`,
+`Quot.sound`; `scripts/check_axioms.sh` passed on 26,350 declarations):
+
+| stage | statement (text) | files | lines | estimate (calibrated) |
+|---|---|---|---|---|
+| M1-S13 | `resRational_iff` (Appendix A) | `ResRational.lean` | 535 | 430–1,300 |
+| M1-S22 | `res_upper_branch` (amendment C, `hlen`; amendment C item 1's route) | `ResUpper.lean` | 76 | 260–770 |
+| M1-S9 | `trager_super` (amendment C, `hlen`) | `TragerSuper.lean` | 143 | 1,300–4,300 |
+| M1-S11 | `prinOf_spec` (amendment D) with `checkPrinP_prec`, M1-S5ᴺ, `fibreOfN_π`, `fibreOfN_prec`, `fibreOf_eq`, `wdivFun_smul`, `wdivFun_fibreOfN` | `Prin*.lean` (22 files), `Transfer.lean`, `Risch/Linear/SolveF.lean`'s `kernelF`; `fibreOfN` through `FibreDefs`, `Unram`, `Ram`, `FibreProof`, `FibreQ`, `FibreNF`, `FibreOf` (+216/−144) | 2,584 + 216 | 2,220–5,230 (amendment D) |
+| M1-D21, M1-S18 | `embR` with `embR_x`, `embR_y` (review L-1); `dplace_over` (amendment C, `hp`); `DOver` (Appendix A) | `PlaceOfVal.lean`, `EmbR.lean`, `DPlaceOver.lean` | 362 | bridges S18+S19: 1,600–5,000, plus the residue theorem's 300–800 raw |
+
+- **M1-S11's proof** (amendment D's plan): `prinOf_kernel_ne` (a principal `D` gives a nonzero kernel
+  vector: `δ·a` is integral, within the exact degree bounds, and meets the conditions), `prinOf_gen`
+  (any nonzero kernel vector is `δ·q·a`, `q ∈ ℚ*`, through `L(0) = ℚ`), `exists_cleared` and
+  `invOf_some` for the inverse (the system is linear in `u′` through `tp_prodCoords_combU`, solvable,
+  and every coefficient is a row), and the exact readings `ordFin_exact`, `ordInf_powB_gen`.
+- **M1-S18's proof:** the order of `p` through `embR` is a valuation of `FF C` (`ordVal`), trivial on
+  `ℚ`. `exists_place_of_val` classifies such valuations: `O_D` lies in the valuation ring, hence so
+  does the localization at `P = {V < 1}`, a valuation ring of Krull dimension one, so the two rings
+  agree (Mathlib's `valuationSubringAtPrime_eq_valuationSubring`, `ValuationSubring.eq_of_le_of_ne_top`)
+  and a uniformizer gives `k`. `ord x ≥ 0` gives a finite place; otherwise the transport through
+  `phiInf` gives an infinite one.
+- **`embR`'s universe:** over `Type`, as M1-D21's signed-off signature (`{Ck L : Type}`).
+- **Exceptions:** `set_option maxHeartbeats 800000 in` on `ordInf_powB_gen`
+  (`PrinReadInf.lean`, the reading at infinity's case analysis), the only one; `ordVal` is defined
+  under `open Classical` (decidability of `ψ a = 0`).
+- **Amendment C's review L-3:** the repository's `res_upper_branch` docstring describes amendment C
+  item 1's route; Appendix A stays verbatim.
+- **Not machine-checked:** S18's counterexample (the unamended text is false). It needs a realization
+  over a field with transcendental elements and a `DPlace` through a transcendental point; not cheap.
+
+**Tests and controls.**
+- `Test/Adr54Dex.lean`: amendment D's permanent controls, amendment C's review's theorems verbatim
+  (`checkPrinP_nil_false`, `prinOf_spec_false`, `fib3_no_pcert`); rc 0, 2.6 s, 4.43 GB.
+- `Test/Adr54Prin.lean`: `prinOf`'s guards on the run's `fibreOfN` supports, cases (B)–(C) at
+  precisions 2–5 (`none, none, some, some`, every answer passing the self-check), `3P₊ − 3P₋`
+  (principal) and `P₊ − P₋` (an honest `none` with `precP` true), `D = 0`, the kernel's dimension
+  (exact bounds, L-2 (a)), and a ramified place with an odd multiplicity (`a = 1/y`); rc 0, 3.0 s,
+  4.32 GB. A flipped guard is refused (checked).
+- **Mutation tables** (`scripts/mutate_common.py`):
+  - `notes/decisions/0054-mutants-m1e.json` (14 mutants of `prinOf`, tests `Test/Adr54Prin.lean`,
+    `--strict-listings`): 12 caught by `#guard`, 2 argued equivalent (M11: `negM`'s `inf` is never
+    read; M14: `kernelF`'s vectors each have a `1` at their free column, so the nonzero filter is
+    never decisive), exit 0. The first run left M2 (one degree too many) and M5 (the ramification
+    index dropped) unexplained; the kernel-dimension guard and the `1/y` case catch them.
+  - `notes/decisions/0054-mutants-m1c.json`: M5, M6 re-targeted to `fibreOfN`'s text; 19 caught, exit 0.
+
+**Trust base, for the lead's sign-off** (changed on `m1e`, not merged):
+- `Test/Adr54Statements.lean`: pins M1-S13, S22, S9, S11, `checkPrinP_prec`, `fibreOf_eq`, M1-S5ᴺ,
+  `fibreOfN_π`, `fibreOfN_prec`, `wdivFun_smul`, `wdivFun_fibreOfN`, `embR_x`, `embR_y`, S18 (texts
+  verbatim, `type_of%` and `#same_binders`), and the bodies of `clearExp`, `precPFin`, `precPInf`,
+  `precP`, `Mults.smul`, `DOver`, with `fibreOfN`'s signature; rc 0, 3.1 s, 4.44 GB.
+- `scripts/test_adr54_statements.py`: 17 new perturbations (amendments C–D's false texts: no `hlen`
+  on S9/S22, no `precP` and the zero divisor `⟨[], []⟩` on S11, S18 without `hp`; dropped hypotheses;
+  each new definition pin changed); `negative control passed (2 positive, 44 negative controls)`.
+- `notes/lemma-map.md`: row RISCH-0054-3 (`check_lemma_map.py` passed; with one name misspelled in a
+  scratch copy it reports the row and the statement file's pin).
+
+**Remaining in M1e: M1-S19** (`resDivOf`, `resDiv_spec`). The plan:
+- `resDivOf` reads `e_w·gAt(α_w, β_w)/D′(α_w)` at each witnessed place over the factors of `D`
+  (`hermOf`'s remainder), in `ℚ[θ]/μ_w`, as a rational (`isRat`), with `m` their common denominator.
+- The realization conjunct: a `DPlace` over a listed place has residue `e_p·gAt/D′` at its centre
+  (`DPlace.res_fin`); `e_p = k·e_w` (`DOver` at `π`); its centre is the witness's `(α_w, β_w)` under a
+  root `θ` of `μ_w` (the residue generator `resgen` and `DOver`); unlisted places carry residue `0`
+  (fibre completeness), and so do the places at infinity.
+- `degW = 0`, fibre by fibre: over `π ∤ T` the pairs `(θ, w)` give each root `β` of `Yⁿ − T(α)` once,
+  and `Σ_β gAt(α, β) = n·c₀(α) = 0` (power sums; `c₀(α) = 0` at roots of `D`); over `π ∣ T` every
+  residue is `0`.
+- My estimate: 2,000–3,000 lines, within the bridges row with S18's 362.
+
 ## Decisions after the TD-S spike (lead, 2026-11-22), verbatim
 
 The spike's report: `notes/research/2026-11-22-adr54-tds-spike.md` (a copy of

@@ -18,12 +18,12 @@ open CompPoly Risch Risch.GC Risch.NumField Risch.AlgC Risch.AlgC.F2 Risch.G5 Po
 
 local notation "tp" => CPolynomial.toPoly
 
-/-- **M1-S5 (P3 complete, finite; against the power basis).** -/
-theorem checkFibre_fibreOf (F : FactorDeliverable) (C : Curve) (h : superM1 C = true) (π : PQ)
-    (hπ : π.leadingCoeff = 1) (hirr : Irreducible (CPolynomial.toPoly π)) :
-    checkFibre C (powB C.n) (fibreOf F C π) = true := by
+/-- **M1-S5ᴺ (amendment D; M1-S5 at every precision `N ≥ 2`).** -/
+theorem checkFibre_fibreOfN (F : FactorDeliverable) (C : Curve) (h : superM1 C = true) (π : PQ)
+    (hπ : π.leadingCoeff = 1) (hirr : Irreducible (CPolynomial.toPoly π)) (N : ℕ) (hN : 2 ≤ N) :
+    checkFibre C (powB C.n) (fibreOfN F C π N) = true := by
   obtain ⟨T, s, t, hT, hbez, -, -⟩ := superM1_data h
-  unfold fibreOf
+  unfold fibreOfN
   rw [hT]
   simp only []
   split_ifs with h1 h2
@@ -40,9 +40,35 @@ theorem checkFibre_fibreOf (F : FactorDeliverable) (C : Curve) (h : superM1 C = 
       have := congrArg (ev π) hbez
       rw [map_add, map_mul, map_mul, hπT, h0, mul_zero, mul_zero, add_zero, map_one] at this
       exact zero_ne_one this
-    exact checkFibre_ram hT π hπ hirr hπT hT'
-  · exact checkFibre_fibreQ hT π hπ hirr h2 (by simpa using h1)
-  · exact checkFibre_fibreNF F hT π hπ hirr (by omega) (by simpa using h1)
+    exact checkFibre_ramN hT π N hN hπ hirr hπT hT'
+  · exact checkFibre_fibreQ hT π hπ hirr h2 (by simpa using h1) N hN
+  · exact checkFibre_fibreNF F hT π hπ hirr (by omega) (by simpa using h1) N hN
+
+/-- **M1-S5 (P3 complete, finite; against the power basis).** -/
+theorem checkFibre_fibreOf (F : FactorDeliverable) (C : Curve) (h : superM1 C = true) (π : PQ)
+    (hπ : π.leadingCoeff = 1) (hirr : Irreducible (CPolynomial.toPoly π)) :
+    checkFibre C (powB C.n) (fibreOf F C π) = true :=
+  checkFibre_fibreOfN F C h π hπ hirr 2 le_rfl
+
+/-- **Amendment D (`fibreOfN_prec`).** The places of `fibreOfN` have precision `N` and index at
+most `n`. -/
+theorem fibreOfN_prec (F : FactorDeliverable) (C : Curve) (h : superM1 C = true) (π : PQ) (N : ℕ)
+    (hN : 2 ≤ N) : ∀ w ∈ (fibreOfN F C π N).places, w.ys.length = N ∧ w.e ≤ C.n := by
+  obtain ⟨T, -, -, -, -, hn2, -⟩ := superM1_data h
+  intro w hw
+  unfold fibreOfN fibreQ fibreNF at hw
+  split at hw
+  · split_ifs at hw with h1 h2 h3
+    · rw [List.mem_singleton] at hw
+      subst hw
+      refine ⟨?_, le_rfl⟩
+      simp [length_rootSer]; omega
+    · obtain ⟨g, -, rfl⟩ := List.mem_map.1 hw
+      split_ifs <;> exact ⟨by simp [length_rootSer], by show 1 ≤ C.n; omega⟩
+    · obtain ⟨g, -, rfl⟩ := List.mem_map.1 hw
+      exact ⟨by simp [length_rootSer], by show 1 ≤ C.n; omega⟩
+    · simp at hw
+  · simp at hw
 
 /-- **M1-S5c (amendment B; the spike's corollary).** All places over `π` are listed, each with its
 expansion and valuation, ramification index and inertia degree. -/

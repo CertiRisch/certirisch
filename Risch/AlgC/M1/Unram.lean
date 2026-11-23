@@ -111,14 +111,15 @@ lemma monic_of_lc {π : PQ} (hπ : π.leadingCoeff = 1) : (tp π).Monic := by
   rw [Polynomial.Monic, ← CPolynomial.leadingCoeff_toPoly]; exact hπ
 
 /-- **An unramified place passes `checkPlace`** on the power basis. -/
-theorem checkPlace_unramW {C : Curve} {T : PQ} (hT : superF C = some T) (π μ A B : PQ) (rg : List PQ)
+theorem checkPlace_unramWN {C : Curve} {T : PQ} (hT : superF C = some T) (π μ A B : PQ) (rg : List PQ)
+    (N : ℕ) (hN : 2 ≤ N)
     (hπ : π.leadingCoeff = 1) (hπirr : Irreducible (tp π))
     (hμ : μ.leadingCoeff = 1) (hμirr : Irreducible (tp μ))
     (hA : Polynomial.aeval (ev μ A) (tp π) = 0)
     (hA' : Polynomial.aeval (ev μ A) (Polynomial.derivative (tp π)) ≠ 0)
     (hB : ev μ B ^ C.n = Polynomial.aeval (ev μ A) (tp T)) (hB0 : ev μ B ≠ 0)
     (hrg : ∑ k ∈ Finset.range C.n, Polynomial.aeval (ev μ A) (tp (lget rg k)) * ev μ B ^ k = ev μ pX) :
-    checkPlace C (powB C.n) π (unramW C T π μ A B rg) = true := by
+    checkPlace C (powB C.n) π (unramW C T π μ A B rg N) = true := by
   classical
   have hμm := monic_of_lc hμ
   have hdeg : 0 < (tp μ).natDegree := hμirr.natDegree_pos
@@ -126,22 +127,22 @@ theorem checkPlace_unramW {C : Curve} {T : PQ} (hT : superF C = some T) (π μ A
   have hn2 : 2 ≤ C.n := by
     obtain ⟨hV, -, -⟩ := superF_valid hT
     simp only [Curve.Valid, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at hV; exact hV.1
-  set w := unramW C T π μ A B rg with hw
+  set w := unramW C T π μ A B rg N with hw
   have hwμ : w.μ = μ := rfl
   have : CharZero (Kμ μ) := algebraRat.charZero _
-  set Gw : ℕ → PQ := lget (taylorT μ T A 1 1 4) with hGw
-  set S := rootSer μ C.n B Gw 3 with hS
-  have hys : w.ys = S.take 2 := rfl
-  have hlen : w.ys.length = 2 := by rw [hys, List.length_take, hS, length_rootSer]; rfl
-  have hM : w.M = 2 := rfl
-  have hz0 : w.z0 = lget S 2 := rfl
+  set Gw : ℕ → PQ := lget (taylorT μ T A 1 1 (N + 2)) with hGw
+  set S := rootSer μ C.n B Gw (N + 1) with hS
+  have hys : w.ys = S.take N := rfl
+  have hlen : w.ys.length = N := by rw [hys, List.length_take, hS, length_rootSer]; omega
+  have hM : w.M = N := rfl
+  have hz0 : w.z0 = lget S N := rfl
   have hev1 : ev μ (1 : PQ) = 1 := map_one _
   set xs : PowerSeries (Kμ μ) := PowerSeries.C (ev μ A) + PowerSeries.X with hxs
   have hxPS : xPS w = xs := by
     show (PowerSeries.C (ev μ (A % μ)) + PowerSeries.C (ev μ (1 : PQ)) * PowerSeries.X ^ 1 :
       PowerSeries (Kμ μ)) = xs
     rw [ev_mod hμm, hev1, map_one, pow_one, one_mul]
-  have hTt : max (w.M + 1) (w.ys.length + 1) = 3 := by rw [hM, hlen]; rfl
+  have hTt : max (w.M + 1) (w.ys.length + 1) = N + 1 := by rw [hM, hlen]; simp
   -- the exact root `Y`, `Yⁿ = T(x(t))`
   set Xt := Polynomial.aeval xs (tp T) with hXt
   set G' : ℕ → PQ := fun k => liftK μ (PowerSeries.coeff k Xt) with hG'
@@ -155,12 +156,12 @@ theorem checkPlace_unramW {C : Curve} {T : PQ} (hT : superF C = some T) (π μ A
     rw [hYd, rootPS_pow hμm hμirr C.n B G' (by rw [hevG', hXt0, hB]; rfl) hd]
     ext k; rw [PowerSeries.coeff_mk, hevG']
   -- the witness's coefficients are `Y`'s
-  have hGw : ∀ k < 3, ev μ (Gw k) = ev μ (G' k) := fun k hk => by
-    rw [hevG', hGw, ev_taylorT hμm T A 1 1 4 (by omega), hev1, map_one, pow_one, one_mul]; rfl
-  have hcong := ev_rootSer_congr hμm C.n B 3 hGw
-  have hYc : ∀ j < 3, PowerSeries.coeff j Y = ev μ (lget S j) := fun j hj => by
+  have hGw : ∀ k < N + 1, ev μ (Gw k) = ev μ (G' k) := fun k hk => by
+    rw [hevG', hGw, ev_taylorT hμm T A 1 1 (N + 2) (by omega), hev1, map_one, pow_one, one_mul]; rfl
+  have hcong := ev_rootSer_congr hμm C.n B (N + 1) hGw
+  have hYc : ∀ j < N + 1, PowerSeries.coeff j Y = ev μ (lget S j) := fun j hj => by
     rw [hYd, rootPS, PowerSeries.coeff_mk, hS, hcong j, lget_rootSer _ _ _ hj]
-  have hyw : ∀ k, ev μ (lget w.ys k) = if k < 2 then PowerSeries.coeff k Y else 0 := by
+  have hyw : ∀ k, ev μ (lget w.ys k) = if k < N then PowerSeries.coeff k Y else 0 := by
     intro k
     rw [hys]
     split_ifs with hk
@@ -168,14 +169,14 @@ theorem checkPlace_unramW {C : Curve} {T : PQ} (hT : superF C = some T) (π μ A
       simp [lget, List.getD_eq_getElem?_getD, hk]
     · rw [lget_eq_zero (by rw [List.length_take]; omega), map_zero]
   -- the element series on the power basis: denominator `1`
-  have hden : ∀ u, Approx μ 3 (w.elemSeries C (powB C.n) 3 u).2 1 := fun u => by
-    have h := approx_elem_den (C := C) (B := powB C.n) (w := w) hμm 3 u
+  have hden : ∀ u, Approx μ (N + 1) (w.elemSeries C (powB C.n) (N + 1) u).2 1 := fun u => by
+    have h := approx_elem_den (C := C) (B := powB C.n) (w := w) hμm (N + 1) u
     rwa [denExcept_powB, CPolynomial.toPoly_one, map_one] at h
-  have hde : ∀ u, sord μ 3 (w.elemSeries C (powB C.n) 3 u).2 = 0 := fun u =>
+  have hde : ∀ u, sord μ (N + 1) (w.elemSeries C (powB C.n) (N + 1) u).2 = 0 := fun u =>
     sord_eq_of_coeff hμm (hden u) (fun j hj => absurd hj (Nat.not_lt_zero _)) (by simp) (by omega) (by omega)
-  have hnum : ∀ u, Approx μ 2 (w.elemSeries C (powB C.n) 3 u).1 (∑ i ∈ Finset.range C.n,
+  have hnum : ∀ u, Approx μ N (w.elemSeries C (powB C.n) (N + 1) u).1 (∑ i ∈ Finset.range C.n,
       Polynomial.aeval xs (tp (lget u i)) * Y ^ i) := fun u => by
-    have h := approx_elem_num (C := C) (B := powB C.n) (w := w) hμm (N := 2) (T := 3) (by omega)
+    have h := approx_elem_num (C := C) (B := powB C.n) (w := w) hμm (N := N) (T := N + 1) (by omega)
       (fun k hk => by rw [hyw, if_pos hk]) u
     rw [hxPS] at h
     rwa [Finset.sum_congr rfl fun i hi => by rw [lget_numPolyL_powB _ _ _ (Finset.mem_range.1 hi)]] at h
@@ -185,11 +186,11 @@ theorem checkPlace_unramW {C : Curve} {T : PQ} (hT : superF C = some T) (π μ A
   · exact nred_alpha hμm π A hA
   · exact nred_eq_one hμm hdeg (show ev μ (1 * 1) = 1 by rw [map_mul, hev1, mul_one])
   · -- the Hensel conjuncts
-    set R : PowerSeries (Kμ μ) := PowerSeries.mk fun j => PowerSeries.coeff (j + 2) Y with hR
+    set R : PowerSeries (Kμ μ) := PowerSeries.mk fun j => PowerSeries.coeff (j + N) Y with hR
     have hW : PowerSeries.X ^ 0 * Y = yPS w + PowerSeries.X ^ w.ys.length * R := by
       ext j
       rw [pow_zero, one_mul, map_add, hlen, PowerSeries.coeff_X_pow_mul', yPS, PowerSeries.coeff_mk, hyw]
-      by_cases h1 : j < 2
+      by_cases h1 : j < N
       · rw [if_pos h1, if_neg (by omega), add_zero]
       · rw [if_neg h1, if_pos (by omega), zero_add, hR, PowerSeries.coeff_mk, Nat.sub_add_cancel (by omega)]
     obtain ⟨P, hfac, hPbar⟩ := fPS_fac_gen hT w 0 (by rw [hlen]; omega) Y R
@@ -199,7 +200,7 @@ theorem checkPlace_unramW {C : Curve} {T : PQ} (hT : superF C = some T) (π μ A
         lget_rootSer _ _ _ (by omega), rsC_zero, ev_mod hμm]
     have hR0 : PowerSeries.constantCoeff R = ev μ w.z0 := by
       rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, hR, PowerSeries.coeff_mk, zero_add,
-        hYc 2 (by omega), hz0]
+        hYc N (by omega), hz0]
     rw [hY0, hR0] at hPbar
     rw [mul_zero, zero_add, hlen, ← hM] at hfac
     refine hensel_conj (C := C) (w := w) hμm hdeg (by rw [hTt, hM]; omega) P hfac _ hPbar ?_
@@ -243,5 +244,16 @@ theorem checkPlace_unramW {C : Curve} {T : PQ} (hT : superF C = some T) (π μ A
     erw [coeff_zero_aeval_C_add_X]
     rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, hYc 0 (by omega), hS,
       lget_rootSer _ _ _ (by omega), rsC_zero, ev_mod hμm]
+
+
+theorem checkPlace_unramW {C : Curve} {T : PQ} (hT : superF C = some T) (π μ A B : PQ) (rg : List PQ)
+    (hπ : π.leadingCoeff = 1) (hπirr : Irreducible (tp π))
+    (hμ : μ.leadingCoeff = 1) (hμirr : Irreducible (tp μ))
+    (hA : Polynomial.aeval (ev μ A) (tp π) = 0)
+    (hA' : Polynomial.aeval (ev μ A) (Polynomial.derivative (tp π)) ≠ 0)
+    (hB : ev μ B ^ C.n = Polynomial.aeval (ev μ A) (tp T)) (hB0 : ev μ B ≠ 0)
+    (hrg : ∑ k ∈ Finset.range C.n, Polynomial.aeval (ev μ A) (tp (lget rg k)) * ev μ B ^ k = ev μ pX) :
+    checkPlace C (powB C.n) π (unramW C T π μ A B rg) = true :=
+  checkPlace_unramWN hT π μ A B rg 2 le_rfl hπ hπirr hμ hμirr hA hA' hB hB0 hrg
 
 end Risch.AlgC.M1
