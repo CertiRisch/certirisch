@@ -1,4 +1,5 @@
 import Risch.AlgC.M1.ResZeroIff
+import Risch.Fac.FactorQ
 
 /-!
 # ADR 0054 stage M1e: M1-S13 `resRational_iff`
@@ -105,5 +106,58 @@ lemma res_inf_frac (p : DPlace Ck L) {e : ℤ} (he : 0 < e) (hx : (p.φ R.x).ord
   field_simp
 
 end AtInf
+
+/-! ## Linear factors and rational roots -/
+
+/-- **Every `factorQ` factor is linear iff every root (in `Ck`) is rational.** -/
+lemma factorQ_linear_iff (P : PQ) (hP : P ≠ 0) :
+    (factorQ P).all (fun fe => fe.1.natDegree == 1) = true ↔
+      ∀ z ∈ (mC (tp P)).roots, z ∈ Set.range (algebraMap ℚ Ck) := by
+  classical
+  obtain ⟨hexp, -, hmem⟩ := factorQ_spec P hP
+  set L := factorQ P with hL
+  have hlc : P.leadingCoeff ≠ 0 := by
+    rw [CPolynomial.leadingCoeff_toPoly]
+    exact leadingCoeff_ne_zero.2 (fun h => hP (CPolynomial.toPoly_injective (h.trans CPolynomial.toPoly_zero.symm)))
+  have hprod : tp P = Polynomial.C P.leadingCoeff * (L.map fun qe => tp qe.1 ^ qe.2).prod := by
+    conv_lhs => rw [← hexp]
+    rw [expandF, CPolynomial.toPoly_mul, CPolynomial.C_toPoly, Risch.Poly.toPoly_list_prod, List.map_map]
+    exact congrArg _ (congrArg List.prod (List.map_congr_left fun qe _ => CPolynomial.toPoly_pow _ _))
+  have hP0 : mC (tp P) ≠ 0 :=
+    (Polynomial.map_ne_zero_iff (algebraMap ℚ Ck).injective).2
+      (fun h => hP (CPolynomial.toPoly_injective (h.trans CPolynomial.toPoly_zero.symm)))
+  simp only [List.all_eq_true, beq_iff_eq]
+  constructor
+  · intro hlin z hz
+    rw [mem_roots hP0, IsRoot, hprod, Polynomial.map_mul, Polynomial.map_C, eval_mul, eval_C,
+      Polynomial.map_list_prod, eval_list_prod, List.map_map, List.map_map] at hz
+    have hz' := (mul_eq_zero.1 hz).resolve_left ((algebraMap ℚ Ck).injective.ne hlc |>.trans_eq (map_zero _) |> fun h => by
+      simpa using h)
+    obtain ⟨y, hy, hy0⟩ := List.mem_map.1 (List.prod_eq_zero_iff.1 hz')
+    obtain ⟨hy1, -, -⟩ := hmem y hy
+    have hm : (tp y.1).Monic := by rw [Polynomial.Monic, ← CPolynomial.leadingCoeff_toPoly]; exact hy1
+    have hd1 : (tp y.1).natDegree = 1 := by rw [← CPolynomial.natDegree_toPoly]; exact hlin y hy
+    simp only [Function.comp_apply, Polynomial.map_pow, eval_pow] at hy0
+    have h0 := pow_eq_zero_iff (n := y.2) (by have := (hmem y hy).2.2; omega) |>.1 hy0
+    rw [hm.eq_X_add_C hd1, Polynomial.map_add, Polynomial.map_X, Polynomial.map_C, eval_add, eval_X, eval_C] at h0
+    exact ⟨-(tp y.1).coeff 0, by rw [map_neg]; linear_combination -h0⟩
+  · intro hroots qe hqe
+    obtain ⟨-, hirr, he⟩ := hmem qe hqe
+    have hdeg : (mC (tp qe.1)).degree ≠ 0 := by
+      rw [degree_map, degree_eq_natDegree hirr.ne_zero]
+      exact_mod_cast hirr.natDegree_pos.ne'
+    obtain ⟨z, hz⟩ := IsAlgClosed.exists_root _ hdeg
+    have hdvd : tp qe.1 ∣ tp P := by
+      rw [hprod]
+      exact (dvd_pow_self _ (by omega)).trans
+        ((List.dvd_prod (List.mem_map_of_mem (f := fun qe : PQ × ℕ => tp qe.1 ^ qe.2) hqe)).trans (dvd_mul_left _ _))
+    have hzP : z ∈ (mC (tp P)).roots := by
+      rw [mem_roots hP0]; exact Polynomial.eval_eq_zero_of_dvd_of_eval_eq_zero (Polynomial.map_dvd _ hdvd) hz
+    obtain ⟨q, rfl⟩ := hroots z hzP
+    have hq : (tp qe.1).IsRoot q := by
+      rw [IsRoot, eval_map, eval₂_at_apply] at hz
+      exact (algebraMap ℚ Ck).injective (hz.trans (map_zero _).symm)
+    rw [CPolynomial.natDegree_toPoly]
+    exact natDegree_eq_of_degree_eq_some (degree_eq_one_of_irreducible_of_root hirr hq)
 
 end Risch.AlgC.M1
