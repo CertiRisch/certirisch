@@ -892,12 +892,11 @@ theorem torsion_iff_red_b (C : Curve) [Fact (Irreducible C.toPolyK)] (h : superM
   `p`-integrality. Completeness (`primeOfB_spec`'s first part) follows: past the fixed denominators of
   `W`, `W⁻¹`, `s`, `t`, `f`, `x₀`, `y₀`, every prime `p ≡ 1 (mod n)` passes
   (`Nat.exists_prime_gt_modEq_one`), as in G5's `exists_good_prime5`.
-- **`torsion_iff_red_b`'s proof (route (a), decided).**
+- **`torsion_iff_red_b`'s proof (route (b); item 5).**
   - The forward direction takes `k = N`.
   - Backward: if `D` is torsion and `N·D` is not principal, then `nontorsion_red` (semantic) gives the
-    disc data. On a G5 support carrying the same places (G5's bases for these curves, the places
-    carried across), `exists_checkK5_of` gives a passing `checkK5` certificate, and `checkK5_sound`
-    makes `D` non-torsion: a contradiction.
+    disc data. `exists_checkK5_of` then gives a passing `checkK5` certificate, and `checkK5_sound` makes
+    `D` non-torsion: a contradiction. Both are used in their `_of` versions, on M1's support.
 - **Rule 9c:**
 
   | input | kind |
@@ -955,6 +954,35 @@ M1-S10s and M1-S10 gain, after `hdeg`, the hypothesis that G5's `redDiv_torsion`
 - **Mutation table:** unchanged (5 caught, 1 equivalent, 1 required, exit 0).
 - **Failure sites:** `check_failure_sites.py` passed (32 rows).
 
+### Item 5 (the lead's decision, 2026-11-23): route (b), replacing route (a)
+
+> Decision: switch to route (b) for both ordRed and M1-S12ᵇ: add _of
+> versions of the needed G5 lemmas (overPl_iff_root, overPl_card,
+> redDiv_deg, redDiv_frob, redDiv_alg; exists_checkK5_of, checkK5_sound,
+> kprime5, discRank5) taking BasisFacts-style support facts instead of
+> checkSupp, with every signed-off G5 statement unchanged as a thin
+> wrapper (the M1⁰ refactor's pattern); M1's supports supply the facts
+> via checkSuppP_facts. Record it in amendment E, replacing route (a),
+> with the reason (G5's 43 uses of checkMax all go through
+> checkMaxAt_basis only for BasisFacts), so the review sees it. Then
+> start ordRed on that basis, stopping for trust-base sign-off before
+> any gate.
+
+- **Why not route (a):** G5's lemmas take `checkSupp`, which requires `checkMax C B mc`, a full
+  Round-2 certificate: (c2) the trace matrix and discriminant, (c3) Smith witnesses, (c4) the `nᵏ`
+  products in `pO`, (c5). "G5's bases for these curves" would need a producer of such certificates
+  for `powB`/`biInf` on every `superM1` curve, and a proof that they always pass (completeness): the
+  deferred M1-S4b, and more.
+- **Why route (b) suffices:** G5 never reads the Round-2 data. Its 43 uses of `checkMax` (31 files) all
+  go through `checkMaxAt_basis`, and only to obtain `BasisFacts`.
+- **What route (b) adds:** `_of` versions of `overPl_iff_root`, `overPl_card`, `redDiv_deg`,
+  `redDiv_frob`, `redDiv_alg` (for `ordRed`) and of `exists_checkK5_of`, `checkK5_sound`, `kprime5`,
+  `discRank5` (for M1-S12ᵇ), on support facts (`SuppFacts`, `BasisFacts`). Every signed-off G5
+  statement stays unchanged, as a thin wrapper over its `_of` version (the M1⁰ refactor's pattern).
+  M1's supports supply the facts through `checkSuppP_facts`.
+- **Estimate:** the M1-S12ᵇ figure of item 1 (1,500–4,000) stands, now spent on the `_of` versions in
+  place of the bases.
+
 ### Mutation table
 
 Spec `notes/decisions/0054-mutants-amendE.json`; the draft is `~/scratch/adr54/amendE/Draft.lean`, the
@@ -982,8 +1010,7 @@ exit 0
 
 **Estimate.**
 - `primeOfB` with its spec: 300–700 lines.
-- `torsion_iff_red_b` by route (a): 1,500–4,000, which includes G5's bases for these curves and the
-  place transfer.
+- `torsion_iff_red_b` by route (b): 1,500–4,000 (item 5).
 - Both lie inside the fallback row's 2,000–6,000.
 
 ## M1c build record (2026-11-22; branch `m1c`; trust base signed off)
