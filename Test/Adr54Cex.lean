@@ -117,4 +117,17 @@ theorem res_upper_branch_unreduced_false :
     norm_num
     have := D.he; omega
 
+/-! ## M1-S9 on the unreduced input (amendment C)
+
+`num = [1, 0, (1 − 2x)/7]`, `den = x² − 2` on the same curve: `num₀ + num₂·T ≡ 0 mod den`, so `g` is
+a polynomial (residue-free: in `S₁⁰`, decided on `red inp`), but the unreduced `g₀ = 1/(x² − 2)` has
+residues `±1/(2√2)`: `g − g₀` is elementary with irrational residues, so no `u` has
+`ord u = m·res` (M1-S9's conclusion fails). The guards: `resZero` holds, and the unreduced `g₀`'s
+residue polynomial `resPolyQ CE2` has a nonlinear irreducible factor. -/
+
+def CE2 : AlgInput := ⟨⟨2, [-Tq, 0]⟩, [1, 0, ofList [1/7, -2/7]], ofList [-2, 0, 1]⟩
+#guard (ofList [1] + ofList [1/7, -2/7] * Tq) % ofList [-2, 0, 1] == 0
+#guard resZero CE2
+#guard !(factorQ (resPolyQ CE2)).all fun fe => fe.1.natDegree == 1
+
 end Risch.AlgC.M1.T54C
