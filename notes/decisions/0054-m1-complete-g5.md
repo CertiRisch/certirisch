@@ -16,8 +16,12 @@
   (with `scripts/test_adr54_statements.py`, the `ci.yml` and `fullsuite.sh` lines, and lemma-map row
   `RISCH-0054-1`) is signed off by the lead (item 5). About 7,400 lines in `Risch/AlgC/M1/` (27
   modules) and about 550 more in the GC/GCInt/G5 refactor, against the calibrated 9,530–24,600.
-- **Next:** F2 (its own ADR), M1c, M1e, M1f, M1g. M1⁰ is merged (`1f025581`, record `3db26468`);
-  item 5's L-2 (the run's cost beyond genus 1) is resolved.
+- **Amendment B** (lead, 2026-11-22): M1-S5 is completed by `fibreOf_π` (the fibre is over the
+  given `π`; `checkFibre` checks a fibre against its own `fw.π`, so M1-S5 alone held for a fibre over
+  another polynomial), with the corollary `fibreOf_places` (all places over `π`, with their `e` and
+  `f`); M1c's estimate from the places spike, 1,870–4,040.
+- **Next:** M1c (places), then M1e, M1f, M1g. M1⁰ is merged (`1f025581`, record `3db26468`); F2 is
+  built (ADR 0056).
 - **Reviews:** `notes/reviews/2026-11-22-adr54.md` (v1),
   `notes/reviews/2026-11-22-adr54-rereview.md` (v2) and `notes/reviews/2026-11-22-adr54A.md`
   (amendment A and the built M1⁰ run), each with REPORT.md verbatim, the resolutions and the
@@ -282,6 +286,43 @@ The lead's decision, verbatim:
    - **L-3.** Three of `test_adr54_statements.py`'s perturbations (item 1's false M1-S14,
      `prinP_sound` on `biInf`, the unreduced M1-D15) fail by a deterministic heartbeat timeout, not
      a type mismatch. Noted; no change.
+
+## Amendment B (lead, 2026-11-22): the fibre producer pins its `π`; M1c's estimate
+
+The lead's decision, verbatim:
+
+> Then an ADR 0054 amendment (signed off):
+> M1-S5 gains fibreOf_π (fibreOf F C π).π = π as an rfl lemma pinned in
+> the statement check; a permanent negative control (a checked fibre
+> over a different π); the spike's corollary that all places over π are
+> listed with the right e and f; the same conjunct noted for the
+> general-curve statement. Update M1c's estimate from the spike
+> (1,870–4,040). Then continue milestone 1 with M1c (places), stopping
+> for trust-base sign-off before each gate.
+
+- **The finding** (the places spike, `~/scratch/spike-places/REPORT.md`, 2026-11-22; confirmed in
+  `Risch/GC/Places/Defs.lean`). `checkFibre C B fw` checks each place of `fw` against the fibre's own
+  polynomial `fw.π`, never against an argument. So M1-S5,
+  `checkFibre C (powB C.n) (fibreOf F C π) = true`, also holds for a producer that returns a correct
+  fibre over some other polynomial. It is a completeness statement too weak in a stage not yet built,
+  not a soundness gap: no `integral` or `notElementary` answer depends on it, and the entry points'
+  soundness (M1-S16, M1-S17) holds for whatever support passed the checks. A wrong fibre would make
+  the run refuse or miss places. The fibre at infinity is already pinned (`checkSuppP` requires
+  `s.inf.π == pX`).
+- **The fix (signed off).**
+  1. **`fibreOf_π`** (`(fibreOf F C π).π = π`), proved by `rfl` from the built body and pinned in
+     the statement check (as `gcertOf_s` carries amendment A item 3).
+  2. **A permanent negative control** in `Test/Adr54.lean`: a fibre over a different `π` that passes
+     `checkFibre`, and is therefore excluded only by `fibreOf_π`.
+  3. **The corollary `fibreOf_places`** (M1-S5c): every prime of `OC C` over `π` is one of the listed
+     places, each with its expansion and valuation, ramification index `e` and inertia degree
+     `deg μ / deg π`. It follows from `fibreOf_π`, M1-S5 and `fibre_complete_of_basis`
+     (`Risch/GC/Places/Fibre.lean`) with the basis facts of M1-S4c.
+  4. **The general-curve statement** (milestone 1 beyond `yⁿ = T`, or ADR 0052's later stages) gets
+     the same conjunct `(fibreOfGen C B π).π = π` when it is drafted.
+- **M1c's estimate** becomes 1,870–4,040 calibrated (the spike: raw 2,200–4,750; anchored on P3,
+  841 lines for the closed form at infinity against 430–1,000), replacing 700–1,700 (§Stages; the
+  totals are updated).
 
 ## Decisions after the TD-S spike (lead, 2026-11-22), verbatim
 
@@ -580,7 +621,7 @@ proof with no template, or a refactor across signed-off proofs. F1 came in at 4,
 | M1⁰ | `integrateM10`, headline, statement check | S20⁰ | 600–1,500 | 0.85 | 500–1,300 |
 | **M1⁰ total** | | | | | **9,530–24,600** |
 | F2 | factorization over `ℚ(α)` with completeness (ADR 0052's F2; its own ADR) | — | 3,000–8,000 | 0.85 | 2,600–6,800 (superseded: 5,820–14,380, ADR 0056 v2) |
-| M1c | finite fibres (ramified closed form; unramified by F2) | S5 | 800–2,000 | 0.85 | 700–1,700 |
+| M1c | finite fibres (ramified closed form; unramified by F2) | S5, S5c | 800–2,000 (amendment B: 2,200–4,750) | 0.85 | 700–1,700 (amendment B: 1,870–4,040) |
 | M1e | `resRational` decided | S13 | 500–1,500 | 0.85 | 430–1,300 |
 | M1e | no residues at branch places | S22 | 300–900 | 0.85 | 260–770 |
 | M1e | Trager's step (generalizing `trager_core`) | S9 | 1,500–5,000 | 0.85 | 1,300–4,300 |
@@ -590,9 +631,9 @@ proof with no template, or a refactor across signed-off proofs. F1 came in at 4,
 | M1f | `ordRed` over `𝔽_q` (`L(D)` over `𝔽_p`), sound and complete | S10s, S10 | 2,500–6,000 | 2× | 5,000–12,000 |
 | M1f | TD-S by the spike's route: fallback (d) / route (a) | S12 | 1,000–3,000 / 6,000–15,000 | 2× / T5 | 2,000–6,000 / 6,000–15,000 (superseded: 6,000–17,000 after K0, 12,000–32,100 standalone; §Decisions after the TD-S spike) |
 | M1g | `integrateM1`, headline, statement check | S20 | 1,000–2,500 | 0.85 | 850–2,100 |
-| **M1 after M1⁰** (excl. F2, TD-S) | | | | | **11,160–29,700** |
-| **total, TD-S fallback (d)** (M1⁰ + rest + F2 + fallback) | | | | | **25,290–67,100** (with ADR 0056's F2: 28,510–74,680) |
-| **total, TD-S route (a)** (M1⁰ + rest + F2 + route (a)) | | | | | **29,290–76,100** (superseded: 29,290–78,100 after K0; with ADR 0056's F2: 32,510–83,680, after K0 32,510–85,680) |
+| **M1 after M1⁰** (excl. F2, TD-S) | | | | | **11,160–29,700** (amendment B: 12,330–32,040) |
+| **total, TD-S fallback (d)** (M1⁰ + rest + F2 + fallback) | | | | | **25,290–67,100** (with ADR 0056's F2: 28,510–74,680; with amendment B's M1c: 29,680–77,020) |
+| **total, TD-S route (a)** (M1⁰ + rest + F2 + route (a)) | | | | | **29,290–76,100** (superseded: 29,290–78,100 after K0; with ADR 0056's F2: 32,510–83,680, after K0 32,510–85,680; with amendment B's M1c: 33,680–86,020, after K0 33,680–88,020) |
 
 The total is above v1's 15,050–42,000. That is the omitted items (L-4): F2, the closed form at
 infinity, the split, the bridges, TD-S. It is also above the scoping report's 15,000–35,000 for the
@@ -719,6 +760,7 @@ The `notElementary` exhibit for `S₁⁰` (`∫ dx/y`: `ResidueFree`) and a nonz
 | an entry point accepts a false principal divisor (H-1) | a false `integral` | `prinP_sound` |
 | an entry point accepts a wrong `L(D)` basis | a false answer in the linear system | `LP_basis` |
 | a fibre producer fails | the run refuses | `checkFibre_fibreOf`, `checkFibre_fibreInfOf` |
+| a checked fibre over another polynomial (amendment B) | the run refuses or misses places | `fibreOf_π`, `fibreOf_places` |
 | `g₀` dropped wrongly (M-2) | a false answer | `elementary_iff_upper` |
 | residues of the upper part at branch places misread (M-2) | wrong divisor | `res_upper_branch` |
 | Hermite fails | the run refuses | `checkHerm_hermOf` |
@@ -1210,6 +1252,26 @@ def fibreOf (F : FactorDeliverable) (C : Curve) (π : PQ) : FibreW := sorry
 theorem checkFibre_fibreOf (F : FactorDeliverable) (C : Curve) (h : superM1 C = true) (π : PQ)
     (hπ : π.leadingCoeff = 1) (hirr : Irreducible (CPolynomial.toPoly π)) :
     checkFibre C (powB C.n) (fibreOf F C π) = true := by
+  sorry
+
+/-- **M1-S5's pin (amendment B).** The fibre is over the given `π` (`checkFibre` checks a fibre
+against its own `fw.π`). `rfl` from the built body. -/
+theorem fibreOf_π (F : FactorDeliverable) (C : Curve) (π : PQ) : (fibreOf F C π).π = π := by
+  sorry
+
+/-- **M1-S5c (amendment B; the spike's corollary).** All places over `π` are listed, each with its
+expansion and valuation, ramification index and inertia degree. -/
+theorem fibreOf_places (F : FactorDeliverable) (C : Curve) [Fact (Irreducible C.toPolyK)]
+    (h : superM1 C = true) (π : PQ) (hπ : π.leadingCoeff = 1) (hirr : Irreducible (CPolynomial.toPoly π)) :
+    ∃ P : Fin (fibreOf F C π).places.length → Ideal (OC C),
+      Function.Injective P ∧
+      (∀ i, ∃ ε : FF C →+* LaurentSeries (AdjoinRoot (CPolynomial.toPoly ((fibreOf F C π).places.get i).μ)),
+        IsExpansion C ((fibreOf F C π).places.get i) (RingEquiv.refl _) ε ∧ IsPlaceValuation C ε (P i)) ∧
+      (∀ i, (P i).IsMaximal ∧ (P i).LiesOver (Ideal.span {CPolynomial.toPoly π}) ∧
+        (P i).ramificationIdx (Polynomial ℚ) = ((fibreOf F C π).places.get i).e ∧
+        (P i).inertiaDeg (Polynomial ℚ) = ((fibreOf F C π).places.get i).μ.natDegree / π.natDegree) ∧
+      ∀ Q : Ideal (OC C), Q.IsPrime → Q.LiesOver (Ideal.span {CPolynomial.toPoly π}) →
+        ∃ i, Q = P i := by
   sorry
 
 /-- **M1-D9. The fibre at infinity** (one totally ramified rational place, `gcd(n, deg T) = 1`). -/
