@@ -139,4 +139,95 @@ theorem gVal_rem {J : AlgInput} (hS : superM1 J.C = true) (hd : J.den ≠ 0)
   rw [show (gin J).C.n = J.C.n from rfl] at hb
   rw [hb, eVal_gFull hS hlen R, hld]
 
+/-! ### The remainder with the rational part's logs subtracted (the lead's decision, M1g-b) -/
+
+/-- `v′/v` on `powB` (`y⁰` coordinate only). -/
+def rlogB (n : ℕ) (v : PQ) : BElt :=
+  ⟨(List.range n).map fun k => if k = 0 then CPolynomial.derivative v else 0, v⟩
+
+/-- **The full remainder** `g − a·u′/u − Σ cᵢ·vᵢ′/vᵢ`, the rational part's logs `(cᵢ, vᵢ)` subtracted
+too, so that it has no residues (M1g-b). -/
+def remB2 (J : AlgInput) (s : WSupp) (pc : PCert) (a : ℚ) (logs : List (ℚ × PQ)) : BElt :=
+  logs.foldl (fun g cv => bsub J.C.n g (rlogB J.C.n cv.2) cv.1) (remB J s pc a)
+
+/-- `(v(x))′ = v′(x)` in a realization. -/
+lemma vx_derivative {J : AlgInput} (hS : superM1 J.C = true) (R : AlgReal J Ck L) (v : PQ) :
+    (R.vx v)′ = R.vx (CPolynomial.derivative v) := by
+  haveI : Fact (Irreducible (gin J).C.toPolyK) := ⟨irreducible_of_checkEis' _ _ (checkEis_eisOf _ hS)⟩
+  set G := R.toG hS
+  have hΦ : ∀ q : PQ, G.Φ₀ (algebraMap ℚ[X] (RatFunc ℚ) (tp q)) = R.vx q := fun q => by
+    rw [G.Φ₀_algebraMap]; rfl
+  rw [← hΦ, ← hΦ, ← G.Φ₀_deriv]
+  congr 1
+  refine (Risch.ratDeriv_algebraMap _).trans ?_
+  rw [CPolynomial.derivative_toPoly]
+
+/-- `rlogB` evaluates to `v′/v`. -/
+lemma eVal_rlogB {J : AlgInput} (hS : superM1 J.C = true) (R : AlgReal J Ck L) (v : PQ) :
+    (R.toG hS).eVal (powB J.C.n) (rlogB J.C.n v) = (R.vx v)′ / R.vx v := by
+  haveI : Fact (Irreducible (gin J).C.toPolyK) := ⟨irreducible_of_checkEis' _ _ (checkEis_eisOf _ hS)⟩
+  set G := R.toG hS
+  have hn : 0 < J.C.n := by have := two_le_n_of_superF (infData_facts hS).choose_spec.1; omega
+  rw [GReal.eVal, vx_derivative hS R]
+  congr 1
+  rw [Finset.sum_eq_single 0]
+  · rw [rlogB, lget_map_range _ (show 0 < J.C.n from hn), if_pos rfl]
+    erw [G.bL_powB 0 hn]
+    rw [pow_zero, mul_one]; rfl
+  · intro k hk hk0
+    simp only [rlogB]
+    rw [lget_map_range (fun k => if k = 0 then CPolynomial.derivative v else 0)
+      (show k < J.C.n from Finset.mem_range.1 hk), if_neg hk0]
+    simp [GReal.vx, CPolynomial.toPoly_zero]
+  · intro h; exact absurd (Finset.mem_range.2 hn) h
+
+/-- The fold of rational log terms: its denominator stays nonzero, and its value is the start's
+minus `Σ c·v′/v`. -/
+lemma eVal_foldl_rlogB {J : AlgInput} (hS : superM1 J.C = true) (R : AlgReal J Ck L)
+    (logs : List (ℚ × PQ)) (hl : ∀ cv ∈ logs, cv.2 ≠ 0) (g : BElt) (hg : g.d ≠ 0) :
+    (logs.foldl (fun g cv => bsub J.C.n g (rlogB J.C.n cv.2) cv.1) g).d ≠ 0 ∧
+    (R.toG hS).eVal (powB J.C.n) (logs.foldl (fun g cv => bsub J.C.n g (rlogB J.C.n cv.2) cv.1) g) =
+      (R.toG hS).eVal (powB J.C.n) g -
+        (logs.map fun cv => algebraMap ℚ L cv.1 * ((R.vx cv.2)′ / R.vx cv.2)).sum := by
+  haveI : Fact (Irreducible (gin J).C.toPolyK) := ⟨irreducible_of_checkEis' _ _ (checkEis_eisOf _ hS)⟩
+  induction logs generalizing g with
+  | nil => simp [hg]
+  | cons cv logs ih =>
+    have hv := hl cv List.mem_cons_self
+    have hg' : (bsub J.C.n g (rlogB J.C.n cv.2) cv.1).d ≠ 0 := by
+      show g.d * cv.2 ≠ 0
+      exact pq_mul_ne hg hv
+    obtain ⟨h1, h2⟩ := ih (fun cv' h => hl cv' (List.mem_cons_of_mem _ h)) _ hg'
+    refine ⟨h1, ?_⟩
+    rw [List.foldl_cons, h2]
+    have hb := GReal.eVal_bsub (R.toG hS) (powB J.C.n) g (rlogB J.C.n cv.2) cv.1 hg hv
+    rw [show (gin J).C.n = J.C.n from rfl] at hb
+    rw [hb, eVal_rlogB hS R, List.map_cons, List.sum_cons]
+    ring
+
+/-- **The full remainder's integrand** `g − a·u′/u − Σ c·v′/v` (with `checkPrinP` passing). -/
+theorem gVal_rem2 {J : AlgInput} (hS : superM1 J.C = true) (hd : J.den ≠ 0)
+    (hlen : J.num.length ≤ J.C.n) (R : AlgReal J Ck L) (s : WSupp) (hs : checkSuppP J.C s = true)
+    (mD mE : Mults) (pc : PCert) (hpc : checkPrinP J.C s mD mE pc = true) (a : ℚ)
+    (logs : List (ℚ × PQ)) (hl : ∀ cv ∈ logs, cv.2 ≠ 0) :
+    (R.toG hS).eVal (powB J.C.n) ⟨pc.u, piPow (s.fins.map (·.π)) pc.aexp⟩ ≠ 0 ∧
+      (remB2 J s pc a logs).d ≠ 0 ∧
+      (R.toRem (remB2 J s pc a logs)).gVal = R.gVal - algebraMap ℚ L a *
+        Differential.logDeriv ((R.toG hS).eVal (powB J.C.n) ⟨pc.u, piPow (s.fins.map (·.π)) pc.aexp⟩) -
+        (logs.map fun cv => algebraMap ℚ L cv.1 * ((R.vx cv.2)′ / R.vx cv.2)).sum := by
+  haveI hirr : Fact (Irreducible J.C.toPolyK) := ⟨irreducible_of_checkEis' _ _ (checkEis_eisOf _ hS)⟩
+  obtain ⟨hu0, hrem⟩ := gVal_rem hS hd hlen R s hs mD mE pc hpc a
+  have hed : (remB J s pc a).d ≠ 0 := by
+    have h1 := ldElt_d_ne_of (C := J.C) (c := gcLog J.C s) (checkC01_basis (checkC01_mcPow J.C hS))
+      (checkDeriv_derivOf J.C hS) (checkSuppP_facts hs).fibs pc
+    intro h0
+    have h2 := congrArg CPolynomial.toPoly h0
+    simp only [remB, bsub, gFull, CPolynomial.toPoly_mul, CPolynomial.toPoly_zero] at h2
+    rcases mul_eq_zero.1 h2 with h3 | h3
+    · exact hd (CPolynomial.toPoly_injective (by rw [h3, CPolynomial.toPoly_zero]))
+    · exact h1 (CPolynomial.toPoly_injective (by rw [h3, CPolynomial.toPoly_zero]))
+  obtain ⟨hd2, hv2⟩ := eVal_foldl_rlogB hS R logs hl (remB J s pc a) hed
+  refine ⟨hu0, hd2, ?_⟩
+  rw [gVal_remIn hS R, remB2, hv2, ← gVal_remIn hS R, hrem]
+
 end Risch.AlgC.M1

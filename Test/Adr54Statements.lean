@@ -727,7 +727,7 @@ def solveRest_C (inp : AlgInput) (J : AlgInput) (extra : List (PQ × AElt)) : Al
     | .incons _ => .notElementary
 example : @solveRest_C = @_root_.Risch.AlgC.M1.solveRest := rfl
 
--- resBranch: M1g-a's run body (M1-D20; for the trust-base sign-off)
+-- resBranch: M1g-b's run body (M1-D20, the remainder subtracting the rational logs too; the lead's decision, for re-sign-off)
 def resBranch_C (inp : AlgInput) (J : AlgInput) (h : superM1 J.C = true) : AlgResult inp :=
   match hT : superF J.C, hA : basePt J.C with
   | some T, some (x₀, y₀) =>
@@ -744,9 +744,12 @@ def resBranch_C (inp : AlgInput) (J : AlgInput) (h : superM1 J.C = true) : AlgRe
       match prinOf J.C s' mN with
       | none => .notElementary
       | some pc =>
-        let a : ℚ := 1 / ((rd.1 : ℚ) * N)
-        _root_.Risch.AlgC.M1.solveRest inp (remIn J (remB J s' pc a))
-          [(pC a, bAElt J.C.n ⟨pc.u, piPow (s'.fins.map (·.π)) pc.aexp⟩)]
+        match ratCert J with
+        | none => .refused .outOfScope
+        | some rc =>
+          let a : ℚ := 1 / ((rd.1 : ℚ) * N)
+          _root_.Risch.AlgC.M1.solveRest inp (remIn J (remB2 J s' pc a rc.logs))
+            (ratLogs rc ++ [(pC a, bAElt J.C.n ⟨pc.u, piPow (s'.fins.map (·.π)) pc.aexp⟩)])
   | _, _ => .refused .outOfScope
 example : @resBranch_C = @_root_.Risch.AlgC.M1.resBranch := rfl
 

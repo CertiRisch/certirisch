@@ -24,8 +24,8 @@
   },
   {
    "name": "G2 resBranch: the log coefficient 1/m",
-   "old": "        let a : ℚ := 1 / ((rd.1 : ℚ) * N)",
-   "new": "        let a : ℚ := 1 / (rd.1 : ℚ)"
+   "old": "          let a : ℚ := 1 / ((rd.1 : ℚ) * N)",
+   "new": "          let a : ℚ := 1 / (rd.1 : ℚ)"
   },
   {
    "name": "G3 solveRest: the rational logs dropped",
