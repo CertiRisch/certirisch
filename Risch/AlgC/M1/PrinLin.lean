@@ -68,4 +68,103 @@ lemma vecL_combU (us : List (ℕ × ℕ)) (v : ℕ → ℚ) :
   rw [CPolynomial.toPoly_mul, Risch.NumField.toPoly_pC, map_mul, mul_assoc]
 end VecL
 
+/-! ## One place -/
+
+lemma flatMap_range_map {α : Type*} (d : ℕ) (hd : 0 < d) (g : ℕ → ℕ → α) : ∀ t : ℕ,
+    (List.range t).flatMap (fun k => (List.range d).map (g k)) =
+      (List.range (t * d)).map fun r => g (r / d) (r % d)
+  | 0 => by simp
+  | t + 1 => by
+    rw [List.range_succ, List.flatMap_append, flatMap_range_map d hd g t, show (t + 1) * d = t * d + d by ring,
+      List.range_add, List.map_append, List.flatMap_singleton, List.map_map]
+    congr 1
+    refine List.map_congr_left fun q hq => ?_
+    have hq' := List.mem_range.1 hq
+    simp only [Function.comp_apply]
+    rw [show t * d + q = q + d * t by ring, Nat.add_mul_div_left _ _ hd, Nat.div_eq_of_lt hq', zero_add,
+      Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hq']
+
+lemma condVec_eq_map (C : Curve) (w : PlaceW) (t : ℕ) (u : List PQ) (hd : 0 < w.μ.natDegree) :
+    condVec C w t u = (List.range (t * w.μ.natDegree)).map fun r =>
+      (nred w.μ (lget (w.elemSeries C (powB C.n) (max (w.M + 1) (w.ys.length + 1)) u).1
+        (r / w.μ.natDegree))).coeff (r % w.μ.natDegree) := by
+  unfold condVec resCoords
+  exact flatMap_range_map _ hd (fun k q => (nred w.μ (lget (w.elemSeries C (powB C.n)
+    (max (w.M + 1) (w.ys.length + 1)) u).1 k)).coeff q) t
+
+section PlaceLin
+variable {C : Curve} [Fact (Irreducible C.toPolyK)]
+
+local notation "ιA" => algebraMap (Polynomial ℚ) (FF C)
+
+/-- **The conditions at one checked place are linear** (below the precision). -/
+lemma condVec_combU (hS : superM1 C = true) (w : PlaceW) (π : PQ)
+    (hw : checkPlace C (powB C.n) π w = true) (t : ℕ) (ht : t ≤ w.ys.length) (us : List (ℕ × ℕ))
+    (v : ℕ → ℚ) (r : ℕ) :
+    (condVec C w t (combU C.n us v)).getD r 0 = ∑ c ∈ Finset.range us.length,
+      v c * (condVec C w t (monoU C.n (us.getD c (0, 0)).1 (us.getD c (0, 0)).2)).getD r 0 := by
+  classical
+  have hmax := checkC01_basis (checkC01_mcPow C hS)
+  have pc := placeCheck_of hw
+  have : Fact (Irreducible (tp w.μ)) := ⟨irreducible_of_checkIrrQZ _ _ _ pc.μIrr⟩
+  have hμm := monic_of_checkIrrQZ pc.μIrr
+  have hd : 0 < w.μ.natDegree := by rw [CPolynomial.natDegree_toPoly]; exact (Fact.out : Irreducible (tp w.μ)).natDegree_pos
+  obtain ⟨ε, hε, -⟩ := placeOf_spec hmax w hw
+  set T := max (w.M + 1) (w.ys.length + 1)
+  simp only [condVec_eq_map C w t _ hd]
+  by_cases hr : r < t * w.μ.natDegree
+  · simp only [List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range hr, Option.map_some,
+      Option.getD_some]
+    set k := r / w.μ.natDegree with hk
+    have hkN : k < w.ys.length := by
+      have : r / w.μ.natDegree < t := (Nat.div_lt_iff_lt_mul hd).2 hr
+      omega
+    -- the coefficient `k` of the true series, for any coordinates
+    have happ : ∀ u, ev w.μ (lget (w.elemSeries C (powB C.n) T u).1 k) = PowerSeries.coeff k (numTrue hmax hε u) :=
+      fun u => approx_num hmax hμm hε u k hkN
+    -- `numTrue` is linear in the coordinates
+    have hnum : numTrue hmax hε (combU C.n us v) = ∑ c ∈ Finset.range us.length,
+        PowerSeries.C (algebraMap ℚ (Kμ w.μ) (v c)) *
+          numTrue hmax hε (monoU C.n (us.getD c (0, 0)).1 (us.getD c (0, 0)).2) := by
+      have hz : zOC hmax (combU C.n us v) = ∑ c ∈ Finset.range us.length,
+          algebraMap (Polynomial ℚ) (OC C) (Polynomial.C (v c)) *
+            zOC hmax (monoU C.n (us.getD c (0, 0)).1 (us.getD c (0, 0)).2) := by
+        apply Subtype.ext
+        rw [show (zOC hmax (combU C.n us v)).1 = vecL (powB C.n) C (combU C.n us v) from rfl, vecL_combU,
+          AddSubmonoidClass.coe_finset_sum]
+        exact Finset.sum_congr rfl fun c _ => rfl
+      simp only [numTrue, denExcept_powB, CPolynomial.toPoly_one, map_one, mul_one, hz, map_sum, map_mul]
+      refine Finset.sum_congr rfl fun c _ => ?_
+      rw [show sigmaW hε (algebraMap (Polynomial ℚ) (OC C) (Polynomial.C (v c))) =
+        rhoW w (Polynomial.C (v c)) from sigma_algebraMap ε (rhoW w) (eps_algebraMap hε) _]
+      simp only [rhoW, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, Polynomial.aeval_C, PowerSeries.algebraMap_apply]
+      rfl
+    -- `mk` of the combination's coefficient is the combination of the `mk`s
+    have hmk : AdjoinRoot.mk (tp w.μ) (tp (lget (w.elemSeries C (powB C.n) T (combU C.n us v)).1 k)) =
+        AdjoinRoot.mk (tp w.μ) (∑ c ∈ Finset.range us.length, Polynomial.C (v c) *
+          tp (lget (w.elemSeries C (powB C.n) T (monoU C.n (us.getD c (0, 0)).1 (us.getD c (0, 0)).2)).1 k)) := by
+      have h1 := happ (combU C.n us v)
+      rw [ev_apply, hnum, map_sum] at h1
+      rw [h1, map_sum]
+      refine Finset.sum_congr rfl fun c _ => ?_
+      rw [PowerSeries.coeff_C_mul, ← happ, ev_apply, map_mul, AdjoinRoot.mk_C]
+      rfl
+    have hmod := congrArg (AdjoinRoot.modByMonicHom hμm) hmk
+    rw [AdjoinRoot.modByMonicHom_mk, AdjoinRoot.modByMonicHom_mk, sum_modByMonic] at hmod
+    have hc := congrArg (fun p => Polynomial.coeff p (r % w.μ.natDegree)) hmod
+    simp only [Polynomial.finsetSum_coeff] at hc
+    rw [CPolynomial.coeff_toPoly, toPoly_nred hμm, hc]
+    refine Finset.sum_congr rfl fun c _ => ?_
+    rw [CPolynomial.coeff_toPoly, toPoly_nred hμm, ← smul_eq_C_mul, smul_modByMonic, Polynomial.coeff_smul,
+      smul_eq_mul]
+    rfl
+  · have hnone : ∀ u : List PQ, ((List.range (t * w.μ.natDegree)).map fun r =>
+        (nred w.μ (lget (w.elemSeries C (powB C.n) (max (w.M + 1) (w.ys.length + 1)) u).1
+          (r / w.μ.natDegree))).coeff (r % w.μ.natDegree)).getD r 0 = 0 := fun u => by
+      rw [List.getD_eq_getElem?_getD, List.getElem?_eq_none (by simp; omega)]; rfl
+    rw [hnone]
+    exact (Finset.sum_eq_zero fun c _ => by rw [hnone, mul_zero]).symm
+
+end PlaceLin
+
 end Risch.AlgC.M1
