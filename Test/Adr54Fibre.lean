@@ -35,6 +35,9 @@ def fibInfo (C : Curve) (π : PQ) : Bool × List (ℕ × ℕ) :=
 #guard fibInfo C3 (q [1, 1]) == (true, [(2, 1)])
 #guard fibInfo C3 (q [1, -1, 1]) == (true, [(2, 2)])
 #guard fibInfo C3 (q [1, 0, 1]) == (true, [(1, 4)])
+-- over x² − 4x − 4, `T(α) = (2α + 1)²`: two places of degree 2 over `ℚ(α)`, so the separator
+-- is a linear factor's coordinates, top coordinate included (the shared harness's M17)
+#guard fibInfo C3 (q [-4, -4, 1]) == (true, [(1, 2), (1, 2)])
 -- y³ = x² + 1: over x² + 2 (the places spike's fibre: `Y³ − T(α)` splits as degrees 1 and 2 over
 -- `ℚ(α)`, the second through the norm-and-shift primitive element), over x, and ramified over x² + 1
 abbrev C32 : Curve := sup 3 (q [1, 0, 1])
