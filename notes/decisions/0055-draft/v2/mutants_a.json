@@ -1,0 +1,96 @@
+{
+ "draft": "Draft.lean",
+ "tests": [
+  "TestsBody.lean"
+ ],
+ "helpers": [],
+ "equivalent": {},
+ "required": {},
+ "mutants": [
+  {
+   "name": "M1 genL ignores the shift",
+   "old": "(fun t => t - LvlK.cst (s.n + 1) h)",
+   "new": "(fun t => t)"
+  },
+  {
+   "name": "M2 genE drops the ledger check",
+   "old": "if q - s.shK c ≠ combA σ L m then throw s!\"position {p}: dropped constant not in the ledger\"",
+   "new": "if False then throw s!\"position {p}: dropped constant not in the ledger\""
+  },
+  {
+   "name": "M3 genE value without the ledger factor",
+   "old": "let corr := radProdK (fun j => - vecOf c s.n j) s.T.rad * LvlK.cst s.n (combB σ L m)",
+   "new": "let corr := radProdK (fun j => - vecOf c s.n j) s.T.rad"
+  },
+  {
+   "name": "M4 rwE constant without the shifts",
+   "old": "if q + s.shK k ≠ combA σ L m then throw s!\"position {p}: exp constant not in the ledger\"",
+   "new": "if q ≠ combA σ L m then throw s!\"position {p}: exp constant not in the ledger\""
+  },
+  {
+   "name": "M5 rwL constant without the shifts",
+   "old": "let lam : K := (combA σ L m - s.shK k) / (N : K)",
+   "new": "let lam : K := combA σ L m / (N : K)"
+  },
+  {
+   "name": "M6 rwL accepts N = 0",
+   "old": "if N = 0 then throw s!\"position {p}: N = 0\"",
+   "new": "if False then throw s!\"position {p}: N = 0\""
+  },
+  {
+   "name": "M7 descent: the top value unchecked",
+   "old": "if LvlK.mapF ι s.n top₀ ≠ v then throw \"descent: the top value does not match\"",
+   "new": "if False then throw \"descent: the top value does not match\""
+  },
+  {
+   "name": "M8 descent: the tower unchecked",
+   "old": "if !towEq (TowerK.mapF ι T₀') s.T then throw \"descent: the tower does not match\"",
+   "new": "if False then throw \"descent: the tower does not match\""
+  },
+  {
+   "name": "M9 descent: regularity over K0 unchecked",
+   "old": "if !regularS T₀' then throw \"the tower is not regular\"",
+   "new": "if False then throw \"the tower is not regular\""
+  },
+  {
+   "name": "M10 ledger: index unchecked",
+   "old": "| .logK j c b => j == i && c != 0 && b != 0",
+   "new": "| .logK _ c b => c != 0 && b != 0"
+  },
+  {
+   "name": "M11 ledger: c = 0 accepted",
+   "old": "| .logK j c b => j == i && c != 0 && b != 0",
+   "new": "| .logK j _ b => j == i && b != 0"
+  },
+  {
+   "name": "M12 ledger: b = 0 accepted",
+   "old": "| .logK j c b => j == i && c != 0 && b != 0",
+   "new": "| .logK j c _ => j == i && c != 0"
+  },
+  {
+   "name": "M13 ledger: length unchecked",
+   "old": "  L.length ≤ J &&\n",
+   "new": "  true &&\n"
+  },
+  {
+   "name": "M14 builder never refuses rootOverLog",
+   "old": "          | none => .fail .rootOverLog",
+   "new": "          | none => .fail (.internal \"no rebase\")"
+  },
+  {
+   "name": "M15 builder: no pass 2",
+   "old": "if b1.ev = [] then (checked c1, some b1) else",
+   "new": "if true then (checked c1, some b1) else"
+  },
+  {
+   "name": "M16 shifts: no exp-generator candidate",
+   "old": "    let cand := cand <|> idx.findSome? fun j =>",
+   "new": "    let cand := cand <|> ([] : List ℕ).findSome? fun j =>"
+  },
+  {
+   "name": "M17 builder: genE never drops the symbols",
+   "old": "let q : K := ((ch0 c).bind fun v0 => constOfK (v - LvlK.mapF cf.ι s.n v0)).getD 0",
+   "new": "let q : K := 0"
+  }
+ ]
+}

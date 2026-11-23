@@ -232,6 +232,21 @@ def G17 : E := .exp (.add X (.log (q 2)))
 -- (M18 refuses `tooMany`)
 def G18 : E := .add (.add (.exp (q 1)) (.exp pn)) (.exp (.mul pn pn))
 #guard report G18 == "gen n=0 L=3"
+-- G36 the sign of a log constant is absorbed by the builder itself, not by `logRel`: with an ops
+-- record whose `logRel` always declines, C7 (`κ = −1`) is still absorbed with no ledger entry
+-- (M36 drops the `κ₀² = 1` branch; with `opsFQ`'s `logRel` the trivial relation hides it)
+def cfNoRel (J : ℕ) : BCfg (FQ 0) (FQ (0 + J)) :=
+  { cfFQ 0 J with ops := { (cfFQ 0 J).ops with logRel := fun _ _ => none } }
+def reportNoRel (e : E) : String :=
+  match buildC (cfNoRel (nEL e)) e with
+  | .error w => refuseS w
+  | .ok c =>
+    match repOfC (cfNoRel (nEL e)).ι (nEL e) (cfNoRel (nEL e)).σ (e.mapC (cfNoRel (nEL e)).ι) c with
+    | .error m => s!"rejected: {m}"
+    | .ok o => s!"{if o.descent.isSome then "abs" else "gen"} n={o.n} L={o.ledger.length}"
+#guard reportNoRel C7 == "abs n=1 L=0"
+-- its control: with `logRel` declining, an ordinary log constant still gets its own entry
+#guard reportNoRel (.log (q 2)) == "gen n=0 L=1"
 
 /-! ## V: v2 (the lead's decisions on the completeness spike) -/
 

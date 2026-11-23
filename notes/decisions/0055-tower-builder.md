@@ -1,6 +1,6 @@
 # ADR 0055: the complete Lean tower builder
 
-**Status: draft v2 in progress (2026-11-23), after the lead's decisions on the completeness spike; v1 (2026-11-22) below where not superseded; nothing signed off.** v0.1 (prose,
+**Status: draft v2 (2026-11-23), after the lead's decisions on the completeness spike, with the full checklist (mutation 34/34 caught); stopped for the lead's review brief; v1 (2026-11-22) below where not superseded; nothing signed off.** v0.1 (prose,
 the measurements R-T1–R-T3, the decisions) was answered by the lead (below); v1 adds the Lean draft
 (`~/scratch/adr55/Draft.lean`, Appendix A: definitions, statements with `sorry`), its tests
 (Appendix B) and the full pre-sign-off checklist (`--strict-listings`).
@@ -309,7 +309,100 @@ exit 0
 
 ### 8. Mutation table (v2)
 
-MUTATION_V2
+Run with the shared harness (`scripts/mutate_common.py`, `wt-adr53`'s copy, main's), correctness
+mode (no lock), nice 19, each run under its own 16 GB scope with a 12 GB cap per compile. The spec
+`~/scratch/adr55/v2/mutants.json` (copied as `0055-draft/v2/mutants.json`) was split in two halves
+run concurrently (the lead, 2026-11-23: "split ADR 0055 v2's mutation spec into two halves and run
+them concurrently, each under its own memory cap"); an earlier single run was stopped at M7 with
+its buffered output lost, so it counts for nothing.
+
+```
+cd ~/scratch/wt-adr53
+PYTHONUNBUFFERED=1 systemd-run --user --scope -q -p MemoryMax=16G -p MemorySwapMax=0 -p OOMPolicy=continue -- \
+  nice -n 19 python3 scripts/mutate_common.py ~/scratch/adr55/v2/mutants_X.json \
+  --root ~/scratch/wt-adr53 --timeout 3000 --memory-max 12288 --strict-listings
+```
+
+with `X = a` (M1–M17), `b` (M18–M36), then `c` (M30 and M36 again, after the two fixes below).
+
+**Half A** (`mutants_a.json`), exit 0:
+
+```
+memory cap (rule 13): 12288 MB per compile
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (752.9 s, peak 5112 MB)
+M1 genL ignores the shift: 3 #guard failures, 0 other errors -> caught
+M2 genE drops the ledger check: 1 #guard failures, 0 other errors -> caught
+M3 genE value without the ledger factor: 3 #guard failures, 0 other errors -> caught
+M4 rwE constant without the shifts: 1 #guard failures, 0 other errors -> caught
+M5 rwL constant without the shifts: 1 #guard failures, 0 other errors -> caught
+M6 rwL accepts N = 0: 1 #guard failures, 0 other errors -> caught
+M7 descent: the top value unchecked: 1 #guard failures, 0 other errors -> caught
+M8 descent: the tower unchecked: 1 #guard failures, 0 other errors -> caught
+M9 descent: regularity over K0 unchecked: 1 #guard failures, 0 other errors -> caught
+M10 ledger: index unchecked: 1 #guard failures, 0 other errors -> caught
+M11 ledger: c = 0 accepted: 1 #guard failures, 0 other errors -> caught
+M12 ledger: b = 0 accepted: 1 #guard failures, 0 other errors -> caught
+M13 ledger: length unchecked: 1 #guard failures, 0 other errors -> caught
+M14 builder never refuses rootOverLog: 3 #guard failures, 0 other errors -> caught
+M15 builder: no pass 2: 3 #guard failures, 0 other errors -> caught
+M16 shifts: no exp-generator candidate: 3 #guard failures, 0 other errors -> caught
+M17 builder: genE never drops the symbols: 1 #guard failures, 0 other errors -> caught
+summary: 17 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory []
+exit 0
+```
+
+**Half B** (`mutants_b.json`), exit 1, two survivors:
+
+```
+memory cap (rule 13): 12288 MB per compile
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (755.5 s, peak 5117 MB)
+M20 checker inverts zero: 1 #guard failures, 0 other errors -> caught
+M22 checker: log 0 as a rewrite: 1 #guard failures, 0 other errors -> caught
+M23 checker: negative powers of zero: 1 #guard failures, 0 other errors -> caught
+M24 run: ADR 0044's answers not tried first: 2 #guard failures, 0 other errors -> caught
+M25 run: S2's run on an exp tower: 1 #guard failures, 0 other errors -> caught
+M26 ledger exponent with the wrong sign: 16 #guard failures, 0 other errors -> caught
+M27 checker: a subterm left unvisited: 1 #guard failures, 0 other errors -> caught
+M18 builder: one symbol fewer (exp entries): 3 #guard failures, 0 other errors -> caught
+M19 builder: one symbol fewer (log entries): 3 #guard failures, 0 other errors -> caught
+M28 checker: a witness generator pushed as an exp step: 5 #guard failures, 0 other errors -> caught
+M29 builder: uncovered parts of a log argument get no witness: 9 #guard failures, 0 other errors -> caught
+M30 builder: the decomposition drops the levels below: 0 #guard failures, 47 other errors -> SURVIVES
+M31 builder: fractional exp-constant coefficients ignored: 2 #guard failures, 0 other errors -> caught
+M32 FQ: no log-constant relation proposed: 3 #guard failures, 0 other errors -> caught
+M33 FQ: independence always certified: 1 #guard failures, 0 other errors -> caught
+M34 freedom check without the exponents: 3 #guard failures, 0 other errors -> caught
+M36 builder: the sign of a log constant not absorbed: 0 #guard failures, 0 other errors -> SURVIVES
+summary: 15 caught, 0 equivalent, 0 required by a statement, 2 unexplained survivors ['M30', 'M36'], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory []
+exit 1
+```
+
+**The two survivors, resolved:**
+- **M30 was a broken mutant, not a survivor.** Its replacement `([], lc)` does not type-check
+  (`lc` is a level-`n` element, the pair's second component is in `K`): 47 errors, no `#guard`
+  failure. Fixed to what the mutant means, `([], (decompLv n lc).2)`: keep the constant below,
+  drop the level-below pieces.
+- **M36 was a real gap.** For `κ₀ = −1`, `opsFQ`'s `logRel` proposes the trivial relation
+  (`N₂ = 1`, `m = 0`), which the builder checks and turns into exactly the annotation the
+  `κ₀² = 1` branch makes; so no test saw the branch. New guard **G36**: with an ops record whose
+  `logRel` always declines (`cfNoRel`), C7 (`log x + log(−x)`) must still be absorbed with no ledger
+  entry (`abs n=1 L=0`); its control: `log 2` under the same ops gets its own entry
+  (`gen n=0 L=1`). Both pass on the unmutated draft (run C's BASE).
+
+**Re-check** (`mutants_c.json`: the fixed M30 and M36, with G36 in the tests), exit 0:
+
+```
+memory cap (rule 13): 12288 MB per compile
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (1037.2 s, peak 5108 MB)
+M30 builder: the decomposition drops the levels below: 1 #guard failures, 0 other errors -> caught
+M36 builder: the sign of a log constant not absorbed: 1 #guard failures, 0 other errors -> caught
+summary: 2 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory []
+exit 0
+```
+
+**Result: 34/34 caught** (A: 17, B: 15, C: 2), 0 equivalent, 0 required, 0 caught by a timeout,
+no stale listings. Halves A and B ran on the tests before G36; adding a guard can only add `#guard`
+failures, so their verdicts stand. Peak memory per compile about 5.1 GB (each BASE).
 
 ### 9. Corpus reach and SF through the Lean entry points (v2)
 

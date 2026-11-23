@@ -150,7 +150,7 @@
   {
    "name": "M30 builder: the decomposition drops the levels below",
    "old": "    let r := decompLv n lc\n",
-   "new": "    let r : List (Piece K × ℤ) × K := ([], lc)\n"
+   "new": "    let r : List (Piece K × ℤ) × K := ([], (decompLv n lc).2)\n"
   },
   {
    "name": "M31 builder: fractional exp-constant coefficients ignored",
