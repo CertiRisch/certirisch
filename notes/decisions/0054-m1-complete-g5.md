@@ -1461,6 +1461,103 @@ from reading the row's existing pieces at the per-piece table's level, without c
 lemma's hypotheses against M1's entry points. Lesson for later rows: an "assembly" row is costed
 only after checking each consumed lemma's hypotheses.
 
+## M1g-a build record (2026-11-23; branch `m1g`; trust base awaiting sign-off)
+
+Built under amendment F's decision (3): the pieces independent of M1-S25, then M1g-a, the
+integral branch. M1-S25 itself awaits its targeted review; nothing below uses it.
+
+**The run `integrateM1` (M1-D20; `Risch/AlgC/M1/RunM1.lean`).**
+- Refusals: as `integrateM10`, with `resRational` (M1-S13) as the residue clause.
+- An `y^{≥1}` part with no residues goes through `solveRest` on `red inp`: the rational part's
+  certificate (with its logs) plus M1⁰'s linear system.
+- Otherwise `resBranch`, on `S1b`:
+  1. the residue divisor (`resDivOf`, M1-S19);
+  2. a D5 prime past `witBound` and `sepBound` (`primeRun`: `primeOfB` at the least fuel that
+     answers, by `Nat.find`, which exists by M1-S23ᵇ);
+  3. `N = ordRed … (ordFuel …)` (M1-S10s, M1-S10);
+  4. `prinOf` on `N·mD` over the support at `precN` (M1-S11). A certificate gives the log term
+     `(1/(m·N))·log u`, and the remainder `g − a·u′/u` goes through `solveRest`. No certificate
+     gives `notElementary`.
+
+**Pieces** (commits on `m1g`):
+- G1 (`bb672033`, `4d56dedd`): `ratCert`, `g0Val_ratCert` (`integrateRational_sound` carried to `L`
+  by `R.toG`'s `Φ₀`), and `ratCert_isSome` (`resRational` makes the resultant split, so
+  `integrateRational_complete` applies).
+- G2 (`87082b38`): `gwOf`, `primeRun`/`primeRun_spec`, `precN`/`supportN`/`precP_supportN`.
+- G3 (`40c067d5`): `ldElt_val_of` (GI5-S2 without Round-2's `checkSupp`), `eval_bAElt`, `logTerm_eval`.
+- G4a (`e1222153`): `upper_sol_deriv` (M1-S24s's `y^{≥1}` half without `ResidueFree`), `remB`,
+  `remIn`, `gVal_rem`.
+- The run and the soundness of its `integral` answers (`bce3b723`): `solveRest_holds`,
+  `residue_integral_holds`, `integrateM1_integral`.
+- Totality and refusals (`f6995d02`): `ratRes_rem` (the remainder's residues are rational),
+  `red_remIn`, `integrateM1_ne_refused`, `integrateM1_refused`, and `completeOn_M1_of`.
+
+**M1g-a's statements** (for the trust-base sign-off):
+- `integrateM1_integral`: every `integral` answer holds in every realization;
+- `integrateM1_ne_refused`: on `S1b` the run never refuses;
+- `completeOn_M1_of`: `CompleteOn S1b integrateM1`, given that every `notElementary` answer holds.
+
+M1g-b discharges `completeOn_M1_of`'s hypothesis (M1-S9, M1-S25, M1-S12ᵇ, M1-S11 and the
+remainder's residue-freeness) and so proves the headline. Axioms: `propext`, `Classical.choice`,
+`Quot.sound`.
+
+**Size: 1,060 lines** (7 files), against the re-baselined 2,100–6,000. GI5's log-term and remainder
+pieces and M1⁰'s path were reusable once restated, which the re-baseline did not assume.
+Calibration note: of amendment F's five unforeseen items, items 1–3 cost 159 + 131 + 142 lines,
+which is near the lower end of their raw figures.
+
+**On real inputs** (`Test/M1Run.lean`, 3.9 s, 4.4 GB):
+- `1/x` gives the log coefficient `[1]`;
+- the residue branch at `N = 1` (`3y/(2x⁴ + 2x)`) gives `[1/2]`, and at `N = 3`
+  (`y/(x⁴ + x) = (1/3)·(log((y − 1)/(y + 1)))′`) gives `[1/3]`;
+- `(y − 1)′/(y − 1)` gives two logs;
+- M1⁰'s residue-free inputs give no logs, and `notElementary` for `∫ dx/y`;
+- refusals: irrational residues (`y/(x² − 2)`), and rational residues with no base point
+  (`3x²y/(2(x³ − 1)(x³ − 2))` on `y² = x³ − 1`).
+
+**A measured worst case** (not a guard): `y/(x + 1)` on the rank-1 curve `y² = x³ + 2` answers
+`notElementary` (`prinOf = none`, the residue divisor `~ 2(−1,1) − 2∞` being non-torsion) after
+**492 s**. `sepBound = 99` forces `p = 101`, and the order of `D̄` is near `#E(𝔽₁₀₁)`: about 100
+linear systems of growing size, then `prinOf` at a precision that grows with `N`. This is the
+worst-case order cost noted in the M1f review's resolution (M-1). It is reached as soon as
+`sepBound` is large and the class is non-torsion.
+
+**Mutation table** (`python3 scripts/mutate_common.py notes/decisions/0054-mutants-M1g.json --root .
+--strict-listings`; draft `RunM1.lean` and `RunM1Sound.lean`, tests `Test/M1Run.lean`):
+
+```
+proofs sorried (rule 12): 4; kept: []
+memory cap (rule 13): 16384 MB per compile
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (4.3 s, peak 5150 MB)
+G1 integrateM1: the residue refusal dropped: 1 #guard failures, 0 other errors -> caught
+G2 resBranch: the log coefficient 1/m: 1 #guard failures, 0 other errors -> caught
+G3 solveRest: the rational logs dropped: 2 #guard failures, 0 other errors -> caught
+G4 integrateM1: the residue-free test dropped (always the residue branch): 2 #guard failures, 0 other errors -> caught
+G5 resBranch: no base point answers notElementary: 1 #guard failures, 0 other errors -> caught
+G6 resBranch: prinOf's none answers integral with no log: 0 #guard failures, 0 other errors -> survives (required by integrateM1_integral: prinOf's none answers notElementary: an integral from solveRest on an input whose y^{≥1} part has residues has no Holds proof (residue_integral_holds needs prinOf's certificate); no guard reaches prinOf = none within the suite's limit (y/(x + 1) on y² = x³ + 2: 492 s))
+G7 solveRest: the extra log terms dropped: 3 #guard failures, 0 other errors -> caught
+summary: 6 caught, 0 equivalent, 1 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory []
+exit 0
+```
+
+G6 is required by `integrateM1_integral` (harness rule 7). Applying it to the library breaks that
+proof (`RunM1Sound.lean:163`), and the file was restored. No guard reaches `prinOf = none` within
+the suite's limit.
+
+**Trust-base items prepared** (on `m1g`, not on `main`):
+- `Test/Adr54Statements.lean`:
+  - pins `integrateM1_integral`, `integrateM1_ne_refused` and `completeOn_M1_of` (`type_of%` `rfl`,
+    `#same_binders`);
+  - pins the run's bodies `solveRest`, `resBranch` and `integrateM1` (`rfl`);
+  - R2 guards on `integrateM1`: two integrals with logs, the residue branch, M1⁰'s pair.
+- `scripts/test_adr54_statements.py`: 8 new perturbations. Result: `Adr54Statements negative control passed (2 positive, 70
+  negative controls; 72 compiles, 2 at a time)`, exit 0.
+- Lemma-map row RISCH-0054-6.
+- `notes/known-debt.md` entries 11–13 (the copies of GI5's and M1⁰'s proofs, and the repeated
+  support setup).
+
+**Not done:** M1g-b (after M1-S25's targeted review), and the gate.
+
 ## M1c build record (2026-11-22; branch `m1c`; trust base signed off)
 
 **The lead's sign-off (2026-11-22), verbatim:**

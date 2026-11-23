@@ -6,7 +6,9 @@ S24s) and at M1c (M1-S5, amendment B's `fibreOf_π` and M1-S5c) and at M1e (M1-S
 amendment C, S11 with amendment D's definitions and lemmas, M1-D21's `embR_x`/`embR_y`, S18 as amended,
 M1-D22's `DOver`, and M1-S19 with `resDivOf`'s signature) and at M1f (M1-S10s `ordRed_sound`, M1-S10
 `ordRed_complete`, amendment E item 7's `ordFuel_bound`, with the bodies of item 6's `SepRed` and of
-`ordFuel`, and R2 guards on `ordRed`) verbatim, each proved by the repository theorem of the same name, with `type_of%` `rfl` and
+`ordFuel`, and R2 guards on `ordRed`) and at M1g-a (`integrateM1_integral`, `integrateM1_ne_refused`,
+`completeOn_M1_of`, the run's bodies `solveRest`, `resBranch`, `integrateM1`, and R2 guards on
+`integrateM1`) verbatim, each proved by the repository theorem of the same name, with `type_of%` `rfl` and
 `#same_binders` comparisons; pins the signed-off definitions (M1-D1–D7, D15 as amended by item 4,
 D18, D19, item 4's `red`) and the built run (M1-D20⁰) by copies of their bodies (`rfl`), the
 structure `Service` by its constructor's type; and `#guard`s the run and the services (rule R2).
@@ -307,6 +309,38 @@ PERTURB = [
     ("R2 the ordRed fuel guard flipped",
      "#guard ordRed 7 C3 sB ⟨[[1]], [-1]⟩ 1 == none",
      "#guard ordRed 7 C3 sB ⟨[[1]], [-1]⟩ 1 == some 1",
+     "a flipped guard"),
+    ("M1g-a integrateM1_ne_refused on S1 (inputs without a base point are refused)",
+     "theorem integrateM1_ne_refused (inp : AlgInput) (hS1b : S1b inp) :",
+     "theorem integrateM1_ne_refused (inp : AlgInput) (hS1b : S1 inp) :",
+     "another statement (false: y² = x³ − 1 has no basePt)"),
+    ("M1g-a completeOn_M1_of on S1",
+     "    CompleteOn S1b integrateM1 :=",
+     "    CompleteOn S1 integrateM1 :=",
+     "another statement (false off S1b)"),
+    ("M1g-a integrateM1_integral with inp implicit",
+     "    [Differential L] [Algebra Ck L] [CharZero L] (inp : AlgInput) (a : AlgAntider)",
+     "    [Differential L] [Algebra Ck L] [CharZero L] {inp : AlgInput} (a : AlgAntider)",
+     "a binder kind (only #same_binders catches it)"),
+    ("M1-D20 integrateM1 without the residue refusal",
+     "    else if resRational inp = false then .refused .outOfScope\n    else if isMonoZ",
+     "    else if isMonoZ",
+     "another definition"),
+    ("M1-D20 resBranch with the log coefficient 1/m",
+     "        let a : ℚ := 1 / ((rd.1 : ℚ) * N)",
+     "        let a : ℚ := 1 / (rd.1 : ℚ)",
+     "another definition (residues not cancelled for N > 1)"),
+    ("M1-D20 solveRest dropping the extra log terms",
+     "        (antiDd (gcertOf J)) rc.v.num rc.v.den, ratLogs rc ++ extra⟩",
+     "        (antiDd (gcertOf J)) rc.v.num rc.v.den, ratLogs rc⟩",
+     "another definition (the residue branch's log term lost)"),
+    ("R2 the residue-branch guard read as one log",
+     "#guard logs? (integrateM1 ⟨C3, [q [3, 0, 0, 3], q [3]], q [0, 2, 0, 0, 2]⟩) == some 2",
+     "#guard logs? (integrateM1 ⟨C3, [q [3, 0, 0, 3], q [3]], q [0, 2, 0, 0, 2]⟩) == some 1",
+     "a flipped guard"),
+    ("R2 the integrateM1 notElementary guard flipped",
+     "#guard match integrateM1 inpN with | .notElementary => true | _ => false",
+     "#guard match integrateM1 inpN with | .integral _ => true | _ => false",
      "a flipped guard"),
 ]
 

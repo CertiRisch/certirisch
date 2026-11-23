@@ -136,3 +136,37 @@ entry.
 - **Why it is debt:** `O(B)` memory for a test that can stop at the first hit.
 - **Suggested fix:** a first-hit recursion on `m < B`.
 - **Found by:** ADR 0054's M1f targeted review, M-1 (as in entry 6).
+
+## 11. `ldElt_val_of` and `ldElt_d_ne_of` copy GI5's proofs (about 60 lines)
+
+- **What:** M1g-a restates GI5-S2 without `checkInv`'s Round-2 `checkSupp`. The proofs are copies
+  of GI5's, reading the fibres' `checkFibre` facts and the product check directly.
+- **Where:** `Risch/AlgC/M1/RunLog.lean` (`ldElt_val_of`); `Risch/AlgC/M1/RunRem.lean`
+  (`ldElt_d_ne_of`); the originals `Risch/GCInt5/Log.lean` (`ldElt_val`) and
+  `Risch/GCInt5/Sound.lean` (`ldElt_d_ne`).
+- **Why it is debt:** two copies of the same argument can drift apart.
+- **Suggested fix:** derive GI5's `ldElt_val` and `ldElt_d_ne` from the `_of` versions, with
+  `checkSupp_spec` supplying the fibres' facts (route (b)'s pattern).
+- **Found by:** ADR 0054 stage M1g-a (the build).
+
+## 12. `upper_sol_deriv` repeats `lin_sol_derivP`'s `y^{≥1}` half (about 30 lines)
+
+- **What:** M1-S24s's proof derives the `y^{≥1}` part's integral and then uses `ResidueFree` only for
+  `g₀`. M1g-a needs that half without `ResidueFree`, and restates it.
+- **Where:** `Risch/AlgC/M1/RunRem.lean` (`upper_sol_deriv`); the original
+  `Risch/AlgC/M1/Anti.lean` (`lin_sol_derivP`).
+- **Why it is debt:** a duplicated argument.
+- **Suggested fix:** prove `lin_sol_derivP` from `upper_sol_deriv` plus its `g₀` step.
+- **Found by:** ADR 0054 stage M1g-a (the build).
+
+## 13. The residue branch's support facts are set up three times (about 15 lines each)
+
+- **What:** the support at `precN` and its facts are derived in each of three lemmas: `checkSuppP`
+  and `checkMults` by `wdivFun_fibreOfN`, `precP` by `precP_supportN`, and `prinOf_spec`'s
+  `checkPrinP`.
+- **Where:** `Risch/AlgC/M1/RunM1Sound.lean` (`residue_integral_holds`);
+  `Risch/AlgC/M1/RunM1Total.lean` (`ratRes_rem`, `resStep_ne_refused`).
+- **Why it is debt:** repeated setup.
+- **Suggested fix:** one lemma giving all four facts for `supportN … (precN …)` from `resDivOf`'s
+  support.
+- **Found by:** ADR 0054 stage M1g-a (the build).
