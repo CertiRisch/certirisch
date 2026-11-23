@@ -937,6 +937,8 @@ import Risch.AlgC.M1.DPlaceOver
 import Risch.AlgC.M1.ResDivDefs
 import Risch.AlgC.M1.ResDivEval
 import Risch.AlgC.M1.ResDivSupp
+import Risch.AlgC.M1.ResDivLocal
+import Risch.AlgC.M1.ResDivTheta
 import Risch.Fac.Defs
 import Risch.Fac.ZList
 import Risch.Fac.Rabin
