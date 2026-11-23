@@ -952,7 +952,7 @@ import Risch.AlgC.M1.BasePt
 import Risch.AlgC.M1.TorB
 import Risch.AlgC.M1.PrimeB
 import Risch.AlgC.M1.OrdBound
-import Risch.AlgC.M1.OrdRedSeries
+import Risch.AlgC.M1.OrdRedRows
 import Risch.Fac.Defs
 import Risch.Fac.ZList
 import Risch.Fac.Rabin

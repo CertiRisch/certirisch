@@ -100,8 +100,8 @@ def rowsUnram (n : ℕ) (F : PF p) (w : PlaceW) (c : ℕ) (U : List (ℕ × ℕ)
 
 /-- The rows of a ramified place: `b_k ≡ 0 mod π̄^{⌈(c − k)/n⌉}`. -/
 def rowsRam (n : ℕ) (π : PF p) (c : ℤ) (U : List (ℕ × ℕ)) : List (List (ZMod p)) :=
-  (List.range n).flatMap fun k =>
-    let πk := π ^ ceilPos (c - k) n
+  (List.range n).flatMap fun (k : ℕ) =>
+    let πk := π ^ ceilPos (c - (k : ℤ)) n
     (List.range πk.natDegree).map fun r =>
       U.map fun kl => if kl.1 = k then ((CPolynomial.X ^ kl.2 : PF p).modByMonic πk).coeff r else 0
 
