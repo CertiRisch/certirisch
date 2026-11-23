@@ -901,6 +901,7 @@ import Risch.AlgC.M1.RootSer
 import Risch.AlgC.M1.Place
 import Risch.AlgC.M1.Unram
 import Risch.AlgC.M1.Ram
+import Risch.AlgC.M1.FibreProof
 import Risch.Fac.Defs
 import Risch.Fac.ZList
 import Risch.Fac.Rabin
