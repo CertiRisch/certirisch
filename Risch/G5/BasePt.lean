@@ -56,18 +56,26 @@ lemma pi_base (pc : PlaceCheck C B π w) (hd : w.μ.natDegree = 1) :
     (associated_of_dvd_dvd hdvd ((irreducible_X_sub_C xA).dvd_symm hπirr hdvd))).symm
 
 /-- **`ord_A(x − x_A) = 1`** at the base place (P3e with `π_A = X − x_A`). -/
-lemma val_base {Bi : OrderBasis} {mci : MaxCert} {s : WSupp} (hsupp : checkSupp C B mc Bi mci s = true)
+lemma val_base_of {Bi : OrderBasis} {mci : MaxCert} {s : WSupp} (hsupp : SuppFacts C B mc Bi mci s)
     {fw : FibreW} (hfw : fw ∈ s.fins) (hwf : w ∈ fw.places) (v : HeightOneSpectrum (OC C))
     (hw : PlaceIs C w v.asIdeal) (hd : w.μ.natDegree = 1) (he : w.e = 1) :
     Place.val C (.inl v) (xF C - algebraMap (RatFunc ℚ) (FF C) (RatFunc.C (ratPt w).1)) =
       WithZero.exp (-1) := by
-  obtain ⟨-, -, pc⟩ := placeCheck_of_supp C B mc Bi mci s hsupp fw hfw w hwf
-  have h := val_piHat C B mc Bi mci s hsupp fw hfw w hwf v hw
+  obtain ⟨-, -, pc⟩ := placeCheck_of_supp_of C B mc Bi mci s hsupp fw hfw w hwf
+  have h := val_piHat_of C B mc Bi mci s hsupp fw hfw w hwf v hw
   rw [piHat_of_monic _ (monic_of_checkIrrQZ pc.πIrr), pi_base pc hd, he] at h
   have h1 : algebraMap ℚ[X] (RatFunc ℚ) (X - Polynomial.C (ratPt w).1) =
       RatFunc.X - RatFunc.C (ratPt w).1 := by
     rw [map_sub, RatFunc.algebraMap_X, RatFunc.algebraMap_C]
   rw [h1, Nat.cast_one] at h
   rw [xF, ← map_sub, h]
+
+lemma val_base {Bi : OrderBasis} {mci : MaxCert} {s : WSupp} (hsupp : checkSupp C B mc Bi mci s = true)
+    {fw : FibreW} (hfw : fw ∈ s.fins) (hwf : w ∈ fw.places) (v : HeightOneSpectrum (OC C))
+    (hw : PlaceIs C w v.asIdeal) (hd : w.μ.natDegree = 1) (he : w.e = 1) :
+    Place.val C (.inl v) (xF C - algebraMap (RatFunc ℚ) (FF C) (RatFunc.C (ratPt w).1)) =
+      WithZero.exp (-1) := by
+  classical
+  exact val_base_of (hsupp := checkSupp_facts _ hsupp) (Bi := Bi) (mci := mci) (s := s) (fw := fw) (hfw := hfw) (hwf := hwf) (v := v) (hw := hw) (hd := hd) (he := he)
 
 end Risch.G5

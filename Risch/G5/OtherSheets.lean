@@ -17,9 +17,9 @@ variable (C : Curve) [Fact (Irreducible C.toPolyK)]
 variable {p : ℕ} [Fact p.Prime]
 
 /-- **A sheet `r ≠ 0`.** -/
-theorem sheet_vanish (f : PQ) (hf : superF C = some f) (gw : GoodW)
+theorem sheet_vanish_of (f : PQ) (hf : superF C = some f) (gw : GoodW)
     (hgw : gw.s * f + gw.t * CPolynomial.derivative f = 1) (B : OrderBasis) (mc : MaxCert)
-    (hB : checkMax C B mc = true) (fw : FibreW) (hfw : checkFibre C B fw = true) (xA yA : ℚ)
+    (hB : BasisFacts C B mc) (fw : FibreW) (hfw : checkFibre C B fw = true) (xA yA : ℚ)
     (hπ : CPolynomial.toPoly fw.π = X - Polynomial.C xA)
     (iA : Fin fw.places.length) (hdA : (fw.places.get iA).μ.natDegree = 1)
     (hratA : ratPt (fw.places.get iA) = (xA, yA)) (vA : HeightOneSpectrum (OC C))
@@ -32,7 +32,7 @@ theorem sheet_vanish (f : PQ) (hf : superF C = some f) (gw : GoodW)
       algebraMap ℚ[X] (OC C) (X - Polynomial.C xA) ∈ v.asIdeal →
       Place.val C (.inl v) z ≤ WithZero.exp (-(k : ℤ))) :
     ∀ i < k, PowerSeries.coeff i (sheetExp xA (PowerSeries.C u * Y₀) b) = 0 := by
-  have hmax := checkMaxAt_basis (checkMaxAt_of_checkMax hB)
+  have hmax := hB
   have hu0 : u ≠ 0 := by
     rintro rfl; rw [zero_pow (by have := two_le_n_of_superF hf; omega)] at hun; exact zero_ne_one hun
   set η : ℚ_[p] := u * (yA : ℚ_[p])
@@ -54,7 +54,7 @@ theorem sheet_vanish (f : PQ) (hf : superF C = some f) (gw : GoodW)
   have hηn : η ^ C.n = aeval ((xA : ℚ) : ℚ_[p]) (CPolynomial.toPoly f) := by
     rw [mul_pow, hun, one_mul, hfy]
   obtain ⟨i, v, z₀, hPl, he, hμ, hα, hys, hker⟩ :=
-    exists_place_of_point C f hf gw hgw B mc hB fw hfw xA hπ η hη0 hηn
+    exists_place_of_point_of C f hf gw hgw B mc hB fw hfw xA hπ η hη0 hηn
   -- `v ≠ v_A`: at `A`, `y = y_A`
   have hvne : v ≠ vA := by
     rintro rfl
@@ -91,5 +91,23 @@ theorem sheet_vanish (f : PQ) (hf : superF C = some f) (gw : GoodW)
     rw [map_mul, PowerSeries.constantCoeff_C, hY0]
   exact (order_on_branch C f hf v (fw.places.get i) hPl he xA η z₀ hη1 hμ hα hys
     (PowerSeries.C u * Y₀) hYu hYu0 b z hz k).1 hval
+
+theorem sheet_vanish (f : PQ) (hf : superF C = some f) (gw : GoodW)
+    (hgw : gw.s * f + gw.t * CPolynomial.derivative f = 1) (B : OrderBasis) (mc : MaxCert)
+    (hB : checkMax C B mc = true) (fw : FibreW) (hfw : checkFibre C B fw = true) (xA yA : ℚ)
+    (hπ : CPolynomial.toPoly fw.π = X - Polynomial.C xA)
+    (iA : Fin fw.places.length) (hdA : (fw.places.get iA).μ.natDegree = 1)
+    (hratA : ratPt (fw.places.get iA) = (xA, yA)) (vA : HeightOneSpectrum (OC C))
+    (hvA : PlaceIs C (fw.places.get iA) vA.asIdeal) (hyA : ‖((yA : ℚ) : ℚ_[p])‖ = 1)
+    (Y₀ : PowerSeries ℚ_[p]) (hY : Y₀ ^ C.n = shiftQp p f xA)
+    (hY0 : PowerSeries.constantCoeff Y₀ = (yA : ℚ_[p]))
+    (u : ℚ_[p]) (hun : u ^ C.n = 1) (hu1 : u ≠ 1)
+    (b : Fin C.n → Polynomial ℚ) (z : FF C) (hz : InR C z b) (k : ℕ)
+    (hk : ∀ v : HeightOneSpectrum (OC C), v ≠ vA →
+      algebraMap ℚ[X] (OC C) (X - Polynomial.C xA) ∈ v.asIdeal →
+      Place.val C (.inl v) z ≤ WithZero.exp (-(k : ℤ))) :
+    ∀ i < k, PowerSeries.coeff i (sheetExp xA (PowerSeries.C u * Y₀) b) = 0 := by
+  classical
+  exact sheet_vanish_of (p := p) (hB := checkMaxAt_basis (checkMaxAt_of_checkMax hB)) (f := f) (hf := hf) (gw := gw) (hgw := hgw) (B := B) (mc := mc) (fw := fw) (hfw := hfw) (xA := xA) (yA := yA) (hπ := hπ) (iA := iA) (hdA := hdA) (hratA := hratA) (vA := vA) (hvA := hvA) (hyA := hyA) (Y₀ := Y₀) (hY := hY) (hY0 := hY0) (u := u) (hun := hun) (hu1 := hu1) (b := b) (z := z) (hz := hz) (k := k) (hk := hk)
 
 end Risch.G5

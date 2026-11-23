@@ -72,12 +72,60 @@ theorem checkSupp_of_repOld (C : Curve) (B : OrderBasis) (mc : MaxCert) (Bi : Or
         List.getElem?_append_left (by simpa using hj')] at h
       simpa [List.getElem?_map, hi', hj', lget, List.getD_eq_getElem?_getD] using h
 
+/-- `checkSupp_of_repOld` on support facts (route (b); restated: the facts of the extended support
+give the facts of the original one). -/
+theorem checkSupp_of_repOld_of (C : Curve) [Fact (Irreducible C.toPolyK)] (B : OrderBasis) (mc : MaxCert) (Bi : OrderBasis)
+    (mci : MaxCert) (s : WSupp) (r : SRep) (ext : List FibreW)
+    (h₁ : checkRepOld C B Bi s r = true)
+    (h₂ : SuppFacts C B mc Bi mci (extS (repS s r) ext)) :
+    SuppFacts C B mc Bi mci s := by
+  have hπ := repS_map_π s r
+  simp only [checkRepOld, Bool.and_eq_true, List.all_eq_true, List.mem_range, Bool.or_eq_true,
+    Option.isNone_iff_eq_none] at h₁
+  obtain ⟨hfin, hinf⟩ := h₁
+  have hlen : (repS s r).fins.length = s.fins.length := by simp [repS]
+  refine ⟨h₂.fin, h₂.span, h₂.inf, ?_, ?_, ?_, ?_⟩
+  · intro fw hfw
+    obtain ⟨i, hi', rfl⟩ := List.getElem_of_mem hfw
+    rcases hr : r.fin.getD i none with _ | ps
+    · have hmem : (repS s r).fins[i]'(hlen ▸ hi') ∈ (extS (repS s r) ext).fins :=
+        List.mem_append_left _ (List.getElem_mem _)
+      have := h₂.fibs _ hmem
+      simp only [repS, List.getElem_mapIdx] at this
+      rw [hr] at this
+      exact this
+    · rcases hfin i hi' with h | h
+      · rw [hr] at h; exact absurd h (by simp)
+      · simpa [List.getD_eq_getElem?_getD, hi'] using h
+  · have hi := h₂.fibInf
+    rcases hinf with h | h
+    · simpa [extS, repS, h, repFibre] using hi
+    · exact h
+  · have hX := h₂.piInf
+    simpa [extS, repS, repFibre_π] using hX
+  · intro i j hi hj hij
+    have e : ∀ k, k < s.fins.length →
+        ((extS (repS s r) ext).fins[k]?.map (·.π)) = (s.fins[k]?.map (·.π)) := by
+      intro k hk
+      show ((repS s r).fins ++ ext)[k]?.map (·.π) = _
+      rw [List.getElem?_append_left (by omega), ← List.getElem?_map, ← List.getElem?_map, hπ]
+    have := h₂.dist i j (by simp [extS]; omega) (by simp [extS]; omega) hij
+    rwa [e i hi, e j hj] at this
+
 /-- A checked extended support has a checked prefix. -/
 lemma checkSupp_of_extS (C : Curve) (B : OrderBasis) (mc : MaxCert) (Bi : OrderBasis)
     (mci : MaxCert) (s : WSupp) (ext : List FibreW)
     (h : checkSupp C B mc Bi mci (extS s ext) = true) : checkSupp C B mc Bi mci s = true := by
   have h' : checkSupp C B mc Bi mci (extS (repS s default) ext) = true := by rw [repS_default]; exact h
   refine checkSupp_of_repOld C B mc Bi mci s default ext ?_ h'
+  simp [checkRepOld, show (default : SRep).fin = [] from rfl, show (default : SRep).inf = none from rfl]
+
+/-- `checkSupp_of_extS` on support facts (route (b); restated). -/
+lemma checkSupp_of_extS_of (C : Curve) [Fact (Irreducible C.toPolyK)] (B : OrderBasis) (mc : MaxCert)
+    (Bi : OrderBasis) (mci : MaxCert) (s : WSupp) (ext : List FibreW)
+    (h : SuppFacts C B mc Bi mci (extS s ext)) : SuppFacts C B mc Bi mci s := by
+  have h' : SuppFacts C B mc Bi mci (extS (repS s default) ext) := by rw [repS_default]; exact h
+  refine checkSupp_of_repOld_of C B mc Bi mci s default ext ?_ h'
   simp [checkRepOld, show (default : SRep).fin = [] from rfl, show (default : SRep).inf = none from rfl]
 
 section Fibre

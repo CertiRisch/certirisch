@@ -37,8 +37,8 @@ lemma baseOK_bounds {p : ℕ} {c : KCert5} (hA : baseOK p (extS (repS inp.s c.re
   exact ⟨hA1, hA2, hμ1, he1, hpi, hpu⟩
 
 /-- **`ord_v φ ≥ 0` away from `A`.** -/
-theorem phi_val_le_one (c : KCert5)
-    (hsupp : checkSupp inp.C inp.B inp.mc inp.Bi inp.mci (extS (repS inp.s c.rep) c.ext) = true)
+theorem phi_val_le_one_of (c : KCert5)
+    (hsupp : SuppFacts inp.C inp.B inp.mc inp.Bi inp.mci (extS (repS inp.s c.rep) c.ext))
     (hE : checkMults (extS (repS inp.s c.rep) c.ext) c.E = true)
     (hE0 : ∀ l ∈ c.E.fin, ∀ x ∈ l, 0 ≤ x) (hEi : ∀ x ∈ c.E.inf, 0 ≤ x)
     (hA1 : c.A.1 < (extS (repS inp.s c.rep) c.ext).fins.length)
@@ -53,11 +53,27 @@ theorem phi_val_le_one (c : KCert5)
   classical
   rw [hφ.2 (.inl v), Finsupp.coe_zero, Pi.zero_apply, zero_sub, hY]
   simp only []
-  rw [wdivFun_xMults inp.C hsupp hE c.A hA1 hA2 (degE (extS (repS inp.s c.rep) c.ext) c.E) vA hvA,
+  rw [wdivFun_xMults_of inp.C hsupp hE c.A hA1 hA2 (degE (extS (repS inp.s c.rep) c.ext) c.E) vA hvA,
     Finsupp.single_eq_of_ne (fun h => hv (Sum.inl_injective h)), mul_zero, sub_zero, ← WithZero.exp_zero,
     WithZero.exp_le_exp]
   have := wdivFun_nonneg inp.C (s := extS (repS inp.s c.rep) c.ext) hE0 hEi (.inl v : Place inp.C)
   nlinarith
+
+theorem phi_val_le_one (c : KCert5)
+    (hsupp : checkSupp inp.C inp.B inp.mc inp.Bi inp.mci (extS (repS inp.s c.rep) c.ext) = true)
+    (hE : checkMults (extS (repS inp.s c.rep) c.ext) c.E = true)
+    (hE0 : ∀ l ∈ c.E.fin, ∀ x ∈ l, 0 ≤ x) (hEi : ∀ x ∈ c.E.inf, 0 ≤ x)
+    (hA1 : c.A.1 < (extS (repS inp.s c.rep) c.ext).fins.length)
+    (hA2 : c.A.2 < (extS (repS inp.s c.rep) c.ext).fins[c.A.1].places.length)
+    (vA : HeightOneSpectrum (OC inp.C))
+    (hvA : PlaceIs inp.C (extS (repS inp.s c.rep) c.ext).fins[c.A.1].places[c.A.2] vA.asIdeal)
+    (N : ℕ) (Y : Divisor inp.C) (φ : FF inp.C)
+    (hY : ⇑Y = fun P => (N : ℤ) * wdivFun inp.C (extS (repS inp.s c.rep) c.ext)
+      (xMults c.E c.A (degE (extS (repS inp.s c.rep) c.ext) c.E)) P)
+    (hφ : PrincipalRel inp.C Y 0 φ) (v : HeightOneSpectrum (OC inp.C)) (hv : v ≠ vA) :
+    Place.val inp.C (.inl v) φ ≤ 1 := by
+  classical
+  exact phi_val_le_one_of (hsupp := checkSupp_facts _ hsupp) (c := c) (hE := hE) (hE0 := hE0) (hEi := hEi) (hA1 := hA1) (hA2 := hA2) (vA := vA) (hvA := hvA) (N := N) (Y := Y) (φ := φ) (hY := hY) (hφ := hφ) (v := v) (hv := hv)
 
 /-- **`ord_v ψ ≥ Nd` at the sister places.** -/
 theorem psi_val_sister (xA : ℚ) (K : ℕ) (φ : FF inp.C) (v : HeightOneSpectrum (OC inp.C))
@@ -76,8 +92,8 @@ theorem psi_val_sister (xA : ℚ) (K : ℕ) (φ : FF inp.C) (v : HeightOneSpectr
       rw [mul_one, ← WithZero.exp_nsmul, nsmul_eq_mul, mul_neg_one]
 
 /-- **`v_w(ψ) = v_w(x)^{Nd}` at infinity.** -/
-theorem psi_val_inf (c : KCert5)
-    (hsupp : checkSupp inp.C inp.B inp.mc inp.Bi inp.mci (extS (repS inp.s c.rep) c.ext) = true)
+theorem psi_val_inf_of (c : KCert5)
+    (hsupp : SuppFacts inp.C inp.B inp.mc inp.Bi inp.mci (extS (repS inp.s c.rep) c.ext))
     (hE : checkMults (extS (repS inp.s c.rep) c.ext) c.E = true) (hEinf : ∀ x ∈ c.E.inf, x = 0)
     (N : ℕ) (Y : Divisor inp.C) (φ : FF inp.C)
     (hY : ⇑Y = fun P => (N : ℤ) * wdivFun inp.C (extS (repS inp.s c.rep) c.ext)
@@ -89,8 +105,8 @@ theorem psi_val_inf (c : KCert5)
   have hφw : Place.val inp.C (.inr w) φ = 1 := by
     rw [hφ.2 (.inr w), Finsupp.coe_zero, Pi.zero_apply, zero_sub, hY]
     simp only []
-    obtain ⟨i, hi, hPl⟩ := inf_listed inp.C hsupp w
-    rw [wdivFun_inr inp.C hsupp (checkMults_xMults hE _ _) i hi w hPl]
+    obtain ⟨i, hi, hPl⟩ := inf_listed_of inp.C hsupp w
+    rw [wdivFun_inr_of inp.C hsupp (checkMults_xMults hE _ _) i hi w hPl]
     have : (xMults c.E c.A (degE (extS (repS inp.s c.rep) c.ext) c.E)).inf = c.E.inf := rfl
     rw [this]
     have h0 : c.E.inf.getD i 0 = 0 := by
@@ -101,6 +117,19 @@ theorem psi_val_inf (c : KCert5)
   rw [← vInf_apply, ← vInf_apply] at *
   rw [map_mul, map_pow, hφw, mul_one, xF_sub_eq',
     vInf_poly inp.C w _ (X_sub_C_ne_zero xA), natDegree_X_sub_C, pow_one]
+
+theorem psi_val_inf (c : KCert5)
+    (hsupp : checkSupp inp.C inp.B inp.mc inp.Bi inp.mci (extS (repS inp.s c.rep) c.ext) = true)
+    (hE : checkMults (extS (repS inp.s c.rep) c.ext) c.E = true) (hEinf : ∀ x ∈ c.E.inf, x = 0)
+    (N : ℕ) (Y : Divisor inp.C) (φ : FF inp.C)
+    (hY : ⇑Y = fun P => (N : ℤ) * wdivFun inp.C (extS (repS inp.s c.rep) c.ext)
+      (xMults c.E c.A (degE (extS (repS inp.s c.rep) c.ext) c.E)) P)
+    (hφ : PrincipalRel inp.C Y 0 φ) (xA : ℚ) (K : ℕ) (w : InfPlace inp.C) :
+    Place.val inp.C (.inr w)
+      ((xF inp.C - algebraMap (RatFunc ℚ) (FF inp.C) (RatFunc.C xA)) ^ K * φ) =
+      Place.val inp.C (.inr w) (xF inp.C) ^ K := by
+  classical
+  exact psi_val_inf_of (hsupp := checkSupp_facts _ hsupp) (c := c) (hE := hE) (hEinf := hEinf) (N := N) (Y := Y) (φ := φ) (hY := hY) (hφ := hφ) (xA := xA) (K := K) (w := w)
 
 /-- **An infinite place exists.** -/
 lemma exists_infPlace_of {C : Curve} [Fact (Irreducible C.toPolyK)] {B : OrderBasis} {mc : MaxCert}

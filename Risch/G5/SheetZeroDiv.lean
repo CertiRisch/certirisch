@@ -50,6 +50,28 @@ lemma pi_of_shift_dvd (π : PQ) (hirr : Irreducible (CPolynomial.toPoly π))
       rw [natDegree_X_sub_C] at this; omega
 
 /-- The disc facts at one place of `E` (`fibre_place`, `disc_place_facts`). -/
+lemma sheet0_facts_of (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : superF C = some f)
+    (gw : GoodW) (hp : goodRed5 p C.n f gw = true)
+    (B : OrderBasis) (mc : MaxCert) (Bi : OrderBasis) (mci : MaxCert) (s : WSupp)
+    (hsupp : SuppFacts C B mc Bi mci s) (xA yA : ℚ) (hyA : pUnit p yA = true) (x : LPlace s)
+    (hdx : inDisc p xA yA s.fins[x.1].places[x.2] = true) :
+    ∃ v : HeightOneSpectrum (OC C),
+      PlaceIs C s.fins[x.1].places[x.2] v.asIdeal ∧
+      s.fins[x.1].places[x.2].μ.natDegree = s.fins[x.1].π.natDegree ∧
+      (CPolynomial.toPoly s.fins[x.1].π).Monic ∧
+      DiscPoly (((qpPoly p s.fins[x.1].π).comp (X + Polynomial.C ((xA : ℚ) : ℚ_[p]))).map
+        (algebraMap ℚ_[p] 𝕂)) := by
+  have hB_basis := hsupp.fin
+  have hB_span := hsupp.span
+  have hfib := hsupp.fibs
+  have hmax := hB_basis
+  obtain ⟨v, -, -, -, huniq, -, -⟩ := fibre_place B mc hmax s.fins[x.1]
+    (hfib _ (List.getElem_mem _)) ⟨x.2, x.2.2⟩
+  have hv : PlaceIs C s.fins[x.1].places[x.2] v.asIdeal := (huniq v).2 rfl
+  obtain ⟨h1, h2, h3⟩ := disc_place_facts_of C f hf gw hp B mc Bi mci s hsupp v s.fins[x.1]
+    (List.getElem_mem _) s.fins[x.1].places[x.2] (List.getElem_mem _) hv xA yA hyA hdx
+  exact ⟨v, hv, h1, h2, h3⟩
+
 lemma sheet0_facts (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : superF C = some f)
     (gw : GoodW) (hp : goodRed5 p C.n f gw = true)
     (B : OrderBasis) (mc : MaxCert) (Bi : OrderBasis) (mci : MaxCert) (s : WSupp)
@@ -61,17 +83,54 @@ lemma sheet0_facts (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : sup
       (CPolynomial.toPoly s.fins[x.1].π).Monic ∧
       DiscPoly (((qpPoly p s.fins[x.1].π).comp (X + Polynomial.C ((xA : ℚ) : ℚ_[p]))).map
         (algebraMap ℚ_[p] 𝕂)) := by
-  obtain ⟨hB, -, hfib, -, -, -⟩ := checkSupp_spec C hsupp
-  have hmax := checkMaxAt_basis (checkMaxAt_of_checkMax hB)
-  obtain ⟨v, -, -, -, huniq, -, -⟩ := fibre_place B mc hmax s.fins[x.1]
-    (hfib _ (List.getElem_mem _)) ⟨x.2, x.2.2⟩
-  have hv : PlaceIs C s.fins[x.1].places[x.2] v.asIdeal := (huniq v).2 rfl
-  obtain ⟨h1, h2, h3⟩ := disc_place_facts C f hf gw hp B mc Bi mci s hsupp v s.fins[x.1]
-    (List.getElem_mem _) s.fins[x.1].places[x.2] (List.getElem_mem _) hv xA yA hyA hdx
-  exact ⟨v, hv, h1, h2, h3⟩
+  classical
+  exact sheet0_facts_of (p := p) (hsupp := checkSupp_facts _ hsupp) (C := C) (f := f) (hf := hf) (gw := gw) (hp := hp) (B := B) (mc := mc) (Bi := Bi) (mci := mci) (s := s) (xA := xA) (yA := yA) (hyA := hyA) (x := x) (hdx := hdx)
 
 /-- One place's factor `π(x_A + t)^{N·E(x)}` divides the sheet-`0` expansion, with integral
 quotient (`div_on_sheet0`). -/
+lemma sheet0_factor_of (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : superF C = some f)
+    (gw : GoodW) (hp : goodRed5 p C.n f gw = true)
+    (B : OrderBasis) (mc : MaxCert) (Bi : OrderBasis) (mci : MaxCert) (s : WSupp)
+    (hsupp : SuppFacts C B mc Bi mci s) (E : Mults) (hE : checkMults s E = true)
+    (hE0 : ∀ x : LPlace s, 0 ≤ multAt s E x) (xA yA : ℚ) (hyA : pUnit p yA = true) (x : LPlace s)
+    (hdx : inDisc p xA yA s.fins[x.1].places[x.2] = true) (v : HeightOneSpectrum (OC C))
+    (hv : PlaceIs C s.fins[x.1].places[x.2] v.asIdeal)
+    (hdeg : s.fins[x.1].places[x.2].μ.natDegree = s.fins[x.1].π.natDegree)
+    (hmon : (CPolynomial.toPoly s.fins[x.1].π).Monic)
+    (Y₀ : PowerSeries ℚ_[p]) (hY : Y₀ ^ C.n = shiftQp p f xA)
+    (hY0 : PowerSeries.constantCoeff Y₀ = (yA : ℚ_[p]))
+    (b : Fin C.n → Polynomial ℚ) (hb : ∀ j i, pInt p ((b j).coeff i) = true)
+    (z : FF C) (hz : InR C z b) (N : ℕ)
+    (hval : ∀ v : HeightOneSpectrum (OC C),
+      Place.val C (.inl v) z ≤ WithZero.exp (-((N : ℤ) * wdivFun C s E (.inl v)))) :
+    ∃ q : PowerSeries ℚ_[p], IntPS q ∧
+      sheetExp xA Y₀ b = shiftQp p s.fins[x.1].π xA ^ (N * (multAt s E x).toNat) * q := by
+  set k : ℕ := N * (multAt s E x).toNat with hkdef
+  have hwd := wdivFun_inl_of C hsupp hE x.1 x.1.2 x.2 x.2.2 v hv
+  have hk : Place.val C (.inl v) z ≤ WithZero.exp (-(k : ℤ)) := by
+    have h := hval v
+    rw [hwd] at h
+    have : ((N : ℤ) * (E.fin.getD x.1 []).getD x.2 0) = (k : ℤ) := by
+      rw [hkdef]; push_cast
+      rw [Int.toNat_of_nonneg (hE0 x)]; rfl
+    rwa [this] at h
+  obtain ⟨q, hq, heq⟩ := div_on_sheet0_of C f hf gw hp B mc Bi mci s hsupp v s.fins[x.1]
+    (List.getElem_mem _) s.fins[x.1].places[x.2] (List.getElem_mem _) hv xA yA hyA
+    hdx Y₀ hY hY0 b hb z hz k hk
+  have hpc : PlaceCheck C B s.fins[x.1].π s.fins[x.1].places[x.2] :=
+    (placeCheck_of_supp_of C B mc Bi mci s hsupp _ (List.getElem_mem _) _ (List.getElem_mem _)).2.2
+  have hπpos : 0 < s.fins[x.1].π.natDegree := by
+    rw [CPolynomial.natDegree_toPoly]
+    exact natDegree_pos_iff_degree_pos.2
+      (degree_pos_of_irreducible (irreducible_of_checkIrrQZ _ _ _ hpc.πIrr))
+  have hrat : s.fins[x.1].places[x.2].μ.natDegree / s.fins[x.1].π.natDegree = 1 := by
+    rw [hdeg]; exact Nat.div_self hπpos
+  have hlc : (s.fins[x.1].π.coeff s.fins[x.1].π.natDegree : ℚ_[p]) = 1 := by
+    rw [Monic, leadingCoeff] at hmon
+    rw [CPolynomial.natDegree_toPoly, CPolynomial.coeff_toPoly, hmon]; simp
+  rw [hrat, mul_one, hlc, inv_one, map_one, one_mul] at heq
+  exact ⟨q, hq, heq⟩
+
 lemma sheet0_factor (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : superF C = some f)
     (gw : GoodW) (hp : goodRed5 p C.n f gw = true)
     (B : OrderBasis) (mc : MaxCert) (Bi : OrderBasis) (mci : MaxCert) (s : WSupp)
@@ -89,31 +148,8 @@ lemma sheet0_factor (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : su
       Place.val C (.inl v) z ≤ WithZero.exp (-((N : ℤ) * wdivFun C s E (.inl v)))) :
     ∃ q : PowerSeries ℚ_[p], IntPS q ∧
       sheetExp xA Y₀ b = shiftQp p s.fins[x.1].π xA ^ (N * (multAt s E x).toNat) * q := by
-  set k : ℕ := N * (multAt s E x).toNat with hkdef
-  have hwd := wdivFun_inl C hsupp hE x.1 x.1.2 x.2 x.2.2 v hv
-  have hk : Place.val C (.inl v) z ≤ WithZero.exp (-(k : ℤ)) := by
-    have h := hval v
-    rw [hwd] at h
-    have : ((N : ℤ) * (E.fin.getD x.1 []).getD x.2 0) = (k : ℤ) := by
-      rw [hkdef]; push_cast
-      rw [Int.toNat_of_nonneg (hE0 x)]; rfl
-    rwa [this] at h
-  obtain ⟨q, hq, heq⟩ := div_on_sheet0 C f hf gw hp B mc Bi mci s hsupp v s.fins[x.1]
-    (List.getElem_mem _) s.fins[x.1].places[x.2] (List.getElem_mem _) hv xA yA hyA
-    hdx Y₀ hY hY0 b hb z hz k hk
-  have hpc : PlaceCheck C B s.fins[x.1].π s.fins[x.1].places[x.2] :=
-    (placeCheck_of_supp C B mc Bi mci s hsupp _ (List.getElem_mem _) _ (List.getElem_mem _)).2.2
-  have hπpos : 0 < s.fins[x.1].π.natDegree := by
-    rw [CPolynomial.natDegree_toPoly]
-    exact natDegree_pos_iff_degree_pos.2
-      (degree_pos_of_irreducible (irreducible_of_checkIrrQZ _ _ _ hpc.πIrr))
-  have hrat : s.fins[x.1].places[x.2].μ.natDegree / s.fins[x.1].π.natDegree = 1 := by
-    rw [hdeg]; exact Nat.div_self hπpos
-  have hlc : (s.fins[x.1].π.coeff s.fins[x.1].π.natDegree : ℚ_[p]) = 1 := by
-    rw [Monic, leadingCoeff] at hmon
-    rw [CPolynomial.natDegree_toPoly, CPolynomial.coeff_toPoly, hmon]; simp
-  rw [hrat, mul_one, hlc, inv_one, map_one, one_mul] at heq
-  exact ⟨q, hq, heq⟩
+  classical
+  exact sheet0_factor_of (p := p) (hsupp := checkSupp_facts _ hsupp) (C := C) (f := f) (hf := hf) (gw := gw) (hp := hp) (B := B) (mc := mc) (Bi := Bi) (mci := mci) (s := s) (E := E) (hE := hE) (hE0 := hE0) (xA := xA) (yA := yA) (hyA := hyA) (x := x) (hdx := hdx) (v := v) (hv := hv) (hdeg := hdeg) (hmon := hmon) (Y₀ := Y₀) (hY := hY) (hY0 := hY0) (b := b) (hb := hb) (z := z) (hz := hz) (N := N) (hval := hval)
 
 /-- **Sheet `0`, divisibility form.** -/
 theorem sheet0_div (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : superF C = some f)

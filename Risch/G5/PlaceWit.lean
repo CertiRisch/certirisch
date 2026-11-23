@@ -249,10 +249,10 @@ lemma order_eq_one_of_dvd {K : Type*} [Field K] {a : PowerSeries K} (h1 : PowerS
   · obtain rfl : i = 0 := by omega
     rw [PowerSeries.coeff_zero_eq_constantCoeff_apply]; exact PowerSeries.X_dvd_iff.1 h1
 
-include hf gw hgw hB in
+include hf gw hgw in
 /-- **The core construction.** A place witness for the kernel of a surjection `φ : OC → ℚ[z]/(μ)`
 over `π`, with given representatives `α` of `φ(x)` and `y0 ≠ 0` of `φ(y)`, at any precision. -/
-theorem exists_checked_of_resMap (π : PQ) (cπ : IrrCert) (zπ : Option Risch.NumField.ZCert)
+theorem exists_checked_of_resMap_of (hB : BasisFacts C B mc) (hspan : B.span C = (integralClosure (Polynomial ℚ) (FF C)).toSubmodule) (π : PQ) (cπ : IrrCert) (zπ : Option Risch.NumField.ZCert)
     (hcπ : checkIrrQZ π cπ zπ = true) (μ : PQ) (cμ : IrrCert) (zμ : Option Risch.NumField.ZCert)
     (hcμ : checkIrrQZ μ cμ zμ = true) (φ : OC C →+* Kμ μ) (hφs : Function.Surjective φ)
     (hπφ : φ (algebraMap ℚ[X] (OC C) (CPolynomial.toPoly π)) = 0) (α y0 : PQ)
@@ -261,7 +261,7 @@ theorem exists_checked_of_resMap (π : PQ) (cπ : IrrCert) (zπ : Option Risch.N
     ∃ w : PlaceW, checkPlace C B π w = true ∧ PlaceIs C w (RingHom.ker φ) ∧ w.e = 1 ∧
       N₀ ≤ w.ys.length ∧ w.μ = μ ∧ w.α = α ∧ ev μ (lget w.ys 0) = ev μ y0 := by
   classical
-  have hmax := checkMaxAt_basis (checkMaxAt_of_checkMax hB)
+  have hmax := hB
   have hμm := monic_of_checkIrrQZ hcμ
   have hμirr := irreducible_of_checkIrrQZ _ _ _ hcμ
   have : Fact (Irreducible (CPolynomial.toPoly μ)) := ⟨hμirr⟩
@@ -294,9 +294,9 @@ theorem exists_checked_of_resMap (π : PQ) (cπ : IrrCert) (zπ : Option Risch.N
   set dinv : PQ := liftK μ D0⁻¹
   have hdinv : D0 * ev μ dinv = 1 := by rw [ev_liftK]; exact mul_inv_cancel₀ hD0ne
   -- coordinates of `π(x)` and of a preimage of `θ`
-  obtain ⟨uπ, -, huπ⟩ := exists_coords hB _ (algebraMap ℚ[X] (OC C) (CPolynomial.toPoly π)).2
+  obtain ⟨uπ, -, huπ⟩ := exists_coords_of hB hspan _ (algebraMap ℚ[X] (OC C) (CPolynomial.toPoly π)).2
   obtain ⟨rr, hrr⟩ := hφs (AdjoinRoot.root (CPolynomial.toPoly μ))
-  obtain ⟨ur, -, hur⟩ := exists_coords hB _ rr.2
+  obtain ⟨ur, -, hur⟩ := exists_coords_of hB hspan _ rr.2
   have hzπ : zOC hmax uπ = algebraMap ℚ[X] (OC C) (CPolynomial.toPoly π) := Subtype.ext huπ
   have hzr : zOC hmax ur = rr := Subtype.ext hur
   -- the seed and its root `Y`
@@ -473,6 +473,20 @@ theorem exists_checked_of_resMap (π : PQ) (cπ : IrrCert) (zπ : Option Risch.N
   · rw [hWlen]; exact le_max_left _ _
   · rw [hWys 0 (by omega), PowerSeries.coeff_zero_eq_constantCoeff_apply, hY0]
 
+include hf gw hgw hB in
+/-- **The core construction.** A place witness for the kernel of a surjection `φ : OC → ℚ[z]/(μ)`
+over `π`, with given representatives `α` of `φ(x)` and `y0 ≠ 0` of `φ(y)`, at any precision. -/
+theorem exists_checked_of_resMap (π : PQ) (cπ : IrrCert) (zπ : Option Risch.NumField.ZCert)
+    (hcπ : checkIrrQZ π cπ zπ = true) (μ : PQ) (cμ : IrrCert) (zμ : Option Risch.NumField.ZCert)
+    (hcμ : checkIrrQZ μ cμ zμ = true) (φ : OC C →+* Kμ μ) (hφs : Function.Surjective φ)
+    (hπφ : φ (algebraMap ℚ[X] (OC C) (CPolynomial.toPoly π)) = 0) (α y0 : PQ)
+    (hα : φ (algebraMap ℚ[X] (OC C) X) = ev μ α) (hy : φ (yOC C) = ev μ y0) (hy0 : ev μ y0 ≠ 0)
+    (N₀ : ℕ) :
+    ∃ w : PlaceW, checkPlace C B π w = true ∧ PlaceIs C w (RingHom.ker φ) ∧ w.e = 1 ∧
+      N₀ ≤ w.ys.length ∧ w.μ = μ ∧ w.α = α ∧ ev μ (lget w.ys 0) = ev μ y0 := by
+  classical
+  exact exists_checked_of_resMap_of (hB := checkMaxAt_basis (checkMaxAt_of_checkMax hB)) (hspan := span_eq_integralClosure C B mc hB) (hf := hf) (gw := gw) (hgw := hgw) (π := π) (cπ := cπ) (zπ := zπ) (hcπ := hcπ) (μ := μ) (cμ := cμ) (zμ := zμ) (hcμ := hcμ) (φ := φ) (hφs := hφs) (hπφ := hπφ) (α := α) (y0 := y0) (hα := hα) (hy := hy) (hy0 := hy0) (N₀ := N₀)
+
 end Core
 
 /-! ## G-S2 (W2) -/
@@ -483,10 +497,10 @@ variable (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : superF C = so
   (gw : GoodW) (hgw : gw.s * f + gw.t * CompPoly.CPolynomial.derivative f = 1)
   (B : OrderBasis) (mc : MaxCert) (hB : checkMax C B mc = true)
 
-include hf gw hgw hB in
+include hf gw hgw in
 /-- **G-S2 (W2; ADR 0038 amendment G), with G-S1's corollary as the hypothesis `hZ`.** Every place
 over a monic irreducible `π` coprime to `f` has a checked unramified witness, at any precision. -/
-theorem exists_placeW_of (π : PQ) (hπm : (CPolynomial.toPoly π).Monic)
+theorem exists_placeW_of_of (hB : BasisFacts C B mc) (hspan : B.span C = (integralClosure (Polynomial ℚ) (FF C)).toSubmodule) (π : PQ) (hπm : (CPolynomial.toPoly π).Monic)
     (hπ : Irreducible (CPolynomial.toPoly π))
     (hπf : IsCoprime (CPolynomial.toPoly π) (CPolynomial.toPoly f))
     (v : HeightOneSpectrum (OC C)) (hv : v.asIdeal.LiesOver (Ideal.span {CPolynomial.toPoly π}))
@@ -524,10 +538,24 @@ theorem exists_placeW_of (π : PQ) (hπm : (CPolynomial.toPoly π).Monic)
     rw [map_add, map_mul, map_mul, map_one] at this
     rw [← this]
     exact Ideal.add_mem _ (Ideal.mul_mem_left _ _ hπv) (Ideal.mul_mem_left _ _ hfm)
-  obtain ⟨w, hw, hP, he, hN, -⟩ := exists_checked_of_resMap hf gw hgw hB π cπ zπ hcπ μ cμ zμ hcμ φ hφs
+  obtain ⟨w, hw, hP, he, hN, -⟩ := exists_checked_of_resMap_of hf gw hgw hB hspan π cπ zπ hcπ μ cμ zμ hcμ φ hφs
     hπφ (liftK μ (φ (algebraMap ℚ[X] (OC C) X))) (liftK μ (φ (yOC C))) (ev_liftK μ _).symm
     (ev_liftK μ _).symm (by rw [ev_liftK]; exact hy0) N₀
   exact ⟨w, hw, hker ▸ hP, he, hN⟩
+
+include hf gw hgw hB in
+/-- **G-S2 (W2; ADR 0038 amendment G), with G-S1's corollary as the hypothesis `hZ`.** Every place
+over a monic irreducible `π` coprime to `f` has a checked unramified witness, at any precision. -/
+theorem exists_placeW_of (π : PQ) (hπm : (CPolynomial.toPoly π).Monic)
+    (hπ : Irreducible (CPolynomial.toPoly π))
+    (hπf : IsCoprime (CPolynomial.toPoly π) (CPolynomial.toPoly f))
+    (v : HeightOneSpectrum (OC C)) (hv : v.asIdeal.LiesOver (Ideal.span {CPolynomial.toPoly π}))
+    (hZ : ∀ m : PQ, (CPolynomial.toPoly m).Monic → Irreducible (CPolynomial.toPoly m) →
+      ∃ (c : IrrCert) (z : Option Risch.NumField.ZCert), checkIrrQZ m c z = true)
+    (N₀ : ℕ) :
+    ∃ w : PlaceW, checkPlace C B π w = true ∧ PlaceIs C w v.asIdeal ∧ w.e = 1 ∧ N₀ ≤ w.ys.length := by
+  classical
+  exact exists_placeW_of_of (hB := checkMaxAt_basis (checkMaxAt_of_checkMax hB)) (hspan := span_eq_integralClosure C B mc hB) (hf := hf) (gw := gw) (hgw := hgw) (π := π) (hπm := hπm) (hπ := hπ) (hπf := hπf) (v := v) (hv := hv) (hZ := hZ) (N₀ := N₀)
 
 end Witnesses
 

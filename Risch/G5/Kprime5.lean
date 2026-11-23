@@ -59,9 +59,9 @@ lemma rank5 {p : ℕ} [Fact p.Prime] (n : ℕ) (hn : 1 ≤ n) (f : PQ) (xA yA : 
 
 /-- If every place of `E` lies over `x_A` and in `A`'s disc, `E` is supported on `A`, which
 `notDA` refutes (`disc_place_base`, `notDA_contra`). -/
-lemma all_at_base {p : ℕ} [Fact p.Prime] (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ)
+lemma all_at_base_of {p : ℕ} [Fact p.Prime] (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ)
     (hf : superF C = some f) (gw : GoodW) (hp : goodRed5 p C.n f gw = true)
-    (B : OrderBasis) (mc : MaxCert) (hB : checkMax C B mc = true) (s : WSupp) (E : Mults)
+    (B : OrderBasis) (mc : MaxCert) (hB : BasisFacts C B mc) (s : WSupp) (E : Mults)
     (hE : checkMults s E = true) (A : ℕ × ℕ) (hA1 : A.1 < s.fins.length)
     (hA2 : A.2 < s.fins[A.1].places.length) (hfwA : checkFibre C B s.fins[A.1] = true)
     (xA yA : ℚ) (hyA : pUnit p yA = true)
@@ -86,10 +86,28 @@ lemma all_at_base {p : ℕ} [Fact p.Prime] (C : Curve) [Fact (Irreducible C.toPo
   simp only at hk1 hπx hx ⊢
   subst hk1
   have hdx := hdiscE ⟨⟨A.1, hk⟩, ⟨i, hi⟩⟩ hx
-  have := disc_place_base C f hf gw hp B mc hB s.fins[A.1] hfwA xA yA hyA hπA
+  have := disc_place_base_of C f hf gw hp B mc hB s.fins[A.1] hfwA xA yA hyA hπA
     ⟨A.2, hA2⟩ hdA hratA ⟨i, hi⟩ (by rw [List.get_eq_getElem]; exact hdx)
   simp only [Fin.mk.injEq] at this
   rw [this]
+
+lemma all_at_base {p : ℕ} [Fact p.Prime] (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ)
+    (hf : superF C = some f) (gw : GoodW) (hp : goodRed5 p C.n f gw = true)
+    (B : OrderBasis) (mc : MaxCert) (hB : checkMax C B mc = true) (s : WSupp) (E : Mults)
+    (hE : checkMults s E = true) (A : ℕ × ℕ) (hA1 : A.1 < s.fins.length)
+    (hA2 : A.2 < s.fins[A.1].places.length) (hfwA : checkFibre C B s.fins[A.1] = true)
+    (xA yA : ℚ) (hyA : pUnit p yA = true)
+    (hπA : CPolynomial.toPoly s.fins[A.1].π = X - Polynomial.C xA)
+    (hdA : (s.fins[A.1].places.get ⟨A.2, hA2⟩).μ.natDegree = 1)
+    (hratA : ratPt (s.fins[A.1].places.get ⟨A.2, hA2⟩) = (xA, yA))
+    (hdist : ∀ i j, i < s.fins.length → j < s.fins.length → i ≠ j →
+      (s.fins[i]?.map (·.π)).getD 0 ≠ (s.fins[j]?.map (·.π)).getD 0)
+    (hdiscE : ∀ x : LPlace s, multAt s E x ≠ 0 → inDisc p xA yA s.fins[x.1].places[x.2] = true)
+    (hπall : ∀ x : LPlace s, multAt s E x ≠ 0 →
+      CPolynomial.toPoly s.fins[x.1].π = X - Polynomial.C xA)
+    (hDA : notDA E A = true) : False := by
+  classical
+  exact all_at_base_of (hB := checkMaxAt_basis (checkMaxAt_of_checkMax hB)) (p := p) (C := C) (f := f) (hf := hf) (gw := gw) (hp := hp) (B := B) (mc := mc) (s := s) (E := E) (hE := hE) (A := A) (hA1 := hA1) (hA2 := hA2) (hfwA := hfwA) (xA := xA) (yA := yA) (hyA := hyA) (hπA := hπA) (hdA := hdA) (hratA := hratA) (hdist := hdist) (hdiscE := hdiscE) (hπall := hπall) (hDA := hDA)
 
 /-- A tiny-Abel residue of `disc5` from the coefficient of `ω·(S − t^K)^k`
 (`S − t^K = p·G₁`, `res_X_pow`). -/

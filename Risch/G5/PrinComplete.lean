@@ -19,14 +19,14 @@ section Coords
 
 variable {C : Curve} [Fact (Irreducible C.toPolyK)] {B : OrderBasis} {mc : MaxCert}
 
-/-- Every integral element has coordinates (a list of length `n`) in the checked basis. -/
-lemma exists_coords (hB : checkMax C B mc = true) (z : FF C) (hz : z ∈ integralClosure (Polynomial ℚ) (FF C)) :
+/-- `exists_coords` on support facts (route (b)): the span equation is `SuppFacts.span`. -/
+lemma exists_coords_of (hmax : BasisFacts C B mc)
+    (hspan : B.span C = (integralClosure (Polynomial ℚ) (FF C)).toSubmodule)
+    (z : FF C) (hz : z ∈ integralClosure (Polynomial ℚ) (FF C)) :
     ∃ u : List PQ, u.length = C.n ∧ vecL B C u = z := by
-  have hspan := span_eq_integralClosure C B mc hB
   have hz' : z ∈ B.span C := by rw [hspan]; exact hz
   rw [OrderBasis.span, Submodule.mem_span_range_iff_exists_fun] at hz'
   obtain ⟨β, hβ⟩ := hz'
-  have hmax := checkMaxAt_basis (checkMaxAt_of_checkMax hB)
   refine ⟨(List.range C.n).map fun i => if h : i < C.n then
       CPolynomial.ringEquiv.symm (β ⟨i, h⟩) else 0, by simp, ?_⟩
   rw [← hβ, ← bv_eq_elem hmax, vecL]
@@ -37,6 +37,11 @@ lemma exists_coords (hB : checkMax C B mc = true) (z : FF C) (hz : z ∈ integra
     rw [RingEquiv.apply_symm_apply] at this
     exact this.symm
   simp [lget, List.getD_eq_getElem?_getD, i.2, e]
+
+/-- Every integral element has coordinates (a list of length `n`) in the checked basis. -/
+lemma exists_coords (hB : checkMax C B mc = true) (z : FF C) (hz : z ∈ integralClosure (Polynomial ℚ) (FF C)) :
+    ∃ u : List PQ, u.length = C.n ∧ vecL B C u = z :=
+  exists_coords_of (checkMaxAt_basis (checkMaxAt_of_checkMax hB)) (span_eq_integralClosure C B mc hB) z hz
 
 /-- Coordinates are unique below `n`. -/
 lemma lget_eq_of_vecL_eq (hmax : BasisFacts C B mc) {u v : List PQ}
@@ -104,8 +109,8 @@ lemma listed_of_wdivFun_ne {B : OrderBasis} {mc : MaxCert} {Bi : OrderBasis} {mc
 
 /-- **Clearing the poles:** for `D = E + (a)` on a checked support, some `K` makes `Π π^K · a` and
 `Π π^K · a⁻¹` integral. -/
-lemma exists_clear {B : OrderBasis} {mc : MaxCert} {Bi : OrderBasis} {mci : MaxCert}
-    {s : WSupp} (hs : checkSupp C B mc Bi mci s = true) (mD mE : Mults)
+lemma exists_clear_of {B : OrderBasis} {mc : MaxCert} {Bi : OrderBasis} {mci : MaxCert}
+    {s : WSupp} (hs : SuppFacts C B mc Bi mci s) (mD mE : Mults)
     (D E : Divisor C) (hD : ⇑D = wdivFun C s mD) (hE : ⇑E = wdivFun C s mE) (a : FF C)
     (ha : PrincipalRel C D E a) :
     ∃ K : ℕ, ιA (CPolynomial.toPoly (piPow (s.fins.map (·.π)) (List.replicate s.fins.length K))) * a ∈
@@ -135,8 +140,8 @@ lemma exists_clear {B : OrderBasis} {mc : MaxCert} {Bi : OrderBasis} {mci : MaxC
       obtain ⟨k, hk, hmem⟩ : ∃ k, ∃ hk : k < s.fins.length,
           algebraMap (Polynomial ℚ) (OC C) (CPolynomial.toPoly s.fins[k].π) ∈ v.asIdeal := by
         rcases hlist hne with h | h
-        · exact listed_of_wdivFun_ne hs v h
-        · exact listed_of_wdivFun_ne hs v h
+        · exact listed_of_wdivFun_ne_of hs v h
+        · exact listed_of_wdivFun_ne_of hs v h
       calc v.valuation (FF C) δ * WithZero.exp t ≤ WithZero.exp (-(K : ℤ)) * WithZero.exp t :=
             mul_le_mul' (val_piPow_le s.fins K k hk v hmem) le_rfl
         _ ≤ 1 := by rw [← WithZero.exp_add, ← WithZero.exp_zero, WithZero.exp_le_exp]; omega
@@ -153,6 +158,17 @@ lemma exists_clear {B : OrderBasis} {mc : MaxCert} {Bi : OrderBasis} {mci : MaxC
       rw [Valuation.map_mul, Valuation.map_inv, hval v, ← WithZero.exp_neg, neg_sub]
       exact key v _ (hbound (.inl v)) (hlistD v)
     rw [← hz]; exact z.2
+
+lemma exists_clear {B : OrderBasis} {mc : MaxCert} {Bi : OrderBasis} {mci : MaxCert}
+    {s : WSupp} (hs : checkSupp C B mc Bi mci s = true) (mD mE : Mults)
+    (D E : Divisor C) (hD : ⇑D = wdivFun C s mD) (hE : ⇑E = wdivFun C s mE) (a : FF C)
+    (ha : PrincipalRel C D E a) :
+    ∃ K : ℕ, ιA (CPolynomial.toPoly (piPow (s.fins.map (·.π)) (List.replicate s.fins.length K))) * a ∈
+        integralClosure (Polynomial ℚ) (FF C) ∧
+      ιA (CPolynomial.toPoly (piPow (s.fins.map (·.π)) (List.replicate s.fins.length K))) * a⁻¹ ∈
+        integralClosure (Polynomial ℚ) (FF C) := by
+  classical
+  exact exists_clear_of (hs := checkSupp_facts _ hs) (B := B) (mc := mc) (Bi := Bi) (mci := mci) (s := s) (mD := mD) (mE := mE) (D := D) (E := E) (hD := hD) (hE := hE) (a := a) (ha := ha)
 
 end Clear
 
@@ -767,14 +783,21 @@ lemma checkMults_scaleM {s : WSupp} {m : Mults} (k : ℤ) (h : checkMults s m = 
   simpa [List.getElem_zip] using this
 
 /-- On a checked support every fibre passes `checkFibre`, so any replacement's old fibres do. -/
-lemma checkRepOld_of_checkSupp {B : OrderBasis} {mc : MaxCert} {Bi : OrderBasis} {mci : MaxCert}
-    {s : WSupp} (hs : checkSupp C B mc Bi mci s = true) (r : SRep) :
+lemma checkRepOld_of_checkSupp_of {B : OrderBasis} {mc : MaxCert} {Bi : OrderBasis} {mci : MaxCert}
+    {s : WSupp} (hs : SuppFacts C B mc Bi mci s) (r : SRep) :
     checkRepOld C B Bi s r = true := by
-  obtain ⟨-, -, hf, hfi, -, -⟩ := checkSupp_spec C hs
+  have hf := hs.fibs
+  have hfi := hs.fibInf
   simp only [checkRepOld, Bool.and_eq_true, List.all_eq_true, List.mem_range, Bool.or_eq_true]
   refine ⟨fun i hi => Or.inr ?_, Or.inr hfi⟩
   rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi, Option.getD_some]
   exact hf _ (List.getElem_mem hi)
+
+lemma checkRepOld_of_checkSupp {B : OrderBasis} {mc : MaxCert} {Bi : OrderBasis} {mci : MaxCert}
+    {s : WSupp} (hs : checkSupp C B mc Bi mci s = true) (r : SRep) :
+    checkRepOld C B Bi s r = true := by
+  classical
+  exact checkRepOld_of_checkSupp_of (hs := checkSupp_facts _ hs) (B := B) (mc := mc) (Bi := Bi) (mci := mci) (s := s) (r := r)
 
 /-- **C4-S2 (`checkTor5` complete).** On a checked `inp.s`, if `m·D` is principal (`m ≥ 1`), some
 torsion certificate with that `m` passes. With G5-S4, `checkTor5` decides "`m·D` is principal". -/

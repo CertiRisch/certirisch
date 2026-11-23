@@ -668,11 +668,11 @@ variable (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : superF C = so
   (gw : GoodW) (hgw : gw.s * f + gw.t * CompPoly.CPolynomial.derivative f = 1)
   (B : OrderBasis) (mc : MaxCert) (hB : checkMax C B mc = true)
 
-include hf hgw hB in
+include hf hgw in
 /-- **G-S4 (W4; ADR 0038 amendment G), with G-S1's corollary as the hypothesis `hZ`.** At a good
 prime, a place all of whose points reduce to `Ā` has a checked unramified witness passing `inDisc`,
 at any precision; rational at `(x_A, y_A)` when the place carries that point. -/
-theorem exists_placeW_disc_of (hp5 : goodRed5 p C.n f gw = true) (hgcd : Nat.gcd C.n f.natDegree = 1)
+theorem exists_placeW_disc_of_of (hB : BasisFacts C B mc) (hspan : B.span C = (integralClosure (Polynomial ℚ) (FF C)).toSubmodule) (hp5 : goodRed5 p C.n f gw = true) (hgcd : Nat.gcd C.n f.natDegree = 1)
     (xA yA : ℚ) (hA : yA ^ C.n = (CPolynomial.toPoly f).eval xA) (hx : pInt p xA = true)
     (hy : pUnit p yA = true) (v : HeightOneSpectrum (OC C))
     (hV : ∀ P, OverPl (p := p) C f (.inl v) P → redPt P = ptBar (p := p) xA yA)
@@ -753,7 +753,7 @@ theorem exists_placeW_disc_of (hp5 : goodRed5 p C.n f gw = true) (hgcd : Nat.gcd
     rw [← RingHom.mem_ker, hker]; exact hπv
   have hpX : φ (algebraMap ℚ[X] (OC C) X) = ev π pX := by
     rw [hφx, ev_apply, pX, CPolynomial.X_toPoly, AdjoinRoot.mk_X]
-  obtain ⟨w, hw, hP, he, hN, hwμ, hwα, hwy⟩ := exists_checked_of_resMap hf gw hgw hB π cπ zπ hcπ
+  obtain ⟨w, hw, hP, he, hN, hwμ, hwα, hwy⟩ := exists_checked_of_resMap_of hf gw hgw hB hspan π cπ zπ hcπ
     π cπ zπ hcπ φ hφs hπφ pX g0 hpX hg0e.symm (by rw [hg0e]; exact hy0) N₀
   -- the reading over `𝕂`: `π = ∏ (X − ξ)`, every `ξ` near `x_A`
   set Pm : 𝕂[X] := (CPolynomial.toPoly π).map ιK with hPm
@@ -901,6 +901,26 @@ theorem exists_placeW_disc_of (hp5 : goodRed5 p C.n f gw = true) (hgcd : Nat.gcd
     simp only [ratPt]
     rw [hr, CPolynomial.eval_toPoly, CPolynomial.eval_toPoly, hwα, pX, CPolynomial.X_toPoly, eval_X,
       hy']
+
+include hf hgw hB in
+/-- **G-S4 (W4; ADR 0038 amendment G), with G-S1's corollary as the hypothesis `hZ`.** At a good
+prime, a place all of whose points reduce to `Ā` has a checked unramified witness passing `inDisc`,
+at any precision; rational at `(x_A, y_A)` when the place carries that point. -/
+theorem exists_placeW_disc_of (hp5 : goodRed5 p C.n f gw = true) (hgcd : Nat.gcd C.n f.natDegree = 1)
+    (xA yA : ℚ) (hA : yA ^ C.n = (CPolynomial.toPoly f).eval xA) (hx : pInt p xA = true)
+    (hy : pUnit p yA = true) (v : HeightOneSpectrum (OC C))
+    (hV : ∀ P, OverPl (p := p) C f (.inl v) P → redPt P = ptBar (p := p) xA yA)
+    (π : PQ) (hπm : (CPolynomial.toPoly π).Monic) (hπ : Irreducible (CPolynomial.toPoly π))
+    (hv : v.asIdeal.LiesOver (Ideal.span {CPolynomial.toPoly π}))
+    (hZ : ∀ m : PQ, (CPolynomial.toPoly m).Monic → Irreducible (CPolynomial.toPoly m) →
+      ∃ (c : IrrCert) (z : Option Risch.NumField.ZCert), checkIrrQZ m c z = true)
+    (N₀ : ℕ) :
+    ∃ w : PlaceW, checkPlace C B π w = true ∧ PlaceIs C w v.asIdeal ∧ w.e = 1 ∧
+      N₀ ≤ w.ys.length ∧ inDisc p xA yA w = true ∧
+      (OverPl (p := p) C f (.inl v) (some (algebraMap ℚ 𝕂 xA, algebraMap ℚ 𝕂 yA)) →
+        w.μ.natDegree = 1 ∧ ratPt w = (xA, yA)) := by
+  classical
+  exact exists_placeW_disc_of_of (hB := checkMaxAt_basis (checkMaxAt_of_checkMax hB)) (hspan := span_eq_integralClosure C B mc hB) (hf := hf) (hgw := hgw) (hp5 := hp5) (hgcd := hgcd) (xA := xA) (yA := yA) (hA := hA) (hx := hx) (hy := hy) (v := v) (hV := hV) (π := π) (hπm := hπm) (hπ := hπ) (hv := hv) (hZ := hZ) (N₀ := N₀)
 
 end Disc
 
