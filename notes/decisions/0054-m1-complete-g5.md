@@ -947,6 +947,24 @@ MemoryMax=16G`):
 - `notes/lemma-map.md`: row RISCH-0054-3 (`check_lemma_map.py` passed; with one name misspelled in a
   scratch copy it reports the row and the statement file's pin).
 
+**The lead's sign-off (2026-11-23), verbatim:**
+
+> Signed off: Test/Adr54Statements.lean (the five stages' texts,
+> embR_x/embR_y, amendment D's lemmas, the pinned bodies and fibreOfN's
+> signature), scripts/test_adr54_statements.py (the 17 new
+> perturbations), lemma-map row RISCH-0054-3; the maxHeartbeats
+> exception on ordInf_powB_gen, as recorded. Yes, an intermediate gate
+> now: gate_merge.sh m1e for S9, S11, S13, S18, S22 (and amendments C
+> and D's docs and review notes, if not yet on main). Then build M1-S19
+> on a fresh branch from the new main, per the build record's plan,
+> stopping for trust-base sign-off before its gate.
+
+**The gate:** `scripts/ci_local/gate_merge.sh m1e` passed in 0h27m43s on the merge `4ba09c2f`, record
+`notes/ci-runs/4ba09c2f3a7d8c809ce9c389b5f469ff91bcf0c7.md` (pushed as `5dd6d11a`). Amendments C and
+D's docs and review notes were already on main (`e3c15f40`). M1-S19 is built on `m1e-s19`, started
+from `m1e` at the lead's direction ("start M1-S19 now on a branch off m1e"), with main merged in
+after the gate.
+
 **Remaining in M1e: M1-S19** (`resDivOf`, `resDiv_spec`). The plan:
 - `resDivOf` reads `e_w·gAt(α_w, β_w)/D′(α_w)` at each witnessed place over the factors of `D`
   (`hermOf`'s remainder), in `ℚ[θ]/μ_w`, as a rational (`isRat`), with `m` their common denominator.
