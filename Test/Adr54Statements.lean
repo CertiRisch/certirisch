@@ -4,6 +4,7 @@ import Risch.AlgC.F2.Deliver
 import Risch.AlgC.M1.DPlaceOver
 import Risch.AlgC.M1.TragerSuper
 import Risch.AlgC.M1.Transfer
+import Risch.AlgC.M1.ResDivSpec
 
 /-!
 # ADR 0054's signed-off statements and definitions (stage M1⁰), machine-checked against the repository
@@ -24,8 +25,9 @@ checked here: M1-S13, S22 and S9 (amendment C's texts), S11 with amendment D's d
 (`clearExp`, `precPFin`, `precPInf`, `precP`, `Mults.smul`, `fibreOfN`'s signature) and lemmas
 (`checkPrinP_prec`, `fibreOf_eq`, M1-S5ᴺ, `fibreOfN_π`, `fibreOfN_prec`, `wdivFun_smul`,
 `wdivFun_fibreOfN`), M1-D21's `embR_x`/`embR_y` (amendment C's review L-1), S18 (amendment C's text)
-and M1-D22's `DOver`. Not built yet, so not checked: M1-S4b (left M1⁰ by amendment A item 2), S10,
-S12, S19, S20, S23, and
+and M1-D22's `DOver`. Built at M1e (second part) and checked here: M1-S19 (amendment C's text) with
+M1-D22's `resDivOf` signature. Not built yet, so not checked: M1-S4b (left M1⁰ by amendment A item 2),
+S10, S12, S20, S23, and
 M1-D23 (`basePt`) with M1-D3ᵇ (`S1b`), all later stages. The producers' bodies (M1-D8–D14, D16, D17, D24, D25) were stubs in the
 draft and are not pinned. If a repository statement or definition drifts from its signed-off
 text, this file stops compiling. Rule R2: the run and the services are `#guard`ed on valid in-scope
@@ -359,6 +361,21 @@ theorem dplace_over {inp : AlgInput} (hS : superM1 inp.C = true) [Fact (Irreduci
 example : type_of% @Adr54Check.T.dplace_over = type_of% @_root_.Risch.AlgC.M1.dplace_over := rfl
 #same_binders Adr54Check.T.dplace_over _root_.Risch.AlgC.M1.dplace_over
 
+-- resDiv_spec: text of ADR 0054 amendment C (signed off 2026-11-23)
+theorem resDiv_spec (F : FactorDeliverable) {inp : AlgInput} (hS : S1 inp)
+    (hlen : inp.num.length ≤ inp.C.n) [Fact (Irreducible inp.C.toPolyK)] :
+    1 ≤ (resDivOf F inp).1 ∧ checkSuppP inp.C (resDivOf F inp).2.1 = true ∧
+    checkMults (resDivOf F inp).2.1 (resDivOf F inp).2.2 = true ∧
+    Risch.G5.degW (resDivOf F inp).2.1 (resDivOf F inp).2.2 = 0 ∧
+    ∀ (Ck L : Type) [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L] [Differential L]
+      [Algebra Ck L] [CharZero L] (R : AlgReal inp Ck L) (p : DPlace Ck L) (P : Place inp.C)
+      (k : ℕ), DOver R p P k →
+      ((resDivOf F inp).1 : Ck) * p.res (R.gVal - g0Val R) =
+        (k : Ck) * (wdivFun inp.C (resDivOf F inp).2.1 (resDivOf F inp).2.2 P : Ck) := by
+  first | (apply _root_.Risch.AlgC.M1.resDiv_spec <;> assumption) | exact _root_.Risch.AlgC.M1.resDiv_spec F hS hlen
+example : type_of% @Adr54Check.T.resDiv_spec = type_of% @_root_.Risch.AlgC.M1.resDiv_spec := rfl
+#same_binders Adr54Check.T.resDiv_spec _root_.Risch.AlgC.M1.resDiv_spec
+
 end Adr54Check.T
 
 /-! ## Definitions -/
@@ -608,6 +625,9 @@ def DOver_C {inp : AlgInput} {Ck L : Type} [Field Ck] [Field L] [Differential L]
   1 ≤ k ∧ ∀ (a : FF inp.C) (j : ℤ), a ≠ 0 → Place.val inp.C P a = WithZero.exp (-j) →
     (p.φ (embR R a)).order = (k : ℤ) * j
 example : @DOver_C = @_root_.Risch.AlgC.M1.DOver := rfl
+
+-- resDivOf (M1-D22): signature of ADR 0054 Appendix A (signed off 2026-11-22; body unpinned, a producer)
+example : type_of% @_root_.Risch.AlgC.M1.resDivOf = (FactorDeliverable → AlgInput → ℕ × WSupp × Mults) := rfl
 
 end Adr54Check.D
 
