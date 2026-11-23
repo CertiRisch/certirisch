@@ -919,6 +919,7 @@ import Risch.AlgC.M1.PrinRead
 import Risch.AlgC.M1.PrinReadInf
 import Risch.AlgC.M1.PrinReadFin
 import Risch.AlgC.M1.PrinKer
+import Risch.AlgC.M1.PrinMat
 import Risch.Fac.Defs
 import Risch.Fac.ZList
 import Risch.Fac.Rabin
