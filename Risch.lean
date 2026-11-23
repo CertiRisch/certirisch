@@ -914,6 +914,7 @@ import Risch.AlgC.M1.PrinPrec
 import Risch.AlgC.M1.Transfer
 import Risch.AlgC.M1.PrinOf
 import Risch.AlgC.M1.PrinSpec
+import Risch.AlgC.M1.PrinLin
 import Risch.Fac.Defs
 import Risch.Fac.ZList
 import Risch.Fac.Rabin

@@ -167,4 +167,52 @@ lemma condVec_combU (hS : superM1 C = true) (w : PlaceW) (π : PQ)
 
 end PlaceLin
 
+/-! ## All places -/
+
+/-- A list-valued function of the coordinates, with fixed length and entrywise linear. -/
+def LinL (n : ℕ) (us : List (ℕ × ℕ)) (P : List PQ → List ℚ) : Prop :=
+  (∀ u u', (P u).length = (P u').length) ∧
+  ∀ (v : ℕ → ℚ) (r : ℕ), (P (combU n us v)).getD r 0 = ∑ c ∈ Finset.range us.length,
+    v c * (P (monoU n (us.getD c (0, 0)).1 (us.getD c (0, 0)).2)).getD r 0
+
+lemma LinL.flatMap {n : ℕ} {us : List (ℕ × ℕ)} {ι : Type*} (L : List ι) (P : ι → List PQ → List ℚ)
+    (hP : ∀ i ∈ L, LinL n us (P i)) : LinL n us fun u => L.flatMap fun i => P i u := by
+  induction L with
+  | nil => exact ⟨fun _ _ => rfl, fun v r => by simp⟩
+  | cons i L ih =>
+    have hi := hP i List.mem_cons_self
+    have hL := ih fun j hj => hP j (List.mem_cons_of_mem _ hj)
+    refine ⟨fun u u' => by simp only [List.flatMap_cons, List.length_append, hi.1 u u', hL.1 u u'], fun v r => ?_⟩
+    simp only [List.flatMap_cons]
+    by_cases hr : r < (P i (combU n us v)).length
+    · rw [List.getD_append _ _ _ _ hr, hi.2 v r]
+      refine Finset.sum_congr rfl fun c _ => ?_
+      rw [List.getD_append _ _ _ _ (by rw [hi.1]; exact hr)]
+    · have hlen : ∀ c, (P i (monoU n (us.getD c (0, 0)).1 (us.getD c (0, 0)).2)).length =
+          (P i (combU n us v)).length := fun c => hi.1 _ _
+      rw [List.getD_append_right _ _ _ _ (by omega), hL.2 v]
+      refine Finset.sum_congr rfl fun c _ => ?_
+      simp only []
+      rw [List.getD_append_right _ _ _ _ (by rw [hlen c]; omega), hlen c]
+
+section AllLin
+variable {C : Curve} [Fact (Irreducible C.toPolyK)]
+
+lemma length_condVec (C : Curve) (w : PlaceW) (t : ℕ) (u : List PQ) :
+    (condVec C w t u).length = t * w.μ.natDegree := by
+  simp [condVec, resCoords, List.length_flatMap]
+
+/-- **`condAll` is linear** under the precision hypothesis. -/
+lemma linL_condAll (hS : superM1 C = true) (s : WSupp) (hs : checkSuppP C s = true) (mD : Mults)
+    (hp : precPFin s mD = true) (us : List (ℕ × ℕ)) : LinL C.n us (condAll C s mD) := by
+  have hF := checkSuppP_facts hs
+  simp only [precPFin, List.all_eq_true, decide_eq_true_eq] at hp
+  refine LinL.flatMap _ _ fun fd hfd => LinL.flatMap _ _ fun wd hwd => ⟨fun u u' => by
+    rw [length_condVec, length_condVec], fun v r => ?_⟩
+  have hw := (checkFibre_spec (hF.fibs fd.1 (List.of_mem_zip hfd).1)).1 wd.1 (List.of_mem_zip hwd).1
+  obtain ⟨h1, -⟩ := hp fd hfd wd hwd
+  exact condVec_combU hS wd.1 fd.1.π hw _ (by omega) us v r
+
+end AllLin
+
 end Risch.AlgC.M1
