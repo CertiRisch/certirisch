@@ -1157,6 +1157,64 @@ M1-S10s and M1-S10 gain, after `hdeg`, the hypothesis that G5's `redDiv_torsion`
   ~/scratch/adr54/amendE/AppADraftNs.lean --root .`: `failure-site check passed (33 rows, …)`, exit 0.
 - **Mutants.** E8–E10 drop `sepBound`'s parts; all are caught (table below).
 
+### Item 7 (the lead's decision, 2026-11-23): the order bound as a named lemma; known debt
+
+> Good: M1-S12ᵇ under estimate. Record the ~450 duplicated proof lines
+> (exists_checkK5_of / witnessExt_holds_of and their restated copies)
+> as known debt to dedupe later. State the ordFuel bound as a named
+> lemma (a multiple of every degree-0 reduced class is principal within
+> ordFuel steps), replacing the docstring's "unproved reading", so the
+> targeted review checks it explicitly; if its counting argument runs
+> materially past your estimate, stop and report. Then primeOfB_spec,
+> polyInt_of_witBound, sepRed_of_sepBound, ordRed's engine and the M20
+> debt, as planned; stop for the targeted review before the gate.
+
+- **Why.** `ordFuel`'s docstring called it "an unproved reading" and "harmless given M1-S10s". That
+  holds for soundness only. M1-S10 (`ordRed_complete`) takes `hfuel : ordFuel … ≤ fuel`, so its truth
+  depends on `ordFuel` bounding the order of every degree-0 reduced class.
+- **The text** (in the namespaced draft after `ordFuel`, whose docstring now points to it; `lake env
+  lean`: exit 0, no error). The hypotheses are `torsion_of_frob`'s, verbatim, so its non-vacuity
+  carries over (`redDiv_torsion` meets them for `redDiv D` under `hint`).
+
+  ```lean
+  theorem ordFuel_bound {K : Type*} [Field K] [IsAlgClosed K] (p : ℕ) [Fact p.Prime]
+      [Algebra (ZMod p) K] [ExpChar K p] (n : ℕ) (hn : 2 ≤ n) (hnK : (n : K) ≠ 0)
+      (F : Polynomial (ZMod p)) (hF : (F.map (algebraMap (ZMod p) K)).Separable)
+      (hgcd : Nat.gcd n F.natDegree = 1)
+      (D : PtK K →₀ ℤ) (hDc : ∀ P, D P ≠ 0 → onCurveK n (F.map (algebraMap (ZMod p) K)) P)
+      (hdeg : degK D = 0) (hfrob : ∀ P, D (frobPt p P) = D P)
+      (halg : ∀ ξ η, D (some (ξ, η)) ≠ 0 → IsIntegral (ZMod p) ξ ∧ IsIntegral (ZMod p) η) :
+      ∃ N : ℕ, 1 ≤ N ∧ N ≤ ordFuel p n F.natDegree ∧
+        LinEqK n (F.map (algebraMap (ZMod p) K)) (N • D) 0 := by
+    sorry
+  ```
+
+- **Proof plan (the counting argument).**
+  - **An effective representative.** Every degree-0 reduced class contains `E − g·∞`, with `E`
+    effective, Frobenius-stable and of degree `g`. This is `riemann_core` for `D + g·∞`: `L` has
+    dimension at least `1`, with a basis over `𝔽_p`.
+  - **Counting the representatives.** There are at most `Σ_{j ≤ g} (n·p)^{g−j}` such `E`:
+    - write `E = E_aff + j·∞`;
+    - the `x`-norm `Π (x − x(P))` of `E_aff` is monic of degree `g − j` and fixed by Frobenius, so it
+      has coefficients in `𝔽_p`: at most `p^{g−j}` choices;
+    - over each root of multiplicity `r` there are at most `C(r + n − 1, n − 1) ≤ nʳ` ways to spread
+      `r` over the at most `n` points.
+  - **Comparison with `ordFuel`.**
+    - For `g = 1`: `n·p + 1 ≤ n·(p + 2) = ordFuel`.
+    - For `g ≥ 2`: `(g + 1)·(n·p)^g ≤ (n·p^g)^g ≤ ordFuel`, since `g + 1 ≤ p^{g(g−1)}`.
+  - **Pigeonhole.** Among `k·D`, `0 ≤ k ≤ count`, two have the same representative. Their
+    difference is a principal multiple with `1 ≤ N ≤ count ≤ ordFuel`.
+- **Estimate:** 800–1,500 lines (part C(ii) of `ordRed`'s plan). I stop and report if it runs
+  materially past that.
+- **Known debt (route (b) duplication).** `exists_checkK5Rest` and `witnessExt_holds_F` are restated
+  copies of `exists_checkK5_of` (217 lines) and `witnessExt_holds_of` (231 lines), not wrappers:
+  their conclusions (`checkK5`, `checkSupp`) cannot be recovered from `SuppFacts`. That is about 450
+  duplicated proof lines. To dedupe later, re-derive each original from its copy plus a separate
+  `checkSupp` argument for the extended support (`checkSupp_iff`), or route G5's run through the
+  restated forms.
+- **M1-S12ᵇ's size:** 1,698 lines added and 244 deleted in 32 files (from `a3633943`), under the
+  2,300–3,300 re-estimate.
+
 ### Mutation table
 
 Spec `notes/decisions/0054-mutants-amendE.json`; the draft is `~/scratch/adr54/amendE/Draft.lean`, the
@@ -1960,6 +2018,7 @@ The `notElementary` exhibit for `S₁⁰` (`∫ dx/y`: `ResidueFree`) and a nonz
 | no good prime without a base point (L-2) | no answer | `exists_goodRed5` |
 | `ordRed` returns a wrong order (H-2) | a false `notElementary` | `ordRed_sound` |
 | the order search does not terminate | no answer | `ordRed_complete` |
+| the fuel is smaller than the order of a reduced class (amendment E item 7) | no answer | `ordFuel_bound` |
 | `N·D` not principal but `D` torsion | a false `notElementary` | `torsion_iff_red` |
 | on `S1b`: `N·D` not principal but `D` torsion (amendment E) | a false `notElementary` | `torsion_iff_red_b` |
 | a prime where the base point degenerates (`x₀` not `p`-integral, `y₀ ≡ 0`, the Taylor matrix singular mod `p`; amendment E) | `torsion_iff_red_b` inapplicable, a false answer | `primeOfB_spec` |
