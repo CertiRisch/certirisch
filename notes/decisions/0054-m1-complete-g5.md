@@ -1339,7 +1339,7 @@ exit 0
 - `torsion_iff_red_b` by route (b): 2,300–3,300 (item 5's re-estimate from the computed closure).
 - Both lie inside the fallback row's 2,000–6,000.
 
-## Amendment F (draft, 2026-11-23, for a short targeted review): M1-S25, and M1g split
+## Amendment F (signed off as v3, 2026-11-23, after its confirmation review): M1-S25, and M1g split
 
 **The lead's decisions (2026-11-23), verbatim:**
 
@@ -1367,7 +1367,7 @@ Step 1 is over `L` and steps 2–3 are over `ℚ`. Nothing stated or proved link
 failure-site row "no multiple of `D` principal yet elementary → `trager_super`" cited only step 1.
 M1-S25 is the missing link (pre-sign-off checklist item 4: no unstated signatures).
 
-### The text (compiled in `~/scratch/adr54/amendF/AppADraftNs.lean`: amendment E's namespaced draft plus this section and its guards; `lake env lean`: exit 0, no errors)
+### The text, v1 (superseded by v2 below: false, review H-1; compiled in `~/scratch/adr54/amendF/AppADraftNs.v1.lean`)
 
 ```lean
 open Risch.GCInt in
@@ -1410,6 +1410,163 @@ The ℚ-to-`L` passage reuses M1⁰'s route (`linOf_iff`: `R.toG`, `LP_basis`).
   `trager_super` and `principal_descent`.
 
 **Estimate:** raw 600–1,500, a bridge (2×): 1,200–3,000.
+
+### v2 (after the targeted review, 2026-11-23)
+
+The review (`notes/reviews/2026-11-23-adr54F-s25.md`) found v1 false.
+- **The counterexample (H-1, machine-checked):** take `Ck = (ℚ(s))‾`, `τ = s`, `u = x − τ` and `D`
+  the polar part of `div x`. Places of `L` through `(τ, β)` see no nonzero element of `FF C`, so
+  they lie over no `P`, and `hord` says nothing there.
+- **Missing steps in the proof route (M-1):** integrality over `Ck[x]`, surjectivity onto
+  `Place C`, and passing from "≥ D" to "= D".
+- **The guards tested nothing (M-2).**
+
+**The lead's direction:** see the review note. The texts compile in
+`~/scratch/adr54/amendF/AppADraftNs.lean` (exit 0, no errors):
+
+```lean
+theorem principal_descent {inp : AlgInput} (hS : superM1 inp.C = true) [Fact (Irreducible inp.C.toPolyK)]
+    (Ck L : Type) [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L] [Differential L]
+    [Algebra Ck L] [CharZero L] (R : AlgReal inp Ck L) (D : Divisor inp.C)
+    (f : PQ) (hf : superF inp.C = some f) (p : ℕ) [Fact p.Prime]
+    (hdeg : degK (liftDiv (p := p) inp.C f D) = 0)
+    (u : L) (hu : u ≠ 0)
+    (hord : ∀ (q : DPlace Ck L) (P : Place inp.C) (e : ℕ), DOver R q P e →
+      (q.φ u).order = (e : ℤ) * D P)
+    (hunseen : ∀ q : DPlace Ck L, (∀ a : FF inp.C, a ≠ 0 → (q.φ (embR R a)).order = 0) →
+      (q.φ u).order = 0) :
+    ∃ a : FF inp.C, PrincipalRel inp.C D 0 a
+
+/-- M1-S25a (discharges `hunseen` from M1-S9). -/
+theorem res_unseen {inp : AlgInput} (hS : superM1 inp.C = true) [Fact (Irreducible inp.C.toPolyK)]
+    (Ck L : Type) … (R : AlgReal inp Ck L) (q : DPlace Ck L)
+    (hq : ∀ a : FF inp.C, a ≠ 0 → (q.φ (embR R a)).order = 0) :
+    q.res (R.gVal - g0Val R) = 0
+
+/-- M1-S25b (surjectivity; M-1 item 2). -/
+theorem dplace_surj {inp : AlgInput} (hS : superM1 inp.C = true) [Fact (Irreducible inp.C.toPolyK)]
+    (Ck L : Type) … (R : AlgReal inp Ck L) (P : Place inp.C) :
+    ∃ (q : DPlace Ck L) (e : ℕ), DOver R q P e
+
+/-- M1-S25c (`powB` is integral over `Ck[x]`; M-1 item 1). -/
+theorem powB_integral_Ck {inp : AlgInput} (hS : superM1 inp.C = true)
+    (Ck L : Type) … (R : AlgReal inp Ck L) (z : L)
+    (hz : IsIntegral (Algebra.adjoin Ck {R.x}) z) :
+    ∃ b : Fin inp.C.n → Polynomial Ck, z = ∑ k : Fin inp.C.n, Polynomial.aeval R.x (b k) * R.y ^ (k : ℕ)
+```
+
+(`…` stands for the same instance binders as `principal_descent`'s.)
+
+**The changes from v1:**
+- **`hunseen` (H-1).** `u` has order `0` at every place of `L` that sees no nonzero element of
+  `FF C`. With `dplace_over` (M1-S18), `hord` and `hunseen` fix `u`'s order at every place of `L`.
+  The cheaper alternative, restricting `Ck` to algebraic constants, cannot be discharged:
+  `notElementary` quantifies over every realization.
+- **`hdeg` (M-1 item 3).** It takes "≥ D" to "= D": a solution `a` gives `div a − D ≥ 0` of degree
+  `0`, so `div a = D` (`eq_zero_of_degK_redDiv`). The library has no intrinsic degree on
+  `Divisor C`, so this is G5's lifted degree at any prime `p`. It is discharged at the call site
+  from `resDiv_spec`'s `degW = 0` (through `redDiv_deg_of` and `degK_liftDiv_eq_redDiv`, at the run's
+  prime). For a principal `D` it comes from `degK_liftDiv_eq_of_principal`.
+- **M1-S25a, S25b, S25c** are the steps the proof route left out:
+  - S25a turns `trager_super`'s output into `hunseen`: `ord u = m·res = 0`, in characteristic `0`;
+  - S25b turns `hord` into `ℚ`-linear conditions at every `P`;
+  - S25c bounds `u·δ(x)`'s coordinates over `Ck[x]`.
+
+**The chain at the call site.**
+1. `trager_super` gives `(m, u)`.
+2. `resDiv_spec` gives `m_r·res = k·wdivFun(P)`, so `u^{m_r}` meets `hord` for `m•D`, with
+   `⇑D = wdivFun s mD`.
+3. `res_unseen` gives `hunseen`, and `resDiv_spec` gives `hdeg`.
+4. M1-S25 then gives `∃ a, PrincipalRel C (m • D) 0 a`, which is `torsion_iff_red_b`'s right side.
+
+**The guards** (`~/scratch/adr54/amendF/Guards.lean`; `lake env lean`: exit 0, all four with
+`propext`, `Classical.choice`, `Quot.sound`):
+- the review's `principal_descent_false` (refutes v1) and `unseen_place` (the place of `L` that
+  `hunseen` controls), verbatim;
+- `hunseen_excludes_cex`: v2's `hunseen` fails for `u = x − τ` (`unseen_place`, with
+  `dplace_over`'s contrapositive);
+- `honest_instance`: `u = x` and `D = div x` meet `hu`, `hord`, `hunseen` and `hdeg` (at `p = 5`) in
+  every realization over every `Ck`, and the conclusion holds with `a = x`.
+
+**Re-estimate** (raw):
+- S25a: 150–400;
+- S25b: 400–1,200 (a point of `Ck` over `P` through `P`'s residue field, then `exists_dplace`, then
+  `DOver`);
+- S25c: 300–900;
+- the descent itself (coordinates, `ℚ`-linear conditions, rank invariance, the degree step):
+  800–2,000.
+
+M1-S25: raw 1,650–4,500, a bridge (2×): **3,300–9,000** (v1: 1,200–3,000).
+**M1g-b becomes 4,700–12,100** (was 2,600–6,100):
+- M1-S25: 3,300–9,000;
+- the `prinOf = none` chain: 300–700;
+- the remainder's residue-freeness: 800–1,800;
+- the headline: 300–600.
+
+### v3 (signed off by the lead, 2026-11-23, after the confirmation review)
+
+The confirmation review (`notes/reviews/2026-11-23-adr54F-s25-confirm.md`) found the v2 statement
+true, `hdeg` right and dischargeable, and M1-S25a/b/c true, with no high findings. The lead signed it
+off with these additions.
+
+**M-1: M1-S25d** (compiles in the draft):
+
+```lean
+theorem integral_of_orders {inp : AlgInput} (hS : superM1 inp.C = true) [Fact (Irreducible inp.C.toPolyK)]
+    (Ck L : Type) … (R : AlgReal inp Ck L) (z : L)
+    (hz : ∀ q : DPlace Ck L, 0 ≤ (q.φ R.x).order → 0 ≤ (q.φ z).order) :
+    IsIntegral (Algebra.adjoin Ck {R.x}) z
+```
+
+- This is completeness of the `DPlace` family for the finite places of `L/Ck(x)`. With M1-S25c it
+  turns `hunseen` and `hord` into power-basis coordinates in `Ck[x]` for `u·δ(x)`.
+- Reused core: the "no finite poles ⇒ polynomial coordinates" step of ADR 0019's `const_of_noPole`
+  (`n ≥ 3`) and ADR 0011's `const_of_orders` (`n = 2`), through `SPlace.toD`/`HPlace.toD`
+  (`Risch/AlgC/M1/ResFree.lean`).
+- **The listed-place bounds** (`hord` as `ℚ`-linear conditions) reuse `checkLP` (M1-D18) and
+  `LP_basis` (M1-S17) over `ℚ`, carried to `Ck` through `R.toG` as `linOf_iff` (M1-S24) does.
+
+**M-2: the case that needs `hunseen`, argued (not a guard).** On `y² = x³ + 1`:
+- `P₁ = (0, 1)` has order 3, so `P₁ − O` has degree 0 and is not principal over `ℚ` (genus 1,
+  `P₁ ≠ O`).
+- Take `Q = (τ, β)` with `τ` transcendental, `λ = (−β − 1)/τ`, and `u = (y − 1 − λx)/(x − τ)`. Then
+  `div u = P₁ + B − Q − O`, with `B = Q ⊖ P₁` and `Q` at unseen places.
+- So `hord` holds with `D = P₁ − O`, and so does `hdeg`, but `D` is not principal over `ℚ`. v2
+  without `hunseen` is therefore false.
+- As a Lean guard this needs `u`'s orders at every seen place (a norm argument extending the
+  review's `ord_fin` to `y − 1 − λx`), explicit orders at `(0, ±1)` and `∞`, and the
+  non-principality of `P₁ − O`. Estimate 500–800 lines, past the lead's few-hour timebox.
+- **The dropped-`hunseen` mutant is a known survivor:** no guard catches it. The argument above is
+  why it is not equivalent. `hunseen_excludes_cex` alone does not show `hunseen` is needed, because
+  `hdeg_fails_Dinf` shows the review's first witness already fails `hdeg`.
+
+**Guards** (`~/scratch/adr54/amendF/Guards.lean`; `lake env lean`: exit 0; all seven with
+`propext`, `Classical.choice`, `Quot.sound`):
+- `principal_descent_false`, `unseen_place` (first review);
+- `hunseen_excludes_cex`, `honest_instance` (v2);
+- `hdeg_fails_Dinf` (confirmation review, verbatim);
+- `cx_instance`: `u = τ·x`, `τ` transcendental, `u ∉ embR (FF C)`; every hypothesis holds, and the
+  conclusion holds with `a = x`;
+- `xzeta_no_D`, the negative guard for `hord`'s rationality content: for `ζ` a root of `x² − x + 1`,
+  `u = x − ζ` meets `hord` for no `D`. The places of `L` at `(ζ, 0)` and `(ζ′, 0)` lie over the
+  fibre's one ramified place (`fibre_complete_of_basis`), and `u` has orders `≥ 1` and `0` there.
+  - The review suggested `u = x − √2`. The fibre over `x² − 2` goes through F2's factor system, and
+    its single place would need `2√2 + 1` non-square in `ℚ(√2)`, which the kernel cannot evaluate
+    through F2. The ramified fibre over a factor of `T` has one place by construction.
+
+**Re-estimate (raw):**
+- S25a: 150–400;
+- S25b: 400–1,200;
+- S25c: 300–900;
+- S25d: 300–800 (reusing `const_of_noPole` and `const_of_orders`);
+- the descent itself: 800–2,000.
+
+M1-S25: raw 1,950–5,300, as a bridge (2×): **3,900–10,600**.
+**M1g-b: 5,300–13,700**:
+- M1-S25: 3,900–10,600;
+- the `prinOf = none` chain: 300–700;
+- the remainder's residue-freeness: 800–1,800;
+- the headline, pins and guards: 300–600.
 
 ### The split, re-baselined
 
@@ -2410,6 +2567,7 @@ No stage takes a supplied sub-problem. The runs have no producer argument.
 | `R(Z) = 0` | `isMonoZ 0 = false` (so `resZero` cannot pass on a zero polynomial) | guard; M18 |
 | genus 0 with `T(0) = 0` in `basePt` | `x₀ = 0` skipped | guard; M19 |
 | characteristic `p`, zero derivation | not applicable: `ℚ`, `x′ = 1` | — |
+| a constant field `Ck` with an element transcendental over `ℚ` (rule added by the lead, 2026-11-23, after amendment F's review: **every statement quantifying over a constant field `Ck` is tried with `Ck` containing a transcendental**) | M1-S25 v1 false (`principal_descent_false`, `Ck = (ℚ(s))‾`); v2 adds `hunseen` | `~/scratch/adr54/amendF/Guards.lean` |
 
 ### 3. Honest-input controls
 
