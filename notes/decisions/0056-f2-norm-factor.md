@@ -108,7 +108,7 @@ in general). The conclusion holds by coprimality with the cofactor instead: each
 theorem only where it is used (a squarefree norm), which is all Algorithm 8.10 needs.
 
 **Calibration evidence.** The build is 1,163 lines against 5,820–14,380 calibrated (raw
-4,100–9,800): about 0.2–0.28× the raw figures, and under every stage's lower calibrated figure
+3,600–8,800): about 0.13–0.32× the raw figures, and under every stage's lower calibrated figure
 (F2a 176/425, F2b 171/1,600, F2c 151/1,200, F2d 416/2,000, F2e 249/595). The 2× factor for "a new
 completeness proof with no template" over-estimated this piece: Mathlib supplied the resultant's
 product formula (`resultant_eq_prod_eval`), unique factorization (`factors_unique`,
