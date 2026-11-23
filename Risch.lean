@@ -909,6 +909,7 @@ import Risch.AlgC.M1.FibreOf
 import Risch.AlgC.M1.ResRational
 import Risch.AlgC.M1.ResUpper
 import Risch.AlgC.M1.TragerSuper
+import Risch.AlgC.M1.PrinDefs
 import Risch.Fac.Defs
 import Risch.Fac.ZList
 import Risch.Fac.Rabin
