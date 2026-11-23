@@ -206,4 +206,146 @@ theorem placeNF_spec {C : Curve} {T : PQ} (hT : superF C = some T) (π : PQ) (h�
       ring
     · rw [nfLift_congr hAev _ hA', hBev]; exact hroot
 
+/-! ## The fibre -/
+
+/-- The place of a factor `g` (as `fibreNF` builds it). -/
+abbrev wNF [Fact (Irreducible P.poly)] (C : Curve) (T π : PQ) (g : Poly (NF P)) : PlaceW :=
+  unramW C T π (resNF C.n π g).1 (resNF C.n π g).2.1 (resNF C.n π g).2.2.1 (resNF C.n π g).2.2.2
+
+lemma fibreNF_eq (F : FactorDeliverable) (C : Curve) (T π : PQ)
+    (h : 2 ≤ π.natDegree ∧ checkIrrZ π (zcertOf π) = true) :
+    fibreNF F C T π =
+      haveI := fact_irreducible_of_checkIrrZ π h.1 (zcertOf π) h.2
+      ⟨π, (((F (nfParams π h.1)).factor (kummerNF C.n T)).map (·.1)).map (wNF C T π),
+        sepsOf ((((F (nfParams π h.1)).factor (kummerNF C.n T)).map (·.1)).map (coordsNF C.n))⟩ := by
+  rw [fibreNF, dif_pos h]
+
+lemma toPoly_list_prod_NF [Fact (Irreducible P.poly)] (l : List (Poly (NF P))) :
+    tp l.prod = (l.map CPolynomial.toPoly).prod :=
+  map_list_prod (CPolynomial.ringEquiv (R := NF P)) l
+
+lemma unramVal_coordsNF [Fact (Irreducible P.poly)] {μ : PQ} (n : ℕ) {a : Kμ μ} (ha : Polynomial.aeval a P.poly = 0)
+    (b : Kμ μ) (g : Poly (NF P)) (hg : g.natDegree < n) :
+    unramVal n a b (coordsNF n g) = (tp g).eval₂ (nfLift a ha) b := by
+  rw [unramVal, Polynomial.eval₂_eq_sum_range' _ (n := n) (by rw [← CPolynomial.natDegree_toPoly]; exact hg)]
+  refine Finset.sum_congr rfl fun k hk => ?_
+  rw [coordsNF, lget_map_range _ (Finset.mem_range.1 hk), nfLift_apply, CPolynomial.coeff_toPoly]
+
+/-- **M1c, `deg π ≥ 2`: the fibre from any factorization system passes `checkFibre`.** -/
+theorem checkFibre_NF_core [Fact (Irreducible P.poly)] (F : FactorSystem (NF P)) {C : Curve} {T : PQ}
+    (hT : superF C = some T) (π : PQ) (hπ : π.leadingCoeff = 1) (hπirr : Irreducible (tp π))
+    (hP : P.poly = tp π) (hd : P.d = π.natDegree) (hTπ : ¬ T % π = 0) :
+    checkFibre C (powB C.n) ⟨π, ((F.factor (kummerNF C.n T)).map (·.1)).map (wNF C T π),
+      sepsOf (((F.factor (kummerNF C.n T)).map (·.1)).map (coordsNF C.n))⟩ = true := by
+  classical
+  have hn2 : 2 ≤ C.n := by
+    obtain ⟨hV, -, -⟩ := superF_valid hT
+    simp only [Curve.Valid, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at hV; exact hV.1
+  have hπpos : 0 < π.natDegree := by rw [CPolynomial.natDegree_toPoly]; exact hπirr.natDegree_pos
+  have hc := ofCPoly_ne_zero hP (monic_of_lc hπ) hTπ
+  set c : NF P := NF.ofCPoly T with hcdef
+  have hKt := toPoly_kummerNF (P := P) C.n T
+  set K := kummerNF (P := P) C.n T with hK
+  have hKm : (tp K).Monic := by rw [hKt]; exact Polynomial.monic_X_pow_sub_C c (by omega)
+  have hK0 : K ≠ 0 := fun h => by
+    rw [h, CPolynomial.toPoly_zero] at hKm; exact hKm.ne_zero rfl
+  obtain ⟨hexp, hnd, hmem⟩ := F.spec K hK0
+  rw [CPolynomial.leadingCoeff_toPoly, hKm.leadingCoeff] at hexp
+  set L := F.factor K with hL
+  have hprod : tp K = (L.map fun qe => tp qe.1 ^ qe.2).prod := by
+    conv_lhs => rw [← hexp]
+    rw [CPolynomial.toPoly_mul, CPolynomial.C_toPoly, Polynomial.C_1, one_mul, toPoly_list_prod_NF, List.map_map]
+    exact congrArg List.prod (List.map_congr_left fun qe _ => CPolynomial.toPoly_pow _ _)
+  have hsq : Squarefree (tp K) := by
+    rw [hKt]; exact (Polynomial.separable_X_pow_sub_C c (by norm_cast; omega) hc).squarefree
+  have hdvdK : ∀ qe ∈ L, tp qe.1 ^ qe.2 ∣ tp K := fun qe hqe => by
+    rw [hprod]; exact List.dvd_prod (List.mem_map_of_mem hqe)
+  have he1 : ∀ qe ∈ L, qe.2 = 1 := by
+    intro qe hqe
+    obtain ⟨-, hirr, he⟩ := hmem qe hqe
+    by_contra hne
+    have h2 : tp qe.1 * tp qe.1 ∣ tp K :=
+      (by rw [← sq]; exact pow_dvd_pow _ (by omega) : tp qe.1 * tp qe.1 ∣ tp qe.1 ^ qe.2).trans (hdvdK qe hqe)
+    exact hirr.not_isUnit (hsq _ h2)
+  have hmonic : ∀ qe ∈ L, (tp qe.1).Monic := fun qe hqe => by
+    rw [Polynomial.Monic, ← CPolynomial.leadingCoeff_toPoly]; exact (hmem qe hqe).1
+  have hgK : ∀ qe ∈ L, tp qe.1 ∣ X ^ C.n - Polynomial.C c := fun qe hqe => by
+    rw [← hKt]; exact (dvd_pow_self _ (by have := (hmem qe hqe).2.2; omega)).trans (hdvdK qe hqe)
+  have hdeg : (L.map fun qe => qe.1.natDegree).sum = C.n := by
+    have h := congrArg Polynomial.natDegree hprod
+    rw [hKt, Polynomial.natDegree_X_pow_sub_C, ← Multiset.prod_coe,
+      Polynomial.natDegree_multiset_prod_of_monic _ (fun f hf => ?_), Multiset.map_coe, Multiset.sum_coe, List.map_map] at h
+    · rw [h]
+      exact congrArg List.sum (List.map_congr_left fun qe hqe => by
+        simp only [Function.comp, (hmonic qe hqe).natDegree_pow, he1 qe hqe, one_mul,
+          CPolynomial.natDegree_toPoly])
+    · obtain ⟨qe, hqe, rfl⟩ := List.mem_map.1 (Multiset.mem_coe.1 hf)
+      exact (hmonic qe hqe).pow _
+  set gs := L.map (·.1) with hgs
+  have hgs_mem : ∀ g ∈ gs, g.leadingCoeff = 1 ∧ Irreducible (tp g) ∧ tp g ∣ X ^ C.n - Polynomial.C c := by
+    intro g hg
+    obtain ⟨qe, hqe, rfl⟩ := List.mem_map.1 hg
+    exact ⟨(hmem qe hqe).1, (hmem qe hqe).2.1, hgK qe hqe⟩
+  have hspec : ∀ g ∈ gs, ∃ μ A B : PQ, ∃ rg : List PQ, resNF C.n π g = (μ, A, B, rg) ∧
+      checkPlace C (powB C.n) π (unramW C T π μ A B rg) = true ∧ μ.natDegree = π.natDegree * g.natDegree ∧
+      (tp μ).Monic ∧ Irreducible (tp μ) ∧
+      ∃ hA : Polynomial.aeval (ev μ A) P.poly = 0, (tp g).eval₂ (nfLift _ hA) (ev μ B) = 0 := fun g hg =>
+    placeNF_spec hT π hπ hπirr hP hd hTπ g (hgs_mem g hg).1 (hgs_mem g hg).2.1 (hgs_mem g hg).2.2
+  have hw : ∀ g ∈ gs, ∀ μ A B rg, resNF C.n π g = (μ, A, B, rg) → wNF C T π g = unramW C T π μ A B rg := by
+    intro g _ μ A B rg h; simp only [wNF, h]
+  refine checkFibre_of_parts C (powB C.n) π (gs.map (wNF C T π)) (gs.map (coordsNF C.n)) (by simp) ?_ ?_ ?_
+  · intro w hw'
+    obtain ⟨g, hg, rfl⟩ := List.mem_map.1 hw'
+    obtain ⟨μ, A, B, rg, hres, hchk, hμd, -⟩ := hspec g hg
+    rw [hw g hg μ A B rg hres, hμd, Nat.mul_mod_right]; exact ⟨hchk, rfl⟩
+  · rw [List.map_map, ← hdeg, hgs, List.map_map]
+    exact congrArg List.sum (List.map_congr_left fun qe hqe => by
+      obtain ⟨μ, A, B, rg, hres, -, hμd, -⟩ := hspec qe.1 (List.mem_map_of_mem hqe)
+      simp only [Function.comp, hres, hμd,
+        Nat.mul_div_cancel_left _ hπpos, one_mul])
+  · intro i j hij hj
+    simp only [List.length_map] at hj
+    have hi : i < gs.length := by omega
+    rw [List.getD_eq_getElem _ _ (by simpa using hi), List.getD_eq_getElem _ _ (by simpa using hj),
+      List.getD_eq_getElem _ _ (by simpa using hi), List.getElem_map (wNF C T π), List.getElem_map (wNF C T π),
+      List.getElem_map (coordsNF C.n)]
+    obtain ⟨hgi1, hgii, hgiK⟩ := hgs_mem _ (List.getElem_mem hi)
+    obtain ⟨hgj1, hgji, hgjK⟩ := hgs_mem _ (List.getElem_mem hj)
+    obtain ⟨μi, Ai, Bi, rgi, hresi, -, -, hμim, hμii, hAi, hBi⟩ := hspec _ (List.getElem_mem hi)
+    obtain ⟨μj, Aj, Bj, rgj, hresj, -, -, hμjm, hμji, hAj, hBj⟩ := hspec _ (List.getElem_mem hj)
+    have hmi : (tp gs[i]).Monic := by rw [Polynomial.Monic, ← CPolynomial.leadingCoeff_toPoly]; exact hgi1
+    have hmj : (tp gs[j]).Monic := by rw [Polynomial.Monic, ← CPolynomial.leadingCoeff_toPoly]; exact hgj1
+    have hcop : IsCoprime (tp gs[i]) (tp gs[j]) := by
+      refine (hgii.coprime_iff_not_dvd).2 fun hd' => ?_
+      have := Polynomial.eq_of_monic_of_associated hmi hmj (hgii.associated_of_dvd hgji hd')
+      have := (hnd.getElem_inj_iff).1 (CPolynomial.toPoly_injective this)
+      omega
+    have hdi : gs[i].natDegree < C.n := by
+      have hle := Polynomial.natDegree_le_of_dvd (hcop.mul_dvd hgiK hgjK) (Polynomial.X_pow_sub_C_ne_zero (by omega) c)
+      rw [Polynomial.natDegree_X_pow_sub_C, Polynomial.natDegree_mul hmi.ne_zero hmj.ne_zero,
+        ← CPolynomial.natDegree_toPoly] at hle
+      have := hgji.natDegree_pos
+      omega
+    rw [hw _ (List.getElem_mem hi) _ _ _ _ hresi, hw _ (List.getElem_mem hj) _ _ _ _ hresj]
+    refine sepOK_unram T π rgi rgj hμim hμii hμjm hμji _ ?_ ?_
+    · rw [unramVal_coordsNF _ hAi _ _ hdi]; exact hBi
+    · rw [unramVal_coordsNF _ hAj _ _ hdi]
+      have : Fact (Irreducible (tp μj)) := ⟨hμji⟩
+      obtain ⟨u, v, huv⟩ := hcop
+      intro h0
+      have := congrArg (Polynomial.eval₂ (nfLift _ hAj) (ev μj Bj)) huv
+      rw [Polynomial.eval₂_add, Polynomial.eval₂_mul, Polynomial.eval₂_mul, Polynomial.eval₂_one] at this
+      erw [h0, hBj] at this
+      rw [mul_zero, mul_zero, add_zero] at this
+      exact zero_ne_one this
+
+/-- **M1c, `deg π ≥ 2`: `fibreNF` passes `checkFibre`**, for any `FactorDeliverable`. -/
+theorem checkFibre_fibreNF (F : FactorDeliverable) {C : Curve} {T : PQ} (hT : superF C = some T) (π : PQ)
+    (hπ : π.leadingCoeff = 1) (hπirr : Irreducible (tp π)) (h2 : 2 ≤ π.natDegree) (hTπ : ¬ T % π = 0) :
+    checkFibre C (powB C.n) (fibreNF F C T π) = true := by
+  have hchk : checkIrrZ π (zcertOf π) = true := zcertOf_complete π hπ hπirr
+  rw [fibreNF_eq F C T π ⟨h2, hchk⟩]
+  haveI := fact_irreducible_of_checkIrrZ π h2 (zcertOf π) hchk
+  exact checkFibre_NF_core (F (nfParams π h2)) hT π hπ hπirr (nfParams_poly π h2 hπ) rfl hTπ
+
 end Risch.AlgC.M1
