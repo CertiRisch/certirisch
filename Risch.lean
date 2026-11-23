@@ -906,6 +906,7 @@ import Risch.AlgC.M1.FibreQ
 import Risch.AlgC.M1.AlphaIn
 import Risch.AlgC.M1.FibreNF
 import Risch.AlgC.M1.FibreOf
+import Risch.AlgC.M1.ResRational
 import Risch.Fac.Defs
 import Risch.Fac.ZList
 import Risch.Fac.Rabin
