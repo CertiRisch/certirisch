@@ -56,6 +56,285 @@ trigger. D4 refuse rootOverLog with a proved meaning (out of the transcendental 
 FQ(k+3) (no more than 3 new constants measured). Write the Lean draft and the full checklist
 (--strict-listings); stop for my review brief."
 
+## v2 (2026-11-23): the lead's decisions on the completeness spike
+
+v2 amends v1 where they differ. Lean draft: `~/scratch/adr55/v2/Draft.lean` (Appendix A2), tests
+`~/scratch/adr55/v2/TestsBody.lean` (Appendix B2), mutation spec `~/scratch/adr55/v2/mutants.json`;
+copies in `0055-draft/v2/`. The completeness spike: `0055-draft/b5-spike.md`.
+
+### v2 summary
+
+- **Decision 1, unbounded symbols.** `buildFQ k e₀` runs over `FQ (k + nEL e₀)`, with one symbol per
+  exp/log subterm. Each position adds at most one ledger entry, so the ledger never runs out, and
+  `tooMany` is gone. The interface becomes `TowerBuilderFQ k`: the symbol field depends on the
+  input.
+- **Decision 2, log arguments split into a squarefree coprime base.** Witness annotation
+  `genW (u : LW K) (h : K)`:
+  - The checker evaluates `u` (an expression over `x`, the generators and constants), requires
+    `u ≠ 0`, and pushes `log u`. Regularity is checked at the end; the position it serves is
+    then a `rwL`.
+  - The builder keeps a base of pieces (`decompLv`: Yun level by level; `splitIn`: gcd
+    refinement against the covered pieces). CE2 and CE3 now build.
+- **Decision 3, restarts.** Fuel exhausted on tower restarts gives `outOfClass`, with meaning
+  `¬InTransClass` (under `SF ∨ IndepRun`), to be proved through L5; if L5 does not close,
+  `outOfClass` becomes `outOfScope` (meaning `True`). CE4 is for the review. Constants never refuse:
+  - The exp constants' re-basing restarts; when they run out, entries are added.
+  - An algebraic constant (`e^{½ log 2} = √2`, in the class) becomes a new entry. The ledger is
+    then not free, `ledgerFreeB` says so, and `IndepRun` is false: the answer is vacuous, never
+    wrong.
+- **Decision 4, TB-S8′ `buildFQ_complete`.** In a germ model with `QDiv` where `e₀` is defined
+  and `ChainTrans` holds: if the trace is SF (`SFrun`) or the independence hypothesis holds
+  (`IndepRun`), the builder returns a certificate. SF and independence read the run's trace
+  (`traceC`: pass 1's last state, finished or refused), not the input; a statement on the input
+  alone would need the canonical tower, which is the trace.
+- **Symbols avoid every known relation** (TB-D7 `LedgerFree`; TB-S10a, TB-S10, TB-S11):
+  - **Log constants.** The symbol part over the exp entries is split off and checked exactly
+    (`splitSym`). A relation with the earlier log entries is used when the builder checks it
+    exactly (`κ^{2N} = (Π bᵢ^{mᵢ})²`). The FQ proposer reads a point and uses exponent vectors
+    over the primes of the values, i.e. logs of distinct primes. Otherwise there is a new entry.
+  - **Exp constants.** They are kept over a `ℚ`-basis of the exponents: `spanQS`, exact; a
+    fractional coefficient re-bases.
+  - **Freedom.** `ledgerFreeB` certifies freedom. It is sound by TB-S10, through TB-S10a for the
+    log arguments (independent exponent vectors at a point give multiplicative independence).
+    TB-S11: in every structure where the log entries are defined, a free ledger has
+    `ℚ`-independent logs `Lg(κ bᵢ)` and `ℚ`-independent exponents `κ aⱼ`. The remaining relations
+    (between the two families, or algebraic ones) are Schanuel's, and `IndepRun` states their
+    absence.
+  - **Control: CE1b** (`log 2 + log 3 + log 6 + log 5`): three symbols, free. The negative
+    controls are `[log 2, log 3, log 6]` and `[e¹, e²]`: not free.
+- **The FQ constant operations** (`FQOps.opsFQ`) take a representative through
+  `@[implemented_by]` of `Quot.unquot`, then check it (`FQ.mk r = x`, decidable) before any use.
+  Every proposed split and relation is checked exactly by the builder, and `logIndep` is a check
+  (TB-S10a). The opaque representative is a proposer only. No axiom: `opaque` with an `Inhabited`
+  witness; `#print axioms` at build.
+- **Measured** (checklist item 9, below): REACH_V2_SUMMARY
+
+### v2 design changes (Appendix A2)
+
+| item | v1 | v2 |
+|---|---|---|
+| symbols | `FQ (k+3)`, `tooMany` | `FQ (k + nEL e₀)`; `tooMany` removed |
+| ledger search | one entry, `\|m\| ≤ 6` (CE1, CE1b) | exp: `solveZ`/`spanQS` exact over `ℚ` with integrality; log: `logConstAnn` (split over exp symbols, relation checked exactly, sign by doubling `N`) |
+| log generators | `genL v` (the argument) | `genL v` when the argument is one new squarefree piece; else `genW` witnesses for the uncovered parts and split covered pieces, then `rwL` |
+| restarts | 12, then `internal "restarts"` (CE4) | 12, then `outOfClass` (decision 3); constants' re-basing falls back to entries |
+| refusals | `undefined`, `rootOverLog`, `tooMany`, `internal` | `undefined`, `rootOverLog`, `outOfClass`, `outOfScope`, `internal` |
+| class hypothesis | `ValidC ∧ InTransClass ∧ RepWith` | a germ model with `Defined`, `ChainTrans`, and `SFrun ∨ IndepRun` (TB-S8′) |
+| meaning hypotheses | `QDiv`, ledger | + `WLogs` when the certificate has witness generators (decision for the lead 1 below) |
+
+### v2 statements (Appendix A2; each `sorry`)
+
+| id | name | content |
+|---|---|---|
+| TB-S0a, S0b | `FQL.liftFn_hom`, `LvlK.mapF_hom` | as v1 |
+| TB-S1 | `repOfC_sound` | as v1, plus `hW : c.hasW = false ∨ WLogs L` |
+| TB-S2 | `repOfC_specialize` | as v1, plus `hW` |
+| TB-S3–S5 | `integrateC_sound`, `integrateC_viaP`, `buildC_checked` | as v1 (`Hyp` carries `hW`) |
+| TB-S6 | `buildFQ_refused_meaning` | `undefined ↦ ¬ValidC`; `rootOverLog`, `outOfClass ↦` not `ChainTrans` wherever `SFrun ∨ IndepRun`; `outOfScope ↦ True`; `internal ↦ False` |
+| TB-S7 | `absorbed_nonvacuous` | as v1, for certificates without witness generators |
+| **TB-S8′** | `buildFQ_complete` | decision 4 |
+| TB-S9 | `towerBuilderFQ` | the interface (def) |
+| **TB-S10a** | `logIndepFQ_sound` | the FQ independence check is sound |
+| **TB-S10** | `ledgerFreeB_sound` | the freedom check is sound |
+| **TB-S11** | `ledgerFree_values` | a free ledger's logs and exponents are `ℚ`-independent in every structure |
+
+### v2 decisions for the lead
+
+1. **`WLogs` (witness generators' logs).**
+   - The problem:
+     - A `genW u` generator is realized as a primitive of `φ(u)′/φ(u)`. TB-S1 and TB-S2 assume
+       `WLogs L` (every nonzero element has one) when a witness generator is present.
+     - Germ models do not satisfy `WLogs` globally: `x − r` has no log germ at `r`.
+     - So for certificates with witnesses, the answers are vacuous in germ models as stated, and
+       TB-S7 covers only witness-free certificates.
+   - The precise hypothesis is per realized witness: its value has no zero or pole at the point.
+     That holds for the pieces of a reduced level-0 argument, because numerator and denominator
+     are coprime, but not automatically at higher levels.
+   - Options:
+     - (a) State it per witness through the partial realization (TB-S1's induction).
+     - (b) Keep `WLogs` and use log-closed models.
+     - (c) Restrict witnesses to level 0.
+   - Measured: NW_COUNT built entries use witnesses.
+2. **The trace in TB-S8′ and TB-S6.** SF and independence are properties of the run's trace, not of
+   the input. A statement on the input alone would quantify over the canonical tower, which is
+   what the trace is. Is the trace acceptable in a signed-off statement, or should `traceC` be
+   given its own characterization (a separate lemma: the trace's tower is the greedy post-order
+   basis)?
+3. **`outOfClass`** (decision 3): kept with its stated meaning pending L5's proof; CE4 is for the
+   review (interpreted `#eval` too slow; compiled, it is one entry).
+4. **The opaque representative** in `opsFQ` (`implemented_by` `Quot.unquot`): a proposer only.
+   The alternative is a proved canonical form of `FQ` (a verified multivariate gcd: not in the
+   repository).
+5. **Changed expectations** (rule 14; no `integral`/`notElementary` flip):
+   - C7 `log x + log(−x)`: v1 gave `gen n=1 L=1` (a symbol `log(−1)`); v2 gives
+     `abs n=1 L=0`. `κ = −1` is absorbed by doubling `N`, which the axioms force: `E` is
+     injective on `A`.
+   - D9 (four log constants): v1 gave `tooMany`; v2 gives `gen n=0 L=4`.
+   - v1's CE1, CE1b, CE2 and CE3 (`tooMany`, `rootOverLog`) now build (V1–V4).
+6. **`ranGen`'s hypothesis** is satisfiable only with a free ledger. `ledgerFreeB` reports it, and
+   its false cases are measured in item 9.
+
+### v2 estimate (raw lines)
+
+| part | raw lines |
+|---|---|
+| v1's parts other than B5 (scope, B1 checker and specialization, B2, nesting, tests and reach) | 3,600–6,700 |
+| `genW` in TB-S1/TB-S2 (the witness realization; `WLogs` or its per-witness form) | 300–600 |
+| L1 + L7 (regularity invariant, replay, no `internal`) | 400–800 |
+| L2 purity of the base and its base change | 600–1,200 |
+| L3 + L4 glue (realization, image; SF via TB-S2's specialization) | 300–600 |
+| L5 fractional case (and `outOfClass`'s meaning) | 300–600 |
+| L6 the split's invariants (`decompLv`, `splitIn`: Yun's spec in the repository, `gcdMonic_toPoly_eq_normalize_gcd`) | 400–800 |
+| TB-S10a (evaluation at points of checked representatives; exponent vectors; `spanQS_spec`) | 400–800 |
+| TB-S10, TB-S11 | 300–600 |
+| interface (`J(e₀)`), `traceC` characterization (decision 2 above) | 200–400 |
+| **total raw** | **6,800–13,100** |
+
+This compares with v1's 5,100–9,700, in which B5 (1,500–3,000) was a false statement. Calibrated
+(×1.5 for new proof territory, as v1): **≈ 10,200–19,700**. The least calibrated parts are L2
+(purity under the tower's levels) and L5.
+
+### v2 stop triggers
+
+1. Lines past 20,000.
+2. Any existing answer changes beyond the five recorded above (rule 14), or any
+   `integral`/`notElementary` flip.
+3. As v1: the defect soundness does not close in the localized ring.
+4. Reach through the built entry points below the v2 measurement by more than 10%.
+5. L2 or L5 needs a structure theorem not in the repository (the spike's L-table lists what exists).
+6. `WLogs` (decision 1 above) has no option the lead accepts.
+
+## Pre-sign-off checklist (CLAUDE.md), v2
+
+### 1. Rule 9c table (v2 additions to v1's)
+
+| input | kind | how it is checked |
+|---|---|---|
+| `genW u h` | witness (an expression and a constant) | `u` evaluated by the checker at the current level; `u ≠ 0` (V7); the extended tower's regularity at the end (V7); the position it serves is a `rwL` whose identity is checked (V8) |
+| the ledger of v2 (more entries, `logK` arguments split from exp symbols) | witnesses | as v1; freedom is the builder's claim (TB-S10), not the checker's |
+| `cfFQ k J` | configuration: `J = nEL e₀`, computed from `e₀` | `σ.length = J` (F8) |
+
+The opaque representative and the FQ operations are inside the builder. Their outputs are checked
+before use, and nothing they produce is cited by an answer.
+
+### 2. Degenerate settings (v2 rows)
+
+| setting | row | result |
+|---|---|---|
+| `κ = −1` (a sign) | C7 | absorbed by doubling `N` (changed: decision 5) |
+| a witness `0` | V7 | rejected |
+| a witness already in the tower | V7 | rejected (irregular) |
+| an argument with a repeated piece | V3 (`x²`), V5 | a witness for the piece |
+| a squarefree argument sharing a piece with the base | V5 | split; `genL` when one new part |
+| an algebraic constant | V6 | built; not free |
+| dependent ledgers | V2′ | `ledgerFreeB` false |
+| more constants than v1's three | D9 | built with four symbols |
+
+### 3. Honest-input controls (v2)
+
+V8 (an honest witness certificate passes), V3–V5 (witness builds), V2 (a free ledger certified),
+`[log 2, log 3, log 5]` certified free.
+
+### 4. No unstated signatures
+
+TB-S0a–TB-S11 state every stage. Untrusted helpers whose outputs are checked before use:
+`decompLv`, `splitIn`, `solveZ`, `logConstAnn`, `opsFQ`'s proposers. `logIndep` is stated
+(TB-S10a).
+
+### 5. Path coverage (v2)
+
+`buildFQ`'s exits:
+- `genW` (V3, V4, V5);
+- `genL` after a split (V5);
+- a checked log relation (V2);
+- sign doubling (C7);
+- an exact exp relation (V1);
+- an algebraic constant (V6);
+- rescale and rebase (C3, C10, C12);
+- `rootOverLog` (C4, C11);
+- `undefined` (D3–D5, D10).
+
+`outOfClass` (CE4) has no test: interpreted `#eval` does not finish in an hour (decision 3).
+`ranAbs` still has no example (v1 decision 5).
+
+### 6. Stand-ins
+
+None. The tests (Appendix B2) compile with the draft with 0 errors:
+`lake env lean ~/scratch/adr55/v2/DraftTests.lean` (under the memory cap, nice 19), 14 min 40 s,
+exit 0, only `declaration uses sorry` warnings.
+
+### 7. Failure-site table (v2)
+
+| failure site | excluded by |
+|---|---|
+| a subterm's value is wrong in the structure (a rewrite, a shift, a rescaled or rebased generator, a witness generator) | `repOfC_sound`, `repOfC_specialize` |
+| the ledger's fact `E(a) = b` is false at the reading | `repOfC_sound`, `repOfC_specialize` |
+| a symbol's value does not exist (`κ ∉ P`) | `repOfC_specialize`, `absorbed_nonvacuous` |
+| a witness generator's log does not exist in the structure | `repOfC_sound`, `repOfC_specialize` |
+| the descent's tower or top value is not the lift | `repOfC_specialize` |
+| the symbols are read where a coefficient's denominator vanishes | `repOfC_specialize`, `absorbed_nonvacuous` |
+| the tower is irregular | `repOfC_sound`, `repOfC_specialize` |
+| an answer is read at dependent symbol values | `integrateC_sound`, `ledgerFreeB_sound` |
+| a known relation refutes the independence hypothesis | `ledgerFreeB_sound`, `ledgerFree_values`, `logIndepFQ_sound` |
+| an answer changes where ADR 0044's run answers | `integrateC_viaP` |
+| the builder's certificate is rejected | `buildC_checked` |
+| an input in the class is refused, or `internal` happens | `buildFQ_complete`, `buildFQ_refused_meaning` |
+| a refusal's reason is false | `buildFQ_refused_meaning` |
+| no realization exists | `absorbed_nonvacuous` |
+| the lifts are not ring homs | `FQL.liftFn_hom`, `LvlK.mapF_hom` |
+
+Command and output (from `~/scratch/wt-adr55`):
+
+```
+$ python3 scripts/check_failure_sites.py notes/decisions/0055-tower-builder.md \
+    --section "7. Failure-site table (v2)" --draft ~/scratch/adr55/v2/Draft.lean
+ok   row a subterm's value is wrong in the structure (a rewrite, a shift, a rescaled or rebased generator, a witness generator): repOfC_sound, repOfC_specialize
+ok   row the ledger's fact `E(a) = b` is false at the reading: repOfC_sound, repOfC_specialize
+ok   row a symbol's value does not exist (`κ ∉ P`): repOfC_specialize, absorbed_nonvacuous
+ok   row a witness generator's log does not exist in the structure: repOfC_sound, repOfC_specialize
+ok   row the descent's tower or top value is not the lift: repOfC_specialize
+ok   row the symbols are read where a coefficient's denominator vanishes: repOfC_specialize, absorbed_nonvacuous
+ok   row the tower is irregular: repOfC_sound, repOfC_specialize
+ok   row an answer is read at dependent symbol values: integrateC_sound, ledgerFreeB_sound
+ok   row a known relation refutes the independence hypothesis: ledgerFreeB_sound, ledgerFree_values, logIndepFQ_sound
+ok   row an answer changes where ADR 0044's run answers: integrateC_viaP
+ok   row the builder's certificate is rejected: buildC_checked
+ok   row an input in the class is refused, or `internal` happens: buildFQ_complete, buildFQ_refused_meaning
+ok   row a refusal's reason is false: buildFQ_refused_meaning
+ok   row no realization exists: absorbed_nonvacuous
+ok   row the lifts are not ring homs: FQL.liftFn_hom, LvlK.mapF_hom
+failure-site check passed (15 rows, draft /home/claude/scratch/adr55/v2/Draft.lean)
+exit 0
+```
+
+### 8. Mutation table (v2)
+
+MUTATION_V2
+
+### 9. Corpus reach and SF through the Lean entry points (v2)
+
+REACH_V2
+
+### 10. Non-vacuity
+
+TB-S7 covers absorbed certificates without witness generators. With witnesses it is open
+(decision 1 above). `ranGen`'s hypotheses are satisfiable only with a free ledger (TB-S10, TB-S11).
+
+### 11. Routing conservativity
+
+As v1: TB-S4, guards H1–H2, mutant M24.
+
+### 12. Negative controls are non-vacuous (v2 additions)
+
+| control | near an honest certificate |
+|---|---|
+| V7 (witness `0`) | V8's certificate with the witness replaced |
+| V7 (irregular witness) | an honest `genL` certificate with a duplicate witness |
+| V2′ `[log 2, log 3, log 6]` | CE1b's free ledger with one entry changed |
+
+### 13, 14. As v1
+
+The statement check `Test/Adr55Statements.lean` (now TB-S0a–TB-S11) is added at build.
+
 ## Summary
 
 Measured through compiled Lean (an untrusted prototype builder in `speccorpus`, over
@@ -543,7 +822,7 @@ least calibrated; its range is the scoping's, unchanged.
    item 9: the claim is re-measured through the built checker).
 5. B5's exchange argument needs a structure theorem not in the repository.
 
-## Pre-sign-off checklist (CLAUDE.md), v1
+## Pre-sign-off checklist (CLAUDE.md), v1 (superseded by v2's where they differ)
 
 ### 1. Rule 9c table
 
