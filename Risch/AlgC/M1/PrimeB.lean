@@ -19,13 +19,14 @@ open CompPoly Risch.GC Risch.G5
 def piProd (s : WSupp) : PQ := (s.fins.map (·.π)).prod
 
 /-- **Amendment E item 6 (`hsep`). Separated reduction at `p`:** the fibre polynomials are
-`p`-integral, their product reduces to a separable polynomial, and each reduced `π̄` divides `f̄` or is
-coprime to it. With `goodRed5` (`f̄` separable, `p ∤ n`) the reduced points of distinct places are
-distinct and every `μ̄` is squarefree. -/
+`p`-integral, their product reduces to a separable polynomial, and each `π` divides `f` over `ℚ` or
+reduces to a polynomial coprime to `f̄` (strengthened 2026-11-24 from "`π̄` divides `f̄` or is coprime
+to it", which let a fibre with `π ∤ f` collide with the branch locus). With `goodRed5` (`f̄`
+separable, `p ∤ n`) the reduced points of distinct places are distinct and every `μ̄` is squarefree. -/
 def SepRed (p : ℕ) [Fact p.Prime] (s : WSupp) (f : PQ) : Prop :=
   (∀ fw ∈ s.fins, polyInt p fw.π = true) ∧
   (redPoly (p := p) (CPolynomial.toPoly (piProd s))).Separable ∧
-  ∀ fw ∈ s.fins, redPoly (p := p) (CPolynomial.toPoly fw.π) ∣ redPoly (p := p) (CPolynomial.toPoly f) ∨
+  ∀ fw ∈ s.fins, CPolynomial.toPoly fw.π ∣ CPolynomial.toPoly f ∨
     IsCoprime (redPoly (p := p) (CPolynomial.toPoly fw.π)) (redPoly (p := p) (CPolynomial.toPoly f))
 
 /-- The inverse of the `g × g` Taylor matrix at the base point, as rows (`Risch/Linear`'s `solveF`;
@@ -230,11 +231,7 @@ theorem sepRed_of_sepBound (C : Curve) [Fact (Irreducible C.toPolyK)] (h : super
   · obtain ⟨hπm, hπi⟩ := hpi fw hfw
     have hπq : QInt p (CPolynomial.toPoly fw.π) := hq _ (hmemF fw hfw _ (by simp))
     by_cases hd : CPolynomial.toPoly fw.π ∣ CPolynomial.toPoly f
-    · left
-      obtain ⟨c, hc⟩ := hd
-      have hcq : QInt p c := qInt_of_monic_mul hπm hπq (hc ▸ hfq)
-      refine ⟨redPoly (p := p) c, ?_⟩
-      rw [hc, redPoly_mul hπq hcq]
+    · exact Or.inl hd
     · right
       have hcop : IsCoprime (CPolynomial.toPoly fw.π) (CPolynomial.toPoly f) :=
         (hπi.coprime_iff_not_dvd).2 hd

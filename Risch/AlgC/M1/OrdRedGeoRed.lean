@@ -172,10 +172,6 @@ lemma redP_X_pow_sub_C (n : ℕ) (hn : 0 < n) (c : 𝕂) (hc : ‖c‖ ≤ 1) :
 /-- **Reduction is injective on the listed points** (`hsep`, `p ∤ n`). -/
 theorem red_inj (n : ℕ) (hn : 0 < n) (hnK : ((n : ℕ) : 𝓀[𝕂]) ≠ 0) (s : WSupp) (f : PQ)
     (hfi : polyInt p f = true) (hsep : SepRed p s f)
-    (hdiv : ∀ k : Fin s.fins.length,
-      CompPoly.CPolynomial.toPoly (s.fins[(k : ℕ)]).π ∣ CompPoly.CPolynomial.toPoly f ∨
-        IsCoprime (redPoly (p := p) (CompPoly.CPolynomial.toPoly (s.fins[(k : ℕ)]).π))
-          (redPoly (p := p) (CompPoly.CPolynomial.toPoly f)))
     (hπm : ∀ k : Fin s.fins.length, (CompPoly.CPolynomial.toPoly (s.fins[(k : ℕ)]).π).Monic)
     (i j : Fin s.fins.length) (ξ η ξ' η' : 𝕂)
     (hπ : aeval ξ (CompPoly.CPolynomial.toPoly (s.fins[(i : ℕ)]).π) = 0)
@@ -210,7 +206,7 @@ theorem red_inj (n : ℕ) (hn : 0 < n) (hnK : ((n : ℕ) : 𝓀[𝕂]) ≠ 0) (s
   subst hξξ
   refine ⟨rfl, rfl, ?_⟩
   -- the same `η`
-  rcases hdiv i with hdvd | hcop
+  rcases hsep.2.2 _ (List.getElem_mem i.2) with hdvd | hcop
   · -- a branch fibre over `ℚ`: `f(ξ) = 0`, so `η = η' = 0`
     have hf0 : aeval ξ (CompPoly.CPolynomial.toPoly f) = 0 := by
       obtain ⟨c, hc⟩ := hdvd
