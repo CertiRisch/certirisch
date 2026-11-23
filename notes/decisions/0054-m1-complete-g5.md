@@ -1618,6 +1618,138 @@ from reading the row's existing pieces at the per-piece table's level, without c
 lemma's hypotheses against M1's entry points. Lesson for later rows: an "assembly" row is costed
 only after checking each consumed lemma's hypotheses.
 
+## M1g-b build record (2026-11-23; branch `m1g`; trust base awaiting sign-off)
+
+Built under amendment F v3 (signed off 2026-11-23): M1-S25 and the `notElementary` branches, then
+the headline. **`completeOn_M1 : CompleteOn S1b integrateM1` is proved** (axioms `propext`,
+`Classical.choice`, `Quot.sound`; no `sorry`).
+
+**A change to the run, for re-sign-off.** The lead's decision (2026-11-23, answering the question
+"how is the remainder's inconsistent system shown sound?"): "Change resBranch (Recommended)". The
+residue branch's remainder now also subtracts the rational part's logs:
+`g − a·u′/u − Σ cᵢ·vᵢ′/vᵢ` (`remB2`), and the answer lists `ratLogs rc ++ [(a, u)]`. Why: with
+M1g-a's body the remainder kept `g₀`'s residues, so it was not residue-free, and M1⁰'s path
+(`linOf_iff`) could not show its `incons` answer sound. Now the remainder is residue-free
+(`resFree_rem`). Commit `c730b114`; the body is pinned in `Test/Adr54Statements.lean`
+(`resBranch_C`).
+
+**Pieces** (commits on `m1g`):
+- `c730b114`: the run change; `res_unseen` (M1-S25a).
+- `8142ac59`, case (a), M1⁰'s residue-free branch: `res_up_zero` (the `hU` half of
+  `res_zero_of_roots`) and `notElem_upper`. Also `linOf_iff₀`: `linOf_iff` never used
+  `ResidueFree`, so it is restated with `superM1` and `den ≠ 0` only. `linOf_iff`'s statement is
+  unchanged.
+- `c2ef3f87`, case (c), the remainder:
+  - `resFree_rem`: `res(g₀)` is cancelled by the rational logs; `res(g − g₀) = a·ord u`, by M1-S19
+    with M1-S16 and `DOver` at places that see `FF C`, and M1-S25a elsewhere;
+  - `notElem_rem`: then `resZero_iff` and `notElem_upper`.
+- `ea6313ee`: `dplace_of_emb` (M1-S25-2: a place of `L` over `P` for every embedding of `P`'s
+  residue field) and `cl_fin` (M1-S25-3).
+- `0bb21141`: `coord_poly` (M1-S25-1), M1-S25c `powB_integral_Ck`, M1-S25d `integral_of_orders`.
+- `6122ce2a`: a place of `L` at infinity, M1-S25b `dplace_surj`, `cl_inf` (M1-S25-4).
+- `48294091`: `exists_delta`, `exists_decomp`, M1-S25 `principal_descent`; case (b)
+  `notElem_prinNone`; `integrateM1_notElem`; `completeOn_M1`.
+- `a6f4650f`: `res_unseen` with the signed-off binders, over `res_unseen₀`.
+
+**M1-S25's proof route differs from the text's sketch** (the statements are unchanged). The v3
+sketch was: `ℚ`-linear conditions on `u·δ(x)`'s coordinates, rank invariance, and `checkLP` and
+`LP_basis` for the listed-place bounds. The build uses none of these:
+1. `δ(x) ∈ ℚ[x]` clears `D`'s finite poles (`exists_delta`).
+2. `z = δ·u` has order `≥ 0` wherever `x` has: `hord` at places over finite `P`, `hunseen`
+   elsewhere. So M1-S25d and M1-S25c give `z = Σ bₖ(x)·yᵏ` with `bₖ ∈ Ck[x]`.
+3. Decompose `u = Σⱼ βⱼ·aⱼ`, with the `βⱼ` a finite piece of a basis of `Ck` over `ℚ` and
+   `aⱼ ∈ FF C` (`exists_decomp`).
+4. CL: every `aⱼ` has `ord_P aⱼ ≥ D(P)` at every `P`.
+   - At a finite `P` (`cl_fin`), divide by the `aⱼ` of least order. The residues at the places
+     `dplace_of_emb` gives, one per embedding `σ` of `κ(P)`, then sum to `Σⱼ βⱼ·Tr(γⱼ)`
+     (Mathlib's `trace_eq_sum_embeddings`), and `Tr(1) = [κ(P) : ℚ] ≠ 0`.
+   - At the infinite place (`cl_inf`), the terms `bₖ(x)·yᵏ` have orders `−n·deg bₖ − d·k`,
+     distinct mod `n`, and by linear independence the top coefficients do not cancel.
+5. A nonzero `aⱼ` has `div aⱼ ≥ D`. If `div aⱼ > D` at some `P₀`, then `aⱼ ∈ L(−D − P₀)`, whose
+   lifted degree is `−deg P₀ < 0` (`hdeg`), against `degK_liftDiv_nonneg`.
+
+M1-S25d is proved generically for `n ≥ 2` (`coord_poly`), not through ADR 0019's
+`const_of_noPole` and ADR 0011's `const_of_orders` as v3 suggested:
+- at an unramified point, the `n` places through `(α, ζʲη)` isolate each coordinate (a rotation
+  sum);
+- at a ramified point, the orders `n·o + k` are distinct mod `n`.
+
+**Size: about 2,110 lines** (since `42e32968`; `Risch`, `Test`, `scripts`), against
+5,300–13,700:
+- M1-S25 with S25b–d: about 1,330 (`DescentFin` 332, `DescentCoord` 456, `DescentInf` 277,
+  `Descent` 269), against 3,900–10,600;
+- cases (a)–(c), the dispatcher and the headline: about 540 (`RunNE`, `RunNERem`, `RunNEMain`),
+  against 1,400–3,100.
+
+Calibration: the trace argument replaced the estimate's largest piece (the `ℚ`-linear conditions
+at the listed places, carried to `Ck`).
+
+**On real inputs:**
+- case (a): `∫ dx/y` answers `notElementary` (M1g-a's guard);
+- case (c): `(y − 1)′/(y − 1) + 1/y` on `y² = x³ + 1` answers `notElementary` in 2.8 s. The
+  residue branch finds the log term, and the remainder `1/y` has an inconsistent system (new
+  guard in `Test/M1Run.lean` and `Test/Adr54Statements.lean`);
+- case (b): `(y + 1)/(2y(x + 1))` on the rank-1 curve `y² = x³ + 2` (residue divisor
+  `(−1, 1) − ∞`, non-torsion) answers `notElementary` after **493 s** (`#eval`, interpreted), the
+  worst case of known-debt 15. So case (b) has no guard.
+
+**Mutation table** (`python3 scripts/mutate_common.py notes/decisions/0054-mutants-M1g.json --root .
+--strict-listings`; draft `RunM1.lean`, `RunM1Sound.lean`; tests `Test/M1Run.lean`, with the case-(c)
+guard; G2's pattern follows the new body; G8–G10 new):
+
+```
+memory cap (rule 13): 16384 MB per compile
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (4.7 s, peak 5158 MB)
+G1 integrateM1: the residue refusal dropped: 1 #guard failures, 0 other errors -> caught
+G2 resBranch: the log coefficient 1/m: 1 #guard failures, 0 other errors -> caught
+G3 solveRest: the rational logs dropped: 1 #guard failures, 0 other errors -> caught
+G4 integrateM1: the residue-free test dropped (always the residue branch): 2 #guard failures, 0 other errors -> caught
+G5 resBranch: no base point answers notElementary: 1 #guard failures, 0 other errors -> caught
+G6 resBranch: prinOf's none answers integral with no log: 0 #guard failures, 0 other errors -> survives (required by integrateM1_integral: prinOf's none answers notElementary: an integral from solveRest on an input whose y^{≥1} part has residues has no Holds proof (residue_integral_holds needs prinOf's certificate); no guard reaches prinOf = none within the suite's limit (y/(x + 1) on y² = x³ + 2: 492 s))
+G7 solveRest: the extra log terms dropped: 3 #guard failures, 0 other errors -> caught
+G8 resBranch: the remainder keeps the rational logs, which the answer still lists: 1 #guard failures, 0 other errors -> caught
+G9 resBranch: M1g-a's body (the remainder keeps the rational logs, the answer does not list them): 0 #guard failures, 0 other errors -> survives (required by integrateM1_integral: the residue branch's remainder subtracts the rational part's logs too (the lead's decision, 2026-11-23): residue_integral_holds is stated for that remainder (applied to M1g-a's body, integrateM1_integral's proof breaks at RunM1Sound.lean:183), and the remainder is residue-free only then (resFree_rem), which the notElementary answer of case (c) needs (integrateM1_notElem, RunNEMain.lean); on the suite's inputs both bodies give the same answers (the remainder's own rational certificate lists the same logs))
+G10 solveRest: an inconsistent system refuses: 2 #guard failures, 0 other errors -> caught
+summary: 8 caught, 0 equivalent, 2 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory []
+exit=0
+```
+
+G6 and G9 are required by `integrateM1_integral` (harness rule 7). At the build stage each was
+applied to the library and the build failed:
+- G6 at `RunM1Sound.lean:177` ("Dependent elimination failed");
+- G9 (M1g-a's body) at `RunM1Sound.lean:183` (an application type mismatch: `residue_integral_holds`
+  is stated for the remainder that subtracts the rational logs).
+
+G9's other dependant, case (c)'s `notElementary` (`integrateM1_notElem` in `RunNEMain.lean`), is
+past that point, and `RunNEMain.lean` cannot join the draft list: it imports `RunM1` through
+`Descent`. The file was restored, and the build is green.
+
+**Trust-base items prepared** (on `m1g`, not on `main`):
+- `Test/Adr54Statements.lean`:
+  - pins M1-S20 `completeOn_M1` and amendment F v3's `principal_descent`, `res_unseen`,
+    `dplace_surj`, `powB_integral_Ck` and `integral_of_orders` (`type_of%` `rfl`, `#same_binders`);
+  - the changed `resBranch` body (`rfl`; re-sign-off);
+  - an R2 guard for case (c).
+- `scripts/test_adr54_statements.py`: 8 new perturbations:
+  - `completeOn_M1` on `S1`;
+  - `principal_descent` without `hunseen` (the known survivor's statement) and without `hdeg`;
+  - `res_unseen`'s binder kind;
+  - `dplace_surj` at index 1;
+  - `powB_integral_Ck` without integrality;
+  - `integral_of_orders` with `hz` at every place;
+  - the case-(c) guard flipped.
+
+  Result: `Adr54Statements negative control passed (2 positive, 78 negative controls; 80 compiles,
+  3 at a time)`, exit 0.
+- `Test/Adr54F.lean`: amendment F's seven guards, moved from `~/scratch/adr54/amendF/Guards.lean`
+  (7.4 s, peak 4.7 GB).
+- `notes/decisions/0054-mutants-M1g.json`: G8–G10, and G9's listing.
+- Lemma-map row RISCH-0054-7 (`check_lemma_map.py`: passed, 328 proved rows).
+- `notes/known-debt.md`: entries 16–18 (`res_up_zero`'s copy, `ratFunc_poly`'s copy, places built
+  twice). Entry 14 now counts six setups, and entry 15 notes case (b)'s missing guard.
+
+**Not done:** the gate (awaiting the trust-base sign-off).
+
 ## M1g-a build record (2026-11-23; branch `m1g`; trust base awaiting sign-off)
 
 Built under amendment F's decision (3): the pieces independent of M1-S25, then M1g-a, the
@@ -1713,7 +1845,7 @@ the suite's limit.
 - `notes/known-debt.md` entries 12–14 (the copies of GI5's and M1⁰'s proofs, and the repeated
   support setup).
 
-**Not done:** M1g-b (after M1-S25's targeted review), and the gate.
+**Not done:** M1g-b (built since: see its record above), and the gate.
 
 ## M1c build record (2026-11-22; branch `m1c`; trust base signed off)
 

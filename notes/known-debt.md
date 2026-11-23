@@ -194,7 +194,9 @@ entry.
   and `checkMults` by `wdivFun_fibreOfN`, `precP` by `precP_supportN`, and `prinOf_spec`'s
   `checkPrinP`.
 - **Where:** `Risch/AlgC/M1/RunM1Sound.lean` (`residue_integral_holds`);
-  `Risch/AlgC/M1/RunM1Total.lean` (`ratRes_rem`, `resStep_ne_refused`).
+  `Risch/AlgC/M1/RunM1Total.lean` (`ratRes_rem`, `resStep_ne_refused`); since M1g-b also
+  `Risch/AlgC/M1/RunNERem.lean` (`resFree_rem`, `notElem_rem`) and `Risch/AlgC/M1/RunNEMain.lean`
+  (`notElem_prinNone`), six times in all.
 - **Why it is debt:** repeated setup.
 - **Suggested fix:** one lemma giving all four facts for `supportN … (precN …)` from `resDivOf`'s
   support.
@@ -219,3 +221,41 @@ entry.
   admissible prime by a sharper separation bound than `sepBound`. Both need new completeness
   arguments.
 - **Found by:** ADR 0054 stage M1g-a (measured while building its mutation guards).
+- **Consequence for the tests (M1g-b):** the `notElementary` answer through `prinOf = none`
+  (case (b), `notElem_prinNone`) has no `#guard`: the smallest example found, `(y + 1)/(2y(x + 1))`
+  on `y² = x³ + 2` (residue divisor `(−1, 1) − ∞`), answers after 493 s. The M1g mutation spec's G6
+  is caught only by `integrateM1_integral`'s proof (harness rule 7).
+
+## 16. `res_up_zero` copies the `hU` half of `res_zero_of_roots` (about 40 lines)
+
+- **What:** M1g-b's `res_up_zero` (the `y^{≥1}` part has no residue when `resPoly (upper J)`'s root
+  condition holds) repeats the finite-place and infinite-place halves of M1-S13⁰'s
+  `res_zero_of_roots` without its rational part.
+- **Where:** `Risch/AlgC/M1/RunNE.lean` (`res_up_zero`); `Risch/AlgC/M1/ResZeroIff.lean`
+  (`res_zero_of_roots`).
+- **Why it is debt:** duplicated proof.
+- **Suggested fix:** prove `res_zero_of_roots` from `res_up_zero` and the rational part's residue.
+- **Found by:** ADR 0054 stage M1g-b (the build).
+
+## 17. `ratFunc_poly` copies the first half of `ratFunc_const` (about 30 lines)
+
+- **What:** "no finite poles ⇒ polynomial" is the first half of Hyp's `ratFunc_const` ("no poles ⇒
+  constant"), copied for M1-S25-1.
+- **Where:** `Risch/AlgC/M1/DescentCoord.lean` (`ratFunc_poly`); `Risch/Hyp/Units.lean`
+  (`ratFunc_const`).
+- **Why it is debt:** duplicated proof.
+- **Suggested fix:** prove `ratFunc_const` from `ratFunc_poly` (move `ratFunc_poly` to `Hyp/Units.lean`).
+- **Found by:** ADR 0054 stage M1g-b (the build).
+
+## 18. Places of `L` built twice (`dplace_of_pt`, `exists_dplace_inf`; about 50 lines)
+
+- **What:** `dplace_of_pt` (a place of `L` from given point data) repeats the tail of
+  `exists_dplace`, and `exists_dplace_inf` (a place at infinity) repeats Super's `placeI` series for
+  `T` with the lift of `exists_dplace`.
+- **Where:** `Risch/AlgC/M1/DescentCoord.lean` (`dplace_of_pt`, `PtData.rot`),
+  `Risch/AlgC/M1/DescentInf.lean` (`exists_dplace_inf`); `Risch/AlgC/M1/DPlaceEx.lean`
+  (`exists_dplace`); `Risch/Super/Explicit.lean` (`placeI`).
+- **Why it is debt:** duplicated constructions.
+- **Suggested fix:** `exists_dplace` through `dplace_of_pt`; point data at infinity as a `PtData`
+  variant shared with Super.
+- **Found by:** ADR 0054 stage M1g-b (the build).

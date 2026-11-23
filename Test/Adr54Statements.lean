@@ -7,6 +7,7 @@ import Risch.AlgC.M1.Transfer
 import Risch.AlgC.M1.ResDivSpec
 import Risch.AlgC.M1.OrdRedComplete
 import Risch.AlgC.M1.RunM1Total
+import Risch.AlgC.M1.RunNEMain
 
 /-!
 # ADR 0054's signed-off statements and definitions (stage M1⁰), machine-checked against the repository
@@ -31,8 +32,12 @@ and M1-D22's `DOver`. Built at M1e (second part) and checked here: M1-S19 (amend
 M1-D22's `resDivOf` signature. Built at M1f and checked here: M1-S10s (`ordRed_sound`) and M1-S10
 (`ordRed_complete`) in amendment E's texts (with `hint` and item 6's `hsep`), item 7's `ordFuel_bound`,
 and the bodies of item 6's `SepRed` (with its strengthened third clause) and of `ordFuel`; `ordRed`'s
-body is not pinned (a producer) but is `#guard`ed under R2 (the M20 debt). Not built yet, so not
-checked: M1-S4b (left M1⁰ by amendment A item 2), S12, S20, S23, and
+body is not pinned (a producer) but is `#guard`ed under R2 (the M20 debt). Built at M1g-a and
+checked here: `integrateM1_integral`, `integrateM1_ne_refused`, `completeOn_M1_of`, and the run's
+bodies (`solveRest`, `resBranch` as changed at M1g-b, `integrateM1`). Built at M1g-b and checked
+here: M1-S20 `completeOn_M1` (on `S1b`), and amendment F v3's M1-S25 `principal_descent` with
+S25a `res_unseen`, S25b `dplace_surj`, S25c `powB_integral_Ck`, S25d `integral_of_orders`. Not
+built yet, so not checked: M1-S4b (left M1⁰ by amendment A item 2), S12, S23, and
 M1-D23 (`basePt`) with M1-D3ᵇ (`S1b`), all later stages. The producers' bodies (M1-D8–D14, D16, D17, D24, D25) were stubs in the
 draft and are not pinned. If a repository statement or definition drifts from its signed-off
 text, this file stops compiling. Rule R2: the run and the services are `#guard`ed on valid in-scope
@@ -451,6 +456,72 @@ theorem completeOn_M1_of
 example : type_of% @Adr54Check.T.completeOn_M1_of = type_of% @_root_.Risch.AlgC.M1.completeOn_M1_of := rfl
 #same_binders Adr54Check.T.completeOn_M1_of _root_.Risch.AlgC.M1.completeOn_M1_of
 
+-- completeOn_M1 (M1-S20): the milestone's headline (the lead's decision after the TD-S spike: S1b; M1g-b)
+theorem completeOn_M1 : CompleteOn S1b integrateM1 :=
+  _root_.Risch.AlgC.M1.completeOn_M1
+example : type_of% @Adr54Check.T.completeOn_M1 = type_of% @_root_.Risch.AlgC.M1.completeOn_M1 := rfl
+#same_binders Adr54Check.T.completeOn_M1 _root_.Risch.AlgC.M1.completeOn_M1
+
+-- principal_descent (M1-S25): text of ADR 0054 amendment F v3 (signed off 2026-11-23)
+open Risch.GCInt in
+theorem principal_descent {inp : AlgInput} (hS : superM1 inp.C = true) [Fact (Irreducible inp.C.toPolyK)]
+    (Ck L : Type) [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L] [Differential L]
+    [Algebra Ck L] [CharZero L] (R : AlgReal inp Ck L) (D : Divisor inp.C)
+    (f : PQ) (hf : superF inp.C = some f) (p : ℕ) [Fact p.Prime]
+    (hdeg : degK (liftDiv (p := p) inp.C f D) = 0)
+    (u : L) (hu : u ≠ 0)
+    (hord : ∀ (q : DPlace Ck L) (P : Place inp.C) (e : ℕ), DOver R q P e →
+      (q.φ u).order = (e : ℤ) * D P)
+    (hunseen : ∀ q : DPlace Ck L, (∀ a : FF inp.C, a ≠ 0 → (q.φ (embR R a)).order = 0) →
+      (q.φ u).order = 0) :
+    ∃ a : FF inp.C, PrincipalRel inp.C D 0 a :=
+  _root_.Risch.AlgC.M1.principal_descent hS Ck L R D f hf p hdeg u hu hord hunseen
+example : type_of% @Adr54Check.T.principal_descent = type_of% @_root_.Risch.AlgC.M1.principal_descent := rfl
+#same_binders Adr54Check.T.principal_descent _root_.Risch.AlgC.M1.principal_descent
+
+-- res_unseen (M1-S25a): text of ADR 0054 amendment F v3 (signed off 2026-11-23)
+open Risch.GCInt in
+theorem res_unseen {inp : AlgInput} (hS : superM1 inp.C = true) [Fact (Irreducible inp.C.toPolyK)]
+    (Ck L : Type) [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L] [Differential L]
+    [Algebra Ck L] [CharZero L] (R : AlgReal inp Ck L) (q : DPlace Ck L)
+    (hq : ∀ a : FF inp.C, a ≠ 0 → (q.φ (embR R a)).order = 0) :
+    q.res (R.gVal - g0Val R) = 0 :=
+  _root_.Risch.AlgC.M1.res_unseen hS Ck L R q hq
+example : type_of% @Adr54Check.T.res_unseen = type_of% @_root_.Risch.AlgC.M1.res_unseen := rfl
+#same_binders Adr54Check.T.res_unseen _root_.Risch.AlgC.M1.res_unseen
+
+-- dplace_surj (M1-S25b): text of ADR 0054 amendment F v3 (signed off 2026-11-23)
+open Risch.GCInt in
+theorem dplace_surj {inp : AlgInput} (hS : superM1 inp.C = true) [Fact (Irreducible inp.C.toPolyK)]
+    (Ck L : Type) [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L] [Differential L]
+    [Algebra Ck L] [CharZero L] (R : AlgReal inp Ck L) (P : Place inp.C) :
+    ∃ (q : DPlace Ck L) (e : ℕ), DOver R q P e :=
+  _root_.Risch.AlgC.M1.dplace_surj hS Ck L R P
+example : type_of% @Adr54Check.T.dplace_surj = type_of% @_root_.Risch.AlgC.M1.dplace_surj := rfl
+#same_binders Adr54Check.T.dplace_surj _root_.Risch.AlgC.M1.dplace_surj
+
+-- powB_integral_Ck (M1-S25c): text of ADR 0054 amendment F v3 (signed off 2026-11-23)
+open Risch.GCInt in
+theorem powB_integral_Ck {inp : AlgInput} (hS : superM1 inp.C = true)
+    (Ck L : Type) [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L] [Differential L]
+    [Algebra Ck L] [CharZero L] (R : AlgReal inp Ck L) (z : L)
+    (hz : IsIntegral (Algebra.adjoin Ck {R.x}) z) :
+    ∃ b : Fin inp.C.n → Polynomial Ck, z = ∑ k : Fin inp.C.n, Polynomial.aeval R.x (b k) * R.y ^ (k : ℕ) :=
+  _root_.Risch.AlgC.M1.powB_integral_Ck hS Ck L R z hz
+example : type_of% @Adr54Check.T.powB_integral_Ck = type_of% @_root_.Risch.AlgC.M1.powB_integral_Ck := rfl
+#same_binders Adr54Check.T.powB_integral_Ck _root_.Risch.AlgC.M1.powB_integral_Ck
+
+-- integral_of_orders (M1-S25d): text of ADR 0054 amendment F v3 (signed off 2026-11-23)
+open Risch.GCInt in
+theorem integral_of_orders {inp : AlgInput} (hS : superM1 inp.C = true) [Fact (Irreducible inp.C.toPolyK)]
+    (Ck L : Type) [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L] [Differential L]
+    [Algebra Ck L] [CharZero L] (R : AlgReal inp Ck L) (z : L)
+    (hz : ∀ q : DPlace Ck L, 0 ≤ (q.φ R.x).order → 0 ≤ (q.φ z).order) :
+    IsIntegral (Algebra.adjoin Ck {R.x}) z :=
+  _root_.Risch.AlgC.M1.integral_of_orders hS Ck L R z hz
+example : type_of% @Adr54Check.T.integral_of_orders = type_of% @_root_.Risch.AlgC.M1.integral_of_orders := rfl
+#same_binders Adr54Check.T.integral_of_orders _root_.Risch.AlgC.M1.integral_of_orders
+
 end Adr54Check.T
 
 /-! ## Definitions -/
@@ -830,5 +901,7 @@ def logs? {inp : AlgInput} : AlgResult inp → Option ℕ
 #guard logs? (integrateM1 ⟨C3, [0, q [3]], q [0, 2, 0, 0, 2]⟩) == some 1
 #guard match integrateM1 inpI with | .integral _ => true | _ => false
 #guard match integrateM1 inpN with | .notElementary => true | _ => false
+-- M1g-b case (c): `(y − 1)′/(y − 1) + 1/y`: the log term, then the remainder `1/y` answers `notElementary`
+#guard match integrateM1 ⟨C3, [q [3, 0, 0, 3], q [3, 2]], q [0, 2, 0, 0, 2]⟩ with | .notElementary => true | _ => false
 
 end Adr54Check.R2

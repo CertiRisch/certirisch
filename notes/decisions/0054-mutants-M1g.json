@@ -14,6 +14,12 @@
     "integrateM1_integral"
    ],
    "hypothesis": "prinOf's none answers notElementary: an integral from solveRest on an input whose y^{≥1} part has residues has no Holds proof (residue_integral_holds needs prinOf's certificate); no guard reaches prinOf = none within the suite's limit (y/(x + 1) on y² = x³ + 2: 492 s)"
+  },
+  "G9": {
+   "statements": [
+    "integrateM1_integral"
+   ],
+   "hypothesis": "the residue branch's remainder subtracts the rational part's logs too (the lead's decision, 2026-11-23): residue_integral_holds is stated for that remainder (applied to M1g-a's body, integrateM1_integral's proof breaks at RunM1Sound.lean:183), and the remainder is residue-free only then (resFree_rem), which the notElementary answer of case (c) needs (integrateM1_notElem, RunNEMain.lean); on the suite's inputs both bodies give the same answers (the remainder's own rational certificate lists the same logs)"
   }
  },
  "mutants": [
@@ -51,6 +57,21 @@
    "name": "G7 solveRest: the extra log terms dropped",
    "old": "        (antiDd (gcertOf J)) rc.v.num rc.v.den, ratLogs rc ++ extra⟩",
    "new": "        (antiDd (gcertOf J)) rc.v.num rc.v.den, ratLogs rc⟩"
+  },
+  {
+   "name": "G8 resBranch: the remainder keeps the rational logs, which the answer still lists",
+   "old": "          solveRest inp (remIn J (remB2 J s' pc a rc.logs))",
+   "new": "          solveRest inp (remIn J (remB2 J s' pc a []))"
+  },
+  {
+   "name": "G9 resBranch: M1g-a's body (the remainder keeps the rational logs, the answer does not list them)",
+   "old": "          solveRest inp (remIn J (remB2 J s' pc a rc.logs))\n            (ratLogs rc ++ [(pC a, bAElt J.C.n ⟨pc.u, piPow (s'.fins.map (·.π)) pc.aexp⟩)])",
+   "new": "          solveRest inp (remIn J (remB2 J s' pc a []))\n            [(pC a, bAElt J.C.n ⟨pc.u, piPow (s'.fins.map (·.π)) pc.aexp⟩)]"
+  },
+  {
+   "name": "G10 solveRest: an inconsistent system refuses",
+   "old": "    | .incons _ => .notElementary",
+   "new": "    | .incons _ => .refused .outOfScope"
   }
  ]
 }
