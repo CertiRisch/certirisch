@@ -1339,7 +1339,7 @@ exit 0
 - `torsion_iff_red_b` by route (b): 2,300–3,300 (item 5's re-estimate from the computed closure).
 - Both lie inside the fallback row's 2,000–6,000.
 
-## Amendment F (draft v2, 2026-11-23, for a short confirmation by the reviewer): M1-S25, and M1g split
+## Amendment F (signed off as v3, 2026-11-23, after its confirmation review): M1-S25, and M1g split
 
 **The lead's decisions (2026-11-23), verbatim:**
 
@@ -1502,6 +1502,71 @@ M1-S25: raw 1,650–4,500, a bridge (2×): **3,300–9,000** (v1: 1,200–3,000)
 - the `prinOf = none` chain: 300–700;
 - the remainder's residue-freeness: 800–1,800;
 - the headline: 300–600.
+
+### v3 (signed off by the lead, 2026-11-23, after the confirmation review)
+
+The confirmation review (`notes/reviews/2026-11-23-adr54F-s25-confirm.md`) found the v2 statement
+true, `hdeg` right and dischargeable, and M1-S25a/b/c true, with no high findings. The lead signed it
+off with these additions.
+
+**M-1: M1-S25d** (compiles in the draft):
+
+```lean
+theorem integral_of_orders {inp : AlgInput} (hS : superM1 inp.C = true) [Fact (Irreducible inp.C.toPolyK)]
+    (Ck L : Type) … (R : AlgReal inp Ck L) (z : L)
+    (hz : ∀ q : DPlace Ck L, 0 ≤ (q.φ R.x).order → 0 ≤ (q.φ z).order) :
+    IsIntegral (Algebra.adjoin Ck {R.x}) z
+```
+
+- This is completeness of the `DPlace` family for the finite places of `L/Ck(x)`. With M1-S25c it
+  turns `hunseen` and `hord` into power-basis coordinates in `Ck[x]` for `u·δ(x)`.
+- Reused core: the "no finite poles ⇒ polynomial coordinates" step of ADR 0019's `const_of_noPole`
+  (`n ≥ 3`) and ADR 0011's `const_of_orders` (`n = 2`), through `SPlace.toD`/`HPlace.toD`
+  (`Risch/AlgC/M1/ResFree.lean`).
+- **The listed-place bounds** (`hord` as `ℚ`-linear conditions) reuse `checkLP` (M1-D18) and
+  `LP_basis` (M1-S17) over `ℚ`, carried to `Ck` through `R.toG` as `linOf_iff` (M1-S24) does.
+
+**M-2: the case that needs `hunseen`, argued (not a guard).** On `y² = x³ + 1`:
+- `P₁ = (0, 1)` has order 3, so `P₁ − O` has degree 0 and is not principal over `ℚ` (genus 1,
+  `P₁ ≠ O`).
+- Take `Q = (τ, β)` with `τ` transcendental, `λ = (−β − 1)/τ`, and `u = (y − 1 − λx)/(x − τ)`. Then
+  `div u = P₁ + B − Q − O`, with `B = Q ⊖ P₁` and `Q` at unseen places.
+- So `hord` holds with `D = P₁ − O`, and so does `hdeg`, but `D` is not principal over `ℚ`. v2
+  without `hunseen` is therefore false.
+- As a Lean guard this needs `u`'s orders at every seen place (a norm argument extending the
+  review's `ord_fin` to `y − 1 − λx`), explicit orders at `(0, ±1)` and `∞`, and the
+  non-principality of `P₁ − O`. Estimate 500–800 lines, past the lead's few-hour timebox.
+- **The dropped-`hunseen` mutant is a known survivor:** no guard catches it. The argument above is
+  why it is not equivalent. `hunseen_excludes_cex` alone does not show `hunseen` is needed, because
+  `hdeg_fails_Dinf` shows the review's first witness already fails `hdeg`.
+
+**Guards** (`~/scratch/adr54/amendF/Guards.lean`; `lake env lean`: exit 0; all seven with
+`propext`, `Classical.choice`, `Quot.sound`):
+- `principal_descent_false`, `unseen_place` (first review);
+- `hunseen_excludes_cex`, `honest_instance` (v2);
+- `hdeg_fails_Dinf` (confirmation review, verbatim);
+- `cx_instance`: `u = τ·x`, `τ` transcendental, `u ∉ embR (FF C)`; every hypothesis holds, and the
+  conclusion holds with `a = x`;
+- `xzeta_no_D`, the negative guard for `hord`'s rationality content: for `ζ` a root of `x² − x + 1`,
+  `u = x − ζ` meets `hord` for no `D`. The places of `L` at `(ζ, 0)` and `(ζ′, 0)` lie over the
+  fibre's one ramified place (`fibre_complete_of_basis`), and `u` has orders `≥ 1` and `0` there.
+  - The review suggested `u = x − √2`. The fibre over `x² − 2` goes through F2's factor system, and
+    its single place would need `2√2 + 1` non-square in `ℚ(√2)`, which the kernel cannot evaluate
+    through F2. The ramified fibre over a factor of `T` has one place by construction.
+
+**Re-estimate (raw):**
+- S25a: 150–400;
+- S25b: 400–1,200;
+- S25c: 300–900;
+- S25d: 300–800 (reusing `const_of_noPole` and `const_of_orders`);
+- the descent itself: 800–2,000.
+
+M1-S25: raw 1,950–5,300, as a bridge (2×): **3,900–10,600**.
+**M1g-b: 5,300–13,700**:
+- M1-S25: 3,900–10,600;
+- the `prinOf = none` chain: 300–700;
+- the remainder's residue-freeness: 800–1,800;
+- the headline, pins and guards: 300–600.
 
 ### The split, re-baselined
 
