@@ -170,3 +170,23 @@ entry.
 - **Suggested fix:** one lemma giving all four facts for `supportN … (precN …)` from `resDivOf`'s
   support.
 - **Found by:** ADR 0054 stage M1g-a (the build).
+
+## 14. The run's worst case: the order search when the class is non-torsion
+
+- **What:** `integrateM1` answers `notElementary` on `y/(x + 1)` over the rank-1 curve
+  `y² = x³ + 2` (residue divisor `~ 2(−1, 1) − 2∞`, non-torsion) only after 492 s. `sepBound = 99`
+  forces `p = 101`, and `ordRed` then solves about 100 linear systems of growing size, one per
+  `N` up to the order of `D̄` (near `#E(𝔽₁₀₁)`). `prinOf` follows at a precision that grows with
+  `N`.
+- **Where:** `Risch/AlgC/M1/RunM1.lean` (`resBranch`), `Risch/AlgC/M1/OrdRedComp.lean`
+  (`ordRed`, `ordSearch`, `solvableN`), `Risch/AlgC/M1/PrimeB.lean` (`sepBound`); measured in
+  `notes/decisions/0054-m1-complete-g5.md` § "M1g-a build record (2026-11-23; branch `m1g`; trust
+  base awaiting sign-off)".
+- **Why it is debt:** the order of `D̄` divides `#J(𝔽_p) ≤ (√p + 1)^{2g}`, so testing multiples one
+  at a time costs up to about `p^g` systems. The cost is inherent to computing the order by testing
+  multiples, and it is reached as soon as `sepBound` is large and the class is non-torsion.
+- **Suggested fix:** compute the order from `#J(𝔽_p)` and its factorization (test `N·D̄` only for
+  divisors `N` of the group order, by fast exponentiation in `Pic⁰(𝔽_p)`), or pick the smallest
+  admissible prime by a sharper separation bound than `sepBound`. Both need new completeness
+  arguments.
+- **Found by:** ADR 0054 stage M1g-a (measured while building its mutation guards).
