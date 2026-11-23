@@ -1618,7 +1618,36 @@ from reading the row's existing pieces at the per-piece table's level, without c
 lemma's hypotheses against M1's entry points. Lesson for later rows: an "assembly" row is costed
 only after checking each consumed lemma's hypotheses.
 
-## M1g-b build record (2026-11-23; branch `m1g`; trust base awaiting sign-off)
+## M1g-b build record (2026-11-23; branch `m1g`; trust base signed off)
+
+**The lead's sign-off (2026-11-23), verbatim:**
+
+> Signed off: resBranch's changed body (resBranch_C), the Adr54Statements
+> pins (completeOn_M1, the five S25 statements, the case (c) R2 guard),
+> the 8 new perturbations, Test/Adr54F.lean, the M1g mutation spec
+> (G6 and G9 required, caught by breaking integrateM1_integral's
+> proof), lemma-map row RISCH-0054-7, the known-debt entries. Record the
+> estimate (2,110 vs 5,300–13,700) as calibration evidence. Run
+> gate_merge.sh m1g. Optionally, put case (b)'s 493 s example in a
+> slow-test tier run only by the nightly full run, as a real guard for
+> G6. After the gate: write a short milestone-1 status note (what's
+> complete, its exact scope, what remains: number-field residues via
+> F2/K0, route (a) for curves without a base point, general curves), and
+> propose the next stage in the ADR order; stop for my decision.
+
+**Calibration evidence (the lead's request).** M1g-b came to about 2,110 lines against the
+re-baselined 5,300–13,700, 0.40× the lower bound:
+- M1-S25 with S25b–d: about 1,330 against 3,900–10,600 (0.34× the lower bound). The estimate
+  assumed the v3 sketch's `ℚ`-linear conditions at the listed places, carried to `Ck` through
+  `checkLP`/`LP_basis` (2× bridge factor). The built route (a `ℚ`-basis decomposition and a trace
+  over the residue field's embeddings) needed no bridge to the certificate machinery.
+- The `notElementary` cases, dispatcher and headline: about 540 against 1,400–3,100 (0.39×).
+  Cases (a) and (c) reused M1⁰'s `resZero_iff`, `linOf_iff` and `elementary_iff_upper` almost
+  unchanged, once the run change made the remainder residue-free.
+- With M1g-a (1,060 against 2,100–6,000, 0.50×), M1g came to about 3,170 against 7,400–19,700.
+  For later stages: when a piece's estimate is dominated by a bridge factor for reusing a
+  certificate checker, look first for a direct argument in `L` that avoids the checker.
+
 
 Built under amendment F v3 (signed off 2026-11-23): M1-S25 and the `notElementary` branches, then
 the headline. **`completeOn_M1 : CompleteOn S1b integrateM1` is proved** (axioms `propext`,
@@ -1748,7 +1777,7 @@ past that point, and `RunNEMain.lean` cannot join the draft list: it imports `Ru
 - `notes/known-debt.md`: entries 16–18 (`res_up_zero`'s copy, `ratFunc_poly`'s copy, places built
   twice). Entry 14 now counts six setups, and entry 15 notes case (b)'s missing guard.
 
-**Not done:** the gate (awaiting the trust-base sign-off).
+**Not done:** the gate (signed off; `gate_merge.sh m1g`).
 
 ## M1g-a build record (2026-11-23; branch `m1g`; trust base awaiting sign-off)
 
