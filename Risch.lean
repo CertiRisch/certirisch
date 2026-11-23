@@ -957,6 +957,8 @@ import Risch.AlgC.M1.RunRat
 import Risch.AlgC.M1.RunRes
 import Risch.AlgC.M1.RunLog
 import Risch.AlgC.M1.RunRem
+import Risch.AlgC.M1.RunM1
+import Risch.AlgC.M1.RunM1Sound
 import Risch.Fac.Defs
 import Risch.Fac.ZList
 import Risch.Fac.Rabin
