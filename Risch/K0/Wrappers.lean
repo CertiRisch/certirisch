@@ -127,7 +127,7 @@ theorem fibre_complete_atInf [Fact (Irreducible C.atInf.toPolyK)] (B : OrderBasi
       ∀ Q : Ideal (OC C.atInf), Q.IsPrime → Q.LiesOver (Ideal.span {(Polynomial.X : Polynomial ℚ)}) →
         ∃ i, Q = P i := by
   rw [Risch.GC.K.checkFibre_toK] at h
-  obtain ⟨φ, P, hx, hy, hinj, hexp, hfac, hall⟩ :=
+  obtain ⟨φ, P, hx, hy, -, hinj, hexp, hfac, hall⟩ :=
     Risch.GC.K.fibre_complete_atInf Risch.GC.K.irrQZ C B mc hB _ (by show fw.π = _; rw [hπ]; rfl) h
   have hl : (Risch.GC.K.FibreW.toK fw).places.length = fw.places.length := by
     simp [Risch.GC.K.FibreW.toK]

@@ -275,12 +275,15 @@ expansions, valuations, `e` and `f`. The link to `FF C` is the isomorphism `φ` 
 statement: `ε ∘ φ` is the expansion of `FF C` at the place. The conjunct `ε(φ x) · (α + c tᵉ) = 1`
 records `x ↦ 1/t` and follows from `IsExpansion` and `φ x = t⁻¹` (sign-off review N-5). (v2, review
 M-4: the same conjuncts as S8.) (v3, lead 2026-11-14: the unused hypothesis `hp : mc.p = pXK`
-dropped, a strengthening.) -/
+dropped, a strengthening.) Over `K`, `φ` is `K`-linear (ADR 0057 amendment C, kept here per the
+amendments review L-1): without it `φ` is not unique, and `ε ∘ φ` need not be the expansion at the
+place. -/
 theorem fibre_complete_atInf [Fact (Irreducible C.atInf.toPolyK)] (B : OrderBasis K) (mc : MaxCert K)
     (hB : checkMaxAt C.atInf B mc = true) (fw : (FibreWK K W)) (hπ : fw.π = pXK)
     (h : checkFibreK S C.atInf B fw = true) :
     ∃ (φ : FF C ≃+* FF C.atInf) (P : Fin fw.places.length → Ideal (OC C.atInf)),
       φ (xF C) = (xF C.atInf)⁻¹ ∧ φ (yF C) = yF C.atInf * ((xF C.atInf) ^ C.infExp)⁻¹ ∧
+      (∀ a : K, φ (algebraMap K (FF C) a) = algebraMap K (FF C.atInf) a) ∧
       Function.Injective P ∧
       (∀ i, ∃ ε : FF C.atInf →+* LaurentSeries (AdjoinRoot (CPolynomial.toPoly (fw.places.get i).μ)),
         IsExpansion C.atInf (fw.places.get i) (RingEquiv.refl _) ε ∧ IsPlaceValuation C.atInf ε (P i) ∧
@@ -290,12 +293,12 @@ theorem fibre_complete_atInf [Fact (Irreducible C.atInf.toPolyK)] (B : OrderBasi
         (P i).inertiaDeg (Polynomial K) = (fw.places.get i).μ.natDegree) ∧
       ∀ Q : Ideal (OC C.atInf), Q.IsPrime → Q.LiesOver (Ideal.span {(Polynomial.X : Polynomial K)}) →
         ∃ i, Q = P i := by
-  obtain ⟨φ, hφx, hφy, -⟩ := atInf_equiv C
+  obtain ⟨φ, hφx, hφy, hφK⟩ := atInf_equiv C
   obtain ⟨P, hinj, hexp, hfacts, hcomp⟩ := fibre_complete_of_basis B mc (checkMaxAt_basis hB) fw h
   have hX : CPolynomial.toPoly fw.π = Polynomial.X := by rw [hπ, pXK, CPolynomial.X_toPoly]
   have hdeg : fw.π.natDegree = 1 := by
     rw [CPolynomial.natDegree_toPoly, hX, Polynomial.natDegree_X]
-  refine ⟨φ, P, hφx, hφy, hinj, fun i => ?_, fun i => ?_, fun Q hQ hQl => hcomp Q hQ (hX ▸ hQl)⟩
+  refine ⟨φ, P, hφx, hφy, hφK, hinj, fun i => ?_, fun i => ?_, fun Q hQ hQl => hcomp Q hQ (hX ▸ hQl)⟩
   · obtain ⟨ε, hε, hv⟩ := hexp i
     refine ⟨ε, hε, hv, ?_⟩
     have pc := placeCheck_of ((checkFibre_spec h).1 (fw.places.get i) (List.get_mem fw.places i))
