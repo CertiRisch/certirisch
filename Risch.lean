@@ -586,6 +586,14 @@ import Risch.GC.K.Bridge
 import Risch.GC.K.LinAlg
 import Risch.GC.K.Band
 import Risch.GC.K.G3a
+import Risch.GC.K.Key
+import Risch.GC.K.FibreLocal
+import Risch.GC.K.InfLocal
+import Risch.GC.K.InfBand
+import Risch.GC.K.G3b
+import Risch.GC.K.G4a
+import Risch.GC.K.G4b
+import Risch.GC.K.G4c
 import Risch.GC.Div.Bridge
 import Risch.GC.Div.G3a
 import Risch.GC.Div.Key
