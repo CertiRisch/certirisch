@@ -60,7 +60,10 @@ item 2: "after K0").
 
 **Measured** (scratch worktree `~/scratch/k0-scope/wt-beq`, option (a) applied):
 - `lake build Risch.AlgC.F2.Deliver`: `Build completed successfully (4495 jobs)`, with no proof
-  change. FULL_BUILD_RESULT.
+  change. The full `lake build`: `Build completed successfully (5030 jobs)`, again with no proof
+  change anywhere in the repository. The 27 test files that use `NF P` or `NumField` (ADR 0033's,
+  0039's, 0052's, 0054's and 0056's, among them `Adr33Statements`, `Adr39Statements`,
+  `Adr56Statements`) all compile with no error against that build.
 - Timing, under the gate lock, 5 alternating runs per file, medians:
 
   | file | (b) today: `NF`'s own `BEq` | (a): from `DecidableEq` | difference |
