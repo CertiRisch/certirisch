@@ -73,6 +73,9 @@ jobs:
         # ADR 0044's added with its statement file (checklist item 14; lead, 2026-11-20).
         # ADR 0020 milestone 2's (route S) added with its statement file (checklist item 14; lead, 2026-11-21).
         # ADR 0052's added with its statement file (checklist item 14; F1's build, 2026-11-21).
+        # ADR 0057 K0-2a's added with their check files (checklist item 14; proposed for the lead's sign-off):
+        # test_k0_compat.py (Test/K0Compat.lean, main's definitions frozen against the generic ones) and
+        # test_k0_iface.py (Test/K0Iface.lean, the interface check's controls N1-N6, X1-X11, P1-P2).
         # check_no_implemented_by.py: no @[implemented_by]/@[extern] in Risch/ (ADR 0052 rule R2 (a); in every
         # CI run as well as pre-flight; lead, 2026-11-21). Its self-test is test_preflight.sh, cases 10-16.
         # check_no_implemented_by_lean.py, the check of record for the same rule: it reads the environment after
@@ -116,6 +119,7 @@ jobs:
             scripts/test_adr52_statements.py \
             scripts/test_adr54_statements.py \
             scripts/test_adr56_statements.py \
+            scripts/test_k0_compat.py scripts/test_k0_iface.py \
             scripts/check_no_implemented_by.py \
             scripts/test_no_implemented_by_lean.py scripts/check_no_implemented_by_lean.py \
             scripts/test_adr53_statements.py \
