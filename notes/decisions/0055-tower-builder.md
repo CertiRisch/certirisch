@@ -239,7 +239,63 @@ MUTATION_V4
 
 ### 9. Corpus reach and SF through the Lean entry points (v4)
 
-REACH_V4
+The same seeded sample, through the compiled entry point with v4's draft (`wt-tb`'s
+`Risch/TBDraft.lean` = `v4/Draft.lean`; the runner now also reports the passes used and TB-S12's
+measure, `passesC`, and has a mode `tbsfin` that reports `sfIn` alone for every entry). No lock,
+nice 19, correctness mode. The 200-entry run ran with the v4 test compile and the mutation shards
+alongside.
+
+```
+cd ~/scratch/tb-scope/rt && nice -n 19 python3 p2s.py 60 8 tbsfin \
+  /home/claude/scratch/tb-scope/rt/sample200_seed55.json s200v4      # sfIn, all 200 entries
+[('ok', 200)]
+cd ~/scratch/tb-scope/rt && nice -n 19 python3 p2s.py 360 8 tbdraft \
+  /home/claude/scratch/tb-scope/rt/sample200_seed55.json s200v4
+[('abs', 142), ('timeout', 45), ('gen', 13)]
+exit 0
+$ python3 ~/scratch/adr55/v4/reach_v4.py
+sample 200
+v4 status [('abs', 142), ('timeout', 45), ('gen', 13)]
+built 155
+v3 -> v4 [(('abs', 'abs'), 142), (('timeout', 'timeout'), 37), (('gen', 'gen'), 13), (('gen', 'timeout'), 5), (('abs', 'timeout'), 3)]
+sfIn on all 200 (tbsfin) [(True, 180), (False, 20)]
+sfIn by v4 status [(('abs', True), 140), (('timeout', True), 27), (('timeout', False), 18), (('gen', True), 13), (('abs', False), 2)]
+sfIn vs trace sf on built [((True, True), 153), ((False, False), 2)]
+v3 sfIn true, v4 false []
+passes used (built) [(1, 141), (2, 4), (3, 10)]
+passes <= fuel True max passes/fuel (3, 9)
+free Counter({True: 155}) nW>0 0
+refusals Counter()
+```
+
+**The 8 entries v3 built and this run timed out were re-run** at 900 s, inside a 30-minute timebox,
+with the mutation shards still running. This run's runner called `passesC` twice per entry (each a
+second full pass 1); that was fixed to one call before the re-run.
+
+```
+cd ~/scratch/tb-scope/rt && timeout 1800 nice -n 19 python3 p2s.py 900 8 tbdraft slow8v4.json slow8v4
+[('gen', 5), ('abs', 3)]
+exit 0
+S-E-3.1.2-258 ok 239.8 s gen sfIn=True sf=True passes=1 fuel=11
+S-E-3.3-1219 ok 258.5 s gen sfIn=True sf=True passes=1 fuel=11
+S-E-3.3-1008 ok 264.0 s gen sfIn=True sf=True passes=1 fuel=11
+S-A-1.1.3.6-50 ok 278.2 s abs sfIn=True sf=True passes=1 fuel=9
+S-E-3.5-27 ok 301.4 s abs sfIn=True sf=True passes=1 fuel=9
+S-A-1.1.3.2-334 ok 320.0 s gen sfIn=True sf=True passes=1 fuel=11
+S-E-3.5-33 ok 328.2 s abs sfIn=True sf=True passes=1 fuel=9
+S-E-3.1.4-694 ok 418.9 s gen sfIn=True sf=True passes=1 fuel=13
+```
+
+- **Reach on the sample:** 163 built (145 `abs`, 18 `gen`): the 155 of the 360 s run plus the 8
+  re-run, each with v3's answer. No refusal; 37 timeouts, as v3. Stop trigger 4 is not hit.
+- **`sfIn` on every entry** (the re-review's M-1): 180 of 200. Built: 161 `sfIn`, all with
+  symbol-free traces, and the 2 known conditional entries outside it. Timeouts: 27 `sfIn`, 18 not.
+  H-B's narrowing removed no entry from `sfIn` (`v3 sfIn true, v4 false: []`).
+- **Passes used** (the re-review's L-1): 1 pass for 141 + 8 builds, 2 for 4, 3 for 10. At most 3
+  passes against a fuel of 7–13 (`passes ≤ fuel` on every build).
+- **Freedom:** every built ledger is certified free. **Witnesses:** none.
+- **The runner record** (`0055-draft/v4/runner/`, as v3's): the patch against `bff96877`, the
+  outputs, the checksums.
 
 ### 10. Non-vacuity
 
