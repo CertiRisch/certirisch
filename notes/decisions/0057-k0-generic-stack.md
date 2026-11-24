@@ -1,13 +1,23 @@
 # ADR 0057: K0, the curve stack generic over a computable field `K`
 
-- **Status: draft v3 (2026-11-24), for the lead's confirmation of the re-review's M-3 and M-4.** v1
-  (`580ac79d`) was reviewed (`notes/reviews/2026-11-23-adr57.md`: 1 high, 6 medium, 4 low); v2
-  (`a1892d3a`) had a targeted re-review (`notes/reviews/2026-11-24-adr57b.md`: 0 high, 4 medium,
-  5 low). v3 resolves the re-review: T1 watches four more files at every K0-2a and K0-3 step (§8);
-  K0-P2/K0-P3 corrected (`p % n = 1 % n`; K0-P3 for a rational `a`); Appendix C's rules rebuilt at
-  the constant level with the re-review's probes as controls; **K0-3 is outside this sign-off**
-  (§7), with its texts in Appendix A as previews only; the lows. The three remaining `_toK` lemmas
-  are proved (the reviewer's proofs, adopted). Nothing is built. Reserved in
+- **Status: signed off by the lead (2026-11-24), v3, for K0-2a's scope.** K0-3 is outside this
+  sign-off (its own amendment with Lean texts later). The lead's sign-off, verbatim:
+
+  > M-3 and M-4 confirmed; T7 broad (every statement in this sign-off) is
+  > right. ADR 0057 v3 signed off for K0-2a's scope (K0-3 outside it, its
+  > own amendment later). Record the sign-off, merge the ADR docs-only
+  > under the lock, and build K0-2a under its stop triggers (T1 re-timing
+  > the watched files at every step; T7 for any statement found false).
+  > Bring the interface check's exact deny- and allowlists for trust-base
+  > sign-off at the build, with the other trust-base items, before the
+  > gate.
+
+  History: v1 (`580ac79d`) reviewed (`notes/reviews/2026-11-23-adr57.md`: 1 high, 6 medium,
+  4 low); v2 (`a1892d3a`) re-reviewed (`notes/reviews/2026-11-24-adr57b.md`: 0 high, 4 medium,
+  5 low); v3 (`93f8885d`) resolves the re-review: T1 watches four more files at every K0-2a and K0-3
+  step (§8); K0-P2/K0-P3 corrected; Appendix C's rules rebuilt at the constant level with the
+  re-review's probes as controls; K0-3 outside this sign-off (§7); the lows; the three remaining
+  `_toK` lemmas proved (the reviewer's proofs, adopted). Nothing is built. Reserved in
   `notes/decisions/RESERVED.md` (`b596c19e`).
 - **The lead's direction (2026-11-23), verbatim:**
 
@@ -724,7 +734,7 @@ all controls behave
 exit 0
 ```
 
-## 10. For the lead's confirmation
+## 10. For the lead's confirmation (confirmed, 2026-11-24: see the status)
 
 v2's three questions are closed by the lead's decisions of 2026-11-24 (quoted above). The lead asked
 for a short confirmation of:
