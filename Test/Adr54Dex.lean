@@ -125,7 +125,7 @@ theorem fib3_no_pcert (pc : PCert) :
   rw [Bool.not_eq_false] at h
   set w := infWOf { infData C3 with E := 0 }
   have hpl : fib3.places = [w] := rfl
-  set δ := piPow [] pc.aexp
+  set δ := piPow ([] : List PQ) pc.aexp
   have hord : ordInf C3 (powB C3.n) δ w pc.u = some 0 := by
     simp only [checkPrinP, Bool.and_eq_true] at h
     have h2 := h.2
