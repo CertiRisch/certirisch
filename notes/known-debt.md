@@ -344,3 +344,17 @@ entry.
   also needs the elaboration costs of `OC` and `IsPlaceValuation` at `K = ℚ` understood, since making
   them generic in place timed out G5's ℚ proofs (ADR 0057, "Build notes: K0-2b").
 - **Found by:** ADR 0057 K0-2b's build (trigger T6), 2026-11-24.
+
+## 22. The interface check walks each declaration's dependencies afresh (no memo)
+
+- **What:** `Test/K0Iface.lean`'s `#k0_iface_check` walks the Risch constants each checked declaration
+  uses, transitively (rules I1, I2 on the closure), separately for each declaration. Shared
+  dependencies are walked again for every declaration that reaches them.
+- **Where:** `Test/K0Iface.lean` (the check), run by `scripts/test_k0_iface.py` (20 compiles).
+- **Why it is debt:** K0-2b's 29 generic modules raised the scope to 1,893 declarations, and one
+  compile from about 8 s to 19.6 s. Run one after another, the controls passed the 900 s self-test
+  limit in K0-2b's first gate (`9fe69a0`). Running them 4 at a time fixed that (lead, 2026-11-24).
+  K0-3 adds GCInt's and G5's generic modules to the scope.
+- **Suggested fix (the lead, 2026-11-24):** memoize the walk (each constant's verdict computed once
+  per run). It is a trust-base change: its controls must still behave.
+- **Found by:** K0-2b's gate (`9fe69a0`), 2026-11-24.

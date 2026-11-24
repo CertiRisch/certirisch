@@ -148,6 +148,7 @@ BUDGET = {
     "Test/M2ISplit364.lean": 900,            # ADR 0018 F8: alone 232.5 s (2026-11-20), 3.27 GB
     "Test/Adr43Checks.lean": 630,            # ADR 0043 (GI5b): alone 156.4 s (2026-11-20, twice),
                                              # 4.64 GB: about 4x solo
+    "Test/Adr39M4.lean": 600,                # ADR 0039 M4: 280.0 s in K0-2a's gate (2e0eeb9), timed out at 300.2 s in K0-2b's (9fe69a0, Busy: yes); 113 s alone (lead, 2026-11-24)
     "Test/Adr45Checks.lean": 720,            # ADR 0045 (R1): alone 176.1 s (2026-11-21, beside one
                                              # producer run), 4.65 GB: about 4x solo
     "Test/LogPartFast.lean": 400,            # P11.13 item 4: ~105 s; dynGcd alone > 30 min on case 21

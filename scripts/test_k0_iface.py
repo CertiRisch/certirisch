@@ -5,12 +5,22 @@ Each control inserts declarations into a copy of Test/K0Iface.lean just before t
 other error. The positive controls must pass. Controls: the draft's N1-N6, the re-review's probes
 X1-X11 (the six the lead named: X1, X1b, X2, X6, X4, X9), and P1-P2.
 
-Run from the repository root: python3 scripts/test_k0_iface.py
+The copies compile in parallel, at most `--jobs N` at once (default 4), each under Lean's memory cap
+(`proclimit.run_lean`), on the pattern of `scripts/test_adr39_statements.py` (lead, 2026-11-24: K0-2b's
+29 generic modules put 1,893 declarations in scope; 20 compiles one after another passed the 900 s
+self-test limit in the gate). Results are printed in the controls' order.
+
+Run from the repository root: python3 scripts/test_k0_iface.py [--jobs N]
 """
+import argparse
 import os
 import subprocess
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import proclimit  # noqa: E402  (Lean's memory cap, CLAUDE.md rule 18)
 
 SRC = 'Test/K0Iface.lean'
 NF = 'Risch.NumField.NF'
@@ -64,31 +74,47 @@ C = [
 ]
 
 
+def check(src, k, control):
+    name, expect, decl, extra_allow = control
+    body = src[:k] + '\n' + decl + src[k:]
+    if extra_allow is not None:
+        assert body.count('allow [PQ,') == 1
+        body = body.replace('allow [PQ,', f'allow [{extra_allow}, PQ,')
+    with tempfile.TemporaryDirectory(dir=os.path.expanduser('~/scratch')) as d:
+        path = os.path.join(d, 'K0IfaceNeg.lean')
+        open(path, 'w').write(body)
+        try:
+            r = proclimit.run_lean(['lake', 'env', 'lean', path], timeout=900)
+            out = r.stdout + r.stderr
+        except subprocess.TimeoutExpired:
+            return False, f'FAIL | {name} | timeout (900 s)', ''
+    failed = 'interface check failed' in out
+    other = [l for l in out.split('\n') if ': error' in l and 'interface check failed' not in l]
+    if expect is None:
+        good = (not failed) and 'interface check passed' in out and not other
+    else:
+        good = failed and expect in out and not other
+    line = f"{'PASS' if good else 'FAIL'} | {name} | {'refused' if failed else 'accepted'} | other errors: {len(other)}"
+    return good, line, '' if good else out[-1500:]
+
+
 def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--jobs', type=int, default=4, help='compiles at once (default 4)')
+    jobs = ap.parse_args().jobs
+    if jobs < 1:
+        ap.error('--jobs must be at least 1')
     src = open(SRC).read()
     k = src.rindex('\n#k0_iface_check ')
+    with ThreadPoolExecutor(max_workers=jobs) as ex:
+        results = list(ex.map(lambda c: check(src, k, c), C))
     ok = True
-    for name, expect, decl, extra_allow in C:
-        body = src[:k] + '\n' + decl + src[k:]
-        if extra_allow is not None:
-            assert body.count('allow [PQ,') == 1
-            body = body.replace('allow [PQ,', f'allow [{extra_allow}, PQ,')
-        with tempfile.TemporaryDirectory(dir=os.path.expanduser('~/scratch')) as d:
-            path = os.path.join(d, 'K0IfaceNeg.lean')
-            open(path, 'w').write(body)
-            r = subprocess.run(['lake', 'env', 'lean', path], capture_output=True, text=True)
-        out = r.stdout + r.stderr
-        failed = 'interface check failed' in out
-        other = [l for l in out.split('\n') if ': error' in l and 'interface check failed' not in l]
-        if expect is None:
-            good = (not failed) and 'interface check passed' in out and not other
-        else:
-            good = failed and expect in out and not other
+    for good, line, tail in results:
         ok &= good
-        print(f"{'PASS' if good else 'FAIL'} | {name} | {'refused' if failed else 'accepted'} | other errors: {len(other)}")
-        if not good:
-            print(out[-1500:])
-    print('all controls behave' if ok else 'CONTROL FAILURE')
+        print(line)
+        if tail:
+            print(tail)
+    print(f'all controls behave ({len(C)} controls, {jobs} at a time)' if ok else 'CONTROL FAILURE')
     sys.exit(0 if ok else 1)
 
 
