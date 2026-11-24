@@ -170,5 +170,5 @@ docstring "genus `1 … 4`") is left as signed off. The library docstring now sa
 - **Path coverage:** both answer kinds and the residue branch (torsion, case (c)) in genus 5 and 6.
   Case (b) (`prinOf = none`) has no fast example in any genus (known debt 15).
 
-**Size:** about 30 changed lines in `Risch/` (the definition and the 16 shape sites), about 120
+**Size:** about 30 changed lines in `Risch/` (the definition and the 17 shape sites), about 230
 lines of tests.
