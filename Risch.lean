@@ -568,6 +568,11 @@ import Risch.GC.Places.Fibre
 import Risch.GC.Div.Defs
 import Risch.GC.Generic
 import Risch.K0.Compat
+import Risch.GC.K.Defs
+import Risch.GC.K.OrderGlue
+import Risch.GC.K.Maximal
+import Risch.GC.K.Infinity
+import Risch.GC.K.Series
 import Risch.GC.Div.Bridge
 import Risch.GC.Div.G3a
 import Risch.GC.Div.Key
