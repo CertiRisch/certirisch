@@ -34,8 +34,9 @@ variable {P : ExtensionParams ℚ}
 
 instance : CommRing (NF P) := inferInstanceAs (CommRing (Ext P))
 instance : DecidableEq (NF P) := inferInstanceAs (DecidableEq (Ext P))
-instance : BEq (NF P) := inferInstanceAs (BEq (Ext P))
-instance : LawfulBEq (NF P) := inferInstanceAs (LawfulBEq (Ext P))
+-- `BEq` and `LawfulBEq` come from `DecidableEq` (core's `instBEqOfDecidableEq`), so generic code and
+-- `NF`-level code use one instance (known debt 5, resolved; the lead, 2026-11-23). ADR 0033's E2 had
+-- `BEq`/`LawfulBEq` through `Ext P` as well.
 instance : Inhabited (NF P) := ⟨0⟩
 instance : Nontrivial (NF P) := inferInstanceAs (Nontrivial (Ext P))
 
