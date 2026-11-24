@@ -567,6 +567,7 @@ import Risch.GC.Places.Ideal
 import Risch.GC.Places.Fibre
 import Risch.GC.Div.Defs
 import Risch.GC.Generic
+import Risch.K0.Compat
 import Risch.GC.Div.Bridge
 import Risch.GC.Div.G3a
 import Risch.GC.Div.Key
@@ -985,4 +986,3 @@ import Risch.Fac.Instances
 
 Root module. Import the public API here as it is built.
 -/
-import Risch.K0.Compat
