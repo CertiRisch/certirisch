@@ -325,3 +325,22 @@ entry.
   lane (`decide +kernel`), neither applies: ℚ-monomorphic entry points proved equal.
 - **Found by:** ADR 0057's spike K0-1, 2026-11-23.
 - **Pending:** branch `adr57-k0`. The debt exists only once K0's build lands.
+
+## 21. The generic curve chain duplicates the ℚ chain (~10,000 lines)
+
+- **What:** ADR 0057 K0-2b proves the ℚ curve stack's statements over a general `K` by copying the
+  ℚ proof files. The copies were made by a fixed rewriting (`~/scratch/adr57/build/port.py`) plus
+  hand fixes. The ℚ proofs were kept, and the pinned ℚ statements are proved again from the generic
+  ones as wrappers. Library lines: +10,322/−15, almost all from the copies of about 9,700 ℚ lines.
+- **Where:** `Risch/GC/K/` (29 modules, namespace `Risch.GC.K`) beside their ℚ originals in
+  `Risch/GC/`, `Risch/GC/Places/`, `Risch/GC/Div/` and `Risch/G5/`; the wrappers are in
+  `Risch/K0/Wrappers.lean`.
+- **Why it is debt:** every proof exists twice, so a fix or change to one chain has to be made in the
+  other too.
+- **Suggested fix (the lead, 2026-11-24):** after K0-3, make the ℚ chain's proofs instantiations of
+  the generic ones (`K = ℚ`, `S = irrQZ`), and delete the ℚ proof bodies. This also removes the
+  separate wrappers module. It needs the import order reversed: today the generic chain imports the ℚ
+  chain through `Risch.GC.Generic`, and that is the module cycle that blocked doing this at K0-2b. It
+  also needs the elaboration costs of `OC` and `IsPlaceValuation` at `K = ℚ` understood, since making
+  them generic in place timed out G5's ℚ proofs (ADR 0057, "Build notes: K0-2b").
+- **Found by:** ADR 0057 K0-2b's build (trigger T6), 2026-11-24.
