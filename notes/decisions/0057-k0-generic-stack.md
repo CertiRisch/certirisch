@@ -1,8 +1,8 @@
 # ADR 0057: K0, the curve stack generic over a computable field `K`
 
-- **Status: draft v0 (2026-11-23), scoping.** Reserved in `notes/decisions/RESERVED.md` (`b596c19e`).
-  Not for sign-off yet: the measurements in §2 and §3 are in, the stage estimates in §6 are not
-  calibrated.
+- **Status: draft v1 (2026-11-23), for the lead's review brief.** Reserved in
+  `notes/decisions/RESERVED.md` (`b596c19e`). The measurements are in (§2 `BEq`, §3 route (a),
+  §6 the spike K0-1), and the estimate is calibrated by the spike (§7). Open questions in §8.
 - **The lead's direction (2026-11-23), verbatim:**
 
   > On the next stage: K0, as the status note proposes, approved in principle;
@@ -34,9 +34,9 @@
 
 **Where each lands in this draft:**
 - (1) §4 "The meaning", and §7's question 1, closed;
-- (2) branch `nf-beq-debt5` (gate running), closing known debt 5;
+- (2) merged as `c717b5bf` (CI record `b4bf3b5e`), closing known debt 5;
 - (3) §5;
-- (4) §6, stage K0-1, now running;
+- (4) §6 (the spike, done) and §7 (the calibrated estimate);
 - the route (a) question: §3, "Route (a) over `ℚ_p`?".
 
 ## 1. What K0 is (from ADR 0052)
@@ -238,36 +238,97 @@ accelerator), so no signed-off definition changes. The order is decided by measu
 spike's 134 guards over the three fields. **Target: within 3× of `ℚ`, not a blocker** (the lead's
 decision (3)): measure and record, with proved-equal fast versions to follow if needed.
 
-## 6. Stages and estimate (rough, not calibrated)
+## 6. The spike K0-1 (the lead's decision (4); 2026-11-23)
 
-The scoping report's T5 ("everything over a number field `K`") estimated the base change at
-6,000–15,000 lines. The spike measured the executable part as mechanical (about 1,100 lines).
-The proofs are the bulk: today the ℚ-types are mentioned 257 times in `Risch/GC` (9,373 lines), 90
-times in `GCInt` (5,856) and 283 times in `G5` (24,793). How many proof lines break is not measured;
-that is K0's first stage.
+**Scope.** In a scratch worktree at `main` (`~/scratch/k0-scope/wt-spike`; diff
+`~/scratch/k0-scope/spike-K0-1.diff`, 9 files, +108/−80), ADR 0025's executable layer was made
+generic in `{K : Type} [Field K] [DecidableEq K]`:
+- the list and matrix helpers (`lget`, `ladd`, `lneg`, `lscale`, `lmul`, `leqN`, `yreduce`, `mget`,
+  `mmul`, `mid`, `meq`, `detAux`, `mdet`);
+- `Curve`, `OrderBasis`, `MaxCert`, `Mat`;
+- `denExcept`, `m3`, `cmul`, `checkMaxAt`, `checkMax`, `Curve.infExp`, `recip`, `Curve.atInf`;
+- the place series helpers (`nred`, `smul'`, `sadd`, `sevalQ`, `SZ`, `zget`, `zadd`, `zmul`, `sord`)
+  and `numPolyL`.
+
+`PlaceW`, `checkPlace` and `checkFibre` (which carry ℚ's irreducibility certificates) and ADR
+0029's layer were not in the spike.
+
+**The design that kept breakage small (two choices, each tried both ways):**
+1. **Default parameters, not renamed types.** `structure Curve (K : Type := ℚ) [Field K]` (likewise
+   `OrderBasis`, `MaxCert`, `Mat`, `SZ`). `Curve` still means `Curve ℚ`, every `Curve.*` name keeps
+   its namespace, and dot notation on values of generic functions (`C.atInf.toPolyK`) still resolves.
+   The first try, `CurveK` with `abbrev Curve := CurveK ℚ`, broke 42 name references and every `rw`
+   through an alias. Side effect: projections display as `C.n ℚ`.
+2. **`pX`, `pC`, `ofList` stay monomorphic over ℚ**, with generic `pXK`, `pCK` beside them for the
+   generic definitions (only `recip` and `sevalQ` use them). Generic `pX` broke every lemma
+   statement about a bare `pX` (more than 10 in `AlgC/M1/P3.lean` alone).
+
+**The breaking proofs (the count the lead asked for): 5 in the library, 2 test guards.** `lake
+build` is green after them (5030 jobs), and all 439 test files compile:
+1. `GC/Places/Series.lean` `lget_nil`: the statement needs the type, `lget ([] : List PQ) k`;
+2. `AlgC/M1/P2.lean` `recip_zero`: the statement needs `recip (0 : PQ) k` (two later errors in the
+   file came from it);
+3. `G5/PlaceWit.lean` `sum_coefA`: `congr 1` timed out in `whnf` (200,000 heartbeats). It was
+   replaced by `refine congrArg₂ (· + ·) ?_ ?_`, and `simp [coefA]` by an explicit `simp only`;
+4. `GC/Infinity.lean` `toPoly_recip`: simp names `pC, pX` → `pCK, pXK`;
+5. `AlgC/M1/LP.lean` `mget_mid` and three `have`s: `(mid n : Mat)` annotations;
+6. (tests) `Test/GCChecks.lean`: `(mid 3 : Mat)` and `(Curve.mk … : Curve)`.
+
+So the ℚ proofs survive generic definitions almost untouched: elaboration fills `K := ℚ`.
+
+**A cost on the ℚ path (measured, under the gate lock, 3 runs each, interpreted `#guard`s):**
+
+| file | `main` | spike | difference |
+|---|---|---|---|
+| `Test/Adr29Checks.lean` | 28.6 s | 30.6 s | +6.6% |
+| `Test/GCChecks.lean` | 4.3 s | 7.3 s | +68% |
+
+The generic code runs through instance dictionaries at `K = ℚ`. K0 has to win this back on the ℚ
+path with ℚ-specialized code (`@[specialize]`, or `@[csimp]` ℚ versions proved equal), so that ℚ
+users see no regression. This is in addition to §5's target for `K ≠ ℚ`.
+
+## 7. Stages and estimate (calibrated by the spike)
+
+**What the spike shows:**
+- Making the definitions generic is cheap. The 9 files' change is about a third of ADR 0025's
+  executable layer. The whole executable stack is about 1,100 lines (the `NF` spike), so all of it
+  is about 400–900 changed lines.
+- The ℚ proofs break in about 1 site per 20 generalized definitions.
+- **What the spike does not measure** is the generic *proofs*. Under decision (1) the ℚ statements
+  become instantiations, so ADR 0025/0029's soundness and completeness proofs move to `K`. That is
+  the 630 ℚ-type mentions in the proofs (GC 257, GCInt 90, G5 283). Their Mathlib theory is generic
+  (Round 2's core already is), so the work is retyping plus the places where `ℚ`-specific facts
+  are used (Rabin, `ZCert`, `CharZero` shortcuts, `decide` on ℚ).
+
+**An option the spike opens (for the lead):** since the ℚ proofs survive generic definitions, the
+`K` statements could be proved only where a `K ≠ ℚ` consumer needs them (number-field residues,
+route (a)), with the ℚ proofs left as they are. That is cheaper than moving every proof to `K`.
+Decision (1) as given moves them all.
 
 | stage | content | estimate (raw) |
 |---|---|---|
-| K0-0 | known debt 5 by option (a) (measured: no proof change, +3–5%) | < 50 |
-| K0-1 | spike: make ADR 0025's executable defs generic, measure the proof breakage | ≤ 500 (prototype) |
-| K0-2 | ADR 0025's layer generic (orders, places, irreducibility over `K`) | 2,000–5,000 |
-| K0-3 | ADR 0029's layer generic (divisors, `L(D)`, `checkPrin`) | 1,500–4,000 |
-| K0-4 | GCInt and G5 through `σ` and degree-1 primes | 2,000–5,000 |
-| K0-5 | performance (§5) to within 3× | 500–1,500 |
-| K0-6 | the interface check script; statement checks; the spike's guards over three fields | 300–800 |
+| K0-0 | known debt 5 (done: merged `c717b5bf`, record `b4bf3b5e`) | done |
+| K0-1 | the spike (done, this section) | done |
+| K0-2a | the executable layers generic (ADR 0025 complete, ADR 0029, GCInt's and G5's executable defs), with `PlaceW`/`checkPlace` over an `IrrCertSystem K W` and ℚ's `PlaceW` kept verbatim with a conversion | 600–1,500 |
+| K0-2b | the generic proofs of ADR 0025/0029's statements, the ℚ ones as instantiations (decision (1)) | 3,500–9,000 |
+| K0-3 | GCInt and G5 through `σ` and degree-1 primes (§4) | 1,500–4,000 |
+| K0-4 | performance: the ℚ path back to `main`'s speed (ℚ-specialized code); `K ≠ ℚ` measured against §5's 3× target | 500–1,500 |
+| K0-5 | the interface check script (trust base), statement checks, the 134 guards over three fields | 300–800 |
 
-**Total: about 6,300–16,300 raw,** in line with T5's 6,000–15,000. It will be recalibrated after
-K0-1, and a 2× bridge factor applies to the stages whose proofs restate signed-off `ℚ` statements.
-Route (a) is **not** in K0. It is its own stage after K0 (ADR 0054: 6,000–17,000 after K0), over
-`ℚ_p` at a degree-1 prime (§3, "Route (a) over `ℚ_p`?"), with no `ℚ_q`.
+**Total: about 6,400–16,800 raw**, still in line with T5's 6,000–15,000. With the option above
+(generic proofs only where needed), K0-2b would shrink to about 1,000–3,000, for a total of about
+3,900–10,800. A 2× bridge factor applies to K0-2b's restated proofs.
 
-## 7. Open questions for the lead
+## 8. Open questions for the lead
 
-1. **The `ℚ` statements:** restate ADR 0025/0029's signed-off statements as the `K = ℚ` instances of
-   generic ones (one statement set, re-pinned), or keep them and add generic ones beside them (two
-   sets; the `ℚ` ones become corollaries)?
-2. **Option (a) now or with K0:** land known debt 5's fix as its own small gated change now
-   (measured: no proof change, +3–5% on F2's tests), or as K0's first stage?
-3. **Performance target:** within 3× of `ℚ` (§5), or a different bar?
-4. **K0-1 first:** approve the spike (ADR 0025's executable layer made generic, proof breakage
-   measured) before the estimate is calibrated and the ADR is put up for sign-off?
+Draft v0's four questions are answered by the lead's decisions above. New ones from the spike:
+1. **Generic proofs everywhere, or where needed?** Decision (1) makes the ℚ statements thin
+   wrappers of generic ones, so every ADR 0025/0029 proof moves to `K` (K0-2b: 3,500–9,000). The
+   spike shows the ℚ proofs survive generic definitions almost untouched. The alternative is to
+   generalize only the statements a `K ≠ ℚ` consumer needs (number-field residues, route (a)) and
+   leave the other ℚ proofs as they are (K0-2b: 1,000–3,000). Keep decision (1) as given, or take
+   the narrower option?
+2. **The ℚ-path regression** (§6: +6.6% and +68% on two test files): require K0 to restore `main`'s
+   ℚ speed before its gate (K0-4 first), or measure and record it as for `K ≠ ℚ` (decision (3))?
+3. **The design choices** in §6 (default type parameters; monomorphic `pX`, `pC`, `ofList`): adopt
+   them for the build?
