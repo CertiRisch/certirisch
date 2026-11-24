@@ -194,7 +194,7 @@ theorem ram_pt (m : Mults) (hm : checkMults s m = true) (D : Divisor C) (hD : �
   have hgcd : Nat.gcd C.n f.natDegree = 1 := by
     have h' := h
     simp only [superM1, inScope5, hf, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at h'
-    exact h'.1.1.1
+    exact h'.1.1
   have hfw : s.fins[(k : ℕ)] ∈ s.fins := List.getElem_mem k.2
   obtain ⟨hπm, hπi⟩ := pi_monic_irr C h s hs _ hfw
   have hfib := hsF.fibs _ hfw
@@ -227,7 +227,7 @@ theorem dom_aff (m : Mults) (hm : checkMults s m = true) (D : Divisor C) (hD : �
   have hgcd : Nat.gcd C.n f.natDegree = 1 := by
     have h' := h
     simp only [superM1, inScope5, hf, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at h'
-    exact h'.1.1.1
+    exact h'.1.1
   have hπm : ∀ k' : Fin s.fins.length, (CPolynomial.toPoly (s.fins[(k' : ℕ)]).π).Monic :=
     fun k' => (pi_monic_irr C h s hs _ (List.getElem_mem k'.2)).1
   by_cases hk : ∃ k : Fin s.fins.length,

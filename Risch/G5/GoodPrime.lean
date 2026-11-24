@@ -134,7 +134,7 @@ theorem exists_good_prime5_inv (C : Curve) (f : PQ) (hf : superF C = some f)
   unfold inScope5 at hsc
   rw [hf] at hsc
   simp only [Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at hsc
-  obtain ⟨⟨hcop0, hg10⟩, -⟩ := hsc
+  obtain ⟨hcop0, hg10⟩ := hsc
   have hcop : Nat.gcd n D = 1 := hcop0
   have hg1 : 1 ≤ g := hg10
   have hlen : (holoIdx n D).length = g := length_holoIdx n D (by omega) hcop

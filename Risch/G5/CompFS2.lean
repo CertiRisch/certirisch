@@ -40,7 +40,7 @@ theorem rischG5_total_enum_of_W (dec : ℕ → Option (KCert5 ⊕ TCert5))
   have hgcd : Nat.gcd inp.C.n f.natDegree = 1 := by
     have h := hscope
     simp only [inScope5, hf, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at h
-    exact h.1.1
+    exact h.1
   obtain ⟨D₀, hD₀⟩ := wdiv_exists inp.C inp.B inp.mc inp.Bi inp.mci inp.s inp.D hs hD
   by_cases htor : ∃ (m : ℕ) (a : FF inp.C), 1 ≤ m ∧ PrincipalRel inp.C (m • D₀) 0 a
   · -- the torsion route (C4-S2)

@@ -279,7 +279,7 @@ lemma infData_facts {C : Curve} (h : superM1 C = true) :
   have hsc : inScope5 C = true := by unfold superM1 at h; simp only [Bool.and_eq_true] at h; exact h.1
   unfold inScope5 at hsc
   simp only [hT, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at hsc
-  obtain ⟨⟨hgcd, hg1⟩, -⟩ := hsc
+  obtain ⟨hgcd, hg1⟩ := hsc
   have hd2 : 2 ≤ T.natDegree := by
     unfold supGenus at hg1
     by_contra hlt

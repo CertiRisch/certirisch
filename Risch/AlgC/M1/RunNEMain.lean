@@ -63,7 +63,7 @@ theorem notElem_prinNone (F : FactorDeliverable) {inp : AlgInput} (hS : superM1 
       simp only [superM1, Bool.and_eq_true] at h'
       exact h'.1
     simp only [inScope5, hT, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at hsc
-    exact hsc.1.1
+    exact hsc.1
   have hdegD : degK (liftDiv (p := p) (red inp).C T D) = 0 := by
     rw [degK_liftDiv_eq_redDiv (red inp).C hT (gwOf T) (gwOf_bezout hS' hT),
       redDiv_deg_of (red inp).C T hT (gwOf T) (gwOf_bezout hS' hT) hgcd (powB (red inp).C.n)

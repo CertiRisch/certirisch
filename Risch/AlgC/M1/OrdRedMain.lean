@@ -97,7 +97,7 @@ theorem hge_inf (C : Curve) [Fact (Irreducible C.toPolyK)] (h : superM1 C = true
   have hgcd : Nat.gcd C.n f.natDegree = 1 := by
     have h' := h
     simp only [superM1, inScope5, hf, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at h'
-    exact h'.1.1.1
+    exact h'.1.1
   have hlc' : pUnit p ((CompPoly.CPolynomial.toPoly f).coeff (CompPoly.CPolynomial.toPoly f).natDegree) = true := by
     rw [← CompPoly.CPolynomial.natDegree_toPoly, ← CompPoly.CPolynomial.coeff_toPoly]; exact hlc
   have hFdeg : (redPoly (p := p) (CompPoly.CPolynomial.toPoly f)).natDegree = f.natDegree := by

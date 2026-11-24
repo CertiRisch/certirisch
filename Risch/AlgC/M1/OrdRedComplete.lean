@@ -91,7 +91,7 @@ theorem solvable_of_linEq (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ)
   have hgcd : Nat.gcd C.n f.natDegree = 1 := by
     have h' := h
     simp only [superM1, inScope5, hf, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at h'
-    exact h'.1.1.1
+    exact h'.1.1
   have hπm : ∀ k : Fin s.fins.length, (CPolynomial.toPoly (s.fins[(k : ℕ)]).π).Monic :=
     fun k => (pi_monic_irr C h s hs _ (List.getElem_mem k.2)).1
   have hlc' : pUnit p ((CPolynomial.toPoly f).coeff (CPolynomial.toPoly f).natDegree) = true := by
@@ -312,7 +312,7 @@ theorem ordRed_complete (p : ℕ) [Fact p.Prime] (C : Curve) [Fact (Irreducible 
   have hgcd : Nat.gcd C.n f.natDegree = 1 := by
     have h' := h
     simp only [superM1, inScope5, hf, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at h'
-    exact h'.1.1.1
+    exact h'.1.1
   have hfi := qInt_toPoly (p := p) f hfp
   obtain ⟨D, hD⟩ := wdiv_exists_of C _ _ _ _ s m hsF hm
   -- `D̄` over `𝔽_p`: the hypotheses of `ordFuel_bound` (as in `redDiv_torsion`)
