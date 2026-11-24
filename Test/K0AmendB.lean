@@ -14,6 +14,8 @@ Over `K = ℚ(i)`, on the base-changed curve `y² = x² + 5`, the place over `π
   (`i ↦ −i`) and fixes `x` and `y` gives `ε'`, which satisfies the first three conjuncts of
   `IsExpansion` (the unamended definition), fails amendment B's conjunct, and sends `x + i` to `t`:
   `ε'` lands at the conjugate place, over `x + i`.
+* `conjugate_place` (the amendments review L-2): `τ̃` restricts to an automorphism of `OC`, and for
+  any prime `P` whose place valuation `ε` is, `ε'` is the place valuation of `P′ = τ̃⁻¹(P) ≠ P`.
 Without amendment B, `PlaceIs C w P` would hold for both places (D-S2's uniqueness false).
 -/
 
@@ -255,5 +257,114 @@ theorem phiInf_not_unique_without_K_linearity :
     rw [τF_const, τ_i] at h1
     have h2 := (Risch.GC.K.phiInf CK).injective h1
     exact neg_i_ne ((algebraMap Ki (FF CK)).injective h2)
+
+
+/-! ## Amendment B: the conjugate place (review L-2)
+
+`τ̃` maps integral elements to integral elements, so it restricts to an automorphism `τO` of `OC`.
+For any amended expansion `ε` at the place over `x − i` and any prime `P` it is the place valuation
+of, `ε ∘ τ̃` is the place valuation of `P′ = τO⁻¹(P)`, and `P′ ≠ P` (`x + i ∈ P′ \ P`). So, without
+amendment B, `PlaceIs` would hold for the two distinct primes `P` and `P′`. -/
+
+instance factμ : Fact (Irreducible (CPolynomial.toPoly wI.μ)) :=
+  ⟨(F2.irrCertNF Pi).sound wI.μ () (by native_decide)⟩
+
+theorem τF_algebraMapP (p : Ki[X]) :
+    τF (algebraMap Ki[X] (FF CK) p) = algebraMap Ki[X] (FF CK) (τP p) := by
+  rw [IsScalarTower.algebraMap_apply Ki[X] (RatFunc Ki) (FF CK) p,
+    IsScalarTower.algebraMap_apply Ki[X] (RatFunc Ki) (FF CK) (τP p), AdjoinRoot.algebraMap_eq,
+    τF, AdjoinRoot.lift_of, RingHom.comp_apply, τK_algebraMap]
+
+theorem τF_integral {z : FF CK} (hz : IsIntegral Ki[X] z) : IsIntegral Ki[X] (τF z) := by
+  obtain ⟨p, hm, hp⟩ := hz
+  refine ⟨p.map τP, hm.map τP, ?_⟩
+  have h : (algebraMap Ki[X] (FF CK)).comp τP = τF.comp (algebraMap Ki[X] (FF CK)) :=
+    RingHom.ext fun q => (τF_algebraMapP q).symm
+  rw [Polynomial.eval₂_map, h, ← Polynomial.hom_eval₂, hp, map_zero]
+
+noncomputable def τOh : Risch.GC.K.OC CK →+* Risch.GC.K.OC CK :=
+  (τF.comp (Risch.GC.K.OC CK).val.toRingHom).codRestrict (Risch.GC.K.OC CK)
+    (fun z => (mem_integralClosure_iff _ _).2 (τF_integral ((mem_integralClosure_iff _ _).1 z.2)))
+
+theorem τOh_val (z : Risch.GC.K.OC CK) : (τOh z).1 = τF z.1 := rfl
+
+theorem τOh_τOh : τOh.comp τOh = RingHom.id _ := by
+  ext z; simp only [RingHom.comp_apply, τOh_val, RingHom.id_apply]
+  exact RingHom.congr_fun τF_τF z.1
+
+noncomputable def τO : Risch.GC.K.OC CK ≃+* Risch.GC.K.OC CK :=
+  RingEquiv.ofRingHom τOh τOh τOh_τOh τOh_τOh
+
+theorem mem_comap_pow (P : Ideal (Risch.GC.K.OC CK)) (k : ℕ) (z : Risch.GC.K.OC CK) :
+    z ∈ (P.comap τO) ^ k ↔ τO z ∈ P ^ k := by
+  rw [← Ideal.map_symm, ← Ideal.map_pow, Ideal.map_symm, Ideal.mem_comap]
+
+/-- `x + a` in `OC`. -/
+noncomputable def xa (a : Ki) : Risch.GC.K.OC CK := algebraMap Ki[X] (Risch.GC.K.OC CK) (X + C a)
+
+theorem xa_val (a : Ki) : (xa a).1 = xF CK + algebraMap Ki (FF CK) a := by
+  show algebraMap Ki[X] (FF CK) (X + C a) = _
+  rw [map_add, IsScalarTower.algebraMap_apply Ki[X] (RatFunc Ki) (FF CK) X, RatFunc.algebraMap_X,
+    ← Polynomial.algebraMap_eq, ← IsScalarTower.algebraMap_apply]
+  rfl
+
+theorem τO_xa : τO (xa i) = xa (-i) := by
+  apply Subtype.ext
+  show τF (xa i).1 = (xa (-i)).1
+  rw [xa_val, xa_val, map_add, τF_xF, τF_const, τ_i]
+
+theorem eps_xa (ε : FF CK →+* LaurentSeries (AdjoinRoot (CPolynomial.toPoly wI.μ)))
+    (hε : Risch.GC.K.IsExpansion CK wI (RingEquiv.refl _) ε) (a : Ki) :
+    ε (xF CK + algebraMap Ki (FF CK) a) =
+      HahnSeries.C (algebraMap Ki _ (i + a)) + HahnSeries.single 1 1 := by
+  rw [map_add, hε.1, hε.2.2.2]
+  have hα : AdjoinRoot.mk (CPolynomial.toPoly wI.μ) (CPolynomial.toPoly wI.α) =
+      algebraMap Ki _ i := by
+    show AdjoinRoot.mk _ (CPolynomial.toPoly (cz i)) = _
+    rw [cz, CPolynomial.C_toPoly, AdjoinRoot.mk_C, AdjoinRoot.algebraMap_eq]
+  have hc : AdjoinRoot.mk (CPolynomial.toPoly wI.μ) (CPolynomial.toPoly wI.c) = 1 := by
+    show AdjoinRoot.mk _ (CPolynomial.toPoly (1 : Poly Ki)) = 1
+    rw [CPolynomial.toPoly_one, map_one]
+  have he : wI.e = 1 := rfl
+  ext n
+  simp only [Risch.GC.K.PlaceWK.xSeries, hα, hc, he, RingEquiv.toRingHom_eq_coe, HahnSeries.map_coeff,
+    RingEquiv.coe_toRingHom, RingEquiv.refl_apply, map_one, one_mul, pow_one, map_add,
+    HahnSeries.ofPowerSeries_C, HahnSeries.ofPowerSeries_X, HahnSeries.coeff_add,
+    HahnSeries.C_apply, HahnSeries.coeff_single]
+  split_ifs <;> simp_all
+
+theorem two_i_ne : (algebraMap Ki (AdjoinRoot (CPolynomial.toPoly wI.μ))) (i + i) ≠ 0 := by
+  rw [(_root_.map_ne_zero _)]
+  intro h
+  exact i_ne_zero (by linear_combination h / 2)
+
+/-- **The conjugate place, machine-checked (review L-2).** For any amended expansion `ε` at the place
+over `x − i` and any prime `P` whose place valuation it is, `ε ∘ τ̃` is the place valuation of
+`P′ = τO⁻¹(P)`, and `P′ ≠ P`. With `twisted_expansion`, `ε ∘ τ̃` meets the unamended `IsExpansion`, so
+without amendment B `PlaceIs CK wI` would hold for two distinct primes. -/
+theorem conjugate_place (ε : FF CK →+* LaurentSeries (AdjoinRoot (CPolynomial.toPoly wI.μ)))
+    (hε : Risch.GC.K.IsExpansion CK wI (RingEquiv.refl _) ε) (P : Ideal (Risch.GC.K.OC CK))
+    (hP : Risch.GC.K.IsPlaceValuation CK ε P) :
+    Risch.GC.K.IsPlaceValuation CK (ε.comp τF) (P.comap τO) ∧ P.comap τO ≠ P := by
+  have hval : Risch.GC.K.IsPlaceValuation CK (ε.comp τF) (P.comap τO) := fun z k => by
+    rw [mem_comap_pow, hP]; rfl
+  refine ⟨hval, fun h => ?_⟩
+  have hin : xa i ∈ P.comap τO := by
+    have := (hval (xa i) 1).2
+    rw [pow_one] at this
+    refine this (Or.inr ?_)
+    rw [RingHom.comp_apply, xa_val, map_add, τF_xF, τF_const, τ_i, ← xa_val, xa_val, eps_xa ε hε,
+      add_neg_cancel, map_zero, HahnSeries.C_zero, zero_add, HahnSeries.order_single one_ne_zero]
+    rfl
+  rw [h] at hin
+  have := (hP (xa i) 1).1 (by rwa [pow_one])
+  rw [xa_val, eps_xa ε hε] at this
+  have h0 : (HahnSeries.C (algebraMap Ki (AdjoinRoot (CPolynomial.toPoly wI.μ)) (i + i)) +
+      HahnSeries.single (1 : ℤ) (1 : AdjoinRoot (CPolynomial.toPoly wI.μ))).coeff 0 ≠ 0 := by
+    simpa [HahnSeries.coeff_add, HahnSeries.C_apply, HahnSeries.coeff_single] using two_i_ne
+  rcases this with h1 | h1
+  · exact h0 (by rw [h1]; rfl)
+  · have := HahnSeries.order_le_of_coeff_ne_zero h0
+    omega
 
 end Risch.GC.K0B
