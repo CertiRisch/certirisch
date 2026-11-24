@@ -3524,3 +3524,35 @@ elab "#k0_iface_check " "ns " ns:ident " mods " "[" ms:ident,* "]" " allow " "["
   repS_toK, precAtLeast_toK, checkRepOld_toK, placeAt_toK, xSeries_toK, isExpansion_toK,
   placeIs_toK, Curve.baseChange, toPoly_baseChange, irreducible_baseChange_superF]
 ```
+
+## Build notes: K0-2a (2026-11-24)
+
+Built on branch `k0-2a`. The record is `notes/2026-11-24-k0-2a-build.md`: steps 1–5, checks, and
+T1 at `main`, at step 1 and at the head (no trigger fired). **The lead's trust-base sign-off
+(2026-11-24), verbatim:**
+
+> Signed off: the interface check's exact lists (the four denied
+> defining modules, the seven denied ℚ-only names, the watched generic
+> structures, the scope of four modules plus numPolyL, the ~75-entry
+> allowlist); scripts/test_k0_iface.py (20 controls); Test/K0Compat.lean
+> and scripts/test_k0_compat.py (5 controls); commit c2a1e6e9's ci.yml
+> and fullsuite.sh wiring. Record the deviations (powB ℚ-only with
+> powBK beside it; Risch.GC.K for the witness-carrying checkers; the
+> three conversion lemmas and A.10 moved to K0-2b) in the ADR's build
+> notes. Run gate_merge.sh k0-2a. Then K0-2b, stopping for trust-base
+> sign-off before its gate.
+
+**Deviations from Appendix A** (names and placement only; no statement changes):
+1. **`powB` stays ℚ-only, with a generic `powBK` beside it** (`powBK_rat : powBK (K := ℚ) n = powB n`,
+   by `rfl`). Decision (3) on v1 applies to `pX`, `pC` and `ofList` on the same ground: no argument
+   of `powB` fixes `K`. Making `powB` generic broke elaboration across its 312 uses (tried and
+   reverted in step 1). The generic checkers use `powBK`.
+2. **The witness-carrying checkers live in `Risch.GC.K`** (`Risch/GC/Generic.lean`, after
+   `Risch.AlgC.Interfaces`), with Appendix A's names (`PlaceWK`, `checkPlaceK`, …, and `finBand` …
+   `ordInf`, `repS`, `precAtLeast`, `superF` over `PlaceWK`). ℚ's `PlaceW`, `checkPlace` … `checkRed`
+   keep their names and texts in `Risch.GC`. The witness-free helpers are generic in place, as
+   Appendix A has them.
+3. **Moved to K0-2b:** A.9c's Mathlib-side lemmas `xSeries_toK`, `isExpansion_toK` and
+   `placeIs_toK`, which need A.6's generic Mathlib side, and A.10 (`Curve.baseChange`,
+   `toPoly_baseChange`, `irreducible_baseChange_superF`). `Test/K0Generic.lean` uses a test-local
+   base change meanwhile.
