@@ -245,7 +245,7 @@ theorem exists_expansion (B : OrderBasis K) (π : (Poly K)) (w : (PlaceWK K W)) 
       Polynomial.eval_X] at hZ
     rw [← hZ]
   refine ⟨AdjoinRoot.lift (epsQ hc' he) (HahnSeries.ofPowerSeries ℤ _ Y) (eval₂_toPolyK hc' he Y hY),
-    ?_, ?_, ?_⟩
+    ?_, ?_, ?_, ?_⟩
   · rw [xF, AdjoinRoot.algebraMap_eq, AdjoinRoot.lift_of, ← RatFunc.algebraMap_X, epsQ_algebraMap,
       Polynomial.aeval_X]
     ext g
@@ -260,6 +260,13 @@ theorem exists_expansion (B : OrderBasis K) (π : (Poly K)) (w : (PlaceWK K W)) 
       PowerSeries.coeff_X_pow_mul']
     simp only [le_refl, ite_true, Nat.sub_self, PowerSeries.coeff_zero_eq_constantCoeff, hZ0, yPS,
       PowerSeries.coeff_mk, lget_eq_zero (le_refl _), map_zero, zero_add]
+    rfl
+  · -- amendment B: `ε` is `K`-linear
+    intro a
+    rw [IsScalarTower.algebraMap_apply K (RatFunc K) (FF C), AdjoinRoot.algebraMap_eq,
+      AdjoinRoot.lift_of, RatFunc.algebraMap_eq_C, ← RatFunc.algebraMap_C, epsQ_algebraMap,
+      Polynomial.aeval_C]
+    rw [HahnSeries.algebraMap_apply', PowerSeries.algebraMap_apply, HahnSeries.ofPowerSeries_C]
     rfl
 
 end S6
