@@ -3671,7 +3671,7 @@ explicitly. Before its build, K0-3's porting checks for this by grepping its ℚ
 K0-2b's own ℚ sources were checked this way. Every remaining use (`FibreLocal`, `InfLocal`, `InfBand`,
 `G3b`, `G4b`, `G4c`) compares `aeval` or `algebraMap` over `K`, or follows from amendments B and C.
 
-## Build notes: K0-2b (in progress)
+## Build notes: K0-2b (built; awaiting the targeted review of amendments A–C and trust-base sign-off)
 
 **Deviation: `OC` and `IsPlaceValuation` stay ℚ-only in place.** Their generic versions are in
 `Risch.GC.K` (`Risch/GC/K/Defs.lean`) and are definitionally equal at ℚ. Made generic in place, they
@@ -3683,5 +3683,16 @@ elaboration limit (`G5/SheetZero2.lean`, `sheet0_vanish_of`; `AlgC/M1/PlaceOfVal
 
 **The generic proof chain** is a set of copies of the ℚ proof files in `Risch/GC/K/` (namespace
 `Risch.GC.K`), produced by a fixed rewriting (`~/scratch/adr57/build/port.py`) plus fixes by hand.
-The ℚ proofs stay ℚ proofs, per §4. The pinned ℚ statements become wrappers of the generic ones at
-the end of K0-2b.
+The ℚ proofs stay ℚ proofs, per §4.
+
+**Deviation: the pinned ℚ statements are not re-proved in place.** The generic chain imports the ℚ
+chain (through `Risch.GC.Generic`), so re-proving a pinned theorem from its generic version in its own
+module would make a cycle. Instead, `Risch/K0/Wrappers.lean` (namespace `Risch.K0.Wrap`) proves each
+pinned statement (S3–S9, D-S0–D-S12, C4-S1) from the generic one at `K = ℚ`, `S = irrQZ`.
+`Test/K0Wrappers.lean` checks that each wrapper's type is the pinned theorem's (22 `rfl`s), with
+controls in `scripts/test_k0_wrappers.py` (W1–W4). The two `phiInf`s are chosen from different
+existence statements, so they are not definitionally equal. They are bridged by ℚ's
+`phiInf_unique` (`phiInf_eq`).
+
+**Checks, T1 table, mutation table and the items for trust-base sign-off:**
+`notes/2026-11-24-k0-2b-build.md`.
