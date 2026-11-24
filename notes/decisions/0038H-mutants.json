@@ -33,6 +33,16 @@
    "name": "H5 genus 0 admitted",
    "old": "  | some f => Nat.gcd C.n f.natDegree == 1 && 1 ≤ supGenus C.n f.natDegree\n",
    "new": "  | some f => Nat.gcd C.n f.natDegree == 1\n"
+  },
+  {
+   "name": "H6 a non-superelliptic curve admitted (none => true)",
+   "old": "1 ≤ supGenus C.n f.natDegree\n  | none => false\n",
+   "new": "1 ≤ supGenus C.n f.natDegree\n  | none => true\n"
+  },
+  {
+   "name": "H7 genus 1 excluded (2 <= genus)",
+   "old": "  | some f => Nat.gcd C.n f.natDegree == 1 && 1 ≤ supGenus C.n f.natDegree\n",
+   "new": "  | some f => Nat.gcd C.n f.natDegree == 1 && 2 ≤ supGenus C.n f.natDegree\n"
   }
  ]
 }

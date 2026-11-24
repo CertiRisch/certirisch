@@ -773,4 +773,17 @@ example (r : G5Refuse) : (G5Result.refused r).Holds inp = True := rfl
 
 end Meaning
 
+namespace DefsH
+
+-- inScope5 (G5-D1): body of ADR 0038 amendment H (signed off 2026-11-23; review L-2: the genus
+-- bound dropped; G5-S7's `outOfScope ↔ inScope5 = false` and ADR 0054's `S1b` depend on it)
+def inScope5 (C : Curve) : Bool :=
+  match superF C with
+  | some f => Nat.gcd C.n f.natDegree == 1 && 1 ≤ supGenus C.n f.natDegree
+  | none => false
+
+example : @Adr38Check.DefsH.inScope5 = @_root_.Risch.G5.inScope5 := rfl
+
+end DefsH
+
 end Adr38Check

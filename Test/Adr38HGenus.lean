@@ -11,8 +11,11 @@ torsion residue divisor (rule R2, `#guard`):
 On each: `∫ dx/y` (`notElementary`, residue-free) and `y′` (`integral`, no logs). On the genus-5
 curve also `(y − 1)′/(y − 1)` (the residue branch: `div(y − 1) = 11·(0, 1) − 11·∞`, a torsion
 residue divisor; `integral` with two logs) and `(y − 1)′/(y − 1) + 1/y` (`notElementary` through the
-remainder, case (c)). On `y³ = x⁷ + 1` the residue branch refuses: `basePt` finds no point (its
-`(0, 1)` is fixed by `x ↦ ζ₇x`), so these inputs are outside `S1b`. Genus 6's torsion cases are in
+remainder, case (c)). On `y³ = x⁷ + 1` the residue branch refuses: `basePt` finds no point, so
+these inputs are outside `S1b`. Its only candidate is `(0, 1)` (`T(1) = 2`, `T(2) = 129`,
+`T(−2) = −127` are not cubes; `T(−1) = 0` is excluded), and `(0, 1)` is a Weierstrass point: the
+holomorphic differentials vanish there to orders `{0, 1, 2, 3, 7, 8}`, so the Taylor matrix is
+singular (`nonWeier5 = false`; review L-1). Genus 6's torsion cases are in
 `Test/Adr38HGenus6.lean` on `y³ = x⁷ + x + 1`. Timings: ADR 0038 amendment H.
 -/
 

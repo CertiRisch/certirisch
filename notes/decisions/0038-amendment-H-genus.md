@@ -1,6 +1,7 @@
 # ADR 0038 amendment H: genus `≥ 5` in G5's scope (G5-D1 without `genus ≤ 4`)
 
-**Status:** draft v1 (2026-11-23), for a short targeted review and the lead's sign-off.
+**Status:** signed off by the lead (2026-11-23) as v2, after a targeted review
+(`notes/reviews/2026-11-23-adr38h.md`); v1 was `84c05aa8`.
 
 ## The lead's request (2026-11-23), verbatim
 
@@ -45,7 +46,7 @@ widen with it. No other definition changes.
 
 ## The proofs (the lead: "expect no proof changes; report any")
 
-**No proof used the bound.** 16 proof sites changed, all for the conjunction's shape alone: with
+**No proof used the bound.** 17 proof sites changed (v1 said 16; review N-1), all for the conjunction's shape alone: with
 one conjunct fewer, `inScope5`'s unfolded form is `gcd = 1 ∧ 1 ≤ g` instead of
 `(gcd = 1 ∧ 1 ≤ g) ∧ g ≤ 4`. Each site either discarded the third component or extracted the
 gcd by projection:
@@ -68,8 +69,10 @@ second on unchanged sources).
 - `Test/Adr54Statements.lean` (`superM1`'s body, `superM1_C`, pinned by `rfl`). It compiles
   unchanged, and `scripts/test_adr54_statements.py` passes: `Adr54Statements negative control passed
   (2 positive, 78 negative controls; 80 compiles, 4 at a time)`.
-- `inScope5`'s own body is not pinned (it was a signed-off definition in ADR 0038's Appendix A). It
-  is now guarded by `Test/Adr38HScope.lean` and the mutation spec below.
+- `inScope5`'s own body: in v1 no statement check pinned it (`superM1_C` calls it by name). After
+  review L-2 (signed off), `Test/Adr38Statements.lean` pins it by an `rfl` copy (`DefsH.inScope5`).
+  `scripts/test_adr38_statements.py` gains a row restoring the bound, which must fail. Result:
+  `Adr38Statements negative control passed (2 positive, 57 negative controls)`.
 
 ## Changed test expectations (rule 14; no flip between `integral` and `notElementary`)
 
@@ -88,15 +91,21 @@ The last test was a run-level scope refusal. A new guard keeps one: `rischG5` on
 | file | curve (genus) | inputs → answers | time, peak |
 |---|---|---|---|
 | `Test/Adr38HGenus.lean` | `y² = x¹¹ + 1` (5) | `∫ dx/y` → `notElementary`; `y′` → `integral`, 0 logs; `(y − 1)′/(y − 1)` (torsion: `div(y − 1) = 11·(0, 1) − 11·∞`) → `integral`, 2 logs; `+ 1/y` → `notElementary` (case (c)) | 59 s, 4.3 GB |
-| | `y³ = x⁷ + 1` (6) | `∫ dx/y` → `notElementary`; `y′` → `integral`, 0 logs; `basePt = none` (its `(0, 1)` is fixed by `x ↦ ζ₇x`), so the residue branch refuses: outside `S1b` | (in the above) |
+| | `y³ = x⁷ + 1` (6) | `∫ dx/y` → `notElementary`; `y′` → `integral`, 0 logs; `basePt = none` (its `(0, 1)` is a Weierstrass point, its Taylor matrix singular: orders `{0, 1, 2, 3, 7, 8}`; the other candidates are non-cubes or `T = 0`; review L-1), so the residue branch refuses: outside `S1b` | (in the above) |
 | `Test/Adr38HGenus6.lean` | `y³ = x⁷ + x + 1` (6), `basePt = (0, 1)` | `(y − 1)′/(y − 1)` → `integral`, 2 logs | 57 s, 4.5 GB |
 | `Test/Adr38HGenus6b.lean` | the same | `(y − 1)′/(y − 1) + 1/y` → `notElementary` (case (c)) | 58 s, 4.4 GB |
 | `Test/Adr38HScope.lean` | — | `inScope5`: genus 5, 6, 21 in; genus 0, `gcd ≠ 1`, non-superelliptic out | 2 s |
+| `Test/Adr38HG5.lean` (review M-2) | `y² = x¹¹ + 1` (5); `y² = x¹¹ − 7¹⁰·x + 1` (5) | G5's own run `rischG5`: the torsion certificate `m = 11`, `u = y − 1` for `(0, 1) − ∞` (`torsion/11`); a K′ non-torsion certificate for `(7, 1) − (0, 1)` at `p = 7` (`nonTorsion/7/1`); 7 negative controls refused | 4.4 s, 4.1 GB |
 
 Each file is under `run_tests.py`'s 300 s default. The genus-6 pair is split in two to keep
 headroom under the gate's parallel load. So no `BUDGET` entry is added and `run_tests.py` is
-unchanged. There is no nightly-only slow tier (no nightly run exists). Making one would change a
-trust-base script, and it is not needed here.
+unchanged. No slow tier exists. The daily full run (`scripts/ci_local/daily_full.sh`, cron 03:30,
+installed 2026-11-21) runs the gates' suite with every path rule forced to always. So a test in it is
+a test in every gate. v1 said "no nightly run exists", which was wrong (the lead's correction).
+
+**G5's checker paths in genus `≥ 5` are tested** (review M-2): `Test/Adr38HG5.lean` above. The
+curve data come from ADR 0038's untrusted producer (`~/scratch/adr38/prod/prod.py`), with `g5h` and
+`g5k` entries added in `~/scratch/adr38h/prod/`. Lean checks them (`checkSupp` is in every check).
 
 **Cost growth:** recorded beside known-debt entry 15 ("Growth with the genus"):
 
@@ -105,6 +114,19 @@ trust-base script, and it is not needed here.
 | genus 1 | < 0.1 s | 0.45 s | 0.45 s |
 | genus 5 | 3.3 s | 21 s | 21 s |
 | genus 6 | 3.3 s | 52 s | 52 s |
+
+**The dominant term past genus about 9 (review M-1): `detQ`'s `g!`.** `basePt` calls `nonWeier5`
+(up to 5 candidates), which evaluates G5-D4's `detQ`, a Laplace expansion over lists with no
+pivoting: `g!` products. The reviewer measured `nonWeier5 2 (x^(2g+1) + x + 1) 0 1` (interpreted):
+
+| genus | 5 | 6 | 7 | 8 | 9 | 10 |
+|---|---|---|---|---|---|---|
+| ms | 2 | 4 | 17 | 112 | 966 | 9410 |
+
+That is about ×10 per genus step: genus 11 about 100 s, genus 12 about 20 min. **The residue branch is
+impractical past genus about 11.** The residue-free branch never calls `basePt`. This is a cost, not
+a correctness defect: the run never answers wrongly. The fix is known debt 19: Bareiss as an
+`@[csimp]` fast version of `detQ`, proved equal, with no change to G5-D4.
 
 The other files that import G5 or ADR 0054's run all compile unchanged. They are: `Adr38CTests`,
 `Adr38DTests`, `Adr38ETests`, `Adr38FTests`, `Adr38GTests`, `Adr38RevPrec`, `Adr54`, `Adr54Cex`,
@@ -115,16 +137,18 @@ The other files that import G5 or ADR 0054's run all compile unchanged. They are
 ## Mutation table
 
 `python3 scripts/mutate_common.py notes/decisions/0038H-mutants.json --root . --strict-listings`
-(draft `Risch/G5/Defs.lean`; tests `Test/Adr38HScope.lean`):
+(draft `Risch/G5/Defs.lean`; tests `Test/Adr38HScope.lean`; H6 and H7 added after review L-3):
 
 ```
-BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (2.4 s, peak 4833 MB)
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (2.5 s, peak 4836 MB)
 H1 the genus bound restored (genus <= 4): 3 #guard failures, 0 other errors -> caught
 H2 a looser bound (genus <= 5): 2 #guard failures, 0 other errors -> caught
 H3 a bound past both test curves (genus <= 20): 1 #guard failures, 0 other errors -> caught
 H4 the gcd conjunct dropped: 1 #guard failures, 0 other errors -> caught
 H5 genus 0 admitted: 1 #guard failures, 0 other errors -> caught
-summary: 5 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], ...
+H6 a non-superelliptic curve admitted (none => true): 1 #guard failures, 0 other errors -> caught
+H7 genus 1 excluded (2 <= genus): 1 #guard failures, 0 other errors -> caught
+summary: 7 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory []
 exit 0
 ```
 

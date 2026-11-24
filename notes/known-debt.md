@@ -242,6 +242,17 @@ entry.
   The torsion examples have small orders (11 and 1), so they measure the per-system cost, not the
   search length. The suggested fix is the one above (orders from `#J(𝔽_p)`), and it matters more as
   `g` grows.
+- **The dominant term past genus about 9: `detQ`'s `g!`** (amendment H's review, M-1). `basePt` runs
+  `nonWeier5`, which evaluates G5-D4's `detQ`, a Laplace expansion with no pivoting. The reviewer
+  measured `nonWeier5 2 (x^(2g+1) + x + 1) 0 1` (interpreted):
+
+  | genus | 5 | 6 | 7 | 8 | 9 | 10 |
+  |---|---|---|---|---|---|---|
+  | ms | 2 | 4 | 17 | 112 | 966 | 9410 |
+
+  That is about ×10 per genus step (genus 11 about 100 s, genus 12 about 20 min). **The residue
+  branch is impractical past genus about 11.** The residue-free branch never calls `basePt`. Fix:
+  entry 19.
 
 ## 16. `res_up_zero` copies the `hU` half of `res_zero_of_roots` (about 40 lines)
 
@@ -276,3 +287,19 @@ entry.
 - **Suggested fix:** `exists_dplace` through `dplace_of_pt`; point data at infinity as a `PtData`
   variant shared with Super.
 - **Found by:** ADR 0054 stage M1g-b (the build).
+
+## 19. `detQ` is a Laplace expansion (`g!`): a Bareiss `@[csimp]` fast version (near-term)
+
+- **What:** G5-D4's `detQ` (the Taylor matrix's determinant in `nonWeier5`) expands by cofactors
+  over lists. Its cost is `g!`, and it evaluates a minor even when the entry is 0.
+- **Where:** `Risch/G5/Defs.lean` (`detQ`, `nonWeier5`); reached by `basePt` (ADR 0054 M1-D23) in
+  every residue-branch run of `integrateM1`, and by G5's checks.
+- **Why it is debt:** since amendment H lifted the genus bound, the residue branch is impractical
+  past genus about 11 (entry 15's table: 9.4 s at genus 10, about ×10 per step).
+- **Suggested fix (the lead, 2026-11-23: near-term):** fraction-free Gaussian elimination (Bareiss)
+  as a separate computable `detQBareiss`, proved equal to `detQ` (through `detQ_eq_det` and
+  Mathlib's `Matrix.det`), and registered `@[csimp]` so compiled and `#guard` evaluation use it.
+  G5-D4's definition does not change, so no signed-off text changes. `@[csimp]` needs the equality
+  on every input, so the fast version must agree with `detQ` off square inputs too (for example by
+  falling back to `detQ` there).
+- **Found by:** ADR 0038 amendment H's targeted review (M-1), 2026-11-23.
