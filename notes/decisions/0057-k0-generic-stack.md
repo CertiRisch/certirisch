@@ -3556,3 +3556,56 @@ T1 at `main`, at step 1 and at the head (no trigger fired). **The lead's trust-b
    `placeIs_toK`, which need A.6's generic Mathlib side, and A.10 (`Curve.baseChange`,
    `toPoly_baseChange`, `irreducible_baseChange_superF`). `Test/K0Generic.lean` uses a test-local
    base change meanwhile.
+
+## Amendment A (signed off by the lead, 2026-11-24): monicity in `checkPlaceK`
+
+**The lead's sign-off, verbatim:**
+
+> Option 1 signed off: amend A.3, adding π.leadingCoeff == 1 &&
+> w.μ.leadingCoeff == 1 to checkPlaceK (an amendment to ADR 0057,
+> recorded with the reason: IrrCertSystem promises only irreducibility,
+> the ported proofs need monicity); re-prove checkPlace_toK (via
+> checkIrrQZ implying monic). Make the mutant dropping the conjunct
+> catchable: a test-only IrrCertSystem wrapping irrQZ that also accepts
+> a non-monic irreducible polynomial (e.g. 2x − 1; still sound), and a
+> guard where checkPlaceK must reject a place certified with it.
+> Record the OC / IsPlaceValuation deviation (ℚ-only in place, generic
+> in Risch.GC.K, definitionally equal at ℚ). Then continue K0-2b
+> (Expansion → Valuation → Elem → Place → Ideal → Fibre, the divisor
+> layer, checkPrin_complete), rewire the pinned ℚ statements as
+> wrappers, run T1, and stop for trust-base sign-off before the gate.
+
+**The change** (A.3, `checkPlaceK`, `Risch/GC/Generic.lean`): its first conjunct is now
+`π.leadingCoeff == 1 && w.μ.leadingCoeff == 1`.
+
+**Why.** `IrrCertSystem` (ADR 0052 B-D1) promises only irreducibility. ℚ's `checkPlace` certifies π
+and μ with `checkIrrQZ`, and both halves of it (`checkIrrQ`, `checkIrrZ`) test the leading
+coefficient. The ℚ proofs of S6–S9 use that (`monic_of_checkIrrQZ`, then the `Monic` hypotheses of
+the series and residue lemmas), and the ported proofs need it as well. It also matters for the
+executable meaning: `CPolynomial`'s `%` is not the field remainder for a non-monic divisor (`1 % 2z ≠ 1`,
+guarded in `Test/K0Generic.lean`), so `nred` assumes a monic `μ`.
+
+**Consequences:**
+- `checkPlace_toK` is no longer `rfl`. It is re-proved from `leadingCoeff_of_checkIrrQZ`
+  (`Risch/K0/Compat.lean`), since `checkIrrQZ` implies the new conjunct.
+- **The mutant dropping the conjunct is catchable.** `Test/K0Generic.lean` has a test-only system
+  `irrQZloose` (`irrQZ`, plus `2x − 2`, irreducible and not monic, so still sound). ℚ's honest
+  rational place over `x = 1` on the cusp, claimed over `π = 2x − 2`, must be refused by
+  `checkPlaceK irrQZloose`. Without the conjunct it is accepted: shown on a temporary copy of
+  `checkPlaceK` with the conjunct removed, `~/scratch/adr57/build/MutA.lean`. That control is not
+  permanent; K0-2b's mutation table will run it from a spec.
+
+## Build notes: K0-2b (in progress)
+
+**Deviation: `OC` and `IsPlaceValuation` stay ℚ-only in place.** Their generic versions are in
+`Risch.GC.K` (`Risch/GC/K/Defs.lean`) and are definitionally equal at ℚ. Made generic in place, they
+caused instance-synthesis and `isDefEq` timeouts in ℚ proofs across G5 (`PlaceWit`, `DiscRoots`,
+`SheetZero2`). The other witness-free Mathlib-side definitions (`Curve.toPoly`, `toPolyK`, `FF`, `xF`,
+`yF`, `OrderBasis.elem`, `OrderBasis.span`) are generic in place. That cost two ℚ proofs a raised
+elaboration limit (`G5/SheetZero2.lean`, `sheet0_vanish_of`; `AlgC/M1/PlaceOfVal.lean`,
+`exists_place_of_val`).
+
+**The generic proof chain** is a set of copies of the ℚ proof files in `Risch/GC/K/` (namespace
+`Risch.GC.K`), produced by a fixed rewriting (`~/scratch/adr57/build/port.py`) plus fixes by hand.
+The ℚ proofs stay ℚ proofs, per §4. The pinned ℚ statements become wrappers of the generic ones at
+the end of K0-2b.
