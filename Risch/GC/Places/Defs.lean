@@ -25,24 +25,31 @@ def checkIrrQZ (g : PQ) (c : IrrCert) (z : Option Risch.NumField.ZCert) : Bool :
 
 /-! ## G2-E6: place witnesses (truncated Puiseux expansions with a Hensel certificate) -/
 
+abbrev SZ (K : Type := ℚ) [Zero K] := List (List (Poly K))
+
+section GenericK
+variable {K : Type} [Field K] [DecidableEq K]
+
 /-- Elements of `ℚ(θ) = ℚ[z]/(μ)` as polynomials in `z`, reduced mod `μ`. Truncated series in
 `t` are lists of such elements; polynomials in `Z` over series are lists of series. -/
-def nred (μ a : PQ) : PQ := a % μ
-def smul' (μ : PQ) (T : ℕ) (u v : List PQ) : List PQ :=
+def nred (μ a : (Poly K)) : (Poly K) := a % μ
+def smul' (μ : (Poly K)) (T : ℕ) (u v : List (Poly K)) : List (Poly K) :=
   (List.range T).map fun k => nred μ (((List.range (k + 1)).map fun i => lget u i * lget v (k - i)).sum)
-def sadd (T : ℕ) (u v : List PQ) : List PQ := (List.range T).map fun k => lget u k + lget v k
+def sadd (T : ℕ) (u v : List (Poly K)) : List (Poly K) := (List.range T).map fun k => lget u k + lget v k
 /-- `a(x(t))` for `a ∈ ℚ[x]` (Horner), `x(t)` a truncated series. -/
-def sevalQ (μ : PQ) (T : ℕ) (a : PQ) (xs : List PQ) : List PQ :=
+def sevalQ (μ : (Poly K)) (T : ℕ) (a : (Poly K)) (xs : List (Poly K)) : List (Poly K) :=
   (List.range (a.natDegree + 1)).reverse.foldl (fun acc i =>
-    sadd T (smul' μ T acc xs) [pC (a.coeff i)]) []
+    sadd T (smul' μ T acc xs) [pCK (a.coeff i)]) []
 
 /-- Polynomials in `Z` with truncated-series coefficients. -/
-abbrev SZ := List (List PQ)
-def zget (u : SZ) (i : ℕ) : List PQ := u.getD i []
-def zadd (T : ℕ) (u v : SZ) : SZ := (List.range (max u.length v.length)).map fun i => sadd T (zget u i) (zget v i)
-def zmul (μ : PQ) (T : ℕ) (u v : SZ) : SZ :=
+
+def zget (u : (SZ K)) (i : ℕ) : List (Poly K) := u.getD i []
+def zadd (T : ℕ) (u v : (SZ K)) : (SZ K) := (List.range (max u.length v.length)).map fun i => sadd T (zget u i) (zget v i)
+def zmul (μ : (Poly K)) (T : ℕ) (u v : (SZ K)) : (SZ K) :=
   (List.range (u.length + v.length - 1)).map fun k =>
     (List.range (k + 1)).foldl (fun acc i => sadd T acc (smul' μ T (zget u i) (zget v (k - i)))) []
+
+end GenericK
 
 /-- **G2-E6.** A place witness over a fibre `π(x) = 0` of the curve with order basis `B`:
 * `πIrr`: a certificate that the fibre polynomial `π` is irreducible (v2, review H-1: the place check
@@ -99,9 +106,14 @@ def PlaceW.elemSeries (C : Curve) (B : OrderBasis) (w : PlaceW) (T : ℕ) (u : L
     sadd T acc (smul' w.μ T (sevalQ w.μ T (lget numPoly i) xs) (ypow i))) []
   (numS, sevalQ w.μ T (denExcept B n n) xs)
 
+section GenericK3
+variable {K : Type} [Field K] [DecidableEq K]
+
 /-- The `t`-order of a truncated series (`T` if all coefficients vanish mod `μ`). -/
-def sord (μ : PQ) (T : ℕ) (s : List PQ) : ℕ :=
+def sord (μ : (Poly K)) (T : ℕ) (s : List (Poly K)) : ℕ :=
   ((List.range T).find? fun k => nred μ (lget s k) != 0).getD T
+
+end GenericK3
 
 /-- **G2-E6.** The place check. -/
 def checkPlace (C : Curve) (B : OrderBasis) (π : PQ) (w : PlaceW) : Bool :=

@@ -1,0 +1,149 @@
+import Risch.K0.Compat
+
+/-!
+# ADR 0057 K0-2a: the interface check (Appendix C, v3 rules), on the library
+
+The check of `notes/decisions/0057-k0-generic-stack.md` §4 "The interface check" and Appendix C
+(rules signed off 2026-11-24; the exact lists below for the lead's trust-base sign-off). Scope: the
+declarations under `Risch.GC` declared in the generic stack's modules (`mods`) or named in `extra`
+(generic declarations in modules shared with ℚ proofs), minus the exact allowlist of ℚ
+declarations (`allow`), which the build keeps beside the generic ones. Rules I1–I4 as in Appendix C.
+Negative controls: `scripts/test_k0_iface.py`.
+-/
+
+open Lean Elab Command Meta in
+elab "#k0_iface_check " "ns " ns:ident " mods " "[" ms:ident,* "]" " extra " "[" ex:ident,* "]" " allow " "[" al:ident,* "]" :
+    command => do
+  let env ← getEnv
+  let nsN := ns.getId
+  let mods : Array Name := ms.getElems.map (·.getId)
+  let allow : Array Name := al.getElems.map (nsN ++ ·.getId)
+  let extra : Array Name := ex.getElems.map (nsN ++ ·.getId)
+  let denyMods : List Name := [`Risch.NumField, `Risch.Fac, `Risch.AlgC.F2, `CompPoly.Fields.Extension]
+  let denyExact : List Name := [`Risch.GC.PQ, `Risch.GC.pX, `Risch.GC.pC, `Risch.GC.ofList,
+    `Risch.GC.checkIrrQ, `Risch.GC.checkIrrQZ, `Risch.GC.IrrCert]
+  let generic : List Name := [`Curve, `OrderBasis, `MaxCert, `LCert, `PCert, `Mat, `SZ, `K.PlaceWK,
+    `K.FibreWK, `K.WSuppK, `K.SRepK].map (nsN ++ ·)
+  let userName (n : Name) : Name := (privateToUserName? n).getD n
+  let modOf (c : Name) : Option Name := (env.getModuleIdxFor? c).map fun i => env.header.moduleNames[i.toNat]!
+  let isAux (s : String) : Bool := s.startsWith "_" || s.startsWith "match_" || s.startsWith "proof_" ||
+    s.startsWith "eq_" || s == "eq_def"
+  -- declarations Lean generates for a structure (constructor, projections, recursors, `noConfusion`,
+  -- `sizeOf` and injectivity lemmas): they go with an allowlisted structure
+  let isStructGen (a n : Name) : Bool := (getStructureInfo? env a).isSome && a.isPrefixOf n &&
+    (env.isProjectionFn n || (match env.find? n with
+      | some (.ctorInfo _) | some (.recInfo _) => true | _ => false) ||
+      isAuxRecursor env n || isNoConfusion env n ||
+      (n.components.drop a.components.length).any fun c =>
+        ["mk", "casesOn", "recOn", "noConfusion", "noConfusionType", "inj", "injEq", "sizeOf_spec",
+         "ext", "ext_iff", "ctorIdx", "_flat_ctor", "_default", "_sizeOf_1", "_sizeOf_inst"].contains
+          c.toString)
+  let isAllowed (n : Name) : Bool := allow.any fun a =>
+    let u := userName n
+    a == u || isStructGen a u ||
+      (a.isPrefixOf u && (u.components.drop a.components.length).all fun c => isAux c.toString)
+  let inScope (n : Name) : Bool :=
+    nsN.isPrefixOf (userName n) && !isAllowed n &&
+      (match modOf n with | none => true | some m => mods.contains m || extra.contains (userName n))
+  let isDenied (c : Name) : Bool :=
+    (match modOf c with | some m => denyMods.any (·.isPrefixOf m) | none => false) ||
+      denyExact.contains c || isAllowed c
+  let follow (c : Name) : Bool := !inScope c &&
+    (match modOf c with | some m => m.getRoot == `Risch | none => true)
+  let stripOpt (e : Expr) : Expr :=
+    e.replace fun x => if x.isAppOfArity ``optParam 2 then some x.appFn!.appArg! else none
+  let exprsOf (c : Name) : List Expr := match env.find? c with
+    | some ci => (ci.type :: (match ci.value? with | some v => [v] | none => [])).map stripOpt
+    | none => []
+  -- I2 on one expression: a generic-structure constant applied to (something reducing to) ℚ
+  let leakIn (e : Expr) : MetaM (Option String) := do
+    let mut found : Option String := none
+    let subs : Array Expr := Id.run do
+      let mut acc := #[]
+      let mut todo := #[e]
+      while !todo.isEmpty do
+        let x := todo.back!
+        todo := todo.pop
+        match x with
+        | .app f a => acc := acc.push x; todo := (todo.push f).push a
+        | .lam _ t b _ | .forallE _ t b _ => todo := (todo.push t).push b
+        | .letE _ t v b _ => todo := ((todo.push t).push v).push b
+        | .mdata _ b | .proj _ _ b => todo := todo.push b
+        | _ => pure ()
+      return acc
+    for x in subs do
+      if found.isSome then break
+      let fn := x.getAppFn
+      if let .const g _ := fn then
+        if generic.contains g || generic.contains g.getPrefix then
+          let args := x.getAppArgs
+          if h : 0 < args.size then
+            let k := args[0]
+            if !k.hasLooseBVars && !k.hasFVar && !k.hasMVar then
+              let k' ← try whnf k catch _ => pure k
+              if k'.isConstOf ``Rat then found := some s!"{g} applied to {k}"
+    return found
+  let mut memo : Std.HashMap Name (Option String) := {}
+  let mut bad : Array String := #[]
+  let mut seen : Nat := 0
+  let cands := (env.constants.map₁.toList ++ env.constants.map₂.toList).filter fun (n, _) => inScope n
+  for (n, ci) in cands do
+    seen := seen + 1
+    let es := exprsOf n
+    -- I4
+    if (Compiler.getImplementedBy? env n).isSome || isExtern env n then
+      bad := bad.push s!"I4 {n} has @[implemented_by] or @[extern]"
+    -- I3: definitions (data)
+    let isData ← liftTermElabM do
+      match ci with
+      | .thmInfo _ => pure false
+      | _ => return !(← isProp ci.type)
+    if isData then
+      for e in es do
+        if let some r := e.getUsedConstants.find? (fun c => c == ``Rat || (``Rat).isPrefixOf c) then
+          bad := bad.push s!"I3 {n} (a definition) uses {r}"
+          break
+    for e in es do
+      -- I2 on the declaration itself
+      if let some r ← liftTermElabM (leakIn e) then bad := bad.push s!"I2 {n}: {r} (the K := ℚ default)"
+      for c in e.getUsedConstants do
+        if isDenied c then
+          bad := bad.push s!"I1 {n} uses {c}"
+        else if follow c then
+          let mut hit : Option String := memo.getD c none
+          if !memo.contains c then
+            let mut stack : Array Name := #[c]
+            let mut visited : Std.HashSet Name := {}
+            while !stack.isEmpty && hit.isNone do
+              let d := stack.back!
+              stack := stack.pop
+              if visited.contains d then continue
+              visited := visited.insert d
+              if let some (some h) := memo.get? d then hit := some h; break
+              for ed in exprsOf d do
+                if hit.isNone then
+                  if let some r ← liftTermElabM (leakIn ed) then hit := some s!"{d}: {r}"
+                for u in ed.getUsedConstants do
+                  if hit.isNone then
+                    if isDenied u then hit := some s!"{d} uses {u}"
+                    else if follow u && !visited.contains u then stack := stack.push u
+            memo := memo.insert c hit
+          if let some h := hit then bad := bad.push s!"I1/I2 {n} uses {c}, which reaches {h}"
+  if bad.isEmpty then
+    logInfo m!"interface check passed: {seen} declarations in scope under {nsN}"
+  else
+    throwError "interface check failed:\n{String.intercalate "\n" bad.toList}"
+
+
+#k0_iface_check ns Risch.GC mods [Risch.GC.Defs, Risch.GC.Places.Defs, Risch.GC.Div.Defs,
+  Risch.GC.Generic] extra [numPolyL] allow [PQ, pX, pC, ofList, pXK_rat, pCK_rat, ofListK_rat,
+  Curve.toPoly, Curve.toPolyK, FF, xF, yF, IrrCert, instInhabitedIrrCert, instInhabitedIrrCert.default,
+  redQ, checkIrrQ, Curve.spec, checkIrr, OrderBasis.elem, OrderBasis.span,
+  checkIrrQZ, PlaceW, instInhabitedPlaceW, instInhabitedPlaceW.default, PlaceW.xs, PlaceW.G,
+  PlaceW.elemSeries, checkPlace, FibreW, instInhabitedFibreW, instInhabitedFibreW.default, checkFibre,
+  PlaceW.xSeries, IsExpansion, OC, IsPlaceValuation,
+  factAtInf, instFractionOC, phiInf, InfPlace, Place, Place.val, Divisor, LSpace, PrincipalRel,
+  Place.IsRational, IsReducedAlong, PlaceIs, wdivFun, powB, powBK_rat, checkSupp, finBand, memFin,
+  bandFin, psiFin, infCoords, infBand, memInf, psiInf, checkL, vElem, LIdx, basisL, ordFin, ordInf,
+  checkPrin, checkRed, aElem, WSupp, instInhabitedWSupp, instInhabitedWSupp.default, checkMults,
+  WSupp.placeAt]

@@ -354,7 +354,7 @@ theorem checkC01_mcPow (C : Curve) (h : superM1 C = true) :
       rw [← pow_add, show i + j = C.n + (i + j - C.n) by omega, pow_add, Nat.add_sub_cancel_left]
 
 
-lemma recip_zero (k : ℕ) : recip 0 k = 0 := by
+lemma recip_zero (k : ℕ) : recip (0 : PQ) k = 0 := by
   apply CPolynomial.toPoly_injective
   rw [toPoly_recip, CPolynomial.toPoly_zero]
   simp

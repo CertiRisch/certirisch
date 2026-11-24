@@ -383,9 +383,9 @@ end Sanity
 -- `recip`, `piPow`, `iget`, `resCoords`
 #guard recip (ofList [1, 2]) 3 == ofList [0, 0, 2, 1]
 #guard piPow [pX, ofList [-1, 1]] [2, 1] == pX ^ 2 * ofList [-1, 1]
-#guard iget [1, 2] (-1) == 0 && iget [1, 2] 1 == 2
+#guard iget ([1, 2] : List PQ) (-1) == 0 && iget ([1, 2] : List PQ) 1 == 2
 #guard resCoords (ofList [1, 1, 1]) (ofList [0, 0, 1]) == [-1, -1]
-#guard leftInv [[1, 0], [0, 1]] [[1, 0], [0, 1]] && !leftInv [[1, 0], [0, 1]] [[1, 0], [0, 0]]
+#guard leftInv ([[1, 0], [0, 1]] : List (List ℚ)) [[1, 0], [0, 1]] && !leftInv ([[1, 0], [0, 1]] : List (List ℚ)) [[1, 0], [0, 0]]
 
 /-! ## Supports (G1/G2 data: maximal orders, the local order at `t`, fibres) -/
 

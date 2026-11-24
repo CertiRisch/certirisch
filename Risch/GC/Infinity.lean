@@ -96,7 +96,7 @@ lemma toPoly_recip (a : PQ) (k : ℕ) :
     tp (recip a k) = ∑ j ∈ Finset.range (k + 1), Polynomial.C ((tp a).coeff (k - j)) * X ^ j := by
   rw [recip, toPoly_list_sum, List.map_map, list_sum_range]
   refine Finset.sum_congr rfl fun j _ => ?_
-  simp only [Function.comp_apply, CPolynomial.toPoly_mul, CPolynomial.toPoly_pow, pC, pX,
+  simp only [Function.comp_apply, CPolynomial.toPoly_mul, CPolynomial.toPoly_pow, pCK, pXK,
     CPolynomial.C_toPoly, CPolynomial.X_toPoly, CPolynomial.toPoly_coeff]
 
 /-- `recip a k = tᵏ a(1/t)` for `deg a ≤ k`. -/
