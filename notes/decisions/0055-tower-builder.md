@@ -1,6 +1,6 @@
 # ADR 0055: the complete Lean tower builder
 
-**Status: draft v3 (2026-11-24), after the lead's decision on the review of v2 (scope: the SF class only), with the full checklist; stopped for a targeted re-review; v2 (2026-11-23) and v1 (2026-11-22) below where not superseded; nothing signed off.** v0.1 (prose,
+**Status: draft v3 (2026-11-24), after the lead's decision on the review of v2 (scope: the SF class only), with the full checklist (mutation 48/48 caught; reach 163 built on the sample, `sfIn` on 161); stopped for a targeted re-review; v2 (2026-11-23) and v1 (2026-11-22) below where not superseded; nothing signed off.** v0.1 (prose,
 the measurements R-T1–R-T3, the decisions) was answered by the lead (below); v1 adds the Lean draft
 (`~/scratch/adr55/Draft.lean`, Appendix A: definitions, statements with `sorry`), its tests
 (Appendix B) and the full pre-sign-off checklist (`--strict-listings`).
@@ -345,7 +345,107 @@ exit 0
 
 ### 8. Mutation table (v3)
 
-MUTATION_V3
+Run with the shared harness (`scripts/mutate_common.py`, `wt-adr53`'s copy, main's), correctness mode
+(no lock), nice 19. The spec `v3/mutants.json` has 48 mutants: v2's 34 (M15, M32, M33 re-pointed at
+v3's text; M36 now caught by C7 and G36's `undefined`) and 14 new ones for v3's control flow (the
+review's L2): fuel (M37, M39), trace (M40, M41), splits (M42), re-basing (M43, M44), the exponent
+bound (M45), the two new exits (M46 `withW`, M47 `notFree`), and `sfIn` (M48–M51). It was split
+round-robin into four shards, run concurrently, each in its own scope:
+
+```
+cd ~/scratch/wt-adr53
+PYTHONUNBUFFERED=1 systemd-run --user --scope -q -p MemoryMax=16G -p MemorySwapMax=0 -p OOMPolicy=continue -- \
+  nice -n 19 python3 scripts/mutate_common.py ~/scratch/adr55/v3/mutants_sN.json \
+  --root ~/scratch/wt-adr53 --timeout 3000 --memory-max 12288 --strict-listings
+```
+
+**Shard 0** (`mutants_s0.json`), exit 0:
+
+```
+memory cap (rule 13): 12288 MB per compile
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (870.5 s, peak 4943 MB)
+M1 genL ignores the shift: 3 #guard failures, 0 other errors -> caught
+M5 rwL constant without the shifts: 1 #guard failures, 0 other errors -> caught
+M9 descent: regularity over K0 unchecked: 1 #guard failures, 0 other errors -> caught
+M13 ledger: length unchecked: 1 #guard failures, 0 other errors -> caught
+M17 builder: genE never drops the symbols: 1 #guard failures, 0 other errors -> caught
+M24 run: ADR 0044's answers not tried first: 2 #guard failures, 0 other errors -> caught
+M18 builder: one symbol fewer (exp entries): 3 #guard failures, 0 other errors -> caught
+M30 builder: the decomposition drops the levels below: 1 #guard failures, 0 other errors -> caught
+M34 freedom check without the exponents: 4 #guard failures, 0 other errors -> caught
+M40 trace: fuel exhaustion drops the state reached: 1 #guard failures, 0 other errors -> caught
+M44 re-basing: divisors replaced, not multiplied: 2 #guard failures, 0 other errors -> caught
+M48 sfIn: an exp's argument unchecked: 2 #guard failures, 0 other errors -> caught
+summary: 12 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory []
+exit 0
+```
+
+**Shard 1** (`mutants_s1.json`), exit 0:
+
+```
+memory cap (rule 13): 12288 MB per compile
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (882.5 s, peak 5024 MB)
+M2 genE drops the ledger check: 1 #guard failures, 0 other errors -> caught
+M6 rwL accepts N = 0: 1 #guard failures, 0 other errors -> caught
+M10 ledger: index unchecked: 1 #guard failures, 0 other errors -> caught
+M14 builder never refuses rootOverLog: 3 #guard failures, 0 other errors -> caught
+M20 checker inverts zero: 1 #guard failures, 0 other errors -> caught
+M25 run: S2's run on an exp tower: 1 #guard failures, 0 other errors -> caught
+M19 builder: one symbol fewer (log entries): 4 #guard failures, 0 other errors -> caught
+M31 builder: fractional exp-constant coefficients ignored: 6 #guard failures, 0 other errors -> caught
+M36 builder: the sign of a log constant not absorbed: 2 #guard failures, 0 other errors -> caught
+M41 trace: a refusal's state dropped: 1 #guard failures, 0 other errors -> caught
+M45 re-basing: the exponent bound removed (M3): 1 #guard failures, 0 other errors -> caught
+M49 sfIn: a log's argument unchecked: 1 #guard failures, 0 other errors -> caught
+summary: 12 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory []
+exit 0
+```
+
+**Shard 2** (`mutants_s2.json`), exit 0:
+
+```
+memory cap (rule 13): 12288 MB per compile
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (876.7 s, peak 4947 MB)
+M3 genE value without the ledger factor: 3 #guard failures, 0 other errors -> caught
+M7 descent: the top value unchecked: 1 #guard failures, 0 other errors -> caught
+M11 ledger: c = 0 accepted: 1 #guard failures, 0 other errors -> caught
+M15 builder: no pass 2: 3 #guard failures, 0 other errors -> caught
+M22 checker: log 0 as a rewrite: 1 #guard failures, 0 other errors -> caught
+M26 ledger exponent with the wrong sign: 18 #guard failures, 0 other errors -> caught
+M28 checker: a witness generator pushed as an exp step: 7 #guard failures, 0 other errors -> caught
+M32 FQ: no log-constant relation proposed: 3 #guard failures, 0 other errors -> caught
+M37 fuel: one pass only (v3, H2): 16 #guard failures, 0 other errors -> caught
+M42 splits: a split restart does not record its positions: 11 #guard failures, 0 other errors -> caught
+M46 run: a witness certificate answers (H3): 1 #guard failures, 0 other errors -> caught
+M50 sfIn: a shift times a non-constant stays a shift: 1 #guard failures, 0 other errors -> caught
+summary: 12 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory []
+exit 0
+```
+
+**Shard 3** (`mutants_s3.json`), exit 0:
+
+```
+memory cap (rule 13): 12288 MB per compile
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (881.0 s, peak 5018 MB)
+M4 rwE constant without the shifts: 1 #guard failures, 0 other errors -> caught
+M8 descent: the tower unchecked: 1 #guard failures, 0 other errors -> caught
+M12 ledger: b = 0 accepted: 1 #guard failures, 0 other errors -> caught
+M16 shifts: no exp-generator candidate: 3 #guard failures, 0 other errors -> caught
+M23 checker: negative powers of zero: 1 #guard failures, 0 other errors -> caught
+M27 checker: a subterm left unvisited: 1 #guard failures, 0 other errors -> caught
+M29 builder: uncovered parts of a log argument get no witness: 11 #guard failures, 0 other errors -> caught
+M33 FQ: independence always certified: 1 #guard failures, 0 other errors -> caught
+M39 fuel exhaustion refused internal, not outOfScope: 1 #guard failures, 0 other errors -> caught
+M43 re-basing: the new divisors not kept: 3 #guard failures, 0 other errors -> caught
+M47 run: ranGen not gated on the freedom check (decision 6): 1 #guard failures, 0 other errors -> caught
+M51 sfIn: an exp's value symbol-free: 1 #guard failures, 0 other errors -> caught
+summary: 12 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory []
+exit 0
+```
+
+**Result: 48/48 caught** in one run on the final tests (12 per shard), 0 equivalent, 0 required, 0
+caught by a timeout, no stale listings, every shard exit 0. Peak memory per compile about 5.0 GB
+(each BASE).
 
 ### 9. Corpus reach and SF through the Lean entry points (v3)
 
