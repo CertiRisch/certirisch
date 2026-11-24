@@ -6,6 +6,13 @@
 are verbatim copies). From the spike `spike/numfield` (`spike/numfield/REPORT.md`). Nothing is
 built on `main` yet: every `sorry` in Appendix A is a proof to be written in N1–N3.
 
+**Change to E2 (the lead, 2026-11-23; ADR 0057's decision (2), known debt 5):** `NF P`'s `BEq` and
+`LawfulBEq` are no longer `inferInstanceAs` from `Ext P`. Both now come from `DecidableEq` (core's
+`instBEqOfDecidableEq`), so `Risch.Poly`'s generic code and `NF`-level code use one instance.
+Appendix A below keeps the text as signed off. The library (`Risch/NumField/FieldDefs.lean`)
+differs in these two lines. No proof changed (ADR 0057 § "2. Known debt 5: `NF P`'s two `BEq`
+instances (measured)").
+
 ## The lead's decisions this draft follows (2026-11-15)
 
 1. N3 (general-curve places) before N4 (constants in towers). N4 and N5 are not in this ADR.
