@@ -573,6 +573,9 @@ import Risch.GC.K.OrderGlue
 import Risch.GC.K.Maximal
 import Risch.GC.K.Infinity
 import Risch.GC.K.Series
+import Risch.GC.K.Expansion
+import Risch.GC.K.Valuation
+import Risch.GC.K.Elem
 import Risch.GC.Div.Bridge
 import Risch.GC.Div.G3a
 import Risch.GC.Div.Key
