@@ -88,10 +88,13 @@ def PlaceWK.elemSeries (C : (Curve K)) (B : (OrderBasis K)) (w : (PlaceWK K W)) 
     sadd T acc (smul' w.μ T (sevalQ w.μ T (lget numPoly i) xs) (ypow i))) []
   (numS, sevalQ w.μ T (denExcept B n n) xs)
 
-/-- **G2-E6.** The place check. -/
+/-- **G2-E6 (generic; ADR 0057 amendment A, signed off 2026-11-24).** The place check over `K`. The
+first conjunct (amendment A) requires `π` and `μ` monic: `IrrCertSystem` (ADR 0052 B-D1) promises
+only irreducibility, and the place proofs need monicity, which ℚ's `checkIrrQZ` gives itself. -/
 def checkPlaceK (S : IrrCertSystem K W) (C : (Curve K)) (B : (OrderBasis K)) (π : (Poly K)) (w : (PlaceWK K W)) : Bool :=
   let N := w.ys.length
   let T := max (w.M + 1) (N + 1)
+  π.leadingCoeff == 1 && w.μ.leadingCoeff == 1 &&
   S.check π w.πIrr && S.check w.μ w.μIrr && 1 ≤ w.e &&
   nred w.μ (sevalQ w.μ 1 π [w.α]).head! == 0 &&
   nred w.μ (w.c * w.cinv) == 1 &&
