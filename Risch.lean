@@ -594,6 +594,10 @@ import Risch.GC.K.G3b
 import Risch.GC.K.G4a
 import Risch.GC.K.G4b
 import Risch.GC.K.G4c
+import Risch.GC.K.Pad
+import Risch.GC.K.Rep
+import Risch.GC.K.RepExt
+import Risch.GC.K.PrinComplete
 import Risch.GC.Div.Bridge
 import Risch.GC.Div.G3a
 import Risch.GC.Div.Key
