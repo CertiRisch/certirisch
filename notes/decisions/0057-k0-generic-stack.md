@@ -1,11 +1,14 @@
 # ADR 0057: K0, the curve stack generic over a computable field `K`
 
-- **Status: draft v2 (2026-11-24), for a targeted re-review.** v1 (`580ac79d`) was reviewed
-  (`notes/reviews/2026-11-23-adr57.md`: 1 high, 6 medium, 4 low). v2 adds the Lean texts of every
-  generic definition and statement to be signed off (Appendix A, a namespaced draft that compiles
-  against `main`), its tests (Appendix B), the interface check (Appendix C), the full pre-sign-off
-  checklist (§9), the stop triggers (§8), and the estimate adjusted for the review (§7). Nothing is
-  built. Reserved in `notes/decisions/RESERVED.md` (`b596c19e`).
+- **Status: draft v3 (2026-11-24), for the lead's confirmation of the re-review's M-3 and M-4.** v1
+  (`580ac79d`) was reviewed (`notes/reviews/2026-11-23-adr57.md`: 1 high, 6 medium, 4 low); v2
+  (`a1892d3a`) had a targeted re-review (`notes/reviews/2026-11-24-adr57b.md`: 0 high, 4 medium,
+  5 low). v3 resolves the re-review: T1 watches four more files at every K0-2a and K0-3 step (§8);
+  K0-P2/K0-P3 corrected (`p % n = 1 % n`; K0-P3 for a rational `a`); Appendix C's rules rebuilt at
+  the constant level with the re-review's probes as controls; **K0-3 is outside this sign-off**
+  (§7), with its texts in Appendix A as previews only; the lows. The three remaining `_toK` lemmas
+  are proved (the reviewer's proofs, adopted). Nothing is built. Reserved in
+  `notes/decisions/RESERVED.md` (`b596c19e`).
 - **The lead's direction (2026-11-23), verbatim:**
 
   > On the next stage: K0, as the status note proposes, approved in principle;
@@ -18,7 +21,7 @@
   > listed in K0's scoping, and measure the NF P BEq options before
   > choosing.
 
-## The lead's decisions (2026-11-23), verbatim
+## The lead's decisions (2026-11-23 and 2026-11-24), verbatim
 
 **On draft v0:**
 
@@ -53,6 +56,38 @@
 **On the review of v1** (quoted in full in `notes/reviews/2026-11-23-adr57.md`): draft v2 with H-1,
 M-1 to M-6, L-1, L-2, and the other lows as proposed; push; stop for a targeted re-review.
 
+**On v2's open questions (2026-11-24):**
+
+> Decisions: (1) T1 at 80% of each limit (and the 18,000 MB kernel
+> peak): approved. (2) checkL_toK, checkPrin_toK, checkRed_toK proved at
+> K0-2a; the re-review checks their statements now; a false one at the
+> build is a stop. (3) The interface check's shape (Lean-side constant
+> use, transitive through Risch constants; the K := ℚ default-leak
+> check; deny-list and allowlist) signed off; the exact lists at the
+> build. The targeted re-review is starting.
+
+**On the re-review of v2 (2026-11-24):**
+
+> ADR 0057 re-review: copy ~/scratch/review-adr57b/REPORT.md into
+> notes/reviews/ with the provenance check; then tell the reviewer to
+> remove its worktree. v3: M-1 add Adr45Checks, Adr43Checks,
+> Adr35Checks, Adr32BChecks to T1's watched files, applying T1 at every
+> K0-2a and K0-3 step. M-2 K0-P2/K0-P3: p % n = 1 % n. M-3 rebuild the
+> interface check's rules at the constant level (no blanket ban on
+> Risch.GC; a scope rule that works for generic code inside Risch.GC),
+> and adopt the reviewer's six probes (private decls, Curve.mk on ℚ, an
+> abbrev for ℚ, a leak in a constant outside the namespace, CompPoly
+> Ext arithmetic, nesting under an allowlisted wrapper) as negative
+> controls. M-4 state that K0-3 is outside this sign-off (its own
+> amendment with Lean texts later); make §6/§7 agree on which stage
+> ports GCInt's and G5's executable code. Lows: drop A.3's extra
+> [BEq K] [LawfulBEq K]; extend the ℚ-compatibility checks to A.5 and
+> the conversions, defining SRep.toK; add to the degree-1 prime service
+> that each nonzero element is a unit at all but finitely many primes;
+> price exists_reduced in K0-3; K0-P3 with a rational a. Adopt the
+> reviewer's _toK proofs (out/P2-proved.lean) for K0-2a. Push; stop for
+> a short confirmation of M-3 and M-4.
+
 **Where each lands:**
 
 | item | where |
@@ -76,6 +111,19 @@ M-1 to M-6, L-1, L-2, and the other lows as proposed; push; stop for a targeted 
 | review L-2 | §3 step 1, Appendix A.11 (`exists_prime_gt_pow_root`) |
 | review L-3 | Appendix A.1 (`[Zero K]`), A.2 (`pXK_rat`, `pCK_rat`, `ofListK_rat`) |
 | review L-4 | §1, §3, §4, §6, §7 text |
+| v2 decision (1) T1 at 80% | §8 (T1, approved) |
+| v2 decision (2) the three `_toK` lemmas | proved in Appendix A.9b (the re-review's proofs); §8 T7 |
+| v2 decision (3) the interface check's shape | §4, Appendix C (signed off; the exact lists at the build) |
+| re-review M-1 | §8 T1: four more files, every K0-2a and K0-3 step |
+| re-review M-2 | Appendix A.11: K0-P2, K0-P3 with `p % n = 1 % n` |
+| re-review M-3 | §4 "The interface check", Appendix C (rules I1–I4, scope, controls X1–X11) |
+| re-review M-4 | §4 "Porting order", §6, §7: K0-3 outside this sign-off; GCInt's and G5's executable code is K0-3's |
+| re-review L-1 | Appendix A.3: the extra `[BEq K] [LawfulBEq K]` dropped |
+| re-review L-2 | Appendix A.9c: A.5, the remaining helpers, `checkMults`, `placeAt`, the Mathlib side; `SRep.toK` |
+| re-review L-3 | Appendix A.1: `DegOnePrimeSystem.cofinite` |
+| re-review L-4 | §7: `exists_reduced` priced in K0-3 |
+| re-review L-5 | Appendix A.11: K0-P3 for `a ∈ ℚ`, with the run's predicate |
+| re-review nits | generated docstrings say `K`; A.7 names `constField_eq_rat`; counts corrected |
 
 ## 1. What K0 is (from ADR 0052)
 
@@ -150,7 +198,8 @@ Dedekind–Kummer (1,000–3,000 raw), and offered `ℚ_q` to avoid it, at the p
    order, past the bound `B` of step 3), it checks "`Yⁿ − a` has a root mod `p`", `p ≡ 1 (mod n)`
    and `p ∤ n·a`. Together these make `Yⁿ − a` split completely mod `p`, so `g` has a simple root
    mod `p`. No certificate is computed: there is no producer, no checker and no rule 9c question.
-   The search terminates by an existence proof (`Nat.find`), A.11's `exists_prime_gt_pow_root`.
+   The search terminates by an existence proof (`Nat.find`), A.11's `exists_prime_gt_pow_root`
+   (stated for `a ∈ ℚ` with the run's whole predicate; re-review L-5).
 2. **The existence proof (proof only).** Inside `AlgebraicClosure ℚ`, take the primitive element
    `θ = α + c·ζ_n` of `ℚ(ζ_n, α)` (`Field.primitive_element_inf_aux`, which gives this form;
    `Field.exists_primitive_element` gives only some primitive element), its minimal polynomial
@@ -230,19 +279,24 @@ that carry irreducibility witnesses take the witness type: `PlaceWK K W`, `Fibre
   `ZMod p`, and their meaning, an embedding `σ_p : K →+* ℚ_[p]` under which they are `‖σ a‖ ≤ 1`
   and reduction (`DegOnePrime.Realizes`). G5's executable checks reduce rational data with
   `.num`/`.den` (`goodRed5`'s `polyInt`/`pUnit`, `modP`, `redQ`, `pInt`); over `K` they reduce
-  through this service only. ℚ's instance is `degOnePrimeQ` (A.8: the least prime `p > B` with
+  through this service only. The service also promises cofiniteness (`cofinite`, re-review L-3):
+  each nonzero `a ∈ K` is a `p`-unit at every service prime past some bound, which G5's prime search
+  over `K` needs to terminate. ℚ's instance is `degOnePrimeQ` (A.8: the least prime `p > B` with
   `p ≡ 1 (mod n)`, `ratRes`); `NF P`'s is K0-3's (a root `r` of `P` mod `p`, `p` past the bounds of
-  §3 step 3).
+  §3 step 3). **These texts are K0-3's**, previews outside this sign-off (§7).
 
 **ℚ's fast path (review M-3).** `irrQZ : IrrCertSystem ℚ (IrrCert × Option ZCert)` (A.8):
 `check := checkIrrQZ` (Rabin or ADR 0033's `ZCert`), `produce g := (⟨2, []⟩, some (zcertOf g))`,
 sound by `irreducible_of_checkIrrQZ`, complete by `zcertOf_complete` (the `ZCert` half carries
 completeness; Rabin, which has no Lean producer, rides along as an accelerator). It is a `def` in
 A.8, proved, not stated. ℚ's `PlaceW` keeps its four irreducibility fields, and converts:
-`PlaceW.toK w : PlaceWK ℚ (IrrCert × Option ZCert)`. The conversion lemmas are proved in the draft:
-`checkPlace_toK` (by `rfl`), `checkFibre_toK` and `checkSupp_toK` (by `simp`; A.8–A.9b);
-`checkL_toK`, `checkPrin_toK`, `checkRed_toK` are stated (K0-2a; Appendix B's ported guards are the
-evidence meanwhile).
+`PlaceW.toK w : PlaceWK ℚ (IrrCert × Option ZCert)` (and `FibreW.toK`, `WSupp.toK`, `SRep.toK`).
+All six checker conversions are proved in the draft: `checkPlace_toK` (by `rfl`), `checkFibre_toK`,
+`checkSupp_toK` (by `simp`), and `checkL_toK`, `checkPrin_toK`, `checkRed_toK` (the re-review's
+proofs, adopted for K0-2a; standard axioms only). A.9c adds A.5's (`repS_toK`, `precAtLeast_toK`,
+`checkRepOld_toK`), `checkMults_toK`, `placeAt_toK`, and the Mathlib side (`xSeries_toK`,
+`isExpansion_toK`, `placeIs_toK`, and `FF (Curve.ofGC C) = GC.FF C` by `rfl`), all proved
+(re-review L-2).
 
 **Base change (review M-2 (c)).** TD-S route (a)'s curve is over `ℚ` and its base point over
 `K = ℚ(α)`. `Curve.baseChange K C` maps the coefficients along `ℚ → K` (computable,
@@ -265,7 +319,7 @@ of ADR 0025/0029/0038's ℚ statements named there becomes its instance at `K = 
 its text and pin unchanged. Every other ℚ proof stays a ℚ proof over the generic definitions, which
 equal `main`'s at `K = ℚ` (A.9, review M-5).
 
-**Torsion over `K` (corrected, review M-4).** It goes through `σ_p : K ↪ ℚ_p` at a degree-1 prime
+**Torsion over `K` (corrected, review M-4; K0-3's, outside this sign-off).** It goes through `σ_p : K ↪ ℚ_p` at a degree-1 prime
 (ADR 0052), as ADR 0020's `sigmaQF`. v1 said existence "needs neither Chebotarev nor Schur", citing
 a prime factor of one norm value (`Int.exists_prime_and_dvd`, as JacK's `exists_eligible`). One norm
 value has finitely many prime factors; a prime past the bounds (good reduction and the rest) needs
@@ -277,31 +331,50 @@ general Schur lemma** too. It is shared between K0-3 and TD-S route (a), and pri
 G5's `ℚ_p` theory is reused through `σ_p`, so most of G5's 810 `p`-adic mentions need no change
 beyond the map.
 
-**Porting order.** Each step keeps the `ℚ` path green, and is timed (§8, trigger T1):
-1. ADR 0025's orders and places;
-2. ADR 0029's divisors, `L(D)`, `checkPrin`;
-3. GCInt's runs;
-4. G5's torsion through `σ_p`;
+**Porting order** (re-review M-4: §6 and §7 agree). Each step keeps the `ℚ` path green, and is
+timed (§8, trigger T1):
+1. K0-2a: ADR 0025's orders and places (A.2–A.3);
+2. K0-2a: ADR 0029's divisors, `L(D)`, `checkPrin`, and ADR 0038 C0/C4's `SRep`/`repS`/`precAtLeast`
+   and `superF` (A.4–A.5);
+3. K0-3: GCInt's runs (their executable code made generic);
+4. K0-3: G5's executable code through the degree-1-prime service, and G5's torsion through `σ_p`;
 5. ADR 0054's run (number-field residues are a later milestone; K0 only makes the stack ready).
 
-**The interface check (review M-6): Appendix C.** v1's import ban was both too strong (the generic
-stack transitively imports `Risch/NumField/*`: `AlgC/Interfaces` imports `AlgC/Spec`, which imports
-`NumField/Field`; `GC/Places/Defs` imports `NumField/Defs` for ℚ's `ZCert`) and too weak (a
-re-export passes it). v2's check is Lean-side: for every declaration of the generic stack (minus a
-named allowlist of ℚ wrappers), it reads the constants its type and value use, follows those of the
-Risch package transitively (so a re-export under a neutral name is caught), and refuses
-- **(I1)** a constant of an implementation (number-field arithmetic, F1's and F2's implementations,
-  ℚ's fast path and the ℚ-only names), or of an allowlisted ℚ wrapper (a re-export through a
-  wrapper);
-- **(I2)** a generic structure applied to `ℚ` (the `K := ℚ` default leaking into generic code: a
-  bare `Curve` elaborates to `Curve ℚ`; review M-5's hazard).
+Steps 3–4 are K0-3, **outside this sign-off**: K0-3 comes back as its own amendment, with the Lean
+texts of its generic GCInt and G5 definitions and statements, and stops for sign-off before its
+build.
 
-Its negative controls (rules 9, 9b), run on the draft (`~/scratch/adr57/ifneg.py`): N1 a direct use of
-`NF` arithmetic; N2 `NF.inv` in generic code; N3 a re-export of `factorSystemQ` through a neutral
-name outside the namespace; N4 a re-export through the wrapper `irrQZ`; N5 a bare `Curve`; N6 a bare
-`OrderBasis` in a statement; and the positive control P1, a ℚ wrapper using `zcertOf`, which must
-pass. All behave (output in §9). It is a trust-base script: its self-test joins `fullsuite.sh` and
-`ci.yml` in the build's merge (checklist item 14), with the lead's sign-off.
+**The interface check (review M-6, re-review M-3): Appendix C.** v1's import ban was both too
+strong (the generic stack transitively imports `Risch/NumField/*`) and too weak (a re-export passes
+it). The check is Lean-side (its shape signed off, decision (3) on v2): it reads the constants each
+declaration uses. v3 rebuilds its rules at the constant level, so they work for generic code that
+lives in `Risch.GC` at the build (no blanket ban on `Risch.GC`):
+- **Scope.** A declaration is checked iff its name (a private name read as its user name) is under
+  the stack's namespace, it is declared in one of the generic stack's modules (at the build: the
+  `Defs` modules A.2–A.5 replace in place, and the generic-proof modules of K0-2b), and it is not an
+  allowlisted ℚ wrapper. The allowlist is **exact names**; a wrapper's own auxiliary declarations go
+  with it, nothing else nested under it. So ℚ wrappers that sit beside the generic code in the same
+  module and namespace are excluded one by one, and everything else there is checked.
+- **I1:** no constant **defined in an implementation module** (`Risch.NumField.*`, `Risch.Fac.*`,
+  `Risch.AlgC.F2.*`, CompPoly's `Fields.Extension.*`), no ℚ-only name of the stack (`PQ`, `pX`, `pC`,
+  `ofList`, `checkIrrQ`, `checkIrrQZ`, `IrrCert`), and no allowlisted wrapper.
+- **I2:** no constant of a generic structure's namespace (type, `mk`, projections, recursors, the
+  definitions under it) whose `K` argument reduces (`whnf`) to `ℚ`: the default leak, seen through an
+  abbreviation or `id`.
+- **I3:** a definition (data) uses no `ℚ` at all (`Rat`, `Rat.*`), so reductions go through the
+  degree-1-prime service, not `.num`/`.den`. Theorems may mention `ℚ` (statements about `ℚ ⊆ K`).
+- **I4:** no `@[implemented_by]` or `@[extern]` on a checked declaration.
+- I1 and I2 also apply to the closure: the Risch constants outside the scope that a checked
+  declaration uses, transitively. `optParam` defaults (the structures' `K := ℚ`) are not uses.
+
+Controls (rules 9, 9b; output in §9), each a permanent test: v2's N1–N6; the re-review's six probes
+the lead named, X1 (a private declaration), X1b (`Curve.mk` at `ℚ`), X2 (an abbreviation of `ℚ`), X6 (a
+leak in a constant outside the namespace), X4 (CompPoly `Ext` arithmetic), X9 (nesting under an
+allowlisted wrapper); and X3 (`id ℚ`), X5 (F1's `berlekamp`, now refused by module, not by the
+`Risch.GC` ban), X7 (`Poly ℚ` spelled out), X8 (`.num`/`.den`), X10 (through a `partial def`), X11
+(`@[implemented_by]`); positive controls P1 (a ℚ wrapper by exact name) and P2 (a generic definition
+through the interfaces only). It is a trust-base script: its self-test joins `fullsuite.sh` and
+`ci.yml` in the build's merge (checklist item 14), and its exact lists come to the lead then.
 
 ## 5. Performance (left to K0 by ADR 0052)
 
@@ -320,7 +393,7 @@ lead's decision (3) on v0): measure and record, with proved-equal fast versions 
 
 **The kernel lane (review M-1).** `@[specialize]` and `@[csimp]` change compiled and interpreted
 code only. `decide +kernel` (`Test/Kernel/G5NonVac{K,Tor}`, `ExitExamples`) reduces the definitions
-themselves. If K0-2a slows the kernel files, the remedy is ℚ-monomorphic entry points proved equal
+themselves. If K0-2a or K0-3 slows the kernel files, the remedy is ℚ-monomorphic entry points proved equal
 to the generic ones, or a recorded slowdown within their limits. Trigger T1 (§8) watches them.
 
 ## 6. The spike K0-1 (the lead's decision (4) on v0; 2026-11-23)
@@ -355,20 +428,31 @@ alone, the review's estimate). The review measured the tightest files on the spi
 **Checked under `run_tests.py`'s limits** (decision (2) on v1). On the spike worktree,
 `python3 scripts/run_tests.py`: `parallel: 433 files (26 with budgets), 10 jobs, 1050 s; timed: 18
 files sequential, 716 s`, `tests fail=0`, exit 0, max peak RSS 14,380 MB. No existing test crosses
-its limit at the spike's scope. **K0-2a generalizes about three times the spike's scope** (ADR
-0029's layer, `PlaceW`, GCInt's and G5's executable definitions, which the ADR 0038 files and
-`G5NonVacK` evaluate), so the condition is re-checked at every K0-2a step: trigger T1 (§8). The
+its limit at the spike's scope. **K0-2a generalizes about twice the spike's scope** (the rest of
+ADR 0025's layer, ADR 0029's layer, `PlaceW`, A.5), and **K0-3 the executable code of GCInt and G5**,
+which the ADR 0038 files, `Adr45Checks`, `Adr43Checks`, `Adr35Checks`, `Adr32BChecks` and `G5NonVacK`
+evaluate (re-review M-4: §6 and §7 agree). So the condition is re-checked at every K0-2a and K0-3 step:
+trigger T1 (§8). The
 slowdown is recorded as known debt 20 (Pending, branch `adr57-k0`; it exists only once K0's build
 lands), with the fix: specialize the generic code at `ℚ`.
 
 ## 7. Stages and estimate (recalibrated)
 
+**What this ADR signs off (re-review M-4):** K0-0 to K0-2b, K0-4 and K0-5, with Appendix A's
+texts. **K0-3 is outside this sign-off.** It comes back as its own amendment, with the Lean texts of
+GCInt's and G5's generic definitions (through the degree-1-prime service) and statements (G5-S8/S9,
+the torsion decision over `K`, `exists_reduced`), and stops for sign-off before its build. Appendix
+A's K0-3 items (A.1's `DegOnePrime*`, A.7's `exists_reduced`, A.8's `degOnePrimeQ`, A.11) are
+previews. K0-3's estimate below is provisional.
+
 **Calibration.** Generic proofs only where a number-field consumer needs them (decision (1) on v1).
 The consumers and what they need (A.7):
 - **number-field residues** (milestone 1's extension): places and fibres over `K` (S3–S9 over `K`),
-  divisors, `L(D)`, `checkPrin` (D-S0–D-S9 over `K`), `checkPrin_complete`, the constant field;
-- **TD-S route (a):** the divisor stack over `K = ℚ(α)`, `exists_reduced` over `K`, base change
-  and its irreducibility (A.10), and G5's K′ with `y_A ∈ ℤ_p`.
+  divisors, `L(D)`, `checkPrin` (D-S0–D-S9 over `K`), `checkPrin_complete`, the constant field (all
+  K0-2b); and torsion over `K` (K0-3);
+- **TD-S route (a):** the divisor stack over `K = ℚ(α)` and base change with its irreducibility
+  (A.10; K0-2b); `exists_reduced` over `K`, which rests on G5's Riemann and reduction layers
+  (re-review L-4; K0-3), and G5's K′ with `y_A ∈ ℤ_p`.
 
 The factors: 0.85 for executable and tooling stages (milestone 1's build came in at 2,110 against
 5,300–13,700); 2× for restated proofs (the bridge factor).
@@ -377,32 +461,36 @@ The factors: 0.85 for executable and tooling stages (milestone 1's build came in
 |---|---|---|---|---|
 | K0-0 | known debt 5 | done | | done |
 | K0-1 | the spike | done | | done |
-| K0-2a | the executable layers generic in place (Appendix A.2–A.5 is the text), `PlaceWK` over `IrrCertSystem K W`, ℚ's `PlaceW` with its conversion lemmas (A.8–A.9b) | 600–1,500 | 0.85 | 510–1,280 |
-| K0-2b | the generic proofs of A.7, the ℚ statements as their instances; base change and its irreducibility (A.10, review M-2 (c): +150–400) | 1,650–4,400 | 2× | 3,300–8,800 |
-| K0-3 | GCInt and G5 through `σ_p`; `NF P`'s `DegOnePrimeSystem` with its lemmas relating it to `σ_p` (review M-2 (a): +300–800); the general Schur lemma and its corollaries (A.11, review M-4: +150–400) | 1,950–5,200 | 2× | 3,900–10,400 |
+| K0-2a | ADR 0025/0029's executable layers and A.5 generic in place (Appendix A.2–A.5 is the text), `PlaceWK` over `IrrCertSystem K W`, ℚ's `PlaceW` with its conversion lemmas (A.8–A.9c, proved in the draft) | 600–1,500 | 0.85 | 510–1,280 |
+| K0-2b | the generic proofs of A.7 except `exists_reduced`, the ℚ statements as their instances; base change and its irreducibility (A.10) | 1,350–3,600 | 2× | 2,700–7,200 |
+| K0-3 (provisional; its own amendment) | GCInt's and G5's executable code generic; G5 through `σ_p`; `NF P`'s `DegOnePrimeSystem` with its lemmas relating it to `σ_p`, and cofiniteness; the general Schur lemma and its corollaries; `exists_reduced` over `K` with G5's Riemann and reduction layers (re-review L-4: +800–2,000) | 2,750–7,200 | 2× | 5,500–14,400 |
 | K0-4 | performance: the ℚ path specialized; `K ≠ ℚ` measured against the 3× target | 500–1,500 | 0.85 | 430–1,280 |
-| K0-5 | the interface check (Lean-side, Appendix C) and its self-test, the permanent compatibility test (A.9, review M-5), statement checks, the 134 guards over three fields | 400–1,100 | 0.85 | 340–940 |
-| **total** | | **5,100–13,700** | | **8,480–22,700** |
+| K0-5 | the interface check (Appendix C, v3's rules and controls) and its self-test, the permanent compatibility test (A.9–A.9c), statement checks, the 134 guards over three fields | 500–1,400 | 0.85 | 430–1,190 |
+| **total** | | **5,700–15,200** | | **9,570–25,350** |
+| of which signed off here | K0-2a, K0-2b, K0-4, K0-5 | 2,950–8,000 | | 4,070–10,950 |
 
 Conditional: if T1 fires on a kernel file, ℚ-monomorphic entry points proved equal (200–600 raw,
-170–510 calibrated), in K0-4. v1's total was 4,400–11,800 raw (7,200–19,240 calibrated); the
-increase is the review's M-2 (a), M-2 (c) and M-4, and the Lean-side interface check. Removed by
-review L-2: TD-S route (a)'s primitive-element certificate and checker (300–1,000 raw, a route (a)
-item, not K0's).
+170–510 calibrated), in K0-4. v2's total was 5,100–13,700 raw (8,480–22,700 calibrated); the
+increase is `exists_reduced`'s G5 layer (moved from K0-2b to K0-3) and the rebuilt interface check.
 
 ## 8. Stop triggers
 
-The build stops and reports to the lead on any of these (the review's six, made operational):
+The build stops and reports to the lead on any of these (the review's six, made operational, and T7):
 
-- **T1. Test headroom (review M-1).** At each K0-2a step (§4's porting order), the curve-stack
-  files with less than 4× headroom are timed solo under the gate lock
+- **T1. Test headroom (review M-1; approved, 2026-11-24).** At each K0-2a and K0-3 step (§4's
+  porting order; re-review M-1), the curve-stack files with the least headroom are timed solo under
+  the gate lock
   (`flock ~/scratch/ci-local/lock timeout 1800`), against `main`, peak RSS with
   `/usr/bin/time -f %M`: the six `Test/Adr38*` files (`Adr38Tests`, `Adr38HGenus`, `Adr38HGenus6`,
   `Adr38HGenus6b`, `Adr38CTests`, `Adr38FTests`; 155–174 s of 300 s in the latest gate, `c717b5bf`),
-  `Test/Adr29Checks.lean` (77.8 s), and `Test/Kernel/G5NonVacK.lean` (207 s of 400 s, 13.5 GB) and
-  `Test/Kernel/G5NonVacTor.lean` (70.5 s of 300 s, 14.5 GB). The projected gate time is the latest
+  `Test/Adr29Checks.lean` (77.8 s), GCInt's run files `Test/Adr45Checks.lean` (454.9 s of 720 s),
+  `Test/Adr43Checks.lean` (345.8 s of 630 s), `Test/Adr35Checks.lean` (277.5 s of 600 s) and
+  `Test/Adr32BChecks.lean` (85.1 s of 300 s) (re-review M-1: they `import Risch` and run `rischGC*`,
+  which use the generalized definitions), and `Test/Kernel/G5NonVacK.lean` (207 s of 400 s,
+  13.5 GB) and `Test/Kernel/G5NonVacTor.lean` (70.5 s of 300 s, 14.5 GB). The projected gate time is the latest
   gate time × (branch solo / `main` solo). **Stop** if any projected time exceeds 80% of its
-  `run_tests.py` limit (240 s of 300 s; 320 s of 400 s), or a kernel file's peak exceeds its
+  `run_tests.py` limit (e.g. 240 s of 300 s; 576 s of `Adr45Checks`'s 720 s, a solo ratio of
+  1.27×), or a kernel file's peak exceeds its
   `RSS_MB` cap less 2,000 MB (18,000 of 20,000 MB). The measurements go into the build record, one
   row per step.
 - **T2. A signed-off ℚ statement's text must change** beyond elaboration annotations (a
@@ -414,6 +502,9 @@ The build stops and reports to the lead on any of these (the review's six, made 
 - **T5. TD-S route (a)'s prime needs a condition** that is neither cofinite nor `p ≡ 1 (mod n)`
   (§3 step 4), or K0-3's `NF P` reduction needs one. Then the recorded fallback (§3) is reopened.
 - **T6. The estimate is exceeded by 1.5×** at a stage boundary (a stage's calibrated upper bound).
+- **T7. A statement of this sign-off is false as stated at the build** (the lead's decision (2) on
+  v2, for the three `_toK` lemmas, now proved; extended to every Appendix A statement in this
+  sign-off, as the re-review suggested after finding K0-P2/K0-P3 false at `n = 1`).
 
 ## 9. Pre-sign-off checklist (CLAUDE.md)
 
@@ -448,6 +539,7 @@ Machine-checked rows are Appendix B guards (Part 3 unless noted).
 | characteristic `p` | excluded: `[CharZero K]` on every statement (A.6–A.7); the executable layer is characteristic-free | hypothesis |
 | degenerate witnesses (`default` `MaxCert`, `e = 0`, empty `ys`, `c = 0`, `k = 0`, `p = 1`) | refused | Part 1 (ADR 0025's, through the generic checkers) |
 | `find B n` with `n = 1`, `B = 0` | `p = 2` | `(degOnePrimeQ.find 0 1).p == 2` |
+| `n = 1` in the Schur corollaries | v2's K0-P2/K0-P3 concluded `p % n = 1`, false at `n = 1` (the re-review's machine-checked negations); v3 states `p % n = 1 % n` | statement fix (A.11) |
 | an arbitrary `S` (more general than the call sites) | the statements use only `S.sound`; Appendix B runs two different `S` (`irrQZ`, `irrCertNF`) | Parts 1, 2 |
 | zero derivation | not applicable (no derivation in K0) | |
 
@@ -460,12 +552,14 @@ base-changed honest data pass over each field where they should; `irrQZ` accepts
 
 ### Item 4: no unstated signatures
 
-Appendix A states every generic definition and statement to be signed off. Its sorried items are
-statements (A.6's `irreducible_atInf`, `atInf_equiv`; A.7; A.9b's three `_toK` lemmas; A.10's
-`toPoly_baseChange`, `irreducible_baseChange_superF`; A.11's three Schur lemmas; `degOnePrimeQ`'s
-`realizes`). Proved in the draft: `irrQZ`, `checkPlace_toK`, `checkFibre_toK`, `checkSupp_toK`,
-`detAux_eq`, `mdet_eq`, `checkMaxAt_eq`, `checkMax_eq`, the `findPrime` lemmas, `exists_realization`,
-the simp lemmas `pXK_rat`, `pCK_rat`, `ofListK_rat`.
+Appendix A states every generic definition and statement of this sign-off (and K0-3's as previews).
+Its sorried items are statements: A.6's `irreducible_atInf`, `atInf_equiv`; A.7; A.10's
+`toPoly_baseChange`, `irreducible_baseChange_superF`; and the K0-3 previews (A.11's three Schur
+lemmas, `degOnePrimeQ`'s `realizes` and `cofinite`). Proved in the draft (standard axioms): `irrQZ`;
+the six checker conversions `checkPlace_toK` … `checkRed_toK`; A.9c's `checkMults_toK`,
+`repFibre_toK`, `repS_toK`, `precAtLeast_toK`, `checkRepOld_toK`, `placeAt_toK`, `xSeries_toK`,
+`isExpansion_toK`, `placeIs_toK`; `detAux_eq`, `mdet_eq`, `checkMaxAt_eq`, `checkMax_eq`; the
+`findPrime` lemmas; `exists_realization`; the simp lemmas `pXK_rat`, `pCK_rat`, `ofListK_rat`.
 
 ### Item 5: path coverage
 
@@ -488,17 +582,17 @@ witnesses produced over `K` (F2-factored fibres), including a fibre that splits 
 |---|---|
 | a place witness over `K` whose fibre polynomial `π` is reducible over `K` is accepted | `place_ideal`, `exists_expansion` (both through the system's `sound` field) |
 | a residue polynomial `μ` reducible over `K` (a splitting fibre) is accepted, and a fibre's place list is wrong | `fibre_complete`, `fibre_complete_atInf` |
-| a generic definition differs from `main`'s at `K = ℚ`, changing a ℚ statement's meaning | `checkMaxAt_eq`, `checkMax_eq`, `detAux_eq`, `checkPlace_toK`, `checkFibre_toK`, `checkSupp_toK` |
+| a generic definition differs from `main`'s at `K = ℚ`, changing a ℚ statement's meaning | `checkMaxAt_eq`, `checkMax_eq`, `detAux_eq`, `checkPlace_toK`, `checkFibre_toK`, `checkSupp_toK`, `checkL_toK`, `checkPrin_toK`, `checkRed_toK`, `repS_toK`, `checkRepOld_toK`, `precAtLeast_toK`, `isExpansion_toK`, `placeIs_toK` |
 | ℚ's fast path is unsound or incomplete as a certificate system | `checkPlace_toK` (ℚ's check is the generic one at `irrQZ`), `irreducible_of_checkIrrQZ`, `zcertOf_complete` (in `irrQZ`) |
-| the degree-1 prime is not prime, not past the bound, or not `≡ 1 (mod n)` | `findPrime_prime`, `findPrime_gt`, `findPrime_cong` |
-| the prime search does not terminate | `exists_prime_gt_mod`, `exists_prime_gt_root_mod_one`, `exists_prime_gt_pow_root`, `exists_prime_gt_dvd_eval` |
+| (K0-3, preview) the degree-1 prime is not prime, not past the bound, or not `≡ 1 (mod n)` | `findPrime_prime`, `findPrime_gt`, `findPrime_cong` |
+| (K0-3, preview) the prime search does not terminate | `exists_prime_gt_mod`, `exists_prime_gt_root_mod_one`, `exists_prime_gt_pow_root`, `exists_prime_gt_dvd_eval` |
 | a base-changed curve is not irreducible over `K(x)` (its function field not a field) | `irreducible_baseChange_superF` |
 | no realization `σ` exists (the `K`-statements vacuous) | `exists_realization` |
 | `L(D)` over `K` certified with a wrong basis, or `L(D) = 0` wrongly | `L_basis`, `L_eq_bot` |
 | a principal-divisor or reducedness claim over `K` is wrong | `prin_sound`, `reduced_of_check`, `reduced_unique`, `reduced_principal` |
 | the constant field is larger than `K` | `constField_eq` |
 | an honest principal divisor over `K` has no certificate (incompleteness) | `checkPrin_complete` |
-| TD-S route (a) finds no reduced representative over `K` | `exists_reduced` |
+| (K0-3, preview) TD-S route (a) finds no reduced representative over `K` | `exists_reduced` |
 
 `python3 scripts/check_failure_sites.py notes/decisions/0057-k0-generic-stack.md --section "Item 7"
 --draft ~/scratch/adr57/AppADraft.lean --root .` (run from the worktree):
@@ -506,17 +600,17 @@ witnesses produced over `K` (F2-factored fibres), including a fibre that splits 
 ```
 ok   row a place witness over `K` whose fibre polynomial `π` is reducible over `K` is accepted: place_ideal, exists_expansion, sound
 ok   row a residue polynomial `μ` reducible over `K` (a splitting fibre) is accepted, and a fibre's place list is wrong: fibre_complete, fibre_complete_atInf
-ok   row a generic definition differs from `main`'s at `K = ℚ`, changing a ℚ statement's meaning: checkMaxAt_eq, checkMax_eq, detAux_eq, checkPlace_toK, checkFibre_toK, checkSupp_toK
+ok   row a generic definition differs from `main`'s at `K = ℚ`, changing a ℚ statement's meaning: checkMaxAt_eq, checkMax_eq, detAux_eq, checkPlace_toK, checkFibre_toK, checkSupp_toK, checkL_toK, checkPrin_toK, checkRed_toK, repS_toK, checkRepOld_toK, precAtLeast_toK, isExpansion_toK, placeIs_toK
 ok   row ℚ's fast path is unsound or incomplete as a certificate system: checkPlace_toK, irrQZ, irreducible_of_checkIrrQZ, zcertOf_complete, irrQZ
-ok   row the degree-1 prime is not prime, not past the bound, or not `≡ 1 (mod n)`: findPrime_prime, findPrime_gt, findPrime_cong
-ok   row the prime search does not terminate: exists_prime_gt_mod, exists_prime_gt_root_mod_one, exists_prime_gt_pow_root, exists_prime_gt_dvd_eval
+ok   row (K0-3, preview) the degree-1 prime is not prime, not past the bound, or not `≡ 1 (mod n)`: findPrime_prime, findPrime_gt, findPrime_cong
+ok   row (K0-3, preview) the prime search does not terminate: exists_prime_gt_mod, exists_prime_gt_root_mod_one, exists_prime_gt_pow_root, exists_prime_gt_dvd_eval
 ok   row a base-changed curve is not irreducible over `K(x)` (its function field not a field): irreducible_baseChange_superF
 ok   row no realization `σ` exists (the `K`-statements vacuous): exists_realization
 ok   row `L(D)` over `K` certified with a wrong basis, or `L(D) = 0` wrongly: L_basis, L_eq_bot
 ok   row a principal-divisor or reducedness claim over `K` is wrong: prin_sound, reduced_of_check, reduced_unique, reduced_principal
 ok   row the constant field is larger than `K`: constField_eq
 ok   row an honest principal divisor over `K` has no certificate (incompleteness): checkPrin_complete
-ok   row TD-S route (a) finds no reduced representative over `K`: exists_reduced
+ok   row (K0-3, preview) TD-S route (a) finds no reduced representative over `K`: exists_reduced
 failure-site check passed (13 rows, draft /home/claude/scratch/adr57/AppADraft.lean)
 exit 0
 ```
@@ -527,12 +621,12 @@ an implementation used by generic code (Appendix C, I1/I2, with its controls); t
 
 ### Item 8: mutation table (shared harness)
 
-Spec `~/scratch/adr57/mutants.json` (draft `AppADraft.lean`, tests `AppBTests.lean`, the 11 proved helpers `sorry`d; mutants from `mutants_src.py`). Command, from the worktree:
+Spec `~/scratch/adr57/mutants.json` (draft `AppADraft.lean`, tests `AppBTests.lean`; the 20 proved helpers `sorry`d, among them v3's `_toK` and A.9c lemmas; mutants from `mutants_src.py`). Command, from the worktree:
 
 `nice -n 19 python3 scripts/mutate_common.py ~/scratch/adr57/mutants.json --root . --strict-listings --timeout 900`
 
 ```
-BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (57.2 s, peak 5240 MB)
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (56.2 s, peak 5232 MB)
 G1 checkPlaceK: pi's irreducibility dropped: 4 #guard failures, 0 other errors -> caught
 G2 checkPlaceK: mu's irreducibility dropped: 4 #guard failures, 0 other errors -> caught
 G3 checkPlaceK: Hensel derivative weight i -> 1: 78 #guard failures, 0 other errors -> caught
@@ -561,8 +655,7 @@ summary: 24 caught, 0 equivalent, 0 required by a statement, 0 unexplained survi
 exit 0
 ```
 
-Every mutant is caught by a `#guard` (24 of 24, none equivalent or listed). The "other errors" of G8–G11 are the proofs of the compatibility and conversion checks (A.9) breaking as well, which the harness does not count. The Mathlib-side definitions (A.6) and the statements (A.7, A.10, A.11) are meanings, not executable; they have no proofs yet, so the proofs-on mode (rule 8) has nothing to run: their mutation table is due at K0-2b, when the proofs exist.
-
+Every mutant is caught by a `#guard` (24 of 24, none equivalent or listed; unchanged from v2 on the v3 draft). The "other errors" are the compatibility and conversion checks (A.9) breaking as well, which the harness does not count. The Mathlib-side definitions (A.6) and the statements (A.7, A.10, A.11) are meanings, not executable; they have no proofs yet, so the proofs-on mode (rule 8) has nothing to run: their mutation table is due at K0-2b, when the proofs exist.
 ### Item 10: non-vacuity
 
 `exists_realization` (proved): every algebraic `K` has a realization `σ : K →+* AlgebraicClosure ℚ`.
@@ -573,32 +666,38 @@ over three number fields.
 
 A.9 compares the generic definitions at `K = ℚ` with `main`'s (live here; frozen verbatim in
 `Test/K0Compat.lean` at the build): `rfl` for the list, matrix and series helpers, `recip`,
-`Curve.Valid`, `infExp`, `atInf`; `detAux_eq` by induction and then `mdet_eq`, `checkMaxAt_eq`,
-`checkMax_eq` (the review's item 4); and the conversion lemmas. Negative controls
+`Curve.Valid`, `infExp`, `atInf`, and (A.9c, re-review L-2) `zget`, `zadd`, `numPolyL`, `colN`,
+`powB`, `prodCoords`, `superF`; `detAux_eq` by induction and then `mdet_eq`, `checkMaxAt_eq`,
+`checkMax_eq` (the review's item 4); and the conversion lemmas (A.8–A.9c), with `SRep.toK`. Negative controls
 (`~/scratch/adr57/compat_neg.py`): each deliberately wrong generic definition fails its own check.
 
 `python3 ~/scratch/adr57/compat_neg.py`:
 
 ```
-PASS | R1 recip with k + 2 terms (the review recipBad) | error lines: [1083, 1096, 1129] | at the expected check: [1083]
-     1083 example : (recip (K := ℚ)) = GC.recip := rfl
-     1096 example (C : GC.Curve) : Curve.ofGC C.atInf = (Curve.ofGC C).atInf := rfl
-     1129 have ha : (Curve.ofGC C).atInf = Curve.ofGC C.atInf := rfl
-PASS | R2 detAux with the sign pattern flipped (needs the induction, not rfl) | error lines: [1103] | at the expected check: [1103]
-     1103 | cons r rs ih => simp only [detAux, GC.detAux, ih]
-PASS | R3 smul' truncation T + 1 | error lines: [1051, 1061, 1085, 1087, 1088] | at the expected check: [1085]
-     1051 rfl
-     1061 rfl
-     1085 example : (smul' (K := ℚ)) = GC.smul' := rfl
-     1087 example : (sevalQ (K := ℚ)) = GC.sevalQ := rfl
-     1088 example : (zmul (K := ℚ)) = GC.zmul := rfl
+PASS | R1 recip with k + 2 terms (the review recipBad) | error lines: [1095, 1108, 1141, 1173, 1194, 1272] | at the expected check: [1095]
+     1095 example : (recip (K := ℚ)) = GC.recip := rfl
+     1108 example (C : GC.Curve) : Curve.ofGC C.atInf = (Curve.ofGC C).atInf := rfl
+     1141 have ha : (Curve.ofGC C).atInf = Curve.ofGC C.atInf := rfl
+     1173 have hic : infCoords (Curve.ofGC C) (OrderBasis.ofGC B) = GC.infCoords C B := rfl
+     1194 have hoi : ∀ δ w u, ordInf (Curve.ofGC C) (OrderBasis.ofGC B) δ (PlaceW.toK w) u = GC.ordInf C B δ w u := fun 
+     1272 rw [show (Curve.ofGC C).atInf = Curve.ofGC C.atInf from rfl, ← checkFibre_toK]
+PASS | R2 detAux with the sign pattern flipped (needs the induction, not rfl) | error lines: [1115] | at the expected check: [1115]
+     1115 | cons r rs ih => simp only [detAux, GC.detAux, ih]
+PASS | R3 smul' truncation T + 1 | error lines: [1063, 1073, 1097, 1099, 1100, 1161, 1193] | at the expected check: [1097]
+     1063 rfl
+     1073 rfl
+     1097 example : (smul' (K := ℚ)) = GC.smul' := rfl
+     1099 example : (sevalQ (K := ℚ)) = GC.sevalQ := rfl
+     1100 example : (zmul (K := ℚ)) = GC.zmul := rfl
+     1161 fun _ _ _ _ => rfl
+     1193 have hof : ∀ δ w u, ordFin (Curve.ofGC C) (OrderBasis.ofGC B) δ (PlaceW.toK w) u = GC.ordFin C B δ w u := fun 
 all controls behave
 exit 0
 ```
 
 ### The interface check's controls (Appendix C)
 
-On the draft (Appendix A followed by Appendix C): `interface check passed: 421 generic declarations under Risch.K0Draft` (421 includes the auxiliary declarations: matchers, projections, derived instances). `python3 ~/scratch/adr57/ifneg.py`:
+On the draft (Appendix A followed by Appendix C): `interface check passed: 436 declarations in scope under Risch.K0Draft` (the count includes auxiliary declarations: matchers, projections, derived instances). `python3 ~/scratch/adr57/ifneg.py` (each control appended to the draft before the check):
 
 ```
 PASS | N1 direct use of an implementation module (NF arithmetic) | refused | other errors: 0
@@ -607,29 +706,41 @@ PASS | N3 re-export through a neutral name outside NS | refused | other errors: 
 PASS | N4 re-export through a ℚ wrapper of NS (irrQZ) | refused | other errors: 0
 PASS | N5 bare Curve in generic code (the K := ℚ default) | refused | other errors: 0
 PASS | N6 bare OrderBasis in a generic statement | refused | other errors: 0
-PASS | P1 a ℚ wrapper (allowlisted) using zcertOf passes | accepted | other errors: 0
+PASS | X1 a private declaration with a bare Curve, used by a generic one | refused | other errors: 0
+PASS | X1b Curve.mk at ℚ in a generic declaration | refused | other errors: 0
+PASS | X2 Curve applied to an abbreviation of ℚ | refused | other errors: 0
+PASS | X6 a bare-Curve constant outside NS, used by generic code | refused | other errors: 0
+PASS | X4 CompPoly Ext arithmetic (NF P's representation) in generic code | refused | other errors: 0
+PASS | X9 a declaration nested under an allowlisted wrapper (irrQZ.*) using NF | refused | other errors: 0
+PASS | X3 Curve applied to (id ℚ) | refused | other errors: 0
+PASS | X5 F1 internal (berlekamp) in generic code, without the Risch.GC ban | refused | other errors: 0
+PASS | X7 Poly ℚ spelled out in a generic definition | refused | other errors: 0
+PASS | X8 Rat.num/den in a generic definition | refused | other errors: 0
+PASS | X10 an implementation reached through a partial def outside NS | refused | other errors: 0
+PASS | X11 @[implemented_by] on a generic definition | refused | other errors: 0
+PASS | P1 a ℚ wrapper (allowlisted by exact name) using zcertOf passes | accepted | other errors: 0
+PASS | P2 a generic definition through the interfaces only passes | accepted | other errors: 0
 all controls behave
 exit 0
 ```
 
-## 10. Open questions for the lead
+## 10. For the lead's confirmation
 
-1. **Trigger T1's threshold:** 80% of the `run_tests.py` limit, projected to the gate (§8), and
-   18,000 MB for the kernel files. Adopt, or another fraction?
-2. **`checkL_toK`, `checkPrin_toK`, `checkRed_toK`** are stated, not proved, in the draft (the first
-   three conversion lemmas are proved). Prove them before sign-off, or at K0-2a (Appendix B's ported
-   ADR 0029 guards are the evidence meanwhile)?
-3. **Appendix C's deny-list and allowlist** are the draft's (`Risch.NumField`, `Risch.AlgC.F2`, F1's
-   implementations, and `Risch.GC` itself since the draft's generic code lives in `Risch.K0Draft`).
-   At the build the generic code lives in `Risch.GC`, so the deny-list becomes the ℚ-only names
-   (`PQ`, `pX`, `pC`, `ofList`, `checkIrrQ`, `checkIrrQZ`, `IrrCert`, `ZCert`) plus the
-   implementation modules, and the allowlist names the ℚ wrapper modules. Sign off that shape now,
-   with the exact lists at the build?
+v2's three questions are closed by the lead's decisions of 2026-11-24 (quoted above). The lead asked
+for a short confirmation of:
+1. **Re-review M-3:** Appendix C's v3 rules (scope by namespace, module and exact allowlist; I1 by
+   defining module; I2 with `whnf` on the type argument, on the closure too; I3 no `ℚ` in data
+   definitions; I4 no `implemented_by`/`extern`) and its controls (§9).
+2. **Re-review M-4:** the sign-off boundary (§7: K0-3 outside, its own amendment with texts), and
+   the stage split (§4's porting order, §6, §7: GCInt's and G5's executable code is K0-3's).
 
-## Appendix A: the Lean texts (draft v2, `Risch.K0Draft`; `~/scratch/adr57/AppADraft.lean`)
+## Appendix A: the Lean texts (draft v3, `Risch.K0Draft`; `~/scratch/adr57/AppADraft.lean`)
 
 Compiles against `main` (`7d92f795`, the branch's merge of `origin/main`) with
 `lake env lean`: no error; the sorried declarations are the statements listed in §9 item 4.
+v3's changes: A.3's extra `BEq` binders dropped; `DegOnePrimeSystem.cofinite`; K0-P2/K0-P3 fixed;
+the three `_toK` proofs (the re-review's, `out/P2-proved.lean`); A.9c; the K0-3 preview markings;
+generated docstrings say `K`.
 Generated by `~/scratch/adr57/gen/assemble.py` from `gen/skeleton.lean` and `main`'s sources
 (`gen/gen.py`'s fixed rewriting, A.2–A.5).
 
@@ -644,7 +755,7 @@ import Mathlib.NumberTheory.Padics.RingHoms
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 
 /-!
-# ADR 0057 (K0) Appendix A, draft v2: the generic curve stack's definitions and statements
+# ADR 0057 (K0) Appendix A, draft v3: the generic curve stack's definitions and statements
 
 A namespaced draft (`Risch.K0Draft`) that compiles against `main`, so the generic texts can be
 signed off before the build (review H-1). In the build these replace the ℚ definitions in place
@@ -667,6 +778,11 @@ Sections:
 * A.9 the `K = ℚ` compatibility checks (review M-5; the draft of the permanent test);
 * A.10 base change `Curve ℚ → Curve K` and its irreducibility source (review M-2 (c));
 * A.11 the Schur lemmas (review M-4, L-1, L-2) and non-vacuity of realizations.
+
+**Outside this sign-off (re-review M-4): K0-3's texts**, included as previews only: A.1's
+`DegOnePrime`, `DegOnePrime.Realizes`, `DegOnePrimeSystem`; A.7's `exists_reduced`; A.8's
+`degOnePrimeQ` and its helpers; A.11's Schur lemmas. K0-3 restates them in its own amendment, with
+the generic G5 and GCInt texts, and stops for sign-off before its build.
 -/
 
 set_option linter.unusedSectionVars false
@@ -782,7 +898,7 @@ structure SRepK (K : Type) [Zero K] (W : Type) where
   inf : Option (List (PlaceWK K W))
 deriving Inhabited
 
-/-- **K0-R1 (review M-2 (a)). Reduction at a degree-1 prime, computable.** A prime `p`, a test
+/-- **K0-R1 (review M-2 (a); K0-3's, preview). Reduction at a degree-1 prime, computable.** A prime `p`, a test
 of `p`-integrality and the residue in `ZMod p`. Over `NF P` the implementation (K0-3) is a root
 `r` of `P` mod `p`, `p` past the bounds of L-1; generic code (G5 over `K`) reduces through this
 interface only (decision 5), never through `NF`'s representation. -/
@@ -798,7 +914,7 @@ structure DegOnePrime.Realizes {K : Type} [Field K] (R : DegOnePrime K) [Fact R.
   isInt_iff : ∀ a, R.isInt a = true ↔ ‖σ a‖ ≤ 1
   res_eq : ∀ a (h : ‖σ a‖ ≤ 1), PadicInt.toZMod (⟨σ a, h⟩ : ℤ_[R.p]) = R.res a
 
-/-- **K0-R2 (review M-2 (a), M-4). The service:** for every bound `B` and modulus `n ≥ 1`, a
+/-- **K0-R2 (review M-2 (a), M-4; K0-3's, preview). The service:** for every bound `B` and modulus `n ≥ 1`, a
 degree-1 prime `p > B` with `p ≡ 1 (mod n)`, realized by some `σ_p`. Its existence for `NF P` is the
 general Schur lemma (A.11, `exists_prime_gt_root_mod_one`), applied to `P` and `Φ_n`. -/
 structure DegOnePrimeSystem (K : Type) [Field K] where
@@ -808,6 +924,10 @@ structure DegOnePrimeSystem (K : Type) [Field K] where
   cong : ∀ B n, 0 < n → (find B n).p % n = 1 % n
   realizes : ∀ B n, letI : Fact (find B n).p.Prime := ⟨prime B n⟩
     ∃ σ : K →+* ℚ_[(find B n).p], (find B n).Realizes σ
+  /-- Re-review L-3: every nonzero element is a `p`-unit at all service primes past some bound (the
+  termination and completeness of G5's prime search over `K`). -/
+  cofinite : ∀ n (a : K), a ≠ 0 → ∃ B₀, ∀ B, B₀ ≤ B →
+    (find B n).isInt a = true ∧ (find B n).res a ≠ 0
 
 /-! ## A.2 Helpers and G1 (ADR 0025's executable layer), generic -/
 
@@ -953,7 +1073,7 @@ def Curve.atInf (C : (Curve K)) : (Curve K) :=
 
 /-! ## A.3 G2 (places and fibres), generic; the checkers take an `IrrCertSystem` only (M-2 (d)) -/
 
-/-- Elements of `ℚ(θ) = ℚ[z]/(μ)` as polynomials in `z`, reduced mod `μ`. Truncated series in
+/-- Elements of `K(θ) = K[z]/(μ)` as polynomials in `z`, reduced mod `μ`. Truncated series in
 `t` are lists of such elements; polynomials in `Z` over series are lists of series. -/
 def nred (μ a : (Poly K)) : (Poly K) := a % μ
 
@@ -962,7 +1082,7 @@ def smul' (μ : (Poly K)) (T : ℕ) (u v : List (Poly K)) : List (Poly K) :=
 
 def sadd (T : ℕ) (u v : List (Poly K)) : List (Poly K) := (List.range T).map fun k => lget u k + lget v k
 
-/-- `a(x(t))` for `a ∈ ℚ[x]` (Horner), `x(t)` a truncated series. -/
+/-- `a(x(t))` for `a ∈ K[x]` (Horner), `x(t)` a truncated series. -/
 def sevalQ (μ : (Poly K)) (T : ℕ) (a : (Poly K)) (xs : List (Poly K)) : List (Poly K) :=
   (List.range (a.natDegree + 1)).reverse.foldl (fun acc i =>
     sadd T (smul' μ T acc xs) [pCK (a.coeff i)]) []
@@ -979,7 +1099,7 @@ def zmul (μ : (Poly K)) (T : ℕ) (u v : (SZ K)) : (SZ K) :=
 def sord (μ : (Poly K)) (T : ℕ) (s : List (Poly K)) : ℕ :=
   ((List.range T).find? fun k => nred μ (lget s k) != 0).getD T
 
-variable {W : Type} [Inhabited W] [BEq K] [LawfulBEq K]
+variable {W : Type} [Inhabited W]
 
 /-- `x(t) = α + c tᵉ`, truncated at `T`. -/
 def PlaceWK.xs (w : (PlaceWK K W)) (T : ℕ) : List (Poly K) :=
@@ -995,7 +1115,7 @@ def PlaceWK.G (C : (Curve K)) (w : (PlaceWK K W)) (T : ℕ) : (SZ K) :=
     let ypow := (List.range i).foldl (fun p _ => zmul w.μ T p yz) [[1]]
     zadd T acc (ypow.map fun s => smul' w.μ T (sevalQ w.μ T a xs) s)) []
 
-/-- The expansion of an element with coordinates `u` (over `ℚ[x]`, basis `B`): numerator and
+/-- The expansion of an element with coordinates `u` (over `K[x]`, basis `B`): numerator and
 denominator series, `t`-truncated at `T` (the numerator uses the truncated `y`). -/
 def PlaceWK.elemSeries (C : (Curve K)) (B : (OrderBasis K)) (w : (PlaceWK K W)) (T : ℕ) (u : List (Poly K)) :
     List (Poly K) × List (Poly K) :=
@@ -1054,7 +1174,7 @@ def checkFibreK (S : IrrCertSystem K W) (C : (Curve K)) (B : (OrderBasis K)) (fw
     oi + 1 < wi.ys.length && sord wi.μ Ti ni > oi &&
     oj < wj.ys.length && sord wj.μ Tj nj == oj
 
-/-- The numerator polynomial (in `y`, coefficients in `ℚ[x]`) of the element with coordinates `u`. -/
+/-- The numerator polynomial (in `y`, coefficients in `K[x]`) of the element with coordinates `u`. -/
 def numPolyL (B : (OrderBasis K)) (n : ℕ) (u : List (Poly K)) : List (Poly K) :=
   (List.range n).foldl (fun acc j => ladd acc (lscale (lget u j * denExcept B n j) (B.num.getD j []))) []
 
@@ -1239,7 +1359,7 @@ def WSuppK.placeAt (s : (WSuppK K W)) (A : Bool × ℕ × ℕ) : (PlaceWK K W) :
   if A.1 then s.inf.places.getD A.2.2 default else ((s.fins.getD A.2.1 default).places).getD A.2.2 default
 
 /-- **G4-D13.** `D` is maximally reduced along the listed rational place `A`: all multiplicities
-`≥ 0`, `A`'s residue field is `ℚ` (`deg μ = 1`), and an `L(D - A)` certificate with every `dⱼ < 0`
+`≥ 0`, `A`'s residue field is `K` (`deg μ = 1`), and an `L(D - A)` certificate with every `dⱼ < 0`
 for `j < n`, read through `getD` (so `L(D - A) = 0`; v2, review M-2). -/
 def checkRedK (S : IrrCertSystem K W) (C : (Curve K)) (B : (OrderBasis K)) (mc : (MaxCert K)) (Bi : (OrderBasis K)) (mci : (MaxCert K))
     (s : (WSuppK K W)) (m : Mults) (A : Bool × ℕ × ℕ) (lc : (LCert K)) : Bool :=
@@ -1596,7 +1716,7 @@ theorem reduced_principal (A : Place C) (hA : Place.IsRational C A) (D : Divisor
     (ha : PrincipalRel C (D + r • Finsupp.single A 1) 0 a) : D = 0 ∧ r = 0 := by
   sorry
 
-/-- **K0-DS10 (D-S10, generic: the constant field is `K`).** -/
+/-- **K0-DS10 (D-S10, generic: the constant field is `K`; its ℚ instance is `constField_eq_rat`).** -/
 theorem constField_eq (A : Place C) (hA : Place.IsRational C A) (z : FF C) (hz : IsAlgebraic K z) :
     ∃ q : K, z = algebraMap K (FF C) q := by
   sorry
@@ -1612,7 +1732,8 @@ theorem checkPrin_complete (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis 
         ∃ pc : PCert K, checkPrinK S C B mc Bi mci (repS s r) mD mE pc = true := by
   sorry
 
-/-- **K0-E2 (E-S2, `exists_reduced`, over `K`; TD-S route (a)).** Reduced representatives exist
+/-- **K0-E2 (E-S2, `exists_reduced`, over `K`; TD-S route (a); K0-3's, preview: it rests on G5's
+Riemann and reduction layers, re-review L-4).** Reduced representatives exist
 over `K`. The ℚ proof lifts to `PadicAlgCl 2`; over `K` through any embedding of `K` into it
 (`K` algebraic over ℚ). -/
 theorem exists_reduced (hK : Algebra.IsAlgebraic ℚ K) (f : Poly K) (hf : superF C = some f)
@@ -1654,7 +1775,7 @@ theorem findPrime_cong (B n : ℕ) (hn : 0 < n) : findPrime B n % n = 1 % n := b
   rw [show max n 1 = n by omega] at h
   exact h
 
-/-- **K0-R3. ℚ's degree-1 prime service** (every prime of ℚ has degree 1; `σ_p` is the inclusion
+/-- **K0-R3 (K0-3's, preview). ℚ's degree-1 prime service** (every prime of ℚ has degree 1; `σ_p` is the inclusion
 `ℚ → ℚ_p`, unique). -/
 def degOnePrimeQ : DegOnePrimeSystem ℚ where
   find B n := ⟨findPrime B n, fun a => a.den % findPrime B n != 0, ratRes (findPrime B n)⟩
@@ -1662,6 +1783,8 @@ def degOnePrimeQ : DegOnePrimeSystem ℚ where
   gt B n := findPrime_gt B n
   cong B n hn := findPrime_cong B n hn
   realizes B n := by
+    sorry
+  cofinite n a ha := by
     sorry
 
 /-- In the build `Curve` is one type (`GC.Curve = Curve ℚ`); in this draft the two are distinct,
@@ -1773,7 +1896,32 @@ theorem checkL_toK (C : GC.Curve) (B : GC.OrderBasis) (mc : GC.MaxCert) (Bi : GC
     (mci : GC.MaxCert) (s : GC.WSupp) (m : Mults) (lc : GC.LCert) :
     GC.checkL C B mc Bi mci s m lc = checkLK irrQZ (Curve.ofGC C) (OrderBasis.ofGC B)
       (MaxCert.ofGC mc) (OrderBasis.ofGC Bi) (MaxCert.ofGC mci) (WSupp.toK s) m (LCert.ofGC lc) := by
-  sorry
+  have hfins : (WSupp.toK s).fins = s.fins.map FibreW.toK := rfl
+  have hinfp : (WSupp.toK s).inf = FibreW.toK s.inf := rfl
+  have hpl : ∀ fw : GC.FibreW, (FibreW.toK fw).places = fw.places.map PlaceW.toK := fun _ => rfl
+  have hπ : ∀ fw : GC.FibreW, (FibreW.toK fw).π = fw.π := fun _ => rfl
+  have hmults : ∀ m, checkMults (WSupp.toK s) m = GC.checkMults s m := by
+    intro m
+    simp only [checkMults, GC.checkMults, hfins, hinfp, hpl, List.length_map, List.zip_map_left, List.all_map,
+      Function.comp_def, Prod.map_fst, Prod.map_snd, id_eq]
+  have hmem : ∀ δ w m u, memFin (Curve.ofGC C) (OrderBasis.ofGC B) δ (PlaceW.toK w) m u = GC.memFin C B δ w m u :=
+    fun _ _ _ _ => rfl
+  have hband : ∀ δ w m u, bandFin (Curve.ofGC C) (OrderBasis.ofGC B) δ (PlaceW.toK w) m u = GC.bandFin C B δ w m u :=
+    fun _ _ _ _ => rfl
+  have hpsi : ∀ N δ fw ms, psiFin (Curve.ofGC C) (OrderBasis.ofGC B) N δ (FibreW.toK fw) ms = GC.psiFin C B N δ fw ms := by
+    intro N δ fw ms
+    simp only [psiFin, GC.psiFin, hpl, hπ, List.zip_map_left, List.flatMap_map, Prod.map_fst, Prod.map_snd, id_eq, hband]
+    rfl
+  have hinf : ∀ S w m a, memInf (Curve.ofGC C) S (PlaceW.toK w) m a = GC.memInf C S w m a := fun _ _ _ _ => rfl
+  have hpsiI : ∀ S As fw ms, psiInf (Curve.ofGC C) S As (FibreW.toK fw) ms = GC.psiInf C S As fw ms := by
+    intro S As fw ms
+    simp only [psiInf, GC.psiInf, hpl, List.zip_map_left, List.flatMap_map, Prod.map_fst, Prod.map_snd, id_eq]
+    rfl
+  have hic : infCoords (Curve.ofGC C) (OrderBasis.ofGC B) = GC.infCoords C B := rfl
+  simp only [checkLK, ← checkSupp_toK, hmults]
+  simp only [GC.checkL, hfins, hinfp, hpl, hπ, List.map_map, Function.comp_def,
+    List.length_map, List.zip_map_left, List.all_map, Prod.map_fst, Prod.map_snd, id_eq, hmem, hpsi, hinf, hpsiI, hic]
+  rfl
 
 /-- **K0-Q3.** The principal-divisor check likewise. -/
 theorem checkPrin_toK (C : GC.Curve) (B : GC.OrderBasis) (mc : GC.MaxCert) (Bi : GC.OrderBasis)
@@ -1781,7 +1929,20 @@ theorem checkPrin_toK (C : GC.Curve) (B : GC.OrderBasis) (mc : GC.MaxCert) (Bi :
     GC.checkPrin C B mc Bi mci s mD mE pc = checkPrinK irrQZ (Curve.ofGC C) (OrderBasis.ofGC B)
       (MaxCert.ofGC mc) (OrderBasis.ofGC Bi) (MaxCert.ofGC mci) (WSupp.toK s) mD mE
       (PCert.ofGC pc) := by
-  sorry
+  have hfins : (WSupp.toK s).fins = s.fins.map FibreW.toK := rfl
+  have hinfp : (WSupp.toK s).inf = FibreW.toK s.inf := rfl
+  have hpl : ∀ fw : GC.FibreW, (FibreW.toK fw).places = fw.places.map PlaceW.toK := fun _ => rfl
+  have hπ : ∀ fw : GC.FibreW, (FibreW.toK fw).π = fw.π := fun _ => rfl
+  have hmults : ∀ m, checkMults (WSupp.toK s) m = GC.checkMults s m := by
+    intro m
+    simp only [checkMults, GC.checkMults, hfins, hinfp, hpl, List.length_map, List.zip_map_left, List.all_map,
+      Function.comp_def, Prod.map_fst, Prod.map_snd, id_eq]
+  have hof : ∀ δ w u, ordFin (Curve.ofGC C) (OrderBasis.ofGC B) δ (PlaceW.toK w) u = GC.ordFin C B δ w u := fun _ _ _ => rfl
+  have hoi : ∀ δ w u, ordInf (Curve.ofGC C) (OrderBasis.ofGC B) δ (PlaceW.toK w) u = GC.ordInf C B δ w u := fun _ _ _ => rfl
+  simp only [checkPrinK, ← checkSupp_toK, hmults]
+  simp only [GC.checkPrin, hfins, hinfp, hpl, hπ, List.map_map, Function.comp_def,
+    List.length_map, List.zip_map_left, List.all_map, Prod.map_fst, Prod.map_snd, id_eq, hof, hoi]
+  rfl
 
 /-- **K0-Q3.** The reducedness check likewise. -/
 theorem checkRed_toK (C : GC.Curve) (B : GC.OrderBasis) (mc : GC.MaxCert) (Bi : GC.OrderBasis)
@@ -1789,7 +1950,101 @@ theorem checkRed_toK (C : GC.Curve) (B : GC.OrderBasis) (mc : GC.MaxCert) (Bi : 
     GC.checkRed C B mc Bi mci s m A lc = checkRedK irrQZ (Curve.ofGC C) (OrderBasis.ofGC B)
       (MaxCert.ofGC mc) (OrderBasis.ofGC Bi) (MaxCert.ofGC mci) (WSupp.toK s) m A
       (LCert.ofGC lc) := by
-  sorry
+  have hd : PlaceW.toK default = default := rfl
+  have hfd : FibreW.toK default = default := rfl
+  have hg : ∀ (l : List GC.PlaceW) (i : ℕ), (l.map PlaceW.toK).getD i default = PlaceW.toK (l.getD i default) := by
+    intro l i; rw [← hd, List.getD_map]
+  have hgf : ∀ (l : List GC.FibreW) (i : ℕ), (l.map FibreW.toK).getD i default = FibreW.toK (l.getD i default) := by
+    intro l i; rw [← hfd, List.getD_map]
+  have hpa : (WSupp.toK s).placeAt A = PlaceW.toK (s.placeAt A) := by
+    unfold WSuppK.placeAt GC.WSupp.placeAt
+    split <;> simp only [WSupp.toK, FibreW.toK, hg, hgf]
+  simp only [checkRedK, hpa, ← checkL_toK]
+  simp only [GC.checkRed, WSupp.toK, FibreW.toK, List.length_map, hgf]
+  rfl
+
+/-! ### A.9c Compatibility of the helpers, A.5 and the Mathlib side (re-review L-2) -/
+
+section Compat2
+
+example : (zget (K := ℚ)) = GC.zget := rfl
+example : (zadd (K := ℚ)) = GC.zadd := rfl
+example (B : GC.OrderBasis) : numPolyL (OrderBasis.ofGC B) = GC.numPolyL B := rfl
+example : (colN (K := ℚ)) = GC.colN := rfl
+example (n : ℕ) : powB (K := ℚ) n = OrderBasis.ofGC (GC.powB n) := rfl
+example (n : ℕ) (mc : GC.MaxCert) : prodCoords n (MaxCert.ofGC mc) = GC.prodCoords n mc := rfl
+example (C : GC.Curve) : superF (Curve.ofGC C) = G5.superF C := rfl
+
+/-- ℚ's `SRep` converted (re-review L-2: C4-S1's `∀ r : SRepK` needs it). -/
+def SRep.toK (r : G5.SRep) : SRepK ℚ (GC.IrrCert × Option NumField.ZCert) :=
+  ⟨r.fin.map (·.map (·.map PlaceW.toK)), r.inf.map (·.map PlaceW.toK)⟩
+
+theorem checkMults_toK (s : GC.WSupp) (m : Mults) : checkMults (WSupp.toK s) m = GC.checkMults s m := by
+  simp only [checkMults, GC.checkMults, WSupp.toK, FibreW.toK, List.length_map, List.zip_map_left,
+    List.all_map, Function.comp_def, Prod.map_fst, Prod.map_snd, id_eq]
+
+theorem repFibre_toK (fw : GC.FibreW) (o : Option (List GC.PlaceW)) :
+    repFibre (FibreW.toK fw) (o.map (·.map PlaceW.toK)) = FibreW.toK (G5.repFibre fw o) := by
+  cases o <;> rfl
+
+theorem repS_toK (s : GC.WSupp) (r : G5.SRep) : repS (WSupp.toK s) (SRep.toK r) = WSupp.toK (G5.repS s r) := by
+  have hn : (none : Option (List (PlaceWK ℚ (GC.IrrCert × Option NumField.ZCert)))) =
+      (none : Option (List GC.PlaceW)).map (·.map PlaceW.toK) := rfl
+  simp only [repS, G5.repS, WSupp.toK, SRep.toK]
+  congr 1
+  · apply List.ext_getElem (by simp)
+    intro i h1 h2
+    have hgd : ∀ (l : List (Option (List GC.PlaceW))) (j : ℕ),
+        (l.map (Option.map (List.map PlaceW.toK))).getD j none = (l.getD j none).map (List.map PlaceW.toK) := by
+      intro l j; rw [hn, List.getD_map]
+    simp only [List.getElem_mapIdx, List.getElem_map]
+    simp only [show (fun x : Option (List GC.PlaceW) => Option.map (fun x => List.map PlaceW.toK x) x) =
+      Option.map (List.map PlaceW.toK) from rfl, hgd, repFibre_toK]
+  · exact repFibre_toK _ _
+
+theorem precAtLeast_toK (s : GC.WSupp) (N₀ : ℕ) : precAtLeast (WSupp.toK s) N₀ = G5.precAtLeast s N₀ := by
+  simp only [precAtLeast, G5.precAtLeast, WSupp.toK, FibreW.toK, List.all_map, Function.comp_def]
+  rfl
+
+theorem checkRepOld_toK (C : GC.Curve) (B Bi : GC.OrderBasis) (s : GC.WSupp) (r : G5.SRep) :
+    checkRepOldK irrQZ (Curve.ofGC C) (OrderBasis.ofGC B) (OrderBasis.ofGC Bi) (WSupp.toK s) (SRep.toK r) =
+      G5.checkRepOld C B Bi s r := by
+  have hn : (none : Option (List (PlaceWK ℚ (GC.IrrCert × Option NumField.ZCert)))) =
+      (none : Option (List GC.PlaceW)).map (·.map PlaceW.toK) := rfl
+  have hfd : FibreW.toK default = default := rfl
+  have hgf : ∀ (l : List GC.FibreW) (i : ℕ), (l.map FibreW.toK).getD i default = FibreW.toK (l.getD i default) := by
+    intro l i; rw [← hfd, List.getD_map]
+  simp only [checkRepOldK, G5.checkRepOld, WSupp.toK, SRep.toK, List.length_map, hn, List.getD_map,
+    Option.isNone_map, hgf, ← checkFibre_toK]
+  rw [show (Curve.ofGC C).atInf = Curve.ofGC C.atInf from rfl, ← checkFibre_toK]
+
+theorem placeAt_toK (s : GC.WSupp) (A : Bool × ℕ × ℕ) :
+    (WSupp.toK s).placeAt A = PlaceW.toK (s.placeAt A) := by
+  have hd : PlaceW.toK default = default := rfl
+  have hfd : FibreW.toK default = default := rfl
+  have hg : ∀ (l : List GC.PlaceW) (i : ℕ), (l.map PlaceW.toK).getD i default = PlaceW.toK (l.getD i default) := by
+    intro l i; rw [← hd, List.getD_map]
+  have hgf : ∀ (l : List GC.FibreW) (i : ℕ), (l.map FibreW.toK).getD i default = FibreW.toK (l.getD i default) := by
+    intro l i; rw [← hfd, List.getD_map]
+  unfold WSuppK.placeAt GC.WSupp.placeAt
+  split <;> simp only [WSupp.toK, FibreW.toK, hg, hgf]
+
+/-- The Mathlib side at `K = ℚ`: the function fields are main's, and the meanings agree. -/
+example (C : GC.Curve) : (Curve.ofGC C).toPolyK = C.toPolyK := rfl
+example (C : GC.Curve) : FF (Curve.ofGC C) = GC.FF C := rfl
+
+theorem xSeries_toK (w : GC.PlaceW) : (PlaceW.toK w).xSeries = w.xSeries := rfl
+
+theorem isExpansion_toK (C : GC.Curve) [hC : Fact (Irreducible C.toPolyK)] (w : GC.PlaceW) {R : Type}
+    [CommRing R] (ι : AdjoinRoot (CPolynomial.toPoly w.μ) ≃+* R) (ε : GC.FF C →+* LaurentSeries R) :
+    letI : Fact (Irreducible (Curve.ofGC C).toPolyK) := hC
+    IsExpansion (Curve.ofGC C) (PlaceW.toK w) ι ε ↔ GC.IsExpansion C w ι ε := Iff.rfl
+
+theorem placeIs_toK (C : GC.Curve) [hC : Fact (Irreducible C.toPolyK)] (w : GC.PlaceW) (P : Ideal (GC.OC C)) :
+    letI : Fact (Irreducible (Curve.ofGC C).toPolyK) := hC
+    PlaceIs (Curve.ofGC C) (PlaceW.toK w) P ↔ GC.PlaceIs C w P := Iff.rfl
+
+end Compat2
 
 /-! ## A.10 Base change `Curve ℚ → Curve K` (review M-2 (c)) -/
 
@@ -1817,7 +2072,7 @@ theorem irreducible_baseChange_superF (C : GC.Curve) (f : PQ) (hf : G5.superF C 
 
 end BaseChange
 
-/-! ## A.11 The Schur lemmas (review M-4, L-1, L-2) and non-vacuity -/
+/-! ## A.11 The Schur lemmas (review M-4, L-1, L-2; K0-3's, preview) and non-vacuity -/
 
 /-- **K0-P1 (review M-4). Schur's lemma for a general polynomial:** a nonconstant `F ∈ ℤ[X]` has a
 root mod infinitely many primes. Mathlib's `Nat.exists_prime_gt_modEq_one` is the cyclotomic case;
@@ -1834,15 +2089,17 @@ denominators of the quotients in `Φ_n(h(X)) = F·Q_h`, `P(k(X)) = F·Q_k` (L-1)
 element is part of the proof only (review L-2): no certificate is computed. -/
 theorem exists_prime_gt_root_mod_one (P : Polynomial ℤ) (hP : 0 < P.natDegree) (n : ℕ)
     (hn : 0 < n) (B : ℕ) :
-    ∃ p : ℕ, B < p ∧ p.Prime ∧ p % n = 1 ∧
+    ∃ p : ℕ, B < p ∧ p.Prime ∧ p % n = 1 % n ∧
       ∃ r : ZMod p, (P.map (Int.castRingHom (ZMod p))).IsRoot r := by
   sorry
 
-/-- **K0-P3 (review L-2): TD-S route (a)'s prime**, decided directly by the run at each candidate
-`p` (no primitive-element certificate): `Yⁿ − a` has a root mod `p` and `p ≡ 1 (mod n)`, so it
-splits completely mod `p`. Existence (the termination of the search) is K0-P2 for `Xⁿ − a`. -/
-theorem exists_prime_gt_pow_root (n : ℕ) (hn : 0 < n) (a : ℤ) (B : ℕ) :
-    ∃ p : ℕ, B < p ∧ p.Prime ∧ p % n = 1 ∧ ∃ y : ZMod p, y ^ n = a := by
+/-- **K0-P3 (review L-2, re-review M-2, L-5): TD-S route (a)'s prime**, decided directly by the run at
+each candidate `p` (no primitive-element certificate): `p ≡ 1 (mod n)`, `p ∤ n`, `p` past `a`'s
+numerator and denominator, and `Yⁿ − a` has a root mod `p` (so it splits completely mod `p`). `a = T(x₀)`
+is rational. Existence (the termination of the search) is K0-P2 for `den(a)ⁿ·Xⁿ − num(a)·den(a)ⁿ⁻¹`. -/
+theorem exists_prime_gt_pow_root (n : ℕ) (hn : 0 < n) (a : ℚ) (ha : a ≠ 0) (B : ℕ) :
+    ∃ p : ℕ, B < p ∧ p.Prime ∧ p % n = 1 % n ∧ ¬ p ∣ n ∧ ¬ (p : ℤ) ∣ a.num ∧ ¬ p ∣ a.den ∧
+      ∃ y : ZMod p, y ^ n * (a.den : ZMod p) = (a.num : ZMod p) := by
   sorry
 
 /-- **K0-N1 (non-vacuity, checklist item 10).** A realization of an algebraic `K` exists: an
@@ -1857,7 +2114,7 @@ end Risch.K0Draft
 
 ## Appendix B: the tests (`~/scratch/adr57/AppBTests.lean`)
 
-Appended to Appendix A by the mutation harness. Draft + tests: no error, 57 s, 4.6 GB peak.
+Appended to Appendix A by the mutation harness (264 `#guard` lines). Draft + tests: no error, 58 s, 4.6 GB peak.
 Generated by `~/scratch/adr57/gen/gentests.py`: Parts 1 and 1b are `Test/GCChecks.lean` and
 `Test/Adr29Checks.lean` (data verbatim, their checkers re-pointed at the generic ones); Parts 2, 2b
 and 3 are new.
@@ -3108,88 +3365,152 @@ end Risch.GC.K0T29
 Appended to Appendix A; its controls are `~/scratch/adr57/ifneg.py` (§9).
 
 ```lean
-/-! # A.12 (draft) The interface check, Lean-side (review M-6)
+/-! # A.12 (draft v3) The interface check, Lean-side (review M-6; re-review M-3)
 
-`#k0_iface_check NS allow [w₁, …]` inspects every declaration of the current file under `NS` that is
-not a ℚ wrapper (a name with an allowed prefix), and fails if
-* **(I1)** its type or value uses a constant of an implementation (the deny-list below: number-field
-  arithmetic, F1/F2's implementations, ℚ's fast path, main's ℚ stack), or a ℚ wrapper of `NS`
-  itself (so a re-export through a wrapper is caught as well as a direct use);
-* **(I2)** its type or value applies a generic structure of `NS` to `ℚ` (the `K := ℚ` default
-  leaking into generic code: a bare `Curve` elaborates to `Curve ℚ`).
+`#k0_iface_check ns NS mods [M₁, …] allow [w₁, …]` checks every declaration **in scope**: one whose
+name (a private name read as its user name) is under `NS`, declared in this file or in a module
+under one of the prefixes `Mᵢ`, and not an allowlisted ℚ wrapper. The allowlist is **exact names**
+(relative to `NS`); a wrapper's own auxiliary declarations (`match_`, `proof_`, `eq_`, `_…`) go
+with it, but nothing else nested under it (re-review X9). This scope works inside `Risch.GC` at the
+build: the generic stack's modules are listed, and the ℚ wrappers that live beside the generic code
+are named one by one.
 
-It reads constants, not imports, so neither a transitive import of an implementation module nor a
-re-export defeats it (review M-6). In the build, `NS` is the generic modules' declarations and the
-ℚ-only names (`PQ`, `pX`, `pC`, `ofList`, `checkIrrQ`, `checkIrrQZ`, `IrrCert`) join the deny-list. -/
+For each declaration in scope (its type and value, a structure's constructor type), the check
+refuses:
+* **(I1)** a constant **defined in an implementation module** (`Risch.NumField.*`, `Risch.Fac.*`,
+  `Risch.AlgC.F2.*`, CompPoly's `Fields.Extension.*`: `NF P`, F1 and F2, `Ext` arithmetic), or a
+  ℚ-only name of the stack (`PQ`, `pX`, `pC`, `ofList`, `checkIrrQ`, `checkIrrQZ`, `IrrCert`), or
+  an allowlisted ℚ wrapper (a re-export through a wrapper);
+* **(I2)** a constant of a generic structure's namespace (the type, `mk`, projections, recursors and
+  definitions under it) whose `K` argument **reduces** to `ℚ` (`whnf`, so an abbreviation of `ℚ` or
+  `id ℚ` is seen; re-review X1b, X2, X3): the `K := ℚ` default leaking into generic code;
+* **(I3)** for a definition (data, not a proof or a `Prop`): any use of `ℚ` (`Rat` or `Rat.*`), so
+  reductions go through the degree-1-prime service and not through `.num`/`.den` (re-review X7, X8;
+  the lead's M-2 (a));
+* **(I4)** an `@[implemented_by]` or `@[extern]` attribute (it hides the evaluated code from the
+  constant scan).
 
-open Lean Elab Command in
-elab "#k0_iface_check " ns:ident " allow " "[" al:ident,* "]" : command => do
+I1 and I2 are also applied to the **closure**: the Risch constants (and this file's) outside the
+scope that a declaration in scope uses, transitively (a re-export or a leak through a neutral
+name, re-review X6). Default parameter values (`optParam`, the `K := ℚ` of the structures'
+binders) are not uses. -/
+
+open Lean Elab Command Meta in
+elab "#k0_iface_check " "ns " ns:ident " mods " "[" ms:ident,* "]" " allow " "[" al:ident,* "]" :
+    command => do
   let env ← getEnv
   let nsN := ns.getId
+  let mods : Array Name := ms.getElems.map (·.getId)
   let allow : Array Name := al.getElems.map (nsN ++ ·.getId)
-  let denyPfx : List Name := [`Risch.NumField, `Risch.AlgC.F2, `Risch.GC]
-  let denyExact : List Name := [`Risch.AlgC.zcertOf, `Risch.AlgC.factorQ, `Risch.AlgC.factorSystemQ,
-    `Risch.AlgC.irrCertSystemQ]
-  let okPfx : List Name := [`Risch.GC.Mults]  -- `Mults` has no field in it: shared, not generic
+  let denyMods : List Name := [`Risch.NumField, `Risch.Fac, `Risch.AlgC.F2, `CompPoly.Fields.Extension]
+  let denyExact : List Name := [`Risch.GC.PQ, `Risch.GC.pX, `Risch.GC.pC, `Risch.GC.ofList,
+    `Risch.GC.checkIrrQ, `Risch.GC.checkIrrQZ, `Risch.GC.IrrCert]
   let generic : List Name := [`Curve, `OrderBasis, `MaxCert, `LCert, `PCert, `Mat, `SZ, `PlaceWK,
     `FibreWK, `WSuppK, `SRepK].map (nsN ++ ·)
-  let isAllowed (n : Name) : Bool := allow.any (·.isPrefixOf n)
-  let isDenied (c : Name) : Bool := (denyPfx.any (·.isPrefixOf c) && !(okPfx.any (·.isPrefixOf c))) ||
-    denyExact.contains c || isAllowed c
-  -- constants of the Risch package (or of this file), whose own uses are followed (I1 through a
-  -- re-export); Mathlib's and CompPoly's are leaves
-  let inRisch (c : Name) : Bool := match env.getModuleIdxFor? c with
-    | some i => env.header.moduleNames[i.toNat]!.getRoot == `Risch
-    | none => true
-  let uses (c : Name) : Array Name := match env.find? c with
-    | some ci => (ci.type :: (match ci.value? with | some v => [v] | none => [])).foldl
-        (fun acc e => acc ++ e.getUsedConstants) #[]
-    | none => #[]
-  -- reach c = some d: c's closure (through Risch constants outside NS's generic part) hits d
-  let mut memo : Std.HashMap Name (Option Name) := {}
+  let userName (n : Name) : Name := (privateToUserName? n).getD n
+  let modOf (c : Name) : Option Name := (env.getModuleIdxFor? c).map fun i => env.header.moduleNames[i.toNat]!
+  let isAux (s : String) : Bool := s.startsWith "_" || s.startsWith "match_" || s.startsWith "proof_" ||
+    s.startsWith "eq_" || s == "eq_def"
+  let isAllowed (n : Name) : Bool := allow.any fun a =>
+    let u := userName n
+    a == u || (a.isPrefixOf u && (u.components.drop a.components.length).all fun c => isAux c.toString)
+  let inScope (n : Name) : Bool :=
+    nsN.isPrefixOf (userName n) && !isAllowed n &&
+      (match modOf n with | none => true | some m => mods.any (·.isPrefixOf m))
+  let isDenied (c : Name) : Bool :=
+    (match modOf c with | some m => denyMods.any (·.isPrefixOf m) | none => false) ||
+      denyExact.contains c || isAllowed c
+  let follow (c : Name) : Bool := !inScope c &&
+    (match modOf c with | some m => m.getRoot == `Risch | none => true)
+  let stripOpt (e : Expr) : Expr :=
+    e.replace fun x => if x.isAppOfArity ``optParam 2 then some x.appFn!.appArg! else none
+  let exprsOf (c : Name) : List Expr := match env.find? c with
+    | some ci => (ci.type :: (match ci.value? with | some v => [v] | none => [])).map stripOpt
+    | none => []
+  -- I2 on one expression: a generic-structure constant applied to (something reducing to) ℚ
+  let leakIn (e : Expr) : MetaM (Option String) := do
+    let mut found : Option String := none
+    let subs : Array Expr := Id.run do
+      let mut acc := #[]
+      let mut todo := #[e]
+      while !todo.isEmpty do
+        let x := todo.back!
+        todo := todo.pop
+        match x with
+        | .app f a => acc := acc.push x; todo := (todo.push f).push a
+        | .lam _ t b _ | .forallE _ t b _ => todo := (todo.push t).push b
+        | .letE _ t v b _ => todo := ((todo.push t).push v).push b
+        | .mdata _ b | .proj _ _ b => todo := todo.push b
+        | _ => pure ()
+      return acc
+    for x in subs do
+      if found.isSome then break
+      let fn := x.getAppFn
+      if let .const g _ := fn then
+        if generic.contains g || generic.contains g.getPrefix then
+          let args := x.getAppArgs
+          if h : 0 < args.size then
+            let k := args[0]
+            if !k.hasLooseBVars && !k.hasFVar && !k.hasMVar then
+              let k' ← try whnf k catch _ => pure k
+              if k'.isConstOf ``Rat then found := some s!"{g} applied to {k}"
+    return found
+  let mut memo : Std.HashMap Name (Option String) := {}
   let mut bad : Array String := #[]
-  let mut seen := 0
-  for (n, ci) in env.constants.map₂.toList do
-    unless nsN.isPrefixOf n do continue
-    if isAllowed n then continue
+  let mut seen : Nat := 0
+  let cands := env.constants.toList.filter fun (n, _) => inScope n
+  for (n, ci) in cands do
     seen := seen + 1
-    let es : List Expr := ci.type :: (match ci.value? with | some v => [v] | none => [])
+    let es := exprsOf n
+    -- I4
+    if (Compiler.getImplementedBy? env n).isSome || isExtern env n then
+      bad := bad.push s!"I4 {n} has @[implemented_by] or @[extern]"
+    -- I3: definitions (data)
+    let isData ← liftTermElabM do
+      match ci with
+      | .thmInfo _ => pure false
+      | _ => return !(← isProp ci.type)
+    if isData then
+      for e in es do
+        if let some r := e.getUsedConstants.find? (fun c => c == ``Rat || (``Rat).isPrefixOf c) then
+          bad := bad.push s!"I3 {n} (a definition) uses {r}"
+          break
     for e in es do
+      -- I2 on the declaration itself
+      if let some r ← liftTermElabM (leakIn e) then bad := bad.push s!"I2 {n}: {r} (the K := ℚ default)"
       for c in e.getUsedConstants do
         if isDenied c then
           bad := bad.push s!"I1 {n} uses {c}"
-        else if inRisch c && !nsN.isPrefixOf c then
-          -- follow c's closure (iterative DFS with memo)
-          let mut stack : Array Name := #[c]
-          let mut hit : Option Name := none
-          let mut visited : Std.HashSet Name := {}
-          while !stack.isEmpty && hit.isNone do
-            let d := stack.back!
-            stack := stack.pop
-            if visited.contains d then continue
-            visited := visited.insert d
-            match memo.get? d with
-            | some (some h) => hit := some h
-            | some none => pure ()
-            | none =>
-              for u in uses d do
-                if isDenied u then hit := some u
-                else if inRisch u && !nsN.isPrefixOf u && !visited.contains u then stack := stack.push u
-          memo := memo.insert c hit
-          if let some h := hit then bad := bad.push s!"I1 {n} uses {c}, which reaches {h}"
-      if let some leak := e.find? (fun x => match x with
-          | .app (.const g _) (.const r _) => generic.contains g && r == ``Rat
-          | _ => false) then
-        bad := bad.push s!"I2 {n} instantiates {leak} (the K := ℚ default)"
+        else if follow c then
+          let mut hit : Option String := memo.getD c none
+          if !memo.contains c then
+            let mut stack : Array Name := #[c]
+            let mut visited : Std.HashSet Name := {}
+            while !stack.isEmpty && hit.isNone do
+              let d := stack.back!
+              stack := stack.pop
+              if visited.contains d then continue
+              visited := visited.insert d
+              if let some (some h) := memo.get? d then hit := some h; break
+              for ed in exprsOf d do
+                if hit.isNone then
+                  if let some r ← liftTermElabM (leakIn ed) then hit := some s!"{d}: {r}"
+                for u in ed.getUsedConstants do
+                  if hit.isNone then
+                    if isDenied u then hit := some s!"{d} uses {u}"
+                    else if follow u && !visited.contains u then stack := stack.push u
+            memo := memo.insert c hit
+          if let some h := hit then bad := bad.push s!"I1/I2 {n} uses {c}, which reaches {h}"
   if bad.isEmpty then
-    logInfo m!"interface check passed: {seen} generic declarations under {nsN}"
+    logInfo m!"interface check passed: {seen} declarations in scope under {nsN}"
   else
     throwError "interface check failed:\n{String.intercalate "\n" bad.toList}"
 
-#k0_iface_check Risch.K0Draft allow [PQ, pXK_rat, pCK_rat, ofListK_rat, irrQZ, ratRes,
+#k0_iface_check ns Risch.K0Draft mods [] allow [PQ, pXK_rat, pCK_rat, ofListK_rat, irrQZ, ratRes,
   exists_prime_gt_mod, findPrime, findPrime_prime, findPrime_gt, findPrime_cong, degOnePrimeQ,
-  Curve.ofGC, OrderBasis.ofGC, MaxCert.ofGC, PlaceW, FibreW, WSupp, LCert.ofGC, PCert.ofGC,
-  checkPlace_toK, checkFibre_toK, checkSupp_toK, checkL_toK, checkPrin_toK, checkRed_toK,
-  detAux_eq, mdet_eq, checkMaxAt_eq, checkMax_eq, _example, Curve.baseChange, toPoly_baseChange,
-  irreducible_baseChange_superF]
+  Curve.ofGC, OrderBasis.ofGC, MaxCert.ofGC, PlaceW.toK, FibreW.toK, WSupp.toK, LCert.ofGC,
+  PCert.ofGC, SRep.toK, checkPlace_toK, checkFibre_toK, checkSupp_toK, checkL_toK, checkPrin_toK,
+  checkRed_toK, detAux_eq, mdet_eq, checkMaxAt_eq, checkMax_eq, checkMults_toK, repFibre_toK,
+  repS_toK, precAtLeast_toK, checkRepOld_toK, placeAt_toK, xSeries_toK, isExpansion_toK,
+  placeIs_toK, Curve.baseChange, toPoly_baseChange, irreducible_baseChange_superF]
 ```
