@@ -224,9 +224,47 @@ review's M5 expected: the narrowing removes the witness realization but the fixe
 TB-S8a, TB-S12 and `CertInA`. The least calibrated parts are still L2 and L5. **This is for the
 lead:** the estimate's top is over the trigger before any line is written.
 
+### The lead's estimate decision (2026-11-24), verbatim
+
+> Estimate decision: proceed, staged: stage 1 the builder and its
+> soundness (including TB-S2a and CertInA), stage 2 completeness (TB-S8,
+> TB-S8a, TB-S12); each stage gets its own stop trigger at its calibrated
+> upper estimate, replacing the single 20,000 trigger; record the
+> decision and the calibration evidence (recent builds well under their
+> calibrated estimates: F2, M1g-b, M1-S12ᵇ) in the ADR. Commit the v3
+> measurement runner changes from ~/scratch/wt-tb, or record precisely
+> what they were, so the reach numbers are reproducible. The targeted
+> re-review is starting.
+
+**The stages, from the v3 estimate's rows** (raw, then ×1.5 calibrated):
+
+| stage | rows | raw | calibrated (stop trigger: its top) |
+|---|---|---|---|
+| **1. the builder and its soundness** | v1's parts other than B5 (the checker, TB-S1, TB-S2, the builder's code, nesting, tests, reach) 3,600–6,700; TB-S2a 400–800; TB-S10a, TB-S10, TB-S11 700–1,400; `CertInA` in `cS` (TB-S7) and the guard 200–500; H4 and the interface 150–350 | 5,050–9,750 | 7,575–**14,625** |
+| **2. completeness** | L1 + L7 400–800; L2 600–1,200; L3 + L4 300–600; TB-S8a 300–700; L5 (`rootOverLog`'s meaning, TB-S6) 300–600; L6 400–800; TB-S12 200–500 | 2,500–5,200 | 3,750–**7,800** |
+| total | | 7,550–14,950 | 11,325–22,425 |
+
+TB-S6 (refusal meanings) is in stage 2 through L5, except `undefined` and `internal`, which are
+stage 1's (TB-S2a's induction, `not_neg_mem_P`).
+
+**Calibration evidence** (the lead: "recent builds well under their calibrated estimates"), from the
+records on `main`:
+
+| build | actual | calibrated estimate | ratio | record |
+|---|---|---|---|---|
+| F2 (ADR 0056) | 1,163 lines | 5,820–14,380 (raw 3,600–8,800) | 0.20× the lower bound; every stage under its lower bound (F2a 176/425, F2b 171/1,600, F2c 151/1,200, F2d 416/2,000, F2e 249/595) | ADR 0056, "Calibration evidence" |
+| M1g-b (ADR 0054) | about 2,110 lines | re-baselined 5,300–13,700 | 0.40× the lower bound (M1-S25 with S25b–d 1,330 vs 3,900–10,600; the `notElementary` cases 540 vs 1,400–3,100); with M1g-a (1,060 vs 2,100–6,000), M1g 3,170 vs 7,400–19,700 | ADR 0054, "Calibration evidence" |
+| M1-S12ᵇ (ADR 0054) | 1,698 added, 244 deleted, in 32 files | re-estimate 2,300–3,300 | 0.74× the lower bound | ADR 0054, "M1-S12ᵇ's size" |
+
+ADR 0054's record's lesson applies to stage 1: where an estimate is dominated by a bridge factor
+for reusing a certificate checker, look first for a direct argument. TB-S2a's localization is such a
+direct argument for v2's coefficient-based specialization. The stage triggers stay at the
+calibrated tops as the lead set them.
+
 ### v3 stop triggers
 
-1. Lines past 20,000 (the estimate's top already passes it: above).
+1. **(The lead, 2026-11-24: replaces the single 20,000 trigger.)** Stage 1 (the builder and its
+   soundness) past 14,625 lines; stage 2 (completeness) past 7,800 lines.
 2. Any existing answer changes beyond the records above (rule 14), or any `integral`/`notElementary`
    flip.
 3. As v1: the defect soundness does not close in the localized ring (now TB-S2a's ring).
@@ -484,6 +522,10 @@ refusals Counter()
 - **Freedom:** every built ledger is certified free, so no built entry would get `notFree`.
 - **Witness generators:** none on the sample (`withW` costs nothing here).
 - **Fuel and the exponent bound:** no `outOfScope` on the sample.
+- **Reproducibility** (the lead, 2026-11-24): the runner is recorded, not committed, in
+  `0055-draft/v3/runner/`. It holds the `SpecCorpus.lean` patch against `bff96877`, the runner
+  `p2s.py`, the sample, the raw output and the checksums (the runner draft is byte-identical to
+  `v3/Draft.lean`). `runner/README.md` gives the reproduction commands.
 
 ### 10. Non-vacuity
 
