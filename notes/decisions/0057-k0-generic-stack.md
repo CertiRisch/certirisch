@@ -1,8 +1,11 @@
 # ADR 0057: K0, the curve stack generic over a computable field `K`
 
-- **Status: draft v1 (2026-11-23), for the lead's review brief.** Reserved in
-  `notes/decisions/RESERVED.md` (`b596c19e`). The measurements are in (§2 `BEq`, §3 route (a),
-  §6 the spike K0-1), and the estimate is calibrated by the spike (§7). Open questions in §8.
+- **Status: draft v2 (2026-11-24), for a targeted re-review.** v1 (`580ac79d`) was reviewed
+  (`notes/reviews/2026-11-23-adr57.md`: 1 high, 6 medium, 4 low). v2 adds the Lean texts of every
+  generic definition and statement to be signed off (Appendix A, a namespaced draft that compiles
+  against `main`), its tests (Appendix B), the interface check (Appendix C), the full pre-sign-off
+  checklist (§9), the stop triggers (§8), and the estimate adjusted for the review (§7). Nothing is
+  built. Reserved in `notes/decisions/RESERVED.md` (`b596c19e`).
 - **The lead's direction (2026-11-23), verbatim:**
 
   > On the next stage: K0, as the status note proposes, approved in principle;
@@ -15,7 +18,9 @@
   > listed in K0's scoping, and measure the NF P BEq options before
   > choosing.
 
-## The lead's decisions on draft v0 (2026-11-23), verbatim
+## The lead's decisions (2026-11-23), verbatim
+
+**On draft v0:**
 
 > Decisions: (1) keep ADR 0025/0029's signed-off ℚ statements verbatim
 > as thin wrappers of the new generic ones (statements and pins
@@ -32,12 +37,45 @@
 > it needs (Schur's argument giving infinitely many), which would make
 > the Witt-vector ℚ_q unnecessary; report before route (a) is designed.
 
-**Where each lands in this draft:**
-- (1) §4 "The meaning", and §7's question 1, closed;
-- (2) merged as `c717b5bf` (CI record `b4bf3b5e`), closing known debt 5;
-- (3) §5;
-- (4) §6 (the spike, done) and §7 (the calibrated estimate);
-- the route (a) question: §3, "Route (a) over `ℚ_p`?".
+**On draft v1:**
+
+> Decisions: (1) generalize proofs only where a number-field consumer
+> needs them (ℚ statements as wrappers where a generic version
+> exists); (2) measure and record the ℚ-path slowdown, not a blocker,
+> provided no existing test crosses its time limit (check under
+> run_tests.py's limits); record it in notes/known-debt.md with the
+> fix (specializing the generic code at ℚ); (3) adopt both design
+> choices (default type parameters; ℚ-only pX/pC/ofList with generic
+> versions beside). Route (a) over ℚ_p via Schur's argument approved;
+> keep the Witt-vector ℚ_q in the ADR as the recorded fallback.
+> Recalibrate the estimate for (1). The review is starting.
+
+**On the review of v1** (quoted in full in `notes/reviews/2026-11-23-adr57.md`): draft v2 with H-1,
+M-1 to M-6, L-1, L-2, and the other lows as proposed; push; stop for a targeted re-review.
+
+**Where each lands:**
+
+| item | where |
+|---|---|
+| v0 (1) ℚ statements as wrappers | §4 "The meaning", narrowed by v1 (1) |
+| v0 (2) known debt 5 | merged `c717b5bf` (record `b4bf3b5e`) |
+| v0 (3) the 3× target | §5 |
+| v0 (4) the spike | §6 |
+| v0, route (a) over `ℚ_p` | §3 (approved by v1's decisions) |
+| v1 (1) generic proofs only where needed | §4, §7 (K0-2b), Appendix A.7 (the list) |
+| v1 (2) the ℚ-path slowdown | §6 (checked under `run_tests.py`), known debt 20 (Pending) |
+| v1 (3) the design choices | §4, Appendix A (with review L-3's `[Zero K]` and simp lemmas) |
+| review H-1 | Appendix A (Lean texts), §9 (checklist), §7 (estimate), §8 (stop triggers) |
+| review M-1 | §8 (trigger T1, the headroom procedure) |
+| review M-2 | §4 (services), Appendix A.1 (`DegOnePrime`), A.6–A.7 (`[CharZero K]`), A.10 (base change) |
+| review M-3 | Appendix A.8 (`irrQZ`, `checkPlace_toK`, proved) |
+| review M-4 | §3, §4 "Torsion over `K`" (corrected), Appendix A.11, §7 (K0-3) |
+| review M-5 | Appendix A.9 (the compatibility checks, with negative controls), §7 (K0-5) |
+| review M-6 | Appendix C (the Lean-side interface check, with negative controls) |
+| review L-1 | §3 step 3 |
+| review L-2 | §3 step 1, Appendix A.11 (`exists_prime_gt_pow_root`) |
+| review L-3 | Appendix A.1 (`[Zero K]`), A.2 (`pXK_rat`, `pCK_rat`, `ofListK_rat`) |
+| review L-4 | §1, §3, §4, §6, §7 text |
 
 ## 1. What K0 is (from ADR 0052)
 
@@ -50,89 +88,51 @@ ADR 0052's commitments for the `K`-stack:
 - **The checkers become generic** in a computable field `K` (`ℚ` and `NF P`): ADR 0025's orders and
   places, ADR 0029's divisors and `Pic⁰`. The spike (`~/scratch/spike-nfcheck/REPORT.md`) measured
   this as mechanical for the executable code: about 1,100 lines, and the 134 guards give the same
-  verdicts over `ℚ(i)`, `ℚ(√−3)` and `ℚ(∛2)`.
+  verdicts over `ℚ(i)`, `ℚ(√−3)` and `ℚ(∛2)`. Appendix A confirms it: its executable part (A.2–A.5)
+  is generated from `main`'s text by a fixed rewriting and compiles unchanged otherwise.
 - **Irreducibility over `K`** comes from F2's `FactorSystem (NF P)` (ADR 0056), through B-S3's
-  `FactorSystem.toIrrCert`. The spike showed it is load-bearing for soundness: with it stubbed, a
-  split residue polynomial made the checkers accept a wrong place list.
+  `FactorSystem.toIrrCert`. It is load-bearing for soundness: Appendix B's splitting-fibre rows show
+  a ℚ-place witness accepted over `ℚ` and refused over a field where its fibre splits.
 - **Realizations of the `K`-stack carry an embedding `σ : K →+* Ck`,** as HypK's do.
 - **Torsion goes through `K ↪ ℚ_p` at a degree-1 prime,** as ADR 0020's `sigmaQF` does for
   `ℚ(√d)`. The pinned Mathlib has no Schur or Chebotarev result for the existence of such primes
-  (ADR 0052's open-items table).
+  (ADR 0052's open-items table); K0-3 proves the general Schur lemma (§4, A.11).
 - **Performance is left to K0.** The spike measured 9–10× over `ℚ`, interpreted, with `NF.inv`
   (an extended gcd per call) about 1,000× a rational inverse.
-- **The interface principle** (ADR 0052 decision 5): consumers take `FactorSystem K` and
-  `IrrCertSystem K W`, never the implementation. A check script can come with K0.
+- **The interface principle** (ADR 0052 decision 5): checkers take `IrrCertSystem K W`, producers
+  `FactorSystem K`, never an implementation (§4). The check is Appendix C.
 
 What K0 unlocks: milestone 1's number-field residues (the log part over the residues' splitting
-field), and route (a) for curves without a base point (ADR 0054, §Decisions after the TD-S spike,
-item 2: "after K0").
+field), and **TD-S route (a)** for curves without a base point (ADR 0054, §Decisions after the TD-S
+spike, item 2: "after K0"). "TD-S route (a)" is the TD-S spike's route (a) (a base point over
+`K = ℚ(α)`, then descent), not ADR 0054 amendment E item 5's "route (a)" (constructing G5's bases),
+which route (b) replaced (review L-4).
 
-## 2. Known debt 5: `NF P`'s two `BEq` instances (measured)
+## 2. Known debt 5: `NF P`'s two `BEq` instances (measured; resolved)
 
 **The debt** (ADR 0056's build record): `NF P`'s own `BEq` (through `Ext P`) and the
-`instBEqOfDecidableEq` that `Risch.Poly`'s generic code derives are not definitionally equal.
+`instBEqOfDecidableEq` that `Risch.Poly`'s generic code derives were not definitionally equal.
 
-**Re-checked on `main` (2026-11-23, `~/scratch/k0-scope/BEq.lean`):**
-- `(inferInstance : BEq (NF P)) = instBEqOfDecidableEq` by `rfl` fails.
-- The same equation holds by `lawful_beq_subsingleton`, since both instances are lawful.
+**Measured** (scratch worktree `~/scratch/k0-scope/wt-beq`): option (a), deleting `NF P`'s own
+`BEq` and `LawfulBEq` so both come from `DecidableEq`, needed no proof change anywhere (`lake build`:
+5030 jobs), and cost 1–3.4% on F2's test files (5 alternating runs each under the gate lock):
 
-**The options:**
-- **(a)** delete `NF P`'s own `BEq` and `LawfulBEq` (`Risch/NumField/FieldDefs.lean`), so that both
-  come from `DecidableEq` and generic code agrees with `NF`-level code by `rfl`;
-- **(b)** keep both, and state the `K`-generic lemmas for any `[BEq K] [LawfulBEq K]`, bridging with
-  `lawful_beq_subsingleton` where needed.
+| file | (b) `NF`'s own `BEq` | (a) from `DecidableEq` | difference |
+|---|---|---|---|
+| `Test/Adr56.lean` (F2, 42 guards, three fields) | 7.38 s | 7.60 s | +3.0% |
+| `Test/Adr56Quick.lean` | 2.62 s | 2.65 s | +1.0% |
+| `Test/Adr56Statements.lean` | 3.55 s | 3.67 s | +3.4% |
 
-**Measured** (scratch worktree `~/scratch/k0-scope/wt-beq`, option (a) applied):
-- `lake build Risch.AlgC.F2.Deliver`: `Build completed successfully (4495 jobs)`, with no proof
-  change. The full `lake build`: `Build completed successfully (5030 jobs)`, again with no proof
-  change anywhere in the repository. The 27 test files that use `NF P` or `NumField` (ADR 0033's,
-  0039's, 0052's, 0054's and 0056's, among them `Adr33Statements`, `Adr39Statements`,
-  `Adr56Statements`) all compile with no error against that build.
-- Timing, under the gate lock, 5 alternating runs per file, medians:
+**Resolved** by the lead's decision (2) on v0: merged as `c717b5bf` (CI record `b4bf3b5e`), known
+debt 5 closed. ℚ needs no analogous fix: its `BEq` is `instBEqOfDecidableEq` by `rfl` (review,
+item 2).
 
-  | file | (b) today: `NF`'s own `BEq` | (a): from `DecidableEq` | difference |
-  |---|---|---|---|
-  | `Test/Adr56.lean` (F2, 42 guards, three fields) | 7.38 s | 7.60 s | +3.0% |
-  | `Test/Adr56Quick.lean` | 2.62 s | 2.65 s | +1.0% |
-  | `Test/Adr56Statements.lean` | 3.55 s | 3.67 s | +3.4% |
+## 3. TD-S route (a) over `ℚ_p` (approved, 2026-11-23)
 
-  The totals include about 2.5 s of imports, so on evaluation alone (a) costs about 4–5% on F2's
-  workload.
-
-**Recommendation: (a).** One instance, `rfl` agreement between generic and `NF` code, and no proof
-change through F2, at a cost of a few percent that the performance work in §5 dwarfs.
-
-## 3. Route (a)'s unramified `ℚ_q`: the Witt-vector candidate (re-checked against Mathlib)
-
-**The candidate (the lead, 2026-11-23):** `ℚ_q := Frac W(GaloisField p f)`.
-
-**What the pinned Mathlib (v4.35.0; unchanged since ADR 0054's 2026-11-22 listing) gives:**
-- `𝕎 k` for a field `k` of characteristic `p` is a DVR: `WittVector.isDiscreteValuationRing`
-  (`RingTheory/WittVector/DiscreteValuationRing.lean`), with `Irreducible (p : 𝕎 k)`, and units
-  exactly the elements with nonzero `coeff 0`.
-- `𝕎 k` is `p`-adically complete: `WittVector.isAdicCompleteIdealSpanP`
-  (`RingTheory/WittVector/Complete.lean`). So it is Henselian at `(p)`,
-  `IsAdicComplete.henselianRing` (`RingTheory/Henselian.lean`): **the Hensel lemma route (a)
-  needs.**
-- `𝕎 (ZMod p) ≃+* ℤ_[p]`: `WittVector.equiv` (`RingTheory/WittVector/Compare.lean`). Through it,
-  `𝕎 𝔽_q` is a `ℤ_[p]`-algebra.
-- The fraction field appears as notation `K(p, k)` in `WittVector/Isocrystal.lean`, not as a named
-  `ℚ_q`.
-
-**Missing, for K0 or route (a) to build:**
-1. a named unramified extension `ℚ_q` of `ℚ_[p]` (the candidate above);
-2. its degree, `[ℚ_q : ℚ_[p]] = f`;
-3. a norm or valuation on `Frac W(𝔽_q)` extending `ℚ_[p]`'s (from the DVR structure);
-4. its relation to `PadicAlgCl p`, which G5's `𝕂`-based arguments use (`redPt`, `rd`, `ptsK`):
-   either an embedding `ℚ_q ↪ PadicAlgCl p` with the norm compatibility, or G5's reduction made
-   generic in the complete field;
-5. (not yet checked) how much of G5's reduction is generic in the field, and how much is tied to
-   `PadicAlgCl p`'s norm.
-
-### Route (a) over `ℚ_p`? (the lead's question, 2026-11-23; paper argument, not machine-checked)
-
-**Answer: yes. Route (a) can run over `ℚ_p` at a degree-1 prime, chosen past every bound, so the
-Witt-vector `ℚ_q` is unnecessary.**
+**The decision** (the lead, on v1): TD-S route (a) runs over `ℚ_p` at a degree-1 prime chosen past
+every bound it needs, by Schur's argument. The Witt-vector `ℚ_q` is the recorded fallback (below).
+The review checked the argument and found it correct once the bound list is complete (L-1, now in
+step 3).
 
 **Why `ℚ_q` came in.** The TD-S spike's route (a) (`~/scratch/spike-tds/REPORT.md`, steps a1–a4)
 already runs over `ℚ_p`:
@@ -140,87 +140,168 @@ already runs over `ℚ_p`:
   `K = ℚ(α)`;
 - the prime `p` makes `α ↦ y_A ∈ ℤ_pˣ` (Hensel), a degree-1 prime of `K`.
 
-What it lacked was the **existence of infinitely many** suitable `p`. A suitable `p` needs
-`p ≡ 1 (mod n)` (`goodRed5`, so `ζ_n ∈ ℤ_p`) and a simple root of `g` mod `p`. The spike priced that
-as Chebotarev for `ℚ(ζ_n, a^{1/n})` by Schur plus Dedekind–Kummer (1,000–3,000 raw). It offered
-`ℚ_q` (`q = pⁿ`, where every `a ∈ 𝔽_p^×` is an `n`-th power) to avoid this, at the price of retyping
-G5's `ℚ_[p]` power-series lemmas (a3′: 3,000–8,000 instead of 1,500–4,000).
+What it lacked was the **existence of infinitely many** suitable `p`: `p ≡ 1 (mod n)` (`goodRed5`, so
+`ζ_n ∈ ℤ_p`) and a simple root of `g` mod `p`. The spike priced that as Chebotarev by Schur plus
+Dedekind–Kummer (1,000–3,000 raw), and offered `ℚ_q` to avoid it, at the price of retyping G5's
+`ℚ_[p]` power-series lemmas (3,000–8,000 instead of 1,500–4,000).
 
 **The degree-1 prime without Dedekind–Kummer or Galois theory:**
-1. **A primitive-element certificate.** Take `θ = α + c·ζ_n` (`c ∈ ℤ` chosen so that `θ` generates
-   `ℚ(ζ_n, α)`; Mathlib's `Field.exists_primitive_element` for existence). Take `F ∈ ℤ[X]` with
-   `F(θ) = 0`, and `h, k ∈ ℚ[X]` with `Φ_n(h(X)) ≡ 0` and `g(k(X)) ≡ 0 (mod F)` over `ℚ`. These are
-   divisibilities, checkable by polynomial arithmetic, and computed by F1/F2 and linear algebra.
-   `F` need not be irreducible for soundness. Its existence (completeness) comes from the
-   minimal polynomial of `θ`.
-2. **Schur's argument on `F`:** for every bound `B` there is a prime `p > B` dividing some value
-   `F(m)`, `m ∈ ℤ`. Mathlib proves exactly this argument for `F = Φ_k`
-   (`Nat.exists_prime_gt_modEq_one`, `NumberTheory/PrimesCongruentOne.lean`: a prime factor of
-   `Φ_k(k·n!)`). The general case is the same proof: `F(c·B!·t) = c·(1 + B!·t·G(t))` with
-   `c = F(0)`, plus a `t` with `|1 + B!·t·G(t)| > 1`. If `F(0) = 0`, any `p > B` divides `F(p)`.
-3. **From a root of `F` mod `p` to both conditions.** Take `p` also past the denominators of `h, k`,
-   past `n` and past `disc(g)`, and `t = m mod p` with `F(t) ≡ 0`. Then:
-   - `h(t)` is a root of `Φ_n` mod `p`, so `p ≡ 1 (mod n)` (Mathlib's `isRoot_cyclotomic_iff`
-     with `orderOf`, as in `Nat.exists_prime_gt_modEq_one`'s last step);
-   - `k(t)` is a simple root of `g` mod `p`, so `hensels_lemma` (`NumberTheory/Padics/Hensel.lean`)
-     gives `α ↦ y_A ∈ ℤ_p`. `y_A` is a unit when `p ∤ T(x₀)`.
-4. **Every other bound** route (a) needs is a "for all large `p`" condition: `goodRed5`, `p ∤ a·Ŵ(x₀)`,
-   the Taylor rows' left inverses mod `p`, `sepBound`-type separation. Step 2's `B` is taken past
-   all of them. The run's search terminates by this existence (`Nat.find`, as `primeRun`).
+1. **The run decides its conditions directly** (review L-2). At each candidate `p` (in increasing
+   order, past the bound `B` of step 3), it checks "`Yⁿ − a` has a root mod `p`", `p ≡ 1 (mod n)`
+   and `p ∤ n·a`. Together these make `Yⁿ − a` split completely mod `p`, so `g` has a simple root
+   mod `p`. No certificate is computed: there is no producer, no checker and no rule 9c question.
+   The search terminates by an existence proof (`Nat.find`), A.11's `exists_prime_gt_pow_root`.
+2. **The existence proof (proof only).** Inside `AlgebraicClosure ℚ`, take the primitive element
+   `θ = α + c·ζ_n` of `ℚ(ζ_n, α)` (`Field.primitive_element_inf_aux`, which gives this form;
+   `Field.exists_primitive_element` gives only some primitive element), its minimal polynomial
+   `F ∈ ℤ[X]` (cleared of denominators), and `h, k ∈ ℚ[X]` with `ζ_n = h(θ)`, `α = k(θ)`
+   (`IntermediateField.mem_adjoin_simple_iff`), so that `F ∣ Φ_n(h(X))` and `F ∣ g(k(X))`
+   (`minpoly.dvd`). **Schur's lemma for a general `F`** (A.11's `exists_prime_gt_dvd_eval`):
+   for every bound `B` there is a prime `p > B` dividing some `F(m)`. The proof:
+   `F(c·B!·t) = c·(1 + B!·t·H(c·B!·t))` with `c = F(0)` (if `F(0) = 0`, any `p > B` divides `F(p)`),
+   and a prime factor of the second factor exceeds `B`. That needs `F` nonconstant and a `t` with
+   `|1 + B!·t·H(c·B!·t)| > 1`, which exists since only finitely many `t` give `±1`. Mathlib's
+   `Nat.exists_prime_gt_modEq_one` is the cyclotomic case, but its proof uses cyclotomic facts
+   (`coprime_of_root_cyclotomic`, `sub_one_lt_natAbs_cyclotomic_eval`), so the general case is
+   proved afresh (150–400 raw), not copied.
+3. **From a root of `F` mod `p` to both conditions.** Take `B` past (review L-1):
+   - `n` (so `p ∤ n`, for `isRoot_cyclotomic_iff`'s `NeZero (n : ZMod p)`);
+   - the content of `F` and the denominators of the quotients `Q_h`, `Q_k` in `Φ_n(h(X)) = F·Q_h` and
+     `g(k(X)) = F·Q_k`, and the denominators of `h` and `k`. Without the content, `F = 3·F₀` makes
+     `3 ∣ F(m)` for every `m`, and `h(t)` need not be a root of `Φ_n` mod 3 (the review's
+     counterexample);
+   - the denominators of `g` (equivalently of `a = T(x₀)`), so that `g` is `p`-integral for
+     `hensels_lemma` over `ℤ_p`;
+   - `disc(g)`, so the root of `g` mod `p` is simple.
 
-**What this changes in route (a)'s plan:**
-- **Removed:** `ℚ_q` and all of §3's missing pieces 1–5. Route (a)'s a3′ stays the cheaper
-  retyping of `yA : ℚ` to `ℤ_p` inside `𝕂 = PadicAlgCl p` (1,500–4,000 raw). G5's `ℚ_[p]`
-  power-series lemmas are unchanged.
-- **Added:**
-  - Schur's lemma for a general `F` (150–400 raw, generalizing Mathlib's cyclotomic proof);
-  - the primitive-element certificate and its checker (300–1,000 raw).
+   Then for `t = m mod p` with `F(t) ≡ 0`: `h(t)` is a root of `Φ_n` mod `p`, so `p ≡ 1 (mod n)`
+   (`isRoot_cyclotomic_iff` with `orderOf`); `k(t)` is a simple root of `g` mod `p`, so
+   `hensels_lemma` (`NumberTheory/Padics/Hensel.lean`) gives `α ↦ y_A ∈ ℤ_p`, a unit when
+   `p ∤ T(x₀)`.
+4. **Every other bound route (a) needs is cofinite or `p ≡ 1 (mod n)`** (checked by the review
+   against `goodRed5`, `G5/Defs.lean`): `goodRed5`'s "odd", `p % n == 1` and `p`-integrality,
+   `lc f` a unit, the Bézout identity; the TD-S spike's base-point conditions `p ∤ a·num/den(Ŵ(x₀))`
+   with `x₀ ∈ ℤ`. The `K`-side conditions (left inverses, separation) are over `K`; they become
+   rational bounds through the norms of their denominators and of the elements that must be units.
+   Step 3's `B` is taken past all of them.
 
-  This replaces the spike's Schur + Dedekind–Kummer item (1,000–3,000).
-- **Unchanged:** the divisor stack over `K = ℚ(α)` with the embedding `K → ℚ_p` at the degree-1
-  prime (route (a)'s a3 is K0 itself), and the descent a4.
+**What this changes in route (a)'s plan:** `ℚ_q` and its missing pieces are not needed. Route (a)'s
+a3′ stays the cheaper retyping of `yA : ℚ` to `ℤ_p` inside `𝕂 = PadicAlgCl p` (1,500–4,000 raw);
+`σ_p : K → ℚ_p ⊂ PadicAlgCl p` is all a3/a3′ need (review L-1). Added: the general Schur lemma
+(shared with K0-3, §4), and its corollary for `Xⁿ − a` (A.11). The primitive-element certificate
+and its checker (v1: 300–1,000 raw) are gone (L-2). **Not yet checked:** the exact form of G5's
+lemmas that take `yA : ℚ` (41 files). That belongs to route (a)'s own design, after K0.
 
-**Not yet checked:** that no step of a3–a4 needs `p` in a class beyond what step 2 provides (all
-the conditions seen are "`p` large" or "`p ≡ 1 (mod n)`"), and the exact form of G5's lemmas that
-take `yA : ℚ` (41 files). Both belong to route (a)'s own design, after K0.
+### The recorded fallback: the Witt-vector `ℚ_q`
+
+Used only if route (a)'s design meets a step that needs `p` in a class Schur's argument does not
+supply. The candidate is `ℚ_q := Frac W(GaloisField p f)`. What the pinned Mathlib (v4.35.0) gives:
+- `𝕎 k` for a field `k` of characteristic `p` is a DVR: `WittVector.isDiscreteValuationRing`, with
+  `Irreducible (p : 𝕎 k)`, and units exactly the elements with nonzero `coeff 0`;
+- `𝕎 k` is `p`-adically complete (`WittVector.isAdicCompleteIdealSpanP`), so Henselian at `(p)`
+  (`IsAdicComplete.henselianRing`);
+- `𝕎 (ZMod p) ≃+* ℤ_[p]` (`WittVector.equiv`), so `𝕎 𝔽_q` is a `ℤ_[p]`-algebra;
+- the fraction field appears as notation `K(p, k)` in `WittVector/Isocrystal.lean`.
+
+It would need: a named `ℚ_q`, its degree `f` over `ℚ_[p]`, a norm extending `ℚ_[p]`'s, and its
+relation to `PadicAlgCl p` (an embedding with norm compatibility, or G5's reduction made generic in
+the complete field). The review confirmed these names (`probe/Witt.lean`).
 
 ## 4. The generic stack (design)
 
-**The carrier.** `K` with `[Field K] [DecidableEq K]` and a computable `FactorSystem K` (ADR 0052
-B-D2), `BEq` from `DecidableEq` (§2, option (a)). Instances: `ℚ` (F1's `factorSystemQ`) and `NF P`
-(F2's `factorSystemNF`, for every `P` with `Fact (Irreducible P.poly)`). A curve over `K` is ADR
-0029's `Curve` with `Poly K` coefficients.
+**The carrier.** `K` with `[Field K] [DecidableEq K] [CharZero K]`, `BEq` from `DecidableEq` (§2).
+`[CharZero K]` is for the generic proofs (Puiseux and ramification indices, derivative coprimality,
+Yun, the injective `ℚ`-cast; review M-2 (b)); the executable layer needs only
+`[Field K] [DecidableEq K]`, and the structures only `[Zero K]` (review L-3). The structures keep
+`main`'s names with a default parameter: `Curve (K := ℚ)`, `OrderBasis`, `MaxCert`, `LCert`, `PCert`,
+`Mat`, `SZ` (decision (3) on v1). `Curve` is ADR 0025's G1-E1 (review L-4). The witness structures
+that carry irreducibility witnesses take the witness type: `PlaceWK K W`, `FibreWK K W`,
+`WSuppK K W`, `SRepK K W`.
 
-**Irreducibility over `K`.** The checkers' irreducibility side conditions (`checkPlace`'s `μ` and
-`π`, `checkIrr` for the curve) use `IrrCertSystem K W`. Over `NF P` it is F2's
-`FactorSystem.toIrrCert` (B-S3, proved). `ℚ` keeps Rabin and `ZCert` as its fast path. The spike's
-two splitting fibres (`z² + z + 1` over `ℚ(√−3)`, `z³ − 2` over `ℚ(∛2)`) become permanent negative
-tests (rule 9b).
+**The services (review M-2 (d)).** Following ADR 0052 decision 5:
+- **checkers take only `S : IrrCertSystem K W`** (B-D1): `checkPlaceK`, `checkFibreK`, `checkSuppK`,
+  `checkLK`, `checkPrinK`, `checkRedK`, and the statements about them. Any certificate system can
+  be plugged in: F2's `irrCertNF P` (`FactorSystem.toIrrCert`, B-S3) over `NF P`, ℚ's fast path
+  `irrQZ` (below), or a checked accelerator with real witnesses, without a factorization;
+- **producers take `FactorSystem K`** (B-D2): they need the factors (B-D2's "places and fibres need
+  the factors"), and so do the completeness proofs;
+- **reduction at a degree-1 prime is a service** (review M-2 (a)), `DegOnePrime K` and
+  `DegOnePrimeSystem K` (A.1): a prime `p`, a computable `p`-integrality test and residue map into
+  `ZMod p`, and their meaning, an embedding `σ_p : K →+* ℚ_[p]` under which they are `‖σ a‖ ≤ 1`
+  and reduction (`DegOnePrime.Realizes`). G5's executable checks reduce rational data with
+  `.num`/`.den` (`goodRed5`'s `polyInt`/`pUnit`, `modP`, `redQ`, `pInt`); over `K` they reduce
+  through this service only. ℚ's instance is `degOnePrimeQ` (A.8: the least prime `p > B` with
+  `p ≡ 1 (mod n)`, `ratRes`); `NF P`'s is K0-3's (a root `r` of `P` mod `p`, `p` past the bounds of
+  §3 step 3).
 
-**The meaning.** Realizations of the `K`-stack carry an embedding `σ : K →+* Ck` (as HypK's do). The
-constant field is explicit, by ADR 0052's decision (1). Over `ℚ`, `σ` is the unique map, and the
-`ℚ` statements are recovered as the `K = ℚ` instance. **ADR 0025/0029's signed-off `ℚ` statements stay
-verbatim, as thin wrappers of the generic ones** (the lead's decision (1)). Their statements and pins
-are unchanged, and their proofs become instantiations at `K = ℚ`.
+**ℚ's fast path (review M-3).** `irrQZ : IrrCertSystem ℚ (IrrCert × Option ZCert)` (A.8):
+`check := checkIrrQZ` (Rabin or ADR 0033's `ZCert`), `produce g := (⟨2, []⟩, some (zcertOf g))`,
+sound by `irreducible_of_checkIrrQZ`, complete by `zcertOf_complete` (the `ZCert` half carries
+completeness; Rabin, which has no Lean producer, rides along as an accelerator). It is a `def` in
+A.8, proved, not stated. ℚ's `PlaceW` keeps its four irreducibility fields, and converts:
+`PlaceW.toK w : PlaceWK ℚ (IrrCert × Option ZCert)`. The conversion lemmas are proved in the draft:
+`checkPlace_toK` (by `rfl`), `checkFibre_toK` and `checkSupp_toK` (by `simp`; A.8–A.9b);
+`checkL_toK`, `checkPrin_toK`, `checkRed_toK` are stated (K0-2a; Appendix B's ported guards are the
+evidence meanwhile).
 
-**Torsion over `K`.** It goes through `K ↪ ℚ_p` at a degree-1 prime (ADR 0052), as ADR 0020's
-`sigmaQF`. **Existence of degree-1 primes needs neither Chebotarev nor Schur:** a prime dividing a
-value of the norm (`Int.exists_prime_and_dvd`, as JacK's `exists_eligible`,
-`Risch/JacK/EligibleK.lean:119`) gives a root of `μ` mod `p`. The scoping report (T5) says so, and it
-answers ADR 0052's open-items row "Schur-type degree-1 primes". The search terminates by that
-existence. G5's `ℚ_p` theory is reused through the embedding, so most of G5's 810 `p`-adic mentions
-need no change beyond the map.
+**Base change (review M-2 (c)).** TD-S route (a)'s curve is over `ℚ` and its base point over
+`K = ℚ(α)`. `Curve.baseChange K C` maps the coefficients along `ℚ → K` (computable,
+`CPolynomial.mapRingHom`; A.10). **The irreducibility source over `K(x)`:**
+- for G5's curves `yⁿ = T` (squarefree, nonconstant `T`): Eisenstein at any irreducible factor of
+  `T` over `K`, since squarefreeness survives the extension in characteristic 0. This is M1-S1's
+  argument (ADR 0054) over `K`: A.10's `irreducible_baseChange_superF`;
+- for general curves over `K`: ADR 0052's W4 (Hilbert irreducibility, not in Mathlib). A consumer
+  supplies `Fact (Irreducible (Curve.baseChange K C).toPolyK)` itself, and none does in K0.
 
-**Porting order.** Each step keeps the `ℚ` path green:
+**Irreducibility over `K`.** The spike's two splitting fibres (`z² + z + 1` over `ℚ(√−3)`, `z³ − 2`
+over `ℚ(∛2)`) and Appendix B's (`x² − 2` over `ℚ(√2)`, `z³ − 15` over `ℚ(∛15)`) are permanent
+negative tests (rule 9b).
+
+**The meaning.** Realizations of the `K`-stack carry an embedding `σ : K →+* Ck` (as HypK's do); one
+exists for every algebraic `K` (A.11's `exists_realization`, proved: the non-vacuity row). The
+constant field is `K` (A.7's `constField_eq`). Over `ℚ`, `σ` is the unique map. **Generic proofs only
+where a number-field consumer needs them** (decision (1) on v1): A.7 lists those statements; each
+of ADR 0025/0029/0038's ℚ statements named there becomes its instance at `K = ℚ`, `S = irrQZ`, with
+its text and pin unchanged. Every other ℚ proof stays a ℚ proof over the generic definitions, which
+equal `main`'s at `K = ℚ` (A.9, review M-5).
+
+**Torsion over `K` (corrected, review M-4).** It goes through `σ_p : K ↪ ℚ_p` at a degree-1 prime
+(ADR 0052), as ADR 0020's `sigmaQF`. v1 said existence "needs neither Chebotarev nor Schur", citing
+a prime factor of one norm value (`Int.exists_prime_and_dvd`, as JacK's `exists_eligible`). One norm
+value has finitely many prime factors; a prime past the bounds (good reduction and the rest) needs
+infinitely many. JacK's own proof gets them by Schur's trick (`exists_good_prime`,
+`Risch/JacK/EligibleK.lean`, factoring `N²·D₀ − 1`), which is Schur's argument for `X² − D₀`. For
+`deg μ > 2`, and with `p ≡ 1 (mod n)` (`goodRed5`), it is §3's general Schur lemma applied to a
+primitive element of `ℚ(θ, ζ_n)`: A.11's `exists_prime_gt_root_mod_one`. So **K0-3 depends on the
+general Schur lemma** too. It is shared between K0-3 and TD-S route (a), and priced in K0-3 (§7).
+G5's `ℚ_p` theory is reused through `σ_p`, so most of G5's 810 `p`-adic mentions need no change
+beyond the map.
+
+**Porting order.** Each step keeps the `ℚ` path green, and is timed (§8, trigger T1):
 1. ADR 0025's orders and places;
 2. ADR 0029's divisors, `L(D)`, `checkPrin`;
 3. GCInt's runs;
 4. G5's torsion through `σ_p`;
 5. ADR 0054's run (number-field residues are a later milestone; K0 only makes the stack ready).
 
-**The interface check** (ADR 0052 decision 5): a script that refuses an import of an implementation
-module (`Risch/NumField/*`, F1's, F2's) from the generic stack's consumers. It is a new trust-base
-script, so it needs the lead's sign-off.
+**The interface check (review M-6): Appendix C.** v1's import ban was both too strong (the generic
+stack transitively imports `Risch/NumField/*`: `AlgC/Interfaces` imports `AlgC/Spec`, which imports
+`NumField/Field`; `GC/Places/Defs` imports `NumField/Defs` for ℚ's `ZCert`) and too weak (a
+re-export passes it). v2's check is Lean-side: for every declaration of the generic stack (minus a
+named allowlist of ℚ wrappers), it reads the constants its type and value use, follows those of the
+Risch package transitively (so a re-export under a neutral name is caught), and refuses
+- **(I1)** a constant of an implementation (number-field arithmetic, F1's and F2's implementations,
+  ℚ's fast path and the ℚ-only names), or of an allowlisted ℚ wrapper (a re-export through a
+  wrapper);
+- **(I2)** a generic structure applied to `ℚ` (the `K := ℚ` default leaking into generic code: a
+  bare `Curve` elaborates to `Curve ℚ`; review M-5's hazard).
+
+Its negative controls (rules 9, 9b), run on the draft (`~/scratch/adr57/ifneg.py`): N1 a direct use of
+`NF` arithmetic; N2 `NF.inv` in generic code; N3 a re-export of `factorSystemQ` through a neutral
+name outside the namespace; N4 a re-export through the wrapper `irrQZ`; N5 a bare `Curve`; N6 a bare
+`OrderBasis` in a statement; and the positive control P1, a ℚ wrapper using `zcertOf`, which must
+pass. All behave (output in §9). It is a trust-base script: its self-test joins `fullsuite.sh` and
+`ci.yml` in the build's merge (checklist item 14), with the lead's sign-off.
 
 ## 5. Performance (left to K0 by ADR 0052)
 
@@ -234,101 +315,2881 @@ multiplication costs 5×, `mod` and `==` 6.6×, scalar multiplication 6×, and `
 - **the compiled route** for heavy checks (as `routecheck`).
 
 Each is a computable implementation proved equal to today's (`@[csimp]` or a checked
-accelerator), so no signed-off definition changes. The order is decided by measurement on the
-spike's 134 guards over the three fields. **Target: within 3× of `ℚ`, not a blocker** (the lead's
-decision (3)): measure and record, with proved-equal fast versions to follow if needed.
+accelerator), so no signed-off definition changes. **Target: within 3× of `ℚ`, not a blocker** (the
+lead's decision (3) on v0): measure and record, with proved-equal fast versions to follow if needed.
 
-## 6. The spike K0-1 (the lead's decision (4); 2026-11-23)
+**The kernel lane (review M-1).** `@[specialize]` and `@[csimp]` change compiled and interpreted
+code only. `decide +kernel` (`Test/Kernel/G5NonVac{K,Tor}`, `ExitExamples`) reduces the definitions
+themselves. If K0-2a slows the kernel files, the remedy is ℚ-monomorphic entry points proved equal
+to the generic ones, or a recorded slowdown within their limits. Trigger T1 (§8) watches them.
+
+## 6. The spike K0-1 (the lead's decision (4) on v0; 2026-11-23)
 
 **Scope.** In a scratch worktree at `main` (`~/scratch/k0-scope/wt-spike`; diff
 `~/scratch/k0-scope/spike-K0-1.diff`, 9 files, +108/−80), ADR 0025's executable layer was made
-generic in `{K : Type} [Field K] [DecidableEq K]`:
-- the list and matrix helpers (`lget`, `ladd`, `lneg`, `lscale`, `lmul`, `leqN`, `yreduce`, `mget`,
-  `mmul`, `mid`, `meq`, `detAux`, `mdet`);
-- `Curve`, `OrderBasis`, `MaxCert`, `Mat`;
-- `denExcept`, `m3`, `cmul`, `checkMaxAt`, `checkMax`, `Curve.infExp`, `recip`, `Curve.atInf`;
-- the place series helpers (`nred`, `smul'`, `sadd`, `sevalQ`, `SZ`, `zget`, `zadd`, `zmul`, `sord`)
-  and `numPolyL`.
+generic in `{K : Type} [Field K] [DecidableEq K]`: the list and matrix helpers, `Curve`,
+`OrderBasis`, `MaxCert`, `Mat`, `denExcept` … `Curve.atInf`, the place series helpers and
+`numPolyL`. `PlaceW`, `checkPlace`, `checkFibre` and ADR 0029's layer were not in the spike;
+Appendix A now covers them.
 
-`PlaceW`, `checkPlace` and `checkFibre` (which carry ℚ's irreducibility certificates) and ADR
-0029's layer were not in the spike.
+**The design that kept breakage small (adopted, decision (3) on v1):**
+1. **Default parameters, not renamed types.** `structure Curve (K : Type := ℚ) …` (likewise
+   `OrderBasis`, `MaxCert`, `Mat`, `SZ`). `Curve` still means `Curve ℚ`, every `Curve.*` name keeps its
+   namespace, and dot notation still resolves. The first try, `CurveK` with
+   `abbrev Curve := CurveK ℚ`, broke 42 name references and every `rw` through an alias.
+2. **`pX`, `pC`, `ofList` stay ℚ-only**, with generic `pXK`, `pCK` (and `ofListK`) beside them, and
+   `@[simp] pXK_rat : (pXK : Poly ℚ) = pX` and `pCK_rat` by `rfl` (review L-3), so ℚ proofs that
+   mention `pX`/`pC` survive generic definitions that use `pXK`/`pCK`.
 
-**The design that kept breakage small (two choices, each tried both ways):**
-1. **Default parameters, not renamed types.** `structure Curve (K : Type := ℚ) [Field K]` (likewise
-   `OrderBasis`, `MaxCert`, `Mat`, `SZ`). `Curve` still means `Curve ℚ`, every `Curve.*` name keeps
-   its namespace, and dot notation on values of generic functions (`C.atInf.toPolyK`) still resolves.
-   The first try, `CurveK` with `abbrev Curve := CurveK ℚ`, broke 42 name references and every `rw`
-   through an alias. Side effect: projections display as `C.n ℚ`.
-2. **`pX`, `pC`, `ofList` stay monomorphic over ℚ**, with generic `pXK`, `pCK` beside them for the
-   generic definitions (only `recip` and `sevalQ` use them). Generic `pX` broke every lemma
-   statement about a bare `pX` (more than 10 in `AlgC/M1/P3.lean` alone).
+**The breaking proofs: 5 in the library, 2 test guards**, all by elaboration (type annotations,
+simp names, one `congr 1` that timed out in `whnf`), none by mathematics. `lake build` was green
+after them (5030 jobs), and all 439 top-level test files compiled (`Test/Kernel/` was not in that
+count; the review compiled `G5NonVac{K,Tor}` on the spike: both pass). None of the fixed lemmas is
+pinned by a statement check (review M-5).
 
-**The breaking proofs (the count the lead asked for): 5 in the library, 2 test guards.** `lake
-build` is green after them (5030 jobs), and all 439 test files compile:
-1. `GC/Places/Series.lean` `lget_nil`: the statement needs the type, `lget ([] : List PQ) k`;
-2. `AlgC/M1/P2.lean` `recip_zero`: the statement needs `recip (0 : PQ) k` (two later errors in the
-   file came from it);
-3. `G5/PlaceWit.lean` `sum_coefA`: `congr 1` timed out in `whnf` (200,000 heartbeats). It was
-   replaced by `refine congrArg₂ (· + ·) ?_ ?_`, and `simp [coefA]` by an explicit `simp only`;
-4. `GC/Infinity.lean` `toPoly_recip`: simp names `pC, pX` → `pCK, pXK`;
-5. `AlgC/M1/LP.lean` `mget_mid` and three `have`s: `(mid n : Mat)` annotations;
-6. (tests) `Test/GCChecks.lean`: `(mid 3 : Mat)` and `(Curve.mk … : Curve)`.
+**The ℚ-path cost** (under the gate lock, interpreted `#guard`s): `Test/Adr29Checks.lean` +6.6%,
+`Test/GCChecks.lean` +68% (whole-file wall time, imports included; about 2.3–2.6× on evaluation
+alone, the review's estimate). The review measured the tightest files on the spike: `G5NonVacTor`
++0.1%, `G5NonVacK` −1.0%, `Adr38Tests` +1.8%, `Adr38HGenus` +2.3%, memory unchanged.
 
-So the ℚ proofs survive generic definitions almost untouched: elaboration fills `K := ℚ`.
+**Checked under `run_tests.py`'s limits** (decision (2) on v1). On the spike worktree,
+`python3 scripts/run_tests.py`: `parallel: 433 files (26 with budgets), 10 jobs, 1050 s; timed: 18
+files sequential, 716 s`, `tests fail=0`, exit 0, max peak RSS 14,380 MB. No existing test crosses
+its limit at the spike's scope. **K0-2a generalizes about three times the spike's scope** (ADR
+0029's layer, `PlaceW`, GCInt's and G5's executable definitions, which the ADR 0038 files and
+`G5NonVacK` evaluate), so the condition is re-checked at every K0-2a step: trigger T1 (§8). The
+slowdown is recorded as known debt 20 (Pending, branch `adr57-k0`; it exists only once K0's build
+lands), with the fix: specialize the generic code at `ℚ`.
 
-**A cost on the ℚ path (measured, under the gate lock, 3 runs each, interpreted `#guard`s):**
+## 7. Stages and estimate (recalibrated)
 
-| file | `main` | spike | difference |
+**Calibration.** Generic proofs only where a number-field consumer needs them (decision (1) on v1).
+The consumers and what they need (A.7):
+- **number-field residues** (milestone 1's extension): places and fibres over `K` (S3–S9 over `K`),
+  divisors, `L(D)`, `checkPrin` (D-S0–D-S9 over `K`), `checkPrin_complete`, the constant field;
+- **TD-S route (a):** the divisor stack over `K = ℚ(α)`, `exists_reduced` over `K`, base change
+  and its irreducibility (A.10), and G5's K′ with `y_A ∈ ℤ_p`.
+
+The factors: 0.85 for executable and tooling stages (milestone 1's build came in at 2,110 against
+5,300–13,700); 2× for restated proofs (the bridge factor).
+
+| stage | content | raw | factor | calibrated |
+|---|---|---|---|---|
+| K0-0 | known debt 5 | done | | done |
+| K0-1 | the spike | done | | done |
+| K0-2a | the executable layers generic in place (Appendix A.2–A.5 is the text), `PlaceWK` over `IrrCertSystem K W`, ℚ's `PlaceW` with its conversion lemmas (A.8–A.9b) | 600–1,500 | 0.85 | 510–1,280 |
+| K0-2b | the generic proofs of A.7, the ℚ statements as their instances; base change and its irreducibility (A.10, review M-2 (c): +150–400) | 1,650–4,400 | 2× | 3,300–8,800 |
+| K0-3 | GCInt and G5 through `σ_p`; `NF P`'s `DegOnePrimeSystem` with its lemmas relating it to `σ_p` (review M-2 (a): +300–800); the general Schur lemma and its corollaries (A.11, review M-4: +150–400) | 1,950–5,200 | 2× | 3,900–10,400 |
+| K0-4 | performance: the ℚ path specialized; `K ≠ ℚ` measured against the 3× target | 500–1,500 | 0.85 | 430–1,280 |
+| K0-5 | the interface check (Lean-side, Appendix C) and its self-test, the permanent compatibility test (A.9, review M-5), statement checks, the 134 guards over three fields | 400–1,100 | 0.85 | 340–940 |
+| **total** | | **5,100–13,700** | | **8,480–22,700** |
+
+Conditional: if T1 fires on a kernel file, ℚ-monomorphic entry points proved equal (200–600 raw,
+170–510 calibrated), in K0-4. v1's total was 4,400–11,800 raw (7,200–19,240 calibrated); the
+increase is the review's M-2 (a), M-2 (c) and M-4, and the Lean-side interface check. Removed by
+review L-2: TD-S route (a)'s primitive-element certificate and checker (300–1,000 raw, a route (a)
+item, not K0's).
+
+## 8. Stop triggers
+
+The build stops and reports to the lead on any of these (the review's six, made operational):
+
+- **T1. Test headroom (review M-1).** At each K0-2a step (§4's porting order), the curve-stack
+  files with less than 4× headroom are timed solo under the gate lock
+  (`flock ~/scratch/ci-local/lock timeout 1800`), against `main`, peak RSS with
+  `/usr/bin/time -f %M`: the six `Test/Adr38*` files (`Adr38Tests`, `Adr38HGenus`, `Adr38HGenus6`,
+  `Adr38HGenus6b`, `Adr38CTests`, `Adr38FTests`; 155–174 s of 300 s in the latest gate, `c717b5bf`),
+  `Test/Adr29Checks.lean` (77.8 s), and `Test/Kernel/G5NonVacK.lean` (207 s of 400 s, 13.5 GB) and
+  `Test/Kernel/G5NonVacTor.lean` (70.5 s of 300 s, 14.5 GB). The projected gate time is the latest
+  gate time × (branch solo / `main` solo). **Stop** if any projected time exceeds 80% of its
+  `run_tests.py` limit (240 s of 300 s; 320 s of 400 s), or a kernel file's peak exceeds its
+  `RSS_MB` cap less 2,000 MB (18,000 of 20,000 MB). The measurements go into the build record, one
+  row per step.
+- **T2. A signed-off ℚ statement's text must change** beyond elaboration annotations (a
+  `(… : PQ)`, a `(K := ℚ)`).
+- **T3. A compatibility check fails** (A.9 at the build, `Test/K0Compat.lean`): a generic definition
+  is not equal at `K = ℚ` to `main`'s frozen copy, by `rfl` or its stated lemma.
+- **T4. Breaking proofs exceed 3× the spike's rate** (5 per about 40 generalized definitions): more
+  than 15 broken library proofs per 40 definitions in a K0-2a step.
+- **T5. TD-S route (a)'s prime needs a condition** that is neither cofinite nor `p ≡ 1 (mod n)`
+  (§3 step 4), or K0-3's `NF P` reduction needs one. Then the recorded fallback (§3) is reopened.
+- **T6. The estimate is exceeded by 1.5×** at a stage boundary (a stage's calibrated upper bound).
+
+## 9. Pre-sign-off checklist (CLAUDE.md)
+
+### Item 1: rule 9c
+
+| input | of | kind | from where |
 |---|---|---|---|
-| `Test/Adr29Checks.lean` | 28.6 s | 30.6 s | +6.6% |
-| `Test/GCChecks.lean` | 4.3 s | 7.3 s | +68% |
+| `K = NF P` | every `K`-statement and checker over `NF P` | problem data | computed by the run from `f`: `P` from the residues' `μ` (B-D3: "constant fields come from the runs' μ"), never supplied |
+| the curve over `K` | checkers, statements | problem data | `Curve.baseChange K C` of the curve computed from `f`, or the run's own curve over `K` |
+| `S : IrrCertSystem K W` | checkers | a service (code), not data | `irrCertNF P` (B-S3 from F2) or `irrQZ`; every statement holds for any `S` (it uses `S.sound` only) |
+| the `W` witnesses (`πIrr`, `μIrr`) | `checkPlaceK` | witnesses | checked by `S.check` |
+| `PlaceWK`, `FibreWK`, `WSuppK`, `SRepK`, `OrderBasis`, `MaxCert`, `LCert`, `PCert`, `Mults` | checkers | witnesses | as in ADR 0025/0029/0038 C0 (unchanged roles) |
+| `FactorSystem K` | producers, completeness proofs | a service | F1's `factorSystemQ`, F2's `factorSystemNF` |
+| the prime `p` and its root `r` | G5 over `K` (K0-3) | computed | `DegOnePrimeSystem.find B n`: the least prime past the bound `B` with `p ≡ 1 (mod n)` (canonical, decidable conditions); `B`, `n` computed from `f` (§3 step 3) |
+| `σ`, `σ_p` | the meaning (realizations, `DegOnePrime.Realizes`) | not an input | noncomputable, in proofs only |
+| `θ`, `F`, `h`, `k` (route (a)) | the existence proof of §3 | not an input | proof only (review L-2) |
 
-The generic code runs through instance dictionaries at `K = ℚ`. K0 has to win this back on the ℚ
-path with ℚ-specialized code (`@[specialize]`, or `@[csimp]` ℚ versions proved equal), so that ℚ
-users see no regression. This is in addition to §5's target for `K ≠ ℚ`.
+No problem data is supplied.
 
-## 7. Stages and estimate (calibrated by the spike)
+### Item 2: degenerate settings
 
-**What the spike shows:**
-- Making the definitions generic is cheap. The 9 files' change is about a third of ADR 0025's
-  executable layer. The whole executable stack is about 1,100 lines (the `NF` spike), so all of it
-  is about 400–900 changed lines.
-- The ℚ proofs break in about 1 site per 20 generalized definitions.
-- **What the spike does not measure** is the generic *proofs*. Under decision (1) the ℚ statements
-  become instantiations, so ADR 0025/0029's soundness and completeness proofs move to `K`. That is
-  the 630 ℚ-type mentions in the proofs (GC 257, GCInt 90, G5 283). Their Mathlib theory is generic
-  (Round 2's core already is), so the work is retyping plus the places where `ℚ`-specific facts
-  are used (Rabin, `ZCert`, `CharZero` shortcuts, `decide` on ℚ).
+Machine-checked rows are Appendix B guards (Part 3 unless noted).
 
-**An option the spike opens (for the lead):** since the ℚ proofs survive generic definitions, the
-`K` statements could be proved only where a `K ≠ ℚ` consumer needs them (number-field residues,
-route (a)), with the ℚ proofs left as they are. That is cheaper than moving every proof to `K`.
-Decision (1) as given moves them all.
-
-| stage | content | estimate (raw) |
+| setting | result | evidence |
 |---|---|---|
-| K0-0 | known debt 5 (done: merged `c717b5bf`, record `b4bf3b5e`) | done |
-| K0-1 | the spike (done, this section) | done |
-| K0-2a | the executable layers generic (ADR 0025 complete, ADR 0029, GCInt's and G5's executable defs), with `PlaceW`/`checkPlace` over an `IrrCertSystem K W` and ℚ's `PlaceW` kept verbatim with a conversion | 600–1,500 |
-| K0-2b | the generic proofs of ADR 0025/0029's statements, the ℚ ones as instantiations (decision (1)) | 3,500–9,000 |
-| K0-3 | GCInt and G5 through `σ` and degree-1 primes (§4) | 1,500–4,000 |
-| K0-4 | performance: the ℚ path back to `main`'s speed (ℚ-specialized code); `K ≠ ℚ` measured against §5's 3× target | 500–1,500 |
-| K0-5 | the interface check script (trust base), statement checks, the 134 guards over three fields | 300–800 |
+| `NF P` with `deg P = 1` | not representable: `nfParams` needs `2 ≤ deg P`; `K = ℚ` is the ℚ path (`irrQZ`) | Part 1 (every ℚ guard through the generic checkers) |
+| the generic stack over `K ⊋ ℚ` on ℚ data (base change) | agrees with ℚ wherever `π` and `μ` stay irreducible over `K` | Part 2, 2b: honest `checkMax`, places, fibres, `L(D)`, `checkPrin` over `ℚ(√2)`, `ℚ(i)`, `ℚ(∛15)` pass |
+| splitting fibres | refused over `K` (correct: the ℚ-place is not a place over `K`) | Part 2: `x² − 2` over `ℚ(√2)` (accepted over ℚ and `ℚ(i)`); `z³ − 15` over `ℚ(∛15)` (the `μ` check alone). The spike's `z² + z + 1` over `ℚ(√−3)`, `z³ − 2` over `ℚ(∛2)` join at K0-5 |
+| zero curve `y² = 0` over `K` | no maximality certificate passes | `!checkMax (⟨2, [0, 0]⟩ : Curve (NF P2)) …` |
+| `g = 0`, non-monic irreducible `g` for the factor-derived check | refused (B-D1's completeness is for monic `g`; the witnesses' `μ`, `π` are monic) | `!(irrCertNF P2).check 0 ()`, `!… (C 2 * (X² + 1)) ()` |
+| `g = 0` for `irrQZ` | refused | `!irrQZ.check 0 (irrQZ.produce 0)` |
+| characteristic `p` | excluded: `[CharZero K]` on every statement (A.6–A.7); the executable layer is characteristic-free | hypothesis |
+| degenerate witnesses (`default` `MaxCert`, `e = 0`, empty `ys`, `c = 0`, `k = 0`, `p = 1`) | refused | Part 1 (ADR 0025's, through the generic checkers) |
+| `find B n` with `n = 1`, `B = 0` | `p = 2` | `(degOnePrimeQ.find 0 1).p == 2` |
+| an arbitrary `S` (more general than the call sites) | the statements use only `S.sound`; Appendix B runs two different `S` (`irrQZ`, `irrCertNF`) | Parts 1, 2 |
+| zero derivation | not applicable (no derivation in K0) | |
 
-**Total: about 6,400–16,800 raw**, still in line with T5's 6,000–15,000. With the option above
-(generic proofs only where needed), K0-2b would shrink to about 1,000–3,000, for a total of about
-3,900–10,800. A 2× bridge factor applies to K0-2b's restated proofs.
+### Item 3: honest-input controls
 
-## 8. Open questions for the lead
+Every reject exit has an accepted honest input: Part 1 ports ADR 0025's and 0029's honest controls
+(every `checkMax`/`checkPlace`/`checkFibre`/`checkL`/`checkPrin`/`checkRed` acceptance); Part 2's
+base-changed honest data pass over each field where they should; `irrQZ` accepts `z² − 2` and
+`z³ − 15` through its producer; `irrCertNF P2` accepts `X² + 1`.
 
-Draft v0's four questions are answered by the lead's decisions above. New ones from the spike:
-1. **Generic proofs everywhere, or where needed?** Decision (1) makes the ℚ statements thin
-   wrappers of generic ones, so every ADR 0025/0029 proof moves to `K` (K0-2b: 3,500–9,000). The
-   spike shows the ℚ proofs survive generic definitions almost untouched. The alternative is to
-   generalize only the statements a `K ≠ ℚ` consumer needs (number-field residues, route (a)) and
-   leave the other ℚ proofs as they are (K0-2b: 1,000–3,000). Keep decision (1) as given, or take
-   the narrower option?
-2. **The ℚ-path regression** (§6: +6.6% and +68% on two test files): require K0 to restore `main`'s
-   ℚ speed before its gate (K0-4 first), or measure and record it as for `K ≠ ℚ` (decision (3))?
-3. **The design choices** in §6 (default type parameters; monomorphic `pX`, `pC`, `ofList`): adopt
-   them for the build?
+### Item 4: no unstated signatures
+
+Appendix A states every generic definition and statement to be signed off. Its sorried items are
+statements (A.6's `irreducible_atInf`, `atInf_equiv`; A.7; A.9b's three `_toK` lemmas; A.10's
+`toPoly_baseChange`, `irreducible_baseChange_superF`; A.11's three Schur lemmas; `degOnePrimeQ`'s
+`realizes`). Proved in the draft: `irrQZ`, `checkPlace_toK`, `checkFibre_toK`, `checkSupp_toK`,
+`detAux_eq`, `mdet_eq`, `checkMaxAt_eq`, `checkMax_eq`, the `findPrime` lemmas, `exists_realization`,
+the simp lemmas `pXK_rat`, `pCK_rat`, `ofListK_rat`.
+
+### Item 5: path coverage
+
+K0 changes no run. Its target class is the checker path over `K`: support → fibres → places →
+maximality → `L(D)` → principal divisors → reducedness. Appendix B Part 2b runs it end to end over
+`ℚ(i)` on real data: the cusp's support with three fibres and the fibre at infinity, `L(D)` for two
+divisors and for `10·c0`, and the Picard curve's principal divisor `(x)` (`checkPrin`, which runs
+`checkSupp`, every fibre's places and the orders). The runs that produce witnesses over `K` are
+K0-3's and the residue milestone's.
+
+### Item 6: stand-ins
+
+**Stand-in (temporary):** Part 2's witnesses over `K` are ℚ producer output base-changed, not output
+of a producer over `K`. Before K0-3's completeness sign-off, the same path test re-runs with
+witnesses produced over `K` (F2-factored fibres), including a fibre that splits over `K`.
+
+### Item 7: failure-site table
+
+| failure site | excluded by |
+|---|---|
+| a place witness over `K` whose fibre polynomial `π` is reducible over `K` is accepted | `place_ideal`, `exists_expansion` (both through the system's `sound` field) |
+| a residue polynomial `μ` reducible over `K` (a splitting fibre) is accepted, and a fibre's place list is wrong | `fibre_complete`, `fibre_complete_atInf` |
+| a generic definition differs from `main`'s at `K = ℚ`, changing a ℚ statement's meaning | `checkMaxAt_eq`, `checkMax_eq`, `detAux_eq`, `checkPlace_toK`, `checkFibre_toK`, `checkSupp_toK` |
+| ℚ's fast path is unsound or incomplete as a certificate system | `checkPlace_toK` (ℚ's check is the generic one at `irrQZ`), `irreducible_of_checkIrrQZ`, `zcertOf_complete` (in `irrQZ`) |
+| the degree-1 prime is not prime, not past the bound, or not `≡ 1 (mod n)` | `findPrime_prime`, `findPrime_gt`, `findPrime_cong` |
+| the prime search does not terminate | `exists_prime_gt_mod`, `exists_prime_gt_root_mod_one`, `exists_prime_gt_pow_root`, `exists_prime_gt_dvd_eval` |
+| a base-changed curve is not irreducible over `K(x)` (its function field not a field) | `irreducible_baseChange_superF` |
+| no realization `σ` exists (the `K`-statements vacuous) | `exists_realization` |
+| `L(D)` over `K` certified with a wrong basis, or `L(D) = 0` wrongly | `L_basis`, `L_eq_bot` |
+| a principal-divisor or reducedness claim over `K` is wrong | `prin_sound`, `reduced_of_check`, `reduced_unique`, `reduced_principal` |
+| the constant field is larger than `K` | `constField_eq` |
+| an honest principal divisor over `K` has no certificate (incompleteness) | `checkPrin_complete` |
+| TD-S route (a) finds no reduced representative over `K` | `exists_reduced` |
+
+`python3 scripts/check_failure_sites.py notes/decisions/0057-k0-generic-stack.md --section "Item 7"
+--draft ~/scratch/adr57/AppADraft.lean --root .` (run from the worktree):
+
+```
+ok   row a place witness over `K` whose fibre polynomial `π` is reducible over `K` is accepted: place_ideal, exists_expansion, sound
+ok   row a residue polynomial `μ` reducible over `K` (a splitting fibre) is accepted, and a fibre's place list is wrong: fibre_complete, fibre_complete_atInf
+ok   row a generic definition differs from `main`'s at `K = ℚ`, changing a ℚ statement's meaning: checkMaxAt_eq, checkMax_eq, detAux_eq, checkPlace_toK, checkFibre_toK, checkSupp_toK
+ok   row ℚ's fast path is unsound or incomplete as a certificate system: checkPlace_toK, irrQZ, irreducible_of_checkIrrQZ, zcertOf_complete, irrQZ
+ok   row the degree-1 prime is not prime, not past the bound, or not `≡ 1 (mod n)`: findPrime_prime, findPrime_gt, findPrime_cong
+ok   row the prime search does not terminate: exists_prime_gt_mod, exists_prime_gt_root_mod_one, exists_prime_gt_pow_root, exists_prime_gt_dvd_eval
+ok   row a base-changed curve is not irreducible over `K(x)` (its function field not a field): irreducible_baseChange_superF
+ok   row no realization `σ` exists (the `K`-statements vacuous): exists_realization
+ok   row `L(D)` over `K` certified with a wrong basis, or `L(D) = 0` wrongly: L_basis, L_eq_bot
+ok   row a principal-divisor or reducedness claim over `K` is wrong: prin_sound, reduced_of_check, reduced_unique, reduced_principal
+ok   row the constant field is larger than `K`: constField_eq
+ok   row an honest principal divisor over `K` has no certificate (incompleteness): checkPrin_complete
+ok   row TD-S route (a) finds no reduced representative over `K`: exists_reduced
+failure-site check passed (13 rows, draft /home/claude/scratch/adr57/AppADraft.lean)
+exit 0
+```
+
+Not statement-excludable, so outside the table: the `K := ℚ` default leaking into generic code, and
+an implementation used by generic code (Appendix C, I1/I2, with its controls); the ℚ-path slowdown
+(§8, T1).
+
+### Item 8: mutation table (shared harness)
+
+Spec `~/scratch/adr57/mutants.json` (draft `AppADraft.lean`, tests `AppBTests.lean`, the 11 proved helpers `sorry`d; mutants from `mutants_src.py`). Command, from the worktree:
+
+`nice -n 19 python3 scripts/mutate_common.py ~/scratch/adr57/mutants.json --root . --strict-listings --timeout 900`
+
+```
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (57.2 s, peak 5240 MB)
+G1 checkPlaceK: pi's irreducibility dropped: 4 #guard failures, 0 other errors -> caught
+G2 checkPlaceK: mu's irreducibility dropped: 4 #guard failures, 0 other errors -> caught
+G3 checkPlaceK: Hensel derivative weight i -> 1: 78 #guard failures, 0 other errors -> caught
+G4 checkFibreK: sum e f == n -> <= n: 3 #guard failures, 0 other errors -> caught
+G5 checkFibreK: separator order at P_i strict -> weak: 3 #guard failures, 0 other errors -> caught
+G6 checkMaxAt: disc = a w dropped: 2 #guard failures, 0 other errors -> caught
+G7 checkMax: cofactor constant dropped: 2 #guard failures, 0 other errors -> caught
+G8 recip: k + 1 -> k + 2 terms: 36 #guard failures, 2 other errors -> caught
+G9 sevalQ: Horner order reversed: 90 #guard failures, 1 other errors -> caught
+G10 irrQZ: the ZCert half dropped: 2 #guard failures, 2 other errors -> caught
+G11 irrQZ: producer gives no ZCert: 2 #guard failures, 1 other errors -> caught
+G12 degOnePrimeQ: residue num only: 1 #guard failures, 0 other errors -> caught
+G13 degOnePrimeQ: congruence dropped from the search: 2 #guard failures, 0 other errors -> caught
+G14 baseChange: coefficients not mapped (zero): 15 #guard failures, 0 other errors -> caught
+G15 checkSuppK: distinct fibre polynomials dropped: 1 #guard failures, 0 other errors -> caught
+G16 checkLK: K4 (N S = h delta I) dropped: 1 #guard failures, 0 other errors -> caught
+G17 checkLK: K5 left inverses dropped: 5 #guard failures, 0 other errors -> caught
+G18 checkPrinK: a * a^-1 = 1 dropped: 1 #guard failures, 0 other errors -> caught
+G19 checkRedK: residue degree 1 dropped: 2 #guard failures, 0 other errors -> caught
+G20 checkRedK: d_j < 0 -> <= 0: 2 #guard failures, 0 other errors -> caught
+G21 checkPlaceK: uniformizer order == -> >=: 3 #guard failures, 0 other errors -> caught
+G22 ordFin: order off by one: 11 #guard failures, 0 other errors -> caught
+G23 checkPlaceK: residue generator value dropped: 3 #guard failures, 0 other errors -> caught
+G24 checkLK: K2 membership at finite places dropped: 3 #guard failures, 0 other errors -> caught
+summary: 24 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory []
+exit 0
+```
+
+Every mutant is caught by a `#guard` (24 of 24, none equivalent or listed). The "other errors" of G8–G11 are the proofs of the compatibility and conversion checks (A.9) breaking as well, which the harness does not count. The Mathlib-side definitions (A.6) and the statements (A.7, A.10, A.11) are meanings, not executable; they have no proofs yet, so the proofs-on mode (rule 8) has nothing to run: their mutation table is due at K0-2b, when the proofs exist.
+
+### Item 10: non-vacuity
+
+`exists_realization` (proved): every algebraic `K` has a realization `σ : K →+* AlgebraicClosure ℚ`.
+The checkers' hypotheses are satisfiable over `K`: Appendix B Part 2 and 2b pass real certificates
+over three number fields.
+
+### The compatibility checks (review M-5) and their negative controls
+
+A.9 compares the generic definitions at `K = ℚ` with `main`'s (live here; frozen verbatim in
+`Test/K0Compat.lean` at the build): `rfl` for the list, matrix and series helpers, `recip`,
+`Curve.Valid`, `infExp`, `atInf`; `detAux_eq` by induction and then `mdet_eq`, `checkMaxAt_eq`,
+`checkMax_eq` (the review's item 4); and the conversion lemmas. Negative controls
+(`~/scratch/adr57/compat_neg.py`): each deliberately wrong generic definition fails its own check.
+
+`python3 ~/scratch/adr57/compat_neg.py`:
+
+```
+PASS | R1 recip with k + 2 terms (the review recipBad) | error lines: [1083, 1096, 1129] | at the expected check: [1083]
+     1083 example : (recip (K := ℚ)) = GC.recip := rfl
+     1096 example (C : GC.Curve) : Curve.ofGC C.atInf = (Curve.ofGC C).atInf := rfl
+     1129 have ha : (Curve.ofGC C).atInf = Curve.ofGC C.atInf := rfl
+PASS | R2 detAux with the sign pattern flipped (needs the induction, not rfl) | error lines: [1103] | at the expected check: [1103]
+     1103 | cons r rs ih => simp only [detAux, GC.detAux, ih]
+PASS | R3 smul' truncation T + 1 | error lines: [1051, 1061, 1085, 1087, 1088] | at the expected check: [1085]
+     1051 rfl
+     1061 rfl
+     1085 example : (smul' (K := ℚ)) = GC.smul' := rfl
+     1087 example : (sevalQ (K := ℚ)) = GC.sevalQ := rfl
+     1088 example : (zmul (K := ℚ)) = GC.zmul := rfl
+all controls behave
+exit 0
+```
+
+### The interface check's controls (Appendix C)
+
+On the draft (Appendix A followed by Appendix C): `interface check passed: 421 generic declarations under Risch.K0Draft` (421 includes the auxiliary declarations: matchers, projections, derived instances). `python3 ~/scratch/adr57/ifneg.py`:
+
+```
+PASS | N1 direct use of an implementation module (NF arithmetic) | refused | other errors: 0
+PASS | N2 NF.inv called in generic code | refused | other errors: 0
+PASS | N3 re-export through a neutral name outside NS | refused | other errors: 0
+PASS | N4 re-export through a ℚ wrapper of NS (irrQZ) | refused | other errors: 0
+PASS | N5 bare Curve in generic code (the K := ℚ default) | refused | other errors: 0
+PASS | N6 bare OrderBasis in a generic statement | refused | other errors: 0
+PASS | P1 a ℚ wrapper (allowlisted) using zcertOf passes | accepted | other errors: 0
+all controls behave
+exit 0
+```
+
+## 10. Open questions for the lead
+
+1. **Trigger T1's threshold:** 80% of the `run_tests.py` limit, projected to the gate (§8), and
+   18,000 MB for the kernel files. Adopt, or another fraction?
+2. **`checkL_toK`, `checkPrin_toK`, `checkRed_toK`** are stated, not proved, in the draft (the first
+   three conversion lemmas are proved). Prove them before sign-off, or at K0-2a (Appendix B's ported
+   ADR 0029 guards are the evidence meanwhile)?
+3. **Appendix C's deny-list and allowlist** are the draft's (`Risch.NumField`, `Risch.AlgC.F2`, F1's
+   implementations, and `Risch.GC` itself since the draft's generic code lives in `Risch.K0Draft`).
+   At the build the generic code lives in `Risch.GC`, so the deny-list becomes the ℚ-only names
+   (`PQ`, `pX`, `pC`, `ofList`, `checkIrrQ`, `checkIrrQZ`, `IrrCert`, `ZCert`) plus the
+   implementation modules, and the allowlist names the ℚ wrapper modules. Sign off that shape now,
+   with the exact lists at the build?
+
+## Appendix A: the Lean texts (draft v2, `Risch.K0Draft`; `~/scratch/adr57/AppADraft.lean`)
+
+Compiles against `main` (`7d92f795`, the branch's merge of `origin/main`) with
+`lake env lean`: no error; the sorried declarations are the statements listed in §9 item 4.
+Generated by `~/scratch/adr57/gen/assemble.py` from `gen/skeleton.lean` and `main`'s sources
+(`gen/gen.py`'s fixed rewriting, A.2–A.5).
+
+```lean
+import Risch.GC.Div.G4c
+import Risch.G5.RepDefs
+import Risch.G5.Defs
+import Risch.Fac.Instances
+import Risch.AlgC.F2.Deliver
+import Risch.NumField.PlaceIrr
+import Mathlib.NumberTheory.Padics.RingHoms
+import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
+
+/-!
+# ADR 0057 (K0) Appendix A, draft v2: the generic curve stack's definitions and statements
+
+A namespaced draft (`Risch.K0Draft`) that compiles against `main`, so the generic texts can be
+signed off before the build (review H-1). In the build these replace the ℚ definitions in place
+(`Risch.GC`, with the default type parameter `K := ℚ`); here they live beside them, so main's
+definitions are reachable as `GC.*` for the compatibility checks (A.9, review M-5).
+
+The executable parts (A.2–A.5) are generated from main's text by `~/scratch/adr57/gen/gen.py`
+(`PQ → Poly K`, `Mat → Mat K`, `pX/pC → pXK/pCK`, `List ℚ → List K`, the witness structures with
+`K` and the irreducibility witness type `W`, and `checkIrrQZ … → S.check …`); nothing else in their
+bodies changes. Statements carry `sorry` (allowed in a scratch draft; none of this goes to `main`
+as is).
+
+Sections:
+* A.1 the carrier and the services (`IrrCertSystem` for checkers, `FactorSystem` for producers,
+  `DegOnePrime` for reduction at a degree-1 prime, review M-2);
+* A.2–A.5 the executable layers of ADR 0025, 0029 and 0038 C0/C4, generic;
+* A.6 the Mathlib side, generic;
+* A.7 the generic statements a number-field consumer needs (decision (1) on v1);
+* A.8 ℚ's fast path as an `IrrCertSystem` and the `PlaceW` conversion (review M-3);
+* A.9 the `K = ℚ` compatibility checks (review M-5; the draft of the permanent test);
+* A.10 base change `Curve ℚ → Curve K` and its irreducibility source (review M-2 (c));
+* A.11 the Schur lemmas (review M-4, L-1, L-2) and non-vacuity of realizations.
+-/
+
+set_option linter.unusedSectionVars false
+
+namespace Risch.K0Draft
+
+open CompPoly
+open Risch.AlgC (IrrCertSystem FactorSystem)
+open Risch.GC (Mults)
+
+/-! ## A.1 Carrier, structures, services -/
+
+/-- ℚ's polynomials (the ℚ-only names stay ℚ-only, design choice 2). -/
+abbrev PQ := Poly ℚ
+
+abbrev Mat (K : Type := ℚ) [Zero K] := List (List (Poly K))
+abbrev SZ (K : Type := ℚ) [Zero K] := List (List (Poly K))
+
+/-- **K0-E1 (G1-E1, generic).** `f = yⁿ + Σ_{i<n} lowᵢ(x) yⁱ` over `K[x]` (review L-3: `[Zero K]`). -/
+structure Curve (K : Type := ℚ) [Zero K] where
+  n : ℕ
+  low : List (Poly K)
+deriving Inhabited
+
+/-- **K0-E3 (G1-E3, generic).** -/
+structure OrderBasis (K : Type := ℚ) [Zero K] where
+  num : List (List (Poly K))
+  den : List (Poly K)
+deriving Inhabited
+
+/-- **K0-E4 (G1-E4, generic).** The fields and their meaning are G1-E4's. -/
+structure MaxCert (K : Type := ℚ) [Zero K] where
+  one : List (Poly K)
+  m : List (List (List (Poly K)))
+  p : Poly K
+  e : ℕ
+  a : Poly K
+  a₂ : Poly K
+  w : Poly K
+  al' : Poly K
+  be' : Poly K
+  s : Poly K
+  t : Poly K
+  U : Mat K
+  V : Mat K
+  Vi : Mat K
+  d : List (Poly K)
+  g : List (Poly K)
+  h : List (Poly K)
+  al : List (Poly K)
+  be : List (Poly K)
+  k : ℕ
+  Cw : List (List (List (Poly K)))
+  Psi : Mat K
+  R : Mat K
+deriving Inhabited
+
+/-- **K0-E6 (G2-E6, generic).** A place witness over `K`: G2-E6's fields, with the two
+irreducibility witnesses of type `W` (checked by an `IrrCertSystem K W`). ℚ's `PlaceW` keeps its
+four fields `πIrr, πZ, μIrr, μZ` and converts (A.8). -/
+structure PlaceWK (K : Type) [Zero K] (W : Type) where
+  πIrr : W
+  μ : Poly K
+  μIrr : W
+  α : Poly K
+  e : ℕ
+  c : Poly K
+  cinv : Poly K
+  ys : List (Poly K)
+  M : ℕ
+  z0 : Poly K
+  dinv : Poly K
+  unif : List (Poly K)
+  resgen : List (Poly K)
+deriving Inhabited
+
+/-- **K0-E7 (G2-E7, generic).** -/
+structure FibreWK (K : Type) [Zero K] (W : Type) where
+  π : Poly K
+  places : List (PlaceWK K W)
+  sep : List (List (Poly K))
+deriving Inhabited
+
+/-- **K0-D9 (G3-D9, generic).** `Mults` has no field in it and is main's. -/
+structure WSuppK (K : Type) [Zero K] (W : Type) where
+  fins : List (FibreWK K W)
+  inf : FibreWK K W
+deriving Inhabited
+
+/-- **K0-D10 (G3-D10, generic).** The left inverses have entries in `K`. -/
+structure LCert (K : Type := ℚ) [Zero K] where
+  N : Mat K
+  d : List ℤ
+  S : Mat K
+  dexp : List ℕ
+  hexp : List ℕ
+  gexp : List ℕ
+  L : List (List (List K))
+  Linf : List (List K)
+deriving Inhabited
+
+/-- **K0-D12 (G4-D12, generic).** -/
+structure PCert (K : Type := ℚ) [Zero K] where
+  u : List (Poly K)
+  aexp : List ℕ
+  u' : List (Poly K)
+  aexp' : List ℕ
+deriving Inhabited
+
+/-- **K0-C0 (C0-D1, generic).** -/
+structure SRepK (K : Type) [Zero K] (W : Type) where
+  fin : List (Option (List (PlaceWK K W)))
+  inf : Option (List (PlaceWK K W))
+deriving Inhabited
+
+/-- **K0-R1 (review M-2 (a)). Reduction at a degree-1 prime, computable.** A prime `p`, a test
+of `p`-integrality and the residue in `ZMod p`. Over `NF P` the implementation (K0-3) is a root
+`r` of `P` mod `p`, `p` past the bounds of L-1; generic code (G5 over `K`) reduces through this
+interface only (decision 5), never through `NF`'s representation. -/
+structure DegOnePrime (K : Type) where
+  p : ℕ
+  isInt : K → Bool
+  res : K → ZMod p
+
+/-- **K0-R1.** Its meaning: an embedding `σ_p : K →+* ℚ_p` (noncomputable, part of the proof only)
+under which `isInt` is `‖σ a‖ ≤ 1` and `res` is reduction of `σ a`. -/
+structure DegOnePrime.Realizes {K : Type} [Field K] (R : DegOnePrime K) [Fact R.p.Prime]
+    (σ : K →+* ℚ_[R.p]) : Prop where
+  isInt_iff : ∀ a, R.isInt a = true ↔ ‖σ a‖ ≤ 1
+  res_eq : ∀ a (h : ‖σ a‖ ≤ 1), PadicInt.toZMod (⟨σ a, h⟩ : ℤ_[R.p]) = R.res a
+
+/-- **K0-R2 (review M-2 (a), M-4). The service:** for every bound `B` and modulus `n ≥ 1`, a
+degree-1 prime `p > B` with `p ≡ 1 (mod n)`, realized by some `σ_p`. Its existence for `NF P` is the
+general Schur lemma (A.11, `exists_prime_gt_root_mod_one`), applied to `P` and `Φ_n`. -/
+structure DegOnePrimeSystem (K : Type) [Field K] where
+  find : ℕ → ℕ → DegOnePrime K
+  prime : ∀ B n, (find B n).p.Prime
+  gt : ∀ B n, B < (find B n).p
+  cong : ∀ B n, 0 < n → (find B n).p % n = 1 % n
+  realizes : ∀ B n, letI : Fact (find B n).p.Prime := ⟨prime B n⟩
+    ∃ σ : K →+* ℚ_[(find B n).p], (find B n).Realizes σ
+
+/-! ## A.2 Helpers and G1 (ADR 0025's executable layer), generic -/
+
+section GenericK
+variable {K : Type} [Field K] [DecidableEq K]
+
+def pXK : Poly K := CPolynomial.X
+def pCK (a : K) : Poly K := CPolynomial.C a
+
+/-- A polynomial from its coefficient list (ascending), over `K`. -/
+def ofListK (cs : List K) : Poly K := ((List.range cs.length).map fun i => pCK (cs.getD i 0) * pXK ^ i).sum
+
+/-- Review L-3: the ℚ names agree with the generic ones by `rfl`. -/
+@[simp] theorem pXK_rat : (pXK : Poly ℚ) = GC.pX := rfl
+@[simp] theorem pCK_rat (a : ℚ) : pCK a = GC.pC a := rfl
+theorem ofListK_rat (cs : List ℚ) : ofListK cs = GC.ofList cs := rfl
+
+/-- Lists of polynomials as polynomials in a second variable (`y`, `Z` or `t`). -/
+def lget (u : List (Poly K)) (i : ℕ) : (Poly K) := u.getD i 0
+
+def ladd (u v : List (Poly K)) : List (Poly K) :=
+  (List.range (max u.length v.length)).map fun i => lget u i + lget v i
+
+def lneg (u : List (Poly K)) : List (Poly K) := u.map (- ·)
+
+def lscale (a : (Poly K)) (u : List (Poly K)) : List (Poly K) := u.map (a * ·)
+
+def lmul (u v : List (Poly K)) : List (Poly K) :=
+  (List.range (u.length + v.length - 1)).map fun k =>
+    ((List.range (k + 1)).map fun i => lget u i * lget v (k - i)).sum
+
+/-- Equality as polynomials (trailing zeros ignored), compared up to length `n`. -/
+def leqN (n : ℕ) (u v : List (Poly K)) : Bool :=
+  (List.range n).all (fun i => lget u i == lget v i) && u.length ≤ n && v.length ≤ n
+
+/-- `u mod (yⁿ + Σ lowᵢ yⁱ)`, as a list of length `n`. -/
+def yreduce (n : ℕ) (low : List (Poly K)) (u : List (Poly K)) : List (Poly K) :=
+  let w := (List.range (u.length - n)).foldl (fun w _ =>
+      let d := w.length - 1
+      let c := lget w d
+      ladd (w.take d) (List.replicate (d - n) 0 ++ low.map fun a => -(c * a))) u
+  (List.range n).map (lget w)
+
+def mget (A : (Mat K)) (i j : ℕ) : (Poly K) := (A.getD i []).getD j 0
+
+def mmul (A B : (Mat K)) (r s c : ℕ) : (Mat K) :=
+  (List.range r).map fun i => (List.range c).map fun j =>
+    ((List.range s).map fun t => mget A i t * mget B t j).sum
+
+def mid (n : ℕ) : (Mat K) := (List.range n).map fun i => (List.range n).map fun j => if i = j then 1 else 0
+
+def meq (A B : (Mat K)) (r c : ℕ) : Bool :=
+  (List.range r).all fun i => (List.range c).all fun j => mget A i j == mget B i j
+
+/-- Laplace expansion along the first remaining row. -/
+def detAux (a : ℕ → ℕ → (Poly K)) : List ℕ → List ℕ → (Poly K)
+  | [], _ => 1
+  | r :: rs, cols => ((List.range cols.length).map fun j =>
+      (if j % 2 = 0 then (1 : (Poly K)) else -1) * a r (cols.getD j 0) * detAux a rs (cols.eraseIdx j)).sum
+
+def mdet (A : (Mat K)) (n : ℕ) : (Poly K) := detAux (mget A) (List.range n) (List.range n)
+
+/-- **G1-E1.** Validity: `n ≥ 2` and `n` lower coefficients. -/
+def Curve.Valid (C : (Curve K)) : Bool := 2 ≤ C.n && C.low.length == C.n
+
+/-- `Π_{k ≠ j} den_k` (`j = n`: the full product). -/
+def denExcept (B : (OrderBasis K)) (n j : ℕ) : (Poly K) :=
+  ((List.range n).filter (· ≠ j)).foldl (fun a k => a * lget B.den k) 1
+
+def m3 (c : (MaxCert K)) (i j k : ℕ) : (Poly K) := lget ((c.m.getD i []).getD j []) k
+
+/-- The product of two elements given by coordinates. -/
+def cmul (c : (MaxCert K)) (n : ℕ) (u v : List (Poly K)) : List (Poly K) :=
+  (List.range n).map fun s => ((List.range n).flatMap fun i => (List.range n).map fun j =>
+    lget u i * lget v j * m3 c i j s).sum
+
+/-- **G1-E4.** The local maximality check at `c.p` (no gcd, no factoring: multiplications,
+comparisons, and remainders by `p` in (c4)). -/
+def checkMaxAt (C : (Curve K)) (B : (OrderBasis K)) (c : (MaxCert K)) : Bool :=
+  let n := C.n
+  let num (j : ℕ) : List (Poly K) := B.num.getD j []
+  let dall := denExcept B n n
+  -- (c0) shape, nonzero denominators, det ≠ 0, 1 in the span
+  C.Valid && B.num.length == n && B.den.length == n &&
+  (List.range n).all (fun j => lget B.den j != 0 && (num j).length ≤ n) &&
+  mdet ((List.range n).map fun i => (List.range n).map fun j => lget (num j) i) n != 0 &&
+  leqN n ((List.range n).foldl (fun acc j =>
+      ladd acc (lscale (lget c.one j * denExcept B n j) (num j))) []) [dall] &&
+  -- (c1) closure under multiplication
+  (List.range n).all (fun i => (List.range n).all fun j =>
+    leqN n (lscale dall (yreduce n C.low (lmul (num i) (num j))))
+      (lscale (lget B.den i * lget B.den j) ((List.range n).foldl (fun acc k =>
+        ladd acc (lscale (m3 c i j k * denExcept B n k) (num k))) []))) &&
+  -- (c2) trace matrix, discriminant, p squarefree, cofactor coprime to p
+  (let trb := (List.range n).map fun k => ((List.range n).map fun j => m3 c k j j).sum
+   let T : (Mat K) := (List.range n).map fun i => (List.range n).map fun j =>
+     ((List.range n).map fun k => m3 c i j k * lget trb k).sum
+   mdet T n == c.a * c.w && c.a * c.a₂ == c.p ^ c.e && c.al' * c.w + c.be' * c.p == 1 &&
+   c.s * c.p + c.t * CPolynomial.derivative c.p == 1 &&
+   -- (c3) Smith witnesses
+   meq (mmul (mmul c.U T n n n) c.V n n n)
+     ((List.range n).map fun i => (List.range n).map fun j => if i = j then lget c.d i else 0) n n &&
+   meq (mmul c.Vi c.V n n n) (mid n) n n &&
+   (List.range n).all (fun i => c.p == lget c.g i * lget c.h i &&
+     lget c.al i * c.p + lget c.be i * lget c.d i == lget c.g i)) &&
+  -- generators G_j = (column j of V)·h_j
+  (let G (j : ℕ) : List (Poly K) := (List.range n).map fun r => mget c.V r j * lget c.h j
+   -- (c4) every product of k generators lies in pO
+   (List.range (n ^ c.k)).all (fun code =>
+     let idx := (List.range c.k).map fun t => code / n ^ t % n
+     let prod := idx.foldl (fun acc j => cmul c n acc (G j)) c.one
+     prod.all fun x => x % c.p == 0) &&
+   -- (c5) Φ via Cw, and Ψ Φ = 1 + p R
+   (List.range n).all (fun j => (List.range n).all fun mm =>
+     let unit_mm := (List.range n).map fun t => if t = mm then (1 : (Poly K)) else 0
+     leqN n (cmul c n unit_mm (G j))
+       ((List.range n).map fun r => ((List.range n).map fun l =>
+          mget c.V r l * lget c.h l * lget ((c.Cw.getD j []).getD mm []) l).sum)) &&
+   (let Phi : (Mat K) := (List.range (n * n)).map fun jl =>
+      (List.range n).map fun mm => lget ((c.Cw.getD (jl / n) []).getD mm []) (jl % n)
+    meq (mmul c.Psi Phi n (n * n) n)
+      ((List.range n).map fun i => (List.range n).map fun j =>
+        (if i = j then (1 : (Poly K)) else 0) + c.p * mget c.R i j) n n))
+
+/-- **G1-E4.** Global maximality: the local check with a nonzero constant cofactor. -/
+def checkMax (C : (Curve K)) (B : (OrderBasis K)) (c : (MaxCert K)) : Bool :=
+  checkMaxAt C B c && c.w.natDegree == 0 && c.w != 0
+
+/-- `⌈deg aᵢ / (n − i)⌉` maximized: the scaling exponent of `y` at infinity. -/
+def Curve.infExp (C : (Curve K)) : ℕ :=
+  (List.range C.n).foldl (fun acc i =>
+    let a := C.low.getD i 0
+    if a == 0 then acc else max acc ((a.natDegree + (C.n - i) - 1) / (C.n - i))) 0
+
+/-- `t^k · a(1/t)` for `deg a ≤ k` (coefficient reversal with padding). -/
+def recip (a : (Poly K)) (k : ℕ) : (Poly K) :=
+  ((List.range (k + 1)).map fun j => pCK (a.coeff (k - j)) * pXK ^ j).sum
+
+/-- **G1-E5.** `f∞(t, w) = t^(n·E) f(1/t, w/t^E)`, `E = infExp`: the curve at infinity, computed
+from `f` (rule 9c). Its places over `t = 0` are the places of `f` at `x = ∞`. -/
+def Curve.atInf (C : (Curve K)) : (Curve K) :=
+  ⟨C.n, (List.range C.n).map fun i => recip (C.low.getD i 0) ((C.n - i) * C.infExp)⟩
+
+/-! ## A.3 G2 (places and fibres), generic; the checkers take an `IrrCertSystem` only (M-2 (d)) -/
+
+/-- Elements of `ℚ(θ) = ℚ[z]/(μ)` as polynomials in `z`, reduced mod `μ`. Truncated series in
+`t` are lists of such elements; polynomials in `Z` over series are lists of series. -/
+def nred (μ a : (Poly K)) : (Poly K) := a % μ
+
+def smul' (μ : (Poly K)) (T : ℕ) (u v : List (Poly K)) : List (Poly K) :=
+  (List.range T).map fun k => nred μ (((List.range (k + 1)).map fun i => lget u i * lget v (k - i)).sum)
+
+def sadd (T : ℕ) (u v : List (Poly K)) : List (Poly K) := (List.range T).map fun k => lget u k + lget v k
+
+/-- `a(x(t))` for `a ∈ ℚ[x]` (Horner), `x(t)` a truncated series. -/
+def sevalQ (μ : (Poly K)) (T : ℕ) (a : (Poly K)) (xs : List (Poly K)) : List (Poly K) :=
+  (List.range (a.natDegree + 1)).reverse.foldl (fun acc i =>
+    sadd T (smul' μ T acc xs) [pCK (a.coeff i)]) []
+
+def zget (u : (SZ K)) (i : ℕ) : List (Poly K) := u.getD i []
+
+def zadd (T : ℕ) (u v : (SZ K)) : (SZ K) := (List.range (max u.length v.length)).map fun i => sadd T (zget u i) (zget v i)
+
+def zmul (μ : (Poly K)) (T : ℕ) (u v : (SZ K)) : (SZ K) :=
+  (List.range (u.length + v.length - 1)).map fun k =>
+    (List.range (k + 1)).foldl (fun acc i => sadd T acc (smul' μ T (zget u i) (zget v (k - i)))) []
+
+/-- The `t`-order of a truncated series (`T` if all coefficients vanish mod `μ`). -/
+def sord (μ : (Poly K)) (T : ℕ) (s : List (Poly K)) : ℕ :=
+  ((List.range T).find? fun k => nred μ (lget s k) != 0).getD T
+
+variable {W : Type} [Inhabited W] [BEq K] [LawfulBEq K]
+
+/-- `x(t) = α + c tᵉ`, truncated at `T`. -/
+def PlaceWK.xs (w : (PlaceWK K W)) (T : ℕ) : List (Poly K) :=
+  (List.range T).map fun k => (if k = 0 then w.α else 0) + (if k = w.e then w.c else 0)
+
+/-- `G(t, Z) = f(x(t), Σ ysᵢ tⁱ + t^N Z)`, `t`-truncated at `T`. -/
+def PlaceWK.G (C : (Curve K)) (w : (PlaceWK K W)) (T : ℕ) : (SZ K) :=
+  let N := w.ys.length
+  let yz : (SZ K) := [(List.range T).map (lget w.ys), (List.range T).map fun k => if k = N then 1 else 0]
+  let xs := w.xs T
+  (List.range (C.n + 1)).foldl (fun acc i =>
+    let a := if i = C.n then (1 : (Poly K)) else C.low.getD i 0
+    let ypow := (List.range i).foldl (fun p _ => zmul w.μ T p yz) [[1]]
+    zadd T acc (ypow.map fun s => smul' w.μ T (sevalQ w.μ T a xs) s)) []
+
+/-- The expansion of an element with coordinates `u` (over `ℚ[x]`, basis `B`): numerator and
+denominator series, `t`-truncated at `T` (the numerator uses the truncated `y`). -/
+def PlaceWK.elemSeries (C : (Curve K)) (B : (OrderBasis K)) (w : (PlaceWK K W)) (T : ℕ) (u : List (Poly K)) :
+    List (Poly K) × List (Poly K) :=
+  let n := C.n
+  let xs := w.xs T
+  let yser := (List.range T).map (lget w.ys)
+  let ypow (i : ℕ) := (List.range i).foldl (fun p _ => smul' w.μ T p yser) [1]
+  let numPoly : List (Poly K) := (List.range n).foldl (fun acc j =>
+    ladd acc (lscale (lget u j * denExcept B n j) (B.num.getD j []))) []
+  let numS := (List.range n).foldl (fun acc i =>
+    sadd T acc (smul' w.μ T (sevalQ w.μ T (lget numPoly i) xs) (ypow i))) []
+  (numS, sevalQ w.μ T (denExcept B n n) xs)
+
+/-- **G2-E6.** The place check. -/
+def checkPlaceK (S : IrrCertSystem K W) (C : (Curve K)) (B : (OrderBasis K)) (π : (Poly K)) (w : (PlaceWK K W)) : Bool :=
+  let N := w.ys.length
+  let T := max (w.M + 1) (N + 1)
+  S.check π w.πIrr && S.check w.μ w.μIrr && 1 ≤ w.e &&
+  nred w.μ (sevalQ w.μ 1 π [w.α]).head! == 0 &&
+  nred w.μ (w.c * w.cinv) == 1 &&
+  N ≤ w.M &&
+  (let G := w.G C T
+   G.all (fun s => (List.range w.M).all fun j => nred w.μ (lget s j) == 0) &&
+   (let hZ : List (Poly K) := G.map fun s => lget s w.M
+    let hv := (List.range hZ.length).foldl (fun (a : (Poly K)) (i : ℕ) => a + lget hZ i * w.z0 ^ i) 0
+    let hd := (List.range hZ.length).foldl (fun (a : (Poly K)) (i : ℕ) => a + pCK (i : K) * lget hZ i * w.z0 ^ (i - 1)) 0
+    nred w.μ hv == 0 && nred w.μ (hd * w.dinv) == 1)) &&
+  -- uniformizer: ord = 1 (relative to the denominator), within the truncation
+  (let (nu, de) := w.elemSeries C B T w.unif
+   let o := sord w.μ T de
+   o + 1 < N && sord w.μ T nu == o + 1) &&
+  -- residue generator: value θ = z at t = 0
+  (let (nu, de) := w.elemSeries C B T w.resgen
+   let o := sord w.μ T de
+   o < N && sord w.μ T nu ≥ o && nred w.μ (lget nu o - pXK * lget de o) == 0)
+
+/-- **G2-E7.** The fibre check: every place checks (including `π`'s irreducibility), `deg π ∣ deg μᵢ`,
+`Σ eᵢ·(deg μᵢ / deg π) = n`, and the separating elements (one per pair `i < j`, in
+lexicographic order): order `≥ 1` at `Pᵢ`, order `0` at `Pⱼ`. -/
+def checkFibreK (S : IrrCertSystem K W) (C : (Curve K)) (B : (OrderBasis K)) (fw : (FibreWK K W)) : Bool :=
+  let r := fw.places.length
+  let dπ := fw.π.natDegree
+  let pairs := (List.range r).flatMap fun i => ((List.range r).filter (i < ·)).map fun j => (i, j)
+  fw.places.all (fun w => checkPlaceK S C B fw.π w && w.μ.natDegree % dπ == 0) &&
+  (fw.places.map fun w => w.e * (w.μ.natDegree / dπ)).sum == C.n &&
+  pairs.length == fw.sep.length &&
+  (pairs.zip fw.sep).all fun ((i, j), u) =>
+    let wi := fw.places.getD i default
+    let wj := fw.places.getD j default
+    let Ti := max (wi.M + 1) (wi.ys.length + 1)
+    let Tj := max (wj.M + 1) (wj.ys.length + 1)
+    let (ni, di) := wi.elemSeries C B Ti u
+    let (nj, dj) := wj.elemSeries C B Tj u
+    let oi := sord wi.μ Ti di
+    let oj := sord wj.μ Tj dj
+    oi + 1 < wi.ys.length && sord wi.μ Ti ni > oi &&
+    oj < wj.ys.length && sord wj.μ Tj nj == oj
+
+/-- The numerator polynomial (in `y`, coefficients in `ℚ[x]`) of the element with coordinates `u`. -/
+def numPolyL (B : (OrderBasis K)) (n : ℕ) (u : List (Poly K)) : List (Poly K) :=
+  (List.range n).foldl (fun acc j => ladd acc (lscale (lget u j * denExcept B n j) (B.num.getD j []))) []
+
+/-! ## A.4 G3/G4 (ADR 0029's executable layer), generic -/
+
+/-- `π^k` products over the listed fibres. -/
+def piPow (ps : List (Poly K)) (ex : List ℕ) : (Poly K) := ((ps.zip ex).map fun pk => pk.1 ^ pk.2).prod
+
+/-- Column `j` of a polynomial matrix (rows `k < n`). -/
+def colN (N : (Mat K)) (n j : ℕ) : List (Poly K) := (List.range n).map fun k => mget N k j
+
+/-- A truncated series' coefficient at an integer index (`0` below `0`). -/
+def iget (s : List (Poly K)) (k : ℤ) : (Poly K) := if k < 0 then 0 else lget s k.toNat
+
+/-- The `θ`-coordinates (length `deg μ`) of a residue. -/
+def resCoords (μ a : (Poly K)) : List K := (List.range μ.natDegree).map fun i => (nred μ a).coeff i
+
+/-- The power basis `1, y, …, y^{n-1}` as an order basis (a computation device only). -/
+def powB (n : ℕ) : (OrderBasis K) :=
+  ⟨(List.range n).map fun i => (List.range n).map fun j => if i = j then (1 : (Poly K)) else 0,
+   List.replicate n 1⟩
+
+/-- `L·Ψ = I` for `Ψ` given by its columns (`L` by rows): the band map is injective. -/
+def leftInv (L : List (List K)) (cols : List (List K)) : Bool :=
+  let c := cols.length
+  L.length == c &&
+  (List.range c).all fun a => (List.range c).all fun b =>
+    (((L.getD a []).zip (cols.getD b [])).map fun p => p.1 * p.2).sum == if a = b then 1 else 0
+
+/-- A witnessed support is well formed: the maximal order (S4) and the local order of `C.atInf` at
+`t` (S9 v3, no `p = t` condition), every fibre checks (S8), the fibre polynomials are distinct, and
+the fibre at infinity is over `t` (S9). -/
+def checkSuppK (S : IrrCertSystem K W) (C : (Curve K)) (B : (OrderBasis K)) (mc : (MaxCert K)) (Bi : (OrderBasis K)) (mci : (MaxCert K))
+    (s : (WSuppK K W)) : Bool :=
+  let ps := s.fins.map (·.π)
+  checkMax C B mc && checkMaxAt C.atInf Bi mci &&
+  s.fins.all (checkFibreK S C B) && checkFibreK S C.atInf Bi s.inf && s.inf.π == pXK &&
+  (List.range ps.length).all fun i => (List.range ps.length).all fun j => i == j || lget ps i != lget ps j
+
+/-- Multiplicities match the support's shape. -/
+def checkMults (s : (WSuppK K W)) (m : Mults) : Bool :=
+  m.fin.length == s.fins.length &&
+  (s.fins.zip m.fin).all (fun fm => fm.2.length == fm.1.places.length) &&
+  m.inf.length == s.inf.places.length
+
+section Bands
+variable (C : Curve K) (B : OrderBasis K)
+
+/-- At a finite place `w` (multiplicity `m`) of a fibre: the numerator series of the element with
+coordinates `u`, and the band start `lo = o - m`, where `o` is the order of the denominator
+`(Π den) · δ` at `w`. Returns `(lo, numerator, ok)`, `ok` = exact orders and enough precision. -/
+def finBand (δ : (Poly K)) (w : (PlaceWK K W)) (m : ℤ) (u : List (Poly K)) : ℤ × List (Poly K) × Bool :=
+  let N := w.ys.length
+  let T := max (w.M + 1) (N + 1)
+  let oD := sord w.μ T (sevalQ w.μ T (denExcept B C.n C.n) (w.xs T))
+  let oδ := sord w.μ T (sevalQ w.μ T δ (w.xs T))
+  let lo : ℤ := (oD + oδ : ℕ) - m
+  (lo, (w.elemSeries C B T u).1, oD < T && oδ < T && lo + w.e ≤ N)
+
+/-- K2 at a finite place: the numerator vanishes below the band (`ord vⱼ ≥ -m`). -/
+def memFin (δ : (Poly K)) (w : (PlaceWK K W)) (m : ℤ) (u : List (Poly K)) : Bool :=
+  let (lo, num, ok) := finBand C B δ w m u
+  ok && (List.range lo.toNat).all fun k => nred w.μ (lget num k) == 0
+
+/-- The band entries (`θ`-coordinates of the `e` coefficients from `lo`) at a finite place. -/
+def bandFin (δ : (Poly K)) (w : (PlaceWK K W)) (m : ℤ) (u : List (Poly K)) : List K :=
+  let (lo, num, _) := finBand C B δ w m u
+  (List.range w.e).flatMap fun r => resCoords w.μ (iget num (lo + r))
+
+/-- `Ψ_π` by columns `(j, i)`, `i < deg π`: the bands of `xⁱ vⱼ` over the fibre's places. -/
+def psiFin (N : (Mat K)) (δ : (Poly K)) (fw : (FibreWK K W)) (ms : List ℤ) : List (List K) :=
+  (List.range C.n).flatMap fun j => (List.range fw.π.natDegree).map fun i =>
+    (fw.places.zip ms).flatMap fun wm => bandFin C B δ wm.1 wm.2 ((colN N C.n j).map (pXK ^ i * ·))
+
+/-- At infinity: `φ(xᵈʲ vⱼ) = t^{-S} A'ⱼ(t, w) / Q̃(t)` with `Q = δ·Π den`, `Q̃` its reversal
+(`Q̃(0) ≠ 0`), and `A'ⱼ` polynomial in `t, w` (coordinates over the power basis of `C.atInf`).
+Returns `(S, [A'ⱼ])`. -/
+def infCoords (N : (Mat K)) (δ : (Poly K)) (d : List ℤ) : ℤ × List (List (Poly K)) :=
+  let n := C.n
+  let E := C.infExp
+  let Q := δ * denExcept B n n
+  let cs := (List.range n).map fun j => numPolyL B n (colN N n j)
+  let Ks := cs.map fun c => (List.range n).foldl (fun a i => max a ((lget c i).natDegree + E * i)) 0
+  let ss : List ℤ := (List.range n).map fun j => (Ks.getD j 0 : ℤ) + d.getD j 0 - Q.natDegree
+  let S := ss.foldl max (ss.getD 0 0)
+  (S, (List.range n).map fun j =>
+    let c := cs.getD j []
+    let K := Ks.getD j 0
+    (List.range n).map fun i => pXK ^ (S - ss.getD j 0).toNat * recip (lget c i) (K - E * i))
+
+/-- K2 and the band at an infinite place `w` (multiplicity `m`): `lo = e·S - m`. -/
+def infBand (S : ℤ) (w : (PlaceWK K W)) (m : ℤ) (a : List (Poly K)) : ℤ × List (Poly K) × Bool :=
+  let N := w.ys.length
+  let T := max (w.M + 1) (N + 1)
+  let lo : ℤ := w.e * S - m
+  (lo, (w.elemSeries C.atInf (powB C.n) T a).1, lo + w.e ≤ N)
+
+def memInf (S : ℤ) (w : (PlaceWK K W)) (m : ℤ) (a : List (Poly K)) : Bool :=
+  let (lo, num, ok) := infBand C S w m a
+  ok && (List.range lo.toNat).all fun k => nred w.μ (lget num k) == 0
+
+def psiInf (S : ℤ) (As : List (List (Poly K))) (fw : (FibreWK K W)) (ms : List ℤ) : List (List K) :=
+  As.map fun a => (fw.places.zip ms).flatMap fun wm =>
+    let (lo, num, _) := infBand C S wm.1 wm.2 a
+    (List.range wm.1.e).flatMap fun r => resCoords wm.1.μ (iget num (lo + r))
+
+end Bands
+
+/-- **G3-D10.** The `L(D)` check (Hess Thm 5.1 as a certificate; multiplications and comparisons):
+the support and shapes; K4 `N S = h δ I`; K4g `gᵢ·e_P ≥ D(P)`; at each fibre K2 (membership) and
+K5 (`L_π Ψ_π = I`); at infinity K2∞ and K6 (`L_∞ Ψ_∞ = I`). G2's `checkFibreK` already checks
+`Σ e·f = n` (K1; also implied by K5 with distinct places). `g` (K4g) is a proof-route witness: it
+makes `z ∈ L(D) ⇒ g z ∈ O` global; D-S4 holds without it (a local argument at each prime). -/
+def checkLK (S : IrrCertSystem K W) (C : (Curve K)) (B : (OrderBasis K)) (mc : (MaxCert K)) (Bi : (OrderBasis K)) (mci : (MaxCert K))
+    (s : (WSuppK K W)) (m : Mults) (lc : (LCert K)) : Bool :=
+  let n := C.n
+  let ps := s.fins.map (·.π)
+  let r := s.fins.length
+  let δ := piPow ps lc.dexp
+  let h := piPow ps lc.hexp
+  checkSuppK S C B mc Bi mci s && checkMults s m &&
+  lc.N.length == n && lc.N.all (·.length == n) && lc.S.length == n && lc.S.all (·.length == n) &&
+  lc.d.length == n && lc.dexp.length == r && lc.hexp.length == r && lc.gexp.length == r &&
+  lc.L.length == r &&
+  -- K4
+  meq (mmul lc.N lc.S n n n) ((mid n).map (·.map (h * δ * ·))) n n &&
+  -- K4g
+  ((s.fins.zip m.fin).zip lc.gexp).all (fun fmg => (fmg.1.1.places.zip fmg.1.2).all
+    fun wm => wm.2 ≤ (fmg.2 * wm.1.e : ℕ)) &&
+  -- K2, K5 at each fibre
+  ((s.fins.zip m.fin).zip lc.L).all (fun fmL =>
+    let fw := fmL.1.1
+    let ms := fmL.1.2
+    (fw.places.zip ms).all (fun wm => (List.range n).all fun j => memFin C B δ wm.1 wm.2 (colN lc.N n j)) &&
+    leftInv fmL.2 (psiFin C B lc.N δ fw ms)) &&
+  -- K2∞, K6
+  (let (S, As) := infCoords C B lc.N δ lc.d
+   (s.inf.places.zip m.inf).all (fun wm => As.all fun a => memInf C S wm.1 wm.2 a) &&
+   leftInv lc.Linf (psiInf C S As s.inf m.inf))
+
+/-- Coordinates of a product (structure constants of the checked basis, G1's `MaxCert.m`). -/
+def prodCoords (n : ℕ) (mc : (MaxCert K)) (u v : List (Poly K)) : List (Poly K) :=
+  (List.range n).map fun k => ((List.range n).flatMap fun i => (List.range n).map fun j =>
+    lget u i * lget v j * m3 mc i j k).sum
+
+/-- The exact order of the element with coordinates `u` over denominator `δ` at a finite place:
+`some (ord)` if the numerator's order is below the precision, else `none`. -/
+def ordFin (C : (Curve K)) (B : (OrderBasis K)) (δ : (Poly K)) (w : (PlaceWK K W)) (u : List (Poly K)) : Option ℤ :=
+  let (lo, num, ok) := finBand C B δ w 0 u
+  let N := w.ys.length
+  let k := sord w.μ N num
+  if ok && k < N then some ((k : ℤ) - lo) else none
+
+/-- The exact order at an infinite place (`d = 0`, one element). -/
+def ordInf (C : (Curve K)) (B : (OrderBasis K)) (δ : (Poly K)) (w : (PlaceWK K W)) (u : List (Poly K)) : Option ℤ :=
+  let (S, As) := infCoords C B (u.map fun c => [c]) δ [0]
+  let N := w.ys.length
+  let T := max (w.M + 1) (N + 1)
+  let num := (w.elemSeries C.atInf (powB C.n) T (As.getD 0 [])).1
+  let k := sord w.μ N num
+  if k < N then some ((k : ℤ) - w.e * S) else none
+
+/-- **G4-D12.** `D = E + (a)` checked place by place: `a · a⁻¹ = 1` (so `a` is a unit off the listed
+fibres), and `ord_P a = D(P) - E(P)` exactly at every listed place, finite and infinite. -/
+def checkPrinK (S : IrrCertSystem K W) (C : (Curve K)) (B : (OrderBasis K)) (mc : (MaxCert K)) (Bi : (OrderBasis K)) (mci : (MaxCert K))
+    (s : (WSuppK K W)) (mD mE : Mults) (pc : (PCert K)) : Bool :=
+  let n := C.n
+  let ps := s.fins.map (·.π)
+  let δ := piPow ps pc.aexp
+  let δ' := piPow ps pc.aexp'
+  checkSuppK S C B mc Bi mci s && checkMults s mD && checkMults s mE &&
+  pc.u.length == n && pc.u'.length == n && pc.aexp.length == ps.length && pc.aexp'.length == ps.length &&
+  leqN n (prodCoords n mc pc.u pc.u') (lscale (δ * δ') mc.one) &&
+  (((s.fins.zip mD.fin).zip mE.fin).all fun fde =>
+    ((fde.1.1.places.zip fde.1.2).zip fde.2).all fun wde =>
+      ordFin C B δ wde.1.1 pc.u == some (wde.1.2 - wde.2)) &&
+  (((s.inf.places.zip mD.inf).zip mE.inf).all fun wde =>
+      ordInf C B δ wde.1.1 pc.u == some (wde.1.2 - wde.2))
+
+/-- The witness of the listed place `A`. -/
+def WSuppK.placeAt (s : (WSuppK K W)) (A : Bool × ℕ × ℕ) : (PlaceWK K W) :=
+  if A.1 then s.inf.places.getD A.2.2 default else ((s.fins.getD A.2.1 default).places).getD A.2.2 default
+
+/-- **G4-D13.** `D` is maximally reduced along the listed rational place `A`: all multiplicities
+`≥ 0`, `A`'s residue field is `ℚ` (`deg μ = 1`), and an `L(D - A)` certificate with every `dⱼ < 0`
+for `j < n`, read through `getD` (so `L(D - A) = 0`; v2, review M-2). -/
+def checkRedK (S : IrrCertSystem K W) (C : (Curve K)) (B : (OrderBasis K)) (mc : (MaxCert K)) (Bi : (OrderBasis K)) (mci : (MaxCert K))
+    (s : (WSuppK K W)) (m : Mults) (A : Bool × ℕ × ℕ) (lc : (LCert K)) : Bool :=
+  m.fin.all (·.all (0 ≤ ·)) && m.inf.all (0 ≤ ·) &&
+  (if A.1 then A.2.2 < s.inf.places.length
+   else A.2.1 < s.fins.length && A.2.2 < ((s.fins.getD A.2.1 default).places).length) &&
+  (s.placeAt A).μ.natDegree == 1 &&
+  checkLK S C B mc Bi mci s (m.subA A) lc && (List.range C.n).all fun j => lc.d.getD j 0 < 0
+
+/-! ## A.5 ADR 0038's C0-D1/C4-D1 and G5-D1's `superF`, generic -/
+
+/-- **C0-D1.** A fibre with its place witnesses replaced; `π` and `sep` kept. -/
+def repFibre (fw : (FibreWK K W)) : Option (List (PlaceWK K W)) → (FibreWK K W)
+  | none => fw
+  | some ps => ⟨fw.π, ps, fw.sep⟩
+
+/-- **C0-D1.** A support with the replacement applied fibre by fibre (the `i`-th finite fibre
+takes `r.fin`'s `i`-th entry; missing entries are `none`). -/
+def repS (s : (WSuppK K W)) (r : (SRepK K W)) : (WSuppK K W) :=
+  ⟨s.fins.mapIdx fun i fw => repFibre fw (r.fin.getD i none), repFibre s.inf r.inf⟩
+
+/-- **G5-D6 (amended, review L-3).** The old fibres the replacement touches pass `checkFibreK`
+(finite ones over `B`, the one at infinity over `Bi`). -/
+def checkRepOldK (S : IrrCertSystem K W) (C : (Curve K)) (B Bi : (OrderBasis K)) (s : (WSuppK K W)) (r : (SRepK K W)) : Bool :=
+  ((List.range s.fins.length).all fun i =>
+    (r.fin.getD i none).isNone || checkFibreK S C B (s.fins.getD i default)) &&
+  (r.inf.isNone || checkFibreK S C.atInf Bi s.inf)
+
+/-- **C4-D1.** Every place witness of `s`, finite and at infinity, has at least `N₀` coefficients
+of `y`. -/
+def precAtLeast (s : (WSuppK K W)) (N₀ : ℕ) : Bool :=
+  s.fins.all (fun fw => fw.places.all fun w => N₀ ≤ w.ys.length) &&
+  s.inf.places.all fun w => N₀ ≤ w.ys.length
+
+/-- **G5-D1.** `C` is `yⁿ − f(x)`: `low = [−f, 0, …, 0]`. Returns `f`. -/
+def superF (C : (Curve K)) : Option (Poly K) :=
+  if C.Valid && (C.low.drop 1).all (· == 0) then some (-(C.low.getD 0 0)) else none
+
+end GenericK
+
+/-! ## A.6 The Mathlib side, generic -/
+
+section Mathlib
+variable {K : Type} [Field K] [CharZero K]
+
+/-- **K0-E1.** `f` as a Mathlib polynomial over `K[x]`. -/
+noncomputable def Curve.toPoly (C : Curve K) : Polynomial (Polynomial K) :=
+  Polynomial.X ^ C.n + ∑ i ∈ Finset.range C.n,
+    Polynomial.C (CPolynomial.toPoly (C.low.getD i 0)) * Polynomial.X ^ i
+
+/-- **K0-E1.** `f` over `K(x)`. -/
+noncomputable def Curve.toPolyK (C : Curve K) : Polynomial (RatFunc K) :=
+  C.toPoly.map (algebraMap (Polynomial K) (RatFunc K))
+
+/-- **K0-E1.** The function field `K(x)[y]/(f)`. -/
+abbrev FF (C : Curve K) := AdjoinRoot C.toPolyK
+
+noncomputable def xF (C : Curve K) : FF C := algebraMap (RatFunc K) (FF C) RatFunc.X
+noncomputable def yF (C : Curve K) : FF C := AdjoinRoot.root C.toPolyK
+
+variable [DecidableEq K]
+
+/-- **K0-E3.** The basis element `b_j`. -/
+noncomputable def OrderBasis.elem (C : Curve K) [Fact (Irreducible C.toPolyK)] (B : OrderBasis K)
+    (j : Fin C.n) : FF C :=
+  (∑ i ∈ Finset.range C.n,
+      algebraMap (RatFunc K) (FF C) (algebraMap (Polynomial K) (RatFunc K)
+        (CPolynomial.toPoly (lget (B.num.getD j []) i))) * yF C ^ i) *
+    (algebraMap (RatFunc K) (FF C) (algebraMap (Polynomial K) (RatFunc K)
+      (CPolynomial.toPoly (lget B.den j))))⁻¹
+
+noncomputable def OrderBasis.span (C : Curve K) [Fact (Irreducible C.toPolyK)] (B : OrderBasis K) :
+    Submodule (Polynomial K) (FF C) :=
+  Submodule.span (Polynomial K) (Set.range (B.elem C))
+
+variable (C : Curve K) [Fact (Irreducible C.toPolyK)]
+
+/-- **K0-E8.** -/
+noncomputable def PlaceWK.xSeries {W : Type} (w : PlaceWK K W) :
+    LaurentSeries (AdjoinRoot (CPolynomial.toPoly w.μ)) :=
+  HahnSeries.ofPowerSeries ℤ _ (PowerSeries.C (AdjoinRoot.mk _ (CPolynomial.toPoly w.α)) +
+    PowerSeries.C (AdjoinRoot.mk _ (CPolynomial.toPoly w.c)) * PowerSeries.X ^ w.e)
+
+/-- **K0-E8.** -/
+def IsExpansion {W R : Type} [CommRing R] (w : PlaceWK K W)
+    (ι : AdjoinRoot (CPolynomial.toPoly w.μ) ≃+* R) (ε : FF C →+* LaurentSeries R) : Prop :=
+  ε (xF C) = HahnSeries.map w.xSeries ι.toRingHom ∧
+    (∀ i < w.ys.length, (ε (yF C)).coeff (i : ℤ) =
+      ι (AdjoinRoot.mk _ (CPolynomial.toPoly (lget w.ys i)))) ∧
+    (ε (yF C)).coeff (w.ys.length : ℤ) = ι (AdjoinRoot.mk _ (CPolynomial.toPoly w.z0))
+
+/-- **K0-E8.** The integral closure of `K[x]`. -/
+noncomputable abbrev OC := integralClosure (Polynomial K) (FF C)
+
+/-- **K0-E8.** -/
+def IsPlaceValuation {R : Type} [CommRing R] (ε : FF C →+* LaurentSeries R) (P : Ideal (OC C)) :
+    Prop :=
+  ∀ (z : OC C) (k : ℕ), z ∈ P ^ k ↔ (ε z.1 = 0 ∨ (k : ℤ) ≤ (ε z.1).order)
+
+noncomputable instance instFiniteDimensionalFF : FiniteDimensional (RatFunc K) (FF C) :=
+  (AdjoinRoot.powerBasis (Fact.out : Irreducible C.toPolyK).ne_zero).finite
+
+theorem algebraMap_injective : Function.Injective (algebraMap (Polynomial K) (FF C)) := by
+  rw [IsScalarTower.algebraMap_eq (Polynomial K) (RatFunc K) (FF C)]
+  exact (algebraMap (RatFunc K) (FF C)).injective.comp (IsFractionRing.injective _ _)
+
+instance instTorsionFreeFF : Module.IsTorsionFree (Polynomial K) (FF C) :=
+  Module.isTorsionFree_iff_algebraMap_injective.2 (algebraMap_injective C)
+
+instance instDedekindOC : IsDedekindDomain (OC C) :=
+  integralClosure.isDedekindDomain (Polynomial K) (RatFunc K) (FF C)
+
+/-- **K0-S5 (S5, generic).** -/
+theorem irreducible_atInf : Irreducible C.atInf.toPolyK := by
+  sorry
+
+instance factAtInf : Fact (Irreducible C.atInf.toPolyK) := ⟨irreducible_atInf C⟩
+
+/-- **K0-S5 (S5, generic).** -/
+theorem atInf_equiv :
+    ∃ φ : FF C ≃+* FF C.atInf, φ (xF C) = (xF C.atInf)⁻¹ ∧
+      φ (yF C) = yF C.atInf * ((xF C.atInf) ^ C.infExp)⁻¹ := by
+  sorry
+
+instance instFractionOC : IsFractionRing (OC C) (FF C) :=
+  integralClosure.isFractionRing_of_finite_extension (RatFunc K) (FF C)
+
+open IsDedekindDomain
+
+/-- **K0-D1 (G3-D1, generic).** -/
+noncomputable def phiInf : FF C ≃+* FF C.atInf := Classical.choose (atInf_equiv C)
+
+/-- **K0-D2.** -/
+def InfPlace : Type :=
+  {w : HeightOneSpectrum (OC C.atInf) //
+    algebraMap (Polynomial K) (OC C.atInf) Polynomial.X ∈ w.asIdeal}
+
+abbrev Place : Type := HeightOneSpectrum (OC C) ⊕ InfPlace C
+
+/-- **K0-D2.** -/
+noncomputable def Place.val : Place C → FF C → WithZero (Multiplicative ℤ)
+  | .inl v, z => v.valuation (FF C) z
+  | .inr w, z => w.1.valuation (FF C.atInf) (phiInf C z)
+
+/-- **K0-D3.** -/
+abbrev Divisor : Type := Place C →₀ ℤ
+
+/-- **K0-D4.** -/
+def LSpace (D : Divisor C) : Set (FF C) := {z | ∀ p, Place.val C p z ≤ WithZero.exp (D p)}
+
+/-- **K0-D5.** -/
+def PrincipalRel (D E : Divisor C) (a : FF C) : Prop :=
+  a ≠ 0 ∧ ∀ p, Place.val C p a = WithZero.exp (E p - D p)
+
+/-- **K0-D6.** A place of degree 1: its residue field is `K`. -/
+def Place.IsRational : Place C → Prop
+  | .inl v => ∀ z : OC C, ∃ q : K, z - algebraMap (Polynomial K) (OC C) (Polynomial.C q) ∈ v.asIdeal
+  | .inr w => ∀ z : OC C.atInf, ∃ q : K,
+      z - algebraMap (Polynomial K) (OC C.atInf) (Polynomial.C q) ∈ w.1.asIdeal
+
+/-- **K0-D7.** -/
+def IsReducedAlong (A : Place C) (D : Divisor C) : Prop :=
+  0 ≤ D ∧ LSpace C (D - Finsupp.single A 1) = {0}
+
+/-- **K0-D8.** -/
+def PlaceIs {W : Type} (w : PlaceWK K W) (P : Ideal (OC C)) : Prop :=
+  ∃ ε : FF C →+* LaurentSeries (AdjoinRoot (CPolynomial.toPoly w.μ)),
+    IsExpansion C w (RingEquiv.refl _) ε ∧ IsPlaceValuation C ε P
+
+open Classical in
+/-- **K0-D9.** -/
+noncomputable def wdivFun {W : Type} (s : WSuppK K W) (m : Mults) : Place C → ℤ
+  | .inl v => (((s.fins.zip m.fin).flatMap fun fm => fm.1.places.zip fm.2).map
+      fun wk => if PlaceIs C wk.1 v.asIdeal then wk.2 else 0).sum
+  | .inr w => ((s.inf.places.zip m.inf).map
+      fun wk => if PlaceIs C.atInf wk.1 w.1.asIdeal then wk.2 else 0).sum
+
+/-- The element with coordinate list `u`. -/
+noncomputable def vecL (B : OrderBasis K) (u : List (Poly K)) : FF C :=
+  ∑ i : Fin C.n, CPolynomial.toPoly (lget u i) • B.elem C i
+
+/-- **K0-D11.** -/
+noncomputable def vElem {W : Type} (B : OrderBasis K) (s : WSuppK K W) (lc : LCert K) (j : ℕ) : FF C :=
+  vecL C B (colN lc.N C.n j) /
+    algebraMap (Polynomial K) (FF C) (CPolynomial.toPoly (piPow (s.fins.map (·.π)) lc.dexp))
+
+abbrev LIdx (lc : LCert K) : Type := Σ j : Fin C.n, Fin (lc.d.getD j 0 + 1).toNat
+
+/-- **K0-D11.** -/
+noncomputable def basisL {W : Type} (B : OrderBasis K) (s : WSuppK K W) (lc : LCert K) :
+    LIdx C lc → FF C :=
+  fun ji => xF C ^ (ji.2 : ℕ) * vElem C B s lc ji.1
+
+/-- **K0-D12.** -/
+noncomputable def aElem {W : Type} (B : OrderBasis K) (s : WSuppK K W) (pc : PCert K) : FF C :=
+  vecL C B pc.u / algebraMap (Polynomial K) (FF C) (CPolynomial.toPoly (piPow (s.fins.map (·.π)) pc.aexp))
+
+end Mathlib
+
+/-! ## A.7 The generic statements a number-field consumer needs
+
+Decision (1) on v1: generic proofs only where a `K ≠ ℚ` consumer needs them. Each ℚ statement of
+ADR 0025/0029/0038 named here becomes its instance at `K = ℚ, S = irrQZ` (A.8), with its text and
+pin unchanged. The consumers: number-field residues (milestone 1's extension: places, fibres,
+divisors, `L(D)`, `checkPrin` over `K`) and TD-S route (a) (the divisor stack over `K = ℚ(α)`,
+reduced representatives). -/
+
+section Statements
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+variable {W : Type} [Inhabited W] (S : IrrCertSystem K W)
+variable (C : Curve K) [Fact (Irreducible C.toPolyK)]
+open IsDedekindDomain
+
+/-- **K0-S3 (S3).** -/
+theorem mem_span_of_checkMaxAt (B : OrderBasis K) (c : MaxCert K) (h : checkMaxAt C B c = true)
+    (z : FF C) (hz : IsIntegral (Polynomial K) z)
+    (hk : ∃ k : ℕ, (CPolynomial.toPoly c.p) ^ k • z ∈ B.span C) : z ∈ B.span C := by
+  sorry
+
+/-- **K0-S4 (S4).** -/
+theorem span_eq_integralClosure (B : OrderBasis K) (c : MaxCert K) (h : checkMax C B c = true) :
+    B.span C = (integralClosure (Polynomial K) (FF C)).toSubmodule := by
+  sorry
+
+/-- **K0-S6 (S6).** -/
+theorem exists_expansion (B : OrderBasis K) (π : Poly K) (w : PlaceWK K W)
+    (h : checkPlaceK S C B π w = true) :
+    ∃ ε : FF C →+* LaurentSeries (AdjoinRoot (CPolynomial.toPoly w.μ)),
+      IsExpansion C w (RingEquiv.refl _) ε := by
+  sorry
+
+/-- **K0-S7 (S7).** -/
+theorem place_ideal (B : OrderBasis K) (mc : MaxCert K) (hB : checkMax C B mc = true) (π : Poly K)
+    (w : PlaceWK K W) (h : checkPlaceK S C B π w = true) :
+    ∃ (ε : FF C →+* LaurentSeries (AdjoinRoot (CPolynomial.toPoly w.μ))) (P : Ideal (OC C)),
+      IsExpansion C w (RingEquiv.refl _) ε ∧ IsPlaceValuation C ε P ∧ P.IsMaximal ∧
+      P.LiesOver (Ideal.span {CPolynomial.toPoly π}) ∧
+      P.ramificationIdx (Polynomial K) = w.e ∧
+      P.inertiaDeg (Polynomial K) = w.μ.natDegree / π.natDegree := by
+  sorry
+
+/-- **K0-S8 (S8).** -/
+theorem fibre_complete (B : OrderBasis K) (mc : MaxCert K) (hB : checkMax C B mc = true)
+    (fw : FibreWK K W) (h : checkFibreK S C B fw = true) :
+    ∃ P : Fin fw.places.length → Ideal (OC C),
+      Function.Injective P ∧
+      (∀ i, ∃ ε : FF C →+* LaurentSeries (AdjoinRoot (CPolynomial.toPoly (fw.places.get i).μ)),
+        IsExpansion C (fw.places.get i) (RingEquiv.refl _) ε ∧ IsPlaceValuation C ε (P i)) ∧
+      (∀ i, (P i).IsMaximal ∧ (P i).LiesOver (Ideal.span {CPolynomial.toPoly fw.π}) ∧
+        (P i).ramificationIdx (Polynomial K) = (fw.places.get i).e ∧
+        (P i).inertiaDeg (Polynomial K) = (fw.places.get i).μ.natDegree / fw.π.natDegree) ∧
+      ∀ Q : Ideal (OC C), Q.IsPrime → Q.LiesOver (Ideal.span {CPolynomial.toPoly fw.π}) →
+        ∃ i, Q = P i := by
+  sorry
+
+/-- **K0-S9 (S9).** -/
+theorem fibre_complete_atInf (B : OrderBasis K) (mc : MaxCert K)
+    (hB : checkMaxAt C.atInf B mc = true) (fw : FibreWK K W) (hπ : fw.π = pXK)
+    (h : checkFibreK S C.atInf B fw = true) :
+    ∃ (φ : FF C ≃+* FF C.atInf) (P : Fin fw.places.length → Ideal (OC C.atInf)),
+      φ (xF C) = (xF C.atInf)⁻¹ ∧ φ (yF C) = yF C.atInf * ((xF C.atInf) ^ C.infExp)⁻¹ ∧
+      Function.Injective P ∧
+      (∀ i, ∃ ε : FF C.atInf →+* LaurentSeries (AdjoinRoot (CPolynomial.toPoly (fw.places.get i).μ)),
+        IsExpansion C.atInf (fw.places.get i) (RingEquiv.refl _) ε ∧
+          IsPlaceValuation C.atInf ε (P i) ∧
+        ε (φ (xF C)) * (fw.places.get i).xSeries = 1) ∧
+      (∀ i, (P i).IsMaximal ∧ (P i).LiesOver (Ideal.span {(Polynomial.X : Polynomial K)}) ∧
+        (P i).ramificationIdx (Polynomial K) = (fw.places.get i).e ∧
+        (P i).inertiaDeg (Polynomial K) = (fw.places.get i).μ.natDegree) ∧
+      ∀ Q : Ideal (OC C.atInf), Q.IsPrime → Q.LiesOver (Ideal.span {(Polynomial.X : Polynomial K)}) →
+        ∃ i, Q = P i := by
+  sorry
+
+/-- **K0-DS0 (D-S0).** -/
+theorem phiInf_unique (φ : FF C ≃+* FF C.atInf) :
+    (φ (xF C) = (xF C.atInf)⁻¹ ∧ φ (yF C) = yF C.atInf * ((xF C.atInf) ^ C.infExp)⁻¹) ↔
+      φ = phiInf C := by
+  sorry
+
+/-- **K0-DS1 (D-S1).** -/
+theorem wdiv_exists (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K) (mci : MaxCert K)
+    (s : WSuppK K W) (m : Mults) (hs : checkSuppK S C B mc Bi mci s = true)
+    (hm : checkMults s m = true) :
+    ∃ D : Divisor C, ⇑D = wdivFun C s m := by
+  sorry
+
+/-- **K0-DS2 (D-S2).** -/
+theorem val_bridge (B : OrderBasis K) (mc : MaxCert K) (hB : checkMax C B mc = true)
+    (fw : FibreWK K W) (h : checkFibreK S C B fw = true) (i : Fin fw.places.length) :
+    ∃ (v : HeightOneSpectrum (OC C)) (ε : FF C →+*
+        LaurentSeries (AdjoinRoot (CPolynomial.toPoly (fw.places.get i).μ))),
+      IsExpansion C (fw.places.get i) (RingEquiv.refl _) ε ∧ IsPlaceValuation C ε v.asIdeal ∧
+      (∀ v' : HeightOneSpectrum (OC C), PlaceIs C (fw.places.get i) v'.asIdeal ↔ v' = v) ∧
+      ∀ (z : FF C) (k : ℤ), Place.val C (.inl v) z ≤ WithZero.exp k ↔
+        (((-k : ℤ)) : WithTop ℤ) ≤ (ε z).orderTop := by
+  sorry
+
+/-- **K0-DS3 (D-S3).** -/
+theorem val_bridge_inf (Bi : OrderBasis K) (mci : MaxCert K)
+    (hBi : checkMaxAt C.atInf Bi mci = true) (fw : FibreWK K W) (hπ : fw.π = pXK)
+    (h : checkFibreK S C.atInf Bi fw = true) (i : Fin fw.places.length) :
+    ∃ (w : InfPlace C) (ε : FF C.atInf →+*
+        LaurentSeries (AdjoinRoot (CPolynomial.toPoly (fw.places.get i).μ))),
+      IsExpansion C.atInf (fw.places.get i) (RingEquiv.refl _) ε ∧
+        IsPlaceValuation C.atInf ε w.1.asIdeal ∧
+      (∀ w' : InfPlace C, PlaceIs C.atInf (fw.places.get i) w'.1.asIdeal ↔ w' = w) ∧
+      ∀ (z : FF C) (k : ℤ), Place.val C (.inr w) z ≤ WithZero.exp k ↔
+        (((-k : ℤ)) : WithTop ℤ) ≤ (ε (phiInf C z)).orderTop := by
+  sorry
+
+/-- **K0-DS4 (D-S4).** `L(D)` is a `K`-space with the certified basis. -/
+theorem L_basis (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K) (mci : MaxCert K)
+    (s : WSuppK K W) (m : Mults) (lc : LCert K) (h : checkLK S C B mc Bi mci s m lc = true) :
+    ∃ D : Divisor C, ⇑D = wdivFun C s m ∧
+      LSpace C D = Submodule.span K (Set.range (basisL C B s lc)) ∧
+      LinearIndependent K (basisL C B s lc) := by
+  sorry
+
+/-- **K0-DS5 (D-S5).** -/
+theorem L_eq_bot (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K) (mci : MaxCert K)
+    (s : WSuppK K W) (m : Mults) (lc : LCert K) (h : checkLK S C B mc Bi mci s m lc = true)
+    (hd : ∀ j < C.n, lc.d.getD j 0 < 0) :
+    ∃ D : Divisor C, ⇑D = wdivFun C s m ∧ LSpace C D = {0} := by
+  sorry
+
+/-- **K0-DS6 (D-S6).** -/
+theorem prin_sound (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K) (mci : MaxCert K)
+    (s : WSuppK K W) (mD mE : Mults) (pc : PCert K)
+    (h : checkPrinK S C B mc Bi mci s mD mE pc = true) :
+    ∃ D E : Divisor C, ⇑D = wdivFun C s mD ∧ ⇑E = wdivFun C s mE ∧
+      PrincipalRel C D E (aElem C B s pc) := by
+  sorry
+
+/-- **K0-DS7 (D-S7).** -/
+theorem reduced_of_check (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K) (mci : MaxCert K)
+    (s : WSuppK K W) (m : Mults) (A : Bool × ℕ × ℕ) (lc : LCert K)
+    (h : checkRedK S C B mc Bi mci s m A lc = true) :
+    ∃ (D : Divisor C) (p : Place C), ⇑D = wdivFun C s m ∧
+      (if A.1 then ∃ w : InfPlace C, p = .inr w ∧ PlaceIs C.atInf (s.placeAt A) w.1.asIdeal
+       else ∃ v, p = .inl v ∧ PlaceIs C (s.placeAt A) v.asIdeal) ∧
+      Place.IsRational C p ∧ IsReducedAlong C p D := by
+  sorry
+
+/-- **K0-DS8 (D-S8).** -/
+theorem reduced_unique (A : Place C) (hA : Place.IsRational C A) (D₁ D₂ : Divisor C)
+    (h₁ : IsReducedAlong C A D₁) (h₂ : IsReducedAlong C A D₂) (r₁ r₂ : ℤ) (a : FF C)
+    (ha : PrincipalRel C (D₁ + r₁ • Finsupp.single A 1) (D₂ + r₂ • Finsupp.single A 1) a) :
+    D₁ = D₂ ∧ r₁ = r₂ := by
+  sorry
+
+/-- **K0-DS9 (D-S9).** -/
+theorem reduced_principal (A : Place C) (hA : Place.IsRational C A) (D : Divisor C)
+    (hD : IsReducedAlong C A D) (r : ℤ) (a : FF C)
+    (ha : PrincipalRel C (D + r • Finsupp.single A 1) 0 a) : D = 0 ∧ r = 0 := by
+  sorry
+
+/-- **K0-DS10 (D-S10, generic: the constant field is `K`).** -/
+theorem constField_eq (A : Place C) (hA : Place.IsRational C A) (z : FF C) (hz : IsAlgebraic K z) :
+    ∃ q : K, z = algebraMap K (FF C) q := by
+  sorry
+
+/-- **K0-C4 (C4-S1, `checkPrin_complete`, generic).** -/
+theorem checkPrin_complete (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K) (mci : MaxCert K)
+    (s : WSuppK K W) (hs : checkSuppK S C B mc Bi mci s = true) (hone : mc.one.length ≤ C.n)
+    (mD mE : Mults) (hmD : checkMults s mD = true) (hmE : checkMults s mE = true)
+    (D E : Divisor C) (hD : ⇑D = wdivFun C s mD) (hE : ⇑E = wdivFun C s mE) (a : FF C)
+    (ha : PrincipalRel C D E a) :
+    ∃ N₀ : ℕ, ∀ r : SRepK K W, checkSuppK S C B mc Bi mci (repS s r) = true →
+      precAtLeast (repS s r) N₀ = true →
+        ∃ pc : PCert K, checkPrinK S C B mc Bi mci (repS s r) mD mE pc = true := by
+  sorry
+
+/-- **K0-E2 (E-S2, `exists_reduced`, over `K`; TD-S route (a)).** Reduced representatives exist
+over `K`. The ℚ proof lifts to `PadicAlgCl 2`; over `K` through any embedding of `K` into it
+(`K` algebraic over ℚ). -/
+theorem exists_reduced (hK : Algebra.IsAlgebraic ℚ K) (f : Poly K) (hf : superF C = some f)
+    (s t : Poly K) (hgw : s * f + t * CPolynomial.derivative f = 1)
+    (hgcd : Nat.gcd C.n f.natDegree = 1) (A : Place C) (D : Divisor C) :
+    ∃ (E : Divisor C) (r : ℤ) (a : FF C),
+      IsReducedAlong C A E ∧ PrincipalRel C D (E + r • Finsupp.single A 1) a := by
+  sorry
+
+end Statements
+
+/-! ## A.8 ℚ's fast path as an `IrrCertSystem`, and the `PlaceW` conversion (review M-3) -/
+
+/-- **K0-Q1. ℚ's fast path:** Rabin (`checkIrrQ`, no producer: an accelerator) or ADR 0033's
+`ZCert` (producer `zcertOf`, which carries completeness). -/
+def irrQZ : IrrCertSystem ℚ (GC.IrrCert × Option NumField.ZCert) where
+  check g w := GC.checkIrrQZ g w.1 w.2
+  produce g := (⟨2, []⟩, some (AlgC.zcertOf g))
+  sound g w h := GC.irreducible_of_checkIrrQZ g w.1 w.2 h
+  complete g hlc hi := by
+    simp [GC.checkIrrQZ, AlgC.zcertOf_complete g hlc hi]
+
+/-- The residue of a rational number mod `p` (`num · den⁻¹`; meaningful when `p ∤ den`). -/
+def ratRes (p : ℕ) (a : ℚ) : ZMod p := (a.num : ZMod p) * ((a.den : ZMod p))⁻¹
+
+theorem exists_prime_gt_mod (B n : ℕ) : ∃ p, B < p ∧ p.Prime ∧ p % max n 1 = 1 % max n 1 := by
+  obtain ⟨p, hp, hB, hm⟩ := Nat.exists_prime_gt_modEq_one (k := max n 1) B (by omega)
+  exact ⟨p, hB, hp, hm⟩
+
+/-- The least prime `p > B` with `p ≡ 1 (mod max n 1)`. -/
+def findPrime (B n : ℕ) : ℕ := Nat.find (exists_prime_gt_mod B n)
+
+theorem findPrime_prime (B n : ℕ) : (findPrime B n).Prime := by
+  exact (Nat.find_spec (exists_prime_gt_mod B n)).2.1
+theorem findPrime_gt (B n : ℕ) : B < findPrime B n := by
+  exact (Nat.find_spec (exists_prime_gt_mod B n)).1
+theorem findPrime_cong (B n : ℕ) (hn : 0 < n) : findPrime B n % n = 1 % n := by
+  have h : findPrime B n % max n 1 = 1 % max n 1 := (Nat.find_spec (exists_prime_gt_mod B n)).2.2
+  rw [show max n 1 = n by omega] at h
+  exact h
+
+/-- **K0-R3. ℚ's degree-1 prime service** (every prime of ℚ has degree 1; `σ_p` is the inclusion
+`ℚ → ℚ_p`, unique). -/
+def degOnePrimeQ : DegOnePrimeSystem ℚ where
+  find B n := ⟨findPrime B n, fun a => a.den % findPrime B n != 0, ratRes (findPrime B n)⟩
+  prime B n := findPrime_prime B n
+  gt B n := findPrime_gt B n
+  cong B n hn := findPrime_cong B n hn
+  realizes B n := by
+    sorry
+
+/-- In the build `Curve` is one type (`GC.Curve = Curve ℚ`); in this draft the two are distinct,
+so the conversions below are the identity on fields. -/
+def Curve.ofGC (C : GC.Curve) : Curve ℚ := ⟨C.n, C.low⟩
+def OrderBasis.ofGC (B : GC.OrderBasis) : OrderBasis ℚ := ⟨B.num, B.den⟩
+def MaxCert.ofGC (c : GC.MaxCert) : MaxCert ℚ :=
+  ⟨c.one, c.m, c.p, c.e, c.a, c.a₂, c.w, c.al', c.be', c.s, c.t, c.U, c.V, c.Vi, c.d, c.g, c.h,
+   c.al, c.be, c.k, c.Cw, c.Psi, c.R⟩
+
+/-- **K0-Q2. The `PlaceW` conversion** (this one is real in the build too: ℚ's `PlaceW` keeps its
+four irreducibility fields, decision on v1 (3)). -/
+def PlaceW.toK (w : GC.PlaceW) : PlaceWK ℚ (GC.IrrCert × Option NumField.ZCert) :=
+  ⟨(w.πIrr, w.πZ), w.μ, (w.μIrr, w.μZ), w.α, w.e, w.c, w.cinv, w.ys, w.M, w.z0, w.dinv, w.unif,
+   w.resgen⟩
+
+def FibreW.toK (fw : GC.FibreW) : FibreWK ℚ (GC.IrrCert × Option NumField.ZCert) :=
+  ⟨fw.π, fw.places.map PlaceW.toK, fw.sep⟩
+
+/-- **K0-Q3. The conversion lemma:** ℚ's place check is the generic one at `irrQZ`. -/
+theorem checkPlace_toK (C : GC.Curve) (B : GC.OrderBasis) (π : PQ) (w : GC.PlaceW) :
+    GC.checkPlace C B π w = checkPlaceK irrQZ (Curve.ofGC C) (OrderBasis.ofGC B) π (PlaceW.toK w) := by
+  rfl
+
+/-- **K0-Q3.** The fibre check likewise. -/
+theorem checkFibre_toK (C : GC.Curve) (B : GC.OrderBasis) (fw : GC.FibreW) :
+    GC.checkFibre C B fw = checkFibreK irrQZ (Curve.ofGC C) (OrderBasis.ofGC B) (FibreW.toK fw) := by
+  have hd : PlaceW.toK default = default := rfl
+  have hg : ∀ (l : List GC.PlaceW) (i : ℕ), (l.map PlaceW.toK).getD i default = PlaceW.toK (l.getD i default) := by
+    intro l i; rw [← hd, List.getD_map]
+  simp only [GC.checkFibre, checkFibreK, FibreW.toK, List.all_map, List.length_map, List.map_map,
+    Function.comp_def, hg, ← checkPlace_toK]
+  rfl
+
+/-! ## A.9 `K = ℚ` compatibility (review M-5): main's definitions against the generic ones
+
+The draft of the permanent test: in the build, main's definitions are frozen verbatim in
+`Test/K0Compat.lean` (namespace `Risch.GC.Old`) and compared with the generic ones at `K = ℚ`.
+Here main's live definitions play the frozen copies' part. The negative control
+(`~/scratch/adr57/CompatNeg.lean`) must fail. -/
+
+section Compat
+
+example : (lget (K := ℚ)) = GC.lget := rfl
+example : (ladd (K := ℚ)) = GC.ladd := rfl
+example : (lneg (K := ℚ)) = GC.lneg := rfl
+example : (lscale (K := ℚ)) = GC.lscale := rfl
+example : (lmul (K := ℚ)) = GC.lmul := rfl
+example : (leqN (K := ℚ)) = GC.leqN := rfl
+example : (yreduce (K := ℚ)) = GC.yreduce := rfl
+example : (mget (K := ℚ)) = GC.mget := rfl
+example : (mmul (K := ℚ)) = GC.mmul := rfl
+example : (mid (K := ℚ)) = GC.mid := rfl
+example : (meq (K := ℚ)) = GC.meq := rfl
+example : (recip (K := ℚ)) = GC.recip := rfl
+example : (nred (K := ℚ)) = GC.nred := rfl
+example : (smul' (K := ℚ)) = GC.smul' := rfl
+example : (sadd (K := ℚ)) = GC.sadd := rfl
+example : (sevalQ (K := ℚ)) = GC.sevalQ := rfl
+example : (zmul (K := ℚ)) = GC.zmul := rfl
+example : (sord (K := ℚ)) = GC.sord := rfl
+example : (piPow (K := ℚ)) = GC.piPow := rfl
+example : (iget (K := ℚ)) = GC.iget := rfl
+example : (resCoords (K := ℚ)) = GC.resCoords := rfl
+example : (leftInv (K := ℚ)) = GC.leftInv := rfl
+example (C : GC.Curve) : (Curve.ofGC C).Valid = C.Valid := rfl
+example (C : GC.Curve) : (Curve.ofGC C).infExp = C.infExp := rfl
+example (C : GC.Curve) : Curve.ofGC C.atInf = (Curve.ofGC C).atInf := rfl
+
+/-- `detAux` is structurally recursive, so the two copies are equal by induction, not `rfl`
+(the review's item 4). -/
+theorem detAux_eq (a : ℕ → ℕ → PQ) (rs cs : List ℕ) : detAux a rs cs = GC.detAux a rs cs := by
+  induction rs generalizing cs with
+  | nil => rfl
+  | cons r rs ih => simp only [detAux, GC.detAux, ih]
+
+theorem mdet_eq (A : GC.Mat) (n : ℕ) : mdet A n = GC.mdet A n := detAux_eq _ _ _
+
+theorem checkMaxAt_eq (C : GC.Curve) (B : GC.OrderBasis) (c : GC.MaxCert) :
+    checkMaxAt (Curve.ofGC C) (OrderBasis.ofGC B) (MaxCert.ofGC c) = GC.checkMaxAt C B c := by
+  simp only [checkMaxAt, GC.checkMaxAt, mdet_eq]; rfl
+
+theorem checkMax_eq (C : GC.Curve) (B : GC.OrderBasis) (c : GC.MaxCert) :
+    checkMax (Curve.ofGC C) (OrderBasis.ofGC B) (MaxCert.ofGC c) = GC.checkMax C B c := by
+  simp only [checkMax, GC.checkMax, checkMaxAt_eq]; rfl
+
+end Compat
+
+/-! ### A.9b The divisor layer's conversions (K0-Q3, continued) -/
+
+def WSupp.toK (s : GC.WSupp) : WSuppK ℚ (GC.IrrCert × Option NumField.ZCert) :=
+  ⟨s.fins.map FibreW.toK, FibreW.toK s.inf⟩
+def LCert.ofGC (lc : GC.LCert) : LCert ℚ := ⟨lc.N, lc.d, lc.S, lc.dexp, lc.hexp, lc.gexp, lc.L, lc.Linf⟩
+def PCert.ofGC (pc : GC.PCert) : PCert ℚ := ⟨pc.u, pc.aexp, pc.u', pc.aexp'⟩
+
+/-- **K0-Q3.** The support check likewise. -/
+theorem checkSupp_toK (C : GC.Curve) (B : GC.OrderBasis) (mc : GC.MaxCert) (Bi : GC.OrderBasis)
+    (mci : GC.MaxCert) (s : GC.WSupp) :
+    GC.checkSupp C B mc Bi mci s = checkSuppK irrQZ (Curve.ofGC C) (OrderBasis.ofGC B)
+      (MaxCert.ofGC mc) (OrderBasis.ofGC Bi) (MaxCert.ofGC mci) (WSupp.toK s) := by
+  have ha : (Curve.ofGC C).atInf = Curve.ofGC C.atInf := rfl
+  have hπ : ∀ fw : GC.FibreW, (FibreW.toK fw).π = fw.π := fun _ => rfl
+  simp only [GC.checkSupp, checkSuppK, WSupp.toK, ha, ← checkMax_eq, ← checkMaxAt_eq, List.all_map,
+    Function.comp_def, ← checkFibre_toK, List.map_map, hπ]
+  rfl
+
+/-- **K0-Q3.** The `L(D)` check likewise. -/
+theorem checkL_toK (C : GC.Curve) (B : GC.OrderBasis) (mc : GC.MaxCert) (Bi : GC.OrderBasis)
+    (mci : GC.MaxCert) (s : GC.WSupp) (m : Mults) (lc : GC.LCert) :
+    GC.checkL C B mc Bi mci s m lc = checkLK irrQZ (Curve.ofGC C) (OrderBasis.ofGC B)
+      (MaxCert.ofGC mc) (OrderBasis.ofGC Bi) (MaxCert.ofGC mci) (WSupp.toK s) m (LCert.ofGC lc) := by
+  sorry
+
+/-- **K0-Q3.** The principal-divisor check likewise. -/
+theorem checkPrin_toK (C : GC.Curve) (B : GC.OrderBasis) (mc : GC.MaxCert) (Bi : GC.OrderBasis)
+    (mci : GC.MaxCert) (s : GC.WSupp) (mD mE : Mults) (pc : GC.PCert) :
+    GC.checkPrin C B mc Bi mci s mD mE pc = checkPrinK irrQZ (Curve.ofGC C) (OrderBasis.ofGC B)
+      (MaxCert.ofGC mc) (OrderBasis.ofGC Bi) (MaxCert.ofGC mci) (WSupp.toK s) mD mE
+      (PCert.ofGC pc) := by
+  sorry
+
+/-- **K0-Q3.** The reducedness check likewise. -/
+theorem checkRed_toK (C : GC.Curve) (B : GC.OrderBasis) (mc : GC.MaxCert) (Bi : GC.OrderBasis)
+    (mci : GC.MaxCert) (s : GC.WSupp) (m : Mults) (A : Bool × ℕ × ℕ) (lc : GC.LCert) :
+    GC.checkRed C B mc Bi mci s m A lc = checkRedK irrQZ (Curve.ofGC C) (OrderBasis.ofGC B)
+      (MaxCert.ofGC mc) (OrderBasis.ofGC Bi) (MaxCert.ofGC mci) (WSupp.toK s) m A
+      (LCert.ofGC lc) := by
+  sorry
+
+/-! ## A.10 Base change `Curve ℚ → Curve K` (review M-2 (c)) -/
+
+section BaseChange
+variable (K : Type) [Field K] [DecidableEq K] [CharZero K]
+
+/-- **K0-B1.** The coefficients mapped along `ℚ → K` (computable: `CPolynomial.mapRingHom`). -/
+def Curve.baseChange (C : GC.Curve) : Curve K :=
+  ⟨C.n, C.low.map (CPolynomial.mapRingHom (Rat.castHom K))⟩
+
+/-- **K0-B2.** Base change commutes with the Mathlib polynomial. -/
+theorem toPoly_baseChange (C : GC.Curve) :
+    (Curve.baseChange K C).toPoly = C.toPoly.map (Polynomial.mapRingHom (Rat.castHom K)) := by
+  sorry
+
+/-- **K0-B3. The irreducibility source for G5's curves over `K`:** `yⁿ − T` with `T` squarefree
+and nonconstant stays irreducible over `K(x)` (Eisenstein at any irreducible factor of `T` over `K`;
+squarefreeness survives the extension in characteristic 0). This is M1-S1's argument (ADR 0054)
+over `K`. For general curves over `K` the source is ADR 0052's W4 (Hilbert irreducibility, not in
+Mathlib): a consumer supplies `Fact (Irreducible (Curve.baseChange K C).toPolyK)` itself. -/
+theorem irreducible_baseChange_superF (C : GC.Curve) (f : PQ) (hf : G5.superF C = some f)
+    (hsq : Squarefree (CPolynomial.toPoly f)) (hdeg : 0 < f.natDegree) :
+    Irreducible (Curve.baseChange K C).toPolyK := by
+  sorry
+
+end BaseChange
+
+/-! ## A.11 The Schur lemmas (review M-4, L-1, L-2) and non-vacuity -/
+
+/-- **K0-P1 (review M-4). Schur's lemma for a general polynomial:** a nonconstant `F ∈ ℤ[X]` has a
+root mod infinitely many primes. Mathlib's `Nat.exists_prime_gt_modEq_one` is the cyclotomic case;
+its proof uses cyclotomic facts, so this one is proved afresh (`F(c·B!·t) = c·(1 + B!·t·H)`). Shared
+by K0-3 (degree-1 primes of `NF P` past every bound) and TD-S route (a). -/
+theorem exists_prime_gt_dvd_eval (F : Polynomial ℤ) (hF : 0 < F.natDegree) (B : ℕ) :
+    ∃ p : ℕ, B < p ∧ p.Prime ∧ ∃ m : ℤ, (p : ℤ) ∣ F.eval m := by
+  sorry
+
+/-- **K0-P2 (review M-4, L-1).** Degree-1 primes with `p ≡ 1 (mod n)` past any bound: `P` has a
+root mod `p`. Proof: K0-P1 for the minimal polynomial `F` of a primitive element `θ = α + c·ζ_n` of
+`ℚ(α, ζ_n)` (`Field.primitive_element_inf_aux`), with `B` past `n`, the content of `F` and the
+denominators of the quotients in `Φ_n(h(X)) = F·Q_h`, `P(k(X)) = F·Q_k` (L-1). The primitive
+element is part of the proof only (review L-2): no certificate is computed. -/
+theorem exists_prime_gt_root_mod_one (P : Polynomial ℤ) (hP : 0 < P.natDegree) (n : ℕ)
+    (hn : 0 < n) (B : ℕ) :
+    ∃ p : ℕ, B < p ∧ p.Prime ∧ p % n = 1 ∧
+      ∃ r : ZMod p, (P.map (Int.castRingHom (ZMod p))).IsRoot r := by
+  sorry
+
+/-- **K0-P3 (review L-2): TD-S route (a)'s prime**, decided directly by the run at each candidate
+`p` (no primitive-element certificate): `Yⁿ − a` has a root mod `p` and `p ≡ 1 (mod n)`, so it
+splits completely mod `p`. Existence (the termination of the search) is K0-P2 for `Xⁿ − a`. -/
+theorem exists_prime_gt_pow_root (n : ℕ) (hn : 0 < n) (a : ℤ) (B : ℕ) :
+    ∃ p : ℕ, B < p ∧ p.Prime ∧ p % n = 1 ∧ ∃ y : ZMod p, y ^ n = a := by
+  sorry
+
+/-- **K0-N1 (non-vacuity, checklist item 10).** A realization of an algebraic `K` exists: an
+embedding into an algebraically closed field (here `AlgebraicClosure ℚ`). -/
+theorem exists_realization (K : Type) [Field K] [CharZero K] (hK : Algebra.IsAlgebraic ℚ K) :
+    Nonempty (K →+* AlgebraicClosure ℚ) :=
+  haveI := hK
+  ⟨(IsAlgClosed.lift (M := AlgebraicClosure ℚ) (R := ℚ) (S := K)).toRingHom⟩
+
+end Risch.K0Draft
+```
+
+## Appendix B: the tests (`~/scratch/adr57/AppBTests.lean`)
+
+Appended to Appendix A by the mutation harness. Draft + tests: no error, 57 s, 4.6 GB peak.
+Generated by `~/scratch/adr57/gen/gentests.py`: Parts 1 and 1b are `Test/GCChecks.lean` and
+`Test/Adr29Checks.lean` (data verbatim, their checkers re-pointed at the generic ones); Parts 2, 2b
+and 3 are new.
+
+```lean
+
+/-! # Appendix B (draft v2): tests of the generic stack (`#guard`s)
+
+Part 1: `Test/GCChecks.lean` (ADR 0025's Appendix B; untrusted producer data), verbatim, with its
+`checkMax`, `checkMaxAt`, `checkPlace`, `checkFibre` guards run through the generic checkers at
+`K = ℚ`, `S = irrQZ` (A.8's conversions). Every honest input still passes and every forgery is still
+refused. -/
+
+namespace Risch.GC.K0W
+open CompPoly
+open Risch.K0Draft (irrQZ checkPlaceK checkFibreK checkSuppK checkLK checkPrinK checkRedK PlaceWK FibreWK WSuppK degOnePrimeQ pXK pCK)
+
+def gMaxAt (C : GC.Curve) (B : GC.OrderBasis) (c : GC.MaxCert) : Bool :=
+  K0Draft.checkMaxAt (K0Draft.Curve.ofGC C) (K0Draft.OrderBasis.ofGC B) (K0Draft.MaxCert.ofGC c)
+def gMax (C : GC.Curve) (B : GC.OrderBasis) (c : GC.MaxCert) : Bool :=
+  K0Draft.checkMax (K0Draft.Curve.ofGC C) (K0Draft.OrderBasis.ofGC B) (K0Draft.MaxCert.ofGC c)
+def gPlace (C : GC.Curve) (B : GC.OrderBasis) (π : PQ) (w : GC.PlaceW) : Bool :=
+  checkPlaceK irrQZ (K0Draft.Curve.ofGC C) (K0Draft.OrderBasis.ofGC B) π (K0Draft.PlaceW.toK w)
+def gFibre (C : GC.Curve) (B : GC.OrderBasis) (fw : GC.FibreW) : Bool :=
+  checkFibreK irrQZ (K0Draft.Curve.ofGC C) (K0Draft.OrderBasis.ofGC B) (K0Draft.FibreW.toK fw)
+def gSupp (C : GC.Curve) (B : GC.OrderBasis) (mc : GC.MaxCert) (Bi : GC.OrderBasis) (mci : GC.MaxCert)
+    (s : GC.WSupp) : Bool :=
+  checkSuppK irrQZ (K0Draft.Curve.ofGC C) (K0Draft.OrderBasis.ofGC B) (K0Draft.MaxCert.ofGC mc)
+    (K0Draft.OrderBasis.ofGC Bi) (K0Draft.MaxCert.ofGC mci) (K0Draft.WSupp.toK s)
+def gL (C : GC.Curve) (B : GC.OrderBasis) (mc : GC.MaxCert) (Bi : GC.OrderBasis) (mci : GC.MaxCert)
+    (s : GC.WSupp) (m : Mults) (lc : GC.LCert) : Bool :=
+  checkLK irrQZ (K0Draft.Curve.ofGC C) (K0Draft.OrderBasis.ofGC B) (K0Draft.MaxCert.ofGC mc)
+    (K0Draft.OrderBasis.ofGC Bi) (K0Draft.MaxCert.ofGC mci) (K0Draft.WSupp.toK s) m (K0Draft.LCert.ofGC lc)
+def gPrin (C : GC.Curve) (B : GC.OrderBasis) (mc : GC.MaxCert) (Bi : GC.OrderBasis) (mci : GC.MaxCert)
+    (s : GC.WSupp) (mD mE : Mults) (pc : GC.PCert) : Bool :=
+  checkPrinK irrQZ (K0Draft.Curve.ofGC C) (K0Draft.OrderBasis.ofGC B) (K0Draft.MaxCert.ofGC mc)
+    (K0Draft.OrderBasis.ofGC Bi) (K0Draft.MaxCert.ofGC mci) (K0Draft.WSupp.toK s) mD mE (K0Draft.PCert.ofGC pc)
+def gRed (C : GC.Curve) (B : GC.OrderBasis) (mc : GC.MaxCert) (Bi : GC.OrderBasis) (mci : GC.MaxCert)
+    (s : GC.WSupp) (m : Mults) (A : Bool × ℕ × ℕ) (lc : GC.LCert) : Bool :=
+  checkRedK irrQZ (K0Draft.Curve.ofGC C) (K0Draft.OrderBasis.ofGC B) (K0Draft.MaxCert.ofGC mc)
+    (K0Draft.OrderBasis.ofGC Bi) (K0Draft.MaxCert.ofGC mci) (K0Draft.WSupp.toK s) m A (K0Draft.LCert.ofGC lc)
+
+end Risch.GC.K0W
+
+namespace Risch.GC.K0T
+open CompPoly Risch.GC.K0W
+open Risch.K0Draft (irrQZ checkPlaceK checkFibreK PlaceWK FibreWK degOnePrimeQ pXK pCK)
+
+def C_cusp : Curve := ⟨2, [ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (-1 : ℚ)], (0 : PQ)]⟩
+def B_cusp : OrderBasis := ⟨[[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], [ofList [(1 : ℚ)], ofList [(0 : ℚ), (1 : ℚ)]]⟩
+def MC_cusp : MaxCert := { one := [ofList [(1 : ℚ)], (0 : PQ)], m := [[[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], [[(0 : PQ), ofList [(1 : ℚ)]], [ofList [(0 : ℚ), (1 : ℚ)], (0 : PQ)]]], p := ofList [(0 : ℚ), (1 : ℚ)], e := 1, a := ofList [(0 : ℚ), (4 : ℚ)], a₂ := ofList [(1/4 : ℚ)], w := ofList [(1 : ℚ)], al' := ofList [(1 : ℚ)], be' := (0 : PQ), s := (0 : PQ), t := ofList [(1 : ℚ)], U := [[ofList [(1/2 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1/2 : ℚ)]]], V := [[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], Vi := [[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], d := [ofList [(1 : ℚ)], ofList [(0 : ℚ), (1 : ℚ)]], g := [ofList [(1 : ℚ)], ofList [(0 : ℚ), (1 : ℚ)]], h := [ofList [(0 : ℚ), (1 : ℚ)], ofList [(1 : ℚ)]], al := [(0 : PQ), (0 : PQ)], be := [ofList [(1 : ℚ)], ofList [(1 : ℚ)]], k := 2, Cw := [[[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(0 : ℚ), (1 : ℚ)]]], [[(0 : PQ), ofList [(1 : ℚ)]], [ofList [(1 : ℚ)], (0 : PQ)]]], Psi := [[ofList [(1 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(1 : ℚ)], (0 : PQ)]], R := [[(0 : PQ), (0 : PQ)], [(0 : PQ), (0 : PQ)]] }
+def IA_cusp : ℚ := (2 : ℚ)
+def IC_cusp : IrrCert := ⟨3, [([0, 2], [1])]⟩
+
+def C_tri : Curve := ⟨3, [ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (-6 : ℚ), (1 : ℚ), (10 : ℚ), (0 : ℚ), (-4 : ℚ), (-1 : ℚ)], (0 : PQ), (0 : PQ)]⟩
+def B_tri : OrderBasis := ⟨[[ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(1 : ℚ)]]], [ofList [(1 : ℚ)], ofList [(0 : ℚ), (1 : ℚ)], ofList [(0 : ℚ), (0 : ℚ), (-1 : ℚ), (1 : ℚ)]]⟩
+def MC_tri : MaxCert := { one := [ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)], m := [[[ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(1 : ℚ)]]], [[(0 : PQ), ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(-1 : ℚ), (1 : ℚ)]], [ofList [(0 : ℚ), (-6 : ℚ), (-5 : ℚ), (5 : ℚ), (5 : ℚ), (1 : ℚ)], (0 : PQ), (0 : PQ)]], [[(0 : PQ), (0 : PQ), ofList [(1 : ℚ)]], [ofList [(0 : ℚ), (-6 : ℚ), (-5 : ℚ), (5 : ℚ), (5 : ℚ), (1 : ℚ)], (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(0 : ℚ), (6 : ℚ), (11 : ℚ), (6 : ℚ), (1 : ℚ)], (0 : PQ)]]], p := ofList [(0 : ℚ), (-6 : ℚ), (-5 : ℚ), (5 : ℚ), (5 : ℚ), (1 : ℚ)], e := 2, a := ofList [(0 : ℚ), (0 : ℚ), (-972 : ℚ), (-1620 : ℚ), (945 : ℚ), (2970 : ℚ), (999 : ℚ), (-1080 : ℚ), (-945 : ℚ), (-270 : ℚ), (-27 : ℚ)], a₂ := ofList [(-1/27 : ℚ)], w := ofList [(1 : ℚ)], al' := ofList [(1 : ℚ)], be' := (0 : PQ), s := ofList [(125/144 : ℚ), (-25/72 : ℚ), (-175/96 : ℚ), (-175/288 : ℚ)], t := ofList [(-1/6 : ℚ), (-85/144 : ℚ), (55/288 : ℚ), (35/72 : ℚ), (35/288 : ℚ)], U := [[ofList [(1/3 : ℚ)], (0 : PQ), (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(1/3 : ℚ)]], [(0 : PQ), ofList [(1/3 : ℚ)], (0 : PQ)]], V := [[ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(1 : ℚ)]]], Vi := [[ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(1 : ℚ)]]], d := [ofList [(1 : ℚ)], ofList [(0 : ℚ), (-6 : ℚ), (-5 : ℚ), (5 : ℚ), (5 : ℚ), (1 : ℚ)], ofList [(0 : ℚ), (-6 : ℚ), (-5 : ℚ), (5 : ℚ), (5 : ℚ), (1 : ℚ)]], g := [ofList [(1 : ℚ)], ofList [(0 : ℚ), (-6 : ℚ), (-5 : ℚ), (5 : ℚ), (5 : ℚ), (1 : ℚ)], ofList [(0 : ℚ), (-6 : ℚ), (-5 : ℚ), (5 : ℚ), (5 : ℚ), (1 : ℚ)]], h := [ofList [(0 : ℚ), (-6 : ℚ), (-5 : ℚ), (5 : ℚ), (5 : ℚ), (1 : ℚ)], ofList [(1 : ℚ)], ofList [(1 : ℚ)]], al := [(0 : PQ), (0 : PQ), (0 : PQ)], be := [ofList [(1 : ℚ)], ofList [(1 : ℚ)], ofList [(1 : ℚ)]], k := 3, Cw := [[[ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(0 : ℚ), (-6 : ℚ), (-5 : ℚ), (5 : ℚ), (5 : ℚ), (1 : ℚ)], (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(0 : ℚ), (-6 : ℚ), (-5 : ℚ), (5 : ℚ), (5 : ℚ), (1 : ℚ)]]], [[(0 : PQ), ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(-1 : ℚ), (1 : ℚ)]], [ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)]], [[(0 : PQ), (0 : PQ), ofList [(1 : ℚ)]], [ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(0 : ℚ), (6 : ℚ), (11 : ℚ), (6 : ℚ), (1 : ℚ)], (0 : PQ)]]], Psi := [[ofList [(1 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ)], [(0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)], [(0 : PQ), (0 : PQ), (0 : PQ), ofList [(1 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ)]], R := [[(0 : PQ), (0 : PQ), (0 : PQ)], [(0 : PQ), (0 : PQ), (0 : PQ)], [(0 : PQ), (0 : PQ), (0 : PQ)]] }
+def IA_tri : ℚ := (2 : ℚ)
+def IC_tri : IrrCert := ⟨13, [([0, 0, 3], [7])]⟩
+
+def C_quart : Curve := ⟨4, [ofList [(-1 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ)]⟩
+def B_quart : OrderBasis := ⟨[[ofList [(1 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), (0 : PQ), (0 : PQ), ofList [(1 : ℚ)]]], [ofList [(1 : ℚ)], ofList [(1 : ℚ)], ofList [(1 : ℚ)], ofList [(1 : ℚ)]]⟩
+def MC_quart : MaxCert := { one := [ofList [(1 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ)], m := [[[ofList [(1 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), (0 : PQ), (0 : PQ), ofList [(1 : ℚ)]]], [[(0 : PQ), ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), (0 : PQ), (0 : PQ), ofList [(1 : ℚ)]], [ofList [(1 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (-1 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ)]], [[(0 : PQ), (0 : PQ), ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), (0 : PQ), (0 : PQ), ofList [(1 : ℚ)]], [ofList [(1 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (-1 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (-1 : ℚ)], (0 : PQ), (0 : PQ)]], [[(0 : PQ), (0 : PQ), (0 : PQ), ofList [(1 : ℚ)]], [ofList [(1 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (-1 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (-1 : ℚ)], (0 : PQ), (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(1 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (-1 : ℚ)], (0 : PQ)]]], p := ofList [(-1 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)], e := 3, a := ofList [(-256 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (768 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (-768 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (256 : ℚ)], a₂ := ofList [(1/256 : ℚ)], w := ofList [(1 : ℚ)], al' := ofList [(1 : ℚ)], be' := (0 : PQ), s := ofList [(-1 : ℚ)], t := ofList [(0 : ℚ), (1/4 : ℚ)], U := [[ofList [(1/4 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ)], [(0 : PQ), (0 : PQ), (0 : PQ), ofList [(-1/4 : ℚ)]], [(0 : PQ), (0 : PQ), ofList [(-1/4 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(-1/4 : ℚ)], (0 : PQ), (0 : PQ)]], V := [[ofList [(1 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), (0 : PQ), (0 : PQ), ofList [(1 : ℚ)]]], Vi := [[ofList [(1 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), (0 : PQ), (0 : PQ), ofList [(1 : ℚ)]]], d := [ofList [(1 : ℚ)], ofList [(-1 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)], ofList [(-1 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)], ofList [(-1 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)]], g := [ofList [(1 : ℚ)], ofList [(-1 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)], ofList [(-1 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)], ofList [(-1 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)]], h := [ofList [(-1 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)], ofList [(1 : ℚ)], ofList [(1 : ℚ)], ofList [(1 : ℚ)]], al := [(0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ)], be := [ofList [(1 : ℚ)], ofList [(1 : ℚ)], ofList [(1 : ℚ)], ofList [(1 : ℚ)]], k := 4, Cw := [[[ofList [(1 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(-1 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)], (0 : PQ), (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(-1 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)], (0 : PQ)], [(0 : PQ), (0 : PQ), (0 : PQ), ofList [(-1 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)]]], [[(0 : PQ), ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), (0 : PQ), (0 : PQ), ofList [(1 : ℚ)]], [ofList [(-1 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ)]], [[(0 : PQ), (0 : PQ), ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), (0 : PQ), (0 : PQ), ofList [(1 : ℚ)]], [ofList [(-1 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (-1 : ℚ)], (0 : PQ), (0 : PQ)]], [[(0 : PQ), (0 : PQ), (0 : PQ), ofList [(1 : ℚ)]], [ofList [(-1 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (-1 : ℚ)], (0 : PQ), (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(1 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (-1 : ℚ)], (0 : PQ)]]], Psi := [[ofList [(1 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ)], [(0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), ofList [(1 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ)], [(0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), ofList [(1 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ)], [(0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), ofList [(-1 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ)]], R := [[(0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ)], [(0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ)], [(0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ)], [(0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ)]] }
+def IA_quart : ℚ := (2 : ℚ)
+def IC_quart : IrrCert := ⟨13, [([0, 0, 0, 10], [7])]⟩
+
+def C_cuspInf : Curve := ⟨2, [ofList [(0 : ℚ), (-1 : ℚ)], (0 : PQ)]⟩
+def B_cuspInf : OrderBasis := ⟨[[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], [ofList [(1 : ℚ)], ofList [(1 : ℚ)]]⟩
+def MC_cuspInf : MaxCert := { one := [ofList [(1 : ℚ)], (0 : PQ)], m := [[[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], [[(0 : PQ), ofList [(1 : ℚ)]], [ofList [(0 : ℚ), (1 : ℚ)], (0 : PQ)]]], p := ofList [(0 : ℚ), (1 : ℚ)], e := 1, a := ofList [(0 : ℚ), (4 : ℚ)], a₂ := ofList [(1/4 : ℚ)], w := ofList [(1 : ℚ)], al' := ofList [(1 : ℚ)], be' := (0 : PQ), s := (0 : PQ), t := ofList [(1 : ℚ)], U := [[ofList [(1/2 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1/2 : ℚ)]]], V := [[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], Vi := [[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], d := [ofList [(1 : ℚ)], ofList [(0 : ℚ), (1 : ℚ)]], g := [ofList [(1 : ℚ)], ofList [(0 : ℚ), (1 : ℚ)]], h := [ofList [(0 : ℚ), (1 : ℚ)], ofList [(1 : ℚ)]], al := [(0 : PQ), (0 : PQ)], be := [ofList [(1 : ℚ)], ofList [(1 : ℚ)]], k := 2, Cw := [[[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(0 : ℚ), (1 : ℚ)]]], [[(0 : PQ), ofList [(1 : ℚ)]], [ofList [(1 : ℚ)], (0 : PQ)]]], Psi := [[ofList [(1 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(1 : ℚ)], (0 : PQ)]], R := [[(0 : PQ), (0 : PQ)], [(0 : PQ), (0 : PQ)]] }
+def IA_cuspInf : ℚ := (2 : ℚ)
+def IC_cuspInf : IrrCert := ⟨3, [([0, 2], [1])]⟩
+
+def C_cub : Curve := ⟨3, [ofList [(0 : ℚ), (-1 : ℚ)], ofList [(-1 : ℚ)], (0 : PQ)]⟩
+def B_cub : OrderBasis := ⟨[[ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(1 : ℚ)]]], [ofList [(1 : ℚ)], ofList [(1 : ℚ)], ofList [(1 : ℚ)]]⟩
+def MC_cub : MaxCert := { one := [ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)], m := [[[ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(1 : ℚ)]]], [[(0 : PQ), ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(1 : ℚ)]], [ofList [(0 : ℚ), (1 : ℚ)], ofList [(1 : ℚ)], (0 : PQ)]], [[(0 : PQ), (0 : PQ), ofList [(1 : ℚ)]], [ofList [(0 : ℚ), (1 : ℚ)], ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(0 : ℚ), (1 : ℚ)], ofList [(1 : ℚ)]]]], p := ofList [(-4 : ℚ), (0 : ℚ), (27 : ℚ)], e := 1, a := ofList [(4 : ℚ), (0 : ℚ), (-27 : ℚ)], a₂ := ofList [(-1 : ℚ)], w := ofList [(1 : ℚ)], al' := ofList [(1 : ℚ)], be' := (0 : PQ), s := ofList [(-1/4 : ℚ)], t := ofList [(0 : ℚ), (1/8 : ℚ)], U := [[ofList [(1/3 : ℚ)], (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(1/2 : ℚ)], (0 : PQ)], [ofList [(4/27 : ℚ)], ofList [(0 : ℚ), (1/3 : ℚ)], ofList [(-2/9 : ℚ)]]], V := [[ofList [(1 : ℚ)], (0 : PQ), ofList [(-2/3 : ℚ)]], [(0 : PQ), ofList [(1 : ℚ)], ofList [(0 : ℚ), (-3/2 : ℚ)]], [(0 : PQ), (0 : PQ), ofList [(1 : ℚ)]]], Vi := [[ofList [(1 : ℚ)], (0 : PQ), ofList [(2/3 : ℚ)]], [(0 : PQ), ofList [(1 : ℚ)], ofList [(0 : ℚ), (3/2 : ℚ)]], [(0 : PQ), (0 : PQ), ofList [(1 : ℚ)]]], d := [ofList [(1 : ℚ)], ofList [(1 : ℚ)], ofList [(-4/27 : ℚ), (0 : ℚ), (1 : ℚ)]], g := [ofList [(1 : ℚ)], ofList [(1 : ℚ)], ofList [(-4/27 : ℚ), (0 : ℚ), (1 : ℚ)]], h := [ofList [(-4 : ℚ), (0 : ℚ), (27 : ℚ)], ofList [(-4 : ℚ), (0 : ℚ), (27 : ℚ)], ofList [(27 : ℚ)]], al := [(0 : PQ), (0 : PQ), (0 : PQ)], be := [ofList [(1 : ℚ)], ofList [(1 : ℚ)], ofList [(1 : ℚ)]], k := 2, Cw := [[[ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)], (0 : PQ)], [ofList [(2/3 : ℚ)], ofList [(0 : ℚ), (3/2 : ℚ)], ofList [(-4/27 : ℚ), (0 : ℚ), (1 : ℚ)]]], [[(0 : PQ), ofList [(1 : ℚ)], (0 : PQ)], [ofList [(2/3 : ℚ)], ofList [(0 : ℚ), (3/2 : ℚ)], ofList [(-4/27 : ℚ), (0 : ℚ), (1 : ℚ)]], [ofList [(0 : ℚ), (1 : ℚ)], ofList [(1 : ℚ)], (0 : PQ)]], [[(0 : PQ), (0 : PQ), ofList [(1 : ℚ)]], [(0 : PQ), ofList [(-9/4 : ℚ)], ofList [(0 : ℚ), (-3/2 : ℚ)]], [ofList [(-3/2 : ℚ)], (0 : PQ), ofList [(1/3 : ℚ)]]]], Psi := [[ofList [(1 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), ofList [(4/9 : ℚ)], (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), ofList [(0 : ℚ), (1 : ℚ)], (0 : PQ), (0 : PQ)], [(0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), ofList [(-2/3 : ℚ)], (0 : PQ), (0 : PQ)]], R := [[(0 : PQ), (0 : PQ), (0 : PQ)], [(0 : PQ), (0 : PQ), (0 : PQ)], [(0 : PQ), (0 : PQ), (0 : PQ)]] }
+def IA_cub : ℚ := (1 : ℚ)
+def IC_cub : IrrCert := ⟨3, [([1], [0])]⟩
+
+
+def Beq_cusp : OrderBasis := ⟨[[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], [ofList [(1 : ℚ)], ofList [(1 : ℚ)]]⟩
+def MCeq_cusp : MaxCert := { one := [ofList [(1 : ℚ)], (0 : PQ)], m := [[[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], [[(0 : PQ), ofList [(1 : ℚ)]], [ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)], (0 : PQ)]]], p := ofList [(0 : ℚ), (1 : ℚ)], e := 3, a := ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (4 : ℚ)], a₂ := ofList [(1/4 : ℚ)], w := ofList [(1 : ℚ)], al' := ofList [(1 : ℚ)], be' := (0 : PQ), s := (0 : PQ), t := ofList [(1 : ℚ)], U := [[ofList [(1/2 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1/2 : ℚ)]]], V := [[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], Vi := [[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], d := [ofList [(1 : ℚ)], ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)]], g := [ofList [(1 : ℚ)], ofList [(0 : ℚ), (1 : ℚ)]], h := [ofList [(0 : ℚ), (1 : ℚ)], ofList [(1 : ℚ)]], al := [(0 : PQ), ofList [(1 : ℚ)]], be := [ofList [(1 : ℚ)], (0 : PQ)], k := 2, Cw := [[[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(0 : ℚ), (1 : ℚ)]]], [[(0 : PQ), ofList [(1 : ℚ)]], [ofList [(0 : ℚ), (0 : ℚ), (1 : ℚ)], (0 : PQ)]]], Psi := [[ofList [(1 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)]], R := [[(0 : PQ), (0 : PQ)], [(0 : PQ), (0 : PQ)]] }
+def MCforge_cusp : MaxCert := { one := [ofList [(1 : ℚ)], (0 : PQ)], m := [[[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], [[(0 : PQ), ofList [(1 : ℚ)]], [ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)], (0 : PQ)]]], p := ofList [(0 : ℚ), (1 : ℚ)], e := 3, a := ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (4 : ℚ)], a₂ := ofList [(1/4 : ℚ)], w := ofList [(1 : ℚ)], al' := ofList [(1 : ℚ)], be' := (0 : PQ), s := (0 : PQ), t := ofList [(1 : ℚ)], U := [[ofList [(1/2 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1/2 : ℚ)]]], V := [[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], Vi := [[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], d := [ofList [(1 : ℚ)], ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)]], g := [ofList [(1 : ℚ)], ofList [(1 : ℚ)]], h := [ofList [(0 : ℚ), (1 : ℚ)], ofList [(0 : ℚ), (1 : ℚ)]], al := [ofList [(1 : ℚ)], ofList [(1 : ℚ)]], be := [(0 : PQ), (0 : PQ)], k := 1, Cw := [[[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], [[(0 : PQ), ofList [(1 : ℚ)]], [ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)], (0 : PQ)]]], Psi := [[ofList [(1 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)]], R := [[(0 : PQ), (0 : PQ)], [(0 : PQ), (0 : PQ)]] }
+
+def C_six : Curve := ⟨6, [ofList [(1 : ℚ)], ofList [(0 : ℚ), (1 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ)]⟩
+def IA_six : ℚ := (1 : ℚ)
+def IC_six : IrrCert := ⟨13, [([12, 7, 6, 4, 1, 4], [5, 7, 3, 10, 12]), ([11, 9, 12, 10, 1, 11], [9, 11, 6, 11, 7])]⟩
+
+def PW_cusp0 : PlaceW := { πIrr := ⟨2, []⟩, μ := ofList [(0 : ℚ), (1 : ℚ)], μIrr := ⟨2, []⟩, α := (0 : PQ), e := 2, c := ofList [(1 : ℚ)], cinv := ofList [(1 : ℚ)], ys := [(0 : PQ), (0 : PQ), (0 : PQ), ofList [(1 : ℚ)]], M := 7, z0 := (0 : PQ), dinv := ofList [(1/2 : ℚ)], unif := [(0 : PQ), ofList [(1 : ℚ)]], resgen := [(0 : PQ), (0 : PQ)] }
+
+def PW_cusp1p : PlaceW := { πIrr := ⟨2, []⟩, μ := ofList [(0 : ℚ), (1 : ℚ)], μIrr := ⟨2, []⟩, α := ofList [(1 : ℚ)], e := 1, c := ofList [(1 : ℚ)], cinv := ofList [(1 : ℚ)], ys := [ofList [(1 : ℚ)], ofList [(3/2 : ℚ)], ofList [(3/8 : ℚ)]], M := 3, z0 := ofList [(-1/16 : ℚ)], dinv := ofList [(1/2 : ℚ)], unif := [ofList [(-1 : ℚ), (1 : ℚ)], (0 : PQ)], resgen := [(0 : PQ), (0 : PQ)] }
+
+def PW_cusp1m : PlaceW := { πIrr := ⟨2, []⟩, μ := ofList [(0 : ℚ), (1 : ℚ)], μIrr := ⟨2, []⟩, α := ofList [(1 : ℚ)], e := 1, c := ofList [(1 : ℚ)], cinv := ofList [(1 : ℚ)], ys := [ofList [(-1 : ℚ)], ofList [(-3/2 : ℚ)], ofList [(-3/8 : ℚ)]], M := 3, z0 := ofList [(1/16 : ℚ)], dinv := ofList [(-1/2 : ℚ)], unif := [ofList [(-1 : ℚ), (1 : ℚ)], (0 : PQ)], resgen := [(0 : PQ), (0 : PQ)] }
+
+def PW_tri0 : PlaceW := { πIrr := ⟨2, []⟩, μ := ofList [(0 : ℚ), (1 : ℚ)], μIrr := ⟨2, []⟩, α := (0 : PQ), e := 3, c := ofList [(1/6 : ℚ)], cinv := ofList [(6 : ℚ)], ys := [(0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), ofList [(1/6 : ℚ)], (0 : PQ), (0 : PQ), ofList [(-1/648 : ℚ)], (0 : PQ), (0 : PQ), ofList [(-181/69984 : ℚ)], (0 : PQ), (0 : PQ)], M := 21, z0 := ofList [(-1085/22674816 : ℚ)], dinv := ofList [(12 : ℚ)], unif := [(0 : PQ), ofList [(1 : ℚ)], (0 : PQ)], resgen := [(0 : PQ), (0 : PQ), (0 : PQ)] }
+
+def PW_tri2 : PlaceW := { πIrr := ⟨2, []⟩, μ := ofList [(-15 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)], μIrr := ⟨13, [([0, 0, 10], [6])]⟩, α := ofList [(2 : ℚ)], e := 1, c := ofList [(1 : ℚ)], cinv := ofList [(1 : ℚ)], ys := [ofList [(0 : ℚ), (4 : ℚ)], ofList [(0 : ℚ), (287/45 : ℚ)], ofList [(0 : ℚ), (23831/8100 : ℚ)]], M := 3, z0 := ofList [(0 : ℚ), (371303/874800 : ℚ)], dinv := ofList [(0 : ℚ), (1/720 : ℚ)], unif := [ofList [(-2 : ℚ), (1 : ℚ)], (0 : PQ), (0 : PQ)], resgen := [(0 : PQ), ofList [(0 : ℚ), (1/4 : ℚ)], (0 : PQ)] }
+
+def PW_cuspInf : PlaceW := { πIrr := ⟨2, []⟩, μ := ofList [(0 : ℚ), (1 : ℚ)], μIrr := ⟨2, []⟩, α := (0 : PQ), e := 2, c := ofList [(1 : ℚ)], cinv := ofList [(1 : ℚ)], ys := [(0 : PQ), ofList [(1 : ℚ)]], M := 3, z0 := (0 : PQ), dinv := ofList [(1/2 : ℚ)], unif := [(0 : PQ), ofList [(1 : ℚ)]], resgen := [(0 : PQ), (0 : PQ)] }
+
+def PW_cusp2 : PlaceW := { πIrr := ⟨3, [([0, 2], [1])]⟩, μ := ofList [(-2 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)], μIrr := ⟨5, [([0, 0, 0, 1], [2])]⟩, α := ofList [(0 : ℚ), (0 : ℚ), (1 : ℚ)], e := 1, c := ofList [(1 : ℚ)], cinv := ofList [(1 : ℚ)], ys := [ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)], ofList [(0 : ℚ), (3/2 : ℚ)], ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (3/16 : ℚ)], ofList [(0 : ℚ), (-1/32 : ℚ)]], M := 4, z0 := ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (3/512 : ℚ)], dinv := ofList [(0 : ℚ), (1/4 : ℚ)], unif := [ofList [(-2 : ℚ), (0 : ℚ), (1 : ℚ)], (0 : PQ)], resgen := [(0 : PQ), ofList [(1 : ℚ)]] }
+
+def PW_cubm : PlaceW := { πIrr := ⟨2, []⟩, μ := ofList [(0 : ℚ), (1 : ℚ)], μIrr := ⟨2, []⟩, α := (0 : PQ), e := 1, c := ofList [(1 : ℚ)], cinv := ofList [(1 : ℚ)], ys := [ofList [(-1 : ℚ)], ofList [(1/2 : ℚ)], ofList [(3/8 : ℚ)], ofList [(1/2 : ℚ)]], M := 4, z0 := ofList [(105/128 : ℚ)], dinv := ofList [(1/2 : ℚ)], unif := [ofList [(0 : ℚ), (1 : ℚ)], (0 : PQ), (0 : PQ)], resgen := [(0 : PQ), (0 : PQ), (0 : PQ)] }
+
+def PW_cub0 : PlaceW := { πIrr := ⟨2, []⟩, μ := ofList [(0 : ℚ), (1 : ℚ)], μIrr := ⟨2, []⟩, α := (0 : PQ), e := 1, c := ofList [(1 : ℚ)], cinv := ofList [(1 : ℚ)], ys := [(0 : PQ), ofList [(-1 : ℚ)], (0 : PQ), ofList [(-1 : ℚ)]], M := 4, z0 := (0 : PQ), dinv := ofList [(-1 : ℚ)], unif := [ofList [(0 : ℚ), (1 : ℚ)], (0 : PQ), (0 : PQ)], resgen := [(0 : PQ), (0 : PQ), (0 : PQ)] }
+
+def PW_cubp : PlaceW := { πIrr := ⟨2, []⟩, μ := ofList [(0 : ℚ), (1 : ℚ)], μIrr := ⟨2, []⟩, α := (0 : PQ), e := 1, c := ofList [(1 : ℚ)], cinv := ofList [(1 : ℚ)], ys := [ofList [(1 : ℚ)], ofList [(1/2 : ℚ)], ofList [(-3/8 : ℚ)], ofList [(1/2 : ℚ)]], M := 4, z0 := ofList [(-105/128 : ℚ)], dinv := ofList [(1/2 : ℚ)], unif := [ofList [(0 : ℚ), (1 : ℚ)], (0 : PQ), (0 : PQ)], resgen := [(0 : PQ), (0 : PQ), (0 : PQ)] }
+
+def IRRforge5 : PQ := ofList [-2, 0, -2, 1, 0, 1]
+def ICforge5 : IrrCert := ⟨7, [([5, 5, 6, 1, 1], [5, 3, 4, 5])]⟩
+def PW_forgeMu : PlaceW := { πIrr := ⟨2, []⟩, μ := ofList [(-64 : ℚ), (0 : ℚ), (1 : ℚ)], μIrr := ⟨2, []⟩, α := ofList [(4 : ℚ)], e := 1, c := ofList [(1 : ℚ)], cinv := ofList [(1 : ℚ)], ys := [ofList [(0 : ℚ), (1 : ℚ)], ofList [(0 : ℚ), (3/8 : ℚ)], ofList [(0 : ℚ), (3/128 : ℚ)]], M := 3, z0 := ofList [(0 : ℚ), (-1/1024 : ℚ)], dinv := ofList [(0 : ℚ), (1/128 : ℚ)], unif := [ofList [(-4 : ℚ), (1 : ℚ)], (0 : PQ)], resgen := [(0 : PQ), ofList [(0 : ℚ), (1 : ℚ)]] }
+
+
+/-! # Appendix B: tests (`#guard`s; data from `emit.py` and `places.py`, untrusted) -/
+
+/-! ## Sanity: the definitions are not vacuous -/
+
+instance : Fact (Nat.Prime 7) := ⟨by decide⟩
+
+-- f(2, y) for the cusp y² − x³ is y² − 8
+#guard C_cusp.spec 2 == ofList [-8, 0, 1]
+-- y² ≡ x³ mod f on the cusp; y³ ≡ x³·y
+#guard yreduce 2 C_cusp.low [0, 0, 1] == [ofList [0, 0, 0, 1], 0]
+#guard yreduce 2 C_cusp.low [0, 0, 0, 1] == [0, ofList [0, 0, 0, 1]]
+-- the curve at infinity of the cusp is w² − t (E = 2); of the smooth quartic, w⁴ + 1 − t⁴ (E = 1)
+#guard C_cusp.infExp == 2 && C_cusp.atInf.low == [ofList [0, -1], 0]
+#guard C_quart.infExp == 1 && C_quart.atInf.low == [ofList [1, 0, 0, 0, -1], 0, 0, 0]
+-- a 2×2 determinant and the identity
+#guard mdet [[ofList [1], ofList [2]], [ofList [3], ofList [4]]] 2 == ofList [-2]
+#guard meq (mmul (mid 3) (mid 3) 3 3 3) (mid 3) 3 3
+-- Rabin over 𝔽_5: X² − 2 is irreducible (2 is not a square mod 5); X² − 4 is not
+-- (X^5 − X ≡ 3X mod X² − 2, and X·3X + 2·(X² − 2) = 5X² − 4 ≡ 1 mod 5)
+#guard checkIrrQ (ofList [-2, 0, 1]) ⟨5, [([0, 1], [2])]⟩
+#guard (List.range 5).all fun s => (List.range 5).all fun t =>
+  !checkIrrQ (ofList [-4, 0, 1]) ⟨5, [([s], [t])]⟩
+
+/-! ## G1: curves and irreducibility (honest inputs pass; out-of-class inputs fail) -/
+
+#guard C_cusp.Valid && C_tri.Valid && C_quart.Valid && C_cuspInf.Valid
+-- degenerate curves: n = 1, n = 0, and a coefficient list of the wrong length
+#guard !(Curve.mk 1 [ofList [0, 1]]).Valid && !(Curve.mk 0 []).Valid && !(Curve.mk 2 [ofList [1]]).Valid
+#guard checkIrr C_cusp IA_cusp IC_cusp
+#guard checkIrr C_tri IA_tri IC_tri
+#guard checkIrr C_quart IA_quart IC_quart
+#guard checkIrr C_cuspInf IA_cuspInf IC_cuspInf
+-- reducible y² − x² = (y − x)(y + x): no certificate at any small a, q, for any witness tried
+#guard ((List.range 7).map (fun a => (a : ℚ) - 3)).all fun a => [3, 5, 7, 11].all fun q =>
+  [([1], [0]), ([0], [1]), ([1], [1]), ([2, 1], [3])].all fun st =>
+    !checkIrr ⟨2, [ofList [0, 0, -1], 0]⟩ a ⟨q, [st]⟩
+-- Rabin forgery: y⁴ + 3y² + 2 = (y² + 1)(y² + 2), both factors irreducible mod 7; its Frobenius
+-- condition X^(7⁴) ≡ X holds, so only the r = 2 Bézout condition rejects it
+#guard frob 7 (redQ 7 (ofList [2, 0, 3, 0, 1])) 4 == CPolynomial.X % redQ 7 (ofList [2, 0, 3, 0, 1])
+#guard (List.range 7).all fun s => (List.range 7).all fun t =>
+  !checkIrrQ (ofList [2, 0, 3, 0, 1]) ⟨7, [([s, 1], [t])]⟩
+-- … and with the r = 2 witness omitted
+#guard !checkIrrQ (ofList [2, 0, 3, 0, 1]) ⟨7, []⟩
+-- a non-prime q, a non-monic g, a q dividing a denominator
+#guard !checkIrrQ (ofList [-2, 0, 1]) ⟨9, [([1], [0])]⟩
+#guard !checkIrrQ (ofList [-2, 0, 2]) IC_cusp
+#guard !checkIrrQ (ofList [-1/5, 0, 1]) ⟨5, [([1], [0])]⟩
+
+/-! ## G1: maximality -/
+
+#guard gMax C_cusp B_cusp MC_cusp
+#guard gMax C_tri B_tri MC_tri
+#guard gMax C_quart B_quart MC_quart
+#guard gMax C_cuspInf B_cuspInf MC_cuspInf
+-- the cusp's equation order (not maximal), with the producer's honest best certificate
+#guard !gMax C_cusp Beq_cusp MCeq_cusp
+-- adversarial (rule 9b): the g = 1 forgery (claimed trace radical pO) on the equation order
+#guard !gMax C_cusp Beq_cusp MCforge_cusp
+-- p missing the discriminant's prime; p = x², not squarefree (with a and a₂ kept consistent)
+#guard !gMax C_cusp B_cusp { MC_cusp with p := 1 }
+#guard !gMax C_cusp B_cusp { MC_cusp with p := ofList [0, 0, 1], a₂ := ofList [0, 0, 0, 1/4] }
+-- degenerate witnesses: a zero denominator, a singular basis, k = 0, the empty certificate
+#guard !gMax C_cusp { B_cusp with den := [1, 0] } MC_cusp
+#guard !gMax C_cusp ⟨[[1], [1]], [1, 1]⟩ MC_cusp
+#guard !gMax C_cusp B_cusp { MC_cusp with k := 0 }
+#guard !gMax C_cusp B_cusp default
+-- a basis that is not a ring: 1, y/x²
+#guard !gMax C_cusp ⟨[[1], [0, 1]], [1, ofList [0, 0, 1]]⟩ MC_cusp
+-- the quartic with k one too small
+#guard !gMax C_quart B_quart { MC_quart with k := MC_quart.k - 1 }
+-- an inconsistent cofactor w
+#guard !gMax C_cusp B_cusp { MC_cusp with w := ofList [1, 1] }
+
+
+/-! ## G2: places and fibres -/
+
+def FW_cusp0 : FibreW := ⟨ofList [0, 1], [PW_cusp0], []⟩
+def FW_cusp1 : FibreW := ⟨ofList [-1, 1], [PW_cusp1p, PW_cusp1m], [[ofList [-1], ofList [0, 1]]]⟩
+def FW_tri0 : FibreW := ⟨ofList [0, 1], [PW_tri0], []⟩
+def FW_tri2 : FibreW := ⟨ofList [-2, 1], [PW_tri2], []⟩
+def FW_cuspInf : FibreW := ⟨ofList [0, 1], [PW_cuspInf], []⟩
+
+-- honest inputs: the cusp over x = 0 (e = 2), x = 1 (two places), ∞ (e = 2, on w² = t);
+-- the trigonal genus-3 curve over x = 0 (e = 3) and x = 2 (f = 3: residue field ℚ(∛15))
+#guard gPlace C_cusp B_cusp (ofList [0, 1]) PW_cusp0
+#guard gPlace C_cusp B_cusp (ofList [-1, 1]) PW_cusp1p
+#guard gPlace C_cusp B_cusp (ofList [-1, 1]) PW_cusp1m
+#guard gPlace C_tri B_tri (ofList [0, 1]) PW_tri0
+#guard gPlace C_tri B_tri (ofList [-2, 1]) PW_tri2
+#guard gFibre C_cusp B_cusp FW_cusp0
+#guard gFibre C_cusp B_cusp FW_cusp1
+#guard gFibre C_tri B_tri FW_tri0
+#guard gFibre C_tri B_tri FW_tri2
+#guard C_cusp.atInf.low == C_cuspInf.low
+#guard gFibre C_cuspInf B_cuspInf FW_cuspInf
+
+-- wrong ramification, a zero c, no expansion terms, M < N, a wrong root, a wrong fibre
+#guard !gPlace C_cusp B_cusp (ofList [0, 1]) { PW_cusp0 with e := 1 }
+#guard !gPlace C_cusp B_cusp (ofList [0, 1]) { PW_cusp0 with e := 0 }
+#guard !gPlace C_cusp B_cusp (ofList [0, 1]) { PW_cusp0 with c := 0, cinv := 0 }
+#guard !gPlace C_cusp B_cusp (ofList [0, 1]) { PW_cusp0 with ys := [] }
+#guard !gPlace C_cusp B_cusp (ofList [0, 1]) { PW_cusp0 with M := 2 }
+#guard !gPlace C_cusp B_cusp (ofList [0, 1]) { PW_cusp0 with z0 := 1 }
+#guard !gPlace C_cusp B_cusp (ofList [-2, 1]) PW_cusp1p
+-- the uniformizer witness must have order 1 (x has order 2 at the cusp's place over 0)
+#guard !gPlace C_cusp B_cusp (ofList [0, 1]) { PW_cusp0 with unif := [ofList [0, 1], 0] }
+-- the residue generator must have value θ (ℚ(∛15): 0 is not θ)
+#guard !gPlace C_tri B_tri (ofList [-2, 1]) { PW_tri2 with resgen := [0, 0, 0] }
+-- a residue field claimed of degree 3 whose μ is reducible (z³ − 8 = (z − 2)(z² + 2z + 4))
+#guard !gPlace C_tri B_tri (ofList [-2, 1]) { PW_tri2 with μ := ofList [-8, 0, 0, 1] }
+-- a fibre missing a place (Σ e f = 1 ≠ 2), and the same place listed twice
+#guard !gFibre C_cusp B_cusp { FW_cusp1 with places := [PW_cusp1p], sep := [] }
+#guard !gFibre C_cusp B_cusp { FW_cusp1 with places := [PW_cusp1p, PW_cusp1p] }
+-- a separating element that does not separate (x − 1 vanishes at both places)
+#guard !gFibre C_cusp B_cusp { FW_cusp1 with sep := [[ofList [-1, 1], 0]] }
+-- a fibre over a reducible π (x² − 1)
+#guard !gFibre C_cusp B_cusp { FW_cusp1 with π := ofList [-1, 0, 1] }
+
+
+/-! ## Adversarial forgeries (rule 9b): each satisfies every conjunct but one, and claims something
+false. Each is a permanent test; the mutation table records which conjunct it pins. -/
+
+-- G1-E2, monic (M3): 25y² + 15y + 2 = (5y + 1)(5y + 2); mod 5 it is the constant 2, which passes
+-- Rabin vacuously (degree drop)
+#guard !checkIrrQ (ofList [2, 15, 25]) ⟨5, [([0], [3])]⟩
+-- G1-E2, q-integrality (M5): y² − (51/5)y + 2 = (y − 1/5)(y − 10); reading 1/5 as 0 mod 5 gives the
+-- irreducible y² + 2
+#guard !checkIrrQ (ofList [2, -51/5, 1]) ⟨5, [([0, 4], [3])]⟩
+-- G1-E2, Frobenius (M6): (y² + 1)(y³ − 2), factors irreducible mod 7 of degrees 2 and 3, so
+-- X^7 − X is coprime to it; only X^(7⁵) ≢ X rejects it
+#guard !checkIrrQ IRRforge5 ICforge5
+
+/-- The cusp's equation order's structure constants (basis 1, y). -/
+def mEq : List (List (List PQ)) := [[[1, 0], [0, 1]], [[0, 1], [ofList [0, 0, 0, 1], 0]]]
+/-- `Cw[j][m] = m[m][j]`: the coordinates when the generators are a multiple of the identity. -/
+def CwEq : List (List (List PQ)) := [[[1, 0], [0, 1]], [[0, 1], [ofList [0, 0, 0, 1], 0]]]
+def xP : PQ := ofList [0, 1]
+
+/-- A certificate claiming the cusp's equation order is maximal with `p = 1` (no prime at all). -/
+def MCp1 : MaxCert :=
+  { one := [1, 0], m := mEq, p := 1, e := 0, a := 1, a₂ := 1, w := 1, al' := 1, be' := 0,
+    s := 1, t := 0, U := mid 2, V := mid 2, Vi := mid 2, d := [2, ofList [0, 0, 0, 2]],
+    g := [1, 1], h := [1, 1], al := [1, 1], be := [0, 0], k := 1, Cw := CwEq,
+    Psi := [[0, 0, 0, 0], [0, 0, 0, 0]], R := [[-1, 0], [0, -1]] }
+-- c2, disc = a·w (M14): disc = 4x³ but a·w = 1
+#guard !gMax C_cusp Beq_cusp MCp1
+-- c2, a·a₂ = p^e (M15): a := disc, but a·a₂ = 4x³ ≠ 1 = p⁰
+#guard !gMax C_cusp Beq_cusp { MCp1 with a := ofList [0, 0, 0, 4] }
+
+/-- The `I = pO` family at `p = x` on the equation order (the claimed trace radical too small). -/
+def MCpO : MaxCert :=
+  { one := [1, 0], m := mEq, p := xP, e := 3, a := ofList [0, 0, 0, 1], a₂ := 1, w := 4,
+    al' := ofList [1/4], be' := 0, s := 0, t := 1, U := mid 2, V := mid 2, Vi := mid 2,
+    d := [1, 1], g := [1, 1], h := [xP, xP], al := [0, 0], be := [1, 1], k := 1, Cw := CwEq,
+    Psi := [[1, 0, 0, 0], [0, 1, 0, 0]], R := [[0, 0], [0, 0]] }
+-- c3, U T V = D (M18): D claimed to be the identity
+#guard !gMax C_cusp Beq_cusp MCpO
+-- c3, Vi V = 1 (M20): V = x·1 (not invertible), D = T·x, g = (x, x), h = (1, 1)
+#guard !gMax C_cusp Beq_cusp { MCpO with V := [[xP, 0], [0, xP]], d := [ofList [0, 2], ofList [0, 0, 0, 0, 2]], g := [xP, xP], h := [1, 1], al := [1, 1], be := [0, 0] }
+-- c3, p = g h (M21): honest Smith data (g = (1, x)), h forged to (x, x) instead of (x, 1)
+#guard !gMax C_cusp Beq_cusp { MCpO with d := [2, ofList [0, 0, 0, 2]], g := [1, xP], al := [0, 1], be := [1/2, 0] }
+-- c5, Cw (M25): honest trace radical (x, y), k = 2; Cw[0][1] forged to (0, 1) (claims y·x = y)
+#guard !gMax C_cusp Beq_cusp { MCpO with d := [2, ofList [0, 0, 0, 2]], g := [1, xP], h := [xP, 1], al := [0, 1], be := [1/2, 0], k := 2, Cw := [[[1, 0], [0, 1]], [[0, 1], [ofList [0, 0, 1], 0]]] }
+
+-- c0, det (M11): the singular "basis" (1, 1) with the algebra ℚ[x] × ℚ[x] as structure: every
+-- other conjunct passes with p = 1, on any curve with n = 2
+#guard !gMax C_cusp ⟨[[1], [1]], [1, 1]⟩
+  { one := [1, 0], m := [[[1, 0], [0, 1]], [[0, 1], [0, 1]]], p := 1, e := 0, a := 1, a₂ := 1,
+    w := 1, al' := 1, be' := 0, s := 1, t := 0, U := [[1, -1], [-1, 2]], V := mid 2, Vi := mid 2,
+    d := [1, 1], g := [1, 1], h := [1, 1], al := [1, 1], be := [0, 0], k := 1,
+    Cw := [[[1, 0], [0, 1]], [[0, 1], [0, 1]]], Psi := [[0, 0, 0, 0], [0, 0, 0, 0]],
+    R := [[-1, 0], [0, -1]] }
+
+/-- `y² = x²(x − 1)²(x + 2)` with the order `ℚ[x][y/x]`: maximal at `x`, not at `x − 1`. -/
+def C_two : Curve := ⟨2, [ofList [0, 0, -2, 3, 0, -1], 0]⟩
+def B_two : OrderBasis := ⟨[[1], [0, 1]], [1, xP]⟩
+def MC_two : MaxCert :=
+  { one := [1, 0], m := [[[1, 0], [0, 1]], [[0, 1], [ofList [2, -3, 0, 1], 0]]], p := xP, e := 0,
+    a := 1, a₂ := 1, w := ofList [8, -12, 0, 4], al' := ofList [1/8], be' := ofList [3/2, 0, -1/2],
+    s := 0, t := 1, U := mid 2, V := mid 2, Vi := mid 2, d := [2, ofList [4, -6, 0, 2]],
+    g := [1, 1], h := [xP, xP], al := [0, ofList [3/2, 0, -1/2]], be := [1/2, 1/4], k := 1,
+    Cw := [[[1, 0], [0, 1]], [[0, 1], [ofList [2, -3, 0, 1], 0]]],
+    Psi := [[1, 0, 0, 0], [0, 1, 0, 0]], R := [[0, 0], [0, 0]] }
+-- honest: the order is maximal at x
+#guard gMaxAt C_two B_two MC_two
+-- global (M27): the cofactor w = 4(x − 1)²(x + 2) is not a constant, so x − 1 is never checked
+#guard !gMax C_two B_two MC_two
+
+-- G2, μ irreducible (M28): the cusp over x = 4 has two rational places (y = ±8); one "place" with
+-- the reducible μ = z² − 64 (claimed f = 2) passes every other check, and makes a one-place fibre
+#guard !gPlace C_cusp B_cusp (ofList [-4, 1]) PW_forgeMu
+#guard !gFibre C_cusp B_cusp ⟨ofList [-4, 1], [PW_forgeMu], []⟩
+-- G2, vanishing below M (M33): y = 2t³ is not on the cusp (t⁶ coefficient 3), h(Z) = 4Z
+#guard !gPlace C_cusp B_cusp (ofList [0, 1]) { PW_cusp0 with ys := [0, 0, 0, 2], dinv := ofList [1/4] }
+
+/-- `(y − x)² = x⁵`: at `x = 0` one place with `e = 2`; a forged `e = 1` expansion `y = t + t²Z`
+has `h(Z) = Z²`, a double root, and no solution. -/
+def C_tac : Curve := ⟨2, [ofList [0, 0, 1, 0, 0, -1], ofList [0, -2]]⟩
+def B_eq2 : OrderBasis := ⟨[[1], [0, 1]], [1, 1]⟩
+-- G2, simple root (M35)
+#guard !gPlace C_tac B_eq2 (ofList [0, 1])
+  { πIrr := default, μ := ofList [0, 1], μIrr := default, α := 0, e := 1, c := 1, cinv := 1, ys := [0, 1], M := 4,
+    z0 := 0, dinv := 0, unif := [xP, 0], resgen := [0, 0] }
+
+-- G2, fibre: a bogus place (y = 5 at x = 1) in place of the true second place (M39)
+#guard !gFibre C_cusp B_cusp { FW_cusp1 with places := [PW_cusp1p, { PW_cusp1p with ys := [5] }] }
+-- the same place twice, with no separating element (M42) and with one that is a unit at both (M43)
+#guard !gFibre C_cusp B_cusp { FW_cusp1 with places := [PW_cusp1p, PW_cusp1p], sep := [] }
+#guard !gFibre C_cusp B_cusp { FW_cusp1 with places := [PW_cusp1p, PW_cusp1p], sep := [[1, 0]] }
+
+-- Completeness gap of G1-E2 (refusal, not a soundness issue). ILLUSTRATIVE ONLY (review L-4): the
+-- guard tries two fixed witnesses; the evidence that no certificate exists is v4check.py. f = y⁴ − 2(2x + 1)y² + 1, the
+-- minimal polynomial of √x + √(x + 1), is irreducible over ℚ(x) with Galois group V₄ (no 4-cycle),
+-- so f(a, y) is reducible mod every prime and Rabin's test never applies (v4check.py: 0 hits for
+-- a ∈ [−10, 10], q < 300). The checker refuses; ADR 0025 "The irreducibility certificate's reach".
+def C_v4 : Curve := ⟨4, [1, 0, ofList [-2, -4], 0]⟩
+#guard ((List.range 5).map (fun a => (a : ℚ) - 2)).all fun a => [3, 5, 7, 11, 13].all fun q =>
+  !checkIrr C_v4 a ⟨q, [([1], [0])]⟩ && !checkIrr C_v4 a ⟨q, [([0, 1], [1])]⟩
+
+
+/-! ## v2 tests (review of draft v1) -/
+
+-- H-1: the place check certifies π. The honest trigonal place over x = 2 with a reducible π
+-- ((x − 2)³, (x − 2)(x − 3)(x − 5)) passed v1's gPlace; S7 would then claim f = 1 (true: 3)
+#guard !gPlace C_tri B_tri (ofList [-8, 12, -6, 1]) PW_tri2
+#guard !gPlace C_tri B_tri (ofList [-30, 31, -10, 1]) PW_tri2
+#guard !gPlace C_tri B_tri (ofList [-8, 12, -6, 1]) { PW_tri2 with πIrr := ⟨5, [([1], [0])]⟩ }
+-- honest control for the new conjunct: the cusp over the irreducible π = x² − 2: one place,
+-- e = 1, residue field ℚ(2^(1/4)) (α = θ²), f = 4/2 = 2
+#guard gPlace C_cusp B_cusp (ofList [-2, 0, 1]) PW_cusp2
+#guard gFibre C_cusp B_cusp ⟨ofList [-2, 0, 1], [PW_cusp2], []⟩
+
+-- M-1 (review X6): q-adic denominators read as num only: (y − 1/2)(y − 1) would pass
+#guard !checkIrrQ (ofList [1/2, -3/2, 1]) ⟨3, [([0, 2], [1])]⟩
+-- M-1 (review X8): n = 6 needs witnesses for r = 2 and r = 3; (y² + 1)(y² + y + 2)(y² + 2y + 2),
+-- three irreducible quadratics mod 3, passes the r = 2 condition alone
+#guard !checkIrrQ (ofList [4, 6, 10, 9, 7, 3, 1]) ⟨3, [([0, 1, 0, 2], [1])]⟩
+-- honest control with two prime factors of n: y⁶ + x·y + 1
+#guard C_six.Valid && checkIrr C_six IA_six IC_six
+
+-- M-1: a fibre with three places (y³ − y − x over x = 0: y ≈ −1, 0, 1), and a non-transitive
+-- forgery (review X12): places (−1, 0, −1) with separators valid for the pairs (0,1) and (1,2)
+-- only; the true place y ≈ 1 is missing
+#guard gMax C_cub B_cub MC_cub
+#guard gFibre C_cub B_cub ⟨ofList [0, 1], [PW_cubm, PW_cub0, PW_cubp],
+  [[1, 1, 0], [1, 1, 0], [0, 1, 0]]⟩
+#guard !gFibre C_cub B_cub ⟨ofList [0, 1], [PW_cubm, PW_cub0, PW_cubm],
+  [[1, 1, 0], [0, 1, 0], [0, 1, 0]]⟩
+
+
+/-! ## Sign-off review of v2: L-1's forgeries (permanent guards)
+
+Each makes a false fibre claim: one place over `x = 1` on the cusp, which has two. Each passes every
+`gPlace` conjunct but one (verified by the reviewer against `gPlace` without that conjunct),
+and is refused here for a grid of 75 witnesses. -/
+
+def gridSO : List (List PQ) :=
+  ([-2, -1, 0, 1, 2].flatMap fun a => [-2, -1, 0, 1, 2].flatMap fun b => [-1, 0, 1].map fun c =>
+    [ofList [a, b], ofList [c]])
+-- F1 (inflated e): x = 1 + t², y = 1 + (3/2)t² + (3/8)t⁴ + t⁵Z, h(Z) = 2Z, z0 = 0 (a valid Hensel
+-- certificate); every computed series is even, so only the uniformizer conjunct refuses it
+def PW_F1 : PlaceW := { PW_cusp1p with e := 2, ys := [1, 0, 3/2, 0, 3/8], M := 5, z0 := 0, dinv := ofList [1/2] }
+#guard gridSO.all fun u => !gPlace C_cusp B_cusp (ofList [-1, 1]) { PW_F1 with unif := u }
+#guard gridSO.all fun u => !gFibre C_cusp B_cusp ⟨ofList [-1, 1], [{ PW_F1 with unif := u }], []⟩
+-- F2 (inflated f): the rational place over x = 1 written over ℚ(√2) (μ = z² − 2, certified), so
+-- f = 2; every value is rational, so only the residue generator refuses it
+def PW_F2 : PlaceW := { PW_cusp1p with μ := ofList [-2, 0, 1], μIrr := ⟨5, [([0, 1], [2])]⟩ }
+#guard gridSO.all fun u => !gPlace C_cusp B_cusp (ofList [-1, 1]) { PW_F2 with resgen := u }
+#guard gridSO.all fun u => !gFibre C_cusp B_cusp ⟨ofList [-1, 1], [{ PW_F2 with resgen := u }], []⟩
+
+
+/-! ## Part 2: base change to number fields (`ℚ(√2)`, `ℚ(i)`, `ℚ(∛15)`), `S = irrCertNF`
+
+Every check but irreducibility is a set of polynomial identities and non-vanishings, preserved by
+the injective `ℚ → K`; so base-changed honest data pass over `K` exactly when the fibre polynomials
+and residue polynomials stay irreducible over `K`. A fibre that splits over `K` is refused (its
+place witnesses are not places over `K`): the splitting-fibre rows. -/
+
+open Risch.NumField Risch.AlgC
+
+def m2 : PQ := ofList [-2, 0, 1]
+theorem m2d : 2 ≤ m2.natDegree := by native_decide
+abbrev P2 : CompPoly.Extension.ExtensionParams ℚ := nfParams m2 m2d
+instance : Fact (Irreducible P2.poly) := fact_irreducible_of_checkIrrZ m2 m2d (zcertOf m2) (by native_decide)
+def mi : PQ := ofList [1, 0, 1]
+theorem mid' : 2 ≤ mi.natDegree := by native_decide
+abbrev Pi : CompPoly.Extension.ExtensionParams ℚ := nfParams mi mid'
+instance : Fact (Irreducible Pi.poly) := fact_irreducible_of_checkIrrZ mi mid' (zcertOf mi) (by native_decide)
+def m15 : PQ := ofList [-15, 0, 0, 1]
+theorem m15d : 2 ≤ m15.natDegree := by native_decide
+abbrev P15 : CompPoly.Extension.ExtensionParams ℚ := nfParams m15 m15d
+instance : Fact (Irreducible P15.poly) := fact_irreducible_of_checkIrrZ m15 m15d (zcertOf m15) (by native_decide)
+
+section BC
+variable (P : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible P.poly)]
+
+def bc (a : PQ) : Poly (NF P) := CPolynomial.mapRingHom (Rat.castHom (NF P)) a
+def bcL (u : List PQ) : List (Poly (NF P)) := u.map (bc P)
+def bcLL (u : List (List PQ)) : List (List (Poly (NF P))) := u.map (bcL P)
+def bcB (B : GC.OrderBasis) : K0Draft.OrderBasis (NF P) := ⟨bcLL P B.num, bcL P B.den⟩
+def bcMC (c : GC.MaxCert) : K0Draft.MaxCert (NF P) :=
+  ⟨bcL P c.one, c.m.map (bcLL P), bc P c.p, c.e, bc P c.a, bc P c.a₂, bc P c.w, bc P c.al',
+   bc P c.be', bc P c.s, bc P c.t, bcLL P c.U, bcLL P c.V, bcLL P c.Vi, bcL P c.d, bcL P c.g,
+   bcL P c.h, bcL P c.al, bcL P c.be, c.k, c.Cw.map (bcLL P), bcLL P c.Psi, bcLL P c.R⟩
+def bcW (w : GC.PlaceW) : PlaceWK (NF P) Unit :=
+  ⟨(), bc P w.μ, (), bc P w.α, w.e, bc P w.c, bc P w.cinv, bcL P w.ys, w.M, bc P w.z0, bc P w.dinv,
+   bcL P w.unif, bcL P w.resgen⟩
+def bcF (fw : GC.FibreW) : FibreWK (NF P) Unit := ⟨bc P fw.π, fw.places.map (bcW P), bcLL P fw.sep⟩
+
+def kMax (C : GC.Curve) (B : GC.OrderBasis) (c : GC.MaxCert) : Bool :=
+  K0Draft.checkMax (K0Draft.Curve.baseChange (NF P) C) (bcB P B) (bcMC P c)
+def kMaxAt (C : GC.Curve) (B : GC.OrderBasis) (c : GC.MaxCert) : Bool :=
+  K0Draft.checkMaxAt (K0Draft.Curve.baseChange (NF P) C) (bcB P B) (bcMC P c)
+def kPlace (C : GC.Curve) (B : GC.OrderBasis) (π : PQ) (w : GC.PlaceW) : Bool :=
+  checkPlaceK (F2.irrCertNF P) (K0Draft.Curve.baseChange (NF P) C) (bcB P B) (bc P π) (bcW P w)
+def kFibre (C : GC.Curve) (B : GC.OrderBasis) (fw : GC.FibreW) : Bool :=
+  checkFibreK (F2.irrCertNF P) (K0Draft.Curve.baseChange (NF P) C) (bcB P B) (bcF P fw)
+end BC
+
+-- honest maximality certificates stay valid over each field (identities and non-vanishings)
+#guard [kMax P2 C_cusp B_cusp MC_cusp, kMax P2 C_tri B_tri MC_tri, kMax P2 C_cub B_cub MC_cub,
+  kMax Pi C_cusp B_cusp MC_cusp, kMax Pi C_quart B_quart MC_quart, kMax P15 C_cuspInf B_cuspInf MC_cuspInf].all id
+#guard kMaxAt P2 C_two B_two MC_two && !kMax P2 C_two B_two MC_two
+-- maximality forgeries are refused over K too
+#guard !kMax P2 C_cusp Beq_cusp MCforge_cusp && !kMax Pi C_cusp Beq_cusp MCp1 && !kMax P2 C_cusp Beq_cusp MCpO
+-- honest places and fibres whose π and μ stay irreducible over K
+#guard kPlace P2 C_cusp B_cusp (ofList [0, 1]) PW_cusp0 && kPlace P2 C_cusp B_cusp (ofList [-1, 1]) PW_cusp1p
+#guard kPlace Pi C_tri B_tri (ofList [-2, 1]) PW_tri2 && kPlace P2 C_tri B_tri (ofList [-2, 1]) PW_tri2
+#guard kFibre P2 C_cusp B_cusp FW_cusp1 && kFibre Pi C_cusp B_cusp FW_cusp0 && kFibre P2 C_tri B_tri FW_tri2
+#guard kFibre P2 C_cuspInf B_cuspInf FW_cuspInf
+#guard kFibre Pi C_cub B_cub ⟨ofList [0, 1], [PW_cubm, PW_cub0, PW_cubp], [[1, 1, 0], [1, 1, 0], [0, 1, 0]]⟩
+-- splitting fibres (degenerate row): over ℚ(√2), π = x² − 2 splits, so ℚ's one place over it is
+-- refused (accepted over ℚ and over ℚ(i), where π and μ = z⁴ − 2 stay irreducible)
+#guard gPlace C_cusp B_cusp (ofList [-2, 0, 1]) PW_cusp2 && kPlace Pi C_cusp B_cusp (ofList [-2, 0, 1]) PW_cusp2
+#guard !kPlace P2 C_cusp B_cusp (ofList [-2, 0, 1]) PW_cusp2
+#guard !kFibre P2 C_cusp B_cusp ⟨ofList [-2, 0, 1], [PW_cusp2], []⟩
+-- over ℚ(∛15), μ = z³ − 15 of the trigonal place over x = 2 splits (π = x − 2 does not): refused by
+-- the μ check alone
+#guard !kPlace P15 C_tri B_tri (ofList [-2, 1]) PW_tri2 && kPlace P15 C_cusp B_cusp (ofList [-1, 1]) PW_cusp1p
+-- forgeries over K: reducible π (H-1's), reducible μ (M28), a bogus second place (M39)
+#guard !kPlace P2 C_tri B_tri (ofList [-30, 31, -10, 1]) PW_tri2 && !kPlace Pi C_tri B_tri (ofList [-8, 12, -6, 1]) PW_tri2
+#guard !kPlace P2 C_cusp B_cusp (ofList [-4, 1]) PW_forgeMu
+#guard !kFibre Pi C_cusp B_cusp { FW_cusp1 with places := [PW_cusp1p, { PW_cusp1p with ys := [5] }] }
+#guard !kFibre P2 C_cusp B_cusp { FW_cusp1 with places := [PW_cusp1p, PW_cusp1p], sep := [[1, 0]] }
+
+/-! ## Part 3: degenerate rows and the services -/
+
+-- the factor-derived check refuses g = 0 and a non-monic irreducible g (B-D1's completeness is for
+-- monic g only; the checkers' μ and π are monic by construction of the witnesses)
+#guard !(F2.irrCertNF P2).check 0 () && !(F2.irrCertNF P2).check (CPolynomial.C 2 * (CPolynomial.X ^ 2 + 1)) ()
+#guard (F2.irrCertNF P2).check (CPolynomial.X ^ 2 + 1) () && !(F2.irrCertNF P2).check (CPolynomial.X ^ 2 - 2) ()
+-- ℚ's fast path: g = 0 refused; the producer's witness passes on monic irreducibles (completeness
+-- rides on ZCert, the Rabin half is an accelerator)
+#guard !irrQZ.check 0 (irrQZ.produce 0) && irrQZ.check (ofList [-2, 0, 1]) (irrQZ.produce (ofList [-2, 0, 1]))
+#guard irrQZ.check (ofList [-15, 0, 0, 1]) (irrQZ.produce (ofList [-15, 0, 0, 1])) && !irrQZ.check (ofList [-64, 0, 1]) (irrQZ.produce (ofList [-64, 0, 1]))
+-- a zero curve (y² = 0, valid shape) has no maximality certificate: the honest cusp data fail on it
+#guard !K0Draft.checkMax (⟨2, [0, 0]⟩ : K0Draft.Curve (NF P2)) (bcB P2 B_cusp) (bcMC P2 MC_cusp)
+-- base change keeps n and maps the coefficients
+#guard (K0Draft.Curve.baseChange (NF P2) C_tri).n == 3 && (K0Draft.Curve.baseChange (NF P2) C_tri).low == bcL P2 C_tri.low
+-- ℚ's degree-1 primes: the least p > B with p ≡ 1 (mod n); the residue of 1/2 mod 13 is 7
+#guard (degOnePrimeQ.find 10 3).p == 13 && (degOnePrimeQ.find 0 1).p == 2 && (degOnePrimeQ.find 20 4).p == 29
+#guard (degOnePrimeQ.find 10 3).res (1/2) == 7 && (degOnePrimeQ.find 10 3).isInt (1/2) && !(degOnePrimeQ.find 10 3).isInt (1/13)
+-- L-3: the generic names at ℚ
+#guard (pXK : Poly ℚ) == GC.pX && pCK (3 : ℚ) == GC.pC 3
+
+end Risch.GC.K0T
+
+
+/-! # Part 1b: `Test/Adr29Checks.lean` (ADR 0029 Appendix B and the review forgeries), its
+checkers re-pointed at the generic ones at `K = ℚ` -/
+
+/-!
+# ADR 0029's tests (Appendix B, verbatim), with the review's forgeries (v2)
+
+Copied from ADR 0029 (accepted 2026-11-14), Appendix B: `Data.lean` (from `~/scratch/adr29/prod.py`,
+untrusted data), `LinvW.lean` (the left inverses, computed from the checker's own bands), `Tests.lean`
+(sanity, guards, forgeries), and the review's forgeries and controls (v2: review M-1, M-2, M-3), each
+block in the ADR's order. Every forgery is a permanent test (CLAUDE.md rule 9b).
+-/
+
+-- Generated by ~/scratch/adr29/prod.py (untrusted data for the checkers).
+
+namespace Risch.GC.K0T29
+open Risch.GC.K0W
+
+open CompPoly
+
+def C_cusp : Curve := ⟨2, [ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (-1 : ℚ)], (0 : PQ)]⟩
+
+def B_cusp : OrderBasis := ⟨[[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], [ofList [(1 : ℚ)], ofList [(0 : ℚ), (1 : ℚ)]]⟩
+
+def MC_cusp : MaxCert := { one := [ofList [(1 : ℚ)], (0 : PQ)], m := [[[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], [[(0 : PQ), ofList [(1 : ℚ)]], [ofList [(0 : ℚ), (1 : ℚ)], (0 : PQ)]]], p := ofList [(0 : ℚ), (1 : ℚ)], e := 1, a := ofList [(0 : ℚ), (4 : ℚ)], a₂ := ofList [(1/4 : ℚ)], w := ofList [(1 : ℚ)], al' := ofList [(1 : ℚ)], be' := (0 : PQ), s := (0 : PQ), t := ofList [(1 : ℚ)], U := [[ofList [(1/2 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1/2 : ℚ)]]], V := [[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], Vi := [[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], d := [ofList [(1 : ℚ)], ofList [(0 : ℚ), (1 : ℚ)]], g := [ofList [(1 : ℚ)], ofList [(0 : ℚ), (1 : ℚ)]], h := [ofList [(0 : ℚ), (1 : ℚ)], ofList [(1 : ℚ)]], al := [(0 : PQ), (0 : PQ)], be := [ofList [(1 : ℚ)], ofList [(1 : ℚ)]], k := 2, Cw := [[[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(0 : ℚ), (1 : ℚ)]]], [[(0 : PQ), ofList [(1 : ℚ)]], [ofList [(1 : ℚ)], (0 : PQ)]]], Psi := [[ofList [(1 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(1 : ℚ)], (0 : PQ)]], R := [[(0 : PQ), (0 : PQ)], [(0 : PQ), (0 : PQ)]] }
+
+def Bi_cusp : OrderBasis := ⟨[[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], [ofList [(1 : ℚ)], ofList [(1 : ℚ)]]⟩
+
+def MCi_cusp : MaxCert := { one := [ofList [(1 : ℚ)], (0 : PQ)], m := [[[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], [[(0 : PQ), ofList [(1 : ℚ)]], [ofList [(0 : ℚ), (1 : ℚ)], (0 : PQ)]]], p := ofList [(0 : ℚ), (1 : ℚ)], e := 1, a := ofList [(0 : ℚ), (1 : ℚ)], a₂ := ofList [(1 : ℚ)], w := ofList [(4 : ℚ)], al' := ofList [(1/4 : ℚ)], be' := (0 : PQ), s := (0 : PQ), t := ofList [(1 : ℚ)], U := [[ofList [(1/2 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1/2 : ℚ)]]], V := [[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], Vi := [[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], d := [ofList [(1 : ℚ)], ofList [(0 : ℚ), (1 : ℚ)]], g := [ofList [(1 : ℚ)], ofList [(0 : ℚ), (1 : ℚ)]], h := [ofList [(0 : ℚ), (1 : ℚ)], ofList [(1 : ℚ)]], al := [(0 : PQ), (0 : PQ)], be := [ofList [(1 : ℚ)], ofList [(1 : ℚ)]], k := 2, Cw := [[[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(0 : ℚ), (1 : ℚ)]]], [[(0 : PQ), ofList [(1 : ℚ)]], [ofList [(1 : ℚ)], (0 : PQ)]]], Psi := [[ofList [(1 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(1 : ℚ)], (0 : PQ)]], R := [[(0 : PQ), (0 : PQ)], [(0 : PQ), (0 : PQ)]] }
+
+def PW_cusp_c0 : PlaceW := { πIrr := ⟨2, []⟩, μ := ofList [(0 : ℚ), (1 : ℚ)], μIrr := ⟨2, []⟩, α := (0 : PQ), e := 2, c := ofList [(1 : ℚ)], cinv := ofList [(1 : ℚ)], ys := [(0 : PQ), (0 : PQ), (0 : PQ), ofList [(1 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ)], M := 27, z0 := (0 : PQ), dinv := ofList [(1/2 : ℚ)], unif := [(0 : PQ), ofList [(1 : ℚ)]], resgen := [(0 : PQ), (0 : PQ)] }
+
+def FW_cusp0 : FibreW := ⟨ofList [(0 : ℚ), (1 : ℚ)], [PW_cusp_c0], []⟩
+
+def PW_cusp_c1p : PlaceW := { πIrr := ⟨2, []⟩, μ := ofList [(0 : ℚ), (1 : ℚ)], μIrr := ⟨2, []⟩, α := ofList [(1 : ℚ)], e := 1, c := ofList [(1 : ℚ)], cinv := ofList [(1 : ℚ)], ys := [ofList [(1 : ℚ)], ofList [(3/2 : ℚ)], ofList [(3/8 : ℚ)], ofList [(-1/16 : ℚ)], ofList [(3/128 : ℚ)], ofList [(-3/256 : ℚ)], ofList [(7/1024 : ℚ)], ofList [(-9/2048 : ℚ)], ofList [(99/32768 : ℚ)], ofList [(-143/65536 : ℚ)], ofList [(429/262144 : ℚ)], ofList [(-663/524288 : ℚ)], ofList [(4199/4194304 : ℚ)], ofList [(-6783/8388608 : ℚ)], ofList [(22287/33554432 : ℚ)], ofList [(-37145/67108864 : ℚ)], ofList [(1002915/2147483648 : ℚ)], ofList [(-1710855/4294967296 : ℚ)], ofList [(5892945/17179869184 : ℚ)], ofList [(-10235115/34359738368 : ℚ)], ofList [(71645805/274877906944 : ℚ)], ofList [(-126233085/549755813888 : ℚ)], ofList [(447553665/2199023255552 : ℚ)], ofList [(-797813055/4398046511104 : ℚ)]], M := 24, z0 := ofList [(11435320455/70368744177664 : ℚ)], dinv := ofList [(1/2 : ℚ)], unif := [ofList [(-1 : ℚ), (1 : ℚ)], (0 : PQ)], resgen := [(0 : PQ), (0 : PQ)] }
+
+def PW_cusp_c1m : PlaceW := { πIrr := ⟨2, []⟩, μ := ofList [(0 : ℚ), (1 : ℚ)], μIrr := ⟨2, []⟩, α := ofList [(1 : ℚ)], e := 1, c := ofList [(1 : ℚ)], cinv := ofList [(1 : ℚ)], ys := [ofList [(-1 : ℚ)], ofList [(-3/2 : ℚ)], ofList [(-3/8 : ℚ)], ofList [(1/16 : ℚ)], ofList [(-3/128 : ℚ)], ofList [(3/256 : ℚ)], ofList [(-7/1024 : ℚ)], ofList [(9/2048 : ℚ)], ofList [(-99/32768 : ℚ)], ofList [(143/65536 : ℚ)], ofList [(-429/262144 : ℚ)], ofList [(663/524288 : ℚ)], ofList [(-4199/4194304 : ℚ)], ofList [(6783/8388608 : ℚ)], ofList [(-22287/33554432 : ℚ)], ofList [(37145/67108864 : ℚ)], ofList [(-1002915/2147483648 : ℚ)], ofList [(1710855/4294967296 : ℚ)], ofList [(-5892945/17179869184 : ℚ)], ofList [(10235115/34359738368 : ℚ)], ofList [(-71645805/274877906944 : ℚ)], ofList [(126233085/549755813888 : ℚ)], ofList [(-447553665/2199023255552 : ℚ)], ofList [(797813055/4398046511104 : ℚ)]], M := 24, z0 := ofList [(-11435320455/70368744177664 : ℚ)], dinv := ofList [(-1/2 : ℚ)], unif := [ofList [(-1 : ℚ), (1 : ℚ)], (0 : PQ)], resgen := [(0 : PQ), (0 : PQ)] }
+
+def FW_cusp1 : FibreW := ⟨ofList [(-1 : ℚ), (1 : ℚ)], [PW_cusp_c1p, PW_cusp_c1m], [[ofList [(-1 : ℚ)], ofList [(0 : ℚ), (1 : ℚ)]]]⟩
+
+def PW_cusp_c2 : PlaceW := { πIrr := ⟨3, [([0, 2], [1])]⟩, μ := ofList [(-2 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)], μIrr := ⟨5, [([0, 0, 0, 1], [2])]⟩, α := ofList [(0 : ℚ), (0 : ℚ), (1 : ℚ)], e := 1, c := ofList [(1 : ℚ)], cinv := ofList [(1 : ℚ)], ys := [ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)], ofList [(0 : ℚ), (3/2 : ℚ)], ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (3/16 : ℚ)], ofList [(0 : ℚ), (-1/32 : ℚ)], ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (3/512 : ℚ)], ofList [(0 : ℚ), (-3/1024 : ℚ)], ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (7/8192 : ℚ)], ofList [(0 : ℚ), (-9/16384 : ℚ)], ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (99/524288 : ℚ)], ofList [(0 : ℚ), (-143/1048576 : ℚ)], ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (429/8388608 : ℚ)], ofList [(0 : ℚ), (-663/16777216 : ℚ)], ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (4199/268435456 : ℚ)], ofList [(0 : ℚ), (-6783/536870912 : ℚ)], ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (22287/4294967296 : ℚ)], ofList [(0 : ℚ), (-37145/8589934592 : ℚ)], ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (1002915/549755813888 : ℚ)], ofList [(0 : ℚ), (-1710855/1099511627776 : ℚ)], ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (5892945/8796093022208 : ℚ)], ofList [(0 : ℚ), (-10235115/17592186044416 : ℚ)], ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (71645805/281474976710656 : ℚ)], ofList [(0 : ℚ), (-126233085/562949953421312 : ℚ)], ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (447553665/4503599627370496 : ℚ)], ofList [(0 : ℚ), (-797813055/9007199254740992 : ℚ)]], M := 24, z0 := ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (11435320455/288230376151711744 : ℚ)], dinv := ofList [(0 : ℚ), (1/4 : ℚ)], unif := [ofList [(-2 : ℚ), (0 : ℚ), (1 : ℚ)], (0 : PQ)], resgen := [(0 : PQ), ofList [(1 : ℚ)]] }
+
+def FW_cusp2 : FibreW := ⟨ofList [(-2 : ℚ), (0 : ℚ), (1 : ℚ)], [PW_cusp_c2], []⟩
+
+def PW_cusp_cinf : PlaceW := { πIrr := ⟨2, []⟩, μ := ofList [(0 : ℚ), (1 : ℚ)], μIrr := ⟨2, []⟩, α := (0 : PQ), e := 2, c := ofList [(1 : ℚ)], cinv := ofList [(1 : ℚ)], ys := [(0 : PQ), ofList [(1 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ)], M := 25, z0 := (0 : PQ), dinv := ofList [(1/2 : ℚ)], unif := [(0 : PQ), ofList [(1 : ℚ)]], resgen := [(0 : PQ), (0 : PQ)] }
+
+def FWi_cusp : FibreW := ⟨ofList [(0 : ℚ), (1 : ℚ)], [PW_cusp_cinf], []⟩
+
+def PW_cusp_ct1p : PlaceW := { πIrr := ⟨2, []⟩, μ := ofList [(0 : ℚ), (1 : ℚ)], μIrr := ⟨2, []⟩, α := ofList [(1 : ℚ)], e := 1, c := ofList [(1 : ℚ)], cinv := ofList [(1 : ℚ)], ys := [ofList [(1 : ℚ)], ofList [(1/2 : ℚ)], ofList [(-1/8 : ℚ)], ofList [(1/16 : ℚ)], ofList [(-5/128 : ℚ)], ofList [(7/256 : ℚ)], ofList [(-21/1024 : ℚ)], ofList [(33/2048 : ℚ)], ofList [(-429/32768 : ℚ)], ofList [(715/65536 : ℚ)], ofList [(-2431/262144 : ℚ)], ofList [(4199/524288 : ℚ)], ofList [(-29393/4194304 : ℚ)], ofList [(52003/8388608 : ℚ)], ofList [(-185725/33554432 : ℚ)], ofList [(334305/67108864 : ℚ)], ofList [(-9694845/2147483648 : ℚ)], ofList [(17678835/4294967296 : ℚ)], ofList [(-64822395/17179869184 : ℚ)], ofList [(119409675/34359738368 : ℚ)], ofList [(-883631595/274877906944 : ℚ)], ofList [(1641030105/549755813888 : ℚ)], ofList [(-6116566755/2199023255552 : ℚ)], ofList [(11435320455/4398046511104 : ℚ)]], M := 24, z0 := ofList [(-171529806825/70368744177664 : ℚ)], dinv := ofList [(1/2 : ℚ)], unif := [ofList [(-1 : ℚ), (1 : ℚ)], (0 : PQ)], resgen := [(0 : PQ), (0 : PQ)] }
+
+def PW_cusp_ct1m : PlaceW := { πIrr := ⟨2, []⟩, μ := ofList [(0 : ℚ), (1 : ℚ)], μIrr := ⟨2, []⟩, α := ofList [(1 : ℚ)], e := 1, c := ofList [(1 : ℚ)], cinv := ofList [(1 : ℚ)], ys := [ofList [(-1 : ℚ)], ofList [(-1/2 : ℚ)], ofList [(1/8 : ℚ)], ofList [(-1/16 : ℚ)], ofList [(5/128 : ℚ)], ofList [(-7/256 : ℚ)], ofList [(21/1024 : ℚ)], ofList [(-33/2048 : ℚ)], ofList [(429/32768 : ℚ)], ofList [(-715/65536 : ℚ)], ofList [(2431/262144 : ℚ)], ofList [(-4199/524288 : ℚ)], ofList [(29393/4194304 : ℚ)], ofList [(-52003/8388608 : ℚ)], ofList [(185725/33554432 : ℚ)], ofList [(-334305/67108864 : ℚ)], ofList [(9694845/2147483648 : ℚ)], ofList [(-17678835/4294967296 : ℚ)], ofList [(64822395/17179869184 : ℚ)], ofList [(-119409675/34359738368 : ℚ)], ofList [(883631595/274877906944 : ℚ)], ofList [(-1641030105/549755813888 : ℚ)], ofList [(6116566755/2199023255552 : ℚ)], ofList [(-11435320455/4398046511104 : ℚ)]], M := 24, z0 := ofList [(171529806825/70368744177664 : ℚ)], dinv := ofList [(-1/2 : ℚ)], unif := [ofList [(-1 : ℚ), (1 : ℚ)], (0 : PQ)], resgen := [(0 : PQ), (0 : PQ)] }
+
+def FWt1_cusp : FibreW := ⟨ofList [(-1 : ℚ), (1 : ℚ)], [PW_cusp_ct1p, PW_cusp_ct1m], [[ofList [(-1 : ℚ)], ofList [(1 : ℚ)]]]⟩
+
+def S_cusp : WSupp := ⟨[FW_cusp0, FW_cusp1, FW_cusp2], FWi_cusp⟩
+
+def C_pic : Curve := ⟨3, [ofList [(-1 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (-1 : ℚ)], (0 : PQ), (0 : PQ)]⟩
+
+def B_pic : OrderBasis := ⟨[[ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(1 : ℚ)]]], [ofList [(1 : ℚ)], ofList [(1 : ℚ)], ofList [(1 : ℚ)]]⟩
+
+def MC_pic : MaxCert := { one := [ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)], m := [[[ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(1 : ℚ)]]], [[(0 : PQ), ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(1 : ℚ)]], [ofList [(1 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)], (0 : PQ), (0 : PQ)]], [[(0 : PQ), (0 : PQ), ofList [(1 : ℚ)]], [ofList [(1 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)], (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)], (0 : PQ)]]], p := ofList [(1 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)], e := 2, a := ofList [(-27 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (-54 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (-27 : ℚ)], a₂ := ofList [(-1/27 : ℚ)], w := ofList [(1 : ℚ)], al' := ofList [(1 : ℚ)], be' := (0 : PQ), s := ofList [(1 : ℚ)], t := ofList [(0 : ℚ), (-1/4 : ℚ)], U := [[ofList [(1/3 : ℚ)], (0 : PQ), (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(1/3 : ℚ)]], [(0 : PQ), ofList [(1/3 : ℚ)], (0 : PQ)]], V := [[ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(1 : ℚ)]]], Vi := [[ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(1 : ℚ)]]], d := [ofList [(1 : ℚ)], ofList [(1 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)], ofList [(1 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)]], g := [ofList [(1 : ℚ)], ofList [(1 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)], ofList [(1 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)]], h := [ofList [(1 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)], ofList [(1 : ℚ)], ofList [(1 : ℚ)]], al := [(0 : PQ), (0 : PQ), (0 : PQ)], be := [ofList [(1 : ℚ)], ofList [(1 : ℚ)], ofList [(1 : ℚ)]], k := 3, Cw := [[[ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)], (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(1 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)]]], [[(0 : PQ), ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(1 : ℚ)]], [ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)]], [[(0 : PQ), (0 : PQ), ofList [(1 : ℚ)]], [ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)], (0 : PQ)]]], Psi := [[ofList [(1 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ)], [(0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), ofList [(1 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ)], [(0 : PQ), (0 : PQ), (0 : PQ), ofList [(1 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ)]], R := [[(0 : PQ), (0 : PQ), (0 : PQ)], [(0 : PQ), (0 : PQ), (0 : PQ)], [(0 : PQ), (0 : PQ), (0 : PQ)]] }
+
+def Bi_pic : OrderBasis := ⟨[[ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(1 : ℚ)]]], [ofList [(1 : ℚ)], ofList [(1 : ℚ)], ofList [(0 : ℚ), (1 : ℚ)]]⟩
+
+def MCi_pic : MaxCert := { one := [ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)], m := [[[ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(1 : ℚ)]]], [[(0 : PQ), ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(0 : ℚ), (1 : ℚ)]], [ofList [(0 : ℚ), (1 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)], (0 : PQ), (0 : PQ)]], [[(0 : PQ), (0 : PQ), ofList [(1 : ℚ)]], [ofList [(0 : ℚ), (1 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)], (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)], (0 : PQ)]]], p := ofList [(0 : ℚ), (1 : ℚ)], e := 2, a := ofList [(0 : ℚ), (0 : ℚ), (1 : ℚ)], a₂ := ofList [(1 : ℚ)], w := ofList [(-27 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (-54 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (-27 : ℚ)], al' := ofList [(-1/27 : ℚ)], be' := ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (-2 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (-1 : ℚ)], s := (0 : PQ), t := ofList [(1 : ℚ)], U := [[ofList [(1/3 : ℚ)], (0 : PQ), (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(1/3 : ℚ)]], [(0 : PQ), ofList [(1/3 : ℚ)], (0 : PQ)]], V := [[ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(1 : ℚ)]]], Vi := [[ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(1 : ℚ)]]], d := [ofList [(1 : ℚ)], ofList [(0 : ℚ), (1 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)], ofList [(0 : ℚ), (1 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)]], g := [ofList [(1 : ℚ)], ofList [(0 : ℚ), (1 : ℚ)], ofList [(0 : ℚ), (1 : ℚ)]], h := [ofList [(0 : ℚ), (1 : ℚ)], ofList [(1 : ℚ)], ofList [(1 : ℚ)]], al := [(0 : PQ), ofList [(1 : ℚ)], ofList [(1 : ℚ)]], be := [ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)], k := 3, Cw := [[[ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(0 : ℚ), (1 : ℚ)], (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(0 : ℚ), (1 : ℚ)]]], [[(0 : PQ), ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(0 : ℚ), (1 : ℚ)]], [ofList [(1 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)], (0 : PQ), (0 : PQ)]], [[(0 : PQ), (0 : PQ), ofList [(1 : ℚ)]], [ofList [(1 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)], (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)], (0 : PQ)]]], Psi := [[ofList [(1 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (-1 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (-1 : ℚ)], ofList [(1 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ)]], R := [[(0 : PQ), (0 : PQ), (0 : PQ)], [(0 : PQ), (0 : PQ), (0 : PQ)], [(0 : PQ), (0 : PQ), (0 : PQ)]] }
+
+def PW_pic_p01 : PlaceW := { πIrr := ⟨2, []⟩, μ := ofList [(0 : ℚ), (1 : ℚ)], μIrr := ⟨2, []⟩, α := (0 : PQ), e := 1, c := ofList [(1 : ℚ)], cinv := ofList [(1 : ℚ)], ys := [ofList [(1 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), ofList [(1/3 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), ofList [(-1/9 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), ofList [(5/81 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), ofList [(-10/243 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), ofList [(22/729 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ)], M := 24, z0 := ofList [(-154/6561 : ℚ)], dinv := ofList [(1/3 : ℚ)], unif := [ofList [(0 : ℚ), (1 : ℚ)], (0 : PQ), (0 : PQ)], resgen := [(0 : PQ), (0 : PQ), (0 : PQ)] }
+
+def PW_pic_p0w : PlaceW := { πIrr := ⟨2, []⟩, μ := ofList [(1 : ℚ), (1 : ℚ), (1 : ℚ)], μIrr := ⟨5, [([2, 4], [3])]⟩, α := (0 : PQ), e := 1, c := ofList [(1 : ℚ)], cinv := ofList [(1 : ℚ)], ys := [ofList [(0 : ℚ), (1 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), ofList [(0 : ℚ), (1/3 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), ofList [(0 : ℚ), (-1/9 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), ofList [(0 : ℚ), (5/81 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), ofList [(0 : ℚ), (-10/243 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), ofList [(0 : ℚ), (22/729 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ)], M := 24, z0 := ofList [(0 : ℚ), (-154/6561 : ℚ)], dinv := ofList [(0 : ℚ), (1/3 : ℚ)], unif := [ofList [(0 : ℚ), (1 : ℚ)], (0 : PQ), (0 : PQ)], resgen := [(0 : PQ), ofList [(1 : ℚ)], (0 : PQ)] }
+
+def FW_pic0 : FibreW := ⟨ofList [(0 : ℚ), (1 : ℚ)], [PW_pic_p01, PW_pic_p0w], [[ofList [(-1 : ℚ)], ofList [(1 : ℚ)], (0 : PQ)]]⟩
+
+def PW_pic_p1 : PlaceW := { πIrr := ⟨2, []⟩, μ := ofList [(-2 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)], μIrr := ⟨7, [([0, 0, 6], [3])]⟩, α := ofList [(1 : ℚ)], e := 1, c := ofList [(1 : ℚ)], cinv := ofList [(1 : ℚ)], ys := [ofList [(0 : ℚ), (1 : ℚ)], ofList [(0 : ℚ), (2/3 : ℚ)], ofList [(0 : ℚ), (5/9 : ℚ)], ofList [(0 : ℚ), (-14/81 : ℚ)], ofList [(0 : ℚ), (-77/486 : ℚ)], ofList [(0 : ℚ), (200/729 : ℚ)], ofList [(0 : ℚ), (-514/6561 : ℚ)], ofList [(0 : ℚ), (-4454/19683 : ℚ)], ofList [(0 : ℚ), (67525/236196 : ℚ)], ofList [(0 : ℚ), (69553/3188646 : ℚ)], ofList [(0 : ℚ), (-7211435/19131876 : ℚ)], ofList [(0 : ℚ), (8820149/28697814 : ℚ)], ofList [(0 : ℚ), (232061503/1033121304 : ℚ)], ofList [(0 : ℚ), (-240430520/387420489 : ℚ)], ofList [(0 : ℚ), (296461186/1162261467 : ℚ)], ofList [(0 : ℚ), (6668669362/10460353203 : ℚ)], ofList [(0 : ℚ), (-238609008671/251048476872 : ℚ)], ofList [(0 : ℚ), (-14272043959/376572715308 : ℚ)], ofList [(0 : ℚ), (28828197979093/20334926626632 : ℚ)], ofList [(0 : ℚ), (-38652569448425/30502389939948 : ℚ)], ofList [(0 : ℚ), (-333585850976279/366028679279376 : ℚ)], ofList [(0 : ℚ), (565112932692671/205891132094649 : ℚ)], ofList [(0 : ℚ), (-3007945995480725/2470693585135788 : ℚ)], ofList [(0 : ℚ), (-22186650788405231/7412080755407364 : ℚ)]], M := 24, z0 := ofList [(0 : ℚ), (2497816708891220489/533669814389330208 : ℚ)], dinv := ofList [(0 : ℚ), (1/6 : ℚ)], unif := [ofList [(-1 : ℚ), (1 : ℚ)], (0 : PQ), (0 : PQ)], resgen := [(0 : PQ), ofList [(1 : ℚ)], (0 : PQ)] }
+
+def FW_pic1 : FibreW := ⟨ofList [(-1 : ℚ), (1 : ℚ)], [PW_pic_p1], []⟩
+
+def PW_pic_pinf : PlaceW := { πIrr := ⟨2, []⟩, μ := ofList [(0 : ℚ), (1 : ℚ)], μIrr := ⟨2, []⟩, α := (0 : PQ), e := 3, c := ofList [(1 : ℚ)], cinv := ofList [(1 : ℚ)], ys := [(0 : PQ), (0 : PQ), ofList [(1 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), ofList [(1/3 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ)], M := 28, z0 := (0 : PQ), dinv := ofList [(1/3 : ℚ)], unif := [(0 : PQ), (0 : PQ), ofList [(1 : ℚ)]], resgen := [(0 : PQ), (0 : PQ), (0 : PQ)] }
+
+def FWi_pic : FibreW := ⟨ofList [(0 : ℚ), (1 : ℚ)], [PW_pic_pinf], []⟩
+
+def S_pic : WSupp := ⟨[FW_pic0, FW_pic1], FWi_pic⟩
+
+def C_six : Curve := ⟨2, [ofList [(-1 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (-1 : ℚ)], (0 : PQ)]⟩
+
+def B_six : OrderBasis := ⟨[[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], [ofList [(1 : ℚ)], ofList [(1 : ℚ)]]⟩
+
+def MC_six : MaxCert := { one := [ofList [(1 : ℚ)], (0 : PQ)], m := [[[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], [[(0 : PQ), ofList [(1 : ℚ)]], [ofList [(1 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)], (0 : PQ)]]], p := ofList [(1 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)], e := 1, a := ofList [(4 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (4 : ℚ)], a₂ := ofList [(1/4 : ℚ)], w := ofList [(1 : ℚ)], al' := ofList [(1 : ℚ)], be' := (0 : PQ), s := ofList [(1 : ℚ)], t := ofList [(0 : ℚ), (-1/6 : ℚ)], U := [[ofList [(1/2 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1/2 : ℚ)]]], V := [[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], Vi := [[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], d := [ofList [(1 : ℚ)], ofList [(1 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)]], g := [ofList [(1 : ℚ)], ofList [(1 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)]], h := [ofList [(1 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)], ofList [(1 : ℚ)]], al := [(0 : PQ), (0 : PQ)], be := [ofList [(1 : ℚ)], ofList [(1 : ℚ)]], k := 2, Cw := [[[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)]]], [[(0 : PQ), ofList [(1 : ℚ)]], [ofList [(1 : ℚ)], (0 : PQ)]]], Psi := [[ofList [(1 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(1 : ℚ)], (0 : PQ)]], R := [[(0 : PQ), (0 : PQ)], [(0 : PQ), (0 : PQ)]] }
+
+def Bi_six : OrderBasis := ⟨[[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], [ofList [(1 : ℚ)], ofList [(1 : ℚ)]]⟩
+
+def MCi_six : MaxCert := { one := [ofList [(1 : ℚ)], (0 : PQ)], m := [[[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], [[(0 : PQ), ofList [(1 : ℚ)]], [ofList [(1 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)], (0 : PQ)]]], p := ofList [(0 : ℚ), (1 : ℚ)], e := 0, a := ofList [(1 : ℚ)], a₂ := ofList [(1 : ℚ)], w := ofList [(4 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (4 : ℚ)], al' := ofList [(1/4 : ℚ)], be' := ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (-1 : ℚ)], s := (0 : PQ), t := ofList [(1 : ℚ)], U := [[ofList [(1/2 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1/2 : ℚ)]]], V := [[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], Vi := [[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], d := [ofList [(1 : ℚ)], ofList [(1 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)]], g := [ofList [(1 : ℚ)], ofList [(1 : ℚ)]], h := [ofList [(0 : ℚ), (1 : ℚ)], ofList [(0 : ℚ), (1 : ℚ)]], al := [(0 : PQ), ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (-1 : ℚ)]], be := [ofList [(1 : ℚ)], ofList [(1 : ℚ)]], k := 1, Cw := [[[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], [[(0 : PQ), ofList [(1 : ℚ)]], [ofList [(1 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)], (0 : PQ)]]], Psi := [[ofList [(1 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)]], R := [[(0 : PQ), (0 : PQ)], [(0 : PQ), (0 : PQ)]] }
+
+def PW_six_s01 : PlaceW := { πIrr := ⟨2, []⟩, μ := ofList [(0 : ℚ), (1 : ℚ)], μIrr := ⟨2, []⟩, α := (0 : PQ), e := 1, c := ofList [(1 : ℚ)], cinv := ofList [(1 : ℚ)], ys := [ofList [(1 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), ofList [(1/2 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), ofList [(-1/8 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), ofList [(1/16 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ)], M := 24, z0 := ofList [(-5/128 : ℚ)], dinv := ofList [(1/2 : ℚ)], unif := [ofList [(0 : ℚ), (1 : ℚ)], (0 : PQ)], resgen := [(0 : PQ), (0 : PQ)] }
+
+def PW_six_s0m : PlaceW := { πIrr := ⟨2, []⟩, μ := ofList [(0 : ℚ), (1 : ℚ)], μIrr := ⟨2, []⟩, α := (0 : PQ), e := 1, c := ofList [(1 : ℚ)], cinv := ofList [(1 : ℚ)], ys := [ofList [(-1 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), ofList [(-1/2 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), ofList [(1/8 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), ofList [(-1/16 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ)], M := 24, z0 := ofList [(5/128 : ℚ)], dinv := ofList [(-1/2 : ℚ)], unif := [ofList [(0 : ℚ), (1 : ℚ)], (0 : PQ)], resgen := [(0 : PQ), (0 : PQ)] }
+
+def FW_six0 : FibreW := ⟨ofList [(0 : ℚ), (1 : ℚ)], [PW_six_s01, PW_six_s0m], [[ofList [(-1 : ℚ)], ofList [(1 : ℚ)]]]⟩
+
+def PW_six_sinfp : PlaceW := { πIrr := ⟨2, []⟩, μ := ofList [(0 : ℚ), (1 : ℚ)], μIrr := ⟨2, []⟩, α := (0 : PQ), e := 1, c := ofList [(1 : ℚ)], cinv := ofList [(1 : ℚ)], ys := [ofList [(1 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), ofList [(1/2 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), ofList [(-1/8 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), ofList [(1/16 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ)], M := 24, z0 := ofList [(-5/128 : ℚ)], dinv := ofList [(1/2 : ℚ)], unif := [ofList [(0 : ℚ), (1 : ℚ)], (0 : PQ)], resgen := [(0 : PQ), (0 : PQ)] }
+
+def PW_six_sinfm : PlaceW := { πIrr := ⟨2, []⟩, μ := ofList [(0 : ℚ), (1 : ℚ)], μIrr := ⟨2, []⟩, α := (0 : PQ), e := 1, c := ofList [(1 : ℚ)], cinv := ofList [(1 : ℚ)], ys := [ofList [(-1 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), ofList [(-1/2 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), ofList [(1/8 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), ofList [(-1/16 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ)], M := 24, z0 := ofList [(5/128 : ℚ)], dinv := ofList [(-1/2 : ℚ)], unif := [ofList [(0 : ℚ), (1 : ℚ)], (0 : PQ)], resgen := [(0 : PQ), (0 : PQ)] }
+
+def FWi_six : FibreW := ⟨ofList [(0 : ℚ), (1 : ℚ)], [PW_six_sinfp, PW_six_sinfm], [[ofList [(-1 : ℚ)], ofList [(1 : ℚ)]]]⟩
+
+def S_six : WSupp := ⟨[FW_six0], FWi_six⟩
+
+def C_ell : Curve := ⟨2, [ofList [(0 : ℚ), (-1 : ℚ), (0 : ℚ), (-1 : ℚ)], (0 : PQ)]⟩
+
+def B_ell : OrderBasis := ⟨[[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], [ofList [(1 : ℚ)], ofList [(1 : ℚ)]]⟩
+
+def MC_ell : MaxCert := { one := [ofList [(1 : ℚ)], (0 : PQ)], m := [[[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], [[(0 : PQ), ofList [(1 : ℚ)]], [ofList [(0 : ℚ), (1 : ℚ), (0 : ℚ), (1 : ℚ)], (0 : PQ)]]], p := ofList [(0 : ℚ), (1 : ℚ), (0 : ℚ), (1 : ℚ)], e := 1, a := ofList [(0 : ℚ), (4 : ℚ), (0 : ℚ), (4 : ℚ)], a₂ := ofList [(1/4 : ℚ)], w := ofList [(1 : ℚ)], al' := ofList [(1 : ℚ)], be' := (0 : PQ), s := ofList [(0 : ℚ), (-9/2 : ℚ)], t := ofList [(1 : ℚ), (0 : ℚ), (3/2 : ℚ)], U := [[ofList [(1/2 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1/2 : ℚ)]]], V := [[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], Vi := [[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], d := [ofList [(1 : ℚ)], ofList [(0 : ℚ), (1 : ℚ), (0 : ℚ), (1 : ℚ)]], g := [ofList [(1 : ℚ)], ofList [(0 : ℚ), (1 : ℚ), (0 : ℚ), (1 : ℚ)]], h := [ofList [(0 : ℚ), (1 : ℚ), (0 : ℚ), (1 : ℚ)], ofList [(1 : ℚ)]], al := [(0 : PQ), (0 : PQ)], be := [ofList [(1 : ℚ)], ofList [(1 : ℚ)]], k := 2, Cw := [[[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(0 : ℚ), (1 : ℚ), (0 : ℚ), (1 : ℚ)]]], [[(0 : PQ), ofList [(1 : ℚ)]], [ofList [(1 : ℚ)], (0 : PQ)]]], Psi := [[ofList [(1 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(1 : ℚ)], (0 : PQ)]], R := [[(0 : PQ), (0 : PQ)], [(0 : PQ), (0 : PQ)]] }
+
+def Bi_ell : OrderBasis := ⟨[[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], [ofList [(1 : ℚ)], ofList [(1 : ℚ)]]⟩
+
+def MCi_ell : MaxCert := { one := [ofList [(1 : ℚ)], (0 : PQ)], m := [[[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], [[(0 : PQ), ofList [(1 : ℚ)]], [ofList [(0 : ℚ), (1 : ℚ), (0 : ℚ), (1 : ℚ)], (0 : PQ)]]], p := ofList [(0 : ℚ), (1 : ℚ)], e := 1, a := ofList [(0 : ℚ), (1 : ℚ)], a₂ := ofList [(1 : ℚ)], w := ofList [(4 : ℚ), (0 : ℚ), (4 : ℚ)], al' := ofList [(1/4 : ℚ)], be' := ofList [(0 : ℚ), (-1 : ℚ)], s := (0 : PQ), t := ofList [(1 : ℚ)], U := [[ofList [(1/2 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1/2 : ℚ)]]], V := [[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], Vi := [[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], d := [ofList [(1 : ℚ)], ofList [(0 : ℚ), (1 : ℚ), (0 : ℚ), (1 : ℚ)]], g := [ofList [(1 : ℚ)], ofList [(0 : ℚ), (1 : ℚ)]], h := [ofList [(0 : ℚ), (1 : ℚ)], ofList [(1 : ℚ)]], al := [(0 : PQ), ofList [(1 : ℚ)]], be := [ofList [(1 : ℚ)], (0 : PQ)], k := 2, Cw := [[[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(0 : ℚ), (1 : ℚ)]]], [[(0 : PQ), ofList [(1 : ℚ)]], [ofList [(1 : ℚ), (0 : ℚ), (1 : ℚ)], (0 : PQ)]]], Psi := [[ofList [(1 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(0 : ℚ), (-1 : ℚ)], ofList [(1 : ℚ)], (0 : PQ)]], R := [[(0 : PQ), (0 : PQ)], [(0 : PQ), (0 : PQ)]] }
+
+def PW_ell_e0 : PlaceW := { πIrr := ⟨2, []⟩, μ := ofList [(0 : ℚ), (1 : ℚ)], μIrr := ⟨2, []⟩, α := (0 : PQ), e := 2, c := ofList [(1 : ℚ)], cinv := ofList [(1 : ℚ)], ys := [(0 : PQ), ofList [(1 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), ofList [(1/2 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), ofList [(-1/8 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), ofList [(1/16 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), ofList [(-5/128 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), ofList [(7/256 : ℚ)], (0 : PQ), (0 : PQ)], M := 25, z0 := (0 : PQ), dinv := ofList [(1/2 : ℚ)], unif := [(0 : PQ), ofList [(1 : ℚ)]], resgen := [(0 : PQ), (0 : PQ)] }
+
+def FW_ell0 : FibreW := ⟨ofList [(0 : ℚ), (1 : ℚ)], [PW_ell_e0], []⟩
+
+def PW_ell_e1 : PlaceW := { πIrr := ⟨2, []⟩, μ := ofList [(-2 : ℚ), (0 : ℚ), (1 : ℚ)], μIrr := ⟨3, [([0, 2], [1])]⟩, α := ofList [(1 : ℚ)], e := 1, c := ofList [(1 : ℚ)], cinv := ofList [(1 : ℚ)], ys := [ofList [(0 : ℚ), (1 : ℚ)], ofList [(0 : ℚ), (1 : ℚ)], ofList [(0 : ℚ), (1/4 : ℚ)], (0 : PQ), ofList [(0 : ℚ), (-1/32 : ℚ)], ofList [(0 : ℚ), (1/32 : ℚ)], ofList [(0 : ℚ), (-3/128 : ℚ)], ofList [(0 : ℚ), (1/64 : ℚ)], ofList [(0 : ℚ), (-21/2048 : ℚ)], ofList [(0 : ℚ), (15/2048 : ℚ)], ofList [(0 : ℚ), (-49/8192 : ℚ)], ofList [(0 : ℚ), (11/2048 : ℚ)], ofList [(0 : ℚ), (-325/65536 : ℚ)], ofList [(0 : ℚ), (297/65536 : ℚ)], ofList [(0 : ℚ), (-1067/262144 : ℚ)], ofList [(0 : ℚ), (475/131072 : ℚ)], ofList [(0 : ℚ), (-27149/8388608 : ℚ)], ofList [(0 : ℚ), (24507/8388608 : ℚ)], ofList [(0 : ℚ), (-89573/33554432 : ℚ)], ofList [(0 : ℚ), (10327/4194304 : ℚ)], ofList [(0 : ℚ), (-612959/268435456 : ℚ)], ofList [(0 : ℚ), (570103/268435456 : ℚ)], ofList [(0 : ℚ), (-2125093/1073741824 : ℚ)], ofList [(0 : ℚ), (992307/536870912 : ℚ)]], M := 24, z0 := ofList [(0 : ℚ), (-29734145/17179869184 : ℚ)], dinv := ofList [(0 : ℚ), (1/4 : ℚ)], unif := [ofList [(-1 : ℚ), (1 : ℚ)], (0 : PQ)], resgen := [(0 : PQ), ofList [(1 : ℚ)]] }
+
+def FW_ell1 : FibreW := ⟨ofList [(-1 : ℚ), (1 : ℚ)], [PW_ell_e1], []⟩
+
+def PW_ell_einf : PlaceW := { πIrr := ⟨2, []⟩, μ := ofList [(0 : ℚ), (1 : ℚ)], μIrr := ⟨2, []⟩, α := (0 : PQ), e := 2, c := ofList [(1 : ℚ)], cinv := ofList [(1 : ℚ)], ys := [(0 : PQ), ofList [(1 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), ofList [(1/2 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), ofList [(-1/8 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), ofList [(1/16 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), ofList [(-5/128 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), ofList [(7/256 : ℚ)], (0 : PQ), (0 : PQ)], M := 25, z0 := (0 : PQ), dinv := ofList [(1/2 : ℚ)], unif := [(0 : PQ), ofList [(1 : ℚ)]], resgen := [(0 : PQ), (0 : PQ)] }
+
+def FWi_ell : FibreW := ⟨ofList [(0 : ℚ), (1 : ℚ)], [PW_ell_einf], []⟩
+
+def S_ell : WSupp := ⟨[FW_ell0, FW_ell1], FWi_ell⟩
+
+def S_pic_nofib : WSupp := ⟨[], FWi_pic⟩
+
+def M_c_zero : Mults := ⟨[[(0 : ℤ)], [(0 : ℤ), (0 : ℤ)], [(0 : ℤ)]], [(0 : ℤ)]⟩
+def LC_c_zero : LCert := { N := [[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], d := [(0 : ℤ), (-1 : ℤ)], S := [[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], dexp := [0, 0, 0], hexp := [0, 0, 0], gexp := [0, 0, 0], L := [[], [], []], Linf := [] }
+
+def M_c_P0 : Mults := ⟨[[(1 : ℤ)], [(0 : ℤ), (0 : ℤ)], [(0 : ℤ)]], [(0 : ℤ)]⟩
+def LC_c_P0 : LCert := { N := [[ofList [(0 : ℚ), (1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], d := [(0 : ℤ), (0 : ℤ)], S := [[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(0 : ℚ), (1 : ℚ)]]], dexp := [1, 0, 0], hexp := [0, 0, 0], gexp := [1, 0, 0], L := [[], [], []], Linf := [] }
+
+def M_c_2inf : Mults := ⟨[[(0 : ℤ)], [(0 : ℤ), (0 : ℤ)], [(0 : ℤ)]], [(2 : ℤ)]⟩
+def LC_c_2inf : LCert := { N := [[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], d := [(1 : ℤ), (0 : ℤ)], S := [[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], dexp := [0, 0, 0], hexp := [0, 0, 0], gexp := [0, 0, 0], L := [[], [], []], Linf := [] }
+
+def M_c_P1p_minf : Mults := ⟨[[(0 : ℤ)], [(1 : ℤ), (0 : ℤ)], [(0 : ℤ)]], [(-1 : ℤ)]⟩
+def LC_c_P1p_minf : LCert := { N := [[ofList [(1 : ℚ)], (0 : PQ)], [ofList [(1 : ℚ)], ofList [(-1 : ℚ), (1 : ℚ)]]], d := [(0 : ℤ), (-1 : ℤ)], S := [[ofList [(-1 : ℚ), (1 : ℚ)], (0 : PQ)], [ofList [(-1 : ℚ)], ofList [(1 : ℚ)]]], dexp := [0, 1, 0], hexp := [0, 0, 0], gexp := [0, 1, 0], L := [[], [], []], Linf := [] }
+
+def M_c_negP0 : Mults := ⟨[[(-1 : ℤ)], [(0 : ℤ), (0 : ℤ)], [(0 : ℤ)]], [(0 : ℤ)]⟩
+def LC_c_negP0 : LCert := { N := [[ofList [(0 : ℚ), (1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], d := [(-1 : ℤ), (-1 : ℤ)], S := [[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(0 : ℚ), (1 : ℚ)]]], dexp := [0, 0, 0], hexp := [1, 0, 0], gexp := [0, 0, 0], L := [[], [], []], Linf := [] }
+
+def M_c_P2 : Mults := ⟨[[(0 : ℤ)], [(0 : ℤ), (0 : ℤ)], [(1 : ℤ)]], [(0 : ℤ)]⟩
+def LC_c_P2 : LCert := { N := [[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], d := [(2 : ℤ), (1 : ℤ)], S := [[ofList [(-2 : ℚ), (0 : ℚ), (1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(-2 : ℚ), (0 : ℚ), (1 : ℚ)]]], dexp := [0, 0, 1], hexp := [0, 0, 0], gexp := [0, 0, 1], L := [[], [], []], Linf := [] }
+
+def M_c_mix : Mults := ⟨[[(2 : ℤ)], [(0 : ℤ), (-1 : ℤ)], [(1 : ℤ)]], [(-2 : ℤ)]⟩
+def LC_c_mix : LCert := { N := [[ofList [(1 : ℚ)], ofList [(0 : ℚ), (-1 : ℚ)]], [ofList [(1 : ℚ)], ofList [(-1 : ℚ)]]], d := [(1 : ℤ), (1 : ℤ)], S := [[ofList [(0 : ℚ), (2 : ℚ), (0 : ℚ), (-1 : ℚ)], ofList [(0 : ℚ), (0 : ℚ), (-2 : ℚ), (0 : ℚ), (1 : ℚ)]], [ofList [(0 : ℚ), (2 : ℚ), (0 : ℚ), (-1 : ℚ)], ofList [(0 : ℚ), (-2 : ℚ), (0 : ℚ), (1 : ℚ)]]], dexp := [1, 0, 1], hexp := [0, 1, 0], gexp := [1, 0, 1], L := [[], [], []], Linf := [] }
+
+def M_p_zero : Mults := ⟨[[(0 : ℤ), (0 : ℤ)], [(0 : ℤ)]], [(0 : ℤ)]⟩
+def LC_p_zero : LCert := { N := [[ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(1 : ℚ)]]], d := [(0 : ℤ), (-2 : ℤ), (-3 : ℤ)], S := [[ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(1 : ℚ)]]], dexp := [0, 0], hexp := [0, 0], gexp := [0, 0], L := [[], []], Linf := [] }
+
+def M_p_P01 : Mults := ⟨[[(1 : ℤ), (0 : ℤ)], [(0 : ℤ)]], [(0 : ℤ)]⟩
+def LC_p_P01 : LCert := { N := [[ofList [(1 : ℚ)], ofList [(0 : ℚ), (-1 : ℚ)], ofList [(0 : ℚ), (-1 : ℚ)]], [ofList [(1 : ℚ)], (0 : PQ), ofList [(0 : ℚ), (-1 : ℚ)]], [ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)]], d := [(-2 : ℤ), (0 : ℤ), (-2 : ℤ)], S := [[(0 : PQ), (0 : PQ), ofList [(0 : ℚ), (1 : ℚ)]], [ofList [(-1 : ℚ)], ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(-1 : ℚ)], ofList [(1 : ℚ)]]], dexp := [1, 0], hexp := [0, 0], gexp := [1, 0], L := [[], []], Linf := [] }
+
+def M_p_3inf : Mults := ⟨[[(0 : ℤ), (0 : ℤ)], [(0 : ℤ)]], [(3 : ℤ)]⟩
+def LC_p_3inf : LCert := { N := [[ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(1 : ℚ)]]], d := [(1 : ℤ), (-1 : ℤ), (-2 : ℤ)], S := [[ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(1 : ℚ)]]], dexp := [0, 0], hexp := [0, 0], gexp := [0, 0], L := [[], []], Linf := [] }
+
+def M_p_4inf : Mults := ⟨[[(0 : ℤ), (0 : ℤ)], [(0 : ℤ)]], [(4 : ℤ)]⟩
+def LC_p_4inf : LCert := { N := [[ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(1 : ℚ)]]], d := [(1 : ℤ), (0 : ℤ), (-2 : ℤ)], S := [[ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(1 : ℚ)]]], dexp := [0, 0], hexp := [0, 0], gexp := [0, 0], L := [[], []], Linf := [] }
+
+def M_p_8inf : Mults := ⟨[[(0 : ℤ), (0 : ℤ)], [(0 : ℤ)]], [(8 : ℤ)]⟩
+def LC_p_8inf : LCert := { N := [[ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(1 : ℚ)]]], d := [(2 : ℤ), (1 : ℤ), (0 : ℤ)], S := [[ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(1 : ℚ)]]], dexp := [0, 0], hexp := [0, 0], gexp := [0, 0], L := [[], []], Linf := [] }
+
+def M_p_P0w : Mults := ⟨[[(0 : ℤ), (1 : ℤ)], [(0 : ℤ)]], [(0 : ℤ)]⟩
+def LC_p_P0w : LCert := { N := [[ofList [(1 : ℚ)], (0 : PQ), ofList [(0 : ℚ), (1 : ℚ)]], [ofList [(-1 : ℚ)], ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(-1 : ℚ)], (0 : PQ)]], d := [(-1 : ℤ), (-2 : ℤ), (0 : ℤ)], S := [[(0 : PQ), ofList [(0 : ℚ), (-1 : ℚ)], ofList [(0 : ℚ), (-1 : ℚ)]], [(0 : PQ), (0 : PQ), ofList [(0 : ℚ), (-1 : ℚ)]], [ofList [(1 : ℚ)], ofList [(1 : ℚ)], ofList [(1 : ℚ)]]], dexp := [1, 0], hexp := [0, 0], gexp := [1, 0], L := [[], []], Linf := [] }
+
+def M_p_P1 : Mults := ⟨[[(0 : ℤ), (0 : ℤ)], [(1 : ℤ)]], [(0 : ℤ)]⟩
+def LC_p_P1 : LCert := { N := [[ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(1 : ℚ)]]], d := [(1 : ℤ), (-1 : ℤ), (-2 : ℤ)], S := [[ofList [(-1 : ℚ), (1 : ℚ)], (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(-1 : ℚ), (1 : ℚ)], (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(-1 : ℚ), (1 : ℚ)]]], dexp := [0, 1], hexp := [0, 0], gexp := [0, 1], L := [[], []], Linf := [] }
+
+def M_p_fib0_m : Mults := ⟨[[(-1 : ℤ), (-1 : ℤ)], [(0 : ℤ)]], [(6 : ℤ)]⟩
+def LC_p_fib0_m : LCert := { N := [[ofList [(0 : ℚ), (1 : ℚ)], (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(0 : ℚ), (1 : ℚ)], (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(0 : ℚ), (1 : ℚ)]]], d := [(1 : ℤ), (-1 : ℤ), (-2 : ℤ)], S := [[ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(1 : ℚ)]]], dexp := [0, 0], hexp := [1, 0], gexp := [0, 0], L := [[], []], Linf := [] }
+
+def M_p_mix : Mults := ⟨[[(3 : ℤ), (-1 : ℤ)], [(2 : ℤ)]], [(-2 : ℤ)]⟩
+def LC_p_mix : LCert := { N := [[ofList [(1 : ℚ)], ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (-1 : ℚ)], ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (-1 : ℚ)]], [ofList [(1 : ℚ)], (0 : PQ), ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (-1 : ℚ)]], [ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)]], d := [(1 : ℤ), (0 : ℤ), (-1 : ℤ)], S := [[(0 : PQ), (0 : PQ), ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ), (-2 : ℚ), (1 : ℚ)]], [ofList [(-1 : ℚ), (2 : ℚ), (-1 : ℚ)], ofList [(1 : ℚ), (-2 : ℚ), (1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(-1 : ℚ), (2 : ℚ), (-1 : ℚ)], ofList [(1 : ℚ), (-2 : ℚ), (1 : ℚ)]]], dexp := [3, 2], hexp := [1, 0], gexp := [3, 2], L := [[], []], Linf := [] }
+
+def M_p_red0 : Mults := ⟨[[(0 : ℤ), (0 : ℤ)], [(0 : ℤ)]], [(-1 : ℤ)]⟩
+def LC_p_red0 : LCert := { N := [[ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(1 : ℚ)]]], d := [(-1 : ℤ), (-2 : ℤ), (-3 : ℤ)], S := [[ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(1 : ℚ)]]], dexp := [0, 0], hexp := [0, 0], gexp := [0, 0], L := [[], []], Linf := [] }
+
+def M_p_redP01 : Mults := ⟨[[(1 : ℤ), (0 : ℤ)], [(0 : ℤ)]], [(-1 : ℤ)]⟩
+def LC_p_redP01 : LCert := { N := [[ofList [(1 : ℚ)], ofList [(0 : ℚ), (-1 : ℚ)], ofList [(0 : ℚ), (-1 : ℚ)]], [ofList [(1 : ℚ)], (0 : PQ), ofList [(0 : ℚ), (-1 : ℚ)]], [ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)]], d := [(-2 : ℤ), (-1 : ℤ), (-2 : ℤ)], S := [[(0 : PQ), (0 : PQ), ofList [(0 : ℚ), (1 : ℚ)]], [ofList [(-1 : ℚ)], ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(-1 : ℚ)], ofList [(1 : ℚ)]]], dexp := [1, 0], hexp := [0, 0], gexp := [1, 0], L := [[], []], Linf := [] }
+
+def M_p_notred : Mults := ⟨[[(1 : ℤ), (1 : ℤ)], [(0 : ℤ)]], [(-1 : ℤ)]⟩
+def LC_p_notred : LCert := { N := [[ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(1 : ℚ)]]], d := [(0 : ℤ), (-1 : ℤ), (-2 : ℤ)], S := [[ofList [(0 : ℚ), (1 : ℚ)], (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(0 : ℚ), (1 : ℚ)], (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(0 : ℚ), (1 : ℚ)]]], dexp := [1, 0], hexp := [0, 0], gexp := [1, 0], L := [[], []], Linf := [] }
+
+def M_c_redP1p : Mults := ⟨[[(-1 : ℤ)], [(1 : ℤ), (0 : ℤ)], [(0 : ℤ)]], [(0 : ℤ)]⟩
+def LC_c_redP1p : LCert := { N := [[ofList [(0 : ℚ), (1 : ℚ)], (0 : PQ)], [ofList [(1 : ℚ)], ofList [(-1 : ℚ), (1 : ℚ)]]], d := [(0 : ℤ), (-1 : ℤ)], S := [[ofList [(-1 : ℚ), (1 : ℚ)], (0 : PQ)], [ofList [(-1 : ℚ)], ofList [(0 : ℚ), (1 : ℚ)]]], dexp := [0, 1, 0], hexp := [1, 0, 0], gexp := [0, 1, 0], L := [[], [], []], Linf := [] }
+
+def M_c_c1p_c2 : Mults := ⟨[[(0 : ℤ)], [(1 : ℤ), (0 : ℤ)], [(-1 : ℤ)]], [(0 : ℤ)]⟩
+def LC_c_c1p_c2 : LCert := { N := [[ofList [(-2 : ℚ), (0 : ℚ), (1 : ℚ)], ofList [(0 : ℚ), (2 : ℚ), (0 : ℚ), (-1 : ℚ)]], [ofList [(-2 : ℚ), (0 : ℚ), (1 : ℚ)], ofList [(2 : ℚ), (0 : ℚ), (-1 : ℚ)]]], d := [(-2 : ℤ), (-2 : ℤ)], S := [[ofList [(-1 : ℚ)], ofList [(0 : ℚ), (1 : ℚ)]], [ofList [(-1 : ℚ)], ofList [(1 : ℚ)]]], dexp := [0, 1, 0], hexp := [0, 0, 1], gexp := [0, 1, 0], L := [[], [], []], Linf := [] }
+
+def M_c_c1m_c2 : Mults := ⟨[[(0 : ℤ)], [(0 : ℤ), (1 : ℤ)], [(-1 : ℤ)]], [(0 : ℤ)]⟩
+def LC_c_c1m_c2 : LCert := { N := [[ofList [(-2 : ℚ), (0 : ℚ), (1 : ℚ)], ofList [(0 : ℚ), (-2 : ℚ), (0 : ℚ), (1 : ℚ)]], [ofList [(2 : ℚ), (0 : ℚ), (-1 : ℚ)], ofList [(2 : ℚ), (0 : ℚ), (-1 : ℚ)]]], d := [(-2 : ℤ), (-2 : ℤ)], S := [[ofList [(-1 : ℚ)], ofList [(0 : ℚ), (-1 : ℚ)]], [ofList [(1 : ℚ)], ofList [(1 : ℚ)]]], dexp := [0, 1, 0], hexp := [0, 0, 1], gexp := [0, 1, 0], L := [[], [], []], Linf := [] }
+
+def M_p_neg : Mults := ⟨[[(-1 : ℤ), (0 : ℤ)], [(0 : ℤ)]], [(-1 : ℤ)]⟩
+def LC_p_neg : LCert := { N := [[ofList [(1 : ℚ)], (0 : PQ), ofList [(0 : ℚ), (1 : ℚ)]], [ofList [(-1 : ℚ)], ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(-1 : ℚ)], (0 : PQ)]], d := [(-2 : ℤ), (-3 : ℤ), (-2 : ℤ)], S := [[(0 : PQ), ofList [(0 : ℚ), (-1 : ℚ)], ofList [(0 : ℚ), (-1 : ℚ)]], [(0 : PQ), (0 : PQ), ofList [(0 : ℚ), (-1 : ℚ)]], [ofList [(1 : ℚ)], ofList [(1 : ℚ)], ofList [(1 : ℚ)]]], dexp := [0, 0], hexp := [1, 0], gexp := [0, 0], L := [[], []], Linf := [] }
+
+def M_c_neginf : Mults := ⟨[[(-1 : ℤ)], [(0 : ℤ), (0 : ℤ)], [(0 : ℤ)]], [(-1 : ℤ)]⟩
+def LC_c_neginf : LCert := { N := [[ofList [(0 : ℚ), (1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], d := [(-2 : ℤ), (-1 : ℤ)], S := [[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(0 : ℚ), (1 : ℚ)]]], dexp := [0, 0, 0], hexp := [1, 0, 0], gexp := [0, 0, 0], L := [[], [], []], Linf := [] }
+
+def M_c_c1p_m2c0 : Mults := ⟨[[(-2 : ℤ)], [(1 : ℤ), (0 : ℤ)], [(0 : ℤ)]], [(0 : ℤ)]⟩
+def LC_c_c1p_m2c0 : LCert := { N := [[ofList [(0 : ℚ), (1 : ℚ)], ofList [(0 : ℚ), (0 : ℚ), (-1 : ℚ)]], [ofList [(0 : ℚ), (1 : ℚ)], ofList [(0 : ℚ), (-1 : ℚ)]]], d := [(-1 : ℤ), (-1 : ℤ)], S := [[ofList [(-1 : ℚ)], ofList [(0 : ℚ), (1 : ℚ)]], [ofList [(-1 : ℚ)], ofList [(1 : ℚ)]]], dexp := [0, 1, 0], hexp := [1, 0, 0], gexp := [0, 1, 0], L := [[], [], []], Linf := [] }
+
+def M_p_3inf_nofib : Mults := ⟨[], [(3 : ℤ)]⟩
+def LC_p_3inf_nofib : LCert := { N := [[ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(1 : ℚ)]]], d := [(1 : ℤ), (-1 : ℤ), (-2 : ℤ)], S := [[ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(1 : ℚ)]]], dexp := [], hexp := [], gexp := [], L := [], Linf := [] }
+
+def M_s_zero : Mults := ⟨[[(0 : ℤ), (0 : ℤ)]], [(0 : ℤ), (0 : ℤ)]⟩
+def LC_s_zero : LCert := { N := [[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], d := [(0 : ℤ), (-3 : ℤ)], S := [[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], dexp := [0], hexp := [0], gexp := [0], L := [[]], Linf := [] }
+
+def M_s_infs : Mults := ⟨[[(0 : ℤ), (0 : ℤ)]], [(1 : ℤ), (1 : ℤ)]⟩
+def LC_s_infs : LCert := { N := [[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], d := [(1 : ℤ), (-2 : ℤ)], S := [[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], dexp := [0], hexp := [0], gexp := [0], L := [[]], Linf := [] }
+
+def M_s_3infp : Mults := ⟨[[(0 : ℤ), (0 : ℤ)]], [(3 : ℤ), (0 : ℤ)]⟩
+def LC_s_3infp : LCert := { N := [[ofList [(1 : ℚ)], ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)]], [(0 : PQ), ofList [(1 : ℚ)]]], d := [(0 : ℤ), (0 : ℤ)], S := [[ofList [(1 : ℚ)], ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (-1 : ℚ)]], [(0 : PQ), ofList [(1 : ℚ)]]], dexp := [0], hexp := [0], gexp := [0], L := [[]], Linf := [] }
+
+def M_s_infp_minfm : Mults := ⟨[[(0 : ℤ), (0 : ℤ)]], [(1 : ℤ), (-1 : ℤ)]⟩
+def LC_s_infp_minfm : LCert := { N := [[ofList [(1 : ℚ)], ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)]], [(0 : PQ), ofList [(1 : ℚ)]]], d := [(-1 : ℤ), (-2 : ℤ)], S := [[ofList [(1 : ℚ)], ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (-1 : ℚ)]], [(0 : PQ), ofList [(1 : ℚ)]]], dexp := [0], hexp := [0], gexp := [0], L := [[]], Linf := [] }
+
+def M_s_mix : Mults := ⟨[[(2 : ℤ), (0 : ℤ)]], [(2 : ℤ), (-1 : ℤ)]⟩
+def LC_s_mix : LCert := { N := [[ofList [(1 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)], ofList [(0 : ℚ), (0 : ℚ), (-1 : ℚ)]], [ofList [(1 : ℚ)], (0 : PQ)]], d := [(1 : ℤ), (-1 : ℤ)], S := [[(0 : PQ), ofList [(0 : ℚ), (0 : ℚ), (1 : ℚ)]], [ofList [(-1 : ℚ)], ofList [(1 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)]]], dexp := [2], hexp := [0], gexp := [2], L := [[]], Linf := [] }
+
+def M_s_red0 : Mults := ⟨[[(0 : ℤ), (0 : ℤ)]], [(-1 : ℤ), (0 : ℤ)]⟩
+def LC_s_red0 : LCert := { N := [[ofList [(1 : ℚ)], ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (-1 : ℚ)]], [(0 : PQ), ofList [(1 : ℚ)]]], d := [(-1 : ℤ), (-3 : ℤ)], S := [[ofList [(1 : ℚ)], ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)]], [(0 : PQ), ofList [(1 : ℚ)]]], dexp := [0], hexp := [0], gexp := [0], L := [[]], Linf := [] }
+
+def M_e_zero : Mults := ⟨[[(0 : ℤ)], [(0 : ℤ)]], [(0 : ℤ)]⟩
+def LC_e_zero : LCert := { N := [[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], d := [(0 : ℤ), (-2 : ℤ)], S := [[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], dexp := [0, 0], hexp := [0, 0], gexp := [0, 0], L := [[], []], Linf := [] }
+
+def M_e_3P0 : Mults := ⟨[[(3 : ℤ)], [(0 : ℤ)]], [(0 : ℤ)]⟩
+def LC_e_3P0 : LCert := { N := [[ofList [(0 : ℚ), (1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], d := [(1 : ℤ), (0 : ℤ)], S := [[ofList [(0 : ℚ), (1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(0 : ℚ), (0 : ℚ), (1 : ℚ)]]], dexp := [2, 0], hexp := [0, 0], gexp := [2, 0], L := [[], []], Linf := [] }
+
+def M_e_P0_minf : Mults := ⟨[[(1 : ℤ)], [(0 : ℤ)]], [(-1 : ℤ)]⟩
+def LC_e_P0_minf : LCert := { N := [[ofList [(0 : ℚ), (1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], d := [(-1 : ℤ), (-1 : ℤ)], S := [[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(0 : ℚ), (1 : ℚ)]]], dexp := [1, 0], hexp := [0, 0], gexp := [1, 0], L := [[], []], Linf := [] }
+
+def M_e_2P0_m2inf : Mults := ⟨[[(2 : ℤ)], [(0 : ℤ)]], [(-2 : ℤ)]⟩
+def LC_e_2P0_m2inf : LCert := { N := [[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], d := [(0 : ℤ), (-2 : ℤ)], S := [[ofList [(0 : ℚ), (1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(0 : ℚ), (1 : ℚ)]]], dexp := [1, 0], hexp := [0, 0], gexp := [1, 0], L := [[], []], Linf := [] }
+
+def M_e_P1 : Mults := ⟨[[(0 : ℤ)], [(1 : ℤ)]], [(0 : ℤ)]⟩
+def LC_e_P1 : LCert := { N := [[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], d := [(1 : ℤ), (-1 : ℤ)], S := [[ofList [(-1 : ℚ), (1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(-1 : ℚ), (1 : ℚ)]]], dexp := [0, 1], hexp := [0, 0], gexp := [0, 1], L := [[], []], Linf := [] }
+
+def M_e_mix : Mults := ⟨[[(5 : ℤ)], [(-1 : ℤ)]], [(1 : ℤ)]⟩
+def LC_e_mix : LCert := { N := [[ofList [(0 : ℚ), (-1 : ℚ), (1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(-1 : ℚ), (1 : ℚ)]]], d := [(1 : ℤ), (1 : ℤ)], S := [[ofList [(0 : ℚ), (0 : ℚ), (1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)]]], dexp := [3, 0], hexp := [0, 1], gexp := [3, 0], L := [[], []], Linf := [] }
+
+def M_F_p_8inf_drop_M : Mults := ⟨[[(0 : ℤ), (0 : ℤ)], [(0 : ℤ)]], [(8 : ℤ)]⟩
+def LC_F_p_8inf_drop : LCert := { N := [[ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(1 : ℚ)]]], d := [(1 : ℤ), (1 : ℤ), (0 : ℤ)], S := [[ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(1 : ℚ)]]], dexp := [0, 0], hexp := [0, 0], gexp := [0, 0], L := [[], []], Linf := [] }
+
+def M_F_p_8inf_extra_M : Mults := ⟨[[(0 : ℤ), (0 : ℤ)], [(0 : ℤ)]], [(8 : ℤ)]⟩
+def LC_F_p_8inf_extra : LCert := { N := [[ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(1 : ℚ)]]], d := [(3 : ℤ), (1 : ℤ), (0 : ℤ)], S := [[ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(1 : ℚ)]]], dexp := [0, 0], hexp := [0, 0], gexp := [0, 0], L := [[], []], Linf := [] }
+
+def M_F_p_8inf_move_M : Mults := ⟨[[(0 : ℤ), (0 : ℤ)], [(0 : ℤ)]], [(8 : ℤ)]⟩
+def LC_F_p_8inf_move : LCert := { N := [[ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(1 : ℚ)]]], d := [(1 : ℤ), (1 : ℤ), (1 : ℤ)], S := [[ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(1 : ℚ)]]], dexp := [0, 0], hexp := [0, 0], gexp := [0, 0], L := [[], []], Linf := [] }
+
+def M_F_p_mix_timespi0_M : Mults := ⟨[[(3 : ℤ), (-1 : ℤ)], [(2 : ℤ)]], [(-2 : ℤ)]⟩
+def LC_F_p_mix_timespi0 : LCert := { N := [[ofList [(1 : ℚ)], ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (-1 : ℚ)], ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (-1 : ℚ)]], [ofList [(1 : ℚ)], (0 : PQ), ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (-1 : ℚ)]], [ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)]], d := [(1 : ℤ), (0 : ℤ), (-1 : ℤ)], S := [[(0 : PQ), (0 : PQ), ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ), (-2 : ℚ), (1 : ℚ)]], [ofList [(-1 : ℚ), (2 : ℚ), (-1 : ℚ)], ofList [(1 : ℚ), (-2 : ℚ), (1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(-1 : ℚ), (2 : ℚ), (-1 : ℚ)], ofList [(1 : ℚ), (-2 : ℚ), (1 : ℚ)]]], dexp := [2, 2], hexp := [1, 0], gexp := [3, 2], L := [[], []], Linf := [] }
+
+def M_F_p_mix_divpi0_M : Mults := ⟨[[(3 : ℤ), (-1 : ℤ)], [(2 : ℤ)]], [(-2 : ℤ)]⟩
+def LC_F_p_mix_divpi0 : LCert := { N := [[ofList [(1 : ℚ)], ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (-1 : ℚ)], ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (-1 : ℚ)]], [ofList [(1 : ℚ)], (0 : PQ), ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (-1 : ℚ)]], [ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)]], d := [(1 : ℤ), (0 : ℤ), (-1 : ℤ)], S := [[(0 : PQ), (0 : PQ), ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ), (-2 : ℚ), (1 : ℚ)]], [ofList [(-1 : ℚ), (2 : ℚ), (-1 : ℚ)], ofList [(1 : ℚ), (-2 : ℚ), (1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(-1 : ℚ), (2 : ℚ), (-1 : ℚ)], ofList [(1 : ℚ), (-2 : ℚ), (1 : ℚ)]]], dexp := [4, 2], hexp := [1, 0], gexp := [3, 2], L := [[], []], Linf := [] }
+
+def M_F_p_mix_timespi0_dadj_M : Mults := ⟨[[(3 : ℤ), (-1 : ℤ)], [(2 : ℤ)]], [(-2 : ℤ)]⟩
+def LC_F_p_mix_timespi0_dadj : LCert := { N := [[ofList [(1 : ℚ)], ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (-1 : ℚ)], ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (-1 : ℚ)]], [ofList [(1 : ℚ)], (0 : PQ), ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (-1 : ℚ)]], [ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)]], d := [(0 : ℤ), (0 : ℤ), (-1 : ℤ)], S := [[(0 : PQ), (0 : PQ), ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ), (-2 : ℚ), (1 : ℚ)]], [ofList [(-1 : ℚ), (2 : ℚ), (-1 : ℚ)], ofList [(1 : ℚ), (-2 : ℚ), (1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(-1 : ℚ), (2 : ℚ), (-1 : ℚ)], ofList [(1 : ℚ), (-2 : ℚ), (1 : ℚ)]]], dexp := [2, 2], hexp := [1, 0], gexp := [3, 2], L := [[], []], Linf := [] }
+
+def M_F_p_P1_allpi1_dadj_M : Mults := ⟨[[(0 : ℤ), (0 : ℤ)], [(1 : ℤ)]], [(0 : ℤ)]⟩
+def LC_F_p_P1_allpi1_dadj : LCert := { N := [[ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(1 : ℚ)]]], d := [(2 : ℤ), (0 : ℤ), (-1 : ℤ)], S := [[ofList [(1 : ℚ), (-2 : ℚ), (1 : ℚ)], (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ), (-2 : ℚ), (1 : ℚ)], (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(1 : ℚ), (-2 : ℚ), (1 : ℚ)]]], dexp := [0, 2], hexp := [0, 0], gexp := [0, 1], L := [[], []], Linf := [] }
+
+def M_F_c_mix_nonreduced_M : Mults := ⟨[[(2 : ℤ)], [(0 : ℤ), (-1 : ℤ)], [(1 : ℤ)]], [(-2 : ℤ)]⟩
+def LC_F_c_mix_nonreduced : LCert := { N := [[ofList [(1 : ℚ), (0 : ℚ), (0 : ℚ), (-1 : ℚ)], ofList [(0 : ℚ), (-1 : ℚ)]], [ofList [(1 : ℚ), (0 : ℚ), (-1 : ℚ)], ofList [(-1 : ℚ)]]], d := [(1 : ℤ), (1 : ℤ)], S := [[ofList [(0 : ℚ), (2 : ℚ), (0 : ℚ), (-1 : ℚ)], ofList [(0 : ℚ), (0 : ℚ), (-2 : ℚ), (0 : ℚ), (1 : ℚ)]], [ofList [(0 : ℚ), (2 : ℚ), (0 : ℚ), (-3 : ℚ), (0 : ℚ), (1 : ℚ)], ofList [(0 : ℚ), (-2 : ℚ), (0 : ℚ), (1 : ℚ), (2 : ℚ), (0 : ℚ), (-1 : ℚ)]]], dexp := [1, 0, 1], hexp := [0, 1, 0], gexp := [1, 0, 1], L := [[], [], []], Linf := [] }
+
+def M_F_c_P2_drop_M : Mults := ⟨[[(0 : ℤ)], [(0 : ℤ), (0 : ℤ)], [(1 : ℤ)]], [(0 : ℤ)]⟩
+def LC_F_c_P2_drop : LCert := { N := [[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], d := [(1 : ℤ), (1 : ℤ)], S := [[ofList [(-2 : ℚ), (0 : ℚ), (1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(-2 : ℚ), (0 : ℚ), (1 : ℚ)]]], dexp := [0, 0, 1], hexp := [0, 0, 0], gexp := [0, 0, 1], L := [[], [], []], Linf := [] }
+
+def M_F_p_4inf_wrongD_M : Mults := ⟨[[(1 : ℤ), (0 : ℤ)], [(0 : ℤ)]], [(4 : ℤ)]⟩
+def LC_F_p_4inf_wrongD : LCert := { N := [[ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(1 : ℚ)]]], d := [(1 : ℤ), (0 : ℤ), (-2 : ℤ)], S := [[ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(1 : ℚ)]]], dexp := [0, 0], hexp := [0, 0], gexp := [1, 0], L := [[], []], Linf := [] }
+
+def M_F_c_2inf_wrongD_M : Mults := ⟨[[(1 : ℤ)], [(0 : ℤ), (0 : ℤ)], [(0 : ℤ)]], [(2 : ℤ)]⟩
+def LC_F_c_2inf_wrongD : LCert := { N := [[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], d := [(1 : ℤ), (0 : ℤ)], S := [[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], dexp := [0, 0, 0], hexp := [0, 0, 0], gexp := [1, 0, 0], L := [[], [], []], Linf := [] }
+
+def M_F_p_mix_timesrho_M : Mults := ⟨[[(3 : ℤ), (-1 : ℤ)], [(2 : ℤ)]], [(-2 : ℤ)]⟩
+def LC_F_p_mix_timesrho : LCert := { N := [[ofList [(-2 : ℚ), (1 : ℚ)], ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (-1 : ℚ)], ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (-1 : ℚ)]], [ofList [(-2 : ℚ), (1 : ℚ)], (0 : PQ), ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (-1 : ℚ)]], [ofList [(-2 : ℚ), (1 : ℚ)], (0 : PQ), (0 : PQ)]], d := [(0 : ℤ), (0 : ℤ), (-1 : ℤ)], S := [[(0 : PQ), (0 : PQ), (0 : PQ)], [ofList [(-1 : ℚ), (2 : ℚ), (-1 : ℚ)], ofList [(1 : ℚ), (-2 : ℚ), (1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(-1 : ℚ), (2 : ℚ), (-1 : ℚ)], ofList [(1 : ℚ), (-2 : ℚ), (1 : ℚ)]]], dexp := [3, 2], hexp := [1, 0], gexp := [3, 2], L := [[], []], Linf := [] }
+
+def M_F_p_mix_allpi0_dadj_M : Mults := ⟨[[(3 : ℤ), (-1 : ℤ)], [(2 : ℤ)]], [(-2 : ℤ)]⟩
+def LC_F_p_mix_allpi0_dadj : LCert := { N := [[ofList [(1 : ℚ)], ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (-1 : ℚ)], ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (-1 : ℚ)]], [ofList [(1 : ℚ)], (0 : PQ), ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (-1 : ℚ)]], [ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)]], d := [(2 : ℤ), (1 : ℤ), (0 : ℤ)], S := [[(0 : PQ), (0 : PQ), ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ), (-2 : ℚ), (1 : ℚ)]], [ofList [(-1 : ℚ), (2 : ℚ), (-1 : ℚ)], ofList [(1 : ℚ), (-2 : ℚ), (1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(-1 : ℚ), (2 : ℚ), (-1 : ℚ)], ofList [(1 : ℚ), (-2 : ℚ), (1 : ℚ)]]], dexp := [4, 2], hexp := [0, 0], gexp := [3, 2], L := [[], []], Linf := [] }
+
+def M_F_p_fib0_m_allpi0_dadj_M : Mults := ⟨[[(-1 : ℤ), (-1 : ℤ)], [(0 : ℤ)]], [(6 : ℤ)]⟩
+def LC_F_p_fib0_m_allpi0_dadj : LCert := { N := [[ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(1 : ℚ)]]], d := [(2 : ℤ), (0 : ℤ), (-1 : ℤ)], S := [[ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(1 : ℚ)]]], dexp := [0, 0], hexp := [0, 0], gexp := [0, 0], L := [[], []], Linf := [] }
+
+def M_F_c_P0_allpi0_dadj_M : Mults := ⟨[[(1 : ℤ)], [(0 : ℤ), (0 : ℤ)], [(0 : ℤ)]], [(0 : ℤ)]⟩
+def LC_F_c_P0_allpi0_dadj : LCert := { N := [[ofList [(0 : ℚ), (1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], d := [(1 : ℤ), (1 : ℤ)], S := [[ofList [(0 : ℚ), (1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(0 : ℚ), (0 : ℚ), (1 : ℚ)]]], dexp := [2, 0, 0], hexp := [0, 0, 0], gexp := [1, 0, 0], L := [[], [], []], Linf := [] }
+
+def M_F_c_mix_allpi1_dadj_M : Mults := ⟨[[(2 : ℤ)], [(0 : ℤ), (-1 : ℤ)], [(1 : ℤ)]], [(-2 : ℤ)]⟩
+def LC_F_c_mix_allpi1_dadj : LCert := { N := [[ofList [(1 : ℚ)], ofList [(0 : ℚ), (-1 : ℚ)]], [ofList [(1 : ℚ)], ofList [(-1 : ℚ)]]], d := [(2 : ℤ), (2 : ℤ)], S := [[ofList [(0 : ℚ), (2 : ℚ), (0 : ℚ), (-1 : ℚ)], ofList [(0 : ℚ), (0 : ℚ), (-2 : ℚ), (0 : ℚ), (1 : ℚ)]], [ofList [(0 : ℚ), (2 : ℚ), (0 : ℚ), (-1 : ℚ)], ofList [(0 : ℚ), (-2 : ℚ), (0 : ℚ), (1 : ℚ)]]], dexp := [1, 1, 1], hexp := [0, 0, 0], gexp := [1, 0, 1], L := [[], [], []], Linf := [] }
+
+def M_F_p_mix_timespi1_dadj_M : Mults := ⟨[[(3 : ℤ), (-1 : ℤ)], [(2 : ℤ)]], [(-2 : ℤ)]⟩
+def LC_F_p_mix_timespi1_dadj : LCert := { N := [[ofList [(-1 : ℚ), (1 : ℚ)], ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (-1 : ℚ)], ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (-1 : ℚ)]], [ofList [(-1 : ℚ), (1 : ℚ)], (0 : PQ), ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (-1 : ℚ)]], [ofList [(-1 : ℚ), (1 : ℚ)], (0 : PQ), (0 : PQ)]], d := [(0 : ℤ), (0 : ℤ), (-1 : ℤ)], S := [[(0 : PQ), (0 : PQ), ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (-1 : ℚ), (1 : ℚ)]], [ofList [(-1 : ℚ), (2 : ℚ), (-1 : ℚ)], ofList [(1 : ℚ), (-2 : ℚ), (1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(-1 : ℚ), (2 : ℚ), (-1 : ℚ)], ofList [(1 : ℚ), (-2 : ℚ), (1 : ℚ)]]], dexp := [3, 2], hexp := [1, 0], gexp := [3, 2], L := [[], []], Linf := [] }
+
+end Risch.GC.K0T29
+
+namespace Risch.GC.K0T29
+open Risch.GC.K0W
+open CompPoly
+def LCL_c_zero : LCert := { LC_c_zero with L := [[[(1 : ℚ), (0 : ℚ)], [(0 : ℚ), (1 : ℚ)]], [[(1/2 : ℚ), (1/2 : ℚ)], [(1/2 : ℚ), (-1/2 : ℚ)]], [[(0 : ℚ), (0 : ℚ), (1 : ℚ), (0 : ℚ)], [(1/2 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ)], [(0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)], [(0 : ℚ), (1/2 : ℚ), (0 : ℚ), (0 : ℚ)]]], Linf := [[(1 : ℚ), (0 : ℚ)], [(0 : ℚ), (1 : ℚ)]] }
+def LCL_c_P0 : LCert := { LC_c_P0 with L := [[[(0 : ℚ), (1 : ℚ)], [(1 : ℚ), (0 : ℚ)]], [[(1/2 : ℚ), (1/2 : ℚ)], [(1/2 : ℚ), (-1/2 : ℚ)]], [[(1/2 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ)], [(0 : ℚ), (0 : ℚ), (1/2 : ℚ), (0 : ℚ)], [(0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)], [(0 : ℚ), (1/2 : ℚ), (0 : ℚ), (0 : ℚ)]]], Linf := [[(1 : ℚ), (0 : ℚ)], [(0 : ℚ), (1 : ℚ)]] }
+def LCL_c_2inf : LCert := { LC_c_2inf with L := [[[(1 : ℚ), (0 : ℚ)], [(0 : ℚ), (1 : ℚ)]], [[(1/2 : ℚ), (1/2 : ℚ)], [(1/2 : ℚ), (-1/2 : ℚ)]], [[(0 : ℚ), (0 : ℚ), (1 : ℚ), (0 : ℚ)], [(1/2 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ)], [(0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)], [(0 : ℚ), (1/2 : ℚ), (0 : ℚ), (0 : ℚ)]]], Linf := [[(1 : ℚ), (0 : ℚ)], [(0 : ℚ), (1 : ℚ)]] }
+def LCL_c_P1p_minf : LCert := { LC_c_P1p_minf with L := [[[(1 : ℚ), (0 : ℚ)], [(1 : ℚ), (-1 : ℚ)]], [[(1/2 : ℚ), (0 : ℚ)], [(-1/4 : ℚ), (-1 : ℚ)]], [[(0 : ℚ), (0 : ℚ), (1 : ℚ), (0 : ℚ)], [(1/2 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ)], [(-1 : ℚ), (1 : ℚ), (-1 : ℚ), (1 : ℚ)], [(-1/2 : ℚ), (1/2 : ℚ), (-1 : ℚ), (1 : ℚ)]]], Linf := [[(0 : ℚ), (1 : ℚ)], [(1 : ℚ), (-1 : ℚ)]] }
+def LCL_c_negP0 : LCert := { LC_c_negP0 with L := [[[(0 : ℚ), (1 : ℚ)], [(1 : ℚ), (0 : ℚ)]], [[(1/2 : ℚ), (1/2 : ℚ)], [(1/2 : ℚ), (-1/2 : ℚ)]], [[(1/2 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ)], [(0 : ℚ), (0 : ℚ), (1/2 : ℚ), (0 : ℚ)], [(0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)], [(0 : ℚ), (1/2 : ℚ), (0 : ℚ), (0 : ℚ)]]], Linf := [[(1 : ℚ), (0 : ℚ)], [(0 : ℚ), (1 : ℚ)]] }
+def LCL_c_P2 : LCert := { LC_c_P2 with L := [[[(1 : ℚ), (0 : ℚ)], [(0 : ℚ), (1 : ℚ)]], [[(1/2 : ℚ), (1/2 : ℚ)], [(1/2 : ℚ), (-1/2 : ℚ)]], [[(0 : ℚ), (0 : ℚ), (1 : ℚ), (0 : ℚ)], [(1/2 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ)], [(0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)], [(0 : ℚ), (1/2 : ℚ), (0 : ℚ), (0 : ℚ)]]], Linf := [[(1 : ℚ), (0 : ℚ)], [(0 : ℚ), (1 : ℚ)]] }
+def LCL_c_mix : LCert := { LC_c_mix with L := [[[(1 : ℚ), (0 : ℚ)], [(1 : ℚ), (-1 : ℚ)]], [[(1/4 : ℚ), (-1 : ℚ)], [(-1/4 : ℚ), (-1 : ℚ)]], [[(-1 : ℚ), (1 : ℚ), (-1 : ℚ), (2 : ℚ)], [(-1/2 : ℚ), (1 : ℚ), (-1 : ℚ), (1 : ℚ)], [(-1 : ℚ), (1 : ℚ), (-1 : ℚ), (1 : ℚ)], [(-1/2 : ℚ), (1/2 : ℚ), (-1 : ℚ), (1 : ℚ)]]], Linf := [[(-1 : ℚ), (1 : ℚ)], [(-1 : ℚ), (0 : ℚ)]] }
+def LCL_p_zero : LCert := { LC_p_zero with L := [[[(1/3 : ℚ), (2/3 : ℚ), (-1/3 : ℚ)], [(1/3 : ℚ), (-1/3 : ℚ), (2/3 : ℚ)], [(1/3 : ℚ), (-1/3 : ℚ), (-1/3 : ℚ)]], [[(1 : ℚ), (0 : ℚ), (0 : ℚ)], [(0 : ℚ), (1 : ℚ), (0 : ℚ)], [(0 : ℚ), (0 : ℚ), (1 : ℚ)]]], Linf := [[(1 : ℚ), (0 : ℚ), (0 : ℚ)], [(0 : ℚ), (0 : ℚ), (1 : ℚ)], [(0 : ℚ), (1 : ℚ), (0 : ℚ)]] }
+def LCL_p_P01 : LCert := { LC_p_P01 with L := [[[(1/3 : ℚ), (0 : ℚ), (0 : ℚ)], [(0 : ℚ), (-1 : ℚ), (1 : ℚ)], [(0 : ℚ), (0 : ℚ), (-1 : ℚ)]], [[(0 : ℚ), (0 : ℚ), (1 : ℚ)], [(-1 : ℚ), (1 : ℚ), (0 : ℚ)], [(0 : ℚ), (-1 : ℚ), (1 : ℚ)]]], Linf := [[(0 : ℚ), (1 : ℚ), (0 : ℚ)], [(-1 : ℚ), (0 : ℚ), (0 : ℚ)], [(0 : ℚ), (0 : ℚ), (-1 : ℚ)]] }
+def LCL_p_3inf : LCert := { LC_p_3inf with L := [[[(1/3 : ℚ), (2/3 : ℚ), (-1/3 : ℚ)], [(1/3 : ℚ), (-1/3 : ℚ), (2/3 : ℚ)], [(1/3 : ℚ), (-1/3 : ℚ), (-1/3 : ℚ)]], [[(1 : ℚ), (0 : ℚ), (0 : ℚ)], [(0 : ℚ), (1 : ℚ), (0 : ℚ)], [(0 : ℚ), (0 : ℚ), (1 : ℚ)]]], Linf := [[(1 : ℚ), (0 : ℚ), (0 : ℚ)], [(0 : ℚ), (0 : ℚ), (1 : ℚ)], [(0 : ℚ), (1 : ℚ), (0 : ℚ)]] }
+def LCL_p_4inf : LCert := { LC_p_4inf with L := [[[(1/3 : ℚ), (2/3 : ℚ), (-1/3 : ℚ)], [(1/3 : ℚ), (-1/3 : ℚ), (2/3 : ℚ)], [(1/3 : ℚ), (-1/3 : ℚ), (-1/3 : ℚ)]], [[(1 : ℚ), (0 : ℚ), (0 : ℚ)], [(0 : ℚ), (1 : ℚ), (0 : ℚ)], [(0 : ℚ), (0 : ℚ), (1 : ℚ)]]], Linf := [[(0 : ℚ), (1 : ℚ), (0 : ℚ)], [(1 : ℚ), (0 : ℚ), (0 : ℚ)], [(0 : ℚ), (0 : ℚ), (1 : ℚ)]] }
+def LCL_p_8inf : LCert := { LC_p_8inf with L := [[[(1/3 : ℚ), (2/3 : ℚ), (-1/3 : ℚ)], [(1/3 : ℚ), (-1/3 : ℚ), (2/3 : ℚ)], [(1/3 : ℚ), (-1/3 : ℚ), (-1/3 : ℚ)]], [[(1 : ℚ), (0 : ℚ), (0 : ℚ)], [(0 : ℚ), (1 : ℚ), (0 : ℚ)], [(0 : ℚ), (0 : ℚ), (1 : ℚ)]]], Linf := [[(0 : ℚ), (0 : ℚ), (1 : ℚ)], [(0 : ℚ), (1 : ℚ), (0 : ℚ)], [(1 : ℚ), (0 : ℚ), (0 : ℚ)]] }
+def LCL_p_P0w : LCert := { LC_p_P0w with L := [[[(0 : ℚ), (2/3 : ℚ), (-1/3 : ℚ)], [(0 : ℚ), (1/3 : ℚ), (1/3 : ℚ)], [(1 : ℚ), (0 : ℚ), (0 : ℚ)]], [[(0 : ℚ), (-1 : ℚ), (-1 : ℚ)], [(0 : ℚ), (0 : ℚ), (-1 : ℚ)], [(1 : ℚ), (1 : ℚ), (1 : ℚ)]]], Linf := [[(0 : ℚ), (0 : ℚ), (-1 : ℚ)], [(0 : ℚ), (-1 : ℚ), (0 : ℚ)], [(1 : ℚ), (0 : ℚ), (0 : ℚ)]] }
+def LCL_p_P1 : LCert := { LC_p_P1 with L := [[[(1/3 : ℚ), (2/3 : ℚ), (-1/3 : ℚ)], [(1/3 : ℚ), (-1/3 : ℚ), (2/3 : ℚ)], [(1/3 : ℚ), (-1/3 : ℚ), (-1/3 : ℚ)]], [[(1 : ℚ), (0 : ℚ), (0 : ℚ)], [(0 : ℚ), (1 : ℚ), (0 : ℚ)], [(0 : ℚ), (0 : ℚ), (1 : ℚ)]]], Linf := [[(1 : ℚ), (0 : ℚ), (0 : ℚ)], [(0 : ℚ), (0 : ℚ), (1 : ℚ)], [(0 : ℚ), (1 : ℚ), (0 : ℚ)]] }
+def LCL_p_fib0_m : LCert := { LC_p_fib0_m with L := [[[(1/3 : ℚ), (2/3 : ℚ), (-1/3 : ℚ)], [(1/3 : ℚ), (-1/3 : ℚ), (2/3 : ℚ)], [(1/3 : ℚ), (-1/3 : ℚ), (-1/3 : ℚ)]], [[(1 : ℚ), (0 : ℚ), (0 : ℚ)], [(0 : ℚ), (1 : ℚ), (0 : ℚ)], [(0 : ℚ), (0 : ℚ), (1 : ℚ)]]], Linf := [[(1 : ℚ), (0 : ℚ), (0 : ℚ)], [(0 : ℚ), (0 : ℚ), (1 : ℚ)], [(0 : ℚ), (1 : ℚ), (0 : ℚ)]] }
+def LCL_p_mix : LCert := { LC_p_mix with L := [[[(1/3 : ℚ), (0 : ℚ), (0 : ℚ)], [(-1/9 : ℚ), (-1 : ℚ), (1 : ℚ)], [(-1/9 : ℚ), (0 : ℚ), (-1 : ℚ)]], [[(0 : ℚ), (0 : ℚ), (1 : ℚ)], [(-1 : ℚ), (1 : ℚ), (0 : ℚ)], [(0 : ℚ), (-1 : ℚ), (1 : ℚ)]]], Linf := [[(0 : ℚ), (0 : ℚ), (1 : ℚ)], [(0 : ℚ), (-1 : ℚ), (0 : ℚ)], [(-1 : ℚ), (0 : ℚ), (0 : ℚ)]] }
+def LCL_p_red0 : LCert := { LC_p_red0 with L := [[[(1/3 : ℚ), (2/3 : ℚ), (-1/3 : ℚ)], [(1/3 : ℚ), (-1/3 : ℚ), (2/3 : ℚ)], [(1/3 : ℚ), (-1/3 : ℚ), (-1/3 : ℚ)]], [[(1 : ℚ), (0 : ℚ), (0 : ℚ)], [(0 : ℚ), (1 : ℚ), (0 : ℚ)], [(0 : ℚ), (0 : ℚ), (1 : ℚ)]]], Linf := [[(0 : ℚ), (0 : ℚ), (1 : ℚ)], [(0 : ℚ), (1 : ℚ), (0 : ℚ)], [(1 : ℚ), (0 : ℚ), (0 : ℚ)]] }
+def LCL_p_redP01 : LCert := { LC_p_redP01 with L := [[[(1/3 : ℚ), (0 : ℚ), (0 : ℚ)], [(0 : ℚ), (-1 : ℚ), (1 : ℚ)], [(0 : ℚ), (0 : ℚ), (-1 : ℚ)]], [[(0 : ℚ), (0 : ℚ), (1 : ℚ)], [(-1 : ℚ), (1 : ℚ), (0 : ℚ)], [(0 : ℚ), (-1 : ℚ), (1 : ℚ)]]], Linf := [[(1 : ℚ), (0 : ℚ), (0 : ℚ)], [(0 : ℚ), (0 : ℚ), (-1 : ℚ)], [(0 : ℚ), (-1 : ℚ), (0 : ℚ)]] }
+def LCL_p_notred : LCert := { LC_p_notred with L := [[[(1/3 : ℚ), (2/3 : ℚ), (-1/3 : ℚ)], [(1/3 : ℚ), (-1/3 : ℚ), (2/3 : ℚ)], [(1/3 : ℚ), (-1/3 : ℚ), (-1/3 : ℚ)]], [[(1 : ℚ), (0 : ℚ), (0 : ℚ)], [(0 : ℚ), (1 : ℚ), (0 : ℚ)], [(0 : ℚ), (0 : ℚ), (1 : ℚ)]]], Linf := [[(0 : ℚ), (0 : ℚ), (1 : ℚ)], [(0 : ℚ), (1 : ℚ), (0 : ℚ)], [(1 : ℚ), (0 : ℚ), (0 : ℚ)]] }
+def LCL_c_redP1p : LCert := { LC_c_redP1p with L := [[[(0 : ℚ), (1 : ℚ)], [(-1 : ℚ), (1 : ℚ)]], [[(1/2 : ℚ), (0 : ℚ)], [(1/4 : ℚ), (-1 : ℚ)]], [[(1/2 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ)], [(0 : ℚ), (0 : ℚ), (1/2 : ℚ), (0 : ℚ)], [(-1/2 : ℚ), (1 : ℚ), (-1 : ℚ), (1 : ℚ)], [(-1/2 : ℚ), (1/2 : ℚ), (-1/2 : ℚ), (1 : ℚ)]]], Linf := [[(1 : ℚ), (0 : ℚ)], [(-1 : ℚ), (1 : ℚ)]] }
+def LCL_c_c1p_c2 : LCert := { LC_c_c1p_c2 with L := [[[(-1/2 : ℚ), (0 : ℚ)], [(-1/2 : ℚ), (1/2 : ℚ)]], [[(-1/4 : ℚ), (1 : ℚ)], [(1/4 : ℚ), (1 : ℚ)]], [[(-1/4 : ℚ), (1/2 : ℚ), (-1/2 : ℚ), (1/2 : ℚ)], [(-1/4 : ℚ), (1/4 : ℚ), (-1/4 : ℚ), (1/2 : ℚ)], [(-1/4 : ℚ), (1/4 : ℚ), (-1/2 : ℚ), (1/2 : ℚ)], [(-1/4 : ℚ), (1/4 : ℚ), (-1/4 : ℚ), (1/4 : ℚ)]]], Linf := [[(-1 : ℚ), (1 : ℚ)], [(-1 : ℚ), (0 : ℚ)]] }
+def LCL_c_c1m_c2 : LCert := { LC_c_c1m_c2 with L := [[[(-1/2 : ℚ), (0 : ℚ)], [(1/2 : ℚ), (1/2 : ℚ)]], [[(1 : ℚ), (-1/4 : ℚ)], [(-1 : ℚ), (-1/4 : ℚ)]], [[(-1/4 : ℚ), (-1/2 : ℚ), (-1/2 : ℚ), (-1/2 : ℚ)], [(-1/4 : ℚ), (-1/4 : ℚ), (-1/4 : ℚ), (-1/2 : ℚ)], [(1/4 : ℚ), (1/4 : ℚ), (1/2 : ℚ), (1/2 : ℚ)], [(1/4 : ℚ), (1/4 : ℚ), (1/4 : ℚ), (1/4 : ℚ)]]], Linf := [[(-1 : ℚ), (-1 : ℚ)], [(1 : ℚ), (0 : ℚ)]] }
+def LCL_p_neg : LCert := { LC_p_neg with L := [[[(0 : ℚ), (2/3 : ℚ), (-1/3 : ℚ)], [(0 : ℚ), (1/3 : ℚ), (1/3 : ℚ)], [(1 : ℚ), (0 : ℚ), (0 : ℚ)]], [[(0 : ℚ), (-1 : ℚ), (-1 : ℚ)], [(0 : ℚ), (0 : ℚ), (-1 : ℚ)], [(1 : ℚ), (1 : ℚ), (1 : ℚ)]]], Linf := [[(0 : ℚ), (-1 : ℚ), (0 : ℚ)], [(-1 : ℚ), (0 : ℚ), (0 : ℚ)], [(0 : ℚ), (0 : ℚ), (1 : ℚ)]] }
+def LCL_c_neginf : LCert := { LC_c_neginf with L := [[[(0 : ℚ), (1 : ℚ)], [(1 : ℚ), (0 : ℚ)]], [[(1/2 : ℚ), (1/2 : ℚ)], [(1/2 : ℚ), (-1/2 : ℚ)]], [[(1/2 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ)], [(0 : ℚ), (0 : ℚ), (1/2 : ℚ), (0 : ℚ)], [(0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)], [(0 : ℚ), (1/2 : ℚ), (0 : ℚ), (0 : ℚ)]]], Linf := [[(0 : ℚ), (1 : ℚ)], [(1 : ℚ), (0 : ℚ)]] }
+def LCL_c_c1p_m2c0 : LCert := { LC_c_c1p_m2c0 with L := [[[(1 : ℚ), (0 : ℚ)], [(1 : ℚ), (-1 : ℚ)]], [[(1/4 : ℚ), (-1 : ℚ)], [(-1/4 : ℚ), (-1 : ℚ)]], [[(-1/2 : ℚ), (1 : ℚ), (-1 : ℚ), (1 : ℚ)], [(-1/2 : ℚ), (1/2 : ℚ), (-1/2 : ℚ), (1 : ℚ)], [(-1/2 : ℚ), (1/2 : ℚ), (-1 : ℚ), (1 : ℚ)], [(-1/2 : ℚ), (1/2 : ℚ), (-1/2 : ℚ), (1/2 : ℚ)]]], Linf := [[(-1 : ℚ), (1 : ℚ)], [(-1 : ℚ), (0 : ℚ)]] }
+def LCL_p_3inf_nofib : LCert := { LC_p_3inf_nofib with L := [], Linf := [[(1 : ℚ), (0 : ℚ), (0 : ℚ)], [(0 : ℚ), (0 : ℚ), (1 : ℚ)], [(0 : ℚ), (1 : ℚ), (0 : ℚ)]] }
+def LCL_s_zero : LCert := { LC_s_zero with L := [[[(1/2 : ℚ), (1/2 : ℚ)], [(1/2 : ℚ), (-1/2 : ℚ)]]], Linf := [[(1/2 : ℚ), (1/2 : ℚ)], [(1/2 : ℚ), (-1/2 : ℚ)]] }
+def LCL_s_infs : LCert := { LC_s_infs with L := [[[(1/2 : ℚ), (1/2 : ℚ)], [(1/2 : ℚ), (-1/2 : ℚ)]]], Linf := [[(1/2 : ℚ), (1/2 : ℚ)], [(1/2 : ℚ), (-1/2 : ℚ)]] }
+def LCL_s_3infp : LCert := { LC_s_3infp with L := [[[(1/2 : ℚ), (1/2 : ℚ)], [(1/2 : ℚ), (-1/2 : ℚ)]]], Linf := [[(0 : ℚ), (1 : ℚ)], [(1/2 : ℚ), (0 : ℚ)]] }
+def LCL_s_infp_minfm : LCert := { LC_s_infp_minfm with L := [[[(1/2 : ℚ), (1/2 : ℚ)], [(1/2 : ℚ), (-1/2 : ℚ)]]], Linf := [[(0 : ℚ), (1 : ℚ)], [(1/2 : ℚ), (0 : ℚ)]] }
+def LCL_s_mix : LCert := { LC_s_mix with L := [[[(1/2 : ℚ), (0 : ℚ)], [(0 : ℚ), (-1 : ℚ)]]], Linf := [[(1/2 : ℚ), (0 : ℚ)], [(1/2 : ℚ), (-1 : ℚ)]] }
+def LCL_s_red0 : LCert := { LC_s_red0 with L := [[[(1/2 : ℚ), (1/2 : ℚ)], [(1/2 : ℚ), (-1/2 : ℚ)]]], Linf := [[(1 : ℚ), (0 : ℚ)], [(0 : ℚ), (-1/2 : ℚ)]] }
+def LCL_e_zero : LCert := { LC_e_zero with L := [[[(1 : ℚ), (0 : ℚ)], [(0 : ℚ), (1 : ℚ)]], [[(1 : ℚ), (0 : ℚ)], [(0 : ℚ), (1 : ℚ)]]], Linf := [[(1 : ℚ), (0 : ℚ)], [(0 : ℚ), (1 : ℚ)]] }
+def LCL_e_3P0 : LCert := { LC_e_3P0 with L := [[[(0 : ℚ), (1 : ℚ)], [(1 : ℚ), (0 : ℚ)]], [[(1 : ℚ), (0 : ℚ)], [(0 : ℚ), (1 : ℚ)]]], Linf := [[(1 : ℚ), (0 : ℚ)], [(0 : ℚ), (1 : ℚ)]] }
+def LCL_e_P0_minf : LCert := { LC_e_P0_minf with L := [[[(0 : ℚ), (1 : ℚ)], [(1 : ℚ), (0 : ℚ)]], [[(1 : ℚ), (0 : ℚ)], [(0 : ℚ), (1 : ℚ)]]], Linf := [[(0 : ℚ), (1 : ℚ)], [(1 : ℚ), (0 : ℚ)]] }
+def LCL_e_2P0_m2inf : LCert := { LC_e_2P0_m2inf with L := [[[(1 : ℚ), (0 : ℚ)], [(0 : ℚ), (1 : ℚ)]], [[(1 : ℚ), (0 : ℚ)], [(0 : ℚ), (1 : ℚ)]]], Linf := [[(1 : ℚ), (0 : ℚ)], [(0 : ℚ), (1 : ℚ)]] }
+def LCL_e_P1 : LCert := { LC_e_P1 with L := [[[(1 : ℚ), (0 : ℚ)], [(0 : ℚ), (1 : ℚ)]], [[(1 : ℚ), (0 : ℚ)], [(0 : ℚ), (1 : ℚ)]]], Linf := [[(1 : ℚ), (0 : ℚ)], [(0 : ℚ), (1 : ℚ)]] }
+def LCL_e_mix : LCert := { LC_e_mix with L := [[[(0 : ℚ), (-1 : ℚ)], [(-1 : ℚ), (0 : ℚ)]], [[(1 : ℚ), (0 : ℚ)], [(0 : ℚ), (1 : ℚ)]]], Linf := [[(0 : ℚ), (1 : ℚ)], [(1 : ℚ), (0 : ℚ)]] }
+def LCL_F_p_8inf_drop : LCert := { LC_F_p_8inf_drop with L := [[[(1/3 : ℚ), (2/3 : ℚ), (-1/3 : ℚ)], [(1/3 : ℚ), (-1/3 : ℚ), (2/3 : ℚ)], [(1/3 : ℚ), (-1/3 : ℚ), (-1/3 : ℚ)]], [[(1 : ℚ), (0 : ℚ), (0 : ℚ)], [(0 : ℚ), (1 : ℚ), (0 : ℚ)], [(0 : ℚ), (0 : ℚ), (1 : ℚ)]]], Linf := [[(0 : ℚ), (0 : ℚ), (0 : ℚ)], [(0 : ℚ), (1 : ℚ), (0 : ℚ)], [(1 : ℚ), (0 : ℚ), (0 : ℚ)]] }
+def LCL_F_p_8inf_extra : LCert := { LC_F_p_8inf_extra with L := [[[(1/3 : ℚ), (2/3 : ℚ), (-1/3 : ℚ)], [(1/3 : ℚ), (-1/3 : ℚ), (2/3 : ℚ)], [(1/3 : ℚ), (-1/3 : ℚ), (-1/3 : ℚ)]], [[(1 : ℚ), (0 : ℚ), (0 : ℚ)], [(0 : ℚ), (1 : ℚ), (0 : ℚ)], [(0 : ℚ), (0 : ℚ), (1 : ℚ)]]], Linf := [[(0 : ℚ), (0 : ℚ), (0 : ℚ)], [(0 : ℚ), (1 : ℚ), (0 : ℚ)], [(1 : ℚ), (0 : ℚ), (0 : ℚ)]] }
+def LCL_F_p_8inf_move : LCert := { LC_F_p_8inf_move with L := [[[(1/3 : ℚ), (2/3 : ℚ), (-1/3 : ℚ)], [(1/3 : ℚ), (-1/3 : ℚ), (2/3 : ℚ)], [(1/3 : ℚ), (-1/3 : ℚ), (-1/3 : ℚ)]], [[(1 : ℚ), (0 : ℚ), (0 : ℚ)], [(0 : ℚ), (1 : ℚ), (0 : ℚ)], [(0 : ℚ), (0 : ℚ), (1 : ℚ)]]], Linf := [[(0 : ℚ), (0 : ℚ), (0 : ℚ)], [(0 : ℚ), (1 : ℚ), (0 : ℚ)], [(0 : ℚ), (0 : ℚ), (0 : ℚ)]] }
+def LCL_F_p_mix_timespi0 : LCert := { LC_F_p_mix_timespi0 with L := [[[(0 : ℚ), (0 : ℚ), (0 : ℚ)], [(0 : ℚ), (-1 : ℚ), (0 : ℚ)], [(0 : ℚ), (-1/2 : ℚ), (-1/2 : ℚ)]], [[(0 : ℚ), (0 : ℚ), (1 : ℚ)], [(-1 : ℚ), (1 : ℚ), (0 : ℚ)], [(0 : ℚ), (-1 : ℚ), (1 : ℚ)]]], Linf := [[(0 : ℚ), (0 : ℚ), (0 : ℚ)], [(0 : ℚ), (-1 : ℚ), (0 : ℚ)], [(-1 : ℚ), (0 : ℚ), (0 : ℚ)]] }
+def LCL_F_p_mix_divpi0 : LCert := { LC_F_p_mix_divpi0 with L := [[[(0 : ℚ), (0 : ℚ), (0 : ℚ)], [(0 : ℚ), (-1 : ℚ), (0 : ℚ)], [(0 : ℚ), (-1/2 : ℚ), (-1/2 : ℚ)]], [[(0 : ℚ), (0 : ℚ), (1 : ℚ)], [(-1 : ℚ), (1 : ℚ), (0 : ℚ)], [(0 : ℚ), (-1 : ℚ), (1 : ℚ)]]], Linf := [[(0 : ℚ), (0 : ℚ), (0 : ℚ)], [(0 : ℚ), (-1 : ℚ), (0 : ℚ)], [(-1 : ℚ), (0 : ℚ), (0 : ℚ)]] }
+def LCL_F_p_mix_timespi0_dadj : LCert := { LC_F_p_mix_timespi0_dadj with L := [[[(0 : ℚ), (0 : ℚ), (0 : ℚ)], [(0 : ℚ), (-1 : ℚ), (0 : ℚ)], [(0 : ℚ), (-1/2 : ℚ), (-1/2 : ℚ)]], [[(0 : ℚ), (0 : ℚ), (1 : ℚ)], [(-1 : ℚ), (1 : ℚ), (0 : ℚ)], [(0 : ℚ), (-1 : ℚ), (1 : ℚ)]]], Linf := [[(0 : ℚ), (0 : ℚ), (1 : ℚ)], [(0 : ℚ), (-1 : ℚ), (0 : ℚ)], [(-1 : ℚ), (0 : ℚ), (0 : ℚ)]] }
+def LCL_F_p_P1_allpi1_dadj : LCert := { LC_F_p_P1_allpi1_dadj with L := [[[(1/3 : ℚ), (2/3 : ℚ), (-1/3 : ℚ)], [(1/3 : ℚ), (-1/3 : ℚ), (2/3 : ℚ)], [(1/3 : ℚ), (-1/3 : ℚ), (-1/3 : ℚ)]], [[(0 : ℚ), (0 : ℚ), (0 : ℚ)], [(0 : ℚ), (3/2 : ℚ), (0 : ℚ)], [(0 : ℚ), (0 : ℚ), (3/4 : ℚ)]]], Linf := [[(1 : ℚ), (0 : ℚ), (0 : ℚ)], [(0 : ℚ), (0 : ℚ), (1 : ℚ)], [(0 : ℚ), (1 : ℚ), (0 : ℚ)]] }
+def LCL_F_c_mix_nonreduced : LCert := { LC_F_c_mix_nonreduced with L := [[[(1 : ℚ), (0 : ℚ)], [(1 : ℚ), (-1 : ℚ)]], [[(1/4 : ℚ), (-1 : ℚ)], [(-1/2 : ℚ), (0 : ℚ)]], [[(-1 : ℚ), (1 : ℚ), (-1 : ℚ), (2 : ℚ)], [(-1/2 : ℚ), (1 : ℚ), (-1 : ℚ), (1 : ℚ)], [(1 : ℚ), (-1 : ℚ), (1 : ℚ), (-3 : ℚ)], [(1/2 : ℚ), (-3/2 : ℚ), (1 : ℚ), (-1 : ℚ)]]], Linf := [[(-1 : ℚ), (1 : ℚ)], [(-1 : ℚ), (0 : ℚ)]] }
+def LCL_F_c_P2_drop : LCert := { LC_F_c_P2_drop with L := [[[(1 : ℚ), (0 : ℚ)], [(0 : ℚ), (1 : ℚ)]], [[(1/2 : ℚ), (1/2 : ℚ)], [(1/2 : ℚ), (-1/2 : ℚ)]], [[(0 : ℚ), (0 : ℚ), (1 : ℚ), (0 : ℚ)], [(1/2 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ)], [(0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)], [(0 : ℚ), (1/2 : ℚ), (0 : ℚ), (0 : ℚ)]]], Linf := [[(0 : ℚ), (0 : ℚ)], [(0 : ℚ), (1 : ℚ)]] }
+def LCL_F_p_4inf_wrongD : LCert := { LC_F_p_4inf_wrongD with L := [[[(0 : ℚ), (1 : ℚ), (0 : ℚ)], [(0 : ℚ), (0 : ℚ), (1 : ℚ)], [(0 : ℚ), (-1/2 : ℚ), (-1/2 : ℚ)]], [[(1 : ℚ), (0 : ℚ), (0 : ℚ)], [(0 : ℚ), (1 : ℚ), (0 : ℚ)], [(0 : ℚ), (0 : ℚ), (1 : ℚ)]]], Linf := [[(0 : ℚ), (1 : ℚ), (0 : ℚ)], [(1 : ℚ), (0 : ℚ), (0 : ℚ)], [(0 : ℚ), (0 : ℚ), (1 : ℚ)]] }
+def LCL_F_c_2inf_wrongD : LCert := { LC_F_c_2inf_wrongD with L := [[[(0 : ℚ), (1 : ℚ)], [(0 : ℚ), (0 : ℚ)]], [[(1/2 : ℚ), (1/2 : ℚ)], [(1/2 : ℚ), (-1/2 : ℚ)]], [[(0 : ℚ), (0 : ℚ), (1 : ℚ), (0 : ℚ)], [(1/2 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ)], [(0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)], [(0 : ℚ), (1/2 : ℚ), (0 : ℚ), (0 : ℚ)]]], Linf := [[(1 : ℚ), (0 : ℚ)], [(0 : ℚ), (1 : ℚ)]] }
+def LCL_F_p_mix_timesrho : LCert := { LC_F_p_mix_timesrho with L := [[[(-1/6 : ℚ), (0 : ℚ), (0 : ℚ)], [(-1/9 : ℚ), (-1 : ℚ), (1 : ℚ)], [(-1/9 : ℚ), (0 : ℚ), (-1 : ℚ)]], [[(0 : ℚ), (0 : ℚ), (-1 : ℚ)], [(-1 : ℚ), (1 : ℚ), (0 : ℚ)], [(0 : ℚ), (-1 : ℚ), (1 : ℚ)]]], Linf := [[(0 : ℚ), (0 : ℚ), (1 : ℚ)], [(0 : ℚ), (-1 : ℚ), (0 : ℚ)], [(-1 : ℚ), (0 : ℚ), (0 : ℚ)]] }
+def LCL_F_p_mix_allpi0_dadj : LCert := { LC_F_p_mix_allpi0_dadj with L := [[[(0 : ℚ), (0 : ℚ), (0 : ℚ)], [(0 : ℚ), (0 : ℚ), (0 : ℚ)], [(0 : ℚ), (0 : ℚ), (0 : ℚ)]], [[(0 : ℚ), (0 : ℚ), (1 : ℚ)], [(-1 : ℚ), (1 : ℚ), (0 : ℚ)], [(0 : ℚ), (-1 : ℚ), (1 : ℚ)]]], Linf := [[(0 : ℚ), (0 : ℚ), (1 : ℚ)], [(0 : ℚ), (-1 : ℚ), (0 : ℚ)], [(-1 : ℚ), (0 : ℚ), (0 : ℚ)]] }
+def LCL_F_p_fib0_m_allpi0_dadj : LCert := { LC_F_p_fib0_m_allpi0_dadj with L := [[[(0 : ℚ), (0 : ℚ), (0 : ℚ)], [(0 : ℚ), (0 : ℚ), (0 : ℚ)], [(0 : ℚ), (0 : ℚ), (0 : ℚ)]], [[(1 : ℚ), (0 : ℚ), (0 : ℚ)], [(0 : ℚ), (1 : ℚ), (0 : ℚ)], [(0 : ℚ), (0 : ℚ), (1 : ℚ)]]], Linf := [[(1 : ℚ), (0 : ℚ), (0 : ℚ)], [(0 : ℚ), (0 : ℚ), (1 : ℚ)], [(0 : ℚ), (1 : ℚ), (0 : ℚ)]] }
+def LCL_F_c_P0_allpi0_dadj : LCert := { LC_F_c_P0_allpi0_dadj with L := [[[(0 : ℚ), (0 : ℚ)], [(0 : ℚ), (0 : ℚ)]], [[(1/2 : ℚ), (1/2 : ℚ)], [(1/2 : ℚ), (-1/2 : ℚ)]], [[(1/2 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ)], [(0 : ℚ), (0 : ℚ), (1/2 : ℚ), (0 : ℚ)], [(0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)], [(0 : ℚ), (1/2 : ℚ), (0 : ℚ), (0 : ℚ)]]], Linf := [[(1 : ℚ), (0 : ℚ)], [(0 : ℚ), (1 : ℚ)]] }
+def LCL_F_c_mix_allpi1_dadj : LCert := { LC_F_c_mix_allpi1_dadj with L := [[[(1 : ℚ), (0 : ℚ)], [(1 : ℚ), (-1 : ℚ)]], [[(5/23 : ℚ), (-28/23 : ℚ)], [(-3/23 : ℚ), (-20/23 : ℚ)]], [[(-1 : ℚ), (1 : ℚ), (-1 : ℚ), (2 : ℚ)], [(-1/2 : ℚ), (1 : ℚ), (-1 : ℚ), (1 : ℚ)], [(-1 : ℚ), (1 : ℚ), (-1 : ℚ), (1 : ℚ)], [(-1/2 : ℚ), (1/2 : ℚ), (-1 : ℚ), (1 : ℚ)]]], Linf := [[(-1 : ℚ), (1 : ℚ)], [(-1 : ℚ), (0 : ℚ)]] }
+def LCL_F_p_mix_timespi1_dadj : LCert := { LC_F_p_mix_timespi1_dadj with L := [[[(-1/3 : ℚ), (0 : ℚ), (0 : ℚ)], [(-1/9 : ℚ), (-1 : ℚ), (1 : ℚ)], [(-1/9 : ℚ), (0 : ℚ), (-1 : ℚ)]], [[(0 : ℚ), (0 : ℚ), (0 : ℚ)], [(-1 : ℚ), (0 : ℚ), (0 : ℚ)], [(-1/2 : ℚ), (-1/2 : ℚ), (0 : ℚ)]]], Linf := [[(0 : ℚ), (0 : ℚ), (1 : ℚ)], [(0 : ℚ), (-1 : ℚ), (0 : ℚ)], [(-1 : ℚ), (0 : ℚ), (0 : ℚ)]] }
+end Risch.GC.K0T29
+
+/-! # Appendix B: tests (`#guard`s; data from `prod.py`, untrusted; L from the checker's own bands) -/
+
+namespace Risch.GC.K0T29
+open Risch.GC.K0W
+
+open CompPoly IsDedekindDomain
+
+/-! ## Sanity: the definitions are not vacuous -/
+
+section Sanity
+
+variable (C : Curve) [Fact (Irreducible C.toPolyK)]
+
+-- `0 ∈ L(D)` for every `D`; `1 ∈ L(0)`
+example (D : Divisor C) : (0 : FF C) ∈ LSpace C D := fun p => by
+  cases p <;> simp [Place.val]
+example : (1 : FF C) ∈ LSpace C 0 := fun p => by
+  cases p <;> simp [Place.val]
+-- `D = D + (1)`; `0` has no divisor
+example (D : Divisor C) : PrincipalRel C D D 1 :=
+  ⟨one_ne_zero, fun p => by cases p <;> simp [Place.val]⟩
+example (D E : Divisor C) : ¬ PrincipalRel C D E 0 := fun h => h.1 rfl
+
+end Sanity
+
+-- the curves at infinity (E = 2 for the cusp, E = 2 for the Picard curve y³ = x⁴ + 1)
+#guard C_cusp.infExp == 2 && C_cusp.atInf.low == [ofList [0, -1], 0]
+#guard C_pic.infExp == 2 && C_pic.atInf.low == [ofList [0, 0, -1, 0, 0, 0, -1], 0, 0]
+-- `recip`, `piPow`, `iget`, `resCoords`
+#guard recip (ofList [1, 2]) 3 == ofList [0, 0, 2, 1]
+#guard piPow [pX, ofList [-1, 1]] [2, 1] == pX ^ 2 * ofList [-1, 1]
+#guard iget [1, 2] (-1) == 0 && iget [1, 2] 1 == 2
+#guard resCoords (ofList [1, 1, 1]) (ofList [0, 0, 1]) == [-1, -1]
+#guard leftInv [[1, 0], [0, 1]] [[1, 0], [0, 1]] && !leftInv [[1, 0], [0, 1]] [[1, 0], [0, 0]]
+
+/-! ## Supports (G1/G2 data: maximal orders, the local order at `t`, fibres) -/
+
+#guard gSupp C_cusp B_cusp MC_cusp Bi_cusp MCi_cusp S_cusp
+#guard gSupp C_pic B_pic MC_pic Bi_pic MCi_pic S_pic
+-- a support with a fibre listed twice (not distinct) is refused
+#guard !gSupp C_pic B_pic MC_pic Bi_pic MCi_pic ⟨[FW_pic0, FW_pic0, FW_pic1], FWi_pic⟩
+-- forgery: a checked fibre of `C.atInf` over `t − 1` (two finite places of `FF C`) passed off as
+-- the fibre at infinity; only the `π = t` conjunct refuses it
+#guard gFibre C_cusp.atInf Bi_cusp FWt1_cusp
+#guard !gSupp C_cusp B_cusp MC_cusp Bi_cusp MCi_cusp ⟨S_cusp.fins, FWt1_cusp⟩
+-- a finite fibre with a place missing; an empty fibre at infinity
+#guard !gSupp C_pic B_pic MC_pic Bi_pic MCi_pic
+  ⟨[{ FW_pic0 with places := FW_pic0.places.take 1, sep := [] }, FW_pic1], FWi_pic⟩
+#guard !gSupp C_pic B_pic MC_pic Bi_pic MCi_pic ⟨S_pic.fins, { FWi_pic with places := [] }⟩
+
+/-! ## G3b: honest `L(D)` certificates (ℓ = Σ max(0, dⱼ + 1); expected values from Riemann–Roch,
+genus 0 (cusp) and 3 (Picard curve), or worked by hand) -/
+
+def ellOf (lc : LCert) : ℕ := (lc.d.map fun dj => (dj + 1).toNat).sum
+
+#guard gL C_cusp B_cusp MC_cusp Bi_cusp MCi_cusp S_cusp M_c_zero LCL_c_zero && ellOf LCL_c_zero == 1
+#guard gL C_cusp B_cusp MC_cusp Bi_cusp MCi_cusp S_cusp M_c_P0 LCL_c_P0 && ellOf LCL_c_P0 == 2
+#guard gL C_cusp B_cusp MC_cusp Bi_cusp MCi_cusp S_cusp M_c_2inf LCL_c_2inf && ellOf LCL_c_2inf == 3
+#guard gL C_cusp B_cusp MC_cusp Bi_cusp MCi_cusp S_cusp M_c_P1p_minf LCL_c_P1p_minf && ellOf LCL_c_P1p_minf == 1
+#guard gL C_cusp B_cusp MC_cusp Bi_cusp MCi_cusp S_cusp M_c_negP0 LCL_c_negP0 && ellOf LCL_c_negP0 == 0
+-- a place of degree 4 (over x² − 2, residue field ℚ(2^{1/4})): ℓ = 4 + 1
+#guard gL C_cusp B_cusp MC_cusp Bi_cusp MCi_cusp S_cusp M_c_P2 LCL_c_P2 && ellOf LCL_c_P2 == 5
+#guard gL C_cusp B_cusp MC_cusp Bi_cusp MCi_cusp S_cusp M_c_mix LCL_c_mix && ellOf LCL_c_mix == 4
+#guard gL C_pic B_pic MC_pic Bi_pic MCi_pic S_pic M_p_zero LCL_p_zero && ellOf LCL_p_zero == 1
+#guard gL C_pic B_pic MC_pic Bi_pic MCi_pic S_pic M_p_P01 LCL_p_P01 && ellOf LCL_p_P01 == 1
+#guard gL C_pic B_pic MC_pic Bi_pic MCi_pic S_pic M_p_3inf LCL_p_3inf && ellOf LCL_p_3inf == 2
+-- the canonical class 4∞ of the smooth plane quartic: ℓ = g = 3
+#guard gL C_pic B_pic MC_pic Bi_pic MCi_pic S_pic M_p_4inf LCL_p_4inf && ellOf LCL_p_4inf == 3
+#guard gL C_pic B_pic MC_pic Bi_pic MCi_pic S_pic M_p_8inf LCL_p_8inf && ellOf LCL_p_8inf == 6
+#guard gL C_pic B_pic MC_pic Bi_pic MCi_pic S_pic M_p_P0w LCL_p_P0w && ellOf LCL_p_P0w == 1
+#guard gL C_pic B_pic MC_pic Bi_pic MCi_pic S_pic M_p_P1 LCL_p_P1 && ellOf LCL_p_P1 == 2
+-- 6∞ − (x)₀ ~ 3∞
+#guard gL C_pic B_pic MC_pic Bi_pic MCi_pic S_pic M_p_fib0_m LCL_p_fib0_m && ellOf LCL_p_fib0_m == 2
+#guard gL C_pic B_pic MC_pic Bi_pic MCi_pic S_pic M_p_mix LCL_p_mix && ellOf LCL_p_mix == 3
+#guard gL C_pic B_pic MC_pic Bi_pic MCi_pic S_pic M_p_red0 LCL_p_red0 && ellOf LCL_p_red0 == 0
+#guard gL C_pic B_pic MC_pic Bi_pic MCi_pic S_pic M_p_redP01 LCL_p_redP01 && ellOf LCL_p_redP01 == 0
+#guard gL C_pic B_pic MC_pic Bi_pic MCi_pic S_pic M_p_notred LCL_p_notred && ellOf LCL_p_notred == 1
+#guard gL C_cusp B_cusp MC_cusp Bi_cusp MCi_cusp S_cusp M_c_redP1p LCL_c_redP1p && ellOf LCL_c_redP1p == 1
+#guard gL C_cusp B_cusp MC_cusp Bi_cusp MCi_cusp S_cusp M_c_c1p_c2 LCL_c_c1p_c2 && ellOf LCL_c_c1p_c2 == 0
+#guard gL C_cusp B_cusp MC_cusp Bi_cusp MCi_cusp S_cusp M_c_c1m_c2 LCL_c_c1m_c2 && ellOf LCL_c_c1m_c2 == 0
+#guard gL C_pic B_pic MC_pic Bi_pic MCi_pic S_pic M_p_neg LCL_p_neg && ellOf LCL_p_neg == 0
+#guard gL C_cusp B_cusp MC_cusp Bi_cusp MCi_cusp S_cusp M_c_neginf LCL_c_neginf && ellOf LCL_c_neginf == 0
+
+-- an empty finite support (D = 3∞ listed with no finite fibres; δ = h = g = 1)
+#guard gL C_pic B_pic MC_pic Bi_pic MCi_pic S_pic_nofib M_p_3inf_nofib LCL_p_3inf_nofib &&
+  ellOf LCL_p_3inf_nofib == 2
+#guard gL C_cusp B_cusp MC_cusp Bi_cusp MCi_cusp S_cusp M_c_c1p_m2c0 LCL_c_c1p_m2c0 && ellOf LCL_c_c1p_m2c0 == 0
+
+-- v2 (review L-2): y² = x⁶ + 1 (genus 2; two rational places at infinity, ∞₊ and ∞₋, with a
+-- separator; its curve at infinity is itself) and y² = x³ + x (genus 1; a ramified rational place
+-- at x = 0 whose expansion y = s(1 + s⁴)^{1/2} does not terminate; a place of degree 2 over x − 1)
+#guard gSupp C_six B_six MC_six Bi_six MCi_six S_six && C_six.atInf.low == C_six.low
+#guard gSupp C_ell B_ell MC_ell Bi_ell MCi_ell S_ell
+#guard gL C_six B_six MC_six Bi_six MCi_six S_six M_s_zero LCL_s_zero && ellOf LCL_s_zero == 1
+-- (x)_∞ = ∞₊ + ∞₋: ℓ = 2 (1, x)
+#guard gL C_six B_six MC_six Bi_six MCi_six S_six M_s_infs LCL_s_infs && ellOf LCL_s_infs == 2
+-- deg 3 > 2g − 2: ℓ = 3 − 2 + 1
+#guard gL C_six B_six MC_six Bi_six MCi_six S_six M_s_3infp LCL_s_3infp && ellOf LCL_s_3infp == 2
+#guard gL C_six B_six MC_six Bi_six MCi_six S_six M_s_infp_minfm LCL_s_infp_minfm && ellOf LCL_s_infp_minfm == 0
+#guard gL C_six B_six MC_six Bi_six MCi_six S_six M_s_mix LCL_s_mix && ellOf LCL_s_mix == 2
+#guard gL C_six B_six MC_six Bi_six MCi_six S_six M_s_red0 LCL_s_red0 && ellOf LCL_s_red0 == 0
+#guard gL C_ell B_ell MC_ell Bi_ell MCi_ell S_ell M_e_zero LCL_e_zero && ellOf LCL_e_zero == 1
+#guard gL C_ell B_ell MC_ell Bi_ell MCi_ell S_ell M_e_3P0 LCL_e_3P0 && ellOf LCL_e_3P0 == 3
+-- P0 − ∞ is 2-torsion, not 0; 2P0 − 2∞ = (x)
+#guard gL C_ell B_ell MC_ell Bi_ell MCi_ell S_ell M_e_P0_minf LCL_e_P0_minf && ellOf LCL_e_P0_minf == 0
+#guard gL C_ell B_ell MC_ell Bi_ell MCi_ell S_ell M_e_2P0_m2inf LCL_e_2P0_m2inf && ellOf LCL_e_2P0_m2inf == 1
+#guard gL C_ell B_ell MC_ell Bi_ell MCi_ell S_ell M_e_P1 LCL_e_P1 && ellOf LCL_e_P1 == 2
+#guard gL C_ell B_ell MC_ell Bi_ell MCi_ell S_ell M_e_mix LCL_e_mix && ellOf LCL_e_mix == 4
+-- (x) = 2·P0 − 2∞ on y² = x³ + x (the ramified place's order read from the non-terminating series)
+#guard gPrin C_ell B_ell MC_ell Bi_ell MCi_ell S_ell ⟨[[2], [0]], [0]⟩ ⟨[[0], [0]], [2]⟩
+  ⟨[pX, 0], [0, 0], [1, 0], [1, 0]⟩
+-- (x) = P01 + P0m − ∞₊ − ∞₋ on y² = x⁶ + 1; 0 is reduced along ∞₊
+#guard gPrin C_six B_six MC_six Bi_six MCi_six S_six ⟨[[1, 1]], [0, 0]⟩ ⟨[[0, 0]], [1, 1]⟩
+  ⟨[pX, 0], [0], [1, 0], [1]⟩
+#guard gRed C_six B_six MC_six Bi_six MCi_six S_six ⟨[[0, 0]], [0, 0]⟩ (true, 0, 0) LCL_s_red0
+-- M-3's control: on y² = x⁶ + 1 one witness of the finite place (0, 1) passes as a place of
+-- C.atInf = C too; D-S7 (v2) dispatches on A.1, so the place it names is on A's side
+#guard gPlace C_six B_six pX PW_six_s01 && gPlace C_six.atInf Bi_six pX PW_six_s01
+
+/-! ## G3b: forgeries (rule 9b; every witness rebuilt, L from the forged data's own bands) -/
+
+-- a basis missing an element (dⱼ − 1), an extra element (dⱼ + 1), an element moved (Σ d kept)
+#guard !gL C_pic B_pic MC_pic Bi_pic MCi_pic S_pic M_F_p_8inf_drop_M LCL_F_p_8inf_drop
+#guard !gL C_pic B_pic MC_pic Bi_pic MCi_pic S_pic M_F_p_8inf_extra_M LCL_F_p_8inf_extra
+#guard !gL C_pic B_pic MC_pic Bi_pic MCi_pic S_pic M_F_p_8inf_move_M LCL_F_p_8inf_move
+#guard !gL C_cusp B_cusp MC_cusp Bi_cusp MCi_cusp S_cusp M_F_c_P2_drop_M LCL_F_c_P2_drop
+-- v₀·π (not spanning at π), v₀/π (not in the ideal), v₀·π with d₀ − deg π (∞ kept consistent),
+-- all vⱼ/π with d + deg π
+#guard !gL C_pic B_pic MC_pic Bi_pic MCi_pic S_pic M_F_p_mix_timespi0_M LCL_F_p_mix_timespi0
+#guard !gL C_pic B_pic MC_pic Bi_pic MCi_pic S_pic M_F_p_mix_divpi0_M LCL_F_p_mix_divpi0
+#guard !gL C_pic B_pic MC_pic Bi_pic MCi_pic S_pic M_F_p_mix_timespi0_dadj_M LCL_F_p_mix_timespi0_dadj
+#guard !gL C_pic B_pic MC_pic Bi_pic MCi_pic S_pic M_F_p_P1_allpi1_dadj_M LCL_F_p_P1_allpi1_dadj
+-- all vⱼ/π with d + deg π (the elements leave the ideal at π; ∞ consistent)
+#guard !gL C_pic B_pic MC_pic Bi_pic MCi_pic S_pic M_F_p_mix_allpi0_dadj_M LCL_F_p_mix_allpi0_dadj
+#guard !gL C_pic B_pic MC_pic Bi_pic MCi_pic S_pic M_F_p_fib0_m_allpi0_dadj_M LCL_F_p_fib0_m_allpi0_dadj
+#guard !gL C_cusp B_cusp MC_cusp Bi_cusp MCi_cusp S_cusp M_F_c_P0_allpi0_dadj_M LCL_F_c_P0_allpi0_dadj
+#guard !gL C_cusp B_cusp MC_cusp Bi_cusp MCi_cusp S_cusp M_F_c_mix_allpi1_dadj_M LCL_F_c_mix_allpi1_dadj
+-- v₀·(x − 1), d₀ − 3, and the left inverse for the second fibre left out (so its K2 and K5 would
+-- be skipped)
+#guard !gL C_pic B_pic MC_pic Bi_pic MCi_pic S_pic M_F_p_mix_timespi1_dadj_M
+  { LCL_F_p_mix_timespi1_dadj with L := LCL_F_p_mix_timespi1_dadj.L.take 1 }
+#guard !gL C_pic B_pic MC_pic Bi_pic MCi_pic S_pic M_F_p_mix_timespi1_dadj_M LCL_F_p_mix_timespi1_dadj
+-- v₀·(x − 2), d₀ − 1: a prime outside the support divides v₀; the infinite side stays consistent
+#guard !gL C_pic B_pic MC_pic Bi_pic MCi_pic S_pic M_F_p_mix_timesrho_M LCL_F_p_mix_timesrho
+-- a non-reduced basis (v₀ += x^big v₁)
+#guard !gL C_cusp B_cusp MC_cusp Bi_cusp MCi_cusp S_cusp M_F_c_mix_nonreduced_M LCL_F_c_mix_nonreduced
+-- the certificate of D checked (with L rebuilt) for D + P
+#guard !gL C_pic B_pic MC_pic Bi_pic MCi_pic S_pic M_F_p_4inf_wrongD_M LCL_F_p_4inf_wrongD
+#guard !gL C_cusp B_cusp MC_cusp Bi_cusp MCi_cusp S_cusp M_F_c_2inf_wrongD_M LCL_F_c_2inf_wrongD
+-- the honest certificate of D checked for another divisor (L not rebuilt)
+#guard !gL C_pic B_pic MC_pic Bi_pic MCi_pic S_pic M_p_8inf LCL_p_4inf
+-- a perturbed left inverse; wrong shapes. `g = 1` for a divisor with a positive finite part: K4g is a
+-- proof-route conjunct (D-S4 holds without it), guarded so the route's witness stays checked
+#guard !gL C_pic B_pic MC_pic Bi_pic MCi_pic S_pic M_p_mix
+  { LCL_p_mix with Linf := (LCL_p_mix.Linf.modify 0 fun r => r.modify 0 (· + 1)) }
+#guard !gL C_pic B_pic MC_pic Bi_pic MCi_pic S_pic M_p_mix
+  { LCL_p_mix with L := LCL_p_mix.L.modify 0 fun M => M.modify 0 fun r => r.modify 0 (· + 1) }
+#guard !gL C_pic B_pic MC_pic Bi_pic MCi_pic S_pic M_p_mix { LCL_p_mix with gexp := [0, 0] }
+#guard !gL C_pic B_pic MC_pic Bi_pic MCi_pic S_pic M_p_mix { LCL_p_mix with d := [1, 0] }
+#guard !gL C_pic B_pic MC_pic Bi_pic MCi_pic S_pic ⟨[[1, 0]], [0]⟩ LCL_p_P01
+-- an empty left inverse
+#guard !gL C_pic B_pic MC_pic Bi_pic MCi_pic S_pic M_p_mix { LCL_p_mix with Linf := [] }
+-- a zero column of N (the K4 relation fails)
+#guard !gL C_pic B_pic MC_pic Bi_pic MCi_pic S_pic M_p_mix
+  { LCL_p_mix with N := LCL_p_mix.N.map fun r => r.modify 0 fun _ => 0 }
+-- δ one power too small (vⱼ's denominators not covered)
+#guard !gL C_pic B_pic MC_pic Bi_pic MCi_pic S_pic M_p_mix
+  { LCL_p_mix with dexp := LCL_p_mix.dexp.modify 0 (· - 1) }
+
+/-! ## G4a: principal divisors (Picard curve: fibres [x: P01, P0w], [x − 1: P1]; ∞ rational, e = 3) -/
+
+-- (x) = P01 + P0w − 3∞
+def PC_x : PCert := ⟨[pX, 0, 0], [0, 0], [1, 0, 0], [1, 0]⟩
+#guard gPrin C_pic B_pic MC_pic Bi_pic MCi_pic S_pic ⟨[[1, 1], [0]], [0]⟩ ⟨[[0, 0], [0]], [3]⟩ PC_x
+-- (y − 1) = 4·P01 − 4∞; (y − 1)⁻¹ = (y² + y + 1)/x⁴
+def PC_y1 : PCert := ⟨[-1, 1, 0], [0, 0], [1, 1, 1], [4, 0]⟩
+#guard gPrin C_pic B_pic MC_pic Bi_pic MCi_pic S_pic ⟨[[4, 0], [0]], [0]⟩ ⟨[[0, 0], [0]], [4]⟩ PC_y1
+-- ((y − 1)/x) = 3·P01 − P0w − ∞
+def PC_y1x : PCert := ⟨[-1, 1, 0], [1, 0], [1, 1, 1], [3, 0]⟩
+#guard gPrin C_pic B_pic MC_pic Bi_pic MCi_pic S_pic ⟨[[3, 0], [0]], [0]⟩ ⟨[[0, 1], [0]], [1]⟩ PC_y1x
+-- wrong multiplicities (finite; infinite)
+#guard !gPrin C_pic B_pic MC_pic Bi_pic MCi_pic S_pic ⟨[[2, 1], [0]], [0]⟩ ⟨[[0, 0], [0]], [3]⟩ PC_x
+#guard !gPrin C_pic B_pic MC_pic Bi_pic MCi_pic S_pic ⟨[[1, 1], [0]], [0]⟩ ⟨[[0, 0], [0]], [2]⟩ PC_x
+-- the wrong denominator (claims (y − 1)/x's divisor for y − 1)
+#guard !gPrin C_pic B_pic MC_pic Bi_pic MCi_pic S_pic ⟨[[3, 0], [0]], [0]⟩ ⟨[[0, 1], [0]], [1]⟩
+  { PC_y1x with aexp := [0, 0] }
+-- forgery: a = x − 2 has a zero off the listed fibres (over x = 2); every listed order is right
+-- (0 at P01, P0w, P1; −3 at ∞), so only the inverse check refuses it
+#guard !gPrin C_pic B_pic MC_pic Bi_pic MCi_pic S_pic ⟨[[0, 0], [0]], [0]⟩ ⟨[[0, 0], [0]], [3]⟩
+  ⟨[ofList [-2, 1], 0, 0], [0, 0], [1, 0, 0], [0, 0]⟩
+-- an honest control: a nonzero constant has divisor 0
+#guard gPrin C_pic B_pic MC_pic Bi_pic MCi_pic S_pic ⟨[[1, 2], [5]], [-1]⟩ ⟨[[1, 2], [5]], [-1]⟩
+  ⟨[2, 0, 0], [0, 0], [1/2, 0, 0], [0, 0]⟩
+-- multiplicity lists shorter than the places: P0w (resp. ∞) dropped, so (x) = P01 + P0w (resp.
+-- (x) = P01 + P0w with ∞ unlisted) would go unchecked there
+#guard !gPrin C_pic B_pic MC_pic Bi_pic MCi_pic S_pic ⟨[[1], [0]], [0]⟩ ⟨[[0], [0]], [3]⟩ PC_x
+#guard !gPrin C_pic B_pic MC_pic Bi_pic MCi_pic S_pic ⟨[[1, 1], [0]], []⟩ ⟨[[0, 0], [0]], []⟩ PC_x
+-- an order beyond the precision: a = x³⁰ has order 30 at P01 and P0w (|ys| = 24); read as a lower
+-- bound it would be "24"
+#guard !gPrin C_pic B_pic MC_pic Bi_pic MCi_pic S_pic ⟨[[24, 24], [0]], [0]⟩ ⟨[[0, 0], [0]], [90]⟩
+  ⟨[pX ^ 30, 0, 0], [0, 0], [1, 0, 0], [30, 0]⟩
+-- forgery: a = 0 (with any claimed inverse)
+#guard !gPrin C_pic B_pic MC_pic Bi_pic MCi_pic S_pic ⟨[[0, 0], [0]], [0]⟩ ⟨[[0, 0], [0]], [0]⟩
+  ⟨[0, 0, 0], [0, 0], [1, 0, 0], [0, 0]⟩
+
+/-! ## G4b: reduced representatives -/
+
+-- along A = ∞ (pic): 0 and P01 are reduced; P01 + P0w is not (ℓ(P01 + P0w − ∞) = ℓ(2∞) = 1)
+#guard gRed C_pic B_pic MC_pic Bi_pic MCi_pic S_pic ⟨[[0, 0], [0]], [0]⟩ (true, 0, 0) LCL_p_red0
+#guard gRed C_pic B_pic MC_pic Bi_pic MCi_pic S_pic ⟨[[1, 0], [0]], [0]⟩ (true, 0, 0) LCL_p_redP01
+#guard !gRed C_pic B_pic MC_pic Bi_pic MCi_pic S_pic ⟨[[1, 1], [0]], [0]⟩ (true, 0, 0) LCL_p_notred
+-- not effective (−P01; its L(D − A) = 0 certificate is honest)
+#guard !gRed C_pic B_pic MC_pic Bi_pic MCi_pic S_pic ⟨[[-1, 0], [0]], [0]⟩ (true, 0, 0) LCL_p_neg
+-- along A = c0 on the cusp (genus 0): 0 is reduced, c1p is not
+#guard gRed C_cusp B_cusp MC_cusp Bi_cusp MCi_cusp S_cusp ⟨[[0], [0, 0], [0]], [0]⟩ (false, 0, 0) LCL_c_negP0
+#guard !gRed C_cusp B_cusp MC_cusp Bi_cusp MCi_cusp S_cusp ⟨[[0], [1, 0], [0]], [0]⟩ (false, 0, 0) LCL_c_redP1p
+-- not effective at infinity (cusp, along c0: −∞; its L(D − A) = 0 certificate is honest)
+#guard !gRed C_cusp B_cusp MC_cusp Bi_cusp MCi_cusp S_cusp ⟨[[0], [0, 0], [0]], [-1]⟩ (false, 0, 0) LCL_c_neginf
+-- a false claim with a certificate for another divisor (P01 + P0w is not reduced; L(−∞)'s certificate)
+#guard !gRed C_pic B_pic MC_pic Bi_pic MCi_pic S_pic ⟨[[1, 1], [0]], [0]⟩ (true, 0, 0) LCL_p_red0
+-- A out of range
+#guard !gRed C_pic B_pic MC_pic Bi_pic MCi_pic S_pic ⟨[[0, 0], [0]], [0]⟩ (true, 0, 1) LCL_p_red0
+
+/-! ## Path test (G1 → G2 → G3 → G4 on the Picard curve): `4·P01 ~ 4∞` (via `(y − 1)⁻¹`), and `0` is
+maximally reduced along `∞`: the class of `4·P01 − 4∞` in `Pic⁰` is `0`, represented by `0 + 4∞`. -/
+
+def PC_y1inv : PCert := ⟨[1, 1, 1], [4, 0], [-1, 1, 0], [0, 0]⟩
+#guard gPrin C_pic B_pic MC_pic Bi_pic MCi_pic S_pic ⟨[[0, 0], [0]], [4]⟩ ⟨[[4, 0], [0]], [0]⟩ PC_y1inv
+#guard gRed C_pic B_pic MC_pic Bi_pic MCi_pic S_pic ⟨[[0, 0], [0]], [0]⟩ (true, 0, 0) LCL_p_red0
+
+/-! ## The statement-level control for D-S8's effectivity (`IsReducedAlong`'s `0 ≤ D`), machine-checked
+pieces: on the cusp along `A = c0`, `D₂ = c1p − c0` has `L(D₂ − A) = 0` and `D₂ = 0 + (a)` with
+`a = (y − x²)/(x·…)` given by coordinates, so `D₁ = 0` and `D₂` (both with `r = 0`) are equivalent and
+distinct; only `D₂ ≥ 0` fails. -/
+
+def PC_c0 : PCert := ⟨[pX, -1], [1, 0, 0], [pX, 1], [0, 1, 0]⟩
+#guard gPrin C_cusp B_cusp MC_cusp Bi_cusp MCi_cusp S_cusp ⟨[[-1], [1, 0], [0]], [0]⟩
+  ⟨[[0], [0, 0], [0]], [0]⟩ PC_c0
+#guard LCL_c_c1p_m2c0.d.all (· < 0)
+
+/-! ## The statement-level control for D-S8's `hA` (machine-checked pieces): on the cusp (genus 0),
+the degree-4 place `A = c2`: `D₁ = c1p` and `D₂ = c1m` are effective, `L(Dᵢ − A) = 0`, and
+`D₁ = D₂ + (a)` with `a = (y − x)/(y + x)`, yet `D₁ ≠ D₂`. Only `A`'s rationality fails. -/
+
+def PC_c : PCert := ⟨[ofList [1, 1], -2], [0, 1, 0], [ofList [1, 1], 2], [0, 1, 0]⟩
+#guard gPrin C_cusp B_cusp MC_cusp Bi_cusp MCi_cusp S_cusp ⟨[[0], [1, 0], [0]], [0]⟩
+  ⟨[[0], [0, 1], [0]], [0]⟩ PC_c
+#guard (LCL_c_c1p_c2.d.all (· < 0)) && (LCL_c_c1m_c2.d.all (· < 0))
+#guard !gRed C_cusp B_cusp MC_cusp Bi_cusp MCi_cusp S_cusp ⟨[[0], [1, 0], [0]], [0]⟩ (false, 2, 0) LCL_c_c1p_c2
+#guard !gRed C_cusp B_cusp MC_cusp Bi_cusp MCi_cusp S_cusp ⟨[[0], [0, 1], [0]], [0]⟩ (false, 2, 0) LCL_c_c1m_c2
+
+end Risch.GC.K0T29
+
+/-! # v2: the review's forgeries and controls (`~/scratch/review-adr29/lean/Forge29.lean` and
+`Extra29.lean`, verbatim; permanent tests, review M-1, M-2, M-3) -/
+
+/-! # Review of ADR 0029 draft v1: forgeries for the "required" and "equivalent" survivors
+(the reviewer's; appended to Appendices A and B). Each forged input is refused by the draft as
+committed, and is refused by exactly one conjunct, named on each block. Every witness is the
+forger's: supports and place witnesses (checked by G2's own `checkFibre`), multiplicities, `LCert`
+or `PCert`. -/
+
+namespace Risch.GC.K0T29
+open Risch.GC.K0W
+
+open CompPoly
+
+/-! ## S1 (`checkMax`): reachable. The power basis `{1, y}` of the cusp spans `ℚ[x, y]`, which is not
+maximal at `x = 0`. With no finite fibre listed, `B` is read only at infinity, and the certificate
+`v = (1, y)`, `d = (0, −1)` claims `L(∞) = span{1}`. But `y/x` has no finite pole and `ord_∞ = −1`,
+so `ℓ(∞) = 2` (the honest certificate below, on G1's maximal basis `{1, y/x}`). -/
+
+def S_cusp_noF : WSupp := ⟨[], FWi_cusp⟩
+def LC_c_inf1 : LCert := ⟨[[1, 0], [0, 1]], [0, 0], [[1, 0], [0, 1]], [], [], [], [], [[0, 1], [1, 0]]⟩
+#guard gL C_cusp B_cusp MC_cusp Bi_cusp MCi_cusp S_cusp_noF ⟨[], [1]⟩ LC_c_inf1 &&
+  ellOf LC_c_inf1 == 2
+def LC_F_c_inf1_powB : LCert :=
+  ⟨[[1, 0], [0, 1]], [0, -1], [[1, 0], [0, 1]], [], [], [], [], [[0, 1], [1, 0]]⟩
+#guard ellOf LC_F_c_inf1_powB == 1
+#guard !gMax C_cusp (powB 2) MC_cusp
+#guard !gL C_cusp (powB 2) MC_cusp Bi_cusp MCi_cusp S_cusp_noF ⟨[], [1]⟩ LC_F_c_inf1_powB
+
+/-! ## B1 (the denominator's order exact): reachable. On the cusp at `c0` (`T = 28`), the honest
+certificate of `L(10·c0)` (`v = (1/x⁵, (y/x)/x⁵)`, `d = (5, 4)`, `ℓ = 11`), with `N` and `δ` padded
+by `x¹⁰` (the same elements: `δ = x¹⁵` has order 30 at `c0`), claimed for `8·c0` (`ℓ = 9`). A saturated
+`sord` reads `δ`'s order as 28, so the band start is `22` instead of `24`: K2 and K5 then examine
+the bands of `L(10·c0)`, and `1/x⁵` (order −10) is certified to lie in `L(8·c0)`. -/
+
+def S_cusp_c0 : WSupp := ⟨[FW_cusp0], FWi_cusp⟩
+def LC_c_10c0 : LCert := ⟨[[1, 0], [0, 1]], [5, 4], [[pX ^ 5, 0], [0, pX ^ 5]], [5], [0], [5],
+  [[[1, 0], [0, 1]]], [[1, 0], [0, 1]]⟩
+#guard gL C_cusp B_cusp MC_cusp Bi_cusp MCi_cusp S_cusp_c0 ⟨[[10]], [0]⟩ LC_c_10c0 &&
+  ellOf LC_c_10c0 == 11
+def LC_F_c_8c0_pad : LCert := ⟨[[pX ^ 10, 0], [0, pX ^ 10]], [5, 4], [[pX ^ 5, 0], [0, pX ^ 5]], [15],
+  [0], [4], [[[1, 0], [0, 1]]], [[1, 0], [0, 1]]⟩
+#guard (finBand C_cusp B_cusp (pX ^ 15) PW_cusp_c0 8 [pX ^ 10, 0]).1 == 22
+#guard !gL C_cusp B_cusp MC_cusp Bi_cusp MCi_cusp S_cusp_c0 ⟨[[8]], [0]⟩ LC_F_c_8c0_pad
+
+/-! ## P5 (the infinite order exact): reachable. A shorter witness of the Picard curve's place at
+infinity, `|ys| = 5` (`w = s² + s⁵Z`, Hensel at `s⁹`: `h(Z) = 3Z`), passes G2's `checkFibre`. The
+numerator of `x` at infinity is `t³ = s⁹`, beyond the precision, so `sord` saturates at 5: read as
+exact, `ord_∞ x = 5 − 3·4 = −7`, and `(x) = P01 + P0w − 7∞` is certified (truly `−3∞`). -/
+
+def PW_pic_pinf5 : PlaceW :=
+  { PW_pic_pinf with ys := PW_pic_pinf.ys.take 5, M := 9, z0 := 0, dinv := ofList [(1/3 : ℚ)] }
+def FWi_pic5 : FibreW := ⟨FWi_pic.π, [PW_pic_pinf5], []⟩
+def S_pic5 : WSupp := ⟨S_pic.fins, FWi_pic5⟩
+#guard gFibre C_pic.atInf Bi_pic FWi_pic5 && gSupp C_pic B_pic MC_pic Bi_pic MCi_pic S_pic5
+#guard ordInf C_pic B_pic 1 PW_pic_pinf5 PC_x.u == none && ordInf C_pic B_pic 1 PW_pic_pinf PC_x.u == some (-3)
+#guard !gPrin C_pic B_pic MC_pic Bi_pic MCi_pic S_pic5 ⟨[[1, 1], [0]], [0]⟩ ⟨[[0, 0], [0]], [7]⟩ PC_x
+
+/-! ## L8a (the length of `d`): not equivalent. `checkRed` and D-S5 read `d` with `List.all`, not
+through `getD`. The honest `L(0)` certificate of the cusp with its columns swapped (`v = (y/x, 1)`,
+`d = (−1, 0)`), then `d` truncated to `[−1]`: the check reads the missing `d₁` as `0` (as `basisL`
+does), so `1 ∈ L(0)` is in the certified basis, while `d.all (· < 0)` holds. Without the length
+conjunct, `checkRed` accepts "`∞` is maximally reduced along `∞`" (false: `L(∞ − ∞) = L(0) ∋ 1`). -/
+
+def LC_c_zero_sw : LCert := ⟨[[0, 1], [1, 0]], [-1, 0], [[0, 1], [1, 0]], [], [], [], [], [[0, 1], [1, 0]]⟩
+#guard gL C_cusp B_cusp MC_cusp Bi_cusp MCi_cusp S_cusp_noF ⟨[], [0]⟩ LC_c_zero_sw &&
+  ellOf LC_c_zero_sw == 1
+def LC_F_c_zero_trunc : LCert := { LC_c_zero_sw with d := [-1] }
+#guard LC_F_c_zero_trunc.d.all (· < 0)
+#guard !gL C_cusp B_cusp MC_cusp Bi_cusp MCi_cusp S_cusp_noF ⟨[], [0]⟩ LC_F_c_zero_trunc
+#guard !gRed C_cusp B_cusp MC_cusp Bi_cusp MCi_cusp S_cusp_noF ⟨[], [1]⟩ (true, 0, 0) LC_F_c_zero_trunc
+
+/-! ## D-S7: one witness, two places. On `y² = x⁶ + 1` the curve at infinity is the curve itself, so
+a witness of the finite place `(0, 1)` is also a valid witness of `C.atInf`'s place `(t, w) = (0, 1)`,
+i.e. `∞₊`. D-S7 matches on `p`, not on `A.1`, so its `∃ p` may be `.inr ∞₊` when `A` names `(0, 1)`. -/
+
+def C6 : Curve := ⟨2, [ofList [-1, 0, 0, 0, 0, 0, -1], 0]⟩
+def PW6 : PlaceW := { πIrr := ⟨2, []⟩, μ := ofList [(0 : ℚ), (1 : ℚ)], μIrr := ⟨2, []⟩, α := (0 : PQ), e := 1, c := ofList [(1 : ℚ)], cinv := ofList [(1 : ℚ)], ys := [ofList [(1 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), ofList [(1/2 : ℚ)], (0 : PQ)], M := 8, z0 := (0 : PQ), dinv := ofList [(1/2 : ℚ)], unif := [ofList [(0 : ℚ), (1 : ℚ)], (0 : PQ)], resgen := [(0 : PQ), (0 : PQ)] }
+#guard C6.atInf.n == C6.n && C6.atInf.low == C6.low
+#guard gPlace C6 (powB 2) pX PW6 && gPlace C6.atInf (powB 2) pX PW6
+
+end Risch.GC.K0T29
+
+/-! # Reviewer's extra control (appended after Forge29.lean): the "precision too short" degenerate
+row machine-checked. With the short infinite witness of the Picard curve (`|ys| = 5`), the honest
+relation `(x) = P01 + P0w − 3∞` is refused (sound, not complete), as the ADR's row argues. -/
+
+namespace Risch.GC.K0T29
+open Risch.GC.K0W
+open CompPoly
+
+#guard !gPrin C_pic B_pic MC_pic Bi_pic MCi_pic S_pic5 ⟨[[1, 1], [0]], [0]⟩ ⟨[[0, 0], [0]], [3]⟩ PC_x
+#guard gPrin C_pic B_pic MC_pic Bi_pic MCi_pic S_pic ⟨[[1, 1], [0]], [0]⟩ ⟨[[0, 0], [0]], [3]⟩ PC_x
+
+end Risch.GC.K0T29
+
+/-! # Amendment 1 (stage G4c): honest-input controls for D-S11 and D-S12 (2026-11-15)
+
+D-S11 applies to the cusp: its basis passes `checkMax`, its fibre over `x = 0` passes `checkFibre`
+and has a place of residue degree 1. D-S12 applies too: the basis at infinity passes `checkMaxAt` on
+`C.atInf`, and the fibre at infinity (over `t = 0`, `π = pX`) passes `checkFibre` with a place of
+residue degree 1. -/
+
+namespace Risch.GC.K0T29
+open Risch.GC.K0W
+
+#guard gMax C_cusp B_cusp MC_cusp && gFibre C_cusp B_cusp FW_cusp0 &&
+  FW_cusp0.places.any (fun w => w.μ.natDegree == 1)
+#guard gMaxAt C_cusp.atInf Bi_cusp MCi_cusp && FWi_cusp.π == pX &&
+  gFibre C_cusp.atInf Bi_cusp FWi_cusp && FWi_cusp.places.any (fun w => w.μ.natDegree == 1)
+
+end Risch.GC.K0T29
+
+
+/-! ## Part 2b: the divisor layer over a number field (`ℚ(i)`): ADR 0029's honest certificates on
+the cusp and the Picard curve, base-changed (all their fibre and residue polynomials stay irreducible
+over `ℚ(i)`), and two of the review's forgeries -/
+
+namespace Risch.GC.K0T29
+open CompPoly Risch.GC.K0T Risch.NumField Risch.AlgC
+open Risch.K0Draft (checkSuppK checkLK checkPrinK checkRedK WSuppK)
+
+section BC29
+variable (P : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible P.poly)]
+def bcS (s : GC.WSupp) : WSuppK (NF P) Unit := ⟨s.fins.map (bcF P), bcF P s.inf⟩
+def bcLC (lc : GC.LCert) : K0Draft.LCert (NF P) :=
+  ⟨bcLL P lc.N, lc.d, bcLL P lc.S, lc.dexp, lc.hexp, lc.gexp,
+   lc.L.map (·.map (·.map (Rat.castHom (NF P)))), lc.Linf.map (·.map (Rat.castHom (NF P)))⟩
+def bcPC (pc : GC.PCert) : K0Draft.PCert (NF P) := ⟨bcL P pc.u, pc.aexp, bcL P pc.u', pc.aexp'⟩
+def kL (C : GC.Curve) (B : GC.OrderBasis) (mc : GC.MaxCert) (Bi : GC.OrderBasis) (mci : GC.MaxCert)
+    (s : GC.WSupp) (m : Mults) (lc : GC.LCert) : Bool :=
+  checkLK (F2.irrCertNF P) (K0Draft.Curve.baseChange (NF P) C) (bcB P B) (bcMC P mc) (bcB P Bi)
+    (bcMC P mci) (bcS P s) m (bcLC P lc)
+def kPrin (C : GC.Curve) (B : GC.OrderBasis) (mc : GC.MaxCert) (Bi : GC.OrderBasis) (mci : GC.MaxCert)
+    (s : GC.WSupp) (mD mE : Mults) (pc : GC.PCert) : Bool :=
+  checkPrinK (F2.irrCertNF P) (K0Draft.Curve.baseChange (NF P) C) (bcB P B) (bcMC P mc) (bcB P Bi)
+    (bcMC P mci) (bcS P s) mD mE (bcPC P pc)
+end BC29
+
+#guard kL Pi C_cusp B_cusp MC_cusp Bi_cusp MCi_cusp S_cusp M_c_P0 LCL_c_P0
+#guard kL Pi C_cusp B_cusp MC_cusp Bi_cusp MCi_cusp S_cusp M_c_mix LCL_c_mix
+#guard kL Pi C_cusp B_cusp MC_cusp Bi_cusp MCi_cusp S_cusp_c0 ⟨[[10]], [0]⟩ LC_c_10c0
+#guard kPrin Pi C_pic B_pic MC_pic Bi_pic MCi_pic S_pic ⟨[[1, 1], [0]], [0]⟩ ⟨[[0, 0], [0]], [3]⟩ PC_x
+-- forgeries refused over ℚ(i) too
+#guard !kL Pi C_cusp B_cusp MC_cusp Bi_cusp MCi_cusp S_cusp_c0 ⟨[[8]], [0]⟩ LC_F_c_8c0_pad
+#guard !kPrin Pi C_pic B_pic MC_pic Bi_pic MCi_pic S_pic5 ⟨[[1, 1], [0]], [0]⟩ ⟨[[0, 0], [0]], [7]⟩ PC_x
+-- generic atInf at ℚ and over ℚ(i) (`recip`'s padding: the quartic's constant term)
+#guard (K0Draft.Curve.ofGC C_cusp).atInf.low == (K0Draft.Curve.ofGC C_cusp.atInf).low
+#guard (K0Draft.Curve.baseChange (NF Pi) Risch.GC.K0T.C_quart).atInf.low ==
+  bcL Pi (ofList [1, 0, 0, 0, -1] :: [0, 0, 0])
+
+end Risch.GC.K0T29
+```
+
+## Appendix C: the interface check (`~/scratch/adr57/IfaceCheck.lean`)
+
+Appended to Appendix A; its controls are `~/scratch/adr57/ifneg.py` (§9).
+
+```lean
+/-! # A.12 (draft) The interface check, Lean-side (review M-6)
+
+`#k0_iface_check NS allow [w₁, …]` inspects every declaration of the current file under `NS` that is
+not a ℚ wrapper (a name with an allowed prefix), and fails if
+* **(I1)** its type or value uses a constant of an implementation (the deny-list below: number-field
+  arithmetic, F1/F2's implementations, ℚ's fast path, main's ℚ stack), or a ℚ wrapper of `NS`
+  itself (so a re-export through a wrapper is caught as well as a direct use);
+* **(I2)** its type or value applies a generic structure of `NS` to `ℚ` (the `K := ℚ` default
+  leaking into generic code: a bare `Curve` elaborates to `Curve ℚ`).
+
+It reads constants, not imports, so neither a transitive import of an implementation module nor a
+re-export defeats it (review M-6). In the build, `NS` is the generic modules' declarations and the
+ℚ-only names (`PQ`, `pX`, `pC`, `ofList`, `checkIrrQ`, `checkIrrQZ`, `IrrCert`) join the deny-list. -/
+
+open Lean Elab Command in
+elab "#k0_iface_check " ns:ident " allow " "[" al:ident,* "]" : command => do
+  let env ← getEnv
+  let nsN := ns.getId
+  let allow : Array Name := al.getElems.map (nsN ++ ·.getId)
+  let denyPfx : List Name := [`Risch.NumField, `Risch.AlgC.F2, `Risch.GC]
+  let denyExact : List Name := [`Risch.AlgC.zcertOf, `Risch.AlgC.factorQ, `Risch.AlgC.factorSystemQ,
+    `Risch.AlgC.irrCertSystemQ]
+  let okPfx : List Name := [`Risch.GC.Mults]  -- `Mults` has no field in it: shared, not generic
+  let generic : List Name := [`Curve, `OrderBasis, `MaxCert, `LCert, `PCert, `Mat, `SZ, `PlaceWK,
+    `FibreWK, `WSuppK, `SRepK].map (nsN ++ ·)
+  let isAllowed (n : Name) : Bool := allow.any (·.isPrefixOf n)
+  let isDenied (c : Name) : Bool := (denyPfx.any (·.isPrefixOf c) && !(okPfx.any (·.isPrefixOf c))) ||
+    denyExact.contains c || isAllowed c
+  -- constants of the Risch package (or of this file), whose own uses are followed (I1 through a
+  -- re-export); Mathlib's and CompPoly's are leaves
+  let inRisch (c : Name) : Bool := match env.getModuleIdxFor? c with
+    | some i => env.header.moduleNames[i.toNat]!.getRoot == `Risch
+    | none => true
+  let uses (c : Name) : Array Name := match env.find? c with
+    | some ci => (ci.type :: (match ci.value? with | some v => [v] | none => [])).foldl
+        (fun acc e => acc ++ e.getUsedConstants) #[]
+    | none => #[]
+  -- reach c = some d: c's closure (through Risch constants outside NS's generic part) hits d
+  let mut memo : Std.HashMap Name (Option Name) := {}
+  let mut bad : Array String := #[]
+  let mut seen := 0
+  for (n, ci) in env.constants.map₂.toList do
+    unless nsN.isPrefixOf n do continue
+    if isAllowed n then continue
+    seen := seen + 1
+    let es : List Expr := ci.type :: (match ci.value? with | some v => [v] | none => [])
+    for e in es do
+      for c in e.getUsedConstants do
+        if isDenied c then
+          bad := bad.push s!"I1 {n} uses {c}"
+        else if inRisch c && !nsN.isPrefixOf c then
+          -- follow c's closure (iterative DFS with memo)
+          let mut stack : Array Name := #[c]
+          let mut hit : Option Name := none
+          let mut visited : Std.HashSet Name := {}
+          while !stack.isEmpty && hit.isNone do
+            let d := stack.back!
+            stack := stack.pop
+            if visited.contains d then continue
+            visited := visited.insert d
+            match memo.get? d with
+            | some (some h) => hit := some h
+            | some none => pure ()
+            | none =>
+              for u in uses d do
+                if isDenied u then hit := some u
+                else if inRisch u && !nsN.isPrefixOf u && !visited.contains u then stack := stack.push u
+          memo := memo.insert c hit
+          if let some h := hit then bad := bad.push s!"I1 {n} uses {c}, which reaches {h}"
+      if let some leak := e.find? (fun x => match x with
+          | .app (.const g _) (.const r _) => generic.contains g && r == ``Rat
+          | _ => false) then
+        bad := bad.push s!"I2 {n} instantiates {leak} (the K := ℚ default)"
+  if bad.isEmpty then
+    logInfo m!"interface check passed: {seen} generic declarations under {nsN}"
+  else
+    throwError "interface check failed:\n{String.intercalate "\n" bad.toList}"
+
+#k0_iface_check Risch.K0Draft allow [PQ, pXK_rat, pCK_rat, ofListK_rat, irrQZ, ratRes,
+  exists_prime_gt_mod, findPrime, findPrime_prime, findPrime_gt, findPrime_cong, degOnePrimeQ,
+  Curve.ofGC, OrderBasis.ofGC, MaxCert.ofGC, PlaceW, FibreW, WSupp, LCert.ofGC, PCert.ofGC,
+  checkPlace_toK, checkFibre_toK, checkSupp_toK, checkL_toK, checkPrin_toK, checkRed_toK,
+  detAux_eq, mdet_eq, checkMaxAt_eq, checkMax_eq, _example, Curve.baseChange, toPoly_baseChange,
+  irreducible_baseChange_superF]
+```

@@ -308,3 +308,20 @@ entry.
   on every input, so the fast version must agree with `detQ` off square inputs too (for example by
   falling back to `detQ` there).
 - **Found by:** ADR 0038 amendment H's targeted review (M-1), 2026-11-23.
+
+## 20. The generic curve stack is slower on the ℚ path (instance dictionaries at `K = ℚ`)
+
+- **What:** with ADR 0025's executable layer generic in `K` (ADR 0057's K0), the interpreted ℚ
+  checks run through instance dictionaries: `Test/Adr29Checks.lean` +6.6%, `Test/GCChecks.lean`
+  +68% (spike K0-1, 3 runs each under the gate lock; whole-file times, imports included). The
+  tightest files moved 0–2.3% (`G5NonVac{K,Tor}`, `Adr38Tests`, `Adr38HGenus`; ADR 0057's review).
+- **Where:** `notes/decisions/0057-k0-generic-stack.md` § "6. The spike K0-1".
+- **Why it is debt:** ℚ users pay for genericity they do not use. It is not a blocker while no test
+  crosses its `run_tests.py` limit (the lead's decision (2) on ADR 0057 v1, 2026-11-23; checked on
+  the spike: `tests fail=0`). K0-2a generalizes about three times the spike's scope, so ADR 0057's
+  trigger T1 re-times the tightest files at each step.
+- **Suggested fix:** specialize the generic code at `ℚ`: `@[specialize]` on the generic helpers, or
+  ℚ versions proved equal and registered `@[csimp]` (interpreted and compiled code). For the kernel
+  lane (`decide +kernel`), neither applies: ℚ-monomorphic entry points proved equal.
+- **Found by:** ADR 0057's spike K0-1, 2026-11-23.
+- **Pending:** branch `adr57-k0`. The debt exists only once K0's build lands.
