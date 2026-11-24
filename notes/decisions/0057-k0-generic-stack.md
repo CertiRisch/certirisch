@@ -15,6 +15,30 @@
   > listed in K0's scoping, and measure the NF P BEq options before
   > choosing.
 
+## The lead's decisions on draft v0 (2026-11-23), verbatim
+
+> Decisions: (1) keep ADR 0025/0029's signed-off ℚ statements verbatim
+> as thin wrappers of the new generic ones (statements and pins
+> unchanged; proofs become instantiations). (2) Land the NF P BEq fix
+> (derived from DecidableEq) now as its own small gated change, closing
+> known-debt 5. (3) Within 3× of ℚ is the target, not a blocker:
+> measure and record; proved-equal fast versions follow if needed.
+> (4) Yes: the short spike (ADR 0025's executable layer made generic;
+> count the breaking proofs), then calibrate the estimate and stop for
+> my review brief. The interface-check script is approved in principle,
+> for trust-base sign-off at the build. Also: since degree-1 primes come
+> from prime divisors of norm values (no Chebotarev), check whether
+> route (a) can run over ℚ_p at such a prime, chosen past every bound
+> it needs (Schur's argument giving infinitely many), which would make
+> the Witt-vector ℚ_q unnecessary; report before route (a) is designed.
+
+**Where each lands in this draft:**
+- (1) §4 "The meaning", and §7's question 1, closed;
+- (2) branch `nf-beq-debt5` (gate running), closing known debt 5;
+- (3) §5;
+- (4) §6, stage K0-1, now running;
+- the route (a) question: §3, "Route (a) over `ℚ_p`?".
+
 ## 1. What K0 is (from ADR 0052)
 
 ADR 0052, decision 4: F1 → F2 → **K0** → milestone 1. Milestone 1 (ADR 0054) went ahead of K0 on
@@ -120,8 +144,9 @@ tests (rule 9b).
 
 **The meaning.** Realizations of the `K`-stack carry an embedding `σ : K →+* Ck` (as HypK's do). The
 constant field is explicit, by ADR 0052's decision (1). Over `ℚ`, `σ` is the unique map, and the
-`ℚ` statements are recovered as the `K = ℚ` instance. Whether ADR 0029's `ℚ` statements are
-restated as instances or kept beside the generic ones is open question 1.
+`ℚ` statements are recovered as the `K = ℚ` instance. **ADR 0025/0029's signed-off `ℚ` statements stay
+verbatim, as thin wrappers of the generic ones** (the lead's decision (1)). Their statements and pins
+are unchanged, and their proofs become instantiations at `K = ℚ`.
 
 **Torsion over `K`.** It goes through `K ↪ ℚ_p` at a degree-1 prime (ADR 0052), as ADR 0020's
 `sigmaQF`. **Existence of degree-1 primes needs neither Chebotarev nor Schur:** a prime dividing a
@@ -155,7 +180,8 @@ multiplication costs 5×, `mod` and `==` 6.6×, scalar multiplication 6×, and `
 
 Each is a computable implementation proved equal to today's (`@[csimp]` or a checked
 accelerator), so no signed-off definition changes. The order is decided by measurement on the
-spike's 134 guards over the three fields. Target: within 3× of `ℚ`.
+spike's 134 guards over the three fields. **Target: within 3× of `ℚ`, not a blocker** (the lead's
+decision (3)): measure and record, with proved-equal fast versions to follow if needed.
 
 ## 6. Stages and estimate (rough, not calibrated)
 
