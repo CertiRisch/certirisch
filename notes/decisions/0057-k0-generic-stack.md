@@ -105,27 +105,88 @@ change through F2, at a cost of a few percent that the performance work in §5 d
 5. (not yet checked) how much of G5's reduction is generic in the field, and how much is tied to
    `PadicAlgCl p`'s norm.
 
-## 4. The generic stack (design questions)
+## 4. The generic stack (design)
 
-TO BE DRAFTED:
-- the carrier: `[Field K] [DecidableEq K]` with `BEq` from `DecidableEq` (§2), and a computable
-  `FactorSystem K`;
-- the meaning: realizations with `σ : K →+* Ck`;
-- the irreducibility path over `K` (B-S3), with `ℚ` keeping `checkIrrZ`/Rabin as its fast path;
-- the porting order (ADR 0025's layer, ADR 0029's, then G5's torsion through degree-1 primes);
-- the interface check script (ADR 0052 decision 5).
+**The carrier.** `K` with `[Field K] [DecidableEq K]` and a computable `FactorSystem K` (ADR 0052
+B-D2), `BEq` from `DecidableEq` (§2, option (a)). Instances: `ℚ` (F1's `factorSystemQ`) and `NF P`
+(F2's `factorSystemNF`, for every `P` with `Fact (Irreducible P.poly)`). A curve over `K` is ADR
+0029's `Curve` with `Poly K` coefficients.
+
+**Irreducibility over `K`.** The checkers' irreducibility side conditions (`checkPlace`'s `μ` and
+`π`, `checkIrr` for the curve) use `IrrCertSystem K W`. Over `NF P` it is F2's
+`FactorSystem.toIrrCert` (B-S3, proved). `ℚ` keeps Rabin and `ZCert` as its fast path. The spike's
+two splitting fibres (`z² + z + 1` over `ℚ(√−3)`, `z³ − 2` over `ℚ(∛2)`) become permanent negative
+tests (rule 9b).
+
+**The meaning.** Realizations of the `K`-stack carry an embedding `σ : K →+* Ck` (as HypK's do). The
+constant field is explicit, by ADR 0052's decision (1). Over `ℚ`, `σ` is the unique map, and the
+`ℚ` statements are recovered as the `K = ℚ` instance. Whether ADR 0029's `ℚ` statements are
+restated as instances or kept beside the generic ones is open question 1.
+
+**Torsion over `K`.** It goes through `K ↪ ℚ_p` at a degree-1 prime (ADR 0052), as ADR 0020's
+`sigmaQF`. **Existence of degree-1 primes needs neither Chebotarev nor Schur:** a prime dividing a
+value of the norm (`Int.exists_prime_and_dvd`, as JacK's `exists_eligible`,
+`Risch/JacK/EligibleK.lean:119`) gives a root of `μ` mod `p`. The scoping report (T5) says so, and it
+answers ADR 0052's open-items row "Schur-type degree-1 primes". The search terminates by that
+existence. G5's `ℚ_p` theory is reused through the embedding, so most of G5's 810 `p`-adic mentions
+need no change beyond the map.
+
+**Porting order.** Each step keeps the `ℚ` path green:
+1. ADR 0025's orders and places;
+2. ADR 0029's divisors, `L(D)`, `checkPrin`;
+3. GCInt's runs;
+4. G5's torsion through `σ_p`;
+5. ADR 0054's run (number-field residues are a later milestone; K0 only makes the stack ready).
+
+**The interface check** (ADR 0052 decision 5): a script that refuses an import of an implementation
+module (`Risch/NumField/*`, F1's, F2's) from the generic stack's consumers. It is a new trust-base
+script, so it needs the lead's sign-off.
 
 ## 5. Performance (left to K0 by ADR 0052)
 
-TO BE DRAFTED: integer coordinates with a common denominator (as ADR 0047's flat field); monic
-polynomials once, so that `mod` needs no inverses; the compiled-check route for heavy runs. Baseline
-from the spike: 9–10× over `ℚ`.
+The spike's baseline is 9–10× over `ℚ`, interpreted. In its microbenchmark, polynomial
+multiplication costs 5×, `mod` and `==` 6.6×, scalar multiplication 6×, and `NF.inv` about 1,000×
+(an extended gcd per call). The candidates:
+- **integer coordinates with a common denominator** for `NF P` elements (as ADR 0047's flat field),
+  so arithmetic is over `ℤ` and inverses are rare;
+- **monic once:** make the checkers' moduli monic at the start, so `mod` needs no inverse per step;
+- **`NF.inv` with a cached Bézout pair** for the fixed `μ`: one gcd per field, not per call;
+- **the compiled route** for heavy checks (as `routecheck`).
 
-## 6. Stages and estimate
+Each is a computable implementation proved equal to today's (`@[csimp]` or a checked
+accelerator), so no signed-off definition changes. The order is decided by measurement on the
+spike's 134 guards over the three fields. Target: within 3× of `ℚ`.
 
-TO BE DRAFTED (uncalibrated). Inputs: the spike's measurements (executable code about 1,100 lines,
-mechanical; proofs: 257 ℚ-type mentions in `Risch/GC`, 90 in `GCInt`, 283 in `G5`).
+## 6. Stages and estimate (rough, not calibrated)
+
+The scoping report's T5 ("everything over a number field `K`") estimated the base change at
+6,000–15,000 lines. The spike measured the executable part as mechanical (about 1,100 lines).
+The proofs are the bulk: today the ℚ-types are mentioned 257 times in `Risch/GC` (9,373 lines), 90
+times in `GCInt` (5,856) and 283 times in `G5` (24,793). How many proof lines break is not measured;
+that is K0's first stage.
+
+| stage | content | estimate (raw) |
+|---|---|---|
+| K0-0 | known debt 5 by option (a) (measured: no proof change, +3–5%) | < 50 |
+| K0-1 | spike: make ADR 0025's executable defs generic, measure the proof breakage | ≤ 500 (prototype) |
+| K0-2 | ADR 0025's layer generic (orders, places, irreducibility over `K`) | 2,000–5,000 |
+| K0-3 | ADR 0029's layer generic (divisors, `L(D)`, `checkPrin`) | 1,500–4,000 |
+| K0-4 | GCInt and G5 through `σ` and degree-1 primes | 2,000–5,000 |
+| K0-5 | performance (§5) to within 3× | 500–1,500 |
+| K0-6 | the interface check script; statement checks; the spike's guards over three fields | 300–800 |
+
+**Total: about 6,300–16,300 raw,** in line with T5's 6,000–15,000. It will be recalibrated after
+K0-1, and a 2× bridge factor applies to the stages whose proofs restate signed-off `ℚ` statements.
+Route (a)'s `ℚ_q` (§3) is **not** in K0. It is route (a)'s own stage after K0 (ADR 0054: 6,000–17,000
+after K0), and §3's missing pieces are its first items.
 
 ## 7. Open questions for the lead
 
-TO BE DRAFTED.
+1. **The `ℚ` statements:** restate ADR 0025/0029's signed-off statements as the `K = ℚ` instances of
+   generic ones (one statement set, re-pinned), or keep them and add generic ones beside them (two
+   sets; the `ℚ` ones become corollaries)?
+2. **Option (a) now or with K0:** land known debt 5's fix as its own small gated change now
+   (measured: no proof change, +3–5% on F2's tests), or as K0's first stage?
+3. **Performance target:** within 3× of `ℚ` (§5), or a different bar?
+4. **K0-1 first:** approve the spike (ADR 0025's executable layer made generic, proof breakage
+   measured) before the estimate is calibrated and the ADR is put up for sign-off?
