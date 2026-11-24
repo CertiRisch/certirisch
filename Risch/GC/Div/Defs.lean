@@ -106,24 +106,32 @@ end Witnessed
 /-! ## G3b: the computable side -/
 
 /-- `π^k` products over the listed fibres. -/
-def piPow (ps : List PQ) (ex : List ℕ) : PQ := ((ps.zip ex).map fun pk => pk.1 ^ pk.2).prod
+def piPow {K : Type} [Field K] [DecidableEq K] (ps : List (Poly K)) (ex : List ℕ) : Poly K := ((ps.zip ex).map fun pk => pk.1 ^ pk.2).prod
 
 /-- Column `j` of a polynomial matrix (rows `k < n`). -/
-def colN (N : Mat) (n j : ℕ) : List PQ := (List.range n).map fun k => mget N k j
+def colN {K : Type} [Field K] [DecidableEq K] (N : Mat K) (n j : ℕ) : List (Poly K) := (List.range n).map fun k => mget N k j
 
 /-- A truncated series' coefficient at an integer index (`0` below `0`). -/
-def iget (s : List PQ) (k : ℤ) : PQ := if k < 0 then 0 else lget s k.toNat
+def iget {K : Type} [Field K] [DecidableEq K] (s : List (Poly K)) (k : ℤ) : Poly K := if k < 0 then 0 else lget s k.toNat
 
 /-- The `θ`-coordinates (length `deg μ`) of a residue. -/
-def resCoords (μ a : PQ) : List ℚ := (List.range μ.natDegree).map fun i => (nred μ a).coeff i
+def resCoords {K : Type} [Field K] [DecidableEq K] (μ a : Poly K) : List K := (List.range μ.natDegree).map fun i => (nred μ a).coeff i
 
 /-- The power basis `1, y, …, y^{n-1}` as an order basis (a computation device only). -/
 def powB (n : ℕ) : OrderBasis :=
   ⟨(List.range n).map fun i => (List.range n).map fun j => if i = j then (1 : PQ) else 0,
    List.replicate n 1⟩
 
+/-- `powB` over `K` (ADR 0057 K0-2a; `powB` stays ℚ-only, as `pX`/`pC`/`ofList` do, since no argument
+fixes `K`). -/
+def powBK {K : Type} [Field K] [DecidableEq K] (n : ℕ) : OrderBasis K :=
+  ⟨(List.range n).map fun i => (List.range n).map fun j => if i = j then (1 : Poly K) else 0,
+   List.replicate n 1⟩
+
+theorem powBK_rat (n : ℕ) : powBK (K := ℚ) n = powB n := rfl
+
 /-- `L·Ψ = I` for `Ψ` given by its columns (`L` by rows): the band map is injective. -/
-def leftInv (L : List (List ℚ)) (cols : List (List ℚ)) : Bool :=
+def leftInv {K : Type} [Field K] [DecidableEq K] (L : List (List K)) (cols : List (List K)) : Bool :=
   let c := cols.length
   L.length == c &&
   (List.range c).all fun a => (List.range c).all fun b =>
@@ -148,15 +156,15 @@ def checkMults (s : WSupp) (m : Mults) : Bool :=
 /-- **G3-D10.** An `L(D)` certificate (witnesses only, rule 9c): `vⱼ = δ⁻¹ Σₖ N[k][j] bₖ` with
 `δ = Π πᵢ^dexpᵢ`; integers `dⱼ`; `N S = h δ I` with `h = Π πᵢ^hexpᵢ`; `g = Π πᵢ^gexpᵢ` covering
 `D`'s positive part; left inverses `L` (one per fibre) and `Linf` of the band matrices. -/
-structure LCert where
-  N : Mat
+structure LCert (K : Type := ℚ) [Zero K] where
+  N : Mat K
   d : List ℤ
-  S : Mat
+  S : Mat K
   dexp : List ℕ
   hexp : List ℕ
   gexp : List ℕ
-  L : List (List (List ℚ))
-  Linf : List (List ℚ)
+  L : List (List (List K))
+  Linf : List (List K)
 deriving Inhabited
 
 section Bands
@@ -277,15 +285,15 @@ end Basis
 
 /-- **G4-D12.** A principal-divisor certificate: `a = δₐ⁻¹ Σ uₖ bₖ` and its inverse
 `a⁻¹ = δ'⁻¹ Σ u'ₖ bₖ` (both denominators over the listed fibres). -/
-structure PCert where
-  u : List PQ
+structure PCert (K : Type := ℚ) [Zero K] where
+  u : List (Poly K)
   aexp : List ℕ
-  u' : List PQ
+  u' : List (Poly K)
   aexp' : List ℕ
 deriving Inhabited
 
 /-- Coordinates of a product (structure constants of the checked basis, G1's `MaxCert.m`). -/
-def prodCoords (n : ℕ) (mc : MaxCert) (u v : List PQ) : List PQ :=
+def prodCoords {K : Type} [Field K] [DecidableEq K] (n : ℕ) (mc : MaxCert K) (u v : List (Poly K)) : List (Poly K) :=
   (List.range n).map fun k => ((List.range n).flatMap fun i => (List.range n).map fun j =>
     lget u i * lget v j * m3 mc i j k).sum
 

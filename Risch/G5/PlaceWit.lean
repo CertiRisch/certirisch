@@ -208,8 +208,8 @@ variable (C : Curve) {cπ : IrrCert} {zπ : Option Risch.NumField.ZCert} {μ : P
 lemma sum_coefA : ∑ i ∈ Finset.range (C.n + 1),
     Polynomial.C (CPolynomial.toPoly (coefA C i)) * (Polynomial.X : (ℚ[X])[X]) ^ i = C.toPoly := by
   rw [Finset.sum_range_succ, Curve.toPoly, add_comm]
-  congr 1
-  · simp [coefA]
+  refine congrArg₂ (· + ·) ?_ ?_
+  · simp only [coefA, if_pos rfl, ite_true, CPolynomial.toPoly_one, map_one, one_mul]
   · refine Finset.sum_congr rfl fun i hi => ?_
     simp [coefA, (Finset.mem_range.1 hi).ne]
 

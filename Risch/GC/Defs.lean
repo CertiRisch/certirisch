@@ -29,21 +29,39 @@ def pC (a : ℚ) : PQ := CPolynomial.C a
 /-- A polynomial from its coefficient list (ascending). -/
 def ofList (cs : List ℚ) : PQ := ((List.range cs.length).map fun i => pC (cs.getD i 0) * pX ^ i).sum
 
+abbrev Mat (K : Type := ℚ) [Zero K] := List (List (Poly K))
+
+section GenericK
+-- ADR 0057 (K0-2a, signed off 2026-11-24): the executable layer generic in a computable field `K`
+-- (Appendix A.2); at `K = ℚ` every definition is main's (`Test/K0Compat.lean`)
+variable {K : Type} [Field K] [DecidableEq K]
+
+def pXK : (Poly K) := CPolynomial.X
+def pCK (a : K) : (Poly K) := CPolynomial.C a
+
+/-- A polynomial from its coefficient list (ascending), over `K`. -/
+def ofListK (cs : List K) : Poly K := ((List.range cs.length).map fun i => pCK (cs.getD i 0) * pXK ^ i).sum
+
+/-- ADR 0057 review L-3: the ℚ names agree with the generic ones by `rfl`. -/
+@[simp] theorem pXK_rat : (pXK : Poly ℚ) = pX := rfl
+@[simp] theorem pCK_rat (a : ℚ) : pCK a = pC a := rfl
+theorem ofListK_rat (cs : List ℚ) : ofListK cs = ofList cs := rfl
+
 /-- Lists of polynomials as polynomials in a second variable (`y`, `Z` or `t`). -/
-def lget (u : List PQ) (i : ℕ) : PQ := u.getD i 0
-def ladd (u v : List PQ) : List PQ :=
+def lget (u : List (Poly K)) (i : ℕ) : (Poly K) := u.getD i 0
+def ladd (u v : List (Poly K)) : List (Poly K) :=
   (List.range (max u.length v.length)).map fun i => lget u i + lget v i
-def lneg (u : List PQ) : List PQ := u.map (- ·)
-def lscale (a : PQ) (u : List PQ) : List PQ := u.map (a * ·)
-def lmul (u v : List PQ) : List PQ :=
+def lneg (u : List (Poly K)) : List (Poly K) := u.map (- ·)
+def lscale (a : (Poly K)) (u : List (Poly K)) : List (Poly K) := u.map (a * ·)
+def lmul (u v : List (Poly K)) : List (Poly K) :=
   (List.range (u.length + v.length - 1)).map fun k =>
     ((List.range (k + 1)).map fun i => lget u i * lget v (k - i)).sum
 /-- Equality as polynomials (trailing zeros ignored), compared up to length `n`. -/
-def leqN (n : ℕ) (u v : List PQ) : Bool :=
+def leqN (n : ℕ) (u v : List (Poly K)) : Bool :=
   (List.range n).all (fun i => lget u i == lget v i) && u.length ≤ n && v.length ≤ n
 
 /-- `u mod (yⁿ + Σ lowᵢ yⁱ)`, as a list of length `n`. -/
-def yreduce (n : ℕ) (low : List PQ) (u : List PQ) : List PQ :=
+def yreduce (n : ℕ) (low : List (Poly K)) (u : List (Poly K)) : List (Poly K) :=
   let w := (List.range (u.length - n)).foldl (fun w _ =>
       let d := w.length - 1
       let c := lget w d
@@ -51,31 +69,33 @@ def yreduce (n : ℕ) (low : List PQ) (u : List PQ) : List PQ :=
   (List.range n).map (lget w)
 
 /-- Matrices as row lists. -/
-abbrev Mat := List (List PQ)
-def mget (A : Mat) (i j : ℕ) : PQ := (A.getD i []).getD j 0
-def mmul (A B : Mat) (r s c : ℕ) : Mat :=
+
+def mget (A : (Mat K)) (i j : ℕ) : (Poly K) := (A.getD i []).getD j 0
+def mmul (A B : (Mat K)) (r s c : ℕ) : (Mat K) :=
   (List.range r).map fun i => (List.range c).map fun j =>
     ((List.range s).map fun t => mget A i t * mget B t j).sum
-def mid (n : ℕ) : Mat := (List.range n).map fun i => (List.range n).map fun j => if i = j then 1 else 0
-def meq (A B : Mat) (r c : ℕ) : Bool :=
+def mid (n : ℕ) : (Mat K) := (List.range n).map fun i => (List.range n).map fun j => if i = j then 1 else 0
+def meq (A B : (Mat K)) (r c : ℕ) : Bool :=
   (List.range r).all fun i => (List.range c).all fun j => mget A i j == mget B i j
 /-- Laplace expansion along the first remaining row. -/
-def detAux (a : ℕ → ℕ → PQ) : List ℕ → List ℕ → PQ
+def detAux (a : ℕ → ℕ → (Poly K)) : List ℕ → List ℕ → (Poly K)
   | [], _ => 1
   | r :: rs, cols => ((List.range cols.length).map fun j =>
-      (if j % 2 = 0 then (1 : PQ) else -1) * a r (cols.getD j 0) * detAux a rs (cols.eraseIdx j)).sum
-def mdet (A : Mat) (n : ℕ) : PQ := detAux (mget A) (List.range n) (List.range n)
+      (if j % 2 = 0 then (1 : (Poly K)) else -1) * a r (cols.getD j 0) * detAux a rs (cols.eraseIdx j)).sum
+def mdet (A : (Mat K)) (n : ℕ) : (Poly K) := detAux (mget A) (List.range n) (List.range n)
+
+end GenericK
 
 /-! ## G1-E1: curves -/
 
 /-- **G1-E1.** `f = yⁿ + Σ_{i<n} lowᵢ(x) yⁱ` over `ℚ[x]`. -/
-structure Curve where
+structure Curve (K : Type := ℚ) [Zero K] where
   n : ℕ
-  low : List PQ
+  low : List (Poly K)
 deriving Inhabited
 
 /-- **G1-E1.** Validity: `n ≥ 2` and `n` lower coefficients. -/
-def Curve.Valid (C : Curve) : Bool := 2 ≤ C.n && C.low.length == C.n
+def Curve.Valid {K : Type} [Field K] (C : Curve K) : Bool := 2 ≤ C.n && C.low.length == C.n
 
 /-- **G1-E1.** `f` as a Mathlib polynomial over `ℚ[x]`. -/
 noncomputable def Curve.toPoly (C : Curve) : Polynomial (Polynomial ℚ) :=
@@ -156,9 +176,9 @@ def checkIrr (C : Curve) (a : ℚ) (c : IrrCert) : Bool := C.Valid && checkIrrQ 
 /-! ## G1-E3: order bases -/
 
 /-- **G1-E3.** `b_j = (Σᵢ num_{j,i} yⁱ) / den_j`, `j < n`. -/
-structure OrderBasis where
-  num : List (List PQ)
-  den : List PQ
+structure OrderBasis (K : Type := ℚ) [Zero K] where
+  num : List (List (Poly K))
+  den : List (Poly K)
 deriving Inhabited
 
 /-- **G1-E3.** The basis element `b_j` in the function field. -/
@@ -173,58 +193,61 @@ noncomputable def OrderBasis.elem (C : Curve) [Fact (Irreducible C.toPolyK)] (B 
 /-! ## G1-E4: the maximality certificate -/
 
 /-- **G1-E4.** Witnesses (`maxcert.py`'s (c0)–(c5)). Coordinates are with respect to `b`. -/
-structure MaxCert where
+structure MaxCert (K : Type := ℚ) [Zero K] where
   /-- coordinates of `1` -/
-  one : List PQ
+  one : List (Poly K)
   /-- structure constants: `b_i b_j = Σ_k m[i][j][k] b_k` -/
-  m : List (List (List PQ))
+  m : List (List (List (Poly K)))
   /-- the squarefree `p`; `disc = a·w` with `a·a₂ = p^e` (so `a ∣ p^e`) and `al'·w + be'·p = 1`
   (`w` coprime to `p`); `s·p + t·p′ = 1` -/
-  p : PQ
+  p : (Poly K)
   e : ℕ
-  a : PQ
-  a₂ : PQ
-  w : PQ
-  al' : PQ
-  be' : PQ
-  s : PQ
-  t : PQ
+  a : (Poly K)
+  a₂ : (Poly K)
+  w : (Poly K)
+  al' : (Poly K)
+  be' : (Poly K)
+  s : (Poly K)
+  t : (Poly K)
   /-- Smith data: `U T V = diag d`, `Vi V = 1`; `p = gᵢ hᵢ`, `alᵢ p + beᵢ dᵢ = gᵢ` (so `gᵢ` is
   `gcd(p, dᵢ)`, and the trace radical is `V·diag(h)·Aⁿ`). `U` need not be invertible and `dᵢ`
   need not be divisible by `gᵢ` (v1 analysis of mutants M19, M22: redundant given (c4) and the
   radical lemma). -/
-  U : Mat
-  V : Mat
-  Vi : Mat
-  d : List PQ
-  g : List PQ
-  h : List PQ
-  al : List PQ
-  be : List PQ
+  U : (Mat K)
+  V : (Mat K)
+  Vi : (Mat K)
+  d : List (Poly K)
+  g : List (Poly K)
+  h : List (Poly K)
+  al : List (Poly K)
+  be : List (Poly K)
   /-- `Iᵏ ⊆ pO` -/
   k : ℕ
   /-- `G·Cw[j][m] = b_m·G_j` (coordinates); `Ψ Φ = 1 + p R` -/
-  Cw : List (List (List PQ))
-  Psi : Mat
-  R : Mat
+  Cw : List (List (List (Poly K)))
+  Psi : (Mat K)
+  R : (Mat K)
 deriving Inhabited
 
+section GenericK2
+variable {K : Type} [Field K] [DecidableEq K]
+
 /-- `Π_{k ≠ j} den_k` (`j = n`: the full product). -/
-def denExcept (B : OrderBasis) (n j : ℕ) : PQ :=
+def denExcept (B : OrderBasis K) (n j : ℕ) : (Poly K) :=
   ((List.range n).filter (· ≠ j)).foldl (fun a k => a * lget B.den k) 1
 
-def m3 (c : MaxCert) (i j k : ℕ) : PQ := lget ((c.m.getD i []).getD j []) k
+def m3 (c : MaxCert K) (i j k : ℕ) : (Poly K) := lget ((c.m.getD i []).getD j []) k
 
 /-- The product of two elements given by coordinates. -/
-def cmul (c : MaxCert) (n : ℕ) (u v : List PQ) : List PQ :=
+def cmul (c : MaxCert K) (n : ℕ) (u v : List (Poly K)) : List (Poly K) :=
   (List.range n).map fun s => ((List.range n).flatMap fun i => (List.range n).map fun j =>
     lget u i * lget v j * m3 c i j s).sum
 
 /-- **G1-E4.** The local maximality check at `c.p` (no gcd, no factoring: multiplications,
 comparisons, and remainders by `p` in (c4)). -/
-def checkMaxAt (C : Curve) (B : OrderBasis) (c : MaxCert) : Bool :=
+def checkMaxAt (C : Curve K) (B : OrderBasis K) (c : MaxCert K) : Bool :=
   let n := C.n
-  let num (j : ℕ) : List PQ := B.num.getD j []
+  let num (j : ℕ) : List (Poly K) := B.num.getD j []
   let dall := denExcept B n n
   -- (c0) shape, nonzero denominators, det ≠ 0, 1 in the span
   C.Valid && B.num.length == n && B.den.length == n &&
@@ -239,7 +262,7 @@ def checkMaxAt (C : Curve) (B : OrderBasis) (c : MaxCert) : Bool :=
         ladd acc (lscale (m3 c i j k * denExcept B n k) (num k))) []))) &&
   -- (c2) trace matrix, discriminant, p squarefree, cofactor coprime to p
   (let trb := (List.range n).map fun k => ((List.range n).map fun j => m3 c k j j).sum
-   let T : Mat := (List.range n).map fun i => (List.range n).map fun j =>
+   let T : (Mat K) := (List.range n).map fun i => (List.range n).map fun j =>
      ((List.range n).map fun k => m3 c i j k * lget trb k).sum
    mdet T n == c.a * c.w && c.a * c.a₂ == c.p ^ c.e && c.al' * c.w + c.be' * c.p == 1 &&
    c.s * c.p + c.t * CPolynomial.derivative c.p == 1 &&
@@ -250,7 +273,7 @@ def checkMaxAt (C : Curve) (B : OrderBasis) (c : MaxCert) : Bool :=
    (List.range n).all (fun i => c.p == lget c.g i * lget c.h i &&
      lget c.al i * c.p + lget c.be i * lget c.d i == lget c.g i)) &&
   -- generators G_j = (column j of V)·h_j
-  (let G (j : ℕ) : List PQ := (List.range n).map fun r => mget c.V r j * lget c.h j
+  (let G (j : ℕ) : List (Poly K) := (List.range n).map fun r => mget c.V r j * lget c.h j
    -- (c4) every product of k generators lies in pO
    (List.range (n ^ c.k)).all (fun code =>
      let idx := (List.range c.k).map fun t => code / n ^ t % n
@@ -258,37 +281,39 @@ def checkMaxAt (C : Curve) (B : OrderBasis) (c : MaxCert) : Bool :=
      prod.all fun x => x % c.p == 0) &&
    -- (c5) Φ via Cw, and Ψ Φ = 1 + p R
    (List.range n).all (fun j => (List.range n).all fun mm =>
-     let unit_mm := (List.range n).map fun t => if t = mm then (1 : PQ) else 0
+     let unit_mm := (List.range n).map fun t => if t = mm then (1 : (Poly K)) else 0
      leqN n (cmul c n unit_mm (G j))
        ((List.range n).map fun r => ((List.range n).map fun l =>
           mget c.V r l * lget c.h l * lget ((c.Cw.getD j []).getD mm []) l).sum)) &&
-   (let Phi : Mat := (List.range (n * n)).map fun jl =>
+   (let Phi : (Mat K) := (List.range (n * n)).map fun jl =>
       (List.range n).map fun mm => lget ((c.Cw.getD (jl / n) []).getD mm []) (jl % n)
     meq (mmul c.Psi Phi n (n * n) n)
       ((List.range n).map fun i => (List.range n).map fun j =>
-        (if i = j then (1 : PQ) else 0) + c.p * mget c.R i j) n n))
+        (if i = j then (1 : (Poly K)) else 0) + c.p * mget c.R i j) n n))
 
 /-- **G1-E4.** Global maximality: the local check with a nonzero constant cofactor. -/
-def checkMax (C : Curve) (B : OrderBasis) (c : MaxCert) : Bool :=
+def checkMax (C : Curve K) (B : OrderBasis K) (c : MaxCert K) : Bool :=
   checkMaxAt C B c && c.w.natDegree == 0 && c.w != 0
 
 /-! ## G1-E5: the curve at infinity -/
 
 /-- `⌈deg aᵢ / (n − i)⌉` maximized: the scaling exponent of `y` at infinity. -/
-def Curve.infExp (C : Curve) : ℕ :=
+def Curve.infExp (C : Curve K) : ℕ :=
   (List.range C.n).foldl (fun acc i =>
     let a := C.low.getD i 0
     if a == 0 then acc else max acc ((a.natDegree + (C.n - i) - 1) / (C.n - i))) 0
 
 /-- `t^k · a(1/t)` for `deg a ≤ k` (coefficient reversal with padding). -/
-def recip (a : PQ) (k : ℕ) : PQ :=
-  ((List.range (k + 1)).map fun j => pC (a.coeff (k - j)) * pX ^ j).sum
+def recip (a : (Poly K)) (k : ℕ) : (Poly K) :=
+  ((List.range (k + 1)).map fun j => pCK (a.coeff (k - j)) * pXK ^ j).sum
 
 /-- **G1-E5.** `f∞(t, w) = t^(n·E) f(1/t, w/t^E)`, `E = infExp`: the curve at infinity, computed
 from `f` (rule 9c). Its places over `t = 0` are the places of `f` at `x = ∞`. -/
-def Curve.atInf (C : Curve) : Curve :=
+def Curve.atInf (C : Curve K) : Curve K :=
   ⟨C.n, (List.range C.n).map fun i => recip (C.low.getD i 0) ((C.n - i) * C.infExp)⟩
 
+
+end GenericK2
 
 section Span
 

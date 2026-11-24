@@ -253,14 +253,14 @@ lemma leftInv_leftInvOf (cols : List (List ℚ))
 
 /-! ### M1-S14 -/
 
-lemma mget_mid (n i j : ℕ) (hi : i < n) (hj : j < n) : mget (mid n) i j = if i = j then 1 else 0 := by
+lemma mget_mid (n i j : ℕ) (hi : i < n) (hj : j < n) : mget (mid n : Mat) i j = if i = j then 1 else 0 := by
   simp [mget, mid, List.getD_eq_getElem?_getD, hi, hj]
 
-lemma meq_mid (n : ℕ) : meq (mmul (mid n) (mid n) n n n)
+lemma meq_mid (n : ℕ) : meq (mmul (mid n : Mat) (mid n) n n n)
     ((mid n).map (·.map (piPow [] [] * piPow [] [] * ·))) n n = true := by
   simp only [meq, List.all_eq_true, List.mem_range, beq_iff_eq]
   intro i hi j hj
-  have h1 : mget (mmul (mid n) (mid n) n n n) i j = if i = j then 1 else 0 := by
+  have h1 : mget (mmul (mid n : Mat) (mid n) n n n) i j = if i = j then 1 else 0 := by
     simp only [mmul, mget, List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range hi,
       List.getElem?_range hj, Option.map_some, Option.getD_some]
     rw [Risch.GC.list_sum_range]
@@ -270,7 +270,7 @@ lemma meq_mid (n : ℕ) : meq (mmul (mid n) (mid n) n n n)
     simp only [ite_mul, one_mul, zero_mul]
     rw [Finset.sum_ite_eq (Finset.range n) i]
     simp [Finset.mem_range.2 hi]
-  have h2 : mget ((mid n).map (·.map (piPow [] [] * piPow [] [] * ·))) i j = if i = j then 1 else 0 := by
+  have h2 : mget ((mid n : Mat).map (·.map (piPow [] [] * piPow [] [] * ·))) i j = if i = j then 1 else 0 := by
     simp [mget, mid, List.getD_eq_getElem?_getD, hi, hj, piPow]
   rw [h1, h2]
 
@@ -283,7 +283,7 @@ lemma foldl_max_le {α β : Type*} [LinearOrder α] (l : List β) (g : β → α
     exact ih _ (max_le ha (hl x List.mem_cons_self)) fun y hy => hl y (List.mem_cons_of_mem _ hy)
 
 lemma lget_colN_mid (n i j : ℕ) (hi : i < n) (hj : j < n) :
-    lget (colN (mid n) n j) i = if i = j then 1 else 0 := by
+    lget (colN (mid n : Mat) n j) i = if i = j then 1 else 0 := by
   simp only [lget, colN, List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range hi,
     Option.map_some, Option.getD_some]
   exact mget_mid n i j hi hj
@@ -518,8 +518,8 @@ theorem checkLP_lcOf (C : Curve) [Fact (Irreducible C.toPolyK)]
       have hq2 := hlt q
       exact (hband i hi q hq2 (by omega)).2 (by omega)
   -- assemble
-  have hA : (mid C.n).length = C.n := by simp [mid]
-  have hB : (mid C.n).all (fun x => x.length == C.n) = true := by simp [mid]
+  have hA : (mid C.n : Mat).length = C.n := by simp [mid]
+  have hB : (mid C.n : Mat).all (fun x => x.length == C.n) = true := by simp [mid]
   have hC : (lcExps C m).length = C.n := by simp [lcExps]
   simp only [checkLP, hs, hm, lcOf, hmf', hmi', Bool.true_and, beq_self_eq_true, List.length_nil,
     List.zip_nil_right, List.all_nil, Bool.and_true, List.map_nil, List.getD_cons_zero, meq_mid,

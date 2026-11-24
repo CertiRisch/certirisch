@@ -48,7 +48,7 @@ def ZApprox (T : ℕ) (u : SZ) (P : (PowerSeries (Kμ μ))[X]) : Prop :=
 
 variable {μ}
 
-lemma lget_nil (k : ℕ) : lget [] k = 0 := rfl
+lemma lget_nil (k : ℕ) : lget ([] : List PQ) k = 0 := rfl
 
 lemma lget_map_range {T : ℕ} (g : ℕ → PQ) {k : ℕ} (hk : k < T) :
     lget ((List.range T).map g) k = g k := by
