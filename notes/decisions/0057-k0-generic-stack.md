@@ -129,6 +129,61 @@ change through F2, at a cost of a few percent that the performance work in §5 d
 5. (not yet checked) how much of G5's reduction is generic in the field, and how much is tied to
    `PadicAlgCl p`'s norm.
 
+### Route (a) over `ℚ_p`? (the lead's question, 2026-11-23; paper argument, not machine-checked)
+
+**Answer: yes. Route (a) can run over `ℚ_p` at a degree-1 prime, chosen past every bound, so the
+Witt-vector `ℚ_q` is unnecessary.**
+
+**Why `ℚ_q` came in.** The TD-S spike's route (a) (`~/scratch/spike-tds/REPORT.md`, steps a1–a4)
+already runs over `ℚ_p`:
+- the base point is `A = (x₀, α)`, `α` a root of an irreducible factor `g` of `Yⁿ − T(x₀)`,
+  `K = ℚ(α)`;
+- the prime `p` makes `α ↦ y_A ∈ ℤ_pˣ` (Hensel), a degree-1 prime of `K`.
+
+What it lacked was the **existence of infinitely many** suitable `p`. A suitable `p` needs
+`p ≡ 1 (mod n)` (`goodRed5`, so `ζ_n ∈ ℤ_p`) and a simple root of `g` mod `p`. The spike priced that
+as Chebotarev for `ℚ(ζ_n, a^{1/n})` by Schur plus Dedekind–Kummer (1,000–3,000 raw). It offered
+`ℚ_q` (`q = pⁿ`, where every `a ∈ 𝔽_p^×` is an `n`-th power) to avoid this, at the price of retyping
+G5's `ℚ_[p]` power-series lemmas (a3′: 3,000–8,000 instead of 1,500–4,000).
+
+**The degree-1 prime without Dedekind–Kummer or Galois theory:**
+1. **A primitive-element certificate.** Take `θ = α + c·ζ_n` (`c ∈ ℤ` chosen so that `θ` generates
+   `ℚ(ζ_n, α)`; Mathlib's `Field.exists_primitive_element` for existence). Take `F ∈ ℤ[X]` with
+   `F(θ) = 0`, and `h, k ∈ ℚ[X]` with `Φ_n(h(X)) ≡ 0` and `g(k(X)) ≡ 0 (mod F)` over `ℚ`. These are
+   divisibilities, checkable by polynomial arithmetic, and computed by F1/F2 and linear algebra.
+   `F` need not be irreducible for soundness. Its existence (completeness) comes from the
+   minimal polynomial of `θ`.
+2. **Schur's argument on `F`:** for every bound `B` there is a prime `p > B` dividing some value
+   `F(m)`, `m ∈ ℤ`. Mathlib proves exactly this argument for `F = Φ_k`
+   (`Nat.exists_prime_gt_modEq_one`, `NumberTheory/PrimesCongruentOne.lean`: a prime factor of
+   `Φ_k(k·n!)`). The general case is the same proof: `F(c·B!·t) = c·(1 + B!·t·G(t))` with
+   `c = F(0)`, plus a `t` with `|1 + B!·t·G(t)| > 1`. If `F(0) = 0`, any `p > B` divides `F(p)`.
+3. **From a root of `F` mod `p` to both conditions.** Take `p` also past the denominators of `h, k`,
+   past `n` and past `disc(g)`, and `t = m mod p` with `F(t) ≡ 0`. Then:
+   - `h(t)` is a root of `Φ_n` mod `p`, so `p ≡ 1 (mod n)` (Mathlib's `isRoot_cyclotomic_iff`
+     with `orderOf`, as in `Nat.exists_prime_gt_modEq_one`'s last step);
+   - `k(t)` is a simple root of `g` mod `p`, so `hensels_lemma` (`NumberTheory/Padics/Hensel.lean`)
+     gives `α ↦ y_A ∈ ℤ_p`. `y_A` is a unit when `p ∤ T(x₀)`.
+4. **Every other bound** route (a) needs is a "for all large `p`" condition: `goodRed5`, `p ∤ a·Ŵ(x₀)`,
+   the Taylor rows' left inverses mod `p`, `sepBound`-type separation. Step 2's `B` is taken past
+   all of them. The run's search terminates by this existence (`Nat.find`, as `primeRun`).
+
+**What this changes in route (a)'s plan:**
+- **Removed:** `ℚ_q` and all of §3's missing pieces 1–5. Route (a)'s a3′ stays the cheaper
+  retyping of `yA : ℚ` to `ℤ_p` inside `𝕂 = PadicAlgCl p` (1,500–4,000 raw). G5's `ℚ_[p]`
+  power-series lemmas are unchanged.
+- **Added:**
+  - Schur's lemma for a general `F` (150–400 raw, generalizing Mathlib's cyclotomic proof);
+  - the primitive-element certificate and its checker (300–1,000 raw).
+
+  This replaces the spike's Schur + Dedekind–Kummer item (1,000–3,000).
+- **Unchanged:** the divisor stack over `K = ℚ(α)` with the embedding `K → ℚ_p` at the degree-1
+  prime (route (a)'s a3 is K0 itself), and the descent a4.
+
+**Not yet checked:** that no step of a3–a4 needs `p` in a class beyond what step 2 provides (all
+the conditions seen are "`p` large" or "`p ≡ 1 (mod n)`"), and the exact form of G5's lemmas that
+take `yA : ℚ` (41 files). Both belong to route (a)'s own design, after K0.
+
 ## 4. The generic stack (design)
 
 **The carrier.** `K` with `[Field K] [DecidableEq K]` and a computable `FactorSystem K` (ADR 0052
@@ -203,8 +258,8 @@ that is K0's first stage.
 
 **Total: about 6,300–16,300 raw,** in line with T5's 6,000–15,000. It will be recalibrated after
 K0-1, and a 2× bridge factor applies to the stages whose proofs restate signed-off `ℚ` statements.
-Route (a)'s `ℚ_q` (§3) is **not** in K0. It is route (a)'s own stage after K0 (ADR 0054: 6,000–17,000
-after K0), and §3's missing pieces are its first items.
+Route (a) is **not** in K0. It is its own stage after K0 (ADR 0054: 6,000–17,000 after K0), over
+`ℚ_p` at a degree-1 prime (§3, "Route (a) over `ℚ_p`?"), with no `ℚ_q`.
 
 ## 7. Open questions for the lead
 
