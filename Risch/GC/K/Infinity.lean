@@ -88,6 +88,11 @@ lemma sigK_sigK (f : RatFunc K) : sigK (sigK f) = f := sigG_sigG f
 
 lemma sigK_comp_sigK : (sigK (K := K)).comp sigK = RingHom.id _ := RingHom.ext sigK_sigK
 
+/-- `σ` fixes the constants (ADR 0057 amendment C). -/
+lemma sigK_const (a : K) : sigK (algebraMap K (RatFunc K) a) = algebraMap K (RatFunc K) a := by
+  rw [RatFunc.algebraMap_eq_C, ← RatFunc.algebraMap_C, sigK, sigG_alg, Polynomial.aeval_C,
+    RatFunc.algebraMap_eq_C, RatFunc.algebraMap_C]
+
 /-- `σ` as a ring automorphism. -/
 noncomputable def sigE : RatFunc K ≃+* RatFunc K :=
   RingEquiv.ofRingHom sigK sigK sigK_comp_sigK sigK_comp_sigK
@@ -195,7 +200,8 @@ theorem irreducible_atInf : Irreducible C.atInf.toPolyK := by
 
 theorem atInf_equiv [Fact (Irreducible C.atInf.toPolyK)] :
     ∃ φ : FF C ≃+* FF C.atInf, φ (xF C) = (xF C.atInf)⁻¹ ∧
-      φ (yF C) = yF C.atInf * ((xF C.atInf) ^ C.infExp)⁻¹ := by
+      φ (yF C) = yF C.atInf * ((xF C.atInf) ^ C.infExp)⁻¹ ∧
+      ∀ a : K, φ (algebraMap K (FF C) a) = algebraMap K (FF C.atInf) a := by
   have hX : (RatFunc.X : RatFunc K) ≠ 0 := RatFunc.X_ne_zero
   have hxC : xF C = AdjoinRoot.of C.toPolyK RatFunc.X := by rw [xF, AdjoinRoot.algebraMap_eq]
   have hxI : xF C.atInf = AdjoinRoot.of C.atInf.toPolyK RatFunc.X := by
@@ -250,7 +256,10 @@ theorem atInf_equiv [Fact (Irreducible C.atInf.toPolyK)] :
       change φ (ψ (yF C.atInf)) = yF C.atInf
       rw [hψy, map_mul, map_inv₀, map_pow, hφy, hφx, inv_pow, inv_inv,
         inv_mul_cancel_right₀ (pow_ne_zero _ hxI0)]
-  exact ⟨RingEquiv.ofRingHom φ ψ hφψ hψφ, hφx, hφy⟩
+  have hφK : ∀ a : K, φ (algebraMap K (FF C) a) = algebraMap K (FF C.atInf) a := fun a => by
+    rw [IsScalarTower.algebraMap_apply K (RatFunc K) (FF C), AdjoinRoot.algebraMap_eq, hφof,
+      sigK_const, IsScalarTower.algebraMap_apply K (RatFunc K) (FF C.atInf), AdjoinRoot.algebraMap_eq]
+  exact ⟨RingEquiv.ofRingHom φ ψ hφψ hψφ, hφx, hφy, hφK⟩
 
 end S5
 

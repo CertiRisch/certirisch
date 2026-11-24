@@ -3634,6 +3634,43 @@ generic one at `K = ℚ`, because the new conjunct is automatic over ℚ. The �
 D-S1–D-S7, which mention expansions through `PlaceIs`) keep their texts. Their wrappers come at the
 end of K0-2b.
 
+## Amendment C (signed off by the lead, 2026-11-24): `atInf_equiv` and `phiInf_unique` over `K`
+
+**The lead's sign-off, verbatim:**
+
+> Amendment C signed off: S5 (atInf_equiv) states K-linearity of φ;
+> phiInf_unique (D-S0) takes K-linearity as a further condition;
+> phiInf chosen from the amended atInf_equiv; the ℚ statements and
+> wrappers unaffected (automatic over ℚ). Add the negative control to
+> Test/K0AmendB.lean (φ ∘ τ̃ meets the old conditions but differs from
+> phiInf). Add to ADR 0057's checklist: any generic statement whose ℚ
+> proof uses uniqueness of maps out of ℚ (Subsingleton (ℚ →+* _)) must
+> state K-linearity explicitly; K0-3's porting checks for this before
+> its build (grep for that Subsingleton use). Continue K0-2b; before the
+> gate, the short targeted review now covers amendments A, B and C
+> together, then trust-base sign-off.
+
+**The change:**
+- generic S5 `atInf_equiv` (`Risch/GC/K/Infinity.lean`) has a third conjunct,
+  `∀ a : K, φ (algebraMap K (FF C) a) = algebraMap K (FF C.atInf) a`. It is proved from the
+  construction (`sigK_const`: `x ↦ 1/x` fixes the constants);
+- generic `phiInf` (`Risch/GC/K/DivDefs.lean`) is chosen from the amended `atInf_equiv`;
+- generic D-S0 `phiInf_unique` (`Risch/GC/K/G3a.lean`) has the same conjunct among its conditions;
+- over ℚ the conjunct is automatic, so ℚ's S5 and D-S0 and their wrappers are unaffected.
+
+**Why (T7, while porting `G3a`).** Without the conjunct, `x` and `y` do not determine φ over `K ≠ ℚ`.
+`φ ∘ τ̃`, with τ̃ conjugating the constants and fixing `x` and `y`, meets the same conditions.
+
+**The negative control** (`Test/K0AmendB.lean`, `phiInf_not_unique_without_K_linearity`): on the same
+curve over `ℚ(i)`, τ̃ is an automorphism (`τF_τF`). `ψ = phiInf ∘ τ̃` has `phiInf`'s images of `x` and
+`y`, and `ψ ≠ phiInf`, because it conjugates the constants.
+
+**Checklist rule (the lead, 2026-11-24).** Any generic statement whose ℚ proof uses uniqueness of maps
+out of ℚ (`Subsingleton (ℚ →+* _)`, `RingHom.ext_rat`, `eq_ratCast`) must state `K`-linearity
+explicitly. Before its build, K0-3's porting checks for this by grepping its ℚ sources for those uses.
+K0-2b's own ℚ sources were checked this way. Every remaining use (`FibreLocal`, `InfLocal`, `InfBand`,
+`G3b`, `G4b`, `G4c`) compares `aeval` or `algebraMap` over `K`, or follows from amendments B and C.
+
 ## Build notes: K0-2b (in progress)
 
 **Deviation: `OC` and `IsPlaceValuation` stay ℚ-only in place.** Their generic versions are in

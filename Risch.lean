@@ -585,6 +585,7 @@ import Risch.GC.K.DivDefs
 import Risch.GC.K.Bridge
 import Risch.GC.K.LinAlg
 import Risch.GC.K.Band
+import Risch.GC.K.G3a
 import Risch.GC.Div.Bridge
 import Risch.GC.Div.G3a
 import Risch.GC.Div.Key

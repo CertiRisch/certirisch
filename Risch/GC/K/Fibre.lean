@@ -290,7 +290,7 @@ theorem fibre_complete_atInf [Fact (Irreducible C.atInf.toPolyK)] (B : OrderBasi
         (P i).inertiaDeg (Polynomial K) = (fw.places.get i).μ.natDegree) ∧
       ∀ Q : Ideal (OC C.atInf), Q.IsPrime → Q.LiesOver (Ideal.span {(Polynomial.X : Polynomial K)}) →
         ∃ i, Q = P i := by
-  obtain ⟨φ, hφx, hφy⟩ := atInf_equiv C
+  obtain ⟨φ, hφx, hφy, -⟩ := atInf_equiv C
   obtain ⟨P, hinj, hexp, hfacts, hcomp⟩ := fibre_complete_of_basis B mc (checkMaxAt_basis hB) fw h
   have hX : CPolynomial.toPoly fw.π = Polynomial.X := by rw [hπ, pXK, CPolynomial.X_toPoly]
   have hdeg : fw.π.natDegree = 1 := by

@@ -1,4 +1,5 @@
 import Risch.GC.K.Fibre
+import Risch.GC.K.G3a
 import Risch.GC.K.BaseChange
 import Risch.AlgC.F2.Deliver
 import Risch.NumField.Embed
@@ -206,5 +207,53 @@ theorem twisted_lands_conjugate :
     map_add, HahnSeries.ofPowerSeries_C, HahnSeries.ofPowerSeries_X, HahnSeries.coeff_add,
     HahnSeries.C_apply, HahnSeries.coeff_single]
   split_ifs <;> simp
+
+/-! ## Amendment C: `phiInf` is not determined by `x` and `y` alone over `K`
+
+`τ̃` is an automorphism (`τ̃ ∘ τ̃ = id`), so `ψ = phiInf ∘ τ̃` is an isomorphism `FF C ≃ FF C∞` with the
+same images of `x` and `y` as `phiInf` (D-S0's unamended conditions), and `ψ ≠ phiInf`: it conjugates
+the constants. -/
+
+theorem τA_τA : τA.comp τA = RingHom.id _ := by
+  refine AdjoinRoot.ringHom_ext (RingHom.ext fun r => ?_) ?_
+  · simp [τA, AdjoinRoot.lift_of]
+  · simp [τA, AdjoinRoot.lift_root, map_neg]
+
+theorem τ_τ (a : Ki) : τ (τ a) = a := by
+  simp only [τ, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
+    RingEquiv.apply_symm_apply]
+  rw [show τA (τA (NF.equivAdjoinRoot Pi a)) = NF.equivAdjoinRoot Pi a from
+    RingHom.congr_fun τA_τA _, RingEquiv.symm_apply_apply]
+
+theorem τK_τK : τK.comp τK = RingHom.id _ := by
+  refine IsLocalization.ringHom_ext (nonZeroDivisors Ki[X]) (RingHom.ext fun p => ?_)
+  simp only [RingHom.comp_apply, τK_algebraMap, RingHom.id_apply, τP, Polynomial.coe_mapRingHom,
+    Polynomial.map_map]
+  congr 1
+  rw [show τ.comp τ = RingHom.id Ki from RingHom.ext τ_τ, Polynomial.map_id]
+
+theorem τF_τF : τF.comp τF = RingHom.id _ := by
+  refine AdjoinRoot.ringHom_ext (RingHom.ext fun r => ?_) ?_
+  · simp only [RingHom.comp_apply, τF, AdjoinRoot.lift_of, RingHom.id_apply]
+    rw [show τK (τK r) = r from RingHom.congr_fun τK_τK r]
+  · simp only [RingHom.comp_apply, τF, AdjoinRoot.lift_root, RingHom.id_apply]
+
+noncomputable def τE : FF CK ≃+* FF CK := RingEquiv.ofRingHom τF τF τF_τF τF_τF
+
+/-- **The negative control for amendment C.** -/
+theorem phiInf_not_unique_without_K_linearity :
+    ∃ ψ : FF CK ≃+* FF CK.atInf, ψ (xF CK) = (xF CK.atInf)⁻¹ ∧
+      ψ (yF CK) = yF CK.atInf * ((xF CK.atInf) ^ CK.infExp)⁻¹ ∧ ψ ≠ Risch.GC.K.phiInf CK := by
+  have hspec := Classical.choose_spec (Risch.GC.K.atInf_equiv (C := CK))
+  refine ⟨τE.trans (Risch.GC.K.phiInf CK), ?_, ?_, fun h => ?_⟩
+  · show Risch.GC.K.phiInf CK (τF (xF CK)) = _
+    rw [τF_xF]; exact hspec.1
+  · show Risch.GC.K.phiInf CK (τF (yF CK)) = _
+    rw [τF_yF]; exact hspec.2.1
+  · have h1 := congrArg (fun φ : FF CK ≃+* FF CK.atInf => φ (algebraMap Ki (FF CK) i)) h
+    change Risch.GC.K.phiInf CK (τF (algebraMap Ki (FF CK) i)) = Risch.GC.K.phiInf CK _ at h1
+    rw [τF_const, τ_i] at h1
+    have h2 := (Risch.GC.K.phiInf CK).injective h1
+    exact neg_i_ne ((algebraMap Ki (FF CK)).injective h2)
 
 end Risch.GC.K0B
