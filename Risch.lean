@@ -579,6 +579,8 @@ import Risch.GC.K.Elem
 import Risch.GC.K.Place
 import Risch.GC.K.Ideal
 import Risch.GC.K.Fibre
+import Risch.GC.K.BaseChange
+import Risch.K0.CompatK
 import Risch.GC.Div.Bridge
 import Risch.GC.Div.G3a
 import Risch.GC.Div.Key

@@ -1,0 +1,210 @@
+import Risch.GC.K.Fibre
+import Risch.GC.K.BaseChange
+import Risch.AlgC.F2.Deliver
+import Risch.NumField.Embed
+
+/-!
+# ADR 0057 amendment B: the twisted expansion (a permanent negative control)
+
+Over `K = ℚ(i)`, on the base-changed curve `y² = x² + 5`, the place over `π = x − i` at `(i, 2)`:
+* its witness passes `checkPlaceK` (with F2's `irrCertNF`), so S6 gives an expansion `ε` (amended
+  `IsExpansion`, `K`-linear);
+* composing `ε` with the automorphism `τ̃` of the function field that conjugates the constants
+  (`i ↦ −i`) and fixes `x` and `y` gives `ε'`, which satisfies the first three conjuncts of
+  `IsExpansion` (the unamended definition), fails amendment B's conjunct, and sends `x + i` to `t`:
+  `ε'` lands at the conjugate place, over `x + i`.
+Without amendment B, `PlaceIs C w P` would hold for both places (D-S2's uniqueness false).
+-/
+
+namespace Risch.GC.K0B
+
+open CompPoly Polynomial Risch.NumField Risch.AlgC
+open Risch.GC.K (checkPlaceK PlaceWK IsExpansion)
+
+def mi : PQ := ofList [1, 0, 1]
+theorem mid' : 2 ≤ mi.natDegree := by native_decide
+abbrev Pi : CompPoly.Extension.ExtensionParams ℚ := nfParams mi mid'
+instance : Fact (Irreducible Pi.poly) := fact_irreducible_of_checkIrrZ mi mid' (zcertOf mi) (by native_decide)
+
+abbrev Ki := NF Pi
+def i : Ki := NF.gen
+
+/-- `y² = x² + 5` over ℚ. -/
+def C0 : Curve := ⟨2, [ofList [-5, 0, -1], 0]⟩
+def f0 : PQ := ofList [5, 0, 1]
+
+theorem superF_C0 : G5.superF C0 = some f0 := by native_decide
+theorem sq_f0 : Squarefree (CPolynomial.toPoly f0) :=
+  G5.squarefree_of_bezout f0 ⟨ofList [1/5], ofList [0, -1/10]⟩ (by native_decide)
+theorem deg_f0 : 0 < f0.natDegree := by native_decide
+
+abbrev CK : Curve Ki := C0.baseChange Ki
+instance factCK : Fact (Irreducible CK.toPolyK) := ⟨irreducible_baseChange_superF Ki C0 f0 superF_C0 sq_f0 deg_f0⟩
+
+def cz (a : Ki) : Poly Ki := CPolynomial.C a
+def zK : Poly Ki := CPolynomial.X
+def q (a : ℚ) : Ki := (a : Ki)
+
+/-- The place over `x = i`, `y = 2`: `y = 2 + (i/2)t + (5/16)t² + t³Z`, `h(Z) = 4Z + 5i/16`. -/
+def wI : PlaceWK Ki Unit :=
+  ⟨(), zK, (), cz i, 1, 1, 1, [cz (q 2), cz (i * q (1/2)), cz (q (5/16))], 3, cz (-(i * q (5/64))),
+   cz (q (1/4)), [zK - cz i, 0], [0, 0]⟩
+
+def piI : Poly Ki := zK - cz i
+
+#guard checkPlaceK (F2.irrCertNF Pi) CK (powBK 2) piI wI
+theorem check_wI : checkPlaceK (F2.irrCertNF Pi) CK (powBK 2) piI wI = true := by native_decide
+
+/-! ## Conjugation `τ : i ↦ −i` on `ℚ(i)`, and `τ̃` on the function field -/
+
+theorem d_Pi : Pi.d = 2 := by native_decide
+theorem lc0 : Pi.lowerCoeff ⟨0, by rw [d_Pi]; decide⟩ = 1 := by native_decide
+theorem lc1 : Pi.lowerCoeff ⟨1, by rw [d_Pi]; decide⟩ = 0 := by native_decide
+theorem poly_Pi : Pi.poly = X ^ 2 + 1 := by
+  rw [CompPoly.Extension.ExtensionParams.poly]
+  have : ∀ (n : ℕ) (h : n = 2) (c : Fin n → ℚ), c ⟨0, by omega⟩ = 1 → c ⟨1, by omega⟩ = 0 →
+      (X ^ n + ∑ i : Fin n, Polynomial.C (c i) * X ^ (i : ℕ) : ℚ[X]) = X ^ 2 + 1 := by
+    intro n h c h0 h1; subst h
+    have e0 : c 0 = 1 := h0
+    have e1 : c 1 = 0 := h1
+    simp [Fin.sum_univ_two, e0, e1]
+  exact this _ d_Pi _ lc0 lc1
+
+theorem root_sq : AdjoinRoot.root Pi.poly ^ 2 = -1 := by
+  have h := AdjoinRoot.eval₂_root Pi.poly
+  rw [show Polynomial.eval₂ (AdjoinRoot.of Pi.poly) (AdjoinRoot.root Pi.poly) Pi.poly =
+      Polynomial.eval₂ (AdjoinRoot.of Pi.poly) (AdjoinRoot.root Pi.poly) (X ^ 2 + 1) from
+      congrArg _ poly_Pi] at h
+  simp only [eval₂_add, eval₂_pow, eval₂_X, eval₂_one] at h
+  exact eq_neg_of_add_eq_zero_left h
+
+noncomputable def τA : AdjoinRoot Pi.poly →+* AdjoinRoot Pi.poly :=
+  AdjoinRoot.lift (AdjoinRoot.of Pi.poly) (-AdjoinRoot.root Pi.poly) (by
+    have key : ∀ q : ℚ[X], q = X ^ 2 + 1 → q.eval₂ (AdjoinRoot.of Pi.poly) (-AdjoinRoot.root Pi.poly) = 0 := by
+      intro q hq; subst hq
+      simp only [eval₂_add, eval₂_pow, eval₂_X, eval₂_one, neg_sq, root_sq, neg_add_cancel]
+    exact key _ poly_Pi)
+
+noncomputable def τ : Ki →+* Ki :=
+  (NF.equivAdjoinRoot Pi).symm.toRingHom.comp (τA.comp (NF.equivAdjoinRoot Pi).toRingHom)
+
+theorem τ_i : τ i = -i := by
+  apply (NF.equivAdjoinRoot Pi).injective
+  simp only [τ, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
+    RingEquiv.apply_symm_apply, i, equivAdjoinRoot_gen, τA, AdjoinRoot.lift_root, map_neg]
+
+theorem i_ne_zero : i ≠ 0 := by
+  intro h
+  have h2 : (NF.equivAdjoinRoot Pi i) ^ 2 = -1 := by rw [i, equivAdjoinRoot_gen, root_sq]
+  rw [h, map_zero, zero_pow two_ne_zero] at h2
+  exact zero_ne_one (neg_eq_zero.1 h2.symm).symm |>.elim
+
+theorem neg_i_ne : -i ≠ i := by
+  intro h
+  have : (2 : Ki) * i = 0 := by rw [two_mul]; nth_rewrite 1 [← h]; exact neg_add_cancel i
+  rcases mul_eq_zero.1 this with h2 | h2
+  · exact two_ne_zero h2
+  · exact i_ne_zero h2
+
+/-- `τ` on `Ki[X]` and `Ki(x)` (coefficientwise). -/
+noncomputable abbrev τP : Ki[X] →+* Ki[X] := Polynomial.mapRingHom τ
+theorem hτP : nonZeroDivisors Ki[X] ≤ (nonZeroDivisors Ki[X]).comap τP := fun p hp => by
+  rw [Submonoid.mem_comap, mem_nonZeroDivisors_iff_ne_zero]
+  rw [mem_nonZeroDivisors_iff_ne_zero] at hp
+  exact (Polynomial.map_ne_zero_iff τ.injective).2 hp
+noncomputable abbrev τK : RatFunc Ki →+* RatFunc Ki := RatFunc.mapRingHom τP hτP
+
+theorem τK_algebraMap (p : Ki[X]) : τK (algebraMap Ki[X] (RatFunc Ki) p) = algebraMap Ki[X] (RatFunc Ki) (τP p) := by
+  have h := RatFunc.map_apply_div τP hτP p 1
+  simp only [map_one, div_one] at h
+  exact h
+
+/-- `τ` fixes the image of ℚ. -/
+theorem τ_comp_cast : τ.comp (Rat.castHom Ki) = Rat.castHom Ki := RingHom.ext_rat _ _
+
+theorem τP_toPoly : CK.toPoly.map τP = CK.toPoly := by
+  rw [toPoly_baseChange, Polynomial.map_map, Polynomial.mapRingHom_comp, τ_comp_cast]
+
+theorem τK_toPolyK : CK.toPolyK.map τK = CK.toPolyK := by
+  rw [Curve.toPolyK, Polynomial.map_map]
+  conv_rhs => rw [← τP_toPoly]
+  rw [Polynomial.map_map]
+  congr 1
+  exact RingHom.ext fun p => τK_algebraMap p
+
+/-- `τ̃ : FF CK → FF CK`: constants by `τ`, `x ↦ x`, `y ↦ y`. -/
+noncomputable def τF : FF CK →+* FF CK :=
+  AdjoinRoot.lift ((AdjoinRoot.of CK.toPolyK).comp τK) (AdjoinRoot.root CK.toPolyK) (by
+    rw [← Polynomial.eval₂_map, τK_toPolyK]
+    exact AdjoinRoot.eval₂_root _)
+
+theorem τF_xF : τF (xF CK) = xF CK := by
+  rw [xF, AdjoinRoot.algebraMap_eq, τF, AdjoinRoot.lift_of, RingHom.comp_apply,
+    ← RatFunc.algebraMap_X, τK_algebraMap]
+  simp [τP, RatFunc.algebraMap_X]
+
+theorem τF_yF : τF (yF CK) = yF CK := by
+  rw [yF, τF, AdjoinRoot.lift_root]
+
+theorem τF_const (a : Ki) : τF (algebraMap Ki (FF CK) a) = algebraMap Ki (FF CK) (τ a) := by
+  rw [IsScalarTower.algebraMap_apply Ki (RatFunc Ki) (FF CK), AdjoinRoot.algebraMap_eq, τF,
+    AdjoinRoot.lift_of, RingHom.comp_apply, RatFunc.algebraMap_eq_C, ← RatFunc.algebraMap_C,
+    τK_algebraMap, IsScalarTower.algebraMap_apply Ki (RatFunc Ki) (FF CK), AdjoinRoot.algebraMap_eq,
+    RatFunc.algebraMap_eq_C, ← RatFunc.algebraMap_C]
+  simp [τP]
+
+/-! ## The twisted expansion -/
+
+/-- **The negative control.** From S6's expansion `ε` at the place over `x − i`, `ε' = ε ∘ τ̃`
+satisfies the three conjuncts of the unamended `IsExpansion`, fails amendment B's, and sends `x + i`
+to `t`: it is an expansion at the conjugate place. -/
+theorem twisted_expansion :
+    ∃ ε' : FF CK →+* LaurentSeries (AdjoinRoot (CPolynomial.toPoly wI.μ)),
+      (ε' (xF CK) = HahnSeries.map wI.xSeries (RingEquiv.refl _).toRingHom ∧
+        (∀ j < wI.ys.length, (ε' (yF CK)).coeff (j : ℤ) =
+          (RingEquiv.refl _) (AdjoinRoot.mk _ (CPolynomial.toPoly (lget wI.ys j)))) ∧
+        (ε' (yF CK)).coeff (wI.ys.length : ℤ) =
+          (RingEquiv.refl _) (AdjoinRoot.mk _ (CPolynomial.toPoly wI.z0))) ∧
+      ¬ Risch.GC.K.IsExpansion CK wI (RingEquiv.refl _) ε' ∧
+      ε' (xF CK + algebraMap Ki (FF CK) i) = ε' (xF CK) - HahnSeries.C (algebraMap Ki _ i) := by
+  have : Fact (Irreducible (CPolynomial.toPoly wI.μ)) :=
+    ⟨(F2.irrCertNF Pi).sound wI.μ () (by native_decide)⟩
+  obtain ⟨ε, hε⟩ := Risch.GC.K.exists_expansion (F2.irrCertNF Pi) CK (powBK 2) piI wI check_wI
+  refine ⟨ε.comp τF, ⟨?_, ?_, ?_⟩, ?_, ?_⟩
+  · rw [RingHom.comp_apply, τF_xF]; exact hε.1
+  · intro j hj; rw [RingHom.comp_apply, τF_yF]; exact hε.2.1 j hj
+  · rw [RingHom.comp_apply, τF_yF]; exact hε.2.2.1
+  · intro h
+    have h1 := h.2.2.2 i
+    rw [RingHom.comp_apply, τF_const, τ_i, hε.2.2.2] at h1
+    have h2 := HahnSeries.C_injective h1
+    exact neg_i_ne ((algebraMap Ki (AdjoinRoot (CPolynomial.toPoly wI.μ))).injective h2)
+  · rw [map_add, RingHom.comp_apply, RingHom.comp_apply, τF_const, τ_i, hε.2.2.2, τF_xF, map_neg,
+      map_neg, sub_eq_add_neg, map_neg]
+    rfl
+
+/-- The twisted expansion sends `x + i` to the uniformizer `t`: it lands at the conjugate place. -/
+theorem twisted_lands_conjugate :
+    ∃ ε' : FF CK →+* LaurentSeries (AdjoinRoot (CPolynomial.toPoly wI.μ)),
+      ¬ Risch.GC.K.IsExpansion CK wI (RingEquiv.refl _) ε' ∧
+      ε' (xF CK) = HahnSeries.map wI.xSeries (RingEquiv.refl _).toRingHom ∧
+      ε' (xF CK + algebraMap Ki (FF CK) i) = HahnSeries.single 1 1 := by
+  obtain ⟨ε', ⟨hx, -, -⟩, hne, hplus⟩ := twisted_expansion
+  refine ⟨ε', hne, hx, ?_⟩
+  rw [hplus, hx]
+  have hα : AdjoinRoot.mk (CPolynomial.toPoly wI.μ) (CPolynomial.toPoly wI.α) =
+      algebraMap Ki _ i := by
+    show AdjoinRoot.mk _ (CPolynomial.toPoly (cz i)) = _
+    rw [cz, CPolynomial.C_toPoly, AdjoinRoot.mk_C, AdjoinRoot.algebraMap_eq]
+  have hc : AdjoinRoot.mk (CPolynomial.toPoly wI.μ) (CPolynomial.toPoly wI.c) = 1 := by
+    show AdjoinRoot.mk _ (CPolynomial.toPoly (1 : Poly Ki)) = 1
+    rw [CPolynomial.toPoly_one, map_one]
+  have he : wI.e = 1 := rfl
+  ext n
+  simp only [Risch.GC.K.PlaceWK.xSeries, hα, hc, he, RingEquiv.toRingHom_eq_coe, HahnSeries.map_coeff,
+    RingEquiv.coe_toRingHom, RingEquiv.refl_apply, map_one, one_mul, pow_one, HahnSeries.coeff_sub,
+    map_add, HahnSeries.ofPowerSeries_C, HahnSeries.ofPowerSeries_X, HahnSeries.coeff_add,
+    HahnSeries.C_apply, HahnSeries.coeff_single]
+  split_ifs <;> simp
+
+end Risch.GC.K0B

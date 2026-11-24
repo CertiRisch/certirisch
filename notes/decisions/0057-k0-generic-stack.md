@@ -3595,6 +3595,45 @@ guarded in `Test/K0Generic.lean`), so `nred` assumes a monic `μ`.
   `checkPlaceK` with the conjunct removed, `~/scratch/adr57/build/MutA.lean`. That control is not
   permanent; K0-2b's mutation table will run it from a spec.
 
+## Amendment B (signed off by the lead, 2026-11-24): `IsExpansion` over `K` is `K`-linear
+
+**The lead's sign-off, verbatim:**
+
+> Amendment B signed off: add K-linearity to the generic IsExpansion
+> (ε maps each a : K to its constant series in K(θ)); record it in ADR
+> 0057 with the counterexample (K = ℚ(i), y² = x² + 5, the conjugate
+> place over x − i), and check that isExpansion_toK and the ℚ wrappers
+> are unaffected. Machine-check the counterexample and keep it as a
+> permanent negative control (a twisted ε satisfying the old
+> IsExpansion, failing the amended one). Continue K0-2b (Place → Ideal
+> → Fibre, the divisor layer, checkPrin_complete; the wrappers; T1).
+> Before the gate, stop for a short targeted review of amendments A and
+> B together, then trust-base sign-off.
+
+**The change** (A.6, `IsExpansion`, `Risch/GC/K/Defs.lean`): a fourth conjunct,
+`∀ a : K, ε (algebraMap K (FF C) a) = HahnSeries.C (ι (algebraMap K (AdjoinRoot μ) a))`.
+
+**Why (found by T7 while porting S7).** Without the new conjunct, `IsExpansion` pins only `ε(x)`
+and `ε(y)`'s coefficients, not `ε` on the constants. Over ℚ the constants are pinned automatically,
+since there is one ring map out of ℚ; the ℚ proofs used that (`Subsingleton (ℚ →+* _)`). Over
+`K ≠ ℚ`, `ε` may twist the constants by an automorphism of `K` and land at a conjugate place. Then
+`PlaceIs C w P` holds for two places, so D-S2's uniqueness clause (`val_bridge`) is false as
+written, and `wdivFun` and the results that rest on it would count a witness twice.
+
+**The counterexample, machine-checked** (`Test/K0AmendB.lean`, a permanent negative control):
+- `K = ℚ(i)`; the curve is `y² = x² + 5` from ℚ, base-changed (irreducible over `K(x)` by A.10);
+- the place over `π = x − i` at `(i, 2)` has a witness (`y = 2 + (i/2)t + (5/16)t² + t³Z`,
+  `h(Z) = 4Z + 5i/16`), and `checkPlaceK (irrCertNF Pi)` accepts it;
+- S6 gives an amended expansion `ε`;
+- `τ̃` conjugates the constants (`i ↦ −i`) and fixes `x` and `y`. `twisted_expansion` proves that
+  `ε' = ε ∘ τ̃` satisfies the three unamended conjuncts and fails amendment B's;
+- `twisted_lands_conjugate` proves `ε'(x + i) = t`: ε′ lands at the conjugate place, over `x + i`.
+
+**ℚ is unaffected.** `isExpansion_toK` (`Risch/K0/CompatK.lean`) proves that ℚ's `IsExpansion` is the
+generic one at `K = ℚ`, because the new conjunct is automatic over ℚ. The ℚ statements (S6–S9,
+D-S1–D-S7, which mention expansions through `PlaceIs`) keep their texts. Their wrappers come at the
+end of K0-2b.
+
 ## Build notes: K0-2b (in progress)
 
 **Deviation: `OC` and `IsPlaceValuation` stay ℚ-only in place.** Their generic versions are in
