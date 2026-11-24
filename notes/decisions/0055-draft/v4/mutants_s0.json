@@ -1,0 +1,81 @@
+{
+ "draft": "Draft.lean",
+ "tests": [
+  "TestsBody.lean"
+ ],
+ "helpers": [
+  "npowBGo_eq",
+  "npowB_eq",
+  "zpowB_eq",
+  "cS_div"
+ ],
+ "equivalent": {},
+ "required": {},
+ "mutants": [
+  {
+   "name": "M1 genL ignores the shift",
+   "old": "(fun t => t - LvlK.cst (s.n + 1) h)",
+   "new": "(fun t => t)"
+  },
+  {
+   "name": "M5 rwL constant without the shifts",
+   "old": "let lam : K := (combA σ L m - s.shK k) / (N : K)",
+   "new": "let lam : K := combA σ L m / (N : K)"
+  },
+  {
+   "name": "M9 descent: regularity over K0 unchecked",
+   "old": "if !regularS T₀' then throw \"the tower is not regular\"",
+   "new": "if False then throw \"the tower is not regular\""
+  },
+  {
+   "name": "M13 ledger: length unchecked",
+   "old": "  L.length ≤ J &&\n",
+   "new": "  true &&\n"
+  },
+  {
+   "name": "M17 builder: genE never drops the symbols",
+   "old": "let q : K := ((ch0 c).bind fun v0 => constOfK (v - LvlK.mapF cf.ι s.n v0)).getD 0",
+   "new": "let q : K := 0"
+  },
+  {
+   "name": "M24 run: ADR 0044's answers not tried first",
+   "old": "  | .ran c o h hL r => .viaP (.ran c o h hL r)",
+   "new": "  | .ran _ _ _ _ _ => .refused (.internal \"skip\")"
+  },
+  {
+   "name": "M18 builder: one symbol fewer (exp entries)",
+   "old": "              if L.length < cf.J then\n                let i := L.length\n                let a := Q /",
+   "new": "              if L.length + 1 < cf.J then\n                let i := L.length\n                let a := Q /"
+  },
+  {
+   "name": "M30 builder: the decomposition drops the levels below",
+   "old": "    let r := decompLv n lc\n",
+   "new": "    let r : List (Piece K × ℤ) × K := ([], (decompLv n lc).2)\n"
+  },
+  {
+   "name": "M34 freedom check without the exponents",
+   "old": "  (List.range bs.length).all (fun i => cf.ops.logIndep (bs.take i) (bs.getD i 0)) &&",
+   "new": "  (List.range bs.length).all (fun i => cf.ops.logIndep (bs.take i) (bs.getD i 0)) || true ||"
+  },
+  {
+   "name": "M40 trace: fuel exhaustion drops the state reached",
+   "old": "  | 0, rn, tw, last => (.fail (.outOfScope \"fuel\") last, rn, tw)",
+   "new": "  | 0, rn, tw, last => (.fail (.outOfScope \"fuel\") BSt.init, rn, tw)"
+  },
+  {
+   "name": "M44 re-basing: divisors replaced, not multiplied",
+   "old": "  upd.foldl (fun acc pd => (acc.filter (·.1 ≠ pd.1)) ++ [(pd.1, lookD acc pd.1 1 * pd.2)]) old",
+   "new": "  upd.foldl (fun acc pd => (acc.filter (·.1 ≠ pd.1)) ++ [(pd.1, pd.2)]) old"
+  },
+  {
+   "name": "M48 sfIn: an exp's argument unchecked",
+   "old": "    (.F, oa && (ca = .P || ca = .S || ca = .C))",
+   "new": "    (.F, oa)"
+  },
+  {
+   "name": "M52 sfIn: a shift times a symbol source stays a shift (v4, re-review H-B)",
+   "old": "(ca = .S ∧ cb = .P ∧ xFreeE b) ∨ (cb = .S ∧ ca = .P ∧ xFreeE a)",
+   "new": "(ca = .S ∧ (cb = .P ∨ cb = .C) ∧ xFreeE b) ∨ (cb = .S ∧ (ca = .P ∨ ca = .C) ∧ xFreeE a)"
+  }
+ ]
+}
