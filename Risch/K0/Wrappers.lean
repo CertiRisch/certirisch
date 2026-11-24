@@ -143,9 +143,14 @@ theorem fibre_complete_atInf [Fact (Irreducible C.atInf.toPolyK)] (B : OrderBasi
 
 /-! ### ADR 0029's statements: the bridges -/
 
+/-- The two `phiInf`s agree. Proved from the **generic** D-S0 at `K = ℚ` and ℚ's S5 spec (amendment
+C's conjunct holds at ℚ by `eq_ratCast`), not from ℚ's `phiInf_unique`, so that no wrapper's proof
+reaches a pinned ℚ theorem except through its statement's definitions (ADR 0057 amendments review
+M-1; checked by `Test/K0WrapperDeps.lean`). -/
 theorem phiInf_eq [Fact (Irreducible C.atInf.toPolyK)] : Risch.GC.K.phiInf C = phiInf C := by
-  have hspec := Classical.choose_spec (Risch.GC.K.atInf_equiv (C := C))
-  exact (phiInf_unique C _).1 ⟨hspec.1, hspec.2.1⟩
+  have hspec := Classical.choose_spec (Risch.GC.atInf_equiv (C := C))
+  refine ((Risch.GC.K.phiInf_unique C (phiInf C)).1 ⟨hspec.1, hspec.2, fun a => ?_⟩).symm
+  simp only [eq_ratCast, map_ratCast]
 
 theorem placeVal_eq : Risch.GC.K.Place.val C = Place.val C := by
   funext p z
