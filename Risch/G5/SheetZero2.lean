@@ -19,6 +19,7 @@ variable {p : ℕ} [Fact p.Prime]
 local notation "𝕂" => PadicAlgCl p
 local notation "ι" => (algebraMap ℤ_[p] ℚ_[p])
 
+set_option maxHeartbeats 400000 in
 /-- **Sheet `0`.** -/
 theorem sheet0_vanish_of (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : superF C = some f)
     (gw : GoodW) (hp : goodRed5 p C.n f gw = true)

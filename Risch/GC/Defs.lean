@@ -98,20 +98,20 @@ deriving Inhabited
 def Curve.Valid {K : Type} [Field K] (C : Curve K) : Bool := 2 ≤ C.n && C.low.length == C.n
 
 /-- **G1-E1.** `f` as a Mathlib polynomial over `ℚ[x]`. -/
-noncomputable def Curve.toPoly (C : Curve) : Polynomial (Polynomial ℚ) :=
+noncomputable def Curve.toPoly {K : Type} [Field K] (C : Curve K) : Polynomial (Polynomial K) :=
   Polynomial.X ^ C.n + ∑ i ∈ Finset.range C.n,
     Polynomial.C (CPolynomial.toPoly (C.low.getD i 0)) * Polynomial.X ^ i
 
 /-- **G1-E1.** `f` over `ℚ(x)`. -/
-noncomputable def Curve.toPolyK (C : Curve) : Polynomial (RatFunc ℚ) :=
-  C.toPoly.map (algebraMap (Polynomial ℚ) (RatFunc ℚ))
+noncomputable def Curve.toPolyK {K : Type} [Field K] (C : Curve K) : Polynomial (RatFunc K) :=
+  C.toPoly.map (algebraMap (Polynomial K) (RatFunc K))
 
 /-- **G1-E1.** The function field `ℚ(x)[y]/(f)` (a field under `Fact (Irreducible C.toPolyK)`). -/
-abbrev FF (C : Curve) := AdjoinRoot C.toPolyK
+abbrev FF {K : Type} [Field K] (C : Curve K) := AdjoinRoot C.toPolyK
 
 /-- `x` and `y` in the function field. -/
-noncomputable def xF (C : Curve) : FF C := algebraMap (RatFunc ℚ) (FF C) RatFunc.X
-noncomputable def yF (C : Curve) : FF C := AdjoinRoot.root C.toPolyK
+noncomputable def xF {K : Type} [Field K] (C : Curve K) : FF C := algebraMap (RatFunc K) (FF C) RatFunc.X
+noncomputable def yF {K : Type} [Field K] (C : Curve K) : FF C := AdjoinRoot.root C.toPolyK
 
 /-! ## G1-E2: the irreducibility certificate -/
 
@@ -182,12 +182,13 @@ structure OrderBasis (K : Type := ℚ) [Zero K] where
 deriving Inhabited
 
 /-- **G1-E3.** The basis element `b_j` in the function field. -/
-noncomputable def OrderBasis.elem (C : Curve) [Fact (Irreducible C.toPolyK)] (B : OrderBasis)
+noncomputable def OrderBasis.elem {K : Type} [Field K] [DecidableEq K] (C : Curve K) [Fact (Irreducible C.toPolyK)]
+    (B : OrderBasis K)
     (j : Fin C.n) : FF C :=
   (∑ i ∈ Finset.range C.n,
-      algebraMap (RatFunc ℚ) (FF C) (algebraMap (Polynomial ℚ) (RatFunc ℚ)
+      algebraMap (RatFunc K) (FF C) (algebraMap (Polynomial K) (RatFunc K)
         (CPolynomial.toPoly (lget (B.num.getD j []) i))) * yF C ^ i) *
-    (algebraMap (RatFunc ℚ) (FF C) (algebraMap (Polynomial ℚ) (RatFunc ℚ)
+    (algebraMap (RatFunc K) (FF C) (algebraMap (Polynomial K) (RatFunc K)
       (CPolynomial.toPoly (lget B.den j))))⁻¹
 
 /-! ## G1-E4: the maximality certificate -/
@@ -317,11 +318,11 @@ end GenericK2
 
 section Span
 
-variable (C : Curve) [Fact (Irreducible C.toPolyK)]
+variable {K : Type} [Field K] [DecidableEq K] (C : Curve K) [Fact (Irreducible C.toPolyK)]
 
 /-- The `ℚ[x]`-span of the basis. -/
-noncomputable def OrderBasis.span (B : OrderBasis) : Submodule (Polynomial ℚ) (FF C) :=
-  Submodule.span (Polynomial ℚ) (Set.range (B.elem C))
+noncomputable def OrderBasis.span (B : OrderBasis K) : Submodule (Polynomial K) (FF C) :=
+  Submodule.span (Polynomial K) (Set.range (B.elem C))
 
 end Span
 

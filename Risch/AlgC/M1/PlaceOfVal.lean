@@ -48,6 +48,7 @@ lemma val_le_one_of_integral (V : Valuation (FF D) (WithZero (Multiplicative ℤ
 lemma lt_one_mul {a b : WithZero (Multiplicative ℤ)} (ha : a ≤ 1) (hb : b < 1) : a * b < 1 :=
   lt_of_le_of_lt (mul_le_of_le_one_left' ha) hb
 
+set_option synthInstance.maxHeartbeats 80000 in
 /-- **A valuation of `FF D` is a place.** -/
 theorem exists_place_of_val (V : Valuation (FF D) (WithZero (Multiplicative ℤ)))
     (hpoly : ∀ p : ℚ[X], V (algebraMap ℚ[X] (FF D) p) ≤ 1) (hnt : ∃ a : FF D, a ≠ 0 ∧ V a ≠ 1) :
