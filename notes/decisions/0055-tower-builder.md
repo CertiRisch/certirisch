@@ -1,6 +1,6 @@
 # ADR 0055: the complete Lean tower builder
 
-**Status: draft v3 (2026-11-24), after the lead's decision on the review of v2 (scope: the SF class only), with the full checklist (mutation 48/48 caught; reach 163 built on the sample, `sfIn` on 161); stopped for a targeted re-review; v2 (2026-11-23) and v1 (2026-11-22) below where not superseded; nothing signed off.** v0.1 (prose,
+**Status: draft v4 (2026-11-24), after the lead's decision on the targeted re-review of v3, with the checklist; stopped for a short confirmation; v3, v2 and v1 below where not superseded; nothing signed off.** v0.1 (prose,
 the measurements R-T1–R-T3, the decisions) was answered by the lead (below); v1 adds the Lean draft
 (`~/scratch/adr55/Draft.lean`, Appendix A: definitions, statements with `sorry`), its tests
 (Appendix B) and the full pre-sign-off checklist (`--strict-listings`).
@@ -55,6 +55,235 @@ integrand); the δ-test stays a measurement only. D3 (a) one ADR, completeness u
 trigger. D4 refuse rootOverLog with a proved meaning (out of the transcendental class). Use
 FQ(k+3) (no more than 3 new constants measured). Write the Lean draft and the full checklist
 (--strict-listings); stop for my review brief."
+
+## v4 (2026-11-24): the targeted re-review's fixes
+
+### The lead's decision on the re-review of v3 (2026-11-24), verbatim
+
+> ADR 0055 v3 re-review: copy ~/scratch/review-adr55v3/REPORT.md into
+> notes/reviews/ with the provenance check. v4: H-A remove the exponent
+> cap: implement the re-basing computation iteratively (no deep
+> recursion), with guards on many-prime and large-exponent inputs; only
+> if impractical, state the bound as a computable hypothesis on the
+> input, never a run-decided refusal; the builder-refusing-everything
+> probe as a permanent negative control. H-B sfShape's shifted branch
+> requires the x-free factor to be symbol-free (P); guards for
+> x^{log 3} and exp((x + log 2)·log 3); a mutant. Medium: state that the
+> class is sfIn, a decidable subclass of SF (exp(exp x), log(log x),
+> exp(x + eˣ) outside it), with widening recorded as a follow-up; state
+> that this ADR's completeness is the builder's (a tower is built), and
+> answer-level completeness is S2b's (CE2's withW and notFree cases
+> outside the claim). Lows: TB-S12's explicit decreasing measure and the
+> reach run recording passes used; TB-S2a's step 3 listing every
+> inverse the checker builds; a failure-site row for any remaining
+> bound. Push; stop for a short confirmation.
+
+The re-review is `notes/reviews/2026-11-24-adr55v3.md` (REPORT.md verbatim, the provenance check,
+the resolutions). The draft is `~/scratch/adr55/v4/Draft.lean` (copy `0055-draft/v4/`), its tests
+`v4/TestsBody.lean`, the mutation spec `v4/mutants.json`, the negative control `v4/negctl/`.
+
+### Resolutions
+
+| finding | resolution | where |
+|---|---|---|
+| H-A the interface is inhabited by a builder that refuses everything "at the bound" | **The cap is removed**, not restated. The deep recursion was `FQpair`'s linear `npow` under `combB` (review M3 of v2). Every power whose exponent the run computes now uses repeated squaring: `npowB`, `zpowB` (`log₂ n + 1` tail-recursive steps), proved equal to `^` (TB-S0c: `npowB_eq`, `zpowB_eq`, with `npowBGo_eq`). The sites: `combB`, `genE`'s `tᵈ`, the `vᴺ` of `rwL`, `logRel`'s check, `relAt`, `splitSym`, `logConstAnn`'s `prodE`. The re-basing itself was already iterative (`loopA`, at most `fuelOf e₀` passes). `RefuseC.outOfScope`'s only reason is now the fuel; TB-S8 and `TowerBuilderFQ.complete` are `∃ c, build rep e₀ = .ok c`, with no run-decided escape. **Permanent negative control:** `negctl/run_negctl.sh` appends the refuse-everything builder (`trivialTB`) to the draft and requires Lean to reject it at `complete` and nowhere else (output below) | TB-D1b `npowB`, `zpowB`; `loopA`; TB-S8; `TowerBuilderFQ`; guards N4, N4′; mutants M45 (a cap reintroduced), M53 |
+| H-B `sfIn` admits `x^{log 3}` | `sfShape`'s shifted product is `S` only when the `x`-free factor is `P` (symbol-free): `S × C` is now `T`. TB-S8a's statement is unchanged; its counterexamples are outside `sfIn` | `sfShape`; guards N1′ (`x^{log 3}`, `exp((x + log 2)·log 3)` and `exp(log x·x)` not SF; `xⁿ` SF); mutant M52 (restores `C`), M50 re-pointed |
+| M-1 `sfIn` is a strict subclass of SF | **Stated:** the class is `sfIn`, a decidable subclass of SF; `exp(exp x)`, `log(log x)`, `exp(x + eˣ)` build symbol-free but lie outside it (guard N1″). **Follow-up (recorded):** widening `sfIn`. The reviewer's refinements are an exp of a `P` argument with zero constant part is `P`, and a log of a monic `P` argument is `P`. Each widening must keep TB-S8a. `sfIn` is now reported on every sample entry (item 9) | `sfIn`'s docstring; guard N1″; item 9 |
+| M-2 "unconditional completeness" is the builder's | **Stated:** this ADR's completeness is the builder's (a tower is built: TB-S8, `TowerBuilderFQ.complete`). Answer-level completeness is S2b's. On `sfIn` inputs in the class the run may still claim nothing: `withW` (a witness certificate, as CE2, guard V3′), `notFree` (a non-free ledger, as `x + e^{½ log 2}`, guard V6′), `toS2b` (an exp tower: S2b's run). On the sample none of the first two occurs (item 9) | `TowerBuilderFQ`'s and TB-S8's docstrings |
+| L-1 TB-S12's measure; passes used | **The measure is in the code:** `BRun.charged`, the (kind, position) each restart is charged to (`0` a tower rescale and `1` a re-basing at an exp position, `2` a split log position). TB-S12a (`loopA_charged_fresh`): each restart appends fresh pairs, so `charged` grows strictly. TB-S12b (`charged_le`): at most `2·nEL e₀` pairs. So `2·nEL e₀ − |charged|` decreases, and `fuelOf e₀ = 2·nEL e₀ + 1` passes suffice. `BRun.passes` and `passesC` report the passes used; the reach run records them | `BRun`, `loopA`, `passesC`, TB-S12a, TB-S12b; guard N6; mutants M54, M55 |
+| L-2 TB-S2a's step 3 | lists every inverse the checker builds: of subterms (`Defined`), `/N`, `/d`, `combB`'s negative powers of exp symbols (units, `E(a)`) and of log entries' `b` (`b ∈ P`), `radProdK`'s negative powers of exp generators (units), a log generator's `u′/u` | TB-S2a's docstring; the plan below |
+| a failure-site row for any remaining bound | the only remaining bound is the fuel (row "an in-class input exhausts the fuel", `fuelOf_sufficient`, now with TB-S12a/b). New rows: "an exp constant's power is too deep to compute" (`npowB_eq`, `zpowB_eq`, `buildFQ_complete`) and "the builder escapes completeness by a run-decided refusal" (`buildFQ_complete`, with the negative control) | item 7 |
+
+### TB-S2a step 3 (v4, the inverses listed)
+
+By induction along the walk every value lies in `R` and maps to the subterm's evaluation. Every
+inverse the checker builds is of a unit of `R`:
+- an inverse or a negative power of a subterm (`.inv`, `.zpow` with `z < 0`): its evaluation is
+  nonzero (`Defined`);
+- `rwL`'s `/N` and `genE`'s `/d`: integers;
+- `combB`'s negative powers of exp symbols: `ψ(σₑ) = E(a)`, a unit (`E(a)·E(−a) = 1`);
+- `combB`'s negative powers of log entries' `b`: `b ∈ ι(K₀)` with `κ(b) ∈ P`, nonzero
+  (`P_ne_zero`);
+- `radProdK`'s negative powers of exp generators, in `genE`'s correction and in `rwE`'s and `rwL`'s
+  values: realized as `E(·)`, units;
+- a log generator's `u′/u` (in the derivation): `u` a subterm's nonzero value.
+
+### v4 statements (changes from v3)
+
+| id | name | change |
+|---|---|---|
+| **TB-S0c** | `npowB_eq`, `zpowB_eq` (with `npowBGo_eq`) | new, **proved**: the powers by repeated squaring are `^` |
+| TB-S8 | `buildFQ_complete` | `∃ c, buildFQ rep k e₀ = .ok c` (the exponent-bound disjunct removed); the builder's completeness on `sfIn` |
+| TB-S9 | `towerBuilderFQ` | `complete` as TB-S8 |
+| **TB-S12a** | `loopA_charged_fresh` | new: a restart appends fresh charged pairs |
+| **TB-S12b** | `charged_le` | new: at most `2·nEL e₀` charged pairs |
+| TB-S6 | `buildFQ_refused_meaning` | `outOfScope`'s only reason is the fuel |
+
+### v4 changed expectations (rule 14; no `integral`/`notElementary` flip)
+
+| test | v3 | v4 | why |
+|---|---|---|---|
+| N4 `e^{1/2} + e^{1/3} + e^{1/5} + e^{1/7} + e^{1/11}` | `outOfScope exp-constant exponent bound` | `gen n=0 L=1` | H-A: the cap removed |
+
+No answer of `main`'s code changes (the draft is not on `main`).
+
+### v4 estimate
+
+Unchanged from v3's staged estimate. Stage 1 gains TB-S0c, already proved (about 40 lines). Stage 2's
+TB-S12 row (200–500) includes TB-S12a/b. The stop triggers stay: stage 1 at 14,625 lines, stage 2
+at 7,800 lines.
+
+## Pre-sign-off checklist (CLAUDE.md), v4 (changes from v3)
+
+### 1. Rule 9c table
+
+Unchanged from v3. `passesC` and `charged` are measurement and proof devices computed by the run, cited
+by no answer.
+
+### 2. Degenerate settings (v4 rows)
+
+| setting | row | result |
+|---|---|---|
+| twelve prime denominators (`t^{2·3·…·37}`) | N4 | `gen n=0 L=1` (v3: refused at the cap; v2: deep recursion) |
+| a large exponent denominator (`e^{1/2} + e^{1/1001}`) | N4 | `gen n=0 L=1` |
+| a large integer exponent (`e + e^{100000}`) | N4 | `gen n=0 L=1` |
+| powers `b⁰`, negative powers | N4′ | equal to `^` (spot checks; TB-S0c proved) |
+| a shift times a symbol source (`x^{log 3}`, `exp((x + log 2)·log 3)`) | N1′ | not `sfIn` |
+| SF towers outside `sfIn` | N1″ | not `sfIn`; built `abs n=2 L=0` |
+
+### 3. Honest-input controls (v4)
+
+N1′'s `xⁿ` (`sfIn`), N4's builds, N6 (CE2: 2 passes, one charged pair; five primes: 5 passes, 4
+pairs, within `fuelOf` 11).
+
+### 4. No unstated signatures
+
+TB-S0a–TB-S12b state every stage; TB-S0c is proved.
+
+### 5. Path coverage (v4)
+
+As v3, without the exponent-bound exit (removed). `outOfScope` is reached only through the fuel (N2).
+
+### 6. Stand-ins
+
+None. The tests (`v4/TestsBody.lean`) compile with the draft with 0 errors:
+`lake env lean ~/scratch/adr55/v4/Full.lean` (draft and tests concatenated; memory cap, nice 19),
+22 min 55 s (the reach run was running alongside), peak 4.4 GB, exit 0, only `declaration uses
+sorry` warnings.
+
+### 7. Failure-site table (v4)
+
+| failure site | excluded by |
+|---|---|
+| a subterm's value is wrong in the structure (a rewrite, a shift, a rescaled or rebased generator) | `repOfC_sound`, `repOfC_specialize` |
+| the ledger's fact `E(a) = b` is false at the reading | `repOfC_sound`, `repOfC_specialize` |
+| a symbol's value does not exist (`κ ∉ P`) | `repOfC_specialize`, `absorbed_nonvacuous` |
+| the descent's tower (its derivation) or top value is not the lift | `repOfC_specialize` |
+| the symbols are read where a value's denominator vanishes (v3: no coefficient is read) | `walk_specialize`, `repOfC_specialize` |
+| a rescaled generator's argument `/d`, or a shift, or a ledger exponent, is not in `A` (restored, L3; H1) | `repOfC_sound`, `repOfC_specialize`, `absorbed_nonvacuous`, `cS_div`, `cS_real` |
+| the tower is irregular | `repOfC_sound`, `repOfC_specialize` |
+| a subterm is left without a value (restored, L3) | `repOfC_sound` |
+| an answer is read at dependent symbol values | `integrateC_sound`, `ledgerFreeB_sound` |
+| a known relation refutes `ranGen`'s hypothesis | `ledgerFreeB_sound`, `ledgerFree_values`, `logIndepFQ_sound`, `integrateC_sound` |
+| a `notElementary` answer at generic symbols read at the actual values (restored, L3) | `repOfC_specialize`, `integrateC_sound` |
+| an answer changes where ADR 0044's run answers | `integrateC_viaP` |
+| the builder's certificate is rejected | `buildC_checked` |
+| an input in the class (`sfIn`) is refused, or `internal` happens | `buildFQ_complete`, `buildFQ_refused_meaning` |
+| an in-class input exhausts the fuel (new, H2) | `fuelOf_sufficient` |
+| a refusal's meaning is vacuous (new, H2: the trace is no longer read) | `buildFQ_refused_meaning` |
+| a refusal's reason is false | `buildFQ_refused_meaning` |
+| a symbol reaches a generator's derivation in the SF class (new, M1) | `sfIn_towerSF` |
+| a witness generator's log is outside the value field (new, H3: such certificates claim nothing) | `integrateC_sound` |
+| no realization exists | `absorbed_nonvacuous`, `cS_div`, `cS_real` |
+| the lifts are not ring homs | `FQL.liftFn_hom`, `LvlK.mapF_hom` |
+| an exp constant's power is too deep to compute (v4, re-review H-A: the cap removed) | `npowB_eq`, `zpowB_eq`, `buildFQ_complete` |
+| the builder escapes completeness by a run-decided refusal (v4, re-review H-A; with the negative control, item 12) | `buildFQ_complete` |
+| the fuel's measure does not decrease (v4, re-review L-1) | `loopA_charged_fresh`, `charged_le`, `fuelOf_sufficient` |
+
+Command and output (from `~/scratch/wt-adr55`):
+
+```
+$ python3 scripts/check_failure_sites.py notes/decisions/0055-tower-builder.md \
+    --section "7. Failure-site table (v4)" --draft ~/scratch/adr55/v4/Draft.lean
+ok   row a subterm's value is wrong in the structure (a rewrite, a shift, a rescaled or rebased generator): repOfC_sound, repOfC_specialize
+ok   row the ledger's fact `E(a) = b` is false at the reading: repOfC_sound, repOfC_specialize
+ok   row a symbol's value does not exist (`κ ∉ P`): repOfC_specialize, absorbed_nonvacuous
+ok   row the descent's tower (its derivation) or top value is not the lift: repOfC_specialize
+ok   row the symbols are read where a value's denominator vanishes (v3: no coefficient is read): walk_specialize, repOfC_specialize
+ok   row a rescaled generator's argument `/d`, or a shift, or a ledger exponent, is not in `A` (restored, L3; H1): repOfC_sound, repOfC_specialize, absorbed_nonvacuous, cS_div, cS_real
+ok   row the tower is irregular: repOfC_sound, repOfC_specialize
+ok   row a subterm is left without a value (restored, L3): repOfC_sound
+ok   row an answer is read at dependent symbol values: integrateC_sound, ledgerFreeB_sound
+ok   row a known relation refutes `ranGen`'s hypothesis: ledgerFreeB_sound, ledgerFree_values, logIndepFQ_sound, integrateC_sound
+ok   row a `notElementary` answer at generic symbols read at the actual values (restored, L3): repOfC_specialize, integrateC_sound
+ok   row an answer changes where ADR 0044's run answers: integrateC_viaP
+ok   row the builder's certificate is rejected: buildC_checked
+ok   row an input in the class (`sfIn`) is refused, or `internal` happens: buildFQ_complete, buildFQ_refused_meaning
+ok   row an in-class input exhausts the fuel (new, H2): fuelOf_sufficient
+ok   row a refusal's meaning is vacuous (new, H2: the trace is no longer read): buildFQ_refused_meaning
+ok   row a refusal's reason is false: buildFQ_refused_meaning
+ok   row a symbol reaches a generator's derivation in the SF class (new, M1): sfIn_towerSF
+ok   row a witness generator's log is outside the value field (new, H3: such certificates claim nothing): integrateC_sound
+ok   row no realization exists: absorbed_nonvacuous, cS_div, cS_real
+ok   row the lifts are not ring homs: FQL.liftFn_hom, LvlK.mapF_hom
+ok   row an exp constant's power is too deep to compute (v4, re-review H-A: the cap removed): npowB_eq, zpowB_eq, buildFQ_complete
+ok   row the builder escapes completeness by a run-decided refusal (v4, re-review H-A; with the negative control, item 12): buildFQ_complete
+ok   row the fuel's measure does not decrease (v4, re-review L-1): loopA_charged_fresh, charged_le, fuelOf_sufficient
+failure-site check passed (24 rows, draft /home/claude/scratch/adr55/v4/Draft.lean)
+exit 0
+```
+
+### 8. Mutation table (v4)
+
+MUTATION_V4
+
+### 9. Corpus reach and SF through the Lean entry points (v4)
+
+REACH_V4
+
+### 10. Non-vacuity
+
+As v3.
+
+### 11. Routing conservativity
+
+As v1: TB-S4, guards H1–H2, mutant M24.
+
+### 12. Negative controls are non-vacuous (v4 additions)
+
+**The refuse-everything builder (re-review H-A; permanent).**
+`0055-draft/v4/negctl/run_negctl.sh DRAFT ROOT` appends `trivial_tail.lean` (a `TowerBuilderFQ` whose
+`build` refuses every input) to the draft. It requires that Lean rejects it, at its `complete`, and
+nowhere else. At build this becomes one of the statement check's negative-control scripts. Run on
+`v4/Draft.lean`:
+
+```
+/home/claude/scratch/negctl-VQo5/TrivialTB.lean:1838:54: error: Application type mismatch: The argument
+  rfl
+has type
+  ?m.31 = ?m.31
+but is expected to have type
+  Except.error (RefuseC.outOfScope "fuel") = Except.ok { visit := [], ledger := [], descent := none }
+in the application
+  Exists.intro { visit := [], ledger := [], descent := none } rfl
+lean exit 1
+negative control OK: rejected at complete (line 1838), and nowhere else
+script exit 0
+```
+
+The re-review's v3 probe (the same builder refusing "at the bound", with `complete := … Or.inr rfl`)
+was accepted by v3 (`~/scratch/review-adr55v3/Probe1.lean`, exit 0). Against v4 there is no
+disjunct to choose.
+
+| control | near an honest input |
+|---|---|
+| N1′ `x^{log 3}` (not SF) | N1′ `xⁿ` (SF) |
+| N4 (built, no cap) | v3's refusal of the same input |
+
+### 13, 14. As v1
+
+The statement check `Test/Adr55Statements.lean` (TB-S0a–TB-S12b) and the negative control above are
+added at build.
 
 ## v3 (2026-11-23): the review's fixes, the SF class only
 
