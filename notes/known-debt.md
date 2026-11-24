@@ -79,6 +79,11 @@ entry.
 - **Where and fix:** `notes/decisions/0056-f2-norm-factor.md` § "Build (2026-11-22)" § "Known debt
   (resolve at K0)…".
 - **Found by:** the lead's sign-off of ADR 0056's build, 2026-11-22.
+- **Resolved:** 2026-11-23, by the lead's decision (2) on ADR 0057 (K0): `NF P`'s own `BEq` and
+  `LawfulBEq` are deleted, so both come from `DecidableEq` (`instBEqOfDecidableEq`), and generic and
+  `NF`-level code agree by `rfl`. Measured first (ADR 0057 § "2. Known debt 5: `NF P`'s two `BEq`
+  instances (measured)"): the whole repository builds with no proof change, and F2's tests cost
+  +1–3.4%. Merged as its own gated change (branch `nf-beq-debt5`).
 
 ## 6. `primeOfB` builds its whole candidate list before searching
 
