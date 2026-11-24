@@ -349,7 +349,41 @@ MUTATION_V3
 
 ### 9. Corpus reach and SF through the Lean entry points (v3)
 
-REACH_V3
+The same seeded sample (`sample200_seed55.json`), through the compiled entry point with v3's draft
+(`speccorpus tbdraft`, `wt-tb`'s `Risch/TBDraft.lean` = `v3/Draft.lean`, the representative
+`repR` (`Quot.unquot`) in `Scripts/SpecCorpus.lean`, outside `Risch/`). It now reports `sfIn` on the
+input, `sfB` on the (total) trace, and `fuelOf`. No lock, nice 19, correctness mode, 360 s per entry
+(v2's main run used 180 s, and 360 s only for its slow 10).
+
+```
+cd ~/scratch/tb-scope/rt && nice -n 19 python3 p2s.py 360 8 tbdraft \
+  /home/claude/scratch/tb-scope/rt/sample200_seed55.json s200v3
+[('abs', 145), ('timeout', 37), ('gen', 18)]
+exit 0
+$ python3 ~/scratch/adr55/v3/reach_v3.py
+sample 200
+v3 status [('abs', 145), ('timeout', 37), ('gen', 18)]
+built 163
+v2 -> v3 [(('abs', 'abs'), 142), (('timeout', 'timeout'), 37), (('gen', 'gen'), 16), (('timeout', 'abs'), 3), (('timeout', 'gen'), 2)]
+sfIn on built [(('abs', True, True), 143), (('gen', True, True), 18), (('abs', False, False), 2)]
+sfIn on all answered [(True, 161), (False, 2)]
+v2 conditional ids ['S-E-2.3-953', 'S-E-2.3-1005']
+free Counter({True: 163})
+nW>0 0
+refusals Counter()
+```
+
+- **Reach on the sample:** 163 built (145 `abs`, 18 `gen`), no refusal, 37 timeouts. Every entry
+  v2 built builds with the same `abs`/`gen` (142 + 16). The 5 more come from the longer limit:
+  they timed out at 180 s in v2's main run (slowest v3 build 307.8 s). Stop trigger 4 is not hit.
+- **`sfIn` against v2's trace SF:** they agree on every built entry. 161 built entries are `sfIn`,
+  and their traces are all symbol-free (`sfB`). The 2 that are not `sfIn` are exactly v2's two
+  conditional entries, S-E-2.3-953 and S-E-2.3-1005 (`exp-arg-T`: a product of a log value with a
+  non-constant inside an exp's argument). So the narrowed scope keeps 156 of v2's 158 builds
+  (now 161 of 163), as the lead expected.
+- **Freedom:** every built ledger is certified free, so no built entry would get `notFree`.
+- **Witness generators:** none on the sample (`withW` costs nothing here).
+- **Fuel and the exponent bound:** no `outOfScope` on the sample.
 
 ### 10. Non-vacuity
 
