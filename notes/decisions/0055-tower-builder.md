@@ -1,6 +1,6 @@
 # ADR 0055: the complete Lean tower builder
 
-**Status: draft v2 (2026-11-23), after the lead's decisions on the completeness spike, with the full checklist (mutation 34/34 caught); stopped for the lead's review brief; v1 (2026-11-22) below where not superseded; nothing signed off.** v0.1 (prose,
+**Status: draft v3 (2026-11-24), after the lead's decision on the review of v2 (scope: the SF class only), with the full checklist; stopped for a targeted re-review; v2 (2026-11-23) and v1 (2026-11-22) below where not superseded; nothing signed off.** v0.1 (prose,
 the measurements R-T1–R-T3, the decisions) was answered by the lead (below); v1 adds the Lean draft
 (`~/scratch/adr55/Draft.lean`, Appendix A: definitions, statements with `sorry`), its tests
 (Appendix B) and the full pre-sign-off checklist (`--strict-listings`).
@@ -55,6 +55,325 @@ integrand); the δ-test stays a measurement only. D3 (a) one ADR, completeness u
 trigger. D4 refuse rootOverLog with a proved meaning (out of the transcendental class). Use
 FQ(k+3) (no more than 3 new constants measured). Write the Lean draft and the full checklist
 (--strict-listings); stop for my review brief."
+
+## v3 (2026-11-23): the review's fixes, the SF class only
+
+### The lead's decision on the review of v2 (2026-11-23), verbatim
+
+> ADR 0055 review: copy ~/scratch/review-adr55/REPORT.md into
+> notes/reviews/ with the provenance check. v3 narrows the scope to the
+> SF class only (unconditional completeness; 156 of the 158 sample
+> builds); the conditional independence case and witness certificates
+> (H3, decision 1) move to a later ADR, recorded with the reviewer's
+> route (realize witnesses in an extension, transfer both answers down;
+> claim nothing for witness certificates until then). Fix: H1 require
+> only that the specific shifts and ledger exponents lie in A (cS can
+> satisfy it), with a germ-model non-vacuity guard; H2 replace the fixed
+> fuel of 12 with a bound computed from the input and proved sufficient
+> for in-class inputs, refusing outOfScope (not outOfClass) only beyond
+> it; H4 move the proposers out of the trusted run (untrusted, output
+> checked; no @[implemented_by], per R2(a)); M (R1) SF decided by a
+> predicate on the input alone (or proved equal to one), and prove the
+> SpecDefined step; the re-basing recursion depth bounded; ranGen gated
+> on the freedom check; the missing mutants (fuel, trace, splits,
+> re-basing); the three dropped failure-site rows; subterm-order
+> dependence fixed or stated. Decisions 3, 5, 6 as the reviewer
+> suggests. Re-estimate the narrowed scope; full checklist; stop for a
+> targeted re-review.
+
+The review is `notes/reviews/2026-11-23-adr55.md` (REPORT.md verbatim, the provenance check, the
+resolutions). The draft is `~/scratch/adr55/v3/Draft.lean` (copy `0055-draft/v3/`), its tests
+`v3/TestsBody.lean`, the mutation spec `v3/mutants.json`.
+
+### Summary of v3
+
+- **Scope: the SF class only** (unconditional completeness). SF is decided on the input alone
+  (`sfIn`, rule R1), not on the run's trace. On the seeded sample `sfIn` holds for exactly the
+  entries v2's trace called SF (item 9).
+- **Out of scope until a later ADR** (recorded below with the reviewer's route): the conditional
+  (independence) case of completeness, and certificates with witness generators. The run gives a
+  witness certificate the exit `withW`, which claims nothing.
+- **Every finding of the review is resolved in the draft** (the table below). Nothing in the
+  checker (`visitC`, `walkC`, `repOfC`) changed.
+
+### The review's findings and their resolution in v3
+
+| finding | resolution | where |
+|---|---|---|
+| H1 `QDiv ℂ` holds in no germ model | `QDiv` removed. `CertInA` (per certificate): a specialization `ψ` of `ι(K₀)[σ]` (the symbols' values) under which the certificate's shifts and the ledger's exponents lie in `A`, and `A` closed under `/d` for the certificate's scales. `ValidC`, `InTransClass`, `RefuseC.Meaning`, TB-S7, TB-S8 are stated in ADR 0040's `cS r` at real parameter values (`RealK κ`). **Guard (proved):** `cS_div` (`cS r`'s `A` is closed under `/d`, `d > 0`) and `cS_real` (real constants lie in `A`); negative control: ADR 0040's `piI_not_mem` | TB-D7 `CertInA`, TB-D8 `RealK`, `ValidC`, `InTransClass`; Guard section |
+| H2 fuel exhaustion vacuous, in the class | the fuel is `fuelOf e₀ = 2·nEL e₀ + 1` (one pass plus a restart per exp position for rescale, per log position for a split, per exp position for re-basing), proved sufficient on in-class SF inputs (TB-S12, plan below). At exhaustion: `outOfScope "fuel"` with the last state; `outOfClass` removed. The trace is total (`traceC : BSt`, a refusal or restart carries its state) and is a measurement output only: no statement reads it | `fuelOf`, `loopA`, `buildCT`, `traceC`, TB-S12 `fuelOf_sufficient`; guards N2, N3; mutants M37, M39–M41 |
+| H3 witness generators: answers vacuous, multi-piece splits unrealizable in `L` | the run's exit `withW` (claims nothing) for every certificate with a witness generator; TB-S1, TB-S2 assume `c.hasW = false`; `WLogs` removed. The later ADR takes the reviewer's route (below) | TB-D6 `withW`; guard V3′; mutant M46 |
+| H4 `@[implemented_by]` breaks R2(a) | option (b): the representative of `FQ` is an untrusted argument of the run (`FQRep`), every use checked (`rep?`: `FQ.mk r = x`); every statement holds for every representative. No `@[implemented_by]` in the draft; the compiled `Quot.unquot` lives with the runner (`Scripts/SpecCorpus.lean`) and the tests, outside `Risch/` | TB-D8 `FQRep`, `opsFQ rep`, `cfFQ rep`, `buildFQ rep`, `TowerBuilderFQ` |
+| M1 (R1) SF on the trace, not decidable | `sfIn e₀ : Bool`, an abstract interpretation of the input (each subterm's value: symbol-free `P`, shifted `S`, scaled `F`, an `x`-free symbol source `C`, other `T`; every exp's argument `P`/`S`/`C`, every log's `P`/`F`/`C`). It is the scope predicate itself, decided on the input; TB-S8a states that the built tower is then symbol-free | TB-D8 `SFc`, `sfShape`, `sfIn`; TB-S8a `sfIn_towerSF`; guards N1; mutants M48–M51 |
+| M2 "SF ⇒ unconditional" needs `SpecDefined` | `SpecDefined` removed: the specialization step is TB-S2a, proved from `Defined` by localization (below). Its v2 form (coefficients of reduced representations) was not provable: `1/(a·x + b)` with `ψ(a) = 0` | TB-S2a `walk_specialize` |
+| M3 re-basing: exponents grow as the product of denominators | the exponent is bounded (`maxEDiv = 1000`): `outOfScope "exp-constant exponent bound"` beyond it, before any power is computed; the number of re-basings is bounded by the fuel. TB-S8 states this refusal as the only one on in-class SF inputs. Re-basing must multiply the divisors (relative denominators give the absolute lcm) | `maxEDiv`, `loopA`; guards N4, N5; mutants M43–M45 |
+| M4 TB-S11 not "never refuted"; `ranGen` ignores `ledgerFreeB` | decision 6: `ranGen` only with a certified-free ledger, otherwise the exit `notFree` (claims nothing). TB-S11's docstring: Lindemann–Weierstrass, not Schanuel, for the rational right-hand sides | TB-D6 `notFree`; guard V6′; mutant M47 |
+| M5 the estimate omits the fixes | re-estimated below | v3 estimate |
+| L1 C7 and the `κ₀ = −1` branch concern undefined inputs | decision 5: `κ₀² = 1, κ₀ ≠ 1` without witness generators is refused `undefined` (`¬ValidC` provable by the review's `not_neg_mem_P`); C7 is recorded as defined nowhere | `logConstAnn`; C7, G36 changed (below) |
+| L2 mutants miss the new control flow | 14 new mutants: fuel, trace, splits, re-basing, the exponent bound, the two new exits, `sfIn` | item 8 |
+| L3 three v1 failure-site rows dropped | restored, with new rows for v3's sites | item 7 |
+| L4 `InTransClass` depends on the subterms' order | stated: the class is the **post-order** transcendental chain (`ChainTrans`'s docstring); the builder follows the same order | TB-D8 `ChainTrans` |
+
+The decisions 3, 5, 6 as the reviewer suggested (the lead): 3 `outOfClass` renamed `outOfScope` at
+fuel exhaustion (and removed: no other exit used it); 5 above (L1); 6 above (M4).
+
+### Moved to a later ADR (the lead: "recorded with the reviewer's route")
+
+1. **Witness certificates** (H3). The reviewer's route: realize each witness generator `log u` in an
+   extension `L' ⊇ L` where `φ(u) ∈ S.P` (a log-closed extension of the structure), run TB-S1/TB-S2
+   there, and transfer both answers down to `L`: `integral` trivially (an antiderivative in `L'`
+   whose terms lie in `L`'s elementary closure), `notElementary` by Liouville's theorem (an
+   elementary integral over `L` gives a Liouville form over `L'`). Until then the run claims
+   nothing for them (`withW`). On the sample no built certificate has a witness (item 9).
+2. **The conditional (independence) case of completeness**: inputs outside `sfIn`, where a symbol
+   reaches a generator's derivation, and the builder works over `K'` while the chain is about the
+   actual constants. Its hypothesis (v2's `IndepRun`) and its relation to the freedom check
+   (TB-S10, TB-S11, which stay: they gate `ranGen`) are the later ADR's. On the sample: 2 entries.
+
+### TB-S2a: the specialization step, by localization (the proof plan)
+
+The walk's values are elements of the tower over `K' = K₀(σ)`; the answer is about their values in
+`L`, where the symbols have the values `s` (`LedgerValues`).
+
+1. `σ ∪ {x, t₁, …, tₙ}` is algebraically independent over `ι(K₀)`: the symbols are fresh variables
+   of `FQ (k + J)`, and the tower is regular over `K'`. So `CertInA`'s `ψ : ι(K₀)[σ] → C` extends to
+   a ring hom on `A = ι(K₀)[σ][x, tⱼ, tⱼ⁻¹ (exp steps)]` sending `x ↦ X` and each generator to its
+   realized value (a log generator to `Lg(ψ u) + ψ(h)`, an exp generator to `E(ψ(arg))`, defined by
+   `CertInA`; realized exp values are units, `E(a)·E(−a) = 1`).
+2. Let `𝔭` be its kernel (prime) and `R = A_𝔭`. The hom extends to `R` (its image is a field `L`).
+   `R` is closed under the derivation: by induction on the tower, `wⱼ ∈ R` (a log's `u′/u` with
+   `u` a unit of `R`; an exp's `arg′` with `arg ∈ R`), and `D(a/s) = (a′s − as′)/s²`.
+3. By induction along the walk, every value lies in `R` and maps to the subterm's evaluation: a
+   sum, product or negation directly; an inverse or a negative power is of a subterm whose
+   evaluation is nonzero (`Defined`), so of a unit of `R`; `rwL`'s `/N` and `genE`'s `/d` are by
+   integers; the ledger's data lie in `ι(K₀)` (`LedgerDefined`) and the ledger's facts hold at `s`
+   (`LedgerValues`); a shift is in `ι(K₀)[σ]` (`CertInA`).
+4. The derivation commutes with the hom on generators (`x′ = 1`, `t′ = w·t` or `t′ = w` and the
+   realized values satisfy the same, `deriv_E`, `Lg`'s derivative), hence on `R`.
+
+No coefficient of a reduced representation is needed. v2's `SpecDefined` asked that every such
+coefficient specialize, which can fail while the value is defined: `1/(a·x + b)` with `ψ(a) = 0`,
+`ψ(b) ≠ 0` (review M2). Under SF the shifts are in `ι(K₀)[σ]` (their `mm` lies in `K₀`), which is
+what TB-S7 needs.
+
+### TB-S12: the fuel suffices (the proof plan)
+
+Each restart is charged to a position and a kind that never restart again:
+- **a tower rescale** at an exp position `p` fixes all of `p`'s fractional coefficients on exp
+  generators at once (`upd` is a list); later rescales multiply a generator's scale, which keeps
+  integer coefficients integral, so `p` never rescales again (≤ one per exp position);
+- **a split** adds at least one log position to `splitAt` (`unsplit` is non-empty), and a split
+  position is never split again (≤ one per log position);
+- **a re-basing** at an exp position fixes its constant coordinates; later re-basings multiply an
+  entry's divisor, keeping integral coordinates integral (≤ one per exp position).
+
+So at most `2·nEL e₀` restarts and `fuelOf e₀ = 2·nEL e₀ + 1` passes. In the class with SF a
+fractional coefficient on a split log generator is L5's (`rootOverLog`), not a restart.
+
+### v3 statements (Appendix A3; each `sorry` except the guard)
+
+| id | name | content (changes from v2) |
+|---|---|---|
+| TB-S0a, S0b | `FQL.liftFn_hom`, `LvlK.mapF_hom` | as v1 |
+| TB-S1 | `repOfC_sound` | `hW : c.hasW = false`; `CertInA` at `κ'` instead of `QDiv` |
+| **TB-S2a** | `walk_specialize` | new: the specialization step from `Defined` (localization) |
+| TB-S2 | `repOfC_specialize` | `hW : c.hasW = false`; `CertInA` instead of `QDiv` and `SpecDefined` |
+| TB-S3–S5 | `integrateC_sound`, `integrateC_viaP`, `buildC_checked` | `Hyp` v3; `withW`, `notFree` claim nothing |
+| TB-S6 | `buildFQ_refused_meaning` | for every representative; `undefined ↦ ¬ValidC` (in `cS`); `rootOverLog ↦` for `sfIn` inputs, not `ChainTrans`; `outOfScope ↦ True`; `internal ↦ False`; no trace |
+| TB-S7 | `absorbed_nonvacuous` | in `cS r` at real parameter values, with `CertInA` |
+| **TB-S8** | `buildFQ_complete` | for every representative: `RealK κ ∧ Defined (cS r) ∧ ChainTrans ∧ sfIn e₀ ⇒` built, or the exponent-bound refusal |
+| **TB-S8a** | `sfIn_towerSF` | new: on `sfIn` inputs the built tower is symbol-free |
+| TB-S9 | `towerBuilderFQ` | the interface (def), `build : FQRep → …` |
+| TB-S10a, S10, S11 | `logIndepFQ_sound`, `ledgerFreeB_sound`, `ledgerFree_values` | for every representative; TB-S11's wording |
+| **TB-S12** | `fuelOf_sufficient` | new: on in-class SF inputs, no fuel refusal |
+| guard | `cS_div`, `cS_real` | **proved** (H1's non-vacuity guard) |
+
+### v3 changed expectations (rule 14; no `integral`/`notElementary` flip)
+
+| test | v2 | v3 | why |
+|---|---|---|---|
+| C7 `log x + log(−x)` | `abs n=1 L=0` (v1: `gen n=1 L=1`) | `undefined` | decision 5 (L1): `p, −p ∈ P` is impossible in any `ExpLog`, so C7 is defined nowhere |
+| G36 (C7 with `logRel` declining) | `abs n=1 L=0` | `undefined` | the same |
+| H-tests through `integrateC` | unchanged | unchanged | `viaP` first (TB-S4) |
+| V6 `e^{½ log 2}` (through `integrateC`, as `x + e^{½ log 2}`) | `ranGen` (v2 gave it; never asserted) | `notFree` | decision 6 |
+
+C7's run answer changes from `ranAbs` (an integral) to a refusal. That is not an
+`integral`/`notElementary` flip, and the input is defined in no structure.
+
+### v3 estimate (raw lines)
+
+| part | raw lines |
+|---|---|
+| v1's parts other than B5 (scope, B1 checker and specialization, B2, nesting, tests and reach) | 3,600–6,700 |
+| TB-S2a localization (`ψ` on `ι(K₀)[σ][x, t, t⁻¹]`, the localization at the kernel, its derivation, the walk induction) | 400–800 |
+| L1 + L7 (regularity invariant, replay, no `internal`) | 400–800 |
+| L2 purity of the base and its base change | 600–1,200 |
+| L3 + L4 glue (realization, image) | 300–600 |
+| TB-S8a (`sfShape`'s soundness for the walk's values) | 300–700 |
+| L5 fractional case (`rootOverLog`'s meaning) | 300–600 |
+| L6 the split's invariants (`decompLv`, `splitIn`) | 400–800 |
+| TB-S12 (the restarts charged to positions) | 200–500 |
+| TB-S10a, TB-S10, TB-S11 | 700–1,400 |
+| `CertInA` in `cS` (TB-S7: `ψ` on fresh variables, shifts real) and the guard (25 lines, done) | 200–500 |
+| H4 (the representative argument) and the interface | 150–350 |
+| **total raw** | **7,550–14,950** |
+| removed from v2: `genW` in TB-S1/TB-S2 (`WLogs`), `traceC`'s characterization | (−500–1,000, already out of the total) |
+
+Calibrated (×1.5, as v1 and v2): **≈ 11,300–22,400**. The top passes stop trigger 1 (20,000), as the
+review's M5 expected: the narrowing removes the witness realization but the fixes add TB-S2a,
+TB-S8a, TB-S12 and `CertInA`. The least calibrated parts are still L2 and L5. **This is for the
+lead:** the estimate's top is over the trigger before any line is written.
+
+### v3 stop triggers
+
+1. Lines past 20,000 (the estimate's top already passes it: above).
+2. Any existing answer changes beyond the records above (rule 14), or any `integral`/`notElementary`
+   flip.
+3. As v1: the defect soundness does not close in the localized ring (now TB-S2a's ring).
+4. Reach through the built entry points below the v3 measurement by more than 10%.
+5. L2 or L5 needs a structure theorem not in the repository.
+6. `sfIn` excludes an entry the trace builds symbol-free (TB-S8a's converse is not claimed; if the
+   build finds such entries on the full corpus, report them).
+
+## Pre-sign-off checklist (CLAUDE.md), v3
+
+### 1. Rule 9c table (v3 changes)
+
+| input | kind | how it is checked |
+|---|---|---|
+| `rep : FQRep` (v3, H4) | untrusted argument (a proposer of representatives) | every use through `rep?` (`FQ.mk r = x`); every statement holds for every `rep`; the proposals made from it (`back`, `splitSym`, `logRel`) are checked by the builder as in v2; `logIndep` is sound for every `rep` (TB-S10a) |
+| `cfFQ rep k J`, `J = nEL e₀`, `fuelOf e₀` | configuration computed from `e₀` | `σ.length = J` (F8); the fuel is a bound, not data |
+| `sfIn e₀` | computed from `e₀` (the scope predicate, R1) | none needed: no answer cites it |
+| v2's rows | as v2 | as v2 (`genW` is still checked by the checker, V7, V8; its certificates claim nothing) |
+
+### 2. Degenerate settings (v3 rows)
+
+| setting | row | result |
+|---|---|---|
+| `κ = −1` (a sign) | C7, G36 | refused `undefined` (changed: decision 5) |
+| fuel 1 on an input needing a restart | N2 | `outOfScope fuel` with the state reached (5 values) |
+| a refusal's trace | N3 | the state reached (2 values), never empty |
+| an exponent above the bound | N4 | `outOfScope exp-constant exponent bound` |
+| re-basing twice (`1/2`, then `1/4`) | N5 | one entry `E(1/4)` (divisors multiplied) |
+| a witness certificate through the run | V3′ | `withW` |
+| a non-free ledger through the run | V6′ | `notFree` |
+| inputs outside `sfIn` | N1 | `sfIn` false: a product of logs in an exp, a log of a log plus `x`, an exp of `x` times an exp |
+| v2's rows | as v2 | unchanged except C7 |
+
+### 3. Honest-input controls (v3)
+
+N1 (`sfIn` true on C1, C2, C3, C5, C10, CE1, CE2, CE3, G17 and `exp(3 log 2x)`), N2 (`fuelOf CE2`
+passes build CE2: `go`), N4 (three primes build), G36's control (`log 2` gets its entry), and v2's.
+
+### 4. No unstated signatures
+
+TB-S0a–TB-S12 and TB-S2a, TB-S8a state every stage. Untrusted helpers whose outputs are checked
+before use: as v2, and the representative `rep` (H4).
+
+### 5. Path coverage (v3)
+
+`buildFQ`'s exits: v2's, except the sign doubling (C7 is now `undefined`, G36), plus:
+- fuel exhaustion (`outOfScope fuel`, N2);
+- the exponent bound (N4);
+- re-basing (N5, CE1).
+
+`integrateC`'s exits: `viaP` (H1, H2), `ranGen` (H3), `toS2b` (H4), a refusal (H4), `withW` (V3′),
+`notFree` (V6′). `ranAbs` still has no example (v1 decision 5).
+
+### 6. Stand-ins
+
+None. The tests (Appendix B3, `v3/TestsBody.lean`) compile with the draft with
+0 errors: `lake env lean ~/scratch/adr55/v3/Full.lean` (draft and tests concatenated, as the
+mutation harness does; under the memory cap, nice 19), 13 min 29 s, peak 4.4 GB, exit 0, only
+`declaration uses sorry` warnings.
+
+### 7. Failure-site table (v3)
+
+| failure site | excluded by |
+|---|---|
+| a subterm's value is wrong in the structure (a rewrite, a shift, a rescaled or rebased generator) | `repOfC_sound`, `repOfC_specialize` |
+| the ledger's fact `E(a) = b` is false at the reading | `repOfC_sound`, `repOfC_specialize` |
+| a symbol's value does not exist (`κ ∉ P`) | `repOfC_specialize`, `absorbed_nonvacuous` |
+| the descent's tower (its derivation) or top value is not the lift | `repOfC_specialize` |
+| the symbols are read where a value's denominator vanishes (v3: no coefficient is read) | `walk_specialize`, `repOfC_specialize` |
+| a rescaled generator's argument `/d`, or a shift, or a ledger exponent, is not in `A` (restored, L3; H1) | `repOfC_sound`, `repOfC_specialize`, `absorbed_nonvacuous`, `cS_div`, `cS_real` |
+| the tower is irregular | `repOfC_sound`, `repOfC_specialize` |
+| a subterm is left without a value (restored, L3) | `repOfC_sound` |
+| an answer is read at dependent symbol values | `integrateC_sound`, `ledgerFreeB_sound` |
+| a known relation refutes `ranGen`'s hypothesis | `ledgerFreeB_sound`, `ledgerFree_values`, `logIndepFQ_sound`, `integrateC_sound` |
+| a `notElementary` answer at generic symbols read at the actual values (restored, L3) | `repOfC_specialize`, `integrateC_sound` |
+| an answer changes where ADR 0044's run answers | `integrateC_viaP` |
+| the builder's certificate is rejected | `buildC_checked` |
+| an input in the class (SF) is refused, or `internal` happens | `buildFQ_complete`, `buildFQ_refused_meaning` |
+| an in-class input exhausts the fuel (new, H2) | `fuelOf_sufficient` |
+| a refusal's meaning is vacuous (new, H2: the trace is no longer read) | `buildFQ_refused_meaning` |
+| a refusal's reason is false | `buildFQ_refused_meaning` |
+| a symbol reaches a generator's derivation in the SF class (new, M1) | `sfIn_towerSF` |
+| a witness generator's log is outside the value field (new, H3: such certificates claim nothing) | `integrateC_sound` |
+| no realization exists | `absorbed_nonvacuous`, `cS_div`, `cS_real` |
+| the lifts are not ring homs | `FQL.liftFn_hom`, `LvlK.mapF_hom` |
+
+Command and output (from `~/scratch/wt-adr55`):
+
+```
+$ python3 scripts/check_failure_sites.py notes/decisions/0055-tower-builder.md \
+    --section "7. Failure-site table (v3)" --draft ~/scratch/adr55/v3/Draft.lean
+ok   row a subterm's value is wrong in the structure (a rewrite, a shift, a rescaled or rebased generator): repOfC_sound, repOfC_specialize
+ok   row the ledger's fact `E(a) = b` is false at the reading: repOfC_sound, repOfC_specialize
+ok   row a symbol's value does not exist (`κ ∉ P`): repOfC_specialize, absorbed_nonvacuous
+ok   row the descent's tower (its derivation) or top value is not the lift: repOfC_specialize
+ok   row the symbols are read where a value's denominator vanishes (v3: no coefficient is read): walk_specialize, repOfC_specialize
+ok   row a rescaled generator's argument `/d`, or a shift, or a ledger exponent, is not in `A` (restored, L3; H1): repOfC_sound, repOfC_specialize, absorbed_nonvacuous, cS_div, cS_real
+ok   row the tower is irregular: repOfC_sound, repOfC_specialize
+ok   row a subterm is left without a value (restored, L3): repOfC_sound
+ok   row an answer is read at dependent symbol values: integrateC_sound, ledgerFreeB_sound
+ok   row a known relation refutes `ranGen`'s hypothesis: ledgerFreeB_sound, ledgerFree_values, logIndepFQ_sound, integrateC_sound
+ok   row a `notElementary` answer at generic symbols read at the actual values (restored, L3): repOfC_specialize, integrateC_sound
+ok   row an answer changes where ADR 0044's run answers: integrateC_viaP
+ok   row the builder's certificate is rejected: buildC_checked
+ok   row an input in the class (SF) is refused, or `internal` happens: buildFQ_complete, buildFQ_refused_meaning
+ok   row an in-class input exhausts the fuel (new, H2): fuelOf_sufficient
+ok   row a refusal's meaning is vacuous (new, H2: the trace is no longer read): buildFQ_refused_meaning
+ok   row a refusal's reason is false: buildFQ_refused_meaning
+ok   row a symbol reaches a generator's derivation in the SF class (new, M1): sfIn_towerSF
+ok   row a witness generator's log is outside the value field (new, H3: such certificates claim nothing): integrateC_sound
+ok   row no realization exists: absorbed_nonvacuous, cS_div, cS_real
+ok   row the lifts are not ring homs: FQL.liftFn_hom, LvlK.mapF_hom
+failure-site check passed (21 rows, draft /home/claude/scratch/adr55/v3/Draft.lean)
+exit 0
+```
+
+### 8. Mutation table (v3)
+
+MUTATION_V3
+
+### 9. Corpus reach and SF through the Lean entry points (v3)
+
+REACH_V3
+
+### 10. Non-vacuity
+
+TB-S7 is stated in ADR 0040's `cS r` (the review's H1): at real parameter values every hypothesis of
+`ranAbs` holds for an absorbed certificate without witness generators. Its division clause is
+proved for every certificate (`cS_div`), and the real constants lie in `A` (`cS_real`). Witness
+certificates claim nothing (`withW`), so need no realization in v3.
+
+### 11. Routing conservativity
+
+As v1: TB-S4, guards H1–H2, mutant M24.
+
+### 12. Negative controls are non-vacuous (v3 additions)
+
+| control | near an honest input |
+|---|---|
+| N1 `exp(log x·log 2x)` (not SF) | `exp(3·log 2x)` (SF) |
+| N2 fuel 1 on CE2 | `fuelOf CE2` on CE2 (`go`) |
+| N4 five primes (refused) | three primes (built) |
+| V6′ `x + e^{½ log 2}` (`notFree`) | H3 `log n` (`ranGen`, free) |
+
+### 13, 14. As v1
+
+The statement check `Test/Adr55Statements.lean` (TB-S0a–TB-S12) is added at build.
 
 ## v2 (2026-11-23): the lead's decisions on the completeness spike
 
