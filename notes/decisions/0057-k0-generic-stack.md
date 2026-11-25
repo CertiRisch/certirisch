@@ -4521,14 +4521,56 @@ opened ones).
 > to step 2 if you'd rather gate after several steps; your call, as
 > long as nothing merges without sign-off).
 
-**D-4, class σ (kind 1)** (added at step 1; admission test above, applied by T8 at every step):
+**D-4, class σ (kind 1)** (added at step 1; admission test above, as extended at step 2 below, applied by T8 at every step; names as renamed at step 2, `818dd06f`):
 
 | module | statements |
 |---|---|
 | `RedBasic` | `degK_ptsRedσ`, `degK_redDivσ`, `redDivσ_add`, `redPolyσ_X`, `redPolyσ_map_int`, `not_overPlσ_off`, `overPlσ_card_inf` |
-| `OrderBranch` | `order_on_branch` (also class E: `PlaceIs`) |
-| `GoodPrime` | `isInt_zero_res_zero` (the service's embedding, by `R.Realizes σ`) |
+| `OrderBranch` | `order_on_branchσ` (also class E: `PlaceIs`) |
+| `GoodPrime` | `isInt_zero_res_zeroσ` (the service's embedding, by `R.Realizes σ`) |
 | `Defs` (D.1) | `DegOnePrime.Realizes.isInt_iff`, `.res_eq`, `DegOnePrimeSystem.realizes`, and the generated `DegOnePrimeSystem.mk.inj`, `.injEq`, `.sizeOf_spec`; `degOnePrimeQ`'s generated proof terms |
+| `NilDisc` (step 2) | `norm_embσ`, `norm_le_one_of_pIntσ`, `norm_lt_one_of_pZeroσ`, `norm_eval₂_le_oneσ`, `norm_eval₂_lt_oneσ`, `norm_le_one_of_rootσ`, `eval₂_nredσ`, `eval₂_powModσ`, `norm_lt_one_of_nilPσ` |
+| `DiscRoots` (step 2) | `norm_eq_one_of_pUnitσ`, `sθσ_ev`, `mem_rootsμσ`, `card_rootsμσ`, `alpha_injOnσ`; construction lemmas (ruling below): `sθσ_comp`, `embσ_eq`, `embσ_apply` (`embσ` was `σK`) |
+| `DiscFactor` (step 2) | `alpha_mem_rootsσ`, `natDegree_mu_leσ`, `map_pi_eq_prodσ` |
+| `SheetInt` (step 2) | `norm_rat_le_one_of_pIntσ`, `norm_coeff_map_leσ`, `norm_xA_le_oneσ`, `intPS_sheetExpσ` |
+| `DivSheet` (step 2) | `div_on_sheet0_ofσ` |
+| generated (step 2) | `sθσ.eq_1`, `sθσ.congr_simp`, `embσ.eq_1`, `shiftQpσ.eq_1`, and the `_proof_` terms |
+
+**The lead's ruling at step 2 (2026-11-25), verbatim.**
+
+> Ruling: admit sθK_comp (and σK_eq, σK_apply) to class σ (kind 1).
+> Extend the admission test: "…or an equation between maps both
+> defined from the one embedding (a construction lemma), holding for
+> every embedding". Add step 2's ~22 binders and these to D-4's class σ
+> table. Before the gate, make names and binders consistent:
+> declarations taking an explicit embedding argument end in σ; ported
+> theorems without one end in K; S implicit wherever inferable,
+> explicit only where it isn't (rename in one commit; rebuild; the
+> statement pins and scans re-run). Run T1 interleaved after the
+> limits gate finishes; prepare step 3 read-only meanwhile.
+
+**The admission test, as extended:** the statement is the ℚ text with `algebraMap ℚ _` replaced by an
+explicit embedding argument, **or an equation between maps both defined from the one embedding (a
+construction lemma), holding for every embedding**; it holds for every embedding; it claims nothing
+about the embedding (no K-linearity, no relation between maps); if it needs the service's own embedding,
+it says so by a `Realizes` hypothesis.
+
+**Step 2 (2026-11-25).** 9 modules ported (`NilDisc`, `DiscRoots`, `DiscFactor`, `SheetInt`, `DivSheet`,
+`RedGood`, `XMults`, `BasePt`, `PsiReg`; `bb65a4fd`–`3ecabed0`), 9 reused unchanged (`RedNorm`,
+`RedNormNe`, `RiemMap`, `RiemClass`, `RedFibre`, `PSInt`, `DistProd`, `RedDisc`'s `shiftK_ne_zero`,
+`RootSep`: none of their 104 reached declarations mentions ℚ in its type; two planted ℚ lemmas flagged).
+1,377 K lines for ~2,110 reached ℚ lines (0.65; T6 not hit). D.5's `lift_eq_of_res_eqK` (class A) and
+`lift_ev2K` (class B) verbatim (shadowed names qualified, spelling only); `lift_eq_of_res_eqK`'s proof
+uses its K-agreement hypothesis and nothing more. T7–T10 not hit. Scans: 68 binder theorems (31 at
+step 1); the same 159 map-hiding definitions.
+
+**Rename (`818dd06f`, the ruling's naming rule).** 100 renames (30 to σ, 70 to K; map
+`~/scratch/adr57/k03/rename/rename_map.tsv`), 14 `S` binders made implicit; build, `preflight.sh`,
+axiom audit (401; planted control caught), pins (`pin1`; `pin1neg` both rejected) and scans (identical
+modulo the map) re-run. Exempt as Appendix D's signed-off texts, though the rule would change them:
+K0-G2/G4's `checkK5_discRankK`, `checkTor5_soundK` (S explicit, inferable); D.1's `DegOnePrime.Realizes`
+(explicit σ: `Realizesσ`), with `.isInt_iff`, `.res_eq`. Scope (b): D.7b's `rootsμK`, `mem_rootsμK` take
+`σ : K →+* Ck`.
 
 **T1 at step 1 (2026-11-25): fired on `main`'s own headroom.** The hand list (§8, with `Adr39M4`)
 and `t1_watch.py`'s data list (`G5NonVacK`, `Route2SqSlow01`–`04`, `M2IChecks`), each timed solo
