@@ -11,15 +11,18 @@
 # "%e %M"`, a systemd scope with MemoryMax 20G (Test/Kernel/) or 16G and no swap.
 # Test-only overrides (scripts/test_t1_interleave.sh): T1_LEAN_CMD replaces `lake env lean`
 # (run as `$T1_LEAN_CMD FILE` in the worktree, through the same flock, timeout and time);
-# T1_LOCK replaces the lock file; T1_SCOPE=0 drops the systemd scope.
+# T1_LOCK replaces the lock file; T1_SCOPE=0 drops the systemd scope, and is refused unless
+# T1_LEAN_CMD is set (the real `lake env lean` runs only under the memory cap; test_lean_caps.py).
 set -u
 if [ $# -ne 3 ]; then echo "usage: T1_FILES=... $0 MAINWT BRANCHWT OUT.tsv" >&2; exit 2; fi
 MAINWT=$1; BRWT=$2; OUT=$3
 FILES="${T1_FILES:-}"
 if [ -z "$FILES" ]; then echo "t1_interleave: set T1_FILES (the hand list and t1_watch.py's data list)" >&2; exit 2; fi
 LOCK="${T1_LOCK:-$HOME/scratch/ci-local/lock}"
-LEAN="${T1_LEAN_CMD:-lake env lean}"
 SCOPE="${T1_SCOPE:-1}"
+if [ "$SCOPE" != 1 ] && [ -z "${T1_LEAN_CMD:-}" ]; then
+  echo "t1_interleave: T1_SCOPE=0 (no memory cap) is for tests only: set T1_LEAN_CMD" >&2; exit 2
+fi
 mkdir -p "$(dirname "$OUT")"
 printf 'file\tmain_secs\tmain_peak_kb\tmain_rc\tbranch_secs\tbranch_peak_kb\tbranch_rc\n' > "$OUT"
 one() {  # worktree, file -> "secs<TAB>kb<TAB>rc"
@@ -28,9 +31,9 @@ one() {  # worktree, file -> "secs<TAB>kb<TAB>rc"
   T=$(mktemp -p "$(dirname "$OUT")")
   if [ "$SCOPE" = 1 ]; then
     (cd "$wt" && flock "$LOCK" timeout 1800 /usr/bin/time -f "%e %M" -o "$T" \
-      systemd-run --user --scope -q -p MemoryMax=$mem -p MemorySwapMax=0 $LEAN "$f" > /dev/null 2>&1)
+      systemd-run --user --scope -q -p MemoryMax=$mem -p MemorySwapMax=0 ${T1_LEAN_CMD:-lake env lean} "$f" > /dev/null 2>&1)
   else
-    (cd "$wt" && flock "$LOCK" timeout 1800 /usr/bin/time -f "%e %M" -o "$T" $LEAN "$f" > /dev/null 2>&1)
+    (cd "$wt" && flock "$LOCK" timeout 1800 /usr/bin/time -f "%e %M" -o "$T" $T1_LEAN_CMD "$f" > /dev/null 2>&1)
   fi
   rc=$?
   read -r secs kb < <(tail -1 "$T") || true

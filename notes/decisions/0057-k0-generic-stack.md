@@ -4697,6 +4697,52 @@ declarations) instead of `Risch` (23.3 s and 34.6 s alone, from 25 s and 36 s: t
 the imports; the same 153 and 82 rows); the control runs 4 copies at a time (144 s, from about 9 min;
 `ADR57K03_SCAN_JOBS`); the auto-name gap is known debt 25.
 
+**First gate of steps 1–4: FAILED (record `0ac1c8de`; nothing pushed).** The host self-test
+`scripts/test_lean_caps.py` flagged `scripts/t1_interleave.sh:21` (`LEAN="${T1_LEAN_CMD:-lake env lean}"`):
+its test-only `T1_SCOPE=0` path ran `$LEAN` without the systemd memory cap, so with `T1_LEAN_CMD` unset it
+would run the real `lake env lean` uncapped. (`preflight.sh` does not run the host self-tests; they were
+not run before the gate.) An earlier attempt stopped at a merge conflict in `notes/known-debt.md`
+(`main`'s entry 24): `main` merged in (`f5765394`), the auto-name gap renumbered 25.
+
+**Step 5 (2026-11-25): the last of scope (a).** K0-G1 `kprime5K`, G3 `checkK5_soundK`, G5
+`checkK5_checkTor5K`, G6 `rischG5_soundK` and E2 `exists_reducedK`, Appendix D's texts, proved with no
+added hypothesis (axioms `propext`, `Classical.choice`, `Quot.sound`).
+- E2 (`67e38955`): `main`'s construction over K; points over `PadicAlgCl 2` through `σ :=
+  IsAlgClosed.lift` (the only use of `hK`; σ is proof-internal); `riemann_core` at `k := σ(K)` with
+  `RatK` from K0-H16 and `exists_clear_poles` from K0-H17 only; separability from the Bézout pair mapped
+  by σ; `exists_mem_LSpaceσ`'s `v : Fin n → k[X]` read back in K by the construction lemma
+  `map_rangeRestrictField_symmσ`.
+- G1 (`1857404c`): `main`'s Theorem K′ route at `D.atPrime c.p n` with the service's own embedding
+  (`D.realizes`; helper `atPrime_realizesK`, proof-internal). G3 from `prin_sound_of` and G1; G5 from G3
+  and G4; G6 from G7, G3, G4 (`8c4d09d1`).
+- `a3179ffa`: the D-S2 bridge chain (steps 3–4: RedCoords, RedBridge, RedInfVal, RedDS2, RedOverPl,
+  RedPrincipal, RiemPlace; ~25 declarations) generalized from `embσ σ₀` (`σ₀ : K →+* ℚ_[p]`) to any
+  `σ : K →+* PadicAlgCl p` (E2's embedding does not pass through ℚ_p); names and class unchanged;
+  `redPolyσ` reads `toKKσ (embσ σ₀)`, the same value; no signed-off or pinned text touched.
+- 15 modules ported (`c54fc55c`–`8c4d09d1`); DiscKernel, DiscData and 13 lemmas reused. Reached ℚ lines
+  2,161, K lines 2,304 (1.07×; T6 not hit). 32 new class σ (kind 1) binders, all passing;
+  `sum_fin_eq_eval₂K` class G. T7–T10 not hit.
+- Trust base (`1dbde707`): pins for G1, G3, G5, G6, E2 and six perturbations (2 positive, 18 negative);
+  33 binder rows, 17 reused declarations, 12 hidden-map rows; RISCH-0057-2 updated.
+
+**The lead's sign-off (2026-11-25), verbatim.**
+
+> Signed off: the t1_interleave.sh fix; 1dbde707's trust-base changes
+> (the five new pins and six perturbations; the binder and hidden-map
+> rows; lemma-map row RISCH-0057-2 updated); a3179ffa's generalization
+> of the bridge lemmas (stronger, still class σ). exists_mem_LSpaceσ as
+> "G, σ" confirmed. disc5_hyp and res5: add them to the reuse list as a
+> named exception to the "ends in 5" rule, with the reason recorded.
+> Once step 5's T1 reports clean, gate steps 1–5 together
+> (gate_merge.sh adr57-k03-build): all of scope (a).
+
+- The fix: `scripts/t1_interleave.sh` runs `lake env lean` only on the capped line (`${T1_LEAN_CMD:-lake
+  env lean}` under `systemd-run … MemoryMax`); `T1_SCOPE=0` without `T1_LEAN_CMD` exits 2. Self-test
+  case added (mutation: the guard removed, 2 failures); `test_lean_caps.py` 0 failures.
+- The exception: `ends5Exempt` in `Test/Adr57K03Binders.lean` lets `disc5_hyp` and `res5` mention exactly
+  `Risch.G5.disc5` (ADR 0023's disc over ℚ_p, ℤ_p; no ℚ). Controls added: the exception removed (the rule
+  bites them), and a ℚ lemma exempted for `disc5` (still flagged: the exception is per constant).
+
 **T1 at step 2 (2026-11-25), interleaved: no trigger.** `main` (`~/scratch/wt-k03`) then the branch
 (`818dd06f`), file by file (`t1i.sh`); gate times from the latest gate, `925e743a` (the limits merge;
 `Busy: yes`), limits from `main`'s `run_tests.py` after it. Ratios 0.988–1.017 (step 1's order-effect

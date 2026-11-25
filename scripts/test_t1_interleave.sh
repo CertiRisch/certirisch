@@ -45,6 +45,10 @@ check "missing T1_FILES rejected (exit 2)" "$?" "2"
 check "... and no output written" "$([ -e "$T/out2.tsv" ] && echo yes || echo no)" "no"
 T1_FILES="Test/A.lean" "$S" "$T/main" "$T/branch" 2>/dev/null
 check "wrong argument count rejected (exit 2)" "$?" "2"
+# T1_SCOPE=0 (no memory cap) without T1_LEAN_CMD: refused, so `lake` never runs uncapped
+( unset T1_LEAN_CMD; T1_FILES="Test/A.lean" "$S" "$T/main" "$T/branch" "$T/out4.tsv" 2>/dev/null )
+check "T1_SCOPE=0 without T1_LEAN_CMD refused (exit 2)" "$?" "2"
+check "... and no output written" "$([ -e "$T/out4.tsv" ] && echo yes || echo no)" "no"
 # the lock is taken: a held lock delays the run (flock waits) until it is released
 ( flock "$T/lock" sleep 1 ) & held=$!
 sleep 0.2
