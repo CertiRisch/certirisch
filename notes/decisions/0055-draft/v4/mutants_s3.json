@@ -1,0 +1,81 @@
+{
+ "draft": "Draft.lean",
+ "tests": [
+  "TestsBody.lean"
+ ],
+ "helpers": [
+  "npowBGo_eq",
+  "npowB_eq",
+  "zpowB_eq",
+  "cS_div"
+ ],
+ "equivalent": {},
+ "required": {},
+ "mutants": [
+  {
+   "name": "M4 rwE constant without the shifts",
+   "old": "if q + s.shK k ≠ combA σ L m then throw s!\"position {p}: exp constant not in the ledger\"",
+   "new": "if q ≠ combA σ L m then throw s!\"position {p}: exp constant not in the ledger\""
+  },
+  {
+   "name": "M8 descent: the tower unchecked",
+   "old": "if !towEq (TowerK.mapF ι T₀') s.T then throw \"descent: the tower does not match\"",
+   "new": "if False then throw \"descent: the tower does not match\""
+  },
+  {
+   "name": "M12 ledger: b = 0 accepted",
+   "old": "| .logK j c b => j == i && c != 0 && b != 0",
+   "new": "| .logK j c _ => j == i && c != 0"
+  },
+  {
+   "name": "M16 shifts: no exp-generator candidate",
+   "old": "    let cand := cand <|> idx.findSome? fun j =>",
+   "new": "    let cand := cand <|> ([] : List ℕ).findSome? fun j =>"
+  },
+  {
+   "name": "M23 checker: negative powers of zero",
+   "old": "if z < 0 ∧ v = 0 then throw s!\"position {p}: negative power of 0\"",
+   "new": "if False then throw s!\"position {p}: negative power of 0\""
+  },
+  {
+   "name": "M27 checker: a subterm left unvisited",
+   "old": "if s.val.length ≠ sub.length then throw \"not every subterm is visited\"",
+   "new": "if False then throw \"not every subterm is visited\""
+  },
+  {
+   "name": "M29 builder: uncovered parts of a log argument get no witness",
+   "old": "    let ws := r.2.1 ++ unc",
+   "new": "    let ws := r.2.1"
+  },
+  {
+   "name": "M33 FQ: independence always certified",
+   "old": "  logIndep bs κ := points.any fun pt => indepAt rep pt bs κ",
+   "new": "  logIndep _ _ := true"
+  },
+  {
+   "name": "M39 fuel exhaustion refused internal, not outOfScope",
+   "old": "  | 0, rn, tw, last => (.fail (.outOfScope \"fuel\") last, rn, tw)",
+   "new": "  | 0, rn, tw, last => (.fail (.internal \"fuel\") last, rn, tw)"
+  },
+  {
+   "name": "M43 re-basing: the new divisors not kept",
+   "old": "      let rn' : BRun K := { rn with ediv := mergeE rn.ediv upd }",
+   "new": "      let rn' : BRun K := rn"
+  },
+  {
+   "name": "M47 run: ranGen not gated on the freedom check (decision 6)",
+   "old": "          if !ledgerFreeB R.cf o.ledger then .notFree c o h\n          else if logTowerB o.T",
+   "new": "          if logTowerB o.T"
+  },
+  {
+   "name": "M51 sfIn: an exp's value symbol-free",
+   "old": "    (.F, oa && (ca = .P || ca = .S || ca = .C))",
+   "new": "    (.P, oa && (ca = .P || ca = .S || ca = .C))"
+  },
+  {
+   "name": "M55 passes: a re-basing not counted (v4, re-review L-1)",
+   "old": "      let rn'' : BRun K := { rn' with charged := rn.charged ++ [(1, p)] }\n      loopA cf sub sub0 fuel { rn'' with passes := rn.passes + 1 } tw b",
+   "new": "      let rn'' : BRun K := { rn' with charged := rn.charged ++ [(1, p)] }\n      loopA cf sub sub0 fuel { rn'' with passes := rn.passes } tw b"
+  }
+ ]
+}

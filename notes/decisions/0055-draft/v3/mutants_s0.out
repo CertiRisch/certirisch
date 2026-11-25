@@ -1,0 +1,16 @@
+memory cap (rule 13): 12288 MB per compile
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (870.5 s, peak 4943 MB)
+M1 genL ignores the shift: 3 #guard failures, 0 other errors -> caught
+M5 rwL constant without the shifts: 1 #guard failures, 0 other errors -> caught
+M9 descent: regularity over K0 unchecked: 1 #guard failures, 0 other errors -> caught
+M13 ledger: length unchecked: 1 #guard failures, 0 other errors -> caught
+M17 builder: genE never drops the symbols: 1 #guard failures, 0 other errors -> caught
+M24 run: ADR 0044's answers not tried first: 2 #guard failures, 0 other errors -> caught
+M18 builder: one symbol fewer (exp entries): 3 #guard failures, 0 other errors -> caught
+M30 builder: the decomposition drops the levels below: 1 #guard failures, 0 other errors -> caught
+M34 freedom check without the exponents: 4 #guard failures, 0 other errors -> caught
+M40 trace: fuel exhaustion drops the state reached: 1 #guard failures, 0 other errors -> caught
+M44 re-basing: divisors replaced, not multiplied: 2 #guard failures, 0 other errors -> caught
+M48 sfIn: an exp's argument unchecked: 2 #guard failures, 0 other errors -> caught
+summary: 12 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory []
+exit 0

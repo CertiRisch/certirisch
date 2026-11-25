@@ -1,0 +1,71 @@
+{
+ "draft": "Draft.lean",
+ "tests": [
+  "TestsBody.lean"
+ ],
+ "helpers": [],
+ "equivalent": {},
+ "required": {},
+ "mutants": [
+  {
+   "name": "M2 genE drops the ledger check",
+   "old": "if q - s.shK c ≠ combA σ L m then throw s!\"position {p}: dropped constant not in the ledger\"",
+   "new": "if False then throw s!\"position {p}: dropped constant not in the ledger\""
+  },
+  {
+   "name": "M6 rwL accepts N = 0",
+   "old": "if N = 0 then throw s!\"position {p}: N = 0\"",
+   "new": "if False then throw s!\"position {p}: N = 0\""
+  },
+  {
+   "name": "M10 ledger: index unchecked",
+   "old": "| .logK j c b => j == i && c != 0 && b != 0",
+   "new": "| .logK _ c b => c != 0 && b != 0"
+  },
+  {
+   "name": "M14 builder never refuses rootOverLog",
+   "old": "          | none => .fail .rootOverLog",
+   "new": "          | none => .fail (.internal \"no rebase\")"
+  },
+  {
+   "name": "M20 checker inverts zero",
+   "old": "if v = 0 then throw s!\"position {p}: inverse of 0\"",
+   "new": "if False then throw s!\"position {p}: inverse of 0\""
+  },
+  {
+   "name": "M25 run: S2's run on an exp tower",
+   "old": "          if logTowerB T₀ then .ranAbs c o h T₀ top₀ hd (rischK₀ PD checkTowerS T₀ top₀)",
+   "new": "          if true then .ranAbs c o h T₀ top₀ hd (rischK₀ PD checkTowerS T₀ top₀)"
+  },
+  {
+   "name": "M19 builder: one symbol fewer (log entries)",
+   "old": "      if L.length < cf.J then\n        let i := L.length\n        let L' := L ++ [.logK i 1 κ0]",
+   "new": "      if L.length + 1 < cf.J then\n        let i := L.length\n        let L' := L ++ [.logK i 1 κ0]"
+  },
+  {
+   "name": "M31 builder: fractional exp-constant coefficients ignored",
+   "old": "              let fr := (List.finRange as.length).filter fun j => (rr j).den ≠ 1",
+   "new": "              let fr : List (Fin as.length) := []"
+  },
+  {
+   "name": "M36 builder: the sign of a log constant not absorbed",
+   "old": "  else if κ0 ^ 2 = 1 then",
+   "new": "  else if False then"
+  },
+  {
+   "name": "M41 trace: a refusal's state dropped",
+   "old": "  | (.fail w b, _, _) => (.error w, b)",
+   "new": "  | (.fail w b, _, _) => (.error w, BSt.init)"
+  },
+  {
+   "name": "M45 re-basing: the exponent bound removed (M3)",
+   "old": "      if ed.any (fun pd => maxEDiv < pd.2) then",
+   "new": "      if false then"
+  },
+  {
+   "name": "M49 sfIn: a log's argument unchecked",
+   "old": "    (.S, oa && (ca = .P || ca = .F || ca = .C))",
+   "new": "    (.S, oa)"
+  }
+ ]
+}

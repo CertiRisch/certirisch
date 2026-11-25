@@ -1,0 +1,11 @@
+/home/claude/scratch/negctl-VQo5/TrivialTB.lean:1838:54: error: Application type mismatch: The argument
+  rfl
+has type
+  ?m.31 = ?m.31
+but is expected to have type
+  Except.error (RefuseC.outOfScope "fuel") = Except.ok { visit := [], ledger := [], descent := none }
+in the application
+  Exists.intro { visit := [], ledger := [], descent := none } rfl
+lean exit 1
+negative control OK: rejected at complete (line 1838), and nowhere else
+script exit 0

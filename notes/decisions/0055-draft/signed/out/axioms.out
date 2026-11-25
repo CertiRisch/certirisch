@@ -1,0 +1,24 @@
+/home/claude/scratch/adr55/SignedAx.lean:77:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr55/SignedAx.lean:107:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr55/SignedAx.lean:1606:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr55/SignedAx.lean:1631:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr55/SignedAx.lean:1650:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr55/SignedAx.lean:1667:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr55/SignedAx.lean:1679:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr55/SignedAx.lean:1686:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr55/SignedAx.lean:1696:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr55/SignedAx.lean:1707:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr55/SignedAx.lean:1730:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr55/SignedAx.lean:1739:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr55/SignedAx.lean:1761:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr55/SignedAx.lean:1772:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr55/SignedAx.lean:1784:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr55/SignedAx.lean:1800:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr55/SignedAx.lean:1811:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr55/SignedAx.lean:1818:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr55/SignedAx.lean:1830:8: warning: declaration uses `sorry`
+'Risch.TB.builder_builds_x' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.TB.exists_realK' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.TB.x_in_class' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.TB.exists_algIndep_reals' depends on axioms: [propext, Classical.choice, Quot.sound]
+exit 0

@@ -1,0 +1,17 @@
+memory cap (rule 13): 12288 MB per compile
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (1045.9 s, peak 4963 MB)
+M3 genE value without the ledger factor: 3 #guard failures, 0 other errors -> caught
+M7 descent: the top value unchecked: 1 #guard failures, 0 other errors -> caught
+M11 ledger: c = 0 accepted: 1 #guard failures, 0 other errors -> caught
+M15 builder: no pass 2: 3 #guard failures, 0 other errors -> caught
+M22 checker: log 0 as a rewrite: 1 #guard failures, 0 other errors -> caught
+M26 ledger exponent with the wrong sign: 18 #guard failures, 0 other errors -> caught
+M28 checker: a witness generator pushed as an exp step: 7 #guard failures, 0 other errors -> caught
+M32 FQ: no log-constant relation proposed: 3 #guard failures, 0 other errors -> caught
+M37 fuel: one pass only (v3, H2): 19 #guard failures, 0 other errors -> caught
+M42 splits: a split restart does not record its positions: 12 #guard failures, 0 other errors -> caught
+M46 run: a witness certificate answers (H3): 1 #guard failures, 0 other errors -> caught
+M50 sfIn: a shift times a non-constant stays a shift: 1 #guard failures, 0 other errors -> caught
+M54 TB-S12's measure: a split not charged (v4, re-review L-1): 1 #guard failures, 0 other errors -> caught
+summary: 13 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory []
+exit 0
