@@ -3739,7 +3739,17 @@ C), and S9 with φ `K`-linear (L-1). K0-3 builds on these texts.
 **Checks, T1 table, mutation table and the items for trust-base sign-off:**
 `notes/2026-11-24-k0-2b-build.md`.
 
-## Amendment D (K0-3; draft v2, 2026-11-24, for a targeted re-review): GCInt's and G5's executable code and statements over `K`
+## Amendment D (K0-3; draft v3, 2026-11-24, for a short confirmation): GCInt's and G5's executable code and statements over `K`
+
+**v3 (after the re-review, `notes/reviews/2026-11-24-adr57d2.md`; the lead's decisions there):**
+M-1′ the scan extended to the bodies of Prop-valued definitions and their uses (`Scan5`):
+`liftDiv_ratK` is class A (K0-H16, refuted over `ℚ(i)` from H12's data), `riemann_core`'s
+instantiation over `K` is `k := σ_p(K)`, `liftDiv_alg` concludes over `σ_p(K)` (K0-H17), D-3 says
+"`eval₂ σ_p`, never a `K`-algebra instance on `𝕂`", T8 names the extended scan; M-2′ on branch
+`k0-t1fix` (a passed record's `partial` table is an error again); L-1′ the reference guards on
+`x² + x/3 − 1` and `x³ − 2`, the precision guard at each prime, `refRoot` failing loudly, mutant D24;
+L-2′ the irrational exit keeps `ℚ`; L-3′ busy run directories named, the ratio caveat, the wording;
+gap 2's fallback; `val_sep` exempted (the tenth).
 
 **v2 (after the review, `notes/reviews/2026-11-24-adr57d.md`; the lead's decisions there):** H-1
 `NF P`'s readings computed exactly (Hensel's lift to `p^{k+1}`), with guards against an independent
@@ -3765,7 +3775,7 @@ gaps; L-3 the copy ratio 1.06–1.3 and the estimate. Sections changed in v2 say
 
 The files: `~/scratch/adr57/k03/AppD.lean` (Appendix D, the Lean texts; it compiles on `main`
 `ae8ce7e9`, statements `sorry` except where proved), `~/scratch/adr57/k03/AppDTests.lean` (D.2's
-tests, 46 `#guard`s in v2, 15 of them `Test/Adr38HG5.lean`'s, copied), `~/scratch/adr57/k03/K0AmendD.lean` (the counterexamples: `Test/K0AmendB.lean`
+tests, 49 `#guard`s in v3, 15 of them `Test/Adr38HG5.lean`'s, copied), `~/scratch/adr57/k03/K0AmendD.lean` (the counterexamples: `Test/K0AmendB.lean`
 with amendment D's section appended; at the build it becomes that test's continuation),
 `~/scratch/adr57/k03/mutants.json` (the mutation spec), `~/scratch/adr57/k03/deps/` (the dependency
 walks), `~/scratch/adr57/k03/t1/watch.py` (the T1 proposal's script).
@@ -3815,8 +3825,13 @@ is "constant mod `μ`", true for every residue in `K`, so a residue in `K ∖ �
 GI5b's path (`firstIrr`), fail `ofK`, and be a new, uncited refusal of GCInt5's run (rule 9c). v2
 redefines it: **`isRatK Rp μ v := (nred μ v).natDegree == 0 && (Rp.ofK ((nred μ v).coeff 0)).isSome`**
 (Appendix D). A residue in `K ∖ ℚ` is then GI5b's irrational case, whose statements over `K` cover it;
-at `K = ℚ` (`ofK = some`) it is `main`'s `isRat`. GCInt's executable port is otherwise the fixed
-rewriting.
+at `K = ℚ` (`ofK = some`) it is `main`'s `isRat`. **(v3, re-review L-2′) An exception to the
+rewriting:** the irrational exit's statements over `K` keep `ℚ`. `rischGC5_irrational`
+(`GCInt5/Char.lean:471`) and `eval_not_rat` (`Char.lean:205`) conclude `∉ Set.range (algebraMap ℚ Ck)`;
+the rewriting would make that `∉ Set.range σ`, which is false for exactly the residues `isRatK` newly
+routes there (`i/x` over `ℚ(i)`: the residue is `σ(i)`). Their `K` texts keep
+`∉ Set.range (algebraMap ℚ Ck)`, which stays true (`σ` is injective and fixes `ℚ`). GCInt's
+executable port is otherwise the fixed rewriting.
 
 ### D-2. The degree-1-prime service (A.1, A.8, A.11's previews, restated)
 
@@ -3855,6 +3870,14 @@ field and one function:
     non-integral elements (guarded). H-1's element `(θ − 2)/5` at 5 is integral with a nonzero residue
     (guarded). Mutants D18–D23 (one per reading: v1's coordinate reading, no lift, one Newton step,
     `k = 0`, divisibility by `p^{k+1}`, the remainder for the residue): all caught (D-8).
+  - **v3 (re-review L-1′):** v2's guards reached only `ℚ(i)` (degree 2, integral coefficients), so a
+    mutant dropping `P`'s coefficient denominators in the Hensel lift survived. The reference guards
+    now also run on **`x² + x/3 − 1` at `7, 11, 41`** (rational coefficients) and **`x³ − 2` at `5, 11,
+    31`** (a cubic: `ρⁱ` for `i = 2`), with five degree-3 test elements (`θ²`, `(θ² − ρ₂²)/p²`,
+    `(θ² − ρ₃²)/p³`, …); the reference's precision (`P(ρ) ≡ 0 mod p¹²`) is guarded **at each prime**;
+    and **`refRoot` fails loudly** (`none`, failing every guard that uses it) when a digit has no
+    solution, guarded on `x³ − 2` at 7 (2 is not a cube mod 7). Mutant D24 (the denominators dropped)
+    is caught.
   - Earlier guards kept: over `ℚ(i)` the service primes for `n = 1` are `5, 13, 17, 29, 37` (`2` is
     refused: `x² + 1 ≡ (x + 1)²` mod 2 has only a double root, and indeed `ℚ(i)` has no embedding into
     `ℚ₂`); for `n = 3`, `13, 37`; for `x² + x/3 − 1`, `7, 11` (`3` refused by the denominator).
@@ -3869,7 +3892,10 @@ every `p`-adic reading through a `DegOnePrime` (D-R6: `pIntK`, `pZeroK`, `pUnitK
 `Bounds5`, `G5Refuse` are field-free and reused. The Taylor matrix's exponents `−j/n` are read in
 `K` (`powSerK (−(j : K)/n)`). `checkK5K` and `discRank5K` take `S : IrrCertSystem K W` and
 `D : DegOnePrimeSystem K`; `checkTor5K` takes `S` only. The run `rischG5K` and its steps are
-`main`'s provenance bodies over these.
+`main`'s provenance bodies over these. **(v3, re-review M-1′)** G5's statements that read `aeval` at
+the canonical `Algebra ℚ 𝕂` (about 40: `alpha_mem_roots`, `norm_aeval_lt_one`, `evPt_*`, …) become
+`eval₂ σ_p` under the rewriting: **`eval₂ σ_p`, never a `K`-algebra instance on `𝕂`**, so no
+statement's meaning hangs on an instance choice.
 
 **Meaning and statements (D.3, D.4).** `PessTorsionK`, `G5ResultK.Holds`: `main`'s over the
 generic divisors (`Risch.GC.K.wdivFun`, `PrincipalRel`). The statements are `main`'s texts under the
@@ -3931,14 +3957,51 @@ or `K`-algebra structures (instances) between `K`-algebras states `K`-linearity 
 of the instances, whatever its proof uses.** The 304 instance-only statements by base ring:
 - a type parameter (`k`, `Ck`, `R`, a residue field; 290): the statement is generic in the algebra,
   and at its uses over `K` the instance is the canonical one of the structure at hand (`K → Kμ`,
-  `Ck → L`); class G. G5's (a)-closure members (`riemann_core`, `card_conj_ge`, `conjK_*`,
-  `ordK_conj`, `exists_conj_pow`) are generic over `k` and used at residue fields;
+  `Ck → L`); class G. **(v3, re-review M-1′: v2's sentence here was wrong.)** G5's (a)-closure
+  members `riemann_core`, `card_conj_ge`, `conjK_*`, `ordK_conj`, `exists_conj_pow` are generic over
+  `k`, but `riemann_core` is **instantiated at `k := ℚ`** (`RiemReduced.lean:294`, in (a);
+  `CompMath.lean:105`, in (b); at `ZMod p` in `RiemTors.lean:224`). Over `K` those call sites take
+  **`k := σ_p(K)` (`σ_p.fieldRange`)**: `F := f.map σ_p`, `q₀ : k[X]` from `exists_clear_poles` at the
+  same `k`, `hsep` over that `k`, and `exists_mem_LSpace`'s `v : Fin n → k[X]` (a change to state);
+  its `RatK` input is K0-H16 and its integrality K0-H17. The consumers use only `r′ ≥ 1`, so the
+  dimension change from `ℚ` to `k` is harmless;
 - `ZMod p`, `ℤ_[p]` (residue and `p`-adic level): no `K`; class G;
 - `ℚ` (13) and `AlgebraicClosure ℚ` (2): in G5's closures only `exists_kmu_equiv` (A∃, above),
   `hom_polyQ` (A, v1) and `evK_algHom` (A); the rest are GCInt's (`D_zero`, `D_sum`, `D_pow`,
   `D_eval₂`, `D_eval₂₂`: their hypothesis `D (algebraMap ℚ A c) = 0` becomes `D (algebraMap K A c) = 0`,
   the agreement already; `map_eval₂₂` (A, v1); `cover_fy_ne`, `finrank_adjoin_pair_eq/_le`,
   `exists_gReal(_of)`: ported with the instance from `σ`).
+
+**The extended scan (v3, re-review M-1′)** (`~/scratch/adr57/k03/scan/Scan5.lean`, output
+`scan/scan5.out`). v2's scan read theorem types for binders; a theorem whose type is `RatK ℚ D` binds
+no map itself, yet quantifies over `ℚ`-embeddings inside `RatK`. `Scan5` finds every Prop-valued
+definition in `Risch` that binds a map or `Algebra` instance in its body, or uses such a definition
+(to a fixpoint): **146 definitions**; and every theorem in scope whose statement uses one: **178
+theorems**. By the definitions they use:
+- `PlaceIs` (76), `IsExpansion` (35), both with `IsPlaceValuation` (5), `IsPlaceValuation` (4): the map
+  is an expansion, `K`-linear by amendment B; class E;
+- `ConjK` (6: `conjK_refl`, `_symm`, `_trans`, `exists_conj_pow`, `onCurve_conj`, `ordK_conj`), `ConjK`
+  with `ConjPt` (`card_conj_ge`), `ConjPt` (`conjSetoid._proof_1`), `RatK` with `ConjK` (`ratK_conj`),
+  `RatK` (`ratK_transc`, `riemann_core`, `ratK_of_frob` at `ZMod p`): generic in `k`; class G, with
+  the instantiation rule above (`k := σ_p(K)` over `K`);
+- **`RatK` (`liftDiv_ratK`, in (a)): class A, K0-H16**, `RatK σ_p.fieldRange (liftDivK σ_p C f D)`;
+- `WitnessExt`, `WitnessExtF` (`witnessExt_holds`, `_of`, `_F`, `rischG5_total_enum_of_W`; (b)): built
+  from `OverPl`, which goes through `σ_p` (`OverPlσ`); restated with it;
+- GCInt's (`ThroughAt`, `Through`, `ListedEmb`, `Fam`, `EmbOver`, `EmbThrough`: their maps are places'
+  `φ`, `Ck`-linear by `DPlace.φ_C`, and embeddings over `τ`; class-P-like; `GResult*.Holds`,
+  `HasElementaryIntegralAnyConstants`: the meaning, whose hidden structures are extensions of `L`, not
+  maps of `K`-algebras): GCInt stays over `ℚ` under decision 1; when ported, restated as class P,
+  with L-2′'s exception for `rischGC5_irrational`.
+
+**No binder at all** (re-review, `Scan6`): `liftDiv_alg` (in (a)) concludes `IsIntegral ℚ ξ`, which
+over `K` needs `K` algebraic over `ℚ`. **K0-H17** `liftDiv_algK` concludes integrality over
+`σ_p(K)`, which `exists_clear_poles` at `k := σ_p(K)` needs anyway.
+
+**`liftDiv_ratK`'s counterexample** (`unamended_liftDiv_ratK_false`, no `sorry`; `propext`,
+`Classical.choice`, `Quot.sound` and `native_decide` auxiliaries): every point over the honest place
+`vh` is `(i, 2)` (`over_vh`: `x − i` and `y − 2` are in `vh`, so `ξ = i`, `η = 2`), so `vh`'s points are
+finite and `liftDiv (single vh 1)` is the indicator of `(i, 2)` (`ptsK_vh`); it is `1` at `(i, 2)`
+(`overPl_honest`) and `0` at the `ℚ`-conjugate `(−i, 2)` (`τw`). So `RatK ℚ` fails.
 
 **The counterexamples for H11, H12** (`K0AmendD.lean`, no `sorry`; `propext`, `Classical.choice`,
 `Quot.sound` and `native_decide` auxiliaries): `unamended_evK_algHom_false` (`σ = τ` as a
@@ -3993,6 +4056,8 @@ All compile on `main` (`ae8ce7e9`) with no `sorry`; `#print axioms` gives `prope
    Appendix D (K0-H9′). **The build tries the refutation instance the review proposed:** `v` the
    conjugate place (`vt`), `p = 5`, `σ_p(i) ≡ 2`, `x_A = 3`, `y_A = 2` (the point over `v` reduces to
    `(3, 2)`); the twisted `ψ` should meet every hypothesis while the last conjunct fails as in H9.
+   **If the instance fails to refute, the restated text stands and the gap stays recorded** (v3,
+   re-review).
 3. **H10** (`no_place_of_twisted`) holds for every realization whose `toFF` is `σ`-linear and every
    `σ`-linear `g₀` with `g₀(x)` non-constant; neither is constructed here, so `¬ Unamended…` is not
    proved outright. Closure: the build's non-vacuity item, a realization over `ℚ(i)` (GIS9's over `ℚ`,
@@ -4059,8 +4124,10 @@ dependency order), with T1's watch list amended (D-7). New:
 - **T8 (v2, review M-1).** The grep on a ported file finds a kind-3 use (D-5) whose replacement is not
   a hypothesis of D-4 or the service's `σ_p`-agreement; or **the corrected scan**
   (`~/scratch/adr57/k03/scan/Scan3.lean` at the build: component-aware module matching, `→+*`, `≃+*`,
-  `→ₐ`, `≃ₐ` and `Algebra`-instance binders at any depth), run on the ported modules, finds a statement
-  with a map or `Algebra` binder that is not in D-4's tables.
+  `→ₐ`, `≃ₐ` and `Algebra`-instance binders at any depth) **and the extended scan (v3,
+  `scan/Scan5.lean`: maps in the bodies of Prop-valued definitions and the theorems that use them)**,
+  run on the ported modules, find a statement with a map or `Algebra` binder, direct or hidden, that
+  is not in D-4's tables.
 - **T9.** A class-O statement turns out to need agreement on `K` (its port fails without it): the
   exemption was wrong.
 - **T10.** `NF P`'s service needs a condition beyond D-2's (prime, congruence, denominators, a simple
@@ -4107,6 +4174,18 @@ own record then shows its timeout). On this machine the reader now lists `9fe69a
 `test_t1_watch.py` has 10 new cases (a failed gate's phase log read and its timeout watched; only
 the three newest runs; a run without times skipped and named; `--last 1`; a missing runs directory;
 a partial table), and the four CI self-tests pass. **It goes through its own gate** (trust base).
+
+**v3, re-review M-2′ and L-3′ (branch `k0-t1fix`, `3c0fe823`; for the lead's confirmation, not
+gated).** `k0-t1runs` made the reader accept a `partial` table from the newest **passed** record, so a
+passed gate that lost `kernel_examples.tsv` was read silently, weakening D-7's control "per-file times
+missing → error" (the re-review's probe: exit 2 on `main` before, exit 0 after). Now a passed record
+must be `ok`; `partial` and `missing` are errors (exit 2); `partial` is read only from run directories
+(a gate stopped mid-way). Controls added: a passed record with one table lost → exit 2, with and
+without run directories. L-3′: each run directory's busy state is named (`busy_report.awk` on its
+`out/host.tsv`; `unknown` without one), with controls; the docstring says "the N newest run directories
+**that have per-file times**", and that run directories' ratios are against this checkout's limits
+(a row that did not pass is watched by its status whatever its ratio). `b29651b5` on `k0-t1runs`
+(the two caps) was batched there by the lead's decision (D-11), not by accident.
 
 **Today's list,** computed by the proposal's script from `34fdb57`'s run
 (`python3 ~/scratch/adr57/k03/t1/watch.py ~/scratch/wt-k03 ~/scratch/ci-local/runs/34fdb57f53a2-20261124T230506Z/out`):
@@ -4199,7 +4278,7 @@ D changes (`main`'s text under the rewriting is ADR 0038's table's, and equals `
 D.2's compatibility guards):
 
 ```
-BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (10.9 s, peak 5490 MB)
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (11.2 s, peak 5496 MB)
 D1 atPrime: the service prime is not compared with p: 5 #guard failures, 0 other errors -> caught
 D2 atPrime: off by one (find p, not find (p - 1)): 6 #guard failures, 0 other errors -> caught
 D3 goodRed5K: p != 2 dropped: 0 #guard failures, 0 other errors -> survives (equivalent: the service gives p % n = 1 % n (cong, n > 0) and superF needs a valid curve (2 <= n), so p = 2 would need 2 % n = 1: impossible for n >= 2)
@@ -4217,13 +4296,14 @@ D14 isDegOnePrime: the root need not be simple: 3 #guard failures, 0 other error
 D15 isDegOnePrime: denominators dropped: 1 #guard failures, 0 other errors -> caught
 D16 isDegOnePrime: the congruence dropped: 1 #guard failures, 0 other errors -> caught
 D17 isDegOnePrime: primality dropped: 2 #guard failures, 0 other errors -> caught
-D18 nfAt isInt: v1's coordinate reading (review H-1): 2 #guard failures, 0 other errors -> caught
-D19 henselRoot: no lift (rho = r): 2 #guard failures, 0 other errors -> caught
-D20 henselRoot: one Newton step only: 1 #guard failures, 0 other errors -> caught
-D21 nfK: k = 0 always: 3 #guard failures, 0 other errors -> caught
-D22 nfAt isInt: divisibility by p^(k+1): 2 #guard failures, 0 other errors -> caught
-D23 nfAt res: the remainder, not the quotient: 2 #guard failures, 0 other errors -> caught
-summary: 21 caught, 2 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory []
+D18 nfAt isInt: v1's coordinate reading (review H-1): 4 #guard failures, 0 other errors -> caught
+D19 henselRoot: no lift (rho = r): 4 #guard failures, 0 other errors -> caught
+D20 henselRoot: one Newton step only: 3 #guard failures, 0 other errors -> caught
+D21 nfK: k = 0 always: 5 #guard failures, 0 other errors -> caught
+D22 nfAt isInt: divisibility by p^(k+1): 4 #guard failures, 0 other errors -> caught
+D23 nfAt res: the remainder, not the quotient: 4 #guard failures, 0 other errors -> caught
+D24 nfCoeffsModM: P's coefficient denominators dropped (review L-1'): 1 #guard failures, 0 other errors -> caught
+summary: 22 caught, 2 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory []
 exit 0
 ```
 
@@ -4317,13 +4397,41 @@ coefficient of `ε z`; `ρ(0) = 0` for every ring map, and `ρ(c) ≠ 0` for `c 
 of a field is injective. So it holds for every map, as `val_coeff_zero` does. If the re-review
 confirms this, it is the tenth class-O exemption; otherwise its restatement takes `K`-linearity.
 
+**(1), confirmed (v3):** the re-review confirms `val_sep` holds for every map (its two conjuncts
+reduce through `val_coeff_zero` to `ρ(c) = 0` for `c = 0` and `ρ(c) ≠ 0` for `c ≠ 0`, by `map_zero`
+and the injectivity of a ring map out of a field; the separator comes from the fibre check,
+independent of `ρ`). **`val_sep` is exempted as the tenth class-O lemma**, with that reason.
+
 **(2), (3): built on `k0-t1runs`** (`b63d1453` M-3; `b29651b5` the two caps; `a3d3c1b3`
 `test_lean_caps.py` as a host self-test with `scripts/ci_local/host_packages.sh`), through its gate.
 
-## Appendix D (amendment D, draft v2): the Lean texts (`~/scratch/adr57/k03/AppD.lean`)
+### D-12. The lead's decisions on the re-review (2026-11-24), verbatim
+
+> ADR 0057 amendment D re-review: copy ~/scratch/review-adr57d2/REPORT.md
+> into notes/reviews/ with the provenance check. val_sep exempted as
+> the tenth (reason recorded). v3: M-1′ extend the scan to the bodies
+> of Prop-valued definitions and their uses (RatK, ConjK, ConjPt,
+> EmbOver, Fam, EmbThrough, ThroughAt); add liftDiv_ratK to class A
+> (over σ_p(K); counterexample from H12's data); correct D-4 on
+> riemann_core (its k := σ_p(K) instantiation, v : Fin n → k[X]) and
+> liftDiv_alg (takes hK, or concludes over σ_p(K)); D-3 says "eval₂ σ_p,
+> never a K-algebra instance on 𝕂"; T8 names the extended scan. M-2′ in
+> k0-t1runs: accept partial only from run directories; a passed record
+> with partial or missing stays an error; add that control to
+> test_t1_watch.py. L-1′ add agrees guards for x² + x/3 − 1 (7, 11, 41)
+> and x³ − 2 (5, 11, 31), the precision guard at each prime, refRoot
+> failing loudly rather than falling back, and the denominator mutant
+> D24. L-2′ record in D-1 that the irrational exit's K text keeps
+> ∉ range (algebraMap ℚ Ck). L-3′ read Busy in run directories; note
+> the ratio-against-today's-limits caveat; fix the "N newest" wording.
+> Gap 2: if the instance fails to refute, the restated text stands and
+> the gap stays recorded. Push; stop for a short confirmation of the
+> extended scan, liftDiv_ratK and M-2′.
+
+## Appendix D (amendment D, draft v3): the Lean texts (`~/scratch/adr57/k03/AppD.lean`)
 
 Compiles on `main` `ae8ce7e9` (`lake env lean`, no errors; `sorry` warnings for the statements the
-build proves). Its tests are `~/scratch/adr57/k03/AppDTests.lean` (46 `#guard`s, all pass when
+build proves). Its tests are `~/scratch/adr57/k03/AppDTests.lean` (49 `#guard`s, all pass when
 appended), the counterexamples `~/scratch/adr57/k03/K0AmendD.lean` (no `sorry`).
 
 ```lean
@@ -5122,6 +5230,37 @@ theorem close_of_homK {p : ℕ} [Fact p.Prime] (σ₀ : K →+* ℚ_[p]) (C : Cu
       ‖ψ (yOC C)‖ = 1 ∧
       ψ (yOC C) ^ C.n = (CPolynomial.toPoly f).eval₂ ((algebraMap ℚ_[p] (PadicAlgCl p)).comp σ₀) ξ ∧
       OverPlσ ((algebraMap ℚ_[p] (PadicAlgCl p)).comp σ₀) C f (.inl v) (some (ξ, ψ (yOC C))) := by
+  sorry
+
+/-! #### v3 (review M-1′): maps hidden in Prop-valued definitions -/
+
+open Classical in
+/-- G5's `ptsK` over `K`: the points over `v`, with `OverPlσ`. -/
+noncomputable def ptsKσ {T : Type*} [Field T] (σp : K →+* T) (C : Curve K) [Fact (Irreducible C.toPolyK)]
+    (f : Poly K) (v : Risch.GC.K.Place C) : Option (T × T) →₀ ℤ :=
+  if h : {P | OverPlσ σp C f v P}.Finite then ∑ P ∈ h.toFinset, Finsupp.single P 1 else 0
+
+/-- G5's `liftDiv` over `K`: the pullback of a divisor to the points over `T`. -/
+noncomputable def liftDivK {T : Type*} [Field T] (σp : K →+* T) (C : Curve K) [Fact (Irreducible C.toPolyK)]
+    (f : Poly K) (D : Risch.GC.K.Divisor C) : Option (T × T) →₀ ℤ :=
+  D.sum fun v m => m • ptsKσ σp C f v
+
+/-- **K0-H16 (G5 `liftDiv_ratK`, class A; v3).** The pullback is defined over `σ_p(K)` (`main`'s:
+over `ℚ`; false over `K`, `unamended_liftDiv_ratK_false`). `RatK` is G5's, generic in `k`. -/
+theorem liftDiv_ratKK {T : Type*} [Field T] (σp : K →+* T) (C : Curve K) [Fact (Irreducible C.toPolyK)]
+    {f : Poly K} (hf : superF C = some f) (gw : GoodWK K)
+    (hgw : gw.s * f + gw.t * CPolynomial.derivative f = 1) (D : Risch.GC.K.Divisor C) :
+    G5.RatK σp.fieldRange (liftDivK σp C f D) := by
+  sorry
+
+/-- **K0-H17 (G5 `liftDiv_alg`; v3, review M-1′).** The points in the pullback's support are
+integral over `σ_p(K)` (`main`'s: over `ℚ`, which over `K` needs `K` algebraic over `ℚ`). This is what
+`exists_clear_poles` needs at `k := σ_p(K)`, `riemann_core`'s instantiation over `K`. -/
+theorem liftDiv_algK {T : Type*} [Field T] (σp : K →+* T) (C : Curve K) [Fact (Irreducible C.toPolyK)]
+    {f : Poly K} (hf : superF C = some f) (gw : GoodWK K)
+    (hgw : gw.s * f + gw.t * CPolynomial.derivative f = 1) (D : Risch.GC.K.Divisor C) (ξ η : T)
+    (h : liftDivK σp C f D (some (ξ, η)) ≠ 0) :
+    IsIntegral σp.fieldRange ξ ∧ IsIntegral σp.fieldRange η := by
   sorry
 
 end HomsV2
