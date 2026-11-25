@@ -31,13 +31,15 @@ local notation "𝕂" => PadicAlgCl p
 /-- `σ₀` into `𝕂`. -/
 noncomputable def embσ (σ₀ : K →+* ℚ_[p]) : K →+* 𝕂 := (algebraMap ℚ_[p] 𝕂).comp σ₀
 
-/-- **D-D2 over `K`.** `K[x] → 𝕂[x]` through `σ₀` (`main`'s `toKK`: `map (algebraMap ℚ 𝕂)`). -/
-noncomputable def toKKσ (σ₀ : K →+* ℚ_[p]) (P : Polynomial K) : 𝕂[X] := P.map (embσ σ₀)
+/-- **D-D2 over `K`.** `K[x] → 𝕂[x]` through an embedding `σ : K →+* 𝕂` (`main`'s `toKK`:
+`map (algebraMap ℚ 𝕂)`); at a service prime `σ = embσ σ₀`. (Step 5: any `σ`, for `exists_reducedK`,
+whose embedding comes from `K` algebraic over `ℚ`, not through `ℚ_p`.) -/
+noncomputable def toKKσ (σ : K →+* 𝕂) (P : Polynomial K) : 𝕂[X] := P.map σ
 
 /-- **D-D2 over `K`.** The reduction of a polynomial with `p`-integral coefficients (`main`'s
 `redPoly`). -/
 noncomputable def redPolyσ (σ₀ : K →+* ℚ_[p]) (P : Polynomial K) : (𝓀[𝕂])[X] :=
-  Risch.JacK.redP (toKKσ σ₀ P)
+  Risch.JacK.redP (toKKσ (embσ σ₀) P)
 
 end Padic
 

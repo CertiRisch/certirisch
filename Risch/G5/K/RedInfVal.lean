@@ -4,7 +4,7 @@ import Risch.G5.RedInfDeg
 /-!
 # K0-3 step 4: G5c milestone 2 (C2-br) over `K`: the infinite place (`gcd(n, deg f) = 1`)
 
-`main`'s text over `K` (no map, except `ordK_bridge_infσ`: `toKK` → `toKKσ σ₀`, class σ (kind 1));
+`main`'s text over `K` (no map, except `ordK_bridge_infσ`: `toKK` → `toKKσ σ`, class σ (kind 1));
 `main`'s `RedInfDeg` (`natDegree_nrmK_eq`, generic) is reused.
 
 * `vInf_RK`: for `z = Σ bₖ yᵏ ≠ 0` and an infinite place `w`,
@@ -280,27 +280,27 @@ theorem exists_infPlace'K : Nonempty (Risch.GC.K.InfPlace C) := by
   exact ⟨⟨⟨Q, hQp, hQ0⟩, hX⟩⟩
 
 /-- **D-S2 at `∞`.** -/
-theorem ordK_bridge_infσ {p : ℕ} [Fact p.Prime] (σ₀ : K →+* ℚ_[p]) (f : (Poly K)) (hf : Risch.GC.K.superF C = some f)
+theorem ordK_bridge_infσ {p : ℕ} [Fact p.Prime] (σ : K →+* PadicAlgCl p) (f : (Poly K)) (hf : Risch.GC.K.superF C = some f)
     (gw : (GoodWK K)) (hgw : gw.s * f + gw.t * CPolynomial.derivative f = 1)
     (hgcd : Nat.gcd C.n f.natDegree = 1) (w : Risch.GC.K.InfPlace C)
     (z : FF C) (b : Fin C.n → Polynomial K) (hz : InRK C z b) (hz0 : z ≠ 0) :
-    ordK C.n (toKKσ σ₀ (CPolynomial.toPoly f)) (fun k => toKKσ σ₀ (b k)) none =
+    ordK C.n (toKKσ σ (CPolynomial.toPoly f)) (fun k => toKKσ σ (b k)) none =
       ((-(WithZero.log (Risch.GC.K.Place.val C (.inr w) z)) : ℤ) : WithTop ℤ) := by
   have hn : 2 ≤ C.n := two_le_n_of_superFK hf
   have hb0 : b ≠ 0 := by rintro rfl; apply hz0; rw [hz]; simp
   obtain ⟨k₀, hk₀, hmax⟩ := exists_maxWtK (d := f.natDegree) b hb0
-  have hinj := (embσ σ₀).injective
-  have hdeg : ∀ P : K[X], (toKKσ σ₀ P).natDegree = P.natDegree := fun P => by
+  have hinj := (σ).injective
+  have hdeg : ∀ P : K[X], (toKKσ σ P).natDegree = P.natDegree := fun P => by
     rw [toKKσ, natDegree_map_eq_of_injective hinj]
-  have hne : ∀ P : K[X], toKKσ σ₀ P ≠ 0 ↔ P ≠ 0 := fun P =>
+  have hne : ∀ P : K[X], toKKσ σ P ≠ 0 ↔ P ≠ 0 := fun P =>
     (Polynomial.map_ne_zero_iff hinj)
   have hdf : (CPolynomial.toPoly f).natDegree = f.natDegree := (CPolynomial.natDegree_toPoly f).symm
-  have hF0 : toKKσ σ₀ (CPolynomial.toPoly f) ≠ 0 := by
+  have hF0 : toKKσ σ (CPolynomial.toPoly f) ≠ 0 := by
     rw [hne]; intro h0
     rw [h0, natDegree_zero] at hdf
     rw [← hdf, Nat.gcd_zero_right] at hgcd; omega
   obtain ⟨hN0, hNdeg⟩ := natDegree_nrmK_eq C.n (Nat.cast_ne_zero.2 (by omega)) _ hF0
-    (by rw [hdeg, hdf]; exact hgcd) (fun k => toKKσ σ₀ (b k)) k₀ ((hne _).2 hk₀)
+    (by rw [hdeg, hdf]; exact hgcd) (fun k => toKKσ σ (b k)) k₀ ((hne _).2 hk₀)
     (fun k hk => by rw [hdeg, hdeg, hdeg, hdf]; exact hmax k ((hne _).1 hk))
   obtain ⟨-, hv⟩ := vInf_RK C f hf hgcd w b z hz k₀ hk₀ hmax
   rw [log_vInf_xFK C f hf hgcd gw hgw] at hv

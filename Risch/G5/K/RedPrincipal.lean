@@ -5,8 +5,8 @@ import Risch.G5.K.RedOverPl
 
 * `Place.val_mul'K`, `Place.val_ne_zero'K`: the place valuations are multiplicative and nonzero off `0`
   (no map).
-* `overPl_onCurveσ`: a point over a place lies on the curve (`OverPl` → `OverPlσ (embσ σ₀)`; class σ
-  (kind 1), for every `σ₀`).
+* `overPl_onCurveσ`: a point over a place lies on the curve (`OverPl` → `OverPlσ σ`; class σ
+  (kind 1), for every `σ`).
 `main`'s D-S3e (`red_principal`) and its helpers are not reached by scope (a) and are not ported.
 -/
 
@@ -33,12 +33,12 @@ lemma Place.val_ne_zero'K (v : Risch.GC.K.Place C) {x : FF C} (hx : x ≠ 0) :
   · show w.1.valuation (FF C.atInf) (Risch.GC.K.phiInf C x) ≠ 0
     exact (Valuation.ne_zero_iff _).2 ((map_ne_zero_iff _ (Risch.GC.K.phiInf C).injective).2 hx)
 
-lemma overPl_onCurveσ {p : ℕ} [Fact p.Prime] (σ₀ : K →+* ℚ_[p]) {f : Poly K}
-    (v : Risch.GC.K.Place C) (P : G5.PtK (PadicAlgCl p)) (h : OverPlσ (embσ σ₀) C f v P) :
-    G5.onCurveK C.n (toKKσ σ₀ (CPolynomial.toPoly f)) P := by
+lemma overPl_onCurveσ {p : ℕ} [Fact p.Prime] (σ : K →+* PadicAlgCl p) {f : Poly K}
+    (v : Risch.GC.K.Place C) (P : G5.PtK (PadicAlgCl p)) (h : OverPlσ σ C f v P) :
+    G5.onCurveK C.n (toKKσ σ (CPolynomial.toPoly f)) P := by
   rcases v with v | w <;> rcases P with _ | ⟨ξ, η⟩
   · exact (show False from h).elim
-  · exact ((overPl_inl_iffσ C σ₀ v ξ η).1 h).1
+  · exact ((overPl_inl_iffσ C σ v ξ η).1 h).1
   · trivial
   · exact (show False from h).elim
 

@@ -8,14 +8,14 @@ import Risch.G5.RiemPlace
 
 Appendix D's `ptsKσ`, `liftDivK` and its class-A K0-H11, H12, H16, H17 are in `Risch.G5.K.LiftDiv`.
 Here, the rest of `main`'s `RiemPlace` that scope (a) reaches (class σ (kind 1), for every map):
-* `exists_overPlσ` (review L-5): a `𝕂`-point over every place, through `embσ σ₀`. The residue field
+* `exists_overPlσ` (review L-5): a `𝕂`-point over every place, through `σ`. The residue field
   `OC C / v` is a finitely generated `K`-algebra and a field, so finite over `K` (Zariski); it is
-  `K[z]/(m)` (primitive element, characteristic `0`), and a root of `m` mapped by `embσ σ₀` gives the
-  map to `𝕂` over `embσ σ₀` (`AdjoinRoot.lift`; no `K`-algebra structure on `𝕂`, D-3, where `main` uses
+  `K[z]/(m)` (primitive element, characteristic `0`), and a root of `m` mapped by `σ` gives the
+  map to `𝕂` over `σ` (`AdjoinRoot.lift`; no `K`-algebra structure on `𝕂`, D-3, where `main` uses
   `IsAlgClosed.lift` over `ℚ`).
 * `ptsK_apply_finσ`, `liftDiv_applyσ`, `liftDiv_addσ`, `liftDiv_zsmulσ`, `liftDiv_singleσ`,
   `liftDiv_not_overσ`, `exists_over_of_liftDivσ`: generic in `σp : K →+* T`.
-* `liftDiv_overσ`, `liftDiv_onCurveσ`, `one_le_degK_ptsKσ`: at `embσ σ₀` (finiteness,
+* `liftDiv_overσ`, `liftDiv_onCurveσ`, `one_le_degK_ptsKσ`: at `σ` (finiteness,
   `overPl_finiteσ`).
 -/
 
@@ -87,9 +87,9 @@ variable (C : Curve K) [Fact (Irreducible C.toPolyK)] {f : Poly K} (hf : Risch.G
 
 set_option synthInstance.maxHeartbeats 200000 in
 include hf gw hgw in
-/-- **A `𝕂`-point over every place**, through `embσ σ₀`. -/
-theorem exists_overPlσ (σ₀ : K →+* ℚ_[p]) (v : Risch.GC.K.Place C) :
-    ∃ P : G5.PtK 𝕂, OverPlσ (embσ σ₀) C f v P := by
+/-- **A `𝕂`-point over every place**, through `σ`. -/
+theorem exists_overPlσ (σ : K →+* PadicAlgCl p) (v : Risch.GC.K.Place C) :
+    ∃ P : G5.PtK 𝕂, OverPlσ σ C f v P := by
   rcases v with v | w
   · have hn : 2 ≤ C.n := two_le_n_of_superFK hf
     have := v.isMaximal
@@ -102,16 +102,16 @@ theorem exists_overPlσ (σ₀ : K →+* ℚ_[p]) (v : Risch.GC.K.Place C) :
     have : Module.Finite K L := finite_of_finite_type_of_isJacobsonRing K L
     have : Algebra.IsIntegral K L := Algebra.IsIntegral.of_finite K L
     have : Algebra.IsSeparable K L := Algebra.IsSeparable.of_integral K L
-    -- a map `L → 𝕂` over `embσ σ₀`, through a primitive element (no `K`-algebra on `𝕂`)
-    obtain ⟨ψ, hψ⟩ : ∃ ψ : L →+* 𝕂, ψ.comp (algebraMap K L) = embσ σ₀ := by
+    -- a map `L → 𝕂` over `σ`, through a primitive element (no `K`-algebra on `𝕂`)
+    obtain ⟨ψ, hψ⟩ : ∃ ψ : L →+* 𝕂, ψ.comp (algebraMap K L) = σ := by
       obtain ⟨α, hα⟩ := Field.exists_primitive_element K L
       have hαi : IsIntegral K α := Algebra.IsIntegral.isIntegral α
-      obtain ⟨θ, hθ⟩ := IsAlgClosed.exists_root ((minpoly K α).map (embσ σ₀)) (by
+      obtain ⟨θ, hθ⟩ := IsAlgClosed.exists_root ((minpoly K α).map (σ)) (by
         rw [degree_map]; exact (minpoly.degree_pos hαi).ne')
       let e : L ≃ₐ[K] AdjoinRoot (minpoly K α) :=
         ((IntermediateField.topEquiv.symm.trans (IntermediateField.equivOfEq hα.symm)).trans
           (IntermediateField.adjoinRootEquivAdjoin K hαi).symm)
-      refine ⟨(AdjoinRoot.lift (embσ σ₀) θ (by rwa [IsRoot, eval_map] at hθ)).comp
+      refine ⟨(AdjoinRoot.lift (σ) θ (by rwa [IsRoot, eval_map] at hθ)).comp
         (e : L →+* AdjoinRoot (minpoly K α)), ?_⟩
       ext a
       simp only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, AlgEquiv.toRingEquiv_toRingHom,
@@ -121,9 +121,9 @@ theorem exists_overPlσ (σ₀ : K →+* ℚ_[p]) (v : Risch.GC.K.Place C) :
     let yO : Risch.GC.K.OC C := ⟨yF C, Risch.GC.K.isIntegral_yF C⟩
     set ξ := φ (algebraMap K[X] (Risch.GC.K.OC C) X)
     set η := φ yO
-    have hφq : ∀ q : K[X], φ (algebraMap K[X] (Risch.GC.K.OC C) q) = (toKKσ σ₀ q).eval ξ := by
+    have hφq : ∀ q : K[X], φ (algebraMap K[X] (Risch.GC.K.OC C) q) = (toKKσ σ q).eval ξ := by
       intro q
-      have : φ.comp (algebraMap K[X] (Risch.GC.K.OC C)) = Polynomial.eval₂RingHom (embσ σ₀) ξ := by
+      have : φ.comp (algebraMap K[X] (Risch.GC.K.OC C)) = Polynomial.eval₂RingHom (σ) ξ := by
         refine Polynomial.ringHom_ext (fun a => ?_) ?_
         · simp only [RingHom.comp_apply, Polynomial.coe_eval₂RingHom, eval₂_C, φ]
           rw [← hψ, RingHom.comp_apply]
@@ -132,7 +132,7 @@ theorem exists_overPlσ (σ₀ : K →+* ℚ_[p]) (v : Risch.GC.K.Place C) :
       have h := congrArg (fun g : K[X] →+* 𝕂 => g q) this
       simp only [RingHom.comp_apply, Polynomial.coe_eval₂RingHom] at h
       rw [h, toKKσ, eval_map]
-    have hφa : ∀ a : Risch.GC.K.OC C, φ a = evKσ (embσ σ₀) (coOCK C hf gw hgw a) ξ η := by
+    have hφa : ∀ a : Risch.GC.K.OC C, φ a = evKσ σ (coOCK C hf gw hgw a) ξ η := by
       intro a
       have hA : a = ∑ k : Fin C.n, algebraMap K[X] (Risch.GC.K.OC C) (coOCK C hf gw hgw a k) *
           yO ^ (k : ℕ) := by
@@ -144,13 +144,13 @@ theorem exists_overPlσ (σ₀ : K →+* ℚ_[p]) (v : Risch.GC.K.Place C) :
       conv_lhs => rw [hA]
       simp only [map_sum, map_mul, map_pow, hφq, evKσ, toKKσ, eval_map]
       rfl
-    have hon : η ^ C.n = (toKKσ σ₀ (CPolynomial.toPoly f)).eval ξ := by
+    have hon : η ^ C.n = (toKKσ σ (CPolynomial.toPoly f)).eval ξ := by
       have hy : yO ^ C.n = algebraMap K[X] (Risch.GC.K.OC C) (CPolynomial.toPoly f) := by
         apply Subtype.ext
         rw [SubmonoidClass.coe_pow]
         exact yF_pow_nK C hf
       rw [← hφq, ← hy, map_pow]
-    refine ⟨some (ξ, η), overPl_of_eqσ C hf gw hgw σ₀ ξ η hon v ?_⟩
+    refine ⟨some (ξ, η), overPl_of_eqσ C hf gw hgw σ ξ η hon v ?_⟩
     ext a
     rw [mem_evIdealσ, ← hφa]
     show a ∈ v.asIdeal ↔ ψ (Ideal.Quotient.mk v.asIdeal a) = 0
@@ -158,13 +158,13 @@ theorem exists_overPlσ (σ₀ : K →+* ℚ_[p]) (v : Risch.GC.K.Place C) :
   · exact ⟨none, trivial⟩
 
 include hf gw hgw in
-lemma liftDiv_overσ (σ₀ : K →+* ℚ_[p]) (hgcd : Nat.gcd C.n f.natDegree = 1)
+lemma liftDiv_overσ (σ : K →+* PadicAlgCl p) (hgcd : Nat.gcd C.n f.natDegree = 1)
     (D : Risch.GC.K.Divisor C) (v : Risch.GC.K.Place C) (P : G5.PtK 𝕂)
-    (hP : OverPlσ (embσ σ₀) C f v P) : liftDivK (embσ σ₀) C f D P = D v := by
+    (hP : OverPlσ σ C f v P) : liftDivK σ C f D P = D v := by
   classical
-  rw [liftDiv_applyσ (embσ σ₀) C f (overPl_finiteσ C hf gw hgw σ₀) D P]
-  have huniq : ∀ w, OverPlσ (embσ σ₀) C f w P ↔ w = v := fun w =>
-    ⟨fun h => overPl_atMostOneσ C hf gw hgw σ₀ hgcd w v P h hP, fun h => h ▸ hP⟩
+  rw [liftDiv_applyσ (σ) C f (overPl_finiteσ C hf gw hgw σ) D P]
+  have huniq : ∀ w, OverPlσ σ C f w P ↔ w = v := fun w =>
+    ⟨fun h => overPl_atMostOneσ C hf gw hgw σ hgcd w v P h hP, fun h => h ▸ hP⟩
   simp only [huniq, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq', Finsupp.mem_support_iff]
   split_ifs with h
   · rfl
@@ -172,19 +172,19 @@ lemma liftDiv_overσ (σ₀ : K →+* ℚ_[p]) (hgcd : Nat.gcd C.n f.natDegree =
 
 include hf gw hgw in
 /-- The pullback lies on the curve. -/
-lemma liftDiv_onCurveσ (σ₀ : K →+* ℚ_[p]) (D : Risch.GC.K.Divisor C) (P : G5.PtK 𝕂)
-    (h : liftDivK (embσ σ₀) C f D P ≠ 0) :
-    G5.onCurveK C.n (toKKσ σ₀ (CPolynomial.toPoly f)) P := by
-  obtain ⟨v, hv⟩ := exists_over_of_liftDivσ (embσ σ₀) C f D P h
-  exact overPl_onCurveσ C σ₀ v P hv
+lemma liftDiv_onCurveσ (σ : K →+* PadicAlgCl p) (D : Risch.GC.K.Divisor C) (P : G5.PtK 𝕂)
+    (h : liftDivK σ C f D P ≠ 0) :
+    G5.onCurveK C.n (toKKσ σ (CPolynomial.toPoly f)) P := by
+  obtain ⟨v, hv⟩ := exists_over_of_liftDivσ (σ) C f D P h
+  exact overPl_onCurveσ C σ v P hv
 
 include hf gw hgw in
 /-- **A place pulls back to at least one point.** -/
-lemma one_le_degK_ptsKσ (σ₀ : K →+* ℚ_[p]) (v : Risch.GC.K.Place C) :
-    1 ≤ G5.degK (ptsKσ (embσ σ₀) C f v) := by
+lemma one_le_degK_ptsKσ (σ : K →+* PadicAlgCl p) (v : Risch.GC.K.Place C) :
+    1 ≤ G5.degK (ptsKσ σ C f v) := by
   classical
-  have hfin := overPl_finiteσ C hf gw hgw σ₀ v
-  obtain ⟨P, hP⟩ := exists_overPlσ C hf gw hgw σ₀ v
+  have hfin := overPl_finiteσ C hf gw hgw σ v
+  obtain ⟨P, hP⟩ := exists_overPlσ C hf gw hgw σ v
   rw [ptsKσ, dif_pos hfin, G5.degK, ← Finsupp.sum_finsetSum_index (fun _ => rfl) fun _ _ _ => rfl]
   simp only [Finsupp.sum_single_index, Finset.sum_const, nsmul_eq_mul, mul_one]
   exact_mod_cast Finset.card_pos.2 ⟨P, hfin.mem_toFinset.2 hP⟩

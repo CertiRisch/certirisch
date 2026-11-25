@@ -8,8 +8,8 @@ import Risch.G5.RedCoords
 * `inR_uniqueK`: coordinates are unique (`deg < n`).
 * `exists_inR_OCK`: under Bézout every element of `OC C` has coordinates (P3a, `inR_of_regularK`).
 * `isProdRep_of_inRK` / `isProdRep_toKKσ`: the coordinates of a product represent the product of the
-  coordinates modulo `Yⁿ − f`, over `K` and over `𝕂` (coefficients through `embσ σ₀`).
-* `evKσ_prod`: Appendix D.5's `evKσ` at `embσ σ₀` (`main`'s `evK`) is multiplicative.
+  coordinates modulo `Yⁿ − f`, over `K` and over `𝕂` (coefficients through `σ`).
+* `evKσ_prod`: Appendix D.5's `evKσ` at `σ` (`main`'s `evK`) is multiplicative.
 
 `main`'s `sumCX_map` (any rings) and `RedMul` (any field) are reused.
 -/
@@ -94,23 +94,23 @@ variable {p : ℕ} [Fact p.Prime]
 
 local notation "𝕂" => PadicAlgCl p
 
-/-- … and over `𝕂`, coefficients through `embσ σ₀`. -/
-lemma isProdRep_toKKσ (σ₀ : K →+* ℚ_[p]) {n : ℕ} {F : K[X]} {b₁ b₂ b₃ : Fin n → K[X]}
+/-- … and over `𝕂`, coefficients through `σ`. -/
+lemma isProdRep_toKKσ (σ : K →+* PadicAlgCl p) {n : ℕ} {F : K[X]} {b₁ b₂ b₃ : Fin n → K[X]}
     (h : G5.IsProdRep n F b₁ b₂ b₃) :
-    G5.IsProdRep n (toKKσ σ₀ F) (fun k => toKKσ σ₀ (b₁ k)) (fun k => toKKσ σ₀ (b₂ k))
-      (fun k => toKKσ σ₀ (b₃ k)) := by
-  have := Polynomial.map_dvd (Polynomial.mapRingHom (embσ σ₀)) h
+    G5.IsProdRep n (toKKσ σ F) (fun k => toKKσ σ (b₁ k)) (fun k => toKKσ σ (b₂ k))
+      (fun k => toKKσ σ (b₃ k)) := by
+  have := Polynomial.map_dvd (Polynomial.mapRingHom (σ)) h
   unfold G5.IsProdRep
   simp only [toKKσ]
   simpa only [Polynomial.map_sub, Polynomial.map_mul, Polynomial.map_pow, Polynomial.map_X,
     Polynomial.map_C, G5.sumCX_map, coe_mapRingHom] using this
 
 omit [Fact (Irreducible C.toPolyK)] in
-/-- `main`'s `evK_prod`: Appendix D.5's `evKσ` at `embσ σ₀` is multiplicative on a point. -/
-lemma evKσ_prod (σ₀ : K →+* ℚ_[p]) {n : ℕ} {F : K[X]} {b₁ b₂ b₃ : Fin n → K[X]}
-    (h : G5.IsProdRep n F b₁ b₂ b₃) (ξ η : 𝕂) (hη : η ^ n = (toKKσ σ₀ F).eval ξ) :
-    evKσ (embσ σ₀) b₃ ξ η = evKσ (embσ σ₀) b₁ ξ η * evKσ (embσ σ₀) b₂ ξ η := by
-  obtain ⟨q, hq⟩ := isProdRep_toKKσ σ₀ h
+/-- `main`'s `evK_prod`: Appendix D.5's `evKσ` at `σ` is multiplicative on a point. -/
+lemma evKσ_prod (σ : K →+* PadicAlgCl p) {n : ℕ} {F : K[X]} {b₁ b₂ b₃ : Fin n → K[X]}
+    (h : G5.IsProdRep n F b₁ b₂ b₃) (ξ η : 𝕂) (hη : η ^ n = (toKKσ σ F).eval ξ) :
+    evKσ σ b₃ ξ η = evKσ σ b₁ ξ η * evKσ σ b₂ ξ η := by
+  obtain ⟨q, hq⟩ := isProdRep_toKKσ σ h
   have := congrArg (fun P => P.eval₂ (Polynomial.evalRingHom ξ) η) hq
   simp only [eval₂_sub, eval₂_mul, eval₂_X_pow, eval₂_C, coe_evalRingHom, hη, sub_self,
     zero_mul] at this

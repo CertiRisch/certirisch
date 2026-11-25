@@ -7,16 +7,16 @@ import Risch.G5.RedBridge
 # K0-3: G5c milestone 2 (C2-br, step 3) over `K`: D-S2 at a finite place (`ordK_bridge_finσ`)
 
 At a point `P = (ξ, η)` of `C` over `𝕂` lying over a finite place `v` (Appendix D.5's `OverPlσ` at
-`embσ σ₀`), the recipe's order of `z ∈ R` (coefficients through `embσ σ₀`) is `ord_v(z)`:
+`σ`), the recipe's order of `z ∈ R` (coefficients through `σ`) is `ord_v(z)`:
 * `φ(a) = ordK_P(a)` is additive on `OC C` (`ordK_mul`), finite on nonzero elements;
 * the elements of `OC C` vanishing at `P` form a proper prime ideal containing the maximal `v`, so
   equal to `v`; hence `φ` vanishes exactly off `v` (`ordK_pos_iff`), and `φ = φ(ϖ)·ord_v`
   (`eq_mul_ordV`);
 * `φ(ϖ) = 1`: at `η ≠ 0` a polynomial `π` over `K` of least degree with `ξ` a root of
-  `π.map (embσ σ₀)` (irreducible, so separable: no `K`-algebra structure on `𝕂`, D-3, where `main`
+  `π.map (σ)` (irreducible, so separable: no `K`-algebra structure on `𝕂`, D-3, where `main`
   takes `minpoly ℚ ξ`) has `φ(π) = 1`; at `η = 0`, `f = yⁿ ∈ v^n` has `φ(f) = n` (a simple root).
 
-Class σ (kind 1): `main`'s text with `algebraMap ℚ 𝕂` replaced by `embσ σ₀`, for every `σ₀`. `main`'s
+Class σ (kind 1): `main`'s text with `algebraMap ℚ 𝕂` replaced by `σ`, for every `σ`. `main`'s
 generic section (`polyB`, `nrmK_polyB`, `ordK_polyB`, `ordK_ne_top_aff`; any field) and `RedCompare`
 (`ordInt`, `eq_mul_ordV`; any Dedekind domain) are reused.
 -/
@@ -68,13 +68,13 @@ lemma inR_polyBK (a : K[X]) :
     simp [G5.polyB, this]
   · intro h; exact absurd (Finset.mem_univ _) h
 
-lemma evKσ_add (σ₀ : K →+* ℚ_[p]) {n : ℕ} (b₁ b₂ : Fin n → K[X]) (ξ η : 𝕂) :
-    evKσ (embσ σ₀) (b₁ + b₂) ξ η = evKσ (embσ σ₀) b₁ ξ η + evKσ (embσ σ₀) b₂ ξ η := by
+lemma evKσ_add (σ : K →+* PadicAlgCl p) {n : ℕ} (b₁ b₂ : Fin n → K[X]) (ξ η : 𝕂) :
+    evKσ σ (b₁ + b₂) ξ η = evKσ σ b₁ ξ η + evKσ σ b₂ ξ η := by
   unfold evKσ
   simp only [Pi.add_apply, eval₂_add, add_mul, Finset.sum_add_distrib]
 
-lemma evKσ_polyB (σ₀ : K →+* ℚ_[p]) {n : ℕ} (hn : 0 < n) (a : K[X]) (ξ η : 𝕂) :
-    evKσ (embσ σ₀) (G5.polyB n a) ξ η = (toKKσ σ₀ a).eval ξ := by
+lemma evKσ_polyB (σ : K →+* PadicAlgCl p) {n : ℕ} (hn : 0 < n) (a : K[X]) (ξ η : 𝕂) :
+    evKσ σ (G5.polyB n a) ξ η = (toKKσ σ a).eval ξ := by
   rw [evKσ, Finset.sum_eq_single ⟨0, hn⟩]
   · simp [G5.polyB, toKKσ, eval_map]
   · intro k _ hk
@@ -82,13 +82,13 @@ lemma evKσ_polyB (σ₀ : K →+* ℚ_[p]) {n : ℕ} (hn : 0 < n) (a : K[X]) (�
     simp [G5.polyB, this]
   · intro h; exact absurd (Finset.mem_univ _) h
 
-lemma toKKσ_polyB (σ₀ : K →+* ℚ_[p]) {n : ℕ} (a : K[X]) :
-    (fun k => toKKσ σ₀ (G5.polyB n a k)) = G5.polyB n (toKKσ σ₀ a) := by
+lemma toKKσ_polyB (σ : K →+* PadicAlgCl p) {n : ℕ} (a : K[X]) :
+    (fun k => toKKσ σ (G5.polyB n a k)) = G5.polyB n (toKKσ σ a) := by
   funext k; simp only [G5.polyB, toKKσ]; split_ifs <;> simp
 
-/-- Appendix D.5's `evKσ` at `embσ σ₀`, as `main`'s `evK`'s sum. -/
-lemma evKσ_eq_sumσ (σ₀ : K →+* ℚ_[p]) {n : ℕ} (b : Fin n → K[X]) (ξ η : 𝕂) :
-    evKσ (embσ σ₀) b ξ η = ∑ k : Fin n, (toKKσ σ₀ (b k)).eval ξ * η ^ (k : ℕ) := by
+/-- Appendix D.5's `evKσ` at `σ`, as `main`'s `evK`'s sum. -/
+lemma evKσ_eq_sumσ (σ : K →+* PadicAlgCl p) {n : ℕ} (b : Fin n → K[X]) (ξ η : 𝕂) :
+    evKσ σ b ξ η = ∑ k : Fin n, (toKKσ σ (b k)).eval ξ * η ^ (k : ℕ) := by
   simp only [evKσ, toKKσ, eval_map]
 
 /-- An element with coordinates lies in `Risch.GC.K.OC C`. -/
@@ -99,19 +99,19 @@ lemma mem_OC_of_inRK {z : FF C} {b : Fin C.n → K[X]} (hz : InRK C z b) : z ∈
   · exact Risch.GC.K.isIntegral_yF C
 
 /-- **D-S2 at a finite place.** -/
-theorem ordK_bridge_finσ (σ₀ : K →+* ℚ_[p]) (f : Poly K) (hf : Risch.GC.K.superF C = some f) (gw : GoodWK K)
+theorem ordK_bridge_finσ (σ : K →+* PadicAlgCl p) (f : Poly K) (hf : Risch.GC.K.superF C = some f) (gw : GoodWK K)
     (hgw : gw.s * f + gw.t * CPolynomial.derivative f = 1) (hgcd : Nat.gcd C.n f.natDegree = 1)
-    (v : HeightOneSpectrum (Risch.GC.K.OC C)) (ξ η : 𝕂) (hP : OverPlσ (embσ σ₀) C f (.inl v) (some (ξ, η)))
+    (v : HeightOneSpectrum (Risch.GC.K.OC C)) (ξ η : 𝕂) (hP : OverPlσ σ C f (.inl v) (some (ξ, η)))
     (z : FF C) (b : Fin C.n → Polynomial K) (hz : InRK C z b) (hz0 : z ≠ 0) :
-    G5.ordK C.n (toKKσ σ₀ (CPolynomial.toPoly f)) (fun k => toKKσ σ₀ (b k)) (some (ξ, η)) =
+    G5.ordK C.n (toKKσ σ (CPolynomial.toPoly f)) (fun k => toKKσ σ (b k)) (some (ξ, η)) =
       ((-(WithZero.log (Risch.GC.K.Place.val C (.inl v) z)) : ℤ) : WithTop ℤ) := by
   classical
   have hn2 : 2 ≤ C.n := two_le_n_of_superFK hf
   have hnK : (C.n : PadicAlgCl p) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
   set fP := CPolynomial.toPoly f
-  set F := toKKσ σ₀ fP
+  set F := toKKσ σ fP
   have hon : η ^ C.n = F.eval ξ := by
-    show _ = (fP.map (embσ σ₀)).eval ξ
+    show _ = (fP.map (σ)).eval ξ
     rw [hP.1, eval_map]
   -- a simple root of `F`, so nonzero norms
   have hdeg : 1 ≤ fP.natDegree := by
@@ -119,23 +119,23 @@ theorem ordK_bridge_finσ (σ₀ : K →+* ℚ_[p]) (f : Poly K) (hf : Risch.GC.
     rcases Nat.eq_zero_or_pos f.natDegree with h0 | h0
     · rw [h0, Nat.gcd_zero_right] at hgcd; omega
     · exact h0
-  have hBK : toKKσ σ₀ (CPolynomial.toPoly gw.s) * F +
-      toKKσ σ₀ (CPolynomial.toPoly gw.t) * derivative F = 1 := by
-    have := congrArg (toKKσ σ₀) (bezout_toPolyK hgw)
+  have hBK : toKKσ σ (CPolynomial.toPoly gw.s) * F +
+      toKKσ σ (CPolynomial.toPoly gw.t) * derivative F = 1 := by
+    have := congrArg (toKKσ σ) (bezout_toPolyK hgw)
     simp only [toKKσ, Polynomial.map_add, Polynomial.map_mul, Polynomial.map_one] at this
     rwa [← derivative_map] at this
   have hFdeg : 1 ≤ F.natDegree := by
-    show 1 ≤ (fP.map (embσ σ₀)).natDegree
+    show 1 ≤ (fP.map (σ)).natDegree
     rw [natDegree_map]; exact hdeg
   obtain ⟨a₀, ha₀, ha₀2⟩ := G5.exists_simple_root F _ _ hBK hFdeg
   have hF0 : F ≠ 0 := by rintro h; rw [h, natDegree_zero] at hFdeg; omega
-  have hNne : ∀ c : Fin C.n → K[X], c ≠ 0 → G5.nrmK C.n F (fun k => toKKσ σ₀ (c k)) ≠ 0 := by
+  have hNne : ∀ c : Fin C.n → K[X], c ≠ 0 → G5.nrmK C.n F (fun k => toKKσ σ (c k)) ≠ 0 := by
     intro c hc
     refine G5.nrmK_ne_zero C.n (by omega) F a₀ ha₀ ha₀2 _ fun h => hc ?_
     funext k
     have := congrFun h k
     simp only [Pi.zero_apply, toKKσ] at this
-    exact (Polynomial.map_eq_zero_iff (embσ σ₀).injective).1 this
+    exact (Polynomial.map_eq_zero_iff (σ).injective).1 this
   -- coordinates on `Risch.GC.K.OC C`
   set co : Risch.GC.K.OC C → (Fin C.n → K[X]) := fun a => Classical.choose (exists_inR_OCK C hf gw hgw a)
   have hco : ∀ a : Risch.GC.K.OC C, InRK C (a : FF C) (co a) := fun a =>
@@ -148,7 +148,7 @@ theorem ordK_bridge_finσ (σ₀ : K →+* ℚ_[p]) (f : Poly K) (hf : Risch.GC.
     have h2 : (a : FF C) = 0 := by rw [this]; unfold InRK at *; simp
     exact Subtype.ext h2
   set ordP : (Fin C.n → K[X]) → WithTop ℤ := fun c =>
-    G5.ordK C.n F (fun k => toKKσ σ₀ (c k)) (some (ξ, η))
+    G5.ordK C.n F (fun k => toKKσ σ (c k)) (some (ξ, η))
   set φ : Risch.GC.K.OC C → ℤ := fun a => (ordP (co a)).untopD 0
   have hφ : ∀ a : Risch.GC.K.OC C, a ≠ 0 → ordP (co a) = ((φ a : ℤ) : WithTop ℤ) := by
     intro a ha
@@ -161,7 +161,7 @@ theorem ordK_bridge_finσ (σ₀ : K →+* ℚ_[p]) (f : Poly K) (hf : Risch.GC.
   have hmul : ∀ a b : Risch.GC.K.OC C, a ≠ 0 → b ≠ 0 → φ (a * b) = φ a + φ b := by
     intro a b ha hb
     have hab : a * b ≠ 0 := mul_ne_zero ha hb
-    have hrep := isProdRep_toKKσ σ₀ (isProdRep_of_inRK C hf (hco a) (hco b)
+    have hrep := isProdRep_toKKσ σ (isProdRep_of_inRK C hf (hco a) (hco b)
       (by rw [← Subalgebra.coe_mul]; exact hco (a * b)))
     have h := G5.ordK_mul C.n hnK F hF0 _ _ _ hrep (some (ξ, η)) hon
     have h' : ordP (co (a * b)) = ordP (co a) + ordP (co b) := h
@@ -170,12 +170,12 @@ theorem ordK_bridge_finσ (σ₀ : K →+* ℚ_[p]) (f : Poly K) (hf : Risch.GC.
   -- the kernel of evaluation at `P` is `v`
   have hcoadd : ∀ a b : Risch.GC.K.OC C, co (a + b) = co a + co b := fun a b =>
     inR_uniqueK C hf (hco (a + b)) (by rw [Subalgebra.coe_add]; exact inR_addK C (hco a) (hco b))
-  have hev_mul : ∀ a b : Risch.GC.K.OC C, evKσ (embσ σ₀) (co (a * b)) ξ η =
-      evKσ (embσ σ₀) (co a) ξ η * evKσ (embσ σ₀) (co b) ξ η := fun a b =>
-    evKσ_prod σ₀ (isProdRep_of_inRK C hf (hco a) (hco b) (by rw [← Subalgebra.coe_mul]; exact hco (a * b)))
+  have hev_mul : ∀ a b : Risch.GC.K.OC C, evKσ σ (co (a * b)) ξ η =
+      evKσ σ (co a) ξ η * evKσ σ (co b) ξ η := fun a b =>
+    evKσ_prod σ (isProdRep_of_inRK C hf (hco a) (hco b) (by rw [← Subalgebra.coe_mul]; exact hco (a * b)))
       ξ η hon
   set I : Ideal (Risch.GC.K.OC C) :=
-    { carrier := {a | evKσ (embσ σ₀) (co a) ξ η = 0}
+    { carrier := {a | evKσ σ (co a) ξ η = 0}
       add_mem' := fun {a b} ha hb => by
         simp only [Set.mem_setOf_eq] at *; rw [hcoadd, evKσ_add, ha, hb, add_zero]
       zero_mem' := by
@@ -184,7 +184,7 @@ theorem ordK_bridge_finσ (σ₀ : K →+* ℚ_[p]) (f : Poly K) (hf : Risch.GC.
         rw [this]; simp [evKσ]
       smul_mem' := fun c a ha => by
         simp only [Set.mem_setOf_eq, smul_eq_mul] at *; rw [hev_mul, ha, mul_zero] }
-  have hmemI : ∀ a : Risch.GC.K.OC C, a ∈ I ↔ evKσ (embσ σ₀) (co a) ξ η = 0 := fun a => Iff.rfl
+  have hmemI : ∀ a : Risch.GC.K.OC C, a ∈ I ↔ evKσ σ (co a) ξ η = 0 := fun a => Iff.rfl
   have hvI : v.asIdeal ≤ I := by
     intro a ha
     rw [hmemI]
@@ -199,12 +199,12 @@ theorem ordK_bridge_finσ (σ₀ : K →+* ℚ_[p]) (f : Poly K) (hf : Risch.GC.
     intro h
     have h1 : (1 : Risch.GC.K.OC C) ∈ I := h ▸ Submodule.mem_top
     rw [hmemI, show (1 : Risch.GC.K.OC C) = algebraMap K[X] (Risch.GC.K.OC C) 1 from (map_one _).symm, hco_poly,
-      evKσ_polyB σ₀ hn1, toKKσ, Polynomial.map_one, eval_one] at h1
+      evKσ_polyB σ hn1, toKKσ, Polynomial.map_one, eval_one] at h1
     exact one_ne_zero h1
   have hIv : I = v.asIdeal := (v.isMaximal.eq_of_le hItop hvI).symm
   have hzero : ∀ a : Risch.GC.K.OC C, a ≠ 0 → a ∉ v.asIdeal → φ a = 0 := by
     intro a ha hav
-    have hev : evKσ (embσ σ₀) (co a) ξ η ≠ 0 := fun h => hav (hIv ▸ (hmemI a).2 h)
+    have hev : evKσ σ (co a) ξ η ≠ 0 := fun h => hav (hIv ▸ (hmemI a).2 h)
     have hnp : ¬ 0 < ordP (co a) := fun h =>
       hev (by
         rw [evKσ_eq_sumσ]; exact (G5.ordK_pos_iff C.n hnK F _ (hNne _ (hco0 a ha)) ξ η hon).1 h)
@@ -213,7 +213,7 @@ theorem ordK_bridge_finσ (σ₀ : K →+* ℚ_[p]) (f : Poly K) (hf : Risch.GC.
     exact WithTop.coe_eq_zero.1 h0
   have hpos : ∀ a : Risch.GC.K.OC C, a ≠ 0 → a ∈ v.asIdeal → 0 < φ a := by
     intro a ha hav
-    have hev : evKσ (embσ σ₀) (co a) ξ η = 0 := (hmemI a).1 (hIv ▸ hav)
+    have hev : evKσ σ (co a) ξ η = 0 := (hmemI a).1 (hIv ▸ hav)
     have : 0 < ordP (co a) := (G5.ordK_pos_iff C.n hnK F _ (hNne _ (hco0 a ha)) ξ η hon).2
       (by rw [← evKσ_eq_sumσ]; exact hev)
     rw [hφ a ha] at this
@@ -277,22 +277,22 @@ theorem ordK_bridge_finσ (σ₀ : K →+* ℚ_[p]) (f : Poly K) (hf : Risch.GC.
         have hint : IsIntegral K[X] ϖ := integralClosure.isIntegral ϖ
         have hund := Ideal.under_ne_bot_of_integral_mem hϖ0 hϖ hint
         obtain ⟨q, hqv, hq0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hund
-        have hqev : (toKKσ σ₀ q).eval ξ = 0 := by
+        have hqev : (toKKσ σ q).eval ξ = 0 := by
           have := (hmemI _).1 (hIv ▸ hqv)
-          rwa [hco_poly, evKσ_polyB σ₀ hn1] at this
-        -- `π`: a nonzero polynomial over `K` of least degree with `ξ` a root of `π.map (embσ σ₀)`
+          rwa [hco_poly, evKσ_polyB σ hn1] at this
+        -- `π`: a nonzero polynomial over `K` of least degree with `ξ` a root of `π.map (σ)`
         -- (irreducible; no `K`-algebra structure on `𝕂`, D-3)
-        have hexd : ∃ d : ℕ, ∃ r : K[X], r ≠ 0 ∧ r.natDegree = d ∧ (toKKσ σ₀ r).eval ξ = 0 :=
+        have hexd : ∃ d : ℕ, ∃ r : K[X], r ≠ 0 ∧ r.natDegree = d ∧ (toKKσ σ r).eval ξ = 0 :=
           ⟨_, q, hq0, rfl, hqev⟩
         obtain ⟨π, hπ0, hπd, hπξ⟩ := Nat.find_spec hexd
-        have hπmin : ∀ r : K[X], r ≠ 0 → (toKKσ σ₀ r).eval ξ = 0 → Nat.find hexd ≤ r.natDegree :=
+        have hπmin : ∀ r : K[X], r ≠ 0 → (toKKσ σ r).eval ξ = 0 → Nat.find hexd ≤ r.natDegree :=
           fun r hr hrξ => Nat.find_min' hexd ⟨r, hr, rfl, hrξ⟩
         have hπirr : Irreducible π := by
           have hπpos : 0 < π.natDegree := by
             rcases Nat.eq_zero_or_pos π.natDegree with h0 | h0
             · exfalso
               rw [Polynomial.eq_C_of_natDegree_eq_zero h0] at hπξ hπ0
-              rw [toKKσ, Polynomial.map_C, eval_C, map_eq_zero_iff _ (embσ σ₀).injective] at hπξ
+              rw [toKKσ, Polynomial.map_C, eval_C, map_eq_zero_iff _ (σ).injective] at hπξ
               exact hπ0 (by rw [hπξ, Polynomial.C_0])
             · exact h0
           refine ⟨fun hu => by
@@ -301,7 +301,7 @@ theorem ordK_bridge_finσ (σ₀ : K →+* ℚ_[p]) (f : Poly K) (hf : Risch.GC.
           have hc0 : c ≠ 0 := fun h => hπ0 (by rw [hac, h, mul_zero])
           have hdeg := Polynomial.natDegree_mul ha0 hc0
           rw [← hac] at hdeg
-          have hev : (toKKσ σ₀ a).eval ξ * (toKKσ σ₀ c).eval ξ = 0 := by
+          have hev : (toKKσ σ a).eval ξ * (toKKσ σ c).eval ξ = 0 := by
             rw [← eval_mul, toKKσ, toKKσ, ← Polynomial.map_mul, ← hac]; exact hπξ
           by_contra hnu
           simp only [not_or] at hnu
@@ -316,12 +316,12 @@ theorem ordK_bridge_finσ (σ₀ : K →+* ℚ_[p]) (f : Poly K) (hf : Risch.GC.
         have hu0 : u ≠ 0 := fun h =>
           hπ0 ((Risch.GC.K.algebraMap_OC_injective C) (h.trans (map_zero _).symm))
         have huv : u ∈ v.asIdeal := by
-          rw [← hIv, hmemI, hco_poly, evKσ_polyB σ₀ hn1]; exact hπξ
+          rw [← hIv, hmemI, hco_poly, evKσ_polyB σ hn1]; exact hπξ
         refine ⟨u, hu0, huv, ?_⟩
         have h1 : φ u = 1 := by
-          have hπK0 : toKKσ σ₀ π ≠ 0 := (Polynomial.map_ne_zero_iff (embσ σ₀).injective).2 hπ0
-          have hm : (toKKσ σ₀ π).rootMultiplicity ξ = 1 := by
-            have hsep : (toKKσ σ₀ π).Separable := hπirr.separable.map
+          have hπK0 : toKKσ σ π ≠ 0 := (Polynomial.map_ne_zero_iff (σ).injective).2 hπ0
+          have hm : (toKKσ σ π).rootMultiplicity ξ = 1 := by
+            have hsep : (toKKσ σ π).Separable := hπirr.separable.map
             exact le_antisymm (rootMultiplicity_le_one_of_separable hsep ξ)
               ((rootMultiplicity_pos hπK0).2 hπξ)
           have := hφ u hu0
