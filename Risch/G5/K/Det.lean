@@ -19,7 +19,7 @@ variable {K : Type} [Field K]
 def toMatK (k : ℕ) (L : List (List K)) : Matrix (Fin k) (Fin k) K :=
   Matrix.of fun i j => sgetK (L.getD i []) j
 
-lemma sget_eraseIdx (a : List K) (j l : ℕ) (hj : j < a.length) :
+lemma sget_eraseIdxK (a : List K) (j l : ℕ) (hj : j < a.length) :
     sgetK (a.eraseIdx j) l = sgetK a (if l < j then l else l + 1) := by
   unfold sgetK
   by_cases hl : l < (a.eraseIdx j).length
@@ -47,7 +47,7 @@ lemma sign_eqK (j : ℕ) : (if j % 2 = 0 then (1 : K) else -1) = (-1) ^ j := by
   · rw [ite_eq_right_of_eq_false _ _ (eq_false (by have := Nat.odd_iff.1 h; omega)), h.neg_one_pow]
 
 /-- **`detK = det`** on square lists. -/
-theorem detK_eq_det : ∀ (k : ℕ) (L : List (List K)), L.length = k → (∀ r ∈ L, r.length = k) →
+theorem detK_eq_det_toMatK : ∀ (k : ℕ) (L : List (List K)), L.length = k → (∀ r ∈ L, r.length = k) →
     detK L = (toMatK k L).det
   | 0, [], _, _ => by simp [detK]
   | 0, _ :: _, h, _ => by simp at h
@@ -58,7 +58,7 @@ theorem detK_eq_det : ∀ (k : ℕ) (L : List (List K)), L.length = k → (∀ r
     refine Finset.sum_congr rfl fun j _ => ?_
     rw [sign_eqK]
     have hrs : rs.length = k := by simpa using hlen
-    rw [detK_eq_det k (rs.map fun row => row.eraseIdx j) (by simpa using hrs) ?_]
+    rw [detK_eq_det_toMatK k (rs.map fun row => row.eraseIdx j) (by simpa using hrs) ?_]
     · congr 1
       congr 1
       ext a b
@@ -69,7 +69,7 @@ theorem detK_eq_det : ∀ (k : ℕ) (L : List (List K)), L.length = k → (∀ r
         List.getElem_map]
       have hrow' : (rs[(a : ℕ)]).length = k + 1 :=
         hrow _ (List.mem_cons_of_mem _ (List.getElem_mem ha))
-      rw [sget_eraseIdx _ _ _ (by rw [hrow']; exact j.2)]
+      rw [sget_eraseIdxK _ _ _ (by rw [hrow']; exact j.2)]
       congr 1
       rcases Fin.lt_or_le (b.castSucc) j with h | h
       · rw [Fin.succAbove_of_castSucc_lt _ _ h, ite_eq_left_of_eq_true _ _ (eq_true (by simpa [Fin.lt_def] using h))]; rfl

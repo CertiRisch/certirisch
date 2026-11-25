@@ -29,10 +29,10 @@ variable {p : ℕ} [Fact p.Prime]
 local notation "𝕂" => PadicAlgCl p
 
 /-- `σ₀` into `𝕂`. -/
-noncomputable def σK (σ₀ : K →+* ℚ_[p]) : K →+* 𝕂 := (algebraMap ℚ_[p] 𝕂).comp σ₀
+noncomputable def embσ (σ₀ : K →+* ℚ_[p]) : K →+* 𝕂 := (algebraMap ℚ_[p] 𝕂).comp σ₀
 
 /-- **D-D2 over `K`.** `K[x] → 𝕂[x]` through `σ₀` (`main`'s `toKK`: `map (algebraMap ℚ 𝕂)`). -/
-noncomputable def toKKσ (σ₀ : K →+* ℚ_[p]) (P : Polynomial K) : 𝕂[X] := P.map (σK σ₀)
+noncomputable def toKKσ (σ₀ : K →+* ℚ_[p]) (P : Polynomial K) : 𝕂[X] := P.map (embσ σ₀)
 
 /-- **D-D2 over `K`.** The reduction of a polynomial with `p`-integral coefficients (`main`'s
 `redPoly`). -/
@@ -75,7 +75,7 @@ open Classical in
 /-- **D-D3 over `K`.** The reduction of one place (`main`'s `ptsRed`, with `OverPlσ`). -/
 noncomputable def ptsRedσ (σ₀ : K →+* ℚ_[p]) (C : Curve K) [Fact (Irreducible C.toPolyK)] (f : Poly K)
     (v : Risch.GC.K.Place C) : G5.PtK 𝓀[𝕂] →₀ ℤ :=
-  if h : {P | OverPlσ (σK σ₀) C f v P}.Finite then
+  if h : {P | OverPlσ (embσ σ₀) C f v P}.Finite then
     ∑ P ∈ h.toFinset, Finsupp.single (G5.redPt P) 1 else 0
 
 /-- **D-D3 over `K`.** The reduction of a divisor (`main`'s `redDiv`). -/

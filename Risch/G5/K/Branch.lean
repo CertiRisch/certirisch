@@ -34,7 +34,7 @@ variable {C : Curve K} [Fact (Irreducible C.toPolyK)] {w : (PlaceWK K W)}
   (hv : Risch.GC.K.IsPlaceValuation C ε P) {L : Type*} [Field L] (σ : AdjoinRoot (CPolynomial.toPoly w.μ) →+* L)
 
 include hv in
-lemma spec_ge_of_mem (z : OC C) (k : ℕ) (hz : z ∈ P ^ k) :
+lemma spec_ge_of_memK (z : OC C) (k : ℕ) (hz : z ∈ P ^ k) :
     ((k : ℤ) : WithTop ℤ) ≤ ((lmap σ).comp ε z.1).orderTop := by
   by_cases h0 : ε z.1 = 0
   · rw [RingHom.comp_apply, h0, map_zero, HahnSeries.orderTop_zero]; exact le_top
@@ -44,22 +44,22 @@ lemma spec_ge_of_mem (z : OC C) (k : ℕ) (hz : z ∈ P ^ k) :
     rw [← HahnSeries.order_eq_orderTop_of_ne_zero h0]; exact_mod_cast h
 
 include hv in
-lemma spec_nonneg (z : OC C) : ((0 : ℤ) : WithTop ℤ) ≤ ((lmap σ).comp ε z.1).orderTop := by
-  have := spec_ge_of_mem hv σ z 0 (by simp)
+lemma spec_nonnegK (z : OC C) : ((0 : ℤ) : WithTop ℤ) ≤ ((lmap σ).comp ε z.1).orderTop := by
+  have := spec_ge_of_memK hv σ z 0 (by simp)
   simpa using this
 
 include hv in
 /-- Outside `P`, the specialized order is `0` (`P` is maximal, and `{Risch.GC.K.ord ε′ ≥ 1}` is a proper ideal
 containing it). -/
-lemma spec_eq_zero_of_not_mem (hP : P.IsMaximal) (a : OC C) (ha : a ∉ P) :
+lemma spec_eq_zero_of_not_memK (hP : P.IsMaximal) (a : OC C) (ha : a ∉ P) :
     ((lmap σ).comp ε a.1).orderTop = 0 := by
   obtain ⟨r, q, hq, hrq⟩ := hP.exists_inv ha
   have h1 := congrArg (fun u : OC C => ((lmap σ).comp ε u.1).orderTop) hrq
   simp only [Subalgebra.coe_add, Subalgebra.coe_mul, Subalgebra.coe_one, map_add, map_mul,
     map_one, HahnSeries.orderTop_one] at h1
-  have hr := spec_nonneg hv σ r
-  have hq1 := spec_ge_of_mem hv σ q 1 (by rwa [pow_one])
-  have ha0 := spec_nonneg hv σ a
+  have hr := spec_nonnegK hv σ r
+  have hq1 := spec_ge_of_memK hv σ q 1 (by rwa [pow_one])
+  have ha0 := spec_nonnegK hv σ a
   by_contra hne
   have ha1 : ((1 : ℤ) : WithTop ℤ) ≤ ((lmap σ).comp ε a.1).orderTop := by
     rcases eq_or_lt_of_le ha0 with h | h
@@ -81,19 +81,19 @@ lemma spec_eq_zero_of_not_mem (hP : P.IsMaximal) (a : OC C) (ha : a ∉ P) :
 include hv in
 /-- **Membership in `Pᵏ` from the specialized order**, given an element `t` of specialized order
 `1`. (`{Risch.GC.K.ord ε′ ≥ 1}` is `P`; `(t) = P·J` with `J ⊄ P`; peel `t` off with an `s ∈ J ∖ P`.) -/
-theorem mem_pow_iff_spec (hP : P.IsPrime) (hP0 : P ≠ ⊥) (t : OC C)
+theorem mem_pow_iff_specK (hP : P.IsPrime) (hP0 : P ≠ ⊥) (t : OC C)
     (ht : ((lmap σ).comp ε t.1).orderTop = ((1 : ℤ) : WithTop ℤ)) :
     ∀ (k : ℕ) (z : OC C), z ∈ P ^ k ↔ ((k : ℤ) : WithTop ℤ) ≤ ((lmap σ).comp ε z.1).orderTop := by
   have hmax : P.IsMaximal := hP.isMaximal hP0
   have hmemP : ∀ a : OC C, ((1 : ℤ) : WithTop ℤ) ≤ ((lmap σ).comp ε a.1).orderTop → a ∈ P := by
     intro a ha
     by_contra hn
-    rw [spec_eq_zero_of_not_mem hv σ hmax a hn] at ha
+    rw [spec_eq_zero_of_not_memK hv σ hmax a hn] at ha
     exact absurd ha (by simp)
   have htP : t ∈ P := hmemP t (by rw [ht])
   have htP2 : t ∉ P ^ 2 := by
     intro h
-    have := spec_ge_of_mem hv σ t 2 h
+    have := spec_ge_of_memK hv σ t 2 h
     rw [ht] at this
     exact absurd this (by simp)
   obtain ⟨J, hJ⟩ : P ∣ Ideal.span {t} := Ideal.dvd_iff_le.2 ((Ideal.span_singleton_le_iff_mem _).2 htP)
@@ -103,15 +103,15 @@ theorem mem_pow_iff_spec (hP : P.IsPrime) (hP0 : P ≠ ⊥) (t : OC C)
     have : Ideal.span {t} ≤ P ^ 2 := by rw [hJ, sq]; exact Ideal.mul_mono_right hle
     exact this (Ideal.mem_span_singleton_self t)
   obtain ⟨s, hsJ, hsP⟩ := Set.not_subset.1 hJP
-  have hs0 := spec_eq_zero_of_not_mem hv σ hmax s hsP
+  have hs0 := spec_eq_zero_of_not_memK hv σ hmax s hsP
   intro k
   induction k with
   | zero => intro z; simp only [pow_zero, Ideal.one_eq_top, Submodule.mem_top, true_iff];
-            exact spec_nonneg hv σ z
+            exact spec_nonnegK hv σ z
   | succ k ih =>
     intro z
     constructor
-    · intro hz; exact_mod_cast spec_ge_of_mem hv σ z (k + 1) hz
+    · intro hz; exact_mod_cast spec_ge_of_memK hv σ z (k + 1) hz
     · intro hz
       have hzP : z ∈ P := hmemP z (le_trans (by exact_mod_cast (show (1 : ℤ) ≤ (k : ℤ) + 1 by omega)) hz)
       have hsz : s * z ∈ Ideal.span {t} := by

@@ -36,7 +36,7 @@ lemma redPolyσ_X : redPolyσ σ₀ (X : Polynomial K) = X := by
 
 /-- `ptsRedσ`'s degree is the point count (`0` for an infinite set). -/
 lemma degK_ptsRedσ (C : Curve K) [Fact (Irreducible C.toPolyK)] (f : Poly K) (v : Risch.GC.K.Place C) :
-    G5.degK (ptsRedσ σ₀ C f v) = ({P | OverPlσ (σK σ₀) C f v P}.ncard : ℤ) := by
+    G5.degK (ptsRedσ σ₀ C f v) = ({P | OverPlσ (embσ σ₀) C f v P}.ncard : ℤ) := by
   unfold ptsRedσ
   split_ifs with h
   · rw [G5.degK, ← Finsupp.sum_finsetSum_index (fun _ => rfl) (fun _ _ _ => rfl)]
@@ -47,7 +47,7 @@ lemma degK_ptsRedσ (C : Curve K) [Fact (Irreducible C.toPolyK)] (f : Poly K) (v
 /-- The degree of `red D` is `Σ D(v)·#(points over v)`. -/
 lemma degK_redDivσ (C : Curve K) [Fact (Irreducible C.toPolyK)] (f : Poly K) (D : Risch.GC.K.Divisor C) :
     G5.degK (redDivσ σ₀ C f D) =
-      D.sum fun v m => m * ({P | OverPlσ (σK σ₀) C f v P}.ncard : ℤ) := by
+      D.sum fun v m => m * ({P | OverPlσ (embσ σ₀) C f v P}.ncard : ℤ) := by
   rw [redDivσ, Finsupp.sum, G5.degK, ← Finsupp.sum_finsetSum_index (fun _ => rfl) (fun _ _ _ => rfl),
     Finsupp.sum]
   refine Finset.sum_congr rfl fun v _ => ?_

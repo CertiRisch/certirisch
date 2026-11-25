@@ -4,8 +4,8 @@ import Risch.G5.K.BasePt
 # K0-3: ADR 0038 P4 part 3 (step 2) over `K`: `ψ = (x − x_A)^{Nd}·φ` lies in `R`
 
 If `div φ = N·(E − d·A)` with `E ≥ 0`, then `ψ = (x − x_A)^{Nd}·φ` has no pole at any finite place:
-at `A`, `ord ψ = Nd + N(E_A − d) = N·E_A ≥ 0`; elsewhere `ord ψ ≥ N·E ≥ 0` (`psi_regular_of`). By
-P3a, `ψ ∈ R = K[x, y]/(yⁿ − f)` (`psi_inR_of`). Over `K` (port5.py): the readings `baseOKK`,
+at `A`, `ord ψ = Nd + N(E_A − d) = N·E_A ≥ 0`; elsewhere `ord ψ ≥ N·E ≥ 0` (`psi_regular_ofK`). By
+P3a, `ψ ∈ R = K[x, y]/(yⁿ − f)` (`psi_inR_ofK`). Over `K` (port5.py): the readings `baseOKK`,
 `goodRed5K` are at any `R : DegOnePrime K` (for `main`'s `c.p`); only their shape and the Bézout
 identity are used, so no embedding appears. `main`'s `psi_regular`, `psi_inR` (the `checkSupp` forms)
 are not reached by scope (a) and are not ported.
@@ -20,14 +20,14 @@ open Risch.GC Risch.GC.K
 open Risch.AlgC (IrrCertSystem)
 
 variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
-variable {W : Type} [Inhabited W] (S : IrrCertSystem K W) (D : DegOnePrimeSystem K)
+variable {W : Type} [Inhabited W] {S : IrrCertSystem K W} (D : DegOnePrimeSystem K)
 
 open Risch.GCInt Polynomial IsDedekindDomain CompPoly
 
 variable (inp : (TorInput5K K W)) [Fact (Irreducible inp.C.toPolyK)]
 
 /-- **Step 2: `ψ` is regular at every finite place.** -/
-theorem psi_regular_of (c : (KCert5K K W))
+theorem psi_regular_ofK (c : (KCert5K K W))
     (hsupp : Risch.GC.K.SuppFacts S inp.C inp.B inp.mc inp.Bi inp.mci (extSK (Risch.GC.K.repS inp.s c.rep) c.ext))
     (R : DegOnePrime K) (hA : baseOKK R (extSK (Risch.GC.K.repS inp.s c.rep) c.ext) c.A = true)
     (hE : Risch.GC.K.checkMults (extSK (Risch.GC.K.repS inp.s c.rep) c.ext) c.E = true)
@@ -67,7 +67,7 @@ theorem psi_regular_of (c : (KCert5K K W))
     have := hφ.2 (.inl v)
     rw [this, Finsupp.coe_zero, Pi.zero_apply, zero_sub, hY]
     simp only []
-    rw [wdivFun_xMults_of S inp.C hsupp hE c.A hA1 hA2 d vA hvA]
+    rw [wdivFun_xMults_ofK inp.C hsupp hE c.A hA1 hA2 d vA hvA]
   have hEv : 0 ≤ Risch.GC.K.wdivFun inp.C s' c.E (.inl v) := Risch.GC.K.wdivFun_nonneg inp.C hE0 hEi _
   have hdn : ((d.toNat : ℕ) : ℤ) = d := Int.toNat_of_nonneg (by omega)
   -- `x − x_A ∈ Risch.GC.K.OC`
@@ -86,7 +86,7 @@ theorem psi_regular_of (c : (KCert5K K W))
   change v.valuation (FF inp.C) t ≤ 1 at ht1
   rw [map_mul, map_pow, hφv]
   by_cases hv : v = vA
-  · have hvb := val_base_of S hsupp (List.getElem_mem hA1) (List.getElem_mem hA2) vA hvA hμ1 he1
+  · have hvb := val_base_ofK hsupp (List.getElem_mem hA1) (List.getElem_mem hA2) vA hvA hμ1 he1
     have ht' : t = xF inp.C - algebraMap (RatFunc K) (FF inp.C)
         (RatFunc.C (ratPtK s'.fins[c.A.1].places[c.A.2]).1) := by rw [← hw']
     have htA : v.valuation (FF inp.C) t = WithZero.exp (-1) := by rw [hv, ht']; exact hvb
@@ -106,14 +106,14 @@ theorem psi_regular_of (c : (KCert5K K W))
       _ = 1 := one_mul 1
 
 /-- The Bézout identity of an eligible prime, as an equation. -/
-lemma bezout_of_goodRed5 {R : DegOnePrime K} {n : ℕ} {f : (Poly K)} {gw : (GoodWK K)}
+lemma bezout_of_goodRed5K {R : DegOnePrime K} {n : ℕ} {f : (Poly K)} {gw : (GoodWK K)}
     (hp : goodRed5K R n f gw = true) :
     gw.s * f + gw.t * CPolynomial.derivative f = 1 := by
   simp only [goodRed5K, Bool.and_eq_true, beq_iff_eq] at hp
   exact hp.2
 
 /-- **Step 2: `ψ ∈ R`.** -/
-theorem psi_inR_of (c : (KCert5K K W)) (f : (Poly K)) (hf : Risch.GC.K.superF inp.C = some f)
+theorem psi_inR_ofK (c : (KCert5K K W)) (f : (Poly K)) (hf : Risch.GC.K.superF inp.C = some f)
     (hsupp : Risch.GC.K.SuppFacts S inp.C inp.B inp.mc inp.Bi inp.mci (extSK (Risch.GC.K.repS inp.s c.rep) c.ext))
     (R : DegOnePrime K) (hp : goodRed5K R inp.C.n f c.gw = true)
     (hA : baseOKK R (extSK (Risch.GC.K.repS inp.s c.rep) c.ext) c.A = true)
@@ -127,7 +127,7 @@ theorem psi_inR_of (c : (KCert5K K W)) (f : (Poly K)) (hf : Risch.GC.K.superF in
     ∃ b : Fin inp.C.n → Polynomial K, InRK inp.C
       ((xF inp.C - algebraMap (RatFunc K) (FF inp.C) (RatFunc.C (ratPtK (baseWK inp c)).1)) ^
         (N * (degEK (extSK (Risch.GC.K.repS inp.s c.rep) c.ext) c.E).toNat) * φ) b :=
-  inR_of_regular inp.C f hf c.gw (bezout_of_goodRed5 hp) _
-    (psi_regular_of S inp c hsupp R hA hE hE0 hEi hd N Y φ hY hφ)
+  inR_of_regularK inp.C f hf c.gw (bezout_of_goodRed5K hp) _
+    (psi_regular_ofK inp c hsupp R hA hE hE0 hEi hd N Y φ hY hφ)
 
 end Risch.G5.K

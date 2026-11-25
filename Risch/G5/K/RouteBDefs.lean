@@ -55,7 +55,7 @@ def discRank5RestK (inp : TorInput5K K W) (c : KCert5K K W) : Bool :=
     G5.notDA c.E c.A &&
     leftInvPK R c.L (taylorMK inp.C.n f (ratPtK w).1 (ratPtK w).2 d.toNat) d.toNat
 
-theorem checkK5K_eq_rest (inp : TorInput5K K W) (c : KCert5K K W) :
+theorem checkK5K_eq_restK (inp : TorInput5K K W) (c : KCert5K K W) :
     checkK5K S D inp c = (checkSuppK S inp.C inp.B inp.mc inp.Bi inp.mci
       (extSK (Risch.GC.K.repS inp.s c.rep) c.ext) && checkK5RestK S D inp c) := by
   unfold checkK5K checkK5RestK
@@ -69,7 +69,7 @@ theorem checkK5K_eq_rest (inp : TorInput5K K W) (c : KCert5K K W) :
       cases checkSuppK S inp.C inp.B inp.mc inp.Bi inp.mci
         (extSK (Risch.GC.K.repS inp.s c.rep) c.ext) <;> simp
 
-theorem discRank5K_eq_rest (inp : TorInput5K K W) (c : KCert5K K W) :
+theorem discRank5K_eq_restK (inp : TorInput5K K W) (c : KCert5K K W) :
     discRank5K S D inp c = (checkSuppK S inp.C inp.B inp.mc inp.Bi inp.mci
       (extSK (Risch.GC.K.repS inp.s c.rep) c.ext) && discRank5RestK D inp c) := by
   unfold discRank5K discRank5RestK
@@ -80,8 +80,9 @@ theorem discRank5K_eq_rest (inp : TorInput5K K W) (c : KCert5K K W) :
     | none => simp
     | some R => simp only [Bool.and_assoc]
 
+variable {S} in
 /-- `checkK5_discRankK` without the support check (route (b)). -/
-theorem checkK5RestK_discRank (inp : TorInput5K K W) (c : KCert5K K W)
+theorem checkK5RestK_discRankK (inp : TorInput5K K W) (c : KCert5K K W)
     (h : checkK5RestK S D inp c = true) : discRank5RestK D inp c = true := by
   unfold checkK5RestK at h
   unfold discRank5RestK

@@ -11,7 +11,7 @@ For a checked place `w` of `yⁿ = f` (`f` squarefree) with expansion `ε`, the 
 `OC C = K[x, y]` by P3a). So two maps out of `K(θ)` that agree on `K`, `α` and `ys₀` are equal
 (`lift_eq_of_res_eqK`, Appendix D.5's K0-H4, class A, verbatim). `lift_ev2K` is D.5's K0-H7 (class
 B). The roots of `μ` in `𝕂` are read through an embedding `σ₀ : K →+* ℚ_[p]` (class σ (kind 1)):
-`rootsμK σ₀ w` are the roots of `μ.map (σK σ₀)`, `sθK σ₀ θ` is `AdjoinRoot.lift (σK σ₀) θ`.
+`rootsμσ σ₀ w` are the roots of `μ.map (embσ σ₀)`, `sθσ σ₀ θ` is `AdjoinRoot.lift (embσ σ₀) θ`.
 -/
 
 set_option linter.unusedSectionVars false
@@ -41,30 +41,30 @@ variable {C : Curve K} [Fact (Irreducible C.toPolyK)] {B : OrderBasis K} {mc : M
 
 include hε in
 /-- The residue of `a(x)`, `a ∈ K[x]`, is `a(α)`. -/
-lemma resW_algebraMap (he : 1 ≤ w.e) (a : K[X]) :
+lemma resW_algebraMapK (he : 1 ≤ w.e) (a : K[X]) :
     Risch.GC.K.resW hε (algebraMap K[X] (Risch.GC.K.OC C) a) = Risch.GC.K.ev2 w a := by
   simp only [Risch.GC.K.resW, RingHom.comp_apply]
   rw [Risch.GC.K.sigma_algebraMap, Risch.GC.K.constantCoeff_rhoW he]
 
 include hε in
 /-- The residue of `y` is `ys₀`. -/
-lemma resW_yOC (hys : 0 < w.ys.length) : Risch.GC.K.resW hε (Risch.GC.K.yOC C) = Risch.GC.K.ev w.μ (lget w.ys 0) := by
+lemma resW_yOCK (hys : 0 < w.ys.length) : Risch.GC.K.resW hε (Risch.GC.K.yOC C) = Risch.GC.K.ev w.μ (lget w.ys 0) := by
   simp only [Risch.GC.K.resW, RingHom.comp_apply]
   rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply]
   exact Risch.GC.K.coeff_sigma_yOC hε 0 hys
 
 include hε in
 /-- `ys₀ⁿ = f(α)` in the residue field. -/
-lemma ev_ys_pow (f : (Poly K)) (hf : Risch.GC.K.superF C = some f) (he : 1 ≤ w.e) (hys : 0 < w.ys.length) :
+lemma ev_ys_powK (f : (Poly K)) (hf : Risch.GC.K.superF C = some f) (he : 1 ≤ w.e) (hys : 0 < w.ys.length) :
     Risch.GC.K.ev w.μ (lget w.ys 0) ^ C.n = Risch.GC.K.ev2 w (CPolynomial.toPoly f) := by
   have hyn : Risch.GC.K.yOC C ^ C.n = algebraMap K[X] (Risch.GC.K.OC C) (CPolynomial.toPoly f) := by
     apply Subtype.ext
-    have h := aeval_yF_toPoly C
-    rw [toPoly_of_superF C hf, map_sub, map_pow, aeval_X, aeval_C, sub_eq_zero] at h
+    have h := aeval_yF_toPolyK C
+    rw [toPoly_of_superFK C hf, map_sub, map_pow, aeval_X, aeval_C, sub_eq_zero] at h
     push_cast
     exact h
   have := congrArg (Risch.GC.K.resW hε) hyn
-  rwa [map_pow, resW_yOC hε hys, resW_algebraMap hε he] at this
+  rwa [map_pow, resW_yOCK hε hys, resW_algebraMapK hε he] at this
 
 end Res
 
@@ -84,7 +84,7 @@ theorem lift_eq_of_res_eqK {C : Curve K} [Fact (Irreducible C.toPolyK)] {B : Ord
   refine RingHom.ext fun u => ?_
   obtain ⟨g, rfl⟩ := Risch.GC.K.resW_surjective hε hmax pc u
   -- `g = Σ b_k(x) yᵏ`
-  obtain ⟨b, hb⟩ := inR_of_regular C f hf gw hgw (g : FF C) (fun v => by
+  obtain ⟨b, hb⟩ := inR_of_regularK C f hf gw hgw (g : FF C) (fun v => by
     show v.valuation (FF C) (algebraMap (Risch.GC.K.OC C) (FF C) g) ≤ 1
     exact HeightOneSpectrum.valuation_le_one v g)
   have hg : g = ∑ k : Fin C.n, algebraMap K[X] (Risch.GC.K.OC C) (b k) * Risch.GC.K.yOC C ^ (k : ℕ) := by
@@ -100,7 +100,7 @@ theorem lift_eq_of_res_eqK {C : Curve K} [Fact (Irreducible C.toPolyK)] {B : Ord
   rw [hg, map_sum (Risch.GC.K.resW hε), map_sum σ, map_sum σ']
   refine Finset.sum_congr rfl fun k _ => ?_
   rw [map_mul (Risch.GC.K.resW hε), map_mul σ, map_mul σ', map_pow (Risch.GC.K.resW hε), map_pow σ,
-    map_pow σ', resW_algebraMap hε he, resW_yOC hε hys, lift_ev2K, lift_ev2K, hα, hy, hc]
+    map_pow σ', resW_algebraMapK hε he, resW_yOCK hε hys, lift_ev2K, lift_ev2K, hα, hy, hc]
 
 section Roots
 
@@ -109,13 +109,13 @@ variable (R : DegOnePrime K) [Fact R.p.Prime] {σ₀ : K →+* ℚ_[R.p]}
 local notation "𝕂" => PadicAlgCl R.p
 
 /-- A `p`-adic unit has norm `1` (`main`'s `norm_eq_one_of_pUnit`). -/
-lemma norm_eq_one_of_pUnitK (hR : R.Realizes σ₀) (q : K) (h : pUnitK R q = true) :
-    ‖σK σ₀ q‖ = 1 := by
+lemma norm_eq_one_of_pUnitσ (hR : R.Realizes σ₀) (q : K) (h : pUnitK R q = true) :
+    ‖embσ σ₀ q‖ = 1 := by
   simp only [pUnitK, Bool.and_eq_true, bne_iff_ne, ne_eq] at h
   obtain ⟨hi, hz⟩ := h
   have h1 := (hR.isInt_iff q).1 hi
   have hres := hR.res_eq q h1
-  rw [norm_σK]
+  rw [norm_embσ]
   refine le_antisymm h1 (not_lt.1 fun hlt => hz ?_)
   set z : ℤ_[R.p] := ⟨σ₀ q, h1⟩ with hzdef
   have hm : z ∈ IsLocalRing.maximalIdeal ℤ_[R.p] := by
@@ -133,40 +133,40 @@ local notation "𝕂" => PadicAlgCl p
 
 variable {w : PlaceWK K W}
 
-/-- The embedding `θ ↦ θ₀` of the residue field at a root `θ₀` of `μ.map (σK σ₀)` (`main`'s `sθ`). -/
-noncomputable def sθK (σ₀ : K →+* ℚ_[p]) (θ : 𝕂)
-    (hθ : (CPolynomial.toPoly w.μ).eval₂ (σK σ₀) θ = 0) : Risch.GC.K.Kμ w.μ →+* 𝕂 :=
-  AdjoinRoot.lift (σK σ₀) θ hθ
+/-- The embedding `θ ↦ θ₀` of the residue field at a root `θ₀` of `μ.map (embσ σ₀)` (`main`'s `sθ`). -/
+noncomputable def sθσ (σ₀ : K →+* ℚ_[p]) (θ : 𝕂)
+    (hθ : (CPolynomial.toPoly w.μ).eval₂ (embσ σ₀) θ = 0) : Risch.GC.K.Kμ w.μ →+* 𝕂 :=
+  AdjoinRoot.lift (embσ σ₀) θ hθ
 
-lemma sθK_ev (σ₀ : K →+* ℚ_[p]) (θ : 𝕂) (hθ : (CPolynomial.toPoly w.μ).eval₂ (σK σ₀) θ = 0)
-    (a : Poly K) : sθK σ₀ θ hθ (Risch.GC.K.ev w.μ a) = (CPolynomial.toPoly a).eval₂ (σK σ₀) θ := by
-  rw [Risch.GC.K.ev_apply, sθK, AdjoinRoot.lift_mk]
+lemma sθσ_ev (σ₀ : K →+* ℚ_[p]) (θ : 𝕂) (hθ : (CPolynomial.toPoly w.μ).eval₂ (embσ σ₀) θ = 0)
+    (a : Poly K) : sθσ σ₀ θ hθ (Risch.GC.K.ev w.μ a) = (CPolynomial.toPoly a).eval₂ (embσ σ₀) θ := by
+  rw [Risch.GC.K.ev_apply, sθσ, AdjoinRoot.lift_mk]
 
-lemma sθK_comp (σ₀ : K →+* ℚ_[p]) (θ : 𝕂) (hθ : (CPolynomial.toPoly w.μ).eval₂ (σK σ₀) θ = 0) :
-    (sθK σ₀ θ hθ).comp (algebraMap K (Risch.GC.K.Kμ w.μ)) = σK σ₀ := by
+lemma sθσ_comp (σ₀ : K →+* ℚ_[p]) (θ : 𝕂) (hθ : (CPolynomial.toPoly w.μ).eval₂ (embσ σ₀) θ = 0) :
+    (sθσ σ₀ θ hθ).comp (algebraMap K (Risch.GC.K.Kμ w.μ)) = embσ σ₀ := by
   ext a
-  rw [RingHom.comp_apply, AdjoinRoot.algebraMap_eq, sθK, AdjoinRoot.lift_of]
+  rw [RingHom.comp_apply, AdjoinRoot.algebraMap_eq, sθσ, AdjoinRoot.lift_of]
 
 open Classical in
-/-- The roots of `μ.map (σK σ₀)` in `𝕂` (`main`'s `rootsμ`). -/
-noncomputable abbrev rootsμK (σ₀ : K →+* ℚ_[p]) (w : PlaceWK K W) : Finset 𝕂 :=
-  ((CPolynomial.toPoly w.μ).map (σK σ₀)).roots.toFinset
+/-- The roots of `μ.map (embσ σ₀)` in `𝕂` (`main`'s `rootsμ`). -/
+noncomputable abbrev rootsμσ (σ₀ : K →+* ℚ_[p]) (w : PlaceWK K W) : Finset 𝕂 :=
+  ((CPolynomial.toPoly w.μ).map (embσ σ₀)).roots.toFinset
 
 variable [Fact (Irreducible (CPolynomial.toPoly w.μ))]
 
 open Classical in
-lemma mem_rootsμK (σ₀ : K →+* ℚ_[p]) {θ : 𝕂} (h : θ ∈ rootsμK σ₀ w) :
-    (CPolynomial.toPoly w.μ).eval₂ (σK σ₀) θ = 0 := by
+lemma mem_rootsμσ (σ₀ : K →+* ℚ_[p]) {θ : 𝕂} (h : θ ∈ rootsμσ σ₀ w) :
+    (CPolynomial.toPoly w.μ).eval₂ (embσ σ₀) θ = 0 := by
   have hμ0 : CPolynomial.toPoly w.μ ≠ 0 := (Fact.out : Irreducible (CPolynomial.toPoly w.μ)).ne_zero
   have h' := Multiset.mem_toFinset.1 h
   rw [mem_roots (Polynomial.map_ne_zero hμ0), IsRoot, eval_map] at h'
   exact h'
 
 open Classical in
-lemma card_rootsμK (σ₀ : K →+* ℚ_[p]) :
-    (rootsμK σ₀ w).card = (CPolynomial.toPoly w.μ).natDegree := by
+lemma card_rootsμσ (σ₀ : K →+* ℚ_[p]) :
+    (rootsμσ σ₀ w).card = (CPolynomial.toPoly w.μ).natDegree := by
   have hirr : Irreducible (CPolynomial.toPoly w.μ) := Fact.out
-  have hsep := (hirr.separable).map (f := σK σ₀)
+  have hsep := (hirr.separable).map (f := embσ σ₀)
   rw [Multiset.toFinset_card_of_nodup (nodup_roots hsep),
     ← (IsAlgClosed.splits _).natDegree_eq_card_roots, natDegree_map]
 
@@ -175,7 +175,7 @@ end Lift
 open Classical in
 /-- **`θ ↦ α(θ)` is injective on the roots of `μ`** (the points lie on one sheet; `main`'s
 `alpha_injOn`, through `σ₀` with `R.Realizes σ₀`). -/
-theorem alpha_injOnK {C : Curve K} [Fact (Irreducible C.toPolyK)] {B : OrderBasis K}
+theorem alpha_injOnσ {C : Curve K} [Fact (Irreducible C.toPolyK)] {B : OrderBasis K}
     {mc : MaxCert K} {π : Poly K} {w : PlaceWK K W} [Fact (Irreducible (CPolynomial.toPoly w.μ))]
     {ε : FF C →+* LaurentSeries (Risch.GC.K.Kμ w.μ)} (hε : Risch.GC.K.IsExpansion C w (RingEquiv.refl _) ε)
     (R : DegOnePrime K) [Fact R.p.Prime] {σ₀ : K →+* ℚ_[R.p]} (hR : R.Realizes σ₀)
@@ -184,41 +184,41 @@ theorem alpha_injOnK {C : Curve K} [Fact (Irreducible C.toPolyK)] {B : OrderBasi
     (pc : Risch.GC.K.PlaceCheck (S := S) C B π w) (hys : 0 < w.ys.length) (yA : K)
     (hyA : pUnitK R yA = true) (hpn : ‖((C.n : ℕ) : PadicAlgCl R.p)‖ = 1)
     (hnil : nilPK R w.μ (lget w.ys 0 - pCK yA) = true) :
-    Set.InjOn (fun θ : PadicAlgCl R.p => (CPolynomial.toPoly w.α).eval₂ (σK σ₀) θ)
-      (rootsμK σ₀ w) := by
+    Set.InjOn (fun θ : PadicAlgCl R.p => (CPolynomial.toPoly w.α).eval₂ (embσ σ₀) θ)
+      (rootsμσ σ₀ w) := by
   intro θ hθ θ' hθ' hαα
-  have r1 := mem_rootsμK σ₀ hθ
-  have r2 := mem_rootsμK σ₀ hθ'
-  have hyA1 : ‖σK σ₀ yA‖ = 1 := norm_eq_one_of_pUnitK R hR yA hyA
-  have hclose : ∀ (θ₀ : PadicAlgCl R.p) (h₀ : (CPolynomial.toPoly w.μ).eval₂ (σK σ₀) θ₀ = 0),
-      ‖(CPolynomial.toPoly (lget w.ys 0)).eval₂ (σK σ₀) θ₀ - σK σ₀ yA‖ < 1 := by
+  have r1 := mem_rootsμσ σ₀ hθ
+  have r2 := mem_rootsμσ σ₀ hθ'
+  have hyA1 : ‖embσ σ₀ yA‖ = 1 := norm_eq_one_of_pUnitσ R hR yA hyA
+  have hclose : ∀ (θ₀ : PadicAlgCl R.p) (h₀ : (CPolynomial.toPoly w.μ).eval₂ (embσ σ₀) θ₀ = 0),
+      ‖(CPolynomial.toPoly (lget w.ys 0)).eval₂ (embσ σ₀) θ₀ - embσ σ₀ yA‖ < 1 := by
     intro θ₀ h₀
-    have := norm_lt_one_of_nilPK R hR _ _ hnil θ₀ h₀
+    have := norm_lt_one_of_nilPσ R hR _ _ hnil θ₀ h₀
     rwa [CPolynomial.toPoly_sub, eval₂_sub, pCK, CPolynomial.C_toPoly, eval₂_C] at this
-  have hη : (CPolynomial.toPoly (lget w.ys 0)).eval₂ (σK σ₀) θ =
-      (CPolynomial.toPoly (lget w.ys 0)).eval₂ (σK σ₀) θ' := by
-    have hpow : ∀ (θ₀ : PadicAlgCl R.p) (h₀ : (CPolynomial.toPoly w.μ).eval₂ (σK σ₀) θ₀ = 0),
-        (CPolynomial.toPoly (lget w.ys 0)).eval₂ (σK σ₀) θ₀ ^ C.n =
-          (CPolynomial.toPoly f).eval₂ (σK σ₀) ((CPolynomial.toPoly w.α).eval₂ (σK σ₀) θ₀) := by
+  have hη : (CPolynomial.toPoly (lget w.ys 0)).eval₂ (embσ σ₀) θ =
+      (CPolynomial.toPoly (lget w.ys 0)).eval₂ (embσ σ₀) θ' := by
+    have hpow : ∀ (θ₀ : PadicAlgCl R.p) (h₀ : (CPolynomial.toPoly w.μ).eval₂ (embσ σ₀) θ₀ = 0),
+        (CPolynomial.toPoly (lget w.ys 0)).eval₂ (embσ σ₀) θ₀ ^ C.n =
+          (CPolynomial.toPoly f).eval₂ (embσ σ₀) ((CPolynomial.toPoly w.α).eval₂ (embσ σ₀) θ₀) := by
       intro θ₀ h₀
-      have := congrArg (sθK σ₀ θ₀ h₀) (ev_ys_pow hε f hf pc.e_pos hys)
-      rwa [map_pow, sθK_ev, lift_ev2K, sθK_comp, sθK_ev] at this
+      have := congrArg (sθσ σ₀ θ₀ h₀) (ev_ys_powK hε f hf pc.e_pos hys)
+      rwa [map_pow, sθσ_ev, lift_ev2K, sθσ_comp, sθσ_ev] at this
     have h1 := hclose θ r1
     have h2 := hclose θ' r2
-    have hn1 : ‖(CPolynomial.toPoly (lget w.ys 0)).eval₂ (σK σ₀) θ‖ = 1 := by
+    have hn1 : ‖(CPolynomial.toPoly (lget w.ys 0)).eval₂ (embσ σ₀) θ‖ = 1 := by
       rw [← hyA1]
       exact Risch.JacK.norm_eq_of_sub_lt (by rw [hyA1]; exact h1)
     refine eq_of_pow_eq_of_norm_sub_lt C.n hpn _ _ ?_ hn1 ?_
     · simp only at hαα
       rw [hpow θ r1, hpow θ' r2, hαα]
     · rw [← dist_eq_norm]
-      refine lt_of_le_of_lt (dist_triangle_max _ (σK σ₀ yA) _) (max_lt ?_ ?_)
+      refine lt_of_le_of_lt (dist_triangle_max _ (embσ σ₀ yA) _) (max_lt ?_ ?_)
       · rw [dist_eq_norm]; exact h1
       · rw [dist_comm, dist_eq_norm]; exact h2
-  have hσ := lift_eq_of_res_eqK hε f hf gw hgw hmax pc hys (sθK σ₀ θ r1) (sθK σ₀ θ' r2)
-    (fun a => by rw [← RingHom.comp_apply, sθK_comp, ← RingHom.comp_apply, sθK_comp])
-    (by rw [sθK_ev, sθK_ev]; exact hαα) (by rw [sθK_ev, sθK_ev]; exact hη)
+  have hσ := lift_eq_of_res_eqK hε f hf gw hgw hmax pc hys (sθσ σ₀ θ r1) (sθσ σ₀ θ' r2)
+    (fun a => by rw [← RingHom.comp_apply, sθσ_comp, ← RingHom.comp_apply, sθσ_comp])
+    (by rw [sθσ_ev, sθσ_ev]; exact hαα) (by rw [sθσ_ev, sθσ_ev]; exact hη)
   have := congrArg (fun σ : Risch.GC.K.Kμ w.μ →+* PadicAlgCl R.p => σ (AdjoinRoot.root _)) hσ
-  simpa [sθK, AdjoinRoot.lift_root] using this
+  simpa [sθσ, AdjoinRoot.lift_root] using this
 
 end Risch.G5.K

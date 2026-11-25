@@ -5,11 +5,11 @@ import Risch.G5.OrderBranch
 /-!
 # ADR 0038 P3b: the order at a `ℚ_p`-point on a branch
 
-`order_on_branch`: at a witnessed unramified place `v` with a `ℚ_p`-point (a root `z₀` of `μ` where
+`order_on_branchσ`: at a witnessed unramified place `v` with a `ℚ_p`-point (a root `z₀` of `μ` where
 `x = x_A` and `y = η`, a unit), `ord_v z ≥ k` iff `z`'s expansion on the branch `Y` (`Y(0) = η`)
 vanishes to order `k`. The place's expansion `ε` specialized at `θ ↦ z₀` (`ε′ = lmap σ ∘ ε`) has
 `x ↦ x_A + c₀t`, and its `y`-series is `Y(c₀t)` (`pow_eq_pow_unique`); `x − x_A` has `ε′`-order `1`,
-so `mem_pow_iff_spec` reads `ord_v` from `ε′`.
+so `mem_pow_iff_specK` reads `ord_v` from `ε′`.
 -/
 
 set_option linter.unusedSectionVars false
@@ -27,7 +27,7 @@ open Risch.GCInt Polynomial IsDedekindDomain CompPoly
 
 /-- The specialized `a(x(t))`: with `x ↦ α + c·t` and `σ(α) = x_A`, `σ(c) = c₀`, it is
 `a(x_A + c₀ t)`, i.e. `rescale c₀` of `a(x_A + s)`. -/
-lemma map_rhoW (w : (PlaceWK K W)) (he : w.e = 1) {L : Type*} [Field L]
+lemma map_rhoWK (w : (PlaceWK K W)) (he : w.e = 1) {L : Type*} [Field L]
     (σ : AdjoinRoot (CPolynomial.toPoly w.μ) →+* L) (xA c₀ : L) (hα : σ (Risch.GC.K.ev w.μ w.α) = xA)
     (hc : σ (Risch.GC.K.ev w.μ w.c) = c₀) (a : K[X]) :
     PowerSeries.map σ (Risch.GC.K.rhoW w a) = PowerSeries.rescale c₀
@@ -62,7 +62,7 @@ place `v` (`Risch.GC.K.PlaceIs`, unramified), and `z₀ ∈ ℚ_p` a root of its
 `Y(0) = η`. Then for `z ∈ R`, `ord_v z ≥ k` iff `z`'s expansion on `Y` vanishes to order `k`.
 Used at `A` (`η = y_A`, sheet 0) and at the points `(x_A, ζʳ y_A)`, `r ≠ 0` (step 3: `φ` has no zero
 or pole there, because check (i) puts `E` on sheet 0). -/
-theorem order_on_branch (C : Curve K) [Fact (Irreducible C.toPolyK)] (f : (Poly K))
+theorem order_on_branchσ (C : Curve K) [Fact (Irreducible C.toPolyK)] (f : (Poly K))
     (hf : Risch.GC.K.superF C = some f) (v : HeightOneSpectrum (Risch.GC.K.OC C)) (w : (PlaceWK K W))
     (hw : Risch.GC.K.PlaceIs C w v.asIdeal) (he : w.e = 1) (xA : K) (η z₀ : ℚ_[p]) (hη : ‖η‖ = 1)
     (hμ : (qpPolyσ σ₀ w.μ).eval z₀ = 0) (hα : (qpPolyσ σ₀ w.α).eval z₀ = σ₀ xA)
@@ -72,7 +72,7 @@ theorem order_on_branch (C : Curve K) [Fact (Irreducible C.toPolyK)] (f : (Poly 
     Risch.GC.K.Place.val C (.inl v) z ≤ WithZero.exp (-(k : ℤ)) ↔
       ∀ i < k, PowerSeries.coeff i (sheetExpσ σ₀ xA Y b) = 0 := by
   obtain ⟨ε, hε, hvε⟩ := hw
-  have hn : 2 ≤ C.n := two_le_n_of_superF hf
+  have hn : 2 ≤ C.n := two_le_n_of_superFK hf
   have hη0 : η ≠ 0 := by intro h; rw [h, norm_zero] at hη; exact zero_ne_one hη
   have hμ' : (CPolynomial.toPoly w.μ).eval₂ (σ₀) z₀ = 0 := by
     rw [← Polynomial.eval_map]; exact hμ
@@ -90,7 +90,7 @@ theorem order_on_branch (C : Curve K) [Fact (Irreducible C.toPolyK)] (f : (Poly 
     simp only [ε', RingHom.comp_apply]
     have hσK : σ.comp (algebraMap K (AdjoinRoot (CPolynomial.toPoly w.μ))) = σ₀ :=
       RingHom.ext fun q => AdjoinRoot.lift_of hμ'
-    rw [Risch.GC.K.eps_algebraMap hε, lmap_ofPS, map_rhoW w he σ (σ₀ xA) c₀ (by rw [hσ]; exact hα) rfl a, hσK]
+    rw [Risch.GC.K.eps_algebraMap hε, lmap_ofPS, map_rhoWK w he σ (σ₀ xA) c₀ (by rw [hσ]; exact hα) rfl a, hσK]
   -- `c₀ ≠ 0`: else `ε′(x − x_A) = 0`
   have hc₀ : c₀ ≠ 0 := by
     intro h0
@@ -104,12 +104,12 @@ theorem order_on_branch (C : Curve K) [Fact (Irreducible C.toPolyK)] (f : (Poly 
       (FaithfulSMul.algebraMap_injective K[X] (FF C)) (by rw [this, map_zero])
     exact Polynomial.X_sub_C_ne_zero xA hX
   -- `y`'s specialized series is `Y(c₀ t)`
-  have hy0 : ((0 : ℤ) : WithTop ℤ) ≤ (ε' (yF C)).orderTop := spec_nonneg hvε σ (Risch.GC.K.yOC C)
+  have hy0 : ((0 : ℤ) : WithTop ℤ) ≤ (ε' (yF C)).orderTop := spec_nonnegK hvε σ (Risch.GC.K.yOC C)
   set T := PowerSeries.mk fun n => (ε' (yF C)).coeff n
   have hyT : ε' (yF C) = HahnSeries.ofPowerSeries ℤ ℚ_[p] T := eq_ofPS_of_nonneg _ hy0
   have hyn : yF C ^ C.n = algebraMap K[X] (FF C) (CPolynomial.toPoly f) := by
-    have h := aeval_yF_toPoly C
-    rw [toPoly_of_superF C hf, map_sub, map_pow, aeval_X, aeval_C, sub_eq_zero] at h
+    have h := aeval_yF_toPolyK C
+    rw [toPoly_of_superFK C hf, map_sub, map_pow, aeval_X, aeval_C, sub_eq_zero] at h
     exact h
   have hTn : T ^ C.n = PowerSeries.rescale c₀ (Y ^ C.n) := by
     have h := congrArg ε' hyn
@@ -165,7 +165,7 @@ theorem order_on_branch (C : Curve K) [Fact (Irreducible C.toPolyK)] (f : (Poly 
     rw [← hzOC]
     exact HeightOneSpectrum.valuation_of_algebraMap v zOC
   rw [hval, HeightOneSpectrum.intValuation_le_pow_iff_mem,
-    mem_pow_iff_spec hvε σ v.isPrime v.ne_bot tOC htOT k zOC, hzOC, hεz, le_orderTop_ofPS_iff]
+    mem_pow_iff_specK hvε σ v.isPrime v.ne_bot tOC htOT k zOC, hzOC, hεz, le_orderTop_ofPS_iff]
   refine forall_congr' fun i => imp_congr_right fun _ => ?_
   rw [PowerSeries.coeff_rescale]
   exact ⟨fun h => (mul_eq_zero.1 h).resolve_left (pow_ne_zero _ hc₀), fun h => by rw [h, mul_zero]⟩

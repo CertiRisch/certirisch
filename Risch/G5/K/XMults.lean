@@ -4,7 +4,7 @@ import Risch.GC.K.G4b
 /-!
 # K0-3: ADR 0038 P4 part 1 over `K`: `X = E − d·A` as a divisor
 
-`main`'s `G5.XMults` over `K` (port5.py; no map, no reading): `wdivFun_xMults_of`: on a checked support, lowering `A`'s multiplicity by `d` (`xMults`) subtracts
+`main`'s `G5.XMults` over `K` (port5.py; no map, no reading): `wdivFun_xMults_ofK`: on a checked support, lowering `A`'s multiplicity by `d` (`xMults`) subtracts
 `d·[v_A]` from the witnessed divisor (ADR 0029's `wdivFun_subA_fin` with `d` for `1`). `main`'s
 `wdivFun_xMults` (the `checkSupp` form) is not reached by scope (a) and is not ported.
 -/
@@ -18,14 +18,14 @@ open Risch.GC Risch.GC.K
 open Risch.AlgC (IrrCertSystem)
 
 variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
-variable {W : Type} [Inhabited W] (S : IrrCertSystem K W) (D : DegOnePrimeSystem K)
+variable {W : Type} [Inhabited W] {S : IrrCertSystem K W} (D : DegOnePrimeSystem K)
 
 open Polynomial IsDedekindDomain CompPoly
 
 variable (C : Curve K) [Fact (Irreducible C.toPolyK)] {B : OrderBasis K} {mc : MaxCert K} {Bi : OrderBasis K}
   {mci : MaxCert K} {s : (WSuppK K W)}
 
-lemma checkMults_xMults {E : Mults} (hE : Risch.GC.K.checkMults s E = true) (A : ℕ × ℕ) (d : ℤ) :
+lemma checkMults_xMultsK {E : Mults} (hE : Risch.GC.K.checkMults s E = true) (A : ℕ × ℕ) (d : ℤ) :
     Risch.GC.K.checkMults s (xMults E A d) = true := by
   simp only [Risch.GC.K.checkMults, Bool.and_eq_true, beq_iff_eq, List.all_eq_true, xMults] at hE ⊢
   obtain ⟨⟨h1, h2⟩, h3⟩ := hE
@@ -38,7 +38,7 @@ lemma checkMults_xMults {E : Mults} (hE : Risch.GC.K.checkMults s E = true) (A :
   split_ifs <;> simp_all
 
 /-- **`Risch.GC.K.wdivFun (E − d·A) = Risch.GC.K.wdivFun E − d·[v_A]`.** -/
-lemma wdivFun_xMults_of (hs : Risch.GC.K.SuppFacts S C B mc Bi mci s) {E : Mults} (hE : Risch.GC.K.checkMults s E = true)
+lemma wdivFun_xMults_ofK (hs : Risch.GC.K.SuppFacts S C B mc Bi mci s) {E : Mults} (hE : Risch.GC.K.checkMults s E = true)
     (A : ℕ × ℕ) (hk : A.1 < s.fins.length) (hi : A.2 < s.fins[A.1].places.length) (d : ℤ)
     (v₀ : HeightOneSpectrum (Risch.GC.K.OC C)) (hv₀ : Risch.GC.K.PlaceIs C s.fins[A.1].places[A.2] v₀.asIdeal) (q : Risch.GC.K.Place C) :
     Risch.GC.K.wdivFun C s (xMults E A d) q = Risch.GC.K.wdivFun C s E q - d * Finsupp.single (.inl v₀ : Risch.GC.K.Place C) 1 q := by
@@ -49,7 +49,7 @@ lemma wdivFun_xMults_of (hs : Risch.GC.K.SuppFacts S C B mc Bi mci s) {E : Mults
   have hdist := hs.dist
   have hmax := hB_basis
   obtain ⟨hl1, hl2, -⟩ := Risch.GC.K.checkMults_spec hE
-  have hE' := checkMults_xMults hE A d
+  have hE' := checkMults_xMultsK hE A d
   have hfin : (xMults E A d).fin = E.fin.modify A.1 (·.modify A.2 (· - d)) := rfl
   have hinf : (xMults E A d).inf = E.inf := rfl
   cases q with

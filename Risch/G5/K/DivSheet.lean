@@ -7,11 +7,11 @@ import Risch.G5.DivSheet
 /-!
 # K0-3: ADR 0038 P3c over `K`: a place in `A`'s disc divides the sheet-0 expansion
 
-`div_on_sheet0_ofK`, `main`'s `div_on_sheet0_of` with `algebraMap ℚ ℚ_[p]` replaced by an embedding
+`div_on_sheet0_ofσ`, `main`'s `div_on_sheet0_of` with `algebraMap ℚ ℚ_[p]` replaced by an embedding
 `σ₀ : K →+* ℚ_[p]` (class σ (kind 1)) and the readings (`goodRed5K`, `pUnitK`, `inDiscK`, `pIntK`)
-the service's, read through `R.Realizes σ₀`. The roots of `μ` are those of `μ.map (σK σ₀)`; at each
-root `θ` the residue map is `sθK σ₀ θ` (`AdjoinRoot.lift (σK σ₀) θ`), so the specialized expansion's
-coefficients go through `σK σ₀` (`sθK_comp`). `rescale_coe` and `aeval_mk_coe` (over `𝕂`, `ℤ_p`) are
+the service's, read through `R.Realizes σ₀`. The roots of `μ` are those of `μ.map (embσ σ₀)`; at each
+root `θ` the residue map is `sθσ σ₀ θ` (`AdjoinRoot.lift (embσ σ₀) θ`), so the specialized expansion's
+coefficients go through `embσ σ₀` (`sθσ_comp`). `rescale_coe` and `aeval_mk_coe` (over `𝕂`, `ℤ_p`) are
 `main`'s, reused. `main`'s `div_on_sheet0` (the `checkSupp` form) is not reached by scope (a).
 -/
 
@@ -24,7 +24,7 @@ open Risch.GC Risch.GC.K
 open Risch.AlgC (IrrCertSystem)
 
 variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
-variable {W : Type} [Inhabited W] (S : IrrCertSystem K W)
+variable {W : Type} [Inhabited W] {S : IrrCertSystem K W}
 
 open Risch.GCInt Polynomial IsDedekindDomain CompPoly
 
@@ -32,13 +32,13 @@ section Padic
 
 variable {p : ℕ} [Fact p.Prime]
 
-lemma σK_eq (σ₀ : K →+* ℚ_[p]) : (algebraMap ℚ_[p] (PadicAlgCl p)).comp σ₀ = σK σ₀ := rfl
+lemma embσ_eq (σ₀ : K →+* ℚ_[p]) : (algebraMap ℚ_[p] (PadicAlgCl p)).comp σ₀ = embσ σ₀ := rfl
 
-lemma σK_apply (σ₀ : K →+* ℚ_[p]) (a : K) : algebraMap ℚ_[p] (PadicAlgCl p) (σ₀ a) = σK σ₀ a := rfl
+lemma embσ_apply (σ₀ : K →+* ℚ_[p]) (a : K) : algebraMap ℚ_[p] (PadicAlgCl p) (σ₀ a) = embσ σ₀ a := rfl
 
 end Padic
 
-theorem div_on_sheet0_ofK (R : DegOnePrime K) [Fact R.p.Prime] {σ₀ : K →+* ℚ_[R.p]}
+theorem div_on_sheet0_ofσ (R : DegOnePrime K) [Fact R.p.Prime] {σ₀ : K →+* ℚ_[R.p]}
     (hR : R.Realizes σ₀) (C : Curve K) [Fact (Irreducible C.toPolyK)] (f : Poly K)
     (hf : Risch.GC.K.superF C = some f) (gw : GoodWK K) (hp : goodRed5K R C.n f gw = true)
     (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K) (mci : MaxCert K) (s : WSuppK K W)
@@ -54,7 +54,7 @@ theorem div_on_sheet0_ofK (R : DegOnePrime K) [Fact R.p.Prime] {σ₀ : K →+* 
     ∃ q : PowerSeries ℚ_[R.p], IntPS q ∧
       sheetExpσ σ₀ xA Y₀ b = (PowerSeries.C ((σ₀ (fw.π.coeff fw.π.natDegree))⁻¹) *
         shiftQpσ σ₀ fw.π xA) ^ (k * (w.μ.natDegree / fw.π.natDegree)) * q := by
-  obtain ⟨hx, hY₀, hS⟩ := intPS_sheetExpK R hR C f hf gw hp xA yA hyA Y₀ hY hY0 b hb
+  obtain ⟨hx, hY₀, hS⟩ := intPS_sheetExpσ R hR C f hf gw hp xA yA hyA Y₀ hY hY0 b hb
   by_cases hex : k * (w.μ.natDegree / fw.π.natDegree) = 0
   · exact ⟨_, hS, by rw [hex, pow_zero, one_mul]⟩
   have hk1 : 1 ≤ k := by
@@ -66,14 +66,14 @@ theorem div_on_sheet0_ofK (R : DegOnePrime K) [Fact R.p.Prime] {σ₀ : K →+* 
     · rw [h, mul_zero] at hex; exact absurd rfl hex
     · exact h
   -- the checks
-  obtain ⟨hB, -, pc⟩ := placeCheck_of_supp_of S C B mc Bi mci s hsupp fw hfw w hwf
+  obtain ⟨hB, -, pc⟩ := placeCheck_of_supp_ofK C B mc Bi mci s hsupp fw hfw w hwf
   have hmax := hB
   have : Fact (Irreducible (CPolynomial.toPoly w.μ)) := ⟨S.sound _ _ pc.μIrr⟩
   have hπirr := S.sound _ _ pc.πIrr
   have hπm := Risch.GC.K.monic_of_lc pc.πlc
   simp only [inDiscK, Bool.and_eq_true, beq_iff_eq] at hdisc
   obtain ⟨⟨he, hnα⟩, hny⟩ := hdisc
-  have hn : 2 ≤ C.n := two_le_n_of_superF hf
+  have hn : 2 ≤ C.n := two_le_n_of_superFK hf
   have hp' := hp
   simp only [goodRed5K, Bool.and_eq_true, bne_iff_ne, ne_eq, beq_iff_eq] at hp'
   obtain ⟨⟨⟨⟨⟨⟨hp2, hmod⟩, hfi⟩, -⟩, -⟩, -⟩, hgw⟩ := hp'
@@ -96,17 +96,17 @@ theorem div_on_sheet0_ofK (R : DegOnePrime K) [Fact R.p.Prime] {σ₀ : K →+* 
   -- `ys` is nonempty (else `−y_A` would be topologically nilpotent)
   have hμdeg : 1 ≤ (CPolynomial.toPoly w.μ).natDegree :=
     Irreducible.natDegree_pos (Fact.out : Irreducible (CPolynomial.toPoly w.μ))
-  obtain ⟨θ₁, hθ₁⟩ : (rootsμK σ₀ w).Nonempty := by
-    rw [← Finset.card_pos, card_rootsμK σ₀]; omega
+  obtain ⟨θ₁, hθ₁⟩ : (rootsμσ σ₀ w).Nonempty := by
+    rw [← Finset.card_pos, card_rootsμσ σ₀]; omega
   have hys : 0 < w.ys.length := by
     by_contra h0
-    have hnil := norm_lt_one_of_nilPK R hR _ _ hny θ₁ (mem_rootsμK σ₀ hθ₁)
+    have hnil := norm_lt_one_of_nilPσ R hR _ _ hny θ₁ (mem_rootsμσ σ₀ hθ₁)
     have hl : lget w.ys 0 = 0 := by simp [lget, List.length_eq_zero_iff.1 (by omega : w.ys.length = 0)]
     rw [hl, zero_sub, CPolynomial.toPoly_neg, eval₂_neg, norm_neg, pCK, CPolynomial.C_toPoly, eval₂_C,
-      norm_eq_one_of_pUnitK R hR _ hyA] at hnil
+      norm_eq_one_of_pUnitσ R hR _ hyA] at hnil
     exact lt_irrefl _ hnil
   -- `deg μ = deg π`
-  have hle := natDegree_mu_leK hε R hR f hf gw hgw hmax pc hys yA hyA hpn hny
+  have hle := natDegree_mu_leσ hε R hR f hf gw hgw hmax pc hys yA hyA hpn hny
   have hdeq : (CPolynomial.toPoly w.μ).natDegree = (CPolynomial.toPoly fw.π).natDegree := by
     refine le_antisymm hle ?_
     rw [← CPolynomial.natDegree_toPoly, ← CPolynomial.natDegree_toPoly]
@@ -121,22 +121,22 @@ theorem div_on_sheet0_ofK (R : DegOnePrime K) [Fact R.p.Prime] {σ₀ : K →+* 
     rw [CPolynomial.coeff_toPoly, CPolynomial.natDegree_toPoly]; exact hπm.coeff_natDegree
   rw [hexp, mul_one, hlc1, map_one, inv_one, map_one, one_mul]
   -- the roots `β_θ = α(θ) − x_A`
-  set β : (PadicAlgCl R.p) → (PadicAlgCl R.p) := fun θ => (CPolynomial.toPoly w.α).eval₂ (σK σ₀) θ - σK σ₀ xA with hβdef
-  have hβ1 : ∀ θ ∈ rootsμK σ₀ w, ‖β θ‖ < 1 := by
+  set β : (PadicAlgCl R.p) → (PadicAlgCl R.p) := fun θ => (CPolynomial.toPoly w.α).eval₂ (embσ σ₀) θ - embσ σ₀ xA with hβdef
+  have hβ1 : ∀ θ ∈ rootsμσ σ₀ w, ‖β θ‖ < 1 := by
     intro θ hθ
-    have := norm_lt_one_of_nilPK R hR _ _ hnα θ (mem_rootsμK σ₀ hθ)
+    have := norm_lt_one_of_nilPσ R hR _ _ hnα θ (mem_rootsμσ σ₀ hθ)
     rwa [CPolynomial.toPoly_sub, eval₂_sub, pCK, CPolynomial.C_toPoly, eval₂_C] at this
-  have hβinj : Set.InjOn β (rootsμK σ₀ w) := by
+  have hβinj : Set.InjOn β (rootsμσ σ₀ w) := by
     intro θ hθ θ' hθ' h
-    exact alpha_injOnK hε R hR f hf gw hgw hmax pc hys yA hyA hpn hny hθ hθ' (sub_left_injective h)
+    exact alpha_injOnσ hε R hR f hf gw hgw hmax pc hys yA hyA hpn hny hθ hθ' (sub_left_injective h)
   -- `Π = π(x_A + s)` over `ℚ_p`, and its image over `(PadicAlgCl R.p)`
   set Pq : ℚ_[R.p][X] := (qpPolyσ σ₀ fw.π).comp (X + Polynomial.C (σ₀ xA)) with hPqdef
-  have hPK : Pq.map (algebraMap ℚ_[R.p] (PadicAlgCl R.p)) = ∏ θ ∈ rootsμK σ₀ w, (X - Polynomial.C (β θ)) := by
-    have h1 := map_pi_eq_prodK hε R hR f hf gw hgw hmax pc hys yA hyA hpn hny hdeq
-    rw [hPqdef, Polynomial.map_comp, qpPolyσ, Polynomial.map_map, σK_eq, h1, Polynomial.prod_comp]
+  have hPK : Pq.map (algebraMap ℚ_[R.p] (PadicAlgCl R.p)) = ∏ θ ∈ rootsμσ σ₀ w, (X - Polynomial.C (β θ)) := by
+    have h1 := map_pi_eq_prodσ hε R hR f hf gw hgw hmax pc hys yA hyA hpn hny hdeq
+    rw [hPqdef, Polynomial.map_comp, qpPolyσ, Polynomial.map_map, embσ_eq, h1, Polynomial.prod_comp]
     refine Finset.prod_congr rfl fun θ _ => ?_
     simp only [Polynomial.map_add, Polynomial.map_X, Polynomial.map_C, sub_comp, X_comp, C_comp,
-      hβdef, σK_apply]
+      hβdef, embσ_apply]
     rw [map_sub]
     ring
   have hPdisc : DiscPoly (Pq.map (algebraMap ℚ_[R.p] (PadicAlgCl R.p))) := by
@@ -154,11 +154,11 @@ theorem div_on_sheet0_ofK (R : DegOnePrime K) [Fact R.p.Prime] {σ₀ : K →+* 
     rw [← map_liftZP Pq (int_of_disc Pq hPdisc), Polynomial.map_map, ← IsScalarTower.algebraMap_eq,
       natDegree_map_eq_of_injective hι]
   -- the core: `(X − β_θ)ᵏ` divides `r` at every root
-  have hdvd : ∀ θ ∈ rootsμK σ₀ w, (X - Polynomial.C (β θ)) ^ k ∣
+  have hdvd : ∀ θ ∈ rootsμσ σ₀ w, (X - Polynomial.C (β θ)) ^ k ∣
       r.map (algebraMap ℤ_[R.p] (PadicAlgCl R.p)) := by
     intro θ hθ
-    have hθμ := mem_rootsμK σ₀ hθ
-    set σ := sθK σ₀ θ hθμ with hσdef
+    have hθμ := mem_rootsμσ σ₀ hθ
+    set σ := sθσ σ₀ θ hθμ with hσdef
     have hμm : (CPolynomial.toPoly w.μ).Monic := Risch.GC.K.monic_of_lc pc.μlc
     set c₀ : (PadicAlgCl R.p) := σ (ev w.μ w.c) with hc₀def
     have hc₀ : c₀ ≠ 0 := by
@@ -168,23 +168,23 @@ theorem div_on_sheet0_ofK (R : DegOnePrime K) [Fact R.p.Prime] {σ₀ : K →+* 
       rw [map_mul, map_mul, ← hc₀def, h0, zero_mul, map_one] at h2
       exact zero_ne_one h2
     set αθ : (PadicAlgCl R.p) := σ (ev w.μ w.α) with hαθdef
-    have hαβ : αθ = β θ + σK σ₀ xA := by
-      rw [hβdef]; simp only [hαθdef, hσdef, sθK_ev]; ring
+    have hαβ : αθ = β θ + embσ σ₀ xA := by
+      rw [hβdef]; simp only [hαθdef, hσdef, sθσ_ev]; ring
     set ε' := (lmap σ).comp ε with hε'def
     -- the specialized expansion of `a(x)`
     let shK : K[X] → PowerSeries (PadicAlgCl R.p) := fun a =>
-      PowerSeries.rescale c₀ (((a.map (σK σ₀)).comp (X + Polynomial.C αθ) : (PadicAlgCl R.p)[X]) : PowerSeries (PadicAlgCl R.p))
+      PowerSeries.rescale c₀ (((a.map (embσ σ₀)).comp (X + Polynomial.C αθ) : (PadicAlgCl R.p)[X]) : PowerSeries (PadicAlgCl R.p))
     have hεa : ∀ a : K[X], ε' (algebraMap K[X] (FF C) a) = HahnSeries.ofPowerSeries ℤ (PadicAlgCl R.p) (shK a) := by
       intro a
       simp only [ε', RingHom.comp_apply]
-      rw [Risch.GC.K.eps_algebraMap hε, lmap_ofPS, map_rhoW w he σ αθ c₀ rfl rfl a, hσdef, sθK_comp]
+      rw [Risch.GC.K.eps_algebraMap hε, lmap_ofPS, map_rhoWK w he σ αθ c₀ rfl rfl a, hσdef, sθσ_comp]
     -- `y`: a power series `T` with `Tⁿ = f(αθ + c₀t)` and `T(0) = η`
-    have hy0 : ((0 : ℤ) : WithTop ℤ) ≤ (ε' (yF C)).orderTop := spec_nonneg hvε σ (Risch.GC.K.yOC C)
+    have hy0 : ((0 : ℤ) : WithTop ℤ) ≤ (ε' (yF C)).orderTop := spec_nonnegK hvε σ (Risch.GC.K.yOC C)
     set T := PowerSeries.mk fun n => (ε' (yF C)).coeff n with hTdef
     have hyT : ε' (yF C) = HahnSeries.ofPowerSeries ℤ (PadicAlgCl R.p) T := eq_ofPS_of_nonneg _ hy0
     have hyn : yF C ^ C.n = algebraMap K[X] (FF C) (CPolynomial.toPoly f) := by
-      have h := aeval_yF_toPoly C
-      rw [toPoly_of_superF C hf, map_sub, map_pow, aeval_X, aeval_C, sub_eq_zero] at h
+      have h := aeval_yF_toPolyK C
+      rw [toPoly_of_superFK C hf, map_sub, map_pow, aeval_X, aeval_C, sub_eq_zero] at h
       exact h
     have hTn : T ^ C.n = shK (CPolynomial.toPoly f) := by
       have h := congrArg ε' hyn
@@ -221,7 +221,7 @@ theorem div_on_sheet0_ofK (R : DegOnePrime K) [Fact R.p.Prime] {σ₀ : K →+* 
         exact HeightOneSpectrum.valuation_of_algebraMap v zOC
       rwa [this] at hk
     have hZk : ∀ i < k, PowerSeries.coeff i Zθ = 0 := by
-      have h := spec_ge_of_mem hvε σ zOC k hzk
+      have h := spec_ge_of_memK hvε σ zOC k hzk
       rw [hzOC] at h
       change (((k : ℕ) : ℤ) : WithTop ℤ) ≤ (ε' z).orderTop at h
       rwa [hεz, le_orderTop_ofPS_iff] at h
@@ -259,17 +259,17 @@ theorem div_on_sheet0_ofK (R : DegOnePrime K) [Fact R.p.Prime] {σ₀ : K →+* 
       rw [rescale_coe]
       congr 1
       rw [IsScalarTower.algebraMap_eq ℤ_[R.p] ℚ_[R.p] (PadicAlgCl R.p), ← Polynomial.map_map, map_liftZP,
-        Polynomial.map_comp, Polynomial.map_map, σK_eq, comp_assoc,
+        Polynomial.map_comp, Polynomial.map_map, embσ_eq, comp_assoc,
         comp_assoc, Polynomial.map_add, Polynomial.map_X, Polynomial.map_C, add_comp, X_comp, C_comp,
         add_comp, X_comp, C_comp, hGdef, hαβ]
-      have hxA : algebraMap ℚ_[R.p] (PadicAlgCl R.p) (σ₀ xA) = σK σ₀ xA := rfl
+      have hxA : algebraMap ℚ_[R.p] (PadicAlgCl R.p) (σ₀ xA) = embσ σ₀ xA := rfl
       rw [hxA]
       congr 1
       simp only [map_add]
       ring
     -- `Y₀` and `Y₀ⁿ = f(x_A + s)`, lifted to `ℤ_p`
     have hFint : IntP (((CPolynomial.toPoly f).map σ₀).comp
-        (X + Polynomial.C (σ₀ xA))) := intP_shift _ (norm_coeff_map_leK R hR f hfi) _ hx
+        (X + Polynomial.C (σ₀ xA))) := intP_shift _ (norm_coeff_map_leσ R hR f hfi) _ hx
     set YZ := liftZ Y₀ hY₀ with hYZdef
     have hYZn : YZ ^ C.n = (liftZP _ hFint : PowerSeries ℤ_[R.p]) := by
       apply map_ι_injective
@@ -291,7 +291,7 @@ theorem div_on_sheet0_ofK (R : DegOnePrime K) [Fact R.p.Prime] {σ₀ : K →+* 
     have hdegm : 1 ≤ (PZ ^ k).natDegree := by
       rw [natDegree_pow, ← hPKdeg, hPK, natDegree_prod_of_monic _ _ fun θ' _ => monic_X_sub_C _]
       simp only [natDegree_X_sub_C, Finset.sum_const, smul_eq_mul, mul_one]
-      rw [card_rootsμK σ₀]
+      rw [card_rootsμσ σ₀]
       have := Nat.mul_le_mul hk1 hμdeg
       omega
     have hv₀ : resTA (ev YZ) = Risch.JacK.evAt (PZ ^ k) hm (β θ) hβroot YZ := by
@@ -301,25 +301,25 @@ theorem div_on_sheet0_ofK (R : DegOnePrime K) [Fact R.p.Prime] {σ₀ : K →+* 
         rintro _ _ rfl; rfl
       exact this _ _ hresa
     obtain ⟨hv1, hvrd⟩ := Risch.JacK.evAt_integral hm hβroot (hβ1 θ hθ) hdegm YZ
-    have hYZ0 : algebraMap ℤ_[R.p] (PadicAlgCl R.p) (PowerSeries.constantCoeff YZ) = σK σ₀ yA := by
+    have hYZ0 : algebraMap ℤ_[R.p] (PadicAlgCl R.p) (PowerSeries.constantCoeff YZ) = embσ σ₀ yA := by
       rw [IsScalarTower.algebraMap_apply ℤ_[R.p] ℚ_[R.p] (PadicAlgCl R.p), ← PowerSeries.coeff_zero_eq_constantCoeff_apply,
         ← PowerSeries.coeff_map, hYZdef, map_liftZ, PowerSeries.coeff_zero_eq_constantCoeff_apply, hY0,
-        σK_apply]
-    have hyA1 : ‖σK σ₀ yA‖ = 1 := norm_eq_one_of_pUnitK R hR _ hyA
+        embσ_apply]
+    have hyA1 : ‖embσ σ₀ yA‖ = 1 := norm_eq_one_of_pUnitσ R hR _ hyA
     rw [hYZ0, Risch.JacK.rd_eq_iff hv1 hyA1.le, ← hv₀] at hvrd
     -- `η` is close to `y_A`
-    have hηy : ‖η - σK σ₀ yA‖ < 1 := by
-      have := norm_lt_one_of_nilPK R hR _ _ hny θ hθμ
-      rwa [CPolynomial.toPoly_sub, eval₂_sub, pCK, CPolynomial.C_toPoly, eval₂_C, ← sθK_ev σ₀ θ hθμ] at this
+    have hηy : ‖η - embσ σ₀ yA‖ < 1 := by
+      have := norm_lt_one_of_nilPσ R hR _ _ hny θ hθμ
+      rwa [CPolynomial.toPoly_sub, eval₂_sub, pCK, CPolynomial.C_toPoly, eval₂_C, ← sθσ_ev σ₀ θ hθμ] at this
     have hη1 : ‖η‖ = 1 := by
       rw [← hyA1]; exact Risch.JacK.norm_eq_of_sub_lt (by rw [hyA1]; exact hηy)
     -- both are `n`-th roots of `f(αθ)`
-    have hηn : η ^ C.n = (CPolynomial.toPoly f).eval₂ (σK σ₀) αθ := by
-      have := congrArg σ (ev_ys_pow hε f hf pc.e_pos hys)
-      rwa [map_pow, lift_ev2K, hσdef, sθK_comp] at this
+    have hηn : η ^ C.n = (CPolynomial.toPoly f).eval₂ (embσ σ₀) αθ := by
+      have := congrArg σ (ev_ys_powK hε f hf pc.e_pos hys)
+      rwa [map_pow, lift_ev2K, hσdef, sθσ_comp] at this
     have hevF : ev (liftZP _ hFint : PowerSeries ℤ_[R.p]) = Ideal.Quotient.mk I (shK (CPolynomial.toPoly f)) :=
       hevP _ hFint
-    have hv₀n : (resTA (ev YZ)) ^ C.n = (CPolynomial.toPoly f).eval₂ (σK σ₀) αθ := by
+    have hv₀n : (resTA (ev YZ)) ^ C.n = (CPolynomial.toPoly f).eval₂ (embσ σ₀) αθ := by
       rw [← map_pow, ← map_pow, hYZn, hevF, hresTA]
       simp only [shK]
       rw [rescale_coe, ← PowerSeries.coeff_zero_eq_constantCoeff_apply, Polynomial.coeff_coe,
@@ -328,7 +328,7 @@ theorem div_on_sheet0_ofK (R : DegOnePrime K) [Fact R.p.Prime] {σ₀ : K →+* 
     have hηv : η = resTA (ev YZ) := by
       refine eq_of_pow_eq_of_norm_sub_lt C.n hpn η _ (by rw [hηn, hv₀n]) hη1 ?_
       rw [← dist_eq_norm]
-      refine lt_of_le_of_lt (dist_triangle_max _ (σK σ₀ yA) _) (max_lt ?_ ?_)
+      refine lt_of_le_of_lt (dist_triangle_max _ (embσ σ₀ yA) _) (max_lt ?_ ?_)
       · rw [dist_eq_norm]; exact hηy
       · rw [dist_comm, dist_eq_norm]; exact hvrd
     -- so `ev Y₀ = T` in `𝕂⟦t⟧⧸(tᵏ)`
@@ -344,7 +344,7 @@ theorem div_on_sheet0_ofK (R : DegOnePrime K) [Fact R.p.Prime] {σ₀ : K →+* 
     -- `ev` of the sheet expansion is `Zθ`, which vanishes mod `tᵏ`
     have hbint : ∀ j : Fin C.n, IntP (((b j).map σ₀).comp
         (X + Polynomial.C (σ₀ xA))) := fun j =>
-      intP_shift _ (fun i => by rw [coeff_map]; exact norm_rat_le_one_of_pIntK R hR _ (hb j i)) _ hx
+      intP_shift _ (fun i => by rw [coeff_map]; exact norm_rat_le_one_of_pIntσ R hR _ (hb j i)) _ hx
     have hSZsum : SZ = ∑ j : Fin C.n, (liftZP _ (hbint j) : PowerSeries ℤ_[R.p]) * YZ ^ (j : ℕ) := by
       apply map_ι_injective
       rw [hSZdef, map_liftZ, map_sum, sheetExpσ]
