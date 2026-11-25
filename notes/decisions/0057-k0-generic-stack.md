@@ -4521,7 +4521,7 @@ opened ones).
 > to step 2 if you'd rather gate after several steps; your call, as
 > long as nothing merges without sign-off).
 
-**D-4, class σ (kind 1)** (added at step 1; admission test above, as extended at step 2 below, applied by T8 at every step; names as renamed at step 2, `818dd06f`):
+**D-4, class σ (kind 1)** (added at step 1; admission test above, as extended at step 2 and widened at step 3 below (an explicit ring-hom argument out of K in place of ℚ's canonical map, into any target; or a construction lemma), applied by T8 at every step; names as renamed at step 2, `818dd06f`; steps 1–4):
 
 | module | statements |
 |---|---|
@@ -4538,6 +4538,11 @@ opened ones).
 | `Sister`, `OtherSheets`, `SheetZero`, `RedCoords`, `RedBridge` (step 3) | `exists_place_of_point_ofσ`, `sheet_vanish_ofσ`, `shift_coprimeσ`, `isProdRep_toKKσ`, `evKσ_prod`, `evKσ_add`, `evKσ_polyB`, `toKKσ_polyB`, `evKσ_eq_sumσ`, `ordK_bridge_finσ` (D.5's `OverPlσ` at `embσ σ₀`) |
 | `DiscPlace`, `DiscUnique`, `SheetZero2` (step 3) | `disc_place_facts_ofσ`, `disc_place_unique_ofσ`, `sheet0_vanish_ofσ` (by `R.Realizes σ₀`) |
 | `OCEquiv` (step 3; ruling below: coefficient map into any field) | `evPtσ` (definition), `evPtσ_yOC`, `evPtσ_algebraMap` (`τ : K →+* L` for ℚ's `aeval`) |
+| `ShiftSmall`, `PolySmall`, `Gauss`, `S5Coords` (step 4) | `shift_smallσ`, `poly_smallσ`, `gauss_normσ`, `norm_coeff_C_mul_pow_leσ`; by `R.Realizes σ₀`: `coords_finalσ` |
+| `S5Prep` (step 4) | `val_const_eq_oneσ` (`ρ : K →+* F`; K's port of class-G `val_rat_eq_one`); by `R.Realizes σ₀`: `pInt_of_normσ`, `pZero_of_normσ`, `norm_lt_one_of_pZero'σ` |
+| `RedInfVal`, `RedDS2` (step 4) | `ordK_bridge_infσ`, the `evIdealσ` family, `overPl_of_eqσ`, `ordK_bridgeσ`, `ordK_transcσ`, `overPl_uniqueσ` |
+| `RedOverPl`, `RedPrincipal` (step 4) | the four `overPl_*σ` of `RedOverPl`, `overPl_onCurveσ` |
+| `RiemPlace`, `LiftDiv` (step 4) | `exists_overPlσ`, `liftDiv_overσ`, `liftDiv_onCurveσ`, `one_le_degK_ptsKσ`; generic in `σp : K →+* T`: `ptsK_apply_finσ`, `liftDiv_applyσ`, `liftDiv_addσ`, `liftDiv_zsmulσ`, `liftDiv_singleσ`, `liftDiv_not_overσ`, `exists_over_of_liftDivσ`, `ptsKσ_apply`, `liftDivK_applyσ` |
 
 **The lead's ruling at step 2 (2026-11-25), verbatim.**
 
