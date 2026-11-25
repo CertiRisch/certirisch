@@ -146,6 +146,16 @@ def main():
               capture(t1_watch.main, [str(recs), "--runs", str(t / "norun")])[0], 2)
         rc, o = capture(t1_watch.main, [str(recs), "--runs", str(runs)])
         check("t1_watch: ... also when run directories are read", rc, 2)
+        # sign-off (lead, 2026-11-25): the same for a lost run_tests.tsv
+        (t / "out4").mkdir()
+        (t / "out4/kernel_examples.tsv").write_text(HDR)
+        lost_rt = section(t / "out4", src)
+        check("headroom: run_tests.tsv absent gives a partial table", "<!-- headroom: partial -->" in lost_rt, True)
+        (recs / "c.md").write_text(record([("2026-11-24T13:00:00Z", "passed", "no", lost_rt)]))
+        check("t1_watch: newest passed run that lost run_tests.tsv: error",
+              capture(t1_watch.main, [str(recs), "--runs", str(t / "norun")])[0], 2)
+        check("t1_watch: ... also when run directories are read (run_tests.tsv lost)",
+              capture(t1_watch.main, [str(recs), "--runs", str(runs)])[0], 2)
         (recs / "c.md").unlink()
         # review L-3′: a run directory's busy state is named
         o = capture(t1_watch.main, [str(recs), "--runs", str(runs)])[1]
