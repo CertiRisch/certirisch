@@ -40,10 +40,28 @@ def PlaceW.toK (w : GC.PlaceW) : PlaceWK ℚ (GC.IrrCert × Option NumField.ZCer
 def FibreW.toK (fw : GC.FibreW) : FibreWK ℚ (GC.IrrCert × Option NumField.ZCert) :=
   ⟨fw.π, fw.places.map PlaceW.toK, fw.sep⟩
 
-/-- **K0-Q3. The conversion lemma:** ℚ's place check is the generic one at `irrQZ`. -/
+/-- `checkIrrQZ` certifies a monic polynomial (both Rabin's and ADR 0033's checks test the leading
+coefficient). -/
+theorem leadingCoeff_of_checkIrrQZ {g : PQ} {c : GC.IrrCert} {z : Option NumField.ZCert}
+    (h : GC.checkIrrQZ g c z = true) : g.leadingCoeff = 1 := by
+  have := GC.monic_of_checkIrrQZ h
+  rw [CPolynomial.leadingCoeff_toPoly]; exact this
+
+/-- **K0-Q3. The conversion lemma:** ℚ's place check is the generic one at `irrQZ` (ADR 0057
+amendment A: the monicity conjuncts are implied by `checkIrrQZ`). -/
 theorem checkPlace_toK (C : GC.Curve) (B : GC.OrderBasis) (π : PQ) (w : GC.PlaceW) :
     GC.checkPlace C B π w = checkPlaceK irrQZ C B π (PlaceW.toK w) := by
-  rfl
+  have key : ∀ (a b c d r : Bool), (a = true → c = true) → (b = true → d = true) →
+      (a && (b && r)) = (c && (d && (a && (b && r)))) := by
+    intro a b c d r ha hb
+    cases a <;> cases b <;> simp_all
+  have hπ : GC.checkIrrQZ π w.πIrr w.πZ = true → (π.leadingCoeff == 1) = true := fun h => by
+    rw [leadingCoeff_of_checkIrrQZ h]; rfl
+  have hμ : GC.checkIrrQZ w.μ w.μIrr w.μZ = true → (w.μ.leadingCoeff == 1) = true := fun h => by
+    rw [leadingCoeff_of_checkIrrQZ h]; rfl
+  unfold GC.checkPlace checkPlaceK
+  simp only [Bool.and_assoc]
+  exact key _ _ _ _ _ hπ hμ
 
 /-- **K0-Q3.** The fibre check likewise. -/
 theorem checkFibre_toK (C : GC.Curve) (B : GC.OrderBasis) (fw : GC.FibreW) :

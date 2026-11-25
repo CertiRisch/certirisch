@@ -1625,12 +1625,14 @@ theorem fibre_complete (B : OrderBasis K) (mc : MaxCert K) (hB : checkMax C B mc
         ∃ i, Q = P i := by
   sorry
 
-/-- **K0-S9 (S9).** -/
+/-- **K0-S9 (S9).** (Amendments review L-1, 2026-11-24: φ is stated `K`-linear, as in amendment C's
+S5.) -/
 theorem fibre_complete_atInf (B : OrderBasis K) (mc : MaxCert K)
     (hB : checkMaxAt C.atInf B mc = true) (fw : FibreWK K W) (hπ : fw.π = pXK)
     (h : checkFibreK S C.atInf B fw = true) :
     ∃ (φ : FF C ≃+* FF C.atInf) (P : Fin fw.places.length → Ideal (OC C.atInf)),
       φ (xF C) = (xF C.atInf)⁻¹ ∧ φ (yF C) = yF C.atInf * ((xF C.atInf) ^ C.infExp)⁻¹ ∧
+      (∀ a : K, φ (algebraMap K (FF C) a) = algebraMap K (FF C.atInf) a) ∧
       Function.Injective P ∧
       (∀ i, ∃ ε : FF C.atInf →+* LaurentSeries (AdjoinRoot (CPolynomial.toPoly (fw.places.get i).μ)),
         IsExpansion C.atInf (fw.places.get i) (RingEquiv.refl _) ε ∧
@@ -3556,3 +3558,183 @@ T1 at `main`, at step 1 and at the head (no trigger fired). **The lead's trust-b
    `placeIs_toK`, which need A.6's generic Mathlib side, and A.10 (`Curve.baseChange`,
    `toPoly_baseChange`, `irreducible_baseChange_superF`). `Test/K0Generic.lean` uses a test-local
    base change meanwhile.
+
+## Amendment A (signed off by the lead, 2026-11-24): monicity in `checkPlaceK`
+
+**The lead's sign-off, verbatim:**
+
+> Option 1 signed off: amend A.3, adding π.leadingCoeff == 1 &&
+> w.μ.leadingCoeff == 1 to checkPlaceK (an amendment to ADR 0057,
+> recorded with the reason: IrrCertSystem promises only irreducibility,
+> the ported proofs need monicity); re-prove checkPlace_toK (via
+> checkIrrQZ implying monic). Make the mutant dropping the conjunct
+> catchable: a test-only IrrCertSystem wrapping irrQZ that also accepts
+> a non-monic irreducible polynomial (e.g. 2x − 1; still sound), and a
+> guard where checkPlaceK must reject a place certified with it.
+> Record the OC / IsPlaceValuation deviation (ℚ-only in place, generic
+> in Risch.GC.K, definitionally equal at ℚ). Then continue K0-2b
+> (Expansion → Valuation → Elem → Place → Ideal → Fibre, the divisor
+> layer, checkPrin_complete), rewire the pinned ℚ statements as
+> wrappers, run T1, and stop for trust-base sign-off before the gate.
+
+**The change** (A.3, `checkPlaceK`, `Risch/GC/Generic.lean`): its first conjunct is now
+`π.leadingCoeff == 1 && w.μ.leadingCoeff == 1`.
+
+**Why.** `IrrCertSystem` (ADR 0052 B-D1) promises only irreducibility. ℚ's `checkPlace` certifies π
+and μ with `checkIrrQZ`, and both halves of it (`checkIrrQ`, `checkIrrZ`) test the leading
+coefficient. The ℚ proofs of S6–S9 use that (`monic_of_checkIrrQZ`, then the `Monic` hypotheses of
+the series and residue lemmas), and the ported proofs need it as well. It also matters for the
+executable meaning: `CPolynomial`'s `%` is not the field remainder for a non-monic divisor (`1 % 2z ≠ 1`,
+guarded in `Test/K0Generic.lean`), so `nred` assumes a monic `μ`.
+
+**Consequences:**
+- `checkPlace_toK` is no longer `rfl`. It is re-proved from `leadingCoeff_of_checkIrrQZ`
+  (`Risch/K0/Compat.lean`), since `checkIrrQZ` implies the new conjunct.
+- **The mutant dropping the conjunct is catchable.** `Test/K0Generic.lean` has a test-only system
+  `irrQZloose` (`irrQZ`, plus `2x − 2`, irreducible and not monic, so still sound). ℚ's honest
+  rational place over `x = 1` on the cusp, claimed over `π = 2x − 2`, must be refused by
+  `checkPlaceK irrQZloose`. Without the conjunct it is accepted: shown on a temporary copy of
+  `checkPlaceK` with the conjunct removed, `~/scratch/adr57/build/MutA.lean`. That control is not
+  permanent; K0-2b's mutation table will run it from a spec.
+
+## Amendment B (signed off by the lead, 2026-11-24): `IsExpansion` over `K` is `K`-linear
+
+**The lead's sign-off, verbatim:**
+
+> Amendment B signed off: add K-linearity to the generic IsExpansion
+> (ε maps each a : K to its constant series in K(θ)); record it in ADR
+> 0057 with the counterexample (K = ℚ(i), y² = x² + 5, the conjugate
+> place over x − i), and check that isExpansion_toK and the ℚ wrappers
+> are unaffected. Machine-check the counterexample and keep it as a
+> permanent negative control (a twisted ε satisfying the old
+> IsExpansion, failing the amended one). Continue K0-2b (Place → Ideal
+> → Fibre, the divisor layer, checkPrin_complete; the wrappers; T1).
+> Before the gate, stop for a short targeted review of amendments A and
+> B together, then trust-base sign-off.
+
+**The change** (A.6, `IsExpansion`, `Risch/GC/K/Defs.lean`): a fourth conjunct,
+`∀ a : K, ε (algebraMap K (FF C) a) = HahnSeries.C (ι (algebraMap K (AdjoinRoot μ) a))`.
+
+**Why (found by T7 while porting S7).** Without the new conjunct, `IsExpansion` pins only `ε(x)`
+and `ε(y)`'s coefficients, not `ε` on the constants. Over ℚ the constants are pinned automatically,
+since there is one ring map out of ℚ; the ℚ proofs used that (`Subsingleton (ℚ →+* _)`). Over
+`K ≠ ℚ`, `ε` may twist the constants by an automorphism of `K` and land at a conjugate place. Then
+`PlaceIs C w P` holds for two places, so D-S2's uniqueness clause (`val_bridge`) is false as
+written, and `wdivFun` and the results that rest on it would count a witness twice.
+
+**The counterexample, machine-checked** (`Test/K0AmendB.lean`, a permanent negative control):
+- `K = ℚ(i)`; the curve is `y² = x² + 5` from ℚ, base-changed (irreducible over `K(x)` by A.10);
+- the place over `π = x − i` at `(i, 2)` has a witness (`y = 2 + (i/2)t + (5/16)t² + t³Z`,
+  `h(Z) = 4Z + 5i/16`), and `checkPlaceK (irrCertNF Pi)` accepts it;
+- S6 gives an amended expansion `ε`;
+- `τ̃` conjugates the constants (`i ↦ −i`) and fixes `x` and `y`. `twisted_expansion` proves that
+  `ε' = ε ∘ τ̃` satisfies the three unamended conjuncts and fails amendment B's;
+- `twisted_lands_conjugate` proves `ε'(x + i) = t`: ε′ lands at the conjugate place, over `x + i`.
+- `conjugate_place` (added after the amendments review, L-2) completes the argument. `τ̃` maps
+  integral elements to integral elements, so it restricts to an automorphism `τO` of `OC`. For **any**
+  amended `ε` at this place and any prime `P` with `IsPlaceValuation C ε P`, the lemma proves
+  `IsPlaceValuation C (ε ∘ τ̃) P′` with `P′ = τO⁻¹(P)`, and `P′ ≠ P` (`x + i ∈ P′ \ P`). So without
+  the amendment, `PlaceIs C w` holds for two distinct primes. The existence of a `P` for the honest
+  `ε` is S7 (`place_ideal`), given a maximal basis.
+
+**ℚ is unaffected.** `isExpansion_toK` (`Risch/K0/CompatK.lean`) proves that ℚ's `IsExpansion` is the
+generic one at `K = ℚ`, because the new conjunct is automatic over ℚ. The ℚ statements (S6–S9,
+D-S1–D-S7, which mention expansions through `PlaceIs`) keep their texts. Their wrappers come at the
+end of K0-2b.
+
+## Amendment C (signed off by the lead, 2026-11-24): `atInf_equiv` and `phiInf_unique` over `K`
+
+**The lead's sign-off, verbatim:**
+
+> Amendment C signed off: S5 (atInf_equiv) states K-linearity of φ;
+> phiInf_unique (D-S0) takes K-linearity as a further condition;
+> phiInf chosen from the amended atInf_equiv; the ℚ statements and
+> wrappers unaffected (automatic over ℚ). Add the negative control to
+> Test/K0AmendB.lean (φ ∘ τ̃ meets the old conditions but differs from
+> phiInf). Add to ADR 0057's checklist: any generic statement whose ℚ
+> proof uses uniqueness of maps out of ℚ (Subsingleton (ℚ →+* _)) must
+> state K-linearity explicitly; K0-3's porting checks for this before
+> its build (grep for that Subsingleton use). Continue K0-2b; before the
+> gate, the short targeted review now covers amendments A, B and C
+> together, then trust-base sign-off.
+
+**The change:**
+- generic S5 `atInf_equiv` (`Risch/GC/K/Infinity.lean`) has a third conjunct,
+  `∀ a : K, φ (algebraMap K (FF C) a) = algebraMap K (FF C.atInf) a`. It is proved from the
+  construction (`sigK_const`: `x ↦ 1/x` fixes the constants);
+- generic `phiInf` (`Risch/GC/K/DivDefs.lean`) is chosen from the amended `atInf_equiv`;
+- generic D-S0 `phiInf_unique` (`Risch/GC/K/G3a.lean`) has the same conjunct among its conditions;
+- over ℚ the conjunct is automatic, so ℚ's S5 and D-S0 and their wrappers are unaffected.
+
+**Why (T7, while porting `G3a`).** Without the conjunct, `x` and `y` do not determine φ over `K ≠ ℚ`.
+`φ ∘ τ̃`, with τ̃ conjugating the constants and fixing `x` and `y`, meets the same conditions.
+
+**The negative control** (`Test/K0AmendB.lean`, `phiInf_not_unique_without_K_linearity`): on the same
+curve over `ℚ(i)`, τ̃ is an automorphism (`τF_τF`). `ψ = phiInf ∘ τ̃` has `phiInf`'s images of `x` and
+`y`, and `ψ ≠ phiInf`, because it conjugates the constants.
+
+**Checklist rule (the lead, 2026-11-24).** Any generic statement whose ℚ proof uses uniqueness of maps
+out of ℚ (`Subsingleton (ℚ →+* _)`, `RingHom.ext_rat`, `eq_ratCast`) must state `K`-linearity
+explicitly. Before its build, K0-3's porting checks for this by grepping its ℚ sources for those uses.
+K0-2b's own ℚ sources were checked this way. Every remaining use (`FibreLocal`, `InfLocal`, `InfBand`,
+`G3b`, `G4b`, `G4c`) compares `aeval` or `algebraMap` over `K`, or follows from amendments B and C.
+
+**Extension (the lead, 2026-11-24, after the amendments review L-1).** The grep of proofs is not
+enough on its own. S9's ℚ proof uses none of those facts; its meaning relies on S5 and D-S0's
+uniqueness through the **statement**. So: **any generic statement that quantifies (existentially or
+universally) over ring maps or isomorphisms between `K`-algebras states `K`-linearity, whatever its
+proof uses.** Applied in K0-2b to S9 (`fibre_complete_atInf` now states φ `K`-linear; Appendix A's
+K0-S9 amended to match). The review checked every other `→+*` and `≃+*` in the K chain's statements
+and definitions (`IsExpansion` and `PlaceIs` with `ι = refl`, `atInf_equiv`, `phiInf_unique`,
+`val_bridge`, `val_bridge_inf`, G3a's statements, and `map_aeval_rat` with its explicit compatibility
+hypothesis); the rest are definitions. **For K0-3:** `Risch/GC/Places/PlaceInv.lean`, imported by
+`G5/WFibre.lean` and not ported in K0-2b, has two `Subsingleton (algebraMap ℚ (Kμ w.μ) …)` uses
+(`IsScalarTower`). K0-3's porting must handle them under this rule.
+
+## Build notes: K0-2b (built; amendments review resolved; trust base signed off; to the gate)
+
+**Deviation: `OC` and `IsPlaceValuation` stay ℚ-only in place.** Their generic versions are in
+`Risch.GC.K` (`Risch/GC/K/Defs.lean`) and are definitionally equal at ℚ. Made generic in place, they
+caused instance-synthesis and `isDefEq` timeouts in ℚ proofs across G5 (`PlaceWit`, `DiscRoots`,
+`SheetZero2`). The other witness-free Mathlib-side definitions (`Curve.toPoly`, `toPolyK`, `FF`, `xF`,
+`yF`, `OrderBasis.elem`, `OrderBasis.span`) are generic in place. That cost two ℚ proofs a raised
+elaboration limit (`G5/SheetZero2.lean`, `sheet0_vanish_of`; `AlgC/M1/PlaceOfVal.lean`,
+`exists_place_of_val`).
+
+**The generic proof chain** is a set of copies of the ℚ proof files in `Risch/GC/K/` (namespace
+`Risch.GC.K`), produced by a fixed rewriting (`~/scratch/adr57/build/port.py`) plus fixes by hand.
+The ℚ proofs stay ℚ proofs, per §4.
+
+**Deviation: the pinned ℚ statements are not re-proved in place.** The generic chain imports the ℚ
+chain (through `Risch.GC.Generic`), so re-proving a pinned theorem from its generic version in its own
+module would make a cycle. Instead, `Risch/K0/Wrappers.lean` (namespace `Risch.K0.Wrap`) proves each
+pinned statement (S3–S9, D-S0–D-S12, C4-S1) from the generic one at `K = ℚ`, `S = irrQZ`.
+`Test/K0Wrappers.lean` checks that each wrapper's type is the pinned theorem's (22 `rfl`s), with
+controls in `scripts/test_k0_wrappers.py` (W1–W4). The two `phiInf`s are chosen from different
+existence statements, so they are not definitionally equal. `phiInf_eq` bridges them. Since the
+amendments review (M-1), it is proved from the **generic** D-S0 at `K = ℚ` and ℚ's S5 spec. Before
+that, it used ℚ's `phiInf_unique`, which made D-S0's own wrapper circular and put eight other
+wrappers on ℚ's D-S0 proof.
+
+**The wrapper dependency check** (`Test/K0WrapperDeps.lean`, signed off by the lead, 2026-11-24).
+For every theorem in `Risch.K0.Wrap`, the pinned ℚ theorems its proof reaches must be among those
+its statement reaches. The walk is transitive through every declaration of a `Risch` module, private
+and auxiliary declarations and `Risch.GC.K` included. Over ℚ, `irreducible_atInf` and `atInf_equiv`
+are reached only through the statements' definitions (ℚ's `Fact` instance at infinity, and
+`phiInf`). Each of the 22 wrappers must exist and must use `Risch.GC.K` directly.
+- Controls (`scripts/test_k0_wrappers.py`): D0, an honest wrapper, is accepted. D1–D4 are refused:
+  D1 is the review's finding, and D2–D4 route it through a root-namespace helper, a helper inside
+  `Risch.GC.K`, and a private helper. A walk that stops at `Risch.GC.K`, as the review's sketch did,
+  misses D3.
+- Run once on the pre-fix `Wrappers.lean` (`bdc41d1b`'s, with only L-1's pattern adjusted): it
+  flags the nine wrappers the review named, plus the bridges built on `phiInf_eq`.
+- Its controls first exposed a vacuity: `ConstantInfo.value?` returns `none` for theorems unless
+  `allowOpaque := true`, so the first version compared nothing.
+
+**The amended generic texts are pinned** (`Test/Adr57Statements.lean`, controls
+`scripts/test_adr57_statements.py`: 2 positive, 9 negative, each failing at its intended site). It
+pins `IsExpansion` (body, amendment B), `atInf_equiv` and `phiInf` (body), `phiInf_unique` (amendment
+C), and S9 with φ `K`-linear (L-1). K0-3 builds on these texts.
+
+**Checks, T1 table, mutation table and the items for trust-base sign-off:**
+`notes/2026-11-24-k0-2b-build.md`.

@@ -133,8 +133,11 @@ case "${FULLSUITE_STEPS:-real}" in
     step "adr53 statements negative control" 1 python3 scripts/test_adr53_statements.py
     step "adr54 statements negative control" 1 python3 scripts/test_adr54_statements.py
     step "adr56 statements negative control" 1 python3 scripts/test_adr56_statements.py
+    step "adr57 statements negative control" 1 python3 scripts/test_adr57_statements.py
     step "k0 compatibility negative control" 1 python3 scripts/test_k0_compat.py
     step "k0 interface check negative controls" 1 python3 scripts/test_k0_iface.py
+    step "k0 wrappers negative controls" 1 python3 scripts/test_k0_wrappers.py
+    step "t1 watch list and headroom table selftest" 1 python3 scripts/test_t1_watch.py
     step "kill-guard hook selftest" 1 python3 scripts/test_no_pattern_kill.py
     step "user-level hook install selftest" 1 python3 scripts/test_install_user_hook.py
     step "lemma map merge selftest" 1 ./scripts/test_lemma_map_merge.sh

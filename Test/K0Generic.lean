@@ -482,6 +482,38 @@ end BC
 -- L-3: the generic names at ℚ
 #guard (pXK : Poly ℚ) == GC.pX && pCK (3 : ℚ) == GC.pC 3
 
+
+/-! ## ADR 0057 amendment A: the monicity conjuncts of `checkPlaceK`
+
+`irrQZloose` is a test-only certificate system: `irrQZ`, plus it accepts `2x − 2`, which is
+irreducible (degree 1) and not monic, so it is still sound. ℚ's honest rational place over `x = 1`
+on the cusp, claimed over the non-monic fibre polynomial `π = 2x − 2` (it vanishes at `α = 1` as
+`x − 1` does), passes every conjunct of `checkPlaceK irrQZloose` except monicity. So the guard
+below catches the mutant that drops the conjunct. (A non-monic `μ` fails other conjuncts as well:
+`CPolynomial`'s `%` is not the field remainder for a non-monic divisor, e.g. `1 % 2z ≠ 1`.) -/
+
+def twoXm2 : PQ := ofList [-2, 2]
+
+def irrQZloose : Risch.AlgC.IrrCertSystem ℚ (IrrCert × Option NumField.ZCert) where
+  check g w := irrQZ.check g w || g == twoXm2
+  produce := irrQZ.produce
+  sound g w h := by
+    rcases Bool.or_eq_true_iff.mp h with h | h
+    · exact irrQZ.sound g w h
+    · rw [beq_iff_eq] at h; subst h
+      exact Polynomial.irreducible_of_degree_eq_one (by
+        rw [← CPolynomial.degree_toPoly]; native_decide)
+  complete g hlc hi := by simp [irrQZ.complete g hlc hi]
+
+-- the loose system certifies `2x − 2`; `irrQZ` does not (it requires monic)
+#guard irrQZloose.check twoXm2 (⟨2, []⟩, none) && !irrQZ.check twoXm2 (⟨2, []⟩, none)
+-- `1 % 2z ≠ 1`: a non-monic `μ` breaks `nred`'s meaning
+#guard (ofList [1] % ofList [0, 2] : PQ) != 1
+-- honest control: the place over `π = x − 1` passes through the loose system
+#guard checkPlaceK irrQZloose C_cusp B_cusp (ofList [-1, 1]) (K.PlaceW.toK PW_cusp1p)
+-- amendment A: over `π = 2x − 2` it is refused, by the monicity conjunct alone
+#guard !checkPlaceK irrQZloose C_cusp B_cusp twoXm2 (K.PlaceW.toK PW_cusp1p)
+
 end Risch.GC.K0T
 
 

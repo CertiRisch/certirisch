@@ -1,10 +1,14 @@
 import Risch.K0.Compat
+import Risch.K0.Wrappers
+import Risch.GC.K.BaseChange
 
 /-!
 # ADR 0057 K0-2a: the interface check (Appendix C, v3 rules), on the library
 
 The check of `notes/decisions/0057-k0-generic-stack.md` §4 "The interface check" and Appendix C
-(rules signed off 2026-11-24; the exact lists below for the lead's trust-base sign-off). Scope: the
+(rules signed off 2026-11-24; the K0-2a lists signed off 2026-11-24; K0-2b's changes for the lead's
+trust-base sign-off: the K chain's modules in scope, the now-generic Mathlib side off the allowlist,
+A.10's ℚ→K bridges on it). Scope: the
 declarations under `Risch.GC` declared in the generic stack's modules (`mods`) or named in `extra`
 (generic declarations in modules shared with ℚ proofs), minus the exact allowlist of ℚ
 declarations (`allow`), which the build keeps beside the generic ones. Rules I1–I4 as in Appendix C.
@@ -136,9 +140,9 @@ elab "#k0_iface_check " "ns " ns:ident " mods " "[" ms:ident,* "]" " extra " "["
 
 
 #k0_iface_check ns Risch.GC mods [Risch.GC.Defs, Risch.GC.Places.Defs, Risch.GC.Div.Defs,
-  Risch.GC.Generic] extra [numPolyL] allow [PQ, pX, pC, ofList, pXK_rat, pCK_rat, ofListK_rat,
-  Curve.toPoly, Curve.toPolyK, FF, xF, yF, IrrCert, instInhabitedIrrCert, instInhabitedIrrCert.default,
-  redQ, checkIrrQ, Curve.spec, checkIrr, OrderBasis.elem, OrderBasis.span,
+  Risch.GC.Generic, Risch.GC.K.Band, Risch.GC.K.BaseChange, Risch.GC.K.Bridge, Risch.GC.K.Defs, Risch.GC.K.DivDefs, Risch.GC.K.Elem, Risch.GC.K.Expansion, Risch.GC.K.Fibre, Risch.GC.K.FibreLocal, Risch.GC.K.G3a, Risch.GC.K.G3b, Risch.GC.K.G4a, Risch.GC.K.G4b, Risch.GC.K.G4c, Risch.GC.K.Ideal, Risch.GC.K.InfBand, Risch.GC.K.InfLocal, Risch.GC.K.Infinity, Risch.GC.K.Key, Risch.GC.K.LinAlg, Risch.GC.K.Maximal, Risch.GC.K.OrderGlue, Risch.GC.K.Pad, Risch.GC.K.Place, Risch.GC.K.PrinComplete, Risch.GC.K.Rep, Risch.GC.K.RepExt, Risch.GC.K.Series, Risch.GC.K.Valuation] extra [numPolyL] allow [PQ, pX, pC, ofList, pXK_rat, pCK_rat, ofListK_rat,
+  IrrCert, instInhabitedIrrCert, instInhabitedIrrCert.default,
+  redQ, checkIrrQ, Curve.spec, checkIrr,
   checkIrrQZ, PlaceW, instInhabitedPlaceW, instInhabitedPlaceW.default, PlaceW.xs, PlaceW.G,
   PlaceW.elemSeries, checkPlace, FibreW, instInhabitedFibreW, instInhabitedFibreW.default, checkFibre,
   PlaceW.xSeries, IsExpansion, OC, IsPlaceValuation,
@@ -146,4 +150,4 @@ elab "#k0_iface_check " "ns " ns:ident " mods " "[" ms:ident,* "]" " extra " "["
   Place.IsRational, IsReducedAlong, PlaceIs, wdivFun, powB, powBK_rat, checkSupp, finBand, memFin,
   bandFin, psiFin, infCoords, infBand, memInf, psiInf, checkL, vElem, LIdx, basisL, ordFin, ordInf,
   checkPrin, checkRed, aElem, WSupp, instInhabitedWSupp, instInhabitedWSupp.default, checkMults,
-  WSupp.placeAt]
+  WSupp.placeAt, Curve.baseChange, toPoly_baseChange, irreducible_baseChange_superF]
