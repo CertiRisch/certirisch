@@ -219,11 +219,17 @@ else ok; fi
 
 # --- 9 (positive): ci_local.sh under RISCH_GATE_LOCK_HELD does not wait; plain ci_local.sh does
 CASE=held-no-deadlock
-( exec 8>"$CI_LOCAL_DIR/lock"; flock 8; sleep 10 ) &
+# each run gets its own holder (ADR 0057 amendment D, 2026-11-24: the host phase now runs the real
+# test_lean_caps.py, so the first run can outlast a single 10 s holder and the second would find the
+# lock free). The holders exec sleep, so killing the PID releases the lock.
+( exec 8>"$CI_LOCAL_DIR/lock"; flock 8; exec sleep 600 ) &
 holder=$!
 sleep 1
-s0=$(date +%s)
-RISCH_GATE_LOCK_HELD=1 CI_LOCAL_RECORD_DIR="$T/rec9" timeout 120 "$T/work/scripts/ci_local.sh" "$MAIN" >"$T/held.out" 2>&1; rch=$?
+RISCH_GATE_LOCK_HELD=1 CI_LOCAL_RECORD_DIR="$T/rec9" timeout 300 "$T/work/scripts/ci_local.sh" "$MAIN" >"$T/held.out" 2>&1; rch=$?
+kill "$holder" 2>/dev/null; wait "$holder" 2>/dev/null
+( exec 8>"$CI_LOCAL_DIR/lock"; flock 8; exec sleep 10 ) &
+holder=$!
+sleep 1
 s1=$(date +%s)
 CI_LOCAL_RECORD_DIR="$T/rec9" "$T/work/scripts/ci_local.sh" "$MAIN" >"$T/plain.out" 2>&1; rcp=$?
 s2=$(date +%s)
@@ -231,7 +237,7 @@ wait "$holder"
 if [ "$rch" -ne 0 ] || [ "$rcp" -ne 0 ]; then bad "$CASE: exits $rch, $rcp ($T/held.out, $T/plain.out)"
 elif grep -q 'waiting' "$T/held.out"; then bad "$CASE: ci_local.sh waited under RISCH_GATE_LOCK_HELD"
 elif ! grep -q 'waiting' "$T/plain.out"; then bad "$CASE: plain ci_local.sh did not wait"
-elif [ $((s2 - s0)) -lt 9 ]; then bad "$CASE: plain ci_local.sh did not wait for the holder ($((s2 - s0)) s)"
+elif [ $((s2 - s1)) -lt 8 ]; then bad "$CASE: plain ci_local.sh did not wait for the holder ($((s2 - s1)) s)"
 else ok; fi
 
 # --- 10 (close-on-exec): a detached long-lived child of the gate does not keep the lock

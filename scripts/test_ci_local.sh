@@ -30,7 +30,9 @@ fails=0
 # scripts/test_preflight.sh, scripts/test_docs_only.sh and scripts/ci_local/test_run_steps.py (the
 # host self-tests) are always stubs: $PREFLIGHT_STUB / $DOCSONLY_STUB (bash) / $RUNSTEPS_STUB
 # (Python) if set, else ones that exit 0 (the real test_run_steps.py would reject the stub ci.yml,
-# whose steps have no lanes).
+# whose steps have no lanes). scripts/ci_local/test_host_packages.sh and scripts/test_lean_caps.py
+# (host self-tests since ADR 0057 amendment D) are stubs too: $HOSTPKG_STUB (bash) / $LEANCAPS_STUB
+# (Python) if set, else ones that exit 0 (the real test_lean_caps.py runs Lean and systemd-run).
 # scripts/ci_local/routecheck.sh (the routed check's step) is always a stub: $ROUTECHECK_STUB (bash)
 # if set, else one that exits 0. These edits are not under the routed check's paths, so the routed
 # check is skipped unless a case adds a file under one of them.
@@ -42,6 +44,8 @@ mkcommit() {
   printf '%s\n' "${PREFLIGHT_STUB:-echo test_preflight stub}" >"$T/test_preflight.sh"
   printf '%s\n' "${DOCSONLY_STUB:-echo test_docs_only stub}" >"$T/test_docs_only.sh"
   printf '%s\n' "${RUNSTEPS_STUB:-print(\"test_run_steps stub\")}" >"$T/test_run_steps.py"
+  printf '%s\n' "${HOSTPKG_STUB:-echo test_host_packages stub}" >"$T/test_host_packages.sh"
+  printf '%s\n' "${LEANCAPS_STUB:-print(\"test_lean_caps stub\")}" >"$T/test_lean_caps.py"
   GIT_INDEX_FILE=$idx git read-tree "${MK_PARENT:-HEAD}"
   GIT_INDEX_FILE=$idx git update-index --cacheinfo "100644,$(git hash-object -w "$T/ci.yml"),.github/workflows/ci.yml"
   GIT_INDEX_FILE=$idx git update-index --cacheinfo "100644,$(git hash-object -w "$T/run_tests.py"),scripts/run_tests.py"
@@ -49,6 +53,8 @@ mkcommit() {
   GIT_INDEX_FILE=$idx git update-index --add --cacheinfo "100755,$(git hash-object -w "$T/test_preflight.sh"),scripts/test_preflight.sh"
   GIT_INDEX_FILE=$idx git update-index --add --cacheinfo "100755,$(git hash-object -w "$T/test_docs_only.sh"),scripts/test_docs_only.sh"
   GIT_INDEX_FILE=$idx git update-index --add --cacheinfo "100644,$(git hash-object -w "$T/test_run_steps.py"),scripts/ci_local/test_run_steps.py"
+  GIT_INDEX_FILE=$idx git update-index --add --cacheinfo "100755,$(git hash-object -w "$T/test_host_packages.sh"),scripts/ci_local/test_host_packages.sh"
+  GIT_INDEX_FILE=$idx git update-index --add --cacheinfo "100644,$(git hash-object -w "$T/test_lean_caps.py"),scripts/test_lean_caps.py"
   for e in "$@"; do
     case "$e" in
       rm:*) GIT_INDEX_FILE=$idx git update-index --force-remove "${e#rm:}" ;;
@@ -478,6 +484,14 @@ workflow '      - name: one
         run: echo one'
 expect host-rows 0 '^\| H2 \| Host self-test: scripts/test_docs_only.sh \| passed \| 0 \|'
 expect host-rows-h3 0 '^\| H3 \| Host self-test: scripts/ci_local/test_run_steps.py \| passed \| 0 \| [0-9.]+ \| host \|'
+expect host-rows-h4 0 '^\| H4 \| Host self-test: scripts/ci_local/test_host_packages.sh \| passed \| 0 \|'
+expect host-rows-h5 0 '^\| H5 \| Host self-test: scripts/test_lean_caps.py \| passed \| 0 \|'
+LEANCAPS_STUB='import sys; print("lean caps stub fails"); sys.exit(1)' \
+  expect host-h5-fails 1 '^\| H5 \| Host self-test: scripts/test_lean_caps.py \| FAILED \| 1 \|'
+# the record names how the host clone got its Lean packages (lead, 2026-11-24): the stub repository
+# has no .lake/packages at CI_LOCAL_PACKAGES's default unless the shared checkout's manifest matches,
+# so either line is a pass here; the decision itself is scripts/ci_local/test_host_packages.sh's
+expect host-packages-line 0 "^- Host clone's Lean packages: (symlinked from|fetched by lake)"
 # H3 (a Python self-test, run with python3) failing: FAILED, the container never started
 RUNSTEPS_STUB='import sys; print("run_steps stub fails"); sys.exit(1)' \
   expect host-h3-fails 1 '^\| H3 \| Host self-test: scripts/ci_local/test_run_steps.py \| FAILED \| 1 \|'
@@ -507,7 +521,7 @@ if cmp -s scripts/ci_local.sh "$T/rcclone/scripts/ci_local.sh"; then
 else
   sha=$(mkcommit)
   "$T/rcclone/scripts/ci_local.sh" "$sha" >"$T/host-row-lost.out" 2>&1; rc=$?
-  if [ "$rc" -eq 2 ] && grep -q '^## Run .*: ERROR (host self-tests: 2 rows, expected 3)' "$T/records/$sha.md" 2>/dev/null
+  if [ "$rc" -eq 2 ] && grep -q '^## Run .*: ERROR (host self-tests: 4 rows, expected 5)' "$T/records/$sha.md" 2>/dev/null
   then echo "ok   host-row-lost (exit $rc)"
   else echo "FAIL host-row-lost: exit $rc (output $T/host-row-lost.out)"; fails=$((fails + 1)); fi
   rm -f "$T/records/$sha.md"
