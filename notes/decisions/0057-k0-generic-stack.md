@@ -4469,6 +4469,67 @@ independent of `ρ`). **`val_sep` is exempted as the tenth class-O lemma**, with
 > the gap stays recorded. Push; stop for a short confirmation of the
 > extended scan, liftDiv_ratK and M-2′.
 
+## Build notes: K0-3 (in progress; branch `adr57-k03-build`)
+
+**Step 1 (2026-11-25).** Modules in `~/scratch/adr57/k03/deps/g5_port_order.txt`'s order (the import
+closure of (a)'s 91 modules: 105 modules, 18,560 lines, of which 14 are imported but not reached;
+`G5.Pad`, `Rep`, `RepExt`, `PrinComplete` already have K0-2b's copies in `Risch.GC.K` and are imported,
+the other unreached ones are pruned, their imports passed through). Port script
+`~/scratch/adr57/k03/build/port5.py` (K0-2b's `port.py` for G5: namespace `Risch.G5.K`; names shared
+with ℚ namespaces qualified as `Risch.GC.K.x`, since the parent namespace `Risch.G5`'s ℚ names shadow
+opened ones).
+
+- `Risch/G5/K/Defs.lean`: Appendix D.1–D.3 verbatim (namespace `Risch.GC.K`); `ServiceQ.lean`:
+  `degOnePrimeQ` (K0-R3) with its proofs.
+- Ported: `Run` (K0-G2 `checkK5_discRankK`, K0-G4 `checkTor5_soundK`, K0-G7 `rischG5_srcK`), `RedDefs`,
+  `Internal` (`G5.Defs`' internal section), `RedBasic`, `Det`, `RouteBDefs`, `TaylorPrefix`, `ValPi`,
+  `GoodPrime` (K0-G9 `exists_good_prime5K`, the bound from the service's `cofinite` and `least`
+  instead of `main`'s denominator size), `IntBasis`, `Branch`, `OrderBranch`. Reused unchanged
+  (generic or field-free): `RiemDefs`, `HoloCount`, `Sheets`, `EvQ`; of `NormWdiv` only the generic
+  `sum_zip_fin` is reached.
+- **Calibration (the lead: recorded as evidence):** 2,031 K lines for 2,127 ported ℚ lines, **ratio
+  0.95** (0.74 counting the 628 lines reused unchanged), against D-6's 1.06–1.3. Below because
+  generic lemmas are reused rather than copied, and scope (a)'s closure is per declaration, not per
+  module.
+- Proof-internal K definitions (no headline statement reads them): `RedDefs` `σK`, `toKKσ`,
+  `redPolyσ`, `ptsRedσ`, `redDivσ`, `pContσ` (`padicValRat` read as `Padic.valuation ∘ σ₀`), `primBσ`,
+  `redFnσ`, with D.5's `InRK`, `evKσ`, `OverPlσ` verbatim; `Internal` `qpPolyσ`, `sheetExpσ`,
+  `shiftQpσ`, `baseWK`, `piHatK`; `RouteBDefs` `checkK5RestK`, `discRank5RestK`; `Run`'s `rfl`
+  bridges `extSK_eq`, `extDK_eq`, `scaleM_eq` (D.2's `extSK`/`extDK` duplicate `Risch.GC.K.Pad`'s
+  `extS`/`extD`; D.2 unchanged).
+- Checks: `lake build Risch`; no `sorry`/`admit`/`native_decide` in `Risch/G5/K`; `check_imports.py`;
+  `preflight.sh`; axioms of the 340 declarations of `Risch.G5.K.*` within the three (a planted
+  `sorry` caught); Appendix D's texts of K0-G2, G4, G7, G9 pinned (`~/scratch/adr57/k03/pin1.lean`;
+  two perturbed pins rejected); K0-G9's `superF` is written `Risch.GC.K.superF` (spelling only).
+- Scans on `Risch.G5.K.*` (`Scan3`, `Scan7`): the class-O lemmas `mem_pow_iff_spec`,
+  `spec_eq_zero_of_not_mem`, `spec_ge_of_mem`, `spec_nonneg` (ported without `K`-agreement; T9 not
+  hit), `map_rhoW` (class B), `val_piHat(_of)` (class E), and the binders below.
+
+**T8 at step 1: the lead's decision (2026-11-25), verbatim.**
+
+> T8 decision: (a). Add class "σ (kind 1)" to D-4, listing these by
+> name (RedBasic's seven, order_on_branch, isInt_zero_res_zero, the
+> service's Realizes fields and generated lemmas). Admission test, for
+> T8 to apply at each step: the statement is the ℚ text with
+> algebraMap ℚ _ replaced by an explicit embedding argument; it holds
+> for every embedding; it claims nothing about the embedding (no
+> K-linearity, no relation between maps); if it needs the service's own
+> embedding, it says so by a Realizes hypothesis. Any binder failing
+> the test stops for my sign-off. Record step 1's ratio (0.95) as
+> calibration evidence. Send the T1 table when the timings finish, then
+> the trust-base items for sign-off before step 1's gate (or continue
+> to step 2 if you'd rather gate after several steps; your call, as
+> long as nothing merges without sign-off).
+
+**D-4, class σ (kind 1)** (added at step 1; admission test above, applied by T8 at every step):
+
+| module | statements |
+|---|---|
+| `RedBasic` | `degK_ptsRedσ`, `degK_redDivσ`, `redDivσ_add`, `redPolyσ_X`, `redPolyσ_map_int`, `not_overPlσ_off`, `overPlσ_card_inf` |
+| `OrderBranch` | `order_on_branch` (also class E: `PlaceIs`) |
+| `GoodPrime` | `isInt_zero_res_zero` (the service's embedding, by `R.Realizes σ`) |
+| `Defs` (D.1) | `DegOnePrime.Realizes.isInt_iff`, `.res_eq`, `DegOnePrimeSystem.realizes`, and the generated `DegOnePrimeSystem.mk.inj`, `.injEq`, `.sizeOf_spec`; `degOnePrimeQ`'s generated proof terms |
+
 ## Appendix D (amendment D, draft v3): the Lean texts (`~/scratch/adr57/k03/AppD.lean`)
 
 Compiles on `main` `ae8ce7e9` (`lake env lean`, no errors; `sorry` warnings for the statements the
