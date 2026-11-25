@@ -109,13 +109,79 @@ def LvlK.mapF (φ : K → K') : (n : ℕ) → LvlK K n → LvlK K' n
   | 0 => Frac.mapF φ
   | n + 1 => Frac.mapF (LvlK.mapF φ n)
 
+open CompPoly CPolynomial in
+/-- `polyMapF` is `Polynomial.map` on the meanings. -/
+theorem polyMapF_toPoly {A B : Type} [Field A] [DecidableEq A] [Field B] [DecidableEq B]
+    (φ : A →+* B) (p : CPolynomial A) : (polyMapF φ p).toPoly = p.toPoly.map φ := by
+  have hl : ∀ l : List ℕ,
+      (l.foldr (fun i acc => CPolynomial.C (φ (p.coeff i)) * CPolynomial.X ^ i + acc) 0).toPoly =
+        (l.map fun i => Polynomial.C (φ (p.coeff i)) * Polynomial.X ^ i).sum := by
+    intro l
+    induction l with
+    | nil => simp [CPolynomial.toPoly_zero]
+    | cons a l ih =>
+      simp only [List.foldr_cons, List.map_cons, List.sum_cons, CPolynomial.toPoly_add,
+        CPolynomial.toPoly_mul, CPolynomial.toPoly_pow, CPolynomial.C_toPoly,
+        CPolynomial.X_toPoly, ih]
+  have hr : ∀ (n : ℕ) (f : ℕ → Polynomial B),
+      ((List.range n).map f).sum = ∑ i ∈ Finset.range n, f i := by
+    intro n f
+    induction n with
+    | zero => simp
+    | succ n ih => rw [List.range_succ, List.map_append, List.sum_append, Finset.sum_range_succ, ih]; simp
+  rw [polyMapF, hl, hr]
+  conv_rhs => rw [Polynomial.as_sum_range' (p.toPoly.map φ) (p.natDegree + 1)
+    (by rw [natDegree_toPoly]; exact Nat.lt_succ_of_le Polynomial.natDegree_map_le)]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [Polynomial.coeff_map, ← coeff_toPoly, Polynomial.C_mul_X_pow_eq_monomial]
+
+/-- `Frac.mapF` is the coefficient map of rational functions on the meanings. -/
+theorem Frac.toRF_mapF {A B : Type} [Field A] [DecidableEq A] [Field B] [DecidableEq B]
+    (φ : A →+* B) (f : Frac A) : Frac.toRF (Frac.mapF φ f) = ratFuncMap φ (Frac.toRF f) := by
+  have e : ∀ P : Poly B, Frac.toRF (Frac.ofP P) = algebraMap _ (RatFunc B) P.toPoly := fun P => by
+    rw [Frac.toRF_ofP, RatFn.toRatFunc_ofPoly]
+  rw [Frac.mapF, ← Frac.toRFHom_apply, map_div₀, Frac.toRFHom_apply, Frac.toRFHom_apply, e, e,
+    polyMapF_toPoly, polyMapF_toPoly, ← ratFuncMap_algebraMap, ← ratFuncMap_algebraMap, ← map_div₀]
+  rfl
+
+/-- `Frac.mapF` along a ring hom, as a ring hom (proofs only). -/
+noncomputable def Frac.mapRingHom {A B : Type} [Field A] [DecidableEq A] [Field B] [DecidableEq B]
+    (φ : A →+* B) : Frac A →+* Frac B where
+  toFun := Frac.mapF φ
+  map_one' := Frac.toRF_injective (by rw [Frac.toRF_mapF, Frac.toRF_one, map_one, Frac.toRF_one])
+  map_mul' x y := Frac.toRF_injective (by
+    rw [Frac.toRF_mapF, Frac.toRF_mul, map_mul, Frac.toRF_mul, Frac.toRF_mapF, Frac.toRF_mapF])
+  map_zero' := Frac.toRF_injective (by rw [Frac.toRF_mapF, Frac.toRF_zero, map_zero, Frac.toRF_zero])
+  map_add' x y := Frac.toRF_injective (by
+    rw [Frac.toRF_mapF, Frac.toRF_add, map_add, Frac.toRF_add, Frac.toRF_mapF, Frac.toRF_mapF])
+
+theorem Frac.mapF_C {A B : Type} [Field A] [DecidableEq A] [Field B] [DecidableEq B]
+    (φ : A →+* B) (c : A) : Frac.mapF φ (Frac.C c) = Frac.C (φ c) :=
+  Frac.toRF_injective (by rw [Frac.toRF_mapF, Frac.toRF_C, ratFuncMap_C, Frac.toRF_C])
+
+theorem Frac.mapF_X {A B : Type} [Field A] [DecidableEq A] [Field B] [DecidableEq B]
+    (φ : A →+* B) : Frac.mapF φ (Frac.X : Frac A) = Frac.X :=
+  Frac.toRF_injective (by
+    rw [Frac.toRF_mapF, Frac.toRF_X, ← RatFunc.algebraMap_X, ratFuncMap_algebraMap,
+      Polynomial.map_X, RatFunc.algebraMap_X, Frac.toRF_X])
+
 /-- **TB-S0b (statement).** Along a ring hom, `LvlK.mapF` is a ring hom commuting with `up`, `x`,
 `t` and the constants (plan: `toRF (Frac.mapF φ f) = RatFunc.map φ (toRF f)` via
 `toPoly_mapRingHom` and `polyMapF = mapRingHom`; `toRF` is injective; induction on `n`). -/
 theorem LvlK.mapF_hom (φ : K →+* K') (n : ℕ) :
     ∃ ψ : LvlK K n →+* LvlK K' n, ⇑ψ = LvlK.mapF φ n ∧ ψ (LvlK.x n) = LvlK.x n ∧
       ∀ c, ψ (LvlK.cst n c) = LvlK.cst n (φ c) := by
-  sorry
+  induction n with
+  | zero => exact ⟨Frac.mapRingHom φ, rfl, Frac.mapF_X φ, fun c => Frac.mapF_C φ c⟩
+  | succ n ih =>
+    obtain ⟨ψ, hψ, hx, hc⟩ := ih
+    refine ⟨Frac.mapRingHom ψ, ?_, ?_, fun c => ?_⟩
+    · show Frac.mapF ψ = Frac.mapF (LvlK.mapF φ n)
+      rw [hψ]
+    · show Frac.mapF ψ (Frac.C (LvlK.x n)) = Frac.C (LvlK.x n)
+      rw [Frac.mapF_C, hx]
+    · show Frac.mapF ψ (Frac.C (LvlK.cst n c)) = Frac.C (LvlK.cst n (φ c))
+      rw [Frac.mapF_C, hc]
 
 /-- **TB-D1.** The coefficient map of a tower (a step `log u` whose image is `0` cannot occur
 along a ring hom, TB-S0b; it is mapped to `exp 0`, which `towEq` then rejects). -/
