@@ -358,3 +358,28 @@ entry.
 - **Suggested fix (the lead, 2026-11-24):** memoize the walk (each constant's verdict computed once
   per run). It is a trust-base change: its controls must still behave.
 - **Found by:** K0-2b's gate (`9fe69a0`), 2026-11-24.
+
+## 23. The tower builder's rescaled generators and large input powers are slow (performance limits)
+
+- **What:** with ADR 0055 v4's exponent cap removed, the builder never refuses on size, but tower
+  elements of high degree are slow. Through `buildFQ` and the checker (the review's `report`, nice 19,
+  other compiles alongside): `e^{x/6} + eˣ` 1.7 s, `e^{x/30} + eˣ` 33.9 s, `e^{x/210} + eˣ` not
+  finished after 15 min (a rescaled `x`-dependent exp generator: `eˣ = t²¹⁰`); `x^10`, `x^40`,
+  `x^160`, `x^1000` (a `zpow` whose exponent is in the input) 18 ms, 164 ms, 4.8 s, 912 s. Exp
+  *constants* are not affected (`e + e^{1/2} + … + e^{1/37}` builds: powers in `FQ` by repeated
+  squaring).
+- **Where:** `notes/decisions/0055-tower-builder.md` § "Pre-sign-off checklist (CLAUDE.md), v5",
+  item 9 (beside the sample's timeouts); in the draft, `visitC`'s `genE` clause (`npowB t d`, the
+  rescaled generator's `tᵈ`) and its `zpow` clause (`v ^ z`); the level arithmetic over `FQ`
+  (`Risch/FF/Field.lean` (`FQ`), unreduced fractions) and `Risch/TowerK/Check.lean` (`radProdK`).
+- **Why it is debt:** both shapes are in the class (`sfIn`, transcendental) and TB-S8 claims a
+  certificate for them; the claim holds, but the run is impractical past a few hundred in degree.
+  It is a reach limit like the sample's 37 timeouts, not a refusal.
+- **Suggested fix:** measure first (where the time goes: the multiplications, or the fraction
+  normalization of high-degree elements); then `zpow` by repeated squaring (`zpowB`, already proved
+  equal to `^`), and a rescaled generator kept as `tᵈ` symbolically (a monomial) instead of
+  expanding `eˣ = tᵈ` in every value. Add timed guards at the degrees above.
+- **Found by:** the confirmation review of ADR 0055 v4 (second report, L-3),
+  `notes/reviews/2026-11-24-adr55v4-2.md`; recorded at the lead's request, 2026-11-24.
+- **Pending:** branch `adr55-tower-builder` (the draft is not on `main`); the citations become
+  checkable when ADR 0055's build lands.
