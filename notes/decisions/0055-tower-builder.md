@@ -56,6 +56,247 @@ trigger. D4 refuse rootOverLog with a proved meaning (out of the transcendental 
 FQ(k+3) (no more than 3 new constants measured). Write the Lean draft and the full checklist
 (--strict-listings); stop for my review brief."
 
+## Signed off (2026-11-25): the confirmation of TB-S12 and the fixes before stage 2
+
+### The lead's decision on v5's confirmation (2026-11-25), verbatim
+
+> ADR 0055 v5 confirmation: copy ~/scratch/review-adr55v5/REPORT.md
+> into notes/reviews/ with the provenance check. ADR 0055 v5 signed off
+> (stage 1 and stage 2 statements as written), with the TB-S12 proof
+> plan fixed before stage 2: M-1 invariant 2 restated (integral on
+> every exp generator; preservation including exp-generator-set
+> stability; badE in the last step), Ex2 as a permanent guard; L-1
+> invariant 3 covers splits (log-constant coordinates only, fr
+> unchanged) and dependent ledgers; L-2 hc stated as the fourth
+> invariant of Reached, listed with TB-S12a/b. N-1 replace the control
+> with the reason-free form (every TowerBuilderFQ builds x). N-2 add
+> mutants dropping splitAt from unsplit and skipping mergeE's divisor
+> update. Record the in-class observation. Update the three "entry 21"
+> citations to entry 23 by heading. Merge the ADR docs-only under the
+> lock, then start stage 1's build under its stop trigger (14,625
+> calibrated), stopping for trust-base sign-off before its gate.
+
+The report is `notes/reviews/2026-11-25-adr55v5.md` (REPORT verbatim, with its provenance check).
+**The signed-off draft is `notes/decisions/0055-draft/signed/`**: v5's `Draft.lean`, `TestsBody.lean`
+and `TestsEd.lean` with the changes below. v5's statements are signed off as written, with one
+statement added (TB-S12c) and one proved control replaced (`builder_builds_x`). No other statement or
+definition changes.
+
+### Resolutions
+
+| finding | resolution | where |
+|---|---|---|
+| M-1 TB-S12a's invariant 2 is false as stated (`Ex2`, `Ex1`) | restated: after `(0, p)`, `p`'s coefficients on every **exp** generator are integral; preservation proved including the stability of the set of exp generators; the last step cites `badE` (below). `Ex2` is a permanent guard (P4) | "TB-S12a: freshness (the proof), as signed off"; `loopStep_fresh`'s docstring; `TestsEd.lean` P4 |
+| L-1 invariant 3 omits splits and dependent ledgers | both cases added (below) | the same section |
+| L-2 TB-S12b's `hc` is an unstated invariant | stated as **TB-S12c**, `reached_charged_kinds` (`sorry`, stage 2), the fourth invariant of `Reached`, listed with TB-S12a/b; `fuelOf_sufficient`'s docstring cites it | `Draft.lean`; failure-site row "the fuel's measure does not decrease" |
+| N-1 the control is stated for one fixed reason | replaced by the reason-free form **`builder_builds_x`** (proved): every `TowerBuilderFQ` builds `x`, for every representative. Test P3 derives from it that no builder refuses every input whatever reason it gives on each (the old control's statement, for any refusal pattern) | `Draft.lean` (Guard section); `TestsBody.lean` P3 |
+| N-2 no mutant targets split or re-basing freshness | M59 (`splitAt` dropped from `unsplit`) and M60 (`mergeE` keeps the old divisor) | `signed/mutants_n2.json`; item 8 below |
+| observation: in-class inputs never take the tower-rescale branch (argued) | recorded below, not relied on | "The in-class observation" |
+| (the lead) the three "entry 21" citations | now cite known debt entry 23, "The tower builder's rescaled generators and large input powers are slow (performance limits)", by heading | v5's resolutions row L-3, v5 item 9, `notes/reviews/2026-11-24-adr55v4-2.md`'s row L-3 |
+
+### TB-S12a: freshness (the proof), as signed off
+
+Let `rn` be reached (`Reached`), and let `loopStep … rn tw = .inr (rn', tw', b)`. The new pairs are
+`ps.map (2, ·)` (a split, `ps ≠ []`), `[(0, p)]` (a tower rescale at exp position `p`) or `[(1, p)]`
+(a re-basing at exp position `p`). Freshness follows from three invariants of reached choices, each
+by induction on `Reached`. A fourth invariant, TB-S12c, gives `charged_le`'s `hc`.
+
+1. **Splits** (unchanged from v5). `rescaleS ps` is returned only with `ps = unsplit.eraseDups`,
+   where `unsplit` lists log positions not in `rn.splitAt`, and it is non-empty (the branch's guard).
+   `splitAt` only grows, and `(2, g) ∈ charged ↔ g ∈ splitAt` (the two are appended together). So
+   the new `(2, g)` are fresh and pairwise distinct (`eraseDups`).
+2. **Tower rescales** (restated; review of v5, M-1). Invariant: if `(0, p) ∈ rn.charged`, then in
+   every pass from `rn`, position `p`'s coefficient vector `r` (the derivative of `p`'s argument in
+   the tower's `w`) is integral **on every exp generator**. Its log coefficients may stay fractional:
+   `Ex2`'s run after `(0, 9)` has `r = [1, 1/3]` over `gpos [1, 6]`, because `genE` uses one
+   coefficient per log *position* and the absorbing exp generator (position 1) is visited before
+   the log piece (position 6).
+   - *It holds right after the restart that charged `(0, p)`.* `.rescale … p` is returned in two
+     branches. In the `tryE` branch, every bad exp generator at `p` is rescaled (v5, H-2 (b)): the
+     absorbing one by `q = (r e).den`, the others by their denominators. In the `bad ≠ []` branch,
+     reached only with `badL = []`, every bad generator is an exp generator and is rescaled by its
+     denominator. Rescaling an exp generator by `d` multiplies `p`'s coefficient on it by `d`.
+   - *It is preserved by later restarts.* A rescale multiplies a coefficient by its `d`. A split
+     replaces a log generator by witness pieces with integer multiplicities (`decompLv`), and an
+     absorption adds a log combination to an exp generator's argument. Both change an exp
+     generator's argument only by amounts in the log-derivative span. **The set of exp generators
+     is stable:** a generator is an exp generator when its argument's derivative is not in the span
+     (`spanQS` returns `none`), and adding a log-span amount does not move a rational derivative
+     into or out of the log-derivative span. So no exp generator becomes a log generator or
+     disappears, and `p`'s coefficients on exp generators stay integral. A re-basing changes only
+     the ledger.
+   - *Hence `(0, p)` is never charged again.* `.rescale … p` needs **`badE ≠ []`**, a fractional
+     coefficient on an exp generator, in both branches (`badE.findSome? tryE`; and `bad = badE` in
+     the second). Fractional log coefficients alone lead to `rootOverLog` (`tryE` finds no bad exp
+     generator), as on `Ex2` and `Ex1`.
+3. **Re-basings** (with splits and dependent ledgers; review of v5, L-1). Invariant: if
+   `(1, p) ∈ rn.charged`, `p`'s coordinates over the ledger's **exp-constant** entries (`fr`'s
+   coordinates) are integral. Right after the re-basing, the entries' divisors were multiplied by the
+   denominators (`mergeE`). They stay integral:
+   - later re-basings only multiply divisors (`mergeE` multiplies `lookD acc pd.1 1` by `pd.2`);
+   - tower restarts do not change `p`'s constant part (`q = v − Σ kⱼθⱼ` is read from the value, not
+     from the scales);
+   - **a split** adds `k_g·λ` to `p`'s constant part, where `λ` is a log constant of the split
+     content. It has coordinates only on log-constant ledger entries, which lead to `newE`, not to
+     `rescaleE`. So `fr` is unchanged;
+   - **dependent ledgers:** a later `newE` appends an entry (`L ++ [.expK i a]`) and does not change
+     the earlier entries or their divisors, so `p`'s coordinates on the earlier entries are
+     unchanged. `p`'s coordinate on the new entry is integral by construction (`unitV … i` scaled
+     by `lookD rn.ediv p 1`).
+
+   Hence `p` never returns `.rescaleE … p` again: that needs `fr ≠ []`.
+4. **Positions (TB-S12c, `reached_charged_kinds`; review of v5, L-2).** Every charged pair is at a
+   position of `e₀`'s subterms of its kind: `(2, p)` at a log, `(0, p)` and `(1, p)` at an exp, in
+   range. `rescaleS` lists `gpos` of log generators; `.rescale`/`.rescaleE` carry the exp position
+   being visited; `(e₀.mapC ι).subterms` and `e₀.subterms` agree position by position. This is
+   `charged_le`'s `hc`.
+
+So every appended pair is fresh (TB-S12a). With TB-S12c and TB-S12b, at most `2·nEL e₀` pairs are
+ever charged, so at most `2·nEL e₀` restarts happen, and `fuelOf e₀ = 2·nEL e₀ + 1` passes suffice
+(TB-S12, `fuelOf_sufficient`). The argument uses only `sfIn`.
+
+### The in-class observation (the review's, argued, not machine-checked; not relied on)
+
+Under `complete`'s hypotheses (`ChainTrans`: every exp/log value lies in `F` or is transcendental
+over `F`), a tower rescale at `p` would mean `exp(v)^d ∈ F(…)` with `exp(v) ∉ F(…)`. Then `exp(v)`
+is algebraic over `F` but not in it, which `ChainTrans` excludes. If so, in-class inputs never
+take the tower-rescale or absorption branch, and H-2's fix matters only outside the class. Every
+`(0, p)` run the review found (Ed, Ed1, Ex1, Ex2) ends in `rootOverLog`, which fits this reading.
+TB-S12a still covers the case, since it assumes only `sfIn`. Stage 2 may use the observation to
+simplify L5, but no statement depends on it.
+
+### Statements (changes at sign-off)
+
+| id | name | change |
+|---|---|---|
+| TB-S12a | `loopStep_fresh` | statement unchanged; docstring's plan restated (invariants 2 and 3) |
+| TB-S12b | `charged_le` | unchanged |
+| **TB-S12c** | `reached_charged_kinds` | **new** (`sorry`, stage 2): `charged_le`'s `hc` holds on every `Reached` choice |
+| TB-S12 | `fuelOf_sufficient` | statement unchanged; docstring cites TB-S12c |
+| guard | `builder_builds_x` | **new, proved**; replaces `refuseAll_not_builder` |
+
+### Changed expectations (rule 14; no `integral`/`notElementary` flip)
+
+None. The new guard P4 (`Ex2`: `charged = [(2, 6), (0, 9)]`, `rootOverLog`, a fractional log
+coefficient at position 9 after the rescale) asserts v5's behaviour (the review's run).
+
+### 7. Failure-site table (as signed off)
+
+| failure site | excluded by |
+|---|---|
+| a subterm's value is wrong in the structure (a rewrite, a shift, a rescaled or rebased generator) | `repOfC_sound`, `repOfC_specialize` |
+| the ledger's fact `E(a) = b` is false at the reading | `repOfC_sound`, `repOfC_specialize` |
+| a symbol's value does not exist (`κ ∉ P`) | `repOfC_specialize`, `absorbed_nonvacuous` |
+| the descent's tower (its derivation) or top value is not the lift | `repOfC_specialize` |
+| the symbols are read where a value's denominator vanishes (v3: no coefficient is read) | `walk_specialize`, `repOfC_specialize` |
+| a rescaled generator's argument `/d`, or a shift, or a ledger exponent, is not in `A` (restored, L3; H1) | `repOfC_sound`, `repOfC_specialize`, `absorbed_nonvacuous`, `cS_div`, `cS_real` |
+| the tower is irregular | `repOfC_sound`, `repOfC_specialize` |
+| a subterm is left without a value (restored, L3) | `repOfC_sound` |
+| an answer is read at dependent symbol values | `integrateC_sound`, `ledgerFreeB_sound` |
+| a known relation refutes `ranGen`'s hypothesis | `ledgerFreeB_sound`, `ledgerFree_values`, `logIndepFQ_sound`, `integrateC_sound` |
+| a `notElementary` answer at generic symbols read at the actual values (restored, L3) | `repOfC_specialize`, `integrateC_sound` |
+| an answer changes where ADR 0044's run answers | `integrateC_viaP` |
+| the builder's certificate is rejected | `buildC_checked` |
+| an input in the class (`sfIn`) is refused, or `internal` happens | `buildFQ_complete`, `buildFQ_refused_meaning` |
+| an in-class input exhausts the fuel (new, H2) | `fuelOf_sufficient` |
+| a refusal's meaning is vacuous (new, H2: the trace is no longer read) | `buildFQ_refused_meaning` |
+| a refusal's reason is false | `buildFQ_refused_meaning` |
+| a symbol reaches a generator's derivation in the SF class (new, M1) | `sfIn_towerSF` |
+| a witness generator's log is outside the value field (new, H3: such certificates claim nothing) | `integrateC_sound` |
+| no realization exists | `absorbed_nonvacuous`, `cS_div`, `cS_real`, `exists_realK` |
+| the lifts are not ring homs | `FQL.liftFn_hom`, `LvlK.mapF_hom` |
+| an exp constant's power is too deep to compute (v4, re-review H-A: the cap removed) | `npowB_eq`, `zpowB_eq`, `buildFQ_complete` |
+| the builder escapes completeness by a run-decided refusal (v4, re-review H-A; with the negative control, item 12) | `buildFQ_complete` |
+| the fuel's measure does not decrease (v4, re-review L-1; v5: stated about the step; signed off: `hc` stated, review of v5 L-2) | `loopStep_fresh`, `charged_le`, `reached_charged_kinds`, `fuelOf_sufficient` |
+| a restart charges an exp position twice (v5, review of v4 H-2) | `loopStep_fresh` |
+| `complete`'s hypotheses are unsatisfiable, so a refuse-everything builder is an instance (v5, review of v4 L-1; signed off: reason-free, review of v5 N-1) | `builder_builds_x`, `exists_realK`, `x_in_class`, `exists_algIndep_reals` |
+| `rootOverLog` is read as out of the class on an input outside `sfIn` (v5, review of v4 L-2) | `buildFQ_refused_meaning` |
+
+Command and output (from `~/scratch/wt-adr55`):
+
+```
+$ python3 scripts/check_failure_sites.py notes/decisions/0055-tower-builder.md \
+    --section "7. Failure-site table (as signed off)" --draft notes/decisions/0055-draft/signed/Draft.lean
+ok   row a subterm's value is wrong in the structure (a rewrite, a shift, a rescaled or rebased generator): repOfC_sound, repOfC_specialize
+ok   row the ledger's fact `E(a) = b` is false at the reading: repOfC_sound, repOfC_specialize
+ok   row a symbol's value does not exist (`κ ∉ P`): repOfC_specialize, absorbed_nonvacuous
+ok   row the descent's tower (its derivation) or top value is not the lift: repOfC_specialize
+ok   row the symbols are read where a value's denominator vanishes (v3: no coefficient is read): walk_specialize, repOfC_specialize
+ok   row a rescaled generator's argument `/d`, or a shift, or a ledger exponent, is not in `A` (restored, L3; H1): repOfC_sound, repOfC_specialize, absorbed_nonvacuous, cS_div, cS_real
+ok   row the tower is irregular: repOfC_sound, repOfC_specialize
+ok   row a subterm is left without a value (restored, L3): repOfC_sound
+ok   row an answer is read at dependent symbol values: integrateC_sound, ledgerFreeB_sound
+ok   row a known relation refutes `ranGen`'s hypothesis: ledgerFreeB_sound, ledgerFree_values, logIndepFQ_sound, integrateC_sound
+ok   row a `notElementary` answer at generic symbols read at the actual values (restored, L3): repOfC_specialize, integrateC_sound
+ok   row an answer changes where ADR 0044's run answers: integrateC_viaP
+ok   row the builder's certificate is rejected: buildC_checked
+ok   row an input in the class (`sfIn`) is refused, or `internal` happens: buildFQ_complete, buildFQ_refused_meaning
+ok   row an in-class input exhausts the fuel (new, H2): fuelOf_sufficient
+ok   row a refusal's meaning is vacuous (new, H2: the trace is no longer read): buildFQ_refused_meaning
+ok   row a refusal's reason is false: buildFQ_refused_meaning
+ok   row a symbol reaches a generator's derivation in the SF class (new, M1): sfIn_towerSF
+ok   row a witness generator's log is outside the value field (new, H3: such certificates claim nothing): integrateC_sound
+ok   row no realization exists: absorbed_nonvacuous, cS_div, cS_real, exists_realK
+ok   row the lifts are not ring homs: FQL.liftFn_hom, LvlK.mapF_hom
+ok   row an exp constant's power is too deep to compute (v4, re-review H-A: the cap removed): npowB_eq, zpowB_eq, buildFQ_complete
+ok   row the builder escapes completeness by a run-decided refusal (v4, re-review H-A; with the negative control, item 12): buildFQ_complete
+ok   row the fuel's measure does not decrease (v4, re-review L-1; v5: stated about the step; signed off: `hc` stated, review of v5 L-2): loopStep_fresh, charged_le, reached_charged_kinds, fuelOf_sufficient
+ok   row a restart charges an exp position twice (v5, review of v4 H-2): loopStep_fresh
+ok   row `complete`'s hypotheses are unsatisfiable, so a refuse-everything builder is an instance (v5, review of v4 L-1; signed off: reason-free, review of v5 N-1): builder_builds_x, exists_realK, x_in_class, exists_algIndep_reals
+ok   row `rootOverLog` is read as out of the class on an input outside `sfIn` (v5, review of v4 L-2): buildFQ_refused_meaning
+failure-site check passed (27 rows, draft notes/decisions/0055-draft/signed/Draft.lean)
+exit 0
+```
+
+### 8. Mutation table (signed-off additions)
+
+From the shared harness (`main`'s `scripts/mutate_common.py` at `19b5f331`, after the `sorry_helper`
+fix), on the signed-off draft, root `wt-adr53` at `26ee56c3` (v5's), each under the 16 GB scope at
+nice 19. The helpers are v5's with `builder_builds_x` in place of `refuseAll_not_builder`.
+
+```
+$ python3 scripts/mutate_common.py notes/decisions/0055-draft/signed/mutants_n2.json \
+    --root ~/scratch/wt-adr53 --timeout 3000 --memory-max 12288 --strict-listings
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (874.8 s, peak 4917 MB)
+M59 a split re-charges split positions: splitAt dropped from unsplit (signed off, review of v5 N-2): 8 #guard failures, 0 other errors -> caught
+M60 a re-basing re-charges: mergeE keeps the old divisor (signed off, review of v5 N-2): 7 #guard failures, 0 other errors -> caught
+summary: 2 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory []
+exit 0
+$ python3 scripts/mutate_common.py notes/decisions/0055-draft/signed/mutants_ed.json \
+    --root ~/scratch/wt-adr53 --timeout 3000 --memory-max 12288 --strict-listings
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (1059.1 s, peak 4842 MB)
+M56 a tower rescale rescales one bad exp generator only (v5, review of v4 H-2): 1 #guard failures, 0 other errors -> caught
+summary: 1 caught, 0 equivalent, ... (as above)
+exit 0
+```
+
+| mutant | tests | `#guard` failures | |
+|---|---|---|---|
+| M59 `splitAt` dropped from `unsplit` (review of v5 N-2) | `TestsBody.lean` | 8 | caught |
+| M60 `mergeE` keeps the old divisor (review of v5 N-2) | `TestsBody.lean` | 7 | caught |
+| M56 (v5) re-run with P4 (`Ex2`) added to `TestsEd.lean` | `TestsEd.lean` | 1 | caught |
+
+The Ed spec's BASE passing shows the new guard P4 holds on the signed-off draft. v5's other 54
+mutants (item 8 of v5) are not re-run: the signed-off draft differs from v5's only in docstrings,
+TB-S12c (a `sorry` statement) and the proved control, none of which the mutants or the executable
+tests read. The harness does not say which guards failed, so the review's expectation (guard P1's
+`Nodup` on CE2 and EP5) is not separately confirmed. Outputs: `0055-draft/signed/out/`.
+
+### 12. Negative controls are non-vacuous (as signed off)
+
+`builder_builds_x` (proved) replaces `refuseAll_not_builder` as the record. The signed-off draft, compiled with its proofs (`lake env lean`
+on `Draft.lean` plus four `#print axioms` lines, at `wt-adr53` `26ee56c3`, the v5 root; exit 0, no
+error, 19 `sorry` declarations: v5's 18 and TB-S12c):
+
+```
+'Risch.TB.builder_builds_x' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.TB.exists_realK' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.TB.x_in_class' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.TB.exists_algIndep_reals' depends on axioms: [propext, Classical.choice, Quot.sound]
+```
+
+Output: `0055-draft/signed/out/axioms.out`.
+
 ## v5 (2026-11-24): the confirmation's fixes (TB-S12)
 
 ### The lead's decision on v4's confirmation (2026-11-24), verbatim
@@ -88,7 +329,7 @@ the mutation spec `v5/mutants.json`.
 | H-2 (second report) one exp position charged twice (`Ed`) | option (b): in `bstep`'s exp branch, when `tryE` absorbs the log fractions through one exp generator, the restart rescales **every** bad exp generator: the absorbing one with its log combination, the others by their denominators. So a tower rescale at `p` leaves no fractional coefficient on an exp generator at `p`, and `p` is charged once. **Freshness:** the proof below. Guard P1: `Ed`'s `charged` is ``[(2, 8), (0, 13)]``, duplicate-free (v4: `[(2, 8), (0, 13), (0, 13)]`), and its refusal is unchanged (`rootOverLog`); `chargedOf C3 = [(0, 4)]` | `bstep`; guard P1; mutants M56 (one generator only), M58 (a rescale not charged) |
 | L-1 (both reports) the negative control shows only that one proof term fails | **proved in the draft:** `exists_algIndep_reals` (`n` algebraically independent reals: a transcendence basis of `ℝ` over `ℚ` is infinite, from Mathlib's `exists_isTranscendenceBasis`, `Algebra.IsAlgebraic.cardinalMk_le_max`, `Algebra.cardinalMk_adjoin_le`, `Cardinal.mk_real`); `exists_realK` (`∃ κ : FQ k →+* ℂ, RealK κ`, by `FQ`'s `evalFQ_exists` into `ℝ`, then `ℝ → ℂ`); `x_in_class` (`e₀ = x` is defined in every `cS r`, its chain transcendental, `sfIn`); and **`refuseAll_not_builder`**: `¬ ∃ T : TowerBuilderFQ k, ∀ rep e₀, T.build rep e₀ = .error why`, for every reason. Axioms: `[propext, Classical.choice, Quot.sound]` for `refuseAll_not_builder` and `exists_realK` (`#print axioms`). v4's script control (`v4/negctl/`) is kept as a second check | Guard section; test P3 |
 | L-2 (second report) `rootOverLog` off `sfIn` is a refusal decided by the input | the run refuses `outOfScope "not sfIn"`, not `rootOverLog`, when the input is not `sfIn` (`buildCT`); `RefuseC.Meaning .rootOverLog` now **claims** `sfIn e₀ = true ∧ …` (not `sfIn e₀ = true → …`), so the reviewer's `gatedTB` is no longer an instance; `rootOverLog`'s docstring says so | `buildCT`; `RefuseC`; `RefuseC.Meaning`; guard P2; mutant M57 |
-| L-3 (second report) rescaled `x`-dependent exps and large input powers are slow | recorded as performance limits in `notes/known-debt.md` (entry 21, on branch `docs-debt-tb-perf`, pending on this branch), and in item 9 below, beside the sample's timeouts | known debt 21; item 9 |
+| L-3 (second report) rescaled `x`-dependent exps and large input powers are slow | recorded as performance limits in `notes/known-debt.md` (entry 23, "The tower builder's rescaled generators and large input powers are slow (performance limits)", merged to `main` at `1cde1d8c`), and in item 9 below, beside the sample's timeouts | known debt entry 23 (by heading, as cited); item 9 |
 
 ### TB-S12a: freshness (the proof)
 
@@ -421,7 +662,7 @@ S-E-3.1.4-694 ok 391.0 s gen sfIn=True sf=True passes=1 fuel=13   (v4: 418.9 s, 
 - **Freedom:** every built ledger is certified free. **Witnesses:** none.
 - **The runner record** (`0055-draft/v5/runner/`, as v4's): the outputs, the checksums, the README.
 
-**Performance limits** (the second report's L-3; known debt 21): rescaled `x`-dependent exp generators
+**Performance limits** (the second report's L-3; known debt entry 23, "The tower builder's rescaled generators and large input powers are slow (performance limits)"): rescaled `x`-dependent exp generators
 and large input powers are slow, though in the class and never refused. The times are the review's,
 through `report`, at nice 19 with other compiles alongside:
 
