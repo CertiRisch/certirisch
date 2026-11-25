@@ -4113,6 +4113,46 @@ exist (K0-P4, K0-P2); the build adds G5-S8/S9's analogues over `ℚ(i)` with ite
 Not done here, for the build: K0-P1–K0-P4's proofs; `degOnePrimeQ.least`, `degOnePrimeNF`'s fields;
 every D.4 statement; `close_of_hom`'s counterexample; H6's `hspan` (the generic M1-S4).
 
+### D-10. The lead's decisions on draft v1 (2026-11-24), verbatim
+
+> Decisions on amendment D: (1) soundness + exists_reduced now,
+> completeness texts signed off now and built when needed; (2) copy G5
+> into a generic chain, and raise debt 21's priority: deduplicate both
+> chains soon after K0-3; (3) exempt the nine orders-only lemmas
+> explicitly, each listed with why it holds for every map; (4) RatPart
+> approved; (5) the data-driven T1 list signed off, with ci_local.sh
+> writing per-file times into the gate record; (6) T8–T10 in principle.
+> Signed off now: put test_k0_compat.py's and test_k0_wrappers.py's
+> lake env lean calls under the rule-18 memory cap (via proclimit or
+> systemd-run), with a self-test, through the next gate. The review of
+> amendment D is starting.
+
+**(3) The class-O exemption, per lemma.** Each is universally quantified over a map out of the
+residue field `K(θ)` (or `Kμ`) and holds for every ring map of fields (injective), because its
+conclusion reads only orders, coefficients, or a root given with the map. A `K`-linearity hypothesis
+would only weaken it.
+
+| lemma | why it holds for every map |
+|---|---|
+| `mem_pow_iff_spec` | `lmap σ` maps coefficients by the injective `σ`, so it preserves `orderTop`; the statement is `IsPlaceValuation`'s for `ε` itself |
+| `spec_eq_zero_of_not_mem` | the same: `orderTop ((lmap σ) (ε a)) = orderTop (ε a) = 0` for `a ∉ P` |
+| `spec_ge_of_mem` | the same, for `z ∈ P^k` |
+| `spec_nonneg` | the same, for `z ∈ OC` |
+| `e_eq_one` | `σ` is injective, so `σ(ev y₀) ≠ 0` iff `ev y₀ ≠ 0`; the rest is about `w` alone |
+| `val_coeff_zero` | `lmap ρ` acts coefficientwise for any ring map `ρ`; the equation is `ρ` applied to coefficient 0 |
+| `val_coeff_k` | the same, coefficient `k` |
+| `val_unif` | coefficient 0 is `ρ(0) = 0`; coefficient `k` is `l · ρ(c)` with `c ≠ 0`, nonzero since `ρ` is injective |
+| `val_resgen` | its map is `AdjoinRoot.lift σ θ` with `θ` a root of `μ` under `σ`: the residue generator's coefficient 0 is the root of `μ`, which the lift sends to `θ`, for every `σ` |
+
+T9 (D-6) stays: if a port needs the hypothesis after all, the exemption was wrong, and the build
+stops.
+
+**(5) and the memory caps: built on branch `k0-prep`, through its own gate** (commits `4dcd18c2`,
+`4cb01a5d`): `test_k0_compat.py` and `test_k0_wrappers.py` run Lean through `proclimit.run_lean`;
+`scripts/ci_local/headroom.py` writes the record's test-headroom table; `scripts/t1_watch.py`
+reads it; `scripts/test_t1_watch.py` is their self-test. The memory caps' self-test is the
+existing `scripts/test_lean_caps.py` (part 3 flagged both scripts; it now flags neither).
+
 ## Appendix D (amendment D, draft v1): the Lean texts (`~/scratch/adr57/k03/AppD.lean`)
 
 Compiles on `main` `ae8ce7e9` (`lake env lean`, no errors; `sorry` warnings for the statements the
