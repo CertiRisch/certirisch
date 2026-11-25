@@ -21,6 +21,9 @@ open scoped Differential
 universe u
 
 set_option linter.unusedSectionVars false
+set_option linter.unreachableTactic false
+set_option linter.unusedTactic false
+set_option linter.unnecessarySeqFocus false
 
 section Sums
 
@@ -117,7 +120,7 @@ theorem InvC.set {s : StC K} {φ : LvlK K s.n →+* L} (h : InvC κ'' e.subterms
 theorem StC.shF_push_castSucc (s : StC K) (hs : s.sh.length = s.n) (st : StepK K s.n) (p : ℕ)
     (h : K) (f : LvlK K (s.n + 1) → LvlK K (s.n + 1)) (i : Fin s.n) :
     (s.push st p h f).shF i.castSucc = s.shF i := by
-  simp only [StC.shF, StC.push, Fin.coe_castSucc]
+  simp only [StC.shF, StC.push, Fin.val_castSucc]
   rw [List.getD_append _ _ _ _ (by rw [hs]; exact i.isLt)]
 
 theorem StC.shF_push_last (s : StC K) (hs : s.sh.length = s.n) (st : StepK K s.n) (p : ℕ)
@@ -378,10 +381,12 @@ theorem VisitedC.sh_sub {σ : List K} {Lg : List (LedgerE K)} {sub : List (ExprK
 theorem VisitedC.genL_mem {σ : List K} {Lg : List (LedgerE K)} {sub : List (ExprK K)}
     {s s' : StC K} {p : ℕ} {a : AnnC K} (hv : VisitedC σ Lg sub s p a s') :
     ∀ h', a = .genL h' → h' ∈ s'.sh := by
-  cases hv <;> first | (intro h' h; cases h; done) | skip
-  intro h' heq
-  cases heq
-  exact List.mem_append_right _ (List.mem_singleton_self _)
+  cases hv with
+  | genL b vb hv0 hh hn hb =>
+    intro h' heq
+    cases heq
+    exact List.mem_append_right _ (List.mem_singleton_self _)
+  | _ => intro h' h; cases h
 
 theorem VisitedC.regular_of {σ : List K} {Lg : List (LedgerE K)} {sub : List (ExprK K)}
     {s s' : StC K} {p : ℕ} {a : AnnC K} (hv : VisitedC σ Lg sub s p a s')

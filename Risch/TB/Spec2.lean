@@ -21,6 +21,9 @@ open scoped Differential
 universe u
 
 set_option linter.unusedSectionVars false
+set_option linter.unreachableTactic false
+set_option linter.unusedTactic false
+set_option linter.unnecessarySeqFocus false
 
 /-! ## Subterms of a mapped expression -/
 
@@ -64,8 +67,8 @@ theorem ins_mapC {φ : K₀ → K} (hφ : Function.Injective φ) (e : ExprK K₀
   have hm : e.mapC φ ∈ acc.map (ExprK.mapC φ) ↔ e ∈ acc :=
     List.mem_map_of_injective (ExprK.mapC_injective hφ)
   by_cases he : e ∈ acc
-  · rw [if_pos (hm.mpr he), if_pos he]
-  · rw [if_neg (fun h => he (hm.mp h)), if_neg he, List.map_append, List.map_singleton]
+  · simp only [hm.mpr he, he, ↓reduceIte]
+  · simp only [hm, he, ↓reduceIte, List.map_append, List.map_singleton]
 
 theorem post_mapC {φ : K₀ → K} (hφ : Function.Injective φ) (e : ExprK K₀) :
     ∀ acc : List (ExprK K₀),
@@ -584,7 +587,7 @@ theorem SpecInvC.init (hX : X′ = 1) : Nonempty (SpecInvC P0 Kc κ'' e₀ S X S
   obtain ⟨Q, hup, hX0, hXv⟩ := P0.extend (CompPoly.CPolynomial.C 1) (Polynomial.C 1)
     (by
       let _ : Differential K := ⟨0⟩
-      simp [Frac.tpRF, CompPoly.CPolynomial.C_toPoly, Const.emb]) X (by simp [Const.ev, hX])
+      simp [Frac.tpRF, Const.emb]) X (by simp [Const.ev, hX])
   let Q' : Const.LocalSpec (StC.init : StC K).T.D L := Q
   have hX' : LvlK.x (StC.init : StC K).n ∈ Q'.A := hX0
   refine ⟨⟨Q', ⟨hX', by rw [F_of hX']; exact hXv⟩, fun c hc => ?_,

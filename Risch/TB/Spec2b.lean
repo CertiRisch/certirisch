@@ -93,7 +93,7 @@ theorem TowerK.mapF_log (φ : K →+* K') {n : ℕ} (T : TowerK K n) (u : LvlK K
         (fun h => hu (LvlK.mapF_injective φ n (h.trans (by rw [← LvlK.mapRH_coe, map_zero]))))) := by
   have hne : LvlK.mapF φ n u ≠ 0 := fun h =>
     hu (LvlK.mapF_injective φ n (h.trans (by rw [← LvlK.mapRH_coe, map_zero])))
-  simp only [TowerK.mapF, dif_neg hne]
+  simp only [TowerK.mapF, hne, ↓reduceDIte]
 
 /-- **The coefficient map commutes with the tower's derivation** (as a ring hom). -/
 theorem TowerK.mapRH_D (φ : K →+* K') : ∀ {n : ℕ} (T : TowerK K n) (a : LvlK K n),
@@ -106,7 +106,7 @@ theorem TowerK.mapRH_D (φ : K →+* K') : ∀ {n : ℕ} (T : TowerK K n) (a : L
     refine Frac.mapF_derivation φ (fun c => ?_) _ _ ?_ a
     · show φ ((0 : Derivation ℤ K K) c) = (0 : Derivation ℤ K' K') (φ c)
       simp
-    · simp [Frac.tpRF, ratFuncMap_algebraMap]
+    · simp [Frac.tpRF]
   | _, .snoc T (.log u hu), a => by
     rw [TowerK.mapF_log]
     let _ : Differential (LvlK K _) := ⟨T.D⟩
@@ -145,7 +145,7 @@ theorem Frac.ofP_eval₂ (p : Poly A) : Frac.ofP p = p.toPoly.eval₂ Frac.C Fra
   rw [Frac.toRF_ofP, RatFn.toRatFunc_ofPoly, ← Frac.toRFHom_apply, Polynomial.hom_eval₂]
   conv_lhs => rw [← Polynomial.eval₂_C_X (p := p.toPoly), Polynomial.hom_eval₂]
   congr 1
-  · ext c; simp [RatFunc.algebraMap_C]
+  · ext c; simp
   · simp [RatFunc.algebraMap_X]
 
 theorem Frac.eq_ofP_div (f : Frac A) : f = Frac.ofP f.1.num / Frac.ofP f.1.den := by

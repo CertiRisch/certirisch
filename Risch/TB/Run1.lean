@@ -12,6 +12,9 @@ open scoped Differential
 universe u
 
 set_option linter.unusedSectionVars false
+set_option linter.unreachableTactic false
+set_option linter.unusedTactic false
+set_option linter.unnecessarySeqFocus false
 
 section Statements
 
