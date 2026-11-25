@@ -4661,6 +4661,13 @@ qualified). Axioms of the three: `propext`, `Classical.choice`, `Quot.sound`. Pi
 - Checks: `lake build Risch` (5111 jobs); no `sorry`; `check_imports.py`; `preflight.sh`; axiom audit
   533 (planted control caught); pins; scans 153 binder rows (all classified), 159 definitions.
 
+**T1 at step 4 (2026-11-25), interleaved: no trigger.** Branch `ef1ae89e`; gate times from `925e743a`;
+ratios 0.977–1.025; every run exit 0; peaks within 0.3%. Projected: `Adr38Tests` 97.8/240, `Adr39M4`
+233.3/480, `Adr38HGenus` 87.6, `6` 81.6, `6b` 77.0, `Adr38CTests` 82.6, `Adr38FTests` 87.9, `Adr29Checks`
+44.3 (of 240), `Adr45Checks` 343.9/576, `Adr43Checks` 283.6/504, `Adr35Checks` 248.3/480, `Adr32BChecks`
+45.7/240, `G5NonVacK` 197.4/520, `G5NonVacTor` 76.9/240, `Route2SqSlow01`–`04` 205.5, 204.9, 191.5,
+182.6 (of 336), `M2IChecks` 140.4/240 (`~/scratch/adr57/t1/k03-step4.tsv`).
+
 **T1 at step 2 (2026-11-25), interleaved: no trigger.** `main` (`~/scratch/wt-k03`) then the branch
 (`818dd06f`), file by file (`t1i.sh`); gate times from the latest gate, `925e743a` (the limits merge;
 `Busy: yes`), limits from `main`'s `run_tests.py` after it. Ratios 0.988–1.017 (step 1's order-effect
