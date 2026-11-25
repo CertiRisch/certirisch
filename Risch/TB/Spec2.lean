@@ -1142,6 +1142,20 @@ theorem repOfC_ok_some {ι : K₀ → K} {J : ℕ} {σ : List K} {e : ExprK K} {
         obtain ⟨rfl, rfl⟩ := hd
         refine ⟨by simpa using h4, by simpa using h5, (PF.regularS_iff _).mp (by simpa using h6)⟩
 
+/-- Every position is visited (any descent; no witness generator). -/
+theorem repOfC_covers {ι : K₀ → K} {J : ℕ} {σ : List K} {e : ExprK K} {c : RepCertC K₀ K}
+    {o : RepOutC K₀ K} (h : repOfC ι J σ e c = .ok o) (hW : c.hasW = false) :
+    ∀ p < e.subterms.length, ∃ v, (p, v) ∈ o.vals := by
+  obtain ⟨-, -, st, hw, hl, v, dsc, -, rfl⟩ := repOfC_ok_walk h
+  have hW' : ∀ pa ∈ c.visit, ∀ u h, pa.2 ≠ .genW u h := by
+    intro pa hpa u h' heq
+    have : c.hasW = true := List.any_eq_true.mpr ⟨pa, hpa, by rw [heq]⟩
+    rw [hW] at this; cases this
+  have hpos : PosInvC e.subterms st :=
+    walkC_induction' (PosInvC e.subterms) ⟨List.nodup_nil, fun q hq => by cases hq⟩
+      (fun _ _ _ _ _ hn hv h => h.visit hn hv) hW' hw
+  exact hpos.covers hl
+
 end S2a
 
 end Risch.TB

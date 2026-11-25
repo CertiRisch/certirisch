@@ -1018,6 +1018,7 @@ import Risch.TB.Spec2
 import Risch.TB.Spec2b
 import Risch.TB.Run1
 import Risch.TB.Ledger
+import Risch.TB.Sound3
 import Risch.TB.Builder
 import Risch.TB.Interface
 import Risch.TB.Guard
