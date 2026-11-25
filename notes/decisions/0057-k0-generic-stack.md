@@ -3739,7 +3739,27 @@ C), and S9 with φ `K`-linear (L-1). K0-3 builds on these texts.
 **Checks, T1 table, mutation table and the items for trust-base sign-off:**
 `notes/2026-11-24-k0-2b-build.md`.
 
-## Amendment D (K0-3; draft v3, 2026-11-24, for a short confirmation): GCInt's and G5's executable code and statements over `K`
+## Amendment D (K0-3; signed off by the lead, 2026-11-25, v3 with the third confirmation's lows): GCInt's and G5's executable code and statements over `K`
+
+> Amendment D signed off (v3, with the third confirmation's lows):
+> L-1″ extend the scan to Set-valued definitions and Prop inductives
+> (11 definitions, 1 theorem gained; exists_mem_LSpace already
+> restated); L-2″ move the 4 IsPlaceValuation-only theorems' stated
+> reason from class E to class O. k0-t1fix signed off: add the test
+> for a passed record that lost run_tests.tsv (the probe shows exit 2;
+> make it a control), then gate it now, first, since main has the
+> M-2′ weakness. Then merge main into adr57-k03, record the sign-off,
+> do amendment D's docs-only merge, and start K0-3's build under its
+> stop triggers (T1 from the data-driven list), stopping for trust-base
+> sign-off before each gate.
+
+**At the sign-off (2026-11-25):** L-1″ the scan also reads Set-valued definitions and Prop
+inductives (`Scan7`, below: 157 definitions, 179 theorems; 11 definitions and 1 theorem gained,
+`exists_mem_LSpace` through `LKq`, already restated over `k`); L-2″ the four `IsPlaceValuation`-only
+theorems are listed under class O in the scan's bullets, as in D-4's class-O table. No statement
+changed. `k0-t1fix` gained the control for a passed record that lost `run_tests.tsv` (exit 2, with
+and without run directories; checked to fail against `t1_watch.py` accepting `partial`).
+
 
 **v3 (after the re-review, `notes/reviews/2026-11-24-adr57d2.md`; the lead's decisions there):**
 M-1′ the scan extended to the bodies of Prop-valued definitions and their uses (`Scan5`):
@@ -3972,14 +3992,23 @@ of the instances, whatever its proof uses.** The 304 instance-only statements by
   the agreement already; `map_eval₂₂` (A, v1); `cover_fy_ne`, `finrank_adjoin_pair_eq/_le`,
   `exists_gReal(_of)`: ported with the instance from `σ`).
 
-**The extended scan (v3, re-review M-1′)** (`~/scratch/adr57/k03/scan/Scan5.lean`, output
-`scan/scan5.out`). v2's scan read theorem types for binders; a theorem whose type is `RatK ℚ D` binds
+**The extended scan (v3, re-review M-1′; at the sign-off, L-1″)** (`~/scratch/adr57/k03/scan/Scan5.lean`, output
+`scan/scan5.out`; at the sign-off `scan/Scan7.lean`, output `scan/scan7.out`, which also reads
+Set-valued definitions (tested before `whnf`, which unfolds `Set α` to `α → Prop`) and the
+constructors of Prop inductives: **157 definitions, 179 theorems**; the 11 definitions gained are
+`AlgC.CompleteOn`, `G5.LKq`, `GC.K.Key.LocalData`, `GC.Key.LocalData`, `GC.Maximal.traceRad`,
+`NonVac.Agrees`, `S2.DynLike`, `S2.RunParamsK.Sound`, `S2.ToConstLawful`, `Sqrt.SqRealization.Ys`,
+`TanP.TanCompleteOn`, and the theorem gained is `exists_mem_LSpace` (through `LKq`, already restated
+with `v : Fin n → k[X]`, D-4), `riemann_core` also using `LKq`). v2's scan read theorem types for binders; a theorem whose type is `RatK ℚ D` binds
 no map itself, yet quantifies over `ℚ`-embeddings inside `RatK`. `Scan5` finds every Prop-valued
 definition in `Risch` that binds a map or `Algebra` instance in its body, or uses such a definition
 (to a fixpoint): **146 definitions**; and every theorem in scope whose statement uses one: **178
 theorems**. By the definitions they use:
-- `PlaceIs` (76), `IsExpansion` (35), both with `IsPlaceValuation` (5), `IsPlaceValuation` (4): the map
-  is an expansion, `K`-linear by amendment B; class E;
+- `PlaceIs` (76), `IsExpansion` (35), both with `IsPlaceValuation` (5): the map is an expansion,
+  `K`-linear by amendment B; class E;
+- `IsPlaceValuation` alone (4: `mem_pow_iff_spec`, `spec_eq_zero_of_not_mem`, `spec_ge_of_mem`,
+  `spec_nonneg`): `ε` is any ring map there, not an expansion, so class E's reason does not apply;
+  class O, with the reasons in D-10 (3) (L-2″ at the sign-off);
 - `ConjK` (6: `conjK_refl`, `_symm`, `_trans`, `exists_conj_pow`, `onCurve_conj`, `ordK_conj`), `ConjK`
   with `ConjPt` (`card_conj_ge`), `ConjPt` (`conjSetoid._proof_1`), `RatK` with `ConjK` (`ratK_conj`),
   `RatK` (`ratK_transc`, `riemann_core`, `ratK_of_frob` at `ZMod p`): generic in `k`; class G, with
@@ -4125,7 +4154,8 @@ dependency order), with T1's watch list amended (D-7). New:
   a hypothesis of D-4 or the service's `σ_p`-agreement; or **the corrected scan**
   (`~/scratch/adr57/k03/scan/Scan3.lean` at the build: component-aware module matching, `→+*`, `≃+*`,
   `→ₐ`, `≃ₐ` and `Algebra`-instance binders at any depth) **and the extended scan (v3,
-  `scan/Scan5.lean`: maps in the bodies of Prop-valued definitions and the theorems that use them)**,
+  `scan/Scan5.lean`: maps in the bodies of Prop-valued definitions and the theorems that use them;
+  at the sign-off `scan/Scan7.lean`, also Set-valued definitions and Prop inductives)**,
   run on the ported modules, find a statement with a map or `Algebra` binder, direct or hidden, that
   is not in D-4's tables.
 - **T9.** A class-O statement turns out to need agreement on `K` (its port fails without it): the
