@@ -1,0 +1,11 @@
+# lake build Risch.NLM.EvenPart with Q2 applied to Risch/NLM/Defs.lean (proofs on), 2026-11-25; exit 1. Error lines only.
+error: Risch/NLM/EvenPart.lean:130:13: Tactic `cases` failed with a nested error:
+Dependent elimination failed: Failed to solve equation
+  instDistribOfSemiring.toAdd.1
+      ((ρ { v := v, c₀ := c₀, w := w, base := baseInt w }.v)′ +
+--
+error: Risch/NLM/EvenPart.lean:133:12: Insufficient number of fields for `⟨...⟩` constructor: Constructor `Eq.refl` does not have explicit fields, but 2 were provided
+error: Risch/NLM/EvenPart.lean:147:11: Tactic `cases` failed with a nested error:
+Dependent elimination failed: Failed to solve equation
+  instDistribOfSemiring.toAdd.1
+      ((ρ { v := v, c₀ := c₀, w := w, base := baseInt w }.v)′ +

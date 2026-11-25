@@ -384,7 +384,70 @@ entry.
 - **Pending:** branch `adr55-tower-builder` (the draft is not on `main`); the citations become
   checkable when ADR 0055's build lands.
 
-## 24. K0-3's pinned scans accept any declaration named like an auto-generated lemma
+## 24. `sorry_helper` kept the proofs of helpers proved in term mode or by equations (resolved 2026-11-25)
+
+- **What:** `scripts/mutate_common.py` (`sorry_helper`) found a helper's proof by searching for the
+  next `:= by` line after its name. For a helper proved in term mode (`:= expr`) or by equations
+  (`| pat => …`), that search ran past the helper and replaced a later theorem's tactic proof with
+  `sorry`, raising no error. So the helper kept its proof in every mutant's file, and the harness's
+  line "helpers sorry'd" was false for it.
+- **Where:** `scripts/mutate_common.py` (`sorry_helper`); the fix is `80866c52` (merged `40a83b8b`,
+  record `notes/ci-runs/40a83b8b0430ef395b733b033283d4cb96a74431.md`) and the follow-up `42f49417`
+  (merged `19b5f331`, record `notes/ci-runs/19b5f33146589a72d742f4faa023e5de1ff63e8d.md`). The fixed function recognizes tactic,
+  term and equation proofs (a statement's `match … with` arms are arms, not equations), and any
+  other form, a duplicate or a missing helper is a harness error (exit 2). Self-test cases h1–h8 in
+  `scripts/test_mutate_common.py` (`helper_form_cases`): one per proof form, compiled, with a
+  helper-only mutant that survives with 0 other errors only if the helper itself was sorried, and
+  negative controls (`where` proofs, no proof, a duplicate, a missing helper). Against the
+  pre-fix harness h2–h6 fail; against `80866c52`, h5 (a statement `match`) fails.
+- **Effect:** the harness counts only `#guard` failures, so a kept helper proof can only add
+  "other errors" (or time or memory) to a mutant's compile: no verdict can move between caught
+  and survived. A scan of every mutation spec on `main` and under `~/scratch` (942 with a
+  single-file draft, 7 with a list draft) found the old function misfiring only in the specs of
+  six ADRs (the others are copies of these). The old function never sorried a declaration outside
+  the helper list: each misfire landed on a later helper, or on a statement the draft had already
+  sorried. Helpers that kept their proofs:
+
+  | ADR | spec | helpers that kept their proofs |
+  |---|---|---|
+  | 0011 amendment A | `notes/research/hyp-even-part/mutants.json` | 9 (`rischHyp_soundA`, `rischHypB_soundA`, `rischHypK_soundA`, `rischHyp_fullCert`, `rischHypB_fullCert`, `rischHypK_fullCert`, `rischTor_fullCert`, `rischJac_fullCert`, `rischK_fullCert`) |
+  | 0038 amendment F | `notes/decisions/0038F-mutants.json` | 1 (`redPt_ptBar`) |
+  | 0044 | `notes/decisions/0044-draft/mutants.json` | 1 (`logTowerB_iff`) |
+  | 0047 | `notes/decisions/0047-draft/mutants.json` | 12 (`denT_filter`, `den_neg`, `denT_negT`, `den_scale`, `denT_scaleT`, `den_add`, `denT_add0`, `denT_addT`, `den_mul`, `denT_mulL`, `denT_mulTT`, `denT_mulTerm`) |
+  | 0055 (draft, branch `adr55-tower-builder`) | `notes/decisions/0055-draft/v4/`, `v5/` specs | 1 (`npowBGo_eq`); M53's extra error in v4 and v5 was this proof failing |
+  | 0057 | `~/scratch/adr57/mutants.json` (Appendix A draft) | 1 (`mdet_eq`) |
+
+- **Re-runs (the lead, 2026-11-25),** with the fixed harness (`main`'s at `19b5f331`), each spec
+  with its recorded root and flags, under the 16 GB scope, nice 19; compared verdict by verdict
+  with the recorded table:
+
+  | ADR | root | flags | compared with | verdicts | changed | exit |
+  |---|---|---|---|---|---|---|
+  | 0011 amendment A | `wt-hyp-even` at `58bf4549` | `--strict-listings` | `notes/research/hyp-even-part/mutation-run.txt` (and `mutation-run-library.txt`) | 36 | none | 0 |
+  | 0038 amendment F | `wt-g5c-m3` at `59d2bbab` | `--strict-listings` | the amendment's run (`~/scratch/adr38f/mutate_v2.log`) | 13 | none | 0 |
+  | 0044 | a detached worktree at `ee6d52bc` (the ADR's recorded root, "main at 37951e03 plus P-C0"), `lake build Risch` exit 0 | `--strict-listings` | `~/scratch/adr44/mutants.out` | 9 | none | 0 |
+  | 0047 | `wt-adr44` at `4d6266fd` | `--strict-listings --memory-max 14336` | `notes/decisions/0047-draft/mutants.out` | 14 | none (M7 still caught by a timeout, M11 still listed memory) | 0 |
+  | 0055 v5 (draft) | `wt-adr53` at `26ee56c3` | `--timeout 3000 --memory-max 12288 --strict-listings`, shards s0–s3 and `ed` | `notes/decisions/0055-draft/v5/mutants_*.out` (branch `adr55-tower-builder`) | 55 | none; M53's "1 other errors" is now 0 | 0 (all five) |
+  | 0057 | `wt-adr57` at `1c555f80` | `--strict-listings --timeout 900` | `~/scratch/adr57/mutants.out` | 24 | none | 0 |
+
+  Every BASE was clean and every summary is the recorded one. Outputs, the comparison script
+  (`cmp.py`) and the scan: `notes/research/sorry-helper-rerun/`. Caveats: (1) the 0011A, 0038F, 0047
+  and 0057 roots are those worktrees' HEADs on 2026-11-25, not checked to be the commits the
+  recorded runs used; their BASEs are clean. ADR 0044's worktree had moved on (ADR 0044's code is
+  merged there, and the old harness's BASE fails there identically, 27 errors), hence the rebuilt
+  root. (2) 0038F, 0047 and 0057 ran with `80866c52`, before the follow-up; their sorried drafts
+  are byte-identical under `80866c52` and `42f49417`, so these stand as runs of `main`'s harness.
+  The others ran with `42f49417`. (3) ADR 0028's list-draft spec names helpers
+  (`integral_holds_reads`, `integral_holds_forall`) not found on `main`, under the old function
+  and the new alike: a stale spec, not a regression. Re-targeted the same day at their current names
+  (`integral_holdsPre_reads`, `integral_holdsPre_forall`; renamed by amendment F, `47442bf3`) and
+  re-run: 32 verdicts, none changed (ADR 0028, "Mutation spec: helper names updated (2026-11-25)";
+  `notes/research/sorry-helper-rerun/adr28.out`).
+
+- **Found by:** ADR 0055 v5's mutation run (M53's non-`#guard` error, read at the lead's request,
+  2026-11-25).
+- **Resolved:** 2026-11-25 (above).
+## 25. K0-3's pinned scans accept any declaration named like an auto-generated lemma
 
 - **Where:** `Test/Adr57K03Binders.lean` and `Test/Adr57K03HiddenMaps.lean` (`autoComp`, `autoRoot`):
   a name with a component `_proof_N`, `_simp_N`, `eq_N`, `congr_simp`, `mk.inj`, `mk.injEq` or

@@ -4695,7 +4695,7 @@ negative controls); `Test/Adr57K03Binders.lean` (binder and reuse scans) and
 the two scan files import the 48 K0-3 modules (and, for the reuse scan, the 35 modules of the reused
 declarations) instead of `Risch` (23.3 s and 34.6 s alone, from 25 s and 36 s: the time is the scan, not
 the imports; the same 153 and 82 rows); the control runs 4 copies at a time (144 s, from about 9 min;
-`ADR57K03_SCAN_JOBS`); the auto-name gap is known debt 24.
+`ADR57K03_SCAN_JOBS`); the auto-name gap is known debt 25.
 
 **T1 at step 2 (2026-11-25), interleaved: no trigger.** `main` (`~/scratch/wt-k03`) then the branch
 (`818dd06f`), file by file (`t1i.sh`); gate times from the latest gate, `925e743a` (the limits merge;
