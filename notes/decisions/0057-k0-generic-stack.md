@@ -4627,6 +4627,40 @@ exit 0; peaks within 0.3%. Projected (all well under 80%): `Adr38Tests` 98.4/240
 248.9/480, `Adr32BChecks` 46.0/240, `G5NonVacK` 197.6/520, `G5NonVacTor` 77.6/240, `Route2SqSlow01`–`04`
 204.2, 200.4, 191.5, 183.5 (of 336), `M2IChecks` 140.8/240 (`~/scratch/adr57/t1/k03-step3.tsv`).
 
+**Step 4 (2026-11-25): K0-H12, H16, H17 proved against their signed texts, no hypothesis added.**
+`Risch/G5/K/LiftDiv.lean` (`5d4a9840`): `ptsKσ`, `liftDivK`, K0-H11 `evK_algHomK`, K0-H12
+`overPl_conj_iffK`, K0-H16 `liftDiv_ratKK`, K0-H17 `liftDiv_algK`, Appendix D's texts (only `superF`
+qualified). Axioms of the three: `propext`, `Classical.choice`, `Quot.sound`. Pinned
+(`~/scratch/adr57/k03/build4/pin4.lean`: the four texts restated and proved by the ported theorems,
+`ptsKσ`/`liftDivK` bodies by `rfl`; `pin4neg.lean`: H17 over ⊥, H12 with ξ, η swapped, `liftDivK` with
+`2 * m`, all three rejected).
+- H12: on `A = σp(K)(ξ, η)` any `σp(K)`-algebra map `τ` out of `A` has `τ ∘ ρ = σp`, so both sides are
+  `e = 0` for one `e ∈ A` under two injective maps (coefficients through `hom_eval₂`); nothing assumed of
+  `σp`, `K`, `T`. H16: pointwise from H12 (`ptsKσ_apply`: an indicator when finite, `0` on both sides
+  otherwise). H17: a support point lies over a finite place `v`; `Ideal.under_ne_bot_of_integral_mem`
+  gives a nonzero `π ∈ K[x]` in `v`, so `π.eval₂ σp ξ = 0`; then `ηⁿ = f(ξ)`, `IsIntegral.of_pow`.
+- `riemann_core` and `exists_clear_poles` at `k := σp(K)` (`build4/inst.lean`): `PerfectField` by
+  instance; `exists_clear_poles`'s integrality from H17's first conjunct; `riemann_core`'s `RatK` is
+  H16; its other hypotheses are about the curve, for its consumer (CompMath) at a later step.
+- Ported (12 files, `fe75795c`–`ef1ae89e`): ShiftSmall, PolySmall, RedInfVal, RedDS2, S5Prep, RedOverPl,
+  RedPrincipal, S5Psi, S5Coords, Gauss, LiftDiv, RiemPlace. Reused unchanged: RedInfDeg, RiemWeight,
+  RiemCond, RiemAux, RiemCore, RiemTorsAux, RiemTors (and five lemmas of ported modules); reuse scan 52
+  clean, 64 flagged, two planted ℚ lemmas flagged. Reached ℚ lines 2,447; K lines 1,610 (0.66×; about
+  1.33× of the ported modules' reached lines; T6 not hit).
+- `main`'s `IsAlgClosed.lift` over ℚ (`exists_overPl`) and `minpoly ℚ ξ`/`Transcendental ℚ ξ`
+  (`overPl_unique`, `ordK_transc`) would need a K-algebra on 𝕂 (D-3): replaced by a primitive element
+  `K[z]/(m)` lifted through `embσ σ₀`, and by "no nonzero `q ∈ K[x]` with `(toKKσ σ₀ q).eval ξ = 0`".
+- Class σ (kind 1) additions: `shift_smallσ`, `poly_smallσ`, `gauss_normσ`, `norm_coeff_C_mul_pow_leσ`,
+  `val_const_eq_oneσ` (K's port of class-G `val_rat_eq_one`, `ρ : K →+* F`), `ordK_bridge_infσ`,
+  `evIdealσ` family, `overPl_of_eqσ`, `ordK_bridgeσ`, `ordK_transcσ`, `overPl_uniqueσ`, RedOverPl's four
+  `overPl_*σ`, `overPl_onCurveσ`, `exists_overPlσ`, `liftDiv_overσ`, `liftDiv_onCurveσ`,
+  `one_le_degK_ptsKσ`, `ptsK_apply_finσ`, `liftDiv_applyσ`, `liftDiv_addσ`, `liftDiv_zsmulσ`,
+  `liftDiv_singleσ`, `liftDiv_not_overσ`, `exists_over_of_liftDivσ`, `ptsKσ_apply`, `liftDivK_applyσ`;
+  by `R.Realizes σ₀`: `pInt_of_normσ`, `pZero_of_normσ`, `norm_lt_one_of_pZero'σ`, `coords_finalσ`.
+  Class E: `ratPt_eqK`, `phi_val_le_one_ofK`. T7–T10 not hit.
+- Checks: `lake build Risch` (5111 jobs); no `sorry`; `check_imports.py`; `preflight.sh`; axiom audit
+  533 (planted control caught); pins; scans 153 binder rows (all classified), 159 definitions.
+
 **T1 at step 2 (2026-11-25), interleaved: no trigger.** `main` (`~/scratch/wt-k03`) then the branch
 (`818dd06f`), file by file (`t1i.sh`); gate times from the latest gate, `925e743a` (the limits merge;
 `Busy: yes`), limits from `main`'s `run_tests.py` after it. Ratios 0.988–1.017 (step 1's order-effect
