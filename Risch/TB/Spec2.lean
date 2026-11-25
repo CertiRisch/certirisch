@@ -239,6 +239,17 @@ theorem prod_mem {m : ℕ} {g : Fin m → Fd} (hg : ∀ j, g j ∈ P.A) :
     rw [Fin.prod_univ_castSucc, Fin.prod_univ_castSucc]
     exact ⟨P.A.mul_mem h1 (hg _), by rw [F_mul h1 (hg _), h2]⟩
 
+theorem zcomb_memF {m : ℕ} (k : Fin m → ℤ) {g : Fin m → Fd} (hg : ∀ j, g j ∈ P.A) :
+    zcomb k g ∈ P.A ∧ F P (zcomb k g) = zcomb k fun j => F P (g j) := by
+  have hm : ∀ j, (k j : Fd) * g j ∈ P.A := fun j => P.A.mul_mem (intCast_mem P.A _) (hg j)
+  obtain ⟨h1, h2⟩ := sum_mem (P := P) hm
+  refine ⟨h1, ?_⟩
+  rw [zcomb, h2, zcomb]
+  exact Finset.sum_congr rfl fun j _ => by rw [F_mul (intCast_mem P.A _) (hg j), F_intCast]
+
+theorem F_deriv {a : Fd} (ha : a ∈ P.A) : F P (D a) = (F P a)′ := by
+  rw [F_of (P.hD a ha), F_of ha]; exact P.hψ a ha
+
 end LocalSpecF
 
 end PartialHom
@@ -296,6 +307,86 @@ theorem extend_exp {n : ℕ} {T : TowerK K n} (P : Const.LocalSpec T.D L) {b : L
   exact ⟨h', by rw [F_of h', F_of ha]; exact hv⟩
 
 end Extend
+
+/-! ## Combinations in a local specialization -/
+
+section Comb
+
+open LocalSpecF
+
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+variable {L : Type u} [Field L] [Differential L] [CharZero L]
+
+theorem ratCast_memF {n : ℕ} {D : Derivation ℤ (LvlK K n) (LvlK K n)} (P : Const.LocalSpec D L)
+    (q : ℚ) : ((q : ℚ) : LvlK K n) ∈ P.A ∧ F P ((q : ℚ) : LvlK K n) = (q : L) := by
+  have hd : ((q.den : ℕ) : LvlK K n) ∈ P.A := by exact_mod_cast intCast_mem P.A (q.den : ℤ)
+  have hdF : F P ((q.den : ℕ) : LvlK K n) ≠ 0 := by rw [F_natCast]; exact_mod_cast q.den_ne_zero
+  obtain ⟨hi, hiv⟩ := inv_mem hd hdF
+  have e : ((q : ℚ) : LvlK K n) = (q.num : LvlK K n) * ((q.den : ℕ) : LvlK K n)⁻¹ := by
+    rw [← div_eq_mul_inv]; exact Rat.cast_def q
+  rw [e]
+  refine ⟨P.A.mul_mem (intCast_mem P.A _) hi, ?_⟩
+  rw [F_mul (intCast_mem P.A _) hi, F_intCast, hiv, F_natCast, ← div_eq_mul_inv]
+  exact (Rat.cast_def q).symm
+
+theorem combQK_memF {n m : ℕ} {D : Derivation ℤ (LvlK K n) (LvlK K n)} (P : Const.LocalSpec D L)
+    (r : Fin m → ℚ) {g : Fin m → LvlK K n} (hg : ∀ j, g j ∈ P.A) :
+    combQK r g ∈ P.A ∧ F P (combQK r g) = ∑ j, (r j : L) * F P (g j) := by
+  have hm : ∀ j, ((r j : ℚ) : LvlK K n) * g j ∈ P.A := fun j =>
+    P.A.mul_mem (ratCast_memF P (r j)).1 (hg j)
+  obtain ⟨h1, h2⟩ := sum_mem (P := P) hm
+  refine ⟨h1, ?_⟩
+  rw [combQK, h2]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  rw [F_mul (ratCast_memF P (r j)).1 (hg j), (ratCast_memF P (r j)).2]
+
+theorem combZ_memF {n : ℕ} {D : Derivation ℤ (LvlK K n) (LvlK K n)} (P : Const.LocalSpec D L)
+    (k : Fin n → ℤ) {g : Fin n → LvlK K n} (hg : ∀ j, g j ∈ P.A) :
+    combZ k g ∈ P.A ∧ F P (combZ k g) = zcomb k fun j => F P (g j) := by
+  obtain ⟨h1, h2⟩ := combQK_memF P (fun j => (k j : ℚ)) hg
+  exact ⟨h1, by rw [combZ, h2, zcomb]; simp⟩
+
+theorem radProd_memF {n m : ℕ} {D : Derivation ℤ (LvlK K n) (LvlK K n)} (P : Const.LocalSpec D L)
+    (k : Fin m → ℤ) {g : Fin m → LvlK K n} (hg : ∀ j, g j ∈ P.A) (h0 : ∀ j, F P (g j) ≠ 0) :
+    radProdK k g ∈ P.A ∧ F P (radProdK k g) = zprod k fun j => F P (g j) := by
+  have hm : ∀ j, g j ^ k j ∈ P.A := fun j => (zpow_mem (hg j) (k j) (fun _ => h0 j)).1
+  obtain ⟨h1, h2⟩ := prod_mem (P := P) hm
+  refine ⟨h1, ?_⟩
+  rw [radProdK, h2, zprod]
+  exact Finset.prod_congr rfl fun j _ => (zpow_mem (hg j) (k j) (fun _ => h0 j)).2
+
+/-- **The ledger's identities read by `P0`, combined.** -/
+theorem ledger_combP (P0 : Const.LocalSpec (0 : Derivation ℤ K K) L) (S : ExpLog L) (σ : List K) :
+    ∀ (Lg : List (LedgerE K)), (∀ ent ∈ Lg, ent.a σ ∈ P0.A ∧ ent.b σ ∈ P0.A ∧
+      F P0 (ent.a σ) ∈ S.A ∧ S.E (F P0 (ent.a σ)) = F P0 (ent.b σ)) →
+      ∀ m : List ℤ, combA σ Lg m ∈ P0.A ∧ combB σ Lg m ∈ P0.A ∧ F P0 (combA σ Lg m) ∈ S.A ∧
+        S.E (F P0 (combA σ Lg m)) = F P0 (combB σ Lg m)
+  | [], _, m => by
+    simp only [combA, combB, List.zip_nil_left, List.foldr_nil]
+    exact ⟨P0.A.zero_mem, P0.A.one_mem, by rw [F_zero]; exact S.A.zero_mem, by rw [F_zero, F_one, S.E_zero]⟩
+  | ent :: Lg, _, [] => by
+    simp only [combA, combB, List.zip_nil_right, List.foldr_nil]
+    exact ⟨P0.A.zero_mem, P0.A.one_mem, by rw [F_zero]; exact S.A.zero_mem, by rw [F_zero, F_one, S.E_zero]⟩
+  | ent :: Lg, hL, z :: m => by
+    obtain ⟨hcA, hcB, hFA, hE⟩ := ledger_combP P0 S σ Lg (fun e he => hL e (List.mem_cons_of_mem _ he)) m
+    obtain ⟨ha, hb, hFa, hEab⟩ := hL ent List.mem_cons_self
+    have hb0 : F P0 (ent.b σ) ≠ 0 := by rw [← hEab]; exact S.P_ne_zero _ (S.E_mem _ hFa)
+    obtain ⟨hbz, hbzv⟩ := zpow_mem hb z (fun _ => hb0)
+    have hza : (z : K) * ent.a σ ∈ P0.A := P0.A.mul_mem (intCast_mem P0.A z) ha
+    have hzF : F P0 ((z : K) * ent.a σ) = (z : L) * F P0 (ent.a σ) := by
+      rw [F_mul (intCast_mem P0.A z) ha, F_intCast]
+    have hzA : (z : L) * F P0 (ent.a σ) ∈ S.A := by rw [← zsmul_eq_mul]; exact S.A.zsmul_mem hFa z
+    have hc : combA σ (ent :: Lg) (z :: m) = (z : K) * ent.a σ + combA σ Lg m := by
+      simp [combA, List.zip_cons_cons, List.foldr_cons]
+    have hd : combB σ (ent :: Lg) (z :: m) = ent.b σ ^ z * combB σ Lg m := by
+      simp [combB, List.zip_cons_cons, List.foldr_cons, zpowB_eq]
+    rw [hc, hd]
+    refine ⟨P0.A.add_mem hza hcA, P0.A.mul_mem hbz hcB, ?_, ?_⟩
+    · rw [F_add hza hcA, hzF]; exact S.A.add_mem hzA hFA
+    · rw [F_add hza hcA, hzF, S.E_add _ hzA _ hFA, hE, F_mul hbz hcB, hbzv, ← zsmul_eq_mul,
+        S.E_zsmul hFa, hEab]
+
+end Comb
 
 /-! ## The invariant along the walk -/
 
@@ -373,5 +464,59 @@ theorem SpecInvC.push {s : StC K} (hs : s.sh.length = s.n) (I : SpecInvC P0 κ''
       exact ⟨hθ', hρ', hθv ▸ hA, by rw [hθv, hρv]; exact hE⟩
 
 end SpecWalk
+
+section SpecVisitPre
+
+open LocalSpecF
+
+variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀]
+  [Field K] [DecidableEq K] [CharZero K]
+variable {L : Type u} [Field L] [Differential L]
+variable {P0 : Const.LocalSpec (0 : Derivation ℤ K K) L} {κ'' : K₀ →+* L} {e₀ : ExprK K₀}
+  {S : ExpLog L} {X : L}
+
+theorem F0_const {c : K} (hc : c ∈ P0.A) : (F P0 c)′ = 0 := by
+  rw [← F_deriv hc]; simp [F_zero]
+
+theorem getElem?_subterms_mapC {ι : K₀ → K} (hι : Function.Injective ι) {p : ℕ} {node : ExprK K}
+    (h : (e₀.mapC ι).subterms[p]? = some node) :
+    ∃ node₀, e₀.subterms[p]? = some node₀ ∧ node = node₀.mapC ι := by
+  rw [subterms_mapC hι, List.getElem?_map] at h
+  cases h0 : e₀.subterms[p]? with
+  | none => rw [h0] at h; cases h
+  | some node₀ => rw [h0] at h; exact ⟨node₀, rfl, (Option.some.inj h).symm⟩
+
+theorem SpecInvC.child {ι : K₀ → K} (hι : Function.Injective ι) {s : StC K}
+    (I : SpecInvC P0 κ'' e₀ S X s) {p : ℕ} {node₀ b₀ : ExprK K₀}
+    (hn₀ : e₀.subterms[p]? = some node₀) (hc : b₀ ∈ node₀.children) {vb : LvlK K s.n}
+    (hb : s.get (posOf (e₀.mapC ι).subterms (b₀.mapC ι)) = some vb) :
+    vb ∈ I.P.A ∧ F I.P vb = b₀.eval κ'' S X := by
+  obtain ⟨h, hv⟩ := I.hval _ (StC.mem_val_of_get hb)
+  refine ⟨h, ?_⟩
+  rw [hv, subterms_mapC hι, posOf_map hι, getD_of_getElem?K (getElem?_posOf
+    (ExprK.child_mem_subterms (List.mem_of_getElem? hn₀) hc))]
+
+theorem SpecInvC.rad_ne_zero {s : StC K} (I : SpecInvC P0 κ'' e₀ S X s) (j : Fin s.n) :
+    F I.P (s.T.rad j) ≠ 0 := by
+  intro h0
+  obtain ⟨-, -, hA, hE⟩ := I.hθ j
+  rw [h0, zero_mul] at hE
+  exact S.P_ne_zero _ (S.E_mem _ hA) hE
+
+/-- **The base state**: `P0` extended by `x ↦ X`. -/
+theorem SpecInvC.init (hX : X′ = 1) : Nonempty (SpecInvC P0 κ'' e₀ S X StC.init) := by
+  obtain ⟨Q, hup, hX0, hXv⟩ := P0.extend (CompPoly.CPolynomial.C 1) (Polynomial.C 1)
+    (by
+      let _ : Differential K := ⟨0⟩
+      simp [Frac.tpRF, CompPoly.CPolynomial.C_toPoly, Const.emb]) X (by simp [Const.ev, hX])
+  let Q' : Const.LocalSpec (StC.init : StC K).T.D L := Q
+  have hX' : LvlK.x (StC.init : StC K).n ∈ Q'.A := hX0
+  refine ⟨⟨Q', ⟨hX', by rw [F_of hX']; exact hXv⟩, fun c hc => ?_,
+    fun pv hpv => absurd hpv List.not_mem_nil, fun j => Fin.elim0 j⟩⟩
+  obtain ⟨h, hv⟩ := hup c hc
+  have h' : LvlK.cst (StC.init : StC K).n c ∈ Q'.A := h
+  exact ⟨h', by rw [F_of h', F_of hc]; exact hv⟩
+
+end SpecVisitPre
 
 end Risch.TB
