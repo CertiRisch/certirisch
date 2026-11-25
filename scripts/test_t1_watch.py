@@ -140,6 +140,31 @@ def main():
         rc, o = capture(t1_watch.main, [str(recs), "--runs", str(t / "nope")])
         check("runs: a missing runs directory is named, the record used", (rc, "no run directories" in o), (0, True))
         part = section(runs / "cccc-20261103T000000Z" / "out", src)
+        # review M-2′: a passed record whose table is partial (a lost kernel_examples.tsv) is an error
+        (recs / "c.md").write_text(record([("2026-11-24T13:00:00Z", "passed", "no", section(t / "out2", src))]))
+        check("t1_watch: newest passed run with a partial table (one table lost): error",
+              capture(t1_watch.main, [str(recs), "--runs", str(t / "norun")])[0], 2)
+        rc, o = capture(t1_watch.main, [str(recs), "--runs", str(runs)])
+        check("t1_watch: ... also when run directories are read", rc, 2)
+        # sign-off (lead, 2026-11-25): the same for a lost run_tests.tsv
+        (t / "out4").mkdir()
+        (t / "out4/kernel_examples.tsv").write_text(HDR)
+        lost_rt = section(t / "out4", src)
+        check("headroom: run_tests.tsv absent gives a partial table", "<!-- headroom: partial -->" in lost_rt, True)
+        (recs / "c.md").write_text(record([("2026-11-24T13:00:00Z", "passed", "no", lost_rt)]))
+        check("t1_watch: newest passed run that lost run_tests.tsv: error",
+              capture(t1_watch.main, [str(recs), "--runs", str(t / "norun")])[0], 2)
+        check("t1_watch: ... also when run directories are read (run_tests.tsv lost)",
+              capture(t1_watch.main, [str(recs), "--runs", str(runs)])[0], 2)
+        (recs / "c.md").unlink()
+        # review L-3′: a run directory's busy state is named
+        o = capture(t1_watch.main, [str(recs), "--runs", str(runs)])[1]
+        check("runs: busy state named (no host.tsv: unknown)", "Busy: unknown (no host.tsv)" in o, True)
+        (runs / "eeee-20261105T000000Z" / "out" / "host.tsv").write_text(
+            "time_utc\thost_cores\tci_cores\tother_cores\tother_lean\tmem_avail_gb\tother_used_gb\tci_peak_gb\n"
+            + "".join(f"00:00:{i:02d}\t9.0\t1.0\t8.0\t5\t100\t10\t5\n" for i in range(10)))
+        o = capture(t1_watch.main, [str(recs), "--runs", str(runs)])[1]
+        check("runs: a busy run directory is named busy", "eeee-20261105T000000Z (ok: run_tests.tsv, kernel_examples.tsv; Busy: yes" in o, True)
         check("headroom: a gate stopped mid-way gives a partial table with its timeout",
               ("<!-- headroom: partial -->" in part, "`Test/Zto.lean` | timeout" in part), (True, True))
     print(f"test_t1_watch: {'all cases ok' if not FAILS else f'{len(FAILS)} failures'}")
