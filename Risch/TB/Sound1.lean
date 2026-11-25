@@ -1,0 +1,365 @@
+import Risch.TB.Walk
+import Risch.TB.Interface
+
+/-!
+# ADR 0055, stage 1: TB-S1, the checker at generic symbols
+
+The walk's invariant (`InvC`): a differential embedding of the current level, `x ↦ X`, constants by
+the reading `κ''` of `K'`, every visited value to its subterm's value, and for every generator `j`,
+`φ θⱼ ∈ A` with `E(φ θⱼ) = φ ρⱼ · E(κ''(hⱼ))` (`hⱼ` the generator's shift, `0` for exp steps). One
+visit keeps it (`InvC.visit`): a shifted log generator is `Lg u + κ''(h)`; a rescaled exp generator
+is `E(φ(arg))` with `φ(arg) ∈ A` by `CertInA`'s division clause; the rewrites by the ledger's
+identities (`LedgerConsistent`); a log rewrite `vᴺ = …` by the injectivity of `E` on `A` (`Lg_E`).
+-/
+
+namespace Risch.TB
+
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.M2I
+open Risch.Build (ExpLog zcomb zprod map_zcomb map_zprod)
+open scoped Differential
+
+universe u
+
+set_option linter.unusedSectionVars false
+
+section Sums
+
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+
+/-- The shifts as a function on the generators. -/
+def StC.shF (s : StC K) : Fin s.n → K := fun j => s.sh.getD j 0
+
+theorem foldr_zip_eq_sum (k : List ℤ) (sh : List K) (n : ℕ) (hk : k.length = n)
+    (hs : sh.length = n) :
+    (k.zip sh).foldr (fun kh acc => (kh.1 : K) * kh.2 + acc) 0 =
+      ∑ j : Fin n, ((k.getD j 0 : ℤ) : K) * sh.getD j 0 := by
+  induction k generalizing sh n with
+  | nil => subst hk; simp
+  | cons z k ih =>
+    cases sh with
+    | nil => simp only [List.length_nil] at hs; subst hs; simp at hk
+    | cons y sh =>
+      subst hk
+      simp only [List.length_cons, Nat.add_right_cancel_iff] at hs
+      show _ = ∑ j : Fin (k.length + 1), _
+      rw [List.zip_cons_cons, List.foldr_cons, Fin.sum_univ_succ, ih sh k.length rfl hs]
+      simp
+
+theorem StC.shK_eq (s : StC K) (k : List ℤ) (hk : k.length = s.n) (hs : s.sh.length = s.n) :
+    s.shK k = zcomb (vecOf k s.n) s.shF := by
+  rw [StC.shK, foldr_zip_eq_sum k s.sh s.n hk hs]
+  rfl
+
+end Sums
+
+section Ledger
+
+variable {K : Type} [Field K] [DecidableEq K]
+variable {L : Type u} [Field L] [Differential L]
+
+/-- **The ledger's identities, combined:** if every entry has `κ''(a) ∈ A` and `E(κ''(a)) = κ''(b)`,
+then so does every integer combination. -/
+theorem ledger_comb (κ'' : K →+* L) (S : ExpLog L) (σ : List K) :
+    ∀ (Lg : List (LedgerE K)), (∀ ent ∈ Lg, κ'' (ent.a σ) ∈ S.A ∧ S.E (κ'' (ent.a σ)) = κ'' (ent.b σ)) →
+      ∀ m : List ℤ, κ'' (combA σ Lg m) ∈ S.A ∧ S.E (κ'' (combA σ Lg m)) = κ'' (combB σ Lg m)
+  | [], _, m => by
+    simp only [combA, combB, List.zip_nil_left, List.foldr_nil, map_zero, map_one]
+    exact ⟨S.A.zero_mem, S.E_zero⟩
+  | ent :: Lg, hL, [] => by
+    simp only [combA, combB, List.zip_nil_right, List.foldr_nil, map_zero, map_one]
+    exact ⟨S.A.zero_mem, S.E_zero⟩
+  | ent :: Lg, hL, z :: m => by
+    obtain ⟨hA, hE⟩ := ledger_comb κ'' S σ Lg (fun e he => hL e (List.mem_cons_of_mem _ he)) m
+    obtain ⟨ha, hb⟩ := hL ent List.mem_cons_self
+    have hzA : (z : L) * κ'' (ent.a σ) ∈ S.A := by rw [← zsmul_eq_mul]; exact S.A.zsmul_mem ha z
+    have hc : κ'' (combA σ (ent :: Lg) (z :: m)) = (z : L) * κ'' (ent.a σ) + κ'' (combA σ Lg m) := by
+      simp [combA, List.zip_cons_cons, List.foldr_cons]
+    have hd : κ'' (combB σ (ent :: Lg) (z :: m)) = κ'' (ent.b σ) ^ z * κ'' (combB σ Lg m) := by
+      simp [combB, List.zip_cons_cons, List.foldr_cons, zpowB_eq, map_zpow₀]
+    rw [hc, hd]
+    refine ⟨S.A.add_mem hzA hA, ?_⟩
+    rw [S.E_add _ hzA _ hA, hE, ← zsmul_eq_mul, S.E_zsmul ha, hb]
+
+end Ledger
+
+section Inv
+
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+variable {L : Type u} [Field L] [Differential L]
+
+/-- **The walk's invariant** at a state. -/
+def InvC (κ'' : K →+* L) (sub : List (ExprK K)) (S : ExpLog L) (X : L) (s : StC K)
+    (φ : LvlK K s.n →+* L) : Prop :=
+  (∀ a, φ (s.T.D a) = (φ a)′) ∧ φ (LvlK.x s.n) = X ∧ (∀ c, φ (LvlK.cst s.n c) = κ'' c) ∧
+    (∀ pv ∈ s.val, φ pv.2 = (sub.getD pv.1 .x).eval κ'' S X) ∧
+    ∀ j, φ (s.T.theta j) ∈ S.A ∧ S.E (φ (s.T.theta j)) = φ (s.T.rad j) * S.E (κ'' (s.shF j))
+
+variable {κ'' : K →+* L} {e : ExprK K} {S : ExpLog L} {X : L}
+
+theorem InvC.child {s : StC K} {φ : LvlK K s.n →+* L} (h : InvC κ'' e.subterms S X s φ)
+    {p : ℕ} {node b : ExprK K} (hn : e.subterms[p]? = some node) (hc : b ∈ node.children)
+    {vb : LvlK K s.n} (hb : s.get (posOf e.subterms b) = some vb) : φ vb = b.eval κ'' S X := by
+  have := h.2.2.2.1 _ (StC.mem_val_of_get hb)
+  rw [this, getD_of_getElem?K (getElem?_posOf
+    (ExprK.child_mem_subterms (List.mem_of_getElem? hn) hc))]
+
+theorem InvC.set {s : StC K} {φ : LvlK K s.n →+* L} (h : InvC κ'' e.subterms S X s φ) (p : ℕ)
+    (v : LvlK K s.n) (hv : φ v = (e.subterms.getD p .x).eval κ'' S X) :
+    InvC κ'' e.subterms S X (s.set p v) φ := by
+  refine ⟨h.1, h.2.1, h.2.2.1, ?_, h.2.2.2.2⟩
+  intro pv hpv
+  change pv ∈ s.val ++ [(p, v)] at hpv
+  rcases List.mem_append.mp hpv with hpv | hpv
+  · exact h.2.2.2.1 pv hpv
+  · rw [List.mem_singleton.mp hpv]; exact hv
+
+/-- The shifts of a pushed state: the old ones, then the new. -/
+theorem StC.shF_push_castSucc (s : StC K) (hs : s.sh.length = s.n) (st : StepK K s.n) (p : ℕ)
+    (h : K) (f : LvlK K (s.n + 1) → LvlK K (s.n + 1)) (i : Fin s.n) :
+    (s.push st p h f).shF i.castSucc = s.shF i := by
+  simp only [StC.shF, StC.push, Fin.coe_castSucc]
+  rw [List.getD_append _ _ _ _ (by rw [hs]; exact i.isLt)]
+
+theorem StC.shF_push_last (s : StC K) (hs : s.sh.length = s.n) (st : StepK K s.n) (p : ℕ)
+    (h : K) (f : LvlK K (s.n + 1) → LvlK K (s.n + 1)) :
+    (s.push st p h f).shF (Fin.last s.n) = h := by
+  simp only [StC.shF, StC.push, Fin.val_last]
+  rw [List.getD_append_right _ _ _ _ (by rw [hs]), hs, Nat.sub_self]
+  rfl
+
+theorem InvC.push {s : StC K} (hs : s.sh.length = s.n) {φ : LvlK K s.n →+* L}
+    (h : InvC κ'' e.subterms S X s φ) (st : StepK K s.n) (p : ℕ) (hh : K)
+    (f : LvlK K (s.n + 1) → LvlK K (s.n + 1)) (ψ : LvlK K (s.n + 1) →+* L)
+    (hD : ∀ a, ψ ((s.T.snoc st).D a) = (ψ a)′) (hup : ∀ a, ψ (LvlK.up a) = φ a)
+    (hv : ψ (f (LvlK.t s.n)) = (e.subterms.getD p .x).eval κ'' S X)
+    (hlast : ψ ((s.T.snoc st).theta (Fin.last s.n)) ∈ S.A ∧
+      S.E (ψ ((s.T.snoc st).theta (Fin.last s.n))) =
+        ψ ((s.T.snoc st).rad (Fin.last s.n)) * S.E (κ'' hh)) :
+    InvC κ'' e.subterms S X (s.push st p hh f) ψ := by
+  refine ⟨hD, ?_, ?_, ?_, ?_⟩
+  · change ψ (LvlK.up (LvlK.x s.n)) = X; rw [hup]; exact h.2.1
+  · intro c; change ψ (LvlK.up (LvlK.cst s.n c)) = κ'' c; rw [hup]; exact h.2.2.1 c
+  · intro pv hpv
+    change pv ∈ s.val.map (fun pv => (pv.1, LvlK.up pv.2)) ++ [(p, f (LvlK.t s.n))] at hpv
+    rcases List.mem_append.mp hpv with hpv | hpv
+    · obtain ⟨pv0, hpv0, rfl⟩ := List.mem_map.mp hpv
+      change ψ (LvlK.up pv0.2) = _; rw [hup]; exact h.2.2.2.1 pv0 hpv0
+    · rw [List.mem_singleton.mp hpv]; exact hv
+  · intro j
+    change Fin (s.n + 1) at j
+    refine Fin.lastCases ?_ (fun i => ?_) j
+    · rw [StC.shF_push_last s hs]; exact hlast
+    · change ψ ((s.T.snoc st).theta i.castSucc) ∈ S.A ∧
+        S.E (ψ ((s.T.snoc st).theta i.castSucc)) =
+          ψ ((s.T.snoc st).rad i.castSucc) * S.E (κ'' ((s.push st p hh f).shF i.castSucc))
+      rw [thetaK_castSucc, radK_castSucc, hup, hup, StC.shF_push_castSucc s hs]
+      exact h.2.2.2.2 i
+
+/-- **The base:** `X′ = 1` and constants `κ''` give a differential embedding of `K(x)`. -/
+theorem exists_baseC (κ'' : K →+* L) (hκ : ∀ c, (κ'' c)′ = 0) (X : L) (hX : X′ = 1) :
+    ∃ φ : LvlK K 0 →+* L, (∀ a, φ ((TowerK.base : TowerK K 0).D a) = (φ a)′) ∧
+      φ (LvlK.x 0) = X ∧ ∀ c, φ (LvlK.cst 0 c) = κ'' c := by
+  have _ : CharZero L := (RingHom.charZero_iff κ''.injective).mp inferInstance
+  let _ : Differential K := ⟨0⟩
+  let _ : Algebra K L := κ''.toAlgebra
+  have _ : DifferentialAlgebra K L := ⟨fun c => by
+    change (κ'' c)′ = κ'' ((0 : Derivation ℤ K K) c)
+    rw [hκ, Derivation.zero_apply, map_zero]⟩
+  have htr : Transcendental K X := by
+    intro halg
+    obtain ⟨v, hv⟩ := Risch.Build.s3_log_core X halg.isIntegral (1 : K) (by rw [hX, map_one])
+    exact one_ne_zero (hv.symm.trans rfl)
+  obtain ⟨ψ, hD, hC, hXψ⟩ := Risch.Build.exists_fracLift X htr (CompPoly.CPolynomial.C 1) (by
+    rw [CompPoly.CPolynomial.C_toPoly, Polynomial.aeval_C, hX, map_one])
+  exact ⟨ψ, hD, hXψ, fun c => hC c⟩
+
+end Inv
+
+section Visit
+
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+variable {L : Type u} [Field L] [Differential L]
+variable {κ'' : K →+* L} {e : ExprK K} {S : ExpLog L} {X : L}
+
+theorem zprod_mul {m : ℕ} (k : Fin m → ℤ) (a b : Fin m → L) :
+    (zprod k fun j => a j * b j) = zprod k a * zprod k b := by
+  simp [zprod, mul_zpow, Finset.prod_mul_distrib]
+
+theorem zprod_neg {m : ℕ} (k : Fin m → ℤ) (a : Fin m → L) :
+    (zprod (fun j => - k j) a) = (zprod k a)⁻¹ := by
+  simp [zprod, zpow_neg, Finset.prod_inv_distrib]
+
+theorem zprod_ne_zero {m : ℕ} (k : Fin m → ℤ) (a : Fin m → L) (ha : ∀ j, a j ≠ 0) :
+    zprod k a ≠ 0 :=
+  Finset.prod_ne_zero_iff.mpr fun j _ => zpow_ne_zero _ (ha j)
+
+/-- `E` of an integer combination of the generators' `θ`s. -/
+theorem InvC.E_comb {s : StC K} {φ : LvlK K s.n →+* L} (h : InvC κ'' e.subterms S X s φ)
+    (hshA : ∀ j, κ'' (s.shF j) ∈ S.A) (k : Fin s.n → ℤ) :
+    zcomb k (fun j => φ (s.T.theta j)) ∈ S.A ∧
+      S.E (zcomb k fun j => φ (s.T.theta j)) =
+        zprod k (fun j => φ (s.T.rad j)) * S.E (κ'' (zcomb k s.shF)) := by
+  have hθ : ∀ j, φ (s.T.theta j) ∈ S.A := fun j => (h.2.2.2.2 j).1
+  refine ⟨S.zcomb_mem k hθ, ?_⟩
+  rw [S.E_zcomb k hθ, map_zcomb, S.E_zcomb k hshA, ← zprod_mul]
+  congr 1; funext j; exact (h.2.2.2.2 j).2
+
+theorem InvC.rad_ne_zero {s : StC K} {φ : LvlK K s.n →+* L} (h : InvC κ'' e.subterms S X s φ)
+    (j : Fin s.n) : φ (s.T.rad j) ≠ 0 := by
+  intro h0
+  have := (h.2.2.2.2 j).2
+  rw [h0, zero_mul] at this
+  exact S.P_ne_zero _ (S.E_mem _ (h.2.2.2.2 j).1) this
+
+/-- **One visit keeps the invariant.** -/
+theorem InvC.visit (hloc : ∀ s' ∈ e.subterms, s'.LocalOK κ'' S X) (hκ : ∀ c, (κ'' c)′ = 0)
+    {σ : List K} {Lg : List (LedgerE K)}
+    (hL : ∀ ent ∈ Lg, κ'' (ent.a σ) ∈ S.A ∧ S.E (κ'' (ent.a σ)) = κ'' (ent.b σ))
+    {s s' : StC K} {p : ℕ} {a : AnnC K} (hv : VisitedC σ Lg e.subterms s p a s')
+    (hs : s.sh.length = s.n) (hshA : ∀ j, κ'' (s.shF j) ∈ S.A)
+    (hnew : ∀ h', a = .genL h' → κ'' h' ∈ S.A)
+    (hdiv : ∀ d c q m, a = .genE d c q m → ∀ y ∈ S.A, y / (d : L) ∈ S.A)
+    (hreg : IsRegularTowerK s'.T) {φ : LvlK K s.n →+* L} (h : InvC κ'' e.subterms S X s φ) :
+    ∃ ψ, InvC κ'' e.subterms S X s' ψ := by
+  have _ : CharZero L := (RingHom.charZero_iff κ''.injective).mp inferInstance
+  cases hv with
+  | x hn => exact ⟨φ, h.set _ _ (by rw [getD_of_getElem?K hn]; exact h.2.1)⟩
+  | cst c hn => exact ⟨φ, h.set _ _ (by rw [getD_of_getElem?K hn, h.2.2.1 c]; rfl)⟩
+  | add b c vb vc hn hb hc =>
+    refine ⟨φ, h.set _ _ ?_⟩
+    rw [getD_of_getElem?K hn, map_add, h.child hn (by simp [ExprK.children]) hb,
+      h.child hn (by simp [ExprK.children]) hc]; rfl
+  | mul b c vb vc hn hb hc =>
+    refine ⟨φ, h.set _ _ ?_⟩
+    rw [getD_of_getElem?K hn, map_mul, h.child hn (by simp [ExprK.children]) hb,
+      h.child hn (by simp [ExprK.children]) hc]; rfl
+  | neg b vb hn hb =>
+    refine ⟨φ, h.set _ _ ?_⟩
+    rw [getD_of_getElem?K hn, map_neg, h.child hn (by simp [ExprK.children]) hb]; rfl
+  | inv b vb hn hb h0 =>
+    refine ⟨φ, h.set _ _ ?_⟩
+    rw [getD_of_getElem?K hn, map_inv₀, h.child hn (by simp [ExprK.children]) hb]; rfl
+  | zpow b z vb hn hb h0 =>
+    refine ⟨φ, h.set _ _ ?_⟩
+    rw [getD_of_getElem?K hn, map_zpow₀, h.child hn (by simp [ExprK.children]) hb]; rfl
+  | genL b vb hv0 hh hn hb =>
+    have hbv := h.child hn (by simp [ExprK.children]) hb
+    have hP : b.eval κ'' S X ∈ S.P := hloc _ (List.mem_of_getElem? hn)
+    have hhA := hnew hh rfl
+    set y := S.Lg (b.eval κ'' S X) + κ'' hh with hy
+    have hlaw : StepLawK s.T φ (.log vb hv0) y := by
+      change (S.Lg (b.eval κ'' S X) + κ'' hh)′ = φ (s.T.D vb) / φ vb
+      rw [map_add, S.deriv_Lg hP, hκ, add_zero, h.1 vb, hbv]
+    obtain ⟨ψ, hD, hup, ht⟩ := extend_stepK s.T (.log vb hv0) hreg φ h.1 y hlaw
+    refine ⟨ψ, h.push hs _ _ hh _ ψ hD hup ?_ ?_⟩
+    · rw [map_sub, ht, getD_of_getElem?K hn]
+      change _ - ψ (LvlK.up (LvlK.cst s.n hh)) = S.Lg (b.eval κ'' S X)
+      rw [hup, h.2.2.1, hy, add_sub_cancel_right]
+    · simp only [TowerK.theta, TowerK.rad, Fin.lastCases_last]
+      rw [ht, hup, hbv]
+      refine ⟨S.A.add_mem (S.Lg_mem _ hP) hhA, ?_⟩
+      rw [hy, S.E_add _ (S.Lg_mem _ hP) _ hhA, S.E_Lg _ hP]
+  | genE b vb d c q m hn hb hd hlen hq =>
+    have hbv := h.child hn (by simp [ExprK.children]) hb
+    have hA : b.eval κ'' S X ∈ S.A := hloc _ (List.mem_of_getElem? hn)
+    have hk : c.length = s.n := hlen.1
+    obtain ⟨hcA, hcE⟩ := ledger_comb κ'' S σ Lg hL m
+    obtain ⟨hzA, hzE⟩ := h.E_comb hshA (vecOf c s.n)
+    have hshz : κ'' (zcomb (vecOf c s.n) s.shF) ∈ S.A := by rw [map_zcomb]; exact S.zcomb_mem _ hshA
+    have hq' : κ'' q = κ'' (combA σ Lg m) + κ'' (zcomb (vecOf c s.n) s.shF) := by
+      rw [← map_add, ← s.shK_eq c hk hs, ← hq, sub_add_cancel]
+    have hdL : (d : L) ≠ 0 := Nat.cast_ne_zero.mpr hd
+    set arg := (vb - LvlK.cst s.n q + combZ (vecOf c s.n) s.T.theta) / ((d : ℕ) : LvlK K s.n)
+      with harg
+    set N0 := b.eval κ'' S X - κ'' q + zcomb (vecOf c s.n) (fun j => φ (s.T.theta j)) with hN0
+    have hφarg : φ arg = N0 / (d : L) := by
+      rw [harg, map_div₀, map_add, map_sub, h.2.2.1, combZ_eq_zcomb, map_zcomb, map_natCast, hbv]
+    have hN0A : N0 ∈ S.A := S.A.add_mem (S.A.sub_mem hA (by rw [hq']; exact S.A.add_mem hcA hshz)) hzA
+    have hargA : φ arg ∈ S.A := by rw [hφarg]; exact hdiv d c q m rfl _ hN0A
+    set y := S.E (φ arg) with hy
+    have hlaw : StepLawK s.T φ (.exp arg) y :=
+      ⟨S.P_ne_zero _ (S.E_mem _ hargA), by rw [hy, S.deriv_E _ hargA, h.1 arg]⟩
+    obtain ⟨ψ, hD, hup, ht⟩ := extend_stepK s.T (.exp arg) hreg φ h.1 y hlaw
+    refine ⟨ψ, h.push hs _ _ 0 _ ψ hD hup ?_ ?_⟩
+    · have hyd : y ^ d = S.E N0 := by
+        rw [hy, ← zpow_natCast, ← S.E_zsmul hargA, hφarg, natCast_zsmul, nsmul_eq_mul,
+          mul_div_cancel₀ _ hdL]
+      have hEN0 : S.E N0 = S.E (b.eval κ'' S X) * S.E (-(κ'' (combA σ Lg m))) *
+          (S.E (-(κ'' (zcomb (vecOf c s.n) s.shF))) *
+            S.E (zcomb (vecOf c s.n) fun j => φ (s.T.theta j))) := by
+        have hsplit : N0 = b.eval κ'' S X + -(κ'' (combA σ Lg m)) +
+            (-(κ'' (zcomb (vecOf c s.n) s.shF)) + zcomb (vecOf c s.n) fun j => φ (s.T.theta j)) := by
+          rw [hN0, hq']; ring
+        rw [hsplit, S.E_add _ (S.A.add_mem hA (S.A.neg_mem hcA)) _
+            (S.A.add_mem (S.A.neg_mem hshz) hzA), S.E_add _ hA _ (S.A.neg_mem hcA),
+          S.E_add _ (S.A.neg_mem hshz) _ hzA]
+      rw [map_mul, npowB_eq, map_pow, ht, hup, map_mul, radProd_eq_zprod, map_zprod, h.2.2.1,
+        getD_of_getElem?K hn, hyd, hEN0, hzE, zprod_neg]
+      change _ = S.E (b.eval κ'' S X)
+      have hne1 := S.E_neg_mul hshz
+      have hne2 := S.E_neg_mul hcA
+      have hZ : (zprod (vecOf c s.n) fun j => φ (s.T.rad j)) ≠ 0 :=
+        zprod_ne_zero _ _ fun j => h.rad_ne_zero j
+      rw [← hcE]
+      field_simp
+      linear_combination (S.E (b.eval κ'' S X) * S.E (-κ'' (combA σ Lg m)) *
+        S.E (κ'' (combA σ Lg m))) * hne1 + S.E (b.eval κ'' S X) * hne2
+    · simp only [TowerK.theta, TowerK.rad, Fin.lastCases_last]
+      rw [hup, ht, map_zero, S.E_zero, mul_one]
+      exact ⟨hargA, rfl⟩
+  | rwE b vb k m q hn hb hlen hvq hq =>
+    refine ⟨φ, h.set _ _ ?_⟩
+    have hbv := h.child hn (by simp [ExprK.children]) hb
+    have hk : k.length = s.n := hlen.1
+    obtain ⟨hcA, hcE⟩ := ledger_comb κ'' S σ Lg hL m
+    obtain ⟨hzA, hzE⟩ := h.E_comb hshA (vecOf k s.n)
+    have hshz : κ'' (zcomb (vecOf k s.n) s.shF) ∈ S.A := by rw [map_zcomb]; exact S.zcomb_mem _ hshA
+    have hq' : κ'' q = κ'' (combA σ Lg m) - κ'' (zcomb (vecOf k s.n) s.shF) := by
+      rw [← hq, s.shK_eq k hk hs, map_add, add_sub_cancel_right]
+    rw [getD_of_getElem?K hn]
+    change φ (radProdK (vecOf k s.n) s.T.rad * LvlK.cst s.n (combB σ Lg m)) = S.E (b.eval κ'' S X)
+    rw [← hbv, hvq, map_add, h.2.2.1, map_mul, h.2.2.1, radProd_eq_zprod, map_zprod,
+      combZ_eq_zcomb, map_zcomb, hq', S.E_add _ hzA _ (S.A.sub_mem hcA hshz), hzE, sub_eq_add_neg,
+      S.E_add _ hcA _ (S.A.neg_mem hshz), hcE]
+    have hne := S.E_neg_mul hshz
+    set Z := zprod (vecOf k s.n) fun j => φ (s.T.rad j)
+    linear_combination (-(Z * κ'' (combB σ Lg m))) * hne
+  | rwL b vb N k m hn hb hv0 hN hlen hpow =>
+    refine ⟨φ, h.set _ _ ?_⟩
+    have hbv := h.child hn (by simp [ExprK.children]) hb
+    have hP : b.eval κ'' S X ∈ S.P := hloc _ (List.mem_of_getElem? hn)
+    have hk : k.length = s.n := hlen.1
+    obtain ⟨hcA, hcE⟩ := ledger_comb κ'' S σ Lg hL m
+    obtain ⟨hzA, hzE⟩ := h.E_comb hshA (vecOf k s.n)
+    have hshz : κ'' (zcomb (vecOf k s.n) s.shF) ∈ S.A := by rw [map_zcomb]; exact S.zcomb_mem _ hshA
+    have hNL : (N : L) ≠ 0 := Nat.cast_ne_zero.mpr hN
+    rw [getD_of_getElem?K hn]
+    change φ (combQK (fun j => (vecOf k s.n j : ℚ) / N) s.T.theta +
+      LvlK.cst s.n ((combA σ Lg m - s.shK k) / (N : K))) = S.Lg (b.eval κ'' S X)
+    set w := φ (combQK (fun j => (vecOf k s.n j : ℚ) / N) s.T.theta +
+      LvlK.cst s.n ((combA σ Lg m - s.shK k) / (N : K))) with hw
+    have hNw : (N : L) * w = zcomb (vecOf k s.n) (fun j => φ (s.T.theta j)) +
+        (κ'' (combA σ Lg m) - κ'' (zcomb (vecOf k s.n) s.shF)) := by
+      rw [hw, map_add, h.2.2.1, map_div₀, map_sub, map_natCast, s.shK_eq k hk hs, combQK, map_sum,
+        zcomb, mul_add, Finset.mul_sum]
+      congr 1
+      · refine Finset.sum_congr rfl fun j _ => ?_
+        rw [map_mul, map_ratCast]
+        push_cast
+        field_simp
+      · field_simp
+    have hNwA : (N : L) * w ∈ S.A := by rw [hNw]; exact S.A.add_mem hzA (S.A.sub_mem hcA hshz)
+    have hENw : S.E ((N : L) * w) = (b.eval κ'' S X) ^ N := by
+      rw [hNw, S.E_add _ hzA _ (S.A.sub_mem hcA hshz), hzE, sub_eq_add_neg,
+        S.E_add _ hcA _ (S.A.neg_mem hshz), hcE, ← hbv, ← map_pow, hpow, map_mul, h.2.2.1,
+        radProd_eq_zprod, map_zprod]
+      have hne := S.E_neg_mul hshz
+      set Z := zprod (vecOf k s.n) fun j => φ (s.T.rad j)
+      linear_combination (Z * κ'' (combB σ Lg m)) * hne
+    have h1 : (N : L) * w = (N : L) * S.Lg (b.eval κ'' S X) := by
+      rw [← S.Lg_E _ hNwA, hENw, S.Lg_pow hP]
+    exact mul_left_cancel₀ hNL h1
+
+end Visit
+
+end Risch.TB

@@ -66,39 +66,39 @@ def lenOK (s : StC K) (L : List (LedgerE K)) (k m : List ℤ) : Prop :=
 /-- **A successful visit** (other than a witness generator): one of the checker's branches at an
 unvisited position. -/
 inductive VisitedC (σ : List K) (L : List (LedgerE K)) (sub : List (ExprK K)) (s : StC K) (p : ℕ) :
-    StC K → Prop
-  | x : sub[p]? = some .x → VisitedC σ L sub s p (s.set p (LvlK.x s.n))
-  | cst (c : K) : sub[p]? = some (.cst c) → VisitedC σ L sub s p (s.set p (LvlK.cst s.n c))
+    AnnC K → StC K → Prop
+  | x : sub[p]? = some .x → VisitedC σ L sub s p .plain (s.set p (LvlK.x s.n))
+  | cst (c : K) : sub[p]? = some (.cst c) → VisitedC σ L sub s p .plain (s.set p (LvlK.cst s.n c))
   | add (b c : ExprK K) (vb vc : LvlK K s.n) : sub[p]? = some (.add b c) →
       s.get (posOf sub b) = some vb → s.get (posOf sub c) = some vc →
-      VisitedC σ L sub s p (s.set p (vb + vc))
+      VisitedC σ L sub s p .plain (s.set p (vb + vc))
   | mul (b c : ExprK K) (vb vc : LvlK K s.n) : sub[p]? = some (.mul b c) →
       s.get (posOf sub b) = some vb → s.get (posOf sub c) = some vc →
-      VisitedC σ L sub s p (s.set p (vb * vc))
+      VisitedC σ L sub s p .plain (s.set p (vb * vc))
   | neg (b : ExprK K) (vb : LvlK K s.n) : sub[p]? = some (.neg b) →
-      s.get (posOf sub b) = some vb → VisitedC σ L sub s p (s.set p (-vb))
+      s.get (posOf sub b) = some vb → VisitedC σ L sub s p .plain (s.set p (-vb))
   | inv (b : ExprK K) (vb : LvlK K s.n) : sub[p]? = some (.inv b) →
-      s.get (posOf sub b) = some vb → vb ≠ 0 → VisitedC σ L sub s p (s.set p vb⁻¹)
+      s.get (posOf sub b) = some vb → vb ≠ 0 → VisitedC σ L sub s p .plain (s.set p vb⁻¹)
   | zpow (b : ExprK K) (z : ℤ) (vb : LvlK K s.n) : sub[p]? = some (.zpow b z) →
-      s.get (posOf sub b) = some vb → (z < 0 → vb ≠ 0) → VisitedC σ L sub s p (s.set p (vb ^ z))
+      s.get (posOf sub b) = some vb → (z < 0 → vb ≠ 0) → VisitedC σ L sub s p .plain (s.set p (vb ^ z))
   | genL (b : ExprK K) (vb : LvlK K s.n) (hv : vb ≠ 0) (h : K) : sub[p]? = some (.log b) →
       s.get (posOf sub b) = some vb →
-      VisitedC σ L sub s p (s.push (.log vb hv) p h (fun t => t - LvlK.cst (s.n + 1) h))
+      VisitedC σ L sub s p (.genL h) (s.push (.log vb hv) p h (fun t => t - LvlK.cst (s.n + 1) h))
   | genE (b : ExprK K) (vb : LvlK K s.n) (d : ℕ) (c : List ℤ) (q : K) (m : List ℤ) :
       sub[p]? = some (.exp b) → s.get (posOf sub b) = some vb → d ≠ 0 → lenOK s L c m →
       q - s.shK c = combA σ L m →
-      VisitedC σ L sub s p (s.push
+      VisitedC σ L sub s p (.genE d c q m) (s.push
         (.exp ((vb - LvlK.cst s.n q + combZ (vecOf c s.n) s.T.theta) / ((d : ℕ) : LvlK K s.n))) p 0
         (fun t => npowB t d * LvlK.up (radProdK (fun j => - vecOf c s.n j) s.T.rad *
           LvlK.cst s.n (combB σ L m))))
   | rwE (b : ExprK K) (vb : LvlK K s.n) (k m : List ℤ) (q : K) : sub[p]? = some (.exp b) →
       s.get (posOf sub b) = some vb → lenOK s L k m →
       vb = combZ (vecOf k s.n) s.T.theta + LvlK.cst s.n q → q + s.shK k = combA σ L m →
-      VisitedC σ L sub s p (s.set p (radProdK (vecOf k s.n) s.T.rad * LvlK.cst s.n (combB σ L m)))
+      VisitedC σ L sub s p (.rwE k m) (s.set p (radProdK (vecOf k s.n) s.T.rad * LvlK.cst s.n (combB σ L m)))
   | rwL (b : ExprK K) (vb : LvlK K s.n) (N : ℕ) (k m : List ℤ) : sub[p]? = some (.log b) →
       s.get (posOf sub b) = some vb → vb ≠ 0 → N ≠ 0 → lenOK s L k m →
       vb ^ N = LvlK.cst s.n (combB σ L m) * radProdK (vecOf k s.n) s.T.rad →
-      VisitedC σ L sub s p (s.set p (combQK (fun j => (vecOf k s.n j : ℚ) / N) s.T.theta +
+      VisitedC σ L sub s p (.rwL N k m) (s.set p (combQK (fun j => (vecOf k s.n j : ℚ) / N) s.T.theta +
         LvlK.cst s.n ((combA σ L m - s.shK k) / (N : K))))
 
 set_option linter.unusedSimpArgs false in
@@ -106,7 +106,7 @@ set_option linter.unusedSimpArgs false in
 unvisited position. -/
 theorem visitC_ok {σ : List K} {L : List (LedgerE K)} {sub : List (ExprK K)} {s s' : StC K}
     {p : ℕ} {a : AnnC K} (ha : ∀ u h, a ≠ .genW u h) (h : visitC σ L sub s p a = .ok s') :
-    s.get p = none ∧ VisitedC σ L sub s p s' := by
+    s.get p = none ∧ VisitedC σ L sub s p a s' := by
   unfold visitC at h
   by_cases hv : (s.get p).isSome
   · cases a <;> first | exact absurd rfl (ha _ _) |
@@ -217,35 +217,38 @@ theorem visitC_ok {σ : List K} {L : List (LedgerE K)} {sub : List (ExprK K)} {s
 /-- **Induction along the walk** (no witness generator): a property of states that holds initially
 and is kept by every successful visit holds at the end. -/
 theorem walkC_induction {σ : List K} {L : List (LedgerE K)} {sub : List (ExprK K)}
-    (Q : StC K → Prop) (hstep : ∀ s p s', s.get p = none → VisitedC σ L sub s p s' → Q s → Q s') :
-    ∀ (vs : List (ℕ × AnnC K)), (∀ pa ∈ vs, ∀ u h, pa.2 ≠ .genW u h) → ∀ (s₀ s : StC K), Q s₀ →
+    (Q : StC K → Prop) (vs₀ : List (ℕ × AnnC K))
+    (hstep : ∀ s p a s', (p, a) ∈ vs₀ → s.get p = none → VisitedC σ L sub s p a s' → Q s → Q s') :
+    ∀ (vs : List (ℕ × AnnC K)), vs ⊆ vs₀ → (∀ pa ∈ vs, ∀ u h, pa.2 ≠ .genW u h) → ∀ (s₀ s : StC K), Q s₀ →
       vs.foldlM (fun s pa => visitC σ L sub s pa.1 pa.2) s₀ = .ok s → Q s
-  | [], _, s₀, s, h0, h => by
+  | [], _, _, s₀, s, h0, h => by
     simp only [List.foldlM_nil, pure, Except.pure] at h
     cases h; exact h0
-  | pa :: vs, hW, s₀, s, h0, h => by
+  | pa :: vs, hsub, hW, s₀, s, h0, h => by
     simp only [List.foldlM_cons, bind, Except.bind] at h
     cases h1 : visitC σ L sub s₀ pa.1 pa.2 with
     | error m => rw [h1] at h; cases h
     | ok s₁ =>
       rw [h1] at h
       obtain ⟨hn, hv⟩ := visitC_ok (hW pa List.mem_cons_self) h1
-      exact walkC_induction Q hstep vs (fun pa' h' => hW pa' (List.mem_cons_of_mem _ h')) s₁ s
-        (hstep _ _ _ hn hv h0) h
+      exact walkC_induction Q vs₀ hstep vs (fun _ h' => hsub (List.mem_cons_of_mem _ h'))
+        (fun pa' h' => hW pa' (List.mem_cons_of_mem _ h')) s₁ s
+        (hstep _ _ _ _ (hsub List.mem_cons_self) hn hv h0) h
 
 theorem walkC_induction' {σ : List K} {L : List (LedgerE K)} {sub : List (ExprK K)}
     (Q : StC K → Prop) (h0 : Q StC.init)
-    (hstep : ∀ s p s', s.get p = none → VisitedC σ L sub s p s' → Q s → Q s')
-    {vs : List (ℕ × AnnC K)} (hW : ∀ pa ∈ vs, ∀ u h, pa.2 ≠ .genW u h) {s : StC K}
+    {vs : List (ℕ × AnnC K)}
+    (hstep : ∀ s p a s', (p, a) ∈ vs → s.get p = none → VisitedC σ L sub s p a s' → Q s → Q s')
+    (hW : ∀ pa ∈ vs, ∀ u h, pa.2 ≠ .genW u h) {s : StC K}
     (h : walkC σ L sub vs = .ok s) : Q s :=
-  walkC_induction Q hstep vs hW StC.init s h0 h
+  walkC_induction Q vs hstep vs (fun _ h => h) hW StC.init s h0 h
 
 /-- Positions are distinct and in range along the walk. -/
 def PosInvC (sub : List (ExprK K)) (s : StC K) : Prop :=
   (s.val.map Prod.fst).Nodup ∧ ∀ q ∈ s.val.map Prod.fst, q < sub.length
 
 theorem VisitedC.fst_eq {σ : List K} {L : List (LedgerE K)} {sub : List (ExprK K)} {s s' : StC K}
-    {p : ℕ} (hv : VisitedC σ L sub s p s') :
+    {p : ℕ} {a : AnnC K} (hv : VisitedC σ L sub s p a s') :
     s'.val.map Prod.fst = s.val.map Prod.fst ++ [p] ∧ p < sub.length := by
   have hlt : ∀ node, sub[p]? = some node → p < sub.length := fun _ hn =>
     (List.getElem?_eq_some_iff.mp hn).1
@@ -267,7 +270,7 @@ theorem VisitedC.fst_eq {σ : List K} {L : List (LedgerE K)} {sub : List (ExprK 
   | rwL b vb N k m hn => exact ⟨by simp [StC.set], hlt _ hn⟩
 
 theorem PosInvC.visit {σ : List K} {L : List (LedgerE K)} {sub : List (ExprK K)} {s s' : StC K}
-    {p : ℕ} (hn : s.get p = none) (hv : VisitedC σ L sub s p s') (h : PosInvC sub s) :
+    {p : ℕ} {a : AnnC K} (hn : s.get p = none) (hv : VisitedC σ L sub s p a s') (h : PosInvC sub s) :
     PosInvC sub s' := by
   have hp := StC.get_eq_none hn
   obtain ⟨heq, hlt⟩ := hv.fst_eq
