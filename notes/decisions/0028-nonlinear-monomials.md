@@ -2556,5 +2556,7 @@ exit 0
 
 Each of the 32 verdicts is the 2026-11-20 table's. Only M25's listing text changed. Full output:
 `notes/research/sorry-helper-rerun/adr28.out`. The signed-off X9 (`Holds`, as amended by F) has the same
-conjunct (`e.eval S X = ρ P.F`). No mutation spec removes it there: `0028F-mutants.json`'s six mutants
-(G1–G6) are all in `fullCert`. Reported to the lead, not changed here.
+conjunct (`e.eval S X = ρ P.F`). Amendment F's spec removes it there with proofs-on mutant Q2,
+which is caught (amendment F, item 8, "Q2 re-checked (2026-11-25)"). An earlier version of this
+paragraph said no spec covered it: it had read only `0028F-mutants.json`'s `mutants`, not its
+`prop_mutants`.

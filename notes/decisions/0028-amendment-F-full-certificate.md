@@ -260,6 +260,13 @@ base part). Across the whole exp/log corpus (260 entries), only `R_exp_1295` has
    remainder as an integrand; Q2 X9 drops the source equation; Q3 `G0XFull.val` drops `certVal`;
    Q4 its log sign; Q8 `HoldsPre` drops the remainder: 5 of 5.
 
+   **Q2 re-checked (2026-11-25).** Q2 removes the source equation `e.eval S X = ρ P.F` from the
+   signed-off X9 (`G0XResult.Holds`). Re-run on `main` at `3f591e27` with `--strict-listings`: exit
+   0, 6 of 6 and 5 of 5 caught as above, and every verdict is this table's. Q2 is caught by 4
+   compile errors. With Q2 applied, `lake build Risch.NLM.EvenPart` fails in two declarations:
+   S-G3 `G0XResult.holds_iff_holdsPre` (twice) and `G0XResult.fullCert_val`.
+   Outputs: `notes/research/sorry-helper-rerun/adr28F.out` and `adr28F_q2_proofs.out`.
+
    **v1's first run had a survivor here, G5**: no test input had `c₀ ≠ 0` (no corpus `integral`
    does: probed over the 16 entries). The constructed control `D(√u) + u′/u` (`c₀ = −2`) was
    added; the run above is with it.
