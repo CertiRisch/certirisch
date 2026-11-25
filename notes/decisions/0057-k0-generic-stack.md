@@ -3760,6 +3760,18 @@ theorems are listed under class O in the scan's bullets, as in D-4's class-O tab
 changed. `k0-t1fix` gained the control for a passed record that lost `run_tests.tsv` (exit 2, with
 and without run directories; checked to fail against `t1_watch.py` accepting `partial`).
 
+**The porting plan (lead, 2026-11-25, verbatim):**
+
+> Yes, fix the class table (class O: ten lemmas, val_sep exempted as
+> the tenth, matching D-11/D-12) in amendment D's docs-only merge. The
+> porting plan is approved: steps of 15–20 modules in g5_order.txt's
+> import order, K0-2b's port.py, T1 from the data-driven list at every
+> step; stop for trust-base sign-off before each gate, and on any stop
+> trigger.
+
+(`g5_order.txt`: `~/scratch/adr57/k03/deps/g5_order.txt`, the 91 G5 modules of (a)'s closure, 15,139
+lines, by import depth (55 levels).)
+
 
 **v3 (after the re-review, `notes/reviews/2026-11-24-adr57d2.md`; the lead's decisions there):**
 M-1′ the scan extended to the bodies of Prop-valued definitions and their uses (`Scan5`):
