@@ -4535,6 +4535,9 @@ opened ones).
 | `SheetInt` (step 2) | `norm_rat_le_one_of_pIntσ`, `norm_coeff_map_leσ`, `norm_xA_le_oneσ`, `intPS_sheetExpσ` |
 | `DivSheet` (step 2) | `div_on_sheet0_ofσ` |
 | generated (step 2) | `sθσ.eq_1`, `sθσ.congr_simp`, `embσ.eq_1`, `shiftQpσ.eq_1`, and the `_proof_` terms |
+| `Sister`, `OtherSheets`, `SheetZero`, `RedCoords`, `RedBridge` (step 3) | `exists_place_of_point_ofσ`, `sheet_vanish_ofσ`, `shift_coprimeσ`, `isProdRep_toKKσ`, `evKσ_prod`, `evKσ_add`, `evKσ_polyB`, `toKKσ_polyB`, `evKσ_eq_sumσ`, `ordK_bridge_finσ` (D.5's `OverPlσ` at `embσ σ₀`) |
+| `DiscPlace`, `DiscUnique`, `SheetZero2` (step 3) | `disc_place_facts_ofσ`, `disc_place_unique_ofσ`, `sheet0_vanish_ofσ` (by `R.Realizes σ₀`) |
+| `OCEquiv` (step 3; ruling below: coefficient map into any field) | `evPtσ` (definition), `evPtσ_yOC`, `evPtσ_algebraMap` (`τ : K →+* L` for ℚ's `aeval`) |
 
 **The lead's ruling at step 2 (2026-11-25), verbatim.**
 
@@ -4584,6 +4587,37 @@ K0-G2/G4's `checkK5_discRankK`, `checkTor5_soundK` (S explicit, inferable); D.1'
 So the naming rule (σ suffix for an explicit embedding argument, K otherwise; `S` implicit where
 inferable) applies to new code only. Appendix D's signed-off texts, at every scope, keep the names and
 binders they were signed under.
+
+**Step 3 (2026-11-25).** 13 modules ported (`OCEquiv`, `Points`, `RedCoords`, `Unram`, `Sister`,
+`OtherSheets`, `PsiVal`, `DiscPlace`, `DiscUnique`, `SheetZero`, `SheetZero2`, `InfBound`, `RedBridge`;
+`4e3d1a67`–`bc2724d3`); reused unchanged: `RedMul`, `RedCompare`, `DistCombine`, `SheetSep`, `RedSpec`'s
+`ordK_eq_zero_of_not_root`, `RedBridge`'s generic section (no ℚ in any of their 28 reached declarations'
+types; the same scan flags the 52 ported ℚ declarations). ~1.15× the ported reached lines (0.87× with
+the reused ones; T6 not hit). Class B `ys_pow_liftK`, `lift_res_eq_evPtK`, `ker_evPtK` instantiate
+`evPtσ`'s coefficient map as `σ.comp (algebraMap K (Kμ w.μ))` (no hypothesis relating maps); class O
+`e_eq_oneK` needs no K-agreement (T9 not hit). `RedBridge` replaces `minpoly ℚ ξ` (a K-algebra on 𝕂, D-3)
+by a least-degree polynomial over K inside the proof (`Nat.find`; no new definition). Checks as at step 2
+(5099 jobs; axiom audit 462; pins; scans 104 binder rows, all in σ, B, O or auto; 159 definitions).
+
+**The lead's ruling at step 3 (2026-11-25), verbatim.**
+
+> Ruling: admit evPtσ, evPtσ_yOC and evPtσ_algebraMap to class σ (kind
+> 1), and widen the class's wording: "an explicit ring-hom argument out
+> of K in place of ℚ's canonical map (into any target)", the other
+> admission conditions unchanged. Record in the build notes the prep
+> rule: reach is read only from closure_names.txt (scope (a)) and
+> sources only from the build worktree, never the shared checkout. Send
+> the T1 table when it finishes, then prepare step 4 from the correct
+> reach list unless T1 fires.
+
+**Class σ (kind 1), as widened:** an explicit ring-hom argument out of K in place of ℚ's canonical map
+(into any target); the other admission conditions (above) unchanged.
+
+**Prep rule (from step 4 on).** Reach is read only from `~/scratch/adr57/k03/deps/closure_names.txt`
+(scope (a)'s roots, `Walk.lean`), and sources only from the build worktree (`~/scratch/wt-k03build`),
+never the shared checkout. Why: step 3's prep note read `closure2_names.txt` (`Walk2.lean`, two more
+roots, not scope (a)) and the shared checkout's stale sources, and so called six reached modules
+unreached and two unreached theorems reached; the port followed the right list.
 
 **T1 at step 2 (2026-11-25), interleaved: no trigger.** `main` (`~/scratch/wt-k03`) then the branch
 (`818dd06f`), file by file (`t1i.sh`); gate times from the latest gate, `925e743a` (the limits merge;
