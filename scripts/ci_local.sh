@@ -446,6 +446,9 @@ rec="${CI_LOCAL_RECORD_DIR:-$REPO/notes/ci-runs}/$SHA.md"
       # (the log paths are written inside the container as /out/...; the record names them in $OUT)
       awk -F'\t' -v out="$OUT" 'NR > 1 { gsub(/\|/, "\\|", $5); sub(/^\/out\//, out "/", $6); printf "| %s | %s | %s | %s | %s | `%s` |\n", $1, $2, $3, $4, $5, $6 }' "$OUT/selftests.tsv"
     fi
+    # the per-file test headroom (ADR 0057 amendment D, D-7; lead, 2026-11-24): T1's data-driven
+    # watch list (scripts/t1_watch.py) reads it; the limits are the commit's own run_tests.py
+    python3 "$HERE/ci_local/headroom.py" "$OUT" "$RUN/src" "$lean_decision"
   } >>"$rec"
   echo "ci_local: record appended to $rec"
 }
