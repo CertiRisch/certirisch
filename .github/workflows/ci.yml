@@ -81,6 +81,9 @@ jobs:
         # test_adr57_statements.py (Test/Adr57Statements.lean, the amended generic texts; amendments review).
         # ADR 0057 K0-3's test_adr57k03_statements.py (Test/Adr57K03Statements.lean, Appendix D's texts ported in
         # build steps 1-4; proposed for the lead's sign-off, 2026-11-25).
+        # ADR 0057 K0-3's test_adr57k03_scans.py (Test/Adr57K03Binders.lean, Test/Adr57K03HiddenMaps.lean: the
+        # binder, hidden-map and reuse scans pinned, T8) and test_t1_interleave.sh (scripts/t1_interleave.sh, T1
+        # interleaved; no Lean); proposed for the lead's sign-off, 2026-11-25.
         # ADR 0057 amendment D's test_t1_watch.py (the gate record's test-headroom table, scripts/ci_local/headroom.py,
         # and T1's data-driven watch list, scripts/t1_watch.py; no Lean; lead, 2026-11-24).
         # check_no_implemented_by.py: no @[implemented_by]/@[extern] in Risch/ (ADR 0052 rule R2 (a); in every
@@ -128,6 +131,7 @@ jobs:
             scripts/test_adr56_statements.py \
             scripts/test_adr57_statements.py \
             scripts/test_adr57k03_statements.py \
+            scripts/test_adr57k03_scans.py scripts/test_t1_interleave.sh \
             scripts/test_k0_compat.py scripts/test_k0_iface.py scripts/test_k0_wrappers.py \
             scripts/test_t1_watch.py \
             scripts/check_no_implemented_by.py \
