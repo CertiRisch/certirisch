@@ -309,11 +309,18 @@ def expectedBinders : List (Name × String) := [
   (`Risch.GC.K.DegOnePrime.Realizes.res_eq, "σ"),
   (`Risch.GC.K.DegOnePrimeSystem.realizes, "σ")]
 
+/-- The named exceptions to the predicate's "G5 name ending in 5" rule (lead, 2026-11-25): each
+reused declaration may mention exactly the listed `…5` constant, and nothing else the predicate flags.
+Reason: `Risch.G5.disc5` is ADR 0023's disc over `ℚ_p`, `ℤ_p` (no `ℚ`); its name ends in 5 like G5's
+ℚ-only executable layer, which the rule is for. -/
+def ends5Exempt : List (Name × Name) := [
+  (`Risch.G5.disc5_hyp, `Risch.G5.disc5),
+  (`Risch.G5.res5, `Risch.G5.disc5)]
+
 /-- The ℚ declarations reused unchanged (build notes, steps 1–5). -/
--- Step 5 also reuses `Risch.G5.disc5_hyp` (DiscData) and `Risch.G5.res5` (Kprime5) unchanged; they are
--- not listed: their types mention `Risch.G5.disc5` (ADR 0023's disc over `ℚ_p`, `ℤ_p`; no `ℚ`), which the
--- predicate's "G5 name ending in 5" rule flags. Left for the lead (no change to the predicate).
 def reused : List (Name × String) := [
+  (`Risch.G5.disc5_hyp, "step 5, DiscData (ends5Exempt: disc5)"),
+  (`Risch.G5.res5, "step 5, Kprime5 (ends5Exempt: disc5)"),
   (`Risch.G5.dist_X_pow, "step 5, DiscKernel"),
   (`Risch.G5.disc_kernel5, "step 5, DiscKernel"),
   (`Risch.G5.unit_split, "step 5, DiscData"),
@@ -566,7 +573,7 @@ elab "#k03_reuse_scan" : command => do
     | some ci =>
       let cs := ci.type.getUsedConstants.filter fun d =>
         d == ``Rat || ((`Risch.GC).isPrefixOf d && !(`Risch.GC.K).isPrefixOf d) ||
-          ((`Risch.G5).isPrefixOf d && d.toString.endsWith "5")
+          ((`Risch.G5).isPrefixOf d && d.toString.endsWith "5" && !ends5Exempt.contains (n, d))
       if !cs.isEmpty then bad := bad.push s!"{n}: {cs.toList}"
   unless bad.isEmpty do
     throwError "reuse scan: reused declarations reading ℚ: {bad.toList}"

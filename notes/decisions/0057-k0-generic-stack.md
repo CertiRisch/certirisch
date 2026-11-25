@@ -4742,6 +4742,14 @@ added hypothesis (axioms `propext`, `Classical.choice`, `Quot.sound`).
 - The exception: `ends5Exempt` in `Test/Adr57K03Binders.lean` lets `disc5_hyp` and `res5` mention exactly
   `Risch.G5.disc5` (ADR 0023's disc over ℚ_p, ℤ_p; no ℚ). Controls added: the exception removed (the rule
   bites them), and a ℚ lemma exempted for `disc5` (still flagged: the exception is per constant).
+  Reuse scan: 216 reused declarations, none reads ℚ; scans' control 4 positive, 15 negative.
+
+**T1 at step 5 (2026-11-25), interleaved: no trigger.** Branch `1dbde707`; gate times from `925e743a`;
+ratios 0.990–1.018; every run exit 0; peaks within 0.4%. Projected: `Adr38Tests` 97.8/240, `Adr39M4`
+233.3/480, `Adr38HGenus` 90.6, `6` 81.6, `6b` 77.7, `Adr38CTests` 82.5, `Adr38FTests` 88.8, `Adr29Checks`
+44.3 (of 240), `Adr45Checks` 342.8/576, `Adr43Checks` 286.0/504, `Adr35Checks` 249.4/480, `Adr32BChecks`
+45.7/240, `G5NonVacK` 199.7/520, `G5NonVacTor` 76.6/240, `Route2SqSlow01`–`04` 205.4, 201.8, 193.1,
+181.2 (of 336), `M2IChecks` 141.0/240 (`~/scratch/adr57/t1/k03-step5.tsv`).
 
 **T1 at step 2 (2026-11-25), interleaved: no trigger.** `main` (`~/scratch/wt-k03`) then the branch
 (`818dd06f`), file by file (`t1i.sh`); gate times from the latest gate, `925e743a` (the limits merge;
