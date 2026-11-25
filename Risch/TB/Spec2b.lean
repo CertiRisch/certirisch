@@ -134,4 +134,250 @@ theorem TowerK.mapF_D (φ : K →+* K') {n : ℕ} (T : TowerK K n) (a : LvlK K n
 
 end TowerMap
 
+/-! ## Fractions and the tower's steps under the coefficient map -/
+
+section FracRep
+
+variable {A : Type} [Field A] [DecidableEq A]
+
+theorem Frac.ofP_eval₂ (p : Poly A) : Frac.ofP p = p.toPoly.eval₂ Frac.C Frac.X := by
+  apply Frac.toRF_injective
+  rw [Frac.toRF_ofP, RatFn.toRatFunc_ofPoly, ← Frac.toRFHom_apply, Polynomial.hom_eval₂]
+  conv_lhs => rw [← Polynomial.eval₂_C_X (p := p.toPoly), Polynomial.hom_eval₂]
+  congr 1
+  · ext c; simp [RatFunc.algebraMap_C]
+  · simp [RatFunc.algebraMap_X]
+
+theorem Frac.eq_ofP_div (f : Frac A) : f = Frac.ofP f.1.num / Frac.ofP f.1.den := by
+  apply Frac.toRF_injective
+  rw [Frac.toRF_div, Frac.toRF_ofP, Frac.toRF_ofP, RatFn.toRatFunc_ofPoly, RatFn.toRatFunc_ofPoly]
+  rfl
+
+theorem Frac.ofP_den_ne_zero (f : Frac A) : Frac.ofP f.1.den ≠ 0 := by
+  intro h
+  have := congrArg Frac.toRF h
+  rw [Frac.toRF_ofP, RatFn.toRatFunc_ofPoly, Frac.toRF_zero] at this
+  exact RatFn.ι_ne_zero f.1.den_ne_zero this
+
+end FracRep
+
+section Steps
+
+variable {K K' : Type} [Field K] [DecidableEq K] [CharZero K] [Field K'] [DecidableEq K']
+  [CharZero K']
+
+theorem TowerK.mapF_w (φ : K →+* K') : ∀ {n : ℕ} (T : TowerK K n) (j : Fin n),
+    (TowerK.mapF φ T).w j = LvlK.mapF φ n (T.w j)
+  | 0, .base, j => Fin.elim0 j
+  | _, .snoc T (.log u hu), j => by
+    rw [TowerK.mapF_log]
+    refine Fin.lastCases ?_ (fun i => ?_) j
+    · simp only [TowerK.w, Fin.lastCases_last]
+      rw [LvlK.mapF_up, ← TowerK.mapF_D]
+      congr 1
+      simp only [← LvlK.mapRH_coe, map_div₀]
+    · simp only [TowerK.w, Fin.lastCases_castSucc]
+      rw [LvlK.mapF_up, TowerK.mapF_w φ T i]
+  | _, .snoc T (.exp b), j => by
+    refine Fin.lastCases ?_ (fun i => ?_) j
+    · simp only [TowerK.mapF, TowerK.w, Fin.lastCases_last]
+      rw [LvlK.mapF_up, TowerK.mapF_D]
+    · simp only [TowerK.mapF, TowerK.w, Fin.lastCases_castSucc]
+      rw [LvlK.mapF_up, TowerK.mapF_w φ T i]
+
+theorem stepKinds_snoc_log {n : ℕ} (T : TowerK K' n) (u : LvlK K' n) (hu : u ≠ 0) :
+    stepKinds (T.snoc (.log u hu)) = stepKinds T ++ [false] := rfl
+
+theorem stepKinds_snoc_exp {n : ℕ} (T : TowerK K' n) (b : LvlK K' n) :
+    stepKinds (T.snoc (.exp b)) = stepKinds T ++ [true] := rfl
+
+theorem towEq_spec {n : ℕ} {T₀ T : TowerK K' n} (h : towEq T₀ T = true) :
+    stepKinds T₀ = stepKinds T ∧ ∀ j, T₀.w j = T.w j := by
+  unfold towEq at h
+  simp only [Bool.and_eq_true, beq_iff_eq] at h
+  exact ⟨h.1, fun j => congrFun (List.ofFn_injective h.2) j⟩
+
+end Steps
+
+/-! ## A field hom and a partial hom agree where they agree on the generators -/
+
+section Agree
+
+open LocalSpecF
+
+variable {Fd : Type} [Field Fd] {D : Derivation ℤ Fd Fd} {L : Type u} [Field L] [Differential L]
+variable {A : Type} [Field A] [DecidableEq A]
+
+/-- If a ring hom `G` into `P`'s field and a field hom `ρ` agree (through `P`) on `Frac A`'s
+constants and its variable, they agree on every element, and `G` lands in `P.A` (`ρ` is injective,
+so every denominator's value is a unit of the local `P.A`). -/
+theorem frac_agree (P : Const.LocalSpec D L) (G : Frac A →+* Fd) (ρ : Frac A →+* L)
+    (hC : ∀ c, G (Frac.C c) ∈ P.A ∧ F P (G (Frac.C c)) = ρ (Frac.C c))
+    (hX : G Frac.X ∈ P.A ∧ F P (G Frac.X) = ρ Frac.X) :
+    ∀ a, G a ∈ P.A ∧ F P (G a) = ρ a := by
+  have hpoly : ∀ q : A[X], G (q.eval₂ Frac.C Frac.X) ∈ P.A ∧
+      F P (G (q.eval₂ Frac.C Frac.X)) = ρ (q.eval₂ Frac.C Frac.X) := by
+    intro q
+    induction q using Polynomial.induction_on' with
+    | add p q hp hq =>
+      rw [Polynomial.eval₂_add, map_add, map_add]
+      exact ⟨P.A.add_mem hp.1 hq.1, by rw [F_add hp.1 hq.1, hp.2, hq.2]⟩
+    | monomial n c =>
+      rw [Polynomial.eval₂_monomial, map_mul, map_mul, map_pow, map_pow]
+      obtain ⟨hc, hcv⟩ := hC c
+      obtain ⟨hx, hxv⟩ := hX
+      obtain ⟨hxn, hxnv⟩ := LocalSpecF.pow_mem hx n
+      exact ⟨P.A.mul_mem hc hxn, by rw [F_mul hc hxn, hcv, hxnv, hxv]⟩
+  intro a
+  rw [Frac.eq_ofP_div a, Frac.ofP_eval₂, Frac.ofP_eval₂, map_div₀, map_div₀]
+  obtain ⟨hn, hnv⟩ := hpoly a.1.num.toPoly
+  obtain ⟨hd, hdv⟩ := hpoly a.1.den.toPoly
+  have hd0 : ρ (a.1.den.toPoly.eval₂ Frac.C Frac.X) ≠ 0 := by
+    rw [← Frac.ofP_eval₂]; exact (map_ne_zero ρ).mpr (Frac.ofP_den_ne_zero a)
+  obtain ⟨hi, hiv⟩ := inv_mem hd (by rw [hdv]; exact hd0)
+  rw [div_eq_mul_inv]
+  exact ⟨P.A.mul_mem hn hi, by rw [F_mul hn hi, hiv, hnv, hdv, div_eq_mul_inv]⟩
+
+end Agree
+
+/-! ## The embedding over the descended tower -/
+
+section Descend
+
+open LocalSpecF
+
+variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [Field K] [DecidableEq K]
+  [CharZero K]
+variable {L : Type u} [Field L] [Differential L]
+
+/-- **Level by level**: over a regular tower `T₀` over `K₀` whose image under `mapF ι` has the walk
+tower's steps (`towEq`), with a lift of the walk's level `j` into its top level compatible with the
+derivations, a differential embedding `ρ` of `T₀`'s level `j` exists that agrees with the walk's
+local specialization through `mapF ι` and the lift. -/
+theorem descend (ιh : K₀ →+* K) {N : ℕ} {Ttop : TowerK K N} (P : Const.LocalSpec Ttop.D L)
+    (κ'' : K₀ →+* L) (hκc : ∀ c, (κ'' c)′ = 0) (X : L) (hX : X′ = 1)
+    (hxR : LvlK.x N ∈ P.A ∧ F P (LvlK.x N) = X)
+    (hcR : ∀ c₀, LvlK.cst N (ιh c₀) ∈ P.A ∧ F P (LvlK.cst N (ιh c₀)) = κ'' c₀) :
+    ∀ {j : ℕ} (T₀ : TowerK K₀ j) (T : TowerK K j) (lift : LvlK K j →+* LvlK K N),
+      stepKinds (TowerK.mapF ιh T₀) = stepKinds T → (∀ i, (TowerK.mapF ιh T₀).w i = T.w i) →
+      IsRegularTowerK T₀ → (∀ a, lift (T.D a) = Ttop.D (lift a)) →
+      lift (LvlK.x j) = LvlK.x N → (∀ c, lift (LvlK.cst j c) = LvlK.cst N c) →
+      (∀ i, lift (T.theta i) ∈ P.A ∧ lift (T.rad i) ∈ P.A ∧ F P (lift (T.rad i)) ≠ 0) →
+      ∃ ρ : LvlK K₀ j →+* L, (∀ a, ρ (T₀.D a) = (ρ a)′) ∧ ρ (LvlK.x j) = X ∧
+        (∀ c, ρ (LvlK.cst j c) = κ'' c) ∧
+        ∀ a, lift (LvlK.mapF ιh j a) ∈ P.A ∧ F P (lift (LvlK.mapF ιh j a)) = ρ a
+  | 0, .base, .base, lift, _, _, _, _, hx, hc, _ => by
+    obtain ⟨ρ, hD, hxρ, hcρ⟩ := exists_baseC κ'' hκc X hX
+    refine ⟨ρ, hD, hxρ, hcρ, fun a => ?_⟩
+    have key := frac_agree (A := K₀) P (lift.comp (LvlK.mapRH ιh 0)) ρ (fun c => ?_) ?_ a
+    · change lift (LvlK.mapRH ιh 0 a) ∈ P.A ∧ F P (lift (LvlK.mapRH ιh 0 a)) = ρ a at key
+      rw [congrFun (LvlK.mapRH_coe ιh 0) a] at key; exact key
+    · show lift (Frac.mapF ιh (Frac.C c)) ∈ P.A ∧ F P (lift (Frac.mapF ιh (Frac.C c))) = ρ (Frac.C c)
+      rw [show Frac.mapF ιh (Frac.C c) = Frac.C (ιh c) from Frac.mapF_C ιh c]
+      have := hc (ιh c)
+      change lift (LvlK.cst 0 (ιh c)) ∈ P.A ∧ F P (lift (LvlK.cst 0 (ιh c))) = ρ (LvlK.cst 0 c)
+      rw [this, hcρ]; exact hcR c
+    · show lift (Frac.mapF ιh Frac.X) ∈ P.A ∧ F P (lift (Frac.mapF ιh Frac.X)) = ρ Frac.X
+      rw [Frac.mapF_X]
+      change lift (LvlK.x 0) ∈ P.A ∧ F P (lift (LvlK.x 0)) = ρ (LvlK.x 0)
+      rw [hx, hxρ]; exact hxR
+  | j + 1, .snoc T₀' s₀, .snoc T' s, lift, hk, hw, hreg, hD, hx, hc, hgen => by
+    set lift' : LvlK K j →+* LvlK K N := lift.comp LvlK.up with hlift'
+    -- the prefix pair
+    have hmapw : ∀ i : Fin j, (TowerK.mapF ιh T₀').w i = T'.w i := by
+      intro i
+      have h1 := hw i.castSucc
+      rw [TowerK.mapF_w] at h1
+      rw [TowerK.mapF_w]
+      cases s₀ <;> cases s <;>
+        simp only [TowerK.w, Fin.lastCases_castSucc, LvlK.mapF_up] at h1 <;>
+        exact LvlK.up_injective h1
+    have hkinds : stepKinds (TowerK.mapF ιh T₀') = stepKinds T' ∧
+        ((∃ u₀ h₀ u h, s₀ = .log u₀ h₀ ∧ s = .log u h) ∨ (∃ b₀ b, s₀ = .exp b₀ ∧ s = .exp b)) := by
+      cases s₀ with
+      | log u₀ h₀ =>
+        rw [TowerK.mapF_log] at hk
+        cases s with
+        | log u h =>
+          simp only [stepKinds] at hk
+          exact ⟨(List.append_inj' hk rfl).1, Or.inl ⟨u₀, h₀, u, h, rfl, rfl⟩⟩
+        | exp b =>
+          simp only [stepKinds] at hk
+          have := (List.append_inj' hk rfl).2; simp at this
+      | exp b₀ =>
+        cases s with
+        | log u h =>
+          simp only [TowerK.mapF, stepKinds] at hk
+          have := (List.append_inj' hk rfl).2; simp at this
+        | exp b =>
+          simp only [TowerK.mapF, stepKinds] at hk
+          exact ⟨(List.append_inj' hk rfl).1, Or.inr ⟨b₀, b, rfl, rfl⟩⟩
+    obtain ⟨hk', hcase⟩ := hkinds
+    have hreg' : IsRegularTowerK T₀' := IsRegularTowerK.of_snoc hreg
+    have hD' : ∀ a, lift' (T'.D a) = Ttop.D (lift' a) := fun a => by
+      rw [hlift', RingHom.comp_apply, RingHom.comp_apply, ← TowerK.D_up T' s a, hD]
+    have hx' : lift' (LvlK.x j) = LvlK.x N := hx
+    have hc' : ∀ c, lift' (LvlK.cst j c) = LvlK.cst N c := fun c => hc c
+    have hgen' : ∀ i, lift' (T'.theta i) ∈ P.A ∧ lift' (T'.rad i) ∈ P.A ∧
+        F P (lift' (T'.rad i)) ≠ 0 := by
+      intro i
+      have := hgen i.castSucc
+      rw [thetaK_castSucc, radK_castSucc] at this
+      exact this
+    obtain ⟨ρ', hDρ', hxρ', hcρ', hag'⟩ :=
+      descend ιh P κ'' hκc X hX hxR hcR T₀' T' lift' hk' hmapw hreg' hD' hx' hc' hgen'
+    -- `ρ` extends `ρ'` by the generator's value; it agrees with the walk on the new level
+    have finish : ∀ (st₀ : StepK K₀ j) (hreg₀ : IsRegularTowerK (T₀'.snoc st₀)) (y : L),
+        lift (LvlK.t j) ∈ P.A → F P (lift (LvlK.t j)) = y → StepLawK T₀' ρ' st₀ y →
+        ∃ ρ : LvlK K₀ (j + 1) →+* L, (∀ a, ρ ((T₀'.snoc st₀).D a) = (ρ a)′) ∧
+          ρ (LvlK.x (j + 1)) = X ∧ (∀ c, ρ (LvlK.cst (j + 1) c) = κ'' c) ∧
+          ∀ a, lift (LvlK.mapF ιh (j + 1) a) ∈ P.A ∧ F P (lift (LvlK.mapF ιh (j + 1) a)) = ρ a := by
+      intro st₀ hreg₀ y ht hty hlaw
+      obtain ⟨ρ, hDρ, hup, htρ⟩ := extend_stepK T₀' st₀ hreg₀ ρ' hDρ' y hlaw
+      refine ⟨ρ, hDρ, ?_, fun c => ?_, fun a => ?_⟩
+      · change ρ (LvlK.up (LvlK.x j)) = X; rw [hup, hxρ']
+      · change ρ (LvlK.up (LvlK.cst j c)) = κ'' c; rw [hup, hcρ']
+      · have key := frac_agree (A := LvlK K₀ j) P (lift.comp (LvlK.mapRH ιh (j + 1))) ρ
+          (fun c => ?_) ?_ a
+        · change lift (LvlK.mapRH ιh (j + 1) a) ∈ P.A ∧
+            F P (lift (LvlK.mapRH ιh (j + 1) a)) = ρ a at key
+          rw [congrFun (LvlK.mapRH_coe ιh (j + 1)) a] at key; exact key
+        · change lift (Frac.mapF (LvlK.mapRH ιh j) (Frac.C c)) ∈ P.A ∧
+            F P (lift (Frac.mapF (LvlK.mapRH ιh j) (Frac.C c))) = ρ (Frac.C c)
+          rw [Frac.mapF_C]
+          have := hag' c
+          rw [← congrFun (LvlK.mapRH_coe ιh j) c] at this
+          change lift (LvlK.up (LvlK.mapRH ιh j c)) ∈ P.A ∧
+            F P (lift (LvlK.up (LvlK.mapRH ιh j c))) = ρ (LvlK.up c)
+          rw [hup]; exact this
+        · change lift (Frac.mapF (LvlK.mapRH ιh j) Frac.X) ∈ P.A ∧
+            F P (lift (Frac.mapF (LvlK.mapRH ιh j) Frac.X)) = ρ Frac.X
+          rw [Frac.mapF_X]
+          change lift (LvlK.t j) ∈ P.A ∧ F P (lift (LvlK.t j)) = ρ (LvlK.t j)
+          rw [htρ]; exact ⟨ht, hty⟩
+    rcases hcase with ⟨u₀, h₀, u, h, rfl, rfl⟩ | ⟨b₀, b, rfl, rfl⟩
+    · have ht : lift (LvlK.t j) ∈ P.A := by
+        have := (hgen (Fin.last j)).1; simpa [TowerK.theta] using this
+      have hwlast := hw (Fin.last j)
+      rw [TowerK.mapF_w] at hwlast
+      simp only [TowerK.w, Fin.lastCases_last, LvlK.mapF_up] at hwlast
+      have hDt : Ttop.D (lift (LvlK.t j)) = lift' (LvlK.mapF ιh j (T₀'.D u₀ / u₀)) := by
+        rw [← hD, TowerK.D_log_t, ← hwlast]; rfl
+      refine finish _ hreg _ ht rfl ?_
+      change (F P (lift (LvlK.t j)))′ = ρ' (T₀'.D u₀) / ρ' u₀
+      rw [← F_deriv ht, hDt, (hag' _).2, map_div₀]
+    · have ht : lift (LvlK.t j) ∈ P.A := by
+        have := (hgen (Fin.last j)).2.1; simpa [TowerK.rad] using this
+      have ht0 : F P (lift (LvlK.t j)) ≠ 0 := by
+        have := (hgen (Fin.last j)).2.2; simpa [TowerK.rad] using this
+      have hwlast := hw (Fin.last j)
+      rw [TowerK.mapF_w] at hwlast
+      simp only [TowerK.w, Fin.lastCases_last, LvlK.mapF_up] at hwlast
+      have hDt : Ttop.D (lift (LvlK.t j)) = lift' (LvlK.mapF ιh j (T₀'.D b₀)) * lift (LvlK.t j) := by
+        rw [← hD, TowerK.D_exp_t, map_mul, ← hwlast]; rfl
+      refine finish _ hreg _ ht rfl ⟨ht0, ?_⟩
+      rw [← F_deriv ht, hDt, F_mul (hag' _).1 ht, (hag' _).2]
+
+end Descend
+
 end Risch.TB
