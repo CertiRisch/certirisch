@@ -82,9 +82,12 @@ TIMED = {
     "Test/Kernel/G5NonVacTor.lean": 300,    # ADR 0038 G5-S9: checkTor5 in the kernel (56.3 s, 14.3 GB
                                              # peak alone under the gate lock, 2026-11-18; sequential
                                              # for its memory; lead, 2026-11-18)
-    "Test/Kernel/G5NonVacK.lean": 400,      # ADR 0038 G5-S8: checkK5 in the kernel, one declaration per
+    "Test/Kernel/G5NonVacK.lean": 650,      # ADR 0038 G5-S8: checkK5 in the kernel, one declaration per
                                              # expensive conjunct (170.1 s, 13.3 GB peak alone under the
-                                             # gate lock, 2026-11-18; sequential for its memory)
+                                             # gate lock, 2026-11-18; sequential for its memory). Was 400;
+                                             # 321.4 s (0.803) in gate 6c47e4d8, 163.5 s alone 2026-11-25:
+                                             # about 4x solo, per the SIZING RULE below (lead, 2026-11-25,
+                                             # ADR 0057 K0-3 T1)
     "Test/Kernel/Adr42Atan.lean": 300,      # ADR 0042 D4: path_atan, integrateExpr (1/(x²+1)) in the
                                              # kernel (64.0 s, 7.7 GB alone, 2026-11-19; sequential
                                              # for its memory)
@@ -158,6 +161,12 @@ BUDGET = {
     "Test/Adr44.lean": 400,                  # ADR 0044 (parametric front end): answers, refusals,
                                              # degenerate inputs, conservativity (101.5 s alone, 4.1 GB,
                                              # under the lock at load 1.3, 2026-11-20)
+    # lead, 2026-11-25 (ADR 0057 K0-3 T1): were the 300 s default; 215.7-218.1 s (0.72-0.73) in gate
+    # 6c47e4d8, 103.0-104.3 s alone (2026-11-25): about 4x solo, per the SIZING RULE above
+    "Test/Route2SqSlow01.lean": 420,
+    "Test/Route2SqSlow02.lean": 420,
+    "Test/Route2SqSlow03.lean": 420,
+    "Test/Route2SqSlow04.lean": 420,
 }
 assert not set(TIMED) & set(BUDGET)
 
