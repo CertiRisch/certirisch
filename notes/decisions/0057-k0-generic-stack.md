@@ -4673,6 +4673,30 @@ ratios 0.977–1.025; every run exit 0; peaks within 0.3%. Projected: `Adr38Test
 45.7/240, `G5NonVacK` 197.4/520, `G5NonVacTor` 76.9/240, `Route2SqSlow01`–`04` 205.5, 204.9, 191.5,
 182.6 (of 336), `M2IChecks` 140.4/240 (`~/scratch/adr57/t1/k03-step4.tsv`).
 
+**Trust-base sign-off before the gate of steps 1–4 (lead, 2026-11-25), verbatim.**
+
+> Signed off: items 1–7 (the statement pins and their control; the
+> binder, hidden-map and reuse scans with their control; t1_interleave.sh
+> and its self-test; D-4's class σ table; the CI registration and
+> lemma-map row RISCH-0057-2). The class labels are confirmed. Before
+> the gate, narrow Test/Adr57K03Binders.lean's and HiddenMaps.lean's
+> imports to what the scans read, and re-time test_adr57k03_scans.py;
+> if still over a couple of minutes, run its controls 4 at a time.
+> Record the auto-generated-name gap in notes/known-debt.md. Then
+> gate_merge.sh adr57-k03-build, and start step 5 on the branch while
+> it runs.
+
+The items: `Test/Adr57K03Statements.lean` with `scripts/test_adr57k03_statements.py` (2 positive, 12
+negative controls); `Test/Adr57K03Binders.lean` (binder and reuse scans) and
+`Test/Adr57K03HiddenMaps.lean` with `scripts/test_adr57k03_scans.py` (4 positive, 13 negative);
+`scripts/t1_interleave.sh` with `scripts/test_t1_interleave.sh` (13 cases); the class σ table above;
+`ci.yml`/`fullsuite.sh` registration; `notes/lemma-map.md` RISCH-0057-2. No separate axiom audit:
+`check_axioms.sh` (`Test/Axioms.lean`) already audits every `Risch.*` declaration. Before the gate:
+the two scan files import the 48 K0-3 modules (and, for the reuse scan, the 35 modules of the reused
+declarations) instead of `Risch` (23.3 s and 34.6 s alone, from 25 s and 36 s: the time is the scan, not
+the imports; the same 153 and 82 rows); the control runs 4 copies at a time (144 s, from about 9 min;
+`ADR57K03_SCAN_JOBS`); the auto-name gap is known debt 24.
+
 **T1 at step 2 (2026-11-25), interleaved: no trigger.** `main` (`~/scratch/wt-k03`) then the branch
 (`818dd06f`), file by file (`t1i.sh`); gate times from the latest gate, `925e743a` (the limits merge;
 `Busy: yes`), limits from `main`'s `run_tests.py` after it. Ratios 0.988–1.017 (step 1's order-effect

@@ -14,6 +14,7 @@ import os
 import shutil
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import proclimit  # noqa: E402  (Lean's memory cap, CLAUDE.md rule 18)
@@ -23,6 +24,7 @@ BIND = ROOT / "Test" / "Adr57K03Binders.lean"
 HID = ROOT / "Test" / "Adr57K03HiddenMaps.lean"
 SCRATCH = Path(os.path.expanduser("~/scratch"))
 
+JOBS = int(os.environ.get("ADR57K03_SCAN_JOBS", "4"))
 FLAG = "def scanThisFile : Bool := false"
 FLAG_ON = "def scanThisFile : Bool := true"
 B_CMD = "open Adr57K03Binders in\n#k03_binder_scan"
@@ -104,6 +106,7 @@ def main():
     work = Path(tempfile.mkdtemp(prefix="test_adr57k03_scans-", dir=SCRATCH))
     fails = []
     npos = nneg = 0
+    jobs = []
     for path, name, subs, why in CASES:
         src = path.read_text(encoding="utf-8")
         text = src
@@ -113,7 +116,11 @@ def main():
             continue
         for o, n in subs:
             text = text.replace(o, n)
-        rc, out = compile_copy(work, name, path, text)
+        jobs.append((path, name, text, why))
+    # 4 copies at a time (lead, 2026-11-25: about 9 minutes sequentially; ~4.4 GB each)
+    with ThreadPoolExecutor(max_workers=JOBS) as ex:
+        results = list(ex.map(lambda j: compile_copy(work, j[1], j[0], j[2]), jobs))
+    for (path, name, text, why), (rc, out) in zip(jobs, results):
         ok = rc == 0 and "error" not in out
         if why is None:
             npos += 1

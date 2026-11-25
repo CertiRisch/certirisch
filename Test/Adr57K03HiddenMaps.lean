@@ -1,4 +1,52 @@
-import Risch
+import Risch.G5.K.BasePt
+import Risch.G5.K.Branch
+import Risch.G5.K.Defs
+import Risch.G5.K.Det
+import Risch.G5.K.DiscFactor
+import Risch.G5.K.DiscPlace
+import Risch.G5.K.DiscRoots
+import Risch.G5.K.DiscUnique
+import Risch.G5.K.DivSheet
+import Risch.G5.K.Gauss
+import Risch.G5.K.GoodPrime
+import Risch.G5.K.InfBound
+import Risch.G5.K.IntBasis
+import Risch.G5.K.Internal
+import Risch.G5.K.LiftDiv
+import Risch.G5.K.NilDisc
+import Risch.G5.K.OCEquiv
+import Risch.G5.K.OrderBranch
+import Risch.G5.K.OtherSheets
+import Risch.G5.K.Points
+import Risch.G5.K.PolySmall
+import Risch.G5.K.PsiReg
+import Risch.G5.K.PsiVal
+import Risch.G5.K.RedBasic
+import Risch.G5.K.RedBridge
+import Risch.G5.K.RedCoords
+import Risch.G5.K.RedDS2
+import Risch.G5.K.RedDefs
+import Risch.G5.K.RedGood
+import Risch.G5.K.RedInfVal
+import Risch.G5.K.RedOverPl
+import Risch.G5.K.RedPrincipal
+import Risch.G5.K.RiemPlace
+import Risch.G5.K.RouteBDefs
+import Risch.G5.K.Run
+import Risch.G5.K.S5Coords
+import Risch.G5.K.S5Prep
+import Risch.G5.K.S5Psi
+import Risch.G5.K.ServiceQ
+import Risch.G5.K.SheetInt
+import Risch.G5.K.SheetZero
+import Risch.G5.K.SheetZero2
+import Risch.G5.K.ShiftSmall
+import Risch.G5.K.Sister
+import Risch.G5.K.TaylorPrefix
+import Risch.G5.K.Unram
+import Risch.G5.K.ValPi
+import Risch.G5.K.XMults
+-- Narrowed (lead, 2026-11-25): every K0-3 module (Risch/G5/K/), not `import Risch`.
 
 /-!
 # ADR 0057 amendment D (K0-3): the hidden-map scan, pinned
