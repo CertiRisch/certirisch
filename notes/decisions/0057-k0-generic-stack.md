@@ -4572,6 +4572,19 @@ K0-G2/G4's `checkK5_discRankK`, `checkTor5_soundK` (S explicit, inferable); D.1'
 (explicit σ: `Realizesσ`), with `.isInt_iff`, `.res_eq`. Scope (b): D.7b's `rootsμK`, `mem_rootsμK` take
 `σ : K →+* Ck`.
 
+**Standing exemption (lead, 2026-11-25), verbatim.**
+
+> Keep the signed-off names and binders as signed (DegOnePrime.Realizes
+> and its fields, checkK5_discRankK, checkTor5_soundK's explicit S, and
+> scope (b)'s rootsμK/mem_rootsμK): the naming rule applies to new
+> code; signed-off texts keep the names they were signed under. Record
+> this as the standing exemption in the build notes. Start step 3 once
+> the T1 table is in, unless T1 fires.
+
+So the naming rule (σ suffix for an explicit embedding argument, K otherwise; `S` implicit where
+inferable) applies to new code only. Appendix D's signed-off texts, at every scope, keep the names and
+binders they were signed under.
+
 **T1 at step 1 (2026-11-25): fired on `main`'s own headroom.** The hand list (§8, with `Adr39M4`)
 and `t1_watch.py`'s data list (`G5NonVacK`, `Route2SqSlow01`–`04`, `M2IChecks`), each timed solo
 under the lock, all of `main` (`~/scratch/wt-k03`) first, then all of step 1 (`45993b4c`). Projected =
