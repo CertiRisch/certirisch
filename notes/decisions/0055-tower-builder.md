@@ -56,6 +56,70 @@ trigger. D4 refuse rootOverLog with a proved meaning (out of the transcendental 
 FQ(k+3) (no more than 3 new constants measured). Write the Lean draft and the full checklist
 (--strict-listings); stop for my review brief."
 
+## Stage 1 build (2026-11-25, in progress on branch `adr55-build1`)
+
+### The lead's instruction (2026-11-25), verbatim
+
+> Carry on with stage 1 without waiting for me: TB-S1, TB-S2/TB-S2a,
+> then CertInA (TB-S7), TB-S10a, TB-S10, TB-S11, buildC_checked,
+> integrateC_sound, integrateC_viaP, absorbed_nonvacuous, and the
+> undefined/internal clauses of buildFQ_refused_meaning. Pin stage 2's
+> statements as stated propositions in the statement check, and record
+> in the ADR that TowerBuilderFQ's completeness field is instantiated
+> only at stage 2. Stop only on a stop trigger (including 14,625
+> lines), or before the gate for the trust-base sign-off.
+
+### Where it stands
+
+`Risch/TB/` (imported from `Risch.lean`; `lake build Risch` passes; no `sorry`): 4,669 lines against
+stage 1's trigger of 14,625. The signed-off definitions are moved verbatim (`Check`, `Builder`,
+`Interface`, `Guard`). Proved, each statement character-for-character the signed-off draft's
+(`0055-draft/signed/Draft.lean`), each depending only on `propext`, `Classical.choice`, `Quot.sound`:
+
+| statement | name | module |
+|---|---|---|
+| TB-S0a, TB-S0b | `FQL.liftFn_hom`, `LvlK.mapF_hom` | `Check` |
+| TB-S1 | `repOfC_sound` | `Sound1` (walk: `Walk`) |
+| TB-S2a | `walk_specialize` | `Spec2` (ADR 0026's `LocalSpec.extend` along the walk) |
+| TB-S2 | `repOfC_specialize` | `Spec2b` (`mapF` commutes with the derivations; K10 over `T₀`) |
+| TB-S3 | `integrateC_sound` | `Sound3` |
+| TB-S4, TB-S5 | `integrateC_viaP`, `buildC_checked` | `Run1` |
+| TB-S11 | `ledgerFree_values` | `Ledger` |
+| guard | `cS_div`, `cS_real`, `exists_realK`, `x_in_class`, `builder_builds_x` | `Guard` (proved in the draft) |
+
+**`TowerBuilderFQ`'s completeness field is instantiated only at stage 2.** The interface instance
+`towerBuilderFQ` needs `buildFQ_complete` (TB-S8) and the full `buildFQ_refused_meaning` (TB-S6,
+whose `rootOverLog` clause is L5): stage 2's. Stage 1 lands the structure `TowerBuilderFQ` and the
+proved control `builder_builds_x`, not an instance. Stage 2's statements (TB-S8, TB-S8a, TB-S12a–c,
+TB-S12, TB-S6) are pinned in the statement check as stated propositions (not yet written: below).
+
+### Stopped for decisions (2026-11-25)
+
+1. **TB-S7 (`absorbed_nonvacuous`) is false as signed off.** It quantifies over every certificate the
+   checker accepts with a descent, but `repOfC` checks the ledger only with `ledgerOK` (indices,
+   `c ≠ 0`, `b ≠ 0`, length): an entry the walk never uses may mention a symbol. Probe
+   (`0055-draft/build1/Probe.lean`, output `Probe.out`): `e₀ = exp(0)` (`Defined` at once), visits
+   `(0, plain)`, `(1, rwE [] [])`, ledger `[logK 0 1 σ₀]`, descent `(0, base, 1)`: **accepted**
+   (and the `exp x` variant with a generator). `LedgerDefined` then needs `σ₀ = ι b₀`, false (argued:
+   `toFrac σ₀` is the variable `X 1`; `ι`'s image lies in fractions of polynomials in `X 0`). Options:
+   the checker checks that the ledger's data lift from `K₀` (a TB-D4 change), or TB-S7 is restated
+   for the builder's certificates.
+2. **TB-S10a (`logIndepFQ_sound`) needs a multiplicatively independent base.** `indepAt`'s exponent
+   vectors are taken over `cbase`'s output, which is pairwise coprime only when refinement finishes
+   within its fuel (`8n²+8`); it can run out (2^1000 and 2^999 take about 1000 steps against 136) and
+   then returns a non-coprime list. In that example the reconstruction check then fails (safe), but no
+   proof is known that it always does. Options: a pairwise-coprimality check in `expVecs` (a TB-D8
+   change), or such a proof. TB-S10's log half rests on TB-S10a.
+3. **TB-S6's `undefined` and `internal` clauses are larger than stage 1 assumed.** `internal` never
+   includes `checker: …` (the builder's certificate failing its own re-check) and the builder's
+   `solveZ`/`spanQS` completeness (`genE: ledger`, `split: still not in span`, …): the re-check passing
+   is stage 2's L7. `undefined ↦ ¬ ValidC` needs TB-S2a's specialization on the builder's partial walk
+   at real values, i.e. `CertInA`/`LedgerDefined` for the builder's certificates: TB-S7's corrected
+   form (item 1).
+
+The statement check (`Test/Adr55Statements.lean`, its negative-control script, their `ci.yml` and
+`fullsuite.sh` registration; trust base) waits for these decisions, so it is written once.
+
 ## Signed off (2026-11-25): the confirmation of TB-S12 and the fixes before stage 2
 
 ### The lead's decision on v5's confirmation (2026-11-25), verbatim
