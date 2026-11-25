@@ -408,7 +408,7 @@ theorem repOfC_specialize (ι : K₀ → K) (ιh : K₀ →+* K) (hι : ⇑ιh =
     IsRegularTowerK T₀ ∧ ∃ ρ : LvlK K₀ o.n →+* L, (∀ a, ρ (T₀.D a) = (ρ a)′) ∧
       ρ (LvlK.x o.n) = X ∧ (∀ c, ρ (LvlK.cst o.n c) = algebraMap C L (κ c)) ∧
       ρ top₀ = e₀.eval ((algebraMap C L).comp κ) S X := by
-  obtain ⟨hιi, P0, hP0ι, ⟨I⟩⟩ := walk_specInv ι J σ e₀ c o h hW κ hconst S X hX hLD s hs hA hdef
+  obtain ⟨hιi, P0, hP0ι, -, ⟨I⟩⟩ := walk_specInv ι J σ e₀ c o h hW κ hconst S X hX hLD s hs hA hdef
   obtain ⟨htow, htop, hreg⟩ := repOfC_ok_some h hd
   obtain ⟨-, -, st, -, -, v, dsc, hv, ho⟩ := repOfC_ok_walk h
   have htopmem : ((e₀.mapC ι).subterms.length - 1, o.top) ∈ o.vals := by
