@@ -362,4 +362,168 @@ theorem InvC.visit (hloc : ∀ s' ∈ e.subterms, s'.LocalOK κ'' S X) (hκ : �
 
 end Visit
 
+section WalkRep
+
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+
+theorem VisitedC.len {σ : List K} {Lg : List (LedgerE K)} {sub : List (ExprK K)} {s s' : StC K}
+    {p : ℕ} {a : AnnC K} (hv : VisitedC σ Lg sub s p a s') (hs : s.sh.length = s.n) :
+    s'.sh.length = s'.n := by
+  cases hv <;> first | exact hs | simp [StC.push, hs]
+
+theorem VisitedC.sh_sub {σ : List K} {Lg : List (LedgerE K)} {sub : List (ExprK K)} {s s' : StC K}
+    {p : ℕ} {a : AnnC K} (hv : VisitedC σ Lg sub s p a s') : ∀ y ∈ s.sh, y ∈ s'.sh := by
+  cases hv <;> first | exact fun y hy => hy | exact fun y hy => List.mem_append_left _ hy
+
+theorem VisitedC.genL_mem {σ : List K} {Lg : List (LedgerE K)} {sub : List (ExprK K)}
+    {s s' : StC K} {p : ℕ} {a : AnnC K} (hv : VisitedC σ Lg sub s p a s') :
+    ∀ h', a = .genL h' → h' ∈ s'.sh := by
+  cases hv <;> first | (intro h' h; cases h; done) | skip
+  intro h' heq
+  cases heq
+  exact List.mem_append_right _ (List.mem_singleton_self _)
+
+theorem VisitedC.regular_of {σ : List K} {Lg : List (LedgerE K)} {sub : List (ExprK K)}
+    {s s' : StC K} {p : ℕ} {a : AnnC K} (hv : VisitedC σ Lg sub s p a s')
+    (h : IsRegularTowerK s'.T) : IsRegularTowerK s.T := by
+  cases hv <;> first | exact h | exact IsRegularTowerK.of_snoc h
+
+variable {L : Type u} [Field L] [Differential L]
+
+/-- **The walk gives an embedding** on a regular end state whose shifts lie in `A`. -/
+theorem walkC_rep {κ'' : K →+* L} {e : ExprK K} {S : ExpLog L} {X : L} (hX : X′ = 1)
+    (hκ : ∀ c, (κ'' c)′ = 0) (hdef : e.Defined κ'' S X) {σ : List K} {Lg : List (LedgerE K)}
+    (hL : ∀ ent ∈ Lg, κ'' (ent.a σ) ∈ S.A ∧ S.E (κ'' (ent.a σ)) = κ'' (ent.b σ))
+    {vs : List (ℕ × AnnC K)} (hW : ∀ pa ∈ vs, ∀ u h, pa.2 ≠ .genW u h)
+    (hdiv : ∀ pa ∈ vs, ∀ d c q m, pa.2 = .genE d c q m → ∀ y ∈ S.A, y / (d : L) ∈ S.A)
+    {s : StC K} (hw : walkC σ Lg e.subterms vs = .ok s) (hreg : IsRegularTowerK s.T)
+    (hsh : ∀ y ∈ s.sh, κ'' y ∈ S.A) : ∃ φ, InvC κ'' e.subterms S X s φ := by
+  have hloc := (ExprK.defined_iff κ'' S X e).mp hdef
+  have key := walkC_induction' (σ := σ) (L := Lg) (sub := e.subterms)
+    (fun s => s.sh.length = s.n ∧ (IsRegularTowerK s.T → (∀ y ∈ s.sh, κ'' y ∈ S.A) →
+      ∃ φ, InvC κ'' e.subterms S X s φ)) ?_ ?_ hW hw
+  · exact key.2 hreg hsh
+  · refine ⟨rfl, fun _ _ => ?_⟩
+    obtain ⟨φ, hD, hx, hc⟩ := exists_baseC κ'' hκ X hX
+    refine ⟨φ, ?_⟩
+    unfold InvC
+    exact ⟨hD, hx, hc, fun pv hpv => absurd hpv (List.not_mem_nil), fun j => Fin.elim0 j⟩
+  · intro s p a s' hmem _ hv ⟨hs, ih⟩
+    refine ⟨hv.len hs, fun hreg' hsh' => ?_⟩
+    obtain ⟨φ, hφ⟩ := ih (hv.regular_of hreg') (fun y hy => hsh' y (hv.sh_sub y hy))
+    refine InvC.visit hloc hκ hL hv hs (fun j => hsh' _ (hv.sh_sub _ ?_))
+      (fun h' ha => hsh' _ (hv.genL_mem h' ha)) (fun d c q m ha => hdiv _ hmem d c q m ha) hreg' hφ
+    simp only [StC.shF]
+    rw [List.getD_eq_getElem _ _ (by rw [hs]; exact j.isLt)]
+    exact List.getElem_mem _
+
+end WalkRep
+
+section S1
+
+variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+  [Field K] [DecidableEq K] [CharZero K] [ConstSpan K]
+
+set_option linter.unusedSimpArgs false in
+/-- A checked certificate without a descent: the walk, every subterm visited, the tower regular,
+and the output read off the end state. -/
+theorem repOfC_ok_none {ι : K₀ → K} {J : ℕ} {σ : List K} {e : ExprK K} {c : RepCertC K₀ K}
+    {o : RepOutC K₀ K} (h : repOfC ι J σ e c = .ok o) (hd : o.descent = none) :
+    ∃ s, walkC σ c.ledger e.subterms c.visit = .ok s ∧ s.val.length = e.subterms.length ∧
+      IsRegularTowerK s.T ∧ ∃ v, s.get (e.subterms.length - 1) = some v ∧
+        o = ⟨s.n, s.T, s.val, s.sh, v, c.ledger, none⟩ := by
+  unfold repOfC at h
+  by_cases h1 : σ.length = J
+  swap; · simp [h1, throw, throwThe, MonadExceptOf.throw, bind, Except.bind, pure, Except.pure, StC.getE] at h
+  by_cases h2 : ledgerOK J c.ledger = true
+  swap; · simp [h1, h2, throw, throwThe, MonadExceptOf.throw, bind, Except.bind, pure, Except.pure, StC.getE] at h
+  cases hw : walkC σ c.ledger e.subterms c.visit with
+  | error m => simp [h1, h2, hw, throw, throwThe, MonadExceptOf.throw, bind, Except.bind, pure, Except.pure, StC.getE] at h
+  | ok s =>
+    by_cases h3 : s.val.length = e.subterms.length
+    swap; · simp [h1, h2, hw, h3, throw, throwThe, MonadExceptOf.throw, bind, Except.bind, pure, Except.pure, StC.getE] at h
+    cases hv : s.get (e.subterms.length - 1) with
+    | none => simp [h1, h2, hw, h3, hv, throw, throwThe, MonadExceptOf.throw, bind, Except.bind, pure, Except.pure, StC.getE] at h
+    | some v =>
+      cases hc : c.descent with
+      | none =>
+        by_cases h4 : regularS s.T = true
+        swap; · simp [h1, h2, hw, h3, hv, hc, h4, throw, throwThe, MonadExceptOf.throw, bind, Except.bind, pure, Except.pure, StC.getE] at h
+        simp [h1, h2, hw, h3, hv, hc, h4, throw, throwThe, MonadExceptOf.throw, bind, Except.bind, pure, Except.pure, StC.getE] at h
+        subst h
+        exact ⟨s, rfl, h3, (PF.regularS_iff _).mp h4, v, hv, rfl⟩
+      | some dd =>
+        exfalso
+        simp [h1, h2, hw, h3, hv, hc, throw, throwThe, MonadExceptOf.throw, bind, Except.bind, pure, Except.pure, StC.getE] at h
+        split_ifs at h <;> first | (cases h; simp at hd) | cases h
+
+/-- `CertInA`'s specialization is the reading `κ'` on the subring the symbols generate over `K₀`,
+when `κ'` extends `κ` and the symbols' values are `κ'`'s. -/
+theorem certInA_psi {C : Type u} [Field C] {ι : K₀ → K} {σ : List K} (κ' : K →+* C)
+    (κ : K₀ →+* C) (hκι : ∀ c₀, κ' (ι c₀) = κ c₀)
+    (ψ : Subring.closure (Set.range ι ∪ {y | y ∈ σ}) →+* C)
+    (h1 : ∀ c₀ (h : ι c₀ ∈ Subring.closure (Set.range ι ∪ {y | y ∈ σ})), ψ ⟨ι c₀, h⟩ = κ c₀)
+    (h2 : ∀ i < σ.length, ∀ h : σ.getD i 0 ∈ Subring.closure (Set.range ι ∪ {y | y ∈ σ}),
+      ψ ⟨σ.getD i 0, h⟩ = (σ.map κ').getD i 0) :
+    ∀ y (hy : y ∈ Subring.closure (Set.range ι ∪ {y | y ∈ σ})), ψ ⟨y, hy⟩ = κ' y := by
+  intro y hy
+  induction hy using Subring.closure_induction with
+  | mem x hx =>
+    rcases hx with ⟨c₀, rfl⟩ | hx
+    · rw [h1, hκι]
+    · obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hx
+      have := h2 i hi (by rw [List.getD_eq_getElem _ _ hi]; exact Subring.subset_closure (Or.inr hx))
+      simp only [List.getD_eq_getElem _ _ hi] at this
+      rw [this, List.getD_eq_getElem _ _ (by simpa using hi), List.getElem_map]
+  | zero => exact (map_zero ψ).trans (map_zero κ').symm
+  | one => exact (map_one ψ).trans (map_one κ').symm
+  | add x y hx hy ihx ihy =>
+    rw [show (⟨x + y, _⟩ : Subring.closure _) = ⟨x, hx⟩ + ⟨y, hy⟩ from rfl, map_add, ihx, ihy,
+      map_add]
+  | neg x hx ih => rw [show (⟨-x, _⟩ : Subring.closure _) = -⟨x, hx⟩ from rfl, map_neg, ih, map_neg]
+  | mul x y hx hy ihx ihy =>
+    rw [show (⟨x * y, _⟩ : Subring.closure _) = ⟨x, hx⟩ * ⟨y, hy⟩ from rfl, map_mul, ihx, ihy,
+      map_mul]
+
+/-- **TB-S1 (v3). The checker, generic symbols.** Without a descent and without witness generators,
+a checked certificate gives a tower regular over `K'`, a value for every subterm, and, for every
+reading `κ'` of `K'` consistent with the ledger, in every structure where `e` is defined and the
+certificate's `CertInA` holds at `κ'`, a differential embedding sending each subterm's value to its
+evaluation. -/
+theorem repOfC_sound (ι : K₀ → K) (J : ℕ) (σ : List K) (e : ExprK K) (c : RepCertC K₀ K)
+    (o : RepOutC K₀ K) (h : repOfC ι J σ e c = .ok o) (hd : o.descent = none)
+    (hW : c.hasW = false) {C L : Type u} [Field C] [Field L] [Differential L] [Algebra C L] :
+    IsRegularTowerK o.T ∧ (∀ p < e.subterms.length, ∃ v, (p, v) ∈ o.vals) ∧
+    ∀ (κ' : K →+* C), (∀ c, (algebraMap C L (κ' c))′ = 0) → ∀ (S : ExpLog L) (X : L), X′ = 1 →
+      ∀ κ : K₀ →+* C, (∀ c₀, κ' (ι c₀) = κ c₀) → CertInA ι σ c o κ (σ.map κ') S →
+      LedgerConsistent σ o.ledger κ' S → e.Defined ((algebraMap C L).comp κ') S X →
+      ∃ φ : LvlK K o.n →+* L, IsRepK ((algebraMap C L).comp κ') e.subterms o.T o.vals S X φ ∧
+        φ o.top = e.eval ((algebraMap C L).comp κ') S X := by
+  obtain ⟨s, hw, hl, hreg, v, hv, rfl⟩ := repOfC_ok_none h hd
+  have hW' : ∀ pa ∈ c.visit, ∀ u h, pa.2 ≠ .genW u h := by
+    intro pa hpa u h' heq
+    have : c.hasW = true := List.any_eq_true.mpr ⟨pa, hpa, by rw [heq]⟩
+    rw [hW] at this; cases this
+  refine ⟨hreg, ?_, ?_⟩
+  · have hpos : PosInvC e.subterms s :=
+      walkC_induction' (PosInvC e.subterms) ⟨List.nodup_nil, fun q hq => by cases hq⟩
+        (fun _ _ _ _ _ hn hv h => h.visit hn hv) hW' hw
+    exact hpos.covers hl
+  · intro κ' hκ' S X hX κ hκι hA hLC hdef
+    obtain ⟨ψ, h1, h2, h3, h4⟩ := hA
+    have hψ := certInA_psi κ' κ hκι ψ h1 h2
+    have hL : ∀ ent ∈ c.ledger, ((algebraMap C L).comp κ') (ent.a σ) ∈ S.A ∧
+        S.E (((algebraMap C L).comp κ') (ent.a σ)) = ((algebraMap C L).comp κ') (ent.b σ) :=
+      fun ent hent => hLC ent hent
+    have hsh : ∀ y ∈ s.sh, ((algebraMap C L).comp κ') y ∈ S.A := by
+      intro y hy
+      obtain ⟨hy', hA⟩ := h3 y (List.mem_append_left _ hy)
+      rw [hψ] at hA; exact hA
+    obtain ⟨φ, hD, hx, hc, hvals, -⟩ := walkC_rep hX hκ' hdef hL hW'
+      (fun pa hpa d cv q m ha => h4 pa hpa d cv q m ha) hw hreg hsh
+    refine ⟨φ, ⟨hD, hx, hc, hvals⟩, ?_⟩
+    rw [hvals _ (StC.mem_val_of_get hv), getD_of_getElem?K (ExprK.getElem?_subterms_last e)]
+
+end S1
+
 end Risch.TB
