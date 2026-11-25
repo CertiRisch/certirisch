@@ -838,6 +838,7 @@ import Risch.G5.K.RedBridge
 import Risch.G5.K.LiftDiv
 import Risch.G5.K.ShiftSmall
 import Risch.G5.K.PolySmall
+import Risch.G5.K.RedInfVal
 import Risch.NonVac.Algebraic
 import Risch.NonVac.Defs
 import Risch.NonVac.Ev
