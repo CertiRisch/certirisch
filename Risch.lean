@@ -819,6 +819,7 @@ import Risch.G5.K.DiscFactor
 import Risch.G5.K.SheetInt
 import Risch.G5.K.DivSheet
 import Risch.G5.K.RedGood
+import Risch.G5.K.XMults
 import Risch.NonVac.Algebraic
 import Risch.NonVac.Defs
 import Risch.NonVac.Ev
