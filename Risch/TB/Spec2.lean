@@ -519,4 +519,281 @@ theorem SpecInvC.init (hX : X′ = 1) : Nonempty (SpecInvC P0 κ'' e₀ S X StC.
 
 end SpecVisitPre
 
+section SpecVisit
+
+open LocalSpecF
+
+variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀]
+  [Field K] [DecidableEq K] [CharZero K]
+variable {L : Type u} [Field L] [Differential L]
+variable {P0 : Const.LocalSpec (0 : Derivation ℤ K K) L} {κ'' : K₀ →+* L} {e₀ : ExprK K₀}
+  {S : ExpLog L} {X : L}
+
+/-- **One visit keeps TB-S2a's invariant** (no regularity, no hypothesis on the values). -/
+theorem SpecInvC.visit {ι : K₀ → K} (hι : Function.Injective ι)
+    (hdef : ∀ s' ∈ e₀.subterms, s'.LocalOK κ'' S X)
+    (hP0 : ∀ c₀, ι c₀ ∈ P0.A ∧ F P0 (ι c₀) = κ'' c₀) {σ : List K} {Lg : List (LedgerE K)}
+    (hL : ∀ ent ∈ Lg, ent.a σ ∈ P0.A ∧ ent.b σ ∈ P0.A ∧ F P0 (ent.a σ) ∈ S.A ∧
+      S.E (F P0 (ent.a σ)) = F P0 (ent.b σ))
+    {s s' : StC K} {p : ℕ} {a : AnnC K} (hv : VisitedC σ Lg (e₀.mapC ι).subterms s p a s')
+    (hs : s.sh.length = s.n) (hshA : ∀ j, s.shF j ∈ P0.A ∧ F P0 (s.shF j) ∈ S.A)
+    (hnew : ∀ h', a = .genL h' → h' ∈ P0.A ∧ F P0 h' ∈ S.A)
+    (hdiv : ∀ d c q m, a = .genE d c q m → ∀ y ∈ S.A, y / (d : L) ∈ S.A)
+    (I : SpecInvC P0 κ'' e₀ S X s) : Nonempty (SpecInvC P0 κ'' e₀ S X s') := by
+  have _ : CharZero L := (RingHom.charZero_iff κ''.injective).mp inferInstance
+  have hloc : ∀ {node₀ : ExprK K₀}, e₀.subterms[p]? = some node₀ → node₀.LocalOK κ'' S X :=
+    fun hn => hdef _ (List.mem_of_getElem? hn)
+  cases hv with
+  | x hn =>
+    obtain ⟨node₀, hn₀, he⟩ := getElem?_subterms_mapC hι hn
+    cases node₀ <;> simp [ExprK.mapC] at he
+    exact I.set _ _ I.hx.1 (by rw [I.hx.2, getD_of_getElem?K hn₀]; rfl)
+  | cst c hn =>
+    obtain ⟨node₀, hn₀, he⟩ := getElem?_subterms_mapC hι hn
+    cases node₀ <;> simp [ExprK.mapC] at he
+    rename_i c₀
+    subst he
+    obtain ⟨h, hv⟩ := I.hc _ (hP0 c₀).1
+    exact I.set _ _ h (by rw [hv, (hP0 c₀).2, getD_of_getElem?K hn₀]; rfl)
+  | add b c vb vc hn hb hc =>
+    obtain ⟨node₀, hn₀, he⟩ := getElem?_subterms_mapC hι hn
+    cases node₀ <;> simp [ExprK.mapC] at he
+    rename_i b₀ c₀
+    obtain ⟨rfl, rfl⟩ := he
+    obtain ⟨h1, v1⟩ := I.child hι hn₀ (by simp [ExprK.children]) hb
+    obtain ⟨h2, v2⟩ := I.child hι hn₀ (by simp [ExprK.children]) hc
+    exact I.set _ _ (I.P.A.add_mem h1 h2)
+      (by rw [F_add h1 h2, v1, v2, getD_of_getElem?K hn₀]; rfl)
+  | mul b c vb vc hn hb hc =>
+    obtain ⟨node₀, hn₀, he⟩ := getElem?_subterms_mapC hι hn
+    cases node₀ <;> simp [ExprK.mapC] at he
+    rename_i b₀ c₀
+    obtain ⟨rfl, rfl⟩ := he
+    obtain ⟨h1, v1⟩ := I.child hι hn₀ (by simp [ExprK.children]) hb
+    obtain ⟨h2, v2⟩ := I.child hι hn₀ (by simp [ExprK.children]) hc
+    exact I.set _ _ (I.P.A.mul_mem h1 h2)
+      (by rw [F_mul h1 h2, v1, v2, getD_of_getElem?K hn₀]; rfl)
+  | neg b vb hn hb =>
+    obtain ⟨node₀, hn₀, he⟩ := getElem?_subterms_mapC hι hn
+    cases node₀ <;> simp [ExprK.mapC] at he
+    rename_i b₀
+    subst he
+    obtain ⟨h1, v1⟩ := I.child hι hn₀ (by simp [ExprK.children]) hb
+    exact I.set _ _ (I.P.A.neg_mem h1) (by rw [F_neg h1, v1, getD_of_getElem?K hn₀]; rfl)
+  | inv b vb hn hb h0 =>
+    obtain ⟨node₀, hn₀, he⟩ := getElem?_subterms_mapC hι hn
+    cases node₀ <;> simp [ExprK.mapC] at he
+    rename_i b₀
+    subst he
+    obtain ⟨h1, v1⟩ := I.child hι hn₀ (by simp [ExprK.children]) hb
+    have hF : F I.P vb ≠ 0 := by rw [v1]; exact hloc hn₀
+    obtain ⟨hi, hiv⟩ := inv_mem h1 hF
+    exact I.set _ _ hi (by rw [hiv, v1, getD_of_getElem?K hn₀]; rfl)
+  | zpow b z vb hn hb h0 =>
+    obtain ⟨node₀, hn₀, he⟩ := getElem?_subterms_mapC hι hn
+    cases node₀ <;> simp [ExprK.mapC] at he
+    rename_i b₀ z₀
+    obtain ⟨rfl, rfl⟩ := he
+    obtain ⟨h1, v1⟩ := I.child hι hn₀ (by simp [ExprK.children]) hb
+    obtain ⟨hz, hzv⟩ := zpow_mem h1 z (fun hz => by rw [v1]; exact hloc hn₀ hz)
+    exact I.set _ _ hz (by rw [hzv, v1, getD_of_getElem?K hn₀]; rfl)
+  | genL b vb hv0 hh hn hb =>
+    obtain ⟨node₀, hn₀, he⟩ := getElem?_subterms_mapC hι hn
+    cases node₀ <;> simp [ExprK.mapC] at he
+    rename_i b₀
+    subst he
+    obtain ⟨h1, v1⟩ := I.child hι hn₀ (by simp [ExprK.children]) hb
+    have hP : b₀.eval κ'' S X ∈ S.P := hloc hn₀
+    have hF : F I.P vb ≠ 0 := by rw [v1]; exact S.P_ne_zero _ hP
+    obtain ⟨hh0, hhA⟩ := hnew hh rfl
+    set τ := S.Lg (b₀.eval κ'' S X) + F P0 hh with hτdef
+    have hτ : τ′ = F I.P (s.T.D vb) / F I.P vb := by
+      rw [hτdef, map_add, S.deriv_Lg hP, F0_const hh0, add_zero, F_deriv h1, v1]
+    obtain ⟨Q, hup, ht, htv⟩ := extend_log I.P hv0 h1 hF τ hτ
+    obtain ⟨hcst, hcstv⟩ := I.hc hh hh0
+    obtain ⟨hcu, hcuv⟩ := hup _ hcst
+    have hcu' : LvlK.cst (s.n + 1) hh ∈ Q.A := hcu
+    refine I.push hs _ p hh _ Q hup ⟨Q.A.sub_mem ht hcu', ?_⟩ ?_
+    · rw [F_sub ht hcu', htv, show F Q (LvlK.cst (s.n + 1) hh) = F Q (LvlK.up (LvlK.cst s.n hh))
+        from rfl, hcuv, hcstv, hτdef, add_sub_cancel_right, getD_of_getElem?K hn₀]; rfl
+    · simp only [TowerK.theta, TowerK.rad, Fin.lastCases_last]
+      obtain ⟨hu, huv⟩ := hup _ h1
+      refine ⟨ht, hu, ?_, ?_⟩
+      · rw [htv]; exact S.A.add_mem (S.Lg_mem _ hP) hhA
+      · rw [htv, huv, v1, hτdef, S.E_add _ (S.Lg_mem _ hP) _ hhA, S.E_Lg _ hP]
+  | genE b vb d c q m hn hb hd hlen hq =>
+    obtain ⟨node₀, hn₀, he⟩ := getElem?_subterms_mapC hι hn
+    cases node₀ <;> simp [ExprK.mapC] at he
+    rename_i b₀
+    subst he
+    obtain ⟨h1, v1⟩ := I.child hι hn₀ (by simp [ExprK.children]) hb
+    have hA : b₀.eval κ'' S X ∈ S.A := hloc hn₀
+    have hk : c.length = s.n := hlen.1
+    obtain ⟨hcA0, hcB0, hcA, hcE⟩ := ledger_combP P0 S σ Lg hL m
+    have hθ : ∀ j, s.T.theta j ∈ I.P.A := fun j => (I.hθ j).1
+    have hρ : ∀ j, s.T.rad j ∈ I.P.A := fun j => (I.hθ j).2.1
+    obtain ⟨hz, hzv⟩ := combZ_memF I.P (vecOf c s.n) hθ
+    obtain ⟨hshz0, hshzv⟩ := zcomb_memF (P := P0) (vecOf c s.n) (fun j => (hshA j).1)
+    have hshzA : F P0 (zcomb (vecOf c s.n) s.shF) ∈ S.A := by
+      rw [hshzv]; exact S.zcomb_mem _ fun j => (hshA j).2
+    have hEθ : S.E (zcomb (vecOf c s.n) fun j => F I.P (s.T.theta j)) =
+        zprod (vecOf c s.n) (fun j => F I.P (s.T.rad j)) * S.E (F P0 (zcomb (vecOf c s.n) s.shF)) := by
+      rw [S.E_zcomb _ fun j => (I.hθ j).2.2.1, hshzv, S.E_zcomb _ fun j => (hshA j).2, ← zprod_mul]
+      congr 1; funext j; exact (I.hθ j).2.2.2
+    have hθA : (zcomb (vecOf c s.n) fun j => F I.P (s.T.theta j)) ∈ S.A :=
+      S.zcomb_mem _ fun j => (I.hθ j).2.2.1
+    have hq0 : q ∈ P0.A := by
+      have : q = combA σ Lg m + s.shK c := by rw [← hq]; ring
+      rw [this, s.shK_eq c hk hs]; exact P0.A.add_mem hcA0 hshz0
+    have hqF : F P0 q = F P0 (combA σ Lg m) + F P0 (zcomb (vecOf c s.n) s.shF) := by
+      rw [← F_add hcA0 hshz0, ← s.shK_eq c hk hs, ← hq, sub_add_cancel]
+    obtain ⟨hcq, hcqv⟩ := I.hc q hq0
+    have hdL : (d : L) ≠ 0 := Nat.cast_ne_zero.mpr hd
+    have hdA : ((d : ℕ) : LvlK K s.n) ∈ I.P.A := by exact_mod_cast intCast_mem I.P.A (d : ℤ)
+    obtain ⟨hdi, hdiF⟩ := inv_mem hdA (by rw [F_natCast]; exact hdL)
+    have hnum : vb - LvlK.cst s.n q + combZ (vecOf c s.n) s.T.theta ∈ I.P.A :=
+      I.P.A.add_mem (I.P.A.sub_mem h1 hcq) hz
+    set N0 := b₀.eval κ'' S X - F P0 q + zcomb (vecOf c s.n) (fun j => F I.P (s.T.theta j)) with hN0
+    have hargM : (vb - LvlK.cst s.n q + combZ (vecOf c s.n) s.T.theta) / ((d : ℕ) : LvlK K s.n) ∈
+        I.P.A := by rw [div_eq_mul_inv]; exact I.P.A.mul_mem hnum hdi
+    have hargF : F I.P ((vb - LvlK.cst s.n q + combZ (vecOf c s.n) s.T.theta) /
+        ((d : ℕ) : LvlK K s.n)) = N0 / (d : L) := by
+      rw [div_eq_mul_inv, F_mul hnum hdi, hdiF, F_natCast, F_add (I.P.A.sub_mem h1 hcq) hz,
+        F_sub h1 hcq, v1, hcqv, hzv, ← div_eq_mul_inv]
+    have hN0A : N0 ∈ S.A := S.A.add_mem (S.A.sub_mem hA (by rw [hqF]; exact S.A.add_mem hcA hshzA)) hθA
+    have hargA : N0 / (d : L) ∈ S.A := hdiv d c q m rfl _ hN0A
+    set τ := S.E (N0 / (d : L)) with hτdef
+    have hτ : τ′ = F I.P (s.T.D ((vb - LvlK.cst s.n q + combZ (vecOf c s.n) s.T.theta) /
+        ((d : ℕ) : LvlK K s.n))) * τ := by
+      rw [hτdef, S.deriv_E _ hargA, F_deriv hargM, hargF]
+    obtain ⟨Q, hup, ht, htv⟩ := extend_exp I.P hargM τ hτ
+    obtain ⟨hr, hrv⟩ := radProd_memF I.P (fun j => - vecOf c s.n j) hρ (fun j => I.rad_ne_zero j)
+    obtain ⟨hcb, hcbv⟩ := I.hc _ hcB0
+    have hcorr := I.P.A.mul_mem hr hcb
+    obtain ⟨hcu, hcuv⟩ := hup _ hcorr
+    obtain ⟨htd, htdv⟩ := LocalSpecF.pow_mem ht d
+    refine I.push hs _ p 0 _ Q hup ⟨?_, ?_⟩ ?_
+    · rw [npowB_eq]; exact Q.A.mul_mem htd hcu
+    · rw [npowB_eq, F_mul htd hcu, htdv, hcuv, F_mul hr hcb, hrv, hcbv, htv, zprod_neg,
+        getD_of_getElem?K hn₀]
+      change _ = S.E (b₀.eval κ'' S X)
+      have hyd : τ ^ d = S.E N0 := by
+        rw [hτdef, ← zpow_natCast, ← S.E_zsmul hargA, natCast_zsmul, nsmul_eq_mul,
+          mul_div_cancel₀ _ hdL]
+      have hsplit : N0 = b₀.eval κ'' S X + -(F P0 (combA σ Lg m)) +
+          (-(F P0 (zcomb (vecOf c s.n) s.shF)) + zcomb (vecOf c s.n) fun j => F I.P (s.T.theta j)) := by
+        rw [hN0, hqF]; ring
+      rw [hyd, hsplit, S.E_add _ (S.A.add_mem hA (S.A.neg_mem hcA)) _
+          (S.A.add_mem (S.A.neg_mem hshzA) hθA), S.E_add _ hA _ (S.A.neg_mem hcA),
+        S.E_add _ (S.A.neg_mem hshzA) _ hθA, hEθ, ← hcE]
+      have hne1 := S.E_neg_mul hshzA
+      have hne2 := S.E_neg_mul hcA
+      have hZ : (zprod (vecOf c s.n) fun j => F I.P (s.T.rad j)) ≠ 0 :=
+        zprod_ne_zero _ _ fun j => I.rad_ne_zero j
+      field_simp
+      linear_combination (S.E (b₀.eval κ'' S X) * S.E (-F P0 (combA σ Lg m)) *
+        S.E (F P0 (combA σ Lg m))) * hne1 + S.E (b₀.eval κ'' S X) * hne2
+    · simp only [TowerK.theta, TowerK.rad, Fin.lastCases_last]
+      obtain ⟨hu, huv⟩ := hup _ hargM
+      refine ⟨hu, ht, ?_, ?_⟩
+      · rw [huv, hargF]; exact hargA
+      · rw [huv, hargF, htv, F_zero, S.E_zero, mul_one]
+  | rwE b vb k m q hn hb hlen hvq hq =>
+    obtain ⟨node₀, hn₀, he⟩ := getElem?_subterms_mapC hι hn
+    cases node₀ <;> simp [ExprK.mapC] at he
+    rename_i b₀
+    subst he
+    obtain ⟨h1, v1⟩ := I.child hι hn₀ (by simp [ExprK.children]) hb
+    have hk : k.length = s.n := hlen.1
+    obtain ⟨hcA0, hcB0, hcA, hcE⟩ := ledger_combP P0 S σ Lg hL m
+    have hθ : ∀ j, s.T.theta j ∈ I.P.A := fun j => (I.hθ j).1
+    have hρ : ∀ j, s.T.rad j ∈ I.P.A := fun j => (I.hθ j).2.1
+    obtain ⟨hz, hzv⟩ := combZ_memF I.P (vecOf k s.n) hθ
+    obtain ⟨hshz0, hshzv⟩ := zcomb_memF (P := P0) (vecOf k s.n) (fun j => (hshA j).1)
+    have hshzA : F P0 (zcomb (vecOf k s.n) s.shF) ∈ S.A := by
+      rw [hshzv]; exact S.zcomb_mem _ fun j => (hshA j).2
+    have hEθ : S.E (zcomb (vecOf k s.n) fun j => F I.P (s.T.theta j)) =
+        zprod (vecOf k s.n) (fun j => F I.P (s.T.rad j)) * S.E (F P0 (zcomb (vecOf k s.n) s.shF)) := by
+      rw [S.E_zcomb _ fun j => (I.hθ j).2.2.1, hshzv, S.E_zcomb _ fun j => (hshA j).2, ← zprod_mul]
+      congr 1; funext j; exact (I.hθ j).2.2.2
+    have hθA : (zcomb (vecOf k s.n) fun j => F I.P (s.T.theta j)) ∈ S.A :=
+      S.zcomb_mem _ fun j => (I.hθ j).2.2.1
+    have hq0 : q ∈ P0.A := by
+      have : q = combA σ Lg m - s.shK k := by rw [← hq]; ring
+      rw [this, s.shK_eq k hk hs]; exact P0.A.sub_mem hcA0 hshz0
+    have hqF : F P0 q = F P0 (combA σ Lg m) - F P0 (zcomb (vecOf k s.n) s.shF) := by
+      rw [← F_sub hcA0 hshz0, ← s.shK_eq k hk hs, ← hq, add_sub_cancel_right]
+    obtain ⟨hcq, hcqv⟩ := I.hc q hq0
+    obtain ⟨hcb, hcbv⟩ := I.hc _ hcB0
+    obtain ⟨hr, hrv⟩ := radProd_memF I.P (vecOf k s.n) hρ (fun j => I.rad_ne_zero j)
+    refine I.set _ _ (I.P.A.mul_mem hr hcb) ?_
+    rw [getD_of_getElem?K hn₀]
+    change _ = S.E (b₀.eval κ'' S X)
+    rw [F_mul hr hcb, hrv, hcbv, ← v1, hvq, F_add hz hcq, hzv, hcqv, hqF,
+      S.E_add _ hθA _ (S.A.sub_mem hcA hshzA), hEθ, sub_eq_add_neg,
+      S.E_add _ hcA _ (S.A.neg_mem hshzA), hcE]
+    have hne := S.E_neg_mul hshzA
+    set Z := zprod (vecOf k s.n) fun j => F I.P (s.T.rad j)
+    linear_combination (-(Z * F P0 (combB σ Lg m))) * hne
+  | rwL b vb N k m hn hb hv0 hN hlen hpow =>
+    obtain ⟨node₀, hn₀, he⟩ := getElem?_subterms_mapC hι hn
+    cases node₀ <;> simp [ExprK.mapC] at he
+    rename_i b₀
+    subst he
+    obtain ⟨h1, v1⟩ := I.child hι hn₀ (by simp [ExprK.children]) hb
+    have hP : b₀.eval κ'' S X ∈ S.P := hloc hn₀
+    have hk : k.length = s.n := hlen.1
+    obtain ⟨hcA0, hcB0, hcA, hcE⟩ := ledger_combP P0 S σ Lg hL m
+    have hθ : ∀ j, s.T.theta j ∈ I.P.A := fun j => (I.hθ j).1
+    have hρ : ∀ j, s.T.rad j ∈ I.P.A := fun j => (I.hθ j).2.1
+    obtain ⟨hshz0, hshzv⟩ := zcomb_memF (P := P0) (vecOf k s.n) (fun j => (hshA j).1)
+    have hshzA : F P0 (zcomb (vecOf k s.n) s.shF) ∈ S.A := by
+      rw [hshzv]; exact S.zcomb_mem _ fun j => (hshA j).2
+    have hEθ : S.E (zcomb (vecOf k s.n) fun j => F I.P (s.T.theta j)) =
+        zprod (vecOf k s.n) (fun j => F I.P (s.T.rad j)) * S.E (F P0 (zcomb (vecOf k s.n) s.shF)) := by
+      rw [S.E_zcomb _ fun j => (I.hθ j).2.2.1, hshzv, S.E_zcomb _ fun j => (hshA j).2, ← zprod_mul]
+      congr 1; funext j; exact (I.hθ j).2.2.2
+    have hθA : (zcomb (vecOf k s.n) fun j => F I.P (s.T.theta j)) ∈ S.A :=
+      S.zcomb_mem _ fun j => (I.hθ j).2.2.1
+    have hNL : (N : L) ≠ 0 := Nat.cast_ne_zero.mpr hN
+    have hN0 : (N : K) ∈ P0.A := by exact_mod_cast intCast_mem P0.A (N : ℤ)
+    obtain ⟨hNi, hNiv⟩ := inv_mem hN0 (by rw [F_natCast]; exact hNL)
+    have hlam0 : (combA σ Lg m - s.shK k) / (N : K) ∈ P0.A := by
+      rw [div_eq_mul_inv, s.shK_eq k hk hs]; exact P0.A.mul_mem (P0.A.sub_mem hcA0 hshz0) hNi
+    have hlamF : F P0 ((combA σ Lg m - s.shK k) / (N : K)) =
+        (F P0 (combA σ Lg m) - F P0 (zcomb (vecOf k s.n) s.shF)) / (N : L) := by
+      rw [div_eq_mul_inv, s.shK_eq k hk hs, F_mul (P0.A.sub_mem hcA0 hshz0) hNi, hNiv,
+        F_sub hcA0 hshz0, F_natCast, div_eq_mul_inv]
+    obtain ⟨hcl, hclv⟩ := I.hc _ hlam0
+    obtain ⟨hq, hqv⟩ := combQK_memF I.P (fun j => (vecOf k s.n j : ℚ) / N) hθ
+    refine I.set _ _ (I.P.A.add_mem hq hcl) ?_
+    rw [getD_of_getElem?K hn₀]
+    change _ = S.Lg (b₀.eval κ'' S X)
+    set w := F I.P (combQK (fun j => (vecOf k s.n j : ℚ) / N) s.T.theta +
+      LvlK.cst s.n ((combA σ Lg m - s.shK k) / (N : K))) with hw
+    have hNw : (N : L) * w = (zcomb (vecOf k s.n) fun j => F I.P (s.T.theta j)) +
+        (F P0 (combA σ Lg m) - F P0 (zcomb (vecOf k s.n) s.shF)) := by
+      rw [hw, F_add hq hcl, hqv, hclv, hlamF, mul_add, Finset.mul_sum, zcomb]
+      congr 1
+      · refine Finset.sum_congr rfl fun j _ => ?_
+        push_cast
+        field_simp
+      · field_simp
+    have hNwA : (N : L) * w ∈ S.A := by rw [hNw]; exact S.A.add_mem hθA (S.A.sub_mem hcA hshzA)
+    obtain ⟨hr, hrv⟩ := radProd_memF I.P (vecOf k s.n) hρ (fun j => I.rad_ne_zero j)
+    obtain ⟨hcb, hcbv⟩ := I.hc _ hcB0
+    have hpowF : F I.P vb ^ N = F P0 (combB σ Lg m) * zprod (vecOf k s.n) fun j => F I.P (s.T.rad j) := by
+      rw [← (LocalSpecF.pow_mem h1 N).2, hpow, F_mul hcb hr, hcbv, hrv]
+    have hENw : S.E ((N : L) * w) = (b₀.eval κ'' S X) ^ N := by
+      rw [hNw, S.E_add _ hθA _ (S.A.sub_mem hcA hshzA), hEθ, sub_eq_add_neg,
+        S.E_add _ hcA _ (S.A.neg_mem hshzA), hcE, ← v1, hpowF]
+      have hne := S.E_neg_mul hshzA
+      set Z := zprod (vecOf k s.n) fun j => F I.P (s.T.rad j)
+      linear_combination (Z * F P0 (combB σ Lg m)) * hne
+    have h2 : (N : L) * w = (N : L) * S.Lg (b₀.eval κ'' S X) := by
+      rw [← S.Lg_E _ hNwA, hENw, S.Lg_pow hP]
+    exact mul_left_cancel₀ hNL h2
+
+end SpecVisit
+
 end Risch.TB
