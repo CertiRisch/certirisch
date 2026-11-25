@@ -53,7 +53,7 @@ lemma placeCheck_of_supp_of (C : Curve K) [Fact (Irreducible C.toPolyK)]
 
 /-- **P3e (the bridge: `π`'s order at a listed place;** v3, re-review M-1). At a place `v` witnessed
 by `w ∈ fw.places` of a checked support, `ord_v π̂_fw(x) = e_w`. Step 2 uses it for
-`ord_v u_E ≥ E(v)` at `E`'s places of degree > 1 (no `K_p`-point, so P3b does not apply). Proof
+`ord_v u_E ≥ E(v)` at `E`'s places of degree > 1 (no `ℚ_p`-point, so P3b does not apply). Proof
 (brief check L-1): `Risch.GC.K.fibre_complete` (ADR 0029 S8) identifies `v.asIdeal` with the fibre's `P i` for
 `w` (`Risch.GC.K.eq_of_expansion`, as in `Risch.GC.K.placeIs_inj`), and its `ramificationIdx = e_w` gives the order. -/
 theorem val_piHat_of (C : Curve K) [Fact (Irreducible C.toPolyK)]
