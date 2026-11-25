@@ -4619,6 +4619,14 @@ never the shared checkout. Why: step 3's prep note read `closure2_names.txt` (`W
 roots, not scope (a)) and the shared checkout's stale sources, and so called six reached modules
 unreached and two unreached theorems reached; the port followed the right list.
 
+**T1 at step 3 (2026-11-25), interleaved: no trigger.** `main` then the branch (`bc2724d3`), file by
+file; gate times from `925e743a` (the latest gate with per-file times); ratios 0.992–1.012; every run
+exit 0; peaks within 0.3%. Projected (all well under 80%): `Adr38Tests` 98.4/240, `Adr39M4` 236.6/480,
+`Adr38HGenus` 89.5, `Adr38HGenus6` 80.7, `Adr38HGenus6b` 76.4, `Adr38CTests` 82.9, `Adr38FTests` 87.7,
+`Adr29Checks` 44.5 (of 240 each), `Adr45Checks` 345.3/576, `Adr43Checks` 281.9/504, `Adr35Checks`
+248.9/480, `Adr32BChecks` 46.0/240, `G5NonVacK` 197.6/520, `G5NonVacTor` 77.6/240, `Route2SqSlow01`–`04`
+204.2, 200.4, 191.5, 183.5 (of 336), `M2IChecks` 140.8/240 (`~/scratch/adr57/t1/k03-step3.tsv`).
+
 **T1 at step 2 (2026-11-25), interleaved: no trigger.** `main` (`~/scratch/wt-k03`) then the branch
 (`818dd06f`), file by file (`t1i.sh`); gate times from the latest gate, `925e743a` (the limits merge;
 `Busy: yes`), limits from `main`'s `run_tests.py` after it. Ratios 0.988–1.017 (step 1's order-effect
