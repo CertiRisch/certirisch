@@ -43,4 +43,15 @@ def report₁ : String :=
   | .error m => s!"rejected: {m}"
   | .ok o => s!"accepted: n={o.n} descent={o.descent.isSome} ledger={o.ledger.length} J={cf₁.J} hasW={cert₁.hasW}"
 #eval report₁
+
+/-- Symbol-free but negative: `exp(0)`, ledger `[logK 0 1 (−1)]` (unused), descent `(0, base, 1)`. -/
+def cert₂ : RepCertC K0 (FQ (0 + nEL e₁)) :=
+  { visit := [(0, .plain), (1, .rwE [] [])]
+    ledger := [.logK 0 1 (-1)]
+    descent := some ⟨0, TowerK.base, 1⟩ }
+def report₂ : String :=
+  match repOfC cf₁.ι cf₁.J cf₁.σ (e₁.mapC cf₁.ι) cert₂ with
+  | .error m => s!"rejected: {m}"
+  | .ok o => s!"accepted: n={o.n} descent={o.descent.isSome} ledger={o.ledger.length}"
+#eval report₂
 end Risch.TB.ProbeS7

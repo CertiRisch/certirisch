@@ -120,6 +120,56 @@ TB-S12, TB-S6) are pinned in the statement check as stated propositions (not yet
 The statement check (`Test/Adr55Statements.lean`, its negative-control script, their `ci.yml` and
 `fullsuite.sh` registration; trust base) waits for these decisions, so it is written once.
 
+### The lead's decisions on the stop (2026-11-25), verbatim
+
+> Decisions (ADR 0055 amendment, stage 1): (1) TB-D4: ledgerOK also
+> requires every ledger entry's data to be symbol-free (in ι(K₀)), so
+> TB-S7 holds for every checked certificate; the exp(0) / [logK 0 1 σ₀]
+> probe and its exp x variant as permanent negative controls. (2) TB-D8:
+> expVecs checks the base's pairwise coprimality itself, so TB-S10a's
+> soundness doesn't rest on cbase's fuel; 2¹⁰⁰⁰ / 2⁹⁹⁹ as a guard.
+> (3) TB-S6's internal and undefined clauses move to stage 2, pinned as
+> stated propositions. Record all three in the ADR with the reasons.
+> Draft the amended texts, prove TB-S7 and TB-S10a on them, then stop
+> for a short confirmation of (1) and (2) before writing the statement
+> check.
+
+### Amendment (stage 1): status of the three decisions
+
+**(3) TB-S6's `internal` and `undefined` clauses move to stage 2.** Reasons as recorded above:
+`internal` never includes the builder's certificate passing its own re-check (L7) and its
+`solveZ`/`spanQS` completeness; `undefined ↦ ¬ ValidC` needs `CertInA`/`LedgerDefined` for the builder's
+certificates at real values. Both are pinned in the statement check as stated propositions.
+
+**(2) TB-D8: `expVecs` checks the base itself** (drafted on the branch): after the reconstruction
+check, `cop := ps.all (· > 1) && decide (ps.Pairwise Nat.Coprime)`; `none` unless both hold. Guard
+(`0055-draft/build1/Guard2.lean`): `cbase 136 [2^1000, 1, 2^999, 1]` has 2 elements, not pairwise
+coprime; `expVecs [2^1000, 2^999]` is `none`; `expVecs [2, 3, 12]` is `some`. TB-S10a's proof is not yet
+written (plan: evaluation at the point by cross-multiplication in `ℤ[c]`, valuations over the coprime
+base, `spanQS_spec` for the vectors' independence).
+
+**(1) TB-D4 as worded is not drafted: it would change answers (stop trigger 2), and it does not make
+TB-S7 true.**
+- *Answers.* The builder's ledger data are not always symbol-free: nested constants give data that
+  are symbols. Probe (`0055-draft/build1/LedgerProbe.lean`, the builder through `buildFQ` with the
+  test representative): `exp(exp(1/2))`, `exp(exp(1/2))·x`, `exp(log 2 · log 3)`, `log(log 2)·x`,
+  `exp(x)·exp(exp(1/2))`, and four cancelling variants are built (`gen`, no descent) with a symbol
+  among the ledger's data; under the worded `ledgerOK` the checker rejects these certificates, so the
+  builder's re-check fails and each answer becomes `internal`. In every probed case the symbol data
+  come without a descent; with a descent the data were symbol-free (`exp(x + exp(1/2))`,
+  `x^n·log(2x^n)`).
+- *TB-S7 still fails.* `LedgerDefined` also needs each log entry's `b` in `P` at the reading. An unused
+  symbol-free entry `logK 0 1 (−1)` with `exp(0)` and descent `(0, base, 1)` is **accepted** by the
+  checker (`Probe.lean`, `report₂`); `−1 ∉ P` in `cS r` (its log would be `iπ`, not in the domain).
+  Symbol-freeness does not exclude it.
+- *Proposed instead, for the lead:* scope the new check to certificates **with a descent** (only
+  TB-S7 and TB-S2 read the ledger with a descent), and make it **witness-based** (rule 9c): the
+  descent carries the ledger over `K₀` (`DescentC.ledger₀`, which the builder already keeps as its
+  `K₀` mirror `L0`) and the checker requires `c.ledger = ledger₀.map ι`. For the `b ∈ P` clause, either
+  require every log entry to be used by a visit (so that `b` is a product of values in `P`), or
+  restate TB-S7's `LedgerDefined` for the entries the walk uses (TB-D7, `LedgerDefined`). Which of these
+  is the lead's decision.
+
 ## Signed off (2026-11-25): the confirmation of TB-S12 and the fixes before stage 2
 
 ### The lead's decision on v5's confirmation (2026-11-25), verbatim

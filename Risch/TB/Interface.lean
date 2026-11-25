@@ -316,7 +316,10 @@ def expVecs (qs : List ℚ) : Option (List (LvlK ℚ 0)) :=
   let ok := qs.all fun q =>
     (ps.map fun f => f ^ e f q.num.natAbs).prod = q.num.natAbs ∧
       (ps.map fun f => f ^ e f q.den).prod = q.den
-  if !ok then none else
+  -- (amendment, the lead 2026-11-25, decision 2) the base is checked here, not assumed of `cbase`
+  -- (whose fuel can run out): every element `> 1` and the elements pairwise coprime
+  let cop := ps.all (· > 1) && decide (ps.Pairwise Nat.Coprime)
+  if !(ok && cop) then none else
   some <| qs.map fun q => (ps.zipIdx.map fun pi =>
     LvlK.cst 0 ((((e pi.1 q.num.natAbs : ℤ) - (e pi.1 q.den : ℤ) : ℤ) : ℚ)) * LvlK.x 0 ^ pi.2).sum
 
