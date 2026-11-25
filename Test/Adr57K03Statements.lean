@@ -3,6 +3,8 @@ import Risch.G5.K.GoodPrime
 import Risch.G5.K.ServiceQ
 import Risch.G5.K.DiscRoots
 import Risch.G5.K.LiftDiv
+import Risch.G5.K.Sound
+import Risch.G5.K.RiemReduced
 
 /-!
 # ADR 0057 amendment D (K0-3): Appendix D's texts ported so far, machine-checked
@@ -13,8 +15,9 @@ as signed. Pinning them keeps the ported declarations from drifting away from th
 - **D.1, the service (K0-R1, K0-R2, D-R5):** `DegOnePrime`, `DegOnePrime.Realizes`,
   `DegOnePrimeSystem` (their constructors' types, so every field), `DegOnePrimeSystem.atPrime` (body).
 - **K0-R3, ℚ's service:** `ratRes`, `findPrime`, `degOnePrimeQ.find` (bodies), `exists_prime_gt_mod`.
-- **D.4, statements:** K0-G2 `checkK5_discRankK`, K0-G4 `checkTor5_soundK`, K0-G7 `rischG5_srcK`,
-  K0-G9 `exists_good_prime5K`.
+- **D.4, statements:** K0-G1 `kprime5K`, K0-G2 `checkK5_discRankK`, K0-G3 `checkK5_soundK`, K0-G4
+  `checkTor5_soundK`, K0-G5 `checkK5_checkTor5K`, K0-G6 `rischG5_soundK`, K0-G7 `rischG5_srcK`, K0-G9
+  `exists_good_prime5K`, K0-E2 `exists_reducedK` (step 5 added G1, G3, G5, G6, E2).
 - **D.5, homs:** K0-H4 `lift_eq_of_res_eqK` (class A, its K-agreement hypothesis), K0-H7 `lift_ev2K`,
   the definitions `InRK`, `evKσ`, `OverPlσ` (bodies).
 - **D.5 v3 (HomsV2):** K0-H11 `evK_algHomK`, K0-H12 `overPl_conj_iffK`, K0-H16 `liftDiv_ratKK`,
@@ -114,6 +117,17 @@ variable {K : Type} [Field K] [DecidableEq K] [CharZero K] {W : Type} [Inhabited
 variable (S : IrrCertSystem K W) (D : DegOnePrimeSystem K)
 variable (inp : TorInput5K K W) [Fact (Irreducible inp.C.toPolyK)]
 
+-- K0-G1 (G5-S1, Theorem K′)
+theorem kprime5K (c : KCert5K K W) (h : discRank5K S D inp c = true) (N : ℕ) (hN : 1 ≤ N) :
+    ¬ ∃ (Y : Risch.GC.K.Divisor inp.C) (a : FF inp.C),
+      ⇑Y = (fun P => (N : ℤ) * Risch.GC.K.wdivFun inp.C (extSK (Risch.GC.K.repS inp.s c.rep) c.ext)
+        (Risch.G5.xMults c.E c.A (degEK (extSK (Risch.GC.K.repS inp.s c.rep) c.ext) c.E)) P) ∧
+        Risch.GC.K.PrincipalRel inp.C Y 0 a := by
+  exact _root_.Risch.G5.K.kprime5K S D inp c h N hN
+
+example : type_of% @kprime5K = type_of% @_root_.Risch.G5.K.kprime5K := rfl
+#same_binders kprime5K _root_.Risch.G5.K.kprime5K
+
 -- K0-G2 (G5-S2)
 theorem checkK5_discRankK (c : KCert5K K W) (h : checkK5K S D inp c = true) :
     discRank5K S D inp c = true := by
@@ -131,6 +145,30 @@ theorem checkTor5_soundK (c : TCert5K K W) (h : checkTor5K S inp c = true) :
 
 example : type_of% @checkTor5_soundK = type_of% @_root_.Risch.G5.K.checkTor5_soundK := rfl
 #same_binders checkTor5_soundK _root_.Risch.G5.K.checkTor5_soundK
+
+-- K0-G3 (G5-S3)
+theorem checkK5_soundK (c : KCert5K K W) (h : checkK5K S D inp c = true) :
+    PessTorsionK inp.C inp.s inp.D := by
+  exact _root_.Risch.G5.K.checkK5_soundK S D inp c h
+
+example : type_of% @checkK5_soundK = type_of% @_root_.Risch.G5.K.checkK5_soundK := rfl
+#same_binders checkK5_soundK _root_.Risch.G5.K.checkK5_soundK
+
+-- K0-G5 (G5-S5)
+theorem checkK5_checkTor5K (c : KCert5K K W) (t : TCert5K K W) :
+    ¬ (checkK5K S D inp c = true ∧ checkTor5K S inp t = true) := by
+  exact _root_.Risch.G5.K.checkK5_checkTor5K S D inp c t
+
+example : type_of% @checkK5_checkTor5K = type_of% @_root_.Risch.G5.K.checkK5_checkTor5K := rfl
+#same_binders checkK5_checkTor5K _root_.Risch.G5.K.checkK5_checkTor5K
+
+-- K0-G6 (G5-S6)
+theorem rischG5_soundK (prod : Prod5K K W) (b : Risch.G5.Bounds5) :
+    (rischG5K S D prod inp b).Holds inp := by
+  exact _root_.Risch.G5.K.rischG5_soundK S D inp prod b
+
+example : type_of% @rischG5_soundK = type_of% @_root_.Risch.G5.K.rischG5_soundK := rfl
+#same_binders rischG5_soundK _root_.Risch.G5.K.rischG5_soundK
 
 -- K0-G7 (G5-S7)
 theorem rischG5_srcK (prod : Prod5K K W) (b : Risch.G5.Bounds5) :
@@ -168,6 +206,19 @@ theorem exists_good_prime5K (C : Curve K) (f : Poly K) (hf : Risch.GC.K.superF C
 
 example : type_of% @exists_good_prime5K = type_of% @_root_.Risch.G5.K.exists_good_prime5K := rfl
 #same_binders exists_good_prime5K _root_.Risch.G5.K.exists_good_prime5K
+
+-- K0-E2 (E-S2 over K)
+theorem exists_reducedK (hK : Algebra.IsAlgebraic ℚ K) (C : Curve K) [Fact (Irreducible C.toPolyK)]
+    (f : Poly K) (hf : Risch.GC.K.superF C = some f)
+    (s t : Poly K) (hgw : s * f + t * CPolynomial.derivative f = 1)
+    (hgcd : Nat.gcd C.n f.natDegree = 1) (A : Risch.GC.K.Place C) (Dv : Risch.GC.K.Divisor C) :
+    ∃ (E : Risch.GC.K.Divisor C) (r : ℤ) (a : FF C),
+      Risch.GC.K.IsReducedAlong C A E ∧
+        Risch.GC.K.PrincipalRel C Dv (E + r • Finsupp.single A 1) a := by
+  exact _root_.Risch.G5.K.exists_reducedK hK C f hf s t hgw hgcd A Dv
+
+example : type_of% @exists_reducedK = type_of% @_root_.Risch.G5.K.exists_reducedK := rfl
+#same_binders exists_reducedK _root_.Risch.G5.K.exists_reducedK
 
 end Completeness
 

@@ -1,3 +1,4 @@
+import Risch.G5.K.BaseDisc
 import Risch.G5.K.BasePt
 import Risch.G5.K.Branch
 import Risch.G5.K.Defs
@@ -12,6 +13,8 @@ import Risch.G5.K.GoodPrime
 import Risch.G5.K.InfBound
 import Risch.G5.K.IntBasis
 import Risch.G5.K.Internal
+import Risch.G5.K.Kprime5
+import Risch.G5.K.LemmaS5
 import Risch.G5.K.LiftDiv
 import Risch.G5.K.NilDisc
 import Risch.G5.K.OCEquiv
@@ -19,8 +22,10 @@ import Risch.G5.K.OrderBranch
 import Risch.G5.K.OtherSheets
 import Risch.G5.K.Points
 import Risch.G5.K.PolySmall
+import Risch.G5.K.PowSer
 import Risch.G5.K.PsiReg
 import Risch.G5.K.PsiVal
+import Risch.G5.K.RankLeftInv
 import Risch.G5.K.RedBasic
 import Risch.G5.K.RedBridge
 import Risch.G5.K.RedCoords
@@ -30,19 +35,29 @@ import Risch.G5.K.RedGood
 import Risch.G5.K.RedInfVal
 import Risch.G5.K.RedOverPl
 import Risch.G5.K.RedPrincipal
+import Risch.G5.K.ResStep
 import Risch.G5.K.RiemPlace
+import Risch.G5.K.RiemReduced
 import Risch.G5.K.RouteBDefs
 import Risch.G5.K.Run
+import Risch.G5.K.S0Small
+import Risch.G5.K.S1Deg
+import Risch.G5.K.S1Prep
 import Risch.G5.K.S5Coords
+import Risch.G5.K.S5Disc
 import Risch.G5.K.S5Prep
 import Risch.G5.K.S5Psi
 import Risch.G5.K.ServiceQ
+import Risch.G5.K.SheetHom
 import Risch.G5.K.SheetInt
 import Risch.G5.K.SheetZero
 import Risch.G5.K.SheetZero2
+import Risch.G5.K.SheetZeroDiv
 import Risch.G5.K.ShiftSmall
 import Risch.G5.K.Sister
+import Risch.G5.K.Sound
 import Risch.G5.K.TaylorPrefix
+import Risch.G5.K.TaylorRowSpec
 import Risch.G5.K.Unram
 import Risch.G5.K.ValPi
 import Risch.G5.K.XMults
@@ -81,6 +96,15 @@ import Risch.G5.SheetSep
 import Risch.G5.SheetZero
 import Risch.G5.Sheets
 import Risch.G5.ShiftSmall
+import Risch.G5.DiscKernel
+import Risch.G5.DiscData
+import Risch.G5.RiemReduced
+import Risch.G5.ResStep
+import Risch.G5.PowSer
+import Risch.G5.S1Prep
+import Risch.G5.RankLeftInv
+import Risch.G5.S0Small
+import Risch.G5.Kprime5
 -- Narrowed (lead, 2026-11-25): every K0-3 module (Risch/G5/K/), and the modules of the reused ℚ
 -- declarations (the reuse list below); not `import Risch`.
 
@@ -143,6 +167,40 @@ partial def hasMapBinder (e : Expr) : Bool :=
 
 /-- The binder theorems, with their D-4 class (build notes, class σ table; D-4's A, B, E, O). -/
 def expectedBinders : List (Name × String) := [
+  -- step 5 (K0-3; `atPrime_realizesK`: the service's own embedding, existential, by `Realizes`)
+  (`Risch.G5.K.norm_rat_lt_one_of_pZeroσ, "σ"),
+  (`Risch.G5.K.shHomσ_apply, "σ"),
+  (`Risch.G5.K.pi_of_shift_dvdσ, "σ"),
+  (`Risch.G5.K.rank5σ, "σ"),
+  (`Risch.G5.K.res_stepσ, "σ"),
+  (`Risch.G5.K.res_sheetσ, "σ"),
+  (`Risch.G5.K.degK_liftDiv_nonnegσ, "σ"),
+  (`Risch.G5.K.lemmaS5_ofσ, "σ"),
+  (`Risch.G5.K.sheet0_factor_ofσ, "σ"),
+  (`Risch.G5.K.sheetHomσ_C, "σ"),
+  (`Risch.G5.K.sheetHomσ_congr, "σ"),
+  (`Risch.G5.K.all_at_base_ofσ, "σ"),
+  (`Risch.G5.K.powSer_specσ, "σ"),
+  (`Risch.G5.K.exists_mem_LSpaceσ, "σ"),
+  (`Risch.G5.K.shHom_smallσ, "σ"),
+  (`Risch.G5.K.ordZ_bridgeσ, "σ"),
+  (`Risch.G5.K.shHom_intσ, "σ"),
+  (`Risch.G5.K.sheet0_div_ofσ, "σ"),
+  (`Risch.G5.K.atPrime_realizesK, "σ"),
+  (`Risch.G5.K.branch_powσ, "σ"),
+  (`Risch.G5.K.sheetExp_coordsσ, "σ"),
+  (`Risch.G5.K.coeff_shHomσ, "σ"),
+  (`Risch.G5.K.taylorRow_specσ, "σ"),
+  (`Risch.G5.K.sheet0_facts_ofσ, "σ"),
+  (`Risch.G5.K.map_rangeRestrictField_symmσ, "σ"),
+  (`Risch.G5.K.shHomσ_X_sub_C, "σ"),
+  (`Risch.G5.K.rank_of_leftInvPσ, "σ"),
+  (`Risch.G5.K.exists_Y0σ, "σ"),
+  (`Risch.G5.K.coeff_shHomσ_eq_zero, "σ"),
+  (`Risch.G5.K.map_comp_shiftσ, "σ"),
+  (`Risch.G5.K.sheet_sub_smallσ, "σ"),
+  (`Risch.G5.K.disc_place_base_ofσ, "σ"),
+  (`Risch.G5.K.sum_fin_eq_eval₂K, "G"),
   (`Risch.G5.K.alpha_injOnσ, "σ"),
   (`Risch.G5.K.alpha_mem_rootsσ, "σ"),
   (`Risch.G5.K.card_rootsμσ, "σ"),
@@ -251,8 +309,28 @@ def expectedBinders : List (Name × String) := [
   (`Risch.GC.K.DegOnePrime.Realizes.res_eq, "σ"),
   (`Risch.GC.K.DegOnePrimeSystem.realizes, "σ")]
 
-/-- The ℚ declarations reused unchanged (build notes, steps 1–4). -/
+/-- The ℚ declarations reused unchanged (build notes, steps 1–5). -/
+-- Step 5 also reuses `Risch.G5.disc5_hyp` (DiscData) and `Risch.G5.res5` (Kprime5) unchanged; they are
+-- not listed: their types mention `Risch.G5.disc5` (ADR 0023's disc over `ℚ_p`, `ℤ_p`; no `ℚ`), which the
+-- predicate's "G5 name ending in 5" rule flags. Left for the lead (no change to the predicate).
 def reused : List (Name × String) := [
+  (`Risch.G5.dist_X_pow, "step 5, DiscKernel"),
+  (`Risch.G5.disc_kernel5, "step 5, DiscKernel"),
+  (`Risch.G5.unit_split, "step 5, DiscData"),
+  (`Risch.G5.disc5, "step 5, DiscData"),
+  (`Risch.G5.sum_ordZ_zero, "step 5, RiemReduced"),
+  (`Risch.G5.degK_zsmul, "step 5, RiemReduced"),
+  (`Risch.G5.dvd_char_iff, "step 5, ResStep"),
+  (`Risch.G5.coeff_rec, "step 5, PowSer"),
+  (`Risch.G5.mem_holoIdx, "step 5, S1Prep"),
+  (`Risch.G5.dist_of_isDist, "step 5, S1Prep"),
+  (`Risch.G5.ps_eq_map, "step 5, S1Prep"),
+  (`Risch.G5.norm_le_inv_of_lt_one, "step 5, RankLeftInv"),
+  (`Risch.G5.norm_sum_lt_one, "step 5, RankLeftInv"),
+  (`Risch.G5.norm_natCast_le_one', "step 5, S0Small"),
+  (`Risch.G5.mul_le_one_of, "step 5, S0Small"),
+  (`Risch.G5.small_mul_int, "step 5, S0Small"),
+  (`Risch.G5.intPS_inv_of_unit, "step 5, Kprime5"),
   (`Risch.G5.cstK, "step 1, RiemDefs"),
   (`Risch.G5.LKq, "step 1, RiemDefs"),
   (`Risch.G5.RatK, "step 1, RiemDefs"),

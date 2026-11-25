@@ -1,3 +1,4 @@
+import Risch.G5.K.BaseDisc
 import Risch.G5.K.BasePt
 import Risch.G5.K.Branch
 import Risch.G5.K.Defs
@@ -12,6 +13,8 @@ import Risch.G5.K.GoodPrime
 import Risch.G5.K.InfBound
 import Risch.G5.K.IntBasis
 import Risch.G5.K.Internal
+import Risch.G5.K.Kprime5
+import Risch.G5.K.LemmaS5
 import Risch.G5.K.LiftDiv
 import Risch.G5.K.NilDisc
 import Risch.G5.K.OCEquiv
@@ -19,8 +22,10 @@ import Risch.G5.K.OrderBranch
 import Risch.G5.K.OtherSheets
 import Risch.G5.K.Points
 import Risch.G5.K.PolySmall
+import Risch.G5.K.PowSer
 import Risch.G5.K.PsiReg
 import Risch.G5.K.PsiVal
+import Risch.G5.K.RankLeftInv
 import Risch.G5.K.RedBasic
 import Risch.G5.K.RedBridge
 import Risch.G5.K.RedCoords
@@ -30,19 +35,29 @@ import Risch.G5.K.RedGood
 import Risch.G5.K.RedInfVal
 import Risch.G5.K.RedOverPl
 import Risch.G5.K.RedPrincipal
+import Risch.G5.K.ResStep
 import Risch.G5.K.RiemPlace
+import Risch.G5.K.RiemReduced
 import Risch.G5.K.RouteBDefs
 import Risch.G5.K.Run
+import Risch.G5.K.S0Small
+import Risch.G5.K.S1Deg
+import Risch.G5.K.S1Prep
 import Risch.G5.K.S5Coords
+import Risch.G5.K.S5Disc
 import Risch.G5.K.S5Prep
 import Risch.G5.K.S5Psi
 import Risch.G5.K.ServiceQ
+import Risch.G5.K.SheetHom
 import Risch.G5.K.SheetInt
 import Risch.G5.K.SheetZero
 import Risch.G5.K.SheetZero2
+import Risch.G5.K.SheetZeroDiv
 import Risch.G5.K.ShiftSmall
 import Risch.G5.K.Sister
+import Risch.G5.K.Sound
 import Risch.G5.K.TaylorPrefix
+import Risch.G5.K.TaylorRowSpec
 import Risch.G5.K.Unram
 import Risch.G5.K.ValPi
 import Risch.G5.K.XMults
@@ -107,6 +122,19 @@ def expectedDefs : List Name := [`Risch.G5.K.OverPlσ, `Risch.GC.K.DegOnePrime.R
 `DegOnePrime.Realizes` and `OverPlσ`, `E` for `IsExpansion` and `PlaceIs`, `O` for
 `IsPlaceValuation`, `A` for `G5.RatK` in K0-H16). -/
 def expectedRows : List (Name × List Name × String) := [
+  -- step 5 (`exists_mem_LSpaceσ`: G5's `LKq` at `k := σ(K)`, Appendix D-4's instantiation)
+  (`Risch.G5.K.norm_rat_lt_one_of_pZeroσ, [`Risch.GC.K.DegOnePrime.Realizes], "σ"),
+  (`Risch.G5.K.rank5σ, [`Risch.GC.K.DegOnePrime.Realizes], "σ"),
+  (`Risch.G5.K.lemmaS5_ofσ, [`Risch.GC.K.DegOnePrime.Realizes], "σ"),
+  (`Risch.G5.K.sheet0_factor_ofσ, [`Risch.GC.K.DegOnePrime.Realizes, `Risch.GC.K.PlaceIs], "E, σ"),
+  (`Risch.G5.K.all_at_base_ofσ, [`Risch.GC.K.DegOnePrime.Realizes], "σ"),
+  (`Risch.G5.K.exists_mem_LSpaceσ, [`Risch.G5.LKq], "G, σ"),
+  (`Risch.G5.K.sheet0_div_ofσ, [`Risch.GC.K.DegOnePrime.Realizes], "σ"),
+  (`Risch.G5.K.atPrime_realizesK, [`Risch.GC.K.DegOnePrime.Realizes], "σ"),
+  (`Risch.G5.K.sheet0_facts_ofσ, [`Risch.GC.K.DegOnePrime.Realizes, `Risch.GC.K.PlaceIs], "E, σ"),
+  (`Risch.G5.K.rank_of_leftInvPσ, [`Risch.GC.K.DegOnePrime.Realizes], "σ"),
+  (`Risch.G5.K.sheet_sub_smallσ, [`Risch.GC.K.DegOnePrime.Realizes], "σ"),
+  (`Risch.G5.K.disc_place_base_ofσ, [`Risch.GC.K.DegOnePrime.Realizes], "σ"),
   (`Risch.G5.K.alpha_injOnσ, [`Risch.GC.K.DegOnePrime.Realizes, `Risch.GC.K.IsExpansion], "E, σ"),
   (`Risch.G5.K.coords_finalσ, [`Risch.GC.K.DegOnePrime.Realizes], "σ"),
   (`Risch.G5.K.degK_ptsRedσ, [`Risch.G5.K.OverPlσ], "σ"),
