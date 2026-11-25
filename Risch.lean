@@ -809,6 +809,7 @@ import Risch.G5.K.Det
 import Risch.G5.K.RouteBDefs
 import Risch.G5.K.TaylorPrefix
 import Risch.G5.K.ValPi
+import Risch.G5.K.GoodPrime
 import Risch.NonVac.Algebraic
 import Risch.NonVac.Defs
 import Risch.NonVac.Ev
