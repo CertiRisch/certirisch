@@ -15,8 +15,8 @@
   "runG0X_integral_eq",
   "runG0X_notElementary_eq",
   "rho_ident",
-  "integral_holds_reads",
-  "integral_holds_forall"
+  "integral_holdsPre_reads",
+  "integral_holdsPre_forall"
  ],
  "equivalent": {
   "M4": "b = 0 cannot pass the guard: notPowerGuard reads Yun on 0, squarefreeFactor 0 = none, so the guard is false and toG0X refuses either way",
@@ -34,9 +34,9 @@
   },
   "M25": {
    "statements": [
-    "integral_holds_reads"
+    "integral_holdsPre_reads"
    ],
-   "hypothesis": "X-S9's proof uses the source equation e = ρ F (ρ injective); a meaning is a Prop, so no #guard reads it. integral_holds_reads is proved in v2, and its proof fails without the conjunct (checked by hand, Appendix C)"
+   "hypothesis": "X-S9's proof uses the source equation e = ρ F (ρ injective); a meaning is a Prop, so no #guard reads it. integral_holds_reads is proved in v2, and its proof fails without the conjunct (checked by hand, Appendix C). Since amendment F (47442bf3) v2's theorem is integral_holdsPre_reads and the mutated body is HoldsPre, the pre-amendment X9 kept for S-G3 (re-targeted 2026-11-25; re-checked that day with proofs on: under M25, integral_holdsPre_reads fails at its obtain, Risch/NLM/Basic.lean, the only error)"
   }
  },
  "mutants": [

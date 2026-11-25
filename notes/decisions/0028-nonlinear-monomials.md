@@ -2533,3 +2533,28 @@ M24 chain: cites lo, not the failing equation (review N-1): 2 #guard failures, 0
 M25 X9: the source equation removed (review H-1): 0 #guard failures, 0 other errors -> survives (required by integral_holds_reads: X-S9's proof uses the source equation e = ρ F (ρ injective); a meaning is a Prop, so no #guard reads it. integral_holds_reads is proved in v2, and its proof fails without the conjunct (checked by hand, Appendix C))
 summary: 25 caught, 5 equivalent, 2 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive []
 ```
+
+## Mutation spec: helper names updated (2026-11-25)
+
+The re-runs of known-debt 24 (`sorry_helper`) found that two of the spec's helpers,
+`integral_holds_reads` and `integral_holds_forall`, are no longer declared in its draft list. Amendment
+F renamed v2's theorems (to `integral_holdsOdd_*`, then `integral_holdsPre_*` at `47442bf3`, both in
+`Risch/NLM/Basic.lean`) and reused the old names in `Risch/NLM/EvenPart.lean` for X-S9/X-S10 over the
+amended X9. The spec now names `integral_holdsPre_reads` and `integral_holdsPre_forall` (the same
+proofs), and M25's `required` statement is `integral_holdsPre_reads`. M25's pattern lies in
+`HoldsPre`, the pre-amendment body kept for S-G3, so this is the theorem whose proof reads the
+conjunct. Re-checked with proofs on: with M25 applied, `lake build Risch.NLM.Basic` fails only at
+`integral_holdsPre_reads`'s `obtain` (`notes/research/sorry-helper-rerun/adr28_m25_proofs.out`).
+
+```
+$ python3 scripts/mutate_common.py notes/decisions/0028-mutants.json --root . --strict-listings
+proofs sorried (rule 12): 81; kept: []
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (14.8 s, peak 4294 MB)
+summary: 25 caught, 5 equivalent, 2 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory []
+exit 0
+```
+
+Each of the 32 verdicts is the 2026-11-20 table's. Only M25's listing text changed. Full output:
+`notes/research/sorry-helper-rerun/adr28.out`. The signed-off X9 (`Holds`, as amended by F) has the same
+conjunct (`e.eval S X = ρ P.F`). No mutation spec removes it there: `0028F-mutants.json`'s six mutants
+(G1–G6) are all in `fullCert`. Reported to the lead, not changed here.
