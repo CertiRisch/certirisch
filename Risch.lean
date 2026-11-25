@@ -855,6 +855,7 @@ import Risch.G5.K.ResStep
 import Risch.G5.K.PowSer
 import Risch.G5.K.TaylorRowSpec
 import Risch.G5.K.RankLeftInv
+import Risch.G5.K.SheetZeroDiv
 import Risch.NonVac.Algebraic
 import Risch.NonVac.Defs
 import Risch.NonVac.Ev
