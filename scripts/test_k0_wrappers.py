@@ -21,9 +21,12 @@ Run from the repository root: python3 scripts/test_k0_wrappers.py
 """
 import os
 import re
-import subprocess
 import sys
 import tempfile
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import proclimit  # noqa: E402  (Lean's memory cap, CLAUDE.md rule 18)
 
 SRC = 'Test/K0Wrappers.lean'
 CONTROLS = [
@@ -65,7 +68,7 @@ def run_lean(body, name):
     with tempfile.TemporaryDirectory(dir=os.path.expanduser('~/scratch')) as d:
         path = os.path.join(d, name)
         open(path, 'w').write(body)
-        r = subprocess.run(['lake', 'env', 'lean', path], capture_output=True, text=True)
+        r = proclimit.run_lean(['lake', 'env', 'lean', path], timeout=900)
     return r.stdout + r.stderr
 
 
@@ -95,7 +98,7 @@ def main():
         with tempfile.TemporaryDirectory(dir=os.path.expanduser('~/scratch')) as d:
             path = os.path.join(d, 'K0WrappersNeg.lean')
             open(path, 'w').write(body)
-            r = subprocess.run(['lake', 'env', 'lean', path], capture_output=True, text=True)
+            r = proclimit.run_lean(['lake', 'env', 'lean', path], timeout=900)
         errs = sorted({int(m) for m in re.findall(r'K0WrappersNeg\.lean:(\d+):\d+: error', r.stdout + r.stderr)})
         good = errs == [base_lines + 1]
         ok &= good

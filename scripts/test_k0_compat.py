@@ -8,9 +8,12 @@ Run from the repository root: python3 scripts/test_k0_compat.py
 """
 import os
 import re
-import subprocess
 import sys
 import tempfile
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import proclimit  # noqa: E402  (Lean's memory cap, CLAUDE.md rule 18)
 
 SRC = 'Test/K0Compat.lean'
 CONTROLS = [
@@ -50,7 +53,7 @@ def main():
         with tempfile.TemporaryDirectory(dir=os.path.expanduser('~/scratch')) as d:
             path = os.path.join(d, 'K0CompatNeg.lean')
             open(path, 'w').write(mutated)
-            r = subprocess.run(['lake', 'env', 'lean', path], capture_output=True, text=True)
+            r = proclimit.run_lean(['lake', 'env', 'lean', path], timeout=900)
         errs = sorted({int(m) for m in re.findall(r'K0CompatNeg\.lean:(\d+):\d+: error', r.stdout + r.stderr)})
         hit = [i for i in errs if at in lines[i - 1]]
         good = bool(hit)
