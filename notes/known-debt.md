@@ -439,7 +439,10 @@ entry.
   are byte-identical under `80866c52` and `42f49417`, so these stand as runs of `main`'s harness.
   The others ran with `42f49417`. (3) ADR 0028's list-draft spec names helpers
   (`integral_holds_reads`, `integral_holds_forall`) not found on `main`, under the old function
-  and the new alike: a stale spec, not a regression.
+  and the new alike: a stale spec, not a regression. Re-targeted the same day at their current names
+  (`integral_holdsPre_reads`, `integral_holdsPre_forall`; renamed by amendment F, `47442bf3`) and
+  re-run: 32 verdicts, none changed (ADR 0028, "Mutation spec: helper names updated (2026-11-25)";
+  `notes/research/sorry-helper-rerun/adr28.out`).
 
 - **Found by:** ADR 0055 v5's mutation run (M53's non-`#guard` error, read at the lead's request,
   2026-11-25).
