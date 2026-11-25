@@ -858,6 +858,7 @@ import Risch.G5.K.RankLeftInv
 import Risch.G5.K.SheetZeroDiv
 import Risch.G5.K.BaseDisc
 import Risch.G5.K.S1Prep
+import Risch.G5.K.S0Small
 import Risch.NonVac.Algebraic
 import Risch.NonVac.Defs
 import Risch.NonVac.Ev
