@@ -122,7 +122,7 @@ lemma ptsKσ_apply {T : Type*} [Field T] (σp : K →+* T) (C : Curve K) [Fact (
   · rfl
 
 /-- `liftDivK` pointwise. -/
-lemma liftDivK_apply {T : Type*} [Field T] (σp : K →+* T) (C : Curve K) [Fact (Irreducible C.toPolyK)]
+lemma liftDivK_applyσ {T : Type*} [Field T] (σp : K →+* T) (C : Curve K) [Fact (Irreducible C.toPolyK)]
     (f : Poly K) (D : Risch.GC.K.Divisor C) (P : Option (T × T)) :
     liftDivK σp C f D P = ∑ v ∈ D.support, D v * ptsKσ σp C f v P := by
   rw [liftDivK, Finsupp.sum, Finsupp.finsetSum_apply]
@@ -136,7 +136,7 @@ theorem liftDiv_ratKK {T : Type*} [Field T] (σp : K →+* T) (C : Curve K) [Fac
     G5.RatK σp.fieldRange (liftDivK σp C f D) := by
   classical
   intro ξ η σ'
-  rw [liftDivK_apply, liftDivK_apply]
+  rw [liftDivK_applyσ, liftDivK_applyσ]
   refine Finset.sum_congr rfl fun v _ => ?_
   rw [ptsKσ_apply, ptsKσ_apply, if_congr (overPl_conj_iffK σp C f v ξ η σ') rfl rfl]
 
@@ -157,7 +157,7 @@ theorem liftDiv_algK {T : Type*} [Field T] (σp : K →+* T) (C : Curve K) [Fact
     by_contra hno
     push_neg at hno
     refine h ?_
-    rw [liftDivK_apply]
+    rw [liftDivK_applyσ]
     refine Finset.sum_eq_zero fun v _ => ?_
     rw [ptsKσ_apply, if_neg (hno v)]
     split_ifs <;> simp
