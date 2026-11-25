@@ -815,6 +815,7 @@ import Risch.G5.K.Branch
 import Risch.G5.K.OrderBranch
 import Risch.G5.K.NilDisc
 import Risch.G5.K.DiscRoots
+import Risch.G5.K.DiscFactor
 import Risch.NonVac.Algebraic
 import Risch.NonVac.Defs
 import Risch.NonVac.Ev
