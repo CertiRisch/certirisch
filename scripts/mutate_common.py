@@ -209,6 +209,8 @@ def sorry_helper(src: str, name: str) -> str:
     bracket depth 0 and after the statement's own `let`/`have` binders, the proof is recognized as
     - a tactic proof `:= by …` or a term proof `:= expr`: cut from its `:=`;
     - equations `| pat => …` (an equation line before any `:=`): cut from the first equation line.
+      After a `match` or a `fun |` in the statement, `|` lines are its arms, not equations (a
+      statement `match` with an equation proof then has no `:=`: a harness error).
     Any other form (a `where` structure-instance proof or `where` auxiliary declarations, no `:=`
     and no equation, an empty proof) is a harness error, never a fall-through to the next
     declaration (lead, 2026-11-25: the old search for the next `:= by` sorried the following
@@ -229,7 +231,7 @@ def sorry_helper(src: str, name: str) -> str:
     end = m.end() + nxt.start() if nxt else len(m_src)
     while end > m.end() and not m_src[end - 1].strip():
         end -= 1  # trailing blank or comment-only lines stay
-    depth, pending, cut, kind = 0, 0, None, None
+    depth, pending, cut, kind, arms = 0, 0, None, None, False
     for j in range(m.end(), end):
         c = m_src[j]
         if c in OPEN:
@@ -241,7 +243,11 @@ def sorry_helper(src: str, name: str) -> str:
         elif (m_src.startswith("where", j) and not IDENT_CHAR.match(m_src[j - 1])
               and not IDENT_CHAR.match(m_src[j + 5:j + 6])):
             raise SystemExit(f"helper {name}: unrecognized proof form (`where`)")
+        elif not IDENT_CHAR.match(m_src[j - 1]) and STMT_ARMS.match(m_src, j):
+            arms = True  # a `match … with` or `fun |` in the statement: its `|` lines are arms
         elif c == "\n" and EQN_LINE.match(m_src, j):
+            if arms:
+                continue
             cut, kind = j, "equations"
             break
         elif BINDER.match(m_src, j) and not IDENT_CHAR.match(m_src[j - 1]):
@@ -331,6 +337,7 @@ OPEN, CLOSE = "([{⟨⦃", ")]}⟩⦄"
 BINDER = re.compile(r"(?:let|have|haveI|letI)\b")  # binders whose `:=` belongs to the statement
 IDENT_CHAR = re.compile(r"[\w.'!?]")
 EQN_LINE = re.compile(r"\n[ \t]*\|(?!\|)")  # an equation line `| pat => …`
+STMT_ARMS = re.compile(r"(?:match(?![\w.'!?])|fun\s*\|(?!\|))")  # arms in a statement (sorry_helper)
 
 
 def sorry_proofs(src: str):

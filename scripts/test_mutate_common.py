@@ -28,12 +28,14 @@ A toy draft `def f (n : Nat) : Bool := n % 2 == 0` with a proved helper whose pr
 - a mutant that only breaks the helper's proof is reported as a survivor (the re-review M-1
   failure mode), so the harness's `sorry` of helpers is doing its job;
 - a pattern occurring twice is a harness error (exit 2);
-- (helper proof forms, lead, 2026-11-25) h1-h4: a helper proved by tactics, in term mode (same line
-  or next line, after a statement `let`), or by equations is sorried in place, the theorem after it
-  kept; compiled, a mutant that breaks only the helper survives with 0 other errors (the old
-  search for the next `:= by` kept the helper's proof: 1 other error); h5 negative controls: a
-  `where` proof (structure instance or auxiliary declaration) or no proof is a harness error (exit
-  2) before any compile; h6: a helper declared twice, or not at all, likewise;
+- (helper proof forms, lead, 2026-11-25) h1-h6: a helper proved by tactics, in term mode (same line
+  or next line, after a statement `let`), by equations, by tactics after a statement `match` whose
+  arms are `|` lines (not equations), or by equations after a bracketed `match` is sorried in
+  place, the theorem after it kept;
+  compiled, a mutant that breaks only the helper survives with 0 other errors (the old search for
+  the next `:= by` kept the helper's proof: 1 other error); h7 negative controls: a `where` proof
+  (structure instance or auxiliary declaration) or no proof is a harness error (exit 2) before any
+  compile; h8: a helper declared twice, or not at all, likewise;
 - a BASE with a failing guard stops before any mutant (exit 2);
 - an equivalent mutant listed in the spec gives exit 0; unlisted, exit 1;
 - (rule 7, 2026-11-12) a survivor listed under `required` with a declared statement and a
@@ -735,6 +737,10 @@ H_FORMS = {
     "term": "theorem f_helper : f 4 = true := rfl",
     "term, next line": "theorem f_helper (h : let m := 4; m = 4) : f 4 = true :=\n  rfl",
     "equations": "theorem f_helper : \u2200 n : Nat, n = 4 \u2192 f n = true\n  | _, rfl => rfl",
+    # ADR 11A's rischHyp_norm_origA: a statement `match` whose arms are `|` lines, a tactic proof
+    "statement match": "theorem f_helper : match (4 : Nat) with\n    | 0 => False\n    | _ => f 4 = true := by\n  rfl",
+    # a parenthesized `match` (arms at depth 1), then equations: the equations are the proof
+    "equations after a bracketed match": "theorem f_helper : \u2200 n : Nat, (match n with\n    | _ => n = 4) \u2192 f n = true\n  | _, rfl => rfl",
 }
 H_BAD = {
     "where (structure instance)": "theorem f_helper : f 4 = true \u2227 True where\n  left := rfl\n  right := trivial",
@@ -744,9 +750,9 @@ H_BAD = {
 
 
 def helper_form_cases(chk):
-    """h1-h4: each recognized proof form is sorried in place (text) and, compiled, a helper-only
-    mutant survives with 0 other errors; h5: unrecognized forms are harness errors (exit 2, before
-    any compile); h6: a helper declared twice, or not at all, is a harness error."""
+    """h1-h6: each recognized proof form is sorried in place (text) and, compiled, a helper-only
+    mutant survives with 0 other errors; h7: unrecognized forms are harness errors (exit 2, before
+    any compile); h8: a helper declared twice, or not at all, is a harness error."""
     sys.path.insert(0, "scripts")
     import mutate_common  # noqa: E402
     head = "def f (n : Nat) : Bool := n % 2 == 0\n\n"
@@ -754,8 +760,10 @@ def helper_form_cases(chk):
     for i, (form, text) in enumerate(H_FORMS.items(), 1):
         src = head + text + H_AFTER
         out = mutate_common.sorry_helper(src, "f_helper")
-        chk(f"h{i}: {form}: sorried in place, the next theorem kept (text)", (
-            ":= by\n  sorry\n" in out.split("theorem f_after")[0],
+        # the statement, kept whole: up to the equations, or up to the proof's (last) `:=`
+        stmt = text[:text.index("\n  | _")] if "\n  | _" in text else text[:text.rindex(":=")]
+        chk(f"h{i}: {form}: sorried in place, the statement and the next theorem kept (text)", (
+            out.startswith(head + stmt.rstrip() + " := by\n  sorry\n"),
             out.endswith(H_AFTER), "rfl" in out.split("theorem f_after")[0]), (True, True, False))
         rc, o = run({"draft": "D.lean", "tests": ["T.lean"], "helpers": ["f_helper"],
                      "mutants": helper_only}, {"D.lean": src, "T.lean": TESTS})
@@ -765,7 +773,7 @@ def helper_form_cases(chk):
     for form, text in H_BAD.items():
         rc, o = run({"draft": "D.lean", "tests": ["T.lean"], "helpers": ["f_helper"],
                      "mutants": helper_only}, {"D.lean": head + text + H_AFTER, "T.lean": TESTS})
-        chk(f"h5: negative control: {form}: harness error before any compile", (
+        chk(f"h7: negative control: {form}: harness error before any compile", (
             "unrecognized proof form" in o and "(harness error)" in o and "BASE" not in o, rc),
             (True, 2))
     twice = head + H_FORMS["term"] + "\nnamespace X\n" + H_FORMS["term"] + "\nend X\n" + H_AFTER
@@ -773,7 +781,7 @@ def helper_form_cases(chk):
                            ("not declared", head + H_AFTER, "not found")]:
         rc, o = run({"draft": "D.lean", "tests": ["T.lean"], "helpers": ["f_helper"],
                      "mutants": helper_only}, {"D.lean": src, "T.lean": TESTS})
-        chk(f"h6: negative control: {form}: harness error", (msg in o and "BASE" not in o, rc),
+        chk(f"h8: negative control: {form}: harness error", (msg in o and "BASE" not in o, rc),
             (True, 2))
 
 
