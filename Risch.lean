@@ -850,6 +850,7 @@ import Risch.G5.K.RiemPlace
 import Risch.G5.K.S5Disc
 import Risch.G5.K.LemmaS5
 import Risch.G5.K.RiemReduced
+import Risch.G5.K.SheetHom
 import Risch.NonVac.Algebraic
 import Risch.NonVac.Defs
 import Risch.NonVac.Ev
