@@ -4585,6 +4585,33 @@ So the naming rule (σ suffix for an explicit embedding argument, K otherwise; `
 inferable) applies to new code only. Appendix D's signed-off texts, at every scope, keep the names and
 binders they were signed under.
 
+**T1 at step 2 (2026-11-25), interleaved: no trigger.** `main` (`~/scratch/wt-k03`) then the branch
+(`818dd06f`), file by file (`t1i.sh`); gate times from the latest gate, `925e743a` (the limits merge;
+`Busy: yes`), limits from `main`'s `run_tests.py` after it. Ratios 0.988–1.017 (step 1's order-effect
+spread, 0.925–1.067, is gone); every run exit 0; peaks within 0.3%.
+
+| file | gate / limit | main solo | step 2 (ratio) | projected | 80% line |
+|---|---|---|---|---|---|
+| `Adr38Tests` | 98.0 / 300 | 72.9 | 73.0 (1.001) | 98.1 | 240 ok |
+| `Adr39M4` | 233.8 / 600 | 103.8 | 104.9 (1.011) | 236.3 | 480 ok |
+| `Adr38HGenus` | 89.7 / 300 | 59.5 | 59.6 (1.001) | 89.8 | 240 ok |
+| `Adr38HGenus6` | 81.2 / 300 | 56.5 | 57.0 (1.010) | 82.0 | 240 ok |
+| `Adr38HGenus6b` | 76.6 / 300 | 56.7 | 57.4 (1.012) | 77.5 | 240 ok |
+| `Adr38CTests` | 82.7 / 300 | 63.3 | 63.1 (0.997) | 82.4 | 240 ok |
+| `Adr38FTests` | 88.0 / 300 | 63.2 | 63.1 (0.999) | 87.9 | 240 ok |
+| `Adr29Checks` | 44.4 / 300 | 30.1 | 30.1 (1.001) | 44.4 | 240 ok |
+| `Adr45Checks` | 344.0 / 720 | 180.1 | 179.1 (0.994) | 342.1 | 576 ok |
+| `Adr43Checks` | 284.3 / 630 | 138.2 | 139.4 (1.009) | 286.8 | 504 ok |
+| `Adr35Checks` | 249.3 / 600 | 112.4 | 111.9 (0.995) | 248.1 | 480 ok |
+| `Adr32BChecks` | 45.6 / 300 | 31.9 | 31.5 (0.988) | 45.0 | 240 ok |
+| `Kernel/G5NonVacK` | 198.9 / 650 | 170.3 | 169.3 (0.994) | 197.8 | 520 ok |
+| `Kernel/G5NonVacTor` | 77.0 / 300 | 55.9 | 56.1 (1.004) | 77.3 | 240 ok |
+| `Route2SqSlow01` | 203.6 / 420 | 106.4 | 107.7 (1.012) | 206.0 | 336 ok |
+| `Route2SqSlow02` | 199.8 / 420 | 107.9 | 109.3 (1.013) | 202.5 | 336 ok |
+| `Route2SqSlow03` | 189.7 / 420 | 106.9 | 108.7 (1.017) | 192.9 | 336 ok |
+| `Route2SqSlow04` | 183.0 / 420 | 107.2 | 107.5 (1.002) | 183.4 | 336 ok |
+| `M2IChecks` | 141.0 / 300 | 99.8 | 99.6 (0.999) | 140.8 | 240 ok |
+
 **T1 at step 1 (2026-11-25): fired on `main`'s own headroom.** The hand list (§8, with `Adr39M4`)
 and `t1_watch.py`'s data list (`G5NonVacK`, `Route2SqSlow01`–`04`, `M2IChecks`), each timed solo
 under the lock, all of `main` (`~/scratch/wt-k03`) first, then all of step 1 (`45993b4c`). Projected =
