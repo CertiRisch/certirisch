@@ -4292,6 +4292,34 @@ stops.
 reads it; `scripts/test_t1_watch.py` is their self-test. The memory caps' self-test is the
 existing `scripts/test_lean_caps.py` (part 3 flagged both scripts; it now flags neither).
 
+### D-11. The lead's decisions on draft v2 (2026-11-24), verbatim
+
+> Decisions: (1) val_sep exempted as the tenth, with its reason
+> recorded, if the re-review confirms it holds for every map; otherwise
+> it takes the K-linearity hypothesis. (2) k0-t1runs signed off: gate
+> it now. (3) Signed off: cap test_adr50_statements.py's and
+> test_adr53_statements.py's Lean compiles (rule 18), and add
+> test_lean_caps.py to the gate; batch both into k0-t1runs's gate.
+> Merge main into adr57-k03 before amendment D's docs-only merge. The
+> targeted re-review is starting.
+
+> Option 1, with a safeguard: add test_lean_caps.py to ci_local.sh's
+> host self-tests, symlinking the shared checkout's .lake/packages
+> (path overridable by an env var) into the host clone only if its
+> lake-manifest.json is byte-identical to the clone's; otherwise fetch
+> as usual, and say which in the record. Self-test the manifest check
+> (identical → symlink; differing → fetch). Then gate k0-t1runs.
+
+**(1) `val_sep`, the reason to be confirmed by the re-review:** its map is `ρ : Kμ →+* Ck`, universally
+quantified; the conclusion is that coefficient 0 of `lsub(lmap ρ (ε z))` is `0` (resp. nonzero) for
+the separating element `z`. `lmap ρ` acts coefficientwise, so coefficient 0 is `ρ` of the constant
+coefficient of `ε z`; `ρ(0) = 0` for every ring map, and `ρ(c) ≠ 0` for `c ≠ 0` because a ring map out
+of a field is injective. So it holds for every map, as `val_coeff_zero` does. If the re-review
+confirms this, it is the tenth class-O exemption; otherwise its restatement takes `K`-linearity.
+
+**(2), (3): built on `k0-t1runs`** (`b63d1453` M-3; `b29651b5` the two caps; `a3d3c1b3`
+`test_lean_caps.py` as a host self-test with `scripts/ci_local/host_packages.sh`), through its gate.
+
 ## Appendix D (amendment D, draft v2): the Lean texts (`~/scratch/adr57/k03/AppD.lean`)
 
 Compiles on `main` `ae8ce7e9` (`lake env lean`, no errors; `sorry` warnings for the statements the
