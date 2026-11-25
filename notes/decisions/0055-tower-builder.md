@@ -1,6 +1,6 @@
 # ADR 0055: the complete Lean tower builder
 
-**Status: draft v4 (2026-11-24), after the lead's decision on the targeted re-review of v3, with the checklist (mutation 52/52; reach 163 built, `sfIn` 180 of 200; the refuse-everything builder rejected); stopped for a short confirmation; v3, v2 and v1 below where not superseded; nothing signed off.** v0.1 (prose,
+**Status: draft v5 (2026-11-24), after the lead's decision on v4's confirmation (TB-S12), with the checklist's changed items; stopped for a short confirmation of TB-S12 only; v4, v3, v2 and v1 below where not superseded; nothing signed off.** v0.1 (prose,
 the measurements R-T1–R-T3, the decisions) was answered by the lead (below); v1 adds the Lean draft
 (`~/scratch/adr55/Draft.lean`, Appendix A: definitions, statements with `sorry`), its tests
 (Appendix B) and the full pre-sign-off checklist (`--strict-listings`).
@@ -55,6 +55,214 @@ integrand); the δ-test stays a measurement only. D3 (a) one ADR, completeness u
 trigger. D4 refuse rootOverLog with a proved meaning (out of the transcendental class). Use
 FQ(k+3) (no more than 3 new constants measured). Write the Lean draft and the full checklist
 (--strict-listings); stop for my review brief."
+
+## v5 (2026-11-24): the confirmation's fixes (TB-S12)
+
+### The lead's decision on v4's confirmation (2026-11-24), verbatim
+
+> ADR 0055 v4 confirmation: copy both reports
+> (~/scratch/review-adr55v4/REPORT.md and REPORT-2.md) into
+> notes/reviews/, each with its provenance check. v5: H-1 restate
+> TB-S12a about the step (a restart happened, not an equation between
+> outputs). H-2 option (b): in bstep's exp branch, rescale every bad
+> exp generator at once, so each exp position is charged once; prove
+> freshness; add Ed (e^{2x} + e^{x²} + exp(½·log x + x + ½·x²)) as a
+> guard on charged's Nodup, plus a mutant. L-1 prove ∃ κ, RealK κ (via
+> FQ.evalFQ_exists) with the instance e₀ = x, and make the
+> refuse-everything control a theorem (¬ its complete). L-2 refuse
+> outOfScope, not rootOverLog, off sfIn. L-3 record in
+> notes/known-debt.md the x-dependent rescale cost (e^{x/210}) and
+> large zpow (x^1000: 912 s) as performance limits, beside item 9's
+> timeouts. Push; stop for a short confirmation of TB-S12 only.
+
+The two confirmation reports are `notes/reviews/2026-11-24-adr55v4.md` (first) and
+`notes/reviews/2026-11-24-adr55v4-2.md` (second), each REPORT verbatim with its provenance check.
+The draft is `~/scratch/adr55/v5/Draft.lean` (copy `0055-draft/v5/`), its tests `v5/TestsBody.lean`,
+the mutation spec `v5/mutants.json`.
+
+### Resolutions
+
+| finding | resolution | where |
+|---|---|---|
+| H-1 (both reports) TB-S12a's hypothesis is an equation between outputs | `loopA`'s body is factored into **`loopStep`**: one pass and its restart decision, returning `inl` (finished or refused) or `inr` (a restart, with the new choices, whether it was a tower restart, and the state reached). `loopA` iterates it. **`Reached`** is the inductive set of choices reached from `{}` by `inr` steps. **TB-S12a (`loopStep_fresh`) is about the step:** `Reached rn → loopStep … rn tw = .inr (rn', tw', b) → ∃ new ≠ [], rn'.charged = rn.charged ++ new ∧ rn'.charged.Nodup`. The reviewer's `x` and C1 counterexamples (no restart) no longer meet the hypothesis | TB-D5 `loopStep`, `loopA`, `Reached`; TB-S12a |
+| H-2 (second report) one exp position charged twice (`Ed`) | option (b): in `bstep`'s exp branch, when `tryE` absorbs the log fractions through one exp generator, the restart rescales **every** bad exp generator: the absorbing one with its log combination, the others by their denominators. So a tower rescale at `p` leaves no fractional coefficient on an exp generator at `p`, and `p` is charged once. **Freshness:** the proof below. Guard P1: `Ed`'s `charged` is ``[(2, 8), (0, 13)]``, duplicate-free (v4: `[(2, 8), (0, 13), (0, 13)]`), and its refusal is unchanged (`rootOverLog`); `chargedOf C3 = [(0, 4)]` | `bstep`; guard P1; mutants M56 (one generator only), M58 (a rescale not charged) |
+| L-1 (both reports) the negative control shows only that one proof term fails | **proved in the draft:** `exists_algIndep_reals` (`n` algebraically independent reals: a transcendence basis of `ℝ` over `ℚ` is infinite, from Mathlib's `exists_isTranscendenceBasis`, `Algebra.IsAlgebraic.cardinalMk_le_max`, `Algebra.cardinalMk_adjoin_le`, `Cardinal.mk_real`); `exists_realK` (`∃ κ : FQ k →+* ℂ, RealK κ`, by `FQ`'s `evalFQ_exists` into `ℝ`, then `ℝ → ℂ`); `x_in_class` (`e₀ = x` is defined in every `cS r`, its chain transcendental, `sfIn`); and **`refuseAll_not_builder`**: `¬ ∃ T : TowerBuilderFQ k, ∀ rep e₀, T.build rep e₀ = .error why`, for every reason. Axioms: `[propext, Classical.choice, Quot.sound]` for `refuseAll_not_builder` and `exists_realK` (`#print axioms`). v4's script control (`v4/negctl/`) is kept as a second check | Guard section; test P3 |
+| L-2 (second report) `rootOverLog` off `sfIn` is a refusal decided by the input | the run refuses `outOfScope "not sfIn"`, not `rootOverLog`, when the input is not `sfIn` (`buildCT`); `RefuseC.Meaning .rootOverLog` now **claims** `sfIn e₀ = true ∧ …` (not `sfIn e₀ = true → …`), so the reviewer's `gatedTB` is no longer an instance; `rootOverLog`'s docstring says so | `buildCT`; `RefuseC`; `RefuseC.Meaning`; guard P2; mutant M57 |
+| L-3 (second report) rescaled `x`-dependent exps and large input powers are slow | recorded as performance limits in `notes/known-debt.md` (entry 21, on branch `docs-debt-tb-perf`, pending on this branch), and in item 9 below, beside the sample's timeouts | known debt 21; item 9 |
+
+### TB-S12a: freshness (the proof)
+
+Let `rn` be reached (`Reached`), and let `loopStep … rn tw = .inr (rn', tw', b)`. The new pairs are
+`[(0, p)]` (a tower rescale at exp position `p`), `ps.map (2, ·)` (a split; `ps ≠ []`), or
+`[(1, p)]` (a re-basing at exp position `p`). Freshness follows from three invariants of reached
+choices, each proved by induction on `Reached`.
+
+1. **Splits.** `rescaleS ps` is returned only with `ps = unsplit.eraseDups`, where `unsplit` lists
+   log positions not in `rn.splitAt`, and it is non-empty (the branch's guard). `splitAt` only grows,
+   and `(2, g) ∈ charged ↔ g ∈ splitAt` (the two are appended together). So the new `(2, g)` are
+   fresh and pairwise distinct (`eraseDups`).
+2. **Tower rescales.** Invariant: if `(0, p) ∈ rn.charged`, then in every pass from `rn`, position
+   `p`'s coefficient vector `r` (the derivative of `p`'s argument in the tower's `w`) is integral on
+   every exp generator and on every log generator.
+   - It holds right after the restart that charged `(0, p)`. That restart rescaled every bad exp
+     generator at `p` (v5): the absorbing one by `q` with the log combination `tryE` found, which
+     makes the log coefficients integral, and the others by their denominators. Or, in the
+     `bad ≠ []` branch with no fractional log coefficient, it rescaled all bad ones.
+   - It is preserved by later restarts. A rescale multiplies a generator's scale by `d`, so the
+     coefficient of `p` on it is multiplied by `d`. A split replaces a log generator by witness
+     pieces, with integer multiplicities (`decompLv`), so integer coefficients stay integers. A
+     re-basing changes only the ledger.
+   - Hence `p` never returns `.rescale … p` again: that needs `bad ≠ []`.
+3. **Re-basings.** Invariant: if `(1, p) ∈ rn.charged`, `p`'s constant coordinates over the ledger's
+   exponents are integral. Right after, the entries' divisors were multiplied by the denominators
+   (`mergeE`). Later re-basings multiply divisors, and tower restarts do not change `p`'s constant
+   part (`q = v − Σ kⱼθⱼ` is read from the value, not from the scales). Hence `p` never returns
+   `.rescaleE … p` again: that needs `fr ≠ []`.
+
+So every appended pair is fresh. With TB-S12b (`charged_le`: at most `2·nEL e₀` pairs), at most
+`2·nEL e₀` restarts happen, and `fuelOf e₀ = 2·nEL e₀ + 1` passes suffice (TB-S12). This argument
+does not use the class hypotheses beyond `sfIn`. That is why TB-S12a assumes only `sfIn`: symbol-free
+`w`s make the coefficient vectors rational, which `spanQS` reads exactly.
+
+**Machine evidence** (not a proof): the second report's generated family (693 `sfIn` inputs, plus
+the first report's 1,194) found no duplicate charge after the fix's pattern, apart from `Ed` itself.
+v5 adds `Ed` (P1) and keeps N6.
+
+### v5 statements (changes from v4)
+
+| id | name | change |
+|---|---|---|
+| **TB-S12a** | `loopStep_fresh` (was `loopA_charged_fresh`) | about the step, from reached choices; conclusion `Nodup` |
+| TB-S12b | `charged_le` | unchanged |
+| TB-S6 | `buildFQ_refused_meaning` | `rootOverLog`'s meaning claims `sfIn` |
+| guard | `exists_algIndep_reals`, `exists_realK`, `x_in_class`, `refuseAll_not_builder` | new, **proved** |
+
+### v5 changed expectations (rule 14; no `integral`/`notElementary` flip)
+
+| test | v4 | v5 | why |
+|---|---|---|---|
+| a would-be `rootOverLog` off `sfIn` (P2's `C4 + exp(x·log 2)`) | `rootOverLog` (not asserted in v4) | `outOfScope not sfIn` | L-2 |
+
+No v4 guard changes its expected value.
+
+## Pre-sign-off checklist (CLAUDE.md), v5 (changes from v4)
+
+### 2. Degenerate settings (v5 rows)
+
+| setting | row | result |
+|---|---|---|
+| a rescale with two bad exp generators and a log fraction (`Ed`) | P1 | one charge per position, duplicate-free |
+| a would-be `rootOverLog` off `sfIn` | P2 | `outOfScope not sfIn` |
+| the class's smallest instance (`e₀ = x`, a real `κ`) | `x_in_class`, `exists_realK` | proved |
+
+### 6. Stand-ins
+
+None. The tests compile with the draft with 0 errors, under the memory cap at nice 19, exit 0,
+with only `declaration uses sorry` warnings:
+- `v5/TestsBody.lean`: 16 min 56 s, peak 4.3 GB;
+- `v5/TestsEd.lean` (the `Ed` guard alone, beside the main tests): 19 min 4 s, peak 4.3 GB.
+
+**Why `Ed` has its own file.** Interpreted, `Ed`'s run takes about 15–20 minutes, too long for every
+mutant. Even with no symbols (`J = 0`), a smaller variant with the same shape,
+`e^{2x} + e^{2/x} + exp(½·log x + x + 1/x)`, took 943 s on v5 (`[(2, 9), (0, 13)]`) and 1,267 s on v4
+(`[(2, 9), (0, 13), (0, 13)]`). Its cost is in the split and the rescales. `TestsEd.lean` is a second
+test file: it has the tests' helpers and the `Ed` guard, and it has its own mutation spec (item 8).
+
+### 7. Failure-site table (v5)
+
+| failure site | excluded by |
+|---|---|
+| a subterm's value is wrong in the structure (a rewrite, a shift, a rescaled or rebased generator) | `repOfC_sound`, `repOfC_specialize` |
+| the ledger's fact `E(a) = b` is false at the reading | `repOfC_sound`, `repOfC_specialize` |
+| a symbol's value does not exist (`κ ∉ P`) | `repOfC_specialize`, `absorbed_nonvacuous` |
+| the descent's tower (its derivation) or top value is not the lift | `repOfC_specialize` |
+| the symbols are read where a value's denominator vanishes (v3: no coefficient is read) | `walk_specialize`, `repOfC_specialize` |
+| a rescaled generator's argument `/d`, or a shift, or a ledger exponent, is not in `A` (restored, L3; H1) | `repOfC_sound`, `repOfC_specialize`, `absorbed_nonvacuous`, `cS_div`, `cS_real` |
+| the tower is irregular | `repOfC_sound`, `repOfC_specialize` |
+| a subterm is left without a value (restored, L3) | `repOfC_sound` |
+| an answer is read at dependent symbol values | `integrateC_sound`, `ledgerFreeB_sound` |
+| a known relation refutes `ranGen`'s hypothesis | `ledgerFreeB_sound`, `ledgerFree_values`, `logIndepFQ_sound`, `integrateC_sound` |
+| a `notElementary` answer at generic symbols read at the actual values (restored, L3) | `repOfC_specialize`, `integrateC_sound` |
+| an answer changes where ADR 0044's run answers | `integrateC_viaP` |
+| the builder's certificate is rejected | `buildC_checked` |
+| an input in the class (`sfIn`) is refused, or `internal` happens | `buildFQ_complete`, `buildFQ_refused_meaning` |
+| an in-class input exhausts the fuel (new, H2) | `fuelOf_sufficient` |
+| a refusal's meaning is vacuous (new, H2: the trace is no longer read) | `buildFQ_refused_meaning` |
+| a refusal's reason is false | `buildFQ_refused_meaning` |
+| a symbol reaches a generator's derivation in the SF class (new, M1) | `sfIn_towerSF` |
+| a witness generator's log is outside the value field (new, H3: such certificates claim nothing) | `integrateC_sound` |
+| no realization exists | `absorbed_nonvacuous`, `cS_div`, `cS_real`, `exists_realK` |
+| the lifts are not ring homs | `FQL.liftFn_hom`, `LvlK.mapF_hom` |
+| an exp constant's power is too deep to compute (v4, re-review H-A: the cap removed) | `npowB_eq`, `zpowB_eq`, `buildFQ_complete` |
+| the builder escapes completeness by a run-decided refusal (v4, re-review H-A; with the negative control, item 12) | `buildFQ_complete` |
+| the fuel's measure does not decrease (v4, re-review L-1; v5: stated about the step) | `loopStep_fresh`, `charged_le`, `fuelOf_sufficient` |
+| a restart charges an exp position twice (v5, review of v4 H-2) | `loopStep_fresh` |
+| `complete`'s hypotheses are unsatisfiable, so a refuse-everything builder is an instance (v5, review of v4 L-1) | `refuseAll_not_builder`, `exists_realK`, `x_in_class`, `exists_algIndep_reals` |
+| `rootOverLog` is read as out of the class on an input outside `sfIn` (v5, review of v4 L-2) | `buildFQ_refused_meaning` |
+
+Command and output (from `~/scratch/wt-adr55`):
+
+```
+$ python3 scripts/check_failure_sites.py notes/decisions/0055-tower-builder.md \
+    --section "7. Failure-site table (v5)" --draft ~/scratch/adr55/v5/Draft.lean
+ok   row a subterm's value is wrong in the structure (a rewrite, a shift, a rescaled or rebased generator): repOfC_sound, repOfC_specialize
+ok   row the ledger's fact `E(a) = b` is false at the reading: repOfC_sound, repOfC_specialize
+ok   row a symbol's value does not exist (`κ ∉ P`): repOfC_specialize, absorbed_nonvacuous
+ok   row the descent's tower (its derivation) or top value is not the lift: repOfC_specialize
+ok   row the symbols are read where a value's denominator vanishes (v3: no coefficient is read): walk_specialize, repOfC_specialize
+ok   row a rescaled generator's argument `/d`, or a shift, or a ledger exponent, is not in `A` (restored, L3; H1): repOfC_sound, repOfC_specialize, absorbed_nonvacuous, cS_div, cS_real
+ok   row the tower is irregular: repOfC_sound, repOfC_specialize
+ok   row a subterm is left without a value (restored, L3): repOfC_sound
+ok   row an answer is read at dependent symbol values: integrateC_sound, ledgerFreeB_sound
+ok   row a known relation refutes `ranGen`'s hypothesis: ledgerFreeB_sound, ledgerFree_values, logIndepFQ_sound, integrateC_sound
+ok   row a `notElementary` answer at generic symbols read at the actual values (restored, L3): repOfC_specialize, integrateC_sound
+ok   row an answer changes where ADR 0044's run answers: integrateC_viaP
+ok   row the builder's certificate is rejected: buildC_checked
+ok   row an input in the class (`sfIn`) is refused, or `internal` happens: buildFQ_complete, buildFQ_refused_meaning
+ok   row an in-class input exhausts the fuel (new, H2): fuelOf_sufficient
+ok   row a refusal's meaning is vacuous (new, H2: the trace is no longer read): buildFQ_refused_meaning
+ok   row a refusal's reason is false: buildFQ_refused_meaning
+ok   row a symbol reaches a generator's derivation in the SF class (new, M1): sfIn_towerSF
+ok   row a witness generator's log is outside the value field (new, H3: such certificates claim nothing): integrateC_sound
+ok   row no realization exists: absorbed_nonvacuous, cS_div, cS_real, exists_realK
+ok   row the lifts are not ring homs: FQL.liftFn_hom, LvlK.mapF_hom
+ok   row an exp constant's power is too deep to compute (v4, re-review H-A: the cap removed): npowB_eq, zpowB_eq, buildFQ_complete
+ok   row the builder escapes completeness by a run-decided refusal (v4, re-review H-A; with the negative control, item 12): buildFQ_complete
+ok   row the fuel's measure does not decrease (v4, re-review L-1; v5: stated about the step): loopStep_fresh, charged_le, fuelOf_sufficient
+ok   row a restart charges an exp position twice (v5, review of v4 H-2): loopStep_fresh
+ok   row `complete`'s hypotheses are unsatisfiable, so a refuse-everything builder is an instance (v5, review of v4 L-1): refuseAll_not_builder, exists_realK, x_in_class, exists_algIndep_reals
+ok   row `rootOverLog` is read as out of the class on an input outside `sfIn` (v5, review of v4 L-2): buildFQ_refused_meaning
+failure-site check passed (27 rows, draft /home/claude/scratch/adr55/v5/Draft.lean)
+exit 0
+```
+
+### 8. Mutation table (v5)
+
+MUTATION_V5
+
+### 9. Corpus reach (v5)
+
+REACH_V5
+
+**Performance limits** (the second report's L-3; known debt 21): rescaled `x`-dependent exp generators
+and large input powers are slow, though in the class and never refused. The times are the review's,
+through `report`, at nice 19 with other compiles alongside:
+
+| input | result | time |
+|---|---|---|
+| `e^{x/6} + eˣ` | `abs n=1 L=0` | 1.7 s |
+| `e^{x/30} + eˣ` | `abs n=1 L=0` | 33.9 s |
+| `e^{x/210} + eˣ` | not finished | > 15 min |
+| `x^10`, `x^40`, `x^160` | `abs n=0 L=0` | 18 ms, 164 ms, 4.8 s |
+| `x^1000` | `abs n=0 L=0` | 912 s |
+
+They are reach limits like the sample's timeouts. N4's large-exponent guards cover only the exp
+constants.
+
+### 12. Negative controls are non-vacuous (v5)
+
+`refuseAll_not_builder` (proved) replaces v4's script control as the record. Its hypotheses are
+satisfiable, by `exists_realK` and `x_in_class`, which is the reviewers' L-1. v4's script is kept.
 
 ## v4 (2026-11-24): the targeted re-review's fixes
 

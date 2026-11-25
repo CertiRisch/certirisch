@@ -1,0 +1,295 @@
+{
+ "draft": "Draft.lean",
+ "tests": [
+  "TestsBody.lean"
+ ],
+ "helpers": [
+  "npowBGo_eq",
+  "npowB_eq",
+  "zpowB_eq",
+  "cS_div",
+  "exists_algIndep_reals",
+  "exists_realK",
+  "x_in_class",
+  "refuseAll_not_builder"
+ ],
+ "equivalent": {},
+ "required": {},
+ "mutants": [
+  {
+   "name": "M1 genL ignores the shift",
+   "old": "(fun t => t - LvlK.cst (s.n + 1) h)",
+   "new": "(fun t => t)"
+  },
+  {
+   "name": "M2 genE drops the ledger check",
+   "old": "if q - s.shK c ≠ combA σ L m then throw s!\"position {p}: dropped constant not in the ledger\"",
+   "new": "if False then throw s!\"position {p}: dropped constant not in the ledger\""
+  },
+  {
+   "name": "M3 genE value without the ledger factor",
+   "old": "let corr := radProdK (fun j => - vecOf c s.n j) s.T.rad * LvlK.cst s.n (combB σ L m)",
+   "new": "let corr := radProdK (fun j => - vecOf c s.n j) s.T.rad"
+  },
+  {
+   "name": "M4 rwE constant without the shifts",
+   "old": "if q + s.shK k ≠ combA σ L m then throw s!\"position {p}: exp constant not in the ledger\"",
+   "new": "if q ≠ combA σ L m then throw s!\"position {p}: exp constant not in the ledger\""
+  },
+  {
+   "name": "M5 rwL constant without the shifts",
+   "old": "let lam : K := (combA σ L m - s.shK k) / (N : K)",
+   "new": "let lam : K := combA σ L m / (N : K)"
+  },
+  {
+   "name": "M6 rwL accepts N = 0",
+   "old": "if N = 0 then throw s!\"position {p}: N = 0\"",
+   "new": "if False then throw s!\"position {p}: N = 0\""
+  },
+  {
+   "name": "M7 descent: the top value unchecked",
+   "old": "if LvlK.mapF ι s.n top₀ ≠ v then throw \"descent: the top value does not match\"",
+   "new": "if False then throw \"descent: the top value does not match\""
+  },
+  {
+   "name": "M8 descent: the tower unchecked",
+   "old": "if !towEq (TowerK.mapF ι T₀') s.T then throw \"descent: the tower does not match\"",
+   "new": "if False then throw \"descent: the tower does not match\""
+  },
+  {
+   "name": "M9 descent: regularity over K0 unchecked",
+   "old": "if !regularS T₀' then throw \"the tower is not regular\"",
+   "new": "if False then throw \"the tower is not regular\""
+  },
+  {
+   "name": "M10 ledger: index unchecked",
+   "old": "| .logK j c b => j == i && c != 0 && b != 0",
+   "new": "| .logK _ c b => c != 0 && b != 0"
+  },
+  {
+   "name": "M11 ledger: c = 0 accepted",
+   "old": "| .logK j c b => j == i && c != 0 && b != 0",
+   "new": "| .logK j _ b => j == i && b != 0"
+  },
+  {
+   "name": "M12 ledger: b = 0 accepted",
+   "old": "| .logK j c b => j == i && c != 0 && b != 0",
+   "new": "| .logK j c _ => j == i && c != 0"
+  },
+  {
+   "name": "M13 ledger: length unchecked",
+   "old": "  L.length ≤ J &&\n",
+   "new": "  true &&\n"
+  },
+  {
+   "name": "M14 builder never refuses rootOverLog",
+   "old": "          | none => .fail .rootOverLog",
+   "new": "          | none => .fail (.internal \"no rebase\")"
+  },
+  {
+   "name": "M15 builder: no pass 2",
+   "old": "if b1.ev = [] then (checked c1, b1) else",
+   "new": "if true then (checked c1, b1) else"
+  },
+  {
+   "name": "M16 shifts: no exp-generator candidate",
+   "old": "    let cand := cand <|> idx.findSome? fun j =>",
+   "new": "    let cand := cand <|> ([] : List ℕ).findSome? fun j =>"
+  },
+  {
+   "name": "M17 builder: genE never drops the symbols",
+   "old": "let q : K := ((ch0 c).bind fun v0 => constOfK (v - LvlK.mapF cf.ι s.n v0)).getD 0",
+   "new": "let q : K := 0"
+  },
+  {
+   "name": "M20 checker inverts zero",
+   "old": "if v = 0 then throw s!\"position {p}: inverse of 0\"",
+   "new": "if False then throw s!\"position {p}: inverse of 0\""
+  },
+  {
+   "name": "M22 checker: log 0 as a rewrite",
+   "old": "if v = 0 then throw s!\"position {p}: log 0\"\n      if N = 0",
+   "new": "if False then throw s!\"position {p}: log 0\"\n      if N = 0"
+  },
+  {
+   "name": "M23 checker: negative powers of zero",
+   "old": "if z < 0 ∧ v = 0 then throw s!\"position {p}: negative power of 0\"",
+   "new": "if False then throw s!\"position {p}: negative power of 0\""
+  },
+  {
+   "name": "M24 run: ADR 0044's answers not tried first",
+   "old": "  | .ran c o h hL r => .viaP (.ran c o h hL r)",
+   "new": "  | .ran _ _ _ _ _ => .refused (.internal \"skip\")"
+  },
+  {
+   "name": "M25 run: S2's run on an exp tower",
+   "old": "          if logTowerB T₀ then .ranAbs c o h T₀ top₀ hd (rischK₀ PD checkTowerS T₀ top₀)",
+   "new": "          if true then .ranAbs c o h T₀ top₀ hd (rischK₀ PD checkTowerS T₀ top₀)"
+  },
+  {
+   "name": "M26 ledger exponent with the wrong sign",
+   "old": "zpowB (em.1.b σ) em.2 * acc",
+   "new": "zpowB (em.1.b σ) (-em.2) * acc"
+  },
+  {
+   "name": "M27 checker: a subterm left unvisited",
+   "old": "if s.val.length ≠ sub.length then throw \"not every subterm is visited\"",
+   "new": "if False then throw \"not every subterm is visited\""
+  },
+  {
+   "name": "M18 builder: one symbol fewer (exp entries)",
+   "old": "              if L.length < cf.J then\n                let i := L.length\n                let a := Q /",
+   "new": "              if L.length + 1 < cf.J then\n                let i := L.length\n                let a := Q /"
+  },
+  {
+   "name": "M19 builder: one symbol fewer (log entries)",
+   "old": "      if L.length < cf.J then\n        let i := L.length\n        let L' := L ++ [.logK i 1 κ0]",
+   "new": "      if L.length + 1 < cf.J then\n        let i := L.length\n        let L' := L ++ [.logK i 1 κ0]"
+  },
+  {
+   "name": "M28 checker: a witness generator pushed as an exp step",
+   "old": "    else return s.pushW (.log uv hv) h",
+   "new": "    else return s.pushW (.exp uv) h"
+  },
+  {
+   "name": "M29 builder: uncovered parts of a log argument get no witness",
+   "old": "    let ws := r.2.1 ++ unc",
+   "new": "    let ws := r.2.1"
+  },
+  {
+   "name": "M30 builder: the decomposition drops the levels below",
+   "old": "    let r := decompLv n lc\n",
+   "new": "    let r : List (Piece K × ℤ) × K := ([], (decompLv n lc).2)\n"
+  },
+  {
+   "name": "M31 builder: fractional exp-constant coefficients ignored",
+   "old": "              let fr := (List.finRange as.length).filter fun j => (rr j).den ≠ 1",
+   "new": "              let fr : List (Fin as.length) := []"
+  },
+  {
+   "name": "M32 FQ: no log-constant relation proposed",
+   "old": "  logRel bs κ := points.findSome? fun pt => relAt rep pt bs κ",
+   "new": "  logRel _ _ := none"
+  },
+  {
+   "name": "M33 FQ: independence always certified",
+   "old": "  logIndep bs κ := points.any fun pt => indepAt rep pt bs κ",
+   "new": "  logIndep _ _ := true"
+  },
+  {
+   "name": "M34 freedom check without the exponents",
+   "old": "  (List.range bs.length).all (fun i => cf.ops.logIndep (bs.take i) (bs.getD i 0)) &&",
+   "new": "  (List.range bs.length).all (fun i => cf.ops.logIndep (bs.take i) (bs.getD i 0)) || true ||"
+  },
+  {
+   "name": "M36 builder: the sign of a log constant not absorbed",
+   "old": "  else if κ0 ^ 2 = 1 then",
+   "new": "  else if False then"
+  },
+  {
+   "name": "M37 fuel: one pass only (v3, H2)",
+   "old": "def fuelOf (e : ExprK K₀) : ℕ := 2 * nEL e + 1",
+   "new": "def fuelOf (e : ExprK K₀) : ℕ := 1"
+  },
+  {
+   "name": "M39 fuel exhaustion refused internal, not outOfScope",
+   "old": "  | 0, rn, tw, last => (.fail (.outOfScope \"fuel\") last, rn, tw)",
+   "new": "  | 0, rn, tw, last => (.fail (.internal \"fuel\") last, rn, tw)"
+  },
+  {
+   "name": "M40 trace: fuel exhaustion drops the state reached",
+   "old": "  | 0, rn, tw, last => (.fail (.outOfScope \"fuel\") last, rn, tw)",
+   "new": "  | 0, rn, tw, last => (.fail (.outOfScope \"fuel\") BSt.init, rn, tw)"
+  },
+  {
+   "name": "M41 trace: a refusal's state dropped",
+   "old": "    (.error (if w = .rootOverLog ∧ sfIn e₀ = false then .outOfScope \"not sfIn\" else w), b)",
+   "new": "    (.error (if w = .rootOverLog ∧ sfIn e₀ = false then .outOfScope \"not sfIn\" else w), BSt.init)"
+  },
+  {
+   "name": "M42 splits: a split restart does not record its positions",
+   "old": "    let rn' : BRun K := { rn with splitAt := rn.splitAt ++ ps }",
+   "new": "    let rn' : BRun K := rn"
+  },
+  {
+   "name": "M43 re-basing: the new divisors not kept",
+   "old": "    let rn' : BRun K := { rn with ediv := mergeE rn.ediv upd }",
+   "new": "    let rn' : BRun K := rn"
+  },
+  {
+   "name": "M44 re-basing: divisors replaced, not multiplied",
+   "old": "  upd.foldl (fun acc pd => (acc.filter (·.1 ≠ pd.1)) ++ [(pd.1, lookD acc pd.1 1 * pd.2)]) old",
+   "new": "  upd.foldl (fun acc pd => (acc.filter (·.1 ≠ pd.1)) ++ [(pd.1, pd.2)]) old"
+  },
+  {
+   "name": "M45 re-basing: an exponent cap reintroduced (v4, re-review H-A)",
+   "old": "  | .rescaleE upd p b =>\n    let rn' : BRun K := { rn with ediv := mergeE rn.ediv upd }",
+   "new": "  | .rescaleE upd p b =>\n    if (mergeE rn.ediv upd).any (fun pd => 1000 < pd.2) then .inl (.fail (.outOfScope \"exp-constant exponent bound\") b, rn, tw) else\n    let rn' : BRun K := { rn with ediv := mergeE rn.ediv upd }"
+  },
+  {
+   "name": "M46 run: a witness certificate answers (H3)",
+   "old": "        if c.hasW then .withW c o h else\n",
+   "new": ""
+  },
+  {
+   "name": "M47 run: ranGen not gated on the freedom check (decision 6)",
+   "old": "          if !ledgerFreeB R.cf o.ledger then .notFree c o h\n          else if logTowerB o.T",
+   "new": "          if logTowerB o.T"
+  },
+  {
+   "name": "M48 sfIn: an exp's argument unchecked",
+   "old": "    (.F, oa && (ca = .P || ca = .S || ca = .C))",
+   "new": "    (.F, oa)"
+  },
+  {
+   "name": "M49 sfIn: a log's argument unchecked",
+   "old": "    (.S, oa && (ca = .P || ca = .F || ca = .C))",
+   "new": "    (.S, oa)"
+  },
+  {
+   "name": "M50 sfIn: a shift times a non-constant stays a shift",
+   "old": "(ca = .S ∧ cb = .P ∧ xFreeE b) ∨ (cb = .S ∧ ca = .P ∧ xFreeE a)",
+   "new": "(ca = .S ∧ cb = .P ∧ true) ∨ (cb = .S ∧ ca = .P ∧ true)"
+  },
+  {
+   "name": "M51 sfIn: an exp's value symbol-free",
+   "old": "    (.F, oa && (ca = .P || ca = .S || ca = .C))",
+   "new": "    (.P, oa && (ca = .P || ca = .S || ca = .C))"
+  },
+  {
+   "name": "M52 sfIn: a shift times a symbol source stays a shift (v4, re-review H-B)",
+   "old": "(ca = .S ∧ cb = .P ∧ xFreeE b) ∨ (cb = .S ∧ ca = .P ∧ xFreeE a)",
+   "new": "(ca = .S ∧ (cb = .P ∨ cb = .C) ∧ xFreeE b) ∨ (cb = .S ∧ (ca = .P ∨ ca = .C) ∧ xFreeE a)"
+  },
+  {
+   "name": "M53 powers: the base not squared (v4)",
+   "old": "    if n = 0 then acc else npowBGo f (if n % 2 = 1 then acc * base else acc) (base * base) (n / 2)",
+   "new": "    if n = 0 then acc else npowBGo f (if n % 2 = 1 then acc * base else acc) base (n / 2)"
+  },
+  {
+   "name": "M54 TB-S12's measure: a split not charged (v4, re-review L-1)",
+   "old": "    let rn'' : BRun K := { rn' with charged := rn.charged ++ ps.map ((2, ·)) }",
+   "new": "    let rn'' : BRun K := { rn' with charged := rn.charged }"
+  },
+  {
+   "name": "M55 passes: a re-basing not counted (v4, re-review L-1)",
+   "old": "    let rn'' : BRun K := { rn' with charged := rn.charged ++ [(1, p)] }\n    .inr ({ rn'' with passes := rn.passes + 1 }, tw, b)",
+   "new": "    let rn'' : BRun K := { rn' with charged := rn.charged ++ [(1, p)] }\n    .inr ({ rn'' with passes := rn.passes }, tw, b)"
+  },
+  {
+   "name": "M56 a tower rescale rescales one bad exp generator only (v5, review of v4 H-2)",
+   "old": "          | some u => .rescale (u :: (badE.filter (fun j => b.gpos.getD j.1 0 ≠ u.1)).map\n              fun j => (b.gpos.getD j.1 0, (r j).den, [])) p b",
+   "new": "          | some u => .rescale [u] p b"
+  },
+  {
+   "name": "M57 rootOverLog off sfIn not converted (v5, review of v4 L-2)",
+   "old": "    (.error (if w = .rootOverLog ∧ sfIn e₀ = false then .outOfScope \"not sfIn\" else w), b)",
+   "new": "    (.error w, b)"
+  },
+  {
+   "name": "M58 TB-S12's measure: a tower rescale not charged (v5)",
+   "old": "    let rn'' : BRun K := { rn' with charged := rn.charged ++ [(0, p)] }",
+   "new": "    let rn'' : BRun K := { rn' with charged := rn.charged }"
+  }
+ ]
+}
