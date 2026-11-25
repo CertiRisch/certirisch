@@ -796,4 +796,174 @@ theorem SpecInvC.visit {ι : K₀ → K} (hι : Function.Injective ι)
 
 end SpecVisit
 
+/-! ## TB-S2a -/
+
+section S2a
+
+open LocalSpecF
+
+variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+  [Field K] [DecidableEq K] [CharZero K] [ConstSpan K]
+
+/-- A well-formed ledger: entry `i` is about symbol `i`. -/
+theorem ledgerOK_idx {J : ℕ} {Lg : List (LedgerE K)} (h : ledgerOK J Lg = true) :
+    Lg.length ≤ J ∧ ∀ i (hi : i < Lg.length),
+      (∃ c b, Lg[i] = .logK i c b) ∨ (∃ a, Lg[i] = .expK i a) := by
+  unfold ledgerOK at h
+  simp only [Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true] at h
+  refine ⟨h.1, fun i hi => ?_⟩
+  have := h.2 (Lg[i], i) (List.mem_zipIdx_iff_getElem?.mpr (by simp))
+  cases hL : Lg[i] with
+  | logK j c b =>
+    rw [hL] at this
+    simp only [Bool.and_eq_true, beq_iff_eq] at this
+    exact Or.inl ⟨c, b, by rw [this.1.1]⟩
+  | expK j a =>
+    rw [hL] at this
+    simp only [beq_iff_eq] at this
+    exact Or.inr ⟨a, by rw [this]⟩
+
+set_option linter.unusedSimpArgs false in
+/-- A checked certificate (with or without a descent): the walk and the output read off its end
+state. -/
+theorem repOfC_ok_walk {ι : K₀ → K} {J : ℕ} {σ : List K} {e : ExprK K} {c : RepCertC K₀ K}
+    {o : RepOutC K₀ K} (h : repOfC ι J σ e c = .ok o) :
+    σ.length = J ∧ ledgerOK J c.ledger = true ∧
+    ∃ s, walkC σ c.ledger e.subterms c.visit = .ok s ∧ s.val.length = e.subterms.length ∧
+      ∃ v dsc, s.get (e.subterms.length - 1) = some v ∧
+        o = ⟨s.n, s.T, s.val, s.sh, v, c.ledger, dsc⟩ := by
+  unfold repOfC at h
+  by_cases h1 : σ.length = J
+  swap; · simp [h1, throw, throwThe, MonadExceptOf.throw, bind, Except.bind, pure, Except.pure, StC.getE] at h
+  by_cases h2 : ledgerOK J c.ledger = true
+  swap; · simp [h1, h2, throw, throwThe, MonadExceptOf.throw, bind, Except.bind, pure, Except.pure, StC.getE] at h
+  refine ⟨h1, h2, ?_⟩
+  cases hw : walkC σ c.ledger e.subterms c.visit with
+  | error m => simp [h1, h2, hw, throw, throwThe, MonadExceptOf.throw, bind, Except.bind, pure, Except.pure, StC.getE] at h
+  | ok s =>
+    by_cases h3 : s.val.length = e.subterms.length
+    swap; · simp [h1, h2, hw, h3, throw, throwThe, MonadExceptOf.throw, bind, Except.bind, pure, Except.pure, StC.getE] at h
+    cases hv : s.get (e.subterms.length - 1) with
+    | none => simp [h1, h2, hw, h3, hv, throw, throwThe, MonadExceptOf.throw, bind, Except.bind, pure, Except.pure, StC.getE] at h
+    | some v =>
+      simp [h1, h2, hw, h3, hv, throw, throwThe, MonadExceptOf.throw, bind, Except.bind, pure,
+        Except.pure, StC.getE] at h
+      refine ⟨s, rfl, h3, v, ?_⟩
+      split at h
+      · split_ifs at h; cases h; exact ⟨none, hv, rfl⟩
+      · split_ifs at h <;> first | (cases h; exact ⟨_, hv, rfl⟩) | cases h
+
+/-- **TB-S2a (v3, M2: the specialization step, proved from `Defined`).** Under TB-S2's hypotheses,
+the walk's values lie in a subring `R` of the tower over `K'` on which `CertInA`'s `ψ` extends to a
+differential ring hom into `L` (`x ↦ X`, each generator to its realized value) sending each
+subterm's value to its evaluation. -/
+theorem walk_specialize (ι : K₀ → K) (J : ℕ) (σ : List K) (e₀ : ExprK K₀) (c : RepCertC K₀ K)
+    (o : RepOutC K₀ K) (h : repOfC ι J σ (e₀.mapC ι) c = .ok o) (hW : c.hasW = false)
+    {C L : Type u} [Field C] [CharZero C] [Field L] [Differential L] [Algebra C L]
+    (κ : K₀ →+* C) (hconst : ∀ c : C, (algebraMap C L c)′ = 0) (S : ExpLog L) (X : L)
+    (hX : X′ = 1) (hLD : LedgerDefined ι o.ledger κ S) (s : List C)
+    (hs : LedgerValues ι J o.ledger κ S s) (hA : CertInA ι σ c o κ s S)
+    (hdef : e₀.Defined ((algebraMap C L).comp κ) S X) :
+    ∃ (R : Subring (LvlK K o.n)) (ψ' : R →+* L),
+      (∀ a (ha : a ∈ R), ∃ hD : o.T.D a ∈ R, ψ' ⟨_, hD⟩ = (ψ' ⟨a, ha⟩)′) ∧
+      ∀ p v, (p, v) ∈ o.vals → ∃ hv : v ∈ R,
+        ψ' ⟨v, hv⟩ = (e₀.subterms.getD p .x).eval ((algebraMap C L).comp κ) S X := by
+  obtain ⟨hσJ, hok, st, hw, -, v, dsc, -, rfl⟩ := repOfC_ok_walk h
+  obtain ⟨ψ, h1, h2, h3, h4⟩ := hA
+  set κ'' : K₀ →+* L := (algebraMap C L).comp κ
+  have hmemι : ∀ c₀, ι c₀ ∈ (Subring.closure (Set.range ι ∪ {y | y ∈ σ})) := fun c₀ => Subring.subset_closure (Or.inl ⟨c₀, rfl⟩)
+  have hmemσ : ∀ i, σ.getD i 0 ∈ (Subring.closure (Set.range ι ∪ {y | y ∈ σ})) := by
+    intro i
+    by_cases hi : i < σ.length
+    · rw [List.getD_eq_getElem _ _ hi]; exact Subring.subset_closure (Or.inr (List.getElem_mem _))
+    · rw [List.getD_eq_default _ _ (by omega)]; exact (Subring.closure (Set.range ι ∪ {y | y ∈ σ})).zero_mem
+  have hι : Function.Injective ι := by
+    intro a b hab
+    apply κ.injective
+    rw [← h1 a (hmemι a), ← h1 b (hmemι b)]
+    congr 1; exact Subtype.ext hab
+  -- the base specialization of `K'`
+  obtain ⟨P0, hP0⟩ := exists_locSpec (Subring.closure (Set.range ι ∪ {y | y ∈ σ})) ((algebraMap C L).comp ψ) (fun a => hconst _)
+  have hP0F : ∀ a (ha : a ∈ (Subring.closure (Set.range ι ∪ {y | y ∈ σ}))), a ∈ P0.A ∧ F P0 a = algebraMap C L (ψ ⟨a, ha⟩) := by
+    intro a ha
+    obtain ⟨h, hv⟩ := hP0 a ha
+    exact ⟨h, by rw [F_of h]; exact hv⟩
+  have hP0ι : ∀ c₀, ι c₀ ∈ P0.A ∧ F P0 (ι c₀) = κ'' c₀ := by
+    intro c₀
+    obtain ⟨h, hv⟩ := hP0F _ (hmemι c₀)
+    exact ⟨h, by rw [hv, h1]; rfl⟩
+  -- the ledger's identities under `P0`
+  have hL : ∀ ent ∈ c.ledger, ent.a σ ∈ P0.A ∧ ent.b σ ∈ P0.A ∧ F P0 (ent.a σ) ∈ S.A ∧
+      S.E (F P0 (ent.a σ)) = F P0 (ent.b σ) := by
+    intro ent hent
+    obtain ⟨hlen, hidx⟩ := ledgerOK_idx hok
+    obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp hent
+    have hiJ : i < J := lt_of_lt_of_le hi hlen
+    have hiσ : i < σ.length := hσJ ▸ hiJ
+    have hσi : ψ ⟨σ.getD i 0, hmemσ i⟩ = s.getD i 0 := by
+      have := h2 i hiσ (hmemσ i)
+      rw [this, List.getD_eq_getElem _ _ (by simpa [hs.1, ← hσJ] using hiσ)]
+    have hsv := hs.2 i hiJ
+    have hLDi := hLD _ hent
+    have hiL : c.ledger[i]? = some c.ledger[i] := List.getElem?_eq_getElem hi
+    rw [hiL] at hsv
+    rcases hidx i hi with ⟨cc, bb, he⟩ | ⟨aa, he⟩
+    · rw [he] at hsv ⊢
+      have hent' : LedgerE.logK i cc bb ∈ c.ledger := he ▸ List.getElem_mem hi
+      obtain ⟨c₀, b₀, hc₀, hb₀, -, hbP⟩ := hLD _ hent'
+      obtain ⟨haC, haA⟩ := h3 ((LedgerE.logK i cc bb).a σ)
+        (List.mem_append_right _ (List.mem_map_of_mem hent'))
+      obtain ⟨ha0, haF⟩ := hP0F _ haC
+      have hbC : (LedgerE.logK i cc bb).b σ ∈ Subring.closure (Set.range ι ∪ {y | y ∈ σ}) := by
+        simp only [LedgerE.b]; rw [← hb₀]; exact hmemι b₀
+      obtain ⟨hb0, hbF⟩ := hP0F _ hbC
+      refine ⟨ha0, hb0, by rw [haF]; exact haA, ?_⟩
+      have haval : algebraMap C L (ψ ⟨(LedgerE.logK i cc bb).a σ, haC⟩) =
+          algebraMap C L (κ c₀) * algebraMap C L (s.getD i 0) := by
+        rw [← hσi, ← map_mul, ← h1 c₀ (hmemι c₀), ← map_mul]
+        congr 2
+        apply Subtype.ext
+        simp only [LedgerE.a, Subring.coe_mul, hc₀]
+      rw [haF, haval, hsv c₀ b₀ hc₀ hb₀, S.E_Lg _ hbP, hbF, ← h1 b₀ (hmemι b₀)]
+      congr 2; exact Subtype.ext (by simp only [LedgerE.b]; exact hb₀)
+    · rw [he] at hsv ⊢
+      have hent' : LedgerE.expK i aa ∈ c.ledger := he ▸ List.getElem_mem hi
+      obtain ⟨a₀, ha₀⟩ := hLD _ hent'
+      obtain ⟨haC, haA⟩ := h3 ((LedgerE.expK i aa).a σ)
+        (List.mem_append_right _ (List.mem_map_of_mem hent'))
+      obtain ⟨ha0, haF⟩ := hP0F _ haC
+      obtain ⟨hb0, hbF⟩ := hP0F _ (hmemσ i)
+      refine ⟨ha0, hb0, by rw [haF]; exact haA, ?_⟩
+      simp only [LedgerE.b]
+      rw [hbF, hσi, hsv a₀ ha₀, haF, ← h1 a₀ (hmemι a₀)]
+      congr 3; exact Subtype.ext (by simp only [LedgerE.a]; exact ha₀.symm)
+  have hshP : ∀ y ∈ st.sh, y ∈ P0.A ∧ F P0 y ∈ S.A := by
+    intro y hy
+    obtain ⟨hyC, hyA⟩ := h3 y (List.mem_append_left _ hy)
+    obtain ⟨h0, hF⟩ := hP0F _ hyC
+    exact ⟨h0, by rw [hF]; exact hyA⟩
+  have hW' : ∀ pa ∈ c.visit, ∀ u h, pa.2 ≠ .genW u h := by
+    intro pa hpa u h' heq
+    have : c.hasW = true := List.any_eq_true.mpr ⟨pa, hpa, by rw [heq]⟩
+    rw [hW] at this; cases this
+  have hloc := (ExprK.defined_iff κ'' S X e₀).mp hdef
+  have key := walkC_induction' (σ := σ) (L := c.ledger) (sub := (e₀.mapC ι).subterms)
+    (fun s => s.sh.length = s.n ∧ ((∀ y ∈ s.sh, y ∈ P0.A ∧ F P0 y ∈ S.A) →
+      Nonempty (SpecInvC P0 κ'' e₀ S X s))) ⟨rfl, fun _ => SpecInvC.init hX⟩ ?_ hW' hw
+  · obtain ⟨I⟩ := key.2 hshP
+    refine ⟨I.P.A, I.P.ψ, fun a ha => ⟨I.P.hD a ha, I.P.hψ a ha⟩, fun p v hpv => ?_⟩
+    obtain ⟨hv, hvF⟩ := I.hval _ hpv
+    exact ⟨hv, by rw [← F_of hv]; exact hvF⟩
+  · intro s' p a s'' hmem _ hv ⟨hs', ih⟩
+    refine ⟨hv.len hs', fun hsh'' => ?_⟩
+    obtain ⟨I⟩ := ih (fun y hy => hsh'' y (hv.sh_sub y hy))
+    refine SpecInvC.visit hι hloc hP0ι hL hv hs' (fun j => hsh'' _ (hv.sh_sub _ ?_))
+      (fun h' ha => hsh'' _ (hv.genL_mem h' ha)) (fun d cv q m ha => h4 _ hmem d cv q m ha) I
+    simp only [StC.shF]
+    rw [List.getD_eq_getElem _ _ (by rw [hs']; exact j.isLt)]
+    exact List.getElem_mem _
+
+
+end S2a
+
 end Risch.TB
