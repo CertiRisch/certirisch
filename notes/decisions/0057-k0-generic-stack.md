@@ -3739,7 +3739,15 @@ C), and S9 with φ `K`-linear (L-1). K0-3 builds on these texts.
 **Checks, T1 table, mutation table and the items for trust-base sign-off:**
 `notes/2026-11-24-k0-2b-build.md`.
 
-## Amendment D (K0-3; draft v1, 2026-11-24, for the lead's review): GCInt's and G5's executable code and statements over `K`
+## Amendment D (K0-3; draft v2, 2026-11-24, for a targeted re-review): GCInt's and G5's executable code and statements over `K`
+
+**v2 (after the review, `notes/reviews/2026-11-24-adr57d.md`; the lead's decisions there):** H-1
+`NF P`'s readings computed exactly (Hensel's lift to `p^{k+1}`), with guards against an independent
+`p`-adic reference and a mutant on each reading (also L-4); M-1 the scan redone (component-aware
+modules, `→ₐ` binders, `Algebra` instance binders): 120 statements with a map binder, not 77, and two
+more class A (`overPl_conj_iff`, `evK_algHom`, both refuted over `ℚ(i)`); M-2 `isRat` over `K`; M-3
+T1 also reads the newest gate run directories; L-1 the missing Lean texts; L-2 three conditional
+gaps; L-3 the copy ratio 1.06–1.3 and the estimate. Sections changed in v2 say so.
 
 **The lead's request, verbatim:**
 
@@ -3757,7 +3765,7 @@ C), and S9 with φ `K`-linear (L-1). K0-3 builds on these texts.
 
 The files: `~/scratch/adr57/k03/AppD.lean` (Appendix D, the Lean texts; it compiles on `main`
 `ae8ce7e9`, statements `sorry` except where proved), `~/scratch/adr57/k03/AppDTests.lean` (D.2's
-tests, 41 `#guard`s, 15 of them `Test/Adr38HG5.lean`'s, copied), `~/scratch/adr57/k03/K0AmendD.lean` (the counterexamples: `Test/K0AmendB.lean`
+tests, 46 `#guard`s in v2, 15 of them `Test/Adr38HG5.lean`'s, copied), `~/scratch/adr57/k03/K0AmendD.lean` (the counterexamples: `Test/K0AmendB.lean`
 with amendment D's section appended; at the build it becomes that test's continuation),
 `~/scratch/adr57/k03/mutants.json` (the mutation spec), `~/scratch/adr57/k03/deps/` (the dependency
 walks), `~/scratch/adr57/k03/t1/watch.py` (the T1 proposal's script).
@@ -3801,8 +3809,14 @@ generic as §4 step 3 says, with one new interface: GCInt5 clears the residues' 
 `.den`/`.num` (`Defs.lean:145–149`), which the interface check's I3 forbids in generic code. Over
 `K` the residues must be rational to be cleared, so the run needs a computable rationality test:
 **D-R7 `RatPart K`** (`ofK : K → Option ℚ`, `ofK a = some q ↔ a = q`; `NF P`'s reads the coordinates).
-Appendix D gives its text; GCInt5 over `K` refuses a residue `ofK` does not map to `ℚ` (it is GI5b's
-irrational case, which has its own path). GCInt's executable port is otherwise the fixed rewriting.
+Appendix D gives its text. **(v2, review M-2)** v1 said GCInt5 over `K` refuses a residue `ofK` does
+not map to `ℚ`, "GI5b's irrational case". Under the fixed rewriting that is false: GI5-D2's `isRat μ v`
+is "constant mod `μ`", true for every residue in `K`, so a residue in `K ∖ ℚ` would pass `isRat`, miss
+GI5b's path (`firstIrr`), fail `ofK`, and be a new, uncited refusal of GCInt5's run (rule 9c). v2
+redefines it: **`isRatK Rp μ v := (nred μ v).natDegree == 0 && (Rp.ofK ((nred μ v).coeff 0)).isSome`**
+(Appendix D). A residue in `K ∖ ℚ` is then GI5b's irrational case, whose statements over `K` cover it;
+at `K = ℚ` (`ofK = some`) it is `main`'s `isRat`. GCInt's executable port is otherwise the fixed
+rewriting.
 
 ### D-2. The degree-1-prime service (A.1, A.8, A.11's previews, restated)
 
@@ -3820,15 +3834,30 @@ field and one function:
   7, 8, 11`). `main`'s `decide p.Prime` is the service's `prime`.
 - **ℚ's instance** `degOnePrimeQ`: A.8's text, plus `least` (`Nat.find`'s minimality; `sorry` in the
   draft).
-- **`NF P`'s instance (K0-R8, new)** `degOnePrimeNF P`: a service prime is a prime `p` with
-  `p ≡ 1 (mod max n 1)`, `p` prime to the denominators of `P`'s coefficients, and a **simple** root
-  `r` of `P` mod `p` (`isDegOnePrime`). Simplicity makes Hensel lift `r` to a root of `P` in `ℤ_p`,
-  which is `σ_p(θ)` (the realization). `isInt` reads the coordinates' denominators; `res` evaluates the
-  coordinates at `r` (with `ratRes`). Its existence is **K0-P4** `exists_degOnePrimeNF`: K0-P2 for `P`
-  and `Φ_n`, past the denominators and `disc P` (where every root mod `p` is simple). Guarded: over
-  `ℚ(i)` the service primes for `n = 1` are `5, 13, 17, 29, 37` (`2` is refused: `x² + 1 ≡ (x + 1)²`
-  mod 2 has only a double root); for `n = 3`, `13, 37`; for `x² + x/3 − 1`, `7, 11` (`3` is refused
-  by the denominator, although `x² − 1` has simple roots mod 3).
+- **`NF P`'s instance (K0-R8; v2, review H-1)** `degOnePrimeNF P`. A service prime is a prime `p`
+  with `p ≡ 1 (mod max n 1)`, `p` prime to the denominators of `P`'s coefficients, and a **simple**
+  root `r` of `P` mod `p` (`isDegOnePrime`); Hensel lifts `r` to a root `ρ ∈ ℤ_p`, which is `σ_p(θ)`.
+  **v1's readings were wrong** (review H-1): `isInt` read the coordinates' denominators, but an element
+  with non-integral coordinates can have an integral image, since `ρ ≡ r (mod p)`. Over `ℚ(i)` at the
+  service's own prime 5, `(θ − 2)/5 = −(θ + 2)⁻¹` is a 5-adic unit and v1 said non-integral, so no `σ`
+  realized v1's service and `realizes` was unprovable. **v2 computes them exactly** (`nfAt`, option (a)):
+  with `p^k` the `p`-part of `a`'s coordinate denominators, Hensel-lift `r` to `ρ_k` mod `p^{k+1}`
+  (`henselRoot`: `k + 1` Newton steps in `ZMod (p^{k+1})`), read `N = Σ (p^k cᵢ) ρ_kⁱ` mod `p^{k+1}`;
+  `isInt a ⟺ p^k ∣ N`, `res a = N / p^k` mod `p`. A.1's `isInt_iff` and `res_eq` are kept as signed
+  off; **K0-R10** `nfAt_realizes` states them for `nfAt` at every service prime. Its existence is
+  **K0-P4** `exists_degOnePrimeNF`: K0-P2 for `P` and `Φ_n`, past the denominators and `disc P` (where
+  every root mod `p` is simple).
+  - **Guards (v2, also L-4):** `nfAt`'s `isInt` and `res` are compared with an **independent**
+    reference (`refRead`: the root lifted digit by digit to precision 12, a different algorithm from
+    Newton's; `Σ cᵢ ρⁱ` evaluated exactly in `ℚ`; its valuation and residue read), on ten elements at
+    every service prime of `ℚ(i)` below 40 (`5, 13, 17, 29, 37`), among them `θ`, `θ + r`,
+    `(θ ∓ r)/p`, `1/p`, `(θ − ρ₂)/p²`, `(θ − ρ₃)/p³`, `(θ − ρ₂)/p³`; each prime's set has integral and
+    non-integral elements (guarded). H-1's element `(θ − 2)/5` at 5 is integral with a nonzero residue
+    (guarded). Mutants D18–D23 (one per reading: v1's coordinate reading, no lift, one Newton step,
+    `k = 0`, divisibility by `p^{k+1}`, the remainder for the residue): all caught (D-8).
+  - Earlier guards kept: over `ℚ(i)` the service primes for `n = 1` are `5, 13, 17, 29, 37` (`2` is
+    refused: `x² + 1 ≡ (x + 1)²` mod 2 has only a double root, and indeed `ℚ(i)` has no embedding into
+    `ℚ₂`); for `n = 3`, `13, 37`; for `x² + x/3 − 1`, `7, 11` (`3` refused by the denominator).
 - The Schur lemmas K0-P1–K0-P3: A.11's texts, unchanged (D.6).
 
 ### D-3. G5 over `K` (Appendix D.2–D.4)
@@ -3852,10 +3881,14 @@ K0-E2 `exists_reducedK` (A.7's preview, restated), and for option (b) K0-G8 `che
 `realizes`. The checklist rule (statements over ring maps state `K`-linearity) therefore bites only
 on the lemmas below.
 
-### D-4. The hom lemmas: all 77 statements with a ring-map binder, classified
+### D-4. The hom lemmas: the statements with a map binder, classified (v2: 120, not 77)
 
-The spike's Lean scan (`~/scratch/adr57/k03/homs.out`, `types.out`: every theorem in `GCInt`, `G5`,
-`GC.Places.PlaceInv` whose type has a `→+*` or `≃+*` binder) found 77. Classes:
+**v1's scan was incomplete (review M-1).** It matched modules with `Name.isPrefixOf`, which compares
+components, so `Risch.GCInt5.*` and `Risch.GCInt5b.*` were skipped; and it looked for `→+*`/`≃+*` only,
+not `→ₐ`/`≃ₐ`. The table below is v1's 77, unchanged and still correct. The v2 scan and the 43
+statements it adds follow it.
+
+v1's scan (`~/scratch/adr57/k03/homs.out`, `types.out`) found 77. Classes:
 
 | class | rule | statements |
 |---|---|---|
@@ -3868,6 +3901,53 @@ The spike's Lean scan (`~/scratch/adr57/k03/homs.out`, `types.out`: every theore
 | **X: agreement already stated** (1) | `hC`, agreement on `Ck ⊇ σ(K)`, is a hypothesis over ℚ too; unchanged | GCInt `GReal.Kx_hom_ext` |
 | auto-generated (6) | constructor injectivity and `congr_simp` lemmas | `DPlace.mk.inj`, `mk.injEq`, `mk.sizeOf_spec`, `resW.congr_simp`, `sigmaW.congr_simp`, `sigmaW.eq_1` |
 
+**The v2 scan** (`~/scratch/adr57/k03/scan/Scan3.lean`, output `scan/scan3.out`). Every theorem
+in a module `Risch.GCInt*` (any component after `Risch` starting with `GCInt`), `Risch.G5.*` or
+`Risch.GC.Places.PlaceInv`; every binder at any depth (`∀`, `∃`/`λ`, in hypotheses too) whose type is
+`RingHom`, `RingEquiv`, `AlgHom`, `AlgEquiv` or an `Algebra` instance, with its base ring. It finds
+**424 theorems: 120 with a map binder, 304 with `Algebra` instances only.** Every one of v1's 77 is
+among the 120, and the review's scan (`~/scratch/review-adr57d/scan/scan2.out`) finds none that this
+one misses. **The 43 new map-binder statements:**
+
+| class | statements |
+|---|---|
+| **A** (refuted over `ℚ(i)`, below) | G5 `evK_algHom` (K0-H11), `overPl_conj_iff` (K0-H12): both take `σ : A →ₐ[ℚ] 𝕂`; over `K` the coefficients go through `σ_p`, so the embedding must be over `σ_p(K)` |
+| **A∃** (the promised map or isomorphism is `K`-linear; the rule covers existential binders) | G5 `exists_resField` (K0-H13), `exists_resMap_pi` (K0-H15, (b) only), and `exists_kmu_equiv` (K0-H14, found through its `Algebra ℚ` binder: `Kμ μ ≃+* κ` becomes `≃ₐ[K]`). `exists_checked_of_resMapK` needs H13's linearity |
+| **P** (as v1's P) | GCInt5 `GReal.through_fin`, `through_inf`, `embThrough_fibre`, `GReal.res_fin_read`, `res_fin_read_of`, `res_inf_read`, `res_inf_read_of` |
+| **E** (`ε` under `IsExpansion`) | G5 `fib_sep_mem`, `fib_sep_not_mem` |
+| **G** (generic in the map, or over a ring that is not `K`) | GCInt5b `zP`, `zP_coeff`, `zP_ext`, `zP_nil`, `zP_rzAdd`, `zP_rzMul`, `zP_rzStep`, `zP_scale`, `zP_foldl_rzAdd`, `zP_cons_zero`, `rMonic.eq_1`, `rMonic_coeff`, `eval_zP_rzRed`, `eval_zP_foldl_rzStep` (any `φ : ℚ[X] →+* A`, coefficientwise); G5 `algHom_eval_map`, `fieldRange_conj` (generic over `k`), `evQ_comp` (`→ₐ[ℤ_p]`), `evS_comp` (`→ₐ[S]`, `S` any local ring), `exists_pow_of_algHom` (`→ₐ[ZMod p]`, Frobenius) |
+| **O candidate** (coefficientwise, as `val_coeff_zero`; **a tenth exemption, for the lead**) | GCInt `val_sep` (`∀ ρ : Kμ →+* Ck`, coefficient 0 after `lmap ρ`) |
+| compiler-generated (`_proof_`, `_simp_`) | `lmap._proof_3`, `_6`, `_7`, `_10`, `fibEps._proof_2`, `GReal.v_bound_inf._proof_1_4`, `_5`, `_6`, `orderTop_eq_log._proof_1_2`, `nrmK_redPoly_zLift._simp_1_1` |
+
+Corrected count: **120 = 77 + 43** = A 16 (v1's 14, H11, H12) + A∃ 2 + B 5 + E 17 + P 14 + O 9 + 1
+candidate + G 39 + X 1 + auto 6 + compiler-generated 10. A∃ has a third member outside the 120,
+`exists_kmu_equiv`, found through its `Algebra ℚ` binder. Under scope (a), the class-A statements in
+(a)'s closure are `lift_eq_of_res_eq` (v1), `overPl_conj_iff` and `evK_algHom` (`deps/closure_names.txt`).
+
+**`Algebra` instance binders (review M-1 (iii)): the rule covers instance-supplied maps.** Over `ℚ` an
+`[Algebra ℚ T]` is canonical; over `K` an `[Algebra K T]` is a ring map chosen by instance, so **the
+checklist rule reads: any generic statement that quantifies over ring maps, isomorphisms, algebra maps
+or `K`-algebra structures (instances) between `K`-algebras states `K`-linearity or the compatibility
+of the instances, whatever its proof uses.** The 304 instance-only statements by base ring:
+- a type parameter (`k`, `Ck`, `R`, a residue field; 290): the statement is generic in the algebra,
+  and at its uses over `K` the instance is the canonical one of the structure at hand (`K → Kμ`,
+  `Ck → L`); class G. G5's (a)-closure members (`riemann_core`, `card_conj_ge`, `conjK_*`,
+  `ordK_conj`, `exists_conj_pow`) are generic over `k` and used at residue fields;
+- `ZMod p`, `ℤ_[p]` (residue and `p`-adic level): no `K`; class G;
+- `ℚ` (13) and `AlgebraicClosure ℚ` (2): in G5's closures only `exists_kmu_equiv` (A∃, above),
+  `hom_polyQ` (A, v1) and `evK_algHom` (A); the rest are GCInt's (`D_zero`, `D_sum`, `D_pow`,
+  `D_eval₂`, `D_eval₂₂`: their hypothesis `D (algebraMap ℚ A c) = 0` becomes `D (algebraMap K A c) = 0`,
+  the agreement already; `map_eval₂₂` (A, v1); `cover_fy_ne`, `finrank_adjoin_pair_eq/_le`,
+  `exists_gReal(_of)`: ported with the instance from `σ`).
+
+**The counterexamples for H11, H12** (`K0AmendD.lean`, no `sorry`; `propext`, `Classical.choice`,
+`Quot.sound` and `native_decide` auxiliaries): `unamended_evK_algHom_false` (`σ = τ` as a
+`ℚ`-algebra map, `b = C i`: `i ≠ −i`); `unamended_overPl_conj_false`: the honest point `(i, 2)` is over
+the honest place `vh` (the kernel of `resW`; `overPl_honest`, proved through `resW`: an element of the
+place's prime with coordinates `b` maps to `Σ b(i)·2ᵏ`), and its image under the `ℚ`-embedding `τw` of
+`ℚ(i, 2) = Kw`, `(−i, 2)`, is not (`x − i` vanishes there, but `−i − i ≠ 0`). The review's argued
+example (`ρ ↦ −ρ` at `p = 5`) is this one with `T = Kw` for `𝕂`.
+
 **The restated texts (Appendix D.5).** K0-H1 `ffHom_extK` (agreement on `K`, `x`, `y`; proved),
 K0-H2 `hom_polyK` (`g ∘ C = algebraMap`; proved), K0-H3 `map_eval₂₂K` (`g` agrees with the algebra
 maps; proved), K0-H4 `lift_eq_of_res_eqK` (`σ`, `σ'` agree on `K`), K0-H5 `ringHom_ext_OCK` (agreement
@@ -3877,6 +3957,16 @@ on `K[X]`, which contains `K`), K0-H6 `exists_checked_of_resMapK` (`φ` `K`-line
 `toKK`). The four proved ones use only `propext`, `Classical.choice`, `Quot.sound`. Class A's GCInt
 members (H1, H3, H10) and classes P and X are GCInt's; under decision 1 they stay ℚ statements and
 their texts are recorded for when GCInt's statements are ported.
+
+**v2 texts (review L-1).** Appendix D now has, besides K0-H1–H9: K0-H9′ `close_of_homK`; K0-H11
+`evK_algHomK` (proved); K0-H12 `overPl_conj_iffK` (embeddings over `σ_p.fieldRange`); K0-H13–H15
+(the existential forms); D.7, GCInt over `K`: GI-D1–D5 under the fixed rewriting (structures over
+`K` and `W`, `checkCurveG` with `S.check (specK C a)` for `main`'s `checkIrr`), `GReal` with its
+`σK : K →+* Ck` and its `σ`-linear `toFF`, the fibre's data over `σ` (`rootsμK`, `ρθK`, `lamK`,
+`FIdxK`, `fσK`), H10's four texts (K0-H10a–d: agreement on `K`, lifts over `R.σK`) and class P's
+seven (K0-P-a–g: `hΦ` where `Φ` is arbitrary; `v_bound_infK` and `res_r_infK` compose with `phiInf`,
+`K`-linear by amendment C, so they need none); and `checkK5_toK`, `checkTor5_toK` (K0-Q5, the
+compatibility at `ℚ` that D-2 describes).
 
 **The counterexamples** (`K0AmendD.lean`; `K = ℚ(i)`, `y² = x² + 5`, K0AmendB's `τ`, `τF`, `τO`).
 Each `Unamended…` is the K0-3 lemma with its ℚ text's hypotheses only, and each is refuted:
@@ -3894,13 +3984,23 @@ Each `Unamended…` is the K0-3 lemma with its ℚ text's hypotheses only, and e
 | H10 GCInt places | `no_place_of_twisted`: for **every** realization (`toFF` maps `a ∈ K` to `σ(a)`) and `σ`-linear `g₀`, no place has `p.φ ∘ toFF = g₀ ∘ τ̃`; `twisted_x`: `g₀ ∘ τ̃` meets the ℚ hypothesis whenever `g₀` does | evaluation at `i`: `σ(i) = −σ(i)` |
 
 All compile on `main` (`ae8ce7e9`) with no `sorry`; `#print axioms` gives `propext`,
-`Classical.choice`, `Quot.sound` and `native_decide` auxiliaries (a test file, as K0AmendB). **Two
-gaps, stated:** H6 takes the power basis's maximality as a hypothesis (above); `close_of_hom` (H9's
-second member) is not separately refuted. Its conclusion's last conjunct is `overPl_of_hom`'s and its
-hypothesis is the same, but its other hypotheses (a `p`-adic disc around a rational point, `𝕂`-valued
-`ψ`) are not instantiated here. Its restatement is proved from K0-H9's at the build. H10's refutation
-holds for every realization; one over `ℚ(i)` exists by lifting GIS9's ℚ realization along `σ` (the
-build's non-vacuity item, if GCInt's statements are ported).
+`Classical.choice`, `Quot.sound` and `native_decide` auxiliaries (a test file, as K0AmendB).
+**Three conditional gaps (v2, review L-2), each with its closure:**
+1. **H6** takes the power basis's maximality (`hspan`) as a hypothesis. It is true (`x² + 5` is
+   squarefree) and the build proves it as the generic M1-S4; every other premise is checked.
+2. **`close_of_hom`** (H9's second member; option (b)) is not separately refuted here. Its last
+   conjunct is `overPl_of_hom`'s conclusion under the same hypothesis, and its Lean text is now in
+   Appendix D (K0-H9′). **The build tries the refutation instance the review proposed:** `v` the
+   conjugate place (`vt`), `p = 5`, `σ_p(i) ≡ 2`, `x_A = 3`, `y_A = 2` (the point over `v` reduces to
+   `(3, 2)`); the twisted `ψ` should meet every hypothesis while the last conjunct fails as in H9.
+3. **H10** (`no_place_of_twisted`) holds for every realization whose `toFF` is `σ`-linear and every
+   `σ`-linear `g₀` with `g₀(x)` non-constant; neither is constructed here, so `¬ Unamended…` is not
+   proved outright. Closure: the build's non-vacuity item, a realization over `ℚ(i)` (GIS9's over `ℚ`,
+   lifted along `σ`) with a witnessed place giving `g₀`; under decision 1 only if GCInt's statements
+   are ported. Its texts are now in Appendix D (K0-H10a–d).
+
+H8 is refuted at `T = FF CK`, not at `main`'s `T = 𝕂`; K0-H8's text takes any field `T`, so that is
+the statement refuted, and its `∃ F` form is stronger than needed.
 
 **PlaceInv (`Risch/GC/Places/PlaceInv.lean`).** It has **one** `Subsingleton` use, not two (line 51,
 `IsScalarTower ℚ (ℚ[X]/(π)) (Kμ w.μ)` in `placeW_natDegree_mu`). The amendments review counted two;
@@ -3937,22 +4037,30 @@ K0-2b's measured port ratio is 10,322 library lines for about 9,700 ℚ lines (1
 calibrated estimate of 2,700–7,200. So the copy of G5 is priced from that measurement, not from §7's
 factors:
 
+**v2 (review L-3):** the copy ratio is 1.06–1.3: its lower bound is K0-2b's one measurement (v1's 1.0
+was below it), and G5 carries more `ℚ`-specific `p`-adic reasoning (D-5's kind 1: 42 lines in (a))
+than K0-2b's chain did. D.1 is re-priced for H-1's fix (the exact readings' realization: Hensel's
+lemma for the simple root, Newton's iteration mod `p^{k+1}`, the valuation and residue reading;
+`least` and `cofinite` for `NF P`), and the GCInt texts of D.7 add to the executable row.
+
 | item | (a) soundness + E-S2 | (b) adds completeness |
 |---|---|---|
-| G5 port (copy; 1.0–1.2 × ℚ lines) | 15,100–18,200 | +9,300–11,200 |
-| D.1: `NF P`'s service, `degOnePrimeQ`'s `least`, K0-P1–K0-P4 (Schur's argument, Hensel for the simple root) | 900–2,000 | |
-| D.2 and GCInt/GCInt5/GCInt5b executable, `RatPart`, the `…_toK` conversions | 1,200–2,200 | |
-| statement checks (Appendix D's pins), tests (D.2's, K0AmendD), the interface check's new controls | 800–1,500 | +200–400 |
-| **total** | **18,000–23,900** | **+9,500–11,600** |
+| G5 port (copy; 1.06–1.3 × ℚ lines: 15,139 for (a), 9,322 more for (b)) | 16,050–19,680 | +9,880–12,120 |
+| D.1: `NF P`'s service (`nfAt` and K0-R10), `degOnePrimeQ`'s `least`, K0-P1–K0-P4 | 1,400–3,000 | |
+| D.2, GCInt/GCInt5/GCInt5b executable and D.7's texts, `RatPart`/`isRatK`, the `…_toK` conversions | 1,400–2,600 | |
+| statement checks (Appendix D's pins), tests (D.2's, the `NF P` reference guards, K0AmendD), the interface check's new controls | 900–1,700 | +200–400 |
+| **total** | **19,750–26,980** | **+10,080–12,520** |
 
-§7's provisional K0-3 (5,500–14,400 calibrated) priced the generic proofs without the copy. T6's
+v1's totals were 18,000–23,900 and +9,500–11,600. §7's provisional K0-3 (5,500–14,400 calibrated) priced the generic proofs without the copy. T6's
 bound becomes 1.5 × the signed-off upper bound.
 
 **Stop triggers.** T1–T7 (§8) apply unchanged, at each G5 porting step (a step: 15–20 modules, in
 dependency order), with T1's watch list amended (D-7). New:
-- **T8.** The grep on a ported file finds a kind-3 use (D-5) whose replacement is not a hypothesis of
-  D-4 or the service's `σ_p`-agreement, or the type scan finds a statement with a ring-map binder that
-  is not in D-4's table.
+- **T8 (v2, review M-1).** The grep on a ported file finds a kind-3 use (D-5) whose replacement is not
+  a hypothesis of D-4 or the service's `σ_p`-agreement; or **the corrected scan**
+  (`~/scratch/adr57/k03/scan/Scan3.lean` at the build: component-aware module matching, `→+*`, `≃+*`,
+  `→ₐ`, `≃ₐ` and `Algebra`-instance binders at any depth), run on the ported modules, finds a statement
+  with a map or `Algebra` binder that is not in D-4's tables.
 - **T9.** A class-O statement turns out to need agreement on `K` (its port fails without it): the
   exemption was wrong.
 - **T10.** `NF P`'s service needs a condition beyond D-2's (prime, congruence, denominators, a simple
@@ -3982,6 +4090,24 @@ Controls for the build (rule 9): a record without the table → error; a file at
 watched, 70.1% → watched; a `TIMEOUT` row → always watched; a `Busy: yes` record → still read (a busy
 gate's times are upper bounds), and named in T1's output.
 
+**Built and merged** (`k0-prep`, merge `aab9ca4`, record `317044f5`; the lead's sign-off in D-10):
+`scripts/ci_local/headroom.py`, `scripts/t1_watch.py`, `scripts/test_t1_watch.py`. Its first record
+(`aab9ca4`) carries the table.
+
+**v2, review M-3: the list also reads the newest gate run directories, failed gates included.** A
+failed gate pushes nothing to `main`, so `main`'s records never contain a timeout, and the motivating
+event (`Adr39M4`'s timeout in K0-2b's first gate `9fe69a0`) was invisible to the record-only reader.
+`scripts/t1_watch.py` now also reads the three newest run directories in `~/scratch/ci-local/runs`
+(by the stamp in the name; `--runs`, `--last`), **whatever their outcome**; their limits are this
+checkout's `run_tests.py` (a run directory's checkout is removed after its gate). A gate stopped
+mid-way leaves the phase logs unmerged, so `headroom.py` reads `run_tests.parallel.tsv` and
+`run_tests.timed.tsv` when `run_tests.tsv` is absent and marks the table `partial` (a failed gate's
+own record then shows its timeout). On this machine the reader now lists `9fe69a0`'s
+`Test/Adr39M4.lean timeout 300.2` (from its parallel log only). Branch `k0-t1runs` (`b63d1453`):
+`test_t1_watch.py` has 10 new cases (a failed gate's phase log read and its timeout watched; only
+the three newest runs; a run without times skipped and named; `--last 1`; a missing runs directory;
+a partial table), and the four CI self-tests pass. **It goes through its own gate** (trust base).
+
 **Today's list,** computed by the proposal's script from `34fdb57`'s run
 (`python3 ~/scratch/adr57/k03/t1/watch.py ~/scratch/wt-k03 ~/scratch/ci-local/runs/34fdb57f53a2-20261124T230506Z/out`):
 
@@ -4007,7 +4133,7 @@ list's GCInt run files are far below (`Adr45Checks` and the rest have 600–720 
 | `D : DegOnePrimeSystem K` | `checkK5K`, `discRank5K`, the run | interface (K0-R2): `find`'s output is computed, not supplied; its meaning is `realizes` |
 | `prod`, `b` | `rischG5K` | producer, bounds (untrusted; G5-S7's provenance) |
 
-**Item 2 (degenerate settings).** `p` not a service prime (`0, 6, 8`; `2` for `n = 2`): refused
+**Item 2 (degenerate settings).** (v2) An element of `NF P` with non-integral coordinates and an integral image (`(θ − 2)/5` at 5, review H-1) and its relatives at every service prime below 40: `nfAt` agrees with the `p`-adic reference (guarded). `p` not a service prime (`0, 6, 8`; `2` for `n = 2`): refused
 (guarded). A service whose `res` is arbitrary off integrality (`R7'`, rule 9b): `pUnitK`, `pZeroK`
 refuse `1/7` (guarded; D7's mutant needs it, since ℚ's `res` is `0` there). `NF P` with a double root
 mod `p` only (`x² + 1` mod 2), and with a coefficient denominator divisible by `p` whose reduction has
@@ -4043,6 +4169,7 @@ base-changed amendment H curve, its certificate re-produced over `Ki`).
 | both certificates accepted on one `D` | `checkK5_checkTor5K` |
 | the run answers wrongly or cites a certificate it did not check at its own `p` | `rischG5_soundK`, `rischG5_srcK` |
 | a non-prime `p`, or a prime the service does not realize, is used for reduction | `rischG5_srcK`, `exists_degOnePrimeNF` (and the service's fields prime and realizes, which `DegOnePrimeSystem` states) |
+| (v2) `NF P`'s readings disagree with `σ_p` (an integral element read as non-integral, a wrong residue) | `nfAt_realizes` |
 | the prime search over `K` does not terminate or finds no good prime | `exists_good_prime5K`, `exists_degOnePrimeNF`, `exists_prime_gt_root_mod_one`, `exists_prime_gt_dvd_eval` |
 | (b) an honest torsion over `K` has no certificate, or the run refuses | `checkTor5_completeK`, `rischG5_total_enumK` |
 | a statement's map twists the constants (a conjugate place or point) | `ffHom_extK`, `hom_polyK`, `map_eval₂₂K`, `lift_eq_of_res_eqK`, `ringHom_ext_OCK`, `exists_checked_of_resMapK`, `hom_eq_evKK`, `overPl_of_homK` |
@@ -4057,11 +4184,12 @@ ok   row a torsion certificate over `K` is accepted with `m·D` not principal: c
 ok   row both certificates accepted on one `D`: checkK5_checkTor5K
 ok   row the run answers wrongly or cites a certificate it did not check at its own `p`: rischG5_soundK, rischG5_srcK
 ok   row a non-prime `p`, or a prime the service does not realize, is used for reduction: rischG5_srcK, exists_degOnePrimeNF, DegOnePrimeSystem
+ok   row (v2) `NF P`'s readings disagree with `σ_p` (an integral element read as non-integral, a wrong residue): nfAt_realizes
 ok   row the prime search over `K` does not terminate or finds no good prime: exists_good_prime5K, exists_degOnePrimeNF, exists_prime_gt_root_mod_one, exists_prime_gt_dvd_eval
 ok   row (b) an honest torsion over `K` has no certificate, or the run refuses: checkTor5_completeK, rischG5_total_enumK
 ok   row a statement's map twists the constants (a conjugate place or point): ffHom_extK, hom_polyK, map_eval₂₂K, lift_eq_of_res_eqK, ringHom_ext_OCK, exists_checked_of_resMapK, hom_eq_evKK, overPl_of_homK
 ok   row TD-S route (a) finds no reduced representative over `K`: exists_reducedK
-failure-site check passed (9 rows, draft /home/claude/scratch/adr57/k03/AppD.lean)
+failure-site check passed (10 rows, draft /home/claude/scratch/adr57/k03/AppD.lean)
 exit 0
 ```
 
@@ -4071,7 +4199,7 @@ D changes (`main`'s text under the rewriting is ADR 0038's table's, and equals `
 D.2's compatibility guards):
 
 ```
-BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (8.2 s, peak 5431 MB)
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (10.9 s, peak 5490 MB)
 D1 atPrime: the service prime is not compared with p: 5 #guard failures, 0 other errors -> caught
 D2 atPrime: off by one (find p, not find (p - 1)): 6 #guard failures, 0 other errors -> caught
 D3 goodRed5K: p != 2 dropped: 0 #guard failures, 0 other errors -> survives (equivalent: the service gives p % n = 1 % n (cong, n > 0) and superF needs a valid curve (2 <= n), so p = 2 would need 2 % n = 1: impossible for n >= 2)
@@ -4089,7 +4217,13 @@ D14 isDegOnePrime: the root need not be simple: 3 #guard failures, 0 other error
 D15 isDegOnePrime: denominators dropped: 1 #guard failures, 0 other errors -> caught
 D16 isDegOnePrime: the congruence dropped: 1 #guard failures, 0 other errors -> caught
 D17 isDegOnePrime: primality dropped: 2 #guard failures, 0 other errors -> caught
-summary: 15 caught, 2 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory []
+D18 nfAt isInt: v1's coordinate reading (review H-1): 2 #guard failures, 0 other errors -> caught
+D19 henselRoot: no lift (rho = r): 2 #guard failures, 0 other errors -> caught
+D20 henselRoot: one Newton step only: 1 #guard failures, 0 other errors -> caught
+D21 nfK: k = 0 always: 3 #guard failures, 0 other errors -> caught
+D22 nfAt isInt: divisibility by p^(k+1): 2 #guard failures, 0 other errors -> caught
+D23 nfAt res: the remainder, not the quotient: 2 #guard failures, 0 other errors -> caught
+summary: 21 caught, 2 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory []
 exit 0
 ```
 
@@ -4112,6 +4246,11 @@ exist (K0-P4, K0-P2); the build adds G5-S8/S9's analogues over `ℚ(i)` with ite
 
 Not done here, for the build: K0-P1–K0-P4's proofs; `degOnePrimeQ.least`, `degOnePrimeNF`'s fields;
 every D.4 statement; `close_of_hom`'s counterexample; H6's `hspan` (the generic M1-S4).
+
+**v2, for the lead:**
+1. `val_sep` (GCInt, found by the corrected scan): coefficientwise like `val_coeff_zero`; a tenth
+   class-O exemption, or the hypothesis.
+2. `k0-t1runs` (M-3, `b63d1453`): trust base; it goes through its own gate when you want it merged.
 
 ### D-10. The lead's decisions on draft v1 (2026-11-24), verbatim
 
@@ -4153,11 +4292,11 @@ stops.
 reads it; `scripts/test_t1_watch.py` is their self-test. The memory caps' self-test is the
 existing `scripts/test_lean_caps.py` (part 3 flagged both scripts; it now flags neither).
 
-## Appendix D (amendment D, draft v1): the Lean texts (`~/scratch/adr57/k03/AppD.lean`)
+## Appendix D (amendment D, draft v2): the Lean texts (`~/scratch/adr57/k03/AppD.lean`)
 
 Compiles on `main` `ae8ce7e9` (`lake env lean`, no errors; `sorry` warnings for the statements the
-build proves). Its tests are `~/scratch/adr57/k03/AppDTests.lean` (41 `#guard`s, 15 of them `Test/Adr38HG5.lean`'s,
-copied; all pass when appended), the counterexamples `~/scratch/adr57/k03/K0AmendD.lean`.
+build proves). Its tests are `~/scratch/adr57/k03/AppDTests.lean` (46 `#guard`s, all pass when
+appended), the counterexamples `~/scratch/adr57/k03/K0AmendD.lean` (no `sorry`).
 
 ```lean
 import Risch
@@ -4254,6 +4393,13 @@ structure RatPart (K : Type) [Field K] where
   ofK : K → Option ℚ
   spec : ∀ a q, ofK a = some q ↔ a = (q : K)
 
+/-- **GI5-D2's `isRat` over `K` (v2, review M-2).** A residue is rational iff it is constant mod `μ`
+**and** `RatPart` reads that constant as a rational. So a residue in `K ∖ ℚ` (constant mod `μ`, not
+rational) is GI5b's irrational case (`firstIrr` selects it), not a new refusal of GCInt5's run. At
+`K = ℚ`, `ofK = some`, and this is `main`'s `isRat`. -/
+def isRatK {K : Type} [Field K] [DecidableEq K] (Rp : RatPart K) (μ v : Poly K) : Bool :=
+  (nred μ v).natDegree == 0 && (Rp.ofK ((nred μ v).coeff 0)).isSome
+
 
 /-! ### `NF P`'s service (K0-R8, new)
 
@@ -4289,6 +4435,50 @@ def isDegOnePrime (n p : ℕ) : Bool :=
   decide p.Prime && p % max n 1 == 1 % max n 1 &&
   (List.finRange P.d).all (fun i => (P.lower.get i).den % p != 0) && (simpleRootMod P p).isSome
 
+/-- `v_p(n)` (`0` for `n = 0`), by repeated division. -/
+def vpNat (p : ℕ) : ℕ → ℕ → ℕ
+  | 0, _ => 0
+  | fuel + 1, n => if 1 < p ∧ n ≠ 0 ∧ n % p = 0 then 1 + vpNat p fuel (n / p) else 0
+
+/-- A rational with `p ∤ den` read in `ZMod M` (`M` a power of `p`). -/
+def ratModM (M : ℕ) (q : ℚ) : ZMod M := (q.num : ZMod M) * ((q.den : ZMod M))⁻¹
+
+/-- `P`'s coefficients in `ZMod M` (the implicit leading `1` included). -/
+def nfCoeffsModM (M : ℕ) : List (ZMod M) :=
+  (List.finRange P.d).map (fun i => ratModM M (P.lower.get i)) ++ [1]
+
+/-- **D-R9 (v2, review H-1).** Hensel's lift of the simple root `r` of `P` mod `p` to `ρ_k` mod
+`M = p^(k+1)`: `k + 1` Newton steps `ρ ← ρ − P(ρ)·P′(ρ)⁻¹` in `ZMod M` (`P′(ρ)` is a unit mod `p`,
+hence mod `M`). `σ_p(θ)` is the limit `ρ ∈ ℤ_p`, and `ρ ≡ ρ_k (mod p^(k+1))`. -/
+def henselRoot (p k r : ℕ) : ZMod (p ^ (k + 1)) :=
+  let cs := nfCoeffsModM P (p ^ (k + 1))
+  (List.range (k + 1)).foldl (fun ρ _ => ρ - evalMod _ cs ρ * (evalMod _ (derivMod _ cs) ρ)⁻¹) (r : ZMod _)
+
+/-- The `p`-part exponent of `a`'s coordinate denominators: `p^k·a` has `p`-integral coordinates. -/
+def nfK (p : ℕ) (a : NF P) : ℕ :=
+  (List.finRange P.d).foldl (fun m i => max m (vpNat p (a.coord i).den (a.coord i).den)) 0
+
+/-- `p^k · σ_p(a)` mod `p^(k+1)`, with `k = nfK p a`: the scaled coordinates are `p`-integral. -/
+def nfScaled (p r : ℕ) (a : NF P) : ZMod (p ^ (nfK P p a + 1)) :=
+  let k := nfK P p a
+  let ρ := henselRoot P p k r
+  ((List.finRange P.d).map fun i => ratModM (p ^ (k + 1)) ((p : ℚ) ^ k * a.coord i) * ρ ^ (i : ℕ)).sum
+
+/-- **K0-R8 (v2, review H-1 option (a)).** `NF P`'s reading at a service prime `p` with simple root
+`r`: `σ_p(a) ∈ ℤ_p` iff `p^k ∣ p^k·σ_p(a)` (read mod `p^(k+1)`, which needs `ρ` mod `p^(k+1)`);
+the residue is the quotient's, mod `p`. Exact, so A.1's `isInt_iff` and `res_eq` hold as signed off. -/
+def nfAt (p : ℕ) : DegOnePrime (NF P) :=
+  let r := (simpleRootMod P p).getD 0
+  ⟨p, fun a => (nfScaled P p r a).val % p ^ nfK P p a == 0,
+    fun a => (((nfScaled P p r a).val / p ^ nfK P p a : ℕ) : ZMod p)⟩
+
+/-- **K0-R10 (v2, review H-1).** At a service prime, `nfAt` is realized: `σ_p(θ) = ρ` (Hensel's lift
+of the simple root) satisfies A.1's `isInt_iff` and `res_eq` **as signed off**. -/
+theorem nfAt_realizes (n p : ℕ) (hp : isDegOnePrime P n p = true) [hpr : Fact p.Prime] :
+    letI : Fact (nfAt P p).p.Prime := hpr
+    ∃ σ : NF P →+* ℚ_[(nfAt P p).p], (nfAt P p).Realizes σ := by
+  sorry
+
 /-- **K0-P4 (new).** Service primes exist past every bound (K0-P2 for `P` and `Φ_n`, past the
 denominators of `P.lower` and the discriminant of `P`, where every root mod `p` is simple). -/
 theorem exists_degOnePrimeNF (B n : ℕ) : ∃ p, B < p ∧ isDegOnePrime P n p = true := by
@@ -4296,11 +4486,7 @@ theorem exists_degOnePrimeNF (B n : ℕ) : ∃ p, B < p ∧ isDegOnePrime P n p 
 
 /-- **K0-R8.** -/
 def degOnePrimeNF : DegOnePrimeSystem (NF P) where
-  find B n :=
-    let p := Nat.find (exists_degOnePrimeNF P B n)
-    let r : ZMod p := ((simpleRootMod P p).getD 0 : ℕ)
-    ⟨p, fun a => (List.finRange P.d).all (fun i => (a.coord i).den % p != 0),
-      fun a => ((List.finRange P.d).map fun i => ratRes p (a.coord i) * r ^ (i : ℕ)).sum⟩
+  find B n := nfAt P (Nat.find (exists_degOnePrimeNF P B n))
   prime B n := by sorry
   gt B n := (Nat.find_spec (exists_degOnePrimeNF P B n)).1
   cong B n hn := by sorry
@@ -4831,6 +5017,110 @@ theorem overPl_of_homK {T : Type*} [Field T] (σ : K →+* T) (C : Curve K)
 
 end Homs
 
+/-! ### D.5 (v2): the binders the corrected scan found (review M-1) and the remaining texts (L-1) -/
+
+section HomsV2
+
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K] {W : Type} [Inhabited W]
+
+/-- **K0-H11 (G5 `evK_algHom`, class A).** `σ` is a map over `σ_p`: `τ ∘ algebraMap K A = σ_p`. -/
+theorem evK_algHomK {T A : Type*} [Field T] [Field A] [Algebra K A] (σp : K →+* T) (τ : A →+* T)
+    (hτ : τ.comp (algebraMap K A) = σp) {n : ℕ} (b : Fin n → Polynomial K) (x y : A) :
+    evKσ σp b (τ x) (τ y) = τ (∑ k : Fin n, ((b k).map (algebraMap K A)).eval x * y ^ (k : ℕ)) := by
+  rw [evKσ, map_sum]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  rw [map_mul, map_pow, Polynomial.eval_map, Polynomial.hom_eval₂, hτ]
+
+/-- **K0-H12 (G5 `overPl_conj_iff`, class A).** `OverPl` is invariant under embeddings of
+`σ_p(K)(ξ, η)` **over `σ_p(K)`** (`main`'s: `ℚ`-embeddings of `ℚ(ξ, η)`). -/
+theorem overPl_conj_iffK {T : Type*} [Field T] (σp : K →+* T) (C : Curve K)
+    [Fact (Irreducible C.toPolyK)] (f : Poly K) (v : Risch.GC.K.Place C) (ξ η : T)
+    (σ' : IntermediateField.adjoin σp.fieldRange ({ξ, η} : Set T) →ₐ[σp.fieldRange] T) :
+    OverPlσ σp C f v (some (σ' ⟨ξ, IntermediateField.subset_adjoin _ _ (by simp)⟩,
+        σ' ⟨η, IntermediateField.subset_adjoin _ _ (by simp)⟩)) ↔
+      OverPlσ σp C f v (some (ξ, η)) := by
+  sorry
+
+/-- **K0-H13 (G5 `exists_resField`, the existential form).** The promised map is `K`-linear
+(review M-1: the rule covers maps quantified existentially; `exists_checked_of_resMapK` needs it). -/
+theorem exists_resFieldK (C : Curve K) [Fact (Irreducible C.toPolyK)] {f : Poly K}
+    (hf : superF C = some f) (gw : GoodWK K) (hgw : gw.s * f + gw.t * CPolynomial.derivative f = 1)
+    (π : Poly K) (hπm : (CPolynomial.toPoly π).Monic)
+    (v : IsDedekindDomain.HeightOneSpectrum (OC C))
+    (hv : v.asIdeal.LiesOver (Ideal.span {CPolynomial.toPoly π})) :
+    ∃ μ : Poly K, (CPolynomial.toPoly μ).Monic ∧ Irreducible (CPolynomial.toPoly μ) ∧
+      ∃ φ : OC C →+* Kμ μ, Function.Surjective φ ∧ RingHom.ker φ = v.asIdeal ∧
+        ∀ a : K, φ (algebraMap (Polynomial K) (OC C) (Polynomial.C a)) = algebraMap K (Kμ μ) a := by
+  sorry
+
+/-- **K0-H14 (G5 `exists_kmu_equiv`, the existential form).** A finite extension of `K` is
+`K[z]/(μ)` **as a `K`-algebra**. -/
+theorem exists_kmu_equivK (κ : Type*) [Field κ] [Algebra K κ] [FiniteDimensional K κ] :
+    ∃ μ : Poly K, (CPolynomial.toPoly μ).Monic ∧ Irreducible (CPolynomial.toPoly μ) ∧
+      Nonempty (Kμ μ ≃ₐ[K] κ) := by
+  sorry
+
+/-- **K0-H15 (G5 `exists_resMap_pi`, the existential form; option (b)).** At a service prime
+`R` realized by `σ₀`, with `𝕂 = ℚ̄_p` and `σ = (ℚ_p → 𝕂) ∘ σ₀`. -/
+theorem exists_resMap_piK {p : ℕ} [Fact p.Prime]
+    (σ₀ : K →+* ℚ_[p]) (C : Curve K) [Fact (Irreducible C.toPolyK)] {f : Poly K}
+    (hf : superF C = some f) (gw : GoodWK K) (hgw : gw.s * f + gw.t * CPolynomial.derivative f = 1)
+    (hfi : ∀ i, ‖σ₀ (f.coeff i)‖ ≤ 1) (xA yA : K) (hx : ‖σ₀ xA‖ ≤ 1) (hy : ‖σ₀ yA‖ = 1)
+    (v : IsDedekindDomain.HeightOneSpectrum (OC C))
+    (hV : ∀ P, OverPlσ ((algebraMap ℚ_[p] (PadicAlgCl p)).comp σ₀) C f (.inl v) P →
+      G5.redPt P = some (Risch.JacK.rd (algebraMap ℚ_[p] (PadicAlgCl p) (σ₀ xA)),
+        Risch.JacK.rd (algebraMap ℚ_[p] (PadicAlgCl p) (σ₀ yA))))
+    (π : Poly K) (hπm : (CPolynomial.toPoly π).Monic) (hπ : Irreducible (CPolynomial.toPoly π))
+    (hv : v.asIdeal.LiesOver (Ideal.span {CPolynomial.toPoly π})) :
+    ∃ φ : OC C →+* Kμ π, Function.Surjective φ ∧ RingHom.ker φ = v.asIdeal ∧
+      φ (algebraMap (Polynomial K) (OC C) Polynomial.X) = AdjoinRoot.root (CPolynomial.toPoly π) ∧
+      ∀ a : K, φ (algebraMap (Polynomial K) (OC C) (Polynomial.C a)) = algebraMap K (Kμ π) a := by
+  sorry
+
+/-- **K0-H9′ (G5 `close_of_hom`, class A; option (b); review L-1).** At a service prime realized by
+`σ₀`, `ψ` agrees with `σ = (ℚ_p → 𝕂) ∘ σ₀` on `K[X]`. -/
+theorem close_of_homK {p : ℕ} [Fact p.Prime] (σ₀ : K →+* ℚ_[p]) (C : Curve K)
+    [Fact (Irreducible C.toPolyK)] {f : Poly K} (hf : superF C = some f) (gw : GoodWK K)
+    (hgw : gw.s * f + gw.t * CPolynomial.derivative f = 1)
+    (hfi : ∀ i, ‖σ₀ (f.coeff i)‖ ≤ 1) (xA yA : K) (hx : ‖σ₀ xA‖ ≤ 1) (hy : ‖σ₀ yA‖ = 1)
+    (v : IsDedekindDomain.HeightOneSpectrum (OC C))
+    (hV : ∀ P, OverPlσ ((algebraMap ℚ_[p] (PadicAlgCl p)).comp σ₀) C f (.inl v) P →
+      G5.redPt P = some (Risch.JacK.rd (algebraMap ℚ_[p] (PadicAlgCl p) (σ₀ xA)),
+        Risch.JacK.rd (algebraMap ℚ_[p] (PadicAlgCl p) (σ₀ yA))))
+    (ψ : OC C →+* PadicAlgCl p) (hker : RingHom.ker ψ = v.asIdeal) (ξ : PadicAlgCl p)
+    (hξ : ∀ a : Polynomial K, ψ (algebraMap (Polynomial K) (OC C) a) =
+      a.eval₂ ((algebraMap ℚ_[p] (PadicAlgCl p)).comp σ₀) ξ) :
+    ‖ξ‖ ≤ 1 ∧ ‖ξ - algebraMap ℚ_[p] _ (σ₀ xA)‖ < 1 ∧ ‖ψ (yOC C) - algebraMap ℚ_[p] _ (σ₀ yA)‖ < 1 ∧
+      ‖ψ (yOC C)‖ = 1 ∧
+      ψ (yOC C) ^ C.n = (CPolynomial.toPoly f).eval₂ ((algebraMap ℚ_[p] (PadicAlgCl p)).comp σ₀) ξ ∧
+      OverPlσ ((algebraMap ℚ_[p] (PadicAlgCl p)).comp σ₀) C f (.inl v) (some (ξ, ψ (yOC C))) := by
+  sorry
+
+end HomsV2
+
+/-! ### `checkK5_toK` (review L-1): ℚ's G5 checks are the generic ones at `irrQZ`, `degOnePrimeQ` -/
+
+section ToK
+
+abbrev WQ := Risch.GC.IrrCert × Option Risch.NumField.ZCert
+
+def TorInput5.toK (i : G5.TorInput5) : TorInput5K ℚ WQ := ⟨i.C, i.B, i.mc, i.Bi, i.mci, WSupp.toK i.s, i.D⟩
+def KCert5.toK (c : G5.KCert5) : KCert5K ℚ WQ :=
+  ⟨c.p, c.m, c.ext.map FibreW.toK, c.A, c.E, c.pc, ⟨c.gw.s, c.gw.t⟩, c.L, SRep.toK c.rep⟩
+def TCert5.toK (t : G5.TCert5) : TCert5K ℚ WQ := ⟨t.m, t.ext.map FibreW.toK, t.pc, SRep.toK t.rep⟩
+
+/-- **K0-Q5 (v2).** For every `p` (prime or not): `atPrime` is `some` iff `p` is prime and
+`≡ 1 (mod n)`, and the readings through `ratRes` are `main`'s when `p ∤ den`. -/
+theorem checkK5_toK (inp : G5.TorInput5) (c : G5.KCert5) :
+    G5.checkK5 inp c = checkK5K irrQZ degOnePrimeQ (TorInput5.toK inp) (KCert5.toK c) := by
+  sorry
+
+theorem checkTor5_toK (inp : G5.TorInput5) (t : G5.TCert5) :
+    G5.checkTor5 inp t = checkTor5K irrQZ (TorInput5.toK inp) (TCert5.toK t) := by
+  sorry
+
+end ToK
+
 /-! ## D.6 The Schur lemmas (A.11's K0-P1–K0-P3, restated unchanged; K0-P4 is in D.1) -/
 
 theorem exists_prime_gt_dvd_eval (F : Polynomial ℤ) (hF : 0 < F.natDegree) (B : ℕ) :
@@ -4847,6 +5137,616 @@ theorem exists_prime_gt_pow_root (n : ℕ) (hn : 0 < n) (a : ℚ) (ha : a ≠ 0)
     ∃ p : ℕ, B < p ∧ p.Prime ∧ p % n = 1 % n ∧ ¬ p ∣ n ∧ ¬ (p : ℤ) ∣ a.num ∧ ¬ p ∣ a.den ∧
       ∃ y : ZMod p, y ^ n * (a.den : ZMod p) = (a.num : ZMod p) := by
   sorry
+
+/-! ## D.7 GCInt over `K` (review L-1): GI-D1–D5 under the fixed rewriting, the realization with
+`σ`, and the texts of H10's lemmas and class P's restatements. Under decision 1 GCInt's statements
+stay over `ℚ`; these texts are for when they are ported. -/
+
+namespace GI
+
+open Polynomial Risch.GC.K
+open scoped Differential
+
+universe u
+
+variable {K : Type} [Field K] [DecidableEq K] {W : Type} [Inhabited W]
+
+/-- G1's specialization `f(a, Y)` over `K` (`main`'s `Curve.spec` under the rewriting): the curve's
+irreducibility over `K(x)` is certified by `S` on it (GI-D2's `checkIrr` reads `checkIrrQ`). -/
+def specK (C : Curve K) (a : K) : Poly K :=
+  pXK ^ C.n + ((List.range C.n).map fun i => pCK ((C.low.getD i 0).eval a) * pXK ^ i).sum
+
+/-! ## GI-D1: the GI1 checkers (the spike's, verbatim) -/
+
+/-- `∂/∂x`, coefficientwise, of a polynomial in `y` (a list of `y`-coefficients). -/
+def ldx (u : List (Poly K)) : List (Poly K) := u.map CPolynomial.derivative
+
+/-- `∂/∂y` of a polynomial in `y`. -/
+def ldy (u : List (Poly K)) : List (Poly K) :=
+  (List.range (u.length - 1)).map fun i => pCK ((i + 1 : ℕ) : K) * lget u (i + 1)
+
+/-- `f = yⁿ + Σ lowᵢ yⁱ` as a list. -/
+def fL (C : Curve K) : List (Poly K) := C.low ++ [1]
+
+/-- `Σ_{k<n} g k` for lists. -/
+def lsum (n : ℕ) (g : ℕ → List (Poly K)) : List (Poly K) :=
+  (List.range n).foldl (fun acc k => ladd acc (g k)) []
+
+/-- **The derivative-matrix witness**: `E · bᵢ′ = Σₖ Mᵢₖ · bₖ`. Curve K-level, produced once. -/
+structure DerivW (K : Type) [Field K] [DecidableEq K] where
+  E : (Poly K)
+  M : Mat K
+
+/-- **GI-D1. The derivative-matrix check.** With `bᵢ = Nᵢ(y)/dᵢ` and `y′ = −f_x/f_y`,
+`f_y dᵢ² bᵢ′ = f_y (∂ₓNᵢ dᵢ − Nᵢ dᵢ′) − dᵢ ∂_yNᵢ f_x`; both sides of `E bᵢ′ = Σ Mᵢₖ bₖ` are
+multiplied by `f_y dᵢ² Π_k d_k` and compared mod `f`. -/
+def checkDeriv (C : Curve K) (B : OrderBasis K) (w : DerivW K) : Bool :=
+  let n := C.n
+  let num (j : ℕ) : List (Poly K) := B.num.getD j []
+  let dall := denExcept B n n
+  let fx := ldx (fL C)
+  let fy := ldy (fL C)
+  C.Valid && B.num.length == n && B.den.length == n && w.E != 0 &&
+  (List.range n).all (fun j => lget B.den j != 0 && (num j).length ≤ n) &&
+  (List.range n).all fun i =>
+    let N := num i
+    let d := lget B.den i
+    leqN n
+      (yreduce n C.low (lscale (w.E * dall)
+        (ladd (lmul fy (ladd (lscale d (ldx N)) (lscale (-(CPolynomial.derivative d)) N)))
+          (lscale (-d) (lmul (ldy N) fx)))))
+      (yreduce n C.low (lscale (d * d)
+        (lmul fy (lsum n fun k => lscale (mget w.M i k * denExcept B n k) (num k)))))
+
+/-- An element `Σⱼ cⱼ bⱼ / d`, by coordinates over a common denominator. -/
+structure BElt (K : Type) [Field K] [DecidableEq K] where
+  c : List (Poly K)
+  d : (Poly K)
+
+/-- **The Hermite witness**: the rational part `h`, the remainder `r`, and `s·r.d + t·r.d′ = 1`. -/
+structure HermW (K : Type) [Field K] [DecidableEq K] where
+  h : BElt K
+  r : BElt K
+  s : (Poly K)
+  t : (Poly K)
+
+/-- Coordinate `k` of `h′`, over the denominator `h.d² · E` (with `E bⱼ′ = Σ Mⱼₖ bₖ`):
+`E (Hₖ′ h.d − Hₖ h.d′) + h.d Σⱼ Hⱼ Mⱼₖ`. -/
+def dcoord (n : ℕ) (w : DerivW K) (h : BElt K) (k : ℕ) : (Poly K) :=
+  w.E * (CPolynomial.derivative (lget h.c k) * h.d - lget h.c k * CPolynomial.derivative h.d) +
+    h.d * ((List.range n).map fun j => lget h.c j * mget w.M j k).sum
+
+/-- **GI-D1. The Hermite check**: `g = h′ + r`, coordinate by coordinate (cross-multiplied), and
+`r.d` squarefree by a Bézout pair. -/
+def checkHerm (C : Curve K) (B : OrderBasis K) (w : DerivW K) (g : BElt K) (hw : HermW K) : Bool :=
+  let n := C.n
+  let H := hw.h
+  let R := hw.r
+  checkDeriv C B w && g.d != 0 && H.d != 0 && R.d != 0 &&
+  hw.s * R.d + hw.t * CPolynomial.derivative R.d == 1 &&
+  (List.range n).all fun k =>
+    lget g.c k * (H.d * H.d * w.E * R.d) ==
+      g.d * R.d * dcoord n w H k + lget R.c k * (g.d * H.d * H.d * w.E)
+
+/-- `uᵏ` by coordinates. -/
+def cpow (c : MaxCert K) (n : ℕ) (u : List (Poly K)) (k : ℕ) : List (Poly K) :=
+  (List.range k).foldl (fun acc _ => cmul c n acc u) c.one
+
+/-- **GI-D1. The nilpotency check:** `Gᵏ = D₁ · Q` coordinatewise (`r = G/D₁`). -/
+def checkNil (C : Curve K) (c : MaxCert K) (R : BElt K) (k : ℕ) (Q : List (Poly K)) : Bool :=
+  R.d != 0 && (List.range C.n).all fun j => lget (cpow c C.n R.c k) j == R.d * lget Q j
+
+/-! ## GI-D2: problem data, witnesses, the remaining checks -/
+
+/-- **GI-D2. Problem data:** the curve `f(x, y) = 0` and the integrand `g = (Σ numᵢ(x) yⁱ)/den(x)`,
+given independently of every witness (rule 9c: the basis is a witness). -/
+structure GInput (K : Type) [Field K] [DecidableEq K] where
+  C : Curve K
+  num : List (Poly K)
+  den : (Poly K)
+
+/-- The bad primes are listed: `A·f + Bc·f_y = Π πₖ^{exₖ}` over the listed fibres (polynomials in
+`y` over `K[x]`). Off the listed fibres, `f(α, Y)` is separable. -/
+structure CoverW (K : Type) [Field K] [DecidableEq K] where
+  ex : List ℕ
+  A : List (Poly K)
+  Bc : List (Poly K)
+
+/-- The linear-system witness: a solution `c` (indexed by `LIdx`, in `gIdx` order), or an
+inconsistency vector `lam` (indexed by coordinate `k < n` and power `xᵐ`). -/
+inductive LinW (K : Type) [Field K] [DecidableEq K] where
+  | sol (c : List K)
+  | incons (lam : List (List K))
+
+/-! ## ADR 0032 amendment B, AB-D1: the Eisenstein witness (signed off by the lead, 2026-11-21) -/
+
+/-- **AB-D1 (ADR 0032 amendment B).** An Eisenstein witness for `f = Yⁿ + Σ_{i<n} aᵢ(x) Yⁱ`
+(`aᵢ = C.low[i]`): `a₀ = π·U`, `aᵢ = π·qᵢ` for `1 ≤ i < n`, `s·π + t·π′ = 1` (`π` squarefree),
+`u·π + v·U = 1` (`gcd(π, U) = 1`). Witnesses only (rule 9c). The default (`π = 0`) fails `checkEis`. -/
+structure EisW (K : Type) [Field K] [DecidableEq K] where
+  pi : (Poly K)
+  U : (Poly K)
+  qs : List (Poly K)
+  s : (Poly K)
+  t : (Poly K)
+  u : (Poly K)
+  v : (Poly K)
+
+/-- **AB-D1. The Eisenstein check:** `deg π ≥ 1`, a valid curve, `a₀ = π·U`, `π | aᵢ` for
+`1 ≤ i < n` (by the quotients), and the two Bézout pairs. -/
+def checkEis (C : Curve K) (w : EisW K) : Bool :=
+  decide (1 ≤ w.pi.natDegree) && C.Valid &&
+  lget C.low 0 == w.pi * w.U &&
+  (List.range C.n).all (fun i => decide (i = 0) || lget C.low i == w.pi * lget w.qs i) &&
+  w.s * w.pi + w.t * CPolynomial.derivative w.pi == 1 &&
+  w.u * w.pi + w.v * w.U == 1
+
+/-- **GI-D2. The certificate** (witnesses only, rule 9c):
+* `a, irr` (G1's irreducibility); `B, mc` (`checkMax`); `Bi, mci` (`checkMaxAt` at infinity);
+* `s` (the fibres over the bad primes and the fibre at infinity, ADR 0029's `(WSuppK K W)`); `A` (a listed
+  place of residue degree 1, so the constant field is `K`: ADR 0029 D-S11/D-S12); `cov`;
+* `dw` (derivative matrix); `g` (the integrand in the basis); `hw` (Hermite); `k, Q` (nilpotency);
+* `qs` (per place over `∞`, the quotient series of the residue check); `lc` (ADR 0029's `L(D∞)`
+  certificate, for the `D∞` the run computes); `lin`. -/
+structure GCert (K : Type) [Field K] [DecidableEq K] (W : Type) [Inhabited W] where
+  a : K
+  irr : W
+  B : OrderBasis K
+  mc : MaxCert K
+  Bi : OrderBasis K
+  mci : MaxCert K
+  s : (WSuppK K W)
+  A : Bool × ℕ × ℕ
+  cov : CoverW K
+  dw : DerivW K
+  g : BElt K
+  hw : HermW K
+  k : ℕ
+  Q : List (Poly K)
+  qs : List (List (Poly K))
+  lc : LCert K
+  lin : LinW K
+  /-- **AB-D2 (ADR 0032 amendment B).** The Eisenstein witness; the default fails `checkEis`, so a
+  certificate without one is checked as before the amendment. -/
+  eis : EisW K := ⟨0, 0, [], 0, 0, 0, 0⟩
+
+/-- Equality of polynomials in `y` (lists, trailing zeros ignored). -/
+def leqY (u v : List (Poly K)) : Bool := (List.range (max u.length v.length)).all fun i => lget u i == lget v i
+
+/-- **GI-D2. The cover check.** -/
+def checkCover (C : Curve K) (s : (WSuppK K W)) (w : CoverW K) : Bool :=
+  w.ex.length == s.fins.length &&
+  leqY (ladd (lmul w.A (fL C)) (lmul w.Bc (ldy (fL C)))) [piPow (s.fins.map (·.π)) w.ex]
+
+/-- **GI-D2. The curve check:** irreducible over `K(x)` (G1), maximal bases at the finite primes
+and at infinity, a checked support, a listed place of residue degree 1 (the exact constant field)
+**or an Eisenstein witness** (ADR 0032 amendment B, AB-D2: absolute irreducibility directly), and
+the bad primes listed. -/
+def checkCurveG (S : IrrCertSystem K W) (inp : GInput K) (c : (GCert K W)) : Bool :=
+  (inp.C.Valid && S.check (specK inp.C c.a) c.irr) && checkSuppK S inp.C c.B c.mc c.Bi c.mci c.s &&
+  (if c.A.1 then c.A.2.2 < c.s.inf.places.length
+   else c.A.2.1 < c.s.fins.length && c.A.2.2 < ((c.s.fins.getD c.A.2.1 default).places).length) &&
+  ((c.s.placeAt c.A).μ.natDegree == 1 || checkEis inp.C c.eis) &&
+  checkCover inp.C c.s c.cov
+
+/-- **GI-D2. The source check:** `g = Σⱼ gⱼ bⱼ / g.d` equals `Σ numᵢ yⁱ / den` (cross-multiplied,
+mod `f`). -/
+def checkSrcG (inp : GInput K) (c : (GCert K W)) : Bool :=
+  let n := inp.C.n
+  let B := c.B
+  c.g.d != 0 && inp.den != 0 &&
+  leqN n
+    (yreduce n inp.C.low (lscale inp.den
+      (lsum n fun j => lscale (lget c.g.c j * denExcept B n j) (B.num.getD j []))))
+    (yreduce n inp.C.low (lscale (c.g.d * denExcept B n n) inp.num))
+
+/-- The residue check at one place `w` over `∞`, for `r = vecL R.c / R.d`. With
+`φ(r)·t^S·Q̃(t) = A(s, w)` (`infCoords`, `t = c·sᵉ`), the residue of `r dx` is a unit times the
+coefficient of `s^{e + eS}` in `A/Q̃`; `q` is the quotient series, checked by multiplication below the
+precision. -/
+def checkResInfAt (C : Curve K) (B : OrderBasis K) (R : BElt K) (w : (PlaceWK K W)) (q : List (Poly K)) : Bool :=
+  let (S, As) := infCoords C B (R.c.map fun c => [c]) R.d [0]
+  let N := w.ys.length
+  let T := max (w.M + 1) (N + 1)
+  let num := (w.elemSeries C.atInf (powBK (K := K) C.n) T (As.getD 0 [])).1
+  let Qd := R.d * denExcept B C.n C.n
+  let den := sevalQ w.μ T (recip Qd Qd.natDegree) (w.xs T)
+  let Kc : ℤ := w.e + w.e * S
+  decide (Kc < 0) ||
+    (decide (Kc < N) && (List.range (Kc.toNat + 1)).all (fun j =>
+      nred w.μ (lget (smul' w.μ T q den) j - lget num j) == 0) &&
+     nred w.μ (lget q Kc.toNat) == 0)
+
+/-- **GI-D2. No residue at any place over `∞`.** -/
+def checkResInf (C : Curve K) (c : (GCert K W)) : Bool :=
+  c.qs.length == c.s.inf.places.length &&
+  (c.s.inf.places.zip c.qs).all fun wq => checkResInfAt C c.B c.hw.r wq.1 wq.2
+
+/-- **GI-D2. `D∞`**, computed by the run: `max(0, e_P − ord_P r)` at each place over `∞` (`none` if
+an order is not exact within the precision), and `0` at the listed finite places; `D∞ = 0` when
+`r = 0` (so an exact integrand goes through the linear system with the solution `0`). -/
+def dInf (C : Curve K) (c : (GCert K W)) : Option Mults :=
+  let os := c.s.inf.places.map fun w => (ordInf C c.B c.hw.r.d w c.hw.r.c).map fun o => max 0 ((w.e : ℤ) - o)
+  if c.hw.r.c.all (· == 0) then
+    some ⟨c.s.fins.map (fun fw => fw.places.map fun _ => 0), c.s.inf.places.map fun _ => 0⟩
+  else if os.all Option.isSome then
+    some ⟨c.s.fins.map (fun fw => fw.places.map fun _ => 0), os.map (·.getD 0)⟩
+  else none
+
+/-- The index list of the certified basis `{xⁱ vⱼ : j < n, 0 ≤ i ≤ dⱼ}` (ADR 0029's `LIdx`). -/
+def gIdx (n : ℕ) (lc : LCert K) : List (ℕ × ℕ) :=
+  (List.range n).flatMap fun j => (List.range (lc.d.getD j 0 + 1).toNat).map fun i => (j, i)
+
+/-- The basis element `xⁱ vⱼ` as a `BElt K` (`vⱼ = vecL Nⱼ / δ`). -/
+def wElt (n : ℕ) (s : (WSuppK K W)) (lc : LCert K) (ji : ℕ × ℕ) : BElt K :=
+  ⟨(colN lc.N n ji.1).map (pXK ^ ji.2 * ·), piPow (s.fins.map (·.π)) lc.dexp⟩
+
+/-- The linear system's columns (`R.d · (xⁱvⱼ)′`, coordinate `k`, over `δ²E`) and right side
+(`R.c_k · δ² E`): `Σ c_{ji} (xⁱvⱼ)′ = r` iff `Σ c_{ji} col_{ji} = rhs`. -/
+def linCols (n : ℕ) (c : (GCert K W)) : List (List (Poly K)) :=
+  (gIdx n c.lc).map fun ji => (List.range n).map fun k => c.hw.r.d * dcoord n c.dw (wElt n c.s c.lc ji) k
+
+def linRhs (n : ℕ) (c : (GCert K W)) : List (Poly K) :=
+  let δ := piPow (c.s.fins.map (·.π)) c.lc.dexp
+  (List.range n).map fun k => lget c.hw.r.c k * (δ * δ * c.dw.E)
+
+/-- **GI-D2. The linear-system check.** -/
+def checkLinG (n : ℕ) (c : (GCert K W)) : Bool :=
+  let cols := linCols n c
+  let rhs := linRhs n c
+  match c.lin with
+  | .sol cs =>
+    cs.length == cols.length &&
+    (List.range n).all fun k =>
+      ((cs.zip cols).map fun cc => pCK cc.1 * lget cc.2 k).sum == lget rhs k
+  | .incons lam =>
+    let form (u : List (Poly K)) : K :=
+      ((List.range n).map fun k => ((List.range (lam.getD k []).length).map fun m =>
+        (lam.getD k []).getD m 0 * (lget u k).coeff m).sum).sum
+    cols.all (fun col => form col == 0) && form rhs != 0
+
+/-! ## GI-D3: the answer type and the run -/
+
+/-- **GI-D3.** Refusals, in the run's check order. -/
+inductive GRefuse where
+  | notCurve
+  | sourceMismatch
+  | hermiteRejected
+  | residueFinite
+  | residueAtInfinity
+  | boundRejected
+  | linRejected
+deriving DecidableEq, Repr
+
+/-- **GI-D3.** Answers. -/
+inductive GResult (W : Type) [Inhabited W] (inp : GInput K) where
+  | integral (c : (GCert K W))
+  | notElementary (c : (GCert K W))
+  | refused (r : GRefuse)
+
+/-- **GI-D4. The run** (a provenance body, rule 9c): every check is on the producer's witnesses
+against `inp`; `D∞` is computed. -/
+def rischGC (S : IrrCertSystem K W) (prod : GInput K → (GCert K W)) (inp : GInput K) : GResult W inp :=
+  let c := prod inp
+  let n := inp.C.n
+  if !checkCurveG S inp c then .refused .notCurve
+  else if !checkSrcG inp c then .refused .sourceMismatch
+  else if !checkHerm inp.C c.B c.dw c.g c.hw then .refused .hermiteRejected
+  else if !checkNil inp.C c.mc c.hw.r c.k c.Q then .refused .residueFinite
+  else if !checkResInf inp.C c then .refused .residueAtInfinity
+  else match dInf inp.C c with
+    | none => .refused .boundRejected
+    | some mD =>
+      if !checkLK S inp.C c.B c.mc c.Bi c.mci c.s mD c.lc then .refused .boundRejected
+      else if !checkLinG n c then .refused .linRejected
+      else match c.lin with
+        | .sol _ => .integral c
+        | .incons _ => .notElementary c
+
+/-! ## GI-D5: meaning -/
+
+/-- **GI-D5. A realization** of the curve in `L` over the constants `Ck`: `x′ = 1`, `f(x, y) = 0`,
+the constants are `Ck`, `L = Ck(x, y)`, and `[L : Ck(x)] = n` (amendment A1). -/
+structure GReal (inp : GInput K) (Ck L : Type u) [Field Ck] [Field L] [Differential L] [Algebra Ck L]
+    [CharZero L] where
+  /-- **(amendment D, v2)** the embedding of `K` into the constants (ADR 0052: realizations of the
+  `K`-stack carry `σ : K →+* Ck`, as HypK's do). -/
+  σK : K →+* Ck
+  x : L
+  y : L
+  x_deriv : x′ = 1
+  curve : inp.C.toPoly.eval₂ (Polynomial.eval₂RingHom ((algebraMap Ck L).comp σK) x) y = 0
+  const : ∀ k : Ck, (algebraMap Ck L k)′ = 0
+  constants : ∀ z : L, z′ = 0 → z ∈ (algebraMap Ck L).range
+  gen : IntermediateField.adjoin Ck {x, y} = ⊤
+  /-- **(ADR 0032 amendment A1, the lead 2026-11-15.)** `[L : Ck(x)] = n`. It holds for every curve
+  the checks accept: their constant field is exactly `K` (ADR 0029 D-S10), so `f` stays irreducible
+  over `Ck(x)`. Removing it needs regular-extension theory (`Ck ⊗_K FF C` a domain for every
+  algebraically closed `Ck`), recorded as follow-up (a). -/
+  deg : Module.finrank (IntermediateField.adjoin Ck {x}) L = inp.C.n
+
+variable {inp : GInput K} {Ck L : Type u} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L]
+  [Differential L] [Algebra Ck L] [CharZero L]
+
+/-- `p(x)` in `L`. -/
+noncomputable def GReal.vx (R : GReal inp Ck L) (p : (Poly K)) : L := (CPolynomial.toPoly p).eval₂ ((algebraMap Ck L).comp R.σK) R.x
+
+/-- `Σ uᵢ(x) yⁱ` in `L`. -/
+noncomputable def GReal.vy (R : GReal inp Ck L) (u : List (Poly K)) : L :=
+  ∑ i ∈ Finset.range u.length, R.vx (lget u i) * R.y ^ i
+
+/-- The integrand's value. -/
+noncomputable def GReal.gVal (R : GReal inp Ck L) : L := R.vy inp.num / R.vx inp.den
+
+/-- The basis element `bⱼ = Nⱼ(y)/dⱼ(x)` in `L`. -/
+noncomputable def GReal.bL (R : GReal inp Ck L) (B : OrderBasis K) (j : ℕ) : L :=
+  R.vy (B.num.getD j []) / R.vx (lget B.den j)
+
+/-- A `BElt K`'s value `Σⱼ cⱼ bⱼ / d` in `L`. -/
+noncomputable def GReal.eVal (R : GReal inp Ck L) (B : OrderBasis K) (e : BElt K) : L :=
+  (∑ j ∈ Finset.range inp.C.n, R.vx (lget e.c j) * R.bL B j) / R.vx e.d
+
+/-- The antiderivative an `integral` answer carries: `h + Σ c_{ji} xⁱ vⱼ`. -/
+noncomputable def GReal.antider (R : GReal inp Ck L) (c : (GCert K W)) : L :=
+  R.eVal c.B c.hw.h +
+    match c.lin with
+    | .sol cs => ((cs.zip (gIdx inp.C.n c.lc)).map fun cj =>
+        (algebraMap Ck L).comp R.σK cj.1 * R.eVal c.B (wElt inp.C.n c.s c.lc cj.2)).sum
+    | .incons _ => 0
+
+/-- **GI-D5. What an answer means**, about the integrand `g` in `x`, `y`. `integral`: `g` is the
+derivative of the certificate's antiderivative; `notElementary`: no elementary integral, new
+constants allowed. Refusals claim nothing. -/
+def GResult.Holds (R : GReal inp Ck L) : GResult W inp → Prop
+  | .integral c => R.gVal = (R.antider c)′
+  | .notElementary _ => ¬ HasElementaryIntegralAnyConstants L R.gVal
+  | .refused _ => True
+
+
+/-! ### D.7b The realization's map, the fibre's data over `σ`, and the texts (review L-1) -/
+
+section RealK
+
+variable {inp : GInput K} {Ck L : Type u} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L]
+  [Differential L] [Algebra Ck L] [CharZero L] [CharZero K]
+
+/-- `K → L` through the realization's `σ`. -/
+noncomputable def GReal.σL (R : GReal inp Ck L) : K →+* L := (algebraMap Ck L).comp R.σK
+
+/-- `x` is transcendental over `σ(K)` (`main`'s `GReal.aeval_x_ne_zero`, over `K`; the build proves
+it as `main` does: `x′ = 1` and the constants contain `σ(K)`). -/
+theorem GReal.eval_x_ne_zero (R : GReal inp Ck L) {p : Polynomial K} (hp : p ≠ 0) :
+    p.eval₂ R.σL R.x ≠ 0 := by
+  sorry
+
+/-- `Φ₀ : K(x) → L`, `x ↦ R.x`, `a ↦ σ(a)`. -/
+noncomputable def GReal.Φ₀ (R : GReal inp Ck L) : RatFunc K →+* L :=
+  RatFunc.liftRingHom (Polynomial.eval₂RingHom R.σL R.x) fun p hp =>
+    mem_nonZeroDivisors_of_ne_zero (R.eval_x_ne_zero (nonZeroDivisors.ne_zero hp))
+
+theorem GReal.eval₂_toPolyK (R : GReal inp Ck L) [Fact (Irreducible inp.C.toPolyK)] :
+    (inp.C.toPolyK).eval₂ R.Φ₀ R.y = 0 := by
+  sorry
+
+/-- `Φ : FF C → L`, `x ↦ R.x`, `y ↦ R.y`, `a ↦ σ(a)`: `σ`-linear by construction. -/
+noncomputable def GReal.toFF (R : GReal inp Ck L) [Fact (Irreducible inp.C.toPolyK)] : FF inp.C →+* L :=
+  AdjoinRoot.lift R.Φ₀ R.y R.eval₂_toPolyK
+
+abbrev GReal.Kx (R : GReal inp Ck L) : IntermediateField Ck L := IntermediateField.adjoin Ck {R.x}
+
+/-- `n` distinct embeddings over `τ`, pole-free at `w` (`main`'s `GReal.EmbOver`). -/
+def GReal.EmbOver (R : GReal inp Ck L) (τ : R.Kx →+* LaurentSeries Ck) (w : L) : Prop :=
+  ∃ σ' : Fin inp.C.n → (L →+* LaurentSeries Ck), Function.Injective σ' ∧
+    (∀ i, (σ' i).comp (algebraMap R.Kx L) = τ) ∧ ∀ i, Risch.GCInt.NN (σ' i w)
+
+end RealK
+
+section FibreK
+
+variable [CharZero K] {Ck : Type u} [Field Ck] [IsAlgClosed Ck] [CharZero Ck]
+variable {S : IrrCertSystem K W} {D : Curve K} [Fact (Irreducible D.toPolyK)] {Bd : OrderBasis K}
+  {fw : FibreWK K W} (σ : K →+* Ck) (hfib : checkFibreK S D Bd fw = true)
+
+/-- G2's expansion at place `i` (chosen, `K`-linear by amendment B). -/
+noncomputable def fibEpsK (i : Fin fw.places.length) :
+    FF D →+* LaurentSeries (Kμ (fw.places.get i).μ) :=
+  Classical.choose (exists_expansion (S := S) (C := D) Bd fw.π (fw.places.get i)
+    ((checkFibre_spec hfib).1 _ (List.get_mem _ _)))
+
+open Classical in
+/-- The roots in `Ck` of `μᵢ` mapped by `σ`. -/
+noncomputable def rootsμK (i : Fin fw.places.length) : Finset Ck :=
+  (((CPolynomial.toPoly (fw.places.get i).μ).map σ).roots).toFinset
+
+theorem mem_rootsμK {i : Fin fw.places.length} {θ : Ck} (h : θ ∈ rootsμK σ (fw := fw) i) :
+    (CPolynomial.toPoly (fw.places.get i).μ).eval₂ σ θ = 0 := by
+  sorry
+
+/-- `ρ_θ : K(θ) → Ck`, **over `σ`** (`main`'s `lift (algebraMap ℚ Ck) θ`). -/
+noncomputable def ρθK (i : Fin fw.places.length) (θ : rootsμK σ (fw := fw) i) :
+    Kμ (fw.places.get i).μ →+* Ck :=
+  AdjoinRoot.lift σ θ.1 (mem_rootsμK σ θ.2)
+
+include hfib in
+theorem lam_existsK (i : Fin fw.places.length) (θ : rootsμK σ (fw := fw) i) :
+    ∃ l : Ck, l ≠ 0 ∧ l ^ (fw.places.get i).e = (ρθK σ i θ (ev (fw.places.get i).μ (fw.places.get i).c))⁻¹ := by
+  sorry
+
+noncomputable def lamK (i : Fin fw.places.length) (θ : rootsμK σ (fw := fw) i) : Ck :=
+  Classical.choose (lam_existsK σ hfib i θ)
+
+open Classical in
+/-- The index set over `α₀` (`main`'s `FIdx`, with roots over `σ`). -/
+abbrev FIdxK (α₀ : Ck) : Type _ :=
+  (i : Fin fw.places.length) ×
+    ((rootsμK σ (fw := fw) i).filter fun θ => (CPolynomial.toPoly (fw.places.get i).α).eval₂ σ θ = α₀) ×
+    (Polynomial.nthRootsFinset (fw.places.get i).e (1 : Ck))
+
+open Classical in
+def FIdxK.θ {α₀ : Ck} (a : FIdxK σ (fw := fw) α₀) : rootsμK σ (fw := fw) a.1 :=
+  ⟨a.2.1.1, (Finset.mem_filter.1 a.2.1.2).1⟩
+
+include hfib in
+theorem fσ_facts {α₀ : Ck} (a : FIdxK σ (fw := fw) α₀) {E : ℕ}
+    (hE : ∀ i : Fin fw.places.length, (fw.places.get i).e ∣ E) (hE0 : 0 < E) :
+    lamK σ hfib a.1 a.θ * a.2.2.1 ≠ 0 ∧ 0 < E / (fw.places.get a.1).e := by
+  sorry
+
+end FibreK
+
+/-! #### H10 (review L-1): the four place lemmas over `K`, with agreement on `K` (class A) -/
+
+section H10
+
+variable [CharZero K] {inp : GInput K} {Ck L : Type u} [Field Ck] [IsAlgClosed Ck] [CharZero Ck]
+  [Field L] [Differential L] [Algebra Ck L] [CharZero L] (R : GReal inp Ck L)
+  [Fact (Irreducible inp.C.toPolyK)]
+
+/-- **K0-H10a (GCInt `GReal.exists_place_of_hom`).** `g` agrees with `σ` on `K`. -/
+theorem GReal.exists_place_of_homK (g : FF inp.C →+* LaurentSeries Ck)
+    (hK : ∀ a : K, g (algebraMap K (FF inp.C) a) = HahnSeries.C (R.σK a))
+    (hs : ∀ r : Ck, g (xF inp.C) ≠ algebraMap Ck _ r) :
+    ∃ p : Risch.GCInt.DPlace Ck L, p.φ.comp R.toFF = g := by
+  sorry
+
+/-- **K0-H10b (`…Inf`).** `g` agrees with `σ` on `K` (`phiInf` is `K`-linear, amendment C). -/
+theorem GReal.exists_place_of_homInfK [Fact (Irreducible inp.C.atInf.toPolyK)]
+    (g : FF inp.C.atInf →+* LaurentSeries Ck)
+    (hK : ∀ a : K, g (algebraMap K (FF inp.C.atInf) a) = HahnSeries.C (R.σK a))
+    (hs : ∀ r : Ck, g (xF inp.C.atInf) ≠ algebraMap Ck _ r) :
+    ∃ p : Risch.GCInt.DPlace Ck L, p.φ.comp R.toFF = g.comp (phiInf inp.C).toRingHom := by
+  sorry
+
+/-- **K0-H10c (`GReal.exists_witnessedPlace`).** The lift is over the realization's `σ`. -/
+theorem GReal.exists_witnessedPlaceK {w : PlaceWK K W} [Fact (Irreducible (CPolynomial.toPoly w.μ))]
+    (ε : FF inp.C →+* LaurentSeries (Kμ w.μ)) (hε : IsExpansion inp.C w (RingEquiv.refl _) ε)
+    (hc : ev w.μ w.c ≠ 0) (he : 1 ≤ w.e) (θ : Ck)
+    (hθ : (CPolynomial.toPoly w.μ).eval₂ R.σK θ = 0) :
+    ∃ p : Risch.GCInt.DPlace Ck L,
+      p.φ.comp R.toFF = (Risch.GCInt.lmap (AdjoinRoot.lift R.σK θ hθ)).comp ε := by
+  sorry
+
+/-- **K0-H10d (`…Inf`).** -/
+theorem GReal.exists_witnessedPlaceInfK [Fact (Irreducible inp.C.atInf.toPolyK)] {w : PlaceWK K W}
+    [Fact (Irreducible (CPolynomial.toPoly w.μ))]
+    (ε : FF inp.C.atInf →+* LaurentSeries (Kμ w.μ)) (hε : IsExpansion inp.C.atInf w (RingEquiv.refl _) ε)
+    (hc : ev w.μ w.c ≠ 0) (he : 1 ≤ w.e) (θ : Ck)
+    (hθ : (CPolynomial.toPoly w.μ).eval₂ R.σK θ = 0) :
+    ∃ p : Risch.GCInt.DPlace Ck L,
+      p.φ.comp R.toFF =
+        ((Risch.GCInt.lmap (AdjoinRoot.lift R.σK θ hθ)).comp ε).comp (phiInf inp.C).toRingHom := by
+  sorry
+
+end H10
+
+/-! #### Class P (review L-1): the seven restatements. `Φ` arbitrary → `hΦ` stated (redundant given
+`hP` and amendment B, but the rule asks for it); `phiInf` is `K`-linear by amendment C. -/
+
+section ClassP
+
+open Classical
+
+variable [CharZero K] {inp : GInput K} {Ck L : Type u} [Field Ck] [IsAlgClosed Ck] [CharZero Ck]
+  [Field L] [Differential L] [Algebra Ck L] [CharZero L] (R : GReal inp Ck L)
+  [Fact (Irreducible inp.C.toPolyK)] {S : IrrCertSystem K W}
+
+/-- **K0-P-a (`GReal.descent_at_place`).** -/
+theorem GReal.descent_at_placeK {D : Curve K} [Fact (Irreducible D.toPolyK)] {B' : OrderBasis K}
+    {π : Poly K} {w : PlaceWK K W} [Fact (Irreducible (CPolynomial.toPoly w.μ))]
+    (pc : PlaceCheck S D B' π w) (ε : FF D →+* LaurentSeries (Kμ w.μ))
+    (Φ : FF inp.C →+* FF D) (hΦ : ∀ a : K, Φ (algebraMap K (FF inp.C) a) = algebraMap K (FF D) a)
+    (P : ∀ θ : Ck, (CPolynomial.toPoly w.μ).eval₂ R.σK θ = 0 → Risch.GCInt.DPlace Ck L)
+    (hP : ∀ θ hθ, (P θ hθ).φ.comp R.toFF =
+      ((Risch.GCInt.lmap (AdjoinRoot.lift R.σK θ hθ)).comp ε).comp Φ)
+    {ι : Type*} [Fintype ι] (γ : ι → Ck) (hγ : letI := R.σK.toAlgebra; LinearIndependent K γ)
+    (z : ι → FF inp.C) (v : L) (hvz : v = ∑ s, algebraMap Ck L (γ s) * R.toFF (z s)) (b : ℤ)
+    (hb : ∀ θ hθ, ∀ n < b, ((P θ hθ).φ v).coeff n = 0) (s : ι) :
+    (b : WithTop ℤ) ≤ HahnSeries.orderTop (ε (Φ (z s))) := by
+  sorry
+
+/-- **K0-P-b (`GReal.v_bound_inf`).** -/
+theorem GReal.v_bound_infK (c : GCert K W) (hc : checkCurveG S inp c = true)
+    (hh : checkHerm inp.C c.B c.dw c.g c.hw = true) {mD : Mults} (hD : dInf inp.C c = some mD) {v : L}
+    (hv : v′ = R.eVal c.B c.hw.r) (i : Fin c.s.inf.places.length)
+    [Fact (Irreducible (CPolynomial.toPoly (c.s.inf.places.get i).μ))]
+    (pc : PlaceCheck S inp.C.atInf c.Bi pXK (c.s.inf.places.get i))
+    {ε : FF inp.C.atInf →+* LaurentSeries (Kμ (c.s.inf.places.get i).μ)}
+    (hε : IsExpansion inp.C.atInf (c.s.inf.places.get i) (RingEquiv.refl _) ε) (θ : Ck)
+    (hθ : (CPolynomial.toPoly (c.s.inf.places.get i).μ).eval₂ R.σK θ = 0) (p : Risch.GCInt.DPlace Ck L)
+    (hp : p.φ.comp R.toFF = ((Risch.GCInt.lmap (AdjoinRoot.lift R.σK θ hθ)).comp ε).comp
+      (phiInf inp.C).toRingHom) :
+    p.φ v = 0 ∨ -mD.inf.getD i 0 ≤ (p.φ v).order := by
+  sorry
+
+/-- **K0-P-c (`GReal.res_r_inf`).** -/
+theorem GReal.res_r_infK {B : OrderBasis K} {mc : MaxCert K} (hmax : BasisFacts inp.C B mc)
+    (hn : 0 < inp.C.n) {Bi : OrderBasis K} {r : BElt K} (hr : r.d ≠ 0) {w : PlaceWK K W}
+    [Fact (Irreducible (CPolynomial.toPoly w.μ))] (pc : PlaceCheck S inp.C.atInf Bi pXK w)
+    {ε : FF inp.C.atInf →+* LaurentSeries (Kμ w.μ)} (hε : IsExpansion inp.C.atInf w (RingEquiv.refl _) ε)
+    {q : List (Poly K)} (hq : checkResInfAt inp.C B r w q = true) (θ : Ck)
+    (hθ : (CPolynomial.toPoly w.μ).eval₂ R.σK θ = 0) (p : Risch.GCInt.DPlace Ck L)
+    (hp : p.φ.comp R.toFF = ((Risch.GCInt.lmap (AdjoinRoot.lift R.σK θ hθ)).comp ε).comp
+      (phiInf inp.C).toRingHom) :
+    p.res (R.eVal B r) = 0 := by
+  sorry
+
+variable {D : Curve K} [Fact (Irreducible D.toPolyK)] {Bd : OrderBasis K} {mcd : MaxCert K}
+  {fw : FibreWK K W} (hfib : checkFibreK S D Bd fw = true) (Φ : FF inp.C ≃+* FF D)
+  (P : ∀ i (θ : rootsμK R.σK (fw := fw) i), Risch.GCInt.DPlace Ck L)
+  {E : ℕ} (hE : ∀ i : Fin fw.places.length, (fw.places.get i).e ∣ E) (hE0 : 0 < E)
+
+/-- The embedding of an index (`main`'s `fσ`): `lsub(λζ, E/e) ∘ φ_{i,θ}`. -/
+noncomputable def fσK {α₀ : Ck} (a : FIdxK R.σK (fw := fw) α₀) : L →+* LaurentSeries Ck :=
+  (Risch.GCInt.lsub (lamK R.σK hfib a.1 a.θ * a.2.2.1) (fσ_facts R.σK hfib a hE hE0).1
+    (E / (fw.places.get a.1).e) (fσ_facts R.σK hfib a hE hE0).2).comp (P a.1 a.θ).φ
+
+/-- **K0-P-d (`card_FIdx_le`).** -/
+theorem card_FIdx_leK (hmaxd : BasisFacts D Bd mcd)
+    (hΦ : ∀ a : K, Φ (algebraMap K (FF inp.C) a) = algebraMap K (FF D) a)
+    (hP : ∀ i θ, (P i θ).φ.comp R.toFF =
+      ((Risch.GCInt.lmap (ρθK R.σK i θ)).comp (fibEpsK hfib i)).comp Φ.toRingHom)
+    (α₀ : Ck) (τ : R.Kx →+* LaurentSeries Ck)
+    (hτ : ∀ a : FIdxK R.σK (fw := fw) α₀, (fσK R hfib P hE hE0 a).comp (algebraMap R.Kx L) = τ) :
+    Fintype.card (FIdxK R.σK (fw := fw) α₀) ≤ inp.C.n := by
+  sorry
+
+/-- **K0-P-e (`embOver_fibre`).** -/
+theorem embOver_fibreK (hmaxd : BasisFacts D Bd mcd)
+    (hΦ : ∀ a : K, Φ (algebraMap K (FF inp.C) a) = algebraMap K (FF D) a)
+    (hP : ∀ i θ, (P i θ).φ.comp R.toFF =
+      ((Risch.GCInt.lmap (ρθK R.σK i θ)).comp (fibEpsK hfib i)).comp Φ.toRingHom)
+    (hDn : D.n = inp.C.n) (hn : 0 < inp.C.n) (w : L)
+    (hNN : ∀ i θ, Risch.GCInt.NN ((P i θ).φ w)) (τ : Ck → (R.Kx →+* LaurentSeries Ck))
+    (hτ : ∀ α₀ ∈ (Finset.univ : Finset (Fin fw.places.length)).biUnion (fun i =>
+        (rootsμK R.σK (fw := fw) i).image fun θ => (CPolynomial.toPoly (fw.places.get i).α).eval₂ R.σK θ),
+      ∀ a : FIdxK R.σK (fw := fw) α₀, (fσK R hfib P hE hE0 a).comp (algebraMap R.Kx L) = τ α₀) :
+    ∀ α₀ ∈ (Finset.univ : Finset (Fin fw.places.length)).biUnion (fun i =>
+        (rootsμK R.σK (fw := fw) i).image fun θ => (CPolynomial.toPoly (fw.places.get i).α).eval₂ R.σK θ),
+      R.EmbOver (τ α₀) w := by
+  sorry
+
+/-- **K0-P-f (`fσ_injective`).** -/
+theorem fσ_injectiveK (hmaxd : BasisFacts D Bd mcd)
+    (hΦ : ∀ a : K, Φ (algebraMap K (FF inp.C) a) = algebraMap K (FF D) a)
+    (hP : ∀ i θ, (P i θ).φ.comp R.toFF =
+      ((Risch.GCInt.lmap (ρθK R.σK i θ)).comp (fibEpsK hfib i)).comp Φ.toRingHom) (α₀ : Ck) :
+    Function.Injective (fσK R hfib P hE hE0 (α₀ := α₀)) := by
+  sorry
+
+/-- **K0-P-g (`fσ_val`).** -/
+theorem fσ_valK (hΦ : ∀ a : K, Φ (algebraMap K (FF inp.C) a) = algebraMap K (FF D) a)
+    (hP : ∀ i θ, (P i θ).φ.comp R.toFF =
+      ((Risch.GCInt.lmap (ρθK R.σK i θ)).comp (fibEpsK hfib i)).comp Φ.toRingHom)
+    {α₀ : Ck} (a : FIdxK R.σK (fw := fw) α₀) (z : FF D) :
+    fσK R hfib P hE hE0 a (R.toFF (Φ.symm z)) =
+      Risch.GCInt.lsub (lamK R.σK hfib a.1 a.θ * a.2.2.1) (fσ_facts R.σK hfib a hE hE0).1
+        (E / (fw.places.get a.1).e) (fσ_facts R.σK hfib a hE hE0).2
+        (Risch.GCInt.lmap (ρθK R.σK a.1 a.θ) (fibEpsK hfib a.1 z)) := by
+  sorry
+
+end ClassP
+
+end GI
 
 end Risch.K0D
 ```
