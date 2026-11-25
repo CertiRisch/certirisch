@@ -22,6 +22,23 @@ from pathlib import Path
 
 FRAC_RECORD = 0.5
 FILES = ("run_tests.tsv", "kernel_examples.tsv")
+# a gate that stops early leaves the phase logs unmerged (scripts/ci_local/run_steps.py merges them
+# into run_tests.tsv only when both phases ran): review M-3, the timeout of K0-2b's first gate is
+# in run_tests.parallel.tsv only
+PHASES = ("run_tests.parallel.tsv", "run_tests.timed.tsv")
+
+
+def tsvs(out):
+    """(state, paths): `ok` with run_tests.tsv and kernel_examples.tsv; `partial` with whatever
+    per-file logs exist (the phase logs when run_tests.tsv is absent); `missing` with none."""
+    out = Path(out)
+    tests = [out / FILES[0]] if (out / FILES[0]).is_file() else [out / n for n in PHASES if (out / n).is_file()]
+    kern = [out / FILES[1]] if (out / FILES[1]).is_file() else []
+    if (out / FILES[0]).is_file() and kern:
+        return "ok", tests + kern
+    if tests or kern:
+        return "partial", tests + kern
+    return "missing", []
 
 
 def limits(src):
@@ -37,10 +54,10 @@ def limits(src):
     return limit
 
 
-def rows(out, limit):
+def rows(out, limit, paths=None):
     res = []
-    for name in FILES:
-        for r in csv.DictReader(open(Path(out) / name), delimiter="\t"):
+    for path in (paths if paths is not None else [Path(out) / n for n in FILES]):
+        for r in csv.DictReader(open(path), delimiter="\t"):
             lim = limit(r["file"])
             secs = float(r["secs"])
             ratio = None if lim is None else secs / lim
@@ -60,13 +77,16 @@ def main(argv):
         print("<!-- headroom: skipped -->")
         print("Lean lanes skipped (no relevant change): no per-file times in this run.")
         return 0
-    absent = [n for n in FILES if not (Path(out) / n).is_file()]
-    if absent:
+    state, paths = tsvs(out)
+    if state == "missing":
         print("<!-- headroom: missing -->")
-        print(f"Per-file times missing: {', '.join(absent)} (the lanes ran).")
+        print("Per-file times missing: no run_tests.tsv, phase log or kernel_examples.tsv (the lanes ran).")
         return 0
-    rs = rows(out, limits(src))
-    print("<!-- headroom: ok -->")
+    rs = rows(out, limits(src), paths)
+    print(f"<!-- headroom: {state} -->")
+    if state == "partial":
+        print(f"Partial: read {', '.join(p.name for p in paths)} (the gate stopped before merging them).")
+        print()
     print("| File | Status | Time (s) | Limit (s) | Ratio |")
     print("|---|---|---|---|---|")
     for f, secs, lim, ratio, st in rs:

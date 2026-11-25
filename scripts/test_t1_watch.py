@@ -79,34 +79,69 @@ def main():
         check("headroom: lanes skipped", "<!-- headroom: skipped -->" in section(out, src, "skip"), True)
         (t / "out2").mkdir()
         (t / "out2/run_tests.tsv").write_text(HDR)
-        check("headroom: kernel_examples.tsv missing is said", "<!-- headroom: missing -->" in section(t / "out2", src), True)
+        check("headroom: kernel_examples.tsv absent gives a partial table", "<!-- headroom: partial -->" in section(t / "out2", src), True)
+        (t / "out3").mkdir()
+        check("headroom: no per-file log at all is said (missing)", "<!-- headroom: missing -->" in section(t / "out3", src), True)
 
         recs = t / "recs"
         recs.mkdir()
         (recs / "a.md").write_text(record([("2026-11-24T10:00:00Z", "passed", "no", sec)]))
-        rc, o = capture(t1_watch.main, [str(recs)])
+        rc, o = capture(t1_watch.main, [str(recs), "--runs", str(t / "norun")])
         check("t1_watch: exit 0", rc, 0)
         check("t1_watch: watched files", sorted(l.split()[1] for l in o.splitlines() if l.startswith("watch ")),
               ["Test/A.lean", "Test/B.lean", "Test/Kernel/K.lean", "Test/T.lean"])
         check("t1_watch: exactly 70% is not watched", "watch Test/E.lean" in o, False)
         # a newer FAILED run is passed over; a newer passed run without a table is an error
         (recs / "b.md").write_text(record([("2026-11-24T11:00:00Z", "FAILED", "no", "")]))
-        check("t1_watch: a newer FAILED run is passed over", capture(t1_watch.main, [str(recs)])[0], 0)
+        check("t1_watch: a newer FAILED run is passed over", capture(t1_watch.main, [str(recs), "--runs", str(t / "norun")])[0], 0)
         (recs / "c.md").write_text(record([("2026-11-24T12:00:00Z", "passed", "no", "")]))
-        check("t1_watch: newest passed run without a table: error", capture(t1_watch.main, [str(recs)])[0], 2)
-        (recs / "c.md").write_text(record([("2026-11-24T12:00:00Z", "passed", "no", section(t / "out2", src))]))
-        check("t1_watch: newest passed run with times missing: error", capture(t1_watch.main, [str(recs)])[0], 2)
+        check("t1_watch: newest passed run without a table: error", capture(t1_watch.main, [str(recs), "--runs", str(t / "norun")])[0], 2)
+        (recs / "c.md").write_text(record([("2026-11-24T12:00:00Z", "passed", "no", section(t / "out3", src))]))
+        check("t1_watch: newest passed run with times missing: error", capture(t1_watch.main, [str(recs), "--runs", str(t / "norun")])[0], 2)
         (recs / "c.md").write_text(record([("2026-11-24T12:00:00Z", "passed", "no", section(out, src, "skip"))]))
-        rc, o = capture(t1_watch.main, [str(recs)])
+        rc, o = capture(t1_watch.main, [str(recs), "--runs", str(t / "norun")])
         check("t1_watch: a skipped run is passed over for the older one", (rc, "a.md" in o), (0, True))
         (recs / "c.md").write_text(record([("2026-11-24T12:00:00Z", "passed", "yes", sec)]))
-        rc, o = capture(t1_watch.main, [str(recs)])
+        rc, o = capture(t1_watch.main, [str(recs), "--runs", str(t / "norun")])
         check("t1_watch: a busy run is read and named", (rc, "Busy: yes" in o), (0, True))
-        rc, o = capture(t1_watch.main, [str(recs), "--frac", "0.5"])
+        rc, o = capture(t1_watch.main, [str(recs), "--frac", "0.5", "--runs", str(t / "norun")])
         check("t1_watch: --frac 0.5 watches more", "watch Test/D.lean" in o, True)
         empty = t / "empty"
         empty.mkdir()
-        check("t1_watch: no passed run: error", capture(t1_watch.main, [str(empty)])[0], 2)
+        check("t1_watch: no passed run: error", capture(t1_watch.main, [str(empty), "--runs", str(t / "norun")])[0], 2)
+
+        # review M-3: the newest gate run directories, failed gates included
+        (recs / "c.md").unlink()
+        runs = t / "runs"
+        def rundir(name, files):
+            o = runs / name / "out"
+            o.mkdir(parents=True)
+            for fn, text in files.items():
+                (o / fn).write_text(HDR + text)
+        ok_row = "Test/Zq1.lean\tparallel\tok\t0\t100.0\t1\t1\n"
+        rundir("aaaa-20261101T000000Z", {"run_tests.tsv": "Test/Zold.lean\tparallel\tTIMEOUT\t-9\t300.0\t1\t1\n",
+                                         "kernel_examples.tsv": ""})                      # 4th newest: ignored
+        rundir("bbbb-20261102T000000Z", {"run_tests.tsv": "Test/Zfast.lean\tparallel\tok\t0\t250.0\t1\t1\n",
+                                         "kernel_examples.tsv": ""})                      # 0.833: watched
+        rundir("cccc-20261103T000000Z", {"run_tests.parallel.tsv":
+                                         "Test/Zto.lean\tparallel\ttimeout\t-9\t300.2\t1\t1\n" + ok_row})  # failed gate
+        (runs / "dddd-20261104T000000Z" / "out").mkdir(parents=True)                 # stopped before tests
+        rundir("eeee-20261105T000000Z", {"run_tests.tsv": ok_row, "kernel_examples.tsv": ""})
+        (runs / "not-a-run").mkdir()
+        rc, o = capture(t1_watch.main, [str(recs), "--runs", str(runs)])
+        w = sorted({l.split()[1] for l in o.splitlines() if l.startswith("watch ")})
+        check("runs: exit 0", rc, 0)
+        check("runs: a failed gate's phase log is read (its timeout watched)", "watch Test/Zto.lean timeout" in o, True)
+        check("runs: a passed run's slow file watched", "Test/Zfast.lean" in w, True)
+        check("runs: only the 3 newest runs with times (the 4th is ignored)", "Test/Zold.lean" in w, False)
+        check("runs: a run without times is skipped and named", "dddd-20261104T000000Z: no per-file times" in o, True)
+        check("runs: the record's rows are kept", "Test/A.lean" in w, True)
+        check("runs: --last 1 reads only the newest", "Test/Zto.lean" in capture(t1_watch.main, [str(recs), "--runs", str(runs), "--last", "1"])[1], False)
+        rc, o = capture(t1_watch.main, [str(recs), "--runs", str(t / "nope")])
+        check("runs: a missing runs directory is named, the record used", (rc, "no run directories" in o), (0, True))
+        part = section(runs / "cccc-20261103T000000Z" / "out", src)
+        check("headroom: a gate stopped mid-way gives a partial table with its timeout",
+              ("<!-- headroom: partial -->" in part, "`Test/Zto.lean` | timeout" in part), (True, True))
     print(f"test_t1_watch: {'all cases ok' if not FAILS else f'{len(FAILS)} failures'}")
     return 1 if FAILS else 0
 
