@@ -14,16 +14,20 @@ Exit 0 otherwise.
 
 **Run directories (amendment D review M-3, the lead 2026-11-24).** A failed gate pushes nothing to
 `main`, so its record never reaches RECORD_DIR, and a timeout would not be seen. So the list also
-reads the N newest gate run directories in RUNS_DIR (default ~/scratch/ci-local/runs, N = 3; by the
-stamp in the directory name, `<sha12>-<YYYYMMDDTHHMMSSZ>`), **whatever their outcome**, from their
-`out/run_tests.tsv` and `out/kernel_examples.tsv`, with scripts/ci_local/headroom.py's reading. A run
-directory's source checkout is removed after its gate, so their limits are this checkout's
-`run_tests.py` (named in the output). A run directory without per-file times (a gate stopped before
+reads, among the gate run directories in RUNS_DIR (default ~/scratch/ci-local/runs; newest first by
+the stamp in the directory name, `<sha12>-<YYYYMMDDTHHMMSSZ>`), **the N newest that have per-file times**
+(N = 3), whatever their outcome, from their `out/run_tests.tsv` and `out/kernel_examples.tsv`, with
+scripts/ci_local/headroom.py's reading; so it can reach past newer directories without times. Each
+run directory's busy state (scripts/ci_local/busy_report.awk on its `out/host.tsv`) is named. A run
+directory's source checkout is removed after its gate, so **their ratios are against this
+checkout's `run_tests.py` limits** (named in the output): after a limit change an old row's ratio can
+be off; a row that did not pass is watched by its status whatever its ratio. A run directory without per-file times (a gate stopped before
 the tests) is skipped and named. RUNS_DIR missing: named, and the record alone is used.
 """
 
 import os
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -68,6 +72,20 @@ def opt(args, name, default):
     return default
 
 
+def busy_of(out):
+    """The run's busy state, as its record would say (busy_report.awk on out/host.tsv)."""
+    host = out / "host.tsv"
+    awk = Path(__file__).resolve().parent / "ci_local" / "busy_report.awk"
+    if not host.is_file():
+        return "unknown (no host.tsv)"
+    try:
+        r = subprocess.run(["awk", "-F\t", "-v", f"nproc={os.cpu_count()}", "-f", str(awk), str(host)],
+                           capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        return f"unknown ({e})"
+    return r.stdout.strip().split(":")[0] if r.returncode == 0 and r.stdout.strip() else "unknown"
+
+
 def from_runs(runs, last, frac):
     """(lines, watched) from the `last` newest run directories with per-file times."""
     lines, watched = [], []
@@ -87,7 +105,7 @@ def from_runs(runs, last, frac):
             continue
         taken += 1
         lines.append(f"t1_watch: run {d.name} ({state}: {', '.join(p.name for p in paths)}; "
-                     "limits from this checkout's run_tests.py)")
+                     f"Busy: {busy_of(out)}; ratios against this checkout's run_tests.py limits)")
         for f, secs, lim, ratio, st in headroom.rows(out, limit, paths):
             if st != "ok" or (ratio is not None and ratio > frac):
                 watched.append((f, st, secs, lim, ratio, d.name))
@@ -112,9 +130,12 @@ def main(argv):
         state, rows = table(body)
         if state == "skipped":
             continue
-        if state not in ("ok", "partial"):
+        # a passed gate has both per-file tables; `partial` there means a lost table, so it is an
+        # error like `missing` (review M-2′, the lead 2026-11-24); `partial` is read only from run
+        # directories (a gate stopped mid-way)
+        if state != "ok":
             print(f"t1_watch: ERROR: the newest passed run ({name}, {started}) has "
-                  f"{'no headroom table' if state is None else 'per-file times missing'}")
+                  f"{'no headroom table' if state is None else f'per-file times {state}'}")
             return 2
         busy = re.search(r"^- Busy: (yes|no)", body, re.M)
         print(f"t1_watch: {name}, run {started}" +
