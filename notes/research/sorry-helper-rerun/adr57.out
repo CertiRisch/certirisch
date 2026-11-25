@@ -1,0 +1,28 @@
+memory cap (rule 13): 16384 MB per compile
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (57.6 s, peak 5240 MB)
+G1 checkPlaceK: pi's irreducibility dropped: 4 #guard failures, 0 other errors -> caught
+G2 checkPlaceK: mu's irreducibility dropped: 4 #guard failures, 0 other errors -> caught
+G3 checkPlaceK: Hensel derivative weight i -> 1: 78 #guard failures, 0 other errors -> caught
+G4 checkFibreK: sum e f == n -> <= n: 3 #guard failures, 0 other errors -> caught
+G5 checkFibreK: separator order at P_i strict -> weak: 3 #guard failures, 0 other errors -> caught
+G6 checkMaxAt: disc = a w dropped: 2 #guard failures, 0 other errors -> caught
+G7 checkMax: cofactor constant dropped: 2 #guard failures, 0 other errors -> caught
+G8 recip: k + 1 -> k + 2 terms: 36 #guard failures, 2 other errors -> caught
+G9 sevalQ: Horner order reversed: 90 #guard failures, 1 other errors -> caught
+G10 irrQZ: the ZCert half dropped: 2 #guard failures, 2 other errors -> caught
+G11 irrQZ: producer gives no ZCert: 2 #guard failures, 1 other errors -> caught
+G12 degOnePrimeQ: residue num only: 1 #guard failures, 0 other errors -> caught
+G13 degOnePrimeQ: congruence dropped from the search: 2 #guard failures, 0 other errors -> caught
+G14 baseChange: coefficients not mapped (zero): 15 #guard failures, 0 other errors -> caught
+G15 checkSuppK: distinct fibre polynomials dropped: 1 #guard failures, 0 other errors -> caught
+G16 checkLK: K4 (N S = h delta I) dropped: 1 #guard failures, 0 other errors -> caught
+G17 checkLK: K5 left inverses dropped: 5 #guard failures, 0 other errors -> caught
+G18 checkPrinK: a * a^-1 = 1 dropped: 1 #guard failures, 0 other errors -> caught
+G19 checkRedK: residue degree 1 dropped: 2 #guard failures, 0 other errors -> caught
+G20 checkRedK: d_j < 0 -> <= 0: 2 #guard failures, 0 other errors -> caught
+G21 checkPlaceK: uniformizer order == -> >=: 3 #guard failures, 0 other errors -> caught
+G22 ordFin: order off by one: 11 #guard failures, 0 other errors -> caught
+G23 checkPlaceK: residue generator value dropped: 3 #guard failures, 0 other errors -> caught
+G24 checkLK: K2 membership at finite places dropped: 3 #guard failures, 0 other errors -> caught
+summary: 24 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory []
+exit 0
