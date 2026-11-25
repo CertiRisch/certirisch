@@ -835,6 +835,7 @@ import Risch.G5.K.SheetZero
 import Risch.G5.K.SheetZero2
 import Risch.G5.K.InfBound
 import Risch.G5.K.RedBridge
+import Risch.G5.K.LiftDiv
 import Risch.NonVac.Algebraic
 import Risch.NonVac.Defs
 import Risch.NonVac.Ev
