@@ -846,6 +846,7 @@ import Risch.G5.K.RedPrincipal
 import Risch.G5.K.S5Psi
 import Risch.G5.K.S5Coords
 import Risch.G5.K.Gauss
+import Risch.G5.K.RiemPlace
 import Risch.NonVac.Algebraic
 import Risch.NonVac.Defs
 import Risch.NonVac.Ev
