@@ -4530,6 +4530,57 @@ opened ones).
 | `GoodPrime` | `isInt_zero_res_zero` (the service's embedding, by `R.Realizes σ`) |
 | `Defs` (D.1) | `DegOnePrime.Realizes.isInt_iff`, `.res_eq`, `DegOnePrimeSystem.realizes`, and the generated `DegOnePrimeSystem.mk.inj`, `.injEq`, `.sizeOf_spec`; `degOnePrimeQ`'s generated proof terms |
 
+**T1 at step 1 (2026-11-25): fired on `main`'s own headroom.** The hand list (§8, with `Adr39M4`)
+and `t1_watch.py`'s data list (`G5NonVacK`, `Route2SqSlow01`–`04`, `M2IChecks`), each timed solo
+under the lock, all of `main` (`~/scratch/wt-k03`) first, then all of step 1 (`45993b4c`). Projected =
+latest gate time × (step 1 / `main`); every run exit 0; peaks within 1% of `main`'s.
+
+| file | gate / limit | main solo | step 1 (ratio) | projected | 80% line |
+|---|---|---|---|---|---|
+| `Adr38Tests` | 173.7 / 300 | 72.5 | 69.3 (0.955) | 166.0 | 240 ok |
+| `Adr38HGenus` | 166.7 / 300 | 59.3 | 57.1 (0.963) | 160.6 | 240 ok |
+| `Adr38HGenus6` | 159.9 / 300 | 56.5 | 55.0 (0.972) | 155.5 | 240 ok |
+| `Adr38HGenus6b` | 160.3 / 300 | 59.3 | 54.9 (0.925) | 148.3 | 240 ok |
+| `Adr38CTests` | 163.6 / 300 | 64.4 | 60.5 (0.941) | 153.9 | 240 ok |
+| `Adr38FTests` | 155.4 / 300 | 63.0 | 60.8 (0.964) | 149.8 | 240 ok |
+| `Adr29Checks` | 77.8 / 300 | 29.8 | 28.8 (0.968) | 75.3 | 240 ok |
+| `Adr45Checks` | 454.9 / 720 | 177.4 | 172.3 (0.972) | 442.1 | 576 ok |
+| `Adr43Checks` | 345.8 / 630 | 137.8 | 132.1 (0.959) | 331.5 | 504 ok |
+| `Adr35Checks` | 277.5 / 600 | 111.2 | 107.8 (0.970) | 269.1 | 480 ok |
+| `Adr32BChecks` | 85.1 / 300 | 31.1 | 30.4 (0.977) | 83.2 | 240 ok |
+| `Kernel/G5NonVacK` | 321.4 / 400 | 163.5 | 169.9 (1.039) | 334.0 | 320 **STOP** |
+| `Kernel/G5NonVacTor` | 70.5 / 300 | 56.9 | 56.6 (0.995) | 70.2 | 240 ok |
+| `Route2SqSlow01` | 218.1 / 300 | 103.0 | 107.2 (1.040) | 226.9 | 240 ok |
+| `Route2SqSlow02` | 216.0 / 300 | 104.3 | 104.7 (1.003) | 216.7 | 240 ok |
+| `Route2SqSlow03` | 215.7 / 300 | 103.6 | 107.8 (1.041) | 224.4 | 240 ok |
+| `Route2SqSlow04` | 217.4 / 300 | 103.2 | 110.2 (1.067) | 232.0 | 240 ok |
+| `M2IChecks` | 212.9 / 300 | 95.3 | 99.7 (1.046) | 222.6 | 240 ok |
+| `Adr39M4` | – / 600 | 103.5 | 101.9 (0.985) | – | – |
+
+Step 1 cannot reach `G5NonVacK`: its import `Risch.G5.Run` has an import closure of 329 modules with no
+`Risch.G5.K.*` file, and `main`'s own gate already had it at 0.803 of 400 s. The ratios follow the run
+order, not the imports: the first twelve files ran 2–7% faster on step 1, the last six 0–7% slower.
+
+**The lead's T1 decision (2026-11-25), verbatim.**
+
+> T1 decision: treat it as a main issue (step 1 cannot reach
+> G5NonVacK by its import closure; main was already at 0.803). Signed
+> off: in run_tests.py raise Test/Kernel/G5NonVacK.lean's limit to
+> ~650 s (≈4× solo) and the four Route2SqSlow0{1–4} files' limits to
+> ~420 s, with the sizing rule cited; gate that change on its own
+> (small, main-only). Change T1's method: interleave the timings per
+> file (main then branch, file by file) so load drift cancels; record
+> the reason (this run's order effect). No re-time needed for this
+> trigger. Then start step 2.
+
+- The limits: branch `k0-t1limits` (`9ac4587d`; `G5NonVacK` 400 → 650 s in `TIMED`; `Route2SqSlow01`–`04`
+  given `BUDGET` entries of 420 s, from the 300 s default), gated on its own.
+- **T1's method from step 2 on: interleaved.** Each watched file is timed in the `main` worktree and then
+  at once in the branch worktree, file by file (`~/scratch/adr57/t1i.sh MAINWT BRANCHWT LABEL`), so load
+  drift over the run falls on both sides of each ratio. Why: at step 1, with all of `main` timed before
+  all of the branch, the ratios followed the run order (above), and an order effect alone took
+  `G5NonVacK` over its line.
+
 ## Appendix D (amendment D, draft v3): the Lean texts (`~/scratch/adr57/k03/AppD.lean`)
 
 Compiles on `main` `ae8ce7e9` (`lake env lean`, no errors; `sorry` warnings for the statements the
