@@ -853,21 +853,17 @@ theorem repOfC_ok_walk {ι : K₀ → K} {J : ℕ} {σ : List K} {e : ExprK K} {
       · split_ifs at h; cases h; exact ⟨none, hv, rfl⟩
       · split_ifs at h <;> first | (cases h; exact ⟨_, hv, rfl⟩) | cases h
 
-/-- **TB-S2a (v3, M2: the specialization step, proved from `Defined`).** Under TB-S2's hypotheses,
-the walk's values lie in a subring `R` of the tower over `K'` on which `CertInA`'s `ψ` extends to a
-differential ring hom into `L` (`x ↦ X`, each generator to its realized value) sending each
-subterm's value to its evaluation. -/
-theorem walk_specialize (ι : K₀ → K) (J : ℕ) (σ : List K) (e₀ : ExprK K₀) (c : RepCertC K₀ K)
+/-- TB-S2a's proof, with the invariant at the end of the walk (for TB-S2). -/
+theorem walk_specInv (ι : K₀ → K) (J : ℕ) (σ : List K) (e₀ : ExprK K₀) (c : RepCertC K₀ K)
     (o : RepOutC K₀ K) (h : repOfC ι J σ (e₀.mapC ι) c = .ok o) (hW : c.hasW = false)
     {C L : Type u} [Field C] [CharZero C] [Field L] [Differential L] [Algebra C L]
     (κ : K₀ →+* C) (hconst : ∀ c : C, (algebraMap C L c)′ = 0) (S : ExpLog L) (X : L)
     (hX : X′ = 1) (hLD : LedgerDefined ι o.ledger κ S) (s : List C)
     (hs : LedgerValues ι J o.ledger κ S s) (hA : CertInA ι σ c o κ s S)
     (hdef : e₀.Defined ((algebraMap C L).comp κ) S X) :
-    ∃ (R : Subring (LvlK K o.n)) (ψ' : R →+* L),
-      (∀ a (ha : a ∈ R), ∃ hD : o.T.D a ∈ R, ψ' ⟨_, hD⟩ = (ψ' ⟨a, ha⟩)′) ∧
-      ∀ p v, (p, v) ∈ o.vals → ∃ hv : v ∈ R,
-        ψ' ⟨v, hv⟩ = (e₀.subterms.getD p .x).eval ((algebraMap C L).comp κ) S X := by
+    Function.Injective ι ∧ ∃ P0 : Const.LocalSpec (0 : Derivation ℤ K K) L,
+      (∀ c₀, ι c₀ ∈ P0.A ∧ F P0 (ι c₀) = (algebraMap C L).comp κ c₀) ∧
+      Nonempty (SpecInvC P0 ((algebraMap C L).comp κ) e₀ S X ⟨o.n, o.T, o.vals, o.sh⟩) := by
   obtain ⟨hσJ, hok, st, hw, -, v, dsc, -, rfl⟩ := repOfC_ok_walk h
   obtain ⟨ψ, h1, h2, h3, h4⟩ := hA
   set κ'' : K₀ →+* L := (algebraMap C L).comp κ
@@ -950,10 +946,7 @@ theorem walk_specialize (ι : K₀ → K) (J : ℕ) (σ : List K) (e₀ : ExprK 
   have key := walkC_induction' (σ := σ) (L := c.ledger) (sub := (e₀.mapC ι).subterms)
     (fun s => s.sh.length = s.n ∧ ((∀ y ∈ s.sh, y ∈ P0.A ∧ F P0 y ∈ S.A) →
       Nonempty (SpecInvC P0 κ'' e₀ S X s))) ⟨rfl, fun _ => SpecInvC.init hX⟩ ?_ hW' hw
-  · obtain ⟨I⟩ := key.2 hshP
-    refine ⟨I.P.A, I.P.ψ, fun a ha => ⟨I.P.hD a ha, I.P.hψ a ha⟩, fun p v hpv => ?_⟩
-    obtain ⟨hv, hvF⟩ := I.hval _ hpv
-    exact ⟨hv, by rw [← F_of hv]; exact hvF⟩
+  · exact ⟨hι, P0, hP0ι, key.2 hshP⟩
   · intro s' p a s'' hmem _ hv ⟨hs', ih⟩
     refine ⟨hv.len hs', fun hsh'' => ?_⟩
     obtain ⟨I⟩ := ih (fun y hy => hsh'' y (hv.sh_sub y hy))
@@ -963,6 +956,56 @@ theorem walk_specialize (ι : K₀ → K) (J : ℕ) (σ : List K) (e₀ : ExprK 
     rw [List.getD_eq_getElem _ _ (by rw [hs']; exact j.isLt)]
     exact List.getElem_mem _
 
+
+/-- **TB-S2a (v3, M2: the specialization step, proved from `Defined`).** Under TB-S2's hypotheses,
+the walk's values lie in a subring `R` of the tower over `K'` on which `CertInA`'s `ψ` extends to a
+differential ring hom into `L` (`x ↦ X`, each generator to its realized value) sending each
+subterm's value to its evaluation. -/
+theorem walk_specialize (ι : K₀ → K) (J : ℕ) (σ : List K) (e₀ : ExprK K₀) (c : RepCertC K₀ K)
+    (o : RepOutC K₀ K) (h : repOfC ι J σ (e₀.mapC ι) c = .ok o) (hW : c.hasW = false)
+    {C L : Type u} [Field C] [CharZero C] [Field L] [Differential L] [Algebra C L]
+    (κ : K₀ →+* C) (hconst : ∀ c : C, (algebraMap C L c)′ = 0) (S : ExpLog L) (X : L)
+    (hX : X′ = 1) (hLD : LedgerDefined ι o.ledger κ S) (s : List C)
+    (hs : LedgerValues ι J o.ledger κ S s) (hA : CertInA ι σ c o κ s S)
+    (hdef : e₀.Defined ((algebraMap C L).comp κ) S X) :
+    ∃ (R : Subring (LvlK K o.n)) (ψ' : R →+* L),
+      (∀ a (ha : a ∈ R), ∃ hD : o.T.D a ∈ R, ψ' ⟨_, hD⟩ = (ψ' ⟨a, ha⟩)′) ∧
+      ∀ p v, (p, v) ∈ o.vals → ∃ hv : v ∈ R,
+        ψ' ⟨v, hv⟩ = (e₀.subterms.getD p .x).eval ((algebraMap C L).comp κ) S X := by
+  obtain ⟨-, P0, -, ⟨I⟩⟩ := walk_specInv ι J σ e₀ c o h hW κ hconst S X hX hLD s hs hA hdef
+  refine ⟨I.P.A, I.P.ψ, fun a ha => ⟨I.P.hD a ha, I.P.hψ a ha⟩, fun p v hpv => ?_⟩
+  obtain ⟨hv, hvF⟩ := I.hval _ hpv
+  exact ⟨hv, by rw [← F_of hv]; exact hvF⟩
+
+set_option linter.unusedSimpArgs false in
+/-- A checked certificate with a descent: the descent's checks hold for the output's descent. -/
+theorem repOfC_ok_some {ι : K₀ → K} {J : ℕ} {σ : List K} {e : ExprK K} {c : RepCertC K₀ K}
+    {o : RepOutC K₀ K} (h : repOfC ι J σ e c = .ok o) {T₀ : TowerK K₀ o.n} {top₀ : LvlK K₀ o.n}
+    (hd : o.descent = some (T₀, top₀)) :
+    towEq (TowerK.mapF ι T₀) o.T = true ∧ LvlK.mapF ι o.n top₀ = o.top ∧ IsRegularTowerK T₀ := by
+  unfold repOfC at h
+  by_cases h1 : σ.length = J
+  swap; · simp [h1, throw, throwThe, MonadExceptOf.throw, bind, Except.bind, pure, Except.pure, StC.getE] at h
+  by_cases h2 : ledgerOK J c.ledger = true
+  swap; · simp [h1, h2, throw, throwThe, MonadExceptOf.throw, bind, Except.bind, pure, Except.pure, StC.getE] at h
+  cases hw : walkC σ c.ledger e.subterms c.visit with
+  | error m => simp [h1, h2, hw, throw, throwThe, MonadExceptOf.throw, bind, Except.bind, pure, Except.pure, StC.getE] at h
+  | ok s =>
+    by_cases h3 : s.val.length = e.subterms.length
+    swap; · simp [h1, h2, hw, h3, throw, throwThe, MonadExceptOf.throw, bind, Except.bind, pure, Except.pure, StC.getE] at h
+    cases hv : s.get (e.subterms.length - 1) with
+    | none => simp [h1, h2, hw, h3, hv, throw, throwThe, MonadExceptOf.throw, bind, Except.bind, pure, Except.pure, StC.getE] at h
+    | some v =>
+      simp [h1, h2, hw, h3, hv, throw, throwThe, MonadExceptOf.throw, bind, Except.bind, pure,
+        Except.pure, StC.getE] at h
+      split at h
+      · split_ifs at h; cases h; simp at hd
+      · rename_i d _
+        split_ifs at h with hn h4 h5 h6
+        cases h
+        simp only [Option.some.injEq, Prod.mk.injEq] at hd
+        obtain ⟨rfl, rfl⟩ := hd
+        refine ⟨by simpa using h4, by simpa using h5, (PF.regularS_iff _).mp (by simpa using h6)⟩
 
 end S2a
 

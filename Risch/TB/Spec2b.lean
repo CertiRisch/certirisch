@@ -380,4 +380,56 @@ theorem descend (ιh : K₀ →+* K) {N : ℕ} {Ttop : TowerK K N} (P : Const.Lo
 
 end Descend
 
+/-! ## TB-S2 -/
+
+section S2
+
+open LocalSpecF
+
+variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+  [Field K] [DecidableEq K] [CharZero K] [ConstSpan K]
+
+set_option linter.unusedVariables false in
+/-- **TB-S2 (v3). The specialization theorem (D2).** With a descent and without witness generators,
+at the actual values: for every reading `κ` of `K₀` and every structure where `e₀` is defined, with
+the ledger's data defined, the symbols' values `s` and `CertInA`, the tower over `K₀` has a
+differential embedding sending the top value over `K₀` to `e₀`'s evaluation. No hypothesis on the
+symbols' values (no `SpecDefined`: TB-S2a). -/
+theorem repOfC_specialize (ι : K₀ → K) (ιh : K₀ →+* K) (hι : ⇑ιh = ι) (J : ℕ) (σ : List K)
+    (e₀ : ExprK K₀) (c : RepCertC K₀ K) (o : RepOutC K₀ K) (h : repOfC ι J σ (e₀.mapC ι) c = .ok o)
+    (T₀ : TowerK K₀ o.n) (top₀ : LvlK K₀ o.n) (hd : o.descent = some (T₀, top₀))
+    (hW : c.hasW = false)
+    {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L] [Differential L] [Algebra C L]
+    (κ : K₀ →+* C) (hconst : ∀ c : C, (algebraMap C L c)′ = 0)
+    (hC : ∀ y : L, y′ = 0 → y ∈ (algebraMap C L).range) (S : ExpLog L) (X : L) (hX : X′ = 1)
+    (hLD : LedgerDefined ι o.ledger κ S) (s : List C)
+    (hs : LedgerValues ι J o.ledger κ S s) (hA : CertInA ι σ c o κ s S)
+    (hdef : e₀.Defined ((algebraMap C L).comp κ) S X) :
+    IsRegularTowerK T₀ ∧ ∃ ρ : LvlK K₀ o.n →+* L, (∀ a, ρ (T₀.D a) = (ρ a)′) ∧
+      ρ (LvlK.x o.n) = X ∧ (∀ c, ρ (LvlK.cst o.n c) = algebraMap C L (κ c)) ∧
+      ρ top₀ = e₀.eval ((algebraMap C L).comp κ) S X := by
+  obtain ⟨hιi, P0, hP0ι, ⟨I⟩⟩ := walk_specInv ι J σ e₀ c o h hW κ hconst S X hX hLD s hs hA hdef
+  obtain ⟨htow, htop, hreg⟩ := repOfC_ok_some h hd
+  obtain ⟨-, -, st, -, -, v, dsc, hv, ho⟩ := repOfC_ok_walk h
+  have htopmem : ((e₀.mapC ι).subterms.length - 1, o.top) ∈ o.vals := by
+    subst ho; exact StC.mem_val_of_get hv
+  subst hι
+  obtain ⟨hk, hwq⟩ := towEq_spec htow
+  refine ⟨hreg, ?_⟩
+  obtain ⟨ρ, hD, hx, hc, hag⟩ := descend ιh (Ttop := o.T) I.P ((algebraMap C L).comp κ)
+    (fun c => hconst _) X hX I.hx
+    (fun c₀ => by
+      obtain ⟨h1, h2⟩ := I.hc (ιh c₀) (hP0ι c₀).1
+      exact ⟨h1, h2.trans (hP0ι c₀).2⟩)
+    T₀ o.T (RingHom.id _) hk hwq hreg (fun a => rfl) rfl (fun c => rfl)
+    (fun i => ⟨(I.hθ i).1, (I.hθ i).2.1, I.rad_ne_zero i⟩)
+  refine ⟨ρ, hD, hx, hc, ?_⟩
+  rw [← (hag top₀).2]
+  change F I.P (LvlK.mapF ιh o.n top₀) = _
+  rw [htop]
+  obtain ⟨-, hvF⟩ := I.hval _ htopmem
+  rw [hvF, subterms_mapC hιi, List.length_map, getD_of_getElem?K (ExprK.getElem?_subterms_last e₀)]
+
+end S2
+
 end Risch.TB
