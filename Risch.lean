@@ -860,6 +860,7 @@ import Risch.G5.K.BaseDisc
 import Risch.G5.K.S1Prep
 import Risch.G5.K.S0Small
 import Risch.G5.K.S1Deg
+import Risch.G5.K.Kprime5
 import Risch.NonVac.Algebraic
 import Risch.NonVac.Defs
 import Risch.NonVac.Ev
