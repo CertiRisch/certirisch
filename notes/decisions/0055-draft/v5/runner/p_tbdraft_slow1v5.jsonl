@@ -1,0 +1,1 @@
+{"id": "S-E-3.1.4-694", "k": 7, "rubi_elementary": false, "status": "ok", "rc": 0, "secs": 391.0, "peak_rss_mb": 81, "answer": {"J": 6, "charged": 0, "free": true, "fuel": 13, "id": "S-E-3.1.4-694", "k": 7, "ledger": 3, "n": 3, "nW": 0, "nexp": 2, "passes": 1, "sf": true, "sfIn": true, "shifts": 0, "status": "gen"}, "err": null}
