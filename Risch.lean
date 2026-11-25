@@ -1016,6 +1016,7 @@ import Risch.TB.Walk
 import Risch.TB.Sound1
 import Risch.TB.Spec2
 import Risch.TB.Spec2b
+import Risch.TB.Run1
 import Risch.TB.Builder
 import Risch.TB.Interface
 import Risch.TB.Guard
