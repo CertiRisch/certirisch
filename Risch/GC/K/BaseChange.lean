@@ -1,5 +1,5 @@
 import Risch.GC.K.Defs
-import Risch.G5.IntBasis
+import Risch.G5.SuperF
 
 /-!
 # K0-2b: base change `Curve ℚ → Curve K` and its irreducibility (ADR 0057 A.10, review M-2 (c))
