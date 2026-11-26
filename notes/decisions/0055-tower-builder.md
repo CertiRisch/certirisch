@@ -170,6 +170,65 @@ TB-S7 true.**
   restate TB-S7's `LedgerDefined` for the entries the walk uses (TB-D7, `LedgerDefined`). Which of these
   is the lead's decision.
 
+### The lead's revised decision (1) (2026-11-25), verbatim
+
+> Decision (1), revised per your proposal: the ledger check applies only
+> to certificates with a descent; the descent carries the ledger's
+> preimages over K₀, and the checker requires the ledger to equal their
+> image under ι (rule 9c). For b ∈ P: first verify, on the 200-entry
+> sample and the generated families, that the builder never emits an
+> unused log entry; if so, the checker requires every log entry to be
+> used by some visit; if not, restate LedgerDefined (TB-D7) for the
+> entries the walk uses instead. Keep the exp(0) / logK 0 1 (−1) probe
+> and the symbol-carrying variants as permanent negative controls, and
+> the eight nested-constant gen inputs as guards that they still build
+> gen. Then prove TB-S7 and TB-S10a, and stop for the short
+> confirmation of (1) and (2).
+
+### Status (2026-11-25, branch `adr55-build1`)
+
+**Drafted and proved.**
+- (1), the symbol part: `DescentC.ledger₀` (the ledger's preimages over `K₀`, a witness); in the
+  descent branch `repOfC` requires `c.ledger = ledger₀.map (LedgerE.map ι)`; the builder's `BSt.cert`
+  supplies its `K₀` mirror `L0` (and keeps the descent only when the mirror maps onto the ledger).
+  The symbol-carrying probes (`exp(0)` and `exp x` with `[logK 0 1 σ₀]`) are now **rejected**
+  ("descent: the ledger is not over K₀").
+- (2): `expVecs` checks pairwise coprimality; **TB-S10a (`logIndepFQ_sound`) proved** on it
+  (`Risch/TB/Indep.lean`, statement verbatim, axioms `propext`, `Classical.choice`, `Quot.sound`).
+
+**Measured on the amended code** (`build1/runs/`: the 200-entry sample at 900 s, and the review's two
+generated families, 1,593 entries, through the branch's `Risch/TB`):
+
+| | sample (163 built, 145 `abs`) | families (1,558 built, 307 `abs`) |
+|---|---|---|
+| answers changed vs v5 / the review's run | none (`S-E-3.1.4-694` builds `gen` at 900 s, as v5's own 900 s re-run) | none (all 1,593 identical) |
+| a log entry no visit uses | 0 | 0 |
+| ledger data with a symbol, with a descent | 0 | 0 |
+| a shift neither in `K₀` nor a `K₀`-multiple of one symbol | 0 | 0 |
+| a log entry no `rwL` uses **alone with coefficient ±1** | 132 (all `abs`) | 46 (all `abs`) |
+
+**Not drafted: the `b ∈ P` part, for the lead.** The builder never emits an unused log entry, so the
+decision's first branch applies, but "used by some visit" does not give `b ∈ P`:
+- the builder's log relations are found modulo `±1` (`κ^{2N} = (Π bᵢ^{mᵢ})²`), so its rewrites use log
+  entries with **even** coefficients, e.g. `rwL N=2 k=[] m=[2]` (review family G entries 42, 72, 138,
+  `build1/runs/ShowG.lean`); such a visit fixes only `b²`, and the checker accepts it for `b = −2`
+  and `log 2` as well, with `−2 ∉ P`;
+- a visit using several log entries fixes only their product.
+
+So TB-S7 is not yet provable, and neither variant of the decision closes it as stated. What the
+walk's algebra (TB-S2a) actually needs: `E(a) = b` exactly for an entry used with an odd
+coefficient, `E(2a) = b²` for one used only with even coefficients. Options: (a) restate the log
+entries' meaning by squares throughout (TB-D7: `LedgerDefined` with `(κ b)² ∈ P`, `LedgerValues` with
+`2c·s = Lg(b²)`, `LedgerConsistent` likewise) and have the checker require even log coefficients
+(which changes the builder's introduction visit, `m = eᵢ`, to `N`·2, `m = 2eᵢ`: a TB-D5 change, to be
+re-measured); (b) keep exact meanings and have the checker require, per log entry, a visit using it
+alone with an odd coefficient (fails on 132 + 46 builder certificates today: the builder would have
+to emit such a visit). A further gap of the same kind, **shifts**: a `genL` shift is not checked; the
+probe `log x + (−log x)` with shift `1/σ₀` and a descent is accepted (`Probe.lean`, `report₃`), and
+`CertInA` needs the shifts in the symbols' subring. Every builder shift is in `K₀` or a `K₀`-multiple
+of one symbol (table), so a witness check of that shape (the descent carrying each shift's
+coefficients) changes no answer.
+
 ## Signed off (2026-11-25): the confirmation of TB-S12 and the fixes before stage 2
 
 ### The lead's decision on v5's confirmation (2026-11-25), verbatim
