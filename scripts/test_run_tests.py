@@ -218,7 +218,8 @@ def main():
     # parallel phase, started first (order_parallel); M2ISplit364/368 and Adr43Checks at about 4x
     # their solo time (the sizing rule for parallel-phase budgets, after record 59346ddc)
     moved = {"Test/M2ISplit368.lean": 900, "Test/M2ISplit364.lean": 900, "Test/Adr43Checks.lean": 630,
-             "Test/LogPartFast.lean": 400, "Test/RouteRunSlow.lean": 300}
+             "Test/LogPartFast.lean": 400, "Test/RouteRunSlow.lean": 420}  # RouteRunSlow: 300 -> 420
+             # (about 4x solo; lead, 2026-11-26, after gate 7968e45c)
     got = {f: (run_tests.BUDGET.get(f), f in run_tests.TIMED) for f in moved}
     if got != {f: (s, False) for f, s in moved.items()}:
         fails.append(f"the moved files' (budget, timed) are {got}, not {moved} in BUDGET only")
