@@ -291,6 +291,111 @@ parameter `c` times `x`; the ledger's one log entry is `log c`, used only by `rw
 (the builder's relation `(c·x)² = c²·x²`, found modulo `±1`), and with coefficient 0 elsewhere. The
 certificate fixes `b² = c²` only; the sign of the parameter `c` is not fixed by it.
 
+### The lead's decision on the flag (2026-11-26, third), verbatim
+
+> Decision: a per-entry flag on log entries. Exact entries mean log b and must have a visit (rwL,
+> rwE or genE) using them alone among log entries with an odd coefficient; absolute entries mean
+> log |b| (½ log b²) and the checker requires every use of them to have an even coefficient. The
+> builder sets the flag from its own visits (exact if it has an odd lone use, else absolute).
+> Restate LedgerDefined, LedgerValues and LedgerConsistent per flag (TB-D7). Measure first on the
+> 200-entry sample and both families: if any answer changes, stop. Otherwise prove TB-S7 (exact:
+> b ∈ P by the odd-n argument; absolute: b² ∈ P for real b ≠ 0), add the three S-A certificates as
+> guards that they now get absolute entries, make the probes and the eight nested-constant gen
+> guards permanent, and stop for the short confirmation (now also covering the flag).
+
+### The flag: drafted, measured, proved (2026-11-26, commit `2cd73f79`)
+
+- **TB-D2/TB-D4.** `LedgerE.logK i c b ab` (`ab`: absolute). `absOK`/`absEven`: a coefficient on an
+  absolute entry is even, checked in every rwL/rwE/genE visit's length check (`lenOK`). `oddLone`/
+  `exactOK`: every exact entry has a visit (rwL, rwE or genE) giving it an odd coefficient and every
+  other log entry coefficient 0; `repOfC` checks it after `ledgerOK` ("an exact log entry has no odd
+  lone use").
+- **TB-D5.** `setFlags`: at certificate time the builder marks an entry exact iff it has an odd lone
+  use among its own visits, else absolute; applied to the ledger and to its `K₀` mirror `L0` (same
+  indices), so the descent's ledger check is unchanged.
+- **TB-D7.** Per flag: `LedgerConsistent` `E(2a) = b²` for an absolute entry (else `E(a) = b`);
+  `LedgerDefined` `b² ∈ P` (else `b ∈ P`); `LedgerValues` `2c·s = Lg(b²)` (else `c·s = Lg b`).
+- **Proofs.** TB-S1 (`ledger_comb` through `FlagId`/`flagId_pow`, the evenness from `lenOK`), TB-S2a
+  (`ledger_combP`, the walk's ledger identities per flag), TB-S11 restated (below). `lake build Risch`
+  passes; no `sorry`.
+- **Measured** (900 s sample; the review's families, through the branch's `Risch/TB`):
+
+| | sample (200) | families (1,593) |
+|---|---|---|
+| answers changed vs the previous run | none | none (all identical) |
+| timing differences | `S-E-3.1.5-123`: timeout in every earlier run, now `abs` at 899.2 s (limit 900) | — |
+| certificates with an absolute entry | 3: `S-A-1.2.3.4-337`, `S-A-1.1.3.6-50`, `S-A-1.1.3.4-1442` (`ledger=[logK 0 abs]`) | 0 |
+
+- **TB-S11 restated** (`ledgerFree_values`): its signed-off form read `Lg b` for every log argument,
+  which is junk for an absolute entry (`b` may be outside `P`). It now reads `Lg (b²)` for every log
+  entry: every entry has `b² ∈ P` (an exact one's `b² = E(2 Lg b)`), and for an exact entry
+  `Lg (b²) = 2 Lg b`, so independence is unchanged. Confirmed by the lead (below).
+- **Permanent tests** (`Test/Adr55Build1.lean`, commit `dc6dbab5`; 14 `#guard`s, `lake env lean` rc 0,
+  a few seconds): the symbol-carrying probes (`exp x`, `exp 0` with `[logK 0 1 σ₀]`: exact rejected
+  by the exact-flag check, absolute by the descent's ledger check), the unused `logK 0 1 (−1)` (exact
+  rejected; absolute accepted, `b² = 1 ∈ P`), the shift probe `log x + (−log x)` with `genL 1/σ₀`
+  (rejected under both witness forms); honest controls (shift `σ₀` with witness `(1, some 0)`; `log 2`
+  exact with an odd lone use; absolute with an even use `rwL 2 [] [2]`, accepted; with an odd one,
+  rejected); the nested-constant inputs build `gen` (nine, reconstructed from this ADR's list in
+  decision (1)'s status: the original probe output is lost; the lead's decision says eight).
+- **The three S-A absolute-flag checks run only in the corpus runner** (lead, 2026-11-26): they take
+  129–516 s compiled each and over 20 min interpreted, too slow for the gate. A trimmed `(c·x)^m`
+  builds with no log entry at all, so it is no substitute.
+
+### TB-S7: a gap in the odd-n argument (stopped, 2026-11-26)
+
+The argument reads a visit's relation at real values, and the values come from the walk's
+specialization (TB-S2a), which assumes `LedgerDefined`, the thing to prove. An induction along the
+walk establishing signs as it goes would avoid the circularity, but the checker as amended defeats it
+twice. **Order:** an exact entry may be used oddly together with other entries before its odd lone
+use (and a symbol enters the values additively through a genL shift `ι h₀·σᵢ`, which the shift
+check allows, before any rwL of that entry). **Visit kind:** only an rwL lone use forces `b > 0`
+(the log argument's value is in `P`, and a negative real constant is not in `Pc`); in rwE or genE,
+`b < 0` flips the sign of the walk's value and gives no contradiction. Proposed: each exact entry's
+first use in walk order is an rwL visit with an odd coefficient on it alone.
+
+### The lead's conditional sign-off (2026-11-26), verbatim
+
+> Conditionally signed off: the checker rule that each exact log
+> entry's first use in walk order is an rwL visit with an odd
+> coefficient on that entry alone, provided the running measurement
+> shows every builder certificate on the sample and both families
+> satisfies it and no answer changes; then prove TB-S7 on it. If any
+> certificate fails it, stop and report their shapes. Record in the ADR
+> that the three S-A absolute-flag checks run only in the corpus runner
+> (too slow for the gate). Please also resend the message describing
+> the TB-S7 gap; it didn't reach me.
+
+> Confirmed: TB-S11 restated with Lg (b²) for every log entry
+> (2·Lg b for exact entries, so independence is unchanged); record it
+> in the ADR. The conditional sign-off on the first-use rule stands:
+> if the measurement shows every builder certificate satisfies it with
+> no answer change, make it the checker rule and prove TB-S7 along the
+> walk; otherwise stop and report the failing shapes.
+
+### Measurement of the first-use rule (2026-11-26): fails; not adopted, stopped
+
+The runner's `firstUseBad` (the exact log entries whose first rwL/rwE/genE use is not an rwL with an
+odd coefficient on it alone), on the flag code, 900 s, sample at 137 of 200 when the condition was
+already decided: of **120 built certificates, 95 fail** (all `abs`). Shapes (non-`plain` visits):
+
+| count | ledger | visits |
+|---|---|---|
+| 78 | `[logK 0]` | `genL ; genE d=1 c=[0] m=[-1] ; rwL N=1 k=[0, 1] m=[0]` |
+| 6 | `[logK 0]` | `genL ; genE d=1 c=[0] m=[0] ; genE d=1 c=[0, 0] m=[-1] ; rwL N=1 k=[0, 0, 1] m=[0]` |
+| 6 | `[logK 0]` | `genL ; genE d=1 c=[0] m=[-1] ; rwL N=1 k=[0, 1] m=[0] ; genL` |
+| 4 | `[logK 0]` | `genL ; genE d=1 c=[0] m=[-1] ; rwL N=1 k=[0, 1] m=[0] ; genE d=1 c=[0, 0] m=[0]` |
+| 1 | `[logK 0]` | `genL ; genE d=1 c=[0] m=[0] ; rwE k=[1, 1] m=[0] ; genE d=1 c=[0, 0] m=[-1] ; rwL N=1 k=[0, 0, 1] m=[0]` |
+
+All are `log(c·xⁿ)` inputs (e.g. `S-E-3.5-158` `Log[d*(a + b*x + c*x^2)^n]`, `S-E-3.1.4-66`
+`(a + b*Log[c*x^n])/(x^4*(d + e*x))`, `S-E-2.3-953` `F^(f*(a + b*Log[c*(d + e*x)^n]^2))/…`). The
+builder takes `log x` (genL), then the exp generator `t = c·xⁿ` (genE: `xⁿ = t·c⁻¹`, the entry `log c`
+with coefficient −1), then rewrites `log(c·xⁿ)` as `log t` (rwL, coefficient 0). The entry's only odd
+lone use is the genE; it is never used by an rwL. Its sign is still forced, but through the
+generator: `t`'s value is the log argument's value, in `P`. A rule for TB-S7 has to follow that
+route (an exact entry's sign fixed by a later rwL of a generator it entered), or the builder has to
+change which visit carries the entry. Families: still running when this was written.
+
 ## Signed off (2026-11-25): the confirmation of TB-S12 and the fixes before stage 2
 
 ### The lead's decision on v5's confirmation (2026-11-25), verbatim
