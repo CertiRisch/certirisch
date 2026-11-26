@@ -369,7 +369,10 @@ structure AlgAntider2 where                                                     
 
 ## 11. Unverified names
 
-**Mathlib (not `#check`ed; source grep in the scoping only, or from earlier ADRs):**
+**Mathlib: all 17 `#check`ed on the pinned Mathlib (2026-11-26, `~/scratch/adr58/names.lean`, `import
+Mathlib`: no errors).** `Polynomial.wronskian` is the **two-polynomial** Wronskian only
+(`{R} [CommRing R] → R[X] → R[X] → R[X]`): the n-row Wronskian a1's criterion (D4) needs is not in
+Mathlib and would be built here. The Lean texts themselves are still not type-checked. The names:
 `Nat.exists_prime_gt_modEq_one`, `hensels_lemma`, `Field.primitive_element_inf_aux`,
 `Field.exists_primitive_element`, `IntermediateField.mem_adjoin_simple_iff`, `minpoly.dvd`,
 `Polynomial.isRoot_cyclotomic_iff`, `Polynomial.cyclotomic`, `orderOf`, `Polynomial.wronskian`,
