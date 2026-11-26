@@ -293,6 +293,25 @@ Pending; each item is run on the Lean draft once it is type-checked (after the g
 7. **D7:** the spikes S0-i–iii before v1 of this ADR (recommended), and their order relative to
    debt 21's S0.
 
+### 9a. The lead's decisions on draft v0 (2026-11-26), verbatim
+
+> ADR 0058 decisions: D1 include the combination case, built last; D2
+> (A); D3 keep M1-S23 as a corollary; D4 prove the Wronskian criterion
+> (build the n-row Wronskian); D5 decided by the spike, leaning R-B;
+> D6 the subset route (a) needs, from the closure walk; D7 run the
+> spikes now, alongside S1 (read-only, no gating). Record the decisions
+> in ADR 0058; stop at S1's gate for trust-base sign-off and at the
+> spikes' results.
+
+So: `S2` includes the combination case (irrational residues on a curve without a ℚ-base point),
+built last (S5's end); M1-S12 is amended by option (A), `torsion_iff_red_a` with the route-(a) prime
+as a hypothesis; M1-S23 stays, as a corollary of `exists_goodRed5_a`; a1's existence is proved by the
+Wronskian criterion, with an n-row Wronskian built here (Mathlib's `Polynomial.wronskian` is pairs
+only, §11); the residue span (R-A or R-B) is decided by the measurement spike, leaning R-B; S2 ports
+only the scope-(b) subset route (a) needs, as the K-side closure walk finds; both spikes (the closure
+walk and the residue-span measurement) run now, read-only, alongside debt 21's GC S1 ("S1" there is
+debt 21's stage, not this ADR's S1).
+
 ## 10. Appendix A: statements (Lean sketches; **not type-checked**)
 
 Namespaces follow M1 (`Risch.AlgC.M1`) and K0 (`Risch.GC.K`, `Risch.G5.K`). Names marked `-- new`
