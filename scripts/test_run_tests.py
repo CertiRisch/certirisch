@@ -122,6 +122,14 @@ def main():
            [r"tests fail=0", r"budget +\S*Slow\.lean"], ["--budget", f"{slow}=60"])
     expect("negative: budget file over its limit (parallel phase)", [g1, slow, g2], 1,
            [r"FAIL .*Slow\.lean \(timeout", r"budget +\S*Slow\.lean"], ["--budget", f"{slow}=2"])
+    # RSS_MB in the parallel phase (lead, 2026-11-26): a per-file cap applies there too. A 64 MB cap
+    # kills Lean at startup; without it the same file passes under the default --rss-mb.
+    expect("negative: a parallel-phase file over its own RSS_MB cap", [g1, g2], 1,
+           [r"FAIL .*Good2\.lean \(memory"], ["--rss-file", f"{g2}=64"])
+    expect("positive: the same files without the per-file cap", [g1, g2], 0, [r"tests fail=0"])
+    if run_tests.RSS_MB.get("Test/NoImplementedBy.lean") != 8192:
+        fails.append(f"NoImplementedBy's RSS_MB is {run_tests.RSS_MB.get('Test/NoImplementedBy.lean')}, "
+                     "not 8192 (lead, 2026-11-26)")
 
     # --phase (local CI's lanes, lead 2026-11-11): each phase runs only its own files and still
     # fails on its own failures; the log lists only the files it ran
