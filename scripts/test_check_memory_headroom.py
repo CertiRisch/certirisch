@@ -71,6 +71,11 @@ def main():
         check("near-default count: only files importing Risch exactly (A, not B)",
               ("`Test/A.lean`" in near, "`Test/B.lean`" in near, "`Test/C.lean`" in near), (True, False, False))
         check("a file with its own RSS_MB cap is not counted near the default", "`Test/Big.lean`" in near, False)
+        (src / "scripts/run_tests.py").write_text("RSS_MB = {'Test/Big.lean': 8192}\nDEFAULT_RSS_MB = 7168\n")
+        rc, out = run(base)
+        check("the default cap is run_tests.py's DEFAULT_RSS_MB when it has one (A: 5900 of 7168)",
+              ("`Test/A.lean`: peak" in out, "within 5% of the 7168 MB default" in out), (False, True))
+        (src / "scripts/run_tests.py").write_text("RSS_MB = {'Test/Big.lean': 8192}\n")
         rc, out = run(base + ["--min-frac", "0.97"])
         check("--min-frac 0.97: nothing at or above: exit 0", rc, 0)
         rc, out = run(base + ["--last", "1"])

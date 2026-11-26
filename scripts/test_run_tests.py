@@ -127,6 +127,8 @@ def main():
     expect("negative: a parallel-phase file over its own RSS_MB cap", [g1, g2], 1,
            [r"FAIL .*Good2\.lean \(memory"], ["--rss-file", f"{g2}=64"])
     expect("positive: the same files without the per-file cap", [g1, g2], 0, [r"tests fail=0"])
+    if run_tests.DEFAULT_RSS_MB != 7168:
+        fails.append(f"DEFAULT_RSS_MB is {run_tests.DEFAULT_RSS_MB}, not 7168 (lead, 2026-11-26)")
     if run_tests.RSS_MB.get("Test/NoImplementedBy.lean") != 8192:
         fails.append(f"NoImplementedBy's RSS_MB is {run_tests.RSS_MB.get('Test/NoImplementedBy.lean')}, "
                      "not 8192 (lead, 2026-11-26)")

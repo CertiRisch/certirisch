@@ -3,8 +3,8 @@
     python3 scripts/check_memory_headroom.py [--src DIR] [--runs DIR] [--last N] [--min-frac 0.9]
 
 The companion of scripts/check_budget_headroom.py for memory. The caps are SRC_DIR/scripts/
-run_tests.py's own (RSS_MB per file, else the --rss-mb default, 6144 MB; default SRC_DIR: the
-repository this script is in). The peaks are the gates' per-file logs: the newest N (default 5) run
+run_tests.py's own (RSS_MB per file, else its DEFAULT_RSS_MB, --rss-mb's default (6144 MB before it; default SRC_DIR: the
+repository this script is in)). The peaks are the gates' per-file logs: the newest N (default 5) run
 directories under --runs (default ~/scratch/ci-local/runs) that have per-file times
 (run_tests.tsv, or run_tests.parallel.tsv / run_tests.timed.tsv when the gate stopped before merging
 them, and kernel_examples.tsv); each file's peak is the **largest** peak_rss_mb seen, a run killed
@@ -23,7 +23,6 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_RSS_MB = 6144
 LOGS = ("run_tests.tsv", "run_tests.parallel.tsv", "run_tests.timed.tsv", "kernel_examples.tsv")
 
 
@@ -35,7 +34,7 @@ def caps(src):
     spec = importlib.util.spec_from_file_location("run_tests_caps", Path(src) / "scripts/run_tests.py")
     rt = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(rt)
-    return dict(rt.RSS_MB)
+    return dict(rt.RSS_MB), getattr(rt, "DEFAULT_RSS_MB", 6144)
 
 
 def run_dirs(runs, last):
@@ -88,7 +87,7 @@ def main(argv=None):
     ap.add_argument("--min-frac", type=float, default=0.9)
     a = ap.parse_args(argv)
     try:
-        cap = caps(a.src)
+        cap, dflt = caps(a.src)
         dirs = run_dirs(a.runs, a.last)
         if not dirs:
             raise BadInput(f"no run directories with per-file logs under {a.runs}")
@@ -97,17 +96,17 @@ def main(argv=None):
         print(f"check_memory_headroom: {e}", file=sys.stderr)
         return 2
     print(f"runs read ({len(dirs)}): " + ", ".join(d.parent.name for d in dirs))
-    rows = sorted(((mb / cap.get(f, DEFAULT_RSS_MB), f, mb, cap.get(f, DEFAULT_RSS_MB), run)
+    rows = sorted(((mb / cap.get(f, dflt), f, mb, cap.get(f, dflt), run)
                    for f, (mb, run) in pk.items()), reverse=True)
     hot = [r for r in rows if r[0] >= a.min_frac]
     print(f"\nAt or above {a.min_frac:.0%} of the cap: {len(hot)}")
     for frac, f, mb, c, run in hot:
         src = "RSS_MB" if f in cap else "default"
         print(f"- `{f}`: peak {mb} MB of {c} MB ({src}), {frac:.1%} (run {run})")
-    near = [r for r in rows if r[1] not in cap and r[2] >= 0.95 * DEFAULT_RSS_MB
+    near = [r for r in rows if r[1] not in cap and r[2] >= 0.95 * dflt
             and imports_risch(a.src, r[1])]
-    print(f"\nFiles importing Risch within 5% of the {DEFAULT_RSS_MB} MB default "
-          f"(peak >= {0.95 * DEFAULT_RSS_MB:.0f} MB): {len(near)}")
+    print(f"\nFiles importing Risch within 5% of the {dflt} MB default "
+          f"(peak >= {0.95 * dflt:.0f} MB): {len(near)}")
     for frac, f, mb, c, run in near:
         print(f"- `{f}`: {mb} MB ({frac:.1%})")
     return 1 if hot else 0
