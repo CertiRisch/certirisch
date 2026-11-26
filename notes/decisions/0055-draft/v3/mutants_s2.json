@@ -1,0 +1,71 @@
+{
+ "draft": "Draft.lean",
+ "tests": [
+  "TestsBody.lean"
+ ],
+ "helpers": [],
+ "equivalent": {},
+ "required": {},
+ "mutants": [
+  {
+   "name": "M3 genE value without the ledger factor",
+   "old": "let corr := radProdK (fun j => - vecOf c s.n j) s.T.rad * LvlK.cst s.n (combB σ L m)",
+   "new": "let corr := radProdK (fun j => - vecOf c s.n j) s.T.rad"
+  },
+  {
+   "name": "M7 descent: the top value unchecked",
+   "old": "if LvlK.mapF ι s.n top₀ ≠ v then throw \"descent: the top value does not match\"",
+   "new": "if False then throw \"descent: the top value does not match\""
+  },
+  {
+   "name": "M11 ledger: c = 0 accepted",
+   "old": "| .logK j c b => j == i && c != 0 && b != 0",
+   "new": "| .logK j _ b => j == i && b != 0"
+  },
+  {
+   "name": "M15 builder: no pass 2",
+   "old": "if b1.ev = [] then (checked c1, b1) else",
+   "new": "if true then (checked c1, b1) else"
+  },
+  {
+   "name": "M22 checker: log 0 as a rewrite",
+   "old": "if v = 0 then throw s!\"position {p}: log 0\"\n      if N = 0",
+   "new": "if False then throw s!\"position {p}: log 0\"\n      if N = 0"
+  },
+  {
+   "name": "M26 ledger exponent with the wrong sign",
+   "old": "em.1.b σ ^ em.2 * acc",
+   "new": "em.1.b σ ^ (-em.2) * acc"
+  },
+  {
+   "name": "M28 checker: a witness generator pushed as an exp step",
+   "old": "    else return s.pushW (.log uv hv) h",
+   "new": "    else return s.pushW (.exp uv) h"
+  },
+  {
+   "name": "M32 FQ: no log-constant relation proposed",
+   "old": "  logRel bs κ := points.findSome? fun pt => relAt rep pt bs κ",
+   "new": "  logRel _ _ := none"
+  },
+  {
+   "name": "M37 fuel: one pass only (v3, H2)",
+   "old": "def fuelOf (e : ExprK K₀) : ℕ := 2 * nEL e + 1",
+   "new": "def fuelOf (e : ExprK K₀) : ℕ := 1"
+  },
+  {
+   "name": "M42 splits: a split restart does not record its positions",
+   "old": "    | .rescaleS ps b => loopA cf sub sub0 fuel { rn with splitAt := rn.splitAt ++ ps } tw b",
+   "new": "    | .rescaleS ps b => loopA cf sub sub0 fuel rn tw b"
+  },
+  {
+   "name": "M46 run: a witness certificate answers (H3)",
+   "old": "        if c.hasW then .withW c o h else\n",
+   "new": ""
+  },
+  {
+   "name": "M50 sfIn: a shift times a non-constant stays a shift",
+   "old": "     else if (ca = .S ∨ cb = .S) ∧ (xFreeE a || xFreeE b) ∧",
+   "new": "     else if (ca = .S ∨ cb = .S) ∧ true ∧"
+  }
+ ]
+}
