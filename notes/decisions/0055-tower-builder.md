@@ -376,25 +376,54 @@ first use in walk order is an rwL visit with an odd coefficient on it alone.
 ### Measurement of the first-use rule (2026-11-26): fails; not adopted, stopped
 
 The runner's `firstUseBad` (the exact log entries whose first rwL/rwE/genE use is not an rwL with an
-odd coefficient on it alone), on the flag code, 900 s, sample at 137 of 200 when the condition was
-already decided: of **120 built certificates, 95 fail** (all `abs`). Shapes (non-`plain` visits):
+odd coefficient on it alone), on the flag code (`2cd73f79`; no code change since the flag run), the
+200-entry sample at 900 s and the review's two families (`build1/runs/firstuse/`:
+`p_tbdraft_s200first.jsonl`, family logs). The condition was already decided at 137 of 200 (95 of 120
+built failing); the full runs:
+
+| | sample (200) | families (1,593) |
+|---|---|---|
+| answers changed vs the flag run | none | none (all 1,593 identical) |
+| timing differences | `S-E-3.1.5-123`: `abs` at 899.2 s in the flag run, timeout again (limit 900) | — |
+| built certificates | 164 (146 `abs`, 18 `gen`) | 1,558 (307 with a descent, 1,251 without) |
+| failing the rule | **130**, all `abs` | **46**, all with a descent (G families; F families 0) |
+
+**Sample shapes** (the 130; non-`plain` visits):
 
 | count | ledger | visits |
 |---|---|---|
-| 78 | `[logK 0]` | `genL ; genE d=1 c=[0] m=[-1] ; rwL N=1 k=[0, 1] m=[0]` |
-| 6 | `[logK 0]` | `genL ; genE d=1 c=[0] m=[0] ; genE d=1 c=[0, 0] m=[-1] ; rwL N=1 k=[0, 0, 1] m=[0]` |
-| 6 | `[logK 0]` | `genL ; genE d=1 c=[0] m=[-1] ; rwL N=1 k=[0, 1] m=[0] ; genL` |
-| 4 | `[logK 0]` | `genL ; genE d=1 c=[0] m=[-1] ; rwL N=1 k=[0, 1] m=[0] ; genE d=1 c=[0, 0] m=[0]` |
+| 106 | `[logK 0]` | `genL ; genE d=1 c=[0] m=[-1] ; rwL N=1 k=[0, 1] m=[0]` |
+| 9 | `[logK 0]` | `genL ; genE d=1 c=[0] m=[0] ; genE d=1 c=[0, 0] m=[-1] ; rwL N=1 k=[0, 0, 1] m=[0]` |
+| 7 | `[logK 0]` | `genL ; genE d=1 c=[0] m=[-1] ; rwL N=1 k=[0, 1] m=[0] ; genL` |
+| 7 | `[logK 0]` | `genL ; genE d=1 c=[0] m=[-1] ; rwL N=1 k=[0, 1] m=[0] ; genE d=1 c=[0, 0] m=[0]` |
 | 1 | `[logK 0]` | `genL ; genE d=1 c=[0] m=[0] ; rwE k=[1, 1] m=[0] ; genE d=1 c=[0, 0] m=[-1] ; rwL N=1 k=[0, 0, 1] m=[0]` |
 
 All are `log(c·xⁿ)` inputs (e.g. `S-E-3.5-158` `Log[d*(a + b*x + c*x^2)^n]`, `S-E-3.1.4-66`
 `(a + b*Log[c*x^n])/(x^4*(d + e*x))`, `S-E-2.3-953` `F^(f*(a + b*Log[c*(d + e*x)^n]^2))/…`). The
 builder takes `log x` (genL), then the exp generator `t = c·xⁿ` (genE: `xⁿ = t·c⁻¹`, the entry `log c`
 with coefficient −1), then rewrites `log(c·xⁿ)` as `log t` (rwL, coefficient 0). The entry's only odd
-lone use is the genE; it is never used by an rwL. Its sign is still forced, but through the
-generator: `t`'s value is the log argument's value, in `P`. A rule for TB-S7 has to follow that
-route (an exact entry's sign fixed by a later rwL of a generator it entered), or the builder has to
-change which visit carries the entry. Families: still running when this was written.
+lone use is the genE; no rwL uses it. Its sign is still forced, through the generator: `t`'s value is
+the log argument's value, in `P`.
+
+**Family shapes** (the 46; printed by `firstuse/ShowFail.lean`, output `firstuse/showfail.out`):
+
+| count | visits |
+|---|---|
+| 10 | `genL ; rwL N=2 k=[0] m=[2] ; rwE k=[1] m=[1]` |
+| 6 | `rwL N=2 k=[] m=[2] ; genE d=1 c=[] m=[1]` |
+| 6 | `genL ; rwL N=2 k=[0] m=[2] ; genE d=1 c=[0] m=[1]` |
+| 6 | `rwL N=2 k=[] m=[2] ; genE d=1 c=[] m=[1] ; genL` |
+| 6 | `genL ; rwL N=2 k=[0] m=[2] ; rwE k=[1] m=[1] ; genE d=1 c=[0] m=[0]` |
+| 2 each | `rwL N=2 k=[] m=[2] ; genE … m=[1] ; rwE k=[1] m=[0]`; `rwL N=2 k=[] m=[2] ; genE … m=[1] ; genE d=1 c=[0] m=[0]`; `genL ; rwL N=1 k=[2] m=[0] ; rwL N=2 k=[0] m=[2] ; rwE k=[2] m=[1]`; `genL ; rwL N=2 k=[0] m=[2] ; rwE k=[1] m=[1] ; rwL N=2 k=[1] m=[0]`; `genL ; genL ; rwL N=2 k=[0, 0] m=[2] ; rwE k=[0, 1] m=[1]`; `genL ; rwL N=2 k=[0] m=[2] ; rwE k=[1] m=[1] ; genL` |
+
+Inputs such as `exp(x + log c)`, `exp(x·x + log c)`, `exp((x + c) + log c)`,
+`exp(log(x·x) + log c) + exp x`. The entry's first use is the even `rwL N=2 m=[2]` (the log node of
+the constant, found modulo `±1`, as in the three S-A certificates); its odd lone use comes later, in
+an rwE or genE (the exp of the sum). So the family failures are of the rule's first clause (order and
+visit kind) and the sample's of its visit kind. Either way, a rule TB-S7 can be proved on has to fix
+an exact entry's sign along a route these certificates take (through a generator the entry entered,
+whose value a later rwL puts in `P`, or through the log node of the constant itself), or the builder
+has to change which visit carries the entry.
 
 ## Signed off (2026-11-25): the confirmation of TB-S12 and the fixes before stage 2
 
