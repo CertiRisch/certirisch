@@ -1,4 +1,6 @@
-import Risch.GC.Div.Defs
+import Risch.GC.Div.Data
+import Risch.GC.Places.NumPolyL
+import Risch.GC.Places.Defs
 import Risch.AlgC.Interfaces
 
 /-!
