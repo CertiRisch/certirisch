@@ -232,6 +232,12 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       machine (the wrapper and the script wait on a lock). Start it in the background,
       continue with other work, and read the record at the next natural
       stop point.
+    - **A session does not compile while its own gate waits or runs**
+      (lead, 2026-11-26). `gate_merge.sh` waits under the lock until the
+      host's busy cores, the session's own included, stay below
+      `GATE_QUIET_CORES` (default 4 over 60 s; it starts anyway after
+      `GATE_QUIET_MAX_SECS`, one hour, and the record says so), so a
+      session's own compile delays its gate and then competes with it.
     - **Merge at milestones**: a group of related stages, or the end of a
       timebox, not after every stage, unless another session is waiting on
       your work. Keep each stage's commits separate on the branch, so a gate
