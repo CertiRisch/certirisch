@@ -176,6 +176,12 @@ BUDGET = {
 }
 assert not set(TIMED) & set(BUDGET)
 
+# The default per-file resident-memory cap (MB), --rss-mb (lead, 2026-11-26: was 6144). In the gate's
+# container `import Risch` alone peaks at about 5.75 GB (4.6 GB solo on the host), and 79 files that
+# import Risch peaked within 5% of 6144 (scripts/check_memory_headroom.py over the 5 gates to
+# 15fbe371). At 7168, --jobs auto runs 12 jobs in a 90 GB container instead of 14 (about +220 s).
+DEFAULT_RSS_MB = 7168
+
 # Per-file resident-memory caps (MB) overriding --rss-mb, in either phase (parallel-phase files since
 # 2026-11-26, lead: before, timed files only). --jobs auto still sizes the pool by --rss-mb, so a
 # parallel file listed here may use its own cap's excess over --rss-mb out of the pool's reserve.
@@ -298,7 +304,7 @@ def diagnose(f, st, rc, text):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--jobs", default="10", help="a number, or `auto` (see above)")
-    ap.add_argument("--rss-mb", type=int, default=6144)
+    ap.add_argument("--rss-mb", type=int, default=DEFAULT_RSS_MB)
     ap.add_argument("--sys-reserve-mb", type=int, default=sys_reserve_mb(proclimit.total_mb()))
     ap.add_argument("--log", default=os.path.expanduser("~/scratch/run_tests.tsv"))
     ap.add_argument("--only", nargs="+", help="run only these files (for controls)")
