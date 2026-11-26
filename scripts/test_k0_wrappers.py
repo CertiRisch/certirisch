@@ -15,7 +15,11 @@ theorem; the honest one (D0) must pass:
   D1 the review's finding, phiInf_eq proved from Q's phiInf_unique;
   D2 the same proof through a helper lemma in the root namespace;
   D3 through a helper inside Risch.GC.K (a walk that stops at the generic chain misses it);
-  D4 through a private helper.
+  D4 through a private helper;
+  D5 another pinned theorem (irreducible_atInf) used by a proof, not its statement: flagged;
+  D6 atInf_equiv used other than as the definition of phiInf (destructured): flagged;
+  D7 (honest; the named exception, lead 2026-11-26) atInf_equiv only through Classical.choose_spec,
+     from a statement that does not mention phiInf: accepted.
 
 Run from the repository root: python3 scripts/test_k0_wrappers.py
 """
@@ -61,6 +65,18 @@ DEPS_CONTROLS = [
     ('D4 through a private helper', 'Risch.K0.Wrap.badD4',
      f'private theorem k0ctlPriv {HYP} : {EQ} := {QPROOF}'
      f'theorem Risch.K0.Wrap.badD4 {HYP} : {EQ} := k0ctlPriv C\n'),
+    ('D5 another pinned theorem through a proof', 'Risch.K0.Wrap.badD5',
+     f'theorem Risch.K0.Wrap.badD5 {HYP} : Irreducible C.atInf.toPolyK := Risch.GC.irreducible_atInf C\n',
+     'Risch.GC.irreducible_atInf'),
+    ('D6 atInf_equiv destructured, not through phiInf', 'Risch.K0.Wrap.badD6',
+     f'theorem Risch.K0.Wrap.badD6 {HYP} : ∃ φ : Risch.GC.FF C ≃+* Risch.GC.FF C.atInf, '
+     'φ (Risch.GC.xF C) = (Risch.GC.xF C.atInf)⁻¹ := by\n'
+     '  obtain ⟨φ, h1, -⟩ := Risch.GC.atInf_equiv (C := C)\n  exact ⟨φ, h1⟩\n',
+     'Risch.GC.atInf_equiv'),
+    ('D7 honest: atInf_equiv only through Classical.choose_spec (the named exception)', None,
+     f'theorem Risch.K0.Wrap.okD7 {HYP} : ∃ φ : Risch.GC.FF C ≃+* Risch.GC.FF C.atInf, '
+     'φ (Risch.GC.xF C) = (Risch.GC.xF C.atInf)⁻¹ :=\n'
+     '  ⟨_, (Classical.choose_spec (Risch.GC.atInf_equiv (C := C))).1⟩\n'),
 ]
 
 
@@ -76,14 +92,15 @@ def deps_controls():
     src = open(DEPS).read()
     assert src.count(MARKER) == 1, 'marker line missing in ' + DEPS
     ok = True
-    for name, forged, text in DEPS_CONTROLS:
+    for name, forged, text, *pin in DEPS_CONTROLS:
+        pin = pin[0] if pin else 'Risch.GC.phiInf_unique'
         out = run_lean(src.replace(MARKER, MARKER + text + '\n'), 'K0WrapperDepsNeg.lean')
         errs = re.findall(r'K0WrapperDepsNeg\.lean:\d+:\d+: error', out)
         if forged is None:
             good = not errs and 'wrapper dependency check passed' in out
         else:
             good = (len(errs) == 1 and 'beyond their statements' in out and forged + ':' in out
-                    and 'Risch.GC.phiInf_unique' in out)
+                    and pin in out)
         ok &= good
         print(f"{'PASS' if good else 'FAIL'} | {name} | errors {len(errs)}")
     return ok
