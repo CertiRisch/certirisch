@@ -34,6 +34,8 @@
 #                  build itself is always fresh (.lake is in the clone).
 #   CI_LOCAL_KEEP  1: keep the clone (with its .lake, several GB) after the run. Default 0.
 #   CI_LOCAL_SAMPLE_SECS  host sampling interval (default 30)
+#   CI_LOCAL_LOAD_WAIT  set by scripts/ci_local/gate_merge.sh: its CPU-load wait before the gate
+#                  (scripts/ci_local/load_wait.sh), written to the record's "Load wait" line
 #   CI_LOCAL_ROUTECHECK  `auto` (default) or `always`. The compiled routed check (ADR 0017 T3;
 #                  lead, 2026-11-11) runs when the commit changes, against its first parent, a path
 #                  under ROUTECHECK_PATHS (for a merge made by gate_merge.sh: what the merge brings
@@ -430,6 +432,7 @@ rec="${CI_LOCAL_RECORD_DIR:-$REPO/notes/ci-runs}/$SHA.md"
     echo "- Started $start_iso, wall time $hms ($secs s, container only)"
     echo "- Container: $MEM memory (no swap), $CPUS CPUs; download caches: $([ "$WARM" = 1 ] && echo "kept ($BASE/cache)" || echo "none (cold)"); out of memory: $oom"
     echo "- Busy: $busy"
+    echo "- Load wait (gate_merge.sh, before the gate): ${CI_LOCAL_LOAD_WAIT:-none (not started by gate_merge.sh)}"
     echo "- Host clone's Lean packages: ${host_pkgs:-not reached}"
     echo "- routecheck: $([ "$rc_decision" = run ] && echo "runs" || echo "skipped (no relevant change)") ($rc_why)"
     echo "- mutation harness self-test: scope $ms_scope ($ms_why); $ms_seen"

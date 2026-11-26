@@ -11,6 +11,11 @@
 # 1b. Waits while MemAvailable is below a threshold (scripts/ci_local/mem_wait.sh: min(40 GB,
 #    MemTotal/3), RISCH_MEM_WAIT_GB, RISCH_MEM_WAIT_MAX; lead, 2026-11-18), so a gate is never
 #    started into a squeeze. If the wait gives up: exit 1, nothing started, nothing pushed.
+# 1c. Waits while the host's CPU load is at or above a threshold (scripts/ci_local/load_wait.sh:
+#    GATE_QUIET_CORES busy cores, default 4, over GATE_QUIET_WINDOW s, default 60; lead, 2026-11-26),
+#    so a gate is not started into contention. After GATE_QUIET_MAX_SECS (default 3600) it starts
+#    anyway. How long it waited, and the load, go into the record's "Load wait" line
+#    (CI_LOCAL_LOAD_WAIT). A failed measurement: exit 2, nothing started.
 # 2. git fetch origin; a fresh detached worktree at origin/main ($CI_LOCAL_DIR/merge, replaced on
 #    each run); git merge --no-ff origin/BRANCH (MESSAGE, default "Merge BRANCH ...").
 # 3. Pre-flight tier 0 (scripts/ci_local/preflight.sh, the merge result's own). Stops if it fails:
@@ -28,7 +33,7 @@
 #    the gate's own container (named after the gated commit) is stopped.
 #
 # Exits 0 when pushed; 1 when not pushed (memory wait gave up, merge conflict, pre-flight failure,
-# gate failure, main moved, push rejected); 2 on a usage or setup error; 128+N on signal N. Documentation-only
+# gate failure, main moved, push rejected); 2 on a usage or setup error (or a failed load measurement); 128+N on signal N. Documentation-only
 # merges do not use this wrapper (CLAUDE.md rule 12). Self-test: scripts/test_gate_merge.sh.
 #
 # Environment: CI_LOCAL_DIR (default ~/scratch/ci-local), and ci_local.sh's other variables.
@@ -97,6 +102,13 @@ case $? in
   1) fail "memory wait gave up: nothing started, nothing pushed" ;;
   *) die "memory wait: bad settings" ;;
 esac
+
+# 1c. CPU load: do not start a gate into contention
+# shellcheck source=scripts/ci_local/load_wait.sh
+. "$HERE/load_wait.sh" || die "cannot read $HERE/load_wait.sh"
+load_wait gate_merge || die "load wait: bad settings or no measurement; nothing started"
+export CI_LOCAL_LOAD_WAIT="$LOAD_WAIT_SUMMARY"
+log "load wait: $LOAD_WAIT_SUMMARY"
 
 # 2. fetch, fresh worktree at origin/main, merge
 log "fetching origin"
