@@ -170,6 +170,9 @@ BUDGET = {
     "Test/Route2SqSlow02.lean": 420,
     "Test/Route2SqSlow03.lean": 420,
     "Test/Route2SqSlow04.lean": 420,
+    # lead, 2026-11-26: was the 300 s default, 3.01x its solo 99.8 s (scripts/check_budget_headroom.py
+    # on the ADR 0057 T1 data); about 4x solo per the SIZING RULE above
+    "Test/M2IChecks.lean": 420,
 }
 assert not set(TIMED) & set(BUDGET)
 
