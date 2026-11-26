@@ -4861,6 +4861,17 @@ order, not the imports: the first twelve files ran 2–7% faster on step 1, the 
   all of the branch, the ratios followed the run order (above), and an order effect alone took
   `G5NonVacK` over its line.
 
+**K0-3 closed at scope (a); three D-6 rows deferred to Milestone 2 by decision (lead, 2026-11-26).**
+K0-3 merged at step 5 (merge `2f28b73c`, record `a62a03e1`). D-6 priced three rows inside scope (a)
+that the build did not do: D.1's number-field service (`NF P`'s `nfAt`, `degOnePrimeNF`, K0-R8–R10,
+K0-P4), D.6's Schur lemmas (K0-P1–P3), and D.2/D.7's GCInt over `K` (GI-D1–D5, `RatPart`/`isRatK`
+instances, the `…_toK` conversions). The lead's decision (2026-11-26, with the M2 scoping): they are
+**deferred to Milestone 2**, whose ADR schedules them (route (a) needs the service and Schur; GCInt over
+`K` only if M2's residue-span design uses it). Their Appendix D texts stay signed off as they are.
+Scope (b) (K0-G8, K0-G10 and the class-A lemmas they need) stays as D-1 left it: built when a
+consumer needs it; M2's route (a) is expected to need part of it (M2's ADR fixes which, by a K-side
+closure walk).
+
 ## Appendix D (amendment D, draft v3): the Lean texts (`~/scratch/adr57/k03/AppD.lean`)
 
 Compiles on `main` `ae8ce7e9` (`lake env lean`, no errors; `sorry` warnings for the statements the
