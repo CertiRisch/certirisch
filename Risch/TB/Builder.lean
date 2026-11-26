@@ -542,12 +542,13 @@ def shiftsOf (cf : BCfg K₀ K) (b : BSt K₀ K) : List (ℕ × K) :=
 /-- The certificate from a finished pass; the descent is the mirror's tower and top value. -/
 def BSt.cert (cf : BCfg K₀ K) (sub : List (ExprK K)) (b : BSt K₀ K) : RepCertC K₀ K :=
   let dsc : Option (DescentC K₀) := do
-    let (s0, _, _) ← b.m0
+    let (s0, _, L0) ← b.m0
     let v0 ← s0.get (sub.length - 1)
     let v ← b.s.get (sub.length - 1)
     if h : s0.n = b.s.n then
-      if towEq (TowerK.mapF cf.ι (h ▸ s0.T)) b.s.T && LvlK.mapF cf.ι b.s.n (h ▸ v0) == v then
-        pure ⟨s0.n, s0.T, v0⟩
+      if towEq (TowerK.mapF cf.ι (h ▸ s0.T)) b.s.T && LvlK.mapF cf.ι b.s.n (h ▸ v0) == v &&
+          L0.map (LedgerE.map cf.ι) == b.L then
+        pure ⟨s0.n, s0.T, v0, L0⟩
       else none
     else none
   ⟨b.anns, b.L, dsc⟩

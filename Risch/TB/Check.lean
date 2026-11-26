@@ -283,6 +283,11 @@ def LedgerE.b (σ : List K) : LedgerE K → K
   | .logK _ _ b => b
   | .expK i _ => σ.getD i 0
 
+/-- An entry's data along a map (`ι : K₀ → K'`). -/
+def LedgerE.map {K₀ : Type} (φ : K₀ → K) : LedgerE K₀ → LedgerE K
+  | .logK i c b => .logK i (φ c) (φ b)
+  | .expK i a => .expK i (φ a)
+
 /-- `Σ mᵢ aᵢ` and `Π bᵢ^{mᵢ}`: an integer combination of the ledger and its exponential. -/
 def combA (σ : List K) (L : List (LedgerE K)) (m : List ℤ) : K :=
   (L.zip m).foldr (fun em acc => (em.2 : K) * em.1.a σ + acc) 0
@@ -392,6 +397,10 @@ structure DescentC (K₀ : Type) [Field K₀] [DecidableEq K₀] [CharZero K₀]
   n : ℕ
   T₀ : TowerK K₀ n
   top₀ : LvlK K₀ n
+  /-- (amendment, the lead 2026-11-25, decision 1) The ledger's preimages over `K₀` (a witness):
+  the checker requires the ledger to be their image under `ι`, so a descent's ledger is
+  symbol-free. -/
+  ledger₀ : List (LedgerE K₀)
 
 /-- **TB-D3.** The certificate over `K'` (symbols `σ`, supplied with the run), with an optional
 descent to `K₀`. -/
@@ -534,6 +543,7 @@ def repOfC (ι : K₀ → K) (J : ℕ) (σ : List K) (e : ExprK K) (c : RepCertC
       let top₀ : LvlK K₀ s.n := h ▸ d.top₀
       if !towEq (TowerK.mapF ι T₀') s.T then throw "descent: the tower does not match"
       if LvlK.mapF ι s.n top₀ ≠ v then throw "descent: the top value does not match"
+      if c.ledger ≠ d.ledger₀.map (LedgerE.map ι) then throw "descent: the ledger is not over K₀"
       if !regularS T₀' then throw "the tower is not regular"
       pure ⟨s.n, s.T, s.val, s.sh, v, c.ledger, some (T₀', top₀)⟩
     else throw "descent: level"
