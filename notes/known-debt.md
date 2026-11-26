@@ -447,3 +447,19 @@ entry.
 - **Found by:** ADR 0055 v5's mutation run (M53's non-`#guard` error, read at the lead's request,
   2026-11-25).
 - **Resolved:** 2026-11-25 (above).
+## 25. K0-3's pinned scans accept any declaration named like an auto-generated lemma
+
+- **Where:** `Test/Adr57K03Binders.lean` and `Test/Adr57K03HiddenMaps.lean` (`autoComp`, `autoRoot`):
+  a name with a component `_proof_N`, `_simp_N`, `eq_N`, `congr_simp`, `mk.inj`, `mk.injEq` or
+  `mk.sizeOf_spec` is accepted without a row when the declaration it hangs off is a definition or
+  structure, or a listed theorem.
+- **Why it is debt:** the acceptance goes by name only. A hand-written theorem named, say,
+  `foo._proof_1` (with `foo` a definition) that binds a map, or uses a map-hiding definition, passes
+  both scans without a D-4 class, so T8 would not see it. No such declaration exists today; the
+  scans' control checks only that an auto-name hung off an unlisted *theorem* is rejected.
+- **Suggested fix:** accept an auto-named declaration only if Lean marks it as generated
+  (`isAuxRecursor`/`isAuxLemma`, the `_proof_`/`_simp_` aux-lemma check, `Lean.Meta.isEqnThm?` for
+  `eq_N`, `isNoConfusion`/`mkInjectiveTheorems`' names for `inj`), and add a control planting a
+  hand-written `foo._proof_1`.
+- **Found by:** the trust-base items for K0-3 steps 1–4 (the fork that wrote the scans); recorded at
+  the lead's request at their sign-off, 2026-11-25.

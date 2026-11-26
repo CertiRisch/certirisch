@@ -155,8 +155,11 @@ BUDGET = {
     "Test/Adr45Checks.lean": 720,            # ADR 0045 (R1): alone 176.1 s (2026-11-21, beside one
                                              # producer run), 4.65 GB: about 4x solo
     "Test/LogPartFast.lean": 400,            # P11.13 item 4: ~105 s; dynGcd alone > 30 min on case 21
-    "Test/RouteRunSlow.lean": 300,           # ADR 0014 R2: route sub's irregular tower (105 s, 3.4 GB
-                                             # peak, 2026-11-10; lead's sign-off 2026-11-10)
+    "Test/RouteRunSlow.lean": 420,           # ADR 0014 R2: route sub's irregular tower (105 s, 3.4 GB
+                                             # peak, 2026-11-10; lead's sign-off 2026-11-10). Was 300
+                                             # (about 2.9x solo); timed out at 300.2 s in gate 7968e45c
+                                             # (Busy: yes); about 4x solo per the SIZING RULE above
+                                             # (lead, 2026-11-26)
     # lead, 2026-11-20: files above ~75 s alone get a parallel-phase budget of about 4x their solo time
     "Test/Adr44.lean": 400,                  # ADR 0044 (parametric front end): answers, refusals,
                                              # degenerate inputs, conservativity (101.5 s alone, 4.1 GB,
