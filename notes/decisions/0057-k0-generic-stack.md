@@ -4751,6 +4751,28 @@ ratios 0.990–1.018; every run exit 0; peaks within 0.4%. Projected: `Adr38Test
 45.7/240, `G5NonVacK` 199.7/520, `G5NonVacTor` 76.6/240, `Route2SqSlow01`–`04` 205.4, 201.8, 193.1,
 181.2 (of 336), `M2IChecks` 141.0/240 (`~/scratch/adr57/t1/k03-step5.tsv`).
 
+**Gate of steps 1–5: FAILED (record `eb7e694e`, 28 min, `Busy: no`; nothing pushed).** Only
+`scripts/test_t1_interleave.sh`, registered as an in-container self-test: the container has no
+`/usr/bin/time` (every stub run exited 127) and no `bc`. Every other step passed (build, axiom audit,
+lemma map, the parallel `Test/` phase with the new pin and scan files, the kernel examples, the
+statement controls).
+
+**The lead's fix (2026-11-25), verbatim.**
+
+> Signed off: move test_t1_interleave.sh to ci_local.sh's HOST_TESTS
+> (with the reason in a comment), remove it from ci.yml's in-container
+> self-tests (fullsuite.sh keeps it), and compute its timing with awk
+> instead of bc. Run the four rule-12 self-tests, all host self-tests
+> and test_run_steps.py, then re-gate steps 1–5.
+
+Done: `HOST_TESTS` gains `scripts/test_t1_interleave.sh` (H6, comment with the reason); `ci.yml`'s
+self-test list drops it; its timing uses `awk`. `scripts/test_ci_local.sh` follows the new host row
+(the rule-12 self-test stubs each host test): a `$T1I_STUB` stub, cases `host-rows-h6` and
+`host-h6-fails`, and `host-row-lost`'s expected message "5 rows, expected 6" (was "4 rows, expected 5";
+the forgery is still an ERROR). Run: `test_ci_local.sh`, `test_docs_only.sh`, `test_gate_merge.sh`,
+`test_preflight.sh` (all cases ok), `test_run_steps.py` (passed), `test_host_packages.sh`,
+`test_lean_caps.py` (0 failures), `test_t1_interleave.sh` (all cases ok).
+
 **T1 at step 2 (2026-11-25), interleaved: no trigger.** `main` (`~/scratch/wt-k03`) then the branch
 (`818dd06f`), file by file (`t1i.sh`); gate times from the latest gate, `925e743a` (the limits merge;
 `Busy: yes`), limits from `main`'s `run_tests.py` after it. Ratios 0.988–1.017 (step 1's order-effect

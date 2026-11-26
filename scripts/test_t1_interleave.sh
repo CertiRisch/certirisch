@@ -54,9 +54,9 @@ check "... and no output written" "$([ -e "$T/out4.tsv" ] && echo yes || echo no
 sleep 0.2
 start=$(date +%s.%N)
 T1_FILES="Test/A.lean" "$S" "$T/main" "$T/branch" "$T/out3.tsv"
-el=$(echo "$(date +%s.%N) - $start" | bc)
+el=$(awk -v a="$(date +%s.%N)" -v b="$start" 'BEGIN{print a - b}')
 wait "$held"
-check "a held gate lock delays the run" "$(echo "$el > 0.5" | bc)" "1"
+check "a held gate lock delays the run" "$(awk -v e="$el" 'BEGIN{print (e > 0.5) ? 1 : 0}')" "1"
 
 if [ "$FAILS" = 0 ]; then rm -rf "$T"; echo "test_t1_interleave: all cases ok"; exit 0
 else echo "test_t1_interleave: $FAILS failures (kept $T)"; exit 1; fi
