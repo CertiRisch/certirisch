@@ -229,6 +229,35 @@ probe `log x + (−log x)` with shift `1/σ₀` and a descent is accepted (`Prob
 of one symbol (table), so a witness check of that shape (the descent carrying each shift's
 coefficients) changes no answer.
 
+### The lead's decisions on `b ∈ P` and the shifts (2026-11-26), verbatim
+
+> Decisions: b ∈ P via option (a): log entries mean b² throughout
+> (LedgerDefined, LedgerValues, LedgerConsistent restated, TB-D7), the
+> checker requires even log coefficients, and the builder's introducing
+> visit becomes m = 2eᵢ with 2N (TB-D5). The shift check signed off: a
+> witness check that each genL shift lies in K₀ or is a K₀-multiple of
+> one symbol; the log x + (−log x) with shift 1/σ₀ probe as a permanent
+> negative control. Re-measure on the 200-entry sample and both
+> families before proving anything: if any answer changes, stop.
+> Otherwise prove TB-S7, make the probes and the eight nested-constant
+> gen inputs as guards permanent tests, and stop for the short
+> confirmation of (1) and (2) with these changes included.
+
+### Re-measurement of option (a): answers change (stopped, 2026-11-26)
+
+Drafted as decided (`build1/optionA.patch`: TB-D7 by squares, `evenLog` in the checker's witness test
+for `genE`/`rwE`/`rwL`, the introducing visit doubled, the descent's shift witnesses and `shiftsOK`).
+The re-measurement was stopped at the first changes: the sample's first four built entries
+(`S-E-3.1.4-95`, `-66`, `S-E-3.5-158`, `S-E-3.1.4-422`) went from `abs n=2 L=1` to `gen n=2 L=1`, and
+the families' `G 10` from `abs n=1 L=1` to `internal` (and `G 42`, `72`, `138`, `168`, `870`:
+`internal`, `build1/runs/DiagOptionA.lean`). Cause: the builder reads log entries with **odd**
+coefficients in its **exp** visits as well, e.g. `genE d=1 c=[] m=[1]` on a log entry (`G 42`), for
+exp arguments whose constant is a log constant (`exp(½·log 2 + …)`): the evenness check rejects the
+builder's own walk ("witness length": `internal`), or pass 2 fails and pass 1's certificate (no
+descent) is used (`gen`). Doubling the introducing `rwL` does not reach these. Under the squares
+meaning an odd use in an exp visit reads `E(a)` with `E(2a) = b²`, i.e. `±b`: the sign is not fixed by
+the entry. The branch is left at the last building commit; the patch is kept for the decision.
+
 ## Signed off (2026-11-25): the confirmation of TB-S12 and the fixes before stage 2
 
 ### The lead's decision on v5's confirmation (2026-11-25), verbatim

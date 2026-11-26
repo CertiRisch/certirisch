@@ -1,0 +1,129 @@
+diff --git a/Risch/TB/Builder.lean b/Risch/TB/Builder.lean
+index dbd90db1..e9a61926 100644
+--- a/Risch/TB/Builder.lean
++++ b/Risch/TB/Builder.lean
+@@ -296,7 +296,8 @@ def logConstAnn (cf : BCfg K₀ K) (b : BSt K₀ K) (N : ℕ) (k : List ℤ) (κ
+       if L.length < cf.J then
+         let i := L.length
+         let L' := L ++ [.logK i 1 κ0]
+-        .ok (.rwL N k (place [] nE L'.length |>.set i 1), L', true)
++        -- (amendment, the lead 2026-11-26) squared: a log entry is read only through `b²`
++        .ok (.rwL (2 * N) (k.map (2 * ·)) ((place [] nE L'.length).map (2 * ·) |>.set i 2), L', true)
+       else .error (.internal "ledger full")
+ 
+ /-- **TB-D5 (v2). One step of the builder.** -/
+@@ -548,7 +549,13 @@ def BSt.cert (cf : BCfg K₀ K) (sub : List (ExprK K)) (b : BSt K₀ K) : RepCer
+     if h : s0.n = b.s.n then
+       if towEq (TowerK.mapF cf.ι (h ▸ s0.T)) b.s.T && LvlK.mapF cf.ι b.s.n (h ▸ v0) == v &&
+           L0.map (LedgerE.map cf.ι) == b.L then
+-        pure ⟨s0.n, s0.T, v0, L0⟩
++        -- (amendment, 2026-11-26) the shifts' witnesses, through the untrusted `back` (checked)
++        let shs := b.anns.filterMap fun pa => match pa.2 with | .genL hh => some hh | _ => none
++        let ws ← shs.mapM fun hh => match cf.ops.back hh with
++          | some h₀ => some (h₀, none)
++          | none => (List.range cf.J).findSome? fun i =>
++              (cf.ops.back (hh / cf.σ.getD i 1)).map fun h₀ => (h₀, some i)
++        pure ⟨s0.n, s0.T, v0, L0, ws⟩
+       else none
+     else none
+   ⟨b.anns, b.L, dsc⟩
+diff --git a/Risch/TB/Check.lean b/Risch/TB/Check.lean
+index c414dd0d..5f1dbd16 100644
+--- a/Risch/TB/Check.lean
++++ b/Risch/TB/Check.lean
+@@ -288,6 +288,13 @@ def LedgerE.map {K₀ : Type} (φ : K₀ → K) : LedgerE K₀ → LedgerE K
+   | .logK i c b => .logK i (φ c) (φ b)
+   | .expK i a => .expK i (φ a)
+ 
++/-- (amendment, the lead 2026-11-26, b ∈ P option (a)) Every log entry's coefficient is even: a log
++entry fixes only `b²` (its meaning, TB-D7), so only even powers of `b` are read. -/
++def evenLog (L : List (LedgerE K)) (m : List ℤ) : Bool :=
++  (L.zip m).all fun em => match em.1 with
++    | .logK .. => em.2 % 2 == 0
++    | .expK .. => true
++
+ /-- `Σ mᵢ aᵢ` and `Π bᵢ^{mᵢ}`: an integer combination of the ledger and its exponential. -/
+ def combA (σ : List K) (L : List (LedgerE K)) (m : List ℤ) : K :=
+   (L.zip m).foldr (fun em acc => (em.2 : K) * em.1.a σ + acc) 0
+@@ -401,6 +408,9 @@ structure DescentC (K₀ : Type) [Field K₀] [DecidableEq K₀] [CharZero K₀]
+   the checker requires the ledger to be their image under `ι`, so a descent's ledger is
+   symbol-free. -/
+   ledger₀ : List (LedgerE K₀)
++  /-- (amendment, the lead 2026-11-26) For each `genL` visit in order, its shift's witness: `(h₀,
++  none)` for `ι h₀`, `(h₀, some i)` for `ι h₀ · σᵢ`. -/
++  shifts₀ : List (K₀ × Option ℕ)
+ 
+ /-- **TB-D3.** The certificate over `K'` (symbols `σ`, supplied with the run), with an optional
+ descent to `K₀`. -/
+@@ -459,7 +469,8 @@ def visitC (σ : List K) (L : List (LedgerE K)) (sub : List (ExprK K)) (s : StC
+   if (s.get p).isSome then throw s!"position {p} visited twice"
+   let some node := sub[p]? | throw s!"position {p} out of range"
+   let ch (c : ExprK K) := s.getE (posOf sub c)
+-  let lenOK (k : List ℤ) (m : List ℤ) : Bool := k.length == s.n && decide (m.length ≤ L.length)
++  let lenOK (k : List ℤ) (m : List ℤ) : Bool :=
++    k.length == s.n && decide (m.length ≤ L.length) && evenLog L m
+   match node, a with
+   | .x, .plain => pure (s.set p (LvlK.x s.n))
+   | .cst c, .plain => pure (s.set p (LvlK.cst s.n c))
+@@ -504,6 +515,13 @@ def visitC (σ : List K) (L : List (LedgerE K)) (sub : List (ExprK K)) (s : StC
+       pure (s.set p (combQK (fun j => (vecOf k s.n j : ℚ) / N) s.T.theta + LvlK.cst s.n lam))
+   | _, _ => throw s!"position {p}: the witness does not fit the node"
+ 
++/-- (amendment, the lead 2026-11-26) Each shift is `ι h₀` or `ι h₀ · σᵢ` (`i < J`), by its witness. -/
++def shiftsOK {K₀ : Type} (ι : K₀ → K) (J : ℕ) (σ : List K) (hs : List K) (ws : List (K₀ × Option ℕ)) :
++    Bool :=
++  hs.length == ws.length && (hs.zip ws).all fun hw => match hw.2.2 with
++    | none => hw.1 == ι hw.2.1
++    | some i => decide (i < J) && hw.1 == ι hw.2.1 * σ.getD i 0
++
+ /-- **TB-D4.** Run the visits in order. -/
+ def walkC (σ : List K) (L : List (LedgerE K)) (sub : List (ExprK K)) (vs : List (ℕ × AnnC K)) :
+     Except String (StC K) :=
+@@ -544,6 +562,8 @@ def repOfC (ι : K₀ → K) (J : ℕ) (σ : List K) (e : ExprK K) (c : RepCertC
+       if !towEq (TowerK.mapF ι T₀') s.T then throw "descent: the tower does not match"
+       if LvlK.mapF ι s.n top₀ ≠ v then throw "descent: the top value does not match"
+       if c.ledger ≠ d.ledger₀.map (LedgerE.map ι) then throw "descent: the ledger is not over K₀"
++      if !(shiftsOK ι J σ (c.visit.filterMap fun pa => match pa.2 with | .genL h => some h | _ => none)
++          d.shifts₀) then throw "descent: a shift is not over K₀"
+       if !regularS T₀' then throw "the tower is not regular"
+       pure ⟨s.n, s.T, s.val, s.sh, v, c.ledger, some (T₀', top₀)⟩
+     else throw "descent: level"
+diff --git a/Risch/TB/Interface.lean b/Risch/TB/Interface.lean
+index 15c75cab..cce5395f 100644
+--- a/Risch/TB/Interface.lean
++++ b/Risch/TB/Interface.lean
+@@ -87,25 +87,27 @@ variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstS
+   [Field K] [DecidableEq K] [CharZero K] [ConstSpan K]
+ variable {C L : Type u} [Field C] [Field L] [Differential L] [Algebra C L]
+ 
+-/-- **TB-D7.** A reading of `K'` agrees with the ledger: each entry's `E(a) = b` holds. -/
++/-- **TB-D7.** A reading of `K'` agrees with the ledger: each exp entry's `E(a) = b` holds, and
++(amendment, the lead 2026-11-26) each log entry's `E(2a) = b²` (a log entry fixes only `b²`). -/
+ def LedgerConsistent (σ : List K) (Lg : List (LedgerE K)) (κ' : K →+* C) (S : ExpLog L) : Prop :=
+-  ∀ ent ∈ Lg, algebraMap C L (κ' (ent.a σ)) ∈ S.A ∧
+-    S.E (algebraMap C L (κ' (ent.a σ))) = algebraMap C L (κ' (ent.b σ))
++  ∀ ent ∈ Lg, algebraMap C L (κ' (ent.a σ)) ∈ S.A ∧ match ent with
++    | .logK .. => S.E (2 * algebraMap C L (κ' (ent.a σ))) = algebraMap C L (κ' (ent.b σ)) ^ 2
++    | .expK .. => S.E (algebraMap C L (κ' (ent.a σ))) = algebraMap C L (κ' (ent.b σ))
+ 
+-/-- **TB-D7.** The ledger's data lie in `K₀` and, read by `κ`, each `log` entry's `b` lies in
++/-- **TB-D7.** The ledger's data lie in `K₀` and, read by `κ`, each `log` entry's `b²` (amendment, 2026-11-26) lies in
+ `S.P` (its log is defined). -/
+ def LedgerDefined (ι : K₀ → K) (Lg : List (LedgerE K)) (κ : K₀ →+* C) (S : ExpLog L) : Prop :=
+   ∀ ent ∈ Lg, match ent with
+-    | .logK _ c b => ∃ c₀ b₀, ι c₀ = c ∧ ι b₀ = b ∧ κ c₀ ≠ 0 ∧ algebraMap C L (κ b₀) ∈ S.P
++    | .logK _ c b => ∃ c₀ b₀, ι c₀ = c ∧ ι b₀ = b ∧ κ c₀ ≠ 0 ∧ algebraMap C L (κ b₀) ^ 2 ∈ S.P
+     | .expK _ a => ∃ a₀, ι a₀ = a
+ 
+-/-- **TB-D7.** `s` are the symbols' values the ledger determines: `sᵢ = Lg b / c` for a `log`
++/-- **TB-D7.** `s` are the symbols' values the ledger determines: `sᵢ = Lg(b²) / 2c` for a `log` (amendment, 2026-11-26)
+ entry, `sᵢ = E a` for an `exp` entry; a symbol with no entry is `0`. -/
+ def LedgerValues (ι : K₀ → K) (J : ℕ) (Lg : List (LedgerE K)) (κ : K₀ →+* C) (S : ExpLog L)
+     (s : List C) : Prop :=
+   s.length = J ∧ ∀ i < J, match Lg[i]? with
+     | some (.logK _ c b) => ∀ c₀ b₀, ι c₀ = c → ι b₀ = b →
+-        algebraMap C L (κ c₀) * algebraMap C L (s.getD i 0) = S.Lg (algebraMap C L (κ b₀))
++        2 * algebraMap C L (κ c₀) * algebraMap C L (s.getD i 0) = S.Lg (algebraMap C L (κ b₀) ^ 2)
+     | some (.expK _ a) => ∀ a₀, ι a₀ = a → algebraMap C L (s.getD i 0) = S.E (algebraMap C L (κ a₀))
+     | none => s.getD i 0 = 0
+ 
