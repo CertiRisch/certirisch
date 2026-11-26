@@ -258,6 +258,39 @@ descent) is used (`gen`). Doubling the introducing `rwL` does not reach these. U
 meaning an odd use in an exp visit reads `E(a)` with `E(2a) = b²`, i.e. `±b`: the sign is not fixed by
 the entry. The branch is left at the last building commit; the patch is kept for the decision.
 
+### The lead's decision on `b ∈ P` (2026-11-26, second), verbatim
+
+> Decision: keep the exact meaning (E(a) = b) and the shift witness
+> check. Measure first, on the 200-entry sample and both families: does
+> every descent certificate have, for each log entry, some visit (rwL,
+> rwE or genE) using it alone among log entries with an odd
+> coefficient? If every one does and no answer changes, make that the
+> checker requirement and prove TB-S7 (bⁿ ∈ P, n odd, b real ⇒ b > 0
+> in cS); otherwise stop and report how many certificates lack one and
+> their shapes. Either way, keep the shift witness check (it changes no
+> answers). Then the permanent tests and the short confirmation, as
+> before.
+
+### Measurement (2026-11-26): 3 descent certificates lack one; stopped
+
+On the code with the shift witness check (`DescentC.shifts₀`, `shiftsOK`, the builder's witnesses
+through `back`; committed) and without the even-coefficient check (`build1/runs/`):
+
+| | sample (164 built, 146 `abs`) | families (1,558 built, 307 `abs`) |
+|---|---|---|
+| answers changed (built answers vs v5 / the review) | none | none (all 1,593 identical) |
+| timeout differences vs v5 | `S-A-1.2.3.4-337` (v5 timeout, now `abs n=3 L=1`), `S-E-3.1.4-694` (as v5's 900 s re-run) | — |
+| shifts without a witness | 0 | 0 |
+| descent certificates with a log entry no visit uses alone with an odd coefficient | **3** | 0 |
+
+The three (`p_tbdraft_odd3.jsonl`, shapes printed by the runner): `S-A-1.2.3.4-337`
+(`(f*x)^m*(d + e*x^n)/(a + b*x^n + c*x^(2*n))^3`), `S-A-1.1.3.6-50`
+(`(e*x)^m*(a + b*x^n)^4*(A + B*x^n)/(c + d*x^n)`), `S-A-1.1.3.4-1442`
+(`(e*x)^m/((a + b*x^n)^2*(c + d*x^n))`). Same shape in each: a power `(c·x)^m = exp(m·log(c·x))` of a
+parameter `c` times `x`; the ledger's one log entry is `log c`, used only by `rwL N=2 k=[2, 0] m=[2]`
+(the builder's relation `(c·x)² = c²·x²`, found modulo `±1`), and with coefficient 0 elsewhere. The
+certificate fixes `b² = c²` only; the sign of the parameter `c` is not fixed by it.
+
 ## Signed off (2026-11-25): the confirmation of TB-S12 and the fixes before stage 2
 
 ### The lead's decision on v5's confirmation (2026-11-25), verbatim

@@ -401,6 +401,9 @@ structure DescentC (K₀ : Type) [Field K₀] [DecidableEq K₀] [CharZero K₀]
   the checker requires the ledger to be their image under `ι`, so a descent's ledger is
   symbol-free. -/
   ledger₀ : List (LedgerE K₀)
+  /-- (amendment, the lead 2026-11-26) For each `genL` visit in order, its shift's witness: `(h₀,
+  none)` for `ι h₀`, `(h₀, some i)` for `ι h₀ · σᵢ`. -/
+  shifts₀ : List (K₀ × Option ℕ)
 
 /-- **TB-D3.** The certificate over `K'` (symbols `σ`, supplied with the run), with an optional
 descent to `K₀`. -/
@@ -504,6 +507,13 @@ def visitC (σ : List K) (L : List (LedgerE K)) (sub : List (ExprK K)) (s : StC 
       pure (s.set p (combQK (fun j => (vecOf k s.n j : ℚ) / N) s.T.theta + LvlK.cst s.n lam))
   | _, _ => throw s!"position {p}: the witness does not fit the node"
 
+/-- (amendment, the lead 2026-11-26) Each shift is `ι h₀` or `ι h₀ · σᵢ` (`i < J`), by its witness. -/
+def shiftsOK {K₀ : Type} (ι : K₀ → K) (J : ℕ) (σ : List K) (hs : List K) (ws : List (K₀ × Option ℕ)) :
+    Bool :=
+  hs.length == ws.length && (hs.zip ws).all fun hw => match hw.2.2 with
+    | none => hw.1 == ι hw.2.1
+    | some i => decide (i < J) && hw.1 == ι hw.2.1 * σ.getD i 0
+
 /-- **TB-D4.** Run the visits in order. -/
 def walkC (σ : List K) (L : List (LedgerE K)) (sub : List (ExprK K)) (vs : List (ℕ × AnnC K)) :
     Except String (StC K) :=
@@ -544,6 +554,8 @@ def repOfC (ι : K₀ → K) (J : ℕ) (σ : List K) (e : ExprK K) (c : RepCertC
       if !towEq (TowerK.mapF ι T₀') s.T then throw "descent: the tower does not match"
       if LvlK.mapF ι s.n top₀ ≠ v then throw "descent: the top value does not match"
       if c.ledger ≠ d.ledger₀.map (LedgerE.map ι) then throw "descent: the ledger is not over K₀"
+      if !(shiftsOK ι J σ (c.visit.filterMap fun pa => match pa.2 with | .genL h => some h | _ => none)
+          d.shifts₀) then throw "descent: a shift is not over K₀"
       if !regularS T₀' then throw "the tower is not regular"
       pure ⟨s.n, s.T, s.val, s.sh, v, c.ledger, some (T₀', top₀)⟩
     else throw "descent: level"

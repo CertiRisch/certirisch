@@ -1140,11 +1140,11 @@ theorem repOfC_ok_some {ι : K₀ → K} {J : ℕ} {σ : List K} {e : ExprK K} {
       split at h
       · split_ifs at h; cases h; simp at hd
       · rename_i d _
-        split_ifs at h with hn h4 h5 h6 h7
+        split_ifs at h with hn h4 h5 h6 h7 h8
         cases h
         simp only [Option.some.injEq, Prod.mk.injEq] at hd
         obtain ⟨rfl, rfl⟩ := hd
-        refine ⟨by simpa using h4, by simpa using h5, (PF.regularS_iff _).mp (by simpa using h7),
+        refine ⟨by simpa using h4, by simpa using h5, (PF.regularS_iff _).mp (by simpa using h8),
           d.ledger₀, by simpa using h6⟩
 
 /-- Every position is visited (any descent; no witness generator). -/

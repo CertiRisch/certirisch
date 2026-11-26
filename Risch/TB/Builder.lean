@@ -548,7 +548,13 @@ def BSt.cert (cf : BCfg K₀ K) (sub : List (ExprK K)) (b : BSt K₀ K) : RepCer
     if h : s0.n = b.s.n then
       if towEq (TowerK.mapF cf.ι (h ▸ s0.T)) b.s.T && LvlK.mapF cf.ι b.s.n (h ▸ v0) == v &&
           L0.map (LedgerE.map cf.ι) == b.L then
-        pure ⟨s0.n, s0.T, v0, L0⟩
+        -- (amendment, 2026-11-26) the shifts' witnesses, through the untrusted `back` (checked)
+        let shs := b.anns.filterMap fun pa => match pa.2 with | .genL hh => some hh | _ => none
+        let ws ← shs.mapM fun hh => match cf.ops.back hh with
+          | some h₀ => some (h₀, none)
+          | none => (List.range cf.J).findSome? fun i =>
+              (cf.ops.back (hh / cf.σ.getD i 1)).map fun h₀ => (h₀, some i)
+        pure ⟨s0.n, s0.T, v0, L0, ws⟩
       else none
     else none
   ⟨b.anns, b.L, dsc⟩
