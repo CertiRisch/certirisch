@@ -60,28 +60,77 @@ section Ledger
 variable {K : Type} [Field K] [DecidableEq K]
 variable {L : Type u} [Field L] [Differential L]
 
-/-- **The ledger's identities, combined:** if every entry has `κ''(a) ∈ A` and `E(κ''(a)) = κ''(b)`,
-then so does every integer combination. -/
+/-- An entry's identity on values `a`, `b` (per flag): `E(a) = b`; for an **absolute** log entry,
+`E(2a) = b²` instead. -/
+def FlagId (S : ExpLog L) (ent : LedgerE K) (a b : L) : Prop :=
+  match ent with
+  | .logK _ _ _ true => S.E (2 * a) = b ^ 2
+  | _ => S.E a = b
+
+/-- An entry's identity at `κ''`: `κ''(a) ∈ A` and its `FlagId`. -/
+def EntCons (κ'' : K →+* L) (S : ExpLog L) (σ : List K) (ent : LedgerE K) : Prop :=
+  κ'' (ent.a σ) ∈ S.A ∧ FlagId S ent (κ'' (ent.a σ)) (κ'' (ent.b σ))
+
+theorem absEven_cons (ent : LedgerE K) (Lg : List (LedgerE K)) (z : ℤ) (m : List ℤ) :
+    absEven (ent :: Lg) (z :: m) = (absOK ent z && absEven Lg m) := rfl
+
+/-- One entry's power: `E(z·a) = b^z`, for an absolute entry when `z` is even. -/
+theorem flagId_pow (S : ExpLog L) (ent : LedgerE K) {a b : L} (ha : a ∈ S.A)
+    (h : FlagId S ent a b) (z : ℤ) (hz : absOK ent z = true) : S.E ((z : L) * a) = b ^ z := by
+  cases ent with
+  | logK i c bb ab =>
+    cases ab with
+    | false =>
+      have hb' : S.E a = b := h
+      rw [← zsmul_eq_mul, S.E_zsmul ha, hb']
+    | true =>
+      have hb' : S.E (2 * a) = b ^ 2 := h
+      have hz' : z % 2 = 0 := by simpa [absOK] using hz
+      obtain ⟨w, rfl⟩ : ∃ w, z = 2 * w := ⟨z / 2, by omega⟩
+      have h2 : (2 : L) * a ∈ S.A := by rw [two_mul]; exact S.A.add_mem ha ha
+      rw [show ((2 * w : ℤ) : L) * a = (w : L) * (2 * a) by push_cast; ring,
+        ← zsmul_eq_mul, S.E_zsmul h2, hb', zpow_mul]
+      norm_cast
+  | expK i a' =>
+    have hb' : S.E a = b := h
+    rw [← zsmul_eq_mul, S.E_zsmul ha, hb']
+
+/-- An entry's `b` value is nonzero. -/
+theorem flagId_ne (S : ExpLog L) (ent : LedgerE K) {a b : L} (ha : a ∈ S.A)
+    (h : FlagId S ent a b) : b ≠ 0 := by
+  have := flagId_pow S ent ha h 2 (by cases ent with
+    | logK i c bb ab => cases ab <;> rfl
+    | expK => rfl)
+  intro hb
+  have h2 : ((2 : ℤ) : L) * a ∈ S.A := by rw [← zsmul_eq_mul]; exact S.A.zsmul_mem ha 2
+  have hne := S.P_ne_zero _ (S.E_mem _ h2)
+  rw [this, hb] at hne
+  exact hne (by norm_num)
+
+/-- **The ledger's identities, combined:** if every entry satisfies its identity (`EntCons`), then
+so does every integer combination whose coefficients on absolute entries are even. -/
 theorem ledger_comb (κ'' : K →+* L) (S : ExpLog L) (σ : List K) :
-    ∀ (Lg : List (LedgerE K)), (∀ ent ∈ Lg, κ'' (ent.a σ) ∈ S.A ∧ S.E (κ'' (ent.a σ)) = κ'' (ent.b σ)) →
-      ∀ m : List ℤ, κ'' (combA σ Lg m) ∈ S.A ∧ S.E (κ'' (combA σ Lg m)) = κ'' (combB σ Lg m)
-  | [], _, m => by
+    ∀ (Lg : List (LedgerE K)), (∀ ent ∈ Lg, EntCons κ'' S σ ent) →
+      ∀ m : List ℤ, absEven Lg m = true →
+        κ'' (combA σ Lg m) ∈ S.A ∧ S.E (κ'' (combA σ Lg m)) = κ'' (combB σ Lg m)
+  | [], _, m, _ => by
     simp only [combA, combB, List.zip_nil_left, List.foldr_nil, map_zero, map_one]
     exact ⟨S.A.zero_mem, S.E_zero⟩
-  | ent :: Lg, hL, [] => by
+  | ent :: Lg, hL, [], _ => by
     simp only [combA, combB, List.zip_nil_right, List.foldr_nil, map_zero, map_one]
     exact ⟨S.A.zero_mem, S.E_zero⟩
-  | ent :: Lg, hL, z :: m => by
-    obtain ⟨hA, hE⟩ := ledger_comb κ'' S σ Lg (fun e he => hL e (List.mem_cons_of_mem _ he)) m
-    obtain ⟨ha, hb⟩ := hL ent List.mem_cons_self
-    have hzA : (z : L) * κ'' (ent.a σ) ∈ S.A := by rw [← zsmul_eq_mul]; exact S.A.zsmul_mem ha z
+  | ent :: Lg, hL, z :: m, hev => by
+    rw [absEven_cons, Bool.and_eq_true] at hev
+    obtain ⟨hA, hE⟩ := ledger_comb κ'' S σ Lg (fun e he => hL e (List.mem_cons_of_mem _ he)) m hev.2
+    have hent := hL ent List.mem_cons_self
+    have hzA : (z : L) * κ'' (ent.a σ) ∈ S.A := by rw [← zsmul_eq_mul]; exact S.A.zsmul_mem hent.1 z
     have hc : κ'' (combA σ (ent :: Lg) (z :: m)) = (z : L) * κ'' (ent.a σ) + κ'' (combA σ Lg m) := by
       simp [combA, List.zip_cons_cons, List.foldr_cons]
     have hd : κ'' (combB σ (ent :: Lg) (z :: m)) = κ'' (ent.b σ) ^ z * κ'' (combB σ Lg m) := by
       simp [combB, List.zip_cons_cons, List.foldr_cons, zpowB_eq, map_zpow₀]
     rw [hc, hd]
     refine ⟨S.A.add_mem hzA hA, ?_⟩
-    rw [S.E_add _ hzA _ hA, hE, ← zsmul_eq_mul, S.E_zsmul ha, hb]
+    rw [S.E_add _ hzA _ hA, hE, flagId_pow S ent hent.1 hent.2 z hev.1]
 
 end Ledger
 
@@ -217,7 +266,7 @@ theorem InvC.rad_ne_zero {s : StC K} {φ : LvlK K s.n →+* L} (h : InvC κ'' e.
 /-- **One visit keeps the invariant.** -/
 theorem InvC.visit (hloc : ∀ s' ∈ e.subterms, s'.LocalOK κ'' S X) (hκ : ∀ c, (κ'' c)′ = 0)
     {σ : List K} {Lg : List (LedgerE K)}
-    (hL : ∀ ent ∈ Lg, κ'' (ent.a σ) ∈ S.A ∧ S.E (κ'' (ent.a σ)) = κ'' (ent.b σ))
+    (hL : ∀ ent ∈ Lg, EntCons κ'' S σ ent)
     {s s' : StC K} {p : ℕ} {a : AnnC K} (hv : VisitedC σ Lg e.subterms s p a s')
     (hs : s.sh.length = s.n) (hshA : ∀ j, κ'' (s.shF j) ∈ S.A)
     (hnew : ∀ h', a = .genL h' → κ'' h' ∈ S.A)
@@ -266,7 +315,7 @@ theorem InvC.visit (hloc : ∀ s' ∈ e.subterms, s'.LocalOK κ'' S X) (hκ : �
     have hbv := h.child hn (by simp [ExprK.children]) hb
     have hA : b.eval κ'' S X ∈ S.A := hloc _ (List.mem_of_getElem? hn)
     have hk : c.length = s.n := hlen.1
-    obtain ⟨hcA, hcE⟩ := ledger_comb κ'' S σ Lg hL m
+    obtain ⟨hcA, hcE⟩ := ledger_comb κ'' S σ Lg hL m hlen.2.2
     obtain ⟨hzA, hzE⟩ := h.E_comb hshA (vecOf c s.n)
     have hshz : κ'' (zcomb (vecOf c s.n) s.shF) ∈ S.A := by rw [map_zcomb]; exact S.zcomb_mem _ hshA
     have hq' : κ'' q = κ'' (combA σ Lg m) + κ'' (zcomb (vecOf c s.n) s.shF) := by
@@ -314,7 +363,7 @@ theorem InvC.visit (hloc : ∀ s' ∈ e.subterms, s'.LocalOK κ'' S X) (hκ : �
     refine ⟨φ, h.set _ _ ?_⟩
     have hbv := h.child hn (by simp [ExprK.children]) hb
     have hk : k.length = s.n := hlen.1
-    obtain ⟨hcA, hcE⟩ := ledger_comb κ'' S σ Lg hL m
+    obtain ⟨hcA, hcE⟩ := ledger_comb κ'' S σ Lg hL m hlen.2.2
     obtain ⟨hzA, hzE⟩ := h.E_comb hshA (vecOf k s.n)
     have hshz : κ'' (zcomb (vecOf k s.n) s.shF) ∈ S.A := by rw [map_zcomb]; exact S.zcomb_mem _ hshA
     have hq' : κ'' q = κ'' (combA σ Lg m) - κ'' (zcomb (vecOf k s.n) s.shF) := by
@@ -332,7 +381,7 @@ theorem InvC.visit (hloc : ∀ s' ∈ e.subterms, s'.LocalOK κ'' S X) (hκ : �
     have hbv := h.child hn (by simp [ExprK.children]) hb
     have hP : b.eval κ'' S X ∈ S.P := hloc _ (List.mem_of_getElem? hn)
     have hk : k.length = s.n := hlen.1
-    obtain ⟨hcA, hcE⟩ := ledger_comb κ'' S σ Lg hL m
+    obtain ⟨hcA, hcE⟩ := ledger_comb κ'' S σ Lg hL m hlen.2.2
     obtain ⟨hzA, hzE⟩ := h.E_comb hshA (vecOf k s.n)
     have hshz : κ'' (zcomb (vecOf k s.n) s.shF) ∈ S.A := by rw [map_zcomb]; exact S.zcomb_mem _ hshA
     have hNL : (N : L) ≠ 0 := Nat.cast_ne_zero.mpr hN
@@ -398,7 +447,7 @@ variable {L : Type u} [Field L] [Differential L]
 /-- **The walk gives an embedding** on a regular end state whose shifts lie in `A`. -/
 theorem walkC_rep {κ'' : K →+* L} {e : ExprK K} {S : ExpLog L} {X : L} (hX : X′ = 1)
     (hκ : ∀ c, (κ'' c)′ = 0) (hdef : e.Defined κ'' S X) {σ : List K} {Lg : List (LedgerE K)}
-    (hL : ∀ ent ∈ Lg, κ'' (ent.a σ) ∈ S.A ∧ S.E (κ'' (ent.a σ)) = κ'' (ent.b σ))
+    (hL : ∀ ent ∈ Lg, EntCons κ'' S σ ent)
     {vs : List (ℕ × AnnC K)} (hW : ∀ pa ∈ vs, ∀ u h, pa.2 ≠ .genW u h)
     (hdiv : ∀ pa ∈ vs, ∀ d c q m, pa.2 = .genE d c q m → ∀ y ∈ S.A, y / (d : L) ∈ S.A)
     {s : StC K} (hw : walkC σ Lg e.subterms vs = .ok s) (hreg : IsRegularTowerK s.T)
@@ -442,24 +491,26 @@ theorem repOfC_ok_none {ι : K₀ → K} {J : ℕ} {σ : List K} {e : ExprK K} {
   swap; · simp [h1, throw, throwThe, MonadExceptOf.throw, bind, Except.bind, pure, Except.pure, StC.getE] at h
   by_cases h2 : ledgerOK J c.ledger = true
   swap; · simp [h1, h2, throw, throwThe, MonadExceptOf.throw, bind, Except.bind, pure, Except.pure, StC.getE] at h
+  by_cases h2' : exactOK c.ledger c.visit = true
+  swap; · simp [h1, h2, h2', throw, throwThe, MonadExceptOf.throw, bind, Except.bind, pure, Except.pure, StC.getE] at h
   cases hw : walkC σ c.ledger e.subterms c.visit with
-  | error m => simp [h1, h2, hw, throw, throwThe, MonadExceptOf.throw, bind, Except.bind, pure, Except.pure, StC.getE] at h
+  | error m => simp [h1, h2, h2', hw, throw, throwThe, MonadExceptOf.throw, bind, Except.bind, pure, Except.pure, StC.getE] at h
   | ok s =>
     by_cases h3 : s.val.length = e.subterms.length
-    swap; · simp [h1, h2, hw, h3, throw, throwThe, MonadExceptOf.throw, bind, Except.bind, pure, Except.pure, StC.getE] at h
+    swap; · simp [h1, h2, h2', hw, h3, throw, throwThe, MonadExceptOf.throw, bind, Except.bind, pure, Except.pure, StC.getE] at h
     cases hv : s.get (e.subterms.length - 1) with
-    | none => simp [h1, h2, hw, h3, hv, throw, throwThe, MonadExceptOf.throw, bind, Except.bind, pure, Except.pure, StC.getE] at h
+    | none => simp [h1, h2, h2', hw, h3, hv, throw, throwThe, MonadExceptOf.throw, bind, Except.bind, pure, Except.pure, StC.getE] at h
     | some v =>
       cases hc : c.descent with
       | none =>
         by_cases h4 : regularS s.T = true
-        swap; · simp [h1, h2, hw, h3, hv, hc, h4, throw, throwThe, MonadExceptOf.throw, bind, Except.bind, pure, Except.pure, StC.getE] at h
-        simp [h1, h2, hw, h3, hv, hc, h4, throw, throwThe, MonadExceptOf.throw, bind, Except.bind, pure, Except.pure, StC.getE] at h
+        swap; · simp [h1, h2, h2', hw, h3, hv, hc, h4, throw, throwThe, MonadExceptOf.throw, bind, Except.bind, pure, Except.pure, StC.getE] at h
+        simp [h1, h2, h2', hw, h3, hv, hc, h4, throw, throwThe, MonadExceptOf.throw, bind, Except.bind, pure, Except.pure, StC.getE] at h
         subst h
         exact ⟨s, rfl, h3, (PF.regularS_iff _).mp h4, v, hv, rfl⟩
       | some dd =>
         exfalso
-        simp [h1, h2, hw, h3, hv, hc, throw, throwThe, MonadExceptOf.throw, bind, Except.bind, pure, Except.pure, StC.getE] at h
+        simp [h1, h2, h2', hw, h3, hv, hc, throw, throwThe, MonadExceptOf.throw, bind, Except.bind, pure, Except.pure, StC.getE] at h
         split_ifs at h <;> first | (cases h; simp at hd) | cases h
 
 /-- `CertInA`'s specialization is the reading `κ'` on the subring the symbols generate over `K₀`,
@@ -517,8 +568,7 @@ theorem repOfC_sound (ι : K₀ → K) (J : ℕ) (σ : List K) (e : ExprK K) (c 
   · intro κ' hκ' S X hX κ hκι hA hLC hdef
     obtain ⟨ψ, h1, h2, h3, h4⟩ := hA
     have hψ := certInA_psi κ' κ hκι ψ h1 h2
-    have hL : ∀ ent ∈ c.ledger, ((algebraMap C L).comp κ') (ent.a σ) ∈ S.A ∧
-        S.E (((algebraMap C L).comp κ') (ent.a σ)) = ((algebraMap C L).comp κ') (ent.b σ) :=
+    have hL : ∀ ent ∈ c.ledger, EntCons ((algebraMap C L).comp κ') S σ ent :=
       fun ent hent => hLC ent hent
     have hsh : ∀ y ∈ s.sh, ((algebraMap C L).comp κ') y ∈ S.A := by
       intro y hy

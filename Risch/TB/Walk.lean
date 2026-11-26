@@ -61,7 +61,7 @@ theorem StC.get_eq_none {s : StC K} {p : ℕ} (h : s.get p = none) : p ∉ s.val
 
 /-- The value at position `p` of `push`'s new level. -/
 def lenOK (s : StC K) (L : List (LedgerE K)) (k m : List ℤ) : Prop :=
-  k.length = s.n ∧ m.length ≤ L.length
+  k.length = s.n ∧ m.length ≤ L.length ∧ absEven L m = true
 
 /-- **A successful visit** (other than a witness generator): one of the checker's branches at an
 unvisited position. -/
@@ -175,7 +175,7 @@ theorem visitC_ok {σ : List K} {L : List (LedgerE K)} {sub : List (ExprK K)} {s
             MonadExceptOf.throw, Functor.map, Except.map] at h
           split_ifs at h with h1 h2 h3
           cases h
-          convert VisitedC.genE b vb d c q m hn hb h1 (by simpa [lenOK] using h2) h3 using 3
+          convert VisitedC.genE b vb d c q m hn hb h1 (by simpa [lenOK, and_assoc] using h2) h3 using 3
           simp [map_mul]
     | rwE k m =>
       simp only [hv, hn, Bool.false_eq_true, ↓reduceIte, bind, Except.bind] at h
@@ -195,7 +195,7 @@ theorem visitC_ok {σ : List K} {L : List (LedgerE K)} {sub : List (ExprK K)} {s
             simp only [hq] at h
             split_ifs at h with h2
             cases h
-            refine VisitedC.rwE b vb k m q' hn hb (by simpa [lenOK] using h1) ?_ (by simpa using h2)
+            refine VisitedC.rwE b vb k m q' hn hb (by simpa [lenOK, and_assoc] using h1) ?_ (by simpa using h2)
             rw [constOfK_spec hq]; ring
     | rwL N k m =>
       simp only [hv, hn, Bool.false_eq_true, ↓reduceIte, bind, Except.bind] at h
@@ -210,7 +210,7 @@ theorem visitC_ok {σ : List K} {L : List (LedgerE K)} {sub : List (ExprK K)} {s
             MonadExceptOf.throw, Functor.map, Except.map] at h
           split_ifs at h with h0 h1 h2 h3
           cases h
-          convert VisitedC.rwL b vb N k m hn hb h0 h1 (by simpa [lenOK] using h2)
+          convert VisitedC.rwL b vb N k m hn hb h0 h1 (by simpa [lenOK, and_assoc] using h2)
             (by rw [← npowB_eq]; simpa using h3) using 3
           simp [map_sub, map_div₀]
 

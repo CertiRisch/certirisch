@@ -89,14 +89,16 @@ variable {C L : Type u} [Field C] [Field L] [Differential L] [Algebra C L]
 
 /-- **TB-D7.** A reading of `K'` agrees with the ledger: each entry's `E(a) = b` holds. -/
 def LedgerConsistent (σ : List K) (Lg : List (LedgerE K)) (κ' : K →+* C) (S : ExpLog L) : Prop :=
-  ∀ ent ∈ Lg, algebraMap C L (κ' (ent.a σ)) ∈ S.A ∧
-    S.E (algebraMap C L (κ' (ent.a σ))) = algebraMap C L (κ' (ent.b σ))
+  ∀ ent ∈ Lg, algebraMap C L (κ' (ent.a σ)) ∈ S.A ∧ match ent with
+    | .logK _ _ _ true => S.E (2 * algebraMap C L (κ' (ent.a σ))) = algebraMap C L (κ' (ent.b σ)) ^ 2
+    | _ => S.E (algebraMap C L (κ' (ent.a σ))) = algebraMap C L (κ' (ent.b σ))
 
 /-- **TB-D7.** The ledger's data lie in `K₀` and, read by `κ`, each `log` entry's `b` lies in
 `S.P` (its log is defined). -/
 def LedgerDefined (ι : K₀ → K) (Lg : List (LedgerE K)) (κ : K₀ →+* C) (S : ExpLog L) : Prop :=
   ∀ ent ∈ Lg, match ent with
-    | .logK _ c b => ∃ c₀ b₀, ι c₀ = c ∧ ι b₀ = b ∧ κ c₀ ≠ 0 ∧ algebraMap C L (κ b₀) ∈ S.P
+    | .logK _ c b ab => ∃ c₀ b₀, ι c₀ = c ∧ ι b₀ = b ∧ κ c₀ ≠ 0 ∧
+        (if ab then algebraMap C L (κ b₀) ^ 2 ∈ S.P else algebraMap C L (κ b₀) ∈ S.P)
     | .expK _ a => ∃ a₀, ι a₀ = a
 
 /-- **TB-D7.** `s` are the symbols' values the ledger determines: `sᵢ = Lg b / c` for a `log`
@@ -104,8 +106,10 @@ entry, `sᵢ = E a` for an `exp` entry; a symbol with no entry is `0`. -/
 def LedgerValues (ι : K₀ → K) (J : ℕ) (Lg : List (LedgerE K)) (κ : K₀ →+* C) (S : ExpLog L)
     (s : List C) : Prop :=
   s.length = J ∧ ∀ i < J, match Lg[i]? with
-    | some (.logK _ c b) => ∀ c₀ b₀, ι c₀ = c → ι b₀ = b →
-        algebraMap C L (κ c₀) * algebraMap C L (s.getD i 0) = S.Lg (algebraMap C L (κ b₀))
+    | some (.logK _ c b ab) => ∀ c₀ b₀, ι c₀ = c → ι b₀ = b →
+        if ab then 2 * algebraMap C L (κ c₀) * algebraMap C L (s.getD i 0) =
+            S.Lg (algebraMap C L (κ b₀) ^ 2)
+        else algebraMap C L (κ c₀) * algebraMap C L (s.getD i 0) = S.Lg (algebraMap C L (κ b₀))
     | some (.expK _ a) => ∀ a₀, ι a₀ = a → algebraMap C L (s.getD i 0) = S.E (algebraMap C L (κ a₀))
     | none => s.getD i 0 = 0
 
@@ -128,7 +132,7 @@ def CertInA (ι : K₀ → K) (σ : List K) (c : RepCertC K₀ K) (o : RepOutC K
 
 /-- The log entries' arguments `bᵢ` and the exp entries' exponents `aⱼ`. -/
 def logBs (Lg : List (LedgerE K)) : List K :=
-  Lg.filterMap fun e => match e with | .logK _ _ b => some b | _ => none
+  Lg.filterMap fun e => match e with | .logK _ _ b _ => some b | _ => none
 
 def expAs (Lg : List (LedgerE K)) : List K :=
   Lg.filterMap fun e => match e with | .expK _ a => some a | _ => none

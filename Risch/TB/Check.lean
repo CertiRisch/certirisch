@@ -264,7 +264,7 @@ end PowB
 /-- **TB-D2.** One fact about a symbol `σᵢ` (`i < J`, the symbols supplied with the run). -/
 inductive LedgerE (K : Type) where
   /-- `E(c·σᵢ) = b`, `c ≠ 0`, `b ≠ 0`: `σᵢ` stands for `Lg b / c`. -/
-  | logK (i : ℕ) (c b : K)
+  | logK (i : ℕ) (c b : K) (ab : Bool)
   /-- `σᵢ = E(a)`: `σᵢ` stands for the new constant `e^a`. -/
   | expK (i : ℕ) (a : K)
   deriving DecidableEq
@@ -275,18 +275,34 @@ variable {K : Type} [Field K] [DecidableEq K]
 
 /-- The exponent side `a` of an entry (`c·σᵢ` or `a`). -/
 def LedgerE.a (σ : List K) : LedgerE K → K
-  | .logK i c _ => c * σ.getD i 0
+  | .logK i c _ _ => c * σ.getD i 0
   | .expK _ a => a
 
 /-- The value side `b` of an entry (`b` or `σᵢ`). -/
 def LedgerE.b (σ : List K) : LedgerE K → K
-  | .logK _ _ b => b
+  | .logK _ _ b _ => b
   | .expK i _ => σ.getD i 0
 
 /-- An entry's data along a map (`ι : K₀ → K'`). -/
 def LedgerE.map {K₀ : Type} (φ : K₀ → K) : LedgerE K₀ → LedgerE K
-  | .logK i c b => .logK i (φ c) (φ b)
+  | .logK i c b ab => .logK i (φ c) (φ b) ab
   | .expK i a => .expK i (φ a)
+
+/-- (amendment, the lead 2026-11-26) A coefficient on an **absolute** log entry must be even (the
+entry fixes only `b²`). -/
+def absOK (e : LedgerE K) (z : ℤ) : Bool :=
+  match e with
+  | .logK _ _ _ true => z % 2 == 0
+  | _ => true
+
+/-- (amendment, the lead 2026-11-26) `absOK` on every coefficient. -/
+def absEven (L : List (LedgerE K)) (m : List ℤ) : Bool :=
+  (L.zip m).all fun em => absOK em.1 em.2
+
+/-- Whether entry `i` is a log entry. -/
+def isLogAt (L : List (LedgerE K)) (i : ℕ) : Bool :=
+  match L[i]? with | some (.logK ..) => true | _ => false
+
 
 /-- `Σ mᵢ aᵢ` and `Π bᵢ^{mᵢ}`: an integer combination of the ledger and its exponential. -/
 def combA (σ : List K) (L : List (LedgerE K)) (m : List ℤ) : K :=
@@ -301,7 +317,7 @@ determined by the entries (TB-S7). -/
 def ledgerOK (J : ℕ) (L : List (LedgerE K)) : Bool :=
   L.length ≤ J &&
     (L.zipIdx).all fun ⟨e, i⟩ => match e with
-      | .logK j c b => j == i && c != 0 && b != 0
+      | .logK j c b _ => j == i && c != 0 && b != 0
       | .expK j _ => j == i
 
 end Ledger
@@ -405,6 +421,22 @@ structure DescentC (K₀ : Type) [Field K₀] [DecidableEq K₀] [CharZero K₀]
   none)` for `ι h₀`, `(h₀, some i)` for `ι h₀ · σᵢ`. -/
   shifts₀ : List (K₀ × Option ℕ)
 
+/-- (amendment, the lead 2026-11-26) A visit uses log entry `i` alone among the log entries with an
+odd coefficient. -/
+def oddLone {K K' : Type} [Field K] [DecidableEq K] (L : List (LedgerE K)) (vs : List (ℕ × AnnC K')) (i : ℕ) : Bool :=
+  vs.any fun pa =>
+    let odd (m : List ℤ) : Bool := m.getD i 0 % 2 != 0 &&
+      (List.range L.length).all fun j => j == i || !(isLogAt L j) || m.getD j 0 == 0
+    match pa.2 with
+    | .genE _ _ _ m | .rwE _ m | .rwL _ _ m => odd m
+    | _ => false
+
+/-- (amendment, the lead 2026-11-26) Every **exact** log entry has an odd lone use. -/
+def exactOK {K K' : Type} [Field K] [DecidableEq K] (L : List (LedgerE K)) (vs : List (ℕ × AnnC K')) : Bool :=
+  (List.range L.length).all fun i => match L[i]? with
+    | some (.logK _ _ _ false) => oddLone L vs i
+    | _ => true
+
 /-- **TB-D3.** The certificate over `K'` (symbols `σ`, supplied with the run), with an optional
 descent to `K₀`. -/
 structure RepCertC (K₀ K : Type) [Field K₀] [DecidableEq K₀] [CharZero K₀] where
@@ -462,7 +494,8 @@ def visitC (σ : List K) (L : List (LedgerE K)) (sub : List (ExprK K)) (s : StC 
   if (s.get p).isSome then throw s!"position {p} visited twice"
   let some node := sub[p]? | throw s!"position {p} out of range"
   let ch (c : ExprK K) := s.getE (posOf sub c)
-  let lenOK (k : List ℤ) (m : List ℤ) : Bool := k.length == s.n && decide (m.length ≤ L.length)
+  let lenOK (k : List ℤ) (m : List ℤ) : Bool :=
+    k.length == s.n && decide (m.length ≤ L.length) && absEven L m
   match node, a with
   | .x, .plain => pure (s.set p (LvlK.x s.n))
   | .cst c, .plain => pure (s.set p (LvlK.cst s.n c))
@@ -539,6 +572,7 @@ def repOfC (ι : K₀ → K) (J : ℕ) (σ : List K) (e : ExprK K) (c : RepCertC
     Except String (RepOutC K₀ K) := do
   if σ.length ≠ J then throw "symbols"
   if !ledgerOK J c.ledger then throw "the ledger is not well formed"
+  if !exactOK c.ledger c.visit then throw "an exact log entry has no odd lone use"
   let sub := e.subterms
   let s ← walkC σ c.ledger sub c.visit
   if s.val.length ≠ sub.length then throw "not every subterm is visited"

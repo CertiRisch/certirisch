@@ -36,21 +36,23 @@ theorem exists_common_den {n : ℕ} (r : Fin n → ℚ) :
 /-- The exp entries' exponents are a sublist of all the ledger's exponents. -/
 theorem expAs_sublist (σ : List K) : ∀ Lg : List (LedgerE K), (expAs Lg).Sublist (Lg.map (·.a σ))
   | [] => by simp [expAs]
-  | .logK i c b :: Lg => by
+  | .logK i c b ab :: Lg => by
     simp only [expAs, List.filterMap_cons, List.map_cons]
     exact (expAs_sublist σ Lg).cons _
   | .expK i a :: Lg => by
     simp only [expAs, List.filterMap_cons, List.map_cons]
     exact (expAs_sublist σ Lg).cons_cons _
 
-/-- **TB-S11 (v3). The values of a free ledger** (the symbols' freedom read at the actual values):
-for every reading `κ` of `K₀` where the ledger's data are defined, the logs of the log entries'
-arguments are `ℚ`-linearly independent, and so are the exp entries' exponents. -/
+/-- **TB-S11 (v3; amended 2026-11-26 for the log entries' flag). The values of a free ledger** (the
+symbols' freedom read at the actual values): for every reading `κ` of `K₀` where the ledger's data
+are defined, the logs of the squares of the log entries' arguments are `ℚ`-linearly independent
+(squares, so the statement reads an absolute entry, which fixes only `b²`; for an exact entry
+`Lg (b²) = 2 Lg b`), and so are the exp entries' exponents. -/
 theorem ledgerFree_values (ιh : K₀ →+* K) (σ : List K) (Lg : List (LedgerE K))
     (hF : LedgerFree σ Lg) {C L : Type u} [Field C] [CharZero C] [Field L] [Differential L]
     [Algebra C L] (κ : K₀ →+* C) (S : ExpLog L) (hLD : LedgerDefined ιh Lg κ S) :
     (∀ bs₀ : List K₀, bs₀.map ιh = logBs Lg → ∀ r : Fin bs₀.length → ℚ,
-      ∑ i, (r i : L) * S.Lg (algebraMap C L (κ (bs₀.get i))) = 0 → r = 0) ∧
+      ∑ i, (r i : L) * S.Lg (algebraMap C L (κ (bs₀.get i)) ^ 2) = 0 → r = 0) ∧
     (∀ as₀ : List K₀, as₀.map ιh = expAs Lg → ∀ r : Fin as₀.length → ℚ,
       ∑ i, (r i : C) * κ (as₀.get i) = 0 → r = 0) := by
   have hκL : Function.Injective ((algebraMap C L).comp κ) := ((algebraMap C L).comp κ).injective
@@ -63,27 +65,34 @@ theorem ledgerFree_values (ιh : K₀ →+* K) (σ : List K) (Lg : List (LedgerE
       intro i
       simp only [List.get_eq_getElem, Fin.val_cast]
       rw [List.getElem_of_eq hbs.symm, List.getElem_map]
-    -- each argument's value lies in `P`
-    have hP : ∀ i : Fin bs₀.length, algebraMap C L (κ (bs₀.get i)) ∈ S.P := by
+    -- each argument's square lies in `P` (an exact entry's: `b² = E(2 Lg b)`)
+    have hP : ∀ i : Fin bs₀.length, algebraMap C L (κ (bs₀.get i)) ^ 2 ∈ S.P := by
       intro i
       have hmem : (logBs Lg).get (Fin.cast hlen.symm i) ∈ logBs Lg := List.get_mem _ _
       obtain ⟨ent, hent, hb⟩ := List.mem_filterMap.mp hmem
       cases ent with
-      | logK j c b =>
+      | logK j c b ab =>
         simp only [Option.some.injEq] at hb
         obtain ⟨c₀, b₀, -, hb₀, -, hbP⟩ := hLD _ hent
         have : b₀ = bs₀.get i := ιh.injective (by rw [hb₀, hb, hget])
-        rw [← this]; exact hbP
+        rw [← this]
+        cases ab with
+        | true => exact hbP
+        | false =>
+          simp only [Bool.false_eq_true, ↓reduceIte] at hbP
+          have hA2 := S.A.add_mem (S.Lg_mem _ hbP) (S.Lg_mem _ hbP)
+          have := S.E_mem _ hA2
+          rwa [S.E_add _ (S.Lg_mem _ hbP) _ (S.Lg_mem _ hbP), S.E_Lg _ hbP, ← sq] at this
       | expK j a => simp at hb
-    have hA : ∀ i, S.Lg (algebraMap C L (κ (bs₀.get i))) ∈ S.A := fun i => S.Lg_mem _ (hP i)
+    have hA : ∀ i, S.Lg (algebraMap C L (κ (bs₀.get i)) ^ 2) ∈ S.A := fun i => S.Lg_mem _ (hP i)
     obtain ⟨N, hN, hNr⟩ := exists_common_den r
     let m : Fin bs₀.length → ℤ := fun i => ((N : ℚ) * r i).num
     have hm : ∀ i, (m i : ℚ) = (N : ℚ) * r i := fun i =>
       Rat.coe_int_num_of_den_eq_one (hNr i)
-    have hsum : zcomb m (fun i => S.Lg (algebraMap C L (κ (bs₀.get i)))) = 0 := by
+    have hsum : zcomb m (fun i => S.Lg (algebraMap C L (κ (bs₀.get i)) ^ 2)) = 0 := by
       unfold zcomb
-      have : ∀ i, (m i : L) * S.Lg (algebraMap C L (κ (bs₀.get i))) =
-          (N : L) * ((r i : L) * S.Lg (algebraMap C L (κ (bs₀.get i)))) := by
+      have : ∀ i, (m i : L) * S.Lg (algebraMap C L (κ (bs₀.get i)) ^ 2) =
+          (N : L) * ((r i : L) * S.Lg (algebraMap C L (κ (bs₀.get i)) ^ 2)) := by
         intro i
         have hmL : (m i : L) = (N : L) * (r i : L) := by
           have := congrArg (fun q : ℚ => (q : L)) (hm i)
@@ -91,14 +100,14 @@ theorem ledgerFree_values (ιh : K₀ →+* K) (σ : List K) (Lg : List (LedgerE
           exact this
         rw [hmL]; ring
       simp_rw [this, ← Finset.mul_sum, hr, mul_zero]
-    have hprod : (∏ i, bs₀.get i ^ m i) = 1 := by
+    have hprod : (∏ i, (bs₀.get i ^ 2) ^ m i) = 1 := by
       apply hκL
       have h1 := S.E_zcomb m hA
       rw [hsum, S.E_zero] at h1
       rw [map_one, map_prod, h1]
       unfold zprod
       refine Finset.prod_congr rfl fun i _ => ?_
-      rw [map_zpow₀, RingHom.comp_apply]
+      rw [map_zpow₀, map_pow, RingHom.comp_apply]
       exact congrArg (· ^ m i) (S.E_Lg _ (hP i)).symm
     have hm0 : m = 0 := by
       have := hF.1 (fun j => m (Fin.cast hlen j))
@@ -106,7 +115,9 @@ theorem ledgerFree_values (ιh : K₀ →+* K) (σ : List K) (Lg : List (LedgerE
         rw [show (∏ j : Fin (logBs Lg).length, (logBs Lg).get j ^ m (Fin.cast hlen j)) =
             ∏ i : Fin bs₀.length, (logBs Lg).get (Fin.cast hlen.symm i) ^ m i from
           Fintype.prod_equiv (finCongr hlen) _ _ (fun j => by simp [finCongr])]
-        simp_rw [hget, ← map_zpow₀, ← map_prod, hprod, map_one, one_pow]
+        have hsq : ∀ (x : K₀) (z : ℤ), (x ^ z) ^ 2 = (x ^ 2) ^ z := fun x z => by
+          rw [← zpow_natCast, ← zpow_natCast, ← zpow_mul, ← zpow_mul, mul_comm]
+        simp_rw [hget, ← map_zpow₀, ← map_prod, ← map_pow, ← Finset.prod_pow, hsq, hprod, map_one]
       have h0 := this hrel
       funext i
       have := congrFun h0 (Fin.cast hlen.symm i)

@@ -266,7 +266,7 @@ def logConstAnn (cf : BCfg K₀ K) (b : BSt K₀ K) (N : ℕ) (k : List ℤ) (κ
   let ex := L.zipIdx.filterMap fun ei => match ei.1 with
     | .expK j _ => some (ei.2, cf.σ.getD j 0) | _ => none
   let lg := L.zipIdx.filterMap fun ei => match ei.1 with
-    | .logK _ _ bb => some (ei.2, bb) | _ => none
+    | .logK _ _ bb _ => some (ei.2, bb) | _ => none
   let prodE (n : List ℤ) : K := (ex.zip n).foldr (fun en acc => zpowB en.1.2 en.2 * acc) 1
   let (κ0, nE) : K × List ℤ := match cf.ops.splitSym (ex.map (·.2)) κ with
     | some (κ0, n) => if n.length = ex.length ∧ κ0 * prodE n = κ then (κ0, n)
@@ -295,9 +295,17 @@ def logConstAnn (cf : BCfg K₀ K) (b : BSt K₀ K) (N : ℕ) (k : List ℤ) (κ
     | none =>
       if L.length < cf.J then
         let i := L.length
-        let L' := L ++ [.logK i 1 κ0]
+        let L' := L ++ [.logK i 1 κ0 false]
         .ok (.rwL N k (place [] nE L'.length |>.set i 1), L', true)
       else .error (.internal "ledger full")
+
+/-- (amendment, the lead 2026-11-26) The log entries' flags from the visits: exact iff an odd lone
+use exists, else absolute (applied to the ledger and to its `K₀` mirror, same indices). -/
+def setFlags {X : Type} (L : List (LedgerE K)) (vs : List (ℕ × AnnC K)) (L' : List (LedgerE X)) :
+    List (LedgerE X) :=
+  L'.zipIdx.map fun ei => match ei.1 with
+    | .logK j c b _ => .logK j c b (!(oddLone L vs ei.2))
+    | e => e
 
 /-- **TB-D5 (v2). One step of the builder.** -/
 def bstep (cf : BCfg K₀ K) (rn : BRun K) (sub : List (ExprK K)) (sub0 : List (ExprK K₀))
@@ -476,7 +484,7 @@ where
                 if h : m0.1.n = s.n then
                   let κ0 ← constOfK (npowB v0 N / radProdK (vecOf k s.n) (h ▸ m0.1.T.rad))
                   match a with
-                  | .rwL N' k' m' => pure (.rwL N' k' m', L0 ++ [.logK L0.length 1 κ0])
+                  | .rwL N' k' m' => pure (.rwL N' k' m', L0 ++ [.logK L0.length 1 κ0 false])
                   | _ => none
                 else none
               else match a with
@@ -554,10 +562,10 @@ def BSt.cert (cf : BCfg K₀ K) (sub : List (ExprK K)) (b : BSt K₀ K) : RepCer
           | some h₀ => some (h₀, none)
           | none => (List.range cf.J).findSome? fun i =>
               (cf.ops.back (hh / cf.σ.getD i 1)).map fun h₀ => (h₀, some i)
-        pure ⟨s0.n, s0.T, v0, L0, ws⟩
+        pure ⟨s0.n, s0.T, v0, setFlags b.L b.anns L0, ws⟩
       else none
     else none
-  ⟨b.anns, b.L, dsc⟩
+  ⟨b.anns, setFlags b.L b.anns b.L, dsc⟩
 
 /-- The empty state a pass starts from. -/
 def BSt.init : BSt K₀ K :=
@@ -727,7 +735,7 @@ def traceC (cf : BCfg K₀ K) (e₀ : ExprK K₀) : BSt K₀ K := (buildCT cf e�
 entries' arguments are certified independent one by one (`logIndep`), and the exponents (the exp
 entries' `a`, the log entries' `c·σᵢ`) are `ℚ`-independent (`spanQS`, exact). -/
 def ledgerFreeB (cf : BCfg K₀ K) (L : List (LedgerE K)) : Bool :=
-  let bs := L.filterMap fun e => match e with | .logK _ _ bb => some bb | _ => none
+  let bs := L.filterMap fun e => match e with | .logK _ _ bb _ => some bb | _ => none
   let as := L.map (·.a cf.σ)
   (List.range bs.length).all (fun i => cf.ops.logIndep (bs.take i) (bs.getD i 0)) &&
     (List.range as.length).all fun i =>
