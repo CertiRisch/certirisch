@@ -1,0 +1,587 @@
+import Risch.G5.K.BaseDisc
+import Risch.G5.K.BasePt
+import Risch.G5.K.Branch
+import Risch.G5.K.Defs
+import Risch.G5.K.Det
+import Risch.G5.K.DiscFactor
+import Risch.G5.K.DiscPlace
+import Risch.G5.K.DiscRoots
+import Risch.G5.K.DiscUnique
+import Risch.G5.K.DivSheet
+import Risch.G5.K.Gauss
+import Risch.G5.K.GoodPrime
+import Risch.G5.K.InfBound
+import Risch.G5.K.IntBasis
+import Risch.G5.K.Internal
+import Risch.G5.K.Kprime5
+import Risch.G5.K.LemmaS5
+import Risch.G5.K.LiftDiv
+import Risch.G5.K.NilDisc
+import Risch.G5.K.OCEquiv
+import Risch.G5.K.OrderBranch
+import Risch.G5.K.OtherSheets
+import Risch.G5.K.Points
+import Risch.G5.K.PolySmall
+import Risch.G5.K.PowSer
+import Risch.G5.K.PsiReg
+import Risch.G5.K.PsiVal
+import Risch.G5.K.RankLeftInv
+import Risch.G5.K.RedBasic
+import Risch.G5.K.RedBridge
+import Risch.G5.K.RedCoords
+import Risch.G5.K.RedDS2
+import Risch.G5.K.RedDefs
+import Risch.G5.K.RedGood
+import Risch.G5.K.RedInfVal
+import Risch.G5.K.RedOverPl
+import Risch.G5.K.RedPrincipal
+import Risch.G5.K.ResStep
+import Risch.G5.K.RiemPlace
+import Risch.G5.K.RiemReduced
+import Risch.G5.K.RouteBDefs
+import Risch.G5.K.Run
+import Risch.G5.K.S0Small
+import Risch.G5.K.S1Deg
+import Risch.G5.K.S1Prep
+import Risch.G5.K.S5Coords
+import Risch.G5.K.S5Disc
+import Risch.G5.K.S5Prep
+import Risch.G5.K.S5Psi
+import Risch.G5.K.ServiceQ
+import Risch.G5.K.SheetHom
+import Risch.G5.K.SheetInt
+import Risch.G5.K.SheetZero
+import Risch.G5.K.SheetZero2
+import Risch.G5.K.SheetZeroDiv
+import Risch.G5.K.ShiftSmall
+import Risch.G5.K.Sister
+import Risch.G5.K.Sound
+import Risch.G5.K.TaylorPrefix
+import Risch.G5.K.TaylorRowSpec
+import Risch.G5.K.Unram
+import Risch.G5.K.ValPi
+import Risch.G5.K.XMults
+import Risch.G5.DistCombine
+import Risch.G5.DistProd
+import Risch.G5.DivSheet
+import Risch.G5.EvQ
+import Risch.G5.HoloCount
+import Risch.G5.NormWdiv
+import Risch.G5.PSInt
+import Risch.G5.PolySmall
+import Risch.G5.RedBridge
+import Risch.G5.RedCompare
+import Risch.G5.RedCoords
+import Risch.G5.RedDisc
+import Risch.G5.RedFibre
+import Risch.G5.RedGood
+import Risch.G5.RedInfDeg
+import Risch.G5.RedMul
+import Risch.G5.RedNorm
+import Risch.G5.RedNormNe
+import Risch.G5.RedSpec
+import Risch.G5.RiemAux
+import Risch.G5.RiemClass
+import Risch.G5.RiemCond
+import Risch.G5.RiemCore
+import Risch.G5.RiemDefs
+import Risch.G5.RiemMap
+import Risch.G5.RiemTors
+import Risch.G5.RiemTorsAux
+import Risch.G5.RiemWeight
+import Risch.G5.RootSep
+import Risch.G5.S5Prep
+import Risch.G5.SheetInt
+import Risch.G5.SheetSep
+import Risch.G5.SheetZero
+import Risch.G5.Sheets
+import Risch.G5.ShiftSmall
+import Risch.G5.DiscKernel
+import Risch.G5.DiscData
+import Risch.G5.RiemReduced
+import Risch.G5.ResStep
+import Risch.G5.PowSer
+import Risch.G5.S1Prep
+import Risch.G5.RankLeftInv
+import Risch.G5.S0Small
+import Risch.G5.Kprime5
+-- Narrowed (lead, 2026-11-25): every K0-3 module (Risch/G5/K/), and the modules of the reused ℚ
+-- declarations (the reuse list below); not `import Risch`.
+
+/-!
+# ADR 0057 amendment D (K0-3): the binder scan and the reuse scan, pinned
+
+Two checks on K0-3's build (steps 1–4), in their permanent form (the lead, 2026-11-25, before gating
+steps 1–4; the scratch forms were `Scan3`/`B4Scan3.lean` and `ratscan*.lean`).
+
+**Binder scan (trigger T8).** Every theorem in a `Risch.G5.K.*` module whose statement binds, at any
+depth, a `RingHom`, `RingEquiv`, `AlgHom`, `AlgEquiv` or `Algebra` instance must be listed below
+with its D-4 class (σ = σ (kind 1) as widened, A, B, E, O). A theorem not listed is a binder the
+classification has not seen: T8, stop for the lead. A listed theorem no longer found fails too (the
+list stays exact). Auto-generated names (`_proof_N`, `_simp_N`, `eq_N`, `congr_simp`, `mk.inj`,
+`mk.injEq`, `mk.sizeOf_spec`) are accepted when the declaration they belong to is a definition or
+structure (its equation or constructor lemmas), or a listed theorem (its proof's auxiliary lemmas).
+
+**Reuse scan.** The ℚ declarations K0-3 reuses unchanged (steps 1–4; build notes) must not mention
+`Rat`, a `Risch.GC` declaration outside `Risch.GC.K`, or a `Risch.G5` declaration whose name ends
+in `5` (G5's ℚ-only executable layer) in their types: the scratch scans' predicate.
+
+Negative controls: `scripts/test_adr57k03_scans.py` (a planted unlisted binder theorem, a listed row
+removed, two ℚ lemmas added to the reuse list).
+-/
+
+open Lean Meta Elab Command
+
+namespace Adr57K03Binders
+
+/-- The controls set this to `true` to scan this file's own theorems as well. -/
+def scanThisFile : Bool := false
+
+def autoComp (s : String) : Bool :=
+  s.startsWith "_proof_" || s.startsWith "_simp_" || s == "congr_simp" || s == "sizeOf_spec" ||
+  s == "inj" || s == "injEq" || (s.startsWith "eq_" && s.length > 3 && (s.drop 3).all Char.isDigit)
+
+/-- The declaration an auto-generated name belongs to; `none` if the name is not auto-generated. -/
+def autoRoot (n : Name) : Option Name := Id.run do
+  let cs := n.components
+  for i in [0:cs.length] do
+    let s := cs[i]!.toString
+    if autoComp s then
+      let j := if (s == "inj" || s == "injEq" || s == "sizeOf_spec") && i > 0 &&
+        cs[i-1]!.toString == "mk" then i - 1 else i
+      return some (cs.take j |>.foldl (fun acc c => acc ++ c) Name.anonymous)
+  return none
+
+def mapHead (t : Expr) : Bool :=
+  match t.getAppFn.constName? with
+  | some ``RingHom | some ``RingEquiv | some ``AlgHom | some ``AlgEquiv | some ``Algebra => true
+  | _ => false
+
+partial def hasMapBinder (e : Expr) : Bool :=
+  match e with
+  | .forallE _ t b _ | .lam _ t b _ => mapHead t || hasMapBinder t || hasMapBinder b
+  | .app f a => hasMapBinder f || hasMapBinder a
+  | .mdata _ b => hasMapBinder b
+  | .letE _ t v b _ => hasMapBinder t || hasMapBinder v || hasMapBinder b
+  | _ => false
+
+/-- The binder theorems, with their D-4 class (build notes, class σ table; D-4's A, B, E, O). -/
+def expectedBinders : List (Name × String) := [
+  -- step 5 (K0-3; `atPrime_realizesK`: the service's own embedding, existential, by `Realizes`)
+  (`Risch.G5.K.norm_rat_lt_one_of_pZeroσ, "σ"),
+  (`Risch.G5.K.shHomσ_apply, "σ"),
+  (`Risch.G5.K.pi_of_shift_dvdσ, "σ"),
+  (`Risch.G5.K.rank5σ, "σ"),
+  (`Risch.G5.K.res_stepσ, "σ"),
+  (`Risch.G5.K.res_sheetσ, "σ"),
+  (`Risch.G5.K.degK_liftDiv_nonnegσ, "σ"),
+  (`Risch.G5.K.lemmaS5_ofσ, "σ"),
+  (`Risch.G5.K.sheet0_factor_ofσ, "σ"),
+  (`Risch.G5.K.sheetHomσ_C, "σ"),
+  (`Risch.G5.K.sheetHomσ_congr, "σ"),
+  (`Risch.G5.K.all_at_base_ofσ, "σ"),
+  (`Risch.G5.K.powSer_specσ, "σ"),
+  (`Risch.G5.K.exists_mem_LSpaceσ, "σ"),
+  (`Risch.G5.K.shHom_smallσ, "σ"),
+  (`Risch.G5.K.ordZ_bridgeσ, "σ"),
+  (`Risch.G5.K.shHom_intσ, "σ"),
+  (`Risch.G5.K.sheet0_div_ofσ, "σ"),
+  (`Risch.G5.K.atPrime_realizesK, "σ"),
+  (`Risch.G5.K.branch_powσ, "σ"),
+  (`Risch.G5.K.sheetExp_coordsσ, "σ"),
+  (`Risch.G5.K.coeff_shHomσ, "σ"),
+  (`Risch.G5.K.taylorRow_specσ, "σ"),
+  (`Risch.G5.K.sheet0_facts_ofσ, "σ"),
+  (`Risch.G5.K.map_rangeRestrictField_symmσ, "σ"),
+  (`Risch.G5.K.shHomσ_X_sub_C, "σ"),
+  (`Risch.G5.K.rank_of_leftInvPσ, "σ"),
+  (`Risch.G5.K.exists_Y0σ, "σ"),
+  (`Risch.G5.K.coeff_shHomσ_eq_zero, "σ"),
+  (`Risch.G5.K.map_comp_shiftσ, "σ"),
+  (`Risch.G5.K.sheet_sub_smallσ, "σ"),
+  (`Risch.G5.K.disc_place_base_ofσ, "σ"),
+  (`Risch.G5.K.sum_fin_eq_eval₂K, "G"),
+  (`Risch.G5.K.alpha_injOnσ, "σ"),
+  (`Risch.G5.K.alpha_mem_rootsσ, "σ"),
+  (`Risch.G5.K.card_rootsμσ, "σ"),
+  (`Risch.G5.K.coords_finalσ, "σ"),
+  (`Risch.G5.K.degK_ptsRedσ, "σ"),
+  (`Risch.G5.K.degK_redDivσ, "σ"),
+  (`Risch.G5.K.disc_place_facts_ofσ, "σ"),
+  (`Risch.G5.K.disc_place_unique_ofσ, "σ"),
+  (`Risch.G5.K.div_on_sheet0_ofσ, "σ"),
+  (`Risch.G5.K.e_eq_oneK, "O"),
+  (`Risch.G5.K.embσ_apply, "σ"),
+  (`Risch.G5.K.embσ_eq, "σ"),
+  (`Risch.G5.K.evIdeal_isPrimeσ, "σ"),
+  (`Risch.G5.K.evIdeal_ne_topσ, "σ"),
+  (`Risch.G5.K.evK_algHomK, "A"),
+  (`Risch.G5.K.evKσ_add, "σ"),
+  (`Risch.G5.K.evKσ_eq_sumσ, "σ"),
+  (`Risch.G5.K.evKσ_polyB, "σ"),
+  (`Risch.G5.K.evKσ_prod, "σ"),
+  (`Risch.G5.K.evPtσ_algebraMap, "σ"),
+  (`Risch.G5.K.evPtσ_yOC, "σ"),
+  (`Risch.G5.K.ev_ys_powK, "E"),
+  (`Risch.G5.K.eval₂_nredσ, "σ"),
+  (`Risch.G5.K.eval₂_powModσ, "σ"),
+  (`Risch.G5.K.exists_overPlσ, "σ"),
+  (`Risch.G5.K.exists_over_of_liftDivσ, "σ"),
+  (`Risch.G5.K.exists_place_of_point_ofσ, "σ"),
+  (`Risch.G5.K.gauss_normσ, "σ"),
+  (`Risch.G5.K.intPS_sheetExpσ, "σ"),
+  (`Risch.G5.K.isInt_zero_res_zeroσ, "σ"),
+  (`Risch.G5.K.isProdRep_toKKσ, "σ"),
+  (`Risch.G5.K.ker_evPtK, "B"),
+  (`Risch.G5.K.le_evIdealσ, "σ"),
+  (`Risch.G5.K.liftDivK_applyσ, "σ"),
+  (`Risch.G5.K.liftDiv_addσ, "σ"),
+  (`Risch.G5.K.liftDiv_algK, "A"),
+  (`Risch.G5.K.liftDiv_applyσ, "σ"),
+  (`Risch.G5.K.liftDiv_not_overσ, "σ"),
+  (`Risch.G5.K.liftDiv_onCurveσ, "σ"),
+  (`Risch.G5.K.liftDiv_overσ, "σ"),
+  (`Risch.G5.K.liftDiv_ratKK, "A"),
+  (`Risch.G5.K.liftDiv_singleσ, "σ"),
+  (`Risch.G5.K.liftDiv_zsmulσ, "σ"),
+  (`Risch.G5.K.lift_eq_of_res_eqK, "A"),
+  (`Risch.G5.K.lift_ev2K, "B"),
+  (`Risch.G5.K.lift_res_eq_evPtK, "B"),
+  (`Risch.G5.K.map_pi_eq_prodσ, "σ"),
+  (`Risch.G5.K.map_rhoWK, "B"),
+  (`Risch.G5.K.mem_evIdealσ, "σ"),
+  (`Risch.G5.K.mem_pow_iff_specK, "O"),
+  (`Risch.G5.K.mem_rootsμσ, "σ"),
+  (`Risch.G5.K.natDegree_mu_leσ, "σ"),
+  (`Risch.G5.K.norm_coeff_C_mul_pow_leσ, "σ"),
+  (`Risch.G5.K.norm_coeff_map_leσ, "σ"),
+  (`Risch.G5.K.norm_embσ, "σ"),
+  (`Risch.G5.K.norm_eq_one_of_pUnitσ, "σ"),
+  (`Risch.G5.K.norm_eval₂_le_oneσ, "σ"),
+  (`Risch.G5.K.norm_eval₂_lt_oneσ, "σ"),
+  (`Risch.G5.K.norm_le_one_of_pIntσ, "σ"),
+  (`Risch.G5.K.norm_le_one_of_rootσ, "σ"),
+  (`Risch.G5.K.norm_lt_one_of_nilPσ, "σ"),
+  (`Risch.G5.K.norm_lt_one_of_pZero'σ, "σ"),
+  (`Risch.G5.K.norm_lt_one_of_pZeroσ, "σ"),
+  (`Risch.G5.K.norm_rat_le_one_of_pIntσ, "σ"),
+  (`Risch.G5.K.norm_xA_le_oneσ, "σ"),
+  (`Risch.G5.K.not_overPlσ_off, "σ"),
+  (`Risch.G5.K.one_le_degK_ptsKσ, "σ"),
+  (`Risch.G5.K.ordK_bridge_finσ, "σ"),
+  (`Risch.G5.K.ordK_bridge_infσ, "σ"),
+  (`Risch.G5.K.ordK_bridgeσ, "σ"),
+  (`Risch.G5.K.ordK_transcσ, "σ"),
+  (`Risch.G5.K.order_on_branchσ, "σ"),
+  (`Risch.G5.K.overPl_atMostOneσ, "σ"),
+  (`Risch.G5.K.overPl_conj_iffK, "A"),
+  (`Risch.G5.K.overPl_finiteσ, "σ"),
+  (`Risch.G5.K.overPl_inl_eqσ, "σ"),
+  (`Risch.G5.K.overPl_inl_iffσ, "σ"),
+  (`Risch.G5.K.overPl_of_eqσ, "σ"),
+  (`Risch.G5.K.overPl_onCurveσ, "σ"),
+  (`Risch.G5.K.overPl_uniqueσ, "σ"),
+  (`Risch.G5.K.overPlσ_card_inf, "σ"),
+  (`Risch.G5.K.pInt_of_normσ, "σ"),
+  (`Risch.G5.K.pZero_of_normσ, "σ"),
+  (`Risch.G5.K.poly_smallσ, "σ"),
+  (`Risch.G5.K.ptsK_apply_finσ, "σ"),
+  (`Risch.G5.K.ptsKσ_apply, "σ"),
+  (`Risch.G5.K.ratPt_eqK, "E"),
+  (`Risch.G5.K.redDivσ_add, "σ"),
+  (`Risch.G5.K.redPolyσ_X, "σ"),
+  (`Risch.G5.K.redPolyσ_map_int, "σ"),
+  (`Risch.G5.K.resW_algebraMapK, "E"),
+  (`Risch.G5.K.resW_yOCK, "E"),
+  (`Risch.G5.K.sheet0_vanish_ofσ, "σ"),
+  (`Risch.G5.K.sheet_vanish_ofσ, "σ"),
+  (`Risch.G5.K.shift_coprimeσ, "σ"),
+  (`Risch.G5.K.shift_smallσ, "σ"),
+  (`Risch.G5.K.spec_eq_zero_of_not_memK, "O"),
+  (`Risch.G5.K.spec_ge_of_memK, "O"),
+  (`Risch.G5.K.spec_nonnegK, "O"),
+  (`Risch.G5.K.sθσ_comp, "σ"),
+  (`Risch.G5.K.sθσ_ev, "σ"),
+  (`Risch.G5.K.toKKσ_polyB, "σ"),
+  (`Risch.G5.K.val_const_eq_oneσ, "σ"),
+  (`Risch.G5.K.ys_pow_liftK, "B"),
+  (`Risch.GC.K.DegOnePrime.Realizes.isInt_iff, "σ"),
+  (`Risch.GC.K.DegOnePrime.Realizes.res_eq, "σ"),
+  (`Risch.GC.K.DegOnePrimeSystem.realizes, "σ")]
+
+/-- The named exceptions to the predicate's "G5 name ending in 5" rule (lead, 2026-11-25): each
+reused declaration may mention exactly the listed `…5` constant, and nothing else the predicate flags.
+Reason: `Risch.G5.disc5` is ADR 0023's disc over `ℚ_p`, `ℤ_p` (no `ℚ`); its name ends in 5 like G5's
+ℚ-only executable layer, which the rule is for. -/
+def ends5Exempt : List (Name × Name) := [
+  (`Risch.G5.disc5_hyp, `Risch.G5.disc5),
+  (`Risch.G5.res5, `Risch.G5.disc5)]
+
+/-- The ℚ declarations reused unchanged (build notes, steps 1–5). -/
+def reused : List (Name × String) := [
+  (`Risch.G5.disc5_hyp, "step 5, DiscData (ends5Exempt: disc5)"),
+  (`Risch.G5.res5, "step 5, Kprime5 (ends5Exempt: disc5)"),
+  (`Risch.G5.dist_X_pow, "step 5, DiscKernel"),
+  (`Risch.G5.disc_kernel5, "step 5, DiscKernel"),
+  (`Risch.G5.unit_split, "step 5, DiscData"),
+  (`Risch.G5.disc5, "step 5, DiscData"),
+  (`Risch.G5.sum_ordZ_zero, "step 5, RiemReduced"),
+  (`Risch.G5.degK_zsmul, "step 5, RiemReduced"),
+  (`Risch.G5.dvd_char_iff, "step 5, ResStep"),
+  (`Risch.G5.coeff_rec, "step 5, PowSer"),
+  (`Risch.G5.mem_holoIdx, "step 5, S1Prep"),
+  (`Risch.G5.dist_of_isDist, "step 5, S1Prep"),
+  (`Risch.G5.ps_eq_map, "step 5, S1Prep"),
+  (`Risch.G5.norm_le_inv_of_lt_one, "step 5, RankLeftInv"),
+  (`Risch.G5.norm_sum_lt_one, "step 5, RankLeftInv"),
+  (`Risch.G5.norm_natCast_le_one', "step 5, S0Small"),
+  (`Risch.G5.mul_le_one_of, "step 5, S0Small"),
+  (`Risch.G5.small_mul_int, "step 5, S0Small"),
+  (`Risch.G5.intPS_inv_of_unit, "step 5, Kprime5"),
+  (`Risch.G5.cstK, "step 1, RiemDefs"),
+  (`Risch.G5.LKq, "step 1, RiemDefs"),
+  (`Risch.G5.RatK, "step 1, RiemDefs"),
+  (`Risch.G5.length_holo_j, "step 1, HoloCount"),
+  (`Risch.G5.length_holoIdx, "step 1, HoloCount"),
+  (`Risch.G5.exists_branch_n, "step 1, Sheets"),
+  (`Risch.G5.exists_primitiveRoot_zmod, "step 1, Sheets"),
+  (`Risch.G5.exists_primitiveRoot_padic, "step 1, Sheets"),
+  (`Risch.G5.evQ, "step 1, EvQ"),
+  (`Risch.G5.evQ_coe, "step 1, EvQ"),
+  (`Risch.G5.exists_div_dist, "step 1, EvQ"),
+  (`Risch.G5.X_sub_C_pow_dvd_iff, "step 1, EvQ"),
+  (`Risch.G5.sum_zip_fin, "step 1, NormWdiv"),
+  (`Risch.G5.mulMatG, "step 2, RedNorm"),
+  (`Risch.G5.mulMatK_eq, "step 2, RedNorm"),
+  (`Risch.G5.map_mulMatG, "step 2, RedNorm"),
+  (`Risch.G5.extN, "step 2, RedNorm"),
+  (`Risch.G5.extN_fin, "step 2, RedNorm"),
+  (`Risch.G5.row_mulMatG, "step 2, RedNorm"),
+  (`Risch.G5.det_mulMatG_eq_prod, "step 2, RedNorm"),
+  (`Risch.G5.pow_eq_pow_unique', "step 2, RedNorm"),
+  (`Risch.G5.exists_brK, "step 2, RedNorm"),
+  (`Risch.G5.brK_spec', "step 2, RedNorm"),
+  (`Risch.G5.brK_eq, "step 2, RedNorm"),
+  (`Risch.G5.shiftRH, "step 2, RedNorm"),
+  (`Risch.G5.shiftRH_apply, "step 2, RedNorm"),
+  (`Risch.G5.shiftK_nrmK, "step 2, RedNorm"),
+  (`Risch.G5.ofENat_add, "step 2, RedNorm"),
+  (`Risch.G5.ofENat_sum, "step 2, RedNorm"),
+  (`Risch.G5.order_prod, "step 2, RedNorm"),
+  (`Risch.G5.ordK_fibre, "step 2, RedNorm"),
+  (`Risch.G5.sumCX, "step 2, RedNormNe"),
+  (`Risch.G5.sumCX_coeff, "step 2, RedNormNe"),
+  (`Risch.G5.sumCX_natDegree, "step 2, RedNormNe"),
+  (`Risch.G5.sumCX_ne_zero, "step 2, RedNormNe"),
+  (`Risch.G5.prime_X_pow_sub_C, "step 2, RedNormNe"),
+  (`Risch.G5.nrmK_ne_zero_of_prime, "step 2, RedNormNe"),
+  (`Risch.G5.nrmK_ne_zero, "step 2, RedNormNe"),
+  (`Risch.G5.order_map_field, "step 2, RiemMap"),
+  (`Risch.G5.constantCoeff_map_field, "step 2, RiemMap"),
+  (`Risch.G5.shiftK_map, "step 2, RiemMap"),
+  (`Risch.G5.nrmK_map, "step 2, RiemMap"),
+  (`Risch.G5.onCurve_of_branch, "step 2, RiemMap"),
+  (`Risch.G5.brK_off, "step 2, RiemMap"),
+  (`Risch.G5.eval_map_field, "step 2, RiemMap"),
+  (`Risch.G5.brK_map, "step 2, RiemMap"),
+  (`Risch.G5.ordK_map, "step 2, RiemMap"),
+  (`Risch.G5.mem_adj_left, "step 2, RiemClass"),
+  (`Risch.G5.mem_adj_right, "step 2, RiemClass"),
+  (`Risch.G5.ConjK, "step 2, RiemClass"),
+  (`Risch.G5.conjK_refl, "step 2, RiemClass"),
+  (`Risch.G5.fieldRange_conj, "step 2, RiemClass"),
+  (`Risch.G5.conjK_symm, "step 2, RiemClass"),
+  (`Risch.G5.conjK_trans, "step 2, RiemClass"),
+  (`Risch.G5.ConjPt, "step 2, RiemClass"),
+  (`Risch.G5.conjSetoid, "step 2, RiemClass"),
+  (`Risch.G5.ratK_conj, "step 2, RiemClass"),
+  (`Risch.G5.algHom_eval_map, "step 2, RiemClass"),
+  (`Risch.G5.ordK_conj, "step 2, RiemClass"),
+  (`Risch.G5.onCurve_conj, "step 2, RiemClass"),
+  (`Risch.G5.card_conj_ge, "step 2, RiemClass"),
+  (`Risch.G5.exists_conj_pow, "step 2, RiemClass"),
+  (`Risch.G5.ratK_transc, "step 2, RiemClass"),
+  (`Risch.G5.order_coe_poly, "step 2, RedFibre"),
+  (`Risch.G5.order_shiftK, "step 2, RedFibre"),
+  (`Risch.G5.ofENat_natCast, "step 2, RedFibre"),
+  (`Risch.G5.ofENat_nonneg, "step 2, RedFibre"),
+  (`Risch.G5.ordK_branch_eq, "step 2, RedFibre"),
+  (`Risch.G5.ordK_nonneg_aff, "step 2, RedFibre"),
+  (`Risch.G5.ptsOver, "step 2, RedFibre"),
+  (`Risch.G5.mem_ptsOver, "step 2, RedFibre"),
+  (`Risch.G5.sum_fibre, "step 2, RedFibre"),
+  (`Risch.G5.IntPS.mul, "step 2, PSInt"),
+  (`Risch.G5.IntPS.add, "step 2, PSInt"),
+  (`Risch.G5.intPS_one, "step 2, PSInt"),
+  (`Risch.G5.IntPS.pow, "step 2, PSInt"),
+  (`Risch.G5.intPS_sum, "step 2, PSInt"),
+  (`Risch.G5.toZp, "step 2, PSInt"),
+  (`Risch.G5.liftZ, "step 2, PSInt"),
+  (`Risch.G5.map_liftZ, "step 2, PSInt"),
+  (`Risch.G5.intPS_map, "step 2, PSInt"),
+  (`Risch.G5.map_ι_injective, "step 2, PSInt"),
+  (`Risch.G5.liftZP, "step 2, PSInt"),
+  (`Risch.G5.coeff_liftZP', "step 2, PSInt"),
+  (`Risch.G5.map_liftZP, "step 2, PSInt"),
+  (`Risch.G5.coeff_liftZP, "step 2, PSInt"),
+  (`Risch.G5.intPS_branch, "step 2, PSInt"),
+  (`Risch.G5.norm_sub_le_max', "step 2, DistProd"),
+  (`Risch.G5.DiscPoly, "step 2, DistProd"),
+  (`Risch.G5.discPoly_one, "step 2, DistProd"),
+  (`Risch.G5.DiscPoly.mul_X_sub_C, "step 2, DistProd"),
+  (`Risch.G5.prod_X_sub_C_disc, "step 2, DistProd"),
+  (`Risch.G5.norm_algebraMap_Qp, "step 2, DistProd"),
+  (`Risch.G5.int_of_disc, "step 2, DistProd"),
+  (`Risch.G5.isDistinguishedAt_liftZP, "step 2, DistProd"),
+  (`Risch.G5.isDistinguishedAt_pow, "step 2, DistProd"),
+  (`Risch.G5.shiftK_ne_zero, "step 2, RedDisc"),
+  (`Risch.G5.eq_of_pow_eq_of_isUnit, "step 2, RootSep"),
+  (`Risch.G5.eq_of_pow_eq_of_norm_sub_lt, "step 2, RootSep"),
+  (`Risch.G5.resT, "step 2, RootSep"),
+  (`Risch.G5.resT_mk, "step 2, RootSep"),
+  (`Risch.G5.isUnit_of_resT_ne_zero, "step 2, RootSep"),
+  (`Risch.G5.eq_of_pow_eq_trunc, "step 2, RootSep"),
+  (`Risch.G5.evQ_comp, "step 2, RootSep"),
+  (`Risch.G5.exists_simple_root, "step 2, RedGood"),
+  (`Risch.G5.rescale_coe, "step 2, DivSheet"),
+  (`Risch.G5.aeval_mk_coe, "step 2, DivSheet"),
+  (`Risch.G5.intPS_coe, "step 2, SheetInt"),
+  (`Risch.G5.IntP, "step 2, SheetInt"),
+  (`Risch.G5.IntP.add, "step 2, SheetInt"),
+  (`Risch.G5.IntP.mul, "step 2, SheetInt"),
+  (`Risch.G5.intP_C, "step 2, SheetInt"),
+  (`Risch.G5.intP_one, "step 2, SheetInt"),
+  (`Risch.G5.IntP.pow, "step 2, SheetInt"),
+  (`Risch.G5.intP_X_add_C, "step 2, SheetInt"),
+  (`Risch.G5.intP_sum, "step 2, SheetInt"),
+  (`Risch.G5.intP_shift, "step 2, SheetInt"),
+  (`Risch.G5.ordK_eq_zero_of_not_root, "step 3"),
+  (`Risch.G5.IsProdRep, "step 3"),
+  (`Risch.G5.sheetK, "step 3"),
+  (`Risch.G5.eval₂_sumCX, "step 3"),
+  (`Risch.G5.sheet_hom, "step 3"),
+  (`Risch.G5.nrmK_mul, "step 3"),
+  (`Risch.G5.ordK_mul, "step 3"),
+  (`Risch.G5.ordK_pos_iff, "step 3"),
+  (`Risch.G5.ordInt, "step 3"),
+  (`Risch.G5.ordInt_mul, "step 3"),
+  (`Risch.G5.ordInt_eq_zero_iff, "step 3"),
+  (`Risch.G5.ordInt_nonneg, "step 3"),
+  (`Risch.G5.ordInt_ge_iff, "step 3"),
+  (`Risch.G5.ordInt_uniformizer, "step 3"),
+  (`Risch.G5.eq_mul_ordV, "step 3"),
+  (`Risch.G5.polyDvd_of_dist, "step 3"),
+  (`Risch.G5.dvd_mul_of_dvd_dist, "step 3"),
+  (`Risch.G5.dist_prod, "step 3"),
+  (`Risch.G5.dvd_prod_of_dvd_dist, "step 3"),
+  (`Risch.G5.geom_prim, "step 3"),
+  (`Risch.G5.sheets_sep, "step 3"),
+  (`Risch.G5.coeff_mul_mem, "step 3"),
+  (`Risch.G5.sumCX_map, "step 3"),
+  (`Risch.G5.IsCoprime.comp', "step 3"),
+  (`Risch.G5.polyB, "step 3"),
+  (`Risch.G5.nrmK_polyB, "step 3"),
+  (`Risch.G5.ordK_polyB, "step 3"),
+  (`Risch.G5.ordK_ne_top_aff, "step 3"),
+  (`Risch.G5.card_class_le, "step 4"),
+  (`Risch.G5.card_idxW, "step 4"),
+  (`Risch.G5.card_idxW_ge, "step 4"),
+  (`Risch.G5.card_idxW_j, "step 4"),
+  (`Risch.G5.class_le_arith, "step 4"),
+  (`Risch.G5.coeff_comp_X_add_C_top, "step 4"),
+  (`Risch.G5.comp_mem_map_C, "step 4"),
+  (`Risch.G5.cstK_eq_polyB, "step 4"),
+  (`Risch.G5.cstK_map, "step 4"),
+  (`Risch.G5.degK_add, "step 4"),
+  (`Risch.G5.exists_clear_poles, "step 4"),
+  (`Risch.G5.exists_cond, "step 4"),
+  (`Risch.G5.exists_indep_ker, "step 4"),
+  (`Risch.G5.fibOver, "step 4"),
+  (`Risch.G5.idxW, "step 4"),
+  (`Risch.G5.invRH, "step 4"),
+  (`Risch.G5.invRH_eq_sum, "step 4"),
+  (`Risch.G5.invRH_reverse, "step 4"),
+  (`Risch.G5.le_exp_neg_one, "step 4"),
+  (`Risch.G5.le_mul_ceil, "step 4"),
+  (`Risch.G5.list_sum_map_range, "step 4"),
+  (`Risch.G5.mem_fibOver, "step 4"),
+  (`Risch.G5.mem_max_iff, "step 4"),
+  (`Risch.G5.natDegree_nrmK_eq, "step 4"),
+  (`Risch.G5.norm_ι, "step 4"),
+  (`Risch.G5.nrmK_dvd, "step 4"),
+  (`Risch.G5.nrmK_ne_zero_of_ne, "step 4"),
+  (`Risch.G5.nrmK_zero, "step 4"),
+  (`Risch.G5.ofENat_ge, "step 4"),
+  (`Risch.G5.ofENat_top, "step 4"),
+  (`Risch.G5.oqZ, "step 4"),
+  (`Risch.G5.ordK_adjoin, "step 4"),
+  (`Risch.G5.ordK_aff_nonneg, "step 4"),
+  (`Risch.G5.ordK_branch_ge, "step 4"),
+  (`Risch.G5.ordK_cstK_aff, "step 4"),
+  (`Risch.G5.ordK_cstK_inf, "step 4"),
+  (`Risch.G5.ordK_eq_ordZ, "step 4"),
+  (`Risch.G5.ordK_inf_ge_of_weight, "step 4"),
+  (`Risch.G5.ordK_ne_top, "step 4"),
+  (`Risch.G5.ordK_nonbranch_ge, "step 4"),
+  (`Risch.G5.ordZ, "step 4"),
+  (`Risch.G5.orderTop_invRH, "step 4"),
+  (`Risch.G5.orderTop_pow', "step 4"),
+  (`Risch.G5.orderTop_sum_unique, "step 4"),
+  (`Risch.G5.ptx, "step 4"),
+  (`Risch.G5.riemann_core, "step 4"),
+  (`Risch.G5.sum_ceil, "step 4"),
+  (`Risch.G5.sum_gaps, "step 4"),
+  (`Risch.G5.sum_oqZ_fibre, "step 4"),
+  (`Risch.G5.sum_ordK_fibOver, "step 4"),
+  (`Risch.G5.sum_range_add_div, "step 4"),
+  (`Risch.G5.tayK, "step 4")]
+
+elab "#k03_binder_scan" : command => do
+  let env ← getEnv
+  let inScope (n : Name) : Bool := match env.getModuleIdxFor? n with
+    | some i => (`Risch.G5.K).isPrefixOf env.header.moduleNames[i.toNat]!
+    | none => scanThisFile
+  let exp : NameSet := expectedBinders.foldl (fun s (n, _) => s.insert n) {}
+  let mut found : NameSet := {}
+  let mut unlisted : Array Name := #[]
+  let mut nrows : Nat := 0
+  for (n, ci) in env.constants.toList do
+    let .thmInfo _ := ci | continue
+    if !inScope n then continue
+    if !hasMapBinder ci.type then continue
+    nrows := nrows + 1
+    match autoRoot n with
+    | some r =>
+      let ok := match env.find? r with
+        | some (.thmInfo _) => exp.contains r
+        | some _ => true
+        | none => false
+      if !ok then unlisted := unlisted.push n
+    | none =>
+      if exp.contains n then found := found.insert n else unlisted := unlisted.push n
+  let missing := expectedBinders.filter (fun (n, _) => !found.contains n) |>.map (·.1)
+  unless unlisted.isEmpty && missing.isEmpty do
+    throwError "binder scan (T8): not in D-4's list: {unlisted.toList}; listed but not found: {missing}"
+  logInfo m!"binder scan: {nrows} theorems with a map binder, {expectedBinders.length} listed, all classified"
+
+elab "#k03_reuse_scan" : command => do
+  let env ← getEnv
+  let mut bad : Array String := #[]
+  for (n, _) in reused do
+    match env.find? n with
+    | none => bad := bad.push s!"{n}: not found"
+    | some ci =>
+      let cs := ci.type.getUsedConstants.filter fun d =>
+        d == ``Rat || ((`Risch.GC).isPrefixOf d && !(`Risch.GC.K).isPrefixOf d) ||
+          ((`Risch.G5).isPrefixOf d && d.toString.endsWith "5" && !ends5Exempt.contains (n, d))
+      if !cs.isEmpty then bad := bad.push s!"{n}: {cs.toList}"
+  unless bad.isEmpty do
+    throwError "reuse scan: reused declarations reading ℚ: {bad.toList}"
+  logInfo m!"reuse scan: {reused.length} reused declarations, none reads ℚ in its type"
+
+end Adr57K03Binders
+
+open Adr57K03Binders in
+#k03_binder_scan
+open Adr57K03Binders in
+#k03_reuse_scan

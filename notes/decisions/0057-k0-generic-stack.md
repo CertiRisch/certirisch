@@ -4469,6 +4469,398 @@ independent of `ρ`). **`val_sep` is exempted as the tenth class-O lemma**, with
 > the gap stays recorded. Push; stop for a short confirmation of the
 > extended scan, liftDiv_ratK and M-2′.
 
+## Build notes: K0-3 (in progress; branch `adr57-k03-build`)
+
+**Step 1 (2026-11-25).** Modules in `~/scratch/adr57/k03/deps/g5_port_order.txt`'s order (the import
+closure of (a)'s 91 modules: 105 modules, 18,560 lines, of which 14 are imported but not reached;
+`G5.Pad`, `Rep`, `RepExt`, `PrinComplete` already have K0-2b's copies in `Risch.GC.K` and are imported,
+the other unreached ones are pruned, their imports passed through). Port script
+`~/scratch/adr57/k03/build/port5.py` (K0-2b's `port.py` for G5: namespace `Risch.G5.K`; names shared
+with ℚ namespaces qualified as `Risch.GC.K.x`, since the parent namespace `Risch.G5`'s ℚ names shadow
+opened ones).
+
+- `Risch/G5/K/Defs.lean`: Appendix D.1–D.3 verbatim (namespace `Risch.GC.K`); `ServiceQ.lean`:
+  `degOnePrimeQ` (K0-R3) with its proofs.
+- Ported: `Run` (K0-G2 `checkK5_discRankK`, K0-G4 `checkTor5_soundK`, K0-G7 `rischG5_srcK`), `RedDefs`,
+  `Internal` (`G5.Defs`' internal section), `RedBasic`, `Det`, `RouteBDefs`, `TaylorPrefix`, `ValPi`,
+  `GoodPrime` (K0-G9 `exists_good_prime5K`, the bound from the service's `cofinite` and `least`
+  instead of `main`'s denominator size), `IntBasis`, `Branch`, `OrderBranch`. Reused unchanged
+  (generic or field-free): `RiemDefs`, `HoloCount`, `Sheets`, `EvQ`; of `NormWdiv` only the generic
+  `sum_zip_fin` is reached.
+- **Calibration (the lead: recorded as evidence):** 2,031 K lines for 2,127 ported ℚ lines, **ratio
+  0.95** (0.74 counting the 628 lines reused unchanged), against D-6's 1.06–1.3. Below because
+  generic lemmas are reused rather than copied, and scope (a)'s closure is per declaration, not per
+  module.
+- Proof-internal K definitions (no headline statement reads them): `RedDefs` `σK`, `toKKσ`,
+  `redPolyσ`, `ptsRedσ`, `redDivσ`, `pContσ` (`padicValRat` read as `Padic.valuation ∘ σ₀`), `primBσ`,
+  `redFnσ`, with D.5's `InRK`, `evKσ`, `OverPlσ` verbatim; `Internal` `qpPolyσ`, `sheetExpσ`,
+  `shiftQpσ`, `baseWK`, `piHatK`; `RouteBDefs` `checkK5RestK`, `discRank5RestK`; `Run`'s `rfl`
+  bridges `extSK_eq`, `extDK_eq`, `scaleM_eq` (D.2's `extSK`/`extDK` duplicate `Risch.GC.K.Pad`'s
+  `extS`/`extD`; D.2 unchanged).
+- Checks: `lake build Risch`; no `sorry`/`admit`/`native_decide` in `Risch/G5/K`; `check_imports.py`;
+  `preflight.sh`; axioms of the 340 declarations of `Risch.G5.K.*` within the three (a planted
+  `sorry` caught); Appendix D's texts of K0-G2, G4, G7, G9 pinned (`~/scratch/adr57/k03/pin1.lean`;
+  two perturbed pins rejected); K0-G9's `superF` is written `Risch.GC.K.superF` (spelling only).
+- Scans on `Risch.G5.K.*` (`Scan3`, `Scan7`): the class-O lemmas `mem_pow_iff_spec`,
+  `spec_eq_zero_of_not_mem`, `spec_ge_of_mem`, `spec_nonneg` (ported without `K`-agreement; T9 not
+  hit), `map_rhoW` (class B), `val_piHat(_of)` (class E), and the binders below.
+
+**T8 at step 1: the lead's decision (2026-11-25), verbatim.**
+
+> T8 decision: (a). Add class "σ (kind 1)" to D-4, listing these by
+> name (RedBasic's seven, order_on_branch, isInt_zero_res_zero, the
+> service's Realizes fields and generated lemmas). Admission test, for
+> T8 to apply at each step: the statement is the ℚ text with
+> algebraMap ℚ _ replaced by an explicit embedding argument; it holds
+> for every embedding; it claims nothing about the embedding (no
+> K-linearity, no relation between maps); if it needs the service's own
+> embedding, it says so by a Realizes hypothesis. Any binder failing
+> the test stops for my sign-off. Record step 1's ratio (0.95) as
+> calibration evidence. Send the T1 table when the timings finish, then
+> the trust-base items for sign-off before step 1's gate (or continue
+> to step 2 if you'd rather gate after several steps; your call, as
+> long as nothing merges without sign-off).
+
+**D-4, class σ (kind 1)** (added at step 1; admission test above, as extended at step 2 and widened at step 3 below (an explicit ring-hom argument out of K in place of ℚ's canonical map, into any target; or a construction lemma), applied by T8 at every step; names as renamed at step 2, `818dd06f`; steps 1–4):
+
+| module | statements |
+|---|---|
+| `RedBasic` | `degK_ptsRedσ`, `degK_redDivσ`, `redDivσ_add`, `redPolyσ_X`, `redPolyσ_map_int`, `not_overPlσ_off`, `overPlσ_card_inf` |
+| `OrderBranch` | `order_on_branchσ` (also class E: `PlaceIs`) |
+| `GoodPrime` | `isInt_zero_res_zeroσ` (the service's embedding, by `R.Realizes σ`) |
+| `Defs` (D.1) | `DegOnePrime.Realizes.isInt_iff`, `.res_eq`, `DegOnePrimeSystem.realizes`, and the generated `DegOnePrimeSystem.mk.inj`, `.injEq`, `.sizeOf_spec`; `degOnePrimeQ`'s generated proof terms |
+| `NilDisc` (step 2) | `norm_embσ`, `norm_le_one_of_pIntσ`, `norm_lt_one_of_pZeroσ`, `norm_eval₂_le_oneσ`, `norm_eval₂_lt_oneσ`, `norm_le_one_of_rootσ`, `eval₂_nredσ`, `eval₂_powModσ`, `norm_lt_one_of_nilPσ` |
+| `DiscRoots` (step 2) | `norm_eq_one_of_pUnitσ`, `sθσ_ev`, `mem_rootsμσ`, `card_rootsμσ`, `alpha_injOnσ`; construction lemmas (ruling below): `sθσ_comp`, `embσ_eq`, `embσ_apply` (`embσ` was `σK`) |
+| `DiscFactor` (step 2) | `alpha_mem_rootsσ`, `natDegree_mu_leσ`, `map_pi_eq_prodσ` |
+| `SheetInt` (step 2) | `norm_rat_le_one_of_pIntσ`, `norm_coeff_map_leσ`, `norm_xA_le_oneσ`, `intPS_sheetExpσ` |
+| `DivSheet` (step 2) | `div_on_sheet0_ofσ` |
+| generated (step 2) | `sθσ.eq_1`, `sθσ.congr_simp`, `embσ.eq_1`, `shiftQpσ.eq_1`, and the `_proof_` terms |
+| `Sister`, `OtherSheets`, `SheetZero`, `RedCoords`, `RedBridge` (step 3) | `exists_place_of_point_ofσ`, `sheet_vanish_ofσ`, `shift_coprimeσ`, `isProdRep_toKKσ`, `evKσ_prod`, `evKσ_add`, `evKσ_polyB`, `toKKσ_polyB`, `evKσ_eq_sumσ`, `ordK_bridge_finσ` (D.5's `OverPlσ` at `embσ σ₀`) |
+| `DiscPlace`, `DiscUnique`, `SheetZero2` (step 3) | `disc_place_facts_ofσ`, `disc_place_unique_ofσ`, `sheet0_vanish_ofσ` (by `R.Realizes σ₀`) |
+| `OCEquiv` (step 3; ruling below: coefficient map into any field) | `evPtσ` (definition), `evPtσ_yOC`, `evPtσ_algebraMap` (`τ : K →+* L` for ℚ's `aeval`) |
+| `ShiftSmall`, `PolySmall`, `Gauss`, `S5Coords` (step 4) | `shift_smallσ`, `poly_smallσ`, `gauss_normσ`, `norm_coeff_C_mul_pow_leσ`; by `R.Realizes σ₀`: `coords_finalσ` |
+| `S5Prep` (step 4) | `val_const_eq_oneσ` (`ρ : K →+* F`; K's port of class-G `val_rat_eq_one`); by `R.Realizes σ₀`: `pInt_of_normσ`, `pZero_of_normσ`, `norm_lt_one_of_pZero'σ` |
+| `RedInfVal`, `RedDS2` (step 4) | `ordK_bridge_infσ`, the `evIdealσ` family, `overPl_of_eqσ`, `ordK_bridgeσ`, `ordK_transcσ`, `overPl_uniqueσ` |
+| `RedOverPl`, `RedPrincipal` (step 4) | the four `overPl_*σ` of `RedOverPl`, `overPl_onCurveσ` |
+| `RiemPlace`, `LiftDiv` (step 4) | `exists_overPlσ`, `liftDiv_overσ`, `liftDiv_onCurveσ`, `one_le_degK_ptsKσ`; generic in `σp : K →+* T`: `ptsK_apply_finσ`, `liftDiv_applyσ`, `liftDiv_addσ`, `liftDiv_zsmulσ`, `liftDiv_singleσ`, `liftDiv_not_overσ`, `exists_over_of_liftDivσ`, `ptsKσ_apply`, `liftDivK_applyσ` |
+
+**The lead's ruling at step 2 (2026-11-25), verbatim.**
+
+> Ruling: admit sθK_comp (and σK_eq, σK_apply) to class σ (kind 1).
+> Extend the admission test: "…or an equation between maps both
+> defined from the one embedding (a construction lemma), holding for
+> every embedding". Add step 2's ~22 binders and these to D-4's class σ
+> table. Before the gate, make names and binders consistent:
+> declarations taking an explicit embedding argument end in σ; ported
+> theorems without one end in K; S implicit wherever inferable,
+> explicit only where it isn't (rename in one commit; rebuild; the
+> statement pins and scans re-run). Run T1 interleaved after the
+> limits gate finishes; prepare step 3 read-only meanwhile.
+
+**The admission test, as extended:** the statement is the ℚ text with `algebraMap ℚ _` replaced by an
+explicit embedding argument, **or an equation between maps both defined from the one embedding (a
+construction lemma), holding for every embedding**; it holds for every embedding; it claims nothing
+about the embedding (no K-linearity, no relation between maps); if it needs the service's own embedding,
+it says so by a `Realizes` hypothesis.
+
+**Step 2 (2026-11-25).** 9 modules ported (`NilDisc`, `DiscRoots`, `DiscFactor`, `SheetInt`, `DivSheet`,
+`RedGood`, `XMults`, `BasePt`, `PsiReg`; `bb65a4fd`–`3ecabed0`), 9 reused unchanged (`RedNorm`,
+`RedNormNe`, `RiemMap`, `RiemClass`, `RedFibre`, `PSInt`, `DistProd`, `RedDisc`'s `shiftK_ne_zero`,
+`RootSep`: none of their 104 reached declarations mentions ℚ in its type; two planted ℚ lemmas flagged).
+1,377 K lines for ~2,110 reached ℚ lines (0.65; T6 not hit). D.5's `lift_eq_of_res_eqK` (class A) and
+`lift_ev2K` (class B) verbatim (shadowed names qualified, spelling only); `lift_eq_of_res_eqK`'s proof
+uses its K-agreement hypothesis and nothing more. T7–T10 not hit. Scans: 68 binder theorems (31 at
+step 1); the same 159 map-hiding definitions.
+
+**Rename (`818dd06f`, the ruling's naming rule).** 100 renames (30 to σ, 70 to K; map
+`~/scratch/adr57/k03/rename/rename_map.tsv`), 14 `S` binders made implicit; build, `preflight.sh`,
+axiom audit (401; planted control caught), pins (`pin1`; `pin1neg` both rejected) and scans (identical
+modulo the map) re-run. Exempt as Appendix D's signed-off texts, though the rule would change them:
+K0-G2/G4's `checkK5_discRankK`, `checkTor5_soundK` (S explicit, inferable); D.1's `DegOnePrime.Realizes`
+(explicit σ: `Realizesσ`), with `.isInt_iff`, `.res_eq`. Scope (b): D.7b's `rootsμK`, `mem_rootsμK` take
+`σ : K →+* Ck`.
+
+**Standing exemption (lead, 2026-11-25), verbatim.**
+
+> Keep the signed-off names and binders as signed (DegOnePrime.Realizes
+> and its fields, checkK5_discRankK, checkTor5_soundK's explicit S, and
+> scope (b)'s rootsμK/mem_rootsμK): the naming rule applies to new
+> code; signed-off texts keep the names they were signed under. Record
+> this as the standing exemption in the build notes. Start step 3 once
+> the T1 table is in, unless T1 fires.
+
+So the naming rule (σ suffix for an explicit embedding argument, K otherwise; `S` implicit where
+inferable) applies to new code only. Appendix D's signed-off texts, at every scope, keep the names and
+binders they were signed under.
+
+**Step 3 (2026-11-25).** 13 modules ported (`OCEquiv`, `Points`, `RedCoords`, `Unram`, `Sister`,
+`OtherSheets`, `PsiVal`, `DiscPlace`, `DiscUnique`, `SheetZero`, `SheetZero2`, `InfBound`, `RedBridge`;
+`4e3d1a67`–`bc2724d3`); reused unchanged: `RedMul`, `RedCompare`, `DistCombine`, `SheetSep`, `RedSpec`'s
+`ordK_eq_zero_of_not_root`, `RedBridge`'s generic section (no ℚ in any of their 28 reached declarations'
+types; the same scan flags the 52 ported ℚ declarations). ~1.15× the ported reached lines (0.87× with
+the reused ones; T6 not hit). Class B `ys_pow_liftK`, `lift_res_eq_evPtK`, `ker_evPtK` instantiate
+`evPtσ`'s coefficient map as `σ.comp (algebraMap K (Kμ w.μ))` (no hypothesis relating maps); class O
+`e_eq_oneK` needs no K-agreement (T9 not hit). `RedBridge` replaces `minpoly ℚ ξ` (a K-algebra on 𝕂, D-3)
+by a least-degree polynomial over K inside the proof (`Nat.find`; no new definition). Checks as at step 2
+(5099 jobs; axiom audit 462; pins; scans 104 binder rows, all in σ, B, O or auto; 159 definitions).
+
+**The lead's ruling at step 3 (2026-11-25), verbatim.**
+
+> Ruling: admit evPtσ, evPtσ_yOC and evPtσ_algebraMap to class σ (kind
+> 1), and widen the class's wording: "an explicit ring-hom argument out
+> of K in place of ℚ's canonical map (into any target)", the other
+> admission conditions unchanged. Record in the build notes the prep
+> rule: reach is read only from closure_names.txt (scope (a)) and
+> sources only from the build worktree, never the shared checkout. Send
+> the T1 table when it finishes, then prepare step 4 from the correct
+> reach list unless T1 fires.
+
+**Class σ (kind 1), as widened:** an explicit ring-hom argument out of K in place of ℚ's canonical map
+(into any target); the other admission conditions (above) unchanged.
+
+**Prep rule (from step 4 on).** Reach is read only from `~/scratch/adr57/k03/deps/closure_names.txt`
+(scope (a)'s roots, `Walk.lean`), and sources only from the build worktree (`~/scratch/wt-k03build`),
+never the shared checkout. Why: step 3's prep note read `closure2_names.txt` (`Walk2.lean`, two more
+roots, not scope (a)) and the shared checkout's stale sources, and so called six reached modules
+unreached and two unreached theorems reached; the port followed the right list.
+
+**T1 at step 3 (2026-11-25), interleaved: no trigger.** `main` then the branch (`bc2724d3`), file by
+file; gate times from `925e743a` (the latest gate with per-file times); ratios 0.992–1.012; every run
+exit 0; peaks within 0.3%. Projected (all well under 80%): `Adr38Tests` 98.4/240, `Adr39M4` 236.6/480,
+`Adr38HGenus` 89.5, `Adr38HGenus6` 80.7, `Adr38HGenus6b` 76.4, `Adr38CTests` 82.9, `Adr38FTests` 87.7,
+`Adr29Checks` 44.5 (of 240 each), `Adr45Checks` 345.3/576, `Adr43Checks` 281.9/504, `Adr35Checks`
+248.9/480, `Adr32BChecks` 46.0/240, `G5NonVacK` 197.6/520, `G5NonVacTor` 77.6/240, `Route2SqSlow01`–`04`
+204.2, 200.4, 191.5, 183.5 (of 336), `M2IChecks` 140.8/240 (`~/scratch/adr57/t1/k03-step3.tsv`).
+
+**Step 4 (2026-11-25): K0-H12, H16, H17 proved against their signed texts, no hypothesis added.**
+`Risch/G5/K/LiftDiv.lean` (`5d4a9840`): `ptsKσ`, `liftDivK`, K0-H11 `evK_algHomK`, K0-H12
+`overPl_conj_iffK`, K0-H16 `liftDiv_ratKK`, K0-H17 `liftDiv_algK`, Appendix D's texts (only `superF`
+qualified). Axioms of the three: `propext`, `Classical.choice`, `Quot.sound`. Pinned
+(`~/scratch/adr57/k03/build4/pin4.lean`: the four texts restated and proved by the ported theorems,
+`ptsKσ`/`liftDivK` bodies by `rfl`; `pin4neg.lean`: H17 over ⊥, H12 with ξ, η swapped, `liftDivK` with
+`2 * m`, all three rejected).
+- H12: on `A = σp(K)(ξ, η)` any `σp(K)`-algebra map `τ` out of `A` has `τ ∘ ρ = σp`, so both sides are
+  `e = 0` for one `e ∈ A` under two injective maps (coefficients through `hom_eval₂`); nothing assumed of
+  `σp`, `K`, `T`. H16: pointwise from H12 (`ptsKσ_apply`: an indicator when finite, `0` on both sides
+  otherwise). H17: a support point lies over a finite place `v`; `Ideal.under_ne_bot_of_integral_mem`
+  gives a nonzero `π ∈ K[x]` in `v`, so `π.eval₂ σp ξ = 0`; then `ηⁿ = f(ξ)`, `IsIntegral.of_pow`.
+- `riemann_core` and `exists_clear_poles` at `k := σp(K)` (`build4/inst.lean`): `PerfectField` by
+  instance; `exists_clear_poles`'s integrality from H17's first conjunct; `riemann_core`'s `RatK` is
+  H16; its other hypotheses are about the curve, for its consumer (CompMath) at a later step.
+- Ported (12 files, `fe75795c`–`ef1ae89e`): ShiftSmall, PolySmall, RedInfVal, RedDS2, S5Prep, RedOverPl,
+  RedPrincipal, S5Psi, S5Coords, Gauss, LiftDiv, RiemPlace. Reused unchanged: RedInfDeg, RiemWeight,
+  RiemCond, RiemAux, RiemCore, RiemTorsAux, RiemTors (and five lemmas of ported modules); reuse scan 52
+  clean, 64 flagged, two planted ℚ lemmas flagged. Reached ℚ lines 2,447; K lines 1,610 (0.66×; about
+  1.33× of the ported modules' reached lines; T6 not hit).
+- `main`'s `IsAlgClosed.lift` over ℚ (`exists_overPl`) and `minpoly ℚ ξ`/`Transcendental ℚ ξ`
+  (`overPl_unique`, `ordK_transc`) would need a K-algebra on 𝕂 (D-3): replaced by a primitive element
+  `K[z]/(m)` lifted through `embσ σ₀`, and by "no nonzero `q ∈ K[x]` with `(toKKσ σ₀ q).eval ξ = 0`".
+- Class σ (kind 1) additions: `shift_smallσ`, `poly_smallσ`, `gauss_normσ`, `norm_coeff_C_mul_pow_leσ`,
+  `val_const_eq_oneσ` (K's port of class-G `val_rat_eq_one`, `ρ : K →+* F`), `ordK_bridge_infσ`,
+  `evIdealσ` family, `overPl_of_eqσ`, `ordK_bridgeσ`, `ordK_transcσ`, `overPl_uniqueσ`, RedOverPl's four
+  `overPl_*σ`, `overPl_onCurveσ`, `exists_overPlσ`, `liftDiv_overσ`, `liftDiv_onCurveσ`,
+  `one_le_degK_ptsKσ`, `ptsK_apply_finσ`, `liftDiv_applyσ`, `liftDiv_addσ`, `liftDiv_zsmulσ`,
+  `liftDiv_singleσ`, `liftDiv_not_overσ`, `exists_over_of_liftDivσ`, `ptsKσ_apply`, `liftDivK_applyσ`;
+  by `R.Realizes σ₀`: `pInt_of_normσ`, `pZero_of_normσ`, `norm_lt_one_of_pZero'σ`, `coords_finalσ`.
+  Class E: `ratPt_eqK`, `phi_val_le_one_ofK`. T7–T10 not hit.
+- Checks: `lake build Risch` (5111 jobs); no `sorry`; `check_imports.py`; `preflight.sh`; axiom audit
+  533 (planted control caught); pins; scans 153 binder rows (all classified), 159 definitions.
+
+**T1 at step 4 (2026-11-25), interleaved: no trigger.** Branch `ef1ae89e`; gate times from `925e743a`;
+ratios 0.977–1.025; every run exit 0; peaks within 0.3%. Projected: `Adr38Tests` 97.8/240, `Adr39M4`
+233.3/480, `Adr38HGenus` 87.6, `6` 81.6, `6b` 77.0, `Adr38CTests` 82.6, `Adr38FTests` 87.9, `Adr29Checks`
+44.3 (of 240), `Adr45Checks` 343.9/576, `Adr43Checks` 283.6/504, `Adr35Checks` 248.3/480, `Adr32BChecks`
+45.7/240, `G5NonVacK` 197.4/520, `G5NonVacTor` 76.9/240, `Route2SqSlow01`–`04` 205.5, 204.9, 191.5,
+182.6 (of 336), `M2IChecks` 140.4/240 (`~/scratch/adr57/t1/k03-step4.tsv`).
+
+**Trust-base sign-off before the gate of steps 1–4 (lead, 2026-11-25), verbatim.**
+
+> Signed off: items 1–7 (the statement pins and their control; the
+> binder, hidden-map and reuse scans with their control; t1_interleave.sh
+> and its self-test; D-4's class σ table; the CI registration and
+> lemma-map row RISCH-0057-2). The class labels are confirmed. Before
+> the gate, narrow Test/Adr57K03Binders.lean's and HiddenMaps.lean's
+> imports to what the scans read, and re-time test_adr57k03_scans.py;
+> if still over a couple of minutes, run its controls 4 at a time.
+> Record the auto-generated-name gap in notes/known-debt.md. Then
+> gate_merge.sh adr57-k03-build, and start step 5 on the branch while
+> it runs.
+
+The items: `Test/Adr57K03Statements.lean` with `scripts/test_adr57k03_statements.py` (2 positive, 12
+negative controls); `Test/Adr57K03Binders.lean` (binder and reuse scans) and
+`Test/Adr57K03HiddenMaps.lean` with `scripts/test_adr57k03_scans.py` (4 positive, 13 negative);
+`scripts/t1_interleave.sh` with `scripts/test_t1_interleave.sh` (13 cases); the class σ table above;
+`ci.yml`/`fullsuite.sh` registration; `notes/lemma-map.md` RISCH-0057-2. No separate axiom audit:
+`check_axioms.sh` (`Test/Axioms.lean`) already audits every `Risch.*` declaration. Before the gate:
+the two scan files import the 48 K0-3 modules (and, for the reuse scan, the 35 modules of the reused
+declarations) instead of `Risch` (23.3 s and 34.6 s alone, from 25 s and 36 s: the time is the scan, not
+the imports; the same 153 and 82 rows); the control runs 4 copies at a time (144 s, from about 9 min;
+`ADR57K03_SCAN_JOBS`); the auto-name gap is known debt 25.
+
+**First gate of steps 1–4: FAILED (record `0ac1c8de`; nothing pushed).** The host self-test
+`scripts/test_lean_caps.py` flagged `scripts/t1_interleave.sh:21` (`LEAN="${T1_LEAN_CMD:-lake env lean}"`):
+its test-only `T1_SCOPE=0` path ran `$LEAN` without the systemd memory cap, so with `T1_LEAN_CMD` unset it
+would run the real `lake env lean` uncapped. (`preflight.sh` does not run the host self-tests; they were
+not run before the gate.) An earlier attempt stopped at a merge conflict in `notes/known-debt.md`
+(`main`'s entry 24): `main` merged in (`f5765394`), the auto-name gap renumbered 25.
+
+**Step 5 (2026-11-25): the last of scope (a).** K0-G1 `kprime5K`, G3 `checkK5_soundK`, G5
+`checkK5_checkTor5K`, G6 `rischG5_soundK` and E2 `exists_reducedK`, Appendix D's texts, proved with no
+added hypothesis (axioms `propext`, `Classical.choice`, `Quot.sound`).
+- E2 (`67e38955`): `main`'s construction over K; points over `PadicAlgCl 2` through `σ :=
+  IsAlgClosed.lift` (the only use of `hK`; σ is proof-internal); `riemann_core` at `k := σ(K)` with
+  `RatK` from K0-H16 and `exists_clear_poles` from K0-H17 only; separability from the Bézout pair mapped
+  by σ; `exists_mem_LSpaceσ`'s `v : Fin n → k[X]` read back in K by the construction lemma
+  `map_rangeRestrictField_symmσ`.
+- G1 (`1857404c`): `main`'s Theorem K′ route at `D.atPrime c.p n` with the service's own embedding
+  (`D.realizes`; helper `atPrime_realizesK`, proof-internal). G3 from `prin_sound_of` and G1; G5 from G3
+  and G4; G6 from G7, G3, G4 (`8c4d09d1`).
+- `a3179ffa`: the D-S2 bridge chain (steps 3–4: RedCoords, RedBridge, RedInfVal, RedDS2, RedOverPl,
+  RedPrincipal, RiemPlace; ~25 declarations) generalized from `embσ σ₀` (`σ₀ : K →+* ℚ_[p]`) to any
+  `σ : K →+* PadicAlgCl p` (E2's embedding does not pass through ℚ_p); names and class unchanged;
+  `redPolyσ` reads `toKKσ (embσ σ₀)`, the same value; no signed-off or pinned text touched.
+- 15 modules ported (`c54fc55c`–`8c4d09d1`); DiscKernel, DiscData and 13 lemmas reused. Reached ℚ lines
+  2,161, K lines 2,304 (1.07×; T6 not hit). 32 new class σ (kind 1) binders, all passing;
+  `sum_fin_eq_eval₂K` class G. T7–T10 not hit.
+- Trust base (`1dbde707`): pins for G1, G3, G5, G6, E2 and six perturbations (2 positive, 18 negative);
+  33 binder rows, 17 reused declarations, 12 hidden-map rows; RISCH-0057-2 updated.
+
+**The lead's sign-off (2026-11-25), verbatim.**
+
+> Signed off: the t1_interleave.sh fix; 1dbde707's trust-base changes
+> (the five new pins and six perturbations; the binder and hidden-map
+> rows; lemma-map row RISCH-0057-2 updated); a3179ffa's generalization
+> of the bridge lemmas (stronger, still class σ). exists_mem_LSpaceσ as
+> "G, σ" confirmed. disc5_hyp and res5: add them to the reuse list as a
+> named exception to the "ends in 5" rule, with the reason recorded.
+> Once step 5's T1 reports clean, gate steps 1–5 together
+> (gate_merge.sh adr57-k03-build): all of scope (a).
+
+- The fix: `scripts/t1_interleave.sh` runs `lake env lean` only on the capped line (`${T1_LEAN_CMD:-lake
+  env lean}` under `systemd-run … MemoryMax`); `T1_SCOPE=0` without `T1_LEAN_CMD` exits 2. Self-test
+  case added (mutation: the guard removed, 2 failures); `test_lean_caps.py` 0 failures.
+- The exception: `ends5Exempt` in `Test/Adr57K03Binders.lean` lets `disc5_hyp` and `res5` mention exactly
+  `Risch.G5.disc5` (ADR 0023's disc over ℚ_p, ℤ_p; no ℚ). Controls added: the exception removed (the rule
+  bites them), and a ℚ lemma exempted for `disc5` (still flagged: the exception is per constant).
+  Reuse scan: 216 reused declarations, none reads ℚ; scans' control 4 positive, 15 negative.
+
+**T1 at step 5 (2026-11-25), interleaved: no trigger.** Branch `1dbde707`; gate times from `925e743a`;
+ratios 0.990–1.018; every run exit 0; peaks within 0.4%. Projected: `Adr38Tests` 97.8/240, `Adr39M4`
+233.3/480, `Adr38HGenus` 90.6, `6` 81.6, `6b` 77.7, `Adr38CTests` 82.5, `Adr38FTests` 88.8, `Adr29Checks`
+44.3 (of 240), `Adr45Checks` 342.8/576, `Adr43Checks` 286.0/504, `Adr35Checks` 249.4/480, `Adr32BChecks`
+45.7/240, `G5NonVacK` 199.7/520, `G5NonVacTor` 76.6/240, `Route2SqSlow01`–`04` 205.4, 201.8, 193.1,
+181.2 (of 336), `M2IChecks` 141.0/240 (`~/scratch/adr57/t1/k03-step5.tsv`).
+
+**Gate of steps 1–5: FAILED (record `eb7e694e`, 28 min, `Busy: no`; nothing pushed).** Only
+`scripts/test_t1_interleave.sh`, registered as an in-container self-test: the container has no
+`/usr/bin/time` (every stub run exited 127) and no `bc`. Every other step passed (build, axiom audit,
+lemma map, the parallel `Test/` phase with the new pin and scan files, the kernel examples, the
+statement controls).
+
+**The lead's fix (2026-11-25), verbatim.**
+
+> Signed off: move test_t1_interleave.sh to ci_local.sh's HOST_TESTS
+> (with the reason in a comment), remove it from ci.yml's in-container
+> self-tests (fullsuite.sh keeps it), and compute its timing with awk
+> instead of bc. Run the four rule-12 self-tests, all host self-tests
+> and test_run_steps.py, then re-gate steps 1–5.
+
+Done: `HOST_TESTS` gains `scripts/test_t1_interleave.sh` (H6, comment with the reason); `ci.yml`'s
+self-test list drops it; its timing uses `awk`. `scripts/test_ci_local.sh` follows the new host row
+(the rule-12 self-test stubs each host test): a `$T1I_STUB` stub, cases `host-rows-h6` and
+`host-h6-fails`, and `host-row-lost`'s expected message "5 rows, expected 6" (was "4 rows, expected 5";
+the forgery is still an ERROR). Run: `test_ci_local.sh`, `test_docs_only.sh`, `test_gate_merge.sh`,
+`test_preflight.sh` (all cases ok), `test_run_steps.py` (passed), `test_host_packages.sh`,
+`test_lean_caps.py` (0 failures), `test_t1_interleave.sh` (all cases ok).
+
+Signed off (lead, 2026-11-25): "the test_ci_local.sh change (the $T1I_STUB stub, the two new H6 cases,
+and the host-row count in the lost-row case's message)."
+
+**Re-gate of steps 1–5: FAILED (record `7968e45c`, 43 min, `Busy: yes`: mean 15.9 busy cores outside;
+nothing pushed).** Only `Test/RouteRunSlow.lean`, at 300.2 s of its 300 s budget in the parallel phase;
+every other step passed. Its import closure (`Risch.Route.NoFlip`, 270 modules) reaches no K0-3 file.
+The lead (2026-11-26): rule 12's busy exception applies, re-gate on a quiet host keeping both records;
+`RouteRunSlow`'s budget raised to 420 s (about 4× solo), gated alone first (`k0-rrslow-budget`, merge
+`ee5a7806`, record `e1fe58d6`, `Busy: no`), then `main` merged in (`d56970c8`).
+
+**T1 at step 2 (2026-11-25), interleaved: no trigger.** `main` (`~/scratch/wt-k03`) then the branch
+(`818dd06f`), file by file (`t1i.sh`); gate times from the latest gate, `925e743a` (the limits merge;
+`Busy: yes`), limits from `main`'s `run_tests.py` after it. Ratios 0.988–1.017 (step 1's order-effect
+spread, 0.925–1.067, is gone); every run exit 0; peaks within 0.3%.
+
+| file | gate / limit | main solo | step 2 (ratio) | projected | 80% line |
+|---|---|---|---|---|---|
+| `Adr38Tests` | 98.0 / 300 | 72.9 | 73.0 (1.001) | 98.1 | 240 ok |
+| `Adr39M4` | 233.8 / 600 | 103.8 | 104.9 (1.011) | 236.3 | 480 ok |
+| `Adr38HGenus` | 89.7 / 300 | 59.5 | 59.6 (1.001) | 89.8 | 240 ok |
+| `Adr38HGenus6` | 81.2 / 300 | 56.5 | 57.0 (1.010) | 82.0 | 240 ok |
+| `Adr38HGenus6b` | 76.6 / 300 | 56.7 | 57.4 (1.012) | 77.5 | 240 ok |
+| `Adr38CTests` | 82.7 / 300 | 63.3 | 63.1 (0.997) | 82.4 | 240 ok |
+| `Adr38FTests` | 88.0 / 300 | 63.2 | 63.1 (0.999) | 87.9 | 240 ok |
+| `Adr29Checks` | 44.4 / 300 | 30.1 | 30.1 (1.001) | 44.4 | 240 ok |
+| `Adr45Checks` | 344.0 / 720 | 180.1 | 179.1 (0.994) | 342.1 | 576 ok |
+| `Adr43Checks` | 284.3 / 630 | 138.2 | 139.4 (1.009) | 286.8 | 504 ok |
+| `Adr35Checks` | 249.3 / 600 | 112.4 | 111.9 (0.995) | 248.1 | 480 ok |
+| `Adr32BChecks` | 45.6 / 300 | 31.9 | 31.5 (0.988) | 45.0 | 240 ok |
+| `Kernel/G5NonVacK` | 198.9 / 650 | 170.3 | 169.3 (0.994) | 197.8 | 520 ok |
+| `Kernel/G5NonVacTor` | 77.0 / 300 | 55.9 | 56.1 (1.004) | 77.3 | 240 ok |
+| `Route2SqSlow01` | 203.6 / 420 | 106.4 | 107.7 (1.012) | 206.0 | 336 ok |
+| `Route2SqSlow02` | 199.8 / 420 | 107.9 | 109.3 (1.013) | 202.5 | 336 ok |
+| `Route2SqSlow03` | 189.7 / 420 | 106.9 | 108.7 (1.017) | 192.9 | 336 ok |
+| `Route2SqSlow04` | 183.0 / 420 | 107.2 | 107.5 (1.002) | 183.4 | 336 ok |
+| `M2IChecks` | 141.0 / 300 | 99.8 | 99.6 (0.999) | 140.8 | 240 ok |
+
+**T1 at step 1 (2026-11-25): fired on `main`'s own headroom.** The hand list (§8, with `Adr39M4`)
+and `t1_watch.py`'s data list (`G5NonVacK`, `Route2SqSlow01`–`04`, `M2IChecks`), each timed solo
+under the lock, all of `main` (`~/scratch/wt-k03`) first, then all of step 1 (`45993b4c`). Projected =
+latest gate time × (step 1 / `main`); every run exit 0; peaks within 1% of `main`'s.
+
+| file | gate / limit | main solo | step 1 (ratio) | projected | 80% line |
+|---|---|---|---|---|---|
+| `Adr38Tests` | 173.7 / 300 | 72.5 | 69.3 (0.955) | 166.0 | 240 ok |
+| `Adr38HGenus` | 166.7 / 300 | 59.3 | 57.1 (0.963) | 160.6 | 240 ok |
+| `Adr38HGenus6` | 159.9 / 300 | 56.5 | 55.0 (0.972) | 155.5 | 240 ok |
+| `Adr38HGenus6b` | 160.3 / 300 | 59.3 | 54.9 (0.925) | 148.3 | 240 ok |
+| `Adr38CTests` | 163.6 / 300 | 64.4 | 60.5 (0.941) | 153.9 | 240 ok |
+| `Adr38FTests` | 155.4 / 300 | 63.0 | 60.8 (0.964) | 149.8 | 240 ok |
+| `Adr29Checks` | 77.8 / 300 | 29.8 | 28.8 (0.968) | 75.3 | 240 ok |
+| `Adr45Checks` | 454.9 / 720 | 177.4 | 172.3 (0.972) | 442.1 | 576 ok |
+| `Adr43Checks` | 345.8 / 630 | 137.8 | 132.1 (0.959) | 331.5 | 504 ok |
+| `Adr35Checks` | 277.5 / 600 | 111.2 | 107.8 (0.970) | 269.1 | 480 ok |
+| `Adr32BChecks` | 85.1 / 300 | 31.1 | 30.4 (0.977) | 83.2 | 240 ok |
+| `Kernel/G5NonVacK` | 321.4 / 400 | 163.5 | 169.9 (1.039) | 334.0 | 320 **STOP** |
+| `Kernel/G5NonVacTor` | 70.5 / 300 | 56.9 | 56.6 (0.995) | 70.2 | 240 ok |
+| `Route2SqSlow01` | 218.1 / 300 | 103.0 | 107.2 (1.040) | 226.9 | 240 ok |
+| `Route2SqSlow02` | 216.0 / 300 | 104.3 | 104.7 (1.003) | 216.7 | 240 ok |
+| `Route2SqSlow03` | 215.7 / 300 | 103.6 | 107.8 (1.041) | 224.4 | 240 ok |
+| `Route2SqSlow04` | 217.4 / 300 | 103.2 | 110.2 (1.067) | 232.0 | 240 ok |
+| `M2IChecks` | 212.9 / 300 | 95.3 | 99.7 (1.046) | 222.6 | 240 ok |
+| `Adr39M4` | – / 600 | 103.5 | 101.9 (0.985) | – | – |
+
+Step 1 cannot reach `G5NonVacK`: its import `Risch.G5.Run` has an import closure of 329 modules with no
+`Risch.G5.K.*` file, and `main`'s own gate already had it at 0.803 of 400 s. The ratios follow the run
+order, not the imports: the first twelve files ran 2–7% faster on step 1, the last six 0–7% slower.
+
+**The lead's T1 decision (2026-11-25), verbatim.**
+
+> T1 decision: treat it as a main issue (step 1 cannot reach
+> G5NonVacK by its import closure; main was already at 0.803). Signed
+> off: in run_tests.py raise Test/Kernel/G5NonVacK.lean's limit to
+> ~650 s (≈4× solo) and the four Route2SqSlow0{1–4} files' limits to
+> ~420 s, with the sizing rule cited; gate that change on its own
+> (small, main-only). Change T1's method: interleave the timings per
+> file (main then branch, file by file) so load drift cancels; record
+> the reason (this run's order effect). No re-time needed for this
+> trigger. Then start step 2.
+
+- The limits: branch `k0-t1limits` (`9ac4587d`; `G5NonVacK` 400 → 650 s in `TIMED`; `Route2SqSlow01`–`04`
+  given `BUDGET` entries of 420 s, from the 300 s default), gated on its own.
+- **T1's method from step 2 on: interleaved.** Each watched file is timed in the `main` worktree and then
+  at once in the branch worktree, file by file (`~/scratch/adr57/t1i.sh MAINWT BRANCHWT LABEL`), so load
+  drift over the run falls on both sides of each ratio. Why: at step 1, with all of `main` timed before
+  all of the branch, the ratios followed the run order (above), and an order effect alone took
+  `G5NonVacK` over its line.
+
 ## Appendix D (amendment D, draft v3): the Lean texts (`~/scratch/adr57/k03/AppD.lean`)
 
 Compiles on `main` `ae8ce7e9` (`lake env lean`, no errors; `sorry` warnings for the statements the
