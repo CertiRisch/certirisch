@@ -176,7 +176,9 @@ BUDGET = {
 }
 assert not set(TIMED) & set(BUDGET)
 
-# Per-file resident-memory caps (MB) overriding --rss-mb, for timed files only.
+# Per-file resident-memory caps (MB) overriding --rss-mb, in either phase (parallel-phase files since
+# 2026-11-26, lead: before, timed files only). --jobs auto still sizes the pool by --rss-mb, so a
+# parallel file listed here may use its own cap's excess over --rss-mb out of the pool's reserve.
 # Test/Kernel/ is not in CI's `Test/*.lean` loop: the private runner has too little memory for
 # whole-algorithm kernel evaluation (ADR 0005 "Phase 3 exit"); the local suite runs it.
 RSS_MB = {
@@ -192,6 +194,9 @@ RSS_MB = {
     "Test/Kernel/Adr49K1.lean": 12000,       # 9.0 GB measured (2026-11-21), with headroom
     "Test/Kernel/Adr50Roots.lean": 12000,    # 7.8 GB measured (2026-11-21), with headroom
     "Test/Kernel/Adr50LogAtan.lean": 12000,  # 8.4 GB measured (2026-11-21), with headroom
+    # parallel phase (lead, 2026-11-26): imports all of Risch and scans its environment; 5.0 GB alone,
+    # 5.8-6.1 GB in gates (over the 6144 MB default in the daily full run on ce4e8d8)
+    "Test/NoImplementedBy.lean": 8192,
 }
 NO_LIMIT = 10 ** 9
 GITHUB_FACTOR = 4
@@ -302,6 +307,8 @@ def main():
                     help="treat FILE as timing-sensitive with this limit (for controls)")
     ap.add_argument("--budget", nargs="+", default=[], metavar="FILE=SECS",
                     help="give FILE this limit in the parallel phase (for controls)")
+    ap.add_argument("--rss-file", nargs="+", default=[], metavar="FILE=MB",
+                    help="give FILE this memory cap in either phase, as RSS_MB (for controls)")
     ap.add_argument("--phase", choices=("all", "parallel", "timed"), default="all",
                     help="run only the parallel phase (budget files included) or only the timed "
                          "phase (local CI's lanes, scripts/ci_local/run_steps.py); default both")
@@ -332,6 +339,9 @@ def main():
         f, secs = spec.rsplit("=", 1)
         TIMED.pop(f, None)
         BUDGET[f] = float(secs)
+    for spec in a.rss_file:
+        f, mb = spec.rsplit("=", 1)
+        RSS_MB[f] = int(mb)
 
     os.chdir(ROOT)
     files = a.only or select_files(ROOT, a.no_kernel)
@@ -355,7 +365,8 @@ def main():
 
     t0 = time.monotonic()
     with cf.ThreadPoolExecutor(max_workers=a.jobs) as ex:
-        futs = [ex.submit(run_one, f, BUDGET.get(f, default_secs), a.rss_mb, sys_mb) for f in par]
+        futs = [ex.submit(run_one, f, BUDGET.get(f, default_secs), RSS_MB.get(f, a.rss_mb), sys_mb)
+                for f in par]
         for fu in cf.as_completed(futs):
             results.append(fu.result())
     t_par = time.monotonic() - t0
