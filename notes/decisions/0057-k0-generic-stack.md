@@ -4773,6 +4773,16 @@ the forgery is still an ERROR). Run: `test_ci_local.sh`, `test_docs_only.sh`, `t
 `test_preflight.sh` (all cases ok), `test_run_steps.py` (passed), `test_host_packages.sh`,
 `test_lean_caps.py` (0 failures), `test_t1_interleave.sh` (all cases ok).
 
+Signed off (lead, 2026-11-25): "the test_ci_local.sh change (the $T1I_STUB stub, the two new H6 cases,
+and the host-row count in the lost-row case's message)."
+
+**Re-gate of steps 1–5: FAILED (record `7968e45c`, 43 min, `Busy: yes`: mean 15.9 busy cores outside;
+nothing pushed).** Only `Test/RouteRunSlow.lean`, at 300.2 s of its 300 s budget in the parallel phase;
+every other step passed. Its import closure (`Risch.Route.NoFlip`, 270 modules) reaches no K0-3 file.
+The lead (2026-11-26): rule 12's busy exception applies, re-gate on a quiet host keeping both records;
+`RouteRunSlow`'s budget raised to 420 s (about 4× solo), gated alone first (`k0-rrslow-budget`, merge
+`ee5a7806`, record `e1fe58d6`, `Busy: no`), then `main` merged in (`d56970c8`).
+
 **T1 at step 2 (2026-11-25), interleaved: no trigger.** `main` (`~/scratch/wt-k03`) then the branch
 (`818dd06f`), file by file (`t1i.sh`); gate times from the latest gate, `925e743a` (the limits merge;
 `Busy: yes`), limits from `main`'s `run_tests.py` after it. Ratios 0.988–1.017 (step 1's order-effect
