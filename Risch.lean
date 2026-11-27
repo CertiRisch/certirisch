@@ -1074,6 +1074,19 @@ import Risch.Fac.ZCertComplete
 import Risch.Fac.Recombine
 import Risch.Fac.FactorQ
 import Risch.Fac.Instances
+import Risch.TB.Check
+import Risch.TB.Walk
+import Risch.TB.Sound1
+import Risch.TB.Spec2
+import Risch.TB.Spec2b
+import Risch.TB.Run1
+import Risch.TB.Ledger
+import Risch.TB.Sound3
+import Risch.TB.Indep
+import Risch.TB.Free
+import Risch.TB.Builder
+import Risch.TB.Interface
+import Risch.TB.Guard
 
 /-!
 # Risch: a verified integration procedure

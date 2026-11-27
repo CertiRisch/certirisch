@@ -1,0 +1,126 @@
+import Risch.TB.Interface
+
+/-!
+# ADR 0055, stage 1: the amendments' permanent controls and guards
+
+The lead's decisions (2026-11-25/26, ADR 0055 "Stage 1 build"):
+
+* **Negative controls** (checker): the symbol-carrying ledger probes (`exp x`, `exp 0` with
+  `[logK 0 1 σ₀]`), the negative unused exact entry (`exp 0` with `[logK 0 1 (−1)]`), and the
+  shift outside `K₀`'s multiples of one symbol (`log x + (−log x)`, `genL (1/σ₀)`). Each is
+  rejected, with its reason. The honest variants (the same certificates repaired) are accepted.
+* **Guards** (builder, through the interface `buildFQ`): the nested-constant inputs still build
+  `gen`; the `(c·x)^m` shape gets an **absolute** log entry, as the sample's three S-A
+  certificates do (those three take 129–516 s compiled and are measured by the corpus runner,
+  not here).
+-/
+
+namespace Risch.TB.Build1Tests
+
+open Risch Risch.TB Risch.FF Risch.M2I Risch.S2 Risch.PF
+
+instance {n : ℕ} : Inhabited (FQpair n) := ⟨FQpair.zero⟩
+unsafe def repTU {n : ℕ} (x : FQ n) : FQpair n := Quot.unquot x
+@[implemented_by repTU] opaque repTO {n : ℕ} (x : FQ n) : FQpair n
+def repT : FQRep := fun x => repTO x
+
+abbrev K0 := FQ 0
+abbrev E := ExprK K0
+def X : E := .x
+def q (r : ℚ) : E := .cst (r : K0)
+
+/-- The checker's verdict: `ok`, or its reason. -/
+def chk (e : E) (c : RepCertC K0 (FQ (0 + nEL e))) : String :=
+  let cf := cfFQ repT 0 (nEL e)
+  match repOfC cf.ι cf.J cf.σ (e.mapC cf.ι) c with
+  | .error m => m
+  | .ok o => s!"ok descent={o.descent.isSome}"
+
+/-! ## Negative controls (checker) -/
+
+/-- `exp x`, ledger `[logK 0 1 σ₀]` (a symbol, unused). -/
+def e₀ : E := .exp .x
+def σ₀ : FQ (0 + nEL e₀) := (cfFQ repT 0 (nEL e₀)).σ.getD 0 0
+def cert₀ (b : FQ (0 + nEL e₀)) (ab : Bool) (b₀ : K0) : RepCertC K0 (FQ (0 + nEL e₀)) :=
+  { visit := [(0, .plain), (1, .genE 1 [] 0 [])]
+    ledger := [.logK 0 1 b ab]
+    descent := some ⟨1, TowerK.base.snoc (.exp (LvlK.x 0)), LvlK.t 0, [.logK 0 1 b₀ ab], []⟩ }
+
+-- as exact, the entry has no use, so the exact-flag check rejects it first; as absolute it reaches
+-- the descent check
+#guard chk e₀ (cert₀ σ₀ false 0) == "an exact log entry has no odd lone use"
+#guard chk e₀ (cert₀ σ₀ true 0) == "descent: the ledger is not over K₀"
+
+/-- `exp 0` (`rwE`, no generator), the same symbol entry. -/
+def e₁ : E := .exp (.cst 0)
+def cert₁ (b : FQ (0 + nEL e₁)) (ab : Bool) (b₀ : K0) : RepCertC K0 (FQ (0 + nEL e₁)) :=
+  { visit := [(0, .plain), (1, .rwE [] [])]
+    ledger := [.logK 0 1 b ab]
+    descent := some ⟨0, TowerK.base, 1, [.logK 0 1 b₀ ab], []⟩ }
+def σ₁ : FQ (0 + nEL e₁) := (cfFQ repT 0 (nEL e₁)).σ.getD 0 0
+
+#guard chk e₁ (cert₁ σ₁ false 0) == "an exact log entry has no odd lone use"
+#guard chk e₁ (cert₁ σ₁ true 0) == "descent: the ledger is not over K₀"
+
+-- The negative unused entry: as exact (`log (−1)`, which would need `−1 ∈ P`), rejected (no odd lone use); as absolute (`½ log 1`) it is harmless and accepted.
+#guard chk e₁ (cert₁ (-1) false (-1)) == "an exact log entry has no odd lone use"
+#guard chk e₁ (cert₁ (-1) true (-1)) == "ok descent=true"
+
+/-- Honest controls: an exact entry with an odd lone use (`log 2` visited as `rwL 1 [] [1]`) is
+accepted; an absolute one used with an odd coefficient is rejected (the visit's evenness check),
+and with an even one (`rwL 2 [] [2]`: `v² = 2²`) accepted. -/
+def e₃ : E := .log (q 2)
+def cert₃ (ab : Bool) (m : ℤ) (N : ℕ := 1) : RepCertC K0 (FQ (0 + nEL e₃)) :=
+  { visit := [(0, .plain), (1, .rwL N [] [m])]
+    ledger := [.logK 0 1 (2 : FQ (0 + nEL e₃)) ab]
+    descent := none }
+
+#guard chk e₃ (cert₃ false 1) == "ok descent=false"
+#guard chk e₃ (cert₃ true 1) == "position 1: witness length"
+#guard chk e₃ (cert₃ true 2 2) == "ok descent=false"
+#guard chk e₃ (cert₃ false 2) == "an exact log entry has no odd lone use"
+
+/-- The shift probe: `log x + (−log x)`, the log generator shifted by `1/σ₀` (not `K₀` or a
+`K₀`-multiple of one symbol); the two values cancel, so only the shift check rejects it. With
+the shift `σ₀` (witness `(1, some 0)`) it is accepted. -/
+def e₄ : E := .add (.log .x) (.neg (.log .x))
+def σ₄ : FQ (0 + nEL e₄) := (cfFQ repT 0 (nEL e₄)).σ.getD 0 0
+def cert₄ (h : FQ (0 + nEL e₄)) (w : K0 × Option ℕ) : RepCertC K0 (FQ (0 + nEL e₄)) :=
+  { visit := [(0, .plain), (1, .genL h), (2, .plain), (3, .plain)]
+    ledger := []
+    descent := some ⟨1, TowerK.base.snoc (.log (LvlK.x 0) (LvlK.x_ne_zero 0)), 0, [], [w]⟩ }
+
+#guard chk e₄ (cert₄ σ₄⁻¹ (1, some 0)) == "descent: a shift is not over K₀"
+#guard chk e₄ (cert₄ σ₄⁻¹ (0, none)) == "descent: a shift is not over K₀"
+#guard chk e₄ (cert₄ σ₄ (1, some 0)) == "ok descent=true"
+
+/-! ## Guards (builder) -/
+
+/-- The interface's outcome, re-checked, with the ledger's flags (`a` absolute, `e` exact). -/
+def report (e : E) : String :=
+  let cf := cfFQ repT 0 (nEL e)
+  match buildFQ repT 0 e with
+  | .error _ => "refused"
+  | .ok c =>
+    match repOfC cf.ι cf.J cf.σ (e.mapC cf.ι) c with
+    | .error m => s!"rejected: {m}"
+    | .ok o =>
+      let fl := String.ofList (o.ledger.filterMap fun ent => match ent with
+        | .logK _ _ _ ab => some (if ab then 'a' else 'e') | _ => none)
+      s!"{if o.descent.isSome then "abs" else "gen"} logs={fl}"
+
+/-- The nested-constant inputs (ADR 0055, stage 1, decision (1)'s probe): built `gen`. -/
+def nested : List E :=
+  [ .exp (.exp (q (1/2))),
+    .mul (.exp (.exp (q (1/2)))) X,
+    .exp (.mul (.log (q 2)) (.log (q 3))),
+    .mul (.log (.log (q 2))) X,
+    .mul (.exp X) (.exp (.exp (q (1/2)))),
+    .mul (.mul (.exp (.exp (q (1/2)))) (.exp (.neg (.exp (q (1/2)))))) X,
+    .mul (.mul X (.exp X)) (.mul (.exp (.exp (q (1/2)))) (.inv (.exp (.exp (q (1/2)))))),
+    .add (.add (.mul (.log (.log (q 2))) X) (.neg (.mul (.log (.log (q 2))) X))) X,
+    .exp (.mul X (.exp (q (1/2)))) ]
+
+#guard nested.all fun e => (report e).startsWith "gen "
+
+end Risch.TB.Build1Tests
