@@ -22,9 +22,14 @@ definition of `phiInf`.** ℚ's `phiInf C := Classical.choose (atInf_equiv (C :=
 between the two `phiInf`s (`Risch.K0.phiInf_eq`) needs `Classical.choose_spec (atInf_equiv …)`: what
 `phiInf` *is*, not a use of ℚ's theorem as a lemma. A G5 wrapper's statement need not mention `phiInf`
 (the S0 spike's `checkK5_sound`: its proof reaches `atInf_equiv` only through `phiInf_eq`). So an
-occurrence of `Risch.GC.atInf_equiv` is not counted (in statements or proofs) when it is exactly the
-proof argument of `Classical.choose` or `Classical.choose_spec`; every other occurrence of it, and every
-occurrence of any other pinned theorem, is counted as before (controls D5, D6; D7 the exception).
+occurrence of `Risch.GC.atInf_equiv` is not counted when it is exactly the proof argument of
+`Classical.choose` or `Classical.choose_spec` **and** the declaration it occurs in is `Risch.GC.phiInf`
+itself or has a statement that mentions `Risch.GC.phiInf` (the definition-level dependency only; lead,
+2026-11-27: `phiInf`, `phiInf_xF`, `phiInf_yF`, `Risch.K0.phiInf_eq`), or the declaration is the
+auxiliary proof `phiInf._proof_k` that the elaborator makes of `Classical.choose`'s argument in
+`phiInf`'s body (`phiAux`). Every other occurrence of it
+(destructured, or `choose_spec` in a declaration whose statement does not mention `phiInf`), and every
+occurrence of any other pinned theorem, is counted as before (controls D5, D6, D7; D8, D9 the exception).
 -/
 
 open Lean Elab Command
@@ -83,18 +88,51 @@ partial def otherAtInf (e : Expr) : StateM (Std.HashSet Expr) Bool := do
   | .mdata _ b | .proj _ _ b => otherAtInf b
   | _ => return false
 
-/-- The constants of `e`, without `Risch.GC.atInf_equiv` when its every occurrence is the named
-exception. -/
-def usedConsts (e : Expr) : NameSet :=
+/-- May the named exception apply inside `ci`? Only in `Risch.GC.phiInf` itself, or in a declaration
+whose statement mentions `Risch.GC.phiInf` (lead, 2026-11-27). -/
+def phiOK (ci : ConstantInfo) : Bool :=
+  ci.name == `Risch.GC.phiInf || ci.type.getUsedConstantsAsSet.contains `Risch.GC.phiInf
+
+/-- Is `ci` an auxiliary proof of `phiInf`'s body (`Risch.GC.phiInf._proof_k`) whose value is exactly
+`atInf_equiv …`, and which `phiInf`'s own value uses? The elaborator compiles `phiInf` as
+`Classical.choose (phiInf._proof_k C)`, so this is `Classical.choose`'s proof argument moved into its
+own declaration: part of `phiInf`'s definition. (A declaration merely *named* `phiInf._proof_k` that
+`phiInf` does not use is not: control D10.) -/
+def phiAux (env : Environment) (ci : ConstantInfo) : Bool :=
+  ci.name.getPrefix == `Risch.GC.phiInf &&
+    ((env.find? `Risch.GC.phiInf).bind (·.value? (allowOpaque := true))).any
+      (·.getUsedConstantsAsSet.contains ci.name) &&
+    (match ci.name with | .str _ s => s.startsWith "_proof_" | _ => false) &&
+    match ci.value? (allowOpaque := true) with
+    | some v => (lamBody v).getAppFn.isConstOf `Risch.GC.atInf_equiv
+    | none => false
+where
+  /-- The body under the value's leading `fun`s (the declaration's own parameters). -/
+  lamBody : Expr → Expr
+    | .lam _ _ b _ => lamBody b
+    | e => e
+
+/-- The constants of the binder types of `e`'s leading `fun`s, and of the arguments of its body's head
+(for `phiAux`: everything but the head `atInf_equiv`). -/
+def auxConsts : Expr → NameSet
+  | .lam _ t b _ => (auxConsts b).toList.foldl (fun a n => a.insert n) t.getUsedConstantsAsSet
+  | e => e.getAppArgs.foldl (fun a x => x.getUsedConstantsAsSet.toList.foldl (fun a n => a.insert n) a) {}
+
+/-- The constants of `e`, without `Risch.GC.atInf_equiv` when `ok` (from `phiOK`) and its every
+occurrence is the named exception. -/
+def usedConsts (ok : Bool) (e : Expr) : NameSet :=
   let s := e.getUsedConstantsAsSet
-  if s.contains `Risch.GC.atInf_equiv && !((otherAtInf e).run' {}) then s.erase `Risch.GC.atInf_equiv
+  if ok && s.contains `Risch.GC.atInf_equiv && !((otherAtInf e).run' {}) then
+    s.erase `Risch.GC.atInf_equiv
   else s
 
 /-- The constants of a declaration's statement and proof or body, under `usedConsts`. -/
-def declConsts (ci : ConstantInfo) : NameSet :=
-  let t := usedConsts ci.type
+def declConsts (env : Environment) (ci : ConstantInfo) : NameSet :=
+  let t := usedConsts (phiOK ci) ci.type
   match ci.value? (allowOpaque := true) with
-  | some v => (usedConsts v).toList.foldl (fun a n => a.insert n) t
+  | some v =>
+    let vs := if phiAux env ci then auxConsts v else usedConsts (phiOK ci) v
+    vs.toList.foldl (fun a n => a.insert n) t
   | none => t
 
 /-- The pinned theorems reachable from `roots`, transitively through `Risch` declarations. -/
@@ -113,7 +151,7 @@ def reach (env : Environment) (roots : Array Name) : NameSet := Id.run do
       continue
     if !inRisch env n then continue
     let some ci := env.find? n | continue
-    for c in (declConsts ci).toList do
+    for c in (declConsts env ci).toList do
       unless seen.contains c do stack := stack.push c
   return hits
 
@@ -133,8 +171,8 @@ elab "#check_wrapper_deps" : command => do
   let mut bad := #[]
   for n in thms do
     let some ci := env.find? n | continue
-    let ofType := reach env (usedConsts ci.type).toList.toArray
-    let ofProof := reach env (((ci.value? (allowOpaque := true)).map usedConsts).getD {}).toList.toArray
+    let ofType := reach env (usedConsts (phiOK ci) ci.type).toList.toArray
+    let ofProof := reach env (((ci.value? (allowOpaque := true)).map (usedConsts (phiOK ci))).getD {}).toList.toArray
     let some v := ci.value? (allowOpaque := true) | throwError "{n}: no proof term"
     if wrappers.contains n && !(v.getUsedConstants.any fun c => (`Risch.GC.K).isPrefixOf c) then
       throwError "{n}: its proof does not use the generic chain Risch.GC.K"
