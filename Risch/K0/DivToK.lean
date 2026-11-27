@@ -1,4 +1,4 @@
-import Risch.K0.CompatK
+import Risch.K0.CompatGC
 import Risch.GC.K.G4c
 import Risch.GC.K.PrinComplete
 import Risch.GC.Div.Defs
@@ -12,19 +12,6 @@ transfer lemmas for expansions and the valuation bridge. Moved verbatim from `Ri
 (debt 21 S2, 2026-11-27), below the ℚ divisor proofs, which are proved from the generic ones through
 these. They stay in `Risch.K0.Wrap`, so `Test/K0WrapperDeps.lean` checks them as before.
 -/
-
-/-- Debt 21: prove a ℚ statement from the generic one named, at `K = ℚ` (`S = irrQZ` where it has
-one), when the two statements agree up to unfolding. -/
-syntax (name := k0wrap) "k0wrap " ident : tactic
-
-macro_rules
-  | `(tactic| k0wrap $t) => `(tactic| first
-      | exact $t ..
-      | exact $t (K := ℚ) ..
-      | (apply $t <;> assumption)
-      | (apply $t (K := ℚ) <;> assumption)
-      | (apply $t (S := Risch.GC.K.irrQZ) <;> assumption)
-      | exact $t (S := Risch.GC.K.irrQZ) ..)
 
 namespace Risch.K0.Wrap
 
@@ -195,9 +182,6 @@ section Facts
 
 variable {C : Curve} [Fact (Irreducible C.toPolyK)]
 
-instance factToK (w : PlaceW) [h : Fact (Irreducible (CPolynomial.toPoly w.μ))] :
-    Fact (Irreducible (CPolynomial.toPoly (Risch.GC.K.PlaceW.toK w).μ)) := h
-
 theorem orderFacts_toK {B : OrderBasis} {mc : MaxCert} (h : OrderFacts C B mc) :
     Risch.GC.K.OrderFacts C B mc := ⟨h.1, h.2, h.3, h.4, h.5⟩
 
@@ -214,20 +198,6 @@ theorem placeCheck_toK {B : OrderBasis} {π : PQ} {w : PlaceW} (h : PlaceCheck C
     Risch.GC.K.PlaceCheck Risch.GC.K.irrQZ C B π (Risch.GC.K.PlaceW.toK w) :=
   ⟨Risch.GC.K.leadingCoeff_of_checkIrrQZ h.πIrr, Risch.GC.K.leadingCoeff_of_checkIrrQZ h.μIrr, h.πIrr,
     h.μIrr, h.e_pos, h.α_root, h.c_unit, h.unif, h.resgen⟩
-
-theorem isExp_toK {w : PlaceW} {R : Type} [CommRing R] {ι : AdjoinRoot (CPolynomial.toPoly w.μ) ≃+* R}
-    {ε : FF C →+* LaurentSeries R} (h : IsExpansion C w ι ε) :
-    Risch.GC.K.IsExpansion C (Risch.GC.K.PlaceW.toK w) ι ε :=
-  (Risch.GC.K.isExpansion_toK C w ι ε).2 h
-
-/-- `aeval` under the two `Algebra ℚ (FF D)` instances (ℚ's canonical one, and `AdjoinRoot`'s over
-`RatFunc ℚ`, which the generic statements at `K = ℚ` carry). -/
-theorem aeval_conv {D : Curve} [Fact (Irreducible D.toPolyK)] (x : FF D) (q : Polynomial ℚ) :
-    @Polynomial.aeval ℚ (FF D) _ _
-      (@AdjoinRoot.instAlgebra (RatFunc ℚ) ℚ _ D.toPolyK _ (RatFunc.instAlgebraOfPolynomial ℚ ℚ)) x q =
-      Polynomial.aeval x q := by
-  show Polynomial.eval₂ _ x q = Polynomial.eval₂ _ x q
-  exact congrArg (fun f => Polynomial.eval₂ f x q) (RingHom.ext_rat _ _)
 
 theorem placeW_toK {w : PlaceW} [Fact (Irreducible (CPolynomial.toPoly w.μ))]
     {ε : FF C →+* LaurentSeries (Kμ w.μ)} (hε : IsExpansion C w (RingEquiv.refl _) ε) :
