@@ -1916,4 +1916,90 @@ theorem logConstAnn_visit {cf : BCfg K₀ K} {b : BSt K₀ K} {N : ℕ} {k : Lis
 
 end LogConst
 
+
+section LogConstOk
+
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [ConstSpan K]
+
+/-- On a regular tower, the log constant `vᴺ / ∏ρᵏ` of an in-span log argument is a constant. -/
+theorem log_const {n : ℕ} {T : TowerK K n} (hT : IsRegularTowerK T) {v : LvlK K n} (hv : v ≠ 0)
+    {r : Fin n → ℚ} (hr : spanQS T.w (T.D v / v) = some r) :
+    ∃ κ, constOfK (npowB v (denL r) /
+      radProdK (vecOf ((List.finRange n).map fun j => ((denL r : ℚ) * r j).num) n) T.rad) = some κ := by
+  rw [vecOf_map]
+  obtain ⟨hz, hlog⟩ := radProdK_denL_specS T r
+  set z := radProdK (fun j => ((denL r : ℚ) * r j).num) T.rad
+  have hDv : T.D v = v * combQK r T.w := by
+    rw [(spanQS_spec _ _).1 r hr]; field_simp
+  let _ : Differential (LvlK K n) := ⟨T.D⟩
+  have hDz : T.D z = z * ((denL r : LvlK K n) * combQK r T.w) := by
+    rw [← hlog]; field_simp
+  have hD : T.D (npowB v (denL r) / z) = 0 := by
+    rw [npowB_eq, div_eq_mul_inv, Derivation.leibniz, Derivation.leibniz_inv, Derivation.leibniz_pow, hDv,
+      hDz]
+    simp only [smul_eq_mul, nsmul_eq_mul]
+    field_simp
+    obtain ⟨N', hN'⟩ : ∃ N', denL r = N' + 1 := ⟨denL r - 1, by have := denL_pos r; omega⟩
+    rw [hN', Nat.add_sub_cancel, pow_succ]
+    push_cast
+    ring
+  obtain ⟨c, hc⟩ := hT _ hD
+  exact ⟨c, by rw [hc]; exact constOfK_cst _ _⟩
+
+end LogConstOk
+
+
+section LogRwOk
+
+variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+  [Field K] [DecidableEq K] [CharZero K] [ConstSpan K]
+
+/-- **`logRw` never answers `internal`** on pass 1's states, given that the argument is now in span
+(L6 provides it after a split). -/
+theorem logRw_ne_internal {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)}
+    {e : ExprK K} (hsub : sub = e.subterms) {b b' : BSt K₀ K} {p : ℕ} {c : ExprK K}
+    (hn : sub[p]? = some (.log c)) (hf : b.s.val.map Prod.fst = List.range p) (hT : IsRegularTowerK b.s.T)
+    (hflags : ∀ e ∈ b.L, ∀ i c bb ab, e = LedgerE.logK i c bb ab → ab = false) (hJ : b.L.length < cf.J)
+    (hv : ∀ v, b.s.get (posOf sub c) = some v → v ≠ 0)
+    (hspan : ∀ v, b.s.get (posOf sub c) = some v → (spanQS b.s.T.w (b.s.T.D v / v)).isSome) {m : String}
+    (h : bstep.logRw cf sub sub0 b p c = .fail (.internal m) b') : False := by
+  have hg := get_none_of_fst hf
+  obtain ⟨v, hgv⟩ := child_val (c := c) hsub hf hn (by simp [ExprK.children])
+  have hv0 := hv v hgv
+  unfold bstep.logRw at h
+  simp only [hgv] at h
+  cases hsp : spanQS b.s.T.w (b.s.T.D v / v) with
+  | none => have := hspan v hgv; rw [hsp] at this; cases this
+  | some r =>
+    simp only [hsp] at h
+    obtain ⟨κ, hκ⟩ := log_const hT hv0 hsp
+    simp only [hκ] at h
+    split at h
+    · rename_i w hw
+      cases h
+      -- the only internal refusal of `logConstAnn` is "ledger full"
+      unfold logConstAnn at hw
+      dsimp only at hw
+      repeat' (split at hw)
+      all_goals first | (cases hw; done) | (simp at hw; done) | skip
+      all_goals (rename_i hJn; exact hJn hJ)
+    · rename_i a L' isNew hl
+      have hcst := constOfK_spec hκ
+      have hκv : v ^ denL r = LvlK.cst b.s.n κ *
+          radProdK (vecOf ((List.finRange b.s.n).map fun j => ((denL r : ℚ) * r j).num) b.s.n) b.s.T.rad := by
+        rw [hcst, ← npowB_eq, div_mul_cancel₀ _ (radProdK_ne_zero (m := 0) _ _)]
+      obtain ⟨N', k', m', rfl, hN', hk', hm', hid⟩ :=
+        logConstAnn_visit hκv (Nat.pos_iff_ne_zero.mp (denL_pos r)) hl
+      have hflags' : ∀ e ∈ L', ∀ i c bb ab, e = LedgerE.logK i c bb ab → ab = false := by
+        rcases logConstAnn_ledger (kappa_ne_zero hv0 hκ) hl with rfl | ⟨-, κ0, -, rfl, -⟩
+        · exact hflags
+        · intro e he i c bb ab hab
+          rcases List.mem_append.mp he with he | he
+          · exact hflags e he i c bb ab hab
+          · simp at he; subst he; cases hab; rfl
+      refine apply_fail_visit h (visitC_of_visited hg (VisitedC.rwL c v N' k' m' hn hgv hv0 hN'
+        ⟨by rw [hk']; simp, hm', absEven_of_exact hflags' _⟩ hid))
+
+end LogRwOk
+
 end Risch.TB
