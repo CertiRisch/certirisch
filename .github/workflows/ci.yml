@@ -123,6 +123,7 @@ jobs:
             scripts/test_adr50_statements.py \
             scripts/test_adr52_statements.py \
             scripts/test_adr54_statements.py \
+            scripts/test_adr55_statements.py \
             scripts/test_adr56_statements.py \
             scripts/test_adr57_statements.py \
             scripts/test_k0_compat.py scripts/test_k0_iface.py scripts/test_k0_wrappers.py \
