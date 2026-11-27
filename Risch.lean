@@ -602,7 +602,6 @@ import Risch.K0.Wrappers
 import Risch.GC.Div.Bridge
 import Risch.GC.Div.G3a
 import Risch.GC.Div.Key
-import Risch.GC.Div.LinAlg
 import Risch.GC.Div.Band
 import Risch.GC.Div.FibreLocal
 import Risch.GC.Div.InfLocal
