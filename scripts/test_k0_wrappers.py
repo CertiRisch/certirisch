@@ -15,7 +15,21 @@ theorem; the honest one (D0) must pass:
   D1 the review's finding, phiInf_eq proved from Q's phiInf_unique;
   D2 the same proof through a helper lemma in the root namespace;
   D3 through a helper inside Risch.GC.K (a walk that stops at the generic chain misses it);
-  D4 through a private helper.
+  D4 through a private helper;
+  D5 another pinned theorem (irreducible_atInf) used by a proof, not its statement: flagged;
+  D6 atInf_equiv used other than as the definition of phiInf (destructured): flagged;
+  D7 atInf_equiv through Classical.choose_spec, in a theorem whose statement does not mention phiInf
+     (not through phiInf's definition; lead, 2026-11-27): flagged;
+  D8 (honest; the named exception, lead 2026-11-26/27) choose_spec in a theorem whose statement is
+     about phiInf: accepted;
+  D9 (honest) D7's statement proved through phiInf and its spec lemma phiInf_xF, so reaching
+     atInf_equiv only through phiInf's definition (its auxiliary proof phiInf._proof_k): accepted.
+     (The statement carries irreducible_atInf, which phiInf's instance factAtInf uses and which the
+     exception does not cover, as an optParam.)
+  D10 (forgery) a theorem named Risch.GC.phiInf._proof_9 := atInf_equiv, which phiInf does not use, and
+     a wrapper through it: flagged;
+  D11 atInf_equiv destructured in a theorem whose statement mentions phiInf (the exception covers only
+     Classical.choose/choose_spec's proof argument, even there): flagged.
 
 Run from the repository root: python3 scripts/test_k0_wrappers.py
 """
@@ -61,6 +75,40 @@ DEPS_CONTROLS = [
     ('D4 through a private helper', 'Risch.K0.Wrap.badD4',
      f'private theorem k0ctlPriv {HYP} : {EQ} := {QPROOF}'
      f'theorem Risch.K0.Wrap.badD4 {HYP} : {EQ} := k0ctlPriv C\n'),
+    ('D5 another pinned theorem through a proof', 'Risch.K0.Wrap.badD5',
+     f'theorem Risch.K0.Wrap.badD5 {HYP} : Irreducible C.atInf.toPolyK := Risch.GC.irreducible_atInf C\n',
+     'Risch.GC.irreducible_atInf'),
+    ('D6 atInf_equiv destructured, not through phiInf', 'Risch.K0.Wrap.badD6',
+     f'theorem Risch.K0.Wrap.badD6 {HYP} : ∃ φ : Risch.GC.FF C ≃+* Risch.GC.FF C.atInf, '
+     'φ (Risch.GC.xF C) = (Risch.GC.xF C.atInf)⁻¹ := by\n'
+     '  obtain ⟨φ, h1, -⟩ := Risch.GC.atInf_equiv (C := C)\n  exact ⟨φ, h1⟩\n',
+     'Risch.GC.atInf_equiv'),
+    ('D7 choose_spec of atInf_equiv, statement without phiInf', 'Risch.K0.Wrap.badD7',
+     f'theorem Risch.K0.Wrap.badD7 {HYP} : ∃ φ : Risch.GC.FF C ≃+* Risch.GC.FF C.atInf, '
+     'φ (Risch.GC.xF C) = (Risch.GC.xF C.atInf)⁻¹ :=\n'
+     '  ⟨_, (Classical.choose_spec (Risch.GC.atInf_equiv (C := C))).1⟩\n',
+     'Risch.GC.atInf_equiv'),
+    ('D8 honest: choose_spec in a statement about phiInf (the named exception)', None,
+     f'theorem Risch.K0.Wrap.okD8 {HYP} : Risch.GC.phiInf C (Risch.GC.xF C) = (Risch.GC.xF C.atInf)⁻¹ :=\n'
+     '  (Classical.choose_spec (Risch.GC.atInf_equiv (C := C))).1\n'),
+    ('D9 honest: D7\'s statement through phiInf_xF', None,
+     f'theorem Risch.K0.Wrap.okD9 {HYP} (_h : Irreducible C.atInf.toPolyK := Risch.GC.irreducible_atInf C) : ∃ φ : Risch.GC.FF C ≃+* Risch.GC.FF C.atInf, '
+     'φ (Risch.GC.xF C) = (Risch.GC.xF C.atInf)⁻¹ :=\n'
+     '  ⟨Risch.GC.phiInf C, Risch.GC.phiInf_xF C⟩\n'),
+    ('D10 forged phiInf._proof_9 not used by phiInf', 'Risch.K0.Wrap.badD10',
+     f'theorem Risch.GC.phiInf._proof_9 {HYP} : ∃ φ : Risch.GC.FF C ≃+* Risch.GC.FF C.atInf, '
+     'φ (Risch.GC.xF C) = (Risch.GC.xF C.atInf)⁻¹ ∧ '
+     'φ (Risch.GC.yF C) = Risch.GC.yF C.atInf * ((Risch.GC.xF C.atInf) ^ C.infExp)⁻¹ :=\n'
+     '  Risch.GC.atInf_equiv C\n'
+     f'theorem Risch.K0.Wrap.badD10 {HYP} : ∃ φ : Risch.GC.FF C ≃+* Risch.GC.FF C.atInf, '
+     'φ (Risch.GC.xF C) = (Risch.GC.xF C.atInf)⁻¹ :=\n'
+     '  let ⟨φ, h, _⟩ := Risch.GC.phiInf._proof_9 C; ⟨φ, h⟩\n',
+     'Risch.GC.atInf_equiv'),
+    ('D11 atInf_equiv destructured, statement mentions phiInf', 'Risch.K0.Wrap.badD11',
+     f'theorem Risch.K0.Wrap.badD11 {HYP} : Risch.GC.phiInf C = Risch.GC.phiInf C ∧ '
+     '∃ φ : Risch.GC.FF C ≃+* Risch.GC.FF C.atInf, φ (Risch.GC.xF C) = (Risch.GC.xF C.atInf)⁻¹ := by\n'
+     '  obtain ⟨φ, h1, -⟩ := Risch.GC.atInf_equiv (C := C)\n  exact ⟨rfl, φ, h1⟩\n',
+     'Risch.GC.atInf_equiv'),
 ]
 
 
@@ -76,14 +124,15 @@ def deps_controls():
     src = open(DEPS).read()
     assert src.count(MARKER) == 1, 'marker line missing in ' + DEPS
     ok = True
-    for name, forged, text in DEPS_CONTROLS:
+    for name, forged, text, *pin in DEPS_CONTROLS:
+        pin = pin[0] if pin else 'Risch.GC.phiInf_unique'
         out = run_lean(src.replace(MARKER, MARKER + text + '\n'), 'K0WrapperDepsNeg.lean')
         errs = re.findall(r'K0WrapperDepsNeg\.lean:\d+:\d+: error', out)
         if forged is None:
             good = not errs and 'wrapper dependency check passed' in out
         else:
             good = (len(errs) == 1 and 'beyond their statements' in out and forged + ':' in out
-                    and 'Risch.GC.phiInf_unique' in out)
+                    and pin in out)
         ok &= good
         print(f"{'PASS' if good else 'FAIL'} | {name} | errors {len(errs)}")
     return ok

@@ -1,4 +1,5 @@
 import Risch.GC.Places.Valuation
+import Risch.GC.Places.NumPolyL
 
 /-!
 # The place check's element series (ADR 0025 S7, stage G2b)
@@ -21,10 +22,6 @@ section Field
 variable {C : Curve} [Fact (Irreducible C.toPolyK)] {B : OrderBasis} {c : MaxCert}
 
 local notation "ιA" => algebraMap (Polynomial ℚ) (FF C)
-
-/-- The numerator polynomial (in `y`, coefficients in `ℚ[x]`) of the element with coordinates `u`. -/
-def numPolyL {K : Type} [Field K] [DecidableEq K] (B : OrderBasis K) (n : ℕ) (u : List (Poly K)) : List (Poly K) :=
-  (List.range n).foldl (fun acc j => ladd acc (lscale (lget u j * denExcept B n j) (B.num.getD j []))) []
 
 lemma vecL_mul_den (h : BasisFacts C B c) (u : List PQ) :
     vecL B C u * ιA (CPolynomial.toPoly (denExcept B C.n C.n)) = yval C (numPolyL B C.n u) := by
