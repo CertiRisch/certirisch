@@ -174,4 +174,8 @@ def pw (e : E) (b : K0) : Option (ℕ × ℤ × ℚ) :=
 #guard !(posWitOK (ExprK.log (q 2)).subterms (2 : K0) (1, 1, 0))
 #guard !(posWitOK (ExprK.log (q (-2))).subterms (2 : K0) (1, 1, -1))
 
+-- (stage 2, the lead 2026-11-27) the fallback (`buildCT`'s candidates) is not used on these inputs:
+-- `fallbackC` counts the candidates skipped; the measurement runs report every input that uses it
+#guard (nested ++ [e₃, e₄, e₅]).all fun e => fallbackC (cfFQ repT 0 (nEL e)) e == 0
+
 end Risch.TB.Build1Tests

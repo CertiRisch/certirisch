@@ -1821,33 +1821,49 @@ inductive Reached_C (cf : BCfg K₀ K) (sub : List (ExprK K)) (sub0 : List (Expr
       loopStep cf sub sub0 rn tw = .inr (rn', tw', b) → Reached_C cf sub sub0 rn'
 
 #same_inductive Adr55Check.Builder.Reached_C Risch.TB.Reached
+/-- **(stage 2, the lead 2026-11-27) The fallback.** The first candidate that passes `repOfC`, with
+the number of candidates skipped (`i` counts from the call); `internal` only if every candidate
+fails, with the first failure's reason. -/
+def pickC_C (cf : BCfg K₀ K) (e₀ : ExprK K₀) :
+    List (RepCertC K₀ K) → ℕ → Option String → Except RefuseC (RepCertC K₀ K) × ℕ
+  | [], i, m => (.error (.internal s!"checker: {m.getD ""}"), i)
+  | c :: cs, i, m =>
+    match repOfC cf.ι cf.J cf.σ (e₀.mapC cf.ι) c with
+    | .ok _ => (.ok c, i)
+    | .error m' => pickC cf e₀ cs (i + 1) (m <|> some m')
+
+example : @Adr55Check.Builder.pickC_C = @Risch.TB.pickC := by pin_def Adr55Check.Builder.pickC_C Risch.TB.pickC
 /-- **TB-D5 (v3). The builder with its trace.** Pass 1 with its restarts (`fuelOf e₀` passes); if
 it met log constants, pass 2 with the shifts that absorb them (pass 1's ledger kept); pass 2's
-certificate when its mirror gives a descent, else pass 1's; the result re-checked by `repOfC` (a
-failure is `internal`). The trace is pass 1's last state (finished, refused or out of fuel): total
+certificate when its mirror gives a descent, else pass 1's; the result re-checked by `repOfC`, with
+(stage 2) the fallback `pickC` (pass 2's, then pass 1's, then pass 1's without its descent; the
+third component counts the candidates skipped). The trace is pass 1's last state (finished, refused or out of fuel): total
 (v3, H2). It is a measurement output only: no statement reads it (v3: SF is `sfIn`, on the input). -/
-def buildCT_C (cf : BCfg K₀ K) (e₀ : ExprK K₀) : Except RefuseC (RepCertC K₀ K) × BSt K₀ K :=
+def buildCT_C (cf : BCfg K₀ K) (e₀ : ExprK K₀) :
+    Except RefuseC (RepCertC K₀ K) × BSt K₀ K × ℕ :=
   let sub0 := e₀.subterms
   let sub := (e₀.mapC cf.ι).subterms
-  let checked (c : RepCertC K₀ K) : Except RefuseC (RepCertC K₀ K) :=
-    match repOfC cf.ι cf.J cf.σ (e₀.mapC cf.ι) c with
-    | .ok _ => .ok c
-    | .error m => .error (.internal s!"checker: {m}")
+  -- (stage 2, the lead 2026-11-27) the candidates are re-checked in order and the first that
+  -- passes `repOfC` is returned, with the number of candidates skipped (`0`: no fallback); the
+  -- refusal is `internal` only if every candidate fails (its reason is the first candidate's)
+  let pick (cs : List (RepCertC K₀ K)) := pickC cf e₀ cs 0 none
   match loopA cf sub sub0 (fuelOf e₀) {} false BSt.init with
   | (.fail w b, _, _) =>
     -- (v5, review of v4 L-2) `rootOverLog` is claimed only on `sfIn` inputs; off it, `outOfScope`
-    (.error (if w = .rootOverLog ∧ sfIn e₀ = false then .outOfScope "not sfIn" else w), b)
+    (.error (if w = .rootOverLog ∧ sfIn e₀ = false then .outOfScope "not sfIn" else w), b, 0)
   | (.rescale _ _ b, _, _) | (.rescaleE _ _ b, _, _) | (.rescaleS _ b, _, _) =>
-    (.error (.internal "rescale"), b)
+    (.error (.internal "rescale"), b, 0)
   | (.go b1, rn, _) =>
     let c1 := b1.cert cf sub
-    if b1.ev = [] then (checked c1, b1) else
-    match bpass cf { rn with shift := shiftsOf cf b1 } sub sub0 b1.L b1.epos
-        (b1.m0.map (·.2.2)) with
-    | .go b2 =>
-      let c2 := b2.cert cf sub
-      (if c2.descent.isSome then checked c2 else checked c1, b1)
-    | _ => (checked c1, b1)
+    let c1' : RepCertC K₀ K := { c1 with descent := none }
+    let r := if b1.ev = [] then pick [c1, c1'] else
+      match bpass cf { rn with shift := shiftsOf cf b1 } sub sub0 b1.L b1.epos
+          (b1.m0.map (·.2.2)) with
+      | .go b2 =>
+        let c2 := b2.cert cf sub
+        if c2.descent.isSome then pick [c2, c1, c1'] else pick [c1, c1']
+      | _ => pick [c1, c1']
+    (r.1, b1, r.2)
 
 example : @Adr55Check.Builder.buildCT_C = @Risch.TB.buildCT := by pin_def Adr55Check.Builder.buildCT_C Risch.TB.buildCT
 /-- **TB-D5 (v2). The builder.** -/
@@ -1861,9 +1877,13 @@ def passesC_C (cf : BCfg K₀ K) (e₀ : ExprK K₀) : ℕ × ℕ :=
 
 example : @Adr55Check.Builder.passesC_C = @Risch.TB.passesC := by pin_def Adr55Check.Builder.passesC_C Risch.TB.passesC
 /-- **TB-D5 (v3). The trace** (total; a measurement output). -/
-def traceC_C (cf : BCfg K₀ K) (e₀ : ExprK K₀) : BSt K₀ K := (buildCT cf e₀).2
+def traceC_C (cf : BCfg K₀ K) (e₀ : ExprK K₀) : BSt K₀ K := (buildCT cf e₀).2.1
 
 example : @Adr55Check.Builder.traceC_C = @Risch.TB.traceC := by pin_def Adr55Check.Builder.traceC_C Risch.TB.traceC
+/-- (stage 2) The candidates skipped by the fallback (`0`: none; a measurement output). -/
+def fallbackC_C (cf : BCfg K₀ K) (e₀ : ExprK K₀) : ℕ := (buildCT cf e₀).2.2
+
+example : @Adr55Check.Builder.fallbackC_C = @Risch.TB.fallbackC := by pin_def Adr55Check.Builder.fallbackC_C Risch.TB.fallbackC
 /-- **TB-D5 (v2). The ledger-freedom check** (decision: symbols avoid every known relation): the log
 entries' arguments are certified independent one by one (`logIndep`), and the exponents (the exp
 entries' `a`, the log entries' `c·σᵢ`) are `ℚ`-independent (`spanQS`, exact). -/

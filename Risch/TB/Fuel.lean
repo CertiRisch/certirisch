@@ -568,6 +568,16 @@ theorem bpass_notOOS (cf : BCfg K₀ K) (rn : BRun K) (sub : List (ExprK K)) (su
     · exact ih _
     · assumption
 
+theorem pickC_ne_oos (cf : BCfg K₀ K) (e₀ : ExprK K₀) (str : String) :
+    ∀ (cs : List (RepCertC K₀ K)) (i : ℕ) (m : Option String),
+      (pickC cf e₀ cs i m).1 ≠ .error (.outOfScope str)
+  | [], i, m => by simp [pickC]
+  | c :: cs, i, m => by
+    unfold pickC
+    split
+    · simp
+    · exact pickC_ne_oos cf e₀ str cs _ _
+
 /-- A restart charges a nonempty list of new, pairwise distinct pairs (by construction). -/
 theorem loopStep_inr {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)}
     {rn rn' : BRun K} {tw tw' : Bool} {b : BSt K₀ K}
@@ -672,7 +682,7 @@ theorem fuelOf_sufficient (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (hsf : s
   all_goals
     intro heq
     repeat' (split at heq)
-    all_goals simp at heq
+    all_goals first | exact pickC_ne_oos _ _ _ _ _ _ heq | simp at heq
 
 end S12
 
