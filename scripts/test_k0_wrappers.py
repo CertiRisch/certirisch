@@ -31,12 +31,24 @@ theorem; the honest one (D0) must pass:
   D11 atInf_equiv destructured in a theorem whose statement mentions phiInf (the exception covers only
      Classical.choose/choose_spec's proof argument, even there): flagged.
 
+The same file's `#check_div_wrappers` (debt 21 S2) checks every theorem of the ℚ divisor proof modules,
+and every theorem in `Risch.K0.DivCtl` inserted here. Its controls:
+  E1 a divisor theorem proved from Q's phiInf_unique, beyond its statement: flagged;
+  E2 a divisor theorem whose proof does not use Risch.GC.K (a Q proof kept): flagged;
+  E3 (honest) one proved from the generic theorem: accepted;
+  E4 a pinned theorem (irreducible_atInf) used by a proof whose statement's structure (OrderBasis)
+     does not involve it: flagged;
+  E5 (honest) a proof reaching irreducible_atInf only through the constructor of a structure its
+     statement names (SuppFacts, whose fields need the Fact instance at infinity): accepted (the walk
+     reads a structure's constructors as part of what a statement means; debt 21 S2).
+
 Run from the repository root: python3 scripts/test_k0_wrappers.py
 """
 import os
 import re
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -55,11 +67,36 @@ CONTROLS = [
 ]
 
 DEPS = 'Test/K0WrapperDeps.lean'
+JOBS = int(os.environ.get('K0_WRAPPERS_JOBS', '4'))
 MARKER = '-- controls (scripts/test_k0_wrappers.py) are inserted here\n'
 HYP = '(C : Risch.GC.Curve) [Fact (Irreducible C.toPolyK)] [Fact (Irreducible C.atInf.toPolyK)]'
 EQ = 'Risch.GC.K.phiInf C = Risch.GC.phiInf C'
 QPROOF = ('by\n  have hspec := Classical.choose_spec (Risch.GC.K.atInf_equiv (C := C))\n'
           '  exact (Risch.GC.phiInf_unique C _).1 ⟨hspec.1, hspec.2.1⟩\n')
+HYP2 = '(C : Risch.GC.Curve) [Fact (Irreducible C.toPolyK)]'
+SUPP = ('(B : Risch.GC.OrderBasis) (mc : Risch.GC.MaxCert) (Bi : Risch.GC.OrderBasis) (mci : Risch.GC.MaxCert) '
+        '(s : Risch.GC.WSupp)')
+DIV_CONTROLS = [
+    ('E1 divisor theorem from Q\'s phiInf_unique', 'Risch.K0.DivCtl.badE1',
+     f'theorem Risch.K0.DivCtl.badE1 {HYP} : {EQ} := by\n  have _ := Risch.GC.K.irrQZ\n'
+     '  have hspec := Classical.choose_spec (Risch.GC.K.atInf_equiv (C := C))\n'
+     '  exact (Risch.GC.phiInf_unique C _).1 ⟨hspec.1, hspec.2.1⟩\n',
+     'Risch.GC.phiInf_unique', 'beyond their statements'),
+    ('E2 divisor theorem with a Q proof', 'Risch.K0.DivCtl.badE2',
+     f'theorem Risch.K0.DivCtl.badE2 {HYP2} : Risch.GC.xF C ≠ 0 := Risch.GC.xF_ne_zero C\n',
+     'Risch.K0.DivCtl.badE2', 'do not use the generic chain'),
+    ('E3 honest: divisor theorem from the generic one', None,
+     f'theorem Risch.K0.DivCtl.okE3 {HYP2} : Risch.GC.xF C ≠ 0 := Risch.GC.K.xF_ne_zero C\n'),
+    ('E4 irreducible_atInf through a proof, statement with an unrelated structure', 'Risch.K0.DivCtl.badE4',
+     f'theorem Risch.K0.DivCtl.badE4 {HYP2} (B : Risch.GC.OrderBasis) : B = B ∧ Irreducible C.atInf.toPolyK :=\n'
+     '  (fun _ => ⟨rfl, Risch.GC.irreducible_atInf C⟩) Risch.GC.K.irrQZ\n',
+     'Risch.GC.irreducible_atInf', 'beyond their statements'),
+    ('E5 honest: irreducible_atInf only through SuppFacts\' constructor', None,
+     f'theorem Risch.K0.DivCtl.okE5 {HYP2} {SUPP} (h : Risch.GC.SuppFacts C B mc Bi mci s) :\n'
+     '    Risch.GC.SuppFacts C B mc Bi mci s :=\n'
+     '  (fun _ => ⟨h.1, h.2, h.3, h.4, h.5, h.6, h.7⟩) Risch.GC.K.irrQZ\n'),
+]
+
 DEPS_CONTROLS = [
     ('D0 honest: atInf_equiv reached through the statement (phiInf)', None,
      f'theorem Risch.K0.Wrap.okD0 {HYP} : Risch.GC.phiInf C (Risch.GC.xF C) = (Risch.GC.xF C.atInf)⁻¹ :=\n'
@@ -121,20 +158,28 @@ def run_lean(body, name):
 
 
 def deps_controls():
+    """Runs the D and E controls, JOBS at a time (each compile reads the whole library: ~50 s)."""
     src = open(DEPS).read()
     assert src.count(MARKER) == 1, 'marker line missing in ' + DEPS
-    ok = True
-    for name, forged, text, *pin in DEPS_CONTROLS:
-        pin = pin[0] if pin else 'Risch.GC.phiInf_unique'
+    items = [(n, f, t, (p[0] if p else 'Risch.GC.phiInf_unique'), (p[1] if len(p) > 1 else 'beyond their statements'))
+             for n, f, t, *p in DEPS_CONTROLS + DIV_CONTROLS]
+
+    def one(item):
+        name, forged, text, pin, msg = item
         out = run_lean(src.replace(MARKER, MARKER + text + '\n'), 'K0WrapperDepsNeg.lean')
         errs = re.findall(r'K0WrapperDepsNeg\.lean:\d+:\d+: error', out)
         if forged is None:
-            good = not errs and 'wrapper dependency check passed' in out
+            good = (not errs and 'wrapper dependency check passed' in out
+                    and 'divisor wrapper check passed' in out)
         else:
-            good = (len(errs) == 1 and 'beyond their statements' in out and forged + ':' in out
-                    and pin in out)
-        ok &= good
-        print(f"{'PASS' if good else 'FAIL'} | {name} | errors {len(errs)}")
+            good = len(errs) == 1 and msg in out and forged in out and pin in out
+        return name, good, len(errs)
+
+    ok = True
+    with ThreadPoolExecutor(max_workers=JOBS) as ex:
+        for name, good, ne in ex.map(one, items):
+            ok &= good
+            print(f"{'PASS' if good else 'FAIL'} | {name} | errors {ne}", flush=True)
     return ok
 
 

@@ -30,6 +30,17 @@ auxiliary proof `phiInf._proof_k` that the elaborator makes of `Classical.choose
 `phiInf`'s body (`phiAux`). Every other occurrence of it
 (destructured, or `choose_spec` in a declaration whose statement does not mention `phiInf`), and every
 occurrence of any other pinned theorem, is counted as before (controls D5, D6, D7; D8, D9 the exception).
+
+**Structures (debt 21 S2, 2026-11-27).** A structure or inductive type a statement names means its
+fields: the walk reads its constructors too. So a proof that builds or takes apart `SuppFacts` or
+`LSpec` (whose fields need `BasisFacts C.atInf`, so the `Fact` instance at infinity, so
+`irreducible_atInf`) reaches nothing its statement does not (control E5; E4: a structure whose fields
+do not involve a pinned theorem excuses nothing).
+
+**The divisor layer (debt 21 S2).** `#check_div_wrappers` applies the same rule to every theorem of
+the ℚ divisor proof modules (`divModules`), which debt 21 S2 made wrappers of the generic ones, and
+requires each to use `Risch.GC.K` in its proof or statement (a wrapper or a conversion lemma), except
+the three in `keptQ`. Controls E1–E5 (`scripts/test_k0_wrappers.py`).
 -/
 
 open Lean Elab Command
@@ -153,6 +164,10 @@ def reach (env : Environment) (roots : Array Name) : NameSet := Id.run do
     let some ci := env.find? n | continue
     for c in (declConsts env ci).toList do
       unless seen.contains c do stack := stack.push c
+    -- a structure or inductive type means its fields: walk its constructors' types too (debt 21 S2)
+    if let .inductInfo ii := ci then
+      for c in ii.ctors do
+        unless seen.contains c do stack := stack.push c
   return hits
 
 /-- The wrappers that must exist (one per pinned statement), so the check is not vacuous. -/
@@ -182,8 +197,61 @@ elab "#check_wrapper_deps" : command => do
     throwError "wrappers whose proofs use pinned ℚ theorems beyond their statements:\n{MessageData.joinSep bad.toList "\n"}"
   logInfo m!"wrapper dependency check passed ({thms.size} theorems in Risch.K0.Wrap)"
 
+/-! ## Debt 21 S2: the ℚ divisor layer's wrappers -/
+
+/-- The ℚ divisor proof modules whose theorems debt 21 S2 made wrappers of the generic ones. -/
+def divModules : List Name :=
+  [`Risch.GC.Div.Key, `Risch.GC.Div.Bridge, `Risch.GC.Div.Band, `Risch.GC.Div.G3a,
+   `Risch.GC.Div.FibreLocal, `Risch.GC.Div.InfLocal, `Risch.GC.Div.InfBand, `Risch.GC.Div.G3b,
+   `Risch.GC.Div.G4a, `Risch.GC.Div.G4b, `Risch.GC.Div.G4c]
+
+/-- The theorems there that keep a ℚ proof: each is a statement about ℚ's executable checkers only
+(`psiInf`, `checkL`, `checkPrin`), proved by unfolding them, whose generic version is about the
+generic checkers; a wrapper would need a conversion lemma of the same size. -/
+def keptQ : List Name := [`Risch.GC.psiInf_eq, `Risch.GC.checkL_spec, `Risch.GC.checkPrin_eq]
+
+/-- Generated declarations (equation, congruence and injectivity lemmas, structure projections). -/
+def autoDecl (env : Environment) (n : Name) : Bool :=
+  n.isInternalDetail || (env.getProjectionFnInfo? n).isSome ||
+    match n with
+    | .str _ s => s == "congr_simp" || s == "eq_def" || s == "injEq" || s == "inj" || s == "sizeOf_spec" ||
+        (s.startsWith "eq_" && (s.drop 3).all Char.isDigit)
+    | _ => false
+
+/-- `#check_div_wrappers`: every theorem of `divModules` (and every theorem in `Risch.K0.DivCtl` in
+the current file: the controls) reaches pinned ℚ theorems only through its statement, as
+`#check_wrapper_deps` requires of `Risch.K0.Wrap`; and its proof or statement uses `Risch.GC.K` (it
+is a wrapper, or a conversion lemma), except `keptQ`. -/
+elab "#check_div_wrappers" : command => do
+  let env ← getEnv
+  let inScope (n : Name) : Bool :=
+    match env.getModuleIdxFor? n with
+    | some i => divModules.contains env.header.moduleNames[i.toNat]!
+    | none => (`Risch.K0.DivCtl).isPrefixOf n
+  let thms := env.constants.fold (init := #[]) fun acc n ci =>
+    if ci.isTheorem && inScope n && !autoDecl env n then acc.push n else acc
+  if thms.size < 100 then throwError "only {thms.size} theorems in the divisor modules: the scope is wrong"
+  let mut bad := #[]
+  let mut notWrap := #[]
+  for n in thms do
+    let some ci := env.find? n | continue
+    let some v := ci.value? (allowOpaque := true) | throwError "{n}: no proof term"
+    let usesK := (v.getUsedConstants ++ ci.type.getUsedConstants).any fun c => (`Risch.GC.K).isPrefixOf c
+    if !usesK && !keptQ.contains n then notWrap := notWrap.push n
+    let ofType := reach env (usedConsts (phiOK ci) ci.type).toList.toArray
+    let ofProof := reach env ((usedConsts (phiOK ci) v).toList.toArray)
+    let extra := ofProof.toList.filter (!ofType.contains ·)
+    unless extra.isEmpty do bad := bad.push m!"{n}: {extra}"
+  unless notWrap.isEmpty do
+    throwError "divisor theorems whose proofs do not use the generic chain Risch.GC.K:\n{MessageData.joinSep (notWrap.toList.map toMessageData) "\n"}"
+  unless bad.isEmpty do
+    throwError "divisor theorems whose proofs use pinned ℚ theorems beyond their statements:\n{MessageData.joinSep bad.toList "\n"}"
+  logInfo m!"divisor wrapper check passed ({thms.size} theorems in {divModules.length} modules, {keptQ.length} kept over ℚ)"
+
 end Risch.K0.WrapDeps
 
 -- controls (scripts/test_k0_wrappers.py) are inserted here
 
 #check_wrapper_deps
+
+#check_div_wrappers
