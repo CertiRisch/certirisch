@@ -602,6 +602,45 @@ for the lead's sign-off before `gate_merge.sh`.
 > there. After the gate, start stage 2 under its trigger (7,800
 > calibrated), stopping for trust-base sign-off before its gate.
 
+### Stage 1 merged (2026-11-27)
+
+Gate passed: merge `ce79a4ce`, record `0083ff47` (`notes/ci-runs/ce79a4ce0236bea21661352a17e03ecb30eb17dd.md`;
+34 m 37 s).
+
+## Stage 2 (completeness): the plan and the lead's approval (2026-11-27)
+
+The plan (read-only, written while the gate ran), in order:
+
+| # | piece | discharges | new work |
+|---|---|---|---|
+| 0 | the positivity witness (certificate field, checker clause, builder emission; the builder attaches a descent only when every exact entry is witnessed) | TB-S7 `absorbed_nonvacuous` | `not_neg_mem_P` for `cS r`; `flatP`'s evaluation; TB-S1–S5 re-proved over the amended checker |
+| 1 | TB-S12c, S12b, S12a, S12 | `reached_charged_kinds`, `charged_le`, `loopStep_fresh`, `fuelOf_sufficient` | combinatorics on `Reached` |
+| 2 | L1 + L7 (regularity, replay) | TB-S6 `internal ↦ False` | `constOfK` complete on a regular tower; pass 1's ledger ≤ `nEL` |
+| 3 | L6 (the split) | `"split: still not in span"` unreachable | `decompLv`'s identity, coprime squarefree base |
+| 4 | TB-S8a | `sfIn_towerSF` | `sfShape` against the walk |
+| 5 | L2 (purity, base change) | used by 7 | `LvlK`'s multiplicative structure modulo constants |
+| 6 | L3 + L4 (realization, image under SF) | used by 7, 8 | glue to `IntermediateField.adjoin` |
+| 7 | L5, and `undefined ↦ ¬ValidC` | TB-S6 (all clauses) | the fractional-coefficient argument |
+| 8 | TB-S8, TB-S9 | `buildFQ_complete`, the instance `towerBuilderFQ` | assembly |
+| 9 | the statement check (stage-2 propositions become theorems; new definitions pinned) | | stop for the trust-base sign-off |
+
+Risk to the 7,800-line trigger: L2 + L5 (least calibrated); TB-S6's clauses hold for every input, not
+only in the class; the positivity witness is outside the estimate. Checkpoints: line counts after 2
+and 5; report if more than about 4,000 calibrated lines are used before L5.
+
+### The lead's approval (2026-11-27), verbatim
+
+> The stage-2 plan is approved as written, including the 4,000-line
+> checkpoint before L5. Pre-approved: if an internal exit or
+> logConstAnn's κ₀² = 1 branch can't be ruled out on inputs outside
+> sfIn, refuse outOfScope there, decided by the input (sfIn e₀ = false),
+> never by the run, and record it in the ADR; completeness on sfIn is
+> unaffected. Any other definition change still stops for me. Start
+> once the gate passes.
+
+The positivity witness's checker clause and certificate field are approved with the design (the
+lead's trust-base sign-off above: "approved for stage 2 as designed").
+
 ## Signed off (2026-11-25): the confirmation of TB-S12 and the fixes before stage 2
 
 ### The lead's decision on v5's confirmation (2026-11-25), verbatim
