@@ -510,4 +510,354 @@ theorem bstep_go_fst {cf : BCfg K₀ K} {rn : BRun K} {sub : List (ExprK K)} {su
 
 end CoverStep
 
+
+/-! ## L7: the ledger along pass 1 -/
+
+section LedgerInv
+
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [ConstSpan K]
+
+/-- An annotation's ledger coefficients. -/
+def AnnC.ms : AnnC K → Option (List ℤ)
+  | .genE _ _ _ m | .rwE _ m | .rwL _ _ m => some m
+  | _ => none
+
+/-- Entry `i` has a visit using it alone among the log entries, with an odd coefficient, and the
+visit's coefficients fit the ledger. -/
+def LoneAt (L : List (LedgerE K)) (vs : List (ℕ × AnnC K)) (i : ℕ) : Prop :=
+  ∃ pa ∈ vs, ∃ m, pa.2.ms = some m ∧ m.length ≤ L.length ∧ m.getD i 0 % 2 ≠ 0 ∧
+    ∀ j < L.length, j ≠ i → isLogAt L j = true → m.getD j 0 = 0
+
+theorem LoneAt.mono {L : List (LedgerE K)} {vs : List (ℕ × AnnC K)} {i : ℕ} (h : LoneAt L vs i)
+    (ws : List (ℕ × AnnC K)) : LoneAt L (vs ++ ws) i := by
+  obtain ⟨pa, hpa, m, h1, h2, h3, h4⟩ := h
+  exact ⟨pa, List.mem_append_left _ hpa, m, h1, h2, h3, h4⟩
+
+theorem isLogAt_append_lt {L R : List (LedgerE K)} {j : ℕ} (hj : j < L.length) :
+    isLogAt (L ++ R) j = isLogAt L j := by
+  simp [isLogAt, List.getElem?_append_left hj]
+
+theorem LoneAt.append {L : List (LedgerE K)} {vs : List (ℕ × AnnC K)} {i : ℕ} (h : LoneAt L vs i)
+    (R : List (LedgerE K)) : LoneAt (L ++ R) vs i := by
+  obtain ⟨pa, hpa, m, h1, h2, h3, h4⟩ := h
+  refine ⟨pa, hpa, m, h1, by simp; omega, h3, fun j hj hji hl => ?_⟩
+  by_cases hjL : j < L.length
+  · exact h4 j hjL hji (by rwa [isLogAt_append_lt hjL] at hl)
+  · simp [List.getD_eq_getElem?_getD, List.getElem?_eq_none (by omega : m.length ≤ j)]
+
+theorem oddLone_of_loneAt {L : List (LedgerE K)} {vs : List (ℕ × AnnC K)} {i : ℕ} (h : LoneAt L vs i) :
+    oddLone L vs i = true := by
+  obtain ⟨pa, hpa, m, h1, -, h3, h4⟩ := h
+  unfold oddLone
+  rw [List.any_eq_true]
+  refine ⟨pa, hpa, ?_⟩
+  have hodd : (m.getD i 0 % 2 != 0) = true := by simpa using h3
+  have hall : ((List.range L.length).all fun j => j == i || !(isLogAt L j) || m.getD j 0 == 0) = true := by
+    rw [List.all_eq_true]
+    intro j hj
+    rw [List.mem_range] at hj
+    by_cases hji : j = i
+    · simp [hji]
+    · cases hl : isLogAt L j
+      · simp
+      · have := h4 j hj hji hl
+        simp only [List.getD_eq_getElem?_getD] at this
+        simp [this, hji]
+  cases ha : pa.2 <;> simp only [AnnC.ms, ha, Option.some.injEq, reduceCtorEq] at h1 <;>
+    (try subst h1) <;> simp only [hodd, hall, Bool.and_self]
+
+end LedgerInv
+
+
+section LedgerNew
+
+variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+  [Field K] [DecidableEq K] [CharZero K] [ConstSpan K]
+
+/-- The exp entries' positions are exp entries. -/
+theorem mem_exIdx {σ : List K} {L : List (LedgerE K)} {y : ℕ × K}
+    (h : y ∈ L.zipIdx.filterMap fun ei => match ei.1 with
+      | .expK j _ => some (ei.2, σ.getD j 0) | _ => none) : isLogAt L y.1 = false := by
+  rw [List.mem_filterMap] at h
+  obtain ⟨⟨e, i⟩, hm, he⟩ := h
+  have hi := List.mem_zipIdx_iff_getElem?.mp hm
+  cases e with
+  | logK => simp at he
+  | expK j a =>
+    simp only [Option.some.injEq] at he
+    subst he
+    simp [isLogAt, hi]
+
+/-- A new log entry's creation visit uses it alone, with coefficient `1`. -/
+theorem loneAt_new {σ : List K} {L : List (LedgerE K)} {nE : List ℤ} (κ0 : K) (N : ℕ) (k : List ℤ)
+    (p : ℕ) :
+    let ex := L.zipIdx.filterMap fun ei => match ei.1 with
+      | .expK j _ => some (ei.2, σ.getD j 0) | _ => none
+    let lg := L.zipIdx.filterMap fun ei => match ei.1 with
+      | .logK _ _ bb _ => some (ei.2, bb) | _ => none
+    let place (lgm : List ℤ) (exm : List ℤ) (len : ℕ) : List ℤ :=
+      (List.range len).map fun i =>
+        (((lg.zip lgm).find? (·.1.1 = i)).map (·.2)).getD
+          ((((ex.zip exm).find? (·.1.1 = i)).map (·.2)).getD 0)
+    LoneAt (L ++ [LedgerE.logK L.length 1 κ0 false])
+      [(p, AnnC.rwL N k ((place [] nE (L ++ [LedgerE.logK L.length 1 κ0 false]).length).set L.length 1))]
+      L.length := by
+  intro ex lg place
+  refine ⟨_, List.mem_singleton_self _, _, rfl, by simp [place], ?_, ?_⟩
+  · simp [place, List.getD_eq_getElem?_getD]
+  intro j hj hji hl
+  have hjL : j < L.length := by simp at hj; omega
+  rw [isLogAt_append_lt hjL] at hl
+  have hjr : j < (L ++ [LedgerE.logK L.length 1 κ0 false]).length := by simp; omega
+  simp only [place, List.getD_eq_getElem?_getD, List.getElem?_set_ne (Ne.symm hji),
+    List.zip_nil_right, List.find?_nil, Option.map_none, Option.getD_none]
+  rw [List.getElem?_map, List.getElem?_range hjr]
+  simp only [Option.map_some, Option.getD_some]
+  cases hf : (ex.zip nE).find? (·.1.1 = j) with
+  | none => rfl
+  | some y =>
+    exfalso
+    have hy := List.mem_of_find?_eq_some hf
+    have hyj := List.find?_some hf
+    simp only [decide_eq_true_eq] at hyj
+    have := mem_exIdx (List.of_mem_zip hy).1
+    rw [hyj, hl] at this
+    cases this
+
+end LedgerNew
+
+
+section LedgerInv2
+
+variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+  [Field K] [DecidableEq K] [CharZero K] [ConstSpan K]
+
+/-- An entry's index. -/
+def LedgerE.idx {X : Type} : LedgerE X → ℕ
+  | .logK i .. | .expK i _ => i
+
+/-- The ledger along pass 1: within `J`, entry `i` at index `i`, log entries exact with nonzero data,
+each with a lone odd use. -/
+def LInv (J : ℕ) (b : BSt K₀ K) : Prop :=
+  b.L.length ≤ J ∧ (∀ (i : ℕ) (e : LedgerE K), b.L[i]? = some e → e.idx = i) ∧
+  (∀ e ∈ b.L, ∀ i c bb ab, e = LedgerE.logK i c bb ab → ab = false ∧ c ≠ 0 ∧ bb ≠ 0) ∧
+  (∀ i < b.L.length, isLogAt b.L i = true → LoneAt b.L b.anns i)
+
+theorem LInv.same {J : ℕ} {b b' : BSt K₀ K} (h : LInv J b) (hL : b'.L = b.L)
+    (ha : ∃ ws, b'.anns = b.anns ++ ws) : LInv J b' := by
+  obtain ⟨h1, h2, h3, h4⟩ := h
+  obtain ⟨ws, hws⟩ := ha
+  unfold LInv
+  rw [hL]
+  exact ⟨h1, h2, h3, fun i hi hl => by rw [hws]; exact (h4 i hi hl).mono ws⟩
+
+theorem LInv.newE {J : ℕ} {b b' : BSt K₀ K} (h : LInv J b) (hJ : b.L.length < J) (a : K)
+    (hL : b'.L = b.L ++ [LedgerE.expK b.L.length a]) (ha : ∃ ws, b'.anns = b.anns ++ ws) :
+    LInv J b' := by
+  obtain ⟨h1, h2, h3, h4⟩ := h
+  obtain ⟨ws, hws⟩ := ha
+  unfold LInv
+  rw [hL, hws]
+  refine ⟨by simp; omega, fun i e he => ?_, fun e he i c bb ab hab => ?_, fun i hi hl => ?_⟩
+  · by_cases hi : i < b.L.length
+    · rw [List.getElem?_append_left hi] at he; exact h2 i e he
+    · rw [List.getElem?_append_right (by omega)] at he
+      have : i - b.L.length = 0 := by
+        by_contra hne
+        simp [List.getElem?_eq_none (by simp; omega : [LedgerE.expK b.L.length a].length ≤ i - b.L.length)] at he
+      rw [this] at he; simp at he; subst he; simp [LedgerE.idx]; omega
+  · rcases List.mem_append.mp he with he | he
+    · exact h3 e he i c bb ab hab
+    · simp at he; subst he; cases hab
+  · by_cases hiL : i < b.L.length
+    · rw [isLogAt_append_lt hiL] at hl
+      exact ((h4 i hiL hl).append _).mono ws
+    · have : i = b.L.length := by simp at hi; omega
+      subst this
+      simp [isLogAt] at hl
+
+theorem LInv.newLog {J : ℕ} {b b' : BSt K₀ K} (h : LInv J b) (hJ : b.L.length < J) (κ0 : K)
+    (hκ : κ0 ≠ 0) (hL : b'.L = b.L ++ [LedgerE.logK b.L.length 1 κ0 false])
+    (x : ℕ × AnnC K) (ha : b'.anns = b.anns ++ [x])
+    (hlone : LoneAt (b.L ++ [LedgerE.logK b.L.length 1 κ0 false]) [x] b.L.length) : LInv J b' := by
+  obtain ⟨h1, h2, h3, h4⟩ := h
+  unfold LInv
+  rw [hL, ha]
+  refine ⟨by simp; omega, fun i e he => ?_, fun e he i c bb ab hab => ?_, fun i hi hl => ?_⟩
+  · by_cases hi : i < b.L.length
+    · rw [List.getElem?_append_left hi] at he; exact h2 i e he
+    · rw [List.getElem?_append_right (by omega)] at he
+      have : i - b.L.length = 0 := by
+        by_contra hne
+        simp [List.getElem?_eq_none (by simp; omega :
+          [LedgerE.logK b.L.length 1 κ0 false].length ≤ i - b.L.length)] at he
+      rw [this] at he; simp at he; subst he; simp [LedgerE.idx]; omega
+  · rcases List.mem_append.mp he with he | he
+    · exact h3 e he i c bb ab hab
+    · simp at he; subst he; cases hab; exact ⟨rfl, one_ne_zero, hκ⟩
+  · by_cases hiL : i < b.L.length
+    · rw [isLogAt_append_lt hiL] at hl
+      exact ((h4 i hiL hl).append _).mono [x]
+    · have : i = b.L.length := by simp at hi; omega
+      subst this
+      obtain ⟨pa, hpa, m, hm⟩ := hlone
+      exact ⟨pa, List.mem_append_right _ hpa, m, hm⟩
+
+theorem logConstAnn_ledger {cf : BCfg K₀ K} {b : BSt K₀ K} {N : ℕ} {k : List ℤ} {κ : K} (hκ : κ ≠ 0)
+    {a : AnnC K} {L' : List (LedgerE K)} {isNew : Bool} (h : logConstAnn cf b N k κ = .ok (a, L', isNew)) :
+    L' = b.L ∨ (b.L.length < cf.J ∧ ∃ κ0, κ0 ≠ 0 ∧ L' = b.L ++ [LedgerE.logK b.L.length 1 κ0 false] ∧
+      ∀ p, LoneAt L' [(p, a)] b.L.length) := by
+  unfold logConstAnn at h
+  dsimp only at h
+  repeat' (split at h)
+  all_goals first
+    | (simp only [Except.ok.injEq, Prod.mk.injEq] at h; obtain ⟨-, rfl, -⟩ := h; exact .inl rfl)
+    | (cases h; done)
+    | skip
+  all_goals
+    simp only [Except.ok.injEq, Prod.mk.injEq] at h
+    obtain ⟨rfl, rfl, -⟩ := h
+    refine .inr ⟨‹_›, _, ?_, rfl, fun p => loneAt_new _ N k p⟩
+  all_goals first
+    | exact hκ
+    | (intro h0
+       have hh := (‹_ ∧ _ * _ = κ›).2
+       rw [h0, zero_mul] at hh
+       exact hκ hh.symm)
+
+
+theorem radProdK_ne_zero {n m : ℕ} (T : TowerK K n) (k : Fin n → ℤ) : radProdK k T.rad ≠ 0 := by
+  unfold radProdK
+  exact Finset.prod_ne_zero_iff.mpr fun j _ => zpow_ne_zero _ (TowerK.rad_specS T j).1
+
+theorem kappa_ne_zero {n : ℕ} {T : TowerK K n} {v : LvlK K n} (hv : v ≠ 0) {N : ℕ} {k : Fin n → ℤ} {κ : K}
+    (h : constOfK (npowB v N / radProdK k T.rad) = some κ) : κ ≠ 0 := by
+  intro h0
+  have hc := constOfK_spec h
+  rw [h0, map_zero, eq_comm, div_eq_zero_iff, npowB_eq] at hc
+  rcases hc with hc | hc
+  · exact hv (pow_eq_zero_iff'.mp hc).1
+  · exact radProdK_ne_zero (m := 0) T k hc
+
+theorem StC.get_pushW (s : StC K) (st : StepK K s.n) (h : K) (q : ℕ) :
+    (s.pushW st h).get q = (s.get q).map LvlK.up := by
+  simp [StC.pushW, StC.get, List.find?_map, Function.comp_def]
+
+
+theorem visitC_genW_eq {σ : List K} {L : List (LedgerE K)} {sub : List (ExprK K)} {s s' : StC K} {p : ℕ}
+    {u : LW K} {hh : K} (h : visitC σ L sub s p (.genW u hh) = .ok s') : ∃ st, s' = s.pushW st hh := by
+  simp only [visitC] at h
+  by_cases h0 : LW.eval s.n u = 0
+  · simp [h0, throw, throwThe, MonadExceptOf.throw, bind, Except.bind] at h
+  · simp [h0, pure, Except.pure] at h; exact ⟨_, h.symm⟩
+
+theorem logRw_linv {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)} {b b' : BSt K₀ K}
+    {p : ℕ} {c : ExprK K} (hl : LInv cf.J b) (hv : ∀ v, b.s.get (posOf sub c) = some v → v ≠ 0)
+    (h : bstep.logRw cf sub sub0 b p c = .go b') : LInv cf.J b' := by
+  unfold bstep.logRw at h
+  dsimp only at h
+  repeat' (split at h)
+  all_goals first | (cases h; done) | skip
+  all_goals
+    obtain ⟨-, ha, hL⟩ := apply_fields h
+    have hκ := kappa_ne_zero (hv _ ‹b.s.get (posOf sub c) = some _›) ‹constOfK _ = some _›
+    rcases logConstAnn_ledger hκ ‹logConstAnn _ _ _ _ _ = Except.ok _› with hs | ⟨hJ, κ0, hκ0, hL', hlone⟩
+    · exact hl.same (hL.trans hs) ⟨_, ha⟩
+    · exact hl.newLog hJ κ0 hκ0 (hL.trans hL') _ ha (hL' ▸ hlone p)
+
+theorem bstep_go_linv {cf : BCfg K₀ K} {rn : BRun K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)}
+    {b b' : BSt K₀ K} {p : ℕ} (hl : LInv cf.J b) (h : bstep cf rn sub sub0 b p = .go b') :
+    LInv cf.J b' := by
+  unfold bstep at h
+  dsimp only at h
+  repeat' (split at h)
+  all_goals first | (cases h; done) | skip
+  all_goals first
+    | exact hl.same (apply_fields h).2.2 ⟨_, (apply_fields h).2.1⟩
+    | exact hl.newE ‹_› _ (apply_fields h).2.2 ⟨_, (apply_fields h).2.1⟩
+    | (refine logRw_linv hl ?_ h
+       intro v hv'
+       revert hv'
+       rw [‹b.s.get (posOf sub _) = some _›]
+       intro hv'
+       rw [← Option.some.inj hv']
+       assumption)
+    | exact (‹∀ (b' : BSt K₀ K), _ = BR.go b' → False› _ h).elim
+    | (cases h
+       have hI := hl.same (apply_fields ‹BSt.apply _ _ _ _ _ _ _ _ (some true) _ _ _ = BR.go _›).2.2
+         ⟨_, (apply_fields ‹BSt.apply _ _ _ _ _ _ _ _ (some true) _ _ _ = BR.go _›).2.1⟩
+       exact hI)
+    | (rcases try_genE ‹(_ <|> _) = some _› with ⟨m, hm⟩ | ⟨m, hm⟩ <;>
+        exact (‹∀ (d : ℕ) (cv : List ℤ) (q : K) (m : List ℤ), _ = AnnC.genE d cv q m → False› _ _ _ _ hm).elim)
+    | skip
+  all_goals
+    refine logRw_linv ?_ ?_ h
+    · refine (foldl_go_inv _ (fun bb : BSt K₀ K => LInv cf.J bb ∧
+        ∀ q v, bb.s.get q = some v → (∀ v0, b.s.get q = some v0 → v0 ≠ 0) → v ≠ 0) ?_ _ _ ?_ _
+        ‹List.foldl _ _ _ = BR.go _›).1
+      · intro acc u hacc bb' hf
+        cases acc with
+        | go bb =>
+          dsimp only at hf
+          split at hf
+          · exact hacc _ (by rw [hf])
+          · split at hf
+            · exact hacc _ (by rw [hf])
+            · split at hf
+              · rename_i s' hvis
+                cases hf
+                obtain ⟨h1, h2⟩ := hacc bb rfl
+                obtain ⟨st, rfl⟩ := visitC_genW_eq hvis
+                refine ⟨h1.same rfl ⟨_, rfl⟩, fun q v hv' hq => ?_⟩
+                rw [StC.get_pushW] at hv'
+                cases hg : bb.s.get q with
+                | none => rw [hg] at hv'; cases hv'
+                | some v0 =>
+                  rw [hg] at hv'
+                  have hv2 : LvlK.up v0 = v := Option.some.inj hv'
+                  rw [← hv2]
+                  exact (map_ne_zero LvlK.up).mpr (h2 q v0 hg hq)
+              · cases hf
+        | _ => simp at hf
+      · intro bb hbb; cases hbb
+        exact ⟨hl.same rfl ⟨[], by simp⟩, fun q v hv' hq => hq v hv'⟩
+    · intro v hv'
+      refine (foldl_go_inv _ (fun bb : BSt K₀ K => LInv cf.J bb ∧
+        ∀ q v, bb.s.get q = some v → (∀ v0, b.s.get q = some v0 → v0 ≠ 0) → v ≠ 0) ?_ _ _ ?_ _
+        ‹List.foldl _ _ _ = BR.go _›).2 _ v hv' ?_
+      · intro acc u hacc bb' hf
+        cases acc with
+        | go bb =>
+          dsimp only at hf
+          split at hf
+          · exact hacc _ (by rw [hf])
+          · split at hf
+            · exact hacc _ (by rw [hf])
+            · split at hf
+              · rename_i s' hvis
+                cases hf
+                obtain ⟨h1, h2⟩ := hacc bb rfl
+                obtain ⟨st, rfl⟩ := visitC_genW_eq hvis
+                refine ⟨h1.same rfl ⟨_, rfl⟩, fun q v hv' hq => ?_⟩
+                rw [StC.get_pushW] at hv'
+                cases hg : bb.s.get q with
+                | none => rw [hg] at hv'; cases hv'
+                | some v0 =>
+                  rw [hg] at hv'
+                  have hv2 : LvlK.up v0 = v := Option.some.inj hv'
+                  rw [← hv2]
+                  exact (map_ne_zero LvlK.up).mpr (h2 q v0 hg hq)
+              · cases hf
+        | _ => simp at hf
+      · intro bb hbb; cases hbb
+        exact ⟨hl.same rfl ⟨[], by simp⟩, fun q v hv' hq => hq v hv'⟩
+      · intro v0 hv0
+        revert hv0
+        rw [‹b.s.get (posOf sub _) = some _›]
+        intro hv0
+        rw [← Option.some.inj hv0]
+        assumption
+
+end LedgerInv2
+
 end Risch.TB
