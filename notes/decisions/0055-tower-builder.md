@@ -591,6 +591,17 @@ passes as above.
 `ci.yml` and `fullsuite.sh` registrations and RISCH-0055-1 belong to the trust base. Stage 1 waits
 for the lead's sign-off before `gate_merge.sh`.
 
+### The trust-base sign-off (the lead, 2026-11-27), verbatim
+
+> Signed off: Test/Adr55Statements.lean, scripts/test_adr55_statements.py,
+> the ci.yml and fullsuite.sh registrations, lemma-map row RISCH-0055-1.
+> Run preflight.sh, then gate_merge.sh adr55-build1 on a quiet host
+> (no compiling during the gate). The positivity witness is approved
+> for stage 2 as designed (the input's log a node and odd n, read in
+> the input expression, never the walk's value); TB-S7 is proved on it
+> there. After the gate, start stage 2 under its trigger (7,800
+> calibrated), stopping for trust-base sign-off before its gate.
+
 ## Signed off (2026-11-25): the confirmation of TB-S12 and the fixes before stage 2
 
 ### The lead's decision on v5's confirmation (2026-11-25), verbatim
