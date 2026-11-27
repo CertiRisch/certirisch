@@ -1286,4 +1286,124 @@ theorem bstep_go_grow {cf : BCfg K₀ K} {rn : BRun K} {sub : List (ExprK K)} {s
 
 end Count
 
+
+section NoInternal
+
+variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+  [Field K] [DecidableEq K] [CharZero K] [ConstSpan K]
+
+theorem apply_fail_visit {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)} {b b' : BSt K₀ K}
+    {p : ℕ} {a : AnnC K} {L : List (LedgerE K)} {a0 : Option (AnnC K₀ × List (LedgerE K₀))}
+    {gen : Option Bool} {ev : List (ℕ × List ℚ × ℕ × ℕ)} {epos : List ℕ} {base : List (Piece K × Bool)}
+    {w : RefuseC} (h : b.apply cf sub sub0 p a L a0 gen ev epos base = .fail w b') {s' : StC K}
+    (hv : visitC cf.σ L sub b.s p a = .ok s') : False := by
+  unfold BSt.apply at h; rw [hv] at h; cases h
+
+theorem get_none_of_fst {s : StC K} {p : ℕ} (hf : s.val.map Prod.fst = List.range p) : s.get p = none := by
+  cases h : s.get p with
+  | none => rfl
+  | some v =>
+    have := (StC.isSome_get_iff s p).mp (by rw [h]; rfl)
+    rw [hf, List.mem_range] at this; omega
+
+theorem get_child {s : StC K} {e : ExprK K} {p : ℕ} (hf : s.val.map Prod.fst = List.range p)
+    (hp : p < e.subterms.length) {c : ExprK K} (hc : c ∈ e.subterms[p].children) :
+    ∃ v, s.get (posOf e.subterms c) = some v := by
+  have hlt := posOf_child_ltK hp hc
+  have : (s.get (posOf e.subterms c)).isSome := by
+    rw [StC.isSome_get_iff, hf, List.mem_range]; exact hlt
+  exact Option.isSome_iff_exists.mp this
+
+theorem absEven_of_exact {L : List (LedgerE K)} (hL : ∀ e ∈ L, ∀ i c bb ab, e = LedgerE.logK i c bb ab → ab = false)
+    (m : List ℤ) : absEven L m = true := by
+  unfold absEven
+  rw [List.all_eq_true]
+  rintro ⟨e, z⟩ hez
+  have he := (List.of_mem_zip hez).1
+  cases e with
+  | logK i c bb ab => rw [hL _ he i c bb ab rfl]; rfl
+  | expK => rfl
+
+theorem combA_eq_sum (σ : List K) (L : List (LedgerE K)) (m : List ℤ) (hm : m.length = L.length) :
+    combA σ L m = ∑ j : Fin L.length, (m.getD j 0 : K) * (L.get j).a σ := by
+  unfold combA
+  induction L generalizing m with
+  | nil => simp
+  | cons e L ih =>
+    cases m with
+    | nil => simp at hm
+    | cons z m =>
+      simp only [List.zip_cons_cons, List.foldr_cons, List.length_cons] at hm ⊢
+      rw [ih m (by simpa using hm), Fin.sum_univ_succ]
+      simp
+
+theorem solveZ_spec {σ : List K} {L : List (LedgerE K)} {Q : K} {m : List ℤ} (h : solveZ σ L Q = some m) :
+    m.length = L.length ∧ combA σ L m = Q := by
+  unfold solveZ at h
+  dsimp only at h
+  split at h
+  · rename_i r hr
+    split_ifs at h with hden
+    simp only [Option.some.injEq] at h
+    subst h
+    refine ⟨by simp, ?_⟩
+    have hc := (spanQS_spec _ _).1 r hr
+    unfold combQK at hc
+    have hc' : (∑ j, ((r j : ℚ) : K) * (L.map (·.a σ)).get j) = Q := by
+      apply (LvlK.cst (K := K) 0).injective
+      rw [← hc, map_sum]
+      refine Finset.sum_congr rfl fun j _ => ?_
+      rw [map_mul, map_ratCast]
+    rw [combA_eq_sum _ _ _ (by simp), ← hc']
+    simp only [List.all_eq_true, beq_iff_eq] at hden
+    refine Fintype.sum_equiv (finCongr (by simp)) _ _ fun j => ?_
+    have hd := hden ((finCongr (by simp)) j) (List.mem_finRange _)
+    have hr' : ((r ((finCongr (by simp)) j) : ℚ) : K) = (((r ((finCongr (by simp)) j)).num : ℤ) : K) := by
+      rw [← Rat.cast_intCast, (Rat.den_eq_one_iff _).mp hd]
+    rw [hr']
+    simp [List.getD_eq_getElem?_getD, List.getElem_map]
+    left; rfl
+  · cases h
+
+/-- Every child of the visited position has a value. -/
+theorem child_val {sub : List (ExprK K)} {e : ExprK K} (hsub : sub = e.subterms) {s : StC K} {p : ℕ}
+    (hf : s.val.map Prod.fst = List.range p) {node c : ExprK K} (hn : sub[p]? = some node)
+    (hc : c ∈ node.children) : ∃ v, s.get (posOf sub c) = some v := by
+  subst hsub
+  obtain ⟨hp, hnode⟩ := List.getElem?_eq_some_iff.mp hn
+  exact get_child hf hp (hnode ▸ hc)
+
+/-- A plain visit of `x`, a constant, a sum, a product or a negation succeeds. -/
+theorem plain_ok {σ : List K} {L : List (LedgerE K)} {sub : List (ExprK K)} {e : ExprK K}
+    (hsub : sub = e.subterms) {s : StC K} {p : ℕ} (hf : s.val.map Prod.fst = List.range p)
+    {node : ExprK K} (hn : sub[p]? = some node)
+    (hk : match node with | .x | .cst _ | .add _ _ | .mul _ _ | .neg _ => True | _ => False) :
+    ∃ s', visitC σ L sub s p .plain = .ok s' := by
+  have hg := get_none_of_fst hf
+  cases node with
+  | x => exact ⟨_, visitC_of_visited hg (.x hn)⟩
+  | cst c => exact ⟨_, visitC_of_visited hg (.cst c hn)⟩
+  | add a b =>
+    obtain ⟨va, ha⟩ := child_val (c := a) hsub hf hn (by simp [ExprK.children])
+    obtain ⟨vb, hb⟩ := child_val (c := b) hsub hf hn (by simp [ExprK.children])
+    exact ⟨_, visitC_of_visited hg (.add a b va vb hn ha hb)⟩
+  | mul a b =>
+    obtain ⟨va, ha⟩ := child_val (c := a) hsub hf hn (by simp [ExprK.children])
+    obtain ⟨vb, hb⟩ := child_val (c := b) hsub hf hn (by simp [ExprK.children])
+    exact ⟨_, visitC_of_visited hg (.mul a b va vb hn ha hb)⟩
+  | neg a =>
+    obtain ⟨va, ha⟩ := child_val (c := a) hsub hf hn (by simp [ExprK.children])
+    exact ⟨_, visitC_of_visited hg (.neg a va hn ha)⟩
+  | _ => exact hk.elim
+
+theorem bstep_ne_internal_probe' {cf : BCfg K₀ K} {rn : BRun K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)}
+    {b b' : BSt K₀ K} {p : ℕ} {m : String} (h : bstep cf rn sub sub0 b p = .fail (.internal m) b') : False := by
+  unfold bstep at h
+  dsimp only at h
+  repeat' (split at h)
+  all_goals first | (cases h; done) | skip
+  all_goals done
+
+end NoInternal
+
 end Risch.TB
