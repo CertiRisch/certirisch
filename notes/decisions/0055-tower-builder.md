@@ -641,6 +641,72 @@ and 5; report if more than about 4,000 calibrated lines are used before L5.
 The positivity witness's checker clause and certificate field are approved with the design (the
 lead's trust-base sign-off above: "approved for stage 2 as designed").
 
+### Steps 0 and 1 (2026-11-27)
+
+- **Step 0.** Positivity witness:
+  - certificate field and checker clause: `DescentC.posW`, `posOK`;
+  - builder: `findPosW`; it attaches a descent only when every exact entry has a witness (`466f18ba`);
+  - TB-S7 (`absorbed_nonvacuous`) proved, signed-off text (`e0915560`, `Risch/TB/Absorbed.lean`).
+- **Step 1.** TB-S12b (`charged_le`) and TB-S12c (`reached_charged_kinds`) proved, signed-off texts
+  (`f287c6b9`, `Risch/TB/Fuel.lean`).
+
+### TB-S12a: the signed-off proof is out of reach; the lead's option 2 (2026-11-27)
+
+**Why stopped.** TB-S12a's split case is syntactic. Its tower-rescale and re-basing cases (the
+signed-off invariants 2 and 3) need the coefficients at `p` to stay integral in every later pass.
+Each pass rebuilds the tower from scratch with different choices, so this needs differential ring
+maps between the towers of successive passes. No such construction exists in the repository, and it
+is outside the estimate (roughly 1,500–3,000 raw lines, uncertain). Options put to the lead:
+
+1. prove it as signed;
+2. a run-decided refusal of repeated charges;
+3. a measuring spike first.
+
+**The lead's decision (2026-11-27), verbatim:**
+
+> Decision: option 2. loopStep refuses outOfScope when a restart would
+> charge an already-charged pair. Approved despite being run-decided
+> because complete stays as signed (on in-class inputs a certificate
+> is built), so the refusal can't satisfy completeness; confirm with
+> the refuse-everything control (it must still fail exactly at
+> complete). Restate TB-S12a (by construction) and TB-S12 (fuel
+> sufficient for every sfIn input under the new refusal) and re-pin
+> them; TB-S8 must prove no repeated charge occurs on in-class inputs
+> (tower rescales excluded via L5's argument; the re-basing step for
+> the ledger's constants). Measure: no answer changes on the sample and
+> families. Record the decision and why it doesn't repeat H-A in the
+> ADR. Continue with L1 + L7.
+
+**Why this does not repeat H-A.** H-A (v4 re-review) found that the interface was inhabited by a
+builder that refuses everything "at the bound": an exponent cap gave a run-decided escape, so
+`complete` was weakened to allow it. Here `complete` (TB-S8, `TowerBuilderFQ.complete`) is
+unchanged as signed: `∃ c, build rep e₀ = .ok c` on every in-class `sfIn` input. The new refusal
+`outOfScope "repeat"` therefore cannot satisfy completeness. TB-S8 must prove that it never
+happens in class:
+
+- tower rescales are excluded there by L5's argument;
+- the re-basing step is shown for the ledger's constants.
+
+The refuse-everything builder is still rejected by Lean exactly at `complete`
+(`scripts/test_adr55_statements.py`, run after the change: "the refuse-everything builder rejected
+at complete only"). The refusal's meaning stays `True` (`outOfScope`: claims nothing).
+
+**The change (TB-D5, `loopStep`; `4f587da8`).** A restart must charge a nonempty list of pairs that
+are new and pairwise distinct; otherwise the run refuses `outOfScope "repeat"`.
+
+**Restated statements** (re-pinned at step 9):
+
+- **TB-S12a** `loopStep_fresh`: the signed-off conclusion, without the `sfIn` hypothesis; proved by
+  construction (`loopStep_inr`, `reached_nodup`).
+- **TB-S12** `fuelOf_sufficient (rep k e₀) (hsf : sfIn e₀ = true) : buildFQ rep k e₀ ≠ .error
+  (.outOfScope "fuel")`: the class hypotheses are dropped. Proof:
+  - at most `2·nEL e₀` restarts (TB-S12a–c, `loopA_not_fuel`);
+  - a pass never refuses `outOfScope` (`bstep_notOOS`, `bpass_notOOS`).
+
+**Measurement** (answers unchanged): started on the sample and the families at `4f587da8`; results
+below when they finish.
+
+
 ## Signed off (2026-11-25): the confirmation of TB-S12 and the fixes before stage 2
 
 ### The lead's decision on v5's confirmation (2026-11-25), verbatim
