@@ -547,6 +547,22 @@ def shiftsOf (cf : BCfg K₀ K) (b : BSt K₀ K) : List (ℕ × K) :=
     | some gs => acc ++ [gs]
     | none => acc) []
 
+/-- (stage 2) A rational `q` with `y = q`, by `spanQS` over `ℚ·1` (exact). -/
+def ratOfK (y : K) : Option ℚ :=
+  (spanQS (k := 0) (fun _ : Fin 1 => LvlK.cst 0 (1 : K)) (LvlK.cst 0 y)).map (· 0)
+
+/-- (stage 2, the positivity witness: untrusted search, checked by `posOK`) A `log a` subterm, an
+odd `n ∈ {±1, ±3, ±5, ±7}` and `q > 0` with `a`'s constant `= q·bⁿ` and every atom a `posAtom`. -/
+def findPosW (sub : List (ExprK K)) (b : K) : Option (ℕ × ℤ × ℚ) :=
+  (List.range sub.length).findSome? fun p => match sub[p]? with
+    | some (ExprK.log a) =>
+      if (flatP a).2.all (fun tk => posAtom sub tk.1) then
+        ([1, -1, 3, -3, 5, -5, 7, -7] : List ℤ).findSome? fun n =>
+          (ratOfK ((flatP a).1 / b ^ n)).bind fun q =>
+            if posWitOK sub b (p, n, q) then some (p, n, q) else none
+      else none
+    | _ => none
+
 /-- The certificate from a finished pass; the descent is the mirror's tower and top value. -/
 def BSt.cert (cf : BCfg K₀ K) (sub : List (ExprK K)) (b : BSt K₀ K) : RepCertC K₀ K :=
   let dsc : Option (DescentC K₀) := do
@@ -562,7 +578,13 @@ def BSt.cert (cf : BCfg K₀ K) (sub : List (ExprK K)) (b : BSt K₀ K) : RepCer
           | some h₀ => some (h₀, none)
           | none => (List.range cf.J).findSome? fun i =>
               (cf.ops.back (hh / cf.σ.getD i 1)).map fun h₀ => (h₀, some i)
-        pure ⟨s0.n, s0.T, v0, setFlags b.L b.anns L0, ws⟩
+        -- (stage 2, the lead 2026-11-27) the positivity witnesses (computed, then re-checked by
+        -- `posOK`); a descent only when every exact entry has one
+        let Lf := setFlags b.L b.anns b.L
+        let pw ← (List.range Lf.length).mapM fun i => match Lf[i]? with
+          | some (LedgerE.logK _ _ bb false) => findPosW sub bb
+          | _ => some (0, 0, 0)
+        if posOK sub Lf pw then pure ⟨s0.n, s0.T, v0, setFlags b.L b.anns L0, ws, pw⟩ else none
       else none
     else none
   ⟨b.anns, setFlags b.L b.anns b.L, dsc⟩

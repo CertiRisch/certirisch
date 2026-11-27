@@ -44,7 +44,7 @@ def σ₀ : FQ (0 + nEL e₀) := (cfFQ repT 0 (nEL e₀)).σ.getD 0 0
 def cert₀ (b : FQ (0 + nEL e₀)) (ab : Bool) (b₀ : K0) : RepCertC K0 (FQ (0 + nEL e₀)) :=
   { visit := [(0, .plain), (1, .genE 1 [] 0 [])]
     ledger := [.logK 0 1 b ab]
-    descent := some ⟨1, TowerK.base.snoc (.exp (LvlK.x 0)), LvlK.t 0, [.logK 0 1 b₀ ab], []⟩ }
+    descent := some ⟨1, TowerK.base.snoc (.exp (LvlK.x 0)), LvlK.t 0, [.logK 0 1 b₀ ab], [], []⟩ }
 
 -- as exact, the entry has no use, so the exact-flag check rejects it first; as absolute it reaches
 -- the descent check
@@ -56,7 +56,7 @@ def e₁ : E := .exp (.cst 0)
 def cert₁ (b : FQ (0 + nEL e₁)) (ab : Bool) (b₀ : K0) : RepCertC K0 (FQ (0 + nEL e₁)) :=
   { visit := [(0, .plain), (1, .rwE [] [])]
     ledger := [.logK 0 1 b ab]
-    descent := some ⟨0, TowerK.base, 1, [.logK 0 1 b₀ ab], []⟩ }
+    descent := some ⟨0, TowerK.base, 1, [.logK 0 1 b₀ ab], [], []⟩ }
 def σ₁ : FQ (0 + nEL e₁) := (cfFQ repT 0 (nEL e₁)).σ.getD 0 0
 
 #guard chk e₁ (cert₁ σ₁ false 0) == "an exact log entry has no odd lone use"
@@ -88,7 +88,7 @@ def σ₄ : FQ (0 + nEL e₄) := (cfFQ repT 0 (nEL e₄)).σ.getD 0 0
 def cert₄ (h : FQ (0 + nEL e₄)) (w : K0 × Option ℕ) : RepCertC K0 (FQ (0 + nEL e₄)) :=
   { visit := [(0, .plain), (1, .genL h), (2, .plain), (3, .plain)]
     ledger := []
-    descent := some ⟨1, TowerK.base.snoc (.log (LvlK.x 0) (LvlK.x_ne_zero 0)), 0, [], [w]⟩ }
+    descent := some ⟨1, TowerK.base.snoc (.log (LvlK.x 0) (LvlK.x_ne_zero 0)), 0, [], [w], []⟩ }
 
 #guard chk e₄ (cert₄ σ₄⁻¹ (1, some 0)) == "descent: a shift is not over K₀"
 #guard chk e₄ (cert₄ σ₄⁻¹ (0, none)) == "descent: a shift is not over K₀"
@@ -122,5 +122,56 @@ def nested : List E :=
     .exp (.mul X (.exp (q (1/2)))) ]
 
 #guard nested.all fun e => (report e).startsWith "gen "
+
+/-! ## The positivity witness (stage 2, the lead 2026-11-27)
+
+`exp(x + log c)` (`c` a parameter) builds with a descent and one exact log entry `log c`; its witness
+is the input's node `log c` (`p = 2`), `n = 1`, `q = 1`. Perturbed witnesses are rejected by the
+checker's `posOK`; the honest certificate is accepted. Then the measurement's controls
+(`0055-draft/build1/runs/poswit/PosCtl.lean`) through the checker's own `posWitOK`, with the
+builder's search `findPosW`. -/
+
+def pc : E := .cst (FQ.fvar 0 0)
+def e₅ : E := .exp (.add X (.log pc))
+def cert₅ : RepCertC K0 (FQ (0 + nEL e₅)) :=
+  match buildFQ repT 0 e₅ with
+  | .ok c => c
+  | .error _ => ⟨[], [], none⟩
+def withPosW (w : List (ℕ × ℤ × ℚ)) : RepCertC K0 (FQ (0 + nEL e₅)) :=
+  { cert₅ with descent := cert₅.descent.map fun d => { d with posW := w } }
+
+#guard report e₅ == "abs logs=e"
+#guard (cert₅.descent.map (·.posW)) == some [(2, 1, 1)]
+#guard chk e₅ cert₅ == "ok descent=true"
+-- no witness (the default item points at `x`), an even `n`, a negative or wrong `q`, a node that
+-- is not a `log`, `n = −1` (the constant is `c`, not `c⁻¹`)
+#guard [[], [(2, 2, 1)], [(2, 1, -1)], [(2, 1, 2)], [(0, 1, 1)], [(1, 1, 1)], [(2, -1, 1)]].all
+  fun w => chk e₅ (withPosW w) == "descent: an exact log entry has no positivity witness"
+
+/-- The search over an input, then the checker's verdict on what it found. -/
+def pw (e : E) (b : K0) : Option (ℕ × ℤ × ℚ) :=
+  (findPosW e.subterms b).filter fun w => posWitOK e.subterms b w
+
+-- honest: log 2 with b = 2; log(2·eˣ) with b = 2; log(c·eˣ) with b = c; log(c³·x) with log x a
+-- subterm (n = 3); log(1/c) (n = −1)
+#guard (pw (.log (q 2)) 2).isSome
+#guard (pw (.log (.mul (q 2) (.exp X))) 2).isSome
+#guard (pw (.log (.mul pc (.exp X))) (FQ.fvar 0 0)).isSome
+#guard ((pw (.add (.log X) (.log (.mul (.zpow pc 3) X))) (FQ.fvar 0 0)).map (·.2.1)) == some 3
+#guard ((pw (.log (.inv pc)) (FQ.fvar 0 0)).map (·.2.1)) == some (-1)
+-- refused: b = −2 for log 2; log(−2·eˣ); log(2·x) without log x (x's sign unknown); log(c²)
+-- (even only); no log node; b = 0; log(−(c·eˣ)); and the cancelling forgery log(2·x·x⁻¹) (every
+-- atom is read, whatever its net exponent)
+#guard (pw (.log (q 2)) (-2)).isNone
+#guard (pw (.log (.mul (q (-2)) (.exp X))) 2).isNone
+#guard (pw (.log (.mul (q 2) X)) 2).isNone
+#guard (pw (.log (.zpow pc 2)) (FQ.fvar 0 0)).isNone
+#guard (pw (.exp (.mul pc X)) (FQ.fvar 0 0)).isNone
+#guard (pw (.log (q 2)) 0).isNone
+#guard (pw (.log (.neg (.mul pc (.exp X)))) (FQ.fvar 0 0)).isNone
+#guard (pw (.log (.mul (.mul (q 2) X) (.inv X))) 2).isNone
+-- the checker alone, on chosen witnesses: q = 0 and an odd `n` with the wrong sign of `q`
+#guard !(posWitOK (ExprK.log (q 2)).subterms (2 : K0) (1, 1, 0))
+#guard !(posWitOK (ExprK.log (q (-2))).subterms (2 : K0) (1, 1, -1))
 
 end Risch.TB.Build1Tests
