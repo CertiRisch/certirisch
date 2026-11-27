@@ -330,4 +330,184 @@ theorem bstep_go_winv {cf : BCfg K₀ K} {rn : BRun K} {sub : List (ExprK K)} {s
 
 end Replay
 
+
+/-! ## Children first (ported from `Risch.Build`'s `posOf_child_lt` to `ExprK`) -/
+
+section Order
+
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+
+def ChildrenFirstK (l : List (ExprK K)) : Prop :=
+  ∀ i (hi : i < l.length), ∀ c ∈ l[i].children, c ∈ l.take i
+
+theorem ChildrenFirstK.ins {l : List (ExprK K)} (h : ChildrenFirstK l) {e : ExprK K}
+    (hc : ∀ c ∈ e.children, c ∈ l) : ChildrenFirstK (ExprK.ins e l) := by
+  unfold ExprK.ins
+  split_ifs with he
+  · exact h
+  · intro i hi c hci
+    rw [List.length_append, List.length_singleton] at hi
+    rcases Nat.lt_succ_iff_lt_or_eq.mp hi with hi' | rfl
+    · rw [List.getElem_append_left hi'] at hci
+      rw [List.take_append_of_le_length hi'.le]
+      exact h i hi' c hci
+    · rw [List.getElem_append_right (le_refl _)] at hci
+      simp only [Nat.sub_self, List.getElem_cons_zero] at hci
+      rw [List.take_append_of_le_length (le_refl _), List.take_length]
+      exact hc c hci
+
+theorem ExprK.nodup_ins' {l : List (ExprK K)} (h : l.Nodup) (e : ExprK K) : (ExprK.ins e l).Nodup := by
+  unfold ExprK.ins
+  split_ifs with he
+  · exact h
+  · exact List.nodup_append.mpr ⟨h, List.nodup_singleton e, fun a ha b hb => by
+      rw [List.mem_singleton.mp hb]; rintro rfl; exact he ha⟩
+
+theorem ExprK.nodup_post' (e : ExprK K) : ∀ acc : List (ExprK K), acc.Nodup → (e.post acc).Nodup := by
+  induction e with
+  | x | cst _ => intro acc h; exact ExprK.nodup_ins' h _
+  | add a b iha ihb | mul a b iha ihb => intro acc h; exact ExprK.nodup_ins' (ihb _ (iha _ h)) _
+  | neg a ih | inv a ih | zpow a _ ih | exp a ih | log a ih =>
+    intro acc h; exact ExprK.nodup_ins' (ih _ h) _
+
+theorem ExprK.nodup_subterms' (e : ExprK K) : e.subterms.Nodup :=
+  ExprK.nodup_post' e [] List.nodup_nil
+
+theorem ExprK.childrenFirst_post (e : ExprK K) :
+    ∀ acc : List (ExprK K), ChildrenFirstK acc → ChildrenFirstK (e.post acc) := by
+  induction e with
+  | x | cst _ => intro acc h; exact h.ins (by simp [ExprK.children])
+  | add a b iha ihb | mul a b iha ihb =>
+    intro acc h
+    refine (ihb _ (iha _ h)).ins ?_
+    simp only [ExprK.children, List.mem_cons, List.not_mem_nil, or_false]
+    rintro c (rfl | rfl)
+    · rw [ExprK.mem_post]; exact .inl ((ExprK.mem_post _ _).mpr (.inr (ExprK.mem_allSub_self _)))
+    · rw [ExprK.mem_post]; exact .inr (ExprK.mem_allSub_self _)
+  | neg a ih | inv a ih | zpow a _ ih | exp a ih | log a ih =>
+    intro acc h
+    refine (ih _ h).ins ?_
+    simp only [ExprK.children, List.mem_cons, List.not_mem_nil, or_false]
+    rintro c rfl
+    rw [ExprK.mem_post]; exact .inr (ExprK.mem_allSub_self _)
+
+theorem ExprK.childrenFirst_subterms (e : ExprK K) : ChildrenFirstK e.subterms :=
+  ExprK.childrenFirst_post e [] (fun i hi => absurd hi (Nat.not_lt_zero _))
+
+/-- In the subterm list, a child's position is smaller than its parent's. -/
+theorem posOf_child_ltK {e : ExprK K} {p : ℕ} (hp : p < e.subterms.length) {c : ExprK K}
+    (hc : c ∈ e.subterms[p].children) : posOf e.subterms c < p := by
+  have hm := ExprK.childrenFirst_subterms e p hp c hc
+  obtain ⟨j, hj, rfl⟩ := List.mem_take_iff_getElem.mp hm
+  unfold posOf
+  rw [(ExprK.nodup_subterms' e).idxOf_getElem]
+  exact lt_of_lt_of_le hj (Nat.min_le_left _ _)
+
+end Order
+
+
+/-! ## L7: coverage along pass 1 -/
+
+section Cover
+
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [ConstSpan K]
+
+theorem StC.isSome_get_iff (s : StC K) (q : ℕ) : (s.get q).isSome ↔ q ∈ s.val.map Prod.fst := by
+  unfold StC.get
+  rw [Option.isSome_map, List.find?_isSome]
+  simp
+
+/-- A witness generator's annotation. -/
+def AnnC.isW : AnnC K → Bool
+  | .genW .. => true
+  | _ => false
+
+/-- A visit's effect on the visited positions. -/
+theorem visitC_fst_of {σ : List K} {L : List (LedgerE K)} {sub : List (ExprK K)} {s s' : StC K} {p : ℕ}
+    {a : AnnC K} (h : visitC σ L sub s p a = .ok s') :
+    s'.val.map Prod.fst = s.val.map Prod.fst ++ (if a.isW then [] else [p]) := by
+  cases a with
+  | genW u hh =>
+    simp only [visitC] at h
+    by_cases h0 : LW.eval s.n u = 0
+    · simp [h0, throw, throwThe, MonadExceptOf.throw, bind, Except.bind] at h
+    · simp [h0, pure, Except.pure] at h; subst h
+      simp [StC.pushW, List.map_map, Function.comp_def, AnnC.isW]
+  | _ =>
+    obtain ⟨-, hv⟩ := visitC_ok (fun u hh h => by cases h) h
+    cases hv <;> simp [StC.set, StC.push, List.map_map, Function.comp_def, AnnC.isW]
+
+end Cover
+
+
+section CoverStep
+
+variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+  [Field K] [DecidableEq K] [CharZero K] [ConstSpan K]
+
+theorem apply_fst {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)} {b b' : BSt K₀ K}
+    {p : ℕ} {a : AnnC K} {L : List (LedgerE K)} {a0 : Option (AnnC K₀ × List (LedgerE K₀))}
+    {gen : Option Bool} {ev : List (ℕ × List ℚ × ℕ × ℕ)} {epos : List ℕ} {base : List (Piece K × Bool)}
+    (h : b.apply cf sub sub0 p a L a0 gen ev epos base = .go b') (hw : a.isW = false) :
+    b'.s.val.map Prod.fst = b.s.val.map Prod.fst ++ [p] := by
+  obtain ⟨hv, -, -⟩ := apply_fields h
+  rw [visitC_fst_of hv, hw]; rfl
+
+theorem logRw_fst {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)} {b b' : BSt K₀ K}
+    {p : ℕ} {c : ExprK K} (h : bstep.logRw cf sub sub0 b p c = .go b') :
+    b'.s.val.map Prod.fst = b.s.val.map Prod.fst ++ [p] := by
+  unfold bstep.logRw at h
+  dsimp only at h
+  repeat' (split at h)
+  all_goals first | (cases h; done) | skip
+  all_goals first | exact apply_fst h rfl | skip
+  all_goals
+    obtain ⟨N', k', m', hh⟩ := logConstAnn_rwL ‹logConstAnn _ _ _ _ _ = Except.ok _›
+    exact (‹∀ (N' : ℕ) (k' m' : List ℤ), _ = AnnC.rwL N' k' m' → False› _ _ _ hh).elim
+
+/-- **A step of the pass visits its position** (and keeps the earlier ones). -/
+theorem bstep_go_fst {cf : BCfg K₀ K} {rn : BRun K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)}
+    {b b' : BSt K₀ K} {p : ℕ} (h : bstep cf rn sub sub0 b p = .go b') :
+    b'.s.val.map Prod.fst = b.s.val.map Prod.fst ++ [p] := by
+  unfold bstep at h
+  dsimp only at h
+  repeat' (split at h)
+  all_goals first | (cases h; done) | skip
+  all_goals first
+    | exact apply_fst h rfl
+    | exact logRw_fst h
+    | exact (‹∀ (b' : BSt K₀ K), _ = BR.go b' → False› _ h).elim
+    | (cases h
+       have hF := apply_fst ‹BSt.apply _ _ _ _ _ _ _ _ (some true) _ _ _ = BR.go _› (by
+         rcases try_genE ‹(_ <|> _) = some _› with ⟨m, hm⟩ | ⟨m, hm⟩ <;> rw [hm] <;> rfl)
+       exact hF)
+    | (rcases try_genE ‹(_ <|> _) = some _› with ⟨m, hm⟩ | ⟨m, hm⟩ <;>
+        exact (‹∀ (d : ℕ) (cv : List ℤ) (q : K) (m : List ℤ), _ = AnnC.genE d cv q m → False› _ _ _ _ hm).elim)
+    | skip
+  all_goals
+    rw [logRw_fst h]
+    congr 1
+    refine foldl_go_inv _ (fun bb : BSt K₀ K => bb.s.val.map Prod.fst = b.s.val.map Prod.fst) ?_ _ _ ?_ _
+      ‹List.foldl _ _ _ = BR.go _›
+    · intro acc u hacc bb' hf
+      cases acc with
+      | go bb =>
+        dsimp only at hf
+        split at hf
+        · exact hacc _ (by rw [hf])
+        · split at hf
+          · exact hacc _ (by rw [hf])
+          · split at hf
+            · rename_i s' hvis
+              cases hf
+              have h1 := hacc bb rfl
+              have h2 := visitC_fst_of hvis
+              simp only [AnnC.isW, ite_true, List.append_nil] at h2
+              simp only [h2, h1]
+            · cases hf
+      | _ => simp at hf
+    · intro bb hbb; cases hbb; rfl
+
+end CoverStep
+
 end Risch.TB
