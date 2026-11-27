@@ -860,4 +860,149 @@ theorem bstep_go_linv {cf : BCfg K₀ K} {rn : BRun K} {sub : List (ExprK K)} {s
 
 end LedgerInv2
 
+
+/-! ## L1: the tower of pass 1 is regular -/
+
+section Regular
+
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [ConstSpan K]
+
+theorem regular_snoc {n : ℕ} {T : TowerK K n} (hT : IsRegularTowerK T) {st : StepK K n}
+    (h : spanQS T.w (stepTargetS T st) = none) : IsRegularTowerK (T.snoc st) :=
+  ((stepCheckS_spec T hT st).1).mp (by unfold stepCheckS; rw [h]; rfl)
+
+theorem spanQS_none_iff {k m : ℕ} (g : Fin m → LvlK K k) (f : LvlK K k) :
+    spanQS g f = none ↔ ∀ r, combQK r g ≠ f := by
+  constructor
+  · exact (spanQS_spec g f).2
+  · intro h
+    cases hs : spanQS g f with
+    | none => rfl
+    | some r => exact absurd ((spanQS_spec g f).1 r hs) (h r)
+
+/-- A rescaled, re-based exp generator stays outside the span when the argument's derivative is. -/
+theorem spanQS_exp_arg {n : ℕ} (T : TowerK K n) (v : LvlK K n) (q : K) (c : Fin n → ℤ) {d : ℕ} (hd : d ≠ 0)
+    (h : spanQS T.w (T.D v) = none) :
+    spanQS T.w (T.D ((v - LvlK.cst n q + combZ c T.theta) / ((d : ℕ) : LvlK K n))) = none := by
+  rw [spanQS_none_iff] at h ⊢
+  intro r hr
+  have hd' : ((d : ℕ) : LvlK K n) ≠ 0 := Nat.cast_ne_zero.mpr hd
+  let _ : Differential (LvlK K n) := ⟨T.D⟩
+  have hnum : T.D (v - LvlK.cst n q + combZ c T.theta) = T.D v + combQK (fun j => (c j : ℚ)) T.w := by
+    rw [Derivation.map_add, Derivation.map_sub, StructureK.D_cst, sub_zero, combZ, D_combQKS]
+    congr 1; unfold combQK; exact Finset.sum_congr rfl fun j _ => by simp only [TowerK.D_thetaS]
+  have hdiv : ∀ x : LvlK K n, T.D (x / ((d : ℕ) : LvlK K n)) = T.D x / ((d : ℕ) : LvlK K n) := by
+    intro x
+    have hn : T.D ((d : ℕ) : LvlK K n) = 0 := by
+      have := Run.deriv_ratCast (L := LvlK K n) (d : ℚ); simpa using this
+    have key : T.D x = T.D (((d : ℕ) : LvlK K n) * (x / ((d : ℕ) : LvlK K n))) := by
+      rw [mul_div_cancel₀ _ hd']
+    rw [Derivation.leibniz, hn, smul_zero, add_zero, smul_eq_mul] at key
+    rw [key, mul_div_cancel_left₀ _ hd']
+  rw [hdiv, hnum] at hr
+  apply h (fun j => (d : ℚ) * r j - (c j : ℚ))
+  have : T.D v = ((d : ℕ) : LvlK K n) * combQK r T.w - combQK (fun j => (c j : ℚ)) T.w := by
+    rw [hr]; field_simp; ring
+  rw [this]
+  unfold combQK
+  rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  push_cast; ring
+
+
+theorem visitC_regular {σ : List K} {L : List (LedgerE K)} {sub : List (ExprK K)} {s s' : StC K} {p : ℕ}
+    {a : AnnC K} (hT : IsRegularTowerK s.T) (h : visitC σ L sub s p a = .ok s')
+    (hL : ∀ hh b vb, vb ≠ 0 → a = .genL hh → sub[p]? = some (.log b) → s.get (posOf sub b) = some vb →
+      spanQS s.T.w (s.T.D vb / vb) = none)
+    (hE : ∀ d c q m b vb, a = .genE d c q m → sub[p]? = some (.exp b) → s.get (posOf sub b) = some vb →
+      spanQS s.T.w (s.T.D vb) = none)
+    (hW : ∀ u hh, a = .genW u hh → spanQS s.T.w (s.T.D (u.eval s.n) / u.eval s.n) = none) :
+    IsRegularTowerK s'.T := by
+  cases a with
+  | genW u hh =>
+    simp only [visitC] at h
+    by_cases h0 : LW.eval s.n u = 0
+    · simp [h0, throw, throwThe, MonadExceptOf.throw, bind, Except.bind] at h
+    · simp [h0, pure, Except.pure] at h; subst h
+      exact regular_snoc hT (hW u hh rfl)
+  | genL hh =>
+    obtain ⟨-, hv⟩ := visitC_ok (fun u hh h => by cases h) h
+    cases hv with
+    | genL b vb hv0 hh hn hb => exact regular_snoc hT (hL hh b vb hv0 rfl hn hb)
+  | genE d c q m =>
+    obtain ⟨-, hv⟩ := visitC_ok (fun u hh h => by cases h) h
+    cases hv with
+    | genE b vb d c q m hn hb hd _ _ =>
+      exact regular_snoc hT (spanQS_exp_arg s.T vb q _ hd (hE d c q m b vb rfl hn hb))
+  | plain =>
+    obtain ⟨-, hv⟩ := visitC_ok (fun u hh h => by cases h) h
+    cases hv <;> exact hT
+  | rwE k m =>
+    obtain ⟨-, hv⟩ := visitC_ok (fun u hh h => by cases h) h
+    cases hv; exact hT
+  | rwL N k m =>
+    obtain ⟨-, hv⟩ := visitC_ok (fun u hh h => by cases h) h
+    cases hv; exact hT
+
+end Regular
+
+
+section RegularStep
+
+variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+  [Field K] [DecidableEq K] [CharZero K] [ConstSpan K]
+
+theorem logRw_rinv {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)} {b b' : BSt K₀ K}
+    {p : ℕ} {c : ExprK K} (hT : IsRegularTowerK b.s.T) (h : bstep.logRw cf sub sub0 b p c = .go b') :
+    IsRegularTowerK b'.s.T := by
+  unfold bstep.logRw at h
+  dsimp only at h
+  repeat' (split at h)
+  all_goals first | (cases h; done) | skip
+  all_goals
+    obtain ⟨N', k', m', ha⟩ := logConstAnn_rwL ‹logConstAnn _ _ _ _ _ = Except.ok _›
+    refine visitC_regular hT (apply_fields h).1 ?_ ?_ ?_ <;> intros <;> simp_all
+
+theorem bstep_go_rinv {cf : BCfg K₀ K} {rn : BRun K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)}
+    {b b' : BSt K₀ K} {p : ℕ} (hT : IsRegularTowerK b.s.T) (h : bstep cf rn sub sub0 b p = .go b') :
+    IsRegularTowerK b'.s.T := by
+  unfold bstep at h
+  dsimp only at h
+  repeat' (split at h)
+  all_goals first | (cases h; done) | skip
+  all_goals first
+    | exact logRw_rinv hT h
+    | exact (‹∀ (b' : BSt K₀ K), _ = BR.go b' → False› _ h).elim
+    | (rcases try_genE ‹(_ <|> _) = some _› with ⟨m, hm⟩ | ⟨m, hm⟩ <;>
+        exact (‹∀ (d : ℕ) (cv : List ℤ) (q : K) (m : List ℤ), _ = AnnC.genE d cv q m → False› _ _ _ _ hm).elim)
+    | (refine visitC_regular hT (apply_fields h).1 ?_ ?_ ?_ <;> intros <;> simp_all; done)
+    | (cases h
+       have hap := ‹BSt.apply _ _ _ _ _ _ _ _ (some true) _ _ _ = BR.go _›
+       have hR := visitC_regular hT (apply_fields hap).1 (by intros; simp_all) (by intros; simp_all)
+         (by intros; simp_all)
+       exact hR)
+    | skip
+  all_goals
+    refine logRw_rinv ?_ h
+    refine foldl_go_inv _ (fun bb : BSt K₀ K => IsRegularTowerK bb.s.T) ?_ _ _ ?_ _
+      ‹List.foldl _ _ _ = BR.go _›
+    · intro acc u hacc bb' hf
+      cases acc with
+      | go bb =>
+        dsimp only at hf
+        split at hf
+        · exact hacc _ (by rw [hf])
+        · split at hf
+          · exact hacc _ (by rw [hf])
+          · split at hf
+            · rename_i s' hvis
+              cases hf
+              exact visitC_regular (hacc bb rfl) hvis (by intros; simp_all) (by intros; simp_all)
+                (fun u' hh' ha => by cases ha; assumption)
+            · cases hf
+      | _ => simp at hf
+    · intro bb hbb; cases hbb; exact hT
+
+end RegularStep
+
 end Risch.TB
