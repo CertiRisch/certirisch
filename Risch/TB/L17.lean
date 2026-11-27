@@ -1005,4 +1005,119 @@ theorem bstep_go_rinv {cf : BCfg K₀ K} {rn : BRun K} {sub : List (ExprK K)} {s
 
 end RegularStep
 
+
+/-! ## L7: pass 1's descent-free certificate passes the checker -/
+
+section Pass1
+
+variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+  [Field K] [DecidableEq K] [CharZero K] [ConstSpan K]
+
+/-- The invariants of pass 1 (all positions so far visited, in order). -/
+def P1Inv (cf : BCfg K₀ K) (sub : List (ExprK K)) (l : List ℕ) (b : BSt K₀ K) : Prop :=
+  WInv cf sub b ∧ LInv cf.J b ∧ IsRegularTowerK b.s.T ∧ b.s.val.map Prod.fst = l
+
+theorem bpass_go_p1 (cf : BCfg K₀ K) (rn : BRun K) (sub : List (ExprK K)) (sub0 : List (ExprK K₀)) :
+    ∀ (ps l : List ℕ) (b b' : BSt K₀ K), P1Inv cf sub l b → bpass.go cf rn sub sub0 ps b = .go b' →
+      P1Inv cf sub (l ++ ps) b' := by
+  intro ps
+  induction ps with
+  | nil => intro l b b' hb h; rw [bpass.go] at h; cases h; simpa using hb
+  | cons p ps ih =>
+    intro l b b' hb h
+    rw [bpass.go] at h
+    cases hst : bstep cf rn sub sub0 b p with
+    | go b1 =>
+      rw [hst] at h
+      obtain ⟨hw, hl, hr, hf⟩ := hb
+      have := ih (l ++ [p]) b1 b' ⟨bstep_go_winv hw hst, bstep_go_linv hl hst, bstep_go_rinv hr hst,
+        by rw [bstep_go_fst hst, hf]⟩ h
+      simpa using this
+    | _ => rw [hst] at h; cases h
+
+theorem setFlags_self {L : List (LedgerE K)} {vs : List (ℕ × AnnC K)}
+    (hf : ∀ i e, L[i]? = some e → ∀ j c bb ab, e = LedgerE.logK j c bb ab → ab = false ∧ oddLone L vs i = true) :
+    setFlags L vs L = L := by
+  unfold setFlags
+  apply List.ext_getElem (by simp)
+  intro i h1 h2
+  simp only [List.getElem_map, List.getElem_zipIdx]
+  have he : L[i]? = some L[i] := List.getElem?_eq_getElem h2
+  cases hL : L[i] with
+  | logK j c bb ab =>
+    obtain ⟨rfl, ho⟩ := hf i _ (hL ▸ he) j c bb ab rfl
+    simp [ho]
+  | expK j a => rfl
+
+
+/-- **L7 (the reduced obligation, the lead 2026-11-27): pass 1's descent-free certificate passes the
+checker.** -/
+theorem pass1_cert_ok (cf : BCfg K₀ K) (rn : BRun K) (e₀ : ExprK K₀) (hσ : cf.σ.length = cf.J)
+    {b1 : BSt K₀ K}
+    (h : bpass cf rn (e₀.mapC cf.ι).subterms e₀.subterms [] [] (some []) = .go b1) :
+    ∃ o, repOfC cf.ι cf.J cf.σ (e₀.mapC cf.ι)
+      { b1.cert cf (e₀.mapC cf.ι).subterms with descent := none } = .ok o := by
+  set sub := (e₀.mapC cf.ι).subterms with hsub
+  have h0 : P1Inv cf sub [] (⟨StC.init, [], [], [], [], [], [], (some [] : Option (List (LedgerE K₀))).map
+      fun L0 => (StC.init, [], L0), []⟩ : BSt K₀ K) :=
+    ⟨rfl, ⟨Nat.zero_le _, fun i e he => by simp at he, fun e he => by simp at he,
+      fun i hi => by simp at hi⟩, IsRegularTowerK.base, rfl⟩
+  unfold bpass at h
+  obtain ⟨hw, ⟨hJ, hidx, hdat, hlone⟩, hr, hf⟩ := bpass_go_p1 cf rn sub e₀.subterms _ [] _ _ h0 h
+  simp only [List.nil_append] at hf
+  -- the ledger's flags are unchanged
+  have hflags : setFlags b1.L b1.anns b1.L = b1.L := by
+    apply setFlags_self
+    intro i e he j c bb ab hab
+    subst hab
+    have hmem : LedgerE.logK j c bb ab ∈ b1.L := List.mem_of_getElem? he
+    have hi : i < b1.L.length := (List.getElem?_eq_some_iff.mp he).1
+    refine ⟨(hdat _ hmem j c bb ab rfl).1, oddLone_of_loneAt (hlone i hi (by simp [isLogAt, he]))⟩
+  have hcert : (b1.cert cf sub).visit = b1.anns ∧ (b1.cert cf sub).ledger = b1.L := by
+    unfold BSt.cert; exact ⟨rfl, hflags⟩
+  -- the checks
+  have hlok : ledgerOK cf.J b1.L = true := by
+    unfold ledgerOK
+    simp only [Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true]
+    refine ⟨hJ, fun ⟨e, i⟩ hm => ?_⟩
+    have he := List.mem_zipIdx_iff_getElem?.mp hm
+    have hix := hidx i e he
+    cases e with
+    | logK j c bb ab =>
+      obtain ⟨-, hc, hb⟩ := hdat _ (List.mem_of_getElem? he) j c bb ab rfl
+      simp only [LedgerE.idx] at hix
+      simp [hix, hc, hb]
+    | expK j a => simp only [LedgerE.idx] at hix; simp [hix]
+  have hex : exactOK b1.L b1.anns = true := by
+    unfold exactOK
+    rw [List.all_eq_true]
+    intro i hi
+    rw [List.mem_range] at hi
+    cases he : b1.L[i]? with
+    | none => rfl
+    | some e =>
+      cases e with
+      | logK j c bb ab =>
+        cases ab
+        · exact oddLone_of_loneAt (hlone i hi (by simp [isLogAt, he]))
+        · rfl
+      | expK => rfl
+  have hlen : b1.s.val.length = sub.length := by
+    have := congrArg List.length hf; simpa using this
+  have hne : 0 < sub.length := by
+    obtain ⟨l, hl⟩ := ExprK.subterms_last (e₀.mapC cf.ι); rw [hsub, hl]; simp
+  have hget : (b1.s.get (sub.length - 1)).isSome := by
+    rw [StC.isSome_get_iff, hf]; simp; omega
+  obtain ⟨v, hv⟩ := Option.isSome_iff_exists.mp hget
+  have hw' : walkC cf.σ b1.L (e₀.mapC cf.ι).subterms b1.anns = .ok b1.s := hw
+  have hreg : regularS b1.s.T = true := (PF.regularS_iff _).mpr hr
+  refine ⟨⟨b1.s.n, b1.s.T, b1.s.val, b1.s.sh, v, b1.L, none⟩, ?_⟩
+  unfold repOfC
+  simp only [hcert.1, hcert.2, hσ, ne_eq, not_true_eq_false, ↓reduceIte, hlok, Bool.not_true,
+    Bool.false_eq_true, hex, bind, Except.bind, hw', ← hsub, hlen, StC.getE, hv, pure, Except.pure, hreg]
+  rw [show walkC cf.σ b1.L sub b1.anns = .ok b1.s from hw]
+  simp [hlen, hv, hreg]
+
+end Pass1
+
 end Risch.TB
