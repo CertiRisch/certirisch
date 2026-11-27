@@ -793,6 +793,11 @@ structure DescentC_C (K₀ : Type) [Field K₀] [DecidableEq K₀] [CharZero K�
   /-- (amendment, the lead 2026-11-26) For each `genL` visit in order, its shift's witness: `(h₀,
   none)` for `ι h₀`, `(h₀, some i)` for `ι h₀ · σᵢ`. -/
   shifts₀ : List (K₀ × Option ℕ)
+  /-- (stage 2, the lead 2026-11-27: the positivity witness) For each ledger entry in order, for an
+  exact log entry `logK i c b false`: `(p, n, q)`, the input's subterm `p = log a`, an odd `n` and a
+  rational `q > 0` with `a = q·bⁿ·Π aⱼ^{kⱼ}`, each `aⱼ` an `exp` or a `log`'s argument in the
+  input (`posOK`); other entries' items are not read. -/
+  posW : List (ℕ × ℤ × ℚ)
 
 #same_inductive Adr55Check.Check.DescentC_C Risch.TB.DescentC
 /-- (amendment, the lead 2026-11-26) A visit uses log entry `i` alone among the log entries with an
@@ -934,6 +939,40 @@ def shiftsOK_C {K₀ : Type} (ι : K₀ → K) (J : ℕ) (σ : List K) (hs : Lis
     | some i => decide (i < J) && hw.1 == ι hw.2.1 * σ.getD i 0
 
 example : @Adr55Check.Check.shiftsOK_C = @Risch.TB.shiftsOK := by pin_def Adr55Check.Check.shiftsOK_C Risch.TB.shiftsOK
+/-- (stage 2, the positivity witness) An expression as a constant times atoms with integer
+exponents, through `cst`, `mul`, `inv`, `zpow` and `neg`; any other node is an atom. -/
+def flatP_C : ExprK K → K × List (ExprK K × ℤ)
+  | .cst c => (c, [])
+  | .mul a b => ((flatP a).1 * (flatP b).1, (flatP a).2 ++ (flatP b).2)
+  | .inv a => ((flatP a).1⁻¹, (flatP a).2.map fun tk => (tk.1, -tk.2))
+  | .zpow a k => ((flatP a).1 ^ k, (flatP a).2.map fun tk => (tk.1, tk.2 * k))
+  | .neg a => (-(flatP a).1, (flatP a).2)
+  | e => (1, [(e, 1)])
+
+example : @Adr55Check.Check.flatP_C = @Risch.TB.flatP := by pin_def Adr55Check.Check.flatP_C Risch.TB.flatP
+/-- (stage 2) An atom whose value lies in `P` wherever the input is defined: an `exp`, or the
+argument of one of the input's `log`s. -/
+def posAtom_C (sub : List (ExprK K)) : ExprK K → Bool
+  | .exp _ => true
+  | t => sub.contains (.log t)
+
+example : @Adr55Check.Check.posAtom_C = @Risch.TB.posAtom := by pin_def Adr55Check.Check.posAtom_C Risch.TB.posAtom
+/-- (stage 2) One positivity witness `(p, n, q)` for `b`: `sub[p] = log a`, `n` odd, `q > 0`, every
+atom of `a` a `posAtom`, and `a`'s constant `= q·bⁿ`. -/
+def posWitOK_C (sub : List (ExprK K)) (b : K) (w : ℕ × ℤ × ℚ) : Bool :=
+  match sub[w.1]? with
+  | some (.log a) => w.2.1 % 2 == 1 && decide (0 < w.2.2) &&
+      (flatP a).2.all (fun tk => posAtom sub tk.1) && (flatP a).1 == (w.2.2 : K) * b ^ w.2.1
+  | _ => false
+
+example : @Adr55Check.Check.posWitOK_C = @Risch.TB.posWitOK := by pin_def Adr55Check.Check.posWitOK_C Risch.TB.posWitOK
+/-- (stage 2, the lead 2026-11-27) Every exact log entry has a positivity witness. -/
+def posOK_C (sub : List (ExprK K)) (L : List (LedgerE K)) (ws : List (ℕ × ℤ × ℚ)) : Bool :=
+  (List.range L.length).all fun i => match L[i]? with
+    | some (.logK _ _ b false) => posWitOK sub b (ws.getD i (0, 0, 0))
+    | _ => true
+
+example : @Adr55Check.Check.posOK_C = @Risch.TB.posOK := by pin_def Adr55Check.Check.posOK_C Risch.TB.posOK
 /-- **TB-D4.** Run the visits in order. -/
 def walkC_C (σ : List K) (L : List (LedgerE K)) (sub : List (ExprK K)) (vs : List (ℕ × AnnC K)) :
     Except String (StC K) :=
@@ -980,6 +1019,7 @@ def repOfC_C (ι : K₀ → K) (J : ℕ) (σ : List K) (e : ExprK K) (c : RepCer
       if !(shiftsOK ι J σ (c.visit.filterMap fun pa => match pa.2 with | .genL h => some h | _ => none)
           d.shifts₀) then throw "descent: a shift is not over K₀"
       if !regularS T₀' then throw "the tower is not regular"
+      if !posOK sub c.ledger d.posW then throw "descent: an exact log entry has no positivity witness"
       pure ⟨s.n, s.T, s.val, s.sh, v, c.ledger, some (T₀', top₀)⟩
     else throw "descent: level"
 
@@ -1035,8 +1075,10 @@ inductive RefuseC_C where
   | rootOverLog
   /-- **(v3: decision 3, H2)** An honest out-of-scope refusal: claims nothing. Its reasons: the
   restarts exceed `fuelOf e₀` (TB-S12: never on in-class `sfIn` inputs), and (v5) a would-be
-  `rootOverLog` on an input outside `sfIn` (decided on the input). `outOfClass` is
-  removed (v3); v3's exponent cap is removed (v4, re-review H-A). -/
+  `rootOverLog` on an input outside `sfIn` (decided on the input), and (stage 2, the lead
+  2026-11-27) a restart that would charge an already-charged pair (`"repeat"`, decided by the run;
+  TB-S8 shows it never happens on in-class inputs). `outOfClass` is removed (v3); v3's exponent
+  cap is removed (v4, re-review H-A). -/
   | outOfScope (why : String)
   /-- The builder's own failure (TB-S8′ says it does not happen under its hypotheses). -/
   | internal (why : String)
@@ -1590,6 +1632,24 @@ def shiftsOf_C (cf : BCfg K₀ K) (b : BSt K₀ K) : List (ℕ × K) :=
     | none => acc) []
 
 example : @Adr55Check.Builder.shiftsOf_C = @Risch.TB.shiftsOf := by pin_def Adr55Check.Builder.shiftsOf_C Risch.TB.shiftsOf
+/-- (stage 2) A rational `q` with `y = q`, by `spanQS` over `ℚ·1` (exact). -/
+def ratOfK_C (y : K) : Option ℚ :=
+  (spanQS (k := 0) (fun _ : Fin 1 => LvlK.cst 0 (1 : K)) (LvlK.cst 0 y)).map (· 0)
+
+example : @Adr55Check.Builder.ratOfK_C = @Risch.TB.ratOfK := by pin_def Adr55Check.Builder.ratOfK_C Risch.TB.ratOfK
+/-- (stage 2, the positivity witness: untrusted search, checked by `posOK`) A `log a` subterm, an
+odd `n ∈ {±1, ±3, ±5, ±7}` and `q > 0` with `a`'s constant `= q·bⁿ` and every atom a `posAtom`. -/
+def findPosW_C (sub : List (ExprK K)) (b : K) : Option (ℕ × ℤ × ℚ) :=
+  (List.range sub.length).findSome? fun p => match sub[p]? with
+    | some (ExprK.log a) =>
+      if (flatP a).2.all (fun tk => posAtom sub tk.1) then
+        ([1, -1, 3, -3, 5, -5, 7, -7] : List ℤ).findSome? fun n =>
+          (ratOfK ((flatP a).1 / b ^ n)).bind fun q =>
+            if posWitOK sub b (p, n, q) then some (p, n, q) else none
+      else none
+    | _ => none
+
+example : @Adr55Check.Builder.findPosW_C = @Risch.TB.findPosW := by pin_def Adr55Check.Builder.findPosW_C Risch.TB.findPosW
 /-- The certificate from a finished pass; the descent is the mirror's tower and top value. -/
 def BSt.cert_C (cf : BCfg K₀ K) (sub : List (ExprK K)) (b : BSt K₀ K) : RepCertC K₀ K :=
   let dsc : Option (DescentC K₀) := do
@@ -1605,7 +1665,13 @@ def BSt.cert_C (cf : BCfg K₀ K) (sub : List (ExprK K)) (b : BSt K₀ K) : RepC
           | some h₀ => some (h₀, none)
           | none => (List.range cf.J).findSome? fun i =>
               (cf.ops.back (hh / cf.σ.getD i 1)).map fun h₀ => (h₀, some i)
-        pure ⟨s0.n, s0.T, v0, setFlags b.L b.anns L0, ws⟩
+        -- (stage 2, the lead 2026-11-27) the positivity witnesses (computed, then re-checked by
+        -- `posOK`); a descent only when every exact entry has one
+        let Lf := setFlags b.L b.anns b.L
+        let pw ← (List.range Lf.length).mapM fun i => match Lf[i]? with
+          | some (LedgerE.logK _ _ bb false) => findPosW sub bb
+          | _ => some (0, 0, 0)
+        if posOK sub Lf pw then pure ⟨s0.n, s0.T, v0, setFlags b.L b.anns L0, ws, pw⟩ else none
       else none
     else none
   ⟨b.anns, setFlags b.L b.anns b.L, dsc⟩
@@ -1707,17 +1773,25 @@ example : @Adr55Check.Builder.sfIn_C = @Risch.TB.sfIn := by pin_def Adr55Check.B
 grows, `passes` counts), whether it was a tower restart, and the state reached. -/
 def loopStep_C (cf : BCfg K₀ K) (sub : List (ExprK K)) (sub0 : List (ExprK K₀)) (rn : BRun K)
     (tw : Bool) : (BR K₀ K × BRun K × Bool) ⊕ (BRun K × Bool × BSt K₀ K) :=
+  -- (stage 2, the lead 2026-11-27, option 2) a restart must charge a nonempty list of pairs, new
+  -- and pairwise distinct; otherwise the run refuses `outOfScope "repeat"` (TB-S12a by
+  -- construction; on in-class inputs TB-S8 shows it never happens)
+  let fresh (new : List (ℕ × ℕ)) : Bool :=
+    !new.isEmpty && new.all (fun kp => !rn.charged.contains kp) && decide new.Nodup
   match bpass cf rn sub sub0 [] [] (some []) with
   | .rescale upd p b =>
+    if !fresh [(0, p)] then .inl (.fail (.outOfScope "repeat") b, rn, tw) else
     let sc := mergeScale (rn.scale, rn.lc) upd
     let rn' : BRun K := { rn with scale := sc.1, lc := sc.2 }
     let rn'' : BRun K := { rn' with charged := rn.charged ++ [(0, p)] }
     .inr ({ rn'' with passes := rn.passes + 1 }, true, b)
   | .rescaleS ps b =>
+    if !fresh (ps.map ((2, ·))) then .inl (.fail (.outOfScope "repeat") b, rn, tw) else
     let rn' : BRun K := { rn with splitAt := rn.splitAt ++ ps }
     let rn'' : BRun K := { rn' with charged := rn.charged ++ ps.map ((2, ·)) }
     .inr ({ rn'' with passes := rn.passes + 1 }, tw, b)
   | .rescaleE upd p b =>
+    if !fresh [(1, p)] then .inl (.fail (.outOfScope "repeat") b, rn, tw) else
     let rn' : BRun K := { rn with ediv := mergeE rn.ediv upd }
     let rn'' : BRun K := { rn' with charged := rn.charged ++ [(1, p)] }
     .inr ({ rn'' with passes := rn.passes + 1 }, tw, b)

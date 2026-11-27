@@ -44,8 +44,10 @@ inductive RefuseC where
   | rootOverLog
   /-- **(v3: decision 3, H2)** An honest out-of-scope refusal: claims nothing. Its reasons: the
   restarts exceed `fuelOf e₀` (TB-S12: never on in-class `sfIn` inputs), and (v5) a would-be
-  `rootOverLog` on an input outside `sfIn` (decided on the input). `outOfClass` is
-  removed (v3); v3's exponent cap is removed (v4, re-review H-A). -/
+  `rootOverLog` on an input outside `sfIn` (decided on the input), and (stage 2, the lead
+  2026-11-27) a restart that would charge an already-charged pair (`"repeat"`, decided by the run;
+  TB-S8 shows it never happens on in-class inputs). `outOfClass` is removed (v3); v3's exponent
+  cap is removed (v4, re-review H-A). -/
   | outOfScope (why : String)
   /-- The builder's own failure (TB-S8′ says it does not happen under its hypotheses). -/
   | internal (why : String)
@@ -677,17 +679,25 @@ def sfIn (e₀ : ExprK K₀) : Bool := (sfShape e₀).2
 grows, `passes` counts), whether it was a tower restart, and the state reached. -/
 def loopStep (cf : BCfg K₀ K) (sub : List (ExprK K)) (sub0 : List (ExprK K₀)) (rn : BRun K)
     (tw : Bool) : (BR K₀ K × BRun K × Bool) ⊕ (BRun K × Bool × BSt K₀ K) :=
+  -- (stage 2, the lead 2026-11-27, option 2) a restart must charge a nonempty list of pairs, new
+  -- and pairwise distinct; otherwise the run refuses `outOfScope "repeat"` (TB-S12a by
+  -- construction; on in-class inputs TB-S8 shows it never happens)
+  let fresh (new : List (ℕ × ℕ)) : Bool :=
+    !new.isEmpty && new.all (fun kp => !rn.charged.contains kp) && decide new.Nodup
   match bpass cf rn sub sub0 [] [] (some []) with
   | .rescale upd p b =>
+    if !fresh [(0, p)] then .inl (.fail (.outOfScope "repeat") b, rn, tw) else
     let sc := mergeScale (rn.scale, rn.lc) upd
     let rn' : BRun K := { rn with scale := sc.1, lc := sc.2 }
     let rn'' : BRun K := { rn' with charged := rn.charged ++ [(0, p)] }
     .inr ({ rn'' with passes := rn.passes + 1 }, true, b)
   | .rescaleS ps b =>
+    if !fresh (ps.map ((2, ·))) then .inl (.fail (.outOfScope "repeat") b, rn, tw) else
     let rn' : BRun K := { rn with splitAt := rn.splitAt ++ ps }
     let rn'' : BRun K := { rn' with charged := rn.charged ++ ps.map ((2, ·)) }
     .inr ({ rn'' with passes := rn.passes + 1 }, tw, b)
   | .rescaleE upd p b =>
+    if !fresh [(1, p)] then .inl (.fail (.outOfScope "repeat") b, rn, tw) else
     let rn' : BRun K := { rn with ediv := mergeE rn.ediv upd }
     let rn'' : BRun K := { rn' with charged := rn.charged ++ [(1, p)] }
     .inr ({ rn'' with passes := rn.passes + 1 }, tw, b)

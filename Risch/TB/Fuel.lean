@@ -436,10 +436,12 @@ theorem reached_chargedOK {cf : BCfg K₀ K} {sub0 : List (ExprK K₀)} {rn : BR
   | init => intro kp hkp; simp at hkp
   | @step rn rn' tw tw' b _ hstep ih =>
     unfold loopStep at hstep
+    dsimp only at hstep
     have hR := bpass_restart cf rn (sub0.map (ExprK.mapC cf.ι)) sub0 [] [] (some [])
     split at hstep
     · rename_i upd p b' hb
       obtain ⟨c, hc⟩ := hR.1 upd p b' hb
+      split_ifs at hstep
       simp only [Sum.inr.injEq, Prod.mk.injEq] at hstep
       obtain ⟨rfl, -, -⟩ := hstep
       intro kp hkp
@@ -450,6 +452,7 @@ theorem reached_chargedOK {cf : BCfg K₀ K} {sub0 : List (ExprK K₀)} {rn : BR
         exact ⟨hl, fun h => by simp at h, fun _ => ⟨by omega, c', hc'⟩⟩
     · rename_i ps b' hb
       have hps := hR.2.2 ps b' hb
+      split_ifs at hstep
       simp only [Sum.inr.injEq, Prod.mk.injEq] at hstep
       obtain ⟨rfl, -, -⟩ := hstep
       intro kp hkp
@@ -461,6 +464,7 @@ theorem reached_chargedOK {cf : BCfg K₀ K} {sub0 : List (ExprK K₀)} {rn : BR
         exact ⟨hl, fun _ => ⟨c', hc'⟩, fun h => absurd rfl h⟩
     · rename_i upd p b' hb
       obtain ⟨c, hc⟩ := hR.2.1 upd p b' hb
+      split_ifs at hstep
       simp only [Sum.inr.injEq, Prod.mk.injEq] at hstep
       obtain ⟨rfl, -, -⟩ := hstep
       intro kp hkp
@@ -487,5 +491,189 @@ theorem reached_charged_kinds (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (rn 
   exact reached_chargedOK hι hr
 
 end S12c
+
+
+/-! ## TB-S12a (restated, by construction) and TB-S12 (restated) -/
+
+section S12
+
+/-- A pass's refusals are never `outOfScope`. -/
+def BR.notOOS : BR K₀ K → Prop
+  | .fail (.outOfScope _) _ => False
+  | _ => True
+
+theorem apply_notOOS {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)} {b : BSt K₀ K}
+    {p : ℕ} {a : AnnC K} {L : List (LedgerE K)} {a0 : Option (AnnC K₀ × List (LedgerE K₀))}
+    {gen : Option Bool} {ev : List (ℕ × List ℚ × ℕ × ℕ)} {epos : List ℕ} {base : List (Piece K × Bool)}
+    {r : BR K₀ K} (h : b.apply cf sub sub0 p a L a0 gen ev epos base = r) : r.notOOS := by
+  subst h; unfold BSt.apply; split <;> trivial
+
+theorem logConstAnn_notOOS {cf : BCfg K₀ K} {b : BSt K₀ K} {N : ℕ} {k : List ℤ} {κ : K} {w : RefuseC}
+    (h : logConstAnn cf b N k κ = .error w) : ∀ m, w ≠ .outOfScope m := by
+  unfold logConstAnn at h
+  dsimp only at h
+  repeat' (split at h)
+  all_goals first | (cases h; done) | (cases h; intro m hm; cases hm) | skip
+
+theorem logRw_notOOS {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)} {b : BSt K₀ K}
+    {p : ℕ} {c : ExprK K} {r : BR K₀ K} (h : bstep.logRw cf sub sub0 b p c = r) : r.notOOS := by
+  subst h
+  unfold bstep.logRw
+  dsimp only
+  repeat' split
+  all_goals first | trivial | exact apply_notOOS rfl | skip
+  all_goals
+    rename_i hl
+    have hn := logConstAnn_notOOS hl
+    revert hn
+    rename_i w
+    cases w <;> simp [BR.notOOS]
+
+theorem foldl_pred {α : Type} (P : BR K₀ K → Prop) (f : BR K₀ K → α → BR K₀ K)
+    (hf : ∀ acc u, P acc → P (f acc u)) : ∀ (l : List α) acc, P acc → P (l.foldl f acc)
+  | [], _, h => h
+  | u :: l, acc, h => foldl_pred P f hf l (f acc u) (hf acc u h)
+
+theorem bstep_notOOS {cf : BCfg K₀ K} {rn : BRun K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)}
+    {b : BSt K₀ K} {p : ℕ} : (bstep cf rn sub sub0 b p).notOOS := by
+  unfold bstep
+  dsimp only
+  repeat' split
+  all_goals first | trivial | exact apply_notOOS rfl | exact logRw_notOOS rfl | skip
+  all_goals
+    refine foldl_pred BR.notOOS _ ?_ _ _ trivial
+    intro acc u hacc
+    cases acc with
+    | go bb =>
+      dsimp only
+      split
+      · trivial
+      · split
+        · trivial
+        · split <;> trivial
+    | _ => exact hacc
+
+theorem bpass_notOOS (cf : BCfg K₀ K) (rn : BRun K) (sub : List (ExprK K)) (sub0 : List (ExprK K₀))
+    (L : List (LedgerE K)) (epos : List ℕ) (L0 : Option (List (LedgerE K₀))) :
+    (bpass cf rn sub sub0 L epos L0).notOOS := by
+  unfold bpass
+  generalize List.range sub.length = ps
+  generalize (⟨StC.init, [], L, epos, [], [], [], L0.map fun L0 => (StC.init, [], L0), []⟩ : BSt K₀ K) = b
+  induction ps generalizing b with
+  | nil => rw [bpass.go]; trivial
+  | cons p ps ih =>
+    rw [bpass.go]
+    have := bstep_notOOS (cf := cf) (rn := rn) (sub := sub) (sub0 := sub0) (b := b) (p := p)
+    split
+    · exact ih _
+    · assumption
+
+/-- A restart charges a nonempty list of new, pairwise distinct pairs (by construction). -/
+theorem loopStep_inr {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)}
+    {rn rn' : BRun K} {tw tw' : Bool} {b : BSt K₀ K}
+    (h : loopStep cf sub sub0 rn tw = .inr (rn', tw', b)) :
+    ∃ new, new ≠ [] ∧ rn'.charged = rn.charged ++ new ∧ (∀ kp ∈ new, kp ∉ rn.charged) ∧ new.Nodup := by
+  unfold loopStep at h
+  dsimp only at h
+  split at h
+  all_goals first | (simp at h; done) | skip
+  all_goals
+    split_ifs at h with hf
+    simp only [Sum.inr.injEq, Prod.mk.injEq] at h
+    obtain ⟨rfl, -, -⟩ := h
+    simp only [Bool.not_eq_true', Bool.not_eq_false, Bool.and_eq_true, Bool.not_eq_true,
+      List.isEmpty_eq_false_iff, List.all_eq_true, decide_eq_true_eq, List.contains_iff_mem] at hf
+    refine ⟨_, hf.1.1, rfl, fun kp hkp hmem => ?_, hf.2⟩
+    have := hf.1.2 kp hkp
+    simp_all
+
+/-- A restart's outcome is a pass's result (never `outOfScope`) or the `"repeat"` refusal. -/
+theorem loopStep_inl {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)}
+    {rn rn' : BRun K} {tw tw' : Bool} {r : BR K₀ K}
+    (h : loopStep cf sub sub0 rn tw = .inl (r, rn', tw')) :
+    r.notOOS ∨ ∃ b, r = .fail (.outOfScope "repeat") b := by
+  unfold loopStep at h
+  dsimp only at h
+  have hb := bpass_notOOS cf rn sub sub0 [] [] (some [])
+  split at h
+  all_goals first
+    | (split_ifs at h <;> simp only [Sum.inl.injEq, Prod.mk.injEq, reduceCtorEq] at h <;>
+        obtain ⟨rfl, -, -⟩ := h <;> exact .inr ⟨_, rfl⟩)
+    | (simp only [Sum.inl.injEq, Prod.mk.injEq] at h; obtain ⟨rfl, -, -⟩ := h
+       exact .inl hb)
+
+theorem reached_nodup {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)} {rn : BRun K}
+    (hr : Reached cf sub sub0 rn) : rn.charged.Nodup := by
+  induction hr with
+  | init => exact List.nodup_nil
+  | step _ hstep ih =>
+    obtain ⟨new, -, he, hfresh, hnd⟩ := loopStep_inr hstep
+    rw [he, List.nodup_append]
+    exact ⟨ih, hnd, fun a ha b hb hab => hfresh b hb (hab ▸ ha)⟩
+
+/-- The fuel is never exhausted while the measure has room. -/
+theorem loopA_not_fuel {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)} (M : ℕ)
+    (hM : ∀ rn, Reached cf sub sub0 rn → rn.charged.length ≤ M) :
+    ∀ (f : ℕ) (rn : BRun K) (tw : Bool) (b : BSt K₀ K), Reached cf sub sub0 rn →
+      M < f + rn.charged.length → ∀ b', (loopA cf sub sub0 f rn tw b).1 ≠ .fail (.outOfScope "fuel") b'
+  | 0, rn, tw, b, hr, hlt, b' => by have := hM rn hr; omega
+  | f + 1, rn, tw, b, hr, hlt, b' => by
+    rw [loopA]
+    cases hs : loopStep cf sub sub0 rn tw with
+    | inl r =>
+      obtain ⟨r0, rn1, tw1⟩ := r
+      rcases loopStep_inl hs with h | ⟨bb, rfl⟩
+      · intro heq; simp only at heq; rw [heq] at h; exact h
+      · intro heq; simp only [BR.fail.injEq, RefuseC.outOfScope.injEq] at heq
+        exact absurd heq.1 (by decide)
+    | inr x =>
+      obtain ⟨rn', tw', b2⟩ := x
+      obtain ⟨new, hne, he, -, -⟩ := loopStep_inr hs
+      have hlen : rn.charged.length + 1 ≤ rn'.charged.length := by
+        rw [he, List.length_append]; have := List.length_pos_iff.mpr hne; omega
+      exact loopA_not_fuel M hM f rn' tw' b2 (.step hr hs) (by omega) b'
+
+/-- **TB-S12a (restated, the lead 2026-11-27, option 2). Each restart is charged to fresh pairs**,
+by construction: a restart that would charge an already-charged pair is refused (`"repeat"`), so
+every restart from reached choices appends a nonempty list and the whole list stays duplicate-free.
+(The signed-off text also assumed `sfIn e₀`; it is not needed.) -/
+theorem loopStep_fresh (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k))
+    (rn rn' : BRun (FQ (k + nEL e₀))) (tw tw' : Bool) (b : BSt (FQ k) (FQ (k + nEL e₀)))
+    (hr : Reached (cfFQ rep k (nEL e₀)) (e₀.mapC (cfFQ rep k (nEL e₀)).ι).subterms e₀.subterms rn)
+    (hstep : loopStep (cfFQ rep k (nEL e₀)) (e₀.mapC (cfFQ rep k (nEL e₀)).ι).subterms e₀.subterms
+      rn tw = .inr (rn', tw', b)) :
+    ∃ new, new ≠ [] ∧ rn'.charged = rn.charged ++ new ∧ rn'.charged.Nodup :=
+  have := reached_nodup (Reached.step hr hstep)
+  let ⟨new, hne, he, _, _⟩ := loopStep_inr hstep
+  ⟨new, hne, he, this⟩
+
+/-- **TB-S12 (restated, the lead 2026-11-27, option 2). The fuel suffices on every `sfIn` input**:
+under the `"repeat"` refusal at most `2·nEL e₀` restarts happen (TB-S12a with TB-S12b and TB-S12c),
+so `fuelOf e₀ = 2·nEL e₀ + 1` passes never run out. (The signed-off text assumed the class; with
+the refusal it holds without it. Completeness, TB-S8, must show the refusal never happens on
+in-class inputs.) -/
+theorem fuelOf_sufficient (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (hsf : sfIn e₀ = true) :
+    buildFQ rep k e₀ ≠ .error (.outOfScope "fuel") := by
+  have hι : Function.Injective (cfFQ rep k (nEL e₀)).ι := (liftHom k (nEL e₀)).injective
+  have hM : ∀ rn, Reached (cfFQ rep k (nEL e₀)) (e₀.mapC (cfFQ rep k (nEL e₀)).ι).subterms
+      e₀.subterms rn → rn.charged.length ≤ 2 * nEL e₀ :=
+    fun rn hr => charged_le e₀ rn (reached_charged_kinds rep k e₀ rn hr) (reached_nodup hr)
+  have hL := loopA_not_fuel (2 * nEL e₀) hM (fuelOf e₀) {} false BSt.init .init
+    (by simp [fuelOf])
+  unfold buildFQ buildC buildCT
+  dsimp only
+  split
+  · rename_i w b _ _ hla
+    intro heq
+    simp only [Except.error.injEq] at heq
+    split_ifs at heq with hw
+    · simp at heq
+    · subst heq; exact hL b (by rw [hla])
+  all_goals
+    intro heq
+    repeat' (split at heq)
+    all_goals simp at heq
+
+end S12
 
 end Risch.TB
