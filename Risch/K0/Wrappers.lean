@@ -1,6 +1,7 @@
 import Risch.GC.K.PrinComplete
 import Risch.GC.K.G4c
 import Risch.K0.CompatK
+import Risch.K0.Compat
 import Risch.GC.Div.G4c
 import Risch.G5.PrinComplete
 

@@ -1,4 +1,4 @@
-import Risch.K0.Compat
+import Risch.K0.CompatGC
 import Risch.GC.K.Defs
 
 /-!
