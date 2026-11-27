@@ -703,8 +703,68 @@ are new and pairwise distinct; otherwise the run refuses `outOfScope "repeat"`.
   - at most `2·nEL e₀` restarts (TB-S12a–c, `loopA_not_fuel`);
   - a pass never refuses `outOfScope` (`bstep_notOOS`, `bpass_notOOS`).
 
-**Measurement** (answers unchanged): started on the sample and the families at `4f587da8`; results
-below when they finish.
+**Measurement (answers unchanged; at `4f587da8`).** Compared with the previous run:
+
+- the sample: all 200 entries unchanged (statuses and answers; 36 timeouts, as before);
+- the families: every log of F0–F2 and G0–G5 identical, line for line.
+
+### L1 + L7: three exits not ruled out; the lead's `buildCT` fallback (2026-11-27)
+
+**Why stopped.** Of the builder's 17 `internal` exits, three could not be ruled out from the code:
+
+1. the re-check of pass 2's certificate: its ledger flags come from pass 2's visits, so an entry
+   used only together with other log entries with an odd coefficient becomes absolute and fails the
+   evenness check;
+2. the descent tower's regularity over `K₀`, which the builder does not check;
+3. `"genE: ledger"`, which needs `spanQS` on a zero target to return the zero vector.
+
+None was observed:
+
+- no `internal` in the sample or in the families' 1,558 certificates;
+- none in a probe of 2,880 small inputs (2,749 built, 129 `undefined`, 2 `rootOverLog`;
+  `~/scratch/adr55/s2/probe/`).
+
+**The lead's decision (2026-11-27), verbatim:**
+
+> Approved: buildCT re-checks pass 2's certificate, then pass 1's, then
+> pass 1's with its descent dropped, returning the first that passes
+> repOfC, internal only if all three fail. Make fallback use visible:
+> the trace records which candidate was returned, and the measurement
+> runs and corpus runner report every input that used a fallback
+> (expected zero today). Re-measure: no answer changes. Prove the
+> spanQS lemma (zero target → zero vector) for exit 3. Record the
+> decision in the ADR. Continue L1 + L7 on the reduced obligation
+> (pass 1's descent-free certificate always passes).
+
+**The change (`ca766d75`).**
+
+- TB-D5 `pickC` re-checks the candidates in order and returns the first that passes `repOfC`. The
+  refusal is `internal` only if every candidate fails; its reason is the first failure's.
+- `buildCT`'s result has a third component: the number of candidates skipped (`fallbackC`; `0`
+  means no fallback).
+- Fallback use is visible in three places:
+  - the measurement runner prints every input that used a fallback;
+  - the family probes print `fallback=` on every line;
+  - `Test/Adr55Build1.lean` guards that the fallback is unused on its inputs.
+- No repository corpus runner calls the tower builder yet (it is not routed), so the measurement
+  runner is the one that reports.
+- Proofs updated:
+  - TB-S5 (`buildC_checked`) re-proved through `pickC_ok`;
+  - TB-S12 through `pickC_ne_oos`.
+- The statement check was regenerated; its negative controls pass, including the refuse-everything
+  builder, still rejected at `complete` only.
+
+**Exit 3.** Proved (`Risch/TB/L17.lean`):
+
+- `spanQS_zero`: a zero target gives the zero vector, through P6's `solve` (`solve_zero`,
+  `solveArr_eq`);
+- `solveZ_zero`: pass 1 has no shifts, so `genE`'s second try always succeeds.
+
+**The reduced L7 obligation:** pass 1's certificate without its descent always passes `repOfC`.
+Its log entries are all exact by construction: each is created at a visit where it is the only log
+entry with an odd coefficient.
+
+**Re-measurement** at `ca766d75`: running; fallback counts and answer comparison below when done.
 
 
 ## Signed off (2026-11-25): the confirmation of TB-S12 and the fixes before stage 2
