@@ -192,4 +192,142 @@ theorem visitC_append' {σ : List K} {L : List (LedgerE K)} (R : List (LedgerE K
 
 end Prefix
 
+
+/-! ## L7: the walk along a pass -/
+
+section Walk
+
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [ConstSpan K]
+
+theorem foldlM_except_mono {α β ε : Type} (f g : α → β → Except ε α)
+    (hfg : ∀ x y z, f x y = .ok z → g x y = .ok z) :
+    ∀ (l : List β) (x z : α), l.foldlM f x = .ok z → l.foldlM g x = .ok z := by
+  intro l
+  induction l with
+  | nil => intro x z h; exact h
+  | cons y l ih =>
+    intro x z h
+    rw [List.foldlM_cons] at h ⊢
+    cases hv : f x y with
+    | error m => rw [hv] at h; cases h
+    | ok x1 =>
+      rw [hv] at h
+      rw [hfg x y x1 hv]
+      exact ih x1 z h
+
+theorem walkC_go_append {σ : List K} {L : List (LedgerE K)} (R : List (LedgerE K)) {sub : List (ExprK K)}
+    (vs : List (ℕ × AnnC K)) (s s' : StC K)
+    (h : vs.foldlM (fun s pa => visitC σ L sub s pa.1 pa.2) s = .ok s') :
+    vs.foldlM (fun s pa => visitC σ (L ++ R) sub s pa.1 pa.2) s = .ok s' :=
+  foldlM_except_mono _ _ (fun _ _ _ hv => visitC_append' R hv) vs s s' h
+
+/-- **The walk does not see ledger entries appended later** (L7). -/
+theorem walkC_append {σ : List K} {L : List (LedgerE K)} (R : List (LedgerE K)) {sub : List (ExprK K)}
+    {vs : List (ℕ × AnnC K)} {s : StC K} (h : walkC σ L sub vs = .ok s) :
+    walkC σ (L ++ R) sub vs = .ok s :=
+  walkC_go_append R vs _ _ h
+
+/-- One more visit at the end of a walk. -/
+theorem walkC_snoc {σ : List K} {L : List (LedgerE K)} {sub : List (ExprK K)} {vs : List (ℕ × AnnC K)}
+    {s s' : StC K} {p : ℕ} {a : AnnC K} (h : walkC σ L sub vs = .ok s)
+    (hv : visitC σ L sub s p a = .ok s') : walkC σ L sub (vs ++ [(p, a)]) = .ok s' := by
+  unfold walkC at h ⊢
+  rw [List.foldlM_append, h]
+  simp only [List.foldlM_cons, List.foldlM_nil]
+  show (Except.ok s >>= fun x => (visitC σ L sub x p a >>= pure)) = _
+  simp only [bind, Except.bind, hv, pure, Except.pure]
+
+end Walk
+
+
+/-! ## L7: the replay invariant along pass 1 -/
+
+section Replay
+
+variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+  [Field K] [DecidableEq K] [CharZero K] [ConstSpan K]
+
+/-- The builder's visits replay through the checker's walk, with the ledger as it stands. -/
+def WInv (cf : BCfg K₀ K) (sub : List (ExprK K)) (b : BSt K₀ K) : Prop :=
+  walkC cf.σ b.L sub b.anns = .ok b.s
+
+theorem apply_fields {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)} {b b' : BSt K₀ K}
+    {p : ℕ} {a : AnnC K} {L : List (LedgerE K)} {a0 : Option (AnnC K₀ × List (LedgerE K₀))}
+    {gen : Option Bool} {ev : List (ℕ × List ℚ × ℕ × ℕ)} {epos : List ℕ} {base : List (Piece K × Bool)}
+    (h : b.apply cf sub sub0 p a L a0 gen ev epos base = .go b') :
+    visitC cf.σ L sub b.s p a = .ok b'.s ∧ b'.anns = b.anns ++ [(p, a)] ∧ b'.L = L := by
+  unfold BSt.apply at h
+  cases hv : visitC cf.σ L sub b.s p a with
+  | error m => rw [hv] at h; cases h
+  | ok s' => rw [hv] at h; cases h; exact ⟨rfl, rfl, rfl⟩
+
+theorem apply_winv {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)} {b b' : BSt K₀ K}
+    {p : ℕ} {a : AnnC K} {L : List (LedgerE K)} {a0 : Option (AnnC K₀ × List (LedgerE K₀))}
+    {gen : Option Bool} {ev : List (ℕ × List ℚ × ℕ × ℕ)} {epos : List ℕ} {base : List (Piece K × Bool)}
+    (hw : WInv cf sub b) (hL : ∃ R, L = b.L ++ R)
+    (h : b.apply cf sub sub0 p a L a0 gen ev epos base = .go b') : WInv cf sub b' := by
+  obtain ⟨hv, ha, hl⟩ := apply_fields h
+  obtain ⟨R, rfl⟩ := hL
+  unfold WInv at hw ⊢
+  rw [ha, hl]
+  exact walkC_snoc (walkC_append R hw) hv
+
+theorem logConstAnn_ext {cf : BCfg K₀ K} {b : BSt K₀ K} {N : ℕ} {k : List ℤ} {κ : K}
+    {a : AnnC K} {L' : List (LedgerE K)} {isNew : Bool} (h : logConstAnn cf b N k κ = .ok (a, L', isNew)) :
+    ∃ R, L' = b.L ++ R := by
+  unfold logConstAnn at h
+  dsimp only at h
+  repeat' (split at h)
+  all_goals first
+    | (simp only [Except.ok.injEq, Prod.mk.injEq] at h; obtain ⟨-, rfl, -⟩ := h; exact ⟨_, rfl⟩)
+    | (simp only [Except.ok.injEq, Prod.mk.injEq] at h; obtain ⟨-, rfl, -⟩ := h; exact ⟨[], by simp⟩)
+    | (cases h; done)
+    | skip
+
+theorem logRw_winv {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)} {b b' : BSt K₀ K}
+    {p : ℕ} {c : ExprK K} (hw : WInv cf sub b) (h : bstep.logRw cf sub sub0 b p c = .go b') :
+    WInv cf sub b' := by
+  unfold bstep.logRw at h
+  dsimp only at h
+  repeat' (split at h)
+  all_goals first | (cases h; done) | skip
+  all_goals exact apply_winv hw (logConstAnn_ext ‹logConstAnn _ _ _ _ _ = Except.ok _›) h
+
+theorem bstep_go_winv {cf : BCfg K₀ K} {rn : BRun K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)}
+    {b b' : BSt K₀ K} {p : ℕ} (hw : WInv cf sub b) (h : bstep cf rn sub sub0 b p = .go b') :
+    WInv cf sub b' := by
+  unfold bstep at h
+  dsimp only at h
+  repeat' (split at h)
+  all_goals first | (cases h; done) | skip
+  all_goals first
+    | (refine apply_winv hw ?_ h; first | exact ⟨_, rfl⟩ | exact ⟨[], (List.append_nil _).symm⟩)
+    | exact logRw_winv hw h
+    | exact (‹∀ (b' : BSt K₀ K), _ = BR.go b' → False› _ h).elim
+    | (cases h
+       have hW := apply_winv hw ⟨[], (List.append_nil _).symm⟩
+         ‹BSt.apply _ _ _ _ _ _ _ _ (some true) _ _ _ = BR.go _›
+       exact hW)
+    | (refine logRw_winv (foldl_go_inv _ (WInv cf sub) ?_ _ _ ?_ _ ‹List.foldl _ _ _ = BR.go _›) h
+       · intro acc u hacc bb' hf
+         cases acc with
+         | go bb =>
+           dsimp only at hf
+           split at hf
+           · exact hacc _ (by rw [hf])
+           · split at hf
+             · exact hacc _ (by rw [hf])
+             · split at hf
+               · rename_i s' hvis
+                 cases hf
+                 have hW : WInv cf sub bb := hacc bb rfl
+                 exact walkC_snoc hW hvis
+               · cases hf
+         | _ => simp at hf
+       · intro bb hbb; cases hbb; exact hw)
+    | skip
+  all_goals done
+
+end Replay
+
 end Risch.TB
