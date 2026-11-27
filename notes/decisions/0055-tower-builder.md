@@ -766,6 +766,60 @@ entry with an odd coefficient.
 
 **Re-measurement** at `ca766d75`: running; fallback counts and answer comparison below when done.
 
+### The line-count checkpoint and the split of stage 2 (2026-11-27)
+
+**Status at the checkpoint.** Stage 2 had added 2,863 Lean lines:
+
+- `Risch/TB/Absorbed.lean` 750: TB-S7 on the positivity witness;
+- `Risch/TB/Fuel.lean` 689: TB-S12a–c and TB-S12 restated;
+- `Risch/TB/L17.lean` 1,123: the reduced L7 obligation `pass1_cert_ok`, `spanQS_zero`, and the pass-1
+  invariants;
+- definitions and tests.
+
+**Projection** (raw lines):
+
+| piece | projected |
+|---|---|
+| L1 + L7 remainder (the per-branch `internal` exits of pass 1) | 800–1,200 |
+| L6 | 400–800 |
+| TB-S8a | about 400 |
+| L2 | about 1,200 |
+| L3 + L4 | about 500 |
+| L5 | about 600 |
+| TB-S8 and the statement check | about 600 |
+
+This puts the 4,000-line checkpoint at about 4,500–5,000 lines before L5, and stage 2's total at
+about 7,000–8,500 against the 7,800 trigger.
+
+**The lead's decision (2026-11-27), verbatim:**
+
+> Decision: split stage 2. Stage 2a: the L1 + L7 remainder, L6 and
+> TB-S8a, plus what's proved (TB-S7, TB-S12a–c and TB-S12, the L7
+> obligation pass1_cert_ok, the fallback, spanQS_zero); its own
+> statement check and gate. Stage 2b: L2, L3 + L4, L5 and TB-S8's
+> assembly, with its own stop trigger at 4,500 lines. The pinned
+> stage-2 propositions are split accordingly (those 2b proves stay
+> pinned as propositions through 2a's gate). Record the split and the
+> projection in the ADR. Continue 2a; stop for trust-base sign-off
+> before its gate.
+
+**The pinned stage-2 statements, by sub-stage.**
+
+| statement | sub-stage | note |
+|---|---|---|
+| TB-S7 `absorbed_nonvacuous` | 2a | proved |
+| TB-S12a `loopStep_fresh` | 2a | proved, restated |
+| TB-S12b `charged_le` | 2a | proved |
+| TB-S12c `reached_charged_kinds` | 2a | proved |
+| TB-S12 `fuelOf_sufficient` | 2a | proved, restated |
+| TB-S8a `sfIn_towerSF` | 2a | — |
+| TB-S6 `buildFQ_refused_meaning` | 2b | stays a stated proposition through 2a's gate |
+| TB-S8 `buildFQ_complete` | 2b | stays a stated proposition through 2a's gate |
+
+TB-S6's `internal ↦ False` clause is 2a's work: L1 + L7 and L6, proved as a separate lemma. Its
+`undefined` and `rootOverLog` clauses need L3–L5 and are 2b's. Stage 2a's trigger is the rest of
+the original 7,800; stage 2b has its own trigger at 4,500 lines.
+
 
 ## Signed off (2026-11-25): the confirmation of TB-S12 and the fixes before stage 2
 
