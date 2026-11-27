@@ -1120,4 +1120,170 @@ theorem pass1_cert_ok (cf : BCfg K₀ K) (rn : BRun K) (e₀ : ExprK K₀) (hσ 
 
 end Pass1
 
+
+/-! ## L1: pass 1's shifts are zero -/
+
+section Shifts
+
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [ConstSpan K]
+
+theorem visitC_sh_zero {σ : List K} {L : List (LedgerE K)} {sub : List (ExprK K)} {s s' : StC K} {p : ℕ}
+    {a : AnnC K} (hs : ∀ y ∈ s.sh, y = 0) (h : visitC σ L sub s p a = .ok s')
+    (hL : ∀ hh, a = .genL hh → hh = 0) (hW : ∀ u hh, a = .genW u hh → hh = 0) : ∀ y ∈ s'.sh, y = 0 := by
+  cases a with
+  | genW u hh =>
+    obtain ⟨st, rfl⟩ := visitC_genW_eq h
+    intro y hy
+    simp only [StC.pushW, List.mem_append, List.mem_singleton] at hy
+    rcases hy with hy | rfl
+    · exact hs y hy
+    · exact hW u _ rfl
+  | _ =>
+    obtain ⟨-, hv⟩ := visitC_ok (fun u hh h => by cases h) h
+    cases hv <;> first
+      | exact hs
+      | (intro y hy
+         simp only [StC.push, List.mem_append, List.mem_singleton] at hy
+         rcases hy with hy | rfl
+         · exact hs y hy
+         · first | rfl | exact hL _ rfl)
+
+end Shifts
+
+
+section ShiftStep
+
+variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+  [Field K] [DecidableEq K] [CharZero K] [ConstSpan K]
+
+theorem lookD_nil {α : Type} (p : ℕ) (d : α) : lookD ([] : List (ℕ × α)) p d = d := rfl
+
+theorem logRw_sinv {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)} {b b' : BSt K₀ K}
+    {p : ℕ} {c : ExprK K} (hs : ∀ y ∈ b.s.sh, y = 0) (h : bstep.logRw cf sub sub0 b p c = .go b') :
+    ∀ y ∈ b'.s.sh, y = 0 := by
+  unfold bstep.logRw at h
+  dsimp only at h
+  repeat' (split at h)
+  all_goals first | (cases h; done) | skip
+  all_goals
+    obtain ⟨N', k', m', ha⟩ := logConstAnn_rwL ‹logConstAnn _ _ _ _ _ = Except.ok _›
+    refine visitC_sh_zero hs (apply_fields h).1 ?_ ?_ <;> intros <;> simp_all
+
+theorem bstep_go_sinv {cf : BCfg K₀ K} {rn : BRun K} (hrn : rn.shift = []) {sub : List (ExprK K)}
+    {sub0 : List (ExprK K₀)} {b b' : BSt K₀ K} {p : ℕ} (hs : ∀ y ∈ b.s.sh, y = 0)
+    (h : bstep cf rn sub sub0 b p = .go b') : ∀ y ∈ b'.s.sh, y = 0 := by
+  unfold bstep at h
+  dsimp only at h
+  repeat' (split at h)
+  all_goals first | (cases h; done) | skip
+  all_goals first
+    | exact logRw_sinv hs h
+    | exact (‹∀ (b' : BSt K₀ K), _ = BR.go b' → False› _ h).elim
+    | (rcases try_genE ‹(_ <|> _) = some _› with ⟨m, hm⟩ | ⟨m, hm⟩ <;>
+        exact (‹∀ (d : ℕ) (cv : List ℤ) (q : K) (m : List ℤ), _ = AnnC.genE d cv q m → False› _ _ _ _ hm).elim)
+    | (refine visitC_sh_zero hs (apply_fields h).1 ?_ ?_ <;> intros <;> simp_all [lookD_nil]; done)
+    | (cases h
+       have hap := ‹BSt.apply _ _ _ _ _ _ _ _ (some true) _ _ _ = BR.go _›
+       have hS := visitC_sh_zero hs (apply_fields hap).1 (by intros; simp_all) (by intros; simp_all)
+       exact hS)
+    | skip
+  all_goals
+    refine logRw_sinv ?_ h
+    refine foldl_go_inv _ (fun bb : BSt K₀ K => ∀ y ∈ bb.s.sh, y = 0) ?_ _ _ ?_ _ ‹List.foldl _ _ _ = BR.go _›
+    · intro acc u hacc bb' hf
+      cases acc with
+      | go bb =>
+        dsimp only at hf
+        split at hf
+        · exact hacc _ (by rw [hf])
+        · split at hf
+          · exact hacc _ (by rw [hf])
+          · split at hf
+            · rename_i s' hvis
+              cases hf
+              exact visitC_sh_zero (hacc bb rfl) hvis (fun hh ha => by cases ha)
+                (fun u' hh' ha => by cases ha; rw [hrn]; rfl)
+            · cases hf
+      | _ => simp at hf
+    · intro bb hbb; cases hbb; exact hs
+
+end ShiftStep
+
+
+section Count
+
+variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+  [Field K] [DecidableEq K] [CharZero K] [ConstSpan K]
+
+theorem logConstAnn_grow {cf : BCfg K₀ K} {b : BSt K₀ K} {N : ℕ} {k : List ℤ} {κ : K}
+    {a : AnnC K} {L' : List (LedgerE K)} {isNew : Bool} (h : logConstAnn cf b N k κ = .ok (a, L', isNew)) :
+    ∃ R, L' = b.L ++ R ∧ R.length ≤ 1 := by
+  unfold logConstAnn at h
+  dsimp only at h
+  repeat' (split at h)
+  all_goals first
+    | (simp only [Except.ok.injEq, Prod.mk.injEq] at h; obtain ⟨-, rfl, -⟩ := h
+       exact ⟨[], (List.append_nil _).symm, Nat.zero_le _⟩)
+    | (simp only [Except.ok.injEq, Prod.mk.injEq] at h; obtain ⟨-, rfl, -⟩ := h
+       exact ⟨_, rfl, le_refl _⟩)
+    | (cases h; done)
+
+theorem logRw_grow {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)} {b b' : BSt K₀ K}
+    {p : ℕ} {c : ExprK K} (h : bstep.logRw cf sub sub0 b p c = .go b') :
+    ∃ R, b'.L = b.L ++ R ∧ R.length ≤ 1 := by
+  unfold bstep.logRw at h
+  dsimp only at h
+  repeat' (split at h)
+  all_goals first | (cases h; done) | skip
+  all_goals
+    rw [(apply_fields h).2.2]
+    exact logConstAnn_grow ‹logConstAnn _ _ _ _ _ = Except.ok _›
+
+/-- **A step adds at most one ledger entry, and only at an exp or log position.** -/
+theorem bstep_go_grow {cf : BCfg K₀ K} {rn : BRun K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)}
+    {b b' : BSt K₀ K} {p : ℕ} (h : bstep cf rn sub sub0 b p = .go b') :
+    ∃ R, b'.L = b.L ++ R ∧ R.length ≤ (match sub[p]? with
+      | some (.exp _) | some (.log _) => 1 | _ => 0) := by
+  unfold bstep at h
+  dsimp only at h
+  repeat' (split at h)
+  all_goals first | (cases h; done) | skip
+  all_goals first
+    | (refine (fun hR => ?_) (logRw_grow h); obtain ⟨R, hR, hl⟩ := hR; refine ⟨R, hR, ?_⟩; simp_all; done)
+    | exact (‹∀ (b' : BSt K₀ K), _ = BR.go b' → False› _ h).elim
+    | (rcases try_genE ‹(_ <|> _) = some _› with ⟨m, hm⟩ | ⟨m, hm⟩ <;>
+        exact (‹∀ (d : ℕ) (cv : List ℤ) (q : K) (m : List ℤ), _ = AnnC.genE d cv q m → False› _ _ _ _ hm).elim)
+    | (refine ⟨[], ?_, Nat.zero_le _⟩; rw [(apply_fields h).2.2, List.append_nil]; done)
+    | (refine ⟨_, (apply_fields h).2.2, ?_⟩; simp_all; done)
+    | skip
+  all_goals first
+    | (cases h
+       have hL := (apply_fields ‹BSt.apply _ _ _ _ _ _ _ _ (some true) _ _ _ = BR.go _›).2.2
+       exact ⟨[], by simpa using hL, Nat.zero_le _⟩)
+    | skip
+  all_goals
+    obtain ⟨R, hR, hl⟩ := logRw_grow h
+    refine ⟨R, ?_, ?_⟩
+    swap; · simp_all
+    rw [hR]
+    congr 1
+    refine foldl_go_inv _ (fun bb : BSt K₀ K => bb.L = b.L) ?_ _ _ ?_ _ ‹List.foldl _ _ _ = BR.go _›
+    · intro acc u hacc bb' hf
+      cases acc with
+      | go bb =>
+        dsimp only at hf
+        split at hf
+        · exact hacc _ (by rw [hf])
+        · split at hf
+          · exact hacc _ (by rw [hf])
+          · split at hf
+            · cases hf; exact hacc bb rfl
+            · cases hf
+      | _ => simp at hf
+    · intro bb hbb; cases hbb; rfl
+
+
+
+end Count
+
 end Risch.TB
