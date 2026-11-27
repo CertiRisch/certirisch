@@ -14,7 +14,7 @@ check has teeth (CLAUDE.md rules 9, 9b), in four parts:
    check, the evenness of absolute coefficients, the ledger over `K₀`, the shift witnesses), the
    flag's meanings (TB-D7), a structure's field and default, an inductive's constructor.
 2. **The text checks.** The theorem copies must be the signed-off draft's text
-   (`notes/decisions/0055-draft/signed/Draft.lean`; TB-S11 the restated text frozen below), and each
+   (the 0055-draft/signed draft's texts, frozen below as `SIGNED`; TB-S11 the restated text), and each
    stage-2 proposition `<name>_P` must be `∀ binders, conclusion` of the draft's theorem, whitespace
    aside. A stated proposition compiles whatever its text, so its perturbations (below) must be
    caught here.
@@ -41,7 +41,6 @@ import proclimit  # noqa: E402  (Lean's memory cap)
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "Test" / "Adr55Statements.lean"
-DRAFT = ROOT / "notes" / "decisions" / "0055-draft" / "signed" / "Draft.lean"
 SCRATCH = Path(os.path.expanduser("~/scratch"))
 
 STAGE1 = ["liftPair_resp", "liftFn_hom", "LvlK.mapF_hom", "npowBGo_eq", "npowB_eq", "zpowB_eq",
@@ -50,6 +49,38 @@ STAGE1 = ["liftPair_resp", "liftFn_hom", "LvlK.mapF_hom", "npowBGo_eq", "npowB_e
           "cS_real", "exists_algIndep_reals", "exists_realK", "x_in_class", "builder_builds_x"]
 STAGE2 = ["buildFQ_refused_meaning", "absorbed_nonvacuous", "buildFQ_complete", "sfIn_towerSF",
           "loopStep_fresh", "charged_le", "reached_charged_kinds", "fuelOf_sufficient"]
+# The signed-off draft's statements (v5, signed off 2026-11-25), frozen here: the draft lives under
+# the documentation tree, which no check may read (scripts/ci_local/docs_only.sh's tripwire)
+SIGNED = {
+    "liftPair_resp": "theorem liftPair_resp (j : ℕ) (x y : FQpair k) (h : (FQpair.setoid k).r x y) :\n    (FQpair.setoid (k + j)).r (liftPair j x) (liftPair j y)",
+    "liftFn_hom": "theorem liftFn_hom (j : ℕ) :\n    liftFn (k := k) j 1 = 1 ∧ (∀ x y, liftFn (k := k) j (x * y) = liftFn j x * liftFn j y) ∧\n      liftFn (k := k) j 0 = 0 ∧ (∀ x y, liftFn (k := k) j (x + y) = liftFn j x + liftFn j y)",
+    "LvlK.mapF_hom": "theorem LvlK.mapF_hom (φ : K →+* K') (n : ℕ) :\n    ∃ ψ : LvlK K n →+* LvlK K' n, ⇑ψ = LvlK.mapF φ n ∧ ψ (LvlK.x n) = LvlK.x n ∧\n      ∀ c, ψ (LvlK.cst n c) = LvlK.cst n (φ c)",
+    "npowBGo_eq": "theorem npowBGo_eq {M : Type*} [Monoid M] :\n    ∀ (f : ℕ) (acc base : M) (n : ℕ), n < 2 ^ f → npowBGo f acc base n = acc * base ^ n",
+    "npowB_eq": "theorem npowB_eq {M : Type*} [Monoid M] (b : M) (n : ℕ) : npowB b n = b ^ n",
+    "zpowB_eq": "theorem zpowB_eq {G : Type*} [DivisionRing G] (b : G) (z : ℤ) : zpowB b z = b ^ z",
+    "repOfC_sound": "theorem repOfC_sound (ι : K₀ → K) (J : ℕ) (σ : List K) (e : ExprK K) (c : RepCertC K₀ K)\n    (o : RepOutC K₀ K) (h : repOfC ι J σ e c = .ok o) (hd : o.descent = none)\n    (hW : c.hasW = false) {C L : Type u} [Field C] [Field L] [Differential L] [Algebra C L] :\n    IsRegularTowerK o.T ∧ (∀ p < e.subterms.length, ∃ v, (p, v) ∈ o.vals) ∧\n    ∀ (κ' : K →+* C), (∀ c, (algebraMap C L (κ' c))′ = 0) → ∀ (S : ExpLog L) (X : L), X′ = 1 →\n      ∀ κ : K₀ →+* C, (∀ c₀, κ' (ι c₀) = κ c₀) → CertInA ι σ c o κ (σ.map κ') S →\n      LedgerConsistent σ o.ledger κ' S → e.Defined ((algebraMap C L).comp κ') S X →\n      ∃ φ : LvlK K o.n →+* L, IsRepK ((algebraMap C L).comp κ') e.subterms o.T o.vals S X φ ∧\n        φ o.top = e.eval ((algebraMap C L).comp κ') S X",
+    "walk_specialize": "theorem walk_specialize (ι : K₀ → K) (J : ℕ) (σ : List K) (e₀ : ExprK K₀) (c : RepCertC K₀ K)\n    (o : RepOutC K₀ K) (h : repOfC ι J σ (e₀.mapC ι) c = .ok o) (hW : c.hasW = false)\n    {C L : Type u} [Field C] [CharZero C] [Field L] [Differential L] [Algebra C L]\n    (κ : K₀ →+* C) (hconst : ∀ c : C, (algebraMap C L c)′ = 0) (S : ExpLog L) (X : L)\n    (hX : X′ = 1) (hLD : LedgerDefined ι o.ledger κ S) (s : List C)\n    (hs : LedgerValues ι J o.ledger κ S s) (hA : CertInA ι σ c o κ s S)\n    (hdef : e₀.Defined ((algebraMap C L).comp κ) S X) :\n    ∃ (R : Subring (LvlK K o.n)) (ψ' : R →+* L),\n      (∀ a (ha : a ∈ R), ∃ hD : o.T.D a ∈ R, ψ' ⟨_, hD⟩ = (ψ' ⟨a, ha⟩)′) ∧\n      ∀ p v, (p, v) ∈ o.vals → ∃ hv : v ∈ R,\n        ψ' ⟨v, hv⟩ = (e₀.subterms.getD p .x).eval ((algebraMap C L).comp κ) S X",
+    "repOfC_specialize": "theorem repOfC_specialize (ι : K₀ → K) (ιh : K₀ →+* K) (hι : ⇑ιh = ι) (J : ℕ) (σ : List K)\n    (e₀ : ExprK K₀) (c : RepCertC K₀ K) (o : RepOutC K₀ K) (h : repOfC ι J σ (e₀.mapC ι) c = .ok o)\n    (T₀ : TowerK K₀ o.n) (top₀ : LvlK K₀ o.n) (hd : o.descent = some (T₀, top₀))\n    (hW : c.hasW = false)\n    {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L] [Differential L] [Algebra C L]\n    (κ : K₀ →+* C) (hconst : ∀ c : C, (algebraMap C L c)′ = 0)\n    (hC : ∀ y : L, y′ = 0 → y ∈ (algebraMap C L).range) (S : ExpLog L) (X : L) (hX : X′ = 1)\n    (hLD : LedgerDefined ι o.ledger κ S) (s : List C)\n    (hs : LedgerValues ι J o.ledger κ S s) (hA : CertInA ι σ c o κ s S)\n    (hdef : e₀.Defined ((algebraMap C L).comp κ) S X) :\n    IsRegularTowerK T₀ ∧ ∃ ρ : LvlK K₀ o.n →+* L, (∀ a, ρ (T₀.D a) = (ρ a)′) ∧\n      ρ (LvlK.x o.n) = X ∧ (∀ c, ρ (LvlK.cst o.n c) = algebraMap C L (κ c)) ∧\n      ρ top₀ = e₀.eval ((algebraMap C L).comp κ) S X",
+    "integrateC_sound": "theorem integrateC_sound (R : RunC K₀ K) (ιh : K₀ →+* K) (hι : ⇑ιh = R.cf.ι) (e₀ : ExprK K₀)\n    {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L] [Differential L] [Algebra C L]\n    (κ : K₀ →+* C) (hconst : ∀ c : C, (algebraMap C L c)′ = 0)\n    (hC : ∀ y : L, y′ = 0 → y ∈ (algebraMap C L).range) (S : ExpLog L) (X : L) (hX : X′ = 1)\n    (hgen : IntermediateField.adjoin C\n      (insert X {y | ∃ s ∈ e₀.subterms, y = s.eval ((algebraMap C L).comp κ) S X}) = ⊤)\n    (hdef : e₀.Defined ((algebraMap C L).comp κ) S X) (hyp : (integrateC R e₀).Hyp κ S) :\n    (integrateC R e₀).Holds κ S X",
+    "integrateC_viaP": "theorem integrateC_viaP (R : RunC K₀ K) (e₀ : ExprK K₀) (c : RepCertK) (o : RepOutK K₀)\n    (h : repOfS e₀ c = .ok o) (hL : logTowerB o.T = true) (r : RischResultK o.T o.top)\n    (hP : integrateP buildS e₀ = .ran c o h hL r) :\n    integrateC R e₀ = .viaP (.ran c o h hL r)",
+    "buildC_checked": "theorem buildC_checked (cf : BCfg K₀ K) (e₀ : ExprK K₀) (c : RepCertC K₀ K)\n    (h : buildC cf e₀ = .ok c) : ∃ o, repOfC cf.ι cf.J cf.σ (e₀.mapC cf.ι) c = .ok o",
+    "logIndepFQ_sound": "theorem logIndepFQ_sound (rep : FQRep) (k J : ℕ) (bs : List (FQ (k + J))) (κ : FQ (k + J))\n    (h : (FQOps.opsFQ rep k J).logIndep bs κ = true) :\n    ∀ m : Fin (bs ++ [κ]).length → ℤ, (∏ i, (bs ++ [κ]).get i ^ m i) ^ 2 = 1 → m = 0",
+    "ledgerFreeB_sound": "theorem ledgerFreeB_sound (rep : FQRep) (k J : ℕ) (Lg : List (LedgerE (FQ (k + J))))\n    (h : ledgerFreeB (cfFQ rep k J) Lg = true) : LedgerFree (symsFQ k J) Lg",
+    "cS_div": "theorem cS_div (r : ℝ) (d : ℕ) (hd : 0 < d) : ∀ a ∈ (cS r).A, a / (d : M (r : ℂ)) ∈ (cS r).A",
+    "cS_real": "theorem cS_real (r x : ℝ) : algebraMap ℂ (M (r : ℂ)) (x : ℂ) ∈ (cS r).A",
+    "exists_algIndep_reals": "theorem exists_algIndep_reals (n : ℕ) : ∃ γ : Fin n → ℝ, AlgebraicIndependent ℚ γ",
+    "exists_realK": "theorem exists_realK (k : ℕ) : ∃ κ : FQ k →+* ℂ, RealK κ",
+    "x_in_class": "theorem x_in_class (k : ℕ) (κ : FQ k →+* ℂ) (r : ℝ) :\n    (ExprK.x : ExprK (FQ k)).Defined ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) ∧\n    ChainTrans (C := ℂ) ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) (ExprK.x : ExprK (FQ k)) ∧\n    sfIn (ExprK.x : ExprK (FQ k)) = true",
+    "builder_builds_x": "theorem builder_builds_x (k : ℕ) (T : TowerBuilderFQ k) (rep : FQRep) :\n    ∃ c, T.build rep .x = .ok c",
+    "buildFQ_refused_meaning": "theorem buildFQ_refused_meaning (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (why : RefuseC)\n    (h : buildFQ rep k e₀ = .error why) : why.Meaning e₀",
+    "absorbed_nonvacuous": "theorem absorbed_nonvacuous (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (κ : FQ k →+* ℂ) (r : ℝ)\n    (hκ : RealK κ) (hdef : e₀.Defined ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)))\n    (c : RepCertC (FQ k) (FQ (k + nEL e₀))) (hW : c.hasW = false)\n    (o : RepOutC (FQ k) (FQ (k + nEL e₀)))\n    (h : repOfC (cfFQ rep k (nEL e₀)).ι (nEL e₀) (cfFQ rep k (nEL e₀)).σ\n      (e₀.mapC (cfFQ rep k (nEL e₀)).ι) c = .ok o)\n    (T₀ : TowerK (FQ k) o.n) (top₀ : LvlK (FQ k) o.n) (hd : o.descent = some (T₀, top₀)) :\n    LedgerDefined (cfFQ rep k (nEL e₀)).ι o.ledger κ (cS r) ∧\n      ∃ s, LedgerValues (cfFQ rep k (nEL e₀)).ι (nEL e₀) o.ledger κ (cS r) s ∧\n        CertInA (cfFQ rep k (nEL e₀)).ι (cfFQ rep k (nEL e₀)).σ c o κ s (cS r)",
+    "buildFQ_complete": "theorem buildFQ_complete (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (κ : FQ k →+* ℂ) (r : ℝ)\n    (hκ : RealK κ) (hdef : e₀.Defined ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)))\n    (hch : ChainTrans (C := ℂ) ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) e₀)\n    (hsf : sfIn e₀ = true) : ∃ c, buildFQ rep k e₀ = .ok c",
+    "sfIn_towerSF": "theorem sfIn_towerSF (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (hsf : sfIn e₀ = true)\n    (c : RepCertC (FQ k) (FQ (k + nEL e₀))) (hb : buildFQ rep k e₀ = .ok c)\n    (o : RepOutC (FQ k) (FQ (k + nEL e₀)))\n    (h : repOfC (cfFQ rep k (nEL e₀)).ι (nEL e₀) (cfFQ rep k (nEL e₀)).σ\n      (e₀.mapC (cfFQ rep k (nEL e₀)).ι) c = .ok o) :\n    ∀ j : Fin o.n, ∃ w₀ : LvlK (FQ k) o.n, LvlK.mapF (cfFQ rep k (nEL e₀)).ι o.n w₀ = o.T.w j",
+    "loopStep_fresh": "theorem loopStep_fresh (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (hsf : sfIn e₀ = true)\n    (rn rn' : BRun (FQ (k + nEL e₀))) (tw tw' : Bool) (b : BSt (FQ k) (FQ (k + nEL e₀)))\n    (hr : Reached (cfFQ rep k (nEL e₀)) (e₀.mapC (cfFQ rep k (nEL e₀)).ι).subterms e₀.subterms rn)\n    (hstep : loopStep (cfFQ rep k (nEL e₀)) (e₀.mapC (cfFQ rep k (nEL e₀)).ι).subterms e₀.subterms\n      rn tw = .inr (rn', tw', b)) :\n    ∃ new, new ≠ [] ∧ rn'.charged = rn.charged ++ new ∧ rn'.charged.Nodup",
+    "charged_le": "theorem charged_le (e₀ : ExprK K₀) (rn : BRun K)\n    (hc : ∀ kp ∈ rn.charged, kp.2 < e₀.subterms.length ∧\n      (kp.1 = 2 → ∃ c, e₀.subterms.getD kp.2 .x = .log c) ∧\n      (kp.1 ≠ 2 → kp.1 < 2 ∧ ∃ c, e₀.subterms.getD kp.2 .x = .exp c))\n    (hnd : rn.charged.Nodup) : rn.charged.length ≤ 2 * nEL e₀",
+    "reached_charged_kinds": "theorem reached_charged_kinds (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (rn : BRun (FQ (k + nEL e₀)))\n    (hr : Reached (cfFQ rep k (nEL e₀)) (e₀.mapC (cfFQ rep k (nEL e₀)).ι).subterms e₀.subterms rn) :\n    ∀ kp ∈ rn.charged, kp.2 < e₀.subterms.length ∧\n      (kp.1 = 2 → ∃ c, e₀.subterms.getD kp.2 .x = .log c) ∧\n      (kp.1 ≠ 2 → kp.1 < 2 ∧ ∃ c, e₀.subterms.getD kp.2 .x = .exp c)",
+    "fuelOf_sufficient": "theorem fuelOf_sufficient (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (κ : FQ k →+* ℂ) (r : ℝ)\n    (hκ : RealK κ) (hdef : e₀.Defined ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)))\n    (hch : ChainTrans (C := ℂ) ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) e₀)\n    (hsf : sfIn e₀ = true) : buildFQ rep k e₀ ≠ .error (.outOfScope \"fuel\")",
+}
 # TB-S11 as restated (the lead, 2026-11-26: `Lg (b²)` for every log entry), frozen
 RESTATED = {"ledgerFree_values": """theorem ledgerFree_values (ιh : K₀ →+* K) (σ : List K) (Lg : List (LedgerE K))
     (hF : LedgerFree σ Lg) {C L : Type u} [Field C] [CharZero C] [Field L] [Differential L]
@@ -235,17 +266,17 @@ def as_prop(thm):
     return None
 
 
-def text_check(src, draft):
+def text_check(src):
     """The theorem copies are the draft's text (TB-S11: the restated text); each stage-2 proposition
     is the draft's theorem as `∀ binders, conclusion`. Returns the list of failures."""
     fails = []
     for n in STAGE1:
-        want = RESTATED.get(n) or decl_text(draft, "theorem", n)
+        want = RESTATED.get(n) or SIGNED.get(n)
         got = decl_text(src, "theorem", n)
         if want is None or got is None or norm(want) != norm(got):
             fails.append(f"text: theorem {n} is not the signed-off text")
     for n in STAGE2:
-        want = decl_text(draft, "theorem", n)
+        want = SIGNED.get(n)
         m = re.search(r"^def " + re.escape(n) + r"_P : Prop :=\n(.*?)(?=\n\n|\nopen |\n--)", src, re.M | re.S)
         if want is None or m is None or as_prop(want) != norm(m.group(1)):
             fails.append(f"text: stage-2 proposition {n}_P is not the signed-off statement")
@@ -270,14 +301,13 @@ def main():
     SCRATCH.mkdir(parents=True, exist_ok=True)
     work = Path(tempfile.mkdtemp(prefix="test_adr55_statements-", dir=SCRATCH))
     src = SRC.read_text(encoding="utf-8")
-    draft = DRAFT.read_text(encoding="utf-8")
     fails, todo = [], []
     for name, old, new in HONEST:
         if old is not None and src.count(old) != 1:
             fails.append(f"{name}: pattern occurs {src.count(old)} times")
             continue
         text = src if old is None else src.replace(old, new)
-        tf = text_check(text, draft)
+        tf = text_check(text)
         if tf:
             fails.append(f"{name}: text check failed: {tf}")
         todo.append(("honest", name, text, None))
@@ -290,7 +320,7 @@ def main():
         if src.count(old) != 1:
             fails.append(f"{name}: pattern occurs {src.count(old)} times (the file changed?)")
             continue
-        if not text_check(src.replace(old, new), draft):
+        if not text_check(src.replace(old, new)):
             fails.append(f"{name}: perturbed text passed the text check")
     todo.append(("trivial", "refuse-everything builder", src + TRIVIAL, None))
     with ThreadPoolExecutor(max_workers=jobs) as ex:
