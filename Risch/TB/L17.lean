@@ -1701,6 +1701,219 @@ theorem combB_place (σ : List K) : ∀ (L : List (LedgerE K)) (k : ℕ) (lgm ex
         simp [prodX, LedgerE.b]
         ring
 
+
+theorem prodX_scale (ps : List (ℕ × K)) (c : ℕ) : ∀ n : List ℤ,
+    prodX ps (n.map ((c : ℤ) * ·)) = prodX ps n ^ c := by
+  induction ps with
+  | nil => intro n; simp [prodX]
+  | cons x ps ih =>
+    intro n
+    cases n with
+    | nil => simp [prodX]
+    | cons z n =>
+      have := ih n
+      simp only [prodX, List.map_cons, List.zip_cons_cons, List.foldr_cons] at this ⊢
+      rw [this, zpowB_eq, zpowB_eq, mul_pow, mul_comm (c : ℤ) z, zpow_mul]
+      norm_cast
+
+theorem prodX_zeros (ps : List (ℕ × K)) (n : List ℤ) (h : ∀ z ∈ n, z = 0) : prodX ps n = 1 := by
+  induction ps generalizing n with
+  | nil => simp [prodX]
+  | cons x ps ih =>
+    cases n with
+    | nil => simp [prodX]
+    | cons z n =>
+      simp only [prodX, List.zip_cons_cons, List.foldr_cons] at ih ⊢
+      rw [h z (by simp), zpowB_eq, zpow_zero, one_mul, ih n (fun z hz => h z (by simp [hz]))]
+
 end Place
+
+
+
+section LogAlg
+
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [ConstSpan K]
+
+theorem vecOf_map_mul (k : List ℤ) (n : ℕ) (c : ℤ) : vecOf (k.map (c * ·)) n = fun j => c * vecOf k n j := by
+  funext j
+  simp only [vecOf]
+  have := List.getD_map (f := (c * ·)) (l := k) (n := j) (d := 0)
+  simpa using this
+
+theorem radProdK_mul {n m : ℕ} (e : Fin m → ℤ) (ρ : Fin m → LvlK K n) (c : ℕ) :
+    radProdK (fun j => (c : ℤ) * e j) ρ = radProdK e ρ ^ c := by
+  unfold radProdK
+  rw [← Finset.prod_pow]
+  refine Finset.prod_congr rfl fun j _ => ?_
+  simp only []
+  rw [mul_comm, zpow_mul]; norm_cast
+
+theorem ident_scale {n : ℕ} {v κ' : LvlK K n} {R : LvlK K n} {N : ℕ} (hκv : v ^ N = κ' * R) (c : ℕ) :
+    v ^ (c * N) = κ' ^ c * R ^ c := by
+  rw [mul_comm c N, pow_mul, hκv, mul_pow]
+
+
+theorem combB_append_one (σ : List K) (L : List (LedgerE K)) (e : LedgerE K) (xs : List ℤ) (z : ℤ)
+    (hx : xs.length = L.length) : combB σ (L ++ [e]) (xs ++ [z]) = combB σ L xs * zpowB (e.b σ) z := by
+  unfold combB
+  rw [List.zip_append hx.symm, List.foldr_append]
+  simp only [List.zip_cons_cons, List.zip_nil_left, List.foldr_cons, List.foldr_nil, mul_one]
+  generalize zpowB (e.b σ) z = w
+  induction L generalizing xs with
+  | nil => cases xs with | nil => simp | cons _ _ => simp at hx
+  | cons a L ih =>
+    cases xs with
+    | nil => simp at hx
+    | cons x xs =>
+      simp only [List.zip_cons_cons, List.foldr_cons]
+      rw [ih xs (by simpa using hx), mul_assoc]
+
+theorem range_map_set (f : ℕ → ℤ) (n : ℕ) (z : ℤ) :
+    ((List.range (n + 1)).map f).set n z = (List.range n).map f ++ [z] := by
+  rw [List.range_succ, List.map_append, List.map_singleton]
+  rw [List.set_append_right _ _ (by simp)]
+  simp
+
+end LogAlg
+
+
+section LogIdent
+
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [ConstSpan K]
+
+variable {n : ℕ} {T : TowerK K n} {v : LvlK K n} {N : ℕ} {k : List ℤ} {κ κ0 : K}
+  (lg ex : List (ℕ × K)) (nE : List ℤ)
+
+theorem identA (hκv : v ^ N = LvlK.cst n κ * radProdK (vecOf k n) T.rad) (hP : κ0 * prodX ex nE = κ)
+    (h1 : κ0 = 1) : v ^ N = LvlK.cst n (prodX lg [] * prodX ex nE) * radProdK (vecOf k n) T.rad := by
+  rw [hκv, ← hP, h1]; simp [prodX]
+
+theorem identB (hκv : v ^ N = LvlK.cst n κ * radProdK (vecOf k n) T.rad) (hP : κ0 * prodX ex nE = κ)
+    (h2 : κ0 ^ 2 = 1) :
+    v ^ (2 * N) = LvlK.cst n (prodX lg [] * prodX ex (nE.map ((2 : ℕ) * ·))) *
+      radProdK (vecOf (k.map ((2 : ℕ) * ·)) n) T.rad := by
+  rw [ident_scale hκv 2, vecOf_map_mul, radProdK_mul, prodX_scale]
+  have : prodX ex nE ^ 2 = κ ^ 2 := by
+    rw [← hP, mul_pow, h2, one_mul]
+  have h1 : prodX lg [] = 1 := by simp [prodX]
+  rw [h1, one_mul, this, map_pow]
+
+theorem identC (hκv : v ^ N = LvlK.cst n κ * radProdK (vecOf k n) T.rad) (hP : κ0 * prodX ex nE = κ)
+    (mm : List ℤ) (N2 : ℕ) (hrel : npowB κ0 (2 * N2) = prodX lg mm ^ 2) :
+    v ^ (2 * N * N2) = LvlK.cst n (prodX lg (mm.map ((2 : ℕ) * ·)) * prodX ex (nE.map (((2 * N2 : ℕ) : ℤ) * ·))) *
+      radProdK (vecOf (k.map (((2 * N2 : ℕ) : ℤ) * ·)) n) T.rad := by
+  rw [show 2 * N * N2 = (2 * N2) * N by ring, ident_scale hκv, vecOf_map_mul, radProdK_mul, prodX_scale,
+    prodX_scale]
+  rw [npowB_eq] at hrel
+  have : prodX lg mm ^ 2 * prodX ex nE ^ (2 * N2) = κ ^ (2 * N2) := by
+    rw [← hrel, ← mul_pow, hP]
+  rw [this, map_pow]
+
+theorem identD (hκv : v ^ N = LvlK.cst n κ * radProdK (vecOf k n) T.rad) (hP : κ0 * prodX ex nE = κ) :
+    v ^ N = LvlK.cst n (prodX lg [] * prodX ex nE * zpowB κ0 1) * radProdK (vecOf k n) T.rad := by
+  have h1 : prodX lg [] = 1 := by simp [prodX]
+  rw [hκv, zpowB_eq, zpow_one, ← hP, h1, one_mul, mul_comm (prodX ex nE) κ0]
+
+end LogIdent
+
+
+section LogConst
+
+variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+  [Field K] [DecidableEq K] [CharZero K] [ConstSpan K]
+
+/-- `logConstAnn`'s placement (with `k = 0`). -/
+theorem combB_place0 (σ : List K) (L : List (LedgerE K)) (lgm exm : List ℤ) :
+    combB σ L ((List.range L.length).map fun i =>
+      (lookupI (lgF L 0) lgm i).getD ((lookupI (exF σ L 0) exm i).getD 0)) =
+      prodX (lgF L 0) lgm * prodX (exF σ L 0) exm := by
+  simpa using combB_place σ L 0 lgm exm
+
+/-- `logConstAnn`'s relation check. -/
+def relCheck (κ0 : K) (lg : List (ℕ × K)) (o : Option (ℕ × List ℤ)) : Option (ℕ × List ℤ) :=
+  match o with
+  | some (N2, m) => if 0 < N2 ∧ m.length = lg.length ∧ npowB κ0 (2 * N2) = (prodX lg m) ^ 2
+      then some (N2, m) else none
+  | none => none
+
+theorem relCheck_spec {κ0 : K} {lg : List (ℕ × K)} {o : Option (ℕ × List ℤ)} {N2 : ℕ} {m : List ℤ}
+    (h : relCheck κ0 lg o = some (N2, m)) : 0 < N2 ∧ npowB κ0 (2 * N2) = (prodX lg m) ^ 2 := by
+  unfold relCheck at h
+  split at h
+  · split_ifs at h with hc
+    simp only [Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨rfl, rfl⟩ := h
+    exact ⟨hc.1, hc.2.2⟩
+  · cases h
+
+/-- `logConstAnn`, restated with the named helpers (proofs only; equal by `rfl`). -/
+def logConstAnn' (cf : BCfg K₀ K) (b : BSt K₀ K) (N : ℕ) (k : List ℤ) (κ : K) :
+    Except RefuseC (AnnC K × List (LedgerE K) × Bool) :=
+  let L := b.L
+  let ex := exF cf.σ L 0
+  let lg := lgF L 0
+  let (κ0, nE) : K × List ℤ := match cf.ops.splitSym (ex.map (·.2)) κ with
+    | some (κ0, n) => if n.length = ex.length ∧ κ0 * prodX ex n = κ then (κ0, n)
+        else (κ, ex.map fun _ => 0)
+    | none => (κ, ex.map fun _ => 0)
+  let place (lgm : List ℤ) (exm : List ℤ) (len : ℕ) : List ℤ :=
+    (List.range len).map fun i => (lookupI lg lgm i).getD ((lookupI ex exm i).getD 0)
+  if κ0 = 1 then .ok (.rwL N k (place [] nE L.length), L, false)
+  else if κ0 ^ 2 = 1 then
+    if b.anns.any (fun pa => match pa.2 with | .genW .. => true | _ => false) then
+      .ok (.rwL (2 * N) (k.map (2 * ·)) (place [] (nE.map (2 * ·)) L.length), L, false)
+    else .error .undefined
+  else
+    match relCheck κ0 lg (cf.ops.logRel (lg.map (·.2)) κ0) with
+    | some (N2, m) =>
+      .ok (.rwL (2 * N * N2) (k.map (2 * N2 * ·))
+        (place (m.map (2 * ·)) (nE.map (2 * N2 * ·)) L.length), L, false)
+    | none =>
+      if L.length < cf.J then
+        let i := L.length
+        let L' := L ++ [.logK i 1 κ0 false]
+        .ok (.rwL N k (place [] nE L'.length |>.set i 1), L', true)
+      else .error (.internal "ledger full")
+
+theorem logConstAnn_eq (cf : BCfg K₀ K) (b : BSt K₀ K) (N : ℕ) (k : List ℤ) (κ : K) :
+    logConstAnn cf b N k κ = logConstAnn' cf b N k κ := rfl
+
+theorem logConstAnn_visit {cf : BCfg K₀ K} {b : BSt K₀ K} {N : ℕ} {k : List ℤ} {κ : K}
+    {a : AnnC K} {L' : List (LedgerE K)} {isNew : Bool} {n : ℕ} {T : TowerK K n} {v : LvlK K n}
+    (hκv : v ^ N = LvlK.cst n κ * radProdK (vecOf k n) T.rad) (hN : N ≠ 0)
+    (h : logConstAnn cf b N k κ = .ok (a, L', isNew)) :
+    ∃ N' k' m', a = .rwL N' k' m' ∧ N' ≠ 0 ∧ k'.length = k.length ∧ m'.length ≤ L'.length ∧
+      v ^ N' = LvlK.cst n (combB cf.σ L' m') * radProdK (vecOf k' n) T.rad := by
+  rw [logConstAnn_eq] at h
+  unfold logConstAnn' at h
+  dsimp only at h
+  repeat' (split at h)
+  all_goals first | (cases h; done) | skip
+  all_goals
+    simp only [Except.ok.injEq, Prod.mk.injEq] at h
+    obtain ⟨rfl, rfl, -⟩ := h
+  all_goals
+    refine ⟨_, _, _, rfl, ?_, by simp, by simp, ?_⟩
+    · first
+        | exact hN
+        | omega
+        | exact Nat.mul_ne_zero (by omega) (by have := (relCheck_spec ‹relCheck _ _ _ = _›).1; omega)
+    · first
+        | (rw [combB_place0]; exact identA _ _ _ hκv (‹_ ∧ _›).2 ‹_›)
+        | (rw [combB_place0]; exact identA (κ0 := κ) _ _ _ hκv (by rw [prodX_zeros _ _ (by simp)]; simp) ‹_›)
+        | (rw [combB_place0]; exact identB _ _ _ hκv (‹_ ∧ _›).2 ‹_›)
+        | (rw [combB_place0]; exact identB (κ0 := κ) _ _ _ hκv (by rw [prodX_zeros _ _ (by simp)]; simp) ‹_›)
+        | (rw [combB_place0]; exact identC _ _ _ hκv (‹_ ∧ _›).2 _ _ (relCheck_spec ‹relCheck _ _ _ = _›).2)
+        | (rw [combB_place0]
+           exact identC (κ0 := κ) _ _ _ hκv (by rw [prodX_zeros _ _ (by simp)]; simp) _ _
+             (relCheck_spec ‹relCheck _ _ _ = _›).2)
+        | (rw [List.length_append, List.length_singleton, range_map_set,
+              combB_append_one _ _ _ _ _ (by simp), combB_place0]
+           first
+             | exact identD _ _ _ hκv (‹_ ∧ _›).2
+             | exact identD (κ0 := κ) _ _ _ hκv (by rw [prodX_zeros _ _ (by simp)]; simp))
+        | skip
+
+end LogConst
 
 end Risch.TB
