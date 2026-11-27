@@ -1,6 +1,7 @@
 # ADR 0058: Milestone 2: number-field residues and route (a) on superelliptic curves
 
-- **Status:** draft v0 (S0, documentation only), 2026-11-26. Not signed off.
+- **Status:** draft v0 (S0, documentation only), 2026-11-26, with the lead's decisions D1–D7 (§9a)
+  and on the spikes' results, D5 R-B and D6 the 42-module subset (§9b, 2026-11-27). Not signed off.
 - **Lean texts not yet type-checked.** Every Lean text below (Appendix) is a sketch written while a
   local CI gate was running (no compiles). Every Mathlib name is listed in §11 as **unverified**
   (CLAUDE.md rule 1): each must be `#check`ed on the pinned Mathlib before sign-off.
@@ -161,8 +162,8 @@ residues' field, and `notElementary` must be proved when no log part exists over
   (a list of `(μᵢ, logsᵢ)` blocks; a signed-off definition change, ADR 0052) or **implicit root sums**
   in the answer (GI5b's `RootTerm`), with A-D5's meaning extended.
 
-**Recommendation: R-B with A-D2′** (Decision D5), with R-A's compositum kept for the combination
-case of D1 only. Reason: R-A's degrees make the corpus infeasible in the worst case and multiply
+**Recommendation: R-B with A-D2′** (Decision D5; **decided R-B by the lead, 2026-11-27, on spike
+S0-ii's data, §9b**), with R-A's compositum kept for the combination case of D1 only. Reason: R-A's degrees make the corpus infeasible in the worst case and multiply
 every fibre cost; R-B reuses GI5b's proved meaning and F2 as built.
 
 **Measurement plan (spike S0-ii):** on the corpus' in-`superM1` entries with irrational residues
@@ -206,11 +207,11 @@ Each stage is gated on its own (local CI, `gate_merge.sh`), after trust-base sig
 |---|---|---|---|
 | **S0** | this ADR, statements first; spikes: (i) `K`-side closure walk (§5), (ii) residue-span measurement (§4), (iii) a4's bridge to M1-S25 | spikes only | — |
 | **S1** | number-field service + Schur: K0-R8–R10, P1–P4 (signed texts, ADR 0057 Appendix D) | 1,400–3,000 | ADR 0057 D-6 row (`0057:4154`); unmeasured |
-| **S2** | scope (b) over `K`: the subset S0-i lists (or all of (b), D6) | 5,700–10,900 | 9,322 ℚ lines (D-1) × 0.61–1.15 (K0-3's measured ratios) + checks |
+| **S2** | scope (b) over `K`: the subset S0-i lists (D6, §9b): 188 declarations in 42 G5/GC modules; reaches K0-H5, H8, H9, H9′, H13–H15 (**H9′'s unrefuted gap: the likely T7 stop**) | 2,500–4,700 | S0-i: 4,122 reached ℚ lines × 0.61–1.15 (K0-3's measured ratios); was 5,700–10,900 for all of (b) |
 | **S3** | route (a) end to end: a1 (M2-S2 scaling, M2-S3 existence, D4), `primeRunA` + M1-S23ᵃ, base change of supports and divisors ℚ → `K`, TD-S over `K` (M1-S12ᵃ), the descent bridge, `integrateM1` on `S1` (headline `CompleteOn S1 integrateM1a`) | 3,300–8,900 | a1 1,000–3,000 (spike ×2); glue 700–1,700 (spike); support base change 1,000–3,000 and descent bridge 300–800 (unverified guesses); checks 300–400 |
 | **S4** | GCInt executable over `K` (D.7) and a `RatPart` instance for `NF P`, only if D5's design reads residues over `K` | 0 or 1,400–2,600 | ADR 0057 D-6 row (`0057:4155`) |
 | **S5** | number-field residues: (a) per-factor residue divisors over `Kᵢ`; (b) `ordRed`/`prinOf`/the log term over `Kᵢ`, `notElementary` with a ℚ-basis of residues; (c) the combination case (D1); the run `integrateM2` and the headline M2-S1 | 12,600–25,700 | M1's residue-branch modules ≈ 15,300 ℚ lines × 0.65–1.15 = 9,900–17,600, plus new theory 2,700–8,100 (unverified) |
-| **total** | | **≈ 23,000–51,000** | route (a) alone (S1–S3): 10,400–22,800 |
+| **total** | | **≈ 19,800–44,800** | route (a) alone (S1–S3): 7,200–16,600 (S2 reduced, §9b; was 23,000–51,000 and 10,400–22,800) |
 
 **Calibration caveat.** Measured builds came in low: M1g at 0.34–0.5 of its estimate (`0054:1643-1655`),
 K0-3 at ≈ 0.5 (`Risch/G5/K`: 9,302 lines for D-6's 16,000–19,700). The low ends are plausible. S5's
@@ -244,8 +245,9 @@ layout, or debt 21's G5 stages absorb them. S0 and S1 are independent of debt 21
   (a)'s prime must clear more bounds, so `p` grows; `ordRed`'s worst case was 493 s at `p = 101`
   (known debt 15). Mitigation: measure in S0-ii; `ordRed`'s fast guard (debt 15) before S5.
 - **R3 `Ŵ ≢ 0`.** A mathematical proof not yet in the repo (§3.3, D4).
-- **R4 Class-A lemmas needing hypotheses.** K0-H6's `hspan`, K0-H9′'s unrefuted gap: likely T7/T9
-  stops in S2.
+- **R4 Class-A lemmas needing hypotheses.** K0-H9′'s unrefuted gap: the likely T7 stop in S2 (S0-i
+  reaches H9′ in `PlaceWitDisc`). K0-H6's `hspan`: not reached by the subset (S0-i), so not an S2
+  risk under D6.
 - **R5 M1-S12's amendment.** The signed text is replaced (D2); its consumers (none built) are
   unaffected, but ADR 0054's record must say so.
 - **R6 Debt 21 interaction.** S2/S5 add copied chains unless they land after debt 21 (§6).
@@ -254,6 +256,11 @@ layout, or debt 21's G5 stages absorb them. S0 and S1 are independent of debt 21
 - **R8 Memory headroom.** `import Risch` already peaks at about 5.75 GB in the gate's container
   (`scripts/check_memory_headroom.py`, 2026-11-26); M2's modules add to it. Re-run the check at each
   stage.
+- **R9 F2 on degree-6 residue fields (S5).** One F2 factorization of a fibre polynomial over a
+  degree-6 `Kᵢ` takes 88.7 s at the median (11 corpus entries; max 221.6 s; S0-ii, §9b), and a run
+  factors several fibres. This is S5's main performance risk under either option, larger than the
+  choice between them (known debt 26). Mitigation: measure whole runs early in S5; a faster F2 over
+  sextic fields, or a run-level budget with a cited `unknown`, decided then.
 
 ## 8. Pre-sign-off checklist (CLAUDE.md): status
 
@@ -311,6 +318,57 @@ only, §11); the residue span (R-A or R-B) is decided by the measurement spike, 
 only the scope-(b) subset route (a) needs, as the K-side closure walk finds; both spikes (the closure
 walk and the residue-span measurement) run now, read-only, alongside debt 21's GC S1 ("S1" there is
 debt 21's stage, not this ADR's S1).
+
+### 9b. The spikes' results and the lead's decisions on them (2026-11-27)
+
+> Confirmed: D5 R-B; D6 the 42-module subset, with ADR 0058's S2
+> estimate reduced to ~2,500–4,700 lines (flag H9′'s gap as the likely
+> T7 stop). Record F2's degree-6 factorization cost (median 89 s) as a
+> known S5 risk in ADR 0058 and notes/known-debt.md.
+
+**S0-i, the `K`-side closure walk (D6).** From M1-S12ᵇ `torsion_iff_red_b` and its five G5 roots
+(§5), statements and proofs, minus scope (a): 586 declarations.
+
+| class | decls | ℚ lines | fate |
+|---|---|---|---|
+| G5/GC, reads ℚ, no `K` version | 188 | 4,122 | **ported in S2** (42 modules) |
+| M1's own ℚ layer (`AlgC.M1.*`) | 53 | 865 | rewritten in S3 (≈ 530–1,000 `K` lines) |
+| already has a `K` copy | 82 | 1,203 | reused |
+| no ℚ in the type | 222 | 2,965 | reused unchanged |
+| NumField certificates / GCInt helpers | 38 | 545 | replaced or rewritten |
+
+- Largest modules to port: `PlaceWitDisc` 551, `PlaceWit` 431, `WAssembly` 344, `CompCertK` 235,
+  `RedPrincipal` 221, `RedDeg` 177 (ℚ lines; `~/scratch/m2spike/port_needed_mods.tsv`).
+- Signed ADR 0057 Appendix D texts reached: H5, H13, H14 (`PlaceWit`); H8, H9, H9′, H15
+  (`PlaceWitDisc`). **H9′ has an unrefuted gap: if its proof needs more than its signed text, T7
+  stops S2.** Not reached: K0-G8, G10, H1–H3, H6 (so the subset leaves completeness out of S2).
+- Caveat: "already has a `K` copy" was matched by name; false matches could move up to ≈ 1,200 ℚ lines
+  into the port (then ≈ 3,200–6,100 `K` lines).
+
+**S0-ii, the residue span (D5).** 63 corpus entries in M1's scope with irrational residues; factor
+degrees from the repository's `resPoly`/`factorQ`, splitting-field degrees from PARI/GP's
+`nfsplitting` (untrusted); one F2 factorization timed per entry, capped at 300 s.
+
+| field degree | R-B: entries, median / max | R-A: entries, median / max |
+|---|---|---|
+| 2 | 23, 25 ms / 38 ms | 16, 24 ms / 212 ms |
+| 3 | 22, 0.35 s / 0.89 s | — |
+| 4 | 1, 2.7 s | 1, 14.5 s |
+| 6 | 11, 88.7 s / 221.6 s | 33, 7.7 s / 198.4 s |
+| 12 | — | 1, timed out |
+
+- R-B's field is never larger than R-A's and smaller for 26 of 63 entries (the 19 cubic and 5 mixed
+  [2, 3] entries go to degree 6 under R-A; 1.1.2.3:244 to degree 12).
+- Totals: R-B 1,176 s, no timeouts; R-A 1,575 s on its passing runs plus two timeouts (the degree-12
+  entry, and 1.1.2.4:1618, which R-B finished in 221.6 s). R-A is slower or times out on 44 of the
+  56 entries whose cost differs.
+- The M2-specific stop trigger (a residue factor of degree > 8) did not fire: R-B's largest is 6.
+- Not measured: whole-run times (each figure is one factorization); R-A's degree-12 entry past the
+  cap. Data: `~/scratch/m2spike/compare.tsv`, `spl.out`, `f2_rb.txt`, `f2_ra.txt`.
+- **F2 over degree-6 fields (median 88.7 s) is S5's performance risk** (R9; known debt 26).
+
+So: D5 is R-B with A-D2′ (R-A's compositum only for D1's combination case); S2 ports the 188
+declarations above, estimate 2,500–4,700 `K` lines.
 
 ## 10. Appendix A: statements (Lean sketches; **not type-checked**)
 
