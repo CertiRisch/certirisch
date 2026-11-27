@@ -1,0 +1,491 @@
+import Risch.TB.Absorbed
+
+/-!
+# ADR 0055, stage 2: TB-S12b (`charged_le`) and TB-S12c (`reached_charged_kinds`)
+
+TB-S12b: the charged pairs, coded `2p` or `2p + 1`, inject into twice the exp/log positions.
+TB-S12c: along a pass every generator's position is an exp (exp generators) or a log (log and
+witness generators) of the walk's subterms (`GInv`, preserved by every `bstep` step); a restart
+(`rescale`, `rescaleE`) is at the exp position being visited, a split lists log generators'
+positions (`bstep_restart`, `bpass_restart`); by induction on `Reached`.
+-/
+
+namespace Risch.TB
+
+set_option linter.unusedSectionVars false
+set_option linter.unusedSimpArgs false
+set_option linter.unusedVariables false
+set_option linter.unreachableTactic false
+set_option linter.unusedTactic false
+
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.M2I
+
+variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+  [Field K] [DecidableEq K] [CharZero K] [ConstSpan K]
+
+/-- An exp or a log node. -/
+def isEL : ExprK K₀ → Bool
+  | .exp _ | .log _ => true
+  | _ => false
+
+/-- The exp/log positions of a list. -/
+def elPos (l : List (ExprK K₀)) : Finset ℕ :=
+  (Finset.range l.length).filter fun p => isEL (l.getD p .x) = true
+
+theorem nEL_eq (e : ExprK K₀) : nEL e = (e.subterms.filter isEL).length := by
+  unfold nEL; congr 1
+
+theorem card_elPos (l : List (ExprK K₀)) : (elPos l).card = (l.filter isEL).length := by
+  induction l using List.reverseRecOn with
+  | nil => simp [elPos]
+  | append_singleton l a ih =>
+    have hsplit : elPos (l ++ [a]) = elPos l ∪
+        (if isEL a = true then {l.length} else ∅) := by
+      ext p
+      simp only [elPos, Finset.mem_filter, Finset.mem_range, List.length_append, List.length_singleton,
+        Finset.mem_union]
+      constructor
+      · rintro ⟨hp, hm⟩
+        rcases Nat.lt_succ_iff_lt_or_eq.mp hp with hp | rfl
+        · left; refine ⟨hp, ?_⟩
+          rwa [List.getD_append _ _ _ _ hp] at hm
+        · right; rw [List.getD_append_right _ _ _ _ le_rfl] at hm; simp at hm; simp [hm]
+      · rintro (⟨hp, hm⟩ | h)
+        · exact ⟨by omega, by rwa [List.getD_append _ _ _ _ hp]⟩
+        · split_ifs at h with ha
+          · simp at h; subst h
+            exact ⟨by omega, by rw [List.getD_append_right _ _ _ _ le_rfl]; simpa using ha⟩
+          · simp at h
+    rw [hsplit, List.filter_append, List.length_append, ← ih]
+    split_ifs with ha
+    · rw [Finset.card_union_of_disjoint]
+      · simp [List.filter, ha]
+      · simp [elPos]
+    · simp only [Finset.union_empty]
+      simp [List.filter, Bool.not_eq_true] at ha ⊢
+      simp [ha]
+
+/-- **TB-S12b (v4, re-review L-1). The measure is bounded:** the charged pairs are `(0, p)`, `(1, p)`
+for exp positions `p` and `(2, p)` for log positions `p`, without repetition, so at most
+`2·nEL e₀`. -/
+theorem charged_le (e₀ : ExprK K₀) (rn : BRun K)
+    (hc : ∀ kp ∈ rn.charged, kp.2 < e₀.subterms.length ∧
+      (kp.1 = 2 → ∃ c, e₀.subterms.getD kp.2 .x = .log c) ∧
+      (kp.1 ≠ 2 → kp.1 < 2 ∧ ∃ c, e₀.subterms.getD kp.2 .x = .exp c))
+    (hnd : rn.charged.Nodup) : rn.charged.length ≤ 2 * nEL e₀ := by
+  let code : ℕ × ℕ → ℕ := fun kp => 2 * kp.2 + (if kp.1 = 1 then 1 else 0)
+  have hinj : Set.InjOn code {kp | kp ∈ rn.charged} := by
+    rintro ⟨k₁, p₁⟩ h₁ ⟨k₂, p₂⟩ h₂ heq
+    simp only [code] at heq
+    obtain ⟨-, h1l, h1e⟩ := hc _ h₁
+    obtain ⟨-, h2l, h2e⟩ := hc _ h₂
+    have ha : (if k₁ = 1 then 1 else 0) ≤ 1 := by split_ifs <;> omega
+    have hb : (if k₂ = 1 then 1 else 0) ≤ 1 := by split_ifs <;> omega
+    have hp : p₁ = p₂ := by omega
+    subst hp
+    simp only [Prod.mk.injEq, and_true]
+    by_cases hk1 : k₁ = 2 <;> by_cases hk2 : k₂ = 2
+    · omega
+    · obtain ⟨c, hc1⟩ := h1l hk1; obtain ⟨-, c', hc2⟩ := h2e hk2; rw [hc1] at hc2; cases hc2
+    · obtain ⟨c, hc1⟩ := h2l hk2; obtain ⟨-, c', hc2⟩ := h1e hk1; rw [hc1] at hc2; cases hc2
+    · have := (h1e hk1).1; have := (h2e hk2).1
+      have e1 : (if k₁ = 1 then 1 else 0) = (if k₂ = 1 then 1 else 0) := by omega
+      by_cases h1 : k₁ = 1 <;> by_cases h2 : k₂ = 1 <;> simp [h1, h2] at e1 <;> omega
+  have himg : (rn.charged.toFinset.image code) ⊆
+      (elPos e₀.subterms).biUnion fun p => {2 * p, 2 * p + 1} := by
+    intro z hz
+    simp only [Finset.mem_image, List.mem_toFinset] at hz
+    obtain ⟨⟨k, p⟩, hkp, rfl⟩ := hz
+    obtain ⟨hlt, hl, he⟩ := hc _ hkp
+    simp only [Finset.mem_biUnion, Finset.mem_insert, Finset.mem_singleton]
+    refine ⟨p, ?_, ?_⟩
+    · simp only [elPos, Finset.mem_filter, Finset.mem_range]
+      refine ⟨hlt, ?_⟩
+      by_cases hk : k = 2
+      · obtain ⟨c, hc'⟩ := hl hk; simp only at hc'; rw [hc']; rfl
+      · obtain ⟨-, c, hc'⟩ := he hk; simp only at hc'; rw [hc']; rfl
+    · simp only [code]; split_ifs <;> simp
+  have h1 : rn.charged.length = (rn.charged.toFinset.image code).card := by
+    rw [Finset.card_image_of_injOn (by intro a ha b hb; exact hinj (List.mem_toFinset.mp ha) (List.mem_toFinset.mp hb)),
+      List.toFinset_card_of_nodup hnd]
+  have h2 := Finset.card_le_card himg
+  have h3 : ((elPos e₀.subterms).biUnion fun p => ({2 * p, 2 * p + 1} : Finset ℕ)).card ≤
+      2 * (elPos e₀.subterms).card := by
+    calc _ ≤ ∑ p ∈ elPos e₀.subterms, ({2 * p, 2 * p + 1} : Finset ℕ).card := Finset.card_biUnion_le
+      _ ≤ ∑ _p ∈ elPos e₀.subterms, 2 := Finset.sum_le_sum fun p _ => Finset.card_le_two
+      _ = 2 * (elPos e₀.subterms).card := by rw [Finset.sum_const, smul_eq_mul, mul_comm]
+  have h4 : (elPos e₀.subterms).card = nEL e₀ := by rw [card_elPos, nEL_eq]
+  omega
+
+/-! ## TB-S12c: the generators' positions along a pass -/
+
+section Kinds
+
+theorem apply_cases (cf : BCfg K₀ K) (sub : List (ExprK K)) (sub0 : List (ExprK K₀)) (b : BSt K₀ K)
+    (p : ℕ) (a : AnnC K) (L : List (LedgerE K)) (a0 : Option (AnnC K₀ × List (LedgerE K₀)))
+    (gen : Option Bool) (ev : List (ℕ × List ℚ × ℕ × ℕ)) (epos : List ℕ) (base : List (Piece K × Bool)) :
+    (∃ b', b.apply cf sub sub0 p a L a0 gen ev epos base = .go b' ∧
+      ∃ s', visitC cf.σ L sub b.s p a = .ok s' ∧ b'.s = s' ∧
+        b'.isExp = b.isExp ++ (gen.map ([·])).getD [] ∧ b'.gpos = b.gpos ++ (gen.map fun _ => [p]).getD []) ∨
+    (∃ w b', b.apply cf sub sub0 p a L a0 gen ev epos base = .fail w b') := by
+  unfold BSt.apply
+  cases h : visitC cf.σ L sub b.s p a with
+  | ok s' => exact .inl ⟨_, rfl, s', rfl, rfl, rfl, rfl⟩
+  | error m => exact .inr ⟨_, _, rfl⟩
+
+/-- Whether an annotation pushes a generator. -/
+def AnnC.pushes : AnnC K → Bool
+  | .genL _ | .genE .. | .genW .. => true
+  | _ => false
+
+theorem visitC_genW {σ : List K} {L : List (LedgerE K)} {sub : List (ExprK K)} {s s' : StC K} {p : ℕ}
+    {u : LW K} {hh : K} (h : visitC σ L sub s p (.genW u hh) = .ok s') : s'.n = s.n + 1 := by
+  simp only [visitC] at h
+  by_cases h0 : LW.eval s.n u = 0
+  · simp [h0, throw, throwThe, MonadExceptOf.throw, bind, Except.bind] at h
+  · simp [h0, pure, Except.pure] at h; subst h; rfl
+
+/-- A visit's effect on the number of generators. -/
+theorem visitC_n {σ : List K} {L : List (LedgerE K)} {sub : List (ExprK K)} {s s' : StC K} {p : ℕ}
+    {a : AnnC K} (h : visitC σ L sub s p a = .ok s') :
+    s'.n = s.n + (if a.pushes then 1 else 0) := by
+  by_cases hw : ∃ u hh, a = .genW u hh
+  · obtain ⟨u, hh, rfl⟩ := hw
+    rw [visitC_genW h]; rfl
+  · push Not at hw
+    obtain ⟨-, hv⟩ := visitC_ok (fun u hh => hw u hh) h
+    cases hv <;> simp [StC.set, StC.push, AnnC.pushes]
+
+/-- The generators' positions: one per generator, at an exp (exp generators) or a log (log and
+witness generators) of the walk's subterms. -/
+def GInv (sub : List (ExprK K)) (b : BSt K₀ K) : Prop :=
+  b.gpos.length = b.s.n ∧ b.isExp.length = b.s.n ∧ ∀ j < b.s.n,
+    (b.isExp.getD j false = true → ∃ c, sub[b.gpos.getD j 0]? = some (.exp c)) ∧
+    (b.isExp.getD j false = false → ∃ c, sub[b.gpos.getD j 0]? = some (.log c))
+
+theorem GInv.extend {sub : List (ExprK K)} {b : BSt K₀ K} (hg : GInv sub b) (gen : Option Bool) (p : ℕ) (b' : BSt K₀ K)
+    (hn : b'.s.n = b.s.n + (if gen.isSome then 1 else 0))
+    (hi : b'.isExp = b.isExp ++ (gen.map ([·])).getD [])
+    (hp : b'.gpos = b.gpos ++ (gen.map fun _ => [p]).getD [])
+    (hk : ∀ e, gen = some e → if e then ∃ c, sub[p]? = some (.exp c) else ∃ c, sub[p]? = some (.log c)) :
+    GInv sub b' := by
+  obtain ⟨hgl, hil, hj⟩ := hg
+  cases gen with
+  | none =>
+    simp only [Option.isSome_none, Bool.false_eq_true, ite_false, add_zero, Option.map_none,
+      Option.getD_none, List.append_nil] at hn hi hp
+    refine ⟨by rw [hp, hn, hgl], by rw [hi, hn, hil], fun j hjn => ?_⟩
+    rw [hi, hp]; exact hj j (hn ▸ hjn)
+  | some e =>
+    simp only [Option.isSome_some, ite_true, Option.map_some, Option.getD_some] at hn hi hp
+    refine ⟨by rw [hp, hn, List.length_append, hgl]; rfl, by rw [hi, hn, List.length_append, hil]; rfl,
+      fun j hjn => ?_⟩
+    rw [hi, hp]
+    rcases Nat.lt_succ_iff_lt_or_eq.mp (hn ▸ hjn) with hlt | rfl
+    · rw [List.getD_append _ _ _ _ (hil ▸ hlt), List.getD_append _ _ _ _ (hgl ▸ hlt)]
+      exact hj j hlt
+    · rw [List.getD_append_right _ _ _ _ (by omega), List.getD_append_right _ _ _ _ (by omega)]
+      have hk' := hk e rfl
+      simp only [hil, hgl, Nat.sub_self, List.getD_cons_zero]
+      cases e <;> simp only [Bool.false_eq_true, ite_false, ite_true] at hk' <;> simp [hk']
+
+theorem apply_ginv {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)} {b b' : BSt K₀ K}
+    {p : ℕ} {a : AnnC K} {L : List (LedgerE K)} {a0 : Option (AnnC K₀ × List (LedgerE K₀))}
+    {gen : Option Bool} {ev : List (ℕ × List ℚ × ℕ × ℕ)} {epos : List ℕ} {base : List (Piece K × Bool)}
+    (hg : GInv sub b) (h : b.apply cf sub sub0 p a L a0 gen ev epos base = .go b')
+    (hpush : a.pushes = gen.isSome)
+    (hk : ∀ e, gen = some e → if e then ∃ c, sub[p]? = some (.exp c) else ∃ c, sub[p]? = some (.log c)) :
+    GInv sub b' := by
+  rcases apply_cases cf sub sub0 b p a L a0 gen ev epos base with ⟨b'', h1, s', hv, hs, hi, hp⟩ | ⟨w, b'', h1⟩
+  · rw [h] at h1; cases h1
+    refine hg.extend gen p b' ?_ hi hp hk
+    rw [hs, visitC_n hv, hpush]
+  · rw [h] at h1; cases h1
+
+theorem try_genE {β : Type} {o1 o2 : Option β} {f g : β → AnnC K} {a : AnnC K}
+    (h : (o1.map f <|> o2.map g) = some a) : (∃ x, a = f x) ∨ (∃ x, a = g x) := by
+  cases o1 with
+  | some x => left; simp at h; exact ⟨x, h.symm⟩
+  | none =>
+    cases o2 with
+    | some x => right; simp at h; exact ⟨x, h.symm⟩
+    | none => simp at h
+
+theorem foldl_go_inv {α : Type} (f : BR K₀ K → α → BR K₀ K) (Q : BSt K₀ K → Prop)
+    (hf : ∀ acc u, (∀ bb, acc = .go bb → Q bb) → ∀ bb', f acc u = .go bb' → Q bb') :
+    ∀ (l : List α) acc, (∀ bb, acc = .go bb → Q bb) → ∀ bb', l.foldl f acc = .go bb' → Q bb'
+  | [], acc, h => h
+  | u :: l, acc, h => foldl_go_inv f Q hf l (f acc u) (hf acc u h)
+
+theorem logConstAnn_rwL {cf : BCfg K₀ K} {b : BSt K₀ K} {N : ℕ} {k : List ℤ} {κ : K}
+    {a : AnnC K} {L' : List (LedgerE K)} {isNew : Bool} (h : logConstAnn cf b N k κ = .ok (a, L', isNew)) :
+    ∃ N' k' m', a = .rwL N' k' m' := by
+  unfold logConstAnn at h
+  dsimp only at h
+  repeat' (split at h)
+  all_goals first | (simp only [Except.ok.injEq, Prod.mk.injEq] at h; obtain ⟨rfl, -, -⟩ := h; exact ⟨_, _, _, rfl⟩) | (cases h; done) | skip
+
+theorem logRw_ginv {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)} {b b' : BSt K₀ K}
+    {p : ℕ} {c : ExprK K} (hg : GInv sub b) (h : bstep.logRw cf sub sub0 b p c = .go b') :
+    GInv sub b' := by
+  unfold bstep.logRw at h
+  dsimp only at h
+  repeat' (split at h)
+  all_goals first | (cases h; done) | skip
+  all_goals first | exact apply_ginv hg h rfl (fun e he => by cases he) | skip
+  all_goals
+    obtain ⟨N', k', m', hh⟩ := logConstAnn_rwL ‹logConstAnn _ _ _ _ _ = Except.ok _›
+    exact (‹∀ (N' : ℕ) (k' m' : List ℤ), _ = AnnC.rwL N' k' m' → False› _ _ _ hh).elim
+
+theorem bstep_go_ginv {cf : BCfg K₀ K} {rn : BRun K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)}
+    {b b' : BSt K₀ K} {p : ℕ} (hg : GInv sub b) (h : bstep cf rn sub sub0 b p = .go b') :
+    GInv sub b' := by
+  unfold bstep at h
+  dsimp only at h
+  repeat' (split at h)
+  all_goals first | (cases h; done) | skip
+  all_goals first
+    | (refine apply_ginv hg h rfl ?_; intro e he; cases he; done)
+    | exact logRw_ginv hg h
+    | (refine apply_ginv hg h rfl ?_; intro e he; cases he; simp only [Bool.false_eq_true, ite_false]
+       exact ⟨_, ‹sub[p]? = some (ExprK.log _)›⟩)
+    | exact (‹∀ (b' : BSt K₀ K), _ = BR.go b' → False› _ h).elim
+    | (rcases try_genE ‹(_ <|> _) = some _› with ⟨m, hm⟩ | ⟨m, hm⟩ <;>
+        exact (‹∀ (d : ℕ) (cv : List ℤ) (q : K) (m : List ℤ), _ = AnnC.genE d cv q m → False› _ _ _ _ hm).elim)
+    | (cases h
+       have hap := ‹BSt.apply _ _ _ _ _ _ _ _ (some true) _ _ _ = BR.go _›
+       refine apply_ginv hg hap ?_ ?_
+       · rcases try_genE ‹(_ <|> _) = some _› with ⟨m, rfl⟩ | ⟨m, rfl⟩ <;> rfl
+       · intro e he; cases he; rw [if_pos rfl]; exact ⟨_, ‹sub[p]? = some (ExprK.exp _)›⟩)
+    | (refine logRw_ginv (foldl_go_inv _ (GInv sub) ?_ _ _ ?_ _ ‹List.foldl _ _ _ = BR.go _›) h
+       · intro acc u hacc bb' hf
+         cases acc with
+         | go bb =>
+           dsimp only at hf
+           split at hf
+           · exact hacc _ (by rw [hf])
+           · split at hf
+             · exact hacc _ (by rw [hf])
+             · split at hf
+               · rename_i s' hvis
+                 cases hf
+                 refine (hacc bb rfl).extend (some false) p _ ?_ rfl rfl ?_
+                 · simp only [Option.isSome_some, ite_true]; exact visitC_genW hvis
+                 · intro e he; cases he; simp only [Bool.false_eq_true, ite_false]
+                   exact ⟨_, ‹sub[p]? = some (ExprK.log _)›⟩
+               · cases hf
+         | _ => simp at hf
+       · intro bb hbb; cases hbb; exact hg)
+    | skip
+  all_goals
+    cases h
+    have hap := ‹BSt.apply _ _ _ _ _ _ _ _ (some true) _ _ _ = BR.go _›
+    have hG := apply_ginv hg hap (by
+      rcases try_genE ‹(_ <|> _) = some _› with ⟨m, hm⟩ | ⟨m, hm⟩ <;> rw [hm] <;> rfl) (by
+      intro e he; cases he; rw [if_pos rfl]; exact ⟨_, ‹sub[p]? = some (ExprK.exp _)›⟩)
+    exact hG
+
+/-- A result of a pass step that is not a restart. -/
+def BR.isGF : BR K₀ K → Prop
+  | .go _ | .fail _ _ => True
+  | _ => False
+
+theorem foldl_isGF {α : Type} (f : BR K₀ K → α → BR K₀ K)
+    (hf : ∀ acc u, acc.isGF → (f acc u).isGF) : ∀ (l : List α) acc, acc.isGF → (l.foldl f acc).isGF
+  | [], _, h => h
+  | u :: l, acc, h => foldl_isGF f hf l (f acc u) (hf acc u h)
+
+theorem foldl_isGF' {α : Type} {f : BR K₀ K → α → BR K₀ K} {l : List α} {acc r : BR K₀ K}
+    (h : l.foldl f acc = r) (hf : ∀ acc u, acc.isGF → (f acc u).isGF) (hacc : acc.isGF) : r.isGF :=
+  h ▸ foldl_isGF f hf l acc hacc
+
+theorem apply_isGF (cf : BCfg K₀ K) (sub : List (ExprK K)) (sub0 : List (ExprK K₀)) (b : BSt K₀ K)
+    (p : ℕ) (a : AnnC K) (L : List (LedgerE K)) (a0 : Option (AnnC K₀ × List (LedgerE K₀)))
+    (gen : Option Bool) (ev : List (ℕ × List ℚ × ℕ × ℕ)) (epos : List ℕ) (base : List (Piece K × Bool)) :
+    (b.apply cf sub sub0 p a L a0 gen ev epos base).isGF := by
+  rcases apply_cases cf sub sub0 b p a L a0 gen ev epos base with ⟨b', h, -⟩ | ⟨w, b', h⟩ <;>
+    rw [h] <;> trivial
+
+theorem logRw_isGF (cf : BCfg K₀ K) (sub : List (ExprK K)) (sub0 : List (ExprK K₀)) (b : BSt K₀ K)
+    (p : ℕ) (c : ExprK K) : (bstep.logRw cf sub sub0 b p c).isGF := by
+  unfold bstep.logRw
+  dsimp only
+  repeat' split
+  all_goals first | trivial | exact apply_isGF _ _ _ _ _ _ _ _ _ _ _ _
+
+theorem apply_isGF' {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)} {b : BSt K₀ K}
+    {p : ℕ} {a : AnnC K} {L : List (LedgerE K)} {a0 : Option (AnnC K₀ × List (LedgerE K₀))}
+    {gen : Option Bool} {ev : List (ℕ × List ℚ × ℕ × ℕ)} {epos : List ℕ} {base : List (Piece K × Bool)}
+    {r : BR K₀ K} (h : b.apply cf sub sub0 p a L a0 gen ev epos base = r) : r.isGF :=
+  h ▸ apply_isGF _ _ _ _ _ _ _ _ _ _ _ _
+
+theorem logRw_isGF' {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)} {b : BSt K₀ K}
+    {p : ℕ} {c : ExprK K} {r : BR K₀ K} (h : bstep.logRw cf sub sub0 b p c = r) : r.isGF :=
+  h ▸ logRw_isGF _ _ _ _ _ _
+
+/-- **A restart's position and kind** (TB-S12c's step): a tower rescale or a re-basing is at the
+exp position being visited; a split lists log positions (the log generators' `gpos`). -/
+theorem bstep_restart {cf : BCfg K₀ K} {rn : BRun K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)}
+    {b : BSt K₀ K} {p : ℕ} (hg : GInv sub b) :
+    (∀ upd p' b', bstep cf rn sub sub0 b p = .rescale upd p' b' → p' = p ∧ ∃ c, sub[p]? = some (.exp c)) ∧
+    (∀ upd p' b', bstep cf rn sub sub0 b p = .rescaleE upd p' b' → p' = p ∧ ∃ c, sub[p]? = some (.exp c)) ∧
+    (∀ ps b', bstep cf rn sub sub0 b p = .rescaleS ps b' → ∀ g ∈ ps, ∃ c, sub[g]? = some (.log c)) := by
+  obtain ⟨hgl, hil, hj⟩ := hg
+  refine ⟨fun upd p' b' h => ?_, fun upd p' b' h => ?_, fun ps b' h => ?_⟩ <;>
+  · unfold bstep at h
+    dsimp only at h
+    repeat' (split at h)
+    all_goals first | (cases h; done) | skip
+    all_goals first
+      | (cases h; exact ⟨rfl, _, ‹sub[p]? = some (ExprK.exp _)›⟩)
+      | (simpa [BR.isGF] using apply_isGF' h)
+      | (simpa [BR.isGF] using logRw_isGF' h)
+      | (cases h
+         intro g hg'
+         simp only [List.mem_eraseDups, List.mem_filter, List.mem_map] at hg'
+         obtain ⟨⟨l, hl, rfl⟩, -⟩ := hg'
+         simp only [List.mem_filter, List.mem_finRange, true_and, Bool.not_eq_true',
+           decide_eq_true_eq] at hl
+         exact (hj l.1 l.2).2 (by simpa using hl.2))
+      | (have hgf := foldl_isGF' h ?_ trivial
+         · simp [BR.isGF] at hgf
+         · intro acc u hacc
+           cases acc with
+           | go bb =>
+             dsimp only
+             split
+             · trivial
+             · split
+               · trivial
+               · split <;> trivial
+           | _ => exact hacc)
+      | skip
+
+
+/-- A restart's kinds and positions, along a pass. -/
+def RestartOK (sub : List (ExprK K)) (r : BR K₀ K) : Prop :=
+  (∀ upd p' b', r = .rescale upd p' b' → ∃ c, sub[p']? = some (.exp c)) ∧
+  (∀ upd p' b', r = .rescaleE upd p' b' → ∃ c, sub[p']? = some (.exp c)) ∧
+  (∀ ps b', r = .rescaleS ps b' → ∀ g ∈ ps, ∃ c, sub[g]? = some (.log c))
+
+theorem bpass_go_restart (cf : BCfg K₀ K) (rn : BRun K) (sub : List (ExprK K)) (sub0 : List (ExprK K₀)) :
+    ∀ (ps : List ℕ) (b : BSt K₀ K), GInv sub b → RestartOK sub (bpass.go cf rn sub sub0 ps b)
+  | [], b, _ => by
+    refine ⟨?_, ?_, ?_⟩ <;> intros <;> simp_all [bpass.go]
+  | p :: ps, b, hg => by
+    rw [bpass.go]
+    cases hst : bstep cf rn sub sub0 b p with
+    | go b' => exact bpass_go_restart cf rn sub sub0 ps b' (bstep_go_ginv hg hst)
+    | fail w b' => refine ⟨?_, ?_, ?_⟩ <;> intros <;> simp_all
+    | rescale upd p' b' =>
+      obtain ⟨h1, -, -⟩ := bstep_restart (rn := rn) (cf := cf) (sub0 := sub0) (p := p) hg
+      obtain ⟨rfl, hc⟩ := h1 upd p' b' hst
+      refine ⟨?_, ?_, ?_⟩ <;> intros <;> simp_all
+    | rescaleE upd p' b' =>
+      obtain ⟨-, h1, -⟩ := bstep_restart (rn := rn) (cf := cf) (sub0 := sub0) (p := p) hg
+      obtain ⟨rfl, hc⟩ := h1 upd p' b' hst
+      refine ⟨?_, ?_, ?_⟩ <;> intros <;> simp_all
+    | rescaleS qs b' =>
+      obtain ⟨-, -, h1⟩ := bstep_restart (rn := rn) (cf := cf) (sub0 := sub0) (p := p) hg
+      have := h1 qs b' hst
+      refine ⟨?_, ?_, ?_⟩ <;> intros <;> simp_all
+
+theorem bpass_restart (cf : BCfg K₀ K) (rn : BRun K) (sub : List (ExprK K)) (sub0 : List (ExprK K₀))
+    (L : List (LedgerE K)) (epos : List ℕ) (L0 : Option (List (LedgerE K₀))) :
+    RestartOK sub (bpass cf rn sub sub0 L epos L0) := by
+  unfold bpass
+  exact bpass_go_restart cf rn sub sub0 _ _ ⟨rfl, rfl, fun j hj => by simp [StC.init] at hj⟩
+
+end Kinds
+
+section S12c
+
+/-- The charged pairs' positions, on a list of subterms (TB-S12c's invariant). -/
+def ChargedOK (sub0 : List (ExprK K₀)) (charged : List (ℕ × ℕ)) : Prop :=
+  ∀ kp ∈ charged, kp.2 < sub0.length ∧
+    (kp.1 = 2 → ∃ c, sub0.getD kp.2 .x = .log c) ∧
+    (kp.1 ≠ 2 → kp.1 < 2 ∧ ∃ c, sub0.getD kp.2 .x = .exp c)
+
+theorem reached_chargedOK {cf : BCfg K₀ K} {sub0 : List (ExprK K₀)} {rn : BRun K}
+    (hι : Function.Injective cf.ι)
+    (hr : Reached cf (sub0.map (ExprK.mapC cf.ι)) sub0 rn) : ChargedOK sub0 rn.charged := by
+  have kinds : ∀ (p : ℕ) (c : ExprK K), (sub0.map (ExprK.mapC cf.ι))[p]? = some c →
+      p < sub0.length ∧ ∃ y, sub0.getD p .x = y ∧ ExprK.mapC cf.ι y = c := by
+    intro p c h
+    rw [List.getElem?_map] at h
+    cases h0 : sub0[p]? with
+    | none => simp [h0] at h
+    | some y =>
+      rw [h0] at h; simp only [Option.map_some, Option.some.injEq] at h
+      exact ⟨(List.getElem?_eq_some_iff.mp h0).1, y, by simp [List.getD_eq_getElem?_getD, h0], h⟩
+  have hexp : ∀ p c, (sub0.map (ExprK.mapC cf.ι))[p]? = some (.exp c) →
+      p < sub0.length ∧ ∃ c, sub0.getD p .x = .exp c := by
+    intro p c h
+    obtain ⟨hl, y, hx, hm⟩ := kinds p _ h
+    refine ⟨hl, ?_⟩
+    cases y <;> simp [ExprK.mapC] at hm
+    exact ⟨_, hx⟩
+  have hlog : ∀ p c, (sub0.map (ExprK.mapC cf.ι))[p]? = some (.log c) →
+      p < sub0.length ∧ ∃ c, sub0.getD p .x = .log c := by
+    intro p c h
+    obtain ⟨hl, y, hx, hm⟩ := kinds p _ h
+    refine ⟨hl, ?_⟩
+    cases y <;> simp [ExprK.mapC] at hm
+    exact ⟨_, hx⟩
+  induction hr with
+  | init => intro kp hkp; simp at hkp
+  | @step rn rn' tw tw' b _ hstep ih =>
+    unfold loopStep at hstep
+    have hR := bpass_restart cf rn (sub0.map (ExprK.mapC cf.ι)) sub0 [] [] (some [])
+    split at hstep
+    · rename_i upd p b' hb
+      obtain ⟨c, hc⟩ := hR.1 upd p b' hb
+      simp only [Sum.inr.injEq, Prod.mk.injEq] at hstep
+      obtain ⟨rfl, -, -⟩ := hstep
+      intro kp hkp
+      simp only [List.mem_append, List.mem_singleton] at hkp
+      rcases hkp with hkp | rfl
+      · exact ih kp hkp
+      · obtain ⟨hl, c', hc'⟩ := hexp p c hc
+        exact ⟨hl, fun h => by simp at h, fun _ => ⟨by omega, c', hc'⟩⟩
+    · rename_i ps b' hb
+      have hps := hR.2.2 ps b' hb
+      simp only [Sum.inr.injEq, Prod.mk.injEq] at hstep
+      obtain ⟨rfl, -, -⟩ := hstep
+      intro kp hkp
+      simp only [List.mem_append, List.mem_map] at hkp
+      rcases hkp with hkp | ⟨g, hg, rfl⟩
+      · exact ih kp hkp
+      · obtain ⟨c, hc⟩ := hps g hg
+        obtain ⟨hl, c', hc'⟩ := hlog g c hc
+        exact ⟨hl, fun _ => ⟨c', hc'⟩, fun h => absurd rfl h⟩
+    · rename_i upd p b' hb
+      obtain ⟨c, hc⟩ := hR.2.1 upd p b' hb
+      simp only [Sum.inr.injEq, Prod.mk.injEq] at hstep
+      obtain ⟨rfl, -, -⟩ := hstep
+      intro kp hkp
+      simp only [List.mem_append, List.mem_singleton] at hkp
+      rcases hkp with hkp | rfl
+      · exact ih kp hkp
+      · obtain ⟨hl, c', hc'⟩ := hexp p c hc
+        exact ⟨hl, fun h => by simp at h, fun _ => ⟨by omega, c', hc'⟩⟩
+    · simp at hstep
+
+/-- **TB-S12c (signed off 2026-11-25, review of v5 L-2). The charged pairs' positions:** the fourth
+invariant of `Reached`, `charged_le`'s `hc`. Every pair charged on choices reached from `{}` is at a
+position of `e₀`'s subterms of the matching kind: `(2, p)` at a log, `(0, p)` and `(1, p)` at an exp.
+Proof: `rescaleS` lists log positions (`gpos` of log generators, `GInv`); `.rescale`/`.rescaleE`
+carry the exp position being visited (`bstep_restart`); `(e₀.mapC ι).subterms` and `e₀.subterms`
+agree position by position. -/
+theorem reached_charged_kinds (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (rn : BRun (FQ (k + nEL e₀)))
+    (hr : Reached (cfFQ rep k (nEL e₀)) (e₀.mapC (cfFQ rep k (nEL e₀)).ι).subterms e₀.subterms rn) :
+    ∀ kp ∈ rn.charged, kp.2 < e₀.subterms.length ∧
+      (kp.1 = 2 → ∃ c, e₀.subterms.getD kp.2 .x = .log c) ∧
+      (kp.1 ≠ 2 → kp.1 < 2 ∧ ∃ c, e₀.subterms.getD kp.2 .x = .exp c) := by
+  have hι : Function.Injective (cfFQ rep k (nEL e₀)).ι := (liftHom k (nEL e₀)).injective
+  rw [subterms_mapC hι] at hr
+  exact reached_chargedOK hι hr
+
+end S12c
+
+end Risch.TB
