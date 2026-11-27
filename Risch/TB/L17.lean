@@ -1396,13 +1396,179 @@ theorem plain_ok {σ : List K} {L : List (LedgerE K)} {sub : List (ExprK K)} {e 
     exact ⟨_, visitC_of_visited hg (.neg a va hn ha)⟩
   | _ => exact hk.elim
 
-theorem bstep_ne_internal_probe' {cf : BCfg K₀ K} {rn : BRun K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)}
-    {b b' : BSt K₀ K} {p : ℕ} {m : String} (h : bstep cf rn sub sub0 b p = .fail (.internal m) b') : False := by
+theorem try_cases {β : Type} {o1 o2 : Option β} {f g : β → AnnC K} {a : AnnC K}
+    (h : (o1.map f <|> o2.map g) = some a) :
+    (∃ x, o1 = some x ∧ a = f x) ∨ (∃ x, o2 = some x ∧ a = g x) := by
+  cases o1 with
+  | some x => left; simp at h; exact ⟨x, rfl, h.symm⟩
+  | none =>
+    cases o2 with
+    | some x => right; simp at h; exact ⟨x, rfl, h.symm⟩
+    | none => simp at h
+
+theorem vecOf_map {n : ℕ} (f : Fin n → ℤ) : vecOf ((List.finRange n).map f) n = f := by
+  funext j; simp [vecOf, List.getD_eq_getElem?_getD]
+
+theorem exp_const {n : ℕ} {T : TowerK K n} (hT : IsRegularTowerK T) {v : LvlK K n} {r : Fin n → ℚ}
+    (hr : spanQS T.w (T.D v) = some r) (hden : ∀ j, (r j).den = 1) :
+    ∃ q, constOfK (v - combZ (vecOf ((List.finRange n).map fun j => (r j).num) n) T.theta) = some q := by
+  have hD : T.D (v - combZ (vecOf ((List.finRange n).map fun j => (r j).num) n) T.theta) = 0 := by
+    rw [Derivation.map_sub, vecOf_map, combZ, D_combQKS, ← (spanQS_spec _ _).1 r hr]
+    unfold combQK
+    rw [← Finset.sum_sub_distrib]
+    refine Finset.sum_eq_zero fun j _ => ?_
+    simp only [TowerK.D_thetaS]
+    rw [show ((((r j).num : ℤ) : ℚ)) = r j from (Rat.den_eq_one_iff _).mp (hden j), sub_self]
+  obtain ⟨c, hc⟩ := hT _ hD
+  exact ⟨c, by rw [hc]; exact constOfK_cst _ _⟩
+
+theorem combA_unitV (σ : List K) (L : List (LedgerE K)) (i : ℕ) (hi : i < L.length) (z : ℤ) :
+    combA σ L (unitV L.length i z) = (z : K) * (L[i]).a σ := by
+  rw [combA_eq_sum _ _ _ (by simp [unitV])]
+  rw [Finset.sum_eq_single ⟨i, hi⟩]
+  · simp [unitV, List.getD_eq_getElem?_getD, hi]
+  · intro j _ hj
+    have : (j : ℕ) ≠ i := fun h => hj (Fin.ext h)
+    simp [unitV, List.getD_eq_getElem?_getD, j.2, this]
+  · simp
+
+theorem shK_zero {s : StC K} (hS : ∀ y ∈ s.sh, y = 0) (k : List ℤ) : s.shK k = 0 := by
+  unfold StC.shK
+  have key : ∀ (l : List K), (∀ y ∈ l, y = 0) → ∀ k : List ℤ,
+      (k.zip l).foldr (fun kh acc => (kh.1 : K) * kh.2 + acc) 0 = 0 := by
+    intro l hl
+    induction l with
+    | nil => intro k; cases k <;> simp
+    | cons y ys ih =>
+      intro k
+      cases k with
+      | nil => simp
+      | cons z k =>
+        simp only [List.zip_cons_cons, List.foldr_cons]
+        rw [hl y List.mem_cons_self, mul_zero, zero_add, ih (fun y h => hl y (List.mem_cons_of_mem _ h)) k]
+  exact key _ hS k
+
+theorem bstep_ne_internal {cf : BCfg K₀ K} {rn : BRun K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)}
+    {e : ExprK K} (hsub : sub = e.subterms) {b b' : BSt K₀ K} {p : ℕ} (hp : p < sub.length)
+    (hP : P1Inv cf sub (List.range p) b) (hS : ∀ y ∈ b.s.sh, y = 0) (hrn : rn.shift = [])
+    (hsc : ∀ q, lookD rn.scale q 1 ≠ 0) (hed : ∀ q, lookD rn.ediv q 1 ≠ 0)
+    (hJ : ∀ c, sub[p]? = some (.exp c) ∨ sub[p]? = some (.log c) → b.L.length < cf.J) {m : String}
+    (h : bstep cf rn sub sub0 b p = .fail (.internal m) b') : False := by
+  obtain ⟨hw, ⟨hJ', hidx, hdat, hlone⟩, hreg, hf⟩ := hP
+  have hg := get_none_of_fst hf
+  have hflags : ∀ e ∈ b.L, ∀ i c bb ab, e = LedgerE.logK i c bb ab → ab = false :=
+    fun e he i c bb ab hab => (hdat e he i c bb ab hab).1
+  obtain ⟨node, hn⟩ : ∃ node, sub[p]? = some node := ⟨_, List.getElem?_eq_getElem hp⟩
   unfold bstep at h
-  dsimp only at h
-  repeat' (split at h)
-  all_goals first | (cases h; done) | skip
-  all_goals done
+  simp only [hn] at h
+  cases node with
+  | inv c =>
+    obtain ⟨v, hv⟩ := child_val (c := c) hsub hf hn (by simp [ExprK.children])
+    simp only [hv] at h
+    split_ifs at h with h0
+    · cases h
+    · exact apply_fail_visit h (visitC_of_visited hg (.inv c v hn hv h0))
+  | zpow c z =>
+    obtain ⟨v, hv⟩ := child_val (c := c) hsub hf hn (by simp [ExprK.children])
+    simp only [hv] at h
+    split_ifs at h with h0
+    · cases h
+    · exact apply_fail_visit h (visitC_of_visited hg (.zpow c z v hn hv (fun hz hv0 => h0 ⟨hz, hv0⟩)))
+  | x =>
+    obtain ⟨s', hs'⟩ := plain_ok (σ := cf.σ) (L := b.L) hsub hf hn trivial
+    exact apply_fail_visit h hs'
+  | cst c =>
+    obtain ⟨s', hs'⟩ := plain_ok (σ := cf.σ) (L := b.L) hsub hf hn trivial
+    exact apply_fail_visit h hs'
+  | add a c =>
+    obtain ⟨s', hs'⟩ := plain_ok (σ := cf.σ) (L := b.L) hsub hf hn trivial
+    exact apply_fail_visit h hs'
+  | mul a c =>
+    obtain ⟨s', hs'⟩ := plain_ok (σ := cf.σ) (L := b.L) hsub hf hn trivial
+    exact apply_fail_visit h hs'
+  | neg a =>
+    obtain ⟨s', hs'⟩ := plain_ok (σ := cf.σ) (L := b.L) hsub hf hn trivial
+    exact apply_fail_visit h hs'
+  | exp c =>
+    obtain ⟨v, hv⟩ := child_val (c := c) hsub hf hn (by simp [ExprK.children])
+    simp only [hv] at h
+    split at h
+    · -- not in span: a new exp generator
+      rename_i hsp
+      split at h
+      · rename_i a ha
+        split at h
+        · cases h
+        · rcases try_cases ha with ⟨mm, hm, rfl⟩ | ⟨mm, hm, rfl⟩
+          · obtain ⟨hl, hc⟩ := solveZ_spec hm
+            refine apply_fail_visit h (visitC_of_visited hg (.genE c v _ _ _ mm hn hv (hsc p) ⟨by simp, ?_,
+              absEven_of_exact hflags _⟩ hc.symm))
+            simp [hl]
+          · obtain ⟨hl, hc⟩ := solveZ_spec hm
+            refine apply_fail_visit h (visitC_of_visited hg (.genE c v _ _ _ mm hn hv (hsc p) ⟨by simp, ?_,
+              absEven_of_exact hflags _⟩ hc.symm))
+            simp [hl]
+      · -- the second try always succeeds
+        rename_i hnone
+        simp only [shK_zero hS, sub_zero, solveZ_zero] at hnone
+        simp at hnone
+    · rename_i r hr
+      split_ifs at h with h1 h2 h3
+      all_goals first | (cases h; done) | (split at h <;> cases h; done) | skip
+      all_goals
+        have hden : ∀ j, (r j).den = 1 := by
+          intro j
+          by_contra hj
+          apply h3
+          exact List.ne_nil_of_mem (List.mem_filter.mpr ⟨List.mem_finRange j, by simpa using hj⟩)
+        obtain ⟨q, hq⟩ := exp_const hreg hr hden
+        rw [hq] at h
+        simp only at h
+      all_goals first
+        | (rename_i hJn; exact hJn (hJ c (.inl hn)))
+        | skip
+      all_goals
+        have hvq : ∀ k, LvlK.cst b.s.n q = v - combZ (vecOf k b.s.n) b.s.T.theta →
+            v = combZ (vecOf k b.s.n) b.s.T.theta + LvlK.cst b.s.n q := fun k hk => by rw [hk]; ring
+        have hflags' : ∀ a', ∀ e ∈ b.L ++ [LedgerE.expK b.L.length a'], ∀ i c bb ab,
+            e = LedgerE.logK i c bb ab → ab = false := by
+          intro a' e he i c bb ab hab
+          rcases List.mem_append.mp he with he | he
+          · exact hflags e he i c bb ab hab
+          · simp at he; subst he; cases hab
+        split at h
+        all_goals (try split_ifs at h)
+        all_goals first
+          | (cases h; done)
+          | (refine apply_fail_visit h (visitC_of_visited hg (VisitedC.rwE c v _ _ q hn hv
+              ⟨by simp, by simp [unitV], absEven_of_exact (hflags' _) _⟩ (hvq _ (constOfK_spec hq)) ?_))
+             rw [combA_unitV _ _ _ (by simp)]
+             have hed' : ((lookD rn.ediv p 1 : ℕ) : K) ≠ 0 := Nat.cast_ne_zero.mpr (hed p)
+             simp [hed']
+             done)
+          | skip
+        all_goals first
+          | (refine apply_fail_visit h (visitC_of_visited hg (VisitedC.rwE c v _ _ q hn hv
+              ⟨by simp, by simp, absEven_of_exact hflags _⟩ (hvq _ (constOfK_spec hq)) ?_))
+             rename_i rr hrr hfr
+             have hall : ∀ j, (rr j).den = 1 := by
+               intro j; by_contra hj
+               exact (List.ne_nil_of_mem (List.mem_filter.mpr ⟨List.mem_finRange j, by simpa using hj⟩)) hfr
+             have hz : solveZ cf.σ b.L (q + b.s.shK (List.map (fun j => (r j).num) (List.finRange b.s.n))) =
+                 some ((List.finRange (List.map (fun x => LedgerE.a cf.σ x) b.L).length).map fun j => (rr j).num) := by
+               unfold solveZ; simp only [hrr]; simp [hall]
+             exact (solveZ_spec hz).2.symm)
+          | skip
+        all_goals
+          refine apply_fail_visit h (visitC_of_visited hg (VisitedC.rwE c v _ _ q hn hv
+              ⟨by simp, by simp [unitV], absEven_of_exact (hflags' _) _⟩ (hvq _ (constOfK_spec hq)) ?_))
+          rw [combA_unitV _ _ _ (by simp)]
+          have hed' : ((lookD rn.ediv p 1 : ℕ) : K) ≠ 0 := Nat.cast_ne_zero.mpr (hed p)
+          rw [List.getElem_append_right (le_refl _)]
+          simp only [Nat.sub_self, List.getElem_cons_zero, LedgerE.a]
+          push_cast
+          field_simp
+  | _ => sorry
 
 end NoInternal
 
