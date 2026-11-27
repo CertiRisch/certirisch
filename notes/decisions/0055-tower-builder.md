@@ -465,6 +465,62 @@ the sample `log(c·xⁿ)`'s argument, `c` times an exp; in the families `log c`'
 (The lead's reading; machine-checked by the positivity-witness measurement below, which finds such a
 node for every exact entry or reports it.)
 
+### (2) The positivity witness (stage 2 design; measured 2026-11-27, not adopted)
+
+**Design.** For each exact log entry `logK i c b ab` (flag false) whose `b` has a `K₀` preimage
+`b₀`, the certificate names a `log a` subterm `p` of the input `e₀` and an odd `n`. The checker
+computes `flatP a = (C, atoms)`: `a` as a constant times atoms with integer exponents, through
+`mul`, `inv`, `zpow`, `neg` and `cst`. It then checks that
+
+- every atom with a nonzero net exponent is an `exp` subterm of `e₀` or a `log` subterm's argument;
+- `C / b₀ⁿ` is a positive rational.
+
+The witness is `(p, n)` only. The checker computes the atoms and the quotient from `e₀` and the
+ledger (rule 9c).
+
+**Proof route (for TB-S7).** `Defined` puts every log argument's value in `S.P` and every exp
+argument's value in `S.A`, so every listed atom's value is in `P`. `P` is a multiplicative group
+(`E_add`, `E_Lg`, `Lg_mem`), so `eval(a) ∈ P` and the atoms in `P` give `κ(b₀)ⁿ · q ∈ P`, and so
+`κ(b₀)ⁿ ∈ P`. With `n` odd and `b₀` real, `not_neg_mem_P` gives `b₀ > 0`, so `b₀ ∈ P`.
+
+**How it differs from the lead's wording.** The lead's decision says the checker verifies *the
+node's value*. The design uses the input expression's values (`e₀`'s subterms under `Defined`), not
+the walk's value at that node. The walk's value would need TB-S2's specialization to reach `P`, and
+the specialization is what TB-S7 is used to justify. That is TB-S7's circularity, and using `e₀`
+avoids it. The certificate still names a node: the subterm index `p`.
+
+**Measurement** (scratch code only; nothing in `Risch/` changed). `posWit` in `Scripts/SpecCorpus.lean`
+(diff `0055-draft/build1/runs/poswit/SpecCorpus.poswit.diff`) searches `p` over `e₀`'s subterms and
+`n ∈ {±1, ±3, ±5, ±7}`. It reports `posWitBad`: the exact entries with no witness, including any
+without a `K₀` preimage. The family probes print the same fields.
+
+**Controls** (`runs/poswit/PosCtl.lean`, 12 `#guard`s, rc 0):
+
+- honest: `log 2` with `b = 2`; `log(2eˣ)`; `log(c·eˣ)`; `log(c³x)` with `log x` present, `n = 3`;
+  `log(1/c)`, `n = −1`;
+- refused: `b = −2`; `log(−2eˣ)`; `log(2x)` without `log x` (the atom `x` is not known positive);
+  `log(c²)` (even only); no log node; `b = 0`; `log(−(c·eˣ))`.
+
+**Results** (runs in `runs/poswit/`):
+
+| run | certificates built | exact entries | witnessed | unwitnessed | `n` |
+|---|---|---|---|---|---|
+| sample (`p_tbdraft_s200pos.jsonl`; 36 timeouts, as before) | 164 (146 abs, 18 gen) | 159 | 159 | 0 | 151 × `1`, 8 × `−1` |
+| families F0–F2, G0–G5 (`fam/*.log`) | 1,558 | 1,351 | 1,218 | 133 | 1,083 × `1`, 135 × `−1` |
+
+- All 133 unwitnessed family entries lie in `gen` certificates with `symFree=false`, none with
+  `descent=true`. Their ledger carries a symbol, so `b` has no `K₀` preimage. TB-S7 (over `K₀`)
+  says nothing about them.
+- Every entry the first-use rule failed is witnessed: the sample's 130 certificates and the
+  families' 46.
+- No answer changed. The sample's statuses and answers, minus the new `posWit*` fields, equal the
+  first-use run's (`p_tbdraft_s200first.jsonl`) in all 200 entries. Every family log, minus those
+  fields, equals its first-use log line for line.
+- No witness needs `|n| > 1`.
+
+**Not adopted.** Per the lead's decision, this is a stage-2 design measured before adoption. The
+certificate format, the checker and TB-S7's statement are unchanged in stage 1.
+
 ### Stage 1 finished (2026-11-27): TB-S10 and the statement check; stopped for the trust-base sign-off
 
 **TB-S10 (`ledgerFreeB_sound`) proved** (commit `2a2e2bee`, `Risch/TB/Free.lean`, statement verbatim;
