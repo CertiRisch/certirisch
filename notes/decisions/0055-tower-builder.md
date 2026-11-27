@@ -817,8 +817,7 @@ about 7,000–8,500 against the 7,800 trigger.
 | TB-S8 `buildFQ_complete` | 2b | stays a stated proposition through 2a's gate |
 
 TB-S6's `internal ↦ False` clause is 2a's work: L1 + L7 and L6, proved as a separate lemma. Its
-`undefined` and `rootOverLog` clauses need L3–L5 and are 2b's. Stage 2a's trigger is the rest of
-the original 7,800; stage 2b has its own trigger at 4,500 lines.
+`undefined` and `rootOverLog` clauses need L3–L5 and are 2b's. Stage 2b's trigger is 4,500 lines (the lead). The lead set no separate trigger for stage 2a; until the lead says otherwise, stage 2's original 7,800 applies to it (an assumption, recorded as such).
 
 
 ## Signed off (2026-11-25): the confirmation of TB-S12 and the fixes before stage 2
