@@ -1572,4 +1572,135 @@ theorem bstep_ne_internal {cf : BCfg K₀ K} {rn : BRun K} {sub : List (ExprK K)
 
 end NoInternal
 
+
+/-! ## L7: the log constants' annotation (`logConstAnn`'s placement) -/
+
+section Place
+
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [ConstSpan K]
+
+/-- `Π bⱼ^{nⱼ}` over indexed values. -/
+def prodX (ps : List (ℕ × K)) (n : List ℤ) : K := (ps.zip n).foldr (fun en acc => zpowB en.1.2 en.2 * acc) 1
+
+/-- The coefficient placed at an index. -/
+def lookupI (ps : List (ℕ × K)) (ms : List ℤ) (i : ℕ) : Option ℤ := ((ps.zip ms).find? (·.1.1 = i)).map (·.2)
+
+def exF (σ : List K) (L : List (LedgerE K)) (k : ℕ) : List (ℕ × K) :=
+  (L.zipIdx k).filterMap fun ei => match ei.1 with | .expK j _ => some (ei.2, σ.getD j 0) | _ => none
+
+def lgF (L : List (LedgerE K)) (k : ℕ) : List (ℕ × K) :=
+  (L.zipIdx k).filterMap fun ei => match ei.1 with | .logK _ _ bb _ => some (ei.2, bb) | _ => none
+
+theorem lookupI_cons_self (x : K) (z : ℤ) (ps : List (ℕ × K)) (ms : List ℤ) (k : ℕ) :
+    lookupI ((k, x) :: ps) (z :: ms) k = some z := by simp [lookupI]
+
+theorem lookupI_cons_ne (x : K) (z : ℤ) (ps : List (ℕ × K)) (ms : List ℤ) {k i : ℕ} (h : i ≠ k) :
+    lookupI ((k, x) :: ps) (z :: ms) i = lookupI ps ms i := by
+  simp [lookupI, List.find?_cons, Ne.symm h]
+
+theorem lookupI_lt {ps : List (ℕ × K)} {ms : List ℤ} {i : ℕ} (h : ∀ q ∈ ps, i < q.1) :
+    lookupI ps ms i = none := by
+  unfold lookupI
+  cases hf : (ps.zip ms).find? (·.1.1 = i) with
+  | none => rfl
+  | some y =>
+    have hy := List.mem_of_find?_eq_some hf
+    have hyi := List.find?_some hf
+    simp only [decide_eq_true_eq] at hyi
+    have := h y.1 (List.of_mem_zip hy).1
+    omega
+
+theorem exF_ge (σ : List K) (L : List (LedgerE K)) (k : ℕ) : ∀ q ∈ exF σ L k, k ≤ q.1 := by
+  intro q hq
+  unfold exF at hq
+  obtain ⟨⟨e, i⟩, hm, he⟩ := List.mem_filterMap.mp hq
+  have := (List.mem_zipIdx hm).1
+  cases e <;> simp at he
+  subst he; exact this
+
+theorem lgF_ge (L : List (LedgerE K)) (k : ℕ) : ∀ q ∈ lgF L k, k ≤ q.1 := by
+  intro q hq
+  unfold lgF at hq
+  obtain ⟨⟨e, i⟩, hm, he⟩ := List.mem_filterMap.mp hq
+  have := (List.mem_zipIdx hm).1
+  cases e <;> simp at he
+  subst he; exact this
+
+theorem lookupI_nil (ps : List (ℕ × K)) (i : ℕ) : lookupI ps [] i = none := by simp [lookupI]
+
+/-- **The placement multiplies out**: `combB` over the placed coefficients is the product over the
+log entries times the product over the exp entries (missing coefficients are `0`). -/
+theorem combB_place (σ : List K) : ∀ (L : List (LedgerE K)) (k : ℕ) (lgm exm : List ℤ),
+    combB σ L ((List.range L.length).map fun i =>
+      (lookupI (lgF L k) lgm (k + i)).getD ((lookupI (exF σ L k) exm (k + i)).getD 0)) =
+      prodX (lgF L k) lgm * prodX (exF σ L k) exm := by
+  intro L
+  induction L with
+  | nil => intro k lgm exm; simp [combB, prodX, lgF, exF]
+  | cons e L ih =>
+    intro k lgm exm
+    rw [List.length_cons, List.range_succ_eq_map, List.map_cons, List.map_map]
+    have hcomb : ∀ (x : ℤ) (xs : List ℤ), combB σ (e :: L) (x :: xs) = zpowB (e.b σ) x * combB σ L xs := by
+      intro x xs; simp [combB]
+    cases e with
+    | logK j c bb ab =>
+      have hlg : lgF (LedgerE.logK j c bb ab :: L) k = (k, bb) :: lgF L (k + 1) := by
+        simp [lgF, List.zipIdx_cons]
+      have hex : exF σ (LedgerE.logK j c bb ab :: L) k = exF σ L (k + 1) := by
+        simp [exF, List.zipIdx_cons]
+      rw [hlg, hex]
+      have hexk : lookupI (exF σ L (k + 1)) exm k = none :=
+        lookupI_lt (fun q hq => by have := exF_ge σ L (k + 1) q hq; omega)
+      cases lgm with
+      | nil =>
+        rw [hcomb, show k + 0 = k from rfl, lookupI_nil, Option.getD_none, hexk, Option.getD_none]
+        have htail : ∀ i, (lookupI ((k, bb) :: lgF L (k + 1)) [] (k + (i + 1))).getD
+            ((lookupI (exF σ L (k + 1)) exm (k + (i + 1))).getD 0) =
+            (lookupI (lgF L (k + 1)) [] (k + 1 + i)).getD ((lookupI (exF σ L (k + 1)) exm (k + 1 + i)).getD 0) := by
+          intro i; rw [lookupI_nil, lookupI_nil, show k + (i + 1) = k + 1 + i by omega]
+        simp only [Function.comp_def, htail]
+        rw [ih (k + 1) [] exm]
+        simp [prodX, zpowB_eq]
+      | cons z lgm =>
+        rw [hcomb, show k + 0 = k from rfl, lookupI_cons_self, Option.getD_some]
+        have htail : ∀ i, (lookupI ((k, bb) :: lgF L (k + 1)) (z :: lgm) (k + (i + 1))).getD
+            ((lookupI (exF σ L (k + 1)) exm (k + (i + 1))).getD 0) =
+            (lookupI (lgF L (k + 1)) lgm (k + 1 + i)).getD ((lookupI (exF σ L (k + 1)) exm (k + 1 + i)).getD 0) := by
+          intro i
+          rw [lookupI_cons_ne _ _ _ _ (by omega), show k + (i + 1) = k + 1 + i by omega]
+        simp only [Function.comp_def, htail]
+        rw [ih (k + 1) lgm exm]
+        simp [prodX, LedgerE.b]
+        ring
+    | expK j a =>
+      have hlg : lgF (LedgerE.expK j a :: L) k = lgF L (k + 1) := by simp [lgF, List.zipIdx_cons]
+      have hex : exF σ (LedgerE.expK j a :: L) k = (k, σ.getD j 0) :: exF σ L (k + 1) := by
+        simp [exF, List.zipIdx_cons]
+      rw [hlg, hex]
+      have hlgk : lookupI (lgF L (k + 1)) lgm k = none :=
+        lookupI_lt (fun q hq => by have := lgF_ge L (k + 1) q hq; omega)
+      cases exm with
+      | nil =>
+        rw [hcomb, show k + 0 = k from rfl, hlgk, Option.getD_none, lookupI_nil, Option.getD_none]
+        have htail : ∀ i, (lookupI (lgF L (k + 1)) lgm (k + (i + 1))).getD
+            ((lookupI ((k, σ.getD j 0) :: exF σ L (k + 1)) [] (k + (i + 1))).getD 0) =
+            (lookupI (lgF L (k + 1)) lgm (k + 1 + i)).getD ((lookupI (exF σ L (k + 1)) [] (k + 1 + i)).getD 0) := by
+          intro i; rw [lookupI_nil, lookupI_nil, show k + (i + 1) = k + 1 + i by omega]
+        simp only [Function.comp_def, htail]
+        rw [ih (k + 1) lgm []]
+        simp [prodX, zpowB_eq]
+      | cons z exm =>
+        rw [hcomb, show k + 0 = k from rfl, hlgk, Option.getD_none, lookupI_cons_self, Option.getD_some]
+        have htail : ∀ i, (lookupI (lgF L (k + 1)) lgm (k + (i + 1))).getD
+            ((lookupI ((k, σ.getD j 0) :: exF σ L (k + 1)) (z :: exm) (k + (i + 1))).getD 0) =
+            (lookupI (lgF L (k + 1)) lgm (k + 1 + i)).getD ((lookupI (exF σ L (k + 1)) exm (k + 1 + i)).getD 0) := by
+          intro i
+          rw [lookupI_cons_ne _ _ _ _ (by omega), show k + (i + 1) = k + 1 + i by omega]
+        simp only [Function.comp_def, htail]
+        rw [ih (k + 1) lgm exm]
+        simp [prodX, LedgerE.b]
+        ring
+
+end Place
+
 end Risch.TB
