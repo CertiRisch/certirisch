@@ -762,8 +762,13 @@ def buildCT (cf : BCfg K₀ K) (e₀ : ExprK K₀) :
   let pick (cs : List (RepCertC K₀ K)) := pickC cf e₀ cs 0 none
   match loopA cf sub sub0 (fuelOf e₀) {} false BSt.init with
   | (.fail w b, _, _) =>
-    -- (v5, review of v4 L-2) `rootOverLog` is claimed only on `sfIn` inputs; off it, `outOfScope`
-    (.error (if w = .rootOverLog ∧ sfIn e₀ = false then .outOfScope "not sfIn" else w), b, 0)
+    -- (v5, review of v4 L-2) `rootOverLog` is claimed only on `sfIn` inputs; off it, `outOfScope`.
+    -- (stage 2b, the lead 2026-11-28, option (A)) likewise a formal-zero refusal (`undefined`) after
+    -- a witness generator: off `sfIn` its meaning has no proof route (argument (i) is `sfIn`'s), so
+    -- it answers `outOfScope "not sfIn"`, claiming nothing
+    (.error (if (w = .rootOverLog ∨ (w = .undefined ∧
+        b.anns.any (fun pa => match pa.2 with | .genW .. => true | _ => false))) ∧ sfIn e₀ = false
+      then .outOfScope "not sfIn" else w), b, 0)
   | (.rescale _ _ b, _, _) | (.rescaleE _ _ b, _, _) | (.rescaleS _ b, _, _) =>
     (.error (.internal "rescale"), b, 0)
   | (.go b1, rn, _) =>

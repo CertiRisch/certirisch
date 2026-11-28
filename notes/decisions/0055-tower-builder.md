@@ -1947,6 +1947,41 @@ Recommended: (A).
 
 That gives **7,200–8,100**, over the 7,000 trigger. Under (B), add 800–1,500.
 
+#### The lead's decisions (2026-11-28), verbatim
+
+> Decisions: (A): TB-D5: off sfIn, a formal-zero refusal after a
+> witness generator answers outOfScope "not sfIn" (decided by the
+> input; claims nothing); record it with the v5 rootOverLog precedent.
+> Split 2b: 2b-i = the specialization before and after the first
+> witness generator, symbol values in creation order, argument (i)'s
+> shape claim (pieces are K₀[x] polynomials or X, proved on its own),
+> and the undefined exits, completing TB-S6; its own statement check
+> and gate, trigger at the current projection's top for this part
+> (~5,100 total for 2b-i). 2b-ii = L3 + L4, L5, TB-S8's assembly, own
+> trigger at 3,500 lines. Measure (A): no answer change. Continue 2b-i.
+
+#### Option (A), built
+
+**The rule (TB-D5, `buildCT`).** It extends v5's `rootOverLog` rule (review of v4, L-2). That rule
+claims `rootOverLog` only on `sfIn` inputs and answers `outOfScope "not sfIn"` off them. Now the same
+holds for an `undefined` refusal whose state has a witness generator among its pass's annotations:
+
+```lean
+(.error (if (w = .rootOverLog ∨ (w = .undefined ∧
+    b.anns.any (fun pa => match pa.2 with | .genW .. => true | _ => false))) ∧ sfIn e₀ = false
+  then .outOfScope "not sfIn" else w), b, 0)
+```
+
+- **Why.** Off `sfIn`, the meaning of `undefined` (`¬ ValidC e₀`) has no proof route after a witness
+  generator. Argument (i) holds only on `sfIn` inputs.
+- **What it claims.** Nothing: `outOfScope` means `True`.
+- **What it touches.** `sfIn` is decided on the input, as in v5's rule. Whether a witness generator
+  occurred is read from the refusing pass's state.
+- **Proofs.** All existing proofs go through unchanged, `buildFQ_ne_internal` included.
+  `lake build Risch` passes.
+- **Statement check.** Regenerated: the `buildCT` pin is the only change. A new negative control
+  removes the rule.
+
 
 ## Signed off (2026-11-25): the confirmation of TB-S12 and the fixes before stage 2
 
