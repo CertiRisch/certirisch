@@ -1733,6 +1733,18 @@ kind of rewrite.
 - At `r = −1`, `λ ↦ −2πi` (forced by `exp(½·log(x²)) = −x`), so the formal value maps to `−πi`. The
   actual value is `Lg(1) = 0`. No choice of symbol values makes both `exp(½·log(x²))` and `A₁` exact.
 
+**Machine-checked** (`0055-draft/s2b/Probe6.lean`, `#eval` over `FQ 0`):
+
+`e₁ = inv(exp(½·log(x²))·x⁻¹ − exp(A₁))`. Results:
+
+- `sfIn e₁ = true` and `buildFQ` returns `ok`;
+- the ledger is `[logK 0 1 1, expK 1 σ₀/2, expK 2 σ₀/2]`: `λ`, then `σₑ = E(λ/2)`, then a fresh
+  `σ_f = E(λ/2)` for `exp(A₁)`;
+- `A₁`'s rewrite adds no entry: it reuses `σₑ`, so its formal value is `λ/2`.
+
+So the two exp values are formally `σₑ` and `σ_f`, distinct, and no formal zero forms. At `r = −1`
+their actual values are `−1` and `1`.
+
 **No counterexample found.** A wrong `undefined` needs a formal zero whose actual value is nonzero,
 so a second value with the formal part `λ/2` and a different offset. In the cases I tried, that
 second value always got a fresh symbol, because:
