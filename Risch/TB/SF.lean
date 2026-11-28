@@ -149,4 +149,263 @@ theorem TLift.rad {n : ℕ} {T₀ : TowerK K₀ n} {T : TowerK K n} (h : TLift �
 
 end TLift
 
+section Classes
+
+variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [Field K] [DecidableEq K]
+  [CharZero K] (φ : K₀ →+* K)
+
+/-- **The value invariant of TB-S8a**, by the subterm's `sfShape` class: an `x`-free value is a
+constant (from `K₀` when it has no exp or log); otherwise `P` lifts, `S` lifts up to an added
+constant, `F` up to a constant factor. -/
+def ValOK (e : ExprK K₀) {n : ℕ} (v : LvlK K n) : Prop :=
+  if xFreeE e = true then
+    (if hasELE e = true then ∃ c : K, v = LvlK.cst n c else ∃ c₀ : K₀, v = LvlK.cst n (φ c₀))
+  else match (sfShape e).1 with
+    | .P => ∃ v₀, v = LvlK.mapRH φ n v₀
+    | .S => ∃ v₀ c, v = LvlK.mapRH φ n v₀ + LvlK.cst n c
+    | .F => ∃ v₀ c, v = LvlK.cst n c * LvlK.mapRH φ n v₀
+    | .C => ∃ c, v = LvlK.cst n c
+    | .T => True
+
+theorem sfShape_xfree {e : ExprK K₀} (h : xFreeE e = true) :
+    (sfShape e).1 = if hasELE e = true then .C else .P := by
+  cases e <;> simp_all [sfShape, xFreeE, hasELE]
+
+variable {φ}
+
+theorem ValOK.up {e : ExprK K₀} {n : ℕ} {v : LvlK K n} (h : ValOK φ e v) : ValOK φ e (LvlK.up v) := by
+  unfold ValOK at h ⊢
+  split_ifs at h ⊢
+  · obtain ⟨c, rfl⟩ := h; exact ⟨c, LvlK.up_cst n c⟩
+  · obtain ⟨c, rfl⟩ := h; exact ⟨c, LvlK.up_cst n _⟩
+  · revert h
+    cases (sfShape e).1
+    · rintro ⟨v₀, rfl⟩; exact ⟨LvlK.up v₀, (mapRH_up φ n v₀).symm⟩
+    · rintro ⟨v₀, c, rfl⟩; exact ⟨LvlK.up v₀, c, by rw [map_add, mapRH_up, LvlK.up_cst]⟩
+    · rintro ⟨v₀, c, rfl⟩; exact ⟨LvlK.up v₀, c, by rw [map_mul, mapRH_up, LvlK.up_cst]⟩
+    · rintro ⟨c, rfl⟩; exact ⟨c, LvlK.up_cst n c⟩
+    · intro; trivial
+
+/-- An `x`-free value is a constant. -/
+theorem ValOK.const {e : ExprK K₀} {n : ℕ} {v : LvlK K n} (h : ValOK φ e v) (hx : xFreeE e = true) :
+    ∃ c, v = LvlK.cst n c := by
+  unfold ValOK at h
+  rw [if_pos hx] at h
+  split_ifs at h
+  · exact h
+  · obtain ⟨c₀, rfl⟩ := h; exact ⟨_, rfl⟩
+
+/-- The `P` view. -/
+theorem ValOK.P {e : ExprK K₀} {n : ℕ} {v : LvlK K n} (h : ValOK φ e v) (hP : (sfShape e).1 = .P) :
+    ∃ v₀, v = LvlK.mapRH φ n v₀ := by
+  unfold ValOK at h
+  split_ifs at h with hx hE
+  · rw [sfShape_xfree hx, if_pos hE] at hP; cases hP
+  · obtain ⟨c₀, rfl⟩ := h; exact ⟨LvlK.cst n c₀, (mapRH_cst φ n c₀).symm⟩
+  · rw [hP] at h; exact h
+
+/-- The `S` view (`P`, `S`, `C`). -/
+theorem ValOK.S {e : ExprK K₀} {n : ℕ} {v : LvlK K n} (h : ValOK φ e v)
+    (hS : (sfShape e).1 = .P ∨ (sfShape e).1 = .S ∨ (sfShape e).1 = .C) :
+    ∃ v₀ c, v = LvlK.mapRH φ n v₀ + LvlK.cst n c := by
+  unfold ValOK at h
+  split_ifs at h with hx hE
+  · obtain ⟨c, rfl⟩ := h; exact ⟨0, c, by rw [map_zero, zero_add]⟩
+  · obtain ⟨c₀, rfl⟩ := h; exact ⟨0, φ c₀, by rw [map_zero, zero_add]⟩
+  · rcases hS with hS | hS | hS <;> rw [hS] at h
+    · obtain ⟨v₀, rfl⟩ := h; exact ⟨v₀, 0, by rw [map_zero, add_zero]⟩
+    · exact h
+    · obtain ⟨c, rfl⟩ := h; exact ⟨0, c, by rw [map_zero, zero_add]⟩
+
+/-- The `F` view (`P`, `F`, `C`). -/
+theorem ValOK.F {e : ExprK K₀} {n : ℕ} {v : LvlK K n} (h : ValOK φ e v)
+    (hF : (sfShape e).1 = .P ∨ (sfShape e).1 = .F ∨ (sfShape e).1 = .C) :
+    ∃ v₀ c, v = LvlK.cst n c * LvlK.mapRH φ n v₀ := by
+  unfold ValOK at h
+  split_ifs at h with hx hE
+  · obtain ⟨c, rfl⟩ := h; exact ⟨1, c, by rw [map_one, mul_one]⟩
+  · obtain ⟨c₀, rfl⟩ := h; exact ⟨1, φ c₀, by rw [map_one, mul_one]⟩
+  · rcases hF with hF | hF | hF <;> rw [hF] at h
+    · obtain ⟨v₀, rfl⟩ := h; exact ⟨v₀, 1, by rw [map_one, one_mul]⟩
+    · exact h
+    · obtain ⟨c, rfl⟩ := h; exact ⟨1, c, by rw [map_one, mul_one]⟩
+
+end Classes
+
+section Nodes
+
+variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [Field K] [DecidableEq K]
+  [CharZero K] {φ : K₀ →+* K}
+
+theorem ValOK.const0 {e : ExprK K₀} {n : ℕ} {v : LvlK K n} (h : ValOK φ e v) (hx : xFreeE e = true)
+    (hE : hasELE e = false) : ∃ c₀, v = LvlK.cst n (φ c₀) := by
+  unfold ValOK at h; rw [if_pos hx, if_neg (by simp [hE])] at h; exact h
+
+/-- Constants in `x`-free subterms, by whether an exp or log occurs. -/
+theorem valOK_of_xfree {e : ExprK K₀} {n : ℕ} {v : LvlK K n} (hx : xFreeE e = true)
+    (h : if hasELE e = true then ∃ c : K, v = LvlK.cst n c else ∃ c₀ : K₀, v = LvlK.cst n (φ c₀)) :
+    ValOK φ e v := by
+  unfold ValOK; rw [if_pos hx]; exact h
+
+theorem valOK_of_shape {e : ExprK K₀} {n : ℕ} {v : LvlK K n} (hx : xFreeE e = false)
+    (h : match (sfShape e).1 with
+      | .P => ∃ v₀, v = LvlK.mapRH φ n v₀
+      | .S => ∃ v₀ c, v = LvlK.mapRH φ n v₀ + LvlK.cst n c
+      | .F => ∃ v₀ c, v = LvlK.cst n c * LvlK.mapRH φ n v₀
+      | .C => ∃ c, v = LvlK.cst n c
+      | .T => True) : ValOK φ e v := by
+  unfold ValOK; rw [if_neg (by simp [hx])]; exact h
+
+theorem ok_x (n : ℕ) : ValOK φ (.x : ExprK K₀) (LvlK.x n) :=
+  valOK_of_shape (by rfl) (by
+    show ∃ v₀, LvlK.x n = LvlK.mapRH φ n v₀
+    refine ⟨LvlK.x n, ?_⟩
+    obtain ⟨ψ, hψ, hx, -⟩ := LvlK.mapF_hom φ n
+    rw [LvlK.mapRH_coe, ← hψ, hx])
+
+theorem ok_cst (n : ℕ) (c : K₀) : ValOK φ (.cst c : ExprK K₀) (LvlK.cst n (φ c)) :=
+  valOK_of_xfree (by rfl) (by simp only [hasELE, Bool.false_eq_true, if_false]; exact ⟨c, rfl⟩)
+
+/-- A sum. -/
+theorem ok_add {b c : ExprK K₀} {n : ℕ} {v₁ v₂ : LvlK K n} (h₁ : ValOK φ b v₁) (h₂ : ValOK φ c v₂) :
+    ValOK φ (.add b c) (v₁ + v₂) := by
+  by_cases hx : xFreeE (ExprK.add b c) = true
+  · have hb : xFreeE b = true := by simp [xFreeE] at hx; exact hx.1
+    have hc : xFreeE c = true := by simp [xFreeE] at hx; exact hx.2
+    refine valOK_of_xfree hx ?_
+    split_ifs with hE
+    · obtain ⟨c₁, rfl⟩ := h₁.const hb
+      obtain ⟨c₂, rfl⟩ := h₂.const hc
+      exact ⟨c₁ + c₂, by rw [map_add]⟩
+    · simp only [hasELE, Bool.or_eq_true, not_or, Bool.not_eq_true] at hE
+      obtain ⟨c₁, rfl⟩ := h₁.const0 hb hE.1
+      obtain ⟨c₂, rfl⟩ := h₂.const0 hc hE.2
+      exact ⟨c₁ + c₂, by rw [map_add, map_add]⟩
+  · simp only [Bool.not_eq_true] at hx
+    refine valOK_of_shape hx ?_
+    simp only [sfShape, hx, Bool.false_eq_true, if_false]
+    split_ifs with hP hS
+    · obtain ⟨a₁, rfl⟩ := h₁.P hP.1
+      obtain ⟨a₂, rfl⟩ := h₂.P hP.2
+      exact ⟨a₁ + a₂, by rw [map_add]⟩
+    · obtain ⟨a₁, c₁, rfl⟩ := h₁.S hS.1
+      obtain ⟨a₂, c₂, rfl⟩ := h₂.S hS.2
+      exact ⟨a₁ + a₂, c₁ + c₂, by rw [map_add, map_add]; ring⟩
+    · trivial
+
+/-- A product. -/
+theorem ok_mul {b c : ExprK K₀} {n : ℕ} {v₁ v₂ : LvlK K n} (h₁ : ValOK φ b v₁) (h₂ : ValOK φ c v₂) :
+    ValOK φ (.mul b c) (v₁ * v₂) := by
+  by_cases hx : xFreeE (ExprK.mul b c) = true
+  · have hb : xFreeE b = true := by simp [xFreeE] at hx; exact hx.1
+    have hc : xFreeE c = true := by simp [xFreeE] at hx; exact hx.2
+    refine valOK_of_xfree hx ?_
+    split_ifs with hE
+    · obtain ⟨c₁, rfl⟩ := h₁.const hb
+      obtain ⟨c₂, rfl⟩ := h₂.const hc
+      exact ⟨c₁ * c₂, by rw [map_mul]⟩
+    · simp only [hasELE, Bool.or_eq_true, not_or, Bool.not_eq_true] at hE
+      obtain ⟨c₁, rfl⟩ := h₁.const0 hb hE.1
+      obtain ⟨c₂, rfl⟩ := h₂.const0 hc hE.2
+      exact ⟨c₁ * c₂, by rw [map_mul, map_mul]⟩
+  · simp only [Bool.not_eq_true] at hx
+    refine valOK_of_shape hx ?_
+    simp only [sfShape, hx, Bool.false_eq_true, if_false]
+    split_ifs with hP hF hS
+    · obtain ⟨a₁, rfl⟩ := h₁.P hP.1
+      obtain ⟨a₂, rfl⟩ := h₂.P hP.2
+      exact ⟨a₁ * a₂, by rw [map_mul]⟩
+    · obtain ⟨a₁, c₁, rfl⟩ := h₁.F hF.1
+      obtain ⟨a₂, c₂, rfl⟩ := h₂.F hF.2
+      exact ⟨a₁ * a₂, c₁ * c₂, by rw [map_mul, map_mul]; ring⟩
+    · rcases hS with ⟨hS1, hP2, hxc⟩ | ⟨hS2, hP1, hxb⟩
+      · obtain ⟨a₁, c₁, rfl⟩ := h₁.S (Or.inr (Or.inl hS1))
+        have hE : hasELE c = false := by
+          by_contra hE
+          simp only [Bool.not_eq_false] at hE
+          rw [sfShape_xfree hxc, if_pos hE] at hP2
+          cases hP2
+        obtain ⟨d, rfl⟩ := h₂.const0 hxc hE
+        exact ⟨a₁ * LvlK.cst n d, c₁ * φ d, by rw [map_mul, mapRH_cst, map_mul]; ring⟩
+      · obtain ⟨a₂, c₂, rfl⟩ := h₂.S (Or.inr (Or.inl hS2))
+        have hE : hasELE b = false := by
+          by_contra hE
+          simp only [Bool.not_eq_false] at hE
+          rw [sfShape_xfree hxb, if_pos hE] at hP1
+          cases hP1
+        obtain ⟨d, rfl⟩ := h₁.const0 hxb hE
+        exact ⟨LvlK.cst n d * a₂, φ d * c₂, by rw [map_mul, mapRH_cst, map_mul]; ring⟩
+    · trivial
+
+/-- A negation. -/
+theorem ok_neg {b : ExprK K₀} {n : ℕ} {v : LvlK K n} (h : ValOK φ b v) : ValOK φ (.neg b) (-v) := by
+  by_cases hx : xFreeE (ExprK.neg b) = true
+  · have hb : xFreeE b = true := hx
+    refine valOK_of_xfree hx ?_
+    split_ifs with hE
+    · obtain ⟨c, rfl⟩ := h.const hb; exact ⟨-c, by rw [map_neg]⟩
+    · obtain ⟨c, rfl⟩ := h.const0 hb (by simpa [hasELE] using hE); exact ⟨-c, by rw [map_neg, map_neg]⟩
+  · simp only [Bool.not_eq_true] at hx
+    have hb : xFreeE b = false := hx
+    refine valOK_of_shape hx ?_
+    simp only [sfShape, hx, Bool.false_eq_true, if_false]
+    unfold ValOK at h
+    rw [if_neg (by simp [hb])] at h
+    revert h
+    cases (sfShape b).1
+    · rintro ⟨a, rfl⟩; exact ⟨-a, by rw [map_neg]⟩
+    · rintro ⟨a, c, rfl⟩; exact ⟨-a, -c, by rw [map_neg, map_neg]; ring⟩
+    · rintro ⟨a, c, rfl⟩; exact ⟨a, -c, by rw [map_neg]; ring⟩
+    · rintro ⟨c, rfl⟩; exact ⟨-c, by rw [map_neg]⟩
+    · intro; trivial
+
+/-- An inverse. -/
+theorem ok_inv {b : ExprK K₀} {n : ℕ} {v : LvlK K n} (h : ValOK φ b v) : ValOK φ (.inv b) v⁻¹ := by
+  by_cases hx : xFreeE (ExprK.inv b) = true
+  · have hb : xFreeE b = true := hx
+    refine valOK_of_xfree hx ?_
+    split_ifs with hE
+    · obtain ⟨c, rfl⟩ := h.const hb; exact ⟨c⁻¹, by rw [map_inv₀]⟩
+    · obtain ⟨c, rfl⟩ := h.const0 hb (by simpa [hasELE] using hE)
+      exact ⟨c⁻¹, by rw [map_inv₀, map_inv₀]⟩
+  · simp only [Bool.not_eq_true] at hx
+    have hb : xFreeE b = false := hx
+    refine valOK_of_shape hx ?_
+    simp only [sfShape, hx, Bool.false_eq_true, if_false]
+    unfold ValOK at h
+    rw [if_neg (by simp [hb])] at h
+    revert h
+    cases (sfShape b).1
+    · rintro ⟨a, rfl⟩; exact ⟨a⁻¹, by rw [map_inv₀]⟩
+    · intro; trivial
+    · rintro ⟨a, c, rfl⟩; exact ⟨a⁻¹, c⁻¹, by rw [map_inv₀, mul_inv, map_inv₀]⟩
+    · rintro ⟨c, rfl⟩; exact ⟨c⁻¹, by rw [map_inv₀]⟩
+    · intro; trivial
+
+/-- An integer power. -/
+theorem ok_zpow {b : ExprK K₀} {n : ℕ} {v : LvlK K n} (z : ℤ) (h : ValOK φ b v) :
+    ValOK φ (.zpow b z) (v ^ z) := by
+  by_cases hx : xFreeE (ExprK.zpow b z) = true
+  · have hb : xFreeE b = true := hx
+    refine valOK_of_xfree hx ?_
+    split_ifs with hE
+    · obtain ⟨c, rfl⟩ := h.const hb; exact ⟨c ^ z, by rw [map_zpow₀]⟩
+    · obtain ⟨c, rfl⟩ := h.const0 hb (by simpa [hasELE] using hE)
+      exact ⟨c ^ z, by rw [map_zpow₀, map_zpow₀]⟩
+  · simp only [Bool.not_eq_true] at hx
+    have hb : xFreeE b = false := hx
+    refine valOK_of_shape hx ?_
+    simp only [sfShape, hx, Bool.false_eq_true, if_false]
+    unfold ValOK at h
+    rw [if_neg (by simp [hb])] at h
+    revert h
+    cases (sfShape b).1
+    · rintro ⟨a, rfl⟩; exact ⟨a ^ z, by rw [map_zpow₀]⟩
+    · intro; trivial
+    · rintro ⟨a, c, rfl⟩; exact ⟨a ^ z, c ^ z, by rw [map_zpow₀, mul_zpow, map_zpow₀]⟩
+    · rintro ⟨c, rfl⟩; exact ⟨c ^ z, by rw [map_zpow₀]⟩
+    · intro; trivial
+
+end Nodes
+
 end Risch.TB.SF
