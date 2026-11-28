@@ -1,0 +1,432 @@
+diff --git a/Scripts/SpecCorpus.lean b/Scripts/SpecCorpus.lean
+index b9a02dfb..c6f9c817 100644
+--- a/Scripts/SpecCorpus.lean
++++ b/Scripts/SpecCorpus.lean
+@@ -1,4 +1,5 @@
+ import Risch
++import Risch.TBDraft
+ import Lean.Data.Json
+ 
+ /-!
+@@ -495,6 +496,394 @@ def prof (id : String) (k : ℕ) (j : Json) : IO Unit := do
+     let s := match r with | .integral .. => "integral" | .notElementary => "notElementary" | .unknown => "unknown" | .invalidTower _ => "invalidTower"
+     IO.println s!"rischK0 {s} {(← IO.monoMsNow) - t2} ms"; out.flush
+ 
++/-- Scratch (tower-builder scoping, never committed): `decideS` with the reason it gives up. -/
++def decideR {k : ℕ} (sub : List (ExprK (FQ k))) (s : St (FQ k)) (p : ℕ) : Except String Ann := do
++  let some node := sub[p]? | throw "no node"
++  let ch (c : ExprK (FQ k)) : Option (LvlK (FQ k) s.n) := s.get (posOf sub c)
++  let kOf (r : Fin s.n → ℚ) : List ℤ :=
++    (List.finRange s.n).map fun j => ((denL r : ℚ) * r j).num
++  match node with
++  | .exp b =>
++      let some v := ch b | throw "exp: child missing"
++      match spanQS s.T.w (s.T.D v) with
++      | none => pure .gen
++      | some r =>
++        let N := denL r
++        let ks := kOf r
++        match constOfK ((N : LvlK (FQ k) s.n) * v - combZ (vecOf ks s.n) s.T.theta) with
++        | none => throw "exp: not a constant"
++        | some q =>
++          if q = 0 ∧ N = 1 then pure (.rw 1 ks)
++          else if q ≠ 0 ∧ N = 1 then throw "expConst"
++          else if q = 0 then throw s!"expRoot N={N}"
++          else throw s!"expConst+expRoot N={N}"
++  | .log b =>
++      let some v := ch b | throw "log: child missing"
++      if v = 0 then throw "log of 0"
++      match spanQS s.T.w (s.T.D v / v) with
++      | none => pure .gen
++      | some r =>
++        let N := denL r
++        let ks := kOf r
++        match constOfK (v ^ N / radProdK (vecOf ks s.n) s.T.rad) with
++        | none => throw "log: not a constant"
++        | some κ =>
++          if κ = 1 ∧ N = 1 then pure (.rw 1 ks)
++          else if κ ≠ 1 ∧ N = 1 then throw "logConst"
++          else if κ = 1 then throw s!"logRoot N={N}"
++          else throw s!"logConst+logRoot N={N}"
++  | _ => pure .plain
++
++/-- Scratch: `buildS` with the first reason, the failing node's kind and the tower height. -/
++def buildR {k : ℕ} (e : ExprK (FQ k)) : String :=
++  let sub := e.subterms
++  let rec go : List ℕ → St (FQ k) → String
++    | [], s => s!"ok n={s.n}"
++    | p :: ps, s =>
++      match decideR sub s p with
++      | .error m => s!"{m} at n={s.n}"
++      | .ok a =>
++        match visitOne sub s p a with
++        | .ok s' => go ps s'
++        | .error m => s!"visitOne: {m}"
++  go (List.range sub.length) St.init
++
++def why (id : String) (k : ℕ) (j : Json) : IO Json := do
++  let e ← match parseP k j with
++    | .ok e => pure e
++    | .error m => throw (IO.userError s!"{id}: {m}")
++  pure <| Json.mkObj [("id", id), ("k", k), ("answer", buildR e)]
++
++/-! ## Scratch (R-T1..R-T3, never committed): a prototype builder, generators up to constants. -/
++
++/-- Prototype state: tower, node values, generator kinds and positions. -/
++structure PSt (m : ℕ) where
++  n : ℕ
++  T : TowerK (FQ m) n
++  val : List (ℕ × LvlK (FQ m) n)
++  isExp : List Bool
++  gpos : List ℕ
++
++structure PCfg (m : ℕ) where
++  scale : List (ℕ × ℕ) := []
++  /-- rebase of an exp generator by log generators: `G = exp((a + Σ c_l ℓ_l)/d)` -/
++  lc : List (ℕ × List (ℕ × ℤ)) := []
++  shift : List (ℕ × FQ m) := []
++  cpos : List ℕ := []
++  δ : FQ m := 0
++
++inductive PEv where
++  | logC (p : ℕ) (r : List ℚ) (N : ℕ) (kneg1 : Bool)
++  | expC (p : ℕ)
++
++inductive PR (m : ℕ) where
++  | go (s : PSt m) (evs : List PEv) (cpos : List ℕ)
++  | fail (why : String)
++  | rescale (upd : List (ℕ × ℕ × List (ℕ × ℤ)))
++
++def lookupD {α : Type} (l : List (ℕ × α)) (p : ℕ) (d : α) : α :=
++  ((l.find? (·.1 = p)).map (·.2)).getD d
++
++def PSt.push {m : ℕ} (s : PSt m) (st : StepK (FQ m) s.n) (p : ℕ) (isE : Bool)
++    (f : LvlK (FQ m) (s.n + 1) → LvlK (FQ m) (s.n + 1)) : PSt m :=
++  ⟨s.n + 1, s.T.snoc st, (s.val.map fun pv => (pv.1, LvlK.up pv.2)) ++ [(p, f (LvlK.t s.n))],
++    s.isExp ++ [isE], s.gpos ++ [p]⟩
++
++def PSt.get {m : ℕ} (s : PSt m) (p : ℕ) : Option (LvlK (FQ m) s.n) :=
++  (s.val.find? (·.1 = p)).map (·.2)
++
++/-- The parameter standing for the `i`-th new constant (`log κ` or `e^q`), plus `δ`. -/
++def cparam {m : ℕ} (k : ℕ) (cfg : PCfg m) (i : ℕ) : Option (FQ m) :=
++  if h : k + 1 + i < m + 1 then some (FQ.fvar m ⟨k + 1 + i, h⟩ + cfg.δ) else none
++
++def pstep {m : ℕ} (k : ℕ) (cfg : PCfg m) (sub : List (ExprK (FQ m))) (s : PSt m)
++    (evs : List PEv) (cpos : List ℕ) (p : ℕ) : PR m :=
++  let set (v : LvlK (FQ m) s.n) : PSt m := { s with val := s.val ++ [(p, v)] }
++  let ch (c : ExprK (FQ m)) := s.get (posOf sub c)
++  let newC : Option (ℕ × List ℕ × FQ m) :=
++    let i := cpos.idxOf p
++    let cpos' := if i < cpos.length then cpos else cpos ++ [p]
++    (cparam k cfg i).map fun c => (i, cpos', c)
++  match sub[p]? with
++  | none => .fail "range"
++  | some node =>
++  match node with
++  | .x => .go (set (LvlK.x s.n)) evs cpos
++  | .cst c => .go (set (LvlK.cst s.n c)) evs cpos
++  | .add b c => match ch b, ch c with
++    | some u, some v => .go (set (u + v)) evs cpos
++    | _, _ => .fail "child"
++  | .mul b c => match ch b, ch c with
++    | some u, some v => .go (set (u * v)) evs cpos
++    | _, _ => .fail "child"
++  | .neg b => match ch b with
++    | some u => .go (set (-u)) evs cpos
++    | none => .fail "child"
++  | .inv b => match ch b with
++    | some u => if u = 0 then .fail "undefined" else .go (set u⁻¹) evs cpos
++    | none => .fail "child"
++  | .zpow b z => match ch b with
++    | some u => if z < 0 ∧ u = 0 then .fail "undefined" else .go (set (u ^ z)) evs cpos
++    | none => .fail "child"
++  | .exp b => match ch b with
++    | none => .fail "child"
++    | some v =>
++      match spanQS s.T.w (s.T.D v) with
++      | none =>
++        let d := lookupD cfg.scale p 1
++        let cs := lookupD cfg.lc p []
++        let cj : Fin s.n → ℤ := fun j =>
++          if s.isExp.getD j.1 false then 0 else lookupD cs (s.gpos.getD j.1 0) 0
++        let arg := (v + combQK (fun j => ((cj j : ℤ) : ℚ)) s.T.theta) / ((d : ℕ) : LvlK (FQ m) s.n)
++        let corrV := radProdK (fun j => -cj j) s.T.rad
++        .go (s.push (.exp arg) p true (fun t => t ^ d * LvlK.up corrV)) evs cpos
++      | some r =>
++        let bad := (List.finRange s.n).filter fun j => (r j).den ≠ 1
++        let badL := bad.filter fun j => !(s.isExp.getD j.1 false)
++        let badE := bad.filter fun j => s.isExp.getD j.1 false
++        if badL ≠ [] then
++          -- rebase one exp generator e by the log generators: needs den r_l ∣ den r_e
++          let tryE (e : Fin s.n) : Option (ℕ × ℕ × List (ℕ × ℤ)) :=
++            let q := (r e).den
++            let pe := (r e).num
++            badL.foldr (fun l acc => acc.bind fun cl =>
++              ((List.range q).find? fun (c : ℕ) => ((r l - (pe : ℚ) / q * (c : ℚ)).den = 1)).map
++                fun c => (s.gpos.getD l.1 0, (c : ℤ)) :: cl) (some [])
++            |>.map fun cl => (s.gpos.getD e.1 0, q, cl)
++          match badE.findSome? tryE with
++          | some u => .rescale [u]
++          | none => .fail "algebraic"
++        else if bad ≠ [] then .rescale (bad.map fun j => (s.gpos.getD j.1 0, (r j).den, []))
++        else
++          let ks : Fin s.n → ℤ := fun j => (r j).num
++          match constOfK (v - combQK (fun j => ((ks j : ℤ) : ℚ)) s.T.theta) with
++          | none => .fail "exp: not a constant"
++          | some q =>
++            let base := radProdK ks s.T.rad
++            if q = 0 then .go (set base) evs cpos
++            else match newC with
++              | none => .fail "too many constants"
++              | some (_, cpos', c) => .go (set (base * LvlK.cst s.n c)) (evs ++ [.expC p]) cpos'
++  | .log b => match ch b with
++    | none => .fail "child"
++    | some v =>
++      if h : v = 0 then .fail "undefined" else
++      match spanQS s.T.w (s.T.D v / v) with
++      | none =>
++        let sh := lookupD cfg.shift p 0
++        .go (s.push (.log v h) p false (fun t => t - LvlK.cst (s.n + 1) sh)) evs cpos
++      | some r =>
++        let N := denL r
++        let ks : Fin s.n → ℤ := fun j => ((N : ℚ) * r j).num
++        match constOfK (v ^ N / radProdK ks s.T.rad) with
++        | none => .fail "log: not a constant"
++        | some κ =>
++          let corr : FQ m := ∑ j : Fin s.n,
++            if s.isExp.getD j.1 false then 0 else (r j : FQ m) * lookupD cfg.shift (s.gpos.getD j.1 0) 0
++          let base := combQK r s.T.theta - LvlK.cst s.n corr
++          if κ = 1 then .go (set base) evs cpos
++          else match newC with
++            | none => .fail "too many constants"
++            | some (_, cpos', c) =>
++              .go (set (base + LvlK.cst s.n ((1 / (N : FQ m)) * c)))
++                (evs ++ [.logC p (List.ofFn r) N (κ = -1)]) cpos'
++
++def prun {m : ℕ} (k : ℕ) (cfg : PCfg m) (sub : List (ExprK (FQ m))) : PR m :=
++  let rec go : List ℕ → PSt m → List PEv → List ℕ → PR m
++    | [], s, evs, cpos => .go s evs cpos
++    | p :: ps, s, evs, cpos =>
++      match pstep k cfg sub s evs cpos p with
++      | .go s' evs' cpos' => go ps s' evs' cpos'
++      | r => r
++  go (List.range sub.length) ⟨0, .base, [], [], []⟩ [] cfg.cpos
++
++def mergeScale (old : List (ℕ × ℕ) × List (ℕ × List (ℕ × ℤ)))
++    (upd : List (ℕ × ℕ × List (ℕ × ℤ))) : List (ℕ × ℕ) × List (ℕ × List (ℕ × ℤ)) :=
++  upd.foldl (fun (sc, lc) (p, d', c') =>
++    let d := lookupD sc p 1
++    let c := lookupD lc p []
++    let keys := (c.map (·.1) ++ c'.map (·.1)).eraseDups
++    let cNew := keys.map fun g => (g, lookupD c g 0 + (d : ℤ) * lookupD c' g 0)
++    ((sc.filter (·.1 ≠ p)) ++ [(p, d * d')], (lc.filter (·.1 ≠ p)) ++ [(p, cNew)])) old
++
++/-- Shifts for the log generators from run 1's constant events (greedy, first come). -/
++def shiftsOf {m : ℕ} (k : ℕ) (cfg : PCfg m) (s : PSt m) (evs : List PEv) (cpos : List ℕ) :
++    List (ℕ × FQ m) :=
++  evs.foldl (fun acc ev =>
++    match ev with
++    | .expC _ => acc
++    | .logC p r N _ =>
++      match cparam k cfg (cpos.idxOf p) with
++      | none => acc
++      | some c =>
++        let ws := List.ofFn s.T.w
++        let idx := (List.range r.length).filter fun j => r.getD j 0 ≠ 0
++        -- (a) a log generator in the relation
++        let cand := idx.findSome? fun j =>
++          if s.isExp.getD j false then none else
++          let g := s.gpos.getD j 0
++          if acc.any (·.1 = g) then none
++          else some (g, c / ((N : FQ m) * (r.getD j 0 : FQ m)))
++        -- (b) an exp generator whose argument is a K-multiple of a log generator
++        let cand := cand <|> idx.findSome? fun j =>
++          if !(s.isExp.getD j false) then none else
++          (List.range j).findSome? fun l =>
++            if s.isExp.getD l false then none else
++            let g := s.gpos.getD l 0
++            if acc.any (·.1 = g) then none else
++            match ws[j]?, ws[l]? with
++            | some wj, some wl =>
++              if wl = 0 then none else
++              match constOfK (wj / wl) with
++              | some mm => if mm = 0 then none else
++                  some (g, c / ((N : FQ m) * (r.getD j 0 : FQ m) * mm))
++              | none => none
++            | _, _ => none
++        match cand with
++        | some gs => acc ++ [gs]
++        | none => acc) []
++
++def sameRes {m : ℕ} (a b : PSt m) (top : ℕ) : Bool :=
++  if h : a.n = b.n then
++    let ta : Option (LvlK (FQ m) b.n) := h ▸ a.get top
++    let wa : List (LvlK (FQ m) b.n) := h ▸ List.ofFn a.T.w
++    ta == b.get top && wa == List.ofFn b.T.w
++  else false
++
++def expCount {m : ℕ} (s : PSt m) : ℕ := (s.isExp.filter id).length
++
++/-- Self-check: every exp/log node's value satisfies its differential identity in the tower. -/
++def selfCheck {m : ℕ} (sub : List (ExprK (FQ m))) (s : PSt m) : Bool :=
++  (List.range sub.length).all fun p =>
++    match sub[p]? with
++    | some (.exp b) => match s.get p, s.get (posOf sub b) with
++      | some V, some B => s.T.D V == s.T.D B * V
++      | _, _ => false
++    | some (.log b) => match s.get p, s.get (posOf sub b) with
++      | some V, some U => s.T.D V * U == s.T.D U
++      | _, _ => false
++    | _ => true
++
++/-- The prototype on one expression over `FQ (k + J)`. -/
++def proto (k J : ℕ) (e : ExprK (FQ (k + J))) (reg : Bool) (ctl : Bool := true) : List (String × Json) :=
++  let m := k + J
++  let sub := e.subterms
++  let top := sub.length - 1
++  let rec loopA : ℕ → List (ℕ × ℕ) × List (ℕ × List (ℕ × ℤ)) → ℕ →
++      PR m × (List (ℕ × ℕ) × List (ℕ × List (ℕ × ℤ))) × ℕ
++    | 0, sc, n => (.fail "restarts", sc, n)
++    | fuel + 1, sc, n =>
++      match prun k ({ scale := sc.1, lc := sc.2 } : PCfg m) sub with
++      | .rescale upd => loopA fuel (mergeScale sc upd) (n + 1)
++      | r => (r, sc, n)
++  let (r1, scl, nres) := loopA 12 ([], []) 0
++  let sc := scl.1
++  let lcs := scl.2
++  let nreb := (lcs.filter fun pc => pc.2.any (·.2 ≠ 0)).length
++  match r1 with
++  | .fail w => [("status", toJson w), ("restarts", toJson nres)]
++  | .rescale _ => [("status", toJson "rescale?"), ("restarts", toJson nres)]
++  | .go s1 evs cpos =>
++    let nl := (evs.filter fun | .logC .. => true | _ => false).length
++    let nneg := (evs.filter fun | .logC _ _ _ b => b | _ => false).length
++    let ne := (evs.filter fun | .expC _ => true | _ => false).length
++    let base : List (String × Json) :=
++      [("status", toJson "ok"), ("restarts", toJson nres), ("scaled", toJson sc.length),
++       ("rebased", toJson nreb),
++       ("selfcheck", toJson (selfCheck sub s1)),
++       ("logC", toJson nl), ("kneg1", toJson nneg), ("expC", toJson ne), ("n", toJson s1.n),
++       ("nexp", toJson (expCount s1))]
++    let regJ : List (String × Json) := if reg then [("regular", toJson (regularS s1.T))] else []
++    if nl + ne = 0 then base ++ regJ ++ [("absorbed", toJson "none needed")] else
++    -- negative control: run 1 itself under δ (no shifts) must show the dependence
++    let dep1 := if !ctl then true else
++      match prun k ({ scale := sc, lc := lcs, cpos := cpos, δ := 1 } : PCfg m) sub with
++      | .go s1b _ _ => !(sameRes s1 s1b top) | _ => true
++    let cfg0 : PCfg m := { scale := sc, lc := lcs, cpos := cpos }
++    let sh0 := shiftsOf k cfg0 s1 evs cpos
++    let cfg1 : PCfg m := { scale := sc, lc := lcs, cpos := cpos, δ := 1 }
++    let sh1 := shiftsOf k cfg1 s1 evs cpos
++    let r2a := prun k { cfg0 with shift := sh0 } sub
++    let r2b := prun k { cfg1 with shift := sh1 } sub
++    let abs := match r2a, r2b with
++      | .go a _ _, .go b _ _ => sameRes a b top
++      | _, _ => false
++    base ++ regJ ++ [("run1_depends", if ctl then toJson dep1 else toJson "skipped"), ("shifts", toJson sh0.length), ("absorbed", toJson abs)]
++
++/-- ADR 0055 draft v1 through its own builder and checker (scratch). -/
++def expStepsC {K : Type} [Field K] [DecidableEq K] [CharZero K] : {n : ℕ} → TowerK K n → ℕ
++  | 0, .base => 0
++  | _, .snoc T (.log _ _) => expStepsC T
++  | _, .snoc T (.exp _) => expStepsC T + 1
++
++/-- (v3, H4) The compiled representative of `FQ`, outside `Risch/`: an untrusted argument of the
++run (every use is checked). -/
++instance {n : ℕ} : Inhabited (Risch.FF.FQpair n) := ⟨Risch.FF.FQpair.zero⟩
++unsafe def repRU {n : ℕ} (x : Risch.FF.FQ n) : Risch.FF.FQpair n := Quot.unquot x
++@[implemented_by repRU] opaque repRO {n : ℕ} (x : Risch.FF.FQ n) : Risch.FF.FQpair n
++def repR : Risch.TB.FQRep := fun x => repRO x
++
++def tbdraftIO (id : String) (k : ℕ) (j : Json) : IO Json := do
++  let e ← match parseP k j with
++    | .ok e => pure e
++    | .error m => throw (IO.userError s!"{id}: {m}")
++  let J := Risch.TB.nEL e
++  let cf := Risch.TB.cfFQ repR k J
++  let rt := Risch.TB.buildCT cf e
++  let pc := Risch.TB.passesC cf e
++  let res : List (String × Json) :=
++    match rt.1 with
++    | .error w => [("status", toJson (match w with
++        | .undefined => "undefined" | .rootOverLog => "rootOverLog"
++        | .outOfScope m => s!"outOfScope {m}" | .internal m => s!"internal {m}"))]
++    | .ok c =>
++      match Risch.TB.repOfC cf.ι cf.J cf.σ (e.mapC cf.ι) c with
++      | .error m => [("status", toJson s!"rejected {m}")]
++      | .ok o => [("status", toJson (if o.descent.isSome then "abs" else "gen")), ("n", toJson o.n),
++          ("ledger", toJson o.ledger.length), ("nexp", toJson (expStepsC o.T)),
++          ("shifts", toJson ((o.sh.filter (· ≠ 0)).length)),
++          ("nW", toJson ((c.visit.filter fun pa => match pa.2 with | .genW .. => true | _ => false).length)),
++          ("free", toJson (Risch.TB.ledgerFreeB cf c.ledger))] ++
++          (let used (i : ℕ) : Bool := c.visit.any fun pa => match pa.2 with
++              | .genE _ _ _ m | .rwE _ m | .rwL _ _ m => m.getD i 0 != 0 | _ => false
++           let idx := List.range c.ledger.length
++           let isLog (i : ℕ) : Bool := match c.ledger.getD i (.expK 0 0) with | .logK .. => true | _ => false
++           let data := c.ledger.flatMap fun ent => match ent with
++              | .logK _ cc bb => [cc, bb] | .expK _ a => [a]
++
++           let logIdx := idx.filter isLog
++           let isoOK (i : ℕ) : Bool := c.visit.any fun pa => match pa.2 with
++              | .rwL _ _ m => (m.getD i 0 == 1 || m.getD i 0 == -1) &&
++                  logIdx.all fun j => j == i || m.getD j 0 == 0
++              | _ => false
++           let shs : List _ := c.visit.filterMap fun pa => match pa.2 with | .genL h => some h | _ => none
++           let shOK (h : _) : Bool := h == 0 || (cf.ops.back h).isSome ||
++              (List.range cf.J).any fun i => (cf.ops.back (h / cf.σ.getD i 1)).isSome
++           [("noIsoLog", toJson (logIdx.filter fun i => !(isoOK i))),
++            ("badShifts", toJson (shs.filter fun h => !(shOK h)).length),
++            ("unusedLog", toJson (idx.filter fun i => !(used i) && isLog i)),
++            ("unused", toJson (idx.filter fun i => !(used i))),
++            ("symFree", toJson (data.all fun d => (cf.ops.back d).isSome))])
++  pure <| Json.mkObj ([("id", toJson id), ("k", toJson k), ("J", toJson J),
++    ("sfIn", toJson (Risch.TB.sfIn e)), ("sf", toJson (Risch.TB.sfB cf rt.2)),
++    ("fuel", toJson (Risch.TB.fuelOf e)), ("passes", toJson pc.1), ("charged", toJson pc.2)] ++ res)
++
++/-- (v4, re-review M-1) `sfIn` alone, for every entry (timeouts included). -/
++def tbsfinIO (id : String) (k : ℕ) (j : Json) : IO Json := do
++  let e ← match parseP k j with
++    | .ok e => pure e
++    | .error m => throw (IO.userError s!"{id}: {m}")
++  pure <| Json.mkObj [("id", toJson id), ("k", toJson k), ("sfIn", toJson (Risch.TB.sfIn e)),
++    ("fuel", toJson (Risch.TB.fuelOf e))]
++
++def protoIO (id : String) (k : ℕ) (j : Json) (reg : Bool) : IO Json := do
++  let J := ((← IO.getEnv "RT_J").bind String.toNat?).getD 6
++  let ctl := (← IO.getEnv "RT_CTL") != some "0"
++  let e ← match parseP (k + J) j with
++    | .ok e => pure e
++    | .error m => throw (IO.userError s!"{id}: {m}")
++  pure <| Json.mkObj ([("id", toJson id), ("k", toJson k), ("J", toJson J)] ++ proto k J e reg ctl)
++
+ end ParamRunFF
+ 
+ open SpecCorpus in
+@@ -521,6 +910,26 @@ def main (args : List String) : IO UInt32 := do
+       let some k := (e.getObjValAs? Nat "k").toOption | IO.eprintln "no k"; return 2
+       ParamRun.prof id k ej
+       return 0
++    if which == "tbsfin" then
++      let some ej := (e.getObjVal? "e").toOption | IO.eprintln "no e"; return 2
++      let some k := (e.getObjValAs? Nat "k").toOption | IO.eprintln "no k"; return 2
++      IO.println (← ParamRunFF.tbsfinIO id k ej).compress
++      return 0
++    if which == "tbdraft" then
++      let some ej := (e.getObjVal? "e").toOption | IO.eprintln "no e"; return 2
++      let some k := (e.getObjValAs? Nat "k").toOption | IO.eprintln "no k"; return 2
++      IO.println (← ParamRunFF.tbdraftIO id k ej).compress
++      return 0
++    if which == "paramproto" || which == "paramprotoreg" then
++      let some ej := (e.getObjVal? "e").toOption | IO.eprintln "no e"; return 2
++      let some k := (e.getObjValAs? Nat "k").toOption | IO.eprintln "no k"; return 2
++      IO.println (← ParamRunFF.protoIO id k ej (which == "paramprotoreg")).compress
++      return 0
++    if which == "paramwhy" then
++      let some ej := (e.getObjVal? "e").toOption | IO.eprintln "no e"; return 2
++      let some k := (e.getObjValAs? Nat "k").toOption | IO.eprintln "no k"; return 2
++      IO.println (← ParamRunFF.why id k ej).compress
++      return 0
+     if which == "paramff" then
+       let some ej := (e.getObjVal? "e").toOption | IO.eprintln "no e"; return 2
+       let some k := (e.getObjValAs? Nat "k").toOption | IO.eprintln "no k"; return 2

@@ -1,4 +1,5 @@
 import Risch.G5.RepDefs
+import Risch.G5.SuperF
 import Mathlib.NumberTheory.Padics.PadicNumbers
 import Mathlib.RingTheory.PowerSeries.Basic
 
@@ -25,10 +26,6 @@ namespace Risch.G5
 open Risch.GC Risch.GCInt CompPoly
 
 /-! ## G5-D1: superelliptic curves (recognized from ADR 0029's `Curve`) -/
-
-/-- **G5-D1.** `C` is `yⁿ − f(x)`: `low = [−f, 0, …, 0]`. Returns `f`. -/
-def superF (C : Curve) : Option PQ :=
-  if C.Valid && (C.low.drop 1).all (· == 0) then some (-(C.low.getD 0 0)) else none
 
 /-- **G5-D1.** The genus `(n − 1)(deg f − 1)/2` (when `gcd(n, deg f) = 1`). -/
 def supGenus (n d : ℕ) : ℕ := (n - 1) * (d - 1) / 2

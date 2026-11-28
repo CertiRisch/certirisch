@@ -56,6 +56,552 @@ trigger. D4 refuse rootOverLog with a proved meaning (out of the transcendental 
 FQ(k+3) (no more than 3 new constants measured). Write the Lean draft and the full checklist
 (--strict-listings); stop for my review brief."
 
+## Stage 1 build (2026-11-25, in progress on branch `adr55-build1`)
+
+### The lead's instruction (2026-11-25), verbatim
+
+> Carry on with stage 1 without waiting for me: TB-S1, TB-S2/TB-S2a,
+> then CertInA (TB-S7), TB-S10a, TB-S10, TB-S11, buildC_checked,
+> integrateC_sound, integrateC_viaP, absorbed_nonvacuous, and the
+> undefined/internal clauses of buildFQ_refused_meaning. Pin stage 2's
+> statements as stated propositions in the statement check, and record
+> in the ADR that TowerBuilderFQ's completeness field is instantiated
+> only at stage 2. Stop only on a stop trigger (including 14,625
+> lines), or before the gate for the trust-base sign-off.
+
+### Where it stands
+
+`Risch/TB/` (imported from `Risch.lean`; `lake build Risch` passes; no `sorry`): 4,669 lines against
+stage 1's trigger of 14,625. The signed-off definitions are moved verbatim (`Check`, `Builder`,
+`Interface`, `Guard`). Proved, each statement character-for-character the signed-off draft's
+(`0055-draft/signed/Draft.lean`), each depending only on `propext`, `Classical.choice`, `Quot.sound`:
+
+| statement | name | module |
+|---|---|---|
+| TB-S0a, TB-S0b | `FQL.liftFn_hom`, `LvlK.mapF_hom` | `Check` |
+| TB-S1 | `repOfC_sound` | `Sound1` (walk: `Walk`) |
+| TB-S2a | `walk_specialize` | `Spec2` (ADR 0026's `LocalSpec.extend` along the walk) |
+| TB-S2 | `repOfC_specialize` | `Spec2b` (`mapF` commutes with the derivations; K10 over `T₀`) |
+| TB-S3 | `integrateC_sound` | `Sound3` |
+| TB-S4, TB-S5 | `integrateC_viaP`, `buildC_checked` | `Run1` |
+| TB-S11 | `ledgerFree_values` | `Ledger` |
+| guard | `cS_div`, `cS_real`, `exists_realK`, `x_in_class`, `builder_builds_x` | `Guard` (proved in the draft) |
+
+**`TowerBuilderFQ`'s completeness field is instantiated only at stage 2.** The interface instance
+`towerBuilderFQ` needs `buildFQ_complete` (TB-S8) and the full `buildFQ_refused_meaning` (TB-S6,
+whose `rootOverLog` clause is L5): stage 2's. Stage 1 lands the structure `TowerBuilderFQ` and the
+proved control `builder_builds_x`, not an instance. Stage 2's statements (TB-S8, TB-S8a, TB-S12a–c,
+TB-S12, TB-S6) are pinned in the statement check as stated propositions (not yet written: below).
+
+### Stopped for decisions (2026-11-25)
+
+1. **TB-S7 (`absorbed_nonvacuous`) is false as signed off.** It quantifies over every certificate the
+   checker accepts with a descent, but `repOfC` checks the ledger only with `ledgerOK` (indices,
+   `c ≠ 0`, `b ≠ 0`, length): an entry the walk never uses may mention a symbol. Probe
+   (`0055-draft/build1/Probe.lean`, output `Probe.out`): `e₀ = exp(0)` (`Defined` at once), visits
+   `(0, plain)`, `(1, rwE [] [])`, ledger `[logK 0 1 σ₀]`, descent `(0, base, 1)`: **accepted**
+   (and the `exp x` variant with a generator). `LedgerDefined` then needs `σ₀ = ι b₀`, false (argued:
+   `toFrac σ₀` is the variable `X 1`; `ι`'s image lies in fractions of polynomials in `X 0`). Options:
+   the checker checks that the ledger's data lift from `K₀` (a TB-D4 change), or TB-S7 is restated
+   for the builder's certificates.
+2. **TB-S10a (`logIndepFQ_sound`) needs a multiplicatively independent base.** `indepAt`'s exponent
+   vectors are taken over `cbase`'s output, which is pairwise coprime only when refinement finishes
+   within its fuel (`8n²+8`); it can run out (2^1000 and 2^999 take about 1000 steps against 136) and
+   then returns a non-coprime list. In that example the reconstruction check then fails (safe), but no
+   proof is known that it always does. Options: a pairwise-coprimality check in `expVecs` (a TB-D8
+   change), or such a proof. TB-S10's log half rests on TB-S10a.
+3. **TB-S6's `undefined` and `internal` clauses are larger than stage 1 assumed.** `internal` never
+   includes `checker: …` (the builder's certificate failing its own re-check) and the builder's
+   `solveZ`/`spanQS` completeness (`genE: ledger`, `split: still not in span`, …): the re-check passing
+   is stage 2's L7. `undefined ↦ ¬ ValidC` needs TB-S2a's specialization on the builder's partial walk
+   at real values, i.e. `CertInA`/`LedgerDefined` for the builder's certificates: TB-S7's corrected
+   form (item 1).
+
+The statement check (`Test/Adr55Statements.lean`, its negative-control script, their `ci.yml` and
+`fullsuite.sh` registration; trust base) waits for these decisions, so it is written once.
+
+### The lead's decisions on the stop (2026-11-25), verbatim
+
+> Decisions (ADR 0055 amendment, stage 1): (1) TB-D4: ledgerOK also
+> requires every ledger entry's data to be symbol-free (in ι(K₀)), so
+> TB-S7 holds for every checked certificate; the exp(0) / [logK 0 1 σ₀]
+> probe and its exp x variant as permanent negative controls. (2) TB-D8:
+> expVecs checks the base's pairwise coprimality itself, so TB-S10a's
+> soundness doesn't rest on cbase's fuel; 2¹⁰⁰⁰ / 2⁹⁹⁹ as a guard.
+> (3) TB-S6's internal and undefined clauses move to stage 2, pinned as
+> stated propositions. Record all three in the ADR with the reasons.
+> Draft the amended texts, prove TB-S7 and TB-S10a on them, then stop
+> for a short confirmation of (1) and (2) before writing the statement
+> check.
+
+### Amendment (stage 1): status of the three decisions
+
+**(3) TB-S6's `internal` and `undefined` clauses move to stage 2.** Reasons as recorded above:
+`internal` never includes the builder's certificate passing its own re-check (L7) and its
+`solveZ`/`spanQS` completeness; `undefined ↦ ¬ ValidC` needs `CertInA`/`LedgerDefined` for the builder's
+certificates at real values. Both are pinned in the statement check as stated propositions.
+
+**(2) TB-D8: `expVecs` checks the base itself** (drafted on the branch): after the reconstruction
+check, `cop := ps.all (· > 1) && decide (ps.Pairwise Nat.Coprime)`; `none` unless both hold. Guard
+(`0055-draft/build1/Guard2.lean`): `cbase 136 [2^1000, 1, 2^999, 1]` has 2 elements, not pairwise
+coprime; `expVecs [2^1000, 2^999]` is `none`; `expVecs [2, 3, 12]` is `some`. TB-S10a's proof is not yet
+written (plan: evaluation at the point by cross-multiplication in `ℤ[c]`, valuations over the coprime
+base, `spanQS_spec` for the vectors' independence).
+
+**(1) TB-D4 as worded is not drafted: it would change answers (stop trigger 2), and it does not make
+TB-S7 true.**
+- *Answers.* The builder's ledger data are not always symbol-free: nested constants give data that
+  are symbols. Probe (`0055-draft/build1/LedgerProbe.lean`, the builder through `buildFQ` with the
+  test representative): `exp(exp(1/2))`, `exp(exp(1/2))·x`, `exp(log 2 · log 3)`, `log(log 2)·x`,
+  `exp(x)·exp(exp(1/2))`, and four cancelling variants are built (`gen`, no descent) with a symbol
+  among the ledger's data; under the worded `ledgerOK` the checker rejects these certificates, so the
+  builder's re-check fails and each answer becomes `internal`. In every probed case the symbol data
+  come without a descent; with a descent the data were symbol-free (`exp(x + exp(1/2))`,
+  `x^n·log(2x^n)`).
+- *TB-S7 still fails.* `LedgerDefined` also needs each log entry's `b` in `P` at the reading. An unused
+  symbol-free entry `logK 0 1 (−1)` with `exp(0)` and descent `(0, base, 1)` is **accepted** by the
+  checker (`Probe.lean`, `report₂`); `−1 ∉ P` in `cS r` (its log would be `iπ`, not in the domain).
+  Symbol-freeness does not exclude it.
+- *Proposed instead, for the lead:* scope the new check to certificates **with a descent** (only
+  TB-S7 and TB-S2 read the ledger with a descent), and make it **witness-based** (rule 9c): the
+  descent carries the ledger over `K₀` (`DescentC.ledger₀`, which the builder already keeps as its
+  `K₀` mirror `L0`) and the checker requires `c.ledger = ledger₀.map ι`. For the `b ∈ P` clause, either
+  require every log entry to be used by a visit (so that `b` is a product of values in `P`), or
+  restate TB-S7's `LedgerDefined` for the entries the walk uses (TB-D7, `LedgerDefined`). Which of these
+  is the lead's decision.
+
+### The lead's revised decision (1) (2026-11-25), verbatim
+
+> Decision (1), revised per your proposal: the ledger check applies only
+> to certificates with a descent; the descent carries the ledger's
+> preimages over K₀, and the checker requires the ledger to equal their
+> image under ι (rule 9c). For b ∈ P: first verify, on the 200-entry
+> sample and the generated families, that the builder never emits an
+> unused log entry; if so, the checker requires every log entry to be
+> used by some visit; if not, restate LedgerDefined (TB-D7) for the
+> entries the walk uses instead. Keep the exp(0) / logK 0 1 (−1) probe
+> and the symbol-carrying variants as permanent negative controls, and
+> the eight nested-constant gen inputs as guards that they still build
+> gen. Then prove TB-S7 and TB-S10a, and stop for the short
+> confirmation of (1) and (2).
+
+### Status (2026-11-25, branch `adr55-build1`)
+
+**Drafted and proved.**
+- (1), the symbol part: `DescentC.ledger₀` (the ledger's preimages over `K₀`, a witness); in the
+  descent branch `repOfC` requires `c.ledger = ledger₀.map (LedgerE.map ι)`; the builder's `BSt.cert`
+  supplies its `K₀` mirror `L0` (and keeps the descent only when the mirror maps onto the ledger).
+  The symbol-carrying probes (`exp(0)` and `exp x` with `[logK 0 1 σ₀]`) are now **rejected**
+  ("descent: the ledger is not over K₀").
+- (2): `expVecs` checks pairwise coprimality; **TB-S10a (`logIndepFQ_sound`) proved** on it
+  (`Risch/TB/Indep.lean`, statement verbatim, axioms `propext`, `Classical.choice`, `Quot.sound`).
+
+**Measured on the amended code** (`build1/runs/`: the 200-entry sample at 900 s, and the review's two
+generated families, 1,593 entries, through the branch's `Risch/TB`):
+
+| | sample (163 built, 145 `abs`) | families (1,558 built, 307 `abs`) |
+|---|---|---|
+| answers changed vs v5 / the review's run | none (`S-E-3.1.4-694` builds `gen` at 900 s, as v5's own 900 s re-run) | none (all 1,593 identical) |
+| a log entry no visit uses | 0 | 0 |
+| ledger data with a symbol, with a descent | 0 | 0 |
+| a shift neither in `K₀` nor a `K₀`-multiple of one symbol | 0 | 0 |
+| a log entry no `rwL` uses **alone with coefficient ±1** | 132 (all `abs`) | 46 (all `abs`) |
+
+**Not drafted: the `b ∈ P` part, for the lead.** The builder never emits an unused log entry, so the
+decision's first branch applies, but "used by some visit" does not give `b ∈ P`:
+- the builder's log relations are found modulo `±1` (`κ^{2N} = (Π bᵢ^{mᵢ})²`), so its rewrites use log
+  entries with **even** coefficients, e.g. `rwL N=2 k=[] m=[2]` (review family G entries 42, 72, 138,
+  `build1/runs/ShowG.lean`); such a visit fixes only `b²`, and the checker accepts it for `b = −2`
+  and `log 2` as well, with `−2 ∉ P`;
+- a visit using several log entries fixes only their product.
+
+So TB-S7 is not yet provable, and neither variant of the decision closes it as stated. What the
+walk's algebra (TB-S2a) actually needs: `E(a) = b` exactly for an entry used with an odd
+coefficient, `E(2a) = b²` for one used only with even coefficients. Options: (a) restate the log
+entries' meaning by squares throughout (TB-D7: `LedgerDefined` with `(κ b)² ∈ P`, `LedgerValues` with
+`2c·s = Lg(b²)`, `LedgerConsistent` likewise) and have the checker require even log coefficients
+(which changes the builder's introduction visit, `m = eᵢ`, to `N`·2, `m = 2eᵢ`: a TB-D5 change, to be
+re-measured); (b) keep exact meanings and have the checker require, per log entry, a visit using it
+alone with an odd coefficient (fails on 132 + 46 builder certificates today: the builder would have
+to emit such a visit). A further gap of the same kind, **shifts**: a `genL` shift is not checked; the
+probe `log x + (−log x)` with shift `1/σ₀` and a descent is accepted (`Probe.lean`, `report₃`), and
+`CertInA` needs the shifts in the symbols' subring. Every builder shift is in `K₀` or a `K₀`-multiple
+of one symbol (table), so a witness check of that shape (the descent carrying each shift's
+coefficients) changes no answer.
+
+### The lead's decisions on `b ∈ P` and the shifts (2026-11-26), verbatim
+
+> Decisions: b ∈ P via option (a): log entries mean b² throughout
+> (LedgerDefined, LedgerValues, LedgerConsistent restated, TB-D7), the
+> checker requires even log coefficients, and the builder's introducing
+> visit becomes m = 2eᵢ with 2N (TB-D5). The shift check signed off: a
+> witness check that each genL shift lies in K₀ or is a K₀-multiple of
+> one symbol; the log x + (−log x) with shift 1/σ₀ probe as a permanent
+> negative control. Re-measure on the 200-entry sample and both
+> families before proving anything: if any answer changes, stop.
+> Otherwise prove TB-S7, make the probes and the eight nested-constant
+> gen inputs as guards permanent tests, and stop for the short
+> confirmation of (1) and (2) with these changes included.
+
+### Re-measurement of option (a): answers change (stopped, 2026-11-26)
+
+Drafted as decided (`build1/optionA.patch`: TB-D7 by squares, `evenLog` in the checker's witness test
+for `genE`/`rwE`/`rwL`, the introducing visit doubled, the descent's shift witnesses and `shiftsOK`).
+The re-measurement was stopped at the first changes: the sample's first four built entries
+(`S-E-3.1.4-95`, `-66`, `S-E-3.5-158`, `S-E-3.1.4-422`) went from `abs n=2 L=1` to `gen n=2 L=1`, and
+the families' `G 10` from `abs n=1 L=1` to `internal` (and `G 42`, `72`, `138`, `168`, `870`:
+`internal`, `build1/runs/DiagOptionA.lean`). Cause: the builder reads log entries with **odd**
+coefficients in its **exp** visits as well, e.g. `genE d=1 c=[] m=[1]` on a log entry (`G 42`), for
+exp arguments whose constant is a log constant (`exp(½·log 2 + …)`): the evenness check rejects the
+builder's own walk ("witness length": `internal`), or pass 2 fails and pass 1's certificate (no
+descent) is used (`gen`). Doubling the introducing `rwL` does not reach these. Under the squares
+meaning an odd use in an exp visit reads `E(a)` with `E(2a) = b²`, i.e. `±b`: the sign is not fixed by
+the entry. The branch is left at the last building commit; the patch is kept for the decision.
+
+### The lead's decision on `b ∈ P` (2026-11-26, second), verbatim
+
+> Decision: keep the exact meaning (E(a) = b) and the shift witness
+> check. Measure first, on the 200-entry sample and both families: does
+> every descent certificate have, for each log entry, some visit (rwL,
+> rwE or genE) using it alone among log entries with an odd
+> coefficient? If every one does and no answer changes, make that the
+> checker requirement and prove TB-S7 (bⁿ ∈ P, n odd, b real ⇒ b > 0
+> in cS); otherwise stop and report how many certificates lack one and
+> their shapes. Either way, keep the shift witness check (it changes no
+> answers). Then the permanent tests and the short confirmation, as
+> before.
+
+### Measurement (2026-11-26): 3 descent certificates lack one; stopped
+
+On the code with the shift witness check (`DescentC.shifts₀`, `shiftsOK`, the builder's witnesses
+through `back`; committed) and without the even-coefficient check (`build1/runs/`):
+
+| | sample (164 built, 146 `abs`) | families (1,558 built, 307 `abs`) |
+|---|---|---|
+| answers changed (built answers vs v5 / the review) | none | none (all 1,593 identical) |
+| timeout differences vs v5 | `S-A-1.2.3.4-337` (v5 timeout, now `abs n=3 L=1`), `S-E-3.1.4-694` (as v5's 900 s re-run) | — |
+| shifts without a witness | 0 | 0 |
+| descent certificates with a log entry no visit uses alone with an odd coefficient | **3** | 0 |
+
+The three (`p_tbdraft_odd3.jsonl`, shapes printed by the runner): `S-A-1.2.3.4-337`
+(`(f*x)^m*(d + e*x^n)/(a + b*x^n + c*x^(2*n))^3`), `S-A-1.1.3.6-50`
+(`(e*x)^m*(a + b*x^n)^4*(A + B*x^n)/(c + d*x^n)`), `S-A-1.1.3.4-1442`
+(`(e*x)^m/((a + b*x^n)^2*(c + d*x^n))`). Same shape in each: a power `(c·x)^m = exp(m·log(c·x))` of a
+parameter `c` times `x`; the ledger's one log entry is `log c`, used only by `rwL N=2 k=[2, 0] m=[2]`
+(the builder's relation `(c·x)² = c²·x²`, found modulo `±1`), and with coefficient 0 elsewhere. The
+certificate fixes `b² = c²` only; the sign of the parameter `c` is not fixed by it.
+
+### The lead's decision on the flag (2026-11-26, third), verbatim
+
+> Decision: a per-entry flag on log entries. Exact entries mean log b and must have a visit (rwL,
+> rwE or genE) using them alone among log entries with an odd coefficient; absolute entries mean
+> log |b| (½ log b²) and the checker requires every use of them to have an even coefficient. The
+> builder sets the flag from its own visits (exact if it has an odd lone use, else absolute).
+> Restate LedgerDefined, LedgerValues and LedgerConsistent per flag (TB-D7). Measure first on the
+> 200-entry sample and both families: if any answer changes, stop. Otherwise prove TB-S7 (exact:
+> b ∈ P by the odd-n argument; absolute: b² ∈ P for real b ≠ 0), add the three S-A certificates as
+> guards that they now get absolute entries, make the probes and the eight nested-constant gen
+> guards permanent, and stop for the short confirmation (now also covering the flag).
+
+### The flag: drafted, measured, proved (2026-11-26, commit `2cd73f79`)
+
+- **TB-D2/TB-D4.** `LedgerE.logK i c b ab` (`ab`: absolute). `absOK`/`absEven`: a coefficient on an
+  absolute entry is even, checked in every rwL/rwE/genE visit's length check (`lenOK`). `oddLone`/
+  `exactOK`: every exact entry has a visit (rwL, rwE or genE) giving it an odd coefficient and every
+  other log entry coefficient 0; `repOfC` checks it after `ledgerOK` ("an exact log entry has no odd
+  lone use").
+- **TB-D5.** `setFlags`: at certificate time the builder marks an entry exact iff it has an odd lone
+  use among its own visits, else absolute; applied to the ledger and to its `K₀` mirror `L0` (same
+  indices), so the descent's ledger check is unchanged.
+- **TB-D7.** Per flag: `LedgerConsistent` `E(2a) = b²` for an absolute entry (else `E(a) = b`);
+  `LedgerDefined` `b² ∈ P` (else `b ∈ P`); `LedgerValues` `2c·s = Lg(b²)` (else `c·s = Lg b`).
+- **Proofs.** TB-S1 (`ledger_comb` through `FlagId`/`flagId_pow`, the evenness from `lenOK`), TB-S2a
+  (`ledger_combP`, the walk's ledger identities per flag), TB-S11 restated (below). `lake build Risch`
+  passes; no `sorry`.
+- **Measured** (900 s sample; the review's families, through the branch's `Risch/TB`):
+
+| | sample (200) | families (1,593) |
+|---|---|---|
+| answers changed vs the previous run | none | none (all identical) |
+| timing differences | `S-E-3.1.5-123`: timeout in every earlier run, now `abs` at 899.2 s (limit 900) | — |
+| certificates with an absolute entry | 3: `S-A-1.2.3.4-337`, `S-A-1.1.3.6-50`, `S-A-1.1.3.4-1442` (`ledger=[logK 0 abs]`) | 0 |
+
+- **TB-S11 restated** (`ledgerFree_values`): its signed-off form read `Lg b` for every log argument,
+  which is junk for an absolute entry (`b` may be outside `P`). It now reads `Lg (b²)` for every log
+  entry: every entry has `b² ∈ P` (an exact one's `b² = E(2 Lg b)`), and for an exact entry
+  `Lg (b²) = 2 Lg b`, so independence is unchanged. Confirmed by the lead (below).
+- **Permanent tests** (`Test/Adr55Build1.lean`, commit `dc6dbab5`; 14 `#guard`s, `lake env lean` rc 0,
+  a few seconds): the symbol-carrying probes (`exp x`, `exp 0` with `[logK 0 1 σ₀]`: exact rejected
+  by the exact-flag check, absolute by the descent's ledger check), the unused `logK 0 1 (−1)` (exact
+  rejected; absolute accepted, `b² = 1 ∈ P`), the shift probe `log x + (−log x)` with `genL 1/σ₀`
+  (rejected under both witness forms); honest controls (shift `σ₀` with witness `(1, some 0)`; `log 2`
+  exact with an odd lone use; absolute with an even use `rwL 2 [] [2]`, accepted; with an odd one,
+  rejected); the nested-constant inputs build `gen` (nine, reconstructed from this ADR's list in
+  decision (1)'s status: the original probe output is lost; the lead's decision says eight).
+- **The three S-A absolute-flag checks run only in the corpus runner** (lead, 2026-11-26): they take
+  129–516 s compiled each and over 20 min interpreted, too slow for the gate. A trimmed `(c·x)^m`
+  builds with no log entry at all, so it is no substitute.
+
+### TB-S7: a gap in the odd-n argument (stopped, 2026-11-26)
+
+The argument reads a visit's relation at real values, and the values come from the walk's
+specialization (TB-S2a), which assumes `LedgerDefined`, the thing to prove. An induction along the
+walk establishing signs as it goes would avoid the circularity, but the checker as amended defeats it
+twice. **Order:** an exact entry may be used oddly together with other entries before its odd lone
+use (and a symbol enters the values additively through a genL shift `ι h₀·σᵢ`, which the shift
+check allows, before any rwL of that entry). **Visit kind:** only an rwL lone use forces `b > 0`
+(the log argument's value is in `P`, and a negative real constant is not in `Pc`); in rwE or genE,
+`b < 0` flips the sign of the walk's value and gives no contradiction. Proposed: each exact entry's
+first use in walk order is an rwL visit with an odd coefficient on it alone.
+
+### The lead's conditional sign-off (2026-11-26), verbatim
+
+> Conditionally signed off: the checker rule that each exact log
+> entry's first use in walk order is an rwL visit with an odd
+> coefficient on that entry alone, provided the running measurement
+> shows every builder certificate on the sample and both families
+> satisfies it and no answer changes; then prove TB-S7 on it. If any
+> certificate fails it, stop and report their shapes. Record in the ADR
+> that the three S-A absolute-flag checks run only in the corpus runner
+> (too slow for the gate). Please also resend the message describing
+> the TB-S7 gap; it didn't reach me.
+
+> Confirmed: TB-S11 restated with Lg (b²) for every log entry
+> (2·Lg b for exact entries, so independence is unchanged); record it
+> in the ADR. The conditional sign-off on the first-use rule stands:
+> if the measurement shows every builder certificate satisfies it with
+> no answer change, make it the checker rule and prove TB-S7 along the
+> walk; otherwise stop and report the failing shapes.
+
+### Measurement of the first-use rule (2026-11-26): fails; not adopted, stopped
+
+The runner's `firstUseBad` (the exact log entries whose first rwL/rwE/genE use is not an rwL with an
+odd coefficient on it alone), on the flag code (`2cd73f79`; no code change since the flag run), the
+200-entry sample at 900 s and the review's two families (`build1/runs/firstuse/`:
+`p_tbdraft_s200first.jsonl`, family logs). The condition was already decided at 137 of 200 (95 of 120
+built failing); the full runs:
+
+| | sample (200) | families (1,593) |
+|---|---|---|
+| answers changed vs the flag run | none | none (all 1,593 identical) |
+| timing differences | `S-E-3.1.5-123`: `abs` at 899.2 s in the flag run, timeout again (limit 900) | — |
+| built certificates | 164 (146 `abs`, 18 `gen`) | 1,558 (307 with a descent, 1,251 without) |
+| failing the rule | **130**, all `abs` | **46**, all with a descent (G families; F families 0) |
+
+**Sample shapes** (the 130; non-`plain` visits):
+
+| count | ledger | visits |
+|---|---|---|
+| 106 | `[logK 0]` | `genL ; genE d=1 c=[0] m=[-1] ; rwL N=1 k=[0, 1] m=[0]` |
+| 9 | `[logK 0]` | `genL ; genE d=1 c=[0] m=[0] ; genE d=1 c=[0, 0] m=[-1] ; rwL N=1 k=[0, 0, 1] m=[0]` |
+| 7 | `[logK 0]` | `genL ; genE d=1 c=[0] m=[-1] ; rwL N=1 k=[0, 1] m=[0] ; genL` |
+| 7 | `[logK 0]` | `genL ; genE d=1 c=[0] m=[-1] ; rwL N=1 k=[0, 1] m=[0] ; genE d=1 c=[0, 0] m=[0]` |
+| 1 | `[logK 0]` | `genL ; genE d=1 c=[0] m=[0] ; rwE k=[1, 1] m=[0] ; genE d=1 c=[0, 0] m=[-1] ; rwL N=1 k=[0, 0, 1] m=[0]` |
+
+All are `log(c·xⁿ)` inputs (e.g. `S-E-3.5-158` `Log[d*(a + b*x + c*x^2)^n]`, `S-E-3.1.4-66`
+`(a + b*Log[c*x^n])/(x^4*(d + e*x))`, `S-E-2.3-953` `F^(f*(a + b*Log[c*(d + e*x)^n]^2))/…`). The
+builder takes `log x` (genL), then the exp generator `t = c·xⁿ` (genE: `xⁿ = t·c⁻¹`, the entry `log c`
+with coefficient −1), then rewrites `log(c·xⁿ)` as `log t` (rwL, coefficient 0). The entry's only odd
+lone use is the genE; no rwL uses it. Its sign is still forced, through the generator: `t`'s value is
+the log argument's value, in `P`.
+
+**Family shapes** (the 46; printed by `firstuse/ShowFail.lean`, output `firstuse/showfail.out`):
+
+| count | visits |
+|---|---|
+| 10 | `genL ; rwL N=2 k=[0] m=[2] ; rwE k=[1] m=[1]` |
+| 6 | `rwL N=2 k=[] m=[2] ; genE d=1 c=[] m=[1]` |
+| 6 | `genL ; rwL N=2 k=[0] m=[2] ; genE d=1 c=[0] m=[1]` |
+| 6 | `rwL N=2 k=[] m=[2] ; genE d=1 c=[] m=[1] ; genL` |
+| 6 | `genL ; rwL N=2 k=[0] m=[2] ; rwE k=[1] m=[1] ; genE d=1 c=[0] m=[0]` |
+| 2 each | `rwL N=2 k=[] m=[2] ; genE … m=[1] ; rwE k=[1] m=[0]`; `rwL N=2 k=[] m=[2] ; genE … m=[1] ; genE d=1 c=[0] m=[0]`; `genL ; rwL N=1 k=[2] m=[0] ; rwL N=2 k=[0] m=[2] ; rwE k=[2] m=[1]`; `genL ; rwL N=2 k=[0] m=[2] ; rwE k=[1] m=[1] ; rwL N=2 k=[1] m=[0]`; `genL ; genL ; rwL N=2 k=[0, 0] m=[2] ; rwE k=[0, 1] m=[1]`; `genL ; rwL N=2 k=[0] m=[2] ; rwE k=[1] m=[1] ; genL` |
+
+Inputs such as `exp(x + log c)`, `exp(x·x + log c)`, `exp((x + c) + log c)`,
+`exp(log(x·x) + log c) + exp x`. The entry's first use is the even `rwL N=2 m=[2]` (the log node of
+the constant, found modulo `±1`, as in the three S-A certificates); its odd lone use comes later, in
+an rwE or genE (the exp of the sum). So the family failures are of the rule's first clause (order and
+visit kind) and the sample's of its visit kind. Either way, a rule TB-S7 can be proved on has to fix
+an exact entry's sign along a route these certificates take (through a generator the entry entered,
+whose value a later rwL puts in `P`, or through the log node of the constant itself), or the builder
+has to change which visit carries the entry.
+
+### The lead's decisions on the first-use measurement (2026-11-27), verbatim
+
+> Decisions: (1) move TB-S7 (absorbed_nonvacuous) to stage 2, pinned as
+> a stated proposition with the other stage-2 statements; it is a
+> non-vacuity claim, not part of the builder's soundness. Do not adopt
+> the first-use rule. Record in the ADR why (the 130 sample and 46
+> family failures, both shapes) and that the sign is in every measured
+> case forced by some input log argument lying in P. (2) For stage 2,
+> design a positivity witness: for each exact log entry, the
+> certificate names the input node whose log argument forces b's sign,
+> and the checker verifies that node's value is b^(odd) times factors
+> already known positive; measure on the sample and both families
+> before adopting. Then finish stage 1: the statement check
+> (Test/Adr55Statements.lean with stage-2 statements pinned as
+> propositions, its negative-control script, ci.yml/fullsuite.sh
+> registration), and stop for trust-base sign-off before the gate.
+
+### (1) TB-S7 moves to stage 2; the first-use rule is not adopted
+
+**TB-S7 (`absorbed_nonvacuous`) is a stage-2 statement**, pinned in the statement check as a stated
+proposition (its v3 text with the flag's TB-D7), with TB-S6, TB-S8, TB-S8a and TB-S12a–c. It is
+checklist item 10's non-vacuity claim; the builder's soundness (TB-S1–S5, TB-S11) does not rest on
+it.
+
+**Why the first-use rule is not adopted** (measurement above, commit `6c55ad27`): 130 of the
+sample's 164 built certificates and 46 of the families' 1,558 fail it, with no answer changed. Two
+shapes:
+
+- *sample* (`log(c·xⁿ)` inputs): the entry is never used by an rwL. Its only odd lone use is the
+  genE of the exp generator `t = c·xⁿ`; the log node is rewritten as `log t` with coefficient 0 on
+  the entry;
+- *families* (`exp(x + log c)` and similar): the entry's first use is the even `rwL N=2 m=[2]` of the
+  constant's log node (found modulo `±1`); its odd lone use comes later, in the rwE or genE of the
+  exponential.
+
+In every measured case the sign of `b` is still forced, by an input log argument lying in `P`: in
+the sample `log(c·xⁿ)`'s argument, `c` times an exp; in the families `log c`'s argument, `c` itself.
+(The lead's reading; machine-checked by the positivity-witness measurement below, which finds such a
+node for every exact entry or reports it.)
+
+### (2) The positivity witness (stage 2 design; measured 2026-11-27, not adopted)
+
+**Design.** For each exact log entry `logK i c b ab` (flag false) whose `b` has a `K₀` preimage
+`b₀`, the certificate names a `log a` subterm `p` of the input `e₀` and an odd `n`. The checker
+computes `flatP a = (C, atoms)`: `a` as a constant times atoms with integer exponents, through
+`mul`, `inv`, `zpow`, `neg` and `cst`. It then checks that
+
+- every atom with a nonzero net exponent is an `exp` subterm of `e₀` or a `log` subterm's argument;
+- `C / b₀ⁿ` is a positive rational.
+
+The witness is `(p, n)` only. The checker computes the atoms and the quotient from `e₀` and the
+ledger (rule 9c).
+
+**Proof route (for TB-S7).** `Defined` puts every log argument's value in `S.P` and every exp
+argument's value in `S.A`, so every listed atom's value is in `P`. `P` is a multiplicative group
+(`E_add`, `E_Lg`, `Lg_mem`), so `eval(a) ∈ P` and the atoms in `P` give `κ(b₀)ⁿ · q ∈ P`, and so
+`κ(b₀)ⁿ ∈ P`. With `n` odd and `b₀` real, `not_neg_mem_P` gives `b₀ > 0`, so `b₀ ∈ P`.
+
+**How it differs from the lead's wording.** The lead's decision says the checker verifies *the
+node's value*. The design uses the input expression's values (`e₀`'s subterms under `Defined`), not
+the walk's value at that node. The walk's value would need TB-S2's specialization to reach `P`, and
+the specialization is what TB-S7 is used to justify. That is TB-S7's circularity, and using `e₀`
+avoids it. The certificate still names a node: the subterm index `p`.
+
+**Measurement** (scratch code only; nothing in `Risch/` changed). `posWit` in `Scripts/SpecCorpus.lean`
+(diff `0055-draft/build1/runs/poswit/SpecCorpus.poswit.diff`) searches `p` over `e₀`'s subterms and
+`n ∈ {±1, ±3, ±5, ±7}`. It reports `posWitBad`: the exact entries with no witness, including any
+without a `K₀` preimage. The family probes print the same fields.
+
+**Controls** (`runs/poswit/PosCtl.lean`, 12 `#guard`s, rc 0):
+
+- honest: `log 2` with `b = 2`; `log(2eˣ)`; `log(c·eˣ)`; `log(c³x)` with `log x` present, `n = 3`;
+  `log(1/c)`, `n = −1`;
+- refused: `b = −2`; `log(−2eˣ)`; `log(2x)` without `log x` (the atom `x` is not known positive);
+  `log(c²)` (even only); no log node; `b = 0`; `log(−(c·eˣ))`.
+
+**Results** (runs in `runs/poswit/`):
+
+| run | certificates built | exact entries | witnessed | unwitnessed | `n` |
+|---|---|---|---|---|---|
+| sample (`p_tbdraft_s200pos.jsonl`; 36 timeouts, as before) | 164 (146 abs, 18 gen) | 159 | 159 | 0 | 151 × `1`, 8 × `−1` |
+| families F0–F2, G0–G5 (`fam/*.log`) | 1,558 | 1,351 | 1,218 | 133 | 1,083 × `1`, 135 × `−1` |
+
+- All 133 unwitnessed family entries lie in `gen` certificates with `symFree=false`, none with
+  `descent=true`. Their ledger carries a symbol, so `b` has no `K₀` preimage. TB-S7 (over `K₀`)
+  says nothing about them.
+- Every entry the first-use rule failed is witnessed: the sample's 130 certificates and the
+  families' 46.
+- No answer changed. The sample's statuses and answers, minus the new `posWit*` fields, equal the
+  first-use run's (`p_tbdraft_s200first.jsonl`) in all 200 entries. Every family log, minus those
+  fields, equals its first-use log line for line.
+- No witness needs `|n| > 1`.
+
+**Not adopted.** Per the lead's decision, this is a stage-2 design measured before adoption. The
+certificate format, the checker and TB-S7's statement are unchanged in stage 1.
+
+### Stage 1 finished (2026-11-27): TB-S10 and the statement check; stopped for the trust-base sign-off
+
+**TB-S10 (`ledgerFreeB_sound`) proved** (commit `2a2e2bee`, `Risch/TB/Free.lean`, statement verbatim;
+axioms `propext`, `Classical.choice`, `Quot.sound`). It was on the lead's stage-1 list (2026-11-25)
+and had not been built. The log half is TB-S10a on the last prefix, the whole list; the exponent half
+is `spanQS_spec`'s completeness on each prefix, by induction on the support
+(`qindep_of_spanQS_none`).
+
+**Stage 1's statements, as built.** Proved: TB-S0a, TB-S0b, TB-S1, TB-S2a, TB-S2, TB-S3, TB-S4, TB-S5,
+TB-S10a, TB-S10, TB-S11 (restated) and the guard. Stage 2, pinned as stated propositions: TB-S6,
+TB-S7, TB-S8, TB-S8a, TB-S12a–c, TB-S12. TB-S9 (`towerBuilderFQ`) needs TB-S6 and TB-S8, so it is
+stage 2's too; its structure `TowerBuilderFQ` is pinned.
+
+**The statement check** (commit `477bc75b`): `Test/Adr55Statements.lean`, generated by
+`0055-draft/build1/stmt/gen_stmt.py` (regenerating it reproduces the file), with
+`scripts/test_adr55_statements.py` registered in `ci.yml`'s trust-base self-tests and in
+`fullsuite.sh`, and the lemma-map row RISCH-0055-1. Contents:
+
+- **21 stage-1 theorems**, each copied from the signed-off draft (TB-S11: the restated text), proved
+  by the repository's theorem of the same name, and compared by `#same_type` (types equal,
+  universe parameters identified; a `type_of%` `rfl` fails on `Type*` statements) and
+  `#same_binders`;
+- **8 stage-2 propositions** `<name>_P : Prop := ∀ binders, conclusion`. They compile against the
+  repository's definitions, and the script compares their text with the draft's;
+- **138 definition pins**: every definition, structure and inductive of `Risch/TB/Check.lean`,
+  `Builder.lean` and `Interface.lean`, copied as `<name>_C` (the copy's body refers to the
+  repository's names, so each copy pins one body). Definitions are compared with `rfl`, or pointwise
+  with the original's equation lemma if recursive (`bpass`'s `let rec go` by induction). Structures
+  and inductives go through `#same_inductive` (parameters, indices, constructor names, binder kinds
+  and types), and the 12 field defaults through `rfl`.
+
+The copies pin the repository's bodies, not the draft's. These differ from the draft by the stage-1
+amendments, so the sign-off approves them:
+
+| definition | change from the signed-off draft | decision |
+|---|---|---|
+| `LedgerE`; `LedgerE.a`, `LedgerE.b`, `ledgerOK`, `logBs`, `ledgerFreeB`, `logConstAnn`, `bstep` | the flag `ab` (patterns take one more field; the builder's new entries are exact) | the flag (2026-11-26) |
+| `absOK`, `absEven`, `isLogAt`, `oddLone`, `exactOK` (new); `visitC`'s `lenOK` adds `absEven`; `repOfC` adds the `exactOK` check | the flag's checks | the flag |
+| `setFlags` (new); `BSt.cert` flags the ledger and its mirror | the builder sets the flag from its visits | the flag |
+| `LedgerConsistent`, `LedgerDefined`, `LedgerValues` | TB-D7 per flag | the flag |
+| `DescentC.ledger₀`, `LedgerE.map` (new); `repOfC`'s ledger-over-`K₀` check; `BSt.cert` keeps the descent only when the mirror maps onto the ledger | the ledger over `K₀` | decision (1), 2026-11-25 |
+| `DescentC.shifts₀`, `shiftsOK` (new); `repOfC`'s shift check; `BSt.cert`'s witnesses | the shift witness check | 2026-11-26 |
+| `expVecs` | pairwise coprimality checked | decision (2), 2026-11-25 |
+| `liftFrac`, `Frac.mapRingHom` (new) | proof helpers of TB-S0a, TB-S0b (noncomputable; no statement mentions them) | — |
+
+The draft's `towerBuilderFQ` is not in the repository (stage 2).
+
+**Checks run** (branch `adr55-build1` at `477bc75b`):
+
+```
+$ lake env lean Test/Adr55Statements.lean          # rc 0, 7 s, no warnings
+$ python3 scripts/test_adr55_statements.py --jobs 3
+Adr55Statements negative control passed (2 positive controls; 27 perturbed copies rejected by Lean; 5 perturbed texts rejected by the text check; the refuse-everything builder rejected at complete only; 30 compiles, 3 at a time)
+$ scripts/ci_local/preflight.sh                     # preflight: passed
+$ python3 scripts/check_lemma_map.py
+lemma-map check passed (330 proved rows, 24 superseded rows, 22 headlines checked, 938 signed-off statements checked (2 exempt), 0 warnings, 1 external names checked)
+$ lake build Risch                                   # passes; no sorry
+```
+
+CI self-tests after the `ci.yml` change (CLAUDE.md rule 12): `test_ci_local.sh`, `test_gate_merge.sh`
+and `test_preflight.sh` print `all cases ok`. `test_docs_only.sh` first failed with `FAIL tripwire:
+scripts/test_adr55_statements.py mentions a documentation path: 'notes'`: the script read the signed
+draft under `notes/`. The draft's statement texts are now frozen in the script (`SIGNED`), and
+`test_docs_only.sh` prints `all cases ok`. The negative control was re-run after that change and
+passes as above.
+
+**Not done: the gate.** `Test/Adr55Statements.lean`, `scripts/test_adr55_statements.py`, their
+`ci.yml` and `fullsuite.sh` registrations and RISCH-0055-1 belong to the trust base. Stage 1 waits
+for the lead's sign-off before `gate_merge.sh`.
+
+### The trust-base sign-off (the lead, 2026-11-27), verbatim
+
+> Signed off: Test/Adr55Statements.lean, scripts/test_adr55_statements.py,
+> the ci.yml and fullsuite.sh registrations, lemma-map row RISCH-0055-1.
+> Run preflight.sh, then gate_merge.sh adr55-build1 on a quiet host
+> (no compiling during the gate). The positivity witness is approved
+> for stage 2 as designed (the input's log a node and odd n, read in
+> the input expression, never the walk's value); TB-S7 is proved on it
+> there. After the gate, start stage 2 under its trigger (7,800
+> calibrated), stopping for trust-base sign-off before its gate.
+
 ## Signed off (2026-11-25): the confirmation of TB-S12 and the fixes before stage 2
 
 ### The lead's decision on v5's confirmation (2026-11-25), verbatim

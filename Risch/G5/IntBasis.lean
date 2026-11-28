@@ -20,34 +20,6 @@ open Risch.GC Polynomial IsDedekindDomain CompPoly
 variable (C : Curve) [Fact (Irreducible C.toPolyK)]
 
 omit [Fact (Irreducible C.toPolyK)] in
-/-- On `yⁿ = f`, `C.toPoly = Yⁿ − f`. -/
-lemma toPoly_of_superF {f : PQ} (hf : superF C = some f) :
-    C.toPoly = X ^ C.n - Polynomial.C (CPolynomial.toPoly f) := by
-  unfold superF at hf
-  split_ifs at hf with h
-  simp only [Option.some.injEq] at hf
-  subst hf
-  simp only [Bool.and_eq_true, Curve.Valid, decide_eq_true_eq, beq_iff_eq, List.all_eq_true] at h
-  obtain ⟨⟨hn, hlen⟩, hz⟩ := h
-  unfold Curve.toPoly
-  rw [sub_eq_add_neg, ← Polynomial.C_neg]
-  congr 1
-  rw [Finset.sum_eq_single 0]
-  · simp [List.getD_eq_getElem?_getD]
-  · intro i hi hi0
-    rw [Finset.mem_range] at hi
-    have hil : i < C.low.length := by omega
-    have hmem : C.low[i] ∈ C.low.drop 1 := by
-      rw [List.mem_iff_getElem]
-      refine ⟨i - 1, by simp; omega, ?_⟩
-      rw [List.getElem_drop]
-      congr 1
-      omega
-    rw [List.getD_eq_getElem _ _ hil, hz _ hmem]
-    simp
-  · intro h0; simp at h0; omega
-
-omit [Fact (Irreducible C.toPolyK)] in
 lemma toPoly_monic : C.toPoly.Monic := by
   unfold Curve.toPoly
   refine Polynomial.monic_X_pow_add ?_

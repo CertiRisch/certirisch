@@ -344,6 +344,8 @@ entry.
   also needs the elaboration costs of `OC` and `IsPlaceValuation` at `K = ℚ` understood, since making
   them generic in place timed out G5's ℚ proofs (ADR 0057, "Build notes: K0-2b").
 - **Found by:** ADR 0057 K0-2b's build (trigger T6), 2026-11-24.
+- **Progress:** S1 merged (2026-11-27); S2, the divisor layer, built; build notes and the lead's
+  waiver of the no-`K`-imports rule for S2–S3: `notes/2026-11-27-debt21-build.md`.
 
 ## 22. The interface check walks each declaration's dependencies afresh (no memo)
 

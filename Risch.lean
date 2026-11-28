@@ -580,7 +580,7 @@ import Risch.GC.K.Place
 import Risch.GC.K.Ideal
 import Risch.GC.K.Fibre
 import Risch.GC.K.BaseChange
-import Risch.K0.CompatK
+import Risch.K0.CompatPl
 import Risch.GC.K.DivDefs
 import Risch.GC.K.Bridge
 import Risch.GC.K.LinAlg
@@ -602,7 +602,6 @@ import Risch.K0.Wrappers
 import Risch.GC.Div.Bridge
 import Risch.GC.Div.G3a
 import Risch.GC.Div.Key
-import Risch.GC.Div.LinAlg
 import Risch.GC.Div.Band
 import Risch.GC.Div.FibreLocal
 import Risch.GC.Div.InfLocal
@@ -1074,6 +1073,19 @@ import Risch.Fac.ZCertComplete
 import Risch.Fac.Recombine
 import Risch.Fac.FactorQ
 import Risch.Fac.Instances
+import Risch.TB.Check
+import Risch.TB.Walk
+import Risch.TB.Sound1
+import Risch.TB.Spec2
+import Risch.TB.Spec2b
+import Risch.TB.Run1
+import Risch.TB.Ledger
+import Risch.TB.Sound3
+import Risch.TB.Indep
+import Risch.TB.Free
+import Risch.TB.Builder
+import Risch.TB.Interface
+import Risch.TB.Guard
 
 /-!
 # Risch: a verified integration procedure

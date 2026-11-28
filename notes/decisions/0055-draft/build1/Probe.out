@@ -1,0 +1,7 @@
+"rejected: descent: the ledger is not over K₀"
+(1, 2)
+false
+"rejected: descent: the ledger is not over K₀"
+"accepted: n=0 descent=true ledger=1"
+(4, 1)
+"accepted: n=1 descent=true shifts=1"

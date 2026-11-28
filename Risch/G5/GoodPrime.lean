@@ -110,12 +110,6 @@ end LeftInv
 
 /-! ### G5-S10 -/
 
-lemma two_le_n_of_superF {C : Curve} {f : PQ} (hf : superF C = some f) : 2 ≤ C.n := by
-  unfold superF at hf
-  split_ifs at hf with h
-  simp only [Bool.and_eq_true, Curve.Valid, decide_eq_true_eq, beq_iff_eq] at h
-  exact h.1.1
-
 set_option linter.unusedVariables false in
 /-- `exists_good_prime5` with the left inverses explicit: the first `d` rows of the Taylor matrix's
 inverse (`invL`). -/

@@ -1,4 +1,7 @@
 import Risch.GC.Places.Valuation
+import Risch.GC.Places.NumPolyL
+import Risch.GC.K.Elem
+import Risch.K0.CompatPl
 
 /-!
 # The place check's element series (ADR 0025 S7, stage G2b)
@@ -22,59 +25,14 @@ variable {C : Curve} [Fact (Irreducible C.toPolyK)] {B : OrderBasis} {c : MaxCer
 
 local notation "ιA" => algebraMap (Polynomial ℚ) (FF C)
 
-/-- The numerator polynomial (in `y`, coefficients in `ℚ[x]`) of the element with coordinates `u`. -/
-def numPolyL {K : Type} [Field K] [DecidableEq K] (B : OrderBasis K) (n : ℕ) (u : List (Poly K)) : List (Poly K) :=
-  (List.range n).foldl (fun acc j => ladd acc (lscale (lget u j * denExcept B n j) (B.num.getD j []))) []
-
-lemma vecL_mul_den (h : BasisFacts C B c) (u : List PQ) :
-    vecL B C u * ιA (CPolynomial.toPoly (denExcept B C.n C.n)) = yval C (numPolyL B C.n u) := by
-  have hof := h.order
-  set D := ιA (CPolynomial.toPoly (denExcept B C.n C.n))
-  rw [numPolyL, yval_foldl_ladd, vecL, Finset.sum_mul]
-  rw [show (∑ i : Fin C.n, CPolynomial.toPoly (lget u i) • bv B C i * D) =
-      ∑ i : Fin C.n, (fun j : ℕ => CPolynomial.toPoly (lget u j) • bE C B j * D) i from rfl,
-    Fin.sum_univ_eq_sum_range (fun j : ℕ => CPolynomial.toPoly (lget u j) • bE C B j * D)]
-  refine Finset.sum_congr rfl fun j hj => ?_
-  have hjn := Finset.mem_range.1 hj
-  have hden : ιA (CPolynomial.toPoly (lget B.den j)) ≠ 0 := by
-    intro h0
-    apply hof.den_ne j hjn
-    apply CPolynomial.toPoly_injective
-    rw [CPolynomial.toPoly_zero]
-    exact algebraMap_injective C (h0.trans (map_zero _).symm)
-  rw [yval_lscale, bE, Algebra.smul_def, show D = ιA (CPolynomial.toPoly (denExcept B C.n j)) *
-      ιA (CPolynomial.toPoly (lget B.den j)) by rw [← map_mul, toPoly_denExcept_mul B C.n j hjn],
-    CPolynomial.toPoly_mul, map_mul]
-  field_simp
-
 end Field
 
 /-! ## `sord` -/
 
-lemma sord_le (μ : PQ) (T : ℕ) (s : List PQ) : sord μ T s ≤ T := by
-  unfold sord
-  cases h : (List.range T).find? (fun k => nred μ (lget s k) != 0) with
-  | none => simp
-  | some m =>
-    simp only [Option.getD_some]
-    exact (List.mem_range.1 (List.find?_range_eq_some.1 h).2.1).le
-
 lemma sord_spec (μ : PQ) (T : ℕ) (s : List PQ) :
     (∀ j < sord μ T s, nred μ (lget s j) = 0) ∧
       (sord μ T s < T → nred μ (lget s (sord μ T s)) ≠ 0) := by
-  unfold sord
-  cases h : (List.range T).find? (fun k => nred μ (lget s k) != 0) with
-  | none =>
-    simp only [Option.getD_none, lt_irrefl, false_imp_iff, and_true]
-    intro j hj
-    have := List.find?_eq_none.1 h j (List.mem_range.2 hj)
-    simpa using this
-  | some m =>
-    obtain ⟨hm, -, hlt⟩ := List.find?_range_eq_some.1 h
-    simp only [Option.getD_some]
-    refine ⟨fun j hj => ?_, fun _ => ?_⟩
-    · simpa using hlt j hj
-    · simpa using hm
+  k0wrapH Risch.GC.K.sord_spec
 
 section Approx
 
@@ -83,12 +41,7 @@ variable {μ : PQ} (hμ : (CPolynomial.toPoly μ).Monic)
 include hμ in
 /-- A reduced residue is zero iff its value is. -/
 lemma ev_nred_eq_zero (a : PQ) : ev μ (nred μ a) = 0 ↔ nred μ a = 0 := by
-  refine ⟨fun h => ?_, fun h => by rw [h, map_zero]⟩
-  rw [ev_apply, AdjoinRoot.mk_eq_zero] at h
-  apply CPolynomial.toPoly_injective
-  rw [CPolynomial.toPoly_zero]
-  rw [nred, toPoly_mod_monic hμ] at h ⊢
-  exact Polynomial.eq_zero_of_dvd_of_degree_lt h (EuclideanDomain.mod_lt _ hμ.ne_zero)
+  k0wrapH Risch.GC.K.ev_nred_eq_zero
 
 include hμ in
 /-- `sord` against an approximated series: the coefficients below it vanish (within the precision),
@@ -96,12 +49,7 @@ and the coefficient at it does not (when it is below the precision). -/
 lemma sord_approx {T' T : ℕ} {s : List PQ} {S : PowerSeries (Kμ μ)} (hS : Approx μ T' s S) :
     (∀ j < sord μ T s, j < T' → PowerSeries.coeff j S = 0) ∧
       (sord μ T s < T → sord μ T s < T' → PowerSeries.coeff (sord μ T s) S ≠ 0) := by
-  obtain ⟨h1, h2⟩ := sord_spec μ T s
-  refine ⟨fun j hj hjT => ?_, fun hT hT' => ?_⟩
-  · rw [← hS j hjT, ← ev_nred hμ, h1 j hj, map_zero]
-  · rw [← hS _ hT', ← ev_nred hμ]
-    intro h0
-    exact h2 hT ((ev_nred_eq_zero hμ _).1 h0)
+  k0wrapH Risch.GC.K.sord_approx
 
 end Approx
 
@@ -115,28 +63,7 @@ variable {C : Curve} {B : OrderBasis} {w : PlaceW}
 def ypowS (w : PlaceW) (T i : ℕ) : List PQ :=
   (List.range i).foldl (fun p _ => smul' w.μ T p ((List.range T).map (lget w.ys))) [1]
 
-lemma elemSeries_eq (T : ℕ) (u : List PQ) : w.elemSeries C B T u =
-    ((List.range C.n).foldl (fun acc i => sadd T acc
-      (smul' w.μ T (sevalQ w.μ T (lget (numPolyL B C.n u) i) (w.xs T)) (ypowS w T i))) [],
-     sevalQ w.μ T (denExcept B C.n C.n) (w.xs T)) := rfl
-
 variable (hμ : (CPolynomial.toPoly w.μ).Monic)
-
-lemma approx_one (T : ℕ) : Approx w.μ T [1] 1 := by
-  intro k _
-  rcases k with _ | k <;> simp [lget]
-
-include hμ in
-lemma approx_ypowS {N T : ℕ} (hNT : N ≤ T) {Y : PowerSeries (Kμ w.μ)}
-    (hY : ∀ k < N, ev w.μ (lget w.ys k) = PowerSeries.coeff k Y) (i : ℕ) :
-    Approx w.μ N (ypowS w T i) (Y ^ i) := by
-  have hy : Approx w.μ N ((List.range T).map (lget w.ys)) Y := fun k hk => by
-    rw [lget_map_range _ (lt_of_lt_of_le hk hNT)]; exact hY k hk
-  induction i with
-  | zero => simpa [ypowS] using approx_one N
-  | succ i ih =>
-    rw [ypowS, List.range_succ, List.foldl_append, List.foldl_cons, List.foldl_nil, pow_succ]
-    exact approx_smul' hμ hNT ih hy
 
 include hμ in
 /-- The numerator series is exact to precision `N` (where `y`'s truncation is). -/
@@ -144,20 +71,14 @@ lemma approx_elem_num {N T : ℕ} (hNT : N ≤ T) {Y : PowerSeries (Kμ w.μ)}
     (hY : ∀ k < N, ev w.μ (lget w.ys k) = PowerSeries.coeff k Y) (u : List PQ) :
     Approx w.μ N (w.elemSeries C B T u).1 (∑ i ∈ Finset.range C.n,
       Polynomial.aeval (xPS w) (CPolynomial.toPoly (lget (numPolyL B C.n u) i)) * Y ^ i) := by
-  rw [elemSeries_eq]
-  have := approx_foldl_sadd hNT _ (fun i => Polynomial.aeval (xPS w)
-      (CPolynomial.toPoly (lget (numPolyL B C.n u) i)) * Y ^ i) (List.range C.n)
-    (fun i _ => approx_smul' hμ hNT (approx_sevalQ hμ hNT _ (approx_mono hNT (approx_xs w T)))
-      (approx_ypowS hμ hNT hY i)) (approx_zero N)
-  rwa [zero_add, list_sum_range] at this
+  exact Risch.GC.K.approx_elem_num (C := C) (B := B) (w := Risch.GC.K.PlaceW.toK w) hμ hNT hY u
 
 include hμ in
 /-- The denominator series is exact to precision `T`. -/
 lemma approx_elem_den (T : ℕ) (u : List PQ) :
     Approx w.μ T (w.elemSeries C B T u).2
       (Polynomial.aeval (xPS w) (CPolynomial.toPoly (denExcept B C.n C.n))) := by
-  rw [elemSeries_eq]
-  exact approx_sevalQ hμ le_rfl _ (approx_xs w T)
+  exact Risch.GC.K.approx_elem_den (C := C) (B := B) (w := Risch.GC.K.PlaceW.toK w) hμ T u
 
 end ElemSeries
 
