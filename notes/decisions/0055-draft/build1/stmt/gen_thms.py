@@ -5,18 +5,29 @@ The draft's namespaces, sections, variables and opens are kept (in `namespace Ad
 definitions dropped (they are pinned from the repository by gen_defs.py). Each stage-1 theorem is
 copied verbatim and proved by the repository's theorem of the same name, with `type_of%` `rfl` and
 `#same_binders`; TB-S11 (`ledgerFree_values`) is the restated text (the lead, 2026-11-26), taken from
-the repository. Each stage-2 theorem becomes a stated proposition `<name>_P : Prop`, `∀ binders,
-conclusion`, its text the draft's."""
+the repository. Stage 2a's proved statements are copied and proved the same way: TB-S7, TB-S12b and
+TB-S12c in the draft's text, TB-S12a and TB-S12 in their restated text (the lead, 2026-11-27, option
+2), taken from the repository, and the new pin `buildFQ_ne_internal` (TB-S6's `internal` clause, stage
+2a), taken from the repository and placed after TB-S6. Each statement stage 2b proves (TB-S6, TB-S8,
+TB-S8a) becomes a stated proposition `<name>_P : Prop`, `∀ binders, conclusion`, its text the
+draft's."""
 import re, sys
 sys.path.insert(0, __file__.rsplit('/', 1)[0])
 from gen_defs import chunks, DECL
 
-STAGE2 = {  # name: label
-    'buildFQ_refused_meaning': 'TB-S6', 'absorbed_nonvacuous': 'TB-S7', 'buildFQ_complete': 'TB-S8',
-    'sfIn_towerSF': 'TB-S8a', 'loopStep_fresh': 'TB-S12a', 'charged_le': 'TB-S12b',
-    'reached_charged_kinds': 'TB-S12c', 'fuelOf_sufficient': 'TB-S12'}
+STAGE2 = {  # still stated propositions (stage 2b; the lead, 2026-11-27/28): name: label
+    'buildFQ_refused_meaning': 'TB-S6', 'buildFQ_complete': 'TB-S8', 'sfIn_towerSF': 'TB-S8a'}
 RESTATED = {'ledgerFree_values': ('Risch/TB/Ledger.lean',
-                                  'TB-S11 as restated (the lead, 2026-11-26: Lg (b²) for every log entry)')}
+                                  'TB-S11 as restated (the lead, 2026-11-26: Lg (b²) for every log entry)'),
+            'loopStep_fresh': ('Risch/TB/Fuel.lean',
+                               'TB-S12a (stage 2a) as restated (the lead, 2026-11-27, option 2: without sfIn)'),
+            'fuelOf_sufficient': ('Risch/TB/Fuel.lean',
+                                  'TB-S12 (stage 2a) as restated (the lead, 2026-11-27, option 2: every sfIn input)')}
+LABEL = {'absorbed_nonvacuous': 'TB-S7 (stage 2a)', 'charged_le': 'TB-S12b (stage 2a)',
+         'reached_charged_kinds': 'TB-S12c (stage 2a)'}
+# new statements (not in the draft), from the repository, each emitted after the draft's theorem named
+NEW = {'buildFQ_refused_meaning': [('buildFQ_ne_internal', 'Risch/TB/L17.lean',
+        "TB-S6's internal clause (stage 2a, L1 + L7 and L6; new pin, for the trust-base sign-off)")]}
 TAG = 'ADR 0055 signed-off draft (0055-draft/signed/Draft.lean; v5, signed off 2026-11-25)'
 
 def stmt_of(chunk):
@@ -60,6 +71,19 @@ def gen(root):
     out, pending, nss = [], [], []
     in_mutual = False
     thm_names, prop_names = [], []
+
+    def emit(name, st, tag, opens):
+        prefix = '.'.join(nss)
+        orig = '_root_.Risch.TB.' + (prefix + '.' if prefix else '') + name
+        copy = 'Adr55Check.T.' + (prefix + '.' if prefix else '') + name
+        out.extend(opens)
+        out.append(f'-- {name}: {tag}')
+        out.append(st + ' := by')
+        out.append(f'  first | (apply {orig} <;> assumption) | exact {orig} | (apply @{orig} <;> assumption)')
+        out.append(f'#same_type {copy} {orig}')
+        out.append(f'#same_binders {copy} {orig}')
+        out.append('')
+        thm_names.append(name)
     for c in chunks(src):
         first = c.split('\n')[0]
         if in_mutual:
@@ -93,9 +117,6 @@ def gen(root):
             kind, name = m.group(1), m.group(2)
             if kind not in ('theorem', 'lemma'):
                 pending = []; continue
-            prefix = '.'.join(nss)
-            orig = '_root_.Risch.TB.' + (prefix + '.' if prefix else '') + name
-            copy = 'Adr55Check.T.' + (prefix + '.' if prefix else '') + name
             # the docstring is dropped (not compared); `open … in` lines are kept
             opens = [p for p in pending if p.startswith('open ')]
             pending = []
@@ -103,24 +124,23 @@ def gen(root):
                 st = stmt_of(c)
                 b, concl = split_binders(st, name)
                 out.extend(opens)
-                out.append(f'-- {name} ({STAGE2[name]}, stage 2): stated proposition, text of {TAG}')
+                out.append(f'-- {name} ({STAGE2[name]}, stage 2b): stated proposition, text of {TAG}')
                 out.append(f'def {name}_P : Prop :=\n  ∀ {b},\n    {concl}' if b else f'def {name}_P : Prop :=\n  {concl}')
                 out.append('')
                 prop_names.append(name)
+                for nn, npath, ntag in NEW.get(name, []):
+                    emit(nn, repo_stmt(root, npath, nn), ntag, [])
                 continue
             if name in RESTATED:
                 path, tag = RESTATED[name]
                 st = repo_stmt(root, path, name)
             else:
                 st, tag = stmt_of(c), 'text of ' + TAG
-            out.extend(opens)
-            out.append(f'-- {name}: {tag}')
-            out.append(st + ' := by')
-            out.append(f'  first | (apply {orig} <;> assumption) | exact {orig} | (apply @{orig} <;> assumption)')
-            out.append(f'#same_type {copy} {orig}')
-            out.append(f'#same_binders {copy} {orig}')
-            out.append('')
-            thm_names.append(name)
+                if name in LABEL:
+                    tag = LABEL[name] + ': ' + tag
+            emit(name, st, tag, opens)
+            for nn, npath, ntag in NEW.get(name, []):
+                emit(nn, repo_stmt(root, npath, nn), ntag, [])
             continue
         out.extend(pending); pending = []
         out.append(c)

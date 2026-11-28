@@ -1,9 +1,10 @@
 """Negative control for Test/Adr55Statements.lean (run: python3 scripts/test_adr55_statements.py).
 
 `Test/Adr55Statements.lean` restates ADR 0055's signed-off stage-1 statements (TB-S0a, TB-S0b, TB-S1,
-TB-S2a, TB-S2, TB-S3–TB-S5, TB-S10a, TB-S10, TB-S11 as restated, the guard), each proved by the
-repository theorem of the same name with `#same_type` and `#same_binders`; pins stage 2's statements
-(TB-S6, TB-S7, TB-S8, TB-S8a, TB-S12a–c, TB-S12) as stated propositions; and pins every definition,
+TB-S2a, TB-S2, TB-S3–TB-S5, TB-S10a, TB-S10, TB-S11 as restated, the guard) and stage 2a's (TB-S7,
+TB-S12b, TB-S12c; TB-S12a and TB-S12 as restated; the new pin `buildFQ_ne_internal`), each proved by
+the repository theorem of the same name with `#same_type` and `#same_binders`; pins stage 2b's
+statements (TB-S6, TB-S8, TB-S8a) as stated propositions; and pins every definition,
 structure and inductive of `Risch/TB/{Check,Builder,Interface}.lean` (copies equal to the
 repository's: `rfl`, the equation lemmas, `#same_inductive`, the field defaults). This script shows the
 check has teeth (CLAUDE.md rules 9, 9b), in four parts:
@@ -11,11 +12,13 @@ check has teeth (CLAUDE.md rules 9, 9b), in four parts:
 1. **Perturbed copies must fail to compile**: weaker or other statements, a dropped hypothesis, a
    binder kind (only `#same_binders` catches it), TB-S11 in its pre-restatement text, and a change to
    each kind of definition pin, among them the checks the stage-1 amendments added (the exact-flag
-   check, the evenness of absolute coefficients, the ledger over `K₀`, the shift witnesses), the
-   flag's meanings (TB-D7), a structure's field and default, an inductive's constructor.
+   check, the evenness of absolute coefficients, the ledger over `K₀`, the shift witnesses), stage
+   2a's (the positivity witness, the `"repeat"` refusal, the fallback `pickC`), the flag's meanings
+   (TB-D7), a structure's field and default, an inductive's constructor; and stage 2a's theorems
+   weakened, in their signed-off text where they were restated, or with a binder kind changed.
 2. **The text checks.** The theorem copies must be the signed-off draft's text
-   (the 0055-draft/signed draft's texts, frozen below as `SIGNED`; TB-S11 the restated text), and each
-   stage-2 proposition `<name>_P` must be `∀ binders, conclusion` of the draft's theorem, whitespace
+   (the 0055-draft/signed draft's texts, frozen below as `SIGNED`; TB-S11, TB-S12a and TB-S12 the
+   restated texts, `RESTATED`; `buildFQ_ne_internal` the new text, `NEW`), and each stage-2b proposition `<name>_P` must be `∀ binders, conclusion` of the draft's theorem, whitespace
    aside. A stated proposition compiles whatever its text, so its perturbations (below) must be
    caught here.
 3. **The refuse-everything builder** (ADR 0055 v4, re-review H-A; `0055-draft/v4/negctl/`): appended
@@ -47,8 +50,11 @@ STAGE1 = ["liftPair_resp", "liftFn_hom", "LvlK.mapF_hom", "npowBGo_eq", "npowB_e
           "repOfC_sound", "walk_specialize", "repOfC_specialize", "integrateC_sound", "integrateC_viaP",
           "buildC_checked", "logIndepFQ_sound", "ledgerFreeB_sound", "ledgerFree_values", "cS_div",
           "cS_real", "exists_algIndep_reals", "exists_realK", "x_in_class", "builder_builds_x"]
-STAGE2 = ["buildFQ_refused_meaning", "absorbed_nonvacuous", "buildFQ_complete", "sfIn_towerSF",
-          "loopStep_fresh", "charged_le", "reached_charged_kinds", "fuelOf_sufficient"]
+# stage 2a's proved statements (theorems here; the lead, 2026-11-27/28)
+STAGE2A = ["absorbed_nonvacuous", "charged_le", "reached_charged_kinds", "loopStep_fresh",
+           "fuelOf_sufficient", "buildFQ_ne_internal"]
+# stage 2b's, still stated propositions (TB-S8a moved to 2b by the lead, 2026-11-28)
+STAGE2 = ["buildFQ_refused_meaning", "buildFQ_complete", "sfIn_towerSF"]
 # The signed-off draft's statements (v5, signed off 2026-11-25), frozen here: the draft lives under
 # the documentation tree, which no check may read (scripts/ci_local/docs_only.sh's tripwire)
 SIGNED = {
@@ -88,7 +94,19 @@ RESTATED = {"ledgerFree_values": """theorem ledgerFree_values (ιh : K₀ →+* 
     (∀ bs₀ : List K₀, bs₀.map ιh = logBs Lg → ∀ r : Fin bs₀.length → ℚ,
       ∑ i, (r i : L) * S.Lg (algebraMap C L (κ (bs₀.get i)) ^ 2) = 0 → r = 0) ∧
     (∀ as₀ : List K₀, as₀.map ιh = expAs Lg → ∀ r : Fin as₀.length → ℚ,
-      ∑ i, (r i : C) * κ (as₀.get i) = 0 → r = 0)"""}
+      ∑ i, (r i : C) * κ (as₀.get i) = 0 → r = 0)""",
+# TB-S12a and TB-S12 as restated (the lead, 2026-11-27, option 2), frozen
+            "loopStep_fresh": """theorem loopStep_fresh (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k))
+    (rn rn' : BRun (FQ (k + nEL e₀))) (tw tw' : Bool) (b : BSt (FQ k) (FQ (k + nEL e₀)))
+    (hr : Reached (cfFQ rep k (nEL e₀)) (e₀.mapC (cfFQ rep k (nEL e₀)).ι).subterms e₀.subterms rn)
+    (hstep : loopStep (cfFQ rep k (nEL e₀)) (e₀.mapC (cfFQ rep k (nEL e₀)).ι).subterms e₀.subterms
+      rn tw = .inr (rn', tw', b)) :
+    ∃ new, new ≠ [] ∧ rn'.charged = rn.charged ++ new ∧ rn'.charged.Nodup""",
+            "fuelOf_sufficient": """theorem fuelOf_sufficient (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (hsf : sfIn e₀ = true) :
+    buildFQ rep k e₀ ≠ .error (.outOfScope "fuel")"""}
+# new statements (stage 2a; for the trust-base sign-off), frozen
+NEW = {"buildFQ_ne_internal": """theorem buildFQ_ne_internal (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (m : String) :
+    buildFQ rep k e₀ ≠ .error (.internal m)"""}
 
 # (name, old, new, why it must fail): compiled, must not compile
 PERTURB = [
@@ -187,18 +205,76 @@ PERTURB = [
      "    sfIn e₀ = true → ∃ c, build rep e₀ = .ok c\n  refused_meaning",
      "    sfIn e₀ = true → (∃ c, build rep e₀ = .ok c) ∨ True\n  refused_meaning",
      "another structure (re-review H-A's escape)"),
+    # stage 2a: the theorems
+    ("TB-S7 absorbed_nonvacuous without LedgerDefined",
+     "    LedgerDefined (cfFQ rep k (nEL e₀)).ι o.ledger κ (cS r) ∧\n      ∃ s, LedgerValues",
+     "    ∃ s, LedgerValues", "a weaker statement"),
+    ("TB-S12a loopStep_fresh without Nodup",
+     "rn'.charged = rn.charged ++ new ∧ rn'.charged.Nodup := by", "rn'.charged = rn.charged ++ new := by",
+     "a weaker statement"),
+    ("TB-S12a loopStep_fresh in its signed-off text (with sfIn)",
+     "theorem loopStep_fresh (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k))\n",
+     "theorem loopStep_fresh (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (hsf : sfIn e₀ = true)\n",
+     "the signed-off text the restatement replaced"),
+    ("TB-S12 fuelOf_sufficient in its signed-off text (the class hypotheses)",
+     "theorem fuelOf_sufficient (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (hsf : sfIn e₀ = true) :\n",
+     "theorem fuelOf_sufficient (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (κ : FQ k →+* ℂ) (r : ℝ)\n"
+     "    (hκ : RealK κ) (hdef : e₀.Defined ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)))\n"
+     "    (hch : ChainTrans (C := ℂ) ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) e₀)\n"
+     "    (hsf : sfIn e₀ = true) :\n",
+     "the signed-off text the restatement replaced"),
+    ("buildFQ_ne_internal for one reason only",
+     "(m : String) :\n    buildFQ rep k e₀ ≠ .error (.internal m) := by",
+     ":\n    buildFQ rep k e₀ ≠ .error (.internal \"rescale\") := by", "a weaker statement"),
+    ("buildFQ_ne_internal with m implicit",
+     "(m : String) :\n    buildFQ rep k e₀ ≠ .error (.internal m) := by",
+     "{m : String} :\n    buildFQ rep k e₀ ≠ .error (.internal m) := by",
+     "a binder kind (only #same_binders catches it)"),
+    # stage 2a: the definitions
+    ("TB-D4 repOfC without the positivity check",
+     '      if !posOK sub c.ledger d.posW then throw "descent: an exact log entry has no positivity witness"\n', "",
+     "another definition (the positivity witness, the lead 2026-11-27)"),
+    ("TB-D4 posWitOK accepting an even exponent",
+     "w.2.1 % 2 == 1 && decide (0 < w.2.2) &&", "decide (0 < w.2.2) &&",
+     "another definition (b = -1 with a = 1 = 1·(-1)²)"),
+    ("TB-D4 posWitOK accepting q ≤ 0",
+     "w.2.1 % 2 == 1 && decide (0 < w.2.2) &&", "w.2.1 % 2 == 1 &&",
+     "another definition (a = -b)"),
+    ("TB-D4 posOK accepting every exact entry",
+     "    | some (.logK _ _ b false) => posWitOK sub b (ws.getD i (0, 0, 0))\n",
+     "    | some (.logK _ _ b false) => true\n", "another definition"),
+    ("TB-D4 posAtom accepting every atom",
+     "  | t => sub.contains (.log t)\n", "  | t => true\n", "another definition (an atom outside P)"),
+    ("TB-D3 DescentC without the positivity witnesses",
+     "  input (`posOK`); other entries' items are not read. -/\n  posW : List (ℕ × ℤ × ℚ)\n",
+     "  input (`posOK`); other entries' items are not read. -/\n", "another structure (a field dropped)"),
+    ("TB-D5 loopStep without the repeat refusal at a tower rescale",
+     "    if !fresh [(0, p)] then .inl (.fail (.outOfScope \"repeat\") b, rn, tw) else\n", "",
+     "another definition (TB-S12a's construction)"),
+    ("TB-D5 loopStep's freshness without Nodup",
+     "!new.isEmpty && new.all (fun kp => !rn.charged.contains kp) && decide new.Nodup",
+     "!new.isEmpty && new.all (fun kp => !rn.charged.contains kp)", "another definition"),
+    ("TB-D5 pickC returning a failing candidate",
+     "    | .error m' => pickC cf e₀ cs (i + 1) (m <|> some m')", "    | .error m' => (.ok c, i)",
+     "another definition (an unchecked certificate)"),
+    ("TB-D5 buildCT preferring pass 1's certificate",
+     "pick [c2, c1, c1']", "pick [c1, c2, c1']", "another definition (the fallback's order)"),
 ]
 
 # (name, old, new): stated propositions and copies, must be rejected by the text check
 TEXT_PERTURB = [
-    ("TB-S7 absorbed_nonvacuous_P without LedgerDefined",
-     "    LedgerDefined (cfFQ rep k (nEL e₀)).ι o.ledger κ (cS r) ∧\n      ∃ s, LedgerValues",
-     "    ∃ s, LedgerValues"),
+    ("TB-S8a sfIn_towerSF_P without hsf",
+     "  ∀ (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (hsf : sfIn e₀ = true)\n    (c : RepCertC",
+     "  ∀ (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k))\n    (c : RepCertC"),
     ("TB-S8 buildFQ_complete_P without hsf",
      "(X (r : ℂ)) e₀)\n    (hsf : sfIn e₀ = true),\n    ∃ c, buildFQ rep k e₀ = .ok c",
      "(X (r : ℂ)) e₀),\n    ∃ c, buildFQ rep k e₀ = .ok c"),
-    ("TB-S12a loopStep_fresh_P without Nodup",
-     "rn'.charged = rn.charged ++ new ∧ rn'.charged.Nodup", "rn'.charged = rn.charged ++ new"),
+    ("buildFQ_ne_internal copy (also a compile failure) for one reason only",
+     "(m : String) :\n    buildFQ rep k e₀ ≠ .error (.internal m) := by",
+     ":\n    buildFQ rep k e₀ ≠ .error (.internal \"rescale\") := by"),
+    ("TB-S12 fuelOf_sufficient copy (also a compile failure) without hsf",
+     "(e₀ : ExprK (FQ k)) (hsf : sfIn e₀ = true) :\n    buildFQ rep k e₀ ≠ .error (.outOfScope \"fuel\") := by",
+     "(e₀ : ExprK (FQ k)) :\n    buildFQ rep k e₀ ≠ .error (.outOfScope \"fuel\") := by"),
     ("TB-S6 buildFQ_refused_meaning_P removed", "def buildFQ_refused_meaning_P : Prop :=",
      "def buildFQ_refused_meaning_Q : Prop :="),
     ("TB-S1 repOfC_sound copy (also a compile failure) without X′ = 1",
@@ -267,11 +343,12 @@ def as_prop(thm):
 
 
 def text_check(src):
-    """The theorem copies are the draft's text (TB-S11: the restated text); each stage-2 proposition
-    is the draft's theorem as `∀ binders, conclusion`. Returns the list of failures."""
+    """The theorem copies are the draft's text (TB-S11, TB-S12a, TB-S12: the restated text;
+    `buildFQ_ne_internal`: the new text); each stage-2b proposition is the draft's theorem as
+    `∀ binders, conclusion`. Returns the list of failures."""
     fails = []
-    for n in STAGE1:
-        want = RESTATED.get(n) or SIGNED.get(n)
+    for n in STAGE1 + STAGE2A:
+        want = RESTATED.get(n) or NEW.get(n) or SIGNED.get(n)
         got = decl_text(src, "theorem", n)
         if want is None or got is None or norm(want) != norm(got):
             fails.append(f"text: theorem {n} is not the signed-off text")
@@ -279,7 +356,7 @@ def text_check(src):
         want = SIGNED.get(n)
         m = re.search(r"^def " + re.escape(n) + r"_P : Prop :=\n(.*?)(?=\n\n|\nopen |\n--)", src, re.M | re.S)
         if want is None or m is None or as_prop(want) != norm(m.group(1)):
-            fails.append(f"text: stage-2 proposition {n}_P is not the signed-off statement")
+            fails.append(f"text: stage-2b proposition {n}_P is not the signed-off statement")
     return fails
 
 

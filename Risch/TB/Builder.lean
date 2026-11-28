@@ -44,8 +44,10 @@ inductive RefuseC where
   | rootOverLog
   /-- **(v3: decision 3, H2)** An honest out-of-scope refusal: claims nothing. Its reasons: the
   restarts exceed `fuelOf e₀` (TB-S12: never on in-class `sfIn` inputs), and (v5) a would-be
-  `rootOverLog` on an input outside `sfIn` (decided on the input). `outOfClass` is
-  removed (v3); v3's exponent cap is removed (v4, re-review H-A). -/
+  `rootOverLog` on an input outside `sfIn` (decided on the input), and (stage 2, the lead
+  2026-11-27) a restart that would charge an already-charged pair (`"repeat"`, decided by the run;
+  TB-S8 shows it never happens on in-class inputs). `outOfClass` is removed (v3); v3's exponent
+  cap is removed (v4, re-review H-A). -/
   | outOfScope (why : String)
   /-- The builder's own failure (TB-S8′ says it does not happen under its hypotheses). -/
   | internal (why : String)
@@ -547,6 +549,22 @@ def shiftsOf (cf : BCfg K₀ K) (b : BSt K₀ K) : List (ℕ × K) :=
     | some gs => acc ++ [gs]
     | none => acc) []
 
+/-- (stage 2) A rational `q` with `y = q`, by `spanQS` over `ℚ·1` (exact). -/
+def ratOfK (y : K) : Option ℚ :=
+  (spanQS (k := 0) (fun _ : Fin 1 => LvlK.cst 0 (1 : K)) (LvlK.cst 0 y)).map (· 0)
+
+/-- (stage 2, the positivity witness: untrusted search, checked by `posOK`) A `log a` subterm, an
+odd `n ∈ {±1, ±3, ±5, ±7}` and `q > 0` with `a`'s constant `= q·bⁿ` and every atom a `posAtom`. -/
+def findPosW (sub : List (ExprK K)) (b : K) : Option (ℕ × ℤ × ℚ) :=
+  (List.range sub.length).findSome? fun p => match sub[p]? with
+    | some (ExprK.log a) =>
+      if (flatP a).2.all (fun tk => posAtom sub tk.1) then
+        ([1, -1, 3, -3, 5, -5, 7, -7] : List ℤ).findSome? fun n =>
+          (ratOfK ((flatP a).1 / b ^ n)).bind fun q =>
+            if posWitOK sub b (p, n, q) then some (p, n, q) else none
+      else none
+    | _ => none
+
 /-- The certificate from a finished pass; the descent is the mirror's tower and top value. -/
 def BSt.cert (cf : BCfg K₀ K) (sub : List (ExprK K)) (b : BSt K₀ K) : RepCertC K₀ K :=
   let dsc : Option (DescentC K₀) := do
@@ -562,7 +580,13 @@ def BSt.cert (cf : BCfg K₀ K) (sub : List (ExprK K)) (b : BSt K₀ K) : RepCer
           | some h₀ => some (h₀, none)
           | none => (List.range cf.J).findSome? fun i =>
               (cf.ops.back (hh / cf.σ.getD i 1)).map fun h₀ => (h₀, some i)
-        pure ⟨s0.n, s0.T, v0, setFlags b.L b.anns L0, ws⟩
+        -- (stage 2, the lead 2026-11-27) the positivity witnesses (computed, then re-checked by
+        -- `posOK`); a descent only when every exact entry has one
+        let Lf := setFlags b.L b.anns b.L
+        let pw ← (List.range Lf.length).mapM fun i => match Lf[i]? with
+          | some (LedgerE.logK _ _ bb false) => findPosW sub bb
+          | _ => some (0, 0, 0)
+        if posOK sub Lf pw then pure ⟨s0.n, s0.T, v0, setFlags b.L b.anns L0, ws, pw⟩ else none
       else none
     else none
   ⟨b.anns, setFlags b.L b.anns b.L, dsc⟩
@@ -655,17 +679,25 @@ def sfIn (e₀ : ExprK K₀) : Bool := (sfShape e₀).2
 grows, `passes` counts), whether it was a tower restart, and the state reached. -/
 def loopStep (cf : BCfg K₀ K) (sub : List (ExprK K)) (sub0 : List (ExprK K₀)) (rn : BRun K)
     (tw : Bool) : (BR K₀ K × BRun K × Bool) ⊕ (BRun K × Bool × BSt K₀ K) :=
+  -- (stage 2, the lead 2026-11-27, option 2) a restart must charge a nonempty list of pairs, new
+  -- and pairwise distinct; otherwise the run refuses `outOfScope "repeat"` (TB-S12a by
+  -- construction; on in-class inputs TB-S8 shows it never happens)
+  let fresh (new : List (ℕ × ℕ)) : Bool :=
+    !new.isEmpty && new.all (fun kp => !rn.charged.contains kp) && decide new.Nodup
   match bpass cf rn sub sub0 [] [] (some []) with
   | .rescale upd p b =>
+    if !fresh [(0, p)] then .inl (.fail (.outOfScope "repeat") b, rn, tw) else
     let sc := mergeScale (rn.scale, rn.lc) upd
     let rn' : BRun K := { rn with scale := sc.1, lc := sc.2 }
     let rn'' : BRun K := { rn' with charged := rn.charged ++ [(0, p)] }
     .inr ({ rn'' with passes := rn.passes + 1 }, true, b)
   | .rescaleS ps b =>
+    if !fresh (ps.map ((2, ·))) then .inl (.fail (.outOfScope "repeat") b, rn, tw) else
     let rn' : BRun K := { rn with splitAt := rn.splitAt ++ ps }
     let rn'' : BRun K := { rn' with charged := rn.charged ++ ps.map ((2, ·)) }
     .inr ({ rn'' with passes := rn.passes + 1 }, tw, b)
   | .rescaleE upd p b =>
+    if !fresh [(1, p)] then .inl (.fail (.outOfScope "repeat") b, rn, tw) else
     let rn' : BRun K := { rn with ediv := mergeE rn.ediv upd }
     let rn'' : BRun K := { rn' with charged := rn.charged ++ [(1, p)] }
     .inr ({ rn'' with passes := rn.passes + 1 }, tw, b)
@@ -692,33 +724,48 @@ inductive Reached (cf : BCfg K₀ K) (sub : List (ExprK K)) (sub0 : List (ExprK 
   | step {rn rn' : BRun K} {tw tw' : Bool} {b : BSt K₀ K} : Reached cf sub sub0 rn →
       loopStep cf sub sub0 rn tw = .inr (rn', tw', b) → Reached cf sub sub0 rn'
 
+/-- **(stage 2, the lead 2026-11-27) The fallback.** The first candidate that passes `repOfC`, with
+the number of candidates skipped (`i` counts from the call); `internal` only if every candidate
+fails, with the first failure's reason. -/
+def pickC (cf : BCfg K₀ K) (e₀ : ExprK K₀) :
+    List (RepCertC K₀ K) → ℕ → Option String → Except RefuseC (RepCertC K₀ K) × ℕ
+  | [], i, m => (.error (.internal s!"checker: {m.getD ""}"), i)
+  | c :: cs, i, m =>
+    match repOfC cf.ι cf.J cf.σ (e₀.mapC cf.ι) c with
+    | .ok _ => (.ok c, i)
+    | .error m' => pickC cf e₀ cs (i + 1) (m <|> some m')
+
 /-- **TB-D5 (v3). The builder with its trace.** Pass 1 with its restarts (`fuelOf e₀` passes); if
 it met log constants, pass 2 with the shifts that absorb them (pass 1's ledger kept); pass 2's
-certificate when its mirror gives a descent, else pass 1's; the result re-checked by `repOfC` (a
-failure is `internal`). The trace is pass 1's last state (finished, refused or out of fuel): total
+certificate when its mirror gives a descent, else pass 1's; the result re-checked by `repOfC`, with
+(stage 2) the fallback `pickC` (pass 2's, then pass 1's, then pass 1's without its descent; the
+third component counts the candidates skipped). The trace is pass 1's last state (finished, refused or out of fuel): total
 (v3, H2). It is a measurement output only: no statement reads it (v3: SF is `sfIn`, on the input). -/
-def buildCT (cf : BCfg K₀ K) (e₀ : ExprK K₀) : Except RefuseC (RepCertC K₀ K) × BSt K₀ K :=
+def buildCT (cf : BCfg K₀ K) (e₀ : ExprK K₀) :
+    Except RefuseC (RepCertC K₀ K) × BSt K₀ K × ℕ :=
   let sub0 := e₀.subterms
   let sub := (e₀.mapC cf.ι).subterms
-  let checked (c : RepCertC K₀ K) : Except RefuseC (RepCertC K₀ K) :=
-    match repOfC cf.ι cf.J cf.σ (e₀.mapC cf.ι) c with
-    | .ok _ => .ok c
-    | .error m => .error (.internal s!"checker: {m}")
+  -- (stage 2, the lead 2026-11-27) the candidates are re-checked in order and the first that
+  -- passes `repOfC` is returned, with the number of candidates skipped (`0`: no fallback); the
+  -- refusal is `internal` only if every candidate fails (its reason is the first candidate's)
+  let pick (cs : List (RepCertC K₀ K)) := pickC cf e₀ cs 0 none
   match loopA cf sub sub0 (fuelOf e₀) {} false BSt.init with
   | (.fail w b, _, _) =>
     -- (v5, review of v4 L-2) `rootOverLog` is claimed only on `sfIn` inputs; off it, `outOfScope`
-    (.error (if w = .rootOverLog ∧ sfIn e₀ = false then .outOfScope "not sfIn" else w), b)
+    (.error (if w = .rootOverLog ∧ sfIn e₀ = false then .outOfScope "not sfIn" else w), b, 0)
   | (.rescale _ _ b, _, _) | (.rescaleE _ _ b, _, _) | (.rescaleS _ b, _, _) =>
-    (.error (.internal "rescale"), b)
+    (.error (.internal "rescale"), b, 0)
   | (.go b1, rn, _) =>
     let c1 := b1.cert cf sub
-    if b1.ev = [] then (checked c1, b1) else
-    match bpass cf { rn with shift := shiftsOf cf b1 } sub sub0 b1.L b1.epos
-        (b1.m0.map (·.2.2)) with
-    | .go b2 =>
-      let c2 := b2.cert cf sub
-      (if c2.descent.isSome then checked c2 else checked c1, b1)
-    | _ => (checked c1, b1)
+    let c1' : RepCertC K₀ K := { c1 with descent := none }
+    let r := if b1.ev = [] then pick [c1, c1'] else
+      match bpass cf { rn with shift := shiftsOf cf b1 } sub sub0 b1.L b1.epos
+          (b1.m0.map (·.2.2)) with
+      | .go b2 =>
+        let c2 := b2.cert cf sub
+        if c2.descent.isSome then pick [c2, c1, c1'] else pick [c1, c1']
+      | _ => pick [c1, c1']
+    (r.1, b1, r.2)
 
 /-- **TB-D5 (v2). The builder.** -/
 def buildC (cf : BCfg K₀ K) (e₀ : ExprK K₀) : Except RefuseC (RepCertC K₀ K) := (buildCT cf e₀).1
@@ -729,7 +776,10 @@ def passesC (cf : BCfg K₀ K) (e₀ : ExprK K₀) : ℕ × ℕ :=
   (rn.passes, rn.charged.length)
 
 /-- **TB-D5 (v3). The trace** (total; a measurement output). -/
-def traceC (cf : BCfg K₀ K) (e₀ : ExprK K₀) : BSt K₀ K := (buildCT cf e₀).2
+def traceC (cf : BCfg K₀ K) (e₀ : ExprK K₀) : BSt K₀ K := (buildCT cf e₀).2.1
+
+/-- (stage 2) The candidates skipped by the fallback (`0`: none; a measurement output). -/
+def fallbackC (cf : BCfg K₀ K) (e₀ : ExprK K₀) : ℕ := (buildCT cf e₀).2.2
 
 /-- **TB-D5 (v2). The ledger-freedom check** (decision: symbols avoid every known relation): the log
 entries' arguments are certified independent one by one (`logIndep`), and the exponents (the exp
