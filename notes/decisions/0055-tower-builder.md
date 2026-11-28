@@ -1043,14 +1043,17 @@ generator `θ_u` on its own.
 > argument should prompt reconsidering the statement before more is
 > built. Then start 2b-i.
 
-**TB-S8's proof route has now needed four repairs**:
+**TB-S8's proof route has needed two repairs** (corrected 2026-11-28; first recorded as four):
 
 1. the `"repeat"` refusal (TB-S12a, option 2);
-2. the `buildCT` fallback (L1 + L7's three exits);
-3. repair 1, the realization in `M(r)(ℓ)`;
-4. repair (a), the base-piece lemma.
+2. the `buildCT` fallback (L1 + L7's three exits).
 
-The lead's instruction: a further gap in 2b-i's paper argument should prompt reconsidering the
+Repair 1 (the realization in `M(r)(ℓ)`) and repair (a) (the base-piece lemma) answered gap reports
+whose inputs are outside `sfIn` (see "Correction" below), so they are not repairs of TB-S8's
+route. **Lesson:** a counterexample is checked against the statement's hypotheses (here `sfIn`)
+before it is reported as a gap.
+
+The lead's instruction: a further gap in 2b's paper argument should prompt reconsidering the
 statement before more is built.
 
 ### Repair (a): the base-piece lemma, the paper argument (2026-11-28)
@@ -1218,6 +1221,107 @@ So by induction over the walk:
 | the `"repeat"` exclusion at re-basings (no paper argument yet) | 300–900 |
 | assembly and the statement check | 400–700 |
 | **total** | **3,400–6,700** |
+
+**The lead's decisions (2026-11-28), verbatim:**
+
+> Decisions: (1) return to the original 2b plan (realization into M(r);
+> the sfIn shape lemma inside TB-S8a's walk induction), un-split, one
+> trigger at 7,000 lines with the ~3,500 checkpoint. First write and
+> record in the ADR the paper arguments for (i) no piece vanishing at r
+> for sfIn inputs and (ii) excluding "repeat" at re-basings on in-class
+> inputs; if either fails, stop. (2) Move LogExt.lean off the build
+> branch into 0055-draft/ as a recorded artifact for the sfIn-widening
+> follow-up. (3) Correct the ADR's "four repairs" to two (the "repeat"
+> refusal and the buildCT fallback), recording that the earlier gap
+> reports used inputs outside sfIn, with the lesson: counterexamples
+> are checked against the statement's hypotheses (here sfIn) before
+> being reported as gaps.
+
+Done:
+
+- (2) `LogExt.lean` is now `0055-draft/s2b/LogExt.lean`, a recorded artifact for the `sfIn`-widening
+  follow-up, and is no longer imported;
+- (3) the repair count is corrected above, with the lesson.
+
+#### (i) No piece vanishes at `r` on `sfIn` inputs (the paper argument; holds)
+
+Fix `κ`, `r` and a log subterm `log a` of an `sfIn` input defined in `cS r`.
+
+1. **Shape** (induction over the walk, `sfShape`). `a`'s value is `c·R(x)·Π t_j^{k_j}`:
+   - `c` is a `K′`-constant;
+   - `R` is a rational function over `K₀`, since `P` values are rational functions of `x` over `K₀`
+     and `C` values are `K′`-constants;
+   - the `t_j` are exp generators;
+   - an `rwE` value is `e^q·Π t^k·Π a′^k`, where the `a′` are log generators' arguments of the same
+     shape or level-0 pieces, so the shape is preserved.
+2. **Pieces.** `decompLv` at a log level sees degree 0 (no pieces). At an exp level it sees the
+   monomial `t^m`, and Yun gives the piece `X` with multiplicity `|m|`. At level 0 it sees `c′·R`,
+   and the pieces are Yun's factors of `R`'s numerator and denominator, made monic, so in
+   `K₀[x]`. `insertLv` at an exp level meets the base's covered `X` (the gcd is `X`, no witness).
+   At level 0 it produces gcds and exact quotients of level-0 pieces, which divide them. So every
+   base piece is `X` at an exp level, or a divisor in `K₀[x]` of `R`'s numerator or denominator
+   for some log argument.
+3. **Nonvanishing.** `a`'s value `â` lies in `(cS r).P = E(A)`, so it is analytic and nonzero at
+   `r`. Each `t_j`'s value is the exp of an argument in `A`, also analytic and nonzero. So
+   `ĉ·κ(R) = â/Π t̂^k` is analytic and nonzero at `r`, with `ĉ ≠ 0`. `κ(R) = κ(N)/κ(D)` with `N`
+   and `D` coprime over `ℂ`, because gcd commutes with the field hom `κ`. So `κ(N)(r) ≠ 0`, and
+   `κ(D)(r) ≠ 0`: otherwise `κ(N)(r) = 0` too, a common root. Every divisor of `N` or `D` is
+   therefore nonzero at `r`, and `X`'s image `t̂` is nonzero at `r`.
+
+So every witness generator `log u` has `u`'s image analytic and nonzero at `r`, and
+`exists_primitive_germ` gives its primitive in `M(r)`. ✓
+
+#### (ii) Excluding `"repeat"` at re-basings on in-class inputs: FAILS (stopped)
+
+**Counterexample, machine-checked** (`0055-draft/s2b/Probe4.lean`, `#eval` of `buildFQ` over
+`FQ 1`, where `γ` is variable 1):
+
+`e₀ = exp(L + γ) + exp(γ/2) + exp(½·L)`, with `L = log(e·x²)` and `e = exp(1)`. Results:
+
+- `sfIn e₀ = true`;
+- `buildFQ repT 1 e₀ = .error (.outOfScope "repeat")`;
+- `passesC = (3, 2)`.
+
+**The run** (traced by hand, consistent with `passesC`):
+
+1. **Pass 1.**
+   - `exp(1)`: a new entry `E₀`, `a = 1`. `L`: an unsplit `genL θ`.
+   - `exp(L + γ)`: `Q = γ` is not in span, so a new entry `f`, `a = γ`.
+   - `exp(γ/2)`: `Q = ½·a_f`, fractional on the exp entry `f` only, so a re-basing: `(1, p″)`
+     is charged and `f`'s divisor becomes 2.
+2. **Pass 2.**
+   - `a_f = γ/2`; `exp(γ/2)` is `rwE`.
+   - `exp(½·L)`: the coefficient `½` on the unsplit `θ` requests the split of `L`: `(2, ℓ)`.
+3. **Pass 3.**
+   - `L` is split: `L = 2θ_x + a_{E₀}`, since `κ = e` is `σ_{E₀}`.
+   - So `exp(L + γ)` has `Q = 1 + γ`, a new `f` with `a_f = (1 + γ)/2` (divisor 2).
+   - `exp(γ/2)`: `Q = γ/2 = a_f − ½·a_{E₀}`, fractional on the exp entry `E₀` only, so a re-basing
+     at `p″` again: `"repeat"`.
+
+**Mechanism.** A split shifts an exp node's constant by an integer multiple of another exp entry's
+exponent. The entry that node created was divided at an earlier re-basing, so the shift becomes
+fractional at the node that asked for the division.
+
+**In class** (paper; `Defined` and `ChainTrans` are not machine-checked). Take `r > 0` and any `κ`
+with `RealK`, where `γ` and `e·x²` are real. Every subterm is defined (`e·x² > 0` near `r`). The
+exp and log values are `e`, `e^{γ/2}` (constants), `Lg(e·x²)` (transcendental), `e^{1+γ}·x²` and
+`√e·x`, all in `F_p`, so `ChainTrans` holds.
+
+**Consequence.** On an in-class `sfIn` input the builder refuses `outOfScope "repeat"`, so TB-S8
+(`buildFQ_complete`) is false as stated. The refusal of option 2 was approved on the premise that
+TB-S8 would show it never happens in class (the lead, 2026-11-27, "TB-S12a").
+
+Without the refusal, by hand: a fourth pass divides `E₀` by 2, and then every coordinate at
+`exp(γ/2)` is integral (`a_f − a_{E₀}`). So the signed-off `loopStep` would build this input in 4
+passes, but it would charge `(1, p″)` twice, which is what the signed-off TB-S12a's invariant 3
+excluded. This is not machine-checked: the pre-option-2 builder was not re-run.
+
+Decisions for the lead (a definition or statement change). For example:
+
+- charge a re-basing per ledger entry divided (the entry's creating position), not per requesting
+  position, and re-prove the fuel bound;
+- or bound re-basings differently;
+- or exclude this case from the class.
 
 
 ## Signed off (2026-11-25): the confirmation of TB-S12 and the fixes before stage 2
