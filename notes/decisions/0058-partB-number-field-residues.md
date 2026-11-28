@@ -1,4 +1,10 @@
-# ADR 0058: Milestone 2: number-field residues and route (a) on superelliptic curves
+# ADR 0058 part B: Milestone 2: number-field residues (R-B)
+
+> **Split (lead, 2026-11-28).** After the review (`notes/reviews/2026-11-28-adr58.md`), ADR 0058 is
+> split. Route (a) (§3, A.3 below) is **part A**, `0058-partA-route-a.md` (draft A-v2, which
+> supersedes this file's route (a) texts). This file is v1 as reviewed, renamed; its v2 (R-B, with
+> the review's H-1, H-2, M-1, M-4–M-6, L-1, L-2, L-5, L-7) follows part A's confirmation.
+
 
 - **Status:** **draft v1** (2026-11-28, documentation only), for the lead's review brief. v1 folds in
   the lead's decisions D1–D7 on draft v0 (2026-11-26, §10a) and on the spikes' results (2026-11-27,
