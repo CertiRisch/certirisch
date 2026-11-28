@@ -1982,6 +1982,18 @@ holds for an `undefined` refusal whose state has a witness generator among its p
 - **Statement check.** Regenerated: the `buildCT` pin is the only change. A new negative control
   removes the rule.
 
+#### The re-basing fallback's sample run (finished)
+
+This is the 200-entry sample (seed 55; `p2s_s2b.py`, `--no-lock` correctness mode) on the fallback
+builder `96e3628c`, compared with the run before the fallback (`p_tbdraft_s2fb.jsonl`):
+
+- **No entry takes the fallback** (`fallback = 0` on all 200).
+- **The certificate shapes are identical on all 200**: the ledger, `free`, `n`, `nW`, the charges and
+  the passes.
+- **One status differs:** S-E-3.1.5-123 timed out at 900 s before and now finishes at 862 s. The
+  times are not measurements (`--no-lock`), so this is timing noise near the limit.
+- So no answer changes.
+
 
 ## Signed off (2026-11-25): the confirmation of TB-S12 and the fixes before stage 2
 
