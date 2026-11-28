@@ -58,16 +58,6 @@ noncomputable def evIdeal : Ideal (OC C) where
 lemma mem_evIdeal (a : OC C) :
     a ∈ evIdeal C hf gw hgw ξ η hon ↔ evK (p := p) (coOC C hf gw hgw a) ξ η = 0 := Iff.rfl
 
-lemma evIdeal_ne_top : evIdeal C hf gw hgw ξ η hon ≠ ⊤ := by
-  have hn : 0 < C.n := by have := two_le_n_of_superF hf; omega
-  intro h
-  have h1 : (1 : OC C) ∈ evIdeal C hf gw hgw ξ η hon := h ▸ Submodule.mem_top
-  rw [mem_evIdeal, show (1 : OC C) = algebraMap ℚ[X] (OC C) 1 from (map_one _).symm, coOC_poly,
-    evK_polyB (p := p) hn] at h1
-  unfold toKK at h1
-  rw [Polynomial.map_one, eval_one] at h1
-  exact one_ne_zero h1
-
 lemma evIdeal_isPrime : (evIdeal C hf gw hgw ξ η hon).IsPrime := by
   refine ⟨evIdeal_ne_top C hf gw hgw ξ η hon, fun {a b} hab => ?_⟩
   rw [mem_evIdeal, evK_prod (isProdRep_of_inR C hf (coOC_spec C hf gw hgw a) (coOC_spec C hf gw hgw b)
@@ -75,15 +65,6 @@ lemma evIdeal_isPrime : (evIdeal C hf gw hgw ξ η hon).IsPrime := by
   rcases mul_eq_zero.1 hab with h | h
   · exact Or.inl h
   · exact Or.inr h
-
-lemma le_evIdeal (v : HeightOneSpectrum (OC C)) (hP : OverPl (p := p) C f (.inl v) (some (ξ, η))) :
-    v.asIdeal ≤ evIdeal C hf gw hgw ξ η hon := by
-  intro a ha
-  rw [mem_evIdeal]
-  refine hP.2 (a : FF C) _ (coOC_spec C hf gw hgw a) ?_
-  show v.valuation (FF C) (algebraMap (OC C) (FF C) a) < 1
-  rw [HeightOneSpectrum.valuation_of_algebraMap, HeightOneSpectrum.intValuation_lt_one_iff_mem]
-  exact ha
 
 lemma overPl_of_eq (v : HeightOneSpectrum (OC C)) (hv : v.asIdeal = evIdeal C hf gw hgw ξ η hon) :
     OverPl (p := p) C f (.inl v) (some (ξ, η)) := by
