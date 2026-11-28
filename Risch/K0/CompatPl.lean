@@ -28,6 +28,16 @@ macro_rules
       | (apply $t (S := Risch.GC.K.irrQZ) <;> assumption)
       | exact $t (S := Risch.GC.K.irrQZ) ..)
 
+set_option hygiene false in
+/-- Debt 21 S3: `k0wrap`, also passing the section's `h : BasisFacts`/`OrderFacts`/`checkMaxAt`
+hypothesis through the conversions (in `Risch.GC.Maximal`), and converting a generic `OrderFacts`/`BasisFacts` conclusion. -/
+macro "k0wrapH " t:ident : tactic => `(tactic| first
+  | k0wrap $t
+  | exact $t (h := Risch.K0.Wrap.basisFacts_toK h) ..
+  | exact $t (h := Risch.K0.Wrap.orderFacts_toK h) ..
+  | exact Risch.K0.Wrap.orderFacts_ofK ($t (h := h) ..)
+  | exact Risch.K0.Wrap.basisFacts_ofK ($t (h := h) ..))
+
 namespace Risch.GC.K
 
 open CompPoly
