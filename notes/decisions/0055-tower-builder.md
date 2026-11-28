@@ -1323,6 +1323,90 @@ Decisions for the lead (a definition or statement change). For example:
 - or bound re-basings differently;
 - or exclude this case from the class.
 
+**The lead's decision (2026-11-28), verbatim:**
+
+> Decision: direction 1, made concrete. Re-basings are charged to (ledger
+> entry, prime factor of the new divisor); prove the total is bounded by
+> an input-computable measure (each divisor that can arise divides a
+> denominator computed from e₀, e.g. the lcm of the walk's possible
+> rational coefficients), and fuelOf grows by that measure, decided by
+> the input, never the run. First: the paper argument in the ADR,
+> including why Probe4's input now builds; record that the original
+> signed TB-S12a invariant 3 was also false on this input. Then measure
+> on the sample, both families and Probe4 (no answer change except
+> Probe4 now building). Then restate TB-S12a/TB-S12, fuelOf and
+> loopStep's charging as Lean texts, and stop for a short confirmation
+> before building on them.
+
+**The signed-off TB-S12a invariant 3 is also false on Probe4's input.** It said: "a re-basing at
+`p` makes `p`'s exp-constant coordinates integral; later re-basings multiply an entry's divisor,
+splits add only log-constant coordinates (`fr` unchanged)". In Probe4's pass 3, the split of `L`
+adds `a_{E₀}` (an exp-entry coordinate, from `splitSym`'s `nE`) to `exp(L + γ)`'s constant. So
+`exp(γ/2)`'s coordinates become `(−½, 1)` over `[a_{E₀}, a_f]`, and `(1, p″)` is charged a second
+time. (By hand; the pre-option-2 builder was not re-run.)
+
+#### The paper argument for the scheme as decided: not found (stopped before building)
+
+1. **`(entry, prime)` without multiplicity repeats in class.** Take
+   `e₀ = exp(γ) + exp(γ/2) + exp(γ/4)`: every subterm is `x`-free, so `sfIn` holds and the input is
+   in class (constants). By hand:
+   - pass 1: `exp(γ)` creates `f` (`a = γ`), and `exp(γ/2)` (`½` on `f`) divides `f` by 2;
+   - pass 2: `a_f = γ/2`, and `exp(γ/4)` (`½` on `f`) divides `f` by 2 again.
+
+   So `(f, 2)` is charged twice. (The current builder charges `(1, p)` per requesting position and
+   builds this input.)
+2. **With multiplicity** (`(entry, k)` for the `k`-th prime factor of the entry's divisor), the
+   fuel needs a bound `d_{p′} | D(e₀)`. A divisor is a product of denominators of coordinates of the
+   walk's constants `Q_p` over the greedy basis of entries. The `Q_p` change across passes in two
+   ways:
+   - by Probe4's mechanism (a split adds `nE·a_e`, integral, which the entry's divisor makes
+     fractional);
+   - by `genE`'s `try1`/`try2` choice, which can flip once entries are divided: a log value's
+     constant then shifts by `m/N` (`rwL`'s `N`).
+
+   A bound computable from `e₀` would need a lattice-index bound over all of these: no short
+   argument, and a long Lean proof.
+
+#### A proposal instead (a TB-D5 change; the lead's decision): re-basing never repeats, it falls back
+
+When a re-basing at `p` was already charged, take `newE` instead (a new exp entry for `e^Q`), as the
+builder already does when a constant is fractional on a log entry.
+
+- The ledger is then not free. `ranGen` is gated on `ledgerFreeB`, so that certificate's generic
+  answer claims nothing (decision 1).
+- Nothing is refused.
+
+The text (`Builder.lean`, `bstep`'s re-basing branch):
+
+```lean
+              else if !(fr.any (fun j => match L.getD j.1 (.expK 0 0) with
+                  | .logK .. => true | _ => false)) && !(rn.charged.contains (1, p)) then
+                .rescaleE (fr.map fun j => (b.epos.getD j.1 0, (rr j).den)) p b
+              else
+                newE
+```
+
+**Paper argument.**
+
+- **Re-basing is fresh by construction.** `bstep` requests `.rescaleE … p` only when `(1, p)` is
+  not charged, so `loopStep`'s `fresh [(1, p)]` holds and the `"repeat"` branch for re-basings is
+  unreachable on every input.
+- **The statements are unchanged.** The charged list keeps its kinds and positions, so TB-S12a,
+  TB-S12b, TB-S12c, TB-S12 and `fuelOf` keep their current texts. The proofs need one more case:
+  `bstep`'s new condition gives freshness (`loopStep_inr`'s re-basing case).
+- **TB-S8 loses this obligation.** `"repeat"` remains possible only at a tower rescale `(0, p)` and
+  a split `(2, ·)`:
+  - splits are fresh by construction: `rescaleS` lists unsplit positions, deduplicated, and
+    `(2, g)` is charged exactly when `g` joins `splitAt` (a syntactic invariant of `Reached`);
+  - tower rescales do not happen in class (L5, 2b's plan).
+- **Probe4's input builds.** Passes 1 and 2 are as before. In pass 3, at `exp(γ/2)`, `(1, p″)` is
+  charged, so the builder takes `newE`: a new entry `e^{γ/2}`, and the walk ends. That gives a
+  certificate with a non-free ledger, so its generic answer claims nothing.
+- **Expected measurement.** No answer change on the sample and families. Adding the refusal
+  (`4f587da8`) changed no answer, so no sample input reaches a second re-basing at a position, and
+  the fallback replaces only that case. Probe4 changes from `outOfScope "repeat"` to a built
+  certificate. The measurement is not run until the lead chooses.
+
 
 ## Signed off (2026-11-25): the confirmation of TB-S12 and the fixes before stage 2
 
