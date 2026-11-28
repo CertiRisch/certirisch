@@ -822,6 +822,21 @@ about 7,000–8,500 against the 7,800 trigger.
 TB-S6's `internal ↦ False` clause is 2a's work: L1 + L7 and L6, proved as a separate lemma. Its
 `undefined` and `rootOverLog` clauses need L3–L5 and are 2b's. Stage 2b's trigger is 4,500 lines (the lead). The lead set no separate trigger for stage 2a; until the lead says otherwise, stage 2's original 7,800 applies to it (an assumption, recorded as such).
 
+**L6's size, and the lead's decision (2026-11-27).** After `buildFQ_ne_internal` was assembled with
+one `sorry` (L6: after the split's witness pushes the log argument is in span), L6 was re-estimated
+at 1,200–2,000 raw lines (the plan: 400–800), putting 2a at about 5,800–6,500 lines. Two options
+went to the lead: prove L6 in 2a, or a builder fallback (push the argument itself as a log
+generator where it is still not in span; a definition change). The lead's decision, verbatim:
+
+> Decision: option 1, prove L6 in 2a (decompLv's factorization with
+> Yun's specification; insertF/splitIn's coprime refinement over
+> gcdMonic; the base-coverage invariant; pieceLW's evaluation), written
+> so 2b's L2 can reuse the coprime-base facts. Stage 2a's trigger:
+> 7,800 lines. Then TB-S8a and 2a's statement check; stop for trust-base
+> sign-off before its gate.
+
+Stage 2a's trigger is therefore 7,800 lines, set by the lead (no longer an assumption).
+
 
 ## Signed off (2026-11-25): the confirmation of TB-S12 and the fixes before stage 2
 
