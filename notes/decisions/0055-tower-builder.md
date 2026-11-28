@@ -1407,6 +1407,36 @@ The text (`Builder.lean`, `bstep`'s re-basing branch):
   the fallback replaces only that case. Probe4 changes from `outOfScope "repeat"` to a built
   certificate. The measurement is not run until the lead chooses.
 
+**The lead's decision (2026-11-28), verbatim:**
+
+> Adopt the fallback: in bstep's re-basing branch, a second re-basing
+> request at the same position takes newE (a new exp entry) instead of
+> restarting (TB-D5 changes; no statement does). Record: TB-S12a's
+> signed invariant 3 was false on Probe4 (splits can add an exp-entry
+> coordinate); the (entry, prime) scheme was set aside because it
+> repeats in class without multiplicity (exp(γ) + exp(γ/2) + exp(γ/4))
+> and has no divisor bound with it; inputs taking the fallback get a
+> non-free ledger, so their generic answer claims nothing: a known
+> answer-level limitation for S2b, in notes/known-debt.md. Measure on
+> the sample, both families and Probe4: no answer change except Probe4
+> now building, and report how many inputs take the fallback. Then
+> continue 2b (TB-S12a/TB-S12's extra case, TB-S8a, L2, L3 + L4, L5,
+> TB-S8) under the 7,000 trigger and 3,500 checkpoint.
+
+**Recorded, as the lead asked:**
+
+- TB-S12a's signed invariant 3 was false on Probe4's input, because a split can add an exp-entry
+  coordinate (above);
+- the `(entry, prime)` scheme was set aside: it repeats in class without multiplicity
+  (`exp(γ) + exp(γ/2) + exp(γ/4)`), and with multiplicity it has no divisor bound (above);
+- inputs that take the fallback get a non-free ledger, so their generic answer claims nothing. This
+  is a known answer-level limitation for S2b: `notes/known-debt.md` § 26.
+
+**The change (TB-D5, `bstep`).** The re-basing branch's condition gains
+`&& !(rn.charged.contains (1, p))`; otherwise it takes `newE`. The existing proofs (L17, Fuel,
+Absorbed, Run1) build unchanged, and `lake build Risch` passes. The statement check is regenerated
+(the `bstep` pin), with one new negative control: the condition removed must not compile.
+
 
 ## Signed off (2026-11-25): the confirmation of TB-S12 and the fixes before stage 2
 

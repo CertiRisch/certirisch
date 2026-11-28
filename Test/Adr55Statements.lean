@@ -1494,8 +1494,10 @@ def bstep_C (cf : BCfg K₀ K) (rn : BRun K) (sub : List (ExprK K)) (sub0 : List
               if fr = [] then
                 let m := (List.finRange as.length).map fun j => (rr j).num
                 ap (.rwE k m) (same (.rwE k m)) none
+              -- (stage 2b, the lead 2026-11-28) a second re-basing request at `p` takes `newE`
+              -- instead of restarting (the ledger is then not free; `ranGen` claims nothing)
               else if !(fr.any (fun j => match L.getD j.1 (.expK 0 0) with
-                  | .logK .. => true | _ => false)) then
+                  | .logK .. => true | _ => false)) && !(rn.charged.contains (1, p)) then
                 .rescaleE (fr.map fun j => (b.epos.getD j.1 0, (rr j).den)) p b
               else
                 -- an algebraic constant (a fractional multiple of a log constant, `e^{½ log 2}`):

@@ -465,3 +465,21 @@ entry.
   hand-written `foo._proof_1`.
 - **Found by:** the trust-base items for K0-3 steps 1–4 (the fork that wrote the scans); recorded at
   the lead's request at their sign-off, 2026-11-25.
+
+## 26. The tower builder's re-basing fallback gives a non-free ledger (answer-level limitation for S2b)
+
+- **What:** when a second re-basing is requested at the same exp position, `bstep` takes `newE`
+  (a new exp entry for `e^Q`) instead of restarting. The ledger is then not free, so `ranGen` is
+  gated off (`ledgerFreeB`) and that certificate's generic answer claims nothing. Example (the only
+  one known): `exp(log(e·x²) + γ) + exp(γ/2) + exp(½·log(e·x²))` over `FQ 1`, `e = exp(1)`.
+- **Where:** `Risch/TB/Builder.lean` (`bstep`, the re-basing branch: `rn.charged.contains (1, p)`);
+  `notes/decisions/0055-tower-builder.md` § "(ii) Excluding `"repeat"` at re-basings on in-class
+  inputs: FAILS (stopped)" and the proposal after it.
+- **Why it is debt:** a re-basing charged once per position cannot absorb a constant whose
+  coordinates become fractional again after a split (a split can add an exp-entry coordinate). The
+  certificate is still built (TB-S8), but S2b gets no generic answer for such inputs.
+- **Suggested fix:** charge re-basings so that repeats are bounded by a measure computable from the
+  input (for example per ledger entry and prime factor of its divisor, counted with multiplicity),
+  with a proof that every divisor that can arise divides a denominator computed from `e₀`.
+- **Found by:** ADR 0055 stage 2b (argument (ii), `0055-draft/s2b/Probe4.lean`); recorded at the
+  lead's request, 2026-11-28.

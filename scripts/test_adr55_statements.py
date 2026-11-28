@@ -257,6 +257,10 @@ PERTURB = [
     ("TB-D5 pickC returning a failing candidate",
      "    | .error m' => pickC cf e₀ cs (i + 1) (m <|> some m')", "    | .error m' => (.ok c, i)",
      "another definition (an unchecked certificate)"),
+    ("TB-D5 bstep re-basing again at a charged position (no fallback)",
+     "| .logK .. => true | _ => false)) && !(rn.charged.contains (1, p)) then",
+     "| .logK .. => true | _ => false)) then",
+     "another definition (the re-basing fallback, the lead 2026-11-28)"),
     ("TB-D5 buildCT preferring pass 1's certificate",
      "pick [c2, c1, c1']", "pick [c1, c2, c1']", "another definition (the fallback's order)"),
 ]
