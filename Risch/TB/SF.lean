@@ -1027,4 +1027,172 @@ theorem bstep_go_sinv {cf : BCfg K₀ K} {rn : BRun K} {e : ExprK K} {sub : List
 
 end StepMain
 
+section Assembly
+
+variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [Risch.S2.ConstSpan K₀]
+  [Field K] [DecidableEq K] [CharZero K] [Risch.S2.ConstSpan K]
+
+/-- The checked tower is the walk's; with a descent, it is the image of the descent's tower. -/
+theorem repOfC_tower {ι : K₀ → K} {J : ℕ} {σ : List K} {e : ExprK K} {c : RepCertC K₀ K}
+    {o : RepOutC K₀ K} (h : repOfC ι J σ e c = .ok o) :
+    ∃ s, walkC σ c.ledger e.subterms c.visit = .ok s ∧
+      (⟨o.n, o.T⟩ : Σ n, TowerK K n) = ⟨s.n, s.T⟩ ∧
+      (c.descent = none ∨ ∃ T₀ : TowerK K₀ s.n, towEq (TowerK.mapF ι T₀) s.T = true) := by
+  unfold repOfC at h
+  by_cases h1 : σ.length = J
+  swap; · simp [h1, throw, throwThe, MonadExceptOf.throw, bind, Except.bind, pure, Except.pure, StC.getE] at h
+  by_cases h2 : ledgerOK J c.ledger = true
+  swap; · simp [h1, h2, throw, throwThe, MonadExceptOf.throw, bind, Except.bind, pure, Except.pure, StC.getE] at h
+  by_cases h2' : exactOK c.ledger c.visit = true
+  swap; · simp [h1, h2, h2', throw, throwThe, MonadExceptOf.throw, bind, Except.bind, pure, Except.pure, StC.getE] at h
+  cases hw : walkC σ c.ledger e.subterms c.visit with
+  | error m => simp [h1, h2, h2', hw, throw, throwThe, MonadExceptOf.throw, bind, Except.bind, pure, Except.pure, StC.getE] at h
+  | ok s =>
+    by_cases h3 : s.val.length = e.subterms.length
+    swap; · simp [h1, h2, h2', hw, h3, throw, throwThe, MonadExceptOf.throw, bind, Except.bind, pure, Except.pure, StC.getE] at h
+    cases hv : s.get (e.subterms.length - 1) with
+    | none => simp [h1, h2, h2', hw, h3, hv, throw, throwThe, MonadExceptOf.throw, bind, Except.bind, pure, Except.pure, StC.getE] at h
+    | some v =>
+      simp [h1, h2, h2', hw, h3, hv, throw, throwThe, MonadExceptOf.throw, bind, Except.bind, pure,
+        Except.pure, StC.getE] at h
+      split at h
+      · rename_i hdc
+        split_ifs at h; cases h; exact ⟨s, rfl, rfl, .inl hdc⟩
+      · rename_i d hdc
+        split_ifs at h with hn h4
+        cases h
+        refine ⟨s, rfl, rfl, .inr ⟨hn ▸ d.T₀, by simpa using h4⟩⟩
+
+/-- `towEq` with a coefficient image: every `wⱼ` lifts. -/
+theorem towEq_lift (φ : K₀ →+* K) {n : ℕ} {T₀ : TowerK K₀ n} {T : TowerK K n}
+    (h : towEq (TowerK.mapF φ T₀) T = true) : ∀ j, ∃ w₀, LvlK.mapF φ n w₀ = T.w j := by
+  intro j
+  refine ⟨T₀.w j, ?_⟩
+  rw [← TowerK.mapF_w, (towEq_spec h).2 j]
+
+theorem pickC_mem {cf : BCfg K₀ K} {e₀ : ExprK K₀} :
+    ∀ (cs : List (RepCertC K₀ K)) (i : ℕ) (m : Option String) (c : RepCertC K₀ K),
+      (pickC cf e₀ cs i m).1 = .ok c → c ∈ cs
+  | [], i, m, c, h => by simp [pickC] at h
+  | c' :: cs, i, m, c, h => by
+    unfold pickC at h
+    cases hr : repOfC cf.ι cf.J cf.σ (e₀.mapC cf.ι) c' with
+    | ok o => rw [hr] at h; simp only [Except.ok.injEq] at h; subst h; exact List.mem_cons_self ..
+    | error m' => rw [hr] at h; exact List.mem_cons_of_mem _ (pickC_mem cs _ _ c h)
+
+end Assembly
+
+section Transfer
+
+variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [Risch.S2.ConstSpan K₀]
+  [Field K] [DecidableEq K] [CharZero K] [Risch.S2.ConstSpan K]
+
+theorem xFreeE_mapC (φ : K₀ → K) (e : ExprK K₀) : xFreeE (e.mapC φ) = xFreeE e := by
+  induction e <;> simp_all [ExprK.mapC, xFreeE]
+
+theorem hasELE_mapC (φ : K₀ → K) (e : ExprK K₀) : hasELE (e.mapC φ) = hasELE e := by
+  induction e <;> simp_all [ExprK.mapC, hasELE]
+
+/-- `sfShape` ignores the constants. -/
+theorem sfShape_mapC (φ : K₀ → K) (e : ExprK K₀) : sfShape (e.mapC φ) = sfShape e := by
+  induction e with
+  | x => rfl
+  | cst c => rfl
+  | add a b iha ihb => simp only [ExprK.mapC, sfShape, xFreeE, hasELE, xFreeE_mapC, hasELE_mapC, iha, ihb] <;> rfl
+  | mul a b iha ihb => simp only [ExprK.mapC, sfShape, xFreeE, hasELE, xFreeE_mapC, hasELE_mapC, iha, ihb] <;> rfl
+  | neg a ih => simp only [ExprK.mapC, sfShape, xFreeE, hasELE, xFreeE_mapC, hasELE_mapC, ih] <;> rfl
+  | inv a ih => simp only [ExprK.mapC, sfShape, xFreeE, hasELE, xFreeE_mapC, hasELE_mapC, ih] <;> rfl
+  | zpow a z ih => simp only [ExprK.mapC, sfShape, xFreeE, hasELE, xFreeE_mapC, hasELE_mapC, ih] <;> rfl
+  | exp a ih => simp only [ExprK.mapC, sfShape, xFreeE, hasELE, xFreeE_mapC, hasELE_mapC, ih] <;> rfl
+  | log a ih => simp only [ExprK.mapC, sfShape, xFreeE, hasELE, xFreeE_mapC, hasELE_mapC, ih] <;> rfl
+
+theorem sfShape_xfree_snd {e : ExprK K} (h : xFreeE e = true) : (sfShape e).2 = true := by
+  cases e <;> simp_all [sfShape, xFreeE]
+
+theorem xFreeE_sub {e : ExprK K} (h : xFreeE e = true) : ∀ x ∈ e.subterms, xFreeE x = true := by
+  induction e with
+  | x => simp [xFreeE] at h
+  | cst c => intro x hx; simp [ExprK.mem_subterms, ExprK.allSub] at hx; subst hx; rfl
+  | add a b iha ihb =>
+    simp only [xFreeE, Bool.and_eq_true] at h
+    intro x hx
+    rcases ExprK.mem_subterms_add.mp hx with rfl | hx | hx
+    · simp [xFreeE, h.1, h.2]
+    · exact iha h.1 x hx
+    · exact ihb h.2 x hx
+  | mul a b iha ihb =>
+    simp only [xFreeE, Bool.and_eq_true] at h
+    intro x hx
+    rcases ExprK.mem_subterms_mul.mp hx with rfl | hx | hx
+    · simp [xFreeE, h.1, h.2]
+    · exact iha h.1 x hx
+    · exact ihb h.2 x hx
+  | zpow a z ih =>
+    intro x hx
+    rcases (ExprK.mem_subterms_unary (f := fun y => ExprK.zpow y z) rfl).mp hx with rfl | hx
+    · exact h
+    · exact ih h x hx
+  | neg a ih | inv a ih | exp a ih | log a ih =>
+    intro x hx
+    rcases (ExprK.mem_subterms_unary rfl).mp hx with rfl | hx
+    · exact h
+    · exact ih h x hx
+
+/-- **`sfIn` holds at every subterm.** -/
+theorem sfIn_sub {e : ExprK K} (h : (sfShape e).2 = true) : ∀ x ∈ e.subterms, (sfShape x).2 = true := by
+  by_cases hx : xFreeE e = true
+  · exact fun x hm => sfShape_xfree_snd (xFreeE_sub hx x hm)
+  simp only [Bool.not_eq_true] at hx
+  induction e with
+  | x => intro y hy; simp [ExprK.mem_subterms, ExprK.allSub] at hy; subst hy; rfl
+  | cst c => simp [xFreeE] at hx
+  | add a b iha ihb =>
+    have h' := h
+    simp only [sfShape, hx, Bool.false_eq_true, if_false, Bool.and_eq_true] at h'
+    intro y hy
+    rcases ExprK.mem_subterms_add.mp hy with rfl | hy | hy
+    · exact h
+    · by_cases hxa : xFreeE a = true
+      · exact sfShape_xfree_snd (xFreeE_sub hxa y hy)
+      · exact iha h'.1 (by simpa using hxa) y hy
+    · by_cases hxb : xFreeE b = true
+      · exact sfShape_xfree_snd (xFreeE_sub hxb y hy)
+      · exact ihb h'.2 (by simpa using hxb) y hy
+  | mul a b iha ihb =>
+    have h' := h
+    simp only [sfShape, hx, Bool.false_eq_true, if_false, Bool.and_eq_true] at h'
+    intro y hy
+    rcases ExprK.mem_subterms_mul.mp hy with rfl | hy | hy
+    · exact h
+    · by_cases hxa : xFreeE a = true
+      · exact sfShape_xfree_snd (xFreeE_sub hxa y hy)
+      · exact iha h'.1 (by simpa using hxa) y hy
+    · by_cases hxb : xFreeE b = true
+      · exact sfShape_xfree_snd (xFreeE_sub hxb y hy)
+      · exact ihb h'.2 (by simpa using hxb) y hy
+  | zpow a z ih =>
+    have h' := h
+    simp only [sfShape, hx, Bool.false_eq_true, if_false] at h'
+    intro y hy
+    rcases (ExprK.mem_subterms_unary (f := fun w => ExprK.zpow w z) rfl).mp hy with rfl | hy
+    · exact h
+    · by_cases hxa : xFreeE a = true
+      · exact sfShape_xfree_snd (xFreeE_sub hxa y hy)
+      · exact ih h' (by simpa using hxa) y hy
+  | neg a ih | inv a ih | exp a ih | log a ih =>
+    have h' := h
+    simp only [sfShape, hx, Bool.false_eq_true, if_false, Bool.and_eq_true] at h'
+    have ha : (sfShape a).2 = true := by
+      first
+        | exact h'
+        | exact h'.1
+    intro y hy
+    rcases (ExprK.mem_subterms_unary rfl).mp hy with rfl | hy
+    · exact h
+    · by_cases hxa : xFreeE a = true
+      · exact sfShape_xfree_snd (xFreeE_sub hxa y hy)
+      · exact ih ha (by simpa using hxa) y hy
+
+end Transfer
+
 end Risch.TB.SF
