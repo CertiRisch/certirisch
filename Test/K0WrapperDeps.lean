@@ -9,6 +9,16 @@ import Risch.G5.RedOverPl
 import Risch.G5.RedDS2
 import Risch.G5.RedInfVal
 import Risch.G5.RedBridge
+import Risch.G5.RankLeftInv
+import Risch.G5.S5Prep
+import Risch.G5.RedGood
+import Risch.G5.RedBasic
+import Risch.G5.S5Disc
+import Risch.G5.S5Psi
+import Risch.G5.TaylorRowSpec
+import Risch.G5.SheetHom
+import Risch.G5.RedCoords
+import Risch.G5.LemmaS5
 
 /-!
 # ADR 0057 K0-2b: no wrapper's proof rests on a pinned ℚ proof
@@ -227,12 +237,16 @@ def placesModules : List Name :=
    `Risch.GC.Places.Elem, `Risch.GC.Places.Expansion, `Risch.GC.Places.Valuation,
    `Risch.GC.Places.Place, `Risch.GC.Places.Ideal, `Risch.GC.Places.Fibre]
 
-/-- The ℚ G5 proof modules in which debt 21 S5 (batch 1) made theorems wrappers of `Risch.G5.K`. -/
+/-- The ℚ G5 proof modules in which debt 21 S5 and S6 (batches 1, 2) made theorems wrappers of `Risch.G5.K`. -/
 def g5Modules : List Name :=
   [`Risch.G5.Sound, `Risch.G5.Run, `Risch.G5.Kprime5, `Risch.G5.RiemPlace, `Risch.G5.RiemReduced,
-   `Risch.G5.RedPrincipal, `Risch.G5.RedOverPl, `Risch.G5.RedDS2, `Risch.G5.RedInfVal, `Risch.G5.RedBridge]
--- (Batch 1 also emptied `S1Deg`, `S0Small`, `S1Prep`, `BaseDisc`, `SheetZeroDiv`: every theorem in them
--- was deleted, none wrapped, so they have nothing for this check.)
+   `Risch.G5.RedPrincipal, `Risch.G5.RedOverPl, `Risch.G5.RedDS2, `Risch.G5.RedInfVal, `Risch.G5.RedBridge,
+   -- debt 21 S6 (batch 2)
+   `Risch.G5.RankLeftInv, `Risch.G5.S5Prep, `Risch.G5.RedGood, `Risch.G5.RedBasic, `Risch.G5.S5Disc,
+   `Risch.G5.S5Psi, `Risch.G5.TaylorRowSpec, `Risch.G5.SheetHom, `Risch.G5.RedCoords, `Risch.G5.LemmaS5]
+-- (Batch 1 also emptied `S1Deg`, `S0Small`, `S1Prep`, `BaseDisc`, `SheetZeroDiv`, and batch 2 `PowSer`,
+-- `ResStep`, `S5Coords`, `Gauss`, `PolySmall`: every theorem in them was deleted, none wrapped, so they
+-- have nothing for this check.)
 
 /-- The modules `#check_div_wrappers` checks. -/
 def wrapModules : List Name := divModules ++ placesModules ++ g5Modules
@@ -257,7 +271,17 @@ def keptQ : List Name := [`Risch.GC.psiInf_eq, `Risch.GC.checkL_spec, `Risch.GC.
   -- debt 21 S5: statements about `ℚ`'s own definitions, proved by unfolding them (`choose_spec`, `Iff.rfl`)
   `Risch.G5.coOC_spec, `Risch.G5.mem_evIdeal, `Risch.G5.overPl_inl_iff,
   -- debt 21 S5: kept for a source-text hit (`Risch.AlgC.M1`'s own `placeVal_mul`/`placeVal_inv`)
-  `Risch.G5.placeVal_mul, `Risch.G5.placeVal_inv]
+  `Risch.G5.placeVal_mul, `Risch.G5.placeVal_inv,
+  -- debt 21 S6: G5 theorems with no `Risch.G5.K` version (used outside the batch, or by kept ones)
+  `Risch.G5.degK_single, `Risch.G5.evK_prod, `Risch.G5.exists_simple_root_K,
+  `Risch.G5.exists_simple_root_red, `Risch.G5.goodRed5_unpack, `Risch.G5.lemmaS5, `Risch.G5.map_zLift,
+  `Risch.G5.natCast_ne_zero_K, `Risch.G5.natCast_ne_zero_res, `Risch.G5.natDegree_redPoly_ge,
+  `Risch.G5.not_dvd_of_mod, `Risch.G5.overPl_card_inf, `Risch.G5.qInt_add, `Risch.G5.qInt_derivative,
+  `Risch.G5.qInt_mul, `Risch.G5.qInt_of_map, `Risch.G5.redDiv_add, `Risch.G5.redPoly_X,
+  `Risch.G5.redPoly_add, `Risch.G5.redPoly_derivative, `Risch.G5.redPoly_map_int,
+  `Risch.G5.redPoly_mul, `Risch.G5.redPoly_ne_zero_of_pUnit, `Risch.G5.redPoly_one,
+  `Risch.G5.redPt_big, `Risch.G5.redPt_int, `Risch.G5.shHom_apply, `Risch.G5.toKK_ne_zero_of_pUnit,
+  `Risch.G5.two_le_of_mod, `Risch.G5.zLift_unique]
 
 /-- Generated declarations (equation, congruence and injectivity lemmas, structure projections). -/
 def autoDecl (env : Environment) (n : Name) : Bool :=
@@ -288,8 +312,9 @@ elab "#check_div_wrappers" : command => do
     unless thms.any (fun n => match env.getModuleIdxFor? n with
         | some i => env.header.moduleNames[i.toNat]! == m | none => false) do
       throwError "wrapper module {m} has no theorem in scope"
-  -- debt 21 S5: 316 theorems with the G5 batch-1 modules (70 of them G5's); without them, 246
-  if thms.size < 300 then throwError "only {thms.size} theorems in the wrapper modules: the scope is wrong"
+  -- debt 21 S5: 316 theorems with the G5 batch-1 modules (70 of them G5's); without them, 246.
+  -- S6: 364 with batch 2 (48 more)
+  if thms.size < 350 then throwError "only {thms.size} theorems in the wrapper modules: the scope is wrong"
   for n in inPlace do
     unless thms.contains n do throwError "pinned theorem {n} is not in the wrapper modules"
   let mut bad := #[]

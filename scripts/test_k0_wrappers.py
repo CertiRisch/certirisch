@@ -53,6 +53,8 @@ generic chain. Its controls:
   G3 the scope with `g5Modules` dropped from `wrapModules`: fails the theorem-count floor;
   G4 the G5 modules listed but their imports dropped: fails the per-module guard (S5's first draft
      listed them without importing them; the count did not notice, G1-G3 did).
+Debt 21 S6 adds batch 2's modules to `g5Modules` (and their kept-Q theorems to `keptQ`); the G
+controls cover it unchanged.
 
 Run from the repository root: python3 scripts/test_k0_wrappers.py
 """
