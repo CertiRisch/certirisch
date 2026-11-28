@@ -1715,6 +1715,57 @@ exactly the entries where the rule fires, all with a witness generator:
 - **Sample:** no answered entry has a witness generator (`nW = 0` in all 164 of the last full run), so
   the rule cannot fire there.
 
+#### Exact specialization under alternative (4): one gap in the rule (stopped, 2026-11-28)
+
+**Why it matters.** TB-S8's `undefined` exits need a formal zero to be an actual zero. The route is an
+exact specialization of pass states: the formal values map to the actual germs, the symbols included.
+Under alternative (4) this holds for every rewrite the rule covers ((b) above), but not for one other
+kind of rewrite.
+
+**The gap.** A log rewrite that does not touch a witness generator can still pick up, through
+`splitSym`, an exp entry made from a fresh branch entry. Example: the input contains
+`exp(½·log(x²))`, which creates the branch entry `λ` and then the exp entry `σₑ = E(λ/2)`, and also
+`A₁ = log(exp(½·log(x²))·(−1)·x⁻¹)`.
+
+- `A₁`'s argument is formally `−σₑ`, a constant, so its rewrite has `k = 0`, and the rule does not
+  fire. `splitSym` gives `κ₀ = −1` with exponent 1 on `σₑ`, and a witness generator is present, so
+  the `κ₀² = 1` branch applies, and the formal value is `a_{σₑ} = λ/2`.
+- At `r = −1`, `λ ↦ −2πi` (forced by `exp(½·log(x²)) = −x`), so the formal value maps to `−πi`. The
+  actual value is `Lg(1) = 0`. No choice of symbol values makes both `exp(½·log(x²))` and `A₁` exact.
+
+**No counterexample found.** A wrong `undefined` needs a formal zero whose actual value is nonzero,
+so a second value with the formal part `λ/2` and a different offset. In the cases I tried, that
+second value always got a fresh symbol, because:
+
+- a rewrite touching a witness generator gets a fresh entry (the rule);
+- an exp node whose constant is an odd multiple of `λ/2` gets a fresh `newE`: `spanQS`'s pivot is the
+  earlier entry `λ`, with a fractional coordinate;
+- an even multiple `n·(λ/2)` reads `λ`'s entry, whose `b = 1`, so its value is 1, which is exact.
+
+So TB-S8 may well hold, but the exact-specialization proof does not go through. A refined invariant
+(values exact up to an offset determined by the run) would be new, uncalibrated work.
+
+**A fix (a TB-D5 extension of the same rule, for the lead).** Once the run has a witness generator,
+every log rewrite gets its own fresh entry for its whole `κ`:
+
+- no `splitSym`, `logRel` or `κ₀² = 1` branch after the first witness generator;
+- before it, everything is unchanged.
+
+Then:
+
+- every log entry after the first witness generator stands for the actual offset at its own node;
+- every earlier entry is principal, with a positive `κ₀` as before;
+- the specialization is exact, and the `κ₀² = 1` branch is reached only without witness
+  generators, where the existing `not_neg_mem_P` argument applies;
+- it fits `J` (at most one entry per log position);
+- it changes no answer: it fires only on runs with a witness generator, and those certificates are
+  `withW` and claim nothing.
+
+The measurement is expected to show the same family entries (at most the 15 with a witness
+generator) gaining entries.
+
+**Stage 2b stands at about 2,130 Lean lines.**
+
 
 ## Signed off (2026-11-25): the confirmation of TB-S12 and the fixes before stage 2
 
