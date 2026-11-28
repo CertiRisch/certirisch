@@ -1,5 +1,5 @@
 import Risch.G5.K.LiftDiv
-import Risch.G5.RedInfDeg
+import Risch.G5.Base.RedInfDeg
 
 /-!
 # K0-3 step 4: G5c milestone 2 (C2-br) over `K`: the infinite place (`gcd(n, deg f) = 1`)

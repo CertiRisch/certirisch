@@ -602,6 +602,318 @@ for the lead's sign-off before `gate_merge.sh`.
 > there. After the gate, start stage 2 under its trigger (7,800
 > calibrated), stopping for trust-base sign-off before its gate.
 
+### Stage 1 merged (2026-11-27)
+
+Gate passed: merge `ce79a4ce`, record `0083ff47` (`notes/ci-runs/ce79a4ce0236bea21661352a17e03ecb30eb17dd.md`;
+34 m 37 s).
+
+## Stage 2 (completeness): the plan and the lead's approval (2026-11-27)
+
+The plan (read-only, written while the gate ran), in order:
+
+| # | piece | discharges | new work |
+|---|---|---|---|
+| 0 | the positivity witness (certificate field, checker clause, builder emission; the builder attaches a descent only when every exact entry is witnessed) | TB-S7 `absorbed_nonvacuous` | `not_neg_mem_P` for `cS r`; `flatP`'s evaluation; TB-S1–S5 re-proved over the amended checker |
+| 1 | TB-S12c, S12b, S12a, S12 | `reached_charged_kinds`, `charged_le`, `loopStep_fresh`, `fuelOf_sufficient` | combinatorics on `Reached` |
+| 2 | L1 + L7 (regularity, replay) | TB-S6 `internal ↦ False` | `constOfK` complete on a regular tower; pass 1's ledger ≤ `nEL` |
+| 3 | L6 (the split) | `"split: still not in span"` unreachable | `decompLv`'s identity, coprime squarefree base |
+| 4 | TB-S8a | `sfIn_towerSF` | `sfShape` against the walk |
+| 5 | L2 (purity, base change) | used by 7 | `LvlK`'s multiplicative structure modulo constants |
+| 6 | L3 + L4 (realization, image under SF) | used by 7, 8 | glue to `IntermediateField.adjoin` |
+| 7 | L5, and `undefined ↦ ¬ValidC` | TB-S6 (all clauses) | the fractional-coefficient argument |
+| 8 | TB-S8, TB-S9 | `buildFQ_complete`, the instance `towerBuilderFQ` | assembly |
+| 9 | the statement check (stage-2 propositions become theorems; new definitions pinned) | | stop for the trust-base sign-off |
+
+Risk to the 7,800-line trigger: L2 + L5 (least calibrated); TB-S6's clauses hold for every input, not
+only in the class; the positivity witness is outside the estimate. Checkpoints: line counts after 2
+and 5; report if more than about 4,000 calibrated lines are used before L5.
+
+### The lead's approval (2026-11-27), verbatim
+
+> The stage-2 plan is approved as written, including the 4,000-line
+> checkpoint before L5. Pre-approved: if an internal exit or
+> logConstAnn's κ₀² = 1 branch can't be ruled out on inputs outside
+> sfIn, refuse outOfScope there, decided by the input (sfIn e₀ = false),
+> never by the run, and record it in the ADR; completeness on sfIn is
+> unaffected. Any other definition change still stops for me. Start
+> once the gate passes.
+
+The positivity witness's checker clause and certificate field are approved with the design (the
+lead's trust-base sign-off above: "approved for stage 2 as designed").
+
+### Steps 0 and 1 (2026-11-27)
+
+- **Step 0.** Positivity witness:
+  - certificate field and checker clause: `DescentC.posW`, `posOK`;
+  - builder: `findPosW`; it attaches a descent only when every exact entry has a witness (`466f18ba`);
+  - TB-S7 (`absorbed_nonvacuous`) proved, signed-off text (`e0915560`, `Risch/TB/Absorbed.lean`).
+- **Step 1.** TB-S12b (`charged_le`) and TB-S12c (`reached_charged_kinds`) proved, signed-off texts
+  (`f287c6b9`, `Risch/TB/Fuel.lean`).
+
+### TB-S12a: the signed-off proof is out of reach; the lead's option 2 (2026-11-27)
+
+**Why stopped.** TB-S12a's split case is syntactic. Its tower-rescale and re-basing cases (the
+signed-off invariants 2 and 3) need the coefficients at `p` to stay integral in every later pass.
+Each pass rebuilds the tower from scratch with different choices, so this needs differential ring
+maps between the towers of successive passes. No such construction exists in the repository, and it
+is outside the estimate (roughly 1,500–3,000 raw lines, uncertain). Options put to the lead:
+
+1. prove it as signed;
+2. a run-decided refusal of repeated charges;
+3. a measuring spike first.
+
+**The lead's decision (2026-11-27), verbatim:**
+
+> Decision: option 2. loopStep refuses outOfScope when a restart would
+> charge an already-charged pair. Approved despite being run-decided
+> because complete stays as signed (on in-class inputs a certificate
+> is built), so the refusal can't satisfy completeness; confirm with
+> the refuse-everything control (it must still fail exactly at
+> complete). Restate TB-S12a (by construction) and TB-S12 (fuel
+> sufficient for every sfIn input under the new refusal) and re-pin
+> them; TB-S8 must prove no repeated charge occurs on in-class inputs
+> (tower rescales excluded via L5's argument; the re-basing step for
+> the ledger's constants). Measure: no answer changes on the sample and
+> families. Record the decision and why it doesn't repeat H-A in the
+> ADR. Continue with L1 + L7.
+
+**Why this does not repeat H-A.** H-A (v4 re-review) found that the interface was inhabited by a
+builder that refuses everything "at the bound": an exponent cap gave a run-decided escape, so
+`complete` was weakened to allow it. Here `complete` (TB-S8, `TowerBuilderFQ.complete`) is
+unchanged as signed: `∃ c, build rep e₀ = .ok c` on every in-class `sfIn` input. The new refusal
+`outOfScope "repeat"` therefore cannot satisfy completeness. TB-S8 must prove that it never
+happens in class:
+
+- tower rescales are excluded there by L5's argument;
+- the re-basing step is shown for the ledger's constants.
+
+The refuse-everything builder is still rejected by Lean exactly at `complete`
+(`scripts/test_adr55_statements.py`, run after the change: "the refuse-everything builder rejected
+at complete only"). The refusal's meaning stays `True` (`outOfScope`: claims nothing).
+
+**The change (TB-D5, `loopStep`; `4f587da8`).** A restart must charge a nonempty list of pairs that
+are new and pairwise distinct; otherwise the run refuses `outOfScope "repeat"`.
+
+**Restated statements** (re-pinned at step 9):
+
+- **TB-S12a** `loopStep_fresh`: the signed-off conclusion, without the `sfIn` hypothesis; proved by
+  construction (`loopStep_inr`, `reached_nodup`).
+- **TB-S12** `fuelOf_sufficient (rep k e₀) (hsf : sfIn e₀ = true) : buildFQ rep k e₀ ≠ .error
+  (.outOfScope "fuel")`: the class hypotheses are dropped. Proof:
+  - at most `2·nEL e₀` restarts (TB-S12a–c, `loopA_not_fuel`);
+  - a pass never refuses `outOfScope` (`bstep_notOOS`, `bpass_notOOS`).
+
+**Measurement (answers unchanged; at `4f587da8`).** Compared with the previous run:
+
+- the sample: all 200 entries unchanged (statuses and answers; 36 timeouts, as before);
+- the families: every log of F0–F2 and G0–G5 identical, line for line.
+
+### L1 + L7: three exits not ruled out; the lead's `buildCT` fallback (2026-11-27)
+
+**Why stopped.** Of the builder's 17 `internal` exits, three could not be ruled out from the code:
+
+1. the re-check of pass 2's certificate: its ledger flags come from pass 2's visits, so an entry
+   used only together with other log entries with an odd coefficient becomes absolute and fails the
+   evenness check;
+2. the descent tower's regularity over `K₀`, which the builder does not check;
+3. `"genE: ledger"`, which needs `spanQS` on a zero target to return the zero vector.
+
+None was observed:
+
+- no `internal` in the sample or in the families' 1,558 certificates;
+- none in a probe of 2,880 small inputs (2,749 built, 129 `undefined`, 2 `rootOverLog`;
+  `~/scratch/adr55/s2/probe/`).
+
+**The lead's decision (2026-11-27), verbatim:**
+
+> Approved: buildCT re-checks pass 2's certificate, then pass 1's, then
+> pass 1's with its descent dropped, returning the first that passes
+> repOfC, internal only if all three fail. Make fallback use visible:
+> the trace records which candidate was returned, and the measurement
+> runs and corpus runner report every input that used a fallback
+> (expected zero today). Re-measure: no answer changes. Prove the
+> spanQS lemma (zero target → zero vector) for exit 3. Record the
+> decision in the ADR. Continue L1 + L7 on the reduced obligation
+> (pass 1's descent-free certificate always passes).
+
+**The change (`ca766d75`).**
+
+- TB-D5 `pickC` re-checks the candidates in order and returns the first that passes `repOfC`. The
+  refusal is `internal` only if every candidate fails; its reason is the first failure's.
+- `buildCT`'s result has a third component: the number of candidates skipped (`fallbackC`; `0`
+  means no fallback).
+- Fallback use is visible in three places:
+  - the measurement runner prints every input that used a fallback;
+  - the family probes print `fallback=` on every line;
+  - `Test/Adr55Build1.lean` guards that the fallback is unused on its inputs.
+- No repository corpus runner calls the tower builder yet (it is not routed), so the measurement
+  runner is the one that reports.
+- Proofs updated:
+  - TB-S5 (`buildC_checked`) re-proved through `pickC_ok`;
+  - TB-S12 through `pickC_ne_oos`.
+- The statement check was regenerated; its negative controls pass, including the refuse-everything
+  builder, still rejected at `complete` only.
+
+**Exit 3.** Proved (`Risch/TB/L17.lean`):
+
+- `spanQS_zero`: a zero target gives the zero vector, through P6's `solve` (`solve_zero`,
+  `solveArr_eq`);
+- `solveZ_zero`: pass 1 has no shifts, so `genE`'s second try always succeeds.
+
+**The reduced L7 obligation:** pass 1's certificate without its descent always passes `repOfC`.
+Its log entries are all exact by construction: each is created at a visit where it is the only log
+entry with an odd coefficient.
+
+**Re-measurement at `ca766d75` (done).** No answer changed and no input used a fallback (`fallback used: 0`):
+
+- the sample: all 200 entries equal the previous run's (146 `abs`, 18 `gen`, 36 timeouts);
+- the families: every log of F0–F2 and G0–G5 identical line for line, with `fallback=0` throughout.
+
+### The line-count checkpoint and the split of stage 2 (2026-11-27)
+
+**Status at the checkpoint.** Stage 2 had added 2,863 Lean lines:
+
+- `Risch/TB/Absorbed.lean` 750: TB-S7 on the positivity witness;
+- `Risch/TB/Fuel.lean` 689: TB-S12a–c and TB-S12 restated;
+- `Risch/TB/L17.lean` 1,123: the reduced L7 obligation `pass1_cert_ok`, `spanQS_zero`, and the pass-1
+  invariants;
+- definitions and tests.
+
+**Projection** (raw lines):
+
+| piece | projected |
+|---|---|
+| L1 + L7 remainder (the per-branch `internal` exits of pass 1) | 800–1,200 |
+| L6 | 400–800 |
+| TB-S8a | about 400 |
+| L2 | about 1,200 |
+| L3 + L4 | about 500 |
+| L5 | about 600 |
+| TB-S8 and the statement check | about 600 |
+
+This puts the 4,000-line checkpoint at about 4,500–5,000 lines before L5, and stage 2's total at
+about 7,000–8,500 against the 7,800 trigger.
+
+**The lead's decision (2026-11-27), verbatim:**
+
+> Decision: split stage 2. Stage 2a: the L1 + L7 remainder, L6 and
+> TB-S8a, plus what's proved (TB-S7, TB-S12a–c and TB-S12, the L7
+> obligation pass1_cert_ok, the fallback, spanQS_zero); its own
+> statement check and gate. Stage 2b: L2, L3 + L4, L5 and TB-S8's
+> assembly, with its own stop trigger at 4,500 lines. The pinned
+> stage-2 propositions are split accordingly (those 2b proves stay
+> pinned as propositions through 2a's gate). Record the split and the
+> projection in the ADR. Continue 2a; stop for trust-base sign-off
+> before its gate.
+
+**The pinned stage-2 statements, by sub-stage.**
+
+| statement | sub-stage | note |
+|---|---|---|
+| TB-S7 `absorbed_nonvacuous` | 2a | proved |
+| TB-S12a `loopStep_fresh` | 2a | proved, restated |
+| TB-S12b `charged_le` | 2a | proved |
+| TB-S12c `reached_charged_kinds` | 2a | proved |
+| TB-S12 `fuelOf_sufficient` | 2a | proved, restated |
+| TB-S8a `sfIn_towerSF` | 2b (moved from 2a by the lead, 2026-11-28) | stays a stated proposition through 2a's gate |
+| TB-S6 `buildFQ_refused_meaning` | 2b | stays a stated proposition through 2a's gate |
+| TB-S8 `buildFQ_complete` | 2b | stays a stated proposition through 2a's gate |
+
+TB-S6's `internal ↦ False` clause is 2a's work: L1 + L7 and L6, proved as a separate lemma. Its
+`undefined` and `rootOverLog` clauses need L3–L5 and are 2b's. Stage 2b's trigger is 4,500 lines (the lead). The lead set no separate trigger for stage 2a; until the lead says otherwise, stage 2's original 7,800 applies to it (an assumption, recorded as such).
+
+**L6's size, and the lead's decision (2026-11-27).** After `buildFQ_ne_internal` was assembled with
+one `sorry` (L6: after the split's witness pushes the log argument is in span), L6 was re-estimated
+at 1,200–2,000 raw lines (the plan: 400–800), putting 2a at about 5,800–6,500 lines. Two options
+went to the lead: prove L6 in 2a, or a builder fallback (push the argument itself as a log
+generator where it is still not in span; a definition change). The lead's decision, verbatim:
+
+> Decision: option 1, prove L6 in 2a (decompLv's factorization with
+> Yun's specification; insertF/splitIn's coprime refinement over
+> gcdMonic; the base-coverage invariant; pieceLW's evaluation), written
+> so 2b's L2 can reuse the coprime-base facts. Stage 2a's trigger:
+> 7,800 lines. Then TB-S8a and 2a's statement check; stop for trust-base
+> sign-off before its gate.
+
+Stage 2a's trigger is therefore 7,800 lines, set by the lead (no longer an assumption).
+
+**L6 done; TB-S8a's size, and the lead's decision (2026-11-28).** L6 is proved (commits
+`964a9757`..`0f40c592`; `Risch/TB/Base.lean`, 1,608 lines, and the split's leaf in `L17.lean`):
+`buildFQ_ne_internal` (TB-S6's `internal` clause) has no `sorry`, and its axioms are `propext`,
+`Classical.choice` and `Quot.sound`. Stage 2 then stood at 5,913 Lean lines against the merge base.
+TB-S8a was re-estimated at 1,300–1,800 raw lines (the plan: about 400): besides the walk induction over
+`sfShape`'s classes (about 400), it needs a builder fact (an `x`-free `exp` or `log` gets a
+zero-exponent rewrite, about 250) and, the bulk, that the split's witness generators are symbol-free
+(Yun's factors, `gcdMonic` and the reduced-fraction form commute with the base-field embedding and
+with constant scaling), which is L2's base change. That projected 2a at about 7,400–7,900 against
+7,800. Two options went to the lead: move TB-S8a to 2b, or keep it in 2a with a raised trigger. The
+lead's decision, verbatim:
+
+> Decision: option 1, move TB-S8a to 2b, pinned as a proposition
+> through 2a's gate. Stage 2b's trigger becomes 6,300 lines, with a
+> checkpoint report at ~3,500. Close 2a now: its statement check (the
+> proved stage-2a statements as theorems, the rest still pinned as
+> propositions, new definitions pinned, negative controls), and stop
+> for trust-base sign-off before its gate.
+
+So TB-S8a `sfIn_towerSF` moves to 2b (the table above: its row's sub-stage is now 2b), stage 2b's
+trigger is 6,300 lines with a checkpoint report at about 3,500, and 2a closes with its statement check.
+
+**Stage 2a's statement check (2026-11-28; awaiting the trust-base sign-off).** `Test/Adr55Statements.lean`
+regenerated by `0055-draft/build1/stmt/gen_stmt.py` (2,398 lines):
+
+| statement | pinned as | text |
+|---|---|---|
+| TB-S7 `absorbed_nonvacuous` | theorem (`#same_type`, `#same_binders`) | the signed-off draft's |
+| TB-S12b `charged_le`, TB-S12c `reached_charged_kinds` | theorems | the signed-off draft's |
+| TB-S12a `loopStep_fresh`, TB-S12 `fuelOf_sufficient` | theorems | restated (the lead, 2026-11-27, option 2), from the repository |
+| `buildFQ_ne_internal` (TB-S6's `internal` clause) | theorem | **new**, from the repository: `buildFQ rep k e₀ ≠ .error (.internal m)` for every `rep k e₀ m` |
+| TB-S6 `buildFQ_refused_meaning`, TB-S8 `buildFQ_complete`, TB-S8a `sfIn_towerSF` | stated propositions (stage 2b) | the signed-off draft's |
+
+The definitions stage 2a changed or added are pinned with the rest of `Check`, `Builder` and
+`Interface` (already regenerated at `4f587da8` and `ca766d75`): `DescentC.posW`, `flatP`, `posAtom`,
+`posWitOK`, `posOK` and `repOfC`'s positivity check; `loopStep`'s `"repeat"` refusal; `pickC`, `buildCT`
+and `fallbackC`; the builder's untrusted `ratOfK` and `findPosW`. The new files `Absorbed`, `Fuel`,
+`L17` and `Base` hold only proofs and proof-side definitions (none is read by a statement).
+
+The trust-base changes, for the sign-off: the generator (`gen_thms.py`: stage 2a's theorems, the
+restated texts, the new pin; `gen_stmt.py`'s header; `header.lean`'s imports) and the
+negative-control script `scripts/test_adr55_statements.py`:
+
+- `STAGE2A` text-checked against frozen texts (`RESTATED` adds TB-S12a and TB-S12; `NEW` holds
+  `buildFQ_ne_internal`); `STAGE2` is now TB-S6, TB-S8, TB-S8a;
+- 16 new compile controls: TB-S7 and TB-S12a weakened, TB-S12a and TB-S12 in their signed-off texts,
+  `buildFQ_ne_internal` for one reason only and with `m` implicit; `repOfC` without the positivity
+  check, `posWitOK` accepting an even exponent or `q ≤ 0`, `posOK` and `posAtom` accepting everything,
+  `DescentC` without `posW`, `loopStep` without the repeat refusal or without `Nodup`, `pickC`
+  returning a failing candidate, `buildCT` preferring pass 1's certificate;
+- the text controls: TB-S7's and TB-S12a's (now theorems, so compile controls above) are replaced by
+  TB-S8a without `hsf`, `buildFQ_ne_internal` for one reason, and TB-S12 without `hsf`.
+
+Results (2026-11-28):
+
+- `python3 scripts/test_adr55_statements.py --jobs 3`: "Adr55Statements negative control passed (2
+  positive controls; 43 perturbed copies rejected by Lean; 6 perturbed texts rejected by the text
+  check; the refuse-everything builder rejected at complete only; 46 compiles, 3 at a time)", exit 0;
+- `lake env lean Test/Adr55Statements.lean`: exit 0, no errors;
+- `lake build Risch`: success; `scripts/check_axioms.sh`: "axiom audit passed (30072 declarations,
+  25 CompPoly bridge declarations)";
+- `check_lemma_map.py`: passed (row RISCH-0055-2 added); `check_imports.py`: passed.
+
+Stage 2a closes at 5,980 Lean lines against the merge base (`git diff --stat`, insertions), under
+its 7,800 trigger.
+
+**The lead's sign-off (2026-11-28), verbatim:**
+
+> Signed off: buildFQ_ne_internal's pinned text; the generator
+> (gen_thms.py, gen_stmt.py's header, header.lean's three imports);
+> scripts/test_adr55_statements.py with its 16 new perturbations and
+> three new text controls; lemma-map row RISCH-0055-2. Run preflight.sh,
+> then gate stage 2a on a quiet host with nothing compiling. After it
+> passes, start 2b (L2 with TB-S8a's base change, L3 + L4, L5, TB-S8's
+> assembly), trigger 6,300 lines with the checkpoint report at ~3,500.
+
+
 ## Signed off (2026-11-25): the confirmation of TB-S12 and the fixes before stage 2
 
 ### The lead's decision on v5's confirmation (2026-11-25), verbatim

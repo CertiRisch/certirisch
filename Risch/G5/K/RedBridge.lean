@@ -1,7 +1,7 @@
 import Risch.G5.K.InfBound
 import Risch.G5.K.RedCoords
 import Risch.G5.K.RedGood
-import Risch.G5.RedBridge
+import Risch.G5.Base.RedBridge
 
 /-!
 # K0-3: G5c milestone 2 (C2-br, step 3) over `K`: D-S2 at a finite place (`ordK_bridge_finσ`)

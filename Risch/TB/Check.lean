@@ -420,6 +420,11 @@ structure DescentC (K₀ : Type) [Field K₀] [DecidableEq K₀] [CharZero K₀]
   /-- (amendment, the lead 2026-11-26) For each `genL` visit in order, its shift's witness: `(h₀,
   none)` for `ι h₀`, `(h₀, some i)` for `ι h₀ · σᵢ`. -/
   shifts₀ : List (K₀ × Option ℕ)
+  /-- (stage 2, the lead 2026-11-27: the positivity witness) For each ledger entry in order, for an
+  exact log entry `logK i c b false`: `(p, n, q)`, the input's subterm `p = log a`, an odd `n` and a
+  rational `q > 0` with `a = q·bⁿ·Π aⱼ^{kⱼ}`, each `aⱼ` an `exp` or a `log`'s argument in the
+  input (`posOK`); other entries' items are not read. -/
+  posW : List (ℕ × ℤ × ℚ)
 
 /-- (amendment, the lead 2026-11-26) A visit uses log entry `i` alone among the log entries with an
 odd coefficient. -/
@@ -547,6 +552,36 @@ def shiftsOK {K₀ : Type} (ι : K₀ → K) (J : ℕ) (σ : List K) (hs : List 
     | none => hw.1 == ι hw.2.1
     | some i => decide (i < J) && hw.1 == ι hw.2.1 * σ.getD i 0
 
+/-- (stage 2, the positivity witness) An expression as a constant times atoms with integer
+exponents, through `cst`, `mul`, `inv`, `zpow` and `neg`; any other node is an atom. -/
+def flatP : ExprK K → K × List (ExprK K × ℤ)
+  | .cst c => (c, [])
+  | .mul a b => ((flatP a).1 * (flatP b).1, (flatP a).2 ++ (flatP b).2)
+  | .inv a => ((flatP a).1⁻¹, (flatP a).2.map fun tk => (tk.1, -tk.2))
+  | .zpow a k => ((flatP a).1 ^ k, (flatP a).2.map fun tk => (tk.1, tk.2 * k))
+  | .neg a => (-(flatP a).1, (flatP a).2)
+  | e => (1, [(e, 1)])
+
+/-- (stage 2) An atom whose value lies in `P` wherever the input is defined: an `exp`, or the
+argument of one of the input's `log`s. -/
+def posAtom (sub : List (ExprK K)) : ExprK K → Bool
+  | .exp _ => true
+  | t => sub.contains (.log t)
+
+/-- (stage 2) One positivity witness `(p, n, q)` for `b`: `sub[p] = log a`, `n` odd, `q > 0`, every
+atom of `a` a `posAtom`, and `a`'s constant `= q·bⁿ`. -/
+def posWitOK (sub : List (ExprK K)) (b : K) (w : ℕ × ℤ × ℚ) : Bool :=
+  match sub[w.1]? with
+  | some (.log a) => w.2.1 % 2 == 1 && decide (0 < w.2.2) &&
+      (flatP a).2.all (fun tk => posAtom sub tk.1) && (flatP a).1 == (w.2.2 : K) * b ^ w.2.1
+  | _ => false
+
+/-- (stage 2, the lead 2026-11-27) Every exact log entry has a positivity witness. -/
+def posOK (sub : List (ExprK K)) (L : List (LedgerE K)) (ws : List (ℕ × ℤ × ℚ)) : Bool :=
+  (List.range L.length).all fun i => match L[i]? with
+    | some (.logK _ _ b false) => posWitOK sub b (ws.getD i (0, 0, 0))
+    | _ => true
+
 /-- **TB-D4.** Run the visits in order. -/
 def walkC (σ : List K) (L : List (LedgerE K)) (sub : List (ExprK K)) (vs : List (ℕ × AnnC K)) :
     Except String (StC K) :=
@@ -591,6 +626,7 @@ def repOfC (ι : K₀ → K) (J : ℕ) (σ : List K) (e : ExprK K) (c : RepCertC
       if !(shiftsOK ι J σ (c.visit.filterMap fun pa => match pa.2 with | .genL h => some h | _ => none)
           d.shifts₀) then throw "descent: a shift is not over K₀"
       if !regularS T₀' then throw "the tower is not regular"
+      if !posOK sub c.ledger d.posW then throw "descent: an exact log entry has no positivity witness"
       pure ⟨s.n, s.T, s.val, s.sh, v, c.ledger, some (T₀', top₀)⟩
     else throw "descent: level"
 

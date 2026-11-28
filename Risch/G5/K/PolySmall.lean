@@ -1,5 +1,5 @@
 import Risch.G5.K.ShiftSmall
-import Risch.G5.PolySmall
+import Risch.G5.Base.PolySmall
 
 /-!
 # K0-3: ADR 0038 P4, part 17 over `K`: `b(x_A + t) ≡ 0 mod tᴷ` ⇒ `b ≡ b_K·(x − x_A)ᴷ mod p`

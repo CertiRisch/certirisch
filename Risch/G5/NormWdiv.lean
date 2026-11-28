@@ -1,5 +1,6 @@
 import Risch.G5.NormVal
 import Risch.GC.Div.G3b
+import Risch.G5.Base.NormWdiv
 
 /-!
 # ADR 0038 P3d: the norm of a principal function from its divisor
@@ -62,18 +63,6 @@ lemma valuation_list_prod {ι : Type*} (v : HeightOneSpectrum ℚ[X]) (l : List 
       ← WithZero.exp_add]
     congr 1
     ring
-
-/-- A sum over `zip` of equal-length lists as a sum over `Fin`. -/
-lemma sum_zip_fin {α β : Type*} (g : α × β → ℤ) :
-    ∀ (l : List α) (ms : List β) (h : ms.length = l.length),
-      ((l.zip ms).map g).sum = ∑ i : Fin l.length, g (l[i], ms[i]'(by rw [h]; exact i.2))
-  | [], _, _ => by simp
-  | _ :: _, [], h => by simp at h
-  | a :: l, b :: ms, h => by
-    rw [List.zip_cons_cons, List.map_cons, List.sum_cons,
-      sum_zip_fin g l ms (by simpa using h)]
-    exact (Fin.sum_univ_succ (fun i : Fin (l.length + 1) =>
-      g ((a :: l)[i], (b :: ms)[i]'(by rw [h]; exact i.2)))).symm
 
 /-- A checked fibre has a place, so its `π` is irreducible and monic. -/
 lemma fibre_pi_facts {B : OrderBasis} {mc : MaxCert} (hB : checkMax C B mc = true) (fw : FibreW)

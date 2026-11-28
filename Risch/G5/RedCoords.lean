@@ -1,5 +1,6 @@
 import Risch.G5.RedMul
 import Risch.G5.IntBasis
+import Risch.G5.Base.RedCoords
 
 /-!
 # G5c milestone 2 (C2-br): coordinates on `R = ℚ[x, y]/(yⁿ − f)`
@@ -37,11 +38,6 @@ omit [Fact (Irreducible C.toPolyK)] in
 lemma natDegree_toPolyK {f : PQ} (hf : superF C = some f) : C.toPolyK.natDegree = C.n := by
   rw [toPolyK_eq C hf, Polynomial.map_sub, Polynomial.map_pow, Polynomial.map_X, Polynomial.map_C,
     natDegree_X_pow_sub_C]
-
-lemma sumCX_map {R S : Type*} [CommRing R] [CommRing S] (φ : R →+* S) {n : ℕ} (b : Fin n → R) :
-    (sumCX b).map φ = sumCX (fun k => φ (b k)) := by
-  simp only [sumCX, Polynomial.map_sum, Polynomial.map_mul, Polynomial.map_C, Polynomial.map_pow,
-    Polynomial.map_X]
 
 /-- **Coordinates are unique.** -/
 lemma inR_unique {f : PQ} (hf : superF C = some f) {z : FF C} {b b' : Fin C.n → ℚ[X]}
@@ -99,7 +95,6 @@ lemma isProdRep_toKK {n : ℕ} {F : ℚ[X]} {b₁ b₂ b₃ : Fin n → ℚ[X]} 
   simp only [toKK]
   simpa only [Polynomial.map_sub, Polynomial.map_mul, Polynomial.map_pow, Polynomial.map_X,
     Polynomial.map_C, sumCX_map, coe_mapRingHom] using this
-
 
 /-- The value of `Σ bₖ yᵏ` at a point `(ξ, η)` over `𝕂`. -/
 noncomputable def evK {n : ℕ} (b : Fin n → ℚ[X]) (ξ η : 𝕂) : 𝕂 :=

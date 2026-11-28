@@ -1083,6 +1083,10 @@ import Risch.TB.Ledger
 import Risch.TB.Sound3
 import Risch.TB.Indep
 import Risch.TB.Free
+import Risch.TB.Absorbed
+import Risch.TB.Fuel
+import Risch.TB.Base
+import Risch.TB.L17
 import Risch.TB.Builder
 import Risch.TB.Interface
 import Risch.TB.Guard

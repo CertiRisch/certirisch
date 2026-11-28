@@ -1,6 +1,6 @@
 import Risch.G5.K.ResStep
 import Risch.G5.K.TaylorPrefix
-import Risch.G5.PowSer
+import Risch.G5.Base.PowSer
 
 /-!
 # K0-3 step 5: ADR 0038 P7, part 1 over `K`: `powSerK` computes `F^α`

@@ -1,6 +1,6 @@
 import Risch.G5.K.SheetZeroDiv
 import Risch.G5.K.BasePt
-import Risch.G5.BaseDisc
+import Risch.G5.Base.RankLeftInv
 
 /-!
 # K0-3 step 5: ADR 0038 P6, part 2 over `K`: the base fibre's disc place is `A`

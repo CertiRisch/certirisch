@@ -1,5 +1,5 @@
 import Risch.G5.K.SheetHom
-import Risch.G5.ResStep
+import Risch.G5.Base.ResStep
 
 /-!
 # K0-3 step 5: ADR 0038 P5 over `K`: the residue step
