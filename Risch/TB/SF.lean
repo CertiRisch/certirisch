@@ -152,12 +152,12 @@ end TLift
 section Classes
 
 variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [Field K] [DecidableEq K]
-  [CharZero K] (φ : K₀ →+* K)
+  [CharZero K] [Risch.S2.ConstSpan K] (φ : K₀ →+* K)
 
 /-- **The value invariant of TB-S8a**, by the subterm's `sfShape` class: an `x`-free value is a
 constant (from `K₀` when it has no exp or log); otherwise `P` lifts, `S` lifts up to an added
 constant, `F` up to a constant factor. -/
-def ValOK (e : ExprK K₀) {n : ℕ} (v : LvlK K n) : Prop :=
+def ValOK (e : ExprK K) {n : ℕ} (v : LvlK K n) : Prop :=
   if xFreeE e = true then
     (if hasELE e = true then ∃ c : K, v = LvlK.cst n c else ∃ c₀ : K₀, v = LvlK.cst n (φ c₀))
   else match (sfShape e).1 with
@@ -167,13 +167,13 @@ def ValOK (e : ExprK K₀) {n : ℕ} (v : LvlK K n) : Prop :=
     | .C => ∃ c, v = LvlK.cst n c
     | .T => True
 
-theorem sfShape_xfree {e : ExprK K₀} (h : xFreeE e = true) :
+theorem sfShape_xfree {e : ExprK K} (h : xFreeE e = true) :
     (sfShape e).1 = if hasELE e = true then .C else .P := by
   cases e <;> simp_all [sfShape, xFreeE, hasELE]
 
 variable {φ}
 
-theorem ValOK.up {e : ExprK K₀} {n : ℕ} {v : LvlK K n} (h : ValOK φ e v) : ValOK φ e (LvlK.up v) := by
+theorem ValOK.up {e : ExprK K} {n : ℕ} {v : LvlK K n} (h : ValOK φ e v) : ValOK φ e (LvlK.up v) := by
   unfold ValOK at h ⊢
   split_ifs at h ⊢
   · obtain ⟨c, rfl⟩ := h; exact ⟨c, LvlK.up_cst n c⟩
@@ -187,7 +187,7 @@ theorem ValOK.up {e : ExprK K₀} {n : ℕ} {v : LvlK K n} (h : ValOK φ e v) : 
     · intro; trivial
 
 /-- An `x`-free value is a constant. -/
-theorem ValOK.const {e : ExprK K₀} {n : ℕ} {v : LvlK K n} (h : ValOK φ e v) (hx : xFreeE e = true) :
+theorem ValOK.const {e : ExprK K} {n : ℕ} {v : LvlK K n} (h : ValOK φ e v) (hx : xFreeE e = true) :
     ∃ c, v = LvlK.cst n c := by
   unfold ValOK at h
   rw [if_pos hx] at h
@@ -196,7 +196,7 @@ theorem ValOK.const {e : ExprK K₀} {n : ℕ} {v : LvlK K n} (h : ValOK φ e v)
   · obtain ⟨c₀, rfl⟩ := h; exact ⟨_, rfl⟩
 
 /-- The `P` view. -/
-theorem ValOK.P {e : ExprK K₀} {n : ℕ} {v : LvlK K n} (h : ValOK φ e v) (hP : (sfShape e).1 = .P) :
+theorem ValOK.P {e : ExprK K} {n : ℕ} {v : LvlK K n} (h : ValOK φ e v) (hP : (sfShape e).1 = .P) :
     ∃ v₀, v = LvlK.mapRH φ n v₀ := by
   unfold ValOK at h
   split_ifs at h with hx hE
@@ -205,7 +205,7 @@ theorem ValOK.P {e : ExprK K₀} {n : ℕ} {v : LvlK K n} (h : ValOK φ e v) (hP
   · rw [hP] at h; exact h
 
 /-- The `S` view (`P`, `S`, `C`). -/
-theorem ValOK.S {e : ExprK K₀} {n : ℕ} {v : LvlK K n} (h : ValOK φ e v)
+theorem ValOK.S {e : ExprK K} {n : ℕ} {v : LvlK K n} (h : ValOK φ e v)
     (hS : (sfShape e).1 = .P ∨ (sfShape e).1 = .S ∨ (sfShape e).1 = .C) :
     ∃ v₀ c, v = LvlK.mapRH φ n v₀ + LvlK.cst n c := by
   unfold ValOK at h
@@ -218,7 +218,7 @@ theorem ValOK.S {e : ExprK K₀} {n : ℕ} {v : LvlK K n} (h : ValOK φ e v)
     · obtain ⟨c, rfl⟩ := h; exact ⟨0, c, by rw [map_zero, zero_add]⟩
 
 /-- The `F` view (`P`, `F`, `C`). -/
-theorem ValOK.F {e : ExprK K₀} {n : ℕ} {v : LvlK K n} (h : ValOK φ e v)
+theorem ValOK.F {e : ExprK K} {n : ℕ} {v : LvlK K n} (h : ValOK φ e v)
     (hF : (sfShape e).1 = .P ∨ (sfShape e).1 = .F ∨ (sfShape e).1 = .C) :
     ∃ v₀ c, v = LvlK.cst n c * LvlK.mapRH φ n v₀ := by
   unfold ValOK at h
@@ -235,19 +235,19 @@ end Classes
 section Nodes
 
 variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [Field K] [DecidableEq K]
-  [CharZero K] {φ : K₀ →+* K}
+  [CharZero K] [Risch.S2.ConstSpan K] {φ : K₀ →+* K}
 
-theorem ValOK.const0 {e : ExprK K₀} {n : ℕ} {v : LvlK K n} (h : ValOK φ e v) (hx : xFreeE e = true)
+theorem ValOK.const0 {e : ExprK K} {n : ℕ} {v : LvlK K n} (h : ValOK φ e v) (hx : xFreeE e = true)
     (hE : hasELE e = false) : ∃ c₀, v = LvlK.cst n (φ c₀) := by
   unfold ValOK at h; rw [if_pos hx, if_neg (by simp [hE])] at h; exact h
 
 /-- Constants in `x`-free subterms, by whether an exp or log occurs. -/
-theorem valOK_of_xfree {e : ExprK K₀} {n : ℕ} {v : LvlK K n} (hx : xFreeE e = true)
+theorem valOK_of_xfree {e : ExprK K} {n : ℕ} {v : LvlK K n} (hx : xFreeE e = true)
     (h : if hasELE e = true then ∃ c : K, v = LvlK.cst n c else ∃ c₀ : K₀, v = LvlK.cst n (φ c₀)) :
     ValOK φ e v := by
   unfold ValOK; rw [if_pos hx]; exact h
 
-theorem valOK_of_shape {e : ExprK K₀} {n : ℕ} {v : LvlK K n} (hx : xFreeE e = false)
+theorem valOK_of_shape {e : ExprK K} {n : ℕ} {v : LvlK K n} (hx : xFreeE e = false)
     (h : match (sfShape e).1 with
       | .P => ∃ v₀, v = LvlK.mapRH φ n v₀
       | .S => ∃ v₀ c, v = LvlK.mapRH φ n v₀ + LvlK.cst n c
@@ -256,18 +256,18 @@ theorem valOK_of_shape {e : ExprK K₀} {n : ℕ} {v : LvlK K n} (hx : xFreeE e 
       | .T => True) : ValOK φ e v := by
   unfold ValOK; rw [if_neg (by simp [hx])]; exact h
 
-theorem ok_x (n : ℕ) : ValOK φ (.x : ExprK K₀) (LvlK.x n) :=
+theorem ok_x (n : ℕ) : ValOK φ (.x : ExprK K) (LvlK.x n) :=
   valOK_of_shape (by rfl) (by
     show ∃ v₀, LvlK.x n = LvlK.mapRH φ n v₀
     refine ⟨LvlK.x n, ?_⟩
     obtain ⟨ψ, hψ, hx, -⟩ := LvlK.mapF_hom φ n
     rw [LvlK.mapRH_coe, ← hψ, hx])
 
-theorem ok_cst (n : ℕ) (c : K₀) : ValOK φ (.cst c : ExprK K₀) (LvlK.cst n (φ c)) :=
+theorem ok_cst (n : ℕ) (c : K₀) : ValOK φ (.cst (φ c) : ExprK K) (LvlK.cst n (φ c)) :=
   valOK_of_xfree (by rfl) (by simp only [hasELE, Bool.false_eq_true, if_false]; exact ⟨c, rfl⟩)
 
 /-- A sum. -/
-theorem ok_add {b c : ExprK K₀} {n : ℕ} {v₁ v₂ : LvlK K n} (h₁ : ValOK φ b v₁) (h₂ : ValOK φ c v₂) :
+theorem ok_add {b c : ExprK K} {n : ℕ} {v₁ v₂ : LvlK K n} (h₁ : ValOK φ b v₁) (h₂ : ValOK φ c v₂) :
     ValOK φ (.add b c) (v₁ + v₂) := by
   by_cases hx : xFreeE (ExprK.add b c) = true
   · have hb : xFreeE b = true := by simp [xFreeE] at hx; exact hx.1
@@ -294,7 +294,7 @@ theorem ok_add {b c : ExprK K₀} {n : ℕ} {v₁ v₂ : LvlK K n} (h₁ : ValOK
     · trivial
 
 /-- A product. -/
-theorem ok_mul {b c : ExprK K₀} {n : ℕ} {v₁ v₂ : LvlK K n} (h₁ : ValOK φ b v₁) (h₂ : ValOK φ c v₂) :
+theorem ok_mul {b c : ExprK K} {n : ℕ} {v₁ v₂ : LvlK K n} (h₁ : ValOK φ b v₁) (h₂ : ValOK φ c v₂) :
     ValOK φ (.mul b c) (v₁ * v₂) := by
   by_cases hx : xFreeE (ExprK.mul b c) = true
   · have hb : xFreeE b = true := by simp [xFreeE] at hx; exact hx.1
@@ -338,7 +338,7 @@ theorem ok_mul {b c : ExprK K₀} {n : ℕ} {v₁ v₂ : LvlK K n} (h₁ : ValOK
     · trivial
 
 /-- A negation. -/
-theorem ok_neg {b : ExprK K₀} {n : ℕ} {v : LvlK K n} (h : ValOK φ b v) : ValOK φ (.neg b) (-v) := by
+theorem ok_neg {b : ExprK K} {n : ℕ} {v : LvlK K n} (h : ValOK φ b v) : ValOK φ (.neg b) (-v) := by
   by_cases hx : xFreeE (ExprK.neg b) = true
   · have hb : xFreeE b = true := hx
     refine valOK_of_xfree hx ?_
@@ -360,7 +360,7 @@ theorem ok_neg {b : ExprK K₀} {n : ℕ} {v : LvlK K n} (h : ValOK φ b v) : Va
     · intro; trivial
 
 /-- An inverse. -/
-theorem ok_inv {b : ExprK K₀} {n : ℕ} {v : LvlK K n} (h : ValOK φ b v) : ValOK φ (.inv b) v⁻¹ := by
+theorem ok_inv {b : ExprK K} {n : ℕ} {v : LvlK K n} (h : ValOK φ b v) : ValOK φ (.inv b) v⁻¹ := by
   by_cases hx : xFreeE (ExprK.inv b) = true
   · have hb : xFreeE b = true := hx
     refine valOK_of_xfree hx ?_
@@ -383,7 +383,7 @@ theorem ok_inv {b : ExprK K₀} {n : ℕ} {v : LvlK K n} (h : ValOK φ b v) : Va
     · intro; trivial
 
 /-- An integer power. -/
-theorem ok_zpow {b : ExprK K₀} {n : ℕ} {v : LvlK K n} (z : ℤ) (h : ValOK φ b v) :
+theorem ok_zpow {b : ExprK K} {n : ℕ} {v : LvlK K n} (z : ℤ) (h : ValOK φ b v) :
     ValOK φ (.zpow b z) (v ^ z) := by
   by_cases hx : xFreeE (ExprK.zpow b z) = true
   · have hb : xFreeE b = true := hx
@@ -407,5 +407,88 @@ theorem ok_zpow {b : ExprK K₀} {n : ℕ} {v : LvlK K n} (z : ℤ) (h : ValOK �
     · intro; trivial
 
 end Nodes
+
+section Combos
+
+variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [Field K] [DecidableEq K]
+  [CharZero K] {φ : K₀ →+* K}
+
+theorem combQK_lift {n m : ℕ} (r : Fin m → ℚ) {g : Fin m → LvlK K n} {g₀ : Fin m → LvlK K₀ n}
+    {c : Fin m → K} (hg : ∀ j, g j = LvlK.mapRH φ n (g₀ j) + LvlK.cst n (c j)) :
+    combQK r g = LvlK.mapRH φ n (combQK r g₀) + LvlK.cst n (∑ j, (r j : K) * c j) := by
+  unfold combQK
+  simp only [hg, map_sum, map_mul, map_ratCast, mul_add, Finset.sum_add_distrib]
+
+theorem radProdK_lift {n m : ℕ} (e : Fin m → ℤ) {g : Fin m → LvlK K n} {g₀ : Fin m → LvlK K₀ n}
+    {κ : Fin m → K} (hg : ∀ j, g j = LvlK.cst n (κ j) * LvlK.mapRH φ n (g₀ j)) :
+    radProdK e g = LvlK.cst n (∏ j, κ j ^ e j) * LvlK.mapRH φ n (radProdK e g₀) := by
+  unfold radProdK
+  simp only [hg, mul_zpow, Finset.prod_mul_distrib, map_prod, map_zpow₀]
+
+end Combos
+
+section State
+
+variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [Field K] [DecidableEq K]
+  [CharZero K] [Risch.S2.ConstSpan K] (φ : K₀ →+* K)
+
+/-- **TB-S8a's state invariant**: a `K₀` tower the checked tower lifts (`TLift`), and every
+visited value has its class's form (`ValOK`). -/
+def SInv (sub : List (ExprK K)) (s : StC K) : Prop :=
+  (∃ T₀ : TowerK K₀ s.n, TLift φ T₀ s.T) ∧ ∀ pv ∈ s.val, ValOK φ (sub.getD pv.1 .x) pv.2
+
+variable {φ}
+
+theorem SInv.get {sub : List (ExprK K)} {s : StC K} (h : SInv φ sub s) {q : ℕ} {v : LvlK K s.n}
+    (hg : s.get q = some v) : ValOK φ (sub.getD q .x) v := by
+  unfold StC.get at hg
+  obtain ⟨pv, hpv, rfl⟩ := Option.map_eq_some_iff.mp hg
+  have hm := List.mem_of_find?_eq_some hpv
+  have hq : pv.1 = q := by simpa using List.find?_some hpv
+  rw [← hq]; exact h.2 pv hm
+
+theorem getD_posOf {sub : List (ExprK K)} {c : ExprK K} (hc : c ∈ sub) :
+    sub.getD (posOf sub c) .x = c := by
+  rw [List.getD_eq_getElem?_getD, posOf, List.getElem?_idxOf hc]; rfl
+
+theorem SInv.child {e : ExprK K} {sub : List (ExprK K)} (hsub : sub = e.subterms) {s : StC K}
+    (h : SInv φ sub s) {p : ℕ} {node c : ExprK K} (hn : sub[p]? = some node) (hc : c ∈ node.children)
+    {v : LvlK K s.n} (hg : s.get (posOf sub c) = some v) : ValOK φ c v := by
+  have hmem : c ∈ sub := by
+    subst hsub
+    exact ExprK.child_mem_subterms (List.mem_of_getElem? hn) hc
+  have := h.get hg
+  rwa [getD_posOf hmem] at this
+
+theorem SInv.set {sub : List (ExprK K)} {s : StC K} (h : SInv φ sub s) {p : ℕ} {v : LvlK K s.n}
+    (hv : ValOK φ (sub.getD p .x) v) : SInv φ sub (s.set p v) := by
+  refine ⟨h.1, fun pv hpv => ?_⟩
+  rcases List.mem_append.mp hpv with hpv | hpv
+  · exact h.2 pv hpv
+  · cases hpv with
+    | head => exact hv
+    | tail _ h => cases h
+
+theorem SInv.push {sub : List (ExprK K)} {s : StC K} (h : SInv φ sub s) {st : StepK K s.n} {p : ℕ}
+    {hh : K} {f : LvlK K (s.n + 1) → LvlK K (s.n + 1)}
+    (hT : ∀ T₀, TLift φ T₀ s.T → ∃ T₀', TLift φ T₀' (s.T.snoc st))
+    (hv : ValOK φ (sub.getD p .x) (f (LvlK.t s.n))) : SInv φ sub (s.push st p hh f) := by
+  obtain ⟨⟨T₀, hT₀⟩, hval⟩ := h
+  refine ⟨hT T₀ hT₀, fun pv hpv => ?_⟩
+  rcases List.mem_append.mp hpv with hpv | hpv
+  · obtain ⟨pv', hpv', rfl⟩ := List.mem_map.mp hpv
+    exact (hval pv' hpv').up
+  · cases hpv with
+    | head => exact hv
+    | tail _ h => cases h
+
+theorem SInv.pushW {sub : List (ExprK K)} {s : StC K} (h : SInv φ sub s) {st : StepK K s.n} {hh : K}
+    (hT : ∀ T₀, TLift φ T₀ s.T → ∃ T₀', TLift φ T₀' (s.T.snoc st)) : SInv φ sub (s.pushW st hh) := by
+  obtain ⟨⟨T₀, hT₀⟩, hval⟩ := h
+  refine ⟨hT T₀ hT₀, fun pv hpv => ?_⟩
+  obtain ⟨pv', hpv', rfl⟩ := List.mem_map.mp hpv
+  exact (hval pv' hpv').up
+
+end State
 
 end Risch.TB.SF
