@@ -1195,4 +1195,139 @@ theorem sfIn_sub {e : ExprK K} (h : (sfShape e).2 = true) : ∀ x ∈ e.subterms
 
 end Transfer
 
+section Theorem
+
+variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [Risch.S2.ConstSpan K₀]
+  [Field K] [DecidableEq K] [CharZero K] [Risch.S2.ConstSpan K] {φ : K₀ →+* K}
+
+/-- **The invariant along a pass.** -/
+theorem bpass_go_sinv {cf : BCfg K₀ K} {rn : BRun K} {e : ExprK K} {sub : List (ExprK K)}
+    (hsub : sub = e.subterms) (hsf : ∀ x ∈ sub, (sfShape x).2 = true)
+    (hcst : ∀ c, ExprK.cst c ∈ sub → ∃ c₀, c = φ c₀) {sub0 : List (ExprK K₀)} :
+    ∀ (ps : List ℕ) (b b' : BSt K₀ K), SInv φ sub b.s → BL φ b →
+      bpass.go cf rn sub sub0 ps b = .go b' → SInv φ sub b'.s ∧ BL φ b'
+  | [], b, b', hI, hB, h => by rw [bpass.go] at h; cases h; exact ⟨hI, hB⟩
+  | p :: ps, b, b', hI, hB, h => by
+    rw [bpass.go] at h
+    cases hst : bstep cf rn sub sub0 b p with
+    | go b1 =>
+      rw [hst] at h
+      obtain ⟨h1, h2⟩ := bstep_go_sinv hsub hsf hcst hI hB hst
+      exact bpass_go_sinv hsub hsf hcst ps b1 b' h1 h2 h
+    | _ => rw [hst] at h; cases h
+
+/-- Pass 1's ledger flags are its own, and its walk replays to its state. -/
+theorem pass1_replay (cf : BCfg K₀ K) (rn : BRun K) (e₀ : ExprK K₀) {b1 : BSt K₀ K}
+    (h : bpass cf rn (e₀.mapC cf.ι).subterms e₀.subterms [] [] (some []) = .go b1) :
+    setFlags b1.L b1.anns b1.L = b1.L ∧
+      walkC cf.σ b1.L (e₀.mapC cf.ι).subterms b1.anns = .ok b1.s := by
+  set sub := (e₀.mapC cf.ι).subterms
+  have h0 : P1Inv cf sub [] (⟨StC.init, [], [], [], [], [], [], (some [] : Option (List (LedgerE K₀))).map
+      fun L0 => (StC.init, [], L0), []⟩ : BSt K₀ K) :=
+    ⟨rfl, ⟨Nat.zero_le _, fun i e he => by simp at he, fun e he => by simp at he,
+      fun i hi => by simp at hi⟩, IsRegularTowerK.base, rfl⟩
+  unfold bpass at h
+  obtain ⟨hw, ⟨-, -, hdat, hlone⟩, -, -⟩ := bpass_go_p1 cf rn sub e₀.subterms _ [] _ _ h0 h
+  refine ⟨setFlags_self fun i e he j c bb ab hab => ?_, hw⟩
+  subst hab
+  have hmem : LedgerE.logK j c bb ab ∈ b1.L := List.mem_of_getElem? he
+  have hi : i < b1.L.length := (List.getElem?_eq_some_iff.mp he).1
+  exact ⟨(hdat _ hmem j c bb ab rfl).1, oddLone_of_loneAt (hlone i hi (by simp [isLogAt, he]))⟩
+
+theorem cst_mem_mapC {φ' : K₀ → K} (hφ : Function.Injective φ') {e₀ : ExprK K₀} {c : K}
+    (h : ExprK.cst c ∈ (e₀.mapC φ').subterms) : ∃ c₀, c = φ' c₀ := by
+  rw [subterms_mapC hφ] at h
+  obtain ⟨x, -, hx⟩ := List.mem_map.mp h
+  cases x <;> simp [ExprK.mapC] at hx
+  exact ⟨_, hx.symm⟩
+
+end Theorem
+
 end Risch.TB.SF
+
+namespace Risch.TB
+
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.M2I SF
+
+/-- **TB-S8a (v3, R1). On SF inputs the tower is symbol-free:** every `wⱼ` of a built certificate's
+tower lifts from `K₀`. Proof: a certificate with a descent passes `towEq` against the descent's
+image (`repOfC_tower`, `towEq_lift`); one without is pass 1's (the fallback's candidates), whose
+checked tower is pass 1's (`pass1_replay`), and every builder step keeps a lifting `K₀` tower
+(`bstep_go_sinv`: the `sfShape` classes of the walk's values, the split's witnesses lifted by base
+change). -/
+theorem sfIn_towerSF (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (hsf : sfIn e₀ = true)
+    (c : RepCertC (FQ k) (FQ (k + nEL e₀))) (hb : buildFQ rep k e₀ = .ok c)
+    (o : RepOutC (FQ k) (FQ (k + nEL e₀)))
+    (h : repOfC (cfFQ rep k (nEL e₀)).ι (nEL e₀) (cfFQ rep k (nEL e₀)).σ
+      (e₀.mapC (cfFQ rep k (nEL e₀)).ι) c = .ok o) :
+    ∀ j : Fin o.n, ∃ w₀ : LvlK (FQ k) o.n, LvlK.mapF (cfFQ rep k (nEL e₀)).ι o.n w₀ = o.T.w j := by
+  have hι : Function.Injective (cfFQ rep k (nEL e₀)).ι := (liftHom k (nEL e₀)).injective
+  obtain ⟨s, hw, hT, hd⟩ := repOfC_tower h
+  suffices hs : ∀ j : Fin s.n, ∃ w₀ : LvlK (FQ k) s.n,
+      LvlK.mapF (cfFQ rep k (nEL e₀)).ι s.n w₀ = s.T.w j by
+    have key : ∀ x : Σ n, TowerK (FQ (k + nEL e₀)) n, x = ⟨s.n, s.T⟩ →
+        ∀ j : Fin x.1, ∃ w₀ : LvlK (FQ k) x.1, LvlK.mapF (cfFQ rep k (nEL e₀)).ι x.1 w₀ = x.2.w j := by
+      rintro x rfl; exact hs
+    exact key ⟨o.n, o.T⟩ hT
+  rcases hd with hd | ⟨T₀, htow⟩
+  swap
+  · exact towEq_lift (liftHom k (nEL e₀)) htow
+  -- a descent-free certificate is pass 1's
+  set sub := (e₀.mapC (cfFQ rep k (nEL e₀)).ι).subterms with hsubdef
+  have hsf' : ∀ x ∈ sub, (sfShape x).2 = true :=
+    sfIn_sub (by rw [sfShape_mapC]; exact hsf)
+  have hcst : ∀ cc, ExprK.cst cc ∈ sub → ∃ c₀, cc = liftHom k (nEL e₀) c₀ :=
+    fun cc hm => cst_mem_mapC hι hm
+  unfold buildFQ buildC buildCT at hb
+  dsimp only at hb
+  rcases loopA_spec (cf := cfFQ rep k (nEL e₀)) (sub := sub) (sub0 := e₀.subterms) (fuelOf e₀) {} false
+      BSt.init .init with ⟨bb, hf⟩ | ⟨bb, hf⟩ | ⟨-, hbp, hgf⟩
+  · split at hb
+    · rename_i hla; rw [hla] at hf; cases hf; split_ifs at hb <;> simp at hb
+    all_goals (rename_i hla; rw [hla] at hf; cases hf)
+  · split at hb
+    · rename_i hla; rw [hla] at hf; cases hf; split_ifs at hb <;> simp at hb
+    all_goals (rename_i hla; rw [hla] at hf; cases hf)
+  split at hb
+  · split_ifs at hb <;> simp at hb
+  all_goals first
+    | (rename_i hla; rw [hla] at hgf; exact hgf.elim)
+    | skip
+  rename_i b1 rn tw hla
+  rw [hla] at hbp
+  -- the candidate is pass 1's
+  have hcand : c.visit = b1.anns ∧ c.ledger = setFlags b1.L b1.anns b1.L := by
+    have hmem : c ∈ [b1.cert (cfFQ rep k (nEL e₀)) sub,
+        { b1.cert (cfFQ rep k (nEL e₀)) sub with descent := none }] ∨
+        ∃ c2 : RepCertC (FQ k) (FQ (k + nEL e₀)), c2.descent.isSome ∧
+          c ∈ [c2, b1.cert (cfFQ rep k (nEL e₀)) sub,
+            { b1.cert (cfFQ rep k (nEL e₀)) sub with descent := none }] := by
+      split_ifs at hb
+      · exact .inl (pickC_mem _ _ _ _ hb)
+      · split at hb
+        · split_ifs at hb with hds
+          · exact .inr ⟨_, hds, pickC_mem _ _ _ _ hb⟩
+          · exact .inl (pickC_mem _ _ _ _ hb)
+        · exact .inl (pickC_mem _ _ _ _ hb)
+    rcases hmem with hmem | ⟨c2, hc2, hmem⟩
+    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hmem
+      rcases hmem with rfl | rfl <;> exact ⟨rfl, rfl⟩
+    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hmem
+      rcases hmem with rfl | rfl | rfl
+      · rw [hd] at hc2; cases hc2
+      · exact ⟨rfl, rfl⟩
+      · exact ⟨rfl, rfl⟩
+  obtain ⟨hfl, hrep⟩ := pass1_replay (cfFQ rep k (nEL e₀)) rn e₀ hbp
+  rw [hcand.1, hcand.2, hfl] at hw
+  rw [hrep] at hw
+  cases hw
+  -- the invariant along pass 1
+  have hinit : SInv (liftHom k (nEL e₀)) sub (StC.init : StC (FQ (k + nEL e₀))) :=
+    ⟨⟨.base, .base⟩, fun pv hpv => absurd hpv (List.not_mem_nil)⟩
+  unfold bpass at hbp
+  obtain ⟨⟨T₀, hT₀⟩, -⟩ := (bpass_go_sinv hsubdef hsf' hcst _ _ _ hinit
+    (fun x hx => by simp at hx) hbp).1
+  intro j
+  exact ⟨T₀.w j, by rw [hT₀.w j, LvlK.mapRH_coe]; rfl⟩
+
+end Risch.TB
