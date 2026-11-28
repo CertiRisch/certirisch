@@ -545,6 +545,7 @@ import Risch.NumField.Bridges
 import Risch.NumField.Service
 import Risch.NumField.Schur
 import Risch.NumField.ServiceProofs
+import Risch.NumField.Realizes
 import Risch.NumField.SubSums
 import Risch.NumField.RemMonic
 import Risch.NumField.Subset
