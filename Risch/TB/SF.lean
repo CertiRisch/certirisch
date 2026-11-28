@@ -725,9 +725,10 @@ theorem apply_sinv {cf : BCfg K₀ K} {e : ExprK K} {sub : List (ExprK K)} (hsub
     {sub0 : List (ExprK K₀)} {b b' : BSt K₀ K} {p : ℕ} {a : AnnC K} {L : List (LedgerE K)}
     {a0 : Option (AnnC K₀ × List (LedgerE K₀))} {gen : Option Bool} {ev : List (ℕ × List ℚ × ℕ × ℕ)}
     {epos : List ℕ} {base : List (Piece K × Bool)} (hI : SInv φ sub b.s)
+    (h : b.apply cf sub sub0 p a L a0 gen ev epos base = .go b')
     (hxf : ∀ node, sub[p]? = some node → xFreeE node = true → AnnXF a)
-    (hW : ∀ u hh, a = .genW u hh → ∃ j a', u = pieceLW j a' ∧ j ≤ b.s.n ∧ BC.LiftsLv φ j a')
-    (h : b.apply cf sub sub0 p a L a0 gen ev epos base = .go b') : SInv φ sub b'.s :=
+    (hW : ∀ u hh, a = .genW u hh → ∃ j a', u = pieceLW j a' ∧ j ≤ b.s.n ∧ BC.LiftsLv φ j a') :
+    SInv φ sub b'.s :=
   visit_SInv hsub hsf hcst hI (apply_fields h).1 hxf hW
 
 theorem child_D_zero {e : ExprK K} {sub : List (ExprK K)} (hsub : sub = e.subterms) {s : StC K}
@@ -894,13 +895,13 @@ theorem logRw_sinv {cf : BCfg K₀ K} {e : ExprK K} {sub : List (ExprK K)} (hsub
   repeat' (split at h)
   all_goals first | (cases h; done) | skip
   all_goals
-    refine ⟨apply_sinv hsub hsf hcst hI
+    refine ⟨apply_sinv hsub hsf hcst hI h
       (xf_logRw hsub hI hn ‹b.s.get (posOf sub c) = some _› ‹spanQS _ (_ / _) = some _›
         ‹logConstAnn _ _ _ _ _ = Except.ok _›)
       (fun u hh ha => by
         obtain ⟨N', k', m', hrw⟩ := logConstAnn_rwL ‹logConstAnn _ _ _ _ _ = Except.ok _›
         rw [hrw] at ha
-        cases ha) h,
+        cases ha),
       hB.mono (apply_n_ge h) (apply_base h)⟩
 
 theorem liftsLv_X (n : ℕ) : BC.LiftsLv φ (n + 1) (CPolynomial.X : Poly (LvlK K n)) :=
@@ -944,5 +945,86 @@ theorem split_lifts {b : BSt K₀ K} (hB : BL φ b) {v : LvlK K b.s.n} (hv : v �
   exact ⟨fun e he => ⟨hq.1, g1 e he⟩, fun x hx => ⟨hq.1, g2 x hx⟩, fun x hx => ⟨hq.1, g3 x hx⟩⟩
 
 end SplitStep
+
+section StepMain
+
+variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [Risch.S2.ConstSpan K₀]
+  [Field K] [DecidableEq K] [CharZero K] [Risch.S2.ConstSpan K] {φ : K₀ →+* K}
+
+/-- **Every builder step keeps TB-S8a's invariant** (`SInv`, `BL`). -/
+theorem bstep_go_sinv {cf : BCfg K₀ K} {rn : BRun K} {e : ExprK K} {sub : List (ExprK K)}
+    (hsub : sub = e.subterms) (hsf : ∀ x ∈ sub, (sfShape x).2 = true)
+    (hcst : ∀ c, ExprK.cst c ∈ sub → ∃ c₀, c = φ c₀) {sub0 : List (ExprK K₀)} {b b' : BSt K₀ K}
+    {p : ℕ} (hI : SInv φ sub b.s) (hB : BL φ b) (h : bstep cf rn sub sub0 b p = .go b') :
+    SInv φ sub b'.s ∧ BL φ b' := by
+  unfold bstep at h
+  dsimp only at h
+  repeat' (split at h)
+  all_goals first | (cases h; done) | skip
+  all_goals try have hfold := ‹List.foldl _ _ _ = BR.go _›
+  all_goals first
+    | exact ⟨apply_sinv hsub hsf hcst hI h (fun _ _ _ => trivial) (fun _ _ ha => nomatch ha),
+        hB.mono (apply_n_ge h) (apply_base h)⟩
+    | exact logRw_sinv hsub hsf hcst ‹sub[p]? = some (.log _)› hI hB h
+    | exact (‹∀ (b' : BSt K₀ K), _ = BR.go b' → False› _ h).elim
+    | (rcases try_genE ‹(_ <|> _) = some _› with ⟨m, hm⟩ | ⟨m, hm⟩ <;>
+        exact (‹∀ (d : ℕ) (cv : List ℤ) (q : K) (m : List ℤ), _ = AnnC.genE d cv q m → False› _ _ _ _ hm).elim)
+    | exact ⟨apply_sinv hsub hsf hcst hI h
+        (fun nd hn hx => (xf_log_none hsub hI ‹sub[p]? = some (.log _)› ‹b.s.get (posOf sub _) = some _›
+          ‹spanQS _ (_ / _) = none› nd hn hx).elim) (fun _ _ ha => nomatch ha),
+        hB.mono (apply_n_ge h) (apply_base h)⟩
+    | exact ⟨apply_sinv hsub hsf hcst hI h
+        (xf_exp_some hsub hI ‹sub[p]? = some (.exp _)› ‹b.s.get (posOf sub _) = some _›
+          ‹spanQS _ (b.s.T.D _) = some _› _) (fun _ _ ha => nomatch ha),
+        hB.mono (apply_n_ge h) (apply_base h)⟩
+    | (cases h
+       have hap := ‹BSt.apply _ _ _ _ _ _ _ _ (some true) _ _ _ = BR.go _›
+       have hn1 : _ = _ := visitC_n (apply_fields hap).1
+       have hS := apply_sinv hsub hsf hcst hI hap
+          (fun nd hn hx => (xf_exp_none hsub hI ‹sub[p]? = some (.exp _)›
+            ‹b.s.get (posOf sub _) = some _› ‹spanQS _ _ = none› nd hn hx).elim)
+          (fun u hh ha => by
+            rcases try_genE ‹(_ <|> _) = some _› with ⟨m, hm⟩ | ⟨m, hm⟩ <;> (rw [hm] at ha; cases ha))
+       have hn2 := apply_n_ge hap
+       have hb2 := apply_base hap
+       refine ⟨hS, fun x hx => ?_⟩
+       · rw [show _ = _ from hb2] at hx
+         rcases List.mem_append.mp hx with hx | hx
+         · exact ⟨(hB x hx).1.trans hn2, (hB x hx).2⟩
+         · rw [List.mem_singleton] at hx
+           subst hx
+           refine ⟨?_, liftsLv_X _⟩
+           show b.s.n + 1 ≤ _
+           rw [hn1]
+           rcases try_genE ‹(_ <|> _) = some _› with ⟨m, hm⟩ | ⟨m, hm⟩ <;> simp [hm, AnnC.pushes])
+    | skip
+  -- the single-piece split
+  all_goals first
+    | (obtain ⟨v₀, k, hk, hvk⟩ := log_arg_F hsub hsf hI ‹sub[p]? = some (.log _)›
+         ‹b.s.get (posOf sub _) = some _› ‹spanQS _ (_ / _) = none› (by assumption)
+       obtain ⟨g1, -⟩ := split_lifts hB (by assumption) hk hvk
+       refine ⟨apply_sinv hsub hsf hcst hI h
+          (fun nd hn hx => (xf_log_none hsub hI ‹sub[p]? = some (.log _)›
+            ‹b.s.get (posOf sub _) = some _› ‹spanQS _ (_ / _) = none› nd hn hx).elim)
+          (fun _ _ ha => nomatch ha), fun x hx => ?_⟩
+       rw [apply_base h] at hx
+       exact ⟨(g1 x hx).1.trans (apply_n_ge h), (g1 x hx).2⟩)
+    | skip
+  -- the split's pushes, then the rewrite
+  all_goals
+    obtain ⟨v₀, k, hk, hvk⟩ := log_arg_F hsub hsf hI ‹sub[p]? = some (.log _)›
+      ‹b.s.get (posOf sub _) = some _› ‹spanQS _ (_ / _) = none› (by assumption)
+    obtain ⟨g1, wsP, hws, g2⟩ := split_lifts hB (by assumption) hk hvk
+    have hfold' : List.foldl (pushF cf sub sub0 p rn) _ _ = _ := hfold
+    rw [hws] at hfold'
+    obtain ⟨f1, f2, f3⟩ := pushF_fold_sinv hsub hsf hcst b.s.n _ _ _
+      (fun u hu => by
+        obtain ⟨pc, hpc, rfl⟩ := List.mem_map.mp hu
+        exact ⟨pc.1, pc.2, rfl, (g2 pc hpc).1, (g2 pc hpc).2⟩) (by exact le_rfl) (by exact hI) hfold'
+    refine logRw_sinv hsub hsf hcst ‹sub[p]? = some (.log _)› f1 (fun x hx => ?_) h
+    rw [f2] at hx
+    exact ⟨(g1 x hx).1.trans f3, (g1 x hx).2⟩
+
+end StepMain
 
 end Risch.TB.SF
