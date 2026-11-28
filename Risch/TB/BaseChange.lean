@@ -169,6 +169,58 @@ theorem sqfPieces_polyMapF (p : CPolynomial A) :
   have := filter_pieces_map φ (Risch.Poly.yun p).zipIdx
   simpa [Function.comp_def] using this
 
+/-! ### The split keeps a property closed under gcd and division -/
+
+/-- **`insertF` keeps a property closed under `gcdMonic` and exact division.** -/
+theorem insertF_closed {F : Type} [Field F] [DecidableEq F] (Q : CPolynomial F → Prop)
+    (hg : ∀ a b, Q a → Q b → Q (CPolynomial.gcdMonic a b)) (hd : ∀ a b, Q a → Q b → Q (a / b)) :
+    ∀ (B : List (CPolynomial F × Bool)) (p : CPolynomial F), (∀ e ∈ B, Q e.1) → Q p →
+      (∀ e ∈ (insertF B p).1, Q e.1) ∧ (∀ x ∈ (insertF B p).2.1, Q x) ∧
+        (∀ x ∈ (insertF B p).2.2, Q x)
+  | [], p, _, hp => by
+    unfold insertF
+    split_ifs <;> simp [hp]
+  | (q, cv) :: B, p, hB, hp => by
+    have hq : Q q := hB _ (List.mem_cons_self ..)
+    have hB' : ∀ e ∈ B, Q e.1 := fun e he => hB e (List.mem_cons_of_mem _ he)
+    unfold insertF
+    dsimp only
+    by_cases h0 : p.natDegree = 0
+    · rw [if_pos h0]; simpa using hB
+    rw [if_neg h0]
+    by_cases h1 : (CPolynomial.gcdMonic q p).natDegree = 0
+    · rw [if_pos h1]
+      obtain ⟨r1, r2, r3⟩ := insertF_closed Q hg hd B p hB' hp
+      refine ⟨?_, r2, r3⟩
+      intro e he
+      rcases List.mem_cons.mp he with rfl | he
+      · exact hq
+      · exact r1 e he
+    rw [if_neg h1]
+    have hgq := hg q p hq hp
+    obtain ⟨r1, r2, r3⟩ := insertF_closed Q hg hd B (p / CPolynomial.gcdMonic q p) hB'
+      (hd p _ hp hgq)
+    refine ⟨?_, ?_, ?_⟩
+    · intro e he
+      simp only [List.cons_append, List.mem_cons, List.mem_append] at he
+      rcases he with rfl | he | he
+      · exact hgq
+      · split_ifs at he
+        · simp at he
+        · simp only [List.mem_singleton] at he; rw [he]; exact hd q _ hq hgq
+      · exact r1 e he
+    · intro x hx
+      simp only [List.mem_append] at hx
+      rcases hx with hx | hx
+      · split_ifs at hx
+        · simp only [List.mem_singleton] at hx; rw [hx]; exact hgq
+        · simp at hx
+      · exact r2 x hx
+    · intro x hx
+      rcases List.mem_cons.mp hx with rfl | hx
+      · exact hgq
+      · exact r3 x hx
+
 end Risch.TB.BC
 
 namespace Risch.TB.BC
@@ -267,5 +319,107 @@ theorem decompLv_cst_mul : ∀ (n : ℕ) (k : K) (_hk : k ≠ 0) (v : LvlK K n),
     rw [leadingCoeff_toPoly, leadingCoeff_toPoly, toPoly_mul', C_toPoly, Polynomial.leadingCoeff_mul,
       Polynomial.leadingCoeff_C]
     exact decompLv_cst_mul n k hk _
+
+section SplitClosed
+
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [Risch.S2.ConstSpan K]
+
+/-- **`splitIn` keeps a per-level property that `insertLv` keeps**: the new base, and the witnesses
+are pieces with the property. -/
+theorem splitIn_closed (Q : (j : ℕ) → PolyLv K j → Prop)
+    (hins : ∀ j (B : List (PolyLv K j × Bool)) (p : PolyLv K j), (∀ e ∈ B, Q j e.1) → Q j p →
+      (∀ e ∈ (insertLv j B p).1, Q j e.1) ∧ (∀ x ∈ (insertLv j B p).2.1, Q j x) ∧
+        (∀ x ∈ (insertLv j B p).2.2, Q j x)) :
+    ∀ (ps : List (Piece K × ℤ)) (B : List (Piece K × Bool)), (∀ e ∈ B, Q e.1.1 e.1.2) →
+      (∀ x ∈ ps, Q x.1.1 x.1.2) →
+      (∀ e ∈ (splitIn B ps).1, Q e.1.1 e.1.2) ∧ ∃ wsP : List (Piece K),
+        (splitIn B ps).2 = wsP.map (fun pc => pieceLW pc.1 pc.2) ∧ ∀ pc ∈ wsP, Q pc.1 pc.2
+  | [], B, hB, _ => ⟨hB, [], rfl, by simp⟩
+  | (⟨j, a⟩, e) :: ps, B, hB, hps => by
+    have hpa : Q j a := hps _ (List.mem_cons_self ..)
+    have hps' : ∀ x ∈ ps, Q x.1.1 x.1.2 := fun x hx => hps x (List.mem_cons_of_mem _ hx)
+    have hL : ∀ e ∈ baseAt B j, Q j e.1 := fun e he =>
+      hB _ (mem_baseAt.mp (show (e.1, e.2) ∈ baseAt B j from he))
+    have hstep := hins j (baseAt B j) a hL hpa
+    simp only [splitIn]
+    generalize insertLv j (baseAt B j) a = r at hstep ⊢
+    obtain ⟨g1, g2, g3⟩ := hstep
+    generalize hBj : (List.map (fun bc => if ((r.2.2.any fun q => PolyLv.beq j bc.1 q) ||
+      r.2.1.any fun q => PolyLv.beq j bc.1 q) = true then (bc.1, true) else bc) r.1) = Bj
+    have hBj : ∀ e ∈ Bj, Q j e.1 := by
+      rw [← hBj]
+      intro e he
+      obtain ⟨bc, hbc, rfl⟩ := List.mem_map.mp he
+      split_ifs <;> exact g1 bc hbc
+    generalize hws : r.2.1 ++ List.filter (fun q => Option.any (fun x => !x.2)
+      (List.find? (fun bc => PolyLv.beq j bc.1 q) r.1)) r.2.2 = ws
+    have hwsQ : ∀ w ∈ ws, Q j w := by
+      rw [← hws]
+      intro w hw
+      rcases List.mem_append.mp hw with hw | hw
+      · exact g2 w hw
+      · exact g3 w (List.mem_of_mem_filter hw)
+    have hB' : ∀ e ∈ setAt B j Bj, Q e.1.1 e.1.2 := by
+      intro pc hpc
+      rcases mem_setAt.mp hpc with ⟨h, -⟩ | ⟨e', he', rfl⟩
+      · exact hB pc h
+      · exact hBj e' he'
+    obtain ⟨hBr, wsP', hws', hQ'⟩ := splitIn_closed Q hins ps (setAt B j Bj) hB' hps'
+    refine ⟨hBr, ws.map (fun w => (⟨j, w⟩ : Piece K)) ++ wsP', ?_, ?_⟩
+    · rw [hws', List.map_append, List.map_map]; rfl
+    · intro pc hpc
+      rcases List.mem_append.mp hpc with hpc | hpc
+      · obtain ⟨w, hw, rfl⟩ := List.mem_map.mp hpc
+        exact hwsQ w hw
+      · exact hQ' pc hpc
+
+end SplitClosed
+
+section Lifts
+
+variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [Field K] [DecidableEq K]
+  [CharZero K] [Risch.S2.ConstSpan K] (φ : K₀ →+* K)
+
+/-- A level-`j` polynomial is the image of one over `K₀`. -/
+def LiftsLv : (j : ℕ) → PolyLv K j → Prop
+  | 0, a => ∃ a₀ : Poly K₀, polyMapF φ a₀ = (show Poly K from a)
+  | j + 1, a => ∃ a₀ : Poly (LvlK K₀ j), polyMapF (LvlK.mapRH φ j) a₀ = (show Poly (LvlK K j) from a)
+
+theorem liftsLv_pieceMap (pc : Piece K₀) : LiftsLv φ (pieceMap φ pc).1 (pieceMap φ pc).2 := by
+  rcases pc with ⟨_ | j, p⟩
+  · exact ⟨p, rfl⟩
+  · exact ⟨p, by show _ = polyMapF (LvlK.mapF φ j) p; rw [← LvlK.mapRH_coe]⟩
+
+theorem insertLv_lifts (j : ℕ) (B : List (PolyLv K j × Bool)) (p : PolyLv K j)
+    (hB : ∀ e ∈ B, LiftsLv φ j e.1) (hp : LiftsLv φ j p) :
+    (∀ e ∈ (insertLv j B p).1, LiftsLv φ j e.1) ∧ (∀ x ∈ (insertLv j B p).2.1, LiftsLv φ j x) ∧
+      (∀ x ∈ (insertLv j B p).2.2, LiftsLv φ j x) := by
+  cases j with
+  | zero =>
+    exact insertF_closed (F := K) (fun q => ∃ a₀ : Poly K₀, polyMapF φ a₀ = q)
+      (fun a b ⟨a₀, ha⟩ ⟨b₀, hb⟩ => ⟨CPolynomial.gcdMonic a₀ b₀, by rw [← gcdMonic_polyMapF, ha, hb]⟩)
+      (fun a b ⟨a₀, ha⟩ ⟨b₀, hb⟩ => ⟨a₀ / b₀, by rw [polyMapF_div, ha, hb]⟩) B p hB hp
+  | succ j =>
+    exact insertF_closed (F := LvlK K j)
+      (fun q => ∃ a₀ : Poly (LvlK K₀ j), polyMapF (LvlK.mapRH φ j) a₀ = q)
+      (fun a b ⟨a₀, ha⟩ ⟨b₀, hb⟩ => ⟨CPolynomial.gcdMonic a₀ b₀, by rw [← gcdMonic_polyMapF, ha, hb]⟩)
+      (fun a b ⟨a₀, ha⟩ ⟨b₀, hb⟩ => ⟨a₀ / b₀, by rw [polyMapF_div, ha, hb]⟩) B p hB hp
+
+/-- **The split over a lifted base, of a lifted argument, lifts**: the new base and every witness. -/
+theorem splitIn_lifts (ps : List (Piece K × ℤ)) (B : List (Piece K × Bool))
+    (hB : ∀ e ∈ B, LiftsLv φ e.1.1 e.1.2) (hps : ∀ x ∈ ps, LiftsLv φ x.1.1 x.1.2) :
+    (∀ e ∈ (splitIn B ps).1, LiftsLv φ e.1.1 e.1.2) ∧ ∃ wsP : List (Piece K),
+      (splitIn B ps).2 = wsP.map (fun pc => pieceLW pc.1 pc.2) ∧ ∀ pc ∈ wsP, LiftsLv φ pc.1 pc.2 :=
+  splitIn_closed (LiftsLv φ) (insertLv_lifts φ) ps B hB hps
+
+/-- **The pieces of a constant times a lifted value lift.** -/
+theorem decompLv_lifts (n : ℕ) (k : K) (hk : k ≠ 0) (v₀ : LvlK K₀ n) :
+    ∀ x ∈ (decompLv n (LvlK.cst n k * LvlK.mapF φ n v₀)).1, LiftsLv φ x.1.1 x.1.2 := by
+  rw [decompLv_cst_mul n k hk, decompLv_mapF]
+  intro x hx
+  obtain ⟨pe, -, rfl⟩ := List.mem_map.mp hx
+  exact liftsLv_pieceMap φ pe.1
+
+end Lifts
 
 end Risch.TB.BC
