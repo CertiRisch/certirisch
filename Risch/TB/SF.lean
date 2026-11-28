@@ -567,6 +567,7 @@ def AnnXF : AnnC K → Prop
   | .plain => True
   | .rwE k _ => ∀ z ∈ k, z = 0
   | .rwL _ k _ => ∀ z ∈ k, z = 0
+  | .genW _ _ => True
   | _ => False
 
 theorem vecOf_zero {k : List ℤ} (h : ∀ z ∈ k, z = 0) (n : ℕ) : vecOf k n = 0 := by
@@ -795,5 +796,71 @@ theorem xf_logRw {e : ExprK K} {sub : List (ExprK K)} (hsub : sub = e.subterms) 
   exact logConstAnn_xf hl (by simp)
 
 end StepHelpers
+
+section Fold
+
+variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [Risch.S2.ConstSpan K₀]
+  [Field K] [DecidableEq K] [CharZero K] [Risch.S2.ConstSpan K] {φ : K₀ →+* K}
+
+theorem pushF_fold_nongo (cf : BCfg K₀ K) (sub : List (ExprK K)) (sub0 : List (ExprK K₀)) (p : ℕ)
+    (rn : BRun K) : ∀ (ws : List (LW K)) (r : BR K₀ K), (∀ bb, r ≠ .go bb) →
+      ws.foldl (pushF cf sub sub0 p rn) r = r
+  | [], _, _ => rfl
+  | u :: ws, r, hr => by
+    rw [List.foldl_cons]
+    have : pushF cf sub sub0 p rn r u = r := by
+      cases r with
+      | go bb => exact absurd rfl (hr bb)
+      | _ => rfl
+    rw [this]; exact pushF_fold_nongo cf sub sub0 p rn ws r hr
+
+/-- One witness push keeps TB-S8a's invariant and the base. -/
+theorem pushF_step_sinv {cf : BCfg K₀ K} {e : ExprK K} {sub : List (ExprK K)} (hsub : sub = e.subterms)
+    (hsf : ∀ x ∈ sub, (sfShape x).2 = true) (hcst : ∀ c, ExprK.cst c ∈ sub → ∃ c₀, c = φ c₀)
+    {sub0 : List (ExprK K₀)} {p : ℕ} {rn : BRun K} {u : LW K} {bb0 bb1 : BSt K₀ K}
+    (hu : ∃ j a, u = pieceLW j a ∧ j ≤ bb0.s.n ∧ BC.LiftsLv φ j a) (hI : SInv φ sub bb0.s)
+    (h : pushF cf sub sub0 p rn (.go bb0) u = .go bb1) :
+    SInv φ sub bb1.s ∧ bb1.base = bb0.base ∧ bb0.s.n ≤ bb1.s.n := by
+  unfold pushF at h
+  dsimp only at h
+  split_ifs at h with h0
+  · cases h; exact ⟨hI, rfl, le_rfl⟩
+  split at h
+  · cases h; exact ⟨hI, rfl, le_rfl⟩
+  split at h
+  · rename_i s' hv
+    cases h
+    have hn := visitC_genW hv
+    refine ⟨visit_SInv hsub hsf hcst hI hv (fun _ _ _ => by simp [AnnXF]) (fun u' hh hu' => ?_), rfl,
+      by show bb0.s.n ≤ s'.n; omega⟩
+    cases hu'
+    exact hu
+  · cases h
+
+/-- **The split's witness pushes keep TB-S8a's invariant**, the base, and raise the level. -/
+theorem pushF_fold_sinv {cf : BCfg K₀ K} {e : ExprK K} {sub : List (ExprK K)} (hsub : sub = e.subterms)
+    (hsf : ∀ x ∈ sub, (sfShape x).2 = true) (hcst : ∀ c, ExprK.cst c ∈ sub → ∃ c₀, c = φ c₀)
+    {sub0 : List (ExprK K₀)} {p : ℕ} {rn : BRun K} (N : ℕ) :
+    ∀ (ws : List (LW K)) (bb0 bb : BSt K₀ K),
+      (∀ u ∈ ws, ∃ j a, u = pieceLW j a ∧ j ≤ N ∧ BC.LiftsLv φ j a) → N ≤ bb0.s.n →
+      SInv φ sub bb0.s → ws.foldl (pushF cf sub sub0 p rn) (.go bb0) = .go bb →
+      SInv φ sub bb.s ∧ bb.base = bb0.base ∧ bb0.s.n ≤ bb.s.n
+  | [], bb0, bb, _, _, hI, h => by cases h; exact ⟨hI, rfl, le_rfl⟩
+  | u :: ws, bb0, bb, hws, hN, hI, h => by
+    rw [List.foldl_cons] at h
+    have hws' : ∀ u ∈ ws, ∃ j a, u = pieceLW j a ∧ j ≤ N ∧ BC.LiftsLv φ j a :=
+      fun u hu => hws u (List.mem_cons_of_mem _ hu)
+    cases hst : pushF cf sub sub0 p rn (.go bb0) u with
+    | go bb1 =>
+      rw [hst] at h
+      obtain ⟨j, a, rfl, hj, hl⟩ := hws u (List.mem_cons_self ..)
+      obtain ⟨h1, h2, h3⟩ := pushF_step_sinv hsub hsf hcst ⟨j, a, rfl, hj.trans hN, hl⟩ hI hst
+      obtain ⟨g1, g2, g3⟩ := pushF_fold_sinv hsub hsf hcst N ws bb1 bb hws' (hN.trans h3) h1 h
+      exact ⟨g1, g2.trans h2, h3.trans g3⟩
+    | _ =>
+      rw [hst, pushF_fold_nongo cf sub sub0 p rn ws _ (fun bb h' => by cases h')] at h
+      cases h
+
+end Fold
 
 end Risch.TB.SF
