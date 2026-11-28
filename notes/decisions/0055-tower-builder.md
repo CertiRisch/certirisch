@@ -1597,6 +1597,93 @@ only the 8 family certificates' ledger-freedom flag would change.
 **Recommendation: (4).** It removes the counterexample with one builder change (TB-D5), no
 statement or interface change, and changes no answer.
 
+**The lead's decision (2026-11-28), verbatim:**
+
+> Decision: alternative (4): witness generators realized as complex
+> logarithms of u near r (exp(θ_u) = u exactly); in logConstAnn, a log
+> rewrite using a witness generator always gets its own fresh log entry
+> standing for some logarithm, branch offset included (TB-D5; at most
+> one per log position, J unchanged; no statement, interface, checker
+> or ledger-kind change). First, on paper in the ADR: (a) the new
+> entries add no restarts (TB-S12's charging unaffected); (b) the
+> complex-exp bookkeeping for exp rewrites matches the ledger's
+> constants; if either fails, stop. Then build it, Probe5 as a guard
+> (it builds, and σₑ ↦ −1 at r = −1), measure (no answer change; report
+> the families' ledger flags), and continue 2b under the 7,000 trigger.
+
+**The rule (TB-D5, `logConstAnn`).** If the rewrite's exponent vector `k` has a nonzero coordinate
+on a witness generator, the builder appends a fresh entry `logK i 1 κ false` (`i = L.length`,
+`κ = vᴺ / Π ρ^k`, the whole constant, with no `splitSym` or `logRel`), and the rewrite is
+`rwL N k (unitV … i 1)`. Otherwise everything is unchanged. A generator's kind is read from the
+visits (the `j`-th pushing annotation is the `j`-th generator).
+
+#### (a) The new entries add no restarts (holds)
+
+A restart comes from one of three requests: a tower rescale, a split or a re-basing.
+
+- **Tower rescales and splits** are decided by the coefficients of `D v` over the tower's `w`'s at
+  an exp node (`spanQS T.w (T.D v)`). The ledger does not enter:
+  - the tower's steps change only by constants (`genE`'s `q`, chosen through `solveZ` over the
+    ledger, has derivative 0);
+  - every value's derivative is unchanged.
+
+  So these requests are the same as before.
+- **Re-basings** are decided by the coordinates of an exp node's constant `Q` over the ledger
+  (`spanQS` over the entries' exponents; `rescaleE` only when every fractional coordinate is on an
+  exp entry). Compare the runs with and without the rule: the fresh entries' symbols `λ` occur only
+  in their own entries and, linearly (`Q` is additive in the log values), in later constants and in
+  the exp entries made from them. Sending every `λ ↦ 0` is a `ℚ`-linear map from the new run's
+  constants and entries to the old run's. So:
+  - `Q` is in the new span iff it is in the old span, so `newE` versus "in span" is unchanged;
+  - the exp entries' coordinates are the old ones (`spanQS`'s solution is the pivoted one, and each
+    `λ` column is independent: its symbol is fresh);
+  - a `λ` coordinate can only add a fractional coordinate on a log entry, and that sends the node
+    to `newE`, which is not a restart.
+
+  So a re-basing request either stays as it was or becomes `newE`; no restart is added.
+
+The fuel argument (TB-S12) is structural: fresh charges, each bounded by its kind and position. It
+does not depend on these choices. The ledger stays within `J = nEL e₀`: one entry at most per exp or
+log position, as before (`bstep_go_grow`).
+
+#### (b) The complex-exp bookkeeping for exp rewrites matches the ledger's constants (holds)
+
+**The realization at a real point** (no `S.E` or `S.Lg` on the witness parts):
+
+- a witness generator `θ_u ↦ ℓ_u`, an analytic logarithm of `u` near `r` (`u` is analytic and nonzero
+  at `r` by argument (i), so `cexp(ℓ_u) = u`);
+- an unsplit log generator `↦ Lg(â)` (principal: `â ∈ P`);
+- an exp generator `↦ E(v̂)`;
+- a fresh entry's symbol `↦ λ̂ := (N·v̂_log − Σ kⱼ·θ̂ⱼ)`, the log node's actual value against the
+  rewrite (with `c = 1`). By construction `cexp(λ̂) = κ̂ = b̂`.
+
+**An exp rewrite's value.** The formal value is `radProdK k rad · cst(combB σ L m)`, from the
+identity `v = combZ k θ + Q` with `Q = combA σ L m − shK k` (pass 1: no shifts). The actual value is
+`S.E(v̂)` with `v̂ ∈ A` (`Defined`), and `S.E = cexp` on `A`. Since `cexp` is a homomorphism
+`(germs, +) → (germs, ×)` with no branch condition,
+
+`cexp(v̂) = Π cexp(θ̂ⱼ)^{kⱼ} · Π cexp(âᵢ)^{mᵢ}`.
+
+**Each factor is the image of the formal one:**
+
+- `cexp(θ̂ⱼ)` is the radical's image:
+  - an exp generator: `cexp(arg) = t̂`;
+  - an unsplit log generator: `cexp(Lg â) = â`;
+  - a witness generator: `cexp(ℓ_u) = u`;
+- `cexp(âᵢ)` is the entry's `b`-side, which is what `combB` multiplies:
+  - an exp entry: `σ = E(a)`;
+  - a principal log entry: `cexp(c·Lg(b)/c) = b`;
+  - a fresh entry: `cexp(λ̂) = κ̂`;
+  - an absolute entry: `Lg(b²)/2` with `cexp = ±b`. The flag's existing rule (`absEven`: even
+    coefficients only) makes the sign disappear, as before.
+
+So the formal value specializes to the actual value exactly. The log rewrites hold by the choice of
+`λ̂`, and their other entries are as before. The only new ingredient is complex exp and log on germs
+for the witness parts. It is used only by TB-S8/TB-S6's realization, since certificates with a
+witness generator claim nothing (`withW`).
+
+Both checks hold; building.
+
 
 ## Signed off (2026-11-25): the confirmation of TB-S12 and the fixes before stage 2
 
