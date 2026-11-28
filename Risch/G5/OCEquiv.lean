@@ -24,7 +24,8 @@ lemma yOC_root : aeval (yOC C) C.toPoly = 0 :=
 noncomputable def ocHom : AdjoinRoot C.toPoly →+* OC C :=
   AdjoinRoot.lift (algebraMap ℚ[X] (OC C)) (yOC C) (by rw [← aeval_def]; exact yOC_root C)
 
-lemma ocHom_root : ocHom C (AdjoinRoot.root _) = yOC C := AdjoinRoot.lift_root _
+lemma ocHom_root : ocHom C (AdjoinRoot.root _) = yOC C :=
+  Risch.G5.K.ocHom_rootK C
 
 lemma ocHom_of (a : ℚ[X]) : ocHom C (AdjoinRoot.of _ a) = algebraMap ℚ[X] (OC C) a :=
   Risch.G5.K.ocHom_ofK C a
