@@ -2,10 +2,11 @@
 
 Test/K0Wrappers.lean checks `type_of% Wrap.X = type_of% GC.X` for each pinned ℚ statement. Each
 control appends one equation that must NOT hold and requires the file to fail there:
-  W1 a wrapper against a different pinned statement (L_eq_bot vs L_basis);
+  W1 the wrapper against a different statement (checkPrin_complete vs checkPrin_complete_of; debt 21
+     S3 folded in the other wrappers, so W1 and W4 no longer name Risch.K0.Wrap copies);
   W2 the generic phiInf_unique at K = ℚ against ℚ's (amendment C's third condition: not the same type);
   W3 the generic IsExpansion-based exists_expansion at K = ℚ against ℚ's (different witness type);
-  W4 a wrapper against a pinned statement with one hypothesis fewer (val_bridge vs val_bridge_inf).
+  W4 a pinned statement against one with one hypothesis fewer (val_bridge vs val_bridge_inf).
 
 It also runs the controls of Test/K0WrapperDeps.lean (no wrapper's proof reaches a pinned Q theorem
 except through its statement; ADR 0057 amendments review M-1). Each control inserts declarations at the
@@ -41,6 +42,10 @@ and every theorem in `Risch.K0.DivCtl` inserted here. Its controls:
   E5 (honest) a proof reaching irreducible_atInf only through the constructor of a structure its
      statement names (SuppFacts, whose fields need the Fact instance at infinity): accepted (the walk
      reads a structure's constructors as part of what a statement means; debt 21 S2).
+Debt 21 S3 extends the scope to the places modules and requires every pinned theorem but G5's to be
+in it. Its control:
+  F1 a places-layer pinned theorem (span_eq_integralClosure) used by a proof that also uses
+     Risch.GC.K, beyond its statement: flagged.
 
 Run from the repository root: python3 scripts/test_k0_wrappers.py
 """
@@ -56,14 +61,14 @@ import proclimit  # noqa: E402  (Lean's memory cap, CLAUDE.md rule 18)
 
 SRC = 'Test/K0Wrappers.lean'
 CONTROLS = [
-    ('W1 L_eq_bot against L_basis',
-     'example : type_of% @Risch.K0.Wrap.L_eq_bot = type_of% @Risch.GC.L_basis := rfl'),
+    ('W1 checkPrin_complete against checkPrin_complete_of',
+     'example : type_of% @Risch.K0.Wrap.checkPrin_complete = type_of% @Risch.G5.checkPrin_complete_of := rfl'),
     ('W2 generic phiInf_unique at Q against Q\'s',
      'example : type_of% @Risch.GC.K.phiInf_unique (K := ℚ) = type_of% @Risch.GC.phiInf_unique := rfl'),
     ('W3 generic exists_expansion at Q against Q\'s',
      'example : type_of% @Risch.GC.K.exists_expansion (K := ℚ) = type_of% @Risch.GC.exists_expansion := rfl'),
     ('W4 val_bridge against val_bridge_inf',
-     'example : type_of% @Risch.K0.Wrap.val_bridge = type_of% @Risch.GC.val_bridge_inf := rfl'),
+     'example : type_of% @Risch.GC.val_bridge = type_of% @Risch.GC.val_bridge_inf := rfl'),
 ]
 
 DEPS = 'Test/K0WrapperDeps.lean'
@@ -95,6 +100,11 @@ DIV_CONTROLS = [
      f'theorem Risch.K0.DivCtl.okE5 {HYP2} {SUPP} (h : Risch.GC.SuppFacts C B mc Bi mci s) :\n'
      '    Risch.GC.SuppFacts C B mc Bi mci s :=\n'
      '  (fun _ => ⟨h.1, h.2, h.3, h.4, h.5, h.6, h.7⟩) Risch.GC.K.irrQZ\n'),
+    ('F1 a places pinned theorem through a K-using proof', 'Risch.K0.DivCtl.badF1',
+     f'theorem Risch.K0.DivCtl.badF1 {HYP2} (B : Risch.GC.OrderBasis) (c : Risch.GC.MaxCert)\n'
+     '    (h : Risch.GC.checkMax C B c = true) : True :=\n'
+     '  (fun _ _ => trivial) Risch.GC.K.irrQZ (Risch.GC.span_eq_integralClosure C B c h)\n',
+     'Risch.GC.span_eq_integralClosure', 'beyond their statements'),
 ]
 
 DEPS_CONTROLS = [
