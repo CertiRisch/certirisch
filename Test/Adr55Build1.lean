@@ -193,4 +193,17 @@ def probe5 : E := .inv (.add (.exp (.mul (q (1/2)) (.log (.zpow X 2)))) (.neg X)
     | _ => false
   | .error _ => false
 
+-- (stage 2b, the lead 2026-11-28, the extended rule) Probe6: once a witness generator exists every
+-- log rewrite gets a fresh entry, so `A₁ = log(exp(½·log(x²))·(−1)·x⁻¹)` no longer reuses `σₑ`
+-- through `splitSym` (its formal value was `λ/2`, its actual value `0`); the input builds
+-- (`0055-draft/s2b/Probe6.lean`).
+def probe6W : E := .mul (.exp (.mul (q (1/2)) (.log (.zpow X 2)))) (.inv X)
+def probe6A : E := .log (.mul (.exp (.mul (q (1/2)) (.log (.zpow X 2)))) (.mul (q (-1)) (.inv X)))
+def probe6 : E := .inv (.add probe6W (.neg (.exp probe6A)))
+#guard sfIn probe6
+#guard (buildFQ repT 0 probe6).isOk
+#guard match buildFQ repT 0 probe6 with
+  | .ok c => (c.ledger.filter fun en => match en with | .logK .. => true | _ => false).length == 2
+  | .error _ => false
+
 end Risch.TB.Build1Tests

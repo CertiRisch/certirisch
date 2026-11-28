@@ -1760,9 +1760,7 @@ theorem relCheck_spec {κ0 : K} {lg : List (ℕ × K)} {o : Option (ℕ × List 
 def logConstAnn' (cf : BCfg K₀ K) (b : BSt K₀ K) (N : ℕ) (k : List ℤ) (κ : K) :
     Except RefuseC (AnnC K × List (LedgerE K) × Bool) :=
   let L := b.L
-  let wfl : List Bool := b.anns.filterMap fun pa => match pa.2 with
-    | .genE .. | .genL _ => some false | .genW .. => some true | _ => none
-  if (List.range k.length).any (fun j => k.getD j 0 != 0 && wfl.getD j false) then
+  if b.anns.any (fun pa => match pa.2 with | .genW .. => true | _ => false) then
     if L.length < cf.J then
       .ok (.rwL N k (unitV (L.length + 1) L.length 1), L ++ [.logK L.length 1 κ false], true)
     else .error (.internal "ledger full")
