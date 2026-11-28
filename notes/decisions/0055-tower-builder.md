@@ -1856,6 +1856,97 @@ case; the `rwL` cases): about 700. The `undefined` exits, including `κ₀² = 1
 2,100–2,500 for this part. With L3 + L4, L5 and the assembly (2,000–2,500), stage 2b would end at
 6,300–7,200 lines, against the 7,000 trigger. Stage 2b stands at about 2,200 lines.
 
+#### The lead's decision (2026-11-28), verbatim
+
+> Go: the support invariant on pass states (each pass's ledger and
+> shifts built only from K₀ and the symbols created so far), symbol
+> values defined in creation order; Probe7 as a guard. Trigger stays at
+> 7,000; report at the ~3,500 checkpoint with a re-projection. Compare
+> the family re-measurement with the earlier run when it finishes
+> (answers and ledger flags) and report with the fallback sample run.
+
+#### The support invariant: built (`f7ce46f0`, `cdf9e886`)
+
+- **Probe7 is a permanent guard** (`2802f35f`, `Test/Adr55Build1.lean`): it is `sfIn`, builds with
+  no `genW`, and has the ledger `[expK 0 2, logK 1 1 (1 + σ₀)]`. A negative control (`b = 1 + 2σ₀`)
+  fails the guard.
+- **`Risch/TB/Support.lean`** (about 900 lines, within the 800–1,200 estimate), along any field hom
+  `φ : F →+* K`:
+  - `SupS`: the tower and the visited values are images, and the shifts are in `φ`'s range;
+  - `LedC`: each entry's own constants (`c` and `b` of a log entry, `a` of an exp entry) are in
+    range, and its index equals its position;
+  - `SymF`: the first `n` symbols are in range.
+
+  The theorems:
+  - **`bstep_sup`**: every builder step's carried state keeps `LedC` using the old symbols alone, and
+    is supported once its own symbols are. New constants come from three places: `constOfK` of
+    lifted data (`cst_mem_range`, `constOfK_mem_range`), `splitSym`'s checked `κ₀ = κ / Πσⱼ^{nⱼ}`
+    (`logConstAnn_sup`), and the visits' own checks (`q − shK = combA`).
+  - **`bpass_go_pinv`**: for a family of subfields `Fs t`, a state with at most `t` entries is
+    supported along `Fs t`, and entry `i`'s constants lie in `Fs i`. A pass either ends in such a
+    state, or its result is a step from one (the refusing step).
+
+  Axioms: `propext`, `Classical.choice`, `Quot.sound`. `lake build Risch` passes.
+
+#### Family re-measurement under the extended rule (`71a8a620`)
+
+All nine family logs (`~/scratch/adr55/s2b/spike3/logs/`) are **byte-identical** to the
+alternative-(4) run at `d614f7c7` (`spike2`). Compared with the run before alternative (4)
+(`spike`), the same 9 entries differ as recorded above.
+
+- **Ledger flags:** unchanged from alternative (4). The 9 entries are not free. 7 have no descent, for
+  the reasons diagnosed above.
+- **Answers:** the runner records the certificate's shape (`abs`/`gen`, `n`, `L`, `nW`, `free`), not
+  the integrator's answer. The rule fires only on runs with a witness generator, and those answer
+  `withW` before and after. So no answer changes, and there is no `integral`/`notElementary` flip.
+
+#### A gap in the proof route: TB-S6's `undefined` clause off `sfIn` after a witness generator (2026-11-28)
+
+**What the specialization needs at a `genW` visit.** The witness generator's value is an analytic
+log of its piece's value `û` at `r`. That exists only if `û` is analytic and nonzero at `r`.
+Argument (i) proves this for `sfIn` inputs: its step 1 uses `sfShape`, and step 3 uses the shapes'
+consequence that every piece is a divisor in `K₀[x]` of a log argument's numerator or denominator, or
+`X` at an exp level.
+
+**TB-S6's `undefined` clause is claimed for every input** (`¬ ValidC e₀`). Off `sfIn`, after the
+split pushes a witness generator, a piece can vanish at `r` while the log argument stays in `P`. For
+example, two pieces whose zeros cancel once the symbols are specialized. The exact specialization
+then stops at that `genW`. A later formal zero (`inv`, `zpow`, `log` of formal `0`) has no proof
+route.
+
+**This is not a counterexample.** Mathematically the clause is still likely true: the identity holds
+at nearby points where the pieces don't vanish, and it carries over by continuation. But that route
+(the semantics of `cS` near `r`, and the identity theorem) is new work, estimated at 800–1,500 lines.
+
+**The same visits, in class.** Argument (i)'s step 2 (in class, every piece is in `K₀[x]` or is `X`
+at an exp level) also makes the witness generators' values canonical: they are a polynomial over
+`κ(K₀)` evaluated at `X`, or the exp generator's own value. That fixes the fresh symbols' values in
+creation order. Step 2 is not part of TB-S8a, which shows only that pieces lift along `ι`. It needs
+its own proof, estimated at 300–500 lines.
+
+**Options for the off-`sfIn` case** (the lead's decision):
+
+- **(A) Definition change (TB-D5)**, like v5's rule for `rootOverLog`: off `sfIn`, a formal-zero
+  refusal after a witness generator answers `outOfScope "not sfIn"`, which claims nothing. Measured:
+  no sample or family entry refuses `undefined` (0 of 169 sample entries so far, 0 family entries),
+  so no answer changes. Cost: small.
+- **(B)** Prove the continuation route: 800–1,500 lines.
+- **(C)** Restrict TB-S6's `undefined` clause to `sfIn` inputs (a statement change).
+
+Recommended: (A).
+
+**Re-projection (under (A)).** Stage 2b stands at **2,976** Lean lines under `Risch/`. Remaining:
+
+| part | lines |
+|---|---|
+| specialization before the first witness generator (reuse `SpecInvC.visit` with `S = cS r` and principal symbol values) | ~400 |
+| symbol values in creation order, and `P0` (`exists_psi`) | ~300 |
+| after the first witness generator: complex identities, the `genW` case, fresh `rwL`, step 2's shapes, argument (i)'s nonvanishing, and the values' agreement in creation order | 1,200–1,600 |
+| the `undefined` exits, including `κ₀² = 1` | ~300 |
+| L3 + L4, L5, TB-S8's assembly | 2,000–2,500 |
+
+That gives **7,200–8,100**, over the 7,000 trigger. Under (B), add 800–1,500.
+
 
 ## Signed off (2026-11-25): the confirmation of TB-S12 and the fixes before stage 2
 
