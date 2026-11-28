@@ -913,6 +913,59 @@ its 7,800 trigger.
 > passes, start 2b (L2 with TB-S8a's base change, L3 + L4, L5, TB-S8's
 > assembly), trigger 6,300 lines with the checkpoint report at ~3,500.
 
+**Stage 2a merged** (2026-11-28): `5076e01`, record `7c763229` (local CI passed, 36 min).
+
+### Stage 2b: the plan's realization step fails at split pieces (stopped, 2026-11-28)
+
+**Why stopped (stop trigger 5, read for L3/L5).** TB-S8's paper proof (`b5-spike.md` §4.2) needs, at
+every builder state, a realization (I3): a differential ring hom `φ` from the state's level to
+`M(r)` sending each value to its germ (`RealizationK`: a hom on the whole level, `M(r)`'s constants
+`ℂ`). L5 (the fractional case, which excludes `rootOverLog` and the tower rescales, hence `"repeat"`)
+and the `undefined` exits both use it. It does not exist when a split piece vanishes or has a pole at
+`r`: a witness generator `θ_u = log u` needs a primitive of `φ(u)′/φ(u)` in `M(r)`, which has residue
+`ord_r φ(u)`, and meromorphic germs at `r` have no `log (x − r)`.
+
+This happens on in-class `sfIn` inputs, because `decompLv` normalizes level by level (numerator made
+monic, leading coefficient recursed downward), and even coprime pieces can vanish together:
+
+- `a = ((x − 1)·eˣ + 1)²`, `e₀ = exp(½·log a)`, `r = 1` (`a(1) = 1 > 0`): the split's pieces are
+  `x − 1` (a zero at 1) and `t + 1/(x − 1)` (a pole at 1), both with exponent 2 (from `decompLv`'s
+  definition, `Builder.lean:100`);
+- `a = ((eˣ − 1)/x)²`, `r = 0`: the pieces `t − 1` and `x` both vanish at 0, so no normalization of
+  the pieces avoids this.
+
+TB-S8's conclusion holds on both inputs (after the split the exponent is integral, `rwE`). What fails
+is the proof route: a later fractional case on the same run needs `φ` on a level that contains
+these `θ_u`.
+
+**Repairs** (each outside the plan):
+
+1. Realize into `L₁ = M(r)(ℓ)` with `ℓ′ = 1/(x − r)`, a transcendental primitive. Every nonzero germ
+   is `(x − r)ᵐ·h` with `h(r) ≠ 0`, so it has a log in `L₁`. Needs: the derivation on `RatFunc (M r)`
+   and `L₁`'s constants `= ℂ` (residues: `1/(x − r)` is not a derivative in `M(r)`), and logs of
+   nonvanishing analytic germs. ChainTrans is still used in `M(r) ⊂ L₁`.
+2. Move to a nearby point `r′` where all the pieces are analytic and nonzero: an injective
+   differential hom from the germs meromorphic on a common disk to `M(r′)` (identity theorem), and
+   the class's values transported.
+3. A statement change (for example the class at a generic point), which changes the signed-off TB-S8
+   and the interface's `complete`.
+
+**Re-estimate of 2b with repair 1** (raw):
+
+| piece | lines |
+|---|---|
+| `L₁`, constants and logs | 700–1,200 |
+| the realization of partial states, witness generators included | 500–1,000 |
+| L2 (purity, base change) | 600–1,200 |
+| L5 | 300–600 |
+| `undefined`, including `κ₀² = 1` (the partial ledger's positivity) | 300–600 |
+| the `"repeat"` exclusion (splits syntactic; the re-basing across passes) | 300–900 |
+| TB-S8a | 1,300–1,800 |
+| assembly and statement check | 400–700 |
+| **total** | **4,400–8,000** |
+
+Against 6,300.
+
 
 ## Signed off (2026-11-25): the confirmation of TB-S12 and the fixes before stage 2
 
