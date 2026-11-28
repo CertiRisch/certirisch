@@ -1498,6 +1498,105 @@ is why it surfaced only now.
 - or the class restricted (for example to points where every split piece is positive), a statement
   change to TB-S8 and the interface's `complete`.
 
+**The lead's request (2026-11-28), verbatim:**
+
+> Before deciding, a short design spike (no library changes): option 1
+> made concrete: witness generators realized as log|u| (same derivative
+> u′/u, so the tower's algebra is unchanged), with exp(k·θ_u) =
+> (ε_u·u)^k for a formal sign constant ε_u (value ±1 fixed by the
+> realization point), recorded as a ledger entry of a new kind. Report:
+> (1) the paper argument that TB-S8 and TB-S6's undefined clause then
+> hold, including Probe5 building; (2) how ε's relation ε² = 1 is used
+> (at realization only, or also by the builder); (3) measured on the
+> sample and families: how many inputs would gain sign entries and so
+> get non-free ledgers (answers claiming nothing), versus today;
+> (4) any alternative you find cheaper. Then stop for my decision.
+
+#### Design spike: signs of witness generators (2026-11-28; no library changes)
+
+**(1) Option 1: the paper argument.**
+
+- **The change.**
+  - A witness push for a piece `u` becomes the step `log(σ_j·u)`: `σ_j` is a fresh symbol, and a
+    ledger entry of a new kind says `σ_j² = 1`.
+  - The derivative is unchanged (`(σu)′/(σu) = u′/u`), so the tower's algebra is unchanged. But the
+    radical is now `σ_j·u`, so every exp rewrite gives `exp(k·θ_u) = (σ_j·u)^k` with no change to
+    `rwE`.
+  - At a real point `r`, `u` is real, analytic and nonzero (argument (i); `κ` is real), so it has a
+    sign `ε_u`. The realization sends `θ_u ↦ Lg(ε_u·u)` (`ε_u·u ∈ P`) and `σ_j ↦ ε_u`.
+- **Exactness.** Every formal value then maps to its actual value:
+  - `E(θ_u) = ε_u·u`, which is the image of the radical;
+  - the log values `Lg(a) = Σ eᵢ·Lg(εᵢ·uᵢ) + Lg|c|` are principal real logs of positive germs, so
+    they are additive, and the absolute flags handle the constant;
+  - the specialization is the partial walk's (`LocalSpec`, as TB-S2a), extended by the witness steps
+    (`extend_log`, with `τ = Lg(ε·u)`).
+- **The `undefined` exits.** A formal zero at an `inv`, `zpow` or `log` argument specializes to an
+  actual zero, which `Defined` excludes. So:
+  - TB-S8 has no `undefined` exit on in-class inputs;
+  - TB-S6's meaning ("defined at no real point") holds, since the formal zero is a zero at every
+    point.
+
+  The `κ₀² = 1` branch is as before (`not_neg_mem_P`).
+- **Probe5 builds.** The witness push for `x` gives the step `log(σx)`, so `log(x²) = 2θ + λ`, where
+  `λ` is a log entry for `κ₀ = σ⁻²`. Then `exp(½·log(x²))` has the value `σ·x` up to `E(λ/2)`, and
+  `inv(σx − x)` is formally nonzero. At `r = −1`, with `σ ↦ −1`, the value is `−x`, which is right.
+- **The cost.** One symbol per witness generator. `J = nEL e₀` has one slot per exp/log position, and
+  one split can produce several pieces, so `J` must grow, by a bound computable from the input (for
+  example the `x`-degree of the log arguments). `J` appears in the signed statements' types
+  (`FQ (k + nEL e₀)` in TB-S6, S7, S8, S8a and `TowerBuilderFQ`), so this is an interface and
+  statement change. The other changes are a TB-D3/TB-D4 change (the `genW` annotation carries the
+  sign symbol's index; `visitC` pushes `log(σ·u)`) and a new ledger kind.
+
+**(2) Where `ε² = 1` is used.** Only at realization (`σ ↦ ±1`). The builder cannot use it: `K′` is a
+field, and in a field `σ² = 1` forces `σ = ±1`, a sign the builder cannot know. So `σ` stays a free
+symbol in the builder, and expressions such as `κ₀ = σ⁻²` get ordinary log entries (still one per
+log position). The cost of the relation is the new ledger kind's meaning, read only by the
+realization.
+
+**(3) Measured** (the families: the spike's runner files under `~/scratch/adr55/s2b/spike/`, at
+`96e3628c`; the sample: the runner's `nW` field in the last full run, `p_tbdraft_s2fb.jsonl`, and in the
+current one so far).
+
+| | inputs | built | with a witness generator | would gain a sign entry (an odd exponent on a witness generator) | of those, free ledgers today |
+|---|---|---|---|---|---|
+| families (F0–F2, G0–G5) | 1,593 | 1,558 | 15 | 14 | 8 |
+| sample | 200 | 164 | 0 | 0 | 0 |
+
+Every input with a witness generator is already answered `withW` (`integrateC`), whose meaning is
+`True`: it claims nothing whatever its ledger. **So neither option changes any answer's claim**;
+only the 8 family certificates' ledger-freedom flag would change.
+
+**(4) A cheaper alternative: branch entries, no new symbols.**
+
+- **The change.** Realize a witness generator as a complex logarithm of `u` near `r` (any analytic
+  branch; `u` is analytic and nonzero at `r`, argument (i)). Then `exp(θ_u) = u` exactly: no sign
+  symbol, and `exp(k·θ_u) = u^k` with complex exp.
+- **What it costs.** The branch shows up only in log rewrites that use a witness generator, as an
+  offset in `2πiℤ` (`Lg(x⁴) = 4·θ_x − 4πi` at `r < 0`). The rule (a TB-D5 change in `logConstAnn`):
+  a log rewrite whose exponent vector touches a witness generator always gets its own fresh log
+  entry for its `κ₀`, even `κ₀ = 1`. That entry's symbol stands for some logarithm of `κ₀` (the
+  branch offset included), read only by the realization. It is at most one entry per log position,
+  so it fits `J = nEL e₀`.
+- **Probe5 builds.**
+  - `log(x²) = 2θ_x + λ` (`λ` a fresh entry, `κ₀ = 1`);
+  - `exp(½·log(x²))` has `Q = λ/2`, fractional on a log entry, so `newE` gives `σₑ = E(λ/2)`, and
+    the value is `σₑ·x`;
+  - `inv(σₑx − x)` is formally nonzero;
+  - at `r = −1`: `λ ↦ −2πi` and `σₑ ↦ −1`, so the value is `−x`.
+- **The `undefined` exits** are as in (1): exact specialization, with complex exp and log on germs
+  in place of `S.E` and `S.Lg` for the witness parts.
+- **Unchanged:** no signed statement, interface, `J`, checker or ledger kind changes. The entry's
+  relaxed meaning matters only for certificates with a witness generator, which claim nothing
+  (`withW`); TB-S1, S2, S7 and S10–S11 exclude them (`hW`).
+- **Answers:** none changes. The same 15 family inputs (at most) gain an entry (`b = 1` is torsion,
+  so `ledgerFreeB` turns false); they already claim nothing.
+- **To check before building:** that `logConstAnn`'s other branches (`logRel`, `κ₀² = 1`) are bypassed
+  for these rewrites, which needs a paper check of TB-S12's charging (none expected: no restart is
+  added); and that the realization's complex-exp bookkeeping for `rwE` matches `combB`'s constants.
+
+**Recommendation: (4).** It removes the counterexample with one builder change (TB-D5), no
+statement or interface change, and changes no answer.
+
 
 ## Signed off (2026-11-25): the confirmation of TB-S12 and the fixes before stage 2
 
