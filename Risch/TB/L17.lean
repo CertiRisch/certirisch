@@ -1,4 +1,5 @@
 import Risch.TB.Fuel
+import Risch.TB.Base
 
 /-!
 # ADR 0055, stage 2: L1 + L7 (the builder never answers `internal` on pass 1's descent-free certificate)
@@ -1891,7 +1892,8 @@ theorem bstep_ne_internal {cf : BCfg K₀ K} {rn : BRun K} {sub : List (ExprK K)
     {e : ExprK K} (hsub : sub = e.subterms) {b b' : BSt K₀ K} {p : ℕ} (hp : p < sub.length)
     (hP : P1Inv cf sub (List.range p) b) (hS : ∀ y ∈ b.s.sh, y = 0) (hrn : rn.shift = [])
     (hsc : ∀ q, lookD rn.scale q 1 ≠ 0) (hed : ∀ q, lookD rn.ediv q 1 ≠ 0)
-    (hJ : ∀ c, sub[p]? = some (.exp c) ∨ sub[p]? = some (.log c) → b.L.length < cf.J) {m : String}
+    (hJ : ∀ c, sub[p]? = some (.exp c) ∨ sub[p]? = some (.log c) → b.L.length < cf.J)
+    (hB : BaseOK b.s.n b.base) (hc : BCov b.s b.base) {m : String}
     (h : bstep cf rn sub sub0 b p = .fail (.internal m) b') : False := by
   obtain ⟨hw, ⟨hJ', hidx, hdat, hlone⟩, hreg, hf⟩ := hP
   have hg := get_none_of_fst hf
@@ -2018,26 +2020,183 @@ theorem bstep_ne_internal {cf : BCfg K₀ K} {rn : BRun K} {sub : List (ExprK K)
           (fun v' hv' => by rw [hv] at hv'; cases hv'; assumption)
           (fun v' hv' => by rw [hv] at hv'; cases hv'; rw [‹spanQS _ _ = some _›]; rfl) h)
       | skip
+    -- the split: L6 (`split_cover`)
+    all_goals try have hfold := ‹List.foldl _ _ _ = BR.go _›
+    all_goals
+      obtain ⟨bb, hbb, hext, hbase, hL, -, -, v', hv', hv'0, hsp'⟩ :=
+        split_cover cf sub sub0 p rn b hB hc v ‹¬v = 0› (posOf sub c) hv
     all_goals first
-      | (have hgo := foldl_pred (fun r : BR K₀ K => ∃ bb, r = .go bb) _ ?_ _ _ ⟨_, rfl⟩
-         · rw [h] at hgo; obtain ⟨_, hbb⟩ := hgo; cases hbb
-         · intro acc u hacc
-           obtain ⟨bb, rfl⟩ := hacc
-           dsimp only
-           split
-           · exact ⟨_, rfl⟩
-           · split
-             · exact ⟨_, rfl⟩
-             · split
-               · exact ⟨_, rfl⟩
-               · exfalso
-                 rename_i hne _ _ herr
-                 simp only [visitC, hne, ↓reduceDIte, pure, Except.pure] at herr
-                 cases herr)
-      | skip
-    all_goals sorry
+      | (-- the pushes never fail
+         have h' : List.foldl (pushF cf sub sub0 p rn) _ _ = _ := h
+         rw [hbb] at h'; cases h')
+      | (have h' : List.foldl (pushF cf sub sub0 p rn) _ _ = _ := hfold
+         rw [hbb] at h'
+         injection h' with h''
+         subst h''
+         have hreg' : IsRegularTowerK bb.s.T := by
+           refine foldl_go_inv _ (fun bb : BSt K₀ K => IsRegularTowerK bb.s.T) ?_ _ _ ?_ _ hbb
+           · intro acc u hacc bb' hf
+             cases acc with
+             | go bb =>
+               unfold pushF at hf
+               dsimp only at hf
+               split at hf
+               · exact hacc _ (by rw [hf])
+               · split at hf
+                 · exact hacc _ (by rw [hf])
+                 · split at hf
+                   · rename_i s' hvis
+                     cases hf
+                     exact visitC_regular (hacc bb rfl) hvis (by intros; simp_all) (by intros; simp_all)
+                       (fun u' hh' ha => by cases ha; assumption)
+                   · cases hf
+             | _ => simp [pushF] at hf
+           · intro bb hbb; cases hbb; exact hreg
+         have hfst' : List.map Prod.fst bb.s.val = List.map Prod.fst b.s.val := by
+           refine foldl_go_inv _ (fun bb : BSt K₀ K => bb.s.val.map Prod.fst = b.s.val.map Prod.fst) ?_ _ _
+             ?_ _ hbb
+           · intro acc u hacc bb' hf
+             cases acc with
+             | go bb =>
+               unfold pushF at hf
+               dsimp only at hf
+               split at hf
+               · exact hacc _ (by rw [hf])
+               · split at hf
+                 · exact hacc _ (by rw [hf])
+                 · split at hf
+                   · rename_i s' hvis
+                     cases hf
+                     have h1 := hacc bb rfl
+                     have h2 := visitC_fst_of hvis
+                     simp only [AnnC.isW, ite_true, List.append_nil] at h2
+                     simp only [h2, h1]
+                   · cases hf
+             | _ => simp [pushF] at hf
+           · intro bb hbb; cases hbb; rfl
+         refine logRw_ne_internal hsub hn (hfst'.trans hf) hreg' (by rw [hL]; exact hflags)
+           (by rw [hL]; exact hJ c (.inr hn)) (fun v'' h'' => ?_) (fun v'' h'' => ?_) h
+         · rw [hv'] at h''; cases h''; exact hv'0
+         · rw [hv'] at h''; cases h''; exact (InSp_iff _ _).mpr hsp')
 
 end NoInternalMain
+
+
+/-! ## L6: the base invariant along a pass -/
+
+section BaseInv
+
+variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+  [Field K] [DecidableEq K] [CharZero K] [ConstSpan K]
+
+theorem apply_base {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)} {b b' : BSt K₀ K}
+    {p : ℕ} {a : AnnC K} {L : List (LedgerE K)} {a0 : Option (AnnC K₀ × List (LedgerE K₀))}
+    {gen : Option Bool} {ev : List (ℕ × List ℚ × ℕ × ℕ)} {epos : List ℕ} {base : List (Piece K × Bool)}
+    (h : b.apply cf sub sub0 p a L a0 gen ev epos base = .go b') : b'.base = base := by
+  unfold BSt.apply at h
+  cases hv : visitC cf.σ L sub b.s p a with
+  | error m => rw [hv] at h; cases h
+  | ok s' => rw [hv] at h; cases h; rfl
+
+theorem apply_ext {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)} {b b' : BSt K₀ K}
+    {p : ℕ} {a : AnnC K} {L : List (LedgerE K)} {a0 : Option (AnnC K₀ × List (LedgerE K₀))}
+    {gen : Option Bool} {ev : List (ℕ × List ℚ × ℕ × ℕ)} {epos : List ℕ} {base : List (Piece K × Bool)}
+    (h : b.apply cf sub sub0 p a L a0 gen ev epos base = .go b') : Ext b.s b'.s :=
+  visitC_ext (apply_fields h).1
+
+theorem apply_binv {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)} {b b' : BSt K₀ K}
+    {p : ℕ} {a : AnnC K} {L : List (LedgerE K)} {a0 : Option (AnnC K₀ × List (LedgerE K₀))}
+    {gen : Option Bool} {ev : List (ℕ × List ℚ × ℕ × ℕ)} {epos : List ℕ}
+    (hB : BaseOK b.s.n b.base) (hc : BCov b.s b.base)
+    (h : b.apply cf sub sub0 p a L a0 gen ev epos b.base = .go b') :
+    BaseOK b'.s.n b'.base ∧ BCov b'.s b'.base := by
+  rw [apply_base h]
+  exact ⟨hB.mono (apply_ext h).1, hc.ext (apply_ext h) hB⟩
+
+theorem logRw_base {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)} {b b' : BSt K₀ K}
+    {p : ℕ} {c : ExprK K} (h : bstep.logRw cf sub sub0 b p c = .go b') :
+    Ext b.s b'.s ∧ b'.base = b.base := by
+  unfold bstep.logRw at h
+  dsimp only at h
+  repeat' (split at h)
+  all_goals first | (cases h; done) | skip
+  all_goals exact ⟨apply_ext h, apply_base h⟩
+
+theorem logRw_binv {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)} {b b' : BSt K₀ K}
+    {p : ℕ} {c : ExprK K} (hB : BaseOK b.s.n b.base) (hc : BCov b.s b.base)
+    (h : bstep.logRw cf sub sub0 b p c = .go b') : BaseOK b'.s.n b'.base ∧ BCov b'.s b'.base := by
+  obtain ⟨he, hb⟩ := logRw_base h
+  rw [hb]
+  exact ⟨hB.mono he.1, hc.ext he hB⟩
+
+theorem visitC_genE_shape {σ : List K} {L : List (LedgerE K)} {sub : List (ExprK K)} {s s' : StC K}
+    {p : ℕ} {d : ℕ} {c : List ℤ} {q : K} {m : List ℤ} (h : visitC σ L sub s p (.genE d c q m) = .ok s') :
+    ∃ arg f, s' = s.push (.exp arg) p 0 f := by
+  obtain ⟨-, hv⟩ := visitC_ok (fun u hh h => by cases h) h
+  cases hv
+  exact ⟨_, _, rfl⟩
+
+theorem visitC_genL_shape {σ : List K} {L : List (LedgerE K)} {sub : List (ExprK K)} {s s' : StC K}
+    {p : ℕ} {hh : K} {c : ExprK K} {v : LvlK K s.n} (h : visitC σ L sub s p (.genL hh) = .ok s')
+    (hn : sub[p]? = some (.log c)) (hv : s.get (posOf sub c) = some v) :
+    ∃ hv0 f, s' = s.push (.log v hv0) p hh f := by
+  obtain ⟨-, hvis⟩ := visitC_ok (fun u hh h => by cases h) h
+  cases hvis with
+  | genL b vb hv0 hh hn' hb =>
+    rw [hn] at hn'
+    cases hn'
+    rw [hv] at hb
+    cases hb
+    exact ⟨hv0, _, rfl⟩
+
+/-- **L6: the base invariant is kept by every step.** -/
+theorem bstep_go_base {cf : BCfg K₀ K} {rn : BRun K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)}
+    {e : ExprK K} (hsub : sub = e.subterms) {b b' : BSt K₀ K} {p : ℕ}
+    (hf : b.s.val.map Prod.fst = List.range p)
+    (hB : BaseOK b.s.n b.base) (hc : BCov b.s b.base) (h : bstep cf rn sub sub0 b p = .go b') :
+    BaseOK b'.s.n b'.base ∧ BCov b'.s b'.base := by
+  unfold bstep at h
+  dsimp only at h
+  repeat' (split at h)
+  all_goals first | (cases h; done) | skip
+  all_goals try have hfold := ‹List.foldl _ _ _ = BR.go _›
+  all_goals first
+    | exact apply_binv hB hc h
+    | exact logRw_binv hB hc h
+    | exact (‹∀ (b' : BSt K₀ K), _ = BR.go b' → False› _ h).elim
+    | (rcases try_genE ‹(_ <|> _) = some _› with ⟨m, hm⟩ | ⟨m, hm⟩ <;>
+        exact (‹∀ (d : ℕ) (cv : List ℤ) (q : K) (m : List ℤ), _ = AnnC.genE d cv q m → False› _ _ _ _ hm).elim)
+    | (cases h
+       have hap := ‹BSt.apply _ _ _ _ _ _ _ _ (some true) _ _ _ = BR.go _›
+       have hv := (apply_fields hap).1
+       have hb1 := apply_base hap
+       rcases try_genE ‹(_ <|> _) = some _› with ⟨m, hm⟩ | ⟨m, hm⟩ <;>
+       · rw [hm] at hv
+         obtain ⟨arg, f, hs1⟩ := visitC_genE_shape hv
+         have key := exp_X_ok b.s b.base hB hc arg p f
+         rw [← hs1, ← hb1] at key
+         exact key)
+    | skip
+  -- the single-piece split
+  all_goals first
+    | (obtain ⟨hv0, f, hs1⟩ := visitC_genL_shape (apply_fields h).1 ‹sub[p]? = some (.log _)›
+         ‹b.s.get (posOf sub _) = some _›
+       rw [hs1, apply_base h]
+       exact single_cover b.s b.base hB hc _ _ _ ‹(decompLv b.s.n _).1 = [(_, 1)]› _
+         ‹(splitIn b.base (decompLv b.s.n _).1).2 = [_]› p _ f)
+    | skip
+  -- the split's pushes, then the rewrite (L6)
+  all_goals
+    have hgv := ‹b.s.get (posOf sub _) = some _›
+    obtain ⟨bb, hbb, hext, hbase, hL, hB', hc', -⟩ :=
+      split_cover cf sub sub0 p rn b hB hc _ (by assumption) _ hgv
+    have h' : List.foldl (pushF cf sub sub0 p rn) _ _ = _ := hfold
+    rw [hbb] at h'
+    injection h' with h''
+    subst h''
+    exact logRw_binv hB' hc' h
+
+end BaseInv
 
 
 /-! ## The run's choices: shifts empty, scales and divisors nonzero -/
@@ -2195,7 +2354,7 @@ theorem reached_runOK {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (Ex
 end Choices
 
 
-/-! ## L1 + L7: a pass never answers `internal` (L6 pending) -/
+/-! ## L1 + L7 (with L6): a pass never answers `internal` -/
 
 section PassNoInternal
 
@@ -2228,7 +2387,8 @@ theorem grow_le {cf : BCfg K₀ K} {rn : BRun K} {sub : List (ExprK K)} {sub0 : 
 
 /-- The invariants of pass 1 before position `p`. -/
 def PInv (cf : BCfg K₀ K) (sub : List (ExprK K)) (p : ℕ) (b : BSt K₀ K) : Prop :=
-  P1Inv cf sub (List.range p) b ∧ (∀ y ∈ b.s.sh, y = 0) ∧ b.L.length ≤ cntEL sub p
+  P1Inv cf sub (List.range p) b ∧ (∀ y ∈ b.s.sh, y = 0) ∧ b.L.length ≤ cntEL sub p ∧
+    BaseOK b.s.n b.base ∧ BCov b.s b.base
 
 theorem bpass_go_ne_internal (cf : BCfg K₀ K) (rn : BRun K) (hrn : RunOK rn) {sub : List (ExprK K)}
     (sub0 : List (ExprK K₀)) {e : ExprK K} (hsub : sub = e.subterms) (hJt : cntEL sub sub.length ≤ cf.J) :
@@ -2239,13 +2399,14 @@ theorem bpass_go_ne_internal (cf : BCfg K₀ K) (rn : BRun K) (hrn : RunOK rn) {
   | zero => intro p b _ _ m b' h; simp [bpass.go] at h
   | succ k ih =>
     intro p b hpk hI m b' h
-    obtain ⟨hP, hS, hcnt⟩ := hI
+    obtain ⟨hP, hS, hcnt, hB, hbc⟩ := hI
     rw [List.range'_succ, bpass.go] at h
     have hp : p < sub.length := by omega
     cases hst : bstep cf rn sub sub0 b p with
     | go b1 =>
       rw [hst] at h
-      refine ih (p + 1) b1 (by omega) ⟨?_, bstep_go_sinv hrn.1 hS hst, ?_⟩ m b' h
+      refine ih (p + 1) b1 (by omega) ⟨?_, bstep_go_sinv hrn.1 hS hst, ?_,
+        bstep_go_base hsub hP.2.2.2 hB hbc hst⟩ m b' h
       · obtain ⟨hw, hl, hr, hf⟩ := hP
         exact ⟨bstep_go_winv hw hst, bstep_go_linv hl hst, bstep_go_rinv hr hst,
           by rw [bstep_go_fst hst, hf, List.range_succ]⟩
@@ -2254,7 +2415,7 @@ theorem bpass_go_ne_internal (cf : BCfg K₀ K) (rn : BRun K) (hrn : RunOK rn) {
       rw [hst] at h
       cases h
       all_goals
-        refine bstep_ne_internal hsub hp hP hS hrn.1 hrn.2.1 hrn.2.2 (fun c hc => ?_) hst
+        refine bstep_ne_internal hsub hp hP hS hrn.1 hrn.2.1 hrn.2.2 (fun c hc => ?_) hB hbc hst
         have hEL : isELat sub p = true := by unfold isELat; rcases hc with hc | hc <;> rw [hc]
         have h1 := cntEL_mono sub (show p + 1 ≤ sub.length by omega)
         rw [cntEL_succ, hEL] at h1
@@ -2334,7 +2495,7 @@ theorem isEL_mapC {K₀' : Type} [Field K₀'] [DecidableEq K₀'] (φ : K₀' �
     isEL (x.mapC φ) = isEL x := by cases x <;> rfl
 
 /-- **TB-S6's `internal` clause (stage 2a, L1 + L7): the builder never answers `internal`**, on every
-input and for every representative (L6 pending: one `sorry` in `bstep_ne_internal`). -/
+input and for every representative. -/
 theorem buildFQ_ne_internal (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (m : String) :
     buildFQ rep k e₀ ≠ .error (.internal m) := by
   have hι : Function.Injective (cfFQ rep k (nEL e₀)).ι := (liftHom k (nEL e₀)).injective
@@ -2352,7 +2513,7 @@ theorem buildFQ_ne_internal (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (m : S
     refine bpass_go_ne_internal _ rn (reached_runOK hr) e₀.subterms rfl hJt _ 0 _ (by omega) ?_ w b' h
     exact ⟨⟨rfl, ⟨Nat.zero_le _, fun i e he => by simp at he, fun e he => by simp at he,
         fun i hi => by simp at hi⟩, IsRegularTowerK.base, rfl⟩, fun y hy => by simp [StC.init] at hy,
-        by simp⟩
+        by simp, BaseOK.nil _, BCov.nil _⟩
   unfold buildFQ buildC buildCT
   dsimp only
   rcases loopA_spec (cf := cfFQ rep k (nEL e₀)) (sub := (e₀.mapC (cfFQ rep k (nEL e₀)).ι).subterms)

@@ -1284,6 +1284,11 @@ def BaseOK (N : ℕ) (B : List (Piece K × Bool)) : Prop :=
 /-- **The base invariant's coverage**: every piece flagged covered is covered. -/
 def BCov (s : StC K) (B : List (Piece K × Bool)) : Prop := ∀ pc ∈ B, pc.2 = true → Cov s pc.1
 
+theorem BaseOK.nil (N : ℕ) : BaseOK N ([] : List (Piece K × Bool)) :=
+  ⟨by simp, fun j => by cases j <;> exact List.Pairwise.nil⟩
+
+theorem BCov.nil (s : StC K) : BCov s ([] : List (Piece K × Bool)) := fun _ h => absurd h (List.not_mem_nil)
+
 theorem BaseOK.mono {N N' : ℕ} (h : N ≤ N') {B : List (Piece K × Bool)} (hB : BaseOK N B) :
     BaseOK N' B :=
   ⟨fun pc hpc => ⟨(hB.1 pc hpc).1.trans h, (hB.1 pc hpc).2⟩, hB.2⟩
