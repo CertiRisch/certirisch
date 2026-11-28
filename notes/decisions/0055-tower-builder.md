@@ -1158,6 +1158,67 @@ Raw estimates, with the triggers at the calibrated (×1.5) upper end:
 
 2b-i is built on branch `adr55-stage2b`.
 
+### Correction (2026-11-28): neither gap arises on `sfIn` inputs (stopped)
+
+**My error.** Both gap reports said the failing inputs were in class. Neither report checked
+`sfIn`, which TB-S8 assumes (`hsf`). Machine-checked (`0055-draft/s2b/Probe3.lean`, `#eval` over
+`ℚ`):
+
+- `sfIn` is `false` on both gap-1 examples. `((x − 1)eˣ + 1)²` and `((eˣ − 1)/x)²` add an exp value
+  to a rational function, which is class `T`.
+- `sfIn` is `true` on gap 2's example (`exp(½·log A₁) + exp(½·log A₂)`).
+
+**Why neither gap arises in `sfIn`.** `sfShape` restricts the shapes:
+
+- `P` is the rational functions of `x` over `K₀`;
+- `F` is products and powers of `P`, `F` (exp values) and `C` (`x`-free constants);
+- an exp's argument is `P`, `S` or `C`;
+- a log's argument is `P`, `F` or `C`.
+
+So by induction over the walk:
+
+1. **Every log argument's value is `c·R(x)·Π t_j^{k_j}`:**
+   - `c` is a `K′`-constant;
+   - `R` is a rational function over `K₀`;
+   - the `t_j` are exp generators.
+
+   An exp value is `genE`'s `t`, or `rwE`'s `e^q·Π t^k·Π a^k`, where the `a` are log generators'
+   arguments, which have this shape again, or level-0 pieces.
+2. **Hence `decompLv`'s pieces are level-0 polynomials** (Yun's factors of `R`'s numerator and
+   denominator) and, at exp levels, the radical `X` (with multiplicity). A log level has degree 0.
+   `insertF`'s refinement keeps both kinds: gcds of level-0 polynomials, and `X` against the base's
+   covered `X`. So every witness generator is `log u` for a squarefree `u ∈ K₀[x]`.
+3. **Gap 1 does not arise.** Where `a` is defined at `r`, `a(r)` is finite and nonzero, and each `t`
+   is analytic and nonzero there (exp of an analytic germ), so `R(r)` is finite and nonzero.
+   `R`'s numerator and denominator are coprime over `ℂ`, because gcd commutes with `κ`. So no piece
+   vanishes at `r`, and gcds of pieces don't either. `log u` has a primitive in `M(r)`
+   (`exists_primitive_germ`), and the realization goes into `M(r)` itself, as planned.
+4. **Gap 2 does not arise.** Each piece's image is in `ℂ(X) ⊆ F_p` (level 0) or is `φ(t) ∈ F_p`. The
+   image can still be larger than `F_p` (gap 2's example creates `log x`), but L5 needs only
+   `F_p ⊆ ℂ(φ(level))` and the pieces in `F_p`, and both hold. Repair (a)'s general argument
+   (above) is correct but not needed in `sfIn`: there, it is item 1's shape lemma.
+
+**Consequences.**
+
+- Repair 1 (`M(r)(ℓ)`, `Risch/TB/LogExt.lean`, 193 lines, `e9c38e33`) is not needed.
+- Repair (a) shrinks to the shape lemma, which is part of TB-S8a's walk induction.
+- The "four repairs" recorded above should read two: the `"repeat"` refusal and the `buildCT`
+  fallback.
+- The 2b split and its triggers were set on the wrong premise; a re-estimate is below.
+
+**Re-estimate of 2b** (raw):
+
+| piece | lines |
+|---|---|
+| TB-S8a: the walk's shape invariant, with item 1 and the `x`-free builder fact; its part (c) reduces to level-0 pieces of symbol-free `R` | 800–1,300 |
+| the realization of pass-1 states in `M(r)`, witness generators included | 500–1,000 |
+| L2 (purity in `ℂ(φ(level))`, the base change to `ℂ`) | 500–1,000 |
+| L3 + L4, L5 | 600–1,200 |
+| `undefined` and `κ₀² = 1` | 300–600 |
+| the `"repeat"` exclusion at re-basings (no paper argument yet) | 300–900 |
+| assembly and the statement check | 400–700 |
+| **total** | **3,400–6,700** |
+
 
 ## Signed off (2026-11-25): the confirmation of TB-S12 and the fixes before stage 2
 
