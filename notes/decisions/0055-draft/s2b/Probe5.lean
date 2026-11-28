@@ -19,3 +19,14 @@ def res (e : E) : String := match buildFQ repT 0 e with
 #eval res e₀
 #eval passesC (cfFQ repT 0 (nEL e₀)) e₀
 end Risch.TB.Probe5
+namespace Risch.TB.Probe5
+open Risch Risch.TB Risch.FF Risch.M2I Risch.S2 Risch.PF
+def ledgerS (e : E) : String := match buildFQ repT 0 e with
+  | .ok c =>
+    let cf := cfFQ repT 0 (nEL e)
+    toString (c.ledger.map fun en => match en with
+      | .logK i cc b ab => s!"logK {i} c1={decide (cc = 1)} b1={decide (b = 1)} abs={ab}"
+      | .expK i a => s!"expK {i} a=σ0/2:{decide (a = cf.σ.getD 0 0 / 2)}")
+  | .error _ => "-"
+#eval ledgerS e₀
+end Risch.TB.Probe5

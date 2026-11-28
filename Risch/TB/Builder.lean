@@ -265,6 +265,16 @@ exp entries, a relation with the log entries is used when one is checked, else a
 def logConstAnn (cf : BCfg K₀ K) (b : BSt K₀ K) (N : ℕ) (k : List ℤ) (κ : K) :
     Except RefuseC (AnnC K × List (LedgerE K) × Bool) :=
   let L := b.L
+  -- (stage 2b, the lead 2026-11-28, alternative (4)) a rewrite using a witness generator gets its
+  -- own fresh entry for the whole constant: its symbol stands for some logarithm of `κ` (the
+  -- witness generators are complex logarithms of their pieces; the branch offset is absorbed here)
+  let wfl : List Bool := b.anns.filterMap fun pa => match pa.2 with
+    | .genE .. | .genL _ => some false | .genW .. => some true | _ => none
+  if (List.range k.length).any (fun j => k.getD j 0 != 0 && wfl.getD j false) then
+    if L.length < cf.J then
+      .ok (.rwL N k (unitV (L.length + 1) L.length 1), L ++ [.logK L.length 1 κ false], true)
+    else .error (.internal "ledger full")
+  else
   let ex := L.zipIdx.filterMap fun ei => match ei.1 with
     | .expK j _ => some (ei.2, cf.σ.getD j 0) | _ => none
   let lg := L.zipIdx.filterMap fun ei => match ei.1 with

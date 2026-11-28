@@ -261,6 +261,10 @@ PERTURB = [
      "| .logK .. => true | _ => false)) && !(rn.charged.contains (1, p)) then",
      "| .logK .. => true | _ => false)) then",
      "another definition (the re-basing fallback, the lead 2026-11-28)"),
+    ("TB-D5 logConstAnn without the witness rule (alternative (4))",
+     "  if (List.range k.length).any (fun j => k.getD j 0 != 0 && wfl.getD j false) then",
+     "  if false then",
+     "another definition (the fresh entry for rewrites using a witness generator, the lead 2026-11-28)"),
     ("TB-D5 buildCT preferring pass 1's certificate",
      "pick [c2, c1, c1']", "pick [c1, c2, c1']", "another definition (the fallback's order)"),
 ]
