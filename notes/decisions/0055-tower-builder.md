@@ -764,7 +764,10 @@ None was observed:
 Its log entries are all exact by construction: each is created at a visit where it is the only log
 entry with an odd coefficient.
 
-**Re-measurement** at `ca766d75`: running; fallback counts and answer comparison below when done.
+**Re-measurement at `ca766d75` (done).** No answer changed and no input used a fallback (`fallback used: 0`):
+
+- the sample: all 200 entries equal the previous run's (146 `abs`, 18 `gen`, 36 timeouts);
+- the families: every log of F0–F2 and G0–G5 identical line for line, with `fallback=0` throughout.
 
 ### The line-count checkpoint and the split of stage 2 (2026-11-27)
 
