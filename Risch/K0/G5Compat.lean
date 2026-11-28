@@ -314,6 +314,93 @@ theorem rischG5K_toK (prod : Prod5) (inp : TorInput5) (b : Bounds5) :
   · rfl
   · rcases searchG5 prod inp b <;> rfl
 
+
+/-! ## Injectivity of the certificate readings (for the run's provenance) -/
+
+theorem PlaceW.toK_injective : Function.Injective PlaceW.toK := by
+  rintro ⟨⟩ ⟨⟩ h
+  simp only [PlaceW.toK, PlaceWK.mk.injEq, Prod.mk.injEq] at h
+  obtain ⟨⟨rfl, rfl⟩, rfl, ⟨rfl, rfl⟩, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ := h
+  rfl
+
+theorem FibreW.toK_injective : Function.Injective FibreW.toK := by
+  rintro ⟨⟩ ⟨⟩ h
+  simp only [FibreW.toK, FibreWK.mk.injEq, (List.map_injective_iff.2 PlaceW.toK_injective).eq_iff]
+    at h
+  obtain ⟨rfl, rfl, rfl⟩ := h
+  rfl
+
+theorem SRep.toK_injective : Function.Injective SRep.toK := by
+  have h1 : Function.Injective (List.map PlaceW.toK) := List.map_injective_iff.2 PlaceW.toK_injective
+  have h2 : Function.Injective (Option.map (List.map PlaceW.toK)) := Option.map_injective h1
+  rintro ⟨⟩ ⟨⟩ h
+  simp only [SRep.toK, SRepK.mk.injEq, (List.map_injective_iff.2 h2).eq_iff, h2.eq_iff] at h
+  obtain ⟨rfl, rfl⟩ := h
+  rfl
+
+theorem KCert5.toK_injective : Function.Injective KCert5.toK := by
+  rintro ⟨⟩ ⟨⟩ h
+  simp only [KCert5.toK, KCert5K.mk.injEq, (List.map_injective_iff.2 FibreW.toK_injective).eq_iff,
+    SRep.toK_injective.eq_iff, GoodWK.mk.injEq] at h
+  obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl, ⟨h1, h2⟩, rfl, rfl⟩ := h
+  cases ‹GoodW›; cases ‹GoodW›
+  simp_all
+
+theorem TCert5.toK_injective : Function.Injective TCert5.toK := by
+  rintro ⟨⟩ ⟨⟩ h
+  simp only [TCert5.toK, TCert5K.mk.injEq, (List.map_injective_iff.2 FibreW.toK_injective).eq_iff,
+    SRep.toK_injective.eq_iff] at h
+  obtain ⟨rfl, rfl, rfl, rfl⟩ := h
+  rfl
+
+theorem toK_eq_refused (r : G5Result) (x : G5Refuse) : G5Result.toK r = .refused x ↔ r = .refused x := by
+  rcases r with _ | _ | _ <;> simp [G5Result.toK]
+
+theorem prodToK_inl (prod : Prod5) (inp : TorInput5) (p : ℕ) (c : KCert5) :
+    prodToK prod inp (TorInput5.toK inp) p = some (.inl (KCert5.toK c)) ↔ prod inp p = some (.inl c) := by
+  unfold prodToK
+  rcases prod inp p with _ | c' | t
+  · simp
+  · simp [KCert5.toK_injective.eq_iff]
+  · simp
+
+theorem prodToK_inr (prod : Prod5) (inp : TorInput5) (p : ℕ) (t : TCert5) :
+    prodToK prod inp (TorInput5.toK inp) p = some (.inr (TCert5.toK t)) ↔ prod inp p = some (.inr t) := by
+  unfold prodToK
+  rcases prod inp p with _ | c | t'
+  · simp
+  · simp
+  · simp [TCert5.toK_injective.eq_iff]
+
+theorem stepG5K_none (prod : Prod5) (inp : TorInput5) (p : ℕ) :
+    stepG5K irrQZ degOnePrimeQ (prodToK prod inp) (TorInput5.toK inp) p = none ↔
+      stepG5 prod inp p = none := by
+  rw [stepG5K_toK, Option.map_eq_none_iff]
+
+/-! ## `discRank5` -/
+
+theorem prime_of_checkK5 (inp : TorInput5) (c : KCert5) (h : checkK5 inp c = true) :
+    c.p.Prime ∧ c.p % inp.C.n = 1 := by
+  unfold checkK5 at h
+  rcases hs : Risch.G5.superF inp.C with _ | f
+  · simp [hs] at h
+  · simp only [hs, Bool.and_eq_true] at h
+    have hg := h.1.1.1.1.1.1.1.2
+    simp only [goodRed5, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hg
+    exact ⟨hg.1.1.1.1.1.1.1, hg.1.1.1.1.1.2⟩
+
+theorem discRank5K_toK' (inp : TorInput5) (c : KCert5) [Fact c.p.Prime]
+    (ha : degOnePrimeQ.atPrime c.p inp.C.n = some (Rp c.p)) :
+    discRank5K irrQZ degOnePrimeQ (TorInput5.toK inp) (KCert5.toK c) = discRank5 inp c := by
+  unfold discRank5K discRank5
+  rw [show (KCert5.toK c).p = c.p from rfl, show (TorInput5.toK inp).C = inp.C from rfl, ha,
+    superF_eq]
+  rcases Risch.G5.superF inp.C with _ | f
+  · rfl
+  · simp only [TorInput5.toK, KCert5.toK, repS_toK, extSK_toK, getD_toK, ratPtK_toK, degEK_toK,
+      goodRed5K_eq, baseOKK_toK, checkMults_toK, discAllK_toK, ← checkSupp_toK, taylorMK_eq,
+      leftInvPK_eq]
+
 /-! ## The meaning -/
 
 theorem pessTorsion_iff (C : Risch.GC.Curve) [Fact (Irreducible C.toPolyK)] (s : Risch.GC.WSupp)
