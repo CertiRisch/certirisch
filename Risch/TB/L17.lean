@@ -2039,4 +2039,159 @@ theorem bstep_ne_internal {cf : BCfg K₀ K} {rn : BRun K} {sub : List (ExprK K)
 
 end NoInternalMain
 
+
+/-! ## The run's choices: shifts empty, scales and divisors nonzero -/
+
+section Choices
+
+variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+  [Field K] [DecidableEq K] [CharZero K] [ConstSpan K]
+
+/-- A restart's recorded scales and divisors are denominators, hence nonzero. -/
+theorem bstep_restart_den {cf : BCfg K₀ K} {rn : BRun K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)}
+    {b : BSt K₀ K} {p : ℕ} :
+    (∀ upd p' b', bstep cf rn sub sub0 b p = .rescale upd p' b' → ∀ x ∈ upd, x.2.1 ≠ 0) ∧
+    (∀ upd p' b', bstep cf rn sub sub0 b p = .rescaleE upd p' b' → ∀ x ∈ upd, x.2 ≠ 0) := by
+  refine ⟨fun upd p' b' h => ?_, fun upd p' b' h => ?_⟩ <;>
+  · unfold bstep at h
+    dsimp only at h
+    repeat' (split at h)
+    all_goals first | (cases h; done) | skip
+    all_goals first
+      | (simpa [BR.isGF] using apply_isGF' h)
+      | (simpa [BR.isGF] using logRw_isGF' h)
+      | (have hgf := foldl_isGF' h ?_ trivial
+         · simp [BR.isGF] at hgf
+         · intro acc u hacc
+           cases acc with
+           | go bb =>
+             dsimp only
+             split
+             · trivial
+             · split
+               · trivial
+               · split <;> trivial
+           | _ => exact hacc)
+      | (cases h
+         intro x hx
+         simp only [List.mem_cons, List.mem_map, List.mem_filter] at hx
+         rcases hx with rfl | ⟨j, -, rfl⟩
+         · first
+             | exact (Rat.den_pos _).ne'
+             | (rename_i u hu
+                obtain ⟨e, -, he⟩ := List.exists_of_findSome?_eq_some hu
+                obtain ⟨cl, -, rfl⟩ := Option.map_eq_some_iff.mp he
+                exact (Rat.den_pos _).ne')
+         · exact (Rat.den_pos _).ne')
+      | (cases h
+         intro x hx
+         simp only [List.mem_map, List.mem_filter] at hx
+         obtain ⟨j, -, rfl⟩ := hx
+         exact (Rat.den_pos _).ne')
+      | skip
+    all_goals done
+
+
+theorem lookD_filter_append {α : Type} (l : List (ℕ × α)) (p q : ℕ) (x d : α) :
+    lookD ((l.filter (·.1 ≠ p)) ++ [(p, x)]) q d = if q = p then x else lookD l q d := by
+  unfold lookD
+  rw [List.find?_append]
+  by_cases hq : q = p
+  · subst hq
+    have : (l.filter (·.1 ≠ q)).find? (·.1 = q) = none := by
+      rw [List.find?_eq_none]; intro y hy; simp at hy ⊢; exact hy.2
+    rw [this]; simp
+  · have : (l.filter (·.1 ≠ p)).find? (·.1 = q) = l.find? (·.1 = q) := by
+      rw [List.find?_filter]
+      congr 1; funext y; by_cases hy : y.1 = q <;> simp [hy] <;> omega
+    rw [this, ite_eq_right_iff.mpr (fun h => absurd h hq)]
+    cases l.find? (·.1 = q) <;> simp [Ne.symm hq]
+
+theorem mergeE_ne_zero (old upd : List (ℕ × ℕ)) (hold : ∀ q, lookD old q 1 ≠ 0) (hupd : ∀ x ∈ upd, x.2 ≠ 0) :
+    ∀ q, lookD (mergeE old upd) q 1 ≠ 0 := by
+  unfold mergeE
+  induction upd generalizing old with
+  | nil => exact hold
+  | cons x upd ih =>
+    simp only [List.foldl_cons]
+    refine ih _ ?_ (fun y hy => hupd y (by simp [hy]))
+    intro q
+    rw [lookD_filter_append]
+    split_ifs
+    · exact Nat.mul_ne_zero (hold _) (hupd x (by simp))
+    · exact hold q
+
+theorem mergeScale_ne_zero (old : List (ℕ × ℕ) × List (ℕ × List (ℕ × ℤ))) (upd : List (ℕ × ℕ × List (ℕ × ℤ)))
+    (hold : ∀ q, lookD old.1 q 1 ≠ 0) (hupd : ∀ x ∈ upd, x.2.1 ≠ 0) :
+    ∀ q, lookD (mergeScale old upd).1 q 1 ≠ 0 := by
+  unfold mergeScale
+  induction upd generalizing old with
+  | nil => exact hold
+  | cons x upd ih =>
+    simp only [List.foldl_cons]
+    refine ih _ ?_ (fun y hy => hupd y (by simp [hy]))
+    intro q
+    simp only
+    rw [lookD_filter_append]
+    split_ifs
+    · exact Nat.mul_ne_zero (hold _) (hupd x (by simp))
+    · exact hold q
+
+/-- The run's choices along pass 1's restarts. -/
+def RunOK (rn : BRun K) : Prop :=
+  rn.shift = [] ∧ (∀ q, lookD rn.scale q 1 ≠ 0) ∧ (∀ q, lookD rn.ediv q 1 ≠ 0)
+
+theorem bpass_go_den (cf : BCfg K₀ K) (rn : BRun K) (sub : List (ExprK K)) (sub0 : List (ExprK K₀)) :
+    ∀ (ps : List ℕ) (b : BSt K₀ K),
+      (∀ upd p' b', bpass.go cf rn sub sub0 ps b = .rescale upd p' b' → ∀ x ∈ upd, x.2.1 ≠ 0) ∧
+      (∀ upd p' b', bpass.go cf rn sub sub0 ps b = .rescaleE upd p' b' → ∀ x ∈ upd, x.2 ≠ 0) := by
+  intro ps
+  induction ps with
+  | nil =>
+    intro b
+    refine ⟨fun _ _ _ h => ?_, fun _ _ _ h => ?_⟩ <;> (rw [bpass.go] at h; cases h)
+  | cons p ps ih =>
+    intro b
+    rw [bpass.go]
+    cases hst : bstep cf rn sub sub0 b p with
+    | go b1 => exact ih b1
+    | rescale upd p' b' =>
+      refine ⟨fun u q bb h => ?_, fun u q bb h => ?_⟩
+      · simp only at h; cases h; exact bstep_restart_den.1 _ _ _ hst
+      · simp only at h; cases h
+    | rescaleE upd p' b' =>
+      refine ⟨fun u q bb h => ?_, fun u q bb h => ?_⟩
+      · simp only at h; cases h
+      · simp only at h; cases h; exact bstep_restart_den.2 _ _ _ hst
+    | _ => refine ⟨fun _ _ _ h => ?_, fun _ _ _ h => ?_⟩ <;> (simp only at h; cases h)
+
+theorem reached_runOK {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)} {rn : BRun K}
+    (hr : Reached cf sub sub0 rn) : RunOK rn := by
+  induction hr with
+  | init => exact ⟨rfl, fun q => by simp [lookD], fun q => by simp [lookD]⟩
+  | @step rn rn' tw tw' b _ hstep ih =>
+    obtain ⟨h1, h2, h3⟩ := ih
+    have hd := bpass_go_den cf rn sub sub0 (List.range sub.length)
+      ⟨StC.init, [], [], [], [], [], [], (some [] : Option (List (LedgerE K₀))).map fun L0 => (StC.init, [], L0), []⟩
+    unfold loopStep at hstep
+    dsimp only at hstep
+    split at hstep
+    · rename_i upd p b' hb
+      split_ifs at hstep
+      simp only [Sum.inr.injEq, Prod.mk.injEq] at hstep
+      obtain ⟨rfl, -, -⟩ := hstep
+      exact ⟨h1, mergeScale_ne_zero _ _ h2 (hd.1 _ _ _ hb), h3⟩
+    · split_ifs at hstep
+      simp only [Sum.inr.injEq, Prod.mk.injEq] at hstep
+      obtain ⟨rfl, -, -⟩ := hstep
+      exact ⟨h1, h2, h3⟩
+    · rename_i upd p b' hb
+      split_ifs at hstep
+      simp only [Sum.inr.injEq, Prod.mk.injEq] at hstep
+      obtain ⟨rfl, -, -⟩ := hstep
+      exact ⟨h1, h2, mergeE_ne_zero _ _ h3 (hd.2 _ _ _ hb)⟩
+    · simp at hstep
+
+end Choices
+
 end Risch.TB
