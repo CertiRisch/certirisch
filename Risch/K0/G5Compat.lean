@@ -401,6 +401,24 @@ theorem discRank5K_toK' (inp : TorInput5) (c : KCert5) [Fact c.p.Prime]
       goodRed5K_eq, baseOKK_toK, checkMults_toK, discAllK_toK, ← checkSupp_toK, taylorMK_eq,
       leftInvPK_eq]
 
+
+theorem prime_of_discRank5 (inp : TorInput5) (c : KCert5) (h : discRank5 inp c = true) :
+    c.p.Prime ∧ c.p % inp.C.n = 1 := by
+  unfold discRank5 at h
+  rcases hs : Risch.G5.superF inp.C with _ | f
+  · simp [hs] at h
+  · simp only [hs, Bool.and_eq_true] at h
+    have hg := h.1.1.1.1.1.1.2
+    simp only [goodRed5, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hg
+    exact ⟨hg.1.1.1.1.1.1.1, hg.1.1.1.1.1.2⟩
+
+theorem discRank5K_toK (inp : TorInput5) (c : KCert5) (h : discRank5 inp c = true) :
+    discRank5K irrQZ degOnePrimeQ (TorInput5.toK inp) (KCert5.toK c) = true := by
+  obtain ⟨hpr, hn⟩ := prime_of_discRank5 inp c h
+  have : Fact c.p.Prime := ⟨hpr⟩
+  rw [discRank5K_toK' inp c (atPrime_eq hpr hn)]
+  exact h
+
 /-! ## The meaning -/
 
 theorem pessTorsion_iff (C : Risch.GC.Curve) [Fact (Irreducible C.toPolyK)] (s : Risch.GC.WSupp)
@@ -429,6 +447,21 @@ theorem holds_toK (inp : TorInput5) [Fact (Irreducible inp.C.toPolyK)] (r : G5Re
   · exact pessTorsion_iff inp.C inp.s inp.D
   · exact torsionClaim_iff inp t.m
   · exact Iff.rfl
+
+/-- Theorem K′'s claim read over `K = ℚ`. -/
+theorem kprimeClaim_iff (inp : TorInput5) [Fact (Irreducible inp.C.toPolyK)] (c : KCert5) (N : ℕ) :
+    (∃ (Y : Risch.GC.K.Divisor (TorInput5.toK inp).C) (a : Risch.GC.FF inp.C),
+      ⇑Y = (fun P => (N : ℤ) * Risch.GC.K.wdivFun inp.C
+        (extSK (Risch.GC.K.repS (TorInput5.toK inp).s (KCert5.toK c).rep) (KCert5.toK c).ext)
+        (xMults c.E c.A (degEK (extSK (Risch.GC.K.repS (TorInput5.toK inp).s (KCert5.toK c).rep)
+          (KCert5.toK c).ext) c.E)) P) ∧ Risch.GC.K.PrincipalRel inp.C Y 0 a) ↔
+    ∃ (Y : Risch.GC.Divisor inp.C) (a : Risch.GC.FF inp.C),
+      ⇑Y = (fun P => (N : ℤ) * Risch.GC.wdivFun inp.C (extS (repS inp.s c.rep) c.ext)
+        (xMults c.E c.A (degE (extS (repS inp.s c.rep) c.ext) c.E)) P) ∧
+        Risch.GC.PrincipalRel inp.C Y 0 a := by
+  simp only [TorInput5.toK, KCert5.toK, repS_toK, extSK_toK, degEK_toK, Risch.K0.Wrap.wdivFun_eq]
+  exact ⟨fun ⟨E, a, hE, hP⟩ => ⟨E, a, hE, (Risch.K0.Wrap.PrincipalRel_iff inp.C E 0 a).1 hP⟩,
+    fun ⟨E, a, hE, hP⟩ => ⟨E, a, hE, (Risch.K0.Wrap.PrincipalRel_iff inp.C E 0 a).2 hP⟩⟩
 
 /-! ## The Mathlib-side definitions (`𝕂 = PadicAlgCl p`) -/
 
