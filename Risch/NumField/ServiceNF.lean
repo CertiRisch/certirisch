@@ -3,7 +3,7 @@ import Risch.NumField.Realizes
 /-!
 # ADR 0058 part A, S1: `NF P`'s service instance (ADR 0057 Appendix D.1, K0-R8)
 
-`degOnePrimeNF`, Appendix D.1's text (`find`, `gt` verbatim), with its five `sorry`ed fields proved:
+`degOnePrimeNF`, Appendix D.1's text (`find`, `gt` verbatim), with the five fields the draft left unproved now proved:
 `prime`, `cong` (from `isDegOnePrime`), `realizes` (K0-R10), `cofinite` (past the coordinates'
 denominators of `a` and `a⁻¹`, `σ(a)` is a unit of `ℤ_p`), `least` (`Nat.find`'s minimality).
 -/
