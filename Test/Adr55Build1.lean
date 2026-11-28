@@ -206,4 +206,18 @@ def probe6 : E := .inv (.add probe6W (.neg (.exp probe6A)))
   | .ok c => (c.ledger.filter fun en => match en with | .logK .. => true | _ => false).length == 2
   | .error _ => false
 
+-- Probe7 (stage 2b, 2026-11-28): before any witness generator, a ledger entry's constant can
+-- involve an earlier symbol: `x·log(1 + exp 2)` has the ledger `[expK 0 2, logK 1 1 (1 + σ₀)]`
+-- (the support invariant's symbols in creation order)
+def probe7 : E := .mul X (.log (.add (q 1) (.exp (q 2))))
+#guard sfIn probe7
+#guard match buildFQ repT 0 probe7 with
+  | .ok c =>
+    let s0 := (cfFQ repT 0 (nEL probe7)).σ.getD 0 0
+    !(c.visit.any fun pa => match pa.2 with | .genW .. => true | _ => false) &&
+    match c.ledger with
+    | [.expK 0 a, .logK 1 cc b false] => decide (a = 2) && decide (cc = 1) && decide (b = 1 + s0)
+    | _ => false
+  | .error _ => false
+
 end Risch.TB.Build1Tests
