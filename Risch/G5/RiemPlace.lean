@@ -101,11 +101,6 @@ section LiftProps
 variable (C : Curve) [Fact (Irreducible C.toPolyK)] {f : PQ} (hf : superF C = some f)
   (gw : GoodW) (hgw : gw.s * f + gw.t * CPolynomial.derivative f = 1)
 
-/-- `evK` is the generic `evKσ` at `σ = algebraMap ℚ 𝕂`. -/
-theorem evKσ_eq {n : ℕ} (b : Fin n → ℚ[X]) (ξ η : 𝕂) :
-    Risch.G5.K.evKσ (algebraMap ℚ 𝕂) b ξ η = evK (p := p) b ξ η := by
-  simp only [Risch.G5.K.evKσ, evK, toKK, eval_map]
-
 /-- The coordinates' expression commutes with `ℚ`-algebra maps. -/
 lemma evK_algHom {A : Type*} [Field A] [Algebra ℚ A] (σ : A →ₐ[ℚ] 𝕂) {n : ℕ} (b : Fin n → ℚ[X])
     (x y : A) : evK (p := p) b (σ x) (σ y) =

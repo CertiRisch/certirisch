@@ -1,6 +1,7 @@
 import Risch.G5.RedCompare
 import Risch.G5.InfBound
 import Risch.G5.Base.RedBridge
+import Risch.K0.G5Compat
 
 /-!
 # G5c milestone 2 (C2-br): D-S2 at a finite place (`ordK_bridge` for `v = .inl v`)
@@ -36,33 +37,15 @@ local notation "𝕂" => PadicAlgCl p
 variable (C : Curve) [Fact (Irreducible C.toPolyK)]
 
 lemma inR_add {z₁ z₂ : FF C} {b₁ b₂ : Fin C.n → ℚ[X]} (h₁ : InR C z₁ b₁) (h₂ : InR C z₂ b₂) :
-    InR C (z₁ + z₂) (b₁ + b₂) := by
-  unfold InR at *
-  rw [h₁, h₂, ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun k _ => ?_
-  simp only [Pi.add_apply, map_add, add_mul]
+    InR C (z₁ + z₂) (b₁ + b₂) :=
+ Risch.G5.K.inR_addK C h₁ h₂
 
-lemma inR_zero : InR C 0 0 := by
-  unfold InR; simp
+lemma inR_zero : InR C 0 0 :=
+ Risch.G5.K.inR_zeroK C
 
 lemma inR_polyB (a : ℚ[X]) :
-    InR C (algebraMap ℚ[X] (FF C) a) (polyB C.n a) := by
-  have hn : 0 < C.n := by
-    rcases Nat.eq_zero_or_pos C.n with h | h
-    · exfalso
-      have h1 : C.toPolyK.natDegree = 0 := by
-        rw [Curve.toPolyK, Curve.toPoly, h]; simp
-      exact (Fact.out : Irreducible C.toPolyK).not_isUnit (Polynomial.isUnit_iff_degree_eq_zero.2 (by
-        rw [degree_eq_natDegree (Fact.out : Irreducible C.toPolyK).ne_zero, h1]; rfl))
-    · exact h
-  unfold InR
-  rw [Finset.sum_eq_single ⟨0, hn⟩]
-  · simp only [polyB, if_true, pow_zero, mul_one]
-    exact IsScalarTower.algebraMap_apply _ _ _ _
-  · intro k _ hk
-    have : (k : ℕ) ≠ 0 := fun h => hk (Fin.ext h)
-    simp [polyB, this]
-  · intro h; exact absurd (Finset.mem_univ _) h
+    InR C (algebraMap ℚ[X] (FF C) a) (polyB C.n a) :=
+ Risch.G5.K.inR_polyBK C a
 
 lemma evK_add {n : ℕ} (b₁ b₂ : Fin n → ℚ[X]) (ξ η : 𝕂) :
     evK (p := p) (b₁ + b₂) ξ η = evK (p := p) b₁ ξ η + evK (p := p) b₂ ξ η := by
@@ -83,11 +66,8 @@ lemma toKK_polyB {n : ℕ} (a : ℚ[X]) :
   funext k; simp only [polyB, toKK]; split_ifs <;> simp
 
 /-- An element with coordinates lies in `OC C`. -/
-lemma mem_OC_of_inR {z : FF C} {b : Fin C.n → ℚ[X]} (hz : InR C z b) : z ∈ OC C := by
-  rw [hz]
-  refine Subalgebra.sum_mem _ fun k _ => Subalgebra.mul_mem _ ?_ (Subalgebra.pow_mem _ ?_ _)
-  · rw [← IsScalarTower.algebraMap_apply]; exact Subalgebra.algebraMap_mem _ _
-  · exact isIntegral_yF C
+lemma mem_OC_of_inR {z : FF C} {b : Fin C.n → ℚ[X]} (hz : InR C z b) : z ∈ OC C :=
+ Risch.G5.K.mem_OC_of_inRK C hz
 
 end Bridge
 

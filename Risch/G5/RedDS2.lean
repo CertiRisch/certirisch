@@ -33,7 +33,22 @@ lemma coOC_spec (a : OC C) : InR C (a : FF C) (coOC C hf gw hgw a) :=
   Classical.choose_spec (exists_inR_OC C hf gw hgw a)
 
 lemma coOC_poly (q : ℚ[X]) : coOC C hf gw hgw (algebraMap ℚ[X] (OC C) q) = polyB C.n q :=
-  inR_unique C hf (coOC_spec C hf gw hgw _) (inR_polyB C q)
+  Risch.G5.K.inR_uniqueK C hf (coOC_spec C hf gw hgw _) (Risch.G5.K.inR_polyBK C q)
+
+/-- `coOC` is the generic `coOCK` (coordinates are unique). -/
+theorem coOCK_eq (a : OC C) : Risch.G5.K.coOCK C hf ⟨gw.s, gw.t⟩ hgw a = coOC C hf gw hgw a :=
+  Risch.G5.K.inR_uniqueK C hf (Risch.G5.K.coOC_specK C hf ⟨gw.s, gw.t⟩ hgw a) (coOC_spec C hf gw hgw a)
+
+omit [Fact (Irreducible C.toPolyK)] in
+/-- `evK` is the generic `evKσ` at `σ = algebraMap ℚ 𝕂`. -/
+theorem evKσ_eq {n : ℕ} (b : Fin n → ℚ[X]) (ξ η : 𝕂) :
+    Risch.G5.K.evKσ (algebraMap ℚ 𝕂) b ξ η = evK (p := p) b ξ η := by
+  simp only [Risch.G5.K.evKσ, evK, toKK, eval_map]
+
+omit [Fact (Irreducible C.toPolyK)] in
+theorem evKσ_embσ_eq {n : ℕ} (b : Fin n → ℚ[X]) (ξ η : 𝕂) :
+    Risch.G5.K.evKσ (Risch.G5.K.embσ (algebraMap ℚ ℚ_[p])) b ξ η = evK (p := p) b ξ η := by
+  rw [Risch.K0.G5C.embσ_alg]; exact evKσ_eq b ξ η
 
 variable (ξ η : PadicAlgCl p) (hon : η ^ C.n = (toKK (p := p) (CPolynomial.toPoly f)).eval ξ)
 include hon
@@ -58,24 +73,25 @@ noncomputable def evIdeal : Ideal (OC C) where
 lemma mem_evIdeal (a : OC C) :
     a ∈ evIdeal C hf gw hgw ξ η hon ↔ evK (p := p) (coOC C hf gw hgw a) ξ η = 0 := Iff.rfl
 
-lemma evIdeal_isPrime : (evIdeal C hf gw hgw ξ η hon).IsPrime := by
-  refine ⟨evIdeal_ne_top C hf gw hgw ξ η hon, fun {a b} hab => ?_⟩
-  rw [mem_evIdeal, evK_prod (isProdRep_of_inR C hf (coOC_spec C hf gw hgw a) (coOC_spec C hf gw hgw b)
-    (by rw [← Subalgebra.coe_mul]; exact coOC_spec C hf gw hgw (a * b))) ξ η hon] at hab
-  rcases mul_eq_zero.1 hab with h | h
-  · exact Or.inl h
-  · exact Or.inr h
+/-- `evIdeal` is the generic `evIdealσ` at `σ = algebraMap ℚ 𝕂`. -/
+theorem evIdealσ_eq :
+    Risch.G5.K.evIdealσ C hf ⟨gw.s, gw.t⟩ hgw (Risch.G5.K.embσ (algebraMap ℚ ℚ_[p])) ξ η
+      (by rw [Risch.K0.G5C.toKKσ_eq]; exact hon) = evIdeal C hf gw hgw ξ η hon := by
+  ext a
+  refine (Risch.G5.K.mem_evIdealσ C hf ⟨gw.s, gw.t⟩ hgw _ ξ η _ a).trans ?_
+  rw [coOCK_eq, evKσ_embσ_eq]
+  exact (mem_evIdeal C hf gw hgw ξ η hon a).symm
+
+lemma evIdeal_isPrime : (evIdeal C hf gw hgw ξ η hon).IsPrime :=
+ by
+  exact evIdealσ_eq C hf gw hgw ξ η hon ▸
+    Risch.G5.K.evIdeal_isPrimeσ C hf ⟨gw.s, gw.t⟩ hgw (Risch.G5.K.embσ (algebraMap ℚ ℚ_[p])) ξ η _
 
 lemma overPl_of_eq (v : HeightOneSpectrum (OC C)) (hv : v.asIdeal = evIdeal C hf gw hgw ξ η hon) :
-    OverPl (p := p) C f (.inl v) (some (ξ, η)) := by
-  refine ⟨hon, fun z b hz hval => ?_⟩
-  set a : OC C := ⟨z, mem_OC_of_inR C hz⟩
-  have ha : a ∈ v.asIdeal := by
-    rw [← HeightOneSpectrum.intValuation_lt_one_iff_mem, ← HeightOneSpectrum.valuation_of_algebraMap
-      (K := FF C)]
-    exact hval
-  rw [hv, mem_evIdeal, inR_unique C hf (coOC_spec C hf gw hgw a) hz] at ha
-  exact ha
+    OverPl (p := p) C f (.inl v) (some (ξ, η)) :=
+ by
+  exact (Risch.K0.G5C.overPlσ_iff C f (.inl v) (some (ξ, η))).1
+    (Risch.G5.K.overPl_of_eqσ C hf ⟨gw.s, gw.t⟩ hgw _ ξ η _ v (hv.trans (evIdealσ_eq C hf gw hgw ξ η hon).symm))
 
 end EvIdeal
 
@@ -87,12 +103,11 @@ theorem ordK_bridge (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : su
     (v : Place C) (P : PtK 𝕂) (hP : OverPl (p := p) C f v P)
     (z : FF C) (b : Fin C.n → Polynomial ℚ) (hz : InR C z b) (hz0 : z ≠ 0) :
     ordK C.n (toKK (p := p) (CompPoly.CPolynomial.toPoly f)) (fun k => toKK (p := p) (b k)) P =
-      ((-(WithZero.log (Risch.GC.Place.val C v z)) : ℤ) : WithTop ℤ) := by
-  rcases v with v | w <;> rcases P with _ | ⟨ξ, η⟩
-  · exact absurd hP (by simp [OverPl])
-  · exact ordK_bridge_fin C f hf gw hgw hgcd v ξ η hP z b hz hz0
-  · exact ordK_bridge_inf C f hf gw hgw hgcd w z b hz hz0
-  · exact absurd hP (by simp [OverPl])
+      ((-(WithZero.log (Risch.GC.Place.val C v z)) : ℤ) : WithTop ℤ) :=
+ by
+  have := Risch.G5.K.ordK_bridgeσ C (Risch.G5.K.embσ (algebraMap ℚ ℚ_[p])) f hf ⟨gw.s, gw.t⟩ hgw hgcd v P
+    ((Risch.K0.G5C.overPlσ_iff C f v P).2 hP) z b hz hz0
+  simpa only [Risch.K0.G5C.toKKσ_eq, Risch.K0.Wrap.placeVal_eq] using this
 
 /-- **D-S2 (v2, review H-1).** At an affine point of `C` whose `x` is transcendental over `ℚ`, every
 nonzero `Σ bₖ yᵏ` has order `0` (its norm does not vanish there). -/
@@ -100,30 +115,15 @@ theorem ordK_transc (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : su
     (ξ η : 𝕂) (hP : onCurveK C.n (toKK (p := p) (CompPoly.CPolynomial.toPoly f)) (some (ξ, η)))
     (hξ : Transcendental ℚ ξ) (b : Fin C.n → Polynomial ℚ) (hb : ∃ k, b k ≠ 0) :
     ordK C.n (toKK (p := p) (CompPoly.CPolynomial.toPoly f)) (fun k => toKK (p := p) (b k))
-      (some (ξ, η)) = 0 := by
-  have hn : 2 ≤ C.n := two_le_n_of_superF hf
-  set fP := CPolynomial.toPoly f
-  -- `Yⁿ − f` is prime over `ℚ[x]`
-  have hprime : Prime ((X : (ℚ[X])[X]) ^ C.n - Polynomial.C fP) := by
-    have hirr : Irreducible C.toPoly :=
-      (Monic.irreducible_iff_irreducible_map_fraction_map (K := RatFunc ℚ) (toPoly_monic C)).2
-        (Fact.out : Irreducible C.toPolyK)
-    rw [toPoly_of_superF C hf] at hirr
-    exact hirr.prime
-  have hb0 : b ≠ 0 := fun h => by obtain ⟨k, hk⟩ := hb; exact hk (congrFun h k)
-  have hNQ := nrmK_ne_zero_of_prime C.n fP hprime b hb0
-  have hNK : nrmK C.n (toKK (p := p) fP) (fun k => toKK (p := p) (b k)) = toKK (p := p) (nrmK C.n fP b) := by
-    rw [nrmK, nrmK, mulMatK_eq, mulMatK_eq]
-    conv_rhs => rw [toKK, ← coe_mapRingHom, RingHom.map_det, map_mulMatG]
-    rfl
-  have hinj := (algebraMap ℚ (PadicAlgCl p)).injective
-  have hNK0 : nrmK C.n (toKK (p := p) fP) (fun k => toKK (p := p) (b k)) ≠ 0 := by
-    rw [hNK]; exact (Polynomial.map_ne_zero_iff hinj).2 hNQ
-  have hev : (nrmK C.n (toKK (p := p) fP) (fun k => toKK (p := p) (b k))).eval ξ ≠ 0 := by
-    rw [hNK, toKK, eval_map, ← aeval_def]
-    intro h0
-    exact hξ ⟨_, hNQ, h0⟩
-  exact ordK_eq_zero_of_not_root C.n (Nat.cast_ne_zero.2 (by omega)) _ _ hNK0 ξ η hP hev
+      (some (ξ, η)) = 0 :=
+ by
+  have hξ' : ∀ q : ℚ[X], q ≠ 0 → (Risch.G5.K.toKKσ (Risch.G5.K.embσ (algebraMap ℚ ℚ_[p])) q).eval ξ ≠ 0 := by
+    intro q hq h
+    rw [Risch.K0.G5C.toKKσ_eq, toKK, eval_map, ← aeval_def] at h
+    exact hξ ⟨q, hq, h⟩
+  have := Risch.G5.K.ordK_transcσ C (Risch.G5.K.embσ (algebraMap ℚ ℚ_[p])) f hf ξ η
+    (by rwa [Risch.K0.G5C.toKKσ_eq]) hξ' b hb
+  simpa only [Risch.K0.G5C.toKKσ_eq] using this
 
 /-- **D-S2 (v2, review H-1).** A point of `C` over `𝕂` at which some nonzero `Σ bₖ yᵏ` has nonzero
 order lies over exactly one place. -/
@@ -133,35 +133,11 @@ theorem overPl_unique (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : 
     (P : PtK 𝕂) (hP : onCurveK C.n (toKK (p := p) (CompPoly.CPolynomial.toPoly f)) P)
     (b : Fin C.n → Polynomial ℚ) (hb : ∃ k, b k ≠ 0)
     (h0 : ordK C.n (toKK (p := p) (CompPoly.CPolynomial.toPoly f)) (fun k => toKK (p := p) (b k)) P ≠ 0) :
-    ∃! v : Place C, OverPl (p := p) C f v P := by
-  have hn : 2 ≤ C.n := two_le_n_of_superF hf
-  rcases P with _ | ⟨ξ, η⟩
-  · obtain ⟨w₀⟩ := exists_infPlace' C
-    refine ⟨.inr w₀, trivial, fun v hv => ?_⟩
-    rcases v with v | w
-    · exact absurd hv (by simp [OverPl])
-    · rw [infPlace_unique C f hf hgcd gw hgw w w₀]
-  · have hon : η ^ C.n = (toKK (p := p) (CPolynomial.toPoly f)).eval ξ := hP
-    have halg : IsAlgebraic ℚ ξ := by
-      by_contra h
-      exact h0 (ordK_transc C f hf ξ η hP h b hb)
-    set I := evIdeal C hf gw hgw ξ η hon
-    have hπint : IsIntegral ℚ ξ := halg.isIntegral
-    have hI0 : I ≠ ⊥ := by
-      intro hbot
-      have hu : algebraMap ℚ[X] (OC C) (minpoly ℚ ξ) ∈ I := by
-        rw [mem_evIdeal, coOC_poly, evK_polyB (p := p) (by omega)]
-        unfold toKK
-        rw [eval_map, ← aeval_def]
-        exact minpoly.aeval ℚ ξ
-      rw [hbot, Ideal.mem_bot] at hu
-      exact minpoly.ne_zero hπint ((algebraMap_OC_injective C) (hu.trans (map_zero _).symm))
-    set v₀ : HeightOneSpectrum (OC C) := ⟨I, evIdeal_isPrime C hf gw hgw ξ η hon, hI0⟩
-    refine ⟨.inl v₀, overPl_of_eq C hf gw hgw ξ η hon v₀ rfl, fun v hv => ?_⟩
-    rcases v with v | w
-    · congr 1
-      apply HeightOneSpectrum.ext
-      exact v.isMaximal.eq_of_le (evIdeal_ne_top C hf gw hgw ξ η hon) (le_evIdeal C hf gw hgw ξ η hon v hv)
-    · exact absurd hv (by simp [OverPl])
+    ∃! v : Place C, OverPl (p := p) C f v P :=
+ by
+  obtain ⟨v, hv, hu⟩ := Risch.G5.K.overPl_uniqueσ C (Risch.G5.K.embσ (algebraMap ℚ ℚ_[p])) f hf
+    ⟨gw.s, gw.t⟩ hgw hgcd P (by rwa [Risch.K0.G5C.toKKσ_eq]) b hb (by simpa only [Risch.K0.G5C.toKKσ_eq] using h0)
+  exact ⟨v, (Risch.K0.G5C.overPlσ_iff C f v P).1 hv,
+    fun w hw => hu w ((Risch.K0.G5C.overPlσ_iff C f w P).2 hw)⟩
 
 end Risch.G5
