@@ -1684,6 +1684,37 @@ witness generator claim nothing (`withW`).
 
 Both checks hold; building.
 
+**Built (`d614f7c7`).**
+
+- **The rule:** `logConstAnn`'s new first branch; its copy `logConstAnn'` and the L17 lemmas are
+  updated (`loneAt_unit`, `unitV_last`, `combB_zeros`). `lake build Risch` passes.
+- **Probe5 builds.** It is a permanent guard in `Test/Adr55Build1.lean`, with ledger
+  `[logK 0 1 1, expK 1 σ₀/2]`: the fresh entry `σ₀` for `κ = 1`, and `σ₁ = E(σ₀/2)`. At `r = −1`,
+  `σ₀ ↦ −2πi` and `σ₁ ↦ −1` (paper).
+- **The statement check** is regenerated (the `logConstAnn` pin), with a new negative control (the
+  rule removed). `scripts/test_adr55_statements.py` passes: 45 perturbed copies and 6 texts rejected,
+  and the refuse-everything builder rejected at `complete` only.
+
+**Measured (the families, against the spike's run at `96e3628c`; runner files under
+`~/scratch/adr55/s2b/spike2/`).** Of 1,593 entries, 1,584 are identical. The 9 that differ are
+exactly the entries where the rule fires, all with a witness generator:
+
+| family entry | before | after |
+|---|---|---|
+| G0 144, G0 462, G1 763, G3 441, G2 602 | `abs n=1 L=0`, free | `gen n=1 L=2`, not free |
+| G3 897 | `abs n=2 L=0`, free | `gen n=2 L=2`, not free |
+| G5 899 | `abs n=1 L=0`, free | `gen n=1 L=3`, not free |
+| G0 588 | `gen n=1 L=1`, free | `gen n=1 L=3`, not free |
+| G2 902 | `gen n=1 L=2`, free | `gen n=1 L=4`, not free |
+
+- **Ledger flags:** all 9 go from a free ledger to a non-free one (the fresh entry's `b = 1` is
+  torsion), and 7 lose their descent. A plausible cause: the positivity witness (`findPosW`) finds
+  none for the exact entry with `b = 1`, so the descent is dropped; not investigated.
+- **Answers:** none changes. All 9 have a witness generator, so `integrateC` answers `withW` (meaning
+  `True`) before and after; no `integral`/`notElementary` flip.
+- **Sample:** no answered entry has a witness generator (`nW = 0` in all 164 of the last full run), so
+  the rule cannot fire there.
+
 
 ## Signed off (2026-11-25): the confirmation of TB-S12 and the fixes before stage 2
 
