@@ -2194,4 +2194,202 @@ theorem reached_runOK {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (Ex
 
 end Choices
 
+
+/-! ## L1 + L7: a pass never answers `internal` (L6 pending) -/
+
+section PassNoInternal
+
+variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+  [Field K] [DecidableEq K] [CharZero K] [ConstSpan K]
+
+/-- An exp or log node at a position. -/
+def isELat (sub : List (ExprK K)) (q : ℕ) : Bool :=
+  match sub[q]? with | some (.exp _) | some (.log _) => true | _ => false
+
+/-- The exp/log positions before `p`. -/
+def cntEL (sub : List (ExprK K)) (p : ℕ) : ℕ := ((List.range p).filter (isELat sub)).length
+
+theorem cntEL_succ (sub : List (ExprK K)) (p : ℕ) :
+    cntEL sub (p + 1) = cntEL sub p + (if isELat sub p then 1 else 0) := by
+  unfold cntEL; rw [List.range_succ, List.filter_append]; split_ifs with h <;> simp [h]
+
+theorem cntEL_mono (sub : List (ExprK K)) {p q : ℕ} (h : p ≤ q) : cntEL sub p ≤ cntEL sub q := by
+  induction h with
+  | refl => exact le_refl _
+  | step _ ih => rw [cntEL_succ]; omega
+
+theorem grow_le {cf : BCfg K₀ K} {rn : BRun K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)}
+    {b b' : BSt K₀ K} {p : ℕ} (h : bstep cf rn sub sub0 b p = .go b') :
+    b'.L.length ≤ b.L.length + (if isELat sub p then 1 else 0) := by
+  obtain ⟨R, hR, hl⟩ := bstep_go_grow h
+  rw [hR, List.length_append]
+  unfold isELat
+  split at hl <;> simp_all <;> omega
+
+/-- The invariants of pass 1 before position `p`. -/
+def PInv (cf : BCfg K₀ K) (sub : List (ExprK K)) (p : ℕ) (b : BSt K₀ K) : Prop :=
+  P1Inv cf sub (List.range p) b ∧ (∀ y ∈ b.s.sh, y = 0) ∧ b.L.length ≤ cntEL sub p
+
+theorem bpass_go_ne_internal (cf : BCfg K₀ K) (rn : BRun K) (hrn : RunOK rn) {sub : List (ExprK K)}
+    (sub0 : List (ExprK K₀)) {e : ExprK K} (hsub : sub = e.subterms) (hJt : cntEL sub sub.length ≤ cf.J) :
+    ∀ (k p : ℕ) (b : BSt K₀ K), p + k = sub.length → PInv cf sub p b →
+      ∀ m b', bpass.go cf rn sub sub0 (List.range' p k) b ≠ .fail (.internal m) b' := by
+  intro k
+  induction k with
+  | zero => intro p b _ _ m b' h; simp [bpass.go] at h
+  | succ k ih =>
+    intro p b hpk hI m b' h
+    obtain ⟨hP, hS, hcnt⟩ := hI
+    rw [List.range'_succ, bpass.go] at h
+    have hp : p < sub.length := by omega
+    cases hst : bstep cf rn sub sub0 b p with
+    | go b1 =>
+      rw [hst] at h
+      refine ih (p + 1) b1 (by omega) ⟨?_, bstep_go_sinv hrn.1 hS hst, ?_⟩ m b' h
+      · obtain ⟨hw, hl, hr, hf⟩ := hP
+        exact ⟨bstep_go_winv hw hst, bstep_go_linv hl hst, bstep_go_rinv hr hst,
+          by rw [bstep_go_fst hst, hf, List.range_succ]⟩
+      · have := grow_le hst; rw [cntEL_succ]; omega
+    | _ =>
+      rw [hst] at h
+      cases h
+      all_goals
+        refine bstep_ne_internal hsub hp hP hS hrn.1 hrn.2.1 hrn.2.2 (fun c hc => ?_) hst
+        have hEL : isELat sub p = true := by unfold isELat; rcases hc with hc | hc <;> rw [hc]
+        have h1 := cntEL_mono sub (show p + 1 ≤ sub.length by omega)
+        rw [cntEL_succ, hEL] at h1
+        simp at h1
+        omega
+
+
+/-- `loopA`'s outcome: the fuel ran out, a repeat was refused, or a pass from reached choices. -/
+theorem loopA_spec {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)} :
+    ∀ (f : ℕ) (rn : BRun K) (tw : Bool) (b : BSt K₀ K), Reached cf sub sub0 rn →
+      (∃ bb, (loopA cf sub sub0 f rn tw b).1 = .fail (.outOfScope "fuel") bb) ∨
+      (∃ bb, (loopA cf sub sub0 f rn tw b).1 = .fail (.outOfScope "repeat") bb) ∨
+      (Reached cf sub sub0 (loopA cf sub sub0 f rn tw b).2.1 ∧
+        bpass cf (loopA cf sub sub0 f rn tw b).2.1 sub sub0 [] [] (some []) = (loopA cf sub sub0 f rn tw b).1 ∧
+        (loopA cf sub sub0 f rn tw b).1.isGF)
+  | 0, rn, tw, b, _ => .inl ⟨b, rfl⟩
+  | f + 1, rn, tw, b, hr => by
+    rw [loopA]
+    cases hs : loopStep cf sub sub0 rn tw with
+    | inl x =>
+      obtain ⟨r, rn1, tw1⟩ := x
+      simp only
+      unfold loopStep at hs
+      dsimp only at hs
+      split at hs
+      all_goals first
+        | (split_ifs at hs
+           · simp only [Sum.inl.injEq, Prod.mk.injEq] at hs; obtain ⟨rfl, -, -⟩ := hs
+             exact .inr (.inl ⟨_, rfl⟩))
+        | (simp only [Sum.inl.injEq, Prod.mk.injEq] at hs; obtain ⟨rfl, rfl, -⟩ := hs
+           refine .inr (.inr ⟨hr, rfl, ?_⟩)
+           rename_i x1 x2 x3 x4
+           revert x2 x3 x4
+           cases bpass cf rn sub sub0 [] [] (some []) <;> intros <;> simp_all [BR.isGF])
+        | (split_ifs at hs; simp at hs)
+    | inr x =>
+      obtain ⟨rn', tw', b2⟩ := x
+      exact loopA_spec f rn' tw' b2 (.step hr hs)
+
+theorem pickC_ok_of_mem (cf : BCfg K₀ K) (e₀ : ExprK K₀) :
+    ∀ (cs : List (RepCertC K₀ K)) (i : ℕ) (m : Option String),
+      (∃ c ∈ cs, ∃ o, repOfC cf.ι cf.J cf.σ (e₀.mapC cf.ι) c = .ok o) →
+      ∀ w, (pickC cf e₀ cs i m).1 ≠ .error w
+  | [], i, m, ⟨c, hc, _⟩, _ => absurd hc (List.not_mem_nil)
+  | c' :: cs, i, m, ⟨c, hc, o, ho⟩, w => by
+    unfold pickC
+    split
+    · simp
+    · rename_i m' hm'
+      rcases List.mem_cons.mp hc with rfl | hc
+      · rw [ho] at hm'; cases hm'
+      · exact pickC_ok_of_mem cf e₀ cs _ _ ⟨c, hc, o, ho⟩ w
+
+
+theorem cntEL_full : ∀ (l : List (ExprK K)), cntEL l l.length = (l.filter isEL).length := by
+  intro l
+  induction l using List.reverseRecOn with
+  | nil => simp [cntEL]
+  | append_singleton l a ih =>
+    have hpre : ∀ q, q < l.length → isELat (l ++ [a]) q = isELat l q := by
+      intro q hq; simp [isELat, List.getElem?_append_left hq]
+    have hc : cntEL (l ++ [a]) l.length = cntEL l l.length := by
+      unfold cntEL
+      congr 1
+      apply List.filter_congr
+      intro q hq
+      exact hpre q (List.mem_range.mp hq)
+    rw [List.length_append, List.length_singleton, cntEL_succ, hc, ih, List.filter_append,
+      List.length_append]
+    have : isELat (l ++ [a]) l.length = isEL a := by
+      simp only [isELat, List.getElem?_append_right (le_refl _), Nat.sub_self]
+      cases a <;> rfl
+    rw [this]
+    cases h : isEL a <;> simp [h]
+
+theorem isEL_mapC {K₀' : Type} [Field K₀'] [DecidableEq K₀'] (φ : K₀' → K) (x : ExprK K₀') :
+    isEL (x.mapC φ) = isEL x := by cases x <;> rfl
+
+/-- **TB-S6's `internal` clause (stage 2a, L1 + L7): the builder never answers `internal`**, on every
+input and for every representative (L6 pending: one `sorry` in `bstep_ne_internal`). -/
+theorem buildFQ_ne_internal (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (m : String) :
+    buildFQ rep k e₀ ≠ .error (.internal m) := by
+  have hι : Function.Injective (cfFQ rep k (nEL e₀)).ι := (liftHom k (nEL e₀)).injective
+  have hJt : cntEL (e₀.mapC (cfFQ rep k (nEL e₀)).ι).subterms (e₀.mapC (cfFQ rep k (nEL e₀)).ι).subterms.length ≤
+      (cfFQ rep k (nEL e₀)).J := by
+    rw [cntEL_full, subterms_mapC hι, List.filter_map, List.length_map, nEL_eq]
+    apply le_of_eq; congr 1; apply List.filter_congr; intro x _; exact isEL_mapC _ x
+  have hσ : (cfFQ rep k (nEL e₀)).σ.length = (cfFQ rep k (nEL e₀)).J := symsFQ_length k _
+  have hb : ∀ rn, Reached (cfFQ rep k (nEL e₀)) (e₀.mapC (cfFQ rep k (nEL e₀)).ι).subterms e₀.subterms rn →
+      ∀ w b', bpass (cfFQ rep k (nEL e₀)) rn (e₀.mapC (cfFQ rep k (nEL e₀)).ι).subterms e₀.subterms [] []
+        (some []) ≠ .fail (.internal w) b' := by
+    intro rn hr w b' h
+    unfold bpass at h
+    rw [List.range_eq_range'] at h
+    refine bpass_go_ne_internal _ rn (reached_runOK hr) e₀.subterms rfl hJt _ 0 _ (by omega) ?_ w b' h
+    exact ⟨⟨rfl, ⟨Nat.zero_le _, fun i e he => by simp at he, fun e he => by simp at he,
+        fun i hi => by simp at hi⟩, IsRegularTowerK.base, rfl⟩, fun y hy => by simp [StC.init] at hy,
+        by simp⟩
+  unfold buildFQ buildC buildCT
+  dsimp only
+  rcases loopA_spec (cf := cfFQ rep k (nEL e₀)) (sub := (e₀.mapC (cfFQ rep k (nEL e₀)).ι).subterms)
+      (sub0 := e₀.subterms) (fuelOf e₀) {} false BSt.init .init with ⟨bb, hf⟩ | ⟨bb, hf⟩ | ⟨hR, hbp, hgf⟩
+  · split
+    · rename_i w b _ _ hla; rw [hla] at hf; cases hf
+      intro heq; split_ifs at heq <;> simp at heq
+    all_goals (rename_i hla; rw [hla] at hf; cases hf)
+  · split
+    · rename_i w b _ _ hla; rw [hla] at hf; cases hf
+      intro heq; split_ifs at heq <;> simp at heq
+    all_goals (rename_i hla; rw [hla] at hf; cases hf)
+  · split
+    · rename_i w b rn tw hla
+      rw [hla] at hbp hR
+      intro heq
+      split_ifs at heq
+      · simp at heq
+      · simp only [Except.error.injEq] at heq
+        subst heq
+        exact hb rn hR m b hbp
+    all_goals first
+      | (rename_i hla; rw [hla] at hgf; exact hgf.elim)
+      | skip
+    all_goals
+      rename_i b1 rn tw hla
+      rw [hla] at hbp hR
+      have hc1 := pass1_cert_ok _ rn e₀ hσ hbp
+      intro heq
+      split_ifs at heq
+      · exact pickC_ok_of_mem _ _ _ _ _ ⟨_, by simp, hc1⟩ _ heq
+      · split at heq
+        · split_ifs at heq
+          · exact pickC_ok_of_mem _ _ _ _ _ ⟨_, by simp, hc1⟩ _ heq
+          · exact pickC_ok_of_mem _ _ _ _ _ ⟨_, by simp, hc1⟩ _ heq
+        · exact pickC_ok_of_mem _ _ _ _ _ ⟨_, by simp, hc1⟩ _ heq
+
+end PassNoInternal
+
 end Risch.TB
