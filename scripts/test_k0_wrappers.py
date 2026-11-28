@@ -46,6 +46,13 @@ Debt 21 S3 extends the scope to the places modules and requires every pinned the
 in it. Its control:
   F1 a places-layer pinned theorem (span_eq_integralClosure) used by a proof that also uses
      Risch.GC.K, beyond its statement: flagged.
+Debt 21 S5 extends the scope to the ℚ G5 proof modules (`g5Modules`) and accepts Risch.G5.K as the
+generic chain. Its controls:
+  G1 a G5 theorem proved directly from a Q G5 theorem (inR_zero), not through Risch.G5.K: flagged;
+  G2 (honest) the same statement proved from Risch.G5.K.inR_zeroK, as the wrapper is: accepted;
+  G3 the scope with `g5Modules` dropped from `wrapModules`: fails the theorem-count floor;
+  G4 the G5 modules listed but their imports dropped: fails the per-module guard (S5's first draft
+     listed them without importing them; the count did not notice, G1-G3 did).
 
 Run from the repository root: python3 scripts/test_k0_wrappers.py
 """
@@ -105,6 +112,23 @@ DIV_CONTROLS = [
      '    (h : Risch.GC.checkMax C B c = true) : True :=\n'
      '  (fun _ _ => trivial) Risch.GC.K.irrQZ (Risch.GC.span_eq_integralClosure C B c h)\n',
      'Risch.GC.span_eq_integralClosure', 'beyond their statements'),
+    ('G1 G5 theorem from Q\'s inR_zero, not through Risch.G5.K', 'Risch.K0.DivCtl.badG1',
+     f'theorem Risch.K0.DivCtl.badG1 {HYP2} : Risch.G5.InR C 0 0 := Risch.G5.inR_zero C\n',
+     'Risch.K0.DivCtl.badG1', 'do not use the generic chain'),
+    ('G2 honest: G5 theorem from Risch.G5.K.inR_zeroK', None,
+     f'theorem Risch.K0.DivCtl.okG2 {HYP2} : Risch.G5.InR C 0 0 := Risch.G5.K.inR_zeroK C\n'),
+]
+
+# Controls that edit the check itself rather than insert declarations: (name, old, new, expected message).
+SCOPE_CONTROLS = [
+    ('G3 g5Modules dropped from the scope',
+     'def wrapModules : List Name := divModules ++ placesModules ++ g5Modules',
+     'def wrapModules : List Name := divModules ++ placesModules',
+     'the scope is wrong'),
+    ('G4 the G5 modules listed but not imported (S5\'s first draft)',
+     ''.join(f'import Risch.G5.{m}\n' for m in ['Sound', 'Run', 'Kprime5', 'RiemPlace', 'RiemReduced',
+             'RedPrincipal', 'RedOverPl', 'RedDS2', 'RedInfVal', 'RedBridge']), '',
+     'wrapper module Risch.G5.Sound is not imported'),
 ]
 
 DEPS_CONTROLS = [
@@ -190,6 +214,13 @@ def deps_controls():
         for name, good, ne in ex.map(one, items):
             ok &= good
             print(f"{'PASS' if good else 'FAIL'} | {name} | errors {ne}", flush=True)
+    for name, old, new, msg in SCOPE_CONTROLS:
+        assert src.count(old) == 1, f'{name}: line to mutate missing in {DEPS}'
+        out = run_lean(src.replace(old, new), 'K0WrapperDepsNeg.lean')
+        errs = re.findall(r'K0WrapperDepsNeg\.lean:\d+:\d+: error', out)
+        good = len(errs) == 1 and msg in out
+        ok &= good
+        print(f"{'PASS' if good else 'FAIL'} | {name} | errors {len(errs)}", flush=True)
     return ok
 
 

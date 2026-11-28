@@ -1,4 +1,14 @@
 import Risch.K0.Wrappers
+import Risch.G5.Sound
+import Risch.G5.Run
+import Risch.G5.Kprime5
+import Risch.G5.RiemPlace
+import Risch.G5.RiemReduced
+import Risch.G5.RedPrincipal
+import Risch.G5.RedOverPl
+import Risch.G5.RedDS2
+import Risch.G5.RedInfVal
+import Risch.G5.RedBridge
 
 /-!
 # ADR 0057 K0-2b: no wrapper's proof rests on a pinned ℚ proof
@@ -217,8 +227,15 @@ def placesModules : List Name :=
    `Risch.GC.Places.Elem, `Risch.GC.Places.Expansion, `Risch.GC.Places.Valuation,
    `Risch.GC.Places.Place, `Risch.GC.Places.Ideal, `Risch.GC.Places.Fibre]
 
+/-- The ℚ G5 proof modules in which debt 21 S5 (batch 1) made theorems wrappers of `Risch.G5.K`. -/
+def g5Modules : List Name :=
+  [`Risch.G5.Sound, `Risch.G5.Run, `Risch.G5.Kprime5, `Risch.G5.RiemPlace, `Risch.G5.RiemReduced,
+   `Risch.G5.RedPrincipal, `Risch.G5.RedOverPl, `Risch.G5.RedDS2, `Risch.G5.RedInfVal, `Risch.G5.RedBridge]
+-- (Batch 1 also emptied `S1Deg`, `S0Small`, `S1Prep`, `BaseDisc`, `SheetZeroDiv`: every theorem in them
+-- was deleted, none wrapped, so they have nothing for this check.)
+
 /-- The modules `#check_div_wrappers` checks. -/
-def wrapModules : List Name := divModules ++ placesModules
+def wrapModules : List Name := divModules ++ placesModules ++ g5Modules
 
 /-- The theorems there that keep a ℚ proof: each is a statement about ℚ's executable checkers only
 (`psiInf`, `checkL`, `checkPrin`), proved by unfolding them, whose generic version is about the
@@ -229,7 +246,18 @@ def keptQ : List Name := [`Risch.GC.psiInf_eq, `Risch.GC.checkL_spec, `Risch.GC.
   -- debt 21 S3: `Prop` instances, untouched as instances are (one-line Mathlib proofs)
   `Risch.GC.instFiniteDimensionalFF, `Risch.GC.instTorsionFreeFF, `Risch.GC.instDedekindOC,
   `Risch.GC.instFiniteOC, `Risch.GC.instFreeOC, `Risch.GC.instTorsionFreeOC,
-  `Risch.GC.placeIdeal_isPrime]
+  `Risch.GC.placeIdeal_isPrime,
+  -- debt 21 S5: G5 theorems with no `Risch.G5.K` version (used outside the layer)
+  `Risch.G5.evK_add, `Risch.G5.evK_polyB, `Risch.G5.toKK_polyB, `Risch.G5.evK_sub, `Risch.G5.evK_yB,
+  `Risch.G5.inR_sub, `Risch.G5.inR_y, `Risch.G5.redDiv_single, `Risch.G5.ptsRed_apply,
+  `Risch.G5.redDiv_apply, `Risch.G5.redPoly_zero, `Risch.G5.red_principal,
+  -- debt 21 S5: generic versions stated over `σ.fieldRange` (`adjoin σp.fieldRange`, `RatK σp.fieldRange`,
+  -- `IsIntegral σp.fieldRange`, `σ.fieldRange[X]`), not `ℚ`
+  `Risch.G5.overPl_conj_iff, `Risch.G5.liftDiv_ratK, `Risch.G5.liftDiv_alg, `Risch.G5.exists_mem_LSpace,
+  -- debt 21 S5: statements about `ℚ`'s own definitions, proved by unfolding them (`choose_spec`, `Iff.rfl`)
+  `Risch.G5.coOC_spec, `Risch.G5.mem_evIdeal, `Risch.G5.overPl_inl_iff,
+  -- debt 21 S5: kept for a source-text hit (`Risch.AlgC.M1`'s own `placeVal_mul`/`placeVal_inv`)
+  `Risch.G5.placeVal_mul, `Risch.G5.placeVal_inv]
 
 /-- Generated declarations (equation, congruence and injectivity lemmas, structure projections). -/
 def autoDecl (env : Environment) (n : Name) : Bool :=
@@ -240,10 +268,10 @@ def autoDecl (env : Environment) (n : Name) : Bool :=
     | _ => false
 
 /-- `#check_div_wrappers`: every theorem of `wrapModules` (the divisor modules, debt 21 S2, and the
-places modules, S3; and every theorem in `Risch.K0.DivCtl` in the current file: the controls)
+places modules, S3; the G5 modules with wrappers of `Risch.G5.K`, S5; and every theorem in `Risch.K0.DivCtl` in the current file: the controls)
 reaches pinned ℚ theorems only through its statement, as `#check_wrapper_deps` requires of
 `Risch.K0.Wrap`; and its proof or statement uses `Risch.GC.K` (it is a wrapper, or a conversion
-lemma), except `keptQ`. Every pinned theorem of `inPlace` must be in scope (S3: their
+lemma; for G5, `Risch.G5.K`), except `keptQ`. Every pinned theorem of `inPlace` must be in scope (S3: their
 `Risch.K0.Wrap` copies are folded in). -/
 elab "#check_div_wrappers" : command => do
   let env ← getEnv
@@ -253,7 +281,15 @@ elab "#check_div_wrappers" : command => do
     | none => (`Risch.K0.DivCtl).isPrefixOf n
   let thms := env.constants.fold (init := #[]) fun acc n ci =>
     if ci.isTheorem && inScope n && !autoDecl env n then acc.push n else acc
-  if thms.size < 200 then throwError "only {thms.size} theorems in the wrapper modules: the scope is wrong"
+  -- debt 21 S5: every listed module is imported and has a theorem in scope (S5's first draft listed the
+  -- G5 modules without importing them, and the theorem count did not notice)
+  for m in wrapModules do
+    unless env.header.moduleNames.contains m do throwError "wrapper module {m} is not imported"
+    unless thms.any (fun n => match env.getModuleIdxFor? n with
+        | some i => env.header.moduleNames[i.toNat]! == m | none => false) do
+      throwError "wrapper module {m} has no theorem in scope"
+  -- debt 21 S5: 316 theorems with the G5 batch-1 modules (70 of them G5's); without them, 246
+  if thms.size < 300 then throwError "only {thms.size} theorems in the wrapper modules: the scope is wrong"
   for n in inPlace do
     unless thms.contains n do throwError "pinned theorem {n} is not in the wrapper modules"
   let mut bad := #[]
@@ -261,7 +297,8 @@ elab "#check_div_wrappers" : command => do
   for n in thms do
     let some ci := env.find? n | continue
     let some v := ci.value? (allowOpaque := true) | throwError "{n}: no proof term"
-    let usesK := (v.getUsedConstants ++ ci.type.getUsedConstants).any fun c => (`Risch.GC.K).isPrefixOf c
+    let usesK := (v.getUsedConstants ++ ci.type.getUsedConstants).any fun c =>
+      (`Risch.GC.K).isPrefixOf c || (`Risch.G5.K).isPrefixOf c
     if !usesK && !keptQ.contains n then notWrap := notWrap.push n
     let ofType := reach env (usedConsts (phiOK ci) ci.type).toList.toArray
     let ofProof := reach env ((usedConsts (phiOK ci) v).toList.toArray)
