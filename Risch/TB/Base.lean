@@ -942,4 +942,429 @@ theorem decompLv_spec : ∀ (n : ℕ) (v : LvlK K n), v ≠ 0 → DecompOK n v
 
 end Decomp
 
+/-! ## One insertion: what the pushes cover -/
+
+section Step
+
+variable {F : Type} [Field F] [DecidableEq F]
+
+local notation "tp" => CPolynomial.toPoly
+
+theorem ld_listprod {M : Type} [Field M] (D : Derivation ℤ M M) {α : Type} (f : α → M) :
+    ∀ l : List α, (∀ x ∈ l, f x ≠ 0) → D (l.map f).prod / (l.map f).prod = (l.map fun x => D (f x) / f x).sum
+  | [], _ => by simp
+  | x :: l, h => by
+    have hl : ∀ y ∈ l, f y ≠ 0 := fun y hy => h y (List.mem_cons_of_mem _ hy)
+    have hp : (l.map f).prod ≠ 0 := List.prod_ne_zero fun h0 => by
+      obtain ⟨y, hy, hy0⟩ := List.mem_map.mp h0; exact hl y hy hy0
+    simp only [List.map_cons, List.prod_cons, List.sum_cons]
+    rw [ld_mul D (h x (List.mem_cons_self ..)) hp, ld_listprod D f l hl]
+
+theorem sum_sub_count {M : Type} [Field M] {α : Type} [BEq α] [LawfulBEq α] (S : M → Prop) (hS0 : S 0)
+    (hSadd : ∀ a b, S a → S b → S (a + b)) (f : α → M) (w0 : α) :
+    ∀ l : List α, (∀ x ∈ l, x = w0 ∨ S (f x)) → S ((l.map f).sum - (l.count w0 : M) * f w0)
+  | [], _ => by simpa using hS0
+  | x :: l, h => by
+    have ih := sum_sub_count S hS0 hSadd f w0 l fun y hy => h y (List.mem_cons_of_mem _ hy)
+    rcases h x (List.mem_cons_self ..) with rfl | hx
+    · simp only [List.map_cons, List.sum_cons, List.count_cons_self]
+      push_cast
+      convert ih using 1; ring
+    · by_cases hxw : x = w0
+      · subst hxw
+        simp only [List.map_cons, List.sum_cons, List.count_cons_self]
+        push_cast
+        convert ih using 1; ring
+      · rw [List.count_cons_of_ne hxw]
+        simp only [List.map_cons, List.sum_cons]
+        convert hSadd _ _ hx ih using 1; ring
+
+variable (beq : Poly F → Poly F → Bool) (hbeq : ∀ a b, beq a b = true ↔ a = b)
+include hbeq
+
+/-- `splitIn`'s use of one insertion: the parts not covered, the witnesses, and the new level. -/
+theorem step_struct (B : List (Poly F × Bool)) (p : Poly F) (hB : ∀ e ∈ B, GoodP e.1)
+    (hC : B.Pairwise (fun a b => IsCoprime (tp a.1) (tp b.1))) (hpm : (tp p).Monic)
+    (hps : Squarefree (tp p)) :
+    let r := insertF B p
+    let unc := r.2.2.filter fun q => (r.1.find? fun bc => beq bc.1 q).any (!·.2)
+    let Bj := r.1.map fun bc =>
+      if (r.2.2.any fun q => beq bc.1 q) || (r.2.1.any fun q => beq bc.1 q) then (bc.1, true) else bc
+    (∀ e ∈ Bj, GoodP e.1) ∧ Bj.Pairwise (fun a b => IsCoprime (tp a.1) (tp b.1)) ∧
+      (∀ w ∈ r.2.1 ++ unc, GoodP w) ∧ (∀ w ∈ r.2.1 ++ unc, w ∈ r.2.2) := by
+  intro r unc Bj
+  obtain ⟨r1, r2, r3, r4, r5, r6, r7, r8⟩ := insertF_ok B p hB hC hpm hps
+  have hfst : ∀ bc : Poly F × Bool, (if (r.2.2.any fun q => beq bc.1 q) || (r.2.1.any fun q => beq bc.1 q)
+      then (bc.1, true) else bc).1 = bc.1 := fun bc => by split_ifs <;> rfl
+  have hsub : ∀ w ∈ r.2.1 ++ unc, w ∈ r.2.2 := by
+    intro w hw
+    rcases List.mem_append.mp hw with hw | hw
+    · exact r5 w hw
+    · exact (List.mem_filter.mp hw).1
+  refine ⟨fun e he => ?_, ?_, fun w hw => ?_, hsub⟩
+  · obtain ⟨bc, hbc, rfl⟩ := List.mem_map.mp he
+    rw [hfst]; exact r1 bc hbc
+  · rw [List.pairwise_map]
+    exact r2.imp fun {a b} h => by rw [hfst, hfst]; exact h
+  · obtain ⟨e, he, rfl⟩ := r6 w (hsub w hw)
+    exact r1 e he
+
+variable {M : Type} [Field M] (D : Derivation ℤ M M) (S : M → Prop) (hS0 : S 0)
+  (hSadd : ∀ a b, S a → S b → S (a + b)) (hSneg : ∀ a, S a → S (-a))
+  (hSdiv : ∀ (k : ℕ) a, 0 < k → S ((k : M) * a) → S a) (V : Polynomial F →+* M)
+  (hV : ∀ a : Poly F, tp a ≠ 0 → V (tp a) ≠ 0)
+include hS0 hSadd hSneg hSdiv hV
+
+/-- **One insertion covers.** If the old covered entries and the pushed witnesses are covered, the
+argument and every newly covered entry are; with one witness, the argument's coverage covers it. -/
+theorem step_cover (B : List (Poly F × Bool)) (p : Poly F) (hB : ∀ e ∈ B, GoodP e.1)
+    (hC : B.Pairwise (fun a b => IsCoprime (tp a.1) (tp b.1))) (hpm : (tp p).Monic)
+    (hps : Squarefree (tp p))
+    (hold : ∀ e ∈ B, e.2 = true → S (D (V (tp e.1)) / V (tp e.1))) :
+    let r := insertF B p
+    let unc := r.2.2.filter fun q => (r.1.find? fun bc => beq bc.1 q).any (!·.2)
+    let Bj := r.1.map fun bc =>
+      if (r.2.2.any fun q => beq bc.1 q) || (r.2.1.any fun q => beq bc.1 q) then (bc.1, true) else bc
+    ((∀ w ∈ r.2.1 ++ unc, S (D (V (tp w)) / V (tp w))) →
+        S (D (V (tp p)) / V (tp p)) ∧ ∀ e ∈ Bj, e.2 = true → S (D (V (tp e.1)) / V (tp e.1))) ∧
+      (∀ w0, r.2.1 ++ unc = [w0] → S (D (V (tp p)) / V (tp p)) → S (D (V (tp w0)) / V (tp w0))) := by
+  intro r unc Bj
+  obtain ⟨r1, r2, r3, r4, r5, r6, r7, r8⟩ : InsOK B p r := insertF_ok B p hB hC hpm hps
+  obtain ⟨-, -, hwsG, hsub⟩ := step_struct beq hbeq B p hB hC hpm hps
+  set Λ : Poly F → M := fun a => D (V (tp a)) / V (tp a) with hΛ
+  have hSsub : ∀ a b, S a → S b → S (a - b) := fun a b ha hb => by
+    rw [sub_eq_add_neg]; exact hSadd _ _ ha (hSneg _ hb)
+  -- every part is pushed or was covered
+  have hpart : ∀ x ∈ r.2.2, x ∈ r.2.1 ++ unc ∨ (x, true) ∈ B := by
+    intro x hx
+    rcases r7 x hx with h | h | h
+    · exact .inl (List.mem_append_left _ h)
+    · exact .inr h
+    · refine .inl (List.mem_append_right _ (List.mem_filter.mpr ⟨hx, ?_⟩))
+      obtain ⟨e, he, hex⟩ := r6 x hx
+      cases hf : r.1.find? (fun bc => beq bc.1 x) with
+      | none =>
+        exact absurd hf (List.find?_isSome.mpr ⟨e, he, (hbeq _ _).mpr hex⟩ |> Option.isSome_iff_ne_none.mp)
+      | some e' =>
+        have he' := List.mem_of_find?_eq_some hf
+        have hb := List.find?_some hf
+        rw [hbeq] at hb
+        simp [h e' he' hb]
+  have hgoodp : ∀ x ∈ r.2.2, GoodP x := fun x hx => by
+    obtain ⟨e, he, rfl⟩ := r6 x hx; exact r1 e he
+  have hVp : ∀ x ∈ r.2.2, V (tp x) ≠ 0 := fun x hx => hV x (hgoodp x hx).ne_zero
+  -- the argument's log-derivative is the sum over its parts
+  have hsum : Λ p = (r.2.2.map Λ).sum := by
+    have h1 : V (tp p) = (r.2.2.map fun x => V (tp x)).prod := by
+      rw [r4, map_list_prod, List.map_map]; rfl
+    simp only [hΛ]
+    rw [h1, ld_listprod D (fun x => V (tp x)) _ hVp]
+  refine ⟨fun hws => ⟨?_, ?_⟩, fun w0 hw0 hp => ?_⟩
+  · change S (Λ p)
+    rw [hsum]
+    refine List.rec (motive := fun l => (∀ x ∈ l, x ∈ r.2.2) → S (l.map Λ).sum) (fun _ => hS0) ?_
+      r.2.2 (fun x hx => hx)
+    intro x l ih hl
+    simp only [List.map_cons, List.sum_cons]
+    refine hSadd _ _ ?_ (ih fun y hy => hl y (List.mem_cons_of_mem _ hy))
+    rcases hpart x (hl x (List.mem_cons_self ..)) with h | h
+    · exact hws x h
+    · exact hold _ h rfl
+  · intro e he het
+    obtain ⟨bc, hbc, rfl⟩ := List.mem_map.mp he
+    by_cases hm : ((r.2.2.any fun q => beq bc.1 q) || (r.2.1.any fun q => beq bc.1 q)) = true
+    · rw [if_pos hm]
+      simp only [Bool.or_eq_true, List.any_eq_true, hbeq] at hm
+      rcases hm with ⟨x, hx, rfl⟩ | ⟨x, hx, rfl⟩
+      · rcases hpart _ hx with h | h
+        · exact hws _ h
+        · exact hold (bc.1, true) h rfl
+      · exact hws _ (List.mem_append_left _ hx)
+    · rw [if_neg hm] at het ⊢
+      rcases r8 bc hbc het with h | h | ⟨q, g, hq, hg, hqg⟩
+      · exact hws _ (List.mem_append_left _ h)
+      · exact hold (bc.1, true) h rfl
+      · have hqG : GoodP q := hB _ hq
+        have hgG : GoodP g := hgoodp g (r5 g hg)
+        have hbG : GoodP bc.1 := r1 bc hbc
+        have hl : Λ q = Λ g + Λ bc.1 := by
+          simp only [hΛ]
+          rw [hqg, map_mul, ld_mul D (hV g hgG.ne_zero) (hV _ hbG.ne_zero)]
+        have : Λ bc.1 = Λ q - Λ g := by rw [hl]; ring
+        change S (Λ bc.1)
+        rw [this]
+        exact hSsub _ _ (hold _ hq rfl) (hws g (List.mem_append_left _ hg))
+  · -- one witness: it is a part, every other part was covered
+    have hw0m : w0 ∈ r.2.2 := hsub w0 (by rw [hw0]; exact List.mem_singleton_self _)
+    have hcnt := sum_sub_count S hS0 hSadd Λ w0 r.2.2 fun x hx => by
+      rcases hpart x hx with h | h
+      · rw [hw0] at h; exact .inl (List.mem_singleton.mp h)
+      · exact .inr (hold _ h rfl)
+    rw [← hsum] at hcnt
+    have hk : 0 < r.2.2.count w0 := List.count_pos_iff.mpr hw0m
+    refine hSdiv _ _ hk ?_
+    have := hSsub _ _ hp hcnt
+    change S (Λ p - _) at this
+    convert this using 1
+    simp only [hΛ, sub_sub_cancel]
+
+end Step
+
+/-! ## Levels: the base at one level, and `splitIn` -/
+
+section Levels
+
+set_option linter.unusedSectionVars false
+
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [ConstSpan K]
+
+local notation "tp" => CPolynomial.toPoly
+
+/-- The base at one level is pairwise coprime. -/
+def PPair : (j : ℕ) → List (PolyLv K j × Bool) → Prop
+  | 0, L => L.Pairwise fun a b => IsCoprime (tp (show Poly K from a.1)) (tp (show Poly K from b.1))
+  | j + 1, L => L.Pairwise fun a b =>
+      IsCoprime (tp (show Poly (LvlK K j) from a.1)) (tp (show Poly (LvlK K j) from b.1))
+
+/-- Monic and squarefree (an argument piece; nonconstant is not needed). -/
+def PMS : (j : ℕ) → PolyLv K j → Prop
+  | 0, a => (tp (show Poly K from a)).Monic ∧ Squarefree (tp (show Poly K from a))
+  | j + 1, a => (tp (show Poly (LvlK K j) from a)).Monic ∧ Squarefree (tp (show Poly (LvlK K j) from a))
+
+theorem PGood.pms : ∀ {j : ℕ} {a : PolyLv K j}, PGood j a → PMS j a
+  | 0, _, h => ⟨h.1, h.2.2⟩
+  | _ + 1, _, h => ⟨h.1, h.2.2⟩
+
+theorem PolyLv.beq_iff : ∀ (j : ℕ) (a b : PolyLv K j), PolyLv.beq j a b = true ↔ a = b
+  | 0, a, b => by unfold PolyLv.beq; exact decide_eq_true_iff
+  | _ + 1, a, b => by unfold PolyLv.beq; exact decide_eq_true_iff
+
+theorem levelV0 (n : ℕ) : ∃ V : Polynomial K →+* LvlK K n,
+    (∀ a : Poly K, pv n (⟨0, a⟩ : Piece K) = V (tp a)) ∧ ∀ a : Poly K, tp a ≠ 0 → V (tp a) ≠ 0 := by
+  obtain ⟨φ, hφ⟩ := pieceLW_eval (K := K) (j := 0) (Nat.zero_le n)
+  refine ⟨φ.comp (toLvl0.comp (ofPH K)), fun a => ?_, fun a ha => ?_⟩
+  · exact (hφ a).trans (by simp only [RingHom.comp_apply, ← ofP_eq_ofPH]; rfl)
+  · simp only [RingHom.comp_apply, ← ofP_eq_ofPH]
+    rw [map_ne_zero]
+    exact Frac.ofP_ne_zero (Risch.Poly.ne_zero_of_toPoly_ne_zero ha)
+
+theorem levelVS (j n : ℕ) (h : j + 1 ≤ n) : ∃ V : Polynomial (LvlK K j) →+* LvlK K n,
+    (∀ a : Poly (LvlK K j), pv n (⟨j + 1, a⟩ : Piece K) = V (tp a)) ∧
+      ∀ a : Poly (LvlK K j), tp a ≠ 0 → V (tp a) ≠ 0 := by
+  obtain ⟨φ, hφ⟩ := pieceLW_eval (K := K) (j := j + 1) h
+  refine ⟨φ.comp ((toLvlS j).comp (ofPH (LvlK K j))), fun a => ?_, fun a ha => ?_⟩
+  · exact (hφ a).trans (by simp only [RingHom.comp_apply, ← ofP_eq_ofPH]; rfl)
+  · simp only [RingHom.comp_apply, ← ofP_eq_ofPH]
+    rw [map_ne_zero]
+    exact Frac.ofP_ne_zero (Risch.Poly.ne_zero_of_toPoly_ne_zero ha)
+
+/-- **One insertion at level `j`.** -/
+theorem stepLv (j : ℕ) (L : List (PolyLv K j × Bool)) (a : PolyLv K j) (hL : ∀ e ∈ L, PGood j e.1)
+    (hC : PPair j L) (ha : PMS j a) :
+    let r := insertLv j L a
+    let unc := r.2.2.filter fun q => (r.1.find? fun bc => PolyLv.beq j bc.1 q).any (!·.2)
+    let Bj := r.1.map fun bc =>
+      if (r.2.2.any fun q => PolyLv.beq j bc.1 q) || (r.2.1.any fun q => PolyLv.beq j bc.1 q)
+      then (bc.1, true) else bc
+    (∀ e ∈ Bj, PGood j e.1) ∧ PPair j Bj ∧ (∀ w ∈ r.2.1 ++ unc, PGood j w) ∧
+    ∀ s : StC K, j ≤ s.n → (∀ e ∈ L, e.2 = true → Cov s ⟨j, e.1⟩) →
+      ((∀ w ∈ r.2.1 ++ unc, Cov s ⟨j, w⟩) →
+          Cov s ⟨j, a⟩ ∧ ∀ e ∈ Bj, e.2 = true → Cov s ⟨j, e.1⟩) ∧
+        (∀ w0, r.2.1 ++ unc = [w0] → Cov s ⟨j, a⟩ → Cov s ⟨j, w0⟩) := by
+  intro r unc Bj
+  have hS0 := fun s : StC K => InSp.zero s.T
+  cases j with
+  | zero =>
+    obtain ⟨g1, g2, g3, -⟩ := step_struct (F := K) (PolyLv.beq 0) (PolyLv.beq_iff 0) L a hL hC ha.1 ha.2
+    refine ⟨g1, g2, g3, fun s hj hold => ?_⟩
+    obtain ⟨V, hpv, hV⟩ := levelV0 (K := K) s.n
+    have hcov : ∀ x : Poly K, Cov s ⟨0, x⟩ ↔ InSp s.T (s.T.D (V (tp x)) / V (tp x)) := fun x => by
+      unfold Cov; rw [hpv]
+    obtain ⟨c1, c2⟩ := step_cover (F := K) (PolyLv.beq 0) (PolyLv.beq_iff 0) s.T.D (InSp s.T)
+      (InSp.zero s.T) (fun _ _ => InSp.add) (fun _ => InSp.neg) (fun _ _ hk => InSp.of_nmul hk) V hV
+      L a hL hC ha.1 ha.2 (fun e he het => (hcov e.1).mp (hold e he het))
+    refine ⟨fun hws => ?_, fun w0 hw0 hc => (hcov w0).mpr (c2 w0 hw0 ((hcov a).mp hc))⟩
+    obtain ⟨d1, d2⟩ := c1 fun w hw => (hcov w).mp (hws w hw)
+    exact ⟨(hcov a).mpr d1, fun e he het => (hcov e.1).mpr (d2 e he het)⟩
+  | succ j =>
+    obtain ⟨g1, g2, g3, -⟩ := step_struct (F := LvlK K j) (PolyLv.beq (j + 1)) (PolyLv.beq_iff (j + 1))
+      L a hL hC ha.1 ha.2
+    refine ⟨g1, g2, g3, fun s hj hold => ?_⟩
+    obtain ⟨V, hpv, hV⟩ := levelVS (K := K) j s.n hj
+    have hcov : ∀ x : Poly (LvlK K j), Cov s ⟨j + 1, x⟩ ↔
+        InSp s.T (s.T.D (V (tp x)) / V (tp x)) := fun x => by
+      unfold Cov; rw [hpv]
+    obtain ⟨c1, c2⟩ := step_cover (F := LvlK K j) (PolyLv.beq (j + 1)) (PolyLv.beq_iff (j + 1))
+      s.T.D (InSp s.T) (InSp.zero s.T) (fun _ _ => InSp.add) (fun _ => InSp.neg)
+      (fun _ _ hk => InSp.of_nmul hk) V hV L a hL hC ha.1 ha.2
+      (fun e he het => (hcov e.1).mp (hold e he het))
+    refine ⟨fun hws => ?_, fun w0 hw0 hc => (hcov w0).mpr (c2 w0 hw0 ((hcov a).mp hc))⟩
+    obtain ⟨d1, d2⟩ := c1 fun w hw => (hcov w).mp (hws w hw)
+    exact ⟨(hcov a).mpr d1, fun e he het => (hcov e.1).mpr (d2 e he het)⟩
+
+theorem mem_baseAt {B : List (Piece K × Bool)} {j : ℕ} {a : PolyLv K j} {f : Bool} :
+    (a, f) ∈ baseAt B j ↔ ((⟨j, a⟩ : Piece K), f) ∈ B := by
+  unfold baseAt
+  rw [List.mem_filterMap]
+  constructor
+  · rintro ⟨⟨⟨j', a'⟩, f'⟩, hpc, hs⟩
+    by_cases h : j' = j
+    · subst h
+      simp only [dite_true, Option.some.injEq, Prod.mk.injEq] at hs
+      obtain ⟨rfl, rfl⟩ := hs
+      exact hpc
+    · simp [h] at hs
+  · intro h
+    exact ⟨_, h, by simp⟩
+
+theorem mem_setAt {B : List (Piece K × Bool)} {j : ℕ} {L : List (PolyLv K j × Bool)}
+    {pc : Piece K × Bool} :
+    pc ∈ setAt B j L ↔ (pc ∈ B ∧ pc.1.1 ≠ j) ∨ ∃ e ∈ L, pc = ((⟨j, e.1⟩ : Piece K), e.2) := by
+  unfold setAt
+  simp only [List.mem_append, List.mem_filter, List.mem_map, decide_eq_true_eq, ne_eq]
+  constructor
+  · rintro (h | ⟨e, he, rfl⟩)
+    · exact .inl h
+    · exact .inr ⟨e, he, rfl⟩
+  · rintro (h | ⟨e, he, rfl⟩)
+    · exact .inl h
+    · exact .inr ⟨e, he, rfl⟩
+
+theorem baseAt_map_self (j : ℕ) (L : List (PolyLv K j × Bool)) :
+    baseAt (L.map fun ac => ((⟨j, ac.1⟩ : Piece K), ac.2)) j = L := by
+  unfold baseAt
+  induction L with
+  | nil => rfl
+  | cons x L ih => simp [List.filterMap_cons, ih]
+
+theorem baseAt_map_ne {i j : ℕ} (h : i ≠ j) (L : List (PolyLv K j × Bool)) :
+    baseAt (L.map fun ac => ((⟨j, ac.1⟩ : Piece K), ac.2)) i = [] := by
+  unfold baseAt
+  rw [List.filterMap_map, List.filterMap_eq_nil_iff]
+  intro a _
+  simp [Ne.symm h]
+
+theorem baseAt_filter_ne (B : List (Piece K × Bool)) (j : ℕ) :
+    baseAt (B.filter fun pc => pc.1.1 ≠ j) j = [] := by
+  unfold baseAt
+  rw [List.filterMap_eq_nil_iff]
+  intro pc hpc
+  have := (List.mem_filter.mp hpc).2
+  simp only [ne_eq, decide_eq_true_eq] at this
+  simp [this]
+
+theorem baseAt_filter_of_ne {i j : ℕ} (h : i ≠ j) (B : List (Piece K × Bool)) :
+    baseAt (B.filter fun pc => pc.1.1 ≠ j) i = baseAt B i := by
+  unfold baseAt
+  induction B with
+  | nil => rfl
+  | cons pc B ih =>
+    by_cases hj : pc.1.1 = j
+    · have : pc.1.1 ≠ i := by rw [hj]; exact Ne.symm h
+      rw [List.filter_cons_of_neg (by simp [hj]), ih, List.filterMap_cons, dif_neg this]
+    · rw [List.filter_cons_of_pos (by simp [hj]), List.filterMap_cons, List.filterMap_cons, ih]
+
+theorem baseAt_setAt_self (B : List (Piece K × Bool)) (j : ℕ) (L : List (PolyLv K j × Bool)) :
+    baseAt (setAt B j L) j = L := by
+  unfold setAt
+  rw [show ∀ X Y : List (Piece K × Bool), baseAt (X ++ Y) j = baseAt X j ++ baseAt Y j from
+    fun X Y => List.filterMap_append, baseAt_filter_ne, baseAt_map_self, List.nil_append]
+
+theorem baseAt_setAt_ne {i j : ℕ} (h : i ≠ j) (B : List (Piece K × Bool)) (L : List (PolyLv K j × Bool)) :
+    baseAt (setAt B j L) i = baseAt B i := by
+  unfold setAt
+  rw [show ∀ X Y : List (Piece K × Bool), baseAt (X ++ Y) i = baseAt X i ++ baseAt Y i from
+    fun X Y => List.filterMap_append, baseAt_filter_of_ne h, baseAt_map_ne h, List.append_nil]
+
+/-- **The base invariant's shape**: every piece at a level `≤ N`, monic, nonconstant and
+squarefree; each level pairwise coprime. -/
+def BaseOK (N : ℕ) (B : List (Piece K × Bool)) : Prop :=
+  (∀ pc ∈ B, pc.1.1 ≤ N ∧ PGood pc.1.1 pc.1.2) ∧ ∀ j, PPair j (baseAt B j)
+
+/-- **The base invariant's coverage**: every piece flagged covered is covered. -/
+def BCov (s : StC K) (B : List (Piece K × Bool)) : Prop := ∀ pc ∈ B, pc.2 = true → Cov s pc.1
+
+theorem BaseOK.mono {N N' : ℕ} (h : N ≤ N') {B : List (Piece K × Bool)} (hB : BaseOK N B) :
+    BaseOK N' B :=
+  ⟨fun pc hpc => ⟨(hB.1 pc hpc).1.trans h, (hB.1 pc hpc).2⟩, hB.2⟩
+
+theorem BCov.ext {s s' : StC K} (h : Ext s s') {B : List (Piece K × Bool)} (hB : BaseOK s.n B)
+    (hc : BCov s B) : BCov s' B :=
+  fun pc hpc het => h.cov (hB.1 pc hpc).1 (hc pc hpc het)
+
+/-- **`splitIn` (L6).** The new base keeps the invariant's shape; the witnesses are pieces; if the
+witnesses are covered, so are the new base's covered pieces and every inserted piece; with one
+piece and one witness, the piece's coverage covers the witness. -/
+theorem splitIn_ok (N : ℕ) : ∀ (ps : List (Piece K × ℤ)) (B : List (Piece K × Bool)),
+    BaseOK N B → (∀ x ∈ ps, x.1.1 ≤ N ∧ PGood x.1.1 x.1.2) →
+    BaseOK N (splitIn B ps).1 ∧ ∃ wsP : List (Piece K),
+      (splitIn B ps).2 = wsP.map (fun pc => pieceLW pc.1 pc.2) ∧
+      (∀ pc ∈ wsP, pc.1 ≤ N ∧ PGood pc.1 pc.2) ∧
+      ∀ s : StC K, N ≤ s.n → BCov s B →
+        ((∀ pc ∈ wsP, Cov s pc) → BCov s (splitIn B ps).1 ∧ ∀ x ∈ ps, Cov s x.1) ∧
+        (∀ x w0, ps = [x] → wsP = [w0] → Cov s x.1 → Cov s w0)
+  | [], B, hB, _ => ⟨hB, [], rfl, by simp, fun s _ hc => ⟨fun _ => ⟨hc, by simp⟩, by simp⟩⟩
+  | (⟨j, a⟩, e) :: ps, B, hB, hps => by
+    obtain ⟨hpj, hpg⟩ := hps _ (List.mem_cons_self ..)
+    have hps' : ∀ x ∈ ps, x.1.1 ≤ N ∧ PGood x.1.1 x.1.2 := fun x hx => hps x (List.mem_cons_of_mem _ hx)
+    have hL : ∀ e ∈ baseAt B j, PGood j e.1 := fun e he =>
+      (hB.1 _ (mem_baseAt.mp (show (e.1, e.2) ∈ baseAt B j from he))).2
+    have hstep := stepLv j (baseAt B j) a hL (hB.2 j) hpg.pms
+    dsimp only at hstep
+    simp only [splitIn]
+    generalize insertLv j (baseAt B j) a = r at hstep ⊢
+    obtain ⟨g1, g2, g3, gc⟩ := hstep
+    generalize hBj : (List.map (fun bc => if ((r.2.2.any fun q => PolyLv.beq j bc.1 q) ||
+      r.2.1.any fun q => PolyLv.beq j bc.1 q) = true then (bc.1, true) else bc) r.1) = Bj at g1 g2 gc ⊢
+    generalize hws : r.2.1 ++ List.filter (fun q => Option.any (fun x => !x.2)
+      (List.find? (fun bc => PolyLv.beq j bc.1 q) r.1)) r.2.2 = ws at g3 gc ⊢
+    have hB' : BaseOK N (setAt B j Bj) := by
+      refine ⟨fun pc hpc => ?_, fun i => ?_⟩
+      · rcases mem_setAt.mp hpc with ⟨h, -⟩ | ⟨e', he', rfl⟩
+        · exact hB.1 pc h
+        · exact ⟨hpj, g1 e' he'⟩
+      · by_cases hij : i = j
+        · subst hij; rw [baseAt_setAt_self]; exact g2
+        · rw [baseAt_setAt_ne hij]; exact hB.2 i
+    obtain ⟨hBr, wsP', hws', hgood', hcov'⟩ := splitIn_ok N ps (setAt B j Bj) hB' hps'
+    refine ⟨hBr, ws.map (fun w => (⟨j, w⟩ : Piece K)) ++ wsP', ?_, ?_, ?_⟩
+    · rw [hws', List.map_append, List.map_map]; rfl
+    · intro pc hpc
+      rcases List.mem_append.mp hpc with hpc | hpc
+      · obtain ⟨w, hw, rfl⟩ := List.mem_map.mp hpc
+        exact ⟨hpj, g3 w hw⟩
+      · exact hgood' pc hpc
+    · intro s hN hc
+      have hold : ∀ e ∈ baseAt B j, e.2 = true → Cov s ⟨j, e.1⟩ := fun e he het =>
+        hc _ (mem_baseAt.mp (show (e.1, e.2) ∈ baseAt B j from he)) het
+      obtain ⟨gcA, gcB⟩ := gc s (hpj.trans hN) hold
+      have hcS : (∀ w ∈ ws, Cov s ⟨j, w⟩) → BCov s (setAt B j Bj) := fun hw pc hpc het => by
+        rcases mem_setAt.mp hpc with ⟨h, -⟩ | ⟨e', he', rfl⟩
+        · exact hc pc h het
+        · exact (gcA hw).2 e' he' het
+      refine ⟨fun hall => ?_, fun x w0 hx hw0 hcx => ?_⟩
+      · have hw : ∀ w ∈ ws, Cov s ⟨j, w⟩ := fun w hw =>
+          hall _ (List.mem_append_left _ (List.mem_map.mpr ⟨w, hw, rfl⟩))
+        obtain ⟨h1, h2⟩ := (hcov' s hN (hcS hw)).1 fun pc hpc => hall pc (List.mem_append_right _ hpc)
+        refine ⟨h1, fun x hx => ?_⟩
+        rcases List.mem_cons.mp hx with rfl | hx
+        · exact (gcA hw).1
+        · exact h2 x hx
+      · obtain ⟨rfl, rfl⟩ := List.cons_eq_cons.mp hx
+        have hP : wsP' = [] := by
+          have : (splitIn (setAt B j Bj) []).2 = [] := rfl
+          rw [hws'] at this; exact List.map_eq_nil_iff.mp this
+        subst hP
+        rw [List.append_nil] at hw0
+        obtain ⟨w, rfl⟩ : ∃ w, ws = [w] := by
+          rcases ws with _ | ⟨w, _ | ⟨w', ws⟩⟩
+          · simp at hw0
+          · exact ⟨w, rfl⟩
+          · simp at hw0
+        simp only [List.map_cons, List.map_nil, List.cons.injEq, and_true] at hw0
+        subst hw0
+        exact gcB w rfl hcx
+
+end Levels
+
 end Risch.TB
