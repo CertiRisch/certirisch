@@ -27,6 +27,7 @@ ADR 0057's signed texts, verbatim, with their proofs (deferred to milestone 2 by
   (`α = A(γ)`, `ζ = Z(γ)`); `minpoly γ ∣ P∘A, Φ_n∘Z`; K0-P1 for `minpoly γ` cleared of denominators,
   past every denominator; reduce through `ℤ_p` (`toZMod`): `P` and `Φ_n` have roots mod `p`, and a
   root of `Φ_n` mod `p ∤ n` has order `n`, so `n ∣ p − 1`.
+* **K0-P3** `exists_prime_gt_pow_root`: route (a)'s prime, K0-P2 for `den(a)·Xⁿ − num(a)`.
 -/
 
 namespace Risch.NumField.Schur
@@ -248,5 +249,28 @@ theorem exists_prime_gt_root_mod_one (P : Polynomial ℤ) (hP : 0 < P.natDegree)
   refine ⟨p, by omega, hpr, ?_, r, hr⟩
   have := (Nat.modEq_iff_dvd' hpr.one_le).2 hdvd
   exact this.symm
+
+/-- **K0-P3 (review L-2, re-review M-2, L-5): TD-S route (a)'s prime**, decided directly by the run at
+`a = T(x₀)`: past any bound, a prime `p ≡ 1 (mod n)`, prime to `n`, `num a` and `den a`, with an
+`n`-th root of `a` mod `p`. K0-P2 for `den(a)·Xⁿ − num(a)`. -/
+theorem exists_prime_gt_pow_root (n : ℕ) (hn : 0 < n) (a : ℚ) (ha : a ≠ 0) (B : ℕ) :
+    ∃ p : ℕ, B < p ∧ p.Prime ∧ p % n = 1 % n ∧ ¬ p ∣ n ∧ ¬ (p : ℤ) ∣ a.num ∧ ¬ p ∣ a.den ∧
+      ∃ y : ZMod p, y ^ n * (a.den : ZMod p) = (a.num : ZMod p) := by
+  set P : ℤ[X] := C (a.den : ℤ) * X ^ n - C a.num
+  have hden : (a.den : ℤ) ≠ 0 := by exact_mod_cast a.den_ne_zero
+  have hP : P.natDegree = n := by
+    rw [natDegree_sub_C, natDegree_C_mul_X_pow n _ hden]
+  obtain ⟨p, hpB, hpr, hpn, r, hr⟩ :=
+    exists_prime_gt_root_mod_one P (by omega) n hn (B + n + a.num.natAbs + a.den)
+  have hnum0 : a.num ≠ 0 := Rat.num_ne_zero.2 ha
+  refine ⟨p, by omega, hpr, hpn, Nat.not_dvd_of_pos_of_lt hn (by omega), fun h => ?_,
+    Nat.not_dvd_of_pos_of_lt a.den_pos (by omega), r, ?_⟩
+  · have := Nat.le_of_dvd (Int.natAbs_pos.2 hnum0) (by simpa using Int.natAbs_dvd_natAbs.2 h)
+    omega
+  · have h := hr
+    simp only [IsRoot, P, Polynomial.map_sub, Polynomial.map_mul, map_C, Polynomial.map_pow, map_X,
+      eval_sub, eval_mul, eval_C, eval_pow, eval_X, eq_intCast, Int.cast_natCast,
+      Polynomial.map_natCast, Polynomial.map_intCast, eval_natCast, eval_intCast] at h
+    rw [mul_comm]; exact sub_eq_zero.1 h
 
 end Risch.NumField.Schur
