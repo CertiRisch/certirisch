@@ -1,5 +1,7 @@
 import Risch.TB.SF
+import Risch.TB.Spec3
 import Risch.Analytic.Antideriv
+import Risch.Analytic.RealForm
 
 /-!
 # ADR 0055 stage 2b: the realization of builder states in the germ field (TB-S8)
@@ -59,5 +61,23 @@ theorem log_deriv {z₀ : ℂ} {ℓ u : M z₀} (hℓ : ℓ ∈ AnG z₀) (hu : 
   have := logDeriv_expAn z₀ hℓ
   rw [hu, Differential.logDeriv] at this
   exact this.symm
+
+/-- **The complex exponential on germs at `z₀`** (`expAn` on the analytic germs), as a `CExp`. -/
+noncomputable def cexpAn (z₀ : ℂ) : CExp (M z₀) where
+  A := anSub z₀
+  E := expAn z₀
+  E_add := fun _ ha _ hb => expAn_add ha hb
+  E_ne := fun _ ha => expAn_ne_zero ha
+  deriv_E := fun _ ha => expAn_deriv ha
+  div_mem := fun a ha d => by
+    have e : a / (d : M z₀) = algebraMap ℂ (M z₀) ((d : ℂ)⁻¹) * a := by
+      rw [map_inv₀, map_natCast, div_eq_mul_inv, mul_comm]
+    show a / (d : M z₀) ∈ AnG z₀
+    rw [e]; exact Risch.Analytic.A6b.const_mul_mem _ ha
+
+/-- `cS r` and the complex exponential agree on `cS r`'s domain. -/
+theorem compat_cS : Compat (cS r) (cexpAn (r : ℂ)) where
+  hA := fun _ ha => cS_A_an ha
+  hE := fun _ ha => (cS_E ha).symm
 
 end Risch.TB.Real
