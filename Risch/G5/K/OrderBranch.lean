@@ -1,6 +1,6 @@
 import Risch.G5.K.Branch
 import Risch.G5.K.Internal
-import Risch.G5.OrderBranch
+import Risch.G5.Base.OrderBranch
 
 /-!
 # ADR 0038 P3b: the order at a `ℚ_p`-point on a branch

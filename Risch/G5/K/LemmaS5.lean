@@ -1,6 +1,6 @@
 import Risch.G5.K.S5Disc
 import Risch.G5.K.Gauss
-import Risch.G5.LemmaS5
+import Risch.G5.Base.S5Prep
 
 /-!
 # K0-3 step 5: ADR 0038 P4 over `K`: Lemma S′ (`lemmaS5_ofσ`)

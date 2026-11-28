@@ -1,6 +1,6 @@
 import Risch.G5.K.RiemPlace
 import Risch.G5.K.LiftDiv
-import Risch.G5.RiemReduced
+import Risch.G5.Base.RiemReduced
 
 /-!
 # K0-3 step 5: G5c milestone 3 (C1d) over `K`: E-S2, reduced representatives (K0-E2)

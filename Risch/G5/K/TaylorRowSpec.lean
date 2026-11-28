@@ -1,5 +1,5 @@
 import Risch.G5.K.PowSer
-import Risch.G5.TaylorRowSpec
+import Risch.G5.Base.PowSer
 
 /-!
 # K0-3 step 5: ADR 0038 P7, part 2 over `K`: `taylorRowK` is the Taylor expansion on sheet `0`

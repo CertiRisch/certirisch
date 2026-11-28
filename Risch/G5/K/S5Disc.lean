@@ -1,5 +1,5 @@
 import Risch.G5.K.S5Coords
-import Risch.G5.S5Disc
+import Risch.G5.Base.S5Prep
 
 /-!
 # K0-3 step 5: ADR 0038 P4, part 22 over `K`: `discAll` per place, and the branch `Y₀`

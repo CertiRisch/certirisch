@@ -2,7 +2,7 @@ import Risch.G5.K.SheetInt
 import Risch.G5.K.DiscFactor
 import Risch.G5.K.ValPi
 import Risch.G5.K.OrderBranch
-import Risch.G5.DivSheet
+import Risch.G5.Base.DivSheet
 
 /-!
 # K0-3: ADR 0038 P3c over `K`: a place in `A`'s disc divides the sheet-0 expansion

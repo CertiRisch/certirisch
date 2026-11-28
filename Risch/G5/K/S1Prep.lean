@@ -1,6 +1,6 @@
 import Risch.G5.K.BaseDisc
 import Risch.G5.K.SheetHom
-import Risch.G5.S1Prep
+import Risch.G5.Base.S1Prep
 
 /-!
 # K0-3 step 5: ADR 0038 S1, part 1 over `K`: small facts for Theorem K′'s assembly

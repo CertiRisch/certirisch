@@ -1,6 +1,6 @@
 import Risch.G5.K.S0Small
 import Risch.G5.K.InfBound
-import Risch.G5.S1Deg
+import Risch.G5.Base.S0Small
 
 /-!
 # K0-3 step 5: ADR 0038 S1, part 4 over `K`: the degree bound for the residue step

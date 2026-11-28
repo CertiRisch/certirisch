@@ -1,4 +1,5 @@
 import Risch.G5.PolySmall
+import Risch.G5.Base.S5Prep
 
 /-!
 # ADR 0038 P4, part 18: small facts for Lemma S′'s assembly
@@ -21,13 +22,6 @@ lemma val_rat_eq_one {F : Type*} [Field F] (V : Valuation F (WithZero (Multiplic
   calc (1 : WithZero (Multiplicative ℤ)) = _ := h1.symm
     _ ≤ V (ρ q) * 1 := mul_le_mul_right (h _) _
     _ = _ := mul_one _
-
-lemma le_exp_neg_one {a : WithZero (Multiplicative ℤ)} (h : a < 1) : a ≤ WithZero.exp (-1) := by
-  by_cases ha : a = 0
-  · rw [ha]; exact zero_le
-  · rw [← WithZero.exp_log ha, WithZero.exp_le_exp]
-    rw [← WithZero.exp_log ha, ← WithZero.exp_zero, WithZero.exp_lt_exp] at h
-    omega
 
 section
 variable (C : Curve) [Fact (Irreducible C.toPolyK)]

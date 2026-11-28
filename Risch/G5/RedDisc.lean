@@ -1,4 +1,5 @@
 import Risch.G5.RedSheets
+import Risch.G5.Base.RedDisc
 
 /-!
 # G5c milestone 2 (C2bc): D-S1 at a non-branch point, given a centre over `𝒪_r`
@@ -57,12 +58,6 @@ lemma rootMult_comp_shift (N : 𝕂[X]) (c β : 𝕂) :
   rw [rootMultiplicity_eq_natTrailingDegree, rootMultiplicity_eq_natTrailingDegree, comp_assoc]
   congr 2
   simp only [add_comp, X_comp, C_comp, C_add]; ring
-
-lemma shiftK_ne_zero {K : Type*} [Field K] (Q : K[X]) (hQ : Q ≠ 0) (ξ : K) : shiftK Q ξ ≠ 0 := by
-  intro h0
-  have h1 : (shiftK Q ξ).order = Q.rootMultiplicity ξ := order_shiftK Q hQ ξ
-  rw [h0, PowerSeries.order_zero] at h1
-  exact ENat.top_ne_natCast _ h1
 
 omit [IsLocalRing S] [IsAdicComplete (IsLocalRing.maximalIdeal S) S] in
 lemma rootMult_prod_map {n : ℕ} (Z : Fin n → S[X]) (β : 𝕂) (hZ : ∀ j, (Z j).Monic) :

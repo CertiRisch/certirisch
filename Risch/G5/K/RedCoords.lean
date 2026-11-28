@@ -1,5 +1,5 @@
 import Risch.G5.K.Points
-import Risch.G5.RedCoords
+import Risch.G5.Base.RedCoords
 
 /-!
 # K0-3: G5c milestone 2 (C2-br, step 3) over `K`: coordinates on `R = K[x, y]/(yⁿ − f)`

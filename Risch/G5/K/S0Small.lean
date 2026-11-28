@@ -2,7 +2,7 @@ import Risch.G5.K.S1Prep
 import Risch.G5.K.ResStep
 import Risch.G5.K.TaylorRowSpec
 import Risch.G5.K.RankLeftInv
-import Risch.G5.S0Small
+import Risch.G5.Base.S0Small
 
 /-!
 # K0-3 step 5: ADR 0038 S1, part 3 over `K`: `ψ₀ ≡ tᴷ (mod p)` on sheet `0`

@@ -3,7 +3,7 @@ import Risch.G5.K.DiscPlace
 import Risch.G5.K.DiscUnique
 import Risch.G5.K.DivSheet
 import Risch.G5.K.SheetZero
-import Risch.G5.SheetZeroDiv
+import Risch.G5.Base.RankLeftInv
 
 /-!
 # K0-3 step 5: ADR 0038 P6, part 1 over `K`: `W^N ∣ ψ₀` on sheet `0`, as divisibility
