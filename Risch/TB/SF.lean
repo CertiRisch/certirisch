@@ -491,4 +491,226 @@ theorem SInv.pushW {sub : List (ExprK K)} {s : StC K} (h : SInv φ sub s) {st : 
 
 end State
 
+section Shapes
+
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [Risch.S2.ConstSpan K]
+
+theorem shape_exp {b : ExprK K} (hx : xFreeE (ExprK.exp b) = false) :
+    (sfShape (ExprK.exp b)).1 = .F ∧ ((sfShape (ExprK.exp b)).2 = true →
+      (sfShape b).1 = .P ∨ (sfShape b).1 = .S ∨ (sfShape b).1 = .C) := by
+  simp only [sfShape, hx, Bool.false_eq_true, if_false, true_and]
+  intro h
+  simp only [Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq] at h
+  rcases h.2 with (h | h) | h <;> simp [h]
+
+theorem shape_log {b : ExprK K} (hx : xFreeE (ExprK.log b) = false) :
+    (sfShape (ExprK.log b)).1 = .S ∧ ((sfShape (ExprK.log b)).2 = true →
+      (sfShape b).1 = .P ∨ (sfShape b).1 = .F ∨ (sfShape b).1 = .C) := by
+  simp only [sfShape, hx, Bool.false_eq_true, if_false, true_and]
+  intro h
+  simp only [Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq] at h
+  rcases h.2 with (h | h) | h <;> simp [h]
+
+theorem hasELE_exp (b : ExprK K) : hasELE (ExprK.exp b) = true := rfl
+theorem hasELE_log (b : ExprK K) : hasELE (ExprK.log b) = true := rfl
+
+end Shapes
+
+section PieceLift
+
+variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [Field K] [DecidableEq K]
+  [CharZero K] [Risch.S2.ConstSpan K] {φ : K₀ →+* K}
+
+theorem frac_mapF_ofP {A B : Type} [Field A] [DecidableEq A] [Field B] [DecidableEq B] (ψ : A →+* B)
+    (a : CPolynomial A) : Frac.mapF ψ (Frac.ofP a) = Frac.ofP (polyMapF ψ a) := by
+  apply Frac.toRF_injective
+  rw [Frac.toRF_mapF, Frac.toRF_ofP, Frac.toRF_ofP, RatFn.toRatFunc_ofPoly, RatFn.toRatFunc_ofPoly,
+    ratFuncMap_algebraMap, polyMapF_toPoly]
+
+/-- A lifted piece's value at its own level lifts. -/
+theorem val_lift {j : ℕ} {a : PolyLv K j} (h : BC.LiftsLv φ j a) :
+    ∃ a₀ : LvlK K₀ j, PolyLv.val j a = LvlK.mapRH φ j a₀ := by
+  cases j with
+  | zero =>
+    obtain ⟨a₀, ha⟩ := h
+    refine ⟨Frac.ofP a₀, ?_⟩
+    show Frac.ofP (show Poly K from a) = Frac.mapF φ (Frac.ofP a₀)
+    rw [frac_mapF_ofP, ha]
+  | succ j =>
+    obtain ⟨a₀, ha⟩ := h
+    refine ⟨Frac.ofP a₀, ?_⟩
+    show Frac.ofP (show Poly (LvlK K j) from a) = Frac.mapF (LvlK.mapRH φ j) (Frac.ofP a₀)
+    rw [frac_mapF_ofP, ha]
+
+/-- **A lifted piece's witness value lifts** at every level above it. -/
+theorem pieceLW_eval_lift {j : ℕ} {a : PolyLv K j} (h : BC.LiftsLv φ j a) :
+    ∀ n, j ≤ n → ∃ a₀ : LvlK K₀ n, (pieceLW j a).eval n = LvlK.mapRH φ n a₀ := by
+  intro n hn
+  induction n, hn using Nat.le_induction with
+  | base =>
+    obtain ⟨a₀, ha⟩ := val_lift h
+    exact ⟨a₀, by rw [pieceLW_eval_self, ha]⟩
+  | succ n hjn ih =>
+    obtain ⟨a₀, ha⟩ := ih
+    exact ⟨LvlK.up a₀, by rw [pieceLW_eval_up hjn, ha, mapRH_up]⟩
+
+end PieceLift
+
+section Visit
+
+variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [Field K] [DecidableEq K]
+  [CharZero K] [Risch.S2.ConstSpan K] {φ : K₀ →+* K}
+
+/-- The builder's annotations at an `x`-free position: `plain`, or a rewrite with zero exponents. -/
+def AnnXF : AnnC K → Prop
+  | .plain => True
+  | .rwE k _ => ∀ z ∈ k, z = 0
+  | .rwL _ k _ => ∀ z ∈ k, z = 0
+  | _ => False
+
+theorem vecOf_zero {k : List ℤ} (h : ∀ z ∈ k, z = 0) (n : ℕ) : vecOf k n = 0 := by
+  funext j
+  show k.getD j 0 = 0
+  rw [List.getD_eq_getElem?_getD]
+  cases hj : k[j]? with
+  | none => rfl
+  | some z => exact h z (List.mem_of_getElem? hj)
+
+theorem getD_of_get {sub : List (ExprK K)} {p : ℕ} {node : ExprK K} (hn : sub[p]? = some node) :
+    sub.getD p .x = node := by
+  rw [List.getD_eq_getElem?_getD, hn]; rfl
+
+/-- The exp generator's new argument lifts up to a constant. -/
+theorem genE_arg_lift {n : ℕ} {T₀ : TowerK K₀ n} {T : TowerK K n} (hT : TLift φ T₀ T)
+    {vb : LvlK K n} {v₀ : LvlK K₀ n} {c₁ : K} (hvb : vb = LvlK.mapRH φ n v₀ + LvlK.cst n c₁)
+    (d : ℕ) (hd : d ≠ 0) (c : Fin n → ℤ) (q : K) :
+    ∃ b₀ : LvlK K₀ n, ∃ c' : K, (vb - LvlK.cst n q + combZ c T.theta) / ((d : ℕ) : LvlK K n) =
+      LvlK.mapRH φ n b₀ + LvlK.cst n c' := by
+  obtain ⟨cθ, hθ⟩ := hT.theta
+  have hz := combQK_lift (φ := φ) (fun j => (c j : ℚ)) hθ
+  refine ⟨(v₀ + combQK (fun j => (c j : ℚ)) T₀.theta) / (d : LvlK K₀ n),
+    (c₁ - q + ∑ j, ((c j : ℚ) : K) * cθ j) / (d : K), ?_⟩
+  have hdK : ((d : ℕ) : LvlK K n) ≠ 0 := Nat.cast_ne_zero.mpr hd
+  unfold combZ
+  rw [hz, hvb, map_div₀, map_add, map_natCast, map_div₀, map_natCast, map_add (LvlK.cst n),
+    map_sub (LvlK.cst n)]
+  field_simp
+  ring
+
+/-- **One checker visit keeps TB-S8a's invariant**, given `sfIn`'s shapes, the builder's
+annotations at `x`-free positions, and witnesses that are lifted pieces. -/
+theorem visit_SInv {e : ExprK K} {sub : List (ExprK K)} (hsub : sub = e.subterms)
+    (hsf : ∀ x ∈ sub, (sfShape x).2 = true) (hcst : ∀ c, ExprK.cst c ∈ sub → ∃ c₀, c = φ c₀)
+    {σ : List K} {L : List (LedgerE K)} {s s' : StC K} {p : ℕ} {a : AnnC K}
+    (h : SInv φ sub s) (hv : visitC σ L sub s p a = .ok s')
+    (hxf : ∀ node, sub[p]? = some node → xFreeE node = true → AnnXF a)
+    (hW : ∀ u hh, a = .genW u hh → ∃ j a', u = pieceLW j a' ∧ j ≤ s.n ∧ BC.LiftsLv φ j a') :
+    SInv φ sub s' := by
+  by_cases ha : ∃ u hh, a = AnnC.genW u hh
+  · obtain ⟨u, hh, rfl⟩ := ha
+    obtain ⟨j, a', rfl, hj, hl⟩ := hW u hh rfl
+    obtain ⟨u₀, hu₀⟩ := pieceLW_eval_lift hl s.n hj
+    simp only [visitC] at hv
+    by_cases h0 : (pieceLW j a').eval s.n = 0
+    · simp [h0, throw, throwThe, MonadExceptOf.throw, bind, Except.bind] at hv
+    · simp only [h0, dite_false, pure, Except.pure, Except.ok.injEq] at hv
+      subst hv
+      have hu₀0 : u₀ ≠ 0 := fun h' => h0 (by rw [hu₀, h', map_zero])
+      exact h.pushW fun T₀ hT => ⟨_, TLift.log hu₀0 h0 1 hT (by rw [hu₀, map_one, one_mul])⟩
+  push_neg at ha
+  obtain ⟨-, hV⟩ := visitC_ok ha hv
+  obtain ⟨T₀, hT₀⟩ := h.1
+  cases hV with
+  | x hn => exact h.set (by rw [getD_of_get hn]; exact ok_x s.n)
+  | cst c hn =>
+    obtain ⟨c₀, rfl⟩ := hcst c (List.mem_of_getElem? hn)
+    exact h.set (by rw [getD_of_get hn]; exact ok_cst s.n c₀)
+  | add b c vb vc hn hb hc =>
+    exact h.set (by
+      rw [getD_of_get hn]
+      exact ok_add (h.child hsub hn (by simp [ExprK.children]) hb)
+        (h.child hsub hn (by simp [ExprK.children]) hc))
+  | mul b c vb vc hn hb hc =>
+    exact h.set (by
+      rw [getD_of_get hn]
+      exact ok_mul (h.child hsub hn (by simp [ExprK.children]) hb)
+        (h.child hsub hn (by simp [ExprK.children]) hc))
+  | neg b vb hn hb =>
+    exact h.set (by rw [getD_of_get hn]; exact ok_neg (h.child hsub hn (by simp [ExprK.children]) hb))
+  | inv b vb hn hb _ =>
+    exact h.set (by rw [getD_of_get hn]; exact ok_inv (h.child hsub hn (by simp [ExprK.children]) hb))
+  | zpow b z vb hn hb _ =>
+    exact h.set (by
+      rw [getD_of_get hn]; exact ok_zpow z (h.child hsub hn (by simp [ExprK.children]) hb))
+  | genL b vb hv0 hh hn hb =>
+    by_cases hx : xFreeE (ExprK.log b) = true
+    · exact (hxf _ hn hx).elim
+    simp only [Bool.not_eq_true] at hx
+    have hsh := shape_log hx
+    have hcb := hsh.2 (hsf _ (List.mem_of_getElem? hn))
+    obtain ⟨v₀, c, hvb⟩ := (h.child hsub hn (by simp [ExprK.children]) hb).F hcb
+    have hv₀ : v₀ ≠ 0 := fun h' => hv0 (by rw [hvb, h', map_zero, mul_zero])
+    refine h.push (fun T₀ hT => ⟨_, TLift.log hv₀ hv0 c hT hvb⟩) ?_
+    rw [getD_of_get hn]
+    refine valOK_of_shape hx ?_
+    rw [hsh.1]
+    exact ⟨LvlK.t s.n, -hh, by rw [mapRH_t, map_neg, sub_eq_add_neg]⟩
+  | genE b vb d c q m hn hb hd _ _ =>
+    by_cases hx : xFreeE (ExprK.exp b) = true
+    · exact (hxf _ hn hx).elim
+    simp only [Bool.not_eq_true] at hx
+    have hsh := shape_exp hx
+    have hcb := hsh.2 (hsf _ (List.mem_of_getElem? hn))
+    obtain ⟨v₀, c₁, hvb⟩ := (h.child hsub hn (by simp [ExprK.children]) hb).S hcb
+    refine h.push (fun T₀ hT => ?_) ?_
+    · obtain ⟨b₀, c', hb₀⟩ := genE_arg_lift hT hvb d hd (vecOf c s.n) q
+      exact ⟨_, TLift.exp c' hT hb₀⟩
+    · rw [getD_of_get hn]
+      refine valOK_of_shape hx ?_
+      rw [hsh.1]
+      obtain ⟨κ, -, hκ⟩ := hT₀.rad
+      have hR := radProdK_lift (φ := φ) (fun j => - vecOf c s.n j) hκ
+      refine ⟨LvlK.t s.n ^ d * LvlK.up (radProdK (fun j => - vecOf c s.n j) T₀.rad),
+        (∏ j, κ j ^ (- vecOf c s.n j)) * combB σ L m, ?_⟩
+      rw [npowB_eq, hR]
+      simp only [map_mul, map_pow, mapRH_t, mapRH_up, LvlK.up_cst]
+      ring
+  | rwE b vb k m q hn hb _ _ _ =>
+    refine h.set ?_
+    rw [getD_of_get hn]
+    by_cases hx : xFreeE (ExprK.exp b) = true
+    · have hk := hxf _ hn hx
+      refine valOK_of_xfree hx ?_
+      rw [if_pos (hasELE_exp b)]
+      refine ⟨combB σ L m, ?_⟩
+      simp only [AnnXF] at hk
+      rw [vecOf_zero hk]
+      simp [radProdK]
+    simp only [Bool.not_eq_true] at hx
+    refine valOK_of_shape hx ?_
+    rw [(shape_exp hx).1]
+    obtain ⟨κ, -, hκ⟩ := hT₀.rad
+    rw [radProdK_lift (φ := φ) (vecOf k s.n) hκ]
+    exact ⟨radProdK (vecOf k s.n) T₀.rad, (∏ j, κ j ^ (vecOf k s.n j)) * combB σ L m,
+      by rw [map_mul]; ring⟩
+  | rwL b vb N k m hn hb _ _ _ _ =>
+    refine h.set ?_
+    rw [getD_of_get hn]
+    by_cases hx : xFreeE (ExprK.log b) = true
+    · have hk := hxf _ hn hx
+      refine valOK_of_xfree hx ?_
+      rw [if_pos (hasELE_log b)]
+      simp only [AnnXF] at hk
+      refine ⟨(combA σ L m - s.shK k) / (N : K), ?_⟩
+      rw [vecOf_zero hk]
+      simp [combQK]
+    simp only [Bool.not_eq_true] at hx
+    refine valOK_of_shape hx ?_
+    rw [(shape_log hx).1]
+    obtain ⟨cθ, hθ⟩ := hT₀.theta
+    rw [combQK_lift (φ := φ) _ hθ]
+    exact ⟨_, _, by rw [add_assoc, ← map_add]⟩
+
+end Visit
+
 end Risch.TB.SF
