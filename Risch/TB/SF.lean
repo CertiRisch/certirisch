@@ -863,4 +863,86 @@ theorem pushF_fold_sinv {cf : BCfg K₀ K} {e : ExprK K} {sub : List (ExprK K)} 
 
 end Fold
 
+section Step
+
+variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [Risch.S2.ConstSpan K₀]
+  [Field K] [DecidableEq K] [CharZero K] [Risch.S2.ConstSpan K] (φ : K₀ →+* K)
+
+/-- The base invariant: every piece is at a level of the tower and lifts. -/
+def BL (b : BSt K₀ K) : Prop := ∀ e ∈ b.base, e.1.1 ≤ b.s.n ∧ BC.LiftsLv φ e.1.1 e.1.2
+
+variable {φ}
+
+theorem BL.mono {b b' : BSt K₀ K} (h : BL φ b) (hn : b.s.n ≤ b'.s.n) (hb : b'.base = b.base) :
+    BL φ b' := fun e he => by
+  rw [hb] at he
+  exact ⟨(h e he).1.trans hn, (h e he).2⟩
+
+theorem apply_n_ge {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)} {b b' : BSt K₀ K}
+    {p : ℕ} {a : AnnC K} {L : List (LedgerE K)} {a0 : Option (AnnC K₀ × List (LedgerE K₀))}
+    {gen : Option Bool} {ev : List (ℕ × List ℚ × ℕ × ℕ)} {epos : List ℕ} {base : List (Piece K × Bool)}
+    (h : b.apply cf sub sub0 p a L a0 gen ev epos base = .go b') : b.s.n ≤ b'.s.n := by
+  rw [visitC_n (apply_fields h).1]; omega
+
+theorem logRw_sinv {cf : BCfg K₀ K} {e : ExprK K} {sub : List (ExprK K)} (hsub : sub = e.subterms)
+    (hsf : ∀ x ∈ sub, (sfShape x).2 = true) (hcst : ∀ c, ExprK.cst c ∈ sub → ∃ c₀, c = φ c₀)
+    {sub0 : List (ExprK K₀)} {b b' : BSt K₀ K} {p : ℕ} {c : ExprK K} (hn : sub[p]? = some (.log c))
+    (hI : SInv φ sub b.s) (hB : BL φ b) (h : bstep.logRw cf sub sub0 b p c = .go b') :
+    SInv φ sub b'.s ∧ BL φ b' := by
+  unfold bstep.logRw at h
+  dsimp only at h
+  repeat' (split at h)
+  all_goals first | (cases h; done) | skip
+  all_goals
+    refine ⟨apply_sinv hsub hsf hcst hI
+      (xf_logRw hsub hI hn ‹b.s.get (posOf sub c) = some _› ‹spanQS _ (_ / _) = some _›
+        ‹logConstAnn _ _ _ _ _ = Except.ok _›)
+      (fun u hh ha => by
+        obtain ⟨N', k', m', hrw⟩ := logConstAnn_rwL ‹logConstAnn _ _ _ _ _ = Except.ok _›
+        rw [hrw] at ha
+        cases ha) h,
+      hB.mono (apply_n_ge h) (apply_base h)⟩
+
+theorem liftsLv_X (n : ℕ) : BC.LiftsLv φ (n + 1) (CPolynomial.X : Poly (LvlK K n)) :=
+  ⟨CPolynomial.X, by
+    apply CPolynomial.toPoly_injective
+    rw [polyMapF_toPoly, CPolynomial.X_toPoly, CPolynomial.X_toPoly, Polynomial.map_X]⟩
+
+end Step
+
+section SplitStep
+
+variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [Risch.S2.ConstSpan K₀]
+  [Field K] [DecidableEq K] [CharZero K] [Risch.S2.ConstSpan K] {φ : K₀ →+* K}
+
+/-- A log argument off the span (so not `x`-free) is a nonzero constant times a lift. -/
+theorem log_arg_F {e : ExprK K} {sub : List (ExprK K)} (hsub : sub = e.subterms)
+    (hsf : ∀ x ∈ sub, (sfShape x).2 = true) {s : StC K} (hI : SInv φ sub s) {p : ℕ} {c : ExprK K}
+    (hn : sub[p]? = some (.log c)) {v : LvlK K s.n} (hg : s.get (posOf sub c) = some v)
+    (hs : spanQS s.T.w (s.T.D v / v) = none) (hv : v ≠ 0) :
+    ∃ v₀ k, k ≠ 0 ∧ v = LvlK.cst s.n k * LvlK.mapRH φ s.n v₀ := by
+  by_cases hx : xFreeE (ExprK.log c) = true
+  · exact (xf_log_none hsub hI hn hg hs _ hn hx).elim
+  simp only [Bool.not_eq_true] at hx
+  have hcb := (shape_log hx).2 (hsf _ (List.mem_of_getElem? hn))
+  obtain ⟨v₀, k, hvk⟩ := (hI.child hsub hn (by simp [ExprK.children]) hg).F hcb
+  exact ⟨v₀, k, fun hk => hv (by rw [hvk, hk, map_zero, zero_mul]), hvk⟩
+
+/-- **The split of such an argument over a lifted base** keeps the base lifted (and at levels of the
+tower), and its witnesses are lifted pieces at those levels. -/
+theorem split_lifts {b : BSt K₀ K} (hB : BL φ b) {v : LvlK K b.s.n} (hv : v ≠ 0) {v₀ : LvlK K₀ b.s.n}
+    {k : K} (hk : k ≠ 0) (hvk : v = LvlK.cst b.s.n k * LvlK.mapRH φ b.s.n v₀) :
+    (∀ e ∈ (splitIn b.base (decompLv b.s.n v).1).1, e.1.1 ≤ b.s.n ∧ BC.LiftsLv φ e.1.1 e.1.2) ∧
+      ∃ wsP : List (Piece K), (splitIn b.base (decompLv b.s.n v).1).2 =
+        wsP.map (fun pc => pieceLW pc.1 pc.2) ∧ ∀ pc ∈ wsP, pc.1 ≤ b.s.n ∧ BC.LiftsLv φ pc.1 pc.2 := by
+  have hl := BC.decompLv_lifts φ b.s.n k hk v₀
+  rw [← LvlK.mapRH_coe, ← hvk] at hl
+  have hlev := (decompLv_spec b.s.n v hv).1
+  refine BC.splitIn_closed (fun j a => j ≤ b.s.n ∧ BC.LiftsLv φ j a)
+    (fun j B q hB' hq => ?_) _ _ hB (fun x hx => ⟨(hlev x hx).1, hl x hx⟩)
+  obtain ⟨g1, g2, g3⟩ := BC.insertLv_lifts φ j B q (fun e he => (hB' e he).2) hq.2
+  exact ⟨fun e he => ⟨hq.1, g1 e he⟩, fun x hx => ⟨hq.1, g2 x hx⟩, fun x hx => ⟨hq.1, g3 x hx⟩⟩
+
+end SplitStep
+
 end Risch.TB.SF
