@@ -903,6 +903,16 @@ Results (2026-11-28):
 Stage 2a closes at 5,980 Lean lines against the merge base (`git diff --stat`, insertions), under
 its 7,800 trigger.
 
+**The lead's sign-off (2026-11-28), verbatim:**
+
+> Signed off: buildFQ_ne_internal's pinned text; the generator
+> (gen_thms.py, gen_stmt.py's header, header.lean's three imports);
+> scripts/test_adr55_statements.py with its 16 new perturbations and
+> three new text controls; lemma-map row RISCH-0055-2. Run preflight.sh,
+> then gate stage 2a on a quiet host with nothing compiling. After it
+> passes, start 2b (L2 with TB-S8a's base change, L3 + L4, L5, TB-S8's
+> assembly), trigger 6,300 lines with the checkpoint report at ~3,500.
+
 
 ## Signed off (2026-11-25): the confirmation of TB-S12 and the fixes before stage 2
 
