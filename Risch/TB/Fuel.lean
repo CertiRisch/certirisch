@@ -362,6 +362,68 @@ theorem bstep_restart {cf : BCfg K₀ K} {rn : BRun K} {sub : List (ExprK K)} {s
       | skip
 
 
+/-- (stage 2b, the re-basing fallback) A re-basing request never names a charged position. -/
+theorem bstep_rescaleE_fresh {cf : BCfg K₀ K} {rn : BRun K} {sub : List (ExprK K)}
+    {sub0 : List (ExprK K₀)} {b : BSt K₀ K} {p : ℕ} (hg : GInv sub b) {upd : List (ℕ × ℕ)} {p' : ℕ}
+    {b' : BSt K₀ K} (h : bstep cf rn sub sub0 b p = .rescaleE upd p' b') : (1, p') ∉ rn.charged := by
+  obtain ⟨-, h1, -⟩ := bstep_restart (rn := rn) (cf := cf) (sub0 := sub0) (p := p) hg
+  obtain ⟨rfl, -⟩ := h1 upd p' b' h
+  unfold bstep at h
+  dsimp only at h
+  repeat' (split at h)
+  all_goals first | (cases h; done) | skip
+  all_goals first
+    | (cases h
+       rename_i hc
+       simp only [Bool.and_eq_true, Bool.not_eq_eq_eq_not, Bool.not_true] at hc
+       intro hm
+       have h2 := hc.2
+       rw [List.contains_iff_mem.mpr hm] at h2
+       exact Bool.noConfusion h2)
+    | (simpa [BR.isGF] using apply_isGF' h)
+    | (simpa [BR.isGF] using logRw_isGF' h)
+    | (have hgf := foldl_isGF' h ?_ trivial
+       · simp [BR.isGF] at hgf
+       · intro acc u hacc
+         cases acc with
+         | go bb =>
+           dsimp only
+           split
+           · trivial
+           · split
+             · trivial
+             · split <;> trivial
+         | _ => exact hacc)
+    | skip
+
+theorem bpass_go_rescaleE_fresh (cf : BCfg K₀ K) (rn : BRun K) (sub : List (ExprK K))
+    (sub0 : List (ExprK K₀)) :
+    ∀ (ps : List ℕ) (b : BSt K₀ K), GInv sub b → ∀ upd p' b',
+      bpass.go cf rn sub sub0 ps b = .rescaleE upd p' b' → (1, p') ∉ rn.charged
+  | [], b, _ => by intros; simp_all [bpass.go]
+  | p :: ps, b, hg => by
+    intro upd p' b' h
+    rw [bpass.go] at h
+    cases hst : bstep cf rn sub sub0 b p with
+    | go b₁ =>
+      rw [hst] at h
+      exact bpass_go_rescaleE_fresh cf rn sub sub0 ps b₁ (bstep_go_ginv hg hst) upd p' b' h
+    | rescaleE u q b₁ =>
+      rw [hst] at h
+      cases h
+      exact bstep_rescaleE_fresh hg hst
+    | _ => rw [hst] at h; cases h
+
+/-- **No re-basing repeats** (the lead's fallback, 2026-11-28): a pass's re-basing request names a
+position not yet charged. -/
+theorem bpass_rescaleE_fresh (cf : BCfg K₀ K) (rn : BRun K) (sub : List (ExprK K))
+    (sub0 : List (ExprK K₀)) (L : List (LedgerE K)) (epos : List ℕ) (L0 : Option (List (LedgerE K₀)))
+    {upd : List (ℕ × ℕ)} {p' : ℕ} {b' : BSt K₀ K}
+    (h : bpass cf rn sub sub0 L epos L0 = .rescaleE upd p' b') : (1, p') ∉ rn.charged := by
+  unfold bpass at h
+  exact bpass_go_rescaleE_fresh cf rn sub sub0 _ _
+    ⟨rfl, rfl, fun j hj => by simp [StC.init] at hj⟩ upd p' b' h
+
 /-- A restart's kinds and positions, along a pass. -/
 def RestartOK (sub : List (ExprK K)) (r : BR K₀ K) : Prop :=
   (∀ upd p' b', r = .rescale upd p' b' → ∃ c, sub[p']? = some (.exp c)) ∧
@@ -596,6 +658,18 @@ theorem loopStep_inr {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (Exp
     refine ⟨_, hf.1.1, rfl, fun kp hkp hmem => ?_, hf.2⟩
     have := hf.1.2 kp hkp
     simp_all
+
+/-- (stage 2b) **A re-basing never refuses `"repeat"`**: its position is fresh (the fallback). -/
+theorem loopStep_rescaleE {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)}
+    {rn : BRun K} {tw : Bool} {upd : List (ℕ × ℕ)} {p : ℕ} {b : BSt K₀ K}
+    (h : bpass cf rn sub sub0 [] [] (some []) = .rescaleE upd p b) :
+    ∃ x, loopStep cf sub sub0 rn tw = .inr x := by
+  have hf := bpass_rescaleE_fresh cf rn sub sub0 [] [] (some []) h
+  unfold loopStep
+  dsimp only
+  rw [h]
+  simp only [hf, if_false]
+  cases tw <;> simp [hf]
 
 /-- A restart's outcome is a pass's result (never `outOfScope`) or the `"repeat"` refusal. -/
 theorem loopStep_inl {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)}
