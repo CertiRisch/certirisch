@@ -1,6 +1,8 @@
 # ADR 0058 part A: Milestone 2, route (a): TD-S without a rational base point
 
-- **Status:** **draft A-v2** (2026-11-28, documentation only), for the lead's **short confirmation**.
+- **Status:** **signed off** (lead, 2026-11-28, §9f), as **A-v3**: A-v2 with the confirmation's
+  M-A1, M-A2 (two hypotheses), M-A3 (step a3's `K`-side lemma and bridges, §3.6), L-A1, L-A2.
+  (A-v2 was the draft for the lead's short confirmation.)
   Split from ADR 0058 v1 (`e82679e5`) on the lead's decision of 2026-11-28 (§9c), after the
   independent review (`notes/reviews/2026-11-28-adr58.md`). Part A is v1's route (a) (§3, A.3) with
   the review's M-2, M-3, L-3, L-4 and L-6 resolved; part B (`0058-partB-number-field-residues.md`,
@@ -70,18 +72,23 @@ Part A covers item 2 (curves without a base point); part B covers item 1.
   ℚ[Y]/(F)` for `F` the monic irreducible factor of `Yⁿ − a` that has the Hensel root**: M2-S14
   `exists_hensel_factor` gives `F` and `β ∈ ℤ_p` with `β ≡ y`, `F(β) = 0`; `α` is `F`'s root in `K`,
   `[K : ℚ] = deg F ≤ n`, `A = (x₀, α)`, and `β` defines the degree-1 prime `R` of `K` above `p`
-  (`σ : K →+* ℚ_p`, `α ↦ β`). M2-S7's `Irreducible P.poly` is `F`'s irreducibility. At `a` an `n`-th
-  power, `F = Y − a^{1/n}` and `K = ℚ` (the base point's path).
+  (`σ : K →+* ℚ_p`, `α ↦ β`). M2-S7's `Irreducible P.poly` is `F`'s irreducibility. `F` depends on
+  which root `y` mod `p` the proof takes: at `a` an `n`-th power, the root `a^{1/n}` gives `F = Y − a^{1/n}`
+  and `K = ℚ` (the base point's path), but another root can give another factor (`Y³ − 1` with a
+  primitive cube root of unity mod `p`: `F = Y² + Y + 1`). M2-S14 holds for every `y`.
 - **The run never builds `K`** (review L-6, confirmed): `K`, `α`, `R` and `σ` occur in proofs only.
   The run's computations are over ℚ and `𝔽_p`: `x0A`, `primeOfA`, `ordRed` at the prime, and M1's
-  checks. The same holds in part B's combination case (D1): a degree-1 prime of `Kᵢ(α)` above `p`
-  exists iff `Rᵢ` and `Yⁿ − a` both have simple roots mod `p` (Hensel gives `Kᵢ(α) → ℚ_p`), both
-  decidable over `𝔽_p`; the compositum is needed by the proof only. Part B's v2 drops R1 and the
+  checks. The same holds in part B's combination case (D1): if `Rᵢ` and `Yⁿ − a` both have simple
+  roots mod `p` (both decidable over `𝔽_p`), Hensel gives embeddings of `Kᵢ` and `ℚ(α)` into `ℚ_p`, and
+  the compositum they generate there (the one meant by "`Kᵢ(α)`": `Kᵢ ⊗ ℚ(α)` need not be a field)
+  has a degree-1 prime above `p`. Only this direction is used (the converse fails when `p` divides a
+  discriminant); the compositum is needed by the proof only. Part B's v2 drops R1 and the
   rule-9c row "the compositum's primitive element".
 - **a3, over `K`.** M1-S12ᵇ's argument over `K` at `R`: Hess reduction (`exists_reducedK`, built),
   `red E = d·Ā` (RiemDAp's `eq_dA_of_linEq`, ported in S2), K′ (`kprime5K`, built), reducedness forces
-  `d = 0`. Its hypothesis at `A` is `leftInvPK R L (taylorMK n T x₀ α d) d`, obtained from the run's ℚ
-  hypothesis by M2-S2e (§3.5).
+  `d = 0`: the lemma is **M1-S12ᵇK `torsion_iff_red_bK`** (A.6). Its hypotheses come from the run's ℚ
+  ones: `leftInvPK` at `A` by M2-S2e (§3.5); `goodRed5K`, the checked `K`-support of `divBC D`, and the
+  reduction equation by the bridges B1–B3 (§3.6). So `divBC` is needed in a3, not only in a4.
 - **a4, descent.** `L_K(D) = L_ℚ(D) ⊗_ℚ K`, so principal over `K` ⇒ principal over ℚ (M2-S7,
   through M2-D10's base change of divisors).
 
@@ -117,8 +124,9 @@ term**, and a nonzero series with a zero constant term is exactly a Weierstrass 
 2. **M2-S3a `taylorDetR_eval` (specialization):** at `x₀` with `T(x₀) ≠ 0`, `taylorDetR`'s
    denominator does not vanish and its value is `Ŵ(x₀)` (the entries' denominators are powers of
    `T(x₀)` and factorials).
-3. **M2-S3b `taylorDetR_normal` (the `y_A = 1` normalization):** in a differential field with
-   `x′ = 1`, `x` transcendental, `yⁿ = T(x)`: `taylorRow` expands `(T(x₀ + t)/T(x₀))^{−j/n}`, i.e.
+3. **M2-S3b `taylorDetR_normal` (the `y_A = 1` normalization):** for `gcd(n, deg T) = 1`
+   (confirmation M-A1: otherwise `holoIdx` has fewer rows than `supGenus` columns; `n = 3`, `T = x³ + 1`
+   is a counterexample, `#guard`ed), in a differential field with `x′ = 1`, `x` transcendental, `yⁿ = T(x)`: `taylorRow` expands `(T(x₀ + t)/T(x₀))^{−j/n}`, i.e.
    `y(x₀)ʲ·(xⁱ y⁻ʲ)(x₀ + t)`, so `taylorDetR(x) = y^e · det(coeff_k(taylor(xⁱ y⁻ʲ)))`,
    `e = taylorExp` (the factor `T(x₀)^{j/n}` the review points to).
 4. **M2-S5a `det_taylorPS` (the Taylor shift):** at a generic point the `t`-coefficients are the
@@ -148,7 +156,8 @@ term**, and a nonzero series with a zero constant term is exactly a Weierstrass 
   (`Risch/GC/K/BaseChange.lean`, K0-B1): `e·D(P)` at a place `Q` over `P` with index `e`. **Its
   defining property is stated now** (lead, 2026-11-28, §9e): with `ι : FF C → FF (C.baseChange K)`
   the map `x ↦ x`, `y ↦ y` (unique, a ring map out of a field of characteristic 0 fixing ℚ), `Q` lies
-  over `P` with index `e` iff `v_Q ∘ ι = v_P^e`; **M2-S7a `exists_place_over`**: every `Q` lies over
+  over `P` with index `e` iff `v_Q ∘ ι = v_P^e`; **M2-S7a `exists_place_over`**: for `K` algebraic over
+  ℚ (confirmation M-A2: for `K = ℚ(t)` a place over `x − t` is trivial on `ℚ(C)`), every `Q` lies over
   some `P` with some `e ≥ 1`; **M2-S7b `divBC_spec`**: there, `divBC D Q = e·D(P)`. Together they
   determine `divBC D`, so M2-S7 has content before the body, which is S3's (signed off with S3).
 - **M2-S7 `principal_of_baseChange`:** for `K = NF P`, `divBC D` principal over `K` ⇒ `D` principal
@@ -171,6 +180,21 @@ the bridge (A.4):
 - **M2-S2e `leftInvPK_route_a`:** M2-S2b–d at `y_A = α`: `hL` gives the `K`-side hypothesis. It is
   the only place step a3 reads `α`.
 
+### 3.6 Step a3's `K`-side lemma and its bridges (confirmation M-A3)
+
+Step a3 runs M1-S12ᵇ's whole proof over `K`, so it needs every hypothesis of that proof on the
+`K` side, not only `leftInvPK` (A.6):
+
+| statement | what it gives a3 | stage | cost (lines) |
+|---|---|---|---|
+| **M1-S12ᵇK `torsion_iff_red_bK`** | TD-S over `K` at `R`, at the point `(x_A, y_A)`, on a checked `K`-support (`checkSuppK`, `degWK`) | S3 (on S2's subset: M1-S12ᵇ's G5/GC roots) | 450–1,200 (`TorB.lean` 145 lines, P2's support facts over `K`) |
+| **B1 `goodRed5K_of_goodRed5`** | `goodRed5K R` for the mapped `T`, `gw` | S3 | 50–150 |
+| **B2 `exists_checkedK_divBC`** | a checked degree-0 `K`-support of `divBC D` (`hs`, `hm`, `hdeg`, `hD` over `K`) | S3; needs S1's service, F2's `FactorSystem` over `NF P` and the checked-support completeness over `K` (ADR 0057's deferred K0-H1–H3, H6: the same modules as part B's M-4) | 1,500–4,000 (unverified) |
+| **B3 `redEq_baseChange`** | the reduction equation for `N·divBC D` at `R` | S3 | 400–1,200 (unverified) |
+
+S0-i's closure walk (D6) started at M1-S12ᵇ's own hypotheses, so it did not reach B2's support
+construction; B2 is priced here and not in S2's 4,122 lines.
+
 ## 4. The dependency on ADR 0057's scope (b) (D6, decided: the 42-module subset)
 
 Route (a)'s step a3 runs M1-S12ᵇ's proof over `K`. Its roots (`nontorsion_red`, `exists_checkK5_of`,
@@ -190,8 +214,8 @@ Each stage is gated on its own after trust-base sign-off of its statement checks
 | **S0** | this document (statements, checklist); the spikes (done, §9b) | docs | — |
 | **S1** | number-field service + Schur: K0-R8–R10, P1–P4 (ADR 0057 Appendix D, signed) | 1,400–3,000 | ADR 0057 D-6 row (`0057:4154`); unmeasured |
 | **S2** | scope (b) subset over `K` (D6): 188 declarations, 42 modules; H9′ the likely T7 stop | 2,500–4,700 | S0-i: 4,122 ℚ lines × 0.61–1.15 (K0-3's measured ratios) |
-| **S3** | route (a): a1 (§3.3: M2-D3, M2-D11, M2-S3a–c, M2-S5′, M2-S5a–b, M2-S3), M2-S2 over ℚ and `K` (§3.5), `primeOKA`/`primeOfA` + M1-S23ᵃ, M2-S4, M2-S14, `divBC` + M2-S7, M1-S12ᵃ over `K`, `integrateA`, M2A-S1, M2A-S2 | 4,900–12,700 | a1 2,100–5,500 (§3.3); §3.5's bridges 300–800; M2-S14 200–500 (Mathlib's `hensels_lemma`); glue and the run 700–1,700 (spike); base change 1,000–3,000, descent 300–800 (unverified guesses); checks 300–400 |
-| **total (part A)** | | **≈ 8,800–20,400** | v1's route (a): 7,200–16,600 |
+| **S3** | route (a): a1 (§3.3: M2-D3, M2-D11, M2-S3a–c, M2-S5′, M2-S5a–b, M2-S3), M2-S2 over ℚ and `K` (§3.5), `primeOKA`/`primeOfA` + M1-S23ᵃ, M2-S4, M2-S14, `divBC` + M2-S7a/b + M2-S7, step a3's `K`-side lemma and bridges (§3.6), M1-S12ᵃ, `integrateA` (computable), M2A-S1, M2A-S2 | 7,300–19,300 | a1 2,100–5,500 (§3.3); §3.5's bridges 300–800; §3.6 2,400–6,550; M2-S14 200–500 (Mathlib's `hensels_lemma`); glue and the run 700–1,700 (spike); base change 1,000–3,000, descent 300–800 (unverified guesses); checks 300–400 |
+| **total (part A)** | | **≈ 11,200–27,000** | v1's route (a): 7,200–16,600; A-v2: 8,800–20,400 (before §3.6) |
 
 **Calibration caveat.** Measured builds came in low: M1g at 0.34–0.5 of its estimate
 (`0054:1643-1655`), K0-3 at ≈ 0.5.
@@ -234,7 +258,10 @@ Each stage is gated on its own after trust-base sign-off of its statement checks
 ## 8. Pre-sign-off checklist (CLAUDE.md)
 
 Run on part A's draft (`~/scratch/adr58/partA/AppA.lean`, `Tests.lean`; §10 has the commands and
-outputs).
+outputs). **Practice (lead, 2026-11-28):** the degenerate-settings rows, including call-site generality
+(a statement more general than its uses) and transcendental constant fields, are run on **every new
+statement** before review, not from memory. A-v2 missed M-A1 (M2-S3b off its call site) and M-A2
+(M2-S7a at a transcendental `K`); both are rows below.
 
 ### 8.1 Rule 9c table
 
@@ -265,6 +292,9 @@ No input is supplied by a producer: `integrateA` takes none (as `integrateM1`).
 | `y_A` not an `R`-unit in M2-S2d | excluded by `hu` (`pUnitK`) | statement |
 | `y_A = 0` / `T(x₀) = 0` in M1-S12ᵃ | excluded by `ha` (`pUnit`) | statement |
 | `x` algebraic in M2-S3b (a constant abscissa: the specialization, not the generic point) | excluded by `hxt` (`Transcendental ℚ x`) | statement |
+| M2-S3b off its call site: `gcd(n, deg T) ≠ 1` (`n = 3`, `T = x³ + 1`: `holoIdx` 1 row, `supGenus` 2) | excluded by `hgcd` (M-A1) | `#guard`s (the counterexample; the counts agree for `gcd = 1`, `n < 7`, `d < 9`) |
+| M2-S7a at a transcendental `K` (`ℚ(t)`: a place over `x − t` is trivial on `ℚ(C)`) | excluded by `hK` (`Algebra.IsAlgebraic ℚ K`, M-A2) | statement |
+| every new statement of A.6 at a transcendental `K` | `torsion_iff_red_bK` is over any `K` with a realized degree-1 prime (a transcendental `K` has one only if it embeds in `ℚ_p`; the statement is then M1-S12ᵇ's argument verbatim); B2, B3 are at `K = NF P` | statement |
 
 ### 8.3 Honest-input controls
 
@@ -278,8 +308,10 @@ of `primeOKA`'s conjuncts. Each conjunct is shown rejecting alone with the other
 ### 8.4 No unstated signatures
 
 Every stage's lemmas are in Appendix A, **except** (owed, each with its stage's sign-off): the bodies
-of `integrateA` (M2A-D1) and `divBC` (M2-D10), both S3's (definitions with statements depending on
-them); the run's branch lemmas with `integrateA`'s body.
+of `integrateA` (M2A-D1, computable) and `divBC` (M2-D10), both S3's (definitions with statements
+depending on them); the run's branch lemmas with `integrateA`'s body. **R2 (confirmation L-A1):**
+S3's statement check `#guard`s the computable `integrateA` on `y² = ±x³ − 1` (a non-refused answer,
+an `integral`, a `notElementary`), so a choice run cannot satisfy M2A-S1.
 
 ### 8.5 Path coverage
 
@@ -309,6 +341,9 @@ None.
 | a `divBC` that is `0` or lands off the base change (review M-5: M2-S7 vacuous or false) | `divBC_spec`, `exists_place_over` |
 | milestone 1's answers changed where a base point exists | `integrateA_eq` |
 | a vacuous headline (scope through the run) | `completeOn_A`, `S1` |
+| M2-S3b applied where `holoIdx`'s rows and `supGenus`'s columns differ (M-A1) | `taylorDetR_normal` |
+| M2-S7a at a transcendental `K` (M-A2) | `exists_place_over` |
+| step a3 run on `K`-side hypotheses the run does not supply (M-A3) | `torsion_iff_red_bK`, `goodRed5K_of_goodRed5`, `exists_checkedK_divBC`, `redEq_baseChange`, `leftInvPK_route_a` |
 
 ### 8.8 Mutation table
 
@@ -439,12 +474,42 @@ declarations above, estimate 2,500–4,700 `K` lines.
 > re-scan, delete the theorems whose only hits were comments or
 > substring matches, and continue S5.
 
+### 9f. The lead's sign-off (2026-11-28), verbatim
+
+> ADR 0058 part A confirmation: copy ~/scratch/review-adr58/REPORT.md
+> (the part-A confirmation; REPORT-v1.md already recorded) into
+> notes/reviews/ with the provenance check. Part A signed off, with:
+> M-A1 Nat.gcd n f.natDegree = 1 added to M2-S3b (the n = 3, x³ + 1
+> counterexample as a guard); M-A2 Algebra.IsAlgebraic ℚ K added to
+> M2-S7a. Add to the checklist practice: the degenerate-settings rows
+> (call-site generality; transcendental constant fields) are run on
+> every new statement before review, not from memory. M-A3 before S3
+> starts: state the K-side TD-S lemma a3 applies with all its
+> hypotheses and each ℚ → K bridge (goodRed5K; the checked K-support
+> for divBC D with hD_K/hdeg_K; the reduction equation), stated or
+> placed in a stage with its cost. L-A1: integrateA computable at S3,
+> R2 guards on y² = ±x³ − 1. L-A2 the two wording fixes. Merge part A
+> docs-only under the lock. Then build S1 (the number-field service and
+> Schur, signed texts), stopping for trust-base sign-off before its
+> gate; part B v2 afterwards.
+
+**The confirmation's resolutions** (`notes/reviews/2026-11-28-adr58-partA.md`):
+
+| finding | resolution |
+|---|---|
+| M-A1 | `hgcd : Nat.gcd n f.natDegree = 1` in M2-S3b; the `n = 3`, `x³ + 1` counterexample and the `gcd = 1` count control as `#guard`s; degenerate row |
+| M-A2 | `hK : Algebra.IsAlgebraic ℚ K` in M2-S7a; degenerate row |
+| M-A3 | §3.6, A.6: M1-S12ᵇK `torsion_iff_red_bK` with all its hypotheses; B1 `goodRed5K_of_goodRed5`, B2 `exists_checkedK_divBC` (with `hD`/`hdeg` over `K`), B3 `redEq_baseChange`; placed in S3 and priced (S3 now 7,300–19,300) |
+| L-A1 | `integrateA` is a `def` (computable body at S3); R2 guards on `y² = ±x³ − 1` owed by S3's statement check (§8.4) |
+| L-A2 | §3.1: "only ⇐ is used" and the compositum meant; `F` depends on the root `y` (`Y³ − 1`) |
+| practice | §8's preamble; CLAUDE.md checklist item 2 |
+
 ## 10. Compile record and Appendix A
 
 **Compile** (2026-11-28, against `main` `67c4ead1`, built in `~/scratch/wt-adr58main`):
 `cat AppA.lean Tests.lean > All.lean; lake env lean All.lean` under `MemoryMax=16G`: exit 0, no
-error; 25 warnings, each `declaration uses 'sorry'`: 23 theorems and the 2 `sorry`-bodied definitions
-`integrateA`, `divBC` (owed, §8.4); none in Appendix B. Every `#guard` passes. One test's expected
+error; 29 warnings, each `declaration uses 'sorry'`: 27 theorems and the 2 `sorry`-bodied definitions
+`integrateA` (a computable `def`), `divBC` (owed, §8.4); none in Appendix B. Every `#guard` passes. One test's expected
 value was wrong as first written (`holoIdx 3 4` is `[(0, 1), (0, 2), (1, 2)]`) and was corrected
 before this run.
 
@@ -456,7 +521,7 @@ passed", exit 0.
 --strict-listings --memory-max 16000`), printed output:
 
 ```
-BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (2.7 s, peak 5368 MB)
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (2.8 s, peak 5370 MB)
 M1 zOrder: positive branch off by one: 1 #guard failures, 0 other errors -> caught
 M2 zOrder: negative branch sign: 1 #guard failures, 0 other errors -> caught
 M3 nonWeierA: T(x0) clause dropped: 3 #guard failures, 0 other errors -> caught
@@ -510,9 +575,10 @@ open scoped Differential
 /-! ## A.1 Part A's headline -/
 
 /-- **M2A-D1 (new). Part A's run:** `integrateM1` with `resBranch`'s `basePt J.C = none` refusal
-replaced by route (a) (A.2). Its body is S3's, signed off with S3 (a provenance body: it fixes the
-cited prime and point, rule 9c). -/
-noncomputable def integrateA (inp : AlgInput) : AlgResult inp := sorry
+replaced by route (a) (A.2). Its body is S3's, **computable** (R2: `x0A` through `Nat.find`,
+`primeOfA`; S3's statement check `#guard`s it on `y² = ±x³ − 1`), signed off with S3 (a provenance
+body: it fixes the cited prime and point, rule 9c). -/
+def integrateA (inp : AlgInput) : AlgResult inp := sorry
 
 /-- **M2A-S1 (new; part A's headline).** Milestone 1's original scope `S1` (ADR 0054's M1-S20 text,
 `0054:3633`): rational residues, with or without a rational base point. -/
@@ -625,8 +691,10 @@ noncomputable def divBC (K : Type) [Field K] [DecidableEq K] [CharZero K] (C : C
 
 /-- **M2-S7a (new; every place of the base change lies over a place of `C`, review M-5).** `ι` is
 the map `FF C → FF (C.baseChange K)` with `x ↦ x`, `y ↦ y` (unique: a ring map out of a field of
-characteristic 0 fixes ℚ). `Q` lies over `P` with index `e` iff `v_Q ∘ ι = v_P^e`. -/
-theorem exists_place_over (K : Type) [Field K] [DecidableEq K] [CharZero K] (C : Curve)
+characteristic 0 fixes ℚ). `Q` lies over `P` with index `e` iff `v_Q ∘ ι = v_P^e`. `K` algebraic over ℚ (confirmation M-A2: for
+`K = ℚ(t)` a place over `x − t` is trivial on `ℚ(C)`). -/
+theorem exists_place_over (K : Type) [Field K] [DecidableEq K] [CharZero K]
+    (hK : Algebra.IsAlgebraic ℚ K) (C : Curve)
     [Fact (Irreducible C.toPolyK)] [Fact (Irreducible (C.baseChange K).toPolyK)]
     (ι : FF C →+* FF (C.baseChange K)) (hx : ι (xF C) = xF (C.baseChange K))
     (hy : ι (yF C) = yF (C.baseChange K)) (Q : Risch.GC.K.Place (C.baseChange K)) :
@@ -635,7 +703,7 @@ theorem exists_place_over (K : Type) [Field K] [DecidableEq K] [CharZero K] (C :
   sorry
 
 /-- **M2-S7b (new; `divBC`'s defining property, review M-5).** At a place `Q` over `P` with index
-`e`, `divBC D Q = e·D(P)`. With M2-S7a it determines `divBC D` at every place (so M2-S7 has content
+`e`, `divBC D Q = e·D(P)`. With M2-S7a (`K` algebraic) it determines `divBC D` at every place (so M2-S7 has content
 before `divBC`'s body, S3). -/
 theorem divBC_spec (K : Type) [Field K] [DecidableEq K] [CharZero K] (C : Curve)
     [Fact (Irreducible C.toPolyK)] [Fact (Irreducible (C.baseChange K).toPolyK)]
@@ -719,9 +787,11 @@ theorem taylorDetR_eval (n : ℕ) (f : PQ) (x₀ : ℚ) (h : f.eval x₀ ≠ 0) 
 `x` transcendental and `yⁿ = T(x)`: row `(i, j)` of the generic matrix at `y_A = 1` is `yʲ` times the
 Taylor coefficients of `xⁱ·y⁻ʲ` (`taylorRow` expands `(T(x₀ + t)/T(x₀))^{−j/n}`, i.e.
 `y(x₀)ʲ·(xⁱ y⁻ʲ)(x₀ + t)`), so the generic determinant is `y^e` times that of the Taylor
-coefficients. -/
+coefficients. Needs `gcd(n, deg T) = 1` (confirmation M-A1): otherwise `holoIdx` has fewer than
+`supGenus` rows (`n = 3`, `T = x³ + 1`: 1 row, 2 columns; Tests). -/
 theorem taylorDetR_normal {L : Type} [Field L] [CharZero L] [Differential L] [Algebra ℚ L]
-    (n : ℕ) (f : PQ) (x y : L) (hx : x′ = 1) (hxt : Transcendental ℚ x)
+    (n : ℕ) (f : PQ) (hgcd : Nat.gcd n f.natDegree = 1) (x y : L) (hx : x′ = 1)
+    (hxt : Transcendental ℚ x)
     (hy : y ^ n = Polynomial.aeval x (CPolynomial.toPoly f)) (hy0 : y ≠ 0) :
     RatFunc.eval (algebraMap ℚ L) x (taylorDetR n f) =
       y ^ taylorExp n f.natDegree *
@@ -804,6 +874,83 @@ theorem exists_hensel_factor (p : ℕ) [Fact p.Prime] (n : ℕ) (hn : 1 ≤ n) (
     (ha : pUnit p a = true) (y : ZMod p) (hy : y ^ n * (a.den : ZMod p) = (a.num : ZMod p)) :
     ∃ F : Polynomial ℚ, F.Monic ∧ Irreducible F ∧ F ∣ (Polynomial.X ^ n - Polynomial.C a) ∧
       ∃ β : ℤ_[p], PadicInt.toZMod β = y ∧ Polynomial.aeval (β : ℚ_[p]) F = 0 := by
+  sorry
+
+/-! ## A.6 Step a3's `K`-side TD-S lemma and its ℚ → `K` bridges (confirmation M-A3) -/
+
+section TDSK
+
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K] {W : Type} [Inhabited W]
+
+/-- `degW` over `K` (`Risch.G5.degW`'s text over `WSuppK`). -/
+def degWK (s : Risch.GC.K.WSuppK K W) (D : Mults) : ℤ :=
+  Risch.GC.K.degEK s D + ((s.inf.places.zip D.inf).map fun wk => wk.2 * (wk.1.μ.natDegree : ℤ)).sum
+
+/-- **M1-S12ᵇK (new; the lemma step a3 applies).** M1-S12ᵇ `torsion_iff_red_b` over `K`, at a
+degree-1 prime `R` realized by `σ`, with a `K`-rational point `A = (x_A, y_A)` (route (a):
+`(x₀, α)`): its text with ℚ's checks replaced by the generic ones (`goodRed5K`, `pIntK`/`pUnitK`,
+`leftInvPK`, `checkSuppK`, `redPolyσ`/`redDivσ`). `superM1`'s shape conditions are `hgcd`, `hg`. -/
+theorem torsion_iff_red_bK (S : IrrCertSystem K W) (C : Curve K) [Fact (Irreducible C.toPolyK)]
+    (f : Poly K) (hf : Risch.GC.K.superF C = some f) (hgcd : Nat.gcd C.n f.natDegree = 1)
+    (hg : 1 ≤ supGenus C.n f.natDegree) (gw : Risch.GC.K.GoodWK K)
+    (hgw : gw.s * f + gw.t * CPolynomial.derivative f = 1)
+    (xA yA : K) (hA : yA ^ C.n = f.eval xA)
+    (R : Risch.GC.K.DegOnePrime K) [Fact R.p.Prime] (σ : K →+* ℚ_[R.p]) (hR : R.Realizes σ)
+    (hp5 : Risch.GC.K.goodRed5K R C.n f gw = true) (hx : Risch.GC.K.pIntK R xA = true)
+    (hy : Risch.GC.K.pUnitK R yA = true)
+    (hL : ∀ d, 1 ≤ d → d ≤ supGenus C.n f.natDegree →
+      ∃ L, Risch.GC.K.leftInvPK R L (Risch.GC.K.taylorMK C.n f xA yA d) d = true)
+    (B : Risch.GC.OrderBasis K) (mc : Risch.GC.MaxCert K) (Bi : Risch.GC.OrderBasis K)
+    (mci : Risch.GC.MaxCert K) (s : Risch.GC.K.WSuppK K W)
+    (hs : Risch.GC.K.checkSuppK S C B mc Bi mci s = true) (m : Mults)
+    (hm : Risch.GC.K.checkMults s m = true) (hdeg : degWK s m = 0)
+    (D : Risch.GC.K.Divisor C) (hD : ⇑D = Risch.GC.K.wdivFun C s m) (N : ℕ) (hN : 1 ≤ N)
+    (hred : LinEqK C.n (Risch.G5.K.redPolyσ σ (CPolynomial.toPoly f))
+      (N • Risch.G5.K.redDivσ σ C f D) 0) :
+    (∃ a, Risch.GC.K.PrincipalRel C (N • D) 0 a) ↔
+      ∃ k : ℕ, 1 ≤ k ∧ ∃ a, Risch.GC.K.PrincipalRel C (k • D) 0 a := by
+  sorry
+
+/-- **Bridge B1 (new).** ℚ's `goodRed5` at `p = R.p` gives `goodRed5K` at `R` for the mapped `T`
+and Bézout pair. -/
+theorem goodRed5K_of_goodRed5 (R : Risch.GC.K.DegOnePrime K) [Fact R.p.Prime] (σ : K →+* ℚ_[R.p])
+    (hR : R.Realizes σ) (n : ℕ) (f : PQ) (gw : GoodW) (h : goodRed5 R.p n f gw = true) :
+    Risch.GC.K.goodRed5K R n (CPolynomial.mapRingHom (Rat.castHom K) f)
+      ⟨CPolynomial.mapRingHom (Rat.castHom K) gw.s, CPolynomial.mapRingHom (Rat.castHom K) gw.t⟩ = true := by
+  sorry
+
+end TDSK
+
+/-- **Bridge B2 (new; a checked support over `K` for `divBC D`).** From ℚ's checked degree-0 support
+of `D`, a checked support over `K = NF P` of `divBC D`, of degree 0 (the ℚ places factored over `K`
+through `Fs`, certified by `S`). An existence statement: S3 builds it. -/
+theorem exists_checkedK_divBC {W : Type} [Inhabited W] (P : CompPoly.Extension.ExtensionParams ℚ)
+    [Fact (Irreducible P.poly)] (S : IrrCertSystem (Risch.NumField.NF P) W)
+    (Fs : FactorSystem (Risch.NumField.NF P)) (C : Curve) [Fact (Irreducible C.toPolyK)]
+    [Fact (Irreducible (C.baseChange (Risch.NumField.NF P)).toPolyK)]
+    (s : WSupp) (hs : checkSuppP C s = true) (m : Mults) (hm : checkMults s m = true)
+    (hdeg : degW s m = 0) (D : Divisor C) (hD : ⇑D = wdivFun C s m) :
+    ∃ (B : Risch.GC.OrderBasis (Risch.NumField.NF P)) (mc : Risch.GC.MaxCert (Risch.NumField.NF P))
+      (Bi : Risch.GC.OrderBasis (Risch.NumField.NF P)) (mci : Risch.GC.MaxCert (Risch.NumField.NF P))
+      (sK : Risch.GC.K.WSuppK (Risch.NumField.NF P) W) (mK : Mults),
+      Risch.GC.K.checkSuppK S (C.baseChange (Risch.NumField.NF P)) B mc Bi mci sK = true ∧
+      Risch.GC.K.checkMults sK mK = true ∧ degWK sK mK = 0 ∧
+      ⇑(divBC (Risch.NumField.NF P) C D) = Risch.GC.K.wdivFun (C.baseChange (Risch.NumField.NF P)) sK mK := by
+  sorry
+
+/-- **Bridge B3 (new; the reduction equation over `K`).** At a degree-1 prime of `K = NF P` above
+`p` (realized by `σ`), ℚ's reduction equation for `N·D` gives the one for `N·divBC D` (both reduce
+to the same `𝓀[𝕂]`-points: `𝕂 ⊇ σ(K)`). -/
+theorem redEq_baseChange (P : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible P.poly)]
+    (C : Curve) [Fact (Irreducible C.toPolyK)]
+    [Fact (Irreducible (C.baseChange (Risch.NumField.NF P)).toPolyK)] (f : PQ)
+    (hf : superF C = some f) {p : ℕ} [Fact p.Prime] (σ : Risch.NumField.NF P →+* ℚ_[p])
+    (D : Divisor C) (N : ℕ)
+    (hred : LinEqK C.n (redPoly (p := p) (CPolynomial.toPoly f)) (N • redDiv (p := p) C f D) 0) :
+    LinEqK (C.baseChange (Risch.NumField.NF P)).n
+      (Risch.G5.K.redPolyσ σ (CPolynomial.toPoly (CPolynomial.mapRingHom (Rat.castHom _) f)))
+      (N • Risch.G5.K.redDivσ σ (C.baseChange (Risch.NumField.NF P))
+        (CPolynomial.mapRingHom (Rat.castHom _) f) (divBC (Risch.NumField.NF P) C D)) 0 := by
   sorry
 
 end Risch.AlgC.M2
@@ -923,6 +1070,16 @@ abbrev T4 : PQ := q [-4, 1, 0, 1]
 #guard holoIdx 3 4 == [(0, 1), (0, 2), (1, 2)]
 #guard scaleInvL 3 4 (2 : ℚ) [[1, 1, 1], [1, 0, 3]] == [[2, 4, 4], [2, 0, 12]]
 
+/-! ## Confirmation M-A1: M2-S3b needs `gcd(n, deg T) = 1` -/
+-- `n = 3`, `T = x³ + 1` (`gcd = 3`): `holoIdx` has 1 row, `supGenus` 2 columns; the 1 × 2 "determinant"
+-- is not the normalized one
+#guard holoIdx 3 3 == [(0, 2)]
+#guard supGenus 3 3 == 2
+#guard detQ (taylorM 3 (q [1, 0, 0, 1]) 1 1 2) == 2
+-- control: the counts agree whenever `gcd = 1` (`n < 7`, `d < 9`)
+#guard (List.range 7).all fun n => (List.range 9).all fun d =>
+  Nat.gcd n d != 1 || (holoIdx n d).length == supGenus n d
+
 end Risch.AlgC.M2.T58
 ```
 
@@ -931,7 +1088,7 @@ end Risch.AlgC.M2.T58
 **Mathlib (pinned v4.35.0), checked by Appendix A's compile on `main`:** `Matrix.det`, `Matrix.of`,
 `LinearIndependent`, `PowerSeries.mk`, `PowerSeries.coeff`, `Nat.factorial`, `RatFunc`, `RatFunc.X`,
 `RatFunc.eval`, `RatFunc.denom`, `Transcendental`, `Polynomial.aeval`, `Polynomial.X`,
-`Polynomial.C`, `Polynomial.Monic`, `RingHom`, `Irreducible`, `PadicInt.toZMod`, `ZMod`, `Nat.find`; v0's
+`Polynomial.C`, `Polynomial.Monic`, `RingHom`, `Algebra.IsAlgebraic`, `Irreducible`, `PadicInt.toZMod`, `ZMod`, `Nat.find`; v0's
 (2026-11-26, `~/scratch/adr58/names.lean`): `Nat.exists_prime_gt_modEq_one`, `hensels_lemma`.
 
 **Repository (checked by the same compile):** `superM1`, `superF`, `basePt`, `integrateM1`, `S1`,
@@ -941,4 +1098,7 @@ end Risch.AlgC.M2.T58
 `Risch.GC.K.Divisor`, `Risch.GC.K.PrincipalRel`, `Risch.GC.K.taylorMK`, `Risch.GC.K.taylorRowK`,
 `Risch.GC.K.detK`, `Risch.GC.K.leftInvPK`, `Risch.GC.K.pUnitK`, `Risch.GC.K.DegOnePrime`,
 `DegOnePrime.Realizes`, `CPolynomial.mapRingHom`, `FF`, `xF`, `yF`, `Place.val`,
-`Risch.GC.K.Place`, `Risch.GC.K.Place.val`, `ExtensionParams`, `NF`, `factorQ`.
+`Risch.GC.K.Place`, `Risch.GC.K.Place.val`, `IrrCertSystem`, `FactorSystem`, `Risch.GC.K.checkSuppK`,
+`Risch.GC.K.checkMults`, `Risch.GC.K.degEK`, `Risch.GC.K.GoodWK`, `Risch.GC.K.goodRed5K`, `Risch.GC.K.pIntK`,
+`Risch.GC.K.wdivFun`, `Risch.GC.OrderBasis`, `Risch.GC.MaxCert`, `Risch.G5.K.redPolyσ`, `Risch.G5.K.redDivσ`,
+`degW`, `checkSuppP`, `ExtensionParams`, `NF`, `factorQ`.

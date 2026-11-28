@@ -541,6 +541,12 @@ review, and include the results in the ADR:
    callers pass a remainder mod d), test it on inputs that violate the
    call-site invariants. Either the generality holds, or the statement
    needs the invariant as a hypothesis.
+   **Run these rows on every new statement before review, from its
+   text, not from memory** (lead, 2026-11-28): in particular
+   call-site generality and transcendental (or otherwise unexpected)
+   constant fields. ADR 0058 part A's confirmation found two statements
+   false off their call sites that the checklist had passed (M-A1:
+   `gcd(n, deg T) = 1`; M-A2: `K` algebraic over ℚ).
    Check each degenerate row against every stage statement's own
    hypotheses, not only against the run: a statement may assume fewer
    checks than the run performs (ADR 0032's GI-S6 omitted `checkHerm`
