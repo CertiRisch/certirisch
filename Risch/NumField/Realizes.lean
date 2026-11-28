@@ -389,12 +389,12 @@ theorem natCast_dvd_of_mem_span {p : ℕ} [Fact p.Prime] (N k : ℕ)
   have := (PadicInt.norm_int_le_pow_iff_dvd (k := (N : ℤ)) (n := k)).1 (by exact_mod_cast h)
   exact_mod_cast this
 
-/-- **K0-R10 (v2, review H-1).** At a service prime, `nfAt` is realized: `σ_p(θ) = ρ` (Hensel's lift
-of the simple root) satisfies A.1's `isInt_iff` and `res_eq` **as signed off**. -/
-theorem nfAt_realizes (n p : ℕ) (hp : isDegOnePrime P n p = true) [hpr : Fact p.Prime] :
+/-- `nfSigma` (`θ ↦ ρ`, the Hensel root) realizes `nfAt` at a service prime. -/
+theorem nfSigma_realizes {n p : ℕ} (hp : isDegOnePrime P n p = true) [hpr : Fact p.Prime] (ρ : ℤ_[p])
+    (hρ : (P.poly.map (algebraMap ℚ ℚ_[p])).eval (ρ : ℚ_[p]) = 0)
+    (hρr : PadicInt.toZMod ρ = (((simpleRootMod P p).getD 0 : ℕ) : ZMod p)) :
     letI : Fact (nfAt P p).p.Prime := hpr
-    ∃ σ : NF P →+* ℚ_[(nfAt P p).p], (nfAt P p).Realizes σ := by
-  obtain ⟨ρ, hρ, hρr⟩ := nf_hensel_root P hp
+    (nfAt P p).Realizes (nfSigma P (ρ : ℚ_[p]) hρ) := by
   set σ := nfSigma P (ρ : ℚ_[p]) hρ
   -- the scaled element `x = p^k σ(a)` and its reading mod `p^(k+1)`
   have hx : ∀ a : NF P, ∃ x : ℤ_[p], (x : ℚ_[p]) = (p : ℚ_[p]) ^ nfK P p a * σ a ∧
@@ -451,7 +451,7 @@ theorem nfAt_realizes (n p : ℕ) (hp : isDegOnePrime P n p = true) [hpr : Fact 
     rw [hq, Nat.mul_div_cancel_left _ (pow_pos hpr.out.pos _), huq, map_add, map_mul, map_natCast,
       map_natCast, ZMod.natCast_self, mul_zero, add_zero]
   haveI : Fact (nfAt P p).p.Prime := hpr
-  refine ⟨σ, ⟨fun a => ?_, fun a h => (fwd a h).2⟩⟩
+  refine ⟨fun a => ?_, fun a h => (fwd a h).2⟩
   show ((nfScaled P p ((simpleRootMod P p).getD 0) a).val % p ^ nfK P p a == 0) = true ↔ _
   rw [beq_iff_eq]
   constructor
@@ -468,6 +468,14 @@ theorem nfAt_realizes (n p : ℕ) (hp : isDegOnePrime P n p = true) [hpr : Fact 
     exact (congrArg norm this).trans_le (PadicInt.norm_le_one _)
   · intro h
     exact Nat.mod_eq_zero_of_dvd (fwd a h).1
+
+/-- **K0-R10 (v2, review H-1).** At a service prime, `nfAt` is realized: `σ_p(θ) = ρ` (Hensel's lift
+of the simple root) satisfies A.1's `isInt_iff` and `res_eq` **as signed off**. -/
+theorem nfAt_realizes (n p : ℕ) (hp : isDegOnePrime P n p = true) [hpr : Fact p.Prime] :
+    letI : Fact (nfAt P p).p.Prime := hpr
+    ∃ σ : NF P →+* ℚ_[(nfAt P p).p], (nfAt P p).Realizes σ := by
+  obtain ⟨ρ, hρ, hρr⟩ := nf_hensel_root P hp
+  exact ⟨_, nfSigma_realizes P hp ρ hρ hρr⟩
 
 end Reading
 
