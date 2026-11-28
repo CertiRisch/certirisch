@@ -1778,6 +1778,44 @@ generator) gaining entries.
 
 **Stage 2b stands at about 2,130 Lean lines.**
 
+#### The lead's decision on the gap (2026-11-28), verbatim
+
+> Decision: the extended rule: once a run has a witness generator, every log rewrite gets its own
+> fresh entry for its whole constant (TB-D5; before the first witness generator nothing changes,
+> keeping the κ₀² = 1 branch's not_neg_mem_P argument). Prove the exact specialization on it; keep
+> Probe6 as a guard. Check why the 7 family entries lost their descent (confirm or correct the
+> positivity-witness guess) and record it. Measure again: no answer change. Continue 2b under the
+> 7,000 trigger and the 3,500 checkpoint.
+
+**Built (`71a8a620`).**
+
+- **The rule.** `logConstAnn`'s first branch now fires whenever the run's annotations contain a
+  `genW`, not only when the rewrite itself uses one. The copy `logConstAnn'` in `L17.lean` has the
+  same change, and its lemmas still close. `lake build Risch` passes.
+- **Probe6 is a permanent guard** in `Test/Adr55Build1.lean`: `sfIn`, it builds, and the ledger has
+  two log entries (`A₁` gets its own entry).
+- **The statement check** is regenerated (the `logConstAnn` pin). The rule's negative control now
+  replaces the condition together with the `if L.length < cf.J then` line after it, because the
+  condition's text also occurs in the `κ₀² = 1` branch. `scripts/test_adr55_statements.py` passes:
+  45 perturbed copies and 6 texts rejected, and the refuse-everything builder rejected at `complete`
+  only.
+
+**Why 7 family entries lost their descent under alternative (4).** This was diagnosed with `#eval` on
+each entry against `71a8a620` (`~/scratch/adr55/s2b/diag/`). In every case the fresh entry has
+`b = 1`, the mirror `m0` exists, and the tower matches (`towEq`). The guess is **confirmed for 6
+entries and corrected for 1**:
+
+| family entries | cause |
+|---|---|
+| G0 144, G0 462, G2 602, G3 441, G3 897 | **No positivity witness.** The one exact log entry (`b = 1`) has no witness. The ratio condition holds: the log argument's constant is 1, and `q = 1 > 0` for every odd `n` tried. The atom condition fails: the argument's atoms are `x` (repeated), and `posAtom` accepts a non-`exp` atom `t` only when `log t` is a subterm, which `log x` is not here. |
+| G1 763 | **No positivity witness**, for the same reason; the failing atoms are sums (`add`). |
+| G5 899 | **Not positivity.** Both exact log entries have witnesses (`posOK` holds). The mirror check fails instead: the ledgers differ at the exp entry, whose argument in the main pass is the mirror's plus `σ₀/2`, where `σ₀` is the fresh log entry's symbol. This is Probe5's shape (`σ₁ = E(σ₀/2)`). The mirror over `K₀` has no symbols, so it cannot carry `σ₀`. The ledger comparison and the top-value comparison both fail. |
+
+Before alternative (4), all 7 had `L = 0`: the log of a constant-1 argument made no entry, so there
+was nothing to witness and nothing for the mirror to miss. In every case the descent is lost for
+want of a check the checker requires (`posOK`, or the mirror's equality); no check is weakened.
+The answers are unaffected (`withW`).
+
 
 ## Signed off (2026-11-25): the confirmation of TB-S12 and the fixes before stage 2
 
