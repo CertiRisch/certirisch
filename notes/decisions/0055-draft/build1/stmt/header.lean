@@ -4,6 +4,9 @@ import Risch.TB.Run1
 import Risch.TB.Sound3
 import Risch.TB.Spec2b
 import Risch.TB.Ledger
+import Risch.TB.Absorbed
+import Risch.TB.Fuel
+import Risch.TB.L17
 
 open Lean Elab Command in
 /-- Fail unless two constants have the same leading binders: count, kinds, and names (instance
