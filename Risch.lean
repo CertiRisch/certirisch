@@ -1091,6 +1091,7 @@ import Risch.TB.BaseChange
 import Risch.TB.SF
 import Risch.TB.Support
 import Risch.TB.Exact
+import Risch.TB.Spec3
 import Risch.TB.Real
 import Risch.TB.Builder
 import Risch.TB.Interface
