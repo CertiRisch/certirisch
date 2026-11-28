@@ -145,12 +145,15 @@ term**, and a nonzero series with a zero constant term is exactly a Weierstrass 
 ### 3.4 Base change and descent (step a4)
 
 - **M2-D10 `divBC`** (new definition): a ℚ-divisor of `C` pulled back to `C.baseChange K`
-  (`Risch/GC/K/BaseChange.lean`, K0-B1): `e·D(P)` at a place `Q` over `P` with index `e`. Its body is
-  S3's, signed off with S3.
+  (`Risch/GC/K/BaseChange.lean`, K0-B1): `e·D(P)` at a place `Q` over `P` with index `e`. **Its
+  defining property is stated now** (lead, 2026-11-28, §9e): with `ι : FF C → FF (C.baseChange K)`
+  the map `x ↦ x`, `y ↦ y` (unique, a ring map out of a field of characteristic 0 fixing ℚ), `Q` lies
+  over `P` with index `e` iff `v_Q ∘ ι = v_P^e`; **M2-S7a `exists_place_over`**: every `Q` lies over
+  some `P` with some `e ≥ 1`; **M2-S7b `divBC_spec`**: there, `divBC D Q = e·D(P)`. Together they
+  determine `divBC D`, so M2-S7 has content before the body, which is S3's (signed off with S3).
 - **M2-S7 `principal_of_baseChange`:** for `K = NF P`, `divBC D` principal over `K` ⇒ `D` principal
   over ℚ (M1-S25's rank argument).
-- The review's M-5 (M2-S7 signs nothing until `divBC`'s defining property is stated) is in the
-  lead's part B list; it bears on part A's M2-S7 too (§9c, Q1).
+- The review's M-5 for `divBC` is resolved here (M2-S7a, M2-S7b); `resDivNF`'s half is part B's.
 
 ### 3.5 M2-S2 over `K` and modulo a degree-1 prime (review M-3)
 
@@ -303,6 +306,7 @@ None.
 | ℚ's left inverses at `(x₀, 1)` mod `p` taken for `K`'s at `(x₀, α)` mod `R` (review M-3) | `leftInvPK_route_a`, `leftInvPK_of_leftInvP`, `leftInvPK_scale`, `taylorMK_baseChange`, `taylorRowK_scale` |
 | `K = ℚ(α)` not a field (`Yⁿ − a` reducible, review L-3) | `exists_hensel_factor` |
 | principality over `K` taken for principality over ℚ | `principal_of_baseChange`, `divBC` |
+| a `divBC` that is `0` or lands off the base change (review M-5: M2-S7 vacuous or false) | `divBC_spec`, `exists_place_over` |
 | milestone 1's answers changed where a base point exists | `integrateA_eq` |
 | a vacuous headline (scope through the run) | `completeOn_A`, `S1` |
 
@@ -414,34 +418,45 @@ declarations above, estimate 2,500–4,700 `K` lines.
 | L-3 | §3.1: `K = ℚ[Y]/(F)`, M2-S14 `exists_hensel_factor`; degenerate row and `#guard`s on `y⁴ = x³ + x − 4` |
 | L-4 | R5 names M1-S20 (`0054:3633`) and the rows at `0054:2754`, `0054:2772` |
 | L-6 | confirmed (§3.1): the run builds neither `K` nor a compositum; part B's v2 drops R1 and the rule-9c row |
+| M-5 (`divBC`'s half; lead's Q1 answer) | §3.4: M2-S7a `exists_place_over`, M2-S7b `divBC_spec`; failure-site row |
 | M-6 (part A's half) | the mutation command now has `--strict-listings` (§10) |
 
-### 9d. Questions for the lead (part A)
+### 9d. Questions for the lead (part A), answered
 
-- **Q1.** M-5 is in part B's list, but `divBC`/M2-S7 are route (a)'s step a4 (part A). Should part
-  A state `divBC`'s defining property now (at every `Q` over `P` with index `e`, `divBC D Q = e·D P`),
-  or is M2-S7 signed with `divBC`'s body at S3?
-- **Q2.** Part A's headline is `CompleteOn S1 integrateA` (ADR 0052's `CompleteOn`, A-D2's answers),
-  so part A needs neither A-D2′ nor `S2`. Is that the intended split?
+- **Q1** (M-5 for part A's `divBC`): state the defining property now (§9e). Done: M2-S7a, M2-S7b.
+- **Q2** (part A's headline `CompleteOn S1 integrateA`): yes (§9e).
+
+### 9e. The lead's answers (2026-11-28), verbatim
+
+> Q1: state divBC's defining property now in part A (at each place Q
+> over P with index e, divBC D Q = e·D P, as an ext/iff lemma), so
+> M2-S7 has content; the body at S3. Q2: yes: part A's headline is
+> completeOn_A : CompleteOn S1 integrateA (rational residues on every
+> superelliptic curve, with or without a rational base point); part B
+> extends to number-field residues with A-D2′ and S2. Push; the short
+> confirmation of part A is starting. Debt 21: refine the standing text
+> scan to match whole identifiers and ignore comments (signed off);
+> re-scan, delete the theorems whose only hits were comments or
+> substring matches, and continue S5.
 
 ## 10. Compile record and Appendix A
 
 **Compile** (2026-11-28, against `main` `67c4ead1`, built in `~/scratch/wt-adr58main`):
 `cat AppA.lean Tests.lean > All.lean; lake env lean All.lean` under `MemoryMax=16G`: exit 0, no
-error; 23 warnings, each `declaration uses 'sorry'`: 21 theorems and the 2 `sorry`-bodied definitions
+error; 25 warnings, each `declaration uses 'sorry'`: 23 theorems and the 2 `sorry`-bodied definitions
 `integrateA`, `divBC` (owed, §8.4); none in Appendix B. Every `#guard` passes. One test's expected
 value was wrong as first written (`holoIdx 3 4` is `[(0, 1), (0, 2), (1, 2)]`) and was corrected
 before this run.
 
 **Failure-site table** (`python3 scripts/check_failure_sites.py <this file> --section "8.7
-Failure-site table" --draft ~/scratch/adr58/partA/AppA.lean`): 13 rows ok, "failure-site check
+Failure-site table" --draft ~/scratch/adr58/partA/AppA.lean`): 14 rows ok, "failure-site check
 passed", exit 0.
 
 **Mutation table** (`nice -n 19 python3 scripts/mutate_common.py ~/scratch/adr58/partA/mutants.json
 --strict-listings --memory-max 16000`), printed output:
 
 ```
-BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (2.8 s, peak 5364 MB)
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (2.7 s, peak 5368 MB)
 M1 zOrder: positive branch off by one: 1 #guard failures, 0 other errors -> caught
 M2 zOrder: negative branch sign: 1 #guard failures, 0 other errors -> caught
 M3 nonWeierA: T(x0) clause dropped: 3 #guard failures, 0 other errors -> caught
@@ -601,11 +616,34 @@ theorem torsion_iff_red_a (C : Curve) [Fact (Irreducible C.toPolyK)] (h : superM
   sorry
 
 /-- **M2-D10 (new; base change of divisors, ℚ → `K`).** `D` pulled back to the curve over `K`:
-at a place `Q` over `P` with ramification index `e`, `e·D(P)`. Its definition (through
-`Risch.GC.K`'s places over `C.baseChange K`) is fixed in S3, with its own sign-off. -/
+at a place `Q` over `P` with ramification index `e`, `e·D(P)` (M2-S7a, M2-S7b state this now; lead,
+2026-11-28). Its body is S3's, signed off with S3. -/
 noncomputable def divBC (K : Type) [Field K] [DecidableEq K] [CharZero K] (C : Curve)
     [Fact (Irreducible C.toPolyK)] [Fact (Irreducible (C.baseChange K).toPolyK)]
     (D : Divisor C) : Risch.GC.K.Divisor (C.baseChange K) :=
+  sorry
+
+/-- **M2-S7a (new; every place of the base change lies over a place of `C`, review M-5).** `ι` is
+the map `FF C → FF (C.baseChange K)` with `x ↦ x`, `y ↦ y` (unique: a ring map out of a field of
+characteristic 0 fixes ℚ). `Q` lies over `P` with index `e` iff `v_Q ∘ ι = v_P^e`. -/
+theorem exists_place_over (K : Type) [Field K] [DecidableEq K] [CharZero K] (C : Curve)
+    [Fact (Irreducible C.toPolyK)] [Fact (Irreducible (C.baseChange K).toPolyK)]
+    (ι : FF C →+* FF (C.baseChange K)) (hx : ι (xF C) = xF (C.baseChange K))
+    (hy : ι (yF C) = yF (C.baseChange K)) (Q : Risch.GC.K.Place (C.baseChange K)) :
+    ∃ (P : Place C) (e : ℕ), 1 ≤ e ∧
+      ∀ z : FF C, Risch.GC.K.Place.val (C.baseChange K) Q (ι z) = Place.val C P z ^ e := by
+  sorry
+
+/-- **M2-S7b (new; `divBC`'s defining property, review M-5).** At a place `Q` over `P` with index
+`e`, `divBC D Q = e·D(P)`. With M2-S7a it determines `divBC D` at every place (so M2-S7 has content
+before `divBC`'s body, S3). -/
+theorem divBC_spec (K : Type) [Field K] [DecidableEq K] [CharZero K] (C : Curve)
+    [Fact (Irreducible C.toPolyK)] [Fact (Irreducible (C.baseChange K).toPolyK)]
+    (ι : FF C →+* FF (C.baseChange K)) (hx : ι (xF C) = xF (C.baseChange K))
+    (hy : ι (yF C) = yF (C.baseChange K)) (D : Divisor C) (Q : Risch.GC.K.Place (C.baseChange K))
+    (P : Place C) (e : ℕ) (he : 1 ≤ e)
+    (hQ : ∀ z : FF C, Risch.GC.K.Place.val (C.baseChange K) Q (ι z) = Place.val C P z ^ e) :
+    divBC K C D Q = (e : ℤ) * D P := by
   sorry
 
 /-- **M2-S7 (new; descent, step a4).** For a number field `K`, a ℚ-divisor whose base change is
@@ -893,7 +931,7 @@ end Risch.AlgC.M2.T58
 **Mathlib (pinned v4.35.0), checked by Appendix A's compile on `main`:** `Matrix.det`, `Matrix.of`,
 `LinearIndependent`, `PowerSeries.mk`, `PowerSeries.coeff`, `Nat.factorial`, `RatFunc`, `RatFunc.X`,
 `RatFunc.eval`, `RatFunc.denom`, `Transcendental`, `Polynomial.aeval`, `Polynomial.X`,
-`Polynomial.C`, `Polynomial.Monic`, `Irreducible`, `PadicInt.toZMod`, `ZMod`, `Nat.find`; v0's
+`Polynomial.C`, `Polynomial.Monic`, `RingHom`, `Irreducible`, `PadicInt.toZMod`, `ZMod`, `Nat.find`; v0's
 (2026-11-26, `~/scratch/adr58/names.lean`): `Nat.exists_prime_gt_modEq_one`, `hensels_lemma`.
 
 **Repository (checked by the same compile):** `superM1`, `superF`, `basePt`, `integrateM1`, `S1`,
@@ -902,4 +940,5 @@ end Risch.AlgC.M2.T58
 `wdivFun`, `Divisor`, `PrincipalRel`, `LinEqK`, `redPoly`, `redDiv`, `Curve.baseChange`,
 `Risch.GC.K.Divisor`, `Risch.GC.K.PrincipalRel`, `Risch.GC.K.taylorMK`, `Risch.GC.K.taylorRowK`,
 `Risch.GC.K.detK`, `Risch.GC.K.leftInvPK`, `Risch.GC.K.pUnitK`, `Risch.GC.K.DegOnePrime`,
-`DegOnePrime.Realizes`, `CPolynomial.mapRingHom`, `ExtensionParams`, `NF`, `factorQ`.
+`DegOnePrime.Realizes`, `CPolynomial.mapRingHom`, `FF`, `xF`, `yF`, `Place.val`,
+`Risch.GC.K.Place`, `Risch.GC.K.Place.val`, `ExtensionParams`, `NF`, `factorQ`.
