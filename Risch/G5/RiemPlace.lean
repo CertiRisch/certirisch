@@ -5,6 +5,8 @@ import Risch.G5.RedOverPl
 import Risch.G5.RedBridge
 import Risch.G5.RedPrincipal
 import Mathlib.RingTheory.Jacobson.Ring
+import Risch.K0.G5Compat
+
 
 /-!
 # G5c milestone 3 (C1d, places): a point over every place, and the pullback of divisors
@@ -13,6 +15,11 @@ import Mathlib.RingTheory.Jacobson.Ring
   finitely generated `ℚ`-algebra and a field, so finite over `ℚ` (Zariski's lemma,
   `finite_of_finite_type_of_isJacobsonRing`); it embeds in `𝕂` (`IsAlgClosed.lift`), and the images
   of `x`, `y` are a point whose evaluation ideal is `v` (`overPl_of_eq`).
+
+Debt 21 S5: the lemmas with a generic version (`Risch.G5.K`, through `σ = algebraMap ℚ 𝕂`) are
+proved from it, through `ptsKσ_eq`, `liftDivK_eq`, `evKσ_eq` and `Risch.K0.G5C.overPlσ_iff`.
+`overPl_conj_iff`, `liftDiv_ratK` and `liftDiv_alg` keep their ℚ proofs: their generic versions are
+stated over `σp.fieldRange` (`adjoin σp.fieldRange`, `IsIntegral σp.fieldRange`), not `ℚ`.
 -/
 
 namespace Risch.G5
@@ -28,61 +35,12 @@ section PointOver
 variable (C : Curve) [Fact (Irreducible C.toPolyK)] {f : PQ} (hf : superF C = some f)
   (gw : GoodW) (hgw : gw.s * f + gw.t * CPolynomial.derivative f = 1)
 
-set_option synthInstance.maxHeartbeats 200000 in
+open Risch.K0.G5C in
 include hf gw hgw in
 /-- **A `𝕂`-point over every place.** -/
 theorem exists_overPl (v : Place C) : ∃ P : PtK 𝕂, OverPl (p := p) C f v P := by
-  rcases v with v | w
-  · have hn : 2 ≤ C.n := two_le_n_of_superF hf
-    have := v.isMaximal
-    let _ : Field (OC C ⧸ v.asIdeal) := Ideal.Quotient.field v.asIdeal
-    have : Algebra.FiniteType ℚ (OC C) :=
-      Algebra.FiniteType.trans (S := ℚ[X]) inferInstance inferInstance
-    have : Algebra.FiniteType ℚ (OC C ⧸ v.asIdeal) :=
-      Algebra.FiniteType.trans (S := OC C) inferInstance inferInstance
-    have : Module.Finite ℚ (OC C ⧸ v.asIdeal) :=
-      finite_of_finite_type_of_isJacobsonRing ℚ (OC C ⧸ v.asIdeal)
-    have : Algebra.IsAlgebraic ℚ (OC C ⧸ v.asIdeal) := Algebra.IsAlgebraic.of_finite ℚ _
-    let ψ : (OC C ⧸ v.asIdeal) →ₐ[ℚ] 𝕂 := IsAlgClosed.lift
-    let φ : OC C →+* 𝕂 := (ψ : (OC C ⧸ v.asIdeal) →+* 𝕂).comp (Ideal.Quotient.mk v.asIdeal)
-    let yO : OC C := ⟨yF C, isIntegral_yF C⟩
-    set ξ := φ (algebraMap ℚ[X] (OC C) X)
-    set η := φ yO
-    -- `φ` on polynomials in `x`
-    have hφq : ∀ q : ℚ[X], φ (algebraMap ℚ[X] (OC C) q) = (toKK (p := p) q).eval ξ := by
-      intro q
-      have : φ.comp (algebraMap ℚ[X] (OC C)) =
-          (Polynomial.eval₂RingHom (algebraMap ℚ 𝕂) ξ) := by
-        refine Polynomial.ringHom_ext' (RingHom.ext_rat _ _) ?_
-        simp [ξ]
-      have h := congrArg (fun g : ℚ[X] →+* 𝕂 => g q) this
-      simp only [RingHom.comp_apply, Polynomial.coe_eval₂RingHom] at h
-      rw [h, toKK, eval_map]
-    -- `φ a` is the evaluation of `a`'s coordinates
-    have hφa : ∀ a : OC C, φ a = evK (p := p) (coOC C hf gw hgw a) ξ η := by
-      intro a
-      have hA : a = ∑ k : Fin C.n, algebraMap ℚ[X] (OC C) (coOC C hf gw hgw a k) * yO ^ (k : ℕ) := by
-        apply Subtype.ext
-        rw [coOC_spec C hf gw hgw a]
-        push_cast
-        refine Finset.sum_congr rfl fun k _ => ?_
-        rw [← IsScalarTower.algebraMap_apply]
-      conv_lhs => rw [hA]
-      simp only [map_sum, map_mul, map_pow, hφq, evK]
-      rfl
-    -- the point is on the curve
-    have hon : η ^ C.n = (toKK (p := p) (CPolynomial.toPoly f)).eval ξ := by
-      have hy : yO ^ C.n = algebraMap ℚ[X] (OC C) (CPolynomial.toPoly f) := by
-        apply Subtype.ext
-        rw [SubmonoidClass.coe_pow]
-        exact yF_pow_n C hf
-      rw [← hφq, ← hy, map_pow]
-    refine ⟨some (ξ, η), overPl_of_eq C hf gw hgw ξ η hon v ?_⟩
-    ext a
-    rw [mem_evIdeal, ← hφa]
-    show a ∈ v.asIdeal ↔ ψ (Ideal.Quotient.mk v.asIdeal a) = 0
-    rw [map_eq_zero_iff ψ ψ.injective, Ideal.Quotient.eq_zero_iff_mem]
-  · exact ⟨none, trivial⟩
+  obtain ⟨P, hP⟩ := Risch.G5.K.exists_overPlσ C hf ⟨gw.s, gw.t⟩ hgw (Risch.G5.K.embσ (algebraMap ℚ ℚ_[p])) v
+  exact ⟨P, (overPlσ_iff C f v P).1 hP⟩
 
 end PointOver
 
@@ -98,39 +56,43 @@ noncomputable def ptsK (v : Place C) : PtK 𝕂 →₀ ℤ :=
 /-- Proof-internal: the pullback of a divisor of `C` to its `𝕂`-points. -/
 noncomputable def liftDiv (D : Divisor C) : PtK 𝕂 →₀ ℤ := D.sum fun v m => m • ptsK (p := p) C f v
 
-open Classical in
-lemma ptsK_apply (v : Place C) (hfin : {P : PtK 𝕂 | OverPl (p := p) C f v P}.Finite) (P : PtK 𝕂) :
-    ptsK (p := p) C f v P = if OverPl (p := p) C f v P then 1 else 0 := by
-  rw [ptsK, dif_pos hfin, Finsupp.finsetSum_apply]
-  by_cases hP : OverPl (p := p) C f v P
-  · rw [if_pos hP, Finset.sum_eq_single P]
-    · simp
-    · intro Q _ hQ; simp [hQ]
-    · intro h; exact absurd (hfin.mem_toFinset.2 hP) h
-  · rw [if_neg hP]
-    refine Finset.sum_eq_zero fun Q hQ => ?_
-    have hQP : Q ≠ P := fun h => hP (h ▸ hfin.mem_toFinset.1 hQ)
-    simp [hQP]
+open Risch.K0.G5C Classical in
+/-- `ptsK` is the generic `ptsKσ` at `σ = algebraMap ℚ 𝕂`. -/
+theorem ptsKσ_eq (v : Place C) :
+    Risch.G5.K.ptsKσ (Risch.G5.K.embσ (algebraMap ℚ ℚ_[p])) C f v = ptsK (p := p) C f v := by
+  have hs : {P | Risch.G5.K.OverPlσ (Risch.G5.K.embσ (algebraMap ℚ ℚ_[p])) C f v P} =
+      {P | OverPl (p := p) C f v P} := by
+    ext P; exact overPlσ_iff C f v P
+  unfold Risch.G5.K.ptsKσ ptsK
+  exact congrArg (fun S : Set (PtK 𝕂) =>
+    (if h : S.Finite then ∑ P ∈ h.toFinset, Finsupp.single P 1 else 0 : PtK 𝕂 →₀ ℤ)) hs
 
-open Classical in
+/-- `liftDiv` is the generic `liftDivK` at `σ = algebraMap ℚ 𝕂`. -/
+theorem liftDivK_eq (D : Divisor C) :
+    Risch.G5.K.liftDivK (Risch.G5.K.embσ (algebraMap ℚ ℚ_[p])) C f D = liftDiv (p := p) C f D := by
+  unfold Risch.G5.K.liftDivK liftDiv
+  exact Finsupp.sum_congr fun v _ => congrArg (_ • ·) (ptsKσ_eq C f v)
+
+open Risch.K0.G5C Classical in
 lemma liftDiv_apply (hfin : ∀ v : Place C, {P : PtK 𝕂 | OverPl (p := p) C f v P}.Finite)
     (D : Divisor C) (P : PtK 𝕂) :
     liftDiv (p := p) C f D P = ∑ v ∈ D.support, D v * (if OverPl (p := p) C f v P then 1 else 0) := by
-  rw [liftDiv, Finsupp.sum, Finsupp.finsetSum_apply]
-  refine Finset.sum_congr rfl fun v _ => ?_
-  rw [Finsupp.smul_apply, smul_eq_mul, ptsK_apply C f v (hfin v)]
+  have hfin' : ∀ v : Place C,
+      {P : PtK 𝕂 | Risch.G5.K.OverPlσ (Risch.G5.K.embσ (algebraMap ℚ ℚ_[p])) C f v P}.Finite :=
+    fun v => (congrArg Set.Finite (Set.ext fun P => overPlσ_iff C f v P)).mpr (hfin v)
+  rw [← liftDivK_eq, Risch.G5.K.liftDiv_applyσ _ C f hfin' D P]
+  exact Finset.sum_congr rfl fun v _ => congrArg (D v * ·) (if_congr (overPlσ_iff C f v P) rfl rfl)
 
 lemma liftDiv_add (D E : Divisor C) : liftDiv (p := p) C f (D + E) = liftDiv C f D + liftDiv C f E :=
-  Finsupp.sum_add_index' (fun _ => zero_smul _ _) fun _ _ _ => add_smul _ _ _
+  (liftDivK_eq C f (D + E)).symm.trans ((Risch.G5.K.liftDiv_addσ _ C f D E).trans
+    (congrArg₂ (· + ·) (liftDivK_eq C f D) (liftDivK_eq C f E)))
 
-lemma liftDiv_zsmul (r : ℤ) (D : Divisor C) : liftDiv (p := p) C f (r • D) = r • liftDiv C f D := by
-  unfold liftDiv
-  rw [Finsupp.sum_of_support_subset (r • D) Finsupp.support_smul
-    (fun v m => m • ptsK (p := p) C f v) (fun _ _ => zero_smul _ _), Finsupp.sum, Finset.smul_sum]
-  exact Finset.sum_congr rfl fun _ _ => by rw [Finsupp.smul_apply, smul_eq_mul, mul_smul]
+lemma liftDiv_zsmul (r : ℤ) (D : Divisor C) : liftDiv (p := p) C f (r • D) = r • liftDiv C f D :=
+  (liftDivK_eq C f (r • D)).symm.trans ((Risch.G5.K.liftDiv_zsmulσ _ C f r D).trans
+    (congrArg (r • ·) (liftDivK_eq C f D)))
 
-lemma liftDiv_single (v : Place C) : liftDiv (p := p) C f (Finsupp.single v 1) = ptsK C f v := by
-  simp [liftDiv]
+lemma liftDiv_single (v : Place C) : liftDiv (p := p) C f (Finsupp.single v 1) = ptsK C f v :=
+  (liftDivK_eq C f _).symm.trans ((Risch.G5.K.liftDiv_singleσ _ C f v).trans (ptsKσ_eq C f v))
 
 end Lift
 
@@ -139,14 +101,17 @@ section LiftProps
 variable (C : Curve) [Fact (Irreducible C.toPolyK)] {f : PQ} (hf : superF C = some f)
   (gw : GoodW) (hgw : gw.s * f + gw.t * CPolynomial.derivative f = 1)
 
+/-- `evK` is the generic `evKσ` at `σ = algebraMap ℚ 𝕂`. -/
+theorem evKσ_eq {n : ℕ} (b : Fin n → ℚ[X]) (ξ η : 𝕂) :
+    Risch.G5.K.evKσ (algebraMap ℚ 𝕂) b ξ η = evK (p := p) b ξ η := by
+  simp only [Risch.G5.K.evKσ, evK, toKK, eval_map]
+
 /-- The coordinates' expression commutes with `ℚ`-algebra maps. -/
 lemma evK_algHom {A : Type*} [Field A] [Algebra ℚ A] (σ : A →ₐ[ℚ] 𝕂) {n : ℕ} (b : Fin n → ℚ[X])
     (x y : A) : evK (p := p) b (σ x) (σ y) =
       σ (∑ k : Fin n, ((b k).map (algebraMap ℚ A)).eval x * y ^ (k : ℕ)) := by
-  rw [evK, map_sum]
-  refine Finset.sum_congr rfl fun k _ => ?_
-  rw [map_mul, map_pow, algHom_eval_map σ (b k) x]
-  rfl
+  rw [← evKσ_eq]
+  exact Risch.G5.K.evK_algHomK (algebraMap ℚ 𝕂) (σ : A →+* 𝕂) σ.comp_algebraMap b x y
 
 /-- **`OverPl` is invariant under `ℚ`-embeddings of `ℚ(ξ, η)`.** -/
 lemma overPl_conj_iff (v : Place C) (ξ η : 𝕂)
@@ -178,31 +143,21 @@ lemma overPl_conj_iff (v : Place C) (ξ η : 𝕂)
       imp_congr_right fun _ => hz b)
   · simp [OverPl]
 
+open Risch.K0.G5C in
 include hf gw hgw in
 lemma liftDiv_over (hgcd : Nat.gcd C.n f.natDegree = 1) (D : Divisor C) (v : Place C) (P : PtK 𝕂)
     (hP : OverPl (p := p) C f v P) : liftDiv (p := p) C f D P = D v := by
-  classical
-  rw [liftDiv_apply C f (overPl_finite (p := p) C hf gw hgw) D P]
-  have huniq : ∀ w, OverPl (p := p) C f w P ↔ w = v := fun w =>
-    ⟨fun h => overPl_atMostOne C hf gw hgw hgcd w v P h hP, fun h => h ▸ hP⟩
-  simp only [huniq, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq', Finsupp.mem_support_iff]
-  split_ifs with h
-  · rfl
-  · push Not at h; exact h.symm
+  rw [← liftDivK_eq]
+  exact Risch.G5.K.liftDiv_overσ C hf ⟨gw.s, gw.t⟩ hgw _ hgcd D v P ((overPlσ_iff C f v P).2 hP)
 
-include hf gw hgw in
-lemma liftDiv_not_over (D : Divisor C) (P : PtK 𝕂) (h : ∀ v, ¬ OverPl (p := p) C f v P) :
-    liftDiv (p := p) C f D P = 0 := by
-  classical
-  rw [liftDiv_apply C f (overPl_finite (p := p) C hf gw hgw) D P]
-  exact Finset.sum_eq_zero fun v _ => by rw [if_neg (h v), mul_zero]
-
+set_option linter.unusedSectionVars false in
+open Risch.K0.G5C in
 include hf gw hgw in
 lemma exists_over_of_liftDiv (D : Divisor C) (P : PtK 𝕂) (h : liftDiv (p := p) C f D P ≠ 0) :
     ∃ v, OverPl (p := p) C f v P := by
-  by_contra hno
-  push Not at hno
-  exact h (liftDiv_not_over C hf gw hgw D P hno)
+  obtain ⟨v, hv⟩ := Risch.G5.K.exists_over_of_liftDivσ (Risch.G5.K.embσ (algebraMap ℚ ℚ_[p])) C f D P
+    (by rwa [liftDivK_eq])
+  exact ⟨v, (overPlσ_iff C f v P).1 hv⟩
 
 include hf gw hgw in
 /-- **The pullback is defined over `ℚ`.** -/
@@ -243,22 +198,21 @@ lemma liftDiv_alg (D : Divisor C) (ξ η : 𝕂) (h : liftDiv (p := p) C f D (so
     exact (mem_integralClosure_iff ℚ 𝕂).1 this
   · exact absurd hv (by simp [OverPl])
 
+open Risch.K0.G5C in
 include hf gw hgw in
 /-- The pullback lies on the curve. -/
 lemma liftDiv_onCurve (D : Divisor C) (P : PtK 𝕂) (h : liftDiv (p := p) C f D P ≠ 0) :
     onCurveK C.n (toKK (p := p) (CPolynomial.toPoly f)) P := by
-  obtain ⟨v, hv⟩ := exists_over_of_liftDiv C hf gw hgw D P h
-  exact overPl_onCurve C v P hv
+  have := Risch.G5.K.liftDiv_onCurveσ C hf ⟨gw.s, gw.t⟩ hgw (Risch.G5.K.embσ (algebraMap ℚ ℚ_[p])) D P
+    (by rwa [liftDivK_eq])
+  rwa [toKKσ_eq] at this
 
+open Risch.K0.G5C in
 include hf gw hgw in
 /-- **A place pulls back to at least one point.** -/
 lemma one_le_degK_ptsK (v : Place C) : 1 ≤ degK (ptsK (p := p) C f v) := by
-  classical
-  have hfin := overPl_finite (p := p) C hf gw hgw v
-  obtain ⟨P, hP⟩ := exists_overPl (p := p) C hf gw hgw v
-  rw [ptsK, dif_pos hfin, degK, ← Finsupp.sum_finsetSum_index (fun _ => rfl) fun _ _ _ => rfl]
-  simp only [Finsupp.sum_single_index, Finset.sum_const, nsmul_eq_mul, mul_one]
-  exact_mod_cast Finset.card_pos.2 ⟨P, hfin.mem_toFinset.2 hP⟩
+  rw [← ptsKσ_eq]
+  exact Risch.G5.K.one_le_degK_ptsKσ C hf ⟨gw.s, gw.t⟩ hgw (Risch.G5.K.embσ (algebraMap ℚ ℚ_[p])) v
 
 end LiftProps
 
