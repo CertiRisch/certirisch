@@ -1,4 +1,5 @@
 import Risch.TB.BaseChange
+import Risch.TB.L17
 
 /-!
 # ADR 0055 stage 2b: TB-S8a, the tower of an `sfIn` input is symbol-free
@@ -712,5 +713,87 @@ theorem visit_SInv {e : ExprK K} {sub : List (ExprK K)} (hsub : sub = e.subterms
     exact ⟨_, _, by rw [add_assoc, ← map_add]⟩
 
 end Visit
+
+section StepHelpers
+
+variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [Risch.S2.ConstSpan K₀]
+  [Field K] [DecidableEq K] [CharZero K] [Risch.S2.ConstSpan K] {φ : K₀ →+* K}
+
+theorem apply_sinv {cf : BCfg K₀ K} {e : ExprK K} {sub : List (ExprK K)} (hsub : sub = e.subterms)
+    (hsf : ∀ x ∈ sub, (sfShape x).2 = true) (hcst : ∀ c, ExprK.cst c ∈ sub → ∃ c₀, c = φ c₀)
+    {sub0 : List (ExprK K₀)} {b b' : BSt K₀ K} {p : ℕ} {a : AnnC K} {L : List (LedgerE K)}
+    {a0 : Option (AnnC K₀ × List (LedgerE K₀))} {gen : Option Bool} {ev : List (ℕ × List ℚ × ℕ × ℕ)}
+    {epos : List ℕ} {base : List (Piece K × Bool)} (hI : SInv φ sub b.s)
+    (hxf : ∀ node, sub[p]? = some node → xFreeE node = true → AnnXF a)
+    (hW : ∀ u hh, a = .genW u hh → ∃ j a', u = pieceLW j a' ∧ j ≤ b.s.n ∧ BC.LiftsLv φ j a')
+    (h : b.apply cf sub sub0 p a L a0 gen ev epos base = .go b') : SInv φ sub b'.s :=
+  visit_SInv hsub hsf hcst hI (apply_fields h).1 hxf hW
+
+theorem child_D_zero {e : ExprK K} {sub : List (ExprK K)} (hsub : sub = e.subterms) {s : StC K}
+    (hI : SInv φ sub s) {p : ℕ} {node c : ExprK K} (hn : sub[p]? = some node) (hc : c ∈ node.children)
+    (hx : xFreeE c = true) {v : LvlK K s.n} (hg : s.get (posOf sub c) = some v) : s.T.D v = 0 := by
+  obtain ⟨k, rfl⟩ := (hI.child hsub hn hc hg).const hx
+  exact Risch.StructureK.D_cst _ _
+
+theorem xf_exp_none {e : ExprK K} {sub : List (ExprK K)} (hsub : sub = e.subterms) {s : StC K}
+    (hI : SInv φ sub s) {p : ℕ} {c : ExprK K} (hn : sub[p]? = some (.exp c)) {v : LvlK K s.n}
+    (hg : s.get (posOf sub c) = some v) (hs : spanQS s.T.w (s.T.D v) = none) :
+    ∀ node, sub[p]? = some node → xFreeE node = true → False := by
+  intro node hn' hx
+  rw [hn] at hn'; cases hn'
+  rw [child_D_zero (c := c) hsub hI hn (by simp [ExprK.children]) (by simpa [xFreeE] using hx) hg, spanQS_zero] at hs
+  cases hs
+
+theorem xf_log_none {e : ExprK K} {sub : List (ExprK K)} (hsub : sub = e.subterms) {s : StC K}
+    (hI : SInv φ sub s) {p : ℕ} {c : ExprK K} (hn : sub[p]? = some (.log c)) {v : LvlK K s.n}
+    (hg : s.get (posOf sub c) = some v) (hs : spanQS s.T.w (s.T.D v / v) = none) :
+    ∀ node, sub[p]? = some node → xFreeE node = true → False := by
+  intro node hn' hx
+  rw [hn] at hn'; cases hn'
+  rw [child_D_zero (c := c) hsub hI hn (by simp [ExprK.children]) (by simpa [xFreeE] using hx) hg, zero_div, spanQS_zero] at hs
+  cases hs
+
+theorem xf_exp_some {e : ExprK K} {sub : List (ExprK K)} (hsub : sub = e.subterms) {s : StC K}
+    (hI : SInv φ sub s) {p : ℕ} {c : ExprK K} (hn : sub[p]? = some (.exp c)) {v : LvlK K s.n}
+    (hg : s.get (posOf sub c) = some v) {r : Fin s.n → ℚ} (hs : spanQS s.T.w (s.T.D v) = some r)
+    (m : List ℤ) :
+    ∀ node, sub[p]? = some node → xFreeE node = true →
+      AnnXF (AnnC.rwE (K := K) ((List.finRange s.n).map fun j => (r j).num) m) := by
+  intro node hn' hx
+  rw [hn] at hn'; cases hn'
+  rw [child_D_zero (c := c) hsub hI hn (by simp [ExprK.children]) (by simpa [xFreeE] using hx) hg, spanQS_zero] at hs
+  cases hs
+  simp [AnnXF]
+
+theorem logConstAnn_xf {cf : BCfg K₀ K} {b : BSt K₀ K} {N : ℕ} {k : List ℤ} {κ : K} {a : AnnC K}
+    {L' : List (LedgerE K)} {isNew : Bool} (h : logConstAnn cf b N k κ = .ok (a, L', isNew))
+    (hk : ∀ z ∈ k, z = 0) : AnnXF a := by
+  unfold logConstAnn at h
+  dsimp only at h
+  repeat' (split at h)
+  all_goals first
+    | (simp only [Except.ok.injEq, Prod.mk.injEq] at h; obtain ⟨rfl, -, -⟩ := h
+       simp only [AnnXF, List.mem_map]
+       first
+         | exact hk
+         | (rintro z ⟨y, hy, rfl⟩; rw [hk y hy]; ring))
+    | (cases h; done)
+    | skip
+
+theorem xf_logRw {e : ExprK K} {sub : List (ExprK K)} (hsub : sub = e.subterms) {cf : BCfg K₀ K}
+    {b : BSt K₀ K} (hI : SInv φ sub b.s) {p : ℕ} {c : ExprK K} (hn : sub[p]? = some (.log c))
+    {v : LvlK K b.s.n} (hg : b.s.get (posOf sub c) = some v) {r : Fin b.s.n → ℚ}
+    (hs : spanQS b.s.T.w (b.s.T.D v / v) = some r) {κ : K} {a : AnnC K} {L' : List (LedgerE K)}
+    {isNew : Bool}
+    (hl : logConstAnn cf b (denL r) ((List.finRange b.s.n).map fun j => ((denL r : ℚ) * r j).num) κ =
+      .ok (a, L', isNew)) :
+    ∀ node, sub[p]? = some node → xFreeE node = true → AnnXF a := by
+  intro node hn' hx
+  rw [hn] at hn'; cases hn'
+  rw [child_D_zero (c := c) hsub hI hn (by simp [ExprK.children]) (by simpa [xFreeE] using hx) hg, zero_div, spanQS_zero] at hs
+  cases hs
+  exact logConstAnn_xf hl (by simp)
+
+end StepHelpers
 
 end Risch.TB.SF
