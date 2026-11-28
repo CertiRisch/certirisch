@@ -1,5 +1,5 @@
 import Risch.G5.K.Defs
-import Risch.G5.RedGood
+import Risch.G5.Base.RedGood
 
 /-!
 # K0-3: G5c milestone 2 (C2a) over `K`, the two declarations scope (a) reaches

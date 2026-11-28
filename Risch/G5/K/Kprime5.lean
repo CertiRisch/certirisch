@@ -1,6 +1,6 @@
 import Risch.G5.K.S1Deg
 import Risch.G5.K.RouteBDefs
-import Risch.G5.Kprime5
+import Risch.G5.Base.Kprime5
 
 /-!
 # K0-3 step 5: ADR 0038 G5-S1 over `K`: Theorem K′ (K0-G1)

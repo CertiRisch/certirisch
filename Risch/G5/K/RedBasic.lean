@@ -1,5 +1,5 @@
 import Risch.G5.K.RedDefs
-import Risch.G5.RedBasic
+import Risch.G5.Base.RedBasic
 
 /-!
 # K0-3: basic facts on the reduction over `K` (G5 `RedBasic`, generic)

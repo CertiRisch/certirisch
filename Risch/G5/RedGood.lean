@@ -2,6 +2,7 @@ import Risch.G5.RedFibre
 import Risch.G5.DiscRoots
 import Risch.G5.GoodPrime
 import Risch.JacK.ResAlgClosed
+import Risch.G5.Base.RedGood
 
 /-!
 # G5c milestone 2 (C2a): what good reduction gives on `C̄` and over `𝕂`
@@ -102,19 +103,6 @@ lemma toKK_derivative (P : ℚ[X]) : toKK (p := p) (derivative P) = derivative (
   (derivative_map _ _).symm
 
 /-! ### Simple roots -/
-
-/-- Over an algebraically closed field, `sF + tF′ = 1` and `deg F ≥ 1` give a simple root. -/
-lemma exists_simple_root {K : Type*} [Field K] [IsAlgClosed K] (F s t : K[X])
-    (hst : s * F + t * derivative F = 1) (hdeg : 1 ≤ F.natDegree) :
-    ∃ a : K, X - C a ∣ F ∧ ¬ (X - C a) ^ 2 ∣ F := by
-  obtain ⟨a, ha⟩ := IsAlgClosed.exists_root F (by
-    rw [degree_eq_natDegree (by rintro rfl; simp at hdeg)]; exact_mod_cast (by omega : F.natDegree ≠ 0))
-  refine ⟨a, dvd_iff_isRoot.2 ha, fun ⟨g, hg⟩ => ?_⟩
-  have hd : (derivative F).eval a = 0 := by
-    rw [hg, derivative_mul, derivative_pow]; simp
-  have := congrArg (eval a) hst
-  rw [eval_add, eval_mul, eval_mul, ha.eq_zero, hd, mul_zero, mul_zero, add_zero, eval_one] at this
-  exact zero_ne_one this
 
 /-! ### Good reduction -/
 

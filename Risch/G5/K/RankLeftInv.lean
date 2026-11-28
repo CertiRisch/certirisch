@@ -1,5 +1,5 @@
 import Risch.G5.K.TaylorRowSpec
-import Risch.G5.RankLeftInv
+import Risch.G5.Base.RankLeftInv
 
 /-!
 # K0-3 step 5: ADR 0038 P7, part 3 over `K`: the rank from `leftInvPK`

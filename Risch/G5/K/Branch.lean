@@ -1,5 +1,5 @@
 import Risch.G5.K.IntBasis
-import Risch.G5.Branch
+import Risch.G5.Base.Branch
 import Risch.GCInt.Witnessed
 
 /-!

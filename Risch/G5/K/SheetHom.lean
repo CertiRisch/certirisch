@@ -1,6 +1,6 @@
 import Risch.G5.K.LemmaS5
 import Risch.G5.K.IntBasis
-import Risch.G5.SheetHom
+import Risch.G5.Base.DiscKernel
 
 /-!
 # K0-3 step 5: ADR 0038 P2 over `K`: sheet expansions as ring maps

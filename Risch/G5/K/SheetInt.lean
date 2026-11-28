@@ -1,7 +1,7 @@
 import Risch.G5.K.DiscRoots
 import Risch.G5.K.GoodPrime
 import Risch.G5.K.Internal
-import Risch.G5.SheetInt
+import Risch.G5.Base.SheetInt
 
 /-!
 # K0-3: ADR 0038 P3c part 8 over `K`: the sheet expansion is integral

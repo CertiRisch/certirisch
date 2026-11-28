@@ -1,6 +1,6 @@
 import Risch.G5.K.NilDisc
 import Risch.G5.K.IntBasis
-import Risch.G5.RootSep
+import Risch.G5.Base.RootSep
 import Risch.GC.K.Ideal
 
 /-!

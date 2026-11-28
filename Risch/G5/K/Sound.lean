@@ -2,7 +2,9 @@ import Risch.G5.K.Kprime5
 import Risch.G5.K.RiemReduced
 import Risch.G5.K.Run
 import Risch.G5.K.RouteBDefs
-import Risch.G5.Sound
+import Risch.G5.Base.Kprime5
+import Risch.G5.Rep
+import Risch.G5.RouteBDefs
 
 /-!
 # K0-3 step 5: ADR 0038 G5-S3, S5, S6 over `K`: soundness (K0-G3, G5, G6)

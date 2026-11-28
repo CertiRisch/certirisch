@@ -1,5 +1,5 @@
 import Risch.G5.K.Points
-import Risch.G5.RootSep
+import Risch.G5.Base.RootSep
 
 /-!
 # K0-3: ADR 0038 P4, part 6 (step 3) over `K`: a place through a point with `y ≠ 0` is unramified

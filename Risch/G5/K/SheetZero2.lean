@@ -1,5 +1,5 @@
 import Risch.G5.K.SheetZero
-import Risch.G5.SheetZero2
+import Risch.G5.Base.SheetZero
 
 /-!
 # K0-3: ADR 0038 P4, part 13b (step 3) over `K`: `W^N ∣ ψ₀` on sheet `0`

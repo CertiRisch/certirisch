@@ -1,5 +1,5 @@
 import Risch.G5.K.RedDS2
-import Risch.G5.RedOverPl
+import Risch.G5.Base.RedInfDeg
 
 /-!
 # K0-3 step 4: G5c milestone 2 (C2g) over `K`: the points over a place

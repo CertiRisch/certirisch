@@ -1,5 +1,14 @@
 import Risch.G5.K.DiscRoots
-import Risch.G5.DiscFactor
+import Risch.G5.Base.RootSep
+import Risch.G5.Defs
+import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+import Risch.G5.HoloCount
+import Mathlib.NumberTheory.PrimesCongruentOne
+import Risch.GC.Places.Valuation
+import Mathlib.RingTheory.Polynomial.Eisenstein.IsIntegral
+import Mathlib.RingTheory.Discriminant
+import Risch.GC.Places.Ideal
 
 /-!
 # K0-3: ADR 0038 P3c part 5 over `K`: the fibre polynomial over `ℚ̄_p`

@@ -1,4 +1,5 @@
 import Risch.G5.DiscData
+import Risch.G5.Base.S0Small
 
 /-!
 # ADR 0038 S1, part 3: `ψ₀ ≡ tᴷ (mod p)` on sheet `0`
@@ -13,13 +14,6 @@ namespace Risch.G5
 open Risch.GC Polynomial CompPoly
 
 variable {p : ℕ} [Fact p.Prime]
-
-lemma norm_natCast_le_one' (m : ℕ) : ‖(m : ℚ_[p])‖ ≤ 1 := by
-  have := Padic.norm_int_le_one (p := p) (m : ℤ)
-  simpa using this
-
-lemma mul_le_one_of {a b : ℝ} (ha0 : 0 ≤ a) (ha : a ≤ 1) (_hb0 : 0 ≤ b) (hb : b ≤ 1) : a * b ≤ 1 := by
-  nlinarith
 
 lemma coeff_comp_X_add_C_eq (q : ℚ[X]) (a : ℚ) (k : ℕ) :
     (q.comp (X + Polynomial.C a)).coeff k =
@@ -47,14 +41,6 @@ lemma shHom_int (q : ℚ[X]) (hq : ∀ i, ‖((q.coeff i : ℚ) : ℚ_[p])‖ �
   exact mul_le_one_of (norm_nonneg _) (hq i) (mul_nonneg (by positivity) (norm_nonneg _))
     (mul_le_one_of (by positivity) (pow_le_one₀ (norm_nonneg _) ha) (norm_nonneg _)
       (norm_natCast_le_one' _))
-
-/-- Small times integral is small. -/
-lemma small_mul_int (F G : PowerSeries ℚ_[p]) (hF : ∀ k, ‖PowerSeries.coeff k F‖ < 1) (hG : IntPS G)
-    (k : ℕ) : ‖PowerSeries.coeff k (F * G)‖ < 1 := by
-  rw [PowerSeries.coeff_mul]
-  refine norm_sum_lt_one _ _ fun ab _ => ?_
-  rw [norm_mul]
-  exact lt_of_le_of_lt (mul_le_of_le_one_right (norm_nonneg _) (hG _)) (hF _)
 
 /-- **`ψ₀ ≡ tᴷ (mod p)`.** -/
 theorem sheet_sub_small {n : ℕ} (xA : ℚ) (hxA : ‖((xA : ℚ) : ℚ_[p])‖ ≤ 1) (Y₀ : PowerSeries ℚ_[p])

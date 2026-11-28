@@ -1,7 +1,11 @@
 import Risch.G5.K.LiftDiv
 import Risch.G5.K.RedPrincipal
 import Risch.G5.K.S5Prep
-import Risch.G5.RiemPlace
+import Risch.G5.Base.RiemCore
+import Risch.G5.Base.RiemClass
+import Risch.G5.Base.RedInfDeg
+import Risch.G5.Base.RedBridge
+import Mathlib.RingTheory.Jacobson.Ring
 
 /-!
 # K0-3 step 4: G5c milestone 3 (C1d, places) over `K`: a point over every place, the pullback

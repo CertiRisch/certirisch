@@ -1,5 +1,5 @@
 import Risch.G5.K.SheetInt
-import Risch.G5.ShiftSmall
+import Risch.G5.Base.ShiftSmall
 
 /-!
 # K0-3: ADR 0038 P4, part 16 over `K`: all sheets small ⇒ every coordinate small
