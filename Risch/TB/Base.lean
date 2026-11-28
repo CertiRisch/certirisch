@@ -1367,4 +1367,242 @@ theorem splitIn_ok (N : ℕ) : ∀ (ps : List (Piece K × ℤ)) (B : List (Piece
 
 end Levels
 
+/-! ## The split's witness pushes, and L6 -/
+
+section Push
+
+set_option linter.unusedSectionVars false
+
+variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+  [Field K] [DecidableEq K] [CharZero K] [ConstSpan K]
+
+local notation "tp" => CPolynomial.toPoly
+
+theorem pv_ne_zero {n : ℕ} {pc : Piece K} (h : pc.1 ≤ n) (hg : PGood pc.1 pc.2) : pv n pc ≠ 0 := by
+  obtain ⟨j, a⟩ := pc
+  cases j with
+  | zero =>
+    obtain ⟨V, hpv, hV⟩ := levelV0 (K := K) n
+    exact fun h0 => hV a (GoodP.ne_zero hg) ((hpv a).symm.trans h0)
+  | succ j =>
+    obtain ⟨V, hpv, hV⟩ := levelVS (K := K) j n h
+    exact fun h0 => hV a (GoodP.ne_zero hg) ((hpv a).symm.trans h0)
+
+/-- The split's witness push (`bstep`'s fold step, verbatim). -/
+def pushF (cf : BCfg K₀ K) (sub : List (ExprK K)) (sub0 : List (ExprK K₀)) (p : ℕ) (rn : BRun K) :
+    BR K₀ K → LW K → BR K₀ K := fun acc u => match acc with
+  | .go bb =>
+    let uv : LvlK K bb.s.n := u.eval bb.s.n
+    if uv = 0 then acc else
+    match spanQS bb.s.T.w (bb.s.T.D uv / uv) with
+    | some _ => acc
+    | none =>
+      let a0 := (u.mapO cf.ops.back).map fun u0 => (AnnC.genW u0 0)
+      match visitC cf.σ bb.L sub bb.s p (.genW u (lookD rn.shift p 0)) with
+      | .ok s' =>
+        let m0' : Option (Mirror K₀) := do
+          let (s0, an0, L0) ← bb.m0
+          let a0 ← a0
+          match visitC (List.replicate cf.J 0) L0 sub0 s0 p a0 with
+          | .ok s0' => some (s0', an0 ++ [(p, a0)], L0)
+          | .error _ => none
+        .go ⟨s', bb.anns ++ [(p, AnnC.genW u (lookD rn.shift p 0))], bb.L, bb.epos,
+          bb.isExp ++ [false], bb.gpos ++ [p], bb.ev, m0', bb.base⟩
+      | .error m => .fail (.internal m) bb
+  | r => r
+
+/-- A fold whose steps extend the state and cover their piece covers every piece. -/
+theorem fold_cov (f : BR K₀ K → LW K → BR K₀ K)
+    (hstep : ∀ (bb : BSt K₀ K) (pc : Piece K), pc.1 ≤ bb.s.n → PGood pc.1 pc.2 →
+      ∃ bb', f (.go bb) (pieceLW pc.1 pc.2) = .go bb' ∧ Ext bb.s bb'.s ∧ bb'.base = bb.base ∧
+        bb'.L = bb.L ∧ Cov bb'.s pc) :
+    ∀ (wsP : List (Piece K)) (b0 : BSt K₀ K), (∀ pc ∈ wsP, pc.1 ≤ b0.s.n ∧ PGood pc.1 pc.2) →
+      ∃ bb, (wsP.map fun pc => pieceLW pc.1 pc.2).foldl f (.go b0) = .go bb ∧ Ext b0.s bb.s ∧
+        bb.base = b0.base ∧ bb.L = b0.L ∧ ∀ pc ∈ wsP, Cov bb.s pc
+  | [], b0, _ => ⟨b0, rfl, Ext.refl _, rfl, rfl, by simp⟩
+  | pc :: ws, b0, hw => by
+    obtain ⟨hl, hg⟩ := hw pc (List.mem_cons_self ..)
+    obtain ⟨b1, hb1, hext, hbase, hL, hcov⟩ := hstep b0 pc hl hg
+    obtain ⟨bb, hbb, hext', hbase', hL', hcov'⟩ := fold_cov f hstep ws b1 fun pc' h' =>
+      ⟨((hw pc' (List.mem_cons_of_mem _ h')).1).trans hext.1, (hw pc' (List.mem_cons_of_mem _ h')).2⟩
+    refine ⟨bb, ?_, hext.trans hext', hbase'.trans hbase, hL'.trans hL, fun pc' h' => ?_⟩
+    · simp only [List.map_cons, List.foldl_cons, hb1, hbb]
+    · rcases List.mem_cons.mp h' with rfl | h'
+      · exact hext'.cov (hl.trans hext.1) hcov
+      · exact hcov' pc' h'
+
+theorem pushF_step (cf : BCfg K₀ K) (sub : List (ExprK K)) (sub0 : List (ExprK K₀)) (p : ℕ)
+    (rn : BRun K) (bb : BSt K₀ K) (pc : Piece K) (hl : pc.1 ≤ bb.s.n) (hg : PGood pc.1 pc.2) :
+    ∃ bb', pushF cf sub sub0 p rn (.go bb) (pieceLW pc.1 pc.2) = .go bb' ∧ Ext bb.s bb'.s ∧
+      bb'.base = bb.base ∧ bb'.L = bb.L ∧ Cov bb'.s pc := by
+  have hne : (pieceLW pc.1 pc.2).eval bb.s.n ≠ 0 := pv_ne_zero hl hg
+  unfold pushF
+  dsimp only
+  rw [if_neg hne]
+  cases hs : spanQS bb.s.T.w (bb.s.T.D ((pieceLW pc.1 pc.2).eval bb.s.n) /
+      (pieceLW pc.1 pc.2).eval bb.s.n) with
+  | some r =>
+    refine ⟨bb, rfl, Ext.refl _, rfl, rfl, ?_⟩
+    exact (InSp_iff _ _).mp (by unfold pv; rw [hs]; rfl)
+  | none =>
+    dsimp only
+    have hvis : visitC cf.σ bb.L sub bb.s p (.genW (pieceLW pc.1 pc.2) (lookD rn.shift p 0)) =
+        .ok (bb.s.pushW (.log (pv bb.s.n pc) hne) (lookD rn.shift p 0)) := by
+      simp only [visitC, hne, pure, Except.pure, dite_false]
+      rfl
+    rw [hvis]
+    exact ⟨_, rfl, Ext.pushW _ _ _, rfl, rfl, cov_pushW _ _ hl hne _⟩
+
+theorem push_fold (cf : BCfg K₀ K) (sub : List (ExprK K)) (sub0 : List (ExprK K₀)) (p : ℕ)
+    (rn : BRun K) (wsP : List (Piece K)) (b0 : BSt K₀ K)
+    (hw : ∀ pc ∈ wsP, pc.1 ≤ b0.s.n ∧ PGood pc.1 pc.2) :
+    ∃ bb, (wsP.map fun pc => pieceLW pc.1 pc.2).foldl (pushF cf sub sub0 p rn) (.go b0) = .go bb ∧
+      Ext b0.s bb.s ∧ bb.base = b0.base ∧ bb.L = b0.L ∧ ∀ pc ∈ wsP, Cov bb.s pc :=
+  fold_cov _ (pushF_step cf sub sub0 p rn) wsP b0 hw
+
+/-- **L6.** After the split's witness pushes, the log argument's log-derivative is in the span,
+and the base invariant holds at the new state. -/
+theorem split_cover (cf : BCfg K₀ K) (sub : List (ExprK K)) (sub0 : List (ExprK K₀)) (p : ℕ)
+    (rn : BRun K) (b : BSt K₀ K) (hB : BaseOK b.s.n b.base) (hc : BCov b.s b.base)
+    (v : LvlK K b.s.n) (hv0 : v ≠ 0) (q : ℕ) (hq : b.s.get q = some v) :
+    ∃ bb, ((splitIn b.base (decompLv b.s.n v).1).2).foldl (pushF cf sub sub0 p rn)
+        (.go ⟨b.s, b.anns, b.L, b.epos, b.isExp, b.gpos, b.ev, b.m0,
+          (splitIn b.base (decompLv b.s.n v).1).1⟩) = .go bb ∧
+      Ext b.s bb.s ∧ bb.base = (splitIn b.base (decompLv b.s.n v).1).1 ∧ bb.L = b.L ∧
+      BaseOK bb.s.n bb.base ∧ BCov bb.s bb.base ∧
+      ∃ v', bb.s.get q = some v' ∧ v' ≠ 0 ∧ InSp bb.s.T (bb.s.T.D v' / v') := by
+  obtain ⟨hpcs, hveq⟩ := decompLv_spec b.s.n v hv0
+  obtain ⟨hBs, wsP, hwsP, hgood, hcovS⟩ := splitIn_ok b.s.n _ b.base hB hpcs
+  rw [hwsP]
+  obtain ⟨bb, hbb, hext, hbase, hL, hcovW⟩ := push_fold cf sub sub0 p rn wsP
+    ⟨b.s, b.anns, b.L, b.epos, b.isExp, b.gpos, b.ev, b.m0, (splitIn b.base (decompLv b.s.n v).1).1⟩
+    hgood
+  change Ext b.s bb.s at hext
+  have hcov2 := (hcovS bb.s hext.1 (hc.ext hext hB)).1 hcovW
+  refine ⟨bb, hbb, hext, hbase, hL, ?_, ?_, ?_⟩
+  · rw [hbase]; exact hBs.mono hext.1
+  · rw [hbase]; exact hcov2.1
+  · obtain ⟨hn, ψ, h1, -, h3, h4⟩ := hext
+    refine ⟨ψ v, h4 q v hq, (map_ne_zero ψ).mpr hv0, ?_⟩
+    set dc := decompLv b.s.n v with hdc
+    have hpv : ∀ x ∈ dc.1, ψ (pv b.s.n x.1 ^ x.2) = pv bb.s.n x.1 ^ x.2 := fun x hx => by
+      rw [map_zpow₀, h3 x.1 (hpcs x hx).1]
+    have hψv : ψ v = ψ (LvlK.cst b.s.n dc.2) *
+        ((dc.1.map fun x => (pv bb.s.n x.1, x.2)).map fun y => y.1 ^ y.2).prod := by
+      conv_lhs => rw [hveq]
+      rw [map_mul, map_list_prod, List.map_map, List.map_map]
+      congr 2
+      exact List.map_congr_left hpv
+    have hA : ψ (LvlK.cst b.s.n dc.2) ≠ 0 := by
+      intro h0
+      apply (map_ne_zero ψ).mpr hv0
+      rw [hψv, h0, zero_mul]
+    have hnz : ∀ y ∈ dc.1.map fun x => (pv bb.s.n x.1, x.2), y.1 ≠ 0 := by
+      intro y hy
+      obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hy
+      exact pv_ne_zero ((hpcs x hx).1.trans hn) (hpcs x hx).2
+    have hP : ((dc.1.map fun x => (pv bb.s.n x.1, x.2)).map fun y => y.1 ^ y.2).prod ≠ 0 :=
+      List.prod_ne_zero fun h0 => by
+        obtain ⟨y, hy, hy0⟩ := List.mem_map.mp h0
+        exact zpow_ne_zero _ (hnz y hy) hy0
+    rw [hψv, ld_mul _ hA hP, h1, Risch.StructureK.D_cst, map_zero, zero_div, zero_add,
+      ld_prod _ _ hnz, List.map_map]
+    refine InSp.sum _ _ fun x hx => ?_
+    exact (hcov2.2 x hx).zmul x.2
+
+theorem baseAt_append (B B' : List (Piece K × Bool)) (j : ℕ) :
+    baseAt (B ++ B') j = baseAt B j ++ baseAt B' j := List.filterMap_append
+
+theorem baseAt_of_lt {B : List (Piece K × Bool)} {j : ℕ} (h : ∀ pc ∈ B, pc.1.1 < j) :
+    baseAt B j = [] := by
+  unfold baseAt
+  rw [List.filterMap_eq_nil_iff]
+  intro pc hpc
+  have := h pc hpc
+  simp [Nat.ne_of_lt this]
+
+theorem baseAt_single_ne {i j : ℕ} (h : i ≠ j) (a : PolyLv K j) (f : Bool) :
+    baseAt [((⟨j, a⟩ : Piece K), f)] i = [] := by
+  simp [baseAt, Ne.symm h]
+
+/-- (the exp branch) The new exp generator's radical `t` is a covered piece of the new level. -/
+theorem exp_X_ok (s : StC K) (B : List (Piece K × Bool)) (hB : BaseOK s.n B) (hc : BCov s B)
+    (arg : LvlK K s.n) (p : ℕ) (f : LvlK K (s.n + 1) → LvlK K (s.n + 1)) :
+    BaseOK (s.push (.exp arg) p 0 f).n (B ++ [((⟨s.n + 1, (CPolynomial.X : Poly (LvlK K s.n))⟩ : Piece K), true)]) ∧
+      BCov (s.push (.exp arg) p 0 f) (B ++ [((⟨s.n + 1, (CPolynomial.X : Poly (LvlK K s.n))⟩ : Piece K), true)]) := by
+  have hext := Ext.push s (.exp arg) p 0 f
+  have hX : PGood (s.n + 1) (CPolynomial.X : Poly (LvlK K s.n)) := by
+    refine ⟨?_, ?_, ?_⟩
+    · rw [CPolynomial.X_toPoly]; exact Polynomial.monic_X
+    · rw [CPolynomial.X_toPoly, Polynomial.natDegree_X]; exact Nat.one_pos
+    · rw [CPolynomial.X_toPoly]; exact Polynomial.irreducible_X.squarefree
+  refine ⟨⟨fun pc hpc => ?_, fun j => ?_⟩, fun pc hpc het => ?_⟩
+  · rcases List.mem_append.mp hpc with hpc | hpc
+    · exact ⟨(hB.1 pc hpc).1.trans hext.1, (hB.1 pc hpc).2⟩
+    · rw [List.mem_singleton.mp hpc]; exact ⟨le_rfl, hX⟩
+  · rw [baseAt_append]
+    by_cases hj : j = s.n + 1
+    · subst hj
+      rw [baseAt_of_lt fun pc hpc => Nat.lt_succ_of_le (hB.1 pc hpc).1, List.nil_append]
+      change PPair (s.n + 1) (baseAt [((⟨s.n + 1, (CPolynomial.X : Poly (LvlK K s.n))⟩ : Piece K), true)] (s.n + 1))
+      rw [show baseAt [((⟨s.n + 1, (CPolynomial.X : Poly (LvlK K s.n))⟩ : Piece K), true)] (s.n + 1) =
+          [((CPolynomial.X : Poly (LvlK K s.n)), true)] from by simp [baseAt]; rfl]
+      exact List.pairwise_singleton _ _
+    · have h0 : baseAt [((⟨s.n + 1, (CPolynomial.X : Poly (LvlK K s.n))⟩ : Piece K), true)] j = [] := by
+        simp [baseAt, Ne.symm hj]
+      rw [h0, List.append_nil]; exact hB.2 j
+  · rcases List.mem_append.mp hpc with hpc | hpc
+    · exact hext.cov (hB.1 pc hpc).1 (hc pc hpc het)
+    · rw [List.mem_singleton.mp hpc]
+      unfold Cov
+      change InSp (s.T.snoc (.exp arg))
+        ((s.T.snoc (.exp arg)).D (pv (s.n + 1) ⟨s.n + 1, CPolynomial.X⟩) / pv (s.n + 1) ⟨s.n + 1, CPolynomial.X⟩)
+      rw [show pv (s.n + 1) (⟨s.n + 1, CPolynomial.X⟩ : Piece K) = LvlK.t s.n from pieceLW_eval_self _ _,
+        TowerK.D_exp_t]
+      convert InSp.exp_last s.T arg using 1
+      have ht : (LvlK.t s.n : LvlK K (s.n + 1)) ≠ 0 := LvlK.t_ne_zero s.n
+      have key : ∀ A : LvlK K (s.n + 1), A * LvlK.t s.n / LvlK.t s.n = A := fun A =>
+        mul_div_cancel_right₀ A ht
+      exact key _
+
+/-- (the single-piece split) The argument itself is the new log generator. -/
+theorem single_cover (s : StC K) (B : List (Piece K × Bool)) (hB : BaseOK s.n B) (hc : BCov s B)
+    (v : LvlK K s.n) (hv0 : v ≠ 0) (pc : Piece K) (hdc : (decompLv s.n v).1 = [(pc, 1)])
+    (w : LW K) (hsp : (splitIn B (decompLv s.n v).1).2 = [w]) (p : ℕ) (hh : K)
+    (f : LvlK K (s.n + 1) → LvlK K (s.n + 1)) :
+    BaseOK (s.push (.log v hv0) p hh f).n (splitIn B (decompLv s.n v).1).1 ∧
+      BCov (s.push (.log v hv0) p hh f) (splitIn B (decompLv s.n v).1).1 := by
+  have hext := Ext.push s (.log v hv0) p hh f
+  obtain ⟨hpcs, hveq⟩ := decompLv_spec s.n v hv0
+  obtain ⟨hBs, wsP, hwsP, hgood, hcovS⟩ := splitIn_ok s.n _ B hB hpcs
+  obtain ⟨hcov1, hcov2⟩ := hcovS _ hext.1 (hc.ext hext hB)
+  have hpc : pc.1 ≤ s.n ∧ PGood pc.1 pc.2 := hpcs (pc, 1) (by rw [hdc]; exact List.mem_singleton_self _)
+  -- the piece is covered: its log-derivative is the argument's
+  have hcpc : Cov (s.push (.log v hv0) p hh f) pc := by
+    unfold Cov
+    change InSp (s.T.snoc (.log v hv0))
+      ((s.T.snoc (.log v hv0)).D (pv (s.n + 1) pc) / pv (s.n + 1) pc)
+    rw [pv_up pc hpc.1, TowerK.D_up, ← map_div₀]
+    have hld : s.T.D (pv s.n pc) / pv s.n pc = s.T.D v / v := by
+      have hne := pv_ne_zero hpc.1 hpc.2
+      have hA : LvlK.cst s.n (decompLv s.n v).2 ≠ 0 := by
+        intro h0; apply hv0; rw [hveq, h0, zero_mul]
+      conv_rhs => rw [hveq]
+      rw [hdc]
+      simp only [List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one, zpow_one]
+      rw [ld_mul _ hA hne, Risch.StructureK.D_cst, zero_div, zero_add]
+    rw [hld]
+    exact InSp.log_last _ _ _
+  obtain ⟨w0, rfl⟩ : ∃ w0, wsP = [w0] := by
+    rw [hwsP] at hsp
+    rcases wsP with _ | ⟨w0, _ | ⟨w1, ws⟩⟩
+    · simp at hsp
+    · exact ⟨w0, rfl⟩
+    · simp at hsp
+  have hw0 := hcov2 (pc, 1) w0 hdc rfl hcpc
+  refine ⟨hBs.mono hext.1, (hcov1 fun x hx => ?_).1⟩
+  rw [List.mem_singleton.mp hx]; exact hw0
+
+end Push
+
 end Risch.TB
