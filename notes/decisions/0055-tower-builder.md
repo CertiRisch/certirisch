@@ -966,6 +966,68 @@ these `θ_u`.
 
 Against 6,300.
 
+**The lead's decision (2026-11-28), verbatim:**
+
+> First, machine-check the gap: run the builder compiled (or evaluate
+> decompLv directly) on exp(½·log a), a = ((x − 1)eˣ + 1)², r = 1, and
+> on a = ((eˣ − 1)/x)², r = 0, confirming pieces vanishing or with a pole
+> at r. If confirmed: repair 1: realize into M(r)(ℓ) with ℓ′ = 1/(x − r)
+> (the derivation on RatFunc (M r), constants still ℂ by a residue
+> argument, logs of germs analytic and nonzero at r, ChainTrans
+> transferred), keeping TB-S8 and complete as signed. Stage 2b's trigger
+> rises to 8,000 lines, checkpoint still at ~3,500: if the realization
+> extension alone is using most of the budget by then, stop so we can
+> split 2b. If the gap is not confirmed, stop and report.
+
+**The machine check (2026-11-28; `0055-draft/s2b/Probe2.lean`, `#eval` of `decompLv` over `ℚ`).**
+
+- `a = ((x − 1)·t + 1)²`: the pieces are `t + 1/(x − 1)` (level 1, exponent 2; at `r = 1` it has a
+  pole, as `eˣ + 1/(x − 1)`) and `x − 1` (level 0, exponent 2; it vanishes at 1); the constant is 1.
+- `a = ((t − 1)/x)²`: the pieces are `t − 1` (level 1, exponent 2; `eˣ − 1` vanishes at 0) and `x`
+  (level 0, exponent −2); the constant is 1.
+
+The first gap is confirmed. Repair 1's parts mostly exist already:
+
+- `MonomialExt (M r) (C (1/(x − r)))` is `RatFunc` with `ℓ′ = 1/(x − r)`
+  (`Risch/DifferentialAlgebra/MonomialExt.lean`);
+- `modelNoNewConstants_of_primitive` (Bronstein Thm 5.1.1) gives constants `ℂ` once `1/(x − r)` is
+  not a derivative in `M(r)`, which is a circle-integral argument;
+- `exists_primitive_germ` gives the logs of germs analytic at `r`.
+
+### A second gap: after a split, the realization's image is larger than `F_p` (stopped, 2026-11-28)
+
+**Why stopped (stop trigger 5, L5).** The spike's (I4) says that `φ(level)·ℂ` generates `F_p`
+(`F_p` is `ℂ` with `x` and the earlier subterms' values adjoined). L5 uses it:
+
+1. at a fractional exp node, `ŷ^{M′} = c·Π φ(ρⱼ)^{M′rⱼ}`;
+2. `ŷ` is algebraic over `F_p`;
+3. `ChainTrans` gives `ŷ ∈ F_p`;
+4. purity in the image gives the contradiction.
+
+(I4) is false once the split refines the base. The witness generators are logs of base pieces, and
+the base is finer than the log arguments (`insertF`'s gcds). Machine-checked: `splitIn` on
+`A₁ = (x(x+1))²`, then `A₂ = (x(x+2))²`, pushes `x² + x`, then `x` and `x + 2`; the base has 3
+pieces (`Probe2.lean`). Both splits happen on an in-class input with `exp(½·log A₁)` and
+`exp(½·log A₂)` (values `±x(x+1)`, `±x(x+2)` in `F_p`). The image then contains `log x`, but `F_p`
+contains only `log A₁` and `log A₂`, and `log x` is transcendental over `F_p`: `log x`, `log(x+1)` and
+`log(x+2)` are algebraically independent over `ℂ(x)` (standard; not checked in Lean).
+
+Step 2 then fails whenever a fractional exponent falls on a piece whose image is not in `F_p`.
+Level-0 pieces are rational functions, in `F_p`. A piece at a higher level may involve a witness
+generator `θ_u` on its own.
+
+**Possible repairs** (none in the repository):
+
+- (a) Prove that every base piece's image lies in `F_p`. The pieces of value elements stay in the
+  value subfield: gcd and Yun's algorithm commute with field extension (L2's and TB-S8a's base
+  change), together with a linear change of the log coordinates through the tower's levels. Then
+  L5 holds as planned. New algebra, about 1,000–2,000 lines, uncertain.
+- (b) A Kolchin–Ostrowski-type theorem over the realization field (an exponential algebraic over
+  `F_p(logs)`): it needs derivations on algebraic extensions, which Mathlib does not have; about
+  1,500–3,000 lines.
+- (c) A builder change (a definition change), so that the witness generators span only the log
+  arguments' values; no design yet.
+
 
 ## Signed off (2026-11-25): the confirmation of TB-S12 and the fixes before stage 2
 
