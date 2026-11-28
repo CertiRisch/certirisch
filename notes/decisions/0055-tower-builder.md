@@ -1028,6 +1028,136 @@ generator `θ_u` on its own.
 - (c) A builder change (a definition change), so that the witness generators span only the log
   arguments' values; no design yet.
 
+**The lead's decision (2026-11-28), verbatim:**
+
+> Decision: repair (a) for the second gap (each base piece's image lies
+> in F_p, via gcd/Yun commuting with field extension, the L2/TB-S8a
+> base-change machinery, plus the linear change of log coordinates
+> through the levels). First write its paper argument case by case and
+> record it in the ADR; if any case fails, stop. Split 2b now: 2b-i
+> (repair 1's M(r)(ℓ) realization, L2, TB-S8a, repair (a)'s base-piece
+> lemma) and 2b-ii (L3 + L4, L5 on the repaired invariant, TB-S8's
+> assembly), each with its own trigger at its calibrated upper estimate
+> and a midpoint checkpoint. Record in the ADR that TB-S8's proof route
+> has now needed four repairs, and that a further gap in 2b-i's paper
+> argument should prompt reconsidering the statement before more is
+> built. Then start 2b-i.
+
+**TB-S8's proof route has now needed four repairs**:
+
+1. the `"repeat"` refusal (TB-S12a, option 2);
+2. the `buildCT` fallback (L1 + L7's three exits);
+3. repair 1, the realization in `M(r)(ℓ)`;
+4. repair (a), the base-piece lemma.
+
+The lead's instruction: a further gap in 2b-i's paper argument should prompt reconsidering the
+statement before more is built.
+
+### Repair (a): the base-piece lemma, the paper argument (2026-11-28)
+
+**Setting.** Take a pass-1 state at an exp or log node `p` on an in-class `sfIn` input.
+
+- In class no pass rescales the tower, by L5 at the earlier passes' states (the induction is over
+  the run). So every `genE` has `d = 1` and `cv = []`, and pass 1 has no shifts. Re-basings
+  (`rescaleE`) change only the ledger's constants.
+- By TB-S8a the tower is symbol-free. We realize the `K₀` mirror,
+  `φ : LvlK K₀ n →+* L`, with `L ⊆ M(r)(ℓ)⁺`, a field with constants `ℂ` (repair 1, iterated once
+  per witness generator if needed).
+- The generators and their images:
+  - `x ↦ X`;
+  - an exp generator `t ↦ ŷ_q·c` (the exp value up to a constant);
+  - an unsplit log generator `θ ↦ v̂_q` (shift `0`);
+  - a witness generator `θ_u ↦` a primitive of `φ(u)′/φ(u)`.
+- By `RealizationK.algebraicIndependent` (regular tower, constants `ℂ`), the images of `x`, all
+  `t`'s and all `θ`'s are algebraically independent over `ℂ`.
+- Write `Φ_j = ℂ(φ(level j))`. Let `Θ` be the `ℚ`-span of the log-type generators and `Θ_{≤j}` its
+  part at levels `≤ j`.
+
+**Step 0 (the shape of `F_p`).** Let `S = {λ ∈ Θ : φ(λ) ∈ F_p}`, a `ℚ`-subspace. Then
+`F_p = ℂ(X, φ(t)'s, φ(S))`.
+
+- (⊇) The `t`'s images are exp values up to constants, and `φ(S) ⊆ F_p` by definition.
+- (⊆) By induction on the visits, each value lies in the right side:
+  - an exp value (`rwE`) is a constant times `Π t^k·Π ρ^k`, where `ρ` ranges over log arguments
+    (values) and base pieces (in `F_p` by this lemma at earlier states: an induction in time);
+  - a log value (`rwL`) is `(Σ_{log} kθ)/N + (Σ_{exp} k·v_exp)/N + const`, with the exp
+    arguments `v_exp` values, so its `θ`-part lies in `S`;
+  - the other nodes are field operations.
+
+**Step 1 (intersections).** Take a `ℚ`-basis of `Θ` adapted to both `S` and `Θ_{≤j}`: a basis of
+`S ∩ Θ_{≤j}`, extended to bases of `S` and of `Θ_{≤j}`, then to all of `Θ`. Rational forms
+independent over `ℚ` stay independent over `ℂ`, so their images are coordinates, algebraically
+independent together with `X` and the `t`'s. For purely transcendental extensions,
+`ℂ(A)(Y_I) ∩ ℂ(A)(Y_J) = ℂ(A)(Y_{I∩J})`. Hence
+`F_p ∩ Φ_j = ℂ(X, t_{≤j}, φ(S ∩ Θ_{≤j})) =: W_j`.
+
+**Step 2 (the pieces, by the kind of level `j`'s variable `g_j`).** A level-`j` piece of an element
+`v` with `φ(v) ∈ W_j` is a squarefree factor, over `Φ_{j−1}`, of `v`'s reduced numerator or
+denominator as a polynomial in `g_j`, made monic. Its leading coefficient recurses to level `j − 1`.
+
+- **(i) `j = 0`, `g_0 = x`.** `W_0 = ℂ(X)`, and every piece is a polynomial in `x` over `K₀`, so its
+  image is in `ℂ(X) ⊆ F_p`. ✓
+- **(ii) `g_j = t`, an exp generator.** `Θ_{≤j} = Θ_{<j}` and `φ(t) ∈ F_p`, so `W_j = W_{j−1}(t)`.
+  Write `φ(v) = N(t)/D(t)` with `N` and `D` coprime over `W_{j−1}` and `D` monic.
+  - Coprimality, monicity and Yun's decomposition (gcds and the `t`-derivative) are unchanged by the
+    field extension `W_{j−1} ⊆ Φ_{j−1}`. So the reduced form over `Φ_{j−1}` is the same, and the
+    pieces lie in `W_{j−1}[t]`.
+  - The leading coefficient `lc(N)` lies in `W_{j−1}`, which is (i)–(iv) at `j − 1`. ✓
+- **(iii) `g_j = θ`, an unsplit log generator.** `φ(θ) ∈ F_p`, so `θ ∈ S` and
+  `S ∩ Θ_{≤j} = (S ∩ Θ_{<j}) ⊕ ℚθ` (the modular law), so `W_j = W_{j−1}(θ)`. Then as in (ii). ✓
+- **(iv) `g_j = θ_u`, a witness generator.** `Θ_{≤j}/Θ_{<j}` is one-dimensional, so
+  `S ∩ Θ_{≤j} = (S ∩ Θ_{<j})`, or `(S ∩ Θ_{<j}) ⊕ ℚλ₀` with `λ₀ = θ_u + μ` and `μ ∈ Θ_{<j}` (not
+  necessarily in `S`).
+  - *No extra direction:* `W_j = W_{j−1} ⊆ Φ_{j−1}`, so `v` has degree 0 in `θ_u`. It has no level-`j`
+    pieces (`sqfPieces` drops degree 0), and its leading coefficient `v` recurses to `j − 1`. ✓
+  - *An extra direction:* `W_j = W_{j−1}(λ₀)`, so `φ(v) = N(θ_u + μ)/D(θ_u + μ)` with `N` and `D` in
+    `W_{j−1}[Y]`, coprime, `D` monic. The substitution `Y ↦ θ_u + μ` is a `Φ_{j−1}`-automorphism
+    of `Φ_{j−1}[θ_u]`. It keeps degree, leading coefficient, coprimality and the `θ_u`-derivative,
+    so Yun's output commutes with it. The pieces are `Pᵢ(θ_u + μ)`, where the `Pᵢ` are Yun's
+    factors of `N` or `D` over `W_{j−1}`, with images `Pᵢ(φ(λ₀)) ∈ F_p`. `lc` is in `W_{j−1}`. ✓
+- **(v) The exp generator's own piece** (`X` at its level, `Builder.lean`'s `b.base ++ [(X, true)]`):
+  its image `φ(t) ∈ F_p`. ✓
+- **(vi) `insertF`'s refinement** (`gcdMonic q p`, `q/g`, `p/g`). At level `j`, both `q` and `p`
+  have images in `W_j`. A polynomial in `g_j` whose value lies in `W_{j−1}(γ)` (with `γ = t`, `θ`
+  or `λ₀`, transcendental over `Φ_{j−1}`) is `Q(γ)` with `Q ∈ W_{j−1}[Y]`: its reduced form over
+  `W_{j−1}` stays reduced over `Φ_{j−1}`, and a polynomial has denominator 1. In case (iv), every
+  level-`j` piece is translated by the same `μ`, since `λ₀` is unique up to scaling. The monic gcd
+  and exact quotients commute with the extension and with the translation, so `g`, `q/g` and `p/g`
+  are `G(γ)` with `G ∈ W_{j−1}[Y]`. ✓
+- **(vii) The single-piece split** (`[(_, 1)], [_]`): the argument itself becomes an unsplit
+  generator, case (iii). ✓
+
+**Monotonicity in time.** A piece formed at a split before `p` has its image in `F_{p′} ⊆ F_p`.
+Level `j`'s variable is fixed once created, and `S` only grows. ✓
+
+**Conclusion.** Every base piece's image lies in `F_p`. So in L5 (2b-ii),
+`ŷ^{M′} = c·Π φ(ρⱼ)^{M′rⱼ}` has every `φ(ρⱼ) ∈ F_p`, `ŷ` is algebraic over `F_p`, `ChainTrans`
+gives `ŷ ∈ F_p ⊆ Φ`, and purity in `Φ` (L2) gives the contradiction. No case fails.
+
+**Its Lean dependencies.**
+
+- gcd and Yun's algorithm commute with field homs (`gcdMonic_toPoly_eq_normalize_gcd`, mapped) and
+  with `Y ↦ Y + μ`;
+- the intersection of purely transcendental subfields generated by subsets of independent
+  elements;
+- the adapted basis;
+- Step 0's induction over the walk.
+
+**Not covered here, for 2b-ii.** Excluding `"repeat"` at a re-basing (`(1, p)` charged twice) needs
+the ledger's exp-constant coordinates to stay integral across passes. This has no paper argument
+yet; it is a risk for 2b-ii.
+
+### Stage 2b split (the lead, 2026-11-28)
+
+Raw estimates, with the triggers at the calibrated (×1.5) upper end:
+
+| sub-stage | pieces | raw | trigger | midpoint checkpoint |
+|---|---|---|---|---|
+| **2b-i** | `M(r)(ℓ)` and its constants, logs: 300–600; the realization of partial states, witness generators included: 500–1,000; L2 (purity) with the base change (gcd, Yun under field homs and translations): 600–1,200; repair (a) beyond the base change (Step 0, the adapted basis, the intersections): 800–1,500; TB-S8a's walk induction and builder fact (its part (c) is the base change, counted once): 650–900 | 2,850–5,200 | **7,800** | ~3,900 |
+| **2b-ii** | L3 + L4: 300–600; L5: 300–600; `undefined` and `κ₀² = 1`: 300–600; the `"repeat"` exclusion: 300–900; TB-S8's assembly and the statement check: 400–700 | 1,600–3,400 | **5,100** | ~2,550 |
+
+2b-i is built on branch `adr55-stage2b`.
+
 
 ## Signed off (2026-11-25): the confirmation of TB-S12 and the fixes before stage 2
 
