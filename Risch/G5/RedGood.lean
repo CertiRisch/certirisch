@@ -3,6 +3,8 @@ import Risch.G5.DiscRoots
 import Risch.G5.GoodPrime
 import Risch.JacK.ResAlgClosed
 import Risch.G5.Base.RedGood
+import Risch.G5.K.RedGood
+import Risch.K0.G5Compat
 
 /-!
 # G5c milestone 2 (C2a): what good reduction gives on `C̄` and over `𝕂`
@@ -99,9 +101,6 @@ lemma redPoly_one : redPoly (p := p) (1 : ℚ[X]) = 1 := by
   have h := redPoly_map_int (p := p) 1
   rwa [Polynomial.map_one, Polynomial.map_one] at h
 
-lemma toKK_derivative (P : ℚ[X]) : toKK (p := p) (derivative P) = derivative (toKK (p := p) P) :=
-  (derivative_map _ _).symm
-
 /-! ### Simple roots -/
 
 /-! ### Good reduction -/
@@ -116,10 +115,8 @@ lemma goodRed5_unpack {n : ℕ} {f : PQ} {gw : GoodW} (h : goodRed5 p n f gw = t
 omit hp in
 lemma bezout_toPoly {f : PQ} {gw : GoodW} (h : gw.s * f + gw.t * CPolynomial.derivative f = 1) :
     CPolynomial.toPoly gw.s * CPolynomial.toPoly f +
-      CPolynomial.toPoly gw.t * derivative (CPolynomial.toPoly f) = 1 := by
-  have := congrArg CPolynomial.toPoly h
-  rwa [CPolynomial.toPoly_add, CPolynomial.toPoly_mul, CPolynomial.toPoly_mul,
-    CPolynomial.derivative_toPoly, CPolynomial.toPoly_one] at this
+      CPolynomial.toPoly gw.t * derivative (CPolynomial.toPoly f) = 1 :=
+  Risch.G5.K.bezout_toPolyK (gw := ⟨gw.s, gw.t⟩) h
 
 /-- The leading coefficient of `f` stays nonzero in `f̄`, so `deg f̄ ≥ deg f`. -/
 lemma natDegree_redPoly_ge (P : ℚ[X]) (hlc : pUnit p (P.coeff P.natDegree) = true) :
