@@ -815,7 +815,7 @@ about 7,000–8,500 against the 7,800 trigger.
 | TB-S12b `charged_le` | 2a | proved |
 | TB-S12c `reached_charged_kinds` | 2a | proved |
 | TB-S12 `fuelOf_sufficient` | 2a | proved, restated |
-| TB-S8a `sfIn_towerSF` | 2a | — |
+| TB-S8a `sfIn_towerSF` | 2b (moved from 2a by the lead, 2026-11-28) | stays a stated proposition through 2a's gate |
 | TB-S6 `buildFQ_refused_meaning` | 2b | stays a stated proposition through 2a's gate |
 | TB-S8 `buildFQ_complete` | 2b | stays a stated proposition through 2a's gate |
 
@@ -836,6 +836,28 @@ generator where it is still not in span; a definition change). The lead's decisi
 > sign-off before its gate.
 
 Stage 2a's trigger is therefore 7,800 lines, set by the lead (no longer an assumption).
+
+**L6 done; TB-S8a's size, and the lead's decision (2026-11-28).** L6 is proved (commits
+`964a9757`..`0f40c592`; `Risch/TB/Base.lean`, 1,608 lines, and the split's leaf in `L17.lean`):
+`buildFQ_ne_internal` (TB-S6's `internal` clause) has no `sorry`, and its axioms are `propext`,
+`Classical.choice` and `Quot.sound`. Stage 2 then stood at 5,913 Lean lines against the merge base.
+TB-S8a was re-estimated at 1,300–1,800 raw lines (the plan: about 400): besides the walk induction over
+`sfShape`'s classes (about 400), it needs a builder fact (an `x`-free `exp` or `log` gets a
+zero-exponent rewrite, about 250) and, the bulk, that the split's witness generators are symbol-free
+(Yun's factors, `gcdMonic` and the reduced-fraction form commute with the base-field embedding and
+with constant scaling), which is L2's base change. That projected 2a at about 7,400–7,900 against
+7,800. Two options went to the lead: move TB-S8a to 2b, or keep it in 2a with a raised trigger. The
+lead's decision, verbatim:
+
+> Decision: option 1, move TB-S8a to 2b, pinned as a proposition
+> through 2a's gate. Stage 2b's trigger becomes 6,300 lines, with a
+> checkpoint report at ~3,500. Close 2a now: its statement check (the
+> proved stage-2a statements as theorems, the rest still pinned as
+> propositions, new definitions pinned, negative controls), and stop
+> for trust-base sign-off before its gate.
+
+So TB-S8a `sfIn_towerSF` moves to 2b (the table above: its row's sub-stage is now 2b), stage 2b's
+trigger is 6,300 lines with a checkpoint report at about 3,500, and 2a closes with its statement check.
 
 
 ## Signed off (2026-11-25): the confirmation of TB-S12 and the fixes before stage 2
