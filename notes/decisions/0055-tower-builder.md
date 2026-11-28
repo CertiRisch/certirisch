@@ -1437,6 +1437,67 @@ The text (`Builder.lean`, `bstep`'s re-basing branch):
 Absorbed, Run1) build unchanged, and `lake build Risch` passes. The statement check is regenerated
 (the `bstep` pin), with one new negative control: the condition removed must not compile.
 
+**Measured (2026-11-28).** The families F0–F2 and G0–G5 have every log identical to the previous run
+(diff 0). Probe4's input now builds (`ok`, 4 passes, 3 charges; `0055-draft/s2b/Probe4_fallback.out`).
+The 200-entry sample is still running (`p_tbdraft_s2bfb.jsonl`). In the previous sample runs
+(`s2fb`, `s2rep`), no entry refused `"repeat"`, so no completed entry is expected to take the
+fallback.
+
+### Stage 2b progress, and TB-S8 is false on a sign (stopped, 2026-11-28)
+
+**Proved since the split decision** (branch `adr55-stage2b`; no `sorry`; axioms `propext`,
+`Classical.choice`, `Quot.sound`; `lake build Risch` passes; 1,956 Lean lines against the merge base):
+
+- `Fuel.lean`: re-basings and splits never refuse `"repeat"` (`loopStep_rescaleE`,
+  `loopStep_rescaleS`, `reached_split`); only a tower rescale can;
+- `BaseChange.lean`: gcd, Yun, `decompLv` and `splitIn` commute with field homs (`yun_polyMapF`,
+  `decompLv_mapF`, `decompLv_cst_mul`, `splitIn_lifts`, `decompLv_lifts`);
+- `SF.lean`: **TB-S8a**, `Risch.TB.sfIn_towerSF`, in the signed-off text. The proof uses:
+  - `TLift`: the derivation and the `w`'s commute with the coefficient map;
+  - the walk invariant `ValOK`/`SInv` by `sfShape` class, kept by every visit and every builder step
+    (`visit_SInv`, `bstep_go_sinv`, `bpass_go_sinv`);
+  - `towEq` for descent certificates and `pass1_replay` for descent-free ones.
+
+**Why stopped.** The remaining TB-S8 work needs actual values tied exactly to formal ones (the
+`undefined` exits). Checking that first found a counterexample. Machine-checked
+(`0055-draft/s2b/Probe5.lean`, `#eval` over `FQ 0`):
+
+`e₀ = inv(exp(½·log(x²)) − x)`. Results:
+
+- `sfIn e₀ = true`;
+- `buildFQ` returns `ok` on `exp(½·log(x²))` alone, and `.error .undefined` on `e₀`;
+- `passesC = (2, 1)`.
+
+**What happens.** The coefficient `½` on `log(x²)`'s generator requests the split, so
+`log(x²) = 2·θ_x` with the witness generator `θ_x = log x`. The exp then has the formal value `x`,
+so `exp(½·log(x²)) − x` is formally 0, and `inv` refuses `undefined`.
+
+**In class** (paper; `Defined` and `ChainTrans` are not machine-checked). Take `r = −1`. Then `x²` is
+positive near `r`, so `log(x²)` is defined, and its value `Lg(x²)` is transcendental over `ℂ(X)`. Its
+half lies in `A`, and `exp(½·Lg(x²)) = |x| = −x` lies in `ℂ(X)`. So `exp(½·log(x²)) − x = −2x ≠ 0`
+near `r`, `inv` is defined, and `ChainTrans` holds. The builder therefore refuses `undefined` on an
+in-class `sfIn` input:
+
+- **TB-S8 is false** (no certificate);
+- **TB-S6's `undefined` clause is false** too: its meaning is "defined in no `cS r` at real
+  parameter values", and this input is defined at `r = −1`.
+
+**Cause.** The split's witness generators are logs of pieces (`log x`). At real points where a piece
+is negative they do not exist in `cS r`, and `log(x²) = 2·log|x|`, not `2·log x`. The formal values
+then lose a sign (`exp(½·log(x²))` is `|x|`, not `x`), so a formal zero need not be an actual zero.
+This is the same sign issue the ledger's absolute flags handle for log constants (`Lg(b²)`), with no
+counterpart for witness generators. The soundness theorems exclude witness generators (`hW`), which
+is why it surfaced only now.
+
+**Options for the lead** (each a definition or statement change). For example:
+
+- the witness generators read as `log|u|`, with sign bookkeeping as for absolute ledger entries,
+  which TB-S1's walk would need to cover;
+- `undefined` refused only without witness generators, else `outOfScope` (TB-S8 still fails on
+  this input);
+- or the class restricted (for example to points where every split piece is positive), a statement
+  change to TB-S8 and the interface's `complete`.
+
 
 ## Signed off (2026-11-25): the confirmation of TB-S12 and the fixes before stage 2
 
