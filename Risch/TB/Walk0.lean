@@ -148,6 +148,7 @@ structure WInv (b : BSt K₀ K) where
     F P (LvlK.cst b.s.n (b.L[i].a cf.σ)) ∈ S.A ∧
     S.E (F P (LvlK.cst b.s.n (b.L[i].a cf.σ))) = F P (LvlK.cst b.s.n (b.L[i].b cf.σ))
   hsh : ∀ j : Fin b.s.n, b.s.shF j = 0
+  hshl : b.s.sh.length = b.s.n
   hlen : (shadow κ'' S X e₀ s b.epos b.anns).th.length = b.s.n ∧
     (shadow κ'' S X e₀ s b.epos b.anns).rd.length = b.s.n ∧
     (shadow κ'' S X e₀ s b.epos b.anns).ent.length = b.L.length
@@ -242,5 +243,193 @@ theorem zcomb_vecOf {n : ℕ} (c : List ℤ) (th : List L) (hc : c.length = n) (
       simp [zsum, List.zip_cons_cons, List.foldr_cons]
 
 end CombW
+
+/-! ## One visit, set-shaped -/
+
+section StepSet
+
+open LocalSpecF
+
+variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [Risch.S2.ConstSpan K₀]
+  [Field K] [DecidableEq K] [CharZero K] [Risch.S2.ConstSpan K]
+variable {L : Type u} [Field L] [Differential L]
+variable {cf : BCfg K₀ K} {κ'' : K₀ →+* L} {S : ExpLog L} {X : L} {e₀ : ExprK K₀} {s : List L}
+
+/-- **A set-shaped visit keeps the invariant**, given the new specialization (with the old one's
+constants and generators' values) and the shadow's step (an entry added with its facts, or none). -/
+theorem W_set {b : BSt K₀ K} (W : WInv cf κ'' S X e₀ s b) (C : CExp L) (hcomp : Compat S C)
+    {p : ℕ} {v : LvlK K b.s.n} (I' : SpecInvR (constsOf W.P) κ'' e₀ S C X (b.s.set p v))
+    (hth : ∀ j : Fin b.s.n, F I'.P (b.s.T.theta j) = F W.P (b.s.T.theta j))
+    (b' : BSt K₀ K) (hbs : b'.s = b.s.set p v)
+    (hsh' : (shadow κ'' S X e₀ s b'.epos b'.anns).th = (shadow κ'' S X e₀ s b.epos b.anns).th ∧
+      (shadow κ'' S X e₀ s b'.epos b'.anns).rd = (shadow κ'' S X e₀ s b.epos b.anns).rd)
+    (hent : ((shadow κ'' S X e₀ s b'.epos b'.anns).ent = (shadow κ'' S X e₀ s b.epos b.anns).ent ∧
+        b'.L = b.L) ∨
+      ∃ e vv, (shadow κ'' S X e₀ s b'.epos b'.anns).ent = (shadow κ'' S X e₀ s b.epos b.anns).ent ++ [vv] ∧
+        b'.L = b.L ++ [e] ∧ LvlK.cst b.s.n (e.a cf.σ) ∈ W.P.A ∧ LvlK.cst b.s.n (e.b cf.σ) ∈ W.P.A ∧
+        F W.P (LvlK.cst b.s.n (e.a cf.σ)) = vv.1 ∧ F W.P (LvlK.cst b.s.n (e.b cf.σ)) = vv.2 ∧
+        vv.1 ∈ S.A ∧ S.E vv.1 = vv.2) :
+    Nonempty (WInv cf κ'' S X e₀ s b') := by
+  obtain ⟨bs, anns, Lb, epos, isE, gp, ev, m0, base⟩ := b'
+  simp only at hbs hsh' hent ⊢
+  subst hbs
+  -- constants carried over
+  have hcar : ∀ c, LvlK.cst b.s.n c ∈ W.P.A →
+      LvlK.cst b.s.n c ∈ I'.P.A ∧ F I'.P (LvlK.cst b.s.n c) = F W.P (LvlK.cst b.s.n c) := by
+    intro c hc
+    obtain ⟨h1, h2⟩ := I'.hc c hc
+    exact ⟨h1, h2.trans (constsOf_F W.P hc).2⟩
+  refine ⟨⟨I'.P, I'.hx, fun c₀ => ?_, fun i => ?_, I'.hval, fun j => ?_, ?_, W.hsh, W.hshl, ?_⟩⟩
+  all_goals try dsimp only
+  · obtain ⟨h1, h2⟩ := W.hconst c₀
+    obtain ⟨g1, g2⟩ := hcar _ h1
+    exact ⟨g1, g2.trans h2⟩
+  · obtain ⟨h1, h2⟩ := W.hsym i
+    obtain ⟨g1, g2⟩ := hcar _ h1
+    exact ⟨g1, g2.trans h2⟩
+  · obtain ⟨h1, h2, h3, h4, h5, h6⟩ := W.hθ j
+    obtain ⟨g1, g2, g3, g4⟩ := I'.hθ j
+    have hθj : F I'.P (b.s.T.theta j) = F W.P (b.s.T.theta j) := hth j
+    have e1 : C.E (F I'.P (b.s.T.theta j)) = F I'.P (b.s.T.rad j) := by
+      have hz : F (constsOf W.P) ((b.s.set p v).shF j) = 0 := by
+        rw [show (b.s.set p v).shF j = 0 from W.hsh j, F_zero]
+      have g4' := g4
+      rw [hz, C.E_zero, mul_one] at g4'
+      exact g4'
+    have hrad : F I'.P (b.s.T.rad j) = F W.P (b.s.T.rad j) := by
+      rw [← e1, hθj, hcomp.hE _ h5, h6]
+    refine ⟨g1, g2, ?_, ?_, ?_, ?_⟩
+    · exact hθj.trans (h3.trans (by rw [hsh'.1]))
+    · exact hrad.trans (h4.trans (by rw [hsh'.2]))
+    · exact hθj ▸ h5
+    · exact (congrArg S.E hθj).trans (h6.trans hrad.symm)
+  · intro i hi
+    rcases hent with ⟨he, hL⟩ | ⟨e, vv, he, hL, ha, hb, hav, hbv, hA, hE⟩
+    · subst hL
+      obtain ⟨h1, h2, h3, h4, h5, h6⟩ := W.hled i hi
+      obtain ⟨g1, g2⟩ := hcar _ h1
+      obtain ⟨g3, g4⟩ := hcar _ h2
+      refine ⟨g1, g3, ?_, ?_, ?_, ?_⟩
+      · exact g2.trans (h3.trans (by rw [he]))
+      · exact g4.trans (h4.trans (by rw [he]))
+      · exact g2 ▸ h5
+      · exact (congrArg S.E g2).trans (h6.trans g4.symm)
+    · subst hL
+      rw [he]
+      by_cases hib : i < b.L.length
+      · have hlen := W.hlen.2.2
+        obtain ⟨h1, h2, h3, h4, h5, h6⟩ := W.hled i hib
+        obtain ⟨g1, g2⟩ := hcar _ h1
+        obtain ⟨g3, g4⟩ := hcar _ h2
+        simp only [List.getElem_append_left hib, List.getD_append _ _ _ _ (hlen ▸ hib)]
+        refine ⟨g1, g3, ?_, ?_, ?_, ?_⟩
+        · exact g2.trans h3
+        · exact g4.trans h4
+        · exact g2 ▸ h5
+        · exact (congrArg S.E g2).trans (h6.trans g4.symm)
+      · have hi' : i = b.L.length := by simp at hi; omega
+        subst hi'
+        have hlen := W.hlen.2.2
+        obtain ⟨g1, g2⟩ := hcar _ ha
+        obtain ⟨g3, g4⟩ := hcar _ hb
+        simp only [List.getElem_append_right (le_refl _), Nat.sub_self, List.getElem_cons_zero,
+          List.getD_append_right _ _ _ _ (le_of_eq hlen), hlen, List.getD_cons_zero]
+        refine ⟨g1, g3, ?_, ?_, ?_, ?_⟩
+        · exact g2.trans hav
+        · exact g4.trans hbv
+        · exact (g2.trans hav) ▸ hA
+        · exact (congrArg S.E (g2.trans hav)).trans (hE.trans (g4.trans hbv).symm)
+  · refine ⟨?_, ?_, ?_⟩
+    · rw [hsh'.1]; exact W.hlen.1
+    · rw [hsh'.2]; exact W.hlen.2.1
+    · rcases hent with ⟨he, hL⟩ | ⟨e, vv, he, hL, -⟩
+      · rw [he, hL]; exact W.hlen.2.2
+      · rw [he, hL, List.length_append, List.length_append, W.hlen.2.2]; rfl
+
+/-- **A push-shaped visit keeps the invariant** (`genL`, `genE` with no shift): the old generators
+keep their values, the new one reads `τ` (real), its radical `E(τ)`; the shadow adds both. -/
+theorem W_push {b : BSt K₀ K} (W : WInv cf κ'' S X e₀ s b) (C : CExp L) (hcomp : Compat S C)
+    {st : StepK K b.s.n} {p : ℕ} {f : LvlK K (b.s.n + 1) → LvlK K (b.s.n + 1)}
+    (I' : SpecInvR (constsOf W.P) κ'' e₀ S C X (b.s.push st p 0 f))
+    (hth : ∀ j : Fin b.s.n, F I'.P ((b.s.T.snoc st).theta (Fin.castSucc j)) = F W.P (b.s.T.theta j))
+    {τ : L} (hτ : F I'.P ((b.s.T.snoc st).theta (Fin.last b.s.n)) = τ) (hτA : τ ∈ S.A)
+    (b' : BSt K₀ K) (hbs : b'.s = b.s.push st p 0 f)
+    (hsh' : (shadow κ'' S X e₀ s b'.epos b'.anns).th = (shadow κ'' S X e₀ s b.epos b.anns).th ++ [τ] ∧
+      (shadow κ'' S X e₀ s b'.epos b'.anns).rd = (shadow κ'' S X e₀ s b.epos b.anns).rd ++ [S.E τ] ∧
+      (shadow κ'' S X e₀ s b'.epos b'.anns).ent = (shadow κ'' S X e₀ s b.epos b.anns).ent)
+    (hL : b'.L = b.L) : Nonempty (WInv cf κ'' S X e₀ s b') := by
+  obtain ⟨bs, anns, Lb, epos, isE, gp, ev, m0, base⟩ := b'
+  simp only at hbs hsh' hL ⊢
+  subst hbs hL
+  have hcar : ∀ c, LvlK.cst b.s.n c ∈ W.P.A →
+      LvlK.cst (b.s.n + 1) c ∈ I'.P.A ∧ F I'.P (LvlK.cst (b.s.n + 1) c) = F W.P (LvlK.cst b.s.n c) := by
+    intro c hc
+    obtain ⟨h1, h2⟩ := I'.hc c hc
+    exact ⟨h1, h2.trans (constsOf_F W.P hc).2⟩
+  have hthl := W.hlen.1
+  have hrdl := W.hlen.2.1
+  have hshF : ∀ j : Fin (b.s.n + 1), (b.s.push st p 0 f).shF j = 0 := by
+    intro j
+    refine Fin.lastCases ?_ (fun i => ?_) j
+    · exact StC.shF_push_last b.s W.hshl st p 0 f
+    · rw [StC.shF_push_castSucc b.s W.hshl st p 0 f i]; exact W.hsh i
+  have hE1 : ∀ j : Fin (b.s.n + 1), C.E (F I'.P ((b.s.T.snoc st).theta j)) =
+      F I'.P ((b.s.T.snoc st).rad j) := by
+    intro j
+    have g4 := (I'.hθ j).2.2.2
+    have hz : F (constsOf W.P) ((b.s.push st p 0 f).shF j) = 0 := by rw [hshF j, F_zero]
+    rw [hz, C.E_zero, mul_one] at g4
+    exact g4
+  refine ⟨⟨I'.P, I'.hx, fun c₀ => ?_, fun i => ?_, I'.hval, fun j => ?_, ?_, hshF, ?_, ?_⟩⟩
+  all_goals try dsimp only
+  · obtain ⟨h1, h2⟩ := W.hconst c₀
+    obtain ⟨g1, g2⟩ := hcar _ h1
+    exact ⟨g1, g2.trans h2⟩
+  · obtain ⟨h1, h2⟩ := W.hsym i
+    obtain ⟨g1, g2⟩ := hcar _ h1
+    exact ⟨g1, g2.trans h2⟩
+  · obtain ⟨g1, g2, -, -⟩ := I'.hθ j
+    have e1 := hE1 j
+    revert g1 g2 e1
+    refine Fin.lastCases ?_ (fun i => ?_) j
+    · intro g1 g2 e1
+      have hrad : F I'.P ((b.s.T.snoc st).rad (Fin.last b.s.n)) = S.E τ := by
+        rw [← e1, hτ, hcomp.hE _ hτA]
+      refine ⟨g1, g2, ?_, ?_, ?_, ?_⟩
+      · exact hτ.trans (by rw [hsh'.1, Fin.val_last, List.getD_append_right _ _ _ _ (le_of_eq hthl),
+          hthl, Nat.sub_self]; rfl)
+      · exact hrad.trans (by rw [hsh'.2.1, Fin.val_last, List.getD_append_right _ _ _ _
+          (le_of_eq hrdl), hrdl, Nat.sub_self]; rfl)
+      · exact hτ ▸ hτA
+      · exact (congrArg S.E hτ).trans hrad.symm
+    · intro g1 g2 e1
+      obtain ⟨h1, h2, h3, h4, h5, h6⟩ := W.hθ i
+      have hθi := hth i
+      have hrad : F I'.P ((b.s.T.snoc st).rad (Fin.castSucc i)) = F W.P (b.s.T.rad i) := by
+        rw [← e1, hθi, hcomp.hE _ h5, h6]
+      refine ⟨g1, g2, ?_, ?_, ?_, ?_⟩
+      · exact hθi.trans (h3.trans (by rw [hsh'.1, Fin.val_castSucc,
+          List.getD_append _ _ _ _ (by rw [hthl]; exact i.isLt)]))
+      · exact hrad.trans (h4.trans (by rw [hsh'.2.1, Fin.val_castSucc,
+          List.getD_append _ _ _ _ (by rw [hrdl]; exact i.isLt)]))
+      · exact hθi ▸ h5
+      · exact (congrArg S.E hθi).trans (h6.trans hrad.symm)
+  · intro i hi
+    obtain ⟨h1, h2, h3, h4, h5, h6⟩ := W.hled i hi
+    obtain ⟨g1, g2⟩ := hcar _ h1
+    obtain ⟨g3, g4⟩ := hcar _ h2
+    refine ⟨g1, g3, ?_, ?_, ?_, ?_⟩
+    · exact g2.trans (h3.trans (by rw [hsh'.2.2]))
+    · exact g4.trans (h4.trans (by rw [hsh'.2.2]))
+    · exact g2 ▸ h5
+    · exact (congrArg S.E g2).trans (h6.trans g4.symm)
+  · show (b.s.sh ++ [0]).length = b.s.n + 1
+    rw [List.length_append, W.hshl]; rfl
+  · refine ⟨?_, ?_, ?_⟩
+    · rw [hsh'.1, List.length_append, hthl]; rfl
+    · rw [hsh'.2.1, List.length_append, hrdl]; rfl
+    · rw [hsh'.2.2]; exact W.hlen.2.2
+
+end StepSet
 
 end Risch.TB.W0
