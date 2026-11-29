@@ -1,6 +1,20 @@
 # ADR 0055: the complete Lean tower builder
 
-**Status: draft v5 (2026-11-24), after the lead's decision on v4's confirmation (TB-S12), with the checklist's changed items; stopped for a short confirmation of TB-S12 only; v4, v3, v2 and v1 below where not superseded; nothing signed off.** v0.1 (prose,
+**Status (2026-11-29): signed off 2026-11-25 as draft v5 (merged `8161b77f`); being built in stages.**
+
+| stage | content | state |
+|---|---|---|
+| 1 | the checker, the builder, the interface; TB-S0–S5, S10, S10a, S11, the guard | signed off and merged (`ce79a4ce`, 2026-11-27) |
+| 2a | `buildFQ_ne_internal` (TB-S6's `internal` clause); TB-S7, TB-S12a–c, TB-S12 | signed off and merged (`5076e01f`, 2026-11-28) |
+| 2b-i | TB-D5 changes (re-basing fallback, witness rule, option (A′)); the specialization before the first witness generator | signed off and merged (`6487ad4d`, 2026-11-28) |
+| 2b-ii-a | argument (i), L3, L4, L2's abstract purity; `buildFQ_undefined` (TB-S6's `undefined` clause) | signed off and merged (`719164ef`, 2026-11-29) |
+| 2b-ii-a′ | (Sat), L5; TB-S6 (`buildFQ_refused_meaning`) proved; TB-S6 and TB-S8a as theorem checks | in progress: built, statement check signed off 2026-11-29, at the gate (`adr55-stage2bii2`) |
+| 2b-ii-b | the after-witness specialization; TB-S8 (`buildFQ_complete`) | in progress: paper argument written, awaiting its independent review (`adr55-stage2biib`) |
+
+This status line is kept current at each gate (the lead, 2026-11-29).
+
+**Design history.** Draft v5 (2026-11-24) followed the lead's decision on v4's confirmation (TB-S12);
+v4, v3, v2 and v1 are below where not superseded. v0.1 (prose,
 the measurements R-T1–R-T3, the decisions) was answered by the lead (below); v1 adds the Lean draft
 (`~/scratch/adr55/Draft.lean`, Appendix A: definitions, statements with `sorry`), its tests
 (Appendix B) and the full pre-sign-off checklist (`--strict-listings`).
@@ -2750,6 +2764,15 @@ was stopped and re-queued with TB-S8a's controls).
 > no gap. Meanwhile proceed as planned: record the controls' output,
 > commit, gate adr55-stage2bii2, open the 2b-ii-b branch and put the
 > paper argument into the ADR.
+
+#### The lead's instruction on ADR 0055's status line (2026-11-29), verbatim
+
+> To the integrator, with its next docs change: update ADR 0055's
+> status line to the current state (stage 1, 2a, 2b-i, 2b-ii-a signed
+> off and merged, with their merge commits; 2b-ii-a′ (TB-S6) and
+> 2b-ii-b (TB-S8) in progress), and keep it current at each gate.
+
+Done at the top of this ADR.
 
 2b-ii-b's branch is `adr55-stage2biib` (worktree `~/scratch/wt-adr55s2biib`), opened from
 `adr55-stage2bii2` at `abbd28d7` while that branch's gate runs. The paper argument below is the
