@@ -733,4 +733,111 @@ theorem apply_W (hι : Function.Injective cf.ι) (C : CExp L) (hcomp : Compat S 
 
 end Dispatch
 
+/-! ## The builder's steps before the first witness generator -/
+
+section BStepW
+
+open LocalSpecF
+
+variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [Risch.S2.ConstSpan K₀]
+  [Field K] [DecidableEq K] [CharZero K] [Risch.S2.ConstSpan K]
+variable {L : Type u} [Field L] [Differential L]
+variable {cf : BCfg K₀ K} {κ'' : K₀ →+* L} {S : ExpLog L} {X : L} {e₀ : ExprK K₀} {s : List L}
+
+/-- The invariant only reads a state's checker state, annotations, ledger and creation positions. -/
+def WInv.congr {b b₂ : BSt K₀ K} (W : WInv cf κ'' S X e₀ s b) (hs : b₂.s = b.s) (ha : b₂.anns = b.anns)
+    (hL : b₂.L = b.L) (he : b₂.epos = b.epos) : WInv cf κ'' S X e₀ s b₂ := by
+  obtain ⟨s₂, a₂, L₂, e₂, i₂, g₂, v₂, m₂, B₂⟩ := b₂
+  simp only at hs ha hL he
+  subst hs ha hL he
+  exact ⟨W.P, W.hx, W.hconst, W.hsym, W.hval, W.hθ, W.hled, W.hsh, W.hshl, W.hlen⟩
+
+/-- A child's value is the actual value of the input's child. -/
+theorem WInv.child (hι : Function.Injective cf.ι) {b : BSt K₀ K} (W : WInv cf κ'' S X e₀ s b)
+    {p : ℕ} {node₀ b₀ : ExprK K₀} (hn₀ : e₀.subterms[p]? = some node₀) (hc : b₀ ∈ node₀.children)
+    {vb : LvlK K b.s.n} (hb : b.s.get (posOf (e₀.mapC cf.ι).subterms (b₀.mapC cf.ι)) = some vb) :
+    vb ∈ W.P.A ∧ F W.P vb = b₀.eval κ'' S X := by
+  obtain ⟨h, hv⟩ := W.hval _ (StC.mem_val_of_get hb)
+  refine ⟨h, ?_⟩
+  rw [hv, subterms_mapC hι, posOf_map hι, getD_of_getElem?K (getElem?_posOf
+    (ExprK.child_mem_subterms (List.mem_of_getElem? hn₀) hc))]
+
+theorem div_mem_S (hdiv : ∀ a ∈ S.A, ∀ d : ℕ, 0 < d → a / (d : L) ∈ S.A) {a : L} (ha : a ∈ S.A)
+    (d : ℕ) : a / (d : L) ∈ S.A := by
+  rcases Nat.eq_zero_or_pos d with rfl | hd
+  · rw [Nat.cast_zero, div_zero]; exact S.A.zero_mem
+  · exact hdiv a ha d hd
+
+/-- **A new exp entry** (`newE`): its constant `(q + Σkh)/d` reads `(b̂ − Σkθ̂)/d`, the shadow's value,
+and its symbol `E` of it (by the symbol values' rule). -/
+theorem newE_W (hι : Function.Injective cf.ι) (C : CExp L) (hcomp : Compat S C)
+    (hdiv : ∀ a ∈ S.A, ∀ d : ℕ, 0 < d → a / (d : L) ∈ S.A)
+    (hdef : ∀ s' ∈ e₀.subterms, s'.LocalOK κ'' S X)
+    {b b' : BSt K₀ K} (W : WInv cf κ'' S X e₀ s b) (hep : b.epos.length = b.L.length)
+    {p : ℕ} (hpos : ∀ pa ∈ b.anns, pa.1 ≠ p) {c : ExprK K}
+    (hn : (e₀.mapC cf.ι).subterms[p]? = some (.exp c)) {v : LvlK K b.s.n}
+    (hg : b.s.get (posOf (e₀.mapC cf.ι).subterms c) = some v) {k : List ℤ} (hk : k.length = b.s.n)
+    {q : K} (hq : constOfK (v - combZ (vecOf k b.s.n) b.s.T.theta) = some q) (d : ℕ)
+    {m : List ℤ} (hm : m.getD b.L.length 1 = (d : ℤ)) {a : K} (ha : a = (q + b.s.shK k) / (d : K))
+    {a0 : Option (AnnC K₀ × List (LedgerE K₀))} {gen : Option Bool}
+    {ev : List (ℕ × List ℚ × ℕ × ℕ)} {base : List (Piece K × Bool)}
+    (hap : b.apply cf (e₀.mapC cf.ι).subterms e₀.subterms p (.rwE k m)
+      (b.L ++ [.expK b.L.length a]) a0 gen ev (b.epos ++ [p]) base = .go b')
+    (hR : s.getD b.L.length 0 = S.E ((chAct κ'' S X e₀ p -
+      zsum k (shadow κ'' S X e₀ s b.epos b.anns).th) / (d : L))) :
+    Nonempty (WInv cf κ'' S X e₀ s b') ∧ b'.epos.length = b'.L.length := by
+  have _ : CharZero L := (RingHom.charZero_iff κ''.injective).mp inferInstance
+  obtain ⟨node₀, hn₀, he⟩ := getElem?_subterms_mapC hι hn
+  cases node₀ <;> simp [ExprK.mapC] at he
+  rename_i b₀
+  subst he
+  have hAS : b₀.eval κ'' S X ∈ S.A := hdef _ (List.mem_of_getElem? hn₀)
+  have hch : chAct κ'' S X e₀ p = b₀.eval κ'' S X := by simp only [chAct, getD_of_getElem?K hn₀]
+  obtain ⟨hv, hvv⟩ := W.child hι hn₀ (by simp [ExprK.children]) hg
+  have hθ : ∀ j, b.s.T.theta j ∈ W.P.A := fun j => (W.hθ j).1
+  obtain ⟨hz, hzv⟩ := combZ_memF W.P (vecOf k b.s.n) hθ
+  have hzc : (zcomb (vecOf k b.s.n) fun j => F W.P (b.s.T.theta j)) =
+      zsum k (shadow κ'' S X e₀ s b.epos b.anns).th := by
+    rw [← zcomb_vecOf k _ hk W.hlen.1]
+    congr 1; funext j; exact (W.hθ j).2.2.1
+  have hqe : LvlK.cst b.s.n q = v - combZ (vecOf k b.s.n) b.s.T.theta := constOfK_spec hq
+  have hq0 : LvlK.cst b.s.n q ∈ W.P.A := by rw [hqe]; exact W.P.A.sub_mem hv hz
+  have hqF : F W.P (LvlK.cst b.s.n q) = chAct κ'' S X e₀ p - zsum k (shadow κ'' S X e₀ s b.epos b.anns).th := by
+    rw [hqe, F_sub hv hz, hvv, hzv, hzc, hch]
+  have hsh0 : b.s.shK k = 0 := shK_zero W.hsh W.hshl k hk
+  have hcnt : (shadow κ'' S X e₀ s b.epos b.anns).ent.length = b.L.length := W.hlen.2.2
+  -- the entry's constant
+  have haF : LvlK.cst b.s.n a ∈ W.P.A ∧
+      F W.P (LvlK.cst b.s.n a) = (chAct κ'' S X e₀ p - zsum k (shadow κ'' S X e₀ s b.epos b.anns).th) / (d : L) := by
+    rw [ha, hsh0, add_zero]
+    rcases Nat.eq_zero_or_pos d with rfl | hd
+    · simp only [Nat.cast_zero, div_zero, map_zero]
+      exact ⟨W.P.A.zero_mem, F_zero⟩
+    · have hdA : ((d : ℕ) : LvlK K b.s.n) ∈ W.P.A := by exact_mod_cast intCast_mem W.P.A (d : ℤ)
+      have hdL : (d : L) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.pos_iff_ne_zero.mp hd)
+      obtain ⟨hdi, hdiF⟩ := inv_mem hdA (by rw [F_natCast]; exact hdL)
+      rw [map_div₀, map_natCast, div_eq_mul_inv]
+      refine ⟨W.P.A.mul_mem hq0 hdi, ?_⟩
+      rw [F_mul hq0 hdi, hdiF, F_natCast, hqF, div_eq_mul_inv]
+  have hvvA : (chAct κ'' S X e₀ p - zsum k (shadow κ'' S X e₀ s b.epos b.anns).th) / (d : L) ∈ S.A := by
+    refine div_mem_S hdiv ?_ d
+    rw [hch, ← hzc]
+    exact S.A.sub_mem hAS (S.A.sum_mem fun j _ => by
+      rw [← zsmul_eq_mul]; exact S.A.zsmul_mem (W.hθ j).2.2.2.2.1 _)
+  refine apply_W hι C hcomp hdiv hdef W true (by exact hap) (fun u h hh => by cases hh)
+    (fun h hh => by cases hh) hpos hep (.inr ⟨rfl, .expK b.L.length a,
+      ((chAct κ'' S X e₀ p - zsum k (shadow κ'' S X e₀ s b.epos b.anns).th) / (d : L),
+        s.getD b.L.length 0), rfl, ?_, ?_, ?_, ?_⟩)
+  all_goals
+    have hcr : (b.epos ++ [p]).getD b.L.length (p + 1) = p :=
+      (created_iff b.epos _ p hep true).mpr rfl
+  · simp only [shStep, hcnt, hcr, ite_true, hm, Int.cast_natCast]
+  · simp only [shStep, hcnt, hcr, ite_true]
+  · simp only [shStep, hcnt, hcr, ite_true]
+  · obtain ⟨hs1, hs2⟩ := W.hsym b.L.length
+    refine ⟨haF.1, hs1, haF.2, hs2, hvvA, ?_⟩
+    exact hR.symm
+
+end BStepW
+
 end Risch.TB.W0
