@@ -2,9 +2,10 @@
 
 `Test/Adr55Statements.lean` restates ADR 0055's signed-off stage-1 statements (TB-S0a, TB-S0b, TB-S1,
 TB-S2a, TB-S2, TB-S3–TB-S5, TB-S10a, TB-S10, TB-S11 as restated, the guard) and stage 2a's (TB-S7,
-TB-S12b, TB-S12c; TB-S12a and TB-S12 as restated; the new pin `buildFQ_ne_internal`), each proved by
-the repository theorem of the same name with `#same_type` and `#same_binders`; pins stage 2b's
-statements (TB-S6, TB-S8, TB-S8a) as stated propositions; and pins every definition,
+TB-S12b, TB-S12c; TB-S12a and TB-S12 as restated; the new pin `buildFQ_ne_internal`), stage 2b-ii-a's
+new pin `buildFQ_undefined`, stage 2b-ii-a′'s TB-S6 and TB-S8a, each proved by the repository theorem
+of the same name with `#same_type` and `#same_binders`; pins stage 2b's remaining statement (TB-S8) as
+a stated proposition; and pins every definition,
 structure and inductive of `Risch/TB/{Check,Builder,Interface}.lean` (copies equal to the
 repository's: `rfl`, the equation lemmas, `#same_inductive`, the field defaults). This script shows the
 check has teeth (CLAUDE.md rules 9, 9b), in four parts:
@@ -52,9 +53,11 @@ STAGE1 = ["liftPair_resp", "liftFn_hom", "LvlK.mapF_hom", "npowBGo_eq", "npowB_e
           "cS_real", "exists_algIndep_reals", "exists_realK", "x_in_class", "builder_builds_x"]
 # stage 2a's proved statements (theorems here; the lead, 2026-11-27/28)
 STAGE2A = ["absorbed_nonvacuous", "charged_le", "reached_charged_kinds", "loopStep_fresh",
-           "fuelOf_sufficient", "buildFQ_ne_internal", "buildFQ_undefined"]
+           "fuelOf_sufficient", "buildFQ_ne_internal", "buildFQ_undefined",
+           # stage 2b-ii-a′ (TB-S6, the draft's text; the lead, 2026-11-29) and TB-S8a (the lead, 2026-11-29)
+           "buildFQ_refused_meaning", "sfIn_towerSF"]
 # stage 2b's, still stated propositions (TB-S8a moved to 2b by the lead, 2026-11-28)
-STAGE2 = ["buildFQ_refused_meaning", "buildFQ_complete", "sfIn_towerSF"]
+STAGE2 = ["buildFQ_complete"]
 # The signed-off draft's statements (v5, signed off 2026-11-25), frozen here: the draft lives under
 # the documentation tree, which no check may read (scripts/ci_local/docs_only.sh's tripwire)
 SIGNED = {
@@ -243,6 +246,26 @@ PERTURB = [
     ("buildFQ_undefined for every refusal (false: rootOverLog, outOfScope)",
      "(h : buildFQ rep k e₀ = .error .undefined) : ¬ ValidC e₀ := by",
      "(why : RefuseC) (h : buildFQ rep k e₀ = .error why) : ¬ ValidC e₀ := by", "another statement"),
+    ("TB-S6 buildFQ_refused_meaning excusing rootOverLog (weaker)",
+     "(h : buildFQ rep k e₀ = .error why) : why.Meaning e₀ := by",
+     "(h : buildFQ rep k e₀ = .error why) : why.Meaning e₀ ∨ why = .rootOverLog := by",
+     "a weaker statement (the clause stage 2b-ii-a′ proves)"),
+    ("TB-S6 buildFQ_refused_meaning with why implicit",
+     "(e₀ : ExprK (FQ k)) (why : RefuseC)\n    (h : buildFQ rep k e₀ = .error why) : why.Meaning e₀ := by",
+     "(e₀ : ExprK (FQ k)) {why : RefuseC}\n    (h : buildFQ rep k e₀ = .error why) : why.Meaning e₀ := by",
+     "a binder kind (only #same_binders catches it)"),
+    ("TB-S8a sfIn_towerSF without hsf",
+     "(e₀ : ExprK (FQ k)) (hsf : sfIn e₀ = true)\n    (c : RepCertC (FQ k) (FQ (k + nEL e₀))) (hb : buildFQ rep k e₀ = .ok c)",
+     "(e₀ : ExprK (FQ k))\n    (c : RepCertC (FQ k) (FQ (k + nEL e₀))) (hb : buildFQ rep k e₀ = .ok c)",
+     "a hypothesis dropped"),
+    ("TB-S8a sfIn_towerSF with hsf implicit",
+     "(e₀ : ExprK (FQ k)) (hsf : sfIn e₀ = true)\n    (c : RepCertC (FQ k) (FQ (k + nEL e₀))) (hb : buildFQ rep k e₀ = .ok c)",
+     "(e₀ : ExprK (FQ k)) {hsf : sfIn e₀ = true}\n    (c : RepCertC (FQ k) (FQ (k + nEL e₀))) (hb : buildFQ rep k e₀ = .ok c)",
+     "a binder kind (only #same_binders catches it)"),
+    ("TB-S6 buildFQ_refused_meaning claiming the rootOverLog meaning for every refusal (false: undefined)",
+     "(h : buildFQ rep k e₀ = .error why) : why.Meaning e₀ := by",
+     "(h : buildFQ rep k e₀ = .error why) : RefuseC.Meaning e₀ .rootOverLog := by",
+     "another statement"),
     # stage 2a: the definitions
     ("TB-D4 repOfC without the positivity check",
      '      if !posOK sub c.ledger d.posW then throw "descent: an exact log entry has no positivity witness"\n', "",
@@ -288,9 +311,9 @@ PERTURB = [
 
 # (name, old, new): stated propositions and copies, must be rejected by the text check
 TEXT_PERTURB = [
-    ("TB-S8a sfIn_towerSF_P without hsf",
-     "  ∀ (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (hsf : sfIn e₀ = true)\n    (c : RepCertC",
-     "  ∀ (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k))\n    (c : RepCertC"),
+    ("TB-S8a sfIn_towerSF copy (also a compile failure) without hsf",
+     "(e₀ : ExprK (FQ k)) (hsf : sfIn e₀ = true)\n    (c : RepCertC",
+     "(e₀ : ExprK (FQ k))\n    (c : RepCertC"),
     ("TB-S8 buildFQ_complete_P without hsf",
      "(X (r : ℂ)) e₀)\n    (hsf : sfIn e₀ = true),\n    ∃ c, buildFQ rep k e₀ = .ok c",
      "(X (r : ℂ)) e₀),\n    ∃ c, buildFQ rep k e₀ = .ok c"),
@@ -303,8 +326,11 @@ TEXT_PERTURB = [
     ("buildFQ_undefined copy (also a compile failure) concluding not InTransClass",
      "(h : buildFQ rep k e₀ = .error .undefined) : ¬ ValidC e₀ := by",
      "(h : buildFQ rep k e₀ = .error .undefined) : ¬ InTransClass e₀ := by"),
-    ("TB-S6 buildFQ_refused_meaning_P removed", "def buildFQ_refused_meaning_P : Prop :=",
-     "def buildFQ_refused_meaning_Q : Prop :="),
+    ("TB-S6 buildFQ_refused_meaning copy (also a compile failure) excusing rootOverLog",
+     "(h : buildFQ rep k e₀ = .error why) : why.Meaning e₀ := by",
+     "(h : buildFQ rep k e₀ = .error why) : why.Meaning e₀ ∨ why = .rootOverLog := by"),
+    ("TB-S8 buildFQ_complete_P removed", "def buildFQ_complete_P : Prop :=",
+     "def buildFQ_complete_Q : Prop :="),
     ("TB-S1 repOfC_sound copy (also a compile failure) without X′ = 1",
      "∀ (S : ExpLog L) (X : L), X′ = 1 →\n      ∀ κ : K₀ →+* C, (∀ c₀, κ' (ι c₀) = κ c₀) → CertInA",
      "∀ (S : ExpLog L) (X : L),\n      ∀ κ : K₀ →+* C, (∀ c₀, κ' (ι c₀) = κ c₀) → CertInA"),

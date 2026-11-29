@@ -8,6 +8,7 @@ import Risch.TB.Absorbed
 import Risch.TB.Fuel
 import Risch.TB.L17
 import Risch.TB.S6Undef
+import Risch.TB.S6Root
 
 /-!
 # ADR 0055's signed-off statements and definitions (stages 1, 2a and 2b), machine-checked against the repository
@@ -36,12 +37,15 @@ lead, 2026-11-27, option 2: TB-S12a without `sfIn`, TB-S12 for every `sfIn` inpu
 
 **Theorems (stage 2b-ii-a, built and checked here, the same way).** The new pin `buildFQ_undefined`,
 TB-S6's `undefined` clause (an `undefined` refusal means the input is defined at no real point), taken
-from the repository. TB-S6 itself stays a stated proposition (its `rootOverLog` clause is stage
-2b-ii-a′'s; the lead, 2026-11-29).
+from the repository.
 
-**Stage 2b's statements, pinned as stated propositions** (`<name>_P : Prop`, `∀ binders, conclusion`,
-the draft's text): TB-S6 `buildFQ_refused_meaning`, TB-S8 `buildFQ_complete`, TB-S8a `sfIn_towerSF`
-(moved to stage 2b by the lead, 2026-11-28). They compile against the repository's definitions; their
+**Theorems (stage 2b-ii-a′, built and checked here, the same way).** TB-S6 `buildFQ_refused_meaning`
+in the draft's text (refusals mean what they say: with its `rootOverLog` clause, stage 2b-ii-a′'s; the
+lead, 2026-11-29), and TB-S8a `sfIn_towerSF` in the draft's text (on `sfIn` inputs the tower is
+symbol-free; moved to stage 2b by the lead, 2026-11-28, pinned as a theorem by the lead, 2026-11-29).
+
+**Stage 2b's remaining statement, pinned as a stated proposition** (`<name>_P : Prop`, `∀ binders,
+conclusion`, the draft's text): TB-S8 `buildFQ_complete`. It compiles against the repository's definitions; its
 text is compared with the draft's by the negative-control script. TB-S9 (`towerBuilderFQ`, the interface instance) needs TB-S6 and TB-S8 and is stage 2b's; its
 structure `TowerBuilderFQ` is pinned below.
 
@@ -355,11 +359,12 @@ theorem buildC_checked (cf : BCfg K₀ K) (e₀ : ExprK K₀) (c : RepCertC K₀
 #same_type Adr55Check.T.buildC_checked _root_.Risch.TB.buildC_checked
 #same_binders Adr55Check.T.buildC_checked _root_.Risch.TB.buildC_checked
 
--- buildFQ_refused_meaning (TB-S6, stage 2b): stated proposition, text of ADR 0055 signed-off draft (0055-draft/signed/Draft.lean; v5, signed off 2026-11-25)
-def buildFQ_refused_meaning_P : Prop :=
-  ∀ (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (why : RefuseC)
-    (h : buildFQ rep k e₀ = .error why),
-    why.Meaning e₀
+-- buildFQ_refused_meaning: TB-S6 (stage 2b-ii-a′): text of ADR 0055 signed-off draft (0055-draft/signed/Draft.lean; v5, signed off 2026-11-25)
+theorem buildFQ_refused_meaning (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (why : RefuseC)
+    (h : buildFQ rep k e₀ = .error why) : why.Meaning e₀ := by
+  first | (apply _root_.Risch.TB.buildFQ_refused_meaning <;> assumption) | exact _root_.Risch.TB.buildFQ_refused_meaning | (apply @_root_.Risch.TB.buildFQ_refused_meaning <;> assumption)
+#same_type Adr55Check.T.buildFQ_refused_meaning _root_.Risch.TB.buildFQ_refused_meaning
+#same_binders Adr55Check.T.buildFQ_refused_meaning _root_.Risch.TB.buildFQ_refused_meaning
 
 -- buildFQ_ne_internal: TB-S6's internal clause (stage 2a, L1 + L7 and L6; new pin, for the trust-base sign-off)
 theorem buildFQ_ne_internal (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (m : String) :
@@ -400,14 +405,16 @@ def buildFQ_complete_P : Prop :=
     (hsf : sfIn e₀ = true),
     ∃ c, buildFQ rep k e₀ = .ok c
 
--- sfIn_towerSF (TB-S8a, stage 2b): stated proposition, text of ADR 0055 signed-off draft (0055-draft/signed/Draft.lean; v5, signed off 2026-11-25)
-def sfIn_towerSF_P : Prop :=
-  ∀ (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (hsf : sfIn e₀ = true)
+-- sfIn_towerSF: TB-S8a (stage 2b): text of ADR 0055 signed-off draft (0055-draft/signed/Draft.lean; v5, signed off 2026-11-25)
+theorem sfIn_towerSF (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (hsf : sfIn e₀ = true)
     (c : RepCertC (FQ k) (FQ (k + nEL e₀))) (hb : buildFQ rep k e₀ = .ok c)
     (o : RepOutC (FQ k) (FQ (k + nEL e₀)))
     (h : repOfC (cfFQ rep k (nEL e₀)).ι (nEL e₀) (cfFQ rep k (nEL e₀)).σ
-      (e₀.mapC (cfFQ rep k (nEL e₀)).ι) c = .ok o),
-    ∀ j : Fin o.n, ∃ w₀ : LvlK (FQ k) o.n, LvlK.mapF (cfFQ rep k (nEL e₀)).ι o.n w₀ = o.T.w j
+      (e₀.mapC (cfFQ rep k (nEL e₀)).ι) c = .ok o) :
+    ∀ j : Fin o.n, ∃ w₀ : LvlK (FQ k) o.n, LvlK.mapF (cfFQ rep k (nEL e₀)).ι o.n w₀ = o.T.w j := by
+  first | (apply _root_.Risch.TB.sfIn_towerSF <;> assumption) | exact _root_.Risch.TB.sfIn_towerSF | (apply @_root_.Risch.TB.sfIn_towerSF <;> assumption)
+#same_type Adr55Check.T.sfIn_towerSF _root_.Risch.TB.sfIn_towerSF
+#same_binders Adr55Check.T.sfIn_towerSF _root_.Risch.TB.sfIn_towerSF
 
 -- loopStep_fresh: TB-S12a (stage 2a) as restated (the lead, 2026-11-27, option 2: without sfIn)
 theorem loopStep_fresh (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k))

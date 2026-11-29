@@ -39,12 +39,15 @@ lead, 2026-11-27, option 2: TB-S12a without `sfIn`, TB-S12 for every `sfIn` inpu
 
 **Theorems (stage 2b-ii-a, built and checked here, the same way).** The new pin `buildFQ_undefined`,
 TB-S6's `undefined` clause (an `undefined` refusal means the input is defined at no real point), taken
-from the repository. TB-S6 itself stays a stated proposition (its `rootOverLog` clause is stage
-2b-ii-a′'s; the lead, 2026-11-29).
+from the repository.
 
-**Stage 2b's statements, pinned as stated propositions** (`<name>_P : Prop`, `∀ binders, conclusion`,
-the draft's text): TB-S6 `buildFQ_refused_meaning`, TB-S8 `buildFQ_complete`, TB-S8a `sfIn_towerSF`
-(moved to stage 2b by the lead, 2026-11-28). They compile against the repository's definitions; their
+**Theorems (stage 2b-ii-a′, built and checked here, the same way).** TB-S6 `buildFQ_refused_meaning`
+in the draft's text (refusals mean what they say: with its `rootOverLog` clause, stage 2b-ii-a′'s; the
+lead, 2026-11-29), and TB-S8a `sfIn_towerSF` in the draft's text (on `sfIn` inputs the tower is
+symbol-free; moved to stage 2b by the lead, 2026-11-28, pinned as a theorem by the lead, 2026-11-29).
+
+**Stage 2b's remaining statement, pinned as a stated proposition** (`<name>_P : Prop`, `∀ binders,
+conclusion`, the draft's text): TB-S8 `buildFQ_complete`. It compiles against the repository's definitions; its
 text is compared with the draft's by the negative-control script. TB-S9 (`towerBuilderFQ`, the interface instance) needs TB-S6 and TB-S8 and is stage 2b's; its
 structure `TowerBuilderFQ` is pinned below.
 
