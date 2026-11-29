@@ -320,6 +320,60 @@ theorem SpecInvR.pushW {s : StC K} (hs : s.sh.length = s.n) (I : SpecInvR P0 κ'
     · rw [StC.shF_pushW_last s hs]; exact hlast
     · exact I.old_gen st Q hup i (StC.shF_pushW_castSucc s hs st hh i)
 
+/-- **The extension relation**: the old generators keep their values. -/
+def SpecInvR.Ext {s s' : StC K} (I : SpecInvR P0 κ'' e₀ S C X s) (I' : SpecInvR P0 κ'' e₀ S C X s') :
+    Prop :=
+  ∃ hn : s.n ≤ s'.n, ∀ j : Fin s.n, F I'.P (s'.T.theta (Fin.castLE hn j)) = F I.P (s.T.theta j)
+
+/-- A new generator (if any) has the value `τ`. -/
+def SpecInvR.NewTh {s s' : StC K} (I' : SpecInvR P0 κ'' e₀ S C X s') (τ : L) : Prop :=
+  ∀ h : s.n < s'.n, F I'.P (s'.T.theta ⟨s.n, h⟩) = τ
+
+theorem SpecInvR.setE {s : StC K} (I : SpecInvR P0 κ'' e₀ S C X s) (p : ℕ) (v : LvlK K s.n)
+    (h : v ∈ I.P.A) (hv : F I.P v = (e₀.subterms.getD p .x).eval κ'' S X) (τ : L) :
+    ∃ I' : SpecInvR P0 κ'' e₀ S C X (s.set p v), I.Ext I' ∧ I'.NewTh (s := s) τ := by
+  refine ⟨⟨I.P, I.hx, I.hc, ?_, I.hθ⟩, ⟨le_rfl, fun j => rfl⟩, fun h' => absurd h' (lt_irrefl _)⟩
+  intro pv hpv
+  change pv ∈ s.val ++ [(p, v)] at hpv
+  rcases List.mem_append.mp hpv with hpv | hpv
+  · exact I.hval pv hpv
+  · rw [List.mem_singleton.mp hpv]; exact ⟨h, hv⟩
+
+theorem SpecInvR.pushE {s : StC K} (hs : s.sh.length = s.n) (I : SpecInvR P0 κ'' e₀ S C X s)
+    (st : StepK K s.n) (p : ℕ) (hh : K) (f : LvlK K (s.n + 1) → LvlK K (s.n + 1))
+    (Q : Const.LocalSpec (s.T.snoc st).D L)
+    (hup : ∀ a ∈ I.P.A, LvlK.up a ∈ Q.A ∧ F Q (LvlK.up a) = F I.P a)
+    (hv : f (LvlK.t s.n) ∈ Q.A ∧ F Q (f (LvlK.t s.n)) = (e₀.subterms.getD p .x).eval κ'' S X)
+    (hlast : (s.T.snoc st).theta (Fin.last s.n) ∈ Q.A ∧ (s.T.snoc st).rad (Fin.last s.n) ∈ Q.A ∧
+      F Q ((s.T.snoc st).theta (Fin.last s.n)) ∈ C.A ∧
+      C.E (F Q ((s.T.snoc st).theta (Fin.last s.n))) =
+        F Q ((s.T.snoc st).rad (Fin.last s.n)) * C.E (F P0 hh))
+    (τ : L) (hτ : F Q ((s.T.snoc st).theta (Fin.last s.n)) = τ) :
+    ∃ I' : SpecInvR P0 κ'' e₀ S C X (s.push st p hh f), I.Ext I' ∧ I'.NewTh (s := s) τ := by
+  refine ⟨⟨Q, ?_, fun c hc => ?_, ?_, ?_⟩, ⟨Nat.le_succ _, fun j => ?_⟩, fun h' => hτ⟩
+  · obtain ⟨hx, hxv⟩ := I.hx
+    obtain ⟨h, hv⟩ := hup _ hx
+    exact ⟨h, hv.trans hxv⟩
+  · obtain ⟨h0, hv0⟩ := I.hc c hc
+    obtain ⟨h, hv⟩ := hup _ h0
+    exact ⟨h, hv.trans hv0⟩
+  · intro pv hpv
+    change pv ∈ s.val.map (fun pv => (pv.1, LvlK.up pv.2)) ++ [(p, f (LvlK.t s.n))] at hpv
+    rcases List.mem_append.mp hpv with hpv | hpv
+    · obtain ⟨pv0, hpv0, rfl⟩ := List.mem_map.mp hpv
+      obtain ⟨h0, hv0⟩ := I.hval pv0 hpv0
+      obtain ⟨h, hv⟩ := hup _ h0
+      exact ⟨h, hv.trans hv0⟩
+    · rw [List.mem_singleton.mp hpv]; exact hv
+  · intro j
+    change Fin (s.n + 1) at j
+    refine Fin.lastCases ?_ (fun i => ?_) j
+    · rw [StC.shF_push_last s hs]; exact hlast
+    · exact I.old_gen st Q hup i (StC.shF_push_castSucc s hs st p hh f i)
+  · change F Q ((s.T.snoc st).theta (Fin.castSucc j)) = _
+    rw [thetaK_castSucc]
+    exact (hup _ (I.hθ j).1).2
+
 /-- **The base state**: `P0` extended by `x ↦ X`. -/
 theorem SpecInvR.init (hX : X′ = 1) : Nonempty (SpecInvR P0 κ'' e₀ S C X StC.init) := by
   obtain ⟨Q, hup, hX0, hXv⟩ := P0.extend (CompPoly.CPolynomial.C 1) (Polynomial.C 1)
@@ -354,6 +408,15 @@ noncomputable def rwLComb {s : StC K} (P : Const.LocalSpec s.T.D L) (σ : List K
   (zcomb (vecOf k s.n) fun j => F P (s.T.theta j)) +
     (F P0 (combA σ Lg m) - F P0 (zcomb (vecOf k s.n) s.shF))
 
+/-- The value a visit gives its new generator (`genL`: `Lg` of the argument plus the shift; `genE`:
+`(b̂ − ψ₀ q + Σ cⱼθ̂ⱼ)/d`; otherwise none). -/
+noncomputable def thNew {s : StC K} (P : Const.LocalSpec s.T.D L) (a : AnnC K) (p : ℕ) : L :=
+  match a, e₀.subterms.getD p .x with
+  | .genL hh, .log b₀ => S.Lg (b₀.eval κ'' S X) + F P0 hh
+  | .genE d c q _, .exp b₀ =>
+    (b₀.eval κ'' S X - F P0 q + zcomb (vecOf c s.n) fun j => F P (s.T.theta j)) / (d : L)
+  | _, _ => 0
+
 /-- **One visit keeps the exact specialization's invariant**, given the ledger's identities in the
 `CExp`, and at a log rewrite either a real-type combination or the exact one. -/
 theorem SpecInvR.visit {ι : K₀ → K} (hι : Function.Injective ι) (hcomp : Compat S C)
@@ -369,7 +432,8 @@ theorem SpecInvR.visit {ι : K₀ → K} (hι : Function.Injective ι) (hcomp : 
     (hrwL : ∀ N k m b₀, a = .rwL N k m → e₀.subterms[p]? = some (.log b₀) →
       rwLComb (P0 := P0) I.P σ Lg k m ∈ S.A ∨
         rwLComb (P0 := P0) I.P σ Lg k m = (N : L) * S.Lg (b₀.eval κ'' S X)) :
-    Nonempty (SpecInvR P0 κ'' e₀ S C X s') := by
+    ∃ I' : SpecInvR P0 κ'' e₀ S C X s', I.Ext I' ∧
+      I'.NewTh (s := s) (thNew (P0 := P0) (κ'' := κ'') (S := S) (X := X) (e₀ := e₀) I.P a p) := by
   have _ : CharZero L := (RingHom.charZero_iff κ''.injective).mp inferInstance
   have hloc : ∀ {node₀ : ExprK K₀}, e₀.subterms[p]? = some node₀ → node₀.LocalOK κ'' S X :=
     fun hn => hdef _ (List.mem_of_getElem? hn)
@@ -377,14 +441,14 @@ theorem SpecInvR.visit {ι : K₀ → K} (hι : Function.Injective ι) (hcomp : 
   | x hn =>
     obtain ⟨node₀, hn₀, he⟩ := getElem?_subterms_mapC hι hn
     cases node₀ <;> simp [ExprK.mapC] at he
-    exact I.set _ _ I.hx.1 (by rw [I.hx.2, getD_of_getElem?K hn₀]; rfl)
+    exact I.setE _ _ I.hx.1 (by rw [I.hx.2, getD_of_getElem?K hn₀]; rfl) _
   | cst c hn =>
     obtain ⟨node₀, hn₀, he⟩ := getElem?_subterms_mapC hι hn
     cases node₀ <;> simp [ExprK.mapC] at he
     rename_i c₀
     subst he
     obtain ⟨h, hv⟩ := I.hc _ (hP0 c₀).1
-    exact I.set _ _ h (by rw [hv, (hP0 c₀).2, getD_of_getElem?K hn₀]; rfl)
+    exact I.setE _ _ h (by rw [hv, (hP0 c₀).2, getD_of_getElem?K hn₀]; rfl) _
   | add b c vb vc hn hb hc =>
     obtain ⟨node₀, hn₀, he⟩ := getElem?_subterms_mapC hι hn
     cases node₀ <;> simp [ExprK.mapC] at he
@@ -392,8 +456,8 @@ theorem SpecInvR.visit {ι : K₀ → K} (hι : Function.Injective ι) (hcomp : 
     obtain ⟨rfl, rfl⟩ := he
     obtain ⟨h1, v1⟩ := I.child hι hn₀ (by simp [ExprK.children]) hb
     obtain ⟨h2, v2⟩ := I.child hι hn₀ (by simp [ExprK.children]) hc
-    exact I.set _ _ (I.P.A.add_mem h1 h2)
-      (by rw [F_add h1 h2, v1, v2, getD_of_getElem?K hn₀]; rfl)
+    exact I.setE _ _ (I.P.A.add_mem h1 h2)
+      (by rw [F_add h1 h2, v1, v2, getD_of_getElem?K hn₀]; rfl) _
   | mul b c vb vc hn hb hc =>
     obtain ⟨node₀, hn₀, he⟩ := getElem?_subterms_mapC hι hn
     cases node₀ <;> simp [ExprK.mapC] at he
@@ -401,15 +465,15 @@ theorem SpecInvR.visit {ι : K₀ → K} (hι : Function.Injective ι) (hcomp : 
     obtain ⟨rfl, rfl⟩ := he
     obtain ⟨h1, v1⟩ := I.child hι hn₀ (by simp [ExprK.children]) hb
     obtain ⟨h2, v2⟩ := I.child hι hn₀ (by simp [ExprK.children]) hc
-    exact I.set _ _ (I.P.A.mul_mem h1 h2)
-      (by rw [F_mul h1 h2, v1, v2, getD_of_getElem?K hn₀]; rfl)
+    exact I.setE _ _ (I.P.A.mul_mem h1 h2)
+      (by rw [F_mul h1 h2, v1, v2, getD_of_getElem?K hn₀]; rfl) _
   | neg b vb hn hb =>
     obtain ⟨node₀, hn₀, he⟩ := getElem?_subterms_mapC hι hn
     cases node₀ <;> simp [ExprK.mapC] at he
     rename_i b₀
     subst he
     obtain ⟨h1, v1⟩ := I.child hι hn₀ (by simp [ExprK.children]) hb
-    exact I.set _ _ (I.P.A.neg_mem h1) (by rw [F_neg h1, v1, getD_of_getElem?K hn₀]; rfl)
+    exact I.setE _ _ (I.P.A.neg_mem h1) (by rw [F_neg h1, v1, getD_of_getElem?K hn₀]; rfl) _
   | inv b vb hn hb h0 =>
     obtain ⟨node₀, hn₀, he⟩ := getElem?_subterms_mapC hι hn
     cases node₀ <;> simp [ExprK.mapC] at he
@@ -418,7 +482,7 @@ theorem SpecInvR.visit {ι : K₀ → K} (hι : Function.Injective ι) (hcomp : 
     obtain ⟨h1, v1⟩ := I.child hι hn₀ (by simp [ExprK.children]) hb
     have hF : F I.P vb ≠ 0 := by rw [v1]; exact hloc hn₀
     obtain ⟨hi, hiv⟩ := inv_mem h1 hF
-    exact I.set _ _ hi (by rw [hiv, v1, getD_of_getElem?K hn₀]; rfl)
+    exact I.setE _ _ hi (by rw [hiv, v1, getD_of_getElem?K hn₀]; rfl) _
   | zpow b z vb hn hb h0 =>
     obtain ⟨node₀, hn₀, he⟩ := getElem?_subterms_mapC hι hn
     cases node₀ <;> simp [ExprK.mapC] at he
@@ -426,7 +490,7 @@ theorem SpecInvR.visit {ι : K₀ → K} (hι : Function.Injective ι) (hcomp : 
     obtain ⟨rfl, rfl⟩ := he
     obtain ⟨h1, v1⟩ := I.child hι hn₀ (by simp [ExprK.children]) hb
     obtain ⟨hz, hzv⟩ := zpow_mem h1 z (fun hz => by rw [v1]; exact hloc hn₀ hz)
-    exact I.set _ _ hz (by rw [hzv, v1, getD_of_getElem?K hn₀]; rfl)
+    exact I.setE _ _ hz (by rw [hzv, v1, getD_of_getElem?K hn₀]; rfl) _
   | genL b vb hv0 hh hn hb =>
     obtain ⟨node₀, hn₀, he⟩ := getElem?_subterms_mapC hι hn
     cases node₀ <;> simp [ExprK.mapC] at he
@@ -444,7 +508,8 @@ theorem SpecInvR.visit {ι : K₀ → K} (hι : Function.Injective ι) (hcomp : 
     obtain ⟨hcu, hcuv⟩ := hup _ hcst
     have hcu' : LvlK.cst (s.n + 1) hh ∈ Q.A := hcu
     have hLgA : S.Lg (b₀.eval κ'' S X) ∈ C.A := hcomp.hA _ (S.Lg_mem _ hP)
-    refine I.push hs _ p hh _ Q hup ⟨Q.A.sub_mem ht hcu', ?_⟩ ?_
+    refine I.pushE hs _ p hh (fun t => t - LvlK.cst (s.n + 1) hh) Q hup
+      ⟨Q.A.sub_mem ht hcu', ?_⟩ ?_ _ ?_
     · rw [F_sub ht hcu', htv, show F Q (LvlK.cst (s.n + 1) hh) = F Q (LvlK.up (LvlK.cst s.n hh))
         from rfl, hcuv, hcstv, hτdef, add_sub_cancel_right, getD_of_getElem?K hn₀]; rfl
     · simp only [TowerK.theta, TowerK.rad, Fin.lastCases_last]
@@ -452,6 +517,8 @@ theorem SpecInvR.visit {ι : K₀ → K} (hι : Function.Injective ι) (hcomp : 
       refine ⟨ht, hu, ?_, ?_⟩
       · rw [htv]; exact C.A.add_mem hLgA hhA
       · rw [htv, huv, v1, hτdef, C.E_add _ hLgA _ hhA, hcomp.hE _ (S.Lg_mem _ hP), S.E_Lg _ hP]
+    · simp only [TowerK.theta, Fin.lastCases_last, thNew, getD_of_getElem?K hn₀]
+      rw [htv]
   | genE b vb d c q m hn hb hd hlen hq =>
     obtain ⟨node₀, hn₀, he⟩ := getElem?_subterms_mapC hι hn
     cases node₀ <;> simp [ExprK.mapC] at he
@@ -504,7 +571,8 @@ theorem SpecInvR.visit {ι : K₀ → K} (hι : Function.Injective ι) (hcomp : 
     have hcorr := I.P.A.mul_mem hr hcb
     obtain ⟨hcu, hcuv⟩ := hup _ hcorr
     obtain ⟨htd, htdv⟩ := LocalSpecF.pow_mem ht d
-    refine I.push hs _ p 0 _ Q hup ⟨?_, ?_⟩ ?_
+    refine I.pushE hs _ p 0 (fun t => npowB t d * LvlK.up (radProdK (fun j => - vecOf c s.n j) s.T.rad *
+      LvlK.cst s.n (combB σ Lg m))) Q hup ⟨?_, ?_⟩ ?_ _ ?_
     · rw [npowB_eq]; exact Q.A.mul_mem htd hcu
     · rw [npowB_eq, F_mul htd hcu, htdv, hcuv, F_mul hr hcb, hrv, hcbv, htv, zprod_neg,
         getD_of_getElem?K hn₀]
@@ -530,6 +598,8 @@ theorem SpecInvR.visit {ι : K₀ → K} (hι : Function.Injective ι) (hcomp : 
       refine ⟨hu, ht, ?_, ?_⟩
       · rw [huv, hargF]; exact hargA
       · rw [huv, hargF, htv, F_zero, C.E_zero, mul_one]
+    · simp only [TowerK.theta, Fin.lastCases_last, thNew, getD_of_getElem?K hn₀]
+      rw [(hup _ hargM).2, hargF, hN0]
   | rwE b vb k m q hn hb hlen hvq hq =>
     obtain ⟨node₀, hn₀, he⟩ := getElem?_subterms_mapC hι hn
     cases node₀ <;> simp [ExprK.mapC] at he
@@ -558,7 +628,7 @@ theorem SpecInvR.visit {ι : K₀ → K} (hι : Function.Injective ι) (hcomp : 
     obtain ⟨hcq, hcqv⟩ := I.hc q hq0
     obtain ⟨hcb, hcbv⟩ := I.hc _ hcB0
     obtain ⟨hr, hrv⟩ := radProd_memF I.P (vecOf k s.n) hρ (fun j => I.rad_ne_zero j)
-    refine I.set _ _ (I.P.A.mul_mem hr hcb) ?_
+    refine I.setE _ _ (I.P.A.mul_mem hr hcb) ?_ _
     rw [getD_of_getElem?K hn₀]
     change _ = S.E (b₀.eval κ'' S X)
     have hAS : b₀.eval κ'' S X ∈ S.A := hloc hn₀
@@ -600,7 +670,7 @@ theorem SpecInvR.visit {ι : K₀ → K} (hι : Function.Injective ι) (hcomp : 
         F_sub hcA0 hshz0, F_natCast, div_eq_mul_inv]
     obtain ⟨hcl, hclv⟩ := I.hc _ hlam0
     obtain ⟨hq, hqv⟩ := combQK_memF I.P (fun j => (vecOf k s.n j : ℚ) / N) hθ
-    refine I.set _ _ (I.P.A.add_mem hq hcl) ?_
+    refine I.setE _ _ (I.P.A.add_mem hq hcl) ?_ _
     rw [getD_of_getElem?K hn₀]
     change _ = S.Lg (b₀.eval κ'' S X)
     set w := F I.P (combQK (fun j => (vecOf k s.n j : ℚ) / N) s.T.theta +
