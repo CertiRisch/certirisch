@@ -9,7 +9,7 @@
 | 2b-i | TB-D5 changes (re-basing fallback, witness rule, option (A′)); the specialization before the first witness generator | signed off and merged (`6487ad4d`, 2026-11-28) |
 | 2b-ii-a | argument (i), L3, L4, L2's abstract purity; `buildFQ_undefined` (TB-S6's `undefined` clause) | signed off and merged (`719164ef`, 2026-11-29) |
 | 2b-ii-a′ | (Sat), L5; TB-S6 (`buildFQ_refused_meaning`) proved; TB-S6 and TB-S8a as theorem checks | in progress: built, statement check signed off 2026-11-29, at the gate (`adr55-stage2bii2`) |
-| 2b-ii-b | the after-witness specialization; TB-S8 (`buildFQ_complete`) | in progress: the generalization done (`e044c9a6`, 317 lines); continuing under the firm 2,500 trigger (the lead, 2026-11-29) (`adr55-stage2biib`) |
+| 2b-ii-b | the after-witness specialization; TB-S8 (`buildFQ_complete`) | built: TB-S8 proved (1,468 lines); statement check updated, awaiting the trust-base sign-off (`adr55-stage2biib`) |
 
 This status line is kept current at each gate (the lead, 2026-11-29).
 
@@ -3224,6 +3224,102 @@ deletions), against the estimate of 300–450. That is the low end, about 0.85 o
 > visit, the after-witness log rewrite, the joint walk with the class
 > facts, then TB-S8's assembly and the statement check; stop for
 > trust-base sign-off before the gate.
+
+#### 2b-ii-b done: TB-S8 proved; stopped for the trust-base sign-off (2026-11-29)
+
+**1,468 Lean lines** on `adr55-stage2biib` (`git diff --shortstat abbd28d7 -- Risch`; 417 deletions),
+under the firm 2,500 trigger. No `sorry`. `#print axioms` on `Risch.TB.buildFQ_complete`,
+`Risch.TB.L5.bpass_undef_cls`, `Risch.TB.buildFQ_undefined`, `Risch.TB.buildFQ_refused_meaning` and
+`Risch.TB.W0.walk_W`: `propext`, `Classical.choice`, `Quot.sound`. `scripts/check_axioms.sh` passes
+(30,907 declarations).
+
+**What was built, by commit** (insertions under `Risch/` per commit, `git log --shortstat`).
+Later commits rewrite lines earlier ones inserted, so these sum to 2,030. The trigger's measure is
+the net diff, 1,468.
+
+| commit | content | insertions |
+|---|---|---|
+| `e044c9a6` | the walk invariant over an exponential parameter (the checkpoint) | 317 |
+| `02357c1b` | the shadow's after-witness cases: `evW`, `lwC`, the created log entry's exact value, `E_shat` | 281 |
+| `f0c3f8ab` | `W_pushW`, `push_fold_W` | 170 |
+| `8ccca1f5` | the log rewrite on both sides of a witness | 83 |
+| `6cffeb0f` | `bstep_W` with the push fold; `AnnR`, `shadow_real`, `WInv.real`; L-2's same-position variant | 481 |
+| `be8dd79b` | the push fold as an abstract outcome; `CovX` skipped (`WalkW`) | 157 |
+| `6b0207a7` | `pieceVal`, `exists_logAn` (L-4), `evC`, `nv_facts` | 85 |
+| `7bb67b21` | `chain_prefix`, `bstep_go_facts` with witnesses | 34 |
+| `55b4a00a` | the walk and constancy over a pass with witnesses (`Inv`, `PushOK`) | 67 |
+| `cfdaaeed` | the `undefined` exits on both sides of a witness (`FoldOK`) | 62 |
+| `e75b6e0e` | the class invariant `InvC`, `foldOK_cls` | 83 |
+| `0f06547c` | `bpass_undef_cls`: in class no pass refuses `undefined` | 80 |
+| `c4342ac4` | no repeated charge; `loopA_oos`; TB-S8 `buildFQ_complete` | 130 |
+
+The checkpoint's re-estimate for the rest was 1,240–2,130 raw. The rest landed at 1,151 net
+(1,468 − 317), below that range.
+
+**Two changes to v3, both proof-internal.**
+- **v3's switch at the first witness was not needed.** The real-type rewrite before a witness needs
+  the generators' values and the ledger's `a`s in `S.A`, not `C.A ⊆ S.A`.
+  - The shadow's values are in `S.A` by construction before any witness (`shadow_real`), given the
+    run invariant `AnnR`: every exp annotation's position has its actual value in `A`, every log
+    annotation's in `P` (`apply_AnnR`, `bstep_AnnR`).
+  - So one walk at `cexpAn r` runs the whole pass, and 2b-i's `buildFQ_undefined` runs the same
+    lemmas at `expC (cS r)`.
+  - This replaces the switch lemma and the bridging of two exponentials' symbol rules.
+- **L-4 without a primitive.** A germ analytic and nonzero at `r` has the analytic logarithm
+  `log(f/f(r)) + log f(r)` (`exists_logAn`, via Mathlib's `AnalyticAt.clog`). No variant of
+  `exists_primitive_germ` was needed.
+
+**The shadow's log rule** (proof-internal). A created log entry's shadow value is the rewrite's
+exact `N·Lg(v̂) − Σkθ̂ − Σmâ`, before and after a witness.
+- Its `E` is the entry's `b` (`E_shat`), so the visit's exact branch applies to every created entry.
+- Before a witness it is also `Lg` of that `b`, because both are logs of the same `b` in `S.A`.
+- `NewVal`'s log case became "in `C.A` with `E` a constant", so constancy covers both sides.
+
+**Statement check (trust base; for the lead's sign-off).**
+- `Test/Adr55Statements.lean`, regenerated: TB-S8 moves from the stated proposition
+  `buildFQ_complete_P` to a theorem in the draft's text, proved by `Risch.TB.buildFQ_complete`
+  with `#same_type` and `#same_binders`.
+  - No stage-2 statement remains a stated proposition.
+  - The regenerated file differs from the branch's previous version only there, in the new import
+    (`Risch.TB.S8`) and in the doc comment.
+  - It compiles with no output.
+- The generator changes: `STAGE2` is empty, `LABEL` labels TB-S8, `header.lean` imports
+  `Risch.TB.S8`.
+- `scripts/test_adr55_statements.py`: TB-S8 moves to the theorem list.
+  - Two new perturbed copies that must fail to compile: TB-S8 without `hsf`, and TB-S8 with `hch`
+    implicit.
+  - The two TB-S8 `_P` text perturbations become copy perturbations: without `hsf`, and without
+    `hch`.
+- `notes/lemma-map.md`: row RISCH-0055-6 (`Risch.TB.buildFQ_complete`, `proved`).
+  - Negative control: the row naming `buildFQ_completeZZ` fails `check_lemma_map.py` ("not a
+    declaration in Risch/"; "has no `proved` row naming it").
+  - Restored, the check passes (337 proved rows, 969 signed-off statements, 0 warnings).
+- The guards `Test/Adr55WitSign.lean` (`eH`, `eA`, `eJ`) are unchanged.
+
+**The negative-control run** (2026-11-29 14:15, once the gate lock was free):
+
+```
+python3 scripts/test_adr55_statements.py --jobs 4
+Adr55Statements negative control passed (2 positive controls; 56 perturbed copies rejected by Lean;
+8 perturbed texts rejected by the text check; the refuse-everything builder rejected at complete
+only; 59 compiles, 4 at a time)
+```
+
+Against 2b-ii-a′'s run (54 copies, 8 texts), the two new TB-S8 copies (without `hsf`; `hch`
+implicit) are rejected. The two TB-S8 text perturbations replace the two `_P` ones, and both are
+rejected. The refuse-everything builder still fails exactly at `complete`.
+
+**Checks run.**
+- `lake build` passes (5,224 jobs).
+- `check_imports.py` passes (1,224 files).
+- `check_axioms.sh` passes.
+- `check_lemma_map.py` passes.
+
+**Not done here.** TB-S9 (`towerBuilderFQ`, the interface instance) is not built. TB-S6 and TB-S8,
+which it needs, are both proved now.
+
+The merge waits for the lead's sign-off on these trust-base changes. 2b-ii-b's branch contains
+2b-ii-a′'s commits, whose gate is held for main's `test_k0_wrappers.py` limit.
 
 ## Signed off (2026-11-25): the confirmation of TB-S12 and the fixes before stage 2
 
