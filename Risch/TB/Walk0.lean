@@ -1558,14 +1558,16 @@ theorem logRw_W (hι : Function.Injective cf.ι) (hcomp : Compat S C) {b b' : BS
 /-- **A witness-push fold that reaches a state without witness generators pushed nothing.** -/
 theorem pushF_fold_noW (sub : List (ExprK K)) (sub0 : List (ExprK K₀)) (p : ℕ) (rn : BRun K) :
     ∀ (ws : List (LW K)) (b0 bb : BSt K₀ K), ws.foldl (pushF cf sub sub0 p rn) (.go b0) = .go bb →
-      (∃ R, bb.anns = b0.anns ++ R ∧ ∀ pa ∈ R, ∃ u h, pa.2 = .genW u h) ∧
+      (∃ R, bb.anns = b0.anns ++ R ∧ (∀ pa ∈ R, pa.1 = p ∧ ∃ u h, pa.2 = .genW u h) ∧ bb.L = b0.L ∧
+        bb.epos = b0.epos) ∧
       (hasW bb = false → bb.s = b0.s ∧ bb.anns = b0.anns ∧ bb.L = b0.L ∧ bb.epos = b0.epos)
   | [], b0, bb, h => by
-    cases h; exact ⟨⟨[], (List.append_nil _).symm, by simp⟩, fun _ => ⟨rfl, rfl, rfl, rfl⟩⟩
+    cases h; exact ⟨⟨[], (List.append_nil _).symm, by simp, rfl, rfl⟩, fun _ => ⟨rfl, rfl, rfl, rfl⟩⟩
   | u :: ws, b0, bb, h => by
     rw [List.foldl_cons] at h
     have hone : pushF cf sub sub0 p rn (.go b0) u = .go b0 ∨
-        (∃ b1, pushF cf sub sub0 p rn (.go b0) u = .go b1 ∧ ∃ x hh, b1.anns = b0.anns ++ [(x, .genW u hh)]) ∨
+        (∃ b1, pushF cf sub sub0 p rn (.go b0) u = .go b1 ∧ ∃ hh, b1.anns = b0.anns ++ [(p, .genW u hh)] ∧
+          b1.L = b0.L ∧ b1.epos = b0.epos) ∨
         (∀ b1, pushF cf sub sub0 p rn (.go b0) u ≠ .go b1) := by
       unfold pushF
       dsimp only
@@ -1574,21 +1576,22 @@ theorem pushF_fold_noW (sub : List (ExprK K)) (sub0 : List (ExprK K₀)) (p : �
       split
       · exact .inl rfl
       split
-      · exact .inr (.inl ⟨_, rfl, p, _, rfl⟩)
+      · exact .inr (.inl ⟨_, rfl, _, rfl, rfl, rfl⟩)
       · exact .inr (.inr fun b1 h' => nomatch h')
-    rcases hone with h1 | ⟨b1, h1, x, hh, hx⟩ | h1
+    rcases hone with h1 | ⟨b1, h1, hh, hx, hxL, hxe⟩ | h1
     · rw [h1] at h; exact pushF_fold_noW sub sub0 p rn ws b0 bb h
     · rw [h1] at h
-      obtain ⟨⟨R, hR, hRk⟩, -⟩ := pushF_fold_noW sub sub0 p rn ws b1 bb h
-      refine ⟨⟨(x, .genW u hh) :: R, by rw [hR, hx]; simp, fun pa hpa => ?_⟩, fun hw => ?_⟩
+      obtain ⟨⟨R, hR, hRk, hRL, hRe⟩, -⟩ := pushF_fold_noW sub sub0 p rn ws b1 bb h
+      refine ⟨⟨(p, .genW u hh) :: R, by rw [hR, hx]; simp, fun pa hpa => ?_, hRL.trans hxL,
+        hRe.trans hxe⟩, fun hw => ?_⟩
       · rcases List.mem_cons.mp hpa with rfl | hpa
-        · exact ⟨u, hh, rfl⟩
+        · exact ⟨rfl, u, hh, rfl⟩
         · exact hRk pa hpa
       exfalso
       have : hasW bb = true := by
         unfold hasW
         rw [List.any_eq_true]
-        exact ⟨(x, .genW u hh), by rw [hR, hx]; simp, rfl⟩
+        exact ⟨(p, .genW u hh), by rw [hR, hx]; simp, rfl⟩
       rw [hw] at this; cases this
     · rw [SF.pushF_fold_nongo cf sub sub0 p rn ws _ (fun bb' h' => by
         cases hb : pushF cf sub sub0 p rn (.go b0) u with
@@ -1656,8 +1659,8 @@ theorem bstep_AnnR (hι : Function.Injective cf.ι) (hdef : ∀ s' ∈ e₀.subt
   all_goals first
     | (have hfold' : List.foldl (pushF cf (e₀.mapC cf.ι).subterms e₀.subterms p rn) _ _ = _ := hfold
        rename_i bb _
-       obtain ⟨⟨R, hR', hRk⟩, -⟩ := pushF_fold_noW (cf := cf) _ _ p rn _ _ bb hfold'
-       exact logRw_AnnR hι hdef h (hR' ▸ AnnR_genW hR hRk))
+       obtain ⟨⟨R, hR', hRk, -⟩, -⟩ := pushF_fold_noW (cf := cf) _ _ p rn _ _ bb hfold'
+       exact logRw_AnnR hι hdef h (hR' ▸ AnnR_genW hR fun pa h => (hRk pa h).2))
     | (cases h
        rename_i hap
        have r := apply_AnnR hι hdef hap hR
@@ -1674,6 +1677,7 @@ theorem bstep_W (hι : Function.Injective cf.ι) (hcomp : Compat S C) {b b' : BS
     (h : bstep cf rn (e₀.mapC cf.ι).subterms e₀.subterms b p = .go b')
     (hpush : hasW b' = true → ∀ (c : ExprK K) (v : LvlK K b.s.n),
       (e₀.mapC cf.ι).subterms[p]? = some (.log c) → b.s.get (posOf (e₀.mapC cf.ι).subterms c) = some v →
+      v ≠ 0 → spanQS b.s.T.w (b.s.T.D v / v) = none →
       ∀ bb : BSt K₀ K, (splitIn b.base (decompLv b.s.n v).1).2.foldl
         (pushF cf (e₀.mapC cf.ι).subterms e₀.subterms p rn)
         (.go ⟨b.s, b.anns, b.L, b.epos, b.isExp, b.gpos, b.ev, b.m0,
@@ -1744,7 +1748,7 @@ theorem bstep_W (hι : Function.Injective cf.ι) (hcomp : Compat S C) {b b' : BS
       subst h1 h2 h3 h4
       exact hwrap (logRw_W (b := ⟨b.s, b.anns, b.L, b.epos, bi, bg, bv, bm, bB⟩) hι hcomp hdiv hAR
         hdef (W.congr rfl rfl rfl rfl) hep hp' ‹_› h)
-    · obtain ⟨⟨Wb⟩, hbL, hbe, R, hR, hRp⟩ := hgen hbbW _ _ ‹_› ‹_› bb hfold'
+    · obtain ⟨⟨Wb⟩, hbL, hbe, R, hR, hRp⟩ := hgen hbbW _ _ ‹_› ‹_› ‹_› ‹_› bb hfold'
       have hpb : ∀ pa ∈ bb.anns, pa.1 ≠ p ∨ ∃ u h, pa.2 = .genW u h := by
         intro pa hpa
         rw [hR] at hpa
@@ -1816,7 +1820,7 @@ theorem logRw_facts {sub : List (ExprK K)} {sub0 : List (ExprK K₀)} {b b' : BS
 /-- **A go step before the first witness generator** appends annotations at its position, and
 appends its position to the creation positions or not. -/
 theorem bstep_go_facts {rn : BRun K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)} {b b' : BSt K₀ K}
-    {p : ℕ} (h : bstep cf rn sub sub0 b p = .go b') (hW : hasW b' = false) :
+    {p : ℕ} (h : bstep cf rn sub sub0 b p = .go b') :
     (∃ R, b'.anns = b.anns ++ R ∧ ∀ x ∈ R, x.1 = p) ∧ (b'.epos = b.epos ∨ b'.epos = b.epos ++ [p]) := by
   unfold bstep at h
   dsimp only at h
@@ -1842,16 +1846,13 @@ theorem bstep_go_facts {rn : BRun K} {sub : List (ExprK K)} {sub0 : List (ExprK 
   all_goals
     have hfold' : List.foldl (pushF cf sub sub0 p rn) _ _ = _ := hfold
     rename_i bb _
-    have hbbW : hasW bb = false := by
-      obtain ⟨R, hR'⟩ := logRw_anns h
-      unfold hasW at hW ⊢
-      rw [hR', List.any_append, Bool.or_eq_false_iff] at hW
-      exact hW.1
-    obtain ⟨-, hno⟩ := pushF_fold_noW (cf := cf) _ _ p rn _ _ bb hfold'
-    obtain ⟨-, h2, -, h4⟩ := hno hbbW
+    obtain ⟨⟨R0, hR0, hR0p, -, h4⟩, -⟩ := pushF_fold_noW (cf := cf) _ _ p rn _ _ bb hfold'
     obtain ⟨⟨a, h1⟩, h3⟩ := logRw_facts h
-    rw [h1, h2]
-    exact ⟨⟨_, rfl, by simp⟩, by rw [← h4]; exact h3⟩
+    rw [h1, hR0]
+    refine ⟨⟨R0 ++ [(p, a)], by simp, fun x hx => ?_⟩, by rw [h4] at h3; exact h3⟩
+    rcases List.mem_append.mp hx with hx | hx
+    · exact (hR0p x hx).1
+    · rw [List.mem_singleton.mp hx]
 
 end Chain
 
@@ -1890,23 +1891,18 @@ theorem bpass_go_last (rn : BRun K) (sub : List (ExprK K)) (sub0 : List (ExprK K
 creation positions of the last state extend each earlier state's, by visits at later positions, and
 so does the ledger. -/
 theorem chain_prefix (rn : BRun K) (sub : List (ExprK K)) (sub0 : List (ExprK K₀)) :
-    ∀ (ps : List ℕ) (b : BSt K₀ K), hasW (lastGo cf rn sub sub0 ps b) = false →
+    ∀ (ps : List ℕ) (b : BSt K₀ K),
       (∃ R, (lastGo cf rn sub sub0 ps b).anns = b.anns ++ R ∧ ∀ x ∈ R, x.1 ∈ ps) ∧
       (∃ E, (lastGo cf rn sub sub0 ps b).epos = b.epos ++ E ∧ ∀ q ∈ E, q ∈ ps) ∧
       (∃ Lr, (lastGo cf rn sub sub0 ps b).L = b.L ++ Lr)
-  | [], b, _ => ⟨⟨[], by simp [lastGo], by simp⟩, ⟨[], by simp [lastGo], by simp⟩, ⟨[], by simp [lastGo]⟩⟩
-  | p :: ps, b, hW => by
-    simp only [lastGo] at hW ⊢
+  | [], b => ⟨⟨[], by simp [lastGo], by simp⟩, ⟨[], by simp [lastGo], by simp⟩, ⟨[], by simp [lastGo]⟩⟩
+  | p :: ps, b => by
+    simp only [lastGo]
     cases h : bstep cf rn sub sub0 b p with
     | go b' =>
-      rw [h] at hW
       simp only
-      obtain ⟨⟨R, hR, hRp⟩, ⟨E, hE, hEp⟩, ⟨Lr, hLr⟩⟩ := chain_prefix rn sub sub0 ps b' hW
-      have hW' : hasW b' = false := by
-        unfold hasW at hW ⊢
-        rw [hR, List.any_append, Bool.or_eq_false_iff] at hW
-        exact hW.1
-      obtain ⟨⟨R1, hR1, hR1p⟩, hE1⟩ := bstep_go_facts h hW'
+      obtain ⟨⟨R, hR, hRp⟩, ⟨E, hE, hEp⟩, ⟨Lr, hLr⟩⟩ := chain_prefix rn sub sub0 ps b'
+      obtain ⟨⟨R1, hR1, hR1p⟩, hE1⟩ := bstep_go_facts h
       obtain ⟨R2, hR2, -⟩ := bstep_go_grow h
       refine ⟨⟨R1 ++ R, by rw [hR, hR1, List.append_assoc], fun x hx => ?_⟩, ?_, ⟨R2 ++ Lr, by
         rw [hLr, hR2, List.append_assoc]⟩⟩
@@ -1958,12 +1954,12 @@ theorem walk_W (hι : Function.Injective cf.ι) (hcomp : Compat S C)
       rw [h] at hW hfix
       simp only at hW hfix ⊢
       set F := lastGo cf rn (e₀.mapC cf.ι).subterms e₀.subterms ps b'
-      obtain ⟨⟨R, hR, hRp⟩, ⟨E, hE, hEp⟩, ⟨Lr, hLr⟩⟩ := chain_prefix rn _ _ ps b' hW
+      obtain ⟨⟨R, hR, hRp⟩, ⟨E, hE, hEp⟩, ⟨Lr, hLr⟩⟩ := chain_prefix rn _ _ ps b'
       have hW' : hasW b' = false := by
         unfold hasW at hW ⊢
         rw [hR, List.any_append, Bool.or_eq_false_iff] at hW
         exact hW.1
-      obtain ⟨⟨R1, hR1, hR1p⟩, -⟩ := bstep_go_facts h hW'
+      obtain ⟨⟨R1, hR1, hR1p⟩, -⟩ := bstep_go_facts h
       have hsort' := List.pairwise_cons.mp hsort
       -- positions of `b'`'s visits are at most `p`, below every later position
       have hpos' : ∀ pa ∈ b'.anns, ∀ q ∈ ps, pa.1 < q := by

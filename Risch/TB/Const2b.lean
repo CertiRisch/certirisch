@@ -84,12 +84,12 @@ theorem walk_const (hι : Function.Injective cf.ι) (C : CExp L) (hcomp : Compat
       rw [h] at hW hfix hT
       simp only at hW hfix hT ⊢
       set F := lastGo cf rn (e₀.mapC cf.ι).subterms e₀.subterms ps b'
-      obtain ⟨⟨R, hR, hRp⟩, ⟨E, hE, hEp⟩, ⟨Lr, hLr⟩⟩ := chain_prefix rn _ _ ps b' hW
+      obtain ⟨⟨R, hR, hRp⟩, ⟨E, hE, hEp⟩, ⟨Lr, hLr⟩⟩ := chain_prefix rn _ _ ps b'
       have hW' : hasW b' = false := by
         unfold hasW at hW ⊢
         rw [hR, List.any_append, Bool.or_eq_false_iff] at hW
         exact hW.1
-      obtain ⟨⟨R1, hR1, hR1p⟩, -⟩ := bstep_go_facts h hW'
+      obtain ⟨⟨R1, hR1, hR1p⟩, -⟩ := bstep_go_facts h
       have hsort' := List.pairwise_cons.mp hsort
       have hpos' : ∀ pa ∈ b'.anns, ∀ q ∈ ps, pa.1 < q := by
         intro pa hpa q hq

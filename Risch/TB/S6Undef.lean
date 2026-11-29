@@ -45,7 +45,7 @@ theorem bstep_undef_anns {rn : BRun K} {sub : List (ExprK K)} {sub0 : List (Expr
     | exact (apply_ne_undef h).elim
     | (have hfold' : List.foldl (pushF cf sub sub0 p rn) _ _ = BR.go _ := ‹List.foldl _ _ _ = _›
        obtain rfl := logRw_fail_st h
-       obtain ⟨⟨R, hR, -⟩, -⟩ := pushF_fold_noW (cf := cf) _ _ p rn _ _ _ hfold'
+       obtain ⟨⟨R, hR, -, -, -⟩, -⟩ := pushF_fold_noW (cf := cf) _ _ p rn _ _ _ hfold'
        exact ⟨R, hR⟩)
     | exact (pushF_fold_ne_undef (cf := cf) _ _ p rn _ _ bf (by intro b h'; cases h') h).elim
 
