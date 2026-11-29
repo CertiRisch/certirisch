@@ -1158,4 +1158,75 @@ theorem visit_ShOK {e : ExprK K} {sub : List (ExprK K)} (hsub : sub = e.subterms
 
 end VisitSh
 
+/-! ## Argument (i) at a split -/
+
+section SplitArg
+
+open Risch.Analytic
+
+local notation "tp" => CPolynomial.toPoly
+
+variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀] [Field K] [DecidableEq K]
+  [CharZero K] [ConstSpan K] {φ : K₀ →+* K} {z₀ : ℂ} {κ'' : K₀ →+* M z₀} {S : ExpLog (M z₀)}
+  {e₀ : ExprK K₀}
+
+/-- **Argument (i)**: in class, at a split, the new base stays in class and every witness is a
+level-0 piece with `WitOK` or `X` at an exp level (covered). -/
+theorem split_arg (hι : Function.Injective φ) (κ : K₀ →+* ℂ)
+    (hκ : ∀ c, κ'' c = algebraMap ℂ (M z₀) (κ c)) (hSP : ∀ y ∈ S.P, ANZ y)
+    (hdef : e₀.Defined κ'' S (X z₀)) (hsf : ∀ y ∈ e₀.subterms, (sfShape y).2 = true)
+    {b : BSt K₀ K} (I : RI φ κ'' S e₀ b.s) (hS : SInv φ (e₀.mapC φ).subterms b.s)
+    (hSh : ShOK (e₀.mapC φ).subterms b.s) (hB : ∀ e ∈ b.base, PQ φ κ z₀ b.s.T e.1.1 e.1.2)
+    {p : ℕ} {c : ExprK K} {v : LvlK K b.s.n} (hn : (e₀.mapC φ).subterms[p]? = some (.log c))
+    (hg : b.s.get (posOf (e₀.mapC φ).subterms c) = some v) (hv0 : v ≠ 0)
+    (hsp : spanQS b.s.T.w (b.s.T.D v / v) = none) :
+    (∀ e ∈ (splitIn b.base (decompLv b.s.n v).1).1, PQ φ κ z₀ b.s.T e.1.1 e.1.2) ∧
+      ∀ u ∈ (splitIn b.base (decompLv b.s.n v).1).2, WitOK φ κ'' S e₀ u ∨ CovX b.s.T u := by
+  have hsf' : ∀ y ∈ (e₀.mapC φ).subterms, (sfShape y).2 = true := by
+    intro y hy
+    rw [subterms_mapC hι] at hy
+    obtain ⟨y₀, hy₀, rfl⟩ := List.mem_map.mp hy
+    rw [sfShape_mapC]; exact hsf y₀ hy₀
+  obtain ⟨node₀, hn₀, he⟩ := getElem?_subterms_mapC hι hn
+  cases node₀ <;> simp [ExprK.mapC] at he
+  rename_i b₀
+  subst he
+  have hx : xFreeE (ExprK.log (b₀.mapC φ)) = false := by
+    by_contra hx; simp only [Bool.not_eq_false] at hx
+    exact xf_log_none rfl hS hn hg hsp _ hn hx
+  have hcb := (shape_log hx).2 (hsf' _ (List.mem_of_getElem? hn))
+  have hm := ((child_sh rfl hS hSh hn (by simp [ExprK.children]) hg).2 hcb).resolve_left hv0
+  obtain ⟨hact, -, -⟩ := I.child hι hn₀ (by simp [ExprK.children]) hg
+  rw [sfShape_mapC] at hcb
+  obtain ⟨v₀, c', γ, hvc, hev⟩ := hact.Fv hcb
+  have hdP : b₀.eval κ'' S (X z₀) ∈ S.P := (defined_of_mem hdef (List.mem_of_getElem? hn₀)).2
+  have hAN := hSP _ hdP
+  have hγ : γ ≠ 0 := fun h0 => hAN.ne_zero (by rw [hev, h0]; simp [cc])
+  have hA : ANZ (I.φ₀ v₀) := by
+    have : I.φ₀ v₀ = algebraMap ℂ (M z₀) γ⁻¹ * b₀.eval κ'' S (X z₀) := by
+      rw [hev, ← mul_assoc, ← map_mul, inv_mul_cancel₀ hγ, map_one, one_mul]
+    rw [this]; exact (ANZ.cc (inv_ne_zero hγ)).mul hAN
+  have hpc := pieces_NV κ hκ hSP I hm hvc hA
+  have hspec := (decompLv_spec b.s.n v hv0).1
+  obtain ⟨hB', wsP, hws, hwP⟩ := BC.splitIn_closed (PQ φ κ z₀ b.s.T) (insertLv_PQ b.s.T) _ _ hB
+    (fun x hx => by
+      have hgood := (hspec x hx).2
+      rcases hpc x hx with h1 | ⟨a, ha, hnv⟩
+      · rcases x with ⟨⟨_ | j, a⟩, e⟩
+        · exact h1.elim
+        · have h2 : (tp (show Poly (LvlK K j) from a)).natDegree ≠ 0 := Nat.pos_iff_ne_zero.mp hgood.2.1
+          exact ⟨⟨h1.2, h1.1⟩, by rwa [← CPolynomial.natDegree_toPoly] at h2⟩
+      · rcases x with ⟨⟨j, a'⟩, e⟩
+        simp only at ha
+        cases ha
+        have h2 : (tp (show Poly K from a)).natDegree ≠ 0 := Nat.pos_iff_ne_zero.mp hgood.2.1
+        exact ⟨hnv, by rwa [← CPolynomial.natDegree_toPoly] at h2⟩)
+  refine ⟨hB', fun u hu => ?_⟩
+  rw [hws] at hu
+  obtain ⟨⟨_ | j, a⟩, hpc', rfl⟩ := List.mem_map.mp hu
+  · exact Or.inl (witOK_of_NV κ hκ (hwP _ hpc').1)
+  · exact Or.inr ⟨j, a, rfl, (hwP _ hpc').1.1, (hwP _ hpc').1.2⟩
+
+end SplitArg
+
 end Risch.TB.AI
