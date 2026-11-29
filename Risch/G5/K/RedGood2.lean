@@ -9,8 +9,7 @@ import Risch.G5.K.RedBasic
 `main`'s `RedGood` reads `ℚ → ℚ_p`; here `σ₀ : K →+* ℚ_[R.p]` with `R.Realizes σ₀` at a service prime
 `R`: `redPolyσ σ₀` is a ring map on `σ₀`-integral polynomials commuting with `d/dx`; from
 `goodRed5K R n f gw`, `f̄` and `f` (over `𝕂`, through `embσ σ₀`) have simple roots; a `p`-unit
-coefficient survives reduction. `two_le_of_mod` is `main`'s (it is about `p` only), copied so that this
-chain imports no `ℚ` proof module.
+coefficient survives reduction. (`two_le_of_mod` is `main`'s, moved to `Risch.G5.Base.RedGood`.)
 -/
 
 set_option linter.unusedSectionVars false
@@ -27,12 +26,6 @@ variable {p : ℕ} [hp : Fact p.Prime]
 
 local notation "𝕂" => PadicAlgCl p
 local notation "ι" => algebraMap ℤ_[p] ℚ_[p]
-
-lemma two_le_of_mod (n : ℕ) (h : p % n = 1) : 2 ≤ n := by
-  rcases n with _ | _ | n
-  · rw [Nat.mod_zero] at h; exact absurd h hp.out.one_lt.ne'
-  · rw [Nat.mod_one] at h; exact absurd h zero_ne_one
-  · omega
 
 variable (σ₀ : K →+* ℚ_[p])
 
