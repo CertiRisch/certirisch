@@ -339,6 +339,12 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       Why: `routecheck` re-checks only the R5 entries that finish within
       600 s; the 7 slower `g0f` answers (929–1,199 s) are checked by this
       run alone (ADR 0031 amendment R §8).
+    - **Commits a self-test replays stay referenced** (lead, 2026-11-29): each has a ref under
+      `refs/keep/` (`git update-ref refs/keep/<test>-<what> <sha>`), pushed to `origin`, added in the
+      same change that starts replaying it. Today: `refs/keep/test_preflight-rat6c-before` (`e20a78d`)
+      and `-fixed` (`7ad4843`). Why: `test_preflight.sh` replayed `bf12fef`, an unpushed gate merge, and
+      a `git gc` in the shared repository pruned it on 2026-11-29, failing every gate's host self-test
+      (record `e580337a`).
     - After any change to a script reachable from CI (anything `ci.yml` or
       `scripts/fullsuite.sh` runs or imports, not only `scripts/ci_local*`
       and `ci.yml`), run `scripts/test_ci_local.sh`,
