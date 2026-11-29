@@ -3,9 +3,9 @@
 `Test/Adr55Statements.lean` restates ADR 0055's signed-off stage-1 statements (TB-S0a, TB-S0b, TB-S1,
 TB-S2a, TB-S2, TB-S3–TB-S5, TB-S10a, TB-S10, TB-S11 as restated, the guard) and stage 2a's (TB-S7,
 TB-S12b, TB-S12c; TB-S12a and TB-S12 as restated; the new pin `buildFQ_ne_internal`), stage 2b-ii-a's
-new pin `buildFQ_undefined`, stage 2b-ii-a′'s TB-S6 and TB-S8a, each proved by the repository theorem
-of the same name with `#same_type` and `#same_binders`; pins stage 2b's remaining statement (TB-S8) as
-a stated proposition; and pins every definition,
+new pin `buildFQ_undefined`, stage 2b-ii-a′'s TB-S6 and TB-S8a, and stage 2b-ii-b's TB-S8, each proved
+by the repository theorem of the same name with `#same_type` and `#same_binders` (no stated
+propositions remain); and pins every definition,
 structure and inductive of `Risch/TB/{Check,Builder,Interface}.lean` (copies equal to the
 repository's: `rfl`, the equation lemmas, `#same_inductive`, the field defaults). This script shows the
 check has teeth (CLAUDE.md rules 9, 9b), in four parts:
@@ -55,9 +55,11 @@ STAGE1 = ["liftPair_resp", "liftFn_hom", "LvlK.mapF_hom", "npowBGo_eq", "npowB_e
 STAGE2A = ["absorbed_nonvacuous", "charged_le", "reached_charged_kinds", "loopStep_fresh",
            "fuelOf_sufficient", "buildFQ_ne_internal", "buildFQ_undefined",
            # stage 2b-ii-a′ (TB-S6, the draft's text; the lead, 2026-11-29) and TB-S8a (the lead, 2026-11-29)
-           "buildFQ_refused_meaning", "sfIn_towerSF"]
+           "buildFQ_refused_meaning", "sfIn_towerSF",
+           # stage 2b-ii-b (TB-S8, the draft's text; the lead, 2026-11-29)
+           "buildFQ_complete"]
 # stage 2b's, still stated propositions (TB-S8a moved to 2b by the lead, 2026-11-28)
-STAGE2 = ["buildFQ_complete"]
+STAGE2 = []  # no stated propositions left (TB-S8 proved in stage 2b-ii-b)
 # The signed-off draft's statements (v5, signed off 2026-11-25), frozen here: the draft lives under
 # the documentation tree, which no check may read (scripts/ci_local/docs_only.sh's tripwire)
 SIGNED = {
@@ -262,6 +264,14 @@ PERTURB = [
      "(e₀ : ExprK (FQ k)) (hsf : sfIn e₀ = true)\n    (c : RepCertC (FQ k) (FQ (k + nEL e₀))) (hb : buildFQ rep k e₀ = .ok c)",
      "(e₀ : ExprK (FQ k)) {hsf : sfIn e₀ = true}\n    (c : RepCertC (FQ k) (FQ (k + nEL e₀))) (hb : buildFQ rep k e₀ = .ok c)",
      "a binder kind (only #same_binders catches it)"),
+    ("TB-S8 buildFQ_complete without hsf",
+     "(X (r : ℂ)) e₀)\n    (hsf : sfIn e₀ = true) : ∃ c, buildFQ rep k e₀ = .ok c := by",
+     "(X (r : ℂ)) e₀) : ∃ c, buildFQ rep k e₀ = .ok c := by",
+     "a hypothesis dropped"),
+    ("TB-S8 buildFQ_complete with hch implicit",
+     "    (hch : ChainTrans (C := ℂ) ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) e₀)\n    (hsf : sfIn e₀ = true) : ∃ c,",
+     "    {hch : ChainTrans (C := ℂ) ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) e₀}\n    (hsf : sfIn e₀ = true) : ∃ c,",
+     "a binder kind (only #same_binders catches it)"),
     ("TB-S6 buildFQ_refused_meaning claiming the rootOverLog meaning for every refusal (false: undefined)",
      "(h : buildFQ rep k e₀ = .error why) : why.Meaning e₀ := by",
      "(h : buildFQ rep k e₀ = .error why) : RefuseC.Meaning e₀ .rootOverLog := by",
@@ -314,9 +324,9 @@ TEXT_PERTURB = [
     ("TB-S8a sfIn_towerSF copy (also a compile failure) without hsf",
      "(e₀ : ExprK (FQ k)) (hsf : sfIn e₀ = true)\n    (c : RepCertC",
      "(e₀ : ExprK (FQ k))\n    (c : RepCertC"),
-    ("TB-S8 buildFQ_complete_P without hsf",
-     "(X (r : ℂ)) e₀)\n    (hsf : sfIn e₀ = true),\n    ∃ c, buildFQ rep k e₀ = .ok c",
-     "(X (r : ℂ)) e₀),\n    ∃ c, buildFQ rep k e₀ = .ok c"),
+    ("TB-S8 buildFQ_complete copy (also a compile failure) without hsf",
+     "(X (r : ℂ)) e₀)\n    (hsf : sfIn e₀ = true) : ∃ c, buildFQ rep k e₀ = .ok c := by",
+     "(X (r : ℂ)) e₀) : ∃ c, buildFQ rep k e₀ = .ok c := by"),
     ("buildFQ_ne_internal copy (also a compile failure) for one reason only",
      "(m : String) :\n    buildFQ rep k e₀ ≠ .error (.internal m) := by",
      ":\n    buildFQ rep k e₀ ≠ .error (.internal \"rescale\") := by"),
@@ -329,8 +339,9 @@ TEXT_PERTURB = [
     ("TB-S6 buildFQ_refused_meaning copy (also a compile failure) excusing rootOverLog",
      "(h : buildFQ rep k e₀ = .error why) : why.Meaning e₀ := by",
      "(h : buildFQ rep k e₀ = .error why) : why.Meaning e₀ ∨ why = .rootOverLog := by"),
-    ("TB-S8 buildFQ_complete_P removed", "def buildFQ_complete_P : Prop :=",
-     "def buildFQ_complete_Q : Prop :="),
+    ("TB-S8 buildFQ_complete copy (also a compile failure) without hch",
+     "    (hch : ChainTrans (C := ℂ) ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) e₀)\n    (hsf : sfIn e₀ = true) : ∃ c,",
+     "    (hsf : sfIn e₀ = true) : ∃ c,"),
     ("TB-S1 repOfC_sound copy (also a compile failure) without X′ = 1",
      "∀ (S : ExpLog L) (X : L), X′ = 1 →\n      ∀ κ : K₀ →+* C, (∀ c₀, κ' (ι c₀) = κ c₀) → CertInA",
      "∀ (S : ExpLog L) (X : L),\n      ∀ κ : K₀ →+* C, (∀ c₀, κ' (ι c₀) = κ c₀) → CertInA"),
