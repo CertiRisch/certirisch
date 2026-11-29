@@ -178,4 +178,46 @@ def pw (e : E) (b : K0) : Option (ℕ × ℤ × ℚ) :=
 -- `fallbackC` counts the candidates skipped; the measurement runs report every input that uses it
 #guard (nested ++ [e₃, e₄, e₅]).all fun e => fallbackC (cfFQ repT 0 (nEL e)) e == 0
 
+-- (stage 2b, the lead 2026-11-28, alternative (4)) Probe5: `inv(exp(½·log(x²)) − x)` builds. The
+-- rewrite of `log(x²)` uses the witness generator for `x`, so it gets a fresh entry `σ₀` for some
+-- logarithm of `κ = 1` (at `r = −1`: `σ₀ ↦ −2πi`); `exp(½·log(x²))` gets the exp entry
+-- `σ₁ = E(σ₀/2)` (at `r = −1`: `σ₁ ↦ −1`, so the value `σ₁·x ↦ −x = |x|`). Before, the formal value
+-- was `x` and `inv` refused `undefined` (`0055-draft/s2b/Probe5.lean`).
+def probe5 : E := .inv (.add (.exp (.mul (q (1/2)) (.log (.zpow X 2)))) (.neg X))
+#guard sfIn probe5
+#guard (buildFQ repT 0 probe5).isOk
+#guard match buildFQ repT 0 probe5 with
+  | .ok c => match c.ledger with
+    | [.logK 0 c0 b0 _, .expK 1 a] => c0 == 1 && b0 == 1 &&
+        a == (cfFQ repT 0 (nEL probe5)).σ.getD 0 0 / 2
+    | _ => false
+  | .error _ => false
+
+-- (stage 2b, the lead 2026-11-28, the extended rule) Probe6: once a witness generator exists every
+-- log rewrite gets a fresh entry, so `A₁ = log(exp(½·log(x²))·(−1)·x⁻¹)` no longer reuses `σₑ`
+-- through `splitSym` (its formal value was `λ/2`, its actual value `0`); the input builds
+-- (`0055-draft/s2b/Probe6.lean`).
+def probe6W : E := .mul (.exp (.mul (q (1/2)) (.log (.zpow X 2)))) (.inv X)
+def probe6A : E := .log (.mul (.exp (.mul (q (1/2)) (.log (.zpow X 2)))) (.mul (q (-1)) (.inv X)))
+def probe6 : E := .inv (.add probe6W (.neg (.exp probe6A)))
+#guard sfIn probe6
+#guard (buildFQ repT 0 probe6).isOk
+#guard match buildFQ repT 0 probe6 with
+  | .ok c => (c.ledger.filter fun en => match en with | .logK .. => true | _ => false).length == 2
+  | .error _ => false
+
+-- Probe7 (stage 2b, 2026-11-28): before any witness generator, a ledger entry's constant can
+-- involve an earlier symbol: `x·log(1 + exp 2)` has the ledger `[expK 0 2, logK 1 1 (1 + σ₀)]`
+-- (the support invariant's symbols in creation order)
+def probe7 : E := .mul X (.log (.add (q 1) (.exp (q 2))))
+#guard sfIn probe7
+#guard match buildFQ repT 0 probe7 with
+  | .ok c =>
+    let s0 := (cfFQ repT 0 (nEL probe7)).σ.getD 0 0
+    !(c.visit.any fun pa => match pa.2 with | .genW .. => true | _ => false) &&
+    match c.ledger with
+    | [.expK 0 a, .logK 1 cc b false] => decide (a = 2) && decide (cc = 1) && decide (b = 1 + s0)
+    | _ => false
+  | .error _ => false
+
 end Risch.TB.Build1Tests

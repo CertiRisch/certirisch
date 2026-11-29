@@ -913,6 +913,1400 @@ its 7,800 trigger.
 > passes, start 2b (L2 with TB-S8a's base change, L3 + L4, L5, TB-S8's
 > assembly), trigger 6,300 lines with the checkpoint report at ~3,500.
 
+**Stage 2a merged** (2026-11-28): `5076e01`, record `7c763229` (local CI passed, 36 min).
+
+### Stage 2b: the plan's realization step fails at split pieces (stopped, 2026-11-28)
+
+**Why stopped (stop trigger 5, read for L3/L5).** TB-S8's paper proof (`b5-spike.md` §4.2) needs, at
+every builder state, a realization (I3): a differential ring hom `φ` from the state's level to
+`M(r)` sending each value to its germ (`RealizationK`: a hom on the whole level, `M(r)`'s constants
+`ℂ`). L5 (the fractional case, which excludes `rootOverLog` and the tower rescales, hence `"repeat"`)
+and the `undefined` exits both use it. It does not exist when a split piece vanishes or has a pole at
+`r`: a witness generator `θ_u = log u` needs a primitive of `φ(u)′/φ(u)` in `M(r)`, which has residue
+`ord_r φ(u)`, and meromorphic germs at `r` have no `log (x − r)`.
+
+This happens on in-class `sfIn` inputs, because `decompLv` normalizes level by level (numerator made
+monic, leading coefficient recursed downward), and even coprime pieces can vanish together:
+
+- `a = ((x − 1)·eˣ + 1)²`, `e₀ = exp(½·log a)`, `r = 1` (`a(1) = 1 > 0`): the split's pieces are
+  `x − 1` (a zero at 1) and `t + 1/(x − 1)` (a pole at 1), both with exponent 2 (from `decompLv`'s
+  definition, `Builder.lean:100`);
+- `a = ((eˣ − 1)/x)²`, `r = 0`: the pieces `t − 1` and `x` both vanish at 0, so no normalization of
+  the pieces avoids this.
+
+TB-S8's conclusion holds on both inputs (after the split the exponent is integral, `rwE`). What fails
+is the proof route: a later fractional case on the same run needs `φ` on a level that contains
+these `θ_u`.
+
+**Repairs** (each outside the plan):
+
+1. Realize into `L₁ = M(r)(ℓ)` with `ℓ′ = 1/(x − r)`, a transcendental primitive. Every nonzero germ
+   is `(x − r)ᵐ·h` with `h(r) ≠ 0`, so it has a log in `L₁`. Needs: the derivation on `RatFunc (M r)`
+   and `L₁`'s constants `= ℂ` (residues: `1/(x − r)` is not a derivative in `M(r)`), and logs of
+   nonvanishing analytic germs. ChainTrans is still used in `M(r) ⊂ L₁`.
+2. Move to a nearby point `r′` where all the pieces are analytic and nonzero: an injective
+   differential hom from the germs meromorphic on a common disk to `M(r′)` (identity theorem), and
+   the class's values transported.
+3. A statement change (for example the class at a generic point), which changes the signed-off TB-S8
+   and the interface's `complete`.
+
+**Re-estimate of 2b with repair 1** (raw):
+
+| piece | lines |
+|---|---|
+| `L₁`, constants and logs | 700–1,200 |
+| the realization of partial states, witness generators included | 500–1,000 |
+| L2 (purity, base change) | 600–1,200 |
+| L5 | 300–600 |
+| `undefined`, including `κ₀² = 1` (the partial ledger's positivity) | 300–600 |
+| the `"repeat"` exclusion (splits syntactic; the re-basing across passes) | 300–900 |
+| TB-S8a | 1,300–1,800 |
+| assembly and statement check | 400–700 |
+| **total** | **4,400–8,000** |
+
+Against 6,300.
+
+**The lead's decision (2026-11-28), verbatim:**
+
+> First, machine-check the gap: run the builder compiled (or evaluate
+> decompLv directly) on exp(½·log a), a = ((x − 1)eˣ + 1)², r = 1, and
+> on a = ((eˣ − 1)/x)², r = 0, confirming pieces vanishing or with a pole
+> at r. If confirmed: repair 1: realize into M(r)(ℓ) with ℓ′ = 1/(x − r)
+> (the derivation on RatFunc (M r), constants still ℂ by a residue
+> argument, logs of germs analytic and nonzero at r, ChainTrans
+> transferred), keeping TB-S8 and complete as signed. Stage 2b's trigger
+> rises to 8,000 lines, checkpoint still at ~3,500: if the realization
+> extension alone is using most of the budget by then, stop so we can
+> split 2b. If the gap is not confirmed, stop and report.
+
+**The machine check (2026-11-28; `0055-draft/s2b/Probe2.lean`, `#eval` of `decompLv` over `ℚ`).**
+
+- `a = ((x − 1)·t + 1)²`: the pieces are `t + 1/(x − 1)` (level 1, exponent 2; at `r = 1` it has a
+  pole, as `eˣ + 1/(x − 1)`) and `x − 1` (level 0, exponent 2; it vanishes at 1); the constant is 1.
+- `a = ((t − 1)/x)²`: the pieces are `t − 1` (level 1, exponent 2; `eˣ − 1` vanishes at 0) and `x`
+  (level 0, exponent −2); the constant is 1.
+
+The first gap is confirmed. Repair 1's parts mostly exist already:
+
+- `MonomialExt (M r) (C (1/(x − r)))` is `RatFunc` with `ℓ′ = 1/(x − r)`
+  (`Risch/DifferentialAlgebra/MonomialExt.lean`);
+- `modelNoNewConstants_of_primitive` (Bronstein Thm 5.1.1) gives constants `ℂ` once `1/(x − r)` is
+  not a derivative in `M(r)`, which is a circle-integral argument;
+- `exists_primitive_germ` gives the logs of germs analytic at `r`.
+
+### A second gap: after a split, the realization's image is larger than `F_p` (stopped, 2026-11-28)
+
+**Why stopped (stop trigger 5, L5).** The spike's (I4) says that `φ(level)·ℂ` generates `F_p`
+(`F_p` is `ℂ` with `x` and the earlier subterms' values adjoined). L5 uses it:
+
+1. at a fractional exp node, `ŷ^{M′} = c·Π φ(ρⱼ)^{M′rⱼ}`;
+2. `ŷ` is algebraic over `F_p`;
+3. `ChainTrans` gives `ŷ ∈ F_p`;
+4. purity in the image gives the contradiction.
+
+(I4) is false once the split refines the base. The witness generators are logs of base pieces, and
+the base is finer than the log arguments (`insertF`'s gcds). Machine-checked: `splitIn` on
+`A₁ = (x(x+1))²`, then `A₂ = (x(x+2))²`, pushes `x² + x`, then `x` and `x + 2`; the base has 3
+pieces (`Probe2.lean`). Both splits happen on an in-class input with `exp(½·log A₁)` and
+`exp(½·log A₂)` (values `±x(x+1)`, `±x(x+2)` in `F_p`). The image then contains `log x`, but `F_p`
+contains only `log A₁` and `log A₂`, and `log x` is transcendental over `F_p`: `log x`, `log(x+1)` and
+`log(x+2)` are algebraically independent over `ℂ(x)` (standard; not checked in Lean).
+
+Step 2 then fails whenever a fractional exponent falls on a piece whose image is not in `F_p`.
+Level-0 pieces are rational functions, in `F_p`. A piece at a higher level may involve a witness
+generator `θ_u` on its own.
+
+**Possible repairs** (none in the repository):
+
+- (a) Prove that every base piece's image lies in `F_p`. The pieces of value elements stay in the
+  value subfield: gcd and Yun's algorithm commute with field extension (L2's and TB-S8a's base
+  change), together with a linear change of the log coordinates through the tower's levels. Then
+  L5 holds as planned. New algebra, about 1,000–2,000 lines, uncertain.
+- (b) A Kolchin–Ostrowski-type theorem over the realization field (an exponential algebraic over
+  `F_p(logs)`): it needs derivations on algebraic extensions, which Mathlib does not have; about
+  1,500–3,000 lines.
+- (c) A builder change (a definition change), so that the witness generators span only the log
+  arguments' values; no design yet.
+
+**The lead's decision (2026-11-28), verbatim:**
+
+> Decision: repair (a) for the second gap (each base piece's image lies
+> in F_p, via gcd/Yun commuting with field extension, the L2/TB-S8a
+> base-change machinery, plus the linear change of log coordinates
+> through the levels). First write its paper argument case by case and
+> record it in the ADR; if any case fails, stop. Split 2b now: 2b-i
+> (repair 1's M(r)(ℓ) realization, L2, TB-S8a, repair (a)'s base-piece
+> lemma) and 2b-ii (L3 + L4, L5 on the repaired invariant, TB-S8's
+> assembly), each with its own trigger at its calibrated upper estimate
+> and a midpoint checkpoint. Record in the ADR that TB-S8's proof route
+> has now needed four repairs, and that a further gap in 2b-i's paper
+> argument should prompt reconsidering the statement before more is
+> built. Then start 2b-i.
+
+**TB-S8's proof route has needed two repairs** (corrected 2026-11-28; first recorded as four):
+
+1. the `"repeat"` refusal (TB-S12a, option 2);
+2. the `buildCT` fallback (L1 + L7's three exits).
+
+Repair 1 (the realization in `M(r)(ℓ)`) and repair (a) (the base-piece lemma) answered gap reports
+whose inputs are outside `sfIn` (see "Correction" below), so they are not repairs of TB-S8's
+route. **Lesson:** a counterexample is checked against the statement's hypotheses (here `sfIn`)
+before it is reported as a gap.
+
+The lead's instruction: a further gap in 2b's paper argument should prompt reconsidering the
+statement before more is built.
+
+### Repair (a): the base-piece lemma, the paper argument (2026-11-28)
+
+**Setting.** Take a pass-1 state at an exp or log node `p` on an in-class `sfIn` input.
+
+- In class no pass rescales the tower, by L5 at the earlier passes' states (the induction is over
+  the run). So every `genE` has `d = 1` and `cv = []`, and pass 1 has no shifts. Re-basings
+  (`rescaleE`) change only the ledger's constants.
+- By TB-S8a the tower is symbol-free. We realize the `K₀` mirror,
+  `φ : LvlK K₀ n →+* L`, with `L ⊆ M(r)(ℓ)⁺`, a field with constants `ℂ` (repair 1, iterated once
+  per witness generator if needed).
+- The generators and their images:
+  - `x ↦ X`;
+  - an exp generator `t ↦ ŷ_q·c` (the exp value up to a constant);
+  - an unsplit log generator `θ ↦ v̂_q` (shift `0`);
+  - a witness generator `θ_u ↦` a primitive of `φ(u)′/φ(u)`.
+- By `RealizationK.algebraicIndependent` (regular tower, constants `ℂ`), the images of `x`, all
+  `t`'s and all `θ`'s are algebraically independent over `ℂ`.
+- Write `Φ_j = ℂ(φ(level j))`. Let `Θ` be the `ℚ`-span of the log-type generators and `Θ_{≤j}` its
+  part at levels `≤ j`.
+
+**Step 0 (the shape of `F_p`).** Let `S = {λ ∈ Θ : φ(λ) ∈ F_p}`, a `ℚ`-subspace. Then
+`F_p = ℂ(X, φ(t)'s, φ(S))`.
+
+- (⊇) The `t`'s images are exp values up to constants, and `φ(S) ⊆ F_p` by definition.
+- (⊆) By induction on the visits, each value lies in the right side:
+  - an exp value (`rwE`) is a constant times `Π t^k·Π ρ^k`, where `ρ` ranges over log arguments
+    (values) and base pieces (in `F_p` by this lemma at earlier states: an induction in time);
+  - a log value (`rwL`) is `(Σ_{log} kθ)/N + (Σ_{exp} k·v_exp)/N + const`, with the exp
+    arguments `v_exp` values, so its `θ`-part lies in `S`;
+  - the other nodes are field operations.
+
+**Step 1 (intersections).** Take a `ℚ`-basis of `Θ` adapted to both `S` and `Θ_{≤j}`: a basis of
+`S ∩ Θ_{≤j}`, extended to bases of `S` and of `Θ_{≤j}`, then to all of `Θ`. Rational forms
+independent over `ℚ` stay independent over `ℂ`, so their images are coordinates, algebraically
+independent together with `X` and the `t`'s. For purely transcendental extensions,
+`ℂ(A)(Y_I) ∩ ℂ(A)(Y_J) = ℂ(A)(Y_{I∩J})`. Hence
+`F_p ∩ Φ_j = ℂ(X, t_{≤j}, φ(S ∩ Θ_{≤j})) =: W_j`.
+
+**Step 2 (the pieces, by the kind of level `j`'s variable `g_j`).** A level-`j` piece of an element
+`v` with `φ(v) ∈ W_j` is a squarefree factor, over `Φ_{j−1}`, of `v`'s reduced numerator or
+denominator as a polynomial in `g_j`, made monic. Its leading coefficient recurses to level `j − 1`.
+
+- **(i) `j = 0`, `g_0 = x`.** `W_0 = ℂ(X)`, and every piece is a polynomial in `x` over `K₀`, so its
+  image is in `ℂ(X) ⊆ F_p`. ✓
+- **(ii) `g_j = t`, an exp generator.** `Θ_{≤j} = Θ_{<j}` and `φ(t) ∈ F_p`, so `W_j = W_{j−1}(t)`.
+  Write `φ(v) = N(t)/D(t)` with `N` and `D` coprime over `W_{j−1}` and `D` monic.
+  - Coprimality, monicity and Yun's decomposition (gcds and the `t`-derivative) are unchanged by the
+    field extension `W_{j−1} ⊆ Φ_{j−1}`. So the reduced form over `Φ_{j−1}` is the same, and the
+    pieces lie in `W_{j−1}[t]`.
+  - The leading coefficient `lc(N)` lies in `W_{j−1}`, which is (i)–(iv) at `j − 1`. ✓
+- **(iii) `g_j = θ`, an unsplit log generator.** `φ(θ) ∈ F_p`, so `θ ∈ S` and
+  `S ∩ Θ_{≤j} = (S ∩ Θ_{<j}) ⊕ ℚθ` (the modular law), so `W_j = W_{j−1}(θ)`. Then as in (ii). ✓
+- **(iv) `g_j = θ_u`, a witness generator.** `Θ_{≤j}/Θ_{<j}` is one-dimensional, so
+  `S ∩ Θ_{≤j} = (S ∩ Θ_{<j})`, or `(S ∩ Θ_{<j}) ⊕ ℚλ₀` with `λ₀ = θ_u + μ` and `μ ∈ Θ_{<j}` (not
+  necessarily in `S`).
+  - *No extra direction:* `W_j = W_{j−1} ⊆ Φ_{j−1}`, so `v` has degree 0 in `θ_u`. It has no level-`j`
+    pieces (`sqfPieces` drops degree 0), and its leading coefficient `v` recurses to `j − 1`. ✓
+  - *An extra direction:* `W_j = W_{j−1}(λ₀)`, so `φ(v) = N(θ_u + μ)/D(θ_u + μ)` with `N` and `D` in
+    `W_{j−1}[Y]`, coprime, `D` monic. The substitution `Y ↦ θ_u + μ` is a `Φ_{j−1}`-automorphism
+    of `Φ_{j−1}[θ_u]`. It keeps degree, leading coefficient, coprimality and the `θ_u`-derivative,
+    so Yun's output commutes with it. The pieces are `Pᵢ(θ_u + μ)`, where the `Pᵢ` are Yun's
+    factors of `N` or `D` over `W_{j−1}`, with images `Pᵢ(φ(λ₀)) ∈ F_p`. `lc` is in `W_{j−1}`. ✓
+- **(v) The exp generator's own piece** (`X` at its level, `Builder.lean`'s `b.base ++ [(X, true)]`):
+  its image `φ(t) ∈ F_p`. ✓
+- **(vi) `insertF`'s refinement** (`gcdMonic q p`, `q/g`, `p/g`). At level `j`, both `q` and `p`
+  have images in `W_j`. A polynomial in `g_j` whose value lies in `W_{j−1}(γ)` (with `γ = t`, `θ`
+  or `λ₀`, transcendental over `Φ_{j−1}`) is `Q(γ)` with `Q ∈ W_{j−1}[Y]`: its reduced form over
+  `W_{j−1}` stays reduced over `Φ_{j−1}`, and a polynomial has denominator 1. In case (iv), every
+  level-`j` piece is translated by the same `μ`, since `λ₀` is unique up to scaling. The monic gcd
+  and exact quotients commute with the extension and with the translation, so `g`, `q/g` and `p/g`
+  are `G(γ)` with `G ∈ W_{j−1}[Y]`. ✓
+- **(vii) The single-piece split** (`[(_, 1)], [_]`): the argument itself becomes an unsplit
+  generator, case (iii). ✓
+
+**Monotonicity in time.** A piece formed at a split before `p` has its image in `F_{p′} ⊆ F_p`.
+Level `j`'s variable is fixed once created, and `S` only grows. ✓
+
+**Conclusion.** Every base piece's image lies in `F_p`. So in L5 (2b-ii),
+`ŷ^{M′} = c·Π φ(ρⱼ)^{M′rⱼ}` has every `φ(ρⱼ) ∈ F_p`, `ŷ` is algebraic over `F_p`, `ChainTrans`
+gives `ŷ ∈ F_p ⊆ Φ`, and purity in `Φ` (L2) gives the contradiction. No case fails.
+
+**Its Lean dependencies.**
+
+- gcd and Yun's algorithm commute with field homs (`gcdMonic_toPoly_eq_normalize_gcd`, mapped) and
+  with `Y ↦ Y + μ`;
+- the intersection of purely transcendental subfields generated by subsets of independent
+  elements;
+- the adapted basis;
+- Step 0's induction over the walk.
+
+**Not covered here, for 2b-ii.** Excluding `"repeat"` at a re-basing (`(1, p)` charged twice) needs
+the ledger's exp-constant coordinates to stay integral across passes. This has no paper argument
+yet; it is a risk for 2b-ii.
+
+### Stage 2b split (the lead, 2026-11-28)
+
+Raw estimates, with the triggers at the calibrated (×1.5) upper end:
+
+| sub-stage | pieces | raw | trigger | midpoint checkpoint |
+|---|---|---|---|---|
+| **2b-i** | `M(r)(ℓ)` and its constants, logs: 300–600; the realization of partial states, witness generators included: 500–1,000; L2 (purity) with the base change (gcd, Yun under field homs and translations): 600–1,200; repair (a) beyond the base change (Step 0, the adapted basis, the intersections): 800–1,500; TB-S8a's walk induction and builder fact (its part (c) is the base change, counted once): 650–900 | 2,850–5,200 | **7,800** | ~3,900 |
+| **2b-ii** | L3 + L4: 300–600; L5: 300–600; `undefined` and `κ₀² = 1`: 300–600; the `"repeat"` exclusion: 300–900; TB-S8's assembly and the statement check: 400–700 | 1,600–3,400 | **5,100** | ~2,550 |
+
+2b-i is built on branch `adr55-stage2b`.
+
+### Correction (2026-11-28): neither gap arises on `sfIn` inputs (stopped)
+
+**My error.** Both gap reports said the failing inputs were in class. Neither report checked
+`sfIn`, which TB-S8 assumes (`hsf`). Machine-checked (`0055-draft/s2b/Probe3.lean`, `#eval` over
+`ℚ`):
+
+- `sfIn` is `false` on both gap-1 examples. `((x − 1)eˣ + 1)²` and `((eˣ − 1)/x)²` add an exp value
+  to a rational function, which is class `T`.
+- `sfIn` is `true` on gap 2's example (`exp(½·log A₁) + exp(½·log A₂)`).
+
+**Why neither gap arises in `sfIn`.** `sfShape` restricts the shapes:
+
+- `P` is the rational functions of `x` over `K₀`;
+- `F` is products and powers of `P`, `F` (exp values) and `C` (`x`-free constants);
+- an exp's argument is `P`, `S` or `C`;
+- a log's argument is `P`, `F` or `C`.
+
+So by induction over the walk:
+
+1. **Every log argument's value is `c·R(x)·Π t_j^{k_j}`:**
+   - `c` is a `K′`-constant;
+   - `R` is a rational function over `K₀`;
+   - the `t_j` are exp generators.
+
+   An exp value is `genE`'s `t`, or `rwE`'s `e^q·Π t^k·Π a^k`, where the `a` are log generators'
+   arguments, which have this shape again, or level-0 pieces.
+2. **Hence `decompLv`'s pieces are level-0 polynomials** (Yun's factors of `R`'s numerator and
+   denominator) and, at exp levels, the radical `X` (with multiplicity). A log level has degree 0.
+   `insertF`'s refinement keeps both kinds: gcds of level-0 polynomials, and `X` against the base's
+   covered `X`. So every witness generator is `log u` for a squarefree `u ∈ K₀[x]`.
+3. **Gap 1 does not arise.** Where `a` is defined at `r`, `a(r)` is finite and nonzero, and each `t`
+   is analytic and nonzero there (exp of an analytic germ), so `R(r)` is finite and nonzero.
+   `R`'s numerator and denominator are coprime over `ℂ`, because gcd commutes with `κ`. So no piece
+   vanishes at `r`, and gcds of pieces don't either. `log u` has a primitive in `M(r)`
+   (`exists_primitive_germ`), and the realization goes into `M(r)` itself, as planned.
+4. **Gap 2 does not arise.** Each piece's image is in `ℂ(X) ⊆ F_p` (level 0) or is `φ(t) ∈ F_p`. The
+   image can still be larger than `F_p` (gap 2's example creates `log x`), but L5 needs only
+   `F_p ⊆ ℂ(φ(level))` and the pieces in `F_p`, and both hold. Repair (a)'s general argument
+   (above) is correct but not needed in `sfIn`: there, it is item 1's shape lemma.
+
+**Consequences.**
+
+- Repair 1 (`M(r)(ℓ)`, `Risch/TB/LogExt.lean`, 193 lines, `e9c38e33`) is not needed.
+- Repair (a) shrinks to the shape lemma, which is part of TB-S8a's walk induction.
+- The "four repairs" recorded above should read two: the `"repeat"` refusal and the `buildCT`
+  fallback.
+- The 2b split and its triggers were set on the wrong premise; a re-estimate is below.
+
+**Re-estimate of 2b** (raw):
+
+| piece | lines |
+|---|---|
+| TB-S8a: the walk's shape invariant, with item 1 and the `x`-free builder fact; its part (c) reduces to level-0 pieces of symbol-free `R` | 800–1,300 |
+| the realization of pass-1 states in `M(r)`, witness generators included | 500–1,000 |
+| L2 (purity in `ℂ(φ(level))`, the base change to `ℂ`) | 500–1,000 |
+| L3 + L4, L5 | 600–1,200 |
+| `undefined` and `κ₀² = 1` | 300–600 |
+| the `"repeat"` exclusion at re-basings (no paper argument yet) | 300–900 |
+| assembly and the statement check | 400–700 |
+| **total** | **3,400–6,700** |
+
+**The lead's decisions (2026-11-28), verbatim:**
+
+> Decisions: (1) return to the original 2b plan (realization into M(r);
+> the sfIn shape lemma inside TB-S8a's walk induction), un-split, one
+> trigger at 7,000 lines with the ~3,500 checkpoint. First write and
+> record in the ADR the paper arguments for (i) no piece vanishing at r
+> for sfIn inputs and (ii) excluding "repeat" at re-basings on in-class
+> inputs; if either fails, stop. (2) Move LogExt.lean off the build
+> branch into 0055-draft/ as a recorded artifact for the sfIn-widening
+> follow-up. (3) Correct the ADR's "four repairs" to two (the "repeat"
+> refusal and the buildCT fallback), recording that the earlier gap
+> reports used inputs outside sfIn, with the lesson: counterexamples
+> are checked against the statement's hypotheses (here sfIn) before
+> being reported as gaps.
+
+Done:
+
+- (2) `LogExt.lean` is now `0055-draft/s2b/LogExt.lean`, a recorded artifact for the `sfIn`-widening
+  follow-up, and is no longer imported;
+- (3) the repair count is corrected above, with the lesson.
+
+#### (i) No piece vanishes at `r` on `sfIn` inputs (the paper argument; holds)
+
+Fix `κ`, `r` and a log subterm `log a` of an `sfIn` input defined in `cS r`.
+
+1. **Shape** (induction over the walk, `sfShape`). `a`'s value is `c·R(x)·Π t_j^{k_j}`:
+   - `c` is a `K′`-constant;
+   - `R` is a rational function over `K₀`, since `P` values are rational functions of `x` over `K₀`
+     and `C` values are `K′`-constants;
+   - the `t_j` are exp generators;
+   - an `rwE` value is `e^q·Π t^k·Π a′^k`, where the `a′` are log generators' arguments of the same
+     shape or level-0 pieces, so the shape is preserved.
+2. **Pieces.** `decompLv` at a log level sees degree 0 (no pieces). At an exp level it sees the
+   monomial `t^m`, and Yun gives the piece `X` with multiplicity `|m|`. At level 0 it sees `c′·R`,
+   and the pieces are Yun's factors of `R`'s numerator and denominator, made monic, so in
+   `K₀[x]`. `insertLv` at an exp level meets the base's covered `X` (the gcd is `X`, no witness).
+   At level 0 it produces gcds and exact quotients of level-0 pieces, which divide them. So every
+   base piece is `X` at an exp level, or a divisor in `K₀[x]` of `R`'s numerator or denominator
+   for some log argument.
+3. **Nonvanishing.** `a`'s value `â` lies in `(cS r).P = E(A)`, so it is analytic and nonzero at
+   `r`. Each `t_j`'s value is the exp of an argument in `A`, also analytic and nonzero. So
+   `ĉ·κ(R) = â/Π t̂^k` is analytic and nonzero at `r`, with `ĉ ≠ 0`. `κ(R) = κ(N)/κ(D)` with `N`
+   and `D` coprime over `ℂ`, because gcd commutes with the field hom `κ`. So `κ(N)(r) ≠ 0`, and
+   `κ(D)(r) ≠ 0`: otherwise `κ(N)(r) = 0` too, a common root. Every divisor of `N` or `D` is
+   therefore nonzero at `r`, and `X`'s image `t̂` is nonzero at `r`.
+
+So every witness generator `log u` has `u`'s image analytic and nonzero at `r`, and
+`exists_primitive_germ` gives its primitive in `M(r)`. ✓
+
+#### (ii) Excluding `"repeat"` at re-basings on in-class inputs: FAILS (stopped)
+
+**Counterexample, machine-checked** (`0055-draft/s2b/Probe4.lean`, `#eval` of `buildFQ` over
+`FQ 1`, where `γ` is variable 1):
+
+`e₀ = exp(L + γ) + exp(γ/2) + exp(½·L)`, with `L = log(e·x²)` and `e = exp(1)`. Results:
+
+- `sfIn e₀ = true`;
+- `buildFQ repT 1 e₀ = .error (.outOfScope "repeat")`;
+- `passesC = (3, 2)`.
+
+**The run** (traced by hand, consistent with `passesC`):
+
+1. **Pass 1.**
+   - `exp(1)`: a new entry `E₀`, `a = 1`. `L`: an unsplit `genL θ`.
+   - `exp(L + γ)`: `Q = γ` is not in span, so a new entry `f`, `a = γ`.
+   - `exp(γ/2)`: `Q = ½·a_f`, fractional on the exp entry `f` only, so a re-basing: `(1, p″)`
+     is charged and `f`'s divisor becomes 2.
+2. **Pass 2.**
+   - `a_f = γ/2`; `exp(γ/2)` is `rwE`.
+   - `exp(½·L)`: the coefficient `½` on the unsplit `θ` requests the split of `L`: `(2, ℓ)`.
+3. **Pass 3.**
+   - `L` is split: `L = 2θ_x + a_{E₀}`, since `κ = e` is `σ_{E₀}`.
+   - So `exp(L + γ)` has `Q = 1 + γ`, a new `f` with `a_f = (1 + γ)/2` (divisor 2).
+   - `exp(γ/2)`: `Q = γ/2 = a_f − ½·a_{E₀}`, fractional on the exp entry `E₀` only, so a re-basing
+     at `p″` again: `"repeat"`.
+
+**Mechanism.** A split shifts an exp node's constant by an integer multiple of another exp entry's
+exponent. The entry that node created was divided at an earlier re-basing, so the shift becomes
+fractional at the node that asked for the division.
+
+**In class** (paper; `Defined` and `ChainTrans` are not machine-checked). Take `r > 0` and any `κ`
+with `RealK`, where `γ` and `e·x²` are real. Every subterm is defined (`e·x² > 0` near `r`). The
+exp and log values are `e`, `e^{γ/2}` (constants), `Lg(e·x²)` (transcendental), `e^{1+γ}·x²` and
+`√e·x`, all in `F_p`, so `ChainTrans` holds.
+
+**Consequence.** On an in-class `sfIn` input the builder refuses `outOfScope "repeat"`, so TB-S8
+(`buildFQ_complete`) is false as stated. The refusal of option 2 was approved on the premise that
+TB-S8 would show it never happens in class (the lead, 2026-11-27, "TB-S12a").
+
+Without the refusal, by hand: a fourth pass divides `E₀` by 2, and then every coordinate at
+`exp(γ/2)` is integral (`a_f − a_{E₀}`). So the signed-off `loopStep` would build this input in 4
+passes, but it would charge `(1, p″)` twice, which is what the signed-off TB-S12a's invariant 3
+excluded. This is not machine-checked: the pre-option-2 builder was not re-run.
+
+Decisions for the lead (a definition or statement change). For example:
+
+- charge a re-basing per ledger entry divided (the entry's creating position), not per requesting
+  position, and re-prove the fuel bound;
+- or bound re-basings differently;
+- or exclude this case from the class.
+
+**The lead's decision (2026-11-28), verbatim:**
+
+> Decision: direction 1, made concrete. Re-basings are charged to (ledger
+> entry, prime factor of the new divisor); prove the total is bounded by
+> an input-computable measure (each divisor that can arise divides a
+> denominator computed from e₀, e.g. the lcm of the walk's possible
+> rational coefficients), and fuelOf grows by that measure, decided by
+> the input, never the run. First: the paper argument in the ADR,
+> including why Probe4's input now builds; record that the original
+> signed TB-S12a invariant 3 was also false on this input. Then measure
+> on the sample, both families and Probe4 (no answer change except
+> Probe4 now building). Then restate TB-S12a/TB-S12, fuelOf and
+> loopStep's charging as Lean texts, and stop for a short confirmation
+> before building on them.
+
+**The signed-off TB-S12a invariant 3 is also false on Probe4's input.** It said: "a re-basing at
+`p` makes `p`'s exp-constant coordinates integral; later re-basings multiply an entry's divisor,
+splits add only log-constant coordinates (`fr` unchanged)". In Probe4's pass 3, the split of `L`
+adds `a_{E₀}` (an exp-entry coordinate, from `splitSym`'s `nE`) to `exp(L + γ)`'s constant. So
+`exp(γ/2)`'s coordinates become `(−½, 1)` over `[a_{E₀}, a_f]`, and `(1, p″)` is charged a second
+time. (By hand; the pre-option-2 builder was not re-run.)
+
+#### The paper argument for the scheme as decided: not found (stopped before building)
+
+1. **`(entry, prime)` without multiplicity repeats in class.** Take
+   `e₀ = exp(γ) + exp(γ/2) + exp(γ/4)`: every subterm is `x`-free, so `sfIn` holds and the input is
+   in class (constants). By hand:
+   - pass 1: `exp(γ)` creates `f` (`a = γ`), and `exp(γ/2)` (`½` on `f`) divides `f` by 2;
+   - pass 2: `a_f = γ/2`, and `exp(γ/4)` (`½` on `f`) divides `f` by 2 again.
+
+   So `(f, 2)` is charged twice. (The current builder charges `(1, p)` per requesting position and
+   builds this input.)
+2. **With multiplicity** (`(entry, k)` for the `k`-th prime factor of the entry's divisor), the
+   fuel needs a bound `d_{p′} | D(e₀)`. A divisor is a product of denominators of coordinates of the
+   walk's constants `Q_p` over the greedy basis of entries. The `Q_p` change across passes in two
+   ways:
+   - by Probe4's mechanism (a split adds `nE·a_e`, integral, which the entry's divisor makes
+     fractional);
+   - by `genE`'s `try1`/`try2` choice, which can flip once entries are divided: a log value's
+     constant then shifts by `m/N` (`rwL`'s `N`).
+
+   A bound computable from `e₀` would need a lattice-index bound over all of these: no short
+   argument, and a long Lean proof.
+
+#### A proposal instead (a TB-D5 change; the lead's decision): re-basing never repeats, it falls back
+
+When a re-basing at `p` was already charged, take `newE` instead (a new exp entry for `e^Q`), as the
+builder already does when a constant is fractional on a log entry.
+
+- The ledger is then not free. `ranGen` is gated on `ledgerFreeB`, so that certificate's generic
+  answer claims nothing (decision 1).
+- Nothing is refused.
+
+The text (`Builder.lean`, `bstep`'s re-basing branch):
+
+```lean
+              else if !(fr.any (fun j => match L.getD j.1 (.expK 0 0) with
+                  | .logK .. => true | _ => false)) && !(rn.charged.contains (1, p)) then
+                .rescaleE (fr.map fun j => (b.epos.getD j.1 0, (rr j).den)) p b
+              else
+                newE
+```
+
+**Paper argument.**
+
+- **Re-basing is fresh by construction.** `bstep` requests `.rescaleE … p` only when `(1, p)` is
+  not charged, so `loopStep`'s `fresh [(1, p)]` holds and the `"repeat"` branch for re-basings is
+  unreachable on every input.
+- **The statements are unchanged.** The charged list keeps its kinds and positions, so TB-S12a,
+  TB-S12b, TB-S12c, TB-S12 and `fuelOf` keep their current texts. The proofs need one more case:
+  `bstep`'s new condition gives freshness (`loopStep_inr`'s re-basing case).
+- **TB-S8 loses this obligation.** `"repeat"` remains possible only at a tower rescale `(0, p)` and
+  a split `(2, ·)`:
+  - splits are fresh by construction: `rescaleS` lists unsplit positions, deduplicated, and
+    `(2, g)` is charged exactly when `g` joins `splitAt` (a syntactic invariant of `Reached`);
+  - tower rescales do not happen in class (L5, 2b's plan).
+- **Probe4's input builds.** Passes 1 and 2 are as before. In pass 3, at `exp(γ/2)`, `(1, p″)` is
+  charged, so the builder takes `newE`: a new entry `e^{γ/2}`, and the walk ends. That gives a
+  certificate with a non-free ledger, so its generic answer claims nothing.
+- **Expected measurement.** No answer change on the sample and families. Adding the refusal
+  (`4f587da8`) changed no answer, so no sample input reaches a second re-basing at a position, and
+  the fallback replaces only that case. Probe4 changes from `outOfScope "repeat"` to a built
+  certificate. The measurement is not run until the lead chooses.
+
+**The lead's decision (2026-11-28), verbatim:**
+
+> Adopt the fallback: in bstep's re-basing branch, a second re-basing
+> request at the same position takes newE (a new exp entry) instead of
+> restarting (TB-D5 changes; no statement does). Record: TB-S12a's
+> signed invariant 3 was false on Probe4 (splits can add an exp-entry
+> coordinate); the (entry, prime) scheme was set aside because it
+> repeats in class without multiplicity (exp(γ) + exp(γ/2) + exp(γ/4))
+> and has no divisor bound with it; inputs taking the fallback get a
+> non-free ledger, so their generic answer claims nothing: a known
+> answer-level limitation for S2b, in notes/known-debt.md. Measure on
+> the sample, both families and Probe4: no answer change except Probe4
+> now building, and report how many inputs take the fallback. Then
+> continue 2b (TB-S12a/TB-S12's extra case, TB-S8a, L2, L3 + L4, L5,
+> TB-S8) under the 7,000 trigger and 3,500 checkpoint.
+
+**Recorded, as the lead asked:**
+
+- TB-S12a's signed invariant 3 was false on Probe4's input, because a split can add an exp-entry
+  coordinate (above);
+- the `(entry, prime)` scheme was set aside: it repeats in class without multiplicity
+  (`exp(γ) + exp(γ/2) + exp(γ/4)`), and with multiplicity it has no divisor bound (above);
+- inputs that take the fallback get a non-free ledger, so their generic answer claims nothing. This
+  is a known answer-level limitation for S2b: `notes/known-debt.md` § 27 (renumbered from 26 at the merge with main, where 26 was taken).
+
+**The change (TB-D5, `bstep`).** The re-basing branch's condition gains
+`&& !(rn.charged.contains (1, p))`; otherwise it takes `newE`. The existing proofs (L17, Fuel,
+Absorbed, Run1) build unchanged, and `lake build Risch` passes. The statement check is regenerated
+(the `bstep` pin), with one new negative control: the condition removed must not compile.
+
+**Measured (2026-11-28).** The families F0–F2 and G0–G5 have every log identical to the previous run
+(diff 0). Probe4's input now builds (`ok`, 4 passes, 3 charges; `0055-draft/s2b/Probe4_fallback.out`).
+The 200-entry sample is still running (`p_tbdraft_s2bfb.jsonl`). In the previous sample runs
+(`s2fb`, `s2rep`), no entry refused `"repeat"`, so no completed entry is expected to take the
+fallback.
+
+### Stage 2b progress, and TB-S8 is false on a sign (stopped, 2026-11-28)
+
+**Proved since the split decision** (branch `adr55-stage2b`; no `sorry`; axioms `propext`,
+`Classical.choice`, `Quot.sound`; `lake build Risch` passes; 1,956 Lean lines against the merge base):
+
+- `Fuel.lean`: re-basings and splits never refuse `"repeat"` (`loopStep_rescaleE`,
+  `loopStep_rescaleS`, `reached_split`); only a tower rescale can;
+- `BaseChange.lean`: gcd, Yun, `decompLv` and `splitIn` commute with field homs (`yun_polyMapF`,
+  `decompLv_mapF`, `decompLv_cst_mul`, `splitIn_lifts`, `decompLv_lifts`);
+- `SF.lean`: **TB-S8a**, `Risch.TB.sfIn_towerSF`, in the signed-off text. The proof uses:
+  - `TLift`: the derivation and the `w`'s commute with the coefficient map;
+  - the walk invariant `ValOK`/`SInv` by `sfShape` class, kept by every visit and every builder step
+    (`visit_SInv`, `bstep_go_sinv`, `bpass_go_sinv`);
+  - `towEq` for descent certificates and `pass1_replay` for descent-free ones.
+
+**Why stopped.** The remaining TB-S8 work needs actual values tied exactly to formal ones (the
+`undefined` exits). Checking that first found a counterexample. Machine-checked
+(`0055-draft/s2b/Probe5.lean`, `#eval` over `FQ 0`):
+
+`e₀ = inv(exp(½·log(x²)) − x)`. Results:
+
+- `sfIn e₀ = true`;
+- `buildFQ` returns `ok` on `exp(½·log(x²))` alone, and `.error .undefined` on `e₀`;
+- `passesC = (2, 1)`.
+
+**What happens.** The coefficient `½` on `log(x²)`'s generator requests the split, so
+`log(x²) = 2·θ_x` with the witness generator `θ_x = log x`. The exp then has the formal value `x`,
+so `exp(½·log(x²)) − x` is formally 0, and `inv` refuses `undefined`.
+
+**In class** (paper; `Defined` and `ChainTrans` are not machine-checked). Take `r = −1`. Then `x²` is
+positive near `r`, so `log(x²)` is defined, and its value `Lg(x²)` is transcendental over `ℂ(X)`. Its
+half lies in `A`, and `exp(½·Lg(x²)) = |x| = −x` lies in `ℂ(X)`. So `exp(½·log(x²)) − x = −2x ≠ 0`
+near `r`, `inv` is defined, and `ChainTrans` holds. The builder therefore refuses `undefined` on an
+in-class `sfIn` input:
+
+- **TB-S8 is false** (no certificate);
+- **TB-S6's `undefined` clause is false** too: its meaning is "defined in no `cS r` at real
+  parameter values", and this input is defined at `r = −1`.
+
+**Cause.** The split's witness generators are logs of pieces (`log x`). At real points where a piece
+is negative they do not exist in `cS r`, and `log(x²) = 2·log|x|`, not `2·log x`. The formal values
+then lose a sign (`exp(½·log(x²))` is `|x|`, not `x`), so a formal zero need not be an actual zero.
+This is the same sign issue the ledger's absolute flags handle for log constants (`Lg(b²)`), with no
+counterpart for witness generators. The soundness theorems exclude witness generators (`hW`), which
+is why it surfaced only now.
+
+**Options for the lead** (each a definition or statement change). For example:
+
+- the witness generators read as `log|u|`, with sign bookkeeping as for absolute ledger entries,
+  which TB-S1's walk would need to cover;
+- `undefined` refused only without witness generators, else `outOfScope` (TB-S8 still fails on
+  this input);
+- or the class restricted (for example to points where every split piece is positive), a statement
+  change to TB-S8 and the interface's `complete`.
+
+**The lead's request (2026-11-28), verbatim:**
+
+> Before deciding, a short design spike (no library changes): option 1
+> made concrete: witness generators realized as log|u| (same derivative
+> u′/u, so the tower's algebra is unchanged), with exp(k·θ_u) =
+> (ε_u·u)^k for a formal sign constant ε_u (value ±1 fixed by the
+> realization point), recorded as a ledger entry of a new kind. Report:
+> (1) the paper argument that TB-S8 and TB-S6's undefined clause then
+> hold, including Probe5 building; (2) how ε's relation ε² = 1 is used
+> (at realization only, or also by the builder); (3) measured on the
+> sample and families: how many inputs would gain sign entries and so
+> get non-free ledgers (answers claiming nothing), versus today;
+> (4) any alternative you find cheaper. Then stop for my decision.
+
+#### Design spike: signs of witness generators (2026-11-28; no library changes)
+
+**(1) Option 1: the paper argument.**
+
+- **The change.**
+  - A witness push for a piece `u` becomes the step `log(σ_j·u)`: `σ_j` is a fresh symbol, and a
+    ledger entry of a new kind says `σ_j² = 1`.
+  - The derivative is unchanged (`(σu)′/(σu) = u′/u`), so the tower's algebra is unchanged. But the
+    radical is now `σ_j·u`, so every exp rewrite gives `exp(k·θ_u) = (σ_j·u)^k` with no change to
+    `rwE`.
+  - At a real point `r`, `u` is real, analytic and nonzero (argument (i); `κ` is real), so it has a
+    sign `ε_u`. The realization sends `θ_u ↦ Lg(ε_u·u)` (`ε_u·u ∈ P`) and `σ_j ↦ ε_u`.
+- **Exactness.** Every formal value then maps to its actual value:
+  - `E(θ_u) = ε_u·u`, which is the image of the radical;
+  - the log values `Lg(a) = Σ eᵢ·Lg(εᵢ·uᵢ) + Lg|c|` are principal real logs of positive germs, so
+    they are additive, and the absolute flags handle the constant;
+  - the specialization is the partial walk's (`LocalSpec`, as TB-S2a), extended by the witness steps
+    (`extend_log`, with `τ = Lg(ε·u)`).
+- **The `undefined` exits.** A formal zero at an `inv`, `zpow` or `log` argument specializes to an
+  actual zero, which `Defined` excludes. So:
+  - TB-S8 has no `undefined` exit on in-class inputs;
+  - TB-S6's meaning ("defined at no real point") holds, since the formal zero is a zero at every
+    point.
+
+  The `κ₀² = 1` branch is as before (`not_neg_mem_P`).
+- **Probe5 builds.** The witness push for `x` gives the step `log(σx)`, so `log(x²) = 2θ + λ`, where
+  `λ` is a log entry for `κ₀ = σ⁻²`. Then `exp(½·log(x²))` has the value `σ·x` up to `E(λ/2)`, and
+  `inv(σx − x)` is formally nonzero. At `r = −1`, with `σ ↦ −1`, the value is `−x`, which is right.
+- **The cost.** One symbol per witness generator. `J = nEL e₀` has one slot per exp/log position, and
+  one split can produce several pieces, so `J` must grow, by a bound computable from the input (for
+  example the `x`-degree of the log arguments). `J` appears in the signed statements' types
+  (`FQ (k + nEL e₀)` in TB-S6, S7, S8, S8a and `TowerBuilderFQ`), so this is an interface and
+  statement change. The other changes are a TB-D3/TB-D4 change (the `genW` annotation carries the
+  sign symbol's index; `visitC` pushes `log(σ·u)`) and a new ledger kind.
+
+**(2) Where `ε² = 1` is used.** Only at realization (`σ ↦ ±1`). The builder cannot use it: `K′` is a
+field, and in a field `σ² = 1` forces `σ = ±1`, a sign the builder cannot know. So `σ` stays a free
+symbol in the builder, and expressions such as `κ₀ = σ⁻²` get ordinary log entries (still one per
+log position). The cost of the relation is the new ledger kind's meaning, read only by the
+realization.
+
+**(3) Measured** (the families: the spike's runner files under `~/scratch/adr55/s2b/spike/`, at
+`96e3628c`; the sample: the runner's `nW` field in the last full run, `p_tbdraft_s2fb.jsonl`, and in the
+current one so far).
+
+| | inputs | built | with a witness generator | would gain a sign entry (an odd exponent on a witness generator) | of those, free ledgers today |
+|---|---|---|---|---|---|
+| families (F0–F2, G0–G5) | 1,593 | 1,558 | 15 | 14 | 8 |
+| sample | 200 | 164 | 0 | 0 | 0 |
+
+Every input with a witness generator is already answered `withW` (`integrateC`), whose meaning is
+`True`: it claims nothing whatever its ledger. **So neither option changes any answer's claim**;
+only the 8 family certificates' ledger-freedom flag would change.
+
+**(4) A cheaper alternative: branch entries, no new symbols.**
+
+- **The change.** Realize a witness generator as a complex logarithm of `u` near `r` (any analytic
+  branch; `u` is analytic and nonzero at `r`, argument (i)). Then `exp(θ_u) = u` exactly: no sign
+  symbol, and `exp(k·θ_u) = u^k` with complex exp.
+- **What it costs.** The branch shows up only in log rewrites that use a witness generator, as an
+  offset in `2πiℤ` (`Lg(x⁴) = 4·θ_x − 4πi` at `r < 0`). The rule (a TB-D5 change in `logConstAnn`):
+  a log rewrite whose exponent vector touches a witness generator always gets its own fresh log
+  entry for its `κ₀`, even `κ₀ = 1`. That entry's symbol stands for some logarithm of `κ₀` (the
+  branch offset included), read only by the realization. It is at most one entry per log position,
+  so it fits `J = nEL e₀`.
+- **Probe5 builds.**
+  - `log(x²) = 2θ_x + λ` (`λ` a fresh entry, `κ₀ = 1`);
+  - `exp(½·log(x²))` has `Q = λ/2`, fractional on a log entry, so `newE` gives `σₑ = E(λ/2)`, and
+    the value is `σₑ·x`;
+  - `inv(σₑx − x)` is formally nonzero;
+  - at `r = −1`: `λ ↦ −2πi` and `σₑ ↦ −1`, so the value is `−x`.
+- **The `undefined` exits** are as in (1): exact specialization, with complex exp and log on germs
+  in place of `S.E` and `S.Lg` for the witness parts.
+- **Unchanged:** no signed statement, interface, `J`, checker or ledger kind changes. The entry's
+  relaxed meaning matters only for certificates with a witness generator, which claim nothing
+  (`withW`); TB-S1, S2, S7 and S10–S11 exclude them (`hW`).
+- **Answers:** none changes. The same 15 family inputs (at most) gain an entry (`b = 1` is torsion,
+  so `ledgerFreeB` turns false); they already claim nothing.
+- **To check before building:** that `logConstAnn`'s other branches (`logRel`, `κ₀² = 1`) are bypassed
+  for these rewrites, which needs a paper check of TB-S12's charging (none expected: no restart is
+  added); and that the realization's complex-exp bookkeeping for `rwE` matches `combB`'s constants.
+
+**Recommendation: (4).** It removes the counterexample with one builder change (TB-D5), no
+statement or interface change, and changes no answer.
+
+**The lead's decision (2026-11-28), verbatim:**
+
+> Decision: alternative (4): witness generators realized as complex
+> logarithms of u near r (exp(θ_u) = u exactly); in logConstAnn, a log
+> rewrite using a witness generator always gets its own fresh log entry
+> standing for some logarithm, branch offset included (TB-D5; at most
+> one per log position, J unchanged; no statement, interface, checker
+> or ledger-kind change). First, on paper in the ADR: (a) the new
+> entries add no restarts (TB-S12's charging unaffected); (b) the
+> complex-exp bookkeeping for exp rewrites matches the ledger's
+> constants; if either fails, stop. Then build it, Probe5 as a guard
+> (it builds, and σₑ ↦ −1 at r = −1), measure (no answer change; report
+> the families' ledger flags), and continue 2b under the 7,000 trigger.
+
+**The rule (TB-D5, `logConstAnn`).** If the rewrite's exponent vector `k` has a nonzero coordinate
+on a witness generator, the builder appends a fresh entry `logK i 1 κ false` (`i = L.length`,
+`κ = vᴺ / Π ρ^k`, the whole constant, with no `splitSym` or `logRel`), and the rewrite is
+`rwL N k (unitV … i 1)`. Otherwise everything is unchanged. A generator's kind is read from the
+visits (the `j`-th pushing annotation is the `j`-th generator).
+
+#### (a) The new entries add no restarts (holds)
+
+A restart comes from one of three requests: a tower rescale, a split or a re-basing.
+
+- **Tower rescales and splits** are decided by the coefficients of `D v` over the tower's `w`'s at
+  an exp node (`spanQS T.w (T.D v)`). The ledger does not enter:
+  - the tower's steps change only by constants (`genE`'s `q`, chosen through `solveZ` over the
+    ledger, has derivative 0);
+  - every value's derivative is unchanged.
+
+  So these requests are the same as before.
+- **Re-basings** are decided by the coordinates of an exp node's constant `Q` over the ledger
+  (`spanQS` over the entries' exponents; `rescaleE` only when every fractional coordinate is on an
+  exp entry). Compare the runs with and without the rule: the fresh entries' symbols `λ` occur only
+  in their own entries and, linearly (`Q` is additive in the log values), in later constants and in
+  the exp entries made from them. Sending every `λ ↦ 0` is a `ℚ`-linear map from the new run's
+  constants and entries to the old run's. So:
+  - `Q` is in the new span iff it is in the old span, so `newE` versus "in span" is unchanged;
+  - the exp entries' coordinates are the old ones (`spanQS`'s solution is the pivoted one, and each
+    `λ` column is independent: its symbol is fresh);
+  - a `λ` coordinate can only add a fractional coordinate on a log entry, and that sends the node
+    to `newE`, which is not a restart.
+
+  So a re-basing request either stays as it was or becomes `newE`; no restart is added.
+
+The fuel argument (TB-S12) is structural: fresh charges, each bounded by its kind and position. It
+does not depend on these choices. The ledger stays within `J = nEL e₀`: one entry at most per exp or
+log position, as before (`bstep_go_grow`).
+
+#### (b) The complex-exp bookkeeping for exp rewrites matches the ledger's constants (holds)
+
+**The realization at a real point** (no `S.E` or `S.Lg` on the witness parts):
+
+- a witness generator `θ_u ↦ ℓ_u`, an analytic logarithm of `u` near `r` (`u` is analytic and nonzero
+  at `r` by argument (i), so `cexp(ℓ_u) = u`);
+- an unsplit log generator `↦ Lg(â)` (principal: `â ∈ P`);
+- an exp generator `↦ E(v̂)`;
+- a fresh entry's symbol `↦ λ̂ := (N·v̂_log − Σ kⱼ·θ̂ⱼ)`, the log node's actual value against the
+  rewrite (with `c = 1`). By construction `cexp(λ̂) = κ̂ = b̂`.
+
+**An exp rewrite's value.** The formal value is `radProdK k rad · cst(combB σ L m)`, from the
+identity `v = combZ k θ + Q` with `Q = combA σ L m − shK k` (pass 1: no shifts). The actual value is
+`S.E(v̂)` with `v̂ ∈ A` (`Defined`), and `S.E = cexp` on `A`. Since `cexp` is a homomorphism
+`(germs, +) → (germs, ×)` with no branch condition,
+
+`cexp(v̂) = Π cexp(θ̂ⱼ)^{kⱼ} · Π cexp(âᵢ)^{mᵢ}`.
+
+**Each factor is the image of the formal one:**
+
+- `cexp(θ̂ⱼ)` is the radical's image:
+  - an exp generator: `cexp(arg) = t̂`;
+  - an unsplit log generator: `cexp(Lg â) = â`;
+  - a witness generator: `cexp(ℓ_u) = u`;
+- `cexp(âᵢ)` is the entry's `b`-side, which is what `combB` multiplies:
+  - an exp entry: `σ = E(a)`;
+  - a principal log entry: `cexp(c·Lg(b)/c) = b`;
+  - a fresh entry: `cexp(λ̂) = κ̂`;
+  - an absolute entry: `Lg(b²)/2` with `cexp = ±b`. The flag's existing rule (`absEven`: even
+    coefficients only) makes the sign disappear, as before.
+
+So the formal value specializes to the actual value exactly. The log rewrites hold by the choice of
+`λ̂`, and their other entries are as before. The only new ingredient is complex exp and log on germs
+for the witness parts. It is used only by TB-S8/TB-S6's realization, since certificates with a
+witness generator claim nothing (`withW`).
+
+Both checks hold; building.
+
+**Built (`d614f7c7`).**
+
+- **The rule:** `logConstAnn`'s new first branch; its copy `logConstAnn'` and the L17 lemmas are
+  updated (`loneAt_unit`, `unitV_last`, `combB_zeros`). `lake build Risch` passes.
+- **Probe5 builds.** It is a permanent guard in `Test/Adr55Build1.lean`, with ledger
+  `[logK 0 1 1, expK 1 σ₀/2]`: the fresh entry `σ₀` for `κ = 1`, and `σ₁ = E(σ₀/2)`. At `r = −1`,
+  `σ₀ ↦ −2πi` and `σ₁ ↦ −1` (paper).
+- **The statement check** is regenerated (the `logConstAnn` pin), with a new negative control (the
+  rule removed). `scripts/test_adr55_statements.py` passes: 45 perturbed copies and 6 texts rejected,
+  and the refuse-everything builder rejected at `complete` only.
+
+**Measured (the families, against the spike's run at `96e3628c`; runner files under
+`~/scratch/adr55/s2b/spike2/`).** Of 1,593 entries, 1,584 are identical. The 9 that differ are
+exactly the entries where the rule fires, all with a witness generator:
+
+| family entry | before | after |
+|---|---|---|
+| G0 144, G0 462, G1 763, G3 441, G2 602 | `abs n=1 L=0`, free | `gen n=1 L=2`, not free |
+| G3 897 | `abs n=2 L=0`, free | `gen n=2 L=2`, not free |
+| G5 899 | `abs n=1 L=0`, free | `gen n=1 L=3`, not free |
+| G0 588 | `gen n=1 L=1`, free | `gen n=1 L=3`, not free |
+| G2 902 | `gen n=1 L=2`, free | `gen n=1 L=4`, not free |
+
+- **Ledger flags:** all 9 go from a free ledger to a non-free one (the fresh entry's `b = 1` is
+  torsion), and 7 lose their descent. A plausible cause: the positivity witness (`findPosW`) finds
+  none for the exact entry with `b = 1`, so the descent is dropped; not investigated.
+- **Answers:** none changes. All 9 have a witness generator, so `integrateC` answers `withW` (meaning
+  `True`) before and after; no `integral`/`notElementary` flip.
+- **Sample:** no answered entry has a witness generator (`nW = 0` in all 164 of the last full run), so
+  the rule cannot fire there.
+
+#### Exact specialization under alternative (4): one gap in the rule (stopped, 2026-11-28)
+
+**Why it matters.** TB-S8's `undefined` exits need a formal zero to be an actual zero. The route is an
+exact specialization of pass states: the formal values map to the actual germs, the symbols included.
+Under alternative (4) this holds for every rewrite the rule covers ((b) above), but not for one other
+kind of rewrite.
+
+**The gap.** A log rewrite that does not touch a witness generator can still pick up, through
+`splitSym`, an exp entry made from a fresh branch entry. Example: the input contains
+`exp(½·log(x²))`, which creates the branch entry `λ` and then the exp entry `σₑ = E(λ/2)`, and also
+`A₁ = log(exp(½·log(x²))·(−1)·x⁻¹)`.
+
+- `A₁`'s argument is formally `−σₑ`, a constant, so its rewrite has `k = 0`, and the rule does not
+  fire. `splitSym` gives `κ₀ = −1` with exponent 1 on `σₑ`, and a witness generator is present, so
+  the `κ₀² = 1` branch applies, and the formal value is `a_{σₑ} = λ/2`.
+- At `r = −1`, `λ ↦ −2πi` (forced by `exp(½·log(x²)) = −x`), so the formal value maps to `−πi`. The
+  actual value is `Lg(1) = 0`. No choice of symbol values makes both `exp(½·log(x²))` and `A₁` exact.
+
+**Machine-checked** (`0055-draft/s2b/Probe6.lean`, `#eval` over `FQ 0`):
+
+`e₁ = inv(exp(½·log(x²))·x⁻¹ − exp(A₁))`. Results:
+
+- `sfIn e₁ = true` and `buildFQ` returns `ok`;
+- the ledger is `[logK 0 1 1, expK 1 σ₀/2, expK 2 σ₀/2]`: `λ`, then `σₑ = E(λ/2)`, then a fresh
+  `σ_f = E(λ/2)` for `exp(A₁)`;
+- `A₁`'s rewrite adds no entry: it reuses `σₑ`, so its formal value is `λ/2`.
+
+So the two exp values are formally `σₑ` and `σ_f`, distinct, and no formal zero forms. At `r = −1`
+their actual values are `−1` and `1`.
+
+**No counterexample found.** A wrong `undefined` needs a formal zero whose actual value is nonzero,
+so a second value with the formal part `λ/2` and a different offset. In the cases I tried, that
+second value always got a fresh symbol, because:
+
+- a rewrite touching a witness generator gets a fresh entry (the rule);
+- an exp node whose constant is an odd multiple of `λ/2` gets a fresh `newE`: `spanQS`'s pivot is the
+  earlier entry `λ`, with a fractional coordinate;
+- an even multiple `n·(λ/2)` reads `λ`'s entry, whose `b = 1`, so its value is 1, which is exact.
+
+So TB-S8 may well hold, but the exact-specialization proof does not go through. A refined invariant
+(values exact up to an offset determined by the run) would be new, uncalibrated work.
+
+**A fix (a TB-D5 extension of the same rule, for the lead).** Once the run has a witness generator,
+every log rewrite gets its own fresh entry for its whole `κ`:
+
+- no `splitSym`, `logRel` or `κ₀² = 1` branch after the first witness generator;
+- before it, everything is unchanged.
+
+Then:
+
+- every log entry after the first witness generator stands for the actual offset at its own node;
+- every earlier entry is principal, with a positive `κ₀` as before;
+- the specialization is exact, and the `κ₀² = 1` branch is reached only without witness
+  generators, where the existing `not_neg_mem_P` argument applies;
+- it fits `J` (at most one entry per log position);
+- it changes no answer: it fires only on runs with a witness generator, and those certificates are
+  `withW` and claim nothing.
+
+The measurement is expected to show the same family entries (at most the 15 with a witness
+generator) gaining entries.
+
+**Stage 2b stands at about 2,130 Lean lines.**
+
+#### The lead's decision on the gap (2026-11-28), verbatim
+
+> Decision: the extended rule: once a run has a witness generator, every log rewrite gets its own
+> fresh entry for its whole constant (TB-D5; before the first witness generator nothing changes,
+> keeping the κ₀² = 1 branch's not_neg_mem_P argument). Prove the exact specialization on it; keep
+> Probe6 as a guard. Check why the 7 family entries lost their descent (confirm or correct the
+> positivity-witness guess) and record it. Measure again: no answer change. Continue 2b under the
+> 7,000 trigger and the 3,500 checkpoint.
+
+**Built (`71a8a620`).**
+
+- **The rule.** `logConstAnn`'s first branch now fires whenever the run's annotations contain a
+  `genW`, not only when the rewrite itself uses one. The copy `logConstAnn'` in `L17.lean` has the
+  same change, and its lemmas still close. `lake build Risch` passes.
+- **Probe6 is a permanent guard** in `Test/Adr55Build1.lean`: `sfIn`, it builds, and the ledger has
+  two log entries (`A₁` gets its own entry).
+- **The statement check** is regenerated (the `logConstAnn` pin). The rule's negative control now
+  replaces the condition together with the `if L.length < cf.J then` line after it, because the
+  condition's text also occurs in the `κ₀² = 1` branch. `scripts/test_adr55_statements.py` passes:
+  45 perturbed copies and 6 texts rejected, and the refuse-everything builder rejected at `complete`
+  only.
+
+**Why 7 family entries lost their descent under alternative (4).** This was diagnosed with `#eval` on
+each entry against `71a8a620` (`~/scratch/adr55/s2b/diag/`). In every case the fresh entry has
+`b = 1`, the mirror `m0` exists, and the tower matches (`towEq`). The guess is **confirmed for 6
+entries and corrected for 1**:
+
+| family entries | cause |
+|---|---|
+| G0 144, G0 462, G2 602, G3 441, G3 897 | **No positivity witness.** The one exact log entry (`b = 1`) has no witness. The ratio condition holds: the log argument's constant is 1, and `q = 1 > 0` for every odd `n` tried. The atom condition fails: the argument's atoms are `x` (repeated), and `posAtom` accepts a non-`exp` atom `t` only when `log t` is a subterm, which `log x` is not here. |
+| G1 763 | **No positivity witness**, for the same reason; the failing atoms are sums (`add`). |
+| G5 899 | **Not positivity.** Both exact log entries have witnesses (`posOK` holds). The mirror check fails instead: the ledgers differ at the exp entry, whose argument in the main pass is the mirror's plus `σ₀/2`, where `σ₀` is the fresh log entry's symbol. This is Probe5's shape (`σ₁ = E(σ₀/2)`). The mirror over `K₀` has no symbols, so it cannot carry `σ₀`. The ledger comparison and the top-value comparison both fail. |
+
+Before alternative (4), all 7 had `L = 0`: the log of a constant-1 argument made no entry, so there
+was nothing to witness and nothing for the mirror to miss. In every case the descent is lost for
+want of a check the checker requires (`posOK`, or the mirror's equality); no check is weakened.
+The answers are unaffected (`withW`).
+
+#### The exact specialization needs symbol values in creation order (2026-11-28)
+
+TB-S8 and TB-S6's `undefined` clause both need the same thing. Take a `loopA` pass that refuses
+`undefined`, and suppose the input is `Defined` at some `(κ, r)`. A specialization of the pass's
+prefix must send every visited value to the actual germ. The formal zero then becomes an actual
+zero, which contradicts `Defined`. (TB-S6's clause, `¬ ValidC e₀`, is claimed for every input, not
+only `sfIn` ones.)
+
+Two facts from reading the builder:
+
+- **Only `loopA`'s passes refuse `undefined`.** Each pass starts with an empty ledger and zero shifts
+  (`bpass … [] [] (some [])`, and `loopA` never sets `rn.shift`). The shifts pass (pass 2) starts
+  from pass 1's whole ledger with nonzero shifts, but `buildCT` falls back to `c1` whenever it fails.
+  So inside a refusing pass, ledger entries and their symbols are created in order, and every
+  generator's shift is `0`.
+- **A ledger entry's constant can involve earlier entries' symbols, even without a witness
+  generator.** This was machine-checked (`0055-draft/s2b/Probe7.lean`): `x·log(1 + exp 2)` is
+  `sfIn`, builds with no `genW`, and has the ledger `[expK 0 2, logK 1 1 (1 + σ₀)]`. Probe5's
+  `expK 1 σ₀/2` is the same shape under alternative (4).
+
+So `walk_specInv`'s hypothesis `LedgerDefined` (every entry's constants come from `ι(K₀)`) fails on
+in-class inputs. The stage-2b plan relied on it ("the Spec2 `walk_specInv` pattern"). The symbol
+values have to be defined in creation order instead: `s₀ = E(2)`, then `s₁ = Lg(1 + s₀)`. Under
+alternative (4), a fresh entry's value is the actual offset at its node, computed from the
+generators' values so far.
+
+That is well defined only if each entry's constants, and each visit's annotation constants, lie in
+`Fₜ`, the subfield generated by `ι(K₀)` and the symbols already created, `σ_{<t}`. Then `ψ` on them
+depends only on `s_{<t}`. Proving this needs a **support invariant on pass states**: every value,
+tower datum and ledger constant lifts along the inclusion `Fₜ → K'`, where `t` is the current ledger
+length. This is a lifting argument, like TB-S8a's (`SInv`, `TLift`), but for every value rather than
+only the symbol-free shapes, and along a field that grows with the ledger. BaseChange.lean's lemmas
+(gcd, Yun, `decompLv` and `splitIn` commute with field homs) apply to the inclusion directly.
+
+**Estimate.** The support invariant: 800–1,200 lines. The triangular construction of `P0`: about 300.
+The specialization invariant (cS r for the values, `expAn` on `AnG` for the identities; the `genW`
+case; the `rwL` cases): about 700. The `undefined` exits, including `κ₀² = 1`: about 300. That is
+2,100–2,500 for this part. With L3 + L4, L5 and the assembly (2,000–2,500), stage 2b would end at
+6,300–7,200 lines, against the 7,000 trigger. Stage 2b stands at about 2,200 lines.
+
+#### The lead's decision (2026-11-28), verbatim
+
+> Go: the support invariant on pass states (each pass's ledger and
+> shifts built only from K₀ and the symbols created so far), symbol
+> values defined in creation order; Probe7 as a guard. Trigger stays at
+> 7,000; report at the ~3,500 checkpoint with a re-projection. Compare
+> the family re-measurement with the earlier run when it finishes
+> (answers and ledger flags) and report with the fallback sample run.
+
+#### The support invariant: built (`f7ce46f0`, `cdf9e886`)
+
+- **Probe7 is a permanent guard** (`2802f35f`, `Test/Adr55Build1.lean`): it is `sfIn`, builds with
+  no `genW`, and has the ledger `[expK 0 2, logK 1 1 (1 + σ₀)]`. A negative control (`b = 1 + 2σ₀`)
+  fails the guard.
+- **`Risch/TB/Support.lean`** (about 900 lines, within the 800–1,200 estimate), along any field hom
+  `φ : F →+* K`:
+  - `SupS`: the tower and the visited values are images, and the shifts are in `φ`'s range;
+  - `LedC`: each entry's own constants (`c` and `b` of a log entry, `a` of an exp entry) are in
+    range, and its index equals its position;
+  - `SymF`: the first `n` symbols are in range.
+
+  The theorems:
+  - **`bstep_sup`**: every builder step's carried state keeps `LedC` using the old symbols alone, and
+    is supported once its own symbols are. New constants come from three places: `constOfK` of
+    lifted data (`cst_mem_range`, `constOfK_mem_range`), `splitSym`'s checked `κ₀ = κ / Πσⱼ^{nⱼ}`
+    (`logConstAnn_sup`), and the visits' own checks (`q − shK = combA`).
+  - **`bpass_go_pinv`**: for a family of subfields `Fs t`, a state with at most `t` entries is
+    supported along `Fs t`, and entry `i`'s constants lie in `Fs i`. A pass either ends in such a
+    state, or its result is a step from one (the refusing step).
+
+  Axioms: `propext`, `Classical.choice`, `Quot.sound`. `lake build Risch` passes.
+
+#### Family re-measurement under the extended rule (`71a8a620`)
+
+All nine family logs (`~/scratch/adr55/s2b/spike3/logs/`) are **byte-identical** to the
+alternative-(4) run at `d614f7c7` (`spike2`). Compared with the run before alternative (4)
+(`spike`), the same 9 entries differ as recorded above.
+
+- **Ledger flags:** unchanged from alternative (4). The 9 entries are not free. 7 have no descent, for
+  the reasons diagnosed above.
+- **Answers:** the runner records the certificate's shape (`abs`/`gen`, `n`, `L`, `nW`, `free`), not
+  the integrator's answer. The rule fires only on runs with a witness generator, and those answer
+  `withW` before and after. So no answer changes, and there is no `integral`/`notElementary` flip.
+
+#### A gap in the proof route: TB-S6's `undefined` clause off `sfIn` after a witness generator (2026-11-28)
+
+**What the specialization needs at a `genW` visit.** The witness generator's value is an analytic
+log of its piece's value `û` at `r`. That exists only if `û` is analytic and nonzero at `r`.
+Argument (i) proves this for `sfIn` inputs: its step 1 uses `sfShape`, and step 3 uses the shapes'
+consequence that every piece is a divisor in `K₀[x]` of a log argument's numerator or denominator, or
+`X` at an exp level.
+
+**TB-S6's `undefined` clause is claimed for every input** (`¬ ValidC e₀`). Off `sfIn`, after the
+split pushes a witness generator, a piece can vanish at `r` while the log argument stays in `P`. For
+example, two pieces whose zeros cancel once the symbols are specialized. The exact specialization
+then stops at that `genW`. A later formal zero (`inv`, `zpow`, `log` of formal `0`) has no proof
+route.
+
+**This is not a counterexample.** Mathematically the clause is still likely true: the identity holds
+at nearby points where the pieces don't vanish, and it carries over by continuation. But that route
+(the semantics of `cS` near `r`, and the identity theorem) is new work, estimated at 800–1,500 lines.
+
+**The same visits, in class.** Argument (i)'s step 2 (in class, every piece is in `K₀[x]` or is `X`
+at an exp level) also makes the witness generators' values canonical: they are a polynomial over
+`κ(K₀)` evaluated at `X`, or the exp generator's own value. That fixes the fresh symbols' values in
+creation order. Step 2 is not part of TB-S8a, which shows only that pieces lift along `ι`. It needs
+its own proof, estimated at 300–500 lines.
+
+**Options for the off-`sfIn` case** (the lead's decision):
+
+- **(A) Definition change (TB-D5)**, like v5's rule for `rootOverLog`: off `sfIn`, a formal-zero
+  refusal after a witness generator answers `outOfScope "not sfIn"`, which claims nothing. Measured:
+  no sample or family entry refuses `undefined` (0 of 169 sample entries so far, 0 family entries),
+  so no answer changes. Cost: small.
+- **(B)** Prove the continuation route: 800–1,500 lines.
+- **(C)** Restrict TB-S6's `undefined` clause to `sfIn` inputs (a statement change).
+
+Recommended: (A).
+
+**Re-projection (under (A)).** Stage 2b stands at **2,976** Lean lines under `Risch/`. Remaining:
+
+| part | lines |
+|---|---|
+| specialization before the first witness generator (reuse `SpecInvC.visit` with `S = cS r` and principal symbol values) | ~400 |
+| symbol values in creation order, and `P0` (`exists_psi`) | ~300 |
+| after the first witness generator: complex identities, the `genW` case, fresh `rwL`, step 2's shapes, argument (i)'s nonvanishing, and the values' agreement in creation order | 1,200–1,600 |
+| the `undefined` exits, including `κ₀² = 1` | ~300 |
+| L3 + L4, L5, TB-S8's assembly | 2,000–2,500 |
+
+That gives **7,200–8,100**, over the 7,000 trigger. Under (B), add 800–1,500.
+
+#### The lead's decisions (2026-11-28), verbatim
+
+> Decisions: (A): TB-D5: off sfIn, a formal-zero refusal after a
+> witness generator answers outOfScope "not sfIn" (decided by the
+> input; claims nothing); record it with the v5 rootOverLog precedent.
+> Split 2b: 2b-i = the specialization before and after the first
+> witness generator, symbol values in creation order, argument (i)'s
+> shape claim (pieces are K₀[x] polynomials or X, proved on its own),
+> and the undefined exits, completing TB-S6; its own statement check
+> and gate, trigger at the current projection's top for this part
+> (~5,100 total for 2b-i). 2b-ii = L3 + L4, L5, TB-S8's assembly, own
+> trigger at 3,500 lines. Measure (A): no answer change. Continue 2b-i.
+
+#### Option (A), built
+
+**The rule (TB-D5, `buildCT`).** It extends v5's `rootOverLog` rule (review of v4, L-2). That rule
+claims `rootOverLog` only on `sfIn` inputs and answers `outOfScope "not sfIn"` off them. Now the same
+holds for an `undefined` refusal whose state has a witness generator among its pass's annotations:
+
+```lean
+(.error (if (w = .rootOverLog ∨ (w = .undefined ∧
+    b.anns.any (fun pa => match pa.2 with | .genW .. => true | _ => false))) ∧ sfIn e₀ = false
+  then .outOfScope "not sfIn" else w), b, 0)
+```
+
+- **Why.** Off `sfIn`, the meaning of `undefined` (`¬ ValidC e₀`) has no proof route after a witness
+  generator. Argument (i) holds only on `sfIn` inputs.
+- **What it claims.** Nothing: `outOfScope` means `True`.
+- **What it touches.** `sfIn` is decided on the input, as in v5's rule. Whether a witness generator
+  occurred is read from the refusing pass's state.
+- **Proofs.** All existing proofs go through unchanged, `buildFQ_ne_internal` included.
+  `lake build Risch` passes.
+- **Statement check.** Regenerated: the `buildCT` pin is the only change. A new negative control
+  removes the rule.
+
+**Measured (option (A)).** The families were run against `1a76aee8` in the detached worktree
+`~/scratch/wt-adr55s2bA` (logs in `~/scratch/adr55/s2b/spike4/logs/`). All nine logs are
+byte-identical to the extended rule's run (`spike3`), and all nine files exit 0. The rule only
+rewrites the reason of an `undefined` refusal. No family or sample entry refuses `undefined`, so
+no answer changes.
+
+#### Two probes on option (A) and argument (i) (`0055-draft/s2b/Probe8.lean`, `Probe9.lean`)
+
+- **Probe8.** `inv(exp(½·log(x²)) − x)` is `sfIn` and now builds (`ok`). The builder before
+  alternative (4) (`96e3628c`) refused it `undefined`, although the input is defined at `r < 0`;
+  this is the sign issue that alternative (4) fixed. `inv(x − x)` is `sfIn` and still refuses
+  `undefined` (an honest control). Off-`sfIn` inputs built around `log(x + eˣ)` did not finish within
+  900 s, so there is no machine-checked guard yet for (A)'s new exit.
+- **Probe9, a check of argument (i)'s step 1.** Step 1 says a log argument has only exp generators.
+  The candidate was `exp(½·log((x − 1)/log x))`, whose log argument involves the log generator
+  `log x`. The split then pushes witness generators for both `x − 1` and `log x`, and both vanish at
+  `r = 1`. But the input is **not** `sfIn` (`sfIn = false`; the run answers
+  `outOfScope "not sfIn"`), so it is no counterexample. This matches step 1: a log generator's value
+  is `S`-shaped (symbol-free plus a constant), its inverse makes the product `T`-shaped, and `log` of
+  a `T` value is outside `sfIn`. The lesson on checking `sfIn` first was applied before anything was
+  reported.
+
+#### Re-projection of 2b-i (2026-11-28) and the lead's decision (A′)
+
+**Why 2b-i was re-projected.** After the first witness generator, a fresh entry's value is
+`N·Lg(b̂) − Σ kⱼθ̂ⱼ`. The specialization is only shown to exist, so the generators' values are not
+determined by the earlier symbols. Fixing them needs a constructed specialization and a proof that
+it agrees on earlier constants, about 600–1,000 lines. With it, 2b-i projected to 6,100–6,800
+lines against its 5,100 trigger.
+
+> Decision: (A′): an undefined refusal after a witness generator
+> answers outOfScope (claims nothing) for every input; approved as
+> run-decided because TB-S8 must still show it never occurs in class,
+> so it cannot satisfy complete (record with the "repeat" precedent;
+> the refuse-everything control must still fail exactly at complete).
+> 2b-i keeps only the specialization before the first witness
+> generator and the undefined exits, completing TB-S6; trigger stays
+> 5,100. 2b-ii now also carries the after-witness specialization
+> (showing the exit is unreachable in class, via ChainTrans and the
+> descent if possible); its trigger rises to 4,500 lines, checkpoint at
+> ~2,500. Measure (A′): no answer change. Continue 2b-i.
+
+**Built (TB-D5, `buildCT`).** (A′) replaces (A)'s off-`sfIn` condition. The `rootOverLog` rule of
+v5 is unchanged:
+
+```lean
+(.error (if w = .rootOverLog ∧ sfIn e₀ = false then .outOfScope "not sfIn"
+  else if w = .undefined ∧
+    b.anns.any (fun pa => match pa.2 with | .genW .. => true | _ => false) then
+    .outOfScope "undefined after a witness generator"
+  else w), b, 0)
+```
+
+- **Precedent.** Like `"repeat"`, this refusal is decided by the run and claims nothing
+  (`outOfScope` means `True`). TB-S8 must show it never happens on in-class inputs, which is now
+  2b-ii's work. So a builder that refuses everything still cannot satisfy TB-S8: the statement
+  check's refuse-everything control must fail exactly at `complete`.
+- **Proofs.** `buildC_undefined` now states that the refusing pass has no witness generator, for
+  every input. Two proofs that split on the refusal mapping (`fuelOf_sufficient`,
+  `buildFQ_ne_internal`) were adjusted to the extra branch; their statements are unchanged.
+  `lake build Risch` passes.
+- **Statement check.** Regenerated: only the `buildCT` pin changes. The rule's negative control now
+  removes (A′). `scripts/test_adr55_statements.py` passes: 46 perturbed copies and 6 texts rejected,
+  and the refuse-everything builder rejected at `complete` only, as the decision requires (49
+  compiles).
+
+**Measured (option (A′)).** The families were run against `64b0a29a` in the detached worktree
+`~/scratch/wt-adr55s2bA2` (logs in `~/scratch/adr55/s2b/spike5/logs/`). All nine logs are
+byte-identical to the option-(A) run (`spike4`), and all nine files exit 0. (A′) only rewrites the
+reason of an `undefined` refusal, and no family or sample entry refuses `undefined`, so no answer
+changes.
+
+> Raise 2b-i's trigger to 5,500 lines. Finish the bstep branches, the
+> symbol values in creation order, the undefined exits (including
+> κ₀ = −1) and TB-S6's undefined assembly; then 2b-i's statement check
+> and stop for trust-base sign-off before its gate. Report the G
+> families' (A′) measurement when it finishes.
+
+(the lead, 2026-11-28, verbatim)
+
+> Raise 2b-i's trigger to 5,700 lines. Finish the symbol values in
+> creation order, the pass walk, the undefined exits (κ₀ = −1 included)
+> and TB-S6's undefined assembly; then 2b-i's statement check and stop
+> for trust-base sign-off before its gate. The gate-lock rule for heavy
+> runs is now in CLAUDE.md (at most 8 concurrent jobs); align your
+> memory note with its wording.
+
+(the lead, 2026-11-28, verbatim)
+
+#### 2b-i status at the 5,700 trigger (2026-11-28)
+
+2b stands at **5,564** committed Lean lines under `Risch/` (`11462bf3`). Built and proved, all in
+`Risch/TB/Walk0.lean`, `Spec3.lean`, `Exact.lean` and `Real.lean`, with the standard axioms only:
+
+- **The shadow.** Generator values and the new entries' constants, computed from the actual values
+  and the earlier symbols.
+- **The walk invariant** `WInv` and its step closers, and the dispatcher `apply_W`.
+- **The `bstep` branches** (`newE_W`, `logRw_W`, `bstep_W`).
+- **The chain:** `lastGo`, `chain_prefix`.
+- **The walk** `walk_W` along a pass, with the symbols' values given by the rule `Gsym`; the
+  fixpoint lemma `exists_fix` shows values satisfying the rule exist.
+- **The `κ₀ = −1` exit** (`logRw_undef_W`).
+
+**Not done:**
+
+- **`bstep_undef_W`**, the `undefined` exits at the `bstep` level. Formal zeros at `inv`, `zpow` and
+  `log` reduce to the input's definedness; the log rewrite goes through `logRw_undef_W`; after a
+  split, the pushes fail only `internal` or push nothing. A partial draft is in
+  `~/scratch/adr55/s2b/sup/Walk0_draft_bstep_undef.lean`. Estimate: about 60 lines.
+- **TB-S6's `undefined` assembly.** From `buildC_undefined`, `bpass_go_last` and `walk_W`, with `P0`
+  built from the symbol values (`exists_psi`, `exists_locSpec`), the initial invariant
+  (`SpecInvR.init`), `cS r`'s facts (`cS_div`, `compat_cS`, `defined_iff`), and `exists_fix` applied
+  to `Gsym`. Estimate: about 150 lines.
+- **2b-i's statement check.**
+
+Projection: 2b-i ends at about **5,780** lines, plus the statement check.
+
+> Raise 2b-i's trigger to 5,800 lines, as the final raise: if 2b-i is
+> not done by then, stop and reassess rather than raise again. Finish
+> bstep_undef_W, TB-S6's undefined assembly and 2b-i's statement
+> check; stop for trust-base sign-off before the gate. Record in the
+> ADR that 2b-i's estimates ran ~15% low (triggers 5,100 → 5,800), as
+> calibration evidence for 2b-ii
+
+(the lead, 2026-11-28, verbatim)
+
+**Calibration for 2b-ii.** 2b-i's estimates ran about 15% low: its trigger went 5,100 → 5,500 →
+5,700 → 5,800. Most of the excess was glue that was not in the estimate, namely:
+
+- exposing the generator values from the visit lemma;
+- the shadow's prefix and agreement lemmas;
+- the chain's prefix facts.
+
+2b-ii's estimates should carry a similar allowance for glue.
+
+#### 2b-i stopped at the final trigger (5,800) to reassess (2026-11-28)
+
+**Where 2b-i stands.** `bstep_undef_W` is proved: no `undefined` refusal is possible at an invariant
+state before the first witness generator. It passes its single-file check. Its commit waits for a
+green `lake build`, which waits for a gate to release the lock. With it, 2b stands at **5,672**
+lines.
+
+**The gap found while planning the assembly.** The base specialization (`exists_locSpec`) reads
+`K'` with the zero derivation, so every symbol's value must be a **constant**. The rule `Gsym` gives
+values `E(â)` or `Lg(κ̂)` built from the shadow's germ formulas. Those are constant only because of
+the run's own identities (for example `b̂′ = Σ kⱼθ̂ⱼ′` from the `spanQS` check), and the walk proves
+those identities only under a base specialization that already needs the values to be constant. So
+the argument is circular as it stands.
+
+**The fix.** Induct over the entries: entry `t`'s value is constant by a walk whose base
+specialization uses `s_{<t}` (constant by induction) and zeros above it. `walk_W` and `Gsym_agree`
+already have the shape this needs.
+
+**Remaining:**
+
+| part | lines |
+|---|---|
+| the constancy induction | 150–200 |
+| a failing step only extends the annotations | ~30 |
+| the TB-S6 `undefined` assembly | ~150 |
+| 2b-i's statement check | — |
+
+That is about **330–380** more, so 2b-i would end at about 6,000–6,050 lines. Per the lead's
+instruction this is the final trigger, so 2b-i is stopped here to reassess.
+
+> Decision: option (2). Close 2b-i with what's proved (the walk before
+> the first witness generator, the undefined exits, bstep_undef_W once
+> committed after a green build with the lock free); TB-S6's undefined
+> clause stays pinned as a proposition through 2b-i's gate. Write 2b-i's
+> statement check and stop for trust-base sign-off before its gate.
+> Move the constancy induction (entry by entry, base specialization
+> from s_{<t}, zeros above t), the failing-step extension lemma and
+> TB-S6's undefined assembly to 2b-ii. 2b-ii's trigger becomes 5,000
+> lines, checkpoint at ~2,500, with its estimates scaled by 2b-i's ~15%
+> calibration; write the constancy induction's paper argument in the
+> ADR before any Lean.
+
+(the lead, 2026-11-28, verbatim)
+
+#### The constancy induction (2b-ii; paper argument, before any Lean)
+
+**Setting.** Fix an input `e₀` defined at `(κ, r)` (`RealK κ`), the configuration `cf = cfFQ rep k J`,
+a refusing pass at reached choices with no shifts, and its last `go` state `F = lastGo …`, which has no
+witness generator (`buildC_undefined`, `bpass_go_last`). Let `N = F.L.length`, `L = M(r)`,
+`S = cS r`, and write `G_t(s) = Gsym … F t s` for the rule. Write `s^{(t)}` for `s` truncated below `t`,
+padded with zeros.
+
+**Claim.** There is a vector `s` with these two properties:
+
+- (a) `s_t = G_t(s)` for every `t < N`;
+- (b) every `s_t` is a constant of `L` (`s_t′ = 0`).
+
+**Construction.** Define `s` by recursion on `t`: `s_t := G_t(s^{(t)})`. This is the recursion of
+`exists_fix`. By `Gsym_agree`, `G_t` depends only on `s` below `t`, so (a) holds.
+
+**Proof of (b), by strong induction on `t < N`.** Assume `s_0, …, s_{t−1}` are constants.
+
+1. **The base specialization.** The vector `σ := s^{(t)}` has constant entries: the first `t` by the
+   induction hypothesis, and zeros above. So `exists_psi` (with values in `L`) and `exists_locSpec`
+   give a base specialization `P0_t` of `K'` with `ι c₀ ↦ κ'' c₀` and `σᵢ ↦ σ_i`. Its derivative
+   condition holds because every generator of the subring has a constant image.
+2. **The walk up to entry `t`'s creation.** Let `b_t` be the chain state just before the visit that
+   creates entry `t` (so `b_t.L.length = t`), and `b'_t` the state after it. From `P0_t`,
+   `SpecInvR.init` gives the initial invariant. The walk (`walk_W` with `bstep_W`) reaches `b_t`, and
+   then the creating step. Along the way the symbol rule is needed only for entries `< t`, where
+   `σ` agrees with `s`, so the rule holds: `σ_i = s_i = G_i(s) = G_i(σ)`, the last step by
+   `Gsym_agree` since `σ` and `s` agree below `i`.
+   - **Needed change.** `walk_W` currently asks for the rule at every entry of the final state. It
+     must be restated to walk only up to a given ledger length (here `t`). The creating step itself
+     needs the rule at `t` only for its new entry's *symbol*. For constancy we need the entry's
+     *constant* `â_t` or `κ̂_t`, which the step produces without that rule.
+3. **The constant is a constant.** At the creating visit, the invariant at `b_t` (with `P0_t`) gives
+   the new entry's constant as a specialized value:
+   - for an exp entry, `F P (cst a_t) = â_t`, the shadow's `(b̂ − Σkⱼθ̂ⱼ)/d` computed with `σ`;
+   - for a log entry, `F P (cst κ₀) = κ̂_t`, the shadow's `b̂ᴺ/(Πρ̂ᵏ·ΠB̂ᵐ)`.
+
+   A value of `cst c` under a `D`-compatible local specialization has derivative
+   `F P (D (cst c)) = F P 0 = 0`. So `â_t′ = 0`, and `κ̂_t′ = 0`.
+4. **The symbol's value is a constant.** `s_t = G_t(σ)` is `S.E(â_t)` or `S.Lg(κ̂_t)`. By
+   `deriv_E`, `S.E(â)′ = â′ · S.E(â) = 0`. By `deriv_Lg`, `S.Lg(κ̂)′ = κ̂′/κ̂ = 0`, with `κ̂_t ∈ S.P`
+   (positivity, as in `logRw_W`). So `s_t` is a constant.
+
+**Then the TB-S6 assembly** builds `P0` from the full `s`, whose entries are all constants by (b).
+The full walk (`walk_W`) reaches `F` with the invariant, the rule holding by (a). The refusing step is
+`bstep F p = .fail .undefined bf` with `hasW bf = false`, and `bstep_undef_W` refutes it. So
+`¬ ValidC e₀` holds whenever the run refuses `undefined`.
+
+**What the steps above rely on:**
+
+- the shadow's value at `t` is computed from the prefix only;
+- every entry `< t` is in the shadow at `b_t`.
+
+Both are by construction (`fold_agree`, `fold_ent_prefix`), and no new definition is needed. The
+failing-step extension lemma (a failing step's carried state extends `F`'s annotations) supplies
+`hasW F = false` from `hasW bf = false`.
+
+**Estimate, scaled by the +15% calibration:**
+
+| part | lines |
+|---|---|
+| restating `walk_W` up to a ledger length | ~60 |
+| the induction | ~110 |
+| the failing-step lemma | ~35 |
+| the assembly | ~175 |
+| **total** | **~380** |
+
+> For 2b-i's statement check: don't pin the three statements phrased in
+> Walk0.lean's proof devices (WInv, shadow, lastGo, hasW, Gsym); pins
+> are for signed statements in signed vocabulary. Keep TB-S6's undefined
+> clause pinned as a proposition (signed text). Only if one of the three
+> is needed as an interface 2b-ii builds on, pin it together with the
+> bodies of the definitions it names, and say which in the sign-off
+> request.
+
+(the lead, 2026-11-28, verbatim)
+
+#### 2b-i closed: the statement check, for the trust-base sign-off (2026-11-28)
+
+**What 2b-i proved** (branch `adr55-stage2b`, up to `ed9a869c`; 2b at 5,672 Lean lines under
+`Risch/`; axioms `propext`, `Classical.choice`, `Quot.sound` only):
+
+- **The run level.** `buildC_undefined`: an `undefined` refusal is one pass's, at reached choices with
+  no shifts and no witness generator in the refusing state, by option (A′).
+- **The exact specialization with complex identities.** `CExp`, `SpecInvR` and its visit lemmas. On
+  germs: `cexpAn`, `compat_cS`.
+- **Before the first witness generator.** The shadow, the walk invariant `WInv`, the step lemmas
+  (`apply_W`, `newE_W`, `logRw_W`, `bstep_W`), the chain (`lastGo`, `chain_prefix`), the walk
+  `walk_W` with the symbol rule `Gsym` and `exists_fix`, and the `undefined` exits: `logRw_undef_W`
+  (`κ₀ = −1`) and `bstep_undef_W`.
+
+**What moves to 2b-ii** (the lead's decision): the constancy induction (paper argument above), the
+failing-step extension lemma, and TB-S6's `undefined` assembly.
+
+**The statement check** (`Test/Adr55Statements.lean`, regenerated by `gen_stmt.py`):
+
+- **Statements.** No new statement pins. TB-S6 (`buildFQ_refused_meaning`, every clause, `undefined`
+  included) stays a stated proposition with its signed text. Following the lead's instruction, the
+  three 2b-i statements phrased in `Walk0.lean`'s proof devices are not pinned. None of them is
+  needed as a pinned interface: 2b-ii builds on the Lean lemmas themselves (`walk_W`,
+  `bstep_undef_W`, `buildC_undefined`), not on pins.
+- **Definitions.** The definition pins cover `Risch/TB/{Check,Builder,Interface}.lean` with their
+  current bodies, which include stage 2b's three TB-D5 changes:
+  - the re-basing fallback in `bstep` (a second re-basing request at the same position takes `newE`);
+  - the witness rule in `logConstAnn` (alternative (4), extended: once the run has a witness
+    generator, every log rewrite gets its own fresh entry);
+  - option (A′) in `buildCT` (an `undefined` after a witness generator answers `outOfScope`).
+
+  Each has a negative control removing it. The only change since the controls last passed is the
+  generator header's documentation comment, which now lists these changes.
+- **Controls** (`scripts/test_adr55_statements.py --jobs 3`, run with the gate lock free): passes,
+  with 2 positive controls, 46 perturbed copies and 6 perturbed texts rejected, and the
+  refuse-everything builder rejected at `complete` only (49 compiles).
+
+**For sign-off** (trust base):
+
+- the regenerated `Test/Adr55Statements.lean`;
+- `gen_stmt.py`'s header;
+- the three TB-D5 negative controls added in stage 2b (the fallback, the extended witness rule, (A′)).
+
+Then the gate (`preflight.sh`, then `gate_merge.sh adr55-stage2b`, with the lock free).
+
+> Signed off: the regenerated Test/Adr55Statements.lean, gen_stmt.py's
+> header, and stage 2b's three negative controls (re-basing fallback,
+> extended witness rule, option (A′)). Run preflight.sh, then
+> gate_merge.sh adr55-stage2b once the lock is free, compiling nothing
+> while it runs. After it passes, start 2b-ii: the constancy induction
+> first (from the ADR's paper argument), then the failing-step lemma,
+> TB-S6's undefined assembly, L3 + L4, L5, the after-witness
+> specialization and TB-S8's assembly; trigger 5,000, checkpoint at
+> ~2,500; if the constancy induction turns up a second layer, stop.
+
+(the lead, 2026-11-28, verbatim: 2b-i's trust-base sign-off)
+
+#### The re-basing fallback's sample run (finished)
+
+This is the 200-entry sample (seed 55; `p2s_s2b.py`, `--no-lock` correctness mode) on the fallback
+builder `96e3628c`, compared with the run before the fallback (`p_tbdraft_s2fb.jsonl`):
+
+- **No entry takes the fallback** (`fallback = 0` on all 200).
+- **The certificate shapes are identical on all 200**: the ledger, `free`, `n`, `nW`, the charges and
+  the passes.
+- **One status differs:** S-E-3.1.5-123 timed out at 900 s before and now finishes at 862 s. The
+  times are not measurements (`--no-lock`), so this is timing noise near the limit.
+- So no answer changes.
+
 
 ## Signed off (2026-11-25): the confirmation of TB-S12 and the fixes before stage 2
 

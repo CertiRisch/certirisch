@@ -704,6 +704,16 @@ theorem LInv.newLog {J : ℕ} {b b' : BSt K₀ K} (h : LInv J b) (hJ : b.L.lengt
       obtain ⟨pa, hpa, m, hm⟩ := hlone
       exact ⟨pa, List.mem_append_right _ hpa, m, hm⟩
 
+theorem loneAt_unit (L : List (LedgerE K)) (κ : K) (N : ℕ) (k : List ℤ) (p : ℕ) :
+    LoneAt (L ++ [LedgerE.logK L.length 1 κ false]) [(p, AnnC.rwL N k (unitV (L.length + 1) L.length 1))]
+      L.length := by
+  refine ⟨_, List.mem_singleton_self _, _, rfl, by simp [unitV], ?_, fun j _ hj _ => ?_⟩
+  · simp [unitV, List.getD_eq_getElem?_getD]
+  · simp only [unitV, List.getD_eq_getElem?_getD, List.getElem?_map]
+    by_cases hjl : j < L.length + 1
+    · rw [List.getElem?_range hjl]; simp [hj]
+    · rw [List.getElem?_eq_none (by simpa using hjl)]; rfl
+
 theorem logConstAnn_ledger {cf : BCfg K₀ K} {b : BSt K₀ K} {N : ℕ} {k : List ℤ} {κ : K} (hκ : κ ≠ 0)
     {a : AnnC K} {L' : List (LedgerE K)} {isNew : Bool} (h : logConstAnn cf b N k κ = .ok (a, L', isNew)) :
     L' = b.L ∨ (b.L.length < cf.J ∧ ∃ κ0, κ0 ≠ 0 ∧ L' = b.L ++ [LedgerE.logK b.L.length 1 κ0 false] ∧
@@ -714,6 +724,9 @@ theorem logConstAnn_ledger {cf : BCfg K₀ K} {b : BSt K₀ K} {N : ℕ} {k : Li
   all_goals first
     | (simp only [Except.ok.injEq, Prod.mk.injEq] at h; obtain ⟨-, rfl, -⟩ := h; exact .inl rfl)
     | (cases h; done)
+    | (simp only [Except.ok.injEq, Prod.mk.injEq] at h
+       obtain ⟨rfl, rfl, -⟩ := h
+       exact .inr ⟨‹_›, κ, hκ, rfl, fun p => loneAt_unit _ κ N k p⟩)
     | skip
   all_goals
     simp only [Except.ok.injEq, Prod.mk.injEq] at h
@@ -1702,6 +1715,24 @@ variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstS
   [Field K] [DecidableEq K] [CharZero K] [ConstSpan K]
 
 /-- `logConstAnn`'s placement (with `k = 0`). -/
+theorem unitV_last (n : ℕ) (z : ℤ) : unitV (n + 1) n z = (List.range n).map (fun _ => (0 : ℤ)) ++ [z] := by
+  unfold unitV
+  rw [List.range_succ, List.map_append, List.map_singleton, if_pos rfl]
+  congr 1
+  refine List.map_congr_left fun j hj => ?_
+  rw [if_neg (by simp at hj; omega)]
+
+theorem combB_zeros (σ : List K) : ∀ (L : List (LedgerE K)) (m : List ℤ), (∀ z ∈ m, z = 0) →
+    combB σ L m = 1
+  | [], _, _ => by simp [combB]
+  | _ :: _, [], _ => by simp [combB]
+  | e :: L, z :: m, h => by
+    have hz := h z (List.mem_cons_self ..)
+    have := combB_zeros σ L m (fun y hy => h y (List.mem_cons_of_mem _ hy))
+    unfold combB at this ⊢
+    simp only [List.zip_cons_cons, List.foldr_cons, hz]
+    rw [this, zpowB_eq, zpow_zero, one_mul]
+
 theorem combB_place0 (σ : List K) (L : List (LedgerE K)) (lgm exm : List ℤ) :
     combB σ L ((List.range L.length).map fun i =>
       (lookupI (lgF L 0) lgm i).getD ((lookupI (exF σ L 0) exm i).getD 0)) =
@@ -1729,6 +1760,11 @@ theorem relCheck_spec {κ0 : K} {lg : List (ℕ × K)} {o : Option (ℕ × List 
 def logConstAnn' (cf : BCfg K₀ K) (b : BSt K₀ K) (N : ℕ) (k : List ℤ) (κ : K) :
     Except RefuseC (AnnC K × List (LedgerE K) × Bool) :=
   let L := b.L
+  if b.anns.any (fun pa => match pa.2 with | .genW .. => true | _ => false) then
+    if L.length < cf.J then
+      .ok (.rwL N k (unitV (L.length + 1) L.length 1), L ++ [.logK L.length 1 κ false], true)
+    else .error (.internal "ledger full")
+  else
   let ex := exF cf.σ L 0
   let lg := lgF L 0
   let (κ0, nE) : K × List ℤ := match cf.ops.splitSym (ex.map (·.2)) κ with
@@ -1772,7 +1808,7 @@ theorem logConstAnn_visit {cf : BCfg K₀ K} {b : BSt K₀ K} {N : ℕ} {k : Lis
     simp only [Except.ok.injEq, Prod.mk.injEq] at h
     obtain ⟨rfl, rfl, -⟩ := h
   all_goals
-    refine ⟨_, _, _, rfl, ?_, by simp, by simp, ?_⟩
+    refine ⟨_, _, _, rfl, ?_, by simp, by simp [unitV], ?_⟩
     · first
         | exact hN
         | omega
@@ -1786,6 +1822,9 @@ theorem logConstAnn_visit {cf : BCfg K₀ K} {b : BSt K₀ K} {N : ℕ} {k : Lis
         | (rw [combB_place0]
            exact identC (κ0 := κ) _ _ _ hκv (by rw [prodX_zeros _ _ (by simp)]; simp) _ _
              (relCheck_spec ‹relCheck _ _ _ = _›).2)
+        | (rw [unitV_last, combB_append_one _ _ _ _ _ (by simp),
+              combB_zeros _ _ _ (by simp), one_mul, zpowB_eq, zpow_one]
+           exact hκv)
         | (rw [List.length_append, List.length_singleton, range_map_set,
               combB_append_one _ _ _ _ _ (by simp), combB_place0]
            first
@@ -2531,10 +2570,11 @@ theorem buildFQ_ne_internal (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (m : S
       rw [hla] at hbp hR
       intro heq
       split_ifs at heq
-      · simp at heq
-      · simp only [Except.error.injEq] at heq
-        subst heq
-        exact hb rn hR m b hbp
+      all_goals first
+        | (simp at heq; done)
+        | (simp only [Except.error.injEq] at heq
+           subst heq
+           exact hb rn hR m b hbp)
     all_goals first
       | (rename_i hla; rw [hla] at hgf; exact hgf.elim)
       | skip

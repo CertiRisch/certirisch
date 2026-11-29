@@ -542,6 +542,11 @@ import Risch.GC.Places.Defs
 import Risch.NumField.Defs
 import Risch.NumField.Hensel
 import Risch.NumField.Bridges
+import Risch.NumField.Service
+import Risch.NumField.Schur
+import Risch.NumField.ServiceProofs
+import Risch.NumField.Realizes
+import Risch.NumField.ServiceNF
 import Risch.NumField.SubSums
 import Risch.NumField.RemMonic
 import Risch.NumField.Subset
@@ -1088,6 +1093,13 @@ import Risch.TB.Absorbed
 import Risch.TB.Fuel
 import Risch.TB.Base
 import Risch.TB.L17
+import Risch.TB.BaseChange
+import Risch.TB.SF
+import Risch.TB.Support
+import Risch.TB.Exact
+import Risch.TB.Spec3
+import Risch.TB.Walk0
+import Risch.TB.Real
 import Risch.TB.Builder
 import Risch.TB.Interface
 import Risch.TB.Guard
