@@ -109,4 +109,42 @@ theorem l5_pow (hι : Function.Injective φ) {s : StC K} (I : RI φ κ'' S e₀ 
 
 end Pow
 
+section Main
+
+variable {z₀ : ℂ} {κ'' : K₀ →+* M z₀} {S : Risch.Build.ExpLog (M z₀)} {e₀ : ExprK K₀}
+
+/-- The split radicals' model images: `d · P` with `P` the piece's separable `κ`-image. -/
+theorem split_model (κ : K₀ →+* ℂ) {n : ℕ} {T₀ : TowerK K₀ n} {T : TowerK K n} (hT : TLift φ T₀ T)
+    (j : Fin n) {a : Poly K} (hq : QK φ a) {c : K} (hc : c ≠ 0)
+    (hr : T.rad j = LvlK.cst n c * upZ n (Frac.ofP a)) :
+    ∃ P : ℂ[X], (∃ d : ℂ, d ≠ 0 ∧
+      embK ℂ κ n (T₀.rad j) = ιM n (RatFunc.C d * algebraMap ℂ[X] (RatFunc ℂ) P)) ∧
+      P.Separable ∧ P ≠ 0 ∧ ∀ α, P.IsRoot α ↔ α ∈ rsK φ κ a := by
+  obtain ⟨a₀, rfl, hsq, ha0⟩ := hq
+  obtain ⟨k, hk0, hk⟩ := hT.rad
+  have ha0' : a₀ ≠ 0 := fun h => ha0 (by rw [h]; exact CPolynomial.toPoly_zero)
+  set u₀ := upZ n (Frac.ofP a₀) with hu₀
+  have hu0 : u₀ ≠ 0 := (_root_.map_ne_zero _).mpr (Frac.ofP_ne_zero ha0')
+  have hmu : LvlK.mapRH φ n u₀ = upZ n (Frac.ofP (polyMapF φ a₀)) := by
+    rw [hu₀]; erw [mapRH_upZ]; congr 1; exact frac_mapF_ofP φ a₀
+  have hmu0 : LvlK.mapRH φ n u₀ ≠ 0 := (_root_.map_ne_zero _).mpr hu0
+  have hck : LvlK.cst n (k j) ≠ 0 := (_root_.map_ne_zero _).mpr (hk0 j)
+  have h1 : LvlK.mapRH φ n (T₀.rad j / u₀) = LvlK.cst n (c / k j) := by
+    have e := hk j
+    rw [hr, ← hmu] at e
+    rw [map_div₀, map_div₀, div_eq_div_iff hmu0 hck, mul_comm _ (LvlK.cst n (k j)), ← e]
+  obtain ⟨d, hd⟩ := const_desc n _ _ h1
+  have hrad : T₀.rad j = LvlK.cst n d * u₀ := by
+    rw [← hd, div_mul_cancel₀ _ hu0]
+  have hd0 : d ≠ 0 := fun h0 => (TowerK.rad_specS T₀ j).1 (by rw [hrad, h0, map_zero, zero_mul])
+  refine ⟨(tp a₀).map κ, ⟨κ d, (_root_.map_ne_zero _).mpr hd0, ?_⟩,
+    (PerfectField.separable_iff_squarefree.mpr hsq).map,
+    (Polynomial.map_ne_zero_iff κ.injective).mpr ha0, fun α => ?_⟩
+  · rw [hrad, map_mul, embK_cst, hu₀]
+    erw [embK_upZ]
+    rw [embK_ofP, algebraMap_eq_ιM, ← map_mul]
+  · rw [rsK_map, mem_rs₀ ha0]
+
+end Main
+
 end Risch.TB.L5
