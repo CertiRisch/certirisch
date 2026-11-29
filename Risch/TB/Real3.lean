@@ -1100,12 +1100,61 @@ def WitOK (φ : K₀ →+* K) (κ'' : K₀ →+* M z₀) (S : ExpLog (M z₀)) (
     ∃ u₀ k, u.eval s.n = LvlK.cst s.n k * LvlK.mapRH φ s.n u₀ ∧ I.φ₀ u₀ ∈ Fv κ'' S e₀ s ∧
       ∃ y : M z₀, y′ = I.φ₀ (I.T₀.D u₀) / I.φ₀ u₀
 
+/-- (2b-ii-a) A witness that is `X` at an exp level: covered, so the split never pushes it. -/
+def CovX {n : ℕ} (T : TowerK K n) (u : LW K) : Prop :=
+  ∃ j a, u = pieceLW (j + 1) a ∧ CPolynomial.toPoly (show Poly (LvlK K j) from a) = Polynomial.X ∧
+    IsExpAt T j
+
+theorem cov_X : ∀ {n : ℕ} (T : TowerK K n) {j : ℕ}, IsExpAt T j → ∀ (a : Poly (LvlK K j)),
+    CPolynomial.toPoly a = Polynomial.X →
+    InSp T (T.D (pv n ⟨j + 1, a⟩) / pv n ⟨j + 1, a⟩)
+  | _, .base, _, h, _, _ => h.elim
+  | m + 1, .snoc T st, j, h, a, ha => by
+    have hj := isExpAt_lt h
+    rcases Nat.lt_succ_iff_lt_or_eq.mp hj with hj | rfl
+    · rw [pv_up _ (show j + 1 ≤ m from hj), TowerK.D_up, ← map_div₀]
+      exact (cov_X T (isExpAt_of_snoc hj h) a ha).up st
+    · have haX : a = CPolynomial.X := CPolynomial.toPoly_injective (by rw [ha, CPolynomial.X_toPoly])
+      subst haX
+      cases st with
+      | log u hu => exact absurd h (not_isExpAt_log T u hu)
+      | exp b =>
+        rw [pv_self_succ]
+        show InSp _ ((T.snoc (.exp b)).D (LvlK.t j) / LvlK.t j)
+        rw [TowerK.D_exp_t, mul_div_assoc, div_self (LvlK.t_ne_zero j), mul_one]
+        exact InSp.exp_last T b
+
+theorem pushF_tower {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)} {p : ℕ}
+    {rn : BRun K} {u : LW K} {bb0 bb1 : BSt K₀ K}
+    (h : pushF cf sub sub0 p rn (.go bb0) u = .go bb1) {j : ℕ} (hj : IsExpAt bb0.s.T j) :
+    IsExpAt bb1.s.T j := by
+  unfold pushF at h
+  dsimp only at h
+  split_ifs at h with h0
+  · cases h; exact hj
+  split at h
+  · cases h; exact hj
+  split at h
+  · rename_i s' hv
+    cases h
+    obtain ⟨_, rfl⟩ := visitC_genW_step hv
+    exact isExpAt_snoc _ hj
+  · cases h
+
+theorem CovX.mono {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)} {p : ℕ}
+    {rn : BRun K} {w : LW K} {bb0 bb1 : BSt K₀ K}
+    (h : pushF cf sub sub0 p rn (.go bb0) w = .go bb1) {u : LW K} (hu : CovX bb0.s.T u) :
+    CovX bb1.s.T u := by
+  obtain ⟨j, a, rfl, ha, hj⟩ := hu
+  exact ⟨j, a, rfl, ha, pushF_tower h hj⟩
+
 /-- **One witness push keeps the realization invariant.** -/
 theorem pushF_step_ri (hι : Function.Injective φ) (hκ : ∀ c, (κ'' c)′ = 0)
     (hdef : e₀.Defined κ'' S (X z₀)) (hsf : ∀ y ∈ e₀.subterms, (sfShape y).2 = true)
     {cf : BCfg K₀ K} {p : ℕ} {rn : BRun K} {u : LW K} {bb0 bb1 : BSt K₀ K}
     (I : RI φ κ'' S e₀ bb0.s) (hS0 : SInv φ (e₀.mapC φ).subterms bb0.s)
-    (hS1 : SInv φ (e₀.mapC φ).subterms bb1.s) (hT0 : IsRegularTowerK bb0.s.T) (hu : WitOK φ κ'' S e₀ u)
+    (hS1 : SInv φ (e₀.mapC φ).subterms bb1.s) (hT0 : IsRegularTowerK bb0.s.T)
+    (hu' : WitOK φ κ'' S e₀ u ∨ CovX bb0.s.T u)
     (h : pushF cf (e₀.mapC φ).subterms e₀.subterms p rn (.go bb0) u = .go bb1) :
     Nonempty (RI φ κ'' S e₀ bb1.s) := by
   unfold pushF at h
@@ -1115,6 +1164,17 @@ theorem pushF_step_ri (hι : Function.Injective φ) (hκ : ∀ c, (κ'' c)′ = 
   split at h
   · cases h; exact ⟨I⟩
   rename_i hsp
+  have hu : WitOK φ κ'' S e₀ u := by
+    rcases hu' with hu | ⟨j, a, rfl, ha, hj⟩
+    · exact hu
+    · exfalso
+      have hin := cov_X bb0.s.T hj a ha
+      have hle : j + 1 ≤ bb0.s.n := isExpAt_lt hj
+      rw [← InSp_iff] at hin
+      change (spanQS bb0.s.T.w (bb0.s.T.D (pv bb0.s.n ⟨j + 1, a⟩) / pv bb0.s.n ⟨j + 1, a⟩)).isSome at hin
+      unfold pv at hin
+      rw [hsp] at hin
+      cases hin
   split at h
   · rename_i s' hv
     cases h
@@ -1148,7 +1208,8 @@ theorem pushF_fold_ri (hι : Function.Injective φ) (hκ : ∀ c, (κ'' c)′ = 
     (hcst : ∀ c, ExprK.cst c ∈ (e₀.mapC φ).subterms → ∃ c₀, c = φ c₀)
     {cf : BCfg K₀ K} {p : ℕ} {rn : BRun K} (N : ℕ) :
     ∀ (ws : List (LW K)) (bb0 bb : BSt K₀ K),
-      (∀ u ∈ ws, (∃ j a, u = pieceLW j a ∧ j ≤ N ∧ BC.LiftsLv φ j a) ∧ WitOK φ κ'' S e₀ u) →
+      (∀ u ∈ ws, (∃ j a, u = pieceLW j a ∧ j ≤ N ∧ BC.LiftsLv φ j a) ∧
+        (WitOK φ κ'' S e₀ u ∨ CovX bb0.s.T u)) →
       N ≤ bb0.s.n → SInv φ (e₀.mapC φ).subterms bb0.s → IsRegularTowerK bb0.s.T →
       RI φ κ'' S e₀ bb0.s →
       ws.foldl (pushF cf (e₀.mapC φ).subterms e₀.subterms p rn) (.go bb0) = .go bb →
@@ -1161,8 +1222,6 @@ theorem pushF_fold_ri (hι : Function.Injective φ) (hκ : ∀ c, (κ'' c)′ = 
       obtain ⟨y₀, hy₀, rfl⟩ := List.mem_map.mp hy
       rw [sfShape_mapC]; exact hsf y₀ hy₀
     rw [List.foldl_cons] at h
-    have hws' : ∀ u ∈ ws, (∃ j a, u = pieceLW j a ∧ j ≤ N ∧ BC.LiftsLv φ j a) ∧ WitOK φ κ'' S e₀ u :=
-      fun u hu => hws u (List.mem_cons_of_mem _ hu)
     obtain ⟨⟨j, a, hu, hj, hl⟩, hW⟩ := hws u (List.mem_cons_self ..)
     cases hst : pushF cf (e₀.mapC φ).subterms e₀.subterms p rn (.go bb0) u with
     | go bb1 =>
@@ -1170,6 +1229,10 @@ theorem pushF_fold_ri (hι : Function.Injective φ) (hκ : ∀ c, (κ'' c)′ = 
       obtain ⟨h1, -, h3⟩ := pushF_step_sinv (φ := φ) rfl hsf' hcst ⟨j, a, hu, hj.trans hN, hl⟩ hS hst
       have hT1 := pushF_step_reg hT hst
       obtain ⟨I1⟩ := pushF_step_ri hι hκ hdef hsf I hS h1 hT hW hst
+      have hws' : ∀ u ∈ ws, (∃ j a, u = pieceLW j a ∧ j ≤ N ∧ BC.LiftsLv φ j a) ∧
+          (WitOK φ κ'' S e₀ u ∨ CovX bb1.s.T u) := fun u hu =>
+        let h' := hws u (List.mem_cons_of_mem _ hu)
+        ⟨h'.1, h'.2.imp id (CovX.mono hst)⟩
       exact pushF_fold_ri hι hκ hdef hsf hcst N ws bb1 bb hws' (hN.trans h3) h1 hT1 I1 h
     | _ =>
       rw [hst, pushF_fold_nongo cf _ _ p rn ws _ (fun bb h' => by cases h')] at h
@@ -1214,7 +1277,7 @@ theorem bstep_go_ri (hι : Function.Injective φ) (hκ : ∀ c, (κ'' c)′ = 0)
     {p : ℕ} (I : RI φ κ'' S e₀ b.s) (hS : SInv φ (e₀.mapC φ).subterms b.s) (hB : BL φ b)
     (hT : IsRegularTowerK b.s.T)
     (hArg : ∀ c v, (e₀.mapC φ).subterms[p]? = some (.log c) → b.s.get (posOf (e₀.mapC φ).subterms c) = some v →
-      ∀ u ∈ (splitIn b.base (decompLv b.s.n v).1).2, WitOK φ κ'' S e₀ u)
+      ∀ u ∈ (splitIn b.base (decompLv b.s.n v).1).2, WitOK φ κ'' S e₀ u ∨ CovX b.s.T u)
     (h : bstep cf rn (e₀.mapC φ).subterms e₀.subterms b p = .go b') :
     Nonempty (RI φ κ'' S e₀ b'.s) := by
   have hsf' : ∀ y ∈ (e₀.mapC φ).subterms, (sfShape y).2 = true := by
@@ -1264,7 +1327,7 @@ theorem bstep_go_ri (hι : Function.Injective φ) (hκ : ∀ c, (κ'' c)′ = 0)
     obtain ⟨-, wsP, hws, g2⟩ := split_lifts hB (by assumption) hk hvk
     have hfold' : List.foldl (pushF cf _ _ p rn) _ _ = _ := hfold
     obtain ⟨f1, f2, ⟨I'⟩⟩ := pushF_fold_ri hι hκ hdef hsf hcst b.s.n _ _ _
-      (fun u hu => ⟨by
+      (by exact fun u hu => ⟨by
         rw [hws] at hu
         obtain ⟨pc, hpc, rfl⟩ := List.mem_map.mp hu
         exact ⟨pc.1, pc.2, rfl, (g2 pc hpc).1, (g2 pc hpc).2⟩, hArg _ _ hn hg u hu⟩)
@@ -1278,10 +1341,12 @@ theorem walk_ri (hι : Function.Injective φ) (hκ : ∀ c, (κ'' c)′ = 0)
     (hcst : ∀ c, ExprK.cst c ∈ (e₀.mapC φ).subterms → ∃ c₀, c = φ c₀)
     {cf : BCfg K₀ K} {rn : BRun K} (hscale : rn.scale = []) (hlc : rn.lc = [])
     (Q : BSt K₀ K → Prop)
-    (hQ : ∀ b b' p, Q b → bstep cf rn (e₀.mapC φ).subterms e₀.subterms b p = .go b' → Q b')
-    (hQarg : ∀ b, Q b → ∀ (p : ℕ) (c : ExprK K) (v : LvlK K b.s.n), (e₀.mapC φ).subterms[p]? = some (ExprK.log c) →
+    (hQ : ∀ b b' p, RI φ κ'' S e₀ b.s → SInv φ (e₀.mapC φ).subterms b.s → Q b →
+      bstep cf rn (e₀.mapC φ).subterms e₀.subterms b p = .go b' → Q b')
+    (hQarg : ∀ b, RI φ κ'' S e₀ b.s → SInv φ (e₀.mapC φ).subterms b.s → Q b →
+      ∀ (p : ℕ) (c : ExprK K) (v : LvlK K b.s.n), (e₀.mapC φ).subterms[p]? = some (ExprK.log c) →
       b.s.get (posOf (e₀.mapC φ).subterms c) = some v →
-      ∀ u ∈ (splitIn b.base (decompLv b.s.n v).1).2, WitOK φ κ'' S e₀ u) :
+      ∀ u ∈ (splitIn b.base (decompLv b.s.n v).1).2, WitOK φ κ'' S e₀ u ∨ CovX b.s.T u) :
     ∀ (ps : List ℕ) (b : BSt K₀ K), RI φ κ'' S e₀ b.s → SInv φ (e₀.mapC φ).subterms b.s → BL φ b →
       IsRegularTowerK b.s.T → Q b →
       Nonempty (RI φ κ'' S e₀ (W0.lastGo cf rn (e₀.mapC φ).subterms e₀.subterms ps b).s)
@@ -1297,10 +1362,10 @@ theorem walk_ri (hι : Function.Injective φ) (hκ : ∀ c, (κ'' c)′ = 0)
     | go b' =>
       dsimp only
       obtain ⟨I'⟩ := bstep_go_ri hι hκ hdef hsf hcst hscale hlc I hS hB hT
-        (fun c v hn hg => hQarg b hQb p c v hn hg) h
+        (fun c v hn hg => hQarg b I hS hQb p c v hn hg) h
       obtain ⟨hS', hB'⟩ := Risch.TB.SF.bstep_go_sinv (φ := φ) rfl hsf' hcst hS hB h
       exact walk_ri hι hκ hdef hsf hcst hscale hlc Q hQ hQarg ps b' I' hS' hB' (bstep_go_rinv hT h)
-        (hQ b b' p hQb h)
+        (hQ b b' p I hS hQb h)
     | _ => exact ⟨I⟩
 
 /-- **The initial state's realization**: the base level, `x ↦ X`, `K₀` by `κ''`. -/
