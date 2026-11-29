@@ -1982,6 +1982,12 @@ holds for an `undefined` refusal whose state has a witness generator among its p
 - **Statement check.** Regenerated: the `buildCT` pin is the only change. A new negative control
   removes the rule.
 
+**Measured (option (A)).** The families were run against `1a76aee8` in the detached worktree
+`~/scratch/wt-adr55s2bA` (logs in `~/scratch/adr55/s2b/spike4/logs/`). All nine logs are
+byte-identical to the extended rule's run (`spike3`), and all nine files exit 0. The rule only
+rewrites the reason of an `undefined` refusal. No family or sample entry refuses `undefined`, so
+no answer changes.
+
 #### The re-basing fallback's sample run (finished)
 
 This is the 200-entry sample (seed 55; `p2s_s2b.py`, `--no-lock` correctness mode) on the fallback
