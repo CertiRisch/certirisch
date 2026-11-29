@@ -10,7 +10,7 @@
 | 2b-ii-a | argument (i), L3, L4, L2's abstract purity; `buildFQ_undefined` (TB-S6's `undefined` clause) | signed off and merged (`719164ef`, 2026-11-29) |
 | 2b-ii-a′ | (Sat), L5; TB-S6 (`buildFQ_refused_meaning`) proved; TB-S6 and TB-S8a as theorem checks | in progress: built, statement check signed off 2026-11-29, at the gate (`adr55-stage2bii2`) |
 | 2b-ii-b | the after-witness specialization; TB-S8 (`buildFQ_complete`) | statement check signed off 2026-11-29; to be gated after 2b-ii-a′'s re-gate (`adr55-stage2biib`) |
-| TB-S9 | the interface instance `towerBuilderFQ` (completing ADR 0055) | built; pin written, awaiting the trust-base sign-off (`adr55-tbs9`) |
+| TB-S9 | the interface instance `towerBuilderFQ` (completing ADR 0055) | built; pin signed off 2026-11-29; to be gated after 2b-ii-b (`adr55-tbs9`) |
 
 This status line is kept current at each gate (the lead, 2026-11-29).
 
@@ -3377,6 +3377,20 @@ perturbations are rejected. The refuse-everything builder still fails exactly at
 
 **ADR 0055 is complete once this and the earlier stages land.** Every signed-off statement is proved
 and pinned (stage 1, 2a, 2b), and the interface instance is built.
+
+#### The lead's sign-off of TB-S9's pin, and the gate order (2026-11-29), verbatim
+
+> Signed off: TB-S9's pin in Test/Adr55Statements.lean, the DEFPIN
+> generator change, the new controls and text check in
+> scripts/test_adr55_statements.py, lemma-map row RISCH-0055-7. The
+> bf12fef failure is being fixed by the general-curves session (replay
+> e20a78d, plus refs/keep/ for replayed commits), gating on its own
+> first. Once it is on main: merge main in, gate 2b-ii-b, then merge
+> main into adr55-tbs9 and gate TB-S9. Update the status table at each
+> gate; when TB-S9 merges, mark ADR 0055 complete.
+
+2b-ii-b's first gate failed (record `06b07adf`, 2026-11-29): the host self-test
+`scripts/test_preflight.sh` replays commit `bf12fef`, which no longer exists.
 
 ## Signed off (2026-11-25): the confirmation of TB-S12 and the fixes before stage 2
 
