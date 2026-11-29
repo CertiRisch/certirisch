@@ -146,6 +146,7 @@ case "${FULLSUITE_STEPS:-real}" in
     step "kill-guard hook selftest" 1 python3 scripts/test_no_pattern_kill.py
     step "user-level hook install selftest" 1 python3 scripts/test_install_user_hook.py
     step "lemma map merge selftest" 1 ./scripts/test_lemma_map_merge.sh
+    step "heavy_run selftest" 1 ./scripts/test_heavy_run.sh
     # the untrusted residue-witness producers' self-tests, with their negative controls
     # (ADR 0020 tor_producer.py, ADR 0023 jac_producer.py; lead, 2026-11-13)
     step "tor producer selftest" 1 python3 -I scripts/tor_producer.py --selftest

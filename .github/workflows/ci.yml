@@ -64,6 +64,8 @@ jobs:
         # and checkouts of other commits (R5, rule 13; lead, 2026-11-15); test_install_user_hook.py: its
         # user-level install and the pre-flight check against main's copy (lead, 2026-11-15).
         # test_lemma_map_merge.sh: the lemma map's union merge and the repeated-ID check (2026-11-16).
+        # test_heavy_run.sh: heavy_run.sh refuses while the gate lock is held, runs at nice 19 when it
+        # is free (lead, 2026-11-28; its unopenable-lock case needs a non-root user, so not in the container).
         # ADRs 0020-0025's and 0027's controls added (lead, 2026-11-14); before, fullsuite.sh alone ran
         # 20, 22, 23, 25 and 27, and nothing ran 21 or 24. ADRs 0028-0030's added (lead, 2026-11-15).
         # ADRs 0028R, 0031, 0031R, 0032 and 0033's added (lead, 2026-11-16); before, fullsuite.sh alone ran them.
@@ -143,7 +145,8 @@ jobs:
             scripts/test_no_implemented_by_lean.py scripts/check_no_implemented_by_lean.py \
             scripts/test_adr53_statements.py \
             scripts/test_no_pattern_kill.py \
-            scripts/test_install_user_hook.py scripts/test_lemma_map_merge.sh
+            scripts/test_install_user_hook.py scripts/test_lemma_map_merge.sh \
+            scripts/test_heavy_run.sh
 
       - name: Failure-site check self-test (scripts/check_failure_sites.py)
         # test_lean_ident.py: Lean's identifier syntax shared by check_failure_sites.py,
