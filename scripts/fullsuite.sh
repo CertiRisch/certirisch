@@ -136,6 +136,7 @@ case "${FULLSUITE_STEPS:-real}" in
     step "adr56 statements negative control" 1 python3 scripts/test_adr56_statements.py
     step "adr57 statements negative control" 1 python3 scripts/test_adr57_statements.py
     step "adr57 K0-3 statements negative control" 1 python3 scripts/test_adr57k03_statements.py
+    step "adr58 part A S1 statements negative control" 1 python3 scripts/test_adr58as1_statements.py
     step "adr57 K0-3 scans negative controls" 1 python3 scripts/test_adr57k03_scans.py
     step "t1 interleave selftest" 1 scripts/test_t1_interleave.sh
     step "k0 compatibility negative control" 1 python3 scripts/test_k0_compat.py
@@ -145,6 +146,7 @@ case "${FULLSUITE_STEPS:-real}" in
     step "kill-guard hook selftest" 1 python3 scripts/test_no_pattern_kill.py
     step "user-level hook install selftest" 1 python3 scripts/test_install_user_hook.py
     step "lemma map merge selftest" 1 ./scripts/test_lemma_map_merge.sh
+    step "heavy_run selftest" 1 ./scripts/test_heavy_run.sh
     # the untrusted residue-witness producers' self-tests, with their negative controls
     # (ADR 0020 tor_producer.py, ADR 0023 jac_producer.py; lead, 2026-11-13)
     step "tor producer selftest" 1 python3 -I scripts/tor_producer.py --selftest

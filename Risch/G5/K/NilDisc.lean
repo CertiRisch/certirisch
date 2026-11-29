@@ -1,5 +1,6 @@
 import Risch.G5.K.RedDefs
-import Risch.G5.NilDisc
+import Risch.G5.Base.EvQ
+import Risch.JacK.DistRoots
 
 /-!
 # K0-3: ADR 0038 P3c part 2 (P8) over `K`: `nilPK` puts every conjugate in the open unit disc

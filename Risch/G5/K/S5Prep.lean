@@ -1,6 +1,6 @@
 import Risch.G5.K.PolySmall
 import Risch.G5.K.RedDS2
-import Risch.G5.S5Prep
+import Risch.G5.Base.S5Prep
 
 /-!
 # K0-3 step 4: ADR 0038 P4, part 18 over `K`: small facts for Lemma S′'s assembly

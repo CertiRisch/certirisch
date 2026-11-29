@@ -1,5 +1,5 @@
 import Risch.G5.K.S5Psi
-import Risch.G5.S5Coords
+import Risch.G5.Base.S5Prep
 
 /-!
 # K0-3 step 4: ADR 0038 P4, part 21 over `K`: the coordinates mod `p`

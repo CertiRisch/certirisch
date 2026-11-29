@@ -1,4 +1,5 @@
 import Risch.G5.RedDefs
+import Risch.G5.Base.RedBasic
 
 /-!
 # G5c milestone 2 (C2a): basic facts about amendment D's definitions
@@ -16,12 +17,6 @@ open Polynomial Valued Risch.GC
 section Generic
 
 variable {K : Type*} [Field K]
-
-/-- The branch, when one exists: `Yⁿ = F(ξ + t)` and `Y(0) = η`. -/
-lemma brK_spec (n : ℕ) (F : K[X]) (ξ η : K)
-    (h : ∃ Y : PowerSeries K, Y ^ n = shiftK F ξ ∧ PowerSeries.constantCoeff Y = η) :
-    brK n F ξ η ^ n = shiftK F ξ ∧ PowerSeries.constantCoeff (brK n F ξ η) = η := by
-  rw [brK, dite_eq_left_of_eq_true (eq_true h)]; exact h.choose_spec
 
 end Generic
 

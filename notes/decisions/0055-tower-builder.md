@@ -1430,7 +1430,7 @@ The text (`Builder.lean`, `bstep`'s re-basing branch):
 - the `(entry, prime)` scheme was set aside: it repeats in class without multiplicity
   (`exp(γ) + exp(γ/2) + exp(γ/4)`), and with multiplicity it has no divisor bound (above);
 - inputs that take the fallback get a non-free ledger, so their generic answer claims nothing. This
-  is a known answer-level limitation for S2b: `notes/known-debt.md` § 26.
+  is a known answer-level limitation for S2b: `notes/known-debt.md` § 27 (renumbered from 26 at the merge with main, where 26 was taken).
 
 **The change (TB-D5, `bstep`).** The re-basing branch's condition gains
 `&& !(rn.charged.contains (1, p))`; otherwise it takes `newE`. The existing proofs (L17, Fuel,

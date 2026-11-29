@@ -1,5 +1,6 @@
 import Risch.G5.IntBasis
 import Risch.GCInt.Witnessed
+import Risch.G5.Base.Branch
 
 /-!
 # ADR 0038 P3b, part 1: `n`-th-root branches and specialized expansions
@@ -13,44 +14,6 @@ import Risch.GCInt.Witnessed
 namespace Risch.G5
 
 open Risch.GC Risch.GCInt Polynomial IsDedekindDomain CompPoly
-
-/-- Uniqueness of the branch: `Uⁿ = Vⁿ`, `U(0) = V(0) ≠ 0` ⟹ `U = V` (characteristic `0`). -/
-lemma pow_eq_pow_unique {K : Type*} [Field K] [CharZero K] (n : ℕ) (hn : 1 ≤ n)
-    (U V : PowerSeries K) (h : U ^ n = V ^ n)
-    (h0 : PowerSeries.constantCoeff U = PowerSeries.constantCoeff V)
-    (hne : PowerSeries.constantCoeff U ≠ 0) : U = V := by
-  have hg := Commute.geom_sum₂_mul (Commute.all U V) n
-  rw [h, sub_self] at hg
-  have hc : PowerSeries.constantCoeff (∑ i ∈ Finset.range n, U ^ i * V ^ (n - 1 - i)) ≠ 0 := by
-    rw [map_sum]
-    simp only [map_mul, map_pow, ← h0]
-    rw [Finset.sum_congr rfl fun i hi => by
-      rw [← pow_add, show i + (n - 1 - i) = n - 1 by have := Finset.mem_range.1 hi; omega]]
-    rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
-    exact mul_ne_zero (by exact_mod_cast (show n ≠ 0 by omega)) (pow_ne_zero _ hne)
-  have hu : IsUnit (∑ i ∈ Finset.range n, U ^ i * V ^ (n - 1 - i)) :=
-    PowerSeries.isUnit_iff_constantCoeff.2 (Ne.isUnit hc)
-  exact sub_eq_zero.1 ((hu.mul_right_eq_zero).1 hg)
-
-/-- `k ≤ orderTop s` iff every coefficient below `k` vanishes. -/
-lemma le_orderTop_iff {R : Type*} [Zero R] (s : LaurentSeries R) (k : ℤ) :
-    (k : WithTop ℤ) ≤ s.orderTop ↔ ∀ i : ℤ, i < k → s.coeff i = 0 := by
-  constructor
-  · intro h i hi
-    exact HahnSeries.coeff_eq_zero_of_lt_orderTop (lt_of_lt_of_le (by exact_mod_cast hi) h)
-  · intro h
-    by_contra hlt
-    push Not at hlt
-    have hs : s ≠ 0 := by
-      intro h0; rw [h0, HahnSeries.orderTop_zero] at hlt; exact absurd hlt (not_lt.2 le_top)
-    rw [← HahnSeries.order_eq_orderTop_of_ne_zero hs] at hlt
-    exact hs (HahnSeries.coeff_order_eq_zero.1 (h _ (by exact_mod_cast hlt)))
-
-lemma le_orderTop_lmap {R S : Type*} [CommRing R] [CommRing S] (ρ : R →+* S) (s : LaurentSeries R)
-    (k : ℤ) (h : (k : WithTop ℤ) ≤ s.orderTop) : (k : WithTop ℤ) ≤ (lmap ρ s).orderTop := by
-  rw [le_orderTop_iff] at h ⊢
-  intro i hi
-  rw [lmap_coeff, h i hi, map_zero]
 
 section Spec
 
@@ -101,7 +64,6 @@ lemma spec_eq_zero_of_not_mem (hP : P.IsMaximal) (a : OC C) (ha : a ∉ P) :
   simp only [RingHom.comp_apply] at hsum h1
   rw [h1] at hsum
   exact absurd hsum (by simp)
-
 
 include hv in
 /-- **Membership in `Pᵏ` from the specialized order**, given an element `t` of specialized order

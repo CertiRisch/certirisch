@@ -1,5 +1,6 @@
 import Risch.G5.DiscUnique
 import Risch.G5.NormWdiv
+import Risch.G5.Base.SheetZero
 
 /-!
 # ADR 0038 P4, part 13: sheet `0`
@@ -13,13 +14,6 @@ namespace Risch.G5
 open Risch.GC Risch.GCInt Polynomial IsDedekindDomain CompPoly
 
 variable {p : ℕ} [Fact p.Prime]
-
-/-- Coprimality survives composition. -/
-lemma IsCoprime.comp' {R : Type*} [CommRing R] {a b : R[X]} (h : IsCoprime a b) (g : R[X]) :
-    IsCoprime (a.comp g) (b.comp g) := by
-  obtain ⟨u, v, huv⟩ := h
-  refine ⟨u.comp g, v.comp g, ?_⟩
-  rw [← mul_comp, ← mul_comp, ← add_comp, huv, one_comp]
 
 /-- **Distinct monic irreducible `π`s give coprime shifts over `ℚ_p`.** -/
 lemma shift_coprime (π π' : PQ) (hi : Irreducible (CPolynomial.toPoly π))

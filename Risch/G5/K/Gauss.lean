@@ -1,5 +1,5 @@
 import Risch.G5.K.S5Prep
-import Risch.G5.Gauss
+import Risch.G5.Base.S5Prep
 
 /-!
 # K0-3 step 4: ADR 0038 P4, part 19 over `K`: Gauss normalization

@@ -1,5 +1,5 @@
 import Risch.G5.K.OtherSheets
-import Risch.G5.DistCombine
+import Risch.G5.Base.DistCombine
 
 /-!
 # K0-3: ADR 0038 P4, part 10 (step 3) over `K`: `ord_v ψ ≥ N·E(v)`

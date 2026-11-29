@@ -263,6 +263,16 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       outside gates; one corpus run held it for 4 h 23 m overnight
       (2026-11-10 22:37 to 03:00) and kept a documentation merge waiting
       4 h 14 m.
+    - **Heavy runs do not start while the gate lock is held** (lead,
+      2026-11-28). Corpus runs, multi-file compiles and long spikes still
+      do not take the lock, but they start only when it is free
+      (`flock -n ~/scratch/ci-local/lock true` succeeds), and they run at
+      `nice -n 19` with at most 8 concurrent jobs (a quarter of the
+      host's 32 cores). Start them through `scripts/heavy_run.sh COMMAND
+      [ARG]...`: it runs the command at `nice -n 19` only if the lock is
+      free, and otherwise exits 75 without running it (self-test
+      `scripts/test_heavy_run.sh`). It checks only at start and does not
+      set the job count: pass the job's own `-j`/`--jobs` (8 at most).
     - Anything run under the gate lock has a time limit **inside** the
       flock (`flock ~/scratch/ci-local/lock timeout 900 <command>`), so a
       slow or runaway run cannot hold the lock indefinitely. Why: on
@@ -280,15 +290,16 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       session, 2026-11-16.) Rule 11 still applies: by PID, only this
       session's own processes.
     - A FAILED or ERROR record blocks the push: stop and report it before
-      anything else. One exception: if the record says `Busy: yes` and
-      its only failures are time limits (a timeout, array timing, the
-      300 s certificate budgets) in steps the merge does not affect, the
-      gate may be re-run once on a quieter machine; both records are
-      kept. A correctness failure (a wrong result, a failed check, an
-      error that is not a time limit) is never re-run. (Lead,
-      2026-11-19, after record 4f45792f: a busy gate timed out on
-      `Test/Adr35Checks.lean` and `scripts/test_adr39_statements.py`,
-      neither touched by the merge.)
+      anything else. One exception: if the record says `Busy: yes`, its
+      only failures are time limits (any timeout, array timing, the 300 s
+      certificate budgets), and everything that completed passed, the
+      gate may be re-run once on a quiet host; both records are kept. A
+      correctness failure (a wrong result, a failed check, an error that
+      is not a time limit) is never re-run. (Lead, 2026-11-19, after
+      record 4f45792f: a busy gate timed out on `Test/Adr35Checks.lean`
+      and `scripts/test_adr39_statements.py`; widened 2026-11-28 to any
+      timeout on a busy record, not only in steps the merge does not
+      affect.)
     - GitHub CI (`ci.yml`, `workflow_dispatch` only) runs before every
       release tag, and weekly once the Education minutes are active. The
       lead dispatches it: sessions' tokens are read-only. Check a run with
@@ -501,7 +512,8 @@ before creating or changing** any of these:
 - **Checker scripts (the trust base)**: `scripts/check_lemma_map.py`, the
   statement checks (`Test/*Statements.lean` and their negative-control scripts),
   `scripts/check_axioms.sh`, and the CI scripts (`scripts/ci_local.sh`,
-  `scripts/ci_local/`, `scripts/fullsuite.sh`, `scripts/run_tests.py`). Propose
+  `scripts/ci_local/`, `scripts/fullsuite.sh`, `scripts/run_tests.py`), and
+  `scripts/heavy_run.sh` with its self-test `scripts/test_heavy_run.sh`. Propose
   any change to their logic for sign-off before merging, as for a definition
   (lead, 2026-11-07). Why: they decide what counts as checked, so a weakened
   checker passes everything silently. This includes a fix found while doing an
@@ -541,6 +553,12 @@ review, and include the results in the ADR:
    callers pass a remainder mod d), test it on inputs that violate the
    call-site invariants. Either the generality holds, or the statement
    needs the invariant as a hypothesis.
+   **Run these rows on every new statement before review, from its
+   text, not from memory** (lead, 2026-11-28): in particular
+   call-site generality and transcendental (or otherwise unexpected)
+   constant fields. ADR 0058 part A's confirmation found two statements
+   false off their call sites that the checklist had passed (M-A1:
+   `gcd(n, deg T) = 1`; M-A2: `K` algebraic over ℚ).
    Check each degenerate row against every stage statement's own
    hypotheses, not only against the run: a statement may assume fewer
    checks than the run performs (ADR 0032's GI-S6 omitted `checkHerm`

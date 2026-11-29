@@ -466,7 +466,20 @@ entry.
 - **Found by:** the trust-base items for K0-3 steps 1–4 (the fork that wrote the scans); recorded at
   the lead's request at their sign-off, 2026-11-25.
 
-## 26. The tower builder's re-basing fallback gives a non-free ledger (answer-level limitation for S2b)
+## 26. F2 over degree-6 residue fields takes about 90 s per factorization (ADR 0058 S5's risk)
+
+- **Where:** F2 (`Risch/AlgC/F2/`, ADR 0056), factoring a fibre polynomial over a residue field
+  `Kᵢ = ℚ[z]/(Rᵢ)` with `deg Rᵢ = 6`, as ADR 0058's S5 (number-field residues, option R-B) will do.
+- **Why it is debt:** on the 11 corpus entries with a degree-6 residue factor, one factorization takes
+  88.7 s at the median and 221.6 s at most (ADR 0058 spike S0-ii, §9b; capped at 300 s). A run
+  factors several fibres, so whole runs on these entries may exceed a test budget. Degrees 2–4 take
+  at most 2.7 s. The cost is the same order under R-A (degree 6: median 7.7 s on 33 entries, but
+  198.4 s at most, and one degree-12 timeout).
+- **Suggested fix:** measure whole runs on the degree-6 entries early in S5; then either speed up F2
+  over sextic fields or give those runs a budget with a cited `unknown`, decided by the lead then.
+- **Found by:** ADR 0058 spike S0-ii (2026-11-26); recorded at the lead's request, 2026-11-27.
+
+## 27. The tower builder's re-basing fallback gives a non-free ledger (answer-level limitation for S2b)
 
 - **What:** when a second re-basing is requested at the same exp position, `bstep` takes `newE`
   (a new exp entry for `e^Q`) instead of restarting. The ledger is then not free, so `ranGen` is
