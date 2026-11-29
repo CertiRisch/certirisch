@@ -2570,10 +2570,11 @@ theorem buildFQ_ne_internal (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (m : S
       rw [hla] at hbp hR
       intro heq
       split_ifs at heq
-      · simp at heq
-      · simp only [Except.error.injEq] at heq
-        subst heq
-        exact hb rn hR m b hbp
+      all_goals first
+        | (simp at heq; done)
+        | (simp only [Except.error.injEq] at heq
+           subst heq
+           exact hb rn hR m b hbp)
     all_goals first
       | (rename_i hla; rw [hla] at hgf; exact hgf.elim)
       | skip

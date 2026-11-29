@@ -662,4 +662,40 @@ theorem SpecInvR.visitW {σ : List K} {Lg : List (LedgerE K)} {sub : List (ExprK
 
 end VisitR
 
+/-! ## The constants a level specialization reads -/
+
+section ConstsOf
+
+open LocalSpecF
+
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+variable {L : Type u} [Field L] [Differential L]
+
+/-- **The base specialization of a level specialization's constants**: `c ↦ ψ(cst c)` on the
+constants whose image lies in `P.A`. -/
+noncomputable def constsOf {n : ℕ} {T : TowerK K n} (P : Const.LocalSpec T.D L) :
+    Const.LocalSpec (0 : Derivation ℤ K K) L where
+  A := P.A.comap (LvlK.cst n)
+  ψ := P.ψ.comp ((LvlK.cst n).restrict (P.A.comap (LvlK.cst n)) P.A (fun _ h => Subring.mem_comap.mp h))
+  hD := fun _ _ => by simp
+  hψ := fun a ha => by
+    have h0 : (LvlK.cst n) ((0 : Derivation ℤ K K) a) = T.D (LvlK.cst n a) := by
+      rw [Risch.StructureK.D_cst]; simp
+    have hz := P.hψ (LvlK.cst n a) ha
+    have e : (⟨LvlK.cst n ((0 : Derivation ℤ K K) a), by simp⟩ : P.A) = ⟨T.D (LvlK.cst n a), P.hD _ ha⟩ :=
+      Subtype.ext h0
+    exact (congrArg P.ψ e).trans hz
+  hloc := fun a ha h0 => by
+    show LvlK.cst n a⁻¹ ∈ P.A
+    rw [map_inv₀]
+    exact P.hloc _ ha h0
+
+theorem constsOf_F {n : ℕ} {T : TowerK K n} (P : Const.LocalSpec T.D L) {c : K}
+    (h : LvlK.cst n c ∈ P.A) : c ∈ (constsOf P).A ∧ F (constsOf P) c = F P (LvlK.cst n c) := by
+  refine ⟨h, ?_⟩
+  rw [F_of (show c ∈ (constsOf P).A from h), F_of h]
+  rfl
+
+end ConstsOf
+
 end Risch.TB

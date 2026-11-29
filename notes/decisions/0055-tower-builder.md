@@ -2004,6 +2004,50 @@ no answer changes.
   a `T` value is outside `sfIn`. The lesson on checking `sfIn` first was applied before anything was
   reported.
 
+#### Re-projection of 2b-i (2026-11-28) and the lead's decision (A′)
+
+**Why 2b-i was re-projected.** After the first witness generator, a fresh entry's value is
+`N·Lg(b̂) − Σ kⱼθ̂ⱼ`. The specialization is only shown to exist, so the generators' values are not
+determined by the earlier symbols. Fixing them needs a constructed specialization and a proof that
+it agrees on earlier constants, about 600–1,000 lines. With it, 2b-i projected to 6,100–6,800
+lines against its 5,100 trigger.
+
+> Decision: (A′): an undefined refusal after a witness generator
+> answers outOfScope (claims nothing) for every input; approved as
+> run-decided because TB-S8 must still show it never occurs in class,
+> so it cannot satisfy complete (record with the "repeat" precedent;
+> the refuse-everything control must still fail exactly at complete).
+> 2b-i keeps only the specialization before the first witness
+> generator and the undefined exits, completing TB-S6; trigger stays
+> 5,100. 2b-ii now also carries the after-witness specialization
+> (showing the exit is unreachable in class, via ChainTrans and the
+> descent if possible); its trigger rises to 4,500 lines, checkpoint at
+> ~2,500. Measure (A′): no answer change. Continue 2b-i.
+
+**Built (TB-D5, `buildCT`).** (A′) replaces (A)'s off-`sfIn` condition. The `rootOverLog` rule of
+v5 is unchanged:
+
+```lean
+(.error (if w = .rootOverLog ∧ sfIn e₀ = false then .outOfScope "not sfIn"
+  else if w = .undefined ∧
+    b.anns.any (fun pa => match pa.2 with | .genW .. => true | _ => false) then
+    .outOfScope "undefined after a witness generator"
+  else w), b, 0)
+```
+
+- **Precedent.** Like `"repeat"`, this refusal is decided by the run and claims nothing
+  (`outOfScope` means `True`). TB-S8 must show it never happens on in-class inputs, which is now
+  2b-ii's work. So a builder that refuses everything still cannot satisfy TB-S8: the statement
+  check's refuse-everything control must fail exactly at `complete`.
+- **Proofs.** `buildC_undefined` now states that the refusing pass has no witness generator, for
+  every input. Two proofs that split on the refusal mapping (`fuelOf_sufficient`,
+  `buildFQ_ne_internal`) were adjusted to the extra branch; their statements are unchanged.
+  `lake build Risch` passes.
+- **Statement check.** Regenerated: only the `buildCT` pin changes. The rule's negative control now
+  removes (A′). `scripts/test_adr55_statements.py` passes: 46 perturbed copies and 6 texts rejected,
+  and the refuse-everything builder rejected at `complete` only, as the decision requires (49
+  compiles).
+
 #### The re-basing fallback's sample run (finished)
 
 This is the 200-entry sample (seed 55; `p2s_s2b.py`, `--no-lock` correctness mode) on the fallback

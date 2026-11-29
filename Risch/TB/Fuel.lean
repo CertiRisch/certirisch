@@ -866,9 +866,8 @@ theorem fuelOf_sufficient (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (hsf : s
   · rename_i w b _ _ hla
     intro heq
     simp only [Except.error.injEq] at heq
-    split_ifs at heq with hw
-    · simp at heq
-    · subst heq; exact hL b (by rw [hla])
+    split_ifs at heq
+    all_goals first | (simp at heq; done) | (subst heq; exact hL b (by rw [hla]))
   all_goals
     intro heq
     repeat' (split at heq)

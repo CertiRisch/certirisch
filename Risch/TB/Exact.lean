@@ -82,29 +82,25 @@ theorem pickC_ne_undefined (cf : BCfg K₀ K) (e₀ : ExprK K₀) :
     · exact pickC_ne_undefined cf e₀ cs _ _
 
 /-- **An `undefined` refusal of the builder** is a pass's `undefined` at reached choices (so with no
-shifts); off `sfIn`, its state has no witness generator (option (A)). -/
+shifts); its state has no witness generator (option (A′)). -/
 theorem buildC_undefined {cf : BCfg K₀ K} {e₀ : ExprK K₀} (h : buildC cf e₀ = .error .undefined) :
     ∃ rn b, Reached cf (e₀.mapC cf.ι).subterms e₀.subterms rn ∧ rn.shift = [] ∧
       bpass cf rn (e₀.mapC cf.ι).subterms e₀.subterms [] [] (some []) = .fail .undefined b ∧
-      (sfIn e₀ = true ∨
-        b.anns.any (fun pa => match pa.2 with | .genW .. => true | _ => false) = false) := by
+      b.anns.any (fun pa => match pa.2 with | .genW .. => true | _ => false) = false := by
   unfold buildC buildCT at h
   dsimp only at h
   split at h
   · rename_i w b _ _ hla
     simp only [Except.error.injEq] at h
-    split_ifs at h with hw
+    split_ifs at h with hw hw2
     all_goals try (cases h; done)
-    · subst h
-      obtain ⟨rn', hr, hp⟩ := loopA_fail _ _ _ _ .init RefuseC.undefined b (by intro m h'; cases h') (by rw [hla])
-      refine ⟨rn', b, hr, reached_shift hr, hp, ?_⟩
-      by_cases hs : sfIn e₀ = true
-      · exact .inl hs
-      · right
-        simp only [Bool.not_eq_true] at hs
-        by_contra hg
-        simp only [Bool.not_eq_false] at hg
-        exact hw ⟨.inr ⟨rfl, hg⟩, hs⟩
+    subst h
+    obtain ⟨rn', hr, hp⟩ := loopA_fail _ _ _ _ .init RefuseC.undefined b (by intro m h'; cases h')
+      (by rw [hla])
+    refine ⟨rn', b, hr, reached_shift hr, hp, ?_⟩
+    cases hg : b.anns.any (fun pa => match pa.2 with | .genW .. => true | _ => false) with
+    | false => rfl
+    | true => exact absurd ⟨rfl, hg⟩ hw2
   all_goals
     repeat' (split at h)
     all_goals first | exact (pickC_ne_undefined _ _ _ _ _ h).elim | simp at h
