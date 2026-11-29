@@ -22,6 +22,100 @@ set_option linter.unusedSectionVars false
 variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [Field K] [DecidableEq K] [CharZero K]
   [ConstSpan K] (φ : K₀ →+* K) (κ : K₀ →+* ℂ)
 
+theorem getD_snoc_lt {α : Type*} {l : List α} {x d : α} {j : ℕ} (h : j < l.length) :
+    (l ++ [x]).getD j d = l.getD j d := by
+  rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD, List.getElem?_append_left h]
+
+theorem getD_snoc_eq {α : Type*} {l : List α} {x d : α} : (l ++ [x]).getD l.length d = x := by
+  rw [List.getD_eq_getElem?_getD, List.getElem?_append_right le_rfl]; simp
+
+/-- A generator's term in a point sum: `rⱼ·[α ∈ Sⱼ]` for a split radical, `0` otherwise. -/
+noncomputable def tm (rs : Poly K → Finset ℂ) (o : Option (Poly K)) (r : ℚ) (α : ℂ) : ℚ :=
+  match o with | some a => r * ind (rs a) α | none => 0
+
+/-- **(Sat) by generator index**: a rational vector whose point sums over the split radicals are
+integral is integral on the split radicals. -/
+def SatI (rs : Poly K → Finset ℂ) (cls : List (Option (Poly K))) : Prop :=
+  ∀ r : ℕ → ℚ, (∀ α : ℂ, ∃ z : ℤ, ∑ j ∈ Finset.range cls.length, tm rs (cls.getD j none) (r j) α = z) →
+    ∀ j a, cls.getD j none = some a → ∃ z : ℤ, r j = z
+
+theorem satI_nil (rs : Poly K → Finset ℂ) : SatI rs [] := fun _ _ j a h => by simp at h
+
+theorem list_sum_comm {β : Type*} (L : List β) (s : Finset ℕ) (g : β → ℕ → ℚ) :
+    (L.map fun b => ∑ j ∈ s, g b j).sum = ∑ j ∈ s, (L.map fun b => g b j).sum := by
+  induction L with
+  | nil => simp
+  | cons b L ih => simp only [List.map_cons, List.sum_cons, ih, Finset.sum_add_distrib]
+
+theorem chi_tm (rs : Poly K → Finset ℂ) (L : List (ℂ × ℤ)) (o : Option (Poly K)) (r : ℚ) :
+    (L.map fun ac => (ac.2 : ℚ) * tm rs o r ac.1).sum = tm rs o r 0 * 0 +
+      (match o with | some a => r * chi L (rs a) | none => 0) := by
+  cases o with
+  | none => simp [tm]
+  | some a =>
+    simp only [tm, mul_zero, zero_add, chi]
+    rw [← List.sum_map_mul_left]
+    congr 1
+    refine List.map_congr_left fun ac _ => ?_
+    ring
+
+theorem satI_snoc {rs : Poly K → Finset ℂ} {cls : List (Option (Poly K))} (h : SatI rs cls)
+    (x : Option (Poly K)) (hx : ∀ a, x = some a → Sep (cls.filterMap (Option.map rs)) (rs a)) :
+    SatI rs (cls ++ [x]) := by
+  intro r hr
+  set n := cls.length
+  have hsplit : ∀ α, ∑ j ∈ Finset.range (cls ++ [x]).length, tm rs ((cls ++ [x]).getD j none) (r j) α =
+      ∑ j ∈ Finset.range n, tm rs (cls.getD j none) (r j) α + tm rs x (r n) α := by
+    intro α
+    rw [show (cls ++ [x]).length = n + 1 by simp [n], Finset.sum_range_succ]
+    congr 1
+    · exact Finset.sum_congr rfl fun j hj => by rw [getD_snoc_lt (Finset.mem_range.mp hj)]
+    · rw [getD_snoc_eq]
+  have hnew : ∀ a, x = some a → ∃ z : ℤ, r n = z := by
+    intro a hxa
+    obtain ⟨L, h0, h1⟩ := hx a hxa
+    obtain ⟨z, hz⟩ := isInt_sum_mul (L := L) (f := fun α => ∑ j ∈ Finset.range (cls ++ [x]).length,
+      tm rs ((cls ++ [x]).getD j none) (r j) α) hr
+    refine ⟨z, ?_⟩
+    rw [← hz]
+    simp only [hsplit, mul_add, List.sum_map_add, ← Finset.mul_sum]
+    rw [show (L.map fun ac => (ac.2 : ℚ) * ∑ j ∈ Finset.range n, tm rs (cls.getD j none) (r j) ac.1) =
+      L.map fun ac => ∑ j ∈ Finset.range n, (ac.2 : ℚ) * tm rs (cls.getD j none) (r j) ac.1 by
+        simp only [Finset.mul_sum], list_sum_comm]
+    rw [Finset.sum_eq_zero fun j hj => ?_, zero_add, chi_tm, hxa]
+    · simp [tm, h1]
+    · rw [chi_tm]
+      cases hc : cls.getD j none with
+      | none => simp [tm]
+      | some a' =>
+        simp only [tm, mul_zero, zero_add]
+        rw [h0 (rs a') (List.mem_filterMap.mpr ⟨some a', ?_, rfl⟩), mul_zero]
+        rw [List.getD_eq_getElem?_getD] at hc
+        cases hj' : cls[j]? with
+        | none => rw [hj'] at hc; cases hc
+        | some y => rw [hj'] at hc; simp at hc; subst hc; exact List.mem_of_getElem? hj'
+  refine fun j a hja => ?_
+  by_cases hjn : j < n
+  · refine h r (fun α => ?_) j a (by rwa [getD_snoc_lt hjn] at hja)
+    obtain ⟨z, hz⟩ := hr α
+    cases hx' : x with
+    | none => exact ⟨z, by rw [← hz, hsplit, hx']; simp only [tm, add_zero]; rfl⟩
+    | some a' =>
+      obtain ⟨w, hw⟩ := hnew a' hx'
+      refine ⟨z - w * (if α ∈ rs a' then 1 else 0), ?_⟩
+      rw [hsplit, hx'] at hz
+      push_cast
+      rw [← hz, ← hw]
+      simp [tm, ind]
+      rfl
+  · have hjn' : j = n := by
+      have : j < (cls ++ [x]).length := by
+        by_contra hc; rw [List.getD_eq_default _ _ (by omega)] at hja; cases hja
+      simp [n] at this ⊢; omega
+    subst hjn'
+    rw [getD_snoc_eq] at hja
+    exact hnew a hja
+
 /-- **(Sat) on a pass state's generators.** -/
 structure SIc (rn : BRun K) {n : ℕ} (T : TowerK K n) (isExp : List Bool) (gpos : List ℕ)
     (base : List (Piece K × Bool)) (cls : List (Option (Poly K))) : Prop where
@@ -30,21 +124,14 @@ structure SIc (rn : BRun K) {n : ℕ} (T : TowerK K n) (isExp : List Bool) (gpos
   uns : ∀ j : Fin n, cls.getD j none = none → isExp.getD j false = false → gpos.getD j 0 ∉ rn.splitAt
   spl : ∀ j : Fin n, ∀ a, cls.getD j none = some a → QK φ a ∧ isExp.getD j false = false ∧
     ∃ c : K, c ≠ 0 ∧ T.rad j = LvlK.cst n c * upZ n (Frac.ofP a)
-  sat : SatF (cls.filterMap (Option.map (rsK φ κ)))
+  sat : SatI (rsK φ κ) cls
   uc : ∀ a ∈ cls.filterMap id, UC (rsK φ κ) (baseAt base 0) (rsK φ κ a)
   bas : BasOK (QK φ) (rsK φ κ) (baseAt base 0)
 
 variable {φ κ}
 
-theorem getD_snoc_lt {α : Type*} {l : List α} {x d : α} {j : ℕ} (h : j < l.length) :
-    (l ++ [x]).getD j d = l.getD j d := by
-  rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD, List.getElem?_append_left h]
-
-theorem getD_snoc_eq {α : Type*} {l : List α} {x d : α} : (l ++ [x]).getD l.length d = x := by
-  rw [List.getD_eq_getElem?_getD, List.getElem?_append_right le_rfl]; simp
-
 theorem SIc.init (rn : BRun K) : SIc φ κ rn (TowerK.base (K := K)) [] [] [] [] :=
-  ⟨⟨rfl, rfl, rfl⟩, fun j => Fin.elim0 j, fun j => Fin.elim0 j, fun j => Fin.elim0 j, satF_nil,
+  ⟨⟨rfl, rfl, rfl⟩, fun j => Fin.elim0 j, fun j => Fin.elim0 j, fun j => Fin.elim0 j, satI_nil _,
     by simp, ⟨fun e he => (List.not_mem_nil he).elim, List.Pairwise.nil⟩⟩
 
 /-- A new base with the same generators. -/
@@ -106,10 +193,7 @@ theorem SIc.snoc {rn : BRun K} {n : ℕ} {T : TowerK K n} {isExp : List Bool} {g
       obtain ⟨q1, q2, c, hc, q3⟩ := hspl i a hx
       refine ⟨q1, by rw [Fin.val_castSucc, getD_snoc_lt (by rw [h2]; exact i.2)]; exact q2, c, hc, ?_⟩
       rw [rad_snoc_cs, q3, map_mul, LvlK.up_cst]; rfl
-  · rw [List.filterMap_append]
-    cases x with
-    | none => simpa using hsat'
-    | some a => simpa using satF_snoc hsat' (hsat a rfl)
+  · exact satI_snoc hsat' x hsat
 
 section Fold
 
