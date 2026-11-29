@@ -544,4 +544,114 @@ theorem step0 (h : RSAx Q rs) (L : List (Poly K × Bool)) (hL : BasOK Q rs L) (a
 
 end SplitStep2
 
+section SplitAll
+
+open CompPoly
+
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [Risch.S2.ConstSpan K]
+variable {Q : Poly K → Prop} {rs : Poly K → Finset ℂ}
+
+/-- The level-0 pieces of a list of pieces. -/
+def lev0 : List (Piece K) → List (Poly K)
+  | [] => []
+  | ⟨0, a⟩ :: t => a :: lev0 t
+  | ⟨_ + 1, _⟩ :: t => lev0 t
+
+theorem lev0_append (A C : List (Piece K)) : lev0 (A ++ C) = lev0 A ++ lev0 C := by
+  induction A with
+  | nil => rfl
+  | cons x A ih =>
+    rcases x with ⟨_ | j, a⟩
+    · show a :: lev0 (A ++ C) = a :: (lev0 A ++ lev0 C); rw [ih]
+    · show lev0 (A ++ C) = lev0 A ++ lev0 C; exact ih
+
+theorem map_pieceLW0 : ∀ l : List (Poly K), l.map (pieceLW 0) =
+    (l.map fun w => (⟨0, w⟩ : Piece K)).map (fun pc => pieceLW pc.1 pc.2)
+  | [] => rfl
+  | x :: xs => by
+    show pieceLW 0 x :: xs.map (pieceLW 0) = pieceLW 0 x :: _
+    rw [map_pieceLW0 xs]
+
+theorem map_pieceLWS (j : ℕ) : ∀ l : List (PolyLv K (j + 1)), l.map (pieceLW (j + 1)) =
+    (l.map fun w => (⟨j + 1, w⟩ : Piece K)).map (fun pc => pieceLW pc.1 pc.2)
+  | [] => rfl
+  | x :: xs => by
+    show pieceLW (j + 1) x :: xs.map (pieceLW (j + 1)) = pieceLW (j + 1) x :: _
+    rw [map_pieceLWS j xs]
+
+theorem lev0_map0 : ∀ l : List (Poly K), lev0 (l.map fun w => (⟨0, w⟩ : Piece K)) = l
+  | [] => rfl
+  | x :: xs => by show x :: lev0 _ = _; rw [lev0_map0 xs]
+
+theorem lev0_mapS (j : ℕ) : ∀ l : List (PolyLv K (j + 1)), lev0 (l.map fun w => (⟨j + 1, w⟩ : Piece K)) = []
+  | [] => rfl
+  | x :: xs => by show lev0 _ = _; exact lev0_mapS j xs
+
+theorem chiL_append : ∀ {R : List (Finset ℂ)} {A C : List (Poly K)}, ChiL rs R A →
+    ChiL rs (R ++ A.map rs) C → ChiL rs R (A ++ C)
+  | _, [], _, _, h => by simpa using h
+  | R, a :: A, C, ⟨h1, h2⟩, h => ⟨h1, chiL_append h2 (by simpa using h)⟩
+
+/-- **`splitIn` on the level-0 base**: the base stays in class, the radicals stay unions of covered
+atoms, the level-0 witnesses become covered atoms with separating data in order. -/
+theorem splitIn_sat (h : RSAx Q rs) : ∀ (ps : List (Piece K × ℤ)) (B : List (Piece K × Bool))
+    (R : List (Finset ℂ)), BasOK Q rs (baseAt B 0) → (∀ T ∈ R, UC rs (baseAt B 0) T) →
+    (∀ x ∈ ps, ∀ a : Poly K, x.1 = ⟨0, a⟩ → Q a) →
+    BasOK Q rs (baseAt (splitIn B ps).1 0) ∧ (∀ T ∈ R, UC rs (baseAt (splitIn B ps).1 0) T) ∧
+      ∃ wsP : List (Piece K), (splitIn B ps).2 = wsP.map (fun pc => pieceLW pc.1 pc.2) ∧
+        (∀ w ∈ lev0 wsP, UC rs (baseAt (splitIn B ps).1 0) (rs w)) ∧ ChiL rs R (lev0 wsP)
+  | [], B, R, hB, hR, _ => ⟨hB, hR, [], rfl, by simp [lev0], trivial⟩
+  | (⟨j, a⟩, e) :: ps, B, R, hB, hR, hps => by
+    have hps' : ∀ x ∈ ps, ∀ a : Poly K, x.1 = ⟨0, a⟩ → Q a :=
+      fun x hx => hps x (List.mem_cons_of_mem _ hx)
+    cases j with
+    | zero =>
+      have ha : Q a := hps _ (List.mem_cons_self ..) a rfl
+      obtain ⟨s1, s2, s3, s4⟩ := step0 h (baseAt B 0) hB a ha R hR
+      set r := insertF (baseAt B 0) a with hrdef
+      set ws : List (Poly K) := r.2.1 ++ r.2.2.filter (fun q =>
+          (r.1.find? fun bc => decide (bc.1 = q)).any (!·.2)) with hwsdef
+      set Bj : List (Poly K × Bool) := r.1.map fun bc => if (r.2.2.any fun q => decide (bc.1 = q)) ||
+          (r.2.1.any fun q => decide (bc.1 = q)) then (bc.1, true) else bc with hBjdef
+      have hsplit : splitIn B ((⟨0, a⟩, e) :: ps) =
+          ((splitIn (setAt B 0 Bj) ps).1, ws.map (pieceLW 0) ++ (splitIn (setAt B 0 Bj) ps).2) := rfl
+      have hB0 : baseAt (setAt B 0 Bj) 0 = Bj := baseAt_setAt_self B 0 Bj
+      obtain ⟨t1, t2, wsP, t3, t4, t5⟩ := splitIn_sat h ps (setAt B 0 Bj) (R ++ ws.map rs)
+        (by rw [hB0]; exact s1) (fun T hT => by
+          rw [hB0]
+          rcases List.mem_append.mp hT with hT | hT
+          · exact s2 T hT
+          · obtain ⟨w, hw, rfl⟩ := List.mem_map.mp hT; exact s3 w hw) hps'
+      rw [hsplit]
+      refine ⟨t1, fun T hT => t2 T (List.mem_append_left _ hT),
+        ws.map (fun w => (⟨0, w⟩ : Piece K)) ++ wsP, ?_, ?_, ?_⟩
+      · rw [t3, List.map_append, ← map_pieceLW0]
+      · intro w hw
+        rw [lev0_append, lev0_map0] at hw
+        rcases List.mem_append.mp hw with hw | hw
+        · -- an earlier witness stays a union of covered atoms through the later pieces
+          exact t2 _ (List.mem_append_right _ (List.mem_map_of_mem hw))
+        · exact t4 w hw
+      · rw [lev0_append, lev0_map0]
+        exact chiL_append s4 t5
+    | succ j =>
+      set r := insertLv (j + 1) (baseAt B (j + 1)) a
+      set Bj := r.1.map fun bc => if (r.2.2.any fun q => PolyLv.beq (j + 1) bc.1 q) ||
+          (r.2.1.any fun q => PolyLv.beq (j + 1) bc.1 q) then (bc.1, true) else bc
+      set ws := r.2.1 ++ r.2.2.filter (fun q =>
+          (r.1.find? fun bc => PolyLv.beq (j + 1) bc.1 q).any (!·.2))
+      have hsplit : splitIn B ((⟨j + 1, a⟩, e) :: ps) =
+          ((splitIn (setAt B (j + 1) Bj) ps).1, ws.map (pieceLW (j + 1)) ++
+            (splitIn (setAt B (j + 1) Bj) ps).2) := rfl
+      have hB0 : baseAt (setAt B (j + 1) Bj) 0 = baseAt B 0 := baseAt_setAt_ne (by omega) B Bj
+      obtain ⟨t1, t2, wsP, t3, t4, t5⟩ := splitIn_sat h ps (setAt B (j + 1) Bj) R (by rw [hB0]; exact hB)
+        (fun T hT => by rw [hB0]; exact hR T hT) hps'
+      rw [hsplit]
+      refine ⟨t1, t2, ws.map (fun w => (⟨j + 1, w⟩ : Piece K)) ++ wsP, ?_, ?_, ?_⟩
+      · rw [t3, List.map_append (f := fun pc : Piece K => pieceLW pc.1 pc.2), ← map_pieceLWS]
+      · rw [lev0_append, lev0_mapS, List.nil_append]; exact t4
+      · rw [lev0_append, lev0_mapS, List.nil_append]; exact t5
+
+end SplitAll
+
 end Risch.TB.Sat
