@@ -399,7 +399,7 @@ entry.
     gave 419 differences, a wrong cached verdict 2,574.
   - One compile of the file: about 4.7 s (4.96, 4.64, 4.50 s), against about 18.8 s for main's (18.08,
     18.77, 19.76 s), under the gate lock.
-  - `scripts/test_k0_iface.py` gained C1-C2 (sign-off pending): two violating declarations sharing the
+  - `scripts/test_k0_iface.py` gained C1-C2 (signed off by the lead, 2026-11-29): two violating declarations sharing the
     denied constant (C1) or the leaking subexpression (C2), and the refusal must name both. Without them,
     a wrong result on a cache hit was missed, because each control's refusal came from a first sighting.
     All 22 controls behave, against the new check and against main's. They take 25 s, 4 at a time.
