@@ -2283,6 +2283,18 @@ failing-step extension lemma, and TB-S6's `undefined` assembly.
 
 Then the gate (`preflight.sh`, then `gate_merge.sh adr55-stage2b`, with the lock free).
 
+> Signed off: the regenerated Test/Adr55Statements.lean, gen_stmt.py's
+> header, and stage 2b's three negative controls (re-basing fallback,
+> extended witness rule, option (A′)). Run preflight.sh, then
+> gate_merge.sh adr55-stage2b once the lock is free, compiling nothing
+> while it runs. After it passes, start 2b-ii: the constancy induction
+> first (from the ADR's paper argument), then the failing-step lemma,
+> TB-S6's undefined assembly, L3 + L4, L5, the after-witness
+> specialization and TB-S8's assembly; trigger 5,000, checkpoint at
+> ~2,500; if the constancy induction turns up a second layer, stop.
+
+(the lead, 2026-11-28, verbatim: 2b-i's trust-base sign-off)
+
 #### The re-basing fallback's sample run (finished)
 
 This is the 200-entry sample (seed 55; `p2s_s2b.py`, `--no-lock` correctness mode) on the fallback
