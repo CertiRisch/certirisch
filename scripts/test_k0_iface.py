@@ -3,7 +3,12 @@
 Each control inserts declarations into a copy of Test/K0Iface.lean just before the
 `#k0_iface_check` command; each must be refused, citing the expected rule and declaration, with no
 other error. The positive controls must pass. Controls: the draft's N1-N6, the re-review's probes
-X1-X11 (the six the lead named: X1, X1b, X2, X6, X4, X9), and P1-P2.
+X1-X11 (the six the lead named: X1, X1b, X2, X6, X4, X9), C1-C2 and P1-P2.
+
+C1-C2 cover the check's caches (debt 22, lead 2026-11-29): each has two violating declarations that
+share the denied constant (C1) or the leaking subexpression (C2), and the refusal must name both,
+so the second declaration's verdict comes from a cache hit. An expectation is a string or a tuple of
+strings, all of which must appear.
 
 The copies compile in parallel, at most `--jobs N` at once (default 4), each under Lean's memory cap
 (`proclimit.run_lean`), on the pattern of `scripts/test_adr39_statements.py` (lead, 2026-11-24: K0-2b's
@@ -66,6 +71,13 @@ C = [
  ('X11 @[implemented_by] on a generic definition', 'I4 Risch.GC.badx11',
   'def Risch.Neutral.impl {K : Type} [Field K] (C : Risch.GC.Curve K) : ℕ := C.n + 1\n'
   '@[implemented_by Risch.Neutral.impl] def Risch.GC.badx11 {K : Type} [Field K] (C : Risch.GC.Curve K) : ℕ := C.n\n', None),
+ # the caches (debt 22): the second declaration's verdict is a cache hit
+ ('C1 two generic declarations using NF.inv (the per-constant verdict cache)', ('I1 Risch.GC.badc1a', 'I1 Risch.GC.badc1b'),
+  f'def Risch.GC.badc1a {{P : CompPoly.Extension.ExtensionParams ℚ}} [Fact (Irreducible P.poly)] (a : {NF} P) : {NF} P := Risch.NumField.NF.inv a\n'
+  f'def Risch.GC.badc1b {{P : CompPoly.Extension.ExtensionParams ℚ}} [Fact (Irreducible P.poly)] (a : {NF} P) : {NF} P := Risch.NumField.NF.inv a\n', None),
+ ('C2 two generic declarations with a bare Curve (the I2 subexpression cache)', ('I2 Risch.GC.badc2a', 'I2 Risch.GC.badc2b'),
+  'def Risch.GC.badc2a (C : Risch.GC.Curve) : ℕ := C.n\n'
+  'def Risch.GC.badc2b (C : Risch.GC.Curve) : ℕ := C.n\n', None),
  # positive controls
  ('P1 a ℚ wrapper (allowlisted by exact name) using zcertOf passes', None,
   'def Risch.GC.QWrap (g : Risch.Poly ℚ) := Risch.AlgC.zcertOf g\n', 'QWrap'),
@@ -93,7 +105,8 @@ def check(src, k, control):
     if expect is None:
         good = (not failed) and 'interface check passed' in out and not other
     else:
-        good = failed and expect in out and not other
+        exps = (expect,) if isinstance(expect, str) else expect
+        good = failed and all(e in out for e in exps) and not other
     line = f"{'PASS' if good else 'FAIL'} | {name} | {'refused' if failed else 'accepted'} | other errors: {len(other)}"
     return good, line, '' if good else out[-1500:]
 

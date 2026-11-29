@@ -387,9 +387,25 @@ entry.
     47 s. All controls behave.
   - Mutants: debt 21's 16, plus two of the memo (a component ignoring its successors' sets; pinned members
     not recorded), 18/18 caught (`~/scratch/debt22/mut/run_mut.py`).
-  - **Still open: the interface check.** Reusing its completed clean walks made no difference (18.5 s
-    against 18.4 s), so its walk is not where the time goes. Profile it before changing anything (lead,
-    2026-11-29).
+  - The interface check was then profiled (lead, 2026-11-29). Reusing its completed clean walks made no
+    difference (18.5 s against 18.4 s): the 33 walks take 88 ms. Of an 18.5 s compile, about 10 s went to
+    I1's per-occurrence verdicts (`isDenied`, `follow`) and about 5.3 s to I2 on the declarations.
+- **Progress (2026-11-29): the interface check's half is fixed** (branch `iface-memo`; the caches signed
+  off by the lead, 2026-11-29). `Test/K0Iface.lean` caches I1's two verdicts per constant and I2's result
+  per subexpression (`leakMemo`), one cache of each per run.
+  - Same verdicts: over all 2,893 `Risch.GC` declarations (allowlisted ones included), the old I2 walk
+    and `leakMemo` agreed on 3,795 expressions (548 with a leak), and the direct and cached verdicts on
+    105,687 constant uses (1,702 distinct). The comparison was shown to bite: a wrong cached I2 result
+    gave 419 differences, a wrong cached verdict 2,574.
+  - One compile of the file: about 4.7 s (4.96, 4.64, 4.50 s), against about 18.8 s for main's (18.08,
+    18.77, 19.76 s), under the gate lock.
+  - `scripts/test_k0_iface.py` gained C1-C2 (signed off by the lead, 2026-11-29): two violating declarations sharing the
+    denied constant (C1) or the leaking subexpression (C2), and the refusal must name both. Without them,
+    a wrong result on a cache hit was missed, because each control's refusal came from a first sighting.
+    All 22 controls behave, against the new check and against main's. They take 25 s, 4 at a time.
+  - Mutants, one per cache and failure: a wrong cached verdict, a key conflating constants (their root),
+    a wrong cached I2 result, a key conflating subexpressions (their head). 4/4 caught
+    (`~/scratch/ifacememo/run_mut.py`).
 
 ## 23. The tower builder's rescaled generators and large input powers are slow (performance limits)
 
