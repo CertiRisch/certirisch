@@ -15,7 +15,7 @@ The invariant `SIc` on a pass state's generators (`cls`: `some a` for a split ra
 
 namespace Risch.TB.Sat
 
-open Risch Risch.S2 Risch.TB.AI Risch.TB.R3 CompPoly Risch.M2I Risch.PF Risch.Run Risch.FF
+open Risch Risch.S2 Risch.TB.AI Risch.TB.R3 CompPoly Risch.M2I Risch.PF Risch.Run Risch.FF Risch.TB.SF
 
 set_option linter.unusedSectionVars false
 
@@ -281,5 +281,130 @@ theorem sq_of_map {a₀ : Poly K₀} (h : Squarefree (tp (polyMapF φ a₀))) : 
   exact isUnit_iff_ne_zero.mpr fun h0 => (isUnit_iff_ne_zero.mp hr) (by rw [h0, map_zero])
 
 end Helpers
+
+section Single
+
+open Polynomial Risch.Analytic
+
+local notation "tp" => CPolynomial.toPoly
+
+variable [ConstSpan K₀] {z₀ : ℂ} {κ'' : K₀ →+* M z₀} {S : Risch.Build.ExpLog (M z₀)} {e₀ : ExprK K₀}
+
+theorem visit_genL_cases {σ : List K} {L : List (LedgerE K)} {sub : List (ExprK K)} {s s' : StC K}
+    {p : ℕ} {hh : K} (h : visitC σ L sub s p (.genL hh) = .ok s') :
+    ∃ c vb, ∃ hv : vb ≠ 0, sub[p]? = some (.log c) ∧ s.get (posOf sub c) = some vb ∧
+      s' = s.push (.log vb hv) p hh (fun t => t - LvlK.cst (s.n + 1) hh) := by
+  obtain ⟨-, hV⟩ := visitC_ok (fun u h' ha => by cases ha) h
+  cases hV with
+  | genL c vb hv _ hn hb => exact ⟨c, vb, hv, hn, hb, rfl⟩
+
+theorem visit_genE_cases {σ : List K} {L : List (LedgerE K)} {sub : List (ExprK K)} {s s' : StC K}
+    {p : ℕ} {d : ℕ} {cv : List ℤ} {q : K} {m : List ℤ} (h : visitC σ L sub s p (.genE d cv q m) = .ok s') :
+    ∃ st : StepK K s.n, ∃ hh f, s' = s.push st p hh f ∧ IsExpAt (s.T.snoc st) s.n := by
+  obtain ⟨-, hV⟩ := visitC_ok (fun u h' ha => by cases ha) h
+  cases hV
+  exact ⟨_, _, _, rfl, Or.inl rfl⟩
+
+/-- **The single-piece split keeps (Sat)**: the argument (a level-0 piece times a constant) is the new
+split radical. -/
+theorem split_single_SI (hι : Function.Injective φ) (hκ : ∀ c, κ'' c = algebraMap ℂ (M z₀) (κ c))
+    (hSP : ∀ y ∈ S.P, ANZ y) (hdef : e₀.Defined κ'' S (X z₀))
+    (hsf : ∀ y ∈ e₀.subterms, (sfShape y).2 = true)
+    {cf : BCfg K₀ K} {rn : BRun K} {b b' : BSt K₀ K} {p : ℕ} (I : RI φ κ'' S e₀ b.s)
+    (hS : SInv φ (e₀.mapC φ).subterms b.s) (hQ : QA φ κ z₀ e₀ b) {cls : List (Option (Poly K))}
+    (hSI : SIc φ κ rn b.s.T b.isExp b.gpos b.base cls)
+    {c : ExprK K} {v : LvlK K b.s.n} (hn : (e₀.mapC φ).subterms[p]? = some (.log c))
+    (hg : b.s.get (posOf (e₀.mapC φ).subterms c) = some v) (hv0 : v ≠ 0)
+    (hsp : spanQS b.s.T.w (b.s.T.D v / v) = none) {pc : Piece K} {w : LW K}
+    (hdc : (decompLv b.s.n v).1 = [(pc, 1)]) (hw : (splitIn b.base (decompLv b.s.n v).1).2 = [w])
+    {hh : K} {L : List (LedgerE K)} {a0 : Option (AnnC K₀ × List (LedgerE K₀))}
+    {ev : List (ℕ × List ℚ × ℕ × ℕ)} {epos : List ℕ}
+    (h : b.apply cf (e₀.mapC φ).subterms e₀.subterms p (.genL hh) L a0 (some false) ev epos
+      (splitIn b.base (decompLv b.s.n v).1).1 = .go b') :
+    ∃ cls', SIc φ κ rn b'.s.T b'.isExp b'.gpos b'.base cls' := by
+  obtain ⟨-, -, hpq⟩ := split_arg hι κ hκ hSP hdef hsf I hS hQ.1 hQ.2.1 hn hg hv0 hsp
+  have hpc := hpq (pc, 1) (by rw [hdc]; exact List.mem_singleton_self _)
+  obtain ⟨hgood, hprod⟩ := decompLv_spec b.s.n v hv0
+  have hgpc := (hgood (pc, 1) (by rw [hdc]; exact List.mem_singleton_self _)).2
+  rw [hdc] at hprod
+  simp only [List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one, zpow_one] at hprod
+  set c' := (decompLv b.s.n v).2
+  rcases pc with ⟨_ | j, a⟩
+  · obtain ⟨⟨a₀, ha₀, -⟩, -⟩ := hpc
+    have hg' : GoodP (show Poly K from a) := hgpc
+    have hsq : Squarefree (tp a₀) := sq_of_map (by rw [ha₀]; exact hg'.2.2)
+    have ha0 : tp a₀ ≠ 0 := fun h0 => by rw [h0] at hsq; exact not_squarefree_zero hsq
+    have hQa : QK φ (show Poly K from a) := ⟨a₀, ha₀, hsq, ha0⟩
+    have hvq : v = LvlK.cst b.s.n c' * upZ b.s.n (Frac.ofP a) := by
+      rw [hprod]; erw [pv_zero_upZ]
+    have hc' : c' ≠ 0 := fun h0 => hv0 (by rw [hvq, h0, map_zero, zero_mul])
+    -- the split of the single piece
+    have hR : ∀ T ∈ cls.filterMap (Option.map (rsK φ κ)), UC (rsK φ κ) (baseAt b.base 0) T := by
+      intro T hT
+      obtain ⟨y, hy, hyT⟩ := List.mem_filterMap.mp hT
+      cases y with
+      | none => cases hyT
+      | some a' => cases hyT; exact hSI.uc a' (List.mem_filterMap.mpr ⟨_, hy, rfl⟩)
+    have hsplit : (splitIn b.base (decompLv b.s.n v).1).1 = setAt b.base 0
+        ((insertF (baseAt b.base 0) a).1.map fun bc =>
+          if ((insertF (baseAt b.base 0) a).2.2.any fun q => decide (bc.1 = q)) ||
+            ((insertF (baseAt b.base 0) a).2.1.any fun q => decide (bc.1 = q)) then (bc.1, true) else bc) := by
+      rw [hdc]; rfl
+    have hsw : (splitIn b.base (decompLv b.s.n v).1).2 = ((insertF (baseAt b.base 0) a).2.1 ++
+        (insertF (baseAt b.base 0) a).2.2.filter (fun q =>
+          ((insertF (baseAt b.base 0) a).1.find? fun (bc : Poly K × Bool) => decide (bc.1 = q)).any
+            (fun (x : Poly K × Bool) => !x.2))).map (pieceLW 0) := by
+      rw [hdc]; exact (List.append_nil _)
+    have hws : (insertF (baseAt b.base 0) a).2.1 ++ (insertF (baseAt b.base 0) a).2.2.filter (fun q =>
+        ((insertF (baseAt b.base 0) a).1.find? fun bc => decide (bc.1 = q)).any (!·.2)) ≠ [] := by
+      intro h0
+      rw [hsw, h0] at hw
+      cases hw
+    obtain ⟨s1, s2, -, -, -⟩ := step0 rsAx (baseAt b.base 0) hSI.bas a hQa _ hR
+    obtain ⟨t1, t2⟩ := single_sep rsAx (baseAt b.base 0) hSI.bas a hQa _ hR hws
+    have hB0 := baseAt_setAt_self b.base 0 ((insertF (baseAt b.base 0) a).1.map fun bc =>
+          if ((insertF (baseAt b.base 0) a).2.2.any fun q => decide (bc.1 = q)) ||
+            ((insertF (baseAt b.base 0) a).2.1.any fun q => decide (bc.1 = q)) then (bc.1, true) else bc)
+    refine ⟨_, apply_push_SI (some a) h hSI (fun s' hv => ?_) (fun a' ha' => by cases ha'; exact t1)
+      (by rw [hsplit]; erw [hB0]; exact s1) (fun y hy => ?_)⟩
+    · obtain ⟨c2, vb, hvb, hn2, hg2, rfl⟩ := visit_genL_cases hv
+      rw [hn] at hn2; cases hn2
+      rw [hg] at hg2; cases hg2
+      have hiff : (false = true ↔ IsExpAt (b.s.T.snoc (StepK.log v hvb)) b.s.n) := by
+        simp only [Bool.false_eq_true, false_iff]; exact not_isExpAt_log _ _ _
+      have hsome : ∀ a', some (show Poly K from a) = some a' → QK φ a' ∧ false = false ∧
+          ∃ c : K, c ≠ 0 ∧ (b.s.T.snoc (StepK.log v hvb)).rad (Fin.last b.s.n) =
+            LvlK.cst (b.s.n + 1) c * upZ (b.s.n + 1) (Frac.ofP a') := by
+        intro a' ha'
+        cases ha'
+        refine ⟨hQa, rfl, c', hc', ?_⟩
+        simp only [TowerK.rad, Fin.lastCases_last]
+        rw [hvq, map_mul, LvlK.up_cst]; rfl
+      refine ⟨StepK.log v hvb, hh, _, rfl, ?_⟩
+      exact ⟨hiff, (fun h' => by cases h'), hsome⟩
+    · rw [hsplit]; erw [hB0]
+      rw [List.filterMap_append] at hy
+      rcases List.mem_append.mp hy with hy | hy
+      · obtain ⟨y', hy', hfy⟩ := List.mem_filterMap.mp hy
+        cases y' with
+        | none => cases hfy
+        | some a' =>
+          cases hfy
+          exact s2 _ (List.mem_filterMap.mpr ⟨_, hy', rfl⟩)
+      · obtain rfl : y = a := Option.some_injective _ (by simpa using hy)
+        exact t2
+  · exfalso
+    obtain ⟨⟨hX, hj⟩, -⟩ := hpc
+    have hin := cov_X b.s.T hj a hX
+    rw [← InSp_iff] at hin
+    have hD : b.s.T.D v / v = b.s.T.D (pv b.s.n ⟨j + 1, a⟩) / pv b.s.n ⟨j + 1, a⟩ := by
+      have hc0 : c' ≠ 0 := fun h0 => hv0 (by rw [hprod, h0, map_zero, zero_mul])
+      rw [hprod, Derivation.leibniz, Risch.StructureK.D_cst, smul_zero, add_zero, smul_eq_mul]
+      rw [mul_div_mul_left _ _ ((_root_.map_ne_zero _).mpr hc0)]
+    rw [hD] at hsp
+    rw [hsp] at hin
+    cases hin
+
+end Single
 
 end Risch.TB.Sat
