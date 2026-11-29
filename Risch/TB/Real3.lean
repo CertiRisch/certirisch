@@ -381,4 +381,562 @@ theorem act_zpow (hκ : ∀ c, (κ'' c)′ = 0) {b : ExprK K₀} (z : ℤ) {n : 
 
 end Act
 
+section State
+
+variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀] [Field K] [DecidableEq K]
+  [CharZero K] [ConstSpan K] {φ : K₀ →+* K} {z₀ : ℂ} {κ'' : K₀ →+* M z₀} {S : ExpLog (M z₀)}
+  {e₀ : ExprK K₀}
+
+/-- The field generated over `ℂ` by a realization's image. -/
+noncomputable def Ev {n : ℕ} (φ₀ : LvlK K₀ n →+* M z₀) : IntermediateField ℂ (M z₀) :=
+  IntermediateField.adjoin ℂ (Set.range φ₀)
+
+/-- The field generated over `ℂ` by `X` and the visited positions' values (`ChainTrans`'s `F_p`). -/
+noncomputable def Fv (κ'' : K₀ →+* M z₀) (S : ExpLog (M z₀)) (e₀ : ExprK K₀) (s : StC K) :
+    IntermediateField ℂ (M z₀) :=
+  IntermediateField.adjoin ℂ
+    (insert (X z₀) {y | ∃ pv ∈ s.val, y = (e₀.subterms.getD pv.1 .x).eval κ'' S (X z₀)})
+
+theorem mem_Ev {n : ℕ} (φ₀ : LvlK K₀ n →+* M z₀) (a : LvlK K₀ n) : φ₀ a ∈ Ev φ₀ :=
+  IntermediateField.subset_adjoin _ _ ⟨a, rfl⟩
+
+theorem cc_mem_Ev {n : ℕ} (φ₀ : LvlK K₀ n →+* M z₀) (γ : ℂ) : cc z₀ γ ∈ Ev φ₀ :=
+  IntermediateField.algebraMap_mem _ γ
+
+theorem Ev_mono {n : ℕ} {φ₀ : LvlK K₀ n →+* M z₀} {ψ : LvlK K₀ (n + 1) →+* M z₀}
+    (hψ : ∀ a, ψ (LvlK.up a) = φ₀ a) : Ev φ₀ ≤ Ev ψ :=
+  IntermediateField.adjoin_le_iff.mpr fun _ ⟨a, ha⟩ => ha ▸ hψ a ▸ mem_Ev ψ _
+
+theorem mem_Fv {s : StC K} {pv : ℕ × LvlK K s.n} (h : pv ∈ s.val) :
+    (e₀.subterms.getD pv.1 .x).eval κ'' S (X z₀) ∈ Fv κ'' S e₀ s :=
+  IntermediateField.subset_adjoin _ _ (Set.mem_insert_of_mem _ ⟨pv, h, rfl⟩)
+
+theorem X_mem_Fv (s : StC K) : X z₀ ∈ Fv κ'' S e₀ s :=
+  IntermediateField.subset_adjoin _ _ (Set.mem_insert _ _)
+
+/-- `Fv` grows when the visited positions do. -/
+theorem Fv_mono {s s' : StC K} (h : ∀ pv ∈ s.val, ∃ pv' ∈ s'.val, pv'.1 = pv.1) :
+    Fv κ'' S e₀ s ≤ Fv κ'' S e₀ s' := by
+  apply IntermediateField.adjoin_le_iff.mpr
+  rintro y (rfl | ⟨pv, hpv, rfl⟩)
+  · exact X_mem_Fv s'
+  · obtain ⟨pv', hpv', he⟩ := h pv hpv
+    rw [← he]; exact mem_Fv hpv'
+
+/-- **The realization invariant (L3)** at a checker state: a descended tower `T₀` with a differential
+embedding of its level into `M z₀` (`x ↦ X`, `K₀` by `κ''`), every visited value related to its
+subterm's actual value by its SF class, every actual value in the realization's field, and every
+generator's radical realized in `F_p`. -/
+structure RI (φ : K₀ →+* K) (κ'' : K₀ →+* M z₀) (S : ExpLog (M z₀)) (e₀ : ExprK K₀) (s : StC K) where
+  T₀ : TowerK K₀ s.n
+  φ₀ : LvlK K₀ s.n →+* M z₀
+  lift : TLift φ T₀ s.T
+  hD : ∀ a, φ₀ (T₀.D a) = (φ₀ a)′
+  hx : φ₀ (LvlK.x s.n) = X z₀
+  hc : ∀ c, φ₀ (LvlK.cst s.n c) = κ'' c
+  hval : ∀ pv ∈ s.val, ActOK φ κ'' S (e₀.subterms.getD pv.1 .x) φ₀ pv.2
+  hE : ∀ pv ∈ s.val, (e₀.subterms.getD pv.1 .x).eval κ'' S (X z₀) ∈ Ev φ₀
+  hrad : ∀ j, φ₀ (T₀.rad j) ∈ Fv κ'' S e₀ s
+
+/-- Setting a position keeps the invariant, given the new value's relation and field membership. -/
+def RI.set {s : StC K} (I : RI φ κ'' S e₀ s) (p : ℕ) (v : LvlK K s.n)
+    (hv : ActOK φ κ'' S (e₀.subterms.getD p .x) I.φ₀ v)
+    (hE : (e₀.subterms.getD p .x).eval κ'' S (X z₀) ∈ Ev I.φ₀) : RI φ κ'' S e₀ (s.set p v) where
+  T₀ := I.T₀
+  φ₀ := I.φ₀
+  lift := I.lift
+  hD := I.hD
+  hx := I.hx
+  hc := I.hc
+  hval := fun pv hpv => by
+    rcases List.mem_append.mp hpv with hpv | hpv
+    · exact I.hval pv hpv
+    · cases hpv with
+      | head => exact hv
+      | tail _ h => cases h
+  hE := fun pv hpv => by
+    rcases List.mem_append.mp hpv with hpv | hpv
+    · exact I.hE pv hpv
+    · cases hpv with
+      | head => exact hE
+      | tail _ h => cases h
+  hrad := fun j => (Fv_mono (s := s) (s' := s.set p v)
+    (fun pv hpv => ⟨pv, List.mem_append_left _ hpv, rfl⟩)) (I.hrad j)
+
+/-- `Fv` grows along a push. -/
+theorem Fv_push (s : StC K) (st : StepK K s.n) (p : ℕ) (h : K) (f : LvlK K (s.n + 1) → LvlK K (s.n + 1)) :
+    Fv κ'' S e₀ s ≤ Fv κ'' S e₀ (s.push st p h f) :=
+  Fv_mono fun pv hpv => ⟨(pv.1, LvlK.up pv.2), List.mem_append_left _ (List.mem_map_of_mem hpv), rfl⟩
+
+theorem Fv_pushW (s : StC K) (st : StepK K s.n) (h : K) :
+    Fv κ'' S e₀ s ≤ Fv κ'' S e₀ (s.pushW st h) :=
+  Fv_mono fun pv hpv => ⟨(pv.1, LvlK.up pv.2), List.mem_map_of_mem hpv, rfl⟩
+
+theorem Fv_pushW_eq (s : StC K) (st : StepK K s.n) (h : K) :
+    Fv κ'' S e₀ (s.pushW st h) ≤ Fv κ'' S e₀ s :=
+  Fv_mono fun pv hpv => by
+    obtain ⟨pv', hpv', rfl⟩ := List.mem_map.mp hpv
+    exact ⟨pv', hpv', rfl⟩
+
+/-- **A pushed step's realization** (`extend_stepK`): new level, new data, the old values lifted. -/
+theorem RI.push_gen {s : StC K} (I : RI φ κ'' S e₀ s) {st₀ : StepK K₀ s.n} {st : StepK K s.n}
+    (hlift : TLift φ (I.T₀.snoc st₀) (s.T.snoc st)) (hreg : IsRegularTowerK (s.T.snoc st))
+    {y : M z₀} (hy : StepLawK I.T₀ I.φ₀ st₀ y) {s' : StC K}
+    (hs' : ∀ ψ : LvlK K₀ (s.n + 1) →+* M z₀, (∀ a, ψ ((I.T₀.snoc st₀).D a) = (ψ a)′) →
+      (∀ a, ψ (LvlK.up a) = I.φ₀ a) → ψ (LvlK.t s.n) = y → Nonempty (RI φ κ'' S e₀ s')) :
+    Nonempty (RI φ κ'' S e₀ s') := by
+  obtain ⟨ψ, hD, hup, ht⟩ := extend_stepK I.T₀ st₀ (hlift.regular hreg) I.φ₀ I.hD y hy
+  exact hs' ψ hD hup ht
+
+/-- **The push of a step with a new position's value.** -/
+def RI.ofPush {s : StC K} (I : RI φ κ'' S e₀ s) {st₀ : StepK K₀ s.n} {st : StepK K s.n} {p : ℕ}
+    {hh : K} {f : LvlK K (s.n + 1) → LvlK K (s.n + 1)} (hlift : TLift φ (I.T₀.snoc st₀) (s.T.snoc st))
+    (ψ : LvlK K₀ (s.n + 1) →+* M z₀) (hD : ∀ a, ψ ((I.T₀.snoc st₀).D a) = (ψ a)′)
+    (hup : ∀ a, ψ (LvlK.up a) = I.φ₀ a)
+    (hnew : ActOK φ κ'' S (e₀.subterms.getD p .x) ψ (f (LvlK.t s.n)))
+    (hnewE : (e₀.subterms.getD p .x).eval κ'' S (X z₀) ∈ Ev ψ)
+    (hlast : ψ ((I.T₀.snoc st₀).rad (Fin.last s.n)) ∈ Fv κ'' S e₀ (s.push st p hh f))
+    (hcs : ∀ j : Fin s.n, (I.T₀.snoc st₀).rad j.castSucc = LvlK.up (I.T₀.rad j)) :
+    RI φ κ'' S e₀ (s.push st p hh f) where
+  T₀ := I.T₀.snoc st₀
+  φ₀ := ψ
+  lift := hlift
+  hD := hD
+  hx := by show ψ (LvlK.up (LvlK.x s.n)) = _; rw [hup, I.hx]
+  hc := fun c => by show ψ (LvlK.cst (s.n + 1) c) = _; rw [← LvlK.up_cst, hup, I.hc]
+  hval := fun pv hpv => by
+    rcases List.mem_append.mp hpv with hpv | hpv
+    · obtain ⟨pv', hpv', rfl⟩ := List.mem_map.mp hpv
+      exact (I.hval pv' hpv').up hup
+    · cases hpv with
+      | head => exact hnew
+      | tail _ h => cases h
+  hE := fun pv hpv => by
+    rcases List.mem_append.mp hpv with hpv | hpv
+    · obtain ⟨pv', hpv', rfl⟩ := List.mem_map.mp hpv
+      exact Ev_mono hup (I.hE pv' hpv')
+    · cases hpv with
+      | head => exact hnewE
+      | tail _ h => cases h
+  hrad := fun j => by
+    refine Fin.lastCases hlast (fun i => ?_) j
+    erw [hcs i, hup]
+    exact Fv_push s st p hh f (I.hrad i)
+
+/-- **The push of a witness step** (no position gets a value). -/
+def RI.ofPushW {s : StC K} (I : RI φ κ'' S e₀ s) {st₀ : StepK K₀ s.n} {st : StepK K s.n} {hh : K}
+    (hlift : TLift φ (I.T₀.snoc st₀) (s.T.snoc st))
+    (ψ : LvlK K₀ (s.n + 1) →+* M z₀) (hD : ∀ a, ψ ((I.T₀.snoc st₀).D a) = (ψ a)′)
+    (hup : ∀ a, ψ (LvlK.up a) = I.φ₀ a)
+    (hlast : ψ ((I.T₀.snoc st₀).rad (Fin.last s.n)) ∈ Fv κ'' S e₀ s)
+    (hcs : ∀ j : Fin s.n, (I.T₀.snoc st₀).rad j.castSucc = LvlK.up (I.T₀.rad j)) :
+    RI φ κ'' S e₀ (s.pushW st hh) where
+  T₀ := I.T₀.snoc st₀
+  φ₀ := ψ
+  lift := hlift
+  hD := hD
+  hx := by show ψ (LvlK.up (LvlK.x s.n)) = _; rw [hup, I.hx]
+  hc := fun c => by show ψ (LvlK.cst (s.n + 1) c) = _; rw [← LvlK.up_cst, hup, I.hc]
+  hval := fun pv hpv => by
+    obtain ⟨pv', hpv', rfl⟩ := List.mem_map.mp hpv
+    exact (I.hval pv' hpv').up hup
+  hE := fun pv hpv => by
+    obtain ⟨pv', hpv', rfl⟩ := List.mem_map.mp hpv
+    exact Ev_mono hup (I.hE pv' hpv')
+  hrad := fun j => by
+    refine Fin.lastCases (Fv_pushW s st hh hlast) (fun i => ?_) j
+    erw [hcs i, hup]
+    exact Fv_pushW s st hh (I.hrad i)
+
+end State
+
+section Visit
+
+variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀] [Field K] [DecidableEq K]
+  [CharZero K] [ConstSpan K] {φ : K₀ →+* K} {z₀ : ℂ} {κ'' : K₀ →+* M z₀} {S : ExpLog (M z₀)}
+  {e₀ : ExprK K₀}
+
+theorem getD_child (hι : Function.Injective φ) {p : ℕ} {node₀ b₀ : ExprK K₀}
+    (hn₀ : e₀.subterms[p]? = some node₀) (hc : b₀ ∈ node₀.children) :
+    e₀.subterms.getD (posOf (e₀.mapC φ).subterms (b₀.mapC φ)) .x = b₀ := by
+  rw [subterms_mapC hι, posOf_map hι, getD_of_getElem?K (getElem?_posOf
+    (ExprK.child_mem_subterms (List.mem_of_getElem? hn₀) hc))]
+
+/-- A visited child's relation and memberships. -/
+theorem RI.child (hι : Function.Injective φ) {s : StC K} (I : RI φ κ'' S e₀ s) {p : ℕ}
+    {node₀ b₀ : ExprK K₀} (hn₀ : e₀.subterms[p]? = some node₀) (hc : b₀ ∈ node₀.children)
+    {vb : LvlK K s.n} (hb : s.get (posOf (e₀.mapC φ).subterms (b₀.mapC φ)) = some vb) :
+    ActOK φ κ'' S b₀ I.φ₀ vb ∧ b₀.eval κ'' S (X z₀) ∈ Ev I.φ₀ ∧ b₀.eval κ'' S (X z₀) ∈ Fv κ'' S e₀ s := by
+  have hmem := StC.mem_val_of_get hb
+  have e := getD_child (φ := φ) hι hn₀ hc
+  refine ⟨?_, ?_, ?_⟩
+  · have := I.hval _ hmem; simp only at this; rwa [e] at this
+  · have := I.hE _ hmem; simp only at this; rwa [e] at this
+  · have := mem_Fv (κ'' := κ'') (S := S) (e₀ := e₀) hmem; simp only at this; rwa [e] at this
+
+theorem mapRH_x (n : ℕ) : LvlK.mapRH φ n (LvlK.x n) = LvlK.x n := by
+  obtain ⟨ψ, hψ, hx, -⟩ := LvlK.mapF_hom φ n
+  rw [LvlK.mapRH_coe, ← hψ, hx]
+
+/-- The node's constant value at an `x`-free position with an exp or log (TB-S8a's relation). -/
+theorem node_const {s : StC K} (hS : SInv φ (e₀.mapC φ).subterms s) {p : ℕ} {node₀ : ExprK K₀}
+    (hι : Function.Injective φ) (hn₀ : e₀.subterms[p]? = some node₀) {v : LvlK K s.n}
+    (hmem : (p, v) ∈ s.val) : xFreeE node₀ = true → hasELE node₀ = true → ∃ d, v = LvlK.cst s.n d := by
+  intro hx _
+  have h := hS.2 _ hmem
+  simp only at h
+  rw [subterms_mapC hι, List.getD_eq_getElem?_getD, List.getElem?_map, hn₀, Option.map_some, Option.getD_some] at h
+  exact h.const (by rw [xFreeE_mapC]; exact hx)
+
+/-- A child's `K₀`-constant value at an `x`-free position without exp or log. -/
+theorem child_const0 {s : StC K} (hS : SInv φ (e₀.mapC φ).subterms s) (hι : Function.Injective φ)
+    {p : ℕ} {node₀ b₀ : ExprK K₀} (hn₀ : e₀.subterms[p]? = some node₀) (hc : b₀ ∈ node₀.children)
+    {vb : LvlK K s.n} (hb : s.get (posOf (e₀.mapC φ).subterms (b₀.mapC φ)) = some vb) :
+    xFreeE b₀ = true → hasELE b₀ = false → ∃ d, vb = LvlK.cst s.n (φ d) := by
+  intro hx hE
+  have hn : (e₀.mapC φ).subterms[p]? = some (node₀.mapC φ) := by
+    rw [subterms_mapC hι, List.getElem?_map, hn₀]; rfl
+  have h := hS.child rfl hn (by rw [children_mapC]; exact List.mem_map_of_mem hc) hb
+  exact h.const0 (by rw [xFreeE_mapC]; exact hx) (by rw [hasELE_mapC]; exact hE)
+
+theorem set_mem (s : StC K) (p : ℕ) (v : LvlK K s.n) : (p, v) ∈ (s.set p v).val :=
+  List.mem_append_right _ (List.mem_singleton_self _)
+
+/-- **The plain visits keep the realization invariant** (`x`, constants, `+`, `·`, `−`, `⁻¹`, powers). -/
+theorem RI.visit_plain (hι : Function.Injective φ) (hκ : ∀ c, (κ'' c)′ = 0)
+    (hdef : e₀.Defined κ'' S (X z₀))
+    {σ : List K} {L : List (LedgerE K)} {s s' : StC K} {p : ℕ} (I : RI φ κ'' S e₀ s)
+    (hS : SInv φ (e₀.mapC φ).subterms s) (hS' : SInv φ (e₀.mapC φ).subterms s')
+    (hV : VisitedC σ L (e₀.mapC φ).subterms s p .plain s') : Nonempty (RI φ κ'' S e₀ s') := by
+  have hdn : ∀ {node₀ : ExprK K₀}, e₀.subterms[p]? = some node₀ → node₀.Defined κ'' S (X z₀) :=
+    fun hn₀ => defined_of_mem hdef (List.mem_of_getElem? hn₀)
+  cases hV with
+  | x hn =>
+    obtain ⟨node₀, hn₀, he⟩ := getElem?_subterms_mapC hι hn
+    cases node₀ <;> simp [ExprK.mapC] at he
+    refine ⟨I.set p _ ?_ ?_⟩ <;> rw [getD_of_getElem?K hn₀]
+    · exact ⟨LvlK.x s.n, (mapRH_x s.n).symm, I.hx.symm⟩
+    · show X z₀ ∈ _; rw [← I.hx]; exact mem_Ev _ _
+  | cst c hn =>
+    obtain ⟨node₀, hn₀, he⟩ := getElem?_subterms_mapC hι hn
+    cases node₀ <;> simp [ExprK.mapC] at he
+    rename_i c₀
+    subst he
+    refine ⟨I.set p _ ?_ ?_⟩ <;> rw [getD_of_getElem?K hn₀]
+    · exact ⟨LvlK.cst s.n c₀, (mapRH_cst φ s.n c₀).symm, (I.hc c₀).symm⟩
+    · show κ'' c₀ ∈ _; rw [← I.hc]; exact mem_Ev _ _
+  | add b c vb vc hn hb hc =>
+    obtain ⟨node₀, hn₀, he⟩ := getElem?_subterms_mapC hι hn
+    cases node₀ <;> simp [ExprK.mapC] at he
+    rename_i b₀ c₀
+    obtain ⟨rfl, rfl⟩ := he
+    obtain ⟨h₁, e₁, -⟩ := I.child hι hn₀ (by simp [ExprK.children]) hb
+    obtain ⟨h₂, e₂, -⟩ := I.child hι hn₀ (by simp [ExprK.children]) hc
+    refine ⟨I.set p _ ?_ ?_⟩ <;> rw [getD_of_getElem?K hn₀]
+    · exact act_add hκ h₁ h₂ (hdn hn₀) (node_const hS' hι hn₀ (set_mem s p _))
+    · exact IntermediateField.add_mem _ e₁ e₂
+  | mul b c vb vc hn hb hc =>
+    obtain ⟨node₀, hn₀, he⟩ := getElem?_subterms_mapC hι hn
+    cases node₀ <;> simp [ExprK.mapC] at he
+    rename_i b₀ c₀
+    obtain ⟨rfl, rfl⟩ := he
+    obtain ⟨h₁, e₁, -⟩ := I.child hι hn₀ (by simp [ExprK.children]) hb
+    obtain ⟨h₂, e₂, -⟩ := I.child hι hn₀ (by simp [ExprK.children]) hc
+    refine ⟨I.set p _ ?_ ?_⟩ <;> rw [getD_of_getElem?K hn₀]
+    · exact act_mul hκ h₁ h₂ (hdn hn₀) (node_const hS' hι hn₀ (set_mem s p _))
+        (child_const0 hS hι hn₀ (by simp [ExprK.children]) hb)
+        (child_const0 hS hι hn₀ (by simp [ExprK.children]) hc) I.hc
+    · exact IntermediateField.mul_mem _ e₁ e₂
+  | neg b vb hn hb =>
+    obtain ⟨node₀, hn₀, he⟩ := getElem?_subterms_mapC hι hn
+    cases node₀ <;> simp [ExprK.mapC] at he
+    rename_i b₀
+    subst he
+    obtain ⟨h₁, e₁, -⟩ := I.child hι hn₀ (by simp [ExprK.children]) hb
+    refine ⟨I.set p _ ?_ ?_⟩ <;> rw [getD_of_getElem?K hn₀]
+    · exact act_neg hκ h₁ (hdn hn₀) (node_const hS' hι hn₀ (set_mem s p _))
+    · exact IntermediateField.neg_mem _ e₁
+  | inv b vb hn hb _ =>
+    obtain ⟨node₀, hn₀, he⟩ := getElem?_subterms_mapC hι hn
+    cases node₀ <;> simp [ExprK.mapC] at he
+    rename_i b₀
+    subst he
+    obtain ⟨h₁, e₁, -⟩ := I.child hι hn₀ (by simp [ExprK.children]) hb
+    refine ⟨I.set p _ ?_ ?_⟩ <;> rw [getD_of_getElem?K hn₀]
+    · exact act_inv hκ h₁ (hdn hn₀) (node_const hS' hι hn₀ (set_mem s p _))
+    · exact IntermediateField.inv_mem _ e₁
+  | zpow b z vb hn hb _ =>
+    obtain ⟨node₀, hn₀, he⟩ := getElem?_subterms_mapC hι hn
+    cases node₀ <;> simp [ExprK.mapC] at he
+    rename_i b₀ z₀'
+    obtain ⟨rfl, rfl⟩ := he
+    obtain ⟨h₁, e₁, -⟩ := I.child hι hn₀ (by simp [ExprK.children]) hb
+    refine ⟨I.set p _ ?_ ?_⟩ <;> rw [getD_of_getElem?K hn₀]
+    · exact act_zpow hκ _ h₁ (hdn hn₀) (node_const hS' hι hn₀ (set_mem s p _))
+    · exact zpow_mem e₁ _
+
+theorem cc_deriv (γ : ℂ) : (cc z₀ γ)′ = 0 := const_deriv z₀ γ
+
+/-- Equal derivatives differ by a constant. -/
+theorem const_diff {a b : M z₀} (h : a′ = b′) : ∃ γ, a = b + cc z₀ γ := by
+  obtain ⟨γ, hγ⟩ := constants (𝕜 := ℂ) z₀ (a - b) (by rw [Derivation.map_sub, h, sub_self])
+  exact ⟨γ, by rw [cc, hγ]; ring⟩
+
+/-- Proportional logarithmic derivatives give a constant ratio. -/
+theorem const_ratio {a b : M z₀} (hb : b ≠ 0) (h : a′ * b = a * b′) : ∃ γ, a = cc z₀ γ * b := by
+  obtain ⟨γ, hγ⟩ := constants (𝕜 := ℂ) z₀ (a / b) (by
+    rw [Derivation.leibniz_div]; simp only [smul_eq_mul]; rw [mul_comm b, h, sub_self, mul_zero])
+  exact ⟨γ, by rw [cc, hγ, div_mul_cancel₀ _ hb]⟩
+
+/-- A difference of lifts that is a constant has derivative `0` downstairs. -/
+theorem D_zero_of_lift_cst {n : ℕ} {T₀ : TowerK K₀ n} {T : TowerK K n} (hT : TLift φ T₀ T)
+    {a : LvlK K₀ n} {c : K} (h : LvlK.mapRH φ n a = LvlK.cst n c) : T₀.D a = 0 := by
+  apply (LvlK.mapRH φ n).injective
+  rw [hT.D, h, Risch.StructureK.D_cst, map_zero]
+
+theorem logDeriv_rad0 {n : ℕ} (T₀ : TowerK K₀ n) (k : Fin n → ℤ) :
+    radProdK k T₀.rad ≠ 0 ∧ T₀.D (radProdK k T₀.rad) =
+      radProdK k T₀.rad * combQK (fun j => (k j : ℚ)) T₀.w := by
+  obtain ⟨h0, h1⟩ := logDeriv_radProdKS T₀ k T₀.rad (fun i => (TowerK.rad_specS T₀ i).1)
+  refine ⟨h0, ?_⟩
+  rw [← div_mul_cancel₀ (T₀.D (radProdK k T₀.rad)) h0, h1, mul_comm]
+  congr 1
+  unfold combQK
+  refine Finset.sum_congr rfl fun i _ => ?_
+  obtain ⟨hr, hD⟩ := TowerK.rad_specS T₀ i
+  rw [hD, mul_div_cancel_right₀ _ hr, Rat.cast_intCast]
+
+/-- **An exp rewrite's relation** (`rwE`, an `F` value up to a constant factor). -/
+theorem act_rwE {s : StC K} (I : RI φ κ'' S e₀ s) {b₀ : ExprK K₀} (hx : xFreeE (ExprK.exp b₀) = false)
+    (hsh : (sfShape b₀).1 = .P ∨ (sfShape b₀).1 = .S ∨ (sfShape b₀).1 = .C)
+    {vb : LvlK K s.n} (h₁ : ActOK φ κ'' S b₀ I.φ₀ vb) (hdA : b₀.eval κ'' S (X z₀) ∈ S.A)
+    {k : List ℤ} {q c' : K} (hvb : vb = combZ (vecOf k s.n) s.T.theta + LvlK.cst s.n q) :
+    ActOK φ κ'' S (.exp b₀) I.φ₀ (radProdK (vecOf k s.n) s.T.rad * LvlK.cst s.n c') ∧
+      (ExprK.exp b₀).eval κ'' S (X z₀) ∈ Ev I.φ₀ := by
+  obtain ⟨v₀, c₁, γ, hv₀, he⟩ := h₁.Sv hsh
+  obtain ⟨cθ, hθ⟩ := I.lift.theta
+  obtain ⟨κr, -, hκr⟩ := I.lift.rad
+  set k' : Fin s.n → ℚ := fun j => (vecOf k s.n j : ℚ)
+  have hz := combQK_lift (φ := φ) k' hθ
+  -- `D₀ v₀ = Σ kⱼ w₀ⱼ`
+  have hD0 : I.T₀.D (v₀ - combQK k' I.T₀.theta) = 0 := by
+    refine D_zero_of_lift_cst I.lift (c := (∑ j, (k' j : K) * cθ j) + q - c₁) ?_
+    have : combZ (vecOf k s.n) s.T.theta = combQK k' s.T.theta := rfl
+    rw [hvb, this, hz] at hv₀
+    simp only [map_sub, map_add]
+    linear_combination hv₀.symm
+  have hDv : I.T₀.D v₀ = combQK k' I.T₀.w := by
+    let _ : Differential (LvlK K₀ s.n) := ⟨I.T₀.D⟩
+    have h2 : I.T₀.D v₀ - I.T₀.D (combQK k' I.T₀.theta) = 0 := by
+      have := hD0; rwa [Derivation.map_sub] at this
+    rw [sub_eq_zero.mp h2, D_combQKS]
+    exact congrArg _ (funext fun i => TowerK.D_thetaS I.T₀ i)
+  obtain ⟨hR0, hRD⟩ := logDeriv_rad0 I.T₀ (vecOf k s.n)
+  set R₀ := radProdK (vecOf k s.n) I.T₀.rad
+  have hφR : I.φ₀ R₀ ≠ 0 := (map_ne_zero I.φ₀).mpr hR0
+  -- the actual value
+  set y := S.E (b₀.eval κ'' S (X z₀))
+  have hy : y′ = I.φ₀ (I.T₀.D v₀) * y := by
+    have h1 : (b₀.eval κ'' S (X z₀))′ = I.φ₀ (I.T₀.D v₀) := by
+      rw [he, Derivation.map_add, cc_deriv, add_zero, I.hD]
+    show (S.E _)′ = _
+    rw [S.deriv_E _ hdA, h1]
+  have hR' : (I.φ₀ R₀)′ = I.φ₀ R₀ * I.φ₀ (I.T₀.D v₀) := by
+    rw [← I.hD, hRD, map_mul, hDv]
+  obtain ⟨γ', hγ'⟩ := const_ratio hφR (a := y) (by rw [hy, hR']; ring)
+  have hval : (ExprK.exp b₀).eval κ'' S (X z₀) = cc z₀ γ' * I.φ₀ R₀ := hγ'
+  refine ⟨?_, by rw [hval]; exact IntermediateField.mul_mem _ (cc_mem_Ev _ _) (mem_Ev _ _)⟩
+  apply actOK_of
+  rw [(shape_exp hx).1]
+  refine ⟨R₀, (∏ j, κr j ^ (vecOf k s.n j)) * c', γ', ?_, hval⟩
+  rw [radProdK_lift (φ := φ) (vecOf k s.n) hκr, map_mul]
+  ring
+
+theorem combQK_divN {n m : ℕ} (k : Fin m → ℚ) (N : ℕ) (g : Fin m → LvlK K₀ n) :
+    combQK (fun j => k j / N) g = ((N : LvlK K₀ n))⁻¹ * combQK k g := by
+  unfold combQK
+  rw [Finset.mul_sum]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  rw [Rat.cast_div, Rat.cast_natCast]; ring
+
+/-- **A log rewrite's relation** (`rwL`, an `S` value up to an additive constant). -/
+theorem act_rwL {s : StC K} (I : RI φ κ'' S e₀ s) {b₀ : ExprK K₀} (hx : xFreeE (ExprK.log b₀) = false)
+    (hsh : (sfShape b₀).1 = .P ∨ (sfShape b₀).1 = .F ∨ (sfShape b₀).1 = .C)
+    {vb : LvlK K s.n} (h₁ : ActOK φ κ'' S b₀ I.φ₀ vb) (hdP : b₀.eval κ'' S (X z₀) ∈ S.P)
+    (hv0 : vb ≠ 0) {N : ℕ} (hN : N ≠ 0) {k : List ℤ} {c'' c' : K}
+    (hpow : vb ^ N = LvlK.cst s.n c'' * radProdK (vecOf k s.n) s.T.rad) :
+    ActOK φ κ'' S (.log b₀) I.φ₀
+        (combQK (fun j => (vecOf k s.n j : ℚ) / N) s.T.theta + LvlK.cst s.n c') ∧
+      (ExprK.log b₀).eval κ'' S (X z₀) ∈ Ev I.φ₀ := by
+  obtain ⟨v₀, c, γ, hv₀, he⟩ := h₁.Fv hsh
+  obtain ⟨cθ, hθ⟩ := I.lift.theta
+  obtain ⟨κr, hκr0, hκr⟩ := I.lift.rad
+  set k' : Fin s.n → ℚ := fun j => (vecOf k s.n j : ℚ)
+  obtain ⟨hR0, hRD⟩ := logDeriv_rad0 I.T₀ (vecOf k s.n)
+  set R₀ := radProdK (vecOf k s.n) I.T₀.rad
+  have hc0 : c ≠ 0 := fun h0 => hv0 (by rw [hv₀, h0, map_zero, zero_mul])
+  have hv₀0 : v₀ ≠ 0 := fun h0 => hv0 (by rw [hv₀, h0, map_zero, mul_zero])
+  -- `N·D₀v₀ = v₀·Σ kⱼ w₀ⱼ`
+  have hq : LvlK.mapRH φ s.n (v₀ ^ N / R₀) =
+      LvlK.cst s.n (c'' * (∏ j, κr j ^ (vecOf k s.n j)) / c ^ N) := by
+    rw [radProdK_lift (φ := φ) (vecOf k s.n) hκr, hv₀, mul_pow] at hpow
+    have hcN : LvlK.cst s.n c ^ N ≠ 0 := pow_ne_zero _ ((map_ne_zero _).mpr hc0)
+    have hR : LvlK.mapRH φ s.n R₀ ≠ 0 := (map_ne_zero _).mpr hR0
+    rw [map_div₀, map_pow, map_div₀, map_mul, map_pow]
+    field_simp
+    linear_combination hpow
+  have hD0 := D_zero_of_lift_cst I.lift hq
+  have hDv : (N : LvlK K₀ s.n) * I.T₀.D v₀ = v₀ * combQK k' I.T₀.w := by
+    let _ : Differential (LvlK K₀ s.n) := ⟨I.T₀.D⟩
+    have h1 : I.T₀.D (v₀ ^ N / R₀) = 0 := hD0
+    rw [Derivation.leibniz_div, Derivation.leibniz_pow] at h1
+    simp only [smul_eq_mul] at h1
+    have hRD' : I.T₀.D R₀ = R₀ * combQK k' I.T₀.w := hRD
+    rw [nsmul_eq_mul, hRD'] at h1
+    have hpos : 0 < N := Nat.pos_of_ne_zero hN
+    obtain ⟨M', rfl⟩ : ∃ M', N = M' + 1 := ⟨N - 1, by omega⟩
+    simp only [Nat.add_sub_cancel] at h1
+    have hRinv : (R₀⁻¹ ^ 2) ≠ 0 := pow_ne_zero _ (inv_ne_zero hR0)
+    have h2 := (mul_eq_zero.mp h1).resolve_left hRinv
+    have h3 : R₀ * v₀ ^ M' * ((↑(M' + 1) : LvlK K₀ s.n) * I.T₀.D v₀ - v₀ * combQK k' I.T₀.w) = 0 := by
+      linear_combination h2
+    have h4 : R₀ * v₀ ^ M' ≠ 0 := mul_ne_zero hR0 (pow_ne_zero _ hv₀0)
+    exact sub_eq_zero.mp ((mul_eq_zero.mp h3).resolve_left h4)
+  set Θ₀ := combQK (fun j => k' j / N) I.T₀.theta
+  have hDΘ : I.T₀.D Θ₀ = I.T₀.D v₀ / v₀ := by
+    rw [D_combQKS]
+    have : (fun i => I.T₀.D (I.T₀.theta i)) = I.T₀.w := funext fun i => TowerK.D_thetaS I.T₀ i
+    rw [this, combQK_divN]
+    have hN' : (N : LvlK K₀ s.n) ≠ 0 := Nat.cast_ne_zero.mpr hN
+    field_simp
+    linear_combination -hDv
+  -- the actual value
+  have hy0 : b₀.eval κ'' S (X z₀) ≠ 0 := S.P_ne_zero _ hdP
+  have hγ0 : cc z₀ γ ≠ 0 := fun h0 => hy0 (by rw [he, h0, zero_mul])
+  have hφv : I.φ₀ v₀ ≠ 0 := (map_ne_zero _).mpr hv₀0
+  have hy : (S.Lg (b₀.eval κ'' S (X z₀)))′ = (I.φ₀ Θ₀)′ := by
+    rw [S.deriv_Lg hdP, ← I.hD, hDΘ, map_div₀, I.hD, he, Derivation.leibniz, cc_deriv, smul_zero,
+      add_zero, smul_eq_mul]
+    field_simp
+  obtain ⟨γ', hγ'⟩ := const_diff hy
+  have hval : (ExprK.log b₀).eval κ'' S (X z₀) = I.φ₀ Θ₀ + cc z₀ γ' := hγ'
+  refine ⟨?_, by rw [hval]; exact IntermediateField.add_mem _ (mem_Ev _ _) (cc_mem_Ev _ _)⟩
+  apply actOK_of
+  rw [(shape_log hx).1]
+  have hz := combQK_lift (φ := φ) (fun j => k' j / N) hθ
+  refine ⟨Θ₀, (∑ j, ((k' j / N : ℚ) : K) * cθ j) + c', γ', ?_, hval⟩
+  rw [hz, map_add]; ring
+
+theorem push_mem (s : StC K) (st : StepK K s.n) (p : ℕ) (h : K)
+    (f : LvlK K (s.n + 1) → LvlK K (s.n + 1)) : (p, f (LvlK.t s.n)) ∈ (s.push st p h f).val :=
+  List.mem_append_right _ (List.mem_singleton_self _)
+
+theorem rad_snoc_cs {n : ℕ} (T₀ : TowerK K₀ n) (st : StepK K₀ n) (j : Fin n) :
+    (T₀.snoc st).rad j.castSucc = LvlK.up (T₀.rad j) := by
+  cases st <;> simp only [TowerK.rad, Fin.lastCases_castSucc]
+
+/-- **A new log generator keeps the realization invariant** (`genL`): the generator is realized as
+its subterm's value `Lg(b̂)`. -/
+theorem RI.visit_genL (hι : Function.Injective φ) {s : StC K} (I : RI φ κ'' S e₀ s) {p : ℕ}
+    {b₀ : ExprK K₀} (hn₀ : e₀.subterms[p]? = some (.log b₀)) (hx : xFreeE (ExprK.log b₀) = false)
+    (hsh : (sfShape b₀).1 = .P ∨ (sfShape b₀).1 = .F ∨ (sfShape b₀).1 = .C)
+    (hdP : b₀.eval κ'' S (X z₀) ∈ S.P) {vb : LvlK K s.n} (hv : vb ≠ 0) (h : K)
+    (hb : s.get (posOf (e₀.mapC φ).subterms (b₀.mapC φ)) = some vb)
+    (hreg : IsRegularTowerK (s.T.snoc (.log vb hv))) :
+    Nonempty (RI φ κ'' S e₀ (s.push (.log vb hv) p h (fun t => t - LvlK.cst (s.n + 1) h))) := by
+  obtain ⟨h₁, -, hF⟩ := I.child hι hn₀ (by simp [ExprK.children]) hb
+  obtain ⟨v₀, c, γ, hv₀, he⟩ := h₁.Fv hsh
+  have hv₀0 : v₀ ≠ 0 := fun h0 => hv (by rw [hv₀, h0, map_zero, mul_zero])
+  have hlift := TLift.log hv₀0 hv c I.lift hv₀
+  have hy0 : b₀.eval κ'' S (X z₀) ≠ 0 := S.P_ne_zero _ hdP
+  have hγ0 : cc z₀ γ ≠ 0 := fun h0 => hy0 (by rw [he, h0, zero_mul])
+  have hφv : I.φ₀ v₀ ≠ 0 := (map_ne_zero _).mpr hv₀0
+  have hlaw : StepLawK I.T₀ I.φ₀ (.log v₀ hv₀0) (S.Lg (b₀.eval κ'' S (X z₀))) := by
+    show _ = I.φ₀ (I.T₀.D v₀) / I.φ₀ v₀
+    rw [S.deriv_Lg hdP, I.hD, he, Derivation.leibniz, cc_deriv, smul_zero, add_zero, smul_eq_mul]
+    field_simp
+  refine RI.push_gen I hlift hreg hlaw fun ψ hD hup ht => ⟨I.ofPush hlift ψ hD hup ?_ ?_ ?_
+    (rad_snoc_cs I.T₀ _)⟩
+  · rw [getD_of_getElem?K hn₀]
+    apply actOK_of
+    rw [(shape_log hx).1]
+    exact ⟨LvlK.t s.n, -h, 0, by rw [mapRH_t, map_neg, sub_eq_add_neg],
+      by rw [ht]; simp only [cc, map_zero, add_zero]; rfl⟩
+  · rw [getD_of_getElem?K hn₀]
+    show S.Lg _ ∈ _
+    rw [← ht]; exact mem_Ev _ _
+  · have hr : (I.T₀.snoc (.log v₀ hv₀0)).rad (Fin.last s.n) = LvlK.up v₀ := by
+      simp only [TowerK.rad, Fin.lastCases_last]
+    erw [hr, hup]
+    have : I.φ₀ v₀ = (cc z₀ γ)⁻¹ * b₀.eval κ'' S (X z₀) := by rw [he]; field_simp
+    rw [this]
+    exact Fv_push s _ p h _ (IntermediateField.mul_mem _ (IntermediateField.inv_mem _
+      (IntermediateField.algebraMap_mem _ γ)) hF)
+
+theorem combZ_zero {n : ℕ} (g : Fin n → LvlK K n) : combZ (0 : Fin n → ℤ) g = 0 := by
+  unfold combZ combQK; simp
+
+theorem radProdK_zero {n : ℕ} (g : Fin n → LvlK K n) : radProdK (fun j => -(0 : Fin n → ℤ) j) g = 1 := by
+  unfold radProdK; simp
+
+/-- **A new exp generator keeps the realization invariant** (`genE` without rescaling or log
+combination, as in pass 1 of an in-class run): the generator is realized as its subterm's value. -/
+theorem RI.visit_genE (hι : Function.Injective φ) {s : StC K} (I : RI φ κ'' S e₀ s) {p : ℕ}
+    {b₀ : ExprK K₀} (hn₀ : e₀.subterms[p]? = some (.exp b₀)) (hx : xFreeE (ExprK.exp b₀) = false)
+    (hsh : (sfShape b₀).1 = .P ∨ (sfShape b₀).1 = .S ∨ (sfShape b₀).1 = .C)
+    (hdA : b₀.eval κ'' S (X z₀) ∈ S.A) {vb : LvlK K s.n} {c : List ℤ} (hc : ∀ z ∈ c, z = 0)
+    (q : K) (cb : K) (hb : s.get (posOf (e₀.mapC φ).subterms (b₀.mapC φ)) = some vb)
+    (hreg : IsRegularTowerK (s.T.snoc
+      (.exp ((vb - LvlK.cst s.n q + combZ (vecOf c s.n) s.T.theta) / ((1 : ℕ) : LvlK K s.n))))) :
+    Nonempty (RI φ κ'' S e₀ (s.push
+      (.exp ((vb - LvlK.cst s.n q + combZ (vecOf c s.n) s.T.theta) / ((1 : ℕ) : LvlK K s.n))) p 0
+      (fun t => npowB t 1 * LvlK.up (radProdK (fun j => - vecOf c s.n j) s.T.rad *
+        LvlK.cst s.n cb)))) := by
+  obtain ⟨h₁, -, -⟩ := I.child hι hn₀ (by simp [ExprK.children]) hb
+  obtain ⟨v₀, c₁, γ, hv₀, he⟩ := h₁.Sv hsh
+  have hz : vecOf c s.n = 0 := vecOf_zero hc s.n
+  have harg : (vb - LvlK.cst s.n q + combZ (vecOf c s.n) s.T.theta) / ((1 : ℕ) : LvlK K s.n) =
+      LvlK.mapRH φ s.n v₀ + LvlK.cst s.n (c₁ - q) := by
+    rw [hz, combZ_zero, hv₀, map_sub]; simp; ring
+  have hlift := TLift.exp (c₁ - q) I.lift harg
+  set y := S.E (b₀.eval κ'' S (X z₀))
+  have hy0 : y ≠ 0 := S.P_ne_zero _ (S.E_mem _ hdA)
+  have hlaw : StepLawK I.T₀ I.φ₀ (.exp v₀) y := by
+    refine ⟨hy0, ?_⟩
+    have h1 : (b₀.eval κ'' S (X z₀))′ = I.φ₀ (I.T₀.D v₀) := by
+      rw [he, Derivation.map_add, cc_deriv, add_zero, I.hD]
+    show (S.E _)′ = _
+    rw [S.deriv_E _ hdA, h1]
+  have hnode : (e₀.subterms.getD p .x).eval κ'' S (X z₀) = y := by rw [getD_of_getElem?K hn₀]; rfl
+  refine RI.push_gen I hlift hreg hlaw fun ψ hD hup ht => ⟨I.ofPush hlift ψ hD hup ?_ ?_ ?_
+    (rad_snoc_cs I.T₀ _)⟩
+  · rw [getD_of_getElem?K hn₀]
+    apply actOK_of
+    rw [(shape_exp hx).1]
+    refine ⟨LvlK.t s.n, cb, 1, ?_, by rw [ht]; simp only [cc, map_one, one_mul]; rfl⟩
+    rw [hz, radProdK_zero, npowB_eq, pow_one, mapRH_t, one_mul, LvlK.up_cst, mul_comm]
+  · rw [hnode, ← ht]; exact mem_Ev _ _
+  · have hr : (I.T₀.snoc (.exp v₀)).rad (Fin.last s.n) = LvlK.t s.n := by
+      simp only [TowerK.rad, Fin.lastCases_last]
+    erw [hr, ht, ← hnode]
+    exact mem_Fv (push_mem s _ p 0 _)
+
+/-- **A witness generator keeps the realization invariant** (`genW`), given its piece's descent, the
+piece's realization in `F_p`, and a primitive of its logarithmic derivative (argument (i)). -/
+theorem RI.visit_genW {s : StC K} (I : RI φ κ'' S e₀ s) {u : LvlK K s.n} (hu : u ≠ 0) (hh : K)
+    {u₀ : LvlK K₀ s.n} {k : K} (hu₀ : u = LvlK.cst s.n k * LvlK.mapRH φ s.n u₀)
+    (hF : I.φ₀ u₀ ∈ Fv κ'' S e₀ s) {y : M z₀} (hy : y′ = I.φ₀ (I.T₀.D u₀) / I.φ₀ u₀)
+    (hreg : IsRegularTowerK (s.T.snoc (.log u hu))) :
+    Nonempty (RI φ κ'' S e₀ (s.pushW (.log u hu) hh)) := by
+  have hu₀0 : u₀ ≠ 0 := fun h0 => hu (by rw [hu₀, h0, map_zero, mul_zero])
+  have hlift := TLift.log hu₀0 hu k I.lift hu₀
+  refine RI.push_gen I hlift hreg (y := y) hy fun ψ hD hup _ => ⟨I.ofPushW hlift ψ hD hup ?_
+    (rad_snoc_cs I.T₀ _)⟩
+  have hr : (I.T₀.snoc (.log u₀ hu₀0)).rad (Fin.last s.n) = LvlK.up u₀ := by
+    simp only [TowerK.rad, Fin.lastCases_last]
+  erw [hr, hup]
+  exact hF
+
+end Visit
+
 end Risch.TB.R3
