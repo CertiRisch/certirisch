@@ -2569,6 +2569,29 @@ only; 52 compiles, 4 at a time)
 The merge of 2b-ii-a (argument (i), L3, L4, L2's abstract purity, the constancy induction,
 `buildFQ_undefined`) waits for the lead's sign-off on these trust-base changes.
 
+#### The lead's sign-off of 2b-ii-a's statement check and decision on the (Sat) review (2026-11-29), verbatim
+
+> Signed off: 2b-ii-a's statement check (the buildFQ_undefined pin and
+> its alias in S6Undef.lean; the four new negative controls; lemma-map
+> row RISCH-0055-3). Run gate_merge.sh adr55-stage2bii when the lock is
+> free. Copy ~/scratch/review-adr55-sat/REPORT.md into notes/reviews/
+> with the provenance check and resolutions. The (Sat) review found no
+> gap, so (Sat)'s Lean may start on 2b-ii-a′, with P1–P4 folded in:
+> P1 state the covered invariant one way only (every split radical is a
+> product of covered atoms); P2 the dichotomy per insertF recursion
+> step; P3 write out the unsplit radicals' and the constant's
+> contributions, and make "ŷ has no θ-dependence" explicit in PureAt's
+> per-root restatement; P4 record that the root formulation needs
+> sfIn (argument (i)), for the sfIn-widening follow-up. Trigger 2,500
+> lines.
+
+The review is `notes/reviews/2026-11-29-adr55-sat.md` (no gap; P1–P4 and their resolutions).
+
+**The (Sat) review's P4: scope.** (Sat)'s root formulation needs every split radical at level 0.
+That is argument (i) (`split_arg`), which holds only on `sfIn` inputs. Off `sfIn`, witnesses at
+exp levels would need a different formulation of (Sat). This is not a gap for TB-S8 as stated, but
+the `sfIn`-widening follow-up must reformulate (Sat).
+
 ## Signed off (2026-11-25): the confirmation of TB-S12 and the fixes before stage 2
 
 ### The lead's decision on v5's confirmation (2026-11-25), verbatim
