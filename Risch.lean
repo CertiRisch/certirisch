@@ -896,6 +896,8 @@ import Risch.G5.K.RiemDAp
 import Risch.G5.K.CompCert
 import Risch.G5.K.CompMath
 import Risch.G5.K.CompCertK
+import Risch.G5.K.WFibre
+import Risch.G5.K.WFibre2
 import Risch.NonVac.Algebraic
 import Risch.NonVac.Defs
 import Risch.NonVac.Ev
