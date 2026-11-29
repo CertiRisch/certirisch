@@ -145,6 +145,161 @@ theorem split_model (κ : K₀ →+* ℂ) {n : ℕ} {T₀ : TowerK K₀ n} {T : 
     rw [embK_ofP, algebraMap_eq_ιM, ← map_mul]
   · rw [rsK_map, mem_rs₀ ha0]
 
+
+/-- **L5.** In class, at a pass state of the walk (positions `[0, p)` visited), an exp node whose
+argument's derivative has span coordinates `r`, with its unsplit log coordinates integral, has every
+coordinate integral. -/
+theorem l5 (hι : Function.Injective φ) (κ : K₀ →+* ℂ) (hκ : ∀ c, κ'' c = algebraMap ℂ (M z₀) (κ c))
+    {rn : BRun K} {b : BSt K₀ K} (I : RI φ κ'' S e₀ b.s) (hT : IsRegularTowerK b.s.T)
+    (hQ : QA φ κ z₀ e₀ b) {cls : List (Option (Poly K))}
+    (hSI : SIc φ κ rn b.s.T b.isExp b.gpos b.base cls)
+    {p : ℕ} {b₀ : ExprK K₀} (hn₀ : e₀.subterms[p]? = some (.exp b₀))
+    (hsh : (sfShape b₀).1 = .P ∨ (sfShape b₀).1 = .S ∨ (sfShape b₀).1 = .C)
+    {v : LvlK K b.s.n} (hg : b.s.get (posOf (e₀.mapC φ).subterms (b₀.mapC φ)) = some v)
+    {r : Fin b.s.n → ℚ} (hr : spanQS b.s.T.w (b.s.T.D v) = some r)
+    (hdA : b₀.eval κ'' S (X z₀) ∈ S.A)
+    (hvis : ∀ q, q < p ↔ ∃ pv ∈ b.s.val, pv.1 = q)
+    (hch : ChainTrans (C := ℂ) κ'' S (X z₀) e₀)
+    (huns : ∀ j : Fin b.s.n, (r j).den ≠ 1 → b.isExp.getD j false = false →
+      b.gpos.getD j 0 ∈ rn.splitAt) :
+    ∀ j, (r j).den = 1 := by
+  classical
+  obtain ⟨N, hN, a, ha⟩ := common_den r
+  obtain ⟨γ, hγ, hpow⟩ := l5_pow hι I hn₀ hsh hg hr hdA hN ha
+  set y := S.E (b₀.eval κ'' S (X z₀)) with hy
+  -- `ŷ ∈ F_p`
+  have hFp : IntermediateField.adjoin ℂ (insert (X z₀) {y | ∃ q < p,
+      y = (e₀.subterms.getD q .x).eval κ'' S (X z₀)}) = Fv κ'' S e₀ b.s := by
+    unfold Fv; congr 2; ext y'
+    simp only [Set.mem_setOf_eq]
+    constructor
+    · rintro ⟨q, hq, rfl⟩; obtain ⟨pv, hpv, rfl⟩ := (hvis q).mp hq; exact ⟨pv, hpv, rfl⟩
+    · rintro ⟨pv, hpv, rfl⟩; exact ⟨pv.1, (hvis _).mpr ⟨pv, hpv, rfl⟩, rfl⟩
+  have hw : cc z₀ γ * ∏ j, I.φ₀ (I.T₀.rad j) ^ a j ∈ Fv κ'' S e₀ b.s :=
+    mul_mem (IntermediateField.algebraMap_mem _ γ)
+      (prod_mem fun j _ => zpow_mem (I.hrad j) _)
+  have hyF : y ∈ Fv κ'' S e₀ b.s := by
+    have halg := isAlgebraic_of_pow hN hw hpow
+    have hp : p < e₀.subterms.length := (List.getElem?_eq_some_iff.mp hn₀).1
+    have := hch p hp (by rw [getD_of_getElem?K hn₀]; trivial)
+    simp only at this
+    rw [getD_of_getElem?K hn₀, hFp] at this
+    exact this halg
+  have hyE := I.Fv_le_Ev hyF
+  -- the model
+  have hκ' : ∀ c, κ'' c = cc z₀ (κ c) := hκ
+  letI := restrictDifferential (Ev I.φ₀) (Ev_deriv_mem I.hD)
+  obtain ⟨ρR, hρR⟩ := I.realizationK κ hκ'
+  have hκeq : ρR.κ = κ := by
+    ext c
+    have h1 := congrArg Subtype.val (ρR.cst c)
+    rw [hρR, I.hc, hκ] at h1
+    exact (algebraMap ℂ (M z₀)).injective h1.symm
+  have hreg := I.lift.regular hT
+  let Φ := ρR.equivModel hreg
+  set Y : MO ℂ b.s.n := Φ.symm ⟨y, hyE⟩
+  have hΦ : ∀ x, ((Φ (embK ℂ κ b.s.n x) : Ev I.φ₀) : M z₀) = I.φ₀ x := by
+    intro x; rw [← hκeq]; exact (congrArg Subtype.val (ρR.equivModel_emb hreg x)).trans (hρR x)
+  have hY : Y ^ N = algebraMap ℂ (MO ℂ b.s.n) γ * ∏ j, embK ℂ κ b.s.n (I.T₀.rad j) ^ a j := by
+    apply Φ.injective
+    rw [map_pow, AlgEquiv.apply_symm_apply, map_mul, AlgEquiv.commutes, map_prod]
+    apply Subtype.ext
+    push_cast
+    rw [hpow]
+    congr 1
+    refine Finset.prod_congr rfl fun j _ => ?_
+    rw [← hΦ, map_zpow₀ Φ]
+    exact (map_zpow₀ (Ev I.φ₀).val (Φ (embK ℂ κ b.s.n (I.T₀.rad j))) (a j)).symm
+  -- purity and (Sat)
+  have hTM : TMon I.T₀ := fun j => by
+    obtain ⟨k, -, hk⟩ := I.lift.rad
+    exact monL_descent_cst I.lift (by rw [← hk j]; exact hQ.1.1 j)
+  have hP : ∀ j : Fin b.s.n, ∃ P : ℂ[X], ∀ a', cls.getD j none = some a' →
+      (∃ d : ℂ, d ≠ 0 ∧ embK ℂ κ b.s.n (I.T₀.rad j) =
+        ιM b.s.n (RatFunc.C d * algebraMap ℂ[X] (RatFunc ℂ) P)) ∧ P.Separable ∧ P ≠ 0 ∧
+        ∀ α, P.IsRoot α ↔ α ∈ rsK φ κ a' := by
+    intro j
+    cases hc : cls.getD j none with
+    | none => exact ⟨1, fun a' h => by cases h⟩
+    | some a' =>
+      obtain ⟨hq, -, c, hc0, hrj⟩ := hSI.spl j a' hc
+      obtain ⟨P, hP⟩ := split_model κ I.lift j hq hc0 hrj
+      exact ⟨P, fun a'' h => by cases h; exact hP⟩
+  choose P hPj using hP
+  have hns : ∀ j : Fin b.s.n, ¬ (∃ a', cls.getD j none = some a') → IsExpAt I.T₀ j ∨ (N : ℤ) ∣ a j := by
+    intro j hj
+    have hnone : cls.getD j none = none := by
+      cases h : cls.getD j none with
+      | none => rfl
+      | some a' => exact absurd ⟨a', h⟩ hj
+    cases he : b.isExp.getD j false with
+    | true => exact Or.inl (isExpAt_unlift I.lift ((hSI.exp j).mp he))
+    | false =>
+      right
+      have hden : (r j).den = 1 := by
+        by_contra hd; exact hSI.uns j hnone he (huns j hd he)
+      refine ⟨(r j).num, ?_⟩
+      have := ha j
+      rw [← Rat.num_div_den (r j), hden] at this
+      exact_mod_cast (by simpa using this : (a j : ℚ) = N * (r j).num)
+  have hspl : ∀ j : Fin b.s.n, (∃ a', cls.getD j none = some a') → ∃ d : ℂ, d ≠ 0 ∧
+      embK ℂ κ b.s.n (I.T₀.rad j) = ιM b.s.n (RatFunc.C d * algebraMap ℂ[X] (RatFunc ℂ) (P j)) ∧
+      (P j).Separable ∧ P j ≠ 0 := by
+    rintro j ⟨a', ha'⟩
+    obtain ⟨⟨d, hd0, hde⟩, hs, hP0, -⟩ := hPj j a' ha'
+    exact ⟨d, hd0, hde, hs, hP0⟩
+  obtain ⟨hexp, hroot⟩ := l5_model κ hTM hN Y (γ := γ) hγ a hY P
+    (fun j => ∃ a', cls.getD j none = some a') hspl hns
+  have hN0 : (N : ℚ) ≠ 0 := by exact_mod_cast hN
+  have hint : ∀ j : Fin b.s.n, (N : ℤ) ∣ a j → (r j).den = 1 := by
+    intro j ⟨m, hm⟩
+    have : r j = m := by
+      have h1 := ha j
+      rw [hm] at h1; push_cast at h1
+      exact (mul_left_cancel₀ hN0 h1).symm
+    rw [this]; rfl
+  intro j
+  by_cases hs : ∃ a', cls.getD j none = some a'
+  · obtain ⟨a', ha'⟩ := hs
+    set r' : ℕ → ℚ := fun i => if h : i < b.s.n then r ⟨i, h⟩ else 0 with hr'
+    have hlen : cls.length = b.s.n := hSI.len.1
+    have hsums : ∀ α : ℂ, ∃ z : ℤ, ∑ i ∈ Finset.range cls.length,
+        tm (rsK φ κ) (cls.getD i none) (r' i) α = z := by
+      intro α
+      obtain ⟨k, hk⟩ := hroot α
+      refine ⟨k, ?_⟩
+      rw [hlen, ← Fin.sum_univ_eq_sum_range (fun i => tm (rsK φ κ) (cls.getD i none) (r' i) α)]
+      have hsum : (N : ℚ) * ∑ i : Fin b.s.n, tm (rsK φ κ) (cls.getD i none) (r' i) α =
+          ((∑ i : Fin b.s.n, if (∃ a', cls.getD i none = some a') then
+            a i * (if (P i).IsRoot α then 1 else 0) else 0 : ℤ) : ℚ) := by
+        rw [Finset.mul_sum]; push_cast
+        refine Finset.sum_congr rfl fun i _ => ?_
+        simp only [hr', i.2, dif_pos]
+        cases hc : cls.getD i none with
+        | none => simp [tm]
+        | some a'' =>
+          rw [if_pos ⟨a'', rfl⟩]
+          have hroot' := ((hPj i a'' hc).2.2.2 α)
+          simp only [tm, ind, ha i]
+          by_cases hα : α ∈ rsK φ κ a''
+          · rw [if_pos hα, if_pos (hroot'.mpr hα)]; push_cast; ring
+          · rw [if_neg hα, if_neg (fun h => hα (hroot'.mp h))]; push_cast; ring
+      rw [hk] at hsum
+      push_cast at hsum
+      exact mul_left_cancel₀ hN0 hsum
+    obtain ⟨z, hz⟩ := hSI.sat r' hsums j a' ha'
+    have : r j = z := by simpa [hr', j.2] using hz
+    rw [this]; rfl
+  · cases he : b.isExp.getD j false with
+    | false =>
+      by_contra hd
+      have hnone : cls.getD j none = none := by
+        cases h : cls.getD j none with
+        | none => rfl
+        | some a' => exact absurd ⟨a', h⟩ hs
+      exact hSI.uns j hnone he (huns j hd he)
+    | true => exact hint j (hexp j (isExpAt_unlift I.lift ((hSI.exp j).mp he)) hs)
+
 end Main
 
 end Risch.TB.L5
