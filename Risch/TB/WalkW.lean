@@ -1,5 +1,6 @@
 import Risch.TB.Const2b
 import Risch.TB.Real3
+import Risch.TB.ArgI
 
 /-!
 # ADR 0055 stage 2b-ii-b: the walk after the first witness generator
@@ -11,7 +12,7 @@ of its piece's value (`W_pushW`).
 
 namespace Risch.TB.W0
 
-open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.M2I Risch.TB.R3
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.M2I Risch.TB.R3 Risch.TB.AI CompPoly
 open Risch.Build (ExpLog zcomb zprod)
 open scoped Differential
 
@@ -177,6 +178,89 @@ theorem push_fold_W {sub : List (ExprK K)} {sub0 : List (ExprK K₀)} {p : ℕ} 
       rw [hp, SF.pushF_fold_nongo cf sub sub0 p rn ws _ (fun _ h' => by cases h')] at h
       cases h
 
+/-- **The walk's value of a lifted `K₀`-polynomial** (a level-0 piece over `K₀`): in the
+specialization's domain, read as the polynomial at `X` with coefficients by `κ''`. -/
+theorem pieceVal (φ : K₀ →+* K) (hφ : ⇑φ = cf.ι) {b : BSt K₀ K} (W : WInv cf κ'' S C evW X e₀ s b)
+    (a₀ : Poly K₀) :
+    LW.eval b.s.n (pieceLW 0 (polyMapF φ a₀)) ∈ W.P.A ∧
+      F W.P (LW.eval b.s.n (pieceLW 0 (polyMapF φ a₀))) = (CPolynomial.toPoly a₀).eval₂ κ'' X := by
+  have he : LW.eval b.s.n (pieceLW 0 (polyMapF φ a₀)) =
+      (CPolynomial.toPoly a₀).eval₂ ((upZ b.s.n).comp (Frac.C.comp φ)) (upZ b.s.n Frac.X) := by
+    change pv b.s.n ⟨0, polyMapF φ a₀⟩ = _
+    rw [pv_zero_upZ, Frac.ofP_eval₂, polyMapF_toPoly, Polynomial.eval₂_map]
+    exact Polynomial.hom_eval₂ (CPolynomial.toPoly a₀) (Frac.C.comp φ) (upZ b.s.n) Frac.X
+  rw [he]
+  induction CPolynomial.toPoly a₀ using Polynomial.induction_on with
+  | C c =>
+    have hc : ((upZ b.s.n).comp (Frac.C.comp φ)) c = LvlK.cst b.s.n (cf.ι c) := by
+      rw [← hφ, cst_eq_upZ]; rfl
+    rw [Polynomial.eval₂_C, hc, Polynomial.eval₂_C]
+    exact W.hconst c
+  | add p q hp hq =>
+    simp only [Polynomial.eval₂_add]
+    exact ⟨W.P.A.add_mem hp.1 hq.1, by rw [F_add hp.1 hq.1, hp.2, hq.2]⟩
+  | monomial k c ih =>
+    have hx : upZ b.s.n (Frac.X : LvlK K 0) = LvlK.x b.s.n := by rw [x_eq_upZ]; rfl
+    simp only [Polynomial.eval₂_mul, Polynomial.eval₂_C, Polynomial.eval₂_X_pow, pow_succ,
+      ← mul_assoc, Polynomial.eval₂_X] at ih ⊢
+    rw [hx] at ih ⊢
+    obtain ⟨hxA, hxv⟩ := W.hx
+    exact ⟨W.P.A.mul_mem ih.1 hxA, (F_mul ih.1 hxA).trans (by rw [ih.2, hxv])⟩
+
 end AfterW
+
+section ClassW
+
+open Risch.Analytic LocalSpecF
+
+/-- **An analytic logarithm** of a germ analytic and nonzero at the point (L-4, by `log(f/f(z₀))`). -/
+theorem exists_logAn {z₀ : ℂ} {f : ℂ → ℂ} (hf : AnalyticAt ℂ f z₀) (h0 : f z₀ ≠ 0) :
+    ∃ l ∈ anSub z₀, expAn z₀ l = mk z₀ f hf.meromorphicAt := by
+  have hq : AnalyticAt ℂ (fun z => f z / f z₀) z₀ := hf.div analyticAt_const h0
+  have hl : AnalyticAt ℂ (fun z => Complex.log (f z / f z₀) + Complex.log (f z₀)) z₀ :=
+    (hq.clog (by simp only [div_self h0]; exact Complex.one_mem_slitPlane)).add analyticAt_const
+  refine ⟨mk z₀ _ hl.meromorphicAt, ⟨_, hl, rfl⟩, ?_⟩
+  rw [expAn_mk hl, mk_eq_mk]
+  have hev : ∀ᶠ z in nhds z₀, f z ≠ 0 := hf.continuousAt.eventually_ne h0
+  filter_upwards [nhdsWithin_le_nhds hev] with z hz
+  simp only [Function.comp, Complex.exp_add, Complex.exp_log (div_ne_zero hz h0), Complex.exp_log h0]
+  field_simp
+
+variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [Risch.S2.ConstSpan K₀]
+  [Field K] [DecidableEq K] [CharZero K] [Risch.S2.ConstSpan K]
+
+/-- (2b-ii-b) **A witness piece's value in class**: a level-0 piece over `K₀`, read at `X` with
+coefficients by `κ''` (chosen preimage; `0` off that shape). -/
+noncomputable def evC {L : Type u} [Field L] (φ : K₀ →+* K) (κ'' : K₀ →+* L) (X : L) (u : LW K) : L := by
+  classical exact if h : ∃ a₀ : Poly K₀, u = pieceLW 0 (polyMapF φ a₀) then
+    (CPolynomial.toPoly h.choose).eval₂ κ'' X else 0
+
+/-- **The class facts for a pushed level-0 piece** at a real point (`NV`): its value is in every
+invariant state's domain and reads `evC`, with an analytic logarithm. -/
+theorem nv_facts {cf : BCfg K₀ K} (φ : K₀ →+* K) (hφ : ⇑φ = cf.ι) (κ : K₀ →+* ℂ) (r : ℝ)
+    {S : ExpLog (M (r : ℂ))} {e₀ : ExprK K₀} {s : List (M (r : ℂ))} {a : Poly K}
+    (ha : NV φ κ (r : ℂ) a) :
+    ∀ b (W : WInv cf ((algebraMap ℂ (M (r : ℂ))).comp κ) S (Real.cexpAn (r : ℂ))
+      (evC φ ((algebraMap ℂ (M (r : ℂ))).comp κ) (X (r : ℂ))) (X (r : ℂ)) e₀ s b),
+      LW.eval b.s.n (pieceLW 0 a) ∈ W.P.A ∧
+      F W.P (LW.eval b.s.n (pieceLW 0 a)) = evC φ ((algebraMap ℂ (M (r : ℂ))).comp κ) (X (r : ℂ))
+        (pieceLW 0 a) ∧
+      ∃ l ∈ (Real.cexpAn (r : ℂ)).A, (Real.cexpAn (r : ℂ)).E l =
+        evC φ ((algebraMap ℂ (M (r : ℂ))).comp κ) (X (r : ℂ)) (pieceLW 0 a) := by
+  obtain ⟨a₀, rfl, h0⟩ := ha
+  intro b W
+  have hex : ∃ a₀' : Poly K₀, pieceLW 0 (polyMapF φ a₀) = pieceLW 0 (polyMapF φ a₀') := ⟨a₀, rfl⟩
+  have hev : evC φ ((algebraMap ℂ (M (r : ℂ))).comp κ) (X (r : ℂ)) (pieceLW 0 (polyMapF φ a₀)) =
+      F W.P (LW.eval b.s.n (pieceLW 0 (polyMapF φ a₀))) := by
+    have hd : evC φ ((algebraMap ℂ (M (r : ℂ))).comp κ) (X (r : ℂ)) (pieceLW 0 (polyMapF φ a₀)) =
+        (CPolynomial.toPoly hex.choose).eval₂ ((algebraMap ℂ (M (r : ℂ))).comp κ) (X (r : ℂ)) := by
+      unfold evC; exact dif_pos hex
+    rw [hd, ← (pieceVal φ hφ W hex.choose).2, ← hex.choose_spec]
+  obtain ⟨h1, h2⟩ := pieceVal φ hφ W a₀
+  refine ⟨h1, hev.symm, ?_⟩
+  rw [hev, h2, ← Polynomial.eval₂_map, eval₂_X_germ]
+  exact exists_logAn (analyticAt_eval _ _) h0
+
+end ClassW
 
 end Risch.TB.W0
