@@ -1114,6 +1114,7 @@ import Risch.TB.Pass
 import Risch.TB.S6Root
 import Risch.TB.WalkW
 import Risch.TB.S8
+import Risch.TB.Instance
 import Risch.TB.Real
 import Risch.TB.Builder
 import Risch.TB.Interface
