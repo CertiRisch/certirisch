@@ -1181,7 +1181,8 @@ theorem split_arg (hι : Function.Injective φ) (κ : K₀ →+* ℂ)
     (hg : b.s.get (posOf (e₀.mapC φ).subterms c) = some v) (hv0 : v ≠ 0)
     (hsp : spanQS b.s.T.w (b.s.T.D v / v) = none) :
     (∀ e ∈ (splitIn b.base (decompLv b.s.n v).1).1, PQ φ κ z₀ b.s.T e.1.1 e.1.2) ∧
-      ∀ u ∈ (splitIn b.base (decompLv b.s.n v).1).2, WitOK φ κ'' S e₀ u ∨ CovX b.s.T u := by
+      ∀ u ∈ (splitIn b.base (decompLv b.s.n v).1).2,
+        (∃ a, u = pieceLW 0 a ∧ NV φ κ z₀ a) ∨ CovX b.s.T u := by
   have hsf' : ∀ y ∈ (e₀.mapC φ).subterms, (sfShape y).2 = true := by
     intro y hy
     rw [subterms_mapC hι] at hy
@@ -1224,9 +1225,226 @@ theorem split_arg (hι : Function.Injective φ) (κ : K₀ →+* ℂ)
   refine ⟨hB', fun u hu => ?_⟩
   rw [hws] at hu
   obtain ⟨⟨_ | j, a⟩, hpc', rfl⟩ := List.mem_map.mp hu
-  · exact Or.inl (witOK_of_NV κ hκ (hwP _ hpc').1)
+  · exact Or.inl ⟨a, rfl, (hwP _ hpc').1⟩
   · exact Or.inr ⟨j, a, rfl, (hwP _ hpc').1.1, (hwP _ hpc').1.2⟩
 
 end SplitArg
+
+/-! ## The walk predicate of argument (i) -/
+
+section StepQ
+
+open Risch.Analytic
+
+variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀] [Field K] [DecidableEq K]
+  [CharZero K] [ConstSpan K] {φ : K₀ →+* K} {z₀ : ℂ} {κ'' : K₀ →+* M z₀} {S : ExpLog (M z₀)}
+  {e₀ : ExprK K₀} {κ : K₀ →+* ℂ}
+
+theorem PQ.mono {n m : ℕ} {T : TowerK K n} {T' : TowerK K m} (hT : ∀ j, IsExpAt T j → IsExpAt T' j)
+    {j : ℕ} {a : PolyLv K j} (h : PQ φ κ z₀ T j a) : PQ φ κ z₀ T' j a := by
+  cases j with
+  | zero => exact h
+  | succ j => exact ⟨⟨h.1.1, hT j h.1.2⟩, h.2⟩
+
+theorem visit_isExp {σ : List K} {L : List (LedgerE K)} {sub : List (ExprK K)} {s s' : StC K} {p : ℕ}
+    {a : AnnC K} (h : visitC σ L sub s p a = .ok s') {j : ℕ} (hj : IsExpAt s.T j) : IsExpAt s'.T j := by
+  by_cases ha : ∃ u hh, a = AnnC.genW u hh
+  · obtain ⟨u, hh, rfl⟩ := ha
+    obtain ⟨_, rfl⟩ := visitC_genW_step h
+    exact isExpAt_snoc _ hj
+  push_neg at ha
+  obtain ⟨-, hV⟩ := visitC_ok ha h
+  cases hV <;> first | exact hj | exact isExpAt_snoc _ hj
+
+theorem visit_genE_exp {σ : List K} {L : List (LedgerE K)} {sub : List (ExprK K)} {s s' : StC K}
+    {p : ℕ} {d : ℕ} {c : List ℤ} {q : K} {m : List ℤ} (h : visitC σ L sub s p (.genE d c q m) = .ok s') :
+    ∃ hn : s'.n = s.n + 1, IsExpAt s'.T s.n := by
+  obtain ⟨-, hV⟩ := visitC_ok (fun u hh h' => by cases h') h
+  cases hV
+  exact ⟨rfl, Or.inl rfl⟩
+
+/-- Argument (i)'s walk predicate: the shape invariant, the base in class, TB-S8a's base lift. -/
+def QA (φ : K₀ →+* K) (κ : K₀ →+* ℂ) (z₀ : ℂ) (e₀ : ExprK K₀) (b : BSt K₀ K) : Prop :=
+  ShOK (e₀.mapC φ).subterms b.s ∧ (∀ e ∈ b.base, PQ φ κ z₀ b.s.T e.1.1 e.1.2) ∧ BL φ b
+
+theorem apply_QA {cf : BCfg K₀ K} {sub0 : List (ExprK K₀)} {b b' : BSt K₀ K} {p : ℕ} {a : AnnC K}
+    {L : List (LedgerE K)} {a0 : Option (AnnC K₀ × List (LedgerE K₀))} {gen : Option Bool}
+    {ev : List (ℕ × List ℚ × ℕ × ℕ)} {epos : List ℕ} {base : List (Piece K × Bool)}
+    (hsf' : ∀ y ∈ (e₀.mapC φ).subterms, (sfShape y).2 = true)
+    (hS : SInv φ (e₀.mapC φ).subterms b.s) (hSh : ShOK (e₀.mapC φ).subterms b.s)
+    (hB : ∀ e ∈ base, PQ φ κ z₀ b.s.T e.1.1 e.1.2)
+    (h : b.apply cf (e₀.mapC φ).subterms sub0 p a L a0 gen ev epos base = .go b')
+    (hxf : ∀ node, (e₀.mapC φ).subterms[p]? = some node → xFreeE node = true → AnnXF a)
+    (hW : ∀ u hh, a = .genW u hh → MonL b.s.T (u.eval b.s.n)) :
+    ShOK (e₀.mapC φ).subterms b'.s ∧ ∀ e ∈ b'.base, PQ φ κ z₀ b'.s.T e.1.1 e.1.2 := by
+  have hv := (apply_fields h).1
+  refine ⟨visit_ShOK rfl hsf' hS hSh hv hxf hW, fun e he => ?_⟩
+  rw [apply_base h] at he
+  exact (hB e he).mono fun j hj => visit_isExp hv hj
+
+/-- The split's pushes keep the shape invariant and the exp levels. -/
+theorem pushF_fold_sh {cf : BCfg K₀ K} {sub0 : List (ExprK K₀)} {p : ℕ} {rn : BRun K} :
+    ∀ (ws : List (LW K)) (bb0 bb : BSt K₀ K),
+      (∀ u ∈ ws, (∃ a, u = pieceLW 0 a) ∨ CovX bb0.s.T u) → ShOK (e₀.mapC φ).subterms bb0.s →
+      ws.foldl (pushF cf (e₀.mapC φ).subterms sub0 p rn) (.go bb0) = .go bb →
+      ShOK (e₀.mapC φ).subterms bb.s ∧ ∀ j, IsExpAt bb0.s.T j → IsExpAt bb.s.T j
+  | [], bb0, bb, _, hSh, h => by cases h; exact ⟨hSh, fun _ h => h⟩
+  | u :: ws, bb0, bb, hws, hSh, h => by
+    rw [List.foldl_cons] at h
+    cases hst : pushF cf (e₀.mapC φ).subterms sub0 p rn (.go bb0) u with
+    | go bb1 =>
+      rw [hst] at h
+      have hSh1 : ShOK (e₀.mapC φ).subterms bb1.s := by
+        have hst' := hst
+        unfold pushF at hst'
+        dsimp only at hst'
+        split_ifs at hst' with h0
+        · cases hst'; exact hSh
+        split at hst'
+        · cases hst'; exact hSh
+        rename_i hsp
+        split at hst'
+        · rename_i s' hv
+          cases hst'
+          obtain ⟨h0', rfl⟩ := visitC_genW_step hv
+          refine hSh.pushW (hSh.1.log h0' ?_)
+          rcases hws u (List.mem_cons_self ..) with ⟨a, rfl⟩ | ⟨j, a, rfl, ha, hj⟩
+          · change pv bb0.s.n ⟨0, a⟩ ≠ 0 at h0'
+            change MonL bb0.s.T (pv bb0.s.n ⟨0, a⟩)
+            erw [pv_zero_upZ] at h0' ⊢
+            exact monL_upZ _ fun h00 => h0' (by rw [h00, map_zero])
+          · exfalso
+            have hin := cov_X bb0.s.T hj a ha
+            rw [← InSp_iff] at hin
+            change (spanQS bb0.s.T.w (bb0.s.T.D (pv bb0.s.n ⟨j + 1, a⟩) /
+              pv bb0.s.n ⟨j + 1, a⟩)).isSome at hin
+            unfold pv at hin
+            rw [hsp] at hin
+            cases hin
+        · cases hst'
+      obtain ⟨g1, g2⟩ := pushF_fold_sh ws bb1 bb
+        (fun u' hu' => (hws u' (List.mem_cons_of_mem _ hu')).imp id (CovX.mono hst)) hSh1 h
+      exact ⟨g1, fun j hj => g2 j (pushF_tower hst hj)⟩
+    | _ =>
+      rw [hst, pushF_fold_nongo cf _ _ p rn ws _ (fun bb h' => by cases h')] at h
+      cases h
+
+end StepQ
+
+section StepQ2
+
+open Risch.Analytic
+
+variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀] [Field K] [DecidableEq K]
+  [CharZero K] [ConstSpan K] {φ : K₀ →+* K} {z₀ : ℂ} {κ'' : K₀ →+* M z₀} {S : ExpLog (M z₀)}
+  {e₀ : ExprK K₀} {κ : K₀ →+* ℂ}
+
+theorem logRw_QA {cf : BCfg K₀ K} {sub0 : List (ExprK K₀)} {b b' : BSt K₀ K} {p : ℕ} {c : ExprK K}
+    (hsf' : ∀ y ∈ (e₀.mapC φ).subterms, (sfShape y).2 = true)
+    (hn : (e₀.mapC φ).subterms[p]? = some (.log c)) (hS : SInv φ (e₀.mapC φ).subterms b.s)
+    (hSh : ShOK (e₀.mapC φ).subterms b.s) (hB : ∀ e ∈ b.base, PQ φ κ z₀ b.s.T e.1.1 e.1.2)
+    (h : bstep.logRw cf (e₀.mapC φ).subterms sub0 b p c = .go b') :
+    ShOK (e₀.mapC φ).subterms b'.s ∧ ∀ e ∈ b'.base, PQ φ κ z₀ b'.s.T e.1.1 e.1.2 := by
+  unfold bstep.logRw at h
+  dsimp only at h
+  repeat' (split at h)
+  all_goals first | (cases h; done) | skip
+  all_goals
+    exact apply_QA hsf' hS hSh hB h
+      (xf_logRw rfl hS hn ‹b.s.get (posOf _ c) = some _› ‹spanQS _ (_ / _) = some _›
+        ‹logConstAnn _ _ _ _ _ = Except.ok _›)
+      (fun u hh ha => by
+        obtain ⟨N', k', m', hrw⟩ := logConstAnn_rwL ‹logConstAnn _ _ _ _ _ = Except.ok _›
+        rw [hrw] at ha
+        cases ha)
+
+/-- **Every builder step of a pass keeps argument (i)'s walk predicate** (in class, at a real point
+where `S.P` is analytic and nonzero). -/
+theorem bstep_QA (hι : Function.Injective φ) (hκ : ∀ c, κ'' c = algebraMap ℂ (M z₀) (κ c))
+    (hSP : ∀ y ∈ S.P, ANZ y) (hdef : e₀.Defined κ'' S (X z₀))
+    (hsf : ∀ y ∈ e₀.subterms, (sfShape y).2 = true)
+    (hcst : ∀ c, ExprK.cst c ∈ (e₀.mapC φ).subterms → ∃ c₀, c = φ c₀)
+    {cf : BCfg K₀ K} {rn : BRun K} {b b' : BSt K₀ K} {p : ℕ} (I : RI φ κ'' S e₀ b.s)
+    (hS : SInv φ (e₀.mapC φ).subterms b.s) (hQ : QA φ κ z₀ e₀ b)
+    (h : bstep cf rn (e₀.mapC φ).subterms e₀.subterms b p = .go b') : QA φ κ z₀ e₀ b' := by
+  obtain ⟨hSh, hB, hBL⟩ := hQ
+  have hsf' : ∀ y ∈ (e₀.mapC φ).subterms, (sfShape y).2 = true := by
+    intro y hy
+    rw [subterms_mapC hι] at hy
+    obtain ⟨y₀, hy₀, rfl⟩ := List.mem_map.mp hy
+    rw [sfShape_mapC]; exact hsf y₀ hy₀
+  have hBL' := (Risch.TB.SF.bstep_go_sinv (φ := φ) rfl hsf' hcst hS hBL h).2
+  suffices ShOK (e₀.mapC φ).subterms b'.s ∧ ∀ e ∈ b'.base, PQ φ κ z₀ b'.s.T e.1.1 e.1.2 from
+    ⟨this.1, this.2, hBL'⟩
+  unfold bstep at h
+  dsimp only at h
+  repeat' (split at h)
+  all_goals first | (cases h; done) | skip
+  all_goals try have hfold := ‹List.foldl _ _ _ = BR.go _›
+  all_goals first
+    | exact apply_QA hsf' hS hSh hB h (fun _ _ _ => trivial) (fun _ _ ha => nomatch ha)
+    | exact logRw_QA hsf' ‹(ExprK.mapC _ e₀).subterms[p]? = some (.log _)› hS hSh hB h
+    | exact (‹∀ (b' : BSt K₀ K), _ = BR.go b' → False› _ h).elim
+    | (rcases try_genE ‹(_ <|> _) = some _› with ⟨m, hm⟩ | ⟨m, hm⟩ <;>
+        exact (‹∀ (d : ℕ) (cv : List ℤ) (q : K) (m : List ℤ), _ = AnnC.genE d cv q m → False› _ _ _ _ hm).elim)
+    | exact apply_QA hsf' hS hSh hB h
+        (fun nd hn hx => (xf_log_none rfl hS ‹(ExprK.mapC _ e₀).subterms[p]? = some (.log _)›
+          ‹b.s.get (posOf _ _) = some _› ‹spanQS _ (_ / _) = none› nd hn hx).elim)
+        (fun _ _ ha => nomatch ha)
+    | exact apply_QA hsf' hS hSh hB h
+        (xf_exp_some rfl hS ‹(ExprK.mapC _ e₀).subterms[p]? = some (.exp _)› ‹b.s.get (posOf _ _) = some _›
+          ‹spanQS _ (b.s.T.D _) = some _› _) (fun _ _ ha => nomatch ha)
+    | (cases h
+       have hap := ‹BSt.apply _ _ _ _ _ _ _ _ (some true) _ _ _ = BR.go _›
+       obtain ⟨g1, g2⟩ := apply_QA hsf' hS hSh hB hap
+          (fun nd hn hx => (xf_exp_none rfl hS ‹(ExprK.mapC _ e₀).subterms[p]? = some (.exp _)›
+            ‹b.s.get (posOf _ _) = some _› ‹spanQS _ _ = none› nd hn hx).elim)
+          (fun u hh ha => by
+            rcases try_genE ‹(_ <|> _) = some _› with ⟨m, hm⟩ | ⟨m, hm⟩ <;> (rw [hm] at ha; cases ha))
+       refine ⟨g1, fun x hx => ?_⟩
+       rcases List.mem_append.mp hx with hx | hx
+       · exact g2 x hx
+       · rw [List.mem_singleton] at hx
+         subst hx
+         have hv := (apply_fields hap).1
+         refine ⟨⟨CPolynomial.X_toPoly, ?_⟩, ?_⟩
+         · rcases try_genE ‹(_ <|> _) = some _› with ⟨m, hm⟩ | ⟨m, hm⟩ <;>
+             (rw [hm] at hv; exact (visit_genE_exp hv).2)
+         show (CPolynomial.X : Poly (LvlK K b.s.n)).natDegree ≠ 0
+         rw [CPolynomial.natDegree_toPoly, CPolynomial.X_toPoly, Polynomial.natDegree_X]
+         exact one_ne_zero)
+    | skip
+  -- the single-piece split
+  all_goals first
+    | (obtain ⟨g1, -⟩ := split_arg hι κ hκ hSP hdef hsf I hS hSh hB
+         ‹(ExprK.mapC _ e₀).subterms[p]? = some (.log _)› ‹b.s.get (posOf _ _) = some _›
+         (by assumption) ‹spanQS _ (_ / _) = none›
+       exact apply_QA hsf' hS hSh g1 h
+          (fun nd hn hx => (xf_log_none rfl hS ‹(ExprK.mapC _ e₀).subterms[p]? = some (.log _)›
+            ‹b.s.get (posOf _ _) = some _› ‹spanQS _ (_ / _) = none› nd hn hx).elim)
+          (fun _ _ ha => nomatch ha))
+    | skip
+  -- the split's pushes, then the rewrite
+  all_goals
+    have hn := ‹(ExprK.mapC _ e₀).subterms[p]? = some (.log _)›
+    have hg := ‹b.s.get (posOf _ _) = some _›
+    obtain ⟨g1, g2⟩ := split_arg hι κ hκ hSP hdef hsf I hS hSh hB hn hg (by assumption)
+      ‹spanQS _ (_ / _) = none›
+    obtain ⟨v₀, k, hk, hvk⟩ := log_arg_F (φ := φ) rfl hsf' hS hn hg ‹spanQS _ (_ / _) = none›
+      (by assumption)
+    obtain ⟨-, wsP, hws, gl⟩ := split_lifts hBL (by assumption) hk hvk
+    have hfold' : List.foldl (pushF cf _ _ p rn) _ _ = _ := hfold
+    obtain ⟨f1, f2⟩ := pushF_fold_sh _ _ _
+      (by exact fun u hu => (g2 u hu).imp (fun ⟨a, ha, _⟩ => ⟨a, ha⟩) id) (by exact hSh) hfold'
+    rw [hws] at hfold'
+    obtain ⟨s1, s2, -⟩ := pushF_fold_sinv rfl hsf' hcst b.s.n _ _ _
+      (fun u hu => by
+        obtain ⟨pc, hpc, rfl⟩ := List.mem_map.mp hu
+        exact ⟨pc.1, pc.2, rfl, (gl pc hpc).1, (gl pc hpc).2⟩) (by exact le_rfl) (by exact hS) hfold'
+    refine logRw_QA hsf' hn s1 f1 (fun e he => ?_) h
+    rw [s2] at he
+    exact (g1 e he).mono f2
+
+end StepQ2
 
 end Risch.TB.AI
