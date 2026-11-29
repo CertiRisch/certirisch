@@ -136,7 +136,8 @@ def InsRS (rs : Poly F → Finset ℂ) (B : List (Poly F × Bool)) (p : Poly F)
   (∀ x ∈ r.2.2, rs x ⊆ rs p ∧ (∃ e ∈ r.1, e.1 = x)) ∧
   (∀ a ∈ rs p, ∃ x ∈ r.2.2, a ∈ rs x) ∧
   (∀ g ∈ r.2.1, g ∈ r.2.2 ∧ (g, true) ∈ r.1 ∧ ∃ e ∈ B, e.2 = true ∧
-    ∃ α β, α ∈ rs g ∧ α ∈ rs e.1 ∧ β ∈ rs e.1 ∧ β ∉ rs p)
+    ∃ α β, α ∈ rs g ∧ α ∈ rs e.1 ∧ β ∈ rs e.1 ∧ β ∉ rs p) ∧
+  r.2.2.Pairwise (fun x y => Disjoint (rs x) (rs y)) ∧ r.2.1.Sublist r.2.2
 
 theorem insertF_rs (h : RSAx Q rs) : ∀ (B : List (Poly F × Bool)) (p : Poly F),
     (∀ e ∈ B, Q e.1 ∧ e.1.natDegree ≠ 0) → B.Pairwise (fun x y => Disjoint (rs x.1) (rs y.1)) →
@@ -144,9 +145,11 @@ theorem insertF_rs (h : RSAx Q rs) : ∀ (B : List (Poly F × Bool)) (p : Poly F
   | [], p, _, _, hp => by
     unfold insertF
     split_ifs with h0
-    · refine ⟨List.Pairwise.nil, by simp, by simp, by simp, fun a ha => ?_, by simp⟩
+    · refine ⟨List.Pairwise.nil, by simp, by simp, by simp, fun a ha => ?_, by simp,
+        List.Pairwise.nil, List.Sublist.slnil⟩
       rw [h.zero p h0] at ha; simp at ha
-    · refine ⟨List.pairwise_singleton _ _, ?_, by simp, ?_, ?_, by simp⟩
+    · refine ⟨List.pairwise_singleton _ _, ?_, by simp, ?_, ?_, by simp, List.pairwise_singleton _ _,
+        List.nil_sublist _⟩
       · intro e he; simp only [List.mem_singleton] at he; subst he
         exact Or.inr ⟨rfl, subset_rfl, by simp⟩
       · intro x hx; simp only [List.mem_singleton] at hx; subst hx
@@ -163,14 +166,14 @@ theorem insertF_rs (h : RSAx Q rs) : ∀ (B : List (Poly F × Bool)) (p : Poly F
       have hz := h.zero p h0
       refine ⟨hpw, fun e he => Or.inl ⟨e, he, rfl, subset_rfl⟩,
         fun e' he' a ha => ⟨e', he', rfl, ha⟩, by simp, fun a ha => by rw [hz] at ha; simp at ha,
-        by simp⟩
+        by simp, List.Pairwise.nil, List.Sublist.slnil⟩
     rw [if_neg h0]
     have hpQ := hp.resolve_right h0
     by_cases h1 : (CPolynomial.gcdMonic q p).natDegree = 0
     · rw [if_pos h1]
       have hdj := h.gcd0 q p hq.1 hpQ h1
-      obtain ⟨r1, r2, r3, r4, r5, r6⟩ := insertF_rs h B p hB' hpw' hp
-      refine ⟨?_, ?_, ?_, ?_, r5, ?_⟩
+      obtain ⟨r1, r2, r3, r4, r5, r6, r7, r8⟩ := insertF_rs h B p hB' hpw' hp
+      refine ⟨?_, ?_, ?_, ?_, r5, ?_, r7, r8⟩
       · refine List.pairwise_cons.mpr ⟨fun e he => ?_, r1⟩
         rcases r2 e he with ⟨e', he', -, hs⟩ | ⟨-, hs, -⟩
         · exact (hqB e' he').mono_right hs
@@ -201,7 +204,7 @@ theorem insertF_rs (h : RSAx Q rs) : ∀ (B : List (Poly F × Bool)) (p : Poly F
     obtain ⟨gm, gq, gp⟩ := Risch.TB.AI.gcd_facts q p h1
     obtain ⟨hpgQ, hpgrs⟩ := h.div p g hpQ hgQ gm gp
     obtain ⟨hqgQ, hqgrs⟩ := h.div q g hq.1 hgQ gm gq
-    obtain ⟨r1, r2, r3, r4, r5, r6⟩ := insertF_rs h B (p / g) hB' hpw' hpgQ
+    obtain ⟨r1, r2, r3, r4, r5, r6, r7, r8⟩ := insertF_rs h B (p / g) hB' hpw' hpgQ
     have hsub : ∀ e ∈ (insertF B (p / g)).1, (∃ e' ∈ B, e'.2 = e.2 ∧ rs e.1 ⊆ rs e'.1) ∨
         (e.2 = false ∧ rs e.1 ⊆ rs p \ rs g ∧ ∀ e' ∈ B, Disjoint (rs e.1) (rs e'.1)) := by
       intro e he; rw [← hpgrs]; exact r2 e he
@@ -216,7 +219,7 @@ theorem insertF_rs (h : RSAx Q rs) : ∀ (B : List (Poly F × Bool)) (p : Poly F
         have := hs hae
         simp only [Finset.mem_sdiff] at this
         exact this.2 (by rw [hgrs]; exact Finset.mem_inter.mpr ⟨haq, this.1⟩)
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · -- pairwise disjointness
       have hgqd : Disjoint (rs g) (rs (q / g)) := by rw [hqgrs]; exact Finset.disjoint_sdiff
       simp only [List.cons_append]
@@ -293,6 +296,11 @@ theorem insertF_rs (h : RSAx Q rs) : ∀ (B : List (Poly F × Bool)) (p : Poly F
         · apply hβp; rw [hpgrs]
           refine Finset.mem_sdiff.mpr ⟨hβp', fun hβg => ?_⟩
           exact Finset.disjoint_left.mp (hqB e he) (hgq hβg) hβe
+    · refine List.pairwise_cons.mpr ⟨fun x hx => ?_, r7⟩
+      have hs := (r4 x hx).1
+      rw [hpgrs] at hs
+      exact Finset.disjoint_left.mpr fun a hag hax => (Finset.mem_sdiff.mp (hs hax)).2 hag
+    · split_ifs <;> first | exact r8.cons₂ _ | exact r8.cons _
 
 end InsRS
 
