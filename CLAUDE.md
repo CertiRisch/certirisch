@@ -664,6 +664,16 @@ review, and include the results in the ADR:
     self-tests step). Why: ADRs 0028R, 0031, 0031R, 0032 and 0033's
     statement checks ran only in `fullsuite.sh`, so no gate ran them,
     until `e332b8b` (lead, 2026-11-16).
+15. **A signed generalization keeps its original's hypotheses.** Every
+    hypothesis of a signed statement's original (e.g. a `K` text's ℚ
+    original) appears in the generalized text, unless the ADR records
+    why not (renamed, replaced by an equivalent, a type parameter).
+    Run `python3 scripts/check_k_hyps.py <ADR> --allow <ADR's allow
+    file>` and include its output; every absence it reports is either
+    restored or listed, with its reason, in the allow file and the
+    ADR. Why: ADR 0057's K0-H15 dropped `main`'s `hpn` (`p ∤ n`) and was
+    false; it was found only when ADR 0058 part A's S2 tried to prove
+    it (lead, 2026-11-29).
 
 ## Lean conventions
 

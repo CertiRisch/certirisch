@@ -83,6 +83,7 @@ case "${FULLSUITE_STEPS:-real}" in
     step "fullsuite selftest" 1 ./scripts/test_fullsuite.sh
     step "lean identifier syntax selftest" 1 python3 scripts/test_lean_ident.py
     step "failure-site check selftest" 1 python3 scripts/test_check_failure_sites.py
+    step "signed-generalization hypothesis check selftest" 1 python3 scripts/test_check_k_hyps.py
     step "report extraction selftest" 1 python3 scripts/test_extract_subagent_report.py
     step "mutation harness selftest" 1 python3 scripts/test_mutate_common.py
     step "adr6 statements negative control" 1 python3 scripts/test_adr6_statements.py

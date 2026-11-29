@@ -156,6 +156,7 @@ jobs:
         run: |
           python3 scripts/test_lean_ident.py
           python3 scripts/test_check_failure_sites.py
+          python3 scripts/test_check_k_hyps.py
 
       - name: Report extraction self-test (scripts/extract_subagent_report.py)
         run: python3 scripts/test_extract_subagent_report.py
