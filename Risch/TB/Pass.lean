@@ -103,4 +103,85 @@ theorem no_bad (hι : Function.Injective φ) (κ : K₀ →+* ℂ)
     rw [hu] at this; cases this)
   exact List.filter_eq_nil_iff.mpr fun j _ => by simp [hall j]
 
+/-- A result that is neither `rootOverLog` nor a tower rescale. -/
+def isNR : BR K₀ K → Prop
+  | .fail w _ => w ≠ .rootOverLog
+  | .rescale .. => False
+  | _ => True
+
+theorem isNR_go (b : BSt K₀ K) : isNR (.go b) := trivial
+theorem isNR_internal (m : String) (b : BSt K₀ K) : isNR (.fail (.internal m) b) := fun h => by cases h
+theorem isNR_undef (b : BSt K₀ K) : isNR (.fail .undefined b) := fun h => by cases h
+theorem isNR_oos (m : String) (b : BSt K₀ K) : isNR (.fail (.outOfScope m) b) := fun h => by cases h
+
+theorem apply_isNR {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)} {b : BSt K₀ K}
+    {p : ℕ} {a : AnnC K} {L : List (LedgerE K)} {a0 : Option (AnnC K₀ × List (LedgerE K₀))}
+    {gen : Option Bool} {ev : List (ℕ × List ℚ × ℕ × ℕ)} {epos : List ℕ} {base : List (Piece K × Bool)}
+    {r : BR K₀ K} (h : b.apply cf sub sub0 p a L a0 gen ev epos base = r) : isNR r := by
+  subst h; unfold BSt.apply; split <;> simp [isNR]
+
+theorem pushF_isNR {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)} {p : ℕ}
+    {rn : BRun K} : ∀ (l : List (LW K)) (acc : BR K₀ K), isNR acc → isNR (l.foldl (pushF cf sub sub0 p rn) acc)
+  | [], _, h => h
+  | u :: l, acc, h => by
+    rw [List.foldl_cons]
+    refine pushF_isNR l _ ?_
+    cases acc with
+    | go bb =>
+      unfold pushF; dsimp only
+      split_ifs
+      · trivial
+      · split
+        · trivial
+        · split <;> simp [isNR]
+    | _ => exact h
+
+theorem logRw_isNR {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)} {b : BSt K₀ K}
+    {p : ℕ} {c : ExprK K} {r : BR K₀ K} (h : bstep.logRw cf sub sub0 b p c = r) : isNR r := by
+  subst h
+  unfold bstep.logRw; dsimp only
+  repeat' split
+  all_goals first | exact apply_isNR rfl | exact isNR_internal _ _ | exact isNR_go _ | skip
+  all_goals
+    have hl := ‹logConstAnn _ _ _ _ _ = Except.error _›
+    show _ ≠ _
+    unfold logConstAnn at hl
+    dsimp only at hl
+    repeat' split at hl
+    all_goals first | (cases hl; done) | (simp only [Except.error.injEq] at hl; subst hl; simp) | skip
+
+/-- **No `rootOverLog` and no tower rescale** at the pass's stopping state, in class. -/
+theorem exit_l5 (hι : Function.Injective φ) (κ : K₀ →+* ℂ)
+    (hκ : ∀ c, κ'' c = algebraMap ℂ (M z₀) (κ c))
+    (hdef : e₀.Defined κ'' S (X z₀)) (hsf : ∀ y ∈ e₀.subterms, (sfShape y).2 = true)
+    (hch : ChainTrans (C := ℂ) κ'' S (X z₀) e₀) {cf : BCfg K₀ K} {rn : BRun K} {m : ℕ}
+    {F : BSt K₀ K} (hP : PInv φ κ'' S e₀ κ rn m F) {b' : BSt K₀ K} :
+    bstep cf rn (e₀.mapC φ).subterms e₀.subterms F m ≠ .fail .rootOverLog b' ∧
+      ∀ upd p, bstep cf rn (e₀.mapC φ).subterms e₀.subterms F m ≠ .rescale upd p b' := by
+  have key : ∀ (r' : BR K₀ K), bstep cf rn (e₀.mapC φ).subterms e₀.subterms F m = r' → ¬ isNR r' →
+      False := by
+    intro r' h hr'
+    unfold bstep at h
+    dsimp only at h
+    repeat' (split at h)
+    all_goals first
+      | (subst h; exact hr' (isNR_go _))
+      | (subst h; exact hr' (isNR_internal _ _))
+      | (subst h; exact hr' (isNR_undef _))
+      | (subst h; exact hr' (isNR_oos _ _))
+      | (subst h; exact hr' trivial)
+      | exact hr' (apply_isNR h)
+      | exact hr' (logRw_isNR h)
+      | skip
+    all_goals first
+      | exact hr' (h ▸ pushF_isNR _ _ (isNR_go _))
+      | (cases h; exact hr' (apply_isNR ‹_›))
+      | skip
+    all_goals
+      have hb := no_bad hι κ hκ hdef hsf hch hP ‹(ExprK.mapC _ e₀).subterms[m]? = some (.exp _)›
+        ‹F.s.get (posOf _ _) = some _› ‹spanQS _ (F.s.T.D _) = some _›
+        (not_not.mp ‹¬((_ : List ℕ) ≠ [])›)
+      simp only [hb, List.filter_nil, ne_eq, not_true_eq_false] at *
+  exact ⟨fun h => key _ h (fun h' => h' rfl), fun upd p h => key _ h (fun h' => h')⟩
+
 end Risch.TB.L5
