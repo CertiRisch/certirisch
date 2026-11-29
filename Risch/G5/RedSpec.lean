@@ -1,5 +1,6 @@
 import Risch.G5.RedDisc
 import Risch.G5.Base.RedSpec
+import Risch.G5.RedSpecBI
 
 /-!
 # G5c milestone 2 (C2f): D-S1, specialization (signed off, ADR 0038 amendment D)

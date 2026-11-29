@@ -1,3 +1,32 @@
+import Risch.G5.K.CompMults
+import Risch.G5.K.CompleteDefs
+import Risch.G5.K.CompleteBasic
+import Risch.G5.K.RedInt
+import Risch.G5.K.RedGood2
+import Risch.G5.K.CompRep
+import Risch.G5.K.CompExtRep
+import Risch.G5.K.PlaceWit
+import Risch.G5.K.RedSpecBI
+import Risch.G5.K.RedSpec
+import Risch.G5.K.RedOverPl2
+import Risch.G5.K.CompPlace
+import Risch.G5.K.RedPrim
+import Risch.G5.K.PlaceWitDisc
+import Risch.G5.K.RedPrincipal2
+import Risch.G5.K.RiemRank
+import Risch.G5.K.RiemTaylor
+import Risch.G5.K.RedCard
+import Risch.G5.K.RedDeg
+import Risch.G5.K.RiemTorsRed
+import Risch.G5.K.CompDeg
+import Risch.G5.K.CompRed
+import Risch.G5.K.RiemDAp
+import Risch.G5.K.CompCert
+import Risch.G5.K.CompMath
+import Risch.G5.K.CompCertK
+import Risch.G5.K.WFibre
+import Risch.G5.K.WFibre2
+import Risch.G5.K.WAssembly
 import Risch.G5.K.BaseDisc
 import Risch.G5.K.BasePt
 import Risch.G5.K.Branch
@@ -116,12 +145,88 @@ partial def hasMapBinder (e : Expr) : Bool :=
   | _ => false
 
 /-- The map-hiding definitions declared in K0-3's modules. -/
-def expectedDefs : List Name := [`Risch.G5.K.OverPlσ, `Risch.GC.K.DegOnePrime.Realizes]
+def expectedDefs : List Name := [`Risch.G5.K.OverPlσ, `Risch.GC.K.DegOnePrime.Realizes,
+  -- ADR 0058 part A S2: σ (kind 1) Props (σ₀ an explicit argument; untrusted helpers)
+  `Risch.G5.K.QIntσ, `Risch.G5.K.WitnessExtFσ]
 
 /-- The theorems using map-hiding definitions: the definitions used, and the D-4 class (`σ` for
 `DegOnePrime.Realizes` and `OverPlσ`, `E` for `IsExpansion` and `PlaceIs`, `O` for
 `IsPlaceValuation`, `A` for `G5.RatK` in K0-H16). -/
 def expectedRows : List (Name × List Name × String) := [
+  -- ADR 0058 part A S2 (σ for `DegOnePrime.Realizes`, `OverPlσ`, `QIntσ`, `WitnessExtFσ`; E for `PlaceIs`)
+  (`Risch.G5.K.redDiv_singleσ, [`Risch.G5.K.OverPlσ], "σ"),
+  (`Risch.G5.K.specialization_casesσ, [`Risch.GC.K.DegOnePrime.Realizes], "σ"),
+  (`Risch.G5.K.exists_mults_of_div_of, [`Risch.GC.K.PlaceIs], "E"),
+  (`Risch.G5.K.nontorsion_redσ, [`Risch.GC.K.DegOnePrime.Realizes, `Risch.G5.K.OverPlσ], "σ"),
+  (`Risch.G5.K.exists_placeIs, [`Risch.GC.K.PlaceIs], "E"),
+  (`Risch.G5.K.qInt_toPolyσ, [`Risch.GC.K.DegOnePrime.Realizes, `Risch.G5.K.QIntσ], "σ"),
+  (`Risch.G5.K.exists_placeW_disc_of_ofK, [`Risch.GC.K.DegOnePrime.Realizes, `Risch.G5.K.OverPlσ, `Risch.GC.K.PlaceIs], "E, σ"),
+  (`Risch.G5.K.exists_checkK5Rest, [`Risch.GC.K.DegOnePrime.Realizes, `Risch.GC.K.PlaceIs], "E, σ"),
+  (`Risch.G5.K.pos_unique_of, [`Risch.GC.K.PlaceIs], "E"),
+  (`Risch.G5.K.overPl_card_ofσ, [`Risch.GC.K.PlaceIs, `Risch.G5.K.OverPlσ], "E, σ"),
+  (`Risch.G5.K.exists_checked_of_resMapK, [`Risch.GC.K.PlaceIs], "E"),
+  (`Risch.G5.K.polyInt_of_mapσ, [`Risch.GC.K.DegOnePrime.Realizes], "σ"),
+  (`Risch.G5.K.ptsRed_applyσ, [`Risch.G5.K.OverPlσ], "σ"),
+  (`Risch.G5.K.placeIs_unique, [`Risch.GC.K.PlaceIs], "E"),
+  (`Risch.G5.K.redPoly_ne_zero_of_pUnitσ, [`Risch.GC.K.DegOnePrime.Realizes], "σ"),
+  (`Risch.G5.K.natDegree_redPoly_geσ, [`Risch.GC.K.DegOnePrime.Realizes], "σ"),
+  (`Risch.G5.K.redPoly_addσ, [`Risch.G5.K.QIntσ], "σ"),
+  (`Risch.G5.K.exists_placeW_of_ofK, [`Risch.GC.K.PlaceIs], "E"),
+  (`Risch.G5.K.exists_fibreW_of, [`Risch.GC.K.PlaceIs], "E"),
+  (`Risch.G5.K.exists_resMap_piK, [`Risch.G5.K.OverPlσ], "σ"),
+  (`Risch.G5.K.close_of_homK, [`Risch.G5.K.OverPlσ], "σ"),
+  (`Risch.G5.K.overPl_rat_eqσ, [`Risch.G5.K.OverPlσ], "σ"),
+  (`Risch.G5.K.eq_dA_of_linEqσ, [`Risch.GC.K.DegOnePrime.Realizes], "σ"),
+  (`Risch.G5.K.redPoly_mulσ, [`Risch.G5.K.QIntσ], "σ"),
+  (`Risch.G5.K.red_principalσ, [`Risch.GC.K.DegOnePrime.Realizes], "σ"),
+  (`Risch.G5.K.qInt_of_mapσ, [`Risch.G5.K.QIntσ], "σ"),
+  (`Risch.G5.K.pUnitK_of_normσ, [`Risch.GC.K.DegOnePrime.Realizes], "σ"),
+  (`Risch.G5.K.nrmK_toKK_zLiftσ, [`Risch.G5.K.QIntσ], "σ"),
+  (`Risch.G5.K.ker_red_of_leftInvPσ, [`Risch.GC.K.DegOnePrime.Realizes], "σ"),
+  (`Risch.G5.K.ptsRed_onCurveσ, [`Risch.G5.K.QIntσ], "σ"),
+  (`Risch.G5.K.placeIs_of_check, [`Risch.GC.K.PlaceIs], "E"),
+  (`Risch.G5.K.degK_ptsK_eq, [`Risch.G5.K.OverPlσ], "σ"),
+  (`Risch.G5.K.ds1_normsσ, [`Risch.GC.K.DegOnePrime.Realizes], "σ"),
+  (`Risch.G5.K.mem_iff_reading_of, [`Risch.GC.K.PlaceIs], "E"),
+  (`Risch.G5.K.zLift_psiσ, [`Risch.G5.K.QIntσ], "σ"),
+  (`Risch.G5.K.specialization_nonbranchσ, [`Risch.GC.K.DegOnePrime.Realizes], "σ"),
+  (`Risch.G5.K.exists_ratPlaceσ, [`Risch.G5.K.OverPlσ], "σ"),
+  (`Risch.G5.K.specialization_infσ, [`Risch.GC.K.DegOnePrime.Realizes], "σ"),
+  (`Risch.G5.K.redPt_eq_of_redDiv, [`Risch.G5.K.OverPlσ], "σ"),
+  (`Risch.G5.K.witnessExt_holds_Fσ, [`Risch.GC.K.PlaceIs, `Risch.GC.K.DegOnePrime.Realizes, `Risch.G5.K.OverPlσ, `Risch.G5.K.WitnessExtFσ], "E, σ"),
+  (`Risch.G5.K.redP_nrmKσ, [`Risch.G5.K.QIntσ], "σ"),
+  (`Risch.G5.K.linEqK_redDivσ, [`Risch.GC.K.DegOnePrime.Realizes], "σ"),
+  (`Risch.G5.K.qInt_mulσ, [`Risch.G5.K.QIntσ], "σ"),
+  (`Risch.G5.K.toKK_ne_zero_of_pUnitσ, [`Risch.GC.K.DegOnePrime.Realizes], "σ"),
+  (`Risch.G5.K.map_zLiftσ, [`Risch.G5.K.QIntσ], "σ"),
+  (`Risch.G5.K.primB_pUnitK, [`Risch.GC.K.DegOnePrime.Realizes], "σ"),
+  (`Risch.G5.K.intPoly_toKKσ, [`Risch.G5.K.QIntσ], "σ"),
+  (`Risch.G5.K.redPoly_derivativeσ, [`Risch.G5.K.QIntσ], "σ"),
+  (`Risch.G5.K.specialization_branchσ, [`Risch.GC.K.DegOnePrime.Realizes], "σ"),
+  (`Risch.G5.K.redPoly_zLiftσ, [`Risch.G5.K.QIntσ], "σ"),
+  (`Risch.G5.K.taylorRow_redσ, [`Risch.GC.K.DegOnePrime.Realizes], "σ"),
+  (`Risch.G5.K.ys_ne_nil_of_inDiscσ, [`Risch.GC.K.DegOnePrime.Realizes], "σ"),
+  (`Risch.G5.K.exists_simple_root_redσ, [`Risch.GC.K.DegOnePrime.Realizes], "σ"),
+  (`Risch.G5.K.pt_root_injective_ofσ, [`Risch.GC.K.PlaceIs], "E"),
+  (`Risch.G5.K.pos_unique, [`Risch.GC.K.PlaceIs], "E"),
+  (`Risch.G5.K.qInt_of_pIntσ, [`Risch.GC.K.DegOnePrime.Realizes, `Risch.G5.K.QIntσ], "σ"),
+  (`Risch.G5.K.checkFibre_rep_of, [`Risch.GC.K.PlaceIs], "E"),
+  (`Risch.G5.K.polyZero_of_mapσ, [`Risch.GC.K.DegOnePrime.Realizes], "σ"),
+  (`Risch.G5.K.placeIs_eq_of_check_of, [`Risch.GC.K.PlaceIs], "E"),
+  (`Risch.G5.K.intPoly_nrmKσ, [`Risch.G5.K.QIntσ], "σ"),
+  (`Risch.G5.K.overPl_iff_root_ofσ, [`Risch.GC.K.PlaceIs, `Risch.G5.K.OverPlσ], "E, σ"),
+  (`Risch.G5.K.redPt_onCurveσ, [`Risch.G5.K.QIntσ], "σ"),
+  (`Risch.G5.K.coprime_of_redAσ, [`Risch.GC.K.DegOnePrime.Realizes, `Risch.G5.K.OverPlσ], "σ"),
+  (`Risch.G5.K.exists_mults_of_div, [`Risch.GC.K.PlaceIs], "E"),
+  (`Risch.G5.K.nrmK_redPoly_zLiftσ, [`Risch.G5.K.QIntσ], "σ"),
+  (`Risch.G5.K.primB_pIntK, [`Risch.GC.K.DegOnePrime.Realizes], "σ"),
+  (`Risch.G5.K.zLift_uniqueσ, [`Risch.G5.K.QIntσ], "σ"),
+  (`Risch.G5.K.notmem_reading_of, [`Risch.GC.K.PlaceIs], "E"),
+  (`Risch.G5.K.natDegree_redPoly_eqσ, [`Risch.GC.K.DegOnePrime.Realizes], "σ"),
+  (`Risch.G5.K.qInt_addσ, [`Risch.G5.K.QIntσ], "σ"),
+  (`Risch.G5.K.overPl_of_homK, [`Risch.G5.K.OverPlσ], "σ"),
+  (`Risch.G5.K.qInt_derivativeσ, [`Risch.G5.K.QIntσ], "σ"),
+  (`Risch.G5.K.nilP_of_mapσ, [`Risch.GC.K.DegOnePrime.Realizes], "σ"),
   -- step 5 (`exists_mem_LSpaceσ`: G5's `LKq` at `k := σ(K)`, Appendix D-4's instantiation)
   (`Risch.G5.K.norm_rat_lt_one_of_pZeroσ, [`Risch.GC.K.DegOnePrime.Realizes], "σ"),
   (`Risch.G5.K.rank5σ, [`Risch.GC.K.DegOnePrime.Realizes], "σ"),

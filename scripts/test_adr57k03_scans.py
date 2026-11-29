@@ -96,8 +96,11 @@ CASES = [
        "  (`Risch.G5.K.alpha_injOnσ, [`Risch.GC.K.DegOnePrime.Realizes], \"σ\"),\n")],
      "the row's hidden maps differ"),
     (HID, "hidden maps: a listed definition removed (OverPlσ)",
-     [("def expectedDefs : List Name := [`Risch.G5.K.OverPlσ, `Risch.GC.K.DegOnePrime.Realizes]",
-       "def expectedDefs : List Name := [`Risch.GC.K.DegOnePrime.Realizes]")],
+     [("def expectedDefs : List Name := [`Risch.G5.K.OverPlσ, `Risch.GC.K.DegOnePrime.Realizes,",
+       "def expectedDefs : List Name := [`Risch.GC.K.DegOnePrime.Realizes,")],
+     "a map-hiding definition no longer listed"),
+    (HID, "hidden maps: an S2 definition removed (QIntσ; ADR 0058 part A S2)",
+     [("  `Risch.G5.K.QIntσ, `Risch.G5.K.WitnessExtFσ]", "  `Risch.G5.K.WitnessExtFσ]")],
      "a map-hiding definition no longer listed"),
 ]
 

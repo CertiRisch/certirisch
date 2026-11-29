@@ -339,6 +339,12 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       Why: `routecheck` re-checks only the R5 entries that finish within
       600 s; the 7 slower `g0f` answers (929–1,199 s) are checked by this
       run alone (ADR 0031 amendment R §8).
+    - **Commits a self-test replays stay referenced** (lead, 2026-11-29): each has a ref under
+      `refs/keep/` (`git update-ref refs/keep/<test>-<what> <sha>`), pushed to `origin`, added in the
+      same change that starts replaying it. Today: `refs/keep/test_preflight-rat6c-before` (`e20a78d`)
+      and `-fixed` (`7ad4843`). Why: `test_preflight.sh` replayed `bf12fef`, an unpushed gate merge, and
+      a `git gc` in the shared repository pruned it on 2026-11-29, failing every gate's host self-test
+      (record `e580337a`).
     - After any change to a script reachable from CI (anything `ci.yml` or
       `scripts/fullsuite.sh` runs or imports, not only `scripts/ci_local*`
       and `ci.yml`), run `scripts/test_ci_local.sh`,
@@ -664,6 +670,16 @@ review, and include the results in the ADR:
     self-tests step). Why: ADRs 0028R, 0031, 0031R, 0032 and 0033's
     statement checks ran only in `fullsuite.sh`, so no gate ran them,
     until `e332b8b` (lead, 2026-11-16).
+15. **A signed generalization keeps its original's hypotheses.** Every
+    hypothesis of a signed statement's original (e.g. a `K` text's ℚ
+    original) appears in the generalized text, unless the ADR records
+    why not (renamed, replaced by an equivalent, a type parameter).
+    Run `python3 scripts/check_k_hyps.py <ADR> --allow <ADR's allow
+    file>` and include its output; every absence it reports is either
+    restored or listed, with its reason, in the allow file and the
+    ADR. Why: ADR 0057's K0-H15 dropped `main`'s `hpn` (`p ∤ n`) and was
+    false; it was found only when ADR 0058 part A's S2 tried to prove
+    it (lead, 2026-11-29).
 
 ## Lean conventions
 
