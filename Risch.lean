@@ -606,6 +606,7 @@ import Risch.GC.K.RepExt
 import Risch.GC.K.PrinComplete
 import Risch.GC.K.SepRead
 import Risch.GC.K.PlaceInv
+import Risch.GC.K.PrinCompleteG5
 import Risch.K0.Wrappers
 import Risch.GC.Div.Bridge
 import Risch.GC.Div.G3a
@@ -869,6 +870,9 @@ import Risch.G5.K.S0Small
 import Risch.G5.K.S1Deg
 import Risch.G5.K.Kprime5
 import Risch.G5.K.Sound
+import Risch.G5.K.CompMults
+import Risch.G5.K.CompleteDefs
+import Risch.G5.K.CompleteBasic
 import Risch.NonVac.Algebraic
 import Risch.NonVac.Defs
 import Risch.NonVac.Ev
