@@ -9,7 +9,8 @@
 | 2b-i | TB-D5 changes (re-basing fallback, witness rule, option (A′)); the specialization before the first witness generator | signed off and merged (`6487ad4d`, 2026-11-28) |
 | 2b-ii-a | argument (i), L3, L4, L2's abstract purity; `buildFQ_undefined` (TB-S6's `undefined` clause) | signed off and merged (`719164ef`, 2026-11-29) |
 | 2b-ii-a′ | (Sat), L5; TB-S6 (`buildFQ_refused_meaning`) proved; TB-S6 and TB-S8a as theorem checks | in progress: built, statement check signed off 2026-11-29, at the gate (`adr55-stage2bii2`) |
-| 2b-ii-b | the after-witness specialization; TB-S8 (`buildFQ_complete`) | built: TB-S8 proved (1,468 lines); statement check updated, awaiting the trust-base sign-off (`adr55-stage2biib`) |
+| 2b-ii-b | the after-witness specialization; TB-S8 (`buildFQ_complete`) | statement check signed off 2026-11-29; to be gated after 2b-ii-a′'s re-gate (`adr55-stage2biib`) |
+| TB-S9 | the interface instance `towerBuilderFQ` (completing ADR 0055) | built; pin written, awaiting the trust-base sign-off (`adr55-tbs9`) |
 
 This status line is kept current at each gate (the lead, 2026-11-29).
 
@@ -3330,6 +3331,52 @@ The merge waits for the lead's sign-off on these trust-base changes. 2b-ii-b's b
 > interface instance towerBuilderFQ from TB-S6 and TB-S8, with its pin,
 > completing ADR 0055; stop for trust-base sign-off before its gate.
 > Update the status table at each gate.
+
+#### TB-S9 built: the interface instance, completing ADR 0055; stopped for the trust-base sign-off (2026-11-29)
+
+**`towerBuilderFQ`** (`Risch/TB/Instance.lean`, branch `adr55-tbs9`, cut from `adr55-stage2biib`).
+- The body is the signed-off draft's text (v3) verbatim: `build` is `buildFQ`; `checked` is TB-S5
+  (`buildC_checked`); `complete` is TB-S8; `refused_meaning` is TB-S6; `ledger_free` is TB-S10
+  (`ledgerFreeB_sound`).
+- 24 Lean lines (the file, with its header; plus the import in `Risch.lean`).
+- `#print axioms Risch.TB.towerBuilderFQ`: `propext`, `Classical.choice`, `Quot.sound`.
+- `lake build` passes (5,225 jobs).
+
+**Its pin (trust base; for the lead's sign-off).**
+- `Test/Adr55Statements.lean`, regenerated: the draft's definition is copied verbatim into
+  `Adr55Check.T` and pinned by `example : @Adr55Check.T.towerBuilderFQ =
+  @_root_.Risch.TB.towerBuilderFQ := rfl`.
+  - The fields other than `build` are proofs, so the pin fixes the builder.
+  - The regenerated file differs from 2b-ii-b's only there, in the import `Risch.TB.Instance` and
+    in the doc comment. It compiles with no output.
+- The generator: `gen_thms.py`'s new `DEFPIN` copies the draft's definitions named there and emits
+  the `rfl` pin; `header.lean` imports `Risch.TB.Instance`.
+- `scripts/test_adr55_statements.py`:
+  - **Text check.** The copy must be the draft's text (`SIGNED_DEF`, frozen) and carry the `rfl` pin.
+  - **Two new perturbed copies** that must fail to compile: the copy's `build` refusing every input,
+    and the pin aimed at a builder that refuses every input.
+  - **Two new text perturbations:** the copy refusing every input, and the pin removed.
+  - A quick run of the text check on the regenerated file: honest, no failures; both text
+    perturbations rejected.
+- `notes/lemma-map.md`: row RISCH-0055-7 (`Risch.TB.towerBuilderFQ`, `proved`).
+  - Negative control: the row naming `towerBuilderFQZZ` fails `check_lemma_map.py` ("not a
+    declaration in Risch/").
+  - Restored, the check passes (338 proved rows, 0 warnings).
+
+**The negative-control run** (2026-11-29 15:54):
+
+```
+python3 scripts/test_adr55_statements.py --jobs 4
+Adr55Statements negative control passed (2 positive controls; 58 perturbed copies rejected by Lean;
+10 perturbed texts rejected by the text check; the refuse-everything builder rejected at complete
+only; 61 compiles, 4 at a time)
+```
+
+Against 2b-ii-b's run (56 copies, 8 texts), the two new TB-S9 copies and the two new TB-S9 text
+perturbations are rejected. The refuse-everything builder still fails exactly at `complete`.
+
+**ADR 0055 is complete once this and the earlier stages land.** Every signed-off statement is proved
+and pinned (stage 1, 2a, 2b), and the interface instance is built.
 
 ## Signed off (2026-11-25): the confirmation of TB-S12 and the fixes before stage 2
 
