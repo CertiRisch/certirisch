@@ -1,13 +1,15 @@
 import Risch.G5.RedDefs
 import Risch.G5.Base.RedBasic
+import Risch.G5.K.RedBasic
+import Risch.K0.G5Compat
 
 /-!
 # G5c milestone 2 (C2a): basic facts about amendment D's definitions
 
 From the ADR's Appendix A (v2c), proved there: `brK_spec`; the reduction of points (`redPt_int`,
 `redPt_big`) and of integer polynomials (`redPoly_map_int`, `redPoly_X`); the degree of a reduction as
-a weighted point count (`degK_single`, `degK_ptsRed`, `degK_redDiv`); `overPl_card_inf`,
-`not_overPl_off`; and **D-S3a `redDiv_add`** (signed off, statement verbatim).
+a weighted point count (`degK_single`, `Risch.G5.K.degK_ptsRedσ`, `degK_redDiv`); `overPl_card_inf`,
+`not_overPl_off` (deleted in debt 21 S6); and **D-S3a `redDiv_add`** (signed off, statement verbatim).
 -/
 
 namespace Risch.G5
@@ -52,24 +54,16 @@ lemma redPoly_map_int (P : Polynomial ℤ) :
 lemma redPoly_X : redPoly (p := p) (X : Polynomial ℚ) = X := by
   simpa using redPoly_map_int (p := p) (X : Polynomial ℤ)
 
-/-- `ptsRed`'s degree is the point count (`0` for an infinite set, which D-S3b excludes). -/
-lemma degK_ptsRed (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (v : Place C) :
-    degK (ptsRed (p := p) C f v) = ({P | OverPl (p := p) C f v P}.ncard : ℤ) := by
-  unfold ptsRed
-  split_ifs with h
-  · rw [degK, ← Finsupp.sum_finsetSum_index (fun _ => rfl) (fun _ _ _ => rfl)]
-    simp only [Finsupp.sum_single_index]
-    rw [Set.ncard_eq_toFinset_card _ h]; simp
-  · rw [Set.Infinite.ncard h]; rfl
-
 /-- **(proved)** The degree of `red D` is `Σ D(v)·#(points over v)`; with D-S3b's count this is
 `deg D`. -/
 lemma degK_redDiv (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (D : Divisor C) :
     degK (redDiv (p := p) C f D) = D.sum fun v m => m * ({P | OverPl (p := p) C f v P}.ncard : ℤ) := by
-  rw [redDiv, Finsupp.sum, degK, ← Finsupp.sum_finsetSum_index (fun _ => rfl) (fun _ _ _ => rfl),
-    Finsupp.sum]
-  refine Finset.sum_congr rfl fun v _ => ?_
-  rw [Finsupp.sum_smul_index (fun _ => rfl), ← Finsupp.mul_sum, ← degK, degK_ptsRed]
+  have := Risch.G5.K.degK_redDivσ (algebraMap ℚ ℚ_[p]) C f D
+  rw [Risch.K0.G5C.redDivσ_eq] at this
+  have hs : ∀ v, {P | Risch.G5.K.OverPlσ (Risch.G5.K.embσ (algebraMap ℚ ℚ_[p])) C f v P} =
+      {P | OverPl (p := p) C f v P} := fun v => by ext P; exact Risch.K0.G5C.overPlσ_iff C f v P
+  simp only [hs] at this
+  exact this
 
 /-- Exactly one point (`∞`) lies over an infinite place. -/
 lemma overPl_card_inf (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (w : InfPlace C) :
@@ -77,12 +71,6 @@ lemma overPl_card_inf (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (w : I
   have : {P | OverPl (p := p) C f (.inr w) P} = {none} := by
     ext P; cases P <;> simp [OverPl]
   rw [this, Set.ncard_singleton]
-
-/-- A point off the curve lies over no place. -/
-lemma not_overPl_off (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (v : Place C) (ξ η : 𝕂)
-    (h : ¬ onCurveK C.n (toKK (p := p) (CompPoly.CPolynomial.toPoly f)) (some (ξ, η))) :
-    ¬ OverPl (p := p) C f v (some (ξ, η)) := by
-  cases v <;> simp [OverPl, h]
 
 /-- **D-S3a (proved).** `red` is additive. -/
 theorem redDiv_add (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (D E : Divisor C) :

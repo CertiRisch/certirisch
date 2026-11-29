@@ -46,6 +46,20 @@ Debt 21 S3 extends the scope to the places modules and requires every pinned the
 in it. Its control:
   F1 a places-layer pinned theorem (span_eq_integralClosure) used by a proof that also uses
      Risch.GC.K, beyond its statement: flagged.
+Debt 21 S5-S8 extend the scope to the ℚ G5 proof modules (`g5Modules`) and accept Risch.G5.K as the
+generic chain. Their controls (G1-G4) are in scripts/test_k0g5_wrappers.py, on a copy of the file
+narrowed to the G5 imports (lead, 2026-11-29: with them here, this script outgrew local CI's 900 s
+self-test limit). The D, E and F controls compile a copy of the committed file narrowed to the divisor
+and places scope (`narrow`: the G5 imports and `g5Modules` dropped; lead, 2026-11-29, after the half
+still timed out in the gate, record 3dd76d2f). The full check runs on the committed file in the suite.
+
+Three checks had no control until 2026-11-29 (lead, after debt 21's G5 half). Each control edits the check
+or the scope and requires exactly one error, with the check's message:
+  H1 a wrapper listed in `wrappers` that does not exist: "missing wrapper";
+  H2 a listed Risch.K0.Wrap theorem whose proof does not use Risch.GC.K: "its proof does not use the
+     generic chain" (`#check_wrapper_deps`);
+  H3 a pinned theorem's module (Risch.GC.Places.Fibre, holding fibre_complete) dropped from the scope:
+     "pinned theorem ... is not in the wrapper modules" (`#check_div_wrappers`' inPlace requirement).
 
 Run from the repository root: python3 scripts/test_k0_wrappers.py
 """
@@ -74,6 +88,10 @@ CONTROLS = [
 DEPS = 'Test/K0WrapperDeps.lean'
 JOBS = int(os.environ.get('K0_WRAPPERS_JOBS', '4'))
 MARKER = '-- controls (scripts/test_k0_wrappers.py) are inserted here\n'
+G5_IMPORTS = 37
+FULL_SCOPE = 'def wrapModules : List Name := divModules ++ placesModules ++ g5Modules'
+DIV_SCOPE = 'def wrapModules : List Name := divModules ++ placesModules'
+DIV_FLOOR = 200
 HYP = '(C : Risch.GC.Curve) [Fact (Irreducible C.toPolyK)] [Fact (Irreducible C.atInf.toPolyK)]'
 EQ = 'Risch.GC.K.phiInf C = Risch.GC.phiInf C'
 QPROOF = ('by\n  have hspec := Classical.choose_spec (Risch.GC.K.atInf_equiv (C := C))\n'
@@ -105,6 +123,21 @@ DIV_CONTROLS = [
      '    (h : Risch.GC.checkMax C B c = true) : True :=\n'
      '  (fun _ _ => trivial) Risch.GC.K.irrQZ (Risch.GC.span_eq_integralClosure C B c h)\n',
      'Risch.GC.span_eq_integralClosure', 'beyond their statements'),
+]
+
+WRAPPERS = 'def wrappers : List Name := [`Risch.K0.Wrap.checkPrin_complete]'
+# Edits of the check or its scope: (name, [(old, new)], text inserted at the marker, expected messages).
+EDIT_CONTROLS = [
+    ('H1 a listed wrapper that does not exist',
+     [(WRAPPERS, 'def wrappers : List Name := [`Risch.K0.Wrap.checkPrin_complete, `Risch.K0.Wrap.noSuchWrapperH1]')],
+     '', ['missing wrapper Risch.K0.Wrap.noSuchWrapperH1']),
+    ('H2 a listed wrapper whose proof does not use Risch.GC.K',
+     [(WRAPPERS, 'def wrappers : List Name := [`Risch.K0.Wrap.checkPrin_complete, `Risch.K0.Wrap.badH2]')],
+     'theorem Risch.K0.Wrap.badH2 : (1 : ℕ) = 1 := rfl\n',
+     ['Risch.K0.Wrap.badH2: its proof does not use the generic chain Risch.GC.K']),
+    ('H3 a pinned theorem\'s module dropped from the scope (inPlace)',
+     [(', `Risch.GC.Places.Fibre]', ']')],
+     '', ['pinned theorem Risch.GC.fibre_complete is not in the wrapper modules']),
 ]
 
 DEPS_CONTROLS = [
@@ -159,6 +192,20 @@ DEPS_CONTROLS = [
 ]
 
 
+def narrow(src):
+    """The divisor and places scope only: the G5 imports dropped, `wrapModules` without `g5Modules`, and
+    the floor at `DIV_FLOOR` (lead, 2026-11-29: with the G5 imports every compile took ~74 s, and this
+    script outgrew local CI's 900 s self-test limit twice; narrowed, 49 s). The G5 scope's controls are
+    in scripts/test_k0g5_wrappers.py; the full check runs on the committed file in the test suite."""
+    src, n = re.subn(r'^import Risch\.G5\.\w+\n', '', src, flags=re.M)
+    assert n == G5_IMPORTS, f'narrowing: {n} G5 imports in {DEPS}, expected {G5_IMPORTS}'
+    for old, new in [(FULL_SCOPE, DIV_SCOPE), ('  if thms.size < 410 then throwError',
+                                                f'  if thms.size < {DIV_FLOOR} then throwError')]:
+        assert src.count(old) == 1, f'narrowing: {old!r} does not occur exactly once in {DEPS}'
+        src = src.replace(old, new)
+    return src
+
+
 def run_lean(body, name):
     with tempfile.TemporaryDirectory(dir=os.path.expanduser('~/scratch')) as d:
         path = os.path.join(d, name)
@@ -169,7 +216,7 @@ def run_lean(body, name):
 
 def deps_controls():
     """Runs the D and E controls, JOBS at a time (each compile reads the whole library: ~50 s)."""
-    src = open(DEPS).read()
+    src = narrow(open(DEPS).read())
     assert src.count(MARKER) == 1, 'marker line missing in ' + DEPS
     items = [(n, f, t, (p[0] if p else 'Risch.GC.phiInf_unique'), (p[1] if len(p) > 1 else 'beyond their statements'))
              for n, f, t, *p in DEPS_CONTROLS + DIV_CONTROLS]
@@ -185,9 +232,22 @@ def deps_controls():
             good = len(errs) == 1 and msg in out and forged in out and pin in out
         return name, good, len(errs)
 
+    def edit(item):
+        name, edits, text, msgs = item
+        body = src
+        for o, n in edits:
+            assert body.count(o) == 1, f'{name}: {o!r} does not occur exactly once in {DEPS}'
+            body = body.replace(o, n)
+        out = run_lean(body.replace(MARKER, MARKER + text + '\n'), 'K0WrapperDepsNeg.lean')
+        errs = re.findall(r'K0WrapperDepsNeg\.lean:\d+:\d+: error', out)
+        return name, len(errs) == 1 and all(m in out for m in msgs), len(errs)
+
+    # one pool for both kinds, so the edit controls do not add a round of their own
     ok = True
     with ThreadPoolExecutor(max_workers=JOBS) as ex:
-        for name, good, ne in ex.map(one, items):
+        futs = [ex.submit(one, it) for it in items] + [ex.submit(edit, it) for it in EDIT_CONTROLS]
+        for f in futs:
+            name, good, ne = f.result()
             ok &= good
             print(f"{'PASS' if good else 'FAIL'} | {name} | errors {ne}", flush=True)
     return ok

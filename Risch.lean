@@ -586,6 +586,7 @@ import Risch.GC.K.Ideal
 import Risch.GC.K.Fibre
 import Risch.GC.K.BaseChange
 import Risch.K0.CompatPl
+import Risch.K0.G5Compat
 import Risch.GC.K.DivDefs
 import Risch.GC.K.Bridge
 import Risch.GC.K.LinAlg
