@@ -51,6 +51,12 @@ first. "Reachable" is transitive through every declaration of a `Risch` module, 
 and auxiliary declarations and the generic chain `Risch.GC.K`. The walk does not descend into
 Mathlib or other non-`Risch` modules, which cannot refer back to `Risch`.
 
+The walk is memoized (debt 22, 2026-11-29): `closeAll` computes, once per command, the pinned theorems
+reachable from every constant the checked theorems reach, one strongly connected component at a time
+(an inductive type and its constructors form cycles), and each theorem's two sets are read from it
+(`reachM`). The sets are the ones the unmemoized walk computed: on main's 444 theorems in scope the two
+agreed exactly (spike, `~/scratch/debt22`), and the walk took 1.6 s instead of 49 s.
+
 This keeps the ADR 0057 amendments review's M-1 fixed. Before the fix, `phiInf_eq` was proved from ℚ's
 `phiInf_unique`, and nine wrappers reached it. Negative controls: `scripts/test_k0_wrappers.py`, D1–D7.
 
@@ -191,29 +197,98 @@ def declConsts (env : Environment) (ci : ConstantInfo) : NameSet :=
     vs.toList.foldl (fun a n => a.insert n) t
   | none => t
 
-/-- The pinned theorems reachable from `roots`, transitively through `Risch` declarations. -/
-def reach (env : Environment) (roots : Array Name) : NameSet := Id.run do
+/-- A declaration's successors in the walk: none for a pinned theorem (a hit, not expanded) or a
+non-`Risch` constant; else the constants of its statement and proof or body (`declConsts`), and for a
+structure or inductive type its constructors (debt 21 S2). -/
+def succsOf (env : Environment) (pin : NameSet) (n : Name) : Array Name :=
+  if pin.contains n || !inRisch env n then #[] else
+  match env.find? n with
+  | none => #[]
+  | some ci =>
+    Id.run do
+      let mut s := (declConsts env ci).toList.toArray
+      -- a structure or inductive type means its fields: walk its constructors' types too (debt 21 S2)
+      if let .inductInfo ii := ci then
+        for c in ii.ctors do
+          s := s.push c
+      return s
+
+/-- The memo of the walk (debt 22): for each constant visited, the pinned theorems reachable from it
+(itself included when pinned). -/
+abbrev Memo := Std.HashMap Name NameSet
+
+/-- One Tarjan frame: the node, its successors, the next successor to visit. -/
+structure Frame where
+  n : Name
+  succs : Array Name
+  i : Nat
+
+/-- Extend `memo` to every constant reachable from `roots`, one strongly connected component at a time
+(Tarjan, iteratively: the walk's graph has cycles, an inductive type and its constructors). A
+component's members get the same set: the pinned members, and the sets of the components its edges
+leave to (already complete). Each constant's successors are computed once per run. -/
+def closeAll (env : Environment) (roots : Array Name) (memo0 : Memo := {}) : Memo := Id.run do
   let pin := NameSet.ofList pinned
-  let mut seen : NameSet := {}
-  let mut hits : NameSet := {}
-  let mut stack := roots
-  while h : stack.size > 0 do
-    let n := stack[stack.size - 1]
-    stack := stack.pop
-    if seen.contains n then continue
-    seen := seen.insert n
-    if pin.contains n then
-      hits := hits.insert n
-      continue
-    if !inRisch env n then continue
-    let some ci := env.find? n | continue
-    for c in (declConsts env ci).toList do
-      unless seen.contains c do stack := stack.push c
-    -- a structure or inductive type means its fields: walk its constructors' types too (debt 21 S2)
-    if let .inductInfo ii := ci then
-      for c in ii.ctors do
-        unless seen.contains c do stack := stack.push c
-  return hits
+  let mut memo := memo0
+  let mut index : Std.HashMap Name Nat := {}
+  let mut low : Std.HashMap Name Nat := {}
+  let mut onStack : Std.HashSet Name := {}
+  let mut sstack : Array Name := #[]
+  let mut succMap : Std.HashMap Name (Array Name) := {}
+  let mut counter := 0
+  for r in roots do
+    if memo.contains r || index.contains r then continue
+    let sr := succsOf env pin r
+    succMap := succMap.insert r sr
+    index := index.insert r counter; low := low.insert r counter; counter := counter + 1
+    sstack := sstack.push r; onStack := onStack.insert r
+    let mut work : Array Frame := #[⟨r, sr, 0⟩]
+    while h : work.size > 0 do
+      let f := work[work.size - 1]
+      if h2 : f.i < f.succs.size then
+        let w := f.succs[f.i]
+        work := work.set! (work.size - 1) { f with i := f.i + 1 }
+        if memo.contains w then continue
+        if !index.contains w then
+          let sw := succsOf env pin w
+          succMap := succMap.insert w sw
+          index := index.insert w counter; low := low.insert w counter; counter := counter + 1
+          sstack := sstack.push w; onStack := onStack.insert w
+          work := work.push ⟨w, sw, 0⟩
+        else if onStack.contains w then
+          low := low.insert f.n (min (low.getD f.n 0) (index.getD w 0))
+      else
+        work := work.pop
+        let v := f.n
+        let lv := low.getD v 0
+        if h3 : work.size > 0 then
+          let p := work[work.size - 1].n
+          low := low.insert p (min (low.getD p 0) lv)
+        if lv == index.getD v 0 then
+          -- pop v's component
+          let mut comp : Array Name := #[]
+          let mut go := true
+          while go do
+            match sstack.back? with
+            | none => go := false
+            | some m =>
+              sstack := sstack.pop
+              onStack := onStack.erase m
+              comp := comp.push m
+              if m == v then go := false
+          let mut s : NameSet := {}
+          for m in comp do
+            if pin.contains m then s := s.insert m
+            for w in succMap.getD m #[] do
+              if let some t := memo.get? w then
+                s := t.toList.foldl (fun a x => a.insert x) s
+          for m in comp do
+            memo := memo.insert m s
+  return memo
+
+/-- The pinned theorems reachable from `roots`, read from a memo that `closeAll` built over them. -/
+def reachM (memo : Memo) (roots : Array Name) : NameSet :=
+  roots.foldl (fun a r => (memo.getD r {}).toList.foldl (fun a x => a.insert x) a) {}
 
 /-- The wrappers that must exist in `Risch.K0.Wrap`, so the check is not vacuous. Debt 21 S3: only
 G5's; the other pinned theorems are proved from the generic ones in place, and `#check_div_wrappers`
@@ -231,11 +306,19 @@ elab "#check_wrapper_deps" : command => do
     if (`Risch.K0.Wrap).isPrefixOf n && ci.isTheorem then acc.push n else acc
   for w in wrappers do
     unless thms.contains w do throwError "missing wrapper {w}"
+  let rootsOf (ci : ConstantInfo) : Array Name × Array Name :=
+    ((usedConsts (phiOK ci) ci.type).toList.toArray,
+     (((ci.value? (allowOpaque := true)).map (usedConsts (phiOK ci))).getD {}).toList.toArray)
+  -- debt 22: one memo for every theorem's walk
+  let memo := closeAll env (thms.foldl (fun acc n => match env.find? n with
+    | some ci => let (a, b) := rootsOf ci; acc ++ a ++ b
+    | none => acc) #[])
   let mut bad := #[]
   for n in thms do
     let some ci := env.find? n | continue
-    let ofType := reach env (usedConsts (phiOK ci) ci.type).toList.toArray
-    let ofProof := reach env (((ci.value? (allowOpaque := true)).map (usedConsts (phiOK ci))).getD {}).toList.toArray
+    let (ra, rb) := rootsOf ci
+    let ofType := reachM memo ra
+    let ofProof := reachM memo rb
     let some v := ci.value? (allowOpaque := true) | throwError "{n}: no proof term"
     if wrappers.contains n && !(v.getUsedConstants.any fun c => (`Risch.GC.K).isPrefixOf c) then
       throwError "{n}: its proof does not use the generic chain Risch.GC.K"
@@ -357,6 +440,11 @@ elab "#check_div_wrappers" : command => do
   if thms.size < 410 then throwError "only {thms.size} theorems in the wrapper modules: the scope is wrong"
   for n in inPlace do
     unless thms.contains n do throwError "pinned theorem {n} is not in the wrapper modules"
+  -- debt 22: one memo for every theorem's walk
+  let memo := closeAll env (thms.foldl (fun acc n => match env.find? n with
+    | some ci => acc ++ (usedConsts (phiOK ci) ci.type).toList.toArray ++
+        (((ci.value? (allowOpaque := true)).map (usedConsts (phiOK ci))).getD {}).toList.toArray
+    | none => acc) #[])
   let mut bad := #[]
   let mut notWrap := #[]
   for n in thms do
@@ -365,8 +453,8 @@ elab "#check_div_wrappers" : command => do
     let usesK := (v.getUsedConstants ++ ci.type.getUsedConstants).any fun c =>
       (`Risch.GC.K).isPrefixOf c || (`Risch.G5.K).isPrefixOf c
     if !usesK && !keptQ.contains n then notWrap := notWrap.push n
-    let ofType := reach env (usedConsts (phiOK ci) ci.type).toList.toArray
-    let ofProof := reach env ((usedConsts (phiOK ci) v).toList.toArray)
+    let ofType := reachM memo (usedConsts (phiOK ci) ci.type).toList.toArray
+    let ofProof := reachM memo ((usedConsts (phiOK ci) v).toList.toArray)
     let extra := ofProof.toList.filter (!ofType.contains ·)
     unless extra.isEmpty do bad := bad.push m!"{n}: {extra}"
   unless notWrap.isEmpty do
