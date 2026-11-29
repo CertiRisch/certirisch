@@ -29,27 +29,6 @@ local notation "red" => (PadicInt.toZMod : ℤ_[p] →+* ZMod p)
 
 /-! ### `n` -/
 
-lemma two_le_of_mod (n : ℕ) (h : p % n = 1) : 2 ≤ n := by
-  rcases n with _ | _ | n
-  · rw [Nat.mod_zero] at h; exact absurd h hp.out.one_lt.ne'
-  · rw [Nat.mod_one] at h; exact absurd h zero_ne_one
-  · omega
-
-lemma not_dvd_of_mod (n : ℕ) (h : p % n = 1) : ¬ p ∣ n := by
-  intro hd
-  have h2 := two_le_of_mod n h
-  have hle : p ≤ n := Nat.le_of_dvd (by omega) hd
-  rcases Nat.lt_or_ge p n with hlt | hge
-  · rw [Nat.mod_eq_of_lt hlt] at h; exact hp.out.one_lt.ne' h
-  · have : p = n := le_antisymm hle hge
-    rw [this, Nat.mod_self] at h; exact zero_ne_one h
-
-lemma natCast_ne_zero_res (n : ℕ) (h : p % n = 1) : (n : 𝓀[𝕂]) ≠ 0 := by
-  rw [Ne, CharP.cast_eq_zero_iff 𝓀[𝕂] p]; exact not_dvd_of_mod n h
-
-lemma natCast_ne_zero_K (n : ℕ) (h : p % n = 1) : (n : 𝕂) ≠ 0 :=
-  Nat.cast_ne_zero.2 (by have := two_le_of_mod n h; omega)
-
 /-! ### `redPoly` as a ring map on `p`-integral polynomials -/
 
 local notation "ι" => algebraMap ℤ_[p] ℚ_[p]
