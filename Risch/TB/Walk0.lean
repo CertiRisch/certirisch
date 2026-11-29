@@ -133,6 +133,85 @@ theorem created_iff (epos : List ℕ) (cnt p : ℕ) (h : epos.length = cnt) (new
   · simp only [if_true, iff_true]
     rw [List.getD_append_right _ _ _ _ (le_of_eq h), h, Nat.sub_self]; rfl
 
+theorem shStep_len (s : List L) (epos : List ℕ) (acc : Sh L) (pa : ℕ × AnnC K) :
+    acc.ent.length ≤ (shStep κ'' S X e₀ s epos acc pa).ent.length := by
+  unfold shStep; dsimp only
+  split <;> (try split) <;> simp
+
+theorem fold_len (s : List L) (epos : List ℕ) :
+    ∀ (anns : List (ℕ × AnnC K)) (acc : Sh L),
+      acc.ent.length ≤ (anns.foldl (shStep κ'' S X e₀ s epos) acc).ent.length
+  | [], _ => le_rfl
+  | pa :: anns, acc => (shStep_len κ'' S X e₀ s epos acc pa).trans (fold_len s epos anns _)
+
+/-- A shadow step reads the symbols only at the entry it creates. -/
+theorem shStep_agree (s s' : List L) (epos : List ℕ) (acc : Sh L) (pa : ℕ × AnnC K)
+    (h : s.getD acc.ent.length 0 = s'.getD acc.ent.length 0 ∨
+      (shStep κ'' S X e₀ s epos acc pa).ent.length = acc.ent.length) :
+    shStep κ'' S X e₀ s epos acc pa = shStep κ'' S X e₀ s' epos acc pa := by
+  rcases h with h | h
+  · unfold shStep; dsimp only; rw [h]
+  · unfold shStep at h ⊢; dsimp only at h ⊢
+    split <;> (try split) <;> simp_all
+
+/-- **Symbol vectors agreeing below `t` give the same shadow while it has at most `t` entries.** -/
+theorem fold_agree (s s' : List L) (t : ℕ) (hag : ∀ i < t, s.getD i 0 = s'.getD i 0) (epos : List ℕ) :
+    ∀ (anns : List (ℕ × AnnC K)) (acc : Sh L),
+      (anns.foldl (shStep κ'' S X e₀ s epos) acc).ent.length ≤ t →
+      anns.foldl (shStep κ'' S X e₀ s epos) acc = anns.foldl (shStep κ'' S X e₀ s' epos) acc
+  | [], _, _ => rfl
+  | pa :: anns, acc, h => by
+    simp only [List.foldl_cons] at h ⊢
+    have h1 := fold_len κ'' S X e₀ s epos anns (shStep κ'' S X e₀ s epos acc pa)
+    have hst : shStep κ'' S X e₀ s epos acc pa = shStep κ'' S X e₀ s' epos acc pa := by
+      apply shStep_agree
+      by_cases hc : (shStep κ'' S X e₀ s epos acc pa).ent.length = acc.ent.length
+      · exact .inr hc
+      · left
+        have := shStep_len κ'' S X e₀ s epos acc pa
+        exact hag _ (by omega)
+    rw [← hst]
+    exact fold_agree s s' t hag epos anns _ h
+
+/-- **Appending later creation positions** (none of them a visited position) does not change the
+shadow. -/
+theorem shadow_epos_list (s : List L) (epos E : List ℕ) :
+    ∀ (anns : List (ℕ × AnnC K)) (acc : Sh L), (∀ pa ∈ anns, pa.1 ∉ E) →
+      anns.foldl (shStep κ'' S X e₀ s (epos ++ E)) acc = anns.foldl (shStep κ'' S X e₀ s epos) acc
+  | [], _, _ => rfl
+  | pa :: anns, acc, h => by
+    rw [List.foldl_cons, List.foldl_cons]
+    have hpa : pa.1 ∉ E := h pa List.mem_cons_self
+    have hst : shStep κ'' S X e₀ s (epos ++ E) acc pa = shStep κ'' S X e₀ s epos acc pa := by
+      unfold shStep
+      have hc : ((epos ++ E).getD acc.ent.length (pa.1 + 1) = pa.1) ↔
+          (epos.getD acc.ent.length (pa.1 + 1) = pa.1) := by
+        rcases lt_or_ge acc.ent.length epos.length with hl | hl
+        · rw [List.getD_append _ _ _ _ hl]
+        · rw [List.getD_append_right _ _ _ _ hl, List.getD_eq_default _ _ hl]
+          constructor
+          · intro h'
+            exfalso
+            by_cases hE : acc.ent.length - epos.length < E.length
+            · rw [List.getD_eq_getElem _ _ hE] at h'
+              exact hpa (h' ▸ List.getElem_mem hE)
+            · rw [List.getD_eq_default _ _ (by omega)] at h'; omega
+          · intro h'; omega
+      simp only [hc]
+    rw [hst]
+    exact shadow_epos_list s epos E anns _ fun pa' h' => h pa' (List.mem_cons_of_mem _ h')
+
+/-- The shadow's entries only grow along more annotations. -/
+theorem fold_ent_prefix (s : List L) (epos : List ℕ) :
+    ∀ (anns : List (ℕ × AnnC K)) (acc : Sh L), ∀ i < acc.ent.length,
+      (anns.foldl (shStep κ'' S X e₀ s epos) acc).ent.getD i (0, 0) = acc.ent.getD i (0, 0)
+  | [], _, _, _ => rfl
+  | pa :: anns, acc, i, hi => by
+    rw [List.foldl_cons, fold_ent_prefix s epos anns _ i
+      (lt_of_lt_of_le hi (shStep_len κ'' S X e₀ s epos acc pa))]
+    unfold shStep; dsimp only
+    split <;> (try split) <;> first | rfl | exact List.getD_append _ _ _ _ hi
+
 /-- The value a new entry gives its symbol: `E(â)` for an exp entry, `Lg(b̂)` for a log entry. -/
 def symVal (ent : LedgerE K) (v : L × L) : L :=
   match ent with
@@ -1184,5 +1263,32 @@ theorem bstep_W (hι : Function.Injective cf.ι) (C : CExp L) (hcomp : Compat S 
       ‹_› h hR
 
 end BStepW
+
+/-! ## Symbol values in creation order -/
+
+section Fix
+
+variable {L : Type u}
+
+/-- `s` and `s'` agree below `t`. -/
+def AgreeBelow [Zero L] (s s' : List L) (t : ℕ) : Prop := ∀ i < t, s.getD i 0 = s'.getD i 0
+
+/-- **Values in creation order**: if each value `G t s` depends only on `s` below `t`, some `s`
+satisfies `sₜ = G t s` for every `t < N`. -/
+theorem exists_fix [Zero L] (G : ℕ → List L → L)
+    (hG : ∀ t s s', AgreeBelow s s' t → G t s = G t s') :
+    ∀ N, ∃ s : List L, s.length = N ∧ ∀ t < N, s.getD t 0 = G t s
+  | 0 => ⟨[], rfl, fun t ht => absurd ht (Nat.not_lt_zero t)⟩
+  | N + 1 => by
+    obtain ⟨s, hl, hs⟩ := exists_fix G hG N
+    refine ⟨s ++ [G N s], by simp [hl], fun t ht => ?_⟩
+    have hag : ∀ t' ≤ N, AgreeBelow (s ++ [G N s]) s t' := fun t' ht' i hi => by
+      rw [List.getD_append _ _ _ _ (by omega)]
+    rcases Nat.lt_succ_iff_lt_or_eq.mp ht with ht | rfl
+    · rw [List.getD_append _ _ _ _ (by omega), hs t ht, hG t _ _ (hag t ht.le)]
+    · rw [List.getD_append_right _ _ _ _ (by omega), hl, Nat.sub_self, List.getD_cons_zero,
+        hG _ _ _ (hag _ le_rfl)]
+
+end Fix
 
 end Risch.TB.W0
