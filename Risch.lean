@@ -882,6 +882,7 @@ import Risch.G5.K.RedSpecBI
 import Risch.G5.K.RedSpec
 import Risch.G5.K.RedOverPl2
 import Risch.G5.K.CompPlace
+import Risch.G5.K.RedPrim
 import Risch.NonVac.Algebraic
 import Risch.NonVac.Defs
 import Risch.NonVac.Ev
