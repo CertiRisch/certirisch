@@ -377,6 +377,19 @@ entry.
 - **Priority (the lead, 2026-11-29):** the next infrastructure item, **before more wrappers are
   added**. Memoize both walks (the interface check's and the wrapper check's). Their controls and the
   mutants of `~/scratch/d21s8/mut/run_mut.py` must still behave.
+- **Progress (2026-11-29): the wrapper check's half is fixed** (branch `debt22-memo`, `af0a5d5a`; signed
+  off by the lead, 2026-11-29). `Test/K0WrapperDeps.lean`'s two commands build one memo per command
+  (`closeAll`: strongly connected components, since an inductive type and its constructors form cycles)
+  and read each theorem's sets from it (`reachM`).
+  - Same sets: on main's 444 theorems in scope the old walk and the memo agreed exactly (106 with proof
+    hits). The walk went from 49.3 s to 1.6 s, and one compile of the file from about 74 s to 28.3 s.
+  - `scripts/test_k0_wrappers.py` takes 153 s solo, against about 285 s; `scripts/test_k0g5_wrappers.py`
+    47 s. All controls behave.
+  - Mutants: debt 21's 16, plus two of the memo (a component ignoring its successors' sets; pinned members
+    not recorded), 18/18 caught (`~/scratch/debt22/mut/run_mut.py`).
+  - **Still open: the interface check.** Reusing its completed clean walks made no difference (18.5 s
+    against 18.4 s), so its walk is not where the time goes. Profile it before changing anything (lead,
+    2026-11-29).
 
 ## 23. The tower builder's rescaled generators and large input powers are slow (performance limits)
 
