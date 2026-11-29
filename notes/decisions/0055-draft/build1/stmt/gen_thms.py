@@ -10,7 +10,8 @@ TB-S12c in the draft's text, TB-S12a and TB-S12 in their restated text (the lead
 2), taken from the repository, and the new pin `buildFQ_ne_internal` (TB-S6's `internal` clause, stage
 2a) and the new pin `buildFQ_undefined` (TB-S6's `undefined` clause, stage 2b-ii-a), taken from the
 repository and placed after TB-S6. TB-S6 itself (stage 2b-ii-a′) and TB-S8a are copied in the draft's
-text and proved the same way, and TB-S8 (stage 2b-ii-b) too. A statement still to be proved becomes a stated proposition `<name>_P : Prop`, `∀ binders, conclusion`, its text the
+text and proved the same way, and TB-S8 (stage 2b-ii-b) too. TB-S9's definition `towerBuilderFQ`
+is copied in the draft's text and pinned to the repository's by `rfl`. A statement still to be proved becomes a stated proposition `<name>_P : Prop`, `∀ binders, conclusion`, its text the
 draft's."""
 import re, sys
 sys.path.insert(0, __file__.rsplit('/', 1)[0])
@@ -32,6 +33,8 @@ NEW = {'buildFQ_refused_meaning': [('buildFQ_ne_internal', 'Risch/TB/L17.lean',
         "TB-S6's internal clause (stage 2a, L1 + L7 and L6; new pin, for the trust-base sign-off)"),
         ('buildFQ_undefined', 'Risch/TB/S6Undef.lean',
         "TB-S6's undefined clause (stage 2b-i/2b-ii-a; new pin, for the trust-base sign-off)")]}
+# definitions pinned in the draft's text (copied verbatim, then `rfl` against the repository's)
+DEFPIN = {'towerBuilderFQ': 'TB-S9 (completing ADR 0055)'}
 TAG = 'ADR 0055 signed-off draft (0055-draft/signed/Draft.lean; v5, signed off 2026-11-25)'
 
 def stmt_of(chunk):
@@ -119,6 +122,18 @@ def gen(root):
         m = DECL.match(first)
         if m:
             kind, name = m.group(1), m.group(2)
+            if kind == 'def' and name in DEFPIN:
+                prefix = '.'.join(nss)
+                orig = '_root_.Risch.TB.' + (prefix + '.' if prefix else '') + name
+                copy = 'Adr55Check.T.' + (prefix + '.' if prefix else '') + name
+                out.extend(p for p in pending if p.startswith('open '))
+                pending = []
+                out.append(f'-- {name}: {DEFPIN[name]}: text of {TAG}')
+                out.append(c.rstrip())
+                out.append(f'example : @{copy} = @{orig} := rfl')
+                out.append('')
+                thm_names.append(name)
+                continue
             if kind not in ('theorem', 'lemma'):
                 pending = []; continue
             # the docstring is dropped (not compared); `open … in` lines are kept

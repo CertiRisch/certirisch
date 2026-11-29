@@ -10,6 +10,7 @@ import Risch.TB.L17
 import Risch.TB.S6Undef
 import Risch.TB.S6Root
 import Risch.TB.S8
+import Risch.TB.Instance
 
 open Lean Elab Command in
 /-- Fail unless two constants have the same leading binders: count, kinds, and names (instance

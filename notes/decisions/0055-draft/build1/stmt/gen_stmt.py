@@ -48,8 +48,11 @@ symbol-free; moved to stage 2b by the lead, 2026-11-28, pinned as a theorem by t
 
 **Theorems (stage 2b-ii-b, built and checked here, the same way).** TB-S8 `buildFQ_complete` in the
 draft's text (in class the builder returns a certificate; the after-witness specialization, the
-lead, 2026-11-29). No stage-2 statement remains a stated proposition. TB-S9 (`towerBuilderFQ`, the
-interface instance) is not built here; its structure `TowerBuilderFQ` is pinned below.
+lead, 2026-11-29). No stage-2 statement remains a stated proposition.
+
+**The interface instance (TB-S9, completing ADR 0055).** `towerBuilderFQ` in the draft's text,
+pinned to the repository's by `rfl` (built from TB-S5, TB-S6, TB-S8 and TB-S10; the lead,
+2026-11-29). Its structure `TowerBuilderFQ` is pinned below.
 
 **Definitions (TB-D1–D8, the checker, the builder, the interface).** Every definition, structure and
 inductive of `Risch/TB/Check.lean`, `Builder.lean` and `Interface.lean` is copied (`<name>_C`, the
