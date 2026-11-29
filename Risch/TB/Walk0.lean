@@ -1670,6 +1670,114 @@ theorem logRw_undef_W (hι : Function.Injective cf.ι) (hdef : ∀ s' ∈ e₀.s
   rw [hneg] at hκ0P
   exact ExpLog.neg_one_not_mem_P S hκ0P
 
+theorem pushF_fold_ne_undef (sub : List (ExprK K)) (sub0 : List (ExprK K₀)) (p : ℕ) (rn : BRun K) :
+    ∀ (ws : List (LW K)) (r : BR K₀ K) (bf : BSt K₀ K), (∀ b, r ≠ .fail .undefined b) →
+      ws.foldl (pushF cf sub sub0 p rn) r ≠ .fail .undefined bf
+  | [], r, bf, hr => hr bf
+  | u :: ws, r, bf, hr => by
+    rw [List.foldl_cons]
+    refine pushF_fold_ne_undef sub sub0 p rn ws _ bf fun b h' => ?_
+    unfold pushF at h'
+    cases r with
+    | go bb =>
+      dsimp only at h'
+      repeat' (split at h')
+      all_goals cases h'
+    | _ => exact hr b h'
+
+theorem logRw_fail_st {sub : List (ExprK K)} {sub0 : List (ExprK K₀)} {b bf : BSt K₀ K} {p : ℕ}
+    {c : ExprK K} {w : RefuseC} (h : bstep.logRw cf sub sub0 b p c = .fail w bf) : bf = b := by
+  unfold bstep.logRw at h
+  dsimp only at h
+  repeat' (split at h)
+  all_goals first | (cases h; rfl) | skip
+  all_goals unfold BSt.apply at h; split at h <;> cases h; rfl
+
+/-- A formal zero under `inv`, `zpow` (negative) or `log` is the actual child's value. -/
+theorem undef_zero (hι : Function.Injective cf.ι) (hdef : ∀ s' ∈ e₀.subterms, s'.LocalOK κ'' S X)
+    {b : BSt K₀ K} (W : WInv cf κ'' S X e₀ s b) {p : ℕ} {node c : ExprK K}
+    (hn : (e₀.mapC cf.ι).subterms[p]? = some node) (hc : c ∈ node.children)
+    (hg : b.s.get (posOf (e₀.mapC cf.ι).subterms c) = some 0) :
+    ∃ node₀, e₀.subterms[p]? = some node₀ ∧ node = node₀.mapC cf.ι ∧
+      ∀ c₀ ∈ node₀.children, c = c₀.mapC cf.ι → c₀.eval κ'' S X = 0 := by
+  obtain ⟨node₀, hn₀, he⟩ := getElem?_subterms_mapC hι hn
+  refine ⟨node₀, hn₀, he, fun c₀ hc₀ hcc => ?_⟩
+  subst hcc
+  obtain ⟨-, hvv⟩ := W.child hι hn₀ hc₀ hg
+  rw [← hvv, F_zero]
+
+theorem undef_inv (hι : Function.Injective cf.ι) (hdef : ∀ s' ∈ e₀.subterms, s'.LocalOK κ'' S X)
+    {b : BSt K₀ K} (W : WInv cf κ'' S X e₀ s b) {p : ℕ} {c : ExprK K} {v : LvlK K b.s.n}
+    (hn : (e₀.mapC cf.ι).subterms[p]? = some (.inv c)) (hg : b.s.get (posOf (e₀.mapC cf.ι).subterms c) = some v)
+    (h0 : v = 0) : False := by
+  subst h0
+  obtain ⟨node₀, hn₀, he, hz⟩ := undef_zero hι hdef W hn (by simp [ExprK.children]) hg
+  cases node₀ <;> simp [ExprK.mapC] at he
+  rename_i c₀
+  exact (hdef _ (List.mem_of_getElem? hn₀) : ExprK.LocalOK κ'' S X (.inv c₀))
+    (hz c₀ (by simp [ExprK.children]) he)
+
+theorem undef_zpow (hι : Function.Injective cf.ι) (hdef : ∀ s' ∈ e₀.subterms, s'.LocalOK κ'' S X)
+    {b : BSt K₀ K} (W : WInv cf κ'' S X e₀ s b) {p : ℕ} {c : ExprK K} {z : ℤ} {v : LvlK K b.s.n}
+    (hn : (e₀.mapC cf.ι).subterms[p]? = some (.zpow c z))
+    (hg : b.s.get (posOf (e₀.mapC cf.ι).subterms c) = some v) (h0 : z < 0 ∧ v = 0) : False := by
+  obtain ⟨hz0, rfl⟩ := h0
+  obtain ⟨node₀, hn₀, he, hz⟩ := undef_zero hι hdef W hn (by simp [ExprK.children]) hg
+  cases node₀ <;> simp [ExprK.mapC] at he
+  rename_i c₀ z₀
+  obtain ⟨he, rfl⟩ := he
+  exact (hdef _ (List.mem_of_getElem? hn₀) : ExprK.LocalOK κ'' S X (.zpow c₀ z)) hz0
+    (hz c₀ (by simp [ExprK.children]) he)
+
+theorem undef_log (hι : Function.Injective cf.ι) (hdef : ∀ s' ∈ e₀.subterms, s'.LocalOK κ'' S X)
+    {b : BSt K₀ K} (W : WInv cf κ'' S X e₀ s b) {p : ℕ} {c : ExprK K} {v : LvlK K b.s.n}
+    (hn : (e₀.mapC cf.ι).subterms[p]? = some (.log c)) (hg : b.s.get (posOf (e₀.mapC cf.ι).subterms c) = some v)
+    (h0 : v = 0) : False := by
+  subst h0
+  obtain ⟨node₀, hn₀, he, hz⟩ := undef_zero hι hdef W hn (by simp [ExprK.children]) hg
+  cases node₀ <;> simp [ExprK.mapC] at he
+  rename_i c₀
+  exact S.P_ne_zero _ (hdef _ (List.mem_of_getElem? hn₀) : ExprK.LocalOK κ'' S X (.log c₀))
+    (hz c₀ (by simp [ExprK.children]) he)
+
+theorem apply_ne_undef {sub : List (ExprK K)} {sub0 : List (ExprK K₀)} {b bf : BSt K₀ K} {p : ℕ}
+    {a : AnnC K} {Lg : List (LedgerE K)} {a0 : Option (AnnC K₀ × List (LedgerE K₀))}
+    {gen : Option Bool} {ev : List (ℕ × List ℚ × ℕ × ℕ)} {epos : List ℕ}
+    {base : List (Piece K × Bool)}
+    (h : b.apply cf sub sub0 p a Lg a0 gen ev epos base = .fail .undefined bf) : False := by
+  unfold BSt.apply at h; split at h <;> cases h
+
+/-- **No `undefined` refusal at an invariant state.** -/
+theorem bstep_undef_W (hι : Function.Injective cf.ι) (hdef : ∀ s' ∈ e₀.subterms, s'.LocalOK κ'' S X)
+    {rn : BRun K} {b bf : BSt K₀ K} (W : WInv cf κ'' S X e₀ s b) {p : ℕ}
+    (h : bstep cf rn (e₀.mapC cf.ι).subterms e₀.subterms b p = .fail .undefined bf)
+    (hWf : hasW bf = false) : False := by
+  unfold bstep at h
+  dsimp only at h
+  repeat' (split at h)
+  all_goals first | (simp only [BR.fail.injEq, reduceCtorEq, false_and] at h; done) | skip
+  all_goals first
+    | (apply undef_inv hι hdef W <;> assumption)
+    | (apply undef_zpow hι hdef W <;> assumption)
+    | (apply undef_log hι hdef W <;> assumption)
+    | exact logRw_undef_W hι hdef W ‹_› h
+    | exact apply_ne_undef h
+    | exact apply_ne_undef (‹BSt.apply _ _ _ _ _ _ _ _ _ _ _ _ = _›.trans h)
+    | skip
+  -- after a split: the pushes fail only `internal`, or push nothing
+  all_goals first
+    | exact pushF_fold_ne_undef (cf := cf) _ _ p rn _ _ bf (by intro b h'; cases h') h
+    | skip
+  all_goals
+    have hfold' : List.foldl (pushF cf (e₀.mapC cf.ι).subterms e₀.subterms p rn) _ _ = _ := ‹List.foldl _ _ _ = _›
+    first
+      | (rename_i bb _
+         have hbf := logRw_fail_st h
+         subst hbf
+         obtain ⟨-, hno⟩ := pushF_fold_noW (cf := cf) _ _ p rn _ _ bf hfold'
+         obtain ⟨h1, h2, h3, h4⟩ := hno hWf
+         exact logRw_undef_W hι hdef (W.congr h1 h2 h3 h4) ‹_› h)
+
 end Exits
 
 end Risch.TB.W0
