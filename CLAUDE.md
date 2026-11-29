@@ -268,7 +268,11 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       do not take the lock, but they start only when it is free
       (`flock -n ~/scratch/ci-local/lock true` succeeds), and they run at
       `nice -n 19` with at most 8 concurrent jobs (a quarter of the
-      host's 32 cores).
+      host's 32 cores). Start them through `scripts/heavy_run.sh COMMAND
+      [ARG]...`: it runs the command at `nice -n 19` only if the lock is
+      free, and otherwise exits 75 without running it (self-test
+      `scripts/test_heavy_run.sh`). It checks only at start and does not
+      set the job count: pass the job's own `-j`/`--jobs` (8 at most).
     - Anything run under the gate lock has a time limit **inside** the
       flock (`flock ~/scratch/ci-local/lock timeout 900 <command>`), so a
       slow or runaway run cannot hold the lock indefinitely. Why: on
