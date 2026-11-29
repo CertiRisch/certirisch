@@ -62,6 +62,83 @@ theorem RI.realizationK {s : StC K} (I : RI φ κ'' S e₀ s) (κ : K₀ →+* �
     · rintro ⟨_, ⟨a, rfl⟩, rfl⟩; exact ⟨a, rfl⟩
     · rintro ⟨a, rfl⟩; exact ⟨ρ a, ⟨a, rfl⟩, rfl⟩
 
+/-- `F_p ⊆ ℂ(φ₀(level))`: `X` and every visited value lie in the realization's field. -/
+theorem RI.Fv_le_Ev {s : StC K} (I : RI φ κ'' S e₀ s) : Fv κ'' S e₀ s ≤ Ev I.φ₀ := by
+  apply IntermediateField.adjoin_le_iff.mpr
+  rintro y (rfl | ⟨pv, hpv, rfl⟩)
+  · rw [← I.hx]; exact mem_Ev _ _
+  · exact I.hE pv hpv
+
 end L4
+
+section L5pre
+
+variable {z₀ : ℂ}
+
+/-- The logarithmic derivative of a radical product in `M z₀`. -/
+theorem deriv_zprod {m : ℕ} (a : Fin m → ℤ) (ρ : Fin m → M z₀) (hρ : ∀ j, ρ j ≠ 0) :
+    (∏ j, ρ j ^ a j) ≠ 0 ∧ (∏ j, ρ j ^ a j)′ = (∏ j, ρ j ^ a j) * ∑ j, (a j : M z₀) * ((ρ j)′ / ρ j) := by
+  have key : ∀ s : Finset (Fin m), (∏ j ∈ s, ρ j ^ a j) ≠ 0 ∧
+      (∏ j ∈ s, ρ j ^ a j)′ = (∏ j ∈ s, ρ j ^ a j) * ∑ j ∈ s, (a j : M z₀) * ((ρ j)′ / ρ j) := by
+    intro s
+    induction s using Finset.induction_on with
+    | empty => simp
+    | insert i s hi ih =>
+      obtain ⟨h0, h1⟩ := ih
+      have hp : ρ i ^ a i ≠ 0 := zpow_ne_zero _ (hρ i)
+      have hzp : (ρ i ^ a i)′ = ρ i ^ a i * ((a i : M z₀) * ((ρ i)′ / ρ i)) := by
+        rcases Int.eq_nat_or_neg (a i) with ⟨k, hk | hk⟩
+        · rw [hk, zpow_natCast, Derivation.leibniz_pow, smul_eq_mul]
+          rcases Nat.eq_zero_or_pos k with rfl | hk0
+          · simp
+          · obtain ⟨k', rfl⟩ : ∃ k', k = k' + 1 := ⟨k - 1, by omega⟩
+            field_simp [hρ i]
+            push_cast; ring
+        · rw [hk, zpow_neg, zpow_natCast, Derivation.leibniz_inv, Derivation.leibniz_pow,
+            smul_eq_mul, smul_eq_mul]
+          rcases Nat.eq_zero_or_pos k with rfl | hk0
+          · simp
+          · obtain ⟨k', rfl⟩ : ∃ k', k = k' + 1 := ⟨k - 1, by omega⟩
+            field_simp [hρ i]
+            push_cast; ring
+      rw [Finset.prod_insert hi, Finset.sum_insert hi]
+      refine ⟨mul_ne_zero hp h0, ?_⟩
+      rw [Derivation.leibniz, smul_eq_mul, smul_eq_mul, h1, hzp]
+      ring
+  exact key Finset.univ
+
+/-- **A radical relation in `M z₀`**: if `ŷ′/ŷ = Σ (aⱼ/M)·ρⱼ′/ρⱼ`, then `ŷᴹ = c · Π ρⱼ^{aⱼ}` for a
+constant `c`. -/
+theorem pow_eq_const_mul_zprod {m : ℕ} (a : Fin m → ℤ) (ρ : Fin m → M z₀) (hρ : ∀ j, ρ j ≠ 0)
+    {N : ℕ} (hM : N ≠ 0) {y : M z₀}
+    (hy : y′ = (∑ j, ((a j : ℚ) / N : ℚ) * ((ρ j)′ / ρ j)) * y) :
+    ∃ γ : ℂ, y ^ N = cc z₀ γ * ∏ j, ρ j ^ a j := by
+  obtain ⟨hR0, hR⟩ := deriv_zprod a ρ hρ
+  refine const_ratio hR0 ?_
+  obtain ⟨M', rfl⟩ : ∃ M', N = M' + 1 := ⟨N - 1, by omega⟩
+  rw [Derivation.leibniz_pow, smul_eq_mul, hy, hR]
+  simp only [Nat.add_sub_cancel]
+  have hsum : ((M' + 1 : ℕ) : M z₀) * ∑ j, (((a j : ℚ) / (M' + 1 : ℕ) : ℚ) : M z₀) * ((ρ j)′ / ρ j) =
+      ∑ j, (a j : M z₀) * ((ρ j)′ / ρ j) := by
+    rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    have hM0 : ((M' + 1 : ℕ) : M z₀) ≠ 0 := by
+      have : ((M' + 1 : ℕ) : M z₀) = algebraMap ℂ (M z₀) ((M' + 1 : ℕ) : ℂ) := by simp
+      rw [this]; exact (_root_.map_ne_zero _).mpr (by exact_mod_cast Nat.succ_ne_zero M')
+    rw [Rat.cast_div, Rat.cast_intCast, Rat.cast_natCast]
+    field_simp
+  rw [← hsum]
+  push_cast
+  ring
+
+/-- **Algebraic over `F_p`**: a radical relation with constant factor over a field containing the
+radicals makes `ŷ` algebraic over it. -/
+theorem isAlgebraic_of_pow {E : IntermediateField ℂ (M z₀)} {y : M z₀} {N : ℕ} (hM : N ≠ 0) {w : M z₀}
+    (hw : w ∈ E) (h : y ^ N = w) : IsAlgebraic E y := by
+  refine ⟨Polynomial.X ^ N - Polynomial.C ⟨w, hw⟩, ?_, ?_⟩
+  · exact Polynomial.X_pow_sub_C_ne_zero (Nat.pos_of_ne_zero hM) _
+  · simp [h]
+
+end L5pre
 
 end Risch.TB.R3
