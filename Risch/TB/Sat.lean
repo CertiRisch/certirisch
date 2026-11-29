@@ -544,6 +544,64 @@ theorem step0 (h : RSAx Q rs) (L : List (Poly K × Bool)) (hL : BasOK Q rs L) (a
       · exact Finset.disjoint_left.mp ((uncov_disj hL.2 hT he' hf).mono_left hs) hα hαT
       · exact Finset.disjoint_left.mp (new_disj hT hd) hα hαT
 
+/-- **The single-piece split**: the argument's own root set is separated from the radicals (by its
+one witness's functional: `β` lies outside the whole argument) and becomes a union of covered atoms. -/
+theorem single_sep (h : RSAx Q rs) (L : List (Poly K × Bool)) (hL : BasOK Q rs L) (a : Poly K)
+    (ha : Q a) (R : List (Finset ℂ)) (hR : ∀ T ∈ R, UC rs L T)
+    (hws : (insertF L a).2.1 ++ (insertF L a).2.2.filter (fun q =>
+          ((insertF L a).1.find? fun bc => decide (bc.1 = q)).any (!·.2)) ≠ []) :
+    Sep R (rs a) ∧ UC rs ((insertF L a).1.map fun bc =>
+        if ((insertF L a).2.2.any fun q => decide (bc.1 = q)) ||
+          ((insertF L a).2.1.any fun q => decide (bc.1 = q)) then (bc.1, true) else bc) (rs a) := by
+  have : Std.Symm (fun x y : Poly K × Bool => Disjoint (rs x.1) (rs y.1)) := ⟨fun _ _ h => h.symm⟩
+  generalize hr : insertF L a = r at hws ⊢
+  obtain ⟨r1, r2, r3, r4, r5, r6, r7, r8⟩ := hr ▸ insertF_rs h L a hL.1 hL.2 (Or.inl ha)
+  obtain ⟨c1, c2, c3⟩ := hr ▸ Risch.TB.AI.insertF_closed' (F := K) Q
+    (fun x y hx hy hn => (h.gcd x y hx hy hn).1) (fun x g hx hg hm hd => (h.div x g hx hg hm hd).1)
+    L a hL.1 (Or.inl ha)
+  have hne : ∀ x ∈ r.2.2, (rs x).Nonempty := fun x hx => h.ne x (c3 x hx).1 (c3 x hx).2
+  refine ⟨?_, ⟨fun e he hc => ?_, fun x hx => ?_⟩⟩
+  · obtain ⟨w, hw⟩ := List.exists_mem_of_ne_nil _ hws
+    rcases List.mem_append.mp hw with hw' | hw'
+    · obtain ⟨hw2, -, e0, he0, hc0, α, β, hα, hαe, hβe, hβa⟩ := r6 w hw'
+      refine ChiD.sep (rs := rs) (a := a) ⟨α, (r4 w hw2).1 hα, Or.inr ⟨β, hβa, fun T hT => ?_⟩⟩
+      rcases (hR T hT).1 e0 he0 hc0 with h1 | h1
+      · exact ⟨fun _ => h1 hβe, fun _ => h1 hαe⟩
+      · exact ⟨fun h' => (Finset.disjoint_left.mp h1 hαe h').elim,
+          fun h' => (Finset.disjoint_left.mp h1 hβe h').elim⟩
+    · rw [List.mem_filter] at hw'
+      obtain ⟨e, hfe, hef⟩ := (Option.any_eq_true _ _).mp hw'.2
+      have hq := List.find?_some hfe
+      have hmem := List.mem_of_find?_eq_some hfe
+      have hx1 : e.1 = w := decide_eq_true_iff.mp hq
+      have hx2 : e.2 = false := by simpa using hef
+      obtain ⟨α, hα⟩ := hne w hw'.1
+      refine ChiD.sep (rs := rs) (a := a) ⟨α, (r4 w hw'.1).1 hα, Or.inl fun T hT hαT => ?_⟩
+      have hT := hR T hT
+      rcases r2 e hmem with ⟨e', he', hf, hs⟩ | ⟨-, -, hd⟩
+      · exact Finset.disjoint_left.mp ((uncov_disj hL.2 hT he' (hf ▸ hx2)).mono_left hs)
+          (hx1 ▸ hα) hαT
+      · exact Finset.disjoint_left.mp (new_disj hT hd) (hx1 ▸ hα) hαT
+  · obtain ⟨e0, he0, rfl⟩ := List.mem_map.mp he
+    have he1 : (if (r.2.2.any fun q => decide (e0.1 = q)) || (r.2.1.any fun q => decide (e0.1 = q))
+        then (e0.1, true) else e0).1 = e0.1 := by split_ifs <;> rfl
+    rw [he1]
+    by_cases hp : e0.1 ∈ r.2.2
+    · exact Or.inl (r4 _ hp).1
+    · refine Or.inr (Finset.disjoint_left.mpr fun α hα hαa => ?_)
+      obtain ⟨x, hx, hαx⟩ := r5 α hαa
+      obtain ⟨-, ex, hex, hexx⟩ := r4 x hx
+      have hne' : e0 ≠ ex := fun h' => hp (by rw [h', hexx]; exact hx)
+      exact Finset.disjoint_left.mp (r1.forall he0 hex hne') hα (hexx ▸ hαx)
+  · obtain ⟨y, hy, hxy⟩ := r5 x hx
+    obtain ⟨-, ey, hey, heyy⟩ := r4 y hy
+    have hc : ((r.2.2.any fun q => decide (ey.1 = q)) || (r.2.1.any fun q => decide (ey.1 = q))) = true := by
+      simp only [Bool.or_eq_true, List.any_eq_true, decide_eq_true_eq]
+      exact Or.inl ⟨y, hy, heyy⟩
+    refine ⟨_, List.mem_map_of_mem hey, ?_, ?_⟩
+    · rw [if_pos hc]
+    · rw [if_pos hc]; show x ∈ rs ey.1; rw [heyy]; exact hxy
+
 end SplitStep2
 
 section SplitAll
