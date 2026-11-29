@@ -158,7 +158,7 @@ theorem buildFQ_undefined (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k))
   have hdivS : ∀ a ∈ (cS r).A, ∀ d : ℕ, 0 < d → a / (d : M (r : ℂ)) ∈ (cS r).A :=
     fun a ha d hd => cS_div r d hd a ha
   obtain ⟨s, hsl, hs⟩ := exists_fix (Gsym ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r)
-    (expC (cS r) hdivS) (X (r : ℂ)) e₀
+    (expC (cS r) hdivS) (fun _ => 0) (X (r : ℂ)) e₀
     (lastGo (cfFQ rep k (nEL e₀)) rn (e₀.mapC (cfFQ rep k (nEL e₀)).ι).subterms
       e₀.subterms (List.range (e₀.mapC (cfFQ rep k (nEL e₀)).ι).subterms.length)
       ⟨StC.init, [], [], [], [], [], [], (some []).map fun L0 => (StC.init, [], L0), []⟩))
