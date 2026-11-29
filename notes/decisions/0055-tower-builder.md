@@ -2852,7 +2852,7 @@ Two points could have raised a design question; neither does.
 - **The branch of the fresh symbol.** The value `N·Lg(v̂) − Σkθ̂` is a constant in `A` with the right
   `E`, which is all the ledger's meaning (`LedgerValues`) asks.
 
-So no design question. Lean may start after the independent review reports no gap.
+So no design question; Lean may start.
 
 **Estimate** (raw lines):
 
