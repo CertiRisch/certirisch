@@ -2634,6 +2634,15 @@ Argument (i)'s `split_arg` also exports the argument pieces' class (a small chan
 That gives a projected 2b-ii-a′ total of **2,530–2,660** against the 2,500 trigger. L5's mathematics
 is done; what is left is the run-level plumbing.
 
+#### The lead's decision on 2b-ii-a′'s trigger (2026-11-29), verbatim
+
+> Raise 2b-ii-a′'s trigger to 2,700 lines, as its final raise. Finish
+> the walk to the pass's last state, the rootOverLog / tower-rescale
+> exit meeting l5's hypotheses, no tower rescale in class, rootOverLog's
+> meaning and TB-S6 (buildFQ_refused_meaning proved), then the statement
+> check (TB-S6 now a theorem); stop for trust-base sign-off before the
+> gate. If it isn't done at 2,700, stop and reassess.
+
 ## Signed off (2026-11-25): the confirmation of TB-S12 and the fixes before stage 2
 
 ### The lead's decision on v5's confirmation (2026-11-25), verbatim
