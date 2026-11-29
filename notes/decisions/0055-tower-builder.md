@@ -9,7 +9,7 @@
 | 2b-i | TB-D5 changes (re-basing fallback, witness rule, option (A′)); the specialization before the first witness generator | signed off and merged (`6487ad4d`, 2026-11-28) |
 | 2b-ii-a | argument (i), L3, L4, L2's abstract purity; `buildFQ_undefined` (TB-S6's `undefined` clause) | signed off and merged (`719164ef`, 2026-11-29) |
 | 2b-ii-a′ | (Sat), L5; TB-S6 (`buildFQ_refused_meaning`) proved; TB-S6 and TB-S8a as theorem checks | in progress: built, statement check signed off 2026-11-29, at the gate (`adr55-stage2bii2`) |
-| 2b-ii-b | the after-witness specialization; TB-S8 (`buildFQ_complete`) | in progress: paper argument v2 after the review's H-1; its estimate straddles the 2,500 trigger, stopped for the lead's decision (`adr55-stage2biib`) |
+| 2b-ii-b | the after-witness specialization; TB-S8 (`buildFQ_complete`) | in progress: paper argument v2 after the review's H-1, awaiting the reviewer's short confirmation; then the generalization, and a checkpoint re-estimate against 2,500 (`adr55-stage2biib`) |
 
 This status line is kept current at each gate (the lead, 2026-11-29).
 
@@ -3069,6 +3069,19 @@ the measure is `git diff --shortstat` insertions):
   60–80, 80–120 and 120–190). But the generalization here is a refactor of 2,000 lines of 2b-i
   proofs, which has no calibration yet.
 - So the estimate straddles the trigger.
+
+#### The lead's decision on v2's estimate (2026-11-29), verbatim
+
+> Decision: keep the 2,500 trigger with a checkpoint: once the short
+> confirmation of v2 reports no gap, do the generalization first (the
+> walk invariant over an exponential parameter, 2b-i's proofs
+> generalized), then stop and re-estimate the rest with that measured
+> cost. If the re-estimate exceeds 2,500, we split at that point
+> (generalization + after-witness walk, then TB-S8's assembly).
+> Send v2 to the reviewer for its short confirmation now.
+
+v2 was sent to the reviewer session on 2026-11-29. The message carried facts only (rule 16): v2's
+path, the lead's decision verbatim, and the commits of the review note and the guards.
 
 ## Signed off (2026-11-25): the confirmation of TB-S12 and the fixes before stage 2
 
