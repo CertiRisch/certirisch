@@ -75,6 +75,8 @@ open Risch.Build (ExpLog)
 open scoped Differential
 
 set_option linter.unusedSectionVars false
+set_option linter.unusedTactic false
+set_option linter.unreachableTactic false
 
 section Act
 
@@ -937,6 +939,326 @@ theorem RI.visit_genW {s : StC K} (I : RI φ κ'' S e₀ s) {u : LvlK K s.n} (hu
   erw [hr, hup]
   exact hF
 
+/-- The `C` class at an `x`-free position: relation and field membership. -/
+theorem act_xfree (hι : Function.Injective φ) (hκ : ∀ c, (κ'' c)′ = 0) {s' : StC K}
+    (hS' : SInv φ (e₀.mapC φ).subterms s') {p : ℕ} {node₀ : ExprK K₀}
+    (hn₀ : e₀.subterms[p]? = some node₀) (hx : xFreeE node₀ = true) (hE : hasELE node₀ = true)
+    (hd : node₀.Defined κ'' S (X z₀)) {v : LvlK K s'.n} (hmem : (p, v) ∈ s'.val) {n : ℕ}
+    (φ₀ : LvlK K₀ n →+* M z₀) (hn : s'.n = n) :
+    ActOK φ κ'' S node₀ φ₀ (hn ▸ v) ∧ node₀.eval κ'' S (X z₀) ∈ Ev φ₀ := by
+  subst hn
+  have hc := node_const hS' hι hn₀ hmem hx hE
+  have h := actOK_xfreeE (φ := φ) (φ₀ := φ₀) hκ hx hE hd hc
+  obtain ⟨_, γ, -, hγ⟩ := h.Cv (by rw [sfShape_xfree hx]; simp [hE])
+  exact ⟨h, by rw [hγ]; exact cc_mem_Ev _ _⟩
+
+/-- **One checker visit keeps the realization invariant**, given `sfIn`'s shapes, definedness, the
+builder's annotations at `x`-free positions, pass 1's exp generators (no rescaling, no log
+combination), and for a witness generator its piece's descent, realization in `F_p` and a primitive. -/
+theorem RI.visit (hι : Function.Injective φ) (hκ : ∀ c, (κ'' c)′ = 0)
+    (hdef : e₀.Defined κ'' S (X z₀)) (hsf : ∀ y ∈ e₀.subterms, (sfShape y).2 = true)
+    {σ : List K} {L : List (LedgerE K)} {s s' : StC K} {p : ℕ} {a : AnnC K} (I : RI φ κ'' S e₀ s)
+    (hS : SInv φ (e₀.mapC φ).subterms s) (hS' : SInv φ (e₀.mapC φ).subterms s')
+    (hv : visitC σ L (e₀.mapC φ).subterms s p a = .ok s')
+    (hxf : ∀ node, (e₀.mapC φ).subterms[p]? = some node → xFreeE node = true → AnnXF a)
+    (hgenE : ∀ d c q m, a = .genE d c q m → d = 1 ∧ ∀ z ∈ c, z = 0)
+    (hW : ∀ u hh, a = .genW u hh → ∃ u₀ k, u.eval s.n = LvlK.cst s.n k * LvlK.mapRH φ s.n u₀ ∧
+      I.φ₀ u₀ ∈ Fv κ'' S e₀ s ∧ ∃ y : M z₀, y′ = I.φ₀ (I.T₀.D u₀) / I.φ₀ u₀)
+    (hreg : IsRegularTowerK s'.T) : Nonempty (RI φ κ'' S e₀ s') := by
+  have hdn : ∀ {node₀ : ExprK K₀}, e₀.subterms[p]? = some node₀ → node₀.Defined κ'' S (X z₀) :=
+    fun hn₀ => defined_of_mem hdef (List.mem_of_getElem? hn₀)
+  have hsn : ∀ {node₀ : ExprK K₀}, e₀.subterms[p]? = some node₀ → (sfShape node₀).2 = true :=
+    fun hn₀ => hsf _ (List.mem_of_getElem? hn₀)
+  have hxf₀ : ∀ {node₀ : ExprK K₀}, e₀.subterms[p]? = some node₀ → xFreeE node₀ = true → AnnXF a :=
+    fun hn₀ hx => hxf _ (by rw [subterms_mapC hι, List.getElem?_map, hn₀]; rfl)
+      (by rw [xFreeE_mapC]; exact hx)
+  by_cases ha : ∃ u hh, a = AnnC.genW u hh
+  · obtain ⟨u, hh, rfl⟩ := ha
+    obtain ⟨u₀, k, hu₀, hF, y, hy⟩ := hW u hh rfl
+    simp only [visitC] at hv
+    by_cases h0 : u.eval s.n = 0
+    · simp [h0, throw, throwThe, MonadExceptOf.throw, bind, Except.bind] at hv
+    · simp only [h0, dite_false, pure, Except.pure, Except.ok.injEq] at hv
+      subst hv
+      exact I.visit_genW h0 hh hu₀ hF hy hreg
+  push Not at ha
+  obtain ⟨-, hV⟩ := visitC_ok ha hv
+  cases hV with
+  | x hn => exact I.visit_plain (σ := σ) (L := L) hι hκ hdef hS hS' (.x hn)
+  | cst c hn => exact I.visit_plain (σ := σ) (L := L) hι hκ hdef hS hS' (.cst c hn)
+  | add b c vb vc hn hb hc => exact I.visit_plain (σ := σ) (L := L) hι hκ hdef hS hS' (.add b c vb vc hn hb hc)
+  | mul b c vb vc hn hb hc => exact I.visit_plain (σ := σ) (L := L) hι hκ hdef hS hS' (.mul b c vb vc hn hb hc)
+  | neg b vb hn hb => exact I.visit_plain (σ := σ) (L := L) hι hκ hdef hS hS' (.neg b vb hn hb)
+  | inv b vb hn hb h0 => exact I.visit_plain (σ := σ) (L := L) hι hκ hdef hS hS' (.inv b vb hn hb h0)
+  | zpow b z vb hn hb h0 => exact I.visit_plain (σ := σ) (L := L) hι hκ hdef hS hS' (.zpow b z vb hn hb h0)
+  | genL b vb hv0 hh hn hb =>
+    obtain ⟨node₀, hn₀, he⟩ := getElem?_subterms_mapC hι hn
+    cases node₀ <;> simp [ExprK.mapC] at he
+    rename_i b₀
+    subst he
+    by_cases hx : xFreeE (ExprK.log b₀) = true
+    · exact (hxf₀ hn₀ hx).elim
+    simp only [Bool.not_eq_true] at hx
+    exact I.visit_genL hι hn₀ hx ((shape_log hx).2 (hsn hn₀)) (hdn hn₀).2 hv0 hh hb hreg
+  | genE b vb d c q m hn hb hd _ _ =>
+    obtain ⟨rfl, hc⟩ := hgenE d c q m rfl
+    obtain ⟨node₀, hn₀, he⟩ := getElem?_subterms_mapC hι hn
+    cases node₀ <;> simp [ExprK.mapC] at he
+    rename_i b₀
+    subst he
+    by_cases hx : xFreeE (ExprK.exp b₀) = true
+    · exact (hxf₀ hn₀ hx).elim
+    simp only [Bool.not_eq_true] at hx
+    exact I.visit_genE hι hn₀ hx ((shape_exp hx).2 (hsn hn₀)) (hdn hn₀).2 hc q _ hb hreg
+  | rwE b vb k m q hn hb _ hvb _ =>
+    obtain ⟨node₀, hn₀, he⟩ := getElem?_subterms_mapC hι hn
+    cases node₀ <;> simp [ExprK.mapC] at he
+    rename_i b₀
+    subst he
+    obtain ⟨h₁, -, -⟩ := I.child hι hn₀ (by simp [ExprK.children]) hb
+    by_cases hx : xFreeE (ExprK.exp b₀) = true
+    · obtain ⟨hA, hEv⟩ := act_xfree (φ := φ) hι hκ hS' hn₀ hx rfl (hdn hn₀) (set_mem s p _) I.φ₀ rfl
+      exact ⟨I.set p _ (by rw [getD_of_getElem?K hn₀]; exact hA) (by rw [getD_of_getElem?K hn₀]; exact hEv)⟩
+    simp only [Bool.not_eq_true] at hx
+    obtain ⟨hA, hEv⟩ := act_rwE I hx ((shape_exp hx).2 (hsn hn₀)) h₁ (hdn hn₀).2 (c' := combB σ L m) hvb
+    exact ⟨I.set p _ (by rw [getD_of_getElem?K hn₀]; exact hA) (by rw [getD_of_getElem?K hn₀]; exact hEv)⟩
+  | rwL b vb N k m hn hb hv0 hN _ hpow =>
+    obtain ⟨node₀, hn₀, he⟩ := getElem?_subterms_mapC hι hn
+    cases node₀ <;> simp [ExprK.mapC] at he
+    rename_i b₀
+    subst he
+    obtain ⟨h₁, -, -⟩ := I.child hι hn₀ (by simp [ExprK.children]) hb
+    by_cases hx : xFreeE (ExprK.log b₀) = true
+    · obtain ⟨hA, hEv⟩ := act_xfree (φ := φ) hι hκ hS' hn₀ hx rfl (hdn hn₀) (set_mem s p _) I.φ₀ rfl
+      exact ⟨I.set p _ (by rw [getD_of_getElem?K hn₀]; exact hA) (by rw [getD_of_getElem?K hn₀]; exact hEv)⟩
+    simp only [Bool.not_eq_true] at hx
+    obtain ⟨hA, hEv⟩ := act_rwL I hx ((shape_log hx).2 (hsn hn₀)) h₁ (hdn hn₀).2 hv0 hN
+      (c' := (combA σ L m - s.shK k) / (N : K)) hpow
+    exact ⟨I.set p _ (by rw [getD_of_getElem?K hn₀]; exact hA) (by rw [getD_of_getElem?K hn₀]; exact hEv)⟩
+
 end Visit
+
+section Step
+
+variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀] [Field K] [DecidableEq K]
+  [CharZero K] [ConstSpan K] {φ : K₀ →+* K} {z₀ : ℂ} {κ'' : K₀ →+* M z₀} {S : ExpLog (M z₀)}
+  {e₀ : ExprK K₀}
+
+/-- The witness hypothesis at a state (argument (i)'s conclusion for a piece). -/
+def WitOK (φ : K₀ →+* K) (κ'' : K₀ →+* M z₀) (S : ExpLog (M z₀)) (e₀ : ExprK K₀) (u : LW K) : Prop :=
+  ∀ (s : StC K) (I : RI φ κ'' S e₀ s), u.eval s.n ≠ 0 →
+    ∃ u₀ k, u.eval s.n = LvlK.cst s.n k * LvlK.mapRH φ s.n u₀ ∧ I.φ₀ u₀ ∈ Fv κ'' S e₀ s ∧
+      ∃ y : M z₀, y′ = I.φ₀ (I.T₀.D u₀) / I.φ₀ u₀
+
+/-- **One witness push keeps the realization invariant.** -/
+theorem pushF_step_ri (hι : Function.Injective φ) (hκ : ∀ c, (κ'' c)′ = 0)
+    (hdef : e₀.Defined κ'' S (X z₀)) (hsf : ∀ y ∈ e₀.subterms, (sfShape y).2 = true)
+    {cf : BCfg K₀ K} {p : ℕ} {rn : BRun K} {u : LW K} {bb0 bb1 : BSt K₀ K}
+    (I : RI φ κ'' S e₀ bb0.s) (hS0 : SInv φ (e₀.mapC φ).subterms bb0.s)
+    (hS1 : SInv φ (e₀.mapC φ).subterms bb1.s) (hT0 : IsRegularTowerK bb0.s.T) (hu : WitOK φ κ'' S e₀ u)
+    (h : pushF cf (e₀.mapC φ).subterms e₀.subterms p rn (.go bb0) u = .go bb1) :
+    Nonempty (RI φ κ'' S e₀ bb1.s) := by
+  unfold pushF at h
+  dsimp only at h
+  split_ifs at h with h0
+  · cases h; exact ⟨I⟩
+  split at h
+  · cases h; exact ⟨I⟩
+  rename_i hsp
+  split at h
+  · rename_i s' hv
+    cases h
+    have hreg := visitC_regular hT0 hv (by intros; simp_all) (by intros; simp_all)
+      (fun u' hh' ha => by cases ha; exact hsp)
+    obtain ⟨u₀, k, hu₀, hF, y, hy⟩ := hu bb0.s I h0
+    exact I.visit hι hκ hdef hsf hS0 hS1 hv (fun _ _ _ => trivial) (fun _ _ _ _ ha => nomatch ha)
+      (fun u' hh' ha => by cases ha; exact ⟨u₀, k, hu₀, hF, y, hy⟩) hreg
+  · cases h
+
+theorem pushF_step_reg {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)} {p : ℕ}
+    {rn : BRun K} {u : LW K} {bb0 bb1 : BSt K₀ K} (hT : IsRegularTowerK bb0.s.T)
+    (h : pushF cf sub sub0 p rn (.go bb0) u = .go bb1) : IsRegularTowerK bb1.s.T := by
+  unfold pushF at h
+  dsimp only at h
+  split_ifs at h with h0
+  · cases h; exact hT
+  split at h
+  · cases h; exact hT
+  rename_i hsp
+  split at h
+  · rename_i s' hv
+    cases h
+    exact visitC_regular hT hv (by intros; simp_all) (by intros; simp_all)
+      (fun u' hh' ha => by cases ha; exact hsp)
+  · cases h
+
+/-- **The split's witness pushes keep the realization invariant** (with TB-S8a's and L1's). -/
+theorem pushF_fold_ri (hι : Function.Injective φ) (hκ : ∀ c, (κ'' c)′ = 0)
+    (hdef : e₀.Defined κ'' S (X z₀)) (hsf : ∀ y ∈ e₀.subterms, (sfShape y).2 = true)
+    (hcst : ∀ c, ExprK.cst c ∈ (e₀.mapC φ).subterms → ∃ c₀, c = φ c₀)
+    {cf : BCfg K₀ K} {p : ℕ} {rn : BRun K} (N : ℕ) :
+    ∀ (ws : List (LW K)) (bb0 bb : BSt K₀ K),
+      (∀ u ∈ ws, (∃ j a, u = pieceLW j a ∧ j ≤ N ∧ BC.LiftsLv φ j a) ∧ WitOK φ κ'' S e₀ u) →
+      N ≤ bb0.s.n → SInv φ (e₀.mapC φ).subterms bb0.s → IsRegularTowerK bb0.s.T →
+      RI φ κ'' S e₀ bb0.s →
+      ws.foldl (pushF cf (e₀.mapC φ).subterms e₀.subterms p rn) (.go bb0) = .go bb →
+      SInv φ (e₀.mapC φ).subterms bb.s ∧ IsRegularTowerK bb.s.T ∧ Nonempty (RI φ κ'' S e₀ bb.s)
+  | [], bb0, bb, _, _, hS, hT, I, h => by cases h; exact ⟨hS, hT, ⟨I⟩⟩
+  | u :: ws, bb0, bb, hws, hN, hS, hT, I, h => by
+    have hsf' : ∀ y ∈ (e₀.mapC φ).subterms, (sfShape y).2 = true := by
+      intro y hy
+      rw [subterms_mapC hι] at hy
+      obtain ⟨y₀, hy₀, rfl⟩ := List.mem_map.mp hy
+      rw [sfShape_mapC]; exact hsf y₀ hy₀
+    rw [List.foldl_cons] at h
+    have hws' : ∀ u ∈ ws, (∃ j a, u = pieceLW j a ∧ j ≤ N ∧ BC.LiftsLv φ j a) ∧ WitOK φ κ'' S e₀ u :=
+      fun u hu => hws u (List.mem_cons_of_mem _ hu)
+    obtain ⟨⟨j, a, hu, hj, hl⟩, hW⟩ := hws u (List.mem_cons_self ..)
+    cases hst : pushF cf (e₀.mapC φ).subterms e₀.subterms p rn (.go bb0) u with
+    | go bb1 =>
+      rw [hst] at h
+      obtain ⟨h1, -, h3⟩ := pushF_step_sinv (φ := φ) rfl hsf' hcst ⟨j, a, hu, hj.trans hN, hl⟩ hS hst
+      have hT1 := pushF_step_reg hT hst
+      obtain ⟨I1⟩ := pushF_step_ri hι hκ hdef hsf I hS h1 hT hW hst
+      exact pushF_fold_ri hι hκ hdef hsf hcst N ws bb1 bb hws' (hN.trans h3) h1 hT1 I1 h
+    | _ =>
+      rw [hst, pushF_fold_nongo cf _ _ p rn ws _ (fun bb h' => by cases h')] at h
+      cases h
+
+/-- **A log rewrite keeps the realization invariant.** -/
+theorem logRw_ri (hι : Function.Injective φ) (hκ : ∀ c, (κ'' c)′ = 0)
+    (hdef : e₀.Defined κ'' S (X z₀)) (hsf : ∀ y ∈ e₀.subterms, (sfShape y).2 = true)
+    {cf : BCfg K₀ K} {b b' : BSt K₀ K} {p : ℕ} {c : ExprK K}
+    (hn : (e₀.mapC φ).subterms[p]? = some (.log c)) (I : RI φ κ'' S e₀ b.s)
+    (hS : SInv φ (e₀.mapC φ).subterms b.s) (hS' : SInv φ (e₀.mapC φ).subterms b'.s)
+    (hT' : IsRegularTowerK b'.s.T)
+    (h : bstep.logRw cf (e₀.mapC φ).subterms e₀.subterms b p c = .go b') :
+    Nonempty (RI φ κ'' S e₀ b'.s) := by
+  unfold bstep.logRw at h
+  dsimp only at h
+  repeat' (split at h)
+  all_goals first | (cases h; done) | skip
+  all_goals
+    obtain ⟨N', k', m', ha⟩ := logConstAnn_rwL ‹logConstAnn _ _ _ _ _ = Except.ok _›
+    exact I.visit hι hκ hdef hsf hS hS' (apply_fields h).1
+      (xf_logRw rfl hS hn ‹_› ‹_› ‹_›) (fun _ _ _ _ h' => by rw [ha] at h'; cases h')
+      (fun _ _ h' => by rw [ha] at h'; cases h') hT'
+
+theorem genE_ann_ok {rn : BRun K} (hscale : rn.scale = []) (hlc : rn.lc = []) {p n : ℕ}
+    {isE : List Bool} {gpos : List ℕ} {q : K} {m : List ℤ} {d : ℕ} {cv : List ℤ} {q' : K} {m' : List ℤ}
+    (ha : AnnC.genE (lookD rn.scale p 1) ((List.range n).map fun j =>
+        if isE.getD j false then 0 else lookD (lookD rn.lc p []) (gpos.getD j 0) 0) q m =
+      AnnC.genE d cv q' m') : d = 1 ∧ ∀ z ∈ cv, z = 0 := by
+  cases ha
+  refine ⟨by rw [hscale]; rfl, fun z hz => ?_⟩
+  simp only [hlc, lookD_nil, ite_self, List.mem_map] at hz
+  obtain ⟨_, _, rfl⟩ := hz
+  rfl
+
+/-- **Every builder step of pass 1 keeps the realization invariant** (no tower rescale in the run's
+choices), given argument (i)'s conclusion for the split's witnesses. -/
+theorem bstep_go_ri (hι : Function.Injective φ) (hκ : ∀ c, (κ'' c)′ = 0)
+    (hdef : e₀.Defined κ'' S (X z₀)) (hsf : ∀ y ∈ e₀.subterms, (sfShape y).2 = true)
+    (hcst : ∀ c, ExprK.cst c ∈ (e₀.mapC φ).subterms → ∃ c₀, c = φ c₀)
+    {cf : BCfg K₀ K} {rn : BRun K} (hscale : rn.scale = []) (hlc : rn.lc = []) {b b' : BSt K₀ K}
+    {p : ℕ} (I : RI φ κ'' S e₀ b.s) (hS : SInv φ (e₀.mapC φ).subterms b.s) (hB : BL φ b)
+    (hT : IsRegularTowerK b.s.T)
+    (hArg : ∀ c v, (e₀.mapC φ).subterms[p]? = some (.log c) → b.s.get (posOf (e₀.mapC φ).subterms c) = some v →
+      ∀ u ∈ (splitIn b.base (decompLv b.s.n v).1).2, WitOK φ κ'' S e₀ u)
+    (h : bstep cf rn (e₀.mapC φ).subterms e₀.subterms b p = .go b') :
+    Nonempty (RI φ κ'' S e₀ b'.s) := by
+  have hsf' : ∀ y ∈ (e₀.mapC φ).subterms, (sfShape y).2 = true := by
+    intro y hy
+    rw [subterms_mapC hι] at hy
+    obtain ⟨y₀, hy₀, rfl⟩ := List.mem_map.mp hy
+    rw [sfShape_mapC]; exact hsf y₀ hy₀
+  have hS' := (Risch.TB.SF.bstep_go_sinv (φ := φ) rfl hsf' hcst hS hB h).1
+  have hT' := bstep_go_rinv hT h
+  unfold bstep at h
+  dsimp only at h
+  repeat' (split at h)
+  all_goals first | (cases h; done) | skip
+  all_goals try have hfold := ‹List.foldl _ _ _ = BR.go _›
+  all_goals first
+    | exact I.visit hι hκ hdef hsf hS hS' (apply_fields h).1 (fun _ _ _ => trivial)
+        (fun _ _ _ _ ha => nomatch ha) (fun _ _ ha => nomatch ha) hT'
+    | exact logRw_ri hι hκ hdef hsf ‹(ExprK.mapC _ e₀).subterms[p]? = some (.log _)› I hS hS' hT' h
+    | exact (‹∀ (b' : BSt K₀ K), _ = BR.go b' → False› _ h).elim
+    | (rcases try_genE ‹(_ <|> _) = some _› with ⟨m, hm⟩ | ⟨m, hm⟩ <;>
+        exact (‹∀ (d : ℕ) (cv : List ℤ) (q : K) (m : List ℤ), _ = AnnC.genE d cv q m → False› _ _ _ _ hm).elim)
+    | exact I.visit hι hκ hdef hsf hS hS' (apply_fields h).1
+        (fun nd hn hx => (xf_log_none rfl hS ‹(ExprK.mapC _ e₀).subterms[p]? = some (.log _)›
+          ‹b.s.get (posOf _ _) = some _› ‹spanQS _ (_ / _) = none› nd hn hx).elim)
+        (fun _ _ _ _ ha => nomatch ha) (fun _ _ ha => nomatch ha) hT'
+    | exact I.visit hι hκ hdef hsf hS hS' (apply_fields h).1
+        (xf_exp_some rfl hS ‹(ExprK.mapC _ e₀).subterms[p]? = some (.exp _)› ‹b.s.get (posOf _ _) = some _›
+          ‹spanQS _ (b.s.T.D _) = some _› _) (fun _ _ _ _ ha => nomatch ha) (fun _ _ ha => nomatch ha) hT'
+    | (cases h
+       have hap := ‹BSt.apply _ _ _ _ _ _ _ _ (some true) _ _ _ = BR.go _›
+       exact I.visit hι hκ hdef hsf hS hS' (apply_fields hap).1
+          (fun nd hn hx => (xf_exp_none rfl hS ‹(ExprK.mapC _ e₀).subterms[p]? = some (.exp _)›
+            ‹b.s.get (posOf _ _) = some _› ‹spanQS _ _ = none› nd hn hx).elim)
+          (fun d cv q' m' ha => by
+            rcases try_genE ‹(_ <|> _) = some _› with ⟨m, hm⟩ | ⟨m, hm⟩ <;>
+              (rw [hm] at ha; exact genE_ann_ok hscale hlc ha))
+          (fun u hh ha => by
+            rcases try_genE ‹(_ <|> _) = some _› with ⟨m, hm⟩ | ⟨m, hm⟩ <;> (rw [hm] at ha; cases ha))
+          hT')
+    | skip
+  -- the split's pushes, then the rewrite
+  all_goals
+    have hn := ‹(ExprK.mapC _ e₀).subterms[p]? = some (.log _)›
+    have hg := ‹b.s.get (posOf _ _) = some _›
+    obtain ⟨v₀, k, hk, hvk⟩ := log_arg_F (φ := φ) rfl hsf' hS hn hg ‹spanQS _ (_ / _) = none›
+      (by assumption)
+    obtain ⟨-, wsP, hws, g2⟩ := split_lifts hB (by assumption) hk hvk
+    have hfold' : List.foldl (pushF cf _ _ p rn) _ _ = _ := hfold
+    obtain ⟨f1, f2, ⟨I'⟩⟩ := pushF_fold_ri hι hκ hdef hsf hcst b.s.n _ _ _
+      (fun u hu => ⟨by
+        rw [hws] at hu
+        obtain ⟨pc, hpc, rfl⟩ := List.mem_map.mp hu
+        exact ⟨pc.1, pc.2, rfl, (g2 pc hpc).1, (g2 pc hpc).2⟩, hArg _ _ hn hg u hu⟩)
+      (by exact le_rfl) (by exact hS) (by exact hT) (by exact I) hfold'
+    exact logRw_ri hι hκ hdef hsf hn I' f1 hS' hT' h
+
+/-- **The realization along a pass** up to its last `go` state, given a predicate on states that the
+steps keep and that gives argument (i)'s conclusion for every split's witnesses. -/
+theorem walk_ri (hι : Function.Injective φ) (hκ : ∀ c, (κ'' c)′ = 0)
+    (hdef : e₀.Defined κ'' S (X z₀)) (hsf : ∀ y ∈ e₀.subterms, (sfShape y).2 = true)
+    (hcst : ∀ c, ExprK.cst c ∈ (e₀.mapC φ).subterms → ∃ c₀, c = φ c₀)
+    {cf : BCfg K₀ K} {rn : BRun K} (hscale : rn.scale = []) (hlc : rn.lc = [])
+    (Q : BSt K₀ K → Prop)
+    (hQ : ∀ b b' p, Q b → bstep cf rn (e₀.mapC φ).subterms e₀.subterms b p = .go b' → Q b')
+    (hQarg : ∀ b, Q b → ∀ (p : ℕ) (c : ExprK K) (v : LvlK K b.s.n), (e₀.mapC φ).subterms[p]? = some (ExprK.log c) →
+      b.s.get (posOf (e₀.mapC φ).subterms c) = some v →
+      ∀ u ∈ (splitIn b.base (decompLv b.s.n v).1).2, WitOK φ κ'' S e₀ u) :
+    ∀ (ps : List ℕ) (b : BSt K₀ K), RI φ κ'' S e₀ b.s → SInv φ (e₀.mapC φ).subterms b.s → BL φ b →
+      IsRegularTowerK b.s.T → Q b →
+      Nonempty (RI φ κ'' S e₀ (W0.lastGo cf rn (e₀.mapC φ).subterms e₀.subterms ps b).s)
+  | [], b, I, _, _, _, _ => ⟨I⟩
+  | p :: ps, b, I, hS, hB, hT, hQb => by
+    have hsf' : ∀ y ∈ (e₀.mapC φ).subterms, (sfShape y).2 = true := by
+      intro y hy
+      rw [subterms_mapC hι] at hy
+      obtain ⟨y₀, hy₀, rfl⟩ := List.mem_map.mp hy
+      rw [sfShape_mapC]; exact hsf y₀ hy₀
+    simp only [W0.lastGo]
+    cases h : bstep cf rn (e₀.mapC φ).subterms e₀.subterms b p with
+    | go b' =>
+      dsimp only
+      obtain ⟨I'⟩ := bstep_go_ri hι hκ hdef hsf hcst hscale hlc I hS hB hT
+        (fun c v hn hg => hQarg b hQb p c v hn hg) h
+      obtain ⟨hS', hB'⟩ := Risch.TB.SF.bstep_go_sinv (φ := φ) rfl hsf' hcst hS hB h
+      exact walk_ri hι hκ hdef hsf hcst hscale hlc Q hQ hQarg ps b' I' hS' hB' (bstep_go_rinv hT h)
+        (hQ b b' p hQb h)
+    | _ => exact ⟨I⟩
+
+/-- **The initial state's realization**: the base level, `x ↦ X`, `K₀` by `κ''`. -/
+theorem RI.init (hκ : ∀ c, (κ'' c)′ = 0) : Nonempty (RI φ κ'' S e₀ StC.init) := by
+  obtain ⟨φ₀, hD, hx, hc⟩ := exists_baseC κ'' hκ (X z₀) (X_deriv z₀)
+  exact ⟨⟨.base, φ₀, .base, hD, hx, hc, (fun pv h => by cases h),
+    (fun pv h => by cases h), fun j => Fin.elim0 j⟩⟩
+
+end Step
 
 end Risch.TB.R3
