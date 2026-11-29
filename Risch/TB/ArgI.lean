@@ -662,4 +662,164 @@ theorem pieces_NV (κ : K₀ →+* ℂ) (hκ : ∀ c, κ'' c = algebraMap ℂ (M
 
 end PiecesNV
 
+/-! ## `insertF` keeps a property closed under gcds and exact monic divisions -/
+
+section InsClosed
+
+open Polynomial
+
+local notation "tp" => CPolynomial.toPoly
+
+variable {F : Type} [Field F] [DecidableEq F]
+
+theorem gcd_facts (q p : Poly F) (h : (CPolynomial.gcdMonic q p).natDegree ≠ 0) :
+    (tp (CPolynomial.gcdMonic q p)).Monic ∧ tp (CPolynomial.gcdMonic q p) ∣ tp q ∧
+      tp (CPolynomial.gcdMonic q p) ∣ tp p := by
+  have h' : (tp (CPolynomial.gcdMonic q p)).natDegree ≠ 0 := by
+    simpa [CPolynomial.natDegree_toPoly] using h
+  rw [CompPoly.CPolynomial.gcdMonic_toPoly_eq_normalize_gcd] at h' ⊢
+  have hg0 : EuclideanDomain.gcd (tp q) (tp p) ≠ 0 := fun h0 => h' (by rw [h0, normalize_zero, natDegree_zero])
+  exact ⟨Polynomial.monic_normalize hg0, normalize_dvd_iff.mpr (EuclideanDomain.gcd_dvd_left _ _),
+    normalize_dvd_iff.mpr (EuclideanDomain.gcd_dvd_right _ _)⟩
+
+/-- **`insertF` keeps `Q`** when `Q` is closed under nonconstant gcds and exact monic divisions (up
+to constants); every output piece is nonconstant. -/
+theorem insertF_closed' (Q : Poly F → Prop)
+    (hg : ∀ a b, Q a → Q b → (CPolynomial.gcdMonic a b).natDegree ≠ 0 → Q (CPolynomial.gcdMonic a b))
+    (hd : ∀ a g, Q a → Q g → (tp g).Monic → tp g ∣ tp a → Q (a / g) ∨ (a / g).natDegree = 0) :
+    ∀ (B : List (Poly F × Bool)) (p : Poly F), (∀ e ∈ B, Q e.1 ∧ e.1.natDegree ≠ 0) →
+      (Q p ∨ p.natDegree = 0) →
+      (∀ e ∈ (insertF B p).1, Q e.1 ∧ e.1.natDegree ≠ 0) ∧
+        (∀ x ∈ (insertF B p).2.1, Q x ∧ x.natDegree ≠ 0) ∧
+        (∀ x ∈ (insertF B p).2.2, Q x ∧ x.natDegree ≠ 0)
+  | [], p, _, hp => by
+    unfold insertF
+    split_ifs with h0
+    · simp
+    · refine ⟨fun e he => ?_, fun x hx => by simp at hx, fun x hx => ?_⟩
+      · simp only [List.mem_singleton] at he; subst he; exact ⟨hp.resolve_right h0, h0⟩
+      · simp only [List.mem_singleton] at hx; subst hx; exact ⟨hp.resolve_right h0, h0⟩
+  | (q, cv) :: B, p, hB, hp => by
+    have hq := hB _ (List.mem_cons_self ..)
+    have hB' : ∀ e ∈ B, Q e.1 ∧ e.1.natDegree ≠ 0 := fun e he => hB e (List.mem_cons_of_mem _ he)
+    unfold insertF
+    dsimp only
+    by_cases h0 : p.natDegree = 0
+    · rw [if_pos h0]; simpa using hB
+    rw [if_neg h0]
+    have hpQ := hp.resolve_right h0
+    by_cases h1 : (CPolynomial.gcdMonic q p).natDegree = 0
+    · rw [if_pos h1]
+      obtain ⟨r1, r2, r3⟩ := insertF_closed' Q hg hd B p hB' hp
+      refine ⟨?_, r2, r3⟩
+      intro e he
+      rcases List.mem_cons.mp he with rfl | he
+      · exact hq
+      · exact r1 e he
+    rw [if_neg h1]
+    obtain ⟨gm, gq, gp⟩ := gcd_facts q p h1
+    have hgq := hg q p hq.1 hpQ h1
+    obtain ⟨r1, r2, r3⟩ := insertF_closed' Q hg hd B (p / CPolynomial.gcdMonic q p) hB'
+      (hd p _ hpQ hgq gm gp)
+    refine ⟨?_, ?_, ?_⟩
+    · intro e he
+      simp only [List.cons_append, List.mem_cons, List.mem_append] at he
+      rcases he with rfl | he | he
+      · exact ⟨hgq, h1⟩
+      · split_ifs at he with h2
+        · simp at he
+        · simp only [List.mem_singleton] at he; rw [he]
+          exact ⟨(hd q _ hq.1 hgq gm gq).resolve_right h2, h2⟩
+      · exact r1 e he
+    · intro x hx
+      simp only [List.mem_append] at hx
+      rcases hx with hx | hx
+      · split_ifs at hx
+        · simp only [List.mem_singleton] at hx; rw [hx]; exact ⟨hgq, h1⟩
+        · simp at hx
+      · exact r2 x hx
+    · intro x hx
+      rcases List.mem_cons.mp hx with rfl | hx
+      · exact ⟨hgq, h1⟩
+      · exact r3 x hx
+
+end InsClosed
+
+/-! ## The base in class: level-0 pieces nonzero at the point, `X` at exp levels -/
+
+section BaseQ
+
+open Polynomial
+
+local notation "tp" => CPolynomial.toPoly
+
+variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [Field K] [DecidableEq K]
+  [CharZero K] (φ : K₀ →+* K) (κ : K₀ →+* ℂ) (z₀ : ℂ)
+
+/-- A base piece in class (nonconstant): level 0 nonzero at `z₀`, or `X` at an exp level. -/
+def PQ {n : ℕ} (T : TowerK K n) : (j : ℕ) → PolyLv K j → Prop
+  | 0, a => NV φ κ z₀ (show Poly K from a) ∧ (show Poly K from a).natDegree ≠ 0
+  | j + 1, a => (tp (show Poly (LvlK K j) from a) = Polynomial.X ∧ IsExpAt T j) ∧
+      (show Poly (LvlK K j) from a).natDegree ≠ 0
+
+variable {φ κ z₀}
+
+theorem PQ.snoc {n : ℕ} {T : TowerK K n} (st : StepK K n) {j : ℕ} {a : PolyLv K j} (h : PQ φ κ z₀ T j a) :
+    PQ φ κ z₀ (T.snoc st) j a := by
+  cases j with
+  | zero => exact h
+  | succ j => exact ⟨⟨h.1.1, isExpAt_snoc st h.1.2⟩, h.2⟩
+
+theorem nv_gcd {a b : Poly K} (ha : NV φ κ z₀ a) (hb : NV φ κ z₀ b) :
+    NV φ κ z₀ (CPolynomial.gcdMonic a b) := by
+  obtain ⟨a₀, rfl, ha₀⟩ := ha
+  obtain ⟨b₀, rfl, -⟩ := hb
+  refine ⟨CPolynomial.gcdMonic a₀ b₀, (BC.gcdMonic_polyMapF φ a₀ b₀).symm, ?_⟩
+  refine eval_ne_zero_of_dvd (Polynomial.map_dvd κ ?_) ha₀
+  rw [CompPoly.CPolynomial.gcdMonic_toPoly_eq_normalize_gcd]
+  exact normalize_dvd_iff.mpr (EuclideanDomain.gcd_dvd_left _ _)
+
+theorem nv_div {a g : Poly K} (ha : NV φ κ z₀ a) (hg : NV φ κ z₀ g) (hm : (tp g).Monic)
+    (hd : tp g ∣ tp a) : NV φ κ z₀ (a / g) := by
+  obtain ⟨a₀, rfl, ha₀⟩ := ha
+  obtain ⟨g₀, rfl, -⟩ := hg
+  rw [polyMapF_toPoly] at hm
+  rw [polyMapF_toPoly, polyMapF_toPoly] at hd
+  have hm₀ : (tp g₀).Monic := by
+    have := hm.leadingCoeff
+    rw [Polynomial.leadingCoeff_map] at this
+    exact φ.injective (by rw [this, map_one])
+  have hd₀ : tp g₀ ∣ tp a₀ := (Polynomial.map_dvd_map φ φ.injective hm₀).mp hd
+  refine ⟨a₀ / g₀, BC.polyMapF_div φ a₀ g₀, ?_⟩
+  rw [Risch.Poly.toPoly_div']
+  have he : tp a₀ = tp g₀ * (tp a₀ / tp g₀) := (EuclideanDomain.mul_div_cancel' hm₀.ne_zero hd₀).symm
+  rw [he, Polynomial.map_mul, eval_mul] at ha₀
+  exact right_ne_zero_of_mul ha₀
+
+theorem insertLv_PQ {n : ℕ} (T : TowerK K n) (j : ℕ) (B : List (PolyLv K j × Bool)) (p : PolyLv K j)
+    (hB : ∀ e ∈ B, PQ φ κ z₀ T j e.1) (hp : PQ φ κ z₀ T j p) :
+    (∀ e ∈ (insertLv j B p).1, PQ φ κ z₀ T j e.1) ∧ (∀ x ∈ (insertLv j B p).2.1, PQ φ κ z₀ T j x) ∧
+      (∀ x ∈ (insertLv j B p).2.2, PQ φ κ z₀ T j x) := by
+  cases j with
+  | zero =>
+    obtain ⟨g1, g2, g3⟩ := insertF_closed' (F := K) (NV φ κ z₀)
+      (fun a b ha hb _ => nv_gcd ha hb) (fun a g ha hg hm hd => Or.inl (nv_div ha hg hm hd))
+      B p (fun e he => hB e he) (Or.inl hp.1)
+    exact ⟨g1, g2, g3⟩
+  | succ j =>
+    have hE := hp.1.2
+    obtain ⟨g1, g2, g3⟩ := insertF_closed' (F := LvlK K j) (fun a => tp a = Polynomial.X)
+      (fun a b ha hb _ => by
+        rw [CompPoly.CPolynomial.gcdMonic_toPoly_eq_normalize_gcd, ha, hb, EuclideanDomain.gcd_self,
+          normalize_eq_self_iff_monic X_ne_zero |>.mpr monic_X])
+      (fun a g ha hg _ _ => Or.inr (by
+        have : (tp (a / g)).natDegree = 0 := by
+          rw [Risch.Poly.toPoly_div', ha, hg, EuclideanDomain.div_self X_ne_zero, natDegree_one]
+        simpa [CPolynomial.natDegree_toPoly] using this))
+      B p (fun e he => ⟨(hB e he).1.1, (hB e he).2⟩) (Or.inl hp.1.1)
+    exact ⟨fun e he => ⟨⟨(g1 e he).1, hE⟩, (g1 e he).2⟩, fun x hx => ⟨⟨(g2 x hx).1, hE⟩, (g2 x hx).2⟩,
+      fun x hx => ⟨⟨(g3 x hx).1, hE⟩, (g3 x hx).2⟩⟩
+
+end BaseQ
+
 end Risch.TB.AI
