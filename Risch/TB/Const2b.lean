@@ -30,49 +30,49 @@ variable {L : Type u} [Field L] [Differential L]
 variable {cf : BCfg K₀ K} {κ'' : K₀ →+* L} {S : ExpLog L} {X : L} {e₀ : ExprK K₀} {s : List L}
 
 /-- **The new entry's value is a constant.** -/
-theorem newVal_const {b b' : BSt K₀ K} (W : WInv cf κ'' S X e₀ s b) (hNV : NewVal W b')
+theorem newVal_const {C : CExp L} {b b' : BSt K₀ K} (W : WInv cf κ'' S C X e₀ s b) (hNV : NewVal W b')
     (hi : b.L.length < b'.L.length) :
-    (symVal S (b'.L[b.L.length]'hi)
-      ((shadow κ'' S X e₀ (padTo s b.L.length) b'.epos b'.anns).ent.getD b.L.length (0, 0)))′ = 0 := by
+    (symVal S C (b'.L[b.L.length]'hi)
+      ((shadow κ'' S C X e₀ (padTo s b.L.length) b'.epos b'.anns).ent.getD b.L.length (0, 0)))′ = 0 := by
   obtain ⟨-, c, hc, hcase⟩ := hNV hi
   have hd : (F W.P (LvlK.cst b.s.n c))′ = 0 := by
     rw [← F_deriv hc, Risch.StructureK.D_cst, F_zero]
   rcases hcase with ⟨hA, he⟩ | ⟨hP, he⟩
-  · rw [he, S.deriv_E _ hA, hd, zero_mul]
+  · rw [he, C.deriv_E _ hA, hd, zero_mul]
   · rw [he, S.deriv_Lg hP, hd, zero_div]
 
 /-- **`Gsym` at a chain state**: with `F` extending `b'` (annotations by visits at positions not in
 `b'`'s, creation positions, ledger), entry `t` of `F` reads what `b'`'s shadow says. -/
-theorem gsym_prefix {F b' : BSt K₀ K} {R : List (ℕ × AnnC K)} {E : List ℕ} {Lr : List (LedgerE K)}
+theorem gsym_prefix {C : CExp L} {F b' : BSt K₀ K} {R : List (ℕ × AnnC K)} {E : List ℕ} {Lr : List (LedgerE K)}
     (hR : F.anns = b'.anns ++ R) (hE : F.epos = b'.epos ++ E) (hLr : F.L = b'.L ++ Lr)
     (hb'E : ∀ pa ∈ b'.anns, pa.1 ∉ E) {t : ℕ} (s' : List L) (hi : t < b'.L.length)
-    (hlen' : t < (shadow κ'' S X e₀ s' b'.epos b'.anns).ent.length) :
-    symVal S (F.L[t]'(by rw [hLr, List.length_append]; omega))
-        ((shadow κ'' S X e₀ s' F.epos F.anns).ent.getD t (0, 0)) =
-      symVal S (b'.L[t]'hi) ((shadow κ'' S X e₀ s' b'.epos b'.anns).ent.getD t (0, 0)) := by
+    (hlen' : t < (shadow κ'' S C X e₀ s' b'.epos b'.anns).ent.length) :
+    symVal S C (F.L[t]'(by rw [hLr, List.length_append]; omega))
+        ((shadow κ'' S C X e₀ s' F.epos F.anns).ent.getD t (0, 0)) =
+      symVal S C (b'.L[t]'hi) ((shadow κ'' S C X e₀ s' b'.epos b'.anns).ent.getD t (0, 0)) := by
   rw [List.getElem_of_eq hLr, List.getElem_append_left hi]
   congr 1
-  have hdec : shadow κ'' S X e₀ s' F.epos F.anns =
-      R.foldl (shStep κ'' S X e₀ s' (b'.epos ++ E)) (shadow κ'' S X e₀ s' b'.epos b'.anns) := by
+  have hdec : shadow κ'' S C X e₀ s' F.epos F.anns =
+      R.foldl (shStep κ'' S C X e₀ s' (b'.epos ++ E)) (shadow κ'' S C X e₀ s' b'.epos b'.anns) := by
     unfold shadow
-    rw [hR, hE, List.foldl_append, shadow_epos_list κ'' S X e₀ _ b'.epos E b'.anns _ hb'E]
+    rw [hR, hE, List.foldl_append, shadow_epos_list κ'' S C X e₀ _ b'.epos E b'.anns _ hb'E]
   rw [hdec]
-  exact fold_ent_prefix κ'' S X e₀ _ _ R _ _ hlen'
+  exact fold_ent_prefix κ'' S C X e₀ _ _ R _ _ hlen'
 
 /-- **Entry `T`'s value is a constant**, given the rule below `T`: the walk carries the invariant up
 to the step creating entry `T`, whose new value is a constant (`newVal_const`). -/
 theorem walk_const (hι : Function.Injective cf.ι) (C : CExp L) (hcomp : Compat S C)
-    (hdiv : ∀ a ∈ S.A, ∀ d : ℕ, 0 < d → a / (d : L) ∈ S.A)
+    (hCS : ∀ x ∈ C.A, x ∈ S.A)
     (hdef : ∀ s' ∈ e₀.subterms, s'.LocalOK κ'' S X) {rn : BRun K} (hshift : rn.shift = [])
     (s : List L) (T : ℕ) :
-    ∀ (ps : List ℕ) (b : BSt K₀ K), WInv cf κ'' S X e₀ s b → b.epos.length = b.L.length →
+    ∀ (ps : List ℕ) (b : BSt K₀ K), WInv cf κ'' S C X e₀ s b → b.epos.length = b.L.length →
       (∀ pa ∈ b.anns, ∀ q ∈ ps, pa.1 < q) → ps.Pairwise (· < ·) →
       hasW (lastGo cf rn (e₀.mapC cf.ι).subterms e₀.subterms ps b) = false →
       (∀ t, b.L.length ≤ t → t < T →
         t < (lastGo cf rn (e₀.mapC cf.ι).subterms e₀.subterms ps b).L.length →
-        s.getD t 0 = Gsym κ'' S X e₀ (lastGo cf rn (e₀.mapC cf.ι).subterms e₀.subterms ps b) t s) →
+        s.getD t 0 = Gsym κ'' S C X e₀ (lastGo cf rn (e₀.mapC cf.ι).subterms e₀.subterms ps b) t s) →
       b.L.length ≤ T → T < (lastGo cf rn (e₀.mapC cf.ι).subterms e₀.subterms ps b).L.length →
-      (Gsym κ'' S X e₀ (lastGo cf rn (e₀.mapC cf.ι).subterms e₀.subterms ps b) T s)′ = 0
+      (Gsym κ'' S C X e₀ (lastGo cf rn (e₀.mapC cf.ι).subterms e₀.subterms ps b) T s)′ = 0
   | [], b, _, _, _, _, _, _, hbT, hT => by simp only [lastGo] at hT; omega
   | p :: ps, b, W, hep, hpos, hsort, hW, hfix, hbT, hT => by
     simp only [lastGo] at hW hfix hT ⊢
@@ -96,7 +96,7 @@ theorem walk_const (hι : Function.Injective cf.ι) (C : CExp L) (hcomp : Compat
         · rw [hR1p pa hpa]; exact hsort'.1 q hq
       have hb'E : ∀ pa ∈ b'.anns, pa.1 ∉ E := fun pa hpa hE' =>
         lt_irrefl _ (hpos' pa hpa _ (hEp _ hE'))
-      have hstep := bstep_W hι C hcomp hdiv hdef hshift W hep
+      have hstep := bstep_W hι hcomp hCS hdef hshift W hep
         (fun pa hpa h' => lt_irrefl _ (h' ▸ hpos pa hpa p List.mem_cons_self)) h hW'
       obtain ⟨R2, hR2, hR2l⟩ := bstep_go_grow h
       have hR2l' : R2.length ≤ 1 := hR2l.trans (by split <;> simp)
@@ -106,7 +106,7 @@ theorem walk_const (hι : Function.Injective cf.ι) (C : CExp L) (hcomp : Compat
       · obtain ⟨⟨W'⟩, hep'⟩ := hstep.2 (fun hi hlen' => by
           have hF := hfix b.L.length le_rfl (by omega) (by omega)
           rw [hF, Gsym, dif_pos (by omega), gsym_prefix hR hE hLr hb'E _ hi hlen'])
-        exact walk_const hι C hcomp hdiv hdef hshift s T ps b' W' hep' hpos' hsort'.2 hW
+        exact walk_const hι C hcomp hCS hdef hshift s T ps b' W' hep' hpos' hsort'.2 hW
           (fun t ht ht' ht'' => hfix t (by omega) ht' ht'') hTb hT
       · have hbT' : b.L.length = T := by omega
         have hi : b.L.length < b'.L.length := by omega
@@ -127,7 +127,7 @@ theorem init_WInv (C : CExp L) {P0 : Const.LocalSpec (0 : Derivation ℤ K K) L}
     (hι0 : ∀ c₀, cf.ι c₀ ∈ P0.A ∧ F P0 (cf.ι c₀) = κ'' c₀)
     (hσ0 : ∀ i, cf.σ.getD i 0 ∈ P0.A ∧ F P0 (cf.σ.getD i 0) = s.getD i 0)
     (L0 : Option (List (LedgerE K₀))) :
-    Nonempty (WInv cf κ'' S X e₀ s
+    Nonempty (WInv cf κ'' S C X e₀ s
       (⟨StC.init, [], [], [], [], [], [], L0.map fun L0 => (StC.init, [], L0), []⟩ : BSt K₀ K)) := by
   obtain ⟨I⟩ := SpecInvR.init (P0 := P0) (κ'' := κ'') (e₀ := e₀) (S := S) (C := C) hX
   refine ⟨⟨I.P, I.hx, fun c₀ => ?_, fun i => ?_, I.hval, fun j => Fin.elim0 j,
@@ -143,7 +143,7 @@ theorem init_WInv (C : CExp L) {P0 : Const.LocalSpec (0 : Derivation ℤ K K) L}
 `Gsym` read off the pass's last state `F`, and every vector of constants (zero beyond `J`) has a
 base specialization, then every symbol value is a constant. -/
 theorem symbols_const (hι : Function.Injective cf.ι) (C : CExp L) (hcomp : Compat S C)
-    (hdiv : ∀ a ∈ S.A, ∀ d : ℕ, 0 < d → a / (d : L) ∈ S.A)
+    (hCS : ∀ x ∈ C.A, x ∈ S.A)
     (hdef : ∀ s' ∈ e₀.subterms, s'.LocalOK κ'' S X) {rn : BRun K} (hshift : rn.shift = [])
     (hX : X′ = 1)
     (hP0 : ∀ σ : List L, (∀ i, (σ.getD i 0)′ = 0) → (∀ i, cf.J ≤ i → σ.getD i 0 = 0) →
@@ -158,7 +158,7 @@ theorem symbols_const (hι : Function.Injective cf.ι) (C : CExp L) (hcomp : Com
     (hsl : s.length = (lastGo cf rn (e₀.mapC cf.ι).subterms e₀.subterms
       (List.range (e₀.mapC cf.ι).subterms.length)
       ⟨StC.init, [], [], [], [], [], [], L0.map fun L0 => (StC.init, [], L0), []⟩).L.length)
-    (hs : ∀ t < s.length, s.getD t 0 = Gsym κ'' S X e₀ (lastGo cf rn (e₀.mapC cf.ι).subterms e₀.subterms
+    (hs : ∀ t < s.length, s.getD t 0 = Gsym κ'' S C X e₀ (lastGo cf rn (e₀.mapC cf.ι).subterms e₀.subterms
       (List.range (e₀.mapC cf.ι).subterms.length)
       ⟨StC.init, [], [], [], [], [], [], L0.map fun L0 => (StC.init, [], L0), []⟩) t s) :
     ∀ t, (s.getD t 0)′ = 0 := by
@@ -183,7 +183,7 @@ theorem symbols_const (hι : Function.Injective cf.ι) (C : CExp L) (hcomp : Com
     obtain ⟨W0'⟩ := init_WInv (cf := cf) (S := S) (e₀ := e₀) C hX hι0 hσ0 L0
     have hagree : ∀ t' ≤ t, AgreeBelow s σ t' := fun t' ht' i hi =>
       (padTo_getD s t i (by omega)).symm
-    have hc := walk_const hι C hcomp hdiv hdef hshift σ t _ b0 W0' rfl
+    have hc := walk_const hι C hcomp hCS hdef hshift σ t _ b0 W0' rfl
       (fun pa hpa => by simp [b0] at hpa) List.pairwise_lt_range hW
       (fun t' _ ht' ht'' => by
         rw [padTo_getD s t t' ht', hs t' (by omega), Gsym_agree F t' s σ (hagree t' ht'.le)])

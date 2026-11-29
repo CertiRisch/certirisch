@@ -155,25 +155,28 @@ theorem buildFQ_undefined (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k))
   rw [← List.range_eq_range', Nat.zero_add] at hNJ
   have h0 : cntEL (e₀.mapC (cfFQ rep k (nEL e₀)).ι).subterms 0 = 0 := by simp [cntEL]
   simp only [h0, List.length_nil, Nat.zero_add, Nat.add_zero] at hNJ
-  obtain ⟨s, hsl, hs⟩ := exists_fix (Gsym ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) e₀
+  have hdivS : ∀ a ∈ (cS r).A, ∀ d : ℕ, 0 < d → a / (d : M (r : ℂ)) ∈ (cS r).A :=
+    fun a ha d hd => cS_div r d hd a ha
+  obtain ⟨s, hsl, hs⟩ := exists_fix (Gsym ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r)
+    (expC (cS r) hdivS) (X (r : ℂ)) e₀
     (lastGo (cfFQ rep k (nEL e₀)) rn (e₀.mapC (cfFQ rep k (nEL e₀)).ι).subterms
       e₀.subterms (List.range (e₀.mapC (cfFQ rep k (nEL e₀)).ι).subterms.length)
       ⟨StC.init, [], [], [], [], [], [], (some []).map fun L0 => (StC.init, [], L0), []⟩))
     (fun t s s' hag => Gsym_agree _ t s s' hag) _
   have hP0 := fun σ hσc hσJ => hP0_FQ k (nEL e₀) ((algebraMap ℂ (M (r : ℂ))).comp κ) hκc σ hσc hσJ
-  have hsc := symbols_const (cf := cfFQ rep k (nEL e₀)) hι (Real.cexpAn (r : ℂ)) Real.compat_cS
-    (fun a ha d hd => cS_div r d hd a ha) hloc hshift (X_deriv _) hP0 (some []) hWF
+  have hsc := symbols_const (cf := cfFQ rep k (nEL e₀)) hι (expC (cS r) hdivS) (compat_expC hdivS)
+    (fun _ h => h) hloc hshift (X_deriv _) hP0 (some []) hWF
     (hNJ.trans hJt) s hsl (fun t ht => hs t (hsl ▸ ht))
   obtain ⟨P0, hι0, hσ0⟩ := hP0 s hsc (fun i hi => List.getD_eq_default _ _ (by
     have h4 := hNJ.trans hJt
     rw [show (cfFQ rep k (nEL e₀)).J = nEL e₀ from rfl] at h4
     rw [hsl]; omega))
-  obtain ⟨W0⟩ := init_WInv (cf := cfFQ rep k (nEL e₀)) (e₀ := e₀) (Real.cexpAn (r : ℂ)) (X_deriv _)
+  obtain ⟨W0⟩ := init_WInv (cf := cfFQ rep k (nEL e₀)) (e₀ := e₀) (expC (cS r) hdivS) (X_deriv _)
     hι0 hσ0 (some [])
-  obtain ⟨⟨WF⟩, -⟩ := walk_W hι (Real.cexpAn (r : ℂ)) Real.compat_cS (fun a ha d hd => cS_div r d hd a ha)
+  obtain ⟨⟨WF⟩, -⟩ := walk_W hι (compat_expC hdivS) (fun _ h => h)
     hloc hshift s _ _ W0 rfl (by intro pa hpa; cases hpa) List.pairwise_lt_range hWF
     (fun t _ ht => hs t (hsl ▸ ht))
-  exact bstep_undef_W hι hloc WF h1.symm hWf
+  exact bstep_undef_W hι hloc (compat_expC hdivS) (fun _ h => h) WF h1.symm hWf
 
 end FQ
 
