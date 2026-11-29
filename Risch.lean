@@ -1105,6 +1105,14 @@ import Risch.TB.Real3
 import Risch.TB.Pure
 import Risch.TB.Real4
 import Risch.TB.ArgI
+import Risch.TB.PureM
+import Risch.TB.Sat
+import Risch.TB.SatK
+import Risch.TB.L5
+import Risch.TB.SatW
+import Risch.TB.L5b
+import Risch.TB.Pass
+import Risch.TB.S6Root
 import Risch.TB.Real
 import Risch.TB.Builder
 import Risch.TB.Interface

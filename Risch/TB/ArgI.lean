@@ -1181,8 +1181,9 @@ theorem split_arg (hι : Function.Injective φ) (κ : K₀ →+* ℂ)
     (hg : b.s.get (posOf (e₀.mapC φ).subterms c) = some v) (hv0 : v ≠ 0)
     (hsp : spanQS b.s.T.w (b.s.T.D v / v) = none) :
     (∀ e ∈ (splitIn b.base (decompLv b.s.n v).1).1, PQ φ κ z₀ b.s.T e.1.1 e.1.2) ∧
-      ∀ u ∈ (splitIn b.base (decompLv b.s.n v).1).2,
-        (∃ a, u = pieceLW 0 a ∧ NV φ κ z₀ a) ∨ CovX b.s.T u := by
+      (∀ u ∈ (splitIn b.base (decompLv b.s.n v).1).2,
+        (∃ a, u = pieceLW 0 a ∧ NV φ κ z₀ a) ∨ CovX b.s.T u) ∧
+      ∀ x ∈ (decompLv b.s.n v).1, PQ φ κ z₀ b.s.T x.1.1 x.1.2 := by
   have hsf' : ∀ y ∈ (e₀.mapC φ).subterms, (sfShape y).2 = true := by
     intro y hy
     rw [subterms_mapC hι] at hy
@@ -1209,20 +1210,21 @@ theorem split_arg (hι : Function.Injective φ) (κ : K₀ →+* ℂ)
     rw [this]; exact (ANZ.cc (inv_ne_zero hγ)).mul hAN
   have hpc := pieces_NV κ hκ hSP I hm hvc hA
   have hspec := (decompLv_spec b.s.n v hv0).1
-  obtain ⟨hB', wsP, hws, hwP⟩ := BC.splitIn_closed (PQ φ κ z₀ b.s.T) (insertLv_PQ b.s.T) _ _ hB
-    (fun x hx => by
-      have hgood := (hspec x hx).2
-      rcases hpc x hx with h1 | ⟨a, ha, hnv⟩
-      · rcases x with ⟨⟨_ | j, a⟩, e⟩
-        · exact h1.elim
-        · have h2 : (tp (show Poly (LvlK K j) from a)).natDegree ≠ 0 := Nat.pos_iff_ne_zero.mp hgood.2.1
-          exact ⟨⟨h1.2, h1.1⟩, by rwa [← CPolynomial.natDegree_toPoly] at h2⟩
-      · rcases x with ⟨⟨j, a'⟩, e⟩
-        simp only at ha
-        cases ha
-        have h2 : (tp (show Poly K from a)).natDegree ≠ 0 := Nat.pos_iff_ne_zero.mp hgood.2.1
-        exact ⟨hnv, by rwa [← CPolynomial.natDegree_toPoly] at h2⟩)
-  refine ⟨hB', fun u hu => ?_⟩
+  have hpq : ∀ x ∈ (decompLv b.s.n v).1, PQ φ κ z₀ b.s.T x.1.1 x.1.2 := by
+    intro x hx
+    have hgood := (hspec x hx).2
+    rcases hpc x hx with h1 | ⟨a, ha, hnv⟩
+    · rcases x with ⟨⟨_ | j, a⟩, e⟩
+      · exact h1.elim
+      · have h2 : (tp (show Poly (LvlK K j) from a)).natDegree ≠ 0 := Nat.pos_iff_ne_zero.mp hgood.2.1
+        exact ⟨⟨h1.2, h1.1⟩, by rwa [← CPolynomial.natDegree_toPoly] at h2⟩
+    · rcases x with ⟨⟨j, a'⟩, e⟩
+      simp only at ha
+      cases ha
+      have h2 : (tp (show Poly K from a)).natDegree ≠ 0 := Nat.pos_iff_ne_zero.mp hgood.2.1
+      exact ⟨hnv, by rwa [← CPolynomial.natDegree_toPoly] at h2⟩
+  obtain ⟨hB', wsP, hws, hwP⟩ := BC.splitIn_closed (PQ φ κ z₀ b.s.T) (insertLv_PQ b.s.T) _ _ hB hpq
+  refine ⟨hB', fun u hu => ?_, hpq⟩
   rw [hws] at hu
   obtain ⟨⟨_ | j, a⟩, hpc', rfl⟩ := List.mem_map.mp hu
   · exact Or.inl ⟨a, rfl, (hwP _ hpc').1⟩
@@ -1428,7 +1430,7 @@ theorem bstep_QA (hι : Function.Injective φ) (hκ : ∀ c, κ'' c = algebraMap
   all_goals
     have hn := ‹(ExprK.mapC _ e₀).subterms[p]? = some (.log _)›
     have hg := ‹b.s.get (posOf _ _) = some _›
-    obtain ⟨g1, g2⟩ := split_arg hι κ hκ hSP hdef hsf I hS hSh hB hn hg (by assumption)
+    obtain ⟨g1, g2, -⟩ := split_arg hι κ hκ hSP hdef hsf I hS hSh hB hn hg (by assumption)
       ‹spanQS _ (_ / _) = none›
     obtain ⟨v₀, k, hk, hvk⟩ := log_arg_F (φ := φ) rfl hsf' hS hn hg ‹spanQS _ (_ / _) = none›
       (by assumption)
@@ -1472,7 +1474,7 @@ theorem walk_riA (hι : Function.Injective φ) (κ : K₀ →+* ℂ)
   exact walk_ri hι hκ' hdef hsf hcst hscale hlc (QA φ κ z₀ e₀)
     (fun b b' p I hS hQ h => bstep_QA hι hκ hSP hdef hsf hcst I hS hQ h)
     (fun b I hS hQ p c v hn hg h0 hsp u hu =>
-      ((split_arg hι κ hκ hSP hdef hsf I hS hQ.1 hQ.2.1 hn hg h0 hsp).2 u hu).imp
+      ((split_arg hι κ hκ hSP hdef hsf I hS hQ.1 hQ.2.1 hn hg h0 hsp).2.1 u hu).imp
         (fun ⟨a, ha, hnv⟩ => ha ▸ witOK_of_NV κ hκ hnv) id)
     ps _ I ⟨⟨_, TLift.base⟩, fun pv h => by cases h⟩ (fun e he => by cases he) IsRegularTowerK.base
     ⟨ShOK.init _, ⟨fun e he => by simp at he, fun e he => by simp at he⟩⟩

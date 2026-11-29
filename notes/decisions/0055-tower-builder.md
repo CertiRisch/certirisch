@@ -2592,6 +2592,156 @@ That is argument (i) (`split_arg`), which holds only on `sfIn` inputs. Off `sfIn
 exp levels would need a different formulation of (Sat). This is not a gap for TB-S8 as stated, but
 the `sfIn`-widening follow-up must reformulate (Sat).
 
+#### 2b-ii-a′: (Sat) and L5 done; stopped short of the 2,500 trigger (2026-11-29)
+
+**2,224 Lean lines** on `adr55-stage2bii2` (`git diff --shortstat <merge-base> -- Risch`). No
+`sorry`. Axioms `propext`, `Classical.choice`, `Quot.sound` (`#print axioms` on `l5`, `bstep_SI`).
+`lake build Risch.TB.L5b` passes, with the gate lock free.
+
+The files, with the review's P1–P3 folded in:
+- **`PureM.lean`:** purity in the model, per root. `mo_pure` (exponents of the level variables, the
+  log levels included, so `ŷ` has no `θ`-dependence: P3) and `ord_dvd_of_pow`.
+- **`Sat.lean`:** (Sat) and its maintenance.
+  - Abstract form: `SatF`, `Sep`, `satF_snoc`.
+  - `insertF_rs`: root sets per `insertF` recursion step (P2), with the `α`/`β` of a split part.
+  - `UC`: a radical is a union of covered atoms, one way only (P1).
+  - `step0`, `splitIn_sat`, `single_sep`.
+- **`SatK.lean`:** the root sets of the builder's pieces (`rsK`, `QK`) and their axioms (`rsAx`).
+- **`SatW.lean`:** (Sat) on pass states and its preservation.
+  - `SIc`, using the generator-indexed form `SatI`.
+  - The pushes (`pushF_fold_SI`), the single-piece split (`split_single_SI`), the split with pushes
+    (`split_push_SI`).
+  - `bstep_SI`: every builder step keeps (Sat).
+- **`L5.lean`:** L5 in the model. `l5_model` writes out the unsplit radicals' and the constant's
+  contributions (P3).
+- **`L5b.lean`:** L5 at an exp node. `l5`: in class, at a pass state of the walk (positions `[0, p)`
+  visited), an exp node whose argument's derivative has span coordinates `r`, with its unsplit log
+  coordinates integral, has every coordinate integral.
+
+Argument (i)'s `split_arg` also exports the argument pieces' class (a small change in `ArgI.lean`).
+
+**What remains** (plumbing; raw lines):
+
+| piece | lines |
+|---|---|
+| a walk carrying the realization, TB-S8a's invariant, `QA` and (Sat) to the pass's last state, with the visited positions | 60–80 |
+| the pass step: a `rootOverLog` or tower-`rescale` exit gives `l5`'s hypotheses (`bad ≠ []`, `unsplit = []`), a contradiction | 80–120 |
+| no tower rescale over the passes in class (`Reached` induction, `loopA_fail`) | 60–100 |
+| `rootOverLog`'s meaning, then `buildFQ_refused_meaning` (TB-S6) from its four clauses | 60–90 |
+| statement check (TB-S6 as a theorem) and ADR | about 50 |
+| **total** | **310–440 raw** |
+
+That gives a projected 2b-ii-a′ total of **2,530–2,660** against the 2,500 trigger. L5's mathematics
+is done; what is left is the run-level plumbing.
+
+#### The lead's decision on 2b-ii-a′'s trigger (2026-11-29), verbatim
+
+> Raise 2b-ii-a′'s trigger to 2,700 lines, as its final raise. Finish
+> the walk to the pass's last state, the rootOverLog / tower-rescale
+> exit meeting l5's hypotheses, no tower rescale in class, rootOverLog's
+> meaning and TB-S6 (buildFQ_refused_meaning proved), then the statement
+> check (TB-S6 now a theorem); stop for trust-base sign-off before the
+> gate. If it isn't done at 2,700, stop and reassess.
+
+#### 2b-ii-a′ done: TB-S6 proved; stopped for the trust-base sign-off (2026-11-29)
+
+**2,546 Lean lines** on `adr55-stage2bii2` (`git diff --shortstat <merge-base> -- Risch`), under the
+2,700 trigger. No `sorry`. `#print axioms Risch.TB.buildFQ_refused_meaning`: `propext`,
+`Classical.choice`, `Quot.sound`.
+
+The run-level pieces, against the estimates above:
+
+| piece | Lean | estimate |
+|---|---|---|
+| `walk_all` (`Pass.lean`): the walk carries `RI`, `SInv`, `BL`, regularity, `QA`, (Sat) and the visited positions to the pass's stopping state | 68 | 60–80 |
+| `no_bad`, `exit_l5` (`Pass.lean`): at that state `bstep` gives neither `rootOverLog` nor a tower `rescale` (`isNR`: only `rescale` is excluded; `rescaleS`/`rescaleE` stay legitimate) | 119 | 80–120 |
+| `S6Root.lean`: `pinv_start` (a pass starts in the invariant), `bpass_nr`, `reached_scale` (no tower rescale over the restarts), `loopA_ne_root`, `buildFQ_rootOverLog`, `buildFQ_refused_meaning` | 135 | 120–190 |
+
+**How TB-S6's `rootOverLog` clause goes.** `buildCT` answers `rootOverLog` only if pass 1 refused it
+and `sfIn e₀ = true` (otherwise `outOfScope "not sfIn"`), so the clause's `sfIn` part holds by
+construction. For the rest, fix a real `κ` and `r` with `e₀` defined at `cS r` and `ChainTrans`.
+`loopA_fail` gives reached choices `rn` whose pass refuses `rootOverLog`. By induction over `Reached`
+(`reached_scale`), every reached `rn` has `scale = lc = []`. A restart that is a tower rescale would
+come from a pass answering `rescale` at choices with `scale = lc = []`, and `bpass_nr` excludes that.
+At such choices the pass starts in `PInv` (`pinv_start`). `walk_all` carries it to the state where
+the pass stops, and there `exit_l5` excludes `rootOverLog`. With the other three clauses
+(`buildFQ_undefined`, `buildFQ_ne_internal`, and `outOfScope`, which claims nothing), that is TB-S6.
+
+**Statement check (trust base; for the lead's sign-off).**
+- `Test/Adr55Statements.lean`, regenerated by `notes/decisions/0055-draft/build1/stmt/gen_stmt.py`:
+  TB-S6 moves from the stated proposition `buildFQ_refused_meaning_P` to a theorem in the draft's
+  text, proved by `Risch.TB.buildFQ_refused_meaning` with `#same_type` and `#same_binders`. The
+  generator change: `STAGE2` drops TB-S6, `LABEL` labels it, and `header.lean` imports
+  `Risch.TB.S6Root`. The regenerated file differs from main's only there and in its doc comment.
+  TB-S8 and TB-S8a stay stated propositions.
+- `scripts/test_adr55_statements.py`: TB-S6 moves to the theorem list (its text compared with the
+  frozen signed-off text). Three new perturbed copies must fail to compile:
+  - TB-S6 excusing `rootOverLog` (`why.Meaning e₀ ∨ why = .rootOverLog`, weaker);
+  - `why` implicit (only `#same_binders` catches it);
+  - the `rootOverLog` meaning claimed for every refusal (false at `undefined`).
+- Text perturbations: the old "TB-S6 `_P` removed" is replaced by a TB-S6 copy excusing `rootOverLog`
+  (rejected by the text check) and by "TB-S8 `_P` removed".
+- `notes/lemma-map.md`: row RISCH-0055-4 (`Risch.TB.buildFQ_refused_meaning`, `proved`).
+  - Negative control: the row naming `buildFQ_refused_meaningZZ` fails `check_lemma_map.py` ("not a
+    declaration in Risch/"; and "has no `proved` row naming it" for the new pin).
+  - Restored, the check passes (335 proved rows, 967 signed-off statements).
+
+**The negative-control run** (one run for TB-S6 and TB-S8a, started 2026-11-29 10:57 once the gate
+lock was free):
+
+```
+python3 scripts/test_adr55_statements.py --jobs 4
+Adr55Statements negative control passed (2 positive controls; 54 perturbed copies rejected by Lean;
+8 perturbed texts rejected by the text check; the refuse-everything builder rejected at complete
+only; 57 compiles, 4 at a time)
+```
+
+Against 2b-ii-a's run (49 copies, 7 texts), the five new perturbed copies (TB-S6: three; TB-S8a:
+two) are all rejected. The text perturbations gain one: "TB-S6 `_P` removed" became a TB-S6 copy
+excusing `rootOverLog`, "TB-S8 `_P` removed" was added, and TB-S8a's became a copy without `hsf`.
+The refuse-everything builder still fails exactly at `complete`.
+
+**Checks run.**
+- `lake build` passes (5,222 jobs).
+- `lake env lean Test/Adr55Statements.lean` compiles with no output.
+- `check_imports.py` passes (1,222 files).
+- `check_axioms.sh` passes (30,855 declarations).
+- `check_lemma_map.py` passes (0 warnings).
+
+**Not done here.**
+- TB-S8 (`buildFQ_complete`) is 2b-ii-b's, unchanged.
+- TB-S8a (`sfIn_towerSF`), proved in the repository (`SF.lean`), was still pinned as a stated
+  proposition. The lead's sign-off below moves it to a theorem pin.
+
+#### The lead's sign-off of 2b-ii-a′'s statement check (2026-11-29), verbatim
+
+> Signed off, conditional on the queued negative-control run passing
+> (all controls rejected, including the three new ones): the
+> regenerated Test/Adr55Statements.lean with TB-S6 as a theorem, the
+> new controls, lemma-map row RISCH-0055-4. Also in this change: turn
+> TB-S8a (sfIn_towerSF) into a theorem check, with a perturbation
+> control. Record the control output in the ADR, commit, and gate
+> adr55-stage2bii2 when the lock is free. Then start 2b-ii-b (the
+> after-witness specialization and TB-S8's assembly, trigger 2,500):
+> write the after-witness specialization's paper argument in the ADR
+> first, and stop if it raises a design question.
+
+**TB-S8a as a theorem check.**
+- The generator moves `sfIn_towerSF` from `STAGE2` to `LABEL`. The regenerated file differs from the
+  TB-S6 version only in TB-S8a's pin (now a theorem in the draft's text with `#same_type` and
+  `#same_binders`) and in the doc comment. The repository's statement is the signed-off text.
+- Two new perturbed copies must fail to compile: TB-S8a without `hsf` (a hypothesis dropped) and
+  TB-S8a with `hsf` implicit (only `#same_binders` catches it).
+- The text perturbation "TB-S8a `_P` without `hsf`" becomes a copy without `hsf`, rejected by the
+  text check.
+- Lemma-map row RISCH-0055-5 (`Risch.TB.sfIn_towerSF`, `proved`). Negative control: the row naming
+  `sfIn_towerSFZZ` fails `check_lemma_map.py` ("not a declaration in Risch/"; "has no `proved` row
+  naming it"). Restored, the check passes (336 proved rows, 968 signed-off statements, 0 warnings).
+- TB-S8 is the only statement left as a stated proposition.
+
+One negative-control run covers both changes (the run queued before the sign-off had not started; it
+was stopped and re-queued with TB-S8a's controls).
+
 ## Signed off (2026-11-25): the confirmation of TB-S12 and the fixes before stage 2
 
 ### The lead's decision on v5's confirmation (2026-11-25), verbatim
