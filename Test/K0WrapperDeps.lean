@@ -26,6 +26,16 @@ import Risch.G5.Points
 import Risch.G5.OCEquiv
 import Risch.G5.PsiReg
 import Risch.G5.XMults
+import Risch.G5.DivSheet
+import Risch.G5.SheetInt
+import Risch.G5.ValPi
+import Risch.G5.DiscRoots
+import Risch.G5.NilDisc
+import Risch.G5.OrderBranch
+import Risch.G5.IntBasis
+import Risch.G5.GoodPrime
+import Risch.G5.Det
+import Risch.G5.TaylorPrefix
 
 /-!
 # ADR 0057 K0-2b: no wrapper's proof rests on a pinned ℚ proof
@@ -244,7 +254,7 @@ def placesModules : List Name :=
    `Risch.GC.Places.Elem, `Risch.GC.Places.Expansion, `Risch.GC.Places.Valuation,
    `Risch.GC.Places.Place, `Risch.GC.Places.Ideal, `Risch.GC.Places.Fibre]
 
-/-- The ℚ G5 proof modules in which debt 21 S5–S7 (batches 1–3) made theorems wrappers of `Risch.G5.K`. -/
+/-- The ℚ G5 proof modules in which debt 21 S5–S8 (batches 1–4) made theorems wrappers of `Risch.G5.K`. -/
 def g5Modules : List Name :=
   [`Risch.G5.Sound, `Risch.G5.Run, `Risch.G5.Kprime5, `Risch.G5.RiemPlace, `Risch.G5.RiemReduced,
    `Risch.G5.RedPrincipal, `Risch.G5.RedOverPl, `Risch.G5.RedDS2, `Risch.G5.RedInfVal, `Risch.G5.RedBridge,
@@ -253,11 +263,14 @@ def g5Modules : List Name :=
    `Risch.G5.S5Psi, `Risch.G5.TaylorRowSpec, `Risch.G5.SheetHom, `Risch.G5.RedCoords, `Risch.G5.LemmaS5,
    -- debt 21 S7 (batch 3)
    `Risch.G5.InfBound, `Risch.G5.SheetZero, `Risch.G5.Unram, `Risch.G5.Points, `Risch.G5.OCEquiv,
-   `Risch.G5.PsiReg, `Risch.G5.XMults]
+   `Risch.G5.PsiReg, `Risch.G5.XMults,
+   -- debt 21 S8 (batch 4)
+   `Risch.G5.DivSheet, `Risch.G5.SheetInt, `Risch.G5.ValPi, `Risch.G5.DiscRoots, `Risch.G5.NilDisc,
+   `Risch.G5.OrderBranch, `Risch.G5.IntBasis, `Risch.G5.GoodPrime, `Risch.G5.Det, `Risch.G5.TaylorPrefix]
 -- (Batch 1 also emptied `S1Deg`, `S0Small`, `S1Prep`, `BaseDisc`, `SheetZeroDiv`, and batch 2 `PowSer`,
 -- `ResStep`, `S5Coords`, `Gauss`, `PolySmall`, and batch 3 `ShiftSmall`, `SheetZero2`, `DiscUnique`,
--- `DiscPlace`, `PsiVal`, `OtherSheets`, `Sister`, `BasePt`: every theorem in them was deleted, none
--- wrapped, so they have nothing for this check.)
+-- `DiscPlace`, `PsiVal`, `OtherSheets`, `Sister`, `BasePt`, and batch 4 `DiscFactor`, `Branch`: every
+-- theorem in them was deleted, none wrapped, so they have nothing for this check.)
 
 /-- The modules `#check_div_wrappers` checks. -/
 def wrapModules : List Name := divModules ++ placesModules ++ g5Modules
@@ -299,7 +312,11 @@ def keptQ : List Name := [`Risch.GC.psiInf_eq, `Risch.GC.checkL_spec, `Risch.GC.
   `Risch.G5.vInf_apply,
   -- debt 21 S7: the generic version sums over `LPlaceK (toK s)`, another index type; a wrapper needs an
   -- index equivalence about the size of the ℚ proof (as for S2's executable checkers)
-  `Risch.G5.degE_eq_sum]
+  `Risch.G5.degE_eq_sum,
+  -- debt 21 S8: no `Risch.G5.K` version
+  `Risch.G5.detQ_eq_det, `Risch.G5.div_on_sheet0, `Risch.G5.exists_good_prime5_inv, `Risch.G5.le_ratBound,
+  `Risch.G5.pInt_of_lt, `Risch.G5.pUnit_of_lt, `Risch.G5.pZero_zero, `Risch.G5.isIntegral_yF,
+  `Risch.G5.toPoly_monic, `Risch.G5.norm_aeval_le_one, `Risch.G5.norm_algebraMap_rat]
 
 /-- Generated declarations (equation, congruence and injectivity lemmas, structure projections). -/
 def autoDecl (env : Environment) (n : Name) : Bool :=
@@ -331,8 +348,8 @@ elab "#check_div_wrappers" : command => do
         | some i => env.header.moduleNames[i.toNat]! == m | none => false) do
       throwError "wrapper module {m} has no theorem in scope"
   -- debt 21 S5: 316 theorems with the G5 batch-1 modules (70 of them G5's); without them, 246.
-  -- S6: 364 with batch 2 (48 more). S7: 388 with batch 3 (24 more)
-  if thms.size < 375 then throwError "only {thms.size} theorems in the wrapper modules: the scope is wrong"
+  -- S6: 364 with batch 2 (48 more). S7: 388 with batch 3 (24 more). S8: 426 with batch 4 (38 more)
+  if thms.size < 410 then throwError "only {thms.size} theorems in the wrapper modules: the scope is wrong"
   for n in inPlace do
     unless thms.contains n do throwError "pinned theorem {n} is not in the wrapper modules"
   let mut bad := #[]
