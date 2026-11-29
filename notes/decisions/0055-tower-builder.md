@@ -2062,6 +2062,43 @@ changes.
 
 (the lead, 2026-11-28, verbatim)
 
+> Raise 2b-i's trigger to 5,700 lines. Finish the symbol values in
+> creation order, the pass walk, the undefined exits (κ₀ = −1 included)
+> and TB-S6's undefined assembly; then 2b-i's statement check and stop
+> for trust-base sign-off before its gate. The gate-lock rule for heavy
+> runs is now in CLAUDE.md (at most 8 concurrent jobs); align your
+> memory note with its wording.
+
+(the lead, 2026-11-28, verbatim)
+
+#### 2b-i status at the 5,700 trigger (2026-11-28)
+
+2b stands at **5,564** committed Lean lines under `Risch/` (`11462bf3`). Built and proved, all in
+`Risch/TB/Walk0.lean`, `Spec3.lean`, `Exact.lean` and `Real.lean`, with the standard axioms only:
+
+- **The shadow.** Generator values and the new entries' constants, computed from the actual values
+  and the earlier symbols.
+- **The walk invariant** `WInv` and its step closers, and the dispatcher `apply_W`.
+- **The `bstep` branches** (`newE_W`, `logRw_W`, `bstep_W`).
+- **The chain:** `lastGo`, `chain_prefix`.
+- **The walk** `walk_W` along a pass, with the symbols' values given by the rule `Gsym`; the
+  fixpoint lemma `exists_fix` shows values satisfying the rule exist.
+- **The `κ₀ = −1` exit** (`logRw_undef_W`).
+
+**Not done:**
+
+- **`bstep_undef_W`**, the `undefined` exits at the `bstep` level. Formal zeros at `inv`, `zpow` and
+  `log` reduce to the input's definedness; the log rewrite goes through `logRw_undef_W`; after a
+  split, the pushes fail only `internal` or push nothing. A partial draft is in
+  `~/scratch/adr55/s2b/sup/Walk0_draft_bstep_undef.lean`. Estimate: about 60 lines.
+- **TB-S6's `undefined` assembly.** From `buildC_undefined`, `bpass_go_last` and `walk_W`, with `P0`
+  built from the symbol values (`exists_psi`, `exists_locSpec`), the initial invariant
+  (`SpecInvR.init`), `cS r`'s facts (`cS_div`, `compat_cS`, `defined_iff`), and `exists_fix` applied
+  to `Gsym`. Estimate: about 150 lines.
+- **2b-i's statement check.**
+
+Projection: 2b-i ends at about **5,780** lines, plus the statement check.
+
 #### The re-basing fallback's sample run (finished)
 
 This is the 200-entry sample (seed 55; `p2s_s2b.py`, `--no-lock` correctness mode) on the fallback
