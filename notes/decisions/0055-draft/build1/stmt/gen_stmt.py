@@ -13,7 +13,7 @@ header = open(os.path.join(HERE, 'header.lean')).read()
 imports, _, rest = header.partition('\nopen Lean Elab Command in\n')
 DOC = '''
 /-!
-# ADR 0055's signed-off statements and definitions (stage 1 and stage 2a), machine-checked against the repository
+# ADR 0055's signed-off statements and definitions (stages 1, 2a and 2b), machine-checked against the repository
 
 ADR 0055 (the tower builder; signed off by the lead 2026-11-25 as draft v5, `0055-draft/signed/Draft.lean`,
 with the stage-1 amendments the lead signed off 2026-11-25/26: the ledger over `K₀` (`DescentC.ledger₀`),
@@ -36,6 +36,11 @@ draft's text; TB-S12a `loopStep_fresh` and TB-S12 `fuelOf_sufficient` in their r
 lead, 2026-11-27, option 2: TB-S12a without `sfIn`, TB-S12 for every `sfIn` input under the
 `"repeat"` refusal), taken from the repository; and the new pin `buildFQ_ne_internal`, TB-S6's
 `internal` clause (the builder never answers `internal`, on every input), taken from the repository.
+
+**Theorems (stage 2b-ii-a, built and checked here, the same way).** The new pin `buildFQ_undefined`,
+TB-S6's `undefined` clause (an `undefined` refusal means the input is defined at no real point), taken
+from the repository. TB-S6 itself stays a stated proposition (its `rootOverLog` clause is stage
+2b-ii-a′'s; the lead, 2026-11-29).
 
 **Stage 2b's statements, pinned as stated propositions** (`<name>_P : Prop`, `∀ binders, conclusion`,
 the draft's text): TB-S6 `buildFQ_refused_meaning`, TB-S8 `buildFQ_complete`, TB-S8a `sfIn_towerSF`

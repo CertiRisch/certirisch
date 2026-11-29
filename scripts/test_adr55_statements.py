@@ -52,7 +52,7 @@ STAGE1 = ["liftPair_resp", "liftFn_hom", "LvlK.mapF_hom", "npowBGo_eq", "npowB_e
           "cS_real", "exists_algIndep_reals", "exists_realK", "x_in_class", "builder_builds_x"]
 # stage 2a's proved statements (theorems here; the lead, 2026-11-27/28)
 STAGE2A = ["absorbed_nonvacuous", "charged_le", "reached_charged_kinds", "loopStep_fresh",
-           "fuelOf_sufficient", "buildFQ_ne_internal"]
+           "fuelOf_sufficient", "buildFQ_ne_internal", "buildFQ_undefined"]
 # stage 2b's, still stated propositions (TB-S8a moved to 2b by the lead, 2026-11-28)
 STAGE2 = ["buildFQ_refused_meaning", "buildFQ_complete", "sfIn_towerSF"]
 # The signed-off draft's statements (v5, signed off 2026-11-25), frozen here: the draft lives under
@@ -106,7 +106,10 @@ RESTATED = {"ledgerFree_values": """theorem ledgerFree_values (ιh : K₀ →+* 
     buildFQ rep k e₀ ≠ .error (.outOfScope "fuel")"""}
 # new statements (stage 2a; for the trust-base sign-off), frozen
 NEW = {"buildFQ_ne_internal": """theorem buildFQ_ne_internal (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (m : String) :
-    buildFQ rep k e₀ ≠ .error (.internal m)"""}
+    buildFQ rep k e₀ ≠ .error (.internal m)""",
+# new statement (stage 2b-ii-a, TB-S6's undefined clause; for the trust-base sign-off), frozen
+       "buildFQ_undefined": """theorem buildFQ_undefined (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k))
+    (h : buildFQ rep k e₀ = .error .undefined) : ¬ ValidC e₀"""}
 
 # (name, old, new, why it must fail): compiled, must not compile
 PERTURB = [
@@ -230,6 +233,16 @@ PERTURB = [
      "(m : String) :\n    buildFQ rep k e₀ ≠ .error (.internal m) := by",
      "{m : String} :\n    buildFQ rep k e₀ ≠ .error (.internal m) := by",
      "a binder kind (only #same_binders catches it)"),
+    ("buildFQ_undefined concluding not InTransClass (weaker)",
+     "(h : buildFQ rep k e₀ = .error .undefined) : ¬ ValidC e₀ := by",
+     "(h : buildFQ rep k e₀ = .error .undefined) : ¬ InTransClass e₀ := by", "a weaker statement"),
+    ("buildFQ_undefined with h implicit",
+     "(h : buildFQ rep k e₀ = .error .undefined) : ¬ ValidC e₀ := by",
+     "{h : buildFQ rep k e₀ = .error .undefined} : ¬ ValidC e₀ := by",
+     "a binder kind (only #same_binders catches it)"),
+    ("buildFQ_undefined for every refusal (false: rootOverLog, outOfScope)",
+     "(h : buildFQ rep k e₀ = .error .undefined) : ¬ ValidC e₀ := by",
+     "(why : RefuseC) (h : buildFQ rep k e₀ = .error why) : ¬ ValidC e₀ := by", "another statement"),
     # stage 2a: the definitions
     ("TB-D4 repOfC without the positivity check",
      '      if !posOK sub c.ledger d.posW then throw "descent: an exact log entry has no positivity witness"\n', "",
@@ -287,6 +300,9 @@ TEXT_PERTURB = [
     ("TB-S12 fuelOf_sufficient copy (also a compile failure) without hsf",
      "(e₀ : ExprK (FQ k)) (hsf : sfIn e₀ = true) :\n    buildFQ rep k e₀ ≠ .error (.outOfScope \"fuel\") := by",
      "(e₀ : ExprK (FQ k)) :\n    buildFQ rep k e₀ ≠ .error (.outOfScope \"fuel\") := by"),
+    ("buildFQ_undefined copy (also a compile failure) concluding not InTransClass",
+     "(h : buildFQ rep k e₀ = .error .undefined) : ¬ ValidC e₀ := by",
+     "(h : buildFQ rep k e₀ = .error .undefined) : ¬ InTransClass e₀ := by"),
     ("TB-S6 buildFQ_refused_meaning_P removed", "def buildFQ_refused_meaning_P : Prop :=",
      "def buildFQ_refused_meaning_Q : Prop :="),
     ("TB-S1 repOfC_sound copy (also a compile failure) without X′ = 1",

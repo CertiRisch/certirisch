@@ -8,7 +8,8 @@ copied verbatim and proved by the repository's theorem of the same name, with `t
 the repository. Stage 2a's proved statements are copied and proved the same way: TB-S7, TB-S12b and
 TB-S12c in the draft's text, TB-S12a and TB-S12 in their restated text (the lead, 2026-11-27, option
 2), taken from the repository, and the new pin `buildFQ_ne_internal` (TB-S6's `internal` clause, stage
-2a), taken from the repository and placed after TB-S6. Each statement stage 2b proves (TB-S6, TB-S8,
+2a) and the new pin `buildFQ_undefined` (TB-S6's `undefined` clause, stage 2b-ii-a), taken from the
+repository and placed after TB-S6. Each statement stage 2b proves (TB-S6, TB-S8,
 TB-S8a) becomes a stated proposition `<name>_P : Prop`, `∀ binders, conclusion`, its text the
 draft's."""
 import re, sys
@@ -27,7 +28,9 @@ LABEL = {'absorbed_nonvacuous': 'TB-S7 (stage 2a)', 'charged_le': 'TB-S12b (stag
          'reached_charged_kinds': 'TB-S12c (stage 2a)'}
 # new statements (not in the draft), from the repository, each emitted after the draft's theorem named
 NEW = {'buildFQ_refused_meaning': [('buildFQ_ne_internal', 'Risch/TB/L17.lean',
-        "TB-S6's internal clause (stage 2a, L1 + L7 and L6; new pin, for the trust-base sign-off)")]}
+        "TB-S6's internal clause (stage 2a, L1 + L7 and L6; new pin, for the trust-base sign-off)"),
+        ('buildFQ_undefined', 'Risch/TB/S6Undef.lean',
+        "TB-S6's undefined clause (stage 2b-i/2b-ii-a; new pin, for the trust-base sign-off)")]}
 TAG = 'ADR 0055 signed-off draft (0055-draft/signed/Draft.lean; v5, signed off 2026-11-25)'
 
 def stmt_of(chunk):

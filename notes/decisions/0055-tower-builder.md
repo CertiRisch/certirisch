@@ -2308,6 +2308,290 @@ builder `96e3628c`, compared with the run before the fallback (`p_tbdraft_s2fb.j
 - So no answer changes.
 
 
+#### 2b-ii progress (2026-11-29, branch `adr55-stage2bii`)
+
+Overnight instruction (the lead, 2026-11-28, verbatim):
+
+> Overnight: after 2b-i's gate passes, work through 2b-ii without
+> waiting for me: the constancy induction first, then the failing-step
+> lemma, TB-S6's undefined assembly, L3 + L4, L5, the after-witness
+> specialization, TB-S8's assembly. Stop only on: a failed gate; the
+> constancy induction turning up a second layer; any definition or
+> statement change; the 2,500-line checkpoint (report and stop there);
+> or the 5,000 trigger. Heavy runs only with the lock free (at most 8
+> jobs, nice 19). Write a short summary of where you stopped and why.
+
+2b-i's gate passed (merge `6487ad4`, record on `main` at `91647c2b`). Proved since then (no `sorry`;
+axioms `propext`, `Classical.choice`, `Quot.sound`; `lake build Risch` passes):
+
+- **The constancy induction** (`Risch/TB/Const2b.lean`, `d52afe90`), as in the paper argument above.
+  **No second layer.** The branch lemmas (`newE_W`, `logRw_W`, `bstep_W`) were restructured (`81818d50`)
+  to give the new entry's value (`NewVal`: `E` or `Lg` of a specialized constant) without the symbol
+  rule. `walk_const` walks up to entry `T` with the rule below `T`; `symbols_const` proves the strong
+  induction, taking the base specialization's existence as a hypothesis.
+- **The failing-step lemma and TB-S6's `undefined` clause** (`Risch/TB/S6Undef.lean`):
+  - `bstep_undef_anns`: a step refusing `undefined` carries a state extending the step's annotations;
+  - `lastGo_len`: a pass's ledger grows by at most one entry per exp/log position, so it is within `J`;
+  - `hP0_FQ`: the base specialization over `FQ` for constant symbol values;
+  - `buildFQ_undefined`: `buildFQ rep k e₀ = .error .undefined → ¬ ValidC e₀`, for every `rep`, `k`, `e₀`.
+
+  `buildFQ_refused_meaning_P` (TB-S6, pinned as a proposition) is not yet proved: its `rootOverLog`
+  clause is L5's.
+
+#### 2b-ii at the checkpoint (2026-11-29): stopped to report
+
+**Where 2b-ii stands: 2,122 Lean lines under `Risch/`** against `origin/main` (`git diff --shortstat
+origin/main -- Risch`). Everything below is built with no `sorry`; axioms `propext`,
+`Classical.choice`, `Quot.sound` (`#print axioms` on each headline lemma); `lake build Risch` passes
+(5,213 jobs), and every build ran with the gate lock free.
+
+- **L3, the realization along a pass** (`Risch/TB/Real3.lean`):
+  - `TLift.regular`: the descended tower `T₀` is regular when the builder's tower is.
+  - `ActOK` relates each visited value to its subterm's actual value by SF class: `P` exactly, `S` up
+    to an additive constant, `F` up to a constant factor, `C` a constant, `T` nothing.
+  - `RI` is the invariant: a differential embedding `φ₀` of `T₀`'s level into `M z₀`, every actual
+    value in `Ev φ₀ = ℂ(φ₀(level))`, every radical's image in `F_p` (`Fv`).
+  - `RI.visit` keeps it at every checker visit. Generators are realized as the subterm's value
+    (`Lg(b̂)`, `E(b̂)`) via `extend_stepK`; a witness generator by a given primitive. The rewrites go
+    through derivatives and `M z₀`'s constants (`act_rwE`, `act_rwL`).
+  - `bstep_go_ri` (every builder step of a pass without tower rescale), `walk_ri` (to the pass's last
+    `go` state) and `RI.init` complete the walk.
+  - **Argument (i) is a hypothesis here.** It enters as `WitOK` for the split's witnesses, through a
+    predicate the steps keep.
+- **L4** (`Risch/TB/Real4.lean`):
+  - `Ev φ₀` is closed under the derivation, and `RI.realizationK` makes `φ₀` a `RealizationK` of
+    `T₀` into it (constants `ℂ`). So `RealizationK.algebraicIndependent` and `equivModel` apply.
+  - L5 groundwork: `RI.Fv_le_Ev` (`F_p ⊆ ℂ(φ₀(level))`); `pow_eq_const_mul_zprod` (`ŷ′/ŷ =
+    Σ (aⱼ/N)ρⱼ′/ρⱼ` gives `ŷᴺ = c·Π ρⱼ^{aⱼ}`); `isAlgebraic_of_pow`.
+- **L2, purity** (`Risch/TB/Pure.lean`):
+  - one level: `const_of_pow_eq_C`, `pow_eq_C_mul_X_zpow` (by `intDegree`);
+  - the base: `base_pure` (root multiplicities over an algebraically closed field);
+  - the nested form: `PureAt`, `pureAt_base`, `pureAt_step`, stated over any field and its `RatFunc`;
+  - not yet instantiated at the model `MO ℂ n`.
+
+**No gap was found in the route.** The realization's values are fixed only up to constants. That is
+enough for L5, because the fractional case needs only derivatives and radicals. It is **not** enough
+for the after-witness specialization, the (A′) exit: a formal zero of a `T`-class value needs exact
+values, as recorded at (A′)'s decision.
+
+**Remaining for 2b-ii** (raw, then the 2b-i calibration of +15%):
+
+| piece | raw lines |
+|---|---|
+| argument (i): the step-2 shape of log arguments in class (pieces are level-0 polynomials or a covered `X`), the base's level-0 pieces nonzero at `r` (kept by `insertF`'s gcds and quotients), and `WitOK` from them (`ℂ(X) ⊆ F_p`; a primitive by `exists_primitive_germ`) | 500–800 |
+| L5's assembly: `PureAt` at `MO ℂ n`, `embK`'s images of `T₀`'s radicals, the transfer through `equivModel`, the bad-coordinate cases (`rootOverLog`, tower rescale), `ChainTrans` at the node | 400–700 |
+| TB-S6's `rootOverLog` clause from L5 | 100–200 |
+| the after-witness specialization ((A′) unreachable in class; exact values after witness generators) | 1,200–1,600 |
+| TB-S8's assembly (no tower rescale over the passes, so no `"repeat"`; every refusal excluded) | 200–400 |
+| statement check and ADR | about 100 |
+| **total** | **2,500–3,800 raw; 2,900–4,400 calibrated** |
+
+**Projected 2b-ii total: 5,000–6,500 lines, against the 5,000 trigger.** The after-witness
+specialization is the largest and least certain part.
+
+#### The lead's decision at the checkpoint (2026-11-29), verbatim
+
+> Decision: split 2b-ii. 2b-ii-a: argument (i), L5's assembly, TB-S6's
+> rootOverLog clause, completing TB-S6 (buildFQ_refused_meaning_P
+> proved), with its statement check and gate; trigger 4,000 total for
+> 2b-ii-a (current 2,122 plus the pieces, calibrated). 2b-ii-b: the
+> after-witness specialization and TB-S8's assembly (ruling out the
+> (A′) exit in class), its own trigger at 2,500 lines; before any Lean,
+> write the after-witness specialization's paper argument in the ADR,
+> and if it turns up a design question, stop. Continue with 2b-ii-a.
+
+#### 2b-ii-a: L5's purity step needs a new invariant (2026-11-29, stopped before Lean to report)
+
+**The gap.** L5's step 4 (`b5-spike.md` §4.2) applies purity to the radicals' group
+`Γ = ⟨ρⱼ⟩·ℂ^×`. Its (I2) argues purity from "the log generators' `u`'s are a squarefree coprime base
+at each level". Under the split design this premise is false. The split log generators' radicals
+are base pieces **at the time they are made**, and the base refines afterwards. On the in-class pair
+`A₁ = (x(x+1))²`, `A₂ = (x(x+2))²` (`Probe2.lean`, above), the radicals are `x² + x`, then `x` and
+`x + 2`. These are nested, not coprime. Purity of the atoms (`base_pure`) only says that `r·M` is
+integral, where `M` is the radicals' incidence matrix over the atoms. L5 needs `r` itself to be
+integral, so `M`'s row lattice must be saturated.
+
+My checkpoint report ("no gap was found in the route") was wrong on this point.
+
+**The claim still holds, by a saturation invariant.** Fix the in-class `(κ, r)`. For a split log
+generator `j`, let `ρⱼ` be its radical's level-0 polynomial (argument (i)). For `α ∈ ℂ`, let
+`[α ∈ ρⱼ]` mean that `κ(ρⱼ)` vanishes at `α`. The invariant at every pass state is:
+
+> (Sat) for every `r ∈ ℚ^{split}`: if `Σⱼ rⱼ·[α ∈ ρⱼ] ∈ ℤ` for every `α ∈ ℂ`, then every `rⱼ ∈ ℤ`.
+
+Roots make the base's refinement invisible: refining an atom does not change any `ρⱼ` or its roots.
+
+A new split radical `ρ` keeps (Sat) when it has a **separating functional**: an integral combination
+`χ` of root indicators with `χ(ρⱼ) = 0` for every earlier radical and `χ(ρ) = 1`. Then
+`Σ rⱼρⱼ + sρ` integral at every root gives `s = χ(·) ∈ ℤ`, and the earlier `r` are integral by
+(Sat). The builder provides `χ` in each case:
+
+- **a witness that is an uncovered part `a`:** `χ = [α]` for a root `α` of `κ(a)`. Every earlier
+  radical is a product of covered atoms, so it is coprime to `a` and has no root in common with it.
+- **a witness that is a split part `g = gcd(q, p)` of a covered atom `q`:** `χ = [α] − [β]`, with
+  `α` a root of `κ(g)` and `β` a root of `κ(q/g)`. Every earlier radical was a product of the atoms
+  that existed before `q` was split, so it is divisible by `q` (both roots) or coprime to it
+  (neither root). This still holds when `g` is refined later in the same `splitIn`.
+- **the single-piece `genL` (radical `c·p`, one witness `w ⊆ p`):** the same `χ` as for `w`.
+  `χ(p) = 1` because `q/g` is coprime to `p`, since `gcd(q, p) = g` and `q` is squarefree.
+- **a skipped push** (already in the ℚ-span) adds no radical. A `genE`, an unsplit `genL`, or the
+  unsplit coordinates enter L5 as integral by hypothesis. A rewrite changes nothing.
+
+L5's step 4 then reads as follows. Move the unsplit radicals to the left; their coordinates are
+integral. Purity in the model at every root and at every exp variable (`base_pure`, `pureAt_step`,
+restated per root) gives `N ∣ Σⱼ N rⱼ [α ∈ ρⱼ]` and integral exp coordinates. (Sat) then gives `r`
+integral, which contradicts the fractional coordinate.
+
+**Lean cost.** The invariant must be carried through `bstep`:
+- "every split radical is a product of current atoms" (`insertF`'s refinement);
+- the earlier-radicals dichotomy for a split part (a new fact about `insertF`/`splitIn`: each
+  earlier radical is divisible by the parent `q` or coprime to it);
+- the root formulation over `ℂ` (with `κ`);
+- (Sat)'s maintenance.
+
+About **600–1,000** raw lines, on top of the checkpoint's pieces. Purity per root also changes
+`Pure.lean`'s `PureAt` slightly (about 50).
+
+**New projection for 2b-ii-a** (raw, then +15%):
+
+| piece | raw lines |
+|---|---|
+| argument (i) | 500–800 |
+| (Sat) | 600–1,000 |
+| L5's assembly | 400–700 |
+| `rootOverLog` clause | 100–200 |
+| statement check and ADR | about 100 |
+| **total** | **1,700–2,800 raw; 1,950–3,200 calibrated** |
+
+**Total 4,100–5,300 against the 4,000 trigger.** The other options are no better:
+- a builder change cannot avoid nesting: a split part of a covered atom is always a sub-piece of an
+  earlier radical, short of factoring every argument up front;
+- a structure-theorem route needs derivations on algebraic extensions (repair (b) above).
+
+#### The lead's decision on (Sat) (2026-11-29), verbatim
+
+> Decision: proceed with (Sat); raise 2b-ii-a's trigger to 5,300 lines.
+> Start argument (i) now. Before writing (Sat)'s Lean, a short
+> independent review of its paper argument (the ADR section "2b-ii-a:
+> L5's purity step needs a new invariant") will run; begin (Sat) only
+> after it reports, and stop if it finds a gap.
+
+#### 2b-ii-a: argument (i) done (2026-11-29)
+
+**3,722 Lean lines under `Risch/`** (`git diff --shortstat origin/main -- Risch`), commit `4dc5cbd4`. No `sorry`; axioms `propext`, `Classical.choice`, `Quot.sound`
+(`#print axioms` on `walk_riA` and `split_arg`). `lake build Risch.TB.ArgI` passes; every build ran
+with the gate lock free.
+
+`Risch/TB/ArgI.lean` holds argument (i):
+- **The monomial shape.** `MonL` (a level-0 element times powers of the exp generators) and its
+  closure lemmas. `monL_decomp`: a monomial's `decompLv` pieces above level 0 are `X` at exp levels;
+  the rest are its level-0 part's pieces. `monL_descent`: the shape descends along `TLift`.
+- **Nonvanishing.** `ANZ` (analytic and nonzero at the point). `num_den_ne_zero`, then `pieces_NV`:
+  in class, a log argument's level-0 pieces are nonzero at the point. This uses the new field
+  `RI.hexp` (an exp generator's radical is realized in `S.P`) and `S.P ⊆ ANZ`, which `ANZ.of_Pc`
+  proves for `cS r`.
+- **The base in class.** `PQ` holds through `splitIn` (`insertF_closed'`: nonconstant gcds and exact
+  monic divisions).
+- **At a split.** `split_arg`: every witness is a level-0 piece nonzero at the point, which gets
+  `WitOK` (`witOK_of_NV`, a primitive by `exists_primitive_germ`), or `X` at an exp level, which is
+  covered (`CovX`, `cov_X`) and never pushed.
+- **The walk.** `ShOK`, `visit_ShOK` and `bstep_QA` keep the walk predicate. `walk_riA` is L3 with
+  argument (i) discharged.
+
+L3 (`Real3.lean`) changed in three places, none of them signed:
+- the witness requirement is `WitOK ∨ CovX`;
+- the walk predicate's lemmas may use the realization and TB-S8a's invariant;
+- the split hypothesis takes the split's premises.
+
+**Calibration.** Argument (i) took about 1,600 lines against the 500–800 estimate (about 2×). The
+causes were the shape invariant along the walk, the descent to `K₀`, and the analytic nonvanishing.
+
+**Projection for the rest of 2b-ii-a** (raw +15%):
+
+| piece | calibrated lines |
+|---|---|
+| (Sat) | 690–1,150 |
+| L5's assembly | 460–805 |
+| `rootOverLog` | 115–230 |
+| statement check | about 100 |
+
+That gives a total of **5,090–6,010 against the 5,300 trigger**. At argument (i)'s 2× overrun, the
+high end is the likelier one.
+
+(Sat)'s Lean waits for the independent review of its paper argument, as decided.
+
+#### The lead's decision after argument (i) (2026-11-29), verbatim
+
+> Decision: close 2b-ii-a now with what's proved (argument (i):
+> walk_riA, split_arg, ArgI.lean; L3, L4, L2's abstract purity, the
+> constancy induction, buildFQ_undefined), with its statement check
+> (TB-S6 still pinned as a proposition) and gate. New stage 2b-ii-a′:
+> (Sat), L5's assembly, TB-S6's rootOverLog clause, completing TB-S6;
+> trigger 2,500 lines. 2b-ii-b unchanged (trigger 2,500, paper argument
+> first). While the (Sat) review runs, you may start L5's purity step in
+> the model on 2b-ii-a′'s branch. (Sat)'s Lean waits for its review.
+
+#### 2b-ii-a closed: the statement check, for the trust-base sign-off (2026-11-29)
+
+The statement check (`Test/Adr55Statements.lean`, regenerated by
+`0055-draft/build1/stmt/gen_stmt.py`) gains one pin: **`buildFQ_undefined`**, TB-S6's `undefined`
+clause, taken from the repository.
+
+```lean
+theorem buildFQ_undefined (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k))
+    (h : buildFQ rep k e₀ = .error .undefined) : ¬ ValidC e₀
+```
+
+- It is the `undefined` case of the signed TB-S6, and is stated in signed vocabulary only.
+- `Risch.TB.buildFQ_undefined` is an alias of `W0.buildFQ_undefined` (`S6Undef.lean`), so the check
+  can name it at the namespace it expects.
+- TB-S6 itself (`buildFQ_refused_meaning_P`) stays a stated proposition; its `rootOverLog` clause is
+  2b-ii-a′'s.
+- The other pins are unchanged.
+
+`scripts/test_adr55_statements.py` gains the new text in `NEW` and four negative controls:
+- concluding `¬ InTransClass` (weaker);
+- `h` implicit (a binder kind);
+- concluding the same for every refusal reason (false: `rootOverLog`, `outOfScope`);
+- the text check on the weaker copy.
+
+Run with the gate lock free:
+
+```
+python3 scripts/test_adr55_statements.py --jobs 4
+Adr55Statements negative control passed (2 positive controls; 49 perturbed copies rejected by Lean;
+7 perturbed texts rejected by the text check; the refuse-everything builder rejected at complete
+only; 52 compiles, 4 at a time)
+```
+
+`lake build Risch` passes (5,214 jobs), and the statement check compiles.
+
+The merge of 2b-ii-a (argument (i), L3, L4, L2's abstract purity, the constancy induction,
+`buildFQ_undefined`) waits for the lead's sign-off on these trust-base changes.
+
+#### The lead's sign-off of 2b-ii-a's statement check and decision on the (Sat) review (2026-11-29), verbatim
+
+> Signed off: 2b-ii-a's statement check (the buildFQ_undefined pin and
+> its alias in S6Undef.lean; the four new negative controls; lemma-map
+> row RISCH-0055-3). Run gate_merge.sh adr55-stage2bii when the lock is
+> free. Copy ~/scratch/review-adr55-sat/REPORT.md into notes/reviews/
+> with the provenance check and resolutions. The (Sat) review found no
+> gap, so (Sat)'s Lean may start on 2b-ii-a′, with P1–P4 folded in:
+> P1 state the covered invariant one way only (every split radical is a
+> product of covered atoms); P2 the dichotomy per insertF recursion
+> step; P3 write out the unsplit radicals' and the constant's
+> contributions, and make "ŷ has no θ-dependence" explicit in PureAt's
+> per-root restatement; P4 record that the root formulation needs
+> sfIn (argument (i)), for the sfIn-widening follow-up. Trigger 2,500
+> lines.
+
+The review is `notes/reviews/2026-11-29-adr55-sat.md` (no gap; P1–P4 and their resolutions).
+
+**The (Sat) review's P4: scope.** (Sat)'s root formulation needs every split radical at level 0.
+That is argument (i) (`split_arg`), which holds only on `sfIn` inputs. Off `sfIn`, witnesses at
+exp levels would need a different formulation of (Sat). This is not a gap for TB-S8 as stated, but
+the `sfIn`-widening follow-up must reformulate (Sat).
+
 ## Signed off (2026-11-25): the confirmation of TB-S12 and the fixes before stage 2
 
 ### The lead's decision on v5's confirmation (2026-11-25), verbatim
