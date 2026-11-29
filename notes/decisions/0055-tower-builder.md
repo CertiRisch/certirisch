@@ -2400,6 +2400,74 @@ specialization is the largest and least certain part.
 > write the after-witness specialization's paper argument in the ADR,
 > and if it turns up a design question, stop. Continue with 2b-ii-a.
 
+#### 2b-ii-a: L5's purity step needs a new invariant (2026-11-29, stopped before Lean to report)
+
+**The gap.** L5's step 4 (`b5-spike.md` §4.2) applies purity to the radicals' group
+`Γ = ⟨ρⱼ⟩·ℂ^×`. Its (I2) argues purity from "the log generators' `u`'s are a squarefree coprime base
+at each level". Under the split design this premise is false. The split log generators' radicals
+are base pieces **at the time they are made**, and the base refines afterwards. On the in-class pair
+`A₁ = (x(x+1))²`, `A₂ = (x(x+2))²` (`Probe2.lean`, above), the radicals are `x² + x`, then `x` and
+`x + 2`. These are nested, not coprime. Purity of the atoms (`base_pure`) only says that `r·M` is
+integral, where `M` is the radicals' incidence matrix over the atoms. L5 needs `r` itself to be
+integral, so `M`'s row lattice must be saturated.
+
+My checkpoint report ("no gap was found in the route") was wrong on this point.
+
+**The claim still holds, by a saturation invariant.** Fix the in-class `(κ, r)`. For a split log
+generator `j`, let `ρⱼ` be its radical's level-0 polynomial (argument (i)). For `α ∈ ℂ`, let
+`[α ∈ ρⱼ]` mean that `κ(ρⱼ)` vanishes at `α`. The invariant at every pass state is:
+
+> (Sat) for every `r ∈ ℚ^{split}`: if `Σⱼ rⱼ·[α ∈ ρⱼ] ∈ ℤ` for every `α ∈ ℂ`, then every `rⱼ ∈ ℤ`.
+
+Roots make the base's refinement invisible: refining an atom does not change any `ρⱼ` or its roots.
+
+A new split radical `ρ` keeps (Sat) when it has a **separating functional**: an integral combination
+`χ` of root indicators with `χ(ρⱼ) = 0` for every earlier radical and `χ(ρ) = 1`. Then
+`Σ rⱼρⱼ + sρ` integral at every root gives `s = χ(·) ∈ ℤ`, and the earlier `r` are integral by
+(Sat). The builder provides `χ` in each case:
+
+- **a witness that is an uncovered part `a`:** `χ = [α]` for a root `α` of `κ(a)`. Every earlier
+  radical is a product of covered atoms, so it is coprime to `a` and has no root in common with it.
+- **a witness that is a split part `g = gcd(q, p)` of a covered atom `q`:** `χ = [α] − [β]`, with
+  `α` a root of `κ(g)` and `β` a root of `κ(q/g)`. Every earlier radical was a product of the atoms
+  that existed before `q` was split, so it is divisible by `q` (both roots) or coprime to it
+  (neither root). This still holds when `g` is refined later in the same `splitIn`.
+- **the single-piece `genL` (radical `c·p`, one witness `w ⊆ p`):** the same `χ` as for `w`.
+  `χ(p) = 1` because `q/g` is coprime to `p`, since `gcd(q, p) = g` and `q` is squarefree.
+- **a skipped push** (already in the ℚ-span) adds no radical. A `genE`, an unsplit `genL`, or the
+  unsplit coordinates enter L5 as integral by hypothesis. A rewrite changes nothing.
+
+L5's step 4 then reads as follows. Move the unsplit radicals to the left; their coordinates are
+integral. Purity in the model at every root and at every exp variable (`base_pure`, `pureAt_step`,
+restated per root) gives `N ∣ Σⱼ N rⱼ [α ∈ ρⱼ]` and integral exp coordinates. (Sat) then gives `r`
+integral, which contradicts the fractional coordinate.
+
+**Lean cost.** The invariant must be carried through `bstep`:
+- "every split radical is a product of current atoms" (`insertF`'s refinement);
+- the earlier-radicals dichotomy for a split part (a new fact about `insertF`/`splitIn`: each
+  earlier radical is divisible by the parent `q` or coprime to it);
+- the root formulation over `ℂ` (with `κ`);
+- (Sat)'s maintenance.
+
+About **600–1,000** raw lines, on top of the checkpoint's pieces. Purity per root also changes
+`Pure.lean`'s `PureAt` slightly (about 50).
+
+**New projection for 2b-ii-a** (raw, then +15%):
+
+| piece | raw lines |
+|---|---|
+| argument (i) | 500–800 |
+| (Sat) | 600–1,000 |
+| L5's assembly | 400–700 |
+| `rootOverLog` clause | 100–200 |
+| statement check and ADR | about 100 |
+| **total** | **1,700–2,800 raw; 1,950–3,200 calibrated** |
+
+**Total 4,100–5,300 against the 4,000 trigger.** The other options are no better:
+- a builder change cannot avoid nesting: a split part of a covered atom is always a sub-piece of an
+  earlier radical, short of factoring every argument up front;
+- a structure-theorem route needs derivations on algebraic extensions (repair (b) above).
+
 ## Signed off (2026-11-25): the confirmation of TB-S12 and the fixes before stage 2
 
 ### The lead's decision on v5's confirmation (2026-11-25), verbatim
