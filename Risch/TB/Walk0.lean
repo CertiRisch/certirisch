@@ -838,6 +838,227 @@ theorem newE_W (hι : Function.Injective cf.ι) (C : CExp L) (hcomp : Compat S C
     refine ⟨haF.1, hs1, haF.2, hs2, hvvA, ?_⟩
     exact hR.symm
 
+
+theorem zprod_vecOf {L : Type u} [Field L] {n : ℕ} (k : List ℤ) (rd : List L) (hk : k.length = n)
+    (hrd : rd.length = n) : zprod (vecOf k n) (fun j : Fin n => rd.getD j 0) = zprd k rd := by
+  subst hk
+  induction k generalizing rd with
+  | nil => cases rd with
+    | nil => simp [zprod, zprd]
+    | cons _ _ => simp at hrd
+  | cons z k ih =>
+    cases rd with
+    | nil => simp at hrd
+    | cons t rd =>
+      simp only [List.length_cons, add_left_inj] at hrd
+      have := ih rd hrd
+      rw [zprod] at this
+      simp only [vecOf] at this
+      rw [zprod]
+      simp only [List.length_cons, Fin.prod_univ_succ, vecOf, Fin.val_zero, List.getD_cons_zero,
+        Fin.val_succ, List.getD_cons_succ]
+      rw [this]
+      simp [zprd, List.zip_cons_cons, List.foldr_cons]
+
+theorem zprd_mem_P {L : Type u} [Field L] [Differential L] (S : ExpLog L) :
+    ∀ (k : List ℤ) (v : List L), (∀ x ∈ v, x ∈ S.P) → zprd k v ∈ S.P
+  | [], _, _ => by simp [zprd]; exact one_mem_P S
+  | _ :: _, [], _ => by simp [zprd]; exact one_mem_P S
+  | z :: k, x :: v, h => by
+    simp only [zprd, List.zip_cons_cons, List.foldr_cons]
+    exact mul_mem_P S (zpow_mem_P S (h x List.mem_cons_self) z)
+      (zprd_mem_P S k v fun y hy => h y (List.mem_cons_of_mem _ hy))
+
+theorem combB_take (σ : List K) :
+    ∀ (Lg : List (LedgerE K)) (m : List ℤ), combB σ Lg (m.take Lg.length) = combB σ Lg m
+  | [], m => by simp [combB]
+  | _ :: _, [] => by simp [combB]
+  | e :: Lg, z :: m => by
+    simp only [List.length_cons, List.take_succ_cons, combB, List.zip_cons_cons, List.foldr_cons]
+    congr 1
+    exact combB_take σ Lg m
+
+theorem set_last_eq {l : List ℤ} {n : ℕ} (hl : l.length = n + 1) (z : ℤ) :
+    l.set n z = l.take n ++ [z] := by
+  apply List.ext_getElem
+  · simp [hl]
+  · intro i h1 h2
+    simp only [List.length_set, hl] at h1
+    rw [List.getElem_set]
+    rcases Nat.lt_succ_iff_lt_or_eq.mp h1 with h | rfl
+    · rw [if_neg (by omega), List.getElem_append_left (by simp [hl]; omega), List.getElem_take]
+    · rw [if_pos rfl, List.getElem_append_right (by simp [hl])]
+      simp [hl]
+
+/-- **The log-constant step's two outcomes**: no new entry, or a new log entry `logK i 1 κ₀` read
+with coefficient exactly `1`. -/
+theorem logConstAnn_cases {b : BSt K₀ K} {N : ℕ} {k : List ℤ} {κ : K} {a : AnnC K}
+    {L' : List (LedgerE K)} {isNew : Bool} (h : logConstAnn cf b N k κ = .ok (a, L', isNew)) :
+    (isNew = false ∧ L' = b.L) ∨ (isNew = true ∧ ∃ N' k' m' κ0, a = .rwL N' k' m' ∧
+      m'.length = b.L.length + 1 ∧ m'.getD b.L.length 0 = 1 ∧
+      L' = b.L ++ [.logK b.L.length 1 κ0 false]) := by
+  unfold logConstAnn at h
+  dsimp only at h
+  repeat' (split at h)
+  all_goals first
+    | (simp only [Except.ok.injEq, Prod.mk.injEq] at h; obtain ⟨-, rfl, rfl⟩ := h; exact .inl ⟨rfl, rfl⟩)
+    | (cases h; done)
+    | skip
+  all_goals
+    simp only [Except.ok.injEq, Prod.mk.injEq] at h
+    obtain ⟨rfl, rfl, rfl⟩ := h
+    refine .inr ⟨rfl, _, _, _, _, rfl, ?_, ?_, rfl⟩
+  all_goals simp [unitV, List.getD_eq_getElem?_getD]
+
+/-- **The log rewrite before the first witness generator**: no new entry, or a new log entry whose
+constant `κ₀` reads the shadow's `b̂ᴺ / (Π ρ̂ᵏ · Π B̂ᵐ)` (positive) and whose symbol is `Lg` of it. -/
+theorem logRw_W (hι : Function.Injective cf.ι) (C : CExp L) (hcomp : Compat S C)
+    (hdiv : ∀ a ∈ S.A, ∀ d : ℕ, 0 < d → a / (d : L) ∈ S.A)
+    (hdef : ∀ s' ∈ e₀.subterms, s'.LocalOK κ'' S X)
+    {b b' : BSt K₀ K} (W : WInv cf κ'' S X e₀ s b) (hep : b.epos.length = b.L.length)
+    {p : ℕ} (hpos : ∀ pa ∈ b.anns, pa.1 ≠ p) {c : ExprK K}
+    (hn : (e₀.mapC cf.ι).subterms[p]? = some (.log c))
+    (h : bstep.logRw cf (e₀.mapC cf.ι).subterms e₀.subterms b p c = .go b')
+    (hR : ∀ i (hi : i < b'.L.length),
+      s.getD i 0 = symVal S b'.L[i] ((shadow κ'' S X e₀ s b'.epos b'.anns).ent.getD i (0, 0))) :
+    Nonempty (WInv cf κ'' S X e₀ s b') ∧ b'.epos.length = b'.L.length := by
+  have _ : CharZero L := (RingHom.charZero_iff κ''.injective).mp inferInstance
+  unfold bstep.logRw at h
+  dsimp only at h
+  split at h
+  · cases h
+  rename_i v hg
+  split at h
+  · cases h
+  rename_i r hr
+  split at h
+  · cases h
+  rename_i κ hκ
+  split at h
+  · cases h
+  rename_i a L' isNew hl
+  obtain ⟨N', k', m', hrw⟩ := logConstAnn_rwL hl
+  have ha : ∀ u hh, a ≠ .genW u hh := fun u hh h' => by rw [hrw] at h'; cases h'
+  have hgL : ∀ hh, a = .genL hh → hh = 0 := fun hh h' => by rw [hrw] at h'; cases h'
+  rcases logConstAnn_cases hl with ⟨rfl, rfl⟩ | ⟨rfl, N, k, m, κ0, rfl, hml, hmi, rfl⟩
+  · exact apply_W hι C hcomp hdiv hdef W false h ha hgL hpos hep (.inl ⟨rfl, rfl⟩)
+  -- a new log entry: read `κ₀` off the visit's own check
+  obtain ⟨node₀, hn₀, he⟩ := getElem?_subterms_mapC hι hn
+  cases node₀ <;> simp [ExprK.mapC] at he
+  rename_i b₀
+  subst he
+  have hP : b₀.eval κ'' S X ∈ S.P := hdef _ (List.mem_of_getElem? hn₀)
+  have hch : chAct κ'' S X e₀ p = b₀.eval κ'' S X := by simp only [chAct, getD_of_getElem?K hn₀]
+  have hcnt : (shadow κ'' S X e₀ s b.epos b.anns).ent.length = b.L.length := W.hlen.2.2
+  obtain ⟨hvis, -, -⟩ := apply_fields h
+  have hV := (visitC_ok ha hvis).2
+  generalize hs' : b'.s = s' at hV
+  cases hV
+  rename_i bc vb hn' hb hv0 hN hlen hpow
+  have hbe : bc = ExprK.mapC cf.ι b₀ := by
+    rw [hn] at hn'
+    simp only [Option.some.injEq, ExprK.log.injEq] at hn'
+    exact hn'.symm
+  subst hbe
+  obtain ⟨hvb, hvbv⟩ := W.child hι hn₀ (by simp [ExprK.children]) hb
+  have hρ : ∀ j, b.s.T.rad j ∈ W.P.A := fun j => (W.hθ j).2.1
+  have hρ0 : ∀ j, F W.P (b.s.T.rad j) ≠ 0 := fun j => by
+    rw [← (W.hθ j).2.2.2.2.2]; exact S.P_ne_zero _ (S.E_mem _ (W.hθ j).2.2.2.2.1)
+  obtain ⟨hR0, hR0v⟩ := radProd_memF W.P (vecOf k b.s.n) hρ hρ0
+  have hRv : F W.P (radProdK (vecOf k b.s.n) b.s.T.rad) = zprd k (shadow κ'' S X e₀ s b.epos b.anns).rd := by
+    rw [hR0v, ← zprod_vecOf k _ hlen.1 W.hlen.2.1]
+    congr 1; funext j; exact (W.hθ j).2.2.2.1
+  have hRne : F W.P (radProdK (vecOf k b.s.n) b.s.T.rad) ≠ 0 :=
+    hR0v ▸ zprod_ne_zero _ _ hρ0
+  -- the old ledger's product
+  have hcr := comb_read W.P cf.σ b.L (shadow κ'' S X e₀ s b.epos b.anns).ent hcnt
+    (fun i hi => by
+      obtain ⟨h1, h2, h3, h4, h5, h6⟩ := W.hled i hi
+      refine ⟨h1, h2, h3, h4, ?_⟩
+      rw [← h4, ← h6]; exact S.P_ne_zero _ (S.E_mem _ h5)) m
+  have hBne : F W.P (LvlK.cst b.s.n (combB cf.σ b.L m)) ≠ 0 := by
+    rw [hcr.2.2.2]
+    refine S.P_ne_zero _ (zprd_mem_P S _ _ fun x hx => ?_)
+    obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hx
+    obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp hy
+    obtain ⟨-, -, -, -, h5, h6⟩ := W.hled i (hcnt ▸ hi)
+    rw [← List.getD_eq_getElem _ (0, 0) hi]
+    rw [← (W.hled i (hcnt ▸ hi)).2.2.2.1, ← h6]; exact S.E_mem _ h5
+  -- `combB` of the new ledger is the old one's times `κ₀`
+  have hsplit : combB cf.σ (b.L ++ [.logK b.L.length 1 κ0 false]) m = combB cf.σ b.L m * κ0 := by
+    have hm : m = m.take b.L.length ++ [1] := by
+      apply List.ext_getElem
+      · simp [hml]
+      · intro i h1 h2
+        rcases Nat.lt_succ_iff_lt_or_eq.mp (hml ▸ h1) with hi | rfl
+        · rw [List.getElem_append_left (by simp [hml]; omega), List.getElem_take]
+        · rw [List.getElem_append_right (by simp [hml])]
+          simp only [List.length_take, hml, Nat.min_eq_left (Nat.le_succ _), Nat.sub_self,
+            List.getElem_cons_zero]
+          rw [← List.getD_eq_getElem _ 0 h1]; exact hmi
+    conv_lhs => rw [hm]
+    rw [combB_append_one _ _ _ _ _ (by simp [hml]), combB_take]
+    simp [LedgerE.b, zpowB_eq]
+  have hB0 : LvlK.cst b.s.n (combB cf.σ b.L m) ∈ W.P.A := hcr.2.2.1
+  obtain ⟨hBi, hBiv⟩ := inv_mem hB0 hBne
+  obtain ⟨hRi, hRiv⟩ := inv_mem hR0 hRne
+  have hvN := LocalSpecF.pow_mem hvb N
+  -- `cst κ₀ = vᴺ / (Π ρᵏ · cst(Π bᵐ))`
+  have hκe : LvlK.cst b.s.n κ0 = vb ^ N * (radProdK (vecOf k b.s.n) b.s.T.rad)⁻¹ *
+      (LvlK.cst b.s.n (combB cf.σ b.L m))⁻¹ := by
+    have hR' : radProdK (vecOf k b.s.n) b.s.T.rad ≠ 0 := fun h0 => hRne (by rw [h0, F_zero])
+    have hB' : LvlK.cst b.s.n (combB cf.σ b.L m) ≠ 0 := fun h0 => hBne (by rw [h0, F_zero])
+    rw [hpow, hsplit, map_mul]
+    field_simp
+  have hκ0 : LvlK.cst b.s.n κ0 ∈ W.P.A := by
+    rw [hκe]; exact W.P.A.mul_mem (W.P.A.mul_mem hvN.1 hRi) hBi
+  set bval := chAct κ'' S X e₀ p ^ N /
+    (zprd k (shadow κ'' S X e₀ s b.epos b.anns).rd * zprd m ((shadow κ'' S X e₀ s b.epos b.anns).ent.map (·.2)))
+    with hbval
+  have hκF : F W.P (LvlK.cst b.s.n κ0) = bval := by
+    rw [hκe, F_mul (W.P.A.mul_mem hvN.1 hRi) hBi, F_mul hvN.1 hRi, hvN.2, hRiv, hBiv, hvbv, hRv,
+      hcr.2.2.2, hbval, hch]
+    field_simp
+  have hbP : bval ∈ S.P := by
+    rw [hbval, hch]
+    refine ExpLog.div_mem_P S (npow_mem_P S hP N) (mul_mem_P S (zprd_mem_P S _ _ fun x hx => ?_)
+      (zprd_mem_P S _ _ fun x hx => ?_))
+    · obtain ⟨j, hj, rfl⟩ := List.mem_iff_getElem.mp hx
+      have hj' : j < b.s.n := W.hlen.2.1 ▸ hj
+      rw [← List.getD_eq_getElem _ 0 hj, ← (W.hθ ⟨j, hj'⟩).2.2.2.1, ← (W.hθ ⟨j, hj'⟩).2.2.2.2.2]
+      exact S.E_mem _ (W.hθ ⟨j, hj'⟩).2.2.2.2.1
+    · obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hx
+      obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp hy
+      obtain ⟨-, -, -, h4, h5, h6⟩ := W.hled i (hcnt ▸ hi)
+      rw [← List.getD_eq_getElem _ (0, 0) hi, ← h4, ← h6]; exact S.E_mem _ h5
+  -- the shadow adds `(s_len, bval)`
+  have hcr' : (b.epos ++ [p]).getD b.L.length (p + 1) = p := (created_iff b.epos _ p hep true).mpr rfl
+  have hstep : shStep κ'' S X e₀ s (b.epos ++ [p]) (shadow κ'' S X e₀ s b.epos b.anns) (p, (.rwL N k m : AnnC K)) =
+      ⟨(shadow κ'' S X e₀ s b.epos b.anns).th, (shadow κ'' S X e₀ s b.epos b.anns).rd,
+        (shadow κ'' S X e₀ s b.epos b.anns).ent ++ [(s.getD b.L.length 0, bval)]⟩ := by
+    simp only [shStep, hcnt, hcr', ite_true, hbval]
+  -- the symbol's value, from the rule
+  have hsv : s.getD b.L.length 0 = S.Lg bval := by
+    have hb'L : b'.L = b.L ++ [.logK b.L.length 1 κ0 false] := (apply_fields h).2.2
+    have hb'sh : (shadow κ'' S X e₀ s b'.epos b'.anns).ent =
+        (shadow κ'' S X e₀ s b.epos b.anns).ent ++ [(s.getD b.L.length 0, bval)] := by
+      rw [apply_epos h, (apply_fields h).2.1, shadow_step κ'' S X e₀ s b.epos b.anns p _ hpos true]
+      simp only [ite_true]; rw [hstep]
+    have := hR b.L.length (by rw [hb'L]; simp)
+    simp only [hb'L, List.getElem_append_right (le_refl _), Nat.sub_self, List.getElem_cons_zero,
+      hb'sh, List.getD_append_right _ _ _ _ (le_of_eq hcnt), hcnt, List.getD_cons_zero, symVal] at this
+    exact this
+  obtain ⟨hs1, hs2⟩ := W.hsym b.L.length
+  refine apply_W hι C hcomp hdiv hdef W true h ha hgL hpos hep
+    (.inr ⟨rfl, .logK b.L.length 1 κ0 false, (s.getD b.L.length 0, bval), rfl, ?_, ?_, ?_, ?_⟩)
+  · rw [hstep]
+  · rw [hstep]
+  · rw [hstep]
+  · simp only [LedgerE.a, LedgerE.b, one_mul]
+    refine ⟨hs1, hκ0, hs2, hκF, ?_, ?_⟩
+    · rw [hsv]; exact S.Lg_mem _ hbP
+    · rw [hsv, S.E_Lg _ hbP]
+
 end BStepW
 
 end Risch.TB.W0
