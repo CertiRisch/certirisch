@@ -605,6 +605,7 @@ import Risch.GC.K.Rep
 import Risch.GC.K.RepExt
 import Risch.GC.K.PrinComplete
 import Risch.GC.K.SepRead
+import Risch.GC.K.PlaceInv
 import Risch.K0.Wrappers
 import Risch.GC.Div.Bridge
 import Risch.GC.Div.G3a
