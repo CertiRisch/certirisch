@@ -174,7 +174,7 @@ theorem buildFQ_undefined (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k))
       ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) C evW (X (r : ℂ)) e₀ s' rn
       (fun ps b => hasW (lastGo (cfFQ rep k (nEL e₀)) rn (e₀.mapC (cfFQ rep k (nEL e₀)).ι).subterms
         e₀.subterms ps b) = false) := by
-    intro C evW s' p ps b b' _ hI h hw'
+    intro C evW s' p ps b b' hI h hw'
     exfalso
     simp only [lastGo, h] at hI
     obtain ⟨⟨R, hR, -⟩, -⟩ := chain_prefix rn _ _ ps b'

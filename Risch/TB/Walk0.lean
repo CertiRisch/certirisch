@@ -1613,7 +1613,7 @@ theorem logRw_anns {sub : List (ExprK K)} {sub0 : List (ExprK K₀)} {b b' : BSt
 witness annotations at `p`. -/
 def FoldOK (cf : BCfg K₀ K) (κ'' : K₀ →+* L) (S : ExpLog L) (C : CExp L) (evW : LW K → L) (X : L)
     (e₀ : ExprK K₀) (s : List L) (rn : BRun K) (b : BSt K₀ K) (p : ℕ) : Prop :=
-      ∀ (c : ExprK K) (v : LvlK K b.s.n),
+      WInv cf κ'' S C evW X e₀ s b → ∀ (c : ExprK K) (v : LvlK K b.s.n),
       (e₀.mapC cf.ι).subterms[p]? = some (.log c) → b.s.get (posOf (e₀.mapC cf.ι).subterms c) = some v →
       v ≠ 0 → spanQS b.s.T.w (b.s.T.D v / v) = none →
       ∀ bb : BSt K₀ K, (splitIn b.base (decompLv b.s.n v).1).2.foldl
@@ -1754,7 +1754,7 @@ theorem bstep_W (hι : Function.Injective cf.ι) (hcomp : Compat S C) {b b' : BS
       subst h1 h2 h3 h4
       exact hwrap (logRw_W (b := ⟨b.s, b.anns, b.L, b.epos, bi, bg, bv, bm, bB⟩) hι hcomp hdiv hAR
         hdef (W.congr rfl rfl rfl rfl) hep hp' ‹_› h)
-    · obtain ⟨⟨Wb⟩, hbL, hbe, R, hR, hRp⟩ := hgen hbbW _ _ ‹_› ‹_› ‹_› ‹_› bb hfold'
+    · obtain ⟨⟨Wb⟩, hbL, hbe, R, hR, hRp⟩ := hgen hbbW W _ _ ‹_› ‹_› ‹_› ‹_› bb hfold'
       have hpb : ∀ pa ∈ bb.anns, pa.1 ≠ p ∨ ∃ u h, pa.2 = .genW u h := by
         intro pa hpa
         rw [hR] at hpa
@@ -1952,7 +1952,7 @@ theorem lastGo_AnnR (hι : Function.Injective cf.ι) (hdef : ∀ s' ∈ e₀.sub
 `Inv` (indexed by the positions still to walk) holds at: the push hypothesis of `bstep_W`. -/
 def PushOK (cf : BCfg K₀ K) (κ'' : K₀ →+* L) (S : ExpLog L) (C : CExp L) (evW : LW K → L) (X : L)
     (e₀ : ExprK K₀) (s : List L) (rn : BRun K) (Inv : List ℕ → BSt K₀ K → Prop) : Prop :=
-  ∀ p ps b b' (_ : WInv cf κ'' S C evW X e₀ s b), Inv (p :: ps) b →
+  ∀ p ps b b', Inv (p :: ps) b →
       bstep cf rn (e₀.mapC cf.ι).subterms e₀.subterms b p = .go b' → hasW b' = true →
       FoldOK cf κ'' S C evW X e₀ s rn b p
 
@@ -1996,7 +1996,7 @@ theorem walk_W (hι : Function.Injective cf.ι) (hcomp : Compat S C)
         lt_irrefl _ (hpos' pa hpa _ (hEp _ hE'))
       obtain ⟨⟨W'⟩, hep'⟩ := (bstep_W hι hcomp hdiv hAR hdef hshift W hep
         (fun pa hpa h' => lt_irrefl _ (h' ▸ hpos pa hpa p List.mem_cons_self)) h
-        (fun h' => hP p ps b b' W hW h h')).2
+        (fun h' => hP p ps b b' hW h h')).2
         (fun hi hlen' => by
           have hF := hfix b.L.length le_rfl (by rw [hLr, List.length_append]; omega)
           rw [hF, Gsym, dif_pos (by rw [hLr, List.length_append]; omega)]
@@ -2284,7 +2284,7 @@ theorem bstep_undef_W (hι : Function.Injective cf.ι) (hdef : ∀ s' ∈ e₀.s
          · obtain ⟨-, hno⟩ := pushF_fold_noW (cf := cf) _ _ p rn _ _ bf hfold'
            obtain ⟨h1, h2, h3, h4⟩ := hno hWf
            exact logRw_undef_W hι hdef hcomp hdiv (W.congr h1 h2 h3 h4) (h2 ▸ hAR) ‹_› h
-         · obtain ⟨⟨Wb⟩, -, -, R, hR, hRp⟩ := hF hWf _ _ ‹_› ‹_› ‹_› ‹_› bf hfold'
+         · obtain ⟨⟨Wb⟩, -, -, R, hR, hRp⟩ := hF hWf W _ _ ‹_› ‹_› ‹_› ‹_› bf hfold'
            exact logRw_undef_W hι hdef hcomp hdiv Wb (hR ▸ AnnR_genW hAR fun pa h => (hRp pa h).2) ‹_› h)
 
 end Exits

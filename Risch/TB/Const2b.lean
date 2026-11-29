@@ -100,7 +100,7 @@ theorem walk_const (hι : Function.Injective cf.ι) (C : CExp L) (hcomp : Compat
         lt_irrefl _ (hpos' pa hpa _ (hEp _ hE'))
       have hstep := bstep_W hι hcomp hdiv hAR hdef hshift W hep
         (fun pa hpa h' => lt_irrefl _ (h' ▸ hpos pa hpa p List.mem_cons_self)) h
-        (fun h' => hP p ps b b' W hW h h')
+        (fun h' => hP p ps b b' hW h h')
       obtain ⟨R2, hR2, hR2l⟩ := bstep_go_grow h
       have hR2l' : R2.length ≤ 1 := hR2l.trans (by split <;> simp)
       have hb'l : b'.L.length = b.L.length + R2.length := by rw [hR2, List.length_append]
