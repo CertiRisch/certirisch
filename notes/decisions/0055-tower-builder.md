@@ -2308,6 +2308,36 @@ builder `96e3628c`, compared with the run before the fallback (`p_tbdraft_s2fb.j
 - So no answer changes.
 
 
+#### 2b-ii progress (2026-11-29, branch `adr55-stage2bii`)
+
+Overnight instruction (the lead, 2026-11-28, verbatim):
+
+> Overnight: after 2b-i's gate passes, work through 2b-ii without
+> waiting for me: the constancy induction first, then the failing-step
+> lemma, TB-S6's undefined assembly, L3 + L4, L5, the after-witness
+> specialization, TB-S8's assembly. Stop only on: a failed gate; the
+> constancy induction turning up a second layer; any definition or
+> statement change; the 2,500-line checkpoint (report and stop there);
+> or the 5,000 trigger. Heavy runs only with the lock free (at most 8
+> jobs, nice 19). Write a short summary of where you stopped and why.
+
+2b-i's gate passed (merge `6487ad4`, record on `main` at `91647c2b`). Proved since then (no `sorry`;
+axioms `propext`, `Classical.choice`, `Quot.sound`; `lake build Risch` passes):
+
+- **The constancy induction** (`Risch/TB/Const2b.lean`, `d52afe90`), as in the paper argument above.
+  **No second layer.** The branch lemmas (`newE_W`, `logRw_W`, `bstep_W`) were restructured (`81818d50`)
+  to give the new entry's value (`NewVal`: `E` or `Lg` of a specialized constant) without the symbol
+  rule. `walk_const` walks up to entry `T` with the rule below `T`; `symbols_const` proves the strong
+  induction, taking the base specialization's existence as a hypothesis.
+- **The failing-step lemma and TB-S6's `undefined` clause** (`Risch/TB/S6Undef.lean`):
+  - `bstep_undef_anns`: a step refusing `undefined` carries a state extending the step's annotations;
+  - `lastGo_len`: a pass's ledger grows by at most one entry per exp/log position, so it is within `J`;
+  - `hP0_FQ`: the base specialization over `FQ` for constant symbol values;
+  - `buildFQ_undefined`: `buildFQ rep k e₀ = .error .undefined → ¬ ValidC e₀`, for every `rep`, `k`, `e₀`.
+
+  `buildFQ_refused_meaning_P` (TB-S6, pinned as a proposition) is not yet proved: its `rootOverLog`
+  clause is L5's.
+
 ## Signed off (2026-11-25): the confirmation of TB-S12 and the fixes before stage 2
 
 ### The lead's decision on v5's confirmation (2026-11-25), verbatim
