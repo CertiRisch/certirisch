@@ -73,4 +73,84 @@ theorem foldOK_cls (hι : Function.Injective φ) (κ : K₀ →+* ℂ) (r : ℝ)
       (nv_facts φ hφ κ r ha _ W).2.2⟩
   · exact .inr hcov
 
+section FQ
+
+/-- **In class, no pass refuses `undefined`** (with or without a witness generator): the walk at
+`cexpAn r` carries the exact specialization to the refusing step, whose formal zero would be the
+input's actual value, defined at `r`. -/
+theorem bpass_undef_cls (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (κ : FQ k →+* ℂ) (r : ℝ)
+    (hdef : e₀.Defined ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)))
+    (hch : ChainTrans (C := ℂ) ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) e₀)
+    (hsfIn : sfIn e₀ = true) {rn : BRun (FQ (k + nEL e₀))}
+    (hr : Reached (cfFQ rep k (nEL e₀)) (e₀.mapC (cfFQ rep k (nEL e₀)).ι).subterms e₀.subterms rn)
+    {bf : BSt (FQ k) (FQ (k + nEL e₀))}
+    (hp : bpass (cfFQ rep k (nEL e₀)) rn (e₀.mapC (cfFQ rep k (nEL e₀)).ι).subterms e₀.subterms [] []
+      (some []) = .fail .undefined bf) : False := by
+  have hι : Function.Injective (cfFQ rep k (nEL e₀)).ι := (liftHom k (nEL e₀)).injective
+  have hsf : ∀ y ∈ e₀.subterms, (sfShape y).2 = true := sfIn_sub hsfIn
+  obtain ⟨hscale, hlc⟩ := reached_scale (φ := liftHom k (nEL e₀)) hι κ (fun _ => rfl)
+    (fun y hy => ANZ.of_Pc hy) hdef hsf hch hr
+  have hshift := Ex.reached_shift hr
+  have hJt : cntEL (e₀.mapC (cfFQ rep k (nEL e₀)).ι).subterms
+      (e₀.mapC (cfFQ rep k (nEL e₀)).ι).subterms.length ≤ (cfFQ rep k (nEL e₀)).J := by
+    rw [cntEL_full, subterms_mapC hι, List.filter_map, List.length_map, nEL_eq]
+    apply le_of_eq; congr 1; apply List.filter_congr; intro y _; exact isEL_mapC _ y
+  have hloc := (ExprK.defined_iff _ _ _ e₀).mp hdef
+  have hκc : ∀ c, ((algebraMap ℂ (M (r : ℂ))).comp κ c)′ = 0 := fun c => by
+    rw [RingHom.comp_apply]; exact const_deriv (r : ℂ) (κ c)
+  have hdivS : ∀ a ∈ (cS r).A, ∀ d : ℕ, 0 < d → a / (d : M (r : ℂ)) ∈ (cS r).A :=
+    fun a ha d hd => cS_div r d hd a ha
+  set n := (e₀.mapC (cfFQ rep k (nEL e₀)).ι).subterms.length
+  have hp' := hp
+  unfold bpass at hp'
+  rcases bpass_go_last (cf := cfFQ rep k (nEL e₀)) rn _ _ _ _ with h1 | ⟨p, h1, -⟩
+  · rw [hp'] at h1; cases h1
+  rw [hp'] at h1
+  have hNJ := lastGo_len (cf := cfFQ rep k (nEL e₀)) rn (e₀.mapC (cfFQ rep k (nEL e₀)).ι).subterms
+    e₀.subterms n 0 ⟨StC.init, [], [], [], [], [], [], (some []).map fun L0 => (StC.init, [], L0), []⟩
+  rw [← List.range_eq_range', Nat.zero_add] at hNJ
+  have h0 : cntEL (e₀.mapC (cfFQ rep k (nEL e₀)).ι).subterms 0 = 0 := by simp [cntEL]
+  simp only [h0, List.length_nil, Nat.zero_add, Nat.add_zero] at hNJ
+  -- the class invariant along the pass, and the push hypothesis it gives
+  have hInv : ∀ p ps (b b' : BSt (FQ k) (FQ (k + nEL e₀))), InvC (liftHom k (nEL e₀)) κ r e₀ rn (p :: ps) b →
+      bstep (cfFQ rep k (nEL e₀)) rn (e₀.mapC (cfFQ rep k (nEL e₀)).ι).subterms e₀.subterms b p = .go b' →
+      InvC (liftHom k (nEL e₀)) κ r e₀ rn ps b' :=
+    fun p ps b b' hI h => invC_step hι κ r hdef hsf hscale hlc hI h
+  have hPS : ∀ s', PushOK (cfFQ rep k (nEL e₀)) ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r)
+      (Real.cexpAn (r : ℂ)) (evC (liftHom k (nEL e₀)) ((algebraMap ℂ (M (r : ℂ))).comp κ) (X (r : ℂ)))
+      (X (r : ℂ)) e₀ s' rn (InvC (liftHom k (nEL e₀)) κ r e₀ rn) := by
+    intro s' p ps b b' hI _ _
+    obtain ⟨m, k', -, hPI⟩ := hI
+    exact foldOK_cls hι κ r hdef hsf rfl hshift hPI s' p
+  have hW0 : InvC (liftHom k (nEL e₀)) κ r e₀ rn (List.range n)
+      ⟨StC.init, [], [], [], [], [], [], (some []).map fun L0 => (StC.init, [], L0), []⟩ :=
+    ⟨0, n, List.range_eq_range' .., pinv_start hκc κ rn _⟩
+  obtain ⟨s, hsl, hs⟩ := exists_fix (Gsym ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r)
+    (Real.cexpAn (r : ℂ)) (evC (liftHom k (nEL e₀)) ((algebraMap ℂ (M (r : ℂ))).comp κ) (X (r : ℂ)))
+    (X (r : ℂ)) e₀ (W0.lastGo (cfFQ rep k (nEL e₀)) rn (e₀.mapC (cfFQ rep k (nEL e₀)).ι).subterms
+      e₀.subterms (List.range n)
+      ⟨StC.init, [], [], [], [], [], [], (some []).map fun L0 => (StC.init, [], L0), []⟩))
+    (fun t s s' hag => Gsym_agree _ t s s' hag) _
+  have hP0 := fun σ hσc hσJ => hP0_FQ k (nEL e₀) ((algebraMap ℂ (M (r : ℂ))).comp κ) hκc σ hσc hσJ
+  have hsc := symbols_const (cf := cfFQ rep k (nEL e₀)) hι (Real.cexpAn (r : ℂ)) Real.compat_cS
+    hdivS hloc hshift (X_deriv _) hP0 (some []) _ hInv hPS hW0
+    (hNJ.trans hJt) s hsl (fun t ht => hs t (hsl ▸ ht))
+  obtain ⟨P0, hι0, hσ0⟩ := hP0 s hsc (fun i hi => List.getD_eq_default _ _ (by
+    have h4 : s.length ≤ nEL e₀ := hsl ▸ hNJ.trans hJt
+    omega))
+  obtain ⟨W0'⟩ := init_WInv (cf := cfFQ rep k (nEL e₀)) (e₀ := e₀) (Real.cexpAn (r : ℂ)) (X_deriv _)
+    hι0 hσ0 (some [])
+  obtain ⟨⟨WF⟩, -⟩ := walk_W hι Real.compat_cS hdivS hloc hshift s _ hInv (hPS s)
+    _ _ W0' (fun pa hpa => by cases hpa) rfl (by intro pa hpa; cases hpa) List.pairwise_lt_range hW0
+    (fun t _ ht => hs t (hsl ▸ ht))
+  obtain ⟨m, hPF, -⟩ := walk_all (φ := liftHom k (nEL e₀)) (liftHom k (nEL e₀)).injective κ (fun _ => rfl)
+    (fun y hy => ANZ.of_Pc hy) hdef hsf (fun c hc => cst_mem_mapC (liftHom k (nEL e₀)).injective hc)
+    (cf := cfFQ rep k (nEL e₀)) hscale hlc n 0 _ (pinv_start hκc κ rn _)
+  rw [← List.range_eq_range'] at hPF
+  exact bstep_undef_W hι hloc Real.compat_cS hdivS WF
+    (lastGo_AnnR hι hloc rn _ _ (fun pa hpa => by cases hpa)) h1.symm
+    (fun _ => foldOK_cls hι κ r hdef hsf rfl hshift hPF s p)
+
+end FQ
+
 end Risch.TB.L5
