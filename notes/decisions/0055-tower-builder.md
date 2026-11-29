@@ -2742,6 +2742,136 @@ The refuse-everything builder still fails exactly at `complete`.
 One negative-control run covers both changes (the run queued before the sign-off had not started; it
 was stopped and re-queued with TB-S8a's controls).
 
+#### The lead's instruction on 2b-ii-b's paper argument (2026-11-29), verbatim
+
+> Before 2b-ii-b's Lean: a short independent read-only review of the
+> paper argument (~/scratch/adr55/s2biib/paper.md) will run while the
+> negative-control run is queued; start the Lean only after it reports
+> no gap. Meanwhile proceed as planned: record the controls' output,
+> commit, gate adr55-stage2bii2, open the 2b-ii-b branch and put the
+> paper argument into the ADR.
+
+2b-ii-b's branch is `adr55-stage2biib` (worktree `~/scratch/wt-adr55s2biib`), opened from
+`adr55-stage2bii2` at `abbd28d7` while that branch's gate runs. The paper argument below is the
+reviewed text, verbatim. Its Lean waits for the review.
+
+#### 2b-ii-b: the after-witness specialization, paper argument (2026-11-29, before any Lean)
+
+**Goal (TB-S8).** On an in-class input, `buildFQ` returns a certificate. In class means: a real `κ`,
+`e₀` defined at `cS r`, `ChainTrans` there, and `sfIn e₀ = true`. A refusal comes from pass 1
+(`loopA`), and the fallback `pickC` never refuses (`buildFQ_ne_internal`). So TB-S8 is the claim that,
+in class, pass 1 refuses nothing. The refusals pass 1 can give, and their fates in class:
+
+| refusal | where | in class |
+|---|---|---|
+| `internal _` | `bstep`, `pickC` | never, on every input (`buildFQ_ne_internal`, 2a) |
+| `rootOverLog` | `bstep`'s exp node | excluded (`loopA_ne_root`, 2b-ii-a′) |
+| `outOfScope "not sfIn"` | `buildCT` | `sfIn e₀ = true` |
+| `outOfScope "fuel"` | `loopA` | `fuelOf_sufficient` (2a) |
+| `outOfScope "repeat"`, tower rescale | `loopStep` | no tower rescale in class (`reached_scale`, 2b-ii-a′) |
+| `outOfScope "repeat"`, re-basing | `loopStep` | a re-basing request is never charged (`bpass_rescaleE_fresh`, 2b) |
+| `outOfScope "repeat"`, split | `loopStep` | a split request lists unsplit positions (`bstep_rescaleS_fresh`); kind-2 charges are the `splitAt` positions (a `Reached` invariant, new, small) |
+| `undefined`, no witness generator in the pass | `bstep`, `logConstAnn` | `buildFQ_undefined` gives `¬ ValidC e₀`; the class gives `ValidC e₀` |
+| `undefined` after a witness generator: (A′)'s `outOfScope "undefined after a witness generator"` | `buildCT` | **this argument** |
+
+**Claim.** In class, a pass at reached choices never refuses `undefined` at a state whose annotations
+contain a witness generator.
+
+**Route.** Extend 2b-i's exact specialization (`WInv`, `walk_W`, the shadow, the symbols' rule
+`Gsym`) past witness generators. In class, the two values that 2b-i could not fix become determined
+by the input and the earlier symbols:
+- a witness generator's value;
+- a fresh log entry's symbol after a witness generator (alternative (4)).
+
+Then `bstep_undef_W`'s argument applies unchanged. Every formal zero the step refuses (`inv`, a
+negative `zpow`, `log` of `0`) specializes to the subterm's actual value, which is `0`, contradicting
+`LocalOK` at `r`. The `κ₀² = 1` exit of `logConstAnn` is unreachable after a witness generator: the
+fresh-entry branch comes first.
+
+**Step 1: which pieces get witness generators.** The split pushes a witness generator for a piece
+`u` only if `D(u)/u` is not in the generators' span (`pushF`). By argument (i)
+(`split_arg`, `QA`, 2b-ii-a), every pushed piece satisfies `PQ`: it is either
+- level 0, lifting to `u₀ ∈ K₀[x]` with `κ(u₀)(r) ≠ 0` (`NV`), or
+- `X` at an exp level `j`.
+
+The second kind is never pushed. There `D(u)/u = θⱼ′` is in the span, so `pushF` skips it. So every
+witness generator's piece is `u = ι(u₀)` at level 0, and its value at `r` is
+`û := κ''(u₀)(X)`. That is an analytic germ, nonzero at `r`, so `û ∈ (cS r).P`.
+
+**Step 2: the shadow's new cases.**
+- *A witness generator* (`genW u _`). Its value is `θ̂ := Lg(û)` and its radical is `ρ̂ := û`. The
+  invariant's generator clause holds:
+  - `θ̂ ∈ A`;
+  - `E(θ̂) = û`, by the `ExpLog` law on `P`;
+  - `θ̂′ = û′/û`, the image of the tower's `D(θ) = D(u)/u`.
+
+  The specialization of the extended level exists: it is 2b-i's `genL` extension with the argument
+  replaced by `u`, and `F P (u) = û` because `P` maps `x ↦ X` and `ι(c₀) ↦ κ''(c₀)`.
+  - The shadow needs `û` from the annotation alone. It reads `u₀` through `ι`'s injectivity (a
+    noncomputable preimage, used only in proofs).
+  - Off class this preimage need not exist. There the case is never used: TB-S8 assumes the class.
+- *A log rewrite after a witness generator* (`rwL N k m`, with `m` the fresh entry's unit vector and
+  the fresh entry `logK ℓ 1 κ false`). The tower sets the log node to `(Σ kⱼθⱼ + σ_ℓ)/N`. The
+  specialization must send it to the actual value `Lg(v̂)`, where `v̂` is the argument's actual
+  value, in `P` because the input is defined. So the symbol's value must be
+  `ŝ_ℓ := N·Lg(v̂) − Σ kⱼθ̂ⱼ`, not 2b-i's principal `Lg(κ̂)`, which differs from it by a branch
+  offset `2πi·m`. This is the point of alternative (4): the symbol absorbs the offsets. The rule
+  `Gsym` reads this value for entries created after the first witness generator, and 2b-i's rule
+  before it. `ŝ_ℓ` meets the ledger clause of the invariant:
+  - `ŝ_ℓ ∈ A`, since `A` is an additive group containing `Lg(P)` and every `θ̂ⱼ`;
+  - `E(ŝ_ℓ) = v̂ᴺ / Π ρ̂ⱼ^{kⱼ} = κ̂`, the entry's `b`, because `E` is a homomorphism and `E(θ̂ⱼ) = ρ̂ⱼ`;
+  - `ŝ_ℓ` is a constant: `ŝ_ℓ′ = N·v̂′/v̂ − Σ kⱼθ̂ⱼ′`, which is the image of `N·D(v)/v − Σ kⱼD(θⱼ)`.
+    That element is `0` in the tower: `spanQS` gave `D(v)/v = Σ (kⱼ/N)D(θⱼ)`, and `k = N·r`
+    exactly.
+
+  Constancy is what `symbols_const` needs, so the base specialization over `FQ` (`hP0_FQ`) still
+  exists. `ŝ_ℓ` reads only generators made before entry `ℓ`, whose values read only entries below
+  `ℓ`. So the rule is still a fixpoint in creation order (`exists_fix`, `Gsym_agree`).
+- *Exp nodes, `genL`, `rwE`, and plain nodes after a witness generator* are 2b-i's cases unchanged.
+  Their values read the shadow's `θ̂`, `ρ̂` and entries, which now include the witness generators'
+  values and the fresh entries.
+
+**Step 3: the walk.** `walk_W` drops its hypothesis `hasW (lastGo …) = false` and gains the class
+(`QA` along the walk, from `walk_all`'s `PInv`, which 2b-ii-a′ carries to the same states). The
+witness pushes (`pushF`'s fold) and the following `logRw` are the two new step cases. Every other
+case is 2b-i's.
+
+**Step 4: TB-S8's assembly.** Take the refusing pass that `loopA_fail` gives. By `reached_scale`
+(no tower scale) and `reached_shift` (no shift), it runs at choices where both walks apply: the
+class walk (`walk_all`) and the extended specialization walk. Rule out each row of the table above.
+
+**Design check.** Nothing here changes a definition or a statement:
+- the shadow, `Gsym` and `WInv` are proof-internal (`Walk0.lean`), not signed off;
+- TB-D5 is untouched (alternative (4)'s fresh entry is what makes Step 2's symbol well defined);
+- TB-S8's statement is the signed-off text.
+
+Two points could have raised a design question; neither does.
+- **Exp-level pieces.** A witness generator on an exp-level piece would make the tower irregular
+  (`log` of an exp generator). `pushF`'s span test excludes it, and 2b-ii-a′'s regularity
+  invariant already relies on that.
+- **The branch of the fresh symbol.** The value `N·Lg(v̂) − Σkθ̂` is a constant in `A` with the right
+  `E`, which is all the ledger's meaning (`LedgerValues`) asks.
+
+So no design question. Lean may start after the independent review reports no gap.
+
+**Estimate** (raw lines):
+
+| piece | lines |
+|---|---|
+| the shadow's `genW` case and the after-witness `rwL` rule in `Gsym` (with `Gsym_agree`) | 80–120 |
+| the `genW` visit under `WInv` (the `genL` extension with `u`, `û ∈ P` from `PQ`/`NV`) | 200–300 |
+| the witness pushes' fold under `WInv` | 100–180 |
+| `logRw` after a witness generator under `WInv` (the fresh entry: `E`-identity, `A`, constancy) | 200–300 |
+| `walk_W` without `hasW`, joined with the class walk; the `undefined` exits after a witness generator | 150–250 |
+| `symbols_const` for the after-witness symbols | 80–150 |
+| the split charges' `Reached` invariant (`"repeat"` at a split) | 40–80 |
+| TB-S8's assembly | 120–200 |
+| statement check (TB-S8 a theorem) and ADR | about 80 |
+| **total** | **1,050–1,660 raw** |
+
+With 2b-ii-a′'s calibration (its pieces landed within or near their estimates), that is under the
+2,500 trigger.
+
 ## Signed off (2026-11-25): the confirmation of TB-S12 and the fixes before stage 2
 
 ### The lead's decision on v5's confirmation (2026-11-25), verbatim
