@@ -196,7 +196,10 @@ theorem buildFQ_undefined (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k))
     _ hInvW (hPW _ _ _)
     _ _ W0 (fun pa hpa => by cases hpa) rfl (by intro pa hpa; cases hpa) List.pairwise_lt_range hWF
     (fun t _ ht => hs t (hsl ▸ ht))
-  exact bstep_undef_W hι hloc (compat_expC hdivS) (fun _ h => h) WF h1.symm hWf
+  exact bstep_undef_W hι hloc (compat_expC hdivS) hdivS WF
+    (lastGo_AnnR hι hloc rn _ _ (fun pa hpa => by cases hpa)) h1.symm (fun h => by
+      have h' : hasW bf = false := hWf
+      rw [h'] at h; cases h)
 
 end FQ
 

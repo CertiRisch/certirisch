@@ -1609,6 +1609,20 @@ theorem logRw_anns {sub : List (ExprK K)} {sub0 : List (ExprK K₀)} {b b' : BSt
   all_goals first | (cases h; done) | skip
   all_goals exact ⟨_, (apply_fields h).2.1⟩
 
+/-- (2b-ii-b) **The split's push fold at state `b`, position `p`, keeps the invariant**, adding only
+witness annotations at `p`. -/
+def FoldOK (cf : BCfg K₀ K) (κ'' : K₀ →+* L) (S : ExpLog L) (C : CExp L) (evW : LW K → L) (X : L)
+    (e₀ : ExprK K₀) (s : List L) (rn : BRun K) (b : BSt K₀ K) (p : ℕ) : Prop :=
+      ∀ (c : ExprK K) (v : LvlK K b.s.n),
+      (e₀.mapC cf.ι).subterms[p]? = some (.log c) → b.s.get (posOf (e₀.mapC cf.ι).subterms c) = some v →
+      v ≠ 0 → spanQS b.s.T.w (b.s.T.D v / v) = none →
+      ∀ bb : BSt K₀ K, (splitIn b.base (decompLv b.s.n v).1).2.foldl
+        (pushF cf (e₀.mapC cf.ι).subterms e₀.subterms p rn)
+        (.go ⟨b.s, b.anns, b.L, b.epos, b.isExp, b.gpos, b.ev, b.m0,
+          (splitIn b.base (decompLv b.s.n v).1).1⟩) = .go bb →
+      Nonempty (WInv cf κ'' S C evW X e₀ s bb) ∧ bb.L = b.L ∧ bb.epos = b.epos ∧
+        ∃ R, bb.anns = b.anns ++ R ∧ ∀ pa ∈ R, pa.1 = p ∧ ∃ u h, pa.2 = .genW u h
+
 /-- A log rewrite adds no witness generator. -/
 theorem hasW_logRw {sub : List (ExprK K)} {sub0 : List (ExprK K₀)} {b b' : BSt K₀ K} {p : ℕ}
     {c : ExprK K} (h : bstep.logRw cf sub sub0 b p c = .go b') (hw : hasW b = false) : hasW b' = false := by
@@ -1675,15 +1689,7 @@ theorem bstep_W (hι : Function.Injective cf.ι) (hcomp : Compat S C) {b b' : BS
     (W : WInv cf κ'' S C evW X e₀ s b) (hep : b.epos.length = b.L.length) {p : ℕ}
     (hpos : ∀ pa ∈ b.anns, pa.1 ≠ p)
     (h : bstep cf rn (e₀.mapC cf.ι).subterms e₀.subterms b p = .go b')
-    (hpush : hasW b' = true → ∀ (c : ExprK K) (v : LvlK K b.s.n),
-      (e₀.mapC cf.ι).subterms[p]? = some (.log c) → b.s.get (posOf (e₀.mapC cf.ι).subterms c) = some v →
-      v ≠ 0 → spanQS b.s.T.w (b.s.T.D v / v) = none →
-      ∀ bb : BSt K₀ K, (splitIn b.base (decompLv b.s.n v).1).2.foldl
-        (pushF cf (e₀.mapC cf.ι).subterms e₀.subterms p rn)
-        (.go ⟨b.s, b.anns, b.L, b.epos, b.isExp, b.gpos, b.ev, b.m0,
-          (splitIn b.base (decompLv b.s.n v).1).1⟩) = .go bb →
-      Nonempty (WInv cf κ'' S C evW X e₀ s bb) ∧ bb.L = b.L ∧ bb.epos = b.epos ∧
-        ∃ R, bb.anns = b.anns ++ R ∧ ∀ pa ∈ R, pa.1 = p ∧ ∃ u h, pa.2 = .genW u h) :
+    (hpush : hasW b' = true → FoldOK cf κ'' S C evW X e₀ s rn b p) :
     (∃ b₁, ∃ W₁ : WInv cf κ'' S C evW X e₀ s b₁, b₁.L = b.L ∧ NewVal W₁ b') ∧
     ((∀ hi : b.L.length < b'.L.length,
       b.L.length < (shadow κ'' S C evW X e₀ (padTo s b.L.length) b'.epos b'.anns).ent.length →
@@ -1931,21 +1937,24 @@ theorem Gsym_agree (F : BSt K₀ K) (t : ℕ) (s s' : List L) (h : AgreeBelow s 
     unfold padTo; congr 1; funext i; exact h i i.isLt
   simp only [Gsym, this]
 
+/-- `AnnR` along a pass. -/
+theorem lastGo_AnnR (hι : Function.Injective cf.ι) (hdef : ∀ s' ∈ e₀.subterms, s'.LocalOK κ'' S X)
+    (rn : BRun K) : ∀ (ps : List ℕ) (b : BSt K₀ K), AnnR κ'' S X e₀ b.anns →
+      AnnR κ'' S X e₀ (lastGo cf rn (e₀.mapC cf.ι).subterms e₀.subterms ps b).anns
+  | [], b, h => h
+  | p :: ps, b, h => by
+    simp only [lastGo]
+    cases hs : bstep cf rn (e₀.mapC cf.ι).subterms e₀.subterms b p with
+    | go b' => exact lastGo_AnnR hι hdef rn ps b' (bstep_AnnR hι hdef hs h)
+    | _ => exact h
+
 /-- (2b-ii-b) **The split's pushes keep the invariant along a pass**, for the states an invariant
 `Inv` (indexed by the positions still to walk) holds at: the push hypothesis of `bstep_W`. -/
 def PushOK (cf : BCfg K₀ K) (κ'' : K₀ →+* L) (S : ExpLog L) (C : CExp L) (evW : LW K → L) (X : L)
     (e₀ : ExprK K₀) (s : List L) (rn : BRun K) (Inv : List ℕ → BSt K₀ K → Prop) : Prop :=
   ∀ p ps b b' (_ : WInv cf κ'' S C evW X e₀ s b), Inv (p :: ps) b →
       bstep cf rn (e₀.mapC cf.ι).subterms e₀.subterms b p = .go b' → hasW b' = true →
-      ∀ (c : ExprK K) (v : LvlK K b.s.n),
-      (e₀.mapC cf.ι).subterms[p]? = some (.log c) → b.s.get (posOf (e₀.mapC cf.ι).subterms c) = some v →
-      v ≠ 0 → spanQS b.s.T.w (b.s.T.D v / v) = none →
-      ∀ bb : BSt K₀ K, (splitIn b.base (decompLv b.s.n v).1).2.foldl
-        (pushF cf (e₀.mapC cf.ι).subterms e₀.subterms p rn)
-        (.go ⟨b.s, b.anns, b.L, b.epos, b.isExp, b.gpos, b.ev, b.m0,
-          (splitIn b.base (decompLv b.s.n v).1).1⟩) = .go bb →
-      Nonempty (WInv cf κ'' S C evW X e₀ s bb) ∧ bb.L = b.L ∧ bb.epos = b.epos ∧
-        ∃ R, bb.anns = b.anns ++ R ∧ ∀ pa ∈ R, pa.1 = p ∧ ∃ u h, pa.2 = .genW u h
+      FoldOK cf κ'' S C evW X e₀ s rn b p
 
 /-- **The walk along a pass before the first witness generator**: from an invariant state, the
 pass's last `go` state keeps the invariant, given the symbols' values by the rule. -/
@@ -2041,9 +2050,20 @@ theorem logConstAnn_undef {b : BSt K₀ K} {N : ℕ} {k : List ℤ} {κ : K}
     | exact ⟨_, hsq, hne, .inr ⟨_, hchk.2⟩⟩
     | exact ⟨_, hsq, hne, .inl rfl⟩
 
+/-- `logConstAnn`'s `undefined` only without a witness generator. -/
+theorem logConstAnn_undef_noW {b : BSt K₀ K} {N : ℕ} {k : List ℤ} {κ : K}
+    (h : logConstAnn cf b N k κ = .error .undefined) : hasW b = false := by
+  unfold logConstAnn at h
+  dsimp only at h
+  split at h
+  · split at h <;> simp at h
+  · unfold hasW
+    rename_i hng
+    exact Bool.eq_false_iff.mpr hng
+
 /-- The exp entries' symbols are read in `P`. -/
 theorem exSym_P {b : BSt K₀ K} (W : WInv cf κ'' S C evW X e₀ s b) (hcomp : Compat S C)
-    (hCS : ∀ x ∈ C.A, x ∈ S.A) :
+    (hCS : ∀ i (hi : i < b.L.length), F W.P (LvlK.cst b.s.n (b.L[i].a cf.σ)) ∈ S.A) :
     ∀ x ∈ b.L.zipIdx.filterMap (fun ei => match ei.1 with
         | .expK j _ => some (ei.2, cf.σ.getD j 0) | _ => none),
       LvlK.cst b.s.n x.2 ∈ W.P.A ∧ F W.P (LvlK.cst b.s.n x.2) ∈ S.P := by
@@ -2055,10 +2075,11 @@ theorem exSym_P {b : BSt K₀ K} (W : WInv cf κ'' S C evW X e₀ s b) (hcomp : 
   | expK j a =>
     simp only [Option.some.injEq] at hx
     subst hx
-    obtain ⟨-, h2, -, -, h5, h6⟩ := W.hled i hi
+    obtain ⟨-, h2, -, -, -, h6⟩ := W.hled i hi
+    have h5 := hCS i hi
     rw [← he] at h2 h5 h6
-    have hm := S.E_mem _ (hCS _ h5)
-    rw [← hcomp.hE _ (hCS _ h5), h6] at hm
+    have hm := S.E_mem _ h5
+    rw [← hcomp.hE _ h5, h6] at hm
     exact ⟨h2, hm⟩
 
 theorem prodE_P {b : BSt K₀ K} (W : WInv cf κ'' S C evW X e₀ s b) :
@@ -2077,8 +2098,8 @@ theorem prodE_P {b : BSt K₀ K} (W : WInv cf κ'' S C evW X e₀ s b) :
 /-- **The `κ₀ = −1` exit is unreachable** at an invariant state: `κ̂ = b̂ᴺ/Πρ̂ᵏ` and the exp
 symbols are in `P`, so `κ̂₀` is, and `−1 ∉ P`. -/
 theorem logRw_undef_W (hι : Function.Injective cf.ι) (hdef : ∀ s' ∈ e₀.subterms, s'.LocalOK κ'' S X)
-    (hcomp : Compat S C) (hCS : ∀ x ∈ C.A, x ∈ S.A)
-    {b bf : BSt K₀ K} (W : WInv cf κ'' S C evW X e₀ s b) {p : ℕ} {c : ExprK K}
+    (hcomp : Compat S C) (hdiv : ∀ a ∈ S.A, ∀ d : ℕ, 0 < d → a / (d : L) ∈ S.A)
+    {b bf : BSt K₀ K} (W : WInv cf κ'' S C evW X e₀ s b) (hAR : AnnR κ'' S X e₀ b.anns) {p : ℕ} {c : ExprK K}
     (hn : (e₀.mapC cf.ι).subterms[p]? = some (.log c))
     (h : bstep.logRw cf (e₀.mapC cf.ι).subterms e₀.subterms b p c = .fail .undefined bf) : False := by
   have _ : CharZero L := (RingHom.charZero_iff κ''.injective).mp inferInstance
@@ -2099,6 +2120,7 @@ theorem logRw_undef_W (hι : Function.Injective cf.ι) (hdef : ∀ s' ∈ e₀.s
   rename_i w hl
   simp only [BR.fail.injEq] at h
   obtain ⟨rfl, -⟩ := h
+  have hw : hasW b = false := logConstAnn_undef_noW hl
   obtain ⟨κ0, hsq, hne, hk0⟩ := logConstAnn_undef hl
   have hm1 : κ0 = -1 := by
     have : (κ0 - 1) * (κ0 + 1) = 0 := by ring_nf; rw [hsq]; ring
@@ -2113,7 +2135,7 @@ theorem logRw_undef_W (hι : Function.Injective cf.ι) (hdef : ∀ s' ∈ e₀.s
   obtain ⟨hv, hvv⟩ := W.child hι hn₀ (by simp [ExprK.children]) hg
   have hρ : ∀ j, b.s.T.rad j ∈ W.P.A := fun j => (W.hθ j).2.1
   have hρP : ∀ j, F W.P (b.s.T.rad j) ∈ S.P := fun j => by
-    have hA := hCS _ (W.hθ j).2.2.2.2.1
+    have hA := (W.real hdiv hAR hw).1 j
     rw [← (W.hθ j).2.2.2.2.2, hcomp.hE _ hA]; exact S.E_mem _ hA
   obtain ⟨hR0, hR0v⟩ := radProd_memF W.P (vecOf (List.map (fun j => ((denL r : ℚ) * r j).num)
     (List.finRange b.s.n)) b.s.n) hρ (fun j => S.P_ne_zero _ (hρP j))
@@ -2134,7 +2156,7 @@ theorem logRw_undef_W (hι : Function.Injective cf.ι) (hdef : ∀ s' ∈ e₀.s
   have hκ0P : F W.P (LvlK.cst b.s.n κ0) ∈ S.P := by
     rcases hk0 with rfl | ⟨n, hn'⟩
     · exact hκP
-    · obtain ⟨hE0, hEP⟩ := prodE_P W _ (exSym_P W hcomp hCS) n
+    · obtain ⟨hE0, hEP⟩ := prodE_P W _ (exSym_P W hcomp (W.real hdiv hAR hw).2) n
       obtain ⟨hEi, hEiv⟩ := inv_mem hE0 (S.P_ne_zero _ hEP)
       have : LvlK.cst b.s.n κ0 = LvlK.cst b.s.n κ * (LvlK.cst b.s.n
           ((List.filterMap (fun ei => match ei.1 with
@@ -2232,9 +2254,10 @@ theorem apply_ne_undef {sub : List (ExprK K)} {sub0 : List (ExprK K₀)} {b bf :
 
 /-- **No `undefined` refusal at an invariant state.** -/
 theorem bstep_undef_W (hι : Function.Injective cf.ι) (hdef : ∀ s' ∈ e₀.subterms, s'.LocalOK κ'' S X)
-    (hcomp : Compat S C) (hCS : ∀ x ∈ C.A, x ∈ S.A) {rn : BRun K} {b bf : BSt K₀ K} (W : WInv cf κ'' S C evW X e₀ s b) {p : ℕ}
+    (hcomp : Compat S C) (hdiv : ∀ a ∈ S.A, ∀ d : ℕ, 0 < d → a / (d : L) ∈ S.A) {rn : BRun K}
+    {b bf : BSt K₀ K} (W : WInv cf κ'' S C evW X e₀ s b) (hAR : AnnR κ'' S X e₀ b.anns) {p : ℕ}
     (h : bstep cf rn (e₀.mapC cf.ι).subterms e₀.subterms b p = .fail .undefined bf)
-    (hWf : hasW bf = false) : False := by
+    (hF : hasW bf = true → FoldOK cf κ'' S C evW X e₀ s rn b p) : False := by
   unfold bstep at h
   dsimp only at h
   repeat' (split at h)
@@ -2243,7 +2266,7 @@ theorem bstep_undef_W (hι : Function.Injective cf.ι) (hdef : ∀ s' ∈ e₀.s
     | (apply undef_inv hι hdef W <;> assumption)
     | (apply undef_zpow hι hdef W <;> assumption)
     | (apply undef_log hι hdef W <;> assumption)
-    | exact logRw_undef_W hι hdef hcomp hCS W ‹_› h
+    | exact logRw_undef_W hι hdef hcomp hdiv W hAR ‹_› h
     | exact apply_ne_undef h
     | exact apply_ne_undef (‹BSt.apply _ _ _ _ _ _ _ _ _ _ _ _ = _›.trans h)
     | skip
@@ -2257,9 +2280,12 @@ theorem bstep_undef_W (hι : Function.Injective cf.ι) (hdef : ∀ s' ∈ e₀.s
       | (rename_i bb _
          have hbf := logRw_fail_st h
          subst hbf
-         obtain ⟨-, hno⟩ := pushF_fold_noW (cf := cf) _ _ p rn _ _ bf hfold'
-         obtain ⟨h1, h2, h3, h4⟩ := hno hWf
-         exact logRw_undef_W hι hdef hcomp hCS (W.congr h1 h2 h3 h4) ‹_› h)
+         cases hWf : hasW bf
+         · obtain ⟨-, hno⟩ := pushF_fold_noW (cf := cf) _ _ p rn _ _ bf hfold'
+           obtain ⟨h1, h2, h3, h4⟩ := hno hWf
+           exact logRw_undef_W hι hdef hcomp hdiv (W.congr h1 h2 h3 h4) (h2 ▸ hAR) ‹_› h
+         · obtain ⟨⟨Wb⟩, -, -, R, hR, hRp⟩ := hF hWf _ _ ‹_› ‹_› ‹_› ‹_› bf hfold'
+           exact logRw_undef_W hι hdef hcomp hdiv Wb (hR ▸ AnnR_genW hAR fun pa h => (hRp pa h).2) ‹_› h)
 
 end Exits
 
