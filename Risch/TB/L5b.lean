@@ -55,4 +55,58 @@ theorem isExpAt_unlift : ∀ {n : ℕ} {T₀ : TowerK K₀ n} {T : TowerK K n}, 
     · exact Or.inl rfl
     · exact Or.inr (isExpAt_unlift hT h)
 
+section Pow
+
+variable {z₀ : ℂ} {κ'' : K₀ →+* M z₀} {S : Risch.Build.ExpLog (M z₀)} {e₀ : ExprK K₀}
+
+/-- A common denominator: `aⱼ = N·rⱼ` integral. -/
+theorem common_den {n : ℕ} (r : Fin n → ℚ) : ∃ N : ℕ, N ≠ 0 ∧ ∃ a : Fin n → ℤ, ∀ j, (a j : ℚ) = N * r j := by
+  refine ⟨∏ j, (r j).den, Finset.prod_ne_zero_iff.mpr fun j _ => (r j).den_nz,
+    fun j => (((∏ i, (r i).den) / (r j).den : ℕ) : ℤ) * (r j).num, fun j => ?_⟩
+  have hd : (r j).den ∣ ∏ i, (r i).den := Finset.dvd_prod_of_mem _ (Finset.mem_univ j)
+  have hN : ((∏ i, (r i).den : ℕ) : ℚ) = (((∏ i, (r i).den) / (r j).den : ℕ) : ℚ) * (r j).den := by
+    exact_mod_cast (Nat.div_mul_cancel hd).symm
+  rw [hN, mul_assoc, Rat.den_mul_eq_num, Int.cast_mul, Int.cast_natCast]
+
+/-- **The exp value is a radical product** (L5's first step): from `D v = Σ rⱼ wⱼ`, the actual
+`ŷ = E(b̂)` satisfies `ŷᴺ = γ · Π φ₀(radⱼ)^{N rⱼ}`. -/
+theorem l5_pow (hι : Function.Injective φ) {s : StC K} (I : RI φ κ'' S e₀ s) {p : ℕ} {b₀ : ExprK K₀}
+    (hn₀ : e₀.subterms[p]? = some (.exp b₀))
+    (hsh : (sfShape b₀).1 = .P ∨ (sfShape b₀).1 = .S ∨ (sfShape b₀).1 = .C)
+    {v : LvlK K s.n} (hg : s.get (posOf (e₀.mapC φ).subterms (b₀.mapC φ)) = some v) {r : Fin s.n → ℚ}
+    (hr : spanQS s.T.w (s.T.D v) = some r) (hdA : b₀.eval κ'' S (X z₀) ∈ S.A) {N : ℕ} (hN : N ≠ 0)
+    {a : Fin s.n → ℤ} (ha : ∀ j, (a j : ℚ) = N * r j) :
+    ∃ γ : ℂ, γ ≠ 0 ∧ S.E (b₀.eval κ'' S (X z₀)) ^ N = cc z₀ γ * ∏ j, I.φ₀ (I.T₀.rad j) ^ a j := by
+  obtain ⟨h₁, -, -⟩ := I.child hι hn₀ (by simp [ExprK.children]) hg
+  obtain ⟨v₀, c₁, γ₁, hv₀, he⟩ := h₁.Sv hsh
+  -- the derivative identity over `K₀`
+  have hD0 : I.T₀.D v₀ = combQK r I.T₀.w := by
+    apply (LvlK.mapRH φ s.n).injective
+    rw [I.lift.D, mapRH_combQK]
+    have := (spanQS_spec s.T.w (s.T.D v)).1 r hr
+    rw [hv₀, Derivation.map_add, Risch.StructureK.D_cst, add_zero] at this
+    rw [← this]
+    congr 1; funext j; exact I.lift.w j
+  have hρ : ∀ j, I.φ₀ (I.T₀.rad j) ≠ 0 := fun j =>
+    (_root_.map_ne_zero I.φ₀).mpr (TowerK.rad_specS I.T₀ j).1
+  have hy0 : S.E (b₀.eval κ'' S (X z₀)) ≠ 0 := S.P_ne_zero _ (S.E_mem _ hdA)
+  obtain ⟨γ, hγ⟩ := pow_eq_const_mul_zprod a (fun j => I.φ₀ (I.T₀.rad j)) hρ hN (y := S.E _) (by
+    rw [S.deriv_E _ hdA, he, Derivation.map_add, cc_deriv, add_zero, ← I.hD, hD0]
+    congr 1
+    unfold combQK
+    rw [map_sum]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    rw [map_mul, map_ratCast, ha j]
+    obtain ⟨h0, hDr⟩ := TowerK.rad_specS I.T₀ j
+    have hw : I.T₀.w j = I.T₀.D (I.T₀.rad j) / I.T₀.rad j := by rw [hDr, mul_div_cancel_right₀ _ h0]
+    rw [hw, map_div₀, I.hD]
+    push_cast
+    field_simp)
+  refine ⟨γ, fun h0 => ?_, hγ⟩
+  rw [h0] at hγ
+  simp only [cc, map_zero, zero_mul] at hγ
+  exact hy0 (pow_eq_zero_iff hN |>.mp hγ)
+
+end Pow
+
 end Risch.TB.L5
