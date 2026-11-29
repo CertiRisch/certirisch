@@ -1,4 +1,5 @@
 import Risch.G5.RedPrim
+import Risch.K0.G5Compat
 
 /-!
 # G5c milestone 2 (C2g): D-S3e, `red(div a) = div(ā)` (signed off)
@@ -49,22 +50,20 @@ section Facts
 variable (C : Curve) [Fact (Irreducible C.toPolyK)]
 
 lemma Place.val_mul' (v : Place C) (x y : FF C) :
-    Place.val C v (x * y) = Place.val C v x * Place.val C v y := by
-  rcases v with v | w <;> simp [Place.val, map_mul]
+    Place.val C v (x * y) = Place.val C v x * Place.val C v y :=
+ by
+  simpa only [Risch.K0.Wrap.placeVal_eq] using Risch.G5.K.Place.val_mul'K C v x y
 
-lemma Place.val_ne_zero' (v : Place C) {x : FF C} (hx : x ≠ 0) : Place.val C v x ≠ 0 := by
-  rcases v with v | w
-  · exact (Valuation.ne_zero_iff _).2 hx
-  · show w.1.valuation (FF C.atInf) (phiInf C x) ≠ 0
-    exact (Valuation.ne_zero_iff _).2 ((map_ne_zero_iff _ (phiInf C).injective).2 hx)
+lemma Place.val_ne_zero' (v : Place C) {x : FF C} (hx : x ≠ 0) : Place.val C v x ≠ 0 :=
+ by
+  simpa only [Risch.K0.Wrap.placeVal_eq] using Risch.G5.K.Place.val_ne_zero'K C v hx
 
 lemma overPl_onCurve {f : PQ} (v : Place C) (P : PtK 𝕂) (h : OverPl (p := p) C f v P) :
-    onCurveK C.n (toKK (p := p) (CPolynomial.toPoly f)) P := by
-  rcases v with v | w <;> rcases P with _ | ⟨ξ, η⟩
-  · exact (show False from h).elim
-  · exact ((overPl_inl_iff C v ξ η).1 h).1
-  · trivial
-  · exact (show False from h).elim
+    onCurveK C.n (toKK (p := p) (CPolynomial.toPoly f)) P :=
+ by
+  have := Risch.G5.K.overPl_onCurveσ C (Risch.G5.K.embσ (algebraMap ℚ ℚ_[p])) v P
+    ((Risch.K0.G5C.overPlσ_iff C f v P).2 h)
+  rwa [Risch.K0.G5C.toKKσ_eq] at this
 
 lemma redPoly_zero : redPoly (p := p) (0 : ℚ[X]) = 0 := by
   have h := redPoly_map_int (p := p) 0

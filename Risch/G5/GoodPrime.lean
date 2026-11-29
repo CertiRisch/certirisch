@@ -2,6 +2,9 @@ import Risch.G5.Det
 import Risch.G5.HoloCount
 import Risch.G5.TaylorPrefix
 import Mathlib.NumberTheory.PrimesCongruentOne
+import Risch.G5.K.GoodPrime
+import Risch.K0.G5Compat
+import Risch.K0.DivToK
 
 /-!
 # ADR 0038 G5b: G5-S10 (T20′), good primes where the rank check passes exist
@@ -9,7 +12,7 @@ import Mathlib.NumberTheory.PrimesCongruentOne
 For a superelliptic curve in scope and a non-Weierstrass rational point `A` (`nonWeier5`: the
 `g × g` Taylor matrix `M` is nonsingular over `ℚ`), the first `d` rows of `M⁻¹` are an exact left
 inverse of the first `d` columns of `M` (`d ≤ g`), which are `taylorM … d`
-(`sget_taylorRow_mono`). Every prime `p ≡ 1 (mod n)` above all denominators and numerators involved
+(`Risch.G5.K.sget_taylorRow_monoK`). Every prime `p ≡ 1 (mod n)` above all denominators and numerators involved
 (`Nat.exists_prime_gt_modEq_one`) is eligible, makes `A` integral and non-branch, and makes these
 exact left inverses `p`-integral.
 -/
@@ -59,11 +62,6 @@ private lemma zip_range_sum (h : List ℚ → ℚ) : ∀ (M : List (List ℚ)) (
     have := zip_range_sum h rs (φ ∘ Nat.succ)
     simpa [Function.comp_def] using this
 
-lemma getD_taylorM (n : ℕ) (f : PQ) (xA yA : ℚ) (K i : ℕ) (hi : i < (holoIdx n f.natDegree).length) :
-    (taylorM n f xA yA K).getD i [] = taylorRow n f xA yA K ((holoIdx n f.natDegree)[i]) := by
-  unfold taylorM
-  rw [List.getD_eq_getElem _ _ (by simpa using hi), List.getElem_map]
-
 /-! ### The exact left inverse -/
 
 section LeftInv
@@ -84,27 +82,8 @@ noncomputable def invL (g d : ℕ) : List (List ℚ) :=
 lemma invL_mul (g d : ℕ) (hd : d ≤ g) (hlen : (holoIdx n f.natDegree).length = g)
     (hdet : (tayMat n f xA yA g).det ≠ 0) (a b : ℕ) (ha : a < d) (hb : b < d) :
     ((((invL n f xA yA g d).getD a []).zip (taylorM n f xA yA d)).map
-      fun lr => lr.1 * sget lr.2 b).sum = if a = b then 1 else 0 := by
-  have hMlen : (taylorM n f xA yA d).length = g := by simp [taylorM, hlen]
-  have hrow : (invL n f xA yA g d).getD a [] = (List.range g).map (invEnt n f xA yA g a) := by
-    unfold invL
-    rw [List.getD_eq_getElem _ _ (by simpa using ha), List.getElem_map, List.getElem_range]
-  rw [hrow, ← hMlen, zip_range_sum (fun r => sget r b), hMlen, sum_range_list]
-  have hinv := Matrix.nonsing_inv_mul (tayMat n f xA yA g) (isUnit_iff_ne_zero.2 hdet)
-  have hab := congrFun (congrFun hinv ⟨a, by omega⟩) ⟨b, by omega⟩
-  rw [Matrix.mul_apply, Matrix.one_apply] at hab
-  have hab' : (if (⟨a, by omega⟩ : Fin g) = ⟨b, by omega⟩ then (1 : ℚ) else 0) =
-      if a = b then 1 else 0 := by
-    by_cases h : a = b <;> simp [h, Fin.ext_iff]
-  rw [← hab', ← hab]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  have hi : (i : ℕ) < (holoIdx n f.natDegree).length := by omega
-  unfold invEnt
-  simp only [show a < g ∧ (i : ℕ) < g from ⟨by omega, i.2⟩]
-  congr 1
-  unfold tayMat toMatQ
-  rw [Matrix.of_apply, getD_taylorM _ _ _ _ _ _ hi, getD_taylorM _ _ _ _ _ _ hi]
-  exact sget_taylorRow_mono n f xA yA d g hd _ b hb
+      fun lr => lr.1 * sget lr.2 b).sum = if a = b then 1 else 0 :=
+  Risch.G5.K.invL_mulK n f xA yA g d hd hlen hdet a b ha hb
 
 end LeftInv
 
@@ -231,7 +210,13 @@ theorem exists_good_prime5 (C : Curve) (f : PQ) (hf : superF C = some f)
     ∃ p, B < p ∧ goodRed5 p C.n f gw = true ∧ pInt p xA = true ∧ pUnit p yA = true ∧
       ∀ d, 1 ≤ d → d ≤ supGenus C.n f.natDegree →
         ∃ L, leftInvP p L (taylorM C.n f xA yA d) d = true := by
-  obtain ⟨p, h1, h2, h3, h4, h5⟩ := exists_good_prime5_inv C f hf hs xA yA hA hy gw hgw hW B
-  exact ⟨p, h1, h2, h3, h4, fun d hd1 hdg => ⟨_, h5 d hd1 hdg⟩⟩
+  obtain ⟨p, R, hB, hR, h1, h2, h3, h4⟩ := Risch.G5.K.exists_good_prime5K Risch.GC.K.degOnePrimeQ
+    C f hf ((Risch.K0.G5C.inScope5K_eq C).trans hs) xA yA hA hy ⟨gw.s, gw.t⟩ hgw ((Risch.K0.G5C.nonWeier5K_eq _ _ _ _).trans hW) B
+  obtain ⟨rfl, hpr⟩ := Risch.K0.G5C.atPrime_some hR
+  have : Fact p.Prime := ⟨hpr⟩
+  refine ⟨p, hB, (Risch.K0.G5C.goodRed5K_eq _ _ _).symm.trans h1, (Risch.K0.G5C.pIntK_eq _).symm.trans h2, (Risch.K0.G5C.pUnitK_eq _).symm.trans h3,
+    fun d hd1 hd2 => ?_⟩
+  obtain ⟨L, hL⟩ := h4 d hd1 hd2
+  exact ⟨L, by rw [← Risch.K0.G5C.leftInvPK_eq, ← Risch.K0.G5C.taylorMK_eq]; exact hL⟩
 
 end Risch.G5
