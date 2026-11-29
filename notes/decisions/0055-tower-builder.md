@@ -2147,6 +2147,87 @@ already have the shape this needs.
 That is about **330–380** more, so 2b-i would end at about 6,000–6,050 lines. Per the lead's
 instruction this is the final trigger, so 2b-i is stopped here to reassess.
 
+> Decision: option (2). Close 2b-i with what's proved (the walk before
+> the first witness generator, the undefined exits, bstep_undef_W once
+> committed after a green build with the lock free); TB-S6's undefined
+> clause stays pinned as a proposition through 2b-i's gate. Write 2b-i's
+> statement check and stop for trust-base sign-off before its gate.
+> Move the constancy induction (entry by entry, base specialization
+> from s_{<t}, zeros above t), the failing-step extension lemma and
+> TB-S6's undefined assembly to 2b-ii. 2b-ii's trigger becomes 5,000
+> lines, checkpoint at ~2,500, with its estimates scaled by 2b-i's ~15%
+> calibration; write the constancy induction's paper argument in the
+> ADR before any Lean.
+
+(the lead, 2026-11-28, verbatim)
+
+#### The constancy induction (2b-ii; paper argument, before any Lean)
+
+**Setting.** Fix an input `e₀` defined at `(κ, r)` (`RealK κ`), the configuration `cf = cfFQ rep k J`,
+a refusing pass at reached choices with no shifts, and its last `go` state `F = lastGo …`, which has no
+witness generator (`buildC_undefined`, `bpass_go_last`). Let `N = F.L.length`, `L = M(r)`,
+`S = cS r`, and write `G_t(s) = Gsym … F t s` for the rule. Write `s^{(t)}` for `s` truncated below `t`,
+padded with zeros.
+
+**Claim.** There is a vector `s` with these two properties:
+
+- (a) `s_t = G_t(s)` for every `t < N`;
+- (b) every `s_t` is a constant of `L` (`s_t′ = 0`).
+
+**Construction.** Define `s` by recursion on `t`: `s_t := G_t(s^{(t)})`. This is the recursion of
+`exists_fix`. By `Gsym_agree`, `G_t` depends only on `s` below `t`, so (a) holds.
+
+**Proof of (b), by strong induction on `t < N`.** Assume `s_0, …, s_{t−1}` are constants.
+
+1. **The base specialization.** The vector `σ := s^{(t)}` has constant entries: the first `t` by the
+   induction hypothesis, and zeros above. So `exists_psi` (with values in `L`) and `exists_locSpec`
+   give a base specialization `P0_t` of `K'` with `ι c₀ ↦ κ'' c₀` and `σᵢ ↦ σ_i`. Its derivative
+   condition holds because every generator of the subring has a constant image.
+2. **The walk up to entry `t`'s creation.** Let `b_t` be the chain state just before the visit that
+   creates entry `t` (so `b_t.L.length = t`), and `b'_t` the state after it. From `P0_t`,
+   `SpecInvR.init` gives the initial invariant. The walk (`walk_W` with `bstep_W`) reaches `b_t`, and
+   then the creating step. Along the way the symbol rule is needed only for entries `< t`, where
+   `σ` agrees with `s`, so the rule holds: `σ_i = s_i = G_i(s) = G_i(σ)`, the last step by
+   `Gsym_agree` since `σ` and `s` agree below `i`.
+   - **Needed change.** `walk_W` currently asks for the rule at every entry of the final state. It
+     must be restated to walk only up to a given ledger length (here `t`). The creating step itself
+     needs the rule at `t` only for its new entry's *symbol*. For constancy we need the entry's
+     *constant* `â_t` or `κ̂_t`, which the step produces without that rule.
+3. **The constant is a constant.** At the creating visit, the invariant at `b_t` (with `P0_t`) gives
+   the new entry's constant as a specialized value:
+   - for an exp entry, `F P (cst a_t) = â_t`, the shadow's `(b̂ − Σkⱼθ̂ⱼ)/d` computed with `σ`;
+   - for a log entry, `F P (cst κ₀) = κ̂_t`, the shadow's `b̂ᴺ/(Πρ̂ᵏ·ΠB̂ᵐ)`.
+
+   A value of `cst c` under a `D`-compatible local specialization has derivative
+   `F P (D (cst c)) = F P 0 = 0`. So `â_t′ = 0`, and `κ̂_t′ = 0`.
+4. **The symbol's value is a constant.** `s_t = G_t(σ)` is `S.E(â_t)` or `S.Lg(κ̂_t)`. By
+   `deriv_E`, `S.E(â)′ = â′ · S.E(â) = 0`. By `deriv_Lg`, `S.Lg(κ̂)′ = κ̂′/κ̂ = 0`, with `κ̂_t ∈ S.P`
+   (positivity, as in `logRw_W`). So `s_t` is a constant.
+
+**Then the TB-S6 assembly** builds `P0` from the full `s`, whose entries are all constants by (b).
+The full walk (`walk_W`) reaches `F` with the invariant, the rule holding by (a). The refusing step is
+`bstep F p = .fail .undefined bf` with `hasW bf = false`, and `bstep_undef_W` refutes it. So
+`¬ ValidC e₀` holds whenever the run refuses `undefined`.
+
+**What the steps above rely on:**
+
+- the shadow's value at `t` is computed from the prefix only;
+- every entry `< t` is in the shadow at `b_t`.
+
+Both are by construction (`fold_agree`, `fold_ent_prefix`), and no new definition is needed. The
+failing-step extension lemma (a failing step's carried state extends `F`'s annotations) supplies
+`hasW F = false` from `hasW bf = false`.
+
+**Estimate, scaled by the +15% calibration:**
+
+| part | lines |
+|---|---|
+| restating `walk_W` up to a ledger length | ~60 |
+| the induction | ~110 |
+| the failing-step lemma | ~35 |
+| the assembly | ~175 |
+| **total** | **~380** |
+
 #### The re-basing fallback's sample run (finished)
 
 This is the 200-entry sample (seed 55; `p2s_s2b.py`, `--no-lock` correctness mode) on the fallback
