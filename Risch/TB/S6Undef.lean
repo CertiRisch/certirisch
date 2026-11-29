@@ -178,3 +178,15 @@ theorem buildFQ_undefined (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k))
 end FQ
 
 end Risch.TB.W0
+
+namespace Risch.TB
+
+open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.M2I
+
+/-- **TB-S6's `undefined` clause** (pinned by the statement check, in `Risch.TB`): an `undefined`
+refusal means the input is defined at no real point. -/
+theorem buildFQ_undefined (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k))
+    (h : buildFQ rep k e₀ = .error .undefined) : ¬ ValidC e₀ :=
+  W0.buildFQ_undefined rep k e₀ h
+
+end Risch.TB
