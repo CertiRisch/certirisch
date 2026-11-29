@@ -891,6 +891,7 @@ import Risch.G5.K.RedCard
 import Risch.G5.K.RedDeg
 import Risch.G5.K.RiemTorsRed
 import Risch.G5.K.CompDeg
+import Risch.G5.K.CompRed
 import Risch.NonVac.Algebraic
 import Risch.NonVac.Defs
 import Risch.NonVac.Ev
