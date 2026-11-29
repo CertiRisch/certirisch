@@ -267,7 +267,8 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       2026-11-28). Corpus runs, multi-file compiles and long spikes still
       do not take the lock, but they start only when it is free
       (`flock -n ~/scratch/ci-local/lock true` succeeds), and they run at
-      `nice -n 19` with limited parallelism.
+      `nice -n 19` with at most 8 concurrent jobs (a quarter of the
+      host's 32 cores).
     - Anything run under the gate lock has a time limit **inside** the
       flock (`flock ~/scratch/ci-local/lock timeout 900 <command>`), so a
       slow or runaway run cannot hold the lock indefinitely. Why: on
