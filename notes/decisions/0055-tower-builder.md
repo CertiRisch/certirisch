@@ -2389,6 +2389,17 @@ values, as recorded at (A′)'s decision.
 **Projected 2b-ii total: 5,000–6,500 lines, against the 5,000 trigger.** The after-witness
 specialization is the largest and least certain part.
 
+#### The lead's decision at the checkpoint (2026-11-29), verbatim
+
+> Decision: split 2b-ii. 2b-ii-a: argument (i), L5's assembly, TB-S6's
+> rootOverLog clause, completing TB-S6 (buildFQ_refused_meaning_P
+> proved), with its statement check and gate; trigger 4,000 total for
+> 2b-ii-a (current 2,122 plus the pieces, calibrated). 2b-ii-b: the
+> after-witness specialization and TB-S8's assembly (ruling out the
+> (A′) exit in class), its own trigger at 2,500 lines; before any Lean,
+> write the after-witness specialization's paper argument in the ADR,
+> and if it turns up a design question, stop. Continue with 2b-ii-a.
+
 ## Signed off (2026-11-25): the confirmation of TB-S12 and the fixes before stage 2
 
 ### The lead's decision on v5's confirmation (2026-11-25), verbatim
