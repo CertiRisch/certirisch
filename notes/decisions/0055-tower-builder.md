@@ -2520,6 +2520,17 @@ high end is the likelier one.
 
 (Sat)'s Lean waits for the independent review of its paper argument, as decided.
 
+#### The lead's decision after argument (i) (2026-11-29), verbatim
+
+> Decision: close 2b-ii-a now with what's proved (argument (i):
+> walk_riA, split_arg, ArgI.lean; L3, L4, L2's abstract purity, the
+> constancy induction, buildFQ_undefined), with its statement check
+> (TB-S6 still pinned as a proposition) and gate. New stage 2b-ii-a′:
+> (Sat), L5's assembly, TB-S6's rootOverLog clause, completing TB-S6;
+> trigger 2,500 lines. 2b-ii-b unchanged (trigger 2,500, paper argument
+> first). While the (Sat) review runs, you may start L5's purity step in
+> the model on 2b-ii-a′'s branch. (Sat)'s Lean waits for its review.
+
 ## Signed off (2026-11-25): the confirmation of TB-S12 and the fixes before stage 2
 
 ### The lead's decision on v5's confirmation (2026-11-25), verbatim
