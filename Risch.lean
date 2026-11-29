@@ -1103,6 +1103,7 @@ import Risch.TB.S6Undef
 import Risch.TB.Real3
 import Risch.TB.Pure
 import Risch.TB.Real4
+import Risch.TB.ArgI
 import Risch.TB.Real
 import Risch.TB.Builder
 import Risch.TB.Interface

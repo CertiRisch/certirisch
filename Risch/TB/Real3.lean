@@ -383,6 +383,39 @@ theorem act_zpow (hκ : ∀ c, (κ'' c)′ = 0) {b : ExprK K₀} (z : ℤ) {n : 
 
 end Act
 
+section ExpAt
+
+variable {F : Type} [Field F] [DecidableEq F] [CharZero F]
+
+/-- The levels of a tower whose step is an exp. -/
+def IsExpAt : {n : ℕ} → TowerK F n → ℕ → Prop
+  | _, .base, _ => False
+  | _, .snoc T (.log _ _), j => IsExpAt T j
+  | _, .snoc (n := m) T (.exp _), j => j = m ∨ IsExpAt T j
+
+theorem isExpAt_lt : ∀ {n : ℕ} {T : TowerK F n} {j : ℕ}, IsExpAt T j → j < n
+  | _, .base, _, h => h.elim
+  | _, .snoc T (.log _ _), _, h => Nat.lt_succ_of_lt (isExpAt_lt (T := T) h)
+  | _, .snoc T (.exp _), _, h => by
+    rcases h with rfl | h
+    · exact Nat.lt_succ_self _
+    · exact Nat.lt_succ_of_lt (isExpAt_lt h)
+
+theorem isExpAt_snoc {n : ℕ} {T : TowerK F n} (st : StepK F n) {j : ℕ} (h : IsExpAt T j) :
+    IsExpAt (T.snoc st) j := by
+  cases st <;> simp only [IsExpAt] <;> first | exact h | exact Or.inr h
+
+theorem isExpAt_of_snoc {n : ℕ} {T : TowerK F n} {st : StepK F n} {j : ℕ} (hj : j < n)
+    (h : IsExpAt (T.snoc st) j) : IsExpAt T j := by
+  cases st with
+  | log u hu => exact h
+  | exp b => rcases h with rfl | h; exacts [absurd hj (Nat.lt_irrefl _), h]
+
+theorem not_isExpAt_log {n : ℕ} (T : TowerK F n) (u : LvlK F n) (hu : u ≠ 0) :
+    ¬ IsExpAt (T.snoc (.log u hu)) n := fun h => Nat.lt_irrefl _ (isExpAt_lt (T := T) h)
+
+end ExpAt
+
 section State
 
 variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀] [Field K] [DecidableEq K]
@@ -439,6 +472,8 @@ structure RI (φ : K₀ →+* K) (κ'' : K₀ →+* M z₀) (S : ExpLog (M z₀)
   hval : ∀ pv ∈ s.val, ActOK φ κ'' S (e₀.subterms.getD pv.1 .x) φ₀ pv.2
   hE : ∀ pv ∈ s.val, (e₀.subterms.getD pv.1 .x).eval κ'' S (X z₀) ∈ Ev φ₀
   hrad : ∀ j, φ₀ (T₀.rad j) ∈ Fv κ'' S e₀ s
+  /-- (2b-ii-a, argument (i)) an exp generator's radical is realized in `S.P`. -/
+  hexp : ∀ j : Fin s.n, IsExpAt T₀ j → φ₀ (T₀.rad j) ∈ S.P
 
 /-- Setting a position keeps the invariant, given the new value's relation and field membership. -/
 def RI.set {s : StC K} (I : RI φ κ'' S e₀ s) (p : ℕ) (v : LvlK K s.n)
@@ -464,6 +499,7 @@ def RI.set {s : StC K} (I : RI φ κ'' S e₀ s) (p : ℕ) (v : LvlK K s.n)
       | tail _ h => cases h
   hrad := fun j => (Fv_mono (s := s) (s' := s.set p v)
     (fun pv hpv => ⟨pv, List.mem_append_left _ hpv, rfl⟩)) (I.hrad j)
+  hexp := I.hexp
 
 /-- `Fv` grows along a push. -/
 theorem Fv_push (s : StC K) (st : StepK K s.n) (p : ℕ) (h : K) (f : LvlK K (s.n + 1) → LvlK K (s.n + 1)) :
@@ -498,7 +534,8 @@ def RI.ofPush {s : StC K} (I : RI φ κ'' S e₀ s) {st₀ : StepK K₀ s.n} {st
     (hnew : ActOK φ κ'' S (e₀.subterms.getD p .x) ψ (f (LvlK.t s.n)))
     (hnewE : (e₀.subterms.getD p .x).eval κ'' S (X z₀) ∈ Ev ψ)
     (hlast : ψ ((I.T₀.snoc st₀).rad (Fin.last s.n)) ∈ Fv κ'' S e₀ (s.push st p hh f))
-    (hcs : ∀ j : Fin s.n, (I.T₀.snoc st₀).rad j.castSucc = LvlK.up (I.T₀.rad j)) :
+    (hcs : ∀ j : Fin s.n, (I.T₀.snoc st₀).rad j.castSucc = LvlK.up (I.T₀.rad j))
+    (hlastE : IsExpAt (I.T₀.snoc st₀) s.n → ψ ((I.T₀.snoc st₀).rad (Fin.last s.n)) ∈ S.P) :
     RI φ κ'' S e₀ (s.push st p hh f) where
   T₀ := I.T₀.snoc st₀
   φ₀ := ψ
@@ -524,6 +561,10 @@ def RI.ofPush {s : StC K} (I : RI φ κ'' S e₀ s) {st₀ : StepK K₀ s.n} {st
     refine Fin.lastCases hlast (fun i => ?_) j
     erw [hcs i, hup]
     exact Fv_push s st p hh f (I.hrad i)
+  hexp := fun j => by
+    refine Fin.lastCases (fun h => hlastE h) (fun i h => ?_) j
+    erw [hcs i, hup]
+    exact I.hexp i (isExpAt_of_snoc i.2 h)
 
 /-- **The push of a witness step** (no position gets a value). -/
 def RI.ofPushW {s : StC K} (I : RI φ κ'' S e₀ s) {st₀ : StepK K₀ s.n} {st : StepK K s.n} {hh : K}
@@ -531,7 +572,8 @@ def RI.ofPushW {s : StC K} (I : RI φ κ'' S e₀ s) {st₀ : StepK K₀ s.n} {s
     (ψ : LvlK K₀ (s.n + 1) →+* M z₀) (hD : ∀ a, ψ ((I.T₀.snoc st₀).D a) = (ψ a)′)
     (hup : ∀ a, ψ (LvlK.up a) = I.φ₀ a)
     (hlast : ψ ((I.T₀.snoc st₀).rad (Fin.last s.n)) ∈ Fv κ'' S e₀ s)
-    (hcs : ∀ j : Fin s.n, (I.T₀.snoc st₀).rad j.castSucc = LvlK.up (I.T₀.rad j)) :
+    (hcs : ∀ j : Fin s.n, (I.T₀.snoc st₀).rad j.castSucc = LvlK.up (I.T₀.rad j))
+    (hlastE : IsExpAt (I.T₀.snoc st₀) s.n → ψ ((I.T₀.snoc st₀).rad (Fin.last s.n)) ∈ S.P) :
     RI φ κ'' S e₀ (s.pushW st hh) where
   T₀ := I.T₀.snoc st₀
   φ₀ := ψ
@@ -549,6 +591,10 @@ def RI.ofPushW {s : StC K} (I : RI φ κ'' S e₀ s) {st₀ : StepK K₀ s.n} {s
     refine Fin.lastCases (Fv_pushW s st hh hlast) (fun i => ?_) j
     erw [hcs i, hup]
     exact Fv_pushW s st hh (I.hrad i)
+  hexp := fun j => by
+    refine Fin.lastCases (fun h => hlastE h) (fun i h => ?_) j
+    erw [hcs i, hup]
+    exact I.hexp i (isExpAt_of_snoc i.2 h)
 
 end State
 
@@ -858,7 +904,7 @@ theorem RI.visit_genL (hι : Function.Injective φ) {s : StC K} (I : RI φ κ'' 
     rw [S.deriv_Lg hdP, I.hD, he, Derivation.leibniz, cc_deriv, smul_zero, add_zero, smul_eq_mul]
     field_simp
   refine RI.push_gen I hlift hreg hlaw fun ψ hD hup ht => ⟨I.ofPush hlift ψ hD hup ?_ ?_ ?_
-    (rad_snoc_cs I.T₀ _)⟩
+    (rad_snoc_cs I.T₀ _) (fun h' => (not_isExpAt_log _ _ _ h').elim)⟩
   · rw [getD_of_getElem?K hn₀]
     apply actOK_of
     rw [(shape_log hx).1]
@@ -911,7 +957,7 @@ theorem RI.visit_genE (hι : Function.Injective φ) {s : StC K} (I : RI φ κ'' 
     rw [S.deriv_E _ hdA, h1]
   have hnode : (e₀.subterms.getD p .x).eval κ'' S (X z₀) = y := by rw [getD_of_getElem?K hn₀]; rfl
   refine RI.push_gen I hlift hreg hlaw fun ψ hD hup ht => ⟨I.ofPush hlift ψ hD hup ?_ ?_ ?_
-    (rad_snoc_cs I.T₀ _)⟩
+    (rad_snoc_cs I.T₀ _) (fun _ => ?_)⟩
   · rw [getD_of_getElem?K hn₀]
     apply actOK_of
     rw [(shape_exp hx).1]
@@ -922,6 +968,10 @@ theorem RI.visit_genE (hι : Function.Injective φ) {s : StC K} (I : RI φ κ'' 
       simp only [TowerK.rad, Fin.lastCases_last]
     erw [hr, ht, ← hnode]
     exact mem_Fv (push_mem s _ p 0 _)
+  · have hr : (I.T₀.snoc (.exp v₀)).rad (Fin.last s.n) = LvlK.t s.n := by
+      simp only [TowerK.rad, Fin.lastCases_last]
+    erw [hr, ht]
+    exact S.E_mem _ hdA
 
 /-- **A witness generator keeps the realization invariant** (`genW`), given its piece's descent, the
 piece's realization in `F_p`, and a primitive of its logarithmic derivative (argument (i)). -/
@@ -933,7 +983,7 @@ theorem RI.visit_genW {s : StC K} (I : RI φ κ'' S e₀ s) {u : LvlK K s.n} (hu
   have hu₀0 : u₀ ≠ 0 := fun h0 => hu (by rw [hu₀, h0, map_zero, mul_zero])
   have hlift := TLift.log hu₀0 hu k I.lift hu₀
   refine RI.push_gen I hlift hreg (y := y) hy fun ψ hD hup _ => ⟨I.ofPushW hlift ψ hD hup ?_
-    (rad_snoc_cs I.T₀ _)⟩
+    (rad_snoc_cs I.T₀ _) (fun h' => (not_isExpAt_log _ _ _ h').elim)⟩
   have hr : (I.T₀.snoc (.log u₀ hu₀0)).rad (Fin.last s.n) = LvlK.up u₀ := by
     simp only [TowerK.rad, Fin.lastCases_last]
   erw [hr, hup]
@@ -1257,7 +1307,7 @@ theorem walk_ri (hι : Function.Injective φ) (hκ : ∀ c, (κ'' c)′ = 0)
 theorem RI.init (hκ : ∀ c, (κ'' c)′ = 0) : Nonempty (RI φ κ'' S e₀ StC.init) := by
   obtain ⟨φ₀, hD, hx, hc⟩ := exists_baseC κ'' hκ (X z₀) (X_deriv z₀)
   exact ⟨⟨.base, φ₀, .base, hD, hx, hc, (fun pv h => by cases h),
-    (fun pv h => by cases h), fun j => Fin.elim0 j⟩⟩
+    (fun pv h => by cases h), fun j => Fin.elim0 j, fun j => Fin.elim0 j⟩⟩
 
 end Step
 
