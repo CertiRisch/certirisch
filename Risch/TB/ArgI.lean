@@ -12,6 +12,7 @@ generators (`MonL`). `decompLv` of a monomial has, above level 0, only the piece
 namespace Risch.TB.AI
 
 open Risch Risch.S2 Risch.PF Risch.Run Risch.FF Risch.M2I CompPoly Risch.TB.SF Risch.TB.R3
+open Risch.Build (ExpLog)
 open scoped Differential
 
 set_option linter.unusedSectionVars false
@@ -295,13 +296,13 @@ local notation "tp" => CPolynomial.toPoly
 
 /-- A piece of the monomial shape: level 0, or `X` at an exp level. -/
 def HiOK {n : ℕ} (T : TowerK K n) : Piece K → Prop
-  | ⟨0, _⟩ => True
+  | ⟨0, _⟩ => False
   | ⟨j + 1, a⟩ => IsExpAt T j ∧ tp (show Poly (LvlK K j) from a) = Polynomial.X
 
 theorem HiOK.snoc {n : ℕ} {T : TowerK K n} (st : StepK K n) {pc : Piece K} (h : HiOK T pc) :
     HiOK (T.snoc st) pc := by
   rcases pc with ⟨_ | j, a⟩
-  · trivial
+  · exact h.elim
   · exact ⟨isExpAt_snoc st h.1, h.2⟩
 
 theorem monL_snoc {n : ℕ} {T : TowerK K n} {st : StepK K n} {v : LvlK K (n + 1)}
@@ -380,6 +381,10 @@ theorem ANZ.mul {a b : M z₀} (ha : ANZ a) (hb : ANZ b) : ANZ (a * b) := by
 theorem ANZ.inv {a : M z₀} (ha : ANZ a) : ANZ a⁻¹ := by
   obtain ⟨f, hf, hf0, rfl⟩ := ha
   exact ⟨f⁻¹, hf.inv hf0, inv_ne_zero hf0, mk_inv z₀ hf hf0⟩
+
+theorem ANZ.ne_zero {a : M z₀} (ha : ANZ a) : a ≠ 0 := by
+  obtain ⟨f, hf, hf0, rfl⟩ := ha
+  exact mk_ne_zero z₀ hf hf0
 
 theorem ANZ.one : ANZ (1 : M z₀) := ⟨fun _ => 1, analyticAt_const, one_ne_zero, rfl⟩
 
@@ -557,5 +562,104 @@ theorem monL_descent_cst {n : ℕ} {T₀ : TowerK K₀ n} {T : TowerK K n} (hT :
   rwa [← mul_assoc, ← map_mul, inv_mul_cancel₀ hc, map_one, one_mul] at this
 
 end DescentL
+
+/-! ## The pieces of a log argument in class -/
+
+section PiecesNV
+
+open Risch.Analytic Polynomial
+
+local notation "tp" => CPolynomial.toPoly
+
+variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀] [Field K] [DecidableEq K]
+  [CharZero K] [ConstSpan K] {φ : K₀ →+* K} {z₀ : ℂ} {κ'' : K₀ →+* M z₀} {S : ExpLog (M z₀)}
+  {e₀ : ExprK K₀}
+
+theorem isExpAt_lift : ∀ {n : ℕ} {T₀ : TowerK K₀ n} {T : TowerK K n}, TLift φ T₀ T →
+    ∀ {j : ℕ}, IsExpAt T₀ j → IsExpAt T j
+  | _, _, _, .base, _, h => h
+  | _, _, _, .log _ _ _ hT _, _, h => isExpAt_lift hT h
+  | _, _, _, .exp _ hT _, _, h => by
+    rcases h with rfl | h
+    · exact Or.inl rfl
+    · exact Or.inr (isExpAt_lift hT h)
+
+/-- A level-0 piece over `K` nonzero at `z₀`: the image of a `K₀`-polynomial whose `κ`-image does
+not vanish there. -/
+def NV (φ : K₀ →+* K) (κ : K₀ →+* ℂ) (z₀ : ℂ) (a : Poly K) : Prop :=
+  ∃ a₀ : Poly K₀, polyMapF φ a₀ = a ∧ ((tp a₀).map κ).eval z₀ ≠ 0
+
+theorem eval_ne_zero_of_dvd {p q : ℂ[X]} (h : q ∣ p) (hp : p.eval z₀ ≠ 0) : q.eval z₀ ≠ 0 := by
+  obtain ⟨r, rfl⟩ := h
+  rw [eval_mul] at hp
+  exact left_ne_zero_of_mul hp
+
+/-- **Argument (i)'s pieces**: in class, a log argument's pieces are `X` at exp levels or level-0
+pieces nonzero at `z₀`, given its descended value is realized analytic and nonzero. -/
+theorem pieces_NV (κ : K₀ →+* ℂ) (hκ : ∀ c, κ'' c = algebraMap ℂ (M z₀) (κ c))
+    (hSP : ∀ y ∈ S.P, ANZ y) {s : StC K} (I : RI φ κ'' S e₀ s) {v : LvlK K s.n} (hv : MonL s.T v)
+    {v₀ : LvlK K₀ s.n} {c : K} (hvc : v = LvlK.cst s.n c * LvlK.mapRH φ s.n v₀) (hA : ANZ (I.φ₀ v₀)) :
+    ∀ x ∈ (decompLv s.n v).1, HiOK s.T x.1 ∨
+      ∃ a : Poly K, x.1 = ⟨0, a⟩ ∧ NV φ κ z₀ a := by
+  have hc : c ≠ 0 := fun h0 => hv.ne_zero (by rw [hvc, h0, map_zero, zero_mul])
+  have h₀ := monL_descent_cst I.lift (hvc ▸ hv)
+  obtain ⟨R₀, hR₀, k, hk, hve, hdec⟩ := monL_decomp h₀
+  -- the level-0 part is realized analytic and nonzero
+  have hprod : ANZ (I.φ₀ (radProdK k I.T₀.rad)) := by
+    unfold radProdK
+    rw [map_prod]
+    refine Finset.prod_induction _ ANZ (fun a b => ANZ.mul) ANZ.one fun j _ => ?_
+    by_cases hj : k j = 0
+    · rw [hj, zpow_zero, map_one]; exact ANZ.one
+    · rw [map_zpow₀]; exact (hSP _ (I.hexp j (hk j hj))).zpow _
+  have hR : ANZ ((I.φ₀.comp (upZ s.n)) R₀) := by
+    have : (I.φ₀.comp (upZ s.n)) R₀ = I.φ₀ v₀ * (I.φ₀ (radProdK k I.T₀.rad))⁻¹ := by
+      rw [hve, map_mul, RingHom.comp_apply, mul_assoc, mul_inv_cancel₀ hprod.ne_zero, mul_one]
+    rw [this]; exact hA.mul hprod.inv
+  have hψc : ∀ c', (I.φ₀.comp (upZ s.n)) (Frac.C c') = algebraMap ℂ (M z₀) (κ c') := by
+    intro c'
+    show I.φ₀ (upZ s.n (LvlK.cst 0 c')) = _
+    rw [← cst_eq_upZ, I.hc, hκ]
+  have hψx : (I.φ₀.comp (upZ s.n)) Frac.X = Risch.Analytic.X z₀ := by
+    show I.φ₀ (upZ s.n (LvlK.x 0)) = _
+    rw [← x_eq_upZ, I.hx]
+  obtain ⟨hn0, hd0⟩ := num_den_ne_zero κ _ hψc hψx R₀ hR
+  obtain ⟨hlc, -, -, -⟩ := frac_decomp (show Frac K₀ from R₀) hR₀
+  intro x hx
+  rw [hvc, BC.decompLv_cst_mul s.n c hc, LvlK.mapRH_coe, BC.decompLv_mapF] at hx
+  obtain ⟨x₀, hx₀, rfl⟩ := List.mem_map.mp hx
+  rcases hdec x₀ hx₀ with h | h
+  · left
+    rcases x₀ with ⟨⟨_ | j, a⟩, e⟩
+    · exact h.elim
+    · refine ⟨isExpAt_lift I.lift h.1, ?_⟩
+      show tp (polyMapF (LvlK.mapF φ j) a) = Polynomial.X
+      have h2 : tp (show Poly (LvlK K₀ j) from a) = Polynomial.X := h.2
+      rw [← LvlK.mapRH_coe]
+      erw [polyMapF_toPoly, h2, Polynomial.map_X]
+  · right
+    set f : Frac K₀ := R₀
+    have hnum : f.1.num ≠ 0 := fun h0 => hlc (by rw [h0]; rfl)
+    set Mn := CPolynomial.C f.1.num.leadingCoeff⁻¹ * f.1.num with hMn
+    have hMp : tp Mn = Polynomial.C f.1.num.leadingCoeff⁻¹ * tp f.1.num := by
+      rw [hMn, CPolynomial.toPoly_mul, CPolynomial.C_toPoly]
+    have hMm : (tp Mn).Monic := by
+      rw [hMp]; exact Polynomial.monic_C_mul_of_mul_leadingCoeff_eq_one
+        (by rw [← CPolynomial.leadingCoeff_toPoly]; exact inv_mul_cancel₀ hlc)
+    have hM0 : Mn ≠ 0 := Risch.Poly.ne_zero_of_toPoly_ne_zero hMm.ne_zero
+    have key : ∀ (a : Poly K₀) (P : Poly K₀), tp a ∣ tp P → ((tp P).map κ).eval z₀ ≠ 0 →
+        NV φ κ z₀ (polyMapF φ a) := fun a P hd hP =>
+      ⟨a, rfl, eval_ne_zero_of_dvd (Polynomial.map_dvd κ hd) hP⟩
+    simp only [decompLv, List.mem_append, List.mem_map] at h
+    rcases h with ⟨ae, hae, rfl⟩ | ⟨ae, hae, rfl⟩
+    · refine ⟨_, rfl, key ae.1 f.1.num ?_ hn0⟩
+      have hd := dvd_of_mem_sqfPieces hM0 hMm hae
+      have he : tp f.1.num = Polynomial.C f.1.num.leadingCoeff * tp Mn := by
+        rw [hMp, ← mul_assoc, ← Polynomial.C_mul, mul_inv_cancel₀ hlc, Polynomial.C_1, one_mul]
+      exact hd.trans (Dvd.intro_left _ he.symm)
+    · exact ⟨_, rfl, key ae.1 f.1.den
+        (dvd_of_mem_sqfPieces f.1.den_ne_zero (monic_of_bool f.2.1) hae) hd0⟩
+
+end PiecesNV
 
 end Risch.TB.AI
