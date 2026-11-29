@@ -9,7 +9,7 @@
 | 2b-i | TB-D5 changes (re-basing fallback, witness rule, option (A′)); the specialization before the first witness generator | signed off and merged (`6487ad4d`, 2026-11-28) |
 | 2b-ii-a | argument (i), L3, L4, L2's abstract purity; `buildFQ_undefined` (TB-S6's `undefined` clause) | signed off and merged (`719164ef`, 2026-11-29) |
 | 2b-ii-a′ | (Sat), L5; TB-S6 (`buildFQ_refused_meaning`) proved; TB-S6 and TB-S8a as theorem checks | in progress: built, statement check signed off 2026-11-29, at the gate (`adr55-stage2bii2`) |
-| 2b-ii-b | the after-witness specialization; TB-S8 (`buildFQ_complete`) | in progress: paper argument v3 (v2 confirmed; M-1′, L-4 folded in); the generalization first, then a checkpoint re-estimate against 2,500 (`adr55-stage2biib`) |
+| 2b-ii-b | the after-witness specialization; TB-S8 (`buildFQ_complete`) | in progress: the generalization done (`e044c9a6`, 317 lines); checkpoint re-estimate 1,557–2,447 raw against 2,500, stopped for the lead (`adr55-stage2biib`) |
 
 This status line is kept current at each gate (the lead, 2026-11-29).
 
@@ -3164,6 +3164,55 @@ whose rewrite takes the fresh entry (`rwL N=1 k=[0, 3] m=[1]`), piece `x − 2`.
 - The whole file compiles in 106 s with 4.2 GB peak RSS (the run_tests.py default limit is 300 s).
   Three separate runs took 278 s.
 - Flipping the rewrite's `m` gives exactly one error.
+
+#### 2b-ii-b: the generalization done; the checkpoint re-estimate (2026-11-29)
+
+**Done** (`e044c9a6`): the walk invariant over an exponential parameter.
+- `WInv`, the shadow, `symVal`, `Gsym` and `NewVal` are stated over a `CExp` `C`.
+  - Exp generators' radicals and exp entries' symbols read `C.E`.
+  - The invariant's generator and ledger clauses read `C.A` and `C.E`.
+- These are now generic in `C`:
+  - `W_set`, `W_push`, `led_visit`;
+  - `combA_real`, now over any additive subgroup;
+  - `newE_W`;
+  - `apply_W`, where the real-type rewrite becomes a hypothesis: `C.A ⊆ S.A`, or the rewrite is
+    exact.
+- `logRw_W`, `bstep_W`, `walk_W` and the `undefined` exits (`exSym_P`, `logRw_undef_W`,
+  `bstep_undef_W`) take `C.A ⊆ S.A`: they are 2b-i's walk, used before the first witness.
+- New `expC S hdiv`, 2b-i's instance (`Compat` by `rfl`). `buildFQ_undefined` uses
+  `expC (cS r)`.
+- No statement changed. `lake build` passes (5,222 jobs) and `Test/Adr55Statements.lean` compiles.
+  `#print axioms` on `buildFQ_undefined`, `buildFQ_refused_meaning` and `walk_W`: `propext`,
+  `Classical.choice`, `Quot.sound`.
+
+**Measured cost:** 317 lines (`git diff --shortstat abbd28d7 -- Risch`: 317 insertions, 286
+deletions), against the estimate of 300–450. That is the low end, about 0.85 of the midpoint.
+
+**The rest, re-estimated** (raw lines, from v2's table with v3's switch):
+
+| piece | lines |
+|---|---|
+| the shadow's `genW` case through its lemmas | 60–120 |
+| L-2's same-position variant of `shadow_step`/`shadow_epos` | 40–80 |
+| `lw` with L-4's analytic primitive | 60–120 |
+| the `genW` visit at `cexpAn r` | 150–250 |
+| the witness pushes' fold | 100–180 |
+| the after-witness `logRw` (fresh entry) | 200–300 |
+| `newVal_const`'s fresh case, `walk_const`/`symbols_const` after a witness | 80–150 |
+| the joint walk with `QA`, `û` from `PQ`/`NV` | 210–350 |
+| v3's switch (`WInv.toC`, `walk_W`'s prefix split at the first witness) | 40–100 |
+| the `undefined` exits after a witness | 60–120 |
+| the split charges' `Reached` invariant | 40–80 |
+| TB-S8's assembly | 120–200 |
+| statement check (TB-S8 a theorem) and ADR | about 80 |
+| **rest** | **1,240–2,130 raw** |
+
+**Total for 2b-ii-b:** 317 done plus 1,240–2,130 to go, so **1,557–2,447 raw**.
+- Scaling the rest by this stage's own measured ratio (about 0.85) gives about 1,370–2,130.
+- With the blanket +15% calibration used for earlier stages, the total is 1,743–2,767, whose top
+  is over 2,500.
+- So the raw re-estimate is under the trigger at its top, by about 50 lines. Stopped at the
+  checkpoint for the lead's decision.
 
 ## Signed off (2026-11-25): the confirmation of TB-S12 and the fixes before stage 2
 
