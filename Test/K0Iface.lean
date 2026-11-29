@@ -16,6 +16,51 @@ Negative controls: `scripts/test_k0_iface.py`.
 -/
 
 open Lean Elab Command Meta in
+/-- I2 at one application node: a generic-structure constant applied to (something reducing to) ℚ. -/
+def nodeLeak (generic : List Name) (x : Expr) : MetaM (Option String) := do
+  unless x.isApp do return none
+  if let .const g _ := x.getAppFn then
+    if generic.contains g || generic.contains g.getPrefix then
+      let args := x.getAppArgs
+      if h : 0 < args.size then
+        let k := args[0]
+        if !k.hasLooseBVars && !k.hasFVar && !k.hasMVar then
+          let k' ← try whnf k catch _ => pure k
+          if k'.isConstOf ``Rat then return some s!"{g} applied to {k}"
+  return none
+
+open Lean Elab Command Meta in
+/-- I2 on `x`: the first leak in preorder (an application before its subterms, the argument before the
+function, a binder's body before its type, a `let`'s body, value, type): the order of the unmemoized
+walk. Memoized per subexpression (debt 22, lead 2026-11-29): a subexpression's result depends only on
+it (the test reads closed terms only), and proof terms share subexpressions heavily. -/
+partial def leakMemo (generic : List Name) (x : Expr) :
+    StateRefT (Std.HashMap Expr (Option String)) MetaM (Option String) := do
+  let key := x
+  if let some r := (← get).get? key then return r
+  let r ← match ← nodeLeak generic x with
+    | some r => pure (some r)
+    | none => match x with
+      | .app f a => do
+        match ← leakMemo generic a with
+        | some r => pure (some r)
+        | none => leakMemo generic f
+      | .lam _ t b _ | .forallE _ t b _ => do
+        match ← leakMemo generic b with
+        | some r => pure (some r)
+        | none => leakMemo generic t
+      | .letE _ t v b _ => do
+        match ← leakMemo generic b with
+        | some r => pure (some r)
+        | none => match ← leakMemo generic v with
+          | some r => pure (some r)
+          | none => leakMemo generic t
+      | .mdata _ b | .proj _ _ b => leakMemo generic b
+      | _ => pure none
+  modify (·.insert key r)
+  return r
+
+open Lean Elab Command Meta in
 elab "#k0_iface_check " "ns " ns:ident " mods " "[" ms:ident,* "]" " extra " "[" ex:ident,* "]" " allow " "[" al:ident,* "]" :
     command => do
   let env ← getEnv
@@ -59,35 +104,10 @@ elab "#k0_iface_check " "ns " ns:ident " mods " "[" ms:ident,* "]" " extra " "["
   let exprsOf (c : Name) : List Expr := match env.find? c with
     | some ci => (ci.type :: (match ci.value? with | some v => [v] | none => [])).map stripOpt
     | none => []
-  -- I2 on one expression: a generic-structure constant applied to (something reducing to) ℚ
-  let leakIn (e : Expr) : MetaM (Option String) := do
-    let mut found : Option String := none
-    let subs : Array Expr := Id.run do
-      let mut acc := #[]
-      let mut todo := #[e]
-      while !todo.isEmpty do
-        let x := todo.back!
-        todo := todo.pop
-        match x with
-        | .app f a => acc := acc.push x; todo := (todo.push f).push a
-        | .lam _ t b _ | .forallE _ t b _ => todo := (todo.push t).push b
-        | .letE _ t v b _ => todo := ((todo.push t).push v).push b
-        | .mdata _ b | .proj _ _ b => todo := todo.push b
-        | _ => pure ()
-      return acc
-    for x in subs do
-      if found.isSome then break
-      let fn := x.getAppFn
-      if let .const g _ := fn then
-        if generic.contains g || generic.contains g.getPrefix then
-          let args := x.getAppArgs
-          if h : 0 < args.size then
-            let k := args[0]
-            if !k.hasLooseBVars && !k.hasFVar && !k.hasMVar then
-              let k' ← try whnf k catch _ => pure k
-              if k'.isConstOf ``Rat then found := some s!"{g} applied to {k}"
-    return found
   let mut memo : Std.HashMap Name (Option String) := {}
+  -- debt 22: I2's results per subexpression, and I1's two verdicts (denied, follow) per constant
+  let mut leakCache : Std.HashMap Expr (Option String) := {}
+  let mut verdicts : Std.HashMap Name (Bool × Bool) := {}
   let mut bad : Array String := #[]
   let mut seen : Nat := 0
   let cands := (env.constants.map₁.toList ++ env.constants.map₂.toList).filter fun (n, _) => inScope n
@@ -109,11 +129,18 @@ elab "#k0_iface_check " "ns " ns:ident " mods " "[" ms:ident,* "]" " extra " "["
           break
     for e in es do
       -- I2 on the declaration itself
-      if let some r ← liftTermElabM (leakIn e) then bad := bad.push s!"I2 {n}: {r} (the K := ℚ default)"
+      let (r0, lc) ← liftTermElabM ((leakMemo generic e).run leakCache)
+      leakCache := lc
+      if let some r := r0 then bad := bad.push s!"I2 {n}: {r} (the K := ℚ default)"
       for c in e.getUsedConstants do
-        if isDenied c then
+        let ck := c
+        let v := match verdicts.get? ck with
+          | some v => v
+          | none => (isDenied c, follow c)
+        verdicts := verdicts.insert ck v
+        if v.1 then
           bad := bad.push s!"I1 {n} uses {c}"
-        else if follow c then
+        else if v.2 then
           let mut hit : Option String := memo.getD c none
           if !memo.contains c then
             let mut stack : Array Name := #[c]
@@ -126,7 +153,9 @@ elab "#k0_iface_check " "ns " ns:ident " mods " "[" ms:ident,* "]" " extra " "["
               if let some (some h) := memo.get? d then hit := some h; break
               for ed in exprsOf d do
                 if hit.isNone then
-                  if let some r ← liftTermElabM (leakIn ed) then hit := some s!"{d}: {r}"
+                  let (r1, lc) ← liftTermElabM ((leakMemo generic ed).run leakCache)
+                  leakCache := lc
+                  if let some r := r1 then hit := some s!"{d}: {r}"
                 for u in ed.getUsedConstants do
                   if hit.isNone then
                     if isDenied u then hit := some s!"{d} uses {u}"
