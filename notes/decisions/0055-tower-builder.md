@@ -2468,6 +2468,14 @@ About **600–1,000** raw lines, on top of the checkpoint's pieces. Purity per r
   earlier radical, short of factoring every argument up front;
 - a structure-theorem route needs derivations on algebraic extensions (repair (b) above).
 
+#### The lead's decision on (Sat) (2026-11-29), verbatim
+
+> Decision: proceed with (Sat); raise 2b-ii-a's trigger to 5,300 lines.
+> Start argument (i) now. Before writing (Sat)'s Lean, a short
+> independent review of its paper argument (the ADR section "2b-ii-a:
+> L5's purity step needs a new invariant") will run; begin (Sat) only
+> after it reports, and stop if it finds a gap.
+
 ## Signed off (2026-11-25): the confirmation of TB-S12 and the fixes before stage 2
 
 ### The lead's decision on v5's confirmation (2026-11-25), verbatim
