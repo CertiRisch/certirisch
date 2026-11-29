@@ -437,7 +437,9 @@ theorem step0 (h : RSAx Q rs) (L : List (Poly K × Bool)) (hL : BasOK Q rs L) (a
           if ((insertF L a).2.2.any fun q => decide (bc.1 = q)) ||
             ((insertF L a).2.1.any fun q => decide (bc.1 = q)) then (bc.1, true) else bc) (rs w)) ∧
       ChiL rs R ((insertF L a).2.1 ++ (insertF L a).2.2.filter (fun q =>
-          ((insertF L a).1.find? fun bc => decide (bc.1 = q)).any (!·.2))) := by
+          ((insertF L a).1.find? fun bc => decide (bc.1 = q)).any (!·.2))) ∧
+      (∀ w ∈ (insertF L a).2.1 ++ (insertF L a).2.2.filter (fun q =>
+          ((insertF L a).1.find? fun bc => decide (bc.1 = q)).any (!·.2)), Q w) := by
   have : Std.Symm (fun x y : Poly K => Disjoint (rs x) (rs y)) := ⟨fun _ _ h => h.symm⟩
   have : Std.Symm (fun x y : Poly K × Bool => Disjoint (rs x.1) (rs y.1)) := ⟨fun _ _ h => h.symm⟩
   generalize hr : insertF L a = r
@@ -497,7 +499,7 @@ theorem step0 (h : RSAx Q rs) (L : List (Poly K × Bool)) (hL : BasOK Q rs L) (a
     · exact (r6 w hw).1
     · exact (hunc1 w hw).1
   refine ⟨⟨fun e he => ?_, ?_⟩, fun T hT => ⟨fun e he hc => ?_, fun x hx => ?_⟩,
-    fun w hw => ⟨fun e he hc => ?_, fun x hx => ?_⟩, ?_⟩
+    fun w hw => ⟨fun e he hc => ?_, fun x hx => ?_⟩, ?_, fun w hw => (c3 w (hws_mem w hw)).1⟩
   · obtain ⟨e0, he0, rfl⟩ := List.mem_map.mp he
     rw [upd1]; exact c1 e0 he0
   · exact List.pairwise_map.mpr (r1.imp fun {x y} hxy => by rw [upd1, upd1]; exact hxy)
@@ -599,15 +601,16 @@ theorem splitIn_sat (h : RSAx Q rs) : ∀ (ps : List (Piece K × ℤ)) (B : List
     (∀ x ∈ ps, ∀ a : Poly K, x.1 = ⟨0, a⟩ → Q a) →
     BasOK Q rs (baseAt (splitIn B ps).1 0) ∧ (∀ T ∈ R, UC rs (baseAt (splitIn B ps).1 0) T) ∧
       ∃ wsP : List (Piece K), (splitIn B ps).2 = wsP.map (fun pc => pieceLW pc.1 pc.2) ∧
-        (∀ w ∈ lev0 wsP, UC rs (baseAt (splitIn B ps).1 0) (rs w)) ∧ ChiL rs R (lev0 wsP)
-  | [], B, R, hB, hR, _ => ⟨hB, hR, [], rfl, by simp [lev0], trivial⟩
+        (∀ w ∈ lev0 wsP, UC rs (baseAt (splitIn B ps).1 0) (rs w)) ∧ ChiL rs R (lev0 wsP) ∧
+        (∀ w ∈ lev0 wsP, Q w)
+  | [], B, R, hB, hR, _ => ⟨hB, hR, [], rfl, by simp [lev0], trivial, by simp [lev0]⟩
   | (⟨j, a⟩, e) :: ps, B, R, hB, hR, hps => by
     have hps' : ∀ x ∈ ps, ∀ a : Poly K, x.1 = ⟨0, a⟩ → Q a :=
       fun x hx => hps x (List.mem_cons_of_mem _ hx)
     cases j with
     | zero =>
       have ha : Q a := hps _ (List.mem_cons_self ..) a rfl
-      obtain ⟨s1, s2, s3, s4⟩ := step0 h (baseAt B 0) hB a ha R hR
+      obtain ⟨s1, s2, s3, s4, s5⟩ := step0 h (baseAt B 0) hB a ha R hR
       set r := insertF (baseAt B 0) a with hrdef
       set ws : List (Poly K) := r.2.1 ++ r.2.2.filter (fun q =>
           (r.1.find? fun bc => decide (bc.1 = q)).any (!·.2)) with hwsdef
@@ -616,7 +619,7 @@ theorem splitIn_sat (h : RSAx Q rs) : ∀ (ps : List (Piece K × ℤ)) (B : List
       have hsplit : splitIn B ((⟨0, a⟩, e) :: ps) =
           ((splitIn (setAt B 0 Bj) ps).1, ws.map (pieceLW 0) ++ (splitIn (setAt B 0 Bj) ps).2) := rfl
       have hB0 : baseAt (setAt B 0 Bj) 0 = Bj := baseAt_setAt_self B 0 Bj
-      obtain ⟨t1, t2, wsP, t3, t4, t5⟩ := splitIn_sat h ps (setAt B 0 Bj) (R ++ ws.map rs)
+      obtain ⟨t1, t2, wsP, t3, t4, t5, t6⟩ := splitIn_sat h ps (setAt B 0 Bj) (R ++ ws.map rs)
         (by rw [hB0]; exact s1) (fun T hT => by
           rw [hB0]
           rcases List.mem_append.mp hT with hT | hT
@@ -624,7 +627,7 @@ theorem splitIn_sat (h : RSAx Q rs) : ∀ (ps : List (Piece K × ℤ)) (B : List
           · obtain ⟨w, hw, rfl⟩ := List.mem_map.mp hT; exact s3 w hw) hps'
       rw [hsplit]
       refine ⟨t1, fun T hT => t2 T (List.mem_append_left _ hT),
-        ws.map (fun w => (⟨0, w⟩ : Piece K)) ++ wsP, ?_, ?_, ?_⟩
+        ws.map (fun w => (⟨0, w⟩ : Piece K)) ++ wsP, ?_, ?_, ?_, ?_⟩
       · rw [t3, List.map_append, ← map_pieceLW0]
       · intro w hw
         rw [lev0_append, lev0_map0] at hw
@@ -634,6 +637,11 @@ theorem splitIn_sat (h : RSAx Q rs) : ∀ (ps : List (Piece K × ℤ)) (B : List
         · exact t4 w hw
       · rw [lev0_append, lev0_map0]
         exact chiL_append s4 t5
+      · intro w hw
+        rw [lev0_append, lev0_map0] at hw
+        rcases List.mem_append.mp hw with hw | hw
+        · exact s5 w hw
+        · exact t6 w hw
     | succ j =>
       set r := insertLv (j + 1) (baseAt B (j + 1)) a
       set Bj := r.1.map fun bc => if (r.2.2.any fun q => PolyLv.beq (j + 1) bc.1 q) ||
@@ -644,13 +652,14 @@ theorem splitIn_sat (h : RSAx Q rs) : ∀ (ps : List (Piece K × ℤ)) (B : List
           ((splitIn (setAt B (j + 1) Bj) ps).1, ws.map (pieceLW (j + 1)) ++
             (splitIn (setAt B (j + 1) Bj) ps).2) := rfl
       have hB0 : baseAt (setAt B (j + 1) Bj) 0 = baseAt B 0 := baseAt_setAt_ne (by omega) B Bj
-      obtain ⟨t1, t2, wsP, t3, t4, t5⟩ := splitIn_sat h ps (setAt B (j + 1) Bj) R (by rw [hB0]; exact hB)
+      obtain ⟨t1, t2, wsP, t3, t4, t5, t6⟩ := splitIn_sat h ps (setAt B (j + 1) Bj) R (by rw [hB0]; exact hB)
         (fun T hT => by rw [hB0]; exact hR T hT) hps'
       rw [hsplit]
-      refine ⟨t1, t2, ws.map (fun w => (⟨j + 1, w⟩ : Piece K)) ++ wsP, ?_, ?_, ?_⟩
+      refine ⟨t1, t2, ws.map (fun w => (⟨j + 1, w⟩ : Piece K)) ++ wsP, ?_, ?_, ?_, ?_⟩
       · rw [t3, List.map_append (f := fun pc : Piece K => pieceLW pc.1 pc.2), ← map_pieceLWS]
       · rw [lev0_append, lev0_mapS, List.nil_append]; exact t4
       · rw [lev0_append, lev0_mapS, List.nil_append]; exact t5
+      · rw [lev0_append, lev0_mapS, List.nil_append]; exact t6
 
 end SplitAll
 
