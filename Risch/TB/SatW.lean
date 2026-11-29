@@ -208,4 +208,78 @@ theorem pushF_fold_SI {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (Ex
 
 end Fold
 
+section ApplySI
+
+variable [ConstSpan K₀]
+
+theorem visit_set {σ : List K} {L : List (LedgerE K)} {sub : List (ExprK K)} {s s' : StC K} {p : ℕ}
+    {a : AnnC K} (hpush : a.pushes = false) (h : visitC σ L sub s p a = .ok s') :
+    ∃ v, s' = s.set p v := by
+  obtain ⟨-, hV⟩ := visitC_ok (fun u hh ha => by subst ha; simp [AnnC.pushes] at hpush) h
+  cases hV <;> first | exact ⟨_, rfl⟩ | simp [AnnC.pushes] at hpush
+
+/-- A visit that pushes no generator keeps (Sat) (with a base in class keeping the radicals). -/
+theorem apply_set_SI {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)} {rn : BRun K}
+    {b b' : BSt K₀ K} {p : ℕ} {a : AnnC K} {L : List (LedgerE K)}
+    {a0 : Option (AnnC K₀ × List (LedgerE K₀))} {ev : List (ℕ × List ℚ × ℕ × ℕ)} {epos : List ℕ}
+    {base : List (Piece K × Bool)} {cls : List (Option (Poly K))}
+    (h : b.apply cf sub sub0 p a L a0 none ev epos base = .go b') (hpush : a.pushes = false)
+    (hS : SIc φ κ rn b.s.T b.isExp b.gpos b.base cls) (hb : BasOK (QK φ) (rsK φ κ) (baseAt base 0))
+    (hu : ∀ x ∈ cls.filterMap id, UC (rsK φ κ) (baseAt base 0) (rsK φ κ x)) :
+    SIc φ κ rn b'.s.T b'.isExp b'.gpos b'.base cls := by
+  rcases apply_cases cf sub sub0 b p a L a0 none ev epos base with ⟨b'', h1, s', hv, hs, hi, hp⟩ | ⟨w, b'', h1⟩
+  · rw [h] at h1; cases h1
+    obtain ⟨v, rfl⟩ := visit_set hpush hv
+    rw [hs, hi, hp, apply_base h]
+    simp only [List.append_nil, Option.map_none, Option.getD_none]
+    exact hS.rebase hb hu
+  · rw [h] at h1; cases h1
+
+/-- A visit that pushes a generator: (Sat) for the new one, given its class. -/
+theorem apply_push_SI {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)} {rn : BRun K}
+    {b b' : BSt K₀ K} {p : ℕ} {a : AnnC K} {L : List (LedgerE K)}
+    {a0 : Option (AnnC K₀ × List (LedgerE K₀))} {ev : List (ℕ × List ℚ × ℕ × ℕ)} {epos : List ℕ}
+    {base : List (Piece K × Bool)} {cls : List (Option (Poly K))} {e : Bool} (x : Option (Poly K))
+    (h : b.apply cf sub sub0 p a L a0 (some e) ev epos base = .go b')
+    (hS : SIc φ κ rn b.s.T b.isExp b.gpos b.base cls)
+    (hstep : ∀ s', visitC cf.σ L sub b.s p a = .ok s' → ∃ st : StepK K b.s.n, ∃ hh f,
+      s' = b.s.push st p hh f ∧ (e = true ↔ IsExpAt (b.s.T.snoc st) b.s.n) ∧
+      (x = none → e = false → p ∉ rn.splitAt) ∧
+      (∀ a', x = some a' → QK φ a' ∧ e = false ∧ ∃ c : K, c ≠ 0 ∧
+        (b.s.T.snoc st).rad (Fin.last b.s.n) = LvlK.cst (b.s.n + 1) c * upZ (b.s.n + 1) (Frac.ofP a')))
+    (hsat : ∀ a', x = some a' → Sep (cls.filterMap (Option.map (rsK φ κ))) (rsK φ κ a'))
+    (hb : BasOK (QK φ) (rsK φ κ) (baseAt base 0))
+    (hu : ∀ y ∈ (cls ++ [x]).filterMap id, UC (rsK φ κ) (baseAt base 0) (rsK φ κ y)) :
+    SIc φ κ rn b'.s.T b'.isExp b'.gpos b'.base (cls ++ [x]) := by
+  rcases apply_cases cf sub sub0 b p a L a0 (some e) ev epos base with ⟨b'', h1, s', hv, hs, hi, hp⟩ | ⟨w, b'', h1⟩
+  · rw [h] at h1; cases h1
+    obtain ⟨st, hh, f, rfl, he, hun, hsp⟩ := hstep s' hv
+    rw [hs, hi, hp, apply_base h]
+    exact hS.snoc st e p x he hun hsp hsat hb hu
+  · rw [h] at h1; cases h1
+
+end ApplySI
+
+section Helpers
+
+open Polynomial
+
+local notation "tp" => CPolynomial.toPoly
+
+theorem sq_of_map {a₀ : Poly K₀} (h : Squarefree (tp (polyMapF φ a₀))) : Squarefree (tp a₀) := by
+  rw [polyMapF_toPoly] at h
+  intro d hd
+  have := h (d.map φ) (by rw [← Polynomial.map_mul]; exact Polynomial.map_dvd φ hd)
+  rw [Polynomial.isUnit_iff] at this ⊢
+  obtain ⟨r, hr, hdr⟩ := this
+  have hdeg : d.natDegree = 0 := by
+    rw [← natDegree_map_eq_of_injective φ.injective, ← hdr, natDegree_C]
+  refine ⟨d.coeff 0, ?_, (eq_C_of_natDegree_eq_zero hdeg).symm⟩
+  have h0 := congrArg (fun q => q.coeff 0) hdr
+  simp only [coeff_C_zero, coeff_map] at h0
+  rw [h0] at hr
+  exact isUnit_iff_ne_zero.mpr fun h0 => (isUnit_iff_ne_zero.mp hr) (by rw [h0, map_zero])
+
+end Helpers
+
 end Risch.TB.Sat
