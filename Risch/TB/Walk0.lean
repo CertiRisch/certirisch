@@ -1931,16 +1931,35 @@ theorem Gsym_agree (F : BSt K₀ K) (t : ℕ) (s s' : List L) (h : AgreeBelow s 
     unfold padTo; congr 1; funext i; exact h i i.isLt
   simp only [Gsym, this]
 
+/-- (2b-ii-b) **The split's pushes keep the invariant along a pass**, for the states an invariant
+`Inv` (indexed by the positions still to walk) holds at: the push hypothesis of `bstep_W`. -/
+def PushOK (cf : BCfg K₀ K) (κ'' : K₀ →+* L) (S : ExpLog L) (C : CExp L) (evW : LW K → L) (X : L)
+    (e₀ : ExprK K₀) (s : List L) (rn : BRun K) (Inv : List ℕ → BSt K₀ K → Prop) : Prop :=
+  ∀ p ps b b' (_ : WInv cf κ'' S C evW X e₀ s b), Inv (p :: ps) b →
+      bstep cf rn (e₀.mapC cf.ι).subterms e₀.subterms b p = .go b' → hasW b' = true →
+      ∀ (c : ExprK K) (v : LvlK K b.s.n),
+      (e₀.mapC cf.ι).subterms[p]? = some (.log c) → b.s.get (posOf (e₀.mapC cf.ι).subterms c) = some v →
+      v ≠ 0 → spanQS b.s.T.w (b.s.T.D v / v) = none →
+      ∀ bb : BSt K₀ K, (splitIn b.base (decompLv b.s.n v).1).2.foldl
+        (pushF cf (e₀.mapC cf.ι).subterms e₀.subterms p rn)
+        (.go ⟨b.s, b.anns, b.L, b.epos, b.isExp, b.gpos, b.ev, b.m0,
+          (splitIn b.base (decompLv b.s.n v).1).1⟩) = .go bb →
+      Nonempty (WInv cf κ'' S C evW X e₀ s bb) ∧ bb.L = b.L ∧ bb.epos = b.epos ∧
+        ∃ R, bb.anns = b.anns ++ R ∧ ∀ pa ∈ R, pa.1 = p ∧ ∃ u h, pa.2 = .genW u h
+
 /-- **The walk along a pass before the first witness generator**: from an invariant state, the
 pass's last `go` state keeps the invariant, given the symbols' values by the rule. -/
 theorem walk_W (hι : Function.Injective cf.ι) (hcomp : Compat S C)
     (hdiv : ∀ a ∈ S.A, ∀ d : ℕ, 0 < d → a / (d : L) ∈ S.A)
     (hdef : ∀ s' ∈ e₀.subterms, s'.LocalOK κ'' S X) {rn : BRun K} (hshift : rn.shift = [])
-    (s : List L) :
+    (s : List L) (Inv : List ℕ → BSt K₀ K → Prop)
+    (hInv : ∀ p ps b b', Inv (p :: ps) b → bstep cf rn (e₀.mapC cf.ι).subterms e₀.subterms b p = .go b' →
+      Inv ps b')
+    (hP : PushOK cf κ'' S C evW X e₀ s rn Inv) :
     ∀ (ps : List ℕ) (b : BSt K₀ K), WInv cf κ'' S C evW X e₀ s b → AnnR κ'' S X e₀ b.anns →
       b.epos.length = b.L.length →
       (∀ pa ∈ b.anns, ∀ q ∈ ps, pa.1 < q) → ps.Pairwise (· < ·) →
-      hasW (lastGo cf rn (e₀.mapC cf.ι).subterms e₀.subterms ps b) = false →
+      Inv ps b →
       (∀ t, b.L.length ≤ t → t < (lastGo cf rn (e₀.mapC cf.ι).subterms e₀.subterms ps b).L.length →
         s.getD t 0 = Gsym κ'' S C evW X e₀ (lastGo cf rn (e₀.mapC cf.ι).subterms e₀.subterms ps b) t s) →
       Nonempty (WInv cf κ'' S C evW X e₀ s (lastGo cf rn (e₀.mapC cf.ι).subterms e₀.subterms ps b)) ∧
@@ -1948,17 +1967,13 @@ theorem walk_W (hι : Function.Injective cf.ι) (hcomp : Compat S C)
           (lastGo cf rn (e₀.mapC cf.ι).subterms e₀.subterms ps b).L.length
   | [], b, W, _, hep, _, _, _, _ => ⟨⟨W⟩, hep⟩
   | p :: ps, b, W, hAR, hep, hpos, hsort, hW, hfix => by
-    simp only [lastGo] at hW hfix ⊢
+    simp only [lastGo] at hfix ⊢
     cases h : bstep cf rn (e₀.mapC cf.ι).subterms e₀.subterms b p
     case go b' =>
-      rw [h] at hW hfix
-      simp only at hW hfix ⊢
+      rw [h] at hfix
+      simp only at hfix ⊢
       set F := lastGo cf rn (e₀.mapC cf.ι).subterms e₀.subterms ps b'
       obtain ⟨⟨R, hR, hRp⟩, ⟨E, hE, hEp⟩, ⟨Lr, hLr⟩⟩ := chain_prefix rn _ _ ps b'
-      have hW' : hasW b' = false := by
-        unfold hasW at hW ⊢
-        rw [hR, List.any_append, Bool.or_eq_false_iff] at hW
-        exact hW.1
       obtain ⟨⟨R1, hR1, hR1p⟩, -⟩ := bstep_go_facts h
       have hsort' := List.pairwise_cons.mp hsort
       -- positions of `b'`'s visits are at most `p`, below every later position
@@ -1972,7 +1987,7 @@ theorem walk_W (hι : Function.Injective cf.ι) (hcomp : Compat S C)
         lt_irrefl _ (hpos' pa hpa _ (hEp _ hE'))
       obtain ⟨⟨W'⟩, hep'⟩ := (bstep_W hι hcomp hdiv hAR hdef hshift W hep
         (fun pa hpa h' => lt_irrefl _ (h' ▸ hpos pa hpa p List.mem_cons_self)) h
-        (fun h' => absurd h' (by simp [hW']))).2
+        (fun h' => hP p ps b b' W hW h h')).2
         (fun hi hlen' => by
           have hF := hfix b.L.length le_rfl (by rw [hLr, List.length_append]; omega)
           rw [hF, Gsym, dif_pos (by rw [hLr, List.length_append]; omega)]
@@ -1988,10 +2003,10 @@ theorem walk_W (hι : Function.Injective cf.ι) (hcomp : Compat S C)
       have hLb : b.L.length ≤ b'.L.length := by
         obtain ⟨R2, hR2, -⟩ := bstep_go_grow h
         rw [hR2, List.length_append]; omega
-      exact walk_W hι hcomp hdiv hdef hshift s ps b' W' (bstep_AnnR hι hdef h hAR) hep' hpos' hsort'.2 hW
+      exact walk_W hι hcomp hdiv hdef hshift s Inv hInv hP ps b' W' (bstep_AnnR hι hdef h hAR) hep' hpos'
+        hsort'.2 (hInv p ps b b' hW h)
         (fun t ht ht' => hfix t (le_trans hLb ht) ht')
     all_goals
-      rw [h] at hW hfix
       simp only
       exact ⟨⟨W⟩, hep⟩
 
