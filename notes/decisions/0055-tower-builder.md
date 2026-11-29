@@ -2592,6 +2592,48 @@ That is argument (i) (`split_arg`), which holds only on `sfIn` inputs. Off `sfIn
 exp levels would need a different formulation of (Sat). This is not a gap for TB-S8 as stated, but
 the `sfIn`-widening follow-up must reformulate (Sat).
 
+#### 2b-ii-a′: (Sat) and L5 done; stopped short of the 2,500 trigger (2026-11-29)
+
+**2,224 Lean lines** on `adr55-stage2bii2` (`git diff --shortstat <merge-base> -- Risch`). No
+`sorry`. Axioms `propext`, `Classical.choice`, `Quot.sound` (`#print axioms` on `l5`, `bstep_SI`).
+`lake build Risch.TB.L5b` passes, with the gate lock free.
+
+The files, with the review's P1–P3 folded in:
+- **`PureM.lean`:** purity in the model, per root. `mo_pure` (exponents of the level variables, the
+  log levels included, so `ŷ` has no `θ`-dependence: P3) and `ord_dvd_of_pow`.
+- **`Sat.lean`:** (Sat) and its maintenance.
+  - Abstract form: `SatF`, `Sep`, `satF_snoc`.
+  - `insertF_rs`: root sets per `insertF` recursion step (P2), with the `α`/`β` of a split part.
+  - `UC`: a radical is a union of covered atoms, one way only (P1).
+  - `step0`, `splitIn_sat`, `single_sep`.
+- **`SatK.lean`:** the root sets of the builder's pieces (`rsK`, `QK`) and their axioms (`rsAx`).
+- **`SatW.lean`:** (Sat) on pass states and its preservation.
+  - `SIc`, using the generator-indexed form `SatI`.
+  - The pushes (`pushF_fold_SI`), the single-piece split (`split_single_SI`), the split with pushes
+    (`split_push_SI`).
+  - `bstep_SI`: every builder step keeps (Sat).
+- **`L5.lean`:** L5 in the model. `l5_model` writes out the unsplit radicals' and the constant's
+  contributions (P3).
+- **`L5b.lean`:** L5 at an exp node. `l5`: in class, at a pass state of the walk (positions `[0, p)`
+  visited), an exp node whose argument's derivative has span coordinates `r`, with its unsplit log
+  coordinates integral, has every coordinate integral.
+
+Argument (i)'s `split_arg` also exports the argument pieces' class (a small change in `ArgI.lean`).
+
+**What remains** (plumbing; raw lines):
+
+| piece | lines |
+|---|---|
+| a walk carrying the realization, TB-S8a's invariant, `QA` and (Sat) to the pass's last state, with the visited positions | 60–80 |
+| the pass step: a `rootOverLog` or tower-`rescale` exit gives `l5`'s hypotheses (`bad ≠ []`, `unsplit = []`), a contradiction | 80–120 |
+| no tower rescale over the passes in class (`Reached` induction, `loopA_fail`) | 60–100 |
+| `rootOverLog`'s meaning, then `buildFQ_refused_meaning` (TB-S6) from its four clauses | 60–90 |
+| statement check (TB-S6 as a theorem) and ADR | about 50 |
+| **total** | **310–440 raw** |
+
+That gives a projected 2b-ii-a′ total of **2,530–2,660** against the 2,500 trigger. L5's mathematics
+is done; what is left is the run-level plumbing.
+
 ## Signed off (2026-11-25): the confirmation of TB-S12 and the fixes before stage 2
 
 ### The lead's decision on v5's confirmation (2026-11-25), verbatim
