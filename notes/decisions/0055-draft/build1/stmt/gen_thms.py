@@ -10,14 +10,13 @@ TB-S12c in the draft's text, TB-S12a and TB-S12 in their restated text (the lead
 2), taken from the repository, and the new pin `buildFQ_ne_internal` (TB-S6's `internal` clause, stage
 2a) and the new pin `buildFQ_undefined` (TB-S6's `undefined` clause, stage 2b-ii-a), taken from the
 repository and placed after TB-S6. TB-S6 itself (stage 2b-ii-a′) and TB-S8a are copied in the draft's
-text and proved the same way. The statement stage 2b still has to prove (TB-S8) becomes a stated proposition `<name>_P : Prop`, `∀ binders, conclusion`, its text the
+text and proved the same way, and TB-S8 (stage 2b-ii-b) too. A statement still to be proved becomes a stated proposition `<name>_P : Prop`, `∀ binders, conclusion`, its text the
 draft's."""
 import re, sys
 sys.path.insert(0, __file__.rsplit('/', 1)[0])
 from gen_defs import chunks, DECL
 
-STAGE2 = {  # still stated propositions (stage 2b; the lead, 2026-11-27/28): name: label
-    'buildFQ_complete': 'TB-S8'}
+STAGE2 = {}  # no stated propositions left (TB-S8 proved in stage 2b-ii-b, 2026-11-29)
 RESTATED = {'ledgerFree_values': ('Risch/TB/Ledger.lean',
                                   'TB-S11 as restated (the lead, 2026-11-26: Lg (b²) for every log entry)'),
             'loopStep_fresh': ('Risch/TB/Fuel.lean',
@@ -27,7 +26,7 @@ RESTATED = {'ledgerFree_values': ('Risch/TB/Ledger.lean',
 LABEL = {'absorbed_nonvacuous': 'TB-S7 (stage 2a)', 'charged_le': 'TB-S12b (stage 2a)',
          'reached_charged_kinds': 'TB-S12c (stage 2a)',
          'buildFQ_refused_meaning': 'TB-S6 (stage 2b-ii-a′)',
-         'sfIn_towerSF': 'TB-S8a (stage 2b)'}
+         'sfIn_towerSF': 'TB-S8a (stage 2b)', 'buildFQ_complete': 'TB-S8 (stage 2b-ii-b)'}
 # new statements (not in the draft), from the repository, each emitted after the draft's theorem named
 NEW = {'buildFQ_refused_meaning': [('buildFQ_ne_internal', 'Risch/TB/L17.lean',
         "TB-S6's internal clause (stage 2a, L1 + L7 and L6; new pin, for the trust-base sign-off)"),

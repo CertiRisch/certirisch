@@ -1,6 +1,20 @@
 # ADR 0055: the complete Lean tower builder
 
-**Status: draft v5 (2026-11-24), after the lead's decision on v4's confirmation (TB-S12), with the checklist's changed items; stopped for a short confirmation of TB-S12 only; v4, v3, v2 and v1 below where not superseded; nothing signed off.** v0.1 (prose,
+**Status (2026-11-29): signed off 2026-11-25 as draft v5 (merged `8161b77f`); being built in stages.**
+
+| stage | content | state |
+|---|---|---|
+| 1 | the checker, the builder, the interface; TB-S0–S5, S10, S10a, S11, the guard | signed off and merged (`ce79a4ce`, 2026-11-27) |
+| 2a | `buildFQ_ne_internal` (TB-S6's `internal` clause); TB-S7, TB-S12a–c, TB-S12 | signed off and merged (`5076e01f`, 2026-11-28) |
+| 2b-i | TB-D5 changes (re-basing fallback, witness rule, option (A′)); the specialization before the first witness generator | signed off and merged (`6487ad4d`, 2026-11-28) |
+| 2b-ii-a | argument (i), L3, L4, L2's abstract purity; `buildFQ_undefined` (TB-S6's `undefined` clause) | signed off and merged (`719164ef`, 2026-11-29) |
+| 2b-ii-a′ | (Sat), L5; TB-S6 (`buildFQ_refused_meaning`) proved; TB-S6 and TB-S8a as theorem checks | signed off and merged (`82d74a67`, record `57feb27d`, 2026-11-29) |
+| 2b-ii-b | the after-witness specialization; TB-S8 (`buildFQ_complete`) | statement check signed off 2026-11-29; at the gate (`adr55-stage2biib`) |
+
+This status line is kept current at each gate (the lead, 2026-11-29).
+
+**Design history.** Draft v5 (2026-11-24) followed the lead's decision on v4's confirmation (TB-S12);
+v4, v3, v2 and v1 are below where not superseded. v0.1 (prose,
 the measurements R-T1–R-T3, the decisions) was answered by the lead (below); v1 adds the Lean draft
 (`~/scratch/adr55/Draft.lean`, Appendix A: definitions, statements with `sorry`), its tests
 (Appendix B) and the full pre-sign-off checklist (`--strict-listings`).
@@ -2741,6 +2755,581 @@ The refuse-everything builder still fails exactly at `complete`.
 
 One negative-control run covers both changes (the run queued before the sign-off had not started; it
 was stopped and re-queued with TB-S8a's controls).
+
+#### The lead's instruction on 2b-ii-b's paper argument (2026-11-29), verbatim
+
+> Before 2b-ii-b's Lean: a short independent read-only review of the
+> paper argument (~/scratch/adr55/s2biib/paper.md) will run while the
+> negative-control run is queued; start the Lean only after it reports
+> no gap. Meanwhile proceed as planned: record the controls' output,
+> commit, gate adr55-stage2bii2, open the 2b-ii-b branch and put the
+> paper argument into the ADR.
+
+#### The lead's instruction on ADR 0055's status line (2026-11-29), verbatim
+
+> To the integrator, with its next docs change: update ADR 0055's
+> status line to the current state (stage 1, 2a, 2b-i, 2b-ii-a signed
+> off and merged, with their merge commits; 2b-ii-a′ (TB-S6) and
+> 2b-ii-b (TB-S8) in progress), and keep it current at each gate.
+
+Done at the top of this ADR.
+
+2b-ii-b's branch is `adr55-stage2biib` (worktree `~/scratch/wt-adr55s2biib`), opened from
+`adr55-stage2bii2` at `abbd28d7` while that branch's gate runs. The paper argument below is the
+reviewed text, verbatim. Its Lean waits for the review.
+
+#### 2b-ii-b: the after-witness specialization, paper argument (2026-11-29, before any Lean)
+
+**Goal (TB-S8).** On an in-class input, `buildFQ` returns a certificate. In class means: a real `κ`,
+`e₀` defined at `cS r`, `ChainTrans` there, and `sfIn e₀ = true`. A refusal comes from pass 1
+(`loopA`), and the fallback `pickC` never refuses (`buildFQ_ne_internal`). So TB-S8 is the claim that,
+in class, pass 1 refuses nothing. The refusals pass 1 can give, and their fates in class:
+
+| refusal | where | in class |
+|---|---|---|
+| `internal _` | `bstep`, `pickC` | never, on every input (`buildFQ_ne_internal`, 2a) |
+| `rootOverLog` | `bstep`'s exp node | excluded (`loopA_ne_root`, 2b-ii-a′) |
+| `outOfScope "not sfIn"` | `buildCT` | `sfIn e₀ = true` |
+| `outOfScope "fuel"` | `loopA` | `fuelOf_sufficient` (2a) |
+| `outOfScope "repeat"`, tower rescale | `loopStep` | no tower rescale in class (`reached_scale`, 2b-ii-a′) |
+| `outOfScope "repeat"`, re-basing | `loopStep` | a re-basing request is never charged (`bpass_rescaleE_fresh`, 2b) |
+| `outOfScope "repeat"`, split | `loopStep` | a split request lists unsplit positions (`bstep_rescaleS_fresh`); kind-2 charges are the `splitAt` positions (a `Reached` invariant, new, small) |
+| `undefined`, no witness generator in the pass | `bstep`, `logConstAnn` | `buildFQ_undefined` gives `¬ ValidC e₀`; the class gives `ValidC e₀` |
+| `undefined` after a witness generator: (A′)'s `outOfScope "undefined after a witness generator"` | `buildCT` | **this argument** |
+
+**Claim.** In class, a pass at reached choices never refuses `undefined` at a state whose annotations
+contain a witness generator.
+
+**Route.** Extend 2b-i's exact specialization (`WInv`, `walk_W`, the shadow, the symbols' rule
+`Gsym`) past witness generators. In class, the two values that 2b-i could not fix become determined
+by the input and the earlier symbols:
+- a witness generator's value;
+- a fresh log entry's symbol after a witness generator (alternative (4)).
+
+Then `bstep_undef_W`'s argument applies unchanged. Every formal zero the step refuses (`inv`, a
+negative `zpow`, `log` of `0`) specializes to the subterm's actual value, which is `0`, contradicting
+`LocalOK` at `r`. The `κ₀² = 1` exit of `logConstAnn` is unreachable after a witness generator: the
+fresh-entry branch comes first.
+
+**Step 1: which pieces get witness generators.** The split pushes a witness generator for a piece
+`u` only if `D(u)/u` is not in the generators' span (`pushF`). By argument (i)
+(`split_arg`, `QA`, 2b-ii-a), every pushed piece satisfies `PQ`: it is either
+- level 0, lifting to `u₀ ∈ K₀[x]` with `κ(u₀)(r) ≠ 0` (`NV`), or
+- `X` at an exp level `j`.
+
+The second kind is never pushed. There `D(u)/u = θⱼ′` is in the span, so `pushF` skips it. So every
+witness generator's piece is `u = ι(u₀)` at level 0, and its value at `r` is
+`û := κ''(u₀)(X)`. That is an analytic germ, nonzero at `r`, so `û ∈ (cS r).P`.
+
+**Step 2: the shadow's new cases.**
+- *A witness generator* (`genW u _`). Its value is `θ̂ := Lg(û)` and its radical is `ρ̂ := û`. The
+  invariant's generator clause holds:
+  - `θ̂ ∈ A`;
+  - `E(θ̂) = û`, by the `ExpLog` law on `P`;
+  - `θ̂′ = û′/û`, the image of the tower's `D(θ) = D(u)/u`.
+
+  The specialization of the extended level exists: it is 2b-i's `genL` extension with the argument
+  replaced by `u`, and `F P (u) = û` because `P` maps `x ↦ X` and `ι(c₀) ↦ κ''(c₀)`.
+  - The shadow needs `û` from the annotation alone. It reads `u₀` through `ι`'s injectivity (a
+    noncomputable preimage, used only in proofs).
+  - Off class this preimage need not exist. There the case is never used: TB-S8 assumes the class.
+- *A log rewrite after a witness generator* (`rwL N k m`, with `m` the fresh entry's unit vector and
+  the fresh entry `logK ℓ 1 κ false`). The tower sets the log node to `(Σ kⱼθⱼ + σ_ℓ)/N`. The
+  specialization must send it to the actual value `Lg(v̂)`, where `v̂` is the argument's actual
+  value, in `P` because the input is defined. So the symbol's value must be
+  `ŝ_ℓ := N·Lg(v̂) − Σ kⱼθ̂ⱼ`, not 2b-i's principal `Lg(κ̂)`, which differs from it by a branch
+  offset `2πi·m`. This is the point of alternative (4): the symbol absorbs the offsets. The rule
+  `Gsym` reads this value for entries created after the first witness generator, and 2b-i's rule
+  before it. `ŝ_ℓ` meets the ledger clause of the invariant:
+  - `ŝ_ℓ ∈ A`, since `A` is an additive group containing `Lg(P)` and every `θ̂ⱼ`;
+  - `E(ŝ_ℓ) = v̂ᴺ / Π ρ̂ⱼ^{kⱼ} = κ̂`, the entry's `b`, because `E` is a homomorphism and `E(θ̂ⱼ) = ρ̂ⱼ`;
+  - `ŝ_ℓ` is a constant: `ŝ_ℓ′ = N·v̂′/v̂ − Σ kⱼθ̂ⱼ′`, which is the image of `N·D(v)/v − Σ kⱼD(θⱼ)`.
+    That element is `0` in the tower: `spanQS` gave `D(v)/v = Σ (kⱼ/N)D(θⱼ)`, and `k = N·r`
+    exactly.
+
+  Constancy is what `symbols_const` needs, so the base specialization over `FQ` (`hP0_FQ`) still
+  exists. `ŝ_ℓ` reads only generators made before entry `ℓ`, whose values read only entries below
+  `ℓ`. So the rule is still a fixpoint in creation order (`exists_fix`, `Gsym_agree`).
+- *Exp nodes, `genL`, `rwE`, and plain nodes after a witness generator* are 2b-i's cases unchanged.
+  Their values read the shadow's `θ̂`, `ρ̂` and entries, which now include the witness generators'
+  values and the fresh entries.
+
+**Step 3: the walk.** `walk_W` drops its hypothesis `hasW (lastGo …) = false` and gains the class
+(`QA` along the walk, from `walk_all`'s `PInv`, which 2b-ii-a′ carries to the same states). The
+witness pushes (`pushF`'s fold) and the following `logRw` are the two new step cases. Every other
+case is 2b-i's.
+
+**Step 4: TB-S8's assembly.** Take the refusing pass that `loopA_fail` gives. By `reached_scale`
+(no tower scale) and `reached_shift` (no shift), it runs at choices where both walks apply: the
+class walk (`walk_all`) and the extended specialization walk. Rule out each row of the table above.
+
+**Design check.** Nothing here changes a definition or a statement:
+- the shadow, `Gsym` and `WInv` are proof-internal (`Walk0.lean`), not signed off;
+- TB-D5 is untouched (alternative (4)'s fresh entry is what makes Step 2's symbol well defined);
+- TB-S8's statement is the signed-off text.
+
+Two points could have raised a design question; neither does.
+- **Exp-level pieces.** A witness generator on an exp-level piece would make the tower irregular
+  (`log` of an exp generator). `pushF`'s span test excludes it, and 2b-ii-a′'s regularity
+  invariant already relies on that.
+- **The branch of the fresh symbol.** The value `N·Lg(v̂) − Σkθ̂` is a constant in `A` with the right
+  `E`, which is all the ledger's meaning (`LedgerValues`) asks.
+
+So no design question; Lean may start.
+
+**Estimate** (raw lines):
+
+| piece | lines |
+|---|---|
+| the shadow's `genW` case and the after-witness `rwL` rule in `Gsym` (with `Gsym_agree`) | 80–120 |
+| the `genW` visit under `WInv` (the `genL` extension with `u`, `û ∈ P` from `PQ`/`NV`) | 200–300 |
+| the witness pushes' fold under `WInv` | 100–180 |
+| `logRw` after a witness generator under `WInv` (the fresh entry: `E`-identity, `A`, constancy) | 200–300 |
+| `walk_W` without `hasW`, joined with the class walk; the `undefined` exits after a witness generator | 150–250 |
+| `symbols_const` for the after-witness symbols | 80–150 |
+| the split charges' `Reached` invariant (`"repeat"` at a split) | 40–80 |
+| TB-S8's assembly | 120–200 |
+| statement check (TB-S8 a theorem) and ADR | about 80 |
+| **total** | **1,050–1,660 raw** |
+
+With 2b-ii-a′'s calibration (its pieces landed within or near their estimates), that is under the
+2,500 trigger.
+
+#### The lead's decision on the 2b-ii-b review (2026-11-29), verbatim
+
+> The 2b-ii-b review found H-1: a witness piece can be negative at r
+> (exp(⅓·log(−(x−2)³)), piece x − 2, at every admissible r), with no log
+> in (cS r).A, so WInv can't hold after it. Copy the report into
+> notes/reviews/ with the provenance check. Revise the paper argument
+> per the reviewer's fix: the after-witness walk uses the full germ
+> exponential Eb (all germs analytic at r; agrees with Ec on Ac r),
+> dropping A-membership for witness-dependent values; list every 2b-i
+> lemma needing an Eb version (genE's t, rwE entries, comb_read uses,
+> newVal_const's fresh-symbol case via F_deriv); fold in L-1 (cite
+> WInv.hled), L-2 (the shadow-step variant for several annotations at
+> p), L-3 (Step 4's wording). Add eH and eA as guards. Re-estimate
+> against the 2,500 trigger. If over, stop for a decision; if under,
+> the same reviewer gives a short confirmation of the revised paper
+> before any Lean.
+
+The review and its resolutions: `notes/reviews/2026-11-29-adr55-s2biib.md`.
+
+#### 2b-ii-b: the after-witness specialization, paper argument v2 (2026-11-29, after the review's H-1)
+
+v1 (above) is superseded. The review (`notes/reviews/2026-11-29-adr55-s2biib.md`) found H-1: a
+witness piece can be negative at `r`, and then it has no logarithm in `(cS r).A`. Example:
+`eH = exp(⅓·log(−(x−2)³))`, whose piece `x − 2` is negative at every admissible `r`. So `WInv`
+can't hold after such a witness. v2 follows the reviewer's fix and folds in M-1 and L-1 to L-3.
+
+**Goal and refusal table.** Both are unchanged from v1, and the review confirmed every row except
+(A′)'s. TB-S8 holds once, in class, pass 1 refuses nothing; the fallback `pickC` never refuses
+(`buildFQ_ne_internal`).
+
+**Claim.** In class, a pass at reached choices never refuses `undefined` at a state whose annotations
+contain a witness generator.
+
+**The exponential (H-1's fix).** The after-witness walk reads exponentials in `C = cexpAn r`
+(`Risch/TB/Real.lean`), not in `S = cS r`.
+- `C` is the germ exponential on **all** germs analytic at `r`: `A_C = anSub r`, `E_C = expAn r`.
+  It is a `CExp`: `E_add`, `E_ne`, `deriv_E` and `div_mem` on `A_C`.
+- It agrees with `S` on `S.A` (`compat_cS`: `S.A ⊆ A_C`, `E_C = S.E` there; `Ec_mk`).
+- 2b-i's walk already carries `C` and `Compat S C`: `WInv.toR`, `W_set` and `led_visit` turn
+  `WInv`'s `S`-clauses into `C`-clauses for the visit lemmas (`SpecInvR`, `Spec3.lean`).
+
+Membership in `S.A` is dropped for every value that can depend on a witness. Membership in `A_C` is
+what the walk needs: it is analytic at `r`.
+
+**Step 1: the witness pieces** (v1's Step 1, corrected).
+- By argument (i) (`split_arg`, `QA`), a pushed piece is level 0, `u = ι(u₀)` with
+  `κ(u₀)(r) ≠ 0` (`NV`). A covered `X` at an exp level is skipped, since it is in the span
+  (`pushF_fold_SI`).
+- Its value `û = κ''(u₀)(X)` is a germ analytic at `r` and nonzero there. It need **not** be in
+  `S.P`: the review's `neg_not_mem_Pc` case.
+- It has a logarithm in `A_C`: a germ `θ̂ ∈ anSub r` with `expAn θ̂ = û`. Take a primitive `g` of
+  `û′/û` (`exists_primitive_germ`). Then `expAn g / û` is a nonzero constant `c`; set
+  `θ̂ = g − log c`, with `log c` any complex logarithm of `c`. That makes `θ̂′ = û′/û`.
+- The shadow takes a fixed choice `lw(û)` of such a `θ̂` (classical, for nonzero analytic germs).
+
+**Step 2: the generalized invariant.** `WInv`'s exponential clauses are restated over a `CExp`
+parameter `C′` with `Compat S C′`:
+- `hθ`: `F θⱼ ∈ C′.A` and `C′.E (F θⱼ) = F ρⱼ`;
+- `hled` (the review's L-1: the walk's ledger clause is `WInv.hled`, `E(â) = b̂`, not
+  `LedgerValues`): `F aₗ ∈ C′.A` and `C′.E (F aₗ) = F bₗ`.
+
+There are two instances.
+- `C′ = S.toCExp`, a new definition: `A = S.A`, `E = S.E`, and `div_mem` from `cS_div`'s `hdiv`.
+  This is 2b-i's walk unchanged in meaning. `buildFQ_undefined` keeps it, because its `κ₀ = −1`
+  exit needs `S.P` membership (`exSym_P`, `prodE_P`, `zprd_mem_P`), and those are exactly
+  `C′.A`-membership at this instance.
+- `C′ = cexpAn r`: the after-witness walk, used from the pass's start. Its refusing state has a
+  witness, so the `κ₀ = −1` exit is unreachable (`logConstAnn_undef`: that exit fires only without a
+  witness). It never needs `S.P` membership of a witness-dependent value.
+
+**The shadow's new cases.**
+- **`genW u _`:** `θ̂ = lw(û)` and `ρ̂ = û`. Here `û` is read from `u` through `ι`'s preimage of its
+  constants (classical; correct in class by Step 1). The shadow gains the parameters `ι` and `lw`.
+- **After-witness log rewrite** (`rwL N k m`, `m` the fresh entry's unit vector, the entry
+  `logK ℓ 1 κ false`): the symbol's value is `ŝ_ℓ = N·Lg(v̂) − Σ kⱼθ̂ⱼ`, with `Lg(v̂) = S.Lg(v̂)`,
+  `v̂ ∈ S.P`. The rule `Gsym` reads it for entries created after the first witness. Before the first
+  witness it keeps `symVal`'s values: `C′.E(â)` for exp entries, `S.Lg(b̂)` for log entries.
+  - `ŝ_ℓ ∈ A_C`: `A_C` is an additive group containing `S.A` and every `θ̂ⱼ`.
+  - `E_C(ŝ_ℓ) = v̂ᴺ / Π ρ̂ⱼ^{kⱼ} = b̂`, using `E_C(θ̂ⱼ) = ρ̂ⱼ` (`hθ`) and `E_C = S.E` on `S.Lg(v̂)`.
+  - `ŝ_ℓ′ = 0`: it is `F P` of `N·D(v)/v − Σ kⱼ D(θⱼ)`, which is `0` in the tower because
+    `spanQS` gave `D(v)/v = Σ (kⱼ/N) D(θⱼ)` with `k = N·r` exactly. So `newVal_const`'s new case
+    goes through `F_deriv` and the tower identity, not `deriv_Lg` of a constant (the review's list).
+  - It reads only generators made before entry `ℓ`, so `exists_fix` and `Gsym_agree` still apply.
+
+**The 2b-i lemmas that need the `C′` version** (H-1's list, from the code). These are `S.A`/`S.E`
+uses on values that can now read a witness:
+- `WInv` (`hθ`, `hled`), `WInv.toR`, `W_set` (`hent`'s `vv.1 ∈ S.A ∧ S.E vv.1 = vv.2`), `W_push`
+  (`hτA`).
+- `led_visit` and `combA_real`: the ledger combinations `Σ mₗâₗ` in `A`, which `apply_W` uses for
+  `rwLComb`.
+- `apply_W`:
+  - `hthA`;
+  - the **genE** case: `t = (b̂ − q̂ + Σcθ̂)/d ∈ A` via `C′.div_mem`, so `div_mem_S` goes away;
+  - the `genL` case: `θ̂ = S.Lg(v̂) ∈ S.A ⊆ C′.A` and `E_C(θ̂) = v̂` by `Compat`.
+- `newE_W`: the **rwE** entries, `â = (b̂ − Σkθ̂)/m ∈ A`, with symbol `C′.E(â)`.
+- `NewVal` and `symVal`: exp entries read `C′.E`; the after-witness case is new.
+- `comb_read`'s uses: entries' `b̂ ≠ 0` from `C′.E_ne`, not `S.P_ne_zero`.
+- `logRw_W`: before a witness unchanged at `C′ = S.toCExp`. At `C′ = cexpAn r`, the before-witness
+  branches read `S.P` only for actual values (`v̂`, `κ̂₀`), which stay in `S.P`. The fresh branch is
+  new.
+- `bstep_W`, `walk_W`: `hdiv` becomes `C′.div_mem`; `walk_W`'s `hasW = false` is dropped for the
+  `cexpAn` walk.
+- `Const2b`: `newVal_const` (`C′.deriv_E`; the fresh case via `F_deriv`), `walk_const`,
+  `symbols_const`, `init_WInv`.
+- The shadow lemmas (`shStep_len`, `fold_len`, `fold_agree`, `shadow_epos`, `shadow_step`,
+  `fold_ent_prefix`, `fold_len_indep`): one new case each, for `genW`.
+  - **L-2:** after the witness pushes, the `rwL` at `p` follows `genW` annotations at the same `p`.
+    So `shadow_step`/`shadow_epos`, which assume no earlier annotation at `p`, get a variant for
+    annotations at `p` that don't read `created`.
+- `hP0_FQ` needs only constancy, so it is unaffected (the review).
+
+**Step 3: the walk.** The `cexpAn r` walk runs the whole pass. It carries `WInv` at `C′ = cexpAn r`
+together with argument (i)'s `QA` at every state (`apply_QA`, `split_push_SI`'s pieces), so that
+each push has Step 1's `û`. The new step cases are:
+- the `genW` visit: 2b-i's `genL` extension with argument `u` and value `lw(û)`;
+- the witness pushes' fold;
+- the after-witness `logRw`.
+
+**Step 4: TB-S8's assembly** (L-3's wording). The refusals are excluded one by one:
+- `"repeat"` (`loopStep`) is excluded by `reached_scale`, `bpass_rescaleE_fresh`, and the new
+  `Reached` invariant that kind-2 charges are the `splitAt` positions;
+- `"fuel"` (`loopA`) by `fuelOf_sufficient`;
+- `"not sfIn"` by `sfIn`;
+- `rootOverLog` by `loopA_ne_root`;
+- `internal` by `buildFQ_ne_internal`;
+- `undefined` without a witness by `buildFQ_undefined` against `ValidC`.
+
+For the (A′) row, `loopA_fail` (with `w = undefined ≠ outOfScope`) gives reached choices whose
+pass refuses `undefined` at a state with a witness. By `reached_scale` and `reached_shift`, that
+pass runs at choices where the `cexpAn r` walk applies. Its formal-zero exits (`inv`, negative
+`zpow`, `log` of `0`) then contradict `LocalOK` at `r`, as in `bstep_undef_W`.
+
+**Guards** (`Test/Adr55WitSign.lean`, new):
+- `eH` and `eA` are `sfIn`, build, and have exactly one witness generator each, with piece `x − 2`;
+- `x − 2 ∉ (cS 1).P`, and `2πi, πi ∉ (cS 1).A`;
+- controls: `exp(½·log x²)` builds with witness `x`; `inv(x − x)` refuses `undefined`; the positive
+  germ `2 − x` fails `neg_not_mem_Pc`'s hypothesis.
+- It compiles in 9.4 s with 4.1 GB peak RSS. Flipping two guards (`witnesses eH == []`,
+  `res eA == "undefined"`) gives exactly two errors.
+
+**Design check.**
+- New or changed definitions: `S.toCExp`, the shadow's `genW` case and parameters (`ι`, `lw`),
+  `lw`, `WInv` over `C′`, and the after-witness rule in `Gsym`. All are proof-internal
+  (`Walk0.lean`, `Const2b.lean`; none signed off).
+- TB-D5 and the statements are unchanged.
+
+**Re-estimate (M-1)** (raw lines; "changed" lines count toward the trigger like new ones, since
+the measure is `git diff --shortstat` insertions):
+
+| piece | lines |
+|---|---|
+| generalizing 2b-i over `C′`: `WInv`, `W_set`, `W_push`, `led_visit`, `combA_real`, `apply_W`, `newE_W`, `NewVal`/`symVal`, `comb_read`'s uses, `logRw_W`, `bstep_W`, `walk_W`, `Const2b`; `S.toCExp` and the 2b-i instance (about 215 lines name `S.A`, `S.E`, the shadow, `WInv` or `hdiv` today) | 300–450 |
+| the shadow's `genW` case through its lemmas (`ι`, `lw` parameters) | 60–120 |
+| L-2's same-position variant of `shadow_step`/`shadow_epos` | 40–80 |
+| `lw`: a logarithm in `anSub r` of a nonzero analytic germ (`exists_primitive_germ` plus a constant) | 60–120 |
+| the `genW` visit under `WInv` at `cexpAn r` | 150–250 |
+| the witness pushes' fold | 100–180 |
+| the after-witness `logRw` (fresh entry: `A_C`, `E_C`-identity, `NewVal`'s new case) | 200–300 |
+| `newVal_const`'s fresh case (`F_deriv`), `walk_const`/`symbols_const` after a witness | 80–150 |
+| the joint walk (`WInv` at `cexpAn r` with `QA`), `û` from `PQ`/`NV` | 210–350 |
+| the `undefined` exits after a witness | 60–120 |
+| the split charges' `Reached` invariant | 40–80 |
+| TB-S8's assembly | 120–200 |
+| statement check (TB-S8 a theorem) and ADR | about 80 |
+| **total** | **1,500–2,480 raw** |
+
+**Against the 2,500 trigger.**
+- The raw range is under it, but its top is within 20 lines.
+- With the +15% calibration used for 2b-i and 2b-ii, the range is 1,730–2,850, and its upper part
+  is over.
+- 2b-ii-a′'s run-level pieces landed within their estimates (68, 119 and 135 lines against
+  60–80, 80–120 and 120–190). But the generalization here is a refactor of 2,000 lines of 2b-i
+  proofs, which has no calibration yet.
+- So the estimate straddles the trigger.
+
+#### The lead's decision on v2's estimate (2026-11-29), verbatim
+
+> Decision: keep the 2,500 trigger with a checkpoint: once the short
+> confirmation of v2 reports no gap, do the generalization first (the
+> walk invariant over an exponential parameter, 2b-i's proofs
+> generalized), then stop and re-estimate the rest with that measured
+> cost. If the re-estimate exceeds 2,500, we split at that point
+> (generalization + after-witness walk, then TB-S8's assembly).
+> Send v2 to the reviewer for its short confirmation now.
+
+v2 was sent to the reviewer session on 2026-11-29. The message carried facts only (rule 16): v2's
+path, the lead's decision verbatim, and the commits of the review note and the guards.
+
+#### The lead's decisions on the v2 confirmation (2026-11-29), verbatim
+
+> v2 confirmed: copy ~/scratch/review-adr55-s2biib-v2/REPORT.md into
+> notes/reviews/ with the provenance check. Fold in M-1′ (walk at
+> S.toCExp up to the first witness generator, then switch to the
+> cexpAn r invariant through compat_cS; walk_W's prefix split at the
+> first witness; eJ as a permanent guard) and L-4 (a variant of
+> exists_primitive_germ returning g analytic at r). Then, as decided:
+> the generalization first (the walk invariant over an exponential
+> parameter), then stop at the checkpoint and re-estimate the rest
+> (including the switch); split if the re-estimate exceeds 2,500.
+
+> Accept v3's fix for M-1′ (walk at S.toCExp up to the first witness,
+> switch to cexpAn r through compat_cS, continue; eJ as a permanent
+> guard) and L-4 (a variant of exists_primitive_germ returning an
+> analytic primitive), without another review round: it is the
+> reviewer's own proposed fix. Copy the v2 confirmation report into
+> notes/reviews/ with its provenance and resolutions, put v3 into the
+> ADR, and start the generalization; stop at the checkpoint after it
+> and re-estimate the rest (including the switch); split if it exceeds
+> 2,500.
+
+The confirmation and its resolutions: `notes/reviews/2026-11-29-adr55-s2biib-v2.md`.
+
+#### 2b-ii-b: paper argument v3, the changes to v2 (2026-11-29, after the confirmation's M-1′ and L-4)
+
+The confirmation review (`notes/reviews/2026-11-29-adr55-s2biib-v2.md`) confirmed v2's fix of H-1
+and found one gap.
+
+**M-1′.** A log rewrite made before the first witness can be real-type (`rwL` with no new entry,
+`κ₀ = 1`). Its visit goes through `SpecInvR.visit`'s `hrwL` left branch, which concludes
+`rwLComb ∈ S.A` through `S.Lg_E`. That needs `S.A` membership of the generators' values and the
+ledger exponents (`apply_W`'s `hthA`, `hzθ`, `combA_real`).
+
+A walk over `cexpAn r` from the pass's start records only `anSub r` membership, so it can't cross
+such a rewrite. The review's `eJ = log(x²) + log(x³) + eH` is `sfIn` and builds. Its last pass has
+`4: rwL N=2 k=[3] m=[]` before `12: genW`.
+
+**v3's walk** (the review's first fix):
+1. Walk 2b-i's invariant at `C′ = S.toCExp` from the pass's start up to the first witness. This is
+   `walk_W` as it stands, on the prefix of positions before the first `genW` push, so `hasW = false`
+   holds on that prefix.
+2. At the first push, convert the invariant to `C′ = cexpAn r` through `compat_cS`:
+   - `S.A ⊆ anSub r`;
+   - `expAn = S.E` on `S.A`;
+
+   so `hθ` and `hled` carry over. This is the switch lemma, `WInv.toC`.
+3. Walk at `C′ = cexpAn r` from there. After the first witness, every log rewrite takes the fresh
+   branch, which is exact-type (`hrwL`'s right branch). No step after the switch needs `S.A`.
+
+The first witness is pushed inside one step's fold (`pushF`), at the log position `p` itself. So
+the split is:
+- the prefix walk to the state before `p`'s step, at `S.toCExp`;
+- the switch;
+- the rest of `p`'s step at `cexpAn r`: the pushes, then `logRw` with the fresh entry;
+- the walk after `p`, at `cexpAn r`.
+
+**v3's other changes.**
+- **Step 3:** "the `cexpAn r` walk runs the whole pass" becomes the prefix walk, the switch and the
+  suffix walk above.
+- **The lemma list:** the statement that the before-witness branches of `logRw_W` read `S.P` only
+  for actual values is withdrawn. Those branches run only at `S.toCExp`. At `cexpAn r`, only the
+  fresh branch is needed.
+- **L-4:** `exists_primitive_germ` (`Analytic/Elementary.lean:541`) states only `∃ g, g′ = …`. Its
+  proof builds an analytic germ. `lw` needs a variant that also gives `g ∈ AnG r`: a few lines,
+  within `lw`'s 60–120.
+
+**Re-estimate:**
+- The switch lemma and `walk_W`'s prefix split at the first witness: 40–100.
+- New total: **1,540–2,580 raw**; **1,770–2,970** with the +15% calibration.
+- Against the 2,500 trigger it still straddles, a little higher than v2.
+- The lead's checkpoint (the generalization first, then re-estimate with its measured cost) is
+  unchanged by this: the switch lemma belongs to the after-witness walk, not the generalization.
+
+**The guard** (`Test/Adr55WitSign.lean`, the lead: permanent): `eJ` is `sfIn` and builds `ok`, and
+its pass 1 has a real-type rewrite at position 4 (`rwL N=2 k=[3] m=[]`) before the witness at 12,
+whose rewrite takes the fresh entry (`rwL N=1 k=[0, 3] m=[1]`), piece `x − 2`.
+- One builder run (`buildCT` gives the result and the trace together).
+- The whole file compiles in 106 s with 4.2 GB peak RSS (the run_tests.py default limit is 300 s).
+  Three separate runs took 278 s.
+- Flipping the rewrite's `m` gives exactly one error.
+
+#### 2b-ii-b: the generalization done; the checkpoint re-estimate (2026-11-29)
+
+**Done** (`e044c9a6`): the walk invariant over an exponential parameter.
+- `WInv`, the shadow, `symVal`, `Gsym` and `NewVal` are stated over a `CExp` `C`.
+  - Exp generators' radicals and exp entries' symbols read `C.E`.
+  - The invariant's generator and ledger clauses read `C.A` and `C.E`.
+- These are now generic in `C`:
+  - `W_set`, `W_push`, `led_visit`;
+  - `combA_real`, now over any additive subgroup;
+  - `newE_W`;
+  - `apply_W`, where the real-type rewrite becomes a hypothesis: `C.A ⊆ S.A`, or the rewrite is
+    exact.
+- `logRw_W`, `bstep_W`, `walk_W` and the `undefined` exits (`exSym_P`, `logRw_undef_W`,
+  `bstep_undef_W`) take `C.A ⊆ S.A`: they are 2b-i's walk, used before the first witness.
+- New `expC S hdiv`, 2b-i's instance (`Compat` by `rfl`). `buildFQ_undefined` uses
+  `expC (cS r)`.
+- No statement changed. `lake build` passes (5,222 jobs) and `Test/Adr55Statements.lean` compiles.
+  `#print axioms` on `buildFQ_undefined`, `buildFQ_refused_meaning` and `walk_W`: `propext`,
+  `Classical.choice`, `Quot.sound`.
+
+**Measured cost:** 317 lines (`git diff --shortstat abbd28d7 -- Risch`: 317 insertions, 286
+deletions), against the estimate of 300–450. That is the low end, about 0.85 of the midpoint.
+
+**The rest, re-estimated** (raw lines, from v2's table with v3's switch):
+
+| piece | lines |
+|---|---|
+| the shadow's `genW` case through its lemmas | 60–120 |
+| L-2's same-position variant of `shadow_step`/`shadow_epos` | 40–80 |
+| `lw` with L-4's analytic primitive | 60–120 |
+| the `genW` visit at `cexpAn r` | 150–250 |
+| the witness pushes' fold | 100–180 |
+| the after-witness `logRw` (fresh entry) | 200–300 |
+| `newVal_const`'s fresh case, `walk_const`/`symbols_const` after a witness | 80–150 |
+| the joint walk with `QA`, `û` from `PQ`/`NV` | 210–350 |
+| v3's switch (`WInv.toC`, `walk_W`'s prefix split at the first witness) | 40–100 |
+| the `undefined` exits after a witness | 60–120 |
+| the split charges' `Reached` invariant | 40–80 |
+| TB-S8's assembly | 120–200 |
+| statement check (TB-S8 a theorem) and ADR | about 80 |
+| **rest** | **1,240–2,130 raw** |
+
+**Total for 2b-ii-b:** 317 done plus 1,240–2,130 to go, so **1,557–2,447 raw**.
+- Scaling the rest by this stage's own measured ratio (about 0.85) gives about 1,370–2,130.
+- With the blanket +15% calibration used for earlier stages, the total is 1,743–2,767, whose top
+  is over 2,500.
+- So the raw re-estimate is under the trigger at its top, by about 50 lines. Stopped at the
+  checkpoint for the lead's decision.
+
+#### The lead's decision at the checkpoint (2026-11-29), verbatim
+
+> Decision: continue 2b-ii-b under the 2,500 trigger, no split now (the
+> generalization measured at 317 lines, low end; the stage's measured
+> ratio projects ~1,370–2,130 total). The trigger is firm: if crossed,
+> stop and split at the after-witness walk / TB-S8 assembly boundary.
+> Continue: the switch at the first witness (v3), the witness-generator
+> visit, the after-witness log rewrite, the joint walk with the class
+> facts, then TB-S8's assembly and the statement check; stop for
+> trust-base sign-off before the gate.
+
+#### 2b-ii-b done: TB-S8 proved; stopped for the trust-base sign-off (2026-11-29)
+
+**1,468 Lean lines** on `adr55-stage2biib` (`git diff --shortstat abbd28d7 -- Risch`; 417 deletions),
+under the firm 2,500 trigger. No `sorry`. `#print axioms` on `Risch.TB.buildFQ_complete`,
+`Risch.TB.L5.bpass_undef_cls`, `Risch.TB.buildFQ_undefined`, `Risch.TB.buildFQ_refused_meaning` and
+`Risch.TB.W0.walk_W`: `propext`, `Classical.choice`, `Quot.sound`. `scripts/check_axioms.sh` passes
+(30,907 declarations).
+
+**What was built, by commit** (insertions under `Risch/` per commit, `git log --shortstat`).
+Later commits rewrite lines earlier ones inserted, so these sum to 2,030. The trigger's measure is
+the net diff, 1,468.
+
+| commit | content | insertions |
+|---|---|---|
+| `e044c9a6` | the walk invariant over an exponential parameter (the checkpoint) | 317 |
+| `02357c1b` | the shadow's after-witness cases: `evW`, `lwC`, the created log entry's exact value, `E_shat` | 281 |
+| `f0c3f8ab` | `W_pushW`, `push_fold_W` | 170 |
+| `8ccca1f5` | the log rewrite on both sides of a witness | 83 |
+| `6cffeb0f` | `bstep_W` with the push fold; `AnnR`, `shadow_real`, `WInv.real`; L-2's same-position variant | 481 |
+| `be8dd79b` | the push fold as an abstract outcome; `CovX` skipped (`WalkW`) | 157 |
+| `6b0207a7` | `pieceVal`, `exists_logAn` (L-4), `evC`, `nv_facts` | 85 |
+| `7bb67b21` | `chain_prefix`, `bstep_go_facts` with witnesses | 34 |
+| `55b4a00a` | the walk and constancy over a pass with witnesses (`Inv`, `PushOK`) | 67 |
+| `cfdaaeed` | the `undefined` exits on both sides of a witness (`FoldOK`) | 62 |
+| `e75b6e0e` | the class invariant `InvC`, `foldOK_cls` | 83 |
+| `0f06547c` | `bpass_undef_cls`: in class no pass refuses `undefined` | 80 |
+| `c4342ac4` | no repeated charge; `loopA_oos`; TB-S8 `buildFQ_complete` | 130 |
+
+The checkpoint's re-estimate for the rest was 1,240–2,130 raw. The rest landed at 1,151 net
+(1,468 − 317), below that range.
+
+**Two changes to v3, both proof-internal.**
+- **v3's switch at the first witness was not needed.** The real-type rewrite before a witness needs
+  the generators' values and the ledger's `a`s in `S.A`, not `C.A ⊆ S.A`.
+  - The shadow's values are in `S.A` by construction before any witness (`shadow_real`), given the
+    run invariant `AnnR`: every exp annotation's position has its actual value in `A`, every log
+    annotation's in `P` (`apply_AnnR`, `bstep_AnnR`).
+  - So one walk at `cexpAn r` runs the whole pass, and 2b-i's `buildFQ_undefined` runs the same
+    lemmas at `expC (cS r)`.
+  - This replaces the switch lemma and the bridging of two exponentials' symbol rules.
+- **L-4 without a primitive.** A germ analytic and nonzero at `r` has the analytic logarithm
+  `log(f/f(r)) + log f(r)` (`exists_logAn`, via Mathlib's `AnalyticAt.clog`). No variant of
+  `exists_primitive_germ` was needed.
+
+**The shadow's log rule** (proof-internal). A created log entry's shadow value is the rewrite's
+exact `N·Lg(v̂) − Σkθ̂ − Σmâ`, before and after a witness.
+- Its `E` is the entry's `b` (`E_shat`), so the visit's exact branch applies to every created entry.
+- Before a witness it is also `Lg` of that `b`, because both are logs of the same `b` in `S.A`.
+- `NewVal`'s log case became "in `C.A` with `E` a constant", so constancy covers both sides.
+
+**Statement check (trust base; for the lead's sign-off).**
+- `Test/Adr55Statements.lean`, regenerated: TB-S8 moves from the stated proposition
+  `buildFQ_complete_P` to a theorem in the draft's text, proved by `Risch.TB.buildFQ_complete`
+  with `#same_type` and `#same_binders`.
+  - No stage-2 statement remains a stated proposition.
+  - The regenerated file differs from the branch's previous version only there, in the new import
+    (`Risch.TB.S8`) and in the doc comment.
+  - It compiles with no output.
+- The generator changes: `STAGE2` is empty, `LABEL` labels TB-S8, `header.lean` imports
+  `Risch.TB.S8`.
+- `scripts/test_adr55_statements.py`: TB-S8 moves to the theorem list.
+  - Two new perturbed copies that must fail to compile: TB-S8 without `hsf`, and TB-S8 with `hch`
+    implicit.
+  - The two TB-S8 `_P` text perturbations become copy perturbations: without `hsf`, and without
+    `hch`.
+- `notes/lemma-map.md`: row RISCH-0055-6 (`Risch.TB.buildFQ_complete`, `proved`).
+  - Negative control: the row naming `buildFQ_completeZZ` fails `check_lemma_map.py` ("not a
+    declaration in Risch/"; "has no `proved` row naming it").
+  - Restored, the check passes (337 proved rows, 969 signed-off statements, 0 warnings).
+- The guards `Test/Adr55WitSign.lean` (`eH`, `eA`, `eJ`) are unchanged.
+
+**The negative-control run** (2026-11-29 14:15, once the gate lock was free):
+
+```
+python3 scripts/test_adr55_statements.py --jobs 4
+Adr55Statements negative control passed (2 positive controls; 56 perturbed copies rejected by Lean;
+8 perturbed texts rejected by the text check; the refuse-everything builder rejected at complete
+only; 59 compiles, 4 at a time)
+```
+
+Against 2b-ii-a′'s run (54 copies, 8 texts), the two new TB-S8 copies (without `hsf`; `hch`
+implicit) are rejected. The two TB-S8 text perturbations replace the two `_P` ones, and both are
+rejected. The refuse-everything builder still fails exactly at `complete`.
+
+**Checks run.**
+- `lake build` passes (5,224 jobs).
+- `check_imports.py` passes (1,224 files).
+- `check_axioms.sh` passes.
+- `check_lemma_map.py` passes.
+
+**Not done here.** TB-S9 (`towerBuilderFQ`, the interface instance) is not built. TB-S6 and TB-S8,
+which it needs, are both proved now.
+
+The merge waits for the lead's sign-off on these trust-base changes. 2b-ii-b's branch contains
+2b-ii-a′'s commits, whose gate is held for main's `test_k0_wrappers.py` limit.
+
+#### The lead's sign-off of 2b-ii-b's statement check (2026-11-29), verbatim
+
+> Signed off: Test/Adr55Statements.lean with TB-S8 as a theorem (no
+> stated propositions remain), the two new controls, the generator
+> change, lemma-map row RISCH-0055-6. Gate adr55-stage2biib after the
+> 2b-ii-a′ re-gate lands (merge main in first). Then build TB-S9, the
+> interface instance towerBuilderFQ from TB-S6 and TB-S8, with its pin,
+> completing ADR 0055; stop for trust-base sign-off before its gate.
+> Update the status table at each gate.
 
 ## Signed off (2026-11-25): the confirmation of TB-S12 and the fixes before stage 2
 

@@ -45,7 +45,7 @@ theorem bstep_undef_anns {rn : BRun K} {sub : List (ExprK K)} {sub0 : List (Expr
     | exact (apply_ne_undef h).elim
     | (have hfold' : List.foldl (pushF cf sub sub0 p rn) _ _ = BR.go _ := ‹List.foldl _ _ _ = _›
        obtain rfl := logRw_fail_st h
-       obtain ⟨⟨R, hR⟩, -⟩ := pushF_fold_noW (cf := cf) _ _ p rn _ _ _ hfold'
+       obtain ⟨⟨R, hR, -, -, -⟩, -⟩ := pushF_fold_noW (cf := cf) _ _ p rn _ _ _ hfold'
        exact ⟨R, hR⟩)
     | exact (pushF_fold_ne_undef (cf := cf) _ _ p rn _ _ bf (by intro b h'; cases h') h).elim
 
@@ -155,25 +155,51 @@ theorem buildFQ_undefined (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k))
   rw [← List.range_eq_range', Nat.zero_add] at hNJ
   have h0 : cntEL (e₀.mapC (cfFQ rep k (nEL e₀)).ι).subterms 0 = 0 := by simp [cntEL]
   simp only [h0, List.length_nil, Nat.zero_add, Nat.add_zero] at hNJ
-  obtain ⟨s, hsl, hs⟩ := exists_fix (Gsym ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) e₀
+  have hdivS : ∀ a ∈ (cS r).A, ∀ d : ℕ, 0 < d → a / (d : M (r : ℂ)) ∈ (cS r).A :=
+    fun a ha d hd => cS_div r d hd a ha
+  obtain ⟨s, hsl, hs⟩ := exists_fix (Gsym ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r)
+    (expC (cS r) hdivS) (fun _ => 0) (X (r : ℂ)) e₀
     (lastGo (cfFQ rep k (nEL e₀)) rn (e₀.mapC (cfFQ rep k (nEL e₀)).ι).subterms
       e₀.subterms (List.range (e₀.mapC (cfFQ rep k (nEL e₀)).ι).subterms.length)
       ⟨StC.init, [], [], [], [], [], [], (some []).map fun L0 => (StC.init, [], L0), []⟩))
     (fun t s s' hag => Gsym_agree _ t s s' hag) _
   have hP0 := fun σ hσc hσJ => hP0_FQ k (nEL e₀) ((algebraMap ℂ (M (r : ℂ))).comp κ) hκc σ hσc hσJ
-  have hsc := symbols_const (cf := cfFQ rep k (nEL e₀)) hι (Real.cexpAn (r : ℂ)) Real.compat_cS
-    (fun a ha d hd => cS_div r d hd a ha) hloc hshift (X_deriv _) hP0 (some []) hWF
+  have hInvW : ∀ p ps (b b' : BSt (FQ k) (FQ (k + nEL e₀))),
+      hasW (lastGo (cfFQ rep k (nEL e₀)) rn (e₀.mapC (cfFQ rep k (nEL e₀)).ι).subterms e₀.subterms (p :: ps) b)
+        = false →
+      bstep (cfFQ rep k (nEL e₀)) rn (e₀.mapC (cfFQ rep k (nEL e₀)).ι).subterms e₀.subterms b p = .go b' →
+      hasW (lastGo (cfFQ rep k (nEL e₀)) rn (e₀.mapC (cfFQ rep k (nEL e₀)).ι).subterms e₀.subterms ps b')
+        = false := fun p ps b b' hI h => by simpa only [lastGo, h] using hI
+  have hPW : ∀ (C : CExp (M (r : ℂ))) evW s', PushOK (cfFQ rep k (nEL e₀))
+      ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) C evW (X (r : ℂ)) e₀ s' rn
+      (fun ps b => hasW (lastGo (cfFQ rep k (nEL e₀)) rn (e₀.mapC (cfFQ rep k (nEL e₀)).ι).subterms
+        e₀.subterms ps b) = false) := by
+    intro C evW s' p ps b b' hI h hw'
+    exfalso
+    simp only [lastGo, h] at hI
+    obtain ⟨⟨R, hR, -⟩, -⟩ := chain_prefix rn _ _ ps b'
+    unfold hasW at hI hw'
+    rw [hR, List.any_append, Bool.or_eq_false_iff] at hI
+    rw [hI.1] at hw'
+    cases hw'
+  have hsc := symbols_const (cf := cfFQ rep k (nEL e₀)) hι (expC (cS r) hdivS) (compat_expC hdivS)
+    hdivS hloc hshift (X_deriv _) hP0 (some []) _ hInvW (hPW _ _) hWF
     (hNJ.trans hJt) s hsl (fun t ht => hs t (hsl ▸ ht))
   obtain ⟨P0, hι0, hσ0⟩ := hP0 s hsc (fun i hi => List.getD_eq_default _ _ (by
     have h4 := hNJ.trans hJt
     rw [show (cfFQ rep k (nEL e₀)).J = nEL e₀ from rfl] at h4
     rw [hsl]; omega))
-  obtain ⟨W0⟩ := init_WInv (cf := cfFQ rep k (nEL e₀)) (e₀ := e₀) (Real.cexpAn (r : ℂ)) (X_deriv _)
+  obtain ⟨W0⟩ := init_WInv (cf := cfFQ rep k (nEL e₀)) (e₀ := e₀) (expC (cS r) hdivS) (X_deriv _)
     hι0 hσ0 (some [])
-  obtain ⟨⟨WF⟩, -⟩ := walk_W hι (Real.cexpAn (r : ℂ)) Real.compat_cS (fun a ha d hd => cS_div r d hd a ha)
-    hloc hshift s _ _ W0 rfl (by intro pa hpa; cases hpa) List.pairwise_lt_range hWF
+  obtain ⟨⟨WF⟩, -⟩ := walk_W hι (compat_expC hdivS) hdivS
+    hloc hshift s
+    _ hInvW (hPW _ _ _)
+    _ _ W0 (fun pa hpa => by cases hpa) rfl (by intro pa hpa; cases hpa) List.pairwise_lt_range hWF
     (fun t _ ht => hs t (hsl ▸ ht))
-  exact bstep_undef_W hι hloc WF h1.symm hWf
+  exact bstep_undef_W hι hloc (compat_expC hdivS) hdivS WF
+    (lastGo_AnnR hι hloc rn _ _ (fun pa hpa => by cases hpa)) h1.symm (fun h => by
+      have h' : hasW bf = false := hWf
+      rw [h'] at h; cases h)
 
 end FQ
 

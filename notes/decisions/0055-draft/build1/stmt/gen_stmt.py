@@ -46,10 +46,10 @@ in the draft's text (refusals mean what they say: with its `rootOverLog` clause,
 lead, 2026-11-29), and TB-S8a `sfIn_towerSF` in the draft's text (on `sfIn` inputs the tower is
 symbol-free; moved to stage 2b by the lead, 2026-11-28, pinned as a theorem by the lead, 2026-11-29).
 
-**Stage 2b's remaining statement, pinned as a stated proposition** (`<name>_P : Prop`, `∀ binders,
-conclusion`, the draft's text): TB-S8 `buildFQ_complete`. It compiles against the repository's definitions; its
-text is compared with the draft's by the negative-control script. TB-S9 (`towerBuilderFQ`, the interface instance) needs TB-S6 and TB-S8 and is stage 2b's; its
-structure `TowerBuilderFQ` is pinned below.
+**Theorems (stage 2b-ii-b, built and checked here, the same way).** TB-S8 `buildFQ_complete` in the
+draft's text (in class the builder returns a certificate; the after-witness specialization, the
+lead, 2026-11-29). No stage-2 statement remains a stated proposition. TB-S9 (`towerBuilderFQ`, the
+interface instance) is not built here; its structure `TowerBuilderFQ` is pinned below.
 
 **Definitions (TB-D1–D8, the checker, the builder, the interface).** Every definition, structure and
 inductive of `Risch/TB/Check.lean`, `Builder.lean` and `Interface.lean` is copied (`<name>_C`, the
