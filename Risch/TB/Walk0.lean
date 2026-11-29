@@ -212,11 +212,35 @@ theorem fold_ent_prefix (s : List L) (epos : List ℕ) :
     unfold shStep; dsimp only
     split <;> (try split) <;> first | rfl | exact List.getD_append _ _ _ _ hi
 
+theorem shStep_len_eq (s s' : List L) (epos : List ℕ) (acc acc' : Sh L) (pa : ℕ × AnnC K)
+    (h : acc.ent.length = acc'.ent.length) :
+    (shStep κ'' S X e₀ s epos acc pa).ent.length = (shStep κ'' S X e₀ s' epos acc' pa).ent.length := by
+  unfold shStep
+  dsimp only
+  rw [h]
+  split <;> (try split) <;> simp [h]
+
+theorem fold_len_indep (s s' : List L) (epos : List ℕ) :
+    ∀ (anns : List (ℕ × AnnC K)) (acc acc' : Sh L), acc.ent.length = acc'.ent.length →
+      (anns.foldl (shStep κ'' S X e₀ s epos) acc).ent.length =
+        (anns.foldl (shStep κ'' S X e₀ s' epos) acc').ent.length
+  | [], _, _, h => h
+  | pa :: anns, acc, acc', h => by
+    simp only [List.foldl_cons]
+    exact fold_len_indep s s' epos anns _ _ (shStep_len_eq κ'' S X e₀ s s' epos acc acc' pa h)
+
 /-- The value a new entry gives its symbol: `E(â)` for an exp entry, `Lg(b̂)` for a log entry. -/
 def symVal (ent : LedgerE K) (v : L × L) : L :=
   match ent with
   | .expK .. => S.E v.1
   | .logK .. => S.Lg v.2
+
+/-- `s` below `t`, padded: the symbols' values a new entry `t` may read. -/
+def padTo {L : Type u} [Zero L] (s : List L) (t : ℕ) : List L := List.ofFn fun i : Fin t => s.getD i 0
+
+theorem padTo_getD {L : Type u} [Zero L] (s : List L) (t i : ℕ) (hi : i < t) :
+    (padTo s t).getD i 0 = s.getD i 0 := by
+  rw [padTo, List.getD_eq_getElem _ _ (by simpa using hi), List.getElem_ofFn]
 
 end Shadow
 
@@ -862,8 +886,10 @@ theorem newE_W (hι : Function.Injective cf.ι) (C : CExp L) (hcomp : Compat S C
     {ev : List (ℕ × List ℚ × ℕ × ℕ)} {base : List (Piece K × Bool)}
     (hap : b.apply cf (e₀.mapC cf.ι).subterms e₀.subterms p (.rwE k m)
       (b.L ++ [.expK b.L.length a]) a0 gen ev (b.epos ++ [p]) base = .go b')
-    (hR' : ∀ i (hi : i < b'.L.length),
-      s.getD i 0 = symVal S b'.L[i] ((shadow κ'' S X e₀ s b'.epos b'.anns).ent.getD i (0, 0))) :
+    (hR' : ∀ hi : b.L.length < b'.L.length,
+      b.L.length < (shadow κ'' S X e₀ (padTo s b.L.length) b'.epos b'.anns).ent.length →
+      s.getD b.L.length 0 = symVal S (b'.L[b.L.length]'hi)
+        ((shadow κ'' S X e₀ (padTo s b.L.length) b'.epos b'.anns).ent.getD b.L.length (0, 0))) :
     Nonempty (WInv cf κ'' S X e₀ s b') ∧ b'.epos.length = b'.L.length := by
   have _ : CharZero L := (RingHom.charZero_iff κ''.injective).mp inferInstance
   have hR : s.getD b.L.length 0 = S.E ((chAct κ'' S X e₀ p -
@@ -871,14 +897,18 @@ theorem newE_W (hι : Function.Injective cf.ι) (C : CExp L) (hcomp : Compat S C
     have hcnt : (shadow κ'' S X e₀ s b.epos b.anns).ent.length = b.L.length := W.hlen.2.2
     have hcr : (b.epos ++ [p]).getD b.L.length (p + 1) = p := (created_iff b.epos _ p hep true).mpr rfl
     have hb'L : b'.L = b.L ++ [.expK b.L.length a] := (apply_fields hap).2.2
-    have hb'sh : (shadow κ'' S X e₀ s b'.epos b'.anns).ent = (shadow κ'' S X e₀ s b.epos b.anns).ent ++
+    have hpad : shadow κ'' S X e₀ (padTo s b.L.length) b.epos b.anns = shadow κ'' S X e₀ s b.epos b.anns :=
+      (fold_agree κ'' S X e₀ s _ b.L.length (fun i hi => (padTo_getD s _ i hi).symm) b.epos b.anns
+        ⟨[], [], []⟩ (le_of_eq W.hlen.2.2)).symm
+    have hb'sh : (shadow κ'' S X e₀ (padTo s b.L.length) b'.epos b'.anns).ent =
+        (shadow κ'' S X e₀ s b.epos b.anns).ent ++
         [((chAct κ'' S X e₀ p - zsum k (shadow κ'' S X e₀ s b.epos b.anns).th) / (d : L),
-          s.getD b.L.length 0)] := by
+          (padTo s b.L.length).getD b.L.length 0)] := by
       rw [apply_epos hap, (apply_fields hap).2.1,
         show b.epos ++ [p] = if true then b.epos ++ [p] else b.epos from rfl,
-        shadow_step κ'' S X e₀ s b.epos b.anns p _ hpos true]
+        shadow_step κ'' S X e₀ _ b.epos b.anns p _ hpos true, hpad]
       simp only [ite_true, shStep, hcnt, hcr, hm, Int.cast_natCast]
-    have := hR' b.L.length (by rw [hb'L]; simp)
+    have := hR' (by rw [hb'L]; simp) (by rw [hb'sh]; simp [hcnt])
     simp only [hb'L, List.getElem_append_right (le_refl _), Nat.sub_self, List.getElem_cons_zero,
       hb'sh, List.getD_append_right _ _ _ _ (le_of_eq hcnt), hcnt, List.getD_cons_zero, symVal] at this
     exact this
@@ -1014,8 +1044,10 @@ theorem logRw_W (hι : Function.Injective cf.ι) (C : CExp L) (hcomp : Compat S 
     {p : ℕ} (hpos : ∀ pa ∈ b.anns, pa.1 ≠ p) {c : ExprK K}
     (hn : (e₀.mapC cf.ι).subterms[p]? = some (.log c))
     (h : bstep.logRw cf (e₀.mapC cf.ι).subterms e₀.subterms b p c = .go b')
-    (hR : ∀ i (hi : i < b'.L.length),
-      s.getD i 0 = symVal S b'.L[i] ((shadow κ'' S X e₀ s b'.epos b'.anns).ent.getD i (0, 0))) :
+    (hR : ∀ hi : b.L.length < b'.L.length,
+      b.L.length < (shadow κ'' S X e₀ (padTo s b.L.length) b'.epos b'.anns).ent.length →
+      s.getD b.L.length 0 = symVal S (b'.L[b.L.length]'hi)
+        ((shadow κ'' S X e₀ (padTo s b.L.length) b'.epos b'.anns).ent.getD b.L.length (0, 0))) :
     Nonempty (WInv cf κ'' S X e₀ s b') ∧ b'.epos.length = b'.L.length := by
   have _ : CharZero L := (RingHom.charZero_iff κ''.injective).mp inferInstance
   unfold bstep.logRw at h
@@ -1135,11 +1167,14 @@ theorem logRw_W (hι : Function.Injective cf.ι) (C : CExp L) (hcomp : Compat S 
   -- the symbol's value, from the rule
   have hsv : s.getD b.L.length 0 = S.Lg bval := by
     have hb'L : b'.L = b.L ++ [.logK b.L.length 1 κ0 false] := (apply_fields h).2.2
-    have hb'sh : (shadow κ'' S X e₀ s b'.epos b'.anns).ent =
-        (shadow κ'' S X e₀ s b.epos b.anns).ent ++ [(s.getD b.L.length 0, bval)] := by
-      rw [apply_epos h, (apply_fields h).2.1, shadow_step κ'' S X e₀ s b.epos b.anns p _ hpos true]
-      simp only [ite_true]; rw [hstep]
-    have := hR b.L.length (by rw [hb'L]; simp)
+    have hpad : shadow κ'' S X e₀ (padTo s b.L.length) b.epos b.anns = shadow κ'' S X e₀ s b.epos b.anns :=
+      (fold_agree κ'' S X e₀ s _ b.L.length (fun i hi => (padTo_getD s _ i hi).symm) b.epos b.anns
+        ⟨[], [], []⟩ (le_of_eq W.hlen.2.2)).symm
+    have hb'sh : (shadow κ'' S X e₀ (padTo s b.L.length) b'.epos b'.anns).ent =
+        (shadow κ'' S X e₀ s b.epos b.anns).ent ++ [((padTo s b.L.length).getD b.L.length 0, bval)] := by
+      rw [apply_epos h, (apply_fields h).2.1, shadow_step κ'' S X e₀ _ b.epos b.anns p _ hpos true, hpad]
+      simp only [ite_true, shStep, hcnt, hcr', ite_true, hbval]
+    have := hR (by rw [hb'L]; simp) (by rw [hb'sh]; simp [hcnt])
     simp only [hb'L, List.getElem_append_right (le_refl _), Nat.sub_self, List.getElem_cons_zero,
       hb'sh, List.getD_append_right _ _ _ _ (le_of_eq hcnt), hcnt, List.getD_cons_zero, symVal] at this
     exact this
@@ -1213,8 +1248,10 @@ theorem bstep_W (hι : Function.Injective cf.ι) (C : CExp L) (hcomp : Compat S 
     {b b' : BSt K₀ K} (W : WInv cf κ'' S X e₀ s b) (hep : b.epos.length = b.L.length) {p : ℕ}
     (hpos : ∀ pa ∈ b.anns, pa.1 ≠ p)
     (h : bstep cf rn (e₀.mapC cf.ι).subterms e₀.subterms b p = .go b') (hnoW : hasW b' = false)
-    (hR : ∀ i (hi : i < b'.L.length),
-      s.getD i 0 = symVal S b'.L[i] ((shadow κ'' S X e₀ s b'.epos b'.anns).ent.getD i (0, 0))) :
+    (hR : ∀ hi : b.L.length < b'.L.length,
+      b.L.length < (shadow κ'' S X e₀ (padTo s b.L.length) b'.epos b'.anns).ent.length →
+      s.getD b.L.length 0 = symVal S (b'.L[b.L.length]'hi)
+        ((shadow κ'' S X e₀ (padTo s b.L.length) b'.epos b'.anns).ent.getD b.L.length (0, 0))) :
     Nonempty (WInv cf κ'' S X e₀ s b') ∧ b'.epos.length = b'.L.length := by
   have hlk : lookD rn.shift p 0 = 0 := by rw [hshift]; rfl
   unfold bstep at h
@@ -1260,7 +1297,7 @@ theorem bstep_W (hι : Function.Injective cf.ι) (C : CExp L) (hcomp : Compat S 
     obtain ⟨h1, h2, h3, h4⟩ := hno hbbW
     have Wbb : WInv cf κ'' S X e₀ s bb := W.congr h1 h2 h3 h4
     exact logRw_W hι C hcomp hdiv hdef Wbb (by rw [h4, h3]; exact hep) (by rw [h2]; exact hpos)
-      ‹_› h hR
+      ‹_› h (by rw [h3]; exact hR)
 
 end BStepW
 
@@ -1290,5 +1327,349 @@ theorem exists_fix [Zero L] (G : ℕ → List L → L)
         hG _ _ _ (hag _ le_rfl)]
 
 end Fix
+
+/-! ## The pass's chain -/
+
+section Chain
+
+variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [Risch.S2.ConstSpan K₀]
+  [Field K] [DecidableEq K] [CharZero K] [Risch.S2.ConstSpan K]
+variable {cf : BCfg K₀ K}
+
+theorem logRw_facts {sub : List (ExprK K)} {sub0 : List (ExprK K₀)} {b b' : BSt K₀ K} {p : ℕ}
+    {c : ExprK K} (h : bstep.logRw cf sub sub0 b p c = .go b') :
+    (∃ a, b'.anns = b.anns ++ [(p, a)]) ∧ (b'.epos = b.epos ∨ b'.epos = b.epos ++ [p]) := by
+  unfold bstep.logRw at h
+  dsimp only at h
+  repeat' (split at h)
+  all_goals first | (cases h; done) | skip
+  all_goals
+    refine ⟨⟨_, (apply_fields h).2.1⟩, ?_⟩
+    rw [apply_epos h]; first | (split <;> simp) | simp
+
+/-- **A go step before the first witness generator** appends annotations at its position, and
+appends its position to the creation positions or not. -/
+theorem bstep_go_facts {rn : BRun K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)} {b b' : BSt K₀ K}
+    {p : ℕ} (h : bstep cf rn sub sub0 b p = .go b') (hW : hasW b' = false) :
+    (∃ R, b'.anns = b.anns ++ R ∧ ∀ x ∈ R, x.1 = p) ∧ (b'.epos = b.epos ∨ b'.epos = b.epos ++ [p]) := by
+  unfold bstep at h
+  dsimp only at h
+  repeat' (split at h)
+  all_goals first | (cases h; done) | skip
+  all_goals try have hfold := ‹List.foldl _ _ _ = BR.go _›
+  all_goals first
+    | exact (‹∀ (b' : BSt K₀ K), _ = BR.go b' → False› _ h).elim
+    | (rcases try_genE ‹(_ <|> _) = some _› with ⟨m, hm⟩ | ⟨m, hm⟩ <;>
+        exact (‹∀ (d : ℕ) (cv : List ℤ) (q : K) (m : List ℤ), _ = AnnC.genE d cv q m → False› _ _ _ _ hm).elim)
+    | skip
+  all_goals first
+    | exact ⟨⟨_, (apply_fields h).2.1, by simp⟩, by rw [apply_epos h]; first | exact .inl rfl | exact .inr rfl⟩
+    | (cases h
+       have hap := ‹BSt.apply _ _ _ _ _ _ _ _ (some true) _ _ _ = BR.go _›
+       refine ⟨⟨_, (apply_fields hap).2.1, fun x hx => by rw [List.mem_singleton.mp hx]⟩, ?_⟩
+       left
+       have he := apply_epos hap
+       exact he)
+    | (obtain ⟨⟨a, h1⟩, h2⟩ := logRw_facts h
+       exact ⟨⟨_, h1, by simp⟩, h2⟩)
+    | skip
+  all_goals
+    have hfold' : List.foldl (pushF cf sub sub0 p rn) _ _ = _ := hfold
+    rename_i bb _
+    have hbbW : hasW bb = false := by
+      obtain ⟨R, hR'⟩ := logRw_anns h
+      unfold hasW at hW ⊢
+      rw [hR', List.any_append, Bool.or_eq_false_iff] at hW
+      exact hW.1
+    obtain ⟨-, hno⟩ := pushF_fold_noW (cf := cf) _ _ p rn _ _ bb hfold'
+    obtain ⟨-, h2, -, h4⟩ := hno hbbW
+    obtain ⟨⟨a, h1⟩, h3⟩ := logRw_facts h
+    rw [h1, h2]
+    exact ⟨⟨_, rfl, by simp⟩, by rw [← h4]; exact h3⟩
+
+end Chain
+
+/-! ## The walk along a pass -/
+
+section Walk
+
+open LocalSpecF
+
+variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [Risch.S2.ConstSpan K₀]
+  [Field K] [DecidableEq K] [CharZero K] [Risch.S2.ConstSpan K]
+variable {L : Type u} [Field L] [Differential L]
+variable {cf : BCfg K₀ K} {κ'' : K₀ →+* L} {S : ExpLog L} {X : L} {e₀ : ExprK K₀}
+
+/-- The last state a pass reaches by `go` steps. -/
+def lastGo (cf : BCfg K₀ K) (rn : BRun K) (sub : List (ExprK K)) (sub0 : List (ExprK K₀)) :
+    List ℕ → BSt K₀ K → BSt K₀ K
+  | [], b => b
+  | p :: ps, b => match bstep cf rn sub sub0 b p with
+    | .go b' => lastGo cf rn sub sub0 ps b'
+    | _ => b
+
+theorem bpass_go_last (rn : BRun K) (sub : List (ExprK K)) (sub0 : List (ExprK K₀)) :
+    ∀ (ps : List ℕ) (b : BSt K₀ K), bpass.go cf rn sub sub0 ps b = .go (lastGo cf rn sub sub0 ps b) ∨
+      ∃ p, bpass.go cf rn sub sub0 ps b = bstep cf rn sub sub0 (lastGo cf rn sub sub0 ps b) p ∧
+        ∀ b', bstep cf rn sub sub0 (lastGo cf rn sub sub0 ps b) p ≠ .go b'
+  | [], b => .inl (by rw [bpass.go]; rfl)
+  | p :: ps, b => by
+    rw [bpass.go]
+    simp only [lastGo]
+    cases h : bstep cf rn sub sub0 b p with
+    | go b' => exact bpass_go_last rn sub sub0 ps b'
+    | _ => exact .inr ⟨p, by rw [h], fun b' h' => by rw [h] at h'; cases h'⟩
+
+/-- **The chain's prefix facts**: along a pass without witness generators, the annotations and the
+creation positions of the last state extend each earlier state's, by visits at later positions, and
+so does the ledger. -/
+theorem chain_prefix (rn : BRun K) (sub : List (ExprK K)) (sub0 : List (ExprK K₀)) :
+    ∀ (ps : List ℕ) (b : BSt K₀ K), hasW (lastGo cf rn sub sub0 ps b) = false →
+      (∃ R, (lastGo cf rn sub sub0 ps b).anns = b.anns ++ R ∧ ∀ x ∈ R, x.1 ∈ ps) ∧
+      (∃ E, (lastGo cf rn sub sub0 ps b).epos = b.epos ++ E ∧ ∀ q ∈ E, q ∈ ps) ∧
+      (∃ Lr, (lastGo cf rn sub sub0 ps b).L = b.L ++ Lr)
+  | [], b, _ => ⟨⟨[], by simp [lastGo], by simp⟩, ⟨[], by simp [lastGo], by simp⟩, ⟨[], by simp [lastGo]⟩⟩
+  | p :: ps, b, hW => by
+    simp only [lastGo] at hW ⊢
+    cases h : bstep cf rn sub sub0 b p with
+    | go b' =>
+      rw [h] at hW
+      simp only
+      obtain ⟨⟨R, hR, hRp⟩, ⟨E, hE, hEp⟩, ⟨Lr, hLr⟩⟩ := chain_prefix rn sub sub0 ps b' hW
+      have hW' : hasW b' = false := by
+        unfold hasW at hW ⊢
+        rw [hR, List.any_append, Bool.or_eq_false_iff] at hW
+        exact hW.1
+      obtain ⟨⟨R1, hR1, hR1p⟩, hE1⟩ := bstep_go_facts h hW'
+      obtain ⟨R2, hR2, -⟩ := bstep_go_grow h
+      refine ⟨⟨R1 ++ R, by rw [hR, hR1, List.append_assoc], fun x hx => ?_⟩, ?_, ⟨R2 ++ Lr, by
+        rw [hLr, hR2, List.append_assoc]⟩⟩
+      · rcases List.mem_append.mp hx with hx | hx
+        · rw [hR1p x hx]; exact List.mem_cons_self
+        · exact List.mem_cons_of_mem _ (hRp x hx)
+      · rcases hE1 with hE1 | hE1
+        · exact ⟨E, by rw [hE, hE1], fun q hq => List.mem_cons_of_mem _ (hEp q hq)⟩
+        · refine ⟨p :: E, by rw [hE, hE1]; simp, fun q hq => ?_⟩
+          rcases List.mem_cons.mp hq with rfl | hq
+          · exact List.mem_cons_self
+          · exact List.mem_cons_of_mem _ (hEp q hq)
+    | _ => exact ⟨⟨[], by simp, by simp⟩, ⟨[], by simp, by simp⟩, ⟨[], by simp⟩⟩
+
+/-- **The symbols' values' rule**, read off the pass's last state `F`: entry `t`'s value from the
+shadow with the symbols below `t`. -/
+noncomputable def Gsym (κ'' : K₀ →+* L) (S : ExpLog L) (X : L) (e₀ : ExprK K₀) (F : BSt K₀ K) (t : ℕ)
+    (s : List L) : L :=
+  if h : t < F.L.length then
+    symVal S F.L[t] ((shadow κ'' S X e₀ (padTo s t) F.epos F.anns).ent.getD t (0, 0))
+  else 0
+
+theorem Gsym_agree (F : BSt K₀ K) (t : ℕ) (s s' : List L) (h : AgreeBelow s s' t) :
+    Gsym κ'' S X e₀ F t s = Gsym κ'' S X e₀ F t s' := by
+  have : padTo s t = padTo s' t := by
+    unfold padTo; congr 1; funext i; exact h i i.isLt
+  simp only [Gsym, this]
+
+/-- **The walk along a pass before the first witness generator**: from an invariant state, the
+pass's last `go` state keeps the invariant, given the symbols' values by the rule. -/
+theorem walk_W (hι : Function.Injective cf.ι) (C : CExp L) (hcomp : Compat S C)
+    (hdiv : ∀ a ∈ S.A, ∀ d : ℕ, 0 < d → a / (d : L) ∈ S.A)
+    (hdef : ∀ s' ∈ e₀.subterms, s'.LocalOK κ'' S X) {rn : BRun K} (hshift : rn.shift = [])
+    (s : List L) :
+    ∀ (ps : List ℕ) (b : BSt K₀ K), WInv cf κ'' S X e₀ s b → b.epos.length = b.L.length →
+      (∀ pa ∈ b.anns, ∀ q ∈ ps, pa.1 < q) → ps.Pairwise (· < ·) →
+      hasW (lastGo cf rn (e₀.mapC cf.ι).subterms e₀.subterms ps b) = false →
+      (∀ t, b.L.length ≤ t → t < (lastGo cf rn (e₀.mapC cf.ι).subterms e₀.subterms ps b).L.length →
+        s.getD t 0 = Gsym κ'' S X e₀ (lastGo cf rn (e₀.mapC cf.ι).subterms e₀.subterms ps b) t s) →
+      Nonempty (WInv cf κ'' S X e₀ s (lastGo cf rn (e₀.mapC cf.ι).subterms e₀.subterms ps b)) ∧
+        (lastGo cf rn (e₀.mapC cf.ι).subterms e₀.subterms ps b).epos.length =
+          (lastGo cf rn (e₀.mapC cf.ι).subterms e₀.subterms ps b).L.length
+  | [], b, W, hep, _, _, _, _ => ⟨⟨W⟩, hep⟩
+  | p :: ps, b, W, hep, hpos, hsort, hW, hfix => by
+    simp only [lastGo] at hW hfix ⊢
+    cases h : bstep cf rn (e₀.mapC cf.ι).subterms e₀.subterms b p
+    case go b' =>
+      rw [h] at hW hfix
+      simp only at hW hfix ⊢
+      set F := lastGo cf rn (e₀.mapC cf.ι).subterms e₀.subterms ps b'
+      obtain ⟨⟨R, hR, hRp⟩, ⟨E, hE, hEp⟩, ⟨Lr, hLr⟩⟩ := chain_prefix rn _ _ ps b' hW
+      have hW' : hasW b' = false := by
+        unfold hasW at hW ⊢
+        rw [hR, List.any_append, Bool.or_eq_false_iff] at hW
+        exact hW.1
+      obtain ⟨⟨R1, hR1, hR1p⟩, -⟩ := bstep_go_facts h hW'
+      have hsort' := List.pairwise_cons.mp hsort
+      -- positions of `b'`'s visits are at most `p`, below every later position
+      have hpos' : ∀ pa ∈ b'.anns, ∀ q ∈ ps, pa.1 < q := by
+        intro pa hpa q hq
+        rw [hR1] at hpa
+        rcases List.mem_append.mp hpa with hpa | hpa
+        · exact hpos pa hpa q (List.mem_cons_of_mem _ hq)
+        · rw [hR1p pa hpa]; exact hsort'.1 q hq
+      have hb'E : ∀ pa ∈ b'.anns, pa.1 ∉ E := fun pa hpa hE' =>
+        lt_irrefl _ (hpos' pa hpa _ (hEp _ hE'))
+      obtain ⟨⟨W'⟩, hep'⟩ := bstep_W hι C hcomp hdiv hdef hshift W hep
+        (fun pa hpa h' => lt_irrefl _ (h' ▸ hpos pa hpa p List.mem_cons_self)) h hW'
+        (fun hi hlen' => by
+          have hF := hfix b.L.length le_rfl (by rw [hLr, List.length_append]; omega)
+          rw [hF, Gsym, dif_pos (by rw [hLr, List.length_append]; omega)]
+          rw [List.getElem_of_eq hLr, List.getElem_append_left hi]
+          congr 1
+          have hdec : shadow κ'' S X e₀ (padTo s b.L.length) F.epos F.anns =
+              R.foldl (shStep κ'' S X e₀ (padTo s b.L.length) (b'.epos ++ E))
+                (shadow κ'' S X e₀ (padTo s b.L.length) b'.epos b'.anns) := by
+            unfold shadow
+            rw [hR, hE, List.foldl_append, shadow_epos_list κ'' S X e₀ _ b'.epos E b'.anns _ hb'E]
+          rw [hdec]
+          exact fold_ent_prefix κ'' S X e₀ _ _ R _ _ hlen')
+      have hLb : b.L.length ≤ b'.L.length := by
+        obtain ⟨R2, hR2, -⟩ := bstep_go_grow h
+        rw [hR2, List.length_append]; omega
+      exact walk_W hι C hcomp hdiv hdef hshift s ps b' W' hep' hpos' hsort'.2 hW
+        (fun t ht ht' => hfix t (le_trans hLb ht) ht')
+    all_goals
+      rw [h] at hW hfix
+      simp only
+      exact ⟨⟨W⟩, hep⟩
+
+end Walk
+
+/-! ## The `undefined` exits before the first witness generator -/
+
+section Exits
+
+open LocalSpecF
+
+variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [Risch.S2.ConstSpan K₀]
+  [Field K] [DecidableEq K] [CharZero K] [Risch.S2.ConstSpan K]
+variable {L : Type u} [Field L] [Differential L]
+variable {cf : BCfg K₀ K} {κ'' : K₀ →+* L} {S : ExpLog L} {X : L} {e₀ : ExprK K₀} {s : List L}
+
+/-- **`logConstAnn`'s `undefined`**: `κ₀² = 1`, `κ₀ ≠ 1`, and `κ₀ = κ` or `κ₀ · Πσⱼ^{nⱼ} = κ` over the exp
+entries. -/
+theorem logConstAnn_undef {b : BSt K₀ K} {N : ℕ} {k : List ℤ} {κ : K}
+    (h : logConstAnn cf b N k κ = .error .undefined) :
+    ∃ κ0 : K, κ0 ^ 2 = 1 ∧ κ0 ≠ 1 ∧ (κ0 = κ ∨ ∃ n : List ℤ, κ0 * ((b.L.zipIdx.filterMap
+      (fun ei => match ei.1 with | .expK j _ => some (ei.2, cf.σ.getD j 0) | _ => none)).zip n).foldr
+        (fun en acc => zpowB en.1.2 en.2 * acc) 1 = κ) := by
+  unfold logConstAnn at h
+  dsimp only at h
+  repeat' (split at h)
+  all_goals first | (cases h; done) | skip
+  all_goals simp only at *
+  all_goals rename_i hchk hne hsq
+  all_goals first
+    | exact ⟨_, hsq, hne, .inr ⟨_, hchk.2⟩⟩
+    | exact ⟨_, hsq, hne, .inl rfl⟩
+
+/-- The exp entries' symbols are read in `P`. -/
+theorem exSym_P {b : BSt K₀ K} (W : WInv cf κ'' S X e₀ s b) :
+    ∀ x ∈ b.L.zipIdx.filterMap (fun ei => match ei.1 with
+        | .expK j _ => some (ei.2, cf.σ.getD j 0) | _ => none),
+      LvlK.cst b.s.n x.2 ∈ W.P.A ∧ F W.P (LvlK.cst b.s.n x.2) ∈ S.P := by
+  intro x hx
+  obtain ⟨⟨e, i⟩, hei, hx⟩ := List.mem_filterMap.mp hx
+  obtain ⟨hi, he⟩ := List.mem_zipIdx' hei
+  cases e with
+  | logK _ _ _ _ => simp at hx
+  | expK j a =>
+    simp only [Option.some.injEq] at hx
+    subst hx
+    obtain ⟨-, h2, -, -, h5, h6⟩ := W.hled i hi
+    rw [← he] at h2 h5 h6
+    have hm := S.E_mem _ h5
+    rw [h6] at hm
+    exact ⟨h2, hm⟩
+
+theorem prodE_P {b : BSt K₀ K} (W : WInv cf κ'' S X e₀ s b) :
+    ∀ (ex : List (ℕ × K)), (∀ x ∈ ex, LvlK.cst b.s.n x.2 ∈ W.P.A ∧ F W.P (LvlK.cst b.s.n x.2) ∈ S.P) →
+      ∀ n : List ℤ, LvlK.cst b.s.n ((ex.zip n).foldr (fun en acc => zpowB en.1.2 en.2 * acc) 1) ∈ W.P.A ∧
+        F W.P (LvlK.cst b.s.n ((ex.zip n).foldr (fun en acc => zpowB en.1.2 en.2 * acc) 1)) ∈ S.P
+  | [], _, n => by simp only [List.zip_nil_left, List.foldr_nil, map_one]; exact ⟨W.P.A.one_mem, by rw [F_one]; exact one_mem_P S⟩
+  | _ :: _, _, [] => by simp only [List.zip_nil_right, List.foldr_nil, map_one]; exact ⟨W.P.A.one_mem, by rw [F_one]; exact one_mem_P S⟩
+  | x :: ex, h, z :: n => by
+    rw [List.zip_cons_cons, List.foldr_cons, zpowB_eq, map_mul, map_zpow₀]
+    obtain ⟨g1, g2⟩ := prodE_P W ex (fun y hy => h y (List.mem_cons_of_mem _ hy)) n
+    obtain ⟨h1, h2⟩ := h x List.mem_cons_self
+    obtain ⟨hz, hzv⟩ := zpow_mem h1 z (fun _ => S.P_ne_zero _ h2)
+    exact ⟨W.P.A.mul_mem hz g1, by rw [F_mul hz g1, hzv]; exact mul_mem_P S (zpow_mem_P S h2 z) g2⟩
+
+/-- **The `κ₀ = −1` exit is unreachable** at an invariant state: `κ̂ = b̂ᴺ/Πρ̂ᵏ` and the exp
+symbols are in `P`, so `κ̂₀` is, and `−1 ∉ P`. -/
+theorem logRw_undef_W (hι : Function.Injective cf.ι) (hdef : ∀ s' ∈ e₀.subterms, s'.LocalOK κ'' S X)
+    {b bf : BSt K₀ K} (W : WInv cf κ'' S X e₀ s b) {p : ℕ} {c : ExprK K}
+    (hn : (e₀.mapC cf.ι).subterms[p]? = some (.log c))
+    (h : bstep.logRw cf (e₀.mapC cf.ι).subterms e₀.subterms b p c = .fail .undefined bf) : False := by
+  have _ : CharZero L := (RingHom.charZero_iff κ''.injective).mp inferInstance
+  unfold bstep.logRw at h
+  dsimp only at h
+  split at h
+  · cases h
+  rename_i v hg
+  split at h
+  · cases h
+  rename_i r hr
+  split at h
+  · cases h
+  rename_i κ hκ
+  split at h
+  swap
+  · unfold BSt.apply at h; split at h <;> cases h
+  rename_i w hl
+  simp only [BR.fail.injEq] at h
+  obtain ⟨rfl, -⟩ := h
+  obtain ⟨κ0, hsq, hne, hk0⟩ := logConstAnn_undef hl
+  have hm1 : κ0 = -1 := by
+    have : (κ0 - 1) * (κ0 + 1) = 0 := by ring_nf; rw [hsq]; ring
+    rcases mul_eq_zero.mp this with h1 | h1
+    · exact absurd (sub_eq_zero.mp h1) hne
+    · exact eq_neg_of_add_eq_zero_left h1
+  obtain ⟨node₀, hn₀, he⟩ := getElem?_subterms_mapC hι hn
+  cases node₀ <;> simp [ExprK.mapC] at he
+  rename_i b₀
+  subst he
+  have hP : b₀.eval κ'' S X ∈ S.P := hdef _ (List.mem_of_getElem? hn₀)
+  obtain ⟨hv, hvv⟩ := W.child hι hn₀ (by simp [ExprK.children]) hg
+  have hρ : ∀ j, b.s.T.rad j ∈ W.P.A := fun j => (W.hθ j).2.1
+  have hρP : ∀ j, F W.P (b.s.T.rad j) ∈ S.P := fun j => by
+    rw [← (W.hθ j).2.2.2.2.2]; exact S.E_mem _ (W.hθ j).2.2.2.2.1
+  obtain ⟨hR0, hR0v⟩ := radProd_memF W.P (vecOf (List.map (fun j => ((denL r : ℚ) * r j).num)
+    (List.finRange b.s.n)) b.s.n) hρ (fun j => S.P_ne_zero _ (hρP j))
+  have hRP : F W.P (radProdK (vecOf (List.map (fun j => ((denL r : ℚ) * r j).num)
+      (List.finRange b.s.n)) b.s.n) b.s.T.rad) ∈ S.P := by
+    rw [hR0v, zprod]
+    exact Finset.prod_induction _ (· ∈ S.P) (fun a b ha hb => mul_mem_P S ha hb) (one_mem_P S)
+      (fun j _ => zpow_mem_P S (hρP j) _)
+  have hκe := constOfK_spec hκ
+  have hvN := LocalSpecF.pow_mem hv (denL r)
+  have hR0ne := S.P_ne_zero _ hRP
+  obtain ⟨hRi, hRiv⟩ := inv_mem hR0 hR0ne
+  have hκA : LvlK.cst b.s.n κ ∈ W.P.A := by
+    rw [hκe, npowB_eq, div_eq_mul_inv]; exact W.P.A.mul_mem hvN.1 hRi
+  have hκP : F W.P (LvlK.cst b.s.n κ) ∈ S.P := by
+    rw [hκe, npowB_eq, div_eq_mul_inv, F_mul hvN.1 hRi, hvN.2, hRiv, hvv]
+    exact mul_mem_P S (npow_mem_P S hP _) (inv_mem_P S hRP)
+  have hκ0P : F W.P (LvlK.cst b.s.n κ0) ∈ S.P := by
+    rcases hk0 with rfl | ⟨n, hn'⟩
+    · exact hκP
+    · obtain ⟨hE0, hEP⟩ := prodE_P W _ (exSym_P W) n
+      obtain ⟨hEi, hEiv⟩ := inv_mem hE0 (S.P_ne_zero _ hEP)
+      have : LvlK.cst b.s.n κ0 = LvlK.cst b.s.n κ * (LvlK.cst b.s.n
+          ((List.filterMap (fun ei => match ei.1 with
+            | LedgerE.expK j _ => some (ei.2, cf.σ.getD j 0) | _ => none) b.L.zipIdx).zip n |>.foldr
+              (fun en acc => zpowB en.1.2 en.2 * acc) 1))⁻¹ := by
+        have hne0 : LvlK.cst b.s.n ((List.filterMap (fun ei => match ei.1 with
+            | LedgerE.expK j _ => some (ei.2, cf.σ.getD j 0) | _ => none) b.L.zipIdx).zip n |>.foldr
+              (fun en acc => zpowB en.1.2 en.2 * acc) 1) ≠ 0 := fun h0 =>
+          S.P_ne_zero _ hEP (by rw [h0, F_zero])
+        rw [← hn', map_mul]; field_simp
+      rw [this, F_mul hκA hEi, hEiv]
+      exact mul_mem_P S hκP (inv_mem_P S hEP)
+  rw [hm1, map_neg, map_one] at hκ0P
+  have hneg : F W.P (-1 : LvlK K b.s.n) = -1 := by
+    rw [F_neg W.P.A.one_mem, F_one]
+  rw [hneg] at hκ0P
+  exact ExpLog.neg_one_not_mem_P S hκ0P
+
+end Exits
 
 end Risch.TB.W0
