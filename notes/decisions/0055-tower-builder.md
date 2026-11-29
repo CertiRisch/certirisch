@@ -2117,6 +2117,36 @@ Projection: 2b-i ends at about **5,780** lines, plus the statement check.
 
 2b-ii's estimates should carry a similar allowance for glue.
 
+#### 2b-i stopped at the final trigger (5,800) to reassess (2026-11-28)
+
+**Where 2b-i stands.** `bstep_undef_W` is proved: no `undefined` refusal is possible at an invariant
+state before the first witness generator. It passes its single-file check. Its commit waits for a
+green `lake build`, which waits for a gate to release the lock. With it, 2b stands at **5,672**
+lines.
+
+**The gap found while planning the assembly.** The base specialization (`exists_locSpec`) reads
+`K'` with the zero derivation, so every symbol's value must be a **constant**. The rule `Gsym` gives
+values `E(â)` or `Lg(κ̂)` built from the shadow's germ formulas. Those are constant only because of
+the run's own identities (for example `b̂′ = Σ kⱼθ̂ⱼ′` from the `spanQS` check), and the walk proves
+those identities only under a base specialization that already needs the values to be constant. So
+the argument is circular as it stands.
+
+**The fix.** Induct over the entries: entry `t`'s value is constant by a walk whose base
+specialization uses `s_{<t}` (constant by induction) and zeros above it. `walk_W` and `Gsym_agree`
+already have the shape this needs.
+
+**Remaining:**
+
+| part | lines |
+|---|---|
+| the constancy induction | 150–200 |
+| a failing step only extends the annotations | ~30 |
+| the TB-S6 `undefined` assembly | ~150 |
+| 2b-i's statement check | — |
+
+That is about **330–380** more, so 2b-i would end at about 6,000–6,050 lines. Per the lead's
+instruction this is the final trigger, so 2b-i is stopped here to reassess.
+
 #### The re-basing fallback's sample run (finished)
 
 This is the 200-entry sample (seed 55; `p2s_s2b.py`, `--no-lock` correctness mode) on the fallback
