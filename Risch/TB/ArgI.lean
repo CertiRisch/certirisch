@@ -360,4 +360,202 @@ theorem monL_decomp : ∀ {n : ℕ} {T : TowerK K n} {v : LvlK K n}, MonL T v �
 
 end MonDecomp
 
+/-! ## Analytic and nonzero at the point -/
+
+section Ana
+
+open Risch.Analytic Polynomial
+
+variable {z₀ : ℂ}
+
+/-- A germ analytic and nonzero at `z₀`. -/
+def ANZ (y : M z₀) : Prop :=
+  ∃ f : ℂ → ℂ, ∃ hf : AnalyticAt ℂ f z₀, f z₀ ≠ 0 ∧ y = mk z₀ f hf.meromorphicAt
+
+theorem ANZ.mul {a b : M z₀} (ha : ANZ a) (hb : ANZ b) : ANZ (a * b) := by
+  obtain ⟨f, hf, hf0, rfl⟩ := ha
+  obtain ⟨g, hg, hg0, rfl⟩ := hb
+  exact ⟨f * g, hf.mul hg, mul_ne_zero hf0 hg0, rfl⟩
+
+theorem ANZ.inv {a : M z₀} (ha : ANZ a) : ANZ a⁻¹ := by
+  obtain ⟨f, hf, hf0, rfl⟩ := ha
+  exact ⟨f⁻¹, hf.inv hf0, inv_ne_zero hf0, mk_inv z₀ hf hf0⟩
+
+theorem ANZ.one : ANZ (1 : M z₀) := ⟨fun _ => 1, analyticAt_const, one_ne_zero, rfl⟩
+
+theorem ANZ.npow {a : M z₀} (ha : ANZ a) : ∀ m : ℕ, ANZ (a ^ m)
+  | 0 => by simpa using ANZ.one
+  | m + 1 => by rw [pow_succ]; exact (ha.npow m).mul ha
+
+theorem ANZ.zpow {a : M z₀} (ha : ANZ a) : ∀ z : ℤ, ANZ (a ^ z)
+  | (m : ℕ) => by simpa using ha.npow m
+  | .negSucc m => by rw [zpow_negSucc]; exact (ha.npow _).inv
+
+theorem ANZ.cc {γ : ℂ} (hγ : γ ≠ 0) : ANZ (algebraMap ℂ (M z₀) γ) :=
+  ⟨fun _ => γ, analyticAt_const, hγ, rfl⟩
+
+/-- `cS`'s log domain is analytic and nonzero. -/
+theorem ANZ.of_Pc {r : ℝ} {y : M (r : ℂ)} (hy : y ∈ Pc r) : ANZ y := by
+  obtain ⟨_, ⟨f, hf, u, hu, hfu, rfl⟩, rfl⟩ := hy
+  rw [Ec_mk hf ⟨f, hf, u, hu, hfu, rfl⟩]
+  exact ⟨_, hf.cexp, Complex.exp_ne_zero _, rfl⟩
+
+theorem analyticAt_eval (P : ℂ[X]) (z : ℂ) : AnalyticAt ℂ (fun w => P.eval w) z :=
+  (Polynomial.differentiable P).analyticAt z
+
+/-- A polynomial in `X` is its evaluation germ. -/
+theorem eval₂_X_germ (P : ℂ[X]) :
+    P.eval₂ (algebraMap ℂ (M z₀)) (X z₀) = mk z₀ (fun w => P.eval w) (analyticAt_eval P z₀).meromorphicAt := by
+  induction P using Polynomial.induction_on' with
+  | add p q hp hq => rw [eval₂_add, hp, hq, mk_add]; simp only [eval_add]; rfl
+  | monomial n a =>
+    rw [eval₂_monomial, Risch.Analytic.X, mk_pow]
+    show algebraMap ℂ (M z₀) a * _ = _
+    simp only [eval_monomial]
+    rfl
+
+/-- **A level-0 element with an analytic nonzero realization** has numerator and denominator
+nonzero at `z₀` (after `κ`). -/
+theorem num_den_ne_zero {K₀ : Type} [Field K₀] [DecidableEq K₀] (κ : K₀ →+* ℂ)
+    (ψ : Frac K₀ →+* M z₀) (hc : ∀ c, ψ (Frac.C c) = algebraMap ℂ (M z₀) (κ c)) (hx : ψ Frac.X = Risch.Analytic.X z₀)
+    (R : Frac K₀) (hR : ANZ (ψ R)) :
+    ((CPolynomial.toPoly R.1.num).map κ).eval z₀ ≠ 0 ∧ ((CPolynomial.toPoly R.1.den).map κ).eval z₀ ≠ 0 := by
+  have hof : ∀ p : Poly K₀, ψ (Frac.ofP p) = mk z₀ (fun w => ((CPolynomial.toPoly p).map κ).eval w)
+      (analyticAt_eval _ z₀).meromorphicAt := by
+    intro p
+    rw [ofP_eq_ofPH, ← eval₂_X_germ, eval₂_map]
+    show (ψ.comp (Polynomial.eval₂RingHom Frac.C Frac.X)) _ =
+      (Polynomial.eval₂RingHom ((algebraMap ℂ (M z₀)).comp κ) (Risch.Analytic.X z₀)) _
+    congr 1
+    apply Polynomial.ringHom_ext
+    · intro c; simp [hc]
+    · simp [hx]
+  set Pn := (CPolynomial.toPoly R.1.num).map κ
+  set Pd := (CPolynomial.toPoly R.1.den).map κ
+  have hco : IsCoprime Pn Pd :=
+    (Risch.Poly.isCoprime_of_gcdMonic_eq_one R.2.2).map (Polynomial.mapRingHom κ)
+  have hboth : ¬ (Pn.eval z₀ = 0 ∧ Pd.eval z₀ = 0) := by
+    rintro ⟨h1, h2⟩
+    obtain ⟨u, v, huv⟩ := hco
+    have := congrArg (Polynomial.eval z₀) huv
+    simp [h1, h2] at this
+  have hRe : ψ R = mk z₀ (fun w => Pn.eval w) (analyticAt_eval _ z₀).meromorphicAt *
+      (mk z₀ (fun w => Pd.eval w) (analyticAt_eval _ z₀).meromorphicAt)⁻¹ := by
+    conv_lhs => rw [Frac.eq_num_div_den R]
+    rw [map_div₀, hof, hof, div_eq_mul_inv]
+  obtain ⟨f, hf, hf0, hfe⟩ := hR
+  by_cases hd : Pd.eval z₀ = 0
+  · exfalso
+    have hn : Pn.eval z₀ ≠ 0 := fun h => hboth ⟨h, hd⟩
+    have h2 : (ψ R)⁻¹ = mk z₀ (fun w => Pd.eval w / Pn.eval w)
+        ((analyticAt_eval _ z₀).div (analyticAt_eval _ z₀) hn).meromorphicAt := by
+      rw [hRe, mul_inv, inv_inv, mk_inv z₀ (analyticAt_eval _ z₀) hn, mk_mul]
+      congr 1; ext w; simp [div_eq_mul_inv, mul_comm]
+    rw [hfe, mk_inv z₀ hf hf0, mk_eq_mk] at h2
+    have := eq_of_punctured z₀ (hf.inv hf0).continuousAt
+      ((analyticAt_eval _ z₀).div (analyticAt_eval _ z₀) hn).continuousAt h2
+    simp [hd] at this
+    exact hf0 this
+  · refine ⟨fun hn => ?_, hd⟩
+    rw [mk_inv z₀ (analyticAt_eval _ z₀) hd, mk_mul, hfe, mk_eq_mk] at hRe
+    have := eq_of_punctured z₀ hf.continuousAt
+      ((analyticAt_eval _ z₀).mul ((analyticAt_eval _ z₀).inv hd)).continuousAt hRe
+    simp [hn] at this
+    exact hf0 this
+
+end Ana
+
+/-! ## Descent of the monomial shape to `K₀` -/
+
+section Descent
+
+open Polynomial
+
+local notation "tp" => CPolynomial.toPoly
+
+variable {A B : Type} [Field A] [DecidableEq A] [CharZero A] [Field B] [DecidableEq B] [CharZero B]
+
+theorem map_eq_C_mul_X_pow {ψ : A →+* B} {p : A[X]} {a : B} {m : ℕ} (h : p.map ψ = C a * X ^ m) :
+    p = C (p.coeff m) * X ^ m ∧ ψ (p.coeff m) = a := by
+  have hc : ψ (p.coeff m) = a := by
+    have := congrArg (fun q => q.coeff m) h
+    simpa [Polynomial.coeff_map] using this
+  refine ⟨Polynomial.map_injective ψ ψ.injective ?_, hc⟩
+  rw [h, Polynomial.map_mul, Polynomial.map_C, Polynomial.map_pow, Polynomial.map_X, hc]
+
+/-- A fraction whose image is `C a · X^k` is `C a₀ · X^k` with `ψ a₀ = a`. -/
+theorem frac_desc {ψ : A →+* B} (f : Frac A) {a : B} (ha : a ≠ 0) {k : ℤ}
+    (h : Frac.mapF ψ f = Frac.C a * Frac.X ^ k) : ∃ a₀, f = Frac.C a₀ * Frac.X ^ k ∧ ψ a₀ = a := by
+  have hrf : algebraMap B[X] (RatFunc B) (tp (Frac.mapF ψ f).1.num) /
+      algebraMap B[X] (RatFunc B) (tp (Frac.mapF ψ f).1.den) = RatFunc.C a * RatFunc.X ^ k := by
+    change Frac.toRF (Frac.mapF ψ f) = _
+    rw [h, ← Frac.toRFHom_apply, map_mul, map_zpow₀, Frac.toRFHom_apply, Frac.toRFHom_apply,
+      Frac.toRF_C, Frac.toRF_X]
+  have hdm : (tp (Frac.mapF ψ f).1.den).Monic := monic_of_bool (Frac.mapF ψ f).2.1
+  have hco := Risch.Poly.isCoprime_of_gcdMonic_eq_one (Frac.mapF ψ f).2.2
+  obtain ⟨hpos, hneg⟩ := num_den_of_eq hdm hco ha hrf
+  rw [BC.frac_mapF_num, BC.frac_mapF_den, polyMapF_toPoly, polyMapF_toPoly] at hpos hneg
+  have hrep : f = Frac.ofP f.1.num / Frac.ofP f.1.den := Frac.eq_num_div_den f
+  rw [ofP_eq_ofPH, ofP_eq_ofPH] at hrep
+  rcases le_or_gt 0 k with hk | hk
+  · obtain ⟨hd, hn⟩ := hpos hk
+    obtain ⟨hn₀, hc⟩ := map_eq_C_mul_X_pow hn
+    have hd₀ : tp f.1.den = 1 := Polynomial.map_injective ψ ψ.injective (by rw [hd, Polynomial.map_one])
+    generalize (tp f.1.num).coeff k.toNat = c at hn₀ hc
+    refine ⟨c, ?_, hc⟩
+    conv_lhs => rw [hrep, hd₀, hn₀]
+    simp only [ofPH, Polynomial.coe_eval₂RingHom, Polynomial.eval₂_C, Polynomial.eval₂_X_pow,
+      Polynomial.eval₂_mul, Polynomial.eval₂_one, div_one]
+    rw [← zpow_natCast, Int.toNat_of_nonneg hk]
+  · obtain ⟨hn, hd⟩ := hneg hk
+    obtain ⟨hn₀, hc⟩ := map_eq_C_mul_X_pow (ψ := ψ) (p := tp f.1.num) (m := 0) (by rw [hn, pow_zero, mul_one])
+    obtain ⟨hd₀, hdc'⟩ := map_eq_C_mul_X_pow (ψ := ψ) (p := tp f.1.den) (m := (-k).toNat) (a := 1)
+      (by rw [hd, map_one, one_mul])
+    have hdc : (tp f.1.den).coeff (-k).toNat = 1 := ψ.injective (by rw [hdc', map_one])
+    rw [hdc, map_one, one_mul] at hd₀
+    generalize (tp f.1.num).coeff 0 = c at hn₀ hc
+    refine ⟨c, ?_, hc⟩
+    conv_lhs => rw [hrep, hd₀, hn₀]
+    simp only [ofPH, Polynomial.coe_eval₂RingHom, Polynomial.eval₂_C, Polynomial.eval₂_X_pow,
+      pow_zero, mul_one]
+    rw [div_eq_mul_inv, ← zpow_natCast, ← zpow_neg, Int.toNat_of_nonneg (by omega), neg_neg]
+
+end Descent
+
+section DescentL
+
+variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [Field K] [DecidableEq K]
+  [CharZero K] {φ : K₀ →+* K}
+
+/-- **The monomial shape descends along `TLift`.** -/
+theorem monL_descent : ∀ {n : ℕ} {T₀ : TowerK K₀ n} {T : TowerK K n}, TLift φ T₀ T →
+    ∀ {v₀ : LvlK K₀ n}, MonL T (LvlK.mapRH φ n v₀) → MonL T₀ v₀
+  | _, _, _, .base, v₀, h => fun h0 => h (by rw [h0, map_zero])
+  | n + 1, _, _, .log (T₀ := T₀) (T := T) hu₀ hu k hT hk, v₀, h => by
+    obtain ⟨A, k', hA, he, h3⟩ := monL_snoc h
+    have hk' : k' = 0 := by
+      by_contra hne
+      exact not_isExpAt_log _ _ _ (h3 hne)
+    subst hk'
+    obtain ⟨a₀, rfl, ha⟩ := frac_desc (ψ := LvlK.mapRH φ n) (show Frac (LvlK K₀ n) from v₀)
+      hA.ne_zero he
+    rw [← ha] at hA
+    show ∃ A, MonL T₀ A ∧ _ = LvlK.up A
+    exact ⟨a₀, monL_descent hT hA, by rw [zpow_zero, mul_one]; rfl⟩
+  | n + 1, _, _, .exp (T₀ := T₀) (T := T) c hT hb, v₀, h => by
+    obtain ⟨A, k', hA, he, -⟩ := monL_snoc h
+    obtain ⟨a₀, rfl, ha⟩ := frac_desc (ψ := LvlK.mapRH φ n) (show Frac (LvlK K₀ n) from v₀) hA.ne_zero he
+    rw [← ha] at hA
+    show ∃ A, ∃ k : ℤ, MonL T₀ A ∧ _ = LvlK.up A * LvlK.t n ^ k
+    exact ⟨a₀, k', monL_descent hT hA, rfl⟩
+
+theorem monL_descent_cst {n : ℕ} {T₀ : TowerK K₀ n} {T : TowerK K n} (hT : TLift φ T₀ T)
+    {v₀ : LvlK K₀ n} {c : K} (h : MonL T (LvlK.cst n c * LvlK.mapRH φ n v₀)) : MonL T₀ v₀ := by
+  have hc : c ≠ 0 := fun h0 => h.ne_zero (by rw [h0, map_zero, zero_mul])
+  refine monL_descent hT ?_
+  have := monL_mul (monL_cst T (inv_ne_zero hc)) h
+  rwa [← mul_assoc, ← map_mul, inv_mul_cancel₀ hc, map_one, one_mul] at this
+
+end DescentL
+
 end Risch.TB.AI
