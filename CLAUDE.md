@@ -512,7 +512,8 @@ before creating or changing** any of these:
 - **Checker scripts (the trust base)**: `scripts/check_lemma_map.py`, the
   statement checks (`Test/*Statements.lean` and their negative-control scripts),
   `scripts/check_axioms.sh`, and the CI scripts (`scripts/ci_local.sh`,
-  `scripts/ci_local/`, `scripts/fullsuite.sh`, `scripts/run_tests.py`). Propose
+  `scripts/ci_local/`, `scripts/fullsuite.sh`, `scripts/run_tests.py`), and
+  `scripts/heavy_run.sh` with its self-test `scripts/test_heavy_run.sh`. Propose
   any change to their logic for sign-off before merging, as for a definition
   (lead, 2026-11-07). Why: they decide what counts as checked, so a weakened
   checker passes everything silently. This includes a fix found while doing an
