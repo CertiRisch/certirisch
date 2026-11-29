@@ -419,22 +419,27 @@ theorem eval₂_X_germ (P : ℂ[X]) :
     simp only [eval_monomial]
     rfl
 
+/-- A realization of level 0 sends a polynomial to its evaluation germ (after `κ`). -/
+theorem ofP_realize {K₀ : Type} [Field K₀] [DecidableEq K₀] (κ : K₀ →+* ℂ)
+    (ψ : Frac K₀ →+* M z₀) (hc : ∀ c, ψ (Frac.C c) = algebraMap ℂ (M z₀) (κ c))
+    (hx : ψ Frac.X = Risch.Analytic.X z₀) (p : Poly K₀) :
+    ψ (Frac.ofP p) = mk z₀ (fun w => ((CPolynomial.toPoly p).map κ).eval w)
+      (analyticAt_eval _ z₀).meromorphicAt := by
+  rw [ofP_eq_ofPH, ← eval₂_X_germ, eval₂_map]
+  show (ψ.comp (Polynomial.eval₂RingHom Frac.C Frac.X)) _ =
+    (Polynomial.eval₂RingHom ((algebraMap ℂ (M z₀)).comp κ) (Risch.Analytic.X z₀)) _
+  congr 1
+  apply Polynomial.ringHom_ext
+  · intro c; simp [hc]
+  · simp [hx]
+
 /-- **A level-0 element with an analytic nonzero realization** has numerator and denominator
 nonzero at `z₀` (after `κ`). -/
 theorem num_den_ne_zero {K₀ : Type} [Field K₀] [DecidableEq K₀] (κ : K₀ →+* ℂ)
     (ψ : Frac K₀ →+* M z₀) (hc : ∀ c, ψ (Frac.C c) = algebraMap ℂ (M z₀) (κ c)) (hx : ψ Frac.X = Risch.Analytic.X z₀)
     (R : Frac K₀) (hR : ANZ (ψ R)) :
     ((CPolynomial.toPoly R.1.num).map κ).eval z₀ ≠ 0 ∧ ((CPolynomial.toPoly R.1.den).map κ).eval z₀ ≠ 0 := by
-  have hof : ∀ p : Poly K₀, ψ (Frac.ofP p) = mk z₀ (fun w => ((CPolynomial.toPoly p).map κ).eval w)
-      (analyticAt_eval _ z₀).meromorphicAt := by
-    intro p
-    rw [ofP_eq_ofPH, ← eval₂_X_germ, eval₂_map]
-    show (ψ.comp (Polynomial.eval₂RingHom Frac.C Frac.X)) _ =
-      (Polynomial.eval₂RingHom ((algebraMap ℂ (M z₀)).comp κ) (Risch.Analytic.X z₀)) _
-    congr 1
-    apply Polynomial.ringHom_ext
-    · intro c; simp [hc]
-    · simp [hx]
+  have hof := ofP_realize κ ψ hc hx
   set Pn := (CPolynomial.toPoly R.1.num).map κ
   set Pd := (CPolynomial.toPoly R.1.den).map κ
   have hco : IsCoprime Pn Pd :=
@@ -821,5 +826,336 @@ theorem insertLv_PQ {n : ℕ} (T : TowerK K n) (j : ℕ) (B : List (PolyLv K j �
       fun x hx => ⟨⟨(g3 x hx).1, hE⟩, (g3 x hx).2⟩⟩
 
 end BaseQ
+
+/-! ## `WitOK` for a level-0 piece nonzero at the point -/
+
+section WitNV
+
+open Risch.Analytic Polynomial
+
+local notation "tp" => CPolynomial.toPoly
+
+variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀] [Field K] [DecidableEq K]
+  [CharZero K] [ConstSpan K] {φ : K₀ →+* K} {z₀ : ℂ} {κ'' : K₀ →+* M z₀} {S : ExpLog (M z₀)}
+  {e₀ : ExprK K₀}
+
+theorem pv_zero_upZ (a : Poly K) : ∀ n, pv n (⟨0, a⟩ : Piece K) = upZ n (Frac.ofP a)
+  | 0 => pv_self_zero a
+  | n + 1 => by rw [pv_up _ (Nat.zero_le n), pv_zero_upZ a n]; rfl
+
+theorem mapRH_upZ (R : LvlK K₀ 0) : ∀ n, LvlK.mapRH φ n (upZ n R) = upZ n (LvlK.mapRH φ 0 R)
+  | 0 => rfl
+  | n + 1 => by rw [upZ_succ, mapRH_up, mapRH_upZ R n]; rfl
+
+theorem eval₂_mem_adjoin {L : Type} [Field L] [Algebra ℂ L] {x : L} {T : Set L} (hx : x ∈ T)
+    (P : ℂ[X]) : P.eval₂ (algebraMap ℂ L) x ∈ IntermediateField.adjoin ℂ T := by
+  induction P using Polynomial.induction_on with
+  | C a => rw [eval₂_C]; exact IntermediateField.algebraMap_mem _ a
+  | add p q hp hq => rw [eval₂_add]; exact add_mem hp hq
+  | monomial n a _ =>
+    rw [eval₂_mul, eval₂_pow, eval₂_X, eval₂_C]
+    exact mul_mem (IntermediateField.algebraMap_mem _ a)
+      (pow_mem (IntermediateField.subset_adjoin _ _ hx) _)
+
+/-- **Argument (i)'s conclusion for a level-0 piece nonzero at `z₀`.** -/
+theorem witOK_of_NV (κ : K₀ →+* ℂ) (hκ : ∀ c, κ'' c = algebraMap ℂ (M z₀) (κ c)) {a : Poly K}
+    (ha : NV φ κ z₀ a) : WitOK φ κ'' S e₀ (pieceLW 0 a) := by
+  obtain ⟨a₀, rfl, ha₀⟩ := ha
+  intro s I _
+  refine ⟨upZ s.n (Frac.ofP a₀), 1, ?_, ?_⟩
+  · change pv s.n ⟨0, polyMapF φ a₀⟩ = _
+    rw [pv_zero_upZ, map_one, one_mul]
+    erw [mapRH_upZ]
+    congr 1
+    exact (frac_mapF_ofP φ a₀).symm
+  have hψc : ∀ c', (I.φ₀.comp (upZ s.n)) (Frac.C c') = algebraMap ℂ (M z₀) (κ c') := by
+    intro c'
+    show I.φ₀ (upZ s.n (LvlK.cst 0 c')) = _
+    rw [← cst_eq_upZ, I.hc, hκ]
+  have hψx : (I.φ₀.comp (upZ s.n)) Frac.X = Risch.Analytic.X z₀ := by
+    show I.φ₀ (upZ s.n (LvlK.x 0)) = _
+    rw [← x_eq_upZ, I.hx]
+  have hr : I.φ₀ (upZ s.n (Frac.ofP a₀)) = mk z₀ (fun w => ((tp a₀).map κ).eval w)
+      (analyticAt_eval _ z₀).meromorphicAt := ofP_realize κ _ hψc hψx a₀
+  set P := (tp a₀).map κ
+  refine ⟨?_, ?_⟩
+  · rw [hr, ← eval₂_X_germ]
+    exact eval₂_mem_adjoin (Set.mem_insert _ _) P
+  · rw [I.hD, hr, deriv_mk]
+    have hd : deriv (fun w => P.eval w) = fun w => P.derivative.eval w := by
+      ext w; exact Polynomial.deriv P
+    have hfa : AnalyticAt ℂ (fun w => P.derivative.eval w / P.eval w) z₀ :=
+      (analyticAt_eval _ z₀).div (analyticAt_eval _ z₀) ha₀
+    obtain ⟨y, hy⟩ := exists_primitive_germ z₀ hfa
+    refine ⟨y, ?_⟩
+    rw [hy, div_eq_mul_inv, mk_inv z₀ (analyticAt_eval _ z₀) ha₀, mk_mul, mk_eq_mk]
+    simp only [hd]
+    exact Filter.Eventually.of_forall fun w => by simp [div_eq_mul_inv]
+
+end WitNV
+
+/-! ## The monomial shape along the walk -/
+
+section ShapeWalk
+
+variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [Field K] [DecidableEq K]
+  [CharZero K] [ConstSpan K] {φ : K₀ →+* K}
+
+/-- A visited value's monomial shape by its class (`x`-dependent positions). -/
+def VSh (e : ExprK K) {n : ℕ} (T : TowerK K n) (v : LvlK K n) : Prop :=
+  ((sfShape e).1 = .P → ∃ R, v = upZ n R) ∧ ((sfShape e).1 = .F → v = 0 ∨ MonL T v)
+
+/-- **The shape invariant**: the tower's radicals are monomials, and every `x`-dependent visited
+value has its class's shape. -/
+def ShOK (sub : List (ExprK K)) (s : StC K) : Prop :=
+  TMon s.T ∧ ∀ pv ∈ s.val, xFreeE (sub.getD pv.1 .x) = false → VSh (sub.getD pv.1 .x) s.T pv.2
+
+theorem VSh.up {e : ExprK K} {n : ℕ} {T : TowerK K n} {v : LvlK K n} (st : StepK K n)
+    (h : VSh e T v) : VSh e (T.snoc st) (LvlK.up v) := by
+  refine ⟨fun hP => ?_, fun hF => ?_⟩
+  · obtain ⟨R, rfl⟩ := h.1 hP; exact ⟨R, rfl⟩
+  · rcases h.2 hF with h0 | hm
+    · left; rw [h0, map_zero]
+    · exact Or.inr (monL_up st hm)
+
+theorem ShOK.init (sub : List (ExprK K)) : ShOK sub StC.init :=
+  ⟨TMon.base, fun pv h => by cases h⟩
+
+theorem ShOK.set {sub : List (ExprK K)} {s : StC K} (h : ShOK sub s) {p : ℕ} {v : LvlK K s.n}
+    (hv : xFreeE (sub.getD p .x) = false → VSh (sub.getD p .x) s.T v) : ShOK sub (s.set p v) := by
+  refine ⟨h.1, fun pv hpv => ?_⟩
+  rcases List.mem_append.mp hpv with hpv | hpv
+  · exact h.2 pv hpv
+  · cases hpv with
+    | head => exact hv
+    | tail _ h => cases h
+
+theorem ShOK.push {sub : List (ExprK K)} {s : StC K} (h : ShOK sub s) {st : StepK K s.n} {p : ℕ}
+    {hh : K} {f : LvlK K (s.n + 1) → LvlK K (s.n + 1)} (hT : TMon (s.T.snoc st))
+    (hv : xFreeE (sub.getD p .x) = false → VSh (sub.getD p .x) (s.T.snoc st) (f (LvlK.t s.n))) :
+    ShOK sub (s.push st p hh f) := by
+  refine ⟨hT, fun pv hpv => ?_⟩
+  rcases List.mem_append.mp hpv with hpv | hpv
+  · obtain ⟨pv', hpv', rfl⟩ := List.mem_map.mp hpv
+    exact fun hx => (h.2 pv' hpv' hx).up st
+  · cases hpv with
+    | head => exact hv
+    | tail _ h => cases h
+
+theorem ShOK.pushW {sub : List (ExprK K)} {s : StC K} (h : ShOK sub s) {st : StepK K s.n} {hh : K}
+    (hT : TMon (s.T.snoc st)) : ShOK sub (s.pushW st hh) := by
+  refine ⟨hT, fun pv hpv => ?_⟩
+  obtain ⟨pv', hpv', rfl⟩ := List.mem_map.mp hpv
+  exact fun hx => (h.2 pv' hpv' hx).up st
+
+theorem sfShape_C_xfree : ∀ e : ExprK K, (sfShape e).1 = .C → xFreeE e = true := by
+  intro e
+  induction e with
+  | x => simp [sfShape]
+  | cst c => simp [xFreeE]
+  | add a b iha ihb =>
+    intro h; by_contra hx; simp only [Bool.not_eq_true] at hx
+    simp only [sfShape, hx, Bool.false_eq_true, if_false] at h; split_ifs at h
+  | mul a b iha ihb =>
+    intro h; by_contra hx; simp only [Bool.not_eq_true] at hx
+    simp only [sfShape, hx, Bool.false_eq_true, if_false] at h; split_ifs at h
+  | neg a ih =>
+    intro h; by_contra hx; simp only [Bool.not_eq_true] at hx
+    simp only [sfShape, hx, Bool.false_eq_true, if_false] at h
+    exact absurd (ih h) (by simpa [xFreeE] using hx)
+  | inv a ih =>
+    intro h; by_contra hx; simp only [Bool.not_eq_true] at hx
+    simp only [sfShape, hx, Bool.false_eq_true, if_false] at h
+    split_ifs at h with h1 h2 h3
+    exact absurd (ih h3) (by simpa [xFreeE] using hx)
+  | zpow a z ih =>
+    intro h; by_contra hx; simp only [Bool.not_eq_true] at hx
+    simp only [sfShape, hx, Bool.false_eq_true, if_false] at h
+    split_ifs at h with h1 h2 h3
+    exact absurd (ih h3) (by simpa [xFreeE] using hx)
+  | exp a ih =>
+    intro h; by_contra hx; simp only [Bool.not_eq_true] at hx
+    simp [sfShape, hx] at h
+  | log a ih =>
+    intro h; by_contra hx; simp only [Bool.not_eq_true] at hx
+    simp [sfShape, hx] at h
+
+theorem StC.mem_of_get {s : StC K} {q : ℕ} {v : LvlK K s.n} (hg : s.get q = some v) :
+    (q, v) ∈ s.val := by
+  unfold StC.get at hg
+  obtain ⟨pv, hpv, rfl⟩ := Option.map_eq_some_iff.mp hg
+  have hq : pv.1 = q := by simpa using List.find?_some hpv
+  rw [← hq]; exact List.mem_of_find?_eq_some hpv
+
+/-- **A child's shape**, from the shape invariant and TB-S8a's (for `x`-free children). -/
+theorem child_sh {e : ExprK K} {sub : List (ExprK K)} (hsub : sub = e.subterms) {s : StC K}
+    (hS : SInv φ sub s) (h : ShOK sub s) {p : ℕ} {node c : ExprK K} (hn : sub[p]? = some node)
+    (hc : c ∈ node.children) {v : LvlK K s.n} (hg : s.get (posOf sub c) = some v) :
+    ((sfShape c).1 = .P → ∃ R, v = upZ s.n R) ∧
+      ((sfShape c).1 = .P ∨ (sfShape c).1 = .F ∨ (sfShape c).1 = .C → v = 0 ∨ MonL s.T v) := by
+  have hmem : c ∈ sub := by
+    subst hsub
+    exact ExprK.child_mem_subterms (List.mem_of_getElem? hn) hc
+  by_cases hx : xFreeE c = true
+  · obtain ⟨k, rfl⟩ := (hS.child hsub hn hc hg).const hx
+    refine ⟨fun _ => ⟨_, cst_eq_upZ s.n k⟩, fun _ => ?_⟩
+    by_cases hk : k = 0
+    · left; rw [hk, map_zero]
+    · exact Or.inr (monL_cst s.T hk)
+  simp only [Bool.not_eq_true] at hx
+  have hV : VSh c s.T v := by
+    have := h.2 _ (StC.mem_of_get hg)
+    rw [getD_posOf hmem] at this
+    exact this hx
+  refine ⟨hV.1, fun hc' => ?_⟩
+  rcases hc' with hP | hF | hC
+  · obtain ⟨R, rfl⟩ := hV.1 hP
+    by_cases hR : R = 0
+    · left; rw [hR, map_zero]
+    · exact Or.inr (monL_upZ s.T hR)
+  · exact hV.2 hF
+  · exact absurd (sfShape_C_xfree c hC) (by simp [hx])
+
+theorem or_monL_mul {n : ℕ} {T : TowerK K n} {a b : LvlK K n} (ha : a = 0 ∨ MonL T a)
+    (hb : b = 0 ∨ MonL T b) : a * b = 0 ∨ MonL T (a * b) := by
+  rcases ha with rfl | ha
+  · left; rw [zero_mul]
+  rcases hb with rfl | hb
+  · left; rw [mul_zero]
+  exact Or.inr (monL_mul ha hb)
+
+end ShapeWalk
+
+section VisitSh
+
+variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [Field K] [DecidableEq K]
+  [CharZero K] [ConstSpan K] {φ : K₀ →+* K}
+
+/-- **One checker visit keeps the shape invariant**, given `sfIn`'s shapes and, for a witness
+generator, a monomial piece. -/
+theorem visit_ShOK {e : ExprK K} {sub : List (ExprK K)} (hsub : sub = e.subterms)
+    (hsf : ∀ x ∈ sub, (sfShape x).2 = true) {σ : List K} {L : List (LedgerE K)} {s s' : StC K}
+    {p : ℕ} {a : AnnC K} (hS : SInv φ sub s) (h : ShOK sub s) (hv : visitC σ L sub s p a = .ok s')
+    (hxf : ∀ node, sub[p]? = some node → xFreeE node = true → AnnXF a)
+    (hW : ∀ u hh, a = .genW u hh → MonL s.T (u.eval s.n)) : ShOK sub s' := by
+  have cstm : ∀ k : K, LvlK.cst s.n k = 0 ∨ MonL s.T (LvlK.cst s.n k) := fun k => by
+    by_cases hk : k = 0
+    · left; rw [hk, map_zero]
+    · exact Or.inr (monL_cst s.T hk)
+  by_cases ha : ∃ u hh, a = AnnC.genW u hh
+  · obtain ⟨u, hh, rfl⟩ := ha
+    obtain ⟨h0, rfl⟩ := visitC_genW_step hv
+    exact h.pushW (h.1.log h0 (hW u hh rfl))
+  push_neg at ha
+  obtain ⟨-, hV⟩ := visitC_ok ha hv
+  have ch := fun {node c : ExprK K} (hn : sub[p]? = some node) (hc : c ∈ node.children)
+    {v : LvlK K s.n} (hg : s.get (posOf sub c) = some v) => child_sh hsub hS h hn hc hg
+  cases hV with
+  | x hn =>
+    refine h.set fun _ => ⟨fun _ => ⟨_, x_eq_upZ s.n⟩, fun hF => ?_⟩
+    rw [getD_of_get hn] at hF; simp [sfShape] at hF
+  | cst c hn => exact h.set fun hx => by rw [getD_of_get hn] at hx; simp [xFreeE] at hx
+  | add b c vb vc hn hb hc =>
+    refine h.set fun hx => ?_
+    rw [getD_of_get hn] at hx ⊢
+    have hb' := ch hn (by simp [ExprK.children]) hb
+    have hc' := ch hn (by simp [ExprK.children]) hc
+    refine ⟨fun hP => ?_, fun hF => ?_⟩
+    · simp only [sfShape, hx, Bool.false_eq_true, if_false] at hP
+      split_ifs at hP with h1
+      obtain ⟨R1, rfl⟩ := hb'.1 h1.1
+      obtain ⟨R2, rfl⟩ := hc'.1 h1.2
+      exact ⟨R1 + R2, (map_add _ _ _).symm⟩
+    · simp only [sfShape, hx, Bool.false_eq_true, if_false] at hF
+      split_ifs at hF
+  | mul b c vb vc hn hb hc =>
+    refine h.set fun hx => ?_
+    rw [getD_of_get hn] at hx ⊢
+    have hb' := ch hn (by simp [ExprK.children]) hb
+    have hc' := ch hn (by simp [ExprK.children]) hc
+    refine ⟨fun hP => ?_, fun hF => ?_⟩
+    · simp only [sfShape, hx, Bool.false_eq_true, if_false] at hP
+      split_ifs at hP with h1
+      obtain ⟨R1, rfl⟩ := hb'.1 h1.1
+      obtain ⟨R2, rfl⟩ := hc'.1 h1.2
+      exact ⟨R1 * R2, (map_mul _ _ _).symm⟩
+    · simp only [sfShape, hx, Bool.false_eq_true, if_false] at hF
+      split_ifs at hF with h1 h2
+      exact or_monL_mul (hb'.2 h2.1) (hc'.2 h2.2)
+  | neg b vb hn hb =>
+    refine h.set fun hx => ?_
+    rw [getD_of_get hn] at hx ⊢
+    have hb' := ch hn (by simp [ExprK.children]) hb
+    have hs : sfShape (ExprK.neg b) = sfShape b := by simp [sfShape, hx]
+    unfold VSh; rw [hs]
+    refine ⟨fun hP => ?_, fun hF => ?_⟩
+    · obtain ⟨R, rfl⟩ := hb'.1 hP; exact ⟨-R, (map_neg _ _).symm⟩
+    · rcases hb'.2 (Or.inr (Or.inl hF)) with h0 | hm
+      · left; rw [h0, neg_zero]
+      · exact Or.inr (monL_neg hm)
+  | inv b vb hn hb _ =>
+    refine h.set fun hx => ?_
+    rw [getD_of_get hn] at hx ⊢
+    have hb' := ch hn (by simp [ExprK.children]) hb
+    refine ⟨fun hP => ?_, fun hF => ?_⟩
+    · simp only [sfShape, hx, Bool.false_eq_true, if_false] at hP
+      split_ifs at hP with h1
+      obtain ⟨R, rfl⟩ := hb'.1 h1; exact ⟨R⁻¹, (map_inv₀ _ _).symm⟩
+    · simp only [sfShape, hx, Bool.false_eq_true, if_false] at hF
+      split_ifs at hF with h1 h2
+      rcases hb'.2 (Or.inr (Or.inl h2)) with h0 | hm
+      · left; rw [h0, inv_zero]
+      · exact Or.inr (monL_inv hm)
+  | zpow b z vb hn hb _ =>
+    refine h.set fun hx => ?_
+    rw [getD_of_get hn] at hx ⊢
+    have hb' := ch hn (by simp [ExprK.children]) hb
+    refine ⟨fun hP => ?_, fun hF => ?_⟩
+    · simp only [sfShape, hx, Bool.false_eq_true, if_false] at hP
+      split_ifs at hP with h1
+      obtain ⟨R, rfl⟩ := hb'.1 h1; exact ⟨R ^ z, (map_zpow₀ _ _ _).symm⟩
+    · simp only [sfShape, hx, Bool.false_eq_true, if_false] at hF
+      split_ifs at hF with h1 h2
+      rcases hb'.2 (Or.inr (Or.inl h2)) with h0 | hm
+      · by_cases hz : z = 0
+        · exact Or.inr (by rw [hz, zpow_zero]; exact monL_one _)
+        · left; rw [h0, zero_zpow z hz]
+      · exact Or.inr (monL_zpow hm z)
+  | genL b vb hv0 hh hn hb =>
+    by_cases hx : xFreeE (ExprK.log b) = true
+    · exact (hxf _ hn hx).elim
+    simp only [Bool.not_eq_true] at hx
+    have hsh := shape_log hx
+    have hcb := hsh.2 (hsf _ (List.mem_of_getElem? hn))
+    have hm := ((ch hn (by simp [ExprK.children]) hb).2 hcb).resolve_left hv0
+    refine h.push (h.1.log hv0 hm) fun _ => ?_
+    rw [getD_of_get hn]
+    exact ⟨(fun hP => by rw [hsh.1] at hP; cases hP), (fun hF => by rw [hsh.1] at hF; cases hF)⟩
+  | genE b vb d c q m hn hb hd _ _ =>
+    by_cases hx : xFreeE (ExprK.exp b) = true
+    · exact (hxf _ hn hx).elim
+    simp only [Bool.not_eq_true] at hx
+    have hsh := shape_exp hx
+    refine h.push (h.1.exp _) fun _ => ?_
+    rw [getD_of_get hn]
+    refine ⟨(fun hP => by rw [hsh.1] at hP; cases hP), fun _ => ?_⟩
+    rw [npowB_eq]
+    refine or_monL_mul (Or.inr (monL_npow (monL_t _ _) d)) ?_
+    rw [map_mul]
+    refine or_monL_mul (Or.inr (monL_up _ (monL_radProd h.1 _))) ?_
+    rcases cstm (combB σ L m) with h0 | hm
+    · left; rw [h0, map_zero]
+    · exact Or.inr (monL_up _ hm)
+  | rwE b vb k m q hn hb _ _ _ =>
+    refine h.set fun hx => ?_
+    rw [getD_of_get hn] at hx ⊢
+    refine ⟨(fun hP => by rw [(shape_exp hx).1] at hP; cases hP), fun _ => ?_⟩
+    exact or_monL_mul (Or.inr (monL_radProd h.1 _)) (cstm _)
+  | rwL b vb N k m hn hb _ _ _ _ =>
+    refine h.set fun hx => ?_
+    rw [getD_of_get hn] at hx ⊢
+    refine ⟨fun hP => ?_, fun hF => ?_⟩ <;> simp [sfShape, hx] at *
+
+end VisitSh
 
 end Risch.TB.AI
