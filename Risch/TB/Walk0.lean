@@ -1606,143 +1606,6 @@ theorem logRw_anns {sub : List (ExprK K)} {sub0 : List (ExprK K₀)} {b b' : BSt
   all_goals first | (cases h; done) | skip
   all_goals exact ⟨_, (apply_fields h).2.1⟩
 
-/-- The chosen logarithm is one, when there is one. -/
-theorem lwC_spec {y : L} (h : ∃ l ∈ C.A, C.E l = y) : lwC C y ∈ C.A ∧ C.E (lwC C y) = y := by
-  unfold lwC
-  split
-  · next h' => exact h'.choose_spec
-  · next h' => exact absurd h h'
-
-/-- **A witness generator's visit keeps the invariant** (shift `0`): the new generator reads the
-chosen logarithm of its piece's value `evW u`, its radical `evW u`. -/
-theorem W_pushW {b : BSt K₀ K} (W : WInv cf κ'' S C evW X e₀ s b) {sub : List (ExprK K)} {p : ℕ}
-    {u : LW K} {s' : StC K} (hv : visitC cf.σ b.L sub b.s p (.genW u 0) = .ok s')
-    (hu : LW.eval b.s.n u ∈ W.P.A) (hev : F W.P (LW.eval b.s.n u) = evW u)
-    (hlog : ∃ l ∈ C.A, C.E l = evW u) (b' : BSt K₀ K) (hbs : b'.s = s')
-    (hanns : b'.anns = b.anns ++ [(p, .genW u 0)]) (hL : b'.L = b.L) (hep : b'.epos = b.epos) :
-    Nonempty (WInv cf κ'' S C evW X e₀ s b') := by
-  obtain ⟨h0, rfl⟩ := visitC_genW_step hv
-  obtain ⟨hlA, hlE⟩ := lwC_spec hlog
-  have hF : F W.P (LW.eval b.s.n u) ≠ 0 := by rw [hev, ← hlE]; exact C.E_ne _ hlA
-  have hτ : (lwC C (evW u))′ = F W.P (b.s.T.D (LW.eval b.s.n u)) / F W.P (LW.eval b.s.n u) := by
-    have h := C.deriv_E _ hlA
-    rw [hlE] at h
-    rw [F_deriv hu, hev, h, mul_div_cancel_right₀ _ (by rw [← hlE]; exact C.E_ne _ hlA)]
-  obtain ⟨Q, hup, ht, htv⟩ := extend_log W.P h0 hu hF _ hτ
-  obtain ⟨bs, anns, Lb, epos, isE, gp, evs, m0, base⟩ := b'
-  simp only at hbs hanns hL hep ⊢
-  subst hbs hanns hL hep
-  have hsh : shadow κ'' S C evW X e₀ s b.epos (b.anns ++ [(p, .genW u 0)]) =
-      ⟨(shadow κ'' S C evW X e₀ s b.epos b.anns).th ++ [lwC C (evW u)],
-        (shadow κ'' S C evW X e₀ s b.epos b.anns).rd ++ [evW u],
-        (shadow κ'' S C evW X e₀ s b.epos b.anns).ent⟩ := by
-    rw [shadow_snoc]; rfl
-  have hthl := W.hlen.1
-  have hrdl := W.hlen.2.1
-  have hcar : ∀ c, LvlK.cst b.s.n c ∈ W.P.A →
-      LvlK.cst (b.s.n + 1) c ∈ Q.A ∧ F Q (LvlK.cst (b.s.n + 1) c) = F W.P (LvlK.cst b.s.n c) :=
-    fun c hc => hup _ hc
-  refine ⟨⟨Q, ?_, fun c₀ => ?_, fun i => ?_, ?_, fun j => ?_, ?_, fun j => ?_, ?_, ?_⟩⟩
-  · obtain ⟨h1, h2⟩ := W.hx
-    obtain ⟨g1, g2⟩ := hup _ h1
-    exact ⟨g1, g2.trans h2⟩
-  · obtain ⟨h1, h2⟩ := W.hconst c₀
-    obtain ⟨g1, g2⟩ := hcar _ h1
-    exact ⟨g1, g2.trans h2⟩
-  · obtain ⟨h1, h2⟩ := W.hsym i
-    obtain ⟨g1, g2⟩ := hcar _ h1
-    exact ⟨g1, g2.trans h2⟩
-  · intro pv hpv
-    change pv ∈ b.s.val.map (fun pv => (pv.1, LvlK.up pv.2)) at hpv
-    obtain ⟨pv0, hpv0, rfl⟩ := List.mem_map.mp hpv
-    obtain ⟨h1, h2⟩ := W.hval pv0 hpv0
-    obtain ⟨g1, g2⟩ := hup _ h1
-    exact ⟨g1, g2.trans h2⟩
-  · change Fin (b.s.n + 1) at j
-    rw [hsh]
-    simp only [StC.pushW]
-    refine Fin.lastCases ?_ (fun i => ?_) j
-    · simp only [TowerK.theta, TowerK.rad, Fin.lastCases_last]
-      obtain ⟨hu', huv⟩ := hup _ hu
-      refine ⟨ht, hu', ?_, ?_, ?_, ?_⟩
-      · exact htv.trans (by
-          rw [Fin.val_last, List.getD_append_right _ _ _ _ (le_of_eq hthl), hthl, Nat.sub_self]; rfl)
-      · exact huv.trans (hev.trans (by
-          rw [Fin.val_last, List.getD_append_right _ _ _ _ (le_of_eq hrdl), hrdl, Nat.sub_self]; rfl))
-      · exact htv.symm ▸ hlA
-      · exact (congrArg C.E htv).trans (hlE.trans (hev.symm.trans huv.symm))
-    · obtain ⟨h1, h2, h3, h4, h5, h6⟩ := W.hθ i
-      obtain ⟨g1, g2⟩ := hup _ h1
-      obtain ⟨g3, g4⟩ := hup _ h2
-      rw [thetaK_castSucc, radK_castSucc]
-      refine ⟨g1, g3, ?_, ?_, g2.symm ▸ h5, (congrArg C.E g2).trans (h6.trans g4.symm)⟩
-      · exact g2.trans (h3.trans (by
-          rw [Fin.val_castSucc, List.getD_append _ _ _ _ (by rw [hthl]; exact i.isLt)]))
-      · exact g4.trans (h4.trans (by
-          rw [Fin.val_castSucc, List.getD_append _ _ _ _ (by rw [hrdl]; exact i.isLt)]))
-  · intro i hi
-    rw [hsh]
-    obtain ⟨h1, h2, h3, h4, h5, h6⟩ := W.hled i hi
-    obtain ⟨g1, g2⟩ := hcar _ h1
-    obtain ⟨g3, g4⟩ := hcar _ h2
-    exact ⟨g1, g3, g2.trans h3, g4.trans h4, g2.symm ▸ h5, (congrArg C.E g2).trans (h6.trans g4.symm)⟩
-  · refine Fin.lastCases ?_ (fun i => ?_) j
-    · exact StC.shF_pushW_last b.s W.hshl _ 0
-    · rw [StC.shF_pushW_castSucc b.s W.hshl _ 0 i]; exact W.hsh i
-  · show (b.s.sh ++ [0]).length = b.s.n + 1
-    rw [List.length_append, W.hshl]; rfl
-  · rw [hsh]
-    refine ⟨?_, ?_, W.hlen.2.2⟩
-    · rw [List.length_append, hthl]; rfl
-    · rw [List.length_append, hrdl]; rfl
-
-/-- **The witness pushes keep the invariant** (no shifts): every pushed piece's value is in the
-specialization's domain and reads `evW u`, with a logarithm in `C`. The pushes only add witness
-annotations at `p`. -/
-theorem push_fold_W {sub : List (ExprK K)} {sub0 : List (ExprK K₀)} {p : ℕ} {rn : BRun K}
-    (hshift : rn.shift = []) :
-    ∀ (ws : List (LW K)) (b0 bb : BSt K₀ K), WInv cf κ'' S C evW X e₀ s b0 →
-      (∀ u ∈ ws, ∀ b (W : WInv cf κ'' S C evW X e₀ s b), LW.eval b.s.n u ∈ W.P.A ∧
-        F W.P (LW.eval b.s.n u) = evW u) → (∀ u ∈ ws, ∃ l ∈ C.A, C.E l = evW u) →
-      ws.foldl (pushF cf sub sub0 p rn) (.go b0) = .go bb →
-      Nonempty (WInv cf κ'' S C evW X e₀ s bb) ∧ bb.L = b0.L ∧ bb.epos = b0.epos ∧
-        ∃ R, bb.anns = b0.anns ++ R ∧ ∀ pa ∈ R, pa.1 = p ∧ ∃ u h, pa.2 = .genW u h
-  | [], b0, bb, W, _, _, h => by
-    cases h; exact ⟨⟨W⟩, rfl, rfl, [], (List.append_nil _).symm, by simp⟩
-  | u :: ws, b0, bb, W, hU, hlog, h => by
-    rw [List.foldl_cons] at h
-    have hlk : lookD rn.shift p 0 = 0 := by rw [hshift]; rfl
-    have hU' : ∀ u' ∈ ws, ∀ b (W : WInv cf κ'' S C evW X e₀ s b), LW.eval b.s.n u' ∈ W.P.A ∧
-        F W.P (LW.eval b.s.n u') = evW u' := fun u' hu' => hU u' (List.mem_cons_of_mem _ hu')
-    have hlog' : ∀ u' ∈ ws, ∃ l ∈ C.A, C.E l = evW u' := fun u' hu' => hlog u' (List.mem_cons_of_mem _ hu')
-    cases hp : pushF cf sub sub0 p rn (.go b0) u with
-    | go b1 =>
-      rw [hp] at h
-      unfold pushF at hp
-      dsimp only at hp
-      split_ifs at hp with h0
-      · cases hp; exact push_fold_W hshift ws b0 bb W hU' hlog' h
-      split at hp
-      · cases hp; exact push_fold_W hshift ws b0 bb W hU' hlog' h
-      split at hp
-      · rename_i s' hv
-        rw [hlk] at hv
-        injection hp with hb1
-        obtain ⟨hu, hev⟩ := hU u List.mem_cons_self b0 W
-        obtain ⟨W1⟩ := W_pushW W hv hu hev (hlog u List.mem_cons_self) b1 (by rw [← hb1])
-          (by rw [← hb1, hlk]) (by rw [← hb1]) (by rw [← hb1])
-        obtain ⟨W2, h1, h2, R, hR, hRp⟩ := push_fold_W hshift ws b1 bb W1 hU' hlog' h
-        refine ⟨W2, h1.trans (by rw [← hb1]), h2.trans (by rw [← hb1]), (p, .genW u 0) :: R,
-          by rw [hR, ← hb1, hlk]; simp, ?_⟩
-        intro pa hpa
-        rcases List.mem_cons.mp hpa with rfl | hpa
-        · exact ⟨rfl, u, 0, rfl⟩
-        · exact hRp pa hpa
-      · cases hp
-    | _ =>
-      rw [hp, SF.pushF_fold_nongo cf sub sub0 p rn ws _ (fun _ h' => by cases h')] at h
-      cases h
-
 /-- A log rewrite adds no witness generator. -/
 theorem hasW_logRw {sub : List (ExprK K)} {sub0 : List (ExprK K₀)} {b b' : BSt K₀ K} {p : ℕ}
     {c : ExprK K} (h : bstep.logRw cf sub sub0 b p c = .go b') (hw : hasW b = false) : hasW b' = false := by
@@ -1811,9 +1674,12 @@ theorem bstep_W (hι : Function.Injective cf.ι) (hcomp : Compat S C) {b b' : BS
     (h : bstep cf rn (e₀.mapC cf.ι).subterms e₀.subterms b p = .go b')
     (hpush : hasW b' = true → ∀ (c : ExprK K) (v : LvlK K b.s.n),
       (e₀.mapC cf.ι).subterms[p]? = some (.log c) → b.s.get (posOf (e₀.mapC cf.ι).subterms c) = some v →
-      ∀ u ∈ (splitIn b.base (decompLv b.s.n v).1).2,
-        (∀ b₁ (W₁ : WInv cf κ'' S C evW X e₀ s b₁), LW.eval b₁.s.n u ∈ W₁.P.A ∧
-          F W₁.P (LW.eval b₁.s.n u) = evW u) ∧ ∃ l ∈ C.A, C.E l = evW u) :
+      ∀ bb : BSt K₀ K, (splitIn b.base (decompLv b.s.n v).1).2.foldl
+        (pushF cf (e₀.mapC cf.ι).subterms e₀.subterms p rn)
+        (.go ⟨b.s, b.anns, b.L, b.epos, b.isExp, b.gpos, b.ev, b.m0,
+          (splitIn b.base (decompLv b.s.n v).1).1⟩) = .go bb →
+      Nonempty (WInv cf κ'' S C evW X e₀ s bb) ∧ bb.L = b.L ∧ bb.epos = b.epos ∧
+        ∃ R, bb.anns = b.anns ++ R ∧ ∀ pa ∈ R, pa.1 = p ∧ ∃ u h, pa.2 = .genW u h) :
     (∃ b₁, ∃ W₁ : WInv cf κ'' S C evW X e₀ s b₁, b₁.L = b.L ∧ NewVal W₁ b') ∧
     ((∀ hi : b.L.length < b'.L.length,
       b.L.length < (shadow κ'' S C evW X e₀ (padTo s b.L.length) b'.epos b'.anns).ent.length →
@@ -1878,10 +1744,7 @@ theorem bstep_W (hι : Function.Injective cf.ι) (hcomp : Compat S C) {b b' : BS
       subst h1 h2 h3 h4
       exact hwrap (logRw_W (b := ⟨b.s, b.anns, b.L, b.epos, bi, bg, bv, bm, bB⟩) hι hcomp hdiv hAR
         hdef (W.congr rfl rfl rfl rfl) hep hp' ‹_› h)
-    · have hws := hgen hbbW _ _ ‹_› ‹_›
-      obtain ⟨⟨Wb⟩, hbL, hbe, R, hR, hRp⟩ := push_fold_W (cf := cf) (sub := (e₀.mapC cf.ι).subterms)
-        (sub0 := e₀.subterms) hshift _ _ bb (by exact W.congr rfl rfl rfl rfl)
-        (fun u hu => (hws u (by simpa using hu)).1) (fun u hu => (hws u (by simpa using hu)).2) hfold'
+    · obtain ⟨⟨Wb⟩, hbL, hbe, R, hR, hRp⟩ := hgen hbbW _ _ ‹_› ‹_› bb hfold'
       have hpb : ∀ pa ∈ bb.anns, pa.1 ≠ p ∨ ∃ u h, pa.2 = .genW u h := by
         intro pa hpa
         rw [hR] at hpa
