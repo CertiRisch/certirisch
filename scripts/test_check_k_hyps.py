@@ -28,8 +28,8 @@ def run(adr, allow=None):
         root = Path(d)
         (root / 'Risch' / 'G5').mkdir(parents=True)
         (root / 'Risch' / 'G5' / 'Foo.lean').write_text(Q)
-        (root / 'ADR.md').write_text(adr)
-        args = [sys.executable, str(HERE / 'check_k_hyps.py'), str(root / 'ADR.md'), '--root', str(root)]
+        (root / 'adr_fixture.txt').write_text(adr)
+        args = [sys.executable, str(HERE / 'check_k_hyps.py'), str(root / 'adr_fixture.txt'), '--root', str(root)]
         if allow is not None:
             (root / 'a.allow').write_text(allow)
             args += ['--allow', str(root / 'a.allow')]
