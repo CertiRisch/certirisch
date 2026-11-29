@@ -65,4 +65,42 @@ theorem walk_all (hι : Function.Injective φ) (κ : K₀ →+* ℂ)
           by rw [bstep_go_fst h, hpos, List.range_succ]⟩
     | _ => exact ⟨a, ⟨⟨I⟩, hS, hB, hT, hQ, ⟨cls, hSI⟩, hpos⟩, Or.inr (by rw [h])⟩
 
+/-- **L5 at the pass's exp node, in the builder's terms**: with no unsplit bad coordinate, no bad
+coordinate. -/
+theorem no_bad (hι : Function.Injective φ) (κ : K₀ →+* ℂ)
+    (hκ : ∀ c, κ'' c = algebraMap ℂ (M z₀) (κ c))
+    (hdef : e₀.Defined κ'' S (X z₀)) (hsf : ∀ y ∈ e₀.subterms, (sfShape y).2 = true)
+    (hch : ChainTrans (C := ℂ) κ'' S (X z₀) e₀) {rn : BRun K} {m : ℕ} {F : BSt K₀ K}
+    (hP : PInv φ κ'' S e₀ κ rn m F) {c : ExprK K} (hn : (e₀.mapC φ).subterms[m]? = some (.exp c))
+    {v : LvlK K F.s.n} (hg : F.s.get (posOf (e₀.mapC φ).subterms c) = some v) {r : Fin F.s.n → ℚ}
+    (hr : spanQS F.s.T.w (F.s.T.D v) = some r)
+    (hu : ((((List.finRange F.s.n).filter fun j => (r j).den ≠ 1).filter
+        fun j => !(F.isExp.getD j.1 false)).map fun l => F.gpos.getD l.1 0).filter
+          (fun g => !(rn.splitAt.contains g)) = []) :
+    ((List.finRange F.s.n).filter fun j => (r j).den ≠ 1) = [] := by
+  obtain ⟨⟨I⟩, -, -, hT, hQ, ⟨cls, hSI⟩, hpos⟩ := hP
+  obtain ⟨node₀, hn₀, he⟩ := getElem?_subterms_mapC hι hn
+  cases node₀ <;> simp [ExprK.mapC] at he
+  rename_i b₀
+  subst he
+  have hsh : (sfShape b₀).1 = .P ∨ (sfShape b₀).1 = .S ∨ (sfShape b₀).1 = .C := by
+    by_cases hx : xFreeE (ExprK.exp b₀) = true
+    · have hx' : xFreeE b₀ = true := hx
+      rw [sfShape_xfree hx']; split_ifs <;> simp
+    · simp only [Bool.not_eq_true] at hx
+      exact (shape_exp hx).2 (hsf _ (List.mem_of_getElem? hn₀))
+  have hdA := (defined_of_mem hdef (List.mem_of_getElem? hn₀)).2
+  have hvis : ∀ q, q < m ↔ ∃ pv ∈ F.s.val, pv.1 = q := by
+    intro q
+    rw [← List.mem_range, ← hpos, List.mem_map]
+  have hall := l5 hι κ hκ I hT hQ hSI hn₀ hsh hg hr hdA hvis hch (fun j hj he' => by
+    by_contra hns
+    have : F.gpos.getD j 0 ∈ ((((List.finRange F.s.n).filter fun j => (r j).den ≠ 1).filter
+        fun j => !(F.isExp.getD j.1 false)).map fun l => F.gpos.getD l.1 0).filter
+          (fun g => !(rn.splitAt.contains g)) := by
+      simp only [List.mem_filter, List.mem_map, List.mem_finRange, true_and, decide_eq_true_eq]
+      exact ⟨⟨j, ⟨hj, by rw [he']; rfl⟩, rfl⟩, by simpa using hns⟩
+    rw [hu] at this; cases this)
+  exact List.filter_eq_nil_iff.mpr fun j _ => by simp [hall j]
+
 end Risch.TB.L5
