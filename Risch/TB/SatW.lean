@@ -407,4 +407,82 @@ theorem split_single_SI (hι : Function.Injective φ) (hκ : ∀ c, κ'' c = alg
 
 end Single
 
+section Push
+
+open Polynomial Risch.Analytic
+
+local notation "tp" => CPolynomial.toPoly
+
+variable [ConstSpan K₀] {z₀ : ℂ} {κ'' : K₀ →+* M z₀} {S : Risch.Build.ExpLog (M z₀)} {e₀ : ExprK K₀}
+
+theorem logRw_SI {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)} {rn : BRun K}
+    {b b' : BSt K₀ K} {p : ℕ} {c : ExprK K} {cls : List (Option (Poly K))}
+    (hS : SIc φ κ rn b.s.T b.isExp b.gpos b.base cls) (h : bstep.logRw cf sub sub0 b p c = .go b') :
+    SIc φ κ rn b'.s.T b'.isExp b'.gpos b'.base cls := by
+  unfold bstep.logRw at h
+  dsimp only at h
+  repeat' (split at h)
+  all_goals first | (cases h; done) | skip
+  all_goals
+    obtain ⟨N', k', m', hrw⟩ := logConstAnn_rwL ‹logConstAnn _ _ _ _ _ = Except.ok _›
+    exact apply_set_SI h (by rw [hrw]; rfl) hS hS.bas hS.uc
+
+/-- A level-0 argument piece in class is in `QK`. -/
+theorem qk_of_piece {b : BSt K₀ K} {v : LvlK K b.s.n} (hv0 : v ≠ 0) {x : Piece K × ℤ}
+    (hx : x ∈ (decompLv b.s.n v).1) (hpq : PQ φ κ z₀ b.s.T x.1.1 x.1.2) {a : Poly K}
+    (ha : x.1 = ⟨0, a⟩) : QK φ a := by
+  obtain ⟨⟨_ | j, a'⟩, e⟩ := x
+  · cases ha
+    obtain ⟨⟨a₀, ha₀, -⟩, -⟩ := hpq
+    have hg' : GoodP a := ((decompLv_spec b.s.n v hv0).1 _ hx).2
+    have hsq : Squarefree (tp a₀) := sq_of_map (by rw [ha₀]; exact hg'.2.2)
+    exact ⟨a₀, ha₀, hsq, fun h0 => by rw [h0] at hsq; exact not_squarefree_zero hsq⟩
+  · cases ha
+
+/-- **The split with pushes keeps (Sat).** -/
+theorem split_push_SI (hι : Function.Injective φ) (hκ : ∀ c, κ'' c = algebraMap ℂ (M z₀) (κ c))
+    (hSP : ∀ y ∈ S.P, ANZ y) (hdef : e₀.Defined κ'' S (X z₀))
+    (hsf : ∀ y ∈ e₀.subterms, (sfShape y).2 = true)
+    {cf : BCfg K₀ K} {rn : BRun K} {b bb b' : BSt K₀ K} {p : ℕ} (I : RI φ κ'' S e₀ b.s)
+    (hS : SInv φ (e₀.mapC φ).subterms b.s) (hQ : QA φ κ z₀ e₀ b) {cls : List (Option (Poly K))}
+    (hSI : SIc φ κ rn b.s.T b.isExp b.gpos b.base cls) (hp : p ∈ rn.splitAt)
+    {c : ExprK K} {v : LvlK K b.s.n} (hn : (e₀.mapC φ).subterms[p]? = some (.log c))
+    (hg : b.s.get (posOf (e₀.mapC φ).subterms c) = some v) (hv0 : v ≠ 0)
+    (hsp : spanQS b.s.T.w (b.s.T.D v / v) = none)
+    (hfold : (splitIn b.base (decompLv b.s.n v).1).2.foldl
+      (pushF cf (e₀.mapC φ).subterms e₀.subterms p rn)
+      (.go ⟨b.s, b.anns, b.L, b.epos, b.isExp, b.gpos, b.ev, b.m0,
+        (splitIn b.base (decompLv b.s.n v).1).1⟩) = .go bb)
+    (h : bstep.logRw cf (e₀.mapC φ).subterms e₀.subterms bb p c = .go b') :
+    ∃ cls', SIc φ κ rn b'.s.T b'.isExp b'.gpos b'.base cls' := by
+  obtain ⟨-, -, hpq⟩ := split_arg hι κ hκ hSP hdef hsf I hS hQ.1 hQ.2.1 hn hg hv0 hsp
+  have hR : ∀ T ∈ cls.filterMap (Option.map (rsK φ κ)), UC (rsK φ κ) (baseAt b.base 0) T := by
+    intro T hT
+    obtain ⟨y, hy, hyT⟩ := List.mem_filterMap.mp hT
+    cases y with
+    | none => cases hyT
+    | some a' => cases hyT; exact hSI.uc a' (List.mem_filterMap.mpr ⟨_, hy, rfl⟩)
+  obtain ⟨t1, t2, wsP, t3, t4, t5, t6, t7⟩ := splitIn_sat rsAx (fun j a => PQ φ κ z₀ b.s.T (j + 1) a)
+    (fun j L a hL ha => insertLv_PQ b.s.T (j + 1) L a hL ha) (decompLv b.s.n v).1 b.base _ hSI.bas hR
+    (fun x hx a ha => qk_of_piece hv0 hx (hpq x hx) ha)
+    (fun j e he => hQ.2.1 (⟨j + 1, e.1⟩, e.2) (mem_baseAt.mp he))
+    (fun x hx j a ha => by have := hpq x hx; rw [ha] at this; exact this)
+  have hS0 : SIc φ κ rn b.s.T b.isExp b.gpos (splitIn b.base (decompLv b.s.n v).1).1 cls :=
+    hSI.rebase t1 fun a' ha' => t2 _ (by
+      obtain ⟨y, hy, hya⟩ := List.mem_filterMap.mp ha'
+      cases y with
+      | none => cases hya
+      | some y => cases hya; exact List.mem_filterMap.mpr ⟨_, hy, rfl⟩)
+  rw [t3] at hfold
+  obtain ⟨cls', hS'⟩ := pushF_fold_SI hp wsP _ bb cls _
+    (fun pc hpc => by
+      rcases pc with ⟨_ | j, a⟩
+      · exact Or.inl rfl
+      · have := t7 _ hpc j a rfl
+        exact Or.inr ⟨j, a, rfl, this.1.1, this.1.2⟩)
+    hS0 (fun T hT => hT) t5 (fun w hw => ⟨t6 w hw, t4 w hw⟩) hfold
+  exact ⟨cls', logRw_SI hS' h⟩
+
+end Push
+
 end Risch.TB.Sat
