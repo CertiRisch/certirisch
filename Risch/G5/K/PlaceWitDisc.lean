@@ -292,4 +292,136 @@ theorem close_of_homK {p : ℕ} [Fact p.Prime] (σ₀ : K →+* ℚ_[p]) (C : Cu
 
 end Points
 
+section ResMap
+
+variable {p : ℕ} [hp : Fact p.Prime]
+
+local notation "𝕂" => PadicAlgCl p
+
+open Classical in
+/-- The roots in `𝕂` of `a ∈ K[X]` through `σ`. -/
+noncomputable abbrev rootsKσ (σ : K →+* 𝕂) (a : K[X]) : Finset 𝕂 := (a.map σ).roots.toFinset
+
+lemma card_rootsKσ (σ : K →+* 𝕂) {a : K[X]} (ha : Irreducible a) :
+    (rootsKσ σ a).card = a.natDegree := by
+  classical
+  have hsep := (ha.separable).map (f := σ)
+  rw [rootsKσ, Multiset.toFinset_card_of_nodup (nodup_roots hsep),
+    ← (IsAlgClosed.splits _).natDegree_eq_card_roots, natDegree_map]
+
+lemma mem_rootsKσ (σ : K →+* 𝕂) {a : K[X]} (ha : a ≠ 0) {ξ : 𝕂} :
+    ξ ∈ rootsKσ σ a ↔ a.eval₂ σ ξ = 0 := by
+  classical
+  rw [rootsKσ, Multiset.mem_toFinset, mem_roots (Polynomial.map_ne_zero ha), IsRoot, eval_map]
+
+end ResMap
+
+-- `map_sum`-free, but `RingHom.ext` on maps out of `OC C` (as `ringHom_ext_OCK`)
+set_option synthInstance.maxHeartbeats 200000 in
+/-- **K0-H15 (G5 `exists_resMap_pi`, the existential form; option (b); amended 2026-11-29: `hpn`).** At a
+service prime `R` realized by `σ₀`, with `PadicAlgCl p = ℚ̄_p` and `σ = (ℚ_p → PadicAlgCl p) ∘ σ₀`. -/
+theorem exists_resMap_piK {p : ℕ} [Fact p.Prime]
+    (σ₀ : K →+* ℚ_[p]) (C : Curve K) [Fact (Irreducible C.toPolyK)] {f : Poly K}
+    (hf : Risch.GC.K.superF C = some f) (gw : GoodWK K) (hgw : gw.s * f + gw.t * CPolynomial.derivative f = 1)
+    (hfi : ∀ i, ‖σ₀ (f.coeff i)‖ ≤ 1) (hpn : ‖((C.n : ℕ) : PadicAlgCl p)‖ = 1) (xA yA : K)
+    (hx : ‖σ₀ xA‖ ≤ 1) (hy : ‖σ₀ yA‖ = 1)
+    (v : IsDedekindDomain.HeightOneSpectrum (OC C))
+    (hV : ∀ P, OverPlσ ((algebraMap ℚ_[p] (PadicAlgCl p)).comp σ₀) C f (.inl v) P →
+      G5.redPt P = some (Risch.JacK.rd (algebraMap ℚ_[p] (PadicAlgCl p) (σ₀ xA)),
+        Risch.JacK.rd (algebraMap ℚ_[p] (PadicAlgCl p) (σ₀ yA))))
+    (π : Poly K) (hπm : (CPolynomial.toPoly π).Monic) (hπ : Irreducible (CPolynomial.toPoly π))
+    (hv : v.asIdeal.LiesOver (Ideal.span {CPolynomial.toPoly π})) :
+    ∃ φ : OC C →+* Kμ π, Function.Surjective φ ∧ RingHom.ker φ = v.asIdeal ∧
+      φ (algebraMap (Polynomial K) (OC C) Polynomial.X) = AdjoinRoot.root (CPolynomial.toPoly π) ∧
+      ∀ a : K, φ (algebraMap (Polynomial K) (OC C) (Polynomial.C a)) = algebraMap K (Kμ π) a := by
+  classical
+  set σ : K →+* PadicAlgCl p := (algebraMap ℚ_[p] (PadicAlgCl p)).comp σ₀ with hσ
+  have : Fact (Irreducible (CPolynomial.toPoly π)) := ⟨hπ⟩
+  obtain ⟨μ, hμm, hμirr, φ1, hφ1s, hker1, hK1⟩ := exists_resFieldK C hf gw hgw π hπm v hv
+  have : Fact (Irreducible (CPolynomial.toPoly μ)) := ⟨hμirr⟩
+  have hπv : algebraMap K[X] (OC C) (CPolynomial.toPoly π) ∈ v.asIdeal := by
+    have h := (Ideal.liesOver_iff _ _).1 hv
+    have : CPolynomial.toPoly π ∈ Ideal.under K[X] v.asIdeal := by
+      rw [← h]; exact Ideal.subset_span rfl
+    exact this
+  -- `φ1` on `K[x]` is `aeval` at `φ1(x)` (its `K`-linearity, K0-H13's last conjunct)
+  have hφ1a : ∀ a : K[X], φ1 (algebraMap K[X] (OC C) a) = aeval (φ1 (algebraMap K[X] (OC C) X)) a := by
+    intro a
+    have : φ1.comp (algebraMap K[X] (OC C)) = (aeval (φ1 (algebraMap K[X] (OC C) X))).toRingHom :=
+      Polynomial.ringHom_ext (fun q => by
+        simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, aeval_C, RingHom.comp_apply]
+        exact hK1 q) (by simp)
+    exact RingHom.congr_fun this a
+  -- the embeddings of `K[z]/(μ)` over `σ`, by the roots of `μ` through `σ`
+  let τ : ∀ θ : PadicAlgCl p, (CPolynomial.toPoly μ).eval₂ σ θ = 0 → Kμ μ →+* PadicAlgCl p := fun θ hθ =>
+    AdjoinRoot.lift σ θ hθ
+  let ξf : PadicAlgCl p → PadicAlgCl p := fun θ => if hθ : (CPolynomial.toPoly μ).eval₂ σ θ = 0 then
+    τ θ hθ (φ1 (algebraMap K[X] (OC C) X)) else 0
+  have hxi : ∀ θ (hθ : (CPolynomial.toPoly μ).eval₂ σ θ = 0) (a : K[X]),
+      (τ θ hθ).comp φ1 (algebraMap K[X] (OC C) a) = a.eval₂ σ (ξf θ) := by
+    intro θ hθ a
+    rw [RingHom.comp_apply, hφ1a, aeval_def, Polynomial.hom_eval₂]
+    congr 1
+    · ext q; simp [τ]
+    · simp [ξf, hθ]
+  have hkerτ : ∀ θ (hθ : (CPolynomial.toPoly μ).eval₂ σ θ = 0),
+      RingHom.ker ((τ θ hθ).comp φ1) = v.asIdeal := fun θ hθ => by
+    rw [RingHom.ker_comp_of_injective _ (τ θ hθ).injective, hker1]
+  have hmaps : Set.MapsTo ξf (rootsKσ σ (CPolynomial.toPoly μ)) (rootsKσ σ (CPolynomial.toPoly π)) := by
+    intro θ hθ
+    have hθ' := (mem_rootsKσ σ hμirr.ne_zero).1 hθ
+    rw [Finset.mem_coe, mem_rootsKσ σ hπ.ne_zero, ← hxi θ hθ', ← RingHom.mem_ker, hkerτ θ hθ']
+    exact hπv
+  have hinj : Set.InjOn ξf (rootsKσ σ (CPolynomial.toPoly μ)) := by
+    intro θ₁ h₁ θ₂ h₂ he
+    have h₁' := (mem_rootsKσ σ hμirr.ne_zero).1 h₁
+    have h₂' := (mem_rootsKσ σ hμirr.ne_zero).1 h₂
+    obtain ⟨-, -, c₁, n₁, p₁, -⟩ := close_of_homK σ₀ C hf gw hgw hfi xA yA hx hy v hV _ (hkerτ θ₁ h₁')
+      (ξf θ₁) (hxi θ₁ h₁')
+    obtain ⟨-, -, c₂, -, p₂, -⟩ := close_of_homK σ₀ C hf gw hgw hfi xA yA hx hy v hV _ (hkerτ θ₂ h₂')
+      (ξf θ₂) (hxi θ₂ h₂')
+    have hη : (τ θ₁ h₁').comp φ1 (yOC C) = (τ θ₂ h₂').comp φ1 (yOC C) := by
+      refine G5.eq_of_pow_eq_of_norm_sub_lt C.n hpn _ _ (by rw [p₁, p₂, he]) n₁ ?_
+      have : (τ θ₁ h₁').comp φ1 (yOC C) - (τ θ₂ h₂').comp φ1 (yOC C) =
+          ((τ θ₁ h₁').comp φ1 (yOC C) - algebraMap ℚ_[p] _ (σ₀ yA)) -
+            ((τ θ₂ h₂').comp φ1 (yOC C) - algebraMap ℚ_[p] _ (σ₀ yA)) := by ring
+      rw [this, sub_eq_add_neg]
+      refine lt_of_le_of_lt (IsUltrametricDist.norm_add_le_max _ _) (max_lt c₁ ?_)
+      rw [norm_neg]; exact c₂
+    have hψ : (τ θ₁ h₁').comp φ1 = (τ θ₂ h₂').comp φ1 :=
+      ringHom_ext_OCK C f hf gw hgw (fun a => by rw [hxi θ₁ h₁', hxi θ₂ h₂', he]) hη
+    have hτ : τ θ₁ h₁' = τ θ₂ h₂' := by
+      refine RingHom.ext fun k => ?_
+      obtain ⟨z, rfl⟩ := hφ1s k
+      exact RingHom.congr_fun hψ z
+    have := RingHom.congr_fun hτ (AdjoinRoot.root _)
+    simpa [τ, AdjoinRoot.lift_root] using this
+  have hcard := Finset.card_le_card_of_injOn ξf hmaps hinj
+  rw [card_rootsKσ σ hμirr, card_rootsKσ σ hπ] at hcard
+  -- `K[z]/(π) → K[z]/(μ)`, `z ↦ φ1(x)`, a `K`-algebra map, is onto
+  have hπx : aeval (φ1 (algebraMap K[X] (OC C) X)) (CPolynomial.toPoly π) = 0 := by
+    rw [← hφ1a, ← RingHom.mem_ker, hker1]; exact hπv
+  let j : Kμ π →ₐ[K] Kμ μ := AdjoinRoot.liftAlgHom (CPolynomial.toPoly π) (Algebra.ofId K (Kμ μ))
+    (φ1 (algebraMap K[X] (OC C) X)) (by rw [← hπx, aeval_def]; rfl)
+  have hjinj : Function.Injective j := j.toRingHom.injective
+  have hfr1 : Module.finrank K (Kμ π) = (CPolynomial.toPoly π).natDegree := by
+    rw [(AdjoinRoot.powerBasis hπ.ne_zero).finrank, AdjoinRoot.powerBasis_dim]
+  have hfr2 : Module.finrank K (Kμ μ) = (CPolynomial.toPoly μ).natDegree := by
+    rw [(AdjoinRoot.powerBasis hμirr.ne_zero).finrank, AdjoinRoot.powerBasis_dim]
+  have : FiniteDimensional K (Kμ π) := (AdjoinRoot.powerBasis hπ.ne_zero).finite
+  have : FiniteDimensional K (Kμ μ) := (AdjoinRoot.powerBasis hμirr.ne_zero).finite
+  have hle := LinearMap.finrank_le_finrank_of_injective (f := j.toLinearMap) hjinj
+  have hsurj : Function.Surjective j :=
+    (LinearMap.injective_iff_surjective_of_finrank_eq_finrank (f := j.toLinearMap) (by omega)).1 hjinj
+  let e : Kμ π ≃ₐ[K] Kμ μ := AlgEquiv.ofBijective j ⟨hjinj, hsurj⟩
+  refine ⟨e.symm.toRingEquiv.toRingHom.comp φ1, e.symm.surjective.comp hφ1s, ?_, ?_, fun a => ?_⟩
+  · rw [RingHom.ker_comp_of_injective _ e.symm.injective, hker1]
+  · show e.symm _ = _
+    rw [AlgEquiv.symm_apply_eq]
+    show _ = j (AdjoinRoot.root _)
+    simp [j, AdjoinRoot.liftAlgHom_root]
+  · show e.symm (φ1 _) = _
+    rw [hK1, AlgEquiv.commutes]
+
+
 end Risch.G5.K
