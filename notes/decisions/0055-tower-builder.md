@@ -2099,6 +2099,24 @@ changes.
 
 Projection: 2b-i ends at about **5,780** lines, plus the statement check.
 
+> Raise 2b-i's trigger to 5,800 lines, as the final raise: if 2b-i is
+> not done by then, stop and reassess rather than raise again. Finish
+> bstep_undef_W, TB-S6's undefined assembly and 2b-i's statement
+> check; stop for trust-base sign-off before the gate. Record in the
+> ADR that 2b-i's estimates ran ~15% low (triggers 5,100 → 5,800), as
+> calibration evidence for 2b-ii
+
+(the lead, 2026-11-28, verbatim)
+
+**Calibration for 2b-ii.** 2b-i's estimates ran about 15% low: its trigger went 5,100 → 5,500 →
+5,700 → 5,800. Most of the excess was glue that was not in the estimate, namely:
+
+- exposing the generator values from the visit lemma;
+- the shadow's prefix and agreement lemmas;
+- the chain's prefix facts.
+
+2b-ii's estimates should carry a similar allowance for glue.
+
 #### The re-basing fallback's sample run (finished)
 
 This is the 200-entry sample (seed 55; `p2s_s2b.py`, `--no-lock` correctness mode) on the fallback
