@@ -83,6 +83,8 @@ jobs:
         # build steps 1-4; proposed for the lead's sign-off, 2026-11-25).
         # ADR 0057 K0-3's test_adr57k03_scans.py (Test/Adr57K03Binders.lean, Test/Adr57K03HiddenMaps.lean: the
         # binder, hidden-map and reuse scans pinned, T8); signed off by the lead, 2026-11-25.
+        # ADR 0058 part A S1's test_adr58as1_statements.py (Test/Adr58AS1Statements.lean, ADR 0057 Appendix D.1's
+        # service and D.6's Schur lemmas as signed); signed off by the lead, 2026-11-28.
         # (test_t1_interleave.sh runs on the host, in ci_local.sh's HOST_TESTS, and in fullsuite.sh: it needs
         # flock, GNU time and the host's gate lock, which this runner and the container lack; lead, 2026-11-25.)
         # ADR 0057 amendment D's test_t1_watch.py (the gate record's test-headroom table, scripts/ci_local/headroom.py,
@@ -134,6 +136,7 @@ jobs:
             scripts/test_adr57_statements.py \
             scripts/test_adr57k03_statements.py \
             scripts/test_adr57k03_scans.py \
+            scripts/test_adr58as1_statements.py \
             scripts/test_k0_compat.py scripts/test_k0_iface.py scripts/test_k0_wrappers.py \
             scripts/test_t1_watch.py \
             scripts/check_no_implemented_by.py \
