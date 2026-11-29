@@ -195,4 +195,60 @@ theorem base_pure [IsAlgClosed F] {m : ℕ} (P : Fin m → F[X]) (hcop : Pairwis
 
 end Base
 
+section Nested
+
+variable {F : Type*} [Field F] {m : ℕ} (P : Fin m → F[X])
+
+/-- **Purity of a field over the base**: an `M`-th power of `C c · Π Pᵢ^{bᵢ} · Π gⱼ^{aⱼ}` (the base
+pieces through `ι`, the generators `g`) forces every exponent to be a multiple of `M`. -/
+def PureAt (K : Type*) [Field K] (ι : RatFunc F →+* K) {n : ℕ} (g : Fin n → K) : Prop :=
+  ∀ (M : ℕ), M ≠ 0 → ∀ (c : F), c ≠ 0 → ∀ (b : Fin m → ℤ) (a : Fin n → ℤ) (Y : K),
+    Y ^ M = ι (RatFunc.C c * ∏ i, algebraMap F[X] (RatFunc F) (P i) ^ b i) * ∏ j, g j ^ a j →
+    (∀ i, (M : ℤ) ∣ b i) ∧ ∀ j, (M : ℤ) ∣ a j
+
+variable {P}
+
+/-- The base: `RatFunc F` itself, no generators. -/
+theorem pureAt_base [IsAlgClosed F] (hcop : Pairwise fun i j => IsCoprime (P i) (P j))
+    (hsep : ∀ i, (P i).Separable) (hdeg : ∀ i, (P i).natDegree ≠ 0) :
+    PureAt P (RatFunc F) (RingHom.id _) (Fin.elim0 : Fin 0 → RatFunc F) := by
+  intro M hM c hc b a Y h
+  refine ⟨base_pure P hcop hsep hdeg b hM hc (y := Y) ?_, fun j => Fin.elim0 j⟩
+  simpa using h
+
+/-- **One more level**: purity passes to `RatFunc K` with the new variable as a generator. -/
+theorem pureAt_step {K : Type*} [Field K] {ι : RatFunc F →+* K} {n : ℕ} {g : Fin n → K}
+    (hP0 : ∀ i, P i ≠ 0) (hg : ∀ j, g j ≠ 0) (h : PureAt P K ι g) :
+    PureAt P (RatFunc K) ((RatFunc.C : K →+* RatFunc K).comp ι)
+      (Fin.snoc (fun j => RatFunc.C (g j)) RatFunc.X) := by
+  intro M hM c hc b a Y hY
+  set W : K := ι (RatFunc.C c * ∏ i, algebraMap F[X] (RatFunc F) (P i) ^ b i) *
+    ∏ j : Fin n, g j ^ a j.castSucc with hW
+  have hsplit : ∏ j : Fin (n + 1), (Fin.snoc (fun j => RatFunc.C (g j)) RatFunc.X : Fin (n + 1) → RatFunc K) j ^ a j =
+      RatFunc.C (∏ j : Fin n, g j ^ a j.castSucc) * RatFunc.X ^ a (Fin.last n) := by
+    rw [Fin.prod_univ_castSucc, map_prod]
+    simp only [Fin.snoc_castSucc, Fin.snoc_last, map_zpow₀]
+  have hY' : Y ^ M = RatFunc.C W * RatFunc.X ^ a (Fin.last n) := by
+    rw [hY, hsplit, hW]
+    simp only [RingHom.comp_apply, map_mul]
+    ring
+  have hW0 : W ≠ 0 := by
+    rw [hW]
+    refine mul_ne_zero ((_root_.map_ne_zero _).mpr (mul_ne_zero ((_root_.map_ne_zero _).mpr hc)
+      (Finset.prod_ne_zero_iff.mpr fun i _ => zpow_ne_zero _ ?_)))
+      (Finset.prod_ne_zero_iff.mpr fun j _ => zpow_ne_zero _ (hg j))
+    exact (map_ne_zero_iff _ (IsFractionRing.injective F[X] (RatFunc F))).mpr (hP0 i)
+  obtain ⟨k, hk, Y', hYk⟩ := pow_eq_C_mul_X_zpow hM hW0 hY'
+  have hX : (RatFunc.X : RatFunc K) ≠ 0 := RatFunc.X_ne_zero
+  have hY'M : Y' ^ M = W := by
+    apply RatFunc.C_injective (K := K)
+    have := hY'
+    rw [hYk, mul_pow, ← zpow_natCast (RatFunc.X ^ k), ← zpow_mul, hk, mul_comm (k : ℤ) M] at this
+    rw [map_pow]
+    exact mul_right_cancel₀ (zpow_ne_zero _ hX) this
+  obtain ⟨hb, ha⟩ := h M hM c hc b (fun j => a j.castSucc) Y' hY'M
+  exact ⟨hb, fun j => Fin.lastCases ⟨k, hk⟩ (fun i => ha i) j⟩
+
+end Nested
+
 end Risch.TB.Pure
