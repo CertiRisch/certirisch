@@ -1100,6 +1100,7 @@ import Risch.TB.Spec3
 import Risch.TB.Walk0
 import Risch.TB.Const2b
 import Risch.TB.S6Undef
+import Risch.TB.Real3
 import Risch.TB.Real
 import Risch.TB.Builder
 import Risch.TB.Interface
