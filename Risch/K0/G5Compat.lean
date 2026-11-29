@@ -519,6 +519,30 @@ theorem pContσ_eq {n : ℕ} (b : Fin n → Polynomial ℚ) :
     pContσ (algebraMap ℚ ℚ_[p]) b = pCont p b := by
   simp only [pContσ, pCont, eq_ratCast, Padic.valuation_ratCast]
 
+/-- `f(x_A + t)` through the canonical map is `shiftQp` (debt 21 S8). -/
+theorem shiftQpσ_eq (f : Risch.GC.PQ) (xA : ℚ) :
+    shiftQpσ (algebraMap ℚ ℚ_[p]) f xA = Risch.G5.shiftQp p f xA := by
+  unfold shiftQpσ Risch.G5.shiftQp qpPolyσ Risch.G5.qpPoly; rw [eq_ratCast]
+
+/-- The sheet expansion through the canonical map is `sheetExp` (debt 21 S8). -/
+theorem sheetExpσ_eq (xA : ℚ) (Y : PowerSeries ℚ_[p]) {n : ℕ} (b : Fin n → Polynomial ℚ) :
+    sheetExpσ (algebraMap ℚ ℚ_[p]) xA Y b = Risch.G5.sheetExp xA Y b := by
+  unfold sheetExpσ Risch.G5.sheetExp; rw [eq_ratCast]
+
 end MathlibSide
+
+/-- The generic Laplace determinant at `K = ℚ` is `detQ` (debt 21 S8). -/
+theorem detK_eq : ∀ M : List (List ℚ), Risch.GC.K.detK M = Risch.G5.detQ M
+  | [] => by rw [Risch.GC.K.detK, Risch.G5.detQ]
+  | r :: rs => by
+    rw [Risch.GC.K.detK, Risch.G5.detQ]
+    congr 1; congr 1; funext j
+    rw [detK_eq (rs.map fun row => row.eraseIdx j)]; rfl
+termination_by M => M.length
+decreasing_by simp
+
+theorem nonWeier5K_eq (n : ℕ) (f : Risch.GC.PQ) (xA yA : ℚ) :
+    Risch.GC.K.nonWeier5K n f xA yA = Risch.G5.nonWeier5 n f xA yA := by
+  unfold Risch.GC.K.nonWeier5K Risch.G5.nonWeier5; rw [detK_eq, taylorMK_eq]
 
 end Risch.K0.G5C
