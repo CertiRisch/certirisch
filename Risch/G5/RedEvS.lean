@@ -1,4 +1,5 @@
-import Risch.G5.RedSpecBI
+import Risch.G5.Base.RedSpecBI
+import Risch.G5.Base.RedFibre
 import Risch.JacK.UnramPair
 
 /-!
