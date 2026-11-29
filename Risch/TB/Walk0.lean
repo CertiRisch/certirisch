@@ -1130,6 +1130,54 @@ theorem combB_take (σ : List K) :
     congr 1
     exact combB_take σ Lg m
 
+theorem combA_take (σ : List K) :
+    ∀ (Lg : List (LedgerE K)) (m : List ℤ), combA σ Lg (m.take Lg.length) = combA σ Lg m
+  | [], m => by simp [combA]
+  | _ :: _, [] => by simp [combA]
+  | e :: Lg, z :: m => by
+    simp only [List.length_cons, List.take_succ_cons, combA, List.zip_cons_cons, List.foldr_cons]
+    congr 1
+    exact combA_take σ Lg m
+
+theorem combA_append_one (σ : List K) (Lg : List (LedgerE K)) (e : LedgerE K) (xs : List ℤ) (z : ℤ)
+    (hx : xs.length = Lg.length) : combA σ (Lg ++ [e]) (xs ++ [z]) = combA σ Lg xs + (z : K) * e.a σ := by
+  unfold combA
+  rw [List.zip_append hx.symm, List.foldr_append]
+  simp only [List.zip_cons_cons, List.zip_nil_left, List.foldr_cons, List.foldr_nil, add_zero]
+  generalize (z : K) * e.a σ = w
+  induction Lg generalizing xs with
+  | nil => cases xs with | nil => simp | cons _ _ => simp at hx
+  | cons a Lg ih =>
+    cases xs with
+    | nil => simp at hx
+    | cons x xs =>
+      simp only [List.zip_cons_cons, List.foldr_cons]
+      rw [ih xs (by simpa using hx), add_assoc]
+
+theorem zprd_ne_zero' {L : Type u} [Field L] : ∀ (k : List ℤ) (v : List L), (∀ x ∈ v, x ≠ 0) → zprd k v ≠ 0
+  | [], _, _ => by simp [zprd]
+  | _ :: _, [], _ => by simp [zprd]
+  | z :: k, x :: v, h => by
+    simp only [zprd, List.zip_cons_cons, List.foldr_cons]
+    exact mul_ne_zero (zpow_ne_zero _ (h x List.mem_cons_self))
+      (zprd_ne_zero' k v fun y hy => h y (List.mem_cons_of_mem _ hy))
+
+/-- Whether a state's annotations contain a witness generator. -/
+def hasW (b : BSt K₀ K) : Bool := b.anns.any fun pa => match pa.2 with | .genW .. => true | _ => false
+
+/-- After a witness generator, a log rewrite always creates its own entry. -/
+theorem logConstAnn_W {b : BSt K₀ K} {N : ℕ} {k : List ℤ} {κ : K} {a : AnnC K}
+    {L' : List (LedgerE K)} {isNew : Bool} (hw : hasW b = true)
+    (h : logConstAnn cf b N k κ = .ok (a, L', isNew)) : isNew = true := by
+  unfold hasW at hw
+  unfold logConstAnn at h
+  dsimp only at h
+  split at h
+  · split at h
+    · simp only [Except.ok.injEq, Prod.mk.injEq] at h; exact h.2.2.symm
+    · cases h
+  · exact absurd hw ‹_›
+
 theorem set_last_eq {l : List ℤ} {n : ℕ} (hl : l.length = n + 1) (z : ℤ) :
     l.set n z = l.take n ++ [z] := by
   apply List.ext_getElem
@@ -1164,10 +1212,9 @@ theorem logConstAnn_cases {b : BSt K₀ K} {N : ℕ} {k : List ℤ} {κ : K} {a 
 
 /-- **The log rewrite before the first witness generator**: no new entry, or a new log entry whose
 constant `κ₀` reads the shadow's `b̂ᴺ / (Π ρ̂ᵏ · Π B̂ᵐ)` (positive) and whose symbol is `Lg` of it. -/
-theorem logRw_W (hι : Function.Injective cf.ι) (hcomp : Compat S C)
-    (hCS : ∀ x ∈ C.A, x ∈ S.A)
-    (hdef : ∀ s' ∈ e₀.subterms, s'.LocalOK κ'' S X)
-    {b b' : BSt K₀ K} (W : WInv cf κ'' S C evW X e₀ s b) (hep : b.epos.length = b.L.length)
+theorem logRw_W (hι : Function.Injective cf.ι) (hcomp : Compat S C) {b b' : BSt K₀ K}
+    (hCS : hasW b = false → ∀ x ∈ C.A, x ∈ S.A)
+    (hdef : ∀ s' ∈ e₀.subterms, s'.LocalOK κ'' S X) (W : WInv cf κ'' S C evW X e₀ s b) (hep : b.epos.length = b.L.length)
     {p : ℕ} (hpos : ∀ pa ∈ b.anns, pa.1 ≠ p) {c : ExprK K}
     (hn : (e₀.mapC cf.ι).subterms[p]? = some (.log c))
     (h : bstep.logRw cf (e₀.mapC cf.ι).subterms e₀.subterms b p c = .go b')
@@ -1198,7 +1245,10 @@ theorem logRw_W (hι : Function.Injective cf.ι) (hcomp : Compat S C)
   rcases logConstAnn_cases hl with ⟨rfl, rfl⟩ | ⟨rfl, N, k, m, κ0, rfl, hml, hmi, rfl⟩
   · exact ⟨fun hi => absurd hi (by rw [(apply_fields h).2.2]; exact lt_irrefl _),
       fun _ => apply_W hι hcomp hdef W false h ha hgL hpos hep (.inl ⟨rfl, rfl⟩)
-        (fun _ _ _ _ _ _ => .inl hCS)⟩
+        (fun _ _ _ _ _ _ => .inl (hCS (by
+          cases hw : hasW b
+          · rfl
+          · exact absurd (logConstAnn_W hw hl) (by simp))))⟩
   -- a new log entry: read `κ₀` off the visit's own check
   obtain ⟨node₀, hn₀, he⟩ := getElem?_subterms_mapC hι hn
   cases node₀ <;> simp [ExprK.mapC] at he
@@ -1234,16 +1284,13 @@ theorem logRw_W (hι : Function.Injective cf.ι) (hcomp : Compat S C)
       refine ⟨h1, h2, h3, h4, ?_⟩
       rw [← h4, ← h6]; exact C.E_ne _ h5) m
   have hBne : F W.P (LvlK.cst b.s.n (combB cf.σ b.L m)) ≠ 0 := by
-    rw [hcr.2.2.2]
-    refine S.P_ne_zero _ (zprd_mem_P S _ _ fun x hx => ?_)
+    rw [hcr.2.2.2, ← W.entE.2]
+    refine zprd_ne_zero' _ _ fun x hx => ?_
     obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hx
-    obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp hy
-    obtain ⟨-, -, -, -, h5, h6⟩ := W.hled i (hcnt ▸ hi)
-    rw [← List.getD_eq_getElem _ (0, 0) hi]
-    rw [← (W.hled i (hcnt ▸ hi)).2.2.2.1, ← h6, hcomp.hE _ (hCS _ h5)]; exact S.E_mem _ (hCS _ h5)
-  -- `combB` of the new ledger is the old one's times `κ₀`
-  have hsplit : combB cf.σ (b.L ++ [.logK b.L.length 1 κ0 false]) m = combB cf.σ b.L m * κ0 := by
-    have hm : m = m.take b.L.length ++ [1] := by
+    obtain ⟨z, hz, rfl⟩ := List.mem_map.mp hy
+    exact C.E_ne _ (W.entE.1 z hz)
+  -- `combB` of the new ledger is the old one's times `κ₀`, `combA` the old one's plus `σ_len`
+  have hm : m = m.take b.L.length ++ [1] := by
       apply List.ext_getElem
       · simp [hml]
       · intro i h1 h2
@@ -1253,9 +1300,15 @@ theorem logRw_W (hι : Function.Injective cf.ι) (hcomp : Compat S C)
           simp only [List.length_take, hml, Nat.min_eq_left (Nat.le_succ _), Nat.sub_self,
             List.getElem_cons_zero]
           rw [← List.getD_eq_getElem _ 0 h1]; exact hmi
+  have hsplit : combB cf.σ (b.L ++ [.logK b.L.length 1 κ0 false]) m = combB cf.σ b.L m * κ0 := by
     conv_lhs => rw [hm]
     rw [combB_append_one _ _ _ _ _ (by simp [hml]), combB_take]
     simp [LedgerE.b, zpowB_eq]
+  have hsplitA : combA cf.σ (b.L ++ [.logK b.L.length 1 κ0 false]) m =
+      combA cf.σ b.L m + cf.σ.getD b.L.length 0 := by
+    conv_lhs => rw [hm]
+    rw [combA_append_one _ _ _ _ _ (by simp [hml]), combA_take]
+    simp [LedgerE.a]
   have hB0 : LvlK.cst b.s.n (combB cf.σ b.L m) ∈ W.P.A := hcr.2.2.1
   obtain ⟨hBi, hBiv⟩ := inv_mem hB0 hBne
   obtain ⟨hRi, hRiv⟩ := inv_mem hR0 hRne
@@ -1313,15 +1366,26 @@ theorem logRw_W (hι : Function.Injective cf.ι) (hcomp : Compat S C)
   obtain ⟨hs1, hs2⟩ := W.hsym b.L.length
   refine apply_W hι hcomp hdef W true h ha hgL hpos hep
     (.inr ⟨rfl, .logK b.L.length 1 κ0 false, (shat, bval), rfl, ?_, ?_, ?_, ?_⟩)
-    (fun _ _ _ _ _ _ => .inl hCS)
+    (fun N' k' m' b₀' h1 h2 => by
+      simp only [AnnC.rwL.injEq] at h1
+      obtain ⟨rfl, rfl, rfl⟩ := h1
+      rw [hn₀] at h2
+      cases h2
+      right
+      have hsum : LvlK.cst b.s.n (combA cf.σ b.L m + cf.σ.getD b.L.length 0) ∈ W.P.A := by
+        rw [map_add]; exact W.P.A.add_mem hcr.1 hs1
+      have hzc : (zcomb (vecOf k b.s.n) fun j => F W.P (b.s.T.theta j)) =
+          zsum k (shadow κ'' S C evW X e₀ s b.epos b.anns).th := by
+        rw [← zcomb_vecOf k _ hlen.1 W.hlen.1]
+        congr 1; funext j; exact (W.hθ j).2.2.1
+      rw [hsplitA, (constsOf_F W.P hsum).2, map_add, F_add hcr.1 hs1, hcr.2.1, hs2, hsv, hzc, hshat, hch]
+      ring)
   · rw [hstep]
   · rw [hstep]
   · rw [hstep]
   · simp only [LedgerE.a, LedgerE.b, one_mul]
     exact ⟨hs1, hκ0, hs2.trans hsv, hκF, hshA, hshE⟩
 
-/-- Whether a state's annotations contain a witness generator. -/
-def hasW (b : BSt K₀ K) : Bool := b.anns.any fun pa => match pa.2 with | .genW .. => true | _ => false
 
 /-- **A witness-push fold that reaches a state without witness generators pushed nothing.** -/
 theorem pushF_fold_noW (sub : List (ExprK K)) (sub0 : List (ExprK K₀)) (p : ℕ) (rn : BRun K) :
@@ -1400,7 +1464,7 @@ theorem bstep_W (hι : Function.Injective cf.ι) (hcomp : Compat S C)
         fun _ => apply_W hι hcomp hdef W false h (fun u hh h' => by cases h')
           (fun hh h' => by simp only [reduceCtorEq, AnnC.genL.injEq] at h' <;> (rw [← h']; exact hlk))
           hpos hep (.inl ⟨rfl, rfl⟩) (fun _ _ _ _ _ _ => .inl hCS)⟩
-    | exact logRw_W hι hcomp hCS hdef W hep hpos ‹_› h
+    | exact logRw_W hι hcomp (fun _ => hCS) hdef W hep hpos ‹_› h
     | exact newE_W hι hcomp hdef W hep hpos ‹_› ‹_› (by simp) ‹_› _
         (by simp [unitV, List.getD_eq_getElem?_getD]) rfl h
     | skip
@@ -1432,7 +1496,7 @@ theorem bstep_W (hι : Function.Injective cf.ι) (hcomp : Compat S C)
     obtain ⟨bs, ba, bL, be, bi, bg, bv, bm, bB⟩ := bb
     simp only at h1 h2 h3 h4
     subst h1 h2 h3 h4
-    exact logRw_W (b := ⟨b.s, b.anns, b.L, b.epos, bi, bg, bv, bm, bB⟩) hι hcomp hCS hdef
+    exact logRw_W (b := ⟨b.s, b.anns, b.L, b.epos, bi, bg, bv, bm, bB⟩) hι hcomp (fun _ => hCS) hdef
       (W.congr rfl rfl rfl rfl) hep hpos ‹_› h
 
 end BStepW
