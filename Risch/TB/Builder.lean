@@ -265,6 +265,15 @@ exp entries, a relation with the log entries is used when one is checked, else a
 def logConstAnn (cf : BCfg K₀ K) (b : BSt K₀ K) (N : ℕ) (k : List ℤ) (κ : K) :
     Except RefuseC (AnnC K × List (LedgerE K) × Bool) :=
   let L := b.L
+  -- (stage 2b, the lead 2026-11-28, alternative (4), extended) once the run has a witness
+  -- generator, every log rewrite gets its own fresh entry for the whole constant: its symbol stands
+  -- for some logarithm of `κ` (the witness generators are complex logarithms of their pieces; the
+  -- branch offsets are absorbed here)
+  if b.anns.any (fun pa => match pa.2 with | .genW .. => true | _ => false) then
+    if L.length < cf.J then
+      .ok (.rwL N k (unitV (L.length + 1) L.length 1), L ++ [.logK L.length 1 κ false], true)
+    else .error (.internal "ledger full")
+  else
   let ex := L.zipIdx.filterMap fun ei => match ei.1 with
     | .expK j _ => some (ei.2, cf.σ.getD j 0) | _ => none
   let lg := L.zipIdx.filterMap fun ei => match ei.1 with
@@ -403,8 +412,10 @@ def bstep (cf : BCfg K₀ K) (rn : BRun K) (sub : List (ExprK K)) (sub0 : List (
               if fr = [] then
                 let m := (List.finRange as.length).map fun j => (rr j).num
                 ap (.rwE k m) (same (.rwE k m)) none
+              -- (stage 2b, the lead 2026-11-28) a second re-basing request at `p` takes `newE`
+              -- instead of restarting (the ledger is then not free; `ranGen` claims nothing)
               else if !(fr.any (fun j => match L.getD j.1 (.expK 0 0) with
-                  | .logK .. => true | _ => false)) then
+                  | .logK .. => true | _ => false)) && !(rn.charged.contains (1, p)) then
                 .rescaleE (fr.map fun j => (b.epos.getD j.1 0, (rr j).den)) p b
               else
                 -- an algebraic constant (a fractional multiple of a log constant, `e^{½ log 2}`):
@@ -751,8 +762,15 @@ def buildCT (cf : BCfg K₀ K) (e₀ : ExprK K₀) :
   let pick (cs : List (RepCertC K₀ K)) := pickC cf e₀ cs 0 none
   match loopA cf sub sub0 (fuelOf e₀) {} false BSt.init with
   | (.fail w b, _, _) =>
-    -- (v5, review of v4 L-2) `rootOverLog` is claimed only on `sfIn` inputs; off it, `outOfScope`
-    (.error (if w = .rootOverLog ∧ sfIn e₀ = false then .outOfScope "not sfIn" else w), b, 0)
+    -- (v5, review of v4 L-2) `rootOverLog` is claimed only on `sfIn` inputs; off it, `outOfScope`.
+    -- (stage 2b, the lead 2026-11-28, option (A′)) a formal-zero refusal (`undefined`) after a
+    -- witness generator answers `outOfScope`, claiming nothing, on every input (decided by the run,
+    -- like `"repeat"`: TB-S8 shows it never happens on in-class inputs)
+    (.error (if w = .rootOverLog ∧ sfIn e₀ = false then .outOfScope "not sfIn"
+      else if w = .undefined ∧
+        b.anns.any (fun pa => match pa.2 with | .genW .. => true | _ => false) then
+        .outOfScope "undefined after a witness generator"
+      else w), b, 0)
   | (.rescale _ _ b, _, _) | (.rescaleE _ _ b, _, _) | (.rescaleS _ b, _, _) =>
     (.error (.internal "rescale"), b, 0)
   | (.go b1, rn, _) =>
