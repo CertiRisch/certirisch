@@ -346,6 +346,13 @@ entry.
 - **Found by:** ADR 0057 K0-2b's build (trigger T6), 2026-11-24.
 - **Progress:** S1 merged (2026-11-27); S2, the divisor layer, built; build notes and the lead's
   waiver of the no-`K`-imports rule for S2–S3: `notes/2026-11-27-debt21-build.md`.
+  - S2, S3 and S4 merged.
+  - **The G5 half (S5–S8) merged on 2026-11-29** (`f62cdadf`, record `66fe9cc8`). The 57 G5 wrap
+    targets are now wrappers of `Risch.G5.K` at `K = ℚ`, through `Risch/K0/G5Compat.lean`.
+    Net −4,632 lines in `Risch/`.
+  - The G5 half's gate failed twice (records `bf901ef7`, `3dd76d2f`, both Busy: no), each time only on
+    `scripts/test_k0_wrappers.py`'s 900 s limit. Fixed by splitting off `scripts/test_k0g5_wrappers.py`
+    and narrowing both halves. Details are in the build note; see also §22 and §28.
 
 ## 22. The interface check walks each declaration's dependencies afresh (no memo)
 
@@ -360,6 +367,29 @@ entry.
 - **Suggested fix (the lead, 2026-11-24):** memoize the walk (each constant's verdict computed once
   per run). It is a trust-base change: its controls must still behave.
 - **Found by:** K0-2b's gate (`9fe69a0`), 2026-11-24.
+- **The wrapper check has the same debt** (debt 21's G5 half, 2026-11-29). `Test/K0WrapperDeps.lean`'s
+  `reach` walks each checked theorem's statement and proof afresh, through every `Risch` declaration.
+  - With the G5 scope (426 theorems), one compile takes 74 s, against 49 s without it.
+  - `scripts/test_k0_wrappers.py` passed the 900 s self-test limit in two gates. It now compiles a copy
+    narrowed to the divisor and places scope, and still took 737 s (82% of the limit) in the gate that
+    passed (`f62cdadf`).
+  - `scripts/test_k0g5_wrappers.py` took 247 s there, against 47 s solo.
+- **Priority (the lead, 2026-11-29):** the next infrastructure item, **before more wrappers are
+  added**. Memoize both walks (the interface check's and the wrapper check's). Their controls and the
+  mutants of `~/scratch/d21s8/mut/run_mut.py` must still behave.
+- **Progress (2026-11-29): the wrapper check's half is fixed** (branch `debt22-memo`, `af0a5d5a`; signed
+  off by the lead, 2026-11-29). `Test/K0WrapperDeps.lean`'s two commands build one memo per command
+  (`closeAll`: strongly connected components, since an inductive type and its constructors form cycles)
+  and read each theorem's sets from it (`reachM`).
+  - Same sets: on main's 444 theorems in scope the old walk and the memo agreed exactly (106 with proof
+    hits). The walk went from 49.3 s to 1.6 s, and one compile of the file from about 74 s to 28.3 s.
+  - `scripts/test_k0_wrappers.py` takes 153 s solo, against about 285 s; `scripts/test_k0g5_wrappers.py`
+    47 s. All controls behave.
+  - Mutants: debt 21's 16, plus two of the memo (a component ignoring its successors' sets; pinned members
+    not recorded), 18/18 caught (`~/scratch/debt22/mut/run_mut.py`).
+  - **Still open: the interface check.** Reusing its completed clean walks made no difference (18.5 s
+    against 18.4 s), so its walk is not where the time goes. Profile it before changing anything (lead,
+    2026-11-29).
 
 ## 23. The tower builder's rescaled generators and large input powers are slow (performance limits)
 
@@ -496,3 +526,21 @@ entry.
   with a proof that every divisor that can arise divides a denominator computed from `e₀`.
 - **Found by:** ADR 0055 stage 2b (argument (ii), `0055-draft/s2b/Probe4.lean`); recorded at the
   lead's request, 2026-11-28.
+
+## 28. `Risch.G5.K.Sound`'s import closure pulls in the Jacobian, torsion and hyperelliptic stacks
+
+- **Where:** `Risch/G5/K/`'s imports. Since debt 21's G5 half, `Risch.G5.Run` imports
+  `Risch.K0.G5Compat`, which imports `Risch.G5.K.Sound`.
+- **Why it is debt:** `Risch.G5.K.Sound`'s closure includes `Risch.JacK` (94 modules), `Risch.Jac`
+  (20), `Risch.Tor` (11) and `Risch.Hyp`/`Risch.HypK` (12). These are likely imports that were never
+  narrowed, not real dependencies of the G5 soundness chain.
+  - The G5 half grew `Risch.G5.Run`'s closure by 253 modules, 43,656 lines and 184 MiB of `.olean`.
+    250 of those modules (182.6 MiB) come in through `Risch.G5.K.Sound`.
+  - Importers of `Run` now load that much more. At debt 21's T1, `Test/Adr38Tests.lean`'s peak rose
+    +3.96% (+164 MiB) and `Test/Adr38CTests.lean`'s +4.08% (+168 MiB). The lead accepted this as
+    import-closure growth, and the measurement is in `notes/2026-11-27-debt21-build.md`.
+  - Narrowing those imports could recover most of the 184 MiB.
+- **Suggested fix:** a narrowing pass over `Risch/G5/K`'s imports, checked by `check_imports.py` and
+  T1 on the watched files (the two `Adr38` tests above among them).
+- **Found by:** debt 21's T1 for S5–S8 and the closure measurement (`~/scratch/d21s8/closure.py`),
+  2026-11-28; recorded at the lead's request.

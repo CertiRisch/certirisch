@@ -8,9 +8,9 @@
 | 2a | `buildFQ_ne_internal` (TB-S6's `internal` clause); TB-S7, TB-S12a–c, TB-S12 | signed off and merged (`5076e01f`, 2026-11-28) |
 | 2b-i | TB-D5 changes (re-basing fallback, witness rule, option (A′)); the specialization before the first witness generator | signed off and merged (`6487ad4d`, 2026-11-28) |
 | 2b-ii-a | argument (i), L3, L4, L2's abstract purity; `buildFQ_undefined` (TB-S6's `undefined` clause) | signed off and merged (`719164ef`, 2026-11-29) |
-| 2b-ii-a′ | (Sat), L5; TB-S6 (`buildFQ_refused_meaning`) proved; TB-S6 and TB-S8a as theorem checks | in progress: built, statement check signed off 2026-11-29, at the gate (`adr55-stage2bii2`) |
-| 2b-ii-b | the after-witness specialization; TB-S8 (`buildFQ_complete`) | statement check signed off 2026-11-29; to be gated after 2b-ii-a′'s re-gate (`adr55-stage2biib`) |
-| TB-S9 | the interface instance `towerBuilderFQ` (completing ADR 0055) | built; pin signed off 2026-11-29; to be gated after 2b-ii-b (`adr55-tbs9`) |
+| 2b-ii-a′ | (Sat), L5; TB-S6 (`buildFQ_refused_meaning`) proved; TB-S6 and TB-S8a as theorem checks | signed off and merged (`82d74a67`, record `57feb27d`, 2026-11-29) |
+| 2b-ii-b | the after-witness specialization; TB-S8 (`buildFQ_complete`) | signed off and merged (`d01fc6bf`, record `a8c0c227`, 2026-11-29) |
+| TB-S9 | the interface instance `towerBuilderFQ` (completing ADR 0055) | pin signed off 2026-11-29; at the gate (`adr55-tbs9`) |
 
 This status line is kept current at each gate (the lead, 2026-11-29).
 

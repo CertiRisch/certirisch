@@ -83,6 +83,7 @@ case "${FULLSUITE_STEPS:-real}" in
     step "fullsuite selftest" 1 ./scripts/test_fullsuite.sh
     step "lean identifier syntax selftest" 1 python3 scripts/test_lean_ident.py
     step "failure-site check selftest" 1 python3 scripts/test_check_failure_sites.py
+    step "signed-generalization hypothesis check selftest" 1 python3 scripts/test_check_k_hyps.py
     step "report extraction selftest" 1 python3 scripts/test_extract_subagent_report.py
     step "mutation harness selftest" 1 python3 scripts/test_mutate_common.py
     step "adr6 statements negative control" 1 python3 scripts/test_adr6_statements.py
@@ -137,12 +138,15 @@ case "${FULLSUITE_STEPS:-real}" in
     step "adr57 statements negative control" 1 python3 scripts/test_adr57_statements.py
     step "adr57 K0-3 statements negative control" 1 python3 scripts/test_adr57k03_statements.py
     step "adr58 part A S1 statements negative control" 1 python3 scripts/test_adr58as1_statements.py
+    step "adr58 part A S2 statements negative control" 1 python3 scripts/test_adr58as2_statements.py
     step "adr57 K0-3 scans negative controls" 1 python3 scripts/test_adr57k03_scans.py
     step "t1 interleave selftest" 1 scripts/test_t1_interleave.sh
     step "k0 compatibility negative control" 1 python3 scripts/test_k0_compat.py
     step "k0 interface check negative controls" 1 python3 scripts/test_k0_iface.py
     step "k0 wrappers negative controls" 1 python3 scripts/test_k0_wrappers.py
+    step "k0 G5 wrappers negative controls" 1 python3 scripts/test_k0g5_wrappers.py
     step "t1 watch list and headroom table selftest" 1 python3 scripts/test_t1_watch.py
+    step "run_selftests per-script limits selftest" 1 python3 scripts/test_run_selftests.py
     step "kill-guard hook selftest" 1 python3 scripts/test_no_pattern_kill.py
     step "user-level hook install selftest" 1 python3 scripts/test_install_user_hook.py
     step "lemma map merge selftest" 1 ./scripts/test_lemma_map_merge.sh

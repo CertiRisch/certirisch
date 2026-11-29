@@ -3,6 +3,8 @@ import Risch.G5.DiscRoots
 import Risch.G5.GoodPrime
 import Risch.JacK.ResAlgClosed
 import Risch.G5.Base.RedGood
+import Risch.G5.K.RedGood
+import Risch.K0.G5Compat
 
 /-!
 # G5c milestone 2 (C2a): what good reduction gives on `C̄` and over `𝕂`
@@ -26,27 +28,6 @@ local notation "ψ" => algebraMap ℤ_[p] (PadicAlgCl p)
 local notation "red" => (PadicInt.toZMod : ℤ_[p] →+* ZMod p)
 
 /-! ### `n` -/
-
-lemma two_le_of_mod (n : ℕ) (h : p % n = 1) : 2 ≤ n := by
-  rcases n with _ | _ | n
-  · rw [Nat.mod_zero] at h; exact absurd h hp.out.one_lt.ne'
-  · rw [Nat.mod_one] at h; exact absurd h zero_ne_one
-  · omega
-
-lemma not_dvd_of_mod (n : ℕ) (h : p % n = 1) : ¬ p ∣ n := by
-  intro hd
-  have h2 := two_le_of_mod n h
-  have hle : p ≤ n := Nat.le_of_dvd (by omega) hd
-  rcases Nat.lt_or_ge p n with hlt | hge
-  · rw [Nat.mod_eq_of_lt hlt] at h; exact hp.out.one_lt.ne' h
-  · have : p = n := le_antisymm hle hge
-    rw [this, Nat.mod_self] at h; exact zero_ne_one h
-
-lemma natCast_ne_zero_res (n : ℕ) (h : p % n = 1) : (n : 𝓀[𝕂]) ≠ 0 := by
-  rw [Ne, CharP.cast_eq_zero_iff 𝓀[𝕂] p]; exact not_dvd_of_mod n h
-
-lemma natCast_ne_zero_K (n : ℕ) (h : p % n = 1) : (n : 𝕂) ≠ 0 :=
-  Nat.cast_ne_zero.2 (by have := two_le_of_mod n h; omega)
 
 /-! ### `redPoly` as a ring map on `p`-integral polynomials -/
 
@@ -99,9 +80,6 @@ lemma redPoly_one : redPoly (p := p) (1 : ℚ[X]) = 1 := by
   have h := redPoly_map_int (p := p) 1
   rwa [Polynomial.map_one, Polynomial.map_one] at h
 
-lemma toKK_derivative (P : ℚ[X]) : toKK (p := p) (derivative P) = derivative (toKK (p := p) P) :=
-  (derivative_map _ _).symm
-
 /-! ### Simple roots -/
 
 /-! ### Good reduction -/
@@ -116,10 +94,8 @@ lemma goodRed5_unpack {n : ℕ} {f : PQ} {gw : GoodW} (h : goodRed5 p n f gw = t
 omit hp in
 lemma bezout_toPoly {f : PQ} {gw : GoodW} (h : gw.s * f + gw.t * CPolynomial.derivative f = 1) :
     CPolynomial.toPoly gw.s * CPolynomial.toPoly f +
-      CPolynomial.toPoly gw.t * derivative (CPolynomial.toPoly f) = 1 := by
-  have := congrArg CPolynomial.toPoly h
-  rwa [CPolynomial.toPoly_add, CPolynomial.toPoly_mul, CPolynomial.toPoly_mul,
-    CPolynomial.derivative_toPoly, CPolynomial.toPoly_one] at this
+      CPolynomial.toPoly gw.t * derivative (CPolynomial.toPoly f) = 1 :=
+  Risch.G5.K.bezout_toPolyK (gw := ⟨gw.s, gw.t⟩) h
 
 /-- The leading coefficient of `f` stays nonzero in `f̄`, so `deg f̄ ≥ deg f`. -/
 lemma natDegree_redPoly_ge (P : ℚ[X]) (hlc : pUnit p (P.coeff P.natDegree) = true) :

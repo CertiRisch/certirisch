@@ -1,6 +1,9 @@
 import Risch.G5.Defs
 import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+import Risch.G5.K.Det
+import Risch.K0.G5Compat
+import Risch.K0.DivToK
 
 /-!
 # ADR 0038 G5b: `detQ` is the determinant
@@ -16,31 +19,15 @@ def toMatQ (k : ℕ) (L : List (List ℚ)) : Matrix (Fin k) (Fin k) ℚ :=
   Matrix.of fun i j => sget (L.getD i []) j
 
 lemma sget_eraseIdx (a : List ℚ) (j l : ℕ) (hj : j < a.length) :
-    sget (a.eraseIdx j) l = sget a (if l < j then l else l + 1) := by
-  unfold sget
-  by_cases hl : l < (a.eraseIdx j).length
-  · rw [List.getD_eq_getElem _ _ hl, List.getElem_eraseIdx]
-    rw [List.length_eraseIdx, ite_eq_left_of_eq_true _ _ (eq_true hj)] at hl
-    split_ifs with h
-    · rw [List.getD_eq_getElem]
-    · rw [List.getD_eq_getElem]
-  · rw [List.getD_eq_default _ _ (by omega)]
-    rw [List.length_eraseIdx, ite_eq_left_of_eq_true _ _ (eq_true hj)] at hl
-    split_ifs with h
-    · omega
-    · rw [List.getD_eq_default _ _ (by omega)]
+    sget (a.eraseIdx j) l = sget a (if l < j then l else l + 1) :=
+  Risch.G5.K.sget_eraseIdxK a j l hj
 
 lemma sum_range_list (n : ℕ) (f : ℕ → ℚ) :
-    ((List.range n).map f).sum = ∑ j : Fin n, f j := by
-  rw [Fin.sum_univ_eq_sum_range f n]
-  induction n with
-  | zero => simp
-  | succ n ih => rw [List.range_succ, List.map_append, List.sum_append, ih, Finset.sum_range_succ]; simp
+    ((List.range n).map f).sum = ∑ j : Fin n, f j :=
+  Risch.G5.K.sum_range_listK n f
 
-lemma sign_eq (j : ℕ) : (if j % 2 = 0 then (1 : ℚ) else -1) = (-1) ^ j := by
-  rcases Nat.even_or_odd j with h | h
-  · rw [ite_eq_left_of_eq_true _ _ (eq_true (Nat.even_iff.1 h)), h.neg_one_pow]
-  · rw [ite_eq_right_of_eq_false _ _ (eq_false (by have := Nat.odd_iff.1 h; omega)), h.neg_one_pow]
+lemma sign_eq (j : ℕ) : (if j % 2 = 0 then (1 : ℚ) else -1) = (-1) ^ j :=
+  Risch.G5.K.sign_eqK j
 
 /-- **`detQ = det`** on square lists. -/
 theorem detQ_eq_det : ∀ (k : ℕ) (L : List (List ℚ)), L.length = k → (∀ r ∈ L, r.length = k) →

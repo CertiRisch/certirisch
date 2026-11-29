@@ -1,4 +1,7 @@
 import Risch.G5.PsiReg
+import Risch.G5.K.OCEquiv
+import Risch.K0.G5Compat
+import Risch.K0.DivToK
 
 /-!
 # ADR 0038 P4, part 4: `OC C ≅ ℚ[x][Y]/(Yⁿ − f)` and evaluation at points
@@ -14,84 +17,26 @@ open Risch.GC Polynomial IsDedekindDomain CompPoly
 
 variable (C : Curve) [Fact (Irreducible C.toPolyK)]
 
-lemma yOC_root : aeval (yOC C) C.toPoly = 0 := by
-  apply Subtype.ext
-  rw [Polynomial.aeval_subalgebra_coe]
-  exact aeval_yF_toPoly C
+lemma yOC_root : aeval (yOC C) C.toPoly = 0 :=
+  Risch.G5.K.yOC_rootK C
 
 /-- `ℚ[x][Y]/(Yⁿ − f) → OC C`, `Y ↦ y`. -/
 noncomputable def ocHom : AdjoinRoot C.toPoly →+* OC C :=
   AdjoinRoot.lift (algebraMap ℚ[X] (OC C)) (yOC C) (by rw [← aeval_def]; exact yOC_root C)
 
-lemma ocHom_root : ocHom C (AdjoinRoot.root _) = yOC C := AdjoinRoot.lift_root _
+lemma ocHom_root : ocHom C (AdjoinRoot.root _) = yOC C :=
+  Risch.G5.K.ocHom_rootK C
 
 lemma ocHom_of (a : ℚ[X]) : ocHom C (AdjoinRoot.of _ a) = algebraMap ℚ[X] (OC C) a :=
-  AdjoinRoot.lift_of _
+  Risch.G5.K.ocHom_ofK C a
 
 
 lemma ocHom_surjective (f : PQ) (hf : superF C = some f) (gw : GoodW)
-    (hgw : gw.s * f + gw.t * CPolynomial.derivative f = 1) : Function.Surjective (ocHom C) := by
-  intro z
-  obtain ⟨b, hb⟩ := inR_of_regular C f hf gw hgw (z : FF C) (fun v => by
-    show v.valuation (FF C) (algebraMap (OC C) (FF C) z) ≤ 1
-    exact HeightOneSpectrum.valuation_le_one v z)
-  refine ⟨∑ j : Fin C.n, AdjoinRoot.of _ (b j) * AdjoinRoot.root _ ^ (j : ℕ), ?_⟩
-  apply Subtype.ext
-  rw [map_sum, hb]
-  push_cast
-  refine Finset.sum_congr rfl fun j _ => ?_
-  rw [map_mul, map_pow, ocHom_of, ocHom_root]
-  push_cast
-  rw [← IsScalarTower.algebraMap_apply ℚ[X] (RatFunc ℚ) (FF C)]
-  rfl
+    (hgw : gw.s * f + gw.t * CPolynomial.derivative f = 1) : Function.Surjective (ocHom C) :=
+  Risch.G5.K.ocHom_surjectiveK C f hf ⟨gw.s, gw.t⟩ hgw
 
-lemma ocHom_injective (f : PQ) (hf : superF C = some f) : Function.Injective (ocHom C) := by
-  rw [injective_iff_map_eq_zero]
-  intro a ha
-  obtain ⟨P, rfl⟩ := AdjoinRoot.mk_surjective a
-  have hmon := toPoly_monic C
-  have hdeg : C.toPoly.natDegree = C.n := by
-    rw [toPoly_of_superF C hf, natDegree_X_pow_sub_C]
-  set g := C.toPoly
-  have hmk : AdjoinRoot.mk g P = AdjoinRoot.mk g (P %ₘ g) := by
-    rw [AdjoinRoot.mk_eq_mk]
-    exact ⟨P /ₘ g, by have := modByMonic_add_div P g; linear_combination -this⟩
-  rw [hmk] at ha ⊢
-  set Q := P %ₘ g
-  have hQdeg : Q.natDegree < C.n := by
-    have := natDegree_modByMonic_lt P hmon (fun h => by
-      have := congrArg natDegree h; rw [hdeg, natDegree_one] at this
-      have := two_le_n_of_superF hf; omega)
-    rwa [hdeg] at this
-  -- `Σ Q_j(x) yʲ = 0` in `FF C`
-  have h1 : ocHom C (AdjoinRoot.mk g Q) = aeval (yOC C) Q := by
-    rw [ocHom, AdjoinRoot.lift_mk, aeval_def]
-  rw [h1] at ha
-  have h2 : (aeval (yF C) Q : FF C) = 0 := by
-    have := congrArg Subtype.val ha
-    rwa [Polynomial.aeval_subalgebra_coe] at this
-  rw [aeval_eq_sum_range' hQdeg] at h2
-  -- the power basis is independent
-  have hdim : (pbY C).dim = C.n := by
-    rw [AdjoinRoot.powerBasis_dim, Curve.toPolyK, natDegree_map_eq_of_injective
-      (IsFractionRing.injective ℚ[X] (RatFunc ℚ)), hdeg]
-  have hli := (pbY C).basis.linearIndependent
-  rw [Fintype.linearIndependent_iff] at hli
-  have hzero := hli (fun i => algebraMap ℚ[X] (RatFunc ℚ) (Q.coeff i)) (by
-    rw [← h2]
-    simp only [PowerBasis.coe_basis]
-    rw [Fin.sum_univ_eq_sum_range (fun i => algebraMap ℚ[X] (RatFunc ℚ) (Q.coeff i) •
-      (pbY C).gen ^ i) (pbY C).dim, hdim]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [pbY_gen, Algebra.smul_def, Algebra.smul_def, ← IsScalarTower.algebraMap_apply])
-  have hQ0 : Q = 0 := by
-    refine Polynomial.ext fun i => ?_
-    by_cases hi : i < C.n
-    · have := hzero ⟨i, by rw [hdim]; exact hi⟩
-      rw [coeff_zero]
-      exact (map_eq_zero_iff _ (IsFractionRing.injective ℚ[X] (RatFunc ℚ))).1 this
-    · rw [coeff_eq_zero_of_natDegree_lt (by omega), coeff_zero]
-  rw [hQ0, map_zero]
+lemma ocHom_injective (f : PQ) (hf : superF C = some f) : Function.Injective (ocHom C) :=
+  Risch.G5.K.ocHom_injectiveK C f hf
 
 
 /-- **`OC C ≅ ℚ[x][Y]/(Yⁿ − f)`** (P3a). -/

@@ -21,38 +21,4 @@ local notation "ι" => (algebraMap ℤ_[p] ℚ_[p])
 
 variable (C : Curve) [Fact (Irreducible C.toPolyK)]
 
-omit [Fact (Irreducible C.toPolyK)] in
-/-- **The coordinates of `Σ_j b_j Yʲ` are `b`.** -/
-lemma coords_ofFn (f : PQ) (hf : superF C = some f) (b : Fin C.n → ℚ[X]) :
-    coords C (∑ j : Fin C.n, Polynomial.C (b j) * X ^ (j : ℕ)) = b := by
-  have hdeg : (∑ j : Fin C.n, Polynomial.C (b j) * X ^ (j : ℕ)).natDegree < C.n := by
-    have hn : 2 ≤ C.n := two_le_n_of_superF hf
-    refine lt_of_le_of_lt (natDegree_sum_le_of_forall_le _ _ (n := C.n - 1) fun j _ => ?_) (by omega)
-    refine (natDegree_C_mul_X_pow_le _ _).trans ?_
-    have := j.2; omega
-  funext j
-  rw [coords, (modByMonic_eq_self_iff (toPoly_monic C)).2 (by
-    rw [degree_eq_natDegree (toPoly_monic C).ne_zero, natDegree_toPoly]
-    exact lt_of_le_of_lt degree_le_natDegree (by exact_mod_cast hdeg)), finsetSum_coeff]
-  rw [Finset.sum_eq_single j]
-  · rw [coeff_C_mul_X_pow]; simp
-  · intro k _ hk
-    rw [coeff_C_mul_X_pow]
-    simp only [show ¬ ((j : ℕ) = k) from fun h => hk (Fin.ext h.symm), ite_false]
-  · simp
-
-/-- **`notDA` fails if every place of `E` is `A`'s.** -/
-lemma notDA_contra (s : WSupp) (E : Mults) (hE : checkMults s E = true) (A : ℕ × ℕ)
-    (hall : ∀ x : LPlace s, multAt s E x ≠ 0 → ((x.1 : ℕ), (x.2 : ℕ)) = A)
-    (hDA : notDA E A = true) : False := by
-  simp only [notDA, List.any_eq_true, List.mem_range, Bool.and_eq_true, bne_iff_ne, ne_eq,
-    decide_eq_true_eq] at hDA
-  obtain ⟨i, hi, j, hj, hne, hpos⟩ := hDA
-  obtain ⟨hl1, hl2, -⟩ := checkMults_spec hE
-  have hi' : i < s.fins.length := by omega
-  have hj' : j < s.fins[i].places.length := by
-    have := hl2 i hi'; omega
-  have := hall ⟨⟨i, hi'⟩, ⟨j, hj'⟩⟩ (by simp only [multAt]; omega)
-  exact hne this
-
 end Risch.G5
