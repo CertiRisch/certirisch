@@ -53,6 +53,14 @@ self-test limit). The D, E and F controls compile a copy of the committed file n
 and places scope (`narrow`: the G5 imports and `g5Modules` dropped; lead, 2026-11-29, after the half
 still timed out in the gate, record 3dd76d2f). The full check runs on the committed file in the suite.
 
+Three checks had no control until 2026-11-29 (lead, after debt 21's G5 half). Each control edits the check
+or the scope and requires exactly one error, with the check's message:
+  H1 a wrapper listed in `wrappers` that does not exist: "missing wrapper";
+  H2 a listed Risch.K0.Wrap theorem whose proof does not use Risch.GC.K: "its proof does not use the
+     generic chain" (`#check_wrapper_deps`);
+  H3 a pinned theorem's module (Risch.GC.Places.Fibre, holding fibre_complete) dropped from the scope:
+     "pinned theorem ... is not in the wrapper modules" (`#check_div_wrappers`' inPlace requirement).
+
 Run from the repository root: python3 scripts/test_k0_wrappers.py
 """
 import os
@@ -115,6 +123,21 @@ DIV_CONTROLS = [
      '    (h : Risch.GC.checkMax C B c = true) : True :=\n'
      '  (fun _ _ => trivial) Risch.GC.K.irrQZ (Risch.GC.span_eq_integralClosure C B c h)\n',
      'Risch.GC.span_eq_integralClosure', 'beyond their statements'),
+]
+
+WRAPPERS = 'def wrappers : List Name := [`Risch.K0.Wrap.checkPrin_complete]'
+# Edits of the check or its scope: (name, [(old, new)], text inserted at the marker, expected messages).
+EDIT_CONTROLS = [
+    ('H1 a listed wrapper that does not exist',
+     [(WRAPPERS, 'def wrappers : List Name := [`Risch.K0.Wrap.checkPrin_complete, `Risch.K0.Wrap.noSuchWrapperH1]')],
+     '', ['missing wrapper Risch.K0.Wrap.noSuchWrapperH1']),
+    ('H2 a listed wrapper whose proof does not use Risch.GC.K',
+     [(WRAPPERS, 'def wrappers : List Name := [`Risch.K0.Wrap.checkPrin_complete, `Risch.K0.Wrap.badH2]')],
+     'theorem Risch.K0.Wrap.badH2 : (1 : ℕ) = 1 := rfl\n',
+     ['Risch.K0.Wrap.badH2: its proof does not use the generic chain Risch.GC.K']),
+    ('H3 a pinned theorem\'s module dropped from the scope (inPlace)',
+     [(', `Risch.GC.Places.Fibre]', ']')],
+     '', ['pinned theorem Risch.GC.fibre_complete is not in the wrapper modules']),
 ]
 
 DEPS_CONTROLS = [
@@ -209,9 +232,22 @@ def deps_controls():
             good = len(errs) == 1 and msg in out and forged in out and pin in out
         return name, good, len(errs)
 
+    def edit(item):
+        name, edits, text, msgs = item
+        body = src
+        for o, n in edits:
+            assert body.count(o) == 1, f'{name}: {o!r} does not occur exactly once in {DEPS}'
+            body = body.replace(o, n)
+        out = run_lean(body.replace(MARKER, MARKER + text + '\n'), 'K0WrapperDepsNeg.lean')
+        errs = re.findall(r'K0WrapperDepsNeg\.lean:\d+:\d+: error', out)
+        return name, len(errs) == 1 and all(m in out for m in msgs), len(errs)
+
+    # one pool for both kinds, so the edit controls do not add a round of their own
     ok = True
     with ThreadPoolExecutor(max_workers=JOBS) as ex:
-        for name, good, ne in ex.map(one, items):
+        futs = [ex.submit(one, it) for it in items] + [ex.submit(edit, it) for it in EDIT_CONTROLS]
+        for f in futs:
+            name, good, ne = f.result()
             ok &= good
             print(f"{'PASS' if good else 'FAIL'} | {name} | errors {ne}", flush=True)
     return ok
