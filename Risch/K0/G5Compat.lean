@@ -117,7 +117,7 @@ theorem taylorMK_eq (n : ℕ) (f : Risch.GC.PQ) (xA yA : ℚ) (N : ℕ) :
     taylorMK n f xA yA N = taylorM n f xA yA N := rfl
 
 theorem leftInvPK_eq (L M : List (List ℚ)) (N : ℕ) : leftInvPK (Rp p) L M N = leftInvP p L M N := by
-  simp only [leftInvPK, leftInvP, pIntK_eq, pZeroK_eq]
+  simp only [leftInvPK, leftInvP, pZeroK_eq]
   rfl
 
 /-! ## The conversions -/
