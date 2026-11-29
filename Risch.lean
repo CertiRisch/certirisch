@@ -873,6 +873,7 @@ import Risch.G5.K.Sound
 import Risch.G5.K.CompMults
 import Risch.G5.K.CompleteDefs
 import Risch.G5.K.CompleteBasic
+import Risch.G5.K.RedInt
 import Risch.NonVac.Algebraic
 import Risch.NonVac.Defs
 import Risch.NonVac.Ev
