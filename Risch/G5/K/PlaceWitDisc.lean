@@ -195,4 +195,101 @@ lemma nilP_of_mapσ (μ a : Poly K) (hm : (CPolynomial.toPoly μ).Monic)
 
 end Bridge
 
+section Points
+
+-- `map_sum` on maps out of `OC C` (as `ringHom_ext_OCK`)
+set_option synthInstance.maxHeartbeats 200000 in
+/-- **K0-H8 (G5 `hom_eq_evK`, class A).** `ψ` agrees with `σ` on `K` (the hypothesis is over
+`K[X]`, through `σ`). -/
+theorem hom_eq_evKK {T : Type*} [Field T] (σ : K →+* T) (C : Curve K) [Fact (Irreducible C.toPolyK)]
+    {f : Poly K} (hf : Risch.GC.K.superF C = some f) (gw : GoodWK K)
+    (hgw : gw.s * f + gw.t * CPolynomial.derivative f = 1) (ψ : OC C →+* T) (ξ : T)
+    (hξ : ∀ a : Polynomial K, ψ (algebraMap (Polynomial K) (OC C) a) = a.eval₂ σ ξ) (a : OC C) :
+    ψ a = evKσ σ (coOCK C hf gw hgw a) ξ (ψ (yOC C)) := by
+  have ha : a = ∑ k : Fin C.n, algebraMap K[X] (OC C) (coOCK C hf gw hgw a k) * yOC C ^ (k : ℕ) := by
+    apply Subtype.ext
+    rw [coOC_specK C hf gw hgw a]
+    push_cast
+    refine Finset.sum_congr rfl fun k _ => ?_
+    rw [← IsScalarTower.algebraMap_apply K[X] (RatFunc K) (FF C)]
+    rfl
+  conv_lhs => rw [ha]
+  rw [map_sum ψ, evKσ]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  rw [map_mul ψ, map_pow ψ, hξ]
+
+/-- **K0-H9 (G5 `overPl_of_hom`, class A).** -/
+theorem overPl_of_homK {T : Type*} [Field T] (σ : K →+* T) (C : Curve K)
+    [Fact (Irreducible C.toPolyK)] {f : Poly K} (hf : Risch.GC.K.superF C = some f) (gw : GoodWK K)
+    (hgw : gw.s * f + gw.t * CPolynomial.derivative f = 1)
+    (v : IsDedekindDomain.HeightOneSpectrum (OC C)) (ψ : OC C →+* T)
+    (hker : RingHom.ker ψ = v.asIdeal) (ξ : T)
+    (hξ : ∀ a : Polynomial K, ψ (algebraMap (Polynomial K) (OC C) a) = a.eval₂ σ ξ)
+    (hon : ψ (yOC C) ^ C.n = (CPolynomial.toPoly f).eval₂ σ ξ) :
+    OverPlσ σ C f (.inl v) (some (ξ, ψ (yOC C))) := by
+  refine ⟨hon, fun z b hz hval => ?_⟩
+  set a : Risch.GC.K.OC C := ⟨z, mem_OC_of_inRK C hz⟩
+  have ha : a ∈ v.asIdeal := by
+    rw [← HeightOneSpectrum.intValuation_lt_one_iff_mem, ← HeightOneSpectrum.valuation_of_algebraMap
+      (K := FF C)]
+    exact hval
+  rw [← hker, RingHom.mem_ker, hom_eq_evKK σ C hf gw hgw ψ ξ hξ a,
+    inR_uniqueK C hf (coOC_specK C hf gw hgw a) hz] at ha
+  exact ha
+
+lemma yOC_pow_eqK (C : Curve K) [Fact (Irreducible C.toPolyK)] {f : Poly K}
+    (hf : Risch.GC.K.superF C = some f) :
+    yOC C ^ C.n = algebraMap K[X] (OC C) (CPolynomial.toPoly f) := by
+  apply Subtype.ext
+  have h := aeval_yF_toPolyK (C := C)
+  rw [toPoly_of_superFK (C := C) hf, map_sub, map_pow, aeval_X, aeval_C, sub_eq_zero] at h
+  push_cast
+  exact h
+
+/-- **K0-H9′ (G5 `close_of_hom`, class A; option (b); review L-1).** At a service prime realized by
+`σ₀`, `ψ` agrees with `σ = (ℚ_p → 𝕂) ∘ σ₀` on `K[X]`. -/
+theorem close_of_homK {p : ℕ} [Fact p.Prime] (σ₀ : K →+* ℚ_[p]) (C : Curve K)
+    [Fact (Irreducible C.toPolyK)] {f : Poly K} (hf : Risch.GC.K.superF C = some f) (gw : GoodWK K)
+    (hgw : gw.s * f + gw.t * CPolynomial.derivative f = 1)
+    (hfi : ∀ i, ‖σ₀ (f.coeff i)‖ ≤ 1) (xA yA : K) (hx : ‖σ₀ xA‖ ≤ 1) (hy : ‖σ₀ yA‖ = 1)
+    (v : IsDedekindDomain.HeightOneSpectrum (OC C))
+    (hV : ∀ P, OverPlσ ((algebraMap ℚ_[p] (PadicAlgCl p)).comp σ₀) C f (.inl v) P →
+      G5.redPt P = some (Risch.JacK.rd (algebraMap ℚ_[p] (PadicAlgCl p) (σ₀ xA)),
+        Risch.JacK.rd (algebraMap ℚ_[p] (PadicAlgCl p) (σ₀ yA))))
+    (ψ : OC C →+* PadicAlgCl p) (hker : RingHom.ker ψ = v.asIdeal) (ξ : PadicAlgCl p)
+    (hξ : ∀ a : Polynomial K, ψ (algebraMap (Polynomial K) (OC C) a) =
+      a.eval₂ ((algebraMap ℚ_[p] (PadicAlgCl p)).comp σ₀) ξ) :
+    ‖ξ‖ ≤ 1 ∧ ‖ξ - algebraMap ℚ_[p] _ (σ₀ xA)‖ < 1 ∧ ‖ψ (yOC C) - algebraMap ℚ_[p] _ (σ₀ yA)‖ < 1 ∧
+      ‖ψ (yOC C)‖ = 1 ∧
+      ψ (yOC C) ^ C.n = (CPolynomial.toPoly f).eval₂ ((algebraMap ℚ_[p] (PadicAlgCl p)).comp σ₀) ξ ∧
+      OverPlσ ((algebraMap ℚ_[p] (PadicAlgCl p)).comp σ₀) C f (.inl v) (some (ξ, ψ (yOC C))) := by
+  set σ : K →+* PadicAlgCl p := (algebraMap ℚ_[p] (PadicAlgCl p)).comp σ₀ with hσ
+  have hn : 2 ≤ C.n := two_le_n_of_superFK hf
+  have hpow : ψ (yOC C) ^ C.n = (CPolynomial.toPoly f).eval₂ σ ξ := by
+    rw [← map_pow, yOC_pow_eqK C hf, hξ]
+  have hP := overPl_of_homK σ C hf gw hgw v ψ hker ξ hξ hpow
+  have hred := hV _ hP
+  have hξ1 : ‖ξ‖ ≤ 1 := by
+    by_contra hgt
+    rw [G5.redPt, if_neg hgt] at hred
+    exact absurd hred (by simp)
+  rw [G5.redPt, if_pos hξ1, Option.some.injEq, Prod.mk.injEq] at hred
+  have hnorm : ∀ a : K, ‖σ a‖ = ‖σ₀ a‖ := fun a => norm_embσ σ₀ a
+  have hxA1 : ‖algebraMap ℚ_[p] (PadicAlgCl p) (σ₀ xA)‖ ≤ 1 := by rw [← hnorm] at hx; exact hx
+  have hyA1 : ‖algebraMap ℚ_[p] (PadicAlgCl p) (σ₀ yA)‖ = 1 := by rw [← hnorm] at hy; exact hy
+  have hη1 : ‖ψ (yOC C)‖ ≤ 1 := by
+    have hf1 : ‖(CPolynomial.toPoly f).eval₂ σ ξ‖ ≤ 1 := by
+      rw [eval₂_eq_sum_range]
+      refine IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg zero_le_one fun i _ => ?_
+      rw [norm_mul, norm_pow, hnorm, ← CPolynomial.coeff_toPoly]
+      exact mul_le_one₀ (hfi i) (by positivity) (pow_le_one₀ (norm_nonneg _) hξ1)
+    have h1 : ‖ψ (yOC C)‖ ^ C.n ≤ 1 := by rw [← norm_pow, hpow]; exact hf1
+    exact (pow_le_one_iff_of_nonneg (norm_nonneg _) (by omega)).1 h1
+  have hyc : ‖ψ (yOC C) - algebraMap ℚ_[p] _ (σ₀ yA)‖ < 1 :=
+    (Risch.JacK.rd_eq_iff hη1 hyA1.le).1 hred.2
+  refine ⟨hξ1, (Risch.JacK.rd_eq_iff hξ1 hxA1).1 hred.1, hyc, ?_, hpow, hP⟩
+  rw [← hyA1]; exact Risch.JacK.norm_eq_of_sub_lt (by rw [hyA1]; exact hyc)
+
+end Points
+
 end Risch.G5.K
