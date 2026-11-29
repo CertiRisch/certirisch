@@ -485,4 +485,88 @@ theorem split_push_SI (hι : Function.Injective φ) (hκ : ∀ c, κ'' c = algeb
 
 end Push
 
+section Step
+
+open Risch.Analytic
+
+variable [ConstSpan K₀] {z₀ : ℂ} {κ'' : K₀ →+* M z₀} {S : Risch.Build.ExpLog (M z₀)} {e₀ : ExprK K₀}
+
+
+theorem genL_uns_SI {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)} {rn : BRun K}
+    {b b' : BSt K₀ K} {p : ℕ} {hh : K} {L : List (LedgerE K)} {a0 : Option (AnnC K₀ × List (LedgerE K₀))}
+    {ev : List (ℕ × List ℚ × ℕ × ℕ)} {epos : List ℕ} {cls : List (Option (Poly K))}
+    (h : b.apply cf sub sub0 p (.genL hh) L a0 (some false) ev epos b.base = .go b')
+    (hSI : SIc φ κ rn b.s.T b.isExp b.gpos b.base cls) (hp : p ∉ rn.splitAt) :
+    SIc φ κ rn b'.s.T b'.isExp b'.gpos b'.base (cls ++ [none]) := by
+  have huc0 : ∀ y ∈ (cls ++ [none]).filterMap id, UC (rsK φ κ) (baseAt b.base 0) (rsK φ κ y) := by
+    intro y hy; rw [List.filterMap_append] at hy; exact hSI.uc y (by simpa using hy)
+  refine apply_push_SI none h hSI (fun s' hv => ?_) (fun a' ha' => by cases ha') hSI.bas huc0
+  obtain ⟨c2, vb, hvb, -, -, rfl⟩ := visit_genL_cases hv
+  have hiff : (false = true ↔ IsExpAt (b.s.T.snoc (StepK.log vb hvb)) b.s.n) := by
+    simp only [Bool.false_eq_true, false_iff]; exact not_isExpAt_log _ _ _
+  exact ⟨StepK.log vb hvb, _, _, rfl, hiff, (fun _ _ => hp), (fun a' ha' => by cases ha')⟩
+
+theorem genE_SI {cf : BCfg K₀ K} {sub : List (ExprK K)} {sub0 : List (ExprK K₀)} {rn : BRun K}
+    {b b' : BSt K₀ K} {p : ℕ} {a : AnnC K} {L : List (LedgerE K)} {a0 : Option (AnnC K₀ × List (LedgerE K₀))}
+    {ev : List (ℕ × List ℚ × ℕ × ℕ)} {epos : List ℕ} {cls : List (Option (Poly K))}
+    (ha : ∃ d cv q m, a = AnnC.genE d cv q m)
+    (h : b.apply cf sub sub0 p a L a0 (some true) ev epos b.base = .go b')
+    (hSI : SIc φ κ rn b.s.T b.isExp b.gpos b.base cls) :
+    SIc φ κ rn b'.s.T b'.isExp b'.gpos b'.base (cls ++ [none]) := by
+  have huc0 : ∀ y ∈ (cls ++ [none]).filterMap id, UC (rsK φ κ) (baseAt b.base 0) (rsK φ κ y) := by
+    intro y hy; rw [List.filterMap_append] at hy; exact hSI.uc y (by simpa using hy)
+  refine apply_push_SI none h hSI (fun s' hv => ?_) (fun a' ha' => by cases ha') hSI.bas huc0
+  obtain ⟨d, cv, q, m, rfl⟩ := ha
+  obtain ⟨st, hh, f, rfl, hE⟩ := visit_genE_cases hv
+  exact ⟨st, hh, f, rfl, (by simp [hE]), (fun _ h' => by cases h'), (fun a' ha' => by cases ha')⟩
+
+/-- **Every builder step of a pass keeps (Sat)** (in class, at a point where `S.P` is analytic and
+nonzero). -/
+theorem bstep_SI (hι : Function.Injective φ) (hκ : ∀ c, κ'' c = algebraMap ℂ (M z₀) (κ c))
+    (hSP : ∀ y ∈ S.P, ANZ y) (hdef : e₀.Defined κ'' S (X z₀))
+    (hsf : ∀ y ∈ e₀.subterms, (sfShape y).2 = true)
+    {cf : BCfg K₀ K} {rn : BRun K} {b b' : BSt K₀ K} {p : ℕ} (I : RI φ κ'' S e₀ b.s)
+    (hS : SInv φ (e₀.mapC φ).subterms b.s) (hQ : QA φ κ z₀ e₀ b) {cls : List (Option (Poly K))}
+    (hSI : SIc φ κ rn b.s.T b.isExp b.gpos b.base cls)
+    (h : bstep cf rn (e₀.mapC φ).subterms e₀.subterms b p = .go b') :
+    ∃ cls', SIc φ κ rn b'.s.T b'.isExp b'.gpos b'.base cls' := by
+  unfold bstep at h
+  dsimp only at h
+  repeat' (split at h)
+  all_goals first | (cases h; done) | skip
+  all_goals try have hfold := ‹List.foldl _ _ _ = BR.go _›
+  all_goals first
+    | exact ⟨cls, apply_set_SI h rfl hSI hSI.bas hSI.uc⟩
+    | exact ⟨cls, logRw_SI hSI h⟩
+    | exact (‹∀ (b' : BSt K₀ K), _ = BR.go b' → False› _ h).elim
+    | (rcases try_genE ‹(_ <|> _) = some _› with ⟨m, hm⟩ | ⟨m, hm⟩ <;>
+        exact (‹∀ (d : ℕ) (cv : List ℤ) (q : K) (m : List ℤ), _ = AnnC.genE d cv q m → False› _ _ _ _ hm).elim)
+    | (have hc := ‹(!rn.splitAt.contains p) = true›
+       have hp : p ∉ rn.splitAt := by simpa using hc
+       exact ⟨_, genL_uns_SI h hSI hp⟩)
+    | (cases h
+       have hap := ‹BSt.apply _ _ _ _ _ _ _ _ (some true) _ _ _ = BR.go _›
+       have hS1 := genE_SI (cls := cls) (by
+          rcases try_genE ‹(_ <|> _) = some _› with ⟨m, hm⟩ | ⟨m, hm⟩ <;> exact ⟨_, _, _, _, hm⟩) hap hSI
+       refine ⟨cls ++ [none], hS1.rebase ?_ ?_⟩
+       · rw [baseAt_append]; erw [baseAt_single_ne (by omega)]; rw [List.append_nil]; exact hS1.bas
+       · rw [baseAt_append]; erw [baseAt_single_ne (by omega)]; rw [List.append_nil]; exact hS1.uc)
+    | skip
+  -- the single-piece split
+  all_goals first
+    | exact split_single_SI hι hκ hSP hdef hsf I hS hQ hSI
+        ‹(ExprK.mapC _ e₀).subterms[p]? = some (.log _)› ‹b.s.get (posOf _ _) = some _›
+        (by assumption) ‹spanQS _ (_ / _) = none› ‹(decompLv _ _).1 = [(_, 1)]›
+        ‹(splitIn _ _).2 = [_]› h
+    | skip
+  -- the split's pushes, then the rewrite
+  all_goals
+    have hc := ‹¬(!rn.splitAt.contains p) = true›
+    have hp : p ∈ rn.splitAt := by simpa using hc
+    exact split_push_SI hι hκ hSP hdef hsf I hS hQ hSI hp
+      ‹(ExprK.mapC _ e₀).subterms[p]? = some (.log _)› ‹b.s.get (posOf _ _) = some _›
+      (by assumption) ‹spanQS _ (_ / _) = none› hfold h
+
+end Step
+
 end Risch.TB.Sat
