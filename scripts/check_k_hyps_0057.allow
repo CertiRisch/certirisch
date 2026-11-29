@@ -1,0 +1,22 @@
+# ADR 0057 Appendix D: ℚ binders absent from a K text, each with why (scripts/check_k_hyps.py; lead, 2026-11-29).
+# Recorded in notes/decisions/0057-k0-generic-stack.md § "Amendment H15 (2026-11-29)". LABEL NAME  reason
+K0-E1 K   type parameter of a generic definition, not a hypothesis
+K0-E3 K   type parameter of a generic definition, not a hypothesis
+K0-E2 C   the preview text names the curve binder differently (same binder)
+K0-E2 gw  replaced by the Bézout pair `s t` with the same hypothesis `hgw` (no `GoodW` structure over K)
+K0-E2 D   renamed `Dv` (same binder)
+K0-N1 n   not the ℚ original: `Risch.Tower.exists_realization` is an unrelated declaration of the same name
+K0-N1 T   as `n`
+K0-N1 hT  as `n`
+K0-N1 C   as `n`
+K0-G8 inp a section `variable` of the K text (in scope, not repeated in the binders)
+K0-H6 zπ  ℚ's certificate field (`checkIrrQZ`'s ZCert); over K the system's certificate `cπ : W`
+K0-H6 hcπ replaced by `hπ : S.check π cπ = true` and `hπm : π.leadingCoeff = 1` (checkPlaceK's conjuncts)
+K0-H6 zμ  as `zπ`
+K0-H6 hcμ as `hcπ` (`hμ`, `hμm`)
+K0-H6 hπφ renamed `hπ0` (same statement)
+K0-H6 hα  renamed `hx` (same statement)
+K0-H11 σ  class A: ℚ's `A →ₐ[ℚ] 𝕂` becomes `τ : A →+* T` with `hτ : τ.comp (algebraMap K A) = σp`
+K0-H12 σ  class A: ℚ's `ℚ`-embedding becomes `σ'` over `σp.fieldRange`
+K0-P-a hv renamed `hb` (same statement)
+K0-P-c hd renamed `hr` (same statement)

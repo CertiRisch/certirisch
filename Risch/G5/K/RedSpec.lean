@@ -1,0 +1,138 @@
+import Risch.G5.K.RedSpecBI
+import Risch.G5.RedDisc
+import Risch.G5.Base.RedSpec
+
+/-!
+# ADR 0058 part A S2: D-S1 (specialization) through `σ₀` (G5 `RedSpec` over `K`)
+
+`main`'s `specialization_nonbranch` and `specialization_cases` with the readings through
+`σ₀ : K →+* ℚ_[R.p]` at a service prime `R` (as `Risch.G5.K.RedSpecBI`). The lifting to a centre and a
+branch over some `𝒪_r` and `spec_disc` are over `𝕂`/`ℤ_p` only and are `main`'s (`RedCentre`, `RedDisc`,
+which import no `ℚ` proof module since the import surgery of this stage).
+-/
+
+set_option linter.unusedSectionVars false
+
+namespace Risch.G5.K
+
+open Polynomial Valued Risch.GC Risch.GC.K CompPoly Risch.JacK Risch.JacK.Unram
+
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+
+section DS1
+
+variable (R : DegOnePrime K) [hp : Fact R.p.Prime] {σ₀ : K →+* ℚ_[R.p]} (hR : R.Realizes σ₀)
+
+local notation "𝕂" => PadicAlgCl R.p
+local notation "ψ" => algebraMap ℤ_[R.p] (PadicAlgCl R.p)
+local notation "red" => (PadicInt.toZMod : ℤ_[R.p] →+* ZMod R.p)
+
+variable {n : ℕ} {f : Poly K} {gw : GoodWK K} (hgood : goodRed5K R n f gw = true)
+  (hgcd : Nat.gcd n f.natDegree = 1) (b : Fin n → Polynomial K)
+  (hb : ∀ k i, pIntK R ((b k).coeff i) = true) (hb0 : ∃ k i, pUnitK R ((b k).coeff i) = true)
+include hR hgood hgcd hb hb0
+
+/-- **D-S1 at a non-branch point `(ξ̄, η̄)`, `η̄ ≠ 0`.** -/
+theorem specialization_nonbranchσ (ξb ηb : 𝓀[𝕂]) (hηb : ηb ≠ 0)
+    (hPb : G5.onCurveK n (redPolyσ σ₀ (CPolynomial.toPoly f)) (some (ξb, ηb))) :
+    G5.ordK n (redPolyσ σ₀ (CPolynomial.toPoly f)) (fun k => redPolyσ σ₀ (b k)) (some (ξb, ηb)) =
+      ∑ᶠ (P : G5.PtK 𝕂) (_ : G5.onCurveK n (toKKσ (embσ σ₀) (CPolynomial.toPoly f)) P ∧
+          G5.redPt P = some (ξb, ηb)),
+        G5.ordK n (toKKσ (embσ σ₀) (CPolynomial.toPoly f)) (fun k => toKKσ (embσ σ₀) (b k)) P := by
+  classical
+  obtain ⟨hmod, hf, -, -, -, -⟩ := goodRed5_unpackK R hgood
+  have hn1 : 0 < n := by have := two_le_of_mod n hmod; omega
+  have hnK := G5.natCast_ne_zero_K (p := R.p) n hmod
+  have hnk := G5.natCast_ne_zero_res (p := R.p) n hmod
+  have hfi := qInt_toPolyσ R hR f hf
+  have hbi : ∀ k, QIntσ σ₀ (b k) := fun k => qInt_of_pIntσ R hR _ (hb k)
+  obtain ⟨hN, hNb, hred, hNi⟩ := ds1_normsσ R hR hgood hgcd b hb hb0
+  set fP := CPolynomial.toPoly f
+  set F := toKKσ (embσ σ₀) fP
+  set Fb := redPolyσ σ₀ fP
+  set N := G5.nrmK n F (fun k => toKKσ (embσ σ₀) (b k))
+  set Nb := G5.nrmK n Fb (fun k => redPolyσ σ₀ (b k))
+  have hFi : IntPoly F := intPoly_toKKσ σ₀ _ hfi
+  have hPb' : ηb ^ n = Fb.eval ξb := hPb
+  by_cases hroot : Nb.eval ξb = 0
+  swap
+  · -- both sides vanish
+    rw [G5.ordK_eq_zero_of_not_root n hnk Fb _ hNb ξb ηb hPb' hroot]
+    symm
+    refine finsum_eq_zero_of_forall_eq_zero fun P => ?_
+    rw [finsum_eq_if]
+    split_ifs with hc
+    · obtain ⟨hon, hrd⟩ := hc
+      rcases P with _ | ⟨ξ, η⟩
+      · simp [G5.redPt] at hrd
+      simp only [G5.onCurveK] at hon
+      simp only [G5.redPt] at hrd
+      split_ifs at hrd with hξ1
+      simp only [Option.some.injEq, Prod.mk.injEq] at hrd
+      by_contra hne
+      have hNξ : N.eval ξ = 0 := by
+        by_contra h; exact hne (G5.ordK_eq_zero_of_not_root n hnK F _ hN ξ η hon h)
+      apply hroot
+      have hpos : 0 < (redP N).rootMultiplicity ξb := by
+        rw [G5.rootMultiplicity_redP N hNi (by rw [hred]; exact hNb), Multiset.card_pos_iff_exists_mem]
+        exact ⟨ξ, Multiset.mem_filter.2 ⟨Multiset.mem_filter.2 ⟨(mem_roots hN).2 hNξ, hξ1⟩, hrd.1⟩⟩
+      rw [hred] at hpos
+      exact ((rootMultiplicity_pos hNb).1 hpos)
+    · rfl
+  -- `ξ̄` and `η̄` are algebraic; lift to a centre over some `𝒪_r`
+  set fZ := zLiftσ σ₀ fP hfi
+  set bZ : Fin n → ℤ_[R.p][X] := fun k => zLiftσ σ₀ (b k) (hbi k)
+  set NZ := (G5.mulMatG n fZ bZ).det
+  have hNbZ : Nb = (NZ.map red).map zmodK := nrmK_redPoly_zLiftσ σ₀ n fP hfi b hbi
+  have hFbZ : Fb = (fZ.map red).map zmodK := redPoly_zLiftσ σ₀ fP hfi
+  have hNZr : NZ.map red ≠ 0 := fun h => hNb (by rw [hNbZ, h, Polynomial.map_zero])
+  have hξ := integral_of_root hNZr (by rw [← hNbZ]; exact hroot)
+  have hη := G5.integral_nthRoot n hn1 hξ (fZ.map red) (by rw [← hFbZ]; exact hPb')
+  obtain ⟨r, G, c, Y, hc, hY, hY0, hYr⟩ :=
+    G5.exists_centre_n n hnk fZ hξ hη hηb (by rw [← hFbZ]; exact hPb')
+  obtain ⟨ζZ, hζZ, hζr⟩ := G5.exists_primitiveRoot_padic' n hn1 hmod
+  have hS := G.intSub
+  have hzp_inj : Function.Injective G.zp := fun x y h => by
+    have := congrArg (fun z : G.R => (z : 𝕂)) h
+    simp only [Gen.coe_zp] at this
+    rw [IsScalarTower.algebraMap_eq ℤ_[R.p] ℚ_[R.p] 𝕂] at this
+    exact FaithfulSMul.algebraMap_injective ℤ_[R.p] ℚ_[R.p] ((algebraMap ℚ_[R.p] 𝕂).injective this)
+  have hrdS : (rdS hS).comp G.zp = zmodK.comp red := RingHom.ext fun z => by
+    simp only [RingHom.comp_apply, rdS_apply, Gen.coe_zp, rd_psi]
+  have hsub : ∀ Q : ℤ_[R.p][X], (Q.map G.zp).map G.R.subtype = Q.map ψ := fun Q => by
+    rw [Polynomial.map_map]; rfl
+  have hrd : ∀ Q : ℤ_[R.p][X], (Q.map G.zp).map (rdS hS) = (Q.map red).map zmodK := fun Q => by
+    rw [Polynomial.map_map, hrdS, ← Polynomial.map_map]
+  have hζ : IsPrimitiveRoot (G.zp ζZ) n := hζZ.map_of_injective hzp_inj
+  have hζk : IsPrimitiveRoot (rdS hS (G.zp ζZ)) n := by
+    rw [← RingHom.comp_apply, hrdS, RingHom.comp_apply]; exact hζr
+  have hFS : (fZ.map G.zp).map G.R.subtype = F := by rw [hsub, zLift_psiσ]
+  have hBS : ∀ k, ((bZ k).map G.zp).map G.R.subtype = toKKσ (embσ σ₀) (b k) := fun k => by
+    rw [hsub, zLift_psiσ]
+  have hFSr : (fZ.map G.zp).map (rdS hS) = Fb := by rw [hrd, hFbZ]
+  have hBSr : ∀ k, ((bZ k).map G.zp).map (rdS hS) = redPolyσ σ₀ (b k) := fun k => by
+    rw [hrd, redPoly_zLiftσ]
+  have hNb' : G5.nrmK n ((fZ.map G.zp).map (rdS hS)) (fun k => ((bZ k).map G.zp).map (rdS hS)) ≠ 0 := by
+    simp only [hFSr, hBSr]; exact hNb
+  have key := G5.spec_disc hS n hnK hnk (fZ.map G.zp) (fun k => (bZ k).map G.zp) c Y hY hY0
+    (G.zp ζZ) hζ hζk hNb'
+  have hcξ : rdS hS c = ξb := hc
+  have hYη : rdS hS (PowerSeries.constantCoeff Y) = ηb := hYr
+  simp only [hFS, hBS, hFSr, hBSr, hcξ, hYη] at key
+  exact key
+
+/-- **D-S1 (C2, specialization)** at every point of `C̄`, from the three cases. -/
+theorem specialization_casesσ (Pb : G5.PtK 𝓀[𝕂])
+    (hPb : G5.onCurveK n (redPolyσ σ₀ (CPolynomial.toPoly f)) Pb) :
+    G5.ordK n (redPolyσ σ₀ (CPolynomial.toPoly f)) (fun k => redPolyσ σ₀ (b k)) Pb =
+      ∑ᶠ (P : G5.PtK 𝕂) (_ : G5.onCurveK n (toKKσ (embσ σ₀) (CPolynomial.toPoly f)) P ∧ G5.redPt P = Pb),
+        G5.ordK n (toKKσ (embσ σ₀) (CPolynomial.toPoly f)) (fun k => toKKσ (embσ σ₀) (b k)) P := by
+  rcases Pb with _ | ⟨ξb, ηb⟩
+  · exact specialization_infσ R hR hgood hgcd b hb hb0
+  · by_cases hη : ηb = 0
+    · subst hη; exact specialization_branchσ R hR hgood hgcd b hb hb0 ξb hPb
+    · exact specialization_nonbranchσ R hR hgood hgcd b hb hb0 ξb ηb hη hPb
+
+end DS1
+
+end Risch.G5.K

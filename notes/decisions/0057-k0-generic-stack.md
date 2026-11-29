@@ -5640,12 +5640,12 @@ theorem exists_kmu_equivK (κ : Type*) [Field κ] [Algebra K κ] [FiniteDimensio
       Nonempty (Kμ μ ≃ₐ[K] κ) := by
   sorry
 
-/-- **K0-H15 (G5 `exists_resMap_pi`, the existential form; option (b)).** At a service prime
-`R` realized by `σ₀`, with `𝕂 = ℚ̄_p` and `σ = (ℚ_p → 𝕂) ∘ σ₀`. -/
+/-- **K0-H15 (G5 `exists_resMap_pi`, the existential form; option (b); amended 2026-11-29: `hpn`).** At a
+service prime `R` realized by `σ₀`, with `𝕂 = ℚ̄_p` and `σ = (ℚ_p → 𝕂) ∘ σ₀`. -/
 theorem exists_resMap_piK {p : ℕ} [Fact p.Prime]
     (σ₀ : K →+* ℚ_[p]) (C : Curve K) [Fact (Irreducible C.toPolyK)] {f : Poly K}
     (hf : superF C = some f) (gw : GoodWK K) (hgw : gw.s * f + gw.t * CPolynomial.derivative f = 1)
-    (hfi : ∀ i, ‖σ₀ (f.coeff i)‖ ≤ 1) (xA yA : K) (hx : ‖σ₀ xA‖ ≤ 1) (hy : ‖σ₀ yA‖ = 1)
+    (hfi : ∀ i, ‖σ₀ (f.coeff i)‖ ≤ 1) (hpn : ‖((C.n : ℕ) : PadicAlgCl p)‖ = 1) (xA yA : K) (hx : ‖σ₀ xA‖ ≤ 1) (hy : ‖σ₀ yA‖ = 1)
     (v : IsDedekindDomain.HeightOneSpectrum (OC C))
     (hV : ∀ P, OverPlσ ((algebraMap ℚ_[p] (PadicAlgCl p)).comp σ₀) C f (.inl v) P →
       G5.redPt P = some (Risch.JacK.rd (algebraMap ℚ_[p] (PadicAlgCl p) (σ₀ xA)),
@@ -6361,3 +6361,46 @@ end GI
 
 end Risch.K0D
 ```
+
+## Amendment H15 (2026-11-29): K0-H15 takes `main`'s `hpn`
+
+**The defect (ADR 0058 part A S2, trigger T7).** Appendix D's K0-H15 `exists_resMap_piK` dropped
+`main`'s hypothesis `hpn : ‖((C.n : ℕ) : 𝕂)‖ = 1` (`p ∤ n`), which `main`'s proof uses to separate the
+`n`-th roots near `y_A` (`eq_of_pow_eq_of_norm_sub_lt`). Without it the text is false: at `K = ℚ`,
+`σ₀ = algebraMap ℚ ℚ_[3]`, the curve `y³ = x + 1` (`f = x + 1`, `gw = (0, 1)`), `A = (0, 1)` and `π = X`,
+the place `v` of `y² + y + 1` over `x = 0` has residue field `ℚ(ζ₃)`; its points `(0, ζ₃)`, `(0, ζ₃²)`
+both reduce to `(0, 1)` (`‖ζ₃ − 1‖ = 3^{−1/2} < 1`), so every hypothesis holds, but no surjection
+`OC → ℚ[z]/(z) ≅ ℚ` has kernel `v`. Machine-checked: `Test/Adr58AS2H15Counter.lean` (a permanent guard
+against the unamended text).
+
+**The lead's resolution (2026-11-29, verbatim):**
+> T7 resolution, signed off: amend ADR 0057's K0-H15 exists_resMap_piK
+> to add the ℚ version's hpn (‖(C.n : 𝕂)‖ = 1, i.e. p ∤ n), discharged
+> at route (a)'s call sites by p ≡ 1 (mod n); record the amendment.
+> Machine-check the counterexample (y³ = x + 1, p = 3, (0, ζ₃) and
+> (0, ζ₃²) both reducing to (0, 1)) as a permanent guard against the
+> unamended text. Add a checklist rule and, if cheap, a script: every
+> hypothesis of a signed K statement's ℚ original appears in the K text
+> unless the ADR records why not; run it over all of Appendix D's
+> K texts now and report any others missing.
+
+**The amended text** (Appendix D above, in place): `(hpn : ‖((C.n : ℕ) : PadicAlgCl p)‖ = 1)` after `hfi`,
+as in `main`. At route (a)'s call sites the prime is a service prime, `p ≡ 1 (mod n)`, so `p ∤ n`.
+
+**The other Appendix D texts** (`scripts/check_k_hyps.py`, CLAUDE.md checklist item 15): every other
+ℚ binder absent from a K text is a renaming, a type parameter, a section variable, a class-A map
+replacement, or not a ℚ original; each is listed with its reason in `scripts/check_k_hyps_0057.allow`:
+
+| label | ℚ binders absent | why |
+|---|---|---|
+| K0-E1, K0-E3 | `K` | type parameter of a generic definition |
+| K0-E2 (preview and restated) | `C`, `gw`, `D` | renamed; `gw` replaced by `s t` with the same `hgw` |
+| K0-N1 | `n`, `T`, `hT`, `C` | not the ℚ original (an unrelated `exists_realization`) |
+| K0-G8 | `inp` | a section `variable` of the K text |
+| K0-H6 | `zπ`, `hcπ`, `zμ`, `hcμ`, `hπφ`, `hα` | ℚ's certificates → `S.check` + leading coefficients; renamed `hπ0`, `hx` |
+| K0-H11, K0-H12 | `σ` | class A: the ℚ-embedding becomes a map over `σp` |
+| K0-P-a, K0-P-c | `hv`, `hd` | renamed `hb`, `hr` |
+
+17 texts have no ℚ original the script can find: the K-only conversions and service (K0-Q1, K0-Q2,
+K0-Q3's six, K0-Q5, K0-R3's two, K0-B1–B3), K0-E8's `xSeries` (a field projection), K0-DS10 (its ℚ instance
+`constField_eq_rat` has another shape) and K0-H7 (`main`'s `lift_ev2` was deleted by debt 21's S8).
