@@ -2476,6 +2476,50 @@ About **600–1,000** raw lines, on top of the checkpoint's pieces. Purity per r
 > L5's purity step needs a new invariant") will run; begin (Sat) only
 > after it reports, and stop if it finds a gap.
 
+#### 2b-ii-a: argument (i) done (2026-11-29)
+
+**3,722 Lean lines under `Risch/`** (`git diff --shortstat origin/main -- Risch`), commit `4dc5cbd4`. No `sorry`; axioms `propext`, `Classical.choice`, `Quot.sound`
+(`#print axioms` on `walk_riA` and `split_arg`). `lake build Risch.TB.ArgI` passes; every build ran
+with the gate lock free.
+
+`Risch/TB/ArgI.lean` holds argument (i):
+- **The monomial shape.** `MonL` (a level-0 element times powers of the exp generators) and its
+  closure lemmas. `monL_decomp`: a monomial's `decompLv` pieces above level 0 are `X` at exp levels;
+  the rest are its level-0 part's pieces. `monL_descent`: the shape descends along `TLift`.
+- **Nonvanishing.** `ANZ` (analytic and nonzero at the point). `num_den_ne_zero`, then `pieces_NV`:
+  in class, a log argument's level-0 pieces are nonzero at the point. This uses the new field
+  `RI.hexp` (an exp generator's radical is realized in `S.P`) and `S.P ⊆ ANZ`, which `ANZ.of_Pc`
+  proves for `cS r`.
+- **The base in class.** `PQ` holds through `splitIn` (`insertF_closed'`: nonconstant gcds and exact
+  monic divisions).
+- **At a split.** `split_arg`: every witness is a level-0 piece nonzero at the point, which gets
+  `WitOK` (`witOK_of_NV`, a primitive by `exists_primitive_germ`), or `X` at an exp level, which is
+  covered (`CovX`, `cov_X`) and never pushed.
+- **The walk.** `ShOK`, `visit_ShOK` and `bstep_QA` keep the walk predicate. `walk_riA` is L3 with
+  argument (i) discharged.
+
+L3 (`Real3.lean`) changed in three places, none of them signed:
+- the witness requirement is `WitOK ∨ CovX`;
+- the walk predicate's lemmas may use the realization and TB-S8a's invariant;
+- the split hypothesis takes the split's premises.
+
+**Calibration.** Argument (i) took about 1,600 lines against the 500–800 estimate (about 2×). The
+causes were the shape invariant along the walk, the descent to `K₀`, and the analytic nonvanishing.
+
+**Projection for the rest of 2b-ii-a** (raw +15%):
+
+| piece | calibrated lines |
+|---|---|
+| (Sat) | 690–1,150 |
+| L5's assembly | 460–805 |
+| `rootOverLog` | 115–230 |
+| statement check | about 100 |
+
+That gives a total of **5,090–6,010 against the 5,300 trigger**. At argument (i)'s 2× overrun, the
+high end is the likelier one.
+
+(Sat)'s Lean waits for the independent review of its paper argument, as decided.
+
 ## Signed off (2026-11-25): the confirmation of TB-S12 and the fixes before stage 2
 
 ### The lead's decision on v5's confirmation (2026-11-25), verbatim
