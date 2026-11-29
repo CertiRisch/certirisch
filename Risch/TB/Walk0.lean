@@ -107,6 +107,32 @@ theorem shadow_epos (s : List L) (epos : List ℕ) (p : ℕ) :
       (h pa (List.mem_cons_self ..))]
     exact shadow_epos s epos p anns _ fun pa' hpa' => h pa' (List.mem_cons_of_mem _ hpa')
 
+theorem shadow_snoc (s : List L) (epos : List ℕ) (anns : List (ℕ × AnnC K)) (pa : ℕ × AnnC K) :
+    shadow κ'' S X e₀ s epos (anns ++ [pa]) = shStep κ'' S X e₀ s epos (shadow κ'' S X e₀ s epos anns) pa := by
+  unfold shadow; rw [List.foldl_append]; rfl
+
+/-- The shadow after one more visit, with the creation positions kept (`epos' = epos`) or extended by
+this visit's position. -/
+theorem shadow_step (s : List L) (epos : List ℕ) (anns : List (ℕ × AnnC K)) (p : ℕ) (a : AnnC K)
+    (hpos : ∀ pa ∈ anns, pa.1 ≠ p) (new : Bool) :
+    shadow κ'' S X e₀ s (if new then epos ++ [p] else epos) (anns ++ [(p, a)]) =
+      shStep κ'' S X e₀ s (if new then epos ++ [p] else epos) (shadow κ'' S X e₀ s epos anns) (p, a) := by
+  rw [shadow_snoc]
+  congr 1
+  cases new
+  · rfl
+  · exact shadow_epos κ'' S X e₀ s epos p anns _ hpos
+
+/-- **The created flag**: with one creation position per entry, a visit creates the next entry iff
+its position was just appended. -/
+theorem created_iff (epos : List ℕ) (cnt p : ℕ) (h : epos.length = cnt) (new : Bool) :
+    ((if new then epos ++ [p] else epos).getD cnt (p + 1) = p) ↔ new = true := by
+  cases new
+  · simp only [if_false, Bool.false_eq_true, iff_false]
+    rw [List.getD_eq_default _ _ (le_of_eq h)]; omega
+  · simp only [if_true, iff_true]
+    rw [List.getD_append_right _ _ _ _ (le_of_eq h), h, Nat.sub_self]; rfl
+
 /-- The value a new entry gives its symbol: `E(â)` for an exp entry, `Lg(b̂)` for a log entry. -/
 def symVal (ent : LedgerE K) (v : L × L) : L :=
   match ent with
@@ -431,5 +457,280 @@ theorem W_push {b : BSt K₀ K} (W : WInv cf κ'' S X e₀ s b) (C : CExp L) (hc
     · rw [hsh'.2.2]; exact W.hlen.2.2
 
 end StepSet
+
+/-! ## One visit through `apply` -/
+
+section Dispatch
+
+open LocalSpecF
+
+variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [Risch.S2.ConstSpan K₀]
+  [Field K] [DecidableEq K] [CharZero K] [Risch.S2.ConstSpan K]
+variable {L : Type u} [Field L] [Differential L]
+variable {cf : BCfg K₀ K} {κ'' : K₀ →+* L} {S : ExpLog L} {X : L} {e₀ : ExprK K₀} {s : List L}
+
+theorem apply_epos {sub : List (ExprK K)} {sub0 : List (ExprK K₀)} {b b' : BSt K₀ K}
+    {p : ℕ} {a : AnnC K} {Lg : List (LedgerE K)} {a0 : Option (AnnC K₀ × List (LedgerE K₀))}
+    {gen : Option Bool} {ev : List (ℕ × List ℚ × ℕ × ℕ)} {epos : List ℕ}
+    {base : List (Piece K × Bool)} (h : b.apply cf sub sub0 p a Lg a0 gen ev epos base = .go b') :
+    b'.epos = epos := by
+  unfold BSt.apply at h
+  cases hv : visitC cf.σ Lg sub b.s p a with
+  | error m => rw [hv] at h; cases h
+  | ok s' => rw [hv] at h; cases h; rfl
+
+/-- The shift combination is `0` when every shift is. -/
+theorem shK_zero {st : StC K} (hsh : ∀ j : Fin st.n, st.shF j = 0) (hshl : st.sh.length = st.n)
+    (k : List ℤ) (hk : k.length = st.n) : st.shK k = 0 := by
+  rw [st.shK_eq k hk hshl, zcomb]
+  exact Finset.sum_eq_zero fun j _ => by rw [hsh j, mul_zero]
+
+/-- The ledger's facts as the visit lemma reads them (through the level specialization's
+constants), from the real identities. -/
+theorem led_visit {b : BSt K₀ K} (W : WInv cf κ'' S X e₀ s b) (C : CExp L) (hcomp : Compat S C)
+    {Lg : List (LedgerE K)}
+    (hLg : ∀ ent ∈ Lg, LvlK.cst b.s.n (ent.a cf.σ) ∈ W.P.A ∧ LvlK.cst b.s.n (ent.b cf.σ) ∈ W.P.A ∧
+      F W.P (LvlK.cst b.s.n (ent.a cf.σ)) ∈ S.A ∧
+      S.E (F W.P (LvlK.cst b.s.n (ent.a cf.σ))) = F W.P (LvlK.cst b.s.n (ent.b cf.σ))) :
+    ∀ ent ∈ Lg, ent.a cf.σ ∈ (constsOf W.P).A ∧ ent.b cf.σ ∈ (constsOf W.P).A ∧
+      F (constsOf W.P) (ent.a cf.σ) ∈ C.A ∧
+      FlagIdC C ent (F (constsOf W.P) (ent.a cf.σ)) (F (constsOf W.P) (ent.b cf.σ)) := by
+  intro ent hent
+  obtain ⟨h1, h2, h3, h4⟩ := hLg ent hent
+  rw [(constsOf_F W.P h1).2, (constsOf_F W.P h2).2]
+  have hA := hcomp.hA _ h3
+  refine ⟨h1, h2, hA, ?_⟩
+  have hE : C.E (F W.P (LvlK.cst b.s.n (ent.a cf.σ))) = F W.P (LvlK.cst b.s.n (ent.b cf.σ)) := by
+    rw [hcomp.hE _ h3, h4]
+  cases ent with
+  | logK i c bb ab =>
+    cases ab with
+    | false => exact hE
+    | true =>
+      show C.E (2 * _) = _ ^ 2
+      rw [two_mul, C.E_add _ hA _ hA, hE, sq]
+  | expK => exact hE
+
+
+/-- `Σ mₗaₗ` is real when every entry's `a` is. -/
+theorem combA_real {P0 : Const.LocalSpec (0 : Derivation ℤ K K) L} (σ : List K) :
+    ∀ (Lg : List (LedgerE K)), (∀ ent ∈ Lg, ent.a σ ∈ P0.A ∧ F P0 (ent.a σ) ∈ S.A) →
+      ∀ m : List ℤ, combA σ Lg m ∈ P0.A ∧ F P0 (combA σ Lg m) ∈ S.A
+  | [], _, m => by simp only [combA, List.zip_nil_left, List.foldr_nil]; exact ⟨P0.A.zero_mem, by rw [F_zero]; exact S.A.zero_mem⟩
+  | _ :: _, _, [] => by simp only [combA, List.zip_nil_right, List.foldr_nil]; exact ⟨P0.A.zero_mem, by rw [F_zero]; exact S.A.zero_mem⟩
+  | ent :: Lg, h, z :: m => by
+    obtain ⟨g1, g2⟩ := combA_real σ Lg (fun e he => h e (List.mem_cons_of_mem _ he)) m
+    obtain ⟨h1, h2⟩ := h ent List.mem_cons_self
+    have hc : combA σ (ent :: Lg) (z :: m) = (z : K) * ent.a σ + combA σ Lg m := by
+      simp [combA, List.zip_cons_cons, List.foldr_cons]
+    have hza : (z : K) * ent.a σ ∈ P0.A := P0.A.mul_mem (intCast_mem P0.A z) h1
+    rw [hc]
+    refine ⟨P0.A.add_mem hza g1, ?_⟩
+    rw [F_add hza g1, F_mul (intCast_mem P0.A z) h1, F_intCast]
+    exact S.A.add_mem (by rw [← zsmul_eq_mul]; exact S.A.zsmul_mem h2 z) g2
+
+/-- A set-shaped annotation that creates nothing leaves the shadow unchanged. -/
+theorem shStep_keep (s : List L) (epos : List ℕ) (acc : Sh L) (p : ℕ) (a : AnnC K)
+    (ha : ∀ h, a ≠ .genL h) (hb : ∀ d c q m, a ≠ .genE d c q m)
+    (hnc : ¬ (epos.getD acc.ent.length (p + 1) = p)) :
+    shStep κ'' S X e₀ s epos acc (p, a) = acc := by
+  unfold shStep
+  cases a with
+  | genL h => exact absurd rfl (ha h)
+  | genE d c q m => exact absurd rfl (hb d c q m)
+  | rwE k m => dsimp only; rw [if_neg hnc]
+  | rwL N k m => dsimp only; rw [if_neg hnc]
+  | _ => rfl
+
+/-- **One visit before the first witness generator keeps the walk's invariant.** `new` says whether
+the visit creates a ledger entry (its position is appended to `epos`); the new entry's constants are
+supplied with the shadow's values. -/
+theorem apply_W (hι : Function.Injective cf.ι) (C : CExp L) (hcomp : Compat S C)
+    (hdiv : ∀ a ∈ S.A, ∀ d : ℕ, 0 < d → a / (d : L) ∈ S.A)
+    (hdef : ∀ s' ∈ e₀.subterms, s'.LocalOK κ'' S X)
+    {b b' : BSt K₀ K} (W : WInv cf κ'' S X e₀ s b) {p : ℕ} {a : AnnC K} {Lg : List (LedgerE K)}
+    {a0 : Option (AnnC K₀ × List (LedgerE K₀))} {gen : Option Bool}
+    {ev : List (ℕ × List ℚ × ℕ × ℕ)} {base : List (Piece K × Bool)} (new : Bool)
+    (hap : b.apply cf (e₀.mapC cf.ι).subterms e₀.subterms p a Lg a0 gen ev
+      (if new then b.epos ++ [p] else b.epos) base = .go b')
+    (ha : ∀ u h, a ≠ .genW u h) (hgL : ∀ h, a = .genL h → h = 0)
+    (hpos : ∀ pa ∈ b.anns, pa.1 ≠ p) (hepos : b.epos.length = b.L.length)
+    (hLg : (new = false ∧ Lg = b.L) ∨ (new = true ∧ ∃ e vv, Lg = b.L ++ [e] ∧
+      (shStep κ'' S X e₀ s (b.epos ++ [p]) (shadow κ'' S X e₀ s b.epos b.anns) (p, a)).ent =
+        (shadow κ'' S X e₀ s b.epos b.anns).ent ++ [vv] ∧
+      (shStep κ'' S X e₀ s (b.epos ++ [p]) (shadow κ'' S X e₀ s b.epos b.anns) (p, a)).th =
+        (shadow κ'' S X e₀ s b.epos b.anns).th ∧
+      (shStep κ'' S X e₀ s (b.epos ++ [p]) (shadow κ'' S X e₀ s b.epos b.anns) (p, a)).rd =
+        (shadow κ'' S X e₀ s b.epos b.anns).rd ∧
+      LvlK.cst b.s.n (e.a cf.σ) ∈ W.P.A ∧ LvlK.cst b.s.n (e.b cf.σ) ∈ W.P.A ∧
+      F W.P (LvlK.cst b.s.n (e.a cf.σ)) = vv.1 ∧ F W.P (LvlK.cst b.s.n (e.b cf.σ)) = vv.2 ∧
+      vv.1 ∈ S.A ∧ S.E vv.1 = vv.2)) :
+    Nonempty (WInv cf κ'' S X e₀ s b') ∧ b'.epos.length = b'.L.length := by
+  obtain ⟨hv, hanns, hLb'⟩ := apply_fields hap
+  have hep := apply_epos hap
+  have hcnt : (shadow κ'' S X e₀ s b.epos b.anns).ent.length = b.L.length := W.hlen.2.2
+  -- the ledger the visit reads, with its facts
+  have hLfacts : ∀ ent ∈ Lg, LvlK.cst b.s.n (ent.a cf.σ) ∈ W.P.A ∧
+      LvlK.cst b.s.n (ent.b cf.σ) ∈ W.P.A ∧ F W.P (LvlK.cst b.s.n (ent.a cf.σ)) ∈ S.A ∧
+      S.E (F W.P (LvlK.cst b.s.n (ent.a cf.σ))) = F W.P (LvlK.cst b.s.n (ent.b cf.σ)) := by
+    have hold : ∀ ent ∈ b.L, LvlK.cst b.s.n (ent.a cf.σ) ∈ W.P.A ∧
+        LvlK.cst b.s.n (ent.b cf.σ) ∈ W.P.A ∧ F W.P (LvlK.cst b.s.n (ent.a cf.σ)) ∈ S.A ∧
+        S.E (F W.P (LvlK.cst b.s.n (ent.a cf.σ))) = F W.P (LvlK.cst b.s.n (ent.b cf.σ)) := by
+      intro ent hent
+      obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp hent
+      obtain ⟨h1, h2, -, -, h5, h6⟩ := W.hled i hi
+      exact ⟨h1, h2, h5, h6⟩
+    rcases hLg with ⟨-, rfl⟩ | ⟨-, e, vv, rfl, -, -, -, h1, h2, h3, h4, h5, h6⟩
+    · exact hold
+    · intro ent hent
+      rcases List.mem_append.mp hent with hent | hent
+      · exact hold ent hent
+      · rw [List.mem_singleton.mp hent]
+        exact ⟨h1, h2, by rw [h3]; exact h5, by rw [h3, h4]; exact h6⟩
+  obtain ⟨I, hIP⟩ := W.toR C hcomp
+  have hP0 : ∀ c₀, cf.ι c₀ ∈ (constsOf W.P).A ∧ F (constsOf W.P) (cf.ι c₀) = κ'' c₀ := fun c₀ => by
+    obtain ⟨h1, h2⟩ := W.hconst c₀
+    exact ⟨h1, (constsOf_F W.P h1).2.trans h2⟩
+  have hshA : ∀ j, b.s.shF j ∈ (constsOf W.P).A ∧ F (constsOf W.P) (b.s.shF j) ∈ C.A := fun j => by
+    rw [W.hsh j]; exact ⟨(constsOf W.P).A.zero_mem, by rw [F_zero]; exact C.A.zero_mem⟩
+  have hnew : ∀ h', a = .genL h' → h' ∈ (constsOf W.P).A ∧ F (constsOf W.P) h' ∈ C.A := by
+    intro h' ha'
+    rw [hgL h' ha']; exact ⟨(constsOf W.P).A.zero_mem, by rw [F_zero]; exact C.A.zero_mem⟩
+  have hthA : ∀ j, F W.P (b.s.T.theta j) ∈ S.A := fun j => (W.hθ j).2.2.2.2.1
+  have hzθ : ∀ k : List ℤ, (zcomb (vecOf k b.s.n) fun j => F W.P (b.s.T.theta j)) ∈ S.A := fun k =>
+    S.A.sum_mem fun j _ => by rw [← zsmul_eq_mul]; exact S.A.zsmul_mem (hthA j) _
+  have hzsh : ∀ k : List ℤ, F (constsOf W.P) (zcomb (vecOf k b.s.n) b.s.shF) = 0 := fun k => by
+    have : zcomb (vecOf k b.s.n) b.s.shF = 0 :=
+      Finset.sum_eq_zero fun j _ => by rw [W.hsh j, mul_zero]
+    rw [this, F_zero]
+  have hLreal : ∀ ent ∈ Lg, ent.a cf.σ ∈ (constsOf W.P).A ∧ F (constsOf W.P) (ent.a cf.σ) ∈ S.A :=
+    fun ent hent => ⟨(hLfacts ent hent).1, by
+      rw [(constsOf_F W.P (hLfacts ent hent).1).2]; exact (hLfacts ent hent).2.2.1⟩
+  have hrwL : ∀ N k m b₀, a = .rwL N k m → e₀.subterms[p]? = some (.log b₀) →
+      rwLComb (P0 := constsOf W.P) I.P cf.σ Lg k m ∈ S.A ∨
+        rwLComb (P0 := constsOf W.P) I.P cf.σ Lg k m = (N : L) * S.Lg (b₀.eval κ'' S X) := by
+    intro N k m b₀ _ _
+    left
+    unfold rwLComb
+    rw [hIP, hzsh k, sub_zero]
+    exact S.A.add_mem (hzθ k) (combA_real cf.σ Lg hLreal m).2
+  generalize hs' : b'.s = s' at hv
+  have hV := (visitC_ok ha hv).2
+  obtain ⟨I', ⟨hnle, hth⟩, hnθ⟩ := SpecInvR.visit hι hcomp hdef hP0 (led_visit W C hcomp hLfacts) hV
+    W.hshl hshA hnew I hrwL
+  rw [hIP] at hth hnθ
+  have hshb' : shadow κ'' S X e₀ s b'.epos b'.anns =
+      shStep κ'' S X e₀ s (if new then b.epos ++ [p] else b.epos)
+        (shadow κ'' S X e₀ s b.epos b.anns) (p, a) := by
+    rw [hep, hanns]; exact shadow_step κ'' S X e₀ s b.epos b.anns p a hpos new
+  -- the epos invariant
+  have hepos' : b'.epos.length = b'.L.length := by
+    rw [hep, hLb']
+    rcases hLg with ⟨rfl, rfl⟩ | ⟨rfl, e, vv, rfl, -⟩
+    · exact hepos
+    · simp [hepos]
+  refine ⟨?_, hepos'⟩
+  -- a set-shaped visit: the shadow's generators unchanged; its entries unchanged or one more
+  have hkeep : (∀ h, a ≠ .genL h) → (∀ d c q m, a ≠ .genE d c q m) →
+      ((shadow κ'' S X e₀ s b'.epos b'.anns).th = (shadow κ'' S X e₀ s b.epos b.anns).th ∧
+        (shadow κ'' S X e₀ s b'.epos b'.anns).rd = (shadow κ'' S X e₀ s b.epos b.anns).rd) ∧
+      (((shadow κ'' S X e₀ s b'.epos b'.anns).ent = (shadow κ'' S X e₀ s b.epos b.anns).ent ∧
+          b'.L = b.L) ∨
+        ∃ e vv, (shadow κ'' S X e₀ s b'.epos b'.anns).ent =
+            (shadow κ'' S X e₀ s b.epos b.anns).ent ++ [vv] ∧
+          b'.L = b.L ++ [e] ∧ LvlK.cst b.s.n (e.a cf.σ) ∈ W.P.A ∧ LvlK.cst b.s.n (e.b cf.σ) ∈ W.P.A ∧
+          F W.P (LvlK.cst b.s.n (e.a cf.σ)) = vv.1 ∧ F W.P (LvlK.cst b.s.n (e.b cf.σ)) = vv.2 ∧
+          vv.1 ∈ S.A ∧ S.E vv.1 = vv.2) := by
+    intro hnL hnE
+    rw [hshb', hLb']
+    rcases hLg with ⟨rfl, rfl⟩ | ⟨rfl, e, vv, rfl, h1, h2, h3, h4⟩
+    · have hnc : ¬ (b.epos.getD (shadow κ'' S X e₀ s b.epos b.anns).ent.length (p + 1) = p) := by
+        rw [hcnt, ← hepos]
+        exact fun h' => by simpa using (created_iff b.epos b.epos.length p rfl false).mp h'
+      simp only [if_false, Bool.false_eq_true]
+      rw [shStep_keep s b.epos _ p a hnL hnE hnc]
+      simp
+    · simp only [ite_true]
+      exact ⟨⟨h2, h3⟩, .inr ⟨e, vv, h1, rfl, h4⟩⟩
+  -- a push-shaped visit creates no entry
+  have hnonew : (∀ h, a = .genL h → new = false) ∧ (∀ d c q m, a = .genE d c q m → new = false) := by
+    constructor
+    all_goals
+      intros
+      subst a
+      rcases hLg with ⟨h, -⟩ | ⟨-, e, vv, -, h1, -⟩
+      · exact h
+      · exfalso
+        have hl := congrArg List.length h1
+        simp [shStep] at hl
+  cases hV
+  case genL b₁ vb hv0 hh hn hb =>
+    have hnf := hnonew.1 hh rfl
+    subst hnf
+    have hh0 := hgL hh rfl
+    subst hh0
+    obtain ⟨node₀, hn₀, he⟩ := getElem?_subterms_mapC hι hn
+    cases node₀ <;> simp [ExprK.mapC] at he
+    rename_i b₀
+    subst he
+    have hP : b₀.eval κ'' S X ∈ S.P := hdef _ (List.mem_of_getElem? hn₀)
+    have hτ := hnθ (Nat.lt_succ_self _)
+    simp only [thNew, getD_of_getElem?K hn₀, F_zero, add_zero] at hτ
+    have hch : chAct κ'' S X e₀ p = b₀.eval κ'' S X := by
+      simp only [chAct, getD_of_getElem?K hn₀]
+    rcases hLg with ⟨-, hLL⟩ | ⟨h, -⟩
+    · refine W_push W C hcomp I' (fun j => hth j) hτ (S.Lg_mem _ hP) b' hs' ?_ (hLb'.trans hLL)
+      rw [hshb']
+      simp [shStep, hch, S.E_Lg _ hP]
+    · cases h
+  case genE b₁ vb d c q m hn hb hd hlen hq =>
+    have hnf := hnonew.2 d c q m rfl
+    subst hnf
+    obtain ⟨node₀, hn₀, he⟩ := getElem?_subterms_mapC hι hn
+    cases node₀ <;> simp [ExprK.mapC] at he
+    rename_i b₀
+    subst he
+    have hAS : b₀.eval κ'' S X ∈ S.A := hdef _ (List.mem_of_getElem? hn₀)
+    rcases hLg with ⟨-, hLL⟩ | ⟨h, -⟩
+    swap; · cases h
+    subst hLL
+    have hτ := hnθ (Nat.lt_succ_self _)
+    simp only [thNew, getD_of_getElem?K hn₀] at hτ
+    have hch : chAct κ'' S X e₀ p = b₀.eval κ'' S X := by
+      simp only [chAct, getD_of_getElem?K hn₀]
+    -- `q` is the ledger combination (no shifts), read as the shadow's sum
+    have hqc : q = combA cf.σ b.L m := by
+      have := shK_zero W.hsh W.hshl c hlen.1
+      rw [← hq, this, sub_zero]
+    have hcr := comb_read W.P cf.σ b.L (shadow κ'' S X e₀ s b.epos b.anns).ent hcnt
+      (fun i hi => by
+        obtain ⟨h1, h2, h3, h4, h5, h6⟩ := W.hled i hi
+        refine ⟨h1, h2, h3, h4, ?_⟩
+        rw [← h4, ← h6]; exact S.P_ne_zero _ (S.E_mem _ h5)) m
+    have hqv : F (constsOf W.P) q = zsum m ((shadow κ'' S X e₀ s b.epos b.anns).ent.map (·.1)) := by
+      rw [hqc, (constsOf_F W.P hcr.1).2, hcr.2.1]
+    have hzc : (zcomb (vecOf c b.s.n) fun j => F W.P (b.s.T.theta j)) =
+        zsum c (shadow κ'' S X e₀ s b.epos b.anns).th := by
+      rw [← zcomb_vecOf c _ hlen.1 W.hlen.1]
+      congr 1; funext j; exact (W.hθ j).2.2.1
+    have hqA : F (constsOf W.P) q ∈ S.A := by
+      rw [hqc]; exact (combA_real cf.σ b.L (fun ent hent => by
+        obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp hent
+        obtain ⟨h1, -, -, -, h5, -⟩ := W.hled i hi
+        exact ⟨h1, by rw [(constsOf_F W.P h1).2]; exact h5⟩) m).2
+    have hτA : (b₀.eval κ'' S X - F (constsOf W.P) q +
+        zcomb (vecOf c b.s.n) fun j => F W.P (b.s.T.theta j)) / (d : L) ∈ S.A :=
+      hdiv _ (S.A.add_mem (S.A.sub_mem hAS hqA) (hzθ c)) d (Nat.pos_of_ne_zero hd)
+    refine W_push W C hcomp I' (fun j => hth j) hτ hτA b' hs' ?_ hLb'
+    rw [hshb']
+    simp only [Bool.false_eq_true, ite_false, shStep, hch]
+    rw [hqv, hzc]
+    simp
+  all_goals
+    exact W_set W C hcomp I' (fun j => hth j) b' hs'
+      (hkeep (by intro h hh; cases hh) (by intro d c q m hh; cases hh)).1
+      (hkeep (by intro h hh; cases hh) (by intro d c q m hh; cases hh)).2
+
+end Dispatch
 
 end Risch.TB.W0
