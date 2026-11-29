@@ -1105,6 +1105,7 @@ import Risch.TB.Pure
 import Risch.TB.Real4
 import Risch.TB.ArgI
 import Risch.TB.PureM
+import Risch.TB.Sat
 import Risch.TB.Real
 import Risch.TB.Builder
 import Risch.TB.Interface
