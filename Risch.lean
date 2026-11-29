@@ -875,6 +875,8 @@ import Risch.G5.K.CompleteDefs
 import Risch.G5.K.CompleteBasic
 import Risch.G5.K.RedInt
 import Risch.G5.K.RedGood2
+import Risch.G5.K.CompRep
+import Risch.G5.K.CompExtRep
 import Risch.NonVac.Algebraic
 import Risch.NonVac.Defs
 import Risch.NonVac.Ev
