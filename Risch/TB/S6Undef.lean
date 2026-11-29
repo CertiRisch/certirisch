@@ -45,7 +45,7 @@ theorem bstep_undef_anns {rn : BRun K} {sub : List (ExprK K)} {sub0 : List (Expr
     | exact (apply_ne_undef h).elim
     | (have hfold' : List.foldl (pushF cf sub sub0 p rn) _ _ = BR.go _ := ‹List.foldl _ _ _ = _›
        obtain rfl := logRw_fail_st h
-       obtain ⟨⟨R, hR⟩, -⟩ := pushF_fold_noW (cf := cf) _ _ p rn _ _ _ hfold'
+       obtain ⟨⟨R, hR, -⟩, -⟩ := pushF_fold_noW (cf := cf) _ _ p rn _ _ _ hfold'
        exact ⟨R, hR⟩)
     | exact (pushF_fold_ne_undef (cf := cf) _ _ p rn _ _ bf (by intro b h'; cases h') h).elim
 
@@ -165,7 +165,7 @@ theorem buildFQ_undefined (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k))
     (fun t s s' hag => Gsym_agree _ t s s' hag) _
   have hP0 := fun σ hσc hσJ => hP0_FQ k (nEL e₀) ((algebraMap ℂ (M (r : ℂ))).comp κ) hκc σ hσc hσJ
   have hsc := symbols_const (cf := cfFQ rep k (nEL e₀)) hι (expC (cS r) hdivS) (compat_expC hdivS)
-    (fun _ h => h) hloc hshift (X_deriv _) hP0 (some []) hWF
+    hdivS hloc hshift (X_deriv _) hP0 (some []) hWF
     (hNJ.trans hJt) s hsl (fun t ht => hs t (hsl ▸ ht))
   obtain ⟨P0, hι0, hσ0⟩ := hP0 s hsc (fun i hi => List.getD_eq_default _ _ (by
     have h4 := hNJ.trans hJt
@@ -173,8 +173,8 @@ theorem buildFQ_undefined (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k))
     rw [hsl]; omega))
   obtain ⟨W0⟩ := init_WInv (cf := cfFQ rep k (nEL e₀)) (e₀ := e₀) (expC (cS r) hdivS) (X_deriv _)
     hι0 hσ0 (some [])
-  obtain ⟨⟨WF⟩, -⟩ := walk_W hι (compat_expC hdivS) (fun _ h => h)
-    hloc hshift s _ _ W0 rfl (by intro pa hpa; cases hpa) List.pairwise_lt_range hWF
+  obtain ⟨⟨WF⟩, -⟩ := walk_W hι (compat_expC hdivS) hdivS
+    hloc hshift s _ _ W0 (fun pa hpa => by cases hpa) rfl (by intro pa hpa; cases hpa) List.pairwise_lt_range hWF
     (fun t _ ht => hs t (hsl ▸ ht))
   exact bstep_undef_W hι hloc (compat_expC hdivS) (fun _ h => h) WF h1.symm hWf
 
