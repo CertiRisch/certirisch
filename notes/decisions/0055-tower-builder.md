@@ -1988,6 +1988,22 @@ byte-identical to the extended rule's run (`spike3`), and all nine files exit 0.
 rewrites the reason of an `undefined` refusal. No family or sample entry refuses `undefined`, so
 no answer changes.
 
+#### Two probes on option (A) and argument (i) (`0055-draft/s2b/Probe8.lean`, `Probe9.lean`)
+
+- **Probe8.** `inv(exp(½·log(x²)) − x)` is `sfIn` and now builds (`ok`). The builder before
+  alternative (4) (`96e3628c`) refused it `undefined`, although the input is defined at `r < 0`;
+  this is the sign issue that alternative (4) fixed. `inv(x − x)` is `sfIn` and still refuses
+  `undefined` (an honest control). Off-`sfIn` inputs built around `log(x + eˣ)` did not finish within
+  900 s, so there is no machine-checked guard yet for (A)'s new exit.
+- **Probe9, a check of argument (i)'s step 1.** Step 1 says a log argument has only exp generators.
+  The candidate was `exp(½·log((x − 1)/log x))`, whose log argument involves the log generator
+  `log x`. The split then pushes witness generators for both `x − 1` and `log x`, and both vanish at
+  `r = 1`. But the input is **not** `sfIn` (`sfIn = false`; the run answers
+  `outOfScope "not sfIn"`), so it is no counterexample. This matches step 1: a log generator's value
+  is `S`-shaped (symbol-free plus a constant), its inverse makes the product `T`-shaped, and `log` of
+  a `T` value is outside `sfIn`. The lesson on checking `sfIn` first was applied before anything was
+  reported.
+
 #### The re-basing fallback's sample run (finished)
 
 This is the 200-entry sample (seed 55; `p2s_s2b.py`, `--no-lock` correctness mode) on the fallback
