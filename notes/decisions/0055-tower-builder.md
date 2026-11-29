@@ -3321,6 +3321,16 @@ which it needs, are both proved now.
 The merge waits for the lead's sign-off on these trust-base changes. 2b-ii-b's branch contains
 2b-ii-a′'s commits, whose gate is held for main's `test_k0_wrappers.py` limit.
 
+#### The lead's sign-off of 2b-ii-b's statement check (2026-11-29), verbatim
+
+> Signed off: Test/Adr55Statements.lean with TB-S8 as a theorem (no
+> stated propositions remain), the two new controls, the generator
+> change, lemma-map row RISCH-0055-6. Gate adr55-stage2biib after the
+> 2b-ii-a′ re-gate lands (merge main in first). Then build TB-S9, the
+> interface instance towerBuilderFQ from TB-S6 and TB-S8, with its pin,
+> completing ADR 0055; stop for trust-base sign-off before its gate.
+> Update the status table at each gate.
+
 ## Signed off (2026-11-25): the confirmation of TB-S12 and the fixes before stage 2
 
 ### The lead's decision on v5's confirmation (2026-11-25), verbatim
