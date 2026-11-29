@@ -871,6 +871,20 @@ theorem div_mem_S (hdiv : ∀ a ∈ S.A, ∀ d : ℕ, 0 < d → a / (d : L) ∈ 
   · rw [Nat.cast_zero, div_zero]; exact S.A.zero_mem
   · exact hdiv a ha d hd
 
+/-- **The new entry's value** (rule-free): if the step adds a ledger entry, the shadow (with the
+symbols padded below it) has it, and its symbol's value is `E` or `Lg` of a constant's specialized
+value. -/
+def NewVal {b : BSt K₀ K} (W : WInv cf κ'' S X e₀ s b) (b' : BSt K₀ K) : Prop :=
+  ∀ hi : b.L.length < b'.L.length,
+    b.L.length < (shadow κ'' S X e₀ (padTo s b.L.length) b'.epos b'.anns).ent.length ∧
+    ∃ c : K, LvlK.cst b.s.n c ∈ W.P.A ∧
+      ((F W.P (LvlK.cst b.s.n c) ∈ S.A ∧ symVal S (b'.L[b.L.length]'hi)
+          ((shadow κ'' S X e₀ (padTo s b.L.length) b'.epos b'.anns).ent.getD b.L.length (0, 0)) =
+            S.E (F W.P (LvlK.cst b.s.n c))) ∨
+       (F W.P (LvlK.cst b.s.n c) ∈ S.P ∧ symVal S (b'.L[b.L.length]'hi)
+          ((shadow κ'' S X e₀ (padTo s b.L.length) b'.epos b'.anns).ent.getD b.L.length (0, 0)) =
+            S.Lg (F W.P (LvlK.cst b.s.n c))))
+
 /-- **A new exp entry** (`newE`): its constant `(q + Σkh)/d` reads `(b̂ − Σkθ̂)/d`, the shadow's value,
 and its symbol `E` of it (by the symbol values' rule). -/
 theorem newE_W (hι : Function.Injective cf.ι) (C : CExp L) (hcomp : Compat S C)
@@ -886,14 +900,17 @@ theorem newE_W (hι : Function.Injective cf.ι) (C : CExp L) (hcomp : Compat S C
     {ev : List (ℕ × List ℚ × ℕ × ℕ)} {base : List (Piece K × Bool)}
     (hap : b.apply cf (e₀.mapC cf.ι).subterms e₀.subterms p (.rwE k m)
       (b.L ++ [.expK b.L.length a]) a0 gen ev (b.epos ++ [p]) base = .go b')
-    (hR' : ∀ hi : b.L.length < b'.L.length,
+ :
+    NewVal W b' ∧ ((∀ hi : b.L.length < b'.L.length,
       b.L.length < (shadow κ'' S X e₀ (padTo s b.L.length) b'.epos b'.anns).ent.length →
       s.getD b.L.length 0 = symVal S (b'.L[b.L.length]'hi)
-        ((shadow κ'' S X e₀ (padTo s b.L.length) b'.epos b'.anns).ent.getD b.L.length (0, 0))) :
-    Nonempty (WInv cf κ'' S X e₀ s b') ∧ b'.epos.length = b'.L.length := by
+        ((shadow κ'' S X e₀ (padTo s b.L.length) b'.epos b'.anns).ent.getD b.L.length (0, 0))) →
+    Nonempty (WInv cf κ'' S X e₀ s b') ∧ b'.epos.length = b'.L.length) := by
   have _ : CharZero L := (RingHom.charZero_iff κ''.injective).mp inferInstance
-  have hR : s.getD b.L.length 0 = S.E ((chAct κ'' S X e₀ p -
-      zsum k (shadow κ'' S X e₀ s b.epos b.anns).th) / (d : L)) := by
+  have hNV0 : (shadow κ'' S X e₀ (padTo s b.L.length) b'.epos b'.anns).ent =
+        (shadow κ'' S X e₀ s b.epos b.anns).ent ++
+        [((chAct κ'' S X e₀ p - zsum k (shadow κ'' S X e₀ s b.epos b.anns).th) / (d : L),
+          (padTo s b.L.length).getD b.L.length 0)] ∧ b'.L = b.L ++ [.expK b.L.length a] := by
     have hcnt : (shadow κ'' S X e₀ s b.epos b.anns).ent.length = b.L.length := W.hlen.2.2
     have hcr : (b.epos ++ [p]).getD b.L.length (p + 1) = p := (created_iff b.epos _ p hep true).mpr rfl
     have hb'L : b'.L = b.L ++ [.expK b.L.length a] := (apply_fields hap).2.2
@@ -908,10 +925,18 @@ theorem newE_W (hι : Function.Injective cf.ι) (C : CExp L) (hcomp : Compat S C
         show b.epos ++ [p] = if true then b.epos ++ [p] else b.epos from rfl,
         shadow_step κ'' S X e₀ _ b.epos b.anns p _ hpos true, hpad]
       simp only [ite_true, shStep, hcnt, hcr, hm, Int.cast_natCast]
-    have := hR' (by rw [hb'L]; simp) (by rw [hb'sh]; simp [hcnt])
-    simp only [hb'L, List.getElem_append_right (le_refl _), Nat.sub_self, List.getElem_cons_zero,
-      hb'sh, List.getD_append_right _ _ _ _ (le_of_eq hcnt), hcnt, List.getD_cons_zero, symVal] at this
-    exact this
+    exact ⟨hb'sh, hb'L⟩
+  obtain ⟨hb'sh, hb'L⟩ := hNV0
+  have hcnt0 : (shadow κ'' S X e₀ s b.epos b.anns).ent.length = b.L.length := W.hlen.2.2
+  have hsymV : ∀ hi : b.L.length < b'.L.length, symVal S (b'.L[b.L.length]'hi)
+      ((shadow κ'' S X e₀ (padTo s b.L.length) b'.epos b'.anns).ent.getD b.L.length (0, 0)) =
+      S.E ((chAct κ'' S X e₀ p - zsum k (shadow κ'' S X e₀ s b.epos b.anns).th) / (d : L)) := by
+    intro hi
+    rw [List.getElem_of_eq hb'L, List.getElem_append_right (le_refl _)]
+    simp only [Nat.sub_self, List.getElem_cons_zero, hb'sh,
+      List.getD_append_right _ _ _ _ (le_of_eq hcnt0), hcnt0, List.getD_cons_zero, symVal]
+  have hlen' : b.L.length < (shadow κ'' S X e₀ (padTo s b.L.length) b'.epos b'.anns).ent.length := by
+    rw [hb'sh]; simp [hcnt0]
   obtain ⟨node₀, hn₀, he⟩ := getElem?_subterms_mapC hι hn
   cases node₀ <;> simp [ExprK.mapC] at he
   rename_i b₀
@@ -949,6 +974,12 @@ theorem newE_W (hι : Function.Injective cf.ι) (C : CExp L) (hcomp : Compat S C
     rw [hch, ← hzc]
     exact S.A.sub_mem hAS (S.A.sum_mem fun j _ => by
       rw [← zsmul_eq_mul]; exact S.A.zsmul_mem (W.hθ j).2.2.2.2.1 _)
+  refine ⟨fun hi => ⟨hlen', a, haF.1, .inl ⟨by rw [haF.2]; exact hvvA, by rw [hsymV hi, haF.2]⟩⟩,
+    fun hR' => ?_⟩
+  have hR : s.getD b.L.length 0 = S.E ((chAct κ'' S X e₀ p -
+      zsum k (shadow κ'' S X e₀ s b.epos b.anns).th) / (d : L)) := by
+    have hi : b.L.length < b'.L.length := by rw [hb'L]; simp
+    rw [hR' hi hlen', hsymV hi]
   refine apply_W hι C hcomp hdiv hdef W true (by exact hap) (fun u h hh => by cases hh)
     (fun h hh => by cases hh) hpos hep (.inr ⟨rfl, .expK b.L.length a,
       ((chAct κ'' S X e₀ p - zsum k (shadow κ'' S X e₀ s b.epos b.anns).th) / (d : L),
@@ -1044,11 +1075,12 @@ theorem logRw_W (hι : Function.Injective cf.ι) (C : CExp L) (hcomp : Compat S 
     {p : ℕ} (hpos : ∀ pa ∈ b.anns, pa.1 ≠ p) {c : ExprK K}
     (hn : (e₀.mapC cf.ι).subterms[p]? = some (.log c))
     (h : bstep.logRw cf (e₀.mapC cf.ι).subterms e₀.subterms b p c = .go b')
-    (hR : ∀ hi : b.L.length < b'.L.length,
+ :
+    NewVal W b' ∧ ((∀ hi : b.L.length < b'.L.length,
       b.L.length < (shadow κ'' S X e₀ (padTo s b.L.length) b'.epos b'.anns).ent.length →
       s.getD b.L.length 0 = symVal S (b'.L[b.L.length]'hi)
-        ((shadow κ'' S X e₀ (padTo s b.L.length) b'.epos b'.anns).ent.getD b.L.length (0, 0))) :
-    Nonempty (WInv cf κ'' S X e₀ s b') ∧ b'.epos.length = b'.L.length := by
+        ((shadow κ'' S X e₀ (padTo s b.L.length) b'.epos b'.anns).ent.getD b.L.length (0, 0))) →
+    Nonempty (WInv cf κ'' S X e₀ s b') ∧ b'.epos.length = b'.L.length) := by
   have _ : CharZero L := (RingHom.charZero_iff κ''.injective).mp inferInstance
   unfold bstep.logRw at h
   dsimp only at h
@@ -1068,7 +1100,8 @@ theorem logRw_W (hι : Function.Injective cf.ι) (C : CExp L) (hcomp : Compat S 
   have ha : ∀ u hh, a ≠ .genW u hh := fun u hh h' => by rw [hrw] at h'; cases h'
   have hgL : ∀ hh, a = .genL hh → hh = 0 := fun hh h' => by rw [hrw] at h'; cases h'
   rcases logConstAnn_cases hl with ⟨rfl, rfl⟩ | ⟨rfl, N, k, m, κ0, rfl, hml, hmi, rfl⟩
-  · exact apply_W hι C hcomp hdiv hdef W false h ha hgL hpos hep (.inl ⟨rfl, rfl⟩)
+  · exact ⟨fun hi => absurd hi (by rw [(apply_fields h).2.2]; exact lt_irrefl _),
+      fun _ => apply_W hι C hcomp hdiv hdef W false h ha hgL hpos hep (.inl ⟨rfl, rfl⟩)⟩
   -- a new log entry: read `κ₀` off the visit's own check
   obtain ⟨node₀, hn₀, he⟩ := getElem?_subterms_mapC hι hn
   cases node₀ <;> simp [ExprK.mapC] at he
@@ -1165,19 +1198,26 @@ theorem logRw_W (hι : Function.Injective cf.ι) (C : CExp L) (hcomp : Compat S 
         (shadow κ'' S X e₀ s b.epos b.anns).ent ++ [(s.getD b.L.length 0, bval)]⟩ := by
     simp only [shStep, hcnt, hcr', ite_true, hbval]
   -- the symbol's value, from the rule
+  have hb'L : b'.L = b.L ++ [.logK b.L.length 1 κ0 false] := (apply_fields h).2.2
+  have hpad : shadow κ'' S X e₀ (padTo s b.L.length) b.epos b.anns = shadow κ'' S X e₀ s b.epos b.anns :=
+    (fold_agree κ'' S X e₀ s _ b.L.length (fun i hi => (padTo_getD s _ i hi).symm) b.epos b.anns
+      ⟨[], [], []⟩ (le_of_eq W.hlen.2.2)).symm
+  have hb'sh : (shadow κ'' S X e₀ (padTo s b.L.length) b'.epos b'.anns).ent =
+      (shadow κ'' S X e₀ s b.epos b.anns).ent ++ [((padTo s b.L.length).getD b.L.length 0, bval)] := by
+    rw [apply_epos h, (apply_fields h).2.1, shadow_step κ'' S X e₀ _ b.epos b.anns p _ hpos true, hpad]
+    simp only [ite_true, shStep, hcnt, hcr', ite_true, hbval]
+  have hsymV : ∀ hi : b.L.length < b'.L.length, symVal S (b'.L[b.L.length]'hi)
+      ((shadow κ'' S X e₀ (padTo s b.L.length) b'.epos b'.anns).ent.getD b.L.length (0, 0)) = S.Lg bval := by
+    intro hi
+    rw [List.getElem_of_eq hb'L, List.getElem_append_right (le_refl _)]
+    simp only [Nat.sub_self, List.getElem_cons_zero, hb'sh,
+      List.getD_append_right _ _ _ _ (le_of_eq hcnt), hcnt, List.getD_cons_zero, symVal]
+  have hlen' : b.L.length < (shadow κ'' S X e₀ (padTo s b.L.length) b'.epos b'.anns).ent.length := by
+    rw [hb'sh]; simp [hcnt]
+  refine ⟨fun hi => ⟨hlen', κ0, hκ0, .inr ⟨by rw [hκF]; exact hbP, by rw [hsymV hi, hκF]⟩⟩, fun hR => ?_⟩
   have hsv : s.getD b.L.length 0 = S.Lg bval := by
-    have hb'L : b'.L = b.L ++ [.logK b.L.length 1 κ0 false] := (apply_fields h).2.2
-    have hpad : shadow κ'' S X e₀ (padTo s b.L.length) b.epos b.anns = shadow κ'' S X e₀ s b.epos b.anns :=
-      (fold_agree κ'' S X e₀ s _ b.L.length (fun i hi => (padTo_getD s _ i hi).symm) b.epos b.anns
-        ⟨[], [], []⟩ (le_of_eq W.hlen.2.2)).symm
-    have hb'sh : (shadow κ'' S X e₀ (padTo s b.L.length) b'.epos b'.anns).ent =
-        (shadow κ'' S X e₀ s b.epos b.anns).ent ++ [((padTo s b.L.length).getD b.L.length 0, bval)] := by
-      rw [apply_epos h, (apply_fields h).2.1, shadow_step κ'' S X e₀ _ b.epos b.anns p _ hpos true, hpad]
-      simp only [ite_true, shStep, hcnt, hcr', ite_true, hbval]
-    have := hR (by rw [hb'L]; simp) (by rw [hb'sh]; simp [hcnt])
-    simp only [hb'L, List.getElem_append_right (le_refl _), Nat.sub_self, List.getElem_cons_zero,
-      hb'sh, List.getD_append_right _ _ _ _ (le_of_eq hcnt), hcnt, List.getD_cons_zero, symVal] at this
-    exact this
+    have hi : b.L.length < b'.L.length := by rw [hb'L]; simp
+    rw [hR hi hlen', hsymV hi]
   obtain ⟨hs1, hs2⟩ := W.hsym b.L.length
   refine apply_W hι C hcomp hdiv hdef W true h ha hgL hpos hep
     (.inr ⟨rfl, .logK b.L.length 1 κ0 false, (s.getD b.L.length 0, bval), rfl, ?_, ?_, ?_, ?_⟩)
@@ -1247,12 +1287,12 @@ theorem bstep_W (hι : Function.Injective cf.ι) (C : CExp L) (hcomp : Compat S 
     (hdef : ∀ s' ∈ e₀.subterms, s'.LocalOK κ'' S X) {rn : BRun K} (hshift : rn.shift = [])
     {b b' : BSt K₀ K} (W : WInv cf κ'' S X e₀ s b) (hep : b.epos.length = b.L.length) {p : ℕ}
     (hpos : ∀ pa ∈ b.anns, pa.1 ≠ p)
-    (h : bstep cf rn (e₀.mapC cf.ι).subterms e₀.subterms b p = .go b') (hnoW : hasW b' = false)
-    (hR : ∀ hi : b.L.length < b'.L.length,
+    (h : bstep cf rn (e₀.mapC cf.ι).subterms e₀.subterms b p = .go b') (hnoW : hasW b' = false) :
+    NewVal W b' ∧ ((∀ hi : b.L.length < b'.L.length,
       b.L.length < (shadow κ'' S X e₀ (padTo s b.L.length) b'.epos b'.anns).ent.length →
       s.getD b.L.length 0 = symVal S (b'.L[b.L.length]'hi)
-        ((shadow κ'' S X e₀ (padTo s b.L.length) b'.epos b'.anns).ent.getD b.L.length (0, 0))) :
-    Nonempty (WInv cf κ'' S X e₀ s b') ∧ b'.epos.length = b'.L.length := by
+        ((shadow κ'' S X e₀ (padTo s b.L.length) b'.epos b'.anns).ent.getD b.L.length (0, 0))) →
+    Nonempty (WInv cf κ'' S X e₀ s b') ∧ b'.epos.length = b'.L.length) := by
   have hlk : lookD rn.shift p 0 = 0 := by rw [hshift]; rfl
   unfold bstep at h
   dsimp only at h
@@ -1265,17 +1305,20 @@ theorem bstep_W (hι : Function.Injective cf.ι) (C : CExp L) (hcomp : Compat S 
         exact (‹∀ (d : ℕ) (cv : List ℤ) (q : K) (m : List ℤ), _ = AnnC.genE d cv q m → False› _ _ _ _ hm).elim)
     | skip
   all_goals first
-    | exact apply_W hι C hcomp hdiv hdef W false h (fun u hh h' => by cases h')
-        (fun hh h' => by simp only [reduceCtorEq, AnnC.genL.injEq] at h' <;> (rw [← h']; exact hlk))
-        hpos hep (.inl ⟨rfl, rfl⟩)
-    | exact logRw_W hι C hcomp hdiv hdef W hep hpos ‹_› h hR
+    | exact ⟨fun hi => absurd hi (by rw [(apply_fields h).2.2]; exact lt_irrefl _),
+        fun _ => apply_W hι C hcomp hdiv hdef W false h (fun u hh h' => by cases h')
+          (fun hh h' => by simp only [reduceCtorEq, AnnC.genL.injEq] at h' <;> (rw [← h']; exact hlk))
+          hpos hep (.inl ⟨rfl, rfl⟩)⟩
+    | exact logRw_W hι C hcomp hdiv hdef W hep hpos ‹_› h
     | exact newE_W hι C hcomp hdiv hdef W hep hpos ‹_› ‹_› (by simp) ‹_› _
-        (by simp [unitV, List.getD_eq_getElem?_getD]) rfl h hR
+        (by simp [unitV, List.getD_eq_getElem?_getD]) rfl h
     | skip
   -- the exp generator, then its radical as a base piece (which the invariant does not read)
   all_goals first
     | (cases h
        have hap := ‹BSt.apply _ _ _ _ _ _ _ _ (some true) _ _ _ = BR.go _›
+       have hL0 := (apply_fields hap).2.2
+       refine ⟨fun hi => absurd hi (by show ¬ b.L.length < _; rw [hL0]; exact lt_irrefl _), fun _ => ?_⟩
        obtain ⟨⟨W'⟩, he'⟩ := apply_W hι C hcomp hdiv hdef W false hap
          (fun u hh h' => by
            rcases try_genE ‹(_ <|> _) = some _› with ⟨m, hm⟩ | ⟨m, hm⟩ <;> (rw [hm] at h'; cases h'))
@@ -1295,9 +1338,11 @@ theorem bstep_W (hι : Function.Injective cf.ι) (C : CExp L) (hcomp : Compat S 
       exact hnoW.1
     obtain ⟨-, hno⟩ := pushF_fold_noW (cf := cf) _ _ p rn _ _ bb hfold'
     obtain ⟨h1, h2, h3, h4⟩ := hno hbbW
-    have Wbb : WInv cf κ'' S X e₀ s bb := W.congr h1 h2 h3 h4
-    exact logRw_W hι C hcomp hdiv hdef Wbb (by rw [h4, h3]; exact hep) (by rw [h2]; exact hpos)
-      ‹_› h (by rw [h3]; exact hR)
+    obtain ⟨bs, ba, bL, be, bi, bg, bv, bm, bB⟩ := bb
+    simp only at h1 h2 h3 h4
+    subst h1 h2 h3 h4
+    exact logRw_W (b := ⟨b.s, b.anns, b.L, b.epos, bi, bg, bv, bm, bB⟩) hι C hcomp hdiv hdef
+      (W.congr rfl rfl rfl rfl) hep hpos ‹_› h
 
 end BStepW
 
@@ -1507,8 +1552,8 @@ theorem walk_W (hι : Function.Injective cf.ι) (C : CExp L) (hcomp : Compat S C
         · rw [hR1p pa hpa]; exact hsort'.1 q hq
       have hb'E : ∀ pa ∈ b'.anns, pa.1 ∉ E := fun pa hpa hE' =>
         lt_irrefl _ (hpos' pa hpa _ (hEp _ hE'))
-      obtain ⟨⟨W'⟩, hep'⟩ := bstep_W hι C hcomp hdiv hdef hshift W hep
-        (fun pa hpa h' => lt_irrefl _ (h' ▸ hpos pa hpa p List.mem_cons_self)) h hW'
+      obtain ⟨⟨W'⟩, hep'⟩ := (bstep_W hι C hcomp hdiv hdef hshift W hep
+        (fun pa hpa h' => lt_irrefl _ (h' ▸ hpos pa hpa p List.mem_cons_self)) h hW').2
         (fun hi hlen' => by
           have hF := hfix b.L.length le_rfl (by rw [hLr, List.length_append]; omega)
           rw [hF, Gsym, dif_pos (by rw [hLr, List.length_append]; omega)]
