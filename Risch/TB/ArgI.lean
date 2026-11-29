@@ -1447,4 +1447,36 @@ theorem bstep_QA (hι : Function.Injective φ) (hκ : ∀ c, κ'' c = algebraMap
 
 end StepQ2
 
+section WalkA
+
+open Risch.Analytic
+
+variable {K₀ K : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀] [Field K] [DecidableEq K]
+  [CharZero K] [ConstSpan K] {φ : K₀ →+* K} {z₀ : ℂ} {κ'' : K₀ →+* M z₀} {S : ExpLog (M z₀)}
+  {e₀ : ExprK K₀}
+
+/-- **L3 with argument (i) discharged**: in class, at a point where `S.P` is analytic and nonzero,
+pass 1 (no tower rescale) is realized up to its last `go` state, from any initial state of a pass. -/
+theorem walk_riA (hι : Function.Injective φ) (κ : K₀ →+* ℂ)
+    (hκ : ∀ c, κ'' c = algebraMap ℂ (M z₀) (κ c)) (hSP : ∀ y ∈ S.P, ANZ y)
+    (hdef : e₀.Defined κ'' S (X z₀)) (hsf : ∀ y ∈ e₀.subterms, (sfShape y).2 = true)
+    (hcst : ∀ c, ExprK.cst c ∈ (e₀.mapC φ).subterms → ∃ c₀, c = φ c₀)
+    {cf : BCfg K₀ K} {rn : BRun K} (hscale : rn.scale = []) (hlc : rn.lc = []) (ps : List ℕ)
+    (b : BSt K₀ K) (hs : b.s = StC.init) (hb : b.base = []) :
+    Nonempty (RI φ κ'' S e₀ (W0.lastGo cf rn (e₀.mapC φ).subterms e₀.subterms ps b).s) := by
+  have hκ' : ∀ c, (κ'' c)′ = 0 := fun c => by rw [hκ]; exact const_deriv z₀ _
+  obtain ⟨b0, a0, L0, ep0, ie0, gp0, ev0, m00, bs0⟩ := b
+  simp only at hs hb
+  subst hs hb
+  obtain ⟨I⟩ := RI.init (φ := φ) (S := S) (e₀ := e₀) hκ'
+  exact walk_ri hι hκ' hdef hsf hcst hscale hlc (QA φ κ z₀ e₀)
+    (fun b b' p I hS hQ h => bstep_QA hι hκ hSP hdef hsf hcst I hS hQ h)
+    (fun b I hS hQ p c v hn hg h0 hsp u hu =>
+      ((split_arg hι κ hκ hSP hdef hsf I hS hQ.1 hQ.2.1 hn hg h0 hsp).2 u hu).imp
+        (fun ⟨a, ha, hnv⟩ => ha ▸ witOK_of_NV κ hκ hnv) id)
+    ps _ I ⟨⟨_, TLift.base⟩, fun pv h => by cases h⟩ (fun e he => by cases he) IsRegularTowerK.base
+    ⟨ShOK.init _, ⟨fun e he => by simp at he, fun e he => by simp at he⟩⟩
+
+end WalkA
+
 end Risch.TB.AI

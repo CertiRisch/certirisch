@@ -1277,6 +1277,7 @@ theorem bstep_go_ri (hι : Function.Injective φ) (hκ : ∀ c, (κ'' c)′ = 0)
     {p : ℕ} (I : RI φ κ'' S e₀ b.s) (hS : SInv φ (e₀.mapC φ).subterms b.s) (hB : BL φ b)
     (hT : IsRegularTowerK b.s.T)
     (hArg : ∀ c v, (e₀.mapC φ).subterms[p]? = some (.log c) → b.s.get (posOf (e₀.mapC φ).subterms c) = some v →
+      v ≠ 0 → spanQS b.s.T.w (b.s.T.D v / v) = none →
       ∀ u ∈ (splitIn b.base (decompLv b.s.n v).1).2, WitOK φ κ'' S e₀ u ∨ CovX b.s.T u)
     (h : bstep cf rn (e₀.mapC φ).subterms e₀.subterms b p = .go b') :
     Nonempty (RI φ κ'' S e₀ b'.s) := by
@@ -1330,7 +1331,8 @@ theorem bstep_go_ri (hι : Function.Injective φ) (hκ : ∀ c, (κ'' c)′ = 0)
       (by exact fun u hu => ⟨by
         rw [hws] at hu
         obtain ⟨pc, hpc, rfl⟩ := List.mem_map.mp hu
-        exact ⟨pc.1, pc.2, rfl, (g2 pc hpc).1, (g2 pc hpc).2⟩, hArg _ _ hn hg u hu⟩)
+        exact ⟨pc.1, pc.2, rfl, (g2 pc hpc).1, (g2 pc hpc).2⟩,
+          hArg _ _ hn hg (by assumption) ‹spanQS _ (_ / _) = none› u hu⟩)
       (by exact le_rfl) (by exact hS) (by exact hT) (by exact I) hfold'
     exact logRw_ri hι hκ hdef hsf hn I' f1 hS' hT' h
 
@@ -1345,7 +1347,8 @@ theorem walk_ri (hι : Function.Injective φ) (hκ : ∀ c, (κ'' c)′ = 0)
       bstep cf rn (e₀.mapC φ).subterms e₀.subterms b p = .go b' → Q b')
     (hQarg : ∀ b, RI φ κ'' S e₀ b.s → SInv φ (e₀.mapC φ).subterms b.s → Q b →
       ∀ (p : ℕ) (c : ExprK K) (v : LvlK K b.s.n), (e₀.mapC φ).subterms[p]? = some (ExprK.log c) →
-      b.s.get (posOf (e₀.mapC φ).subterms c) = some v →
+      b.s.get (posOf (e₀.mapC φ).subterms c) = some v → v ≠ 0 →
+      spanQS b.s.T.w (b.s.T.D v / v) = none →
       ∀ u ∈ (splitIn b.base (decompLv b.s.n v).1).2, WitOK φ κ'' S e₀ u ∨ CovX b.s.T u) :
     ∀ (ps : List ℕ) (b : BSt K₀ K), RI φ κ'' S e₀ b.s → SInv φ (e₀.mapC φ).subterms b.s → BL φ b →
       IsRegularTowerK b.s.T → Q b →
@@ -1362,7 +1365,7 @@ theorem walk_ri (hι : Function.Injective φ) (hκ : ∀ c, (κ'' c)′ = 0)
     | go b' =>
       dsimp only
       obtain ⟨I'⟩ := bstep_go_ri hι hκ hdef hsf hcst hscale hlc I hS hB hT
-        (fun c v hn hg => hQarg b I hS hQb p c v hn hg) h
+        (fun c v hn hg h0 hsp => hQarg b I hS hQb p c v hn hg h0 hsp) h
       obtain ⟨hS', hB'⟩ := Risch.TB.SF.bstep_go_sinv (φ := φ) rfl hsf' hcst hS hB h
       exact walk_ri hι hκ hdef hsf hcst hscale hlc Q hQ hQarg ps b' I' hS' hB' (bstep_go_rinv hT h)
         (hQ b b' p I hS hQb h)
