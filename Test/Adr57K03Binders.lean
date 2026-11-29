@@ -1,3 +1,32 @@
+import Risch.G5.K.CompMults
+import Risch.G5.K.CompleteDefs
+import Risch.G5.K.CompleteBasic
+import Risch.G5.K.RedInt
+import Risch.G5.K.RedGood2
+import Risch.G5.K.CompRep
+import Risch.G5.K.CompExtRep
+import Risch.G5.K.PlaceWit
+import Risch.G5.K.RedSpecBI
+import Risch.G5.K.RedSpec
+import Risch.G5.K.RedOverPl2
+import Risch.G5.K.CompPlace
+import Risch.G5.K.RedPrim
+import Risch.G5.K.PlaceWitDisc
+import Risch.G5.K.RedPrincipal2
+import Risch.G5.K.RiemRank
+import Risch.G5.K.RiemTaylor
+import Risch.G5.K.RedCard
+import Risch.G5.K.RedDeg
+import Risch.G5.K.RiemTorsRed
+import Risch.G5.K.CompDeg
+import Risch.G5.K.CompRed
+import Risch.G5.K.RiemDAp
+import Risch.G5.K.CompCert
+import Risch.G5.K.CompMath
+import Risch.G5.K.CompCertK
+import Risch.G5.K.WFibre
+import Risch.G5.K.WFibre2
+import Risch.G5.K.WAssembly
 import Risch.G5.K.BaseDisc
 import Risch.G5.K.BasePt
 import Risch.G5.K.Branch
@@ -167,6 +196,104 @@ partial def hasMapBinder (e : Expr) : Bool :=
 
 /-- The binder theorems, with their D-4 class (build notes, class σ table; D-4's A, B, E, O). -/
 def expectedBinders : List (Name × String) := [
+  -- ADR 0058 part A S2 (the 42-module subset; ADR 0057 D-4's classes: A (K0-H5, H6, H8, H9, H9′),
+  -- A∃ (K0-H13, H14, H15), B (evPt_inRσ), σ (kind 1) the rest)
+  (`Risch.G5.K.card_rootsKσ, "σ"),
+  (`Risch.G5.K.close_of_homK, "A"),
+  (`Risch.G5.K.coprime_of_redAσ, "σ"),
+  (`Risch.G5.K.degK_liftDiv_eq_of_principal, "σ"),
+  (`Risch.G5.K.degK_liftDiv_eq_redDiv, "σ"),
+  (`Risch.G5.K.degK_ptsK_eq, "σ"),
+  (`Risch.G5.K.ds1_normsσ, "σ"),
+  (`Risch.G5.K.embAt_compσ, "σ"),
+  (`Risch.G5.K.embAt_evσ, "σ"),
+  (`Risch.G5.K.embAt_rootσ, "σ"),
+  (`Risch.G5.K.eq_dA_of_linEqσ, "σ"),
+  (`Risch.G5.K.eq_zero_of_degK_redDiv, "σ"),
+  (`Risch.G5.K.evK_subσ, "σ"),
+  (`Risch.G5.K.evK_yBσ, "σ"),
+  (`Risch.G5.K.evPt_inRσ, "B"),
+  (`Risch.G5.K.exists_branch_approxσ, "σ"),
+  (`Risch.G5.K.exists_checkK5Rest, "σ"),
+  (`Risch.G5.K.exists_checked_of_resMapK, "A"),
+  (`Risch.G5.K.exists_kmu_equivK, "A∃"),
+  (`Risch.G5.K.exists_placeW_disc_of_ofK, "σ"),
+  (`Risch.G5.K.exists_ptsRed_neσ, "σ"),
+  (`Risch.G5.K.exists_ratPlaceσ, "σ"),
+  (`Risch.G5.K.exists_resFieldK, "A∃"),
+  (`Risch.G5.K.exists_resMap_piK, "A∃"),
+  (`Risch.G5.K.exists_simple_root_Kσ, "σ"),
+  (`Risch.G5.K.exists_simple_root_redσ, "σ"),
+  (`Risch.G5.K.hom_eq_evKK, "A"),
+  (`Risch.G5.K.intPoly_nrmKσ, "σ"),
+  (`Risch.G5.K.intPoly_toKKσ, "σ"),
+  (`Risch.G5.K.ker_red_of_leftInvPσ, "σ"),
+  (`Risch.G5.K.liftDiv_sub, "σ"),
+  (`Risch.G5.K.linEqK_redDivσ, "σ"),
+  (`Risch.G5.K.map_mem_intSR_of_intσ, "σ"),
+  (`Risch.G5.K.map_zLiftσ, "σ"),
+  (`Risch.G5.K.mem_rootsKσ, "σ"),
+  (`Risch.G5.K.natDegree_redPoly_eqσ, "σ"),
+  (`Risch.G5.K.natDegree_redPoly_geσ, "σ"),
+  (`Risch.G5.K.nilP_of_mapσ, "σ"),
+  (`Risch.G5.K.nontorsion_redσ, "σ"),
+  (`Risch.G5.K.nrmK_redPoly_zLiftσ, "σ"),
+  (`Risch.G5.K.nrmK_toKK_zLiftσ, "σ"),
+  (`Risch.G5.K.overPl_card_ofσ, "σ"),
+  (`Risch.G5.K.overPl_iff_root_ofσ, "σ"),
+  (`Risch.G5.K.overPl_of_homK, "A"),
+  (`Risch.G5.K.overPl_rat_eqσ, "σ"),
+  (`Risch.G5.K.pCont_specσ, "σ"),
+  (`Risch.G5.K.pUnitK_of_normσ, "σ"),
+  (`Risch.G5.K.polyInt_of_mapσ, "σ"),
+  (`Risch.G5.K.polyZero_of_mapσ, "σ"),
+  (`Risch.G5.K.primB_coeffσ, "σ"),
+  (`Risch.G5.K.primB_intσ, "σ"),
+  (`Risch.G5.K.primB_pIntK, "σ"),
+  (`Risch.G5.K.primB_pUnitK, "σ"),
+  (`Risch.G5.K.primB_unitσ, "σ"),
+  (`Risch.G5.K.pt_root_injective_ofσ, "σ"),
+  (`Risch.G5.K.ptsRed_applyσ, "σ"),
+  (`Risch.G5.K.ptsRed_nonneg, "σ"),
+  (`Risch.G5.K.ptsRed_onCurveσ, "σ"),
+  (`Risch.G5.K.qInt_addσ, "σ"),
+  (`Risch.G5.K.qInt_derivativeσ, "σ"),
+  (`Risch.G5.K.qInt_mulσ, "σ"),
+  (`Risch.G5.K.qInt_of_mapσ, "σ"),
+  (`Risch.G5.K.qInt_of_pIntσ, "σ"),
+  (`Risch.G5.K.qInt_toPolyσ, "σ"),
+  (`Risch.G5.K.rd_algebraMap_of_coeσ, "σ"),
+  (`Risch.G5.K.redDiv_applyσ, "σ"),
+  (`Risch.G5.K.redDiv_deg_of, "σ"),
+  (`Risch.G5.K.redDiv_nonneg, "σ"),
+  (`Risch.G5.K.redDiv_nsmulσ, "σ"),
+  (`Risch.G5.K.redDiv_singleσ, "σ"),
+  (`Risch.G5.K.redDiv_zsmulσ, "σ"),
+  (`Risch.G5.K.redP_nrmKσ, "σ"),
+  (`Risch.G5.K.redPoly_addσ, "σ"),
+  (`Risch.G5.K.redPoly_derivativeσ, "σ"),
+  (`Risch.G5.K.redPoly_mulσ, "σ"),
+  (`Risch.G5.K.redPoly_ne_zero_of_pUnitσ, "σ"),
+  (`Risch.G5.K.redPoly_oneσ, "σ"),
+  (`Risch.G5.K.redPoly_zLiftσ, "σ"),
+  (`Risch.G5.K.redPoly_zeroσ, "σ"),
+  (`Risch.G5.K.redPt_eq_of_redDiv, "σ"),
+  (`Risch.G5.K.redPt_onCurveσ, "σ"),
+  (`Risch.G5.K.redPt_ptBarσ, "σ"),
+  (`Risch.G5.K.red_principalσ, "σ"),
+  (`Risch.G5.K.ringHom_ext_OCK, "A"),
+  (`Risch.G5.K.specialization_branchσ, "σ"),
+  (`Risch.G5.K.specialization_casesσ, "σ"),
+  (`Risch.G5.K.specialization_infσ, "σ"),
+  (`Risch.G5.K.specialization_nonbranchσ, "σ"),
+  (`Risch.G5.K.taylorRow_redσ, "σ"),
+  (`Risch.G5.K.toKK_ne_zero_of_pUnitσ, "σ"),
+  (`Risch.G5.K.toKK_primBσ, "σ"),
+  (`Risch.G5.K.val_primB_coeffσ, "σ"),
+  (`Risch.G5.K.witnessExt_holds_Fσ, "σ"),
+  (`Risch.G5.K.ys_ne_nil_of_inDiscσ, "σ"),
+  (`Risch.G5.K.zLift_psiσ, "σ"),
+  (`Risch.G5.K.zLift_uniqueσ, "σ"),
   -- step 5 (K0-3; `atPrime_realizesK`: the service's own embedding, existential, by `Realizes`)
   (`Risch.G5.K.norm_rat_lt_one_of_pZeroσ, "σ"),
   (`Risch.G5.K.shHomσ_apply, "σ"),

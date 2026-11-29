@@ -97,8 +97,9 @@ lemma eq_zero_of_degK_redDiv (E : Risch.GC.K.Divisor C) (hE : 0 ≤ E) (h0 : deg
   classical
   rw [degK_redDivσ, Finsupp.sum] at h0
   have hterm : ∀ v ∈ E.support,
-      0 ≤ E v * ({P | OverPlσ (embσ σ₀) C f v P}.ncard : ℤ) := fun v _ =>
-    mul_nonneg (hE v) (Nat.cast_nonneg _)
+      0 ≤ E v * ({P | OverPlσ (embσ σ₀) C f v P}.ncard : ℤ) := by
+    intro v _
+    exact mul_nonneg (hE v) (Nat.cast_nonneg _)
   have hz := (Finset.sum_eq_zero_iff_of_nonneg hterm).1 h0
   ext v
   by_contra hne
@@ -108,7 +109,7 @@ lemma eq_zero_of_degK_redDiv (E : Risch.GC.K.Divisor C) (hE : 0 ≤ E) (h0 : deg
   have := hz v hv
   rcases mul_eq_zero.1 this with h | h
   · exact hne h
-  · omega
+  · rw [h] at h1; exact absurd h1 (by norm_num)
 
 include hf gw hgw in
 /-- **Every point over a place of `E` reduces to `Q̄`** when `E ≥ 0` reduces to `d·Q̄`. -/
