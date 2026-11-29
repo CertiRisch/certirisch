@@ -2048,6 +2048,20 @@ v5 is unchanged:
   and the refuse-everything builder rejected at `complete` only, as the decision requires (49
   compiles).
 
+**Measured (option (A′)).** The families were run against `64b0a29a` in the detached worktree
+`~/scratch/wt-adr55s2bA2` (logs in `~/scratch/adr55/s2b/spike5/logs/`). All nine logs are
+byte-identical to the option-(A) run (`spike4`), and all nine files exit 0. (A′) only rewrites the
+reason of an `undefined` refusal, and no family or sample entry refuses `undefined`, so no answer
+changes.
+
+> Raise 2b-i's trigger to 5,500 lines. Finish the bstep branches, the
+> symbol values in creation order, the undefined exits (including
+> κ₀ = −1) and TB-S6's undefined assembly; then 2b-i's statement check
+> and stop for trust-base sign-off before its gate. Report the G
+> families' (A′) measurement when it finishes.
+
+(the lead, 2026-11-28, verbatim)
+
 #### The re-basing fallback's sample run (finished)
 
 This is the 200-entry sample (seed 55; `p2s_s2b.py`, `--no-lock` correctness mode) on the fallback
