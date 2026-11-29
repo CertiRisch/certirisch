@@ -9,7 +9,7 @@
 | 2b-i | TB-D5 changes (re-basing fallback, witness rule, option (A′)); the specialization before the first witness generator | signed off and merged (`6487ad4d`, 2026-11-28) |
 | 2b-ii-a | argument (i), L3, L4, L2's abstract purity; `buildFQ_undefined` (TB-S6's `undefined` clause) | signed off and merged (`719164ef`, 2026-11-29) |
 | 2b-ii-a′ | (Sat), L5; TB-S6 (`buildFQ_refused_meaning`) proved; TB-S6 and TB-S8a as theorem checks | in progress: built, statement check signed off 2026-11-29, at the gate (`adr55-stage2bii2`) |
-| 2b-ii-b | the after-witness specialization; TB-S8 (`buildFQ_complete`) | in progress: the generalization done (`e044c9a6`, 317 lines); checkpoint re-estimate 1,557–2,447 raw against 2,500, stopped for the lead (`adr55-stage2biib`) |
+| 2b-ii-b | the after-witness specialization; TB-S8 (`buildFQ_complete`) | in progress: the generalization done (`e044c9a6`, 317 lines); continuing under the firm 2,500 trigger (the lead, 2026-11-29) (`adr55-stage2biib`) |
 
 This status line is kept current at each gate (the lead, 2026-11-29).
 
@@ -3213,6 +3213,17 @@ deletions), against the estimate of 300–450. That is the low end, about 0.85 o
   is over 2,500.
 - So the raw re-estimate is under the trigger at its top, by about 50 lines. Stopped at the
   checkpoint for the lead's decision.
+
+#### The lead's decision at the checkpoint (2026-11-29), verbatim
+
+> Decision: continue 2b-ii-b under the 2,500 trigger, no split now (the
+> generalization measured at 317 lines, low end; the stage's measured
+> ratio projects ~1,370–2,130 total). The trigger is firm: if crossed,
+> stop and split at the after-witness walk / TB-S8 assembly boundary.
+> Continue: the switch at the first witness (v3), the witness-generator
+> visit, the after-witness log rewrite, the joint walk with the class
+> facts, then TB-S8's assembly and the statement check; stop for
+> trust-base sign-off before the gate.
 
 ## Signed off (2026-11-25): the confirmation of TB-S12 and the fixes before stage 2
 
