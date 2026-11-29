@@ -9,7 +9,7 @@
 | 2b-i | TB-D5 changes (re-basing fallback, witness rule, option (A′)); the specialization before the first witness generator | signed off and merged (`6487ad4d`, 2026-11-28) |
 | 2b-ii-a | argument (i), L3, L4, L2's abstract purity; `buildFQ_undefined` (TB-S6's `undefined` clause) | signed off and merged (`719164ef`, 2026-11-29) |
 | 2b-ii-a′ | (Sat), L5; TB-S6 (`buildFQ_refused_meaning`) proved; TB-S6 and TB-S8a as theorem checks | in progress: built, statement check signed off 2026-11-29, at the gate (`adr55-stage2bii2`) |
-| 2b-ii-b | the after-witness specialization; TB-S8 (`buildFQ_complete`) | in progress: paper argument v2 after the review's H-1, awaiting the reviewer's short confirmation; then the generalization, and a checkpoint re-estimate against 2,500 (`adr55-stage2biib`) |
+| 2b-ii-b | the after-witness specialization; TB-S8 (`buildFQ_complete`) | in progress: paper argument v3 (v2 confirmed; M-1′, L-4 folded in); the generalization first, then a checkpoint re-estimate against 2,500 (`adr55-stage2biib`) |
 
 This status line is kept current at each gate (the lead, 2026-11-29).
 
@@ -3082,6 +3082,88 @@ the measure is `git diff --shortstat` insertions):
 
 v2 was sent to the reviewer session on 2026-11-29. The message carried facts only (rule 16): v2's
 path, the lead's decision verbatim, and the commits of the review note and the guards.
+
+#### The lead's decisions on the v2 confirmation (2026-11-29), verbatim
+
+> v2 confirmed: copy ~/scratch/review-adr55-s2biib-v2/REPORT.md into
+> notes/reviews/ with the provenance check. Fold in M-1′ (walk at
+> S.toCExp up to the first witness generator, then switch to the
+> cexpAn r invariant through compat_cS; walk_W's prefix split at the
+> first witness; eJ as a permanent guard) and L-4 (a variant of
+> exists_primitive_germ returning g analytic at r). Then, as decided:
+> the generalization first (the walk invariant over an exponential
+> parameter), then stop at the checkpoint and re-estimate the rest
+> (including the switch); split if the re-estimate exceeds 2,500.
+
+> Accept v3's fix for M-1′ (walk at S.toCExp up to the first witness,
+> switch to cexpAn r through compat_cS, continue; eJ as a permanent
+> guard) and L-4 (a variant of exists_primitive_germ returning an
+> analytic primitive), without another review round: it is the
+> reviewer's own proposed fix. Copy the v2 confirmation report into
+> notes/reviews/ with its provenance and resolutions, put v3 into the
+> ADR, and start the generalization; stop at the checkpoint after it
+> and re-estimate the rest (including the switch); split if it exceeds
+> 2,500.
+
+The confirmation and its resolutions: `notes/reviews/2026-11-29-adr55-s2biib-v2.md`.
+
+#### 2b-ii-b: paper argument v3, the changes to v2 (2026-11-29, after the confirmation's M-1′ and L-4)
+
+The confirmation review (`notes/reviews/2026-11-29-adr55-s2biib-v2.md`) confirmed v2's fix of H-1
+and found one gap.
+
+**M-1′.** A log rewrite made before the first witness can be real-type (`rwL` with no new entry,
+`κ₀ = 1`). Its visit goes through `SpecInvR.visit`'s `hrwL` left branch, which concludes
+`rwLComb ∈ S.A` through `S.Lg_E`. That needs `S.A` membership of the generators' values and the
+ledger exponents (`apply_W`'s `hthA`, `hzθ`, `combA_real`).
+
+A walk over `cexpAn r` from the pass's start records only `anSub r` membership, so it can't cross
+such a rewrite. The review's `eJ = log(x²) + log(x³) + eH` is `sfIn` and builds. Its last pass has
+`4: rwL N=2 k=[3] m=[]` before `12: genW`.
+
+**v3's walk** (the review's first fix):
+1. Walk 2b-i's invariant at `C′ = S.toCExp` from the pass's start up to the first witness. This is
+   `walk_W` as it stands, on the prefix of positions before the first `genW` push, so `hasW = false`
+   holds on that prefix.
+2. At the first push, convert the invariant to `C′ = cexpAn r` through `compat_cS`:
+   - `S.A ⊆ anSub r`;
+   - `expAn = S.E` on `S.A`;
+
+   so `hθ` and `hled` carry over. This is the switch lemma, `WInv.toC`.
+3. Walk at `C′ = cexpAn r` from there. After the first witness, every log rewrite takes the fresh
+   branch, which is exact-type (`hrwL`'s right branch). No step after the switch needs `S.A`.
+
+The first witness is pushed inside one step's fold (`pushF`), at the log position `p` itself. So
+the split is:
+- the prefix walk to the state before `p`'s step, at `S.toCExp`;
+- the switch;
+- the rest of `p`'s step at `cexpAn r`: the pushes, then `logRw` with the fresh entry;
+- the walk after `p`, at `cexpAn r`.
+
+**v3's other changes.**
+- **Step 3:** "the `cexpAn r` walk runs the whole pass" becomes the prefix walk, the switch and the
+  suffix walk above.
+- **The lemma list:** the statement that the before-witness branches of `logRw_W` read `S.P` only
+  for actual values is withdrawn. Those branches run only at `S.toCExp`. At `cexpAn r`, only the
+  fresh branch is needed.
+- **L-4:** `exists_primitive_germ` (`Analytic/Elementary.lean:541`) states only `∃ g, g′ = …`. Its
+  proof builds an analytic germ. `lw` needs a variant that also gives `g ∈ AnG r`: a few lines,
+  within `lw`'s 60–120.
+
+**Re-estimate:**
+- The switch lemma and `walk_W`'s prefix split at the first witness: 40–100.
+- New total: **1,540–2,580 raw**; **1,770–2,970** with the +15% calibration.
+- Against the 2,500 trigger it still straddles, a little higher than v2.
+- The lead's checkpoint (the generalization first, then re-estimate with its measured cost) is
+  unchanged by this: the switch lemma belongs to the after-witness walk, not the generalization.
+
+**The guard** (`Test/Adr55WitSign.lean`, the lead: permanent): `eJ` is `sfIn` and builds `ok`, and
+its pass 1 has a real-type rewrite at position 4 (`rwL N=2 k=[3] m=[]`) before the witness at 12,
+whose rewrite takes the fresh entry (`rwL N=1 k=[0, 3] m=[1]`), piece `x − 2`.
+- One builder run (`buildCT` gives the result and the trace together).
+- The whole file compiles in 106 s with 4.2 GB peak RSS (the run_tests.py default limit is 300 s).
+  Three separate runs took 278 s.
+- Flipping the rewrite's `m` gives exactly one error.
 
 ## Signed off (2026-11-25): the confirmation of TB-S12 and the fixes before stage 2
 
