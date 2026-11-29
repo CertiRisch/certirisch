@@ -81,6 +81,11 @@ statement (a wrapper or a conversion lemma), except those in `keptQ`. S3 folded 
 `Risch.K0.Wrap`'s copies of the pinned ℚ theorems: each pinned theorem but G5's (`inPlace`) must
 now be in that scope, so the check covers it in place. Controls E1–E5, F1
 (`scripts/test_k0_wrappers.py`).
+
+**The G5 modules (debt 21 S5–S8).** `g5Modules`, with `Risch.G5.K` accepted as the generic chain,
+a per-module guard (each listed module imported, with a theorem in scope) and the theorem-count floor.
+Controls G1–G4 (`scripts/test_k0g5_wrappers.py`) compile a copy of this file narrowed to the G5
+imports and scope.
 -/
 
 open Lean Elab Command
