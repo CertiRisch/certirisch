@@ -73,55 +73,24 @@ lemma overPl_inl_eq (v : HeightOneSpectrum (OC C)) (ξ η : PadicAlgCl p)
     (hP : OverPl (p := p) C f (.inl v) (some (ξ, η)))
     (hon : η ^ C.n = (toKK (p := p) (CPolynomial.toPoly f)).eval ξ := ((overPl_inl_iff C v ξ η).1 hP).1) :
     v.asIdeal = evIdeal C hf gw hgw ξ η hon :=
-  v.isMaximal.eq_of_le (evIdeal_ne_top C hf gw hgw ξ η hon) (le_evIdeal C hf gw hgw ξ η hon v hP)
+
+  (Risch.G5.K.overPl_inl_eqσ C hf ⟨gw.s, gw.t⟩ hgw (Risch.G5.K.embσ (algebraMap ℚ ℚ_[p])) v ξ η
+    ((Risch.K0.G5C.overPlσ_iff C f (.inl v) _).2 hP) _).trans (evIdealσ_eq C hf gw hgw ξ η hon)
 
 include hf gw hgw in
 /-- **The points over any place are finitely many** (re-review L-2). -/
-theorem overPl_finite (v : Place C) : {P : PtK 𝕂 | OverPl (p := p) C f v P}.Finite := by
-  classical
-  rcases v with v | w
-  · have hn : 0 < C.n := by have := two_le_n_of_superF hf; omega
-    -- a nonzero element of `v ∩ ℚ[x]`
-    obtain ⟨u, huv, hu0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot v.ne_bot
-    obtain ⟨q, hqv, hq0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot
-      (Ideal.under_ne_bot_of_integral_mem hu0 huv (integralClosure.isIntegral u))
-    have hqK : toKK (p := p) q ≠ 0 := (Polynomial.map_ne_zero_iff (algebraMap ℚ 𝕂).injective).2 hq0
-    set F := toKK (p := p) (CPolynomial.toPoly f)
-    refine (Finset.finite_toSet (ptsOver C.n F (toKK (p := p) q).roots.toFinset)).subset ?_
-    rintro (_ | ⟨ξ, η⟩) hP
-    · exact absurd hP (by simp [OverPl])
-    · have hon := ((overPl_inl_iff C v ξ η).1 hP).1
-      have hev := (mem_evIdeal C hf gw hgw ξ η hon _).1
-        ((overPl_inl_eq C hf gw hgw v ξ η hP hon) ▸ (show algebraMap ℚ[X] (OC C) q ∈ v.asIdeal from hqv))
-      rw [coOC_poly, evK_polyB (p := p) hn] at hev
-      exact mem_ptsOver C.n hn F _ ξ η (Multiset.mem_toFinset.2 ((mem_roots hqK).2 hev)) hon
-  · refine (Set.finite_singleton (none : PtK 𝕂)).subset ?_
-    rintro (_ | ⟨ξ, η⟩) hP
-    · rfl
-    · exact absurd hP (by simp [OverPl])
+theorem overPl_finite (v : Place C) : {P : PtK 𝕂 | OverPl (p := p) C f v P}.Finite :=
+ by
+  exact (congrArg Set.Finite (Set.ext fun P => Risch.K0.G5C.overPlσ_iff C f v P)).mp
+    (Risch.G5.K.overPl_finiteσ C hf ⟨gw.s, gw.t⟩ hgw (Risch.G5.K.embσ (algebraMap ℚ ℚ_[p])) v)
 
 include hf gw hgw in
 /-- **A point lies over at most one place.** -/
 theorem overPl_atMostOne (hgcd : Nat.gcd C.n f.natDegree = 1) (v₁ v₂ : Place C) (P : PtK 𝕂)
-    (h₁ : OverPl (p := p) C f v₁ P) (h₂ : OverPl (p := p) C f v₂ P) : v₁ = v₂ := by
-  cases P with
-  | none =>
-    rcases v₁ with v₁ | w₁
-    · exact (show False from h₁).elim
-    rcases v₂ with v₂ | w₂
-    · exact (show False from h₂).elim
-    rw [infPlace_unique C f hf hgcd gw hgw w₁ w₂]
-  | some pt =>
-    obtain ⟨ξ, η⟩ := pt
-    rcases v₁ with v₁ | w₁
-    swap
-    · exact (show False from h₁).elim
-    rcases v₂ with v₂ | w₂
-    swap
-    · exact (show False from h₂).elim
-    congr 1
-    apply HeightOneSpectrum.ext
-    rw [overPl_inl_eq C hf gw hgw v₁ ξ η h₁, overPl_inl_eq C hf gw hgw v₂ ξ η h₂]
+    (h₁ : OverPl (p := p) C f v₁ P) (h₂ : OverPl (p := p) C f v₂ P) : v₁ = v₂ :=
+ by
+  exact Risch.G5.K.overPl_atMostOneσ C hf ⟨gw.s, gw.t⟩ hgw (Risch.G5.K.embσ (algebraMap ℚ ℚ_[p])) hgcd
+    v₁ v₂ P ((Risch.K0.G5C.overPlσ_iff C f v₁ P).2 h₁) ((Risch.K0.G5C.overPlσ_iff C f v₂ P).2 h₂)
 
 end Points
 
