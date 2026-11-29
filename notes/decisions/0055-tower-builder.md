@@ -2338,6 +2338,57 @@ axioms `propext`, `Classical.choice`, `Quot.sound`; `lake build Risch` passes):
   `buildFQ_refused_meaning_P` (TB-S6, pinned as a proposition) is not yet proved: its `rootOverLog`
   clause is L5's.
 
+#### 2b-ii at the checkpoint (2026-11-29): stopped to report
+
+**Where 2b-ii stands: 2,122 Lean lines under `Risch/`** against `origin/main` (`git diff --shortstat
+origin/main -- Risch`). Everything below is built with no `sorry`; axioms `propext`,
+`Classical.choice`, `Quot.sound` (`#print axioms` on each headline lemma); `lake build Risch` passes
+(5,213 jobs), and every build ran with the gate lock free.
+
+- **L3, the realization along a pass** (`Risch/TB/Real3.lean`):
+  - `TLift.regular`: the descended tower `T₀` is regular when the builder's tower is.
+  - `ActOK` relates each visited value to its subterm's actual value by SF class: `P` exactly, `S` up
+    to an additive constant, `F` up to a constant factor, `C` a constant, `T` nothing.
+  - `RI` is the invariant: a differential embedding `φ₀` of `T₀`'s level into `M z₀`, every actual
+    value in `Ev φ₀ = ℂ(φ₀(level))`, every radical's image in `F_p` (`Fv`).
+  - `RI.visit` keeps it at every checker visit. Generators are realized as the subterm's value
+    (`Lg(b̂)`, `E(b̂)`) via `extend_stepK`; a witness generator by a given primitive. The rewrites go
+    through derivatives and `M z₀`'s constants (`act_rwE`, `act_rwL`).
+  - `bstep_go_ri` (every builder step of a pass without tower rescale), `walk_ri` (to the pass's last
+    `go` state) and `RI.init` complete the walk.
+  - **Argument (i) is a hypothesis here.** It enters as `WitOK` for the split's witnesses, through a
+    predicate the steps keep.
+- **L4** (`Risch/TB/Real4.lean`):
+  - `Ev φ₀` is closed under the derivation, and `RI.realizationK` makes `φ₀` a `RealizationK` of
+    `T₀` into it (constants `ℂ`). So `RealizationK.algebraicIndependent` and `equivModel` apply.
+  - L5 groundwork: `RI.Fv_le_Ev` (`F_p ⊆ ℂ(φ₀(level))`); `pow_eq_const_mul_zprod` (`ŷ′/ŷ =
+    Σ (aⱼ/N)ρⱼ′/ρⱼ` gives `ŷᴺ = c·Π ρⱼ^{aⱼ}`); `isAlgebraic_of_pow`.
+- **L2, purity** (`Risch/TB/Pure.lean`):
+  - one level: `const_of_pow_eq_C`, `pow_eq_C_mul_X_zpow` (by `intDegree`);
+  - the base: `base_pure` (root multiplicities over an algebraically closed field);
+  - the nested form: `PureAt`, `pureAt_base`, `pureAt_step`, stated over any field and its `RatFunc`;
+  - not yet instantiated at the model `MO ℂ n`.
+
+**No gap was found in the route.** The realization's values are fixed only up to constants. That is
+enough for L5, because the fractional case needs only derivatives and radicals. It is **not** enough
+for the after-witness specialization, the (A′) exit: a formal zero of a `T`-class value needs exact
+values, as recorded at (A′)'s decision.
+
+**Remaining for 2b-ii** (raw, then the 2b-i calibration of +15%):
+
+| piece | raw lines |
+|---|---|
+| argument (i): the step-2 shape of log arguments in class (pieces are level-0 polynomials or a covered `X`), the base's level-0 pieces nonzero at `r` (kept by `insertF`'s gcds and quotients), and `WitOK` from them (`ℂ(X) ⊆ F_p`; a primitive by `exists_primitive_germ`) | 500–800 |
+| L5's assembly: `PureAt` at `MO ℂ n`, `embK`'s images of `T₀`'s radicals, the transfer through `equivModel`, the bad-coordinate cases (`rootOverLog`, tower rescale), `ChainTrans` at the node | 400–700 |
+| TB-S6's `rootOverLog` clause from L5 | 100–200 |
+| the after-witness specialization ((A′) unreachable in class; exact values after witness generators) | 1,200–1,600 |
+| TB-S8's assembly (no tower rescale over the passes, so no `"repeat"`; every refusal excluded) | 200–400 |
+| statement check and ADR | about 100 |
+| **total** | **2,500–3,800 raw; 2,900–4,400 calibrated** |
+
+**Projected 2b-ii total: 5,000–6,500 lines, against the 5,000 trigger.** The after-witness
+specialization is the largest and least certain part.
+
 ## Signed off (2026-11-25): the confirmation of TB-S12 and the fixes before stage 2
 
 ### The lead's decision on v5's confirmation (2026-11-25), verbatim
