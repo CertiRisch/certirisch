@@ -1190,6 +1190,7 @@ import Risch.AlgC.M2.RunA
 import Risch.AlgC.M2.RB.Answer
 import Risch.AlgC.M2.RB.RatPart
 import Risch.AlgC.M2.RB.Sanity
+import Risch.AlgC.M2.RB.Avg
 
 /-!
 # Risch: a verified integration procedure
