@@ -1231,6 +1231,7 @@ import Risch.AlgC.M2.RB.ResDivKSep
 import Risch.AlgC.M2.RB.ResDivKSuppOk
 import Risch.AlgC.M2.RB.FibreVSum
 import Risch.AlgC.M2.RB.ResDivKTrace
+import Risch.AlgC.M2.RB.ResDivKDeg
 import Risch.AlgC.M2.RB.ResListedK
 
 /-!
