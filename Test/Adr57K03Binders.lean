@@ -250,7 +250,7 @@ partial def hasMapBinder (e : Expr) : Bool :=
 
 /-- The binder theorems, with their D-4 class (build notes, class σ table; D-4's A, B, E, O). -/
 def expectedBinders : List (Name × String) := [
-  -- ADR 0058 part B B2 (Risch.AlgC.M2, RB/; proposed for the lead's sign-off): G, each generic in the map:
+  -- ADR 0058 part B B2 (Risch.AlgC.M2, RB/; signed off by the lead, 2026-11-30): G, each generic in the map:
   -- `Gal(Ω/ℚ)` of the splitting field `Ω ⊆ Ck` (universally quantified: `hGS`, `hGNL`, `hrat`, conjugation),
   -- ring automorphisms `σ : Ck ≃+* Ck` (S8b), embeddings `τ : NF P →+* Ck` (S10a), a ring map in `psGen_map`,
   -- `Algebra` instances (`avg_eq_trace`)
