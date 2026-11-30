@@ -560,3 +560,26 @@ entry.
   T1 on the watched files (the two `Adr38` tests above among them).
 - **Found by:** debt 21's T1 for S5–S8 and the closure measurement (`~/scratch/d21s8/closure.py`),
   2026-11-28; recorded at the lead's request.
+
+## 29. Flake: `run_limited_rusage` can lose the CPU time of a run that ended normally
+
+- **What:** `run_limited_rusage` returned CPU time `None` for a command that ran normally (status
+  `ok`, exit 0, 1.01 s), so `test_cpu_secs_counts_cpu_not_wall` failed in a gate (record
+  `f2cd96a9`, `Busy: no`). It had passed on the previous gate.
+- **Where:** `scripts/proclimit.py` (`_RusagePopen`, `run_limited_rusage`); the failing check is
+  `scripts/test_proclimit.py` (`test_cpu_secs_counts_cpu_not_wall`).
+- **Why it is debt:** a race in reaping, so a gate can fail on a correct merge.
+  - `_RusagePopen` records the child's rusage in `_try_wait`, the hook through which `Popen.wait`
+    reaps with `os.wait4`.
+  - CPython's `Popen.poll()` (`_internal_poll`) reaps with `os.waitpid` directly and never calls
+    `_try_wait`.
+  - `run_limited_rusage`'s loop calls `p.poll()` between `communicate(timeout=0.05)` slices. If the
+    child exits after a slice has timed out, `poll()` reaps it and the rusage is lost.
+  - It is not the systemd scope: the run had none, and the reaping path alone reproduces it.
+    `poll()` on a child that has already exited returns `0` with `rusage = None`.
+- **Suggested fix:** `_RusagePopen.poll()` reaps through `_try_wait` as well, with
+  `Popen.wait`'s lock and `ECHILD` handling. The deterministic case `test_poll_keeps_rusage` has a
+  negative control: the class without the override loses the rusage on the same path. A
+  repetition case is `test_cpu_secs_never_lost_on_short_runs`.
+- **Found by:** gate record `f2cd96a9` (2026-11-29); recorded at the lead's request.
+- **Pending:** the fix is on branch `proclimit-rusage`, gated on its own.
