@@ -1,0 +1,31 @@
+NegCD.lean = Base.lean + NegCD_body.lean (13 false guards)
+/home/claude/scratch/adr51/v3/NegCD.lean:1970:0: error: Expression
+  kd (rischK₀E PEm (fun {n} => checkTowerS) TX2 lg) == "unknown"
+/home/claude/scratch/adr51/v3/NegCD.lean:1971:0: error: Expression
+  kd (rischK₀E PEs (fun {n} => checkTowerS) TX2 lg) == "integral"
+/home/claude/scratch/adr51/v3/NegCD.lean:1972:0: error: Expression
+  same QX (1 / LvlK.t 1) && kq QX (1 / LvlK.t 1) == "integral"
+/home/claude/scratch/adr51/v3/NegCD.lean:1975:0: error: Expression
+  run eZ == "rel notElementary"
+/home/claude/scratch/adr51/v3/NegCD.lean:1976:0: error: Expression
+  run eS PSn == "rel integral"
+/home/claude/scratch/adr51/v3/NegCD.lean:1977:0: error: Expression
+  run (M2I.ExprK.log X) == "viaP notElementary"
+/home/claude/scratch/adr51/v3/NegCD.lean:1978:0: error: Expression
+  isPowQ 2 2 == true
+/home/claude/scratch/adr51/v3/NegCD.lean:1980:0: error: Expression
+  run eC PSn == "rel notElementary"
+/home/claude/scratch/adr51/v3/NegCD.lean:1981:0: error: Expression
+  run e6 PSn == "rel notElementary"
+/home/claude/scratch/adr51/v3/NegCD.lean:1982:0: error: Expression
+  runF (fun {m n} => forgeP4) e14 != "refused notFree"
+/home/claude/scratch/adr51/v3/NegCD.lean:1983:0: error: Expression
+  RelCert.check (fun {n} => repT) (symVar 0 1) σ2 (LgAbs true) { j := 1, p := 2, ns := [1, 0] } == true
+/home/claude/scratch/adr51/v3/NegCD.lean:1984:0: error: Expression
+  runZ zrForge ce2 != "refused notFree"
+/home/claude/scratch/adr51/v3/NegCD.lean:1985:0: error: Expression
+  List.map runC bc == ["gen integral", "gen integral", "gen integral", "gen integral"]
+did-not-evaluate errors: 13
+other errors: 0
+108.47 s, peak 4852172 KB
+rc=1

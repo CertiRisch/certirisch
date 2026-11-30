@@ -1,0 +1,31 @@
+ok   row a forged stage `ok` (wrong `v₀`, logs, root sums): rischK₀E_sound, checkOkEK, rischK₀E_total
+ok   row a forged RDE `sol`: rischK₀E_sound, rdeCheckK, stepExpK
+ok   row a wrong RDE or stage `no`: RunParamsE.dyn_sound
+ok   row a log step above an exp step: the log components fail (H-1): RunParamsE.dyn_total, liDyn, dyn_agree
+ok   row the component errs where today's run is `undecided` (B1 over `K₀`): RunParamsE.dyn_total
+ok   row a residue that is a parameter (`z − c₁`): noPosIntRootK_iff, RunParamsE.dyn_total
+ok   row the reader reads a non-rational, or misses a rational: spanToRat_lawful
+ok   row a forged weak-normality witness `r₀`: NoPosIntRootEvK.sound
+ok   row the re-typed bodies change today's `ℚ` answers: WeakNormEvXG.check_ofQ, rischK₀E_ofQ, liNonLogK_ofQ, rdeDynK_ofQ
+ok   row an exp of a constant (`Db = 0`): rischK₀E_sound, RunParamsE.SoundE, realizationK_exists_exp
+ok   row the run `unknown` on a regular tower: rischK₀E_total
+ok   row an `integral` answer's specialization undefined at real parameter values: hyp_real
+ok   row a `notElementary` on `ranGen` at values not independent (`x·log 2` at `κ(c₀) = log 2`): hyp_real, integrateE_sound, Hyp
+ok   row the builder refuses an in-scope valid input: integrateE_completeOn, TowerBuilderFQ
+ok   row a witness certificate: integrateE_completeOn, ResultE, WitExt
+ok   row a witness ledger with `log 1` (CE2 under the merged builder): expLog_eq_one, integrateE_sound, ZeroRebuild, integrateE_completeOn
+ok   row a forged zero-log rebuild: integrateE_sound, integrateE_conservative_builder
+ok   row `notFree` with an algebraic relation that kills the generic top (`eZ`): relCert_sound, kummer_elem_iff, integrateE_sound
+ok   row **the tower mentions the related symbol (`eC`, N-1)**: towerFreeOfVar, kummer_elem_iff, integrateE_sound
+ok   row **a composite radical or a second radical relation (`e14`, `e6`, N-2)**: integrateE_sound, integrateE_completeOn, S2bInR
+ok   row **an input with a radical relation in the scope (`eD`, N-3)**: S2bInR, integrateE_completeOn
+ok   row **a conditional answer's hypothesis is unsatisfiable (`e6`, N-2b)**: hyp_nonvacuous
+ok   row a forged relation or split: relCert_sound, kummer_elem_iff, integrateE_sound
+ok   row an absolute log entry in a relation (N-5): relCert_sound
+ok   row `κ'` reads another branch than `e₀.eval` (N-4): integrateE_sound, ResultE.Hyp, LedgerInAψ
+ok   row an input defined formally but nowhere in `cS r`: integrateE_completeOn
+ok   row a kind change at `ℚ` (rule 14): rischK₀E_ofQ
+ok   row a kind change on log towers: rischK₀E_log, integrateE_conservative, integrateE_conservative_builder
+ok   row no realization exists: realizationK_exists_exp, hyp_nonvacuous
+failure-site check passed (29 rows, draft notes/decisions/0051-draft/v3/Draft.lean)
+exit 0
