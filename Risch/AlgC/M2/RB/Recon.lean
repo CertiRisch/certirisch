@@ -212,4 +212,94 @@ noncomputable def opQV : Submodule.span ℚ S →ₗ[ℚ] Submodule.span ℚ S w
 
 end QInv
 
+
+section AInv
+
+variable (S : Set Ω) (NL : Finset Ω)
+variable (hGS : ∀ g : Ω ≃ₐ[ℚ] Ω, ∀ s ∈ S, g s ∈ S) (hGNL : ∀ g : Ω ≃ₐ[ℚ] Ω, ∀ ρ ∈ NL, g ρ ∈ NL)
+variable (hrat : ∀ s ∈ S, s ∉ NL → ∀ g : Ω ≃ₐ[ℚ] Ω, g s = s) (hne : NL.Nonempty)
+
+include hrat hne in
+lemma opQV_bij : Function.Bijective (opQV Ω S NL hGS) := by
+  have hinj : Function.Injective (opQV Ω S NL hGS) := by
+    rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
+    intro v hv
+    exact Subtype.ext (opQ_inj Ω S NL hrat hne v v.2 (congrArg Subtype.val hv))
+  exact ⟨hinj, LinearMap.injective_iff_surjective.1 hinj⟩
+
+/-- `A = Q⁻¹` on `V` (`0` off `V`). -/
+noncomputable def opA (v : Ω) : Ω := by
+  classical
+  exact if hv : v ∈ Submodule.span ℚ S then
+    ((LinearEquiv.ofBijective (opQV Ω S NL hGS) (opQV_bij Ω S NL hGS hrat hne)).symm ⟨v, hv⟩ : Ω) else 0
+
+lemma opA_spec (v : Ω) (hv : v ∈ Submodule.span ℚ S) :
+    opA Ω S NL hGS hrat hne v ∈ Submodule.span ℚ S ∧ opQ Ω NL (opA Ω S NL hGS hrat hne v) = v := by
+  classical
+  unfold opA
+  rw [dite_eq_left_of_eq_true (eq_true hv)]
+  set e := LinearEquiv.ofBijective (opQV Ω S NL hGS) (opQV_bij Ω S NL hGS hrat hne)
+  refine ⟨(e.symm ⟨v, hv⟩).2, ?_⟩
+  have := e.apply_symm_apply ⟨v, hv⟩
+  exact congrArg Subtype.val this
+
+/-- `A` is determined by `Q(A v) = v` on `V`. -/
+lemma opA_unique (v w : Ω) (hv : v ∈ Submodule.span ℚ S) (hw : w ∈ Submodule.span ℚ S)
+    (h : opQ Ω NL w = v) : opA Ω S NL hGS hrat hne v = w := by
+  obtain ⟨h1, h2⟩ := opA_spec Ω S NL hGS hrat hne v hv
+  have hsub : opA Ω S NL hGS hrat hne v - w ∈ Submodule.span ℚ S := Submodule.sub_mem _ h1 hw
+  have hQ : opQ Ω NL (opA Ω S NL hGS hrat hne v - w) = 0 := by
+    simp only [opQ]
+    rw [show (fun ρ => avgP Ω ρ (opA Ω S NL hGS hrat hne v - w)) =
+        fun ρ => avgP Ω ρ (opA Ω S NL hGS hrat hne v) - avgP Ω ρ w from funext fun ρ => by
+          rw [sub_eq_add_neg, avgP_add, ← neg_one_smul ℚ w, avgP_smul, neg_one_smul, ← sub_eq_add_neg]]
+    rw [Finset.sum_sub_distrib]
+    exact sub_eq_zero.2 (h2.trans h.symm)
+  exact sub_eq_zero.1 (opQ_inj Ω S NL hrat hne _ hsub hQ)
+
+/-- `A` is additive on `V`. -/
+lemma opA_add (a b : Ω) (ha : a ∈ Submodule.span ℚ S) (hb : b ∈ Submodule.span ℚ S) :
+    opA Ω S NL hGS hrat hne (a + b) = opA Ω S NL hGS hrat hne a + opA Ω S NL hGS hrat hne b := by
+  obtain ⟨h1, h2⟩ := opA_spec Ω S NL hGS hrat hne a ha
+  obtain ⟨h3, h4⟩ := opA_spec Ω S NL hGS hrat hne b hb
+  refine opA_unique Ω S NL hGS hrat hne _ _ (Submodule.add_mem _ ha hb) (Submodule.add_mem _ h1 h3) ?_
+  simp only [opQ, avgP_add, Finset.sum_add_distrib] at h2 h4 ⊢
+  rw [h2, h4]
+
+lemma opA_zero : opA Ω S NL hGS hrat hne 0 = 0 :=
+  opA_unique Ω S NL hGS hrat hne 0 0 (Submodule.zero_mem _) (Submodule.zero_mem _)
+    (by
+      simp only [opQ]
+      refine Finset.sum_eq_zero fun ρ _ => ?_
+      have := avgP_smul Ω ρ 0 0
+      rwa [zero_smul, zero_smul] at this)
+
+lemma opA_sum {ι : Type} (T : Finset ι) (f : ι → Ω) (hf : ∀ i ∈ T, f i ∈ Submodule.span ℚ S) :
+    opA Ω S NL hGS hrat hne (∑ i ∈ T, f i) = ∑ i ∈ T, opA Ω S NL hGS hrat hne (f i) := by
+  classical
+  induction T using Finset.induction_on with
+  | empty => simpa using opA_zero Ω S NL hGS hrat hne
+  | insert i T hi ih =>
+    rw [Finset.sum_insert hi, Finset.sum_insert hi,
+      opA_add Ω S NL hGS hrat hne _ _ (hf i (Finset.mem_insert_self _ _))
+        (Submodule.sum_mem _ fun j hj => hf j (Finset.mem_insert_of_mem hj)),
+      ih fun j hj => hf j (Finset.mem_insert_of_mem hj)]
+
+include hGNL in
+/-- `A` commutes with `Gal(Ω/ℚ)`. -/
+lemma opA_conj (g : Ω ≃ₐ[ℚ] Ω) (v : Ω) (hv : v ∈ Submodule.span ℚ S) :
+    g (opA Ω S NL hGS hrat hne v) = opA Ω S NL hGS hrat hne (g v) := by
+  obtain ⟨h1, h2⟩ := opA_spec Ω S NL hGS hrat hne v hv
+  refine (opA_unique Ω S NL hGS hrat hne (g v) _ (galois_mem_span Ω S hGS g v hv)
+    (galois_mem_span Ω S hGS g _ h1) ?_).symm
+  rw [← opQ_conj Ω NL hGNL, h2]
+
+/-- **`Σ_{ρ ∈ NL} A(P_ρ v) = v` on `V`.** -/
+lemma sum_opA_avgP (v : Ω) (hv : v ∈ Submodule.span ℚ S) :
+    ∑ ρ ∈ NL, opA Ω S NL hGS hrat hne (avgP Ω ρ v) = v := by
+  rw [← opA_sum Ω S NL hGS hrat hne NL (fun ρ => avgP Ω ρ v) fun ρ _ => avgP_mem_span Ω S hGS ρ v hv]
+  exact opA_unique Ω S NL hGS hrat hne _ v (opQ_mem_span Ω S NL hGS v hv) hv rfl
+
+end AInv
+
 end Risch.AlgC.M2
