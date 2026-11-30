@@ -1168,6 +1168,7 @@ import Risch.AlgC.M2.ValPow
 import Risch.AlgC.M2.DivBC
 import Risch.AlgC.M2.Under
 import Risch.AlgC.M2.CertR
+import Risch.AlgC.M2.PlaceOver
 
 /-!
 # Risch: a verified integration procedure
