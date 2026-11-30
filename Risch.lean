@@ -1226,6 +1226,8 @@ import Risch.AlgC.M2.RB.ChainK
 import Risch.AlgC.M2.RB.ResDivK
 import Risch.AlgC.M2.RB.ResDivKBasic
 import Risch.AlgC.M2.RB.ResDivKSupp
+import Risch.AlgC.M2.RB.ResDivKFib
+import Risch.AlgC.M2.RB.ResDivKSep
 import Risch.AlgC.M2.RB.ResListedK
 
 /-!
