@@ -82,10 +82,10 @@ section Witnessed
 open Classical in
 /-- **The reduction of the points over a witnessed finite place** (`p`-integral witness): the
 multiset `{(ᾱ(t), Ȳ₀(t)) : t a root of μ̄}`. -/
-lemma ptsRed_witnessed (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : superF C = some f)
+lemma ptsRed_witnessed_of (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : superF C = some f)
     (gw : GoodW) (hgw : gw.s * f + gw.t * CPolynomial.derivative f = 1)
     (B : OrderBasis) (mc : MaxCert) (Bi : OrderBasis) (mci : MaxCert) (s : WSupp)
-    (hs : checkSupp C B mc Bi mci s = true) (fw : FibreW) (hfw : fw ∈ s.fins) (w : PlaceW)
+    (hs : SuppFacts C B mc Bi mci s) (fw : FibreW) (hfw : fw ∈ s.fins) (w : PlaceW)
     (hw : w ∈ fw.places) (v : HeightOneSpectrum (OC C)) (hv : PlaceIs C w v.asIdeal)
     (hμi : polyInt p w.μ = true) (hαi : polyInt p w.α = true) (hyi : polyInt p (lget w.ys 0) = true)
     (Q : PtK 𝓀[𝕂]) :
@@ -99,7 +99,7 @@ lemma ptsRed_witnessed (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf :
   set φ : 𝓀[𝕂] → PtK 𝓀[𝕂] := fun t =>
     some ((redPoly (p := p) (CPolynomial.toPoly w.α)).eval t,
       (redPoly (p := p) (CPolynomial.toPoly (lget w.ys 0))).eval t)
-  obtain ⟨-, -, hfins, -, -, -⟩ := checkSupp_spec C hs
+  have hfins := hs.fibs
   have pc := placeCheck_of ((checkFibre_spec (hfins fw hfw)).1 w hw)
   have hμirr : Irreducible (CPolynomial.toPoly w.μ) := irreducible_of_checkIrrQZ _ _ _ pc.μIrr
   have hμm : (CPolynomial.toPoly w.μ).Monic := monic_of_checkIrrQZ pc.μIrr
@@ -109,7 +109,7 @@ lemma ptsRed_witnessed (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf :
     rw [Multiset.mem_toFinset, mem_roots hμK, IsRoot, eval_map, ← aeval_def]
   have hset : {P : PtK 𝕂 | OverPl (p := p) C f (.inl v) P} = ↑(R.image pt) := by
     ext P
-    rw [Set.mem_setOf_eq, overPl_iff_root C f hf gw hgw B mc Bi mci s hs fw hfw w hw v hv,
+    rw [Set.mem_setOf_eq, overPl_iff_root_of C f hf gw hgw B mc Bi mci s hs fw hfw w hw v hv,
       Finset.coe_image, Set.mem_image]
     constructor
     · rintro ⟨θ, hθ, rfl⟩; exact ⟨θ, (hmemR θ).2 hθ, rfl⟩
@@ -117,7 +117,7 @@ lemma ptsRed_witnessed (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf :
   have hinj : Set.InjOn pt ↑R := by
     intro θ₁ h₁ θ₂ h₂ h
     simp only [pt, Option.some.injEq, Prod.mk.injEq] at h
-    exact pt_root_injective C f hf gw hgw B mc Bi mci s hs fw hfw w hw v hv θ₁ θ₂
+    exact pt_root_injective_of C f hf gw hgw B mc Bi mci s hs fw hfw w hw v hv θ₁ θ₂
       ((hmemR θ₁).1 h₁) ((hmemR θ₂).1 h₂) h.1 h.2
   have hfin : {P : PtK 𝕂 | OverPl (p := p) C f (.inl v) P}.Finite := by
     rw [hset]; exact Finset.finite_toSet _
@@ -156,6 +156,21 @@ lemma ptsRed_witnessed (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf :
   rw [Function.comp_apply, hred θ (Multiset.mem_toFinset.2 hθ), eq_comm]
 
 open Classical in
+lemma ptsRed_witnessed (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : superF C = some f)
+    (gw : GoodW) (hgw : gw.s * f + gw.t * CPolynomial.derivative f = 1)
+    (B : OrderBasis) (mc : MaxCert) (Bi : OrderBasis) (mci : MaxCert) (s : WSupp)
+    (hs : checkSupp C B mc Bi mci s = true) (fw : FibreW) (hfw : fw ∈ s.fins) (w : PlaceW)
+    (hw : w ∈ fw.places) (v : HeightOneSpectrum (OC C)) (hv : PlaceIs C w v.asIdeal)
+    (hμi : polyInt p w.μ = true) (hαi : polyInt p w.α = true) (hyi : polyInt p (lget w.ys 0) = true)
+    (Q : PtK 𝓀[𝕂]) :
+    ptsRed (p := p) C f (.inl v) Q =
+      (((redPoly (p := p) (CPolynomial.toPoly w.μ)).roots.map fun t =>
+        (some ((redPoly (p := p) (CPolynomial.toPoly w.α)).eval t,
+          (redPoly (p := p) (CPolynomial.toPoly (lget w.ys 0))).eval t) : PtK 𝓀[𝕂])).count Q : ℤ) := by
+  classical
+  apply ptsRed_witnessed_of (hs := checkSupp_facts C hs) <;> assumption
+
+open Classical in
 /-- The infinite place reduces to `∞̄`. -/
 lemma ptsRed_inr (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (w : InfPlace C)
     (Q : PtK 𝓀[𝕂]) :
@@ -174,10 +189,10 @@ lemma ptsRed_inr (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (w : InfPla
 end Witnessed
 
 /-- **E-S4 (C3b), `red(D)` is Frobenius-stable.** (Signed off, ADR 0038 amendment E v2.) -/
-theorem redDiv_frob (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : superF C = some f)
+theorem redDiv_frob_of (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : superF C = some f)
     (gw : GoodW) (hp : goodRed5 p C.n f gw = true) (hgcd : Nat.gcd C.n f.natDegree = 1)
     (B : OrderBasis) (mc : MaxCert) (Bi : OrderBasis) (mci : MaxCert) (s : WSupp) (m : Mults)
-    (hs : checkSupp C B mc Bi mci s = true) (hm : checkMults s m = true)
+    (hs : SuppFacts C B mc Bi mci s) (hm : checkMults s m = true)
     (hint : ∀ fw ∈ s.fins, ∀ w ∈ fw.places,
       polyInt p w.μ = true ∧ polyInt p w.α = true ∧
         polyInt p (lget w.ys 0) = true)
@@ -196,11 +211,23 @@ theorem redDiv_frob (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : su
       exact hne (wdivFun_inl_zero C v fun fw hfw w hw hP => hno fw hfw w hw hP)
     obtain ⟨fw, hfw, w, hw, hP⟩ := hex
     obtain ⟨hμi, hαi, hyi⟩ := hint fw hfw w hw
-    rw [ptsRed_witnessed C f hf gw hgw B mc Bi mci s hs fw hfw w hw v hP hμi hαi hyi,
-      ptsRed_witnessed C f hf gw hgw B mc Bi mci s hs fw hfw w hw v hP hμi hαi hyi]
+    rw [ptsRed_witnessed_of C f hf gw hgw B mc Bi mci s hs fw hfw w hw v hP hμi hαi hyi,
+      ptsRed_witnessed_of C f hf gw hgw B mc Bi mci s hs fw hfw w hw v hP hμi hαi hyi]
     exact_mod_cast count_frob p _ _ _ (redPoly_frob _ (qInt_toPoly _ hμi))
       (redPoly_frob _ (qInt_toPoly _ hαi)) (redPoly_frob _ (qInt_toPoly _ hyi)) P
   · rw [ptsRed_inr C f w, ptsRed_inr C f w]
     rcases P with _ | ⟨ξ, η⟩ <;> simp [frobPt]
+
+theorem redDiv_frob (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : superF C = some f)
+    (gw : GoodW) (hp : goodRed5 p C.n f gw = true) (hgcd : Nat.gcd C.n f.natDegree = 1)
+    (B : OrderBasis) (mc : MaxCert) (Bi : OrderBasis) (mci : MaxCert) (s : WSupp) (m : Mults)
+    (hs : checkSupp C B mc Bi mci s = true) (hm : checkMults s m = true)
+    (hint : ∀ fw ∈ s.fins, ∀ w ∈ fw.places,
+      polyInt p w.μ = true ∧ polyInt p w.α = true ∧
+        polyInt p (lget w.ys 0) = true)
+    (D : Divisor C) (hD : ∀ v, D v = wdivFun C s m v) (P : PtK 𝓀[𝕂]) :
+    redDiv (p := p) C f D (frobPt p P) = redDiv (p := p) C f D P := by
+  classical
+  apply redDiv_frob_of (hs := checkSupp_facts C hs) <;> assumption
 
 end Risch.G5

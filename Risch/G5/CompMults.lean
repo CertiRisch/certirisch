@@ -16,18 +16,18 @@ open Polynomial Risch.GC CompPoly IsDedekindDomain
 variable {C : Curve} [Fact (Irreducible C.toPolyK)] {B : OrderBasis} {mc : MaxCert}
 
 /-- A witness of a checked fibre names one prime. -/
-lemma placeIs_unique (hmax : checkMaxAt C B mc = true) (fw : FibreW) (h : checkFibre C B fw = true)
+lemma placeIs_unique (hmax : BasisFacts C B mc) (fw : FibreW) (h : checkFibre C B fw = true)
     (i : Fin fw.places.length) {Q₁ Q₂ : Ideal (OC C)} (h₁ : PlaceIs C (fw.places.get i) Q₁)
     (h₂ : PlaceIs C (fw.places.get i) Q₂) : Q₁ = Q₂ := by
-  obtain ⟨P, -, hP, -, hcomp⟩ := fibre_complete_of_checkMaxAt B mc hmax fw h
+  obtain ⟨P, -, hP, -, hcomp⟩ := fibre_complete_of_basis B mc hmax fw h
   obtain ⟨e₁, he₁, hv₁⟩ := h₁
   obtain ⟨e₂, he₂, hv₂⟩ := h₂
   rw [eq_of_expansion hmax fw h P hP hcomp i he₁ hv₁, eq_of_expansion hmax fw h P hP hcomp i he₂ hv₂]
 
 /-- A witness of a checked fibre names some height-one prime. -/
-lemma exists_placeIs (hmax : checkMaxAt C B mc = true) (fw : FibreW) (h : checkFibre C B fw = true)
+lemma exists_placeIs (hmax : BasisFacts C B mc) (fw : FibreW) (h : checkFibre C B fw = true)
     (i : Fin fw.places.length) : ∃ v : HeightOneSpectrum (OC C), PlaceIs C (fw.places.get i) v.asIdeal := by
-  obtain ⟨P, -, hP, hmx, -⟩ := fibre_complete_of_checkMaxAt B mc hmax fw h
+  obtain ⟨P, -, hP, hmx, -⟩ := fibre_complete_of_basis B mc hmax fw h
   obtain ⟨hM, hLO, -, -⟩ := hmx i
   have hne : P i ≠ ⊥ := by
     intro hb
@@ -43,16 +43,18 @@ lemma exists_placeIs (hmax : checkMaxAt C B mc = true) (fw : FibreW) (h : checkF
 
 open Classical in
 /-- **A divisor's multiplicities on a checked support.** -/
-theorem exists_mults_of_div {Bi : OrderBasis} {mci : MaxCert} {s : WSupp}
-    (hs : checkSupp C B mc Bi mci s = true) (E : Divisor C) (hinf : ∀ w, E (.inr w) = 0)
+theorem exists_mults_of_div_of {Bi : OrderBasis} {mci : MaxCert} {s : WSupp}
+    (hs : SuppFacts C B mc Bi mci s) (E : Divisor C) (hinf : ∀ w, E (.inr w) = 0)
     (hlist : ∀ v, E (.inl v) ≠ 0 → ∃ (k : ℕ) (hk : k < s.fins.length) (i : ℕ)
       (hi : i < s.fins[k].places.length), PlaceIs C s.fins[k].places[i] v.asIdeal) :
     ∃ m : Mults, checkMults s m = true ∧ ⇑E = wdivFun C s m ∧ (∀ x ∈ m.inf, x = 0) ∧
       ∀ (k : ℕ) (hk : k < s.fins.length) (i : ℕ) (hi : i < s.fins[k].places.length),
         ∃ v : HeightOneSpectrum (OC C), PlaceIs C s.fins[k].places[i] v.asIdeal ∧
           (m.fin.getD k []).getD i 0 = E (.inl v) := by
-  obtain ⟨hB, -, hfib, -, -, -⟩ := checkSupp_spec C hs
-  have hmax := checkMaxAt_of_checkMax hB
+  have hB_basis := hs.fin
+  have hB_span := hs.span
+  have hfib := hs.fibs
+  have hmax := hB_basis
   set g : PlaceW → ℤ := fun w =>
     if h : ∃ v : HeightOneSpectrum (OC C), PlaceIs C w v.asIdeal then E (.inl h.choose) else 0
   set m : Mults := ⟨s.fins.map fun fw => fw.places.map g, s.inf.places.map fun _ => 0⟩
@@ -84,7 +86,7 @@ theorem exists_mults_of_div {Bi : OrderBasis} {mci : MaxCert} {s : WSupp}
     · by_cases hv : ∃ (k : ℕ) (hk : k < s.fins.length) (i : ℕ)
           (hi : i < s.fins[k].places.length), PlaceIs C s.fins[k].places[i] v.asIdeal
       · obtain ⟨k, hk, i, hi, hki⟩ := hv
-        rw [wdivFun_inl C hs hm k hk i hi v hki, hentry k hk i hi, hval k hk i hi v hki]
+        rw [wdivFun_inl_of C hs hm k hk i hi v hki, hentry k hk i hi, hval k hk i hi v hki]
       · have h0 : E (.inl v) = 0 := by
           by_contra hne; exact hv (hlist v hne)
         rw [h0, wdivFun_inl_zero]
@@ -110,5 +112,16 @@ theorem exists_mults_of_div {Bi : OrderBasis} {mci : MaxCert} {s : WSupp}
   · intro k hk i hi
     obtain ⟨v, hv⟩ := exists_placeIs hmax s.fins[k] (hfib _ (List.getElem_mem _)) ⟨i, hi⟩
     exact ⟨v, hv, by rw [hentry k hk i hi, hval k hk i hi v hv]⟩
+
+theorem exists_mults_of_div {Bi : OrderBasis} {mci : MaxCert} {s : WSupp}
+    (hs : checkSupp C B mc Bi mci s = true) (E : Divisor C) (hinf : ∀ w, E (.inr w) = 0)
+    (hlist : ∀ v, E (.inl v) ≠ 0 → ∃ (k : ℕ) (hk : k < s.fins.length) (i : ℕ)
+      (hi : i < s.fins[k].places.length), PlaceIs C s.fins[k].places[i] v.asIdeal) :
+    ∃ m : Mults, checkMults s m = true ∧ ⇑E = wdivFun C s m ∧ (∀ x ∈ m.inf, x = 0) ∧
+      ∀ (k : ℕ) (hk : k < s.fins.length) (i : ℕ) (hi : i < s.fins[k].places.length),
+        ∃ v : HeightOneSpectrum (OC C), PlaceIs C s.fins[k].places[i] v.asIdeal ∧
+          (m.fin.getD k []).getD i 0 = E (.inl v) := by
+  classical
+  exact exists_mults_of_div_of (hs := checkSupp_facts _ hs) (Bi := Bi) (mci := mci) (s := s) (E := E) (hinf := hinf) (hlist := hlist)
 
 end Risch.G5

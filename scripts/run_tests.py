@@ -82,9 +82,12 @@ TIMED = {
     "Test/Kernel/G5NonVacTor.lean": 300,    # ADR 0038 G5-S9: checkTor5 in the kernel (56.3 s, 14.3 GB
                                              # peak alone under the gate lock, 2026-11-18; sequential
                                              # for its memory; lead, 2026-11-18)
-    "Test/Kernel/G5NonVacK.lean": 400,      # ADR 0038 G5-S8: checkK5 in the kernel, one declaration per
+    "Test/Kernel/G5NonVacK.lean": 650,      # ADR 0038 G5-S8: checkK5 in the kernel, one declaration per
                                              # expensive conjunct (170.1 s, 13.3 GB peak alone under the
-                                             # gate lock, 2026-11-18; sequential for its memory)
+                                             # gate lock, 2026-11-18; sequential for its memory). Was 400;
+                                             # 321.4 s (0.803) in gate 6c47e4d8, 163.5 s alone 2026-11-25:
+                                             # about 4x solo, per the SIZING RULE below (lead, 2026-11-25,
+                                             # ADR 0057 K0-3 T1)
     "Test/Kernel/Adr42Atan.lean": 300,      # ADR 0042 D4: path_atan, integrateExpr (1/(x²+1)) in the
                                              # kernel (64.0 s, 7.7 GB alone, 2026-11-19; sequential
                                              # for its memory)
@@ -98,6 +101,12 @@ TIMED = {
                                              # alone, 2026-11-21; sequential for its memory)
     "Test/Kernel/Adr49K1.lean": 300,        # ADR 0049 review L-2: k1_run, integrateC in the kernel
                                              # (28.3 s, 9.0 GB alone, 2026-11-21; as above)
+    "Test/Kernel/Adr50Roots.lean": 300,     # ADR 0050 (A6b): path_atan, path_real_roots, the
+                                             # argument and openness controls, integrateExpr in the
+                                             # kernel (84.7 s, 7.8 GB, nice 19, 2026-11-21; sequential
+                                             # for its memory)
+    "Test/Kernel/Adr50LogAtan.lean": 300,   # ADR 0050 review L-1: path_log_atan (59.8 s, 8.4 GB; as
+                                             # above)
 }
 
 # Budget-only files: file -> time limit in seconds, enforced in the parallel phase. The split
@@ -142,19 +151,40 @@ BUDGET = {
     "Test/M2ISplit364.lean": 900,            # ADR 0018 F8: alone 232.5 s (2026-11-20), 3.27 GB
     "Test/Adr43Checks.lean": 630,            # ADR 0043 (GI5b): alone 156.4 s (2026-11-20, twice),
                                              # 4.64 GB: about 4x solo
+    "Test/Adr39M4.lean": 600,                # ADR 0039 M4: 280.0 s in K0-2a's gate (2e0eeb9), timed out at 300.2 s in K0-2b's (9fe69a0, Busy: yes); 113 s alone (lead, 2026-11-24)
     "Test/Adr45Checks.lean": 720,            # ADR 0045 (R1): alone 176.1 s (2026-11-21, beside one
                                              # producer run), 4.65 GB: about 4x solo
     "Test/LogPartFast.lean": 400,            # P11.13 item 4: ~105 s; dynGcd alone > 30 min on case 21
-    "Test/RouteRunSlow.lean": 300,           # ADR 0014 R2: route sub's irregular tower (105 s, 3.4 GB
-                                             # peak, 2026-11-10; lead's sign-off 2026-11-10)
+    "Test/RouteRunSlow.lean": 420,           # ADR 0014 R2: route sub's irregular tower (105 s, 3.4 GB
+                                             # peak, 2026-11-10; lead's sign-off 2026-11-10). Was 300
+                                             # (about 2.9x solo); timed out at 300.2 s in gate 7968e45c
+                                             # (Busy: yes); about 4x solo per the SIZING RULE above
+                                             # (lead, 2026-11-26)
     # lead, 2026-11-20: files above ~75 s alone get a parallel-phase budget of about 4x their solo time
     "Test/Adr44.lean": 400,                  # ADR 0044 (parametric front end): answers, refusals,
                                              # degenerate inputs, conservativity (101.5 s alone, 4.1 GB,
                                              # under the lock at load 1.3, 2026-11-20)
+    # lead, 2026-11-25 (ADR 0057 K0-3 T1): were the 300 s default; 215.7-218.1 s (0.72-0.73) in gate
+    # 6c47e4d8, 103.0-104.3 s alone (2026-11-25): about 4x solo, per the SIZING RULE above
+    "Test/Route2SqSlow01.lean": 420,
+    "Test/Route2SqSlow02.lean": 420,
+    "Test/Route2SqSlow03.lean": 420,
+    "Test/Route2SqSlow04.lean": 420,
+    # lead, 2026-11-26: was the 300 s default, 3.01x its solo 99.8 s (scripts/check_budget_headroom.py
+    # on the ADR 0057 T1 data); about 4x solo per the SIZING RULE above
+    "Test/M2IChecks.lean": 420,
 }
 assert not set(TIMED) & set(BUDGET)
 
-# Per-file resident-memory caps (MB) overriding --rss-mb, for timed files only.
+# The default per-file resident-memory cap (MB), --rss-mb (lead, 2026-11-26: was 6144). In the gate's
+# container `import Risch` alone peaks at about 5.75 GB (4.6 GB solo on the host), and 79 files that
+# import Risch peaked within 5% of 6144 (scripts/check_memory_headroom.py over the 5 gates to
+# 15fbe371). At 7168, --jobs auto runs 12 jobs in a 90 GB container instead of 14 (about +220 s).
+DEFAULT_RSS_MB = 7168
+
+# Per-file resident-memory caps (MB) overriding --rss-mb, in either phase (parallel-phase files since
+# 2026-11-26, lead: before, timed files only). --jobs auto still sizes the pool by --rss-mb, so a
+# parallel file listed here may use its own cap's excess over --rss-mb out of the pool's reserve.
 # Test/Kernel/ is not in CI's `Test/*.lean` loop: the private runner has too little memory for
 # whole-algorithm kernel evaluation (ADR 0005 "Phase 3 exit"); the local suite runs it.
 RSS_MB = {
@@ -168,6 +198,11 @@ RSS_MB = {
     "Test/Kernel/Adr46HypK.lean": 12000,     # 8.5 GB measured (2026-11-20), with headroom
     "Test/Kernel/Adr49Atan.lean": 12000,     # 7.7 GB measured (2026-11-21), with headroom
     "Test/Kernel/Adr49K1.lean": 12000,       # 9.0 GB measured (2026-11-21), with headroom
+    "Test/Kernel/Adr50Roots.lean": 12000,    # 7.8 GB measured (2026-11-21), with headroom
+    "Test/Kernel/Adr50LogAtan.lean": 12000,  # 8.4 GB measured (2026-11-21), with headroom
+    # parallel phase (lead, 2026-11-26): imports all of Risch and scans its environment; 5.0 GB alone,
+    # 5.8-6.1 GB in gates (over the 6144 MB default in the daily full run on ce4e8d8)
+    "Test/NoImplementedBy.lean": 8192,
 }
 NO_LIMIT = 10 ** 9
 GITHUB_FACTOR = 4
@@ -269,7 +304,7 @@ def diagnose(f, st, rc, text):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--jobs", default="10", help="a number, or `auto` (see above)")
-    ap.add_argument("--rss-mb", type=int, default=6144)
+    ap.add_argument("--rss-mb", type=int, default=DEFAULT_RSS_MB)
     ap.add_argument("--sys-reserve-mb", type=int, default=sys_reserve_mb(proclimit.total_mb()))
     ap.add_argument("--log", default=os.path.expanduser("~/scratch/run_tests.tsv"))
     ap.add_argument("--only", nargs="+", help="run only these files (for controls)")
@@ -278,6 +313,8 @@ def main():
                     help="treat FILE as timing-sensitive with this limit (for controls)")
     ap.add_argument("--budget", nargs="+", default=[], metavar="FILE=SECS",
                     help="give FILE this limit in the parallel phase (for controls)")
+    ap.add_argument("--rss-file", nargs="+", default=[], metavar="FILE=MB",
+                    help="give FILE this memory cap in either phase, as RSS_MB (for controls)")
     ap.add_argument("--phase", choices=("all", "parallel", "timed"), default="all",
                     help="run only the parallel phase (budget files included) or only the timed "
                          "phase (local CI's lanes, scripts/ci_local/run_steps.py); default both")
@@ -308,6 +345,9 @@ def main():
         f, secs = spec.rsplit("=", 1)
         TIMED.pop(f, None)
         BUDGET[f] = float(secs)
+    for spec in a.rss_file:
+        f, mb = spec.rsplit("=", 1)
+        RSS_MB[f] = int(mb)
 
     os.chdir(ROOT)
     files = a.only or select_files(ROOT, a.no_kernel)
@@ -331,7 +371,8 @@ def main():
 
     t0 = time.monotonic()
     with cf.ThreadPoolExecutor(max_workers=a.jobs) as ex:
-        futs = [ex.submit(run_one, f, BUDGET.get(f, default_secs), a.rss_mb, sys_mb) for f in par]
+        futs = [ex.submit(run_one, f, BUDGET.get(f, default_secs), RSS_MB.get(f, a.rss_mb), sys_mb)
+                for f in par]
         for fu in cf.as_completed(futs):
             results.append(fu.result())
     t_par = time.monotonic() - t0

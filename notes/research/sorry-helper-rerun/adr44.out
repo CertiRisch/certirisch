@@ -1,0 +1,15 @@
+memory cap (rule 13): 16384 MB per compile
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (156.6 s, peak 5453 MB)
+M1 regularS accepts every tower: 4 #guard failures, 0 other errors -> caught
+M2 repOfS without the length check: 0 #guard failures, 0 other errors -> survives (equivalent: every visit reads its children's values (visitOne's `ch`), and the last position is `e` itself, whose value repOfS reads; every subterm of `e` is a descendant of `e`, so a walk that reaches the last position has visited every subterm: the length check never fires after a successful walk and read)
+M3 repOfS returns position 0's value, not e's: 4 #guard failures, 0 other errors -> caught
+M4 logTowerB accepts exp steps: 1 #guard failures, 0 other errors -> caught
+M5 dyn's stage replaced by `no` everywhere: 6 #guard failures, 1 other errors -> caught
+M6 the producer makes every log a generator: 2 #guard failures, 0 other errors -> caught
+summary: 5 caught, 1 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory []
+BASE (proofs on): 0 #guard failures, 0 other errors (179.5 s, peak 5474 MB)
+P1 integral read as its negation: 0 #guard failures, 1 other errors -> caught (proofs on)
+P2 notElementary read without the negation: 0 #guard failures, 1 other errors -> caught (proofs on)
+P3 a refusal read as a claim (False): 0 #guard failures, 3 other errors -> caught (proofs on)
+proofs-on summary: 3 caught, 0 listed survivors, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory []
+exit 0

@@ -6,7 +6,10 @@
 Each SCRIPT (`*.py` with python3, else executed directly) runs with its output captured in its own
 log. At most N run at once (default 4). After the first failure no further script is started (the
 running ones finish), and the step fails: exit 1 if any script failed or was not run. A script
-over SECS (default 900) is killed and counts as failed.
+over SECS (default 900) is killed and counts as failed. A script in LIMITS gets its own limit instead
+(`LIMITS`, by file name; lead, 2026-11-29: `test_k0_wrappers.py`, whose 22 compiles of the wrapper check
+timed out at 900 s in two gates under the step's other self-tests; ~4× its 270-285 s solo time). Self-test:
+scripts/test_run_selftests.py.
 
 Every script's full output is printed afterwards, in the order given, each under a header, so the
 step log keeps each test's output whole rather than interleaved. Under local CI ($CI_LOCAL_OUT
@@ -38,6 +41,16 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+
+# Per-script limits, by file name, overriding --limit (lead, 2026-11-29; see the docstring).
+LIMITS = {"test_k0_wrappers.py": 1200}
+
+
+def limit_for(script, default):
+    """The limit in seconds for `script`: its LIMITS entry, else the global --limit."""
+    return LIMITS.get(Path(script).name, default)
+
+
 STATEMENT_SCRIPT = re.compile(r"(^|/)test_\w+_statements\.py$")
 INPUT_FILES = ("lean-toolchain", "lakefile.toml", "lakefile.lean", "lake-manifest.json",
                "scripts/run_selftests.py")
@@ -140,18 +153,26 @@ def main():
                 s = pending.pop(0)
             cmd = ["python3", s] if s.endswith(".py") else [s]
             t0 = time.monotonic()
-            # its own process group, so a timeout also kills the `lake env lean` children
+            # its own process group, so a timeout kills the script and what it started
             p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                                  errors="replace", start_new_session=True)
             try:
-                out, _ = p.communicate(timeout=a.limit)
+                out, _ = p.communicate(timeout=limit_for(s, a.limit))
                 status, rc = ("passed" if p.returncode == 0 else "FAILED"), p.returncode
             except subprocess.TimeoutExpired:
-                try:
-                    os.killpg(p.pid, signal.SIGKILL)
-                except ProcessLookupError:
-                    pass
-                out, _ = p.communicate()
+                # SIGTERM first: a check's capped Lean runs (proclimit.run_lean) are in sessions of
+                # their own, outside this group, and proclimit's SIGTERM handler kills them; then
+                # SIGKILL for whatever is left of the group
+                for sig, grace in ((signal.SIGTERM, 30), (signal.SIGKILL, None)):
+                    try:
+                        os.killpg(p.pid, sig)
+                    except ProcessLookupError:
+                        pass
+                    try:
+                        out, _ = p.communicate(timeout=grace)
+                        break
+                    except subprocess.TimeoutExpired:
+                        continue
                 status, rc = "timeout", ""
             secs = time.monotonic() - t0
             with lock:

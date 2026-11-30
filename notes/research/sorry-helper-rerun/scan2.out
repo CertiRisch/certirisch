@@ -1,0 +1,657 @@
+specs checked: 942 ; draft not readable (relative path in a committed copy, or gone): 3
+== fs:/home/claude/scratch/adr11A/mutants.json
+    rischHyp_soundA: MISFIRE (old cut at line 310, the helper's proof at 285)
+    rischHypB_soundA: MISFIRE (old cut at line 310, the helper's proof at 291)
+    rischHypK_soundA: MISFIRE (old cut at line 310, the helper's proof at 299)
+    rischHyp_fullCert: MISFIRE (old cut at line 466, the helper's proof at 428)
+    rischHypB_fullCert: MISFIRE (old cut at line 466, the helper's proof at 435)
+    rischHypK_fullCert: MISFIRE (old cut at line 466, the helper's proof at 443)
+    rischTor_fullCert: MISFIRE (old cut at line 466, the helper's proof at 452)
+    rischJac_fullCert: MISFIRE (old cut at line 520, the helper's proof at 489)
+    rischK_fullCert: MISFIRE (old cut at line 520, the helper's proof at 501)
+== fs:/home/claude/scratch/adr38f/mutants.json
+    redPt_ptBar: MISFIRE (old cut at line 102, the helper's proof at 90)
+== fs:/home/claude/scratch/adr38f/mutants.v1.json
+    redPt_ptBar: MISFIRE (old cut at line 102, the helper's proof at 90)
+== fs:/home/claude/scratch/adr44/mutants.json
+    logTowerB_iff: MISFIRE (old cut at line 257, the helper's proof at 250)
+== fs:/home/claude/scratch/adr47/mutants.json
+    denT_filter: MISFIRE (old cut at line 132, the helper's proof at 123)
+    den_neg: MISFIRE (old cut at line None, the helper's proof at 141)
+    denT_negT: MISFIRE (old cut at line None, the helper's proof at 144)
+    den_scale: MISFIRE (old cut at line None, the helper's proof at 151)
+    denT_scaleT: MISFIRE (old cut at line None, the helper's proof at 158)
+    den_add: MISFIRE (old cut at line None, the helper's proof at 165)
+    denT_add0: MISFIRE (old cut at line None, the helper's proof at 179)
+    denT_addT: MISFIRE (old cut at line None, the helper's proof at 188)
+    den_mul: MISFIRE (old cut at line None, the helper's proof at 204)
+    denT_mulL: MISFIRE (old cut at line None, the helper's proof at 217)
+    denT_mulTT: MISFIRE (old cut at line None, the helper's proof at 223)
+    denT_mulTerm: MISFIRE (old cut at line None, the helper's proof at 229)
+== fs:/home/claude/scratch/adr47/mutants_rest.json
+    denT_filter: MISFIRE (old cut at line 132, the helper's proof at 123)
+    den_neg: MISFIRE (old cut at line None, the helper's proof at 141)
+    denT_negT: MISFIRE (old cut at line None, the helper's proof at 144)
+    den_scale: MISFIRE (old cut at line None, the helper's proof at 151)
+    denT_scaleT: MISFIRE (old cut at line None, the helper's proof at 158)
+    den_add: MISFIRE (old cut at line None, the helper's proof at 165)
+    denT_add0: MISFIRE (old cut at line None, the helper's proof at 179)
+    denT_addT: MISFIRE (old cut at line None, the helper's proof at 188)
+    den_mul: MISFIRE (old cut at line None, the helper's proof at 204)
+    denT_mulL: MISFIRE (old cut at line None, the helper's proof at 217)
+    denT_mulTT: MISFIRE (old cut at line None, the helper's proof at 223)
+    denT_mulTerm: MISFIRE (old cut at line None, the helper's proof at 229)
+== fs:/home/claude/scratch/adr55/v4/mutants.json
+    npowBGo_eq: MISFIRE (old cut at line 167, the helper's proof at 147)
+== fs:/home/claude/scratch/adr55/v4/mutants_s0.json
+    npowBGo_eq: MISFIRE (old cut at line 167, the helper's proof at 147)
+== fs:/home/claude/scratch/adr55/v4/mutants_s1.json
+    npowBGo_eq: MISFIRE (old cut at line 167, the helper's proof at 147)
+== fs:/home/claude/scratch/adr55/v4/mutants_s2.json
+    npowBGo_eq: MISFIRE (old cut at line 167, the helper's proof at 147)
+== fs:/home/claude/scratch/adr55/v4/mutants_s3.json
+    npowBGo_eq: MISFIRE (old cut at line 167, the helper's proof at 147)
+== fs:/home/claude/scratch/adr55/v5/mutants.json
+    npowBGo_eq: MISFIRE (old cut at line 174, the helper's proof at 154)
+== fs:/home/claude/scratch/adr55/v5/mutants_ed.json
+    npowBGo_eq: MISFIRE (old cut at line 174, the helper's proof at 154)
+== fs:/home/claude/scratch/adr55/v5/mutants_main.json
+    npowBGo_eq: MISFIRE (old cut at line 174, the helper's proof at 154)
+== fs:/home/claude/scratch/adr55/v5/mutants_s0.json
+    npowBGo_eq: MISFIRE (old cut at line 174, the helper's proof at 154)
+== fs:/home/claude/scratch/adr55/v5/mutants_s1.json
+    npowBGo_eq: MISFIRE (old cut at line 174, the helper's proof at 154)
+== fs:/home/claude/scratch/adr55/v5/mutants_s2.json
+    npowBGo_eq: MISFIRE (old cut at line 174, the helper's proof at 154)
+== fs:/home/claude/scratch/adr55/v5/mutants_s3.json
+    npowBGo_eq: MISFIRE (old cut at line 174, the helper's proof at 154)
+== fs:/home/claude/scratch/adr57/mutants.json
+    mdet_eq: MISFIRE (old cut at line 1121, the helper's proof at 1117)
+== fs:/home/claude/scratch/ci-local/daily-launch/notes/decisions/0038F-mutants.json
+    redPt_ptBar: MISFIRE (old cut at line 102, the helper's proof at 90)
+== fs:/home/claude/scratch/ci-local/daily-launch/notes/decisions/0044-draft/mutants.json
+    logTowerB_iff: MISFIRE (old cut at line 164, the helper's proof at 157)
+== fs:/home/claude/scratch/ci-local/daily-launch/notes/decisions/0047-draft/mutants.json
+    denT_filter: MISFIRE (old cut at line 132, the helper's proof at 123)
+    den_neg: MISFIRE (old cut at line None, the helper's proof at 141)
+    denT_negT: MISFIRE (old cut at line None, the helper's proof at 144)
+    den_scale: MISFIRE (old cut at line None, the helper's proof at 151)
+    denT_scaleT: MISFIRE (old cut at line None, the helper's proof at 158)
+    den_add: MISFIRE (old cut at line None, the helper's proof at 165)
+    denT_add0: MISFIRE (old cut at line None, the helper's proof at 179)
+    denT_addT: MISFIRE (old cut at line None, the helper's proof at 188)
+    den_mul: MISFIRE (old cut at line None, the helper's proof at 204)
+    denT_mulL: MISFIRE (old cut at line None, the helper's proof at 217)
+    denT_mulTT: MISFIRE (old cut at line None, the helper's proof at 223)
+    denT_mulTerm: MISFIRE (old cut at line None, the helper's proof at 229)
+== fs:/home/claude/scratch/ci-local/daily-launch/notes/research/hyp-even-part/mutants.json
+    rischHyp_soundA: MISFIRE (old cut at line 310, the helper's proof at 285)
+    rischHypB_soundA: MISFIRE (old cut at line 310, the helper's proof at 291)
+    rischHypK_soundA: MISFIRE (old cut at line 310, the helper's proof at 299)
+    rischHyp_fullCert: MISFIRE (old cut at line 466, the helper's proof at 428)
+    rischHypB_fullCert: MISFIRE (old cut at line 466, the helper's proof at 435)
+    rischHypK_fullCert: MISFIRE (old cut at line 466, the helper's proof at 443)
+    rischTor_fullCert: MISFIRE (old cut at line 466, the helper's proof at 452)
+    rischJac_fullCert: MISFIRE (old cut at line 520, the helper's proof at 489)
+    rischK_fullCert: MISFIRE (old cut at line 520, the helper's proof at 501)
+== fs:/home/claude/scratch/ci-local/daily/notes/decisions/0038F-mutants.json
+    redPt_ptBar: MISFIRE (old cut at line 102, the helper's proof at 90)
+== fs:/home/claude/scratch/ci-local/daily/notes/decisions/0044-draft/mutants.json
+    logTowerB_iff: MISFIRE (old cut at line 164, the helper's proof at 157)
+== fs:/home/claude/scratch/ci-local/daily/notes/decisions/0047-draft/mutants.json
+    denT_filter: MISFIRE (old cut at line 132, the helper's proof at 123)
+    den_neg: MISFIRE (old cut at line None, the helper's proof at 141)
+    denT_negT: MISFIRE (old cut at line None, the helper's proof at 144)
+    den_scale: MISFIRE (old cut at line None, the helper's proof at 151)
+    denT_scaleT: MISFIRE (old cut at line None, the helper's proof at 158)
+    den_add: MISFIRE (old cut at line None, the helper's proof at 165)
+    denT_add0: MISFIRE (old cut at line None, the helper's proof at 179)
+    denT_addT: MISFIRE (old cut at line None, the helper's proof at 188)
+    den_mul: MISFIRE (old cut at line None, the helper's proof at 204)
+    denT_mulL: MISFIRE (old cut at line None, the helper's proof at 217)
+    denT_mulTT: MISFIRE (old cut at line None, the helper's proof at 223)
+    denT_mulTerm: MISFIRE (old cut at line None, the helper's proof at 229)
+== fs:/home/claude/scratch/ci-local/daily/notes/research/hyp-even-part/mutants.json
+    rischHyp_soundA: MISFIRE (old cut at line 310, the helper's proof at 285)
+    rischHypB_soundA: MISFIRE (old cut at line 310, the helper's proof at 291)
+    rischHypK_soundA: MISFIRE (old cut at line 310, the helper's proof at 299)
+    rischHyp_fullCert: MISFIRE (old cut at line 466, the helper's proof at 428)
+    rischHypB_fullCert: MISFIRE (old cut at line 466, the helper's proof at 435)
+    rischHypK_fullCert: MISFIRE (old cut at line 466, the helper's proof at 443)
+    rischTor_fullCert: MISFIRE (old cut at line 466, the helper's proof at 452)
+    rischJac_fullCert: MISFIRE (old cut at line 520, the helper's proof at 489)
+    rischK_fullCert: MISFIRE (old cut at line 520, the helper's proof at 501)
+== fs:/home/claude/scratch/ci-local/merge/notes/decisions/0038F-mutants.json
+    redPt_ptBar: MISFIRE (old cut at line 102, the helper's proof at 90)
+== fs:/home/claude/scratch/ci-local/merge/notes/decisions/0044-draft/mutants.json
+    logTowerB_iff: MISFIRE (old cut at line 164, the helper's proof at 157)
+== fs:/home/claude/scratch/ci-local/merge/notes/decisions/0047-draft/mutants.json
+    denT_filter: MISFIRE (old cut at line 132, the helper's proof at 123)
+    den_neg: MISFIRE (old cut at line None, the helper's proof at 141)
+    denT_negT: MISFIRE (old cut at line None, the helper's proof at 144)
+    den_scale: MISFIRE (old cut at line None, the helper's proof at 151)
+    denT_scaleT: MISFIRE (old cut at line None, the helper's proof at 158)
+    den_add: MISFIRE (old cut at line None, the helper's proof at 165)
+    denT_add0: MISFIRE (old cut at line None, the helper's proof at 179)
+    denT_addT: MISFIRE (old cut at line None, the helper's proof at 188)
+    den_mul: MISFIRE (old cut at line None, the helper's proof at 204)
+    denT_mulL: MISFIRE (old cut at line None, the helper's proof at 217)
+    denT_mulTT: MISFIRE (old cut at line None, the helper's proof at 223)
+    denT_mulTerm: MISFIRE (old cut at line None, the helper's proof at 229)
+== fs:/home/claude/scratch/ci-local/merge/notes/research/hyp-even-part/mutants.json
+    rischHyp_soundA: MISFIRE (old cut at line 310, the helper's proof at 285)
+    rischHypB_soundA: MISFIRE (old cut at line 310, the helper's proof at 291)
+    rischHypK_soundA: MISFIRE (old cut at line 310, the helper's proof at 299)
+    rischHyp_fullCert: MISFIRE (old cut at line 466, the helper's proof at 428)
+    rischHypB_fullCert: MISFIRE (old cut at line 466, the helper's proof at 435)
+    rischHypK_fullCert: MISFIRE (old cut at line 466, the helper's proof at 443)
+    rischTor_fullCert: MISFIRE (old cut at line 466, the helper's proof at 452)
+    rischJac_fullCert: MISFIRE (old cut at line 520, the helper's proof at 489)
+    rischK_fullCert: MISFIRE (old cut at line 520, the helper's proof at 501)
+== fs:/home/claude/scratch/ci-local/runs/f2a834907d75-20261120T185418Z/host/notes/decisions/0038F-mutants.json
+    redPt_ptBar: MISFIRE (old cut at line 102, the helper's proof at 90)
+== fs:/home/claude/scratch/ci-local/runs/f2a834907d75-20261120T185418Z/host/notes/decisions/0044-draft/mutants.json
+    logTowerB_iff: MISFIRE (old cut at line 164, the helper's proof at 157)
+== fs:/home/claude/scratch/ci-local/runs/f2a834907d75-20261120T185418Z/host/notes/research/hyp-even-part/mutants.json
+    rischHyp_soundA: MISFIRE (old cut at line 310, the helper's proof at 285)
+    rischHypB_soundA: MISFIRE (old cut at line 310, the helper's proof at 291)
+    rischHypK_soundA: MISFIRE (old cut at line 310, the helper's proof at 299)
+    rischHyp_fullCert: MISFIRE (old cut at line 466, the helper's proof at 428)
+    rischHypB_fullCert: MISFIRE (old cut at line 466, the helper's proof at 435)
+    rischHypK_fullCert: MISFIRE (old cut at line 466, the helper's proof at 443)
+    rischTor_fullCert: MISFIRE (old cut at line 466, the helper's proof at 452)
+    rischJac_fullCert: MISFIRE (old cut at line 520, the helper's proof at 489)
+    rischK_fullCert: MISFIRE (old cut at line 520, the helper's proof at 501)
+== fs:/home/claude/scratch/ci-local/runs/f2a834907d75-20261120T185418Z/src/notes/decisions/0038F-mutants.json
+    redPt_ptBar: MISFIRE (old cut at line 102, the helper's proof at 90)
+== fs:/home/claude/scratch/ci-local/runs/f2a834907d75-20261120T185418Z/src/notes/decisions/0044-draft/mutants.json
+    logTowerB_iff: MISFIRE (old cut at line 164, the helper's proof at 157)
+== fs:/home/claude/scratch/ci-local/runs/f2a834907d75-20261120T185418Z/src/notes/research/hyp-even-part/mutants.json
+    rischHyp_soundA: MISFIRE (old cut at line 310, the helper's proof at 285)
+    rischHypB_soundA: MISFIRE (old cut at line 310, the helper's proof at 291)
+    rischHypK_soundA: MISFIRE (old cut at line 310, the helper's proof at 299)
+    rischHyp_fullCert: MISFIRE (old cut at line 466, the helper's proof at 428)
+    rischHypB_fullCert: MISFIRE (old cut at line 466, the helper's proof at 435)
+    rischHypK_fullCert: MISFIRE (old cut at line 466, the helper's proof at 443)
+    rischTor_fullCert: MISFIRE (old cut at line 466, the helper's proof at 452)
+    rischJac_fullCert: MISFIRE (old cut at line 520, the helper's proof at 489)
+    rischK_fullCert: MISFIRE (old cut at line 520, the helper's proof at 501)
+== fs:/home/claude/scratch/review-adr11A/spec/mutants.json
+    rischHyp_soundA: MISFIRE (old cut at line 220, the helper's proof at 198)
+    rischHypB_soundA: MISFIRE (old cut at line 220, the helper's proof at 204)
+    rischHypK_soundA: MISFIRE (old cut at line 220, the helper's proof at 212)
+== fs:/home/claude/scratch/review-adr11Av2/spec/mutants.json
+    rischHyp_soundA: MISFIRE (old cut at line 310, the helper's proof at 285)
+    rischHypB_soundA: MISFIRE (old cut at line 310, the helper's proof at 291)
+    rischHypK_soundA: MISFIRE (old cut at line 310, the helper's proof at 299)
+    rischHyp_fullCert: MISFIRE (old cut at line 466, the helper's proof at 428)
+    rischHypB_fullCert: MISFIRE (old cut at line 466, the helper's proof at 435)
+    rischHypK_fullCert: MISFIRE (old cut at line 466, the helper's proof at 443)
+    rischTor_fullCert: MISFIRE (old cut at line 466, the helper's proof at 452)
+    rischJac_fullCert: MISFIRE (old cut at line 520, the helper's proof at 489)
+    rischK_fullCert: MISFIRE (old cut at line 520, the helper's proof at 501)
+== fs:/home/claude/scratch/review-adr38F/0038F-mutants.json
+    redPt_ptBar: MISFIRE (old cut at line 102, the helper's proof at 90)
+== fs:/home/claude/scratch/review-adr44/mutants.json
+    logTowerB_iff: MISFIRE (old cut at line 164, the helper's proof at 157)
+== fs:/home/claude/scratch/review-adr47/mutants.json
+    denT_filter: MISFIRE (old cut at line 132, the helper's proof at 123)
+    den_neg: MISFIRE (old cut at line None, the helper's proof at 141)
+    denT_negT: MISFIRE (old cut at line None, the helper's proof at 144)
+    den_scale: MISFIRE (old cut at line None, the helper's proof at 151)
+    denT_scaleT: MISFIRE (old cut at line None, the helper's proof at 158)
+    den_add: MISFIRE (old cut at line None, the helper's proof at 165)
+    denT_add0: MISFIRE (old cut at line None, the helper's proof at 179)
+    denT_addT: MISFIRE (old cut at line None, the helper's proof at 188)
+    den_mul: MISFIRE (old cut at line None, the helper's proof at 204)
+    denT_mulL: MISFIRE (old cut at line None, the helper's proof at 217)
+    denT_mulTT: MISFIRE (old cut at line None, the helper's proof at 223)
+    denT_mulTerm: MISFIRE (old cut at line None, the helper's proof at 229)
+== fs:/home/claude/scratch/review-adr55v5/wt/notes/decisions/0038F-mutants.json
+    redPt_ptBar: MISFIRE (old cut at line 102, the helper's proof at 90)
+== fs:/home/claude/scratch/review-adr55v5/wt/notes/decisions/0044-draft/mutants.json
+    logTowerB_iff: MISFIRE (old cut at line 164, the helper's proof at 157)
+== fs:/home/claude/scratch/review-adr55v5/wt/notes/decisions/0047-draft/mutants.json
+    denT_filter: MISFIRE (old cut at line 132, the helper's proof at 123)
+    den_neg: MISFIRE (old cut at line None, the helper's proof at 141)
+    denT_negT: MISFIRE (old cut at line None, the helper's proof at 144)
+    den_scale: MISFIRE (old cut at line None, the helper's proof at 151)
+    denT_scaleT: MISFIRE (old cut at line None, the helper's proof at 158)
+    den_add: MISFIRE (old cut at line None, the helper's proof at 165)
+    denT_add0: MISFIRE (old cut at line None, the helper's proof at 179)
+    denT_addT: MISFIRE (old cut at line None, the helper's proof at 188)
+    den_mul: MISFIRE (old cut at line None, the helper's proof at 204)
+    denT_mulL: MISFIRE (old cut at line None, the helper's proof at 217)
+    denT_mulTT: MISFIRE (old cut at line None, the helper's proof at 223)
+    denT_mulTerm: MISFIRE (old cut at line None, the helper's proof at 229)
+== fs:/home/claude/scratch/review-adr55v5/wt/notes/decisions/0055-draft/v4/mutants.json
+    npowBGo_eq: MISFIRE (old cut at line 167, the helper's proof at 147)
+== fs:/home/claude/scratch/review-adr55v5/wt/notes/decisions/0055-draft/v4/mutants_s0.json
+    npowBGo_eq: MISFIRE (old cut at line 167, the helper's proof at 147)
+== fs:/home/claude/scratch/review-adr55v5/wt/notes/decisions/0055-draft/v4/mutants_s1.json
+    npowBGo_eq: MISFIRE (old cut at line 167, the helper's proof at 147)
+== fs:/home/claude/scratch/review-adr55v5/wt/notes/decisions/0055-draft/v4/mutants_s2.json
+    npowBGo_eq: MISFIRE (old cut at line 167, the helper's proof at 147)
+== fs:/home/claude/scratch/review-adr55v5/wt/notes/decisions/0055-draft/v4/mutants_s3.json
+    npowBGo_eq: MISFIRE (old cut at line 167, the helper's proof at 147)
+== fs:/home/claude/scratch/review-adr55v5/wt/notes/decisions/0055-draft/v5/mutants.json
+    npowBGo_eq: MISFIRE (old cut at line 174, the helper's proof at 154)
+== fs:/home/claude/scratch/review-adr55v5/wt/notes/decisions/0055-draft/v5/mutants_ed.json
+    npowBGo_eq: MISFIRE (old cut at line 174, the helper's proof at 154)
+== fs:/home/claude/scratch/review-adr55v5/wt/notes/decisions/0055-draft/v5/mutants_main.json
+    npowBGo_eq: MISFIRE (old cut at line 174, the helper's proof at 154)
+== fs:/home/claude/scratch/review-adr55v5/wt/notes/decisions/0055-draft/v5/mutants_s0.json
+    npowBGo_eq: MISFIRE (old cut at line 174, the helper's proof at 154)
+== fs:/home/claude/scratch/review-adr55v5/wt/notes/decisions/0055-draft/v5/mutants_s1.json
+    npowBGo_eq: MISFIRE (old cut at line 174, the helper's proof at 154)
+== fs:/home/claude/scratch/review-adr55v5/wt/notes/decisions/0055-draft/v5/mutants_s2.json
+    npowBGo_eq: MISFIRE (old cut at line 174, the helper's proof at 154)
+== fs:/home/claude/scratch/review-adr55v5/wt/notes/decisions/0055-draft/v5/mutants_s3.json
+    npowBGo_eq: MISFIRE (old cut at line 174, the helper's proof at 154)
+== fs:/home/claude/scratch/review-adr55v5/wt/notes/research/hyp-even-part/mutants.json
+    rischHyp_soundA: MISFIRE (old cut at line 310, the helper's proof at 285)
+    rischHypB_soundA: MISFIRE (old cut at line 310, the helper's proof at 291)
+    rischHypK_soundA: MISFIRE (old cut at line 310, the helper's proof at 299)
+    rischHyp_fullCert: MISFIRE (old cut at line 466, the helper's proof at 428)
+    rischHypB_fullCert: MISFIRE (old cut at line 466, the helper's proof at 435)
+    rischHypK_fullCert: MISFIRE (old cut at line 466, the helper's proof at 443)
+    rischTor_fullCert: MISFIRE (old cut at line 466, the helper's proof at 452)
+    rischJac_fullCert: MISFIRE (old cut at line 520, the helper's proof at 489)
+    rischK_fullCert: MISFIRE (old cut at line 520, the helper's proof at 501)
+== fs:/home/claude/scratch/review-adr57b/art/mutants.json
+    mdet_eq: MISFIRE (old cut at line 1109, the helper's proof at 1105)
+== fs:/home/claude/scratch/test_gate_merge.DZN8LK/ci/merge/notes/decisions/0038F-mutants.json
+    redPt_ptBar: MISFIRE (old cut at line 102, the helper's proof at 90)
+== fs:/home/claude/scratch/test_gate_merge.DZN8LK/ci/merge/notes/decisions/0044-draft/mutants.json
+    logTowerB_iff: MISFIRE (old cut at line 164, the helper's proof at 157)
+== fs:/home/claude/scratch/test_gate_merge.DZN8LK/ci/merge/notes/decisions/0047-draft/mutants.json
+    denT_filter: MISFIRE (old cut at line 132, the helper's proof at 123)
+    den_neg: MISFIRE (old cut at line None, the helper's proof at 141)
+    denT_negT: MISFIRE (old cut at line None, the helper's proof at 144)
+    den_scale: MISFIRE (old cut at line None, the helper's proof at 151)
+    denT_scaleT: MISFIRE (old cut at line None, the helper's proof at 158)
+    den_add: MISFIRE (old cut at line None, the helper's proof at 165)
+    denT_add0: MISFIRE (old cut at line None, the helper's proof at 179)
+    denT_addT: MISFIRE (old cut at line None, the helper's proof at 188)
+    den_mul: MISFIRE (old cut at line None, the helper's proof at 204)
+    denT_mulL: MISFIRE (old cut at line None, the helper's proof at 217)
+    denT_mulTT: MISFIRE (old cut at line None, the helper's proof at 223)
+    denT_mulTerm: MISFIRE (old cut at line None, the helper's proof at 229)
+== fs:/home/claude/scratch/test_gate_merge.DZN8LK/ci/merge/notes/research/hyp-even-part/mutants.json
+    rischHyp_soundA: MISFIRE (old cut at line 310, the helper's proof at 285)
+    rischHypB_soundA: MISFIRE (old cut at line 310, the helper's proof at 291)
+    rischHypK_soundA: MISFIRE (old cut at line 310, the helper's proof at 299)
+    rischHyp_fullCert: MISFIRE (old cut at line 466, the helper's proof at 428)
+    rischHypB_fullCert: MISFIRE (old cut at line 466, the helper's proof at 435)
+    rischHypK_fullCert: MISFIRE (old cut at line 466, the helper's proof at 443)
+    rischTor_fullCert: MISFIRE (old cut at line 466, the helper's proof at 452)
+    rischJac_fullCert: MISFIRE (old cut at line 520, the helper's proof at 489)
+    rischK_fullCert: MISFIRE (old cut at line 520, the helper's proof at 501)
+== fs:/home/claude/scratch/test_gate_merge.DZN8LK/work/notes/decisions/0038F-mutants.json
+    redPt_ptBar: MISFIRE (old cut at line 102, the helper's proof at 90)
+== fs:/home/claude/scratch/test_gate_merge.DZN8LK/work/notes/decisions/0044-draft/mutants.json
+    logTowerB_iff: MISFIRE (old cut at line 164, the helper's proof at 157)
+== fs:/home/claude/scratch/test_gate_merge.DZN8LK/work/notes/decisions/0047-draft/mutants.json
+    denT_filter: MISFIRE (old cut at line 132, the helper's proof at 123)
+    den_neg: MISFIRE (old cut at line None, the helper's proof at 141)
+    denT_negT: MISFIRE (old cut at line None, the helper's proof at 144)
+    den_scale: MISFIRE (old cut at line None, the helper's proof at 151)
+    denT_scaleT: MISFIRE (old cut at line None, the helper's proof at 158)
+    den_add: MISFIRE (old cut at line None, the helper's proof at 165)
+    denT_add0: MISFIRE (old cut at line None, the helper's proof at 179)
+    denT_addT: MISFIRE (old cut at line None, the helper's proof at 188)
+    den_mul: MISFIRE (old cut at line None, the helper's proof at 204)
+    denT_mulL: MISFIRE (old cut at line None, the helper's proof at 217)
+    denT_mulTT: MISFIRE (old cut at line None, the helper's proof at 223)
+    denT_mulTerm: MISFIRE (old cut at line None, the helper's proof at 229)
+== fs:/home/claude/scratch/test_gate_merge.DZN8LK/work/notes/research/hyp-even-part/mutants.json
+    rischHyp_soundA: MISFIRE (old cut at line 310, the helper's proof at 285)
+    rischHypB_soundA: MISFIRE (old cut at line 310, the helper's proof at 291)
+    rischHypK_soundA: MISFIRE (old cut at line 310, the helper's proof at 299)
+    rischHyp_fullCert: MISFIRE (old cut at line 466, the helper's proof at 428)
+    rischHypB_fullCert: MISFIRE (old cut at line 466, the helper's proof at 435)
+    rischHypK_fullCert: MISFIRE (old cut at line 466, the helper's proof at 443)
+    rischTor_fullCert: MISFIRE (old cut at line 466, the helper's proof at 452)
+    rischJac_fullCert: MISFIRE (old cut at line 520, the helper's proof at 489)
+    rischK_fullCert: MISFIRE (old cut at line 520, the helper's proof at 501)
+== fs:/home/claude/scratch/test_gate_merge.QPGQgz/ci/merge/notes/decisions/0038F-mutants.json
+    redPt_ptBar: MISFIRE (old cut at line 102, the helper's proof at 90)
+== fs:/home/claude/scratch/test_gate_merge.QPGQgz/ci/merge/notes/decisions/0044-draft/mutants.json
+    logTowerB_iff: MISFIRE (old cut at line 164, the helper's proof at 157)
+== fs:/home/claude/scratch/test_gate_merge.QPGQgz/ci/merge/notes/decisions/0047-draft/mutants.json
+    denT_filter: MISFIRE (old cut at line 132, the helper's proof at 123)
+    den_neg: MISFIRE (old cut at line None, the helper's proof at 141)
+    denT_negT: MISFIRE (old cut at line None, the helper's proof at 144)
+    den_scale: MISFIRE (old cut at line None, the helper's proof at 151)
+    denT_scaleT: MISFIRE (old cut at line None, the helper's proof at 158)
+    den_add: MISFIRE (old cut at line None, the helper's proof at 165)
+    denT_add0: MISFIRE (old cut at line None, the helper's proof at 179)
+    denT_addT: MISFIRE (old cut at line None, the helper's proof at 188)
+    den_mul: MISFIRE (old cut at line None, the helper's proof at 204)
+    denT_mulL: MISFIRE (old cut at line None, the helper's proof at 217)
+    denT_mulTT: MISFIRE (old cut at line None, the helper's proof at 223)
+    denT_mulTerm: MISFIRE (old cut at line None, the helper's proof at 229)
+== fs:/home/claude/scratch/test_gate_merge.QPGQgz/ci/merge/notes/research/hyp-even-part/mutants.json
+    rischHyp_soundA: MISFIRE (old cut at line 310, the helper's proof at 285)
+    rischHypB_soundA: MISFIRE (old cut at line 310, the helper's proof at 291)
+    rischHypK_soundA: MISFIRE (old cut at line 310, the helper's proof at 299)
+    rischHyp_fullCert: MISFIRE (old cut at line 466, the helper's proof at 428)
+    rischHypB_fullCert: MISFIRE (old cut at line 466, the helper's proof at 435)
+    rischHypK_fullCert: MISFIRE (old cut at line 466, the helper's proof at 443)
+    rischTor_fullCert: MISFIRE (old cut at line 466, the helper's proof at 452)
+    rischJac_fullCert: MISFIRE (old cut at line 520, the helper's proof at 489)
+    rischK_fullCert: MISFIRE (old cut at line 520, the helper's proof at 501)
+== fs:/home/claude/scratch/test_gate_merge.QPGQgz/work/notes/decisions/0038F-mutants.json
+    redPt_ptBar: MISFIRE (old cut at line 102, the helper's proof at 90)
+== fs:/home/claude/scratch/test_gate_merge.QPGQgz/work/notes/decisions/0044-draft/mutants.json
+    logTowerB_iff: MISFIRE (old cut at line 164, the helper's proof at 157)
+== fs:/home/claude/scratch/test_gate_merge.QPGQgz/work/notes/decisions/0047-draft/mutants.json
+    denT_filter: MISFIRE (old cut at line 132, the helper's proof at 123)
+    den_neg: MISFIRE (old cut at line None, the helper's proof at 141)
+    denT_negT: MISFIRE (old cut at line None, the helper's proof at 144)
+    den_scale: MISFIRE (old cut at line None, the helper's proof at 151)
+    denT_scaleT: MISFIRE (old cut at line None, the helper's proof at 158)
+    den_add: MISFIRE (old cut at line None, the helper's proof at 165)
+    denT_add0: MISFIRE (old cut at line None, the helper's proof at 179)
+    denT_addT: MISFIRE (old cut at line None, the helper's proof at 188)
+    den_mul: MISFIRE (old cut at line None, the helper's proof at 204)
+    denT_mulL: MISFIRE (old cut at line None, the helper's proof at 217)
+    denT_mulTT: MISFIRE (old cut at line None, the helper's proof at 223)
+    denT_mulTerm: MISFIRE (old cut at line None, the helper's proof at 229)
+== fs:/home/claude/scratch/test_gate_merge.QPGQgz/work/notes/research/hyp-even-part/mutants.json
+    rischHyp_soundA: MISFIRE (old cut at line 310, the helper's proof at 285)
+    rischHypB_soundA: MISFIRE (old cut at line 310, the helper's proof at 291)
+    rischHypK_soundA: MISFIRE (old cut at line 310, the helper's proof at 299)
+    rischHyp_fullCert: MISFIRE (old cut at line 466, the helper's proof at 428)
+    rischHypB_fullCert: MISFIRE (old cut at line 466, the helper's proof at 435)
+    rischHypK_fullCert: MISFIRE (old cut at line 466, the helper's proof at 443)
+    rischTor_fullCert: MISFIRE (old cut at line 466, the helper's proof at 452)
+    rischJac_fullCert: MISFIRE (old cut at line 520, the helper's proof at 489)
+    rischK_fullCert: MISFIRE (old cut at line 520, the helper's proof at 501)
+== fs:/home/claude/scratch/test_gate_merge.tAtbPi/ci/merge/notes/decisions/0038F-mutants.json
+    redPt_ptBar: MISFIRE (old cut at line 102, the helper's proof at 90)
+== fs:/home/claude/scratch/test_gate_merge.tAtbPi/ci/merge/notes/decisions/0044-draft/mutants.json
+    logTowerB_iff: MISFIRE (old cut at line 164, the helper's proof at 157)
+== fs:/home/claude/scratch/test_gate_merge.tAtbPi/ci/merge/notes/research/hyp-even-part/mutants.json
+    rischHyp_soundA: MISFIRE (old cut at line 310, the helper's proof at 285)
+    rischHypB_soundA: MISFIRE (old cut at line 310, the helper's proof at 291)
+    rischHypK_soundA: MISFIRE (old cut at line 310, the helper's proof at 299)
+    rischHyp_fullCert: MISFIRE (old cut at line 466, the helper's proof at 428)
+    rischHypB_fullCert: MISFIRE (old cut at line 466, the helper's proof at 435)
+    rischHypK_fullCert: MISFIRE (old cut at line 466, the helper's proof at 443)
+    rischTor_fullCert: MISFIRE (old cut at line 466, the helper's proof at 452)
+    rischJac_fullCert: MISFIRE (old cut at line 520, the helper's proof at 489)
+    rischK_fullCert: MISFIRE (old cut at line 520, the helper's proof at 501)
+== fs:/home/claude/scratch/test_gate_merge.tAtbPi/work/notes/decisions/0038F-mutants.json
+    redPt_ptBar: MISFIRE (old cut at line 102, the helper's proof at 90)
+== fs:/home/claude/scratch/test_gate_merge.tAtbPi/work/notes/decisions/0044-draft/mutants.json
+    logTowerB_iff: MISFIRE (old cut at line 164, the helper's proof at 157)
+== fs:/home/claude/scratch/test_gate_merge.tAtbPi/work/notes/research/hyp-even-part/mutants.json
+    rischHyp_soundA: MISFIRE (old cut at line 310, the helper's proof at 285)
+    rischHypB_soundA: MISFIRE (old cut at line 310, the helper's proof at 291)
+    rischHypK_soundA: MISFIRE (old cut at line 310, the helper's proof at 299)
+    rischHyp_fullCert: MISFIRE (old cut at line 466, the helper's proof at 428)
+    rischHypB_fullCert: MISFIRE (old cut at line 466, the helper's proof at 435)
+    rischHypK_fullCert: MISFIRE (old cut at line 466, the helper's proof at 443)
+    rischTor_fullCert: MISFIRE (old cut at line 466, the helper's proof at 452)
+    rischJac_fullCert: MISFIRE (old cut at line 520, the helper's proof at 489)
+    rischK_fullCert: MISFIRE (old cut at line 520, the helper's proof at 501)
+== fs:/home/claude/scratch/test_preflight.1qkH23/bf12fef/notes/decisions/0038F-mutants.json
+    redPt_ptBar: MISFIRE (old cut at line 102, the helper's proof at 90)
+== fs:/home/claude/scratch/test_preflight.1qkH23/bf12fef/notes/decisions/0044-draft/mutants.json
+    logTowerB_iff: MISFIRE (old cut at line 164, the helper's proof at 157)
+== fs:/home/claude/scratch/test_preflight.1qkH23/headline/notes/decisions/0038F-mutants.json
+    redPt_ptBar: MISFIRE (old cut at line 102, the helper's proof at 90)
+== fs:/home/claude/scratch/test_preflight.1qkH23/headline/notes/decisions/0044-draft/mutants.json
+    logTowerB_iff: MISFIRE (old cut at line 164, the helper's proof at 157)
+== fs:/home/claude/scratch/test_preflight.1qkH23/honest/notes/decisions/0038F-mutants.json
+    redPt_ptBar: MISFIRE (old cut at line 102, the helper's proof at 90)
+== fs:/home/claude/scratch/test_preflight.1qkH23/honest/notes/decisions/0044-draft/mutants.json
+    logTowerB_iff: MISFIRE (old cut at line 164, the helper's proof at 157)
+== fs:/home/claude/scratch/test_preflight.1qkH23/hook-no-entry/notes/decisions/0038F-mutants.json
+    redPt_ptBar: MISFIRE (old cut at line 102, the helper's proof at 90)
+== fs:/home/claude/scratch/test_preflight.1qkH23/hook-no-entry/notes/decisions/0044-draft/mutants.json
+    logTowerB_iff: MISFIRE (old cut at line 164, the helper's proof at 157)
+== fs:/home/claude/scratch/test_preflight.1qkH23/hook-stale/notes/decisions/0038F-mutants.json
+    redPt_ptBar: MISFIRE (old cut at line 102, the helper's proof at 90)
+== fs:/home/claude/scratch/test_preflight.1qkH23/hook-stale/notes/decisions/0044-draft/mutants.json
+    logTowerB_iff: MISFIRE (old cut at line 164, the helper's proof at 157)
+== fs:/home/claude/scratch/test_preflight.1qkH23/sorry/notes/decisions/0038F-mutants.json
+    redPt_ptBar: MISFIRE (old cut at line 102, the helper's proof at 90)
+== fs:/home/claude/scratch/test_preflight.1qkH23/sorry/notes/decisions/0044-draft/mutants.json
+    logTowerB_iff: MISFIRE (old cut at line 164, the helper's proof at 157)
+== fs:/home/claude/scratch/test_preflight.1qkH23/superseded/notes/decisions/0038F-mutants.json
+    redPt_ptBar: MISFIRE (old cut at line 102, the helper's proof at 90)
+== fs:/home/claude/scratch/test_preflight.1qkH23/superseded/notes/decisions/0044-draft/mutants.json
+    logTowerB_iff: MISFIRE (old cut at line 164, the helper's proof at 157)
+== fs:/home/claude/scratch/test_preflight.1qkH23/unimported/notes/decisions/0038F-mutants.json
+    redPt_ptBar: MISFIRE (old cut at line 102, the helper's proof at 90)
+== fs:/home/claude/scratch/test_preflight.1qkH23/unimported/notes/decisions/0044-draft/mutants.json
+    logTowerB_iff: MISFIRE (old cut at line 164, the helper's proof at 157)
+== fs:/home/claude/scratch/test_preflight.1qkH23/unknown-name/notes/decisions/0038F-mutants.json
+    redPt_ptBar: MISFIRE (old cut at line 102, the helper's proof at 90)
+== fs:/home/claude/scratch/test_preflight.1qkH23/unknown-name/notes/decisions/0044-draft/mutants.json
+    logTowerB_iff: MISFIRE (old cut at line 164, the helper's proof at 157)
+== fs:/home/claude/scratch/test_preflight.Uvhg1e/bf12fef/notes/decisions/0038F-mutants.json
+    redPt_ptBar: MISFIRE (old cut at line 102, the helper's proof at 90)
+== fs:/home/claude/scratch/test_preflight.Uvhg1e/bf12fef/notes/decisions/0044-draft/mutants.json
+    logTowerB_iff: MISFIRE (old cut at line 164, the helper's proof at 157)
+== fs:/home/claude/scratch/test_preflight.Uvhg1e/bf12fef/notes/decisions/0047-draft/mutants.json
+    denT_filter: MISFIRE (old cut at line 132, the helper's proof at 123)
+    den_neg: MISFIRE (old cut at line None, the helper's proof at 141)
+    denT_negT: MISFIRE (old cut at line None, the helper's proof at 144)
+    den_scale: MISFIRE (old cut at line None, the helper's proof at 151)
+    denT_scaleT: MISFIRE (old cut at line None, the helper's proof at 158)
+    den_add: MISFIRE (old cut at line None, the helper's proof at 165)
+    denT_add0: MISFIRE (old cut at line None, the helper's proof at 179)
+    denT_addT: MISFIRE (old cut at line None, the helper's proof at 188)
+    den_mul: MISFIRE (old cut at line None, the helper's proof at 204)
+    denT_mulL: MISFIRE (old cut at line None, the helper's proof at 217)
+    denT_mulTT: MISFIRE (old cut at line None, the helper's proof at 223)
+    denT_mulTerm: MISFIRE (old cut at line None, the helper's proof at 229)
+== fs:/home/claude/scratch/test_preflight.Uvhg1e/extern/notes/decisions/0038F-mutants.json
+    redPt_ptBar: MISFIRE (old cut at line 102, the helper's proof at 90)
+== fs:/home/claude/scratch/test_preflight.Uvhg1e/extern/notes/decisions/0044-draft/mutants.json
+    logTowerB_iff: MISFIRE (old cut at line 164, the helper's proof at 157)
+== fs:/home/claude/scratch/test_preflight.Uvhg1e/extern/notes/decisions/0047-draft/mutants.json
+    denT_filter: MISFIRE (old cut at line 132, the helper's proof at 123)
+    den_neg: MISFIRE (old cut at line None, the helper's proof at 141)
+    denT_negT: MISFIRE (old cut at line None, the helper's proof at 144)
+    den_scale: MISFIRE (old cut at line None, the helper's proof at 151)
+    denT_scaleT: MISFIRE (old cut at line None, the helper's proof at 158)
+    den_add: MISFIRE (old cut at line None, the helper's proof at 165)
+    denT_add0: MISFIRE (old cut at line None, the helper's proof at 179)
+    denT_addT: MISFIRE (old cut at line None, the helper's proof at 188)
+    den_mul: MISFIRE (old cut at line None, the helper's proof at 204)
+    denT_mulL: MISFIRE (old cut at line None, the helper's proof at 217)
+    denT_mulTT: MISFIRE (old cut at line None, the helper's proof at 223)
+    denT_mulTerm: MISFIRE (old cut at line None, the helper's proof at 229)
+== fs:/home/claude/scratch/test_preflight.Uvhg1e/headline/notes/decisions/0038F-mutants.json
+    redPt_ptBar: MISFIRE (old cut at line 102, the helper's proof at 90)
+== fs:/home/claude/scratch/test_preflight.Uvhg1e/headline/notes/decisions/0044-draft/mutants.json
+    logTowerB_iff: MISFIRE (old cut at line 164, the helper's proof at 157)
+== fs:/home/claude/scratch/test_preflight.Uvhg1e/headline/notes/decisions/0047-draft/mutants.json
+    denT_filter: MISFIRE (old cut at line 132, the helper's proof at 123)
+    den_neg: MISFIRE (old cut at line None, the helper's proof at 141)
+    denT_negT: MISFIRE (old cut at line None, the helper's proof at 144)
+    den_scale: MISFIRE (old cut at line None, the helper's proof at 151)
+    denT_scaleT: MISFIRE (old cut at line None, the helper's proof at 158)
+    den_add: MISFIRE (old cut at line None, the helper's proof at 165)
+    denT_add0: MISFIRE (old cut at line None, the helper's proof at 179)
+    denT_addT: MISFIRE (old cut at line None, the helper's proof at 188)
+    den_mul: MISFIRE (old cut at line None, the helper's proof at 204)
+    denT_mulL: MISFIRE (old cut at line None, the helper's proof at 217)
+    denT_mulTT: MISFIRE (old cut at line None, the helper's proof at 223)
+    denT_mulTerm: MISFIRE (old cut at line None, the helper's proof at 229)
+== fs:/home/claude/scratch/test_preflight.Uvhg1e/honest/notes/decisions/0038F-mutants.json
+    redPt_ptBar: MISFIRE (old cut at line 102, the helper's proof at 90)
+== fs:/home/claude/scratch/test_preflight.Uvhg1e/honest/notes/decisions/0044-draft/mutants.json
+    logTowerB_iff: MISFIRE (old cut at line 164, the helper's proof at 157)
+== fs:/home/claude/scratch/test_preflight.Uvhg1e/honest/notes/decisions/0047-draft/mutants.json
+    denT_filter: MISFIRE (old cut at line 132, the helper's proof at 123)
+    den_neg: MISFIRE (old cut at line None, the helper's proof at 141)
+    denT_negT: MISFIRE (old cut at line None, the helper's proof at 144)
+    den_scale: MISFIRE (old cut at line None, the helper's proof at 151)
+    denT_scaleT: MISFIRE (old cut at line None, the helper's proof at 158)
+    den_add: MISFIRE (old cut at line None, the helper's proof at 165)
+    denT_add0: MISFIRE (old cut at line None, the helper's proof at 179)
+    denT_addT: MISFIRE (old cut at line None, the helper's proof at 188)
+    den_mul: MISFIRE (old cut at line None, the helper's proof at 204)
+    denT_mulL: MISFIRE (old cut at line None, the helper's proof at 217)
+    denT_mulTT: MISFIRE (old cut at line None, the helper's proof at 223)
+    denT_mulTerm: MISFIRE (old cut at line None, the helper's proof at 229)
+== fs:/home/claude/scratch/test_preflight.Uvhg1e/hook-no-entry/notes/decisions/0038F-mutants.json
+    redPt_ptBar: MISFIRE (old cut at line 102, the helper's proof at 90)
+== fs:/home/claude/scratch/test_preflight.Uvhg1e/hook-no-entry/notes/decisions/0044-draft/mutants.json
+    logTowerB_iff: MISFIRE (old cut at line 164, the helper's proof at 157)
+== fs:/home/claude/scratch/test_preflight.Uvhg1e/hook-no-entry/notes/decisions/0047-draft/mutants.json
+    denT_filter: MISFIRE (old cut at line 132, the helper's proof at 123)
+    den_neg: MISFIRE (old cut at line None, the helper's proof at 141)
+    denT_negT: MISFIRE (old cut at line None, the helper's proof at 144)
+    den_scale: MISFIRE (old cut at line None, the helper's proof at 151)
+    denT_scaleT: MISFIRE (old cut at line None, the helper's proof at 158)
+    den_add: MISFIRE (old cut at line None, the helper's proof at 165)
+    denT_add0: MISFIRE (old cut at line None, the helper's proof at 179)
+    denT_addT: MISFIRE (old cut at line None, the helper's proof at 188)
+    den_mul: MISFIRE (old cut at line None, the helper's proof at 204)
+    denT_mulL: MISFIRE (old cut at line None, the helper's proof at 217)
+    denT_mulTT: MISFIRE (old cut at line None, the helper's proof at 223)
+    denT_mulTerm: MISFIRE (old cut at line None, the helper's proof at 229)
+== fs:/home/claude/scratch/test_preflight.Uvhg1e/hook-stale/notes/decisions/0038F-mutants.json
+    redPt_ptBar: MISFIRE (old cut at line 102, the helper's proof at 90)
+== fs:/home/claude/scratch/test_preflight.Uvhg1e/hook-stale/notes/decisions/0044-draft/mutants.json
+    logTowerB_iff: MISFIRE (old cut at line 164, the helper's proof at 157)
+== fs:/home/claude/scratch/test_preflight.Uvhg1e/hook-stale/notes/decisions/0047-draft/mutants.json
+    denT_filter: MISFIRE (old cut at line 132, the helper's proof at 123)
+    den_neg: MISFIRE (old cut at line None, the helper's proof at 141)
+    denT_negT: MISFIRE (old cut at line None, the helper's proof at 144)
+    den_scale: MISFIRE (old cut at line None, the helper's proof at 151)
+    denT_scaleT: MISFIRE (old cut at line None, the helper's proof at 158)
+    den_add: MISFIRE (old cut at line None, the helper's proof at 165)
+    denT_add0: MISFIRE (old cut at line None, the helper's proof at 179)
+    denT_addT: MISFIRE (old cut at line None, the helper's proof at 188)
+    den_mul: MISFIRE (old cut at line None, the helper's proof at 204)
+    denT_mulL: MISFIRE (old cut at line None, the helper's proof at 217)
+    denT_mulTT: MISFIRE (old cut at line None, the helper's proof at 223)
+    denT_mulTerm: MISFIRE (old cut at line None, the helper's proof at 229)
+== fs:/home/claude/scratch/test_preflight.Uvhg1e/implemented-by-comments/notes/decisions/0038F-mutants.json
+    redPt_ptBar: MISFIRE (old cut at line 102, the helper's proof at 90)
+== fs:/home/claude/scratch/test_preflight.Uvhg1e/implemented-by-comments/notes/decisions/0044-draft/mutants.json
+    logTowerB_iff: MISFIRE (old cut at line 164, the helper's proof at 157)
+== fs:/home/claude/scratch/test_preflight.Uvhg1e/implemented-by-comments/notes/decisions/0047-draft/mutants.json
+    denT_filter: MISFIRE (old cut at line 132, the helper's proof at 123)
+    den_neg: MISFIRE (old cut at line None, the helper's proof at 141)
+    denT_negT: MISFIRE (old cut at line None, the helper's proof at 144)
+    den_scale: MISFIRE (old cut at line None, the helper's proof at 151)
+    denT_scaleT: MISFIRE (old cut at line None, the helper's proof at 158)
+    den_add: MISFIRE (old cut at line None, the helper's proof at 165)
+    denT_add0: MISFIRE (old cut at line None, the helper's proof at 179)
+    denT_addT: MISFIRE (old cut at line None, the helper's proof at 188)
+    den_mul: MISFIRE (old cut at line None, the helper's proof at 204)
+    denT_mulL: MISFIRE (old cut at line None, the helper's proof at 217)
+    denT_mulTT: MISFIRE (old cut at line None, the helper's proof at 223)
+    denT_mulTerm: MISFIRE (old cut at line None, the helper's proof at 229)
+== fs:/home/claude/scratch/test_preflight.Uvhg1e/implemented-by/notes/decisions/0038F-mutants.json
+    redPt_ptBar: MISFIRE (old cut at line 102, the helper's proof at 90)
+== fs:/home/claude/scratch/test_preflight.Uvhg1e/implemented-by/notes/decisions/0044-draft/mutants.json
+    logTowerB_iff: MISFIRE (old cut at line 164, the helper's proof at 157)
+== fs:/home/claude/scratch/test_preflight.Uvhg1e/implemented-by/notes/decisions/0047-draft/mutants.json
+    denT_filter: MISFIRE (old cut at line 132, the helper's proof at 123)
+    den_neg: MISFIRE (old cut at line None, the helper's proof at 141)
+    denT_negT: MISFIRE (old cut at line None, the helper's proof at 144)
+    den_scale: MISFIRE (old cut at line None, the helper's proof at 151)
+    denT_scaleT: MISFIRE (old cut at line None, the helper's proof at 158)
+    den_add: MISFIRE (old cut at line None, the helper's proof at 165)
+    denT_add0: MISFIRE (old cut at line None, the helper's proof at 179)
+    denT_addT: MISFIRE (old cut at line None, the helper's proof at 188)
+    den_mul: MISFIRE (old cut at line None, the helper's proof at 204)
+    denT_mulL: MISFIRE (old cut at line None, the helper's proof at 217)
+    denT_mulTT: MISFIRE (old cut at line None, the helper's proof at 223)
+    denT_mulTerm: MISFIRE (old cut at line None, the helper's proof at 229)
+== fs:/home/claude/scratch/test_preflight.Uvhg1e/scan-cases/notes/decisions/0038F-mutants.json
+    redPt_ptBar: MISFIRE (old cut at line 102, the helper's proof at 90)
+== fs:/home/claude/scratch/test_preflight.Uvhg1e/scan-cases/notes/decisions/0044-draft/mutants.json
+    logTowerB_iff: MISFIRE (old cut at line 164, the helper's proof at 157)
+== fs:/home/claude/scratch/test_preflight.Uvhg1e/scan-cases/notes/decisions/0047-draft/mutants.json
+    denT_filter: MISFIRE (old cut at line 132, the helper's proof at 123)
+    den_neg: MISFIRE (old cut at line None, the helper's proof at 141)
+    denT_negT: MISFIRE (old cut at line None, the helper's proof at 144)
+    den_scale: MISFIRE (old cut at line None, the helper's proof at 151)
+    denT_scaleT: MISFIRE (old cut at line None, the helper's proof at 158)
+    den_add: MISFIRE (old cut at line None, the helper's proof at 165)
+    denT_add0: MISFIRE (old cut at line None, the helper's proof at 179)
+    denT_addT: MISFIRE (old cut at line None, the helper's proof at 188)
+    den_mul: MISFIRE (old cut at line None, the helper's proof at 204)
+    denT_mulL: MISFIRE (old cut at line None, the helper's proof at 217)
+    denT_mulTT: MISFIRE (old cut at line None, the helper's proof at 223)
+    denT_mulTerm: MISFIRE (old cut at line None, the helper's proof at 229)
+== fs:/home/claude/scratch/test_preflight.Uvhg1e/sorry/notes/decisions/0038F-mutants.json
+    redPt_ptBar: MISFIRE (old cut at line 102, the helper's proof at 90)
+== fs:/home/claude/scratch/test_preflight.Uvhg1e/sorry/notes/decisions/0044-draft/mutants.json
+    logTowerB_iff: MISFIRE (old cut at line 164, the helper's proof at 157)
+== fs:/home/claude/scratch/test_preflight.Uvhg1e/sorry/notes/decisions/0047-draft/mutants.json
+    denT_filter: MISFIRE (old cut at line 132, the helper's proof at 123)
+    den_neg: MISFIRE (old cut at line None, the helper's proof at 141)
+    denT_negT: MISFIRE (old cut at line None, the helper's proof at 144)
+    den_scale: MISFIRE (old cut at line None, the helper's proof at 151)
+    denT_scaleT: MISFIRE (old cut at line None, the helper's proof at 158)
+    den_add: MISFIRE (old cut at line None, the helper's proof at 165)
+    denT_add0: MISFIRE (old cut at line None, the helper's proof at 179)
+    denT_addT: MISFIRE (old cut at line None, the helper's proof at 188)
+    den_mul: MISFIRE (old cut at line None, the helper's proof at 204)
+    denT_mulL: MISFIRE (old cut at line None, the helper's proof at 217)
+    denT_mulTT: MISFIRE (old cut at line None, the helper's proof at 223)
+    denT_mulTerm: MISFIRE (old cut at line None, the helper's proof at 229)
+== fs:/home/claude/scratch/test_preflight.Uvhg1e/superseded/notes/decisions/0038F-mutants.json
+    redPt_ptBar: MISFIRE (old cut at line 102, the helper's proof at 90)
+== fs:/home/claude/scratch/test_preflight.Uvhg1e/superseded/notes/decisions/0044-draft/mutants.json
+    logTowerB_iff: MISFIRE (old cut at line 164, the helper's proof at 157)
+== fs:/home/claude/scratch/test_preflight.Uvhg1e/superseded/notes/decisions/0047-draft/mutants.json
+    denT_filter: MISFIRE (old cut at line 132, the helper's proof at 123)
+    den_neg: MISFIRE (old cut at line None, the helper's proof at 141)
+    denT_negT: MISFIRE (old cut at line None, the helper's proof at 144)
+    den_scale: MISFIRE (old cut at line None, the helper's proof at 151)
+    denT_scaleT: MISFIRE (old cut at line None, the helper's proof at 158)
+    den_add: MISFIRE (old cut at line None, the helper's proof at 165)
+    denT_add0: MISFIRE (old cut at line None, the helper's proof at 179)
+    denT_addT: MISFIRE (old cut at line None, the helper's proof at 188)
+    den_mul: MISFIRE (old cut at line None, the helper's proof at 204)
+    denT_mulL: MISFIRE (old cut at line None, the helper's proof at 217)
+    denT_mulTT: MISFIRE (old cut at line None, the helper's proof at 223)
+    denT_mulTerm: MISFIRE (old cut at line None, the helper's proof at 229)
+== fs:/home/claude/scratch/test_preflight.Uvhg1e/unimported/notes/decisions/0038F-mutants.json
+    redPt_ptBar: MISFIRE (old cut at line 102, the helper's proof at 90)
+== fs:/home/claude/scratch/test_preflight.Uvhg1e/unimported/notes/decisions/0044-draft/mutants.json
+    logTowerB_iff: MISFIRE (old cut at line 164, the helper's proof at 157)
+== fs:/home/claude/scratch/test_preflight.Uvhg1e/unimported/notes/decisions/0047-draft/mutants.json
+    denT_filter: MISFIRE (old cut at line 132, the helper's proof at 123)
+    den_neg: MISFIRE (old cut at line None, the helper's proof at 141)
+    denT_negT: MISFIRE (old cut at line None, the helper's proof at 144)
+    den_scale: MISFIRE (old cut at line None, the helper's proof at 151)
+    denT_scaleT: MISFIRE (old cut at line None, the helper's proof at 158)
+    den_add: MISFIRE (old cut at line None, the helper's proof at 165)
+    denT_add0: MISFIRE (old cut at line None, the helper's proof at 179)
+    denT_addT: MISFIRE (old cut at line None, the helper's proof at 188)
+    den_mul: MISFIRE (old cut at line None, the helper's proof at 204)
+    denT_mulL: MISFIRE (old cut at line None, the helper's proof at 217)
+    denT_mulTT: MISFIRE (old cut at line None, the helper's proof at 223)
+    denT_mulTerm: MISFIRE (old cut at line None, the helper's proof at 229)
+== fs:/home/claude/scratch/test_preflight.Uvhg1e/unknown-name/notes/decisions/0038F-mutants.json
+    redPt_ptBar: MISFIRE (old cut at line 102, the helper's proof at 90)
+== fs:/home/claude/scratch/test_preflight.Uvhg1e/unknown-name/notes/decisions/0044-draft/mutants.json
+    logTowerB_iff: MISFIRE (old cut at line 164, the helper's proof at 157)
+== fs:/home/claude/scratch/test_preflight.Uvhg1e/unknown-name/notes/decisions/0047-draft/mutants.json
+    denT_filter: MISFIRE (old cut at line 132, the helper's proof at 123)
+    den_neg: MISFIRE (old cut at line None, the helper's proof at 141)
+    denT_negT: MISFIRE (old cut at line None, the helper's proof at 144)
+    den_scale: MISFIRE (old cut at line None, the helper's proof at 151)
+    denT_scaleT: MISFIRE (old cut at line None, the helper's proof at 158)
+    den_add: MISFIRE (old cut at line None, the helper's proof at 165)
+    denT_add0: MISFIRE (old cut at line None, the helper's proof at 179)
+    denT_addT: MISFIRE (old cut at line None, the helper's proof at 188)
+    den_mul: MISFIRE (old cut at line None, the helper's proof at 204)
+    denT_mulL: MISFIRE (old cut at line None, the helper's proof at 217)
+    denT_mulTT: MISFIRE (old cut at line None, the helper's proof at 223)
+    denT_mulTerm: MISFIRE (old cut at line None, the helper's proof at 229)
+== main:notes/decisions/0038F-mutants.json
+    redPt_ptBar: MISFIRE (old cut at line 102, the helper's proof at 90)

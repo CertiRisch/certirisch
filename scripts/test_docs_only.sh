@@ -133,6 +133,14 @@ ALLOWED = {
     ("scripts/test_lemma_map_merge.sh", 'for a in 0030-x 0031-y; do echo fixture >"$T/fx/decisions/$a.md"; done'):
         "fixture ADR files in a ~/scratch temp dir",
     ("scripts/test_check_failure_sites.py", ".md"): "fixture ADR in ~/scratch/test_check_failure_sites",
+    # T1's data-driven watch list (ADR 0057 amendment D, D-7; lead, 2026-11-24)
+    ("scripts/t1_watch.py", "notes/ci-runs"):
+        "the default record directory of T1's reader, a build tool run by hand at T1 steps; in CI only "
+        "its self-test runs it, on fixture records in a temp dir, so no gate verdict reads a record",
+    ("scripts/t1_watch.py", "*.md"): "the glob for record files in the reader's directory (above)",
+    ("scripts/test_t1_watch.py", "a.md"): "fixture record in a temp dir",
+    ("scripts/test_t1_watch.py", "b.md"): "fixture record in a temp dir",
+    ("scripts/test_t1_watch.py", "c.md"): "fixture record in a temp dir",
     ("scripts/test_extract_subagent_report.py", "note.md"): "fixture in ~/scratch/test_extract_subagent_report",
     ("scripts/test_extract_subagent_report.py", "REPORT.md"): "fixture in ~/scratch/test_extract_subagent_report",
     ("scripts/test_extract_subagent_report.py", "no-note.md"): "fixture in ~/scratch/test_extract_subagent_report",

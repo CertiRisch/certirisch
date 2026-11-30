@@ -1,0 +1,5 @@
+memory cap (rule 13): 12288 MB per compile
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (1059.1 s, peak 4842 MB)
+M56 a tower rescale rescales one bad exp generator only (v5, review of v4 H-2): 1 #guard failures, 0 other errors -> caught
+summary: 1 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory []
+exit 0

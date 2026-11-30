@@ -1,0 +1,30 @@
+{
+ "draft": "Draft.lean",
+ "tests": [
+  "TestsBody.lean"
+ ],
+ "helpers": [
+  "npowBGo_eq",
+  "npowB_eq",
+  "zpowB_eq",
+  "cS_div",
+  "exists_algIndep_reals",
+  "exists_realK",
+  "x_in_class",
+  "builder_builds_x"
+ ],
+ "equivalent": {},
+ "required": {},
+ "mutants": [
+  {
+   "name": "M59 a split re-charges split positions: splitAt dropped from unsplit (signed off, review of v5 N-2)",
+   "old": "let unsplit := (badL.map fun l => b.gpos.getD l.1 0).filter fun g => !(rn.splitAt.contains g)",
+   "new": "let unsplit := (badL.map fun l => b.gpos.getD l.1 0).filter fun _ => true"
+  },
+  {
+   "name": "M60 a re-basing re-charges: mergeE keeps the old divisor (signed off, review of v5 N-2)",
+   "old": "upd.foldl (fun acc pd => (acc.filter (·.1 ≠ pd.1)) ++ [(pd.1, lookD acc pd.1 1 * pd.2)]) old",
+   "new": "upd.foldl (fun acc pd => (acc.filter (·.1 ≠ pd.1)) ++ [(pd.1, lookD acc pd.1 1)]) old"
+  }
+ ]
+}

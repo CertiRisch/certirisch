@@ -1,3 +1,4 @@
+import Risch.K0.DivToK
 import Risch.GC.Div.G4b
 
 /-!
@@ -17,58 +18,17 @@ section
 
 variable {D : Curve} [Fact (Irreducible D.toPolyK)]
 
-/-- Integral over `ℚ` gives integral over `ℚ[x]`. -/
-lemma isIntegral_polyQ {z : FF D} (hz : IsIntegral ℚ z) : IsIntegral (Polynomial ℚ) z := by
-  obtain ⟨p, hpm, hp⟩ := hz
-  refine ⟨p.map Polynomial.C, hpm.map _, ?_⟩
-  rw [eval₂_map]
-  have : (algebraMap (Polynomial ℚ) (FF D)).comp Polynomial.C = algebraMap ℚ (FF D) := Subsingleton.elim _ _
-  rw [this]; exact hp
-
-lemma val_le_one_of_isIntegral_rat (v : HeightOneSpectrum (OC D)) {z : FF D} (hz : IsIntegral ℚ z) :
-    v.valuation (FF D) z ≤ 1 :=
-  v.valuation_le_one (K := FF D) (⟨z, isIntegral_polyQ hz⟩ : OC D)
-
 end
 
 variable (C : Curve) [Fact (Irreducible C.toPolyK)]
-
-lemma isIntegral_phiInf {z : FF C} (hz : IsIntegral ℚ z) : IsIntegral ℚ (phiInf C z) := by
-  obtain ⟨p, hpm, hp⟩ := hz
-  refine ⟨p, hpm, ?_⟩
-  have := congrArg (phiInf C : FF C →+* FF C.atInf) hp
-  rw [map_zero, hom_eval₂] at this
-  rwa [show (phiInf C : FF C →+* FF C.atInf).comp (algebraMap ℚ (FF C)) = algebraMap ℚ (FF C.atInf) from
-    Subsingleton.elim _ _] at this
-
-/-- An element algebraic over `ℚ` has no poles. -/
-lemma Place.val_le_one_of_isAlgebraic (p : Place C) {z : FF C} (hz : IsAlgebraic ℚ z) : Place.val C p z ≤ 1 := by
-  cases p with
-  | inl v => exact val_le_one_of_isIntegral_rat v hz.isIntegral
-  | inr w => exact val_le_one_of_isIntegral_rat w.1 (isIntegral_phiInf C hz.isIntegral)
 
 /-- **D-S10 (G4c).** A rational place certifies that the constant field of `FF C` is exactly `ℚ`:
 every element algebraic over `ℚ` is a rational constant. -/
 theorem constField_eq_rat (A : Place C) (hA : Place.IsRational C A) (z : FF C) (hz : IsAlgebraic ℚ z) :
     ∃ q : ℚ, z = algebraMap ℚ (FF C) q := by
-  obtain ⟨q, hq⟩ := Place.exists_rat_sub_lt_one C A hA z (Place.val_le_one_of_isAlgebraic C A hz)
-  refine ⟨q, ?_⟩
-  by_contra hne
-  set w := z - algebraMap ℚ (FF C) q
-  have hw : w ≠ 0 := sub_ne_zero.2 hne
-  have halg : IsAlgebraic ℚ w := hz.sub (isAlgebraic_algebraMap q)
-  have h1 := Place.val_le_one_of_isAlgebraic C A halg.inv
-  rw [Place.val_inv] at h1
-  have hx0 : Place.val C A w ≠ 0 := by
-    cases A with
-    | inl v => exact (Valuation.ne_zero_iff _).2 hw
-    | inr v => exact (Valuation.ne_zero_iff _).2 ((_root_.map_ne_zero _).2 hw)
-  have : (1 : WithZero (Multiplicative ℤ)) < 1 :=
-    calc (1 : WithZero (Multiplicative ℤ)) = Place.val C A w * (Place.val C A w)⁻¹ := (mul_inv_cancel₀ hx0).symm
-      _ ≤ Place.val C A w * 1 := mul_le_mul' le_rfl h1
-      _ = Place.val C A w := mul_one _
-      _ < 1 := hq
-  exact lt_irrefl _ this
+  obtain ⟨q, hq⟩ := Risch.GC.K.constField_eq_rat C A ((Risch.K0.Wrap.isRational_iff C A).2 hA) z
+    (Risch.K0.Wrap.isAlgebraic_conv hz)
+  exact ⟨q, hq.trans (by simp only [eq_ratCast])⟩
 
 /-- **D-S11 (G4c).** The certificate form: a checked fibre (maximal basis) with a witnessed place of
 residue degree 1 (`deg μ = 1`). -/
@@ -76,11 +36,13 @@ theorem constField_of_checkFibre (B : OrderBasis) (mc : MaxCert) (hB : checkMax 
     (fw : FibreW) (h : checkFibre C B fw = true) (i : Fin fw.places.length)
     (hdeg : (fw.places.get i).μ.natDegree = 1) (z : FF C) (hz : IsAlgebraic ℚ z) :
     ∃ q : ℚ, z = algebraMap ℚ (FF C) q := by
-  obtain ⟨v, ε, hε, -, -, hbr, -⟩ := fibre_place B mc (checkMaxAt_of_checkMax hB) fw h i
-  have pcw := placeCheck_of ((checkFibre_spec h).1 _ (List.get_mem _ i))
-  have : Fact (Irreducible (CPolynomial.toPoly (fw.places.get i).μ)) := ⟨irreducible_of_checkIrrQZ _ _ _ pcw.μIrr⟩
-  rw [CPolynomial.natDegree_toPoly] at hdeg
-  exact constField_eq_rat C (.inl v) (rational_of_deg_one (monic_of_checkIrrQZ pcw.μIrr) hdeg hε v hbr) z hz
+  rw [Risch.GC.K.checkFibre_toK] at h
+  have hdeg' : ((Risch.GC.K.FibreW.toK fw).places.get
+      (Fin.cast (by simp [Risch.GC.K.FibreW.toK]) i)).μ.natDegree = 1 := by
+    rw [Risch.K0.Wrap.get_toK]; exact hdeg
+  obtain ⟨q, hq⟩ := Risch.GC.K.constField_of_checkFibre (S := Risch.GC.K.irrQZ) C B mc hB _ h _ hdeg' z
+    (Risch.K0.Wrap.isAlgebraic_conv hz)
+  exact ⟨q, hq.trans (by simp only [eq_ratCast])⟩
 
 /-- **D-S12 (G4c).** The certificate form at infinity: the fibre at infinity, checked against a basis
 checked by `checkMaxAt` on `C.atInf`, with a witnessed place of residue degree 1. -/
@@ -89,12 +51,12 @@ theorem constField_of_checkFibre_inf (Bi : OrderBasis) (mci : MaxCert)
     (h : checkFibre C.atInf Bi fw = true) (i : Fin fw.places.length)
     (hdeg : (fw.places.get i).μ.natDegree = 1) (z : FF C) (hz : IsAlgebraic ℚ z) :
     ∃ q : ℚ, z = algebraMap ℚ (FF C) q := by
-  obtain ⟨v, ε, hε, -, -, hbr, hmem⟩ := fibre_place Bi mci hBi fw h i
-  have hX : algebraMap (Polynomial ℚ) (OC C.atInf) Polynomial.X ∈ v.asIdeal := by
-    rwa [hπ, pX, CPolynomial.X_toPoly] at hmem
-  have pcw := placeCheck_of ((checkFibre_spec h).1 _ (List.get_mem _ i))
-  have : Fact (Irreducible (CPolynomial.toPoly (fw.places.get i).μ)) := ⟨irreducible_of_checkIrrQZ _ _ _ pcw.μIrr⟩
-  rw [CPolynomial.natDegree_toPoly] at hdeg
-  exact constField_eq_rat C (.inr ⟨v, hX⟩) (rational_of_deg_one (monic_of_checkIrrQZ pcw.μIrr) hdeg hε v hbr) z hz
+  rw [Risch.GC.K.checkFibre_toK] at h
+  have hdeg' : ((Risch.GC.K.FibreW.toK fw).places.get
+      (Fin.cast (by simp [Risch.GC.K.FibreW.toK]) i)).μ.natDegree = 1 := by
+    rw [Risch.K0.Wrap.get_toK]; exact hdeg
+  obtain ⟨q, hq⟩ := Risch.GC.K.constField_of_checkFibre_inf (S := Risch.GC.K.irrQZ) C Bi mci hBi _
+    (by show fw.π = _; rw [hπ]; rfl) h _ hdeg' z (Risch.K0.Wrap.isAlgebraic_conv hz)
+  exact ⟨q, hq.trans (by simp only [eq_ratCast])⟩
 
 end Risch.GC

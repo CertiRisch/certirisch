@@ -1,0 +1,18 @@
+memory cap (rule 13): 12288 MB per compile
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (939.0 s, peak 5109 MB)
+M2 genE drops the ledger check: 1 #guard failures, 0 other errors -> caught
+M6 rwL accepts N = 0: 1 #guard failures, 0 other errors -> caught
+M10 ledger: index unchecked: 1 #guard failures, 0 other errors -> caught
+M14 builder never refuses rootOverLog: 5 #guard failures, 0 other errors -> caught
+M20 checker inverts zero: 1 #guard failures, 0 other errors -> caught
+M25 run: S2's run on an exp tower: 1 #guard failures, 0 other errors -> caught
+M19 builder: one symbol fewer (log entries): 4 #guard failures, 0 other errors -> caught
+M31 builder: fractional exp-constant coefficients ignored: 9 #guard failures, 0 other errors -> caught
+M36 builder: the sign of a log constant not absorbed: 2 #guard failures, 0 other errors -> caught
+M41 trace: a refusal's state dropped: 1 #guard failures, 0 other errors -> caught
+M45 re-basing: an exponent cap reintroduced (v4, re-review H-A): 4 #guard failures, 0 other errors -> caught
+M49 sfIn: a log's argument unchecked: 2 #guard failures, 0 other errors -> caught
+M53 powers: the base not squared (v4): 6 #guard failures, 1 other errors -> caught
+M58 TB-S12's measure: a tower rescale not charged (v5): 1 #guard failures, 0 other errors -> caught
+summary: 14 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory []
+exit 0

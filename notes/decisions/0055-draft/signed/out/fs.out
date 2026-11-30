@@ -1,0 +1,29 @@
+ok   row a subterm's value is wrong in the structure (a rewrite, a shift, a rescaled or rebased generator): repOfC_sound, repOfC_specialize
+ok   row the ledger's fact `E(a) = b` is false at the reading: repOfC_sound, repOfC_specialize
+ok   row a symbol's value does not exist (`κ ∉ P`): repOfC_specialize, absorbed_nonvacuous
+ok   row the descent's tower (its derivation) or top value is not the lift: repOfC_specialize
+ok   row the symbols are read where a value's denominator vanishes (v3: no coefficient is read): walk_specialize, repOfC_specialize
+ok   row a rescaled generator's argument `/d`, or a shift, or a ledger exponent, is not in `A` (restored, L3; H1): repOfC_sound, repOfC_specialize, absorbed_nonvacuous, cS_div, cS_real
+ok   row the tower is irregular: repOfC_sound, repOfC_specialize
+ok   row a subterm is left without a value (restored, L3): repOfC_sound
+ok   row an answer is read at dependent symbol values: integrateC_sound, ledgerFreeB_sound
+ok   row a known relation refutes `ranGen`'s hypothesis: ledgerFreeB_sound, ledgerFree_values, logIndepFQ_sound, integrateC_sound
+ok   row a `notElementary` answer at generic symbols read at the actual values (restored, L3): repOfC_specialize, integrateC_sound
+ok   row an answer changes where ADR 0044's run answers: integrateC_viaP
+ok   row the builder's certificate is rejected: buildC_checked
+ok   row an input in the class (`sfIn`) is refused, or `internal` happens: buildFQ_complete, buildFQ_refused_meaning
+ok   row an in-class input exhausts the fuel (new, H2): fuelOf_sufficient
+ok   row a refusal's meaning is vacuous (new, H2: the trace is no longer read): buildFQ_refused_meaning
+ok   row a refusal's reason is false: buildFQ_refused_meaning
+ok   row a symbol reaches a generator's derivation in the SF class (new, M1): sfIn_towerSF
+ok   row a witness generator's log is outside the value field (new, H3: such certificates claim nothing): integrateC_sound
+ok   row no realization exists: absorbed_nonvacuous, cS_div, cS_real, exists_realK
+ok   row the lifts are not ring homs: FQL.liftFn_hom, LvlK.mapF_hom
+ok   row an exp constant's power is too deep to compute (v4, re-review H-A: the cap removed): npowB_eq, zpowB_eq, buildFQ_complete
+ok   row the builder escapes completeness by a run-decided refusal (v4, re-review H-A; with the negative control, item 12): buildFQ_complete
+ok   row the fuel's measure does not decrease (v4, re-review L-1; v5: stated about the step; signed off: `hc` stated, review of v5 L-2): loopStep_fresh, charged_le, reached_charged_kinds, fuelOf_sufficient
+ok   row a restart charges an exp position twice (v5, review of v4 H-2): loopStep_fresh
+ok   row `complete`'s hypotheses are unsatisfiable, so a refuse-everything builder is an instance (v5, review of v4 L-1; signed off: reason-free, review of v5 N-1): builder_builds_x, exists_realK, x_in_class, exists_algIndep_reals
+ok   row `rootOverLog` is read as out of the class on an input outside `sfIn` (v5, review of v4 L-2): buildFQ_refused_meaning
+failure-site check passed (27 rows, draft notes/decisions/0055-draft/signed/Draft.lean)
+exit 0

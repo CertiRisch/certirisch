@@ -3,7 +3,7 @@
 `Test/Adr44Statements.lean` restates ADR 0044's signed-off statements (P-S0–P-S9: `logTowerB_iff`,
 `regularS_iff`, `repOfS_ok`, `exists_baseS`, `walk_repS`, `repOfS_sound`, `towerModelS`,
 `adjoin_range_of_isRepS`, `integrateP_sound`, `integrateP_nonvacuous`, `PD_total`,
-`integrateP_ne_unknown`, `integrateP_sound_indep`) verbatim, each proved by the repository theorem
+`integrateP_ne_unknown`, `integrateP_sound_indep`, and amendment A's `integrateP_sound_indepFQ`) verbatim, each proved by the repository theorem
 of the same name, with `type_of%` `rfl` and `#same_binders` comparisons, and pins the definitions
 P-D1–P-D7 (`regularS`, `repOfS`, `logTowerB`, `PD`, `ParamResult`, `integrateP`,
 `ParamResult.Holds`) by copies of the signed-off bodies (`rfl`, `logTowerB` by induction, `Holds`
@@ -20,11 +20,12 @@ and kept for inspection when it fails. At most `--jobs N` compiles at once (defa
 import argparse
 import os
 import shutil
-import subprocess
 import sys
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import proclimit  # noqa: E402  (Lean's memory cap, CLAUDE.md rule 18)
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "Test" / "Adr44Statements.lean"
@@ -81,8 +82,8 @@ PERTURB = [
      "theorem integrateP_ne_unknown {n : ℕ} (T : TowerK K n) (f : LvlK K n) :",
      "a hypothesis dropped"),
     ("P-S9 integrateP_sound_indep without independence",
-     "    (γ : Fin (k + 1) → C) (hγ : AlgebraicIndependent ℚ γ) :",
-     "    (γ : Fin (k + 1) → C) :",
+     "    (γ : Fin (k + 1) → C) (hγ : AlgebraicIndependent ℚ γ) :\n    ∃ κ : QT k →+* C,",
+     "    (γ : Fin (k + 1) → C) :\n    ∃ κ : QT k →+* C,",
      "a hypothesis dropped (false: dependent values have no field hom)"),
     ("P-D1 regularS accepts every tower",
      "  | .regular => true\n  | _ => false\n\nexample : @regularS_C = @Risch.PF.regularS := rfl",
@@ -117,6 +118,17 @@ PERTURB = [
      "    | .integral _ _ => ¬ HasElementaryIntegral L (e.eval ((algebraMap C L).comp κ) S X)",
      "a different meaning"),
 ]
+PERTURB += [
+    ("P-S9A integrateP_sound_indepFQ without independence",
+     "    (γ : Fin (k + 1) → C) (hγ : AlgebraicIndependent ℚ γ) :\n    ∃ κ : FQ k →+* C,",
+     "    (γ : Fin (k + 1) → C) :\n    ∃ κ : FQ k →+* C,",
+     "a hypothesis dropped (false: γ = 0)"),
+    ("P-S9A over QT k's reading",
+     "    ∃ κ : FQ k →+* C, (∀ i, κ (FQ.fvar k i) = γ i) ∧",
+     "    ∃ κ : FQ k →+* C, (∀ i, κ (FQ.fvar k 0) = γ i) ∧",
+     "a different reading of the parameters (false)"),
+]
+
 # must still pass
 HONEST = [('unchanged', None, None),
           ('whitespace only', 'theorem regularS_iff {n', 'theorem  regularS_iff {n')]
@@ -127,8 +139,7 @@ def compile_copy(work, name, text):
     d.mkdir(parents=True, exist_ok=True)
     f = d / "Adr44Statements.lean"
     f.write_text(text, encoding="utf-8")
-    r = subprocess.run(["lake", "env", "lean", str(f)], cwd=ROOT, capture_output=True, text=True,
-                       timeout=900)
+    r = proclimit.run_lean(["lake", "env", "lean", str(f)], cwd=ROOT, timeout=900)
     return r.returncode, r.stdout + r.stderr
 
 

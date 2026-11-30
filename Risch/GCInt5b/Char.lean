@@ -35,7 +35,7 @@ lemma GReal.res_r_off (R : GReal inp Ck L) [Fact (Irreducible inp.C.toPolyK)] (c
     (hc : checkCurveG inp c = true) (hsup : supported c.s c.hw.r.d = true)
     (p : DPlace Ck L) (hx : NN (p.φ R.x)) (hπ : ∀ fw ∈ c.s.fins, (p.φ (R.vx fw.π)).order = 0) :
     p.res (R.eVal c.B c.hw.r) = 0 := by
-  have hmax := checkCurveG_max hc
+  have hmax := checkMaxAt_basis (checkCurveG_max hc)
   obtain ⟨-, -, hfibs, -⟩ := checkSupp_spec inp.C (checkCurveG_supp hc)
   have hπ0 : ∀ fw ∈ c.s.fins, fw.π ≠ 0 := by
     intro fw hfw h0

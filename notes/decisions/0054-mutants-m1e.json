@@ -1,0 +1,86 @@
+{
+ "draft": [
+  "../../Risch/AlgC/M1/PrinOf.lean"
+ ],
+ "tests": [
+  "../../Test/Adr54Prin.lean"
+ ],
+ "helpers": [],
+ "equivalent": {
+  "M11": "prinOf reads only (negM mD).fin (for aexp'); invOf receives −D(∞) as its own argument, so negM's inf component is never read",
+  "M14": "kernelF returns kernel's basis, one vector per free column with a 1 at that column (Solve.lean's construction), so every vector is nonzero and the filter's first match is the first vector either way"
+ },
+ "required": {},
+ "mutants": [
+  {
+   "name": "M1 degBnd: D(∞) dropped",
+   "old": "(((n * dδ : ℕ) : ℤ) - dinf - ((m * i : ℕ) : ℤ)) / (n : ℤ)",
+   "new": "(((n * dδ : ℕ) : ℤ) - ((m * i : ℕ) : ℤ)) / (n : ℤ)"
+  },
+  {
+   "name": "M2 degBnd: one degree too many",
+   "old": "(((n * dδ : ℕ) : ℤ) - dinf - ((m * i : ℕ) : ℤ)) / (n : ℤ)",
+   "new": "(((n * dδ : ℕ) : ℤ) - dinf - ((m * i : ℕ) : ℤ)) / (n : ℤ) + 1"
+  },
+  {
+   "name": "M3 condAll: one condition too many",
+   "old": "condVec C wd.1 ((((clearExp fd.1 fd.2 * wd.1.e : ℕ) : ℤ) + wd.2).toNat) u",
+   "new": "condVec C wd.1 ((((clearExp fd.1 fd.2 * wd.1.e : ℕ) : ℤ) + wd.2 + 1).toNat) u"
+  },
+  {
+   "name": "M4 condAll: one condition too few",
+   "old": "condVec C wd.1 ((((clearExp fd.1 fd.2 * wd.1.e : ℕ) : ℤ) + wd.2).toNat) u",
+   "new": "condVec C wd.1 ((((clearExp fd.1 fd.2 * wd.1.e : ℕ) : ℤ) + wd.2 - 1).toNat) u"
+  },
+  {
+   "name": "M5 condAll: ramification index dropped",
+   "old": "condVec C wd.1 ((((clearExp fd.1 fd.2 * wd.1.e : ℕ) : ℤ) + wd.2).toNat) u",
+   "new": "condVec C wd.1 ((((clearExp fd.1 fd.2 : ℕ) : ℤ) + wd.2).toNat) u"
+  },
+  {
+   "name": "M6 condVec: coefficients shifted",
+   "old": "(List.range t).flatMap fun k => resCoords w.μ (lget num k)",
+   "new": "(List.range t).flatMap fun k => resCoords w.μ (lget num (k + 1))"
+  },
+  {
+   "name": "M7 invOf: right side δ′·one",
+   "old": "let rhs := lscale (δ * δ') (mcPow C).one",
+   "new": "let rhs := lscale δ' (mcPow C).one"
+  },
+  {
+   "name": "M8 invOf: bounds for D, not −D",
+   "old": "let us' := unknowns n m δ'.natDegree (-dinf)",
+   "new": "let us' := unknowns n m δ'.natDegree dinf"
+  },
+  {
+   "name": "M9 prinOf: δ′ from D, not −D",
+   "old": "let aexp' := (s.fins.zip (negM mD).fin).map fun fd => clearExp fd.1 fd.2",
+   "new": "let aexp' := (s.fins.zip mD.fin).map fun fd => clearExp fd.1 fd.2"
+  },
+  {
+   "name": "M10 prinOf: D(∞) read as 0",
+   "old": "let dinf := mD.inf.getD 0 0",
+   "new": "let dinf : ℤ := 0"
+  },
+  {
+   "name": "M11 negM: infinity not negated",
+   "old": "def negM (m : Mults) : Mults := ⟨m.fin.map (·.map (- ·)), m.inf.map (- ·)⟩",
+   "new": "def negM (m : Mults) : Mults := ⟨m.fin.map (·.map (- ·)), m.inf⟩"
+  },
+  {
+   "name": "M12 prinOf: no self-check",
+   "old": "if checkPrinP C s mD (Mults.zeroOn s) pc then some pc else none",
+   "new": "some pc"
+  },
+  {
+   "name": "M13 maxDeg: least degree",
+   "old": "def maxDeg (l : List PQ) : ℕ := (l.map (·.natDegree)).foldl max 0",
+   "new": "def maxDeg (l : List PQ) : ℕ := (l.map (·.natDegree)).foldl min 0"
+  },
+  {
+   "name": "M14 prinOf: kernel vector not checked nonzero",
+   "old": "match (kernelF rows us.length A).find? (fun v => decide (v ≠ 0)) with",
+   "new": "match (kernelF rows us.length A).find? (fun _ => true) with"
+  }
+ ]
+}

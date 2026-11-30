@@ -1,0 +1,117 @@
+start 115 of 1170
+3 abs n=1 L=0 descent=true posWitBad=[] posWit=[] firstUseBad=[] absLog=[] ledger=0 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=1
+15 abs n=1 L=0 descent=true posWitBad=[] posWit=[] firstUseBad=[] absLog=[] ledger=0 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=1
+21 gen n=1 L=1 descent=false posWitBad=[] posWit=[(0, (some (2, 1)))] firstUseBad=[] absLog=[] ledger=1 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=1
+33 abs n=1 L=0 descent=true posWitBad=[] posWit=[] firstUseBad=[] absLog=[] ledger=0 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=1
+39 abs n=1 L=0 descent=true posWitBad=[] posWit=[] firstUseBad=[] absLog=[] ledger=0 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=1
+51 abs n=1 L=0 descent=true posWitBad=[] posWit=[] firstUseBad=[] absLog=[] ledger=0 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=1
+57 gen n=1 L=1 descent=false posWitBad=[] posWit=[] firstUseBad=[] absLog=[] ledger=1 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=1
+63 gen n=1 L=1 descent=false posWitBad=[] posWit=[(0, (some (5, 1)))] firstUseBad=[] absLog=[] ledger=1 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=1
+69 abs n=1 L=0 descent=true posWitBad=[] posWit=[] firstUseBad=[] absLog=[] ledger=0 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=1
+81 abs n=1 L=0 descent=true posWitBad=[] posWit=[] firstUseBad=[] absLog=[] ledger=0 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=1
+87 gen n=1 L=1 descent=false posWitBad=[] posWit=[(0, (some (4, 1)))] firstUseBad=[] absLog=[] ledger=1 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=1
+93 abs n=1 L=0 descent=true posWitBad=[] posWit=[] firstUseBad=[] absLog=[] ledger=0 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=1
+207 gen n=1 L=1 descent=false posWitBad=[] posWit=[(0, (some (4, 1)))] firstUseBad=[] absLog=[] ledger=1 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=0
+213 gen n=1 L=2 descent=false posWitBad=[1] posWit=[(0, (some (3, 1))), (1, none)] firstUseBad=[] absLog=[] ledger=2 unusedLog=[] unused=[] symFree=false noOddIso=[] badShifts=0 shifts=0
+225 abs n=1 L=0 descent=true posWitBad=[] posWit=[] firstUseBad=[] absLog=[] ledger=0 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=0
+243 gen n=1 L=1 descent=false posWitBad=[] posWit=[(0, (some (5, 1)))] firstUseBad=[] absLog=[] ledger=1 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=0
+249 gen n=1 L=1 descent=false posWitBad=[] posWit=[] firstUseBad=[] absLog=[] ledger=1 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=0
+255 gen n=1 L=2 descent=false posWitBad=[1] posWit=[(0, (some (6, 1))), (1, none)] firstUseBad=[] absLog=[] ledger=2 unusedLog=[] unused=[] symFree=false noOddIso=[] badShifts=0 shifts=0
+273 gen n=1 L=1 descent=false posWitBad=[] posWit=[(0, (some (6, 1)))] firstUseBad=[] absLog=[] ledger=1 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=0
+279 gen n=1 L=2 descent=false posWitBad=[1] posWit=[(0, (some (5, 1))), (1, none)] firstUseBad=[] absLog=[] ledger=2 unusedLog=[] unused=[] symFree=false noOddIso=[] badShifts=0 shifts=0
+285 abs n=1 L=0 descent=true posWitBad=[] posWit=[] firstUseBad=[] absLog=[] ledger=0 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=0
+297 abs n=1 L=0 descent=true posWitBad=[] posWit=[] firstUseBad=[] absLog=[] ledger=0 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=1
+303 abs n=2 L=0 descent=true posWitBad=[] posWit=[] firstUseBad=[] absLog=[] ledger=0 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=1
+309 abs n=2 L=0 descent=true posWitBad=[] posWit=[] firstUseBad=[] absLog=[] ledger=0 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=1
+315 rootOverLog -
+321 gen n=1 L=2 descent=false posWitBad=[1] posWit=[(0, (some (5, 1))), (1, none)] firstUseBad=[] absLog=[] ledger=2 unusedLog=[] unused=[] symFree=false noOddIso=[] badShifts=0 shifts=0
+339 abs n=2 L=0 descent=true posWitBad=[] posWit=[] firstUseBad=[] absLog=[] ledger=0 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=2
+345 abs n=2 L=1 descent=true posWitBad=[] posWit=[(0, (some (1, -1)))] firstUseBad=[0] absLog=[] ledger=1 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=1
+351 abs n=1 L=1 descent=true posWitBad=[] posWit=[(0, (some (2, 1)))] firstUseBad=[0] absLog=[] ledger=1 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=0
+363 gen n=1 L=3 descent=false posWitBad=[2] posWit=[(1, (some (6, 1))), (2, none)] firstUseBad=[] absLog=[] ledger=3 unusedLog=[] unused=[] symFree=false noOddIso=[] badShifts=0 shifts=0
+375 gen n=1 L=1 descent=false posWitBad=[] posWit=[] firstUseBad=[] absLog=[] ledger=1 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=1
+381 abs n=2 L=0 descent=true posWitBad=[] posWit=[] firstUseBad=[] absLog=[] ledger=0 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=1
+387 gen n=1 L=1 descent=false posWitBad=[] posWit=[(0, (some (1, 1)))] firstUseBad=[] absLog=[] ledger=1 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=1
+393 abs n=2 L=0 descent=true posWitBad=[] posWit=[] firstUseBad=[] absLog=[] ledger=0 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=0
+417 gen n=1 L=2 descent=false posWitBad=[] posWit=[(0, (some (2, 1)))] firstUseBad=[] absLog=[] ledger=2 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=1
+423 gen n=1 L=1 descent=false posWitBad=[] posWit=[] firstUseBad=[] absLog=[] ledger=1 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=1
+429 abs n=2 L=0 descent=true posWitBad=[] posWit=[] firstUseBad=[] absLog=[] ledger=0 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=1
+435 abs n=2 L=0 descent=true posWitBad=[] posWit=[] firstUseBad=[] absLog=[] ledger=0 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=1
+441 abs n=1 L=0 descent=true posWitBad=[] posWit=[] firstUseBad=[] absLog=[] ledger=0 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=0
+459 gen n=1 L=1 descent=false posWitBad=[] posWit=[] firstUseBad=[] absLog=[] ledger=1 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=1
+465 abs n=2 L=0 descent=true posWitBad=[] posWit=[] firstUseBad=[] absLog=[] ledger=0 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=1
+471 abs n=2 L=0 descent=true posWitBad=[] posWit=[] firstUseBad=[] absLog=[] ledger=0 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=2
+477 abs n=2 L=0 descent=true posWitBad=[] posWit=[] firstUseBad=[] absLog=[] ledger=0 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=0
+501 gen n=1 L=1 descent=false posWitBad=[] posWit=[] firstUseBad=[] absLog=[] ledger=1 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=1
+507 abs n=2 L=1 descent=true posWitBad=[] posWit=[(0, (some (3, 1)))] firstUseBad=[0] absLog=[] ledger=1 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=1
+513 abs n=2 L=1 descent=true posWitBad=[] posWit=[(0, (some (1, -1)))] firstUseBad=[0] absLog=[] ledger=1 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=1
+519 abs n=2 L=1 descent=true posWitBad=[] posWit=[] firstUseBad=[] absLog=[] ledger=1 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=0
+531 gen n=1 L=2 descent=false posWitBad=[1] posWit=[(0, (some (5, 1))), (1, none)] firstUseBad=[] absLog=[] ledger=2 unusedLog=[] unused=[] symFree=false noOddIso=[] badShifts=0 shifts=0
+549 gen n=1 L=1 descent=false posWitBad=[] posWit=[(0, (some (4, -1)))] firstUseBad=[] absLog=[] ledger=1 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=1
+555 abs n=2 L=0 descent=true posWitBad=[] posWit=[] firstUseBad=[] absLog=[] ledger=0 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=1
+561 abs n=2 L=0 descent=true posWitBad=[] posWit=[] firstUseBad=[] absLog=[] ledger=0 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=1
+567 gen n=1 L=2 descent=false posWitBad=[0] posWit=[(0, none)] firstUseBad=[] absLog=[] ledger=2 unusedLog=[] unused=[] symFree=false noOddIso=[] badShifts=0 shifts=0
+585 gen n=1 L=1 descent=false posWitBad=[] posWit=[] firstUseBad=[] absLog=[] ledger=1 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=1
+591 abs n=2 L=0 descent=true posWitBad=[] posWit=[] firstUseBad=[] absLog=[] ledger=0 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=1
+597 abs n=1 L=0 descent=true posWitBad=[] posWit=[] firstUseBad=[] absLog=[] ledger=0 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=1
+603 gen n=2 L=1 descent=false posWitBad=[] posWit=[(0, (some (5, 1)))] firstUseBad=[] absLog=[] ledger=1 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=1
+609 gen n=1 L=3 descent=false posWitBad=[1] posWit=[(0, (some (5, 1))), (1, none)] firstUseBad=[] absLog=[] ledger=3 unusedLog=[] unused=[] symFree=false noOddIso=[] badShifts=0 shifts=0
+615 gen n=1 L=2 descent=false posWitBad=[1] posWit=[(0, (some (5, 1))), (1, none)] firstUseBad=[] absLog=[] ledger=2 unusedLog=[] unused=[] symFree=false noOddIso=[] badShifts=0 shifts=0
+633 abs n=2 L=0 descent=true posWitBad=[] posWit=[] firstUseBad=[] absLog=[] ledger=0 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=2
+639 abs n=2 L=0 descent=true posWitBad=[] posWit=[] firstUseBad=[] absLog=[] ledger=0 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=1
+645 abs n=2 L=0 descent=true posWitBad=[] posWit=[] firstUseBad=[] absLog=[] ledger=0 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=1
+651 rootOverLog -
+657 gen n=1 L=2 descent=false posWitBad=[1] posWit=[(0, (some (7, 1))), (1, none)] firstUseBad=[] absLog=[] ledger=2 unusedLog=[] unused=[] symFree=false noOddIso=[] badShifts=0 shifts=0
+675 abs n=2 L=1 descent=true posWitBad=[] posWit=[(0, (some (4, 1)))] firstUseBad=[0] absLog=[] ledger=1 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=1
+681 abs n=2 L=1 descent=true posWitBad=[] posWit=[] firstUseBad=[] absLog=[] ledger=1 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=1
+687 gen n=1 L=1 descent=false posWitBad=[] posWit=[] firstUseBad=[] absLog=[] ledger=1 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=0
+711 gen n=1 L=1 descent=false posWitBad=[] posWit=[] firstUseBad=[] absLog=[] ledger=1 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=1
+717 abs n=2 L=0 descent=true posWitBad=[] posWit=[] firstUseBad=[] absLog=[] ledger=0 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=1
+723 abs n=2 L=0 descent=true posWitBad=[] posWit=[] firstUseBad=[] absLog=[] ledger=0 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=2
+729 gen n=2 L=1 descent=false posWitBad=[] posWit=[(0, (some (4, 1)))] firstUseBad=[] absLog=[] ledger=1 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=1
+735 rootOverLog -
+759 abs n=2 L=0 descent=true posWitBad=[] posWit=[] firstUseBad=[] absLog=[] ledger=0 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=2
+765 gen n=2 L=1 descent=false posWitBad=[] posWit=[(0, (some (1, -1)))] firstUseBad=[] absLog=[] ledger=1 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=2
+771 abs n=2 L=0 descent=true posWitBad=[] posWit=[] firstUseBad=[] absLog=[] ledger=0 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=1
+783 gen n=1 L=3 descent=false posWitBad=[2] posWit=[(1, (some (1, -1))), (2, none)] firstUseBad=[] absLog=[] ledger=3 unusedLog=[] unused=[] symFree=false noOddIso=[] badShifts=0 shifts=1
+801 abs n=1 L=1 descent=true posWitBad=[] posWit=[(0, (some (1, -1)))] firstUseBad=[0] absLog=[] ledger=1 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=1
+807 abs n=1 L=1 descent=true posWitBad=[] posWit=[(0, (some (1, -1)))] firstUseBad=[0] absLog=[] ledger=1 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=1
+813 gen n=2 L=2 descent=false posWitBad=[] posWit=[] firstUseBad=[] absLog=[] ledger=2 unusedLog=[] unused=[] symFree=false noOddIso=[] badShifts=0 shifts=1
+825 gen n=1 L=2 descent=false posWitBad=[1] posWit=[(0, (some (1, -1))), (1, none)] firstUseBad=[] absLog=[] ledger=2 unusedLog=[] unused=[] symFree=false noOddIso=[] badShifts=0 shifts=1
+843 abs n=1 L=0 descent=true posWitBad=[] posWit=[] firstUseBad=[] absLog=[] ledger=0 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=1
+849 gen n=1 L=1 descent=false posWitBad=[] posWit=[] firstUseBad=[] absLog=[] ledger=1 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=1
+855 gen n=2 L=1 descent=false posWitBad=[] posWit=[] firstUseBad=[] absLog=[] ledger=1 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=1
+867 gen n=1 L=3 descent=false posWitBad=[2] posWit=[(1, (some (7, 1))), (2, none)] firstUseBad=[] absLog=[] ledger=3 unusedLog=[] unused=[] symFree=false noOddIso=[] badShifts=0 shifts=1
+885 gen n=1 L=2 descent=false posWitBad=[] posWit=[] firstUseBad=[] absLog=[] ledger=2 unusedLog=[] unused=[] symFree=false noOddIso=[] badShifts=0 shifts=1
+891 abs n=1 L=0 descent=true posWitBad=[] posWit=[] firstUseBad=[] absLog=[] ledger=0 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=1
+897 abs n=2 L=0 descent=true posWitBad=[] posWit=[] firstUseBad=[] absLog=[] ledger=0 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=0
+909 gen n=2 L=2 descent=false posWitBad=[1] posWit=[(0, (some (7, 1))), (1, none)] firstUseBad=[] absLog=[] ledger=2 unusedLog=[] unused=[] symFree=false noOddIso=[] badShifts=0 shifts=1
+927 gen n=2 L=1 descent=false posWitBad=[] posWit=[] firstUseBad=[] absLog=[] ledger=1 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=2
+933 gen n=2 L=1 descent=false posWitBad=[] posWit=[] firstUseBad=[] absLog=[] ledger=1 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=2
+939 abs n=2 L=1 descent=true posWitBad=[] posWit=[(0, (some (3, -1)))] firstUseBad=[0] absLog=[] ledger=1 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=1
+951 gen n=1 L=3 descent=false posWitBad=[2] posWit=[(0, (some (3, -1))), (1, (some (3, -1))), (2, none)] firstUseBad=[] absLog=[] ledger=3 unusedLog=[] unused=[] symFree=false noOddIso=[] badShifts=0 shifts=1
+969 rootOverLog -
+975 abs n=3 L=0 descent=true posWitBad=[] posWit=[] firstUseBad=[] absLog=[] ledger=0 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=2
+981 abs n=1 L=0 descent=true posWitBad=[] posWit=[] firstUseBad=[] absLog=[] ledger=0 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=0
+987 abs n=1 L=0 descent=true posWitBad=[] posWit=[] firstUseBad=[] absLog=[] ledger=0 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=0
+1005 gen n=1 L=2 descent=false posWitBad=[] posWit=[(0, (some (4, 1)))] firstUseBad=[] absLog=[] ledger=2 unusedLog=[] unused=[] symFree=false noOddIso=[] badShifts=0 shifts=0
+1011 gen n=2 L=2 descent=false posWitBad=[1] posWit=[(0, (some (3, 1))), (1, none)] firstUseBad=[] absLog=[] ledger=2 unusedLog=[] unused=[] symFree=false noOddIso=[] badShifts=0 shifts=1
+1017 gen n=2 L=2 descent=false posWitBad=[1] posWit=[(0, (some (1, -1))), (1, none)] firstUseBad=[] absLog=[] ledger=2 unusedLog=[] unused=[] symFree=false noOddIso=[] badShifts=0 shifts=1
+1023 gen n=1 L=1 descent=false posWitBad=[] posWit=[] firstUseBad=[] absLog=[] ledger=1 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=0
+1029 gen n=1 L=1 descent=false posWitBad=[] posWit=[] firstUseBad=[] absLog=[] ledger=1 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=0
+1047 gen n=1 L=1 descent=false posWitBad=[] posWit=[] firstUseBad=[] absLog=[] ledger=1 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=0
+1053 gen n=2 L=1 descent=false posWitBad=[] posWit=[(0, (some (5, 1)))] firstUseBad=[] absLog=[] ledger=1 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=1
+1059 gen n=2 L=1 descent=false posWitBad=[] posWit=[(0, (some (1, 1)))] firstUseBad=[] absLog=[] ledger=1 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=1
+1065 gen n=2 L=1 descent=false posWitBad=[] posWit=[(0, (some (5, 1)))] firstUseBad=[] absLog=[] ledger=1 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=0
+1071 gen n=1 L=2 descent=false posWitBad=[] posWit=[(0, (some (6, 1)))] firstUseBad=[] absLog=[] ledger=2 unusedLog=[] unused=[] symFree=false noOddIso=[] badShifts=0 shifts=0
+1089 gen n=1 L=1 descent=false posWitBad=[] posWit=[] firstUseBad=[] absLog=[] ledger=1 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=0
+1095 abs n=2 L=0 descent=true posWitBad=[] posWit=[] firstUseBad=[] absLog=[] ledger=0 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=1
+1101 gen n=2 L=2 descent=false posWitBad=[1] posWit=[(0, (some (1, -1))), (1, none)] firstUseBad=[] absLog=[] ledger=2 unusedLog=[] unused=[] symFree=false noOddIso=[] badShifts=0 shifts=1
+1107 gen n=1 L=1 descent=false posWitBad=[] posWit=[] firstUseBad=[] absLog=[] ledger=1 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=0
+1113 abs n=1 L=0 descent=true posWitBad=[] posWit=[] firstUseBad=[] absLog=[] ledger=0 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=0
+1131 gen n=1 L=2 descent=false posWitBad=[] posWit=[(0, (some (6, 1)))] firstUseBad=[] absLog=[] ledger=2 unusedLog=[] unused=[] symFree=false noOddIso=[] badShifts=0 shifts=0
+1137 gen n=2 L=2 descent=false posWitBad=[1] posWit=[(0, (some (5, 1))), (1, none)] firstUseBad=[] absLog=[] ledger=2 unusedLog=[] unused=[] symFree=false noOddIso=[] badShifts=0 shifts=1
+1143 gen n=2 L=2 descent=false posWitBad=[1] posWit=[(0, (some (1, -1))), (1, none)] firstUseBad=[] absLog=[] ledger=2 unusedLog=[] unused=[] symFree=false noOddIso=[] badShifts=0 shifts=1
+1149 gen n=1 L=1 descent=false posWitBad=[] posWit=[] firstUseBad=[] absLog=[] ledger=1 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=0
+1155 gen n=1 L=1 descent=false posWitBad=[] posWit=[] firstUseBad=[] absLog=[] ledger=1 unusedLog=[] unused=[] symFree=true noOddIso=[] badShifts=0 shifts=0
+done

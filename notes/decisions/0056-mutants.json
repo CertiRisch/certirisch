@@ -1,0 +1,98 @@
+{
+ "draft": "/home/claude/scratch/adr56/Draft.lean",
+ "tests": [
+  "/home/claude/scratch/adr56/TestsBody.lean"
+ ],
+ "helpers": [],
+ "equivalent": {
+  "M11": "CompPoly's normXgcd returns the normalized gcd: CompPoly.CPolynomial.normXgcd_fst_toPoly gives (normXgcd p q).1.toPoly = normalize (EuclideanDomain.gcd p.toPoly q.toPoly), monic when nonzero over a field (review L-4); so monicNF is a no-op on its output. It is kept so that F2-S3's monicity is local"
+ },
+ "required": {},
+ "mutants": [
+  {
+   "name": "M1 findShift: always s = 0",
+   "old": "def findShift (a : Poly (NF P)) (fuel : ℕ) : ℕ := (findShiftFrom a fuel 0).getD 0",
+   "new": "def findShift (a : Poly (NF P)) (fuel : ℕ) : ℕ := 0"
+  },
+  {
+   "name": "M2 shiftBound: 0",
+   "old": "def shiftBound (a : Poly (NF P)) : ℕ := P.d ^ 2 * (P.d * a.natDegree) ^ 2",
+   "new": "def shiftBound (a : Poly (NF P)) : ℕ := 0"
+  },
+  {
+   "name": "M3 factorSqfNF: no shift back",
+   "old": "ps.map fun pe => shiftNF (-(s : ℚ)) (monicNF (CPolynomial.normXgcd b (liftQ pe.1)).1)",
+   "new": "ps.map fun pe => (monicNF (CPolynomial.normXgcd b (liftQ pe.1)).1)"
+  },
+  {
+   "name": "M4 factorSqfNF: shifted back the wrong way",
+   "old": "ps.map fun pe => shiftNF (-(s : ℚ)) (monicNF",
+   "new": "ps.map fun pe => shiftNF ((s : ℚ)) (monicNF"
+  },
+  {
+   "name": "M5 normQ: one interpolation point short",
+   "old": "(Finset.range (P.d * b.natDegree + 1))",
+   "new": "(Finset.range (P.d * b.natDegree))"
+  },
+  {
+   "name": "M6 normAt: evaluated at c + 1",
+   "old": "def normAt (b : Poly (NF P)) (c : ℚ) : ℚ := Risch.Poly.resultant (modulusC P) (atZ b c)",
+   "new": "def normAt (b : Poly (NF P)) (c : ℚ) : ℚ := Risch.Poly.resultant (modulusC P) (atZ b (c + 1))"
+  },
+  {
+   "name": "M7 factorNF: Yun skipped",
+   "old": "  ((Risch.Poly.yun g).mapIdx fun i a => (a, i + 1)).flatMap fun ae =>",
+   "new": "  ([monicNF g].mapIdx fun i a => (a, i + 1)).flatMap fun ae =>"
+  },
+  {
+   "name": "M8 factorSqfNF: never splits",
+   "old": "  if ps.length ≤ 1 then [a] else",
+   "new": "  if true then [a] else"
+  },
+  {
+   "name": "M9 factorSqfNF: quadratics taken as irreducible",
+   "old": "  if a.natDegree ≤ 1 then [a] else",
+   "new": "  if a.natDegree ≤ 2 then [a] else"
+  },
+  {
+   "name": "M10 liftQ: coefficients shifted",
+   "old": "CPolynomial.C (NF.ofRat (p.coeff i)) * CPolynomial.X ^ i",
+   "new": "CPolynomial.C (NF.ofRat (p.coeff (i + 1))) * CPolynomial.X ^ i"
+  },
+  {
+   "name": "M11 monicNF: no normalization",
+   "old": "def monicNF (g : Poly (NF P)) : Poly (NF P) := CPolynomial.C g.leadingCoeff⁻¹ * g",
+   "new": "def monicNF (g : Poly (NF P)) : Poly (NF P) := g"
+  },
+  {
+   "name": "M12 factorNF: multiplicities off by one",
+   "old": "fun i a => (a, i + 1)).flatMap",
+   "new": "fun i a => (a, i)).flatMap"
+  },
+  {
+   "name": "M13 factorNF: constant Yun parts kept",
+   "old": "    if ae.1.natDegree = 0 then [] else (factorSqfNF ae.1).map fun q => (q, ae.2)",
+   "new": "    if false then [] else (factorSqfNF ae.1).map fun q => (q, ae.2)"
+  },
+  {
+   "name": "M14 findShift: squarefreeness test inverted",
+   "old": "def goodShift (a : Poly (NF P)) (s : ℕ) : Bool := M1.sqfreeQ (normQ (shiftNF (s : ℚ) a))",
+   "new": "def goodShift (a : Poly (NF P)) (s : ℕ) : Bool := !M1.sqfreeQ (normQ (shiftNF (s : ℚ) a))"
+  },
+  {
+   "name": "M15 factorSqfNF: gcd with the unshifted a",
+   "old": "(CPolynomial.normXgcd b (liftQ pe.1))",
+   "new": "(CPolynomial.normXgcd a (liftQ pe.1))"
+  },
+  {
+   "name": "M16 factorSystemNF: another factor function",
+   "old": "def factorSystemNF : FactorDeliverable := fun _ _ => ⟨factorNF, factorNF_spec⟩",
+   "new": "def factorSystemNF : FactorDeliverable := fun _ _ => ⟨fun g => (factorNF g).take 1, sorry⟩"
+  },
+  {
+   "name": "M17 irrCertNF: check weakened to g ≠ 0",
+   "old": "def irrCertNF : IrrCertDeliverable (fun _ => Unit) := fun P _ => (factorSystemNF P).toIrrCert",
+   "new": "def irrCertNF : IrrCertDeliverable (fun _ => Unit) := fun _ _ => ⟨fun g _ => decide (g ≠ 0), fun _ => (), sorry, sorry⟩"
+  }
+ ]
+}

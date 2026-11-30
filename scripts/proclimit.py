@@ -337,6 +337,59 @@ def run_limited_rusage(cmd, secs, rss_mb=None, cwd=None, sys_mb=None, capture=Tr
     return (status, time.monotonic() - t0, peak, p.returncode, out or "", err or "", cpu)
 
 
+LEAN_RSS_MB = 16384      # every Lean compile's memory cap (CLAUDE.md rule 18; lead, 2026-11-21)
+LEAN_SECS = 4 * 3600     # run_lean's time limit when the caller sets none
+
+
+class LeanCapError(RuntimeError):
+    """A capped Lean run stopped at its memory cap (or the system-memory limit, or the time limit
+    when the caller set none). It is never a result: callers do not catch it, so the run stops."""
+
+
+def run_lean(cmd, cwd=None, timeout=None, rss_mb=LEAN_RSS_MB, capture=True):
+    """`subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout)` for a command
+    that runs Lean (`lake env lean F`, `lake exe ...`), under a memory cap (lead, 2026-11-21: no path
+    runs Lean uncapped). Returns a `subprocess.CompletedProcess` (stdout and stderr are "" when
+    `capture` is False). Over `rss_mb` (the session's summed RSS) or the system-memory limit it
+    raises LeanCapError, so a memory stop is never read as a compile error (a negative control's
+    expected failure, a caught mutant). With `timeout`, a timeout raises subprocess.TimeoutExpired as
+    subprocess.run does; without one, LEAN_SECS applies and its timeout is a LeanCapError.
+    The command runs in its own session: a caller killed with SIGTERM/SIGINT/SIGHUP kills it too
+    (the handlers below); after SIGKILL it would outlive the caller, so supervisors send SIGTERM
+    first (run_selftests.py)."""
+    secs = timeout if timeout is not None else LEAN_SECS
+    status, took, peak, rc, out, err = run_limited(cmd, secs, rss_mb, cwd=cwd,
+                                                   sys_mb=default_sys_mb(), capture=capture)
+    if status == "timeout" and timeout is not None:
+        raise subprocess.TimeoutExpired(cmd, timeout, out, err)
+    if status != "ok":
+        raise LeanCapError(f"{' '.join(map(str, cmd))}: stopped, status {status} "
+                           f"(cap {rss_mb} MB, peak {peak} MB, {took:.0f} s)")
+    return subprocess.CompletedProcess(cmd, rc, out, err)
+
+
+# `lake build` runs many lean processes that map the same oleans, so a summed-RSS cap would
+# over-count; it runs in a systemd user scope instead, whose cgroup limit counts each page once
+# (CLAUDE.md rule 18: a full build peaked at 7.3 GB; OOMPolicy=continue, so a lean over the cap is
+# killed and lake reports the failed file). Host only: inside the CI container, the container's
+# own memory cap (scripts/ci_local.sh, CI_LOCAL_MEM) is the build's cap.
+def lake_build_scope(mem_mb=LEAN_RSS_MB):
+    return ["systemd-run", "--user", "--scope", "-q", "-p", f"MemoryMax={mem_mb}M",
+            "-p", "MemorySwapMax=0", "-p", "OOMPolicy=continue"]
+
+
+LAKE_BUILD_SCOPE = lake_build_scope()
+
+
+def run_lake_build(args, cwd=None, timeout=None, mem_mb=LEAN_RSS_MB):
+    """`subprocess.run(["lake", "build", *args], cwd=cwd, capture_output=True, text=True)` inside
+    `lake_build_scope(mem_mb)`, under `timeout` seconds (LEAN_SECS when None; a timeout is exit 124,
+    as with timeout(1)). A lean killed at the cap makes the build fail (exit status nonzero)."""
+    secs = timeout if timeout is not None else LEAN_SECS
+    cmd = lake_build_scope(mem_mb) + ["timeout", str(int(secs)), "lake", "build", *args]
+    return subprocess.run(cmd, cwd=cwd, capture_output=True, text=True)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--secs", type=float, default=600)

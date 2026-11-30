@@ -1,0 +1,562 @@
+# Known debt
+
+The repository-wide list of known debt (the lead, 2026-11-23; CLAUDE.md rule 19): code that is
+correct but duplicated, slower than it needs to be, or otherwise worth revisiting, recorded so it
+is not lost. One entry per item, each giving:
+
+- **What:** what the debt is;
+- **Where:** where it is;
+- **Why it is debt:**
+- **Suggested fix:**
+- **Found by:** which ADR or review found it.
+
+An ADR may record debt in its own text; its entry here is then a pointer, whose **Where** cites
+the ADR section and may stand in for **Why it is debt** and **Suggested fix** ("Where and fix").
+
+Entries are scheduled only by the lead. When one is resolved, say so in the entry and keep the
+entry.
+
+**Citations are by name, never by line number** (names are stable, line numbers go stale):
+
+- code: the file, then the declarations in it, as `` `Risch/Dir/File.lean` (`declName`, …) ``; a
+  declaration without a name (an anonymous `instance`) is cited by its header text, as
+  `` (`instance : BEq (NF P)`) ``;
+- an ADR section: the file, then the heading or the bold paragraph label, as
+  `` `notes/decisions/NNNN-….md` § "Heading" ``; a label quoted up to "…" stands for its prefix.
+
+## 1. `noPosIntRootX` scans every integer up to Cauchy's bound
+
+- **What:** the executable "no positive integer root" check evaluates `r(n)` for every
+  `1 ≤ n ≤ cauchyBoundX r`, building `List.range (cauchyBoundX r)` strictly.
+- **Where:** `Risch/Exp/PolyStages.lean` (`noPosIntRootX`, `cauchyBoundX`, `noPosIntRootX_iff`);
+  the spec `noPosIntRootX_iff` relates it to `NoPosIntRootQ`.
+- **Why it is debt:** the bound is `⌈Σ|cᵢ/lc|⌉ + 1`, so it grows with `r`'s coefficients. Large
+  coefficients make the check slow and memory-heavy, although the answer depends only on the
+  rational roots.
+- **Suggested fix:** decide it with the verified `factorQ` (`Risch/Fac/Defs.lean` (`factorQ`);
+  `Risch/Fac/FactorQ.lean` (`factorQ_eq`, `factorQ_spec`, `factorQ_certified`)). That finds the
+  rational roots exactly, at a cost set by the degree. Connect it by a `@[csimp]`-style equivalence
+  or a checked fast path, and add a guard on a polynomial with large coefficients. Low priority
+  (efficiency after completeness).
+- **Found by:** the lead's review notes, 2026-11-23.
+
+## 2. Route (b)'s duplicated proofs (about 450 lines)
+
+- **What:** `exists_checkK5Rest` and `witnessExt_holds_F` restate `exists_checkK5_of` (217 lines)
+  and `witnessExt_holds_of` (231 lines) instead of wrapping them. The originals:
+  `Risch/G5/CompCertK.lean` (`exists_checkK5_of`), `Risch/G5/WAssembly.lean` (`witnessExt_holds_of`).
+- **Where and fix:** `notes/decisions/0054-m1-complete-g5.md` § "Item 7 (the lead's decision,
+  2026-11-23)…" § "Known debt (route (b) duplication)…".
+- **Found by:** the lead's decision on ADR 0054 item 7, 2026-11-23.
+
+## 3. `unram_rows_of_coeff` repeats `unram_coeff`'s column identity (about 25 lines)
+
+- **What:** the completeness side (`unram_rows_of_coeff` in `Risch/AlgC/M1/OrdRedConv.lean`, over
+  an extension field) repeats the soundness side's column identity (`unram_coeff` in
+  `Risch/AlgC/M1/OrdRedRows.lean`, over `ZMod p`).
+- **Where and fix:** ADR 0054, "Known debt (ordRed's column identity; lead, 2026-11-23)".
+- **Pending:** on branch `m1f` as of 2026-11-23, not yet on `main`; its citations become checkable
+  when that branch lands, and its merge turns this into a cited entry.
+- **Found by:** the lead, 2026-11-23.
+
+## 4. Brute-force root finding mod `p` (`O(p)` per call)
+
+- **What:** roots modulo a prime are found by evaluating at every residue: `candidatesModP` by
+  `(List.range p).filter`, `noRootMod` by `(List.range q).all`.
+- **Where:** `Risch/Rational/FastRoots.lean` (`candidatesModP`) and `Risch/Rational/NoRootMod.lean`
+  (`noRootMod`).
+- **Why it is debt:** the cost is linear in `p`, where root finding mod `p` (gcd with
+  `x^p − x`, then splitting) is polynomial in `log p` and the degree.
+- **Suggested fix:** a proper root-finding algorithm mod `p` later, checked by evaluating at the
+  roots it returns. For `noRootMod`, the check `gcd(F, x^q − x) = 1` decides "no root" directly.
+- **Found by:** the lead, 2026-11-23.
+
+## 5. Two `BEq` instances on `NF P` (resolve at K0)
+
+- **What:** ADR 0033's `BEq (NF P)` (coefficient vectors, through `Ext P`), in
+  `Risch/NumField/FieldDefs.lean` (`instance : BEq (NF P)`), and the `instBEqOfDecidableEq` that
+  `Risch.Poly`'s generic code derives from `DecidableEq` are not definitionally equal.
+- **Where and fix:** `notes/decisions/0056-f2-norm-factor.md` § "Build (2026-11-22)" § "Known debt
+  (resolve at K0)…".
+- **Found by:** the lead's sign-off of ADR 0056's build, 2026-11-22.
+- **Resolved:** 2026-11-23, by the lead's decision (2) on ADR 0057 (K0): `NF P`'s own `BEq` and
+  `LawfulBEq` are deleted, so both come from `DecidableEq` (`instBEqOfDecidableEq`), and generic and
+  `NF`-level code agree by `rfl`. Measured first (ADR 0057 § "2. Known debt 5: `NF P`'s two `BEq`
+  instances (measured)"): the whole repository builds with no proof change, and F2's tests cost
+  +1–3.4%. Merged as its own gated change (branch `nf-beq-debt5`).
+
+## 6. `primeOfB` builds its whole candidate list before searching
+
+- **What:** `((List.range fuel).map fun i => B + 1 + i).find? (primeOKB …)` builds the `O(fuel)`
+  list before `find?` looks at it; the first hit is usually near `B`.
+- **Where:** `Risch/AlgC/M1/PrimeB.lean` (`primeOfB`).
+- **Why it is debt:** `List.range` is strict, so memory and time grow with `fuel`, not with the
+  position of the first hit.
+- **Suggested fix:** a first-hit recursion on `N ≤ fuel`, the shape the M1f review's fix gave
+  `ordRed` (`ordSearch`, in `Risch/AlgC/M1/OrdRedComp.lean` on branch `m1f`); its spec
+  `primeOfB_spec` needs only a local proof change.
+- **Pending:** on branch `m1f` as of 2026-11-23, not yet on `main`.
+- **Found by:** ADR 0054's M1f targeted review, M-1 (the review note
+  notes/reviews/2026-11-23-adr54-m1f.md and ADR 0054's section "The M1f review and its
+  resolutions", label "Other strict `List.range` searches", both on branch `m1f`).
+
+## 7. `searchG5` runs `stepG5` at every prime before taking the first answer
+
+- **What:** `((List.range (b.maxP + 1)).filterMap (stepG5 prod inp)).head?`: `filterMap` is
+  strict, so `stepG5` runs at every `p ≤ maxP` before the first answer is taken.
+- **Where:** `Risch/G5/Defs.lean` (`searchG5`, G5-D7); `Risch/G5/Run.lean` (`searchG5_eq`) relates
+  it to `(List.range (b.maxP + 1)).findSome? (stepG5 prod inp)`.
+- **Why it is debt:** full work at every prime up to `maxP`, not only `O(maxP)` memory.
+- **Suggested fix:** `findSome?` over a lazy range, or a first-hit recursion. `searchG5` is a
+  signed-off definition (G5-D7), so the change needs the lead's sign-off.
+- **Found by:** ADR 0054's M1f targeted review, M-1 (as in entry 6).
+
+## 8. `searchJac` and `searchK` decide primality of every `n ≤ maxP` before searching
+
+- **What:** `((List.range (maxP + 1)).filter Nat.Prime).findSome? …` in both. `searchJac` also
+  runs `((List.range (b.maxK + 1)).map …).find?` over precisions, and `stepK` runs
+  `(List.range bK.maxK).findSome?`; each builds a list of size `maxK`.
+- **Where:** `Risch/Jac/Defs.lean` (`searchJac`); `Risch/JacK/Defs.lean` (`searchK`, `stepK`).
+- **Why it is debt:** the `filter` tests every `n ≤ maxP` for primality, and the precision lists
+  are built in full, before the first candidate is tried.
+- **Suggested fix:** a lazy prime enumeration (a first-hit recursion over `p ≤ maxP`, testing
+  primality only as reached), and first-hit recursions over the precisions. (JacK's order search
+  `ordMod` in `Risch/Jac/Defs.lean` is already lazy: a `firstZero` recursion with a cap.)
+- **Found by:** ADR 0054's M1f targeted review, M-1 (as in entry 6).
+
+## 9. `enumProd` builds a list of size `K` before searching
+
+- **What:** `(List.range K).findSome? …` builds a list of size `K`, the decoder's enumeration
+  bound.
+- **Where:** `Risch/G5/CompleteDefs.lean` (`enumProd`, C5-D1).
+- **Why it is debt:** `O(K)` memory before the first candidate. It is a completeness producer,
+  so it is not on the run's path today.
+- **Suggested fix:** a first-hit recursion on `k < K`.
+- **Found by:** ADR 0054's M1f targeted review, M-1 (as in entry 6).
+
+## 10. `isRootOfUnityB` builds a list of size `B`
+
+- **What:** `(List.range B).any …` builds a list of size `B` before testing `κ ^ (m + 1) = 1`.
+- **Where:** `Risch/BuildK/Expr.lean` (`isRootOfUnityB`).
+- **Why it is debt:** `O(B)` memory for a test that can stop at the first hit.
+- **Suggested fix:** a first-hit recursion on `m < B`.
+- **Found by:** ADR 0054's M1f targeted review, M-1 (as in entry 6).
+
+## 11. `dumToRat`: the `K₀` run's rational reader never recognizes a rational
+
+- **What:** `dumToRat K : ToRat K := ⟨fun _ => none⟩`. It is sound, but not lawful: it fails
+  `ToRatLawful.ratCast`, since `toRat? (q : K)` should be `some q`.
+- **Where:** declared in `Risch/Const/TotalK.lean` (`dumToRat`). It is a local instance in:
+  - `Risch/Const/TotalK.lean`, three sections;
+  - `Risch/Const/LIK.lean`, two sections;
+  - `Risch/Const/RunNoK.lean`.
+- **Why it is debt:**
+  - **Today it is harmless.** Its docstring says the generic log-path stage lemmas carry
+    `[ToRat K]` only as an unused section instance.
+  - **On S2b's exp path over `K₀` it would be called**, and every call would answer "not a
+    rational":
+    - `intLimFrom` (`Risch/P11b/Exec.lean`) would answer `.no` on every integer constant `c`;
+    - `stripG` would answer "not a logarithmic derivative" on every non-trivial pole;
+    - `candG`/`intOfG` (`Risch/Exp/OracleCore.lean`) would answer "no solution" for every
+      integer `m`.
+  - These are completeness losses, not soundness losses: `stripG_not`, `intOfG_int` and
+    `intLimFrom`'s `.no` exit all need `ToRatLawful`.
+- **Suggested fix:** a lawful reader over any `ConstSpan` field: `c ∈ ℚ` iff
+  `frame [1, c] c = q • frame [1, c] 1` for some `q`.
+  - It is sound by `frame_inj` and complete by `frame_lin`.
+  - It lifts to `LvlK K₀ n` through `fracToConst_lawful`/`toRatLawful_frac`.
+  - About 80–150 lines; it is item N1 of the S2b integrality spike.
+  - Replace `dumToRat` on the exp path when S2b is built. Until then, guard against any new use
+    that reaches a `ToRat` call.
+- **Found by:** the S2b integrality spike (2026-11-23,
+  `~/scratch/s2b-int/SPIKE.md`, §1); recorded at the lead's request.
+
+## 12. `ldElt_val_of` and `ldElt_d_ne_of` copy GI5's proofs (about 60 lines)
+
+- **What:** M1g-a restates GI5-S2 without `checkInv`'s Round-2 `checkSupp`. The proofs are copies
+  of GI5's, reading the fibres' `checkFibre` facts and the product check directly.
+- **Where:** `Risch/AlgC/M1/RunLog.lean` (`ldElt_val_of`); `Risch/AlgC/M1/RunRem.lean`
+  (`ldElt_d_ne_of`); the originals `Risch/GCInt5/Log.lean` (`ldElt_val`) and
+  `Risch/GCInt5/Sound.lean` (`ldElt_d_ne`).
+- **Why it is debt:** two copies of the same argument can drift apart.
+- **Suggested fix:** derive GI5's `ldElt_val` and `ldElt_d_ne` from the `_of` versions, with
+  `checkSupp_spec` supplying the fibres' facts (route (b)'s pattern).
+- **Found by:** ADR 0054 stage M1g-a (the build).
+
+## 13. `upper_sol_deriv` repeats `lin_sol_derivP`'s `y^{≥1}` half (about 30 lines)
+
+- **What:** M1-S24s's proof derives the `y^{≥1}` part's integral and then uses `ResidueFree` only for
+  `g₀`. M1g-a needs that half without `ResidueFree`, and restates it.
+- **Where:** `Risch/AlgC/M1/RunRem.lean` (`upper_sol_deriv`); the original
+  `Risch/AlgC/M1/Anti.lean` (`lin_sol_derivP`).
+- **Why it is debt:** a duplicated argument.
+- **Suggested fix:** prove `lin_sol_derivP` from `upper_sol_deriv` plus its `g₀` step.
+- **Found by:** ADR 0054 stage M1g-a (the build).
+
+## 14. The residue branch's support facts are set up three times (about 15 lines each)
+
+- **What:** the support at `precN` and its facts are derived in each of three lemmas: `checkSuppP`
+  and `checkMults` by `wdivFun_fibreOfN`, `precP` by `precP_supportN`, and `prinOf_spec`'s
+  `checkPrinP`.
+- **Where:** `Risch/AlgC/M1/RunM1Sound.lean` (`residue_integral_holds`);
+  `Risch/AlgC/M1/RunM1Total.lean` (`ratRes_rem`, `resStep_ne_refused`); since M1g-b also
+  `Risch/AlgC/M1/RunNERem.lean` (`resFree_rem`, `notElem_rem`) and `Risch/AlgC/M1/RunNEMain.lean`
+  (`notElem_prinNone`), six times in all.
+- **Why it is debt:** repeated setup.
+- **Suggested fix:** one lemma giving all four facts for `supportN … (precN …)` from `resDivOf`'s
+  support.
+- **Found by:** ADR 0054 stage M1g-a (the build).
+
+## 15. The run's worst case: the order search when the class is non-torsion
+
+- **What:** `integrateM1` answers `notElementary` on `y/(x + 1)` over the rank-1 curve
+  `y² = x³ + 2` (residue divisor `~ 2(−1, 1) − 2∞`, non-torsion) only after 492 s. `sepBound = 99`
+  forces `p = 101`, and `ordRed` then solves about 100 linear systems of growing size, one per
+  `N` up to the order of `D̄` (near `#E(𝔽₁₀₁)`). `prinOf` follows at a precision that grows with
+  `N`.
+- **Where:** `Risch/AlgC/M1/RunM1.lean` (`resBranch`), `Risch/AlgC/M1/OrdRedComp.lean`
+  (`ordRed`, `ordSearch`, `solvableN`), `Risch/AlgC/M1/PrimeB.lean` (`sepBound`); measured in
+  `notes/decisions/0054-m1-complete-g5.md` § "M1g-a build record (2026-11-23; branch `m1g`; trust
+  base awaiting sign-off)".
+- **Why it is debt:** the order of `D̄` divides `#J(𝔽_p) ≤ (√p + 1)^{2g}`, so testing multiples one
+  at a time costs up to about `p^g` systems. The cost is inherent to computing the order by testing
+  multiples, and it is reached as soon as `sepBound` is large and the class is non-torsion.
+- **Suggested fix:** compute the order from `#J(𝔽_p)` and its factorization (test `N·D̄` only for
+  divisors `N` of the group order, by fast exponentiation in `Pic⁰(𝔽_p)`), or pick the smallest
+  admissible prime by a sharper separation bound than `sepBound`. Both need new completeness
+  arguments.
+- **Found by:** ADR 0054 stage M1g-a (measured while building its mutation guards).
+- **Consequence for the tests (M1g-b):** the `notElementary` answer through `prinOf = none`
+  (case (b), `notElem_prinNone`) has no `#guard`: the smallest example found, `(y + 1)/(2y(x + 1))`
+  on `y² = x³ + 2` (residue divisor `(−1, 1) − ∞`), answers after 493 s. The M1g mutation spec's G6
+  is caught only by `integrateM1_integral`'s proof (harness rule 7).
+- **Growth with the genus (ADR 0038 amendment H, 2026-11-23; `#eval`, interpreted):**
+
+  | curve (genus) | residue-free (`∫ dx/y`, `y′`) | torsion `(y − 1)′/(y − 1)` | the same `+ 1/y` (case (c)) |
+  |---|---|---|---|
+  | `y² = x³ + 1` (1) | < 0.1 s | 0.45 s | 0.45 s |
+  | `y² = x¹¹ + 1` (5) | 3.3 s | 21 s | 21 s |
+  | `y³ = x⁷ + x + 1` (6) | 3.3 s (on `y³ = x⁷ + 1`) | 52 s | 52 s |
+
+  Where it grows with `g`:
+  - the order search's fuel `ordFuel = (n·(p^g + 1) + n)^g`, and the order of `D̄` up to
+    `#J(𝔽_p) ≤ (√p + 1)^{2g}`, so the non-torsion worst case above grows like `p^g` systems;
+  - `primeOfB`'s `leftInvP` Taylor checks, one for every `d ≤ g`;
+  - Hermite reduction and the linear systems in `n·deg T`-sized coordinates.
+
+  The torsion examples have small orders (11 and 1), so they measure the per-system cost, not the
+  search length. The suggested fix is the one above (orders from `#J(𝔽_p)`), and it matters more as
+  `g` grows.
+- **The dominant term past genus about 9: `detQ`'s `g!`** (amendment H's review, M-1). `basePt` runs
+  `nonWeier5`, which evaluates G5-D4's `detQ`, a Laplace expansion with no pivoting. The reviewer
+  measured `nonWeier5 2 (x^(2g+1) + x + 1) 0 1` (interpreted):
+
+  | genus | 5 | 6 | 7 | 8 | 9 | 10 |
+  |---|---|---|---|---|---|---|
+  | ms | 2 | 4 | 17 | 112 | 966 | 9410 |
+
+  That is about ×10 per genus step (genus 11 about 100 s, genus 12 about 20 min). **The residue
+  branch is impractical past genus about 11.** The residue-free branch never calls `basePt`. Fix:
+  entry 19.
+
+## 16. `res_up_zero` copies the `hU` half of `res_zero_of_roots` (about 40 lines)
+
+- **What:** M1g-b's `res_up_zero` (the `y^{≥1}` part has no residue when `resPoly (upper J)`'s root
+  condition holds) repeats the finite-place and infinite-place halves of M1-S13⁰'s
+  `res_zero_of_roots` without its rational part.
+- **Where:** `Risch/AlgC/M1/RunNE.lean` (`res_up_zero`); `Risch/AlgC/M1/ResZeroIff.lean`
+  (`res_zero_of_roots`).
+- **Why it is debt:** duplicated proof.
+- **Suggested fix:** prove `res_zero_of_roots` from `res_up_zero` and the rational part's residue.
+- **Found by:** ADR 0054 stage M1g-b (the build).
+
+## 17. `ratFunc_poly` copies the first half of `ratFunc_const` (about 30 lines)
+
+- **What:** "no finite poles ⇒ polynomial" is the first half of Hyp's `ratFunc_const` ("no poles ⇒
+  constant"), copied for M1-S25-1.
+- **Where:** `Risch/AlgC/M1/DescentCoord.lean` (`ratFunc_poly`); `Risch/Hyp/Units.lean`
+  (`ratFunc_const`).
+- **Why it is debt:** duplicated proof.
+- **Suggested fix:** prove `ratFunc_const` from `ratFunc_poly` (move `ratFunc_poly` to `Hyp/Units.lean`).
+- **Found by:** ADR 0054 stage M1g-b (the build).
+
+## 18. Places of `L` built twice (`dplace_of_pt`, `exists_dplace_inf`; about 50 lines)
+
+- **What:** `dplace_of_pt` (a place of `L` from given point data) repeats the tail of
+  `exists_dplace`, and `exists_dplace_inf` (a place at infinity) repeats Super's `placeI` series for
+  `T` with the lift of `exists_dplace`.
+- **Where:** `Risch/AlgC/M1/DescentCoord.lean` (`dplace_of_pt`, `PtData.rot`),
+  `Risch/AlgC/M1/DescentInf.lean` (`exists_dplace_inf`); `Risch/AlgC/M1/DPlaceEx.lean`
+  (`exists_dplace`); `Risch/Super/Explicit.lean` (`placeI`).
+- **Why it is debt:** duplicated constructions.
+- **Suggested fix:** `exists_dplace` through `dplace_of_pt`; point data at infinity as a `PtData`
+  variant shared with Super.
+- **Found by:** ADR 0054 stage M1g-b (the build).
+
+## 19. `detQ` is a Laplace expansion (`g!`): a Bareiss `@[csimp]` fast version (near-term)
+
+- **What:** G5-D4's `detQ` (the Taylor matrix's determinant in `nonWeier5`) expands by cofactors
+  over lists. Its cost is `g!`, and it evaluates a minor even when the entry is 0.
+- **Where:** `Risch/G5/Defs.lean` (`detQ`, `nonWeier5`); reached by `basePt` (ADR 0054 M1-D23) in
+  every residue-branch run of `integrateM1`, and by G5's checks.
+- **Why it is debt:** since amendment H lifted the genus bound, the residue branch is impractical
+  past genus about 11 (entry 15's table: 9.4 s at genus 10, about ×10 per step).
+- **Suggested fix (the lead, 2026-11-23: near-term):** fraction-free Gaussian elimination (Bareiss)
+  as a separate computable `detQBareiss`, proved equal to `detQ` (through `detQ_eq_det` and
+  Mathlib's `Matrix.det`), and registered `@[csimp]` so compiled and `#guard` evaluation use it.
+  G5-D4's definition does not change, so no signed-off text changes. `@[csimp]` needs the equality
+  on every input, so the fast version must agree with `detQ` off square inputs too (for example by
+  falling back to `detQ` there).
+- **Found by:** ADR 0038 amendment H's targeted review (M-1), 2026-11-23.
+
+## 20. The generic curve stack is slower on the ℚ path (instance dictionaries at `K = ℚ`)
+
+- **What:** with ADR 0025's executable layer generic in `K` (ADR 0057's K0), the interpreted ℚ
+  checks run through instance dictionaries: `Test/Adr29Checks.lean` +6.6%, `Test/GCChecks.lean`
+  +68% (spike K0-1, 3 runs each under the gate lock; whole-file times, imports included). The
+  tightest files moved 0–2.3% (`G5NonVac{K,Tor}`, `Adr38Tests`, `Adr38HGenus`; ADR 0057's review).
+- **Where:** `notes/decisions/0057-k0-generic-stack.md` § "6. The spike K0-1".
+- **Why it is debt:** ℚ users pay for genericity they do not use. It is not a blocker while no test
+  crosses its `run_tests.py` limit (the lead's decision (2) on ADR 0057 v1, 2026-11-23; checked on
+  the spike: `tests fail=0`). K0-2a generalizes about three times the spike's scope, so ADR 0057's
+  trigger T1 re-times the tightest files at each step.
+- **Suggested fix:** specialize the generic code at `ℚ`: `@[specialize]` on the generic helpers, or
+  ℚ versions proved equal and registered `@[csimp]` (interpreted and compiled code). For the kernel
+  lane (`decide +kernel`), neither applies: ℚ-monomorphic entry points proved equal.
+- **Found by:** ADR 0057's spike K0-1, 2026-11-23.
+- **Pending:** branch `adr57-k0`. The debt exists only once K0's build lands.
+
+## 21. The generic curve chain duplicates the ℚ chain (~10,000 lines)
+
+- **What:** ADR 0057 K0-2b proves the ℚ curve stack's statements over a general `K` by copying the
+  ℚ proof files. The copies were made by a fixed rewriting (`~/scratch/adr57/build/port.py`) plus
+  hand fixes. The ℚ proofs were kept, and the pinned ℚ statements are proved again from the generic
+  ones as wrappers. Library lines: +10,322/−15, almost all from the copies of about 9,700 ℚ lines.
+- **Where:** `Risch/GC/K/` (29 modules, namespace `Risch.GC.K`) beside their ℚ originals in
+  `Risch/GC/`, `Risch/GC/Places/`, `Risch/GC/Div/` and `Risch/G5/`; the wrappers are in
+  `Risch/K0/Wrappers.lean`.
+- **Why it is debt:** every proof exists twice, so a fix or change to one chain has to be made in the
+  other too.
+- **Suggested fix (the lead, 2026-11-24):** after K0-3, make the ℚ chain's proofs instantiations of
+  the generic ones (`K = ℚ`, `S = irrQZ`), and delete the ℚ proof bodies. This also removes the
+  separate wrappers module. It needs the import order reversed: today the generic chain imports the ℚ
+  chain through `Risch.GC.Generic`, and that is the module cycle that blocked doing this at K0-2b. It
+  also needs the elaboration costs of `OC` and `IsPlaceValuation` at `K = ℚ` understood, since making
+  them generic in place timed out G5's ℚ proofs (ADR 0057, "Build notes: K0-2b").
+- **Found by:** ADR 0057 K0-2b's build (trigger T6), 2026-11-24.
+- **Progress:** S1 merged (2026-11-27); S2, the divisor layer, built; build notes and the lead's
+  waiver of the no-`K`-imports rule for S2–S3: `notes/2026-11-27-debt21-build.md`.
+  - S2, S3 and S4 merged.
+  - **The G5 half (S5–S8) merged on 2026-11-29** (`f62cdadf`, record `66fe9cc8`). The 57 G5 wrap
+    targets are now wrappers of `Risch.G5.K` at `K = ℚ`, through `Risch/K0/G5Compat.lean`.
+    Net −4,632 lines in `Risch/`.
+  - The G5 half's gate failed twice (records `bf901ef7`, `3dd76d2f`, both Busy: no), each time only on
+    `scripts/test_k0_wrappers.py`'s 900 s limit. Fixed by splitting off `scripts/test_k0g5_wrappers.py`
+    and narrowing both halves. Details are in the build note; see also §22 and §28.
+
+## 22. The interface check walks each declaration's dependencies afresh (no memo)
+
+- **What:** `Test/K0Iface.lean`'s `#k0_iface_check` walks the Risch constants each checked declaration
+  uses, transitively (rules I1, I2 on the closure), separately for each declaration. Shared
+  dependencies are walked again for every declaration that reaches them.
+- **Where:** `Test/K0Iface.lean` (the check), run by `scripts/test_k0_iface.py` (20 compiles).
+- **Why it is debt:** K0-2b's 29 generic modules raised the scope to 1,893 declarations, and one
+  compile from about 8 s to 19.6 s. Run one after another, the controls passed the 900 s self-test
+  limit in K0-2b's first gate (`9fe69a0`). Running them 4 at a time fixed that (lead, 2026-11-24).
+  K0-3 adds GCInt's and G5's generic modules to the scope.
+- **Suggested fix (the lead, 2026-11-24):** memoize the walk (each constant's verdict computed once
+  per run). It is a trust-base change: its controls must still behave.
+- **Found by:** K0-2b's gate (`9fe69a0`), 2026-11-24.
+- **The wrapper check has the same debt** (debt 21's G5 half, 2026-11-29). `Test/K0WrapperDeps.lean`'s
+  `reach` walks each checked theorem's statement and proof afresh, through every `Risch` declaration.
+  - With the G5 scope (426 theorems), one compile takes 74 s, against 49 s without it.
+  - `scripts/test_k0_wrappers.py` passed the 900 s self-test limit in two gates. It now compiles a copy
+    narrowed to the divisor and places scope, and still took 737 s (82% of the limit) in the gate that
+    passed (`f62cdadf`).
+  - `scripts/test_k0g5_wrappers.py` took 247 s there, against 47 s solo.
+- **Priority (the lead, 2026-11-29):** the next infrastructure item, **before more wrappers are
+  added**. Memoize both walks (the interface check's and the wrapper check's). Their controls and the
+  mutants of `~/scratch/d21s8/mut/run_mut.py` must still behave.
+- **Progress (2026-11-29): the wrapper check's half is fixed** (branch `debt22-memo`, `af0a5d5a`; signed
+  off by the lead, 2026-11-29). `Test/K0WrapperDeps.lean`'s two commands build one memo per command
+  (`closeAll`: strongly connected components, since an inductive type and its constructors form cycles)
+  and read each theorem's sets from it (`reachM`).
+  - Same sets: on main's 444 theorems in scope the old walk and the memo agreed exactly (106 with proof
+    hits). The walk went from 49.3 s to 1.6 s, and one compile of the file from about 74 s to 28.3 s.
+  - `scripts/test_k0_wrappers.py` takes 153 s solo, against about 285 s; `scripts/test_k0g5_wrappers.py`
+    47 s. All controls behave.
+  - Mutants: debt 21's 16, plus two of the memo (a component ignoring its successors' sets; pinned members
+    not recorded), 18/18 caught (`~/scratch/debt22/mut/run_mut.py`).
+  - The interface check was then profiled (lead, 2026-11-29). Reusing its completed clean walks made no
+    difference (18.5 s against 18.4 s): the 33 walks take 88 ms. Of an 18.5 s compile, about 10 s went to
+    I1's per-occurrence verdicts (`isDenied`, `follow`) and about 5.3 s to I2 on the declarations.
+- **Progress (2026-11-29): the interface check's half is fixed** (branch `iface-memo`; the caches signed
+  off by the lead, 2026-11-29). `Test/K0Iface.lean` caches I1's two verdicts per constant and I2's result
+  per subexpression (`leakMemo`), one cache of each per run.
+  - Same verdicts: over all 2,893 `Risch.GC` declarations (allowlisted ones included), the old I2 walk
+    and `leakMemo` agreed on 3,795 expressions (548 with a leak), and the direct and cached verdicts on
+    105,687 constant uses (1,702 distinct). The comparison was shown to bite: a wrong cached I2 result
+    gave 419 differences, a wrong cached verdict 2,574.
+  - One compile of the file: about 4.7 s (4.96, 4.64, 4.50 s), against about 18.8 s for main's (18.08,
+    18.77, 19.76 s), under the gate lock.
+  - `scripts/test_k0_iface.py` gained C1-C2 (signed off by the lead, 2026-11-29): two violating declarations sharing the
+    denied constant (C1) or the leaking subexpression (C2), and the refusal must name both. Without them,
+    a wrong result on a cache hit was missed, because each control's refusal came from a first sighting.
+    All 22 controls behave, against the new check and against main's. They take 25 s, 4 at a time.
+  - Mutants, one per cache and failure: a wrong cached verdict, a key conflating constants (their root),
+    a wrong cached I2 result, a key conflating subexpressions (their head). 4/4 caught
+    (`~/scratch/ifacememo/run_mut.py`).
+
+## 23. The tower builder's rescaled generators and large input powers are slow (performance limits)
+
+- **What:** with ADR 0055 v4's exponent cap removed, the builder never refuses on size, but tower
+  elements of high degree are slow. Through `buildFQ` and the checker (the review's `report`, nice 19,
+  other compiles alongside): `e^{x/6} + eˣ` 1.7 s, `e^{x/30} + eˣ` 33.9 s, `e^{x/210} + eˣ` not
+  finished after 15 min (a rescaled `x`-dependent exp generator: `eˣ = t²¹⁰`); `x^10`, `x^40`,
+  `x^160`, `x^1000` (a `zpow` whose exponent is in the input) 18 ms, 164 ms, 4.8 s, 912 s. Exp
+  *constants* are not affected (`e + e^{1/2} + … + e^{1/37}` builds: powers in `FQ` by repeated
+  squaring).
+- **Where:** `notes/decisions/0055-tower-builder.md` § "Pre-sign-off checklist (CLAUDE.md), v5",
+  item 9 (beside the sample's timeouts); in the draft, `visitC`'s `genE` clause (`npowB t d`, the
+  rescaled generator's `tᵈ`) and its `zpow` clause (`v ^ z`); the level arithmetic over `FQ`
+  (`Risch/FF/Field.lean` (`FQ`), unreduced fractions) and `Risch/TowerK/Check.lean` (`radProdK`).
+- **Why it is debt:** both shapes are in the class (`sfIn`, transcendental) and TB-S8 claims a
+  certificate for them; the claim holds, but the run is impractical past a few hundred in degree.
+  It is a reach limit like the sample's 37 timeouts, not a refusal.
+- **Suggested fix:** measure first (where the time goes: the multiplications, or the fraction
+  normalization of high-degree elements); then `zpow` by repeated squaring (`zpowB`, already proved
+  equal to `^`), and a rescaled generator kept as `tᵈ` symbolically (a monomial) instead of
+  expanding `eˣ = tᵈ` in every value. Add timed guards at the degrees above.
+- **Found by:** the confirmation review of ADR 0055 v4 (second report, L-3),
+  `notes/reviews/2026-11-24-adr55v4-2.md`; recorded at the lead's request, 2026-11-24.
+- **Pending:** branch `adr55-tower-builder` (the draft is not on `main`); the citations become
+  checkable when ADR 0055's build lands.
+
+## 24. `sorry_helper` kept the proofs of helpers proved in term mode or by equations (resolved 2026-11-25)
+
+- **What:** `scripts/mutate_common.py` (`sorry_helper`) found a helper's proof by searching for the
+  next `:= by` line after its name. For a helper proved in term mode (`:= expr`) or by equations
+  (`| pat => …`), that search ran past the helper and replaced a later theorem's tactic proof with
+  `sorry`, raising no error. So the helper kept its proof in every mutant's file, and the harness's
+  line "helpers sorry'd" was false for it.
+- **Where:** `scripts/mutate_common.py` (`sorry_helper`); the fix is `80866c52` (merged `40a83b8b`,
+  record `notes/ci-runs/40a83b8b0430ef395b733b033283d4cb96a74431.md`) and the follow-up `42f49417`
+  (merged `19b5f331`, record `notes/ci-runs/19b5f33146589a72d742f4faa023e5de1ff63e8d.md`). The fixed function recognizes tactic,
+  term and equation proofs (a statement's `match … with` arms are arms, not equations), and any
+  other form, a duplicate or a missing helper is a harness error (exit 2). Self-test cases h1–h8 in
+  `scripts/test_mutate_common.py` (`helper_form_cases`): one per proof form, compiled, with a
+  helper-only mutant that survives with 0 other errors only if the helper itself was sorried, and
+  negative controls (`where` proofs, no proof, a duplicate, a missing helper). Against the
+  pre-fix harness h2–h6 fail; against `80866c52`, h5 (a statement `match`) fails.
+- **Effect:** the harness counts only `#guard` failures, so a kept helper proof can only add
+  "other errors" (or time or memory) to a mutant's compile: no verdict can move between caught
+  and survived. A scan of every mutation spec on `main` and under `~/scratch` (942 with a
+  single-file draft, 7 with a list draft) found the old function misfiring only in the specs of
+  six ADRs (the others are copies of these). The old function never sorried a declaration outside
+  the helper list: each misfire landed on a later helper, or on a statement the draft had already
+  sorried. Helpers that kept their proofs:
+
+  | ADR | spec | helpers that kept their proofs |
+  |---|---|---|
+  | 0011 amendment A | `notes/research/hyp-even-part/mutants.json` | 9 (`rischHyp_soundA`, `rischHypB_soundA`, `rischHypK_soundA`, `rischHyp_fullCert`, `rischHypB_fullCert`, `rischHypK_fullCert`, `rischTor_fullCert`, `rischJac_fullCert`, `rischK_fullCert`) |
+  | 0038 amendment F | `notes/decisions/0038F-mutants.json` | 1 (`redPt_ptBar`) |
+  | 0044 | `notes/decisions/0044-draft/mutants.json` | 1 (`logTowerB_iff`) |
+  | 0047 | `notes/decisions/0047-draft/mutants.json` | 12 (`denT_filter`, `den_neg`, `denT_negT`, `den_scale`, `denT_scaleT`, `den_add`, `denT_add0`, `denT_addT`, `den_mul`, `denT_mulL`, `denT_mulTT`, `denT_mulTerm`) |
+  | 0055 (draft, branch `adr55-tower-builder`) | `notes/decisions/0055-draft/v4/`, `v5/` specs | 1 (`npowBGo_eq`); M53's extra error in v4 and v5 was this proof failing |
+  | 0057 | `~/scratch/adr57/mutants.json` (Appendix A draft) | 1 (`mdet_eq`) |
+
+- **Re-runs (the lead, 2026-11-25),** with the fixed harness (`main`'s at `19b5f331`), each spec
+  with its recorded root and flags, under the 16 GB scope, nice 19; compared verdict by verdict
+  with the recorded table:
+
+  | ADR | root | flags | compared with | verdicts | changed | exit |
+  |---|---|---|---|---|---|---|
+  | 0011 amendment A | `wt-hyp-even` at `58bf4549` | `--strict-listings` | `notes/research/hyp-even-part/mutation-run.txt` (and `mutation-run-library.txt`) | 36 | none | 0 |
+  | 0038 amendment F | `wt-g5c-m3` at `59d2bbab` | `--strict-listings` | the amendment's run (`~/scratch/adr38f/mutate_v2.log`) | 13 | none | 0 |
+  | 0044 | a detached worktree at `ee6d52bc` (the ADR's recorded root, "main at 37951e03 plus P-C0"), `lake build Risch` exit 0 | `--strict-listings` | `~/scratch/adr44/mutants.out` | 9 | none | 0 |
+  | 0047 | `wt-adr44` at `4d6266fd` | `--strict-listings --memory-max 14336` | `notes/decisions/0047-draft/mutants.out` | 14 | none (M7 still caught by a timeout, M11 still listed memory) | 0 |
+  | 0055 v5 (draft) | `wt-adr53` at `26ee56c3` | `--timeout 3000 --memory-max 12288 --strict-listings`, shards s0–s3 and `ed` | `notes/decisions/0055-draft/v5/mutants_*.out` (branch `adr55-tower-builder`) | 55 | none; M53's "1 other errors" is now 0 | 0 (all five) |
+  | 0057 | `wt-adr57` at `1c555f80` | `--strict-listings --timeout 900` | `~/scratch/adr57/mutants.out` | 24 | none | 0 |
+
+  Every BASE was clean and every summary is the recorded one. Outputs, the comparison script
+  (`cmp.py`) and the scan: `notes/research/sorry-helper-rerun/`. Caveats: (1) the 0011A, 0038F, 0047
+  and 0057 roots are those worktrees' HEADs on 2026-11-25, not checked to be the commits the
+  recorded runs used; their BASEs are clean. ADR 0044's worktree had moved on (ADR 0044's code is
+  merged there, and the old harness's BASE fails there identically, 27 errors), hence the rebuilt
+  root. (2) 0038F, 0047 and 0057 ran with `80866c52`, before the follow-up; their sorried drafts
+  are byte-identical under `80866c52` and `42f49417`, so these stand as runs of `main`'s harness.
+  The others ran with `42f49417`. (3) ADR 0028's list-draft spec names helpers
+  (`integral_holds_reads`, `integral_holds_forall`) not found on `main`, under the old function
+  and the new alike: a stale spec, not a regression. Re-targeted the same day at their current names
+  (`integral_holdsPre_reads`, `integral_holdsPre_forall`; renamed by amendment F, `47442bf3`) and
+  re-run: 32 verdicts, none changed (ADR 0028, "Mutation spec: helper names updated (2026-11-25)";
+  `notes/research/sorry-helper-rerun/adr28.out`).
+
+- **Found by:** ADR 0055 v5's mutation run (M53's non-`#guard` error, read at the lead's request,
+  2026-11-25).
+- **Resolved:** 2026-11-25 (above).
+## 25. K0-3's pinned scans accept any declaration named like an auto-generated lemma
+
+- **Where:** `Test/Adr57K03Binders.lean` and `Test/Adr57K03HiddenMaps.lean` (`autoComp`, `autoRoot`):
+  a name with a component `_proof_N`, `_simp_N`, `eq_N`, `congr_simp`, `mk.inj`, `mk.injEq` or
+  `mk.sizeOf_spec` is accepted without a row when the declaration it hangs off is a definition or
+  structure, or a listed theorem.
+- **Why it is debt:** the acceptance goes by name only. A hand-written theorem named, say,
+  `foo._proof_1` (with `foo` a definition) that binds a map, or uses a map-hiding definition, passes
+  both scans without a D-4 class, so T8 would not see it. No such declaration exists today; the
+  scans' control checks only that an auto-name hung off an unlisted *theorem* is rejected.
+- **Suggested fix:** accept an auto-named declaration only if Lean marks it as generated
+  (`isAuxRecursor`/`isAuxLemma`, the `_proof_`/`_simp_` aux-lemma check, `Lean.Meta.isEqnThm?` for
+  `eq_N`, `isNoConfusion`/`mkInjectiveTheorems`' names for `inj`), and add a control planting a
+  hand-written `foo._proof_1`.
+- **Found by:** the trust-base items for K0-3 steps 1–4 (the fork that wrote the scans); recorded at
+  the lead's request at their sign-off, 2026-11-25.
+
+## 26. F2 over degree-6 residue fields takes about 90 s per factorization (ADR 0058 S5's risk)
+
+- **Where:** F2 (`Risch/AlgC/F2/`, ADR 0056), factoring a fibre polynomial over a residue field
+  `Kᵢ = ℚ[z]/(Rᵢ)` with `deg Rᵢ = 6`, as ADR 0058's S5 (number-field residues, option R-B) will do.
+- **Why it is debt:** on the 11 corpus entries with a degree-6 residue factor, one factorization takes
+  88.7 s at the median and 221.6 s at most (ADR 0058 spike S0-ii, §9b; capped at 300 s). A run
+  factors several fibres, so whole runs on these entries may exceed a test budget. Degrees 2–4 take
+  at most 2.7 s. The cost is the same order under R-A (degree 6: median 7.7 s on 33 entries, but
+  198.4 s at most, and one degree-12 timeout).
+- **Suggested fix:** measure whole runs on the degree-6 entries early in S5; then either speed up F2
+  over sextic fields or give those runs a budget with a cited `unknown`, decided by the lead then.
+- **Found by:** ADR 0058 spike S0-ii (2026-11-26); recorded at the lead's request, 2026-11-27.
+
+## 27. The tower builder's re-basing fallback gives a non-free ledger (answer-level limitation for S2b)
+
+- **What:** when a second re-basing is requested at the same exp position, `bstep` takes `newE`
+  (a new exp entry for `e^Q`) instead of restarting. The ledger is then not free, so `ranGen` is
+  gated off (`ledgerFreeB`) and that certificate's generic answer claims nothing. Example (the only
+  one known): `exp(log(e·x²) + γ) + exp(γ/2) + exp(½·log(e·x²))` over `FQ 1`, `e = exp(1)`.
+- **Where:** `Risch/TB/Builder.lean` (`bstep`, the re-basing branch: `rn.charged.contains (1, p)`);
+  `notes/decisions/0055-tower-builder.md` § "(ii) Excluding `"repeat"` at re-basings on in-class
+  inputs: FAILS (stopped)" and the proposal after it.
+- **Why it is debt:** a re-basing charged once per position cannot absorb a constant whose
+  coordinates become fractional again after a split (a split can add an exp-entry coordinate). The
+  certificate is still built (TB-S8), but S2b gets no generic answer for such inputs.
+- **Suggested fix:** charge re-basings so that repeats are bounded by a measure computable from the
+  input (for example per ledger entry and prime factor of its divisor, counted with multiplicity),
+  with a proof that every divisor that can arise divides a denominator computed from `e₀`.
+- **Found by:** ADR 0055 stage 2b (argument (ii), `0055-draft/s2b/Probe4.lean`); recorded at the
+  lead's request, 2026-11-28.
+
+## 28. `Risch.G5.K.Sound`'s import closure pulls in the Jacobian, torsion and hyperelliptic stacks
+
+- **Where:** `Risch/G5/K/`'s imports. Since debt 21's G5 half, `Risch.G5.Run` imports
+  `Risch.K0.G5Compat`, which imports `Risch.G5.K.Sound`.
+- **Why it is debt:** `Risch.G5.K.Sound`'s closure includes `Risch.JacK` (94 modules), `Risch.Jac`
+  (20), `Risch.Tor` (11) and `Risch.Hyp`/`Risch.HypK` (12). These are likely imports that were never
+  narrowed, not real dependencies of the G5 soundness chain.
+  - The G5 half grew `Risch.G5.Run`'s closure by 253 modules, 43,656 lines and 184 MiB of `.olean`.
+    250 of those modules (182.6 MiB) come in through `Risch.G5.K.Sound`.
+  - Importers of `Run` now load that much more. At debt 21's T1, `Test/Adr38Tests.lean`'s peak rose
+    +3.96% (+164 MiB) and `Test/Adr38CTests.lean`'s +4.08% (+168 MiB). The lead accepted this as
+    import-closure growth, and the measurement is in `notes/2026-11-27-debt21-build.md`.
+  - Narrowing those imports could recover most of the 184 MiB.
+- **Suggested fix:** a narrowing pass over `Risch/G5/K`'s imports, checked by `check_imports.py` and
+  T1 on the watched files (the two `Adr38` tests above among them).
+- **Found by:** debt 21's T1 for S5–S8 and the closure measurement (`~/scratch/d21s8/closure.py`),
+  2026-11-28; recorded at the lead's request.

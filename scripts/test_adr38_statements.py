@@ -14,10 +14,11 @@ removed when the run passes and kept for inspection when it fails.
 
 import os
 import shutil
-import subprocess
 import sys
 import tempfile
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import proclimit  # noqa: E402  (Lean's memory cap, CLAUDE.md rule 18)
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "Test" / "Adr38Statements.lean"
@@ -55,6 +56,10 @@ PERTURB = [
      "      inScope5 inp.C = true ∧ ∀ p ≤ b.maxP, stepG5 prod inp p = none) := by",
      "    (rischG5 prod inp b = .refused .outOfScope ↔ inScope5 inp.C = false) := by",
      "a weaker statement than signed off"),
+    ("G5-D1 inScope5 with the genus bound restored (amendment H, review L-2)",
+     "  | some f => Nat.gcd C.n f.natDegree == 1 && 1 ≤ supGenus C.n f.natDegree\n  | none => false\n\nexample : @Adr38Check.DefsH.inScope5",
+     "  | some f => Nat.gcd C.n f.natDegree == 1 && 1 ≤ supGenus C.n f.natDegree &&\n      supGenus C.n f.natDegree ≤ 4\n  | none => false\n\nexample : @Adr38Check.DefsH.inScope5",
+     "another definition (the body pin fails)"),
     ("G5-S10 up to genus + 1",
      "∀ d, 1 ≤ d → d ≤ supGenus C.n f.natDegree →",
      "∀ d, 1 ≤ d → d ≤ supGenus C.n f.natDegree + 1 →",
@@ -263,8 +268,7 @@ def compile_copy(work, name, text):
     d.mkdir(parents=True, exist_ok=True)
     f = d / "Adr38Statements.lean"
     f.write_text(text, encoding="utf-8")
-    r = subprocess.run(["lake", "env", "lean", str(f)], cwd=ROOT, capture_output=True, text=True,
-                       timeout=900)
+    r = proclimit.run_lean(["lake", "env", "lean", str(f)], cwd=ROOT, timeout=900)
     return r.returncode, r.stdout + r.stderr
 
 

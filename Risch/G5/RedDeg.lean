@@ -39,18 +39,24 @@ lemma orderTop_inv_laurent {K : Type} [Field K] (a : LaurentSeries K) (ha : a �
 
 
 
+end Inf
+
+section InfOf
+
 variable (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : superF C = some f)
   (gw : GoodW) (hgw : gw.s * f + gw.t * CPolynomial.derivative f = 1)
   (hgcd : Nat.gcd C.n f.natDegree = 1)
   {B : OrderBasis} {mc : MaxCert} {Bi : OrderBasis} {mci : MaxCert} {s : WSupp}
-  (hs : checkSupp C B mc Bi mci s = true)
+  (hs : SuppFacts C B mc Bi mci s)
 include hf gw hgw hgcd hs
 
 /-- **A listed place at infinity has `e = n`.** -/
-theorem inf_e_eq_n (i : ℕ) (hi : i < s.inf.places.length) : (s.inf.places[i]).e = C.n := by
-  obtain ⟨-, hBi, -, hfi, hπ, -⟩ := checkSupp_spec C hs
+theorem inf_e_eq_n_of (i : ℕ) (hi : i < s.inf.places.length) : (s.inf.places[i]).e = C.n := by
+  have hBi_basis := hs.inf
+  have hfi := hs.fibInf
+  have hπ := hs.piInf
   set wi := s.inf.places.get ⟨i, hi⟩ with hwi
-  obtain ⟨w, ε, hε, -, -, hbr⟩ := val_bridge_inf C Bi mci hBi s.inf hπ hfi ⟨i, hi⟩
+  obtain ⟨w, ε, hε, -, -, hbr⟩ := val_bridge_inf_of C Bi mci hBi_basis s.inf hπ hfi ⟨i, hi⟩
   have pc : PlaceCheck C.atInf Bi s.inf.π wi := placeCheck_of ((checkFibre_spec hfi).1 _ (List.get_mem _ _))
   haveI : Fact (Irreducible (CPolynomial.toPoly wi.μ)) := ⟨irreducible_of_checkIrrQZ _ _ _ pc.μIrr⟩
   have hX : CPolynomial.toPoly s.inf.π = X := by rw [hπ, pX, CPolynomial.X_toPoly]
@@ -93,34 +99,37 @@ theorem inf_e_eq_n (i : ℕ) (hi : i < s.inf.places.length) : (s.inf.places[i]).
   exact_mod_cast this
 
 /-- **Exactly one place is listed at infinity.** -/
-theorem inf_places_length : s.inf.places.length = 1 := by
-  obtain ⟨-, hBi, -, hfi, hπ, -⟩ := checkSupp_spec C hs
+theorem inf_places_length_of : s.inf.places.length = 1 := by
+  have hBi_basis := hs.inf
+  have hfi := hs.fibInf
+  have hπ := hs.piInf
   obtain ⟨winf⟩ := exists_infPlace' C
-  obtain ⟨i₀, hi₀, -⟩ := inf_listed C hs winf
+  obtain ⟨i₀, hi₀, -⟩ := inf_listed_of C hs winf
   by_contra hne
   have h2 : 1 < s.inf.places.length := by omega
   -- two listed places name the one infinite place
   have hname : ∀ (i : ℕ) (hi : i < s.inf.places.length),
       PlaceIs C.atInf (s.inf.places.get ⟨i, hi⟩) winf.1.asIdeal := by
     intro i hi
-    obtain ⟨w, ε, -, -, huniq, -⟩ := val_bridge_inf C Bi mci hBi s.inf hπ hfi ⟨i, hi⟩
+    obtain ⟨w, ε, -, -, huniq, -⟩ := val_bridge_inf_of C Bi mci hBi_basis s.inf hπ hfi ⟨i, hi⟩
     rw [infPlace_unique C f hf hgcd gw hgw winf w]
     exact (huniq w).2 rfl
-  exact placeIs_inj hBi s.inf hfi (i := ⟨0, by omega⟩) (i' := ⟨1, h2⟩)
+  exact placeIs_inj (hBi_basis) s.inf hfi (i := ⟨0, by omega⟩) (i' := ⟨1, h2⟩)
     (fun h => by simp [Fin.ext_iff] at h) (hname 0 (by omega)) (hname 1 h2)
 
 /-- **The listed place at infinity has `deg μ = 1`.** -/
-theorem inf_deg_mu (i : ℕ) (hi : i < s.inf.places.length) : (s.inf.places[i]).μ.natDegree = 1 := by
-  obtain ⟨-, -, -, hfi, hπ, -⟩ := checkSupp_spec C hs
+theorem inf_deg_mu_of (i : ℕ) (hi : i < s.inf.places.length) : (s.inf.places[i]).μ.natDegree = 1 := by
+  have hfi := hs.fibInf
+  have hπ := hs.piInf
   have hn : 2 ≤ C.n := two_le_n_of_superF hf
-  have hlen := inf_places_length C f hf gw hgw hgcd hs
+  have hlen := inf_places_length_of C f hf gw hgw hgcd hs
   obtain ⟨w₀, hw₀⟩ := List.length_eq_one_iff.1 hlen
   have hi0 : i = 0 := by omega
   subst hi0
   have hsum := (checkFibre_spec hfi).2.1
   rw [hw₀] at hsum
   simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero] at hsum
-  have he := inf_e_eq_n C f hf gw hgw hgcd hs 0 hi
+  have he := inf_e_eq_n_of C f hf gw hgw hgcd hs 0 hi
   simp only [hw₀, List.getElem_cons_zero] at he ⊢
   have hπd : s.inf.π.natDegree = 1 := by
     rw [hπ, pX, CPolynomial.natDegree_toPoly, CPolynomial.X_toPoly, natDegree_X]
@@ -130,23 +139,52 @@ theorem inf_deg_mu (i : ℕ) (hi : i < s.inf.places.length) : (s.inf.places[i]).
   have := Nat.eq_of_mul_eq_mul_left (by omega : 0 < C.n) (hsum.trans (mul_one C.n).symm)
   exact this
 
-end Inf
+end InfOf
+
+section InfW
+
+variable (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : superF C = some f)
+  (gw : GoodW) (hgw : gw.s * f + gw.t * CPolynomial.derivative f = 1)
+  (hgcd : Nat.gcd C.n f.natDegree = 1)
+  {B : OrderBasis} {mc : MaxCert} {Bi : OrderBasis} {mci : MaxCert} {s : WSupp}
+  (hs : checkSupp C B mc Bi mci s = true)
+include hf gw hgw hgcd hs
+
+/-- **A listed place at infinity has `e = n`.** -/
+theorem inf_e_eq_n (i : ℕ) (hi : i < s.inf.places.length) : (s.inf.places[i]).e = C.n := by
+  apply inf_e_eq_n_of (hs := checkSupp_facts C hs) <;> assumption
+
+/-- **Exactly one place is listed at infinity.** -/
+theorem inf_places_length : s.inf.places.length = 1 := by
+  apply inf_places_length_of (hs := checkSupp_facts C hs) <;> assumption
+
+/-- **The listed place at infinity has `deg μ = 1`.** -/
+theorem inf_deg_mu (i : ℕ) (hi : i < s.inf.places.length) : (s.inf.places[i]).μ.natDegree = 1 := by
+  apply inf_deg_mu_of (hs := checkSupp_facts C hs) <;> assumption
+
+end InfW
 
 /-- **D-S3c.** `deg red = deg` on witnessed divisors: the degree of the reduction is `Σ mult·deg μ`
 over the listed places (`degE` at the finite ones; at infinity each listed place counts `deg μ`, which
 is `1` when `gcd(n, deg f) = 1`). -/
-theorem redDiv_deg (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : superF C = some f)
+theorem redDiv_deg_of (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : superF C = some f)
     (gw : GoodW) (hgw : gw.s * f + gw.t * CompPoly.CPolynomial.derivative f = 1)
     (hgcd : Nat.gcd C.n f.natDegree = 1)
     (B : OrderBasis) (mc : MaxCert) (Bi : OrderBasis) (mci : MaxCert) (s : WSupp) (m : Mults)
-    (hs : checkSupp C B mc Bi mci s = true) (hm : checkMults s m = true)
+    (hs : SuppFacts C B mc Bi mci s) (hm : checkMults s m = true)
     (D : Divisor C) (hD : ∀ v, D v = wdivFun C s m v) :
     degK (redDiv (p := p) C f D) =
       degE s m + ((s.inf.places.zip m.inf).map fun wk => wk.2 * (wk.1.μ.natDegree : ℤ)).sum := by
   classical
   have hn : 2 ≤ C.n := two_le_n_of_superF hf
-  obtain ⟨hB, hBi, hfib, hfi, hπ, hdist⟩ := checkSupp_spec C hs
-  have hmax := checkMaxAt_of_checkMax hB
+  have hB_basis := hs.fin
+  have hB_span := hs.span
+  have hBi_basis := hs.inf
+  have hfib := hs.fibs
+  have hfi := hs.fibInf
+  have hπ := hs.piInf
+  have hdist := hs.dist
+  have hmax := hB_basis
   obtain ⟨-, -, hl3⟩ := checkMults_spec hm
   -- the places named by the listed finite witnesses
   have hnamed : ∀ x : LPlace s, ∃ v : HeightOneSpectrum (OC C),
@@ -199,23 +237,34 @@ theorem redDiv_deg (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : sup
       ({P | OverPl (p := p) C f (Sum.inl (nm x)) P}.ncard : ℤ) =
         multAt s m x * ((s.fins[x.1].places[x.2]).μ.natDegree : ℤ) := by
     intro x
-    rw [hD, wdivFun_inl C hs hm x.1 x.1.2 x.2 x.2.2 (nm x) (hnm x),
-      (overPl_card C f hf gw hgw B mc Bi mci s hs s.fins[x.1] (List.getElem_mem _)
+    rw [hD, wdivFun_inl_of C hs hm x.1 x.1.2 x.2 x.2.2 (nm x) (hnm x),
+      (overPl_card_of C f hf gw hgw B mc Bi mci s hs s.fins[x.1] (List.getElem_mem _)
         (s.fins[x.1].places[x.2]) (List.getElem_mem _) (nm x) (hnm x)).2]
     rfl
   rw [Finset.sum_congr rfl fun x _ => hfin x, ← degE_eq_sum s m hm]
   congr 1
   -- the infinite place
-  have hlen := inf_places_length C f hf gw hgw hgcd hs
+  have hlen := inf_places_length_of C f hf gw hgw hgcd hs
   obtain ⟨w₀, hw₀⟩ := List.length_eq_one_iff.1 hlen
   obtain ⟨k₀, hk₀⟩ := List.length_eq_one_iff.1 (hl3.trans hlen)
   have hPl : PlaceIs C.atInf (s.inf.places[0]'(by omega)) winf.1.asIdeal := by
-    obtain ⟨w, ε, -, -, huq, -⟩ := val_bridge_inf C Bi mci hBi s.inf hπ hfi ⟨0, by omega⟩
+    obtain ⟨w, ε, -, -, huq, -⟩ := val_bridge_inf_of C Bi mci hBi_basis s.inf hπ hfi ⟨0, by omega⟩
     rw [infPlace_unique C f hf hgcd gw hgw winf w]
     exact (huq w).2 rfl
-  have hμ := inf_deg_mu C f hf gw hgw hgcd hs 0 (by omega)
-  rw [hD, wdivFun_inr C hs hm 0 (by omega) winf hPl, overPl_card_inf, hk₀]
+  have hμ := inf_deg_mu_of C f hf gw hgw hgcd hs 0 (by omega)
+  rw [hD, wdivFun_inr_of C hs hm 0 (by omega) winf hPl, overPl_card_inf, hk₀]
   simp only [hw₀, List.getElem_cons_zero] at hμ
   simp [hw₀, hμ]
+
+theorem redDiv_deg (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : superF C = some f)
+    (gw : GoodW) (hgw : gw.s * f + gw.t * CompPoly.CPolynomial.derivative f = 1)
+    (hgcd : Nat.gcd C.n f.natDegree = 1)
+    (B : OrderBasis) (mc : MaxCert) (Bi : OrderBasis) (mci : MaxCert) (s : WSupp) (m : Mults)
+    (hs : checkSupp C B mc Bi mci s = true) (hm : checkMults s m = true)
+    (D : Divisor C) (hD : ∀ v, D v = wdivFun C s m v) :
+    degK (redDiv (p := p) C f D) =
+      degE s m + ((s.inf.places.zip m.inf).map fun wk => wk.2 * (wk.1.μ.natDegree : ℤ)).sum := by
+  classical
+  apply redDiv_deg_of (hs := checkSupp_facts C hs) <;> assumption
 
 end Risch.G5

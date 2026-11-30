@@ -1,4 +1,5 @@
 import Risch.G5.RepDefs
+import Risch.G5.SuperF
 import Mathlib.NumberTheory.Padics.PadicNumbers
 import Mathlib.RingTheory.PowerSeries.Basic
 
@@ -26,19 +27,15 @@ open Risch.GC Risch.GCInt CompPoly
 
 /-! ## G5-D1: superelliptic curves (recognized from ADR 0029's `Curve`) -/
 
-/-- **G5-D1.** `C` is `yⁿ − f(x)`: `low = [−f, 0, …, 0]`. Returns `f`. -/
-def superF (C : Curve) : Option PQ :=
-  if C.Valid && (C.low.drop 1).all (· == 0) then some (-(C.low.getD 0 0)) else none
-
 /-- **G5-D1.** The genus `(n − 1)(deg f − 1)/2` (when `gcd(n, deg f) = 1`). -/
 def supGenus (n d : ℕ) : ℕ := (n - 1) * (d - 1) / 2
 
-/-- **G5-D1.** The run's scope (not the checker's): superelliptic, `gcd(n, deg f) = 1`,
-`1 ≤ genus ≤ 4` (the lead's exclusion of genus `≥ 5`, 2026-11-17). -/
+/-- **G5-D1** (as amended by ADR 0038 amendment H, draft). The run's scope (not the checker's):
+superelliptic, `gcd(n, deg f) = 1`, genus `≥ 1`. The bound `genus ≤ 4` (the lead's exclusion of
+genus `≥ 5`, 2026-11-17, "nothing was tested there") is lifted: no proof used it. -/
 def inScope5 (C : Curve) : Bool :=
   match superF C with
-  | some f => Nat.gcd C.n f.natDegree == 1 && 1 ≤ supGenus C.n f.natDegree &&
-      supGenus C.n f.natDegree ≤ 4
+  | some f => Nat.gcd C.n f.natDegree == 1 && 1 ≤ supGenus C.n f.natDegree
   | none => false
 
 /-! ## G5-D2: `p`-adic reading of rationals (exact) -/
@@ -267,8 +264,8 @@ structure Bounds5 where
   maxP : ℕ
 deriving Inhabited
 
-/-- **G5-D7.** Refusals: out of scope (not superelliptic, `gcd(n, deg f) ≠ 1`, genus `0` or
-`≥ 5`), or no certificate passed at any prime `≤ maxP`. -/
+/-- **G5-D7.** Refusals: out of scope (not superelliptic, `gcd(n, deg f) ≠ 1`, genus `0`; genus
+`≥ 5` too before amendment H), or no certificate passed at any prime `≤ maxP`. -/
 inductive G5Refuse
   | outOfScope
   | noCertificate (b : Bounds5)

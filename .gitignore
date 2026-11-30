@@ -49,4 +49,9 @@ sources/xu2021-verified-integrals.pdf
 sources/davenport2016.pdf
 # the SYMSAC '81 abstract once kept untracked here (now ~/sources-local/)
 sources/singer-saunders-caviness-1986.pdf
+# copyrighted PDFs found untracked here on 2026-11-21 (Knowles moved to ~/sources-local/; the
+# Cherry copy was a duplicate of the catalogued one)
+sources/knowles-1992.pdf
+sources/knowles-1993.pdf
+sources/cherry1985.pdf
 __pycache__/

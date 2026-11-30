@@ -1,0 +1,12 @@
+gc_route report/no-answer ids: 347
+gi5b ids in gc_route: 275  of which gc_route report: 275
+B36 ids in gc_route: 36  of which gc_route report: 36
+gi5b & B36 overlap: 0
+B36 residue_type in gc_route: Counter({'irrational residues': 36})
+gi5b residue_type: Counter({'irrational residues': 196, 'rational residues': 79})
+gc_route reports not in either gi5b file: 36 Counter({'irrational residues': 36})
+  combined: ('Rubi-assisted prod5b', 'integral') 234
+  combined: ('Rubi-assisted prod5b', 'notElementary') 34
+  combined: ('hint-free prodP', 'integral') 92
+  combined: ('hint-free prodP', 'notElementary') 475
+  combined: ('undecided', '-') 79

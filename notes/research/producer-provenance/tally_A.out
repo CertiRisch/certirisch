@@ -1,0 +1,91 @@
+
+## CONST_RESULTS.md (const_frontend.py; interpreted table, compiled run where interpreted timed out)  (total 11)
+  ('hint-assisted: G = Rubi antiderivative', 'integral (compiled run)'): 1
+  ('hint-assisted: G = Rubi antiderivative', 'integral'): 8
+  ('hint-assisted: G = Rubi antiderivative', 'refused'): 1
+  ('hint-assisted: G = Rubi antiderivative', 'undetermined (compiled run)'): 1
+  const_entries.json: entries 11 ; entries whose G field is non-empty: 11 ; with rubi_antiderivative: 11
+
+## constcorpus_results.json (run_constcorpus.py; risch/k0/k0pert on the P10 entries) [hint-free]  (total 171)
+  ('P10', 'k0', 'ok', 'integral'): 40
+  ('P10', 'k0', 'ok', 'notElementary'): 17
+  ('P10', 'k0pert', 'ok', 'integral'): 2
+  ('P10', 'k0pert', 'ok', 'notElementary'): 55
+  ('P10', 'risch', 'ok', 'integral'): 40
+  ('P10', 'risch', 'ok', 'notElementary'): 17
+
+## trig_results.json (run_trig_corpus.py + trig_frontend.py)  (total 21)
+  ('hint-assisted: G = Rubi antiderivative', 'ok', 'integral'): 20
+  ('hint-assisted: hand G (-csc x)', 'ok', 'integral'): 1
+
+## trig2_results.json (run_trig_corpus2.py)  (total 363)
+  ('hint-assisted: G = Rubi antiderivative', 'ok', 'integral'): 350
+  ('hint-assisted: G = Rubi antiderivative', 'ok', 'refused: the certificate does not build: a report on e + G'): 3
+  ('hint-assisted: G = Rubi antiderivative', 'timeout', None): 10
+
+## trig_bq_results.json (run_trig_corpus_bq.py)  (total 72)
+  ('hint-assisted: G and d from Rubi antiderivative', 'ok', 'integral', ''): 55
+  ('hint-assisted: G and d from Rubi antiderivative', 'timeout', None, ''): 17
+
+## trig26_results.json (run_trig26.py)  (total 26)
+  ('hint-free witnesses (empty producers)', 'ok', 'integral', 'direct ran'): 26
+
+## route_trig_results.json (run_trig_route_corpus.py (routeTrig)) [route, verdict, Rubi label]  (total 107)
+  ('hint-free', '-', 'not run', 'rubi:elementary'): 3
+  ('hint-free', 'base direct', 'no verdict', 'rubi:elementary'): 91
+  ('hint-free', 'base direct', 'no verdict', 'rubi:special'): 8
+  ('hint-free', 'base g0', 'integral', 'rubi:elementary'): 5
+
+## route_norm_results.json (run_norm_route_corpus.py (routeTrig3)) [route, verdict, Rubi label]  (total 107)
+  ('hint-free', '-', 'not run', 'rubi:elementary'): 3
+  ('hint-free', 'base base direct', 'no verdict', 'rubi:elementary'): 13
+  ('hint-free', 'base base g0', 'integral', 'rubi:elementary'): 5
+  ('hint-free', 'norm hyp', 'integral', 'rubi:elementary'): 30
+  ('hint-free', 'norm hyp', 'notElementary', 'rubi:special'): 8
+  ('hint-free', 'norm hypB', 'integral', 'rubi:elementary'): 11
+  ('hint-free', 'norm hypK', 'integral', 'rubi:elementary'): 37
+
+## route_results.json (run_route_corpus.py) [group, path, answer]  (total 297)
+  ('hint-free', 'accepted', 'not routed (integrateExpr)', 'integral'): 121
+  ('hint-free', 'accepted', 'not routed (integrateExpr)', 'notElementary'): 50
+  ('hint-free', 'accepted', 'routed:sub', 'integral'): 2
+  ('hint-free', 'excluded', 'not routed (integrateExpr)', 'report expConst'): 1
+  ('hint-free', 'excluded', 'not routed (integrateExpr)', 'report logConst'): 8
+  ('hint-free', 'excluded', 'not routed (integrateExpr)', 'report rootOverLog'): 24
+  ('hint-free', 'excluded', 'not routed (integrateExpr)', 'skipped'): 37
+  ('hint-free', 'excluded', 'routed:direct', 'no verdict'): 4
+  ('hint-free', 'excluded', 'routed:g0', 'integral'): 22
+  ('hint-free', 'excluded', 'routed:g0', 'notElementary'): 2
+  ('hint-free', 'excluded', 'routed:sub', 'integral'): 26
+
+## route4_results.json (run_route4_corpus.py) [producers, routeExpr4 constructor, verdict]  (total 260)
+  ('hint-free', 'empty producers (sugar)', 'base', 'integral'): 121
+  ('hint-free', 'empty producers (sugar)', 'base', 'none'): 17
+  ('hint-free', 'empty producers (sugar)', 'base', 'notElementary'): 50
+  ('hint-free', 'empty producers (sugar)', 'g0x', 'integral'): 10
+  ('hint-free', 'empty producers (sugar)', 'g0x', 'notElementary'): 6
+  ('hint-free', 'recorded producers file', 'base', 'integral'): 50
+  ('hint-free', 'recorded producers file', 'base', 'none'): 4
+  ('hint-free', 'recorded producers file', 'base', 'notElementary'): 2
+
+## route5_results.json (run_route5_corpus.py) [cert, phis, routeExpr5 answer]  (total 71)
+  ('hint-free (G0-F producer; phis from integrand front end)', 'phis empty', 'g0f integral'): 10
+  ('hint-free (G0-F producer; phis from integrand front end)', 'phis non-empty', 'g0f integral'): 41
+  ('hint-free (G0-F producer; phis from integrand front end)', 'phis non-empty', 'over the time limit'): 17
+  ('no certificate', 'phis non-empty', 'base report rootOverLog'): 2
+  ('no certificate', 'phis non-empty', 'over the time limit'): 1
+
+## g0f_results.json (run_g0fcorpus.py) [status, answer, factor path: A binomial, D linear in x, E substitution phi]  (total 71)
+  ('hint-free', 'produced', 'integral', 'path A'): 27
+  ('hint-free', 'produced', 'integral', 'path D'): 13
+  ('hint-free', 'produced', 'integral', 'path E'): 28
+  ('hint-free', 'producer memory (600 s, 6144 MB)', None, 'path -'): 1
+  ('hint-free', 'producer refuses: no parametrization for a factor of degree 4', None, 'path -'): 1
+  ('hint-free', 'producer timeout (600 s, 6144 MB)', None, 'path -'): 1
+
+## g0f: factor path x whether the entry carries phis  (total 71)
+  ('-', 'phis non-empty'): 3
+  ('A', 'phis empty'): 10
+  ('A', 'phis non-empty'): 17
+  ('D', 'phis non-empty'): 13
+  ('E', 'phis non-empty'): 28

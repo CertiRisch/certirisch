@@ -1,0 +1,25 @@
+{
+ "draft": "Draft.lean",
+ "tests": [
+  "TestsEd.lean"
+ ],
+ "helpers": [
+  "npowBGo_eq",
+  "npowB_eq",
+  "zpowB_eq",
+  "cS_div",
+  "exists_algIndep_reals",
+  "exists_realK",
+  "x_in_class",
+  "builder_builds_x"
+ ],
+ "equivalent": {},
+ "required": {},
+ "mutants": [
+  {
+   "name": "M56 a tower rescale rescales one bad exp generator only (v5, review of v4 H-2)",
+   "old": "          | some u => .rescale (u :: (badE.filter (fun j => b.gpos.getD j.1 0 ≠ u.1)).map\n              fun j => (b.gpos.getD j.1 0, (r j).den, [])) p b",
+   "new": "          | some u => .rescale [u] p b"
+  }
+ ]
+}

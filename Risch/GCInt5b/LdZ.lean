@@ -36,7 +36,7 @@ lemma GReal.eValZ_eq (R : GReal inp Ck L) (B : OrderBasis) (e : List ZX × PQ) (
 
 /-- **The basis's structure constants in `L`.** -/
 lemma GReal.bL_mul (R : GReal inp Ck L) [Fact (Irreducible inp.C.toPolyK)] {B : OrderBasis}
-    {mc : MaxCert} (hmax : checkMaxAt inp.C B mc = true) {i j : ℕ} (hi : i < inp.C.n)
+    {mc : MaxCert} (hmax : BasisFacts inp.C B mc) {i j : ℕ} (hi : i < inp.C.n)
     (hj : j < inp.C.n) :
     R.bL B i * R.bL B j = ∑ k ∈ Finset.range inp.C.n, R.vx (m3 mc i j k) * R.bL B k := by
   have h := congrArg R.toFF (bv_mul (C := inp.C) (B := B) hmax ⟨i, hi⟩ ⟨j, hj⟩)
@@ -47,7 +47,7 @@ lemma GReal.bL_mul (R : GReal inp Ck L) [Fact (Irreducible inp.C.toPolyK)] {B : 
 
 /-- `Σₖ oneₖ·bₖ = 1` in `L`. -/
 lemma GReal.sum_one_bL (R : GReal inp Ck L) [Fact (Irreducible inp.C.toPolyK)] {B : OrderBasis}
-    {mc : MaxCert} (hmax : checkMaxAt inp.C B mc = true) :
+    {mc : MaxCert} (hmax : BasisFacts inp.C B mc) :
     ∑ k ∈ Finset.range inp.C.n, R.vx (lget mc.one k) * R.bL B k = 1 := by
   have h := congrArg R.toFF (vecL_one (C := inp.C) (B := B) hmax)
   rw [vecL, map_sum, map_one] at h
@@ -75,7 +75,7 @@ lemma GReal.vz_prodZ (R : GReal inp Ck L) (mc : MaxCert) {P : PQ} (hP : P.natDeg
 
 /-- **`prodZ` is the product at a root.** -/
 theorem GReal.sZ_prodZ (R : GReal inp Ck L) [Fact (Irreducible inp.C.toPolyK)] {B : OrderBasis}
-    {mc : MaxCert} (hmax : checkMaxAt inp.C B mc = true) {P : PQ} (hP : P.natDegree ≠ 0) {α : Ck}
+    {mc : MaxCert} (hmax : BasisFacts inp.C B mc) {P : PQ} (hP : P.natDegree ≠ 0) {α : Ck}
     (hα : α ∈ rootsZ Ck P) (u v : List ZX) :
     R.sZ B (prodZ inp.C.n mc P u v) α = R.sZ B u α * R.sZ B v α := by
   have lhs : R.sZ B (prodZ inp.C.n mc P u v) α = ∑ i ∈ Finset.range inp.C.n,
@@ -197,7 +197,7 @@ theorem GReal.ldZ_eval (R : GReal inp Ck L) (c : GCert) (hc : checkCurveG inp c 
     R.uValZ c.B c.s rt α ≠ 0 ∧
       R.eValZ c.B (ldZ inp.C.n c rt) α = Differential.logDeriv (R.uValZ c.B c.s rt α) := by
   have : Fact (Irreducible inp.C.toPolyK) := ⟨checkCurveG_irr hc⟩
-  have hmax := checkCurveG_max hc
+  have hmax := checkMaxAt_basis (checkCurveG_max hc)
   unfold checkRoot at hp
   simp only [Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, List.mem_range] at hp
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨hs, hdeg⟩, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩, hall⟩ := hp

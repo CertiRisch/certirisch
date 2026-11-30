@@ -20,10 +20,11 @@ Its negative controls: a perturbed copy line, and a source whose entry 205 chang
 
 import os
 import shutil
-import subprocess
 import sys
 import tempfile
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import proclimit  # noqa: E402  (Lean's memory cap, CLAUDE.md rule 18)
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "Test" / "Adr40Statements.lean"
@@ -152,8 +153,7 @@ def compile_copy(work, name, text):
     d.mkdir(parents=True, exist_ok=True)
     f = d / "Adr40Statements.lean"
     f.write_text(text, encoding="utf-8")
-    r = subprocess.run(["lake", "env", "lean", str(f)], cwd=ROOT, capture_output=True, text=True,
-                       timeout=900)
+    r = proclimit.run_lean(["lake", "env", "lean", str(f)], cwd=ROOT, timeout=900)
     return r.returncode, r.stdout + r.stderr
 
 

@@ -35,12 +35,12 @@ import argparse
 import hashlib
 import json
 import re
-import subprocess
 import sys
 import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import proclimit  # noqa: E402
 import run_g0x_corpus as G  # noqa: E402
 import run_route_corpus as RC  # noqa: E402
 
@@ -100,11 +100,12 @@ def selftest():
 
 
 def run(cmd, secs):
-    return subprocess.run(["timeout", str(secs)] + cmd, cwd=ROOT, capture_output=True, text=True)
+    """routecheck (compiled Lean) under the Lean memory cap, with timeout(1)'s exit 124."""
+    return proclimit.run_lean(["timeout", str(secs)] + cmd, cwd=ROOT)
 
 
 def routecheck_r4(jobs, secs, wrong=False):
-    p = run(["lake", "build", "routecheck"], secs)
+    p = proclimit.run_lake_build(["routecheck"], cwd=ROOT, timeout=secs)
     if p.returncode != 0:
         print("lake build routecheck failed:\n" + (p.stdout + p.stderr)[-3000:])
         return None, None

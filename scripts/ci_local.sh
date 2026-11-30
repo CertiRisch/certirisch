@@ -34,6 +34,8 @@
 #                  build itself is always fresh (.lake is in the clone).
 #   CI_LOCAL_KEEP  1: keep the clone (with its .lake, several GB) after the run. Default 0.
 #   CI_LOCAL_SAMPLE_SECS  host sampling interval (default 30)
+#   CI_LOCAL_LOAD_WAIT  set by scripts/ci_local/gate_merge.sh: its CPU-load wait before the gate
+#                  (scripts/ci_local/load_wait.sh), written to the record's "Load wait" line
 #   CI_LOCAL_ROUTECHECK  `auto` (default) or `always`. The compiled routed check (ADR 0017 T3;
 #                  lead, 2026-11-11) runs when the commit changes, against its first parent, a path
 #                  under ROUTECHECK_PATHS (for a merge made by gate_merge.sh: what the merge brings
@@ -62,6 +64,9 @@
 #                  is an ERROR; the record lists the skipped scripts and why.
 #   (Host phase, lead 2026-11-11: before the container, the self-tests that need git history,
 #    HOST_TESTS, run in a --shared clone of the commit; a failure skips the container.)
+#   CI_LOCAL_PACKAGES  a checkout whose .lake/packages the host clone links when its
+#                  lake-manifest.json is byte-identical to the commit's (default /home/claude/risch;
+#                  scripts/ci_local/host_packages.sh); otherwise lake fetches them; the record says
 #   CI_LOCAL_RECORD_DIR  where records go (default notes/ci-runs of this checkout; the self-test
 #                  scripts/test_ci_local.sh points it at a scratch directory).
 set -u
@@ -216,7 +221,14 @@ cp "$HERE/ci_local/run_steps.py" "$RUN/run_steps.py"   # the runner of this chec
 # a failure skips the container and makes the record FAILED; a wrong number of rows is an ERROR.
 # A .py self-test runs with python3, any other with bash. scripts/ci_local/test_run_steps.py checks
 # that every step of the commit's ci.yml has a lane in run_steps.py (lead, 2026-11-11).
-HOST_TESTS="scripts/test_preflight.sh scripts/test_docs_only.sh scripts/ci_local/test_run_steps.py"
+# scripts/test_lean_caps.py (the memory cap on every Lean run, rule 18) runs here, not in the
+# container, because its part 5 needs `systemd-run --user`; its toy files need the commit's Lean
+# packages, linked by scripts/ci_local/host_packages.sh when the manifests are identical (lead,
+# 2026-11-24, ADR 0057 amendment D), whose self-test runs here too.
+# scripts/test_t1_interleave.sh (ADR 0057 T1's scripts/t1_interleave.sh) runs here, not in the container:
+# t1_interleave.sh is a host tool (the host's gate lock, flock, GNU /usr/bin/time, systemd-run --user), and
+# the container has no /usr/bin/time (gate eb7e694e: every stub run exited 127; lead, 2026-11-25).
+HOST_TESTS="scripts/test_preflight.sh scripts/test_docs_only.sh scripts/ci_local/test_run_steps.py scripts/ci_local/test_host_packages.sh scripts/test_lean_caps.py scripts/test_t1_interleave.sh"
 HOST_SECS=600
 HOSTTSV="$OUT/host_selftests.tsv"
 mkdir -p "$OUT/host_selftests"
@@ -225,6 +237,10 @@ host_ok=yes
 git clone -q --shared --no-checkout "$REPO" "$RUN/host" \
   && git -C "$RUN/host" -c advice.detachedHead=false checkout -q --detach "$SHA" \
   || die "cannot make the host clone of $SHA in $RUN/host"
+# the host clone's Lean packages: a symlink to CI_LOCAL_PACKAGES's (default the shared checkout) when
+# its lake-manifest.json is byte-identical to the commit's, else lake fetches them; the record says
+host_pkgs=$(bash "$HERE/ci_local/host_packages.sh" "${CI_LOCAL_PACKAGES:-/home/claude/risch}" "$RUN/host")
+echo "ci_local: host clone's Lean packages: $host_pkgs" | tee -a "$LOG"
 h=0
 for t in $HOST_TESTS; do
   h=$((h + 1))
@@ -419,6 +435,8 @@ rec="${CI_LOCAL_RECORD_DIR:-$REPO/notes/ci-runs}/$SHA.md"
     echo "- Started $start_iso, wall time $hms ($secs s, container only)"
     echo "- Container: $MEM memory (no swap), $CPUS CPUs; download caches: $([ "$WARM" = 1 ] && echo "kept ($BASE/cache)" || echo "none (cold)"); out of memory: $oom"
     echo "- Busy: $busy"
+    echo "- Load wait (gate_merge.sh, before the gate): ${CI_LOCAL_LOAD_WAIT:-none (not started by gate_merge.sh)}"
+    echo "- Host clone's Lean packages: ${host_pkgs:-not reached}"
     echo "- routecheck: $([ "$rc_decision" = run ] && echo "runs" || echo "skipped (no relevant change)") ($rc_why)"
     echo "- mutation harness self-test: scope $ms_scope ($ms_why); $ms_seen"
     echo "- Lean lanes (Test files, kernel examples): $([ "$lean_decision" = run ] && echo "run" || echo "skipped (no relevant change)") ($lean_why); $lean_seen"
@@ -446,6 +464,9 @@ rec="${CI_LOCAL_RECORD_DIR:-$REPO/notes/ci-runs}/$SHA.md"
       # (the log paths are written inside the container as /out/...; the record names them in $OUT)
       awk -F'\t' -v out="$OUT" 'NR > 1 { gsub(/\|/, "\\|", $5); sub(/^\/out\//, out "/", $6); printf "| %s | %s | %s | %s | %s | `%s` |\n", $1, $2, $3, $4, $5, $6 }' "$OUT/selftests.tsv"
     fi
+    # the per-file test headroom (ADR 0057 amendment D, D-7; lead, 2026-11-24): T1's data-driven
+    # watch list (scripts/t1_watch.py) reads it; the limits are the commit's own run_tests.py
+    python3 "$HERE/ci_local/headroom.py" "$OUT" "$RUN/src" "$lean_decision"
   } >>"$rec"
   echo "ci_local: record appended to $rec"
 }

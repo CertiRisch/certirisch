@@ -1,5 +1,7 @@
 import Risch.GC.Places.Ideal
 import Risch.GC.Infinity
+import Risch.GC.K.Fibre
+import Risch.K0.CompatPl
 
 /-!
 # S8 and S9: complete fibres (ADR 0025, stage G2b)
@@ -12,6 +14,49 @@ A passing fibre witness lists every place over `(π)` exactly once:
   `e_Q, f_Q ≥ 1`, leave no other prime.
 S9 is the same for the curve at infinity over `t`, with S5's isomorphism.
 -/
+
+namespace Risch.K0.Wrap
+
+open Risch.GC CompPoly
+
+/-! ### Debt 21 S3: the expansion transfers along `toK` (moved verbatim from `Risch.K0.DivToK`) -/
+
+section S
+
+variable (C : Curve) [Fact (Irreducible C.toPolyK)]
+
+/-- Transfer of an expansion along `PlaceW.toK`. -/
+lemma exp_transfer {w' : Risch.GC.K.PlaceWK ℚ (IrrCert × Option NumField.ZCert)}
+    {w : PlaceW} (hw : w' = Risch.GC.K.PlaceW.toK w) {Q : Ideal (OC C)}
+    (h : ∃ ε : FF C →+* LaurentSeries (AdjoinRoot (CPolynomial.toPoly w'.μ)),
+      Risch.GC.K.IsExpansion C w' (RingEquiv.refl _) ε ∧ Risch.GC.K.IsPlaceValuation C ε Q) :
+    ∃ ε : FF C →+* LaurentSeries (AdjoinRoot (CPolynomial.toPoly w.μ)),
+      IsExpansion C w (RingEquiv.refl _) ε ∧ IsPlaceValuation C ε Q := by
+  subst hw
+  obtain ⟨ε, h1, h2⟩ := h
+  exact ⟨ε, (Risch.GC.K.isExpansion_toK C w _ ε).1 h1, h2⟩
+
+lemma get_toK (fw : FibreW) (i : Fin fw.places.length) :
+    (Risch.GC.K.FibreW.toK fw).places.get (Fin.cast (by simp [Risch.GC.K.FibreW.toK]) i) =
+      Risch.GC.K.PlaceW.toK (fw.places.get i) := by
+  simp [Risch.GC.K.FibreW.toK]; rfl
+
+lemma exp_transfer_inf [Fact (Irreducible C.atInf.toPolyK)] (φ : FF C ≃+* FF C.atInf)
+    {w' : Risch.GC.K.PlaceWK ℚ (IrrCert × Option NumField.ZCert)}
+    {w : PlaceW} (hw : w' = Risch.GC.K.PlaceW.toK w) {Q : Ideal (OC C.atInf)}
+    (h : ∃ ε : FF C.atInf →+* LaurentSeries (AdjoinRoot (CPolynomial.toPoly w'.μ)),
+      Risch.GC.K.IsExpansion C.atInf w' (RingEquiv.refl _) ε ∧
+        Risch.GC.K.IsPlaceValuation C.atInf ε Q ∧ ε (φ (xF C)) * w'.xSeries = 1) :
+    ∃ ε : FF C.atInf →+* LaurentSeries (AdjoinRoot (CPolynomial.toPoly w.μ)),
+      IsExpansion C.atInf w (RingEquiv.refl _) ε ∧ IsPlaceValuation C.atInf ε Q ∧
+        ε (φ (xF C)) * w.xSeries = 1 := by
+  subst hw
+  obtain ⟨ε, h1, h2, h3⟩ := h
+  exact ⟨ε, (Risch.GC.K.isExpansion_toK C.atInf w _ ε).1 h1, h2, h3⟩
+
+end S
+
+end Risch.K0.Wrap
 
 namespace Risch.GC
 
@@ -27,7 +72,7 @@ noncomputable def placeOf (w : PlaceW) (h : checkPlace C B π w = true) : Ideal 
     ⟨irreducible_of_checkIrrQZ _ _ _ (placeCheck_of h).μIrr⟩
   placeW (Classical.choose_spec (exists_expansion C B π w h))
 
-lemma placeOf_spec {mc : MaxCert} (hmax : checkMaxAt C B mc = true) (w : PlaceW)
+lemma placeOf_spec {mc : MaxCert} (hmax : BasisFacts C B mc) (w : PlaceW)
     (h : checkPlace C B π w = true) :
     ∃ ε : FF C →+* LaurentSeries (AdjoinRoot (CPolynomial.toPoly w.μ)),
       IsExpansion C w (RingEquiv.refl _) ε ∧ IsPlaceValuation C ε (placeOf w h) ∧
@@ -40,34 +85,14 @@ lemma placeOf_spec {mc : MaxCert} (hmax : checkMaxAt C B mc = true) (w : PlaceW)
   haveI := placeW_isMaximal hε pc
   haveI := placeW_liesOver hε pc
   obtain ⟨hu1, hu2⟩ := unif_facts hε hmax pc
+  have hf : (placeW hε).inertiaDeg (Polynomial ℚ) = w.μ.natDegree / π.natDegree := by
+    have hε' := Risch.K0.Wrap.isExp_toK hε
+    have pc' := Risch.K0.Wrap.placeCheck_toK pc
+    haveI := Risch.GC.K.placeW_isMaximal hε' pc'
+    haveI := Risch.GC.K.placeW_liesOver hε' pc'
+    exact Risch.GC.K.placeW_inertiaDeg hε' (Risch.K0.Wrap.basisFacts_toK hmax) pc'
   exact ⟨_, hε, isPlaceValuation_of_uniformizer _ _ _ (zOC hmax w.unif) hu1 hu2,
-    placeW_isMaximal hε pc, placeW_liesOver hε pc, placeW_ramificationIdx hε hmax pc,
-    placeW_inertiaDeg hε hmax pc⟩
-
-lemma placeOf_sep_mem {mc : MaxCert} (hmax : checkMaxAt C B mc = true) (w : PlaceW)
-    (h : checkPlace C B π w = true) (u : List PQ)
-    (h1 : sord w.μ (max (w.M + 1) (w.ys.length + 1))
-      (w.elemSeries C B (max (w.M + 1) (w.ys.length + 1)) u).2 + 1 < w.ys.length)
-    (h2 : sord w.μ (max (w.M + 1) (w.ys.length + 1))
-      (w.elemSeries C B (max (w.M + 1) (w.ys.length + 1)) u).2 <
-      sord w.μ (max (w.M + 1) (w.ys.length + 1)) (w.elemSeries C B (max (w.M + 1) (w.ys.length + 1)) u).1) :
-    zOC hmax u ∈ placeOf w h := by
-  have pc := placeCheck_of h
-  haveI : Fact (Irreducible (CPolynomial.toPoly w.μ)) := ⟨irreducible_of_checkIrrQZ _ _ _ pc.μIrr⟩
-  exact sep_mem (Classical.choose_spec (exists_expansion C B π w h)) hmax (monic_of_checkIrrQZ pc.μIrr)
-    (by omega) u h1 h2
-
-lemma placeOf_sep_not_mem {mc : MaxCert} (hmax : checkMaxAt C B mc = true) (w : PlaceW)
-    (h : checkPlace C B π w = true) (u : List PQ)
-    (h1 : sord w.μ (max (w.M + 1) (w.ys.length + 1))
-      (w.elemSeries C B (max (w.M + 1) (w.ys.length + 1)) u).2 < w.ys.length)
-    (h2 : sord w.μ (max (w.M + 1) (w.ys.length + 1)) (w.elemSeries C B (max (w.M + 1) (w.ys.length + 1)) u).1 =
-      sord w.μ (max (w.M + 1) (w.ys.length + 1)) (w.elemSeries C B (max (w.M + 1) (w.ys.length + 1)) u).2) :
-    zOC hmax u ∉ placeOf w h := by
-  have pc := placeCheck_of h
-  haveI : Fact (Irreducible (CPolynomial.toPoly w.μ)) := ⟨irreducible_of_checkIrrQZ _ _ _ pc.μIrr⟩
-  exact sep_not_mem (Classical.choose_spec (exists_expansion C B π w h)) hmax (monic_of_checkIrrQZ pc.μIrr)
-    (by omega) u h1 h2
+    placeW_isMaximal hε pc, placeW_liesOver hε pc, placeW_ramificationIdx hε hmax pc, hf⟩
 
 end PlaceOf
 
@@ -79,15 +104,7 @@ def fibrePairs (r : ℕ) : List (ℕ × ℕ) :=
 
 lemma exists_sep {r : ℕ} {sep : List (List PQ)} (hlen : (fibrePairs r).length = sep.length)
     {i j : ℕ} (hij : i < j) (hj : j < r) : ∃ u, ((i, j), u) ∈ (fibrePairs r).zip sep := by
-  have hmem : (i, j) ∈ fibrePairs r := by
-    simp only [fibrePairs, List.mem_flatMap, List.mem_range, List.mem_map, List.mem_filter,
-      decide_eq_true_eq, Prod.mk.injEq]
-    exact ⟨i, by omega, j, ⟨hj, hij⟩, rfl, rfl⟩
-  obtain ⟨k, hk, hkeq⟩ := List.getElem_of_mem hmem
-  refine ⟨sep[k]'(hlen ▸ hk), ?_⟩
-  rw [List.mem_iff_getElem]
-  refine ⟨k, by simp [List.length_zip, ← hlen, hk], ?_⟩
-  simp [List.getElem_zip, hkeq]
+  k0wrapH Risch.GC.K.exists_sep
 
 /-! ## S8 -/
 
@@ -132,8 +149,9 @@ lemma checkFibre_spec {B : OrderBasis} {fw : FibreW} (h : checkFibre C B fw = tr
   obtain ⟨⟨⟨h1, h2⟩, h3⟩, h4⟩ := h
   exact ⟨fun w hw => (h1 w hw).1, h2, h3, h4⟩
 
-/-- S8's conclusions for a basis checked by `checkMaxAt` (S9 uses it at `t`). -/
-theorem fibre_complete_of_checkMaxAt (B : OrderBasis) (mc : MaxCert) (hmax : checkMaxAt C B mc = true)
+/-- S8's conclusions for a basis with (c0)–(c1)'s facts only (S9 uses it at `t`; ADR 0054 on the
+closed-form bases). -/
+theorem fibre_complete_of_basis (B : OrderBasis) (mc : MaxCert) (hmax : BasisFacts C B mc)
     (fw : FibreW) (h : checkFibre C B fw = true) :
     ∃ P : Fin fw.places.length → Ideal (OC C),
       Function.Injective P ∧
@@ -144,87 +162,26 @@ theorem fibre_complete_of_checkMaxAt (B : OrderBasis) (mc : MaxCert) (hmax : che
         (P i).inertiaDeg (Polynomial ℚ) = (fw.places.get i).μ.natDegree / fw.π.natDegree) ∧
       ∀ Q : Ideal (OC C), Q.IsPrime → Q.LiesOver (Ideal.span {CPolynomial.toPoly fw.π}) →
         ∃ i, Q = P i := by
-  obtain ⟨h1, h2, h3, h4⟩ := checkFibre_spec h
-  have hpl : ∀ i : Fin fw.places.length, checkPlace C B fw.π (fw.places.get i) = true :=
-    fun i => h1 _ (List.get_mem _ _)
-  set P : Fin fw.places.length → Ideal (OC C) := fun i => placeOf (fw.places.get i) (hpl i) with hPdef
-  have hspec := fun i => placeOf_spec hmax (fw.places.get i) (hpl i)
-  have hgetD : ∀ i : Fin fw.places.length, fw.places.getD i default = fw.places.get i := fun i => by
-    simp [List.getD_eq_getElem?_getD]
-  -- distinct: the separators
-  have hsep : ∀ i j : Fin fw.places.length, i.1 < j.1 → P i ≠ P j := by
-    intro i j hij hPij
-    obtain ⟨u, hu⟩ := exists_sep h3 hij j.2
-    have := h4 _ hu
-    simp only [hgetD] at this
-    obtain ⟨⟨⟨hi1, hi2⟩, hj1⟩, hj2⟩ := this
-    have hmem : zOC hmax u ∈ P i := placeOf_sep_mem hmax _ (hpl i) u hi1 hi2
-    rw [hPij] at hmem
-    exact placeOf_sep_not_mem hmax _ (hpl j) u hj1 hj2 hmem
-  have hinj : Function.Injective P := by
-    intro i j hij
-    by_contra hne
-    rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with hlt | hlt
-    · exact hsep i j hlt hij
-    · exact hsep j i hlt hij.symm
-  refine ⟨P, hinj, fun i => ?_, fun i => ?_, ?_⟩
-  · obtain ⟨ε, hε, hv, -⟩ := hspec i; exact ⟨ε, hε, hv⟩
-  · obtain ⟨-, -, -, hm, hl, he, hf⟩ := hspec i; exact ⟨hm, hl, he, hf⟩
-  · intro Q hQ hQl
-    by_contra hnot
-    push_neg at hnot
-    have hof := checkMaxAt_order hmax
-    have hn := finrank_FF C hof.valid.1
-    have hr : 0 < fw.places.length := by
-      rcases Nat.eq_zero_or_pos fw.places.length with h0 | h0
-      · rw [List.length_eq_zero_iff.1 h0] at h2; simp at h2; have := hof.valid.2; omega
-      · exact h0
-    have hπirr := irreducible_of_checkIrrQZ _ _ _ (placeCheck_of (hpl ⟨0, hr⟩)).πIrr
-    haveI : (Ideal.span {CPolynomial.toPoly fw.π}).IsMaximal :=
-      PrincipalIdealRing.isMaximal_of_irreducible hπirr
-    haveI := hQ
-    set p := Ideal.span {CPolynomial.toPoly fw.π} with hp
-    have hsum := Ideal.sum_ramification_inertia_eq_finrank p (OC C)
-    rw [finrank_OC, hn] at hsum
-    let φ : Fin fw.places.length → p.primesOver (OC C) := fun i =>
-      ⟨P i, (hspec i).choose_spec.2.2.1.isPrime, (hspec i).choose_spec.2.2.2.1⟩
-    have hφ : Function.Injective φ := fun i j hij => hinj (congrArg Subtype.val hij)
-    let q0 : p.primesOver (OC C) := ⟨Q, hQ, hQl⟩
-    have hq0 : q0 ∉ Finset.univ.image φ := by
-      simp only [Finset.mem_image, Finset.mem_univ, true_and, not_exists]
-      intro i hi
-      exact hnot i (congrArg Subtype.val hi).symm
-    set g : p.primesOver (OC C) → ℕ := fun q => q.1.ramificationIdx ℚ[X] * q.1.inertiaDeg ℚ[X]
-    have himg : ∑ q ∈ Finset.univ.image φ, g q = C.n := by
-      rw [Finset.sum_image (fun i _ j _ hij => hφ hij), ← h2]
-      rw [show (∑ i : Fin fw.places.length, g (φ i)) = ∑ i : Fin fw.places.length,
-          (fun w : PlaceW => w.e * (w.μ.natDegree / fw.π.natDegree)) (fw.places.get i) from
-        Finset.sum_congr rfl fun i _ => by
-          obtain ⟨-, -, -, -, -, he, hf⟩ := hspec i
-          change (placeOf _ (hpl i)).ramificationIdx ℚ[X] * (placeOf _ (hpl i)).inertiaDeg ℚ[X] = _
-          rw [he, hf]]
-      exact Fin.sum_univ_fun_getElem fw.places (fun w : PlaceW => w.e * (w.μ.natDegree / fw.π.natDegree))
-    have hpos : 0 < g q0 := Nat.mul_pos (Ideal.ramificationIdx_pos ℚ[X] Q) (Ideal.inertiaDeg_pos Q ℚ[X])
-    have hle : ∑ q ∈ insert q0 (Finset.univ.image φ), g q ≤ ∑ q, g q :=
-      Finset.sum_le_sum_of_subset (Finset.subset_univ _)
-    rw [Finset.sum_insert hq0, himg, hsum] at hle
-    omega
+  rw [Risch.GC.K.checkFibre_toK] at h
+  obtain ⟨P, hinj, hexp, hfac, hall⟩ := Risch.GC.K.fibre_complete_of_basis (S := Risch.GC.K.irrQZ) B mc
+    (Risch.K0.Wrap.basisFacts_toK hmax) _ h
+  have hl : (Risch.GC.K.FibreW.toK fw).places.length = fw.places.length := by
+    simp [Risch.GC.K.FibreW.toK]
+  let e : Fin fw.places.length → Fin (Risch.GC.K.FibreW.toK fw).places.length := Fin.cast hl.symm
+  refine ⟨fun i => P (e i), fun a b hab => ?_, fun i => ?_, fun i => ?_, fun Q hQ hQl => ?_⟩
+  · exact Fin.cast_injective hl.symm (hinj hab)
+  · exact Risch.K0.Wrap.exp_transfer C (Risch.K0.Wrap.get_toK fw i) (hexp (e i))
+  · obtain ⟨h1, h2, h3, h4⟩ := hfac (e i)
+    rw [Risch.K0.Wrap.get_toK fw i] at h3 h4
+    exact ⟨h1, h2, h3, h4⟩
+  · obtain ⟨j, hj⟩ := hall Q hQ hQl
+    exact ⟨Fin.cast hl j, by rw [hj]; rfl⟩
 
 end Fibre
 
 /-! ## S8, S9 -/
 
 section Statements
-
-lemma xSeries_ne_zero {w : PlaceW} [Fact (Irreducible (CPolynomial.toPoly w.μ))]
-    (he : 1 ≤ w.e) (hc : ev w.μ w.c ≠ 0) : w.xSeries ≠ 0 := by
-  rw [xSeries_eq]
-  intro h0
-  have h1 : xPS w = 0 := HahnSeries.ofPowerSeries_injective (h0.trans (map_zero _).symm)
-  have := congrArg (PowerSeries.coeff w.e) h1
-  rw [xPS, map_add, PowerSeries.coeff_C, PowerSeries.coeff_C_mul_X_pow, map_zero] at this
-  simp only [show w.e ≠ 0 by omega, ite_false, ite_true, zero_add] at this
-  exact hc this
 
 variable (C : Curve) [Fact (Irreducible C.toPolyK)]
 
@@ -243,7 +200,19 @@ theorem fibre_complete (B : OrderBasis) (mc : MaxCert) (hB : checkMax C B mc = t
         (P i).inertiaDeg (Polynomial ℚ) = (fw.places.get i).μ.natDegree / fw.π.natDegree) ∧
       ∀ Q : Ideal (OC C), Q.IsPrime → Q.LiesOver (Ideal.span {CPolynomial.toPoly fw.π}) →
         ∃ i, Q = P i := by
-  exact fibre_complete_of_checkMaxAt B mc (checkMaxAt_of_checkMax hB) fw h
+  rw [Risch.GC.K.checkFibre_toK] at h
+  obtain ⟨P, hinj, hexp, hfac, hall⟩ := Risch.GC.K.fibre_complete Risch.GC.K.irrQZ C B mc hB _ h
+  have hl : (Risch.GC.K.FibreW.toK fw).places.length = fw.places.length := by
+    simp [Risch.GC.K.FibreW.toK]
+  let e : Fin fw.places.length → Fin (Risch.GC.K.FibreW.toK fw).places.length := Fin.cast hl.symm
+  refine ⟨fun i => P (e i), fun a b hab => ?_, fun i => ?_, fun i => ?_, fun Q hQ hQl => ?_⟩
+  · exact Fin.cast_injective hl.symm (hinj hab)
+  · exact Risch.K0.Wrap.exp_transfer C (Risch.K0.Wrap.get_toK fw i) (hexp (e i))
+  · obtain ⟨h1, h2, h3, h4⟩ := hfac (e i)
+    rw [Risch.K0.Wrap.get_toK fw i] at h3 h4
+    exact ⟨h1, h2, h3, h4⟩
+  · obtain ⟨j, hj⟩ := hall Q hQ hQl
+    exact ⟨Fin.cast hl j, by rw [hj]; rfl⟩
 
 /-- **S9 (G2).** Places at infinity: a fibre witness over `t` for the curve at infinity, with a
 basis maximal at `t`, lists every place of `C.atInf` over `t = 0` exactly once, with S8's
@@ -266,24 +235,20 @@ theorem fibre_complete_atInf [Fact (Irreducible C.atInf.toPolyK)] (B : OrderBasi
         (P i).inertiaDeg (Polynomial ℚ) = (fw.places.get i).μ.natDegree) ∧
       ∀ Q : Ideal (OC C.atInf), Q.IsPrime → Q.LiesOver (Ideal.span {(Polynomial.X : Polynomial ℚ)}) →
         ∃ i, Q = P i := by
-  obtain ⟨φ, hφx, hφy⟩ := atInf_equiv C
-  obtain ⟨P, hinj, hexp, hfacts, hcomp⟩ := fibre_complete_of_checkMaxAt B mc hB fw h
-  have hX : CPolynomial.toPoly fw.π = Polynomial.X := by rw [hπ, pX, CPolynomial.X_toPoly]
-  have hdeg : fw.π.natDegree = 1 := by
-    rw [CPolynomial.natDegree_toPoly, hX, Polynomial.natDegree_X]
-  refine ⟨φ, P, hφx, hφy, hinj, fun i => ?_, fun i => ?_, fun Q hQ hQl => hcomp Q hQ (hX ▸ hQl)⟩
-  · obtain ⟨ε, hε, hv⟩ := hexp i
-    refine ⟨ε, hε, hv, ?_⟩
-    have pc := placeCheck_of ((checkFibre_spec h).1 (fw.places.get i) (List.get_mem fw.places i))
-    haveI : Fact (Irreducible (CPolynomial.toPoly (fw.places.get i).μ)) :=
-      ⟨irreducible_of_checkIrrQZ _ _ _ pc.μIrr⟩
-    have hxs : ε (xF C.atInf) = (fw.places.get i).xSeries := by
-      rw [hε.1]; ext g; rw [HahnSeries.map_coeff]; rfl
-    rw [hφx, map_inv₀, hxs]
-    exact inv_mul_cancel₀ (xSeries_ne_zero pc.e_pos (ev_c_ne (monic_of_checkIrrQZ pc.μIrr) pc.c_unit))
-  · obtain ⟨hm, hl, he, hf⟩ := hfacts i
-    rw [hdeg, Nat.div_one] at hf
-    exact ⟨hm, hX ▸ hl, he, hf⟩
+  rw [Risch.GC.K.checkFibre_toK] at h
+  obtain ⟨φ, P, hx, hy, -, hinj, hexp, hfac, hall⟩ :=
+    Risch.GC.K.fibre_complete_atInf Risch.GC.K.irrQZ C B mc hB _ (by show fw.π = _; rw [hπ]; rfl) h
+  have hl : (Risch.GC.K.FibreW.toK fw).places.length = fw.places.length := by
+    simp [Risch.GC.K.FibreW.toK]
+  let e : Fin fw.places.length → Fin (Risch.GC.K.FibreW.toK fw).places.length := Fin.cast hl.symm
+  refine ⟨φ, fun i => P (e i), hx, hy, fun a b hab => ?_, fun i => ?_, fun i => ?_, fun Q hQ hQl => ?_⟩
+  · exact Fin.cast_injective hl.symm (hinj hab)
+  · exact Risch.K0.Wrap.exp_transfer_inf C φ (Risch.K0.Wrap.get_toK fw i) (hexp (e i))
+  · obtain ⟨h1, h2, h3, h4⟩ := hfac (e i)
+    rw [Risch.K0.Wrap.get_toK fw i] at h3 h4
+    exact ⟨h1, h2, h3, h4⟩
+  · obtain ⟨j, hj⟩ := hall Q hQ hQl
+    exact ⟨Fin.cast hl j, by rw [hj]; rfl⟩
 
 end Statements
 

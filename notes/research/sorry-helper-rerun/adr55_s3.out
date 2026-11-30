@@ -1,0 +1,17 @@
+memory cap (rule 13): 12288 MB per compile
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (954.9 s, peak 4927 MB)
+M4 rwE constant without the shifts: 1 #guard failures, 0 other errors -> caught
+M8 descent: the tower unchecked: 1 #guard failures, 0 other errors -> caught
+M12 ledger: b = 0 accepted: 1 #guard failures, 0 other errors -> caught
+M16 shifts: no exp-generator candidate: 3 #guard failures, 0 other errors -> caught
+M23 checker: negative powers of zero: 1 #guard failures, 0 other errors -> caught
+M27 checker: a subterm left unvisited: 1 #guard failures, 0 other errors -> caught
+M29 builder: uncovered parts of a log argument get no witness: 13 #guard failures, 0 other errors -> caught
+M33 FQ: independence always certified: 1 #guard failures, 0 other errors -> caught
+M39 fuel exhaustion refused internal, not outOfScope: 1 #guard failures, 0 other errors -> caught
+M43 re-basing: the new divisors not kept: 7 #guard failures, 0 other errors -> caught
+M47 run: ranGen not gated on the freedom check (decision 6): 1 #guard failures, 0 other errors -> caught
+M51 sfIn: an exp's value symbol-free: 2 #guard failures, 0 other errors -> caught
+M55 passes: a re-basing not counted (v4, re-review L-1): 1 #guard failures, 0 other errors -> caught
+summary: 13 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory []
+exit 0

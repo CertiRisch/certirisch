@@ -1,0 +1,32 @@
+{
+ "draft": [
+  "../../Risch/AlgC/F2/Defs.lean",
+  "../../Risch/AlgC/F2/Norm.lean",
+  "../../Risch/AlgC/F2/Embed.lean",
+  "../../Risch/AlgC/F2/Basic.lean",
+  "../../Risch/AlgC/F2/Shift.lean",
+  "../../Risch/AlgC/F2/Lift.lean",
+  "../../Risch/AlgC/F2/Trager.lean",
+  "../../Risch/AlgC/F2/Sqf.lean",
+  "../../Risch/AlgC/F2/Factor.lean",
+  "../../Risch/AlgC/F2/Deliver.lean"
+ ],
+ "tests": [
+  "../../Test/Adr56Quick.lean"
+ ],
+ "helpers": [],
+ "equivalent": {},
+ "required": {},
+ "mutants": [
+  {
+   "name": "M7 factorNF: Yun skipped",
+   "old": "  ((Risch.Poly.yun g).mapIdx fun i a => (a, i + 1)).flatMap fun ae =>",
+   "new": "  ([monicNF g].mapIdx fun i a => (a, i + 1)).flatMap fun ae =>"
+  },
+  {
+   "name": "M14 findShift: squarefreeness test inverted",
+   "old": "def goodShift (a : Poly (NF P)) (s : ℕ) : Bool := M1.sqfreeQ (normQ (shiftNF (s : ℚ) a))",
+   "new": "def goodShift (a : Poly (NF P)) (s : ℕ) : Bool := !M1.sqfreeQ (normQ (shiftNF (s : ℚ) a))"
+  }
+ ]
+}

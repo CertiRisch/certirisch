@@ -22,20 +22,20 @@ variable (C : Curve) [Fact (Irreducible C.toPolyK)] (f : PQ) (hf : superF C = so
   (B : OrderBasis) (mc : MaxCert) (hB : checkMax C B mc = true)
 
 /-- Every checked witness names some prime. -/
-lemma placeIs_of_check (hmax : checkMaxAt C B mc = true) {π : PQ} {w : PlaceW}
+lemma placeIs_of_check (hmax : BasisFacts C B mc) {π : PQ} {w : PlaceW}
     (h : checkPlace C B π w = true) : ∃ Q : Ideal (OC C), PlaceIs C w Q := by
-  obtain ⟨ε, P, hε, hv, -⟩ := place_ideal_of_checkMaxAt B mc hmax π w h
+  obtain ⟨ε, P, hε, hv, -⟩ := place_ideal_of_basis B mc hmax π w h
   exact ⟨P, ε, hε, hv⟩
 
-include hf gw hgw hB in
+include hf gw hgw in
 /-- **G-S3b (W3).** Re-witnessing a checked fibre place by place, at any precision, keeps it checked
 with its old separators (v2, review L-1: no precision condition). -/
-theorem checkFibre_rep (fw : FibreW) (hfw : checkFibre C B fw = true) (ws : List PlaceW)
+theorem checkFibre_rep_of (hB : BasisFacts C B mc) (fw : FibreW) (hfw : checkFibre C B fw = true) (ws : List PlaceW)
     (hlen : ws.length = fw.places.length)
     (hws : ∀ (i : ℕ) (h : i < ws.length), checkPlace C B fw.π ws[i] = true ∧
       ∀ Q : Ideal (OC C), PlaceIs C (fw.places[i]'(by omega)) Q → PlaceIs C ws[i] Q) :
     checkFibre C B ⟨fw.π, ws, fw.sep⟩ = true := by
-  have hmax := checkMaxAt_of_checkMax hB
+  have hmax := hB
   obtain ⟨hpl, hsum, hplen, hsep⟩ := checkFibre_spec hfw
   have hdeg : ∀ w ∈ fw.places, w.μ.natDegree % fw.π.natDegree = 0 := by
     simp only [checkFibre, Bool.and_eq_true, List.all_eq_true, beq_iff_eq] at hfw
@@ -88,6 +88,17 @@ theorem checkFibre_rep (fw : FibreW) (hfw : checkFibre C B fw = true) (ws : List
     obtain ⟨m1, m2⟩ := sepJ_transfer hmax (hpl _ (List.getElem_mem hjr)) (hws x.1.2 (by omega)).1
       hQj hQj' x.2 hj2
     exact ⟨⟨⟨n1, n2⟩, m1⟩, m2⟩
+
+include hf gw hgw hB in
+/-- **G-S3b (W3).** Re-witnessing a checked fibre place by place, at any precision, keeps it checked
+with its old separators (v2, review L-1: no precision condition). -/
+theorem checkFibre_rep (fw : FibreW) (hfw : checkFibre C B fw = true) (ws : List PlaceW)
+    (hlen : ws.length = fw.places.length)
+    (hws : ∀ (i : ℕ) (h : i < ws.length), checkPlace C B fw.π ws[i] = true ∧
+      ∀ Q : Ideal (OC C), PlaceIs C (fw.places[i]'(by omega)) Q → PlaceIs C ws[i] Q) :
+    checkFibre C B ⟨fw.π, ws, fw.sep⟩ = true := by
+  classical
+  exact checkFibre_rep_of (C := C) (f := f) (hf := hf) (gw := gw) (hgw := hgw) (B := B) (mc := mc) (hB := checkMaxAt_basis (checkMaxAt_of_checkMax hB)) (fw := fw) (hfw := hfw) (ws := ws) (hlen := hlen) (hws := hws)
 
 end Witnesses
 

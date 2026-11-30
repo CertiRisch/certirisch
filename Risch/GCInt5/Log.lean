@@ -33,7 +33,7 @@ variable {C : Curve} [Fact (Irreducible C.toPolyK)]
 local notation "ιA" => algebraMap (Polynomial ℚ) (FF C)
 
 /-- **GI5-S2 in `FF C`.** -/
-theorem ldElt_val (c : GCert) (hmax : checkMaxAt C c.B c.mc = true)
+theorem ldElt_val (c : GCert) (hmax : BasisFacts C c.B c.mc)
     (hd : checkDeriv C c.B c.dw = true) {pc : PCert} (hp : checkInv C c pc = true) :
     (BElt.val C c.B ⟨pc.u, piPow (c.s.fins.map (·.π)) pc.aexp⟩) ≠ 0 ∧
       (ldElt C.n c pc).val C c.B =
@@ -95,7 +95,7 @@ theorem GReal.ldElt_eval (R : GReal inp Ck L) (c : GCert) (hc : checkCurveG inp 
     R.uVal c.B c.s pc ≠ 0 ∧
       R.eVal c.B (ldElt inp.C.n c pc) = Differential.logDeriv (R.uVal c.B c.s pc) := by
   have : Fact (Irreducible inp.C.toPolyK) := ⟨checkCurveG_irr hc⟩
-  obtain ⟨h0, h1⟩ := ldElt_val c (checkCurveG_max hc) hd hp
+  obtain ⟨h0, h1⟩ := ldElt_val c (checkMaxAt_basis (checkCurveG_max hc)) hd hp
   refine ⟨?_, ?_⟩
   · rw [GReal.uVal, ← R.toFF_val]; exact (map_ne_zero_iff _ R.toFF_injective).2 h0
   · rw [GReal.uVal, ← R.toFF_val, ← R.toFF_val, h1, Differential.logDeriv, Differential.logDeriv,

@@ -17,6 +17,12 @@
 #     RISCH_HOOK_HOME and RISCH_HOOK_REF replace $HOME and origin/main's script (self-test only);
 #   - scripts/check_lemma_map.py --text-only (headlines, signed-off statements' lemmas, superseded
 #     rows; no existence or axiom checks: the gate's full check does those).
+#   - scripts/check_no_implemented_by.py: no `@[implemented_by]` or `@[extern]` in Risch/ (ADR 0052
+#     rule R2, re-review M-1 (a); signed off by the lead, 2026-11-21): either makes the compiled code
+#     differ from the logical definition, so a `#guard` on a run would test other code than the
+#     theorems are about. Speed-ups go through `@[csimp]`. A fast text tier only: the check of record
+#     reads the environment after the build (check_no_implemented_by_lean.py, in ci.yml's step
+#     "Trust-base self-tests"; lead, 2026-11-21).
 #
 # Runs every check even after a failure; exits 1 if any failed, 0 if all passed, 2 on a usage or
 # setup error. Self-test: scripts/test_preflight.sh.
@@ -48,6 +54,7 @@ echo "preflight: tier 0 in $PWD"
 check "sorry/admit (ci.yml's step)" bash --noprofile --norc -eo pipefail -c "$sorry_cmd"
 check "check_imports.py" python3 scripts/check_imports.py
 check "check_lemma_map.py --text-only" python3 scripts/check_lemma_map.py --text-only
+check "no implemented_by/extern" python3 scripts/check_no_implemented_by.py
 check "user-level hook" python3 scripts/hooks/install_user_hook.py --check \
   ${RISCH_HOOK_HOME:+--home "$RISCH_HOOK_HOME"} ${RISCH_HOOK_REF:+--ref-file "$RISCH_HOOK_REF"}
 

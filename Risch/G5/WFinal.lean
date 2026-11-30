@@ -91,7 +91,7 @@ theorem rischG5_total_enum (dec : ℕ → Option (KCert5 ⊕ TCert5))
   have hgcd : Nat.gcd inp.C.n f.natDegree = 1 := by
     have h := hscope
     simp only [inScope5, hf, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at h
-    exact h.1.1
+    exact h.1
   exact rischG5_total_enum_of_W dec hdec inp f hf gw hgw hscope hs hone hD hdeg xA yA hyA hon hW
     (witnessExt_holds inp.C f hf gw hgw inp.B inp.mc hgcd inp.Bi inp.mci xA yA hyA hon)
 

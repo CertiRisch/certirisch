@@ -5,13 +5,16 @@ import Risch.M2I.Run
 /-!
 # ADR 0044: the parametric front end, definitions (signed off 2026-11-20, draft v2)
 
-Expressions with symbolic parameters are `ExprK (QT k)`: the parameters are the indeterminates
-`cvar k i` of `QT k = ℚ(c₀, …, c_k)` (ADR 0039 D4), as constants. The run (P-D6): an untrusted
+Expressions with symbolic parameters are `ExprK (FQ k)` (ADR 0044 amendment A, 2026-11-21): the
+parameters are `FQ.fvar k i` of ADR 0047's flat field `FQ k = ℚ(c₀, …, c_k)`, as constants (P-S9A
+in `Risch/ParamFront/SoundFQ.lean`). The run is generic in its `ConstSpan` field, so it also runs
+over ADR 0039's nested `QT k` (D4, parameters `cvar k i`; P-S9), which is much slower beyond two
+parameters. The run (P-D6): an untrusted
 producer offers a representation certificate (witnesses only, rule 9c); `repOfS` (P-D2) checks it
 over any `ConstSpan` field (ADR 0018's walk, then `checkTowerS` in place of `checkTowerK`); on a log
 tower, `rischK₀` with `dyn`'s parameters answers; otherwise the run refuses. The meaning (P-D7): a
 statement about the integrand with its parameters as indeterminates (generic values; P-S5, P-S9 in
-`Risch/ParamFront/Sound.lean`); specialization to numeric values is not claimed.
+`Risch/ParamFront/Sound.lean`, P-S9A in `SoundFQ.lean`); specialization to numeric values is not claimed.
 -/
 
 universe u

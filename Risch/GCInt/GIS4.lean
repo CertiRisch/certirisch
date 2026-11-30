@@ -116,7 +116,7 @@ theorem GReal.embOver_badfin (c : GCert) (hc : checkCurveG inp c = true)
     (hα₀ : α₀ ∈ rootsπ Ck fw) (w : L) (hw : ∀ p : DPlace Ck L, R.Fam c p → NN (p.φ w)) :
     ∃ (k : ℕ) (hk : 0 < k), R.EmbOver (R.τfin α₀ k hk) w := by
   classical
-  have hmax := checkCurveG_max hc
+  have hmax := checkMaxAt_basis (checkCurveG_max hc)
   have hs := checkCurveG_supp hc
   simp only [checkSupp, Bool.and_eq_true, List.all_eq_true] at hs
   have hfib : checkFibre inp.C c.B fw = true := hs.1.1.1.2 fw hfw
@@ -215,7 +215,7 @@ theorem GReal.embOver_inf (c : GCert) (hc : checkCurveG inp c = true)
   have h0 : (0 : Ck) ∈ rootsπ Ck c.s.inf := by
     rw [rootsπ, Multiset.mem_toFinset, hπ, pX, CPolynomial.X_toPoly, Polynomial.map_X, roots_X]
     exact Multiset.mem_singleton_self 0
-  refine ⟨E, hE0, embOver_fibre R hmaxd hfib (phiInf inp.C) P hP' hE hE0 rfl
+  refine ⟨E, hE0, embOver_fibre R (checkMaxAt_basis hmaxd) hfib (phiInf inp.C) P hP' hE hE0 rfl
     (checkCurveG_n_pos hc) w (fun i θ => hw _ (Or.inr ?_)) (fun _ => R.τinf E hE0) ?_ 0 h0⟩
   · have := fact_irr_get hfib i
     exact ⟨c.s.inf.places.get i, List.get_mem _ _, this, fibEps hfib i, θ.1, mem_rootsμ hfib θ.2,

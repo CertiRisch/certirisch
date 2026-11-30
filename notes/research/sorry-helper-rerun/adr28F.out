@@ -1,0 +1,18 @@
+proofs sorried (rule 12): 16; kept: []
+memory cap (rule 13): 16384 MB per compile
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (6.6 s, peak 4223 MB)
+G1 G0X fullCert drops the base certificate: 6 #guard failures, 1 other errors -> caught
+G2 G0X fullCert none on integral: 13 #guard failures, 1 other errors -> caught
+G3 G0X fullCert reads w as 0: 8 #guard failures, 1 other errors -> caught
+G4 G0X fullCert drops v: 5 #guard failures, 1 other errors -> caught
+G5 G0X fullCert drops c0: 2 #guard failures, 1 other errors -> caught
+G6 G0X fullCert some off integral: 2 #guard failures, 2 other errors -> caught
+summary: 6 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory []
+BASE (proofs on): 0 #guard failures, 0 other errors (6.9 s, peak 4254 MB)
+Q1 X9 leaves the remainder as an integrand: 0 #guard failures, 3 other errors -> caught (proofs on)
+Q2 X9 drops the source equation: 0 #guard failures, 4 other errors -> caught (proofs on)
+Q3 G0XFull.val drops certVal: 0 #guard failures, 3 other errors -> caught (proofs on)
+Q4 G0XFull.val log sign: 0 #guard failures, 3 other errors -> caught (proofs on)
+Q8 X9's HoldsPre drops the remainder: 0 #guard failures, 4 other errors -> caught (proofs on)
+proofs-on summary: 5 caught, 0 listed survivors, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory []
+exit 0

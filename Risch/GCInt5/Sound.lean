@@ -104,7 +104,7 @@ lemma GReal.eVal_foldl_bsub (R : GReal inp Ck L) (c : GCert) (ts : List LogTerm)
 
 /-- The denominator of `ldElt` is nonzero once the inverse and the derivative matrix check. -/
 lemma ldElt_d_ne {C : Curve} [Fact (Irreducible C.toPolyK)] {c : GCert}
-    (hmax : checkMaxAt C c.B c.mc = true) (hd : checkDeriv C c.B c.dw = true) {pc : PCert}
+    (hmax : BasisFacts C c.B c.mc) (hd : checkDeriv C c.B c.dw = true) {pc : PCert}
     (hp : checkInv C c pc = true) : (ldElt C.n c pc).d ≠ 0 := by
   unfold checkInv at hp
   simp only [Bool.and_eq_true] at hp
@@ -192,7 +192,7 @@ lemma GReal.eVal_remG (R : GReal inp Ck L) (c : GCert) (hc : checkCurveG inp c =
   have hS2 := fun t ht => R.ldElt_eval c hc hd (hinv t ht)
   refine ⟨fun t ht => (hS2 t ht).1, ?_⟩
   obtain ⟨-, h2⟩ := R.eVal_foldl_bsub c ts
-    (fun t ht => ldElt_d_ne (checkCurveG_max hc) hd (hinv t ht)) c.g (checkSrcG_gd hs)
+    (fun t ht => ldElt_d_ne (checkMaxAt_basis (checkCurveG_max hc)) hd (hinv t ht)) c.g (checkSrcG_gd hs)
   rw [remG, h2, ← R.gVal_eq c hc hs hh, GReal.logPart, List.map_map]
   congr 2
   refine List.map_congr_left fun t ht => ?_

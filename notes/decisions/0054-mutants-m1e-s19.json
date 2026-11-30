@@ -1,0 +1,76 @@
+{
+ "draft": [
+  "../../Risch/AlgC/M1/ResDivDefs.lean"
+ ],
+ "tests": [
+  "../../Test/Adr54ResDiv.lean"
+ ],
+ "helpers": [],
+ "equivalent": {
+  "M3": "on S₁ the ramification index never changes a reading: an unramified place has e = 1 (fibre_res_sum: the counted bijection forces every e_w = 1 over π ∤ T), and a branch place reads 0 whatever e (β = 0 and c₀(α) = 0, c0_root); every guarded input is in S₁",
+  "M5": "the y⁰ term is c₀(α)·β⁰ with α a root of D at every listed place (the support is over D's factors), and c₀(α) = 0 there (c0_root); the shifted range adds c_n = 0 (hermOf's remainder has n coordinates)"
+ },
+ "required": {},
+ "mutants": [
+  {
+   "name": "M1 resAt: y(0) read from ys[1]",
+   "old": "(w.ys.headD 0)",
+   "new": "(lget w.ys 1)"
+  },
+  {
+   "name": "M2 resAt: the Bézout coefficient s for t",
+   "old": "evK w.μ w.α hw.t)).coeff 0",
+   "new": "evK w.μ w.α hw.s)).coeff 0"
+  },
+  {
+   "name": "M3 resAt: ramification index dropped",
+   "old": "(nred w.μ (pC (w.e : ℚ) * gAtK",
+   "new": "(nred w.μ (gAtK"
+  },
+  {
+   "name": "M4 resAt: no reduction mod μ",
+   "old": "(nred w.μ (pC (w.e : ℚ) * gAtK w.μ w.α (w.ys.headD 0) n hw.r.c * evK w.μ w.α hw.t)).coeff 0",
+   "new": "(pC (w.e : ℚ) * gAtK w.μ w.α (w.ys.headD 0) n hw.r.c * evK w.μ w.α hw.t).coeff 0"
+  },
+  {
+   "name": "M5 gAtK: y⁰ term dropped",
+   "old": "nred μ ((List.range n).map fun k => evK μ α (lget cs k) * β ^ k).sum",
+   "new": "nred μ ((List.range n).map fun k => evK μ α (lget cs (k + 1)) * β ^ (k + 1)).sum"
+  },
+  {
+   "name": "M6 evK: top coefficient dropped",
+   "old": "nred μ ((List.range (p.natDegree + 1)).map fun i => pC (p.coeff i) * a ^ i).sum",
+   "new": "nred μ ((List.range p.natDegree).map fun i => pC (p.coeff i) * a ^ i).sum"
+  },
+  {
+   "name": "M7 denLcmL: starts at 0",
+   "old": "def denLcmL (qs : List ℚ) : ℕ := qs.foldl (fun a q => Nat.lcm a q.den) 1",
+   "new": "def denLcmL (qs : List ℚ) : ℕ := qs.foldl (fun a q => Nat.lcm a q.den) 0"
+  },
+  {
+   "name": "M8 resDivOf: m = 1",
+   "old": "let m := denLcmL qs.flatten",
+   "new": "let m := 1"
+  },
+  {
+   "name": "M9 resDivOf: support over D itself",
+   "old": "let s : WSupp := ⟨(factorQ hw.r.d).map fun pe => fibreOf F inp.C pe.1, fibreInfOf inp.C⟩",
+   "new": "let s : WSupp := ⟨[fibreOf F inp.C hw.r.d], fibreInfOf inp.C⟩"
+  },
+  {
+   "name": "M10 resDivOf: the residues not scaled by m",
+   "old": "(m, s, ⟨qs.map (·.map fun q : ℚ => (q * (m : ℚ)).num), s.inf.places.map fun _ => 0⟩)",
+   "new": "(m, s, ⟨qs.map (·.map fun q : ℚ => q.num), s.inf.places.map fun _ => 0⟩)"
+  },
+  {
+   "name": "M11 resDivOf: multiplicity 1 at infinity",
+   "old": "s.inf.places.map fun _ => 0⟩)",
+   "new": "s.inf.places.map fun _ => 1⟩)"
+  },
+  {
+   "name": "M12 resDivOf: sign flipped",
+   "old": "fun q : ℚ => (q * (m : ℚ)).num)",
+   "new": "fun q : ℚ => (-q * (m : ℚ)).num)"
+  }
+ ]
+}

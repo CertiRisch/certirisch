@@ -35,12 +35,12 @@ lemma val_eq_vecL (e : BElt) : e.val C B = vecL B C e.c * (ιA (tp e.d))⁻¹ :=
   congr 1
   exact Finset.sum_congr rfl fun j _ => by rw [Algebra.smul_def]; rfl
 
-lemma isIntegral_vecL (h : checkMaxAt C B c = true) (u : List PQ) : IsIntegral (Polynomial ℚ) (vecL B C u) := by
+lemma isIntegral_vecL (h : BasisFacts C B c) (u : List PQ) : IsIntegral (Polynomial ℚ) (vecL B C u) := by
   have : Module.Finite (Polynomial ℚ) (ord h) := Module.Finite.of_basis (bO h)
   exact (IsIntegral.of_finite (Polynomial ℚ) (⟨_, vecL_mem h u⟩ : ord h)).map (ord h).val
 
 /-- `checkNil`: `Gᵏ = D₁·Q` in `FF C`. -/
-lemma nil_eq (h : checkMaxAt C B c = true) {R : BElt} {k : ℕ} {Q : List PQ}
+lemma nil_eq (h : BasisFacts C B c) {R : BElt} {k : ℕ} {Q : List PQ}
     (hn : checkNil C c R k Q = true) :
     vecL B C R.c ^ k = ιA (tp R.d) * vecL B C Q := by
   simp only [checkNil, Bool.and_eq_true, List.all_eq_true, List.mem_range, beq_iff_eq] at hn
@@ -81,7 +81,7 @@ theorem GReal.res_r_finite (c : GCert) (hc : checkCurveG inp c = true)
     (hh : checkHerm inp.C c.B c.dw c.g c.hw = true) (hn : checkNil inp.C c.mc c.hw.r c.k c.Q = true)
     (p : DPlace Ck L) (hx : NN (p.φ R.x)) : p.res (R.eVal c.B c.hw.r) = 0 := by
   haveI : Fact (Irreducible inp.C.toPolyK) := ⟨checkCurveG_irr hc⟩
-  have hmax := checkCurveG_max hc
+  have hmax := checkMaxAt_basis (checkCurveG_max hc)
   simp only [checkHerm, Bool.and_eq_true, bne_iff_ne, ne_eq, beq_iff_eq] at hh
   have hd : c.hw.r.d ≠ 0 := hh.1.1.2
   have hb : tp c.hw.s * tp c.hw.r.d + tp c.hw.t * derivative (tp c.hw.r.d) = 1 := by
@@ -100,7 +100,7 @@ theorem GReal.NN_r_finite (c : GCert) (hc : checkCurveG inp c = true)
     (hh : checkHerm inp.C c.B c.dw c.g c.hw = true) (hn : checkNil inp.C c.mc c.hw.r c.k c.Q = true)
     (p : DPlace Ck L) (hx : NN (p.φ R.x)) : NN (p.φ (R.eVal c.B c.hw.r) * p.w) := by
   haveI : Fact (Irreducible inp.C.toPolyK) := ⟨checkCurveG_irr hc⟩
-  have hmax := checkCurveG_max hc
+  have hmax := checkMaxAt_basis (checkCurveG_max hc)
   simp only [checkHerm, Bool.and_eq_true, bne_iff_ne, ne_eq, beq_iff_eq] at hh
   have hd : c.hw.r.d ≠ 0 := hh.1.1.2
   have hb : tp c.hw.s * tp c.hw.r.d + tp c.hw.t * derivative (tp c.hw.r.d) = 1 := by

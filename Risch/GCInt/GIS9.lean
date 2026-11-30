@@ -29,8 +29,10 @@ section GIS9
 
 variable {inp : GInput}
 
-/-- **GI-S9 (amendment A1). Non-vacuity:** a checked curve has a realization over `ℚ̄`. -/
-theorem exists_gReal (c : GCert) (hc : checkCurveG inp c = true) :
+/-- **Non-vacuity from absolute irreducibility:** a curve with `f` irreducible over `ℚ̄(x)` has a
+realization over `ℚ̄`. -/
+theorem exists_gReal_of (hirr0 : Irreducible (inp.C.toPoly.map
+      ((algebraMap (Polynomial Qb) (RatFunc Qb)).comp (Polynomial.mapRingHom (algebraMap ℚ Qb))))) :
     ∃ (L : Type) (_ : Field L) (_ : Differential L) (_ : Algebra (AlgebraicClosure ℚ) L)
       (_ : CharZero L), Nonempty (GReal inp (AlgebraicClosure ℚ) L) := by
   letI : Differential Qb := ⟨0⟩
@@ -38,7 +40,7 @@ theorem exists_gReal (c : GCert) (hc : checkCurveG inp c = true) :
   set ι : ℚ[X] →+* RatFunc Qb :=
     (algebraMap (Polynomial Qb) (RatFunc Qb)).comp (Polynomial.mapRingHom (algebraMap ℚ Qb)) with hι
   set fK : (RatFunc Qb)[X] := inp.C.toPoly.map ι with hfK
-  have hirr : Irreducible fK := checkCurveG_absIrr c hc
+  have hirr : Irreducible fK := hirr0
   have hmon : fK.Monic := (toPoly_monic' inp.C).map ι
   have : Fact (Irreducible fK) := ⟨hirr⟩
   have : Fact fK.Monic := ⟨hmon⟩
@@ -116,6 +118,12 @@ theorem exists_gReal (c : GCert) (hc : checkCurveG inp c = true) :
     rw [← Algebra.finrank_eq_of_equiv_equiv e (RingEquiv.refl L) (RingHom.ext fun a => rfl),
       (AdjoinRoot.powerBasis hfK0).finrank, AdjoinRoot.powerBasis_dim, hfK,
       (toPoly_monic' inp.C).natDegree_map, toPoly_natDegree']
+
+/-- **GI-S9 (amendment A1). Non-vacuity:** a checked curve has a realization over `ℚ̄`. -/
+theorem exists_gReal (c : GCert) (hc : checkCurveG inp c = true) :
+    ∃ (L : Type) (_ : Field L) (_ : Differential L) (_ : Algebra (AlgebraicClosure ℚ) L)
+      (_ : CharZero L), Nonempty (GReal inp (AlgebraicClosure ℚ) L) :=
+  exists_gReal_of (checkCurveG_absIrr c hc)
 
 end GIS9
 

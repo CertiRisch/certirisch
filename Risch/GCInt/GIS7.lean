@@ -29,19 +29,15 @@ variable {inp : GInput} {Ck L : Type u} [Field Ck] [IsAlgClosed Ck] [CharZero Ck
 
 lemma GReal.deriv_algebraMap_rat (q : ℚ) : (algebraMap ℚ L q)′ = 0 := deriv_algebraMap_rat_L q
 
-/-- **An accepted solution solves `Σ c (xⁱvⱼ)′ = r`.** -/
-theorem GReal.lin_sol_deriv (c : GCert) (hc : checkCurveG inp c = true)
+/-- **An accepted solution solves `Σ c (xⁱvⱼ)′ = r`** (semantic hypotheses: `f` irreducible, `δ ≠ 0`). -/
+theorem GReal.lin_sol_deriv_of [Fact (Irreducible inp.C.toPolyK)] (c : GCert)
+    (hδ : tp (piPow (c.s.fins.map (·.π)) c.lc.dexp) ≠ 0)
     (hh : checkHerm inp.C c.B c.dw c.g c.hw = true) (cs : List ℚ) (hsol : c.lin = .sol cs)
     (h : checkLinG inp.C.n c = true) :
     (((cs.zip (gIdx inp.C.n c.lc)).map fun cj =>
       algebraMap ℚ L cj.1 * R.eVal c.B (wElt inp.C.n c.s c.lc cj.2)).sum)′ = R.eVal c.B c.hw.r := by
-  letI : Fact (Irreducible inp.C.toPolyK) := ⟨checkCurveG_irr hc⟩
-  have hmax := checkCurveG_max hc
-  have hs := checkCurveG_supp hc
-  simp only [checkSupp, Bool.and_eq_true, List.all_eq_true] at hs
   set n := inp.C.n
   set δ := piPow (c.s.fins.map (·.π)) c.lc.dexp
-  have hδ : tp δ ≠ 0 := toPoly_piPow_ne_zero hmax c.s.fins hs.1.1.1.2 c.lc.dexp
   have hδ' : δ ≠ 0 := fun h0 => hδ (by rw [h0, CPolynomial.toPoly_zero])
   have hd := (show checkDeriv inp.C c.B c.dw = true by
     simp only [checkHerm, Bool.and_eq_true] at hh; exact hh.1.1.1.1.1)
@@ -118,6 +114,18 @@ theorem GReal.lin_sol_deriv (c : GCert) (hc : checkCurveG inp c = true)
   refine Finset.sum_congr rfl fun k hkn => ?_
   have := hcheck k (Finset.mem_range.1 hkn)
   linear_combination (R.bL c.B k) * this
+
+/-- **An accepted solution solves `Σ c (xⁱvⱼ)′ = r`** (through `checkCurveG`). -/
+theorem GReal.lin_sol_deriv (c : GCert) (hc : checkCurveG inp c = true)
+    (hh : checkHerm inp.C c.B c.dw c.g c.hw = true) (cs : List ℚ) (hsol : c.lin = .sol cs)
+    (h : checkLinG inp.C.n c = true) :
+    (((cs.zip (gIdx inp.C.n c.lc)).map fun cj =>
+      algebraMap ℚ L cj.1 * R.eVal c.B (wElt inp.C.n c.s c.lc cj.2)).sum)′ = R.eVal c.B c.hw.r := by
+  letI : Fact (Irreducible inp.C.toPolyK) := ⟨checkCurveG_irr hc⟩
+  have hmax := checkMaxAt_basis (checkCurveG_max hc)
+  have hs := checkCurveG_supp hc
+  simp only [checkSupp, Bool.and_eq_true, List.all_eq_true] at hs
+  exact R.lin_sol_deriv_of c (toPoly_piPow_ne_zero hmax c.s.fins hs.1.1.1.2 c.lc.dexp) hh cs hsol h
 
 /-- **GI-S7. Soundness:** every answer holds in every realization, for every producer. -/
 theorem rischGC_sound (prod : GInput → GCert) (inp : GInput) (R : GReal inp Ck L) :

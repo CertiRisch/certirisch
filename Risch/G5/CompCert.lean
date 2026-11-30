@@ -131,13 +131,16 @@ variable {C : Curve} [Fact (Irreducible C.toPolyK)] {B : OrderBasis} {mc : MaxCe
   {Bi : OrderBasis} {mci : MaxCert}
 
 /-- **Listed positions name distinct primes.** -/
-lemma pos_unique {s : WSupp} (hs : checkSupp C B mc Bi mci s = true) {k k' i i' : ℕ}
+lemma pos_unique_of {s : WSupp} (hs : SuppFacts C B mc Bi mci s) {k k' i i' : ℕ}
     (hk : k < s.fins.length) (hk' : k' < s.fins.length) (hi : i < s.fins[k].places.length)
     (hi' : i' < s.fins[k'].places.length) {Q : Ideal (OC C)} [Q.IsPrime]
     (h : PlaceIs C s.fins[k].places[i] Q) (h' : PlaceIs C s.fins[k'].places[i'] Q) :
     k = k' ∧ i = i' := by
-  obtain ⟨hB, -, hfib, -, -, hdist⟩ := checkSupp_spec C hs
-  have hmax := checkMaxAt_of_checkMax hB
+  have hB_basis := hs.fin
+  have hB_span := hs.span
+  have hfib := hs.fibs
+  have hdist := hs.dist
+  have hmax := hB_basis
   by_cases hkk : k = k'
   · subst hkk
     refine ⟨rfl, ?_⟩
@@ -150,6 +153,14 @@ lemma pos_unique {s : WSupp} (hs : checkSupp C B mc Bi mci s = true) {k k' i i' 
       simpa [List.getElem?_eq_getElem hk, List.getElem?_eq_getElem hk'] using this
     exact placeIs_disjoint (hfib _ (List.getElem_mem _)) (hfib _ (List.getElem_mem _)) hne
       (List.getElem_mem hi) (List.getElem_mem hi') h h'
+
+lemma pos_unique {s : WSupp} (hs : checkSupp C B mc Bi mci s = true) {k k' i i' : ℕ}
+    (hk : k < s.fins.length) (hk' : k' < s.fins.length) (hi : i < s.fins[k].places.length)
+    (hi' : i' < s.fins[k'].places.length) {Q : Ideal (OC C)} [Q.IsPrime]
+    (h : PlaceIs C s.fins[k].places[i] Q) (h' : PlaceIs C s.fins[k'].places[i'] Q) :
+    k = k' ∧ i = i' := by
+  classical
+  exact pos_unique_of (hs := checkSupp_facts _ hs) (s := s) (k := k) (k' := k') (i := i) (i' := i') (hk := hk) (hk' := hk') (hi := hi) (hi' := hi') (Q := Q) (h := h) (h' := h')
 
 end Pos
 

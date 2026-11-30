@@ -97,7 +97,7 @@ instance : Fact (Nat.Prime 7) := ⟨by decide⟩
 #guard C_quart.infExp == 1 && C_quart.atInf.low == [ofList [1, 0, 0, 0, -1], 0, 0, 0]
 -- a 2×2 determinant and the identity
 #guard mdet [[ofList [1], ofList [2]], [ofList [3], ofList [4]]] 2 == ofList [-2]
-#guard meq (mmul (mid 3) (mid 3) 3 3 3) (mid 3) 3 3
+#guard meq (mmul (mid 3 : Mat) (mid 3) 3 3 3) (mid 3) 3 3
 -- Rabin over 𝔽_5: X² − 2 is irreducible (2 is not a square mod 5); X² − 4 is not
 -- (X^5 − X ≡ 3X mod X² − 2, and X·3X + 2·(X² − 2) = 5X² − 4 ≡ 1 mod 5)
 #guard checkIrrQ (ofList [-2, 0, 1]) ⟨5, [([0, 1], [2])]⟩
@@ -108,7 +108,7 @@ instance : Fact (Nat.Prime 7) := ⟨by decide⟩
 
 #guard C_cusp.Valid && C_tri.Valid && C_quart.Valid && C_cuspInf.Valid
 -- degenerate curves: n = 1, n = 0, and a coefficient list of the wrong length
-#guard !(Curve.mk 1 [ofList [0, 1]]).Valid && !(Curve.mk 0 []).Valid && !(Curve.mk 2 [ofList [1]]).Valid
+#guard !(Curve.mk 1 [ofList [0, 1]] : Curve).Valid && !(Curve.mk 0 [] : Curve).Valid && !(Curve.mk 2 [ofList [1]] : Curve).Valid
 #guard checkIrr C_cusp IA_cusp IC_cusp
 #guard checkIrr C_tri IA_tri IC_tri
 #guard checkIrr C_quart IA_quart IC_quart

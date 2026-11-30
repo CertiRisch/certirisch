@@ -1,0 +1,20 @@
+
+N1: y^2 = theta**3 - theta + x**2, integrand theta*x/(2*y*(theta - 1))  (expected notElementary)
+  ok   Q = (1, x) lies on the curve over Q(x)
+  ok   tau at (1, x), (1, -x) = [1/2, -1/2] (constants)
+  ok   denominator 2*y*(theta - 1): poles only over theta = 1 and at the branch points (y = 0)
+    at theta = 0: f = 0
+
+N2: y^2 = x**2 + (theta - 1)**3, integrand theta*x/(2*y*(theta - 1)) - 1/(3*y)  (expected integral)
+  ok   Q = (1, x) lies on the curve over Q(x)
+  ok   tau at (1, x), (1, -x) = [1/2, -1/2] (constants)
+  ok   denominator 6*y*(theta - 1): poles only over theta = 1 and at the branch points (y = 0)
+    at theta = 0: f = -1/(3*y)
+  ok   D[(1/6) log((y-x)/(y+x))] = h at two points (residuals ['1.7e-164', '5.4e-166'])
+  ok   negative control: without the -1/(3y) term the identity fails
+
+N1: the residue divisor is (1/2)[(Q) - (-Q)], whose class is 2Q in E(k-bar) (x-dependent: Q = (1, x)); non-torsion iff Q is.
+  ok   Q non-torsion over Q(x): specialization certificate (-2, 1, 3, 7) (x0, p, m)
+  ok   N2: Q is 3-torsion over Q(x) (yes witness n = 3), matching the log (y - x)/(y + x)
+
+ALL OK

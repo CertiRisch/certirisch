@@ -64,6 +64,8 @@ jobs:
         # and checkouts of other commits (R5, rule 13; lead, 2026-11-15); test_install_user_hook.py: its
         # user-level install and the pre-flight check against main's copy (lead, 2026-11-15).
         # test_lemma_map_merge.sh: the lemma map's union merge and the repeated-ID check (2026-11-16).
+        # test_heavy_run.sh: heavy_run.sh refuses while the gate lock is held, runs at nice 19 when it
+        # is free (lead, 2026-11-28; its unopenable-lock case needs a non-root user, so not in the container).
         # ADRs 0020-0025's and 0027's controls added (lead, 2026-11-14); before, fullsuite.sh alone ran
         # 20, 22, 23, 25 and 27, and nothing ran 21 or 24. ADRs 0028-0030's added (lead, 2026-11-15).
         # ADRs 0028R, 0031, 0031R, 0032 and 0033's added (lead, 2026-11-16); before, fullsuite.sh alone ran them.
@@ -71,11 +73,43 @@ jobs:
         # test_const_frontend.py: ADR 0026's compiled-runs merge into CONST_RESULTS.md (no Lean; lead, 2026-11-17).
         # ADR 0036's added with its statement file (checklist item 14; lead, 2026-11-17).
         # ADR 0044's added with its statement file (checklist item 14; lead, 2026-11-20).
+        # ADR 0020 milestone 2's (route S) added with its statement file (checklist item 14; lead, 2026-11-21).
+        # ADR 0052's added with its statement file (checklist item 14; F1's build, 2026-11-21).
+        # ADR 0057 K0-2a's added with their check files (checklist item 14; proposed for the lead's sign-off):
+        # test_k0_compat.py (Test/K0Compat.lean, main's definitions frozen against the generic ones) and
+        # test_k0_iface.py (Test/K0Iface.lean, the interface check's controls N1-N6, X1-X11, P1-P2).
+        # ADR 0057 K0-2b's test_k0_wrappers.py (Test/K0Wrappers.lean, the Q statements as instances; W1-W4;
+        # Test/K0WrapperDeps.lean, no wrapper's proof rests on a pinned Q proof; D0-D4), and
+        # test_adr57_statements.py (Test/Adr57Statements.lean, the amended generic texts; amendments review).
+        # ADR 0057 K0-3's test_adr57k03_statements.py (Test/Adr57K03Statements.lean, Appendix D's texts ported in
+        # build steps 1-4; proposed for the lead's sign-off, 2026-11-25).
+        # ADR 0057 K0-3's test_adr57k03_scans.py (Test/Adr57K03Binders.lean, Test/Adr57K03HiddenMaps.lean: the
+        # binder, hidden-map and reuse scans pinned, T8); signed off by the lead, 2026-11-25.
+        # ADR 0058 part A S1's test_adr58as1_statements.py (Test/Adr58AS1Statements.lean, ADR 0057 Appendix D.1's
+        # service and D.6's Schur lemmas as signed); signed off by the lead, 2026-11-28.
+        # ADR 0058 part A S2's test_adr58as2_statements.py (Test/Adr58AS2Statements.lean, ADR 0057 Appendix D's
+        # place-witness texts K0-H5, H6, H8, H9, H9', H13, H14, H15 as amended, and F-D2's degWK); the K0-3 scans
+        # extended to S2's modules; signed off by the lead, 2026-11-29.
+        # Debt 21 S5-S8's test_k0g5_wrappers.py (Test/K0WrapperDeps.lean's G5 scope, G1-G4, on a copy narrowed
+        # to the G5 imports; split from test_k0_wrappers.py, which outgrew the 900 s limit); lead, 2026-11-29.
+        # test_run_selftests.py: this step's per-script limits (run_selftests.py's LIMITS: test_k0_wrappers.py
+        # 1,200 s, the global 900 s unchanged; no Lean); lead, 2026-11-29.
+        # (test_t1_interleave.sh runs on the host, in ci_local.sh's HOST_TESTS, and in fullsuite.sh: it needs
+        # flock, GNU time and the host's gate lock, which this runner and the container lack; lead, 2026-11-25.)
+        # ADR 0057 amendment D's test_t1_watch.py (the gate record's test-headroom table, scripts/ci_local/headroom.py,
+        # and T1's data-driven watch list, scripts/t1_watch.py; no Lean; lead, 2026-11-24).
+        # check_no_implemented_by.py: no @[implemented_by]/@[extern] in Risch/ (ADR 0052 rule R2 (a); in every
+        # CI run as well as pre-flight; lead, 2026-11-21). Its self-test is test_preflight.sh, cases 10-16.
+        # check_no_implemented_by_lean.py, the check of record for the same rule: it reads the environment after
+        # `import Risch` (Test/NoImplementedBy.lean), so it runs after the build; the text scan is the fast
+        # tier (lead, 2026-11-21, after the ADR 0052 targeted check's evasions D-F). Self-test, with D, E, F
+        # rejected and G passing: test_no_implemented_by_lean.py.
         run: |
           python3 scripts/run_selftests.py --jobs 4 scripts/test_adr7_statements.py \
             scripts/test_adr6_statements.py scripts/test_adr17_statements.py \
             scripts/test_g0k_statements.py scripts/test_adr14_statements.py \
             scripts/test_adr8_statements.py scripts/test_adr20_statements.py \
+            scripts/test_adr20m2_statements.py \
             scripts/test_adr21_statements.py scripts/test_adr22_statements.py \
             scripts/test_adr23_statements.py scripts/test_adr24_statements.py \
             scripts/test_adr25_statements.py scripts/test_adr27_statements.py \
@@ -103,11 +137,32 @@ jobs:
             scripts/test_adr48_statements.py \
             scripts/test_adr49_statements.py \
             scripts/test_adr47_statements.py \
+            scripts/test_adr50_statements.py \
+            scripts/test_adr52_statements.py \
+            scripts/test_adr54_statements.py \
+            scripts/test_adr55_statements.py \
+            scripts/test_adr56_statements.py \
+            scripts/test_adr57_statements.py \
+            scripts/test_adr57k03_statements.py \
+            scripts/test_adr57k03_scans.py \
+            scripts/test_adr58as1_statements.py \
+            scripts/test_adr58as2_statements.py \
+            scripts/test_k0_compat.py scripts/test_k0_iface.py scripts/test_k0_wrappers.py scripts/test_k0g5_wrappers.py \
+            scripts/test_t1_watch.py scripts/test_run_selftests.py \
+            scripts/check_no_implemented_by.py \
+            scripts/test_no_implemented_by_lean.py scripts/check_no_implemented_by_lean.py \
+            scripts/test_adr53_statements.py \
             scripts/test_no_pattern_kill.py \
-            scripts/test_install_user_hook.py scripts/test_lemma_map_merge.sh
+            scripts/test_install_user_hook.py scripts/test_lemma_map_merge.sh \
+            scripts/test_heavy_run.sh
 
       - name: Failure-site check self-test (scripts/check_failure_sites.py)
-        run: python3 scripts/test_check_failure_sites.py
+        # test_lean_ident.py: Lean's identifier syntax shared by check_failure_sites.py,
+        # check_lemma_map.py and mutate_common.py (lead, 2026-11-22: ?-names were skipped or cut)
+        run: |
+          python3 scripts/test_lean_ident.py
+          python3 scripts/test_check_failure_sites.py
+          python3 scripts/test_check_k_hyps.py
 
       - name: Report extraction self-test (scripts/extract_subagent_report.py)
         run: python3 scripts/test_extract_subagent_report.py

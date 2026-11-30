@@ -1,0 +1,10 @@
+# lake build Risch.NLM.Basic with M25 applied to Risch/NLM/Defs.lean (proofs on), 2026-11-25; exit 1. Excerpt (trace and warning lines dropped).
+✔ [3106/3107] Built Risch.NLM.Defs (1.8s)
+✖ [3107/3107] Building Risch.NLM.Basic (1.3s)
+error: Risch/NLM/Basic.lean:89:9: Tactic `cases` failed with a nested error:
+Dependent elimination failed: Failed to solve equation
+  instDistribOfSemiring.toAdd.1 ((ρ v)′ + ↑c₀ * Differential.logDeriv (ρ (Lvl.t 0))) (ρ (Lvl.up w)) = Expr.eval S X e
+at case `Eq.refl`
+Some required targets logged failures:
+- Risch.NLM.Basic
+error: build failed

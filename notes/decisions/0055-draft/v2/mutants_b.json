@@ -1,0 +1,96 @@
+{
+ "draft": "Draft.lean",
+ "tests": [
+  "TestsBody.lean"
+ ],
+ "helpers": [],
+ "equivalent": {},
+ "required": {},
+ "mutants": [
+  {
+   "name": "M20 checker inverts zero",
+   "old": "if v = 0 then throw s!\"position {p}: inverse of 0\"",
+   "new": "if False then throw s!\"position {p}: inverse of 0\""
+  },
+  {
+   "name": "M22 checker: log 0 as a rewrite",
+   "old": "if v = 0 then throw s!\"position {p}: log 0\"\n      if N = 0",
+   "new": "if False then throw s!\"position {p}: log 0\"\n      if N = 0"
+  },
+  {
+   "name": "M23 checker: negative powers of zero",
+   "old": "if z < 0 ∧ v = 0 then throw s!\"position {p}: negative power of 0\"",
+   "new": "if False then throw s!\"position {p}: negative power of 0\""
+  },
+  {
+   "name": "M24 run: ADR 0044's answers not tried first",
+   "old": "  | .ran c o h hL r => .viaP (.ran c o h hL r)",
+   "new": "  | .ran _ _ _ _ _ => .refused (.internal \"skip\")"
+  },
+  {
+   "name": "M25 run: S2's run on an exp tower",
+   "old": "          if logTowerB T₀ then .ranAbs c o h T₀ top₀ hd (rischK₀ PD checkTowerS T₀ top₀)",
+   "new": "          if true then .ranAbs c o h T₀ top₀ hd (rischK₀ PD checkTowerS T₀ top₀)"
+  },
+  {
+   "name": "M26 ledger exponent with the wrong sign",
+   "old": "em.1.b σ ^ em.2 * acc",
+   "new": "em.1.b σ ^ (-em.2) * acc"
+  },
+  {
+   "name": "M27 checker: a subterm left unvisited",
+   "old": "if s.val.length ≠ sub.length then throw \"not every subterm is visited\"",
+   "new": "if False then throw \"not every subterm is visited\""
+  },
+  {
+   "name": "M18 builder: one symbol fewer (exp entries)",
+   "old": "              if L.length < cf.J then\n                let i := L.length\n                let a := Q /",
+   "new": "              if L.length + 1 < cf.J then\n                let i := L.length\n                let a := Q /"
+  },
+  {
+   "name": "M19 builder: one symbol fewer (log entries)",
+   "old": "      if L.length < cf.J then\n        let i := L.length\n        let L' := L ++ [.logK i 1 κ0]",
+   "new": "      if L.length + 1 < cf.J then\n        let i := L.length\n        let L' := L ++ [.logK i 1 κ0]"
+  },
+  {
+   "name": "M28 checker: a witness generator pushed as an exp step",
+   "old": "    else return s.pushW (.log uv hv) h",
+   "new": "    else return s.pushW (.exp uv) h"
+  },
+  {
+   "name": "M29 builder: uncovered parts of a log argument get no witness",
+   "old": "    let ws := r.2.1 ++ unc",
+   "new": "    let ws := r.2.1"
+  },
+  {
+   "name": "M30 builder: the decomposition drops the levels below",
+   "old": "    let r := decompLv n lc\n",
+   "new": "    let r : List (Piece K × ℤ) × K := ([], (decompLv n lc).2)\n"
+  },
+  {
+   "name": "M31 builder: fractional exp-constant coefficients ignored",
+   "old": "              let fr := (List.finRange as.length).filter fun j => (rr j).den ≠ 1",
+   "new": "              let fr : List (Fin as.length) := []"
+  },
+  {
+   "name": "M32 FQ: no log-constant relation proposed",
+   "old": "  logRel bs κ := points.findSome? fun pt => relAt pt bs κ",
+   "new": "  logRel _ _ := none"
+  },
+  {
+   "name": "M33 FQ: independence always certified",
+   "old": "  logIndep bs κ := points.any fun pt => indepAt pt bs κ",
+   "new": "  logIndep _ _ := true"
+  },
+  {
+   "name": "M34 freedom check without the exponents",
+   "old": "  (List.range bs.length).all (fun i => cf.ops.logIndep (bs.take i) (bs.getD i 0)) &&",
+   "new": "  (List.range bs.length).all (fun i => cf.ops.logIndep (bs.take i) (bs.getD i 0)) || true ||"
+  },
+  {
+   "name": "M36 builder: the sign of a log constant not absorbed",
+   "old": "  else if κ0 ^ 2 = 1 then",
+   "new": "  else if False then"
+  }
+ ]
+}

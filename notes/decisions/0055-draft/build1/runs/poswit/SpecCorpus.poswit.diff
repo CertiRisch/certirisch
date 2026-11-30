@@ -1,0 +1,64 @@
+--- /home/claude/scratch/adr55/amend/SpecCorpus.firstuse.lean	2026-11-27 00:41:40.437269935 -0500
++++ Scripts/SpecCorpus.lean	2026-11-27 00:41:52.352463604 -0500
+@@ -823,6 +823,45 @@
+ @[implemented_by repRU] opaque repRO {n : ℕ} (x : Risch.FF.FQ n) : Risch.FF.FQpair n
+ def repR : Risch.TB.FQRep := fun x => repRO x
+ 
++/-- (ADR 0055 stage 2 design, measurement only) A product decomposition of an expression: a constant
++and atoms with integer exponents (through `mul`, `inv`, `zpow`, `neg`, `cst`). -/
++def flatP {K : Type} [Field K] [DecidableEq K] : ExprK K → K × List (ExprK K × ℤ)
++  | .cst c => (c, [])
++  | .mul a b => let r := flatP a; let t := flatP b; (r.1 * t.1, r.2 ++ t.2)
++  | .inv a => let r := flatP a; (r.1⁻¹, r.2.map fun tk => (tk.1, -tk.2))
++  | .zpow a k => let r := flatP a; (r.1 ^ k, r.2.map fun tk => (tk.1, tk.2 * k))
++  | .neg a => let r := flatP a; (-r.1, r.2)
++  | e => (1, [(e, 1)])
++
++/-- The atoms' net exponents (zeros dropped). -/
++def netExp {K : Type} [Field K] [DecidableEq K] (l : List (ExprK K × ℤ)) : List (ExprK K × ℤ) :=
++  let ats := (l.map (·.1)).eraseDups
++  (ats.map fun a => (a, (l.filter (·.1 == a)).foldl (fun s t => s + t.2) 0)).filter (·.2 != 0)
++
++/-- A positive rational of `FQ k` (its representative's numerator and denominator constants). -/
++def posRatQ (rep : Risch.TB.FQRep) {k : ℕ} (q : Risch.FF.FQ k) : Bool :=
++  match Risch.TB.FQOps.rep? rep q with
++  | some r => match r.n.val, r.d.val with
++    | .c a, .c d => d != 0 && a / d > 0
++    | _, _ => false
++  | none => false
++
++/-- The positivity witness search: a `log` subterm `p` of `e` whose argument is `b₀ⁿ · q · Π aⱼ^{kⱼ}`,
++`n` odd, `q` a positive rational, each `aⱼ` an `exp` subterm or a `log` subterm's argument. -/
++def posWit (rep : Risch.TB.FQRep) {k : ℕ} (e : ExprK (Risch.FF.FQ k)) (b₀ : Risch.FF.FQ k) :
++    Option (ℕ × ℤ) :=
++  let subs := e.subterms
++  let posAtoms := subs.filterMap fun s => match s with | .exp _ => some s | .log a => some a | _ => none
++  if b₀ == 0 then none else
++  (List.range subs.length).findSome? fun p => match subs.getD p .x with
++    | .log a =>
++      let r := flatP a
++      if (netExp r.2).all fun t => posAtoms.contains t.1 then
++        ([1, -1, 3, -3, 5, -5, 7, -7] : List ℤ).findSome? fun n =>
++          if posRatQ rep (r.1 / b₀ ^ n) then some (p, n) else none
++      else none
++    | _ => none
++
+ def tbdraftIO (id : String) (k : ℕ) (j : Json) : IO Json := do
+   let e ← match parseP k j with
+     | .ok e => pure e
+@@ -874,7 +913,15 @@
+               | none => false
+               | some (isL, m) => isL && m.getD i 0 % 2 != 0 && logIdx.all fun j => j == i || m.getD j 0 == 0
+            let isExact (i : ℕ) : Bool := match c.ledger.getD i (.expK 0 0) with | .logK _ _ _ false => true | _ => false
++           let b0 (i : ℕ) : Option (Risch.FF.FQ k) := match c.ledger.getD i (.expK 0 0) with
++              | .logK _ _ bb _ => cf.ops.back bb | _ => none
++           let pw (i : ℕ) : Option (ℕ × ℤ) := (b0 i).bind fun b => posWit repR e b
+            [("firstUseBad", toJson (logIdx.filter fun i => isExact i && !(firstOK i))),
++            ("posWitBad", toJson (logIdx.filter fun i => isExact i && (pw i).isNone)),
++            ("posWit", toJson ((logIdx.filter isExact).map fun i => match pw i with
++               | some (p, n) => s!"{i}:node{p}^{n}" | none => s!"{i}:none")),
++            ("posWitShape", toJson (if (logIdx.filter fun i => isExact i && (pw i).isNone).isEmpty then ""
++               else s!"ledger={ledS} visits={c.visit.map fun pa => (pa.1, annS pa.2)}")),
+             ("shape", toJson (if (logIdx.filter fun i => !(isoOK i) || (isExact i && !(firstOK i))).isEmpty then ""
+                else s!"ledger={ledS} visits={c.visit.map fun pa => (pa.1, annS pa.2)} subterms={(e.mapC cf.ι).subterms.length}")),
+             ("noOddIso", toJson (logIdx.filter fun i => !(isoOK i))),

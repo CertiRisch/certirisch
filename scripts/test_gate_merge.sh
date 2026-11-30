@@ -35,6 +35,10 @@
 #   12 (positive) below, then freed during the wait: it waits, then gates and pushes;
 #   13 ci_local.sh under RISCH_GATE_LOCK_HELD does not check memory (positive); a plain
 #     ci_local.sh with memory short gives up (exit 2) before any run (negative).
+#   14-17 (the CPU-load wait, lead 2026-11-26; a stub measurement, RISCH_LOAD_CMD): 14 (positive) a
+#     quiet host: no wait, the record's "Load wait" line says 0 s; 15 busy, then quiet: it waits, the
+#     record says how long; 16 busy past GATE_QUIET_MAX_SECS: it starts anyway, the record says
+#     "timed out"; 17 (negative) a failing measurement: exit 2, nothing fetched, no gate run, no push.
 set -u
 cd "$(dirname "$(readlink -f "$0")")/.."
 REPO=$PWD
@@ -44,6 +48,9 @@ export CI_LOCAL_DIR="$T/ci" CI_LOCAL_CPUS=2
 unset RISCH_GATE_LOCK_HELD CI_LOCAL_RECORD_DIR RISCH_MEMINFO RISCH_MEM_WAIT_MAX RISCH_MEM_WAIT_POLL
 # every case but 11-13 runs without the memory wait, so a busy machine cannot make it wait
 export RISCH_MEM_WAIT_GB=0
+# ... and without the CPU-load wait (cases 14-17 turn it on with a stub measurement)
+export GATE_QUIET_CORES=0
+unset RISCH_LOAD_CMD GATE_QUIET_WINDOW GATE_QUIET_MAX_SECS
 mkdir -p "$CI_LOCAL_DIR"
 fails=0
 bad() { echo "FAIL $*"; fails=$((fails + 1)); }
@@ -219,11 +226,17 @@ else ok; fi
 
 # --- 9 (positive): ci_local.sh under RISCH_GATE_LOCK_HELD does not wait; plain ci_local.sh does
 CASE=held-no-deadlock
-( exec 8>"$CI_LOCAL_DIR/lock"; flock 8; sleep 10 ) &
+# each run gets its own holder (ADR 0057 amendment D, 2026-11-24: the host phase now runs the real
+# test_lean_caps.py, so the first run can outlast a single 10 s holder and the second would find the
+# lock free). The holders exec sleep, so killing the PID releases the lock.
+( exec 8>"$CI_LOCAL_DIR/lock"; flock 8; exec sleep 600 ) &
 holder=$!
 sleep 1
-s0=$(date +%s)
-RISCH_GATE_LOCK_HELD=1 CI_LOCAL_RECORD_DIR="$T/rec9" timeout 120 "$T/work/scripts/ci_local.sh" "$MAIN" >"$T/held.out" 2>&1; rch=$?
+RISCH_GATE_LOCK_HELD=1 CI_LOCAL_RECORD_DIR="$T/rec9" timeout 300 "$T/work/scripts/ci_local.sh" "$MAIN" >"$T/held.out" 2>&1; rch=$?
+kill "$holder" 2>/dev/null; wait "$holder" 2>/dev/null
+( exec 8>"$CI_LOCAL_DIR/lock"; flock 8; exec sleep 10 ) &
+holder=$!
+sleep 1
 s1=$(date +%s)
 CI_LOCAL_RECORD_DIR="$T/rec9" "$T/work/scripts/ci_local.sh" "$MAIN" >"$T/plain.out" 2>&1; rcp=$?
 s2=$(date +%s)
@@ -231,7 +244,7 @@ wait "$holder"
 if [ "$rch" -ne 0 ] || [ "$rcp" -ne 0 ]; then bad "$CASE: exits $rch, $rcp ($T/held.out, $T/plain.out)"
 elif grep -q 'waiting' "$T/held.out"; then bad "$CASE: ci_local.sh waited under RISCH_GATE_LOCK_HELD"
 elif ! grep -q 'waiting' "$T/plain.out"; then bad "$CASE: plain ci_local.sh did not wait"
-elif [ $((s2 - s0)) -lt 9 ]; then bad "$CASE: plain ci_local.sh did not wait for the holder ($((s2 - s0)) s)"
+elif [ $((s2 - s1)) -lt 8 ]; then bad "$CASE: plain ci_local.sh did not wait for the holder ($((s2 - s1)) s)"
 else ok; fi
 
 # --- 10 (close-on-exec): a detached long-lived child of the gate does not keep the lock
@@ -285,6 +298,48 @@ RISCH_MEM_WAIT_GB= RISCH_MEMINFO=$MI RISCH_MEM_WAIT_MAX=1 RISCH_MEM_WAIT_POLL=0.
 if [ "$rch" -ne 0 ] || grep -q 'waiting:' "$T/mem-held.out"; then bad "$CASE: held: exit $rch or waited ($T/mem-held.out)"
 elif [ "$rcp" -ne 2 ] || ! grep -q 'giving up, nothing started' "$T/mem-plain.out"; then bad "$CASE: plain: exit $rcp, wanted 2 with a give-up ($T/mem-plain.out)"
 elif [ "$(nruns)" -ne "$n1" ] || [ "$n1" -ne $((n0 + 1)) ]; then bad "$CASE: runs $n0 -> $n1 -> $(nruns), wanted one (the held run)"
+else ok; fi
+
+# --- 14-17: the CPU-load wait (lead, 2026-11-26), with a stub measurement reading $LD
+LD="$T/load"
+printf '#!/bin/bash\nsleep 0.3\ncat "%s"\n' "$LD" >"$T/loadstub.sh"; chmod +x "$T/loadstub.sh"
+printf '#!/bin/bash\necho "measurement broke" >&2; exit 1\n' >"$T/loadfail.sh"; chmod +x "$T/loadfail.sh"
+rec_of() { local g; g=$(sed -n 's/^gate_merge: \[[0-9.]*\] gate: scripts\/ci_local.sh \([0-9a-f]*\)$/\1/p' "$T/$CASE.out")
+  [ -n "$g" ] && cat "$CI_LOCAL_DIR/records/$g.md" 2>/dev/null; }
+# 14 (positive): quiet: no wait
+CASE=load-quiet; reset_main; branch b14 'true'; echo 1.0 >"$LD"
+GATE_QUIET_CORES=4 RISCH_LOAD_CMD="$T/loadstub.sh" gm b14; rc=$?
+if [ "$rc" -ne 0 ]; then bad "$CASE: exit $rc ($T/$CASE.out)"
+elif out_has 'waiting:'; then bad "$CASE: waited on a quiet host"
+elif ! rec_of | grep -q '^- Load wait (gate_merge.sh, before the gate): waited 0 s (busy cores at start 1.0'; then bad "$CASE: no 'waited 0 s' line in the record"
+else ok; fi
+# 15 (positive): busy, then quiet: waits; the record says how long
+CASE=load-waits; reset_main; branch b15 'true'; echo 9.0 >"$LD"
+( sleep 3; echo 1.5 >"$LD" ) & quieter=$!
+GATE_QUIET_CORES=4 RISCH_LOAD_CMD="$T/loadstub.sh" GATE_QUIET_MAX_SECS=120 gm b15; rc=$?
+wait "$quieter"
+w=$(rec_of | sed -n 's/^- Load wait (gate_merge.sh, before the gate): waited \([0-9]*\) s (busy cores at start 9.0, at the start of the gate 1.5;.*/\1/p')
+if [ "$rc" -ne 0 ]; then bad "$CASE: exit $rc ($T/$CASE.out)"
+elif ! out_has 'waiting: 9.0 busy cores' || ! out_has 'starting$'; then bad "$CASE: no wait/start messages ($T/$CASE.out)"
+elif [ -z "$w" ] || [ "$w" -lt 2 ]; then bad "$CASE: the record does not say it waited (got '$w')"
+else ok; fi
+# 16: busy past the maximum: starts anyway; the record says it timed out
+CASE=load-timeout; reset_main; branch b16 'true'; echo 9.0 >"$LD"
+GATE_QUIET_CORES=4 RISCH_LOAD_CMD="$T/loadstub.sh" GATE_QUIET_MAX_SECS=1 gm b16; rc=$?
+if [ "$rc" -ne 0 ]; then bad "$CASE: exit $rc ($T/$CASE.out)"
+elif ! out_has 'starting anyway'; then bad "$CASE: no 'starting anyway'"
+elif ! rec_of | grep -q '^- Load wait (gate_merge.sh, before the gate): waited [0-9]* s, timed out (GATE_QUIET_MAX_SECS=1): started anyway'; then bad "$CASE: the record does not say it timed out"
+else ok; fi
+# 17 (negative): a failing measurement: exit 2, nothing started
+CASE=load-measure-fails; reset_main; branch b17 'true'
+n0=$(nruns)
+GATE_QUIET_CORES=4 RISCH_LOAD_CMD="$T/loadfail.sh" gm b17; rc=$?
+if [ "$rc" -ne 2 ]; then bad "$CASE: exit $rc, wanted 2 ($T/$CASE.out)"
+elif ! out_has 'cannot measure'; then bad "$CASE: no 'cannot measure'"
+elif out_has 'fetching origin'; then bad "$CASE: fetched after a failed measurement"
+elif [ "$(nruns)" -ne "$n0" ]; then bad "$CASE: a gate run started"
+elif [ "$(origin_main)" != "$MAIN" ]; then bad "$CASE: pushed"
+elif ! lock_free; then bad "$CASE: lock still held"
 else ok; fi
 
 git worktree prune  # the wrapper's worktrees belong to $T/work, not to this repository

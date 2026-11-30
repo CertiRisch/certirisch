@@ -171,6 +171,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import proclimit  # noqa: E402  (rule 11: each compile in its own session)
+import lean_ident  # noqa: E402  (Lean's identifier syntax)
 
 
 SCRATCH = Path(os.path.expanduser("~/scratch"))  # rule 8: not /tmp
@@ -200,22 +201,71 @@ def strip_comments(src: str) -> str:
 
 
 def sorry_helper(src: str, name: str) -> str:
-    """Replace the tactic proof of `theorem|lemma NAME ... := by` with `sorry` (the indented block
-    after `:= by`, up to the next line that is not indented or is blank)."""
-    m = re.search(r"^(theorem|lemma) " + re.escape(name) + r"\b", src, re.M)
-    if not m:
+    """Replace the proof of the helper `theorem|lemma NAME` with `:= by\\n  sorry`.
+
+    The declaration is found outside comments and strings, and must be unique. It ends before the
+    next line that starts in column 0, other than a `where`, `termination_by`, `decreasing_by` or
+    `|` line (trailing blank and comment-only lines stay). Within it, at
+    bracket depth 0 and after the statement's own `let`/`have` binders, the proof is recognized as
+    - a tactic proof `:= by …` or a term proof `:= expr`: cut from its `:=`;
+    - equations `| pat => …` (an equation line before any `:=`): cut from the first equation line.
+      After a `match` or a `fun |` in the statement, `|` lines are its arms, not equations (a
+      statement `match` with an equation proof then has no `:=`: a harness error).
+    Any other form (a `where` structure-instance proof or `where` auxiliary declarations, no `:=`
+    and no equation, an empty proof) is a harness error, never a fall-through to the next
+    declaration (lead, 2026-11-25: the old search for the next `:= by` sorried the following
+    theorem instead of an equation-proved or term-proved helper, silently)."""
+    m_src = mask(src)
+    # lean_ident.END, not \b: \b never matches after a final `?`, `!` or `'` followed by a space
+    head = re.compile(r"^(?:@\[[^\]\n]*\]\s*)*(?:(?:private|protected|nonrec|noncomputable)\s+)*"
+                      r"(?:theorem|lemma)\s+" + re.escape(name) + lean_ident.END, re.M)
+    found = list(head.finditer(m_src))
+    if not found:
         raise SystemExit(f"helper {name}: not found")
-    by = src.find(":= by\n", m.end())
-    if by < 0:
-        raise SystemExit(f"helper {name}: no `:= by` proof")
-    start = by + len(":= by\n")
-    lines = src[start:].split("\n")
-    n = 0
-    while n < len(lines) and lines[n].startswith(" ") and lines[n].strip():
-        n += 1
-    if n == 0:
+    if len(found) > 1:
+        raise SystemExit(f"helper {name}: declared {len(found)} times (ambiguous)")
+    m = found[0]
+    # a column-0 `where`, `termination_by`, `decreasing_by` or `|` continues the declaration
+    nxt = re.search(r"\n(?=\S)(?!(?:where|termination_by|decreasing_by)(?![\w.'!?])|\|)",
+                    m_src[m.end():])
+    end = m.end() + nxt.start() if nxt else len(m_src)
+    while end > m.end() and not m_src[end - 1].strip():
+        end -= 1  # trailing blank or comment-only lines stay
+    depth, pending, cut, kind, arms = 0, 0, None, None, False
+    for j in range(m.end(), end):
+        c = m_src[j]
+        if c in OPEN:
+            depth += 1
+        elif c in CLOSE:
+            depth -= 1
+        elif depth:
+            continue
+        elif (m_src.startswith("where", j) and not IDENT_CHAR.match(m_src[j - 1])
+              and not IDENT_CHAR.match(m_src[j + 5:j + 6])):
+            raise SystemExit(f"helper {name}: unrecognized proof form (`where`)")
+        elif not IDENT_CHAR.match(m_src[j - 1]) and STMT_ARMS.match(m_src, j):
+            arms = True  # a `match … with` or `fun |` in the statement: its `|` lines are arms
+        elif c == "\n" and EQN_LINE.match(m_src, j):
+            if arms:
+                continue
+            cut, kind = j, "equations"
+            break
+        elif BINDER.match(m_src, j) and not IDENT_CHAR.match(m_src[j - 1]):
+            pending += 1  # a `let`/`have` in the statement: its `:=` is not the proof's
+        elif m_src.startswith(":=", j):
+            if pending:
+                pending -= 1
+                continue
+            cut, kind = j, "term"
+            break
+    if cut is None:
+        raise SystemExit(f"helper {name}: unrecognized proof form (no `:=` and no equation)")
+    body = m_src[cut + (2 if kind == "term" else 0):end]
+    if not body.strip():
         raise SystemExit(f"helper {name}: empty proof")
-    return src[:start] + "  sorry\n" + "\n".join(lines[n:])
+    if re.search(r"(?<![\w.'!?])where(?![\w.'!?])", body):
+        raise SystemExit(f"helper {name}: unrecognized proof form (`where` after the proof)")
+    return src[:cut] + (" " if kind == "equations" else "") + ":= by\n  sorry" + src[end:]
 
 
 IMPORT = re.compile(r"^import\s+(\S+)\s*$")
@@ -287,6 +337,7 @@ OPEN, CLOSE = "([{⟨⦃", ")]}⟩⦄"
 BINDER = re.compile(r"(?:let|have|haveI|letI)\b")  # binders whose `:=` belongs to the statement
 IDENT_CHAR = re.compile(r"[\w.'!?]")
 EQN_LINE = re.compile(r"\n[ \t]*\|(?!\|)")  # an equation line `| pat => …`
+STMT_ARMS = re.compile(r"(?:match(?![\w.'!?])|fun\s*\|(?!\|))")  # arms in a statement (sorry_helper)
 
 
 def sorry_proofs(src: str):
@@ -547,7 +598,11 @@ def _main(argv):
         return 2
     draft = raw
     for h in spec.get("helpers", []):
-        draft = sorry_helper(draft, h)
+        try:
+            draft = sorry_helper(draft, h)
+        except SystemExit as e:  # never fall through: an unsorried or wrong helper is a harness error
+            print(f"{e} (harness error)")
+            return 2
     if isinstance(spec["draft"], list):
         if os.environ.get(KEEP_PROOFS) == "1":
             print(f"{KEEP_PROOFS}=1: rule 12 is OFF, proofs kept (self-test control only)")

@@ -291,9 +291,10 @@ def tZ : TCert5 := ⟨1, [], PC_F, default⟩
 -- `#holoIdx = genus` on a grid (gcd(n, d) = 1)
 #guard ((List.range 6).flatMap fun n => (List.range 9).map fun d => (n + 2, d + 2)).all fun nd =>
   Nat.gcd nd.1 nd.2 != 1 || (holoIdx nd.1 nd.2).length == supGenus nd.1 nd.2
--- scope: genus 5 and genus 6 are out; gcd ≠ 1 is out; genus 1 is in; a non-superelliptic curve is out
-#guard !inScope5 ⟨2, [ofList [-1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1], 0]⟩
-#guard !inScope5 ⟨3, [ofList [-1, 0, 0, 0, 0, 0, 0, -1], 0, 0]⟩
+-- scope: genus 5 and genus 6 are in (amendment H: they were out); gcd ≠ 1 is out; genus 1 is in;
+-- a non-superelliptic curve is out
+#guard inScope5 ⟨2, [ofList [-1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1], 0]⟩
+#guard inScope5 ⟨3, [ofList [-1, 0, 0, 0, 0, 0, 0, -1], 0, 0]⟩
 #guard !inScope5 ⟨3, [ofList [-1, 0, 0, -1], 0, 0]⟩
 #guard inScope5 ⟨3, [ofList [-1, 0, -1], 0, 0]⟩ && inScope5 ⟨2, [ofList [-1, 0, 0, -1], 0]⟩
 #guard !inScope5 ⟨3, [ofList [-1, 0, 0, 0, -1], ofList [0, 1], 0]⟩
@@ -412,7 +413,10 @@ def tag (r : G5Result) : String :=
 #guard tag (rischG5 (prodK cZ 7) iZ ⟨10⟩) == "noCertificate/10"
 #guard tag (rischG5 (prodT tZ) iZ ⟨10⟩) == "torsion/1"
 #guard tag (rischG5 (prodT tZ) iPA ⟨10⟩) == "noCertificate/10"
-#guard tag (rischG5 (prodK cPA 7) { iPA with C := ⟨2, [ofList [-1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1], 0]⟩ } ⟨10⟩) == "outOfScope"
+-- amendment H: genus 5 is in scope, so `iPA`'s data on `y² = x¹¹ + 1` reach the checker, which does not
+-- take them (was "outOfScope" before amendment H); the run still refuses `gcd(n, deg f) ≠ 1` (`y² = x⁴ + 1`)
+#guard tag (rischG5 (prodK cPA 7) { iPA with C := ⟨2, [ofList [-1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1], 0]⟩ } ⟨10⟩) == "noCertificate/10"
+#guard tag (rischG5 (prodK cPA 7) { iPA with C := ⟨2, [ofList [-1, 0, 0, 0, -1], 0]⟩ } ⟨10⟩) == "outOfScope"
 
 /-! ## Survivors of the first mutation run (v1, 2026-11-17): tests that separate each conjunct -/
 

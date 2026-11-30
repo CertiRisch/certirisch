@@ -134,7 +134,7 @@ def main():
             path = WORK / f"cert_{tag}.lean"
             path.write_text(HEADER + "\n" + decls + "\n" + thm + "\n")
             kst, ksecs, _, krc, _, kerr = run_limited(
-                ["lake", "env", "lean", str(path)], KERNEL_SECS)
+                ["lake", "env", "lean", str(path)], KERNEL_SECS, LEAN_RSS_MB)
             r["kernel_status"] = "ok" if (kst == "ok" and krc == 0) else (
                 kst if kst != "ok" else f"error: {kerr.strip()[:200]}")
             r["kernel_secs"] = round(max(ksecs - baseline, 0.0), 2)

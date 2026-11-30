@@ -1,0 +1,21 @@
+{
+ "draft": "Draft.lean",
+ "tests": [
+  "TestsBody.lean"
+ ],
+ "helpers": [],
+ "equivalent": {},
+ "required": {},
+ "mutants": [
+  {
+   "name": "M30 builder: the decomposition drops the levels below",
+   "old": "    let r := decompLv n lc\n",
+   "new": "    let r : List (Piece K × ℤ) × K := ([], (decompLv n lc).2)\n"
+  },
+  {
+   "name": "M36 builder: the sign of a log constant not absorbed",
+   "old": "  else if κ0 ^ 2 = 1 then",
+   "new": "  else if False then"
+  }
+ ]
+}

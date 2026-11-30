@@ -8,7 +8,8 @@
 #   1 (negative) an uncommitted `sorry` in a Risch/ file;
 #   2 (negative) a Risch/ file that Risch.lean does not import;
 #   3 (negative) a signed-off statement whose lemma has no `proved` row: bf12fef's error, replayed
-#     with bf12fef's statements file and bf12fef's RAT-6c row in today's lemma map, so every error
+#     from e20a78d (the branch tip bf12fef merged; bf12fef, an unpushed gate merge, was pruned by gc on
+#     2026-11-29, lead) with e20a78d's statements file and RAT-6c row in today's lemma map, so every error
 #     must be that file's (and, as its positive counterpart, passing with 7ad4843's fixed RAT-6c
 #     row). Only the row changes: until 2026-11-11 the case used 7ad4843's whole map, which broke
 #     when later statements files reached main (5608786, ADR 0014 R3, added Adr8/Adr14Statements);
@@ -17,6 +18,17 @@
 #   6 (positive) the honest copy passes;
 #   7 (positive, scope) a `proved` row naming a `Risch.` declaration that does not exist passes
 #     --text-only: the mode skips existence checks, so nobody mistakes it for the full check.
+#   8-9 (negative) the user-level hook copy stale, or not run by settings.json;
+#   10 (negative) the re-review's bypass `runIB` (ADR 0052 re-review M-1: a classical body behind
+#     `@[implemented_by fakeImpl]`, whose `#guard` tests `fakeImpl`) in a Risch/ file: the
+#     permanent control of check_no_implemented_by.py;
+#   11 (negative) `@[extern]`, inside a multi-attribute list, and `attribute [implemented_by …]`;
+#   12 (positive) the names only in comments, docstrings and strings (as Risch/FF/Poly.lean's
+#     docstring) pass;
+#   13-15 (negative) the ADR 0052 targeted check's cases D (a char literal '"') and E (a raw string
+#     with an inner quote) before the attribute, and variants (a `##` raw string, '\'', a '"' in an
+#     s! interpolant): each attribute reported at its line;
+#   16 (positive) its case G (the attribute text only inside a raw string), primes, bar"x": pass.
 set -u
 cd "$(dirname "$(readlink -f "$0")")/.."
 ROOT=$PWD
@@ -65,7 +77,9 @@ D=$(fresh unimported)
 printf 'theorem preflightOrphan : True := trivial\n' >"$D/Risch/PreflightOrphan.lean"
 expect unimported 1 'FAIL check_imports.py' $PF
 
-# 3. bf12fef replayed: its Test/Adr7Statements.lean with its RAT-6c row (before the fix) in today's
+# 3. bf12fef replayed through e20a78d, the branch tip it merged (bf12fef itself was pruned by gc on
+#    2026-11-29; e20a78d and 7ad4843 are kept referenced by refs/keep/test_preflight-rat6c-{before,fixed}, rule 12):
+#    its Test/Adr7Statements.lean with its RAT-6c row (before the fix) in today's
 #    lemma map fails, and only on that file; the same statements with 7ad4843's fixed RAT-6c row
 #    pass, so the row is the cause. Only the row is swapped, so later statements files (and their
 #    rows in today's map) do not affect the case.
@@ -82,19 +96,19 @@ lines[hits[0]] = row
 open(path, "w", encoding="utf-8").write("\n".join(lines))
 PY
 }
-D=$(fresh bf12fef)
-git show bf12fef:Test/Adr7Statements.lean >"$D/Test/Adr7Statements.lean"
-rat6c bf12fef
+D=$(fresh e20a78d)
+git show e20a78d:Test/Adr7Statements.lean >"$D/Test/Adr7Statements.lean"
+rat6c e20a78d
 if cmp -s notes/lemma-map.md "$D/notes/lemma-map.md"; then
-  echo "FAIL bf12fef: swapping in bf12fef's RAT-6c row changed nothing"; fails=$((fails + 1)); fi
-expect bf12fef-text-only 1 'Adr7Statements.lean: signed-off statement .*has no `proved` row' $LM
-# every error is bf12fef's (Test/Adr7Statements.lean): no unrelated failure satisfies this case
+  echo "FAIL e20a78d: swapping in e20a78d's RAT-6c row changed nothing"; fails=$((fails + 1)); fi
+expect e20a78d-text-only 1 'Adr7Statements.lean: signed-off statement .*has no `proved` row' $LM
+# every error is e20a78d's (Test/Adr7Statements.lean): no unrelated failure satisfies this case
 others=$(cd "$D" && $LM 2>&1 | grep '^error' | grep -vc 'Adr7Statements.lean: signed-off statement')
-if [ "$others" -eq 0 ]; then echo "ok   bf12fef-only-its-errors"
-else echo "FAIL bf12fef-only-its-errors: $others error(s) not about Adr7Statements.lean"; fails=$((fails + 1)); fi
-expect bf12fef-preflight 1 'FAIL check_lemma_map.py --text-only' $PF
+if [ "$others" -eq 0 ]; then echo "ok   e20a78d-only-its-errors"
+else echo "FAIL e20a78d-only-its-errors: $others error(s) not about Adr7Statements.lean"; fails=$((fails + 1)); fi
+expect e20a78d-preflight 1 'FAIL check_lemma_map.py --text-only' $PF
 rat6c 7ad4843
-expect bf12fef-fixed 0 'text-only check passed' $LM
+expect e20a78d-fixed 0 'text-only check passed' $LM
 
 # 4. a headline's rows removed
 D=$(fresh headline)
@@ -127,6 +141,86 @@ cp "$RISCH_HOOK_HOME/.claude/settings.json" "$T/settings.keep"
 printf '{"theme": "dark"}\n' >"$RISCH_HOOK_HOME/.claude/settings.json"
 expect hook-no-entry 1 'FAIL user-level hook' $PF
 cp "$T/settings.keep" "$RISCH_HOOK_HOME/.claude/settings.json"
+
+# 10. the re-review's runIB (ADR 0052 re-review M-1) in a Risch/ file, imported: pre-flight fails
+D=$(fresh implemented-by)
+cat >"$D/Risch/PreflightIB.lean" <<'LEAN'
+import Mathlib
+noncomputable def choiceBody (n : Nat) : Bool :=
+  haveI := Classical.propDecidable
+  if ∃ m, m * m = n then true else false
+def fakeImpl (_ : Nat) : Bool := false
+@[implemented_by fakeImpl] def runIB (n : Nat) : Bool := choiceBody n
+LEAN
+printf 'import Risch.PreflightIB\n' >>"$D/Risch.lean"
+expect implemented-by 1 'FAIL no implemented_by/extern' $PF
+expect implemented-by-names 1 'Risch/PreflightIB.lean:6: @\[implemented_by\]' python3 scripts/check_no_implemented_by.py
+
+# 11. @[extern] in a multi-attribute list, and the `attribute [...]` form, each reported
+D=$(fresh extern)
+cat >"$D/Risch/PreflightExt.lean" <<'LEAN'
+def g (n : Nat) : Nat := n
+@[inline, extern "lean_g"] def f (n : Nat) : Nat := n
+attribute [implemented_by g] Nat.succ
+LEAN
+printf 'import Risch.PreflightExt\n' >>"$D/Risch.lean"
+expect extern-list 1 'PreflightExt.lean:2: @\[extern\]' python3 scripts/check_no_implemented_by.py
+expect attribute-form 1 'PreflightExt.lean:3: @\[implemented_by\]' python3 scripts/check_no_implemented_by.py
+
+# 12. the names in comments, docstrings and strings only: passes
+D=$(fresh implemented-by-comments)
+cat >"$D/Risch/PreflightCmt.lean" <<'LEAN'
+/-- no `@[implemented_by f]` here /- nor @[extern "x"] -/ -/
+def h (n : Nat) : String := "@[implemented_by f]" -- @[extern "y"]
+LEAN
+printf 'import Risch.PreflightCmt\n' >>"$D/Risch.lean"
+expect implemented-by-comments 0 'no implemented_by/extern in Risch/' python3 scripts/check_no_implemented_by.py
+
+# 13-16: the ADR 0052 targeted check's text-scan cases (~/scratch/review-adr52v3/a/case{D,E}.lean;
+# lead, 2026-11-21). Case F (an attribute macro) is beyond any text scan: the Lean check catches it
+# (scripts/test_no_implemented_by_lean.py, which also runs D, E and G against the environment).
+D=$(fresh scan-cases)
+CASE="$D/Risch/PreflightCase.lean"
+scan() { expect "$1" "$2" "$3" python3 scripts/check_no_implemented_by.py; }
+# 13. D: a char literal '"' before the attribute (evaded the scan at 21296ecc)
+cat >"$CASE" <<'LEAN'
+def fakeImpl (_ : Nat) : Bool := false
+def q : Char := '"'
+@[implemented_by fakeImpl] def runD (n : Nat) : Bool := n == 4
+def s1 := "x"
+LEAN
+scan case-D-char-literal 1 'PreflightCase.lean:3: @\[implemented_by\]'
+# 14. E: a raw string with an inner quote before the attribute (evaded the scan at 21296ecc)
+cat >"$CASE" <<'LEAN'
+def fakeImpl (_ : Nat) : Bool := false
+def s2 := r#"a"b"#
+@[implemented_by fakeImpl] def runE (n : Nat) : Bool := n == 4
+def s3 := "c"
+LEAN
+scan case-E-raw-string 1 'PreflightCase.lean:3: @\[implemented_by\]'
+# 15. variants: a `##` raw string, the char literal '\'', a '"' inside an s! interpolant
+cat >"$CASE" <<'LEAN'
+def s := r##"a"#b"##
+@[implemented_by g] def f1 := 1
+def c : Char := '\''
+@[extern "x"] def f2 := 1
+def t := s!"{'"'}"
+@[implemented_by g] def f3 := 1
+def u := "v"
+LEAN
+scan raw-hash2 1 'PreflightCase.lean:2: @\[implemented_by\]'
+scan char-escaped-quote 1 'PreflightCase.lean:4: @\[extern\]'
+scan interpolant-char 1 'PreflightCase.lean:6: @\[implemented_by\]'
+# 16. G: the attribute text only inside a raw string passes (the scan's false positive at
+#     21296ecc); primes (x') and a string after an identifier ending in r (bar"x") do not lex as
+#     char literals or raw strings
+cat >"$CASE" <<'LEAN'
+def s := r#"x" @[implemented_by g] "y"#
+def x' := 1
+def bar := x' + 1
+def w := (bar"x", "@[extern \"q\"]")
+LEAN
+scan case-G-raw-string-text 0 'no implemented_by/extern in Risch/'
 
 if [ "$fails" -eq 0 ]; then
   echo "test_preflight: all cases ok"

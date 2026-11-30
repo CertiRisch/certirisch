@@ -1,0 +1,151 @@
+{
+ "draft": "/home/claude/scratch/adr54/v3/Draft.lean",
+ "tests": [
+  "/home/claude/scratch/adr54/v3/TestsBody.lean"
+ ],
+ "helpers": [
+  "checkEis_eisOf"
+ ],
+ "equivalent": {},
+ "required": {},
+ "mutants": [
+  {
+   "name": "M1 sqfreeQ: gcd tested against 0",
+   "old": "def sqfreeQ (T : PQ) : Bool := (CPolynomial.normXgcd T (CPolynomial.derivative T)).1 == 1",
+   "new": "def sqfreeQ (T : PQ) : Bool := (CPolynomial.normXgcd T (CPolynomial.derivative T)).1 != 0"
+  },
+  {
+   "name": "M2 superM1: squarefreeness dropped",
+   "old": "    | some T => sqfreeQ T\n    | none => false\n\n/-- **M1-D2.",
+   "new": "    | some T => true\n    | none => false\n\n/-- **M1-D2."
+  },
+  {
+   "name": "M3 superM1: G5's scope dropped",
+   "old": "  inScope5 C && match superF C with",
+   "new": "  match superF C with"
+  },
+  {
+   "name": "M4 eisOf: U = 1",
+   "old": "    ⟨T, -1, List.replicate C.n 0, g.2.1, g.2.2, 0, -1⟩",
+   "new": "    ⟨T, 1, List.replicate C.n 0, g.2.1, g.2.2, 0, -1⟩"
+  },
+  {
+   "name": "M5 eisOf: the Bezout pair swapped",
+   "old": "    ⟨T, -1, List.replicate C.n 0, g.2.1, g.2.2, 0, -1⟩",
+   "new": "    ⟨T, -1, List.replicate C.n 0, g.2.2, g.2.1, 0, -1⟩"
+  },
+  {
+   "name": "M6 eisOf: nonzero quotients",
+   "old": "    ⟨T, -1, List.replicate C.n 0, g.2.1, g.2.2, 0, -1⟩",
+   "new": "    ⟨T, -1, List.replicate C.n 1, g.2.1, g.2.2, 0, -1⟩"
+  },
+  {
+   "name": "M7 eisOf: v = 1",
+   "old": "    ⟨T, -1, List.replicate C.n 0, g.2.1, g.2.2, 0, -1⟩",
+   "new": "    ⟨T, -1, List.replicate C.n 0, g.2.1, g.2.2, 0, 1⟩"
+  },
+  {
+   "name": "M8 checkC01: closure under multiplication (c1) dropped",
+   "old": "  -- (c1) closure under multiplication\n  (List.range n).all (fun i => (List.range n).all fun j =>\n    leqN n (lscale dall (yreduce n C.low (lmul (num i) (num j))))\n      (lscale (lget B.den i * lget B.den j) ((List.range n).foldl (fun acc k =>\n        ladd acc (lscale (m3 c i j k * denExcept B n k) (num k))) [])))\n\n/-- `U / tᵉ`",
+   "new": "  true\n\n/-- `U / tᵉ`"
+  },
+  {
+   "name": "M9 mcDiag: the exponent below n raised by one",
+   "old": "uvec n (i + j) (pX ^ (a.getD (i + j) 0 - a.getD i 0 - a.getD j 0))",
+   "new": "uvec n (i + j) (pX ^ (a.getD (i + j) 0 - a.getD i 0 - a.getD j 0 + 1))"
+  },
+  {
+   "name": "M10 mcDiag: the wrap-around without the division by t^e",
+   "old": "uvec n (i + j - n) (pshift U (a.getD i 0 + a.getD j 0 - a.getD (i + j - n) 0))",
+   "new": "uvec n (i + j - n) U"
+  },
+  {
+   "name": "M11 infA: r off by one",
+   "old": "(List.range C.n).map fun i => i * (C.n * C.infExp - T.natDegree) / C.n",
+   "new": "(List.range C.n).map fun i => i * (C.n * C.infExp - T.natDegree + 1) / C.n"
+  },
+  {
+   "name": "M12 checkSuppP: superM1 dropped",
+   "old": "  superM1 C && checkC01 C (powB C.n) (mcPow C) && checkC01 C.atInf (biInf C) (mcInf C) &&",
+   "new": "  checkC01 C (powB C.n) (mcPow C) && checkC01 C.atInf (biInf C) (mcInf C) &&"
+  },
+  {
+   "name": "M13 checkSuppP: the infinity fibre unchecked",
+   "old": "s.fins.all (checkFibre C (powB C.n)) && checkFibre C.atInf (biInf C) s.inf && s.inf.π == pX &&",
+   "new": "s.fins.all (checkFibre C (powB C.n)) && s.inf.π == pX &&"
+  },
+  {
+   "name": "M14 checkPrinP: mc = default (review H-1's forgery)",
+   "old": "  let mc := mcPow C\n",
+   "new": "  let mc : MaxCert := default\n"
+  },
+  {
+   "name": "M15 iroot: no perfect-power test",
+   "old": "  if r ^ n = a then some r else none",
+   "new": "  some r"
+  },
+  {
+   "name": "M16 ratRoot: even roots of negatives",
+   "old": "    if n % 2 = 1 then (ratRoot.pos n (-q)).map (- ·) else none",
+   "new": "    (ratRoot.pos n (-q)).map (- ·)"
+  },
+  {
+   "name": "M17 upper: y⁰ kept",
+   "old": "{ inp with num := 0 :: inp.num.drop 1 }",
+   "new": "{ inp with num := inp.num }"
+  },
+  {
+   "name": "M18 isMonoZ: the zero polynomial accepted",
+   "old": "def isMonoZ (P : PQ) : Bool := P != 0 && (List.range P.natDegree).all fun i => P.coeff i == 0",
+   "new": "def isMonoZ (P : PQ) : Bool := (List.range P.natDegree).all fun i => P.coeff i == 0"
+  },
+  {
+   "name": "M19 basePt: the nonzero test dropped",
+   "old": "      if T.eval x₀ = 0 then none else",
+   "new": "      if False then none else"
+  }
+ ],
+ "prop_mutants": [
+  {
+   "name": "P1 S1: rational residues dropped",
+   "old": "def S1 (inp : AlgInput) : Prop := superM1 inp.C = true ∧ inp.den ≠ 0 ∧ RationalResidues inp",
+   "new": "def S1 (inp : AlgInput) : Prop := superM1 inp.C = true ∧ inp.den ≠ 0"
+  },
+  {
+   "name": "P2 RationalResidues: residues in Ck (vacuous)",
+   "old": "    p.res R.gVal ∈ Set.range (algebraMap ℚ Ck)\n\n/-- **M1-D3.",
+   "new": "    p.res R.gVal ∈ (Set.univ : Set Ck)\n\n/-- **M1-D3."
+  },
+  {
+   "name": "P3 curveService: another producer",
+   "old": "  produce := eisOf\n",
+   "new": "  produce := fun _ => default\n"
+  },
+  {
+   "name": "P4 resRational: quadratic factors of the upper R(Z) accepted",
+   "old": "(factorQ (resPoly (upper inp))).all fun fe => fe.1.natDegree == 1\n",
+   "new": "(factorQ (resPoly (upper inp))).all fun fe => fe.1.natDegree ≤ 2\n"
+  },
+  {
+   "name": "P5 S10: residue-freeness dropped",
+   "old": "def S10 (inp : AlgInput) : Prop := superM1 inp.C = true ∧ inp.den ≠ 0 ∧ ResidueFree inp",
+   "new": "def S10 (inp : AlgInput) : Prop := superM1 inp.C = true ∧ inp.den ≠ 0"
+  },
+  {
+   "name": "P6 ResidueFree: rational instead of zero",
+   "old": "    [Algebra Ck L] [CharZero L] (R : AlgReal inp Ck L) (p : DPlace Ck L), p.res R.gVal = 0\n",
+   "new": "    [Algebra Ck L] [CharZero L] (R : AlgReal inp Ck L) (p : DPlace Ck L), p.res R.gVal ∈ Set.range (algebraMap ℚ Ck)\n"
+  },
+  {
+   "name": "P7 resZero: R(Z) of the whole input (M-2)",
+   "old": "def resZero (inp : AlgInput) : Bool := isMonoZ (resPolyQ inp) && isMonoZ (resPoly (upper inp))",
+   "new": "def resZero (inp : AlgInput) : Bool := isMonoZ (resPolyQ inp) && isMonoZ (resPoly inp)"
+  },
+  {
+   "name": "P8 S1b: the base point not required",
+   "old": "def S1b (inp : AlgInput) : Prop := S1 inp ∧ (basePt inp.C).isSome = true",
+   "new": "def S1b (inp : AlgInput) : Prop := S1 inp"
+  }
+ ],
+ "prop_survivors": {}
+}
