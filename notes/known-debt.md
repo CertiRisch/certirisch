@@ -561,7 +561,7 @@ entry.
 - **Found by:** debt 21's T1 for S5–S8 and the closure measurement (`~/scratch/d21s8/closure.py`),
   2026-11-28; recorded at the lead's request.
 
-## 29. Flake: `run_limited_rusage` can lose the CPU time of a run that ended normally
+## 29. Flake: `run_limited_rusage` can lose the CPU time of a run that ended normally (resolved)
 
 - **What:** `run_limited_rusage` returned CPU time `None` for a command that ran normally (status
   `ok`, exit 0, 1.01 s), so `test_cpu_secs_counts_cpu_not_wall` failed in a gate (record
@@ -582,4 +582,6 @@ entry.
   negative control: the class without the override loses the rusage on the same path. A
   repetition case is `test_cpu_secs_never_lost_on_short_runs`.
 - **Found by:** gate record `f2cd96a9` (2026-11-29); recorded at the lead's request.
-- **Pending:** the fix is on branch `proclimit-rusage`, gated on its own.
+- **Resolved:** by the suggested fix, on branch `proclimit-rusage` (gated on its own): its merge
+  to `main` carries this line. The new cases fail on the unfixed `proclimit.py`
+  (`test_poll_keeps_rusage`: `AssertionError: (0, None)`).
