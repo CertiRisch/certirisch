@@ -1193,6 +1193,7 @@ import Risch.AlgC.M2.RB.Sanity
 import Risch.AlgC.M2.RB.Avg
 import Risch.AlgC.M2.RB.ResFactors
 import Risch.AlgC.M2.RB.Psi
+import Risch.AlgC.M2.RB.PsGen
 
 /-!
 # Risch: a verified integration procedure
