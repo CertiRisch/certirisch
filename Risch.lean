@@ -1157,6 +1157,7 @@ import Risch.AlgC.M2.Hensel
 import Risch.AlgC.M2.Scale
 import Risch.AlgC.M2.Kummer
 import Risch.AlgC.M2.Realiz
+import Risch.AlgC.M2.Bridges
 
 /-!
 # Risch: a verified integration procedure
