@@ -1,10 +1,12 @@
 {
- "draft": "/home/claude/scratch/adr58/v2/AppA.lean",
+ "draft": "/home/claude/scratch/adr58/v3/AppA.lean",
  "tests": [
-  "/home/claude/scratch/adr58/v2/TestsAll.lean"
+  "/home/claude/scratch/adr58/v3/TestsAll.lean"
  ],
  "helpers": [],
- "equivalent": {},
+ "equivalent": {
+  "T38": "factorQ's factors are monic (factorQ_spec), so the normalization by the inverse leading coefficient is the identity (review 2's X9, argued equivalent there)"
+ },
  "mutants": [
   {
    "name": "T1 toR2: notElementary becomes a refusal (review X1)",
@@ -150,6 +152,93 @@
    "name": "T29 psiBlockNF: trace of z^m dropped",
    "old": "trQ (NF.gen ^ m * ts[l]!)",
    "new": "trQ (ts[l]!)"
+  },
+  {
+   "name": "T30 ratPart2: rational log coefficients doubled (review 2 X1)",
+   "old": "(pC cu.1, zPolyAElt (CPolynomial.C cu.2))",
+   "new": "(pC (2 * cu.1), zPolyAElt (CPolynomial.C cu.2))"
+  },
+  {
+   "name": "T31 ratPart2: rational log argument squared (review 2 X2)",
+   "old": "(pC cu.1, zPolyAElt (CPolynomial.C cu.2))",
+   "new": "(pC cu.1, zPolyAElt (CPolynomial.C (cu.2 * cu.2)))"
+  },
+  {
+   "name": "T32 ratPart2: root-sum argument S(z) replaced by S(0) (review 2 X3)",
+   "old": "[(pX, zPolyAElt rs.S)]",
+   "new": "[(pX, zPolyAElt (CPolynomial.C (rs.S.coeff 0)))]"
+  },
+  {
+   "name": "T33 primeOKRB: degree-1 prime of K_i not required (review 2 X4)",
+   "old": "primeOKB n f gw x₀ y₀ p && Risch.GC.K.isDegOnePrime P 1 p",
+   "new": "primeOKB n f gw x₀ y₀ p"
+  },
+  {
+   "name": "T34 primeOfRB: p = B allowed (review 2 X5)",
+   "old": "B + 1 + i).find? ok",
+   "new": "B + i).find? ok"
+  },
+  {
+   "name": "T35 boundNF: modulus coordinates dropped (review 2 X6)",
+   "old": "ratBound ((List.range P.d).map (fun k => P.lowerCoeffNat k) ++",
+   "new": "ratBound ([] ++"
+  },
+  {
+   "name": "T36 precPK: precision at infinity dropped (review 2 X7)",
+   "old": "s.inf.places.all fun w => decide (w.e * C.infExp * (C.n - 1) < w.ys.length)",
+   "new": "s.inf.places.all fun w => true"
+  },
+  {
+   "name": "T37 clearExpK: -1 dropped (review 2 X8)",
+   "old": "(((wd.1.e : ℤ) - 1 - wd.2) / (wd.1.e : ℤ)).toNat).foldl max 0\n\n/-- **M2-D23",
+   "new": "(((wd.1.e : ℤ) - wd.2) / (wd.1.e : ℤ)).toNat).foldl max 0\n\n/-- **M2-D23"
+  },
+  {
+   "name": "T38 resFactors: not made monic (review 2 X9)",
+   "old": "(factorQ (resPoly (upper (red inp)))).map fun fe => CPolynomial.C (fe.1.leadingCoeff)⁻¹ * fe.1",
+   "new": "(factorQ (resPoly (upper (red inp)))).map fun fe => fe.1"
+  },
+  {
+   "name": "T39 psiSystem: last equation per factor dropped (review 2 X10)",
+   "old": "    let blks := (List.range n).map fun i => psiBlock F (Rs.getD i 0) Rj\n    for l in [0:dj] do",
+   "new": "    let blks := (List.range n).map fun i => psiBlock F (Rs.getD i 0) Rj\n    for l in [0:dj - 1] do"
+  },
+  {
+   "name": "T40 checkPsi: zero linear maps not required (review 2's H-1)",
+   "old": "(!(Rs.any fun R => decide (2 ≤ R.natDegree)) ||",
+   "new": "(true ||"
+  },
+  {
+   "name": "T41 psiOf: linear columns not zeroed (review 2's H-1)",
+   "old": "if zs.contains c then 0 else row.getD c 0",
+   "new": "row.getD c 0"
+  },
+  {
+   "name": "T42 linCols: offset as the factor index (review 2's H-1)",
+   "old": "ds.getD i 0 == 1).map fun i => ((ds.take i).map fun d => d * d).sum",
+   "new": "ds.getD i 0 == 1).map fun i => i"
   }
- ]
+ ],
+ "required": {
+  "T35": {
+   "statements": [
+    "hint_sepRed_of_boundNF"
+   ],
+   "hypothesis": "M2-S23's hp : boundNF P s f < R.p: without P's modulus coordinates, z need not be p-integral at a prime past the bound (review 2's X6)"
+  },
+  "T36": {
+   "statements": [
+    "prinOfK_spec",
+    "precPK_supportNK"
+   ],
+   "hypothesis": "M2-S11K's hp : precPK C s m = true: the precision at infinity (w.e·infExp·(n − 1) < |ys|), which prinOf_spec's precP has and the L(D) system at the place at infinity reads (review 2's X7)"
+  },
+  "T37": {
+   "statements": [
+    "prinOfK_spec",
+    "precPK_supportNK"
+   ],
+   "hypothesis": "M2-S11K's hp : precPK C s m = true through clearExpK: M1-D13p's clearing exponent ⌈(−d − e + 1)/e⌉ needs the −1 (review 2's X8)"
+  }
+ }
 }

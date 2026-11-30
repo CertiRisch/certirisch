@@ -1,11 +1,30 @@
 # ADR 0058 part B: Milestone 2: number-field residues (R-B)
 
-- **Status:** **draft v2** (2026-11-30, documentation only), for the lead's review brief. v2 answers
-  the review of v1 (`notes/reviews/2026-11-28-adr58.md`; findings H-1, H-2, M-1, M-4–M-6, L-1, L-2,
+- **Status:** **draft v3** (2026-11-30, documentation only), for the lead's confirmation. v3 answers
+  review 2 (of v2: `notes/reviews/2026-11-30-adr58b.md`), every finding as the lead decided (§11b,
+  §0). Not signed off. v2's status, kept:
+- **v2** (2026-11-30) answered the review of v1 (`notes/reviews/2026-11-28-adr58.md`; findings H-1, H-2, M-1, M-4–M-6, L-1, L-2,
   L-5, L-7, as listed in the lead's decision, part A §9c) and applies the call-site generality sweep
   to every part B text (the lead, 2026-11-30: §10). Every new statement has a Lean text, type-checked
   against `main` (Appendix A, §12); the computable definitions are machine-checked (Appendix B).
   Not signed off.
+- **What v3 changes** (§0 lists each finding):
+  1. **H-1 (linear factors):** when some residue factor is nonlinear, `ψ`'s linear-factor maps are
+     `0` (`checkPsi` requires it, `psiOf` produces it, M2-S12c), so log blocks, divisors and torsion
+     tests are per **nonlinear** factor only (M2-D17, M2-S17's `hu`, M2-S16). Corpus entry
+     1.1.2.4:1595's zero-linear reconstruction is a guard.
+  2. **H-2:** the precision link (`supportNK`, `precNK`, M2-S11Ka `precPK_supportNK`, M2-S11Kb
+     `wdivFunK_fibreOfNK` with the `SuppFacts` transfer), the R-B prime's spec (M2-S22b
+     `primeOfRB_spec`), and D1's prime over the compositum (M2-S20 strengthened, M2-D26
+     `degOneOfσ`, M2-S20b: TD-S's hypotheses at `(x₀, ι₂ α)`).
+  3. **M-1:** `ordRedK_sound`/`complete`, `prinOfK_spec`, `hint_sepRed_of_boundNF` take "`C` is the
+     base change of a `superM1` curve"; `scripts/check_k_hyps.py` now also compares the facts that a
+     ℚ original's check hypotheses imply (`checkSuppP`'s `superM1`), on branch
+     `check-k-hyps-implied` (trust base, for sign-off: §9.9).
+  4. **M-2** `divBCK_spec`, `exists_place_overK`; **M-3** `primeOKRB`/`primeOfRB` guards; **M-4**
+     `ratPart2`'s content guarded, X6–X8 listed as required; **L-1** §4.4's existence argument
+     restricted to `W_ρ = V^{H_ρ}`; **L-2** an `ordRedK` proxy timed in B2; **L-3** `iB` and the
+     rational-residue path's remainder (M2-S18); **L-4** the text fixes.
 - **Route (a) is done** (part A, `0058-partA-route-a.md`: complete, `completeOn_A : CompleteOn S1
   integrateA`, merged `d996e90`). v1's route (a) texts (its §3 and A.3) are superseded and removed
   here; part B builds on `integrateA`.
@@ -27,7 +46,26 @@
   the K-side TD-S `torsion_iff_red_bK` with A1–A3).
 
 
-## 0. Resolution of the review's findings
+## 0. Resolution of review 2's findings (v3)
+
+Review 2: `~/scratch/review-adr58b/REPORT.md` (copied, with the provenance check, into
+`notes/reviews/2026-11-30-adr58b.md`). The lead's decision (§11b): all findings.
+
+| finding | resolution in v3 |
+|---|---|
+| H-1 (linear residue factors next to nonlinear ones have no chain) | `checkPsi` (M2-D11c) requires every linear factor's map `0` when some factor is nonlinear; `psiOf` (M2-D11d) zeroes those columns (`linCols`); M2-S12 (existence) now gives zero linear maps (§4.4: a rational root lies in every `W_ρ`); **M2-S12c `checkPsi_linear_zero`**; `logBlocks` (M2-D17), M2-S17's `hu` and the torsion tests (M2-S16) range over nonlinear factors only. Failure-site row "linear factors' divisors read as milestone 1's"; degenerate rows (all linear; mixed); guards: 1595's zero-linear reconstruction (`[[0], [1 + 3z, 0], [0, 2z/3, 0], [0]]`, the review's) and its negative control, `psiOf` on 1595 and on `1, √2, 1 ± √2`, v2's nonzero-linear `ψ` now rejected. Mutants T40–T42 |
+| H-2 (precision link; the prime's spec; D1's `σ`-extension) | **M2-D25 `supportNK`**, **M2-D25b `precNK`** (M1's `precN`), **M2-S11Ka `precPK_supportNK`**, **M2-S11Kb `wdivFunK_fibreOfNK`** (with the `SuppFacts` transfer); `checkMults_smul` over `K` is built (`Risch.GC.K.checkMults_scaleM`). **M2-S22b `primeOfRB_spec`** (as part A's `primeOfA_spec`: `B < p`, prime, `primeOKB`, the degree-1 test, and at `nfAt P p` a realizing `σ`, `goodRed5K`, `pIntK x₀`, `pUnitK y₀`, `leftInvPK`). **M2-S20** strengthened (every `σ` with `Yⁿ − a` split in `ℚ_p` extends to `σ'` on the compositum, `σ'(ι₂ α)ⁿ = a`), **M2-D26 `degOneOfσ`**, **M2-S20b `tdsHyps_compositum`** (TD-S's hypotheses over `K'` at `(x₀, ι₂ α)`). The H-1 tail: L-3 |
+| M-1 (K texts short of `superM1`) | `ordRedK_sound`, `ordRedK_complete`, `prinOfK_spec`, `hint_sepRed_of_boundNF`: `(C₀ : Curve) (hS : superM1 C₀ = true) (hC : C = C₀.baseChange K)` (the call sites' shape; chosen over `hgcd`/`hg`, which are `inScope5`, because `superM1` is `inScope5` and `sqfreeQ T`, and the ℚ originals take it whole). `check_k_hyps.py` extended (implied facts; candidates by dropping `K` per name segment); control: on v2 it reports M-1 (§9.9) |
+| M-2 (`divBCK` unpinned) | **M2-S7Kc `divBCK_spec`** (`divBCK D Q' = e·D(Q)` over a place `Q` with index `e`), **M2-S7Kd `exists_place_overK`**; failure-site row "`divBCK` vacuous" |
+| M-3 (prime test and search) | M2-S22b (H-2); guards: `primeOKRB` at `ℚ(√2)` passes at 7, 17, 23, 31, 41, 47 only below 60 (degree-1 primes, `p ≡ ±1 mod 8`), fails at 5, 13 where `primeOKB` passes (X4); the search from `B = 7` answers 17, not 7 (X5); failure-site row |
+| M-4 (H-1's content untested) | guards: `1/(x² − 2)`'s block argument `x − 4z`; `1/((x − 1)(x² − 2))` (`iL`): `v₀ = 0`, rational log `(−1, x − 1)` and block `z² − z + 1/8` with argument `x + 2 − 4z`, `solveRest2` answers. X1–X5, X10 are T30–T34, T39 (caught); X6–X8 (T35–T37) listed as required by M2-S23 and M2-S11K/S11Ka; X9 (T38) equivalent |
+| L-1 (`E ∉ End_G(V)`) | §4.4 and M2-S12's text: `ψᵢ` restricted to `W_ρ = V^{H_ρ}`; then `E ∈ End_G(V)` |
+| L-2 (T11 on sextic entries) | B2 times an `ordRedK` proxy (part A's built K-side reduction) on one sextic entry before B3 is committed to (§6, §7) |
+| L-3 (the residue branch's H-1 tail) | M2-S18's text names both uses: R-B's blocks, and the rational-residue path's one block `(z, [(a, u)])`; `resBranch2`'s text; `iB` in §9.2 (guards: part A refuses it, `ratCert` none, upper factors linear, `resPolyQ` quadratic) and §9.5 (B4) |
+| L-4 (text fixes) | M2-S21 on `upper (red inp)`; M2-S19K's `coord` without `sorry` in the statement (`if hk : k < d then … else 0`); §3: the remainder's rational part is `v₀′ − (Σ blockVal)₀`, residue-free |
+
+
+## 0b. Resolution of review 1's findings (v2)
 
 | finding | resolution in v2 |
 |---|---|
@@ -100,13 +138,19 @@ sums `Σ_{R(α)=0} α·log S(α)` (`R ∈ ℚ[z]` squarefree by `rootOkG`'s Béz
 - **M2-S15 `ratPart2_sound`:** in every realization, the blocks' `μ` are monic irreducible, every
   denominator and every `S(α)` is nonzero (`S·A − B = R·Q`, `B ≠ 0`), and `g₀ = (v₀)′ + Σ blockVal`.
 - **M2-D14b `ratLd2`, M2-S15b:** `g₀ − (v₀)′ ∈ ℚ(x)`, computed; the remainder (§4.6) subtracts it,
-  so the remainder's rational part is `(v₀)′`, residue-free, and `ratCert` answers on it.
+  so the remainder's rational part is `(v₀)′ − (Σ blockVal)₀` (v3, review 2's L-4; v2 said `(v₀)′`):
+  still residue-free, since the `y⁰` part of the log blocks has residue
+  `(1/n)·Σ_ζ res_{σ_ζ P}(g_up) = 0` at every place, so `ratCert` answers on it.
 - **The branches:** `solveRest2` uses `ratPart2` where `ratCert` is `none`; `resBranch2`'s tails use
   `ratLd2` in place of `rc.logs` in the remainder and `ratPart2`'s blocks in the answer.
 
 **Example** (Appendix B): `ratPart2 (1/(x² − 2))` has the block `(z² − 1/8, [(z, ·)])`: residues
 `±1/(2√2)`, i.e. `Σ_{ρ² = 1/8} ρ·log S(ρ)`; `solveRest2` answers `integral` with blocks `[z, z² − 1/8]`.
 With `v₀ ≠ 0` (`g₀ = 1/(x² − 2) + 1/x²`): `v₀ = −1/x`, `ratLd2 = 1/(x² − 2)` (`#guard`s).
+**Content (v3, review 2's M-4):** the block's argument is `x − 4z` (at `ρ = 1/(2√2)`, `4ρ = √2`); on
+`1/((x − 1)(x² − 2))` (a rational log and a root sum together) `ratPart2` gives `v₀ = 0`, the
+rational log `(−1, x − 1)` and the block `z² − z + 1/8` with argument `x + 2 − 4z` (`x ∓ √2` at
+`ρ = (2 ± √2)/4`); all `#guard`ed.
 
 **Not in the corpus:** S0-ii's scan found no corpus entry whose `g₀` has irrational residues (every
 `resPolyQ` there has degree 0). H-1 is a soundness-of-the-headline fix, not a coverage gain.
@@ -151,11 +195,27 @@ for `c_{i,k} ∈ ℚ[z]/(Rᵢ)` such that **`E(v) := Σᵢ Σ_{Rᵢ(ρ)=0} ψᵢ
 `E(res_P) = res_P` (M2-S17: `ord_P u_{i,k}(ρ) = N·m·coord_k^{(ρ)}(π_ρ(res_P))` by M2-S8b and
 M2-S19K).
 
-**Existence (M2-S12, L-7's averaging).** `E` is `G`-equivariant for every choice of `ψ`, and lies in
-`End_G(V)`. With the trace form `⟨A, B⟩ = tr_V(AB)`, nondegenerate on the semisimple algebra
-`End_G(V)` (characteristic 0), a `B ∈ End_G(V)` orthogonal to every averaged `ψᵢ ∘ π_{ρᵢ}` has
-`π_{ρᵢ} B π_{ρᵢ} = B π_{ρᵢ} = 0` (B commutes with `H_{ρᵢ}`), so `B` kills `V^{H_{ρᵢ}}` ∋ `ρᵢ` and,
-equivariantly, every root: `B = 0`. So the identity is in the span: some `ψ` gives `E = id`.
+**Existence (M2-S12, L-7's averaging; v3: review 2's L-1 and H-1).** `E` is `G`-equivariant for
+every choice of `ψ`, as a map `V → Ω`; it need not map `V` into `V` (review 2's L-1, `gp/endg.gp`:
+`R = z³ − 2`, `ψ(z) = z²`, `E(∛2) = (3/2)·∛4 ∉ V`; v2 said `E ∈ End_G(V)`, which is false). So
+restrict to `ψᵢ` that map `W_ρ = V^{H_ρ} = V ∩ ℚ(ρ)` into itself (extended to `Kᵢ` arbitrarily; `E`
+reads `ψᵢ` only on `π_ρ(V) = W_ρ`); then `E ∈ End_G(V)`. With the trace form `⟨A, B⟩ = tr_V(AB)`,
+nondegenerate on the semisimple algebra `End_G(V)` (characteristic 0), a `B ∈ End_G(V)` orthogonal to
+every `E` built from one `ψ ∈ End_ℚ(W_ρ)` at a root `ρ` of a **nonlinear** `Rᵢ` has
+`tr(π_ρ B ψ) = 0` for all such `ψ`, so `B|_{W_ρ} = 0` (`B` commutes with `H_ρ`, so preserves `W_ρ`,
+where `π_ρ` is the identity). So `B` kills each nonlinear root and each rational root (a rational root
+lies in every `W_ρ`), so `V`: `B = 0`. So the identity is in the span of the `E`s built from
+nonlinear factors alone: **some `ψ` with every linear factor's map `0` gives `E = id`** (needs at
+least one nonlinear factor; with every factor linear the input is `S1`, part A's).
+
+**Linear factors (v3, review 2's H-1).** A linear factor `z − r` has `Kᵢ = ℚ` and functional `π_r`, the
+ℚ-average (`π_r(√2) = 0`, `π_r(1 + √2) = 1`): its divisor `Σ_P π_r(res_P)·P` is not milestone 1's
+`Σ res_P·P`, and v2 gave it no text while `psiOf` gave linear factors nonzero maps (`ψ₁ = 2` on
+1595, review's `P4.lean`). v3 removes the need: `checkPsi` requires the linear maps `0` when some
+factor is nonlinear (M2-D11c), `psiOf` solves with those columns zeroed (M2-D11d, `linCols`; M2-S12
+makes the restricted system consistent), and **M2-S12c** states that a passing `cs` then gives every
+linear factor the map `0`. So blocks, divisors, the order and principality searches, and the torsion
+tests are per nonlinear factor (M2-D17, M2-S17, M2-S16).
 
 **The algorithm (M2-D11b–d).** Unknowns: the matrices of `ψᵢ` (`Σ dᵢ²` rationals). Equations: for
 each factor `j` with root `β_j` and each `l < d_j`, `Tr_{K_j/ℚ}(w^l·E(β_j)) = Tr_{K_j/ℚ}(w^l·β_j) =
@@ -176,7 +236,10 @@ irreducible `Rᵢ`, `psiOf` answers and passes (M2-S12 makes the system consiste
 
 **Machine-checked (Appendix B):** `psiOf … [z² − 2, z² − 2z − 1] = some [[1/2, z/2], [0, 0]]` (the
 review's `√2`, `1 + √2`: checked by hand, `E(a + b√2) = 2·(1/2)·a + 2·(1/2)·√2·b`); passing answers
-on `±√2`, on `1, √2, 1 + √2`, on an `S₃` cubic, and on corpus entry 1.1.2.4:1595; negative controls
+on `±√2`, on an `S₃` cubic; with linear factors (v3): `psiOf` on `1, √2, 1 ± √2` is
+`[[0], [1/2, z/2], [0, 0]]` and on 1.1.2.4:1595 `[[0], [1 + 3z, 0], [0, 2z/3, 0], [0]]` (review 2's,
+`E = id` checked there in PARI/GP), v2's hand-checked `[[1], [0, z/2], [0, 0]]` (trace equations
+solved, linear map nonzero) rejected, and the all-linear `z − 1, z` answered (`Σ cᵢ = 1`); negative controls
 (zero maps, a wrong `ψ₁`, a short list, an over-long inner list, a non-canonical `1/2 + (z² − 2)`), the
 adversarial `1/2 + z²` (its low coefficients solve the equations, which read only those, but
 `cval √2` reads `5/2`: the degree check rejects it), and a reducible `z² − 1` (no answer; no `cs`
@@ -212,7 +275,8 @@ alone, but could once `ordRedK` and `prinOfK` over two sextic fields are added. 
 
 ### 4.5 R-B's chain (H-2): one Lean text per link
 
-As milestone 1's (M1-S9 → S25 → S12ᵇ → S10/S10s → S11), per nonlinear factor `i` and coordinate `k`:
+As milestone 1's (M1-S9 → S25 → S12ᵇ → S10/S10s → S11), per **nonlinear** factor `i` (linear factors'
+maps are `0`: M2-S12c) and coordinate `k`. v3's additions are marked.
 
 | link | statement (Appendix A) | ℚ original | what it gives |
 |---|---|---|---|
@@ -224,26 +288,45 @@ As milestone 1's (M1-S9 → S25 → S12ᵇ → S10/S10s → S11), per nonlinear 
 | the "only if", assembled | **M2-S16 `torsion_of_elementary`** | M1g-b case (b) | elementary ⇒ `Δ_{i,k}` torsion |
 | TD-S over `Kᵢ` | part A's **`torsion_iff_red_bK`** at `K = Kᵢ` (built) | M1-S12ᵇ | torsion ⟺ `N·Δ` principal, `N` from the reduction |
 | the order over `Kᵢ` | **M2-D13 `ordRedK`, M2-S10sK, M2-S10K** | M1-S10s, M1-S10 | `N·Δ̄` principal on the reduced curve; the search answers |
+| the support at precision `N·m` (v3) | **M2-D25 `supportNK`, M2-D25b `precNK`, M2-S11Ka `precPK_supportNK`, M2-S11Kb `wdivFunK_fibreOfNK`**; `Risch.GC.K.checkMults_scaleM` (built) | `supportN`, `precP_supportN`, `wdivFun_fibreOfN`, `checkMults_smul` | `prinOfK_spec`'s `SuppFacts`, `checkMults` and `precPK` at `N·m` |
 | principality over `Kᵢ` | **M2-D16 `prinOfK`, M2-S11K** | M1-S11 `prinOf_spec` | a certificate iff principal |
-| the prime | **M2-D15/15b/15c, M2-S22, M2-S22a** | M1-S23ᵇ, part A's M1-S23ᵃ | a degree-1 prime of `Kᵢ` with D5's conditions, past every bound |
+| the prime | **M2-D15/15b/15c, M2-S22, M2-S22a; M2-S22b `primeOfRB_spec` (v3)** | M1-S23ᵇ, part A's M1-S23ᵃ, `primeOfA_spec` | a degree-1 prime of `Kᵢ` with D5's conditions, past every bound; at `nfAt P p`, TD-S's hypotheses |
+| linear factors (v3) | **M2-S12c `checkPsi_linear_zero`** | — | no block, divisor or test for linear factors |
 | `hint`, `hsep`, precision over `K` | **M2-D21–D24, M2-S23** | amendment E items 4, 6; M1-D13p | the run's prime past `boundNF` meets them |
-| reconstruction | **M2-S12, M2-S12a, M2-S12b** | — (§4.4) | `E = id` on `V` |
+| reconstruction | **M2-S12, M2-S12a, M2-S12b** | — (§4.4) | `E = id` on `V`, linear maps `0` |
 | the blocks carry the residues | **M2-D17 `logBlocks`, M2-S17** | M1's log term (G3) | the remainder is residue-free |
 | the remainder over ℚ | **M2-D18 `remBlocks`, M2-S18** | M1's `remB2`, `gVal_rem`; GI5b's `ldTrace` | its value, so M1⁰'s path decides it |
 | the rational part | **M2-S15, M2-S15b** (§3) | M1g-a G1 | `g₀`'s blocks |
 
 New definitions a statement depends on (sign-off with this ADR, bodies given now): `embRK`
 (M2-D19, `embR` over `K` through `τ`), `DOverK` (M2-D20), `HintK`, `SepRedK`, `precPK`, `boundNF`,
-`resField`, `reconE`/`psiAt`/`coordAt`, `checkPsi`. Bodies owed with their stage (Q3 as v1): `resDivNF`,
-`ordRedK`, `prinOfK`, `logBlocks`, `remBlocks` (each read by a statement that pins its meaning:
-M2-S19K, M2-S10K/S10sK, M2-S11K, M2-S17, M2-S18), `resBranch2`, `divBCK`.
+`resField`, `reconE`/`psiAt`/`coordAt`, `checkPsi`; v3: `linCols` (read by `psiOf`, untrusted),
+`precNK` (`precN`), `degOneOfσ` (proof only). Bodies owed with their stage (Q3 as v1): `resDivNF`,
+`ordRedK`, `prinOfK`, `logBlocks`, `remBlocks`, v3's `supportNK` (each read by a statement that pins
+its meaning: M2-S19K, M2-S10K/S10sK, M2-S11K, M2-S17, M2-S18, M2-S11Ka/b), `divBCK` (pinned by v3's
+M2-S7Kc, review 2's M-2), `resBranch2`.
+
+**M-1 (v3).** The `K` texts whose ℚ originals take `checkSuppP` (`ordRed_sound`, `ordRed_complete`)
+or `superM1` (`prinOf_spec`) now take "`C` is the base change of a `superM1` curve"
+(`C₀`, `hS`, `hC`), as does M2-S23. As stated in v2 they covered curves with several places at
+infinity (`y² = x⁴ + 1`), which M1's port cannot prove (`inf_len_one`).
 
 ### 4.6 The combination case (D1; L-6 adopted)
 
 No base point and irrational residues: TD-S for `Δ_{i,k}` over `Kᵢ` needs a point over `Kᵢ`. Route
 (a)'s point `(x₀, α)` is over `ℚ(α) = ℚ[Y]/(G)` (part A, M2-S14). TD-S runs over a compositum
 `NF P'` ⊇ `Kᵢ`, `ℚ(α)` (**M2-S20 `exists_compositum`, proof only**), then descends `K' → Kᵢ`
-(**M2-D12 `divBCK`, M2-S7K `principal_of_baseChangeK`**: part A's `divBC`/M2-S7 one level up). **The
+(**M2-D12 `divBCK`, M2-S7K `principal_of_baseChangeK`**: part A's `divBC`/M2-S7 one level up;
+v3: **M2-S7Kc `divBCK_spec`**, **M2-S7Kd `exists_place_overK`**, review 2's M-2).
+
+**The prime over the compositum (v3, review 2's H-2).** M2-S20 now also states that every
+`σ : Kᵢ → ℚ_p` with `Yⁿ − a` split in `ℚ_p` extends to `σ' : K' → ℚ_p` (`σ' ∘ ι₁ = σ`; the minimal
+polynomial of `ι₂ α` over `ι₁(Kᵢ)` divides `G`, whose roots are in `ℚ_p`), with `σ'(ι₂ α)ⁿ = a`.
+**M2-D26 `degOneOfσ p σ'`** is the degree-1 prime of `K'` that `σ'` gives (proof only), and
+**M2-S20b `tdsHyps_compositum`** instantiates TD-S over `K'` at the point `(x₀, ι₂ α)`: at a prime
+passing `primeOKA`, `degOneOfσ p σ'` is realized by `σ'` and meets `torsion_iff_red_bK`'s
+`goodRed5K`, `pIntK x₀`, `pUnitK (ι₂ α)` and `leftInvPK` (part A's unit scaling: which `n`-th root
+`σ'(ι₂ α)` is does not matter). **The
 run builds no compositum** (L-6): at a prime with `primeOKA` (so `Yⁿ − a` splits in `ℚ_p`: `p ≡ 1
 (mod n)` and `a` an `n`-th power residue, `p ∤ na`) and a degree-1 prime of `Kᵢ` (`primeOKRBA`,
 M2-D15b), the pair of `ℚ_p`-roots gives an embedding `K' → ℚ_p`, i.e. a degree-1 prime of `K'`;
@@ -288,6 +371,9 @@ ports):
 - **Caveats** (the report's): `K` copies matched by name; the M1 → M2 match finds none by
   construction (part A's names are prefixed); class (b) assigned by module; the ratio was measured
   on G5/GC ports, not on M1-style code; the closure includes everything the ℚ proofs use.
+- **Review 2** (Q4) checked the walk's arithmetic and rooting; it adds that the per-place `π_ρ` reading
+  over `Kᵢ` (relative traces from `Kᵢ(θ)`) is new code with no ℚ original, so the ratio does not price
+  it (R11/T13 partly cover it).
 
 
 ## 6. Stages and estimate (L-1)
@@ -299,10 +385,10 @@ lines in `Risch/AlgC/M2/` for S3, against 7,300–19,300. Part B's stages:
 |---|---|---|---|
 | **B0** | this ADR (statements, checklist) | docs | — |
 | **B1** | H-1: `ratPart2`, `zPolyAElt`, `ratLd2`, `solveRest2`, `addBlocks`, M2-S15/S15b, A-D2′ (B.2: M2-S0, S0b, `holds2_sqrt2`, `exists_algReal`) | 600–1,500 | `baseInt` built; GI5b's `Run` files as size reference (1,493 lines for root sums with a trace); unverified |
-| **B2** | the averaging maps and the reconstruction: M2-S8a/b, S11 (L-7), S12, S12a/b, sanity tests; `checkPsi`/`psiOf` (written: Appendix A) | 1,500–3,500 | Mathlib's trace and Galois API; my estimate, unverified |
-| **B3** | the residue chain over `Kᵢ`: M2-S21, S9, S19K + `resDivNF`, S25K, S16, `ordRedK` + S10K/S10sK, `prinOfK` + S11K, M2-D21–D24 + S23, the R-B prime M2-S22 | 7,000–13,200 (+ 600–1,130 if fibres over `Kᵢ` need F2 beyond what it does: R11) | the walk (§5) |
-| **B4** | the run: `logBlocks` + M2-S17, `remBlocks` + M2-S18 (a trace, as GI5b's `ldTrace`), `resBranch2`, `integrateM2`, M2-S13, M2-S1 | 2,000–4,500 | M1's run files (`RunM1`…`RunNERem`, 1,223 lines) and part A's `Run`/`RunA` ×1.5–3 |
-| **B5** | D1: M2-S20, `divBCK` + M2-S7K, M2-S7Kb, M2-S22a | 1,900–3,200 | part A's base change and descent chain (1,594 lines) ×1–1.5, plus the prime 300–800 |
+| **B2** | the averaging maps and the reconstruction: M2-S8a/b, S11 (L-7), S12 (with v3's restriction to `W_ρ`, review 2's L-1), S12a/b/c, sanity tests; `checkPsi`/`psiOf` (written: Appendix A). **Before B3** (review 2's L-2): time an `ordRedK` proxy (part A's built K-side reduction) on one sextic corpus entry, and report it against T11 | 1,500–3,500 | Mathlib's trace and Galois API; my estimate, unverified |
+| **B3** | the residue chain over `Kᵢ`: M2-S21, S9, S19K + `resDivNF`, S25K, S16, `ordRedK` + S10K/S10sK, `supportNK` + S11Ka/S11Kb (v3), `prinOfK` + S11K, M2-D21–D24 + S23, the R-B prime M2-S22, S22b (v3) | 7,000–13,200 (+ 600–1,130 if fibres over `Kᵢ` need F2 beyond what it does: R11) | the walk (§5), which counted the precision links' ℚ originals (review 2) |
+| **B4** | the run: `logBlocks` + M2-S17, `remBlocks` + M2-S18 (a trace, as GI5b's `ldTrace`), `resBranch2` (both residue paths: R-B, and the rational-residue path with `ratPart2`'s tail, `iB`: review 2's L-3), `integrateM2`, M2-S13, M2-S1 | 2,000–4,500 | M1's run files (`RunM1`…`RunNERem`, 1,223 lines) and part A's `Run`/`RunA` ×1.5–3 |
+| **B5** | D1: M2-S20, M2-S20b, `degOneOfσ` (v3), `divBCK` + M2-S7K, S7Kc, S7Kd (v3), M2-S7Kb, M2-S22a | 1,900–3,200 | part A's base change and descent chain (1,594 lines) ×1–1.5, plus the prime 300–800 |
 | **total** | | **≈ 13,000–25,900** | |
 
 **Calibration:** measured builds came in low against their upper estimates (M1g 0.34–0.5, K0-3 ≈ 0.5,
@@ -317,7 +403,9 @@ part A S3 0.47). B3 is the first estimate from a closure walk of M1-style code.
   sweep's lesson, §10).
 - **T11 (R-B's cost; L-2, now per entry):** on a corpus entry, one factorization of some `R_j` over
   some `Kᵢ` exceeds 300 s, or one entry's whole run (all factorizations, `ψ`, every factor's
-  `ordRedK`/`prinOfK`) exceeds 300 s.
+  `ordRedK`/`prinOfK`) exceeds 300 s. Review 2 (L-2) expects it may fire on the 11 sextic entries
+  (factorizations there 55–222 s; `ordRed` over ℚ already 493 s worst case): B2's `ordRedK` proxy
+  measures it before B3 (§6).
 - **T12 (§4.3–4.4):** M2-S11's averaging, M2-S12's trace-form argument or M2-S12a's trace identity
   needs more than its text.
 - **T13 (new, R11):** the fibres of `resDivNF`'s support over `Kᵢ` need residue fields that F2 (simple
@@ -344,7 +432,7 @@ part A S3 0.47). B3 is the first estimate from a closure walk of M1-style code.
 
 ## 9. Pre-sign-off checklist (CLAUDE.md)
 
-Run on v2's draft (`~/scratch/adr58/v2/AppA.lean`, `TestsAll.lean`; §12).
+Run on v3's draft (`~/scratch/adr58/v3/AppA.lean`, `TestsAll.lean`; §12).
 
 ### 9.1 Rule 9c table
 
@@ -356,12 +444,13 @@ Run on v2's draft (`~/scratch/adr58/v2/AppA.lean`, `TestsAll.lean`; §12).
 | R-B | the factors `Rᵢ` | computed: `resFactors` (`factorQ` of `resPoly (upper (red inp))`) |
 | R-B | `Kᵢ` | computed: `resField inp i` (M-5) |
 | R-B | `R_j`'s factors over `Kᵢ` | computed: F2's `factorSystemNF` (certified: `FactorSystem.spec`) |
-| R-B | `ψ` | computed: `psiOf`; any `cs` passing `checkPsi` is accepted (M2-S12a holds for every passing `cs`) |
+| R-B | `ψ` | computed: `psiOf`; any `cs` passing `checkPsi` is accepted (M2-S12a holds for every passing `cs`; v3: `checkPsi` requires linear maps `0`, M2-S12c) |
 | R-B | `m`, the support, the multiplicities over `Kᵢ` | computed: `resDivNF F W inp i` |
-| R-B | the prime | computed: `primeOfRB` on `primeOKRB`/`primeOKRBA` past `boundNF` and M1's bounds |
+| R-B | the prime | computed: `primeOfRB` on `primeOKRB`/`primeOKRBA` past `boundNF` and M1's bounds (v3: M2-S22b) |
+| R-B | the support at `N·m` (v3) | computed: `supportNK` at `precNK n (N·m)` from `resDivNF`'s support |
 | R-B | `N` | computed: `ordRedK` at the service's degree-1 prime `nfAt P p` |
 | R-B | `u_{i,k}` | computed: `prinOfK` (certificates checked) |
-| D1 | the compositum | proof only (M2-S20); the run builds none |
+| D1 | the compositum and its prime | proof only (M2-S20, `degOneOfσ`, M2-S20b); the run builds none |
 
 No input is supplied by a producer: `integrateM2` takes none.
 
@@ -377,7 +466,14 @@ No input is supplied by a producer: `integrateM2` takes none.
 | residues `±√2` in one factor | `ψ` exists (`E = id`), `Δ` uses `P − P′` | `#guard` (`psiOf`/`checkPsi`) |
 | ℚ-dependent residues across factors (`√2`, `1 + √2`; `1, √2, 1 ± √2`) | `ψ = (1/2, z/2), 0`; consistent | `#guard`s |
 | an `S₃` cubic (trace 0) | consistent | `#guard` |
-| the residue `0` (the factor `z`, every corpus entry) | a linear factor: `π_0` is the `G`-average | the spike (all consistent) |
+| the residue `0` (the factor `z`, every corpus entry) | a linear factor: its map is `0` (v3) | `#guard`s on 1595 (`ψ₄ = 0`) |
+| linear factors next to nonlinear ones (1.1.2.4:1595; `1, √2, 1 ± √2`) (v3, review 2's H-1) | linear maps `0`, `E = id` | `#guard`s: `psiOf` exact, `checkPsi` passes; the review's negative control (`ψ₂(1) = 3z`) rejected |
+| a `ψ` solving the trace equations with a nonzero linear map (v2's hand-checked one) (v3) | rejected | `#guard` |
+| every factor linear (`z − 1`, `z`) (v3) | `S1`, part A's: R-B not entered; `checkPsi` asks no zeros, `Σ cᵢ = 1` | `#guard`s (the zero `ψ` rejected) |
+| `1/((x − 1)(x² − 2))`: a rational log and a root sum (v3, review 2's M-4) | `v₀ = 0`, `(−1, x − 1)`, block `z² − z + 1/8` with `x + 2 − 4z` | `#guard`s |
+| `iB = 1/(x² − 2) + y/x` (v3, review 2's L-3): upper residues rational, `g₀`'s irrational, a base point | part A refuses (`outOfScope`); B4's rational-residue path, remainder by M2-S18 | `#guard`s (inputs to the path; the path is `sorry`) |
+| `primeOKRB` at a prime with no degree-1 prime of `Kᵢ` (v3, review 2's M-3) | rejected though `primeOKB` passes (5, 13 for `ℚ(√2)`) | `#guard`s |
+| the R-B prime search from `B` a passing prime (v3) | answers past `B` (17 from `B = 7`) | `#guard` |
 | a reducible `R` in `ψ`'s input | no answer; no `cs` passes | `#guard`s |
 | a zero, short, over-long, or non-canonical `ψ` | rejected | `#guard`s (rule 9b: `1/2 + z²`) |
 | zero residue divisor (`isMonoZ`) | `solveRest2` | `#guard` |
@@ -387,21 +483,25 @@ No input is supplied by a producer: `integrateM2` takes none.
 ### 9.3 Honest-input controls
 
 `1/x` on the H-1 branch is not refused (`#guard`, the review's control kept); `psiOf` answers and
-passes on every consistent pattern and on corpus entry 1.1.2.4:1595; the spike's systems are
+passes on every consistent pattern and on corpus entry 1.1.2.4:1595 (v3: with zero linear maps);
+`primeOKRB` passes at 7, 17, 23, 31, 41, 47 on `ℚ(√2)` (v3); the spike's systems are
 consistent on all seven multi-factor corpus entries (§4.4).
 
 ### 9.4 No unstated signatures
 
 Every link of §4.5 has a Lean text. Owed bodies (each pinned by a statement): `resDivNF` (M2-S19K),
-`ordRedK` (M2-S10K/S10sK), `prinOfK` (M2-S11K), `logBlocks` (M2-S17), `remBlocks` (M2-S18), `divBCK`
-(M2-S7K, M2-S7Kb), `resBranch2` (the headline, M2-S13). Proofs inside `embRK`'s and `resField`'s bodies
-(the nonzero-divisor and curve-equation facts, `2 ≤ 2`) are `sorry` in the draft.
+`ordRedK` (M2-S10K/S10sK), `prinOfK` (M2-S11K), `supportNK` (M2-S11Ka/b, v3), `logBlocks` (M2-S17),
+`remBlocks` (M2-S18), `divBCK` (M2-S7Kc, v3; M2-S7K, M2-S7Kb), `resBranch2` (the headline, M2-S13).
+Proofs inside `embRK`'s and `resField`'s bodies (the nonzero-divisor and curve-equation facts,
+`2 ≤ 2`) are `sorry` in the draft; M2-S19K's statement no longer contains one (v3, review 2's L-4).
 
 ### 9.5 Path coverage
 
 Machine-checked now: the H-1 branch end to end (`solveRest2` answers `integral` on `1/(x² − 2)`);
 `ψ` on the corpus's multi-factor factors. Owed (B4, B5): (a) a corpus entry with residues in
-`ℚ(√d)` through R-B end to end, (b) a `[2, 3]` entry, (c) the combination (D1). `integrateM2` itself
+`ℚ(√d)` through R-B end to end, (b) a `[2, 3]` entry, (c) the combination (D1), (d) v3, review 2's
+L-3: `iB` through `resBranch2`'s rational-residue path (part A's `resBranchA` up to its tail, then
+`ratPart2`, the remainder by M2-S18 with the one block `(z, [(a, u)])`, `solveRest2`): B4's, not B1's. `integrateM2` itself
 cannot be `#guard`ed in the draft (`resBranch2` is `sorry`).
 
 ### 9.6 Stand-ins
@@ -423,7 +523,13 @@ None.
 | elementary integral but some `Δ_{i,k}` non-torsion claimed | `torsion_of_elementary` |
 | `ordRedK` at a prime where the witnesses are not integral or the fibres collide | `ordRedK_sound`, `ordRedK_complete`, `hint_sepRed_of_boundNF`, `HintK`, `SepRedK` |
 | `prinOfK` below its precision | `prinOfK_spec`, `precPK` |
+| the support's precision at `N·m` not met (`resDivNF`'s support used at `N·m`; review 2's H-2) | `precPK_supportNK`, `wdivFunK_fibreOfNK`, `supportNK` |
+| linear factors' divisors read as milestone 1's (review 2's H-1) | `checkPsi_linear_zero`, `checkPsi`, `exists_recon`, `logBlocks_res` |
+| a `K`-side text short of its ℚ original's `superM1` (review 2's M-1) | `ordRedK_sound`, `ordRedK_complete`, `prinOfK_spec`, `hint_sepRed_of_boundNF` |
 | no prime with a degree-1 prime of `Kᵢ` | `exists_primeOKRB`, `exists_primeOKRBA` |
+| the prime test without a degree-1 prime, or its answer without TD-S's hypotheses (review 2's M-3, H-2) | `primeOfRB_spec`, `primeOKRB` |
+| `divBCK` vacuous (review 2's M-2) | `divBCK_spec`, `exists_place_overK` |
+| D1: no prime of the compositum compatible with `Kᵢ`'s, or TD-S's hypotheses missing at `(x₀, ι₂ α)` (review 2's H-2) | `exists_compositum`, `tdsHyps_compositum`, `degOneOfσ` |
 | the log blocks leave residues | `logBlocks_res` |
 | the remainder computed wrongly over ℚ | `gVal_remBlocks` |
 | D1: TD-S over the compositum not transferred to `Kᵢ` | `principal_of_baseChangeK`, `redEq_baseChangeK`, `exists_compositum` |
@@ -433,8 +539,39 @@ None.
 
 ### 9.8 Mutation table
 
-The shared harness on `~/scratch/adr58/v2/mutants.json` (29 mutants on the computable definitions;
-the review's X1, X3, X4 are T1, T4, T5); output in §12.
+The shared harness on `~/scratch/adr58/v3/mutants.json` (42 mutants on the computable definitions:
+v2's 29, review 1's X1, X3, X4 being T1, T4, T5; review 2's X1–X10 as T30–T39; v3's H-1 code T40–T42),
+`--strict-listings`; X6–X8 (T35–T37) listed as required by a statement, X9 (T38) as equivalent;
+output in §12.
+
+### 9.9 Checklist item 15: `scripts/check_k_hyps.py` (v3, review 2's M-1)
+
+v2 did not run it, and as it stood it would not have found M-1: its labels named `K` (`M1-S10s over
+`K``), and the script listed `ordRedK_sound`, `ordRedK_complete`, `prinOfK_spec` as **unchecked** (no
+ℚ original found); and `ordRedK_sound`'s missing fact is not a binder of `ordRed_sound` but a fact
+its hypothesis `hs : checkSuppP C s = true` implies. The lead's brief: extend it "to compare the facts
+implied by checks the ℚ original takes as hypotheses (checkSuppP's superM1), with a control showing
+it would have caught M-1". Done on branch `check-k-hyps-implied` (a trust-base script: for sign-off
+before merging):
+
+- **Implied facts:** for a ℚ hypothesis `h : chk … = true` whose `chk` is a `def` in the ℚ sources, the
+  top-level `&&` conjuncts of `chk`'s body that the ℚ proof states (`have … : g …`) must be mentioned
+  by the K text (`g`, or its `K`/`σ` version, or `chk` itself); else `IMPLIED | …`. Allow entries
+  `LABEL implied:g`.
+- **Candidates:** the ℚ original is also looked up by dropping a `K` at the end of each `_`-separated
+  segment of the K name (`ordRedK_sound` → `ordRed_sound`, `precPK_supportNK` → `precP_supportN`).
+- **Self-test** `scripts/test_check_k_hyps.py`: 13 cases ok (8 old; 5 new: an implied fact missing is
+  reported, `superM1` carried passes, the check's `K` version passes, an allow entry passes, a
+  conjunct the proof does not use is not reported).
+- **Control (it would have caught M-1):** on v2 (`36c924f7`), the old script: `M2-S10sK
+  ordRedK_sound`, `M2-S10K ordRedK_complete`, `M2-S11K prinOfK_spec` all "unchecked", 6 reports;
+  the new one: `IMPLIED | M2-S10sK ordRedK_sound vs ordRed_sound …: hs : checkSuppP … = true
+  implies superM1`, the same for `M2-S10K`, and `MISSING | M2-S11K prinOfK_spec vs prinOf_spec …:
+  h : superM1 C = true`; 11 reports, exit 1 (§12).
+- **Other ADRs:** ADR 0057 unchanged (0 reports, 19 unchecked); part A one new report,
+  `M1-S12ᵇK torsion_iff_red_bK`: `h : superM1 … = true implies inScope5`, the documented difference
+  of its existing allow entry `M1-S12ᵇK h` (`hgcd`, `hg`), now allow-listed as `implied:inScope5`.
+- **On v3:** §12, with part B's allow entries (each a binder deliberately absent, with its reason).
 
 
 ## 10. The call-site generality sweep (the lead, 2026-11-30)
@@ -453,16 +590,28 @@ B3-type bridges).
 | M2-S19K | `S2`, `hlen`, `i` in range, `deg Rᵢ ≥ 2`, `Fact` irreducible `Kᵢ`'s modulus and `C_{Kᵢ}` | M2-S16, B3/B4 | M2-S7c with `checkIrrZ_complete`; `irreducible_baseChange_superF` |
 | M2-S25K | **A1** `hK`, **A2** `SuppFacts`, `checkMults`, `degWK = 0`, `τ` | M2-S16 | `NF.isAlgebraic`; M2-S19K; an embedding `Kᵢ → Ck` (`Ck` algebraically closed) |
 | TD-S (`torsion_iff_red_bK` at `Kᵢ`) | A1, A2, base point over `Kᵢ`, `goodRed5K`, `pIntK`, `pUnitK`, `leftInvPK` at a degree-1 prime | `resBranch2`'s totality | the rational base point cast; B1 (`goodRed5K_of_goodRed5`) and part A's M2-S2c/d at `K = Kᵢ`; `primeOKRB` (M2-S22) |
-| M2-S10K, S10sK | A1, A2, **`HintK`, `SepRedK`** (M1-S10/S10s's `hint`, `hsep`: **added by this sweep**) | `resBranch2` | M2-S23 past `boundNF` |
-| M2-S11K | A1, A2, **`precPK`** (M1-S11's `precP`: **added**) | `resBranch2` | `resDivNF`'s precision (as M1's `precP_supportN`), owed with B3 |
-| M2-S17 | `checkPsi` passing, the `u`'s orders | `resBranch2` | M2-S12b; M2-S11K's certificates with M2-S19K |
+| M2-S10K, S10sK | A1, A2, **`HintK`, `SepRedK`** (M1-S10/S10s's `hint`, `hsep`: **added by this sweep**); **v3: `C` the base change of a `superM1` curve** (review 2's M-1) | `resBranch2` | M2-S23 past `boundNF`; `C = inp.C.baseChange Kᵢ`, `S2` |
+| M2-S11K | A1, A2, **`precPK`** (M1-S11's `precP`: **added**); **v3: `superM1` base change** | `resBranch2`, on the rebuilt support | **v3: M2-S11Ka** at `precNK n (N·m)` (v2 said "`resDivNF`'s precision": wrong, review 2's H-2: milestone 1 rebuilds the support, `supportN`); `SuppFacts` and `checkMults` by M2-S11Kb and `checkMults_scaleM` |
+| M2-S11Ka, S11Kb (v3) | `S2`, `hlen`, `i` in range, `deg Rᵢ ≥ 2`, the `Fact`s; S11Kb `N' ≥ 2` | `resBranch2` | as M2-S19K; `precNK ≥ 2` (`(n + 1)·(… + 2)`) |
+| M2-S23 | `goodRed5K`, `SuppFacts`, `boundNF < p`; **v3: `superM1` base change** | `resBranch2` | M2-S22b; `S2` |
+| M2-S17 | `checkPsi` passing, **v3: some factor nonlinear, the `u`'s orders for nonlinear factors only** | `resBranch2` | M2-S12b; M2-S11K's certificates with M2-S19K; R-B is entered only with a nonlinear factor |
+| M2-S12c (v3) | `checkPsi` passing, some factor nonlinear | M2-S17, `logBlocks` | as M2-S17 |
+| M2-S22b (v3) | `superM1`, `basePt`, Bézout `gw`, the search's answer | `resBranch2` (TD-S over `Kᵢ`) | M1's; `primeOfRB`'s answer |
+| M2-S20, S20b (v3) | `G ∣ Yⁿ − a`; `primeOKA`, `αKⁿ = a` | D1 | part A's M2-S14 (Hensel factor) and `primeOKA` (part of `primeOKRBA`) |
+| M2-S7Kc, S7Kd (v3) | `hC` (the curve's coefficients mapped), `ιF` extending `ι` and fixing `x`, `y` | M2-S7K's proof | the base change's map (part A's `bcMap` one level up) |
 | M2-S22 | `superM1`, `basePt`, Bézout `gw` | `resBranch2` | M1's |
 | M2-S22a | `superM1`, `nonWeierA`, Bézout `gw` | `resBranch2` (D1) | part A's `x0A` |
 | M2-S7K | `hK`, `hK'` (A1 on both fields) | D1 | `NF.isAlgebraic` |
 | **M2-S7Kb** (B3 one level up) | **A3 `superM1`** | D1 | `S2` |
 | M2-S13 | `S1` | — | — |
 
-**What the sweep found (all fixed in this draft, before review):**
+**What review 2 found that the sweep missed (fixed in v3):** M-1 (the `superM1` lesson not applied to
+S10K/S10sK/S11K/S23: `SuppFacts` carries no `superM1`, while `checkSuppP` begins with it), the precision
+row's source (H-2, above), and M2-S17's `hu` over every factor (H-1). Review 2's mechanical pass found
+no other call-site, transcendental-constant or ring-map problem (`checkPsi_sound` needs no `Nodup`;
+`resDivNF_spec`'s free `S : IrrCertSystem _ Unit` is harmless).
+
+**What the sweep found (v2; all fixed in v2's draft, before review):**
 1. M2-S10K/S10sK lacked M1-S10/S10s's `hint` and `hsep` (amendment E items 4, 6): new `HintK`,
    `SepRedK`, and the bound that meets them (`boundNF`, M2-S23).
 2. M2-S11K lacked M1-S11's precision hypothesis: new `precPK` (M1-D13p over `K`).
@@ -565,7 +714,45 @@ declarations above, estimate 2,500–4,700 `K` lines.
 And (2026-11-30): "Then part B v2, applying the call-site generality sweep to every part B text
 before review."
 
-### 11c. Questions for the lead on v2
+### 11c. The lead's decisions on v2's questions, and on review 2 (2026-11-30)
+
+Review 2 records the lead's decisions in principle on v2's Q1–Q5: **Q1** `baseInt`, **Q2** `ψ` a
+checked witness, **Q3** the re-estimate with B1–B2 first, **Q4** bodies with stages, **Q5** the
+synthetic `[6, 6]`. The lead's decision on review 2, verbatim:
+
+> ADR 0058 part B review: copy ~/scratch/review-adr58b/REPORT.md into
+> notes/reviews/ with the provenance check. v3, all findings: H-1
+> restrict log blocks, M2-S17's hu and the torsion tests to nonlinear
+> factors; checkPsi requires zero maps on linear factors; texts plus a
+> failure-site and degenerate row; 1595's zero-linear reconstruction as
+> a guard. H-2 texts for supportNK, precNK, precPK_supportNK,
+> wdivFunK_fibreOfNK and the SuppFacts transfer; primeOfRB_spec (as
+> part A's primeOfA_spec); D1's σ-extension to the compositum with TD-S
+> instantiated at (x₀, ι₂ α). M-1 add hgcd/hg (or "base change of a
+> superM1 curve") to ordRedK_sound/complete, prinOfK_spec,
+> hint_sepRed_of_boundNF; and extend check_k_hyps to compare the facts
+> implied by checks the ℚ original takes as hypotheses (checkSuppP's
+> superM1), with a control showing it would have caught M-1. M-2
+> divBCK_spec and a relative exists_place_over. M-3 primeOKRB guards
+> (with and without a degree-1 prime of ℚ(√2)). M-4 content guards
+> (1/(x² − 2)'s block and argument; 1/((x−1)(x²−2))'s rational log
+> with root sum); list or guard X6–X8. L-1 restrict ψᵢ to W = V^{H_ρ}
+> in §4.4/M2-S12. L-2 time an ordRedK proxy on a sextic entry in B2,
+> before B3. L-3 name the residue branch's remainder text; iB in §9.2
+> and §9.5. L-4 the text fixes. Push; stop for a short confirmation.
+
+### 11d. For the lead's confirmation (v3)
+
+1. **v3** as above (§0): every finding resolved as decided; no design change beyond H-1's zero linear
+   maps.
+2. **M-1's form:** "`C` the base change of a `superM1` curve" (`C₀`, `hS`, `hC`), not `hgcd`/`hg`:
+   `hgcd ∧ hg` is `inScope5`, while `superM1` is `inScope5` and `sqfreeQ T`, and the ℚ originals take
+   `superM1` whole (`prinOf_spec`'s `h`; `ordRed_sound`'s from `checkSuppP`); the call sites have
+   exactly this shape (`C = inp.C.baseChange Kᵢ`).
+3. **`check_k_hyps.py`** (trust base): the extension on branch `check-k-hyps-implied` (§9.9), with its
+   self-test and the allow entries; for sign-off before it merges (code, through the gate).
+
+### 11e. Questions for the lead on v2 (kept; answered in principle, §11c)
 
 1. **Q1 (H-1):** take `g₀`'s log part from `baseInt` (ADR 0011 amendment A's signed-off `risch` on
    `Tower.base`) as A-D2′ blocks, one per `factorQ` factor of each root sum's `R`?
@@ -580,74 +767,148 @@ before review."
 
 ## 12. Compile record and appendices
 
-**Compile** (2026-11-30): `cat AppA.lean TestsAll.lean > All.lean; lake env lean All.lean` in
-`~/scratch/wt-adr58s3` (`cf61598d`; `git diff cf61598d origin/main -- Risch lakefile.toml
-lake-manifest.json lean-toolchain` is empty: `main` `e1a588ab`'s code) under `MemoryMax=16G`: exit
-0, no error, 45 warnings, each `declaration uses 'sorry'` (Appendix A's statements and owed bodies,
-and the proofs inside `embRK`'s and `resField`'s bodies); none in Appendix B. Every `#guard` passes
-(6.4 s, peak 4.8 GB). Every Mathlib and repository name of Appendix A therefore exists on the pinned
-versions (rule 1).
+**Compile** (v3, 2026-11-30): `cat AppA.lean TestsAll.lean > All.lean; lake env lean All.lean` in
+`~/scratch/wt-adr58s3` (`cf61598d`; `git diff cf61598d origin/main -- Risch Test lakefile.toml
+lake-manifest.json lean-toolchain` is empty: `main` `d0d08709`'s code) under `MemoryMax=16G`: exit
+0, no error, 53 warnings, each `declaration uses 'sorry'` (v2's 45 and v3's eight new statements and
+owed bodies: `checkPsi_linear_zero`, `supportNK`, `precPK_supportNK`, `wdivFunK_fibreOfNK`,
+`primeOfRB_spec`, `tdsHyps_compositum`, `divBCK_spec`, `exists_place_overK`); none in Appendix B.
+Every `#guard` passes (9.1 s, peak 4.8 GB). Every Mathlib and repository name of Appendix A therefore
+exists on the pinned versions (rule 1).
 
 **Failure-site table:** `python3 scripts/check_failure_sites.py <ADR> --section "9.7 Failure-site
-table" --draft AppA.lean`: 18 rows ok, "failure-site check passed", exit 0.
-
-**Mutation table** (`python3 scripts/mutate_common.py ~/scratch/adr58/v2/mutants.json
---strict-listings --memory-max 16000`, through `scripts/heavy_run.sh`), printed output:
+table" --draft AppA.lean`: 24 rows ok (v2's 18 and six new), exit 0. Negative control: the
+`divBCK` row citing `divBCK_spec_nonexistent` gives `FAIL row `divBCK` vacuous (review 2's M-2):
+names no theorem/lemma of the draft; undeclared: divBCK_spec_nonexistent`, exit 1.
 
 ```
-BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (6.4 s, peak 5478 MB)
+ok   row `g₀` with irrational residues refused (review H-1): ratPart2_sound, ratLd2_val, ratPart2, solveRest2
+ok   row a root sum's `R` read as one block though reducible (A-D5′ needs irreducible `μ`): ratPart2_sound, ratPart2
+ok   row `π_ρ` applied off the algebraic numbers, or nonlinear where §4.2 uses it: res_root, avgOver_add, avgOver_smul
+ok   row a per-root test where residues are ℚ-dependent (v0's slip): trager_span, avgOver_separates, avgOver_map
+ok   row `ψ` that does not reconstruct the residues: checkPsi_sound, exists_recon, checkPsi
+ok   row `ψ` search fails on a valid input: psiOf_spec, exists_recon
+ok   row `Kᵢ` chosen by the producer (M-5): resDivNF_spec, resField
+ok   row principality over `Ck` taken for principality over `Kᵢ`: principal_descentK
+ok   row elementary integral but some `Δ_{i,k}` non-torsion claimed: torsion_of_elementary
+ok   row `ordRedK` at a prime where the witnesses are not integral or the fibres collide: ordRedK_sound, ordRedK_complete, hint_sepRed_of_boundNF, HintK, SepRedK
+ok   row `prinOfK` below its precision: prinOfK_spec, precPK
+ok   row the support's precision at `N·m` not met (`resDivNF`'s support used at `N·m`; review 2's H-2): precPK_supportNK, wdivFunK_fibreOfNK, supportNK
+ok   row linear factors' divisors read as milestone 1's (review 2's H-1): checkPsi_linear_zero, checkPsi, exists_recon, logBlocks_res
+ok   row a `K`-side text short of its ℚ original's `superM1` (review 2's M-1): ordRedK_sound, ordRedK_complete, prinOfK_spec, hint_sepRed_of_boundNF
+ok   row no prime with a degree-1 prime of `Kᵢ`: exists_primeOKRB, exists_primeOKRBA
+ok   row the prime test without a degree-1 prime, or its answer without TD-S's hypotheses (review 2's M-3, H-2): primeOfRB_spec, primeOKRB
+ok   row `divBCK` vacuous (review 2's M-2): divBCK_spec, exists_place_overK
+ok   row D1: no prime of the compositum compatible with `Kᵢ`'s, or TD-S's hypotheses missing at `(x₀, ι₂ α)` (review 2's H-2): exists_compositum, tdsHyps_compositum, degOneOfσ
+ok   row the log blocks leave residues: logBlocks_res
+ok   row the remainder computed wrongly over ℚ: gVal_remBlocks
+ok   row D1: TD-S over the compositum not transferred to `Kᵢ`: principal_of_baseChangeK, redEq_baseChangeK, exists_compositum
+ok   row milestone 1 / part A answers changed: integrateM2_eq, toR2_holds, completeOn2_of_completeOn
+ok   row a vacuous meaning (no realization, or no answer holds): exists_algReal, holds2_sqrt2
+ok   row a vacuous headline: S2, completeOn_M2
+failure-site check passed (24 rows, draft /home/claude/scratch/adr58/v3/AppA.lean)
+exit 0
+```
+
+**Checklist item 15** (`check_k_hyps.py` from branch `check-k-hyps-implied`, `53c09edc`; §9.9) on
+this ADR with that branch's `scripts/check_k_hyps_0058.allow`: exit 0, no report; 55 texts unchecked
+(no ℚ original: the new R-B texts, and part A's own names, which the script does not search):
+
+```
+0 K text(s) with ℚ binders or implied facts absent from the K text; 55 unchecked
+exit 0
+```
+
+The control on v2 (`36c924f7`, `main`'s allow file): the old script exits 1 with 6 reports and lists
+`ordRedK_sound`, `ordRedK_complete`, `prinOfK_spec` as unchecked; the new one exits 1 with 11 reports,
+among them:
+
+```
+IMPLIED | M2-S10sK ordRedK_sound vs ordRed_sound (Risch/AlgC/M1/OrdRedFib.lean): hs : checkSuppP … = true implies superM1 (the ℚ proof has `have … : superM1 …`); the K text mentions neither superM1 nor checkSuppP
+IMPLIED | M2-S10K ordRedK_complete vs ordRed_complete (Risch/AlgC/M1/OrdRedComplete.lean): hs : checkSuppP … = true implies superM1 (the ℚ proof has `have … : superM1 …`); the K text mentions neither superM1 nor checkSuppP
+MISSING | M2-S11K prinOfK_spec vs prinOf_spec (Risch/AlgC/M1/PrinThm.lean):
+    h : superM1 C = true
+    mD : Mults
+```
+
+Part B's allow entries (each a binder of the ℚ original deliberately absent, with its reason) are in
+that branch's allow file: `DOverK`'s section variables and renamings; `principal_descentK`'s `f`,
+`hf`, `p` (read by the ℚ original only for its degree, stated as `degWK s m = 0`); the degree-1 prime
+`R` in place of `p` (as part A's `M1-S12ᵇK p`); `m` for `mD`; `prinOfK_spec`'s `h` as `C₀`, `hS`, `hC`;
+and M2-S11Ka/b stated at the call site (`resDivNF`'s support over `inp.C.baseChange Kᵢ`, with `S2`).
+One of them is a joint obligation on two owed bodies: M2-S11Kb's `hfib` (each fibre of `resDivNF`'s
+support is the one `supportNK` rebuilds), owed with B3.
+
+**Mutation table** (`python3 scripts/mutate_common.py ~/scratch/adr58/v3/mutants.json
+--strict-listings --memory-max 16000`, through `scripts/heavy_run.sh`; the spec is
+`notes/decisions/0058-partB-mutants.json`), printed output:
+
+```
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (9.2 s, peak 5480 MB)
 T1 toR2: notElementary becomes a refusal (review X1): 1 #guard failures, 0 other errors -> caught
 T2 toR2: integral drops the logs: 1 #guard failures, 0 other errors -> caught
 T3 toR2: the block's μ replaced by z: 1 #guard failures, 0 other errors -> caught
 T4 resFactors: unreduced input (review X3): 1 #guard failures, 0 other errors -> caught
-T5 resFactors: drops the last factor (review X4): 2 #guard failures, 0 other errors -> caught
-T6 ratPart2: root-sum blocks dropped: 5 #guard failures, 0 other errors -> caught
-T7 ratPart2: root-sum coefficient z replaced by 1: 1 #guard failures, 0 other errors -> caught
-T8 ratPart2: rational logs' block dropped: 5 #guard failures, 0 other errors -> caught
+T5 resFactors: drops the last factor (review X4): 3 #guard failures, 0 other errors -> caught
+T6 ratPart2: root-sum blocks dropped: 9 #guard failures, 0 other errors -> caught
+T7 ratPart2: root-sum coefficient z replaced by 1: 2 #guard failures, 0 other errors -> caught
+T8 ratPart2: rational logs' block dropped: 11 #guard failures, 0 other errors -> caught
 T9 zPolyAElt: denominator dropped: 1 #guard failures, 0 other errors -> caught
 T10 zPolyAElt: numerators not cross-multiplied: 1 #guard failures, 0 other errors -> caught
 T11 ratLd2: v0' not subtracted: 1 #guard failures, 0 other errors -> caught
-T12 g0Lvl: constantly 0: 9 #guard failures, 0 other errors -> caught
-T13 solveRest2: ratPart2's blocks dropped: 2 #guard failures, 0 other errors -> caught
+T12 g0Lvl: constantly 0: 14 #guard failures, 0 other errors -> caught
+T13 solveRest2: ratPart2's blocks dropped: 3 #guard failures, 0 other errors -> caught
 T14 solveRest2: ratCert's branch refused (conservativity): 1 #guard failures, 0 other errors -> caught
 T15 solveRest2: v0 dropped: 1 #guard failures, 0 other errors -> caught
 T16 addBlocks: existing blocks dropped: 1 #guard failures, 0 other errors -> caught
-T17 psGen: p0 term at m <= d (the spike's bug): 8 #guard failures, 0 other errors -> caught
-T18 psiBlockNF: pi's sign: 4 #guard failures, 0 other errors -> caught
-T19 psiBlockNF: pi not divided by d: 1 #guard failures, 0 other errors -> caught
-T20 psiBlockQ: pi's sign: 1 #guard failures, 0 other errors -> caught
-T21 psiSystem: right side p_l, not p_(l+1): 8 #guard failures, 0 other errors -> caught
+T17 psGen: p0 term at m <= d (the spike's bug): 13 #guard failures, 0 other errors -> caught
+T18 psiBlockNF: pi's sign: 7 #guard failures, 0 other errors -> caught
+T19 psiBlockNF: pi not divided by d: 3 #guard failures, 0 other errors -> caught
+T20 psiBlockQ: pi's sign: 3 #guard failures, 0 other errors -> caught
+T21 psiSystem: right side p_l, not p_(l+1): 14 #guard failures, 0 other errors -> caught
 T22 checkPsi: degree check dropped (forgery 1/2 + z^2): 1 #guard failures, 0 other errors -> caught
 T23 checkPsi: outer length check dropped: 1 #guard failures, 0 other errors -> caught
 T24 checkPsi: inner length check dropped: 1 #guard failures, 0 other errors -> caught
-T25 checkPsi: equations not checked: 3 #guard failures, 0 other errors -> caught
-T26 solveQ: solution written at the row index: 6 #guard failures, 0 other errors -> caught
-T27 psiOfVec: transposed: 1 #guard failures, 0 other errors -> caught
-T28 psiVec: transposed: 1 #guard failures, 0 other errors -> caught
-T29 psiBlockNF: trace of z^m dropped: 8 #guard failures, 0 other errors -> caught
-summary: 29 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory []
+T25 checkPsi: equations not checked: 6 #guard failures, 0 other errors -> caught
+T26 solveQ: solution written at the row index: 8 #guard failures, 0 other errors -> caught
+T27 psiOfVec: transposed: 2 #guard failures, 0 other errors -> caught
+T28 psiVec: transposed: 2 #guard failures, 0 other errors -> caught
+T29 psiBlockNF: trace of z^m dropped: 11 #guard failures, 0 other errors -> caught
+T30 ratPart2: rational log coefficients doubled (review 2 X1): 1 #guard failures, 0 other errors -> caught
+T31 ratPart2: rational log argument squared (review 2 X2): 1 #guard failures, 0 other errors -> caught
+T32 ratPart2: root-sum argument S(z) replaced by S(0) (review 2 X3): 2 #guard failures, 0 other errors -> caught
+T33 primeOKRB: degree-1 prime of K_i not required (review 2 X4): 5 #guard failures, 0 other errors -> caught
+T34 primeOfRB: p = B allowed (review 2 X5): 2 #guard failures, 0 other errors -> caught
+T35 boundNF: modulus coordinates dropped (review 2 X6): 0 #guard failures, 0 other errors -> survives (required by hint_sepRed_of_boundNF: M2-S23's hp : boundNF P s f < R.p: without P's modulus coordinates, z need not be p-integral at a prime past the bound (review 2's X6))
+T36 precPK: precision at infinity dropped (review 2 X7): 0 #guard failures, 0 other errors -> survives (required by prinOfK_spec, precPK_supportNK: M2-S11K's hp : precPK C s m = true: the precision at infinity (w.e·infExp·(n − 1) < |ys|), which prinOf_spec's precP has and the L(D) system at the place at infinity reads (review 2's X7))
+T37 clearExpK: -1 dropped (review 2 X8): 0 #guard failures, 0 other errors -> survives (required by prinOfK_spec, precPK_supportNK: M2-S11K's hp : precPK C s m = true through clearExpK: M1-D13p's clearing exponent ⌈(−d − e + 1)/e⌉ needs the −1 (review 2's X8))
+T38 resFactors: not made monic (review 2 X9): 0 #guard failures, 0 other errors -> survives (equivalent: factorQ's factors are monic (factorQ_spec), so the normalization by the inverse leading coefficient is the identity (review 2's X9, argued equivalent there))
+T39 psiSystem: last equation per factor dropped (review 2 X10): 9 #guard failures, 0 other errors -> caught
+T40 checkPsi: zero linear maps not required (review 2's H-1): 1 #guard failures, 0 other errors -> caught
+T41 psiOf: linear columns not zeroed (review 2's H-1): 4 #guard failures, 0 other errors -> caught
+T42 linCols: offset as the factor index (review 2's H-1): 2 #guard failures, 0 other errors -> caught
+summary: 38 caught, 1 equivalent, 3 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory []
 exit 0
 ```
 
-History (each run recorded): the first run (`mut.out`) left six survivors: T4 (`resFactors` on the
-unreduced input: `y/(x² − 2)` reduced and unreduced give the same factors; `y²/(x² − 2)` separates
-them, now guarded), T12 (ill-typed as first written, compile errors, not a `#guard` failure; replaced
-by "`g0Lvl` constantly `0`"), T15 (no guard read `v₀`; now guarded on `g₀ = 1/(x² − 2) + 1/x²`), T19,
-T20 (only self-consistency guards reached those blocks; now exact hand-checked `ψ`: the `S₃` cubic's
-`ψ(z) = 2z/3`, and `[1], [0, z/2], 0` on `1, √2, 1 + √2`), T23 (an extra trailing map was rejected
-only by the outer check; now guarded). The second run left T12 (still ill-typed with a type
-ascription); the third is above. Exit 0.
+History (v3; each run recorded): the first v3 run (`mut1.out`) left one unexplained survivor, T20
+(`psiBlockQ`'s sign). v2 caught it only through the hand-checked `ψ` with a nonzero linear map on
+`1, √2, 1 + √2`, which v3 rejects. With the linear maps `0` next to a nonlinear factor, `psiBlockQ`
+reads only all-linear inputs, so v3 adds exact guards there (`psiOf` on `z − 1, z` is `[[1], [0]]`; the
+hand-checked `[[0], [1]]` passes; `[[−1], [0]]` fails). The second run is above.
 
+v2's history: the first v2 run left six survivors (T4, T12 ill-typed, T15, T19, T20, T23), each then
+guarded or replaced; the second left T12 (still ill-typed); the third caught all 29, exit 0.
 
-### Appendix A (the draft, `~/scratch/adr58/v2/AppA.lean`, verbatim)
+### Appendix A (the draft, `~/scratch/adr58/v3/AppA.lean`, verbatim)
 
 ```lean
 import Risch
 
 /-!
-# ADR 0058 part B v2, Appendix A (draft): R-B, number-field residues
+# ADR 0058 part B v3, Appendix A (draft): R-B, number-field residues
 
-Every new statement of part B v2, type-checked against `main` (proofs `sorry`: a draft, not for
+Every new statement of part B v3, type-checked against `main` (proofs `sorry`: a draft, not for
 `Risch/`). Namespace `Risch.AlgC.M2` (beside part A's built route (a)). Route (a) is part A's
 (`integrateA`, `completeOn_A`, built); part B builds on it.
 
@@ -768,7 +1029,7 @@ theorem holds2_sqrt2 {Ck L : Type u} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [
 /-- **L-5 (new; realizations exist, checklist 10).** A-D5′ quantifies over realizations; on G5's
 curves they exist (A-D4's existence argument, `AlgebraicClosure` of `ℚ` and the function field of
 the curve over it), so `CompleteOn2.sound` is not vacuous. -/
-theorem exists_algReal (inp : AlgInput) (h : superM1 inp.C = true) :
+theorem exists_algReal (inp : AlgInput) (hS : superM1 inp.C = true) :
     ∃ (Ck L : Type) (_ : Field Ck) (_ : IsAlgClosed Ck) (_ : CharZero Ck) (_ : Field L)
       (_ : Differential L) (_ : Algebra Ck L) (_ : CharZero L), Nonempty (AlgReal inp Ck L) := by
   sorry
@@ -931,14 +1192,20 @@ noncomputable def reconE (Rs : List PQ) (cs : List (List PQ)) (v : Ck) : Ck :=
   ∑ i ∈ Finset.range Rs.length,
     ∑ ρ ∈ rootsZ Ck (Rs.getD i 0), psiAt (cs.getD i []) (Rs.getD i 0).natDegree ρ (avgOver ρ v)
 
-/-- **M2-S12 (new; the reconstruction exists; L-7's averaging).** For distinct monic irreducible
-`Rᵢ`, some `ψᵢ` make `E` the identity on the span of the roots (the trace form on `End_G(V)` is
-nondegenerate: a `B ∈ End_G(V)` orthogonal to every `ψᵢ ∘ π_{ρᵢ}` kills each `V^{H_ρ}`, so each
-root, so `V`). -/
+/-- **M2-S12 (v3; the reconstruction exists; L-7's averaging; review 2's L-1 and H-1).** For
+distinct monic irreducible `Rᵢ`, at least one of degree `≥ 2`, some `ψᵢ` make `E` the identity on
+the span `V` of the roots, with every linear factor's map `0`. Proof: take `ψᵢ` mapping
+`W_ρ = V^{H_ρ}` into itself (L-1: an arbitrary `ψᵢ` maps `V` into `Ω`, not into `V`: `R = z³ − 2`,
+`ψ(z) = z²`, `E(∛2) = (3/2)·∛4 ∉ V`); then `E ∈ End_G(V)`. The trace form on `End_G(V)` is
+nondegenerate, and a `B ∈ End_G(V)` orthogonal to every `ψ ∘ π_ρ` (`ρ` a root of a nonlinear `Rᵢ`,
+`ψ ∈ End_ℚ(W_ρ)`) has `B|_{W_ρ} = 0`: so `B` kills each such root and each rational root (a rational
+root lies in every `W_ρ`), so `V`. So the linear factors' maps can be `0` (H-1). -/
 theorem exists_recon (Rs : List PQ) (hnd : Rs.Nodup)
-    (hRs : ∀ R ∈ Rs, (CPolynomial.toPoly R).Monic ∧ Irreducible (CPolynomial.toPoly R)) :
+    (hRs : ∀ R ∈ Rs, (CPolynomial.toPoly R).Monic ∧ Irreducible (CPolynomial.toPoly R))
+    (hnl : ∃ R ∈ Rs, 2 ≤ R.natDegree) :
     ∃ cs : List (List PQ), cs.length = Rs.length ∧
       (∀ i < Rs.length, (cs.getD i []).length = (Rs.getD i 0).natDegree) ∧
+      (∀ i < Rs.length, (Rs.getD i 0).natDegree = 1 → ∀ c ∈ cs.getD i [], c = 0) ∧
       ∀ v ∈ Submodule.span ℚ (⋃ R ∈ Rs, (rootsZ Ck R : Set Ck)), reconE Rs cs v = v := by
   sorry
 
@@ -1041,12 +1308,15 @@ def psiVec (Rs : List PQ) (cs : List (List PQ)) : Array ℚ :=
     let di := ds.getD i 0
     (List.range (di * di)).map fun mk => ((cs.getD i []).getD (mk % di) 0).coeff (mk / di)).toArray
 
-/-- **M2-D11c (new; M-1). The check** (computable, no gcd): `cs` has the right shape and solves
-the trace equations. -/
+/-- **M2-D11c (v3; M-1, review 2's H-1). The check** (computable, no gcd): `cs` has the right
+shape, every linear factor's map is `0` when some factor is nonlinear (H-1: linear factors then take
+no divisor), and `cs` solves the trace equations. -/
 def checkPsi (F : FactorDeliverable) (Rs : List PQ) (cs : List (List PQ)) : Bool :=
   let sys := psiSystem F Rs
   let x := psiVec Rs cs
   cs.length == Rs.length &&
+  (!(Rs.any fun R => decide (2 ≤ R.natDegree)) ||
+    (List.range Rs.length).all fun i => decide (2 ≤ (Rs.getD i 0).natDegree) || (cs.getD i []).all (· == 0)) &&
   (List.range Rs.length).all (fun i => (cs.getD i []).length == (Rs.getD i 0).natDegree &&
     (cs.getD i []).all fun c => decide (c.natDegree < (Rs.getD i 0).natDegree)) &&
   (List.range sys.1.size).all fun r =>
@@ -1083,16 +1353,27 @@ def solveQ (A : Array (Array ℚ)) (b : Array ℚ) : Option (Array ℚ) := Id.ru
     x := x.set! (piv.getD i 0) ((M.getD i #[]).getD cols 0)
   return some x
 
-/-- **M2-D11d (new; M-1). The producer** (untrusted; `checkPsi` checks it): solve the trace
-equations. -/
+/-- The columns of the linear factors' unknowns (a linear factor has one unknown, at its offset). -/
+def linCols (Rs : List PQ) : List ℕ :=
+  let ds := Rs.map (·.natDegree)
+  ((List.range Rs.length).filter fun i => ds.getD i 0 == 1).map fun i => ((ds.take i).map fun d => d * d).sum
+
+/-- **M2-D11d (v3; M-1, review 2's H-1). The producer** (untrusted; `checkPsi` checks it): solve the
+trace equations, with the linear factors' columns set to `0` when some factor is nonlinear (`solveQ`
+then leaves those unknowns `0`). -/
 def psiOf (F : FactorDeliverable) (Rs : List PQ) : Option (List (List PQ)) :=
   let sys := psiSystem F Rs
-  (solveQ sys.1 sys.2).map (psiOfVec Rs)
+  let zs := if Rs.any (fun R => decide (2 ≤ R.natDegree)) then linCols Rs else []
+  let A := sys.1.map fun row => (List.range row.size).toArray.map fun c =>
+    if zs.contains c then 0 else row.getD c 0
+  (solveQ A sys.2).map (psiOfVec Rs)
 
 /-- **M2-S12a (new; M-1, the check is sound).** For monic irreducible `Rᵢ` and F2's deliverable
 (its factors are monic irreducible over `Kᵢ` with product `R_j`: `FactorSystem.spec`), a passing
 `cs` makes `E` the identity on the span of the roots (§4.3's trace argument: for `γ ∈ K_j`,
-`Tr_{K_j/ℚ}(γ·E(β_j)) = Σᵢ Σ_c Tr_{Kᵢ/ℚ}(ψᵢ(π_c)·Tr_{S_c}(γ))`; `E(β_j) ∈ K_j` by M2-S8b). -/
+`Tr_{K_j/ℚ}(γ·E(β_j)) = Σᵢ Σ_c Tr_{Kᵢ/ℚ}(ψᵢ(π_c)·Tr_{S_c}(γ))`; `E(β_j) ∈ K_j` by M2-S8b). Every
+nonlinear `Rᵢ`'s block is built (`psiBlock` is not `#[]`): `zcertOf_complete`
+(`Fac/ZCertComplete.lean`) makes `checkIrrZ Rᵢ (zcertOf Rᵢ)` pass. -/
 theorem checkPsi_sound (F : FactorDeliverable) (Rs : List PQ)
     (hRs : ∀ R ∈ Rs, (CPolynomial.toPoly R).Monic ∧ Irreducible (CPolynomial.toPoly R))
     (cs : List (List PQ)) (hc : checkPsi F Rs cs = true)
@@ -1101,9 +1382,20 @@ theorem checkPsi_sound (F : FactorDeliverable) (Rs : List PQ)
     reconE Rs cs v = v := by
   sorry
 
+/-- **M2-S12c (new; review 2's H-1: linear factors contribute nothing).** When some factor is
+nonlinear, a passing `cs` gives every linear factor the map `0`: `E` reads only the nonlinear
+factors, so the run needs per-factor divisors, torsion tests and log blocks for those only. -/
+theorem checkPsi_linear_zero (F : FactorDeliverable) (Rs : List PQ) (cs : List (List PQ))
+    (hc : checkPsi F Rs cs = true) (hnl : ∃ R ∈ Rs, 2 ≤ R.natDegree) (i : ℕ) (hi : i < Rs.length)
+    (h1 : (Rs.getD i 0).natDegree = 1)
+    {Ck : Type} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] (ρ w : Ck) :
+    psiAt (cs.getD i []) 1 ρ w = 0 := by
+  sorry
+
 /-- **M2-S12b (new; M-1, the producer answers and passes).** For distinct monic irreducible `Rᵢ`
-(M2-S7c at the call site), `psiOf` finds a `cs` that passes (M2-S12's existence makes the system
-consistent; `solveQ` is complete on consistent systems). -/
+(M2-S7c at the call site), `psiOf` finds a `cs` that passes (M2-S12's existence, with the linear maps `0`, makes the restricted system
+consistent; `solveQ` is complete on consistent systems; with every factor linear the system is
+`Σ cᵢ = 1`). -/
 theorem psiOf_spec (F : FactorDeliverable) (Rs : List PQ) (hnd : Rs.Nodup)
     (hRs : ∀ R ∈ Rs, (CPolynomial.toPoly R).Monic ∧ Irreducible (CPolynomial.toPoly R)) :
     ∃ cs, psiOf F Rs = some cs ∧ checkPsi F Rs cs = true := by
@@ -1113,7 +1405,7 @@ theorem psiOf_spec (F : FactorDeliverable) (Rs : List PQ) (hnd : Rs.Nodup)
 
 /-- **M2-D9a (new; M-5: `Kᵢ` fixed from `inp`).** The parameters of `Kᵢ = ℚ[z]/(Rᵢ)`, `Rᵢ` the
 `i`-th residue factor (`resFactors inp`), for `deg Rᵢ ≥ 2`; `ℚ[z]/(z² + 1)` otherwise (never read:
-linear factors take the rational path). -/
+a linear factor's map is `0`, M2-S12c, so it takes no divisor). -/
 def resField (inp : AlgInput) (i : ℕ) : CompPoly.Extension.ExtensionParams ℚ :=
   if h : 2 ≤ ((resFactors inp).getD i 0).natDegree then nfParams ((resFactors inp).getD i 0) h
   else nfParams (pX ^ 2 + 1) (by sorry)
@@ -1156,8 +1448,9 @@ noncomputable def resDivNF (F : FactorDeliverable) (W : Type) (inp : AlgInput) (
 /-- **M2-S19K (new; H-2, M1-S19 over `Kᵢ`).** `resDivNF`'s support satisfies `SuppFacts` (as
 amended by part A's A2), each coordinate's multiplicities check and have degree `0`, and at every
 `DPlace` over a `Kᵢ`-place `Q` via an embedding `τ` (index `e`), `m·coord_k(π_{τ z}(res)) =
-e·Δ_{i,k}(Q)`. Hypotheses as the call site has them: `S2`, `hlen`, the factor nonlinear (M2-S7c).
--/
+e·Δ_{i,k}(Q)` (`coord_k` read as `0` past `(resField inp i).d`, which `k < deg Rᵢ` never reaches:
+review 2's L-4). Hypotheses as the call site has them: `S2`, `hlen`, the factor nonlinear (M2-S7c,
+M2-S12c). -/
 theorem resDivNF_spec (F : FactorDeliverable) (inp : AlgInput) (hS : S2 inp)
     (hlen : inp.num.length ≤ inp.C.n) (i : ℕ) (hi : i < (resFactors inp).length)
     (h2 : 2 ≤ ((resFactors inp).getD i 0).natDegree)
@@ -1178,19 +1471,21 @@ theorem resDivNF_spec (F : FactorDeliverable) (inp : AlgInput) (hS : S2 inp)
         (p : DPlace Ck L) (Q : Risch.GC.K.Place (inp.C.baseChange (NF (resField inp i)))) (e : ℕ),
         DOverK (NF (resField inp i)) R τ p Q e →
         ∃ a : NF (resField inp i), τ a = avgOver (τ NF.gen) (p.res (R.gVal - g0Val R)) ∧
-          ((resDivNF F Unit inp i).1 : ℚ) * a.coord ⟨k, by sorry⟩ =
+          ((resDivNF F Unit inp i).1 : ℚ) *
+              (if hk : k < (resField inp i).d then a.coord ⟨k, hk⟩ else 0) =
             (e : ℚ) * (Risch.GC.K.wdivFun (inp.C.baseChange (NF (resField inp i)))
               (resDivNF F Unit inp i).2.1 ((resDivNF F Unit inp i).2.2.getD k default) Q : ℚ) := by
   sorry
 
 /-- **M2-S21 (new; H-2, sweep: the residues are roots of `R`).** On `S₂`, every residue of the
 `y^{≥1}` part at a `DPlace` is `0` or a root of the residue polynomial (M1-S13's argument, the
-soundness of `resRational`, without its rationality step). So the residues lie in `V`, the span of
-the roots of `resFactors` (M2-S7c), where `π_ρ` is linear (M2-S8a) and `E` is the identity. -/
+soundness of `resRational`, without its rationality step), on `upper (red inp)` as `resFactors`
+reads it (review 2's L-4). So the residues lie in `V`, the span of the roots of `resFactors`
+(M2-S7c), where `π_ρ` is linear (M2-S8a) and `E` is the identity. -/
 theorem res_root {inp : AlgInput} (hS : S2 inp) (hlen : inp.num.length ≤ inp.C.n)
     {Ck L : Type} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L] [Differential L]
     [Algebra Ck L] [CharZero L] (R : AlgReal inp Ck L) (p : DPlace Ck L) :
-    p.res (R.gVal - g0Val R) = 0 ∨ cval (p.res (R.gVal - g0Val R)) (resPoly (upper inp)) = 0 := by
+    p.res (R.gVal - g0Val R) = 0 ∨ cval (p.res (R.gVal - g0Val R)) (resPoly (upper (red inp))) = 0 := by
   sorry
 
 /-- **M2-S9 (v1 text; Trager for ℚ-linear functionals).** -/
@@ -1297,10 +1592,12 @@ def boundNF (P : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible P.po
     polys.flatMap fun a => (List.range (a.natDegree + 1)).flatMap fun k => crds (a.coeff k))
 
 /-- **M2-S23 (new; sweep: `HintK` and `SepRedK` met by the run).** On a `SuppFacts` support over
-`NF P`, past `boundNF`, every degree-1 prime with `goodRed5K` meets both. -/
+`NF P` of the base change of a `superM1` curve (review 2's M-1), past `boundNF`, every degree-1
+prime with `goodRed5K` meets both. -/
 theorem hint_sepRed_of_boundNF (P : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible P.poly)]
     {W : Type} [Inhabited W] (S : IrrCertSystem (NF P) W) (C : Curve (NF P))
-    [Fact (Irreducible C.toPolyK)] (f : Poly (NF P)) (hf : Risch.GC.K.superF C = some f)
+    [Fact (Irreducible C.toPolyK)] (C₀ : Curve) (hS : superM1 C₀ = true) (hC : C = C₀.baseChange (NF P))
+    (f : Poly (NF P)) (hf : Risch.GC.K.superF C = some f)
     (gw : Risch.GC.K.GoodWK (NF P)) (B : Risch.GC.OrderBasis (NF P)) (mc : Risch.GC.MaxCert (NF P))
     (Bi : Risch.GC.OrderBasis (NF P)) (mci : Risch.GC.MaxCert (NF P))
     (s : Risch.GC.K.WSuppK (NF P) W) (hs : Risch.GC.K.SuppFacts S C B mc Bi mci s)
@@ -1316,12 +1613,15 @@ noncomputable def ordRedK {K : Type} [Field K] [DecidableEq K] [CharZero K] {W :
     (fuel : ℕ) : Option ℕ :=
   sorry
 
-/-- **M2-S10sK (new; H-2, M1-S10s over `K`).** The order search over `K` is sound: an answer `N`
+/-- **M2-S10sK (new; H-2, `ordRed_sound` over `K`).** The order search over `K` is sound: an answer `N`
 has `N·D̄` principal on the reduced curve (`σ`'s reduction). Hypotheses: M1-S10s's, over `K`, with
-part A's `hK` (A1) and `SuppFacts` (A2). -/
+part A's `hK` (A1) and `SuppFacts` (A2); `C` the base change of a `superM1` curve (review 2's M-1:
+`checkSuppP` implies `superM1`, which `SuppFacts` does not carry). -/
 theorem ordRedK_sound {K : Type} [Field K] [DecidableEq K] [CharZero K] {W : Type} [Inhabited W]
     (hK : Algebra.IsAlgebraic ℚ K) (S : IrrCertSystem K W) (C : Curve K)
-    [Fact (Irreducible C.toPolyK)] (f : Poly K) (hf : Risch.GC.K.superF C = some f)
+    [Fact (Irreducible C.toPolyK)]
+    (C₀ : Curve) (hS : superM1 C₀ = true) (hC : C = C₀.baseChange K)
+    (f : Poly K) (hf : Risch.GC.K.superF C = some f)
     (gw : Risch.GC.K.GoodWK K) (R : Risch.GC.K.DegOnePrime K) [Fact R.p.Prime]
     (σ : K →+* ℚ_[R.p]) (hR : R.Realizes σ) (hp5 : Risch.GC.K.goodRed5K R C.n f gw = true)
     (B : Risch.GC.OrderBasis K) (mc : Risch.GC.MaxCert K) (Bi : Risch.GC.OrderBasis K)
@@ -1335,11 +1635,14 @@ theorem ordRedK_sound {K : Type} [Field K] [DecidableEq K] [CharZero K] {W : Typ
       (N • Risch.G5.K.redDivσ σ C f D) 0 := by
   sorry
 
-/-- **M2-S10K (new; H-2, M1-S10 over `K`).** The order search over `K` answers at the fuel
-`ordFuel`. -/
+/-- **M2-S10K (new; H-2, `ordRed_complete` over `K`).** The order search over `K` answers at the
+fuel `ordFuel`. Hypotheses as M2-S10sK's (review 2's M-1: `C` the base change of a `superM1`
+curve). -/
 theorem ordRedK_complete {K : Type} [Field K] [DecidableEq K] [CharZero K] {W : Type} [Inhabited W]
     (hK : Algebra.IsAlgebraic ℚ K) (S : IrrCertSystem K W) (C : Curve K)
-    [Fact (Irreducible C.toPolyK)] (f : Poly K) (hf : Risch.GC.K.superF C = some f)
+    [Fact (Irreducible C.toPolyK)]
+    (C₀ : Curve) (hS : superM1 C₀ = true) (hC : C = C₀.baseChange K)
+    (f : Poly K) (hf : Risch.GC.K.superF C = some f)
     (gw : Risch.GC.K.GoodWK K) (R : Risch.GC.K.DegOnePrime K) [Fact R.p.Prime]
     (σ : K →+* ℚ_[R.p]) (hR : R.Realizes σ) (hp5 : Risch.GC.K.goodRed5K R C.n f gw = true)
     (B : Risch.GC.OrderBasis K) (mc : Risch.GC.MaxCert K) (Bi : Risch.GC.OrderBasis K)
@@ -1357,11 +1660,16 @@ noncomputable def prinOfK {K : Type} [Field K] [DecidableEq K] [CharZero K] {W :
     (C : Curve K) (s : Risch.GC.K.WSuppK K W) (m : Mults) : Option (Risch.GC.PCert K) :=
   sorry
 
-/-- **M2-S11K (new; H-2, M1-S11 over `K`).** `prinOfK` decides principality: its certificates pass
-`checkPrinK`, and a principal `D` gives one. Hypotheses: M1-S11's over `K`, with `hK`, `SuppFacts`. -/
+/-- **M2-S11K (new; H-2, `prinOf_spec` over `K`).** `prinOfK` decides principality: its certificates
+give `a` with divisor `D`, and a principal `D` gives one. Hypotheses: `prinOf_spec`'s over `K`, with
+`hK`, `SuppFacts`; its `h : superM1 C` as "`C` the base change of a `superM1` curve" (review 2's M-1:
+the single place at infinity, `inf_len_one`); the precision `hp` from M2-S11Ka at the rebuilt
+support (review 2's H-2). -/
 theorem prinOfK_spec {K : Type} [Field K] [DecidableEq K] [CharZero K] {W : Type} [Inhabited W]
     (hK : Algebra.IsAlgebraic ℚ K) (S : IrrCertSystem K W) (C : Curve K)
-    [Fact (Irreducible C.toPolyK)] (f : Poly K) (hf : Risch.GC.K.superF C = some f)
+    [Fact (Irreducible C.toPolyK)]
+    (C₀ : Curve) (hS : superM1 C₀ = true) (hC : C = C₀.baseChange K)
+    (f : Poly K) (hf : Risch.GC.K.superF C = some f)
     (B : Risch.GC.OrderBasis K) (mc : Risch.GC.MaxCert K) (Bi : Risch.GC.OrderBasis K)
     (mci : Risch.GC.MaxCert K) (s : Risch.GC.K.WSuppK K W)
     (hs : Risch.GC.K.SuppFacts S C B mc Bi mci s) (m : Mults)
@@ -1372,22 +1680,75 @@ theorem prinOfK_spec {K : Type} [Field K] [DecidableEq K] [CharZero K] {W : Type
         Risch.GC.K.PrincipalRel C E 0 a) → (prinOfK C s m).isSome) := by
   sorry
 
+/-! ### The precision at `N·m` (review 2's H-2: milestone 1 rebuilds the support after `ordRed`)
+
+Milestone 1 does not call `prinOf` on `resDivOf`'s support: after `ordRed` gives `N`, `resBranch`
+rebuilds the support at precision `precN n (N·m)` (`supportN`, `RunM1.lean`) and calls `prinOf` on
+that (`precP_supportN`, `wdivFun_fibreOfN`, `checkMults_smul`). Over `Kᵢ` the same three links:
+M2-D25, M2-S11Ka, M2-S11Kb; `checkMults_smul` over `K` is built (`Risch.GC.K.checkMults_scaleM`). -/
+
+/-- **M2-D25 (new; review 2's H-2: `supportN` over `Kᵢ = NF P`).** The support with each finite
+fibre rebuilt from its `π` at precision `N'` (M1-D… `fibreOfN` over `NF P`, F2's factors), the
+fibre at infinity kept. Body: S5's, pinned by M2-S11Ka and M2-S11Kb. -/
+noncomputable def supportNK (F : FactorDeliverable) (P : CompPoly.Extension.ExtensionParams ℚ)
+    [Fact (Irreducible P.poly)] {W : Type} [Inhabited W] (C : Curve (NF P))
+    (s : Risch.GC.K.WSuppK (NF P) W) (N' : ℕ) : Risch.GC.K.WSuppK (NF P) W :=
+  sorry
+
+/-- **M2-D25b (new; review 2's H-2: `precN` over `K`).** Milestone 1's `precN` verbatim: it reads only
+`n` and the multiplicities, so no `K` version is needed; named for the chain's texts. -/
+abbrev precNK (n : ℕ) (m : Mults) : ℕ := precN n m
+
+/-- **M2-S11Ka (new; review 2's H-2: `precP_supportN` over `Kᵢ`).** The rebuilt support meets
+`precPK` at the multiplicities `m` it was rebuilt for (the call site: `m = N·m₀`, `N` from
+`ordRedK`). On `resDivNF`'s support (whose fibre at infinity is the standard one, as
+`precP_supportN`'s `hinf`). -/
+theorem precPK_supportNK (F : FactorDeliverable) (inp : AlgInput) (hS : S2 inp)
+    (hlen : inp.num.length ≤ inp.C.n) (i : ℕ) (hi : i < (resFactors inp).length)
+    (h2 : 2 ≤ ((resFactors inp).getD i 0).natDegree)
+    [Fact (Irreducible (resField inp i).poly)]
+    [Fact (Irreducible (inp.C.baseChange (NF (resField inp i))).toPolyK)] (m : Mults) :
+    precPK (inp.C.baseChange (NF (resField inp i)))
+      (supportNK F (resField inp i) (inp.C.baseChange (NF (resField inp i))) (resDivNF F Unit inp i).2.1
+        (precNK (inp.C.baseChange (NF (resField inp i))).n m)) m = true := by
+  sorry
+
+/-- **M2-S11Kb (new; review 2's H-2: `wdivFun_fibreOfN` over `Kᵢ`, with the `SuppFacts` transfer).**
+At any precision `N' ≥ 2` the rebuilt support satisfies `SuppFacts`, the multiplicities' check is
+unchanged, and so is the divisor. -/
+theorem wdivFunK_fibreOfNK (F : FactorDeliverable) (inp : AlgInput) (hS : S2 inp)
+    (hlen : inp.num.length ≤ inp.C.n) (i : ℕ) (hi : i < (resFactors inp).length)
+    (h2 : 2 ≤ ((resFactors inp).getD i 0).natDegree)
+    [Fact (Irreducible (resField inp i).poly)]
+    [Fact (Irreducible (inp.C.baseChange (NF (resField inp i))).toPolyK)]
+    (S : IrrCertSystem (NF (resField inp i)) Unit) (N' : ℕ) (hN : 2 ≤ N') (m : Mults) :
+    (∃ (B : Risch.GC.OrderBasis (NF (resField inp i))) (mc : Risch.GC.MaxCert (NF (resField inp i)))
+      (Bi : Risch.GC.OrderBasis (NF (resField inp i))) (mci : Risch.GC.MaxCert (NF (resField inp i))),
+      Risch.GC.K.SuppFacts S (inp.C.baseChange (NF (resField inp i))) B mc Bi mci (supportNK F (resField inp i) (inp.C.baseChange (NF (resField inp i))) (resDivNF F Unit inp i).2.1 N')) ∧
+    Risch.GC.K.checkMults (supportNK F (resField inp i) (inp.C.baseChange (NF (resField inp i))) (resDivNF F Unit inp i).2.1 N') m = Risch.GC.K.checkMults (resDivNF F Unit inp i).2.1 m ∧
+    Risch.GC.K.wdivFun (inp.C.baseChange (NF (resField inp i))) (supportNK F (resField inp i) (inp.C.baseChange (NF (resField inp i))) (resDivNF F Unit inp i).2.1 N') m = Risch.GC.K.wdivFun (inp.C.baseChange (NF (resField inp i))) (resDivNF F Unit inp i).2.1 m := by
+  sorry
+
 /-- **M2-D17 (new; §4.3). The log blocks** of the per-factor answer: for each nonlinear factor
 `Rᵢ`, the block `(Rᵢ, [(ψᵢ(z^k)/(m·N), u_{i,k})])`, `u_{i,k}` read from `prinOfK`'s certificates
-(as `AElt`s with `z`-coefficients); the linear factors' rational block as M1's. Body: S5's. -/
+on the rebuilt support (M2-D25; as `AElt`s with `z`-coefficients). Linear factors give no block:
+their maps are `0` (M2-S12c; review 2's H-1). Body: S5's. -/
 noncomputable def logBlocks (inp : AlgInput) (cs : List (List PQ)) (ms Ns : List ℕ)
     (us : List (List AElt)) : List (PQ × List (PQ × AElt)) :=
   sorry
 
-/-- **M2-S17 (new; H-2, §4.3: the blocks carry the residues).** With `ψ` passing `checkPsi` and
-`N·m·Δ_{i,k} = div u_{i,k}` over `Kᵢ` for every `i, k`, the integrand minus the blocks' values has
+/-- **M2-S17 (v3; H-2, §4.3: the blocks carry the residues).** With `ψ` passing `checkPsi`, some
+factor nonlinear, and `N·m·Δ_{i,k} = div u_{i,k}` over `Kᵢ` for every nonlinear `i` and every `k`
+(review 2's H-1: linear factors' maps are `0`, M2-S12c, so they need no `u`), the integrand minus the blocks' values has
 residue `0` at every `DPlace` (`E = id` on the residues, M2-S12a; `ord_P u_{i,k}(ρ) = N·m·
 coord_k^{(ρ)}(π_ρ(res_P))` by M2-S8b and M2-S19K). -/
 theorem logBlocks_res (F : FactorDeliverable) (inp : AlgInput) (hS : S2 inp)
     (hlen : inp.num.length ≤ inp.C.n) (cs : List (List PQ))
-    (hcs : checkPsi F (resFactors inp) cs = true) (ms Ns : List ℕ) (us : List (List AElt))
+    (hcs : checkPsi F (resFactors inp) cs = true)
+    (hnl : ∃ R ∈ resFactors inp, 2 ≤ R.natDegree) (ms Ns : List ℕ) (us : List (List AElt))
     (hu : ∀ (Ck L : Type) [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L] [Differential L]
       [Algebra Ck L] [CharZero L] (R : AlgReal inp Ck L) (i : ℕ), i < (resFactors inp).length →
+      2 ≤ ((resFactors inp).getD i 0).natDegree →
       ∀ k < ((resFactors inp).getD i 0).natDegree, ∀ ρ ∈ rootsZ Ck ((resFactors inp).getD i 0),
       ∀ p : DPlace Ck L, ((p.φ (R.eval ρ ((us.getD i []).getD k default))).order : ℚ) =
         (ms.getD i 1 : ℚ) * (Ns.getD i 1 : ℚ) *
@@ -1405,7 +1766,9 @@ noncomputable def remBlocks (J : AlgInput) (blocks : List (PQ × List (PQ × AEl
 
 /-- **M2-S18 (new).** The remainder's value: in every realization, `remIn J (remBlocks J bs)`'s
 integrand is `g − Σ blockVal − (g₀ − v₀′)` (blocks whose `u(ρ) ≠ 0` and denominators nonzero at
-every root). -/
+every root). Both residue paths use it (review 2's L-3): R-B with `bs = logBlocks …`, and the
+rational-residue path (part A's `resBranchA` up to its `ratCert` tail, e.g. `iB`) with the one block
+`bs = [(z, [(a, u)])]` that `toR2` makes of its log (`a = 1/(m·N)`, `u` from `prinOf`). -/
 theorem gVal_remBlocks {J : AlgInput} (hS : superM1 J.C = true) (hd : J.den ≠ 0)
     (hlen : J.num.length ≤ J.C.n) (bs : List (PQ × List (PQ × AElt)))
     {Ck L : Type} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L] [Differential L]
@@ -1453,19 +1816,84 @@ theorem exists_primeOKRBA (P : CompPoly.Extension.ExtensionParams ℚ) [Fact (Ir
     ∃ p, B < p ∧ primeOKRBA P C.n f gw x₀ p = true := by
   sorry
 
+/-- **M2-S22b (new; review 2's H-2 and M-3: what the R-B prime gives; part A's `primeOfA_spec`).**
+An answer of the search with `primeOKRB` (base point `(x₀, y₀)`) is past `B`, prime, passes M1's
+`primeOKB` (D5) and the degree-1 test, and gives TD-S's hypotheses over `Kᵢ = NF P` at the service's
+prime `nfAt P p`: a realizing `σ` (`nfAt_realizes`), `goodRed5K` for the cast data
+(`goodRed5K_of_goodRed5`), `pIntK x₀`, `pUnitK y₀`, and `leftInvPK` for the Taylor matrices at
+`(x₀, y₀)`. -/
+theorem primeOfRB_spec (P : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible P.poly)]
+    (C : Curve) (h : superM1 C = true) (f : PQ) (hf : superF C = some f) (gw : GoodW)
+    (hgw : gw.s * f + gw.t * CPolynomial.derivative f = 1) (x₀ y₀ : ℚ)
+    (hA : basePt C = some (x₀, y₀)) (B fuel p : ℕ)
+    (hp : primeOfRB (primeOKRB P C.n f gw x₀ y₀) B fuel = some p) :
+    B < p ∧ p.Prime ∧ primeOKB C.n f gw x₀ y₀ p = true ∧ Risch.GC.K.isDegOnePrime P 1 p = true ∧
+    ∀ [hpr : Fact p.Prime],
+      letI : Fact (Risch.GC.K.nfAt P p).p.Prime := hpr
+      ∃ σ : NF P →+* ℚ_[(Risch.GC.K.nfAt P p).p], (Risch.GC.K.nfAt P p).Realizes σ ∧
+        Risch.GC.K.goodRed5K (Risch.GC.K.nfAt P p) C.n (CPolynomial.mapRingHom (Rat.castHom (NF P)) f)
+          ⟨(CPolynomial.mapRingHom (Rat.castHom (NF P)) gw.s), (CPolynomial.mapRingHom (Rat.castHom (NF P)) gw.t)⟩ = true ∧
+        Risch.GC.K.pIntK (Risch.GC.K.nfAt P p) (x₀ : NF P) = true ∧
+        Risch.GC.K.pUnitK (Risch.GC.K.nfAt P p) (y₀ : NF P) = true ∧
+        ∀ d, 1 ≤ d → d ≤ supGenus C.n f.natDegree →
+          ∃ L, Risch.GC.K.leftInvPK (Risch.GC.K.nfAt P p) L
+            (Risch.GC.K.taylorMK C.n (CPolynomial.mapRingHom (Rat.castHom (NF P)) f) (x₀ : NF P) (y₀ : NF P) d) d = true := by
+  sorry
+
 /-! ## B.7 The combination case (D1): no rational base point and irrational residues -/
 
-/-- **M2-S20 (new; D1, proof only: the compositum).** For `Kᵢ = NF P` and route (a)'s `a = T(x₀)`
-with `Yⁿ − a`'s Hensel factor `G` (part A, M2-S14), there is a number field `NF P'` with embeddings
-of `NF P` and of `ℚ[Y]/(G)` (primitive element theorem). The run builds neither (L-6). -/
+/-- **M2-S20 (v3; D1, proof only: the compositum and its primes; review 2's H-2).** For
+`Kᵢ = NF P` and route (a)'s `a = T(x₀)` with `Yⁿ − a`'s Hensel factor `G` (part A, M2-S14), there is
+a number field `NF P'` with embeddings `ι₁` of `NF P` and `ι₂` of `ℚ[Y]/(G)` (primitive element
+theorem), such that every `σ : NF P → ℚ_p` with `Yⁿ − a` split in `ℚ_p` extends to
+`σ' : NF P' → ℚ_p` (`σ' ∘ ι₁ = σ`): the minimal polynomial of `ι₂ α` over `ι₁(NF P)` divides `G`,
+whose roots lie in `ℚ_p`. Then `σ'(ι₂ α)` is an `n`-th root of `a`; which one is covered by part A's
+unit scaling (M2-S20b). Under `primeOKA`, `Yⁿ − a` splits in `ℚ_p` (`p ≡ 1 mod n`, Hensel). The run
+builds neither field (L-6). -/
 theorem exists_compositum (P G : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible P.poly)]
-    [Fact (Irreducible G.poly)] :
-    ∃ (P' : CompPoly.Extension.ExtensionParams ℚ) (_ : Fact (Irreducible P'.poly)),
-      Nonempty (NF P →+* NF P') ∧ Nonempty (NF G →+* NF P') := by
+    [Fact (Irreducible G.poly)] (n : ℕ) (hn : 1 ≤ n) (a : ℚ)
+    (hG : G.poly ∣ Polynomial.X ^ n - Polynomial.C a) :
+    ∃ (P' : CompPoly.Extension.ExtensionParams ℚ) (_ : Fact (Irreducible P'.poly))
+      (ι₁ : NF P →+* NF P') (ι₂ : NF G →+* NF P'),
+      ∀ (p : ℕ) [Fact p.Prime] (σ : NF P →+* ℚ_[p]),
+        (∃ ζ β : ℚ_[p], IsPrimitiveRoot ζ n ∧ β ^ n = (a : ℚ_[p])) →
+        ∃ σ' : NF P' →+* ℚ_[p], σ'.comp ι₁ = σ ∧ σ' (ι₂ NF.gen) ^ n = (a : ℚ_[p]) := by
+  sorry
+
+/-- **M2-D26 (new; D1, proof only).** The degree-1 prime of `K` given by an embedding
+`σ : K → ℚ_p` (integrality and residue read through `σ`): the compositum's prime, which the run never
+computes (L-6). -/
+noncomputable def degOneOfσ {K : Type} [Field K] (p : ℕ) [Fact p.Prime] (σ : K →+* ℚ_[p]) :
+    Risch.GC.K.DegOnePrime K := by
+  classical
+  exact ⟨p, fun a => decide (‖σ a‖ ≤ 1), fun a => if h : ‖σ a‖ ≤ 1 then PadicInt.toZMod ⟨σ a, h⟩ else 0⟩
+
+/-- **M2-S20b (new; D1; review 2's H-2: TD-S over the compositum at `(x₀, ι₂ α)`).** At a prime
+passing part A's `primeOKA` (`x₀ = x0A`), for any `σ' : K' → ℚ_p` (M2-S20) and `αK ∈ K'` with
+`αKⁿ = a = f(x₀)` (`αK = ι₂ α`), the prime `degOneOfσ p σ'` is realized by `σ'` and meets
+`torsion_iff_red_bK`'s hypotheses over `K' = NF P'` at the point `(x₀, αK)`: `goodRed5K` for the cast
+data (`goodRed5K_of_goodRed5`), `pIntK x₀`, `pUnitK αK` (`αKⁿ = a`, a `p`-unit), `leftInvPK` (part A's
+unit scaling: the Taylor matrix at `(x₀, αK)` is `primeOKA`'s at `(x₀, 1)` with rows and columns
+scaled by powers of the unit `αK`). `hA` is `hα` cast. -/
+theorem tdsHyps_compositum (P' : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible P'.poly)]
+    (C : Curve) (h : superM1 C = true) (f : PQ) (hf : superF C = some f) (gw : GoodW)
+    (hgw : gw.s * f + gw.t * CPolynomial.derivative f = 1) (x₀ : ℤ) (hx : nonWeierA C.n f x₀ = true)
+    (p : ℕ) [hpr : Fact p.Prime] (hp : primeOKA C.n f gw x₀ p = true)
+    (αK : NF P') (hα : αK ^ C.n = ((f.eval (x₀ : ℚ) : ℚ) : NF P')) (σ' : NF P' →+* ℚ_[p]) :
+    letI : Fact (degOneOfσ p σ').p.Prime := hpr
+    (degOneOfσ p σ').Realizes σ' ∧
+    Risch.GC.K.goodRed5K (degOneOfσ p σ') C.n (CPolynomial.mapRingHom (Rat.castHom (NF P')) f)
+      ⟨(CPolynomial.mapRingHom (Rat.castHom (NF P')) gw.s), (CPolynomial.mapRingHom (Rat.castHom (NF P')) gw.t)⟩ = true ∧
+    Risch.GC.K.pIntK (degOneOfσ p σ') ((x₀ : ℚ) : NF P') = true ∧
+    Risch.GC.K.pUnitK (degOneOfσ p σ') αK = true ∧
+    ∀ d, 1 ≤ d → d ≤ supGenus C.n f.natDegree →
+      ∃ L, Risch.GC.K.leftInvPK (degOneOfσ p σ') L
+        (Risch.GC.K.taylorMK C.n (CPolynomial.mapRingHom (Rat.castHom (NF P')) f) ((x₀ : ℚ) : NF P') αK d) d = true := by
   sorry
 
 /-- **M2-D12 (new; D1). Relative base change of divisors** `K → K'` along `ι : K →+* K'`: at a
-place `Q'` over `Q` with index `e`, `e·D(Q)` (M2-D10 over `K`). Body: S5c's. -/
+place `Q'` over `Q` with index `e`, `e·D(Q)` (M2-D10 over `K`). Body: S5c's, pinned by M2-S7Kc
+(review 2's M-2). -/
 noncomputable def divBCK {K K' : Type} [Field K] [DecidableEq K] [CharZero K] [Field K']
     [DecidableEq K'] [CharZero K'] (ι : K →+* K') (C : Curve K) [Fact (Irreducible C.toPolyK)]
     (C' : Curve K') [Fact (Irreducible C'.toPolyK)] (D : Risch.GC.K.Divisor C) :
@@ -1481,6 +1909,34 @@ theorem principal_of_baseChangeK {K K' : Type} [Field K] [DecidableEq K] [CharZe
     [Fact (Irreducible C'.toPolyK)] (hC : C'.n = C.n ∧ C'.low = C.low.map (CPolynomial.mapRingHom ι))
     (D : Risch.GC.K.Divisor C) (h : ∃ a, Risch.GC.K.PrincipalRel C' (divBCK ι C C' D) 0 a) :
     ∃ a, Risch.GC.K.PrincipalRel C D 0 a := by
+  sorry
+
+/-- **M2-S7Kc (new; review 2's M-2: `divBCK`'s defining property; part A's M2-S7b `divBC_spec` over
+`K`).** At a `K'`-place `Q'` over the `K`-place `Q` with index `e`, through any map `ιF` of function
+fields extending `ι` and fixing `x`, `y`: `divBCK D Q' = e·D(Q)`. With M2-S7Kd this pins `divBCK`
+(`divBCK := 0` fails it at any `Q'` over a `Q` with `D(Q) ≠ 0`). -/
+theorem divBCK_spec {K K' : Type} [Field K] [DecidableEq K] [CharZero K] [Field K']
+    [DecidableEq K'] [CharZero K'] (ι : K →+* K') (C : Curve K)
+    [Fact (Irreducible C.toPolyK)] (C' : Curve K') [Fact (Irreducible C'.toPolyK)]
+    (hC : C'.n = C.n ∧ C'.low = C.low.map (CPolynomial.mapRingHom ι))
+    (ιF : FF C →+* FF C') (hx : ιF (xF C) = xF C') (hy : ιF (yF C) = yF C')
+    (hc : ∀ c : K, ιF (algebraMap K (FF C) c) = algebraMap K' (FF C') (ι c))
+    (D : Risch.GC.K.Divisor C) (Q' : Risch.GC.K.Place C') (Q : Risch.GC.K.Place C) (e : ℕ) (he : 1 ≤ e)
+    (hQ : ∀ z : FF C, Risch.GC.K.Place.val C' Q' (ιF z) = Risch.GC.K.Place.val C Q z ^ e) :
+    divBCK ι C C' D Q' = (e : ℤ) * D Q := by
+  sorry
+
+/-- **M2-S7Kd (new; review 2's M-2: part A's `exists_place_over` relative to `K ⊆ K'`).** Every
+`K'`-place lies over a `K`-place, with an index `e ≥ 1`. -/
+theorem exists_place_overK {K K' : Type} [Field K] [DecidableEq K] [CharZero K] [Field K']
+    [DecidableEq K'] [CharZero K'] (hK' : Algebra.IsAlgebraic ℚ K') (ι : K →+* K') (C : Curve K)
+    [Fact (Irreducible C.toPolyK)] (C' : Curve K') [Fact (Irreducible C'.toPolyK)]
+    (hC : C'.n = C.n ∧ C'.low = C.low.map (CPolynomial.mapRingHom ι))
+    (ιF : FF C →+* FF C') (hx : ιF (xF C) = xF C') (hy : ιF (yF C) = yF C')
+    (hc : ∀ c : K, ιF (algebraMap K (FF C) c) = algebraMap K' (FF C') (ι c))
+    (Q' : Risch.GC.K.Place C') :
+    ∃ (Q : Risch.GC.K.Place C) (e : ℕ), 1 ≤ e ∧
+      ∀ z : FF C, Risch.GC.K.Place.val C' Q' (ιF z) = Risch.GC.K.Place.val C Q z ^ e := by
   sorry
 
 /-- **M2-S7Kb (new; D1, sweep: part A's B3 one level up, so A3's `superM1` is inherited).** The
@@ -1524,9 +1980,9 @@ def solveRest2 (inp : AlgInput) (J : AlgInput) (extra : List (PQ × List (PQ × 
 
 /-- **M2-D2b (new; S5's body, signed off then).** The residue branch on `S₂` with residues:
 rational residues → part A's `resBranchA` (base point or route (a)), its `ratCert` tail through
-`ratPart2` (H-1); irrational residues → R-B: `psiOf`, per factor `resDivNF`, a prime with a
-degree-1 prime of `Kᵢ` (and of the compositum without a base point, D1), `ordRedK`, `prinOfK`,
-`logBlocks`, `remBlocks`, `solveRest2`. -/
+`ratPart2` (H-1), the remainder by M2-S18 with the one block of its log (review 2's L-3; `iB`); irrational residues → R-B: `psiOf`, per factor `resDivNF`, a prime with a
+degree-1 prime of `Kᵢ` (M2-S22b; the compositum's without a base point, M2-S20b), per nonlinear
+factor `ordRedK`, `supportNK` at `precNK`, `prinOfK` (M2-S11Ka/b), `logBlocks`, `remBlocks`, `solveRest2`. -/
 def resBranch2 (inp : AlgInput) (J : AlgInput) (h : superM1 J.C = true) :
     AlgResult2 inp :=
   sorry
@@ -1552,11 +2008,11 @@ theorem completeOn_M2 : CompleteOn2 S2 integrateM2 := by
 end Risch.AlgC.M2
 ```
 
-### Appendix B (the tests, `~/scratch/adr58/v2/TestsAll.lean`, verbatim; appended to Appendix A)
+### Appendix B (the tests, `~/scratch/adr58/v3/TestsAll.lean`, verbatim; appended to Appendix A)
 
 ```lean
 
-/-! # ADR 0058 part B v2: machine-checked tests of the draft's computable definitions (checklist 2, 3; M-6) -/
+/-! # ADR 0058 part B v3: machine-checked tests of the draft's computable definitions (checklist 2, 3; M-6) -/
 
 namespace Risch.AlgC.M2.T58B
 open CompPoly Risch.GC Risch.GCInt Risch.NumField Risch.AlgC Risch.G5 Risch.AlgC.M1 Risch.AlgC.M2
@@ -1601,6 +2057,23 @@ def iY2 : AlgInput := ⟨sup 2 Tp, [0, 0, 1], q [-2, 0, 1]⟩
 #guard ((ratPart2 inpSqrt2).2.map (·.1)) == [pX, q [-1/8, 0, 1]]
 #guard ((ratPart2 inpSqrt2).2.map (·.2.length)) == [0, 1]
 #guard ((ratPart2 inpSqrt2).2.getD 1 default).2.map (·.1) == [pX]
+-- review 2's M-4: the content. The root sum's argument is `x − 4z` (at `α = 1/(2√2)`, `4α = √2`)
+#guard ((ratPart2 inpSqrt2).2.getD 1 default).2.map (fun cu => (cu.2.num, cu.2.den)) ==
+  [([[q [0, -4], q [1]]], [q [1]])]
+#guard ((ratPart2 inpSqrt2).2.getD 0 default).2.length == 0
+-- `1/((x − 1)(x² − 2))`: a rational log and a root sum together (review 2's M-4): `v₀ = 0`, the
+-- rational log `(−1, x − 1)`, and the block `z² − z + 1/8` with argument `x + 2 − 4z` (at
+-- `α = (2 ± √2)/4` this is `x ∓ √2`)
+def iL : AlgInput := ⟨sup 2 Tp, [q [1]], q [2, -2, -1, 1]⟩
+#guard (ratCert (red iL)).isNone
+#guard (ratPart2 iL).1 == (q [0], q [1])
+#guard ((ratPart2 iL).2.map (·.1)) == [pX, q [1/8, -1, 1]]
+#guard ((ratPart2 iL).2.getD 0 default).2.map (fun cu => (cu.1, cu.2.num, cu.2.den)) ==
+  [(q [-1], [[q [-1], q [1]]], [q [1]])]
+#guard ((ratPart2 iL).2.getD 1 default).2.map (fun cu => (cu.1, cu.2.num, cu.2.den)) ==
+  [(pX, [[q [2, -4], q [1]]], [q [1]])]
+#guard match solveRest2 iL (red iL) [] with
+  | .integral a => (a.blocks.map (·.1)) == [pX, q [1/8, -1, 1]] | _ => false
 -- ... and the branch answers `integral` (not refused)
 #guard match solveRest2 inpSqrt2 (red inpSqrt2) [] with
   | .integral a => (a.blocks.map (·.1)) == [pX, q [-1/8, 0, 1]] | _ => false
@@ -1625,6 +2098,16 @@ def iX : AlgInput := ⟨sup 2 Tp, [1], pX⟩
   | .integral a, .integral b => a.v.num == b.v.num && a.v.den == b.v.den &&
       (a.blocks.map (·.1)) == (b.blocks.map (·.1))
   | _, _ => false
+-- review 2's L-3: `iB = 1/(x² − 2) + y/x` reaches the residue branch with rational residues (upper
+-- factors all linear) and an irrational rational part: part A refuses it; `resBranch2`'s
+-- rational-residue path (B4) answers it, its remainder by M2-S18 with the one block of its log
+def iB : AlgInput := ⟨sup 2 Tp, [q [0, 1], q [-2, 0, 1]], q [0, -2, 0, 1]⟩
+#guard !isMonoZ (resPoly (upper (red iB)))
+#guard (resFactors iB).map (·.natDegree) == [1, 1, 1]
+#guard (factorQ (resPolyQ (red iB))).map (·.1.natDegree) == [2]
+#guard (ratCert (red iB)).isNone
+#guard match integrateA iB with | .refused .outOfScope => true | _ => false
+#guard basePt iB.C == some (0, 1)
 -- `addBlocks` appends to `integral` only
 #guard match addBlocks (.notElementary : AlgResult2 iX) [(pX, [])] with | .notElementary => true | _ => false
 
@@ -1642,8 +2125,13 @@ def RsB : List PQ := [q [-2, 0, 1], q [-1, -2, 1]]
 -- `1, ±√2, 1 ± √2`
 def RsC : List PQ := [q [-1, 1], q [-2, 0, 1], q [-1, -2, 1]]
 #guard (psiOf F2 RsC).map (checkPsi F2 RsC) == some true
--- a hand-checked `ψ` with `ψ₁ ≠ 0` on the linear factor (`π_1(a + b√2) = a`): `E(a + b√2) = a + b√2`
-#guard checkPsi F2 RsC [[pC 1], [0, pC (1/2) * pX], [0, 0]]
+-- review 2's H-1: with a nonlinear factor present, the linear factors' maps must be `0`. The producer
+-- gives `ψ₁ = 0`, `ψ₂ = (1/2, z/2)` (RsB's), `ψ₃ = 0`
+#guard psiOf F2 RsC == some [[0], [pC (1/2), pC (1/2) * pX], [0, 0]]
+#guard checkPsi F2 RsC [[0], [pC (1/2), pC (1/2) * pX], [0, 0]]
+-- negative control: v2's hand-checked `ψ` with `ψ₁ = 1` on the linear factor (`π_1(a + b√2) = a`)
+-- satisfies the trace equations (`E = id`), but its linear map is nonzero: rejected
+#guard !checkPsi F2 RsC [[pC 1], [0, pC (1/2) * pX], [0, 0]]
 -- an `S₃` cubic with trace `0`
 def RsD : List PQ := [q [-1, -1, 0, 1]]
 #guard (psiOf F2 RsD).map (checkPsi F2 RsD) == some true
@@ -1652,6 +2140,25 @@ def RsD : List PQ := [q [-1, -1, 0, 1]]
 -- corpus entry 1.1.2.4:1595 (factors `z − 1/3`, `z² + z/3 + 1/9`, `z³ + 1/864`, `z`)
 def Rs1595 : List PQ := [q [-1/3, 1], q [1/9, 1/3, 1], q [1/864, 0, 0, 1], q [0, 1]]
 #guard (psiOf F2 Rs1595).map (checkPsi F2 Rs1595) == some true
+-- review 2's H-1: the zero-linear reconstruction on 1595 (the review's, checked in PARI/GP: `E = id`);
+-- the producer finds it (the linear factors' columns, `0` and `14`, set to `0`)
+#guard linCols Rs1595 == [0, 14]
+#guard psiOf F2 Rs1595 == some [[0], [1 + pC 3 * pX, 0], [0, pC (2/3) * pX, 0], [0]]
+#guard checkPsi F2 Rs1595 [[0], [1 + pC 3 * pX, 0], [0, pC (2/3) * pX, 0], [0]]
+-- negative control (the review's): `ψ₂(1) = 3z`, its constant dropped
+#guard !checkPsi F2 Rs1595 [[0], [pC 3 * pX, 0], [0, pC (2/3) * pX, 0], [0]]
+-- degenerate row: every factor linear (`S1`, part A's; R-B is not entered): no zero constraint, and
+-- the system is `Σ cᵢ = 1`
+def RsL : List PQ := [q [-1, 1], q [0, 1]]
+#guard linCols RsL == [0, 1]
+#guard (psiOf F2 RsL).map (checkPsi F2 RsL) == some true
+#guard !checkPsi F2 RsL [[0], [0]]
+-- exact (the only check of `psiBlockQ`'s sign once linear maps are `0` next to nonlinear ones; v3's
+-- mutation run, T20): `π_1` and `π_0` are the identity on ℚ, so `E(1) = c₁ + c₂`; the producer takes
+-- `c = (1, 0)`, and the hand-checked `(0, 1)` passes too
+#guard psiOf F2 RsL == some [[pC 1], [0]]
+#guard checkPsi F2 RsL [[0], [pC 1]]
+#guard !checkPsi F2 RsL [[pC (-1)], [0]]
 -- negative controls (rule 9, 9b): zero maps, the wrong `ψ₁`, a short list, a non-canonical encoding
 -- (`1/2 + (z² − 2)`, degree `≥ deg R`), and a reducible `R` (no `cs` passes: `p₂(z² − 1) = 2 ≠ 0`)
 #guard !checkPsi F2 RsB [[0, 0], [0, 0]]
@@ -1666,6 +2173,30 @@ def Rs1595 : List PQ := [q [-1/3, 1], q [1/9, 1/3, 1], q [1/864, 0, 0, 1], q [0,
 #guard !checkPsi F2 RsB [[pC (1/2) + pX ^ 2, pC (1/2) * pX], [0, 0]]
 #guard (psiOf F2 [q [-1, 0, 1]]).isNone
 #guard !checkPsi F2 [q [-1, 0, 1]] [[pC (1/2), pC (1/2) * pX]]
+
+/-! ## Review 2's M-3: the R-B prime test and search -/
+-- `primeOKRB` at `Kᵢ = ℚ(√2)` (`checkIrrZ`'s instance, as `psiBlock`), on `y² = x³ + 1` at its base
+-- point `(0, 1)`
+def okRB (R : PQ) (n : ℕ) (f : PQ) (gw : GoodW) (x₀ y₀ : ℚ) (p : ℕ) : Bool :=
+  if h : 2 ≤ R.natDegree ∧ checkIrrZ R (zcertOf R) = true then
+    haveI := fact_irreducible_of_checkIrrZ R h.1 (zcertOf R) h.2
+    primeOKRB (nfParams R h.1) n f gw x₀ y₀ p
+  else false
+def ofRB (R : PQ) (n : ℕ) (f : PQ) (gw : GoodW) (x₀ y₀ : ℚ) (B fuel : ℕ) : Option ℕ :=
+  primeOfRB (okRB R n f gw x₀ y₀) B fuel
+abbrev R2 : PQ := q [-2, 0, 1]
+-- D5's conditions hold at every prime `5 ≤ p < 60`; `ℚ(√2)` has a degree-1 prime above `p` iff
+-- `p ≡ ±1 (mod 8)`: so `primeOKRB` passes at 7, 17, 23, 31, 41, 47 and nowhere else below 60
+#guard (List.range 60).filter (primeOKB 2 Tp (gwOf Tp) 0 1) ==
+  [5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59]
+#guard (List.range 60).filter (okRB R2 2 Tp (gwOf Tp) 0 1) == [7, 17, 23, 31, 41, 47]
+-- without a degree-1 prime (`p = 5, 11, 13`: `primeOKB` passes, `primeOKRB` does not; X4)
+#guard primeOKB 2 Tp (gwOf Tp) 0 1 5 && !okRB R2 2 Tp (gwOf Tp) 0 1 5
+#guard primeOKB 2 Tp (gwOf Tp) 0 1 13 && !okRB R2 2 Tp (gwOf Tp) 0 1 13
+-- the search answers past `B` (X5): from `B = 6` it finds 7, from `B = 7` it finds 17, not 7
+#guard ofRB R2 2 Tp (gwOf Tp) 0 1 6 20 == some 7
+#guard ofRB R2 2 Tp (gwOf Tp) 0 1 7 20 == some 17
+#guard ofRB R2 2 Tp (gwOf Tp) 0 1 7 5 == none
 
 end Risch.AlgC.M2.T58B
 
@@ -1721,4 +2252,6 @@ SuppFacts, DegOnePrime, polyIntK, goodRed5K, GoodWK, superF, isDegOnePrime}`,
 `Risch.G5.K.{redPolyσ, redDivσ}`, `degWK`, `LinEqK`, `Risch.GC.PCert`, `Risch.GC.{OrderBasis,
 MaxCert}`, `IrrCertSystem`, `FactorDeliverable`, `Risch.AlgC.F2.{liftQ, factorSystemNF}`, `NF`,
 `NF.gen`, `NF.coord`, `NF.ofRat`, `nfParams`, `checkIrrZ`, `zcertOf`, `fact_irreducible_of_checkIrrZ`,
-`DPlace`, `rootsZ`, `cval`, `g0Val`, `g0Fn`, `remIn`, `AlgReal.toRem`, `BElt`.
+`DPlace`, `rootsZ`, `cval`, `g0Val`, `g0Fn`, `remIn`, `AlgReal.toRem`, `BElt`. New in v3: Mathlib's `IsPrimitiveRoot`, `PadicInt.toZMod`, `Padic` (`ℚ_[p]`);
+the repository's `Risch.GC.K.{nfAt, pIntK, pUnitK, leftInvPK, taylorMK}`, `DegOnePrime.Realizes`,
+`precN`, `gwOf`, `xF`, `yF`, `resPolyQ`, `supGenus`.
