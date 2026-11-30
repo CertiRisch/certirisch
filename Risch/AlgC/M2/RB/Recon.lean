@@ -369,4 +369,81 @@ lemma fixed_mem_adjoin (ρ x : Ω) (hx : ∀ h ∈ stab Ω ρ, h x = x) :
     exact hx g ((mem_stab Ω ρ g).2 ((mem_fixingSubgroup_adjoin ρ g).1 hg))
   exact adjoin_val_mem Ω ρ ⟨x, hmem⟩
 
+
+section CkSide
+
+open Risch.AlgC Risch.AlgC.M1
+
+lemma eval_val (x : Ω) (P : ℚ[X]) : P.eval₂ (algebraMap ℚ Ck) (x : Ck) = ((aeval x P : Ω) : Ck) := by
+  rw [← aeval_def]; exact aeval_algHom_apply Ω.val x P
+
+lemma cval_val (x : Ω) (c : PQ) : cval (x : Ck) c = ((aeval x (CPolynomial.toPoly c) : Ω) : Ck) :=
+  eval_val Ω x _
+
+lemma root_conj (R : PQ) (hR0 : R ≠ 0) (x : Ω) (hx : (x : Ck) ∈ rootsZ Ck R) (g : Ω ≃ₐ[ℚ] Ω) :
+    ((g x : Ω) : Ck) ∈ rootsZ Ck R := by
+  rw [mem_rootsZ hR0, eval_val] at hx ⊢
+  rw [show aeval (g x) (CPolynomial.toPoly R) = g (aeval x (CPolynomial.toPoly R)) from
+    aeval_algHom_apply g.toAlgHom x _]
+  have : aeval x (CPolynomial.toPoly R) = 0 := Subtype.ext hx
+  rw [this, map_zero]; rfl
+
+variable (S : Set Ω) (NL : Finset Ω)
+variable (hGS : ∀ g : Ω ≃ₐ[ℚ] Ω, ∀ s ∈ S, g s ∈ S) (hGNL : ∀ g : Ω ≃ₐ[ℚ] Ω, ∀ ρ ∈ NL, g ρ ∈ NL)
+variable (hrat : ∀ s ∈ S, s ∉ NL → ∀ g : Ω ≃ₐ[ℚ] Ω, g s = s) (hne : NL.Nonempty)
+variable (p : Ω →ₗ[ℚ] Ω) (hp1 : ∀ y, p y ∈ Submodule.span ℚ S) (hp2 : ∀ v ∈ Submodule.span ℚ S, p v = v)
+variable (R : PQ) (hm : (CPolynomial.toPoly R).Monic) (hirr : Irreducible (CPolynomial.toPoly R))
+variable (ρi : Ω) (hρi : (ρi : Ck) ∈ rootsZ Ck R)
+
+include hGNL hp1 hm hirr hρi in
+/-- The coefficient lists `c_k ∈ ℚ[z]` with `c_k(ρᵢ) = φ(ρᵢ^k)`. -/
+lemma exists_coeffs : ∃ c : List PQ, c.length = R.natDegree ∧
+    ∀ k < R.natDegree, cval (ρi : Ck) (c.getD k 0) = (phiMap Ω S NL hGS hrat hne p ρi (ρi ^ k) : Ck) := by
+  have hA : ∀ k : ℕ, ∃ a : Fin R.natDegree → ℚ,
+      (phiMap Ω S NL hGS hrat hne p ρi (ρi ^ k) : Ck) = ∑ j, (a j : Ck) * (ρi : Ck) ^ (j : ℕ) := fun k =>
+    adjoin_rep R hm hirr _ hρi _ (fixed_mem_adjoin Ω ρi _ fun h hh =>
+      phiMap_fix Ω S NL hGS hGNL hrat hne p hp1 ρi _ h hh)
+  choose A hA using hA
+  refine ⟨(List.range R.natDegree).map fun k => ∑ j : Fin R.natDegree, pC (A k j) * pX ^ (j : ℕ),
+    by simp, fun k hk => ?_⟩
+  rw [List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range hk, Option.map_some,
+    Option.getD_some, hA k, cval, CPolynomial.toPoly_sum, eval₂_finsetSum]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  rw [CPolynomial.toPoly_mul, CPolynomial.toPoly_pow, toPoly_pX, pC, CPolynomial.C_toPoly, eval₂_mul,
+    eval₂_C, eval₂_X_pow, eq_ratCast]
+
+include hGNL hp1 hp2 hm hirr hρi in
+/-- **At every conjugate root `gρᵢ`, `psiAt c` reads `A ∘ P_{gρᵢ}`.** -/
+lemma psiAt_conj (c : List PQ)
+    (hc : ∀ k < R.natDegree, cval (ρi : Ck) (c.getD k 0) = (phiMap Ω S NL hGS hrat hne p ρi (ρi ^ k) : Ck))
+    (g : Ω ≃ₐ[ℚ] Ω) (v : Ω) (hv : v ∈ Submodule.span ℚ S) :
+    psiAt c R.natDegree ((g ρi : Ω) : Ck) (avgOver ((g ρi : Ω) : Ck) (v : Ck)) =
+      (opA Ω S NL hGS hrat hne (avgP Ω (g ρi) v) : Ck) := by
+  have hR0 : R ≠ 0 := fun h => by rw [h, CPolynomial.toPoly_zero] at hirr; exact not_irreducible_zero hirr
+  set u := avgP Ω ρi (g⁻¹ v) with hu_def
+  have hu : avgP Ω (g ρi) v = g u := by
+    rw [hu_def, avgP_conj, ← AlgEquiv.mul_apply, mul_inv_cancel, AlgEquiv.one_apply]
+  have hfix : ∀ h ∈ stab Ω ρi, h u = u := fun h hh => stab_avgP Ω ρi h hh _
+  obtain ⟨b, hb⟩ := adjoin_rep R hm hirr _ hρi _ (fixed_mem_adjoin Ω ρi u hfix)
+  have hbΩ : u = ∑ j, (b j : ℚ) • ρi ^ (j : ℕ) := Subtype.ext (by
+    rw [hb]; simp [Algebra.smul_def])
+  have hgu : ((g u : Ω) : Ck) = ∑ j, (b j : Ck) * ((g ρi : Ω) : Ck) ^ (j : ℕ) := by
+    rw [hbΩ, map_sum]; simp [Algebra.smul_def]
+  have hgρ := root_conj Ω R hR0 ρi hρi g
+  rw [avgOver_eq_avgP, ← phiMap_conj Ω S NL hGS hGNL hrat hne p hp2 ρi g v hv, hu, hgu,
+    psiAt_rep R hm hirr _ hgρ c b, ← hu_def, hbΩ,
+    phiMap_sum Ω S NL hGS hrat hne p hp1 ρi Finset.univ b, map_sum, Finset.sum_range]
+  push_cast
+  refine Finset.sum_congr rfl fun j _ => ?_
+  rw [dite_eq_left_of_eq_true (eq_true j.2), cval_val, mul_comm]
+  have hcj : aeval ρi (CPolynomial.toPoly (c.getD j 0)) = phiMap Ω S NL hGS hrat hne p ρi (ρi ^ (j : ℕ)) :=
+    Subtype.ext (by rw [← cval_val]; exact hc j j.2)
+  rw [show aeval (g ρi) (CPolynomial.toPoly (c.getD j 0)) = g (aeval ρi (CPolynomial.toPoly (c.getD j 0))) from
+    aeval_algHom_apply g.toAlgHom ρi _, hcj,
+    show g (b j • phiMap Ω S NL hGS hrat hne p ρi (ρi ^ (j : ℕ))) =
+      b j • g (phiMap Ω S NL hGS hrat hne p ρi (ρi ^ (j : ℕ))) from g.toLinearEquiv.map_smul _ _]
+  simp [Algebra.smul_def]
+
+end CkSide
+
 end Risch.AlgC.M2
