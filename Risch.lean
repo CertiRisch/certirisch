@@ -1151,10 +1151,10 @@ import Risch.TB.Real
 import Risch.TB.Builder
 import Risch.TB.Interface
 import Risch.TB.Guard
+import Risch.AlgC.M2.Defs
 
 /-!
 # Risch: a verified integration procedure
 
 Root module. Import the public API here as it is built.
 -/
-import Risch.AlgC.M2.Defs
