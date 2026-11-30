@@ -188,4 +188,76 @@ theorem sysRow_eq (F : FactorDeliverable) (Rs : List PQ) (j l : ℕ) :
   rw [← hfin]
   rfl
 
+
+lemma flat_dot (A B : ℕ → List ℚ) (len : ℕ → ℕ) (hA : ∀ i, (A i).length = len i)
+    (hB : ∀ i, (B i).length = len i) : ∀ t,
+    ((List.range ((List.range t).flatMap B).length).map fun c =>
+        ((List.range t).flatMap A).getD c 0 * ((List.range t).flatMap B).getD c 0).sum =
+      ∑ i ∈ Finset.range t, ((List.range (len i)).map fun k => (A i).getD k 0 * (B i).getD k 0).sum := by
+  have hlen : ∀ (C : ℕ → List ℚ), (∀ i, (C i).length = len i) → ∀ t,
+      ((List.range t).flatMap C).length = ∑ i ∈ Finset.range t, len i := by
+    intro C hC t; induction t with
+    | zero => simp
+    | succ t ih => rw [List.range_succ, List.flatMap_append, List.length_append, ih, Finset.sum_range_succ]; simp [hC]
+  intro t
+  induction t with
+  | zero => simp
+  | succ t ih =>
+    rw [Finset.sum_range_succ, ← ih]
+    simp only [List.range_succ, List.flatMap_append, List.flatMap_singleton, List.length_append, hB,
+      List.range_add, List.map_append, List.sum_append, List.map_map]
+    have hLA := hlen A hA t
+    have hLB := hlen B hB t
+    congr 1
+    · refine congrArg List.sum (List.map_congr_left fun c hc => ?_)
+      simp only [List.mem_range] at hc
+      rw [List.getD_append _ _ _ _ (by omega), List.getD_append _ _ _ _ (by omega)]
+    · refine congrArg List.sum (List.map_congr_left fun k hk => ?_)
+      simp only [Function.comp_apply]
+      rw [List.getD_append_right _ _ _ _ (by omega), List.getD_append_right _ _ _ _ (by omega)]
+      congr 2 <;> omega
+
+
+lemma cell_eq_getD (blk : Array (Array ℚ)) (k l : ℕ) :
+    cell blk k l = ((blk[k]?).getD #[])[l]?.getD 0 := by
+  unfold cell
+  by_cases hk : k < blk.size
+  · have h1 : (blk[k]?).getD #[] = blk[k] := by simp [hk]
+    rw [getElem!_pos blk k hk, h1]
+    by_cases hl : l < blk[k].size
+    · rw [getElem!_pos _ l hl, Array.getElem?_eq_getElem hl, Option.getD_some]
+    · rw [getElem!_neg _ l hl, Array.getElem?_eq_none (Nat.le_of_not_lt hl)]; rfl
+  · rw [getElem!_neg blk k hk, Array.getElem?_eq_none (Nat.le_of_not_lt hk)]; rfl
+
+lemma toArray_getD (L : List ℚ) (c : ℕ) : L.toArray.getD c 0 = L.getD c 0 := by
+  simp [Array.getD_eq_getD_getElem?, List.getD_eq_getElem?_getD]
+
+/-- **A row against `psiVec` is the sum of the blocks' contributions.** -/
+theorem sysRow_dot (F : FactorDeliverable) (Rs : List PQ) (cs : List (List PQ)) (j l : ℕ) :
+    rowDot (sysRow F Rs j l) (psiVec Rs cs) = ∑ i ∈ Finset.range Rs.length,
+      blockRow (psiBlock F (Rs.getD i 0) (Rs.getD j 0)) (cs.getD i []) (Rs.getD i 0).natDegree l := by
+  set ds := Rs.map (·.natDegree)
+  have hds : ∀ i, ds.getD i 0 = (Rs.getD i 0).natDegree := fun i => by
+    rw [show (0 : ℕ) = CPolynomial.natDegree (0 : PQ) by
+      rw [CPolynomial.natDegree_toPoly, CPolynomial.toPoly_zero, Polynomial.natDegree_zero], List.getD_map]
+  set xB : ℕ → List ℚ := fun i => (List.range (ds.getD i 0 * ds.getD i 0)).map fun mk =>
+    ((cs.getD i []).getD (mk % ds.getD i 0) 0).coeff (mk / ds.getD i 0)
+  have hx : psiVec Rs cs = ((List.range Rs.length).flatMap xB).toArray := rfl
+  rw [sysRow_eq, hx, rowDot]
+  simp only [toArray_getD, List.size_toArray]
+  rw [flat_dot (rowBlock F Rs j l) xB (fun i => ds.getD i 0 * ds.getD i 0)
+    (fun i => by simp [rowBlock, ds]) (fun i => by simp [xB]) Rs.length]
+  refine Finset.sum_congr rfl fun i hi => ?_
+  simp only [Finset.mem_range] at hi
+  rw [blockRow, ← hds, ← list_sum_range'_zero, List.range_eq_range']
+  refine congrArg List.sum (List.map_congr_left fun mk hmk => ?_)
+  simp only [List.mem_range'_1] at hmk
+  rw [cell_eq_getD]
+  have hb : mk < ds.getD i 0 * ds.getD i 0 := by have := hmk.2; omega
+  simp only [rowBlock, xB, List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range hi,
+    Option.map_some, Option.getD_some]
+  simp only [ds, List.getD_eq_getElem?_getD, List.getElem?_map] at hb
+  rw [List.getElem?_range hb, List.getElem?_range (by simpa [ds, List.getElem?_map] using hb)]
+  rfl
+
 end Risch.AlgC.M2
