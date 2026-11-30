@@ -1,0 +1,110 @@
+{
+ "draft": "Draft.lean",
+ "tests": [
+  "TestsA_body.lean",
+  "TestsB_body.lean",
+  "TestsC_body.lean"
+ ],
+ "helpers": [
+  "get_map_range",
+  "fam_length",
+  "fam_get",
+  "sum_fam",
+  "frame_zero",
+  "frame_eval",
+  "eval_eq_zero_iff",
+  "ne_zero_iff",
+  "noPosIntRoot_iff",
+  "NoPosIntRootEvK.sound",
+  "NoPosIntRootEvK.ofQ",
+  "rischK₀E_log"
+ ],
+ "equivalent": {},
+ "mutants": [
+  {
+   "name": "M1 spanToRat accepts without comparing vectors",
+   "old": "if (List.finRange (ConstSpan.width F)).all (fun i => vc i = q * v1 i) then some q else none",
+   "new": "some q"
+  },
+  {
+   "name": "M2 spanToRat reads at any coordinate",
+   "old": "(fun j => v1 j ≠ 0)",
+   "new": "(fun _ => true)"
+  },
+  {
+   "name": "M3 noPosIntRootK: all-zero coordinates accepted",
+   "old": "  | none => false\n  | some g₀ => (List.range",
+   "new": "  | none => true\n  | some g₀ => (List.range"
+  },
+  {
+   "name": "M4 noPosIntRootK: some n instead of every n",
+   "old": "(List.range (Risch.Exp.cauchyBoundX g₀)).all",
+   "new": "(List.range (Risch.Exp.cauchyBoundX g₀)).any"
+  },
+  {
+   "name": "M5 noPosIntRootK: tests n = 0.. instead of 1..",
+   "old": "gj.eval ((i + 1 : ℕ) : ℚ) ≠ 0",
+   "new": "gj.eval ((i : ℕ) : ℚ) ≠ 0"
+  },
+  {
+   "name": "M6 noPosIntRootK: every coordinate nonzero instead of some",
+   "old": "(coordPolys g).any fun gj",
+   "new": "(coordPolys g).all fun gj"
+  },
+  {
+   "name": "M7 checkOkEK: root sums unchecked",
+   "old": "  if roots.all (rootOkC (Frac.C.comp ι)) then Risch.Exp.laurentEntryX",
+   "new": "  if true then Risch.Exp.laurentEntryX"
+  },
+  {
+   "name": "M9 stepExpK: sol unchecked",
+   "old": "        | .sol y => !rdeCheckK ((r.1 : K) * η₀) (a r.1) y",
+   "new": "        | .sol _ => false"
+  },
+  {
+   "name": "M10 stepExpK: err ignored",
+   "old": "        | .err => true\n",
+   "new": "        | .err => false\n"
+  },
+  {
+   "name": "M11 stepExpK: an RDE no ignored",
+   "old": "if rs.any (fun r => match r.2 with | .no => true | _ => false) then .no else",
+   "new": ""
+  },
+  {
+   "name": "M12 stepExpK: stage no read as an error",
+   "old": "  match stage with\n  | .no => .no\n  | .err => .internalError\n  | .ok v₀ logs roots =>\n    match checkOkEK",
+   "new": "  match stage with\n  | .no => .internalError\n  | .err => .internalError\n  | .ok v₀ logs roots =>\n    match checkOkEK"
+  },
+  {
+   "name": "M13 remEK: v₀ not subtracted",
+   "old": "  f - v₀′ - (logs.map fun cu => Frac.C (ι cu.1) * (cu.2′ / cu.2)).sum -\n    (roots.map (contribK (Frac.C.comp ι))).sum\n\n/-- **B-D2. The run's check",
+   "new": "  f - (logs.map fun cu => Frac.C (ι cu.1) * (cu.2′ / cu.2)).sum -\n    (roots.map (contribK (Frac.C.comp ι))).sum\n\n/-- **B-D2. The run's check"
+  },
+  {
+   "name": "M14 rdeCheckK drops Dy",
+   "old": "decide (y′ + fc * y = g)",
+   "new": "decide (fc * y = g)"
+  },
+  {
+   "name": "M15 stepExpK: wrong power of t",
+   "old": "| .sol y => Frac.C y * Frac.X ^ r.1",
+   "new": "| .sol y => Frac.C y * Frac.X ^ (r.1 + 1)"
+  },
+  {
+   "name": "M16 remEK: logs not subtracted",
+   "old": "  f - v₀′ - (logs.map fun cu => Frac.C (ι cu.1) * (cu.2′ / cu.2)).sum -\n    (roots.map (contribK (Frac.C.comp ι))).sum\n\n/-- **B-D2. The run's check",
+   "new": "  f - v₀′ -\n    (roots.map (contribK (Frac.C.comp ι))).sum\n\n/-- **B-D2. The run's check"
+  },
+  {
+   "name": "M17 runXE: an exp step runs as notYetImplemented",
+   "old": "    stepExpK (LvlK.cst _) (P.stageE T b f) (T.D b) f (P.rdeE T b) (runXE P T)",
+   "new": "    .notYetImplemented"
+  },
+  {
+   "name": "M18 runXE: a log step skips the stage",
+   "old": "    stepRunK (LvlK.cst _) (P.stage T u f) (T.D u / u) f (fun lc => P.LI T lc (T.D u / u))\n      (runXE P T)",
+   "new": "    stepRunK (LvlK.cst _) .err (T.D u / u) f (fun lc => P.LI T lc (T.D u / u))\n      (runXE P T)"
+  }
+ ]
+}
