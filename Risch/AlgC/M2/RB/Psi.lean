@@ -42,24 +42,6 @@ noncomputable def reconE (Rs : List PQ) (cs : List (List PQ)) (v : Ck) : Ck :=
   ∑ i ∈ Finset.range Rs.length,
     ∑ ρ ∈ rootsZ Ck (Rs.getD i 0), psiAt (cs.getD i []) (Rs.getD i 0).natDegree ρ (avgOver ρ v)
 
-/-- **M2-S12 (v3; the reconstruction exists; L-7's averaging; review 2's L-1 and H-1).** For
-distinct monic irreducible `Rᵢ`, at least one of degree `≥ 2`, some `ψᵢ` make `E` the identity on
-the span `V` of the roots, with every linear factor's map `0`. Proof: take `ψᵢ` mapping
-`W_ρ = V^{H_ρ}` into itself (L-1: an arbitrary `ψᵢ` maps `V` into `Ω`, not into `V`: `R = z³ − 2`,
-`ψ(z) = z²`, `E(∛2) = (3/2)·∛4 ∉ V`); then `E ∈ End_G(V)`. The trace form on `End_G(V)` is
-nondegenerate, and a `B ∈ End_G(V)` orthogonal to every `ψ ∘ π_ρ` (`ρ` a root of a nonlinear `Rᵢ`,
-`ψ ∈ End_ℚ(W_ρ)`) has `B|_{W_ρ} = 0`: so `B` kills each such root and each rational root (a rational
-root lies in every `W_ρ`), so `V`. So the linear factors' maps can be `0` (H-1). -/
-theorem exists_recon (Rs : List PQ) (hnd : Rs.Nodup)
-    (hRs : ∀ R ∈ Rs, (CPolynomial.toPoly R).Monic ∧ Irreducible (CPolynomial.toPoly R))
-    (hnl : ∃ R ∈ Rs, 2 ≤ R.natDegree) :
-    ∃ cs : List (List PQ), cs.length = Rs.length ∧
-      (∀ i < Rs.length, (cs.getD i []).length = (Rs.getD i 0).natDegree) ∧
-      (∀ i < Rs.length, (Rs.getD i 0).natDegree = 1 → ∀ c ∈ cs.getD i [], c = 0) ∧
-      ∀ v ∈ Submodule.span ℚ (⋃ R ∈ Rs, (rootsZ Ck R : Set Ck)), reconE Rs cs v = v := by
-  sorry
-
-
 end Span
 
 /-- ℚ power sums `p₀ … p_{N−1}` of a monic polynomial given by coefficients (Newton). -/

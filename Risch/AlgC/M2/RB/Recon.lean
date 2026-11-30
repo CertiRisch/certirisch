@@ -446,4 +446,178 @@ lemma psiAt_conj (c : List PQ)
 
 end CkSide
 
+
+section Assemble
+
+open Risch.AlgC Risch.AlgC.M1
+
+/-- **M2-S12 (v3; the reconstruction exists; L-7's averaging; review 2's L-1 and H-1).** For
+distinct monic irreducible `Rᵢ`, at least one of degree `≥ 2`, some `ψᵢ` make `E` the identity on
+the span `V` of the roots, with every linear factor's map `0`. Proof (moved here from `Psi.lean`, signed
+text unchanged): inside the splitting field `Ω`, `Q = Σ_{ρ nonlinear} P_ρ` is invertible on `V`
+(`opQ_inj`), `A = Q⁻¹` commutes with `Gal(Ω/ℚ)`, and `ψᵢ = A ∘ P_{ρᵢ} ∘ p` at one root `ρᵢ` of each
+nonlinear `Rᵢ` (`p` a projection onto `V`) reads `A ∘ P_ρ` at every root `ρ` of `Rᵢ`
+(`psiAt_conj`), so `E = Σ_{ρ nonlinear} A ∘ P_ρ = A ∘ Q = id` on `V` (`sum_opA_avgP`). -/
+theorem exists_recon (Rs : List PQ) (hnd : Rs.Nodup)
+    (hRs : ∀ R ∈ Rs, (CPolynomial.toPoly R).Monic ∧ Irreducible (CPolynomial.toPoly R))
+    (hnl : ∃ R ∈ Rs, 2 ≤ R.natDegree) :
+    ∃ cs : List (List PQ), cs.length = Rs.length ∧
+      (∀ i < Rs.length, (cs.getD i []).length = (Rs.getD i 0).natDegree) ∧
+      (∀ i < Rs.length, (Rs.getD i 0).natDegree = 1 → ∀ c ∈ cs.getD i [], c = 0) ∧
+      ∀ v ∈ Submodule.span ℚ (⋃ R ∈ Rs, (rootsZ Ck R : Set Ck)), reconE Rs cs v = v := by
+  classical
+  have hR0 : ∀ R ∈ Rs, R ≠ 0 := fun R hR h => by
+    have := (hRs R hR).2; rw [h, CPolynomial.toPoly_zero] at this; exact not_irreducible_zero this
+  set f : ℚ[X] := (Rs.map fun R => CPolynomial.toPoly R).prod
+  have hf : f ≠ 0 := List.prod_ne_zero fun h0' => by
+    obtain ⟨R, hR, h⟩ := List.mem_map.1 h0'; exact (hRs R hR).1.ne_zero h
+  set Om := omega (Ck := Ck) f
+  have hroot : ∀ R ∈ Rs, ∀ ρ ∈ rootsZ Ck R, ρ ∈ Om := by
+    intro R hR ρ hρ
+    refine IntermediateField.subset_adjoin ℚ _ ?_
+    rw [Polynomial.mem_rootSet_of_ne hf, aeval_def, eval₂_list_prod, List.prod_eq_zero_iff]
+    exact List.mem_map.2 ⟨CPolynomial.toPoly R, List.mem_map.2 ⟨R, hR, rfl⟩, (mem_rootsZ (hR0 R hR) ρ).1 hρ⟩
+  have hgetD : ∀ i (hi : i < Rs.length), Rs.getD i 0 = Rs[i] := fun i hi => by
+    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi, Option.getD_some]
+  have hmemi : ∀ i < Rs.length, Rs.getD i 0 ∈ Rs := fun i hi => by rw [hgetD i hi]; exact List.getElem_mem hi
+  have hexroot : ∀ R ∈ Rs, (rootsZ Ck R).Nonempty := fun R hR => by
+    have hd : (CPolynomial.toPoly R).degree ≠ 0 := by
+      rw [degree_eq_natDegree (hRs R hR).1.ne_zero]; exact_mod_cast (hRs R hR).2.natDegree_pos.ne'
+    obtain ⟨ρ, hρ⟩ := IsAlgClosed.exists_root ((CPolynomial.toPoly R).map (algebraMap ℚ Ck))
+      (by rwa [degree_map])
+    exact ⟨ρ, (mem_rootsZ (hR0 R hR) ρ).2 (by rwa [IsRoot, eval_map] at hρ)⟩
+  set S : Set Om := {x | (x : Ck) ∈ ⋃ R ∈ Rs, (rootsZ Ck R : Set Ck)}
+  set NI := (Finset.range Rs.length).filter fun i => 2 ≤ (Rs.getD i 0).natDegree
+  set tt : ℕ → Finset Om := fun i => (rootsZ Ck (Rs.getD i 0)).subtype (· ∈ Om)
+  set NL : Finset Om := NI.biUnion tt
+  have mem_NL : ∀ x : Om, x ∈ NL ↔
+      ∃ i < Rs.length, 2 ≤ (Rs.getD i 0).natDegree ∧ (x : Ck) ∈ rootsZ Ck (Rs.getD i 0) := by
+    intro x
+    simp only [NL, NI, tt, Finset.mem_biUnion, Finset.mem_filter, Finset.mem_range, Finset.mem_subtype]
+    constructor
+    · rintro ⟨i, ⟨hi, h2⟩, h⟩; exact ⟨i, hi, h2, h⟩
+    · rintro ⟨i, hi, h2, h⟩; exact ⟨i, ⟨hi, h2⟩, h⟩
+  have hGS : ∀ g : Om ≃ₐ[ℚ] Om, ∀ s ∈ S, g s ∈ S := by
+    intro g s hs
+    simp only [S, Set.mem_ofPred_eq, Set.mem_iUnion, Finset.mem_coe] at hs ⊢
+    obtain ⟨R, hR, h⟩ := hs
+    exact ⟨R, hR, root_conj Om R (hR0 R hR) s h g⟩
+  have hGNL : ∀ g : Om ≃ₐ[ℚ] Om, ∀ ρ ∈ NL, g ρ ∈ NL := by
+    intro g ρ hρ
+    obtain ⟨i, hi, h2, h⟩ := (mem_NL ρ).1 hρ
+    exact (mem_NL _).2 ⟨i, hi, h2, root_conj Om _ (hR0 _ (hmemi i hi)) ρ h g⟩
+  have hrat : ∀ s ∈ S, s ∉ NL → ∀ g : Om ≃ₐ[ℚ] Om, g s = s := by
+    intro s hs hns g
+    simp only [S, Set.mem_ofPred_eq, Set.mem_iUnion, Finset.mem_coe] at hs
+    obtain ⟨R, hR, h⟩ := hs
+    obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.1 hR
+    have h1 : (Rs[i]).natDegree = 1 := by
+      have hpos : 1 ≤ (Rs[i]).natDegree := by
+        rw [CPolynomial.natDegree_toPoly]; exact (hRs _ hR).2.natDegree_pos
+      by_contra hne1
+      exact hns ((mem_NL s).2 ⟨i, hi, by rw [hgetD i hi]; omega, by rw [hgetD i hi]; exact h⟩)
+    have heq := (hRs _ hR).1.eq_X_add_C (by rw [← CPolynomial.natDegree_toPoly]; exact h1)
+    have hz : aeval s (CPolynomial.toPoly Rs[i]) = 0 :=
+      Subtype.ext (by rw [← eval_val]; exact (mem_rootsZ (hR0 _ hR) _).1 h)
+    rw [heq, map_add, aeval_X, aeval_C] at hz
+    rw [eq_neg_of_add_eq_zero_left hz, map_neg, AlgEquiv.commutes]
+  have hne : NL.Nonempty := by
+    obtain ⟨R, hR, h2⟩ := hnl
+    obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.1 hR
+    obtain ⟨ρ, hρ⟩ := hexroot _ hR
+    exact ⟨⟨ρ, hroot _ hR ρ hρ⟩, (mem_NL _).2 ⟨i, hi, by rwa [hgetD i hi], by rwa [hgetD i hi]⟩⟩
+  obtain ⟨q, hq⟩ := (Submodule.span ℚ S).exists_isCompl
+  set p : Om →ₗ[ℚ] Om := (Submodule.span ℚ S).subtype ∘ₗ (Submodule.span ℚ S).projectionOnto q hq
+  have hp1 : ∀ y, p y ∈ Submodule.span ℚ S := fun y => ((Submodule.span ℚ S).projectionOnto q hq y).2
+  have hp2 : ∀ v ∈ Submodule.span ℚ S, p v = v := fun v hv =>
+    congrArg Subtype.val (Submodule.projectionOnto_apply_left hq ⟨v, hv⟩)
+  have hper : ∀ i, ∃ c : List PQ, c.length = (Rs.getD i 0).natDegree ∧
+      ((Rs.getD i 0).natDegree = 1 → ∀ x ∈ c, x = 0) ∧
+      (i < Rs.length → ∀ ρ ∈ rootsZ Ck (Rs.getD i 0), ∀ v ∈ Submodule.span ℚ S,
+        psiAt c (Rs.getD i 0).natDegree ρ (avgOver ρ (v : Ck)) =
+          if h : 2 ≤ (Rs.getD i 0).natDegree ∧ ρ ∈ Om then
+            (opA Om S NL hGS hrat hne (avgP Om ⟨ρ, h.2⟩ v) : Ck) else 0) := by
+    intro i
+    by_cases hi : i < Rs.length ∧ 2 ≤ (Rs.getD i 0).natDegree
+    · obtain ⟨hi, h2⟩ := hi
+      have hR := hRs _ (hmemi i hi)
+      obtain ⟨ρ0, hρ0⟩ := hexroot _ (hmemi i hi)
+      set ρi : Om := ⟨ρ0, hroot _ (hmemi i hi) ρ0 hρ0⟩
+      obtain ⟨c, hcl, hc⟩ := exists_coeffs Om S NL hGS hGNL hrat hne p hp1 _ hR.1 hR.2 ρi hρ0
+      refine ⟨c, hcl, fun h1 => by omega, fun _ ρ hρ v hv => ?_⟩
+      have hρΩ := hroot _ (hmemi i hi) ρ hρ
+      rw [dite_eq_left_of_eq_true (eq_true ⟨h2, hρΩ⟩)]
+      have hmin : minpoly ℚ (⟨ρ, hρΩ⟩ : Om) = minpoly ℚ ρi := by
+        rw [← minpoly.algHom_eq Om.val Subtype.val_injective,
+          ← minpoly.algHom_eq Om.val Subtype.val_injective ρi]
+        exact (minpoly_rootsZ _ hR.1 hR.2 ρ hρ).trans (minpoly_rootsZ _ hR.1 hR.2 ρ0 hρ0).symm
+      obtain ⟨g, hg⟩ := (Normal.minpoly_eq_iff_mem_orbit Om).1 hmin
+      have hg' : g ρi = ⟨ρ, hρΩ⟩ := hg
+      have := psiAt_conj Om S NL hGS hGNL hrat hne p hp1 hp2 _ hR.1 hR.2 ρi hρ0 c hc g v hv
+      rw [hg'] at this
+      exact this
+    · refine ⟨List.replicate (Rs.getD i 0).natDegree 0, by simp,
+        fun _ x hx => (List.mem_replicate.1 hx).2, fun hi' ρ _ v _ => ?_⟩
+      rw [dite_eq_right_of_eq_false (eq_false fun h => hi ⟨hi', h.1⟩)]
+      unfold psiAt
+      refine Finset.sum_eq_zero fun k hk => ?_
+      have h0 : (List.replicate (Rs.getD i 0).natDegree (0 : PQ)).getD k 0 = 0 := by
+        rw [List.getD_eq_getElem?_getD, List.getElem?_replicate]; split_ifs <;> rfl
+      rw [h0]
+      simp [cval]
+  choose cf hcf using hper
+  have hcs : ∀ i < Rs.length, ((List.range Rs.length).map cf).getD i [] = cf i := fun i hi => by
+    rw [List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range hi, Option.map_some,
+      Option.getD_some]
+  refine ⟨(List.range Rs.length).map cf, by simp, fun i hi => by rw [hcs i hi]; exact (hcf i).1,
+    fun i hi h1 => by rw [hcs i hi]; exact (hcf i).2.1 h1, fun v hv => ?_⟩
+  have himg : (Om.val : Om → Ck) '' S = ⋃ R ∈ Rs, (rootsZ Ck R : Set Ck) := by
+    ext w; constructor
+    · rintro ⟨x, hx, rfl⟩; exact hx
+    · intro hw
+      simp only [Set.mem_iUnion, Finset.mem_coe] at hw
+      obtain ⟨R, hR, hwR⟩ := hw
+      exact ⟨⟨w, hroot R hR w hwR⟩, by simpa [S] using ⟨R, hR, hwR⟩, rfl⟩
+  rw [← himg] at hv
+  have hv2 : v ∈ (Submodule.span ℚ S).map Om.val.toLinearMap := by rw [Submodule.map_span]; exact hv
+  obtain ⟨v', hv', rfl⟩ := Submodule.mem_map.1 hv2
+  change reconE Rs _ (v' : Ck) = (v' : Ck)
+  unfold reconE
+  rw [Finset.sum_congr rfl fun i hi => Finset.sum_congr rfl fun ρ hρ => by
+    rw [hcs i (Finset.mem_range.1 hi), (hcf i).2.2 (Finset.mem_range.1 hi) ρ hρ v' hv']]
+  rw [← Finset.sum_filter_add_sum_filter_not (Finset.range Rs.length)
+    (fun i => 2 ≤ (Rs.getD i 0).natDegree)]
+  rw [Finset.sum_eq_zero (s := Finset.filter (fun i => ¬ 2 ≤ (Rs.getD i 0).natDegree) _)
+    fun i hi => Finset.sum_eq_zero fun ρ _ => dite_eq_right_of_eq_false (eq_false fun h => (Finset.mem_filter.1 hi).2 h.1), add_zero]
+  have hinner : ∀ i ∈ NI, (∑ ρ ∈ rootsZ Ck (Rs.getD i 0),
+      if h : 2 ≤ (Rs.getD i 0).natDegree ∧ ρ ∈ Om then
+        (opA Om S NL hGS hrat hne (avgP Om ⟨ρ, h.2⟩ v') : Ck) else 0) =
+      ∑ x ∈ tt i, (opA Om S NL hGS hrat hne (avgP Om x v') : Ck) := by
+    intro i hi
+    obtain ⟨hi, h2⟩ := Finset.mem_filter.1 hi
+    have hi' := Finset.mem_range.1 hi
+    rw [← Finset.sum_subtype_of_mem (fun ρ => if h : 2 ≤ (Rs.getD i 0).natDegree ∧ ρ ∈ Om then
+        (opA Om S NL hGS hrat hne (avgP Om ⟨ρ, h.2⟩ v') : Ck) else 0) (p := (· ∈ Om))
+        fun ρ hρ => hroot _ (hmemi i hi') ρ hρ]
+    refine Finset.sum_congr rfl fun x _ => ?_
+    rw [dite_eq_left_of_eq_true (eq_true ⟨h2, x.2⟩)]
+  have hdisj : (NI : Set ℕ).PairwiseDisjoint tt := by
+    intro i hi j hj hij
+    simp only [NI, Finset.coe_filter, Finset.mem_range, Set.mem_ofPred_eq] at hi hj
+    rw [Function.onFun, Finset.disjoint_left]
+    intro x hxi hxj
+    simp only [tt, Finset.mem_subtype] at hxi hxj
+    have hRi := hRs _ (hmemi i hi.1)
+    have hRj := hRs _ (hmemi j hj.1)
+    have hne' : Rs.getD i 0 ≠ Rs.getD j 0 := by
+      rw [hgetD i hi.1, hgetD j hj.1]; exact fun h => hij ((hnd.getElem_inj_iff).1 h)
+    exact Finset.disjoint_left.1 (rootsZ_disjoint ⟨by rw [CPolynomial.leadingCoeff_toPoly]; exact hRi.1, hRi.2⟩
+      ⟨by rw [CPolynomial.leadingCoeff_toPoly]; exact hRj.1, hRj.2⟩ hne') hxi hxj
+  rw [Finset.sum_congr rfl hinner, ← Finset.sum_biUnion hdisj]
+  have hsum := congrArg Om.val (sum_opA_avgP Om S NL hGS hrat hne v' hv')
+  rw [map_sum] at hsum
+  exact hsum
+
+end Assemble
+
 end Risch.AlgC.M2
