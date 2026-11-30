@@ -3,6 +3,8 @@ import Mathlib.RingTheory.Trace.Basic
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 import Mathlib.NumberTheory.Real.Irrational
 import Mathlib.Algebra.Polynomial.SpecificDegree
+import Mathlib.FieldTheory.IntermediateField.Adjoin.Algebra
+import Risch.NumField.Embed
 
 /-!
 # ADR 0058 part B, stage B2: the averaging maps `π_ρ`
@@ -199,6 +201,38 @@ theorem avgOver_map (σ : Ck ≃+* Ck) (ρ v : Ck) (hρ : IsAlgebraic ℚ ρ) (h
     rw [natDegree_map_eq_of_injective (adjMap σ ρ).injective]; exact hle₂
   rw [avgOver, avgOver, hq, nextCoeff_map (adjMap σ ρ).injective,
     natDegree_map_eq_of_injective (adjMap σ ρ).injective, adjMap_coe, map_div₀, map_neg, map_natCast]
+
+/-- `π_ρ(v) ∈ ℚ(ρ)`. -/
+lemma avgOver_mem_adjoin (ρ v : Ck) : avgOver ρ v ∈ IntermediateField.adjoin ℚ {ρ} :=
+  (IntermediateField.adjoin ℚ {ρ}).div_mem (neg_mem (Subtype.mem _))
+    (IntermediateField.natCast_mem _ _)
+
+/-- **M2-S10a (v1 text).** `π_ρ` lands in `ℚ(ρ)`. -/
+theorem avgOver_mem (P : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible P.poly)]
+    (τ : Risch.NumField.NF P →+* Ck) (v : Ck) (hv : IsAlgebraic ℚ v) :
+    ∃ a : Risch.NumField.NF P, τ a = avgOver (τ Risch.NumField.NF.gen) v := by
+  set ρ := τ Risch.NumField.NF.gen
+  have hgen : IsIntegral ℚ (Risch.NumField.NF.gen : Risch.NumField.NF P) := .of_finite ℚ _
+  have hρ : IsAlgebraic ℚ ρ := (hgen.map (RingHom.toRatAlgHom τ)).isAlgebraic
+  have hmem := avgOver_mem_adjoin ρ v
+  rw [← IntermediateField.mem_toSubalgebra,
+    IntermediateField.adjoin_simple_toSubalgebra_of_isAlgebraic hρ,
+    Algebra.adjoin_singleton_eq_range_aeval] at hmem
+  obtain ⟨p, hp⟩ := hmem
+  refine ⟨Risch.NumField.NF.algEquivAdjoinRoot (AdjoinRoot.mk P.poly p), ?_⟩
+  rw [← hp]
+  set f : AdjoinRoot P.poly →+* Ck := τ.comp (Risch.NumField.NF.algEquivAdjoinRoot (P := P)).toRingHom
+  have hroot : f (AdjoinRoot.root P.poly) = ρ := by
+    show τ ((Risch.NumField.NF.equivAdjoinRoot P).symm (AdjoinRoot.root P.poly)) = ρ
+    rw [← Risch.NumField.equivAdjoinRoot_gen, RingEquiv.symm_apply_apply]
+  have hmk : f.comp (AdjoinRoot.mk P.poly) = (aeval ρ).toRingHom := by
+    refine Polynomial.ringHom_ext (fun q => ?_) ?_
+    · rw [RingHom.comp_apply, AdjoinRoot.mk_C, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, aeval_C,
+        eq_ratCast (algebraMap ℚ Ck)]
+      exact (congrArg f (eq_ratCast (AdjoinRoot.of P.poly) q)).trans (map_ratCast f q)
+    · simp only [RingHom.comp_apply, AdjoinRoot.mk_X, hroot, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+        aeval_X]
+  exact congrArg (· p) hmk
 
 end Span
 
