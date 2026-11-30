@@ -1212,6 +1212,11 @@ import Risch.AlgC.M2.RB.ChainDefs
 import Risch.AlgC.M2.RB.OrdK
 import Risch.AlgC.M2.RB.OrdKGeo
 import Risch.AlgC.M2.RB.OrdKGeoRed
+import Risch.AlgC.M2.RB.OrdKVal
+import Risch.AlgC.M2.RB.OrdKMain
+import Risch.AlgC.M2.RB.OrdKSound
+import Risch.AlgC.M2.RB.OrdKFib
+import Risch.AlgC.M2.RB.OrdKThm
 
 /-!
 # Risch: a verified integration procedure
