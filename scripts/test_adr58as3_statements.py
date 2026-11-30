@@ -26,8 +26,8 @@ SCRATCH = Path(os.path.expanduser("~/scratch"))
 # (name, old, new, why it must fail)
 PERTURB = [
     ("A1 undone: torsion_iff_red_bK without hK",
-     ["theorem c_torsion_iff_red_bK (hK : Algebra.IsAlgebraic ℚ K) (S", "Risch.AlgC.M2.torsion_iff_red_bK hK S C"],
-     ["theorem c_torsion_iff_red_bK (S", "Risch.AlgC.M2.torsion_iff_red_bK (by sorry) S C"],
+     ["theorem torsion_iff_red_bK (hK : Algebra.IsAlgebraic ℚ K) (S", "_root_.Risch.AlgC.M2.torsion_iff_red_bK hK S C"],
+     ["theorem torsion_iff_red_bK (S", "_root_.Risch.AlgC.M2.torsion_iff_red_bK (by sorry) S C"],
      "a stronger statement (type_of% differs)"),
     ("A2 undone: torsion_iff_red_bK's hs as checkSuppK",
      "(hs : Risch.GC.K.SuppFacts S C B mc Bi mci s)",
@@ -39,23 +39,23 @@ PERTURB = [
      "a stronger conclusion (type_of% differs)"),
     ("A3 undone: B3 without superM1",
      ["(C : Curve) [Fact (Irreducible C.toPolyK)] (h : superM1 C = true) [Fact (Irreducible (C.baseChange (Risch.NumField.NF P)).toPolyK)] (f : PQ) (hf : superF C = some f) {p : ℕ}",
-      "Risch.AlgC.M2.redEq_baseChange P C h f hf"],
+      "_root_.Risch.AlgC.M2.redEq_baseChange P C h f hf"],
      ["(C : Curve) [Fact (Irreducible C.toPolyK)] [Fact (Irreducible (C.baseChange (Risch.NumField.NF P)).toPolyK)] (f : PQ) (hf : superF C = some f) {p : ℕ}",
-      "Risch.AlgC.M2.redEq_baseChange P C (by sorry) f hf"],
+      "_root_.Risch.AlgC.M2.redEq_baseChange P C (by sorry) f hf"],
      "a stronger, false statement (Test/Adr58AS3B3Counter.lean; type_of% differs)"),
     ("M-A1 undone: taylorDetR_normal without hgcd",
-     ["(f : PQ) (hgcd : Nat.gcd n f.natDegree = 1) (x y : L)", "Risch.AlgC.M2.taylorDetR_normal n f hgcd x"],
-     ["(f : PQ) (x y : L)", "Risch.AlgC.M2.taylorDetR_normal n f (by sorry) x"],
+     ["(f : PQ) (hgcd : Nat.gcd n f.natDegree = 1) (x y : L)", "_root_.Risch.AlgC.M2.taylorDetR_normal n f hgcd x"],
+     ["(f : PQ) (x y : L)", "_root_.Risch.AlgC.M2.taylorDetR_normal n f (by sorry) x"],
      "a stronger statement (type_of% differs)"),
     ("M-A2 undone: exists_place_over without hK",
      ["(hK : Algebra.IsAlgebraic ℚ K) (C : Curve) [Fact (Irreducible C.toPolyK)] [Fact (Irreducible (C.baseChange K).toPolyK)] (ι",
-      "Risch.AlgC.M2.exists_place_over K hK C"],
+      "_root_.Risch.AlgC.M2.exists_place_over K hK C"],
      ["(C : Curve) [Fact (Irreducible C.toPolyK)] [Fact (Irreducible (C.baseChange K).toPolyK)] (ι",
-      "Risch.AlgC.M2.exists_place_over K (by sorry) C"],
+      "_root_.Risch.AlgC.M2.exists_place_over K (by sorry) C"],
      "a stronger statement (type_of% differs)"),
     ("the headline on S1b (milestone 1's scope)",
-     "theorem c_completeOn_A  : CompleteOn S1 integrateA",
-     "theorem c_completeOn_A  : CompleteOn S1b integrateA",
+     "theorem completeOn_A  : CompleteOn S1 integrateA",
+     "theorem completeOn_A  : CompleteOn S1b integrateA",
      "a weaker headline (type_of% differs)"),
     ("zOrder's negative branch without its sign",
      "else -((k / 2 : ℕ) : ℤ)",
@@ -76,7 +76,7 @@ PERTURB = [
 ]
 # must still pass
 HONEST = [("unchanged", None, None),
-          ("whitespace only", "theorem c_redEq_baseChange (P", "theorem  c_redEq_baseChange (P")]
+          ("whitespace only", "theorem redEq_baseChange (P", "theorem  redEq_baseChange (P")]
 
 
 def compile_copy(work, name, text):

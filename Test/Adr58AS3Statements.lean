@@ -41,15 +41,15 @@ namespace Adr58AS3Statements
 open Polynomial Risch CompPoly Risch.GC Risch.G5 Risch.GCInt Risch.AlgC Risch.AlgC.M1 Risch.AlgC.M2
 open scoped Differential
 
-theorem c_completeOn_A  : CompleteOn S1 integrateA :=
-  Risch.AlgC.M2.completeOn_A 
-example : type_of% @c_completeOn_A = type_of% @Risch.AlgC.M2.completeOn_A := rfl
-#same_binders c_completeOn_A Risch.AlgC.M2.completeOn_A
+theorem completeOn_A  : CompleteOn S1 integrateA :=
+  _root_.Risch.AlgC.M2.completeOn_A 
+example : type_of% @Adr58AS3Statements.completeOn_A = type_of% @_root_.Risch.AlgC.M2.completeOn_A := rfl
+#same_binders Adr58AS3Statements.completeOn_A Risch.AlgC.M2.completeOn_A
 
-theorem c_integrateA_eq (inp : AlgInput) (h : (basePt inp.C).isSome = true) : integrateA inp = integrateM1 inp :=
-  Risch.AlgC.M2.integrateA_eq inp h
-example : type_of% @c_integrateA_eq = type_of% @Risch.AlgC.M2.integrateA_eq := rfl
-#same_binders c_integrateA_eq Risch.AlgC.M2.integrateA_eq
+theorem integrateA_eq (inp : AlgInput) (h : (basePt inp.C).isSome = true) : integrateA inp = integrateM1 inp :=
+  _root_.Risch.AlgC.M2.integrateA_eq inp h
+example : type_of% @Adr58AS3Statements.integrateA_eq = type_of% @_root_.Risch.AlgC.M2.integrateA_eq := rfl
+#same_binders Adr58AS3Statements.integrateA_eq Risch.AlgC.M2.integrateA_eq
 
 def c_zOrder (k : ℕ) : ℤ :=
   if k % 2 = 1 then (((k + 1) / 2 : ℕ) : ℤ) else -((k / 2 : ℕ) : ℤ)
@@ -59,10 +59,10 @@ def c_nonWeierA (n : ℕ) (f : PQ) (x₀ : ℤ) : Bool :=
   f.eval (x₀ : ℚ) != 0 && detQ (taylorM n f x₀ 1 (supGenus n f.natDegree)) != 0
 example : @c_nonWeierA = @Risch.AlgC.M2.nonWeierA := rfl
 
-theorem c_exists_nonWeierA (C : Curve) (h : superM1 C = true) (f : PQ) (hf : superF C = some f) : ∃ k, nonWeierA C.n f (zOrder k) = true :=
-  Risch.AlgC.M2.exists_nonWeierA C h f hf
-example : type_of% @c_exists_nonWeierA = type_of% @Risch.AlgC.M2.exists_nonWeierA := rfl
-#same_binders c_exists_nonWeierA Risch.AlgC.M2.exists_nonWeierA
+theorem exists_nonWeierA (C : Curve) (h : superM1 C = true) (f : PQ) (hf : superF C = some f) : ∃ k, nonWeierA C.n f (zOrder k) = true :=
+  _root_.Risch.AlgC.M2.exists_nonWeierA C h f hf
+example : type_of% @Adr58AS3Statements.exists_nonWeierA = type_of% @_root_.Risch.AlgC.M2.exists_nonWeierA := rfl
+#same_binders Adr58AS3Statements.exists_nonWeierA Risch.AlgC.M2.exists_nonWeierA
 
 def c_x0A (C : Curve) (f : PQ) (hex : ∃ k, nonWeierA C.n f (zOrder k) = true) : ℤ :=
   zOrder (Nat.find hex)
@@ -72,10 +72,10 @@ def c_taylorExp (n d : ℕ) : ℕ :=
   ((holoIdx n d).map Prod.snd).sum
 example : @c_taylorExp = @Risch.AlgC.M2.taylorExp := rfl
 
-theorem c_detQ_taylorM_scale (n : ℕ) (f : PQ) (x₀ yA : ℚ) (K : ℕ) : detQ (taylorM n f x₀ yA K) = yA⁻¹ ^ taylorExp n f.natDegree * detQ (taylorM n f x₀ 1 K) :=
-  Risch.AlgC.M2.detQ_taylorM_scale n f x₀ yA K
-example : type_of% @c_detQ_taylorM_scale = type_of% @Risch.AlgC.M2.detQ_taylorM_scale := rfl
-#same_binders c_detQ_taylorM_scale Risch.AlgC.M2.detQ_taylorM_scale
+theorem detQ_taylorM_scale (n : ℕ) (f : PQ) (x₀ yA : ℚ) (K : ℕ) : detQ (taylorM n f x₀ yA K) = yA⁻¹ ^ taylorExp n f.natDegree * detQ (taylorM n f x₀ 1 K) :=
+  _root_.Risch.AlgC.M2.detQ_taylorM_scale n f x₀ yA K
+example : type_of% @Adr58AS3Statements.detQ_taylorM_scale = type_of% @_root_.Risch.AlgC.M2.detQ_taylorM_scale := rfl
+#same_binders Adr58AS3Statements.detQ_taylorM_scale Risch.AlgC.M2.detQ_taylorM_scale
 
 def c_powResMod (p n : ℕ) (a : ℚ) : Bool :=
   (List.range p).any fun y => decide (((y : ZMod p) ^ n * (a.den : ZMod p)) = (a.num : ZMod p))
@@ -91,35 +91,35 @@ def c_primeOfA (C : Curve) (f : PQ) (gw : GoodW) (x₀ : ℤ) (B fuel : ℕ) : O
   ((List.range fuel).map fun i => B + 1 + i).find? (primeOKA C.n f gw x₀)
 example : @c_primeOfA = @Risch.AlgC.M2.primeOfA := rfl
 
-theorem c_exists_goodRed5_a (C : Curve) (h : superM1 C = true) (f : PQ) (hf : superF C = some f) (gw : GoodW) (hgw : gw.s * f + gw.t * CPolynomial.derivative f = 1) (x₀ : ℤ) (hx : nonWeierA C.n f x₀ = true) (B : ℕ) : ∃ p, B < p ∧ primeOKA C.n f gw x₀ p = true :=
-  Risch.AlgC.M2.exists_goodRed5_a C h f hf gw hgw x₀ hx B
-example : type_of% @c_exists_goodRed5_a = type_of% @Risch.AlgC.M2.exists_goodRed5_a := rfl
-#same_binders c_exists_goodRed5_a Risch.AlgC.M2.exists_goodRed5_a
+theorem exists_goodRed5_a (C : Curve) (h : superM1 C = true) (f : PQ) (hf : superF C = some f) (gw : GoodW) (hgw : gw.s * f + gw.t * CPolynomial.derivative f = 1) (x₀ : ℤ) (hx : nonWeierA C.n f x₀ = true) (B : ℕ) : ∃ p, B < p ∧ primeOKA C.n f gw x₀ p = true :=
+  _root_.Risch.AlgC.M2.exists_goodRed5_a C h f hf gw hgw x₀ hx B
+example : type_of% @Adr58AS3Statements.exists_goodRed5_a = type_of% @_root_.Risch.AlgC.M2.exists_goodRed5_a := rfl
+#same_binders Adr58AS3Statements.exists_goodRed5_a Risch.AlgC.M2.exists_goodRed5_a
 
-theorem c_primeOfA_spec (C : Curve) (h : superM1 C = true) (f : PQ) (hf : superF C = some f) (gw : GoodW) (hgw : gw.s * f + gw.t * CPolynomial.derivative f = 1) (x₀ : ℤ) (hx : nonWeierA C.n f x₀ = true) (B : ℕ) : (∃ fuel p, primeOfA C f gw x₀ B fuel = some p) ∧ ∀ fuel p, primeOfA C f gw x₀ B fuel = some p → B < p ∧ goodRed5 p C.n f gw = true ∧ pUnit p (f.eval (x₀ : ℚ)) = true ∧ (∃ y : ZMod p, y ^ C.n * ((f.eval (x₀ : ℚ)).den : ZMod p) = ((f.eval (x₀ : ℚ)).num : ZMod p)) ∧ ∀ d, 1 ≤ d → d ≤ supGenus C.n f.natDegree → ∃ L, leftInvP p L (taylorM C.n f x₀ 1 d) d = true :=
-  Risch.AlgC.M2.primeOfA_spec C h f hf gw hgw x₀ hx B
-example : type_of% @c_primeOfA_spec = type_of% @Risch.AlgC.M2.primeOfA_spec := rfl
-#same_binders c_primeOfA_spec Risch.AlgC.M2.primeOfA_spec
+theorem primeOfA_spec (C : Curve) (h : superM1 C = true) (f : PQ) (hf : superF C = some f) (gw : GoodW) (hgw : gw.s * f + gw.t * CPolynomial.derivative f = 1) (x₀ : ℤ) (hx : nonWeierA C.n f x₀ = true) (B : ℕ) : (∃ fuel p, primeOfA C f gw x₀ B fuel = some p) ∧ ∀ fuel p, primeOfA C f gw x₀ B fuel = some p → B < p ∧ goodRed5 p C.n f gw = true ∧ pUnit p (f.eval (x₀ : ℚ)) = true ∧ (∃ y : ZMod p, y ^ C.n * ((f.eval (x₀ : ℚ)).den : ZMod p) = ((f.eval (x₀ : ℚ)).num : ZMod p)) ∧ ∀ d, 1 ≤ d → d ≤ supGenus C.n f.natDegree → ∃ L, leftInvP p L (taylorM C.n f x₀ 1 d) d = true :=
+  _root_.Risch.AlgC.M2.primeOfA_spec C h f hf gw hgw x₀ hx B
+example : type_of% @Adr58AS3Statements.primeOfA_spec = type_of% @_root_.Risch.AlgC.M2.primeOfA_spec := rfl
+#same_binders Adr58AS3Statements.primeOfA_spec Risch.AlgC.M2.primeOfA_spec
 
-theorem c_torsion_iff_red_a (C : Curve) [Fact (Irreducible C.toPolyK)] (h : superM1 C = true) (f : PQ) (hf : superF C = some f) (gw : GoodW) (hgw : gw.s * f + gw.t * CPolynomial.derivative f = 1) (x₀ : ℤ) (p : ℕ) [Fact p.Prime] (hp5 : goodRed5 p C.n f gw = true) (ha : pUnit p (f.eval (x₀ : ℚ)) = true) (hroot : ∃ y : ZMod p, y ^ C.n * ((f.eval (x₀ : ℚ)).den : ZMod p) = ((f.eval (x₀ : ℚ)).num : ZMod p)) (hL : ∀ d, 1 ≤ d → d ≤ supGenus C.n f.natDegree → ∃ L, leftInvP p L (taylorM C.n f x₀ 1 d) d = true) (s : WSupp) (hs : checkSuppP C s = true) (m : Mults) (hm : checkMults s m = true) (hdeg : degW s m = 0) (D : Divisor C) (hD : ⇑D = wdivFun C s m) (N : ℕ) (hN : 1 ≤ N) (hred : LinEqK C.n (redPoly (p := p) (CompPoly.CPolynomial.toPoly f)) (N • redDiv (p := p) C f D) 0) : (∃ a, PrincipalRel C (N • D) 0 a) ↔ ∃ k : ℕ, 1 ≤ k ∧ ∃ a, PrincipalRel C (k • D) 0 a :=
-  Risch.AlgC.M2.torsion_iff_red_a C h f hf gw hgw x₀ p hp5 ha hroot hL s hs m hm hdeg D hD N hN hred
-example : type_of% @c_torsion_iff_red_a = type_of% @Risch.AlgC.M2.torsion_iff_red_a := rfl
-#same_binders c_torsion_iff_red_a Risch.AlgC.M2.torsion_iff_red_a
+theorem torsion_iff_red_a (C : Curve) [Fact (Irreducible C.toPolyK)] (h : superM1 C = true) (f : PQ) (hf : superF C = some f) (gw : GoodW) (hgw : gw.s * f + gw.t * CPolynomial.derivative f = 1) (x₀ : ℤ) (p : ℕ) [Fact p.Prime] (hp5 : goodRed5 p C.n f gw = true) (ha : pUnit p (f.eval (x₀ : ℚ)) = true) (hroot : ∃ y : ZMod p, y ^ C.n * ((f.eval (x₀ : ℚ)).den : ZMod p) = ((f.eval (x₀ : ℚ)).num : ZMod p)) (hL : ∀ d, 1 ≤ d → d ≤ supGenus C.n f.natDegree → ∃ L, leftInvP p L (taylorM C.n f x₀ 1 d) d = true) (s : WSupp) (hs : checkSuppP C s = true) (m : Mults) (hm : checkMults s m = true) (hdeg : degW s m = 0) (D : Divisor C) (hD : ⇑D = wdivFun C s m) (N : ℕ) (hN : 1 ≤ N) (hred : LinEqK C.n (redPoly (p := p) (CompPoly.CPolynomial.toPoly f)) (N • redDiv (p := p) C f D) 0) : (∃ a, PrincipalRel C (N • D) 0 a) ↔ ∃ k : ℕ, 1 ≤ k ∧ ∃ a, PrincipalRel C (k • D) 0 a :=
+  _root_.Risch.AlgC.M2.torsion_iff_red_a C h f hf gw hgw x₀ p hp5 ha hroot hL s hs m hm hdeg D hD N hN hred
+example : type_of% @Adr58AS3Statements.torsion_iff_red_a = type_of% @_root_.Risch.AlgC.M2.torsion_iff_red_a := rfl
+#same_binders Adr58AS3Statements.torsion_iff_red_a Risch.AlgC.M2.torsion_iff_red_a
 
-theorem c_exists_place_over (K : Type) [Field K] [DecidableEq K] [CharZero K] (hK : Algebra.IsAlgebraic ℚ K) (C : Curve) [Fact (Irreducible C.toPolyK)] [Fact (Irreducible (C.baseChange K).toPolyK)] (ι : FF C →+* FF (C.baseChange K)) (hx : ι (xF C) = xF (C.baseChange K)) (hy : ι (yF C) = yF (C.baseChange K)) (Q : Risch.GC.K.Place (C.baseChange K)) : ∃ (P : Place C) (e : ℕ), 1 ≤ e ∧ ∀ z : FF C, Risch.GC.K.Place.val (C.baseChange K) Q (ι z) = Place.val C P z ^ e :=
-  Risch.AlgC.M2.exists_place_over K hK C ι hx hy Q
-example : type_of% @c_exists_place_over = type_of% @Risch.AlgC.M2.exists_place_over := rfl
-#same_binders c_exists_place_over Risch.AlgC.M2.exists_place_over
+theorem exists_place_over (K : Type) [Field K] [DecidableEq K] [CharZero K] (hK : Algebra.IsAlgebraic ℚ K) (C : Curve) [Fact (Irreducible C.toPolyK)] [Fact (Irreducible (C.baseChange K).toPolyK)] (ι : FF C →+* FF (C.baseChange K)) (hx : ι (xF C) = xF (C.baseChange K)) (hy : ι (yF C) = yF (C.baseChange K)) (Q : Risch.GC.K.Place (C.baseChange K)) : ∃ (P : Place C) (e : ℕ), 1 ≤ e ∧ ∀ z : FF C, Risch.GC.K.Place.val (C.baseChange K) Q (ι z) = Place.val C P z ^ e :=
+  _root_.Risch.AlgC.M2.exists_place_over K hK C ι hx hy Q
+example : type_of% @Adr58AS3Statements.exists_place_over = type_of% @_root_.Risch.AlgC.M2.exists_place_over := rfl
+#same_binders Adr58AS3Statements.exists_place_over Risch.AlgC.M2.exists_place_over
 
-theorem c_divBC_spec (K : Type) [Field K] [DecidableEq K] [CharZero K] (C : Curve) [Fact (Irreducible C.toPolyK)] [Fact (Irreducible (C.baseChange K).toPolyK)] (ι : FF C →+* FF (C.baseChange K)) (hx : ι (xF C) = xF (C.baseChange K)) (hy : ι (yF C) = yF (C.baseChange K)) (D : Divisor C) (Q : Risch.GC.K.Place (C.baseChange K)) (P : Place C) (e : ℕ) (he : 1 ≤ e) (hQ : ∀ z : FF C, Risch.GC.K.Place.val (C.baseChange K) Q (ι z) = Place.val C P z ^ e) : divBC K C D Q = (e : ℤ) * D P :=
-  Risch.AlgC.M2.divBC_spec K C ι hx hy D Q P e he hQ
-example : type_of% @c_divBC_spec = type_of% @Risch.AlgC.M2.divBC_spec := rfl
-#same_binders c_divBC_spec Risch.AlgC.M2.divBC_spec
+theorem divBC_spec (K : Type) [Field K] [DecidableEq K] [CharZero K] (C : Curve) [Fact (Irreducible C.toPolyK)] [Fact (Irreducible (C.baseChange K).toPolyK)] (ι : FF C →+* FF (C.baseChange K)) (hx : ι (xF C) = xF (C.baseChange K)) (hy : ι (yF C) = yF (C.baseChange K)) (D : Divisor C) (Q : Risch.GC.K.Place (C.baseChange K)) (P : Place C) (e : ℕ) (he : 1 ≤ e) (hQ : ∀ z : FF C, Risch.GC.K.Place.val (C.baseChange K) Q (ι z) = Place.val C P z ^ e) : divBC K C D Q = (e : ℤ) * D P :=
+  _root_.Risch.AlgC.M2.divBC_spec K C ι hx hy D Q P e he hQ
+example : type_of% @Adr58AS3Statements.divBC_spec = type_of% @_root_.Risch.AlgC.M2.divBC_spec := rfl
+#same_binders Adr58AS3Statements.divBC_spec Risch.AlgC.M2.divBC_spec
 
-theorem c_principal_of_baseChange (P : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible P.poly)] (C : Curve) [Fact (Irreducible C.toPolyK)] [Fact (Irreducible (C.baseChange (Risch.NumField.NF P)).toPolyK)] (D : Divisor C) (h : ∃ a, Risch.GC.K.PrincipalRel (C.baseChange (Risch.NumField.NF P)) (divBC (Risch.NumField.NF P) C D) 0 a) : ∃ a, PrincipalRel C D 0 a :=
-  Risch.AlgC.M2.principal_of_baseChange P C D h
-example : type_of% @c_principal_of_baseChange = type_of% @Risch.AlgC.M2.principal_of_baseChange := rfl
-#same_binders c_principal_of_baseChange Risch.AlgC.M2.principal_of_baseChange
+theorem principal_of_baseChange (P : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible P.poly)] (C : Curve) [Fact (Irreducible C.toPolyK)] [Fact (Irreducible (C.baseChange (Risch.NumField.NF P)).toPolyK)] (D : Divisor C) (h : ∃ a, Risch.GC.K.PrincipalRel (C.baseChange (Risch.NumField.NF P)) (divBC (Risch.NumField.NF P) C D) 0 a) : ∃ a, PrincipalRel C D 0 a :=
+  _root_.Risch.AlgC.M2.principal_of_baseChange P C D h
+example : type_of% @Adr58AS3Statements.principal_of_baseChange = type_of% @_root_.Risch.AlgC.M2.principal_of_baseChange := rfl
+#same_binders Adr58AS3Statements.principal_of_baseChange Risch.AlgC.M2.principal_of_baseChange
 
 section S_wronskianD
 variable {L : Type} [Field L] [CharZero L] [Differential L]
@@ -130,10 +130,10 @@ end S_wronskianD
 
 section S_wronskianD_ne_zero
 variable {L : Type} [Field L] [CharZero L] [Differential L]
-theorem c_wronskianD_ne_zero {k : Type} [Field k] [Algebra k L] (hk : ∀ c : L, c′ = 0 → c ∈ Set.range (algebraMap k L)) (hkc : ∀ c : k, (algebraMap k L c)′ = 0) {g : ℕ} (h : Fin g → L) (hl : LinearIndependent k h) : wronskianD h ≠ 0 :=
-  Risch.AlgC.M2.wronskianD_ne_zero hk hkc h hl
-example : type_of% @c_wronskianD_ne_zero = type_of% @Risch.AlgC.M2.wronskianD_ne_zero := rfl
-#same_binders c_wronskianD_ne_zero Risch.AlgC.M2.wronskianD_ne_zero
+theorem wronskianD_ne_zero {k : Type} [Field k] [Algebra k L] (hk : ∀ c : L, c′ = 0 → c ∈ Set.range (algebraMap k L)) (hkc : ∀ c : k, (algebraMap k L c)′ = 0) {g : ℕ} (h : Fin g → L) (hl : LinearIndependent k h) : wronskianD h ≠ 0 :=
+  _root_.Risch.AlgC.M2.wronskianD_ne_zero hk hkc h hl
+example : type_of% @Adr58AS3Statements.wronskianD_ne_zero = type_of% @_root_.Risch.AlgC.M2.wronskianD_ne_zero := rfl
+#same_binders Adr58AS3Statements.wronskianD_ne_zero Risch.AlgC.M2.wronskianD_ne_zero
 end S_wronskianD_ne_zero
 
 section S_taylorPS
@@ -145,10 +145,10 @@ end S_taylorPS
 
 section S_det_taylorPS
 variable {L : Type} [Field L] [CharZero L] [Differential L]
-theorem c_det_taylorPS {g : ℕ} (h : Fin g → L) : (Matrix.of fun i k : Fin g => PowerSeries.coeff (k : ℕ) (taylorPS (h i))).det = (∏ k : Fin g, (((k : ℕ).factorial : L))⁻¹) * wronskianD h :=
-  Risch.AlgC.M2.det_taylorPS h
-example : type_of% @c_det_taylorPS = type_of% @Risch.AlgC.M2.det_taylorPS := rfl
-#same_binders c_det_taylorPS Risch.AlgC.M2.det_taylorPS
+theorem det_taylorPS {g : ℕ} (h : Fin g → L) : (Matrix.of fun i k : Fin g => PowerSeries.coeff (k : ℕ) (taylorPS (h i))).det = (∏ k : Fin g, (((k : ℕ).factorial : L))⁻¹) * wronskianD h :=
+  _root_.Risch.AlgC.M2.det_taylorPS h
+example : type_of% @Adr58AS3Statements.det_taylorPS = type_of% @_root_.Risch.AlgC.M2.det_taylorPS := rfl
+#same_binders Adr58AS3Statements.det_taylorPS Risch.AlgC.M2.det_taylorPS
 end S_det_taylorPS
 
 section S_holoFn
@@ -160,10 +160,10 @@ end S_holoFn
 
 section S_holoFn_linIndep
 variable {L : Type} [Field L] [CharZero L] [Differential L]
-theorem c_holoFn_linIndep {k : Type} [Field k] [Algebra k L] (n : ℕ) (f : PQ) (x y : L) (hy0 : y ≠ 0) (hirr : ∀ c : Fin n → Polynomial k, (∑ j, Polynomial.aeval x (c j) * y ^ (j : ℕ)) = 0 → c = 0) : LinearIndependent k (holoFn n f x y) :=
-  Risch.AlgC.M2.holoFn_linIndep n f x y hy0 hirr
-example : type_of% @c_holoFn_linIndep = type_of% @Risch.AlgC.M2.holoFn_linIndep := rfl
-#same_binders c_holoFn_linIndep Risch.AlgC.M2.holoFn_linIndep
+theorem holoFn_linIndep {k : Type} [Field k] [Algebra k L] (n : ℕ) (f : PQ) (x y : L) (hy0 : y ≠ 0) (hirr : ∀ c : Fin n → Polynomial k, (∑ j, Polynomial.aeval x (c j) * y ^ (j : ℕ)) = 0 → c = 0) : LinearIndependent k (holoFn n f x y) :=
+  _root_.Risch.AlgC.M2.holoFn_linIndep n f x y hy0 hirr
+example : type_of% @Adr58AS3Statements.holoFn_linIndep = type_of% @_root_.Risch.AlgC.M2.holoFn_linIndep := rfl
+#same_binders Adr58AS3Statements.holoFn_linIndep Risch.AlgC.M2.holoFn_linIndep
 end S_holoFn_linIndep
 
 open Classical in
@@ -172,51 +172,51 @@ noncomputable def c_taylorDetR (n : ℕ) (f : PQ) : RatFunc ℚ :=
     RatFunc.X 1 (supGenus n f.natDegree))
 example : @c_taylorDetR = @Risch.AlgC.M2.taylorDetR := rfl
 
-theorem c_taylorDetR_eval (n : ℕ) (f : PQ) (x₀ : ℚ) (h : f.eval x₀ ≠ 0) : (taylorDetR n f).denom.eval x₀ ≠ 0 ∧ RatFunc.eval (RingHom.id ℚ) x₀ (taylorDetR n f) = detQ (taylorM n f x₀ 1 (supGenus n f.natDegree)) :=
-  Risch.AlgC.M2.taylorDetR_eval n f x₀ h
-example : type_of% @c_taylorDetR_eval = type_of% @Risch.AlgC.M2.taylorDetR_eval := rfl
-#same_binders c_taylorDetR_eval Risch.AlgC.M2.taylorDetR_eval
+theorem taylorDetR_eval (n : ℕ) (f : PQ) (x₀ : ℚ) (h : f.eval x₀ ≠ 0) : (taylorDetR n f).denom.eval x₀ ≠ 0 ∧ RatFunc.eval (RingHom.id ℚ) x₀ (taylorDetR n f) = detQ (taylorM n f x₀ 1 (supGenus n f.natDegree)) :=
+  _root_.Risch.AlgC.M2.taylorDetR_eval n f x₀ h
+example : type_of% @Adr58AS3Statements.taylorDetR_eval = type_of% @_root_.Risch.AlgC.M2.taylorDetR_eval := rfl
+#same_binders Adr58AS3Statements.taylorDetR_eval Risch.AlgC.M2.taylorDetR_eval
 
-theorem c_taylorDetR_normal {L : Type} [Field L] [CharZero L] [Differential L] [Algebra ℚ L] (n : ℕ) (f : PQ) (hgcd : Nat.gcd n f.natDegree = 1) (x y : L) (hx : x′ = 1) (hxt : Transcendental ℚ x) (hy : y ^ n = Polynomial.aeval x (CPolynomial.toPoly f)) (hy0 : y ≠ 0) : RatFunc.eval (algebraMap ℚ L) x (taylorDetR n f) = y ^ taylorExp n f.natDegree * (Matrix.of fun r k : Fin (holoIdx n f.natDegree).length => PowerSeries.coeff (k : ℕ) (taylorPS (holoFn n f x y r))).det :=
-  Risch.AlgC.M2.taylorDetR_normal n f hgcd x y hx hxt hy hy0
-example : type_of% @c_taylorDetR_normal = type_of% @Risch.AlgC.M2.taylorDetR_normal := rfl
-#same_binders c_taylorDetR_normal Risch.AlgC.M2.taylorDetR_normal
+theorem taylorDetR_normal {L : Type} [Field L] [CharZero L] [Differential L] [Algebra ℚ L] (n : ℕ) (f : PQ) (hgcd : Nat.gcd n f.natDegree = 1) (x y : L) (hx : x′ = 1) (hxt : Transcendental ℚ x) (hy : y ^ n = Polynomial.aeval x (CPolynomial.toPoly f)) (hy0 : y ≠ 0) : RatFunc.eval (algebraMap ℚ L) x (taylorDetR n f) = y ^ taylorExp n f.natDegree * (Matrix.of fun r k : Fin (holoIdx n f.natDegree).length => PowerSeries.coeff (k : ℕ) (taylorPS (holoFn n f x y r))).det :=
+  _root_.Risch.AlgC.M2.taylorDetR_normal n f hgcd x y hx hxt hy hy0
+example : type_of% @Adr58AS3Statements.taylorDetR_normal = type_of% @_root_.Risch.AlgC.M2.taylorDetR_normal := rfl
+#same_binders Adr58AS3Statements.taylorDetR_normal Risch.AlgC.M2.taylorDetR_normal
 
-theorem c_taylorDetR_ne_zero (C : Curve) (h : superM1 C = true) (f : PQ) (hf : superF C = some f) : taylorDetR C.n f ≠ 0 :=
-  Risch.AlgC.M2.taylorDetR_ne_zero C h f hf
-example : type_of% @c_taylorDetR_ne_zero = type_of% @Risch.AlgC.M2.taylorDetR_ne_zero := rfl
-#same_binders c_taylorDetR_ne_zero Risch.AlgC.M2.taylorDetR_ne_zero
+theorem taylorDetR_ne_zero (C : Curve) (h : superM1 C = true) (f : PQ) (hf : superF C = some f) : taylorDetR C.n f ≠ 0 :=
+  _root_.Risch.AlgC.M2.taylorDetR_ne_zero C h f hf
+example : type_of% @Adr58AS3Statements.taylorDetR_ne_zero = type_of% @_root_.Risch.AlgC.M2.taylorDetR_ne_zero := rfl
+#same_binders Adr58AS3Statements.taylorDetR_ne_zero Risch.AlgC.M2.taylorDetR_ne_zero
 
 section S_taylorRowK_scale
 variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
-theorem c_taylorRowK_scale (n : ℕ) (f : Poly K) (xA yA : K) (N : ℕ) (ij : ℕ × ℕ) : Risch.GC.K.taylorRowK n f xA yA N ij = (Risch.GC.K.taylorRowK n f xA 1 N ij).map (yA⁻¹ ^ ij.2 * ·) :=
-  Risch.AlgC.M2.taylorRowK_scale n f xA yA N ij
-example : type_of% @c_taylorRowK_scale = type_of% @Risch.AlgC.M2.taylorRowK_scale := rfl
-#same_binders c_taylorRowK_scale Risch.AlgC.M2.taylorRowK_scale
+theorem taylorRowK_scale (n : ℕ) (f : Poly K) (xA yA : K) (N : ℕ) (ij : ℕ × ℕ) : Risch.GC.K.taylorRowK n f xA yA N ij = (Risch.GC.K.taylorRowK n f xA 1 N ij).map (yA⁻¹ ^ ij.2 * ·) :=
+  _root_.Risch.AlgC.M2.taylorRowK_scale n f xA yA N ij
+example : type_of% @Adr58AS3Statements.taylorRowK_scale = type_of% @_root_.Risch.AlgC.M2.taylorRowK_scale := rfl
+#same_binders Adr58AS3Statements.taylorRowK_scale Risch.AlgC.M2.taylorRowK_scale
 end S_taylorRowK_scale
 
 section S_detK_taylorMK_scale
 variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
-theorem c_detK_taylorMK_scale (n : ℕ) (f : Poly K) (xA yA : K) (N : ℕ) : Risch.GC.K.detK (Risch.GC.K.taylorMK n f xA yA N) = yA⁻¹ ^ taylorExp n f.natDegree * Risch.GC.K.detK (Risch.GC.K.taylorMK n f xA 1 N) :=
-  Risch.AlgC.M2.detK_taylorMK_scale n f xA yA N
-example : type_of% @c_detK_taylorMK_scale = type_of% @Risch.AlgC.M2.detK_taylorMK_scale := rfl
-#same_binders c_detK_taylorMK_scale Risch.AlgC.M2.detK_taylorMK_scale
+theorem detK_taylorMK_scale (n : ℕ) (f : Poly K) (xA yA : K) (N : ℕ) : Risch.GC.K.detK (Risch.GC.K.taylorMK n f xA yA N) = yA⁻¹ ^ taylorExp n f.natDegree * Risch.GC.K.detK (Risch.GC.K.taylorMK n f xA 1 N) :=
+  _root_.Risch.AlgC.M2.detK_taylorMK_scale n f xA yA N
+example : type_of% @Adr58AS3Statements.detK_taylorMK_scale = type_of% @_root_.Risch.AlgC.M2.detK_taylorMK_scale := rfl
+#same_binders Adr58AS3Statements.detK_taylorMK_scale Risch.AlgC.M2.detK_taylorMK_scale
 end S_detK_taylorMK_scale
 
 section S_taylorMK_baseChange
 variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
-theorem c_taylorMK_baseChange (n : ℕ) (f : PQ) (x₀ : ℚ) (N : ℕ) : Risch.GC.K.taylorMK n (CPolynomial.mapRingHom (Rat.castHom K) f) (x₀ : K) 1 N = (taylorM n f x₀ 1 N).map (·.map (Rat.castHom K)) :=
-  Risch.AlgC.M2.taylorMK_baseChange n f x₀ N
-example : type_of% @c_taylorMK_baseChange = type_of% @Risch.AlgC.M2.taylorMK_baseChange := rfl
-#same_binders c_taylorMK_baseChange Risch.AlgC.M2.taylorMK_baseChange
+theorem taylorMK_baseChange (n : ℕ) (f : PQ) (x₀ : ℚ) (N : ℕ) : Risch.GC.K.taylorMK n (CPolynomial.mapRingHom (Rat.castHom K) f) (x₀ : K) 1 N = (taylorM n f x₀ 1 N).map (·.map (Rat.castHom K)) :=
+  _root_.Risch.AlgC.M2.taylorMK_baseChange n f x₀ N
+example : type_of% @Adr58AS3Statements.taylorMK_baseChange = type_of% @_root_.Risch.AlgC.M2.taylorMK_baseChange := rfl
+#same_binders Adr58AS3Statements.taylorMK_baseChange Risch.AlgC.M2.taylorMK_baseChange
 end S_taylorMK_baseChange
 
 section S_leftInvPK_of_leftInvP
 variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
-theorem c_leftInvPK_of_leftInvP (R : Risch.GC.K.DegOnePrime K) [Fact R.p.Prime] (σ : K →+* ℚ_[R.p]) (hR : R.Realizes σ) (L M : List (List ℚ)) (N : ℕ) (h : leftInvP R.p L M N = true) : Risch.GC.K.leftInvPK R (L.map (·.map (Rat.castHom K))) (M.map (·.map (Rat.castHom K))) N = true :=
-  Risch.AlgC.M2.leftInvPK_of_leftInvP R σ hR L M N h
-example : type_of% @c_leftInvPK_of_leftInvP = type_of% @Risch.AlgC.M2.leftInvPK_of_leftInvP := rfl
-#same_binders c_leftInvPK_of_leftInvP Risch.AlgC.M2.leftInvPK_of_leftInvP
+theorem leftInvPK_of_leftInvP (R : Risch.GC.K.DegOnePrime K) [Fact R.p.Prime] (σ : K →+* ℚ_[R.p]) (hR : R.Realizes σ) (L M : List (List ℚ)) (N : ℕ) (h : leftInvP R.p L M N = true) : Risch.GC.K.leftInvPK R (L.map (·.map (Rat.castHom K))) (M.map (·.map (Rat.castHom K))) N = true :=
+  _root_.Risch.AlgC.M2.leftInvPK_of_leftInvP R σ hR L M N h
+example : type_of% @Adr58AS3Statements.leftInvPK_of_leftInvP = type_of% @_root_.Risch.AlgC.M2.leftInvPK_of_leftInvP := rfl
+#same_binders Adr58AS3Statements.leftInvPK_of_leftInvP Risch.AlgC.M2.leftInvPK_of_leftInvP
 end S_leftInvPK_of_leftInvP
 
 section S_scaleInvL
@@ -228,24 +228,24 @@ end S_scaleInvL
 
 section S_leftInvPK_scale
 variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
-theorem c_leftInvPK_scale (R : Risch.GC.K.DegOnePrime K) [Fact R.p.Prime] (σ : K →+* ℚ_[R.p]) (hR : R.Realizes σ) (n : ℕ) (f : Poly K) (xA yA : K) (N : ℕ) (L : List (List K)) (hu : Risch.GC.K.pUnitK R yA = true) (h : Risch.GC.K.leftInvPK R L (Risch.GC.K.taylorMK n f xA 1 N) N = true) : Risch.GC.K.leftInvPK R (scaleInvL n f.natDegree yA L) (Risch.GC.K.taylorMK n f xA yA N) N = true :=
-  Risch.AlgC.M2.leftInvPK_scale R σ hR n f xA yA N L hu h
-example : type_of% @c_leftInvPK_scale = type_of% @Risch.AlgC.M2.leftInvPK_scale := rfl
-#same_binders c_leftInvPK_scale Risch.AlgC.M2.leftInvPK_scale
+theorem leftInvPK_scale (R : Risch.GC.K.DegOnePrime K) [Fact R.p.Prime] (σ : K →+* ℚ_[R.p]) (hR : R.Realizes σ) (n : ℕ) (f : Poly K) (xA yA : K) (N : ℕ) (L : List (List K)) (hu : Risch.GC.K.pUnitK R yA = true) (h : Risch.GC.K.leftInvPK R L (Risch.GC.K.taylorMK n f xA 1 N) N = true) : Risch.GC.K.leftInvPK R (scaleInvL n f.natDegree yA L) (Risch.GC.K.taylorMK n f xA yA N) N = true :=
+  _root_.Risch.AlgC.M2.leftInvPK_scale R σ hR n f xA yA N L hu h
+example : type_of% @Adr58AS3Statements.leftInvPK_scale = type_of% @_root_.Risch.AlgC.M2.leftInvPK_scale := rfl
+#same_binders Adr58AS3Statements.leftInvPK_scale Risch.AlgC.M2.leftInvPK_scale
 end S_leftInvPK_scale
 
 section S_leftInvPK_route_a
 variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
-theorem c_leftInvPK_route_a (R : Risch.GC.K.DegOnePrime K) [Fact R.p.Prime] (σ : K →+* ℚ_[R.p]) (hR : R.Realizes σ) (n : ℕ) (f : PQ) (x₀ : ℤ) (α : K) (hu : Risch.GC.K.pUnitK R α = true) (d : ℕ) (hL : ∃ L, leftInvP R.p L (taylorM n f x₀ 1 d) d = true) : ∃ L, Risch.GC.K.leftInvPK R L (Risch.GC.K.taylorMK n (CPolynomial.mapRingHom (Rat.castHom K) f) ((x₀ : ℚ) : K) α d) d = true :=
-  Risch.AlgC.M2.leftInvPK_route_a R σ hR n f x₀ α hu d hL
-example : type_of% @c_leftInvPK_route_a = type_of% @Risch.AlgC.M2.leftInvPK_route_a := rfl
-#same_binders c_leftInvPK_route_a Risch.AlgC.M2.leftInvPK_route_a
+theorem leftInvPK_route_a (R : Risch.GC.K.DegOnePrime K) [Fact R.p.Prime] (σ : K →+* ℚ_[R.p]) (hR : R.Realizes σ) (n : ℕ) (f : PQ) (x₀ : ℤ) (α : K) (hu : Risch.GC.K.pUnitK R α = true) (d : ℕ) (hL : ∃ L, leftInvP R.p L (taylorM n f x₀ 1 d) d = true) : ∃ L, Risch.GC.K.leftInvPK R L (Risch.GC.K.taylorMK n (CPolynomial.mapRingHom (Rat.castHom K) f) ((x₀ : ℚ) : K) α d) d = true :=
+  _root_.Risch.AlgC.M2.leftInvPK_route_a R σ hR n f x₀ α hu d hL
+example : type_of% @Adr58AS3Statements.leftInvPK_route_a = type_of% @_root_.Risch.AlgC.M2.leftInvPK_route_a := rfl
+#same_binders Adr58AS3Statements.leftInvPK_route_a Risch.AlgC.M2.leftInvPK_route_a
 end S_leftInvPK_route_a
 
-theorem c_exists_hensel_factor (p : ℕ) [Fact p.Prime] (n : ℕ) (hn : 1 ≤ n) (hpn : ¬ p ∣ n) (a : ℚ) (ha : pUnit p a = true) (y : ZMod p) (hy : y ^ n * (a.den : ZMod p) = (a.num : ZMod p)) : ∃ F : Polynomial ℚ, F.Monic ∧ Irreducible F ∧ F ∣ (Polynomial.X ^ n - Polynomial.C a) ∧ ∃ β : ℤ_[p], PadicInt.toZMod β = y ∧ Polynomial.aeval (β : ℚ_[p]) F = 0 :=
-  Risch.AlgC.M2.exists_hensel_factor p n hn hpn a ha y hy
-example : type_of% @c_exists_hensel_factor = type_of% @Risch.AlgC.M2.exists_hensel_factor := rfl
-#same_binders c_exists_hensel_factor Risch.AlgC.M2.exists_hensel_factor
+theorem exists_hensel_factor (p : ℕ) [Fact p.Prime] (n : ℕ) (hn : 1 ≤ n) (hpn : ¬ p ∣ n) (a : ℚ) (ha : pUnit p a = true) (y : ZMod p) (hy : y ^ n * (a.den : ZMod p) = (a.num : ZMod p)) : ∃ F : Polynomial ℚ, F.Monic ∧ Irreducible F ∧ F ∣ (Polynomial.X ^ n - Polynomial.C a) ∧ ∃ β : ℤ_[p], PadicInt.toZMod β = y ∧ Polynomial.aeval (β : ℚ_[p]) F = 0 :=
+  _root_.Risch.AlgC.M2.exists_hensel_factor p n hn hpn a ha y hy
+example : type_of% @Adr58AS3Statements.exists_hensel_factor = type_of% @_root_.Risch.AlgC.M2.exists_hensel_factor := rfl
+#same_binders Adr58AS3Statements.exists_hensel_factor Risch.AlgC.M2.exists_hensel_factor
 
 section S_degWK
 variable {K : Type} [Field K] [DecidableEq K] [CharZero K] {W : Type} [Inhabited W]
@@ -256,29 +256,29 @@ end S_degWK
 
 section S_torsion_iff_red_bK
 variable {K : Type} [Field K] [DecidableEq K] [CharZero K] {W : Type} [Inhabited W]
-theorem c_torsion_iff_red_bK (hK : Algebra.IsAlgebraic ℚ K) (S : IrrCertSystem K W) (C : Curve K) [Fact (Irreducible C.toPolyK)] (f : Poly K) (hf : Risch.GC.K.superF C = some f) (hgcd : Nat.gcd C.n f.natDegree = 1) (hg : 1 ≤ supGenus C.n f.natDegree) (gw : Risch.GC.K.GoodWK K) (hgw : gw.s * f + gw.t * CPolynomial.derivative f = 1) (xA yA : K) (hA : yA ^ C.n = f.eval xA) (R : Risch.GC.K.DegOnePrime K) [Fact R.p.Prime] (σ : K →+* ℚ_[R.p]) (hR : R.Realizes σ) (hp5 : Risch.GC.K.goodRed5K R C.n f gw = true) (hx : Risch.GC.K.pIntK R xA = true) (hy : Risch.GC.K.pUnitK R yA = true) (hL : ∀ d, 1 ≤ d → d ≤ supGenus C.n f.natDegree → ∃ L, Risch.GC.K.leftInvPK R L (Risch.GC.K.taylorMK C.n f xA yA d) d = true) (B : Risch.GC.OrderBasis K) (mc : Risch.GC.MaxCert K) (Bi : Risch.GC.OrderBasis K) (mci : Risch.GC.MaxCert K) (s : Risch.GC.K.WSuppK K W) (hs : Risch.GC.K.SuppFacts S C B mc Bi mci s) (m : Mults) (hm : Risch.GC.K.checkMults s m = true) (hdeg : degWK s m = 0) (D : Risch.GC.K.Divisor C) (hD : ⇑D = Risch.GC.K.wdivFun C s m) (N : ℕ) (hN : 1 ≤ N) (hred : LinEqK C.n (Risch.G5.K.redPolyσ σ (CPolynomial.toPoly f)) (N • Risch.G5.K.redDivσ σ C f D) 0) : (∃ a, Risch.GC.K.PrincipalRel C (N • D) 0 a) ↔ ∃ k : ℕ, 1 ≤ k ∧ ∃ a, Risch.GC.K.PrincipalRel C (k • D) 0 a :=
-  Risch.AlgC.M2.torsion_iff_red_bK hK S C f hf hgcd hg gw hgw xA yA hA R σ hR hp5 hx hy hL B mc Bi mci s hs m hm hdeg D hD N hN hred
-example : type_of% @c_torsion_iff_red_bK = type_of% @Risch.AlgC.M2.torsion_iff_red_bK := rfl
-#same_binders c_torsion_iff_red_bK Risch.AlgC.M2.torsion_iff_red_bK
+theorem torsion_iff_red_bK (hK : Algebra.IsAlgebraic ℚ K) (S : IrrCertSystem K W) (C : Curve K) [Fact (Irreducible C.toPolyK)] (f : Poly K) (hf : Risch.GC.K.superF C = some f) (hgcd : Nat.gcd C.n f.natDegree = 1) (hg : 1 ≤ supGenus C.n f.natDegree) (gw : Risch.GC.K.GoodWK K) (hgw : gw.s * f + gw.t * CPolynomial.derivative f = 1) (xA yA : K) (hA : yA ^ C.n = f.eval xA) (R : Risch.GC.K.DegOnePrime K) [Fact R.p.Prime] (σ : K →+* ℚ_[R.p]) (hR : R.Realizes σ) (hp5 : Risch.GC.K.goodRed5K R C.n f gw = true) (hx : Risch.GC.K.pIntK R xA = true) (hy : Risch.GC.K.pUnitK R yA = true) (hL : ∀ d, 1 ≤ d → d ≤ supGenus C.n f.natDegree → ∃ L, Risch.GC.K.leftInvPK R L (Risch.GC.K.taylorMK C.n f xA yA d) d = true) (B : Risch.GC.OrderBasis K) (mc : Risch.GC.MaxCert K) (Bi : Risch.GC.OrderBasis K) (mci : Risch.GC.MaxCert K) (s : Risch.GC.K.WSuppK K W) (hs : Risch.GC.K.SuppFacts S C B mc Bi mci s) (m : Mults) (hm : Risch.GC.K.checkMults s m = true) (hdeg : degWK s m = 0) (D : Risch.GC.K.Divisor C) (hD : ⇑D = Risch.GC.K.wdivFun C s m) (N : ℕ) (hN : 1 ≤ N) (hred : LinEqK C.n (Risch.G5.K.redPolyσ σ (CPolynomial.toPoly f)) (N • Risch.G5.K.redDivσ σ C f D) 0) : (∃ a, Risch.GC.K.PrincipalRel C (N • D) 0 a) ↔ ∃ k : ℕ, 1 ≤ k ∧ ∃ a, Risch.GC.K.PrincipalRel C (k • D) 0 a :=
+  _root_.Risch.AlgC.M2.torsion_iff_red_bK hK S C f hf hgcd hg gw hgw xA yA hA R σ hR hp5 hx hy hL B mc Bi mci s hs m hm hdeg D hD N hN hred
+example : type_of% @Adr58AS3Statements.torsion_iff_red_bK = type_of% @_root_.Risch.AlgC.M2.torsion_iff_red_bK := rfl
+#same_binders Adr58AS3Statements.torsion_iff_red_bK Risch.AlgC.M2.torsion_iff_red_bK
 end S_torsion_iff_red_bK
 
 section S_goodRed5K_of_goodRed5
 variable {K : Type} [Field K] [DecidableEq K] [CharZero K] {W : Type} [Inhabited W]
-theorem c_goodRed5K_of_goodRed5 (R : Risch.GC.K.DegOnePrime K) [Fact R.p.Prime] (σ : K →+* ℚ_[R.p]) (hR : R.Realizes σ) (n : ℕ) (f : PQ) (gw : GoodW) (h : goodRed5 R.p n f gw = true) : Risch.GC.K.goodRed5K R n (CPolynomial.mapRingHom (Rat.castHom K) f) ⟨CPolynomial.mapRingHom (Rat.castHom K) gw.s, CPolynomial.mapRingHom (Rat.castHom K) gw.t⟩ = true :=
-  Risch.AlgC.M2.goodRed5K_of_goodRed5 R σ hR n f gw h
-example : type_of% @c_goodRed5K_of_goodRed5 = type_of% @Risch.AlgC.M2.goodRed5K_of_goodRed5 := rfl
-#same_binders c_goodRed5K_of_goodRed5 Risch.AlgC.M2.goodRed5K_of_goodRed5
+theorem goodRed5K_of_goodRed5 (R : Risch.GC.K.DegOnePrime K) [Fact R.p.Prime] (σ : K →+* ℚ_[R.p]) (hR : R.Realizes σ) (n : ℕ) (f : PQ) (gw : GoodW) (h : goodRed5 R.p n f gw = true) : Risch.GC.K.goodRed5K R n (CPolynomial.mapRingHom (Rat.castHom K) f) ⟨CPolynomial.mapRingHom (Rat.castHom K) gw.s, CPolynomial.mapRingHom (Rat.castHom K) gw.t⟩ = true :=
+  _root_.Risch.AlgC.M2.goodRed5K_of_goodRed5 R σ hR n f gw h
+example : type_of% @Adr58AS3Statements.goodRed5K_of_goodRed5 = type_of% @_root_.Risch.AlgC.M2.goodRed5K_of_goodRed5 := rfl
+#same_binders Adr58AS3Statements.goodRed5K_of_goodRed5 Risch.AlgC.M2.goodRed5K_of_goodRed5
 end S_goodRed5K_of_goodRed5
 
-theorem c_exists_checkedK_divBC {W : Type} [Inhabited W] (P : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible P.poly)] (S : IrrCertSystem (Risch.NumField.NF P) W) (Fs : FactorSystem (Risch.NumField.NF P)) (C : Curve) [Fact (Irreducible C.toPolyK)] [Fact (Irreducible (C.baseChange (Risch.NumField.NF P)).toPolyK)] (s : WSupp) (hs : checkSuppP C s = true) (m : Mults) (hm : checkMults s m = true) (hdeg : degW s m = 0) (D : Divisor C) (hD : ⇑D = wdivFun C s m) : ∃ (B : Risch.GC.OrderBasis (Risch.NumField.NF P)) (mc : Risch.GC.MaxCert (Risch.NumField.NF P)) (Bi : Risch.GC.OrderBasis (Risch.NumField.NF P)) (mci : Risch.GC.MaxCert (Risch.NumField.NF P)) (sK : Risch.GC.K.WSuppK (Risch.NumField.NF P) W) (mK : Mults), Risch.GC.K.SuppFacts S (C.baseChange (Risch.NumField.NF P)) B mc Bi mci sK ∧ Risch.GC.K.checkMults sK mK = true ∧ degWK sK mK = 0 ∧ ⇑(divBC (Risch.NumField.NF P) C D) = Risch.GC.K.wdivFun (C.baseChange (Risch.NumField.NF P)) sK mK :=
-  Risch.AlgC.M2.exists_checkedK_divBC P S Fs C s hs m hm hdeg D hD
-example : type_of% @c_exists_checkedK_divBC = type_of% @Risch.AlgC.M2.exists_checkedK_divBC := rfl
-#same_binders c_exists_checkedK_divBC Risch.AlgC.M2.exists_checkedK_divBC
+theorem exists_checkedK_divBC {W : Type} [Inhabited W] (P : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible P.poly)] (S : IrrCertSystem (Risch.NumField.NF P) W) (Fs : FactorSystem (Risch.NumField.NF P)) (C : Curve) [Fact (Irreducible C.toPolyK)] [Fact (Irreducible (C.baseChange (Risch.NumField.NF P)).toPolyK)] (s : WSupp) (hs : checkSuppP C s = true) (m : Mults) (hm : checkMults s m = true) (hdeg : degW s m = 0) (D : Divisor C) (hD : ⇑D = wdivFun C s m) : ∃ (B : Risch.GC.OrderBasis (Risch.NumField.NF P)) (mc : Risch.GC.MaxCert (Risch.NumField.NF P)) (Bi : Risch.GC.OrderBasis (Risch.NumField.NF P)) (mci : Risch.GC.MaxCert (Risch.NumField.NF P)) (sK : Risch.GC.K.WSuppK (Risch.NumField.NF P) W) (mK : Mults), Risch.GC.K.SuppFacts S (C.baseChange (Risch.NumField.NF P)) B mc Bi mci sK ∧ Risch.GC.K.checkMults sK mK = true ∧ degWK sK mK = 0 ∧ ⇑(divBC (Risch.NumField.NF P) C D) = Risch.GC.K.wdivFun (C.baseChange (Risch.NumField.NF P)) sK mK :=
+  _root_.Risch.AlgC.M2.exists_checkedK_divBC P S Fs C s hs m hm hdeg D hD
+example : type_of% @Adr58AS3Statements.exists_checkedK_divBC = type_of% @_root_.Risch.AlgC.M2.exists_checkedK_divBC := rfl
+#same_binders Adr58AS3Statements.exists_checkedK_divBC Risch.AlgC.M2.exists_checkedK_divBC
 
-theorem c_redEq_baseChange (P : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible P.poly)] (C : Curve) [Fact (Irreducible C.toPolyK)] (h : superM1 C = true) [Fact (Irreducible (C.baseChange (Risch.NumField.NF P)).toPolyK)] (f : PQ) (hf : superF C = some f) {p : ℕ} [Fact p.Prime] (σ : Risch.NumField.NF P →+* ℚ_[p]) (D : Divisor C) (N : ℕ) (hred : LinEqK C.n (redPoly (p := p) (CPolynomial.toPoly f)) (N • redDiv (p := p) C f D) 0) : LinEqK (C.baseChange (Risch.NumField.NF P)).n (Risch.G5.K.redPolyσ σ (CPolynomial.toPoly (CPolynomial.mapRingHom (Rat.castHom _) f))) (N • Risch.G5.K.redDivσ σ (C.baseChange (Risch.NumField.NF P)) (CPolynomial.mapRingHom (Rat.castHom _) f) (divBC (Risch.NumField.NF P) C D)) 0 :=
-  Risch.AlgC.M2.redEq_baseChange P C h f hf σ D N hred
-example : type_of% @c_redEq_baseChange = type_of% @Risch.AlgC.M2.redEq_baseChange := rfl
-#same_binders c_redEq_baseChange Risch.AlgC.M2.redEq_baseChange
+theorem redEq_baseChange (P : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible P.poly)] (C : Curve) [Fact (Irreducible C.toPolyK)] (h : superM1 C = true) [Fact (Irreducible (C.baseChange (Risch.NumField.NF P)).toPolyK)] (f : PQ) (hf : superF C = some f) {p : ℕ} [Fact p.Prime] (σ : Risch.NumField.NF P →+* ℚ_[p]) (D : Divisor C) (N : ℕ) (hred : LinEqK C.n (redPoly (p := p) (CPolynomial.toPoly f)) (N • redDiv (p := p) C f D) 0) : LinEqK (C.baseChange (Risch.NumField.NF P)).n (Risch.G5.K.redPolyσ σ (CPolynomial.toPoly (CPolynomial.mapRingHom (Rat.castHom _) f))) (N • Risch.G5.K.redDivσ σ (C.baseChange (Risch.NumField.NF P)) (CPolynomial.mapRingHom (Rat.castHom _) f) (divBC (Risch.NumField.NF P) C D)) 0 :=
+  _root_.Risch.AlgC.M2.redEq_baseChange P C h f hf σ D N hred
+example : type_of% @Adr58AS3Statements.redEq_baseChange = type_of% @_root_.Risch.AlgC.M2.redEq_baseChange := rfl
+#same_binders Adr58AS3Statements.redEq_baseChange Risch.AlgC.M2.redEq_baseChange
 
 
 /-! ### The provenance bodies (signed with S3) and the definitions they read, as built -/
