@@ -1,6 +1,8 @@
 import Risch.AlgC.M2.RB.Answer
 import Mathlib.RingTheory.Trace.Basic
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
+import Mathlib.NumberTheory.Real.Irrational
+import Mathlib.Algebra.Polynomial.SpecificDegree
 
 /-!
 # ADR 0058 part B, stage B2: the averaging maps `π_ρ`
@@ -108,6 +110,95 @@ theorem avgOver_rat (ρ : Ck) (r : ℚ) : avgOver ρ (r : Ck) = r := by
   rw [avgOver, h, minpoly.eq_X_sub_C_of_algebraMap_inj _ (algebraMap (IntermediateField.adjoin ℚ {ρ}) Ck).injective,
     nextCoeff_X_sub_C, natDegree_X_sub_C]
   simp
+
+/-- No rational squares to `2`. -/
+lemma rat_sq_ne_two (b : ℚ) : b ^ 2 ≠ 2 := fun hb => irrational_sqrt_two ⟨|b|, by
+  have h : ((b : ℝ)) ^ 2 = 2 := by exact_mod_cast hb
+  rw [Rat.cast_abs, ← Real.sqrt_sq_eq_abs, h]⟩
+
+/-- **L-5 (new; sanity, not the identity): `π_0(√2) = 0`** (the average of `±√2` over ℚ). -/
+theorem avgOver_zero_sqrt2 (s : Ck) (hs : s ^ 2 = 2) : avgOver 0 s = 0 := by
+  set K := IntermediateField.adjoin ℚ {(0 : Ck)}
+  have hmem : ∀ a : K, ∃ q : ℚ, (a : Ck) = q := fun a => by
+    have h : (a : Ck) ∈ (⊥ : IntermediateField ℚ Ck) := adjoin_zero (F := ℚ) (E := Ck) ▸ a.2
+    obtain ⟨q, hq⟩ := IntermediateField.mem_bot.1 h
+    exact ⟨q, by rw [← hq]; simp⟩
+  have h2K : ((2 : K) : Ck) = 2 := map_ofNat (algebraMap K Ck) 2
+  have hdeg : (X ^ 2 - C (2 : K)).natDegree = 2 := natDegree_X_pow_sub_C
+  have hirr : Irreducible (X ^ 2 - C (2 : K)) := by
+    refine irreducible_of_degree_le_three_of_not_isRoot (by rw [hdeg]; decide) fun a ha => ?_
+    obtain ⟨q, hq⟩ := hmem a
+    have h2 : (a : Ck) ^ 2 = 2 := by
+      have := congrArg (fun z : K => (z : Ck)) (sub_eq_zero.1 (by simpa using ha))
+      simpa [h2K] using this
+    rw [hq] at h2
+    exact rat_sq_ne_two q (by exact_mod_cast h2)
+  have hm : minpoly K s = X ^ 2 - C 2 := (minpoly.eq_of_irreducible_of_monic hirr
+    (by simp [hs, h2K]) (monic_X_pow_sub_C _ two_ne_zero)).symm
+  rw [avgOver, hm, nextCoeff, hdeg]
+  simp [coeff_X_pow]
+
+/-- A field automorphism carries `ℚ(ρ)` into `ℚ(σρ)`. -/
+lemma map_mem_adjoin (σ : Ck ≃+* Ck) (ρ a : Ck) (ha : a ∈ IntermediateField.adjoin ℚ {ρ}) :
+    σ a ∈ IntermediateField.adjoin ℚ {σ ρ} := by
+  have h := IntermediateField.adjoin_map (F := ℚ) {ρ} (RingEquiv.toRatAlgEquiv σ).toAlgHom
+  rw [Set.image_singleton] at h
+  rw [← show (RingEquiv.toRatAlgEquiv σ).toAlgHom ρ = σ ρ from rfl, ← h]
+  exact (IntermediateField.mem_map _).2 ⟨a, ha, rfl⟩
+
+/-- `σ` restricted: `ℚ(ρ) → ℚ(σρ)`. -/
+noncomputable def adjMap (σ : Ck ≃+* Ck) (ρ : Ck) :
+    IntermediateField.adjoin ℚ {ρ} →+* IntermediateField.adjoin ℚ {σ ρ} :=
+  (σ.toRingHom.comp (algebraMap (IntermediateField.adjoin ℚ {ρ}) Ck)).codRestrict
+    (IntermediateField.adjoin ℚ {σ ρ}) fun a => map_mem_adjoin σ ρ a a.2
+
+lemma adjMap_coe (σ : Ck ≃+* Ck) (ρ : Ck) (a : IntermediateField.adjoin ℚ {ρ}) :
+    ((adjMap σ ρ a : IntermediateField.adjoin ℚ {σ ρ}) : Ck) = σ a := rfl
+
+/-- `σ v` is a root of `σ` of `v`'s minimal polynomial over `ℚ(ρ)`. -/
+lemma aeval_map_adjMap (σ : Ck ≃+* Ck) (ρ v : Ck) :
+    aeval (σ v) ((minpoly (IntermediateField.adjoin ℚ {ρ}) v).map (adjMap σ ρ)) = 0 := by
+  rw [aeval_def, eval₂_map]
+  have hc : (algebraMap (IntermediateField.adjoin ℚ {σ ρ}) Ck).comp (adjMap σ ρ) =
+      σ.toRingHom.comp (algebraMap (IntermediateField.adjoin ℚ {ρ}) Ck) := RingHom.ext fun a => rfl
+  rw [hc, ← show σ.toRingHom (σ.symm (σ v)) = σ v by simp]
+  rw [σ.symm_apply_apply, ← hom_eval₂, ← aeval_def, minpoly.aeval, map_zero]
+
+/-- The degree bound: `σ v`'s minimal polynomial over `ℚ(σρ)` is no longer than `v`'s over `ℚ(ρ)`. -/
+lemma natDegree_minpoly_map_le (σ : Ck ≃+* Ck) (ρ v : Ck) (hv : IsAlgebraic ℚ v) :
+    (minpoly (IntermediateField.adjoin ℚ {σ ρ}) (σ v)).natDegree ≤
+      (minpoly (IntermediateField.adjoin ℚ {ρ}) v).natDegree := by
+  have hm := minpoly.monic (isIntegral_over_adjoin ρ v hv)
+  have hne : (minpoly (IntermediateField.adjoin ℚ {ρ}) v).map (adjMap σ ρ) ≠ 0 :=
+    (hm.map _).ne_zero
+  have := natDegree_le_natDegree (minpoly.degree_le_of_ne_zero (IntermediateField.adjoin ℚ {σ ρ}) (σ v) hne (aeval_map_adjMap σ ρ v))
+  rwa [natDegree_map_eq_of_injective (adjMap σ ρ).injective] at this
+
+lemma natDegree_minpoly_map_le' (σ : Ck ≃+* Ck) (ρ ρ' v v' : Ck) (hv : IsAlgebraic ℚ v)
+    (hρ : σ ρ = ρ') (hv' : σ v = v') :
+    (minpoly (IntermediateField.adjoin ℚ {ρ'}) v').natDegree ≤
+      (minpoly (IntermediateField.adjoin ℚ {ρ}) v).natDegree := by
+  subst hρ hv'; exact natDegree_minpoly_map_le σ ρ v hv
+
+/-- **M2-S8b (new; H-2 item 6: equivariance `π_{σρ} ∘ σ = σ ∘ π_ρ`).** For a field automorphism
+`σ` of `Ck` (it fixes ℚ), the minimal polynomial of `σ v` over `ℚ(σ ρ)` is `σ` of `v`'s over
+`ℚ(ρ)`. -/
+theorem avgOver_map (σ : Ck ≃+* Ck) (ρ v : Ck) (hρ : IsAlgebraic ℚ ρ) (hv : IsAlgebraic ℚ v) :
+    avgOver (σ ρ) (σ v) = σ (avgOver ρ v) := by
+  set p := minpoly (IntermediateField.adjoin ℚ {ρ}) v
+  set q := p.map (adjMap σ ρ)
+  have hpm : p.Monic := minpoly.monic (isIntegral_over_adjoin ρ v hv)
+  have hσv : IsAlgebraic ℚ (σ v) :=
+    (hv.isIntegral.map (RingEquiv.toRatAlgEquiv σ).toAlgHom).isAlgebraic
+  have hle₁ := natDegree_minpoly_map_le σ ρ v hv
+  have hle₂ := natDegree_minpoly_map_le' σ.symm (σ ρ) ρ (σ v) v hσv (by simp) (by simp)
+  have hq : minpoly (IntermediateField.adjoin ℚ {σ ρ}) (σ v) = q := by
+    refine (eq_of_monic_of_dvd_of_natDegree_le
+      (minpoly.monic (isIntegral_over_adjoin (σ ρ) (σ v) hσv)) (hpm.map _)
+      (minpoly.dvd _ _ (aeval_map_adjMap σ ρ v)) ?_).symm
+    rw [natDegree_map_eq_of_injective (adjMap σ ρ).injective]; exact hle₂
+  rw [avgOver, avgOver, hq, nextCoeff_map (adjMap σ ρ).injective,
+    natDegree_map_eq_of_injective (adjMap σ ρ).injective, adjMap_coe, map_div₀, map_neg, map_natCast]
 
 end Span
 
