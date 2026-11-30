@@ -28,6 +28,8 @@ support (`resDivOf`'s: the fibres of the `y^{≥1}` part's Hermite remainder den
 
 No relative extensions: F2 factors ℚ-polynomials over `NF P` (T13 does not arise). The witness type
 is `Unit` (`resDivNFU`, computable); `resDivNF` at a general `W` fills the witness fields by choice.
+`resDivNF` runs `resDivNFC`, `resDivNFU` with each place's `μ` and each fibre's `π` factored once
+(`FactorSystem.cached`; the lead, 2026-11-30); `resDivNFC_eq` (in `ResDivKBasic`) makes them equal.
 -/
 
 set_option linter.unusedSectionVars false
@@ -39,6 +41,36 @@ open Polynomial CompPoly Risch.GC Risch.G5 Risch.GCInt Risch.AlgC Risch.AlgC.M1 
 section Defs
 
 variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+
+/-- `Fs.factor`, read from a table of precomputed factorizations when `g` is in it. -/
+def cachedFactor (Fs : FactorSystem K) (tbl : List (Poly K × List (Poly K × ℕ))) (g : Poly K) :
+    List (Poly K × ℕ) :=
+  ((tbl.find? fun e => e.1 == g).map (·.2)).getD (Fs.factor g)
+
+lemma cachedFactor_eq (Fs : FactorSystem K) (gs : List (Poly K)) (g : Poly K) :
+    cachedFactor Fs (gs.map fun g => (g, Fs.factor g)) g = Fs.factor g := by
+  unfold cachedFactor
+  cases h : (gs.map fun g => (g, Fs.factor g)).find? (fun e => e.1 == g) with
+  | none => rfl
+  | some e =>
+    have he := List.find?_some h
+    obtain ⟨g', -, rfl⟩ := List.mem_map.1 (List.mem_of_find?_eq_some h)
+    simp only [beq_iff_eq] at he
+    simp [he]
+
+/-- **The factorization cache** (the lead, 2026-11-30): `Fs` with the factorizations of `gs` computed
+once (the table is built when the system is). It is `Fs` (`FactorSystem.cached_eq`). -/
+def _root_.Risch.AlgC.FactorSystem.cached (Fs : FactorSystem K) (gs : List (Poly K)) : FactorSystem K :=
+  let tbl := gs.map fun g => (g, Fs.factor g)
+  { factor := cachedFactor Fs tbl
+    spec := fun g hg => by rw [cachedFactor_eq]; exact Fs.spec g hg }
+
+lemma _root_.Risch.AlgC.FactorSystem.cached_eq (Fs : FactorSystem K) (gs : List (Poly K)) : Fs.cached gs = Fs := by
+  cases Fs with
+  | mk fac sp =>
+    simp only [Risch.AlgC.FactorSystem.cached, FactorSystem.mk.injEq]
+    funext g
+    exact cachedFactor_eq ⟨fac, sp⟩ gs g
 
 /-- Coordinates of `g(rg)` in the power basis (Horner with `prodCoords`). -/
 def polyAtCoords (n : ℕ) (mc : MaxCert K) (g : Poly K) (rg : List (Poly K)) : List (Poly K) :=
@@ -124,6 +156,28 @@ def resDivNFU : ℕ × Risch.GC.K.WSuppK (NF (resField inp i)) Unit × List Mult
   (m, s, (List.range dR).map fun k =>
     ⟨avg.map (·.map fun a => ((m : ℚ) * crdK P a k).num), s.inf.places.map fun _ => 0⟩)
 
+/-- **`resDivNFU` with the factorization cache** (what `resDivNF` runs): every place's `μ` and every
+fibre's `π`, mapped to `Kᵢ`, is factored once (`FactorSystem.cached`); equal to `resDivNFU`
+(`resDivNFC_eq`). -/
+def resDivNFC : ℕ × Risch.GC.K.WSuppK (NF (resField inp i)) Unit × List Mults :=
+  let P := resField inp i
+  let s₀ := (resDivOf F inp).2.1
+  let Fs := (F P).cached ((s₀.fins.map fun fw => mapP fw.π) ++
+    s₀.fins.flatMap fun fw => fw.places.map fun w => mapP w.μ)
+  let S : IrrCertSystem (NF P) Unit := Fs.toIrrCert
+  let n := inp.C.n
+  let dR := ((resFactors inp).getD i 0).natDegree
+  let hw := hermOf inp.C (gOf inp)
+  let s' := Risch.GC.K.WSupp.toK (resDivOf F inp).2.1
+  let m0 := (resDivOf F inp).2.2
+  let mc : MaxCert (NF P) := MaxCert.bc (mcPow inp.C)
+  let s : Risch.GC.K.WSuppK (NF P) Unit := b2_sK S Fs (sepFK Fs n mc) s' m0
+  let avg : List (List (NF P)) := (s'.fins.zip m0.fin).flatMap fun z =>
+    (b2_facs Fs (mapP z.1.π)).map fun πj => avgK Fs n hw z πj
+  let m := denLcmL ((avg.flatten.flatMap fun a => (List.range dR).map (crdK P a)))
+  (m, s, (List.range dR).map fun k =>
+    ⟨avg.map (·.map fun a => ((m : ℚ) * crdK P a k).num), s.inf.places.map fun _ => 0⟩)
+
 end Run
 
 /-- Witness maps. -/
@@ -149,8 +203,8 @@ noncomputable def resDivNF (F : FactorDeliverable) (W : Type) (inp : AlgInput) (
     [Fact (Irreducible (resField inp i).poly)] :
     ℕ × Risch.GC.K.WSuppK (NF (resField inp i)) W × List Mults :=
   if h : Nonempty W then
-    ((resDivNFU F inp i).1, WSuppK.mapWit (fun _ => Classical.choice h) (resDivNFU F inp i).2.1,
-      (resDivNFU F inp i).2.2)
+    ((resDivNFC F inp i).1, WSuppK.mapWit (fun _ => Classical.choice h) (resDivNFC F inp i).2.1,
+      (resDivNFC F inp i).2.2)
   else (1, ⟨[], ⟨Risch.GC.pXK, [], []⟩⟩, [])
 
 end Risch.AlgC.M2

@@ -34,9 +34,13 @@ lemma WSuppK.mapWit_unit {K : Type} [Zero K] (g : Unit → Unit) (s : Risch.GC.K
   congr 1
   exact (List.map_congr_left fun w _ => FibreWK.mapWit_unit g w).trans (List.map_id _)
 
+/-- The cache changes nothing: `resDivNFC = resDivNFU`. -/
+theorem resDivNFC_eq : resDivNFC F inp i = resDivNFU F inp i := by
+  simp only [resDivNFC, resDivNFU, Risch.AlgC.FactorSystem.cached_eq]
+
 /-- At unit witnesses `resDivNF` is `resDivNFU`. -/
 theorem resDivNF_unit : resDivNF F Unit inp i = resDivNFU F inp i := by
-  rw [resDivNF, dif_pos ⟨()⟩, WSuppK.mapWit_unit]
+  rw [resDivNF, dif_pos ⟨()⟩, WSuppK.mapWit_unit, resDivNFC_eq]
 
 lemma resDivNFU_m : 1 ≤ (resDivNFU F inp i).1 := denLcmL_pos _
 
