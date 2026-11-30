@@ -1,6 +1,6 @@
 # ADR 0055: the complete Lean tower builder
 
-**Status (2026-11-29): signed off 2026-11-25 as draft v5 (merged `8161b77f`); being built in stages.**
+**Status (2026-11-29): complete.** Signed off 2026-11-25 as draft v5 (merged `8161b77f`); built in stages, every stage merged. TB-S9 (`towerBuilderFQ`, merged `b81c55eb`) completes it.
 
 | stage | content | state |
 |---|---|---|
@@ -10,7 +10,7 @@
 | 2b-ii-a | argument (i), L3, L4, L2's abstract purity; `buildFQ_undefined` (TB-S6's `undefined` clause) | signed off and merged (`719164ef`, 2026-11-29) |
 | 2b-ii-a′ | (Sat), L5; TB-S6 (`buildFQ_refused_meaning`) proved; TB-S6 and TB-S8a as theorem checks | signed off and merged (`82d74a67`, record `57feb27d`, 2026-11-29) |
 | 2b-ii-b | the after-witness specialization; TB-S8 (`buildFQ_complete`) | signed off and merged (`d01fc6bf`, record `a8c0c227`, 2026-11-29) |
-| TB-S9 | the interface instance `towerBuilderFQ` (completing ADR 0055) | pin signed off 2026-11-29; at the gate (`adr55-tbs9`) |
+| TB-S9 | the interface instance `towerBuilderFQ` (completing ADR 0055) | signed off and merged (`b81c55eb`, record `70494896`, 2026-11-29); the first gate failed (record `f2cd96a9`, below) |
 
 This status line is kept current at each gate (the lead, 2026-11-29).
 
@@ -3391,6 +3391,31 @@ and pinned (stage 1, 2a, 2b), and the interface instance is built.
 
 2b-ii-b's first gate failed (record `06b07adf`, 2026-11-29): the host self-test
 `scripts/test_preflight.sh` replays commit `bf12fef`, which no longer exists.
+
+The fix landed on main (`5a5bcfc7`), and 2b-ii-b's re-gate passed: merge `d01fc6bf`, record
+`a8c0c227`.
+
+#### TB-S9's gates (2026-11-29): both records
+
+1. **First gate: FAILED, record `f2cd96a9`.** It ran on the merge of `adr55-tbs9` at `3ca30456`,
+   reported `Busy: no`, and pushed nothing. The only failing step was step 13, the harness
+   self-test `scripts/test_proclimit.py`:
+   - its `test_cpu_secs_counts_cpu_not_wall` got `('ok', 0, None, 1.009…)`: the command ran
+     normally, but `run_limited_rusage` reported no CPU time;
+   - the branch does not touch `scripts/proclimit.py` or its test, and the same step passed on
+     `d01fc6b` 40 minutes earlier;
+   - the flake is recorded as `notes/known-debt.md` § 29.
+2. **The lead, verbatim:** "Go: re-gate adr55-tbs9 unchanged (the test_proclimit.py failure is a
+   flake in the harness's CPU-time measurement, unrelated to TB-S9). Record both gate records. When
+   TB-S9 merges, mark it merged and ADR 0055 complete in the status table."
+3. **Re-gate: passed, record `70494896`.** The branch was unchanged (`3ca30456`), and main had moved
+   to `dd4aaca4`. The merge `b81c55eb` and its record were pushed. The record says `Busy: yes`
+   (mean 1.3, max 6.4 busy cores outside the container); every step passed.
+
+ADR 0055 is complete. Its answer-level limitations pass to S2b (ADR 0051):
+- `withW` and `notFree` claim nothing (ADR 0051 v1, decision W);
+- the re-basing fallback gives a non-free ledger (`notes/known-debt.md` § 27);
+- the conditional (independence-hypothesis) case of completeness is still to come.
 
 ## Signed off (2026-11-25): the confirmation of TB-S12 and the fixes before stage 2
 
