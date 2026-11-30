@@ -1178,6 +1178,7 @@ import Risch.AlgC.M2.ServicePrime
 import Risch.AlgC.M2.Run
 import Risch.AlgC.M2.CheckBC
 import Risch.AlgC.M2.ExpBC
+import Risch.AlgC.M2.FibreW
 
 /-!
 # Risch: a verified integration procedure
