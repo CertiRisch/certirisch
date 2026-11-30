@@ -1254,6 +1254,7 @@ import Risch.AlgC.M2.RB.SupportNKBasic
 import Risch.AlgC.M2.RB.SupportNKShape
 import Risch.AlgC.M2.RB.SupportNKSpec
 import Risch.AlgC.M2.RB.SupportNKPrec
+import Risch.AlgC.M2.RB.DescKOver
 import Risch.AlgC.M2.RB.ResListedK
 
 /-!
