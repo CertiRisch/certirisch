@@ -1206,6 +1206,8 @@ import Risch.AlgC.M2.RB.PsiSound
 import Risch.AlgC.M2.RB.Galois
 import Risch.AlgC.M2.RB.Recon
 import Risch.AlgC.M2.RB.PsiOf
+import Risch.AlgC.M2.RB.ResRoot
+import Risch.AlgC.M2.RB.TragerSpan
 
 /-!
 # Risch: a verified integration procedure
