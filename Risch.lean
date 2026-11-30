@@ -1160,6 +1160,7 @@ import Risch.AlgC.M2.Realiz
 import Risch.AlgC.M2.Bridges
 import Risch.AlgC.M2.Prime
 import Risch.AlgC.M2.Eval
+import Risch.AlgC.M2.Normal
 
 /-!
 # Risch: a verified integration procedure
