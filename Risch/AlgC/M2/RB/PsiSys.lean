@@ -77,4 +77,24 @@ lemma psiSystem_pairs (F : FactorDeliverable) (Rs : List PQ) :
   rw [hstep]
   refine Prod.ext ?_ ?_ <;> apply Array.ext' <;> simp [sysPairs]
 
+
+/-- A row against `x`, as `checkPsi` computes it. -/
+def rowDot (row x : Array ℚ) : ℚ := ((List.range x.size).map fun c => row.getD c 0 * x.getD c 0).sum
+
+/-- **A passing `cs` satisfies every row.** -/
+theorem checkPsi_rows (F : FactorDeliverable) (Rs : List PQ) (cs : List (List PQ))
+    (hc : checkPsi F Rs cs = true) (j : ℕ) (hj : j < Rs.length) (l : ℕ) (hl : l < (Rs.getD j 0).natDegree) :
+    rowDot (sysRow F Rs j l) (psiVec Rs cs) = sysRhs Rs j l := by
+  simp only [checkPsi, Bool.and_eq_true, List.all_eq_true, List.mem_range, beq_iff_eq] at hc
+  obtain ⟨-, hrows⟩ := hc
+  rw [psiSystem_pairs] at hrows
+  have hmem : (sysRow F Rs j l, sysRhs Rs j l) ∈ sysPairs F Rs := by
+    simp only [sysPairs, List.mem_flatMap, List.mem_range'_1, List.mem_map]
+    exact ⟨j, ⟨by omega, by omega⟩, l, ⟨by omega, by omega⟩, rfl⟩
+  obtain ⟨r, hr, hrp⟩ := List.mem_iff_getElem.1 hmem
+  have h := hrows r (by simpa using hr)
+  simp only [Array.getD_eq_getD_getElem?, List.getElem?_toArray, List.getElem?_map,
+    List.getElem?_eq_getElem hr, hrp, Option.map_some, Option.getD_some] at h
+  simpa [rowDot, Array.getD_eq_getD_getElem?] using h
+
 end Risch.AlgC.M2
