@@ -20,3 +20,10 @@ K0-H11 σ  class A: ℚ's `A →ₐ[ℚ] 𝕂` becomes `τ : A →+* T` with `h�
 K0-H12 σ  class A: ℚ's `ℚ`-embedding becomes `σ'` over `σp.fieldRange`
 K0-P-a hv renamed `hb` (same statement)
 K0-P-c hd renamed `hr` (same statement)
+# Read since the script reads every signed label, not only K0- (lead, 2026-11-29); each a rename or a false original match:
+G1-E1 K    Curve.Valid matched its own generic definition (the binder K is implicit in the K text's section)
+G5-D2 p    pIntK reads the service prime R : DegOnePrime K (D-R6) in place of main's p
+G5-D2 q    renamed a : K
+G5-D3 p    goodRed5K reads the service prime R in place of main's p
+F-D2 F     the name lookup matched G0F's unrelated degW (Risch/G0F/Defs.lean), not G5's degW (s, m), whose binders degWK keeps (m as D)
+C5-D1 K    main's enumProd names its search bound K : ℕ; the K text names it N (K is the field)

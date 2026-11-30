@@ -4,9 +4,12 @@ checklist item 15; lead, 2026-11-29, after ADR 0057's K0-H15 dropped `main`'s `h
 
     python3 scripts/check_k_hyps.py ADR.md [--root DIR] [--allow FILE]
 
-For each Lean declaration in ADR.md's code blocks whose docstring starts `**K0-<label> (… \`name\` …)`,
+For each Lean declaration in ADR.md's code blocks whose docstring starts with a bold label `**<label> (… \`name\` …)`
+(any signed label: `K0-…`, `M2-…`, `M1-S12ᵇK`, `Bridge B1`; whitespace in a label reads as `-`; widened from `K0-`
+only on the lead's sign-off, 2026-11-29),
 the script finds `name`'s declaration (else the K name's, without a trailing `K` or `σ`) in the repository's ℚ sources (`Risch/`, outside `Risch/*/K/`,
-`Risch/K0/`, `Risch/GC/Generic.lean`), and compares the binders: every binder of the ℚ original whose
+`Risch/K0/`, `Risch/GC/Generic.lean`, and `Risch/AlgC/M2/`, where ADR 0058's K texts are built: a new
+text must not be compared with its own built copy), and compares the binders: every binder of the ℚ original whose
 name is not a binder name of the K text is reported, with its type. Renamed binders are reported too:
 the report is for review, and a binder that is deliberately absent goes in the allow file
 (`LABEL NAME  reason`, one per line), which the ADR must record. Declarations whose label names no
@@ -75,8 +78,8 @@ def binders(text, start):
 def k_texts(adr):
     """(label, ℚ name or None, K declaration name, K binders) for each labelled declaration."""
     res = []
-    for m in re.finditer(r"/-- \*\*(K0-[\w′-]+)(?: \(([^*]*?)\))?[.*]", adr):
-        label, paren = m.group(1), m.group(2) or ''
+    for m in re.finditer(r"/-- \*\*([A-Z][^*()\n]*?)(?: \(([^*]*?)\))?[.*]", adr):
+        label, paren = re.sub(r"\s+", "-", m.group(1).strip()), m.group(2) or ''
         q = re.search(r"`([\w'.₀-₉]+)`", paren)
         d = DECL.search(adr, m.end())
         if not d or adr[m.end():d.start()].count('/--') > 0:
@@ -92,7 +95,7 @@ def q_source(root, name):
                      + alts + r")(?=[\s(\[{:])", re.M)
     for f in sorted(Path(root, 'Risch').rglob('*.lean')):
         rel = str(f.relative_to(root))
-        if re.search(r'^Risch/[^/]+/K/|^Risch/K0/|^Risch/GC/Generic\.lean$', rel):
+        if re.search(r'^Risch/[^/]+/K/|^Risch/K0/|^Risch/GC/Generic\.lean$|^Risch/AlgC/M2/', rel):
             continue
         s = f.read_text()
         m = pat.search(s)

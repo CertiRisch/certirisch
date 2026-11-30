@@ -21,6 +21,9 @@ theorem fooK (C : Curve K) (f : Poly K) (hpn : ‖((C.n : ℕ) : 𝕂)‖ = 1) {
 """
 K_DROP = K_OK.replace("(hpn : ‖((C.n : ℕ) : 𝕂)‖ = 1) ", "")
 K_RENAME = K_OK.replace("(hx : ", "(hxA : ")
+# M2-labelled K texts (ADR 0058's amendments; lead, 2026-11-29): the label is read, not only `K0-`
+K_M2_DROP = K_DROP.replace("**K0-T1 (G5 `foo`).**", "**M2-T1 (G5 `foo`).**")
+K_M2_NOTICK = K_DROP.replace("**K0-T1 (G5 `foo`).**", "**M1-S12ᵇK (new; the K text of the lemma).**")
 
 
 def run(adr, allow=None):
@@ -46,6 +49,12 @@ cases = [
      lambda rc, out: rc == 0),
     ('an allow entry for another label does not', run(K_DROP, 'K0-T2 hpn  other\n'),
      lambda rc, out: rc == 1 and 'hpn' in out),
+    ('an M2-labelled K text with a dropped hypothesis is reported', run(K_M2_DROP),
+     lambda rc, out: rc == 1 and 'hpn' in out and 'M2-T1' in out),
+    ('a label naming no ℚ declaration: the original is found by the K name (fooK → foo)', run(K_M2_NOTICK),
+     lambda rc, out: rc == 1 and 'hpn' in out and 'M1-S12ᵇK' in out),
+    ('the honest M2-labelled text passes', run(K_OK.replace("**K0-T1 (G5 `foo`).**", "**M2-T1 (G5 `foo`).**")),
+     lambda rc, out: rc == 0 and 'MISSING' not in out),
 ]
 ok = True
 for name, (rc, out), good in cases:
