@@ -505,6 +505,20 @@ general), and B2's first conjunct is `Risch.GC.K.SuppFacts S (C.baseChange (NF P
 B2 is built with the closed-form bases over `K` (`powBK`, and `K` ports of M1's `powB_span`,
 `checkC01_mcPow`, `checkC01_mcInf`). No other text changes.
 
+**`check_k_hyps` widened and re-run** (the same decision). The script now reads every signed label
+(`K0-…`, `M2-…`, `M1-S12ᵇK`, `Bridge B1`; whitespace in a label as `-`), and excludes `Risch/AlgC/M2/` from
+the ℚ sources (a new text was otherwise compared with its own built copy; on ADR 0057 the old script
+matched K0-N1 `exists_realization` against M2's helper of that name). Two new controls in
+`scripts/test_check_k_hyps.py` (an `M2-`-labelled text dropping a hypothesis; a label naming no ℚ
+declaration, the original found by the `K` name) fail on the old script and pass on the new. On this
+document (`python3 scripts/check_k_hyps.py notes/decisions/0058-partA-route-a.md --allow
+scripts/check_k_hyps_0058.allow`): exit 0, "0 K text(s) with ℚ binders absent from the K text; 32
+unchecked" (the 32 are new texts with no ℚ original); without the allow file it reports exactly
+`torsion_iff_red_bK`'s four replaced binders (`h`, `x₀`, `y₀`, `p`; §9g's table), now recorded in
+`scripts/check_k_hyps_0058.allow`. On ADR 0057 the wider read surfaces five more texts (`G1-E1`, `G5-D2`,
+`G5-D3`, `F-D2`, `C5-D1`), each a rename or a false original match, recorded with reasons in
+`scripts/check_k_hyps_0057.allow`; with it, exit 0.
+
 ### 9g. Amendment A1 (S3's T7 stop, 2026-11-29): `hK` in `torsion_iff_red_bK`
 
 **The stop.** S3 builds M1-S12ᵇK `torsion_iff_red_bK` by M1-S12ᵇ's proof over `K` through S2's ports.
