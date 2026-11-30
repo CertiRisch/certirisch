@@ -107,4 +107,26 @@ theorem fibreW_of_seps (hB : Risch.GC.K.BasisFacts C B mc)
       by have := den_visible (hwsi ⟨_, hjr⟩) (sep.getD k []); omega⟩,
       notmem_reading_of hB (hwsi _) (hv _) _ hmj⟩
 
+/-- **Re-separating a checked fibre:** a checked fibre stays checked with any separators that
+separate its places semantically. -/
+theorem checkFibreK_resep (hB : Risch.GC.K.BasisFacts C B mc)
+    (hspan : B.span C = (integralClosure (Polynomial K) (FF C)).toSubmodule) {π : Poly K}
+    (hπ : Irreducible (CPolynomial.toPoly π)) {ws : List (PlaceWK K W)} {sep' : List (List (Poly K))}
+    (h : checkFibreK S C B ⟨π, ws, sep'⟩ = true)
+    (sep : List (List (Poly K))) (hsepL : sep.length = (Risch.GC.K.fibrePairs ws.length).length)
+    (hsep : ∀ k (hk : k < (Risch.GC.K.fibrePairs ws.length).length) (Qi Qj : Ideal (Risch.GC.K.OC C)),
+      Risch.GC.K.PlaceIs C (ws.getD ((Risch.GC.K.fibrePairs ws.length)[k]).1 default) Qi →
+      Risch.GC.K.PlaceIs C (ws.getD ((Risch.GC.K.fibrePairs ws.length)[k]).2 default) Qj →
+      Risch.GC.K.zOC hB (sep.getD k []) ∈ Qi ∧ Risch.GC.K.zOC hB (sep.getD k []) ∉ Qj) :
+    checkFibreK S C B ⟨π, ws, sep⟩ = true := by
+  refine fibreW_of_seps hB hspan π hπ ws (Risch.GC.K.checkFibre_spec h).1 (fun v hlo => ?_) sep hsepL hsep
+  obtain ⟨P, -, hP, -, hcomp⟩ := Risch.GC.K.fibre_complete_of_basis B mc hB _ h
+  obtain ⟨i, hi⟩ := hcomp v.asIdeal v.isPrime hlo
+  have hvi : Risch.GC.K.PlaceIs C (ws.get i) v.asIdeal := by
+    obtain ⟨ε, hε, hv⟩ := hP i
+    exact ⟨ε, hε, hi ▸ hv⟩
+  refine ⟨i, hvi, fun j hj => ?_⟩
+  by_contra hne
+  exact Risch.GC.K.placeIs_inj hB ⟨π, ws, sep'⟩ h (i := j) (i' := i) hne hj hvi
+
 end Risch.G5.K
