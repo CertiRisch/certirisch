@@ -1,6 +1,6 @@
 # ADR 0051: S2b, exp towers over a constant field `K₀` (over `FQ k` first)
 
-**Status:** **v3 (2026-11-30): the lead's split after the v2 re-review; stopped for the re-review.** S2b without the full `notFree` half: the headline C-S2 on the re-derived input-only scope `S2bInR` (no exp's argument mentions a log), measured against ADR 0055's builder (v3.3), signed off only if its proof obligation holds. **It does not hold: C-S2 fails on two measured in-scope inputs** (`log 2·log(c₀+1)·e^{x²}`, `log 4·log(c₀+1)·e^{x²}`: a false "not free" from `ledgerFreeB`'s two fixed points), so C-S2 is stated but not presented for sign-off; options A–C in v3.3; soundness on every input for any parameters and proposers (C-S7); the `notFree` half's completeness is its own ADR, built last. C-S2F withdrawn (re-review N-3). Per-stage triggers (v3.5). Reserved in `RESERVED.md` (`f6a7c1a7`).
+**Status:** **v3.1 (2026-11-30): the lead's decision on the scope failure (option A, made complete), v3.8; stopped for the re-review.** The point search is built (soundness proved for any proposer; termination and completeness are S2b-P's goals, the termination argument corrected in v3.8 item 2); v3.3's two inputs and the `log(((c₀−3)(c₀−7)+1)·eˣ)` case are guards, answered. **A third in-scope failure** (`log 2·log(c₀+1)·log(2c₀+2)·e^{x²}`: ADR 0055's `logRel` misses a relation) keeps C-S2 off sign-off; its fix is an ADR 0055 amendment, the lead's call (v3.8 item 5). Earlier, **v3 (2026-11-30): the lead's split after the v2 re-review.** S2b without the full `notFree` half: the headline C-S2 on the re-derived input-only scope `S2bInR` (no exp's argument mentions a log), measured against ADR 0055's builder (v3.3), signed off only if its proof obligation holds. **It does not hold: C-S2 fails on two measured in-scope inputs** (`log 2·log(c₀+1)·e^{x²}`, `log 4·log(c₀+1)·e^{x²}`: a false "not free" from `ledgerFreeB`'s two fixed points), so C-S2 is stated but not presented for sign-off; options A–C in v3.3; soundness on every input for any parameters and proposers (C-S7); the `notFree` half's completeness is its own ADR, built last. C-S2F withdrawn (re-review N-3). Per-stage triggers (v3.5). Reserved in `RESERVED.md` (`f6a7c1a7`).
 
 **Requested by the lead (2026-11-21):** "draft S2b (exp towers over K₀, now over FQ k), since its
 parametric reach is the largest remaining: the ~14,000 entries the reach report counted."
@@ -1525,4 +1525,295 @@ conditional answers.
 **11.** TestsC as v2. TestsD: through ADR 0044's producer (`log x`, `1/log x`), and **C-S3b's
 builder-route guards** (four inputs, both runs).
 
-**Stop for the re-review** (the lead).
+### v3.8 The lead's decision on the scope failure (2026-11-30): option A, made complete
+
+**The decision, verbatim:**
+
+> Decision on the scope failure: option A, made complete: the points
+> come from a search whose termination is proved (bad points lie on a
+> proper algebraic subset; along a suitable line in parameter space all
+> but finitely many integer points work), each point re-checked by
+> indepAt, plus the specialization lemma (independence at a point
+> implies generic independence). Re-estimate it within S2b-C or as its
+> own line; add the two failing inputs and the log(((c₀−3)(c₀−7)+1)·eˣ)
+> case as guards. C-S8's Schanuel risk accepted as stated. Merge main
+> into adr51-s2b first; then stop for the re-review.
+
+**Done first:** main merged into `adr51-s2b` (`450d05a6`; `docs_only.sh origin/main HEAD` prints
+`docs-only`). Main's changes since the draft's base (ADR 0055's TB-S9 worktree) are in
+`Risch/AlgC/M2/` and `Risch.lean` only, none of them imported by the draft, so the draft is
+compiled against the same base.
+
+**Files** (`notes/decisions/0051-draft/v3.1/`; v3's stay in `v3/`): `Draft.lean` (1,617
+lines, 30 `sorry`s: v3's 28 and C-S9c, C-S9d), `Tests{A,B,C,D}_body.lean` (157
+`#guard`s, all passing), `NegCD_body.lean` and `negcd.out` (17 false guards appended to the passing base; all 17 fail with "did not evaluate to `true`", no other errors (`rc=1`, 126 s, peak 4.9 GB)), `mutants.json`,
+`mutants.out`, `fs.out`, `assemble.sh`, and `probe6_body.lean`/`probe6.out` (item 5's measurement).
+
+#### 1. What was built (C-D17, C-S9)
+
+| | name | status |
+|---|---|---|
+| C-D17a | `PtProp`: a point proposer, untrusted like `rel` and `zr`; `ptNone` proposes nothing | def |
+| C-D17b | `ptEnum`: every finitely supported point of `ℤ^ℕ`, by iterated `Nat.unpair` and `zz : ℕ → ℤ` (onto) | def |
+| C-D17c | `decAt`: a point **decides** a list if at it every prefix's next entry is certified independent (`indepAt`) or given a relation that `relAt`'s exact `npowB` check (in `FQ m`, not at the point) accepts | def |
+| C-D17d | `ptFuel F` (the guards' search: the first of `F` enumerated points that decides) and `ptDyn` (the headline's: `Nat.find` over C-S9c, so it terminates by a proof) | defs |
+| C-D17e/f | `ledgerFreeAt` (ADR 0055's `ledgerFreeB` with each log prefix certified by `indepAt` at some given point) and `freeE := ledgerFreeB ∨ ledgerFreeAt (pp …)` | defs |
+| C-S9a | `indepAt_sound`: TB-S10a at **any** point (its proof only uses the certifying point) | **proved** |
+| C-S9b, b′ | `ledgerFreeAt_sound`, `freeE_sound`: for every representative, every point list, every proposer | **proved** |
+| C-S9c | `exists_decPt`: for nonzero entries with checked representatives, some enumerated point decides the list (the search terminates) | goal (S2b-P) |
+| C-S9d | `freeE_complete`: a `LedgerFree` ledger (nonzero arguments, checked representatives) is certified by `freeE rep ptDyn` | goal (S2b-P) |
+
+`integrateE` takes the proposer `pp` after `zr` and uses `freeE` in **both** freedom checks: the
+`ranGen`/`ranGenW` test and the relation route's remaining-ledger test (N-2). `runE` passes
+`ptDyn`. C-S7 (`integrateE_sound`) is stated for every `pp`; `freeE_sound` is its new case. The
+lead's "independence at a point implies generic independence" is C-S9a, the soundness direction.
+Completeness needs the converse, existence, which is C-S9c/d.
+
+#### 2. The termination argument, corrected
+
+**"All but finitely many integer points on a line work" does not hold.** For the ledger
+`[log 2, log(c₀+1)]`, every `c₀ = ±2ⁿ − 1` is bad, since `c₀ + 1` is then `±` a power of `2`. On the
+line `c₀ = t`, that is infinitely many integer points (guarded: `indepAt` fails at
+`c₀ ∈ {3, 7, 15, 31, 63, −3, −5, −9}` and passes at `c₀ = 2`). The bad points for multiplicative
+independence form a thin set, not an algebraic one.
+
+**What holds instead, and is the plan for C-S9c:** termination follows from the **existence** of
+one good point, not from a finite set of exceptions.
+1. The entries generate a subgroup of `FQ m^× / ±1`, free of finite rank: write each entry as a
+   rational content times a product of irreducible factors in `ℤ[c]` (Mathlib:
+   `MvPolynomial.uniqueFactorizationMonoid`, checked).
+2. At a point where the specialization is **injective** on that subgroup, every prefix is decided:
+   an independent entry stays independent, and a dependent entry's span coefficients at the point
+   are its generic relation, which `relAt`'s exact check accepts.
+3. **One variable.** For pairwise non-associate irreducible `P₁ … P_r ∈ ℤ[t]` and finitely many
+   content primes, choose for each `j` a prime `q_j` dividing a value of `P_j`, outside the
+   content primes and the pairwise resultants' and discriminants' primes (Schur: a nonconstant
+   integer polynomial's values have infinitely many prime divisors). Pick a residue with
+   `v_{q_j}(P_j(t)) = 1` (one Hensel step), and combine the residues by CRT. At such `t`, a relation
+   among the values has zero `q_j`-valuation for every `j`. So its `P_j`-exponents vanish, and what
+   is left is a relation among the contents, which holds generically.
+4. **Several variables.** Restrict to a line `c = a + t·b`. On all lines outside a proper algebraic
+   subset, the irreducible factors restrict to nonconstant, pairwise coprime polynomials (resultants
+   nonzero, leading forms nonvanishing). **This is where the lead's "proper algebraic subset" is
+   right: for lines, not for points.** An integer line outside it exists (`MvPolynomial.funext`,
+   checked), and step 3 applies on it.
+5. `ptEnum` is onto the finitely supported integer points, so `Nat.find` reaches the point.
+
+**Not in Mathlib (checked on the pin):** Schur's theorem in general (only the cyclotomic case,
+`Mathlib/NumberTheory/PrimesCongruentOne.lean`), so S2b-P proves it. **A further obligation:**
+ADR 0055's `expVecs` bounds its coprime-base refinement by `8n² + 8` steps, a count bound, while the
+steps needed grow with the values' size. C-S9c must either show the fuel suffices at the chosen
+point or use S2b's own `indepAt` with fuel from `Nat.log 2` of the values' product (its soundness
+is C-S9a's proof unchanged).
+
+#### 3. Guards (TestsD § v3.1), measured
+
+| input | `ptNone` (v3) | `ptFuel 64`, `PSn` | `ptFuel 64`, `PS` |
+|---|---|---|---|
+| `gA = log 2·log(c₀+1)·e^{x²}` | refused `notFree` | gen `notElementary` | gen `unknown` |
+| `gB = log 4·log(c₀+1)·e^{x²}` | refused `notFree` | gen `notElementary` | gen `unknown` |
+| `gC = log(((c₀−3)(c₀−7)+1)·eˣ)` | refused `notFree` | gen `integral` | gen `integral` |
+
+The kinds match M-1's control (`log 2·e^{x²}`). None flips between `integral` and `notElementary`
+(rule 14): each was a refusal before. **Adversarial (rule 9b):** `ptMany`, a proposer of 200
+enumerated points, leaves every non-free guard's answer unchanged (`e14`, `e16`, `e6`, `e23`, `eD`,
+`eZ`, `eS`, `eC`), because every point is re-checked by `indepAt`. The search also decides
+dependent lists (`[2, 4]` by `relAt`), and with no fuel it proposes nothing. New mutants:
+M39 (`freeE` ignores the proposer) and M40 (`ledgerFreeAt` accepts a point without `indepAt`).
+
+#### 4. Re-estimate: S2b-P, its own line
+
+S2b-P exceeds S2b-C's trigger on its own, so it is a separate stage. It depends only on ADR 0055's
+code, so it can be built at any point before S2b-C.
+
+| part | content | raw |
+|---|---|---|
+| P1 | point-general soundness (C-S9a, C-S9b, b′) | done in the draft (proved, ~130 lines) |
+| P2 | `ptEnum` onto, `ptDyn` by `Nat.find`, C-S9d from C-S9c | 100–250 |
+| P3 | the bridge from `decAt`'s computation to the mathematics: `evalAt`, `expVecs` (and its fuel, or S2b's own fuel), `spanQS` both ways | 300–800 |
+| P4 | the subgroup's structure: `FQ m` into the fraction field of `ℤ[c]`, contents and irreducible factors | 300–700 |
+| P5 | one variable: Schur's theorem, a valuation-1 prime avoiding finitely many, CRT, injectivity | 450–1,050 |
+| P6 | several variables: a good integer line (resultants, `funext`) | 300–800 |
+| | **S2b-P** | **1,450–3,600** (trigger 3,600) |
+
+**Total:** v3.5's 8,720–20,380 plus S2b-P gives **10,170–23,980**, before item 5's amendment.
+v3.3's figure for A (+300–800) assumed the lemma was a small step. The correction in item 2 is
+why it grew. B's figure (+800–1,800) was not re-derived; its multivariate coprimality
+certificates have the same kind of risk.
+
+#### 5. A third in-scope failure, measured (`probe6`), not fixed by the search
+
+`gD = log 2·log(c₀+1)·log(2c₀+2)·e^{x²}` is in `S2bInR`, and the run refuses it `notFree` with
+`ptNone` and with `ptFuel 64`. The same happens for `·x` in place of `e^{x²}`, and for
+`log(2c₀+2) + log 2·x + log(c₀+1)·x²`. Its ledger keeps all three log entries and **is dependent**
+(`2c₀ + 2 = 2·(c₀ + 1)`), so no freedom check may pass it. The cause is ADR 0055's `logRel`, which
+looks for the relation at the same two fixed points. At `c₀ = 3` and `c₀ = 7` the values `2, 4, 8`
+and `2, 8, 16` have extra relations, so the candidate is not the generic one and the builder's
+exact check rejects it (guarded). With `3` in place of `2`, the builder finds the relation and the
+ledger is free (`gen integral`). At a point the search finds, `relAt` gives the true relation
+`(1, [1, 1])` (guarded). v3.3's probes had no dependent logs whose arguments mention `c₀`.
+
+So **C-S2 still does not hold on `S2bInR`**, and it is still not presented for sign-off. The fix
+is the lead's call, because it changes ADR 0055's signed-off code:
+- **(i, recommended) An ADR 0055 amendment:** `opsFQ`'s `logRel` and `logIndep` also try the
+  decided point (C-S9c). The builder then rebases `log(2c₀+2)` onto `log 2 + log(c₀+1)`, and its
+  ledger is free.
+  - Only the definition (`Risch/TB/Interface.lean:394–395`) mentions the fixed points; no ADR 0055
+    proof does (checked by grep).
+  - Its soundness is unchanged: `relAt`'s candidates are checked exactly, and C-S9a covers
+    `logIndep`.
+  - C-S9c serves both the builder and S2b's check, so S2b's `freeE` then adds nothing in scope.
+    It stays in S2b as a guard.
+  - Until C-S9c is proved, the builder can use `ptFuel` (sound, not complete), because `Nat.find`
+    over a `sorry` cannot merge.
+  - Estimate +150–400, including re-running ADR 0055's tests and mutants, and a record of any
+    changed answers (rule 14).
+- **(ii)** Leave dependent ledgers to the `notFree` ADR and restate the scope semantically ("the
+  builder's ledger is free"). That is not input-only (R1).
+
+With (i), the total is **10,320–24,380**.
+
+#### 6. Checklist re-run (v3.1)
+
+**2./3.** The rows and controls of item 3 above: `gA`, `gB` and `gC` with `ptNone` (refused) and
+`ptFuel` (answered); `ptMany` on the non-free guards; the bad points; `ptFuel 0`.
+
+**6. Stand-ins:** `ptFuel 64` for `ptDyn` (with `zrNone` for `zrDyn`, as v3). It is re-run with the
+computed `ptDyn` once C-S9c is proved.
+
+**7. Failure-site table (v3.1).**
+
+| failure site | excluded by |
+|---|---|
+| a forged stage `ok` (wrong `v₀`, logs, root sums) | `rischK₀E_sound`, `checkOkEK`, `rischK₀E_total` |
+| a forged RDE `sol` | `rischK₀E_sound`, `rdeCheckK`, `stepExpK` |
+| a wrong RDE or stage `no` | `RunParamsE.dyn_sound` |
+| a log step above an exp step: the log components fail (H-1) | `RunParamsE.dyn_total`, `liDyn`, `dyn_agree` |
+| the component errs where today's run is `undecided` (B1 over `K₀`) | `RunParamsE.dyn_total` |
+| a residue that is a parameter (`z − c₁`) | `noPosIntRootK_iff`, `RunParamsE.dyn_total` |
+| the reader reads a non-rational, or misses a rational | `spanToRat_lawful` |
+| a forged weak-normality witness `r₀` | `NoPosIntRootEvK.sound` |
+| the re-typed bodies change today's `ℚ` answers | `WeakNormEvXG.check_ofQ`, `rischK₀E_ofQ`, `liNonLogK_ofQ`, `rdeDynK_ofQ` |
+| an exp of a constant (`Db = 0`) | `rischK₀E_sound` (its obligation `RunParamsE.SoundE`), `realizationK_exists_exp` |
+| the run `unknown` on a regular tower | `rischK₀E_total` |
+| an `integral` answer's specialization undefined at real parameter values | `hyp_real` |
+| a `notElementary` on `ranGen` at values not independent (`x·log 2` at `κ(c₀) = log 2`) | `hyp_real` (excluded from its claim), `integrateE_sound` (`Hyp` assumed) |
+| the builder refuses an in-scope valid input | `integrateE_completeOn` (the interface `TowerBuilderFQ`, field complete) |
+| a witness certificate | `integrateE_completeOn`, `ResultE` (route (a)'s witness answers), `WitExt` |
+| a witness ledger with `log 1` (CE2 under the merged builder) | `expLog_eq_one`, `integrateE_sound` (any `ZeroRebuild`), `integrateE_completeOn` |
+| a forged zero-log rebuild | `integrateE_sound`, `integrateE_conservative_builder` |
+| `notFree` with an algebraic relation that kills the generic top (`eZ`) | `relCert_sound`, `kummer_elem_iff`, `integrateE_sound` |
+| **the tower mentions the related symbol (`eC`, N-1)** | `towerFreeOfVar`, `kummer_elem_iff`, `integrateE_sound` |
+| **a composite radical or a second radical relation (`e14`, `e6`, N-2)** | `integrateE_sound` (refused: the remaining ledger's check), `integrateE_completeOn` (outside `S2bInR`) |
+| **an input with a radical relation in the scope (`eD`, N-3)** | `S2bInR`, `integrateE_completeOn` |
+| **a conditional answer's hypothesis is unsatisfiable (`e6`, N-2b)** | `hyp_nonvacuous` |
+| a forged relation or split | `relCert_sound`, `kummer_elem_iff`, `integrateE_sound` |
+| an absolute log entry in a relation (N-5) | `relCert_sound` |
+| `κ'` reads another branch than `e₀.eval` (N-4) | `integrateE_sound`, `ResultE.Hyp` (its relation case ties κ′ to the values off σⱼ), `LedgerInAψ` |
+| an input defined formally but nowhere in `cS r` | `integrateE_completeOn` (decision 3) |
+| a kind change at `ℚ` (rule 14) | `rischK₀E_ofQ` |
+| a kind change on log towers | `rischK₀E_log`, `integrateE_conservative`, `integrateE_conservative_builder` |
+| no realization exists | `realizationK_exists_exp`, `hyp_nonvacuous` |
+| **a proposer's point certifies a dependent ledger (v3.8)** | `indepAt_sound`, `ledgerFreeAt_sound`, `freeE_sound` |
+| **the point search does not terminate (v3.8)** | `exists_decPt` |
+| **a free ledger is not certified free (`gA`, `gB`, `gC`; v3.8)** | `freeE_complete`, `exists_decPt` |
+| **a dependent ledger whose relation the builder misses (`gD`; v3.8, open)** | `integrateE_completeOn` (falsified on the input gD, a test input; item 5's decision) |
+
+```
+$ python3 scripts/check_failure_sites.py notes/decisions/0051-s2b-exp-over-K0.md --section "v3.8 The lead's decision on the scope failure" --draft notes/decisions/0051-draft/v3.1/Draft.lean
+ok   row a forged stage `ok` (wrong `v₀`, logs, root sums): rischK₀E_sound, checkOkEK, rischK₀E_total
+ok   row a forged RDE `sol`: rischK₀E_sound, rdeCheckK, stepExpK
+ok   row a wrong RDE or stage `no`: RunParamsE.dyn_sound
+ok   row a log step above an exp step: the log components fail (H-1): RunParamsE.dyn_total, liDyn, dyn_agree
+ok   row the component errs where today's run is `undecided` (B1 over `K₀`): RunParamsE.dyn_total
+ok   row a residue that is a parameter (`z − c₁`): noPosIntRootK_iff, RunParamsE.dyn_total
+ok   row the reader reads a non-rational, or misses a rational: spanToRat_lawful
+ok   row a forged weak-normality witness `r₀`: NoPosIntRootEvK.sound
+ok   row the re-typed bodies change today's `ℚ` answers: WeakNormEvXG.check_ofQ, rischK₀E_ofQ, liNonLogK_ofQ, rdeDynK_ofQ
+ok   row an exp of a constant (`Db = 0`): rischK₀E_sound, RunParamsE.SoundE, realizationK_exists_exp
+ok   row the run `unknown` on a regular tower: rischK₀E_total
+ok   row an `integral` answer's specialization undefined at real parameter values: hyp_real
+ok   row a `notElementary` on `ranGen` at values not independent (`x·log 2` at `κ(c₀) = log 2`): hyp_real, integrateE_sound, Hyp
+ok   row the builder refuses an in-scope valid input: integrateE_completeOn, TowerBuilderFQ
+ok   row a witness certificate: integrateE_completeOn, ResultE, WitExt
+ok   row a witness ledger with `log 1` (CE2 under the merged builder): expLog_eq_one, integrateE_sound, ZeroRebuild, integrateE_completeOn
+ok   row a forged zero-log rebuild: integrateE_sound, integrateE_conservative_builder
+ok   row `notFree` with an algebraic relation that kills the generic top (`eZ`): relCert_sound, kummer_elem_iff, integrateE_sound
+ok   row **the tower mentions the related symbol (`eC`, N-1)**: towerFreeOfVar, kummer_elem_iff, integrateE_sound
+ok   row **a composite radical or a second radical relation (`e14`, `e6`, N-2)**: integrateE_sound, integrateE_completeOn, S2bInR
+ok   row **an input with a radical relation in the scope (`eD`, N-3)**: S2bInR, integrateE_completeOn
+ok   row **a conditional answer's hypothesis is unsatisfiable (`e6`, N-2b)**: hyp_nonvacuous
+ok   row a forged relation or split: relCert_sound, kummer_elem_iff, integrateE_sound
+ok   row an absolute log entry in a relation (N-5): relCert_sound
+ok   row `κ'` reads another branch than `e₀.eval` (N-4): integrateE_sound, ResultE.Hyp, LedgerInAψ
+ok   row an input defined formally but nowhere in `cS r`: integrateE_completeOn
+ok   row a kind change at `ℚ` (rule 14): rischK₀E_ofQ
+ok   row a kind change on log towers: rischK₀E_log, integrateE_conservative, integrateE_conservative_builder
+ok   row no realization exists: realizationK_exists_exp, hyp_nonvacuous
+ok   row **a proposer's point certifies a dependent ledger (v3.8)**: indepAt_sound, ledgerFreeAt_sound, freeE_sound
+ok   row **the point search does not terminate (v3.8)**: exists_decPt
+ok   row **a free ledger is not certified free (`gA`, `gB`, `gC`; v3.8)**: freeE_complete, exists_decPt
+ok   row **a dependent ledger whose relation the builder misses (`gD`; v3.8, open)**: integrateE_completeOn
+failure-site check passed (33 rows, draft notes/decisions/0051-draft/v3.1/Draft.lean)
+exit 0
+```
+
+**8. Mutation table (v3.1).** v3's 46 mutants and M39, M40.
+
+```
+$ python3 scripts/mutate_common.py notes/decisions/0051-draft/v3.1/mutants.json --strict-listings --root <TB-S9 worktree>
+memory cap (rule 13): 16384 MB per compile
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (105.4 s, peak 5523 MB)
+M1 spanToRat accepts without comparing vectors: 3 #guard failures, 0 other errors -> caught
+M2 spanToRat reads at any coordinate: 1 #guard failures, 0 other errors -> caught
+M3 noPosIntRootK: all-zero coordinates accepted: 2 #guard failures, 0 other errors -> caught
+M4 noPosIntRootK: some n instead of every n: 5 #guard failures, 0 other errors -> caught
+M5 noPosIntRootK: tests n = 0.. instead of 1..: 2 #guard failures, 0 other errors -> caught
+M6 noPosIntRootK: every coordinate nonzero instead of some: 1 #guard failures, 0 other errors -> caught
+M7 checkOkEK: root sums unchecked: 1 #guard failures, 0 other errors -> caught
+M9 stepExpK: sol unchecked: 5 #guard failures, 0 other errors -> caught
+M10 stepExpK: err ignored: 1 #guard failures, 0 other errors -> caught
+M11 stepExpK: an RDE no ignored: 10 #guard failures, 0 other errors -> caught
+M12 stepExpK: stage no read as an error: 1 #guard failures, 0 other errors -> caught
+M13 remEK: v₀ not subtracted: 1 #guard failures, 0 other errors -> caught
+M14 rdeCheckK drops Dy: 3 #guard failures, 0 other errors -> caught
+M15 stepExpK: wrong power of t: 9 #guard failures, 0 other errors -> caught
+M16 remEK: logs not subtracted: 3 #guard failures, 0 other errors -> caught
+M17 runXE: an exp step runs as notYetImplemented: 24 #guard failures, 0 other errors -> caught
+M18 runXE: a log step skips the stage: 16 #guard failures, 0 other errors -> caught
+M19 integrateE: hasW ignored (no descent): 0 #guard failures, 0 other errors -> survives (required by hyp_real: (v3, re-review: listed against C-S1, not C-S2) a rerouted witness certificate becomes ranGen, whose integral hypothesis CertInA in L itself is false (multi-piece splits are unrealizable in L, ADR 0055 v2 H3), while hyp_real claims it at real values; C-S2's sound and total survive it. No draft input reaches ranGenW yet (every witness certificate probed carries log 1): the guard waits for S2b-W's zero-log rebuild)
+M20 integrateE: hasW ignored (descent): 0 #guard failures, 0 other errors -> survives (required by hyp_real: as M19, ranAbsW's case (hyp_real claims ranAbs's hypothesis at real values))
+M21 integrateE: freeE negated (v3.1: was ledgerFreeB): 41 #guard failures, 0 other errors -> caught
+M22 integrateE: ADR 0044's producer skipped: 3 #guard failures, 0 other errors -> caught
+M23 integrateE: kummer flag ignored: 2 #guard failures, 0 other errors -> caught
+M24 integrateE: relation unchecked: 3 #guard failures, 0 other errors -> caught
+M25 irrCheck: p-th powers accepted: 4 #guard failures, 0 other errors -> caught
+M26 integrateE: split unchecked: 5 #guard failures, 0 other errors -> caught
+M27 SplitCert.check: parts not checked free of σ_j: 1 #guard failures, 0 other errors -> caught
+M28 isPowQ: negative numerators with p even: 1 #guard failures, 0 other errors -> caught
+M29 natRootExact: v ≤ a counts as exact: 13 #guard failures, 0 other errors -> caught
+M30 RelCert.beta: exponents dropped: 1 #guard failures, 0 other errors -> caught
+M31 zeroLogs: b = 2 instead of 1: 2 #guard failures, 0 other errors -> caught
+M32 ofQ: RDE no read as err: 1 #guard failures, 0 other errors -> caught
+M33 ofQ: LI with questions read as an answer: 0 #guard failures, 0 other errors -> survives (required by RunParamsE.ofQ_sound: SoundE.LI_no: today's li answers a conditional `no` with cited questions (P11b decision 7), true only when no question is cited; no ℚ example in the tests cites one (risch_ne_unknown: B1 decides them), so the conjunct is reachable only through LI_no's proof)
+M34 RelCert.check: identity side drops the coefficients: 2 #guard failures, 0 other errors -> caught
+M35 ofQ: exp stage of a constant b instead of Db: 2 #guard failures, 0 other errors -> caught
+X1 RelCert.check: p not required prime: 1 #guard failures, 0 other errors -> caught
+X2 RelCert.check: absolute log entries allowed: 1 #guard failures, 0 other errors -> caught
+X3 RelCert.check: ns length unchecked: 1 #guard failures, 0 other errors -> caught
+X4 RelCert.check: beta's freeness of sigma_j unchecked: 1 #guard failures, 0 other errors -> caught
+X5 SplitCert.check: g's denominators unchecked: 1 #guard failures, 0 other errors -> caught
+X6 SplitCert.check: g's coefficient denominators unchecked: 4 #guard failures, 0 other errors -> caught
+X7 SplitCert.check: number of parts unchecked: 1 #guard failures, 0 other errors -> caught
+X8 irrCheck: zero value accepted: 1 #guard failures, 0 other errors -> caught
+X9 integrateE: irreducibility unchecked: 2 #guard failures, 0 other errors -> caught
+M36 integrateE: tower freeness of sigma_j unchecked (N-1): 3 #guard failures, 0 other errors -> caught
+M37 integrateE: remaining ledger's freeness unchecked (N-2): 4 #guard failures, 0 other errors -> caught
+M38 towerFreeOfVar: exp steps unchecked: 4 #guard failures, 0 other errors -> caught
+M39 freeE: the proposer's points ignored (v3.1): 3 #guard failures, 0 other errors -> caught
+M40 ledgerFreeAt: points accepted without indepAt (v3.1): 1 #guard failures, 0 other errors -> caught
+summary: 45 caught, 0 equivalent, 3 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory []
+exit 0
+```
+
+**Stop for the re-review** (the lead). Open for the lead: item 5's choice.

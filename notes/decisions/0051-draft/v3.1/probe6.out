@@ -1,0 +1,55 @@
+/home/claude/scratch/adr51/v3/t/Probe6.lean:58:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr51/v3/t/Probe6.lean:200:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr51/v3/t/Probe6.lean:207:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr51/v3/t/Probe6.lean:418:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr51/v3/t/Probe6.lean:461:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr51/v3/t/Probe6.lean:476:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr51/v3/t/Probe6.lean:504:4: warning: declaration uses `sorry`
+/home/claude/scratch/adr51/v3/t/Probe6.lean:516:4: warning: declaration uses `sorry`
+/home/claude/scratch/adr51/v3/t/Probe6.lean:524:4: warning: declaration uses `sorry`
+/home/claude/scratch/adr51/v3/t/Probe6.lean:547:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr51/v3/t/Probe6.lean:552:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr51/v3/t/Probe6.lean:597:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr51/v3/t/Probe6.lean:603:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr51/v3/t/Probe6.lean:606:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr51/v3/t/Probe6.lean:626:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr51/v3/t/Probe6.lean:635:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr51/v3/t/Probe6.lean:644:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr51/v3/t/Probe6.lean:1036:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr51/v3/t/Probe6.lean:1105:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr51/v3/t/Probe6.lean:1417:4: warning: declaration uses `sorry`
+/home/claude/scratch/adr51/v3/t/Probe6.lean:1421:4: warning: declaration uses `sorry`
+/home/claude/scratch/adr51/v3/t/Probe6.lean:1438:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr51/v3/t/Probe6.lean:1453:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr51/v3/t/Probe6.lean:1480:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr51/v3/t/Probe6.lean:1489:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr51/v3/t/Probe6.lean:1503:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr51/v3/t/Probe6.lean:1526:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr51/v3/t/Probe6.lean:1539:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr51/v3/t/Probe6.lean:1561:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr51/v3/t/Probe6.lean:1610:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr51/v3/t/Probe6.lean:2101:30: warning: Variable name `m` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _m
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+/home/claude/scratch/adr51/v3/t/Probe6.lean:2247:10: warning: Variable name `cf` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _cf
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+/home/claude/scratch/adr51/v3/t/Probe6.lean:2250:14: warning: Variable name `a` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _a
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+["log2*log(c0+1)*log(2c0+2)*e^(x^2) :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=false L=[log0(b=(some 2),abs=false), log1(b=none,abs=false), log2(b=none,abs=false)] || runNone=refused notFree runFuel=refused notFree",
+  "log(c0+1)*log((c0+1)^2)*e^(x^2) :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=none,abs=false)] || runNone=gen notElementary runFuel=gen notElementary",
+  "logc0*log(c0+1)*log(c0^2+c0)*e^(x^2) :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=none,abs=false), log1(b=none,abs=false)] || runNone=gen notElementary runFuel=gen notElementary",
+  "log2*log(c0+1)*log(2c0+2)*x :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=false L=[log0(b=(some 2),abs=false), log1(b=none,abs=false), log2(b=none,abs=false)] || runNone=refused notFree runFuel=refused notFree",
+  "log(2c0+2)+log2*x+log(c0+1)*x^2 :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=false L=[log0(b=none,abs=false), log1(b=(some 2),abs=false), log2(b=none,abs=false)] || runNone=refused notFree runFuel=refused notFree",
+  "log3*log(c0+1)*log(3c0+3)/x :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=(some 3),abs=false), log1(b=none,abs=false)] || runNone=gen integral runFuel=gen integral",
+  "log2*log(c0+1)*e^(x^2) :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=false L=[log0(b=(some 2),abs=false), log1(b=none,abs=false)] || runNone=refused notFree runFuel=gen notElementary"]
