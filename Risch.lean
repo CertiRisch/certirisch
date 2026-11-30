@@ -1187,6 +1187,9 @@ import Risch.AlgC.M2.B2
 import Risch.AlgC.M2.B3
 import Risch.AlgC.M2.TorA
 import Risch.AlgC.M2.RunA
+import Risch.AlgC.M2.RB.Answer
+import Risch.AlgC.M2.RB.RatPart
+import Risch.AlgC.M2.RB.Sanity
 
 /-!
 # Risch: a verified integration procedure
