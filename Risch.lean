@@ -1245,6 +1245,7 @@ import Risch.AlgC.M2.RB.PrinKInfVal
 import Risch.AlgC.M2.RB.PrinKReadInf
 import Risch.AlgC.M2.RB.PrinKOrd
 import Risch.AlgC.M2.RB.PrinKRep
+import Risch.AlgC.M2.RB.PrinKAux
 import Risch.AlgC.M2.RB.ResListedK
 
 /-!
