@@ -1,0 +1,21 @@
+/home/claude/scratch/adr51/v2/NegCD.lean:1595:0: error: Expression
+  kd (rischK₀E PEm (fun {n} => checkTowerS) TX2 lg) == "unknown"
+did not evaluate to `true`
+/home/claude/scratch/adr51/v2/NegCD.lean:1596:0: error: Expression
+  kd (rischK₀E PEs (fun {n} => checkTowerS) TX2 lg) == "integral"
+did not evaluate to `true`
+/home/claude/scratch/adr51/v2/NegCD.lean:1597:0: error: Expression
+  same QX (1 / LvlK.t 1) && kq QX (1 / LvlK.t 1) == "integral"
+did not evaluate to `true`
+/home/claude/scratch/adr51/v2/NegCD.lean:1600:0: error: Expression
+  run eZ == "rel notElementary"
+did not evaluate to `true`
+/home/claude/scratch/adr51/v2/NegCD.lean:1601:0: error: Expression
+  run eS PSn == "rel integral"
+did not evaluate to `true`
+/home/claude/scratch/adr51/v2/NegCD.lean:1602:0: error: Expression
+  run (M2I.ExprK.log X) == "viaP notElementary"
+did not evaluate to `true`
+/home/claude/scratch/adr51/v2/NegCD.lean:1603:0: error: Expression
+  isPowQ 2 2 == true
+did not evaluate to `true`
