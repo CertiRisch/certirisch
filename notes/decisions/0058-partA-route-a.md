@@ -2,7 +2,8 @@
 
 - **Status:** **signed off** (lead, 2026-11-28, §9f), as **A-v3**, with **amendment A1** (S3's T7
   stop: `hK` in `torsion_iff_red_bK`; lead, 2026-11-29, §9g) and **amendment A2** (`SuppFacts` in place
-  of `checkSuppK` in `torsion_iff_red_bK` and B2; lead, 2026-11-29, §9h): A-v2 with the confirmation's
+  of `checkSuppK` in `torsion_iff_red_bK` and B2; lead, 2026-11-29, §9h) and **amendment A3**
+  (`superM1 C` in B3; lead, 2026-11-29, §9i): A-v2 with the confirmation's
   M-A1, M-A2 (two hypotheses), M-A3 (step a3's `K`-side lemma and bridges, §3.6), L-A1, L-A2.
   (A-v2 was the draft for the lead's short confirmation.)
   Split from ADR 0058 v1 (`e82679e5`) on the lead's decision of 2026-11-28 (§9c), after the
@@ -475,6 +476,33 @@ declarations above, estimate 2,500–4,700 `K` lines.
 > scan to match whole identifiers and ignore comments (signed off);
 > re-scan, delete the theorems whose only hits were comments or
 > substring matches, and continue S5.
+
+### 9i. Amendment A3 (S3's third T7 stop, 2026-11-29): `superM1 C` in B3
+
+**The stop.** B3 `redEq_baseChange` had no hypothesis making `f` squarefree (`superF C = some f` only fixes
+the curve's shape; the two irreducibility facts do not give it), and it is false without one. The
+counterexample (found by S3's B3 build, checked by hand, machine-checked in `Test/Adr58AS3B3Counter.lean`):
+`C : y² = x²(x + 2)` (singular at `(0, 0)`), `K = ℚ(√2)`, `p = 7`, `σ(√2) = 3`. Over `x = 0` there is one
+ℚ-place `P0` of degree 2 (`(y/x)² = x + 2 ≡ 2`) whose only point (`OverPl` reads `ℚ[x][y]`) is `(0, 0)`; the
+smooth point `(7, 21)` (`21² = 7²·9`) gives a rational place `P1`; both points reduce to `(0̄, 0̄)`. For
+`D = P0 − P1`, `redDiv D = 0`, so the hypothesis holds for every `N`; over `K`, `P0` splits into two places of
+index 1, each with the point `(0, 0)`, so `redDivσ (divBC D) = single (0̄, 0̄) 1`, of degree 1, never linearly
+equivalent to `0`.
+
+**The lead's decision (2026-11-29), verbatim:**
+
+> Amendment A3, signed off: add (h : superM1 C = true) to
+> redEq_baseChange (B3); its only caller, torsion_iff_red_a, has it.
+> Machine-check the y² = x²(x + 2), K = ℚ(√2), p = 7 counterexample as a
+> permanent guard. Then, before continuing: sweep every remaining
+> unbuilt signed text of part A (and part B's draft) for call-site
+> generality: compare each statement's hypotheses with what its callers
+> supply, and list any that drop superM1, IsAlgebraic, SuppFacts or a
+> similar fact; report them all together for one amendment rather than
+> one T7 at a time. Then B3, the statement check, the mutation table,
+> the build note; stop for trust-base sign-off before the gate.
+
+**The amendment.** B3 gains `(h : superM1 C = true)` after `C`'s irreducibility (A.6). No other text changes.
 
 ### 9h. Amendment A2 (S3's second T7 stop, 2026-11-29): `SuppFacts` for the `K`-support
 
@@ -1031,7 +1059,7 @@ theorem exists_checkedK_divBC {W : Type} [Inhabited W] (P : CompPoly.Extension.E
 `p` (realized by `σ`), ℚ's reduction equation for `N·D` gives the one for `N·divBC D` (both reduce
 to the same `𝓀[𝕂]`-points: `𝕂 ⊇ σ(K)`). -/
 theorem redEq_baseChange (P : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible P.poly)]
-    (C : Curve) [Fact (Irreducible C.toPolyK)]
+    (C : Curve) [Fact (Irreducible C.toPolyK)] (h : superM1 C = true)
     [Fact (Irreducible (C.baseChange (Risch.NumField.NF P)).toPolyK)] (f : PQ)
     (hf : superF C = some f) {p : ℕ} [Fact p.Prime] (σ : Risch.NumField.NF P →+* ℚ_[p])
     (D : Divisor C) (N : ℕ)
