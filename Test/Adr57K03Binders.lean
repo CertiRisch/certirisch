@@ -36,6 +36,22 @@ import Risch.AlgC.M2.Wronskian
 import Risch.AlgC.M2.RB.Answer
 import Risch.AlgC.M2.RB.RatPart
 import Risch.AlgC.M2.RB.Sanity
+import Risch.AlgC.M2.RB.Avg
+import Risch.AlgC.M2.RB.ResFactors
+import Risch.AlgC.M2.RB.Psi
+import Risch.AlgC.M2.RB.PsGen
+import Risch.AlgC.M2.RB.NFEmb
+import Risch.AlgC.M2.RB.PsiSem
+import Risch.AlgC.M2.RB.PsiBlock
+import Risch.AlgC.M2.RB.PsiTrace
+import Risch.AlgC.M2.RB.PsiFactor
+import Risch.AlgC.M2.RB.PsiRow
+import Risch.AlgC.M2.RB.PsiRowQ
+import Risch.AlgC.M2.RB.PsiSys
+import Risch.AlgC.M2.RB.PsiSound
+import Risch.AlgC.M2.RB.Galois
+import Risch.AlgC.M2.RB.Recon
+import Risch.AlgC.M2.RB.PsiOf
 import Risch.G5.K.CompMults
 import Risch.G5.K.CompleteDefs
 import Risch.G5.K.CompleteBasic
@@ -234,7 +250,50 @@ partial def hasMapBinder (e : Expr) : Bool :=
 
 /-- The binder theorems, with their D-4 class (build notes, class σ table; D-4's A, B, E, O). -/
 def expectedBinders : List (Name × String) := [
-  -- ADR 0058 part B B1 (Risch.AlgC.M2, RB/; proposed for the lead's sign-off): G, each binds only a
+  -- ADR 0058 part B B2 (Risch.AlgC.M2, RB/; proposed for the lead's sign-off): G, each generic in the map:
+  -- `Gal(Ω/ℚ)` of the splitting field `Ω ⊆ Ck` (universally quantified: `hGS`, `hGNL`, `hrat`, conjugation),
+  -- ring automorphisms `σ : Ck ≃+* Ck` (S8b), embeddings `τ : NF P →+* Ck` (S10a), a ring map in `psGen_map`,
+  -- `Algebra` instances (`avg_eq_trace`)
+  (`Risch.AlgC.M2.adjMap_coe, "G"),
+  (`Risch.AlgC.M2.aeval_map_adjMap, "G"),
+  (`Risch.AlgC.M2.avgOver_map, "G"),
+  (`Risch.AlgC.M2.avgOver_mem, "G"),
+  (`Risch.AlgC.M2.avgP_conj, "G"),
+  (`Risch.AlgC.M2.avgP_eq_stab, "G"),
+  (`Risch.AlgC.M2.avgP_mem_span, "G"),
+  (`Risch.AlgC.M2.avg_eq_trace, "G"),
+  (`Risch.AlgC.M2.avg_eq_trace_top, "G"),
+  (`Risch.AlgC.M2.exists_coeffs, "G"),
+  (`Risch.AlgC.M2.fixed_mem_adjoin, "G"),
+  (`Risch.AlgC.M2.formG_inv, "G"),
+  (`Risch.AlgC.M2.galAtEquiv_apply, "G"),
+  (`Risch.AlgC.M2.galois_mem_span, "G"),
+  (`Risch.AlgC.M2.map_mem_adjoin, "G"),
+  (`Risch.AlgC.M2.mem_fixingSubgroup_adjoin, "G"),
+  (`Risch.AlgC.M2.mem_stab, "G"),
+  (`Risch.AlgC.M2.natDegree_minpoly_map_le, "G"),
+  (`Risch.AlgC.M2.natDegree_minpoly_map_le', "G"),
+  (`Risch.AlgC.M2.opA_add, "G"),
+  (`Risch.AlgC.M2.opA_conj, "G"),
+  (`Risch.AlgC.M2.opA_smul, "G"),
+  (`Risch.AlgC.M2.opA_spec, "G"),
+  (`Risch.AlgC.M2.opA_sum, "G"),
+  (`Risch.AlgC.M2.opA_unique, "G"),
+  (`Risch.AlgC.M2.opA_zero, "G"),
+  (`Risch.AlgC.M2.opQV_bij, "G"),
+  (`Risch.AlgC.M2.opQ_conj, "G"),
+  (`Risch.AlgC.M2.opQ_inj, "G"),
+  (`Risch.AlgC.M2.opQ_mem_span, "G"),
+  (`Risch.AlgC.M2.phiMap_conj, "G"),
+  (`Risch.AlgC.M2.phiMap_fix, "G"),
+  (`Risch.AlgC.M2.phiMap_sum, "G"),
+  (`Risch.AlgC.M2.psGen_map, "G"),
+  (`Risch.AlgC.M2.psiAt_conj, "G"),
+  (`Risch.AlgC.M2.root_conj, "G"),
+  (`Risch.AlgC.M2.stab_avgP, "G"),
+  (`Risch.AlgC.M2.sum_opA_avgP, "G"),
+  (`Risch.AlgC.M2.sum_univ_avgP, "G"),
+  -- ADR 0058 part B B1 (Risch.AlgC.M2, RB/; signed off by the lead, 2026-11-30): G, each binds only a
   -- realization's `[Algebra Ck L]` (no ring map)
   (`Risch.AlgC.M2.CompleteOn2.sound, "G"),
   (`Risch.AlgC.M2.S_eval_ne, "G"),
