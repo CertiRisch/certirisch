@@ -302,4 +302,71 @@ lemma sum_opA_avgP (v : Ω) (hv : v ∈ Submodule.span ℚ S) :
 
 end AInv
 
+
+section PsiMap
+
+variable (S : Set Ω) (NL : Finset Ω)
+variable (hGS : ∀ g : Ω ≃ₐ[ℚ] Ω, ∀ s ∈ S, g s ∈ S) (hGNL : ∀ g : Ω ≃ₐ[ℚ] Ω, ∀ ρ ∈ NL, g ρ ∈ NL)
+variable (hrat : ∀ s ∈ S, s ∉ NL → ∀ g : Ω ≃ₐ[ℚ] Ω, g s = s) (hne : NL.Nonempty)
+variable (p : Ω →ₗ[ℚ] Ω) (hp1 : ∀ y, p y ∈ Submodule.span ℚ S) (hp2 : ∀ v ∈ Submodule.span ℚ S, p v = v)
+
+/-- `P_ρ` as a linear map. -/
+noncomputable def avgPL (ρ : Ω) : Ω →ₗ[ℚ] Ω where
+  toFun := avgP Ω ρ
+  map_add' := avgP_add Ω ρ
+  map_smul' := avgP_smul Ω ρ
+
+lemma opA_smul (q : ℚ) (a : Ω) (ha : a ∈ Submodule.span ℚ S) :
+    opA Ω S NL hGS hrat hne (q • a) = q • opA Ω S NL hGS hrat hne a := by
+  obtain ⟨h1, h2⟩ := opA_spec Ω S NL hGS hrat hne a ha
+  refine opA_unique Ω S NL hGS hrat hne _ _ (Submodule.smul_mem _ q ha) (Submodule.smul_mem _ q h1) ?_
+  simp only [opQ, avgP_smul, ← Finset.smul_sum] at h2 ⊢
+  rw [h2]
+
+/-- `φ_ρ = A ∘ P_ρ ∘ p`: `ψ` at the chosen root, on all of `Ω`. -/
+noncomputable def phiMap (ρ y : Ω) : Ω := opA Ω S NL hGS hrat hne (avgP Ω ρ (p y))
+
+include hp1 in
+lemma phiMap_sum (ρ : Ω) {ι : Type} (T : Finset ι) (b : ι → ℚ) (y : ι → Ω) :
+    phiMap Ω S NL hGS hrat hne p ρ (∑ i ∈ T, b i • y i) = ∑ i ∈ T, b i • phiMap Ω S NL hGS hrat hne p ρ (y i) := by
+  unfold phiMap
+  have h := map_sum (avgPL Ω ρ ∘ₗ p) (fun i => b i • y i) T
+  simp only [LinearMap.comp_apply, map_smul] at h
+  change opA Ω S NL hGS hrat hne (avgPL Ω ρ (p _)) = _
+  rw [h]
+  change opA Ω S NL hGS hrat hne (∑ x ∈ T, b x • avgP Ω ρ (p (y x))) = _
+  rw [opA_sum Ω S NL hGS hrat hne T (fun i => b i • avgP Ω ρ (p (y i))) fun i _ =>
+    Submodule.smul_mem _ _ (avgP_mem_span Ω S hGS ρ _ (hp1 (y i)))]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  exact opA_smul Ω S NL hGS hrat hne (b i) _ (avgP_mem_span Ω S hGS ρ _ (hp1 (y i)))
+
+include hGNL hp1 in
+/-- `φ_ρ`'s values are fixed by the stabilizer of `ρ`. -/
+lemma phiMap_fix (ρ y : Ω) (h : Ω ≃ₐ[ℚ] Ω) (hh : h ∈ stab Ω ρ) :
+    h (phiMap Ω S NL hGS hrat hne p ρ y) = phiMap Ω S NL hGS hrat hne p ρ y := by
+  unfold phiMap
+  rw [opA_conj Ω S NL hGS hGNL hrat hne h _ (avgP_mem_span Ω S hGS ρ _ (hp1 y)), stab_avgP Ω ρ h hh]
+
+include hGNL hp2 in
+/-- **`g φ_ρ (P_ρ (g⁻¹ v)) = A (P_{gρ} v)`** on `V`. -/
+lemma phiMap_conj (ρ : Ω) (g : Ω ≃ₐ[ℚ] Ω) (v : Ω) (hv : v ∈ Submodule.span ℚ S) :
+    g (phiMap Ω S NL hGS hrat hne p ρ (avgP Ω ρ (g⁻¹ v))) = opA Ω S NL hGS hrat hne (avgP Ω (g ρ) v) := by
+  have hv' : g⁻¹ v ∈ Submodule.span ℚ S := galois_mem_span Ω S hGS g⁻¹ v hv
+  unfold phiMap
+  rw [hp2 _ (avgP_mem_span Ω S hGS ρ _ hv'), avgP_idem,
+    opA_conj Ω S NL hGS hGNL hrat hne g _ (avgP_mem_span Ω S hGS ρ _ hv'), avgP_conj,
+    ← AlgEquiv.mul_apply, mul_inv_cancel, AlgEquiv.one_apply]
+
+end PsiMap
+
+/-- An element of `Ω` fixed by the stabilizer of `ρ` lies in `ℚ(ρ)` (Galois correspondence). -/
+lemma fixed_mem_adjoin (ρ x : Ω) (hx : ∀ h ∈ stab Ω ρ, h x = x) :
+    (x : Ck) ∈ IntermediateField.adjoin ℚ {(ρ : Ck)} := by
+  have hmem : x ∈ IntermediateField.adjoin ℚ {ρ} := by
+    rw [← IsGalois.fixedField_fixingSubgroup (IntermediateField.adjoin ℚ {ρ}),
+      IntermediateField.mem_fixedField_iff]
+    intro g hg
+    exact hx g ((mem_stab Ω ρ g).2 ((mem_fixingSubgroup_adjoin ρ g).1 hg))
+  exact adjoin_val_mem Ω ρ ⟨x, hmem⟩
+
 end Risch.AlgC.M2
