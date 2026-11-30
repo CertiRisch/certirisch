@@ -102,4 +102,84 @@ lemma additive_foldl {α : Type*} {N M : ℕ} (L : List α) (U : α → Array (A
     simp only [List.foldl_cons, List.map_cons, List.sum_cons]
     rw [he2 r hr c hc, he1 r hr c hc, add_assoc]
 
+lemma list_sum_range'_zero {M : Type*} [AddCommMonoid M] (n : ℕ) (f : ℕ → M) :
+    ((List.range' 0 n).map f).sum = ∑ i ∈ Finset.range n, f i := by
+  rw [← List.range_eq_range', Finset.sum_eq_multiset_sum, Finset.range_val, Multiset.range,
+    Multiset.map_coe, Multiset.sum_coe]
+
+/-- **`psiBlockNF`'s entries.** -/
+theorem psiBlockNF_get (F : FactorDeliverable) (P : CompPoly.Extension.ExtensionParams ℚ)
+    [Fact (Irreducible P.poly)] (Ri Rj : PQ) (r c : ℕ) (hr : r < Ri.natDegree * Ri.natDegree)
+    (hc : c < Rj.natDegree) :
+    cell (psiBlockNF F P Ri Rj) r c =
+      (((F P).factor (Risch.AlgC.F2.liftQ (P := P) Rj)).map fun fe =>
+        blkV P Ri Rj fe (r / Ri.natDegree) (r % Ri.natDegree) c).sum := by
+  set di := Ri.natDegree
+  set dj := Rj.natDegree
+  set L := (F P).factor (Risch.AlgC.F2.liftQ (P := P) Rj)
+  have hdi : 0 < di := by
+    rcases Nat.eq_zero_or_pos di with h | h
+    · rw [h] at hr; simp at hr
+    · exact h
+  -- each level is additive
+  have h4 : ∀ fe m k, m < di → k < di → Additive
+      (fun blk => (List.range' 0 dj).foldl (fun b l => cellAdd b (m * di + k) l (blkV P Ri Rj fe m k l)) blk)
+      (fun r c => ((List.range' 0 dj).map fun l =>
+        if r = m * di + k ∧ c = l then blkV P Ri Rj fe m k l else 0).sum) (di * di) dj := by
+    intro fe m k hm hk
+    refine additive_foldl _ (fun l b => cellAdd b (m * di + k) l (blkV P Ri Rj fe m k l)) _ fun l hl => ?_
+    simp only [List.mem_range'_1] at hl
+    exact additive_cellAdd (by nlinarith) (by omega) _
+  have h3 : ∀ fe m, m < di → Additive
+      (fun blk => (List.range' 0 di).foldl (fun b k =>
+        (List.range' 0 dj).foldl (fun b l => cellAdd b (m * di + k) l (blkV P Ri Rj fe m k l)) b) blk)
+      (fun r c => ((List.range' 0 di).map fun k => ((List.range' 0 dj).map fun l =>
+        if r = m * di + k ∧ c = l then blkV P Ri Rj fe m k l else 0).sum).sum) (di * di) dj := by
+    intro fe m hm
+    refine additive_foldl _ (fun k b => (List.range' 0 dj).foldl
+      (fun b l => cellAdd b (m * di + k) l (blkV P Ri Rj fe m k l)) b) _ fun k hk => ?_
+    simp only [List.mem_range'_1] at hk
+    exact h4 fe m k hm (by omega)
+  have h2 : ∀ fe, Additive
+      (fun blk => (List.range' 0 di).foldl (fun b m => (List.range' 0 di).foldl (fun b k =>
+        (List.range' 0 dj).foldl (fun b l => cellAdd b (m * di + k) l (blkV P Ri Rj fe m k l)) b) b) blk)
+      (fun r c => ((List.range' 0 di).map fun m => ((List.range' 0 di).map fun k => ((List.range' 0 dj).map fun l =>
+        if r = m * di + k ∧ c = l then blkV P Ri Rj fe m k l else 0).sum).sum).sum) (di * di) dj := by
+    intro fe
+    refine additive_foldl _ (fun m b => (List.range' 0 di).foldl (fun b k =>
+      (List.range' 0 dj).foldl (fun b l => cellAdd b (m * di + k) l (blkV P Ri Rj fe m k l)) b) b) _
+      fun m hm => ?_
+    simp only [List.mem_range'_1] at hm
+    exact h3 fe m (by omega)
+  have h1 := additive_foldl L _ _ fun fe _ => h2 fe
+  have hinit : Shape (Array.replicate (di * di) (Array.replicate dj (0 : ℚ))) (di * di) dj :=
+    ⟨by simp, fun r hr => by rw [getElem!_pos _ r (by simpa using hr)]; simp⟩
+  have hcell0 : cell (Array.replicate (di * di) (Array.replicate dj (0 : ℚ))) r c = 0 := by
+    unfold cell
+    rw [getElem!_pos _ r (by simpa using hr), Array.getElem_replicate,
+      getElem!_pos _ c (by simpa using hc), Array.getElem_replicate]
+  rw [psiBlockNF_eq]
+  rw [(h1 _ hinit).2 r hr c hc, hcell0, zero_add]
+  refine congrArg List.sum (List.map_congr_left fun fe _ => ?_)
+  simp only [list_sum_range'_zero]
+  rw [Finset.sum_eq_single (r / di)]
+  · rw [Finset.sum_eq_single (r % di)]
+    · rw [Finset.sum_eq_single c]
+      · rw [if_pos ⟨(Nat.div_add_mod' r di).symm, rfl⟩]
+      · intro l _ hl; rw [if_neg (fun h => hl h.2.symm)]
+      · intro h; exact absurd (Finset.mem_range.2 hc) h
+    · intro k hk hkr
+      refine Finset.sum_eq_zero fun l _ => if_neg fun h => hkr ?_
+      have := h.1; simp only [Finset.mem_range] at hk
+      have e1 : r % di = k := by
+        rw [this, Nat.add_comm, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt hk]
+      exact e1.symm
+    · intro h; exact absurd (Finset.mem_range.2 (Nat.mod_lt r hdi)) h
+  · intro m hm hmr
+    refine Finset.sum_eq_zero fun k hk => Finset.sum_eq_zero fun l _ => if_neg fun h => hmr ?_
+    simp only [Finset.mem_range] at hk
+    have := h.1
+    rw [this, Nat.mul_comm, Nat.mul_add_div hdi, Nat.div_eq_of_lt hk, add_zero]
+  · intro h; exact absurd (Finset.mem_range.2 (Nat.div_lt_of_lt_mul hr)) h
+
 end Risch.AlgC.M2
