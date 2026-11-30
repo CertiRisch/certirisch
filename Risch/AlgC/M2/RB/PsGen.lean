@@ -230,4 +230,53 @@ theorem psGen_get [Inhabited K] (f : K[X]) (hf : f.Monic) (hs : f.Splits) (a : A
 
 end Roots
 
+/-- **`psGen` commutes with ring maps** (entries in range; `a` long enough). -/
+theorem psGen_map {R S : Type} [CommRing R] [Inhabited R] [CommRing S] [Inhabited S] (g : R →+* S)
+    (cast : ℚ → R) (a : Array R) (d : ℕ) (ha : d < a.size) (N : ℕ) :
+    ∀ m < N, (psGen (fun q => g (cast q)) (a.map g) d N)[m]! = g ((psGen cast a d N)[m]!) := by
+  rw [psGen_eq_foldl, psGen_eq_foldl]
+  set G : ℕ → Array R := fun n => (List.range' 0 n).foldl (psStep cast a d) #[]
+  set H : ℕ → Array S := fun n => (List.range' 0 n).foldl (psStep (fun q => g (cast q)) (a.map g) d) #[]
+  have step : ∀ {T : Type} [CommRing T] [Inhabited T] (c : ℚ → T) (b : Array T) (n : ℕ),
+      (List.range' 0 (n + 1)).foldl (psStep c b d) #[] =
+        ((List.range' 0 n).foldl (psStep c b d) #[]).push
+          (psNext c b d ((List.range' 0 n).foldl (psStep c b d) #[]) n) := by
+    intro T _ _ c b n
+    rw [List.range'_concat, List.foldl_append]
+    simp only [zero_add, one_mul, List.foldl_cons, List.foldl_nil]; rfl
+  have size : ∀ {T : Type} [CommRing T] [Inhabited T] (c : ℚ → T) (b : Array T) (n : ℕ),
+      ((List.range' 0 n).foldl (psStep c b d) #[]).size = n := by
+    intro T _ _ c b n
+    induction n with
+    | zero => rfl
+    | succ n ih => rw [step]; simp [ih]
+  have hga : ∀ k ≤ d, (a.map g)[k]! = g a[k]! := fun k hk => by
+    rw [getElem!_pos (a.map g) k (by simp; omega), Array.getElem_map, getElem!_pos a k (by omega)]
+  have key : ∀ n, ∀ j < n, (H n)[j]! = g ((G n)[j]!) := by
+    intro n
+    induction n with
+    | zero => intro j hj; omega
+    | succ n ih =>
+      intro j hj
+      show ((List.range' 0 (n + 1)).foldl _ #[])[j]! = g (((List.range' 0 (n + 1)).foldl _ #[])[j]!)
+      rw [step, step]
+      rcases Nat.lt_succ_iff_lt_or_eq.1 hj with hjn | rfl
+      · rw [push_get!_lt _ _ (by rw [size]; exact hjn), push_get!_lt _ _ (by rw [size]; exact hjn)]
+        exact ih j hjn
+      · rw [push_get!_eq _ _ (by rw [size]), push_get!_eq _ _ (by rw [size])]
+        unfold psNext
+        by_cases h0 : j = 0
+        · simp [h0]
+        simp only [h0, ↓reduceIte]
+        rw [foldl_range'_add, foldl_range'_add, zero_add, zero_add, map_add, map_neg, map_sum]
+        congr 1
+        · by_cases hjd : j ≤ d
+          · simp only [hjd, ↓reduceIte, map_neg, map_mul, hga _ (Nat.sub_le _ _)]
+          · simp [hjd]
+        · congr 1
+          refine Finset.sum_congr rfl fun k hk => ?_
+          simp only [Finset.mem_Ico] at hk
+          rw [map_mul, hga _ (Nat.sub_le _ _), ih _ (by omega)]
+  exact fun m hm => key N m hm
+
 end Risch.AlgC.M2
