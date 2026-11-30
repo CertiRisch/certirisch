@@ -1208,6 +1208,10 @@ import Risch.AlgC.M2.RB.Recon
 import Risch.AlgC.M2.RB.PsiOf
 import Risch.AlgC.M2.RB.ResRoot
 import Risch.AlgC.M2.RB.TragerSpan
+import Risch.AlgC.M2.RB.ChainDefs
+import Risch.AlgC.M2.RB.OrdK
+import Risch.AlgC.M2.RB.OrdKGeo
+import Risch.AlgC.M2.RB.OrdKGeoRed
 
 /-!
 # Risch: a verified integration procedure
