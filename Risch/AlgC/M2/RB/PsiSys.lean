@@ -178,6 +178,7 @@ theorem sysRow_eq (F : FactorDeliverable) (Rs : List PQ) (j l : ℕ) :
       rw [Finset.sum_range_succ] at hle
       rw [inner_fold _ _ _ _ (by rw [hlenP, hnc]; omega)]
       apply Array.ext'
+      simp only [List.toList_toArray]
       rw [List.range_succ, List.flatMap_append, List.flatMap_singleton]
       congr 1
       congr 1
