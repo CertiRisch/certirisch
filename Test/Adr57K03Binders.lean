@@ -1,3 +1,38 @@
+import Risch.AlgC.M2.B2
+import Risch.AlgC.M2.B3
+import Risch.AlgC.M2.BCData
+import Risch.AlgC.M2.BCMap
+import Risch.AlgC.M2.Bases
+import Risch.AlgC.M2.Bridges
+import Risch.AlgC.M2.CertR
+import Risch.AlgC.M2.CheckBC
+import Risch.AlgC.M2.Defs
+import Risch.AlgC.M2.Descent
+import Risch.AlgC.M2.DivBC
+import Risch.AlgC.M2.DivBCLin
+import Risch.AlgC.M2.Eval
+import Risch.AlgC.M2.ExpBC
+import Risch.AlgC.M2.FibreW
+import Risch.AlgC.M2.FinSupp
+import Risch.AlgC.M2.Hensel
+import Risch.AlgC.M2.Kummer
+import Risch.AlgC.M2.LocalBC
+import Risch.AlgC.M2.NonWeier
+import Risch.AlgC.M2.Normal
+import Risch.AlgC.M2.PlaceOver
+import Risch.AlgC.M2.Points
+import Risch.AlgC.M2.PointsW
+import Risch.AlgC.M2.Prime
+import Risch.AlgC.M2.Realiz
+import Risch.AlgC.M2.Run
+import Risch.AlgC.M2.RunA
+import Risch.AlgC.M2.Scale
+import Risch.AlgC.M2.ServicePrime
+import Risch.AlgC.M2.TorA
+import Risch.AlgC.M2.TorBK
+import Risch.AlgC.M2.Under
+import Risch.AlgC.M2.ValPow
+import Risch.AlgC.M2.Wronskian
 import Risch.G5.K.CompMults
 import Risch.G5.K.CompleteDefs
 import Risch.G5.K.CompleteBasic
@@ -196,6 +231,115 @@ partial def hasMapBinder (e : Expr) : Bool :=
 
 /-- The binder theorems, with their D-4 class (build notes, class σ table; D-4's A, B, E, O). -/
 def expectedBinders : List (Name × String) := [
+  -- ADR 0058 part A S3 (Risch.AlgC.M2.*; proposed classes, for the lead's sign-off): σ (the realized or
+  -- reading embedding K →+* ℚ_p), X (FF C →+* FF D with its agreement on x, y or on ℚ(x) stated: bcMap's
+  -- uniqueness, ψ extending ratBC), E (expansions), G (generic in the map: embeddings into an algebraically
+  -- closed field, ρ between residue fields, coefficient maps out of ℚ, Algebra instances)
+  (`Risch.AlgC.M2.b3_eval₂_mapP, "G"),
+  (`Risch.AlgC.M2.b3_fin, "σ"),
+  (`Risch.AlgC.M2.b3_inf, "σ"),
+  (`Risch.AlgC.M2.b3_redDivσ_divBC, "σ"),
+  (`Risch.AlgC.M2.b3_redPolyσ_mapP, "σ"),
+  (`Risch.AlgC.M2.b3_root_factor, "G"),
+  (`Risch.AlgC.M2.bcMap_unique, "X"),
+  (`Risch.AlgC.M2.cb_basisFacts_transfer, "X"),
+  (`Risch.AlgC.M2.cb_psi_bE, "X"),
+  (`Risch.AlgC.M2.cb_psi_poly, "X"),
+  (`Risch.AlgC.M2.cb_psi_yval, "X"),
+  (`Risch.AlgC.M2.coeff_mapRingHom, "G"),
+  (`Risch.AlgC.M2.derivative_mapRingHom, "G"),
+  (`Risch.AlgC.M2.divBC_spec, "X"),
+  (`Risch.AlgC.M2.ds_comp_bound, "X"),
+  (`Risch.AlgC.M2.ds_exists_over, "X"),
+  (`Risch.AlgC.M2.ds_ff_indep, "X"),
+  (`Risch.AlgC.M2.ds_ff_span, "X"),
+  (`Risch.AlgC.M2.ds_hli, "X"),
+  (`Risch.AlgC.M2.ds_hsp, "X"),
+  (`Risch.AlgC.M2.ds_kappa_smul, "G"),
+  (`Risch.AlgC.M2.ds_psi_mk, "X"),
+  (`Risch.AlgC.M2.ds_trace_const, "G"),
+  (`Risch.AlgC.M2.ds_trace_coord, "G"),
+  (`Risch.AlgC.M2.ds_trace_int, "X"),
+  (`Risch.AlgC.M2.ds_trace_le, "X"),
+  (`Risch.AlgC.M2.ebc_epsK_bcMap, "E"),
+  (`Risch.AlgC.M2.ebc_epsK_ok, "E"),
+  (`Risch.AlgC.M2.ebc_exists_expansion, "E"),
+  (`Risch.AlgC.M2.ebc_isExpansion, "E"),
+  (`Risch.AlgC.M2.ebc_liesOver, "E"),
+  (`Risch.AlgC.M2.ebc_mapL_C, "G"),
+  (`Risch.AlgC.M2.ebc_mapL_apply, "G"),
+  (`Risch.AlgC.M2.ebc_mapL_coeff, "G"),
+  (`Risch.AlgC.M2.ebc_mapL_single, "G"),
+  (`Risch.AlgC.M2.ebc_orderTop_mapL, "G"),
+  (`Risch.AlgC.M2.ebc_phi_ratBC, "E"),
+  (`Risch.AlgC.M2.eval_mapRingHom', "G"),
+  (`Risch.AlgC.M2.exists_place_over, "X"),
+  (`Risch.AlgC.M2.exists_under, "X"),
+  (`Risch.AlgC.M2.ffHom_ext_Q, "X"),
+  (`Risch.AlgC.M2.fs_finite_valuation_ne_one, "G"),
+  (`Risch.AlgC.M2.goodRed5K_of_goodRed5, "σ"),
+  (`Risch.AlgC.M2.holoFn_linIndep, "G"),
+  (`Risch.AlgC.M2.lb_eval₂_mapP, "G"),
+  (`Risch.AlgC.M2.lb_overPl_down, "G"),
+  (`Risch.AlgC.M2.lb_pt_root_injective, "G"),
+  (`Risch.AlgC.M2.lb_root_factor, "G"),
+  (`Risch.AlgC.M2.leftInvPK_of_leftInvP, "σ"),
+  (`Risch.AlgC.M2.leftInvPK_route_a, "σ"),
+  (`Risch.AlgC.M2.leftInvPK_scale, "σ"),
+  (`Risch.AlgC.M2.mapRingHom_pX_pow, "G"),
+  (`Risch.AlgC.M2.natDegree_mapRingHom, "G"),
+  (`Risch.AlgC.M2.nm_coeff_fL_deriv, "G"),
+  (`Risch.AlgC.M2.nm_coeff_pX_deriv, "G"),
+  (`Risch.AlgC.M2.nm_detK_map, "G"),
+  (`Risch.AlgC.M2.nm_ev_X, "G"),
+  (`Risch.AlgC.M2.nm_ev_comp, "G"),
+  (`Risch.AlgC.M2.nm_eval_eq, "G"),
+  (`Risch.AlgC.M2.nm_eval_fL, "G"),
+  (`Risch.AlgC.M2.nm_eval_map, "G"),
+  (`Risch.AlgC.M2.nm_eval_pX, "G"),
+  (`Risch.AlgC.M2.nm_hφ, "G"),
+  (`Risch.AlgC.M2.nm_ode, "G"),
+  (`Risch.AlgC.M2.nm_powSerK_fold_map, "G"),
+  (`Risch.AlgC.M2.nm_powSerK_map, "G"),
+  (`Risch.AlgC.M2.nm_row, "G"),
+  (`Risch.AlgC.M2.nm_sMulK_map, "G"),
+  (`Risch.AlgC.M2.nm_sgetK_map, "G"),
+  (`Risch.AlgC.M2.nm_sgetK_map_div, "G"),
+  (`Risch.AlgC.M2.nm_shiftCK_map, "G"),
+  (`Risch.AlgC.M2.nm_taylorRowK_map, "G"),
+  (`Risch.AlgC.M2.norm_sigma_eq_one, "σ"),
+  (`Risch.AlgC.M2.norm_sigma_le_of_pIntK, "σ"),
+  (`Risch.AlgC.M2.pIntK_of_norm_le, "σ"),
+  (`Risch.AlgC.M2.pIntK_ratCast, "σ"),
+  (`Risch.AlgC.M2.pUnitK_ratCast, "σ"),
+  (`Risch.AlgC.M2.pZeroK_ratCast, "σ"),
+  (`Risch.AlgC.M2.polyIntK_map, "σ"),
+  (`Risch.AlgC.M2.powSerK_fold_map, "G"),
+  (`Risch.AlgC.M2.powSerK_map, "G"),
+  (`Risch.AlgC.M2.pow_val_inj, "G"),
+  (`Risch.AlgC.M2.pt_exists_over, "G"),
+  (`Risch.AlgC.M2.pt_ker_eq, "G"),
+  (`Risch.AlgC.M2.pt_place_unique, "G"),
+  (`Risch.AlgC.M2.ra_integral, "G"),
+  (`Risch.AlgC.M2.ra_notElem, "G"),
+  (`Risch.AlgC.M2.ra_notElem_prinNone, "G"),
+  (`Risch.AlgC.M2.redEq_baseChange, "σ"),
+  (`Risch.AlgC.M2.sMulK_map_hom, "G"),
+  (`Risch.AlgC.M2.sgetK_map_hom, "G"),
+  (`Risch.AlgC.M2.shiftCK_map, "G"),
+  (`Risch.AlgC.M2.taylorDetR_normal, "G"),
+  (`Risch.AlgC.M2.torsion_iff_red_bK, "σ"),
+  (`Risch.AlgC.M2.un_comp_eq, "X"),
+  (`Risch.AlgC.M2.un_mem, "X"),
+  (`Risch.AlgC.M2.valuation_eq_pow_of_le_one, "G"),
+  (`Risch.AlgC.M2.vp_eq_one_of_valuation_eq_one, "G"),
+  (`Risch.AlgC.M2.wr_kernel_trivial, "G"),
+  (`Risch.AlgC.M2.wronskianD_ne_zero, "G"),
+  (`Risch.G5.K.checkK5_sound_ofR, "σ"),
+  (`Risch.G5.K.exists_checkK5RestR, "σ"),
+  (`Risch.G5.K.kprime5_ofR, "σ"),
+  (`Risch.G5.K.overPl_iff_root_ofσ', "G"),
+  (`Risch.Realiz.exists_realization, "G"),
   -- ADR 0058 part A S2 (the 42-module subset; ADR 0057 D-4's classes: A (K0-H5, H6, H8, H9, H9′),
   -- A∃ (K0-H13, H14, H15), B (evPt_inRσ), σ (kind 1) the rest)
   (`Risch.G5.K.card_rootsKσ, "σ"),
@@ -666,7 +810,8 @@ def reused : List (Name × String) := [
 elab "#k03_binder_scan" : command => do
   let env ← getEnv
   let inScope (n : Name) : Bool := match env.getModuleIdxFor? n with
-    | some i => (`Risch.G5.K).isPrefixOf env.header.moduleNames[i.toNat]!
+    | some i => (`Risch.G5.K).isPrefixOf env.header.moduleNames[i.toNat]! ||
+      (`Risch.AlgC.M2).isPrefixOf env.header.moduleNames[i.toNat]!
     | none => scanThisFile
   let exp : NameSet := expectedBinders.foldl (fun s (n, _) => s.insert n) {}
   let mut found : NameSet := {}
