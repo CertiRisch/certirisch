@@ -1194,6 +1194,7 @@ import Risch.AlgC.M2.RB.Avg
 import Risch.AlgC.M2.RB.ResFactors
 import Risch.AlgC.M2.RB.Psi
 import Risch.AlgC.M2.RB.PsGen
+import Risch.AlgC.M2.RB.NFEmb
 
 /-!
 # Risch: a verified integration procedure
