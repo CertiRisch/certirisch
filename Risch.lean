@@ -1236,6 +1236,8 @@ import Risch.AlgC.M2.RB.ResDivKPt
 import Risch.AlgC.M2.RB.ResDivKAvg
 import Risch.AlgC.M2.RB.ResDivKRes
 import Risch.AlgC.M2.RB.ResDivKSpec
+import Risch.AlgC.M2.RB.PrinKDefs
+import Risch.AlgC.M2.RB.PrinKBasis
 import Risch.AlgC.M2.RB.ResListedK
 
 /-!
