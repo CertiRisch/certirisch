@@ -111,4 +111,105 @@ lemma avgP_conj (g : Ω ≃ₐ[ℚ] Ω) (ρ x : Ω) : g (avgP Ω ρ x) = avgP Ω
     simp only [AlgEquiv.mul_apply]
     rw [← AlgEquiv.mul_apply g⁻¹, inv_mul_cancel, AlgEquiv.one_apply]
 
+
+/-! ### `Q = Σ_{ρ nonlinear} P_ρ` is invertible on `V` -/
+
+section Q
+
+variable (S : Set Ω) (NL : Finset Ω)
+
+/-- `Q x = Σ_{ρ ∈ NL} P_ρ x`. -/
+noncomputable def opQ (x : Ω) : Ω := ∑ ρ ∈ NL, avgP Ω ρ x
+
+lemma formG_avgP_self (ρ x : Ω) : formG Ω (avgP Ω ρ x) x = formG Ω (avgP Ω ρ x) (avgP Ω ρ x) := by
+  conv_lhs => rw [← avgP_idem Ω ρ x]
+  rw [formG_avgP]
+
+lemma formG_self_nonneg (x : Ω) : 0 ≤ formG Ω x x :=
+  Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => mul_self_nonneg _
+
+/-- The `Gal(Ω/ℚ)`-average absorbs a `P_ρ`. -/
+lemma sum_univ_avgP (ρ x : Ω) :
+    ∑ g : Ω ≃ₐ[ℚ] Ω, g (avgP Ω ρ x) = ∑ g : Ω ≃ₐ[ℚ] Ω, g x := by
+  rw [avgP_eq_stab]
+  simp only [show ∀ g : Ω ≃ₐ[ℚ] Ω, g ((((stab Ω ρ).card : ℚ)⁻¹) • ∑ h ∈ stab Ω ρ, h x) =
+      (((stab Ω ρ).card : ℚ)⁻¹) • g (∑ h ∈ stab Ω ρ, h x) from fun g => g.toLinearEquiv.map_smul _ _,
+    map_sum, ← Finset.smul_sum]
+  rw [Finset.sum_comm]
+  have : ∀ h ∈ stab Ω ρ, ∑ g : Ω ≃ₐ[ℚ] Ω, g (h x) = ∑ g : Ω ≃ₐ[ℚ] Ω, g x := fun h _ =>
+    Fintype.sum_equiv (Equiv.mulRight h) _ _ fun g => rfl
+  rw [Finset.sum_congr rfl this, Finset.sum_const, ← Nat.cast_smul_eq_nsmul ℚ, smul_smul,
+    inv_mul_cancel₀ (by exact_mod_cast (Finset.card_pos.2 ⟨1, (mem_stab Ω ρ 1).2 rfl⟩).ne'), one_smul]
+
+/-- **`Q` is injective on `V`.** -/
+lemma opQ_inj (hrat : ∀ s ∈ S, s ∉ NL → ∀ g : Ω ≃ₐ[ℚ] Ω, g s = s)
+    (hne : NL.Nonempty) (x : Ω) (hx : x ∈ Submodule.span ℚ S) (hQ : opQ Ω NL x = 0) : x = 0 := by
+  classical
+  -- `P_ρ x = 0` for nonlinear `ρ`
+  have hsum : ∑ ρ ∈ NL, formG Ω (avgP Ω ρ x) (avgP Ω ρ x) = 0 := by
+    rw [← Finset.sum_congr rfl (fun ρ _ => formG_avgP_self Ω ρ x), ← formG_sum_left, ← opQ, hQ,
+      formG_zero_left]
+  have hNL : ∀ ρ ∈ NL, avgP Ω ρ x = 0 := fun ρ hρ =>
+    formG_self_eq_zero Ω _ ((Finset.sum_eq_zero_iff_of_nonneg (fun ρ _ => formG_self_nonneg Ω _)).1 hsum ρ hρ)
+  -- and for the rational roots
+  obtain ⟨ρ₀, hρ₀⟩ := hne
+  have hall : ∀ s ∈ S, avgP Ω s x = 0 := by
+    intro s hs
+    by_cases hsN : s ∈ NL
+    · exact hNL s hsN
+    · have hstab : stab Ω s = Finset.univ := by
+        ext g; simp [mem_stab, hrat s hs hsN g]
+      have h1 := sum_univ_avgP Ω ρ₀ x
+      rw [hNL ρ₀ hρ₀] at h1
+      simp only [map_zero, Finset.sum_const_zero] at h1
+      rw [avgP_eq_stab, hstab, ← h1, smul_zero]
+  exact sep_omega Ω S x hx hall
+
+end Q
+
+
+section QInv
+
+variable (S : Set Ω) (NL : Finset Ω)
+variable (hGS : ∀ g : Ω ≃ₐ[ℚ] Ω, ∀ s ∈ S, g s ∈ S) (hGNL : ∀ g : Ω ≃ₐ[ℚ] Ω, ∀ ρ ∈ NL, g ρ ∈ NL)
+
+include hGS in
+lemma galois_mem_span (g : Ω ≃ₐ[ℚ] Ω) (x : Ω) (hx : x ∈ Submodule.span ℚ S) : g x ∈ Submodule.span ℚ S := by
+  induction hx using Submodule.span_induction with
+  | mem y hy => exact Submodule.subset_span (hGS g y hy)
+  | zero => simp
+  | add a b _ _ ha hb => rw [map_add]; exact Submodule.add_mem _ ha hb
+  | smul q a _ ha =>
+    rw [show g (q • a) = q • g a from g.toLinearEquiv.map_smul q a]; exact Submodule.smul_mem _ q ha
+
+include hGS in
+lemma avgP_mem_span (ρ x : Ω) (hx : x ∈ Submodule.span ℚ S) : avgP Ω ρ x ∈ Submodule.span ℚ S := by
+  rw [avgP_eq_stab]
+  exact Submodule.smul_mem _ _ (Submodule.sum_mem _ fun h _ => galois_mem_span Ω S hGS h x hx)
+
+include hGS in
+lemma opQ_mem_span (x : Ω) (hx : x ∈ Submodule.span ℚ S) : opQ Ω NL x ∈ Submodule.span ℚ S :=
+  Submodule.sum_mem _ fun ρ _ => avgP_mem_span Ω S hGS ρ x hx
+
+include hGNL in
+/-- `Q` commutes with `Gal(Ω/ℚ)`. -/
+lemma opQ_conj (g : Ω ≃ₐ[ℚ] Ω) (x : Ω) : g (opQ Ω NL x) = opQ Ω NL (g x) := by
+  rw [opQ, map_sum, opQ]
+  refine Finset.sum_nbij' (fun ρ => g ρ) (fun ρ => g⁻¹ ρ) ?_ ?_ ?_ ?_ ?_
+  · intro ρ hρ; exact hGNL g ρ hρ
+  · intro ρ hρ; exact hGNL g⁻¹ ρ hρ
+  · intro ρ _; rw [← AlgEquiv.mul_apply, inv_mul_cancel, AlgEquiv.one_apply]
+  · intro ρ _; rw [← AlgEquiv.mul_apply, mul_inv_cancel, AlgEquiv.one_apply]
+  · intro ρ _; exact avgP_conj Ω g ρ x
+
+/-- `Q` on `V`. -/
+noncomputable def opQV : Submodule.span ℚ S →ₗ[ℚ] Submodule.span ℚ S where
+  toFun v := ⟨opQ Ω NL v, opQ_mem_span Ω S NL hGS v v.2⟩
+  map_add' a b := Subtype.ext (by
+    simp only [Submodule.coe_add, opQ, ← Finset.sum_add_distrib, avgP_add])
+  map_smul' q a := Subtype.ext (by
+    simp only [Submodule.coe_smul, opQ, Finset.smul_sum, avgP_smul, RingHom.id_apply])
+
+end QInv
+
 end Risch.AlgC.M2
