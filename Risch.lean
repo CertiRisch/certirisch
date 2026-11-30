@@ -1225,6 +1225,8 @@ import Risch.AlgC.M2.RB.PrimeRB
 import Risch.AlgC.M2.RB.ChainK
 import Risch.AlgC.M2.RB.ResDivK
 import Risch.AlgC.M2.RB.ResDivKBasic
+import Risch.AlgC.M2.RB.ResDivKSupp
+import Risch.AlgC.M2.RB.ResListedK
 
 /-!
 # Risch: a verified integration procedure
