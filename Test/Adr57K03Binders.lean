@@ -33,6 +33,9 @@ import Risch.AlgC.M2.TorBK
 import Risch.AlgC.M2.Under
 import Risch.AlgC.M2.ValPow
 import Risch.AlgC.M2.Wronskian
+import Risch.AlgC.M2.RB.Answer
+import Risch.AlgC.M2.RB.RatPart
+import Risch.AlgC.M2.RB.Sanity
 import Risch.G5.K.CompMults
 import Risch.G5.K.CompleteDefs
 import Risch.G5.K.CompleteBasic
@@ -231,6 +234,33 @@ partial def hasMapBinder (e : Expr) : Bool :=
 
 /-- The binder theorems, with their D-4 class (build notes, class σ table; D-4's A, B, E, O). -/
 def expectedBinders : List (Name × String) := [
+  -- ADR 0058 part B B1 (Risch.AlgC.M2, RB/; proposed for the lead's sign-off): G, each binds only a
+  -- realization's `[Algebra Ck L]` (no ring map)
+  (`Risch.AlgC.M2.CompleteOn2.sound, "G"),
+  (`Risch.AlgC.M2.S_eval_ne, "G"),
+  (`Risch.AlgC.M2.algReal_x_ne_const, "G"),
+  (`Risch.AlgC.M2.algebraMap_rat, "G"),
+  (`Risch.AlgC.M2.blockVal_logs, "G"),
+  (`Risch.AlgC.M2.blockVal_root, "G"),
+  (`Risch.AlgC.M2.ev0_D, "G"),
+  (`Risch.AlgC.M2.ev0_apply, "G"),
+  (`Risch.AlgC.M2.ev0_x, "G"),
+  (`Risch.AlgC.M2.eval_ratV2, "G"),
+  (`Risch.AlgC.M2.eval_zPolyAElt, "G"),
+  (`Risch.AlgC.M2.eval_zPolyAElt_C, "G"),
+  (`Risch.AlgC.M2.exists_algReal, "G"),
+  (`Risch.AlgC.M2.g0Val_ev0, "G"),
+  (`Risch.AlgC.M2.holds2_integral_explicit, "G"),
+  (`Risch.AlgC.M2.holds2_sqrt2, "G"),
+  (`Risch.AlgC.M2.kx_ratV2_den, "G"),
+  (`Risch.AlgC.M2.kx_zcols, "G"),
+  (`Risch.AlgC.M2.ratLd2_val, "G"),
+  (`Risch.AlgC.M2.ratPart2_sound, "G"),
+  (`Risch.AlgC.M2.toR2_holds, "G"),
+  (`Risch.AlgC.M2.vx_eq_sum, "G"),
+  (`Risch.AlgC.M2.vx_hom, "G"),
+  (`Risch.AlgC.M2.vx_mul, "G"),
+  (`Risch.AlgC.M2.vx_prod, "G"),
   -- ADR 0058 part A S3 (Risch.AlgC.M2.*; classes signed off by the lead, 2026-11-30, class X new): σ (the realized or
   -- reading embedding K →+* ℚ_p), X (FF C →+* FF D with its agreement on x, y or on ℚ(x) stated: bcMap's
   -- uniqueness, ψ extending ratBC), E (expansions), G (generic in the map: embeddings into an algebraically

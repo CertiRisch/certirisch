@@ -70,7 +70,7 @@ section Holds
 variable {Ck L : Type u} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L]
   [Differential L] [Algebra Ck L] [CharZero L]
 
-lemma algReal_x_ne_const (R : AlgReal inp Ck L) (c : Ck) : R.x - algebraMap Ck L c ≠ 0 := by
+lemma algReal_x_ne_const {inp : AlgInput} (R : AlgReal inp Ck L) (c : Ck) : R.x - algebraMap Ck L c ≠ 0 := by
   intro h
   have h1 := congrArg (fun z : L => z′) h
   simp only [Derivation.map_sub, R.x_deriv, R.const, sub_zero, Derivation.map_zero] at h1
