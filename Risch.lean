@@ -1179,6 +1179,7 @@ import Risch.AlgC.M2.Run
 import Risch.AlgC.M2.CheckBC
 import Risch.AlgC.M2.ExpBC
 import Risch.AlgC.M2.FibreW
+import Risch.AlgC.M2.PointsW
 
 /-!
 # Risch: a verified integration procedure
