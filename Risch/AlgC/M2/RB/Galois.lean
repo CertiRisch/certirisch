@@ -143,4 +143,62 @@ theorem avgOver_galois (ρ x : Ω) :
 
 end FactA
 
+
+/-! ### A positive-definite form invariant under `Gal(Ω/ℚ)` -/
+
+section Form
+
+variable (Ω : IntermediateField ℚ Ck) [FiniteDimensional ℚ Ω] [IsGalois ℚ Ω]
+
+/-- The coordinate dot product of `Ω`'s standard basis. -/
+noncomputable def form0 (x y : Ω) : ℚ :=
+  ∑ i, (Module.finBasis ℚ Ω).repr x i * (Module.finBasis ℚ Ω).repr y i
+
+/-- Its average over `Gal(Ω/ℚ)`. -/
+noncomputable def formG (x y : Ω) : ℚ := ∑ g : Ω ≃ₐ[ℚ] Ω, form0 Ω (g x) (g y)
+
+lemma form0_add_left (x x' y : Ω) : form0 Ω (x + x') y = form0 Ω x y + form0 Ω x' y := by
+  simp only [form0, map_add, Finsupp.add_apply, add_mul, Finset.sum_add_distrib]
+
+lemma form0_smul_left (q : ℚ) (x y : Ω) : form0 Ω (q • x) y = q * form0 Ω x y := by
+  simp only [form0, map_smul, Finsupp.smul_apply, smul_eq_mul, Finset.mul_sum, mul_assoc]
+
+lemma form0_comm (x y : Ω) : form0 Ω x y = form0 Ω y x := by
+  simp only [form0, mul_comm]
+
+lemma formG_add_left (x x' y : Ω) : formG Ω (x + x') y = formG Ω x y + formG Ω x' y := by
+  simp only [formG, map_add, form0_add_left, Finset.sum_add_distrib]
+
+lemma formG_smul_left (q : ℚ) (x y : Ω) : formG Ω (q • x) y = q * formG Ω x y := by
+  simp only [formG, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun g _ => ?_
+  rw [show g (q • x) = q • g x from g.toLinearEquiv.map_smul q x, form0_smul_left]
+
+lemma formG_comm (x y : Ω) : formG Ω x y = formG Ω y x := by
+  simp only [formG, form0_comm]
+
+lemma formG_sum_left {ι : Type*} (s : Finset ι) (f : ι → Ω) (y : Ω) :
+    formG Ω (∑ i ∈ s, f i) y = ∑ i ∈ s, formG Ω (f i) y := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp [formG, form0]
+  | insert a s ha ih => rw [Finset.sum_insert ha, formG_add_left, ih, Finset.sum_insert ha]
+
+/-- Invariance under `Gal(Ω/ℚ)`. -/
+lemma formG_inv (h : Ω ≃ₐ[ℚ] Ω) (x y : Ω) : formG Ω (h x) (h y) = formG Ω x y := by
+  unfold formG
+  exact Fintype.sum_equiv (Equiv.mulRight h) _ _ (fun g => rfl)
+
+lemma formG_self_eq_zero (x : Ω) (h : formG Ω x x = 0) : x = 0 := by
+  have hnn : ∀ g : Ω ≃ₐ[ℚ] Ω, 0 ≤ form0 Ω (g x) (g x) := fun g =>
+    Finset.sum_nonneg fun i _ => mul_self_nonneg _
+  have h1 := (Finset.sum_eq_zero_iff_of_nonneg (fun g _ => hnn g)).1 h 1 (Finset.mem_univ _)
+  simp only [AlgEquiv.one_apply, form0] at h1
+  have h2 := (Finset.sum_eq_zero_iff_of_nonneg (fun i _ => mul_self_nonneg _)).1 h1
+  have hrepr : (Module.finBasis ℚ Ω).repr x = 0 := by
+    ext i; simpa using h2 i (Finset.mem_univ _)
+  simpa using congrArg (Module.finBasis ℚ Ω).repr.symm hrepr
+
+end Form
+
 end Risch.AlgC.M2
