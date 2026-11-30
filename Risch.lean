@@ -1220,6 +1220,7 @@ import Risch.AlgC.M2.RB.OrdKThm
 import Risch.AlgC.M2.RB.OrdKFrob
 import Risch.AlgC.M2.RB.OrdKGeoC
 import Risch.AlgC.M2.RB.OrdKComplete
+import Risch.AlgC.M2.RB.BoundNF
 
 /-!
 # Risch: a verified integration procedure
