@@ -84,4 +84,9 @@ def supportNK (F : FactorDeliverable) (P : CompPoly.Extension.ExtensionParams �
 
 end Defs
 
+open Risch.AlgC.M1 in
+/-- **M2-D25b (new; review 2's H-2: `precN` over `K`).** Milestone 1's `precN` verbatim: it reads only
+`n` and the multiplicities, so no `K` version is needed; named for the chain's texts. -/
+abbrev precNK (n : ℕ) (m : Mults) : ℕ := precN n m
+
 end Risch.AlgC.M2
