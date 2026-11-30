@@ -1163,6 +1163,7 @@ import Risch.AlgC.M2.Eval
 import Risch.AlgC.M2.Normal
 import Risch.AlgC.M2.NonWeier
 import Risch.AlgC.M2.BCMap
+import Risch.AlgC.M2.FinSupp
 
 /-!
 # Risch: a verified integration procedure
