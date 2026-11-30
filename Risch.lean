@@ -1183,6 +1183,9 @@ import Risch.AlgC.M2.PointsW
 import Risch.AlgC.M2.LocalBC
 import Risch.AlgC.M2.Descent
 import Risch.AlgC.M2.B2
+import Risch.AlgC.M2.B3
+import Risch.AlgC.M2.TorA
+import Risch.AlgC.M2.RunA
 
 /-!
 # Risch: a verified integration procedure
