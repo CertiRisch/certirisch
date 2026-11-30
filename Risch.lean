@@ -1177,6 +1177,7 @@ import Risch.AlgC.M2.Points
 import Risch.AlgC.M2.ServicePrime
 import Risch.AlgC.M2.Run
 import Risch.AlgC.M2.CheckBC
+import Risch.AlgC.M2.ExpBC
 
 /-!
 # Risch: a verified integration procedure
