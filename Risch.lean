@@ -1190,6 +1190,22 @@ import Risch.AlgC.M2.RunA
 import Risch.AlgC.M2.RB.Answer
 import Risch.AlgC.M2.RB.RatPart
 import Risch.AlgC.M2.RB.Sanity
+import Risch.AlgC.M2.RB.Avg
+import Risch.AlgC.M2.RB.ResFactors
+import Risch.AlgC.M2.RB.Psi
+import Risch.AlgC.M2.RB.PsGen
+import Risch.AlgC.M2.RB.NFEmb
+import Risch.AlgC.M2.RB.PsiSem
+import Risch.AlgC.M2.RB.PsiBlock
+import Risch.AlgC.M2.RB.PsiTrace
+import Risch.AlgC.M2.RB.PsiFactor
+import Risch.AlgC.M2.RB.PsiRow
+import Risch.AlgC.M2.RB.PsiRowQ
+import Risch.AlgC.M2.RB.PsiSys
+import Risch.AlgC.M2.RB.PsiSound
+import Risch.AlgC.M2.RB.Galois
+import Risch.AlgC.M2.RB.Recon
+import Risch.AlgC.M2.RB.PsiOf
 
 /-!
 # Risch: a verified integration procedure
