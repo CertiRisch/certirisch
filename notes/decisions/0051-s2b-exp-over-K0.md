@@ -157,8 +157,9 @@ the tower builder replaces `buildS`.
 - `Draft.lean` (711 lines): Parts A, B and C, with every definition and statement. It compiles
   against `main` (`dd4aaca4`, plus TB-S9's branch, which adds only `Risch/TB/Instance.lean`)
   under the 16 GB scope. It has 14 `sorry`s, all of them goals named below.
-- `TestsA_body.lean`, `TestsB_body.lean`, `TestsC_body.lean` (205 lines): `#guard`s appended to the
-  draft. Every guard passes. The negative control appends false guards, and each fails with "did
+- `TestsA_body.lean`, `TestsB_body.lean`, `TestsC_body.lean` (205 lines): 70 `#guard`s (29, 27, 14)
+  appended to the draft. Every guard passes. (Commit `c05b084a`'s message says 83: wrong; 70 is the
+  count, `grep -c '^#guard'`.) The negative control appends false guards, and each fails with "did
   not evaluate to `true`" (`NegA.lean` and `NegB.lean` in scratch).
 - `mutants.json` and `mutants.out`: the shared harness (item 8).
 
