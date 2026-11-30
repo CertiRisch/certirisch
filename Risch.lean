@@ -1203,6 +1203,7 @@ import Risch.AlgC.M2.RB.PsiRow
 import Risch.AlgC.M2.RB.PsiRowQ
 import Risch.AlgC.M2.RB.PsiSys
 import Risch.AlgC.M2.RB.PsiSound
+import Risch.AlgC.M2.RB.Galois
 
 /-!
 # Risch: a verified integration procedure
