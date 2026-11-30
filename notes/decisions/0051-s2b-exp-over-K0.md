@@ -770,3 +770,37 @@ constant field. So (c) is not needed. v2 will:
 3. re-estimate with W-2's figures, and propose triggers.
 
 This waits for the v1 review's findings.
+
+### The lead's decision on the W spike (2026-11-29), verbatim
+
+> Decision W: route (a) confirmed by the spike; (c) is not needed.
+> For v2, after the v1 review's findings: fix C-S1 (integral answers
+> unconditional via CertInA's hypothesis form; notElementary on ranGen
+> stated conditional on independence, the Schanuel boundary, with
+> narrowing recorded for a later ADR); fold in the notFree route (the
+> ledger relation computed and checked, whole-number relations
+> substituted, the split f = Σ αⁱ fᵢ for σ^p = β, irreducibility via
+> X_pow_sub_C_irreducible_of_prime with a rational-point certificate).
+> Replace the single 14,000 trigger with per-stage triggers from each
+> stage's own estimate (framework, Part A integrality, the exp run, the
+> notFree half last), each stage gated, with checkpoints. v2 waits for
+> the review.
+
+**v2's work list** (after the v1 review's findings):
+
+1. **C-S1 fixed.**
+   - `integral` answers become unconditional through `CertInA`'s subring hypothesis form.
+   - `notElementary` on `ranGen` is stated as conditional on independence (the Schanuel
+     boundary).
+   - Narrowing that condition is recorded as a later ADR's.
+2. **The `notFree` route folded into Part C** (W-2):
+   - the ledger relation, computed and checked;
+   - whole-number relations substituted;
+   - the split `f = Σ αⁱ fᵢ` for `σ^p = β`;
+   - irreducibility by `X_pow_sub_C_irreducible_of_prime`, with a rational-point certificate.
+3. **Per-stage triggers**, each from that stage's own estimate. Every stage is gated, with
+   checkpoints. The order: the framework, Part A's integrality, the exp run, the `notFree` half
+   last. They replace v1.7's single total trigger.
+4. **The review's findings resolved**, each in a resolutions table.
+
+Decision C-S2c (option (c)'s weaker headline) is withdrawn at v2.
