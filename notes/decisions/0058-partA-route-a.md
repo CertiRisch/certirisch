@@ -1,7 +1,8 @@
 # ADR 0058 part A: Milestone 2, route (a): TD-S without a rational base point
 
 - **Status:** **signed off** (lead, 2026-11-28, §9f), as **A-v3**, with **amendment A1** (S3's T7
-  stop: `hK` in `torsion_iff_red_bK`; lead, 2026-11-29, §9g): A-v2 with the confirmation's
+  stop: `hK` in `torsion_iff_red_bK`; lead, 2026-11-29, §9g) and **amendment A2** (`SuppFacts` in place
+  of `checkSuppK` in `torsion_iff_red_bK` and B2; lead, 2026-11-29, §9h): A-v2 with the confirmation's
   M-A1, M-A2 (two hypotheses), M-A3 (step a3's `K`-side lemma and bridges, §3.6), L-A1, L-A2.
   (A-v2 was the draft for the lead's short confirmation.)
   Split from ADR 0058 v1 (`e82679e5`) on the lead's decision of 2026-11-28 (§9c), after the
@@ -475,6 +476,35 @@ declarations above, estimate 2,500–4,700 `K` lines.
 > re-scan, delete the theorems whose only hits were comments or
 > substring matches, and continue S5.
 
+### 9h. Amendment A2 (S3's second T7 stop, 2026-11-29): `SuppFacts` for the `K`-support
+
+**The stop.** B2 `exists_checkedK_divBC` concluded `checkSuppK … = true`, which includes `checkMax`'s
+Round-2 conditions (c2)–(c5) (trace matrix, discriminant, Smith witnesses, the `p`-radical) over
+`K = NF P`, and `checkMaxAt C.atInf` likewise. No completeness theorem for `checkMax` exists, over ℚ or
+`K`: milestone 1 avoided it by design (ADR 0054 review H-1 option (a): `checkSuppP`, the closed-form
+bases with (c0)–(c1) and the span equality M1-S4). §3.6 priced B2 on place-witness completeness only.
+`torsion_iff_red_bK` reads its `hs` only through `checkSupp_facts`, i.e. as `SuppFacts`.
+
+**The lead's decision (2026-11-29), verbatim:**
+
+> Decision (A), signed off: amend torsion_iff_red_bK's hypothesis hs
+> and B2's (exists_checkedK_divBC) first conjunct from checkSuppK … =
+> true to SuppFacts S C B mc Bi mci s (record as an ADR 0058 part A
+> amendment; torsion_iff_red_bK's proof changes by one line). Port to K
+> M1's powB_span and checkC01_mcPow / checkC01_mcInf for B2's closed-form
+> bases. Also: fix check_k_hyps to read every signed K text's label (M2
+> amendments included, not only K0-), with a control showing it catches
+> a dropped hypothesis in an M2 text; re-run it on part A's amended
+> texts. Continue B2, B3, M2-S7, then torsion_iff_red_a, integrateA,
+> integrateA_eq, completeOn_A; stop for trust-base sign-off before the
+> gate.
+
+**The amendment.** In A.6, `torsion_iff_red_bK`'s `hs` is `Risch.GC.K.SuppFacts S C B mc Bi mci s`
+(was `checkSuppK … = true`; the old form implies the new by `checkSupp_facts`, so the lemma is more
+general), and B2's first conjunct is `Risch.GC.K.SuppFacts S (C.baseChange (NF P)) B mc Bi mci sK`.
+B2 is built with the closed-form bases over `K` (`powBK`, and `K` ports of M1's `powB_span`,
+`checkC01_mcPow`, `checkC01_mcInf`). No other text changes.
+
 ### 9g. Amendment A1 (S3's T7 stop, 2026-11-29): `hK` in `torsion_iff_red_bK`
 
 **The stop.** S3 builds M1-S12ᵇK `torsion_iff_red_bK` by M1-S12ᵇ's proof over `K` through S2's ports.
@@ -947,7 +977,7 @@ theorem torsion_iff_red_bK (hK : Algebra.IsAlgebraic ℚ K) (S : IrrCertSystem K
       ∃ L, Risch.GC.K.leftInvPK R L (Risch.GC.K.taylorMK C.n f xA yA d) d = true)
     (B : Risch.GC.OrderBasis K) (mc : Risch.GC.MaxCert K) (Bi : Risch.GC.OrderBasis K)
     (mci : Risch.GC.MaxCert K) (s : Risch.GC.K.WSuppK K W)
-    (hs : Risch.GC.K.checkSuppK S C B mc Bi mci s = true) (m : Mults)
+    (hs : Risch.GC.K.SuppFacts S C B mc Bi mci s) (m : Mults)
     (hm : Risch.GC.K.checkMults s m = true) (hdeg : degWK s m = 0)
     (D : Risch.GC.K.Divisor C) (hD : ⇑D = Risch.GC.K.wdivFun C s m) (N : ℕ) (hN : 1 ≤ N)
     (hred : LinEqK C.n (Risch.G5.K.redPolyσ σ (CPolynomial.toPoly f))
@@ -978,7 +1008,7 @@ theorem exists_checkedK_divBC {W : Type} [Inhabited W] (P : CompPoly.Extension.E
     ∃ (B : Risch.GC.OrderBasis (Risch.NumField.NF P)) (mc : Risch.GC.MaxCert (Risch.NumField.NF P))
       (Bi : Risch.GC.OrderBasis (Risch.NumField.NF P)) (mci : Risch.GC.MaxCert (Risch.NumField.NF P))
       (sK : Risch.GC.K.WSuppK (Risch.NumField.NF P) W) (mK : Mults),
-      Risch.GC.K.checkSuppK S (C.baseChange (Risch.NumField.NF P)) B mc Bi mci sK = true ∧
+      Risch.GC.K.SuppFacts S (C.baseChange (Risch.NumField.NF P)) B mc Bi mci sK ∧
       Risch.GC.K.checkMults sK mK = true ∧ degWK sK mK = 0 ∧
       ⇑(divBC (Risch.NumField.NF P) C D) = Risch.GC.K.wdivFun (C.baseChange (Risch.NumField.NF P)) sK mK := by
   sorry

@@ -65,7 +65,7 @@ theorem torsion_iff_red_bK (hK : Algebra.IsAlgebraic ℚ K) (S : IrrCertSystem K
       ∃ L, Risch.GC.K.leftInvPK R L (Risch.GC.K.taylorMK C.n f xA yA d) d = true)
     (B : Risch.GC.OrderBasis K) (mc : Risch.GC.MaxCert K) (Bi : Risch.GC.OrderBasis K)
     (mci : Risch.GC.MaxCert K) (s : Risch.GC.K.WSuppK K W)
-    (hs : Risch.GC.K.checkSuppK S C B mc Bi mci s = true) (m : Mults)
+    (hs : Risch.GC.K.SuppFacts S C B mc Bi mci s) (m : Mults)
     (hm : Risch.GC.K.checkMults s m = true) (hdeg : degWK s m = 0)
     (D : Risch.GC.K.Divisor C) (hD : ⇑D = Risch.GC.K.wdivFun C s m) (N : ℕ) (hN : 1 ≤ N)
     (hred : LinEqK C.n (Risch.G5.K.redPolyσ σ (CPolynomial.toPoly f))
@@ -87,7 +87,7 @@ theorem torsion_iff_red_bK (hK : Algebra.IsAlgebraic ℚ K) (S : IrrCertSystem K
       exact zero_ne_one this
     set mc' := mcTake C.n mc
     have hsF : Risch.GC.K.SuppFacts S C B mc' Bi mci s :=
-      suppFacts_mcTake (Risch.GC.K.checkSupp_facts (S := S) (C := C) hs)
+      suppFacts_mcTake hs
     have hdeg₀ : degK (Risch.G5.K.redDivσ σ C f D) = 0 := by
       rw [redDiv_deg_of σ C f hf gw hgw hgcd B mc' Bi mci s m hsF hm D (fun v => congrFun hD v)]
       simpa [degWK] using hdeg
