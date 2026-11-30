@@ -1217,6 +1217,9 @@ import Risch.AlgC.M2.RB.OrdKMain
 import Risch.AlgC.M2.RB.OrdKSound
 import Risch.AlgC.M2.RB.OrdKFib
 import Risch.AlgC.M2.RB.OrdKThm
+import Risch.AlgC.M2.RB.OrdKFrob
+import Risch.AlgC.M2.RB.OrdKGeoC
+import Risch.AlgC.M2.RB.OrdKComplete
 
 /-!
 # Risch: a verified integration procedure
