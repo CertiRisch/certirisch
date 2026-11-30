@@ -1,6 +1,8 @@
 # ADR 0058 part B: Milestone 2: number-field residues (R-B)
 
-- **Status:** **draft v3** (2026-11-30, documentation only), for the lead's confirmation. v3 answers
+- **Status:** **v3, signed off** by the lead (2026-11-30), after a confirmation review
+  (`notes/reviews/2026-11-30-adr58b-v3.md`), with four items folded in before merging (§11f). Earlier:
+  **draft v3** (2026-11-30, documentation only), for the lead's confirmation. v3 answers
   review 2 (of v2: `notes/reviews/2026-11-30-adr58b.md`), every finding as the lead decided (§11b,
   §0). Not signed off. v2's status, kept:
 - **v2** (2026-11-30) answered the review of v1 (`notes/reviews/2026-11-28-adr58.md`; findings H-1, H-2, M-1, M-4–M-6, L-1, L-2,
@@ -56,7 +58,7 @@ Review 2: `~/scratch/review-adr58b/REPORT.md` (copied, with the provenance check
 | H-1 (linear residue factors next to nonlinear ones have no chain) | `checkPsi` (M2-D11c) requires every linear factor's map `0` when some factor is nonlinear; `psiOf` (M2-D11d) zeroes those columns (`linCols`); M2-S12 (existence) now gives zero linear maps (§4.4: a rational root lies in every `W_ρ`); **M2-S12c `checkPsi_linear_zero`**; `logBlocks` (M2-D17), M2-S17's `hu` and the torsion tests (M2-S16) range over nonlinear factors only. Failure-site row "linear factors' divisors read as milestone 1's"; degenerate rows (all linear; mixed); guards: 1595's zero-linear reconstruction (`[[0], [1 + 3z, 0], [0, 2z/3, 0], [0]]`, the review's) and its negative control, `psiOf` on 1595 and on `1, √2, 1 ± √2`, v2's nonzero-linear `ψ` now rejected. Mutants T40–T42 |
 | H-2 (precision link; the prime's spec; D1's `σ`-extension) | **M2-D25 `supportNK`**, **M2-D25b `precNK`** (M1's `precN`), **M2-S11Ka `precPK_supportNK`**, **M2-S11Kb `wdivFunK_fibreOfNK`** (with the `SuppFacts` transfer); `checkMults_smul` over `K` is built (`Risch.GC.K.checkMults_scaleM`). **M2-S22b `primeOfRB_spec`** (as part A's `primeOfA_spec`: `B < p`, prime, `primeOKB`, the degree-1 test, and at `nfAt P p` a realizing `σ`, `goodRed5K`, `pIntK x₀`, `pUnitK y₀`, `leftInvPK`). **M2-S20** strengthened (every `σ` with `Yⁿ − a` split in `ℚ_p` extends to `σ'` on the compositum, `σ'(ι₂ α)ⁿ = a`), **M2-D26 `degOneOfσ`**, **M2-S20b `tdsHyps_compositum`** (TD-S's hypotheses over `K'` at `(x₀, ι₂ α)`). The H-1 tail: L-3 |
 | M-1 (K texts short of `superM1`) | `ordRedK_sound`, `ordRedK_complete`, `prinOfK_spec`, `hint_sepRed_of_boundNF`: `(C₀ : Curve) (hS : superM1 C₀ = true) (hC : C = C₀.baseChange K)` (the call sites' shape; chosen over `hgcd`/`hg`, which are `inScope5`, because `superM1` is `inScope5` and `sqfreeQ T`, and the ℚ originals take it whole). `check_k_hyps.py` extended (implied facts; candidates by dropping `K` per name segment); control: on v2 it reports M-1 (§9.9) |
-| M-2 (`divBCK` unpinned) | **M2-S7Kc `divBCK_spec`** (`divBCK D Q' = e·D(Q)` over a place `Q` with index `e`), **M2-S7Kd `exists_place_overK`**; failure-site row "`divBCK` vacuous" |
+| M-2 (`divBCK` unpinned) | **M2-S7Kc `divBCK_spec`** (`divBCK D Q' = e·D(Q)` over a place `Q` with index `e`), **M2-S7Kd `exists_place_overK`**, and (folded in at sign-off, the confirmation's nit) **M2-S7Ke `exists_bcMapK`**: the map `ιF` they quantify over exists, so the pin is unconditional; failure-site row "`divBCK` vacuous" |
 | M-3 (prime test and search) | M2-S22b (H-2); guards: `primeOKRB` at `ℚ(√2)` passes at 7, 17, 23, 31, 41, 47 only below 60 (degree-1 primes, `p ≡ ±1 mod 8`), fails at 5, 13 where `primeOKB` passes (X4); the search from `B = 7` answers 17, not 7 (X5); failure-site row |
 | M-4 (H-1's content untested) | guards: `1/(x² − 2)`'s block argument `x − 4z`; `1/((x − 1)(x² − 2))` (`iL`): `v₀ = 0`, rational log `(−1, x − 1)` and block `z² − z + 1/8` with argument `x + 2 − 4z`, `solveRest2` answers. X1–X5, X10 are T30–T34, T39 (caught); X6–X8 (T35–T37) listed as required by M2-S23 and M2-S11K/S11Ka; X9 (T38) equivalent |
 | L-1 (`E ∉ End_G(V)`) | §4.4 and M2-S12's text: `ψᵢ` restricted to `W_ρ = V^{H_ρ}`; then `E ∈ End_G(V)` |
@@ -388,7 +390,7 @@ lines in `Risch/AlgC/M2/` for S3, against 7,300–19,300. Part B's stages:
 | **B2** | the averaging maps and the reconstruction: M2-S8a/b, S11 (L-7), S12 (with v3's restriction to `W_ρ`, review 2's L-1), S12a/b/c, sanity tests; `checkPsi`/`psiOf` (written: Appendix A). **Before B3** (review 2's L-2): time an `ordRedK` proxy (part A's built K-side reduction) on one sextic corpus entry, and report it against T11 | 1,500–3,500 | Mathlib's trace and Galois API; my estimate, unverified |
 | **B3** | the residue chain over `Kᵢ`: M2-S21, S9, S19K + `resDivNF`, S25K, S16, `ordRedK` + S10K/S10sK, `supportNK` + S11Ka/S11Kb (v3), `prinOfK` + S11K, M2-D21–D24 + S23, the R-B prime M2-S22, S22b (v3) | 7,000–13,200 (+ 600–1,130 if fibres over `Kᵢ` need F2 beyond what it does: R11) | the walk (§5), which counted the precision links' ℚ originals (review 2) |
 | **B4** | the run: `logBlocks` + M2-S17, `remBlocks` + M2-S18 (a trace, as GI5b's `ldTrace`), `resBranch2` (both residue paths: R-B, and the rational-residue path with `ratPart2`'s tail, `iB`: review 2's L-3), `integrateM2`, M2-S13, M2-S1 | 2,000–4,500 | M1's run files (`RunM1`…`RunNERem`, 1,223 lines) and part A's `Run`/`RunA` ×1.5–3 |
-| **B5** | D1: M2-S20, M2-S20b, `degOneOfσ` (v3), `divBCK` + M2-S7K, S7Kc, S7Kd (v3), M2-S7Kb, M2-S22a | 1,900–3,200 | part A's base change and descent chain (1,594 lines) ×1–1.5, plus the prime 300–800 |
+| **B5** | D1: M2-S20, M2-S20b, `degOneOfσ` (v3), `divBCK` + M2-S7K, S7Kc, S7Kd, S7Ke (v3), M2-S7Kb, M2-S22a; the one-line lemma `primeOKA` → `(ζ, β)` (M2-S20's hypothesis; the confirmation's nit) | 1,900–3,200 | part A's base change and descent chain (1,594 lines) ×1–1.5, plus the prime 300–800 |
 | **total** | | **≈ 13,000–25,900** | |
 
 **Calibration:** measured builds came in low against their upper estimates (M1g 0.34–0.5, K0-3 ≈ 0.5,
@@ -528,7 +530,7 @@ None.
 | a `K`-side text short of its ℚ original's `superM1` (review 2's M-1) | `ordRedK_sound`, `ordRedK_complete`, `prinOfK_spec`, `hint_sepRed_of_boundNF` |
 | no prime with a degree-1 prime of `Kᵢ` | `exists_primeOKRB`, `exists_primeOKRBA` |
 | the prime test without a degree-1 prime, or its answer without TD-S's hypotheses (review 2's M-3, H-2) | `primeOfRB_spec`, `primeOKRB` |
-| `divBCK` vacuous (review 2's M-2) | `divBCK_spec`, `exists_place_overK` |
+| `divBCK` vacuous (review 2's M-2) | `divBCK_spec`, `exists_place_overK`, `exists_bcMapK` |
 | D1: no prime of the compositum compatible with `Kᵢ`'s, or TD-S's hypotheses missing at `(x₀, ι₂ α)` (review 2's H-2) | `exists_compositum`, `tdsHyps_compositum`, `degOneOfσ` |
 | the log blocks leave residues | `logBlocks_res` |
 | the remainder computed wrongly over ℚ | `gVal_remBlocks` |
@@ -765,15 +767,38 @@ synthetic `[6, 6]`. The lead's decision on review 2, verbatim:
 5. **Q5 (the corpus has no `[6, 6]` entry):** accept the synthetic `[6, 6]` measurement (§4.4) for
    M-1's "[6, 6]"?
 
+### 11f. Sign-off (2026-11-30), verbatim, and the fold-ins
+
+> ADR 0058 part B v3 signed off. Copy the confirmation
+> (~/scratch/review-adr58b/v3/REPORT.md) into notes/reviews/ with the
+> provenance check. Fold in before merging: (1) state the relative ιF's
+> existence (a relative bcMapK, or "∃ ιF with hx, hy, hc") so
+> divBCK_spec's pin is unconditional; (2) record M2-S11Ka's hinf as an
+> obligation on resDivNF's body alone (the raised fibreInfOf precision),
+> beside hfib in §12; (3) relabel the five chain texts to name their ℚ
+> originals in backticks (resDiv_spec, polyInt_of_witBound /
+> sepRed_of_sepBound, primeRun_spec, divBC_spec, exists_place_over) so
+> check_k_hyps checks them, and re-run it; (4) note the primeOKA →
+> (ζ, β) one-line lemma for B5. Merge main into adr58b-v2, then merge
+> part B docs-only under the lock. Then build B1–B2 first (Q3), with the
+> sextic ordRedK timing proxy in B2 before B3; usual triggers; stop for
+> trust-base sign-off before each gate.
+
+And: M-1's form (base change of a `superM1` curve) confirmed; `check_k_hyps.py`'s extension signed off
+(gated on its own).
+
+Fold-ins: (1) **M2-S7Ke `exists_bcMapK`** (Appendix A); (2) §12, beside `hfib`; (3) M2-S19K, M2-S23,
+M2-S22b, M2-S7Kc, M2-S7Kd relabelled, `check_k_hyps` re-run (§12); (4) M2-S20's text and §6's B5 row.
+
 ## 12. Compile record and appendices
 
 **Compile** (v3, 2026-11-30): `cat AppA.lean TestsAll.lean > All.lean; lake env lean All.lean` in
 `~/scratch/wt-adr58s3` (`cf61598d`; `git diff cf61598d origin/main -- Risch Test lakefile.toml
 lake-manifest.json lean-toolchain` is empty: `main` `d0d08709`'s code) under `MemoryMax=16G`: exit
-0, no error, 53 warnings, each `declaration uses 'sorry'` (v2's 45 and v3's eight new statements and
+0, no error, 54 warnings, each `declaration uses 'sorry'` (v2's 45, v3's eight new statements and
 owed bodies: `checkPsi_linear_zero`, `supportNK`, `precPK_supportNK`, `wdivFunK_fibreOfNK`,
-`primeOfRB_spec`, `tdsHyps_compositum`, `divBCK_spec`, `exists_place_overK`); none in Appendix B.
-Every `#guard` passes (9.1 s, peak 4.8 GB). Every Mathlib and repository name of Appendix A therefore
+`primeOfRB_spec`, `tdsHyps_compositum`, `divBCK_spec`, `exists_place_overK`, and the sign-off fold-in
+`exists_bcMapK`); none in Appendix B. Every `#guard` passes (9.1 s, peak 4.8 GB). Every Mathlib and repository name of Appendix A therefore
 exists on the pinned versions (rule 1).
 
 **Failure-site table:** `python3 scripts/check_failure_sites.py <ADR> --section "9.7 Failure-site
@@ -819,6 +844,34 @@ this ADR with that branch's `scripts/check_k_hyps_0058.allow`: exit 0, no report
 exit 0
 ```
 
+**Re-run after the sign-off's relabelling** (fold-in (3): M2-S19K, M2-S23, M2-S22b, M2-S7Kc, M2-S7Kd
+now name `resDiv_spec`, `polyInt_of_witBound` / `sepRed_of_sepBound`, `primeRun_spec`, `divBC_spec`,
+`exists_place_over`; and M2-S7Ke `bcMap`): exit 1, two reports:
+
+```
+MISSING | M2-S23 hint_sepRed_of_boundNF vs polyInt_of_witBound (Risch/AlgC/M1/PrimeB.lean):
+    p : ℕ
+MISSING | M2-S22b primeOfRB_spec vs primeRun_spec (Risch/AlgC/M1/RunRes.lean):
+    T : PQ
+    hT : superF C = some T
+    hex : ∃ fuel, (primeOfB C T (gwOf T) x₀ y₀ B fuel).isSome = true
+2 K text(s) with ℚ binders or implied facts absent from the K text; 53 unchecked
+```
+
+- **M2-S19K** vs `resDiv_spec`: now checked, no report.
+- **M2-S23** vs `polyInt_of_witBound`: `p` is the degree-1 prime `R` realized by `σ` (as `M2-D22 p`). The
+  script reads only the first backticked name; `sepRed_of_sepBound` was compared by hand: every binder
+  carried (`h` as `C₀`, `hS`, `hC`; `p` as `R`; `hs` as `SuppFacts`).
+- **M2-S22b** vs `primeRun_spec`: `T`, `hT` are `f`, `hf`; `hex` (the search answers) is implied by the
+  K text's `hp : primeOfRB … = some p`, the answer itself.
+- **Proposed allow entries** (four, for `scripts/check_k_hyps_0058.allow`: a trust-base file, so for
+  the lead's sign-off before its gate; not on the signed branch `check-k-hyps-implied`, which was
+  already gating): `M2-S23 p`, `M2-S22b T`, `M2-S22b hT`, `M2-S22b hex`, with the reasons above.
+- **M2-S7Kc, S7Kd, S7Ke stay unchecked:** their originals (`divBC_spec`, `exists_place_over`, `bcMap`)
+  are in `Risch/AlgC/M2/`, which the script excludes by design (so new texts are not compared with
+  their own built copies). The confirmation compared M2-S7Kc/S7Kd by hand (`hK'`; `ιF` with `hx`, `hy`,
+  plus `hc` for the constants); M2-S7Ke's hypotheses are `hC`, as `bcMap`'s construction uses.
+
 The control on v2 (`36c924f7`, `main`'s allow file): the old script exits 1 with 6 reports and lists
 `ordRedK_sound`, `ordRedK_complete`, `prinOfK_spec` as unchecked; the new one exits 1 with 11 reports,
 among them:
@@ -836,8 +889,11 @@ that branch's allow file: `DOverK`'s section variables and renamings; `principal
 `hf`, `p` (read by the ℚ original only for its degree, stated as `degWK s m = 0`); the degree-1 prime
 `R` in place of `p` (as part A's `M1-S12ᵇK p`); `m` for `mD`; `prinOfK_spec`'s `h` as `C₀`, `hS`, `hC`;
 and M2-S11Ka/b stated at the call site (`resDivNF`'s support over `inp.C.baseChange Kᵢ`, with `S2`).
-One of them is a joint obligation on two owed bodies: M2-S11Kb's `hfib` (each fibre of `resDivNF`'s
-support is the one `supportNK` rebuilds), owed with B3.
+Two of them are obligations on owed bodies, owed with B3: M2-S11Kb's `hfib`, jointly on two bodies
+(each fibre of `resDivNF`'s support is the one `supportNK` rebuilds); and M2-S11Ka's `hinf`, on
+`resDivNF`'s body alone (the confirmation's nit): `supportNK` keeps `resDivNF`'s fibre at infinity,
+so `precPK`'s clause at infinity must hold for that fibre as built, i.e. `resDivNF` builds it at the
+raised `fibreInfOf` precision (ADR 0054 amendment A).
 
 **Mutation table** (`python3 scripts/mutate_common.py ~/scratch/adr58/v3/mutants.json
 --strict-listings --memory-max 16000`, through `scripts/heavy_run.sh`; the spec is
@@ -1445,7 +1501,7 @@ noncomputable def resDivNF (F : FactorDeliverable) (W : Type) (inp : AlgInput) (
     ℕ × Risch.GC.K.WSuppK (NF (resField inp i)) W × List Mults :=
   sorry
 
-/-- **M2-S19K (new; H-2, M1-S19 over `Kᵢ`).** `resDivNF`'s support satisfies `SuppFacts` (as
+/-- **M2-S19K (new; H-2, `resDiv_spec` (M1-S19) over `Kᵢ`).** `resDivNF`'s support satisfies `SuppFacts` (as
 amended by part A's A2), each coordinate's multiplicities check and have degree `0`, and at every
 `DPlace` over a `Kᵢ`-place `Q` via an embedding `τ` (index `e`), `m·coord_k(π_{τ z}(res)) =
 e·Δ_{i,k}(Q)` (`coord_k` read as `0` past `(resField inp i).d`, which `k < deg Rᵢ` never reaches:
@@ -1591,7 +1647,7 @@ def boundNF (P : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible P.po
   ratBound ((List.range P.d).map (fun k => P.lowerCoeffNat k) ++
     polys.flatMap fun a => (List.range (a.natDegree + 1)).flatMap fun k => crds (a.coeff k))
 
-/-- **M2-S23 (new; sweep: `HintK` and `SepRedK` met by the run).** On a `SuppFacts` support over
+/-- **M2-S23 (new; sweep: `polyInt_of_witBound` / `sepRed_of_sepBound` over `NF P`: `HintK` and `SepRedK` met by the run).** On a `SuppFacts` support over
 `NF P` of the base change of a `superM1` curve (review 2's M-1), past `boundNF`, every degree-1
 prime with `goodRed5K` meets both. -/
 theorem hint_sepRed_of_boundNF (P : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible P.poly)]
@@ -1816,7 +1872,7 @@ theorem exists_primeOKRBA (P : CompPoly.Extension.ExtensionParams ℚ) [Fact (Ir
     ∃ p, B < p ∧ primeOKRBA P C.n f gw x₀ p = true := by
   sorry
 
-/-- **M2-S22b (new; review 2's H-2 and M-3: what the R-B prime gives; part A's `primeOfA_spec`).**
+/-- **M2-S22b (new; `primeRun_spec` over `Kᵢ`, as part A's `primeOfA_spec`; review 2's H-2 and M-3: what the R-B prime gives).**
 An answer of the search with `primeOKRB` (base point `(x₀, y₀)`) is past `B`, prime, passes M1's
 `primeOKB` (D5) and the degree-1 test, and gives TD-S's hypotheses over `Kᵢ = NF P` at the service's
 prime `nfAt P p`: a realizing `σ` (`nfAt_realizes`), `goodRed5K` for the cast data
@@ -1848,8 +1904,10 @@ a number field `NF P'` with embeddings `ι₁` of `NF P` and `ι₂` of `ℚ[Y]/
 theorem), such that every `σ : NF P → ℚ_p` with `Yⁿ − a` split in `ℚ_p` extends to
 `σ' : NF P' → ℚ_p` (`σ' ∘ ι₁ = σ`): the minimal polynomial of `ι₂ α` over `ι₁(NF P)` divides `G`,
 whose roots lie in `ℚ_p`. Then `σ'(ι₂ α)` is an `n`-th root of `a`; which one is covered by part A's
-unit scaling (M2-S20b). Under `primeOKA`, `Yⁿ − a` splits in `ℚ_p` (`p ≡ 1 mod n`, Hensel). The run
-builds neither field (L-6). -/
+unit scaling (M2-S20b). Under `primeOKA`, `Yⁿ − a` splits in `ℚ_p` (`p ≡ 1 mod n`, Hensel): owed as a
+one-line lemma at B5 (`primeOKA` → `(ζ, β)`; part A's built code has both halves inside proofs:
+`exists_hensel_factor` for `β`, the `ζ` at `CertR.lean:368`; the confirmation's nit). The run builds
+neither field (L-6). -/
 theorem exists_compositum (P G : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible P.poly)]
     [Fact (Irreducible G.poly)] (n : ℕ) (hn : 1 ≤ n) (a : ℚ)
     (hG : G.poly ∣ Polynomial.X ^ n - Polynomial.C a) :
@@ -1911,8 +1969,20 @@ theorem principal_of_baseChangeK {K K' : Type} [Field K] [DecidableEq K] [CharZe
     ∃ a, Risch.GC.K.PrincipalRel C D 0 a := by
   sorry
 
-/-- **M2-S7Kc (new; review 2's M-2: `divBCK`'s defining property; part A's M2-S7b `divBC_spec` over
-`K`).** At a `K'`-place `Q'` over the `K`-place `Q` with index `e`, through any map `ιF` of function
+/-- **M2-S7Ke (new; `bcMap` (part A) relative to `K ⊆ K'`; the confirmation's nit: the map that
+M2-S7Kc and M2-S7Kd quantify over exists, so `divBCK_spec`'s pin is unconditional).** With `C'` the
+curve whose coefficients are `C`'s mapped by `ι`, the coefficient map `FF C → FF C'` (`ι` on
+constants, `x ↦ x`, `y ↦ y`). -/
+theorem exists_bcMapK {K K' : Type} [Field K] [DecidableEq K] [CharZero K] [Field K']
+    [DecidableEq K'] [CharZero K'] (ι : K →+* K') (C : Curve K)
+    [Fact (Irreducible C.toPolyK)] (C' : Curve K') [Fact (Irreducible C'.toPolyK)]
+    (hC : C'.n = C.n ∧ C'.low = C.low.map (CPolynomial.mapRingHom ι)) :
+    ∃ ιF : FF C →+* FF C', ιF (xF C) = xF C' ∧ ιF (yF C) = yF C' ∧
+      ∀ c : K, ιF (algebraMap K (FF C) c) = algebraMap K' (FF C') (ι c) := by
+  sorry
+
+/-- **M2-S7Kc (new; `divBC_spec` (part A's M2-S7b) relative to `K ⊆ K'`; review 2's M-2: `divBCK`'s
+defining property).** At a `K'`-place `Q'` over the `K`-place `Q` with index `e`, through any map `ιF` of function
 fields extending `ι` and fixing `x`, `y`: `divBCK D Q' = e·D(Q)`. With M2-S7Kd this pins `divBCK`
 (`divBCK := 0` fails it at any `Q'` over a `Q` with `D(Q) ≠ 0`). -/
 theorem divBCK_spec {K K' : Type} [Field K] [DecidableEq K] [CharZero K] [Field K']
@@ -1926,7 +1996,7 @@ theorem divBCK_spec {K K' : Type} [Field K] [DecidableEq K] [CharZero K] [Field 
     divBCK ι C C' D Q' = (e : ℤ) * D Q := by
   sorry
 
-/-- **M2-S7Kd (new; review 2's M-2: part A's `exists_place_over` relative to `K ⊆ K'`).** Every
+/-- **M2-S7Kd (new; `exists_place_over` (part A) relative to `K ⊆ K'`; review 2's M-2).** Every
 `K'`-place lies over a `K`-place, with an index `e ≥ 1`. -/
 theorem exists_place_overK {K K' : Type} [Field K] [DecidableEq K] [CharZero K] [Field K']
     [DecidableEq K'] [CharZero K'] (hK' : Algebra.IsAlgebraic ℚ K') (ι : K →+* K') (C : Curve K)
