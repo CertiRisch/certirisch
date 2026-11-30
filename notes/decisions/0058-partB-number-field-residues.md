@@ -790,6 +790,25 @@ And: M-1's form (base change of a `superM1` curve) confirmed; `check_k_hyps.py`'
 Fold-ins: (1) **M2-S7Ke `exists_bcMapK`** (Appendix A); (2) §12, beside `hfib`; (3) M2-S19K, M2-S23,
 M2-S22b, M2-S7Kc, M2-S7Kd relabelled, `check_k_hyps` re-run (§12); (4) M2-S20's text and §6's B5 row.
 
+### 11g. Amendment at B2 (2026-11-30): `psiOf`'s solver (M2-D11d)
+
+Raised at B2, when M2-S12b `psiOf_spec` was the last owed proof: the signed body called the draft's
+`solveQ`, an unverified imperative Gaussian elimination, and S12b as signed needed `solveQ` proved complete
+on consistent systems (estimated 800 lines). The question put to the lead offered: switch to the
+repository's verified `Risch.Linear.solveArr` (`solve_spec`: a solution or an inconsistency certificate
+`y·A = 0`, `y·u ≠ 0`), keep `solveQ` and prove it, or defer S12b. **The lead's answer: "Switch to
+solveArr (Recommended)".**
+
+The amended body (`Risch/AlgC/M2/RB/Psi.lean`; header unchanged):
+`solveArr sys.1.size nc A sys.2`, with `nc = Σ dᵢ²` and `A` the system with the columns `zs` zeroed as
+before. On `.inl x` it answers `psiOfVec Rs x′`, where `x′` is `x` with the unknowns `zs` set to `0`; on
+`.inr _` it answers `none`. `solveQ` is removed. `checkPsi`, the trust base for `ψ`, is unchanged. Appendix
+B's exact `psiOf` guards give the same answers as before: RsB `[[1/2, z/2], [0, 0]]`, RsC, RsD
+`[[0, 2z/3, 0]]`, 1.1.2.4:1595 `[[0], [1 + 3z, 0], [0, 2z/3, 0], [0]]`, RsL `[[1], [0]]`, and `none` on
+`z² − 1`; they were re-run (`Test/Adr58BB2Tests.lean`). Mutant T26 (`solveQ`'s row index) has no target
+any more. M2-S12b's proof is `Risch/AlgC/M2/RB/PsiOf.lean`: S12's maps reduced mod `Rᵢ` solve the
+zeroed system, so `solve_spec`'s inconsistency certificate is impossible.
+
 ## 12. Compile record and appendices
 
 **Compile** (v3, 2026-11-30): `cat AppA.lean TestsAll.lean > All.lean; lake env lean All.lean` in
