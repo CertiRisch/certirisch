@@ -15,7 +15,7 @@ decidable constants. Scope and non-goals: `README.md`, `PLAN.md` §2,
 ```bash
 lake build                          # full build; must be green before any commit
 lake build Risch.Rational.Derivation   # build one module while iterating
-lake env lean path/to/File.lean     # check a single file
+lake env lean -DautoImplicit=false path/to/File.lean   # check a single file (as the lakefile: autoImplicit off)
 scripts/check_axioms.sh             # axiom audit
 python3 scripts/check_imports.py    # every Risch/*.lean imported from Risch.lean
 python3 scripts/check_lemma_map.py  # every `proved` lemma-map row names audited declarations
@@ -25,6 +25,10 @@ python3 scripts/run_tests.py        # just the Test/*.lean files: parallel, then
 scripts/ci_local.sh <commit>        # local CI, the merge gate: ci.yml's steps + kernel examples in Podman; record in notes/ci-runs/
 scripts/ci_local/docs_only.sh A B   # is A..B documentation-only (no local-CI record needed)?
 ```
+
+Single-file checks of tests and drafts run with `-DautoImplicit=false`, matching the lakefile:
+plain `lake env lean` turns auto-bound names on, so a file can pass it and fail `lake build` (lead,
+2026-11-30, after an auto-bound `inp` in ADR 0058 part B's B1).
 
 Every `.lean` file under `Risch/` must be imported (directly or transitively)
 from `Risch.lean`, so `lake build` and CI cover it.

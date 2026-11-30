@@ -5,7 +5,8 @@ TB-S2a, TB-S2, TB-S3–TB-S5, TB-S10a, TB-S10, TB-S11 as restated, the guard) an
 TB-S12b, TB-S12c; TB-S12a and TB-S12 as restated; the new pin `buildFQ_ne_internal`), stage 2b-ii-a's
 new pin `buildFQ_undefined`, stage 2b-ii-a′'s TB-S6 and TB-S8a, and stage 2b-ii-b's TB-S8, each proved
 by the repository theorem of the same name with `#same_type` and `#same_binders` (no stated
-propositions remain); and pins every definition,
+propositions remain); pins TB-S9's definition `towerBuilderFQ` in the draft's text by `rfl` against the
+repository's; and pins every definition,
 structure and inductive of `Risch/TB/{Check,Builder,Interface}.lean` (copies equal to the
 repository's: `rfl`, the equation lemmas, `#same_inductive`, the field defaults). This script shows the
 check has teeth (CLAUDE.md rules 9, 9b), in four parts:
@@ -60,6 +61,13 @@ STAGE2A = ["absorbed_nonvacuous", "charged_le", "reached_charged_kinds", "loopSt
            "buildFQ_complete"]
 # stage 2b's, still stated propositions (TB-S8a moved to 2b by the lead, 2026-11-28)
 STAGE2 = []  # no stated propositions left (TB-S8 proved in stage 2b-ii-b)
+# TB-S9's definition, the signed-off draft's text (v5), frozen: pinned to the repository's by `rfl`
+SIGNED_DEF = {"towerBuilderFQ": """def towerBuilderFQ (k : ℕ) : TowerBuilderFQ k where
+  build := fun rep => buildFQ rep k
+  checked := fun rep e₀ c h => buildC_checked (cfFQ rep k (nEL e₀)) e₀ c h
+  complete := fun rep e₀ κ r hκ hdef hch hsf => buildFQ_complete rep k e₀ κ r hκ hdef hch hsf
+  refused_meaning := fun rep e₀ why h => buildFQ_refused_meaning rep k e₀ why h
+  ledger_free := fun rep e₀ _ _ hf => ledgerFreeB_sound rep k (nEL e₀) _ hf"""}
 # The signed-off draft's statements (v5, signed off 2026-11-25), frozen here: the draft lives under
 # the documentation tree, which no check may read (scripts/ci_local/docs_only.sh's tripwire)
 SIGNED = {
@@ -272,6 +280,14 @@ PERTURB = [
      "    (hch : ChainTrans (C := ℂ) ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) e₀)\n    (hsf : sfIn e₀ = true) : ∃ c,",
      "    {hch : ChainTrans (C := ℂ) ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) e₀}\n    (hsf : sfIn e₀ = true) : ∃ c,",
      "a binder kind (only #same_binders catches it)"),
+    ("TB-S9 towerBuilderFQ refusing every input",
+     "  build := fun rep => buildFQ rep k\n  checked",
+     "  build := fun rep e₀ => .error (.outOfScope \"no\")\n  checked",
+     "another definition (the refuse-everything builder)"),
+    ("TB-S9 towerBuilderFQ pinned to another definition",
+     "example : @Adr55Check.T.towerBuilderFQ = @_root_.Risch.TB.towerBuilderFQ := rfl",
+     "example : @Adr55Check.T.towerBuilderFQ = fun k => { @_root_.Risch.TB.towerBuilderFQ k with build := fun _ _ => .error (.outOfScope \"no\") } := rfl",
+     "a pin to another builder"),
     ("TB-S6 buildFQ_refused_meaning claiming the rootOverLog meaning for every refusal (false: undefined)",
      "(h : buildFQ rep k e₀ = .error why) : why.Meaning e₀ := by",
      "(h : buildFQ rep k e₀ = .error why) : RefuseC.Meaning e₀ .rootOverLog := by",
@@ -342,6 +358,12 @@ TEXT_PERTURB = [
     ("TB-S8 buildFQ_complete copy (also a compile failure) without hch",
      "    (hch : ChainTrans (C := ℂ) ((algebraMap ℂ (M (r : ℂ))).comp κ) (cS r) (X (r : ℂ)) e₀)\n    (hsf : sfIn e₀ = true) : ∃ c,",
      "    (hsf : sfIn e₀ = true) : ∃ c,"),
+    ("TB-S9 towerBuilderFQ copy (also a compile failure) refusing every input",
+     "  build := fun rep => buildFQ rep k\n  checked",
+     "  build := fun rep e₀ => .error (.outOfScope \"no\")\n  checked"),
+    ("TB-S9 towerBuilderFQ's rfl pin removed",
+     "example : @Adr55Check.T.towerBuilderFQ = @_root_.Risch.TB.towerBuilderFQ := rfl",
+     "-- (pin removed)"),
     ("TB-S1 repOfC_sound copy (also a compile failure) without X′ = 1",
      "∀ (S : ExpLog L) (X : L), X′ = 1 →\n      ∀ κ : K₀ →+* C, (∀ c₀, κ' (ι c₀) = κ c₀) → CertInA",
      "∀ (S : ExpLog L) (X : L),\n      ∀ κ : K₀ →+* C, (∀ c₀, κ' (ι c₀) = κ c₀) → CertInA"),
@@ -407,6 +429,12 @@ def as_prop(thm):
     return None
 
 
+def def_block(src, name):
+    """`def name …` with its indented body (up to the first unindented line)."""
+    m = re.search(r"^def " + re.escape(name) + r"\b.*?(?=\n\S|\Z)", src, re.M | re.S)
+    return m.group(0) if m else None
+
+
 def text_check(src):
     """The theorem copies are the draft's text (TB-S11, TB-S12a, TB-S12: the restated text;
     `buildFQ_ne_internal`: the new text); each stage-2b proposition is the draft's theorem as
@@ -417,6 +445,12 @@ def text_check(src):
         got = decl_text(src, "theorem", n)
         if want is None or got is None or norm(want) != norm(got):
             fails.append(f"text: theorem {n} is not the signed-off text")
+    for n, want in SIGNED_DEF.items():
+        got = def_block(src, n)
+        if got is None or norm(want) != norm(got):
+            fails.append(f"text: def {n} is not the signed-off text")
+        if f"example : @Adr55Check.T.{n} = @_root_.Risch.TB.{n} := rfl" not in src:
+            fails.append(f"text: def {n} is not pinned to the repository's by rfl")
     for n in STAGE2:
         want = SIGNED.get(n)
         m = re.search(r"^def " + re.escape(n) + r"_P : Prop :=\n(.*?)(?=\n\n|\nopen |\n--)", src, re.M | re.S)

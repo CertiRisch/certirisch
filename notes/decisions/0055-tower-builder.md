@@ -1,6 +1,6 @@
 # ADR 0055: the complete Lean tower builder
 
-**Status (2026-11-29): signed off 2026-11-25 as draft v5 (merged `8161b77f`); being built in stages.**
+**Status (2026-11-29): complete.** Signed off 2026-11-25 as draft v5 (merged `8161b77f`); built in stages, every stage merged. TB-S9 (`towerBuilderFQ`, merged `b81c55eb`) completes it.
 
 | stage | content | state |
 |---|---|---|
@@ -9,7 +9,8 @@
 | 2b-i | TB-D5 changes (re-basing fallback, witness rule, option (A′)); the specialization before the first witness generator | signed off and merged (`6487ad4d`, 2026-11-28) |
 | 2b-ii-a | argument (i), L3, L4, L2's abstract purity; `buildFQ_undefined` (TB-S6's `undefined` clause) | signed off and merged (`719164ef`, 2026-11-29) |
 | 2b-ii-a′ | (Sat), L5; TB-S6 (`buildFQ_refused_meaning`) proved; TB-S6 and TB-S8a as theorem checks | signed off and merged (`82d74a67`, record `57feb27d`, 2026-11-29) |
-| 2b-ii-b | the after-witness specialization; TB-S8 (`buildFQ_complete`) | statement check signed off 2026-11-29; at the gate (`adr55-stage2biib`) |
+| 2b-ii-b | the after-witness specialization; TB-S8 (`buildFQ_complete`) | signed off and merged (`d01fc6bf`, record `a8c0c227`, 2026-11-29) |
+| TB-S9 | the interface instance `towerBuilderFQ` (completing ADR 0055) | signed off and merged (`b81c55eb`, record `70494896`, 2026-11-29); the first gate failed (record `f2cd96a9`, below) |
 
 This status line is kept current at each gate (the lead, 2026-11-29).
 
@@ -3330,6 +3331,91 @@ The merge waits for the lead's sign-off on these trust-base changes. 2b-ii-b's b
 > interface instance towerBuilderFQ from TB-S6 and TB-S8, with its pin,
 > completing ADR 0055; stop for trust-base sign-off before its gate.
 > Update the status table at each gate.
+
+#### TB-S9 built: the interface instance, completing ADR 0055; stopped for the trust-base sign-off (2026-11-29)
+
+**`towerBuilderFQ`** (`Risch/TB/Instance.lean`, branch `adr55-tbs9`, cut from `adr55-stage2biib`).
+- The body is the signed-off draft's text (v3) verbatim: `build` is `buildFQ`; `checked` is TB-S5
+  (`buildC_checked`); `complete` is TB-S8; `refused_meaning` is TB-S6; `ledger_free` is TB-S10
+  (`ledgerFreeB_sound`).
+- 24 Lean lines (the file, with its header; plus the import in `Risch.lean`).
+- `#print axioms Risch.TB.towerBuilderFQ`: `propext`, `Classical.choice`, `Quot.sound`.
+- `lake build` passes (5,225 jobs).
+
+**Its pin (trust base; for the lead's sign-off).**
+- `Test/Adr55Statements.lean`, regenerated: the draft's definition is copied verbatim into
+  `Adr55Check.T` and pinned by `example : @Adr55Check.T.towerBuilderFQ =
+  @_root_.Risch.TB.towerBuilderFQ := rfl`.
+  - The fields other than `build` are proofs, so the pin fixes the builder.
+  - The regenerated file differs from 2b-ii-b's only there, in the import `Risch.TB.Instance` and
+    in the doc comment. It compiles with no output.
+- The generator: `gen_thms.py`'s new `DEFPIN` copies the draft's definitions named there and emits
+  the `rfl` pin; `header.lean` imports `Risch.TB.Instance`.
+- `scripts/test_adr55_statements.py`:
+  - **Text check.** The copy must be the draft's text (`SIGNED_DEF`, frozen) and carry the `rfl` pin.
+  - **Two new perturbed copies** that must fail to compile: the copy's `build` refusing every input,
+    and the pin aimed at a builder that refuses every input.
+  - **Two new text perturbations:** the copy refusing every input, and the pin removed.
+  - A quick run of the text check on the regenerated file: honest, no failures; both text
+    perturbations rejected.
+- `notes/lemma-map.md`: row RISCH-0055-7 (`Risch.TB.towerBuilderFQ`, `proved`).
+  - Negative control: the row naming `towerBuilderFQZZ` fails `check_lemma_map.py` ("not a
+    declaration in Risch/").
+  - Restored, the check passes (338 proved rows, 0 warnings).
+
+**The negative-control run** (2026-11-29 15:54):
+
+```
+python3 scripts/test_adr55_statements.py --jobs 4
+Adr55Statements negative control passed (2 positive controls; 58 perturbed copies rejected by Lean;
+10 perturbed texts rejected by the text check; the refuse-everything builder rejected at complete
+only; 61 compiles, 4 at a time)
+```
+
+Against 2b-ii-b's run (56 copies, 8 texts), the two new TB-S9 copies and the two new TB-S9 text
+perturbations are rejected. The refuse-everything builder still fails exactly at `complete`.
+
+**ADR 0055 is complete once this and the earlier stages land.** Every signed-off statement is proved
+and pinned (stage 1, 2a, 2b), and the interface instance is built.
+
+#### The lead's sign-off of TB-S9's pin, and the gate order (2026-11-29), verbatim
+
+> Signed off: TB-S9's pin in Test/Adr55Statements.lean, the DEFPIN
+> generator change, the new controls and text check in
+> scripts/test_adr55_statements.py, lemma-map row RISCH-0055-7. The
+> bf12fef failure is being fixed by the general-curves session (replay
+> e20a78d, plus refs/keep/ for replayed commits), gating on its own
+> first. Once it is on main: merge main in, gate 2b-ii-b, then merge
+> main into adr55-tbs9 and gate TB-S9. Update the status table at each
+> gate; when TB-S9 merges, mark ADR 0055 complete.
+
+2b-ii-b's first gate failed (record `06b07adf`, 2026-11-29): the host self-test
+`scripts/test_preflight.sh` replays commit `bf12fef`, which no longer exists.
+
+The fix landed on main (`5a5bcfc7`), and 2b-ii-b's re-gate passed: merge `d01fc6bf`, record
+`a8c0c227`.
+
+#### TB-S9's gates (2026-11-29): both records
+
+1. **First gate: FAILED, record `f2cd96a9`.** It ran on the merge of `adr55-tbs9` at `3ca30456`,
+   reported `Busy: no`, and pushed nothing. The only failing step was step 13, the harness
+   self-test `scripts/test_proclimit.py`:
+   - its `test_cpu_secs_counts_cpu_not_wall` got `('ok', 0, None, 1.009…)`: the command ran
+     normally, but `run_limited_rusage` reported no CPU time;
+   - the branch does not touch `scripts/proclimit.py` or its test, and the same step passed on
+     `d01fc6b` 40 minutes earlier;
+   - the flake is recorded as `notes/known-debt.md` § 29.
+2. **The lead, verbatim:** "Go: re-gate adr55-tbs9 unchanged (the test_proclimit.py failure is a
+   flake in the harness's CPU-time measurement, unrelated to TB-S9). Record both gate records. When
+   TB-S9 merges, mark it merged and ADR 0055 complete in the status table."
+3. **Re-gate: passed, record `70494896`.** The branch was unchanged (`3ca30456`), and main had moved
+   to `dd4aaca4`. The merge `b81c55eb` and its record were pushed. The record says `Busy: yes`
+   (mean 1.3, max 6.4 busy cores outside the container); every step passed.
+
+ADR 0055 is complete. Its answer-level limitations pass to S2b (ADR 0051):
+- `withW` and `notFree` claim nothing (ADR 0051 v1, decision W);
+- the re-basing fallback gives a non-free ledger (`notes/known-debt.md` § 27);
+- the conditional (independence-hypothesis) case of completeness is still to come.
 
 ## Signed off (2026-11-25): the confirmation of TB-S12 and the fixes before stage 2
 

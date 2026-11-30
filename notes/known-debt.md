@@ -560,3 +560,48 @@ entry.
   T1 on the watched files (the two `Adr38` tests above among them).
 - **Found by:** debt 21's T1 for S5–S8 and the closure measurement (`~/scratch/d21s8/closure.py`),
   2026-11-28; recorded at the lead's request.
+
+## 29. Flake: `run_limited_rusage` can lose the CPU time of a run that ended normally (resolved)
+
+- **What:** `run_limited_rusage` returned CPU time `None` for a command that ran normally (status
+  `ok`, exit 0, 1.01 s), so `test_cpu_secs_counts_cpu_not_wall` failed in a gate (record
+  `f2cd96a9`, `Busy: no`). It had passed on the previous gate.
+- **Where:** `scripts/proclimit.py` (`_RusagePopen`, `run_limited_rusage`); the failing check is
+  `scripts/test_proclimit.py` (`test_cpu_secs_counts_cpu_not_wall`).
+- **Why it is debt:** a race in reaping, so a gate can fail on a correct merge.
+  - `_RusagePopen` records the child's rusage in `_try_wait`, the hook through which `Popen.wait`
+    reaps with `os.wait4`.
+  - CPython's `Popen.poll()` (`_internal_poll`) reaps with `os.waitpid` directly and never calls
+    `_try_wait`.
+  - `run_limited_rusage`'s loop calls `p.poll()` between `communicate(timeout=0.05)` slices. If the
+    child exits after a slice has timed out, `poll()` reaps it and the rusage is lost.
+  - It is not the systemd scope: the run had none, and the reaping path alone reproduces it.
+    `poll()` on a child that has already exited returns `0` with `rusage = None`.
+- **Suggested fix:** `_RusagePopen.poll()` reaps through `_try_wait` as well, with
+  `Popen.wait`'s lock and `ECHILD` handling. The deterministic case `test_poll_keeps_rusage` has a
+  negative control: the class without the override loses the rusage on the same path. A
+  repetition case is `test_cpu_secs_never_lost_on_short_runs`.
+- **Found by:** gate record `f2cd96a9` (2026-11-29); recorded at the lead's request.
+- **Resolved:** by the suggested fix, on branch `proclimit-rusage` (gated on its own): its merge
+  to `main` carries this line. The new cases fail on the unfixed `proclimit.py`
+  (`test_poll_keeps_rusage`: `AssertionError: (0, None)`).
+
+## 30. Three copies of S2 code with one hypothesis dropped (ADR 0058 part A S3)
+
+- **What:** S3 copied three pieces of S2's `K`-side code, proofs verbatim, each with one hypothesis replaced or
+  dropped, instead of generalizing the originals:
+  - `Risch.G5.K.exists_fibreW_of'` (`Risch/AlgC/M2/FibreW.lean`): `exists_fibreW_of` without `hπf : IsCoprime π f`,
+    which its proof never reads (B2's ramified fibres `π ∣ f` need it);
+  - `Risch.G5.K.overPl_iff_root_ofσ'` (`Risch/AlgC/M2/PointsW.lean`): `overPl_iff_root_ofσ` with its support
+    hypotheses (`SuppFacts`, membership) replaced by the two facts the proof reads, `BasisFacts` and the witness's
+    `PlaceCheck` (B2 builds the support from these witnesses);
+  - `Risch/AlgC/M2/CertR.lean`: `checkK5RestK`, `discRank5RestK`, `exists_checkK5Rest`, `kprime5_ofK`,
+    `checkK5_sound_ofK` with the `DegOnePrimeSystem` lookup replaced by the given prime `R` and `σ` (§9g of ADR 0058
+    part A; `torsion_iff_red_bK` has no service over a general `K`).
+- **Why it is debt:** two copies of the same proof to maintain; a later fix to an original does not reach its copy.
+- **Suggested fix (the lead, 2026-11-30):** each is likely replaceable by generalizing its original: drop `hπf`
+  from `exists_fibreW_of`; state `overPl_iff_root_ofσ` from `BasisFacts` and the place check, with the support
+  form as a corollary; parameterize S2's certificate lemmas by the prime (`R`, `σ`), with the
+  `DegOnePrimeSystem` forms as corollaries. The originals are S2's (trust-base-adjacent K0-3 texts where signed):
+  a change to a signed text needs the lead.
+- **Found by:** S3's build, 2026-11-29.

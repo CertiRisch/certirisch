@@ -103,6 +103,41 @@ def test_cpu_secs_after_timeout():
     assert st == "timeout" and cpu is not None and 0.5 <= cpu <= 5, (st, cpu)
 
 
+def test_poll_keeps_rusage():
+    # gate record f2cd96a9 (2026-11-29): run_limited_rusage returned CPU None for a normal run. The
+    # child had exited between communicate() slices and the loop's poll() reaped it; CPython's
+    # poll() uses os.waitpid, not _try_wait, so the rusage was lost. Reproduced deterministically:
+    # let the child exit, then reap it with poll() alone.
+    import proclimit
+
+    p = proclimit._RusagePopen(["true"])
+    time.sleep(0.3)
+    assert p.poll() == 0 and p.rusage is not None, (p.returncode, p.rusage)
+    # negative control: the class without the poll() override (as before the fix) loses the
+    # rusage on the same path, so the case above exercises the path that failed
+    class Old(subprocess.Popen):
+        rusage = None
+        _try_wait = proclimit._RusagePopen._try_wait
+
+    q = Old(["true"])
+    time.sleep(0.3)
+    assert q.poll() == 0 and q.rusage is None, (q.returncode, q.rusage)
+    # the wait() path still records it, and an unfinished child is not reaped by poll()
+    w = proclimit._RusagePopen(["sleep", "0.3"])
+    assert w.poll() is None and w.rusage is None
+    assert w.wait() == 0 and w.rusage is not None
+
+
+def test_cpu_secs_never_lost_on_short_runs():
+    # many short runs, each exiting at a different point of a communicate() slice: none loses its
+    # CPU time (the race above lost it now and then)
+    for i in range(40):
+        st, _, _, rc, _, _, cpu = run_limited_rusage(["sh", "-c", f"sleep 0.0{i % 10}"], 30)
+        assert (st, rc) == ("ok", 0) and cpu is not None, (i, st, rc, cpu)
+        st, _, _, rc, _, _, cpu = run_limited_rusage(["true"], 30, capture=False)
+        assert (st, rc) == ("ok", 0) and cpu is not None, (i, st, rc, cpu)
+
+
 def test_run_limited_unchanged():
     # run_limited keeps its 6 values for its callers
     assert len(run_limited(["true"], 10)) == 6
