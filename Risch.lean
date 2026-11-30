@@ -1182,6 +1182,7 @@ import Risch.AlgC.M2.FibreW
 import Risch.AlgC.M2.PointsW
 import Risch.AlgC.M2.LocalBC
 import Risch.AlgC.M2.Descent
+import Risch.AlgC.M2.B2
 
 /-!
 # Risch: a verified integration procedure
