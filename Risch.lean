@@ -1166,6 +1166,8 @@ import Risch.AlgC.M2.BCMap
 import Risch.AlgC.M2.FinSupp
 import Risch.AlgC.M2.ValPow
 import Risch.AlgC.M2.DivBC
+import Risch.AlgC.M2.Under
+import Risch.AlgC.M2.CertR
 
 /-!
 # Risch: a verified integration procedure
