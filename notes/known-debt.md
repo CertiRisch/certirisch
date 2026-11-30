@@ -247,6 +247,20 @@ entry.
   The torsion examples have small orders (11 and 1), so they measure the per-system cost, not the
   search length. The suggested fix is the one above (orders from `#J(𝔽_p)`), and it matters more as
   `g` grows.
+- **Over a residue field `Kᵢ` (ADR 0058 part B, B2's `ordRedK` proxy, 2026-11-30; the lead):** the
+  search runs at a degree-1 prime of `Kᵢ` above `boundNF`, which reads every `Kᵢ`-coordinate of the
+  support and of `Kᵢ`'s defining polynomial, so `p` is far larger than over ℚ. On the sextic corpus entry
+  1.1.2.3:241 (`y³ = 1 − x²`, `Kᵢ = ℚ(ρ)`, `ρ⁶ = −1/27648`) `boundNF` = 58,219 and `p = 58,237`
+  (against `sepBound` = 99, `p = 101` above). The entry's residue divisors have order 3, so `ordRed` on
+  the reduced support answers in 11–56 ms; one system costs about `N^2.4` (1.0 s at `N = 16`). **A
+  non-torsion class over `Kᵢ` would need about `(√p + 1)²` ≈ 58,700 linear systems: infeasible** (past
+  300 s by `N` ≈ 50). The corpus's 13 sextic R-B entries put their divisors on the same order-3 points
+  (1.1.3.4:423 unmeasured), so T11 does not fire there; the risk is any input whose class over `Kᵢ` is
+  non-torsion. Measured in `notes/2026-11-30-adr58b-b2-build.md` (scratch `~/scratch/adr58b2/proxy/`).
+  **Suggested fix (the lead, 2026-11-30): an order bound independent of `p`**: `#J(𝔽_p)` by point
+  counting (test only the divisors `N` of the group order), or two primes (a torsion order over `Kᵢ` divides
+  the reduced orders at both good primes, up to their `p`-parts, so their gcd bounds it). Both need
+  completeness arguments.
 - **The dominant term past genus about 9: `detQ`'s `g!`** (amendment H's review, M-1). `basePt` runs
   `nonWeier5`, which evaluates G5-D4's `detQ`, a Laplace expansion with no pivoting. The reviewer
   measured `nonWeier5 2 (x^(2g+1) + x + 1) 0 1` (interpreted):
