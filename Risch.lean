@@ -1199,6 +1199,7 @@ import Risch.AlgC.M2.RB.PsiSem
 import Risch.AlgC.M2.RB.PsiBlock
 import Risch.AlgC.M2.RB.PsiTrace
 import Risch.AlgC.M2.RB.PsiFactor
+import Risch.AlgC.M2.RB.PsiRow
 
 /-!
 # Risch: a verified integration procedure
