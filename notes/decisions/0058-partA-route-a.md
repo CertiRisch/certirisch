@@ -1,15 +1,12 @@
 # ADR 0058 part A: Milestone 2, route (a): TD-S without a rational base point
 
-- **Status:** **signed off** (lead, 2026-11-28, §9f), as **A-v3**, with **amendment A1** (S3's T7
-  stop: `hK` in `torsion_iff_red_bK`; lead, 2026-11-29, §9g) and **amendment A2** (`SuppFacts` in place
-  of `checkSuppK` in `torsion_iff_red_bK` and B2; lead, 2026-11-29, §9h) and **amendment A3**
-  (`superM1 C` in B3; lead, 2026-11-29, §9i): A-v2 with the confirmation's
-  M-A1, M-A2 (two hypotheses), M-A3 (step a3's `K`-side lemma and bridges, §3.6), L-A1, L-A2.
-  (A-v2 was the draft for the lead's short confirmation.)
-  Split from ADR 0058 v1 (`e82679e5`) on the lead's decision of 2026-11-28 (§9c), after the
-  independent review (`notes/reviews/2026-11-28-adr58.md`). Part A is v1's route (a) (§3, A.3) with
-  the review's M-2, M-3, L-3, L-4 and L-6 resolved; part B (`0058-partB-number-field-residues.md`,
-  R-B, number-field residues) stays at v1 until its v2. Not signed off.
+- **Status:** **complete** (2026-11-30): S1, S2 and S3 built and merged (S3: merge `d996e90`, local CI record
+  `notes/ci-runs/d996e90….md`; build note `notes/2026-11-29-adr58a-s3-build.md`), the headline
+  `completeOn_A : CompleteOn S1 integrateA` proved. Signed off (lead, 2026-11-28, §9f) as **A-v3**, with
+  **amendment A1** (S3's T7 stop: `hK` in `torsion_iff_red_bK`; lead, 2026-11-29, §9g), **amendment A2**
+  (`SuppFacts` in place of `checkSuppK` in `torsion_iff_red_bK` and B2; §9h) and **amendment A3** (`superM1 C`
+  in B3; §9i). A-v3 is A-v2 with the confirmation's M-A1, M-A2 (two hypotheses), M-A3 (step a3's `K`-side lemma
+  and bridges, §3.6), L-A1, L-A2.
 - **Part A's headline:** milestone 1's **original** scope `S1` (rational residues, with or without a
   rational base point), `completeOn_A : CompleteOn S1 integrateA` (M2A-S1): ADR 0054's M1-S20 text
   with route (a) in place of the `S1b` amendment's base-point condition. The answer type is A-D2's,
