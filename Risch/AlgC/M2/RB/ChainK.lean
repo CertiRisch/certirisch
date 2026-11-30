@@ -8,7 +8,7 @@ import Risch.NumField.FieldDefs
 /-!
 # ADR 0058 part B, B3: M2-D9a `resField`, M2-D19 `embRK`, M2-D20 `DOverK` (signed texts)
 
-The draft's proof obligations (`sorry` in Appendix A) are discharged here: `2 ≤ deg(z² + 1)`;
+The proof obligations Appendix A's draft left open are discharged here: `2 ≤ deg(z² + 1)`;
 `x ↦ R.x` lifts to `K(x)` through `τ` because `R.x` is transcendental over the constants
 (`AlgReal.aeval_x_ne_zero_Ck`, `x′ = 1`); and `R.y` is a root of the base-changed curve's polynomial
 (`R.curve` mapped).
