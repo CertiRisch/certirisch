@@ -100,6 +100,39 @@ lemma toK_fibreOfN_shape' (C : Curve) (π : PQ) (N N' : ℕ) {β : Type}
     have := List.getElem_of_eq h (by simpa using h1)
     simpa only [List.getElem_map] using this
 
+/-- `plK` over `fibreOfN … N′` (zero multiplicities) is `plK` over `fibreOf` (any long enough
+multiplicities). -/
+lemma plK_fibreOfN {K : Type} [Field K] [DecidableEq K] [CharZero K] (Fs : FactorSystem K)
+    (C : Curve) (π₀ : PQ) (l : List ℤ) (hl : (M1.fibreOf F C π₀).places.length ≤ l.length)
+    (πj : Poly K) (N' : ℕ) :
+    plK Fs (Risch.GC.K.FibreW.toK (M1.fibreOfN F C π₀ N'),
+        (Risch.GC.K.FibreW.toK (M1.fibreOfN F C π₀ N')).places.map fun _ => (0 : ℤ)) πj =
+      plK Fs (Risch.GC.K.FibreW.toK (M1.fibreOf F C π₀), l) πj := by
+  symm
+  apply plK_shape
+  · simpa [Risch.GC.K.FibreW.toK] using hl
+  · simp
+  · simp [Risch.GC.K.FibreW.toK, M1.fibreOf_eq, M1.fibreOfN_π]
+  · rw [M1.fibreOf_eq]
+    exact toK_fibreOfN_shape' F C π₀ 2 N' _ fun w w' e => by
+      simp only [Prod.mk.injEq] at e ⊢; exact ⟨e.1, e.2.1⟩
+
+/-- `sepFK` over `fibreOfN … N′` is `sepFK` over `fibreOf`. -/
+lemma sepFK_fibreOfN {K : Type} [Field K] [DecidableEq K] [CharZero K] (Fs : FactorSystem K)
+    (n : ℕ) (mc : MaxCert K) (C : Curve) (π₀ : PQ) (l : List ℤ)
+    (hl : (M1.fibreOf F C π₀).places.length ≤ l.length) (πj : Poly K) (N' : ℕ) :
+    sepFK Fs n mc (Risch.GC.K.FibreW.toK (M1.fibreOfN F C π₀ N'),
+        (Risch.GC.K.FibreW.toK (M1.fibreOfN F C π₀ N')).places.map fun _ => (0 : ℤ)) πj =
+      sepFK Fs n mc (Risch.GC.K.FibreW.toK (M1.fibreOf F C π₀), l) πj := by
+  apply sepFK_shape
+  · exact plK_fibreOfN F Fs C π₀ l hl πj N'
+  · simp [Risch.GC.K.FibreW.toK, M1.fibreOf_eq, M1.fibreOfN_sep F C π₀ 2 N']
+  · rw [M1.fibreOf_eq]
+    simpa using congrArg List.length (toK_fibreOfN_shape F C π₀ N' 2)
+  · rw [M1.fibreOf_eq]
+    exact toK_fibreOfN_shape' F C π₀ N' 2 _ fun w w' e => by
+        simp only [Prod.mk.injEq] at e ⊢; exact e.2.2.2
+
 /-- **The rebuilt fibre** over a base-changed fibre of `fibreOf F C π₀` is part A's base-changed
 fibre of `fibreOfN F C π₀ N′`, with the old separators. -/
 theorem rebuildK_eq (C : Curve) (h : superM1 C = true) (π₀ : PQ) (hπ₀ : π₀.leadingCoeff = 1)
@@ -125,21 +158,7 @@ theorem rebuildK_eq (C : Curve) (h : superM1 C = true) (π₀ : PQ) (hπ₀ : π
     (Risch.GC.K.FibreW.toK (M1.fibreOfN F C π₀ N')).places.map fun _ => (0 : ℤ)) πj
   congr 1
   · rw [hpl]; rfl
-  · symm
-    apply sepFK_shape
-    · apply plK_shape
-      · simpa [Risch.GC.K.FibreW.toK] using hl
-      · simp
-      · simp [Risch.GC.K.FibreW.toK, M1.fibreOf_eq, M1.fibreOfN_π]
-      · rw [M1.fibreOf_eq]
-        exact toK_fibreOfN_shape' F C π₀ 2 N' _ fun w w' e => by
-          simp only [Prod.mk.injEq] at e ⊢; exact ⟨e.1, e.2.1⟩
-    · simp [Risch.GC.K.FibreW.toK, M1.fibreOf_eq, M1.fibreOfN_sep F C π₀ 2 N']
-    · rw [M1.fibreOf_eq]
-      simpa using congrArg List.length (toK_fibreOfN_shape F C π₀ 2 N')
-    · rw [M1.fibreOf_eq]
-      exact toK_fibreOfN_shape' F C π₀ 2 N' _ fun w w' e => by
-          simp only [Prod.mk.injEq] at e ⊢; exact e.2.2.2
+  · exact sepFK_fibreOfN F (F P) _ _ C π₀ l hl πj N'
 
 end Rebuild
 
