@@ -286,6 +286,22 @@ class _RusagePopen(subprocess.Popen):
             self.rusage = ru
         return (pid, sts)
 
+    def poll(self):
+        """poll() that also reaps through `_try_wait` (os.wait4). CPython's poll()
+        (`_internal_poll`) calls os.waitpid directly, not `_try_wait`, so a child that exited
+        between run_limited_rusage's `communicate` slices was reaped by the loop's poll() with its
+        rusage lost: CPU time None for a normal run (gate record f2cd96a9, 2026-11-29). Same
+        locking and ECHILD handling as `wait` (`_try_wait` returns status 0 on ECHILD)."""
+        if self.returncode is None and self._waitpid_lock.acquire(False):
+            try:
+                if self.returncode is None:
+                    pid, sts = self._try_wait(os.WNOHANG)
+                    if pid == self.pid:
+                        self._handle_exitstatus(sts)
+            finally:
+                self._waitpid_lock.release()
+        return self.returncode
+
 
 def run_limited(cmd, secs, rss_mb=None, cwd=None, sys_mb=None, capture=True):
     """Run cmd. Returns (status, secs, peak_rss_mb, returncode, stdout, stderr);
