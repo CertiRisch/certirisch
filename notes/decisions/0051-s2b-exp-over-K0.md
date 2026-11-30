@@ -597,3 +597,26 @@ any embedding `κ`. C-S2's `sound` quantifies over structures where `e₀` is `D
   nothing either.
 
 The statements: B-S4/B-S4′ and C-S3.
+
+### The lead's decisions on v1 (2026-11-29), verbatim
+
+> ADR 0051 decisions: W: route (a), the witness-extension route,
+> pending its one-day spike on the notElementary side for non-free
+> ledgers; run the spike now and report before v2; (c) only if the
+> spike shows (a) infeasible. K1: IsK₀LogForm approved in principle,
+> for the review. 3: no refused_of_invalid field (such inputs are
+> outside InTransClass). 4: sfIn only. 5: conservativity at ℚ by
+> answer kind. Record these in the ADR. The review of v1 starts now;
+> the W spike's result feeds v2.
+
+**Recorded:**
+
+| decision | outcome | effect on the draft |
+|---|---|---|
+| W | **route (a)**, pending a one-day spike on the `notElementary` side for non-free ledgers; (c) only if the spike shows (a) infeasible | the spike runs now and its report comes before v2. C-S2 stays the headline; C-S2c remains only as the fallback |
+| K1 | **`IsK₀LogForm` approved in principle, for the review** | its Lean text and sanity tests are due at S2b-4. Its sign-off as a definition follows the review |
+| 3 | **no `refused_of_invalid` field** | the lead's reason: such inputs are outside `InTransClass` (which requires `Defined` in some `cS r` at real parameter values), so they are outside the scope. C-D8's docstring takes this reason at v2 |
+| 4 | **`sfIn` only** | `S2bIn` as drafted |
+| 5 | **conservativity at `ℚ` by answer kind** | B-S5 as drafted |
+
+v1 is frozen for its review. Changes go into v2.
