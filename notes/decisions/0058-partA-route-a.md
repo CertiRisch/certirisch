@@ -1,6 +1,7 @@
 # ADR 0058 part A: Milestone 2, route (a): TD-S without a rational base point
 
-- **Status:** **signed off** (lead, 2026-11-28, §9f), as **A-v3**: A-v2 with the confirmation's
+- **Status:** **signed off** (lead, 2026-11-28, §9f), as **A-v3**, with **amendment A1** (S3's T7
+  stop: `hK` in `torsion_iff_red_bK`; lead, 2026-11-29, §9g): A-v2 with the confirmation's
   M-A1, M-A2 (two hypotheses), M-A3 (step a3's `K`-side lemma and bridges, §3.6), L-A1, L-A2.
   (A-v2 was the draft for the lead's short confirmation.)
   Split from ADR 0058 v1 (`e82679e5`) on the lead's decision of 2026-11-28 (§9c), after the
@@ -294,7 +295,7 @@ No input is supplied by a producer: `integrateA` takes none (as `integrateM1`).
 | `x` algebraic in M2-S3b (a constant abscissa: the specialization, not the generic point) | excluded by `hxt` (`Transcendental ℚ x`) | statement |
 | M2-S3b off its call site: `gcd(n, deg T) ≠ 1` (`n = 3`, `T = x³ + 1`: `holoIdx` 1 row, `supGenus` 2) | excluded by `hgcd` (M-A1) | `#guard`s (the counterexample; the counts agree for `gcd = 1`, `n < 7`, `d < 9`) |
 | M2-S7a at a transcendental `K` (`ℚ(t)`: a place over `x − t` is trivial on `ℚ(C)`) | excluded by `hK` (`Algebra.IsAlgebraic ℚ K`, M-A2) | statement |
-| every new statement of A.6 at a transcendental `K` | `torsion_iff_red_bK` is over any `K` with a realized degree-1 prime (a transcendental `K` has one only if it embeds in `ℚ_p`; the statement is then M1-S12ᵇ's argument verbatim); B2, B3 are at `K = NF P` | statement |
+| every new statement of A.6 at a transcendental `K` | `torsion_iff_red_bK`: excluded by `hK` (`Algebra.IsAlgebraic ℚ K`; amendment A1, §9g: its proof reaches K0-E2 `exists_reducedK`, signed with `hK`); B2, B3 are at `K = NF P` | statement |
 
 ### 8.3 Honest-input controls
 
@@ -473,6 +474,49 @@ declarations above, estimate 2,500–4,700 `K` lines.
 > scan to match whole identifiers and ignore comments (signed off);
 > re-scan, delete the theorems whose only hits were comments or
 > substring matches, and continue S5.
+
+### 9g. Amendment A1 (S3's T7 stop, 2026-11-29): `hK` in `torsion_iff_red_bK`
+
+**The stop.** S3 builds M1-S12ᵇK `torsion_iff_red_bK` by M1-S12ᵇ's proof over `K` through S2's ports.
+Its first step, `nontorsion_redσ`, calls ADR 0057's K0-E2 `exists_reducedK`, signed with
+`hK : Algebra.IsAlgebraic ℚ K`: its proof embeds `K` into `PadicAlgCl 2` by `IsAlgClosed.lift`, which
+needs `K` algebraic. A-v3's text had no such hypothesis (§8.2's row argued it held over any `K` with a
+realized degree-1 prime), so the text needed a hypothesis beyond itself (T7).
+
+**The lead's decision (2026-11-29), verbatim:**
+
+> T7 decision (A): add hK : Algebra.IsAlgebraic ℚ K to
+> torsion_iff_red_bK (signed off; record as an ADR 0058 part A
+> amendment; discharged at route (a)'s call sites, K = ℚ[Y]/(F)). Run
+> check_k_hyps on the amended text. Continue: divBC's body with
+> M2-S7a/S7b/S7 and bridges B2, B3; then torsion_iff_red_bK,
+> torsion_iff_red_a, integrateA and completeOn_A; stop for trust-base
+> sign-off before the gate.
+
+**The amendment.** `torsion_iff_red_bK` gains `(hK : Algebra.IsAlgebraic ℚ K)` as its first binder
+(Appendix A, A.6); §8.2's transcendental-`K` row now reads "excluded by `hK`". Its only caller is
+M1-S12ᵃ's proof at `K = NF P` (`P` from the Hensel factor `F`, M2-S14), a number field, so `hK` is
+discharged there and no other signed text changes. (S3 also notes, without a text change: S2's
+certificate lemmas `kprime5_ofK`/`checkK5_sound_ofK` take a `DegOnePrimeSystem K` only to recover the
+realized prime; S3 restates them at a given `R`, `σ`, as proof-internal helpers.)
+
+**`check_k_hyps` on the amended text** (checklist item 15). The script reads only docstrings labelled
+`**K0-…`, so on this document it checks nothing (`python3 scripts/check_k_hyps.py
+notes/decisions/0058-partA-route-a.md`: "0 K text(s) with ℚ binders absent from the K text; 0
+unchecked", exit 0). Run instead on an extract of the amended `torsion_iff_red_bK` relabelled
+`**K0-M1S12bK (\`torsion_iff_red_b\`)**` (`~/scratch/adr58s3/khyps_extract.md`), against `main`'s
+`torsion_iff_red_b` (`Risch/AlgC/M1/TorB.lean`), exit 1, reporting four ℚ binders absent from the K
+text, each replaced as the signed docstring says:
+
+| ℚ binder | in the K text |
+|---|---|
+| `h : superM1 C = true` | its shape conditions `hgcd`, `hg` ("`superM1`'s shape conditions are `hgcd`, `hg`"); squarefreeness from `hgw` (Bézout, in both texts) |
+| `x₀ y₀ : ℚ` (with `hA : basePt C = some (x₀, y₀)`) | the point `xA yA : K` with `hA : yA ^ C.n = f.eval xA` (route (a): `(x₀, α)`, no rational point) |
+| `p : ℕ` (with `[Fact p.Prime]`) | the degree-1 prime `R` (`[Fact R.p.Prime]`) realized by `σ` (`hR`) |
+
+No hypothesis of the ℚ original is lost: `hp5`, `hx`, `hy`, `hL`, `hs`, `hm`, `hdeg`, `hD`, `hN`, `hred`
+appear in their generic forms (`goodRed5K`, `pIntK`, `pUnitK`, `leftInvPK`, `checkSuppK`, `degWK`,
+`redPolyσ`/`redDivσ`).
 
 ### 9f. The lead's sign-off (2026-11-28), verbatim
 
@@ -890,7 +934,8 @@ def degWK (s : Risch.GC.K.WSuppK K W) (D : Mults) : ℤ :=
 degree-1 prime `R` realized by `σ`, with a `K`-rational point `A = (x_A, y_A)` (route (a):
 `(x₀, α)`): its text with ℚ's checks replaced by the generic ones (`goodRed5K`, `pIntK`/`pUnitK`,
 `leftInvPK`, `checkSuppK`, `redPolyσ`/`redDivσ`). `superM1`'s shape conditions are `hgcd`, `hg`. -/
-theorem torsion_iff_red_bK (S : IrrCertSystem K W) (C : Curve K) [Fact (Irreducible C.toPolyK)]
+theorem torsion_iff_red_bK (hK : Algebra.IsAlgebraic ℚ K) (S : IrrCertSystem K W) (C : Curve K)
+    [Fact (Irreducible C.toPolyK)]
     (f : Poly K) (hf : Risch.GC.K.superF C = some f) (hgcd : Nat.gcd C.n f.natDegree = 1)
     (hg : 1 ≤ supGenus C.n f.natDegree) (gw : Risch.GC.K.GoodWK K)
     (hgw : gw.s * f + gw.t * CPolynomial.derivative f = 1)
