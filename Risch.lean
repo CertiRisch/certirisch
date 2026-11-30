@@ -1155,6 +1155,7 @@ import Risch.AlgC.M2.Defs
 import Risch.AlgC.M2.Wronskian
 import Risch.AlgC.M2.Hensel
 import Risch.AlgC.M2.Scale
+import Risch.AlgC.M2.Kummer
 
 /-!
 # Risch: a verified integration procedure
