@@ -201,13 +201,4 @@ theorem checkPsi_linear_zero (F : FactorDeliverable) (Rs : List PQ) (cs : List (
   simp only [List.getD_eq_getElem?_getD] at h0 ⊢
   rw [h0, CPolynomial.toPoly_zero, Polynomial.eval₂_zero]
 
-/-- **M2-S12b (new; M-1, the producer answers and passes).** For distinct monic irreducible `Rᵢ`
-(M2-S7c at the call site), `psiOf` finds a `cs` that passes (M2-S12's existence, with the linear maps `0`, makes the restricted system
-consistent; `solveArr` answers a solution on a consistent system (`solve_spec`); with every factor linear the system is
-`Σ cᵢ = 1`). -/
-theorem psiOf_spec (F : FactorDeliverable) (Rs : List PQ) (hnd : Rs.Nodup)
-    (hRs : ∀ R ∈ Rs, (CPolynomial.toPoly R).Monic ∧ Irreducible (CPolynomial.toPoly R)) :
-    ∃ cs, psiOf F Rs = some cs ∧ checkPsi F Rs cs = true := by
-  sorry
-
 end Risch.AlgC.M2

@@ -15,7 +15,7 @@ set_option linter.unusedSectionVars false
 
 namespace Risch.AlgC.M2
 
-open Polynomial CompPoly Risch.NumField Risch.GC Risch.GCInt Risch.AlgC
+open Polynomial CompPoly Risch.NumField Risch.GC Risch.GCInt Risch.AlgC Matrix
 
 local notation "tp" => CPolynomial.toPoly
 
@@ -372,5 +372,228 @@ lemma psiVec_linCol (Rs : List PQ) (cs : List (List PQ)) (i : ℕ) (hi : i < Rs.
     · simp only [Nat.zero_mod, List.getD_cons_zero]; exact hz c (by rw [hcs]; exact List.mem_cons_self)
   show ((cs.getD i []).getD (0 % ds.getD i 0) 0).coeff (0 / ds.getD i 0) = 0
   rw [hc0, CPolynomial.coeff_toPoly, CPolynomial.toPoly_zero, Polynomial.coeff_zero]
+
+
+/-! ### The solver -/
+
+section Solver
+
+variable (zs : List ℕ) (nc : ℕ)
+
+/-- The coefficient matrix with the columns `zs` zeroed (as `psiOf` builds it). -/
+def zeroCols (rows : Array (Array ℚ)) : Array (Array ℚ) :=
+  rows.map fun row => (List.range row.size).toArray.map fun c => if zs.contains c then 0 else row.getD c 0
+
+/-- A solution with the unknowns `zs` set to `0` (as `psiOf` reads it). -/
+def zeroV (x : Array ℚ) : Array ℚ :=
+  (List.range nc).toArray.map fun c => if zs.contains c then 0 else x.getD c 0
+
+lemma getD_map_range (n : ℕ) (g : ℕ → ℚ) (c : ℕ) :
+    ((List.range n).toArray.map g).getD c 0 = if c < n then g c else 0 := by
+  rw [show (List.range n).toArray.map g = ((List.range n).map g).toArray from Array.ext' (by simp), toArray_getD,
+    List.getD_eq_getElem?_getD, List.getElem?_map]
+  split_ifs with h
+  · rw [List.getElem?_range h]; rfl
+  · rw [List.getElem?_eq_none (by simpa using Nat.le_of_not_lt h)]; rfl
+
+lemma getD_ge (a : Array ℚ) (c : ℕ) (h : a.size ≤ c) : a.getD c 0 = 0 := by
+  rw [Array.getD_eq_getD_getElem?, Array.getElem?_eq_none h]; rfl
+
+lemma array_ext_getD (a b : Array ℚ) (hs : a.size = b.size) (h : ∀ c < a.size, a.getD c 0 = b.getD c 0) :
+    a = b :=
+  Array.ext hs fun c h1 h2 => by
+    have := h c h1
+    rwa [Array.getD_eq_getD_getElem?, Array.getElem?_eq_getElem h1, Option.getD_some,
+      Array.getD_eq_getD_getElem?, Array.getElem?_eq_getElem h2, Option.getD_some] at this
+
+lemma zeroV_getD (x : Array ℚ) (c : ℕ) (hc : c < nc) :
+    (zeroV zs nc x).getD c 0 = if zs.contains c then 0 else x.getD c 0 := by
+  rw [zeroV, getD_map_range, if_pos hc]
+
+lemma zeroV_size (x : Array ℚ) : (zeroV zs nc x).size = nc := by simp [zeroV]
+
+/-- **The matrix row is `rowDot` against the zeroed solution.** -/
+lemma mulVec_zeroCols (rows : Array (Array ℚ)) (x : Array ℚ) (r : ℕ) (hr : r < rows.size) :
+    (Risch.Linear.Arr.toMatrix rows.size nc (zeroCols zs rows) *ᵥ Risch.Linear.Arr.toVec nc x) ⟨r, hr⟩ =
+      rowDot (rows.getD r #[]) (zeroV zs nc x) := by
+  rw [Matrix.mulVec, dotProduct, rowDot, zeroV_size, list_sum_range, ← Fin.sum_univ_eq_sum_range]
+  refine Finset.sum_congr rfl fun c _ => ?_
+  simp only [Risch.Linear.Arr.toMatrix, Risch.Linear.Arr.toVec, zeroCols, zeroV_getD zs nc x c c.2]
+  have hrow : ((rows.map fun row => (List.range row.size).toArray.map fun c =>
+      if zs.contains c then 0 else row.getD c 0).getD r #[]) =
+      (List.range (rows.getD r #[]).size).toArray.map fun c =>
+        if zs.contains c then 0 else (rows.getD r #[]).getD c 0 := by
+    rw [Array.getD_eq_getD_getElem?, Array.getElem?_map, Array.getElem?_eq_getElem hr, Option.map_some,
+      Option.getD_some, Array.getD_eq_getD_getElem?, Array.getElem?_eq_getElem hr, Option.getD_some]
+  rw [hrow, getD_map_range]
+  by_cases hc : (c : ℕ) < (rows.getD r #[]).size
+  · rw [if_pos hc]
+    split_ifs <;> simp
+  · rw [if_neg hc, getD_ge _ _ (Nat.le_of_not_lt hc)]
+    simp
+
+end Solver
+
+/-- The rows of `psiSystem` are the pairs' rows. -/
+lemma psiSystem_getD (F : FactorDeliverable) (Rs : List PQ) (r : ℕ) (hr : r < (sysPairs F Rs).length) :
+    (psiSystem F Rs).1.getD r #[] = ((sysPairs F Rs)[r]).1 ∧
+      (psiSystem F Rs).2.getD r 0 = ((sysPairs F Rs)[r]).2 := by
+  rw [psiSystem_pairs]
+  constructor <;> simp [Array.getD_eq_getD_getElem?, hr]
+
+lemma psiSystem_size (F : FactorDeliverable) (Rs : List PQ) :
+    (psiSystem F Rs).1.size = (sysPairs F Rs).length := by
+  rw [psiSystem_pairs]; simp
+
+lemma sumX_one_zero (a : ℕ → ℚ) (h : a 0 = 0) : ((List.range 1).map fun m => pC (a m) * pX ^ m).sum = 0 := by
+  rw [← CPolynomial.toPoly_inj, toPoly_sumX, CPolynomial.toPoly_zero, Finset.sum_range_one, h, map_zero,
+    zero_mul]
+
+/-- The zeroed columns `psiOf` uses. -/
+def zsOf (Rs : List PQ) : List ℕ := if Rs.any (fun R => decide (2 ≤ R.natDegree)) then linCols Rs else []
+
+lemma psiOf_eq (F : FactorDeliverable) (Rs : List PQ) :
+    psiOf F Rs = match Risch.Linear.solveArr (psiSystem F Rs).1.size (ncOf Rs)
+        (zeroCols (zsOf Rs) (psiSystem F Rs).1) (psiSystem F Rs).2 with
+      | .inl x => some (psiOfVec Rs (zeroV (zsOf Rs) (ncOf Rs) x))
+      | .inr _ => none := rfl
+
+lemma zsOf_mem (Rs : List PQ) (c : ℕ) (hc : (zsOf Rs).contains c = true) :
+    (∃ R ∈ Rs, 2 ≤ R.natDegree) ∧ ∃ i < Rs.length, (Rs.getD i 0).natDegree = 1 ∧
+      c = ∑ t ∈ Finset.range i, (Rs.getD t 0).natDegree * (Rs.getD t 0).natDegree := by
+  unfold zsOf at hc
+  by_cases hany : (Rs.any fun R => decide (2 ≤ R.natDegree)) = true
+  · rw [if_pos hany, List.contains_iff_mem] at hc
+    obtain ⟨R, hR, h2⟩ := List.any_eq_true.1 hany
+    exact ⟨⟨R, hR, by simpa using h2⟩, mem_linCols Rs c hc⟩
+  · rw [if_neg hany] at hc; simp at hc
+
+lemma zsOf_linear (Rs : List PQ) (hany : (Rs.any fun R => decide (2 ≤ R.natDegree)) = true)
+    (i : ℕ) (hi : i < Rs.length) (h1 : (Rs.getD i 0).natDegree = 1) :
+    (zsOf Rs).contains (∑ t ∈ Finset.range i, (Rs.getD t 0).natDegree * (Rs.getD t 0).natDegree) = true := by
+  unfold zsOf
+  rw [if_pos hany, List.contains_iff_mem, ← off_eq Rs i hi.le]
+  simp only [linCols, List.mem_map, List.mem_filter, List.mem_range, beq_iff_eq]
+  refine ⟨i, ⟨hi, ?_⟩, rfl⟩
+  simp only [List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_eq_getElem hi, Option.map_some,
+    Option.getD_some] at h1 ⊢
+  exact h1
+
+lemma off_lt_nc (Rs : List PQ) (i : ℕ) (hi : i < Rs.length) (h1 : (Rs.getD i 0).natDegree = 1) :
+    ∑ t ∈ Finset.range i, (Rs.getD t 0).natDegree * (Rs.getD t 0).natDegree < ncOf Rs := by
+  rw [ncOf_eq]
+  have e1 := Finset.sum_range_succ (fun t => (Rs.getD t 0).natDegree * (Rs.getD t 0).natDegree) i
+  have e2 := Finset.sum_le_sum_of_subset (f := fun t => (Rs.getD t 0).natDegree * (Rs.getD t 0).natDegree)
+    (Finset.range_subset_range.2 (show i + 1 ≤ Rs.length by omega))
+  simp only [h1] at e1
+  omega
+
+lemma getD_psiOfVec (Rs : List PQ) (y : Array ℚ) (i : ℕ) (hi : i < Rs.length) :
+    (psiOfVec Rs y).getD i [] = (List.range (Rs.getD i 0).natDegree).map fun k =>
+      ((List.range (Rs.getD i 0).natDegree).map fun m =>
+        pC (y.getD ((∑ t ∈ Finset.range i, (Rs.getD t 0).natDegree * (Rs.getD t 0).natDegree)
+          + m * (Rs.getD i 0).natDegree + k) 0) * pX ^ m).sum := by
+  have hds : (Rs.map (·.natDegree)).getD i 0 = (Rs.getD i 0).natDegree := by
+    simp [List.getD_eq_getElem?_getD, hi]
+  unfold psiOfVec
+  rw [List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range hi, Option.map_some,
+    Option.getD_some]
+  simp only [hds, off_eq Rs i hi.le]
+
+/-- **A solution of the zeroed system, zeroed, passes.** -/
+theorem checkPsi_psiOfVec (F : FactorDeliverable) (Rs : List PQ)
+    (hRs : ∀ R ∈ Rs, (tp R).Monic ∧ Irreducible (tp R)) (x : Array ℚ)
+    (hx : Risch.Linear.Arr.toMatrix (psiSystem F Rs).1.size (ncOf Rs) (zeroCols (zsOf Rs) (psiSystem F Rs).1) *ᵥ
+      Risch.Linear.Arr.toVec (ncOf Rs) x = Risch.Linear.Arr.toVec (psiSystem F Rs).1.size (psiSystem F Rs).2) :
+    checkPsi F Rs (psiOfVec Rs (zeroV (zsOf Rs) (ncOf Rs) x)) = true := by
+  have hmem : ∀ i < Rs.length, Rs.getD i 0 ∈ Rs := fun i hi => by
+    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi, Option.getD_some]; exact List.getElem_mem hi
+  have hd1 : ∀ i < Rs.length, 1 ≤ (Rs.getD i 0).natDegree := fun i hi => by
+    rw [CPolynomial.natDegree_toPoly]; exact (hRs _ (hmem i hi)).2.natDegree_pos
+  refine checkPsi_of F Rs _ (by simp [psiOfVec]) ?_ ?_ ?_
+  · intro hany i hi
+    by_cases h2 : 2 ≤ (Rs.getD i 0).natDegree
+    · exact Or.inl h2
+    · right
+      have h1 : (Rs.getD i 0).natDegree = 1 := by have := hd1 i hi; omega
+      intro c hc
+      rw [getD_psiOfVec Rs _ i hi, h1] at hc
+      simp only [List.range_one, List.map_cons, List.map_nil, List.mem_singleton] at hc
+      rw [hc]
+      refine sumX_one_zero (fun m => (zeroV (zsOf Rs) (ncOf Rs) x).getD
+        ((∑ t ∈ Finset.range i, (Rs.getD t 0).natDegree * (Rs.getD t 0).natDegree) + m * 1 + 0) 0) ?_
+      show (zeroV (zsOf Rs) (ncOf Rs) x).getD
+        ((∑ t ∈ Finset.range i, (Rs.getD t 0).natDegree * (Rs.getD t 0).natDegree) + 0 * 1 + 0) 0 = 0
+      rw [zero_mul, add_zero, add_zero, zeroV_getD _ _ x _ (off_lt_nc Rs i hi h1),
+        if_pos (zsOf_linear Rs hany i hi h1)]
+  · intro i hi
+    rw [getD_psiOfVec Rs _ i hi]
+    refine ⟨by simp, fun c hc => ?_⟩
+    obtain ⟨k, -, rfl⟩ := List.mem_map.1 hc
+    exact natDegree_sumX _ (hd1 i hi) _
+  · intro pr hpr
+    have hy : psiVec Rs (psiOfVec Rs (zeroV (zsOf Rs) (ncOf Rs) x)) = zeroV (zsOf Rs) (ncOf Rs) x := by
+      rw [psiVec_psiOfVec]
+      refine array_ext_getD _ _ (by simp [zeroV_size]) fun c hc => ?_
+      simp only [List.size_toArray, List.length_map, List.length_range] at hc
+      rw [toArray_getD, List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range hc,
+        Option.map_some, Option.getD_some]
+    rw [hy]
+    obtain ⟨r, hr, rfl⟩ := List.mem_iff_getElem.1 hpr
+    obtain ⟨h1, h2⟩ := psiSystem_getD F Rs r hr
+    have hr' : r < (psiSystem F Rs).1.size := by rw [psiSystem_size]; exact hr
+    have := congrFun hx ⟨r, hr'⟩
+    rw [mulVec_zeroCols _ _ _ x r hr', h1] at this
+    rw [this, ← h2]
+    rfl
+
+/-- **M2-S12b (new; M-1, the producer answers and passes).** For distinct monic irreducible `Rᵢ`
+(M2-S7c at the call site), `psiOf` finds a `cs` that passes (M2-S12's existence, with the linear maps
+`0`, makes the restricted system consistent; `solveArr` answers a solution on a consistent system
+(`solve_spec`); with every factor linear the system is `Σ cᵢ = 1`). Moved here from `Psi.lean` (signed
+text unchanged). -/
+theorem psiOf_spec (F : FactorDeliverable) (Rs : List PQ) (hnd : Rs.Nodup)
+    (hRs : ∀ R ∈ Rs, (CPolynomial.toPoly R).Monic ∧ Irreducible (CPolynomial.toPoly R)) :
+    ∃ cs, psiOf F Rs = some cs ∧ checkPsi F Rs cs = true := by
+  obtain ⟨cs₀, -, hsh0, hz0, hE0⟩ := exists_good_cs Rs hnd hRs
+  -- `psiVec cs₀` solves the zeroed system
+  have hrow0 : ∀ pr ∈ sysPairs F Rs, rowDot pr.1 (psiVec Rs cs₀) = pr.2 := by
+    intro pr hpr
+    obtain ⟨j, hj, l, hl, rfl⟩ := mem_sysPairs F Rs pr hpr
+    refine rows_of_recon F Rs hRs cs₀ (fun i hi k hk => ?_) (Ck := AlgebraicClosure ℚ) hE0 j hj l hl
+    have hk' : k < (cs₀.getD i []).length := by rw [(hsh0 i hi).1]; exact hk
+    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hk', Option.getD_some]
+    exact (hsh0 i hi).2 _ (List.getElem_mem hk')
+  have hzero0 : zeroV (zsOf Rs) (ncOf Rs) (psiVec Rs cs₀) = psiVec Rs cs₀ := by
+    refine array_ext_getD _ _ (by rw [zeroV_size, psiVec_size]) fun c hc => ?_
+    rw [zeroV_size] at hc
+    rw [zeroV_getD _ _ _ c hc]
+    split_ifs with hzc
+    · obtain ⟨hnl, i, hi, h1', rfl⟩ := zsOf_mem Rs c hzc
+      exact (psiVec_linCol Rs cs₀ i hi h1' (hz0 hnl i hi h1')).symm
+    · rfl
+  have hM0 : Risch.Linear.Arr.toMatrix (psiSystem F Rs).1.size (ncOf Rs) (zeroCols (zsOf Rs) (psiSystem F Rs).1) *ᵥ
+      Risch.Linear.Arr.toVec (ncOf Rs) (psiVec Rs cs₀) =
+        Risch.Linear.Arr.toVec (psiSystem F Rs).1.size (psiSystem F Rs).2 := by
+    funext ⟨r, hr⟩
+    rw [mulVec_zeroCols _ _ _ _ r hr, hzero0]
+    rw [psiSystem_size] at hr
+    obtain ⟨h1, h2⟩ := psiSystem_getD F Rs r hr
+    rw [h1, hrow0 _ (List.getElem_mem hr), ← h2]
+    rfl
+  -- the solver answers (an inconsistency certificate would contradict `hM0`)
+  have hspec := Risch.Linear.solve_spec (psiSystem F Rs).1.size (ncOf Rs)
+    (Risch.Linear.Arr.toMatrix (psiSystem F Rs).1.size (ncOf Rs) (zeroCols (zsOf Rs) (psiSystem F Rs).1))
+    (Risch.Linear.Arr.toVec (psiSystem F Rs).1.size (psiSystem F Rs).2)
+  rw [← Risch.Linear.solveArr_eq] at hspec
+  rw [psiOf_eq]
+  rcases hs : Risch.Linear.solveArr (psiSystem F Rs).1.size (ncOf Rs)
+      (zeroCols (zsOf Rs) (psiSystem F Rs).1) (psiSystem F Rs).2 with x | y
+  · rw [hs] at hspec
+    exact ⟨_, rfl, checkPsi_psiOfVec F Rs hRs x hspec⟩
+  · exfalso
+    rw [hs] at hspec
+    apply hspec.2
+    rw [← hM0, Matrix.dotProduct_mulVec, hspec.1, zero_dotProduct]
 
 end Risch.AlgC.M2
