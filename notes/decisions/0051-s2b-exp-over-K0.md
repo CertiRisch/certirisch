@@ -620,3 +620,153 @@ The statements: B-S4/B-S4′ and C-S3.
 | 5 | **conservativity at `ℚ` by answer kind** | B-S5 as drafted |
 
 v1 is frozen for its review. Changes go into v2.
+
+## The W spike (2026-11-29): `notElementary` on non-free ledgers
+
+**Question (the lead's decision W).** Route (a) answers the builder's `notFree` exit. Its `integral`
+side transfers; the open part was the `notElementary` side. Is it feasible, or does the spike show
+(a) infeasible, so that (c) is needed?
+
+**Answer: feasible.** The `notElementary` side reduces to known mathematics with Mathlib support:
+relation reduction, then a Kummer decomposition, then Galois descent through
+`isLiouville_of_finiteDimensional`. The spike also found **a flaw in v1's C-S1** (below), which
+v2 must fix whatever the decision.
+
+Scratch: `~/scratch/adr51/wspike/`, copied to `0051-draft/wspike/`. `Probe.lean` runs ADR 0055's
+`integrateC`, compiled from `main`. `Names.lean` `#check`s the Mathlib names. Timebox: one day;
+used about two hours.
+
+### W-1. Where `notFree` comes from (probes through `integrateC`, all `sfIn`)
+
+| input | exit | descent | ledger free | the true answer |
+|---|---|---|---|---|
+| `x + e^{½ log 2}` (`x + √2`, V6) | `notFree` | no | no (2 entries) | integral |
+| `(e^{½ log 2}² − 2)·e^{x²}` (`= 0`) | `notFree` | no | no | integral (`∫0`) |
+| `e^{½ log 2}·e^{x²}` (`√2·e^{x²}`) | `notFree` | no | no | notElementary |
+| `x·log 2` | `gen integral` | no | yes | integral |
+| `log 2·e^{x²}` | `toS2b` | no | yes | notElementary |
+| `(log 4 − 2 log 2)·e^{x²}` (`= 0`) | `toS2b` | **yes** | yes | integral |
+| `(log 2·log 3 + x)·x` | `gen integral` | no | yes (2 log entries) | integral |
+| `e^{2 log 2}·e^{x²}` (`4e^{x²}`) | `toS2b` | yes | yes | notElementary |
+| `e^{c₀}·e^{x²}` | `toS2b` | no | yes | notElementary |
+| `e^{x + c₀} + eˣ` | `toS2b` | no | yes | integral |
+
+- **Multiplicative relations among log arguments** (`log 4 = 2 log 2`) are found and absorbed by
+  the builder (`logRel`): a descent, so `ranAbs`. They never reach `notFree`.
+- **`notFree` comes from a ℚ-linear relation among the ledger's exponents** that exponentiates to an
+  **algebraic** constant: `E(½·log 2) = 2^{1/2}`. The exponent `a = ½·σ_{log 2}` is a rational
+  multiple of a log entry's exponent, so `σ₂² = 2`. The re-basing fallback's non-free ledgers
+  (known-debt § 27) are the same kind, with an integer relation (`E(γ) = E(γ/2)²`), which a
+  monomial substitution removes.
+- `ledgerFreeB` can also be false because `indepAt`'s two points certify nothing. No such input
+  is known.
+
+### W-2. The route for `notFree` (the `notElementary` side)
+
+The relations come from the ledger. The run computes them, with `spanQS` on the ledger's exponents
+in `K'`, as a witness that is checked: exponentiate and compare. Then:
+
+1. **Integer relations** (`E(a) = E(b)^m`): substitute the monomial. The ledger becomes free with
+   one symbol fewer; run `ranGen` on it.
+2. **Radical relations** `σ_j^p = β` (`p` prime, `β ∈ K₀(σ_free)`, `β` not a `p`-th power).
+   - Write the top as `f = Σ_{i<p} α^i fᵢ` with `fᵢ` over `K₀(σ_free)`: reduce `σ_j^p ↦ β`, and
+     rationalize denominators with the norm, a resultant in `σ_j`.
+   - **Claim: `f` has an elementary integral iff every `fᵢ` does.**
+     - (⇐) `f` is a constant combination of the `fᵢ`.
+     - (⇒) Let `F₀` be the formal level field over `K₀(σ_free)`, and `F₀(ζ_p, α)` the extension by
+       `α` with `α^p = β`.
+       - Its automorphisms over `F₀(ζ)` (`α ↦ ζ^k α`) commute with the derivation, since a
+         derivation extends uniquely to an algebraic extension in characteristic 0.
+       - So an elementary integral of `f` gives one of each conjugate. Then
+         `fᵢ = (1/p)·α^{−i}·Σ_k ζ^{−ik}·τ_k(f)` has one over `F₀(ζ, α)`.
+       - It descends to `F₀`, because `F₀(ζ, α)/F₀` is finite-dimensional: Mathlib's
+         `isLiouville_of_finiteDimensional` (checked).
+   - Composite `p`: one prime at a time, a tower of such steps.
+   - The `fᵢ` are run by `rischK₀E` over `K₀(σ_free)`:
+     - `integral` iff every `fᵢ` is integral, assembled as `Σ αⁱ vᵢ`;
+     - `notElementary` iff some `fᵢ` is.
+3. **Irreducibility certificate** (`β` not a `p`-th power in `K₀(σ_free)`). Evaluate `β` at a
+   rational point where its numerator and denominator are nonzero, and check that the value is not
+   a `p`-th power in `ℚ`.
+   - It is sound: if `b^p = β`, write `b = n/d`. Coprimality gives `d^p ∼ den β`, so `d` is
+     nonzero at the point, and the value is a `p`-th power.
+   - Mathlib gives irreducibility from it: `X_pow_sub_C_irreducible_of_prime` (checked).
+   - Without a certificate the run answers `integral` only (step 2's ⇐) and refuses `notFree`
+     otherwise. No such input is known.
+4. **The formal model.** The algebraic constant needs a field only in the proofs:
+   `AdjoinRoot (X^p − C β)` over `K₀(σ_free)`, whose `Field` instance is
+   `AdjoinRoot.instField` (checked). The run computes over `K₀(σ_free)` only. No new
+   `ConstSpan` field is needed.
+
+On W-1's rows:
+
+| input | decomposition | answer |
+|---|---|---|
+| `x + √2` | `f₀ = x`, `f₁ = 1` | integral |
+| `(√2² − 2)·e^{x²}` | `f = 0` | integral |
+| `√2·e^{x²}` | `f₁ = e^{x²}` | notElementary |
+
+All three are now decided.
+
+**Estimate for the `notFree` half** (raw lines):
+
+| piece | raw |
+|---|---|
+| relation extraction and its check | 150–300 |
+| monomial substitution | 200–500 |
+| the decomposition, executable | 400–900 |
+| its exactness, the `integral` side | 200–400 |
+| the conjugation and descent proof, the `notElementary` side | 600–1,500 |
+| **total** | **1,550–3,600** |
+
+v1 had 300–700 for this half, covering the `integral` side only. With the witness route
+(1,000–2,500, not part of this spike), decision W (a) is **2,550–6,100**, against v1's
+1,300–3,200. **The total rises to 7,180–16,750 raw**, above v1's proposed trigger of 14,000 at
+the upper end. The trigger is for the lead to set at v2.
+
+### W-3. A flaw in v1: C-S1 (`hyp_real`) is false on `ranGen`
+
+`ranGen`'s hypothesis is ADR 0055's TB-D7 `ResultC.Hyp`, unchanged in C-D4: a ring hom
+`κ' : FQ(k+J) →+* C` extending `κ`, consistent with the ledger. A ring hom from the field
+`FQ(k+J)` is injective, so **`Hyp` holds iff the symbols' values are algebraically independent over
+`κ(FQ k)`**.
+
+- `x·log 2` (`gen integral`, `sfIn`) at a real `κ` with `κ(c₀) = log 2`, which is transcendental
+  and so allowed: no `κ'` exists, `Hyp` fails, and the answer claims nothing there. C-S1 says `Hyp`
+  holds at every real `κ`: false.
+- `(log 2·log 3 + x)·x`: `Hyp` needs `log 2` and `log 3` algebraically independent. That is open
+  (Schanuel).
+
+So **on `sfIn` inputs without a descent the answers are conditional**, and the condition is an
+independence hypothesis. That is what ADR 0055's "the symbols as generic parameters" means. v1 said
+the answers on `S2bIn` were unconditional in ADR 0040's model; that is true for `viaP` and `ranAbs`
+only.
+
+**Fix for v2** (an amendment of `ResultE.Hyp`, C-D4; ADR 0055's `ResultC` is unchanged):
+
+- **`integral` on `ranGen` becomes unconditional.**
+  - Its hypothesis becomes the subring form already in `CertInA`: `ψ` on `ι(K₀)[σ]`, a polynomial
+    evaluation, which exists for any values, consistent with the ledger.
+  - Equalities transfer under every such `ψ`.
+  - C-S1 then holds for every `integral` answer and for `ranAbs`/`viaP`. Cost: 150–400.
+- **`notElementary` on `ranGen` stays conditional.**
+  - Its stated hypothesis can be narrowed from "algebraically independent" to an explicit condition
+    computed by the run: the specialization avoids the zero set of the polynomial that witnessed
+    non-elementarity. For `log 2·e^{x²}` that set is `log 2 = 0`, false unconditionally.
+  - That is a refinement for a later ADR, not needed for (a). v2 states the condition as
+    TB-D7's independence and records the refinement.
+
+### W-4. Recommendation
+
+**Route (a) is feasible** for the `notElementary` side on non-free ledgers, by W-2, with no new
+constant field. So (c) is not needed. v2 will:
+
+1. take W-2 into Part C:
+   - the relation's check;
+   - the decomposition `kummerSplit`;
+   - the statements: the exactness `kummerSplit_eq` and the descent `kummer_elem_iff`;
+   - the irreducibility certificate;
+2. amend C-D4 and C-S1 as in W-3;
+3. re-estimate with W-2's figures, and propose triggers.
+
+This waits for the v1 review's findings.
