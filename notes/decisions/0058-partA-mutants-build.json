@@ -13,8 +13,7 @@
   "../../Risch/AlgC/M2/Run.lean"
  ],
  "tests": [
-  "../../Test/Adr58ATests.lean",
-  "../../Test/Adr58AS3Run.lean"
+  "../../Test/Adr58ATests.lean"
  ],
  "helpers": [],
  "equivalent": {
@@ -93,23 +92,13 @@
   },
   {
    "name": "M15 scaleInvL: scales by y_A^i, not y_A^j",
-   "old": "fun c ij => c * yA ^ ij.2",
-   "new": "fun c ij => c * yA ^ ij.1"
+   "old": "List.zipWith (fun c ij => c * yA ^ ij.2) row (holoIdx n d)",
+   "new": "List.zipWith (fun c ij => c * yA ^ ij.1) row (holoIdx n d)"
   },
   {
    "name": "M16 scaleInvL: unscaled",
-   "old": "fun c ij => c * yA ^ ij.2",
-   "new": "fun c ij => c"
-  },
-  {
-   "name": "R1 integrateA: route (a) replaced by milestone 1's refusal (resBranchA's none branch)",
-   "old": "  | none => resBranchRA inp J h",
-   "new": "  | none => .refused .outOfScope"
-  },
-  {
-   "name": "R2 resBranchRA: notElementary where prinOf finds no function replaced by a refusal",
-   "old": "      match prinOf J.C s' mN with\n      | none => .notElementary\n      | some pc =>\n        match ratCert J with\n        | none => .refused .outOfScope\n        | some rc =>\n          let a : ℚ := 1 / ((rd.1 : ℚ) * N)\n          solveRest inp (remIn J (remB2 J s' pc a rc.logs))\n            (ratLogs rc ++ [(pC a, bAElt J.C.n ⟨pc.u, piPow (s'.fins.map (·.π)) pc.aexp⟩)])\n  | none => .refused .outOfScope",
-   "new": "      match prinOf J.C s' mN with\n      | none => .refused .outOfScope\n      | some pc =>\n        match ratCert J with\n        | none => .refused .outOfScope\n        | some rc =>\n          let a : ℚ := 1 / ((rd.1 : ℚ) * N)\n          solveRest inp (remIn J (remB2 J s' pc a rc.logs))\n            (ratLogs rc ++ [(pC a, bAElt J.C.n ⟨pc.u, piPow (s'.fins.map (·.π)) pc.aexp⟩)])\n  | none => .refused .outOfScope"
+   "old": "List.zipWith (fun c ij => c * yA ^ ij.2) row (holoIdx n d)",
+   "new": "List.zipWith (fun c ij => c) row (holoIdx n d)"
   }
  ]
 }

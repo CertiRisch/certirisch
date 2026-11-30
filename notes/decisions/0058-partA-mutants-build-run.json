@@ -1,0 +1,32 @@
+{
+ "draft": [
+  "../../Risch/AlgC/M2/Defs.lean",
+  "../../Risch/AlgC/M2/Hensel.lean",
+  "../../Risch/AlgC/M2/Scale.lean",
+  "../../Risch/AlgC/M2/Wronskian.lean",
+  "../../Risch/AlgC/M2/Kummer.lean",
+  "../../Risch/AlgC/M2/Realiz.lean",
+  "../../Risch/AlgC/M2/Eval.lean",
+  "../../Risch/AlgC/M2/Normal.lean",
+  "../../Risch/AlgC/M2/NonWeier.lean",
+  "../../Risch/AlgC/M2/Prime.lean",
+  "../../Risch/AlgC/M2/Run.lean"
+ ],
+ "tests": [
+  "../../Test/Adr58AS3Run.lean"
+ ],
+ "helpers": [],
+ "equivalent": {},
+ "mutants": [
+  {
+   "name": "R1 integrateA: route (a) replaced by milestone 1's refusal (resBranchA's none branch)",
+   "old": "  | none => resBranchRA inp J h",
+   "new": "  | none => .refused .outOfScope"
+  },
+  {
+   "name": "R2 resBranchRA: notElementary where prinOf finds no function replaced by a refusal",
+   "old": "      match prinOf J.C s' mN with\n      | none => .notElementary\n      | some pc =>\n        match ratCert J with\n        | none => .refused .outOfScope\n        | some rc =>\n          let a : ℚ := 1 / ((rd.1 : ℚ) * N)\n          solveRest inp (remIn J (remB2 J s' pc a rc.logs))\n            (ratLogs rc ++ [(pC a, bAElt J.C.n ⟨pc.u, piPow (s'.fins.map (·.π)) pc.aexp⟩)])\n  | none => .refused .outOfScope",
+   "new": "      match prinOf J.C s' mN with\n      | none => .refused .outOfScope\n      | some pc =>\n        match ratCert J with\n        | none => .refused .outOfScope\n        | some rc =>\n          let a : ℚ := 1 / ((rd.1 : ℚ) * N)\n          solveRest inp (remIn J (remB2 J s' pc a rc.logs))\n            (ratLogs rc ++ [(pC a, bAElt J.C.n ⟨pc.u, piPow (s'.fins.map (·.π)) pc.aexp⟩)])\n  | none => .refused .outOfScope"
+  }
+ ]
+}
