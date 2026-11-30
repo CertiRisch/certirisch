@@ -227,20 +227,6 @@ def psiOf (F : FactorDeliverable) (Rs : List PQ) : Option (List (List PQ)) :=
     if zs.contains c then 0 else row.getD c 0
   (solveQ A sys.2).map (psiOfVec Rs)
 
-/-- **M2-S12a (new; M-1, the check is sound).** For monic irreducible `Rᵢ` and F2's deliverable
-(its factors are monic irreducible over `Kᵢ` with product `R_j`: `FactorSystem.spec`), a passing
-`cs` makes `E` the identity on the span of the roots (§4.3's trace argument: for `γ ∈ K_j`,
-`Tr_{K_j/ℚ}(γ·E(β_j)) = Σᵢ Σ_c Tr_{Kᵢ/ℚ}(ψᵢ(π_c)·Tr_{S_c}(γ))`; `E(β_j) ∈ K_j` by M2-S8b). Every
-nonlinear `Rᵢ`'s block is built (`psiBlock` is not `#[]`): `zcertOf_complete`
-(`Fac/ZCertComplete.lean`) makes `checkIrrZ Rᵢ (zcertOf Rᵢ)` pass. -/
-theorem checkPsi_sound (F : FactorDeliverable) (Rs : List PQ)
-    (hRs : ∀ R ∈ Rs, (CPolynomial.toPoly R).Monic ∧ Irreducible (CPolynomial.toPoly R))
-    (cs : List (List PQ)) (hc : checkPsi F Rs cs = true)
-    {Ck : Type} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] (v : Ck)
-    (hv : v ∈ Submodule.span ℚ (⋃ R ∈ Rs, (rootsZ Ck R : Set Ck))) :
-    reconE Rs cs v = v := by
-  sorry
-
 /-- **M2-S12c (new; review 2's H-1: linear factors contribute nothing).** When some factor is
 nonlinear, a passing `cs` gives every linear factor the map `0`: `E` reads only the nonlinear
 factors, so the run needs per-factor divisors, torsion tests and log blocks for those only. -/

@@ -135,4 +135,195 @@ theorem checkPsi_roots (F : FactorDeliverable) (Rs : List PQ)
   have := vandermonde_zero (rootsZ Ck Rj) Rj.natDegree hcard (fun β => reconE Rs cs β - β) hrow β hβ
   exact sub_eq_zero.1 this
 
+
+/-! ### `E` is ℚ-linear on the algebraic numbers -/
+
+lemma minpoly_rootsZ (R : PQ) (hm : (tp R).Monic) (hirr : Irreducible (tp R)) (ρ : Ck)
+    (hρ : ρ ∈ rootsZ Ck R) : minpoly ℚ ρ = tp R := by
+  have hR0 : R ≠ 0 := fun h => by rw [h, CPolynomial.toPoly_zero] at hirr; exact not_irreducible_zero hirr
+  exact (minpoly.eq_of_irreducible_of_monic hirr (by rw [aeval_def]; exact (mem_rootsZ hR0 ρ).1 hρ) hm).symm
+
+/-- Every element of `ℚ(ρ)` is `Σ_{j<d} aⱼ ρʲ`, `d = deg R`. -/
+lemma adjoin_rep (R : PQ) (hm : (tp R).Monic) (hirr : Irreducible (tp R)) (ρ : Ck)
+    (hρ : ρ ∈ rootsZ Ck R) (w : Ck) (hw : w ∈ IntermediateField.adjoin ℚ {ρ}) :
+    ∃ a : Fin R.natDegree → ℚ, w = ∑ j, (a j : Ck) * ρ ^ (j : ℕ) := by
+  have hR0 : R ≠ 0 := fun h => by rw [h, CPolynomial.toPoly_zero] at hirr; exact not_irreducible_zero hirr
+  have hlc : R.leadingCoeff = 1 := by rw [CPolynomial.leadingCoeff_toPoly]; exact hm
+  have hd1 : 1 ≤ R.natDegree := by rw [CPolynomial.natDegree_toPoly]; exact hirr.natDegree_pos
+  by_cases h2 : 2 ≤ R.natDegree
+  · have hP : (nfParams R h2).poly = tp R := nfParams_poly R h2 hlc
+    have : Fact (Irreducible (nfParams R h2).poly) := ⟨hP ▸ hirr⟩
+    have hρ' : aeval ρ (nfParams R h2).poly = 0 := by rw [hP, aeval_def]; exact (mem_rootsZ hR0 ρ).1 hρ
+    obtain ⟨y, hy⟩ := embAtK_surj (nfParams R h2) ρ hρ' ⟨w, hw⟩
+    have := congrArg Subtype.val hy
+    rw [embAtK_coe, embAt_apply] at this
+    exact ⟨y.coord, this.symm⟩
+  · have h1 : R.natDegree = 1 := by omega
+    set r : ℚ := -R.coeff 0
+    have hRr : tp R = X - Polynomial.C r := by
+      rw [hm.eq_X_add_C (by rw [← CPolynomial.natDegree_toPoly, h1]), ← CPolynomial.coeff_toPoly]
+      simp [r, sub_eq_add_neg]
+    have hρr : ρ = (r : Ck) := by
+      have := (mem_rootsZ hR0 ρ).1 hρ
+      rw [hRr] at this
+      simpa [eval₂_sub, sub_eq_zero] using this
+    subst hρr
+    obtain ⟨q, hq⟩ := algebraMap_adjoin_rat_surj (Ck := Ck) r ⟨w, hw⟩
+    have hw' : w = (q : Ck) := by
+      have := congrArg Subtype.val hq
+      simp only at this
+      rw [← this, eq_ratCast (algebraMap ℚ _) q]
+      exact map_ratCast (algebraMap (IntermediateField.adjoin ℚ {(r : Ck)}) Ck) q
+    rw [h1]
+    exact ⟨fun _ => q, by simp [hw']⟩
+
+/-- `coordAt` reads a representation below the degree. -/
+lemma coordAt_rep (ρ : Ck) (d : ℕ) (hd : d ≤ (minpoly ℚ ρ).natDegree) (hint : IsIntegral ℚ ρ)
+    (a : Fin d → ℚ) (k : ℕ) :
+    coordAt d ρ (∑ j, (a j : Ck) * ρ ^ (j : ℕ)) k = if hk : k < d then a ⟨k, hk⟩ else 0 := by
+  have hex : ∃ b : Fin d → ℚ, ∑ j, (a j : Ck) * ρ ^ (j : ℕ) = ∑ j, (b j : Ck) * ρ ^ (j : ℕ) := ⟨a, rfl⟩
+  have hch : Classical.choose hex = a :=
+    pow_coeffs_unique ρ d hd hint _ _ (Classical.choose_spec hex).symm
+  unfold coordAt
+  rw [dite_cond_eq_true (eq_true hex)]
+  split_ifs with hk
+  · rw [hch]
+  · rfl
+
+
+section Linear
+
+variable (R : PQ) (hm : (tp R).Monic) (hirr : Irreducible (tp R)) (ρ : Ck) (hρ : ρ ∈ rootsZ Ck R)
+include hm hirr hρ
+
+lemma psiAt_rep (c : List PQ) (a : Fin R.natDegree → ℚ) :
+    psiAt c R.natDegree ρ (∑ j, (a j : Ck) * ρ ^ (j : ℕ)) =
+      ∑ k ∈ Finset.range R.natDegree, cval ρ (c.getD k 0) * ((if hk : k < R.natDegree then a ⟨k, hk⟩ else 0 : ℚ) : Ck) := by
+  have hmin := minpoly_rootsZ R hm hirr ρ hρ
+  have hint : IsIntegral ℚ ρ := by
+    have := minpoly.ne_zero_iff.1 (by rw [hmin]; exact hm.ne_zero); exact this
+  unfold psiAt
+  refine Finset.sum_congr rfl fun k _ => ?_
+  rw [coordAt_rep ρ R.natDegree (by rw [hmin, CPolynomial.natDegree_toPoly]) hint a k]
+
+lemma psiAt_add (c : List PQ) (w₁ w₂ : Ck) (h₁ : w₁ ∈ IntermediateField.adjoin ℚ {ρ})
+    (h₂ : w₂ ∈ IntermediateField.adjoin ℚ {ρ}) :
+    psiAt c R.natDegree ρ (w₁ + w₂) = psiAt c R.natDegree ρ w₁ + psiAt c R.natDegree ρ w₂ := by
+  obtain ⟨a, rfl⟩ := adjoin_rep R hm hirr ρ hρ w₁ h₁
+  obtain ⟨b, rfl⟩ := adjoin_rep R hm hirr ρ hρ w₂ h₂
+  have hab : ∑ j, (a j : Ck) * ρ ^ (j : ℕ) + ∑ j, (b j : Ck) * ρ ^ (j : ℕ) =
+      ∑ j, ((a + b) j : Ck) * ρ ^ (j : ℕ) := by
+    rw [← Finset.sum_add_distrib]; refine Finset.sum_congr rfl fun j _ => ?_
+    simp only [Pi.add_apply, Rat.cast_add]; ring
+  rw [hab, psiAt_rep R hm hirr ρ hρ, psiAt_rep R hm hirr ρ hρ, psiAt_rep R hm hirr ρ hρ,
+    ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  split_ifs <;> simp only [Pi.add_apply, Rat.cast_add, Rat.cast_zero] <;> ring
+
+lemma psiAt_smul (c : List PQ) (q : ℚ) (w : Ck) (hw : w ∈ IntermediateField.adjoin ℚ {ρ}) :
+    psiAt c R.natDegree ρ ((q : Ck) * w) = (q : Ck) * psiAt c R.natDegree ρ w := by
+  obtain ⟨a, rfl⟩ := adjoin_rep R hm hirr ρ hρ w hw
+  have hqa : (q : Ck) * ∑ j, (a j : Ck) * ρ ^ (j : ℕ) = ∑ j, ((q • a) j : Ck) * ρ ^ (j : ℕ) := by
+    rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun j _ => ?_; simp [smul_eq_mul]; ring
+  rw [hqa, psiAt_rep R hm hirr ρ hρ, psiAt_rep R hm hirr ρ hρ, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  split_ifs <;> simp [smul_eq_mul]
+  ring
+
+lemma psiAt_zero' (c : List PQ) : psiAt c R.natDegree ρ 0 = 0 := by
+  have h0 : (0 : Ck) = ∑ j : Fin R.natDegree, (((0 : Fin R.natDegree → ℚ) j : ℚ) : Ck) * ρ ^ (j : ℕ) := by simp
+  conv_lhs => rw [h0]
+  rw [psiAt_rep R hm hirr ρ hρ]
+  refine Finset.sum_eq_zero fun k _ => ?_
+  split_ifs <;> simp
+
+end Linear
+
+
+section Recon
+
+variable (Rs : List PQ) (hRs : ∀ R ∈ Rs, (tp R).Monic ∧ Irreducible (tp R)) (cs : List (List PQ))
+include hRs
+
+lemma rootsZ_isAlgebraic (i : ℕ) (hi : i < Rs.length) (ρ : Ck) (hρ : ρ ∈ rootsZ Ck (Rs.getD i 0)) :
+    IsAlgebraic ℚ ρ := by
+  have hmem : Rs.getD i 0 ∈ Rs := by
+    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi, Option.getD_some]; exact List.getElem_mem hi
+  have hR := hRs _ hmem
+  have hR0 : Rs.getD i 0 ≠ 0 := fun h => by
+    rw [h, CPolynomial.toPoly_zero] at hR; exact not_irreducible_zero hR.2
+  exact ⟨tp (Rs.getD i 0), hR.1.ne_zero, by rw [aeval_def]; exact (mem_rootsZ hR0 ρ).1 hρ⟩
+
+lemma reconE_add (v w : Ck) (hv : IsAlgebraic ℚ v) (hw : IsAlgebraic ℚ w) :
+    reconE Rs cs (v + w) = reconE Rs cs v + reconE Rs cs w := by
+  unfold reconE
+  rw [← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun i hi => ?_
+  rw [← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun ρ hρ => ?_
+  have hi' := Finset.mem_range.1 hi
+  have hmem : Rs.getD i 0 ∈ Rs := by
+    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi', Option.getD_some]; exact List.getElem_mem hi'
+  rw [avgOver_add ρ v w (rootsZ_isAlgebraic Rs hRs i hi' ρ hρ) hv hw,
+    psiAt_add _ (hRs _ hmem).1 (hRs _ hmem).2 ρ hρ _ _ _ (avgOver_mem_adjoin ρ v) (avgOver_mem_adjoin ρ w)]
+
+lemma reconE_smul (q : ℚ) (v : Ck) (hv : IsAlgebraic ℚ v) :
+    reconE Rs cs ((q : Ck) * v) = (q : Ck) * reconE Rs cs v := by
+  unfold reconE
+  rw [Finset.mul_sum]
+  refine Finset.sum_congr rfl fun i hi => ?_
+  rw [Finset.mul_sum]
+  refine Finset.sum_congr rfl fun ρ hρ => ?_
+  have hi' := Finset.mem_range.1 hi
+  have hmem : Rs.getD i 0 ∈ Rs := by
+    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi', Option.getD_some]; exact List.getElem_mem hi'
+  rw [avgOver_smul ρ v q (rootsZ_isAlgebraic Rs hRs i hi' ρ hρ) hv,
+    psiAt_smul _ (hRs _ hmem).1 (hRs _ hmem).2 ρ hρ _ _ _ (avgOver_mem_adjoin ρ v)]
+
+lemma reconE_zero : reconE Rs cs (0 : Ck) = 0 := by
+  unfold reconE
+  refine Finset.sum_eq_zero fun i hi => Finset.sum_eq_zero fun ρ hρ => ?_
+  have hi' := Finset.mem_range.1 hi
+  have hmem : Rs.getD i 0 ∈ Rs := by
+    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi', Option.getD_some]; exact List.getElem_mem hi'
+  have h0 : avgOver ρ (0 : Ck) = 0 := by simpa using avgOver_rat ρ 0
+  rw [h0, psiAt_zero' _ (hRs _ hmem).1 (hRs _ hmem).2 ρ hρ]
+
+end Recon
+
+/-- **M2-S12a (new; M-1, the check is sound).** For monic irreducible `Rᵢ` and F2's deliverable
+(its factors are monic irreducible over `Kᵢ` with product `R_j`: `FactorSystem.spec`), a passing
+`cs` makes `E` the identity on the span of the roots (§4.3's trace argument: for `γ ∈ K_j`,
+`Tr_{K_j/ℚ}(γ·E(β_j)) = Σᵢ Σ_c Tr_{Kᵢ/ℚ}(ψᵢ(π_c)·Tr_{S_c}(γ))`; `E(β_j) ∈ K_j` by M2-S8b). Every
+nonlinear `Rᵢ`'s block is built (`psiBlock` is not `#[]`): `zcertOf_complete`
+(`Fac/ZCertComplete.lean`) makes `checkIrrZ Rᵢ (zcertOf Rᵢ)` pass. -/
+theorem checkPsi_sound (F : FactorDeliverable) (Rs : List PQ)
+    (hRs : ∀ R ∈ Rs, (CPolynomial.toPoly R).Monic ∧ Irreducible (CPolynomial.toPoly R))
+    (cs : List (List PQ)) (hc : checkPsi F Rs cs = true)
+    {Ck : Type} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] (v : Ck)
+    (hv : v ∈ Submodule.span ℚ (⋃ R ∈ Rs, (rootsZ Ck R : Set Ck))) :
+    reconE Rs cs v = v := by
+  have key : ∀ v ∈ Submodule.span ℚ (⋃ R ∈ Rs, (rootsZ Ck R : Set Ck)),
+      IsAlgebraic ℚ v ∧ reconE Rs cs v = v := by
+    intro v hv
+    induction hv using Submodule.span_induction with
+    | mem x hx =>
+      simp only [Set.mem_iUnion, Finset.mem_coe] at hx
+      obtain ⟨R, hR, hxR⟩ := hx
+      obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hR
+      have hgd : Rs.getD j 0 = Rs[j] := by
+        rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hj, Option.getD_some]
+      rw [← hgd] at hxR
+      exact ⟨rootsZ_isAlgebraic Rs hRs j hj x hxR, checkPsi_roots F Rs hRs cs hc j hj x hxR⟩
+    | zero => exact ⟨isAlgebraic_zero, reconE_zero Rs hRs cs⟩
+    | add x y _ _ hx hy =>
+      exact ⟨hx.1.add hy.1, by rw [reconE_add Rs hRs cs x y hx.1 hy.1, hx.2, hy.2]⟩
+    | smul q x _ hx =>
+      have hqx : q • x = (q : Ck) * x := by rw [Rat.smul_def]
+      rw [hqx]
+      have halg : IsAlgebraic ℚ ((q : Ck) * x) := by
+        have := (isAlgebraic_algebraMap (A := Ck) q).mul hx.1; rwa [eq_ratCast] at this
+      exact ⟨halg, by rw [reconE_smul Rs hRs cs q x hx.1, hx.2]⟩
+  exact (key v hv).2
+
 end Risch.AlgC.M2
