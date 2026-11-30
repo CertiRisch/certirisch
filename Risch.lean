@@ -1157,3 +1157,4 @@ import Risch.TB.Guard
 
 Root module. Import the public API here as it is built.
 -/
+import Risch.AlgC.M2.Defs
