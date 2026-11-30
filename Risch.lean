@@ -1169,6 +1169,7 @@ import Risch.AlgC.M2.DivBC
 import Risch.AlgC.M2.Under
 import Risch.AlgC.M2.CertR
 import Risch.AlgC.M2.PlaceOver
+import Risch.AlgC.M2.TorBK
 
 /-!
 # Risch: a verified integration procedure
