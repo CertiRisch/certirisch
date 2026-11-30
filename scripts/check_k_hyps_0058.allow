@@ -1,0 +1,5 @@
+# ADR 0058 part A (amendments A1, A2; §9g): binders of the ℚ original deliberately absent from the K text.
+M1-S12ᵇK h    superM1's shape conditions are hgcd, hg; squarefreeness from hgw (Bézout, in both texts)
+M1-S12ᵇK x₀   the point is xA yA : K with hA : yA ^ C.n = f.eval xA (route (a): (x₀, α), no rational point)
+M1-S12ᵇK y₀   as x₀
+M1-S12ᵇK p    the degree-1 prime R ([Fact R.p.Prime]) realized by σ (hR)

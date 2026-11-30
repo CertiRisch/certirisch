@@ -90,6 +90,8 @@ jobs:
         # ADR 0058 part A S2's test_adr58as2_statements.py (Test/Adr58AS2Statements.lean, ADR 0057 Appendix D's
         # place-witness texts K0-H5, H6, H8, H9, H9', H13, H14, H15 as amended, and F-D2's degWK); the K0-3 scans
         # extended to S2's modules; signed off by the lead, 2026-11-29.
+        # ADR 0058 part A S3's test_adr58as3_statements.py (Test/Adr58AS3Statements.lean: part A's 42 signed texts
+        # with amendments A1-A3 and S3's provenance bodies); signed off by the lead, 2026-11-30.
         # Debt 21 S5-S8's test_k0g5_wrappers.py (Test/K0WrapperDeps.lean's G5 scope, G1-G4, on a copy narrowed
         # to the G5 imports; split from test_k0_wrappers.py, which outgrew the 900 s limit); lead, 2026-11-29.
         # test_run_selftests.py: this step's per-script limits (run_selftests.py's LIMITS: test_k0_wrappers.py
@@ -147,6 +149,7 @@ jobs:
             scripts/test_adr57k03_scans.py \
             scripts/test_adr58as1_statements.py \
             scripts/test_adr58as2_statements.py \
+            scripts/test_adr58as3_statements.py \
             scripts/test_k0_compat.py scripts/test_k0_iface.py scripts/test_k0_wrappers.py scripts/test_k0g5_wrappers.py \
             scripts/test_t1_watch.py scripts/test_run_selftests.py \
             scripts/check_no_implemented_by.py \

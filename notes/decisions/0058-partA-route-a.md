@@ -1,6 +1,9 @@
 # ADR 0058 part A: Milestone 2, route (a): TD-S without a rational base point
 
-- **Status:** **signed off** (lead, 2026-11-28, §9f), as **A-v3**: A-v2 with the confirmation's
+- **Status:** **signed off** (lead, 2026-11-28, §9f), as **A-v3**, with **amendment A1** (S3's T7
+  stop: `hK` in `torsion_iff_red_bK`; lead, 2026-11-29, §9g) and **amendment A2** (`SuppFacts` in place
+  of `checkSuppK` in `torsion_iff_red_bK` and B2; lead, 2026-11-29, §9h) and **amendment A3**
+  (`superM1 C` in B3; lead, 2026-11-29, §9i): A-v2 with the confirmation's
   M-A1, M-A2 (two hypotheses), M-A3 (step a3's `K`-side lemma and bridges, §3.6), L-A1, L-A2.
   (A-v2 was the draft for the lead's short confirmation.)
   Split from ADR 0058 v1 (`e82679e5`) on the lead's decision of 2026-11-28 (§9c), after the
@@ -294,7 +297,7 @@ No input is supplied by a producer: `integrateA` takes none (as `integrateM1`).
 | `x` algebraic in M2-S3b (a constant abscissa: the specialization, not the generic point) | excluded by `hxt` (`Transcendental ℚ x`) | statement |
 | M2-S3b off its call site: `gcd(n, deg T) ≠ 1` (`n = 3`, `T = x³ + 1`: `holoIdx` 1 row, `supGenus` 2) | excluded by `hgcd` (M-A1) | `#guard`s (the counterexample; the counts agree for `gcd = 1`, `n < 7`, `d < 9`) |
 | M2-S7a at a transcendental `K` (`ℚ(t)`: a place over `x − t` is trivial on `ℚ(C)`) | excluded by `hK` (`Algebra.IsAlgebraic ℚ K`, M-A2) | statement |
-| every new statement of A.6 at a transcendental `K` | `torsion_iff_red_bK` is over any `K` with a realized degree-1 prime (a transcendental `K` has one only if it embeds in `ℚ_p`; the statement is then M1-S12ᵇ's argument verbatim); B2, B3 are at `K = NF P` | statement |
+| every new statement of A.6 at a transcendental `K` | `torsion_iff_red_bK`: excluded by `hK` (`Algebra.IsAlgebraic ℚ K`; amendment A1, §9g: its proof reaches K0-E2 `exists_reducedK`, signed with `hK`); B2, B3 are at `K = NF P` | statement |
 
 ### 8.3 Honest-input controls
 
@@ -473,6 +476,119 @@ declarations above, estimate 2,500–4,700 `K` lines.
 > scan to match whole identifiers and ignore comments (signed off);
 > re-scan, delete the theorems whose only hits were comments or
 > substring matches, and continue S5.
+
+### 9i. Amendment A3 (S3's third T7 stop, 2026-11-29): `superM1 C` in B3
+
+**The stop.** B3 `redEq_baseChange` had no hypothesis making `f` squarefree (`superF C = some f` only fixes
+the curve's shape; the two irreducibility facts do not give it), and it is false without one. The
+counterexample (found by S3's B3 build, checked by hand, machine-checked in `Test/Adr58AS3B3Counter.lean`):
+`C : y² = x²(x + 2)` (singular at `(0, 0)`), `K = ℚ(√2)`, `p = 7`, `σ(√2) = 3`. Over `x = 0` there is one
+ℚ-place `P0` of degree 2 (`(y/x)² = x + 2 ≡ 2`) whose only point (`OverPl` reads `ℚ[x][y]`) is `(0, 0)`; the
+smooth point `(7, 21)` (`21² = 7²·9`) gives a rational place `P1`; both points reduce to `(0̄, 0̄)`. For
+`D = P0 − P1`, `redDiv D = 0`, so the hypothesis holds for every `N`; over `K`, `P0` splits into two places of
+index 1, each with the point `(0, 0)`, so `redDivσ (divBC D) = single (0̄, 0̄) 1`, of degree 1, never linearly
+equivalent to `0`.
+
+**The lead's decision (2026-11-29), verbatim:**
+
+> Amendment A3, signed off: add (h : superM1 C = true) to
+> redEq_baseChange (B3); its only caller, torsion_iff_red_a, has it.
+> Machine-check the y² = x²(x + 2), K = ℚ(√2), p = 7 counterexample as a
+> permanent guard. Then, before continuing: sweep every remaining
+> unbuilt signed text of part A (and part B's draft) for call-site
+> generality: compare each statement's hypotheses with what its callers
+> supply, and list any that drop superM1, IsAlgebraic, SuppFacts or a
+> similar fact; report them all together for one amendment rather than
+> one T7 at a time. Then B3, the statement check, the mutation table,
+> the build note; stop for trust-base sign-off before the gate.
+
+**The amendment.** B3 gains `(h : superM1 C = true)` after `C`'s irreducibility (A.6). No other text changes.
+
+### 9h. Amendment A2 (S3's second T7 stop, 2026-11-29): `SuppFacts` for the `K`-support
+
+**The stop.** B2 `exists_checkedK_divBC` concluded `checkSuppK … = true`, which includes `checkMax`'s
+Round-2 conditions (c2)–(c5) (trace matrix, discriminant, Smith witnesses, the `p`-radical) over
+`K = NF P`, and `checkMaxAt C.atInf` likewise. No completeness theorem for `checkMax` exists, over ℚ or
+`K`: milestone 1 avoided it by design (ADR 0054 review H-1 option (a): `checkSuppP`, the closed-form
+bases with (c0)–(c1) and the span equality M1-S4). §3.6 priced B2 on place-witness completeness only.
+`torsion_iff_red_bK` reads its `hs` only through `checkSupp_facts`, i.e. as `SuppFacts`.
+
+**The lead's decision (2026-11-29), verbatim:**
+
+> Decision (A), signed off: amend torsion_iff_red_bK's hypothesis hs
+> and B2's (exists_checkedK_divBC) first conjunct from checkSuppK … =
+> true to SuppFacts S C B mc Bi mci s (record as an ADR 0058 part A
+> amendment; torsion_iff_red_bK's proof changes by one line). Port to K
+> M1's powB_span and checkC01_mcPow / checkC01_mcInf for B2's closed-form
+> bases. Also: fix check_k_hyps to read every signed K text's label (M2
+> amendments included, not only K0-), with a control showing it catches
+> a dropped hypothesis in an M2 text; re-run it on part A's amended
+> texts. Continue B2, B3, M2-S7, then torsion_iff_red_a, integrateA,
+> integrateA_eq, completeOn_A; stop for trust-base sign-off before the
+> gate.
+
+**The amendment.** In A.6, `torsion_iff_red_bK`'s `hs` is `Risch.GC.K.SuppFacts S C B mc Bi mci s`
+(was `checkSuppK … = true`; the old form implies the new by `checkSupp_facts`, so the lemma is more
+general), and B2's first conjunct is `Risch.GC.K.SuppFacts S (C.baseChange (NF P)) B mc Bi mci sK`.
+B2 is built with the closed-form bases over `K` (`powBK`, and `K` ports of M1's `powB_span`,
+`checkC01_mcPow`, `checkC01_mcInf`). No other text changes.
+
+**`check_k_hyps` widened and re-run** (the same decision). The script now reads every signed label
+(`K0-…`, `M2-…`, `M1-S12ᵇK`, `Bridge B1`; whitespace in a label as `-`), and excludes `Risch/AlgC/M2/` from
+the ℚ sources (a new text was otherwise compared with its own built copy; on ADR 0057 the old script
+matched K0-N1 `exists_realization` against M2's helper of that name). Two new controls in
+`scripts/test_check_k_hyps.py` (an `M2-`-labelled text dropping a hypothesis; a label naming no ℚ
+declaration, the original found by the `K` name) fail on the old script and pass on the new. On this
+document (`python3 scripts/check_k_hyps.py notes/decisions/0058-partA-route-a.md --allow
+scripts/check_k_hyps_0058.allow`): exit 0, "0 K text(s) with ℚ binders absent from the K text; 32
+unchecked" (the 32 are new texts with no ℚ original); without the allow file it reports exactly
+`torsion_iff_red_bK`'s four replaced binders (`h`, `x₀`, `y₀`, `p`; §9g's table), now recorded in
+`scripts/check_k_hyps_0058.allow`. On ADR 0057 the wider read surfaces five more texts (`G1-E1`, `G5-D2`,
+`G5-D3`, `F-D2`, `C5-D1`), each a rename or a false original match, recorded with reasons in
+`scripts/check_k_hyps_0057.allow`; with it, exit 0.
+
+### 9g. Amendment A1 (S3's T7 stop, 2026-11-29): `hK` in `torsion_iff_red_bK`
+
+**The stop.** S3 builds M1-S12ᵇK `torsion_iff_red_bK` by M1-S12ᵇ's proof over `K` through S2's ports.
+Its first step, `nontorsion_redσ`, calls ADR 0057's K0-E2 `exists_reducedK`, signed with
+`hK : Algebra.IsAlgebraic ℚ K`: its proof embeds `K` into `PadicAlgCl 2` by `IsAlgClosed.lift`, which
+needs `K` algebraic. A-v3's text had no such hypothesis (§8.2's row argued it held over any `K` with a
+realized degree-1 prime), so the text needed a hypothesis beyond itself (T7).
+
+**The lead's decision (2026-11-29), verbatim:**
+
+> T7 decision (A): add hK : Algebra.IsAlgebraic ℚ K to
+> torsion_iff_red_bK (signed off; record as an ADR 0058 part A
+> amendment; discharged at route (a)'s call sites, K = ℚ[Y]/(F)). Run
+> check_k_hyps on the amended text. Continue: divBC's body with
+> M2-S7a/S7b/S7 and bridges B2, B3; then torsion_iff_red_bK,
+> torsion_iff_red_a, integrateA and completeOn_A; stop for trust-base
+> sign-off before the gate.
+
+**The amendment.** `torsion_iff_red_bK` gains `(hK : Algebra.IsAlgebraic ℚ K)` as its first binder
+(Appendix A, A.6); §8.2's transcendental-`K` row now reads "excluded by `hK`". Its only caller is
+M1-S12ᵃ's proof at `K = NF P` (`P` from the Hensel factor `F`, M2-S14), a number field, so `hK` is
+discharged there and no other signed text changes. (S3 also notes, without a text change: S2's
+certificate lemmas `kprime5_ofK`/`checkK5_sound_ofK` take a `DegOnePrimeSystem K` only to recover the
+realized prime; S3 restates them at a given `R`, `σ`, as proof-internal helpers.)
+
+**`check_k_hyps` on the amended text** (checklist item 15). The script reads only docstrings labelled
+`**K0-…`, so on this document it checks nothing (`python3 scripts/check_k_hyps.py
+notes/decisions/0058-partA-route-a.md`: "0 K text(s) with ℚ binders absent from the K text; 0
+unchecked", exit 0). Run instead on an extract of the amended `torsion_iff_red_bK` relabelled
+`**K0-M1S12bK (\`torsion_iff_red_b\`)**` (`~/scratch/adr58s3/khyps_extract.md`), against `main`'s
+`torsion_iff_red_b` (`Risch/AlgC/M1/TorB.lean`), exit 1, reporting four ℚ binders absent from the K
+text, each replaced as the signed docstring says:
+
+| ℚ binder | in the K text |
+|---|---|
+| `h : superM1 C = true` | its shape conditions `hgcd`, `hg` ("`superM1`'s shape conditions are `hgcd`, `hg`"); squarefreeness from `hgw` (Bézout, in both texts) |
+| `x₀ y₀ : ℚ` (with `hA : basePt C = some (x₀, y₀)`) | the point `xA yA : K` with `hA : yA ^ C.n = f.eval xA` (route (a): `(x₀, α)`, no rational point) |
+| `p : ℕ` (with `[Fact p.Prime]`) | the degree-1 prime `R` (`[Fact R.p.Prime]`) realized by `σ` (`hR`) |
+
+No hypothesis of the ℚ original is lost: `hp5`, `hx`, `hy`, `hL`, `hs`, `hm`, `hdeg`, `hD`, `hN`, `hred`
+appear in their generic forms (`goodRed5K`, `pIntK`, `pUnitK`, `leftInvPK`, `checkSuppK`, `degWK`,
+`redPolyσ`/`redDivσ`).
 
 ### 9f. The lead's sign-off (2026-11-28), verbatim
 
@@ -890,7 +1006,8 @@ def degWK (s : Risch.GC.K.WSuppK K W) (D : Mults) : ℤ :=
 degree-1 prime `R` realized by `σ`, with a `K`-rational point `A = (x_A, y_A)` (route (a):
 `(x₀, α)`): its text with ℚ's checks replaced by the generic ones (`goodRed5K`, `pIntK`/`pUnitK`,
 `leftInvPK`, `checkSuppK`, `redPolyσ`/`redDivσ`). `superM1`'s shape conditions are `hgcd`, `hg`. -/
-theorem torsion_iff_red_bK (S : IrrCertSystem K W) (C : Curve K) [Fact (Irreducible C.toPolyK)]
+theorem torsion_iff_red_bK (hK : Algebra.IsAlgebraic ℚ K) (S : IrrCertSystem K W) (C : Curve K)
+    [Fact (Irreducible C.toPolyK)]
     (f : Poly K) (hf : Risch.GC.K.superF C = some f) (hgcd : Nat.gcd C.n f.natDegree = 1)
     (hg : 1 ≤ supGenus C.n f.natDegree) (gw : Risch.GC.K.GoodWK K)
     (hgw : gw.s * f + gw.t * CPolynomial.derivative f = 1)
@@ -902,7 +1019,7 @@ theorem torsion_iff_red_bK (S : IrrCertSystem K W) (C : Curve K) [Fact (Irreduci
       ∃ L, Risch.GC.K.leftInvPK R L (Risch.GC.K.taylorMK C.n f xA yA d) d = true)
     (B : Risch.GC.OrderBasis K) (mc : Risch.GC.MaxCert K) (Bi : Risch.GC.OrderBasis K)
     (mci : Risch.GC.MaxCert K) (s : Risch.GC.K.WSuppK K W)
-    (hs : Risch.GC.K.checkSuppK S C B mc Bi mci s = true) (m : Mults)
+    (hs : Risch.GC.K.SuppFacts S C B mc Bi mci s) (m : Mults)
     (hm : Risch.GC.K.checkMults s m = true) (hdeg : degWK s m = 0)
     (D : Risch.GC.K.Divisor C) (hD : ⇑D = Risch.GC.K.wdivFun C s m) (N : ℕ) (hN : 1 ≤ N)
     (hred : LinEqK C.n (Risch.G5.K.redPolyσ σ (CPolynomial.toPoly f))
@@ -933,7 +1050,7 @@ theorem exists_checkedK_divBC {W : Type} [Inhabited W] (P : CompPoly.Extension.E
     ∃ (B : Risch.GC.OrderBasis (Risch.NumField.NF P)) (mc : Risch.GC.MaxCert (Risch.NumField.NF P))
       (Bi : Risch.GC.OrderBasis (Risch.NumField.NF P)) (mci : Risch.GC.MaxCert (Risch.NumField.NF P))
       (sK : Risch.GC.K.WSuppK (Risch.NumField.NF P) W) (mK : Mults),
-      Risch.GC.K.checkSuppK S (C.baseChange (Risch.NumField.NF P)) B mc Bi mci sK = true ∧
+      Risch.GC.K.SuppFacts S (C.baseChange (Risch.NumField.NF P)) B mc Bi mci sK ∧
       Risch.GC.K.checkMults sK mK = true ∧ degWK sK mK = 0 ∧
       ⇑(divBC (Risch.NumField.NF P) C D) = Risch.GC.K.wdivFun (C.baseChange (Risch.NumField.NF P)) sK mK := by
   sorry
@@ -942,7 +1059,7 @@ theorem exists_checkedK_divBC {W : Type} [Inhabited W] (P : CompPoly.Extension.E
 `p` (realized by `σ`), ℚ's reduction equation for `N·D` gives the one for `N·divBC D` (both reduce
 to the same `𝓀[𝕂]`-points: `𝕂 ⊇ σ(K)`). -/
 theorem redEq_baseChange (P : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible P.poly)]
-    (C : Curve) [Fact (Irreducible C.toPolyK)]
+    (C : Curve) [Fact (Irreducible C.toPolyK)] (h : superM1 C = true)
     [Fact (Irreducible (C.baseChange (Risch.NumField.NF P)).toPolyK)] (f : PQ)
     (hf : superF C = some f) {p : ℕ} [Fact p.Prime] (σ : Risch.NumField.NF P →+* ℚ_[p])
     (D : Divisor C) (N : ℕ)

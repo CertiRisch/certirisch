@@ -1,0 +1,104 @@
+{
+ "draft": [
+  "../../Risch/AlgC/M2/Defs.lean",
+  "../../Risch/AlgC/M2/Hensel.lean",
+  "../../Risch/AlgC/M2/Scale.lean",
+  "../../Risch/AlgC/M2/Wronskian.lean",
+  "../../Risch/AlgC/M2/Kummer.lean",
+  "../../Risch/AlgC/M2/Realiz.lean",
+  "../../Risch/AlgC/M2/Eval.lean",
+  "../../Risch/AlgC/M2/Normal.lean",
+  "../../Risch/AlgC/M2/NonWeier.lean",
+  "../../Risch/AlgC/M2/Prime.lean",
+  "../../Risch/AlgC/M2/Run.lean"
+ ],
+ "tests": [
+  "../../Test/Adr58ATests.lean"
+ ],
+ "helpers": [],
+ "equivalent": {
+  "M14": "M2-S2 (detQ_taylorM_scale): the determinant at y_A = 2 is 2⁻¹^taylorExp times the one at 1, a nonzero factor, so `!= 0` is unchanged"
+ },
+ "mutants": [
+  {
+   "name": "M1 zOrder: positive branch off by one",
+   "old": "(((k + 1) / 2 : ℕ) : ℤ)",
+   "new": "(((k + 3) / 2 : ℕ) : ℤ)"
+  },
+  {
+   "name": "M2 zOrder: negative branch sign",
+   "old": "else -((k / 2 : ℕ) : ℤ)",
+   "new": "else ((k / 2 : ℕ) : ℤ)"
+  },
+  {
+   "name": "M3 nonWeierA: T(x0) clause dropped",
+   "old": "f.eval (x₀ : ℚ) != 0 && detQ",
+   "new": "true && detQ"
+  },
+  {
+   "name": "M4 nonWeierA: Taylor determinant at y = 0",
+   "old": "detQ (taylorM n f x₀ 1 (supGenus n f.natDegree)) != 0",
+   "new": "detQ (taylorM n f x₀ 0 (supGenus n f.natDegree)) != 0"
+  },
+  {
+   "name": "M5 nonWeierA: determinant clause dropped",
+   "old": "f.eval (x₀ : ℚ) != 0 && detQ (taylorM n f x₀ 1 (supGenus n f.natDegree)) != 0",
+   "new": "f.eval (x₀ : ℚ) != 0"
+  },
+  {
+   "name": "M6 taylorExp: counts rows, not j",
+   "old": "((holoIdx n d).map Prod.snd).sum",
+   "new": "(holoIdx n d).length"
+  },
+  {
+   "name": "M7 powResMod: den factor dropped",
+   "old": "((y : ZMod p) ^ n * (a.den : ZMod p))",
+   "new": "((y : ZMod p) ^ n)"
+  },
+  {
+   "name": "M8 powResMod: exponent n - 1",
+   "old": "((y : ZMod p) ^ n * (a.den",
+   "new": "((y : ZMod p) ^ (n - 1) * (a.den"
+  },
+  {
+   "name": "M9 primeOKA: power-residue clause dropped",
+   "old": "pUnit p (f.eval (x₀ : ℚ)) && powResMod p n (f.eval (x₀ : ℚ)) &&",
+   "new": "pUnit p (f.eval (x₀ : ℚ)) &&"
+  },
+  {
+   "name": "M10 primeOKA: goodRed5 dropped",
+   "old": "goodRed5 p n f gw && pUnit p",
+   "new": "true && pUnit p"
+  },
+  {
+   "name": "M11 primeOKA: pUnit a dropped",
+   "old": "goodRed5 p n f gw && pUnit p (f.eval (x₀ : ℚ)) &&",
+   "new": "goodRed5 p n f gw &&"
+  },
+  {
+   "name": "M12 primeOKA: left inverses dropped",
+   "old": "(List.range (supGenus n f.natDegree)).all fun d' =>\n    leftInvP p ((taylorInv n f x₀ 1).take (d' + 1)) (taylorM n f x₀ 1 (d' + 1)) (d' + 1)",
+   "new": "true"
+  },
+  {
+   "name": "M13 primeOfA: search starts at B",
+   "old": "fun i => B + 1 + i).find? (primeOKA",
+   "new": "fun i => B + i).find? (primeOKA"
+  },
+  {
+   "name": "M14 nonWeierA: Taylor determinant at y = 2",
+   "old": "detQ (taylorM n f x₀ 1 (supGenus n f.natDegree)) != 0",
+   "new": "detQ (taylorM n f x₀ 2 (supGenus n f.natDegree)) != 0"
+  },
+  {
+   "name": "M15 scaleInvL: scales by y_A^i, not y_A^j",
+   "old": "List.zipWith (fun c ij => c * yA ^ ij.2) row (holoIdx n d)",
+   "new": "List.zipWith (fun c ij => c * yA ^ ij.1) row (holoIdx n d)"
+  },
+  {
+   "name": "M16 scaleInvL: unscaled",
+   "old": "List.zipWith (fun c ij => c * yA ^ ij.2) row (holoIdx n d)",
+   "new": "List.zipWith (fun c ij => c) row (holoIdx n d)"
+  }
+ ]
+}

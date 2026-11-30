@@ -585,3 +585,23 @@ entry.
 - **Resolved:** by the suggested fix, on branch `proclimit-rusage` (gated on its own): its merge
   to `main` carries this line. The new cases fail on the unfixed `proclimit.py`
   (`test_poll_keeps_rusage`: `AssertionError: (0, None)`).
+
+## 30. Three copies of S2 code with one hypothesis dropped (ADR 0058 part A S3)
+
+- **What:** S3 copied three pieces of S2's `K`-side code, proofs verbatim, each with one hypothesis replaced or
+  dropped, instead of generalizing the originals:
+  - `Risch.G5.K.exists_fibreW_of'` (`Risch/AlgC/M2/FibreW.lean`): `exists_fibreW_of` without `hπf : IsCoprime π f`,
+    which its proof never reads (B2's ramified fibres `π ∣ f` need it);
+  - `Risch.G5.K.overPl_iff_root_ofσ'` (`Risch/AlgC/M2/PointsW.lean`): `overPl_iff_root_ofσ` with its support
+    hypotheses (`SuppFacts`, membership) replaced by the two facts the proof reads, `BasisFacts` and the witness's
+    `PlaceCheck` (B2 builds the support from these witnesses);
+  - `Risch/AlgC/M2/CertR.lean`: `checkK5RestK`, `discRank5RestK`, `exists_checkK5Rest`, `kprime5_ofK`,
+    `checkK5_sound_ofK` with the `DegOnePrimeSystem` lookup replaced by the given prime `R` and `σ` (§9g of ADR 0058
+    part A; `torsion_iff_red_bK` has no service over a general `K`).
+- **Why it is debt:** two copies of the same proof to maintain; a later fix to an original does not reach its copy.
+- **Suggested fix (the lead, 2026-11-30):** each is likely replaceable by generalizing its original: drop `hπf`
+  from `exists_fibreW_of`; state `overPl_iff_root_ofσ` from `BasisFacts` and the place check, with the support
+  form as a corollary; parameterize S2's certificate lemmas by the prime (`R`, `σ`), with the
+  `DegOnePrimeSystem` forms as corollaries. The originals are S2's (trust-base-adjacent K0-3 texts where signed):
+  a change to a signed text needs the lead.
+- **Found by:** S3's build, 2026-11-29.
