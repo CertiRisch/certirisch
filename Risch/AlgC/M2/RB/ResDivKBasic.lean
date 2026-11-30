@@ -45,29 +45,39 @@ lemma resDivNFU_length :
   simp [resDivNFU]
 
 omit [Fact (Irreducible (resField inp i).poly)] in
-lemma fibresK_length {K : Type} [Field K] [DecidableEq K] [CharZero K] (Fs : FactorSystem K) (n : ℕ)
-    (mc : MaxCert K) (fw : FibreW) (fp : Risch.GC.K.FibreWK K Unit × List (ℕ × Poly K × Poly K ×
-      Risch.GC.K.PlaceWK K Unit)) (h : fp ∈ fibresK Fs n mc fw) : fp.2.length = fp.1.places.length := by
-  simp only [fibresK, List.mem_map] at h
-  obtain ⟨πj, -, rfl⟩ := h
-  simp
+lemma avgK_length {K : Type} [Field K] [DecidableEq K] [CharZero K] [Inhabited K] {W : Type}
+    (S : IrrCertSystem K W) (Fs : FactorSystem K) {W₀ : Type} (n : ℕ) (hw : HermW)
+    (z : Risch.GC.K.FibreWK ℚ W₀ × List ℤ) (πj : Poly K) :
+    (avgK Fs n hw z πj).length = ((b2_H S Fs z πj).map Prod.fst).length := by
+  simp [avgK, b2_H, List.length_flatMap]
+
+omit [Fact (Irreducible (resField inp i).poly)] in
+lemma zip_map_same {α β γ : Type*} (l : List α) (f : α → β) (g : α → γ) :
+    (l.map f).zip (l.map g) = l.map fun a => (f a, g a) := by
+  induction l with
+  | nil => rfl
+  | cons a l ih => simp [ih]
+
+omit [Fact (Irreducible (resField inp i).poly)] in
+lemma flatMap_map_pair {α β γ : Type*} (Z : List α) (fs : α → List β) (h : α → β → γ) :
+    Z.flatMap (fun z => (fs z).map (h z)) =
+      (Z.flatMap fun z => (fs z).map fun b => (z, b)).map fun zb => h zb.1 zb.2 := by
+  induction Z with
+  | nil => rfl
+  | cons a l ih => simp [List.flatMap_cons, ih]
 
 lemma resDivNFU_checkMults (k : ℕ) (hk : k < ((resFactors inp).getD i 0).natDegree) :
     Risch.GC.K.checkMults (resDivNFU F inp i).2.1 ((resDivNFU F inp i).2.2.getD k default) = true := by
   have hl : k < (resDivNFU F inp i).2.2.length := by rw [resDivNFU_length]; exact hk
   rw [List.getD_eq_getElem _ _ hl]
-  simp only [resDivNFU, List.getElem_map, List.getElem_range]
+  simp only [resDivNFU, List.getElem_map, List.getElem_range, b2_sK, b2_G]
+  rw [flatMap_map_pair, flatMap_map_pair (h := fun z πj => avgK _ _ _ z πj), List.map_map, List.map_map]
   simp only [Risch.GC.K.checkMults, Bool.and_eq_true, beq_iff_eq, List.length_map, List.all_eq_true,
     and_true]
   refine ⟨trivial, fun fm hfm => ?_⟩
-  obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hfm
-  simp only [List.getElem_zip, List.getElem_map, List.length_map]
-  have hmem := List.getElem_mem (l := (resDivOf F inp).2.1.fins.flatMap fun fw =>
-    (fibresK (F (resField inp i)) inp.C.n (MaxCert.bc (mcPow inp.C)) fw).map fun fp => (fp, fw))
-    (n := j) (by simpa using hj)
-  obtain ⟨fw, -, hfw⟩ := List.mem_flatMap.1 hmem
-  obtain ⟨fp, hfp, he⟩ := List.mem_map.1 hfw
-  rw [← he]
-  exact fibresK_length _ _ _ _ fp hfp
+  rw [zip_map_same, List.mem_map] at hfm
+  obtain ⟨zb, -, rfl⟩ := hfm
+  simp only [Function.comp_apply, List.length_map]
+  rw [avgK_length (F (resField inp i)).toIrrCert, List.length_map]
 
 end Risch.AlgC.M2

@@ -4,6 +4,8 @@ import Risch.AlgC.M2.BCData
 import Risch.AlgC.M1.ResDivDefs
 import Risch.AlgC.M1.P2
 import Risch.GC.K.Fibre
+import Risch.AlgC.M2.B2
+import Risch.K0.CompatGC
 
 /-!
 # ADR 0058 part B, B3: M2-D9 `resDivNF`, the per-factor divisors over `Kᵢ` (body)
@@ -37,70 +39,31 @@ section Defs
 
 variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
 
-/-- The base-changed place witness at the factor `μₖ` over the fibre factor `πⱼ` (part A's
-`PlaceWK.bcAt` with unit witnesses). -/
-def bcW (w : PlaceW) (μk πj : Poly K) : Risch.GC.K.PlaceWK K Unit where
-  πIrr := ()
-  μ := μk
-  μIrr := ()
-  α := mapP w.α
-  e := w.e
-  c := mapP w.c
-  cinv := mapP w.cinv
-  ys := w.ys.map mapP
-  M := w.M
-  z0 := mapP w.z0
-  dinv := mapP w.dinv
-  unif := w.unif.map mapP
-  resgen := w.resgen.map mapP
-
-/-- The monic factors of `g` (F2). -/
-def factorsK (Fs : FactorSystem K) (g : Poly K) : List (Poly K) := (Fs.factor g).map (·.1)
-
-/-- `πⱼ(α) ≡ 0 mod μₖ`. -/
-def rootTest (μk πj α : Poly K) : Bool := nred μk (sevalQ μk 1 πj [α]).head! == 0
-
-/-- The fibre factor of a place factor. -/
-def pickPi (πs : List (Poly K)) (μk α : Poly K) : Poly K := (πs.find? (rootTest μk · α)).getD 0
-
-/-- The `Kᵢ`-places over one ℚ-fibre, with their ℚ-place index and factor:
-`(ℚ-place index, πⱼ, μₖ, witness)`. -/
-def placesK (Fs : FactorSystem K) (fw : FibreW) : List (ℕ × Poly K × Poly K × Risch.GC.K.PlaceWK K Unit) :=
-  let πs := factorsK Fs (mapP fw.π)
-  (List.range fw.places.length).flatMap fun ia =>
-    let w := fw.places.getD ia default
-    (factorsK Fs (mapP w.μ)).map fun μk =>
-      let πj := pickPi πs μk (mapP w.α)
-      (ia, πj, μk, bcW w μk πj)
-
 /-- Coordinates of `g(rg)` in the power basis (Horner with `prodCoords`). -/
 def polyAtCoords (n : ℕ) (mc : MaxCert K) (g : Poly K) (rg : List (Poly K)) : List (Poly K) :=
   (List.range (g.natDegree + 1)).reverse.foldl (fun acc t =>
     ladd (prodCoords n mc acc rg) (lscale (CPolynomial.C (g.coeff t)) mc.one))
     ((List.range n).map fun _ => 0)
 
-/-- The separator for the pair `(a, b)` of a `Kᵢ`-fibre's places. -/
-def sepK (n : ℕ) (mc : MaxCert K) (fw : FibreW)
-    (pl : List (ℕ × Poly K × Poly K × Risch.GC.K.PlaceWK K Unit)) (ab : ℕ × ℕ) : List (Poly K) :=
-  let A := pl.getD ab.1 (0, 0, 0, default)
-  let Bq := pl.getD ab.2 (0, 0, 0, default)
-  if A.1 = Bq.1 then
-    polyAtCoords n mc A.2.2.1 ((fw.places.getD A.1 default).resgen.map mapP)
-  else
-    (fw.sep.getD ((Risch.GC.K.fibrePairs fw.places.length).idxOf (A.1, Bq.1)) []).map mapP
+/-- The places of the `Kᵢ`-fibre `πⱼ` over the ℚ-fibre `z` (with multiplicities), in part A's order
+(`b2_H`): `(ℚ-place index, μₖ)`. -/
+def plK (Fs : FactorSystem K) {W₀ : Type} (z : Risch.GC.K.FibreWK ℚ W₀ × List ℤ) (πj : Poly K) :
+    List (ℕ × Poly K) :=
+  (z.1.places.zip z.2).zipIdx.flatMap fun pr =>
+    ((b2_facs Fs (mapP pr.1.1.μ)).filter fun μk => decide (b2_piOf Fs z.1.π pr.1.1.α μk = πj)).map
+      fun μk => (pr.2, μk)
 
-/-- The `Kᵢ`-fibres over one ℚ-fibre. -/
-def fibresK (Fs : FactorSystem K) (n : ℕ) (mc : MaxCert K) (fw : FibreW) :
-    List (Risch.GC.K.FibreWK K Unit × List (ℕ × Poly K × Poly K × Risch.GC.K.PlaceWK K Unit)) :=
-  (factorsK Fs (mapP fw.π)).map fun πj =>
-    let pl := (placesK Fs fw).filter fun t => t.2.1 == πj
-    (⟨πj, pl.map (·.2.2.2), (Risch.GC.K.fibrePairs pl.length).map (sepK n mc fw pl)⟩, pl)
-
-/-- The infinite fibre, base-changed. -/
-def fibreInfK (Fs : FactorSystem K) (fw : FibreW) : Risch.GC.K.FibreWK K Unit :=
-  ⟨Risch.GC.pXK, (List.range fw.places.length).flatMap (fun ia =>
-    let w := fw.places.getD ia default
-    (factorsK Fs (mapP w.μ)).map fun μk => bcW w μk Risch.GC.pXK), fw.sep.map (·.map mapP)⟩
+/-- **The separators** of the `Kᵢ`-fibre `πⱼ` over `z`, in `checkFibreK`'s pair order: between places
+over different ℚ-places, the ℚ separator (mapped); between two places over the same ℚ-place,
+`μₖ(rg)` in the power basis. -/
+def sepFK (Fs : FactorSystem K) (n : ℕ) (mc : MaxCert K) {W₀ : Type} [Inhabited W₀]
+    (z : Risch.GC.K.FibreWK ℚ W₀ × List ℤ) (πj : Poly K) : List (List (Poly K)) :=
+  let pl := plK Fs z πj
+  (Risch.GC.K.fibrePairs pl.length).map fun ab =>
+    let A := pl.getD ab.1 (0, 0)
+    let Bq := pl.getD ab.2 (0, 0)
+    if A.1 = Bq.1 then polyAtCoords n mc A.2 ((z.1.places.getD A.1 default).resgen.map mapP)
+    else (z.1.sep.getD ((Risch.GC.K.fibrePairs z.1.places.length).idxOf (A.1, Bq.1)) []).map mapP
 
 /-- The power sums of the roots of a monic `μ` of degree `d`, `p₀, …, p_{d−1}`. -/
 def powSumsK [Inhabited K] (μ : Poly K) : Array K :=
@@ -116,9 +79,20 @@ def trK [Inhabited K] (μ r : Poly K) : K :=
 def resPolyAt (n : ℕ) (hw : HermW) (w : PlaceW) : PQ :=
   nred w.μ (pC (w.e : ℚ) * gAtK w.μ w.α (w.ys.headD 0) n hw.r.c * evK w.μ w.α hw.t)
 
+/-- `resPolyAt` on a generic-form ℚ witness. -/
+def resPolyAtW {W₀ : Type} (n : ℕ) (hw : HermW) (w : Risch.GC.K.PlaceWK ℚ W₀) : PQ :=
+  nred w.μ (pC (w.e : ℚ) * gAtK w.μ w.α (w.ys.headD 0) n hw.r.c * evK w.μ w.α hw.t)
+
 /-- The averaged residue at a `Kᵢ`-place `(w, μₖ)`: `Tr(r_w mod μₖ)/deg μₖ`. -/
-def avgResK [Inhabited K] (n : ℕ) (hw : HermW) (w : PlaceW) (μk : Poly K) : K :=
-  trK μk (nred μk (mapP (resPolyAt n hw w))) / (μk.natDegree : K)
+def avgResK [Inhabited K] {W₀ : Type} (n : ℕ) (hw : HermW) (w : Risch.GC.K.PlaceWK ℚ W₀) (μk : Poly K) : K :=
+  trK μk (nred μk (mapP (resPolyAtW n hw w))) / (μk.natDegree : K)
+
+/-- The averaged residues of the `Kᵢ`-fibre `πⱼ` over `z`, in `b2_H`'s order. -/
+def avgK [Inhabited K] (Fs : FactorSystem K) {W₀ : Type} (n : ℕ) (hw : HermW)
+    (z : Risch.GC.K.FibreWK ℚ W₀ × List ℤ) (πj : Poly K) : List K :=
+  (z.1.places.zip z.2).flatMap fun p =>
+    ((b2_facs Fs (mapP p.1.μ)).filter fun μk => decide (b2_piOf Fs z.1.π p.1.α μk = πj)).map
+      fun μk => avgResK n hw p.1 μk
 
 end Defs
 
@@ -130,19 +104,21 @@ variable (F : FactorDeliverable) (inp : AlgInput) (i : ℕ) [Fact (Irreducible (
 def crdK (P : CompPoly.Extension.ExtensionParams ℚ) (x : NF P) (k : ℕ) : ℚ :=
   if h : k < P.d then x.coord ⟨k, h⟩ else 0
 
-/-- **The core of M2-D9** at unit witnesses (computable). -/
+/-- **The core of M2-D9** at unit witnesses (computable): part A's base-changed support `b2_sK` (with
+the separators `sepFK`) and the averaged residues' coordinates. -/
 def resDivNFU : ℕ × Risch.GC.K.WSuppK (NF (resField inp i)) Unit × List Mults :=
   let P := resField inp i
   let Fs := F P
+  let S : IrrCertSystem (NF P) Unit := Fs.toIrrCert
   let n := inp.C.n
   let dR := ((resFactors inp).getD i 0).natDegree
   let hw := hermOf inp.C (gOf inp)
-  let s₀ := (resDivOf F inp).2.1
+  let s' := Risch.GC.K.WSupp.toK (resDivOf F inp).2.1
+  let m0 := (resDivOf F inp).2.2
   let mc : MaxCert (NF P) := MaxCert.bc (mcPow inp.C)
-  let fibs := s₀.fins.flatMap fun fw => (fibresK Fs n mc fw).map fun fp => (fp, fw)
-  let s : Risch.GC.K.WSuppK (NF P) Unit := ⟨fibs.map (·.1.1), fibreInfK Fs s₀.inf⟩
-  let avg : List (List (NF P)) := fibs.map fun fp =>
-    fp.1.2.map fun t => avgResK n hw (fp.2.places.getD t.1 default) t.2.2.1
+  let s : Risch.GC.K.WSuppK (NF P) Unit := b2_sK S Fs (sepFK Fs n mc) s' m0
+  let avg : List (List (NF P)) := (s'.fins.zip m0.fin).flatMap fun z =>
+    (b2_facs Fs (mapP z.1.π)).map fun πj => avgK Fs n hw z πj
   let m := denLcmL ((avg.flatten.flatMap fun a => (List.range dR).map (crdK P a)))
   (m, s, (List.range dR).map fun k =>
     ⟨avg.map (·.map fun a => ((m : ℚ) * crdK P a k).num), s.inf.places.map fun _ => 0⟩)
