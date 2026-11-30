@@ -1,14 +1,15 @@
 import Risch.AlgC.M2.RB.Avg
 import Risch.AlgC.M2.RB.ResFactors
 import Risch.AlgC.F2.Deliver
+import Risch.Linear.Arr
 
 /-!
 # ADR 0058 part B, stage B2: the reconstruction maps `ψᵢ` (M-1)
 
 Signed off with part B v3 (2026-11-30): Appendix A, B.4's M2-S11 and B.5 (verbatim): the semantic
 `coordAt`, `psiAt`, M2-D11 `reconE`; the computable trace equations (`psGen`, `psiBlockNF`,
-`psiBlockQ`, `psiBlock`, M2-D11b `psiSystem`, `psiOfVec`, `psiVec`), M2-D11c `checkPsi`, `solveQ`,
-`linCols`, M2-D11d `psiOf`; M2-S11 `avgOver_separates`, M2-S12 `exists_recon`, M2-S12a
+`psiBlockQ`, `psiBlock`, M2-D11b `psiSystem`, `psiOfVec`, `psiVec`), M2-D11c `checkPsi`,
+`linCols`, M2-D11d `psiOf` (amended at B2: `solveArr` for `solveQ`); M2-S11 `avgOver_separates`, M2-S12 `exists_recon`, M2-S12a
 `checkPsi_sound`, M2-S12b `psiOf_spec`, M2-S12c `checkPsi_linear_zero`.
 -/
 
@@ -155,51 +156,24 @@ def checkPsi (F : FactorDeliverable) (Rs : List PQ) (cs : List (List PQ)) : Bool
   (List.range sys.1.size).all fun r =>
     ((List.range x.size).map fun c => (sys.1.getD r #[]).getD c 0 * x.getD c 0).sum == sys.2.getD r 0
 
-/-- Gaussian elimination over ℚ: one solution of `A x = b`, if consistent (untrusted: its answer is
-checked by `checkPsi`). -/
-def solveQ (A : Array (Array ℚ)) (b : Array ℚ) : Option (Array ℚ) := Id.run do
-  let rows := A.size
-  let cols := (A.getD 0 #[]).size
-  let mut M : Array (Array ℚ) := (List.range rows).toArray.map fun r => (A.getD r #[]).push (b.getD r 0)
-  let mut piv : Array ℕ := #[]
-  let mut r := 0
-  for c in [0:cols] do
-    if r < rows then
-      match (List.range (rows - r)).find? (fun i => (M.getD (r + i) #[]).getD c 0 != 0) with
-      | none => pure ()
-      | some i =>
-        let tmp := M.getD (r + i) #[]
-        M := (M.set! (r + i) (M.getD r #[])).set! r tmp
-        let inv := ((M.getD r #[]).getD c 0)⁻¹
-        M := M.set! r ((M.getD r #[]).map (· * inv))
-        for i2 in [0:rows] do
-          if i2 != r then
-            let f := (M.getD i2 #[]).getD c 0
-            if f != 0 then
-              M := M.set! i2 ((List.range (cols + 1)).toArray.map fun cc =>
-                (M.getD i2 #[]).getD cc 0 - f * (M.getD r #[]).getD cc 0)
-        piv := piv.push c
-        r := r + 1
-  if (List.range rows).any fun i => i ≥ r && (M.getD i #[]).getD cols 0 != 0 then return none
-  let mut x : Array ℚ := Array.replicate cols 0
-  for i in [0:r] do
-    x := x.set! (piv.getD i 0) ((M.getD i #[]).getD cols 0)
-  return some x
-
 /-- The columns of the linear factors' unknowns (a linear factor has one unknown, at its offset). -/
 def linCols (Rs : List PQ) : List ℕ :=
   let ds := Rs.map (·.natDegree)
   ((List.range Rs.length).filter fun i => ds.getD i 0 == 1).map fun i => ((ds.take i).map fun d => d * d).sum
 
-/-- **M2-D11d (v3; M-1, review 2's H-1). The producer** (untrusted; `checkPsi` checks it): solve the
-trace equations, with the linear factors' columns set to `0` when some factor is nonlinear (`solveQ`
-then leaves those unknowns `0`). -/
+/-- **M2-D11d (v3; M-1, review 2's H-1; amended at B2, 2026-11-30, the lead's choice: the verified
+solver). The producer** (untrusted; `checkPsi` checks it): solve the trace equations with
+`Risch.Linear.solveArr` (`solve_spec`: a solution or an inconsistency certificate), with the linear
+factors' columns set to `0` when some factor is nonlinear, and those unknowns then set to `0`. -/
 def psiOf (F : FactorDeliverable) (Rs : List PQ) : Option (List (List PQ)) :=
   let sys := psiSystem F Rs
+  let nc := ((Rs.map (·.natDegree)).map fun d => d * d).sum
   let zs := if Rs.any (fun R => decide (2 ≤ R.natDegree)) then linCols Rs else []
   let A := sys.1.map fun row => (List.range row.size).toArray.map fun c =>
     if zs.contains c then 0 else row.getD c 0
-  (solveQ A sys.2).map (psiOfVec Rs)
+  match Risch.Linear.solveArr sys.1.size nc A sys.2 with
+  | .inl x => some (psiOfVec Rs ((List.range nc).toArray.map fun c => if zs.contains c then 0 else x.getD c 0))
+  | .inr _ => none
 
 /-- **M2-S12c (new; review 2's H-1: linear factors contribute nothing).** When some factor is
 nonlinear, a passing `cs` gives every linear factor the map `0`: `E` reads only the nonlinear
@@ -229,7 +203,7 @@ theorem checkPsi_linear_zero (F : FactorDeliverable) (Rs : List PQ) (cs : List (
 
 /-- **M2-S12b (new; M-1, the producer answers and passes).** For distinct monic irreducible `Rᵢ`
 (M2-S7c at the call site), `psiOf` finds a `cs` that passes (M2-S12's existence, with the linear maps `0`, makes the restricted system
-consistent; `solveQ` is complete on consistent systems; with every factor linear the system is
+consistent; `solveArr` answers a solution on a consistent system (`solve_spec`); with every factor linear the system is
 `Σ cᵢ = 1`). -/
 theorem psiOf_spec (F : FactorDeliverable) (Rs : List PQ) (hnd : Rs.Nodup)
     (hRs : ∀ R ∈ Rs, (CPolynomial.toPoly R).Monic ∧ Irreducible (CPolynomial.toPoly R)) :
