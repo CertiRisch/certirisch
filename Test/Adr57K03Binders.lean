@@ -231,7 +231,7 @@ partial def hasMapBinder (e : Expr) : Bool :=
 
 /-- The binder theorems, with their D-4 class (build notes, class σ table; D-4's A, B, E, O). -/
 def expectedBinders : List (Name × String) := [
-  -- ADR 0058 part A S3 (Risch.AlgC.M2.*; proposed classes, for the lead's sign-off): σ (the realized or
+  -- ADR 0058 part A S3 (Risch.AlgC.M2.*; classes signed off by the lead, 2026-11-30, class X new): σ (the realized or
   -- reading embedding K →+* ℚ_p), X (FF C →+* FF D with its agreement on x, y or on ℚ(x) stated: bcMap's
   -- uniqueness, ψ extending ratBC), E (expansions), G (generic in the map: embeddings into an algebraically
   -- closed field, ρ between residue fields, coefficient maps out of ℚ, Algebra instances)
