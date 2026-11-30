@@ -15,7 +15,8 @@ support (`resDivOf`'s: the fibres of the `y^{≥1}` part's Hermite remainder den
 `Kᵢ = NF P`, `P = resField inp i`:
 
 * each ℚ-place witness `w` (residue field `ℚ[θ]/(μ)`) gives one `Kᵢ`-place per monic factor `μₖ` of
-  `μ` over `Kᵢ` (F2's `F P`), with the same `α`, `e`, `ys`, … (`bcW`; part A's `PlaceWK.bcAt`);
+  `μ` over `Kᵢ` (F2's `F P`), with the same `α`, `e`, `ys`, … (part A's `PlaceWK.bcAt`); the support is
+  part A's `b2_sK` (`b2_G`, `b2_H`) with the separators below;
 * the `Kᵢ`-fibres are the monic factors `πⱼ` of `π` over `Kᵢ`; a place goes to the `πⱼ` with
   `πⱼ(α) ≡ 0 mod μₖ`;
 * separators: between places over different ℚ-places, the ℚ separator (mapped); between two places
