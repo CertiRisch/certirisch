@@ -24,14 +24,6 @@ section Span
 
 variable {Ck : Type} [Field Ck] [IsAlgClosed Ck] [CharZero Ck]
 
-/-- **M2-S11 (v1 text; proof by L-7's averaging).** The maps `π_ρ` separate the span `V` of the
-roots: let `E` be a `G`-equivariant projection onto `N = ∩ ker π_ρ` (Maschke: average a projection
-over `G = Gal(Ω/ℚ)`); `E(ρ) ∈ N` is `H_ρ`-fixed, so `E(ρ) = π_ρ(E(ρ)) = 0`; the roots span `V`. -/
-theorem avgOver_separates (Rs : List PQ) (hRs : ∀ R ∈ Rs, CPolynomial.toPoly R ≠ 0) (v : Ck)
-    (hv : v ∈ Submodule.span ℚ (⋃ R ∈ Rs, (rootsZ Ck R : Set Ck)))
-    (h0 : ∀ R ∈ Rs, ∀ ρ ∈ rootsZ Ck R, avgOver ρ v = 0) : v = 0 := by
-  sorry
-
 /-! ## B.5 The reconstruction maps `ψᵢ` (M-1; §4.3) -/
 
 /-- The coordinates of `w` in the basis `1, ρ, …, ρ^{d−1}` (semantic; `0` off `ℚ(ρ)`). -/

@@ -14,7 +14,9 @@ set_option linter.unusedSectionVars false
 
 namespace Risch.AlgC.M2
 
-open Polynomial Module IntermediateField
+open Polynomial Module IntermediateField CompPoly Risch.GC Risch.GCInt
+
+local notation "tp" => CPolynomial.toPoly
 
 /-- The average of `x`'s conjugates over `F` is `Tr_{E/F}(x)/[E : F]`. -/
 theorem avg_eq_trace_top {F E : Type*} [Field F] [Field E] [Algebra F E] [CharZero F]
@@ -200,5 +202,95 @@ lemma formG_self_eq_zero (x : Ω) (h : formG Ω x x = 0) : x = 0 := by
   simpa using congrArg (Module.finBasis ℚ Ω).repr.symm hrepr
 
 end Form
+
+
+/-! ### The averaging projection and separation -/
+
+section Avg
+
+variable (Ω : IntermediateField ℚ Ck) [FiniteDimensional ℚ Ω] [IsGalois ℚ Ω]
+
+/-- `P_ρ`: the average over `Gal(Ω/ℚ(ρ))`. -/
+noncomputable def avgP (ρ x : Ω) : Ω :=
+  ((Fintype.card (GalAt Ω ρ) : ℚ)⁻¹) • ∑ σ : GalAt Ω ρ, σ x
+
+lemma avgOver_eq_avgP (ρ x : Ω) : avgOver (ρ : Ck) (x : Ck) = ((avgP Ω ρ x : Ω) : Ck) := by
+  rw [avgOver_galois, avgP, IntermediateField.coe_smul, IntermediateField.coe_sum, Rat.smul_def]
+
+lemma galAt_fix (ρ : Ω) (σ : GalAt Ω ρ) : σ ρ = ρ := by
+  have := σ.commutes ⟨ρ, IntermediateField.subset_adjoin ℚ {ρ} rfl⟩
+  exact this
+
+lemma card_galAt_pos (ρ : Ω) : 0 < Fintype.card (GalAt Ω ρ) := Fintype.card_pos
+
+lemma avgP_self (ρ : Ω) : avgP Ω ρ ρ = ρ := by
+  rw [avgP, Finset.sum_congr rfl (fun σ _ => galAt_fix Ω ρ σ), Finset.sum_const, Finset.card_univ,
+    ← Nat.cast_smul_eq_nsmul ℚ, smul_smul, inv_mul_cancel₀ (by exact_mod_cast (card_galAt_pos Ω ρ).ne'),
+    one_smul]
+
+/-- `P_ρ` is self-adjoint for `formG`. -/
+lemma formG_avgP (ρ x y : Ω) : formG Ω (avgP Ω ρ x) y = formG Ω x (avgP Ω ρ y) := by
+  rw [avgP, formG_smul_left, formG_sum_left, formG_comm Ω x, avgP, formG_smul_left, formG_sum_left]
+  congr 1
+  refine Fintype.sum_equiv (Equiv.inv _) _ _ fun σ => ?_
+  simp only [Equiv.inv_apply]
+  rw [formG_comm Ω _ x, ← formG_inv Ω (σ.restrictScalars ℚ) x (σ⁻¹ y)]
+  simp only [AlgEquiv.coe_restrictScalars]
+  rw [← AlgEquiv.mul_apply, mul_inv_cancel, AlgEquiv.one_apply]
+
+lemma formG_zero_left (y : Ω) : formG Ω 0 y = 0 := by
+  have := formG_smul_left Ω 0 0 y; simpa using this
+
+/-- **Separation in `Ω`.** -/
+lemma sep_omega (S : Set Ω) (v : Ω) (hv : v ∈ Submodule.span ℚ S) (h : ∀ ρ ∈ S, avgP Ω ρ v = 0) : v = 0 := by
+  have hρ : ∀ ρ ∈ S, formG Ω v ρ = 0 := fun ρ hρS => by
+    rw [← avgP_self Ω ρ, formG_comm, formG_avgP, h ρ hρS, formG_comm, formG_zero_left]
+  have hspan : ∀ w ∈ Submodule.span ℚ S, formG Ω v w = 0 := by
+    intro w hw
+    induction hw using Submodule.span_induction with
+    | mem x hx => exact hρ x hx
+    | zero => rw [formG_comm, formG_zero_left]
+    | add x y _ _ hx hy => rw [formG_comm, formG_add_left, formG_comm, hx, formG_comm, hy, add_zero]
+    | smul q x _ hx => rw [formG_comm, formG_smul_left, formG_comm, hx, mul_zero]
+  exact formG_self_eq_zero Ω v (hspan v hv)
+
+end Avg
+
+/-- **M2-S11 (v1 text; proof by L-7's averaging).** The maps `π_ρ` separate the span `V` of the
+roots: let `E` be a `G`-equivariant projection onto `N = ∩ ker π_ρ` (Maschke: average a projection
+over `G = Gal(Ω/ℚ)`); `E(ρ) ∈ N` is `H_ρ`-fixed, so `E(ρ) = π_ρ(E(ρ)) = 0`; the roots span `V`. -/
+theorem avgOver_separates (Rs : List PQ) (hRs : ∀ R ∈ Rs, CPolynomial.toPoly R ≠ 0) (v : Ck)
+    (hv : v ∈ Submodule.span ℚ (⋃ R ∈ Rs, (rootsZ Ck R : Set Ck)))
+    (h0 : ∀ R ∈ Rs, ∀ ρ ∈ rootsZ Ck R, avgOver ρ v = 0) : v = 0 := by
+  classical
+  set f : ℚ[X] := (Rs.map fun R => CPolynomial.toPoly R).prod
+  have hf : f ≠ 0 := List.prod_ne_zero fun h0' => by
+    obtain ⟨R, hR, h⟩ := List.mem_map.1 h0'; exact hRs R hR h
+  set Ω := omega (Ck := Ck) f
+  have hroot : ∀ R ∈ Rs, ∀ ρ ∈ rootsZ Ck R, ρ ∈ Ω := by
+    intro R hR ρ hρ
+    have hR0 : R ≠ 0 := fun h => hRs R hR (by rw [h, CPolynomial.toPoly_zero])
+    refine IntermediateField.subset_adjoin ℚ _ ?_
+    rw [Polynomial.mem_rootSet_of_ne hf, aeval_def, eval₂_list_prod, List.prod_eq_zero_iff]
+    exact List.mem_map.2 ⟨tp R, List.mem_map.2 ⟨R, hR, rfl⟩, (mem_rootsZ hR0 ρ).1 hρ⟩
+  set S : Set Ω := {x | (x : Ck) ∈ ⋃ R ∈ Rs, (rootsZ Ck R : Set Ck)}
+  have himg : (Ω.val : Ω → Ck) '' S = ⋃ R ∈ Rs, (rootsZ Ck R : Set Ck) := by
+    ext w; constructor
+    · rintro ⟨x, hx, rfl⟩; exact hx
+    · intro hw
+      simp only [Set.mem_iUnion, Finset.mem_coe] at hw
+      obtain ⟨R, hR, hwR⟩ := hw
+      exact ⟨⟨w, hroot R hR w hwR⟩, by simpa [S] using ⟨R, hR, hwR⟩, rfl⟩
+  rw [← himg] at hv
+  have hv2 : v ∈ (Submodule.span ℚ S).map Ω.val.toLinearMap := by rw [Submodule.map_span]; exact hv
+  obtain ⟨v', hv', rfl⟩ := Submodule.mem_map.1 hv2
+  have hz : v' = 0 := by
+    refine sep_omega Ω S v' hv' fun ρ hρ => ?_
+    simp only [S, Set.mem_ofPred_eq, Set.mem_iUnion, Finset.mem_coe] at hρ
+    obtain ⟨R, hR, hρR⟩ := hρ
+    have := h0 R hR _ hρR
+    rw [show (Ω.val.toLinearMap v' : Ck) = (v' : Ck) from rfl, avgOver_eq_avgP] at this
+    exact Subtype.ext (by simpa using this)
+  rw [hz, map_zero]
 
 end Risch.AlgC.M2
