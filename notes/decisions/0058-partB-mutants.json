@@ -1,0 +1,244 @@
+{
+ "draft": "/home/claude/scratch/adr58/v3/AppA.lean",
+ "tests": [
+  "/home/claude/scratch/adr58/v3/TestsAll.lean"
+ ],
+ "helpers": [],
+ "equivalent": {
+  "T38": "factorQ's factors are monic (factorQ_spec), so the normalization by the inverse leading coefficient is the identity (review 2's X9, argued equivalent there)"
+ },
+ "mutants": [
+  {
+   "name": "T1 toR2: notElementary becomes a refusal (review X1)",
+   "old": ".notElementary => .notElementary\n  | .refused w => .refused w",
+   "new": ".notElementary => .refused .outOfScope\n  | .refused w => .refused w"
+  },
+  {
+   "name": "T2 toR2: integral drops the logs",
+   "old": "⟨a.v, [(a.μ, a.logs)]⟩",
+   "new": "⟨a.v, [(a.μ, [])]⟩"
+  },
+  {
+   "name": "T3 toR2: the block's μ replaced by z",
+   "old": "[(a.μ, a.logs)]⟩",
+   "new": "[(pX, a.logs)]⟩"
+  },
+  {
+   "name": "T4 resFactors: unreduced input (review X3)",
+   "old": "(factorQ (resPoly (upper (red inp)))).map fun fe => CPolynomial.C (fe.1.leadingCoeff)⁻¹ * fe.1",
+   "new": "(factorQ (resPoly (upper inp))).map fun fe => CPolynomial.C (fe.1.leadingCoeff)⁻¹ * fe.1"
+  },
+  {
+   "name": "T5 resFactors: drops the last factor (review X4)",
+   "old": "(factorQ (resPoly (upper (red inp)))).map fun fe => CPolynomial.C (fe.1.leadingCoeff)⁻¹ * fe.1",
+   "new": "((factorQ (resPoly (upper (red inp)))).map fun fe => CPolynomial.C (fe.1.leadingCoeff)⁻¹ * fe.1).dropLast"
+  },
+  {
+   "name": "T6 ratPart2: root-sum blocks dropped",
+   "old": "ic.roots.flatMap fun rs =>",
+   "new": "(ic.roots.take 0).flatMap fun rs =>"
+  },
+  {
+   "name": "T7 ratPart2: root-sum coefficient z replaced by 1",
+   "old": "[(pX, zPolyAElt rs.S)]",
+   "new": "[(pC 1, zPolyAElt rs.S)]"
+  },
+  {
+   "name": "T8 ratPart2: rational logs' block dropped",
+   "old": "(pX, ic.logs.map fun cu => (pC cu.1, zPolyAElt (CPolynomial.C cu.2))) ::\n",
+   "new": ""
+  },
+  {
+   "name": "T9 zPolyAElt: denominator dropped",
+   "old": "    (List.range (d.natDegree + 1)).map fun k => pC (d.coeff k)⟩",
+   "new": "    [1]⟩"
+  },
+  {
+   "name": "T10 zPolyAElt: numerators not cross-multiplied",
+   "old": "(cs.getD j (0, 1)).1 * ((cs.eraseIdx j).map (·.2)).prod",
+   "new": "(cs.getD j (0, 1)).1"
+  },
+  {
+   "name": "T11 ratLd2: v0' not subtracted",
+   "old": "lvl0Pair (g0Lvl J - Tower.base.D ic.v)",
+   "new": "lvl0Pair (g0Lvl J)"
+  },
+  {
+   "name": "T12 g0Lvl: constantly 0",
+   "old": "else Frac.mk (g0Fn J h)",
+   "new": "else (0 : Lvl 0)"
+  },
+  {
+   "name": "T13 solveRest2: ratPart2's blocks dropped",
+   "old": "(ratPart2 J).1.1 (ratPart2 J).1.2, (ratPart2 J).2 ++ extra⟩",
+   "new": "(ratPart2 J).1.1 (ratPart2 J).1.2, extra⟩"
+  },
+  {
+   "name": "T14 solveRest2: ratCert's branch refused (conservativity)",
+   "old": "| some _ => addBlocks (toR2 (solveRest inp J [])) extra",
+   "new": "| some _ => .refused .outOfScope"
+  },
+  {
+   "name": "T15 solveRest2: v0 dropped",
+   "old": "(antiDd (gcertOf J)) (ratPart2 J).1.1 (ratPart2 J).1.2",
+   "new": "(antiDd (gcertOf J)) 0 1"
+  },
+  {
+   "name": "T16 addBlocks: existing blocks dropped",
+   "old": "⟨a.v, a.blocks ++ bs⟩",
+   "new": "⟨a.v, bs⟩"
+  },
+  {
+   "name": "T17 psGen: p0 term at m <= d (the spike's bug)",
+   "old": "[1:(min (m - 1) d) + 1]",
+   "new": "[1:(min m d) + 1]"
+  },
+  {
+   "name": "T18 psiBlockNF: pi's sign",
+   "old": "let pi := -(a[d - 1]!) * NF.ofRat ((d : ℚ)⁻¹)",
+   "new": "let pi := (a[d - 1]!) * NF.ofRat ((d : ℚ)⁻¹)"
+  },
+  {
+   "name": "T19 psiBlockNF: pi not divided by d",
+   "old": "let pi := -(a[d - 1]!) * NF.ofRat ((d : ℚ)⁻¹)",
+   "new": "let pi := -(a[d - 1]!)"
+  },
+  {
+   "name": "T20 psiBlockQ: pi's sign",
+   "old": "let pi := -(a[dj - 1]!) / (dj : ℚ)",
+   "new": "let pi := (a[dj - 1]!) / (dj : ℚ)"
+  },
+  {
+   "name": "T21 psiSystem: right side p_l, not p_(l+1)",
+   "old": "b := b.push ps[l + 1]!",
+   "new": "b := b.push ps[l]!"
+  },
+  {
+   "name": "T22 checkPsi: degree check dropped (forgery 1/2 + z^2)",
+   "old": "(cs.getD i []).all fun c => decide (c.natDegree < (Rs.getD i 0).natDegree)",
+   "new": "true"
+  },
+  {
+   "name": "T23 checkPsi: outer length check dropped",
+   "old": "cs.length == Rs.length &&",
+   "new": "true &&"
+  },
+  {
+   "name": "T24 checkPsi: inner length check dropped",
+   "old": "(fun i => (cs.getD i []).length == (Rs.getD i 0).natDegree &&",
+   "new": "(fun i =>"
+  },
+  {
+   "name": "T25 checkPsi: equations not checked",
+   "old": "((List.range x.size).map fun c => (sys.1.getD r #[]).getD c 0 * x.getD c 0).sum == sys.2.getD r 0",
+   "new": "true"
+  },
+  {
+   "name": "T26 solveQ: solution written at the row index",
+   "old": "x := x.set! (piv.getD i 0) ((M.getD i #[]).getD cols 0)",
+   "new": "x := x.set! i ((M.getD i #[]).getD cols 0)"
+  },
+  {
+   "name": "T27 psiOfVec: transposed",
+   "old": "x.getD (off + m * di + k) 0",
+   "new": "x.getD (off + k * di + m) 0"
+  },
+  {
+   "name": "T28 psiVec: transposed",
+   "old": "((cs.getD i []).getD (mk % di) 0).coeff (mk / di)",
+   "new": "((cs.getD i []).getD (mk / di) 0).coeff (mk % di)"
+  },
+  {
+   "name": "T29 psiBlockNF: trace of z^m dropped",
+   "old": "trQ (NF.gen ^ m * ts[l]!)",
+   "new": "trQ (ts[l]!)"
+  },
+  {
+   "name": "T30 ratPart2: rational log coefficients doubled (review 2 X1)",
+   "old": "(pC cu.1, zPolyAElt (CPolynomial.C cu.2))",
+   "new": "(pC (2 * cu.1), zPolyAElt (CPolynomial.C cu.2))"
+  },
+  {
+   "name": "T31 ratPart2: rational log argument squared (review 2 X2)",
+   "old": "(pC cu.1, zPolyAElt (CPolynomial.C cu.2))",
+   "new": "(pC cu.1, zPolyAElt (CPolynomial.C (cu.2 * cu.2)))"
+  },
+  {
+   "name": "T32 ratPart2: root-sum argument S(z) replaced by S(0) (review 2 X3)",
+   "old": "[(pX, zPolyAElt rs.S)]",
+   "new": "[(pX, zPolyAElt (CPolynomial.C (rs.S.coeff 0)))]"
+  },
+  {
+   "name": "T33 primeOKRB: degree-1 prime of K_i not required (review 2 X4)",
+   "old": "primeOKB n f gw x₀ y₀ p && Risch.GC.K.isDegOnePrime P 1 p",
+   "new": "primeOKB n f gw x₀ y₀ p"
+  },
+  {
+   "name": "T34 primeOfRB: p = B allowed (review 2 X5)",
+   "old": "B + 1 + i).find? ok",
+   "new": "B + i).find? ok"
+  },
+  {
+   "name": "T35 boundNF: modulus coordinates dropped (review 2 X6)",
+   "old": "ratBound ((List.range P.d).map (fun k => P.lowerCoeffNat k) ++",
+   "new": "ratBound ([] ++"
+  },
+  {
+   "name": "T36 precPK: precision at infinity dropped (review 2 X7)",
+   "old": "s.inf.places.all fun w => decide (w.e * C.infExp * (C.n - 1) < w.ys.length)",
+   "new": "s.inf.places.all fun w => true"
+  },
+  {
+   "name": "T37 clearExpK: -1 dropped (review 2 X8)",
+   "old": "(((wd.1.e : ℤ) - 1 - wd.2) / (wd.1.e : ℤ)).toNat).foldl max 0\n\n/-- **M2-D23",
+   "new": "(((wd.1.e : ℤ) - wd.2) / (wd.1.e : ℤ)).toNat).foldl max 0\n\n/-- **M2-D23"
+  },
+  {
+   "name": "T38 resFactors: not made monic (review 2 X9)",
+   "old": "(factorQ (resPoly (upper (red inp)))).map fun fe => CPolynomial.C (fe.1.leadingCoeff)⁻¹ * fe.1",
+   "new": "(factorQ (resPoly (upper (red inp)))).map fun fe => fe.1"
+  },
+  {
+   "name": "T39 psiSystem: last equation per factor dropped (review 2 X10)",
+   "old": "    let blks := (List.range n).map fun i => psiBlock F (Rs.getD i 0) Rj\n    for l in [0:dj] do",
+   "new": "    let blks := (List.range n).map fun i => psiBlock F (Rs.getD i 0) Rj\n    for l in [0:dj - 1] do"
+  },
+  {
+   "name": "T40 checkPsi: zero linear maps not required (review 2's H-1)",
+   "old": "(!(Rs.any fun R => decide (2 ≤ R.natDegree)) ||",
+   "new": "(true ||"
+  },
+  {
+   "name": "T41 psiOf: linear columns not zeroed (review 2's H-1)",
+   "old": "if zs.contains c then 0 else row.getD c 0",
+   "new": "row.getD c 0"
+  },
+  {
+   "name": "T42 linCols: offset as the factor index (review 2's H-1)",
+   "old": "ds.getD i 0 == 1).map fun i => ((ds.take i).map fun d => d * d).sum",
+   "new": "ds.getD i 0 == 1).map fun i => i"
+  }
+ ],
+ "required": {
+  "T35": {
+   "statements": [
+    "hint_sepRed_of_boundNF"
+   ],
+   "hypothesis": "M2-S23's hp : boundNF P s f < R.p: without P's modulus coordinates, z need not be p-integral at a prime past the bound (review 2's X6)"
+  },
+  "T36": {
+   "statements": [
+    "prinOfK_spec",
+    "precPK_supportNK"
+   ],
+   "hypothesis": "M2-S11K's hp : precPK C s m = true: the precision at infinity (w.e·infExp·(n − 1) < |ys|), which prinOf_spec's precP has and the L(D) system at the place at infinity reads (review 2's X7)"
+  },
+  "T37": {
+   "statements": [
+    "prinOfK_spec",
+    "precPK_supportNK"
+   ],
+   "hypothesis": "M2-S11K's hp : precPK C s m = true through clearExpK: M1-D13p's clearing exponent ⌈(−d − e + 1)/e⌉ needs the −1 (review 2's X8)"
+  }
+ }
+}

@@ -25,12 +25,36 @@ K_RENAME = K_OK.replace("(hx : ", "(hxA : ")
 K_M2_DROP = K_DROP.replace("**K0-T1 (G5 `foo`).**", "**M2-T1 (G5 `foo`).**")
 K_M2_NOTICK = K_DROP.replace("**K0-T1 (G5 `foo`).**", "**M1-S12ᵇK (new; the K text of the lemma).**")
 
+# Implied facts (lead, 2026-11-30; ADR 0058 part B review 2's M-1): a ℚ original takes `hs : chk C s = true`,
+# `chk`'s body begins with `superM1 C &&`, and the proof uses it (`have h : superM1 C = true`)
+Q_IMP = """namespace Risch.AlgC.M1
+def chk (C : Curve) (s : WSupp) : Bool :=
+  superM1 C && checkC01 C (powB C.n) && s.fins.all (fun _ => true)
+theorem bar_sound (C : Curve) (s : WSupp) (hs : chk C s = true) : True := by
+  have h : superM1 C = true := by sorry
+  trivial
+theorem baz_sound (C : Curve) (s : WSupp) (hs : chk C s = true) : True := by
+  trivial
+end Risch.AlgC.M1
+"""
+K_IMP = """```lean
+/-- **M2-S9X (new; the K text).** -/
+theorem barK_sound (C : Curve K) (s : WSuppK K W) (hs : SuppFacts S C s) : True := by
+  sorry
+```
+"""
+K_IMP_OK = K_IMP.replace("(hs : SuppFacts S C s)", "(C₀ : Curve) (hS : superM1 C₀ = true) (hC : C = C₀.baseChange K) (hs : SuppFacts S C s)")
+K_IMP_CHK = K_IMP.replace("(hs : SuppFacts S C s)", "(hs : chkK C s = true)")
+K_IMP_NOUSE = K_IMP.replace("barK_sound", "bazK_sound")
+
 
 def run(adr, allow=None):
     with tempfile.TemporaryDirectory() as d:
         root = Path(d)
         (root / 'Risch' / 'G5').mkdir(parents=True)
         (root / 'Risch' / 'G5' / 'Foo.lean').write_text(Q)
+        (root / 'Risch' / 'AlgC' / 'M1').mkdir(parents=True)
+        (root / 'Risch' / 'AlgC' / 'M1' / 'Bar.lean').write_text(Q_IMP)
         (root / 'adr_fixture.txt').write_text(adr)
         args = [sys.executable, str(HERE / 'check_k_hyps.py'), str(root / 'adr_fixture.txt'), '--root', str(root)]
         if allow is not None:
@@ -55,6 +79,18 @@ cases = [
      lambda rc, out: rc == 1 and 'hpn' in out and 'M1-S12ᵇK' in out),
     ('the honest M2-labelled text passes', run(K_OK.replace("**K0-T1 (G5 `foo`).**", "**M2-T1 (G5 `foo`).**")),
      lambda rc, out: rc == 0 and 'MISSING' not in out),
+]
+cases += [
+    ('implied fact: a K text short of the check\'s superM1 (found via barK_sound → bar_sound) is reported',
+     run(K_IMP), lambda rc, out: rc == 1 and 'IMPLIED' in out and 'superM1' in out and 'M2-S9X' in out),
+    ('implied fact: a K text carrying superM1 passes', run(K_IMP_OK),
+     lambda rc, out: rc == 0 and 'IMPLIED' not in out),
+    ('implied fact: a K text with the check\'s K version passes', run(K_IMP_CHK),
+     lambda rc, out: rc == 0 and 'IMPLIED' not in out),
+    ('implied fact: an allow entry implied:superM1 passes', run(K_IMP, 'M2-S9X implied:superM1  recorded\n'),
+     lambda rc, out: rc == 0),
+    ('implied fact: a conjunct the ℚ proof does not use is not reported', run(K_IMP_NOUSE),
+     lambda rc, out: rc == 0 and 'IMPLIED' not in out),
 ]
 ok = True
 for name, (rc, out), good in cases:
