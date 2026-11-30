@@ -1221,6 +1221,7 @@ import Risch.AlgC.M2.RB.OrdKFrob
 import Risch.AlgC.M2.RB.OrdKGeoC
 import Risch.AlgC.M2.RB.OrdKComplete
 import Risch.AlgC.M2.RB.BoundNF
+import Risch.AlgC.M2.RB.PrimeRB
 
 /-!
 # Risch: a verified integration procedure
