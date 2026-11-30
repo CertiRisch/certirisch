@@ -15,6 +15,20 @@ the report is for review, and a binder that is deliberately absent goes in the a
 (`LABEL NAME  reason`, one per line), which the ADR must record. Declarations whose label names no
 ℚ declaration in backticks are listed as unchecked.
 
+**Implied facts** (lead, 2026-11-30, ADR 0058 part B review 2's M-1): a ℚ hypothesis `h : chk … = true`
+whose check `chk` is a `def` in the ℚ sources carries the facts its body's top-level `&&` conjuncts
+state. A conjunct `g …` (a function applied to arguments) counts as a fact the ℚ original uses when its
+proof states it (`have … : g …`). For each such fact, the K text must mention `g` (as a word, anywhere
+in its header; its `K` or `σ` version counts) or mention `chk` itself (or its `K`/`σ` version); otherwise the script reports
+`IMPLIED | LABEL kname vs q: h : chk … = true implies g (the ℚ proof has `have … : g …`)`.
+Allow entries use the name `implied:g`. (`checkSuppP` begins with `superM1 C &&`, and `ordRed_sound`'s
+proof derives `have h : superM1 C = true` from it; part B v2's `ordRedK_sound` took `SuppFacts`, which
+has no such field, and was short of the hypothesis.)
+
+The ℚ original is looked up by the label's backticked names, then by the K name without a trailing
+`K` or `σ`, then by the K name with a `K` dropped at the end of each `_`-separated segment
+(`ordRedK_sound` → `ordRed_sound`, `precPK_supportNK` → `precP_supportN`).
+
 Exit 0 if nothing is reported (every pair checked has no unexplained missing binder), 1 otherwise.
 Negative control: scripts/test_check_k_hyps.py.
 """
@@ -76,7 +90,7 @@ def binders(text, start):
 
 
 def k_texts(adr):
-    """(label, ℚ name or None, K declaration name, K binders) for each labelled declaration."""
+    """(label, ℚ name or None, K declaration name, K binders, K header) for each labelled declaration."""
     res = []
     for m in re.finditer(r"/-- \*\*([A-Z][^*()\n]*?)(?: \(([^*]*?)\))?[.*]", adr):
         label, paren = re.sub(r"\s+", "-", m.group(1).strip()), m.group(2) or ''
@@ -84,11 +98,53 @@ def k_texts(adr):
         d = DECL.search(adr, m.end())
         if not d or adr[m.end():d.start()].count('/--') > 0:
             continue
-        res.append((label, q.group(1) if q else None, d.group(1), binders(adr, d.end())))
+        hdr_end = adr.find(':=', d.end())
+        res.append((label, q.group(1) if q else None, d.group(1), binders(adr, d.end()),
+                    adr[d.start():hdr_end if hdr_end >= 0 else len(adr)]))
     return res
 
 
-def q_source(root, name):
+def decl_end(text, start):
+    """End of the declaration starting at `start`: the next top-level declaration or section line."""
+    m = re.compile(r"^(?:@\[|/--|/-!|theorem |lemma |def |abbrev |noncomputable |private |protected |instance |structure |"
+                   r"inductive |end |section |namespace |open |variable |set_option |#)", re.M).search(text, start + 1)
+    return m.start() if m else len(text)
+
+
+def q_body(root, name):
+    """The text of `name`'s declaration (header and proof or body) in the ℚ sources, else None."""
+    rel, _, text, start = q_find(root, name)
+    return None if rel is None else text[start:decl_end(text, start)]
+
+
+def conjunct_heads(body):
+    """Heads of the top-level `&&` conjuncts of a `def`'s body (after `:=`): `superM1 C && …` gives
+    `superM1`. Conjuncts that are not applications of a name (comparisons, `.all`, `==`) are skipped."""
+    i = body.find(':=')
+    if i < 0:
+        return []
+    rhs = body[i + 2:]
+    parts, d, cur = [], 0, ''
+    k = 0
+    while k < len(rhs):
+        ch = rhs[k]
+        if ch in OPEN:
+            d += 1
+        elif ch in OPEN.values():
+            d -= 1
+        if d == 0 and rhs.startswith('&&', k):
+            parts.append(cur); cur = ''; k += 2; continue
+        cur += ch; k += 1
+    parts.append(cur)
+    heads = []
+    for part in parts:
+        m = re.match(r"\s*(?:let [^\n]*\n\s*)*([A-Za-z_][\w'.]*)\s+[\w(]", part)
+        if m and m.group(1) not in ('fun', 'if', 'match', 'let', 'decide', 'not'):
+            heads.append(m.group(1))
+    return heads
+
+
+def q_find(root, name):
     short = name.split('.')[-1]
     alts = '|'.join(re.escape(x) for x in dict.fromkeys([name, short]))
     pat = re.compile(r"^(?:@\[[^\]]*\]\s*)?(?:private |protected |noncomputable )*(?:theorem|lemma|def|abbrev)\s+(?:"
@@ -100,8 +156,39 @@ def q_source(root, name):
         s = f.read_text()
         m = pat.search(s)
         if m:
-            return rel, binders(s, m.end())
-    return None, None
+            return rel, binders(s, m.end()), s, m.start()
+    return None, None, None, None
+
+
+def q_source(root, name):
+    rel, b, _, _ = q_find(root, name)
+    return rel, b
+
+
+def implied_missing(root, qbody, qb, kheader, kb, label, allow):
+    """(binder, check, fact) for each fact a ℚ check hypothesis carries, which the ℚ proof uses
+    (`have … : fact …`) and the K text neither mentions nor carries through the same check."""
+    out = []
+    kmention = set(re.findall(r"[\w'.]+", kheader))
+    kmention |= {x.split('.')[-1] for x in kmention}
+    for nm, t, br in qb:
+        m = re.match(r"([A-Za-z_][\w'.]*)\s.*=\s*true$", t)
+        if not m or nm == '_inst':
+            continue
+        chk = m.group(1)
+        if any(chk.split('.')[-1] + suf in kmention for suf in ('', 'K', 'σ')):
+            continue
+        cbody = q_body(root, chk)
+        if cbody is None or not re.match(r"(?:@\[[^\]]*\]\s*)?(?:noncomputable )?def ", cbody.lstrip()):
+            continue
+        for g in conjunct_heads(cbody):
+            short = g.split('.')[-1]
+            if not re.search(r"\bhave\b[^:\n]*:\s*" + re.escape(short) + r"\b", qbody):
+                continue
+            if any(short + suf in kmention for suf in ('', 'K', 'σ')) or (label, 'implied:' + short) in allow:
+                continue
+            out.append((nm, chk, short))
+    return out
 
 
 def main(argv=None):
@@ -119,10 +206,13 @@ def main(argv=None):
     adr = Path(a.adr).read_text()
     bad = 0
     unchecked = []
-    for label, q, kname, kb in k_texts(adr):
+    for label, q, kname, kb, kheader in k_texts(adr):
         cands = ([q] if q else []) + [kname[:-1]] if kname.endswith(('K', 'σ')) else ([q] if q else [])
         if not q and not kname.endswith(('K', 'σ')):
             cands.append(kname)
+        seg = re.sub(r"K(?=_|$)", "", kname)
+        if seg != kname and seg not in cands:
+            cands.append(seg)
         rel = qb = None
         for c in cands:
             rel, qb = q_source(a.root, c)
@@ -140,9 +230,15 @@ def main(argv=None):
             print(f"MISSING | {label} {kname} vs {q} ({rel}):")
             for nm, t in missing:
                 print(f"    {nm} : {t}")
+        imp = implied_missing(a.root, q_body(a.root, q), qb, kheader, kb, label, allow)
+        if imp:
+            bad += 1
+            for nm, chk, g in imp:
+                print(f"IMPLIED | {label} {kname} vs {q} ({rel}): {nm} : {chk} … = true implies {g} "
+                      f"(the ℚ proof has `have … : {g} …`); the K text mentions neither {g} nor {chk}")
     for u in unchecked:
         print(f"unchecked | {u}")
-    print(f"{bad} K text(s) with ℚ binders absent from the K text; {len(unchecked)} unchecked")
+    print(f"{bad} K text(s) with ℚ binders or implied facts absent from the K text; {len(unchecked)} unchecked")
     return 1 if bad else 0
 
 

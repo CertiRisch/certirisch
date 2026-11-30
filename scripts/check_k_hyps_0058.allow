@@ -3,3 +3,29 @@ M1-S12ᵇK h    superM1's shape conditions are hgcd, hg; squarefreeness from hgw
 M1-S12ᵇK x₀   the point is xA yA : K with hA : yA ^ C.n = f.eval xA (route (a): (x₀, α), no rational point)
 M1-S12ᵇK y₀   as x₀
 M1-S12ᵇK p    the degree-1 prime R ([Fact R.p.Prime]) realized by σ (hR)
+M1-S12ᵇK implied:inScope5  superM1 (with its inScope5) is carried as its shape conditions hgcd, hg, as the h entry above (check_k_hyps implied facts, 2026-11-30)
+# ADR 0058 part B v3 (2026-11-30; §9.9): binders of the ℚ original deliberately absent from the K text.
+M2-D20 inp    the draft's section variable {inp} (DOverK reads it)
+M2-D20 Ck     the draft's section variable {Ck}
+M2-D20 L      the draft's section variable {L}
+M2-D20 P      renamed Q (a K-place)
+M2-D20 k      renamed e (the index)
+M2-S25K f     the ℚ original reads f, hf, p only in degK (liftDiv p C f D) = 0; the K text states degree 0 on the support (hdeg : degWK s m = 0)
+M2-S25K hf    as f
+M2-S25K p     as f
+M2-D22 p      the prime is the degree-1 prime R ([Fact R.p.Prime]) realized by σ (as M1-S12ᵇK's p)
+M2-D13 p      as M2-D22's p
+M2-S10sK p    as M2-D22's p
+M2-S10K p     as M2-D22's p
+M2-D16 mD     renamed m
+M2-S11K mD    renamed m
+M2-S11K h     carried as C₀, hS : superM1 C₀ = true, hC : C = C₀.baseChange K (review 2's M-1)
+M2-S11Ka C    stated at the call site: C = inp.C.baseChange (NF (resField inp i)), with hS : S2 inp (so superM1 inp.C)
+M2-S11Ka h    as C (hS : S2 inp)
+M2-S11Ka s    stated at the call site: s = resDivNF's support, whose fibre at infinity is the standard one (precP_supportN's hinf)
+M2-S11Ka hinf as s
+M2-S11Kb C    as M2-S11Ka's C
+M2-S11Kb h    as M2-S11Ka's h
+M2-S11Kb s    as M2-S11Ka's s
+M2-S11Kb hs   resDivNF's SuppFacts, M2-S19K (S the same IrrCertSystem)
+M2-S11Kb hfib resDivNF builds each fibre as supportNK rebuilds it (both bodies owed with B3; a joint obligation, ADR §9.9)
