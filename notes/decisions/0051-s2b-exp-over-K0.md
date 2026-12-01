@@ -3044,3 +3044,16 @@ generic body has type `PLDQK …`, so `q.Holds` finds no `PLDQK.Holds`, and lemm
 `ExpLevel` are not yet built). The fix is a generic `PLDQK.Holds` (with `PLDQ.Holds`, signed text, made
 its specialization or kept beside it) and companion lemmas for the question API, beyond unfold sites and
 constructor-lemma names. The library does not build yet, so the signed checks were not compiled.
+
+**The lead's decision (2026-12-01), verbatim:**
+
+> Decision: option (c). Keep the generic types (PLDQ, ElemOracleFam,
+> BelowP, Drv, ExpND, ExpBD as abbreviations of generic ones;
+> baseParamW generic), but write the generic bodies (drvsK and the rest)
+> alongside today's rather than as their specializations, leaving
+> today's bodies untouched; prove the ℚ pins (drvsK … = drvs, etc.) by
+> induction. Finish the spike in this form and report: the repair count
+> and kind; P11bStatements, Adr7Statements and S2bStatements compiling
+> unchanged; the P11b, ADR 0007 and S2b negative controls passing.
+> Then PLDQ's and ElemOracleFam's new form come for my sign-off before
+> the library. Record the ~250 duplicated lines in known debt.
