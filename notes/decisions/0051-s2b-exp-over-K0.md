@@ -2875,3 +2875,33 @@ Part A text moved verbatim (definitions, Lemma II's proofs, A-S4); the new proof
 the draft's text was moved in, without the re-estimate it calls for (a slip). Remaining: Part A's tests
 (the draft's `TestsA`, ~80 lines), Part A's pins in `Test/S2bStatements.lean` and perturbations
 (~140), a lemma-map row: projected total ~670–720.
+
+**The lead's decision (2026-12-01), verbatim:**
+
+> Counting rule for all S2b stages: text moved verbatim from the signed
+> draft does not count toward a stage's trigger or checkpoint; record
+> each stage's moved-text line count separately at its start, so the
+> checkpoint and trigger measure new lines only. Re-state every
+> remaining stage's trigger on that basis in the v3.5 table. S2b-A:
+> trigger 500 new lines; continue to Part A's draft tests, its pins with
+> perturbations, and the lemma-map row; stop for trust-base sign-off
+> before its gate.
+
+### v3.5 restated: triggers and checkpoints in new lines (the lead's counting rule, 2026-12-01)
+
+This table supersedes v3.5's trigger and checkpoint columns. Each stage's estimate is kept, and the
+estimated moved draft text (from `notes/decisions/0051-draft/v3.4/`, by section) is taken off both its
+checkpoint (the lower end) and its trigger. The exact moved-text count is recorded at each stage's
+start; if it differs from the estimate here, the stage's record states both.
+
+| stage | moved draft text (estimate; sections) | checkpoint, new lines | trigger, new lines |
+|---|---|---|---|
+| S2b-F (done) | ~465 (Part B: `ExpStep`, `Tower`, `Real`, B-D9, `Ops`) | — | — (single raise to 3,200 counted raw; merged `c6940f03`) |
+| **S2b-A** | **225** (Part A, measured: `Int.lean` as moved) | — (passed) | **500** (the lead) |
+| S2b-E | ~130 (section `Dyn`, B-S5d/e's statements, section `K1`) | 2,170 | 5,920 (K1 alone 1,750) |
+| S2b-M | 0 | 400 | 1,000 |
+| S2b-R | ~140 (section `Rel`, `relCert_sound`, `kummer_elem_iff`) | 760 | 1,860 |
+| S2b-W | ~40 (`zeroLogs`, `ZeroRebuild`, `zrDyn`, `WitExt`) | 1,260 | 3,160 |
+| S2b-C | ~725 (the `Risch.TB` block, C-D17, C-D1–C-D3, `Meaning`, C-S1–C-S8) | 975 | 3,025 |
+| S2b-P (with S′) | 0 (ADR 0055 amendment S′'s ~265 lines are built on `adr55-amendSp`, signed off; counted as moved when they merge with S2b-P) | 1,380 | 3,550 |
+| S2b-S | ~520 (the draft's `TestsD` and `NegCD`) | 130 | 780 |
