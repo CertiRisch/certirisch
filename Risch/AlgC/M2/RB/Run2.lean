@@ -14,12 +14,13 @@ import Risch.AlgC.M2.RB.PsiOf
   where `ratCert J` answers, part A's `resBranchA` verbatim (through `toR2`; so M2-S13 by
   construction); otherwise (`g₀`'s residues irrational, e.g. `iB`) `resBranchA`'s body up to its
   `ratCert` tail, then `ratPart2`'s tail (`ratTail2`): the one block `(z, [(a, u)])` of the log, the
-  remainder by `remBlocks` (M2-S18), `solveRest2` with `ratPart2`'s blocks (review 2's L-3).
+  remainder by `remBlocks` (M2-S18; its common factor cancelled, `bReduce`), `solveRest2` with `ratPart2`'s blocks (review 2's L-3).
 * **Irrational residues (R-B):** `psiOf`; per nonlinear factor `Rᵢ` (its field `Kᵢ` checked by
   `checkIrrZ`): `resDivNFC` (`m`, the support, the coordinates' divisors `Δₖ`), the R-B prime past
   `boundNF` (`primeOKRB` with a base point, `primeOKRBA` at `x0A` without; least by `Nat.find`), and
   per coordinate `k` the scale `gₖ = gcd(Δₖ)` (`1` when `Δₖ = 0`; §11i), `ordRedK` on `Δₖ/gₖ`;
-  `N` the lcm of the orders; `prinOfK` on `N·Δₖ/gₖ` over `supportNK` at `precNK`. A missing order
+  `N` the lcm of the orders; `prinOfK` on `N·Δₖ/gₖ` over one `supportNK`, rebuilt at the largest `precNK` over the
+  coordinates (`precPK_supportNK_ge`; T11 at B4, fix 2). A missing order
   refuses (`outOfScope`, as milestone 1), a missing generator answers `notElementary`. Then
   `logBlocks`, the remainder `remBlocks J (logBlocks …)`, and `solveRest2` with `ratPart2`'s blocks
   and the log blocks.
@@ -38,7 +39,7 @@ over `ℚ` (`remBlocks`), `solveRest2` with `ratPart2`'s blocks. -/
 def ratTail2 (inp J : AlgInput) (s' : WSupp) (pc : PCert) (a : ℚ) : AlgResult2 inp :=
   let bs : List (PQ × List (PQ × AElt)) :=
     [(pX, [(pC a, bAElt J.C.n ⟨pc.u, piPow (s'.fins.map (·.π)) pc.aexp⟩)])]
-  solveRest2 inp (remIn J (remBlocks J bs)) ((ratPart2 J).2 ++ bs)
+  solveRest2 inp (remIn J (bReduce (remBlocks J bs))) ((ratPart2 J).2 ++ bs)
 
 /-- Milestone 1's `resBranch` (base point) with `ratTail2` in place of its `ratCert` tail. -/
 def ratBranchB2 (inp : AlgInput) (J : AlgInput) (h : superM1 J.C = true) : AlgResult2 inp :=
@@ -122,16 +123,32 @@ lemma factResField (inp : AlgInput) (i : ℕ) (h2 : 2 ≤ ((resFactors inp).getD
     unfold resField; rw [dite_eq_left_of_eq_true (eq_true h2)]
   rw [hr]; exact fact_irreducible_of_checkIrrZ _ h2 _ hc
 
-/-- A search answers at fuel `p − B` when `p > B` passes. -/
-lemma primeOfRB_isSome (ok : ℕ → Bool) (B p : ℕ) (hBp : B < p) (hp : ok p = true) :
-    (primeOfRB ok B (p - B)).isSome = true := by
-  unfold primeOfRB
-  rw [List.find?_isSome]
-  exact ⟨p, List.mem_map.2 ⟨p - B - 1, List.mem_range.2 (by omega), by omega⟩, hp⟩
+/-- **The R-B prime search, one pass** (T11 at B4, fix 1): the least `p > B` passing `ok`, by `Nat.find`
+over the offset `p − (B + 1)`. -/
+def primeRunRB (ok : ℕ → Bool) (B : ℕ) (hex : ∃ i, ok (B + 1 + i) = true) : ℕ :=
+  B + 1 + Nat.find hex
 
-/-- The least-fuel answer of the R-B prime search. -/
-def primeRunRB (ok : ℕ → Bool) (B : ℕ) (hex : ∃ fuel, (primeOfRB ok B fuel).isSome = true) : ℕ :=
-  (primeOfRB ok B (Nat.find hex)).get (Nat.find_spec hex)
+/-- `primeOfRB` with fuel `i + 1` answers `B + 1 + i` when that is the first passing candidate. -/
+lemma primeOfRB_first (ok : ℕ → Bool) (B i : ℕ) (hmin : ∀ j < i, ok (B + 1 + j) = false)
+    (hi : ok (B + 1 + i) = true) : primeOfRB ok B (i + 1) = some (B + 1 + i) := by
+  unfold primeOfRB
+  rw [List.range_succ, List.map_append, List.find?_append]
+  have hnone : ((List.range i).map fun j => B + 1 + j).find? ok = none := by
+    rw [List.find?_eq_none]
+    intro x hx
+    obtain ⟨j, hj, rfl⟩ := List.mem_map.1 hx
+    simp [hmin j (List.mem_range.1 hj)]
+  rw [hnone]
+  simp [hi]
+
+/-- **The one-pass prime is `primeOfRB`'s answer** at fuel `Nat.find hex + 1` (so M2-S22b applies). -/
+lemma primeOfRB_primeRunRB (ok : ℕ → Bool) (B : ℕ) (hex : ∃ i, ok (B + 1 + i) = true) :
+    primeOfRB ok B (Nat.find hex + 1) = some (primeRunRB ok B hex) :=
+  primeOfRB_first ok B _ (fun j hj => by simpa using Nat.find_min hex hj) (Nat.find_spec hex)
+
+lemma exists_offset {ok : ℕ → Bool} {B p : ℕ} (hBp : B < p) (hp : ok p = true) :
+    ∃ i, ok (B + 1 + i) = true :=
+  ⟨p - B - 1, by rwa [show B + 1 + (p - B - 1) = p by omega]⟩
 
 /-- The R-B prime of `Kᵢ = NF P` past `B`: `primeOKRB` at the base point, `primeOKRBA` at `x0A`. -/
 def primeRB (P : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible P.poly)] (C : Curve)
@@ -140,13 +157,13 @@ def primeRB (P : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible P.po
   | some (x₀, y₀) =>
     primeRunRB (primeOKRB P C.n f (gwOf f) x₀ y₀) B (by
       obtain ⟨p, hBp, hp⟩ := exists_primeOKRB P C h f hf (gwOf f) (gwOf_bezout h hf) x₀ y₀ hA B
-      exact ⟨p - B, primeOfRB_isSome _ B p hBp hp⟩)
+      exact exists_offset hBp hp)
   | none =>
     let x₀ := x0A C f (exists_nonWeierA C h f hf)
     primeRunRB (primeOKRBA P C.n f (gwOf f) x₀) B (by
       obtain ⟨p, hBp, hp⟩ := exists_primeOKRBA P C h f hf (gwOf f) (gwOf_bezout h hf) x₀
         (nonWeierA_x0A h hf) B
-      exact ⟨p - B, primeOfRB_isSome _ B p hBp hp⟩)
+      exact exists_offset hBp hp)
 
 /-- One nonlinear factor's outcome. -/
 inductive RBOut where
@@ -156,7 +173,8 @@ inductive RBOut where
 deriving Inhabited
 
 /-- **One nonlinear factor** `Rᵢ` (`Kᵢ = NF (resField inp i)`): `resDivNFC`, the R-B prime, per
-coordinate the scale, `ordRedK`, then `N` (lcm) and `prinOfK` on `N·Δₖ/gₖ` over `supportNK`. -/
+coordinate the scale, `ordRedK`, then `N` (lcm) and `prinOfK` on `N·Δₖ/gₖ` over one `supportNK` at the
+largest `precNK` over the coordinates (`precPK_supportNK_ge`). -/
 def rbFactor (inp : AlgInput) (i : ℕ) [Fact (Irreducible (resField inp i).poly)]
     (h : superM1 inp.C = true) (f : PQ) (hf : superF inp.C = some f) : RBOut :=
   let P := resField inp i
@@ -169,9 +187,10 @@ def rbFactor (inp : AlgInput) (i : ℕ) [Fact (Irreducible (resField inp i).poly
   let Nks := ds.map fun gd => ordRedK Rp CK r.2.1 gd.2 (ordFuel p CK.n fK.natDegree)
   if Nks.all Option.isSome then
     let N := (Nks.map (·.getD 1)).foldl Nat.lcm 1
+    let prec := (ds.map fun gd => precNK CK.n (Mults.smul (N : ℤ) gd.2)).foldl max 0
+    let s' := supportNK F2 P CK r.2.1 prec
     let us := ds.map fun gd =>
       let mN := Mults.smul (N : ℤ) gd.2
-      let s' := supportNK F2 P CK r.2.1 (precNK CK.n mN)
       (prinOfK CK s' mN).map fun pc => aeltOfK pc.u (piPow (s'.fins.map (·.π)) pc.aexp)
     if us.all Option.isSome then .ok r.1 N (ds.map (·.1)) (us.map (·.getD default)) else .notPrin
   else .noOrder
@@ -208,7 +227,7 @@ def rbBranch2 (inp : AlgInput) (J : AlgInput) : AlgResult2 inp :=
         else
           let lb := logBlocks inp cs (outs.map RBOut.mOf) (outs.map RBOut.NOf) (outs.map RBOut.gsOf)
             (outs.map RBOut.usOf)
-          solveRest2 inp (remIn J (remBlocks J lb)) ((ratPart2 J).2 ++ lb)
+          solveRest2 inp (remIn J (bReduce (remBlocks J lb))) ((ratPart2 J).2 ++ lb)
   else .refused .outOfScope
 
 /-- **M2-D2b (new; S5's body, for sign-off with B4).** The residue branch on `S₂` with residues:

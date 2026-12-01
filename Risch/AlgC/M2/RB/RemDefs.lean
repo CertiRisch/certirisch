@@ -112,4 +112,13 @@ def remBlocks (J : AlgInput) (blocks : List (PQ × List (PQ × AElt))) : BElt :=
     ((factorQ b.1).flatMap fun fe => b.2.flatMap fun cu => ldTerms n T fe.1 cu).foldl
       (fun g ta => bsub n g ta.1 ta.2) g) start
 
+/-- **The remainder's common factor cancelled** (T11 at B4, fix 3): `g` the normalized gcd of the
+denominator and the coordinates; when `g` is monic, nonconstant and divides each of them (checked by
+`modByMonic`), every one is divided by it; otherwise `e` unchanged. Value-preserving (`eVal_bReduce`). -/
+def bReduce (e : BElt) : BElt :=
+  let g := e.c.foldl (fun g c => (CPolynomial.normXgcd g c).1) e.d
+  if 0 < g.natDegree && g.monic && (e.d.modByMonic g == 0) && e.c.all (fun c => c.modByMonic g == 0) then
+    ⟨e.c.map (·.divByMonic g), e.d.divByMonic g⟩
+  else e
+
 end Risch.AlgC.M2

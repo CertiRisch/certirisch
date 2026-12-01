@@ -1272,6 +1272,8 @@ import Risch.AlgC.M2.RB.RemEval
 import Risch.AlgC.M2.RB.RemNorm
 import Risch.AlgC.M2.RB.RemTerm
 import Risch.AlgC.M2.RB.RemBlocks
+import Risch.AlgC.M2.RB.RemReduce
+import Risch.AlgC.M2.RB.SupportNKMono
 
 /-!
 # Risch: a verified integration procedure
