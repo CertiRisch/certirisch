@@ -2989,3 +2989,34 @@ abbreviation of a generic `RdeOutG (Lvl n) (PLDQ T)` (same four constructors). R
   `SpdeFuel`, `SpecTowerC`, `SpecTowerRdeExp`, `SpecTowerSteps`).
 - `scripts/test_adr7_statements.py`: "Adr7Statements negative control passed (3 positive, 52 negative
   controls, each failing at its intended lines; location check self-test)", rc 0.
+
+**S2b-A merged** through the gate (`ee396fcf`, merge `e0fd7b15`, record
+`notes/ci-runs/e0fd7b1528c63ce704f45cddc2298562c22d8a1a.md`, 2026-12-01).
+
+**The lead's decision and sign-off (2026-12-01), verbatim:**
+
+> Approved: apply option (a)'s pattern in the library on s2b-e, family
+> by family (liFromParam/rdeFromParam first, then drvs and the rest of
+> the 15), checking after each that the signed statement checks compile
+> unchanged and their negative controls pass; stop if a family's
+> repairs turn out widespread (beyond unfold sites and constructor-lemma
+> names). Signed off now: the re-typed liFromParam and rdeFromParam
+> (provenance bodies, as their ℚ specializations of liFromParamK /
+> rdeFromParamK) and RdeOutX as an abbreviation for RdeOutG. Record
+> both in the ADR. Continue S2b-E under its trigger and checkpoint.
+
+**Signed-off provenance bodies (the re-typed text):**
+
+```lean
+def liFromParam {n : ℕ} {Q : Type} (ans : Option (ParamRdeAns (Lvl n) 2 × List Q)) :
+    Option (LIAnswer (Lvl n) × List Q) :=
+  liFromParamK ToRat.toRat? ans
+
+def rdeFromParam {T : Tower n} (P : BelowP T) (f g : Lvl n) : RdeOutX T :=
+  rdeFromParamK ToRat.toRat? P f g
+
+abbrev RdeOutX {n : ℕ} (T : Tower n) := RdeOutG (Lvl n) (PLDQ T)
+```
+
+`liFromParamK` and `rdeFromParamK` are today's bodies over any field `K` (`[Field K] [DecidableEq K]
+[CharZero K]`), with `Rat.castHom K` and the reader `rd` for `Rat.castHom (Lvl n)` and `ToRat.toRat?`.

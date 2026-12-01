@@ -95,7 +95,7 @@ theorem rdeFromParam_sol {n : ℕ} {T : Tower n} (P : BelowP T)
       ∀ f M g a qs, P f M g = some (a, qs) → ansCheckX f g a = true)
     (f g y : Lvl n) (h : rdeFromParam P f g = .sol y) : T.D y + f * y = g := by
   let _ : Differential (Lvl n) := ⟨T.D⟩
-  unfold rdeFromParam at h
+  unfold rdeFromParam rdeFromParamK at h
   rcases hans : P f 1 ![g] with _ | ⟨ans, qs⟩
   · rw [hans] at h; cases h
   rw [hans] at h
@@ -144,7 +144,7 @@ theorem rdeFromParam_sol {n : ℕ} {T : Tower n} (P : BelowP T)
 /-- `rdeFromParam`'s questions are the driver's. -/
 theorem rdeFromParam_qs {n : ℕ} {T : Tower n} (P : BelowP T) (f g : Lvl n) (qs : List (PLDQ T))
     (h : rdeFromParam P f g = .undecided qs) : qs ≠ [] ∧ ∃ a, P f 1 ![g] = some (a, qs) := by
-  unfold rdeFromParam at h
+  unfold rdeFromParam rdeFromParamK at h
   rcases hans : P f 1 ![g] with _ | ⟨ans, qs'⟩
   · rw [hans] at h; cases h
   rw [hans] at h
@@ -158,7 +158,7 @@ theorem rdeFromParam_qs {n : ℕ} {T : Tower n} (P : BelowP T) (f g : Lvl n) (qs
 /-- `rdeFromParam` fails only when the driver does. -/
 theorem rdeFromParam_ne_err {n : ℕ} {T : Tower n} (P : BelowP T) (f g : Lvl n)
     (h : P f 1 ![g] ≠ none) : rdeFromParam P f g ≠ .err := by
-  unfold rdeFromParam
+  unfold rdeFromParam rdeFromParamK
   rcases hans : P f 1 ![g] with _ | ⟨ans, qs⟩
   · exact absurd hans h
   dsimp only

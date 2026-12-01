@@ -36,7 +36,7 @@ theorem rdeFromParam_spec {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (C :
     | .err => True := by
   let _ : Differential (Lvl n) := ⟨T.D⟩
   let _ : Differential (MO C n) := ⟨MD C T⟩
-  unfold rdeFromParam
+  unfold rdeFromParam rdeFromParamK
   rcases hans : P f 1 ![g] with _ | ⟨ans, qs⟩
   · trivial
   dsimp only

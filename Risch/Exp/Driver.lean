@@ -41,12 +41,15 @@ set_option linter.unusedSectionVars false
 
 /-! ## Output types -/
 
-/-- The RDE driver's answer on `Lvl n`. -/
-inductive RdeOutX {n : ℕ} (T : Tower n) where
-  | sol (y : Lvl n)
+/-- The RDE driver's answer over any field `K` with questions `Q`. -/
+inductive RdeOutG (K Q : Type) where
+  | sol (y : K)
   | no
-  | undecided (qs : List (PLDQ T))
+  | undecided (qs : List Q)
   | err
+
+/-- The RDE driver's answer on `Lvl n`: `RdeOutG` at today's level and questions (ADR 0051 S2b-E, signed off 2026-12-01). -/
+abbrev RdeOutX {n : ℕ} (T : Tower n) := RdeOutG (Lvl n) (PLDQ T)
 
 /-- The run's answer on P11a towers (`RunResG` plus `undecided`). -/
 inductive RunResU {n : ℕ} (T : Tower n) where

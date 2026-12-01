@@ -618,20 +618,25 @@ structure Drv {n : ℕ} (T : Tower n) where
   param : BelowP T
   li : Lvl n → Lvl n → Option (LIAnswer (Lvl n) × List (PLDQ T))
 
-/-- LimitedIntegrate from a parametric answer for `Dv = c₀·f − c₁·w` (Cor. 7.2.1, p.247), with
-`c₀ = 1` solved over the constants (as `limitedIntegrateX`). A solution is definite; a "no" is
-conditional on the answer's questions. -/
-def liFromParam {n : ℕ} {Q : Type} (ans : Option (ParamRdeAns (Lvl n) 2 × List Q)) :
-    Option (LIAnswer (Lvl n) × List Q) :=
+/-- `liFromParam` over any field, its rational reader `rd` a parameter. -/
+def liFromParamK {K : Type} [Field K] [DecidableEq K] [CharZero K] (rd : K → Option ℚ) {Q : Type}
+    (ans : Option (ParamRdeAns K 2 × List Q)) : Option (LIAnswer K × List Q) :=
   match ans with
   | none => none
   | some (ans, qs) =>
-    match Risch.Linear.solveSel (Rat.castHom (Lvl n)) ToRat.toRat? ans.s (1 + ans.r)
+    match Risch.Linear.solveSel (Rat.castHom K) rd ans.s (1 + ans.r)
         (Risch.Linear.Arr.ofMatrix (liMat ans)) (Array.ofFn (liRhs ans)) with
     | .inl x =>
       let xv := Risch.Linear.Arr.toVec (1 + ans.r) x
       some (.sol (∑ j : Fin ans.r, xv (Fin.natAdd 1 j) * ans.f j) (xv (Fin.castAdd ans.r 0)), [])
     | .inr _ => some (.no, qs)
+
+/-- LimitedIntegrate from a parametric answer for `Dv = c₀·f − c₁·w` (Cor. 7.2.1, p.247), with
+`c₀ = 1` solved over the constants (as `limitedIntegrateX`). A solution is definite; a "no" is
+conditional on the answer's questions. -/
+def liFromParam {n : ℕ} {Q : Type} (ans : Option (ParamRdeAns (Lvl n) 2 × List Q)) :
+    Option (LIAnswer (Lvl n) × List Q) :=
+  liFromParamK ToRat.toRat? ans
 
 set_option maxHeartbeats 4000000 in
 /-- **The drivers on every tower**, by recursion. On log towers LimitedIntegrate is P10's
@@ -753,18 +758,23 @@ def stepLogW (T' : Tower n) (u : Lvl n) (hu : u ≠ 0)
       | .internalError => .internalError
       | .notYetImplemented => .notYetImplemented
 
-/-- The RDE `Dy + f·y = g` from the parametric driver (`c₀ = 1`; H-3). -/
-def rdeFromParam {T : Tower n} (P : BelowP T) (f g : Lvl n) : RdeOutX T :=
+/-- `rdeFromParam` over any field, its rational reader `rd` a parameter. -/
+def rdeFromParamK {K : Type} [Field K] [DecidableEq K] [CharZero K] (rd : K → Option ℚ) {Q : Type}
+    (P : K → (M : ℕ) → (Fin M → K) → Option (ParamRdeAns K M × List Q)) (f g : K) : RdeOutG K Q :=
   match P f 1 ![g] with
   | none => .err
   | some (ans, qs) =>
-    match Risch.Linear.solveSel (Rat.castHom (Lvl n)) ToRat.toRat? ans.s ans.r
+    match Risch.Linear.solveSel (Rat.castHom K) rd ans.s ans.r
         (Risch.Linear.Arr.ofMatrix fun l j => ans.A l (Fin.natAdd 1 j))
         (Array.ofFn fun l => -ans.A l 0) with
     | .inl dv =>
       let d := Risch.Linear.Arr.toVec ans.r dv
       .sol (∑ j, d j * ans.f j)
     | .inr _ => if qs = [] then .no else .undecided qs
+
+/-- The RDE `Dy + f·y = g` from the parametric driver (`c₀ = 1`; H-3). -/
+def rdeFromParam {T : Tower n} (P : BelowP T) (f g : Lvl n) : RdeOutX T :=
+  rdeFromParamK ToRat.toRat? P f g
 
 set_option maxHeartbeats 4000000 in
 /-- **The exp step with a given coefficient RDE** (`stepExpUWith` with `rdeXWith orc T'` replaced
