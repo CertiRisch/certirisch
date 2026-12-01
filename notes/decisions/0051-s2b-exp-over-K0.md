@@ -3020,3 +3020,27 @@ abbrev RdeOutX {n : ℕ} (T : Tower n) := RdeOutG (Lvl n) (PLDQ T)
 
 `liFromParamK` and `rdeFromParamK` are today's bodies over any field `K` (`[Field K] [DecidableEq K]
 [CharZero K]`), with `Rat.castHom K` and the reader `rd` for `Rat.castHom (Lvl n)` and `ToRat.toRat?`.
+
+### Family 2 spike (2026-12-01): stopped, repairs leave the approved kinds
+
+The lead approved a scratch spike of family 2 (`~/scratch/wt-spike-e`, detached at `s2b-e`, uncommitted).
+**Done:** generic `TowerK.prefix`/`lastStep`/`stepAt`, `PLDQK`, `askAtK`, `PLDQK.lift` (`PLDQ` an
+abbreviation; the `inst` field's text and docstring unchanged); `ElemOracleFamK` (`ElemOracleFam` an
+abbreviation); generic `ofLK`/`toLK`/`stripLK`/`strip0K`/`logDerivOK` (with instance families
+`∀ n, ToRat (LvlK K₀ n)`, `∀ n, FastResultant (LvlK K₀ n)`); generic base level (`boundBaseParamK`, its
+integer test through the reader, `baseParamXK`, `baseParamWK`); `BelowPK`, `ExpNDK`, `ExpBDK`, `DrvK` and the
+bodies `expNDK`, `sdStageK`, `expBDK`, `bdStageK`, `paramExpX0K`, `paramExpXK`, `logDeriv3K`, `ldAlpha0K`,
+`drvsK` (with the log-tower test and the log-tower `LI` as parameters, so `drvs` stays today's body),
+`limIntExpXK`; today's names their `ℚ` specializations or abbreviations. `Risch/P11b/Exec.lean` builds.
+**Repairs so far** (`~/scratch/adr51/spikeE/fam2-repairs.txt`): about 80 unfold/simp-list sites (the
+approved kind); 4 lemmas in `Question.lean` proved for `TowerK` with the `Tower` versions as corollaries;
+about 20 proof-local `have`s restated with the generic names (`stripLK`, `strip0K`, `toLK`, `logDerivOK`);
+`ExpND.nb`/`n0`/`alphaSD` and `ExpBD.alphaDB` not re-declared (20 explicit uses renamed; the signed
+statements use dot notation); one companion lemma `askAtK_holds`.
+**Why stopped (the lead's stop condition):** the generic types leak into proofs. A question produced by a
+generic body has type `PLDQK …`, so `q.Holds` finds no `PLDQK.Holds`, and lemmas about `PLDQ.lift`/`askAt`
+(`lift_holds`, `askAt_holds`, `good_lift`, …) no longer match `PLDQK.lift`/`askAtK`
+(`Risch/P11b/Spec/ExpLevel.lean`, 5 errors; 126 files use the question lemmas, and the modules behind
+`ExpLevel` are not yet built). The fix is a generic `PLDQK.Holds` (with `PLDQ.Holds`, signed text, made
+its specialization or kept beside it) and companion lemmas for the question API, beyond unfold sites and
+constructor-lemma names. The library does not build yet, so the signed checks were not compiled.
