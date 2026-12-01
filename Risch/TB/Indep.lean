@@ -300,7 +300,8 @@ theorem logIndepFQ_sound (rep : FQRep) (k J : ℕ) (bs : List (FQ (k + J))) (κ 
     (h : (FQOps.opsFQ rep k J).logIndep bs κ = true) :
     ∀ m : Fin (bs ++ [κ]).length → ℤ, (∏ i, (bs ++ [κ]).get i ^ m i) ^ 2 = 1 → m = 0 := by
   intro m hm
-  -- a point that certifies
+  -- a point that certifies (amendment F: the lazy field reads `pointsFor`)
+  rw [FQOps.logIndep_eq_pointsFor] at h
   obtain ⟨pt, -, hpt⟩ := List.any_eq_true.mp h
   unfold FQOps.indepAt at hpt
   split at hpt
