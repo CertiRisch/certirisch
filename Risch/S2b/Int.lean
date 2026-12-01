@@ -261,12 +261,135 @@ def noPosIntRootK (g : Poly K₀) : Bool :=
   | some g₀ => (List.range (Risch.Exp.cauchyBoundX g₀)).all fun i =>
       (coordPolys g).any fun gj => gj.eval ((i + 1 : ℕ) : ℚ) ≠ 0
 
-/-- **A-S3 (goal, N2).** The test decides "nonzero, no positive integer root". -/
+/-- A natural root of a nonzero `r ∈ ℚ[X]` lies at or below its Cauchy bound (from
+`natRoot_lt_sumBound`, as in `noPosIntRootQ_iff`). -/
+theorem natRoot_le_cauchyBound (r : ℚ[X]) (hr : r ≠ 0) (n : ℕ) (h0 : r.eval (n : ℚ) = 0) :
+    n ≤ Risch.Rde.cauchyBound r := by
+  have h1 := Risch.Rde.natRoot_lt_sumBound r hr n h0
+  have h3 : ((∑ i ∈ Finset.range r.natDegree, |r.coeff i / r.leadingCoeff| : ℚ) : ℝ) ≤
+      (⌈(∑ i ∈ Finset.range r.natDegree, |r.coeff i / r.leadingCoeff|)⌉₊ : ℝ) := by
+    exact_mod_cast Nat.le_ceil _
+  have : (n : ℝ) < ((Risch.Rde.cauchyBound r : ℕ) : ℝ) + 1 := by
+    rw [Risch.Rde.cauchyBound]; push_cast; linarith
+  exact_mod_cast (Nat.lt_succ_iff.mp (by exact_mod_cast this))
+
+/-- The executable family is the coefficient family of the polynomial. -/
+theorem coeffFam_eq (g : Poly K₀) : coeffFam g = fam (CompPoly.CPolynomial.toPoly g) := by
+  simp only [coeffFam, fam, CompPoly.CPolynomial.natDegree_toPoly]
+  congr 1
+  funext i
+  rw [CompPoly.CPolynomial.coeff_toPoly]
+
+/-- The executable coordinate polynomials are Lemma II's. -/
+theorem coordPolys_toPoly (g : Poly K₀) :
+    (coordPolys g).map CompPoly.CPolynomial.toPoly =
+      (List.finRange (ConstSpan.width (fam (CompPoly.CPolynomial.toPoly g)))).map
+        (coordPoly (CompPoly.CPolynomial.toPoly g)) := by
+  unfold coordPolys
+  rw [List.map_map]
+  have h := coeffFam_eq g
+  revert h
+  generalize coeffFam g = F
+  intro h
+  subst h
+  refine List.map_congr_left fun j _ => ?_
+  simp only [Function.comp_apply]
+  ext i
+  rw [← CompPoly.CPolynomial.coeff_toPoly, CompPoly.CPolynomial.coeff_ofArray, coordPoly,
+    finsetSum_coeff]
+  simp only [coeff_C_mul, coeff_X_pow, mul_ite, mul_one, mul_zero]
+  rw [show ∀ (l : List ℚ) (i : ℕ), l.toArray.getD i 0 = l.getD i 0 from fun l i => by simp]
+  by_cases hi : i < g.natDegree + 1
+  · rw [List.getD_eq_getElem _ _ (by simpa using hi)]
+    simp only [List.getElem_map, List.getElem_range]
+    rw [Finset.sum_ite_eq, if_pos (Finset.mem_range.mpr
+      (by simpa [CompPoly.CPolynomial.natDegree_toPoly] using hi)), CompPoly.CPolynomial.coeff_toPoly]
+  · rw [List.getD_eq_default _ _ (by simpa using hi)]
+    rw [Finset.sum_ite_eq, if_neg (by simpa [Finset.mem_range, CompPoly.CPolynomial.natDegree_toPoly] using hi)]
+
+/-- **A-S3 (N2).** The test decides "nonzero, no positive integer root". -/
 theorem noPosIntRootK_iff (g : Poly K₀) :
     noPosIntRootK g = true ↔
       CompPoly.CPolynomial.toPoly g ≠ 0 ∧
         ∀ n : ℕ, 0 < n → (CompPoly.CPolynomial.toPoly g).eval (n : K₀) ≠ 0 := by
-  sorry
+  set P := CompPoly.CPolynomial.toPoly g with hP
+  have hmap := coordPolys_toPoly g
+  -- membership in the executable list, through `toPoly`
+  have hmem : ∀ c ∈ coordPolys g, ∃ j, CompPoly.CPolynomial.toPoly c = coordPoly P j := by
+    intro c hc
+    have : CompPoly.CPolynomial.toPoly c ∈ (coordPolys g).map CompPoly.CPolynomial.toPoly :=
+      List.mem_map_of_mem hc
+    rw [hmap] at this
+    obtain ⟨j, -, hj⟩ := List.mem_map.mp this
+    exact ⟨j, hj.symm⟩
+  have hmem' : ∀ j, ∃ c ∈ coordPolys g, CompPoly.CPolynomial.toPoly c = coordPoly P j := by
+    intro j
+    have : coordPoly P j ∈ (coordPolys g).map CompPoly.CPolynomial.toPoly := by
+      rw [hmap]; exact List.mem_map_of_mem (List.mem_finRange j)
+    obtain ⟨c, hc, he⟩ := List.mem_map.mp this
+    exact ⟨c, hc, he⟩
+  -- a positive integer is a root of `P` iff of every coordinate polynomial
+  have hroot : ∀ n : ℕ, P.eval (n : K₀) = 0 ↔
+      ∀ c ∈ coordPolys g, c.eval (n : ℚ) = 0 := by
+    intro n
+    have e := eval_eq_zero_iff P (n : ℚ)
+    push_cast at e
+    rw [e]
+    constructor
+    · intro h c hc
+      obtain ⟨j, hj⟩ := hmem c hc
+      rw [CompPoly.CPolynomial.eval_toPoly, hj]
+      exact h j
+    · intro h j
+      obtain ⟨c, hc, he⟩ := hmem' j
+      rw [← he, ← CompPoly.CPolynomial.eval_toPoly]
+      exact h c hc
+  have hne : P ≠ 0 ↔ ∃ c ∈ coordPolys g, c ≠ 0 := by
+    rw [ne_zero_iff]
+    constructor
+    · rintro ⟨j, hj⟩
+      obtain ⟨c, hc, he⟩ := hmem' j
+      refine ⟨c, hc, fun h0 => hj ?_⟩
+      rw [← he, h0, CompPoly.CPolynomial.toPoly_zero]
+    · rintro ⟨c, hc, h0⟩
+      obtain ⟨j, hj⟩ := hmem c hc
+      refine ⟨j, fun h => h0 ?_⟩
+      rw [← CompPoly.CPolynomial.toPoly_eq_zero_iff, hj, h]
+  unfold noPosIntRootK
+  cases hf : (coordPolys g).find? (· ≠ 0) with
+  | none =>
+    simp only [Bool.false_eq_true, false_iff, not_and]
+    intro hP0
+    obtain ⟨c, hc, h0⟩ := hne.mp hP0
+    have := List.find?_eq_none.mp hf c hc
+    simp [h0] at this
+  | some g₀ =>
+    have hg₀ : g₀ ∈ coordPolys g := List.mem_of_find?_eq_some hf
+    have hg₀0 : g₀ ≠ 0 := by simpa using List.find?_some hf
+    have hb : Risch.Exp.cauchyBoundX g₀ = Risch.Rde.cauchyBound (CompPoly.CPolynomial.toPoly g₀) := by
+      simp only [Risch.Exp.cauchyBoundX, Risch.Rde.cauchyBound,
+        ← CompPoly.CPolynomial.natDegree_toPoly, ← CompPoly.CPolynomial.leadingCoeff_toPoly,
+        ← CompPoly.CPolynomial.coeff_toPoly]
+    simp only [List.all_eq_true, List.mem_range, List.any_eq_true, decide_eq_true_eq]
+    constructor
+    · intro h
+      refine ⟨hne.mpr ⟨g₀, hg₀, hg₀0⟩, fun n hn h0 => ?_⟩
+      have hall := (hroot n).mp h0
+      by_cases hle : n ≤ Risch.Exp.cauchyBoundX g₀
+      · obtain ⟨c, hc, hcn⟩ := h (n - 1) (by omega)
+        have : ((n - 1 + 1 : ℕ) : ℚ) = (n : ℚ) := by congr 1; omega
+        rw [this] at hcn
+        exact hcn (hall c hc)
+      · apply hle
+        rw [hb]
+        refine natRoot_le_cauchyBound _ ?_ n ?_
+        · rwa [Ne, CompPoly.CPolynomial.toPoly_eq_zero_iff]
+        · rw [← CompPoly.CPolynomial.eval_toPoly]; exact hall g₀ hg₀
+    · rintro ⟨-, h⟩ i _
+      have := h (i + 1) (by omega)
+      by_contra hcon
+      push Not at hcon
+      exact this ((hroot (i + 1)).mpr hcon)
 
 /-- **A-S3b (goal). Conservativity at `ℚ`.** -/
 theorem noPosIntRootK_ofQ (r : Poly ℚ) : noPosIntRootK r = Risch.Exp.noPosIntRootX r := by
