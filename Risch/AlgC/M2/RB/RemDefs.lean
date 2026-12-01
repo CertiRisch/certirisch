@@ -31,9 +31,16 @@ open Risch Risch.GC Risch.GCInt Risch.G5 CompPoly Risch.AlgC.M1
 /-- Polynomials in `z` with coefficients in `ℚ[x]`. -/
 abbrev ZQ := CPolynomial PQ
 
+/-- `ℚ → ℚ[x]`, the constants, as a ring map. -/
+def pCHom : ℚ →+* PQ where
+  toFun := pC
+  map_one' := CPolynomial.toPoly_injective (by simp [pC, CPolynomial.C_toPoly, CPolynomial.toPoly_one])
+  map_mul' a b := CPolynomial.toPoly_injective (by simp [pC, CPolynomial.C_toPoly, CPolynomial.toPoly_mul])
+  map_zero' := CPolynomial.toPoly_injective (by simp [pC, CPolynomial.C_toPoly, CPolynomial.toPoly_zero])
+  map_add' a b := CPolynomial.toPoly_injective (by simp [pC, CPolynomial.C_toPoly, CPolynomial.toPoly_add])
+
 /-- `c ∈ ℚ[z]` as an element of `ℚ[x][z]` (constant in `x`). -/
-def zLift (c : PQ) : ZQ :=
-  ((List.range (c.natDegree + 1)).map fun i => CPolynomial.C (pC (c.coeff i)) * CPolynomial.X ^ i).sum
+def zLift (c : PQ) : ZQ := CPolynomial.mapRingHom pCHom c
 
 /-- A polynomial in `x` with `ℚ[z]`-coefficients (an `AElt` row, index the power of `x`) in `ℚ[x][z]`. -/
 def zqOf (a : List PQ) : ZQ :=
