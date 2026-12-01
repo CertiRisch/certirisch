@@ -3095,3 +3095,32 @@ on `propext`, `Classical.choice`, `Quot.sound`; the non-recursive ones by `rfl` 
 
 **Duplicated code:** about 300 lines (the generic bodies and helpers beside today's: `Exec.lean` +313,
 `Driver.lean` +54, `Question.lean` generic builders), recorded in `notes/known-debt.md`.
+
+**The lead's sign-off (2026-12-01), verbatim:**
+
+> Signed off: (1) PLDQ made generic in place (K₀ implicit, inferred
+> from the tower; at ℚ field for field the signed structure, inst's text
+> and docstring unchanged); (2) ElemOracleFam := ElemOracleFamK ℚ;
+> (3) BelowP and Drv generic under their own names (the deviation, to
+> stop the leak through coreG); (4) Tower.prefix/lastStep/stepAt as
+> abbreviations of TowerK's. Before the library, also run P11b's own
+> statement-check negative control if it has one. Then apply the
+> spike to s2b-e, re-run the signed checks and negative controls in the
+> library, record in the ADR, and continue S2b-E under its trigger and
+> checkpoint.
+
+**P11b's own negative control:** there is none. `Test/P11bStatements.lean` has no `scripts/test_*`
+script; the only script that reads it is `check_lemma_map.py` (its signed-off statements), which passed
+on the spike.
+
+**Family 2 applied to `s2b-e` (2026-12-01).** The spike's patch (option (c) as signed off) applied, plus
+`Risch/S2b/ExecPins.lean` (the ℚ pins, 147 lines; imported from `Risch.lean` after `Risch.S2b.Int`).
+`lake build Risch`: 5,384 jobs, rc 0. `scripts/check_imports.py`: passed. Re-run in the library
+(`famcheck.sh`, every test file that uses a touched name): 32 files compile, 0 errors, rc 0, among them
+`Test/P11bStatements.lean`, `Test/Adr7Statements.lean`, `Test/S2bStatements.lean` unchanged; the one
+test file changed is `Test/LvlKBridge.lean` (`TowerK.prefix` added to two `simp` lists, as in the spike).
+Negative controls: `test_adr7_statements.py` passed (3 positive, 52 negative, each failing at its
+intended lines), `test_s2b_statements.py` passed (2 positive, 30 negative), `check_lemma_map.py
+--text-only` passed (345 proved rows, 1055 signed-off statements). **Stage count:** 610 new lines
+(`git diff --shortstat` of `Risch`, `Test`, `scripts` from the merge base `ee396fcf`, families 1–2; no
+moved draft text among them yet), against the checkpoint 2,170 and the trigger 5,920.

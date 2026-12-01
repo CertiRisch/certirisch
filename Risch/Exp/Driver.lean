@@ -119,6 +119,12 @@ def rdeAns {n : ℕ} {T : Tower n} (s : Step n) : RdeOutX T → Ans3 (Lvl n) (PL
 
 /-- `Lvl (n+1)` and `Frac (Lvl n)` are the same type with instances that do not unify syntactically;
 these identities move values across. -/
+def ofLK {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] {n : ℕ} (a : LvlK K₀ (n + 1)) :
+    Frac (LvlK K₀ n) := a
+def toLK {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] {n : ℕ} (a : Frac (LvlK K₀ n)) :
+    LvlK K₀ (n + 1) := a
+def ofL0K {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] (a : LvlK K₀ 0) : Frac K₀ := a
+def toL0K {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] (a : Frac K₀) : LvlK K₀ 0 := a
 def ofL {n : ℕ} (a : Lvl (n + 1)) : Frac (Lvl n) := a
 def toL {n : ℕ} (a : Frac (Lvl n)) : Lvl (n + 1) := a
 def ofL0 (a : Lvl 0) : Frac ℚ := a
@@ -143,6 +149,21 @@ def boundBaseX (a b c : Poly ℚ) : ℤ :=
     max N (max (-b.leadingCoeff / a.leadingCoeff).num ((c.natDegree : ℤ) - b.natDegree))
   else N
 
+/-- `stripG` at a log or exp level over `LvlK K₀ n` (ADR 0051 S2b-E). -/
+def stripLK {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [∀ n, ToRat (LvlK K₀ n)]
+    [∀ n, FastResultant (LvlK K₀ n)] {n : ℕ}
+    (T' : TowerK K₀ n) (tp : Poly (LvlK K₀ n)) (α : LvlK K₀ (n + 1)) :
+    Option (Option (Frac (LvlK K₀ n) × Poly (LvlK K₀ n))) :=
+  letI : Differential (LvlK K₀ n) := ⟨T'.D⟩
+  stripG tp (ofLK α)
+
+/-- `stripG` at `K₀(x)` (zero derivation on `K₀`, `Dx = 1`). -/
+def strip0K {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ToRat K₀] [FastResultant K₀]
+    (α : LvlK K₀ 0) :
+    Option (Option (Frac K₀ × Poly K₀)) :=
+  letI : Differential K₀ := ⟨0⟩
+  stripG (CompPoly.CPolynomial.C 1) (ofL0K α)
+
 /-- `stripG` at a log or exp level over `Lvl n`. -/
 def stripL {n : ℕ} (T' : Tower n) (tp : Poly (Lvl n)) (α : Lvl (n + 1)) :
     Option (Option (Frac (Lvl n) × Poly (Lvl n))) :=
@@ -159,6 +180,33 @@ def inBelow {n : ℕ} (α : Lvl (n + 1)) : Option (Lvl n) :=
   match asPoly (ofL α) with
   | some p => if p.natDegree = 0 then some (p.coeff 0) else none
   | none => none
+
+/-- **P9b on a log tower** (`IsLogDerivElt α`; an unverified producer, every `yes` checked):
+`stripG` at each level; at `ℚ(x)` the remainder must vanish (`Dz/z` has no polynomial part), at a
+log level it must lie in `K` and go to the level below. Not needed (`none`) at an exp step. -/
+def logDerivOK {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ToRat K₀] [FastResultant K₀]
+    [∀ n, ToRat (LvlK K₀ n)] [∀ n, FastResultant (LvlK K₀ n)] : {n : ℕ} → TowerK K₀ n → LvlK K₀ n → Option (LogDerivAns (LvlK K₀ n))
+  | 0, .base => fun α =>
+    match strip0K α with
+    | some (some (z₁, r)) =>
+      if r ≠ 0 then some .no else
+      let z := toL0K z₁
+      if z ≠ 0 ∧ α = TowerK.base.D z / z then some (.yes z) else none
+    | some none => some .no
+    | none => none
+  | _, .snoc T' (.log u hu) => fun α =>
+    match stripLK T' (CompPoly.CPolynomial.C (T'.D u / u)) α with
+    | some (some (z₁, r)) =>
+      if r.natDegree ≠ 0 then some .no else
+      match logDerivOK T' (r.coeff 0) with
+      | some (.yes z₀) =>
+        let z : LvlK K₀ (_ + 1) := toLK (Frac.C z₀ * z₁)
+        if z ≠ 0 ∧ α = (T'.snoc (.log u hu)).D z / z then some (.yes z) else none
+      | some .no => some .no
+      | none => none
+    | some none => some .no
+    | none => none
+  | _, .snoc _ (.exp _) => fun _ => none
 
 /-- **P9b on a log tower** (`IsLogDerivElt α`; an unverified producer, every `yes` checked):
 `stripG` at each level; at `ℚ(x)` the remainder must vanish (`Dz/z` has no polynomial part), at a
@@ -288,9 +336,13 @@ def expLogDerivX {n : ℕ} (T : Tower n) (η α : Lvl n) : ExpLogDerivAns (Lvl n
 /-- The element-form oracle at an exp step over `T'`. -/
 def elemOracle {n : ℕ} (T' : Tower n) (η α : Lvl n) : ExpLogDerivAns (Lvl n) := expLogDerivX T' η α
 
+/-- An element-form oracle at every level over `K₀` (ADR 0051 S2b-E). -/
+abbrev ElemOracleFamK (K₀ : Type) [Field K₀] [DecidableEq K₀] [CharZero K₀] :=
+  ∀ {j : ℕ}, TowerK K₀ j → LvlK K₀ j → LvlK K₀ j → ExpLogDerivAns (LvlK K₀ j)
+
 /-- **An element-form oracle at every level** (P11-iff, signed off): an answer to
 `α = m·η + Dz/z` (S31). The run takes it as a parameter (`runUWith`); `risch` uses `expFam`. -/
-abbrev ElemOracleFam := ∀ {j : ℕ}, Tower j → Lvl j → Lvl j → ExpLogDerivAns (Lvl j)
+abbrev ElemOracleFam := ElemOracleFamK ℚ
 
 /-- The executable oracle family (Lemma 7.3.1's heuristic, `expLogDerivX`). -/
 def expFam : ElemOracleFam := fun T => expLogDerivX T
