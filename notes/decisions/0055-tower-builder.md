@@ -11,6 +11,7 @@
 | 2b-ii-a′ | (Sat), L5; TB-S6 (`buildFQ_refused_meaning`) proved; TB-S6 and TB-S8a as theorem checks | signed off and merged (`82d74a67`, record `57feb27d`, 2026-11-29) |
 | 2b-ii-b | the after-witness specialization; TB-S8 (`buildFQ_complete`) | signed off and merged (`d01fc6bf`, record `a8c0c227`, 2026-11-29) |
 | TB-S9 | the interface instance `towerBuilderFQ` (completing ADR 0055) | signed off and merged (`b81c55eb`, record `70494896`, 2026-11-29); the first gate failed (record `f2cd96a9`, below) |
+| amendment S | `opsFQ`'s `logRel`/`logIndep` also try a searched point (from ADR 0051 v3.8) | the lead's decision 2026-11-30; built on `adr55-amendS`, not merged; the statement check's pins and negative control changed; **signed off** (the lead, 2026-11-30); gated after ADR 0051's re-review (the lead: "gate adr55-amendS now") |
 
 This status line is kept current at each gate (the lead, 2026-11-29).
 
@@ -22,6 +23,83 @@ the measurements R-T1–R-T3, the decisions) was answered by the lead (below); v
 
 Branch `adr55-tower-builder` (`~/scratch/wt-adr55`). Scoping: `~/scratch/tb-scope/SCOPE.md`.
 Measurements: `~/scratch/tb-scope/rt/`. Reserved on `main` at `4921932f`.
+
+## Amendment S (2026-11-30): the searched point
+
+**The lead's decision (2026-11-30, on ADR 0051 v3.8 item 5), verbatim:**
+
+> Decision: amend ADR 0055 (Interface.lean's relation/independence
+> definition) so the builder also uses the searched point, record it as
+> an ADR 0055 amendment (no TB proof depends on the fixed points;
+> confirm by rebuilding and re-running ADR 0055's statement check), and
+> add the log 2·log(c₀+1)·log(2c₀+2) inputs as guards. Keep the scope
+> input-only (reject "the builder's ledger is free"). For S2b-P's
+> existence of a good point, check Risch/NumField/Schur.lean's K0-P1
+> (Schur: a nonconstant integer polynomial has prime divisors past any
+> bound) before proving anything new. Push v3.x; then the re-review
+> starts.
+
+**Why** (ADR 0051 v3.3, v3.8 item 5). `FQOps.points` holds two fixed points (`c ↦ 3 + 2i`,
+`c ↦ 7 + 5i`). At them:
+- `log 2` and `log(c₀+1)` are never certified independent, since `c₀ + 1` is `4` and `8`;
+- the relation `2c₀ + 2 = 2·(c₀ + 1)` is missed, since `2, 4, 8` and `2, 8, 16` have extra
+  relations, so `relAt`'s candidate fails the exact check.
+
+So the builder gave a non-free ledger in ADR 0051's input-only scope (`log 2·log(c₀+1)·e^{x²}`,
+`log 2·log(c₀+1)·log(2c₀+2)·e^{x²}`).
+
+**The change** (`Risch/TB/Interface.lean`, definitions only):
+- `zz`, `ptComp`, `ptEnum`: an enumeration of the finitely supported integer points.
+- `searchFuel := 64`.
+- `searchPt`: the first enumerated point at which `κ` is certified independent of `bs` (`indepAt`)
+  or given a relation that passes `relAt`'s exact check. It is untrusted, and every use re-checks it.
+- `pointsFor := points ++ searchPt`.
+- `opsFQ`'s `logRel` and `logIndep` read `pointsFor` instead of `points`. The fixed points stay
+  first, so an answer they gave before is unchanged.
+
+**No TB proof depends on the fixed points.**
+- Only `Interface.lean`'s two `opsFQ` fields mention `points` (checked by grep).
+- `lake build`: rc 0, 5,319 jobs, every TB module rebuilt with no proof change.
+- `Test/Adr55Build1.lean` and `Test/Adr55WitSign.lean`: rc 0, no expectation changed.
+- TB-S10a (`logIndepFQ_sound`) takes the certifying point from the list whatever the list is.
+- `relAt`'s candidates are still checked exactly by the builder.
+
+**The statement check (trust base: for the lead's sign-off).** `Test/Adr55Statements.lean` pins
+every definition of `Interface.lean`, so:
+- it gains copies and pins of the six new definitions, and `opsFQ_C` reads `pointsFor`;
+- `scripts/test_adr55_statements.py` gains two perturbations: `searchPt` without the relation test,
+  and `pointsFor` without the fixed points.
+- **Run:** "Adr55Statements negative control passed (2 positive controls; 60 perturbed copies
+  rejected by Lean; 10 perturbed texts rejected by the text check; the refuse-everything builder
+  rejected at complete only; 63 compiles, 3 at a time)", rc 0. Before the two perturbations: 58
+  and 61, rc 0.
+
+**The lead's sign-off of the statement check (2026-11-30), verbatim:**
+
+> To the integrator: amendment S's statement check signed off (the six
+> new pinned definitions, opsFQ's new text, the two perturbations); gate
+> adr55-amendS after the re-review reports. C-S2 offered with S′ and
+> C-S9c as its named dependency is the right form. The re-review is
+> starting against wt-adr55amS.
+
+The gate (`gate_merge.sh adr55-amendS`) waits until ADR 0051's re-review has reported.
+
+**The lead, after ADR 0051's re-review (2026-11-30), verbatim (the part on amendment S):**
+
+> Signed off: ADR 0055 amendment S's statement check; gate
+> adr55-amendS now.
+
+The same message asks for two further ADR 0055 amendments, to be recorded separately with ADR 0051
+v3.3: R-1 (bound `cbase`'s fuel in `expVecs`) and R-7 (make `pointsFor` lazy, with the same answers).
+
+**What it does not do.** The search has fuel (64 points), so it is sound but not complete. ADR 0051
+guards an input (`gE`) whose arguments are `1` at both fixed points and at every point the search
+tries. Completeness needs `Nat.find` over ADR 0051's C-S9c (S2b-P). That is a further amendment
+(S′), made once C-S9c is proved, because a `sorry` cannot merge.
+
+**Answers changed (rule 14).** No test's expected answer changed. No corpus was re-run for this
+amendment. Answers can change only where the fixed points failed: from `notFree` to `ranGen` or
+`ranAbs`, never between `integral` and `notElementary`.
 
 ## The lead's order and decisions, verbatim
 

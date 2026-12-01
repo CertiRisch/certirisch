@@ -354,6 +354,34 @@ def relAt (rep : FQRep) {k : ℕ} (pt : ℕ → ℚ) (bs : List (FQ k)) (κ : FQ
   if 0 < N ∧ npowB κ (2 * N) = ((bs.zip m).foldr (fun bm acc => zpowB bm.1 bm.2 * acc) 1) ^ 2 then
     pure (N, m) else none
 
+/-- `ℕ → ℤ`, onto: `0, −1, 1, −2, 2, …` (amendment S, ADR 0051 v3.8). -/
+def zz (n : ℕ) : ℚ := if n % 2 = 0 then ((n / 2 : ℕ) : ℚ) else -(((n + 1) / 2 : ℕ) : ℚ)
+
+/-- The `i`-th component of `n` under iterated `Nat.unpair`. -/
+def ptComp : ℕ → ℕ → ℕ
+  | n, 0 => n.unpair.1
+  | n, i + 1 => ptComp n.unpair.2 i
+
+/-- **(amendment S)** The enumeration of integer points: every finitely supported point of `ℤ^ℕ` is
+`ptEnum n` for some `n`. -/
+def ptEnum (n : ℕ) : ℕ → ℚ := fun i => zz (ptComp n i)
+
+/-- **(amendment S)** The search's fuel. -/
+def searchFuel : ℕ := 64
+
+/-- **(amendment S)** A searched point (untrusted: every use re-checks it): the first of
+`ptEnum 0, …, ptEnum (searchFuel − 1)` at which `κ` is certified independent of `bs` or given a
+relation that passes `relAt`'s exact check. Two fixed points can miss a relation or an independence
+(ADR 0051 v3.3, v3.8 item 5: at `c₀ = 3, 7` the values `2, c₀ + 1, 2c₀ + 2` have extra relations). -/
+def searchPt (rep : FQRep) {k : ℕ} (bs : List (FQ k)) (κ : FQ k) : Option (ℕ → ℚ) :=
+  (List.range searchFuel).findSome? fun n =>
+    if indepAt rep (ptEnum n) bs κ || (relAt rep (ptEnum n) bs κ).isSome then some (ptEnum n)
+    else none
+
+/-- **(amendment S)** The points tried: the two fixed points, then the searched one. -/
+def pointsFor (rep : FQRep) {k : ℕ} (bs : List (FQ k)) (κ : FQ k) : List (ℕ → ℚ) :=
+  points ++ (searchPt rep bs κ).toList
+
 /-- The variable of a symbol (its representative `c_v`). -/
 def varOf (rep : FQRep) {k : ℕ} (x : FQ k) : Option ℕ :=
   match (rep x).n.val with
@@ -391,8 +419,8 @@ def opsFQ (rep : FQRep) (k J : ℕ) : ConstOps (FQ k) (FQ (k + J)) where
     let vs ← syms.mapM (varOf rep)
     let n : List ℤ := vs.map fun v => (ordV v r.n.val : ℤ) - (ordV v r.d.val : ℤ)
     pure (κ / ((syms.zip n).foldr (fun sn acc => zpowB sn.1 sn.2 * acc) 1), n)
-  logRel bs κ := points.findSome? fun pt => relAt rep pt bs κ
-  logIndep bs κ := points.any fun pt => indepAt rep pt bs κ
+  logRel bs κ := (pointsFor rep bs κ).findSome? fun pt => relAt rep pt bs κ
+  logIndep bs κ := (pointsFor rep bs κ).any fun pt => indepAt rep pt bs κ
 
 end FQOps
 
