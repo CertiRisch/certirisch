@@ -2962,3 +2962,16 @@ specializations (`drvs orc T := drvsK (ExpOps.ofQ _) orc T`), so every signed-of
 text and the existing `rfl` pins hold definitionally; proofs that unfold today's names by equation lemmas
 may need repair (the cost to measure first, in a scratch spike); (b) parallel `K₀` copies with proved
 `ℚ` pins, no signed-off text touched (duplicated code: known debt 30's pattern).
+
+**The lead's decision (2026-12-01), verbatim:**
+
+> Decision: option (a): generic bodies (drvsK and the rest over TowerK
+> K₀ with ExpOps), today's names kept as their ℚ specializations
+> (e.g. drvs orc T := drvsK (ExpOps.ofQ _) orc T), so every signed-off
+> statement keeps its text. First a scratch spike on liFromParam and
+> rdeFromParam: confirm Test/P11bStatements.lean and
+> Test/Adr7Statements.lean still compile unchanged and their rfl pins
+> hold, and count the proofs needing repair (equation-lemma unfolding).
+> Report before touching the library; if the repairs look widespread,
+> stop so we can reconsider. The re-typed liFromParam and rdeFromParam
+> come for sign-off as provenance bodies either way.
