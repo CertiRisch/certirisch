@@ -1271,6 +1271,7 @@ import Risch.S2b.Log
 import Risch.S2b.Total
 import Risch.S2b.Sound
 import Risch.S2b.OfQSound
+import Risch.S2b.ExpStageK
 
 /-!
 # Risch: a verified integration procedure

@@ -3124,3 +3124,34 @@ intended lines), `test_s2b_statements.py` passed (2 positive, 30 negative), `che
 --text-only` passed (345 proved rows, 1055 signed-off statements). **Stage count:** 610 new lines
 (`git diff --shortstat` of `Risch`, `Test`, `scripts` from the merge base `ee396fcf`, families 1–2; no
 moved draft text among them yet), against the checkpoint 2,170 and the trigger 5,920.
+
+**B-D8c built (2026-12-01): `expLogStageK`** (`Risch/S2b/ExpStageK.lean`; the draft's signature and
+docstring moved, 5 lines; body new). Today's `expLogStage` with `ℚ ↦ K₀`, written beside it, as ADR
+0039's `logStageK` is beside `logStageBH`: the exp derivation `tp = η₀·t` needs `tp`-variants of ADR
+0039's producers (`rootSumOfSTK`, `rootSumsBTK`, `rootSumFTK`, `logPartBTK`, `logPartFTK`; today's
+`rootSumOfST`, `rootSumsBT`, `rootSumFT`, `logPartT`), written beside them; no signed-off body is
+edited. Its `ok` is returned only when the run's check `checkOkEK` (B-D2) passes; the resultant is
+`rtResultantM`. **The pin, proved:** `expLogStageK_ofQ : expLogStageK (Rat.castHom K)
+(FactorProducer.ofQ K) η₀ f = (expLogStage η₀ (fun R => [R]) f).toC` (v3.10 item 6's "equality
+through `.toC`"), with `rootSumOfSTK_ofQ`, `rootSumsBTK_ofQ`, `rootSumFTK_ofQ`, `logPartBTK_ofQ`,
+`logPartFTK_ofQ`, `expLogTailK_ofQ`; axioms `propext`, `Classical.choice`, `Quot.sound`
+(`#print axioms`). **Tests** (`Test/S2bE.lean`, 19 guards, 123 s, peak RSS 4.2 GB): over `K₀ = ℚ(c)`
+on `t = eˣ`, honest `ok`s re-checked by `checkOkEK` (`c·eˣ`, `eˣ/(eˣ + c)`, the root sum
+`eˣ/(e²ˣ − c)` over `ℚ(c)`, `eˣ + e⁻ˣ`, `f = 0`), the residue exit's `no` (`1/(eˣ + x)`);
+adversarial producers: a reader that reads nothing (`err`, also on the polynomial `c·eˣ`: the log part
+reads every resultant, as today's `readMonic`), explicit roots that are not roots (`2`, `c`: `err`),
+a false factorization (replaced by `[rest]`: the honest answer), an honest explicit root (`1`:
+accepted, a log); over `ℚ`, today's producer against today's stage. **Mutants** (the module mutated,
+the pins dropped, the guards re-run): M1 (the tail skips `checkOkEK`) fails 2 guards (the forged
+roots), M2 (no residue exit) fails 3 (the `no`s). **Stage count:** 1,000 new lines (1,005 inserted
+from `ee396fcf`, 5 moved), against the checkpoint 2,170.
+
+**For the lead (no stop; recorded at the next report): `rdeExp`, `derivExp` and the weak-normality
+pair in v3.10 item 6's list.** `weakNormEvForG`/`weakNormWitG` are already generic over the field
+(`[FastResultant K] [ToRat K]`), and family 2's `paramExpXK` uses them at `LvlK K₀ n`: nothing to
+re-type. `rdeExp` and `derivExp` feed only today's `rdeX`/`derivX` recursion (`Exp/Driver`); nothing
+on `RunParamsE.dyn`'s path reaches them (`stageE` is `expLogStageK`, `rdeE` is `rdeDynK` through
+`rdeFromParamK`/`drvsK`, `LI` is `liDyn`), and `derivExpK` would call `expLogStageK`, whose pin is
+through `.toC`, not item 6's `rfl`. I defer them to the stage's end. Options there: write them (about
+120 lines of generic code nothing calls, with their pins), or drop them from item 6's list as not on
+the `K₀` path.
