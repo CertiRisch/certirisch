@@ -694,3 +694,21 @@ entry.
   pinned).
 - **Found by:** the re-review of ADR 0051 v3.3 (V-3), 2026-12-01
   (`notes/reviews/2026-12-01-adr51v4.md` on `adr51-s2b`); recorded at the lead's request.
+
+## 34. S2b-E family 2: generic bodies beside today's `ℚ` bodies (duplicated code, ADR 0051)
+
+- **What:** ADR 0051's stage S2b-E writes the exp-path drivers generic over a constants field `K₀`
+  (`drvsK`, `paramExpX0K`, `paramExpXK`, `expNDK`, `sdStageK`, `expBDK`, `bdStageK`, `logDeriv3K`,
+  `ldAlpha0K`, `limIntExpXK`, `baseParamXK`, `baseParamWK`, `boundBaseParamK`, and the helpers `ofLK`,
+  `toLK`, `stripLK`, `strip0K`, `logDerivOK`, `askAtK`, `PLDQ.liftK`) **beside** today's `ℚ` bodies, which
+  stay untouched; each `ℚ` pin (`drvsK … = drvs`, …) is proved (by `rfl`, by case analysis on a `match`,
+  or by induction on the tower). About 300 lines are duplicated.
+- **Where:** `Risch/P11b/Exec.lean`, `Risch/Exp/Driver.lean`, `Risch/Run/Question.lean`; the pins with
+  S2b-E.
+- **Why it is debt:** two copies of each body must be kept in step; the pins catch a drift at `ℚ`, not
+  a change made to both. It was chosen over making today's bodies the `ℚ` specializations of the generic
+  ones (option (a)), because that leaked the generic types into many proofs of the signed P11b
+  statements (the lead's decision (c), 2026-12-01; ADR 0051, S2b-E family 2 spike).
+- **Suggested fix:** once the generic bodies are the ones in use, make today's bodies their `ℚ`
+  specializations in one pass, repairing the proofs that reason about the bodies' text.
+- **Found by:** ADR 0051 S2b-E's family 2 spike, 2026-12-01; recorded at the lead's request.
