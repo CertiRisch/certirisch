@@ -2848,3 +2848,8 @@ B-S5d/e moved to S2b-E (the lead).
   `#same_binders`), 13 definitions (`rfl`; `pin_def` for `runXE`), 7 inductives and structures
   (`#same_inductive`). `scripts/test_s2b_statements.py`: "S2bStatements negative control passed (2
   positive, 22 negative controls)", rc 0. Wired into `scripts/fullsuite.sh` and `ci.yml`.
+- `notes/lemma-map.md`: row RISCH-0051-1 names the ten statements (`check_lemma_map.py --text-only`
+  passed: 344 proved rows). Without it, pre-flight failed on the new statement file; the first run of
+  `test_gate_merge.sh` and `test_preflight.sh` (11 and 4 cases) failed for that reason.
+- After the `ci.yml` change: `test_ci_local.sh`, `test_docs_only.sh`, `test_gate_merge.sh`,
+  `test_preflight.sh` all "all cases ok" (rc 0); `preflight.sh` passed.
