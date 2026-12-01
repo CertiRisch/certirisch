@@ -635,3 +635,21 @@ entry.
 - **Suggested fix:** a possible simplification (the lead, 2026-11-30): restate M2-S25K as the core (a change to
   a signed text: the lead's), or keep it and let callers use `principal_descentK_core`.
 - **Found by:** B3's build, 2026-11-30.
+
+## 32. `expVecs`' coprime-base fuel is a count, not the size (ADR 0055; until amendment F lands)
+
+- **What:** `Risch.TB.FQOps.expVecs` builds its coprime base with `cbase (8 * n * n + 8)`, where `n`
+  is the number of numerators and denominators: a count. Each `refineStep` peels one common factor,
+  so `[2, 6ᵏ]` needs about `k` steps. Past 136 steps (two rationals) `cop` fails and `expVecs` is
+  `none`, so `indepAt` is false and `relAt` is `none` at that point. For constant entries the
+  values are the same at every point.
+- **Where:** `Risch/TB/Interface.lean` (`FQOps.expVecs`, `FQOps.cbase`, `FQOps.refineStep`,
+  `FQOps.indepAt`, `FQOps.relAt`, `FQOps.opsFQ`).
+- **Why it is debt:** the in-class input `log 2·log 6¹⁴⁰·e^{x²}` gets an uncertified (free) ledger at
+  every point, and `log 2·log 2¹⁴⁰·e^{x²}` misses its relation. `integrateC` then answers a false
+  `notFree`, and ADR 0051's S2b refuses the input with every point proposer. No point search helps.
+- **Suggested fix:** ADR 0055 amendment F (the lead, 2026-11-30): fuel `Nat.log 2 (Π ns) + 1`
+  (each step divides the list's product by `g ≥ 2`), with the two inputs as guards and a
+  perturbation in the statement check. Built on branch `adr55-amendF`, awaiting the trust-base
+  sign-off. Resolve this entry when it merges.
+- **Found by:** the re-review of ADR 0051 v3.2 (R-1), 2026-11-30.
