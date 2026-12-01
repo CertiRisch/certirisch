@@ -1,0 +1,6 @@
+M41L outSpanAt: the span test dropped: draft: 9 #guard failures, 1 other errors, rc=1; Build1: 3 #guard failures, 0 other errors, rc=1; Point: 1 #guard failures, 0 other errors, rc=1 -> caught
+M42L decEntry: relAt ignored: draft: 0 #guard failures, 0 other errors, rc=124 (TIMEOUT); Build1: 0 #guard failures, 0 other errors, rc=124 (TIMEOUT); Point: 1 #guard failures, 0 other errors, rc=1 -> caught
+M43L decEntry: the whole-list indepAt: draft: 3 #guard failures, 0 other errors, rc=1; Build1: 1 #guard failures, 0 other errors, rc=1; Point: 1 #guard failures, 0 other errors, rc=1 -> caught
+S1L searchPt: the first stage dropped (S′ as first designed; V-1): draft: 1 #guard failures, 0 other errors, rc=1; Build1: 3 #guard failures, 0 other errors, rc=1; Point: 0 #guard failures, 0 other errors, rc=0 -> caught
+restored clean
+rc=0

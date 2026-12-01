@@ -1,0 +1,76 @@
+== probe.txt
+inputs finished: 566 (started: 566)
+     2  in scope: NON-FREE ledger
+    33  in scope: builder refused/unchecked
+    11  in scope: descent
+   264  in scope: free ledger
+    91  in scope: viaP (ADR 0044's producer)
+     1  not sfIn
+    51  out of scope: NON-FREE ledger
+     7  out of scope: builder refused/unchecked
+    13  out of scope: descent
+    18  out of scope: free ledger
+     2  out of scope: viaP (ADR 0044's producer)
+    73  out of scope: witness
+in scope with a witness or a non-free ledger (must be none): 2
+    ('log2*log(c0+1)*e^(x^2)', 'sfIn=true pA=true pB=false viaP=false W=false desc=false free=false L=[log0(b=(some 2),abs=false), log1(b=none,abs=false)]')
+    ('log4*log(c0+1)*e^(x^2)', 'sfIn=true pA=true pB=false viaP=false W=false desc=false free=false L=[log0(b=(some 4),abs=false), log1(b=none,abs=false)]')
+in scope and refused by the builder (listed): 33
+    ('log2*log(-1)*e^(x^2)', 'sfIn=true pA=true pB=false viaP=false refused:undefined')
+    ('log4*log(-1)*e^(x^2)', 'sfIn=true pA=true pB=false viaP=false refused:undefined')
+    ('log1*log(-1)*e^(x^2)', 'sfIn=true pA=true pB=false viaP=false refused:undefined')
+    ('log(-1)*logc0*e^(x^2)', 'sfIn=true pA=true pB=false viaP=false refused:undefined')
+    ('log(-1)*log(2c0)*e^(x^2)', 'sfIn=true pA=true pB=false viaP=false refused:undefined')
+    ('log(-1)*log(c0+1)*e^(x^2)', 'sfIn=true pA=true pB=false viaP=false refused:undefined')
+    ('log(-1)*e^1*e^(x^2)', 'sfIn=true pA=true pB=false viaP=false refused:undefined')
+    ('log(-1)*e^(1/2)*e^(x^2)', 'sfIn=true pA=true pB=false viaP=false refused:undefined')
+    ('log(-1)*e^0*e^(x^2)', 'sfIn=true pA=true pB=false viaP=false refused:undefined')
+    ('log(-1)*e^c0*e^(x^2)', 'sfIn=true pA=true pB=false viaP=false refused:undefined')
+    ('log(-1)*e^(c0/2)*e^(x^2)', 'sfIn=true pA=true pB=false viaP=false refused:undefined')
+    ('log(-1)*x', 'sfIn=true pA=true pB=false viaP=false refused:undefined')
+    ('log(-1)+x', 'sfIn=true pA=true pB=false viaP=false refused:undefined')
+    ('log(-1)*1/x', 'sfIn=true pA=true pB=false viaP=false refused:undefined')
+    ('log(-1)+1/x', 'sfIn=true pA=true pB=false viaP=false refused:undefined')
+    ('log(-1)*logx', 'sfIn=true pA=true pB=false viaP=false refused:undefined')
+    ('log(-1)+logx', 'sfIn=true pA=true pB=false viaP=false refused:undefined')
+    ('log(-1)*log(x^2)', 'sfIn=true pA=true pB=false viaP=false refused:undefined')
+    ('log(-1)+log(x^2)', 'sfIn=true pA=true pB=false viaP=false refused:undefined')
+    ('log(-1)*log(x^2+x)', 'sfIn=true pA=true pB=false viaP=false refused:undefined')
+    ('log(-1)+log(x^2+x)', 'sfIn=true pA=true pB=false viaP=false refused:undefined')
+    ('log(-1)*e^x', 'sfIn=true pA=true pB=false viaP=false refused:undefined')
+    ('log(-1)+e^x', 'sfIn=true pA=true pB=false viaP=false refused:undefined')
+    ('log(-1)*e^(x^2)', 'sfIn=true pA=true pB=false viaP=false refused:undefined')
+    ('log(-1)+e^(x^2)', 'sfIn=true pA=true pB=false viaP=false refused:undefined')
+    ('log(-1)*e^(x/2)', 'sfIn=true pA=true pB=false viaP=false refused:undefined')
+    ('log(-1)+e^(x/2)', 'sfIn=true pA=true pB=false viaP=false refused:undefined')
+    ('log(-1)*e^(x+c0)', 'sfIn=true pA=true pB=false viaP=false refused:undefined')
+    ('log(-1)+e^(x+c0)', 'sfIn=true pA=true pB=false viaP=false refused:undefined')
+    ('log(-1)*e^(x)log(x)', 'sfIn=true pA=true pB=false viaP=false refused:undefined')
+    ('log(-1)+e^(x)log(x)', 'sfIn=true pA=true pB=false viaP=false refused:undefined')
+    ('log(-1)*e^(x+c0/2)', 'sfIn=true pA=true pB=false viaP=false refused:undefined')
+    ('log(-1)+e^(x+c0/2)', 'sfIn=true pA=true pB=false viaP=false refused:undefined')
+
+== probe2.txt
+inputs finished: 16 (started: 16)
+     1  in scope: builder refused/unchecked
+    13  in scope: free ledger
+     2  in scope: viaP (ADR 0044's producer)
+in scope with a witness or a non-free ledger (must be none): 0
+in scope and refused by the builder (listed): 1
+    ('log(-1)*x', 'sfIn=true pA=true pB=false viaP=false refused:undefined')
+
+== probe5.txt
+inputs finished: 11 (started: 11)
+     3  in scope: descent
+     5  in scope: free ledger
+     2  in scope: viaP (ADR 0044's producer)
+     1  not sfIn
+in scope with a witness or a non-free ledger (must be none): 0
+in scope and refused by the builder (listed): 0
+
+== consistency: probe3.txt (fam2) and probe4.txt (fam1) re-ran families of probe.txt in parallel
+probe3.txt 78 inputs; differing from probe.txt: 0 []
+probe4.txt 364 inputs; differing from probe.txt: 0 []
+
+== notes
+probeS.out's two errors are TestsD guards later corrected (the PS kind of log 2·e^{x²}: 'gen unknown'); probeS2.out's error is an unrelated draft theorem fixed later (logTowerB's namespace). Neither affects the #eval results.

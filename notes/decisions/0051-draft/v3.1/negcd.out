@@ -1,0 +1,39 @@
+NegCD.lean = Base.lean + NegCD_body.lean (17 false guards)
+/home/claude/scratch/adr51/v3/NegCD.lean:2248:0: error: Expression
+  kd (rischK₀E PEm (fun {n} => checkTowerS) TX2 lg) == "unknown"
+/home/claude/scratch/adr51/v3/NegCD.lean:2249:0: error: Expression
+  kd (rischK₀E PEs (fun {n} => checkTowerS) TX2 lg) == "integral"
+/home/claude/scratch/adr51/v3/NegCD.lean:2250:0: error: Expression
+  same QX (1 / LvlK.t 1) && kq QX (1 / LvlK.t 1) == "integral"
+/home/claude/scratch/adr51/v3/NegCD.lean:2253:0: error: Expression
+  run eZ == "rel notElementary"
+/home/claude/scratch/adr51/v3/NegCD.lean:2254:0: error: Expression
+  run eS PSn == "rel integral"
+/home/claude/scratch/adr51/v3/NegCD.lean:2255:0: error: Expression
+  run (M2I.ExprK.log X) == "viaP notElementary"
+/home/claude/scratch/adr51/v3/NegCD.lean:2256:0: error: Expression
+  isPowQ 2 2 == true
+/home/claude/scratch/adr51/v3/NegCD.lean:2258:0: error: Expression
+  run eC PSn == "rel notElementary"
+/home/claude/scratch/adr51/v3/NegCD.lean:2259:0: error: Expression
+  run e6 PSn == "rel notElementary"
+/home/claude/scratch/adr51/v3/NegCD.lean:2260:0: error: Expression
+  runF (fun {m n} => forgeP4) e14 != "refused notFree"
+/home/claude/scratch/adr51/v3/NegCD.lean:2261:0: error: Expression
+  RelCert.check (fun {n} => repT) (symVar 0 1) σ2 (LgAbs true) { j := 1, p := 2, ns := [1, 0] } == true
+/home/claude/scratch/adr51/v3/NegCD.lean:2262:0: error: Expression
+  runZ zrForge ce2 != "refused notFree"
+/home/claude/scratch/adr51/v3/NegCD.lean:2263:0: error: Expression
+  List.map runC bc == ["gen integral", "gen integral", "gen integral", "gen integral"]
+/home/claude/scratch/adr51/v3/NegCD.lean:2265:0: error: Expression
+  runP (ptFuel 64) gA == "refused notFree"
+/home/claude/scratch/adr51/v3/NegCD.lean:2266:0: error: Expression
+  runP ptMany eD != "refused notFree"
+/home/claude/scratch/adr51/v3/NegCD.lean:2268:0: error: Expression
+  FQOps.indepAt (fun {n} => repT) (ptC 3) [2] (FQ.fvar 0 0 + 1)
+/home/claude/scratch/adr51/v3/NegCD.lean:2269:0: error: Expression
+  runP (ptFuel 64) gD == "gen notElementary"
+did-not-evaluate errors: 17
+other errors: 0
+126.09 s, peak 4872848 KB
+rc=1
