@@ -2898,7 +2898,9 @@ start; if it differs from the estimate here, the stage's record states both.
 |---|---|---|---|
 | S2b-F (done) | ~465 (Part B: `ExpStep`, `Tower`, `Real`, B-D9, `Ops`) | — | — (single raise to 3,200 counted raw; merged `c6940f03`) |
 | **S2b-A** | **225** (Part A, measured: `Int.lean` as moved) | — (passed) | **500** (the lead) |
-| S2b-E | ~130 (section `Dyn`, B-S5d/e's statements, section `K1`) | 2,170 | 5,920 (K1 alone 1,750) |
+| S2b-E | ~130 (section `Dyn`, B-S5d/e's statements, section `K1`) | 2,170 | 5,920 (K1 alone 1,750); **split 2026-12-01 into E1 and E2 (below)** |
+| **S2b-E1** (the lead, 2026-12-01) | ~130 (as S2b-E's; 5 used so far) | **4,000** | **7,100** (from the estimate 4,000–7,100, which includes the 1,499 built) |
+| **S2b-E2** (B-S6, B-S7) | — | estimate and trigger made when E1 lands | — |
 | S2b-M | 0 | 400 | 1,000 |
 | S2b-R | ~140 (section `Rel`, `relCert_sound`, `kummer_elem_iff`) | 760 | 1,860 |
 | S2b-W | ~40 (`zeroLogs`, `ZeroRebuild`, `zrDyn`, `WitExt`) | 1,260 | 3,160 |
@@ -3407,3 +3409,49 @@ I recommend (B), with B-S5e taking `IsRegularTower T`.
 
 The upper end passes the trigger 5,920 before B-S7 is counted, so the full re-estimate at the
 checkpoint is likely to propose a split.
+
+**The lead's decision (2026-12-01), verbatim:**
+
+> Decision (B): B1 over K₀ on S2b's own run (integrateWithK via runXE
+> under RunParamsE.dynOrc orc; b1AtK by level, correct from B-S2, B-S3
+> and strong induction); dyn's signed text unchanged. Signed off: B-S5e
+> gains IsRegularTower T (the run calls rdeDynK only on checked regular
+> towers), proved via uniqueness at fc = i·Db, i ≠ 0. Split S2b-E now:
+> S2b-E1 = B1 over K₀, rdeDynK, liNonLogK with paramPrimXK, K1 over K₀
+> (its own statement check and gate; trigger from its estimate, with
+> the moved-text rule); S2b-E2 = B-S6/B-S7 (estimate and trigger made
+> when E1 lands). Record the split in the v3.5 table. At the gate,
+> commit gen.py as scripts/gen_s2b_statements.py with the other
+> trust-base items.
+
+**B-S5e as amended** (signed): `rdeDynK_ofQ` gains `(hreg : IsRegularTower T)` after `T`. Its signed
+text is in `notes/decisions/0051-draft/v3.4/AmendBS5e.lean`, which supersedes the v3.4 draft's
+statement and is read by the statement-check generator.
+
+**The split (recorded in the restated v3.5 table).**
+- **S2b-E1, on branch `s2b-e`, has its own statement check and gate.** It contains:
+  - what is built: families 1–2, `expLogStageK`, the B-D10 amendment;
+  - B1 over `K₀` (`RunParamsE.dynOrc`, `integrateWithK`, `b1CoreK`, `b1TargetK`, `nthRootCK`,
+    `b1AtK`, `b1FamK`, `combFamK`) and `b1FamK`'s correctness;
+  - `rdeDynK` with B-S5e (amended);
+  - `liNonLogK` with `paramPrimXK` and B-S5d;
+  - K1 over `K₀` with `isK₀LogForm_not_c1`;
+  - the statement check's additions, with `gen.py` committed as `scripts/gen_s2b_statements.py` at
+    the gate; the tests.
+- **E1's estimate, in new lines (the moved-text rule):**
+
+  | part | new lines |
+  |---|---|
+  | built | 1,499 |
+  | B1 over `K₀` and `rdeDynK` | 1,000–1,400 |
+  | `liNonLogK` and `paramPrimXK` | 600–1,500 |
+  | K1 over `K₀` | 500–1,750 |
+  | `isK₀LogForm_not_c1` | 100–250 |
+  | B-S5e's proof | 50–150 |
+  | the statement check and its controls | 150–300 |
+  | tests | 100–250 |
+  | **total** | **4,000–7,100** |
+
+  Checkpoint 4,000 (the lower end), trigger 7,100 (the upper end).
+- **S2b-E2: B-S6, B-S7** (`SoundE`/`TotalE` for `dyn`, with N4 and the stated lemma
+  `weakNormEvForGK_r0_eval_zero`). Its estimate and trigger are made when E1 lands.
