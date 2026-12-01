@@ -1,0 +1,164 @@
+"""Negative control for Test/S2bStatements.lean (run: python3 scripts/test_s2b_statements.py).
+
+`Test/S2bStatements.lean` pins Part B of ADR 0051 v3.4 (signed off 2026-12-01): the theorems (the signed
+draft's text) by `type_of%` `rfl` and `#same_binders`, the definitions by `rfl` (`pin_def` for `runXE`), and
+the inductives and structures by `#same_inductive`. This script shows the check has teeth (CLAUDE.md rules 9,
+9b): each perturbed copy below must **fail** to compile, and the unmodified copy (and a whitespace-only change)
+must pass. On the pattern of `scripts/test_adr58bb1_statements.py`. Copies are compiled from the repo root in a
+fresh per-run directory ~/scratch/test_s2b_statements-XXXXXXXX/ (rule 8), removed when the run passes and kept
+when it fails.
+"""
+
+import os
+import shutil
+import sys
+import tempfile
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import proclimit  # noqa: E402  (Lean's memory cap, CLAUDE.md rule 18)
+
+ROOT = Path(__file__).resolve().parent.parent
+SRC = ROOT / "Test" / "S2bStatements.lean"
+SCRATCH = Path(os.path.expanduser("~/scratch"))
+
+# (name, old, new, why it must fail)
+PERTURB = [
+    # the theorems
+    ("B-S2 without the obligations",
+     "    (hP : P.SoundE.{u} check) {C L : Type u}", "    {C L : Type u}",
+     "a stronger statement (type_of% and binders differ)"),
+    ("B-S3 without the regular-check hypothesis",
+     "    (hP : P.TotalE check) (hreg : ∀ {n} (T : TowerK K₀ n), check T = .regular → IsRegularTowerK T)\n"
+     "    {n : ℕ} (T : TowerK K₀ n) (f : LvlK K₀ n) : rischK₀E P check T f ≠ .unknown",
+     "    (hP : P.TotalE check)\n    {n : ℕ} (T : TowerK K₀ n) (f : LvlK K₀ n) : rischK₀E P check T f ≠ .unknown",
+     "a stronger statement"),
+    ("B-S4 without the log-tower hypothesis",
+     "    (T : TowerK K₀ n) (hT : T.IsLogTower) (f : LvlK K₀ n) : runXE P T f = runXK Q T f",
+     "    (T : TowerK K₀ n) (f : LvlK K₀ n) : runXE P T f = runXK Q T f",
+     "a stronger (false) statement"),
+    ("B-S5 against a constant kind",
+     "    kindK (rischK₀E RunParamsE.ofQ checkQ T f) = kindQ (Risch.risch T f)",
+     "    kindK (rischK₀E RunParamsE.ofQ checkQ T f) = \"integral\"",
+     "another statement"),
+    ("B-S5a at another universe",
+     "RunParamsE.ofQ.SoundE.{0} checkQ", "RunParamsE.ofQ.SoundE.{1} checkQ",
+     "another statement (universe)"),
+    ("B-S9 for the identity embedding only",
+     "      ρ.κ = κ :=", "      True :=",
+     "a weaker statement"),
+    # the definitions
+    ("stepExpK: a stage err read as no",
+     "  | .err => .internalError\n  | .ok v₀ logs roots =>\n    match checkOkEK",
+     "  | .err => .no\n  | .ok v₀ logs roots =>\n    match checkOkEK",
+     "a different body (rfl fails)"),
+    ("stepExpK: a sol unchecked",
+     "        | .sol y => !rdeCheckK ((r.1 : K) * η₀) (a r.1) y",
+     "        | .sol y => false",
+     "a different body"),
+    ("checkOkEK: the root sums unchecked",
+     "  if roots.all (rootOkC (Frac.C.comp ι)) then Risch.Exp.laurentEntryX",
+     "  if true then Risch.Exp.laurentEntryX",
+     "a different body"),
+    ("remEK: the root sums not subtracted",
+     "  f - v₀′ - (logs.map fun cu => Frac.C (ι cu.1) * (cu.2′ / cu.2)).sum -\n    (roots.map (contribK (Frac.C.comp ι))).sum",
+     "  f - v₀′ - (logs.map fun cu => Frac.C (ι cu.1) * (cu.2′ / cu.2)).sum",
+     "a different body"),
+    ("rdeCheckK drops the coefficient",
+     "def rdeCheckK_C (fc g y : K) : Bool := decide (y′ + fc * y = g)",
+     "def rdeCheckK_C (fc g y : K) : Bool := decide (y′ = g)",
+     "a different body"),
+    ("runXE: the exp case's coefficient RDE at the wrong level",
+     "    stepExpK (LvlK.cst _) (P.stageE T b f) (T.D b) f (P.rdeE T b) (runXE P T)",
+     "    stepExpK (LvlK.cst _) (P.stageE T b f) (T.D b) f (fun _ _ => .err) (runXE P T)",
+     "a different body (pin_def fails)"),
+    ("rischK₀E: no read as unknown",
+     "    | .no => .notElementary\n    | _ => .unknown",
+     "    | .no => .unknown\n    | _ => .unknown",
+     "a different body"),
+    ("SoundE: rdeE_no for i = 0 too",
+     "  rdeE_no : ∀ {n} (T : TowerK K₀ n) (b : LvlK K₀ n) (i : ℤ) (g : LvlK K₀ n), i ≠ 0 →",
+     "  rdeE_no : ∀ {n} (T : TowerK K₀ n) (b : LvlK K₀ n) (i : ℤ) (g : LvlK K₀ n),",
+     "a different field type (#same_inductive fails)"),
+    ("TotalE without check_ne_failed",
+     "  check_ne_failed : ∀ {n} (T : TowerK K₀ n), check T ≠ .failed\n",
+     "",
+     "a field dropped"),
+    ("AgreeOnLog without the base stage",
+     "  P.stage0 = Q.stage0 ∧\n", "",
+     "a different body"),
+    ("ofQ: an undecided RDE read as no",
+     "    | .no => .no\n    | _ => .err }", "    | .no => .no\n    | _ => .no }",
+     "a different body"),
+    ("kindK: unknown read as integral",
+     "  | .unknown => \"unknown\"\n  | .invalidTower _ => \"invalidTower\"\nexample : @S2bStatements.kindK_C",
+     "  | .unknown => \"integral\"\n  | .invalidTower _ => \"invalidTower\"\nexample : @S2bStatements.kindK_C",
+     "a different body"),
+    ("ExpResC: the root sums dropped from ok",
+     "  | ok (v₀ : Frac K) (logs : List (K₀ × Frac K)) (roots : List (RootSumC K₀ (Frac K)))",
+     "  | ok (v₀ : Frac K) (logs : List (K₀ × Frac K))",
+     "a different constructor (#same_inductive fails)"),
+    ("LogResE.toC: no read as err",
+     "  | .no => .no\n  | .err => .err\nexample : @S2bStatements.LogResE_toC_C",
+     "  | .no => .err\n  | .err => .err\nexample : @S2bStatements.LogResE_toC_C",
+     "a different body"),
+    ("ExpOps.ofQ: the posInt reader replaced",
+     "  ⟨Risch.Run.ToRat.toRat?, Risch.Run.readMonic, Risch.Exp.noPosIntRootX, toK K⟩",
+     "  ⟨Risch.Run.ToRat.toRat?, Risch.Run.readMonic, fun _ => true, toK K⟩",
+     "a different body"),
+    ("WeakNormEvXG.check without the posInt check",
+     "    decide (ops.liftP e.r₀ = e.A * e.rs.qa + e.B * dz e.rs.qa) && ops.posInt e.r₀",
+     "    decide (ops.liftP e.r₀ = e.A * e.rs.qa + e.B * dz e.rs.qa)",
+     "a different body"),
+]
+# must still pass
+HONEST = [("unchanged", None, None),
+          ("whitespace only", "theorem rischK₀E_total (P", "theorem  rischK₀E_total (P")]
+
+
+def compile_copy(work, name, text):
+    d = work / "".join(c if c.isalnum() else "_" for c in name)
+    d.mkdir(parents=True, exist_ok=True)
+    f = d / "S2bStatements.lean"
+    f.write_text(text, encoding="utf-8")
+    r = proclimit.run_lean(["lake", "env", "lean", str(f)], cwd=ROOT, timeout=900)
+    return r.returncode, r.stdout + r.stderr
+
+
+def main():
+    SCRATCH.mkdir(parents=True, exist_ok=True)
+    work = Path(tempfile.mkdtemp(prefix="test_s2b_statements-", dir=SCRATCH))
+    src = SRC.read_text(encoding="utf-8")
+    fails = []
+    for name, old, new in HONEST:
+        text = src if old is None else src.replace(old, new)
+        if old is not None and src.count(old) != 1:
+            fails.append(f"{name}: pattern occurs {src.count(old)} times")
+            continue
+        rc, out = compile_copy(work, name, text)
+        if rc != 0 or "error" in out:
+            fails.append(f"{name}: expected to compile, got rc={rc}: {out[:300]}")
+    for name, old, new, why in PERTURB:
+        olds, news = (old, new) if isinstance(old, list) else ([old], [new])
+        bad = [o for o in olds if src.count(o) != 1]
+        if bad:
+            fails.append(f"{name}: a pattern does not occur exactly once (the file changed?): {bad[0][:60]!r}")
+            continue
+        text = src
+        for o, n in zip(olds, news):
+            text = text.replace(o, n)
+        rc, out = compile_copy(work, name, text)
+        if rc == 0 and "error" not in out:
+            fails.append(f"{name}: perturbed copy compiled ({why})")
+    if fails:
+        print("S2bStatements negative control FAILED:")
+        print("\n".join("  " + f for f in fails))
+        print(f"copies kept in {work}")
+        return 1
+    shutil.rmtree(work, ignore_errors=True)
+    print(f"S2bStatements negative control passed ({len(HONEST)} positive, {len(PERTURB)} "
+          f"negative controls)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

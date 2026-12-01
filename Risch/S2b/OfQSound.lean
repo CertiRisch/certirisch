@@ -79,7 +79,7 @@ end Transfer
 /-- **B-S5a (v2, H-2). Today's `ℚ` instance meets the soundness obligations** on every regular
 tower (from `logStage_no`, `drvs_li_spec`, `expLogStage_no`, `rdeFromParam_spec`, with
 `combFam_correct`, transferred from the model to every realization). -/
-theorem RunParamsE.ofQ_sound : RunParamsE.ofQ.SoundE.{u} checkQ := by
+theorem RunParamsE.ofQ_sound : RunParamsE.ofQ.SoundE.{0} checkQ := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro n T u hu f hreg hs C L _ _ _ _ _ _ ρ
     let _ : Differential (Lvl n) := ⟨T.D⟩
@@ -344,10 +344,10 @@ theorem rischK₀E_ofQ {n : ℕ} (T : Tower n) (f : Lvl n) :
     have hreg : IsRegularTower T := (checkTower_regular_iff T).mp hc
     have hregK : IsRegularTowerK T := (isRegularTowerK_rat_iff T).mpr hreg
     obtain ⟨L, _, _, _, ⟨ρ⟩⟩ := exists_realization T hreg (AlgebraicClosure ℚ)
-    have hK := rischK₀E_sound RunParamsE.ofQ checkQ RunParamsE.ofQ_sound.{0} T f ρ.toK
+    have hK := rischK₀E_sound RunParamsE.ofQ checkQ RunParamsE.ofQ_sound T f ρ.toK
     have hQ := risch_sound T f ρ
     have hKt := rischK₀E_total RunParamsE.ofQ checkQ RunParamsE.ofQ_total
-      (fun T h => RunParamsE.ofQ_sound.{0}.check_regular T h) T f
+      (fun T h => RunParamsE.ofQ_sound.check_regular T h) T f
     have hQt := Risch.QLog.risch_ne_unknown T f
     revert hK hQ hKt hQt
     generalize rischK₀E RunParamsE.ofQ checkQ T f = rK
