@@ -11,7 +11,7 @@
 | 2b-ii-a′ | (Sat), L5; TB-S6 (`buildFQ_refused_meaning`) proved; TB-S6 and TB-S8a as theorem checks | signed off and merged (`82d74a67`, record `57feb27d`, 2026-11-29) |
 | 2b-ii-b | the after-witness specialization; TB-S8 (`buildFQ_complete`) | signed off and merged (`d01fc6bf`, record `a8c0c227`, 2026-11-29) |
 | TB-S9 | the interface instance `towerBuilderFQ` (completing ADR 0055) | signed off and merged (`b81c55eb`, record `70494896`, 2026-11-29); the first gate failed (record `f2cd96a9`, below) |
-| amendment S | `opsFQ`'s `logRel`/`logIndep` also try a searched point (from ADR 0051 v3.8) | the lead's decision 2026-11-30; built on `adr55-amendS`, not merged; the statement check's pins and negative control changed (trust base: for sign-off) |
+| amendment S | `opsFQ`'s `logRel`/`logIndep` also try a searched point (from ADR 0051 v3.8) | the lead's decision 2026-11-30; built on `adr55-amendS`, not merged; the statement check's pins and negative control changed; **signed off** (the lead, 2026-11-30); gate after ADR 0051's re-review reports |
 
 This status line is kept current at each gate (the lead, 2026-11-29).
 
@@ -73,6 +73,16 @@ every definition of `Interface.lean`, so:
   rejected by Lean; 10 perturbed texts rejected by the text check; the refuse-everything builder
   rejected at complete only; 63 compiles, 3 at a time)", rc 0. Before the two perturbations: 58
   and 61, rc 0.
+
+**The lead's sign-off of the statement check (2026-11-30), verbatim:**
+
+> To the integrator: amendment S's statement check signed off (the six
+> new pinned definitions, opsFQ's new text, the two perturbations); gate
+> adr55-amendS after the re-review reports. C-S2 offered with S′ and
+> C-S9c as its named dependency is the right form. The re-review is
+> starting against wt-adr55amS.
+
+The gate (`gate_merge.sh adr55-amendS`) waits until ADR 0051's re-review has reported.
 
 **What it does not do.** The search has fuel (64 points), so it is sound but not complete. ADR 0051
 guards an input (`gE`) whose arguments are `1` at both fixed points and at every point the search
