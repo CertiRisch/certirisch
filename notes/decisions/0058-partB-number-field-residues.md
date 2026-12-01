@@ -924,9 +924,20 @@ binders, after `us`, now read
 needed (`hu` forces the coordinate to `0` and the coefficient is `0`; covered by M2-S17's proof, which takes no
 hypothesis on `gs`); the exponent `k` ranges over `[0, deg Rᵢ)` and `k = 0` is the constant coordinate (no division).
 
-### 11j. Amendment at B4 (draft, 2026-12-01): the R-B prime by direct checks (`boundNF` in the existence proof only)
+### 11j. Amendment at B4 (2026-12-01; signed off): the R-B prime by direct checks (`boundNF` in the existence proof only)
 
-**Status: draft, for the lead's sign-off before building.** The lead (2026-12-01), verbatim:
+**Signed off as drafted (the lead, 2026-12-01), verbatim:**
+
+> §11j signed off as drafted: polysNF, checkNF, the prime tests with
+> checkNF, M2-S23 restated with checkNF in place of boundNF < R.p,
+> M2-S23a, M2-S22c/S22d/S22e beside the unchanged S22/S22a/S22b, and
+> primeRBS starting from 0. Build it (~250–350 lines), keep the
+> degenerate-settings guards, re-run the compiled integrateM2 over the
+> full R-B corpus (expect 63 of 63), and update known debt 15 (the
+> corpus's six entries now answer; the worst case stands). The B4
+> bodies and pins come for sign-off with B5.
+
+The request for the draft (the lead, 2026-12-01), verbatim:
 
 > Confirmed: powResMod's fast version (@[csimp] powResMod_eq_fast,
 > proved equal to the scan), on the same terms as simpleRootMod's.
