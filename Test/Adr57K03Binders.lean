@@ -52,6 +52,62 @@ import Risch.AlgC.M2.RB.PsiSound
 import Risch.AlgC.M2.RB.Galois
 import Risch.AlgC.M2.RB.Recon
 import Risch.AlgC.M2.RB.PsiOf
+import Risch.AlgC.M2.RB.BoundNF
+import Risch.AlgC.M2.RB.ChainDefs
+import Risch.AlgC.M2.RB.ChainK
+import Risch.AlgC.M2.RB.DescKCL
+import Risch.AlgC.M2.RB.DescKConst
+import Risch.AlgC.M2.RB.DescKEmb
+import Risch.AlgC.M2.RB.DescKInf
+import Risch.AlgC.M2.RB.DescKMain
+import Risch.AlgC.M2.RB.DescKOver
+import Risch.AlgC.M2.RB.FibreVSum
+import Risch.AlgC.M2.RB.OrdK
+import Risch.AlgC.M2.RB.OrdKComplete
+import Risch.AlgC.M2.RB.OrdKFib
+import Risch.AlgC.M2.RB.OrdKFrob
+import Risch.AlgC.M2.RB.OrdKGeo
+import Risch.AlgC.M2.RB.OrdKGeoC
+import Risch.AlgC.M2.RB.OrdKGeoRed
+import Risch.AlgC.M2.RB.OrdKMain
+import Risch.AlgC.M2.RB.OrdKSound
+import Risch.AlgC.M2.RB.OrdKThm
+import Risch.AlgC.M2.RB.OrdKVal
+import Risch.AlgC.M2.RB.PrimeRB
+import Risch.AlgC.M2.RB.PrinKAux
+import Risch.AlgC.M2.RB.PrinKBasis
+import Risch.AlgC.M2.RB.PrinKDefs
+import Risch.AlgC.M2.RB.PrinKGen
+import Risch.AlgC.M2.RB.PrinKInfVal
+import Risch.AlgC.M2.RB.PrinKInv
+import Risch.AlgC.M2.RB.PrinKLin
+import Risch.AlgC.M2.RB.PrinKOrd
+import Risch.AlgC.M2.RB.PrinKReadFin
+import Risch.AlgC.M2.RB.PrinKReadInf
+import Risch.AlgC.M2.RB.PrinKRep
+import Risch.AlgC.M2.RB.PrinKSound
+import Risch.AlgC.M2.RB.PrinKSpec
+import Risch.AlgC.M2.RB.ResDivK
+import Risch.AlgC.M2.RB.ResDivKAvg
+import Risch.AlgC.M2.RB.ResDivKBasic
+import Risch.AlgC.M2.RB.ResDivKDeg
+import Risch.AlgC.M2.RB.ResDivKFib
+import Risch.AlgC.M2.RB.ResDivKPt
+import Risch.AlgC.M2.RB.ResDivKRes
+import Risch.AlgC.M2.RB.ResDivKSep
+import Risch.AlgC.M2.RB.ResDivKSpec
+import Risch.AlgC.M2.RB.ResDivKSupp
+import Risch.AlgC.M2.RB.ResDivKSuppOk
+import Risch.AlgC.M2.RB.ResDivKTrace
+import Risch.AlgC.M2.RB.ResListedK
+import Risch.AlgC.M2.RB.ResRoot
+import Risch.AlgC.M2.RB.SupportNKBasic
+import Risch.AlgC.M2.RB.SupportNKDefs
+import Risch.AlgC.M2.RB.SupportNKPrec
+import Risch.AlgC.M2.RB.SupportNKShape
+import Risch.AlgC.M2.RB.SupportNKSpec
+import Risch.AlgC.M2.RB.TorsionK
+import Risch.AlgC.M2.RB.TragerSpan
 import Risch.G5.K.CompMults
 import Risch.G5.K.CompleteDefs
 import Risch.G5.K.CompleteBasic
@@ -250,6 +306,124 @@ partial def hasMapBinder (e : Expr) : Bool :=
 
 /-- The binder theorems, with their D-4 class (build notes, class σ table; D-4's A, B, E, O). -/
 def expectedBinders : List (Name × String) := [
+  -- ADR 0058 part B B3 (Risch.AlgC.M2, RB/; for the lead's sign-off with the stage): σ (the realized or
+  -- reading embedding K →+* ℚ_p of the R-B prime: ordRedK's layer, BoundNF, PrimeRB; primeOfRB_spec's σ is
+  -- existential, by Realizes), E (prinOfK's expansions ε : FF C →+* K_μ⸨t⸩), G (generic in the map: τ : K →+* Ck
+  -- into the algebraically closed Ck, universally quantified; φ, σ : K →+* Ck in the trace lemmas; a realization's
+  -- [Algebra Ck L] only)
+  (`Risch.AlgC.M1.exists_theta_eq, "G"),
+  (`Risch.AlgC.M1.fibre_V_sum, "G"),
+  (`Risch.AlgC.M1.res_listed_gen, "G"),
+  (`Risch.AlgC.M2.card_ptsOver_ramK, "σ"),
+  (`Risch.AlgC.M2.card_ptsOver_unramK, "σ"),
+  (`Risch.AlgC.M2.card_rootsπK, "σ"),
+  (`Risch.AlgC.M2.cl_finK, "G"),
+  (`Risch.AlgC.M2.cl_infK, "G"),
+  (`Risch.AlgC.M2.coeff0_eval₂K, "G"),
+  (`Risch.AlgC.M2.coeff0_sum_eval₂K, "G"),
+  (`Risch.AlgC.M2.coeff_zero_of_DOverK, "G"),
+  (`Risch.AlgC.M2.condVecK_combUK, "E"),
+  (`Risch.AlgC.M2.condVecK_zero_iff, "E"),
+  (`Risch.AlgC.M2.const_of_noPoles, "G"),
+  (`Risch.AlgC.M2.dom_affK, "σ"),
+  (`Risch.AlgC.M2.dover_of_DOverK, "G"),
+  (`Risch.AlgC.M2.dplace_of_embK, "G"),
+  (`Risch.AlgC.M2.dplace_overK, "G"),
+  (`Risch.AlgC.M2.dplace_over_gen, "G"),
+  (`Risch.AlgC.M2.dplace_over_infK, "G"),
+  (`Risch.AlgC.M2.dplace_surjK, "G"),
+  (`Risch.AlgC.M2.e_eq_one_unramK, "σ"),
+  (`Risch.AlgC.M2.embRK_C, "G"),
+  (`Risch.AlgC.M2.embRK_bcMap, "G"),
+  (`Risch.AlgC.M2.embRK_poly, "G"),
+  (`Risch.AlgC.M2.embRK_sum, "G"),
+  (`Risch.AlgC.M2.embRK_y, "G"),
+  (`Risch.AlgC.M2.eq_embAt, "G"),
+  (`Risch.AlgC.M2.eval_nred, "G"),
+  (`Risch.AlgC.M2.eval₂_x_ne_zero, "G"),
+  (`Risch.AlgC.M2.eval₂_y_baseChange, "G"),
+  (`Risch.AlgC.M2.exists_decompK, "G"),
+  (`Risch.AlgC.M2.exists_lift_ptσ, "σ"),
+  (`Risch.AlgC.M2.exists_listed_of_ptK, "σ"),
+  (`Risch.AlgC.M2.exists_place_of_ptK, "σ"),
+  (`Risch.AlgC.M2.exists_root_liftσ, "σ"),
+  (`Risch.AlgC.M2.hge_fibK, "σ"),
+  (`Risch.AlgC.M2.hge_infK, "σ"),
+  (`Risch.AlgC.M2.hge_offK, "σ"),
+  (`Risch.AlgC.M2.hint_sepRed_of_boundNF, "σ"),
+  (`Risch.AlgC.M2.hroots_unramK, "σ"),
+  (`Risch.AlgC.M2.isIntegral_eval_redσ, "σ"),
+  (`Risch.AlgC.M2.isIntegral_of_mem_roots_redσ, "σ"),
+  (`Risch.AlgC.M2.lift_witnessK, "σ"),
+  (`Risch.AlgC.M2.mem_of_order_posK, "G"),
+  (`Risch.AlgC.M2.mem_ptsOverK, "σ"),
+  (`Risch.AlgC.M2.musep_redK, "σ"),
+  (`Risch.AlgC.M2.natDegree_liftP_f, "σ"),
+  (`Risch.AlgC.M2.natDegree_liftP_monic, "σ"),
+  (`Risch.AlgC.M2.natDegree_qBarK, "σ"),
+  (`Risch.AlgC.M2.neg_order_of_DOverK_inf, "G"),
+  (`Risch.AlgC.M2.oEv_oRedPK, "σ"),
+  (`Risch.AlgC.M2.oEv_rd_witnessK, "σ"),
+  (`Risch.AlgC.M2.oRedP_liftP_monic, "σ"),
+  (`Risch.AlgC.M2.ordRedK_complete, "σ"),
+  (`Risch.AlgC.M2.ordRedK_complete_core, "σ"),
+  (`Risch.AlgC.M2.ordRedK_sound, "σ"),
+  (`Risch.AlgC.M2.ordRedK_sound_core, "σ"),
+  (`Risch.AlgC.M2.orderTop_nonneg_of_DOverK, "G"),
+  (`Risch.AlgC.M2.order_of_DOverK, "G"),
+  (`Risch.AlgC.M2.pIntK_of_coords, "σ"),
+  (`Risch.AlgC.M2.phi_aeval_sum, "G"),
+  (`Risch.AlgC.M2.phi_embRK_sum, "G"),
+  (`Risch.AlgC.M2.phi_poly, "G"),
+  (`Risch.AlgC.M2.pi_alpha_rootσ, "σ"),
+  (`Risch.AlgC.M2.primeOfRB_spec, "σ"),
+  (`Risch.AlgC.M2.principal_descentK, "G"),
+  (`Risch.AlgC.M2.principal_descentK_core, "G"),
+  (`Risch.AlgC.M2.pt_of_overPlK, "σ"),
+  (`Risch.AlgC.M2.ptsRed_inrσ, "σ"),
+  (`Risch.AlgC.M2.ptsRed_witnessed_ofσ, "σ"),
+  (`Risch.AlgC.M2.qBarK_monic, "σ"),
+  (`Risch.AlgC.M2.qInt_finset_prodσ, "σ"),
+  (`Risch.AlgC.M2.ram_ptK, "σ"),
+  (`Risch.AlgC.M2.rd_aevalσ, "σ"),
+  (`Risch.AlgC.M2.redDiv_alg_ofK, "σ"),
+  (`Risch.AlgC.M2.redDiv_at_redK, "σ"),
+  (`Risch.AlgC.M2.redDiv_frob_ofK, "σ"),
+  (`Risch.AlgC.M2.redDiv_noneK, "σ"),
+  (`Risch.AlgC.M2.redDiv_offK, "σ"),
+  (`Risch.AlgC.M2.redF_separableK, "σ"),
+  (`Risch.AlgC.M2.redP_specK, "σ"),
+  (`Risch.AlgC.M2.redPoly_eq_mapσ, "σ"),
+  (`Risch.AlgC.M2.redPoly_finset_prodσ, "σ"),
+  (`Risch.AlgC.M2.redPoly_frobσ, "σ"),
+  (`Risch.AlgC.M2.redPoly_isCoprime_of_bezoutσ, "σ"),
+  (`Risch.AlgC.M2.redPoly_pi_monicK, "σ"),
+  (`Risch.AlgC.M2.red_injK, "σ"),
+  (`Risch.AlgC.M2.red_pt_factsσ, "σ"),
+  (`Risch.AlgC.M2.resDivNF_spec, "G"),
+  (`Risch.AlgC.M2.res_isAlgebraic, "G"),
+  (`Risch.AlgC.M2.res_one_of_realizes, "σ"),
+  (`Risch.AlgC.M2.res_resDivNFU, "G"),
+  (`Risch.AlgC.M2.res_root, "G"),
+  (`Risch.AlgC.M2.res_root_aux, "G"),
+  (`Risch.AlgC.M2.res_zero_of_realizes, "σ"),
+  (`Risch.AlgC.M2.res_zero_unlisted, "G"),
+  (`Risch.AlgC.M2.rootMult_qBarK, "σ"),
+  (`Risch.AlgC.M2.rootMult_qBarK_off, "σ"),
+  (`Risch.AlgC.M2.roots_irrσ, "σ"),
+  (`Risch.AlgC.M2.sepRed_prodK, "σ"),
+  (`Risch.AlgC.M2.sep_fibreK, "σ"),
+  (`Risch.AlgC.M2.sigma_eq_sum_coord, "G"),
+  (`Risch.AlgC.M2.sigma_fibre_traces, "G"),
+  (`Risch.AlgC.M2.single_ramK, "σ"),
+  (`Risch.AlgC.M2.solvable_of_linEqK, "σ"),
+  (`Risch.AlgC.M2.sum_deg_mu_eq_cardK, "σ"),
+  (`Risch.AlgC.M2.sum_trK_facs, "G"),
+  (`Risch.AlgC.M2.torsion_of_elementary, "G"),
+  (`Risch.AlgC.M2.trK_map, "G"),
+  (`Risch.AlgC.M2.trK_nred_map, "G"),
+  (`Risch.AlgC.M2.trager_span, "G"),
+  (`Risch.AlgC.M2.unram_ptK, "σ"),
   -- ADR 0058 part B B2 (Risch.AlgC.M2, RB/; signed off by the lead, 2026-11-30): G, each generic in the map:
   -- `Gal(Ω/ℚ)` of the splitting field `Ω ⊆ Ck` (universally quantified: `hGS`, `hGNL`, `hrat`, conjugation),
   -- ring automorphisms `σ : Ck ≃+* Ck` (S8b), embeddings `τ : NF P →+* Ck` (S10a), a ring map in `psGen_map`,

@@ -481,6 +481,7 @@ No input is supplied by a producer: `integrateM2` takes none.
 | zero residue divisor (`isMonoZ`) | `solveRest2` | `#guard` |
 | every factor linear (rational residues) | `integrateM2 = toR2 ∘ integrateA` | M2-S13 (statement) |
 | `π_ρ` at a rational `ρ` on an irrational `v` | not the identity (`π_0(√2) = 0`) | `avgOver_zero_sqrt2` (statement; proof B2) |
+| a `DPlace` reparametrized by `t ↦ tᵏ` (B3's T7, §11h; the lead, 2026-11-30): every statement reading a `DPlace`'s residues or orders is tried against it (residues and orders scale by `k`) | M2-S9, S17, S19K, S25K scale consistently; M2-S21 as signed did not (amended to M2-S21′) | `Test/Adr58BB3S21Counter.lean` (`DPlace.double`, `res_double`; `not_signedS21` on 1.1.3.4:423) |
 
 ### 9.3 Honest-input controls
 
@@ -808,6 +809,45 @@ B's exact `psiOf` guards give the same answers as before: RsB `[[1/2, z/2], [0, 
 `z² − 1`; they were re-run (`Test/Adr58BB2Tests.lean`). Mutant T26 (`solveQ`'s row index) has no target
 any more. M2-S12b's proof is `Risch/AlgC/M2/RB/PsiOf.lean`: S12's maps reduced mod `Rᵢ` solve the
 zeroed system, so `solve_spec`'s inconsistency certificate is impossible.
+
+### 11h. Amendment at B3 (2026-11-30): M2-S21 `res_root` (trigger T7)
+
+Found at B3, before its proof: M2-S21 as signed ("every residue of the `y^{≥1}` part at a `DPlace` is `0`
+or a root of `resPoly (upper (red inp))`") is false. A `DPlace` (`Risch/GCInt/Family.lean`) does not
+normalize its parameter: `φ` followed by `t ↦ t²` is again a `DPlace` (`w₂ = 2t·w(t²)`) with every
+residue doubled, and in general a residue is `e·G(α, β)/D′(α)`, `e` the order of `x − α` (M1's
+`DPlace.res_fin`). **Machine-checked counterexample:** `Test/Adr58BB3S21Counter.lean`,
+`not_signedS21 : ¬ SignedS21` on entry 1.1.3.4:423 (in `S₂`; `resZero` false, so some residue `r ≠ 0`;
+`resPoly (upper (red inp)) ≠ 0`; the doubled places would make every `2ᵏ·r` a root). Axioms: the three
+standard ones and four `native_decide` facts about the input. The other texts reading residues or orders
+(M2-S9, S17, S19K, S25K) scale consistently and are unchanged.
+
+**The lead's sign-off (2026-11-30), verbatim:**
+
+> Signed off: M2-S21′ (the residue is e·z with 1 ≤ e and z = 0 or a
+> root of resPoly (upper (red inp))), hypotheses unchanged; record it
+> in the ADR as §11h with the machine-checked counterexample
+> (not_signedS21 on entry 423). Add a degenerate-settings row to the
+> checklist: statements reading a DPlace's residues or orders are tried
+> against the reparametrized place (t ↦ tᵏ). Record 423's result (3-
+> torsion over Kᵢ, orders 1 and 3, boundNF 679,536) in the build note.
+> Continue B3 under the usual triggers and the ~6,500-line checkpoint;
+> ordRedK's and resDivNF's bodies come for sign-off with the stage.
+
+**M2-S21′** (replaces Appendix A's M2-S21; Appendix A stays verbatim as signed in v3):
+
+```lean
+theorem res_root {inp : AlgInput} (hS : S2 inp) (hlen : inp.num.length ≤ inp.C.n)
+    {Ck L : Type} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L] [Differential L]
+    [Algebra Ck L] [CharZero L] (R : AlgReal inp Ck L) (p : DPlace Ck L) :
+    ∃ (e : ℕ) (z : Ck), 1 ≤ e ∧ p.res (R.gVal - g0Val R) = (e : Ck) * z ∧
+      (z = 0 ∨ cval z (resPoly (upper (red inp))) = 0)
+```
+
+What the chain reads from it is unchanged: the residues lie in `V`, the ℚ-span of the roots. §9.2 has the
+new degenerate-settings row (the reparametrized place). Proof: M1's `up_decomp`, `DPlace.cases`,
+`DPlace.res_fin`, `res_inf_y` on `red inp` (its residues are `inp`'s under `hlen`), and `rMath_map`'s
+factorization for the root.
 
 ## 12. Compile record and appendices
 
