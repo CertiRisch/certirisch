@@ -8,6 +8,9 @@ import Risch.S2b.Total
 import Risch.Spec.Tower.P11bFields
 import Risch.Run.LogStageTotal
 import Risch.Const.OfQK
+import Risch.Structure.Switch
+import Risch.QLog.Headline
+import Risch.S2b.Sound
 
 /-!
 # ADR 0051 (S2b), stage S2b-F: the concrete `ℚ` instance meets the obligations (B-S5a, B-S5b)
@@ -313,5 +316,57 @@ theorem RunParamsE.ofQ_total : RunParamsE.ofQ.TotalE checkQ := by
         rw [hn] at hy'
         exact nomatch hy'
   · exact fun T => checkQ_ne_failed T
+
+
+/-- **B-S5 (v2, H-2; decision 5). Conservativity at `ℚ` by answer kind, for the concrete
+`RunParamsE.ofQ`** (no hypothesis): on every `ℚ` tower `rischK₀E` answers the kind today's `risch`
+answers. On an irregular tower both answer `invalidTower` (the same check). On a regular one both
+are total (B-S3 with B-S5b; `risch_ne_unknown`) and sound (B-S2 with B-S5a; `risch_sound`) in a
+realization that exists (`exists_realization`), so an `integral` and a `notElementary` cannot
+meet. -/
+theorem rischK₀E_ofQ {n : ℕ} (T : Tower n) (f : Lvl n) :
+    kindK (rischK₀E RunParamsE.ofQ checkQ T f) = kindQ (Risch.risch T f) := by
+  cases hc : checkTower T with
+  | failed => exact absurd hc (checkTower_ne_failed T)
+  | relation w =>
+    have h1 : rischK₀E RunParamsE.ofQ checkQ T f = .invalidTower w.toK := by
+      unfold rischK₀E checkQ
+      beta_reduce
+      rw [hc]
+      rfl
+    have h2 : Risch.risch T f = .invalidTower w := by
+      show B1.rischW T f = _
+      unfold B1.rischW
+      rw [hc]
+    rw [h1, h2]
+    rfl
+  | regular =>
+    have hreg : IsRegularTower T := (checkTower_regular_iff T).mp hc
+    have hregK : IsRegularTowerK T := (isRegularTowerK_rat_iff T).mpr hreg
+    obtain ⟨L, _, _, _, ⟨ρ⟩⟩ := exists_realization T hreg (AlgebraicClosure ℚ)
+    have hK := rischK₀E_sound RunParamsE.ofQ checkQ RunParamsE.ofQ_sound.{0} T f ρ.toK
+    have hQ := risch_sound T f ρ
+    have hKt := rischK₀E_total RunParamsE.ofQ checkQ RunParamsE.ofQ_total
+      (fun T h => RunParamsE.ofQ_sound.{0}.check_regular T h) T f
+    have hQt := Risch.QLog.risch_ne_unknown T f
+    revert hK hQ hKt hQt
+    generalize rischK₀E RunParamsE.ofQ checkQ T f = rK
+    generalize Risch.risch T f = rQ
+    intro hK hQ hKt hQt
+    cases rK with
+    | unknown => exact absurd rfl hKt
+    | invalidTower w => exact absurd hregK hK
+    | integral c h =>
+      cases rQ with
+      | integral => rfl
+      | notElementary => exact absurd hK.anyConstants hQ
+      | unknown r => exact absurd rfl (hQt r)
+      | invalidTower w => exact absurd hreg hQ
+    | notElementary =>
+      cases rQ with
+      | integral c h => exact absurd hQ.anyConstants hK
+      | notElementary => rfl
+      | unknown r => exact absurd rfl (hQt r)
+      | invalidTower w => exact absurd hreg hQ
 
 end Risch.S2b
