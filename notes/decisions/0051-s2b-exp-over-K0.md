@@ -3455,3 +3455,50 @@ statement and is read by the statement-check generator.
   Checkpoint 4,000 (the lower end), trigger 7,100 (the upper end).
 - **S2b-E2: B-S6, B-S7** (`SoundE`/`TotalE` for `dyn`, with N4 and the stated lemma
   `weakNormEvForGK_r0_eval_zero`). Its estimate and trigger are made when E1 lands.
+
+**Stopped at the start of B1 over `K₀` (2026-12-01): today's B1 argument does not carry over to `K₀`
+by re-typing.** Decision (B)'s plan (integrateWithK through `runXE (dynOrc orc)`, `b1AtK` by level)
+stands. The B1 core it feeds, `b1Core`/`b1Target` with its proofs `b1_system`,
+`b1_no_of_spanQ_none`, `b1_no_of_m_not_int`, depends on facts that hold over `ℚ` and fail over
+`K₀`:
+
+1. **Certificates over `K₀` have no explicit logs.**
+   - `b1Core` answers `undecided` when either certificate has root sums (`cη.roots ≠ []`).
+   - Over `K₀`, `dyn`'s stages use `FactorProducer.dyn`, whose `roots` is `fun _ => []` (Q4: no
+     root finder over `K₀`). So every log term of the run's certificates is a root sum, including
+     degree-1 ones (`z − r`, `r ∈ K₀`).
+   - `b1CoreK` as a re-type would be `undecided` on almost every input, and `rdeDynK` would err
+     where `TotalE.rdeE_ok` says it decides.
+   - Today over `ℚ`, `fastRationalRoots` turns rational residues into logs, and root sums are only
+     the irreducible factors of degree ≥ 2.
+   - The repair is to read degree-1 root sums as logs. It is a definitional choice in `b1CoreK`'s
+     input.
+2. **Log coefficients over `K₀` are in `K₀`, not `ℚ`.**
+   - Today, `b1_system` turns `α = mη + Dz/z` into the `ℚ`-system
+     `vα − m·vη + Σ rᵢθᵢ = q` through `radical_of_sumLogs`, which clears *rational* coefficients
+     into a radical, then `structure_radical`.
+   - Over `ℚ(c)`, `η`'s and `α`'s certificates carry `K₀` coefficients (`c·log u`), and this step
+     has no counterpart.
+   - A `K₀` form must split the coefficients along a `ℚ`-basis of their span (`ConstSpan`'s
+     frame). It must then show that the components outside the rational one cancel separately
+     (an independence argument of the kind K1 over `K₀` needs for `IsK₀LogForm`). That is new
+     mathematics, not a re-type.
+3. **The constant offset is in `K₀`.**
+   - `b1Target`'s family ends in `1`, so `spanQ` absorbs a rational constant `q`, which the
+     structure theorem over `ℚ` supplies. Over `K₀` the offset is a constant of the level, any
+     element of `K₀`, and `spanQS` with `ℚ` coefficients cannot represent a non-rational one.
+   - A derivative form (`spanQS` on `D` of the family without `1`, against `D vα`) removes the
+     offset. It changes `b1TargetK` from item 6's "`b1Target` with `spanQS`, pin `rfl`" to a pin
+     proved where the solution is unique.
+
+**Options:**
+- **(B1) A timeboxed spike on B1 over `K₀`'s mathematics, before any body.** It would cover the
+  `K₀` system (items 2–3), its soundness and completeness on paper and then in a scratch file, and
+  the degree-1 reading (item 1). It is to be reported with an estimate, and could be done together
+  with K1 over `K₀`, whose independence argument it shares.
+- **(B2) B1 over `K₀` only where the certificates' log coefficients are rational**, `undecided`
+  (so `rdeDynK` errs) elsewhere. `TotalE.rdeE_ok` is then false over `K₀` with non-rational
+  residues, so B-S7 would need a hypothesis (a signed-statement change), and C-S2's completeness
+  would shrink accordingly.
+
+I recommend (B1), timeboxed, together with K1 over `K₀`'s independence argument.
