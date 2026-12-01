@@ -924,6 +924,294 @@ binders, after `us`, now read
 needed (`hu` forces the coordinate to `0` and the coefficient is `0`; covered by M2-S17's proof, which takes no
 hypothesis on `gs`); the exponent `k` ranges over `[0, deg Rᵢ)` and `k = 0` is the constant coordinate (no division).
 
+### 11j. Amendment at B4 (draft, 2026-12-01): the R-B prime by direct checks (`boundNF` in the existence proof only)
+
+**Status: draft, for the lead's sign-off before building.** The lead (2026-12-01), verbatim:
+
+> Confirmed: powResMod's fast version (@[csimp] powResMod_eq_fast,
+> proved equal to the scan), on the same terms as simpleRootMod's.
+> boundNF: draft option 3 as an ADR 0058 part B amendment (§11j): the
+> R-B prime search tests each candidate's conditions directly, starting
+> from M1's small bounds, with boundNF appearing only in the existence
+> proof (M2-S22a/S23 restated accordingly; M2-D24's role changed). Give
+> the Lean texts, run the degenerate-settings rows (including the
+> zero-multiplier row), and measure the expected primes and stage times
+> on 1602, 1618 and 3830; stop for my sign-off before building it. The
+> B4 bodies and pins, with RootModFast and both @[csimp] lemmas, come
+> for sign-off with B5.
+
+**Why.** At B4's compiled T11 (build note `notes/2026-12-01-adr58b-b4-build.md`), `boundNF` (M2-D24) reached
+4.4·10¹⁶ on 1.1.2.4:1618. 97–99% of it on the large cases is `P.lower`, the residue field's defining polynomial, a pure
+radical `ρⁿ = −a/b` with large `a`, `b`. The run's prime is the first R-B prime past it.
+
+**What `boundNF` is for.** Its only consumer is M2-S23 (`hint_sepRed_of_boundNF`). The proof (B3,
+`Risch/AlgC/M2/RB/BoundNF.lean`) uses `boundNF < R.p` for exactly one fact: every polynomial in `boundNF`'s list is
+`polyIntK R`. To get there it goes through `pInt` of every coordinate and of `P.lower` (`pIntK_of_coords`). The rest of
+the proof (separability of `Π π` mod `p`, the Bézout pairs reduced) takes only that fact. The other texts consumed at
+the run's prime take no size hypothesis on `p`: `ordRedK_sound`/`complete` (`Fact R.p.Prime`, `Realizes`, `goodRed5K`,
+`HintK`, `SepRedK`, `ordFuel R.p ≤ fuel`) and `torsion_iff_red_bK` (TD-S: also `pIntK x₀`, `pUnitK y₀`,
+`leftInvPK`, from M2-S22b).
+
+**The amendment.**
+- **M2-D24a `polysNF` (new):** the list `boundNF` reads, without `P`'s modulus.
+- **M2-D24b `checkNF` (new):** `polyIntK R` on every element of the list, computed at the candidate prime.
+- **M2-D15d/D15e (new):** M2-D15/D15b's tests `&&` `checkNF (nfAt P p) s fK`.
+- **M2-S23 restated** (`hint_sepRed_of_checkNF`): M2-S23's binders with `hp : boundNF P s f < R.p` replaced by
+  `hck : checkNF R s f = true`. Its proof is B3's from `hpoly` on.
+- **M2-S23a (new; existence only):** past `boundNF`, a service prime passes `checkNF`. This is B3's first half, with
+  `σ` from `nfAt_realizes`.
+- **M2-S22c/S22d (new):** the checked tests' primes exist past every `B`: M2-S22/S22a at `max B (boundNF …)`, then
+  M2-S23a. `boundNF` appears only here.
+- **M2-S22e (new):** M2-S22b for the checked search, its conclusion with `checkNF (nfAt P p) s fK = true` added.
+- **M2-D2c `primeRBS` (S5's body, for sign-off with B4/B5):** `primeRB` with the checked tests and `B₀ = 0`.
+- **M2-D24's role changed:** `boundNF` keeps its text, and the run no longer computes it.
+
+Choices to confirm:
+
+1. **Starting point `B₀ = 0`**, not "M1's small bounds" literally. M1's `max (witBound s) (sepBound s T)` reads a
+   ℚ-support; over `Kᵢ` its role (integrality and separation of the support's data) is exactly what `checkNF` now tests.
+   Every other condition is in M2-D15's test (prime, `p ≡ 1 mod n`, `p ≠ 2`, `goodRed5`, the base point, the Taylor
+   left inverses, the degree-1 test). No consumer needs more.
+2. **M2-S22 and M2-S22a are kept verbatim**, as the base-test existence lemmas that S22c/S22d use. They are not
+   restated: S22 is proved (B3) and pinned, and S22a is B5's.
+   - The restated existence facts the run uses are S22c/S22d.
+   - M2-S22b likewise stays (proved, pinned), and S22e is its checked form.
+   - If you prefer S22a itself restated (one text instead of S22a + S22d), B5 proves the restated one through the same
+     two steps.
+
+**Lean texts** (compiled against `adr58b-b4` 9f768fa6 with `Risch` imported; every text elaborates, `sorry` bodies
+only):
+
+```lean
+/-- **M2-D24a (new, §11j). The polynomials `HintK` and `SepRedK` read**: `Π π`, the Bézout pair of
+`Π π, (Π π)′`, and per fibre `π`, its Bézout pair with `f`, and each place's `μ`, `α`, `y₀` (the list
+`boundNF` reads, without `P`'s modulus). -/
+def polysNF {K : Type} [Field K] [DecidableEq K] {W : Type} (s : WSuppK K W) (f : Poly K) :
+    List (Poly K) :=
+  let Pp := piProdK s
+  let bz := CPolynomial.normXgcd Pp (CPolynomial.derivative Pp) 0
+  [Pp, bz.2.1, bz.2.2] ++ (s.fins.flatMap fun fw =>
+    let bz' := CPolynomial.normXgcd fw.π f 0
+    [fw.π, bz'.2.1, bz'.2.2] ++ fw.places.flatMap fun w => [w.μ, w.α, lget w.ys 0])
+
+/-- **M2-D24b (new, §11j). The direct check at a degree-1 prime `R`**: every listed polynomial is
+`R`-integral. Computed from the support and `f` at the candidate prime (rule 9c). -/
+def checkNF {K : Type} [Field K] [DecidableEq K] {W : Type} (R : DegOnePrime K) (s : WSuppK K W)
+    (f : Poly K) : Bool :=
+  (polysNF s f).all (polyIntK R)
+
+/-- **M2-D15d (new, §11j).** With a rational base point: M2-D15's test and the direct check at the
+service's prime `nfAt P p`. -/
+def primeOKRBS (P : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible P.poly)] {W : Type}
+    (s : WSuppK (NF P) W) (fK : Poly (NF P)) (n : ℕ) (f : PQ) (gw : GoodW) (x₀ y₀ : ℚ) (p : ℕ) : Bool :=
+  primeOKRB P n f gw x₀ y₀ p && checkNF (nfAt P p) s fK
+
+/-- **M2-D15e (new, §11j).** Without a rational base point: M2-D15b's test and the direct check. -/
+def primeOKRBAS (P : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible P.poly)] {W : Type}
+    (s : WSuppK (NF P) W) (fK : Poly (NF P)) (n : ℕ) (f : PQ) (gw : GoodW) (x₀ : ℤ) (p : ℕ) : Bool :=
+  primeOKRBA P n f gw x₀ p && checkNF (nfAt P p) s fK
+
+/-- **M2-S23 (amended, §11j): `HintK` and `SepRedK` from the direct check.** M2-S23's binders, with
+`hp : boundNF P s f < R.p` replaced by `hck`. -/
+theorem hint_sepRed_of_checkNF (P : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible P.poly)]
+    {W : Type} [Inhabited W] (S : IrrCertSystem (NF P) W) (C : Curve (NF P))
+    [Fact (Irreducible C.toPolyK)] (C₀ : Curve) (hS : superM1 C₀ = true) (hC : C = C₀.baseChange (NF P))
+    (f : Poly (NF P)) (hf : Risch.GC.K.superF C = some f)
+    (gw : Risch.GC.K.GoodWK (NF P)) (B : Risch.GC.OrderBasis (NF P)) (mc : Risch.GC.MaxCert (NF P))
+    (Bi : Risch.GC.OrderBasis (NF P)) (mci : Risch.GC.MaxCert (NF P))
+    (s : Risch.GC.K.WSuppK (NF P) W) (hs : Risch.GC.K.SuppFacts S C B mc Bi mci s)
+    (R : Risch.GC.K.DegOnePrime (NF P)) [Fact R.p.Prime] (σ : NF P →+* ℚ_[R.p]) (hR : R.Realizes σ)
+    (hp5 : Risch.GC.K.goodRed5K R C.n f gw = true) (hck : checkNF R s f = true) :
+    HintK R s ∧ SepRedK R σ s f := by
+  sorry
+
+/-- **M2-S23a (new, §11j; existence only). Past `boundNF`, a service prime passes the check.** -/
+theorem checkNF_of_boundNF (P : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible P.poly)]
+    {W : Type} (s : WSuppK (NF P) W) (f : Poly (NF P)) (p : ℕ)
+    (hdeg : isDegOnePrime P 1 p = true) (hp : boundNF P s f < p) :
+    checkNF (nfAt P p) s f = true := by
+  sorry
+
+/-- **M2-S22c (new, §11j). R-B primes with the check exist past every bound** (base point): M2-S22 at
+`max B (boundNF P s fK)` and M2-S23a. -/
+theorem exists_primeOKRBS (P : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible P.poly)]
+    {W : Type} (s : WSuppK (NF P) W) (fK : Poly (NF P))
+    (C : Curve) (h : superM1 C = true) (f : PQ) (hf : Risch.G5.superF C = some f) (gw : GoodW)
+    (hgw : gw.s * f + gw.t * CPolynomial.derivative f = 1) (x₀ y₀ : ℚ)
+    (hA : basePt C = some (x₀, y₀)) (B : ℕ) :
+    ∃ p, B < p ∧ primeOKRBS P s fK C.n f gw x₀ y₀ p = true := by
+  sorry
+
+/-- **M2-S22d (new, §11j; D1, B5).** Without a base point: M2-S22a at `max B (boundNF P s fK)` and
+M2-S23a. -/
+theorem exists_primeOKRBAS (P : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible P.poly)]
+    {W : Type} (s : WSuppK (NF P) W) (fK : Poly (NF P))
+    (C : Curve) (h : superM1 C = true) (f : PQ) (hf : Risch.G5.superF C = some f) (gw : GoodW)
+    (hgw : gw.s * f + gw.t * CPolynomial.derivative f = 1) (x₀ : ℤ)
+    (hx : nonWeierA C.n f x₀ = true) (B : ℕ) :
+    ∃ p, B < p ∧ primeOKRBAS P s fK C.n f gw x₀ p = true := by
+  sorry
+
+/-- **M2-S22e (new, §11j; M2-S22b for the checked search).** An answer of the search with
+`primeOKRBS` gives M2-S22b's conclusions and the check at `nfAt P p`. -/
+theorem primeOfRBS_spec (P : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible P.poly)]
+    {W : Type} (s : WSuppK (NF P) W) (fK : Poly (NF P))
+    (C : Curve) (h : superM1 C = true) (f : PQ) (hf : Risch.G5.superF C = some f) (gw : GoodW)
+    (hgw : gw.s * f + gw.t * CPolynomial.derivative f = 1) (x₀ y₀ : ℚ)
+    (hA : basePt C = some (x₀, y₀)) (B fuel p : ℕ)
+    (hp : primeOfRB (primeOKRBS P s fK C.n f gw x₀ y₀) B fuel = some p) :
+    B < p ∧ p.Prime ∧ primeOKB C.n f gw x₀ y₀ p = true ∧ Risch.GC.K.isDegOnePrime P 1 p = true ∧
+    checkNF (nfAt P p) s fK = true ∧
+    ∀ [hpr : Fact p.Prime],
+      letI : Fact (Risch.GC.K.nfAt P p).p.Prime := hpr
+      ∃ σ : NF P →+* ℚ_[(Risch.GC.K.nfAt P p).p], (Risch.GC.K.nfAt P p).Realizes σ ∧
+        Risch.GC.K.goodRed5K (Risch.GC.K.nfAt P p) C.n (CPolynomial.mapRingHom (Rat.castHom (NF P)) f)
+          ⟨(CPolynomial.mapRingHom (Rat.castHom (NF P)) gw.s), (CPolynomial.mapRingHom (Rat.castHom (NF P)) gw.t)⟩ = true ∧
+        Risch.GC.K.pIntK (Risch.GC.K.nfAt P p) (x₀ : NF P) = true ∧
+        Risch.GC.K.pUnitK (Risch.GC.K.nfAt P p) (y₀ : NF P) = true ∧
+        ∀ d, 1 ≤ d → d ≤ supGenus C.n f.natDegree →
+          ∃ L, Risch.GC.K.leftInvPK (Risch.GC.K.nfAt P p) L
+            (Risch.GC.K.taylorMK C.n (CPolynomial.mapRingHom (Rat.castHom (NF P)) f) (x₀ : NF P) (y₀ : NF P) d) d = true := by
+  sorry
+
+/-- **M2-D2c (amended body, §11j; S5's, for sign-off with B4/B5). The R-B prime**: the least prime
+`p ≥ 1` (search from `B₀ = 0`) passing the checked test. -/
+def primeRBS (P : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible P.poly)] {W : Type}
+    (s : WSuppK (NF P) W) (fK : Poly (NF P)) (C : Curve)
+    (h : superM1 C = true) (f : PQ) (hf : Risch.G5.superF C = some f) : ℕ :=
+  match hA : basePt C with
+  | some (x₀, y₀) =>
+    primeRunRB (primeOKRBS P s fK C.n f (gwOf f) x₀ y₀) 0 (by
+      obtain ⟨p, hBp, hp⟩ := exists_primeOKRBS P s fK C h f hf (gwOf f) (gwOf_bezout h hf) x₀ y₀ hA 0
+      exact exists_offset hBp hp)
+  | none =>
+    let x₀ := x0A C f (exists_nonWeierA C h f hf)
+    primeRunRB (primeOKRBAS P s fK C.n f (gwOf f) x₀) 0 (by
+      obtain ⟨p, hBp, hp⟩ := exists_primeOKRBAS P s fK C h f hf (gwOf f) (gwOf_bezout h hf) x₀
+        (nonWeierA_x0A h hf) 0
+      exact exists_offset hBp hp)
+```
+
+**Unchanged:** M2-D15, D15b, D15c, D21 (`HintK`), D22 (`SepRedK`), D24 (`boundNF`, text), M2-S22, S22a, S22b, and every
+consumer (`ordRedK_*`, `torsion_iff_red_bK`). `hint_sepRed_of_boundNF` (old M2-S23) becomes a corollary (M2-S23a then
+M2-S23 restated) and may be kept, as B3 proved and pinned it.
+
+**Rule 9c.** `checkNF`'s inputs are the run's own support `r.2.1` (from `resDivNFC`), `fK` (the input's `f` cast) and
+the candidate prime; nothing is supplied.
+
+**Degenerate-settings rows** (each new or amended text; machine-checked rows marked ✓, draft tests
+`~/scratch/adr58b4/amendJ/TestsJ.lean`):
+
+| text | setting | result |
+|---|---|---|
+| D24a/D24b | empty support (no fibres) | list `[1, s, t]` for `(1, 0)`; passes at every service prime of `ℚ(i)` ✓ |
+| D24b | zero witness (`μ = 0`) | integral, passes ✓; harmless, M2-S23 takes `SuppFacts` |
+| D24b | a fibre `π = X − 1/5` | refused at 5, passed at 13 ✓ (honest negative/positive control) |
+| D24b | a place `μ = X − i/13` (second coordinate) | refused at 13, passed at 5 ✓ |
+| D24b | `R` at `p = 0` or `1` | not a service prime (`isDegOnePrime` refuses) ✓; D15d/D15e test `primeOKRB` first, M2-S23 takes `Fact R.p.Prime` |
+| **zero row** M2-S23 restated | `R.p = 0` | excluded by `[Fact R.p.Prime]`; `C.n = 0` excluded by `superM1 C₀` and `hC` |
+| **zero row** M2-S23a | `p = 0` | `isDegOnePrime P 1 0 = false` (hypothesis false) ✓; `boundNF < 0` impossible |
+| **zero row** S22c/S22d | `B = 0` (the run's start) | the claim is `∃ p > 0`; proof at `max 0 (boundNF …)` |
+| **zero row** S22c/S22d | `gw = 0` | excluded by `hgw` (`0 = 1`) |
+| **zero row** S22c/S22d | `x₀ = 0` (S22d) | allowed when `nonWeierA … 0`; no division by `x₀` |
+| **zero row** S22e | `fuel = 0` | `primeOfRB _ _ 0 = none`, hypothesis false ✓ |
+| **zero row** S22e | `B = 0` | answer `≥ 1`; `1` fails the prime test; with `ℚ(i)` and the `π = X − 1/5` support the search from 0 answers 13 ✓ |
+| **zero row** D2c | `B₀ = 0` | as S22e's row; the measured primes below |
+| char `p`, zero derivation | n/a | the texts are over `NF P` (characteristic 0); no derivation |
+| call-site generality | `s` any support, `fK` any polynomial in D15d/D15e and S22c/S22d | holds: M2-S23a needs no hypothesis on `s`, `f` |
+
+Draft tests (`TestsJ.lean`, compiled with the texts):
+
+```lean
+-- §11j's tests (draft; appended to Draft.lean for the compile)
+namespace Risch.AlgC.M2.TestJ
+
+open CompPoly Risch.GC Risch.GC.K Risch.NumField Risch.AlgC.M2
+
+def miT : PQ := Risch.GC.ofList [1, 0, 1]
+theorem miT_d : 2 ≤ miT.natDegree := by native_decide
+abbrev PiT : CompPoly.Extension.ExtensionParams ℚ := Risch.NumField.nfParams miT miT_d
+instance : Fact (Irreducible PiT.poly) :=
+  Risch.NumField.fact_irreducible_of_checkIrrZ miT miT_d (Risch.AlgC.zcertOf miT) (by native_decide)
+
+abbrev KT := NF PiT
+def cK (q : ℚ) : KT := (q : KT)
+def iK : KT := NF.ofCoord fun j => if (j : ℕ) = 1 then 1 else 0
+def fT : Poly KT := CPolynomial.X ^ 3 + CPolynomial.C 1
+def place (μ : Poly KT) : PlaceWK KT Unit :=
+  ⟨(), μ, (), CPolynomial.X, 1, 1, 1, [1], 0, 0, 1, [], []⟩
+def fib (π : Poly KT) (pl : List (PlaceWK KT Unit)) : FibreWK KT Unit := ⟨π, pl, []⟩
+def supp (fs : List (FibreWK KT Unit)) : WSuppK KT Unit := ⟨fs, fib 1 []⟩
+
+-- service primes of ℚ(i) (p ≡ 1 mod 4); 0 and 1 are not (zero-multiplier row: `p = 0`)
+#guard (List.range 30).filter (isDegOnePrime PiT 1) == [5, 13, 17, 29]
+
+-- degenerate: the empty support passes at every service prime (its list is `[1, s, t]` of `(1, 0)`)
+#guard [5, 13, 17, 29].all fun p => checkNF (nfAt PiT p) (supp []) fT
+-- honest: `π = X − 1/5`'s denominators are read: refused at 5, passed at 13
+def sπ := supp [fib (CPolynomial.X - CPolynomial.C (cK (1/5))) []]
+#guard !checkNF (nfAt PiT 5) sπ fT
+#guard checkNF (nfAt PiT 13) sπ fT
+-- a place's `μ` with coordinate `i/13` (the second coordinate) is read: refused at 13, passed at 5
+def sμ := supp [fib CPolynomial.X [place (CPolynomial.X - CPolynomial.C (iK * cK (1/13)))]]
+#guard !checkNF (nfAt PiT 13) sμ fT
+#guard checkNF (nfAt PiT 5) sμ fT
+-- zero witnesses (`μ = 0`): integral, harmless (M2-S23 takes `SuppFacts`, which constrains them)
+#guard checkNF (nfAt PiT 5) (supp [fib CPolynomial.X [place 0]]) fT
+-- the list's shape on one fibre with no places: `Π π`, its Bézout pair, `π`, `π`'s Bézout pair with `f`
+def sB := supp [fib (CPolynomial.X - CPolynomial.C (cK 2)) []]
+#guard (polysNF sB fT).length == 6
+
+-- zero-multiplier row: the search with `fuel = 0` answers nothing (S22e's hypothesis is then false)
+#guard primeOfRB (fun _ => true) 0 0 == none
+-- `B = 0` (the run's start): the least passing `p ≥ 1`; `1` is never a prime of the test
+#guard primeOfRB (fun p => isDegOnePrime PiT 1 p && checkNF (nfAt PiT p) sπ fT) 0 40 == some 13
+
+end Risch.AlgC.M2.TestJ
+```
+
+**Mutants of `polysNF`** (scratch `MutJ.lean`): places dropped accepts the `μ = X − i/13` support at 13, and the
+fibres' `π` dropped accepts `π = X − 1/5` at 5 (both `true`); the corresponding guards catch each.
+
+**Measured** (compiled `t11b4s` with the checked search from 2, gate lock, B4's branch with both `@[csimp]` fixes;
+`~/scratch/adr58b4/t11b4/smallp*.out`):
+
+| entry | `boundNF` prime | checked prime | `checkNF` rejections before it | orders (`ordRedK`) | answer | wall (before → checked) |
+|---|---|---|---|---|---|---|
+| 1.1.2.4:1602 | 26,954,071 | **31** | none | same (`1,1,1,1,3,1`) | `notElementary` | 543 s → 543 s |
+| 1.1.2.4:1618 | 44,280,144,558,678,289 | **31** | none | same | `notElementary` | 717 s → 708 s |
+| 1.2.1.2:3830 | 2,718,034,057 | **73** | none | same | `notElementary` | 2.0 s → 2.1 s |
+| 1.1.3.4:423 | 685,717 | **31** | none | same | `integral` (3) | 299 s → 282 s |
+| 1.1.2.4:1612 (factors 2, 3) | 3,271; 1,105,200,463 | **7; 31** | none | same | `integral` (4) | 23 s → 24 s |
+
+- Stage times at the checked prime are those of the `boundNF` prime, except the prime search (≤ 33 ms) and
+  `ordRedK`: 1618's 213–225 ms per coordinate becomes 4–13 ms. The run's time is in `supportNK`, `prinOfK` and
+  `remBlocks`, which do not depend on `p`.
+- **Known debt 15's practical case answers at the checked prime.** At `p` 5–29, `#J(𝔽_p)` is small, so `ordSearch`
+  stops early.
+
+| entry | `boundNF` prime | checked prime | order of coordinate 1 | `prinOfK` | expected answer | wall (900 s timeout before) |
+|---|---|---|---|---|---|---|
+| 1.3.2:45 | 3,301 | 19 | 3 | `false` | `notElementary` | 0.5 s |
+| 1.3.2:46 | 3,301 | 29 | 15 | `false` | `notElementary` | 4.6 s |
+| 1.3.2:311 | 2,767 | 5 | 3 | `false` | `notElementary` | 0.5 s |
+| 1.3.2:312 | 3,301 | 19 | 3 | `false` | `notElementary` | 0.5 s |
+| 1.3.2:313 | 3,301 | 29 | 15 | `false` | `notElementary` | 4.6 s |
+| 1.3.2:314 | 2,789 | 5 | 3 | `false` | `notElementary` | 0.5 s |
+
+  (`notPrin` on a coordinate makes `rbBranch2` answer `notElementary`. The stage exe prints the later stages
+  regardless, so the answer is read from `prinOfK`. All six are Rubi `special`. The compiled `integrateM2` is to be
+  re-run once built.) With the amendment, the corpus would answer 63 of 63. Known debt 15's worst case (a non-torsion
+  class whose smallest admissible prime is large) stays, and the planned ADR still addresses it.
+
+**Compile record:** `cat Draft.lean TestsJ.lean > All.lean; lake env lean -DautoImplicit=false All.lean` in
+`~/scratch/wt-adr58b4` (9f768fa6) under `MemoryMax=16G`: exit 0, warnings only `declaration uses 'sorry'` (the seven
+texts' bodies: M2-S23 restated, S23a, S22c, S22d, S22e; `primeRBS`'s existence proofs use S22c/S22d), every `#guard`
+passes.
+
+**Build estimate:** M2-S23 restated and S23a are a split of B3's proof (≈ 60 lines moved); S22c ≈ 15; S22e ≈ 40 (as
+S22b); D15d/D15e, `primeRBS`, `rbFactor`'s two lines, pins and tests ≈ 150. S22d is B5's (with S22a). ≈ 250–350 lines.
+
 ## 12. Compile record and appendices
 
 **Compile** (v3, 2026-11-30): `cat AppA.lean TestsAll.lean > All.lean; lake env lean All.lean` in
