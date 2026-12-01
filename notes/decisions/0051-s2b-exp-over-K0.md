@@ -2862,3 +2862,16 @@ B-S5d/e moved to S2b-E (the lead).
 > rejected, 2 honest accepted); the fullsuite.sh/ci.yml lines and
 > lemma-map row RISCH-0051-1. Gate s2b-f, then start S2b-A under its
 > trigger and checkpoint.
+
+### Build: S2b-A stopped at its trigger (2026-12-01)
+
+Branch `s2b-a` (from `s2b-f`), `815f4592`. Part A is in `Risch/S2b/Int.lean`, with no `sorry`: A-S1
+`spanToRat_lawful`, A-S3 `noPosIntRootK_iff`, A-S3b `noPosIntRootK_ofQ` proved (with Lemma II and A-S4
+as drafted); `ExpOps.span` (B-D10, deferred from S2b-F) added to `Ops.lean`. **The running total, 452
+lines (`git diff --stat` from `s2b-f`), crosses the trigger 380.** About 225 of them are the draft's
+Part A text moved verbatim (definitions, Lemma II's proofs, A-S4); the new proofs are A-S1 about 95
+(`frame_pair`, `frame_pair_inj`, `frame_one_ne`), A-S3 about 125 (`natRoot_le_cauchyBound`,
+`coeffFam_eq`, `coordPolys_toPoly`), A-S3b 5, `ExpOps.span` 7. The checkpoint (170) was passed when
+the draft's text was moved in, without the re-estimate it calls for (a slip). Remaining: Part A's tests
+(the draft's `TestsA`, ~80 lines), Part A's pins in `Test/S2bStatements.lean` and perturbations
+(~140), a lemma-map row: projected total ~670–720.
