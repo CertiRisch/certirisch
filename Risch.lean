@@ -1270,6 +1270,7 @@ import Risch.AlgC.M2.RB.LogBlocks
 import Risch.AlgC.M2.RB.Run2Eq
 import Risch.AlgC.M2.RB.RemEval
 import Risch.AlgC.M2.RB.RemNorm
+import Risch.AlgC.M2.RB.RemTerm
 
 /-!
 # Risch: a verified integration procedure
