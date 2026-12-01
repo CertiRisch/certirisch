@@ -3293,3 +3293,52 @@ companion. It is reached by `liNonLogK` at a log level above an exp level (Limit
 goes through `paramPrimX`). So `liNonLogK`'s `TotalE` field will need a `paramPrimXK` taking `ops`
 too, written beside today's with an `rfl`-style pin. I will do it with `liNonLogK` unless the lead
 says otherwise.
+
+**The lead's decision (2026-12-01), verbatim:**
+
+> Confirmed: posIntRoots' lawfulness with completeness for g(0) ≠ 0 and
+> unconditional soundness; add a stated lemma that the weak
+> normalizer's r₀ has nonzero constant term, used in B-S7's proof.
+> paramPrimXK taking ops, written together with liNonLogK: approved.
+> Before the gate: update the statement generator's source to include
+> the B-D10 amendment, and check that regenerating
+> Test/S2bStatements.lean reproduces the hand-edited file byte for byte.
+> The trust-base items (the pins, the 39-control script, lemma-map row
+> RISCH-0051-3) come for sign-off at the gate. Continue with rdeDynK.
+
+**The stated lemma (B-S7's, N4): the weak normalizer's `r₀` has a nonzero constant term.** It is
+added to B-S7's goals, and proved there with the `K₀` form of today's `Good`. Today's proof is
+`Good.eval_zero`: a root `0` of `r₀` would make `a` and `d₁` not coprime, against `Good.cop`. The
+fields it uses (`cop`, `res`, `rsc`) do not involve the reader. The reader enters only through
+`r₀ = monic(gk.g)` read into `K₀`; a failed read gives `r₀ = 1`.
+
+```lean
+theorem weakNormEvForGK_r0_eval_zero [FastResultant K] (ι : K₀ →+* K) (ops : ExpOps K₀ K)
+    (hlift : ops.liftP = CompPoly.CPolynomial.mapRingHom ι)
+    (hread : ∀ (R : Poly K) (r : Poly K₀), ops.readMonic R = some r →
+      ops.liftP r = CompPoly.CPolynomial.C R.leadingCoeff⁻¹ * R)
+    (tp : Poly K) (split : Poly K → SplitEvX K)
+    (hsplit : ∀ d : Poly K, d ≠ 0 → (split d).check tp d = true) (f : Frac K) :
+    (CompPoly.CPolynomial.toPoly (weakNormEvForGK ops tp split f).r₀).eval 0 ≠ 0
+```
+
+Its use is `ExpOps.PosIntRootsLawful.complete`'s precondition for `dyn`'s `ExpOps.span`, in
+`TotalE.rdeE_ok`.
+
+**The statement generator updated; regeneration is byte-identical (2026-12-01).** The generator
+`~/scratch/adr51/s2bf/stmt/gen.py` (outside the repository; its previous version is kept as
+`gen.py.s2ba`) now:
+- reads the worktree `wt-s2be`, and B-D10's definitions from `OpsCore.lean`;
+- reads the amendment's signed theorem statements from the new
+  `notes/decisions/0051-draft/v3.4/AmendD10.lean`, beside the v3.4 draft it already reads;
+- emits the amendment's section (the comment, the `posIntRootsQ`/`posIntRootsK` pins, the
+  `PosIntRootsLawful` structure, the two theorems) after the definitions, and the `PosIntRoots`
+  import.
+
+`python3 gen.py <out>; cmp <out> Test/S2bStatements.lean`: byte-identical (755 lines).
+Negative control: with `ExpOps.ofQ_lawful` weakened in `AmendD10.lean` (`∨ True`), the regenerated
+file differs; with the source restored, it is byte-identical again.
+
+The generator is not in the repository, so the check cannot be repeated from a checkout. I propose
+committing it as `scripts/gen_s2b_statements.py` (a trust-base script), with the gate's sign-off
+items.
