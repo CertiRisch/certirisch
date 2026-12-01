@@ -1262,6 +1262,13 @@ import Risch.AlgC.M2.RB.DescKConst
 import Risch.AlgC.M2.RB.DescKMain
 import Risch.AlgC.M2.RB.TorsionK
 import Risch.AlgC.M2.RB.ResListedK
+import Risch.S2b.Run
+import Risch.S2b.OfQ
+import Risch.S2b.Ops
+import Risch.S2b.Log
+import Risch.S2b.Total
+import Risch.S2b.Sound
+import Risch.S2b.OfQSound
 
 /-!
 # Risch: a verified integration procedure

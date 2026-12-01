@@ -1316,9 +1316,9 @@ rest of the stage, and stop if the projection passes the trigger.
 
 | order | stage | content | raw | trigger |
 |---|---|---|---|---|
-| 1 | **S2b-F** framework | as v2: Part B's definitions, B-S2–B-S4, `ofQ`, B-S5 and B-S5a–c, the measured `ℚ` comparison; **+ B-S5d/e's statements' proofs at decided answers** (+150–300) | 1,300–2,700 | 2,700 |
+| 1 | **S2b-F** framework | as v2: Part B's definitions, B-S2–B-S4, `ofQ`, B-S5 and B-S5a–c, the measured `ℚ` comparison; ~~+ B-S5d/e's statements' proofs at decided answers~~ (moved to S2b-E with `liNonLogK`, `rdeDynK`: the lead, 2026-12-01) | 1,300–2,700 | ~~2,700~~ **3,200** (the stage's single raise, the lead 2026-12-01) |
 | 2 | **S2b-A** Part A integrality | as v2 | 170–380 | 380 |
-| 3 | **S2b-E** the exp run (**now before S2b-M**) | as v2 (`expLogStageK`, `rdeDynK`, N4, B1 over `K₀`, K1 over `K₀`, the re-typed drivers and pins; B-S6, B-S7's exp fields); **+ `liNonLogK`'s body and its `SoundE`/`TotalE` fields** (moved from S2b-M, 600–1,500); **+ `isK₀LogForm_not_c1`** (residue lemmas, 100–250) | 2,300–6,050 | 6,050; K1 alone 1,750 (incl. the non-membership proof) |
+| 3 | **S2b-E** the exp run (**now before S2b-M**) | as v2 (`expLogStageK`, `rdeDynK`, N4, B1 over `K₀`, K1 over `K₀`, the re-typed drivers and pins; B-S6, B-S7's exp fields); **+ `liNonLogK`'s body and its `SoundE`/`TotalE` fields** (moved from S2b-M, 600–1,500); **+ `isK₀LogForm_not_c1`** (residue lemmas, 100–250); **+ B-S5d/e's proofs** (`liNonLogK_ofQ`, `rdeDynK_ofQ`, with their bodies; moved from S2b-F, the lead 2026-12-01) | 2,300–6,050 | 6,050; K1 alone 1,750 (incl. the non-membership proof) |
 | 4 | **S2b-M** mixed towers | **only** the generalization of ADR 0039's `IsLogTower`-only lemmas (`logStageK_dyn_ok`, `paramAnsK_spec`, `ofFP_stage_no`, `Sound`/`Total`'s log fields) to mixed towers; `dyn.stage := PD.stage` above exp levels (proofs only; the review's P1/P2) | 400–1,000 | 1,000 |
 | 5 | **S2b-R** the relation route's soundness | C-S4 (`relCert_sound`, with N-5's `hE`), C-S5 (`kummer_elem_iff`; the review: immediate for `HasElementaryIntegralAnyConstants` since `ElementaryTower` admits algebraic steps), C-D16's lemma (a `σ_j`-free tower gives a differential subfield), the remaining-ledger check's use; C-S7's `ranRel` branch | 900–2,000 | 2,000 |
 | 6 | **S2b-W** the witness route | as v2 (`WitExt`'s construction, the transfers down); **+ `zrDyn`** (the builder re-run with `σᵢ ↦ 0`, 300–700), re-running the CE2 stand-in guard | 1,300–3,200 | 3,200 |
@@ -2788,3 +2788,77 @@ change (ADR 0055: the pins, the new statement `exists_decPt` and the six perturb
 > S2b-A, S2b-E, S2b-M, S2b-R, S2b-W, S2b-C, S2b-P with S′, S2b-S), each
 > stage gated with its trigger and a checkpoint, stopping for trust-base
 > sign-off before each gate.
+
+### Build: S2b-F checkpoint (2026-12-01)
+
+At the checkpoint (1,298 lines: Part B's definitions; B-S2, B-S3, B-S4, B-S4′ proved) the rest of the
+stage was re-estimated at 770–1,850 (projection 2,070–3,150, against the trigger 2,700). B-S5 is
+proved semantically, not by simulation: `risch_ne_unknown` holds on every `ℚ` tower, and both runs
+are sound and total.
+
+**The lead's decision, verbatim:**
+
+> Continue S2b-F; trigger raised to 3,200 lines as this stage's single
+> raise (stop and reassess if crossed). Move B-S5d and B-S5e's proofs to
+> S2b-E with their bodies (liNonLogK, rdeDynK); record the change in
+> the v3.5 table. Remaining: ofQ_agree, B-S5a ofQ_sound, B-S5b
+> ofQ_total, B-S5 rischK₀E_ofQ (via both runs' soundness and totality
+> with risch_ne_unknown), imports, tests and the measured ℚ comparison;
+> then stop for trust-base sign-off (S2b-S's Part B pins and Part B's
+> definitions) before the gate.
+
+### Build: S2b-F complete, stopped for trust-base sign-off (2026-12-01)
+
+Branch `s2b-f` (worktree `~/scratch/wt-s2bf`), from main `bd33df0c` with main merged. **2,549 lines**
+(`git diff --stat` from the merge base: 13 files), against the trigger 3,200 (the stage's single raise).
+
+**Proved** (no `sorry` in `Risch/S2b`; each headline depends on `propext`, `Classical.choice`, `Quot.sound`):
+
+| statement | module | how |
+|---|---|---|
+| B-S2 `rischK₀E_sound` | `Sound.lean` | ADR 0039's model argument with the exp case: `exp_step_no` over `K₀` (`not_isLogDerivRadical_embK`, `checkOkEK_elem`, `stepExpK_no_model`, through the generic `expPoly_no`, `expPoly_a0_of_eq_deriv`), `runXE_no_model` |
+| B-S3 `rischK₀E_total` | `Total.lean` | `runXE_int_or_no_aux` with the exp case (`stepExpR_int_check` over `K₀`: `checkOkEK_eq`, `stepExpK_int`, `stepExpK_cases`, `stepExpK_int_check`) |
+| B-S4 `runXE_log`, B-S4′ | `Log.lean` | induction on log towers |
+| `ofQ_agree` | `OfQSound.lean` | today's `li` on log towers is `limitedIntegrateX` with no question (`drvs`'s definition) |
+| B-S5a `RunParamsE.ofQ_sound` | `OfQSound.lean` | today's specs (`logStage_no`, `drvs_li_spec`, `expLogStage_no`, `rdeFromParam_spec`, `combFam_correct`) on every regular tower, transferred to every realization (`transfer_negativeK`, `LI_no_transfer`, new `rde_no_transfer`) |
+| B-S5b `RunParamsE.ofQ_total` | `OfQSound.lean` | `logStage_ne_err_any`, `expLogStage_ne_err_any` (`checkOkEK_ofQ`), `drvs_li_total` with ADR 0036's `S1.drvs_li_nil`, and `S1.rdeFromParam_qlog` at the ℚ-log coefficient `i·Db` |
+| B-S5 `rischK₀E_ofQ` | `OfQSound.lean` | semantic: same check on irregular towers; on regular ones both runs are total (B-S3 with B-S5b; `risch_ne_unknown`) and sound (B-S2 with B-S5a; `risch_sound`) in an existing realization |
+| B-S5c, B-S9 | `Ops.lean`, `Run.lean` | as drafted (`rfl`; `exists_realizationK`) |
+
+Two statements were put in the signed text exactly, for the pins: `runXE_log` (the induction moved to
+`runXE_log_aux`) and `RunParamsE.ofQ_sound` (`SoundE.{0}`, as signed; the proof works at any universe).
+B-S5d/e moved to S2b-E (the lead).
+
+**Checks.**
+- `lake build Risch`: 5,382 jobs, rc 0; `check_imports.py`: passed (1,378 files).
+- `Test/S2bF.lean` (Part B's draft tests, `TestsB` and `TestsC` moved): 55 guards, rc 0, 64.6 s, peak
+  4.7 GB. Negative control (scratch `~/scratch/adr51/s2bf/NegCD.lean`): 5 false guards, each "did not
+  evaluate", no other error.
+- **The measured `ℚ` comparison (trigger 3)**: `kindK (rischK₀E ofQ checkQ T f)` against
+  `kindQ (risch T f)`, interpreted, one process per entry (300 s, 16 GB, 4 at a time; scratch
+  `~/scratch/adr51/s2bf/cmp/`): `corpus/rational.json` 50/50 the same; `corpus/explog.json` 171 the
+  same, 0 different, 2 inconclusive (timeouts: `S-hexp-logx2`, `S-issue23948`; today's compiled runner
+  took 213 s and timed out at 600 s on them). No answer changed.
+
+**For trust-base sign-off (the lead: "S2b-S's Part B pins and Part B's definitions"):**
+- Part B's definitions, moved verbatim from the signed draft: `Risch/S2b/Run.lean` (B-D1–B-D7, the
+  obligations `SoundE`/`TotalE`, `AgreeOnLog`), `OfQ.lean` (B-D9), `Ops.lean` (B-D10 without
+  `ExpOps.span`, which needs Part A and comes with S2b-A).
+- `Test/S2bStatements.lean`: 10 theorems in the signed draft's text (`type_of%` `rfl`,
+  `#same_binders`), 13 definitions (`rfl`; `pin_def` for `runXE`), 7 inductives and structures
+  (`#same_inductive`). `scripts/test_s2b_statements.py`: "S2bStatements negative control passed (2
+  positive, 22 negative controls)", rc 0. Wired into `scripts/fullsuite.sh` and `ci.yml`.
+- `notes/lemma-map.md`: row RISCH-0051-1 names the ten statements (`check_lemma_map.py --text-only`
+  passed: 344 proved rows). Without it, pre-flight failed on the new statement file; the first run of
+  `test_gate_merge.sh` and `test_preflight.sh` (11 and 4 cases) failed for that reason.
+- After the `ci.yml` change: `test_ci_local.sh`, `test_docs_only.sh`, `test_gate_merge.sh`,
+  `test_preflight.sh` all "all cases ok" (rc 0); `preflight.sh` passed.
+
+**The lead's sign-off (2026-12-01), verbatim:**
+
+> Signed off: Part B's definitions in Risch/S2b/{Run,OfQ,Ops}.lean
+> (moved verbatim from the signed draft); Test/S2bStatements.lean's
+> Part B pins and scripts/test_s2b_statements.py (22 perturbations
+> rejected, 2 honest accepted); the fullsuite.sh/ci.yml lines and
+> lemma-map row RISCH-0051-1. Gate s2b-f, then start S2b-A under its
+> trigger and checkpoint.
