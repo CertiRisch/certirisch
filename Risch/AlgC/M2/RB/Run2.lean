@@ -1,0 +1,231 @@
+import Risch.AlgC.M2.RB.RemDefs
+import Risch.AlgC.M2.RB.LogDefs
+import Risch.AlgC.M2.RB.PrimeRBA
+import Risch.AlgC.M2.RB.SupportNKDefs
+import Risch.AlgC.M2.RB.OrdK
+import Risch.AlgC.M2.RB.PsiOf
+
+/-!
+# ADR 0058 part B, B4: the run — M2-D2b `resBranch2` (body S5's, for sign-off) and M2-D2 `integrateM2`
+
+**`resBranch2 inp J h`** (`J = red inp` at the call site):
+
+* **Rational residues of the upper part** (every irreducible factor of `resPoly (upper J)` linear):
+  where `ratCert J` answers, part A's `resBranchA` verbatim (through `toR2`; so M2-S13 by
+  construction); otherwise (`g₀`'s residues irrational, e.g. `iB`) `resBranchA`'s body up to its
+  `ratCert` tail, then `ratPart2`'s tail (`ratTail2`): the one block `(z, [(a, u)])` of the log, the
+  remainder by `remBlocks` (M2-S18), `solveRest2` with `ratPart2`'s blocks (review 2's L-3).
+* **Irrational residues (R-B):** `psiOf`; per nonlinear factor `Rᵢ` (its field `Kᵢ` checked by
+  `checkIrrZ`): `resDivNFC` (`m`, the support, the coordinates' divisors `Δₖ`), the R-B prime past
+  `boundNF` (`primeOKRB` with a base point, `primeOKRBA` at `x0A` without; least by `Nat.find`), and
+  per coordinate `k` the scale `gₖ = gcd(Δₖ)` (`1` when `Δₖ = 0`; §11i), `ordRedK` on `Δₖ/gₖ`;
+  `N` the lcm of the orders; `prinOfK` on `N·Δₖ/gₖ` over `supportNK` at `precNK`. A missing order
+  refuses (`outOfScope`, as milestone 1), a missing generator answers `notElementary`. Then
+  `logBlocks`, the remainder `remBlocks J (logBlocks …)`, and `solveRest2` with `ratPart2`'s blocks
+  and the log blocks.
+-/
+
+namespace Risch.AlgC.M2
+
+open Risch Risch.GC Risch.GCInt Risch.G5 CompPoly Risch.AlgC.M1 Risch.NumField
+
+abbrev F2 : FactorDeliverable := Risch.AlgC.F2.factorSystemNF
+
+/-! ## The rational-residue path -/
+
+/-- **`ratCert`'s `none` tail** (`g₀`'s residues irrational): the log term's one block, the remainder
+over `ℚ` (`remBlocks`), `solveRest2` with `ratPart2`'s blocks. -/
+def ratTail2 (inp J : AlgInput) (s' : WSupp) (pc : PCert) (a : ℚ) : AlgResult2 inp :=
+  let bs : List (PQ × List (PQ × AElt)) :=
+    [(pX, [(pC a, bAElt J.C.n ⟨pc.u, piPow (s'.fins.map (·.π)) pc.aexp⟩)])]
+  solveRest2 inp (remIn J (remBlocks J bs)) ((ratPart2 J).2 ++ bs)
+
+/-- Milestone 1's `resBranch` (base point) with `ratTail2` in place of its `ratCert` tail. -/
+def ratBranchB2 (inp : AlgInput) (J : AlgInput) (h : superM1 J.C = true) : AlgResult2 inp :=
+  match hT : superF J.C, hA : basePt J.C with
+  | some T, some (x₀, y₀) =>
+    let rd := resDivOf F2 J
+    let B := max (witBound rd.2.1) (sepBound rd.2.1 T)
+    let p := primeRun J.C T x₀ y₀ B (primeOfB_exists h hT hA B)
+    haveI : Fact p.Prime :=
+      ⟨prime_of_goodRed5 (primeRun_spec h hT hA B (primeOfB_exists h hT hA B)).2.1⟩
+    match ordRed p J.C rd.2.1 rd.2.2 (ordFuel p J.C.n T.natDegree) with
+    | none => .refused .outOfScope
+    | some N =>
+      let mN := Mults.smul N rd.2.2
+      let s' := supportN F2 J.C rd.2.1 (precN J.C.n mN)
+      match prinOf J.C s' mN with
+      | none => .notElementary
+      | some pc => ratTail2 inp J s' pc (1 / ((rd.1 : ℚ) * N))
+  | _, _ => .refused .outOfScope
+
+/-- Part A's route (a) (`resBranchRA`) with `ratTail2` in place of its `ratCert` tail. -/
+def ratBranchA2 (inp : AlgInput) (J : AlgInput) (h : superM1 J.C = true) : AlgResult2 inp :=
+  match hT : superF J.C with
+  | some T =>
+    let x₀ := x0A J.C T (exists_nonWeierA J.C h T hT)
+    let rd := resDivOf F2 J
+    let B := max (witBound rd.2.1) (sepBound rd.2.1 T)
+    let hex := primeOfA_exists h hT x₀ (nonWeierA_x0A h hT) B
+    let p := primeRunA J.C T x₀ B hex
+    haveI : Fact p.Prime :=
+      ⟨prime_of_goodRed5 (primeRunA_spec h hT x₀ (nonWeierA_x0A h hT) B hex).2.1⟩
+    match ordRed p J.C rd.2.1 rd.2.2 (ordFuel p J.C.n T.natDegree) with
+    | none => .refused .outOfScope
+    | some N =>
+      let mN := Mults.smul N rd.2.2
+      let s' := supportN F2 J.C rd.2.1 (precN J.C.n mN)
+      match prinOf J.C s' mN with
+      | none => .notElementary
+      | some pc => ratTail2 inp J s' pc (1 / ((rd.1 : ℚ) * N))
+  | none => .refused .outOfScope
+
+/-- **The rational-residue path**: part A's `resBranchA` where `ratCert` answers; otherwise its body
+with `ratTail2`. -/
+def ratBranch2 (inp : AlgInput) (J : AlgInput) (h : superM1 J.C = true) : AlgResult2 inp :=
+  match ratCert J with
+  | some _ => toR2 (resBranchA inp J h)
+  | none =>
+    match basePt J.C with
+    | some _ => ratBranchB2 inp J h
+    | none => ratBranchA2 inp J h
+
+/-! ## The R-B path -/
+
+/-- An element of `NF P` as a polynomial in `z` (its power-basis coordinates). -/
+def nfToPQ {P : CompPoly.Extension.ExtensionParams ℚ} (a : NF P) : PQ :=
+  ((List.range P.d).map fun t => pC (if h : t < P.d then a.coord ⟨t, h⟩ else 0) * pX ^ t).sum
+
+/-- A polynomial in `x` over `NF P` as an `AElt` row. -/
+def nfRow {P : CompPoly.Extension.ExtensionParams ℚ} (c : Poly (NF P)) : List PQ :=
+  (List.range (c.natDegree + 1)).map fun j => nfToPQ (c.coeff j)
+
+/-- `δ⁻¹ Σ uₖ yᵏ` over `NF P` as an `AElt`. -/
+def aeltOfK {P : CompPoly.Extension.ExtensionParams ℚ} (u : List (Poly (NF P))) (δ : Poly (NF P)) :
+    AElt :=
+  ⟨u.map nfRow, nfRow δ⟩
+
+/-- The gcd of a divisor's multiplicities (`0` for the zero divisor). -/
+def gcdMults (m : Mults) : ℕ := (m.fin.flatten ++ m.inf).foldl (fun g a => Nat.gcd g a.natAbs) 0
+
+/-- **§11i's scale:** the gcd, `1` for the zero divisor. -/
+def scaleOf (m : Mults) : ℕ := if gcdMults m = 0 then 1 else gcdMults m
+
+/-- Exact division of the multiplicities by `g`. -/
+def divMults (g : ℕ) (m : Mults) : Mults := ⟨m.fin.map (·.map (· / (g : ℤ))), m.inf.map (· / (g : ℤ))⟩
+
+/-- `Kᵢ`'s modulus is irreducible, from `checkIrrZ` (as `psiBlock`). -/
+lemma factResField (inp : AlgInput) (i : ℕ) (h2 : 2 ≤ ((resFactors inp).getD i 0).natDegree)
+    (hc : checkIrrZ ((resFactors inp).getD i 0) (zcertOf ((resFactors inp).getD i 0)) = true) :
+    Fact (Irreducible (resField inp i).poly) := by
+  have hr : resField inp i = nfParams ((resFactors inp).getD i 0) h2 := by
+    unfold resField; rw [dite_eq_left_of_eq_true (eq_true h2)]
+  rw [hr]; exact fact_irreducible_of_checkIrrZ _ h2 _ hc
+
+/-- A search answers at fuel `p − B` when `p > B` passes. -/
+lemma primeOfRB_isSome (ok : ℕ → Bool) (B p : ℕ) (hBp : B < p) (hp : ok p = true) :
+    (primeOfRB ok B (p - B)).isSome = true := by
+  unfold primeOfRB
+  rw [List.find?_isSome]
+  exact ⟨p, List.mem_map.2 ⟨p - B - 1, List.mem_range.2 (by omega), by omega⟩, hp⟩
+
+/-- The least-fuel answer of the R-B prime search. -/
+def primeRunRB (ok : ℕ → Bool) (B : ℕ) (hex : ∃ fuel, (primeOfRB ok B fuel).isSome = true) : ℕ :=
+  (primeOfRB ok B (Nat.find hex)).get (Nat.find_spec hex)
+
+/-- The R-B prime of `Kᵢ = NF P` past `B`: `primeOKRB` at the base point, `primeOKRBA` at `x0A`. -/
+def primeRB (P : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible P.poly)] (C : Curve)
+    (h : superM1 C = true) (f : PQ) (hf : superF C = some f) (B : ℕ) : ℕ :=
+  match hA : basePt C with
+  | some (x₀, y₀) =>
+    primeRunRB (primeOKRB P C.n f (gwOf f) x₀ y₀) B (by
+      obtain ⟨p, hBp, hp⟩ := exists_primeOKRB P C h f hf (gwOf f) (gwOf_bezout h hf) x₀ y₀ hA B
+      exact ⟨p - B, primeOfRB_isSome _ B p hBp hp⟩)
+  | none =>
+    let x₀ := x0A C f (exists_nonWeierA C h f hf)
+    primeRunRB (primeOKRBA P C.n f (gwOf f) x₀) B (by
+      obtain ⟨p, hBp, hp⟩ := exists_primeOKRBA P C h f hf (gwOf f) (gwOf_bezout h hf) x₀
+        (nonWeierA_x0A h hf) B
+      exact ⟨p - B, primeOfRB_isSome _ B p hBp hp⟩)
+
+/-- One nonlinear factor's outcome. -/
+inductive RBOut where
+  | ok (m N : ℕ) (gs : List ℕ) (us : List AElt)
+  | noOrder
+  | notPrin
+deriving Inhabited
+
+/-- **One nonlinear factor** `Rᵢ` (`Kᵢ = NF (resField inp i)`): `resDivNFC`, the R-B prime, per
+coordinate the scale, `ordRedK`, then `N` (lcm) and `prinOfK` on `N·Δₖ/gₖ` over `supportNK`. -/
+def rbFactor (inp : AlgInput) (i : ℕ) [Fact (Irreducible (resField inp i).poly)]
+    (h : superM1 inp.C = true) (f : PQ) (hf : superF inp.C = some f) : RBOut :=
+  let P := resField inp i
+  let r := resDivNFC F2 inp i
+  let fK : Poly (NF P) := mapP f
+  let p := primeRB P inp.C h f hf (boundNF P r.2.1 fK)
+  let Rp := Risch.GC.K.nfAt P p
+  let CK := inp.C.baseChange (NF P)
+  let ds : List (ℕ × Mults) := r.2.2.map fun Δ => (scaleOf Δ, divMults (scaleOf Δ) Δ)
+  let Nks := ds.map fun gd => ordRedK Rp CK r.2.1 gd.2 (ordFuel p CK.n fK.natDegree)
+  if Nks.all Option.isSome then
+    let N := (Nks.map (·.getD 1)).foldl Nat.lcm 1
+    let us := ds.map fun gd =>
+      let mN := Mults.smul (N : ℤ) gd.2
+      let s' := supportNK F2 P CK r.2.1 (precNK CK.n mN)
+      (prinOfK CK s' mN).map fun pc => aeltOfK pc.u (piPow (s'.fins.map (·.π)) pc.aexp)
+    if us.all Option.isSome then .ok r.1 N (ds.map (·.1)) (us.map (·.getD default)) else .notPrin
+  else .noOrder
+
+/-- Factor `i`'s outcome (`.ok 1 1 [] []` for a linear factor; `noOrder`, i.e. a refusal, if the
+field check fails). -/
+def rbAt (inp : AlgInput) (h : superM1 inp.C = true) (f : PQ) (hf : superF inp.C = some f) (i : ℕ) :
+    RBOut :=
+  if hc : 2 ≤ ((resFactors inp).getD i 0).natDegree ∧
+      checkIrrZ ((resFactors inp).getD i 0) (zcertOf ((resFactors inp).getD i 0)) = true then
+    haveI := factResField inp i hc.1 hc.2
+    rbFactor inp i h f hf
+  else if ((resFactors inp).getD i 0).natDegree ≤ 1 then .ok 1 1 [] [] else .noOrder
+
+def RBOut.mOf : RBOut → ℕ | .ok m _ _ _ => m | _ => 1
+def RBOut.NOf : RBOut → ℕ | .ok _ N _ _ => N | _ => 1
+def RBOut.gsOf : RBOut → List ℕ | .ok _ _ gs _ => gs | _ => []
+def RBOut.usOf : RBOut → List AElt | .ok _ _ _ us => us | _ => []
+def RBOut.isNoOrder : RBOut → Bool | .noOrder => true | _ => false
+def RBOut.isNotPrin : RBOut → Bool | .notPrin => true | _ => false
+
+/-- **The R-B path.** -/
+def rbBranch2 (inp : AlgInput) (J : AlgInput) : AlgResult2 inp :=
+  if h : superM1 inp.C = true then
+    match hf : superF inp.C with
+    | none => .refused .outOfScope
+    | some f =>
+      match psiOf F2 (resFactors inp) with
+      | none => .refused .outOfScope
+      | some cs =>
+        let outs := (List.range (resFactors inp).length).map (rbAt inp h f hf)
+        if outs.any RBOut.isNoOrder then .refused .outOfScope
+        else if outs.any RBOut.isNotPrin then .notElementary
+        else
+          let lb := logBlocks inp cs (outs.map RBOut.mOf) (outs.map RBOut.NOf) (outs.map RBOut.gsOf)
+            (outs.map RBOut.usOf)
+          solveRest2 inp (remIn J (remBlocks J lb)) ((ratPart2 J).2 ++ lb)
+  else .refused .outOfScope
+
+/-- **M2-D2b (new; S5's body, for sign-off with B4).** The residue branch on `S₂` with residues:
+rational residues of the upper part → `ratBranch2` (part A's `resBranchA` where `ratCert` answers,
+its `ratPart2` tail otherwise); irrational → R-B (`rbBranch2`). -/
+def resBranch2 (inp : AlgInput) (J : AlgInput) (h : superM1 J.C = true) :
+    AlgResult2 inp :=
+  if (factorQ (resPoly (upper J))).all (fun fe => fe.1.natDegree == 1) then ratBranch2 inp J h
+  else rbBranch2 inp J
+
+/-- **M2-D2 (new; v2). Milestone 2's run**: part A's `integrateA` with the `resRational = false`
+refusal removed: residue-free upper parts go to `solveRest2` (H-1), the rest to `resBranch2`. -/
+def integrateM2 (inp : AlgInput) : AlgResult2 inp :=
+  if h : superM1 inp.C = true then
+    if inp.den = 0 then .refused .zeroDenominator
+    else if isMonoZ (resPoly (upper (red inp))) then solveRest2 inp (red inp) []
+    else resBranch2 inp (red inp) h
+  else .refused .outOfScope
+
+end Risch.AlgC.M2

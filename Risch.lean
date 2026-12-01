@@ -1262,6 +1262,10 @@ import Risch.AlgC.M2.RB.DescKConst
 import Risch.AlgC.M2.RB.DescKMain
 import Risch.AlgC.M2.RB.TorsionK
 import Risch.AlgC.M2.RB.ResListedK
+import Risch.AlgC.M2.RB.RemDefs
+import Risch.AlgC.M2.RB.LogDefs
+import Risch.AlgC.M2.RB.PrimeRBA
+import Risch.AlgC.M2.RB.Run2
 
 /-!
 # Risch: a verified integration procedure
