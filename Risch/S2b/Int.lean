@@ -391,9 +391,11 @@ theorem noPosIntRootK_iff (g : Poly K₀) :
       push Not at hcon
       exact this ((hroot (i + 1)).mpr hcon)
 
-/-- **A-S3b (goal). Conservativity at `ℚ`.** -/
+/-- **A-S3b. Conservativity at `ℚ`.** Both tests decide "nonzero, no positive integer root" of the
+same polynomial (A-S3 and `noPosIntRootX_iff`). -/
 theorem noPosIntRootK_ofQ (r : Poly ℚ) : noPosIntRootK r = Risch.Exp.noPosIntRootX r := by
-  sorry
+  apply Bool.eq_iff_iff.mpr
+  rw [noPosIntRootK_iff, Risch.Exp.noPosIntRootX_iff, Risch.Rde.noPosIntRootQ_iff]
 
 end Exec
 
