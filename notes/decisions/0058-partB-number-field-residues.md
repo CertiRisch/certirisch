@@ -900,6 +900,30 @@ theorem logBlocks_res (F : FactorDeliverable) (inp : AlgInput) (hS : S2 inp)
 Degenerate scale: `g_{i,k} = 0` makes `hu` force the coordinate to vanish at every place, and the block's
 coefficient for `(i, k)` is then `0`; `resBranch2` uses `g = 1` for an all-zero coordinate (gcd `0`).
 
+**Addition to §11i (T7 at B4, signed off by the lead, 2026-12-01, verbatim):**
+
+> Signed off as §11i's addition: M2-S17 gains (hm : ∀ i, ms.getD i 1 ≠ 0)
+> (hN : ∀ i, Ns.getD i 1 ≠ 0), discharged at resBranch2 by M2-S19K's
+> m ≥ 1 and M2-S10sK's N ≥ 1; keep not_signedS17 as a permanent guard
+> against the unamended text. Add a degenerate-settings row, run
+> mechanically on every new or amended statement: every multiplier,
+> scale or exponent it quantifies over is tried at 0 (and the lead's
+> sign-off of an amendment includes this row). Continue B4.
+
+Found before the proof (build note, "T7"): with every `mᵢ = 0`, `hu` holds with every `u` the default `AElt` (value
+`0`), every block's value is `0`, and the conclusion would make every residue `0`; refuted on 1.1.3.4:423 by
+`Test/Adr58BB4S17Counter.lean` (`not_signedS17`, kept as a permanent guard against the unamended text). M2-S17's
+binders, after `us`, now read
+
+```lean
+    (hm : ∀ i, ms.getD i 1 ≠ 0) (hN : ∀ i, Ns.getD i 1 ≠ 0)
+```
+
+(then `hu` as above). **Degenerate-settings row (zero multipliers, scales and exponents)** for M2-S17 as amended:
+`mᵢ = 0`, `Nᵢ = 0`: excluded by `hm`, `hN` (counterexample `not_signedS17` without them); `g_{i,k} = 0`: no hypothesis
+needed (`hu` forces the coordinate to `0` and the coefficient is `0`; covered by M2-S17's proof, which takes no
+hypothesis on `gs`); the exponent `k` ranges over `[0, deg Rᵢ)` and `k = 0` is the constant coordinate (no division).
+
 ## 12. Compile record and appendices
 
 **Compile** (v3, 2026-11-30): `cat AppA.lean TestsAll.lean > All.lean; lake env lean All.lean` in
