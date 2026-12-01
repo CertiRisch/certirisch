@@ -636,7 +636,7 @@ entry.
   a signed text: the lead's), or keep it and let callers use `principal_descentK_core`.
 - **Found by:** B3's build, 2026-11-30.
 
-## 32. `expVecs`' coprime-base fuel is a count, not the size (ADR 0055; until amendment F lands)
+## 32. `expVecs`' coprime-base fuel is a count, not the size (ADR 0055; resolved)
 
 - **What:** `Risch.TB.FQOps.expVecs` builds its coprime base with `cbase (8 * n * n + 8)`, where `n`
   is the number of numerators and denominators: a count. Each `refineStep` peels one common factor,
@@ -653,3 +653,27 @@ entry.
   perturbation in the statement check. Built on branch `adr55-amendF`, awaiting the trust-base
   sign-off. Resolve this entry when it merges.
 - **Found by:** the re-review of ADR 0051 v3.2 (R-1), 2026-11-30.
+- **Resolved:** by ADR 0055 amendment F (fuel `Nat.log 2 (Π ns) + 1`), signed off 2026-12-01 and
+  merged through the gate (`5a2fa49d`).
+
+## 33. `integrateC` refuses `log 2·log(c₀+1)·log 3·e^{x²}`: the builder's `logIndep` is whole-list (ADR 0055)
+
+- **What:** for the ledger `[2, c₀+1, 3]`, ADR 0055's builder certifies `3` independent of
+  `[2, c₀+1]` only at a point where all three values are independent (`indepAt`, whole list).
+  - The two fixed points and amendment S's 64 searched points take `c₀ ∈ {−4, …, 3}`. At each of
+    them `[2, c₀+1, 3]` is dependent or has a zero or unit value.
+  - Amendment S′ (the per-entry `Nat.find`, after amendment S's search) stops at `c₀ = 0`. There
+    `3` is outside the span of `[2, 1]`, but `1`'s vector is `0`, so the whole-list `indepAt` fails.
+  - So the ledger is left uncertified, and `integrateC` answers `notFree`. ADR 0051's S2b refuses
+    it with the proposer `ptNone`.
+- **Where:** `Risch/TB/Interface.lean` (`FQOps.opsFQ`'s `logIndep`, `FQOps.indepAt`,
+  `FQOps.searchPt`); `Risch/TB/Indep.lean` (TB-S10a, `logIndepFQ_sound`).
+- **Why it is debt:** an in-class input (in ADR 0051's `S2bInR`) that ADR 0055's own run refuses.
+  No statement claims `integrateC` answers it, so nothing is false. Only S2b's own proposer `ptDyn`
+  answers it (gen `notElementary`), because `ledgerFreeAt` reads `outSpanAt` per entry.
+- **Suggested fix:** fix (b) of the re-review: the builder's `logIndep` per entry, accepting
+  `outSpanAt` at the searched point. TB-S10a then needs re-proving from the builder's invariant
+  that `bs` is already independent, so it is a larger ADR 0055 amendment (trust base: `opsFQ` is
+  pinned).
+- **Found by:** the re-review of ADR 0051 v3.3 (V-3), 2026-12-01
+  (`notes/reviews/2026-12-01-adr51v4.md` on `adr51-s2b`); recorded at the lead's request.

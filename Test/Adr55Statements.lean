@@ -2328,7 +2328,7 @@ example : @Adr55Check.Interface.FQOps.multB_C = @Risch.TB.FQOps.multB := by pin_
 `none` unless every rational is reconstructed exactly from its vector. -/
 def expVecs_C (qs : List ℚ) : Option (List (LvlK ℚ 0)) :=
   let ns := qs.flatMap fun q => [q.num.natAbs, q.den]
-  let ps := cbase (8 * ns.length * ns.length + 8) ns
+  let ps := cbase (Nat.log 2 ns.prod + 1) ns
   let e (f n : ℕ) : ℕ := multB (Nat.log 2 n + 1) f n
   let ok := qs.all fun q =>
     (ps.map fun f => f ^ e f q.num.natAbs).prod = q.num.natAbs ∧
@@ -2438,8 +2438,10 @@ def opsFQ_C (rep : FQRep) (k J : ℕ) : ConstOps (FQ k) (FQ (k + J)) where
     let vs ← syms.mapM (varOf rep)
     let n : List ℤ := vs.map fun v => (ordV v r.n.val : ℤ) - (ordV v r.d.val : ℤ)
     pure (κ / ((syms.zip n).foldr (fun sn acc => zpowB sn.1 sn.2 * acc) 1), n)
-  logRel bs κ := (pointsFor rep bs κ).findSome? fun pt => relAt rep pt bs κ
-  logIndep bs κ := (pointsFor rep bs κ).any fun pt => indepAt rep pt bs κ
+  logRel bs κ := (points.findSome? fun pt => relAt rep pt bs κ).orElse fun _ =>
+    (searchPt rep bs κ).bind fun pt => relAt rep pt bs κ
+  logIndep bs κ := points.any (fun pt => indepAt rep pt bs κ) ||
+    (searchPt rep bs κ).any fun pt => indepAt rep pt bs κ
 
 example : @Adr55Check.Interface.FQOps.opsFQ_C = @Risch.TB.FQOps.opsFQ := by pin_def Adr55Check.Interface.FQOps.opsFQ_C Risch.TB.FQOps.opsFQ
 end FQOps

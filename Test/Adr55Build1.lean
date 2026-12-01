@@ -220,4 +220,28 @@ def probe7 : E := .mul X (.log (.add (q 1) (.exp (q 2))))
     | _ => false
   | .error _ => false
 
+
+-- Amendment F (the lead, 2026-11-30; ADR 0051 v3.2 re-review R-1): `expVecs`' coprime-base fuel is
+-- `log₂ (Π ns) + 1`, from the size. The count-bound fuel `8·n² + 8` (136 steps for two rationals)
+-- ran out on `[2, 6¹⁴⁰]`, whose refinement peels one factor 2 per step, so `log 2·log 6¹⁴⁰·e^{x²}`
+-- got an uncertified ledger at every point, and the free ledger was refused `notFree` by S2b.
+def lg (r : ℚ) : E := .log (q r)
+def ex2 : E := .exp (.mul X X)
+def f140 : E := .mul (.mul (lg 2) (lg (6 ^ 140))) ex2
+def d140 : E := .mul (.mul (lg 2) (lg (2 ^ 140))) ex2
+def logCount (e : E) : ℕ := match buildFQ repT 0 e with
+  | .ok c => (c.ledger.filter fun en => match en with | .logK .. => true | _ => false).length
+  | .error _ => 0
+def freeOf (e : E) : Bool := match buildFQ repT 0 e with
+  | .ok c => ledgerFreeB (cfFQ repT 0 (nEL e)) c.ledger
+  | .error _ => false
+#guard (FQOps.expVecs [2, 6 ^ 140]).isSome && (FQOps.expVecs [2, 2 ^ 140]).isSome
+-- the count-bound fuel does not reach a coprime base of `[2, 6¹⁴⁰]` (the defect amendment F removes)
+#guard !(FQOps.cbase (8 * 4 * 4 + 8) [2, 1, 6 ^ 140, 1]).Pairwise Nat.Coprime
+#guard (FQOps.cbase (Nat.log 2 (6 ^ 140 * 2) + 1) [2, 1, 6 ^ 140, 1]).Pairwise Nat.Coprime
+-- `log 2·log 6¹⁴⁰·e^{x²}`: two log entries, certified free
+#guard logCount f140 == 2 && freeOf f140
+-- `log 2·log 2¹⁴⁰·e^{x²}`: the relation `2¹⁴⁰ = 2^140` found, the ledger re-based to one entry
+#guard logCount d140 == 1 && freeOf d140
+
 end Risch.TB.Build1Tests
