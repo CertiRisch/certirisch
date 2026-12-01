@@ -13,6 +13,7 @@
 | TB-S9 | the interface instance `towerBuilderFQ` (completing ADR 0055) | signed off and merged (`b81c55eb`, record `70494896`, 2026-11-29); the first gate failed (record `f2cd96a9`, below) |
 | amendment S | `opsFQ`'s `logRel`/`logIndep` also try a searched point (from ADR 0051 v3.8) | the lead's decision 2026-11-30; built on `adr55-amendS`, not merged; the statement check's pins and negative control changed; **signed off** (the lead, 2026-11-30); gated after ADR 0051's re-review (the lead: "gate adr55-amendS now") |
 | amendment F | `expVecs`' coprime-base fuel from the size (R-1); `opsFQ`'s `logRel`/`logIndep` lazy, with the same answers (R-7) (from ADR 0051 v3.2's re-review) | the lead's decision 2026-11-30; built on `adr55-amendF`; the statement check's pins and negative control changed; **signed off** (the lead, 2026-12-01, after ADR 0051 v3.3's re-review); gated |
+| amendment S′ | `searchPt` completed by `Nat.find` over ADR 0051's C-S9c after amendment S's fuel-64 search (form (a)); the point layer split to `Point.lean` | the lead's decision 2026-12-01; built on `adr55-amendSp` with C-S9c a `sorry` (its proof is ADR 0051's S2b-P; lands with it); the statement check's pins, a new statement and six perturbations (trust base: for sign-off) |
 
 This status line is kept current at each gate (the lead, 2026-11-29).
 
@@ -186,6 +187,125 @@ Rule 14: no `integral`/`notElementary` flip; every change is from a refusal.
 
 The re-review that preceded it is `notes/reviews/2026-12-01-adr51v4.md` (ADR 0051's branch): it
 found amendment F sound (§1 there: the fuel argument, a 300-list sweep, the from-source rebuild).
+
+## Amendment S′ (2026-12-01): the search completed by `Nat.find` over C-S9c, after amendment S's
+
+**The lead's decision (2026-12-01, on ADR 0051 v3.3's re-review), verbatim (the parts on ADR 0055):**
+
+> Signed off: ADR 0055 amendment F (expVecs' fuel Nat.log 2 (Π ns) + 1;
+> the lazy logRel/logIndep with their answers-unchanged lemmas; the
+> statement check's perturbations). Gate adr55-amendF. […] Then amendment
+> S′ as an ADR 0055 amendment in form (a): amendment S's fuel-64
+> whole-list search first, then Nat.find over C-S9c (per entry), with
+> log 2·log(c₀+1)·log 5·x through integrateC as a conservativity guard
+> and a statement-check perturbation dropping the first stage. […] V-3:
+> record in known debt that integrateC refuses
+> log 2·log(c₀+1)·log 3·e^{x²} (only S2b's ptDyn answers it), with fix
+> (b), a per-entry logIndep in the builder, as the possible remedy.
+
+**Why.** Amendment S's search has fuel (64 points), so it is sound but not complete. ADR 0051's `gE`
+and `gF` have arguments that are `1` or `2` at both fixed points and at every point the search tries,
+so the builder left their ledgers uncertified (`integrateC`: `notFree`). Completing it by `Nat.find`
+over ADR 0051's C-S9c alone (S′ as ADR 0051 v3.10 designed it) loses some of amendment S's
+certifications (the v3.3 re-review, V-1, simulated): the per-entry `Nat.find` can stop at a point
+where the builder's whole-list `indepAt` fails. On `log 2·log(c₀+1)·log 5·x`, `integrateC` would
+change from `gen integral` to `notFree` (and on two more inputs). Form (a) keeps amendment S's
+search first, so its answers stay.
+
+**The change** (branch `adr55-amendSp`, worktree `~/scratch/wt-adr55amSp`, commits `2fa12867`, `f2a91a4d`,
+`7444a1df`, from amendment F):
+- **The point layer moves** from `Risch/TB/Interface.lean` to a new module `Risch/TB/Point.lean`,
+  verbatim: `FQRep`, `rep?`, `evalSP`/`evalTs`, `evalAt`, `points`, `refineStep`, `cbase`, `multB`,
+  `expVecs`, `indepAt`, `relAt`, `zz`, `ptComp`, `ptEnum`, `searchFuel`. Names are unchanged
+  (`Risch.TB.FQOps.*`). Two definitions are added there, from ADR 0051 v3.3 (R-2): `outSpanAt`
+  (`κ`'s exponent vector outside the `ℚ`-span of `bs`'s at a point; says nothing about `bs` itself)
+  and `decEntry` (`outSpanAt || (relAt …).isSome`, the per-entry stop condition).
+- **C-S9c** is stated in a new module `Risch/TB/PointExists.lean`, below `Interface.lean`:
+  `exists_decPt (rep) (bs) (κ) (h : ∀ b ∈ bs ++ [κ], b ≠ 0 ∧ (rep? rep b).isSome) : ∃ n, decEntry rep
+  (ptEnum n) bs κ = true`. **Its proof is a `sorry`**: it is ADR 0051's stage S2b-P (P4–P6, Schur).
+  **This amendment lands on `main` only with that proof** (no `sorry` on `main`); until then the
+  branch is the design, built and tested.
+- **`searchPt`** (form (a)): amendment S's fuel-64 whole-list search first; if it finds nothing,
+  and C-S9c's hypotheses hold (decided), `ptEnum (Nat.find (exists_decPt rep bs κ h))`; otherwise
+  `none`. `opsFQ`, `pointsFor` and TB-S10a are unchanged (the builder re-checks every point with
+  `indepAt`/`relAt`, so soundness does not depend on the search).
+- **Executable.** `Nat.find` is computable; `#guard`s evaluate through it (a proof is erased at run
+  time). Checked: a `#guard` through `Nat.find` over a `sorry`'d existence passes when true and fails
+  when false (`~/scratch/adr51/spprime/T.lean`).
+
+**Guards** (`Test/Adr55Build1.lean`, the amendment S′ block, and `Test/Adr55Point.lean`):
+- **conservativity (checklist item 11; the lead's guard):** `integrateC` on `log 2·log(c₀+1)·log 5·x`
+  is `gen integral`, on `…·log 7·x` `gen integral`, on `…·log 5·e^{x²}` `toS2b`; each ledger has three
+  log entries, certified free (amendment S's point `c₀ = 2`);
+- **the fuel-64 gap closed:** amendment S's 64 points take `−4 ≤ c₀ ≤ 3`; `gE` and `gF` go to S2b
+  (`toS2b`, was `notFree`) with two log entries certified free (`gF` re-based: `2f = 2·f` found); the
+  first stage finds nothing for `log fE` against `[2]`, and the second stage's point is `c₀ = −5`;
+- **the per-entry stop condition** (in its own file, `Test/Adr55Point.lean`, which imports only
+  `Risch/TB/Point.lean`: a `decEntry` that never decides a dependent entry makes the builder's
+  `Nat.find` diverge, and a diverging file reports nothing): after the dependent prefix `[2, 4]`, `3`
+  is decided at `ptEnum 0` where the whole-list `indepAt` fails; a dependent entry (`4` against
+  `[2]`) is never `outSpanAt` at 200 points and is decided by `relAt`; `3` against `[2]` is
+  `outSpanAt`;
+- **degenerate settings:** a zero entry (in `bs` or as `κ`) and a representative that never checks
+  (`repZ`) give `none` (C-S9c's hypothesis fails, `Nat.find` is not reached); the honest control `2`
+  against `[]` gives a point;
+- **known debt (V-3):** `log 2·log(c₀+1)·log 3·e^{x²}` is still `notFree` (below).
+
+**Answers changed** (rule 14: none between `integral` and `notElementary`; each from a refusal):
+
+| input | before (amendment F) | after (S′) |
+|---|---|---|
+| `gE = log 2·log fE·e^{x²}` (`integrateC`) | `notFree` | `toS2b` |
+| `gF = log 2·log fT·log(2fT)·e^{x²}` (`integrateC`) | `notFree` | `toS2b` |
+| the same through ADR 0051's S2b (`ptNone`) | `refused notFree` | gen `notElementary` |
+
+**Checks** (worktree `~/scratch/wt-adr55amSp`, under the 16 GB scope):
+- `lake build Risch`: "Build completed successfully (5321 jobs)", rc 0;
+- `python3 scripts/check_imports.py`: "Import check passed (1317 files under Risch/, all imported)";
+- `Test/Adr55Build1.lean` (40.0 s), `Test/Adr55Point.lean` (2.2 s, new), `Test/Adr55WitSign.lean`
+  (87.1 s): rc 0, 0 errors; the 9 other
+  test files that use the builder (`Adr26Statements`, `Adr37`, `Adr37Path`, `Adr37Statements`, `Adr49`,
+  `Adr49Statements`, `ConstChecks`, `IntervalChecks`, `Kernel/Adr49K1`): rc 0, 0 errors each;
+- **the statement check (trust base: for the lead's sign-off).** `Point.lean` is added to the pinned
+  files; `outSpanAt_C` and `decEntry_C` are pinned; `searchPt_C` takes the new text; `exists_decPt`
+  is pinned as a new statement (`#same_type`, `#same_binders`, frozen text). Six perturbations are
+  added: `searchPt` without its first stage (the lead's), without its second stage, `decEntry` without
+  `relAt`, `decEntry` with the whole-list `indepAt`, `outSpanAt` without the span test, and
+  `exists_decPt` without the representative check. Run: "Adr55Statements negative control passed (2
+  positive controls; 68 perturbed copies rejected by Lean; 10 perturbed texts rejected by the text
+  check; the refuse-everything builder rejected at complete only; 71 compiles, 3 at a time)", rc 0
+  (before: 62 and 65).
+- **Library mutants** (ADR 0051's M41–M43 moved here with the definitions, and the lead's "first
+  stage dropped" as a behaviour test, not only a pin): each applied to the library in a detached
+  worktree at `2fa12867`, rebuilt, then ADR 0051's v3.4 draft with its tests,
+  `Test/Adr55Build1.lean` and `Test/Adr55Point.lean` compiled (`~/scratch/adr51/spprime/libmut3.py`;
+  each compile under the 16 GB scope with a 600 s limit):
+
+  ```
+  M41L outSpanAt: the span test dropped: draft: 9 #guard failures, 1 other errors, rc=1; Build1: 3 #guard failures, 0 other errors, rc=1; Point: 1 #guard failures, 0 other errors, rc=1 -> caught
+  M42L decEntry: relAt ignored: draft: 0 #guard failures, 0 other errors, rc=124 (TIMEOUT); Build1: 0 #guard failures, 0 other errors, rc=124 (TIMEOUT); Point: 1 #guard failures, 0 other errors, rc=1 -> caught
+  M43L decEntry: the whole-list indepAt: draft: 3 #guard failures, 0 other errors, rc=1; Build1: 1 #guard failures, 0 other errors, rc=1; Point: 1 #guard failures, 0 other errors, rc=1 -> caught
+  S1L searchPt: the first stage dropped (S′ as first designed; V-1): draft: 1 #guard failures, 0 other errors, rc=1; Build1: 3 #guard failures, 0 other errors, rc=1; Point: 0 #guard failures, 0 other errors, rc=0 -> caught
+  restored clean
+  (exit 0)
+  ```
+
+**Known debt (V-3).** `log 2·log(c₀+1)·log 3·e^{x²}`: amendment S's 64 points take `c₀ ∈ {−4, …,
+3}`, where `[2, c₀+1, 3]` is dependent or has a zero or unit value; the second stage stops at
+`c₀ = 0`, where `3` is outside the span of `[2, 1]` but the whole-list `indepAt` fails (`1`'s vector is
+`0`). So the ledger stays uncertified and `integrateC` answers `notFree`. Only ADR 0051's `ptDyn`
+(per entry) answers it. Recorded as `notes/known-debt.md` entry 33 (`bd33df0c`, merged documentation-only to main); the possible
+remedy is the re-review's fix (b), a per-entry `logIndep` in the builder, which needs TB-S10a
+re-proved from the builder's invariant that `bs` is already independent.
+
+**Estimate.** ADR 0051 v3.10 put S′ at 120–260 lines. Built (`git diff --stat` from amendment F: 364
+insertions, 127 deletions): `Point.lean` 160 lines (106 moved from `Interface.lean`, 54 new: the
+header, `outSpanAt`, `decEntry`), `PointExists.lean` 27, `Interface.lean` +13 besides the move
+(`searchPt`'s second stage and docstring, the import), guards +93 (`Adr55Build1` +62, `Adr55Point`
+31), pins +42, perturbations +35. Moved lines aside, about 265: at the top of the estimate. The proof of C-S9c is S2b-P's (ADR 0051), not counted here.
+
+**Status:** built on `adr55-amendSp` with C-S9c a `sorry`; the trust-base change (the pins, the new
+statement, the six perturbations) is for the lead's sign-off. It is gated with S2b-P's proof.
 
 ## The lead's order and decisions, verbatim
 
