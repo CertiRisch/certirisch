@@ -852,6 +852,16 @@ factorization for the root.
 
 ### 11i. Amendment at B4 (2026-12-01): a per-(i, k) scale in M2-D17/M2-S17 (trigger T11)
 
+**Signed off as written (the lead, 2026-12-01):**
+
+> §11i signed off as written (logBlocks with per-(i, k) scales gs, the
+> coefficient g·ψᵢ(zᵏ)/(mᵢ·Nᵢ); M2-S17's hu as g·ord u = mᵢ·Nᵢ·coord_k;
+> resBranch2 computing g per coordinate, g = 1 on all-zero
+> coordinates). Continue B4: logBlocks with M2-S17, remBlocks with
+> M2-S18, resBranch2 and integrateM2 with M2-S13; 423's coordinate 4 as
+> a timing guard; compiled T11 on the R-B corpus; stop for trust-base
+> sign-off before B4's gate (merged with B5).
+
 Found at B4's compiled T11 measurement (build note `notes/2026-12-01-adr58b-b4-build.md`): on 1.1.3.4:423 the
 coordinate `k = 4` of the residue divisor has multiplicities `±972`, and `ordRedK`'s `𝔽_p` system has 3,888 unknowns
 at `N = 1`; the search did not answer in 54 min compiled. The multiplicities are coordinates in `Kᵢ`'s power basis,
