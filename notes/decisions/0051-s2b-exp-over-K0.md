@@ -3146,12 +3146,48 @@ the pins dropped, the guards re-run): M1 (the tail skips `checkOkEK`) fails 2 gu
 roots), M2 (no residue exit) fails 3 (the `no`s). **Stage count:** 1,000 new lines (1,005 inserted
 from `ee396fcf`, 5 moved), against the checkpoint 2,170.
 
-**For the lead (no stop; recorded at the next report): `rdeExp`, `derivExp` and the weak-normality
-pair in v3.10 item 6's list.** `weakNormEvForG`/`weakNormWitG` are already generic over the field
-(`[FastResultant K] [ToRat K]`), and family 2's `paramExpXK` uses them at `LvlK K₀ n`: nothing to
-re-type. `rdeExp` and `derivExp` feed only today's `rdeX`/`derivX` recursion (`Exp/Driver`); nothing
+**For the lead (no stop; recorded at the next report): `rdeExp` and `derivExp` in v3.10 item 6's
+list.** (Corrected below: an earlier version of this paragraph said the weak-normality pair needed no
+re-typing because it is generic over the field. That was wrong: item 6 re-types it to `r₀ : Poly K₀`,
+and over `K₀` today's reader misses roots; see the stop below.) `rdeExp` and `derivExp` feed only today's `rdeX`/`derivX` recursion (`Exp/Driver`); nothing
 on `RunParamsE.dyn`'s path reaches them (`stageE` is `expLogStageK`, `rdeE` is `rdeDynK` through
 `rdeFromParamK`/`drvsK`, `LI` is `liDyn`), and `derivExpK` would call `expLogStageK`, whose pin is
 through `.toC`, not item 6's `rfl`. I defer them to the stage's end. Options there: write them (about
 120 lines of generic code nothing calls, with their pins), or drop them from item 6's list as not on
 the `K₀` path.
+
+**`weakNormEvForGK` built (2026-12-01)** (`Risch/S2b/WeakNormK.lean`, 57 lines): today's
+`weakNormEvForG` with `readMonic ↦ ops.readMonic`, its witness a `WeakNormEvXG K₀ K`; pins
+`weakNormEvForGK_ofQ` (`rfl`, field for field, item 6's row) and `weakNormEvForGK_check_ofQ` (the
+re-typed check of the re-typed witness is today's, through B-S5c); axioms `propext`,
+`Classical.choice`, `Quot.sound`. `lake build Risch` 5,386 jobs, rc 0; `check_imports.py` passed.
+**Stage count:** 1,057 new lines (1,062 inserted from `ee396fcf`, 5 moved), against the checkpoint
+2,170.
+
+**Stopped (trigger 4): `weakNormWitG`'s re-type needs a root finder over `K₀` that `ExpOps` (B-D10,
+signed off and merged) does not have.** Item 6's row says `weakNormWitG` is re-typed as "same text,
+readers from `ops`", `r₀ : Poly K₀`. Its text finds `q`'s exponents as the positive integer roots of
+`r₀` with `Poly.fastRationalRoots`, then `Poly.rationalRoots` on the deflated rest, both on
+`Poly ℚ`. Over `K₀`, `r₀ ∈ K₀[z]` and no field of `ExpOps` (`toRat?` on `K`, `readMonic`, `posInt`
+a `Bool`, `liftP`) yields its roots, so the "same text" does not typecheck. Keeping today's `ℚ` reader
+on `LvlK K₀ n` (family 2's `paramExpXK` as written) is sound but not complete. For `K₀ = ℚ(c)` and
+`r₀ = (z − c)(z − 2)`, the read fails, `r₀` becomes `1`, and `q = 1` misses the root `2`. The final
+witness then fails `noPosIntRootK`, so `rdeDynK` errs where N4 (`TotalE.rdeE_ok`) says it decides.
+The draft has no `weakNormWitGK`, so this was not caught at sign-off. Options:
+
+- **(a) one new field of `ExpOps`** (an edit to B-D10), `posIntRoots : Poly K₀ → List ℚ`:
+  - at `ExpOps.ofQ`, today's computation (fast roots, then `rationalRoots` on the deflated rest,
+    filtered to positive integers), so `weakNormWitGK (ExpOps.ofQ K) = weakNormWitG` stays `rfl`
+    and B-S5c is unchanged;
+  - at `ExpOps.span`, the `n ≥ 1` below the Cauchy bound of the first nonzero coordinate polynomial
+    at which every coordinate polynomial vanishes (`coordPolys`, as `noPosIntRootK`). It is
+    complete by the argument of A-S3 (`noPosIntRootK_iff`): a positive integer root of `r₀` is a
+    common root of its coordinate polynomials, below that bound.
+  - `paramExpXK` and `drvsK` then take `ops` (a family over the levels), as item 6's table says
+    (`@drvsK ℚ … (ExpOps.ofQ _) T`). Their pins are re-proved; the signed checks are unaffected
+    (today's bodies are untouched).
+- **(b) no new field:** `weakNormWitGK` takes `[ConstSpan K₀]` and computes the roots from
+  `coordPolys` itself. It is no longer `ops`-generic, and its `ℚ` pin is a proof
+  (`ConstSpan ℚ`'s frame against today's root finder), not `rfl`.
+
+I recommend (a): it keeps item 6's "same text, readers from `ops`" and the `rfl` pin.
