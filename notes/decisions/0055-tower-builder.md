@@ -12,6 +12,7 @@
 | 2b-ii-b | the after-witness specialization; TB-S8 (`buildFQ_complete`) | signed off and merged (`d01fc6bf`, record `a8c0c227`, 2026-11-29) |
 | TB-S9 | the interface instance `towerBuilderFQ` (completing ADR 0055) | signed off and merged (`b81c55eb`, record `70494896`, 2026-11-29); the first gate failed (record `f2cd96a9`, below) |
 | amendment S | `opsFQ`'s `logRel`/`logIndep` also try a searched point (from ADR 0051 v3.8) | the lead's decision 2026-11-30; built on `adr55-amendS`, not merged; the statement check's pins and negative control changed; **signed off** (the lead, 2026-11-30); gated after ADR 0051's re-review (the lead: "gate adr55-amendS now") |
+| amendment F | `expVecs`' coprime-base fuel from the size (R-1); `opsFQ`'s `logRel`/`logIndep` lazy, with the same answers (R-7) (from ADR 0051 v3.2's re-review) | the lead's decision 2026-11-30; built on `adr55-amendF`, not merged; the statement check's pins and negative control changed (trust base: for sign-off) |
 
 This status line is kept current at each gate (the lead, 2026-11-29).
 
@@ -100,6 +101,82 @@ tries. Completeness needs `Nat.find` over ADR 0051's C-S9c (S2b-P). That is a fu
 **Answers changed (rule 14).** No test's expected answer changed. No corpus was re-run for this
 amendment. Answers can change only where the fixed points failed: from `notFree` to `ranGen` or
 `ranAbs`, never between `integral` and `notElementary`.
+
+
+## Amendment F (2026-11-30): `expVecs`' fuel from the size; the search lazy
+
+**The lead's decision (2026-11-30, on ADR 0051 v3.2's re-review), verbatim (the parts on ADR 0055):**
+
+> For ADR 0051 v3.3: R-1 an ADR 0055 amendment bounding
+> cbase's fuel in expVecs by Nat.log 2 (Π ns) + 1 (trust base: expVecs
+> is pinned), with log 2·log 6¹⁴⁰·e^{x²} and log 2·log 2¹⁴⁰·e^{x²} as
+> guards, lgF as C-S9d's guard, a perturbation in ADR 0055's statement
+> check, and known-debt until it lands; also sweep Risch/TB and the S2b
+> draft for other fuels bounded by a count where the work grows with
+> size, and report them together. […] R-7 make pointsFor lazy (same
+> answers).
+
+**R-1, why** (ADR 0051 v3.2 re-review, R-1). `expVecs` built its coprime base with
+`cbase (8·n² + 8)`, `n` the number of numerators and denominators: a count. Each `refineStep` peels one
+common factor, so `[2, 6ᵏ]` needs about `k` steps, and past 136 steps (two rationals) `cop` failed and
+`expVecs` was `none`. Then `indepAt` was false and `relAt` `none` **at every point** (the entries are
+constants), so `log 2·log 6¹⁴⁰·e^{x²}` got an uncertified ledger (S2b refused it `notFree` with every
+proposer), and `log 2·log 2¹⁴⁰·e^{x²}` missed its relation. `integrateC` gave a false `notFree` on
+both. No point search can help.
+
+**R-1, the change** (`Risch/TB/Interface.lean`, `expVecs`): `cbase (Nat.log 2 ns.prod + 1) ns`.
+Each successful `refineStep` replaces `a, b` by `g, a/g, b/g` with `g ≥ 2` (ones dropped), dividing
+the list's product by `g`; the product stays `≥ 1`, so at most `log₂ (Π ns)` steps succeed, and the
+next call finds no pair and returns the (pairwise coprime) list. Where the old fuel sufficed, both
+reach the same fixed point (the refinement is deterministic), so answers change only where the old
+`expVecs` was `none`. `multB`'s fuel (`Nat.log 2 n + 1`) was already size-bound; TB-S10a's proof
+does not depend on the fuel (`expVecs_spec` reads the checks `ok` and `cop`).
+
+**R-7, the change** (`opsFQ`): `logRel` tries the fixed points, and only if they give nothing the
+searched point (`Option.orElse`); `logIndep` is `points.any … || (searchPt …).any …` (`||`
+short-circuits). Amendment S's `pointsFor` stays as the specification:
+`logRel_eq_pointsFor` and `logIndep_eq_pointsFor` (proved) say the lazy fields give `pointsFor`'s
+answers. TB-S10a's proof rewrites by the second (one line); its statement is unchanged.
+
+**Guards** (`Test/Adr55Build1.lean`): `expVecs [2, 6¹⁴⁰]` and `expVecs [2, 2¹⁴⁰]` are `some`; the
+count-bound fuel does not reach a coprime base of `[2, 6¹⁴⁰]` and the size bound does;
+`log 2·log 6¹⁴⁰·e^{x²}` has two log entries, certified free (`ledgerFreeB`); `log 2·log 2¹⁴⁰·e^{x²}`
+is re-based to one entry. ADR 0051's draft adds them through `integrateE` and `lgF` as C-S9d's guard.
+
+**Checks** (worktree `~/scratch/wt-adr55amF`, under the 16 GB scope):
+- `lake build`: "Build completed successfully (5319 jobs)", rc 0;
+- `Test/Adr55Build1.lean` and `Test/Adr55WitSign.lean`: rc 0, 0 errors (no expectation changed; the
+  new guards pass);
+- **the statement check (trust base: for the lead's sign-off).** `expVecs_C` and `opsFQ_C` take the
+  new text; two perturbations are added: `expVecs`' fuel a count again (R-1), and the lazy `logIndep`
+  without the searched point (R-7). Run: "Adr55Statements negative control passed (2 positive
+  controls; 62 perturbed copies rejected by Lean; 10 perturbed texts rejected by the text check; the
+  refuse-everything builder rejected at complete only; 65 compiles, 3 at a time)", rc 0 (before: 60
+  and 63).
+
+**The sweep** (the lead: fuels bounded by a count where the work grows with size), `Risch/TB` and
+ADR 0051's draft:
+
+| fuel | bound | the work it bounds | verdict |
+|---|---|---|---|
+| `cbase` in `expVecs` | was `8·n² + 8` (count) | refinement steps, up to `log₂ Π` (size) | **R-1: fixed by this amendment** |
+| `searchFuel` (amendment S) | 64 (constant) | points until one decides `κ` (no bound from the input) | **known**: ADR 0051's `gE`, `gF`; amendment S′ replaces it by `Nat.find` over ADR 0051's C-S9c |
+| `fuelOf e₀ = 2·nEL e₀ + 1` (`loopA`) | count | passes: one plus one restart per charged pair, at most `2·nEL e₀` (`charged_le`) | count-bound work; sufficient, proved (TB-S12 `fuelOf_sufficient`) |
+| `multB` | `Nat.log 2 n + 1` | divisions of `n` by `f ≥ 2` | size-bound |
+| `npowBGo` (`npowB`) | `Nat.log 2 n + 1` | binary digits of `n` | size-bound (`npowBGo_eq`) |
+| `Builder.lean`'s rescaling search `(List.range q).find?` | `q`, a denominator | residues mod `q` | exhaustive, size-bound |
+| ADR 0051's `natRootExact` | `Nat.log 2 a + 2` | binary search on `[0, a]` | size-bound |
+| ADR 0051's `ptFuel F` | `F` | the guards' search only (the headline's `ptDyn` is `Nat.find`) | test instance, not a headline component |
+
+Outside the sweep's scope but beneath `Risch/TB`: `Risch/FF/Poly.lean`'s `SP.gcd`/`divExact` use the
+constant `SP.fuel = 4096`, a count-free constant where the work grows with degree. An exhausted run
+returns `none` or `1`, which the field's checks read as "no simplification" (ADR 0047: "Nothing
+about them is proved or needed"), so it costs canonical forms, not answers. Reported, not changed.
+
+**Known debt** until this lands: `notes/known-debt.md` entry "`expVecs`' coprime-base fuel is a
+count" (R-1).
+
+Rule 14: no `integral`/`notElementary` flip; every change is from a refusal.
 
 ## The lead's order and decisions, verbatim
 
