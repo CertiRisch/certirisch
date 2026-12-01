@@ -1316,9 +1316,9 @@ rest of the stage, and stop if the projection passes the trigger.
 
 | order | stage | content | raw | trigger |
 |---|---|---|---|---|
-| 1 | **S2b-F** framework | as v2: Part B's definitions, B-S2–B-S4, `ofQ`, B-S5 and B-S5a–c, the measured `ℚ` comparison; **+ B-S5d/e's statements' proofs at decided answers** (+150–300) | 1,300–2,700 | 2,700 |
+| 1 | **S2b-F** framework | as v2: Part B's definitions, B-S2–B-S4, `ofQ`, B-S5 and B-S5a–c, the measured `ℚ` comparison; ~~+ B-S5d/e's statements' proofs at decided answers~~ (moved to S2b-E with `liNonLogK`, `rdeDynK`: the lead, 2026-12-01) | 1,300–2,700 | ~~2,700~~ **3,200** (the stage's single raise, the lead 2026-12-01) |
 | 2 | **S2b-A** Part A integrality | as v2 | 170–380 | 380 |
-| 3 | **S2b-E** the exp run (**now before S2b-M**) | as v2 (`expLogStageK`, `rdeDynK`, N4, B1 over `K₀`, K1 over `K₀`, the re-typed drivers and pins; B-S6, B-S7's exp fields); **+ `liNonLogK`'s body and its `SoundE`/`TotalE` fields** (moved from S2b-M, 600–1,500); **+ `isK₀LogForm_not_c1`** (residue lemmas, 100–250) | 2,300–6,050 | 6,050; K1 alone 1,750 (incl. the non-membership proof) |
+| 3 | **S2b-E** the exp run (**now before S2b-M**) | as v2 (`expLogStageK`, `rdeDynK`, N4, B1 over `K₀`, K1 over `K₀`, the re-typed drivers and pins; B-S6, B-S7's exp fields); **+ `liNonLogK`'s body and its `SoundE`/`TotalE` fields** (moved from S2b-M, 600–1,500); **+ `isK₀LogForm_not_c1`** (residue lemmas, 100–250); **+ B-S5d/e's proofs** (`liNonLogK_ofQ`, `rdeDynK_ofQ`, with their bodies; moved from S2b-F, the lead 2026-12-01) | 2,300–6,050 | 6,050; K1 alone 1,750 (incl. the non-membership proof) |
 | 4 | **S2b-M** mixed towers | **only** the generalization of ADR 0039's `IsLogTower`-only lemmas (`logStageK_dyn_ok`, `paramAnsK_spec`, `ofFP_stage_no`, `Sound`/`Total`'s log fields) to mixed towers; `dyn.stage := PD.stage` above exp levels (proofs only; the review's P1/P2) | 400–1,000 | 1,000 |
 | 5 | **S2b-R** the relation route's soundness | C-S4 (`relCert_sound`, with N-5's `hE`), C-S5 (`kummer_elem_iff`; the review: immediate for `HasElementaryIntegralAnyConstants` since `ElementaryTower` admits algebraic steps), C-D16's lemma (a `σ_j`-free tower gives a differential subfield), the remaining-ledger check's use; C-S7's `ranRel` branch | 900–2,000 | 2,000 |
 | 6 | **S2b-W** the witness route | as v2 (`WitExt`'s construction, the transfers down); **+ `zrDyn`** (the builder re-run with `σᵢ ↦ 0`, 300–700), re-running the CE2 stand-in guard | 1,300–3,200 | 3,200 |
@@ -2788,3 +2788,21 @@ change (ADR 0055: the pins, the new statement `exists_decPt` and the six perturb
 > S2b-A, S2b-E, S2b-M, S2b-R, S2b-W, S2b-C, S2b-P with S′, S2b-S), each
 > stage gated with its trigger and a checkpoint, stopping for trust-base
 > sign-off before each gate.
+
+### Build: S2b-F checkpoint (2026-12-01)
+
+At the checkpoint (1,298 lines: Part B's definitions; B-S2, B-S3, B-S4, B-S4′ proved) the rest of the
+stage was re-estimated at 770–1,850 (projection 2,070–3,150, against the trigger 2,700). B-S5 is
+proved semantically, not by simulation: `risch_ne_unknown` holds on every `ℚ` tower, and both runs
+are sound and total.
+
+**The lead's decision, verbatim:**
+
+> Continue S2b-F; trigger raised to 3,200 lines as this stage's single
+> raise (stop and reassess if crossed). Move B-S5d and B-S5e's proofs to
+> S2b-E with their bodies (liNonLogK, rdeDynK); record the change in
+> the v3.5 table. Remaining: ofQ_agree, B-S5a ofQ_sound, B-S5b
+> ofQ_total, B-S5 rischK₀E_ofQ (via both runs' soundness and totality
+> with risch_ne_unknown), imports, tests and the measured ℚ comparison;
+> then stop for trust-base sign-off (S2b-S's Part B pins and Part B's
+> definitions) before the gate.
