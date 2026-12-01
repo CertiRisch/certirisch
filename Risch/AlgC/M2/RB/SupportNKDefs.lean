@@ -12,7 +12,9 @@ a ℚ fibre polynomial `π₀` (`resDivNF`'s support is part A's base change of 
 fibre is rebuilt the same way: `π₀ = minPolyQ πⱼ` (the monic ℚ-polynomial of least degree that `πⱼ`
 divides, by linear algebra over ℚ: `solveF`), `C₀ = descendC C` (the ℚ curve, coordinate `0` of each
 coefficient), milestone 1's `fibreOfN F C₀ π₀ N′`, and its base change at `πⱼ` exactly as in
-`resDivNF` (`plK`'s places `bcAtD w μₖ πⱼ`, the separators `sepFK`). No relative extension; the fibre
+`resDivNF` (`plK`'s places `bcAtD w μₖ πⱼ`, the separators `sepFK`), with `resDivNF`'s factorization
+cache (`FactorSystem.cached`: `π₀` and every place's `μ`, mapped to `Kᵢ`, factored once per fibre;
+signed off with the stage's bodies, 2026-11-30). No relative extension; the fibre
 at infinity is kept. The witness fields of type `W` are `default` (`supportNK` has no certificate
 system; at `W = Unit` they are `()`).
 -/
@@ -68,9 +70,10 @@ def bcAtD {W₀ : Type} (w : Risch.GC.K.PlaceWK ℚ W₀) (μk : Poly (NF P)) : 
 /-- **A fibre over `NF P` rebuilt at precision `N′`** from the ℚ fibre under it. -/
 def rebuildK (F : FactorDeliverable) (C : Curve (NF P)) (fw : Risch.GC.K.FibreWK (NF P) W) (N' : ℕ) :
     Risch.GC.K.FibreWK (NF P) W :=
-  let Fs := F P
   let C₀ := descendC P C
-  let fw₀ := Risch.GC.K.FibreW.toK (M1.fibreOfN F C₀ (minPolyQ P fw.π) N')
+  let π₀ := minPolyQ P fw.π
+  let fw₀ := Risch.GC.K.FibreW.toK (M1.fibreOfN F C₀ π₀ N')
+  let Fs := (F P).cached (mapP π₀ :: fw₀.places.map fun w => mapP w.μ)
   let z := (fw₀, fw₀.places.map fun _ => (0 : ℤ))
   ⟨fw.π, (plK Fs z fw.π).map fun a => bcAtD P (z.1.places.getD a.1 default) a.2,
     sepFK Fs C.n (mcPowK C) z fw.π⟩

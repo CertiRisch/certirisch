@@ -153,7 +153,7 @@ theorem rebuildK_eq (C : Curve) (h : superM1 C = true) (π₀ : PQ) (hπ₀ : π
       rw [CPolynomial.leadingCoeff_toPoly] at this; exact this
     · rw [Polynomial.Monic, ← CPolynomial.leadingCoeff_toPoly]; exact hπ₀
   unfold rebuildK
-  simp only [descendC_bc, hmp, mcPowK_bc C hf]
+  simp only [descendC_bc, hmp, mcPowK_bc C hf, Risch.AlgC.FactorSystem.cached_eq]
   have hpl := plK_ws S (F P) (Risch.GC.K.FibreW.toK (M1.fibreOfN F C π₀ N'),
     (Risch.GC.K.FibreW.toK (M1.fibreOfN F C π₀ N')).places.map fun _ => (0 : ℤ)) πj
   congr 1
