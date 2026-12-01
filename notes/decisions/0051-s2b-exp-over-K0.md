@@ -2940,3 +2940,12 @@ controls)", rc 0); lemma-map row RISCH-0051-2.
 > lemma-map row RISCH-0051-2. Gate s2b-a, then start S2b-E (record its
 > moved-text count at the start; trigger 5,920 new lines, checkpoint as
 > in the v3.5 table).
+
+### Build: S2b-E started (2026-12-01)
+
+Branch `s2b-e` (worktree `~/scratch/wt-s2be`), from `s2b-a`. **Moved draft text, measured at the start:
+134 lines** (section `Dyn`, 65: B-D8a–d, `RunParamsE.dyn`, `dyn_agree`, B-S6, B-S7; B-S5d/e's
+statements, 24; section `K1` (M-2), 45). The estimate in the restated v3.5 table was ~130. Checkpoint
+2,170 new lines, trigger 5,920 (K1 alone 1,750), as restated. The re-typed bodies follow v3.10 item 6
+(R-5); `liFromParam`'s and `rdeFromParam`'s re-typed text comes to the lead for sign-off, and any other
+edit to signed-off text stops the stage (trigger 4).
