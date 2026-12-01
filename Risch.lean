@@ -1272,6 +1272,8 @@ import Risch.S2b.Total
 import Risch.S2b.Sound
 import Risch.S2b.OfQSound
 import Risch.S2b.ExpStageK
+import Risch.S2b.OpsCore
+import Risch.S2b.PosIntRoots
 import Risch.S2b.WeakNormK
 
 /-!

@@ -1,6 +1,7 @@
 import Risch.S2b.OfQSound
 import Risch.S2b.Ops
 import Risch.S2b.Int
+import Risch.S2b.PosIntRoots
 
 /-!
 # ADR 0051 (S2b), stages S2b-F and S2b-A: Parts B and A's signed statements and definitions, machine-checked
@@ -567,6 +568,9 @@ structure ExpOps_C (K₀ K : Type) [Field K₀] [Field K] where
   posInt : Poly K₀ → Bool
   /-- `K₀[z] → K[z]` -/
   liftP : Poly K₀ → Poly K
+  /-- the positive integer roots of a polynomial over `K₀` (the weak normalizer's exponents;
+  B-D10 amendment, the lead 2026-12-01; lawful: `ExpOps.PosIntRootsLawful`) -/
+  posIntRoots : Poly K₀ → List ℚ
 #same_inductive S2bStatements.ExpOps_C Risch.S2b.ExpOps
 end D_ExpOps_C
 
@@ -574,7 +578,7 @@ section D_ExpOps_ofQ_C
 
 def ExpOps_ofQ_C (K : Type) [Field K] [DecidableEq K] [CharZero K] [Risch.Run.ToRat K] :
     ExpOps ℚ K :=
-  ⟨Risch.Run.ToRat.toRat?, Risch.Run.readMonic, Risch.Exp.noPosIntRootX, toK K⟩
+  ⟨Risch.Run.ToRat.toRat?, Risch.Run.readMonic, Risch.Exp.noPosIntRootX, toK K, posIntRootsQ⟩
 example : @S2bStatements.ExpOps_ofQ_C = @Risch.S2b.ExpOps.ofQ := rfl
 end D_ExpOps_ofQ_C
 
@@ -689,8 +693,63 @@ section D_ExpOps_span_C
 def ExpOps_span_C (K₀ K : Type) [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
     [Field K] [DecidableEq K] [CharZero K] [ToConst K₀ K] (ι : K₀ →+* K) : ExpOps K₀ K :=
   ⟨fun x => (ToConst.toConst? x : Option K₀).bind spanToRat, readMonicK,
-    noPosIntRootK, CompPoly.CPolynomial.mapRingHom ι⟩
+    noPosIntRootK, CompPoly.CPolynomial.mapRingHom ι, posIntRootsK⟩
 example : @S2bStatements.ExpOps_span_C = @Risch.S2b.ExpOps.span := rfl
 end D_ExpOps_span_C
+
+/-! B-D10's amendment (the lead, 2026-12-01; stage S2b-E): `posIntRoots`, its two instances, its
+lawfulness and the lawfulness of both instances. The amendment's text was signed off in the lead's
+message, not in the v3.4 draft; these copies are the repository's text as signed. -/
+
+section D_posIntRootsQ_C
+def posIntRootsQ_C (r₀ : Poly ℚ) : List ℚ :=
+  let fast := Poly.fastRationalRoots r₀
+  let p₁ := Poly.deflateRoots r₀ fast
+  let slow := if p₁.natDegree = 0 ∨ (Poly.noRootPrime p₁).isSome then [] else Poly.rationalRoots p₁
+  (fast ++ slow).dedup.filter fun (n : ℚ) => decide (0 < n ∧ n.den = 1)
+example : @S2bStatements.posIntRootsQ_C = @Risch.S2b.posIntRootsQ := rfl
+end D_posIntRootsQ_C
+
+section D_posIntRootsK_C
+def posIntRootsK_C {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+    (g : Poly K₀) : List ℚ :=
+  match (coordPolys g).find? (· ≠ 0) with
+  | none => []
+  | some g₀ => (List.range (Risch.Exp.cauchyBoundX g₀)).filterMap fun i =>
+      if (coordPolys g).all (fun gj => decide (gj.eval ((i + 1 : ℕ) : ℚ) = 0)) then
+        some ((i + 1 : ℕ) : ℚ)
+      else none
+example : @S2bStatements.posIntRootsK_C = @Risch.S2b.posIntRootsK := rfl
+end D_posIntRootsK_C
+
+section D_ExpOps_PosIntRootsLawful_C
+structure ExpOps_PosIntRootsLawful_C {K₀ K : Type} [Field K₀] [DecidableEq K₀] [Field K]
+    (ops : ExpOps K₀ K) : Prop where
+  sound : ∀ (g : Poly K₀) (q : ℚ), q ∈ ops.posIntRoots g →
+    0 < q ∧ q.den = 1 ∧ (CompPoly.CPolynomial.toPoly g).eval (q : K₀) = 0
+  complete : ∀ (g : Poly K₀), (CompPoly.CPolynomial.toPoly g).eval 0 ≠ 0 →
+    ∀ n : ℕ, 0 < n → (CompPoly.CPolynomial.toPoly g).eval (n : K₀) = 0 →
+      (n : ℚ) ∈ ops.posIntRoots g
+#same_inductive S2bStatements.ExpOps_PosIntRootsLawful_C Risch.S2b.ExpOps.PosIntRootsLawful
+end D_ExpOps_PosIntRootsLawful_C
+
+section T_ExpOps_ofQ_lawful
+theorem ExpOps.ofQ_lawful (K : Type) [Field K] [DecidableEq K] [CharZero K] [Risch.Run.ToRat K] :
+    (ExpOps.ofQ K).PosIntRootsLawful :=
+  by
+  first | (apply _root_.Risch.S2b.ExpOps.ofQ_lawful <;> assumption) | exact _root_.Risch.S2b.ExpOps.ofQ_lawful K
+example : type_of% @S2bStatements.ExpOps.ofQ_lawful = type_of% @_root_.Risch.S2b.ExpOps.ofQ_lawful := rfl
+#same_binders S2bStatements.ExpOps.ofQ_lawful Risch.S2b.ExpOps.ofQ_lawful
+end T_ExpOps_ofQ_lawful
+
+section T_ExpOps_span_lawful
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+theorem ExpOps.span_lawful (K : Type) [Field K] [DecidableEq K] [CharZero K] [Risch.S2.ToConst K₀ K]
+    (ι : K₀ →+* K) : (ExpOps.span K₀ K ι).PosIntRootsLawful :=
+  by
+  first | (apply _root_.Risch.S2b.ExpOps.span_lawful <;> assumption) | exact _root_.Risch.S2b.ExpOps.span_lawful K ι
+example : type_of% @S2bStatements.ExpOps.span_lawful = type_of% @_root_.Risch.S2b.ExpOps.span_lawful := rfl
+#same_binders S2bStatements.ExpOps.span_lawful Risch.S2b.ExpOps.span_lawful
+end T_ExpOps_span_lawful
 
 end S2bStatements

@@ -1,4 +1,6 @@
 import Risch.S2b.ExpStageK
+import Risch.S2b.WeakNormK
+import Risch.S2b.Ops
 
 /-!
 # ADR 0051 (S2b), stage S2b-E: tests
@@ -79,6 +81,54 @@ abbrev dynC : FactorProducer (QT 0) (LvlK (QT 0) 0) := FactorProducer.dyn (QT 0)
 -- polynomial input too
 #guard expKind B0 (noRead (QT 0) (LvlK (QT 0) 0)) X (1 / (t + x1)) == "no"
 #guard expKind B0 (noRead (QT 0) (LvlK (QT 0) 0)) X (cc c * t) == "err"
+
+/-! ## The B-D10 amendment: `posIntRoots`, and the weak normalizer over `K₀ = ℚ(c)`
+
+The lead's guard (2026-12-01): `(z − c)(z − 2)` over `ℚ(c)` finds the root `2`. End to end: on the
+base `ℚ(c)(x)` (`D = d/dx`), `f = c/x + 2/(x − 1)` has residues `c` and `2`, so `r₀ = (z − c)(z − 2)`
+and the weak normalizer's `q` is `(x − 1)²`; its final witness passes `WeakNormEvXG.check`. Controls:
+a finder listing nothing (today's `ℚ` reader reads `r₀` as `1`, the same effect), or a forged root
+`3`, leaves `q = 1`, and the final witness fails the check (the root `2` remains). -/
+
+abbrev z : Poly (QT 0) := CompPoly.CPolynomial.X
+abbrev zC (a : QT 0) : Poly (QT 0) := CompPoly.CPolynomial.C a
+abbrev cx (a : QT 0) : LvlK (QT 0) 0 := LvlK.cst 0 a
+
+/-- `ExpOps.span` on the constants themselves (`selfConst`), for the base level's weak normalizer. -/
+def opsC : ExpOps (QT 0) (QT 0) :=
+  @ExpOps.span (QT 0) (QT 0) _ _ _ _ _ _ _ (selfConst (QT 0)) (RingHom.id _)
+/-- A forged finder listing nothing. -/
+def noRoots (ops : ExpOps (QT 0) (QT 0)) : ExpOps (QT 0) (QT 0) := { ops with posIntRoots := fun _ => [] }
+/-- A forged finder listing `3`, not a root. -/
+def badRoots (ops : ExpOps (QT 0) (QT 0)) : ExpOps (QT 0) (QT 0) := { ops with posIntRoots := fun _ => [3] }
+
+/-- The base level's weak normalization of `f` over `ℚ(c)`: `q`, and whether the final witness (for
+`f − Dq/q`) passes `WeakNormEvXG.check ops`. -/
+def wn (ops : ExpOps (QT 0) (QT 0)) (f : LvlK (QT 0) 0) : Poly (QT 0) × Bool :=
+  letI : Differential (QT 0) := ⟨0⟩
+  letI : FastResultant (QT 0) := genFastRes (QT 0)
+  let tp : Poly (QT 0) := CompPoly.CPolynomial.C 1
+  let w := weakNormWitGK ops tp (splitWit tp) (show Frac (QT 0) from f)
+  let f' : Frac (QT 0) := (show Frac (QT 0) from f) - ofP (Poly.polyDM tp w.1) / ofP w.1
+  (w.1, w.2.check ops tp f')
+
+-- the finders: over `ℚ(c)` (`(z − c)(z − 2)`: `[2]`; `(z − c)(z − c − 1)`: none; rational roots) and
+-- today's over `ℚ`
+#guard posIntRootsK ((z - zC c) * (z - zC 2)) == [2]
+#guard posIntRootsK ((z - zC c) * (z - zC (c + 1))) == []
+#guard posIntRootsK ((z - 1) * (z - zC 2) * (z + 3)) == [1, 2]
+#guard posIntRootsQ ((CompPoly.CPolynomial.X - 1) * (CompPoly.CPolynomial.X - 2) *
+  (CompPoly.CPolynomial.X + 3)) == [1, 2]
+-- the weak normalizer over `ℚ(c)`: the root `2` found, `q = (x − 1)²`, the final witness checked
+#guard (wn opsC (cx c / X + 2 / (X - 1))).1 == (z - 1) ^ 2
+#guard (wn opsC (cx c / X + 2 / (X - 1))).2
+-- residue `1`: `q = x − 1`; residue `c` alone: `q = 1`; residue `2` at the pole `x = c`: `(x − c)²`
+#guard wn opsC (cx c / X + 1 / (X - 1)) == (z - 1, true)
+#guard wn opsC (cx c / X) == (1, true)
+#guard wn opsC (cx c / X + 2 / (X - cx c)) == ((z - zC c) ^ 2, true)
+-- controls: a finder listing nothing, or a forged root, misses `2`: `q = 1`, the check fails
+#guard wn (noRoots opsC) (cx c / X + 2 / (X - 1)) == (1, false)
+#guard wn (badRoots opsC) (cx c / X + 2 / (X - 1)) == (1, false)
 
 /-! ## Over `ℚ`: today's producer is today's stage (`expLogStageK_ofQ`) -/
 

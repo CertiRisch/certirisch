@@ -1,4 +1,5 @@
 import Risch.P11b.Exec
+import Risch.S2b.WeakNormK
 
 /-!
 # ADR 0051 (S2b), stage S2b-E: the generic exp-path drivers at `ℚ` are today's (the pins)
@@ -22,8 +23,17 @@ theorem askAtK_ofQ {n : ℕ} (T : Tower n) (b α : Lvl n) (site : Site) (bound :
 theorem PLDQ_liftK_ofQ {n : ℕ} {T : Tower n} (s : Step n) (q : PLDQ T) : PLDQ.liftK s q = PLDQ.lift s q := rfl
 theorem boundBaseParamK_ofQ (a b : Poly ℚ) (dc : ℕ) : boundBaseParamK a b dc = boundBaseParam a b dc := rfl
 theorem baseParamXK_ofQ {m : ℕ} (f : Frac ℚ) (g : Fin m → Frac ℚ) : baseParamXK f g = baseParamX f g := rfl
-theorem baseParamWK_ofQ {m : ℕ} (f : Frac ℚ) (g : Fin m → Frac ℚ) : baseParamWK f g = baseParamW f g := rfl
-theorem belowBaseK_ofQ : (belowBaseK : BelowP (TowerK.base : TowerK ℚ 0)) = belowBase := rfl
+theorem baseParamWK_ofQ {m : ℕ} (f : Frac ℚ) (g : Fin m → Frac ℚ) :
+    baseParamWK (Risch.S2b.ExpOps.ofQ ℚ) f g = baseParamW f g := by
+  let _ : Differential ℚ := ⟨0⟩
+  unfold baseParamWK baseParamW
+  rw [Risch.S2b.weakNormWitGK_fst_ofQ]
+  rfl
+theorem belowBaseK_ofQ :
+    (belowBaseK (Risch.S2b.ExpOps.ofQ ℚ) : BelowP (TowerK.base : TowerK ℚ 0)) = belowBase := by
+  unfold belowBaseK belowBase
+  funext f m g
+  exact congrArg (Option.map fun a => (a, [])) (baseParamWK_ofQ (m := m) f g)
 theorem expNDK_ofQ {n : ℕ} (T' : Tower n) (b0 : Lvl n) {m : ℕ} (f : Lvl (n + 1)) (g : Fin m → Lvl (n + 1)) :
     expNDK T' b0 f g = expND T' b0 f g := rfl
 theorem sdStageK_ofQ (orc : ElemOracleFam) {n : ℕ} (T' : Tower n) (b0 : Lvl n) {m : ℕ} (F : ExpND n m) :
@@ -62,9 +72,9 @@ theorem paramExpX0K_ofQ (orc : ElemOracleFam) {n : ℕ} (T' : Tower n) (b0 : Lvl
       · rfl
 theorem paramExpXK_ofQ (orc : ElemOracleFam) {n : ℕ} (T' : Tower n) (b0 : Lvl n) (below : BelowP T')
     {m : ℕ} (f : Lvl (n + 1)) (g : Fin m → Lvl (n + 1)) :
-    paramExpXK orc T' b0 below f g = paramExpX orc T' b0 below f g := by
+    paramExpXK orc (Risch.S2b.ExpOps.ofQ (Lvl n)) T' b0 below f g = paramExpX orc T' b0 below f g := by
   unfold paramExpXK paramExpX
-  simp only [paramExpX0K_ofQ]
+  simp only [Risch.S2b.weakNormWitK_fst_ofQ, paramExpX0K_ofQ]
   rfl
 theorem ldAlpha0K_ofQ {n : ℕ} (T' : Tower n) (b0 : Lvl n) (α : Lvl (n + 1)) :
     ldAlpha0K T' b0 α = ldAlpha0 T' b0 α := by
@@ -73,7 +83,7 @@ theorem ldAlpha0K_ofQ {n : ℕ} (T' : Tower n) (b0 : Lvl n) (α : Lvl (n + 1)) :
   rcases stripL T' (CompPoly.CPolynomial.C (T'.D b0) * CompPoly.CPolynomial.X) α with _ | _ | ⟨_, _⟩ <;> rfl
 theorem limIntExpXK_ofQ {n : ℕ} (T' : Tower n) (b0 : Lvl n) (below : BelowP T') (f w : Lvl (n + 1)) :
     limIntExpXK T' b0 below f w = limIntExpX T' b0 below f w := by
-  letI : Differential (Lvl n) := ⟨T'.D⟩
+  let _ : Differential (Lvl n) := ⟨T'.D⟩
   unfold limIntExpXK limIntExpX
   rw [show paramExpLI (T'.D b0) below (m := 2) ![ofLK f, -ofLK w] =
     paramExpLI (T'.D b0) below (m := 2) ![ofL f, -ofL w] from rfl]
@@ -132,8 +142,10 @@ theorem logDeriv3K_ofQ (orc : ElemOracleFam) :
       · rcases orc T' (T'.D b0) (r.coeff 0) <;> rfl
 
 theorem drvsK_ofQ (orc : ElemOracleFam) : ∀ {n : ℕ} (T : Tower n),
-    drvsK (fun T => Tower.isLogB T) (fun T => limitedIntegrateX T) orc T = drvs orc T
-  | 0, .base => rfl
+    drvsK (Risch.S2b.ExpOps.ofQ ℚ) (fun n => Risch.S2b.ExpOps.ofQ (Lvl n))
+      (fun T => Tower.isLogB T) (fun T => limitedIntegrateX T) orc T = drvs orc T
+  | 0, .base => by
+    simp only [drvsK, drvs, belowBaseK_ofQ]
   | _, .snoc T' (.log u hu) => by
     simp only [drvsK, drvs]
     rw [drvsK_ofQ orc T', show logDeriv3K orc T' = logDeriv3 orc T' from funext (logDeriv3K_ofQ orc T')]

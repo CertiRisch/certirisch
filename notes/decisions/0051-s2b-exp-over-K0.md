@@ -3191,3 +3191,105 @@ The draft has no `weakNormWitGK`, so this was not caught at sign-off. Options:
   (`ConstSpan ℚ`'s frame against today's root finder), not `rfl`.
 
 I recommend (a): it keeps item 6's "same text, readers from `ops`" and the `rfl` pin.
+
+**The lead's decision (2026-12-01), verbatim:**
+
+> Signed off: amend B-D10 to add ExpOps.posIntRoots : Poly K₀ → List ℚ,
+> with a stated lawfulness condition (it returns exactly the positive
+> integer roots, both directions), assumed by SoundE/TotalE where the
+> weak normalizer uses it, and proved for both instances (ℚ by rfl;
+> the ConstSpan instance by the noPosIntRootK_iff argument). Then
+> weakNormWitGK generic in ops, paramExpXK and drvsK taking ops as item
+> 6's table writes them, pins re-proved; the guard: (z − c)(z − 2) over
+> ℚ(c) now finds the root 2. Drop rdeExp and derivExp from item 6's
+> list (nothing on S2b's path calls them). Record both in the ADR;
+> continue S2b-E.
+
+**v3.10 item 6, amended (2026-12-01):** `rdeExp` and `derivExp` are dropped from the list (nothing on
+`RunParamsE.dyn`'s path calls them); the `weakNormEvForG`/`weakNormWitG` row now reads "`ops` for
+`readMonic` and `posIntRoots`, `r₀ : Poly K₀`".
+
+**B-D10 amended and built (2026-12-01).**
+- `ExpOps` gains `posIntRoots : Poly K₀ → List ℚ`. At `ExpOps.ofQ` it is `posIntRootsQ`, today's text
+  from `weakNormWitG` (fast roots, then `rationalRoots` on the deflated rest, filtered to positive
+  integers; `posIntRootsQ = nsOf` by `rfl`). At `ExpOps.span` it is `posIntRootsK`: below the Cauchy
+  bound of the first nonzero coordinate polynomial, the `n ≥ 1` at which every coordinate
+  polynomial vanishes.
+- **The lawfulness condition** `ExpOps.PosIntRootsLawful ops`: **sound**, every listed `q` is a
+  positive integer root; **complete**, every positive integer root is listed, for `g` with
+  `g(0) ≠ 0`. **The precondition `g(0) ≠ 0` is mine, for the lead to confirm.** Today's only
+  completeness proof for the `ℚ` finder (`mem_allRoots`/`mem_nsOf`) needs it. A finder cannot list
+  every root of `g = 0` in any case. The weak normalizer's `r₀` satisfies it: today's
+  `weak_norm` totality proof uses `mem_nsOf` with it.
+- **Proved for both instances:** `ExpOps.ofQ_lawful` (the instance is today's text by `rfl`; its
+  lawfulness from `mem_fastRationalRoots`, `mem_rationalRoots`, `deflateRoots_spec` and
+  `mem_nsOf`) and `ExpOps.span_lawful` (A-S3's argument, stated as `coordPolys_root_iff` and
+  `coordPolys_ne_zero_iff`, then `natRoot_le_cauchyBound`), in `Risch/S2b/PosIntRoots.lean`.
+- **Where it is assumed:** `SoundE`'s and `TotalE`'s statements are unchanged. They are properties
+  of `RunParamsE`, not of `ops`, and soundness needs no lawfulness: `q` is used only through
+  `viaWeak`, sound for any `q`, and the final witness is checked. The condition is a hypothesis of
+  the weak normalizer's completeness lemmas, used in B-S7 (`TotalE.rdeE_ok`, N4). There `dyn`'s
+  `ops` is `ExpOps.span`, so it is discharged by `ExpOps.span_lawful`.
+- **Layering (text moved, not changed):** `ExpOps`, `posIntRootsQ`, `ExpOps.ofQ`,
+  `PosIntRootsLawful`, `WeakNormEvXG` with its check and B-S5c, and the re-typed weak normalizer
+  move to `Risch/S2b/OpsCore.lean`, which imports only `Risch.Exp.PolyStages`. That lets
+  `Risch/P11b/Exec.lean`'s generic bodies take `ops`. `ExpOps.span` and `posIntRootsK` stay in
+  `Ops.lean`.
+
+**The weak normalizer over `K₀`.**
+- `weakNormWitGK ops` (today's text with `ops.posIntRoots`) and `weakNormWitK ops`.
+- Pins: `weakNormWitGK_ofQ` (the same `q`, the same witness field for field). It is proved through
+  today's `weakNormWitG_eq`, not `rfl`, because today's side is a projection of an `if`.
+  `weakNormWitGK_fst_ofQ` and `weakNormWitK_fst_ofQ` follow.
+- `paramExpXK` takes `ops : ExpOps K₀ (LvlK K₀ n)`.
+- `baseParamWK` and `belowBaseK` take `ops0 : ExpOps K₀ K₀`: the base level's weak normalizer has
+  the same reader problem, and it is on `drvsK`'s path.
+- `drvsK` takes `ops0` and `ops : ∀ n, ExpOps K₀ (LvlK K₀ n)`.
+- The pins are re-proved at `ExpOps.ofQ ℚ` and `fun n => ExpOps.ofQ (Lvl n)`: `baseParamWK_ofQ`,
+  `belowBaseK_ofQ`, `paramExpXK_ofQ`, `drvsK_ofQ`.
+- Axioms (`#print axioms`): `propext`, `Classical.choice`, `Quot.sound` for all of them, and for
+  `ExpOps.ofQ_lawful`, `ExpOps.span_lawful`.
+
+**The guard** (`Test/S2bE.lean`, 11 new guards):
+- `posIntRootsK ((z − c)(z − 2)) = [2]` over `ℚ(c)`; `(z − c)(z − c − 1)`: none; rational roots;
+  `posIntRootsQ` today's.
+- End to end, the base level's weak normalizer over `ℚ(c)(x)` on `f = c/x + 2/(x − 1)`
+  (`r₀ = (z − c)(z − 2)`): `q = (x − 1)²`, and the final witness passes `WeakNormEvXG.check`. Also
+  residue `1` (`q = x − 1`), residue `c` alone (`q = 1`), and residue `2` at `x = c`
+  (`q = (x − c)²`).
+- Controls: a finder listing nothing (the effect of today's `ℚ` reader, which reads `r₀` as `1`)
+  and a forged root `3` both give `q = 1`, and the final witness fails the check.
+- The file runs in 125 s, peak RSS 4.2 GB.
+
+**Trust base (for the gate's sign-off).**
+- `Test/S2bStatements.lean`, edited by hand to the generator's patterns. The amendment's text is
+  not in the v3.4 draft that `gen.py` reads.
+  - `ExpOps_C` gains the field; `ExpOps_ofQ_C` and `ExpOps_span_C` gain the finders.
+  - New pins: `posIntRootsQ_C` and `posIntRootsK_C` (`rfl`), `ExpOps_PosIntRootsLawful_C`
+    (`#same_inductive`), and the statements `ExpOps.ofQ_lawful` and `ExpOps.span_lawful`
+    (`type_of%` `rfl`, `#same_binders`).
+- `scripts/test_s2b_statements.py`: two perturbations updated to the new constructor text, nine
+  added. The nine are: the field removed; each instance's finder replaced; today's slow finder
+  dropped; the span search from 0; lawfulness without completeness; completeness without its
+  precondition; and each lawfulness theorem weakened. Result: passed, 2 positive and 39 negative
+  controls (rc 0).
+- `notes/lemma-map.md`: row RISCH-0051-3.
+
+**Checks.**
+- `lake build Risch`: 5,388 jobs, rc 0. `scripts/check_imports.py`: passed (1,384 files).
+- Every test file that uses a touched name (`famcheck.sh`) compiles with 0 errors, rc 0: 14 files,
+  among them `Test/P11bStatements.lean` and `Test/Adr7Statements.lean`, unchanged, and
+  `Test/S2bStatements.lean` as above.
+- `test_adr7_statements.py`: passed (52 negative controls). `test_s2b_statements.py`: passed (39).
+  `check_lemma_map.py --text-only`: passed (346 proved rows).
+- **Stage count:** 1,499 new lines. That is 1,553 inserted from `ee396fcf`, less 5 moved from the
+  draft and 49 relocated from `Ops.lean` into `OpsCore.lean`. The checkpoint is 2,170.
+
+**A finding for the lead (no stop): `paramPrimX`'s weak normalizer at log levels.** `drvsK`'s log
+case calls today's `paramPrimX`, which is generic in `K` and weak-normalizes with today's `ℚ`
+reader (`weakNormWitG`). It is not on item 6's list. Over `K₀` it has the gap fixed above for the
+exp and base levels: sound, but it can miss a positive integer residue with a non-rational
+companion. It is reached by `liNonLogK` at a log level above an exp level (LimitedIntegrate there
+goes through `paramPrimX`). So `liNonLogK`'s `TotalE` field will need a `paramPrimXK` taking `ops`
+too, written beside today's with an `rfl`-style pin. I will do it with `liNonLogK` unless the lead
+says otherwise.

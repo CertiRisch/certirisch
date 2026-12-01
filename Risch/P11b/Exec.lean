@@ -1,5 +1,6 @@
 import Risch.Exp.Driver
 import Risch.Run.LimIntX
+import Risch.S2b.OpsCore
 
 /-!
 # P11b, executable bodies: the checkpoint (ADR 0005 "P11b draft v2", lead's decisions 2026-11-05)
@@ -153,9 +154,10 @@ def baseParamXK {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [T
 /-- **`baseParamX` after weak normalization** (Thm 6.1.1 with `Dx = 1`; every irreducible is
 normal). -/
 def baseParamWK {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ToRat K₀] [FastResultant K₀]
-    {m : ℕ} (f : Frac K₀) (g : Fin m → Frac K₀) : Option (ParamRdeAns (Frac K₀) m) :=
+    (ops0 : Risch.S2b.ExpOps K₀ K₀) {m : ℕ} (f : Frac K₀) (g : Fin m → Frac K₀) :
+    Option (ParamRdeAns (Frac K₀) m) :=
   letI : Differential K₀ := ⟨0⟩
-  let q := (weakNormWitG (CPolynomial.C 1) (splitWit (CPolynomial.C 1)) f).1
+  let q := (Risch.S2b.weakNormWitGK ops0 (CPolynomial.C 1) (splitWit (CPolynomial.C 1)) f).1
   (viaWeak (Q := Unit) (CPolynomial.C 1) q (fun f' _ g' => (baseParamXK f' g').map fun a => (a, []))
     f g).map Prod.fst
 
@@ -515,7 +517,8 @@ abbrev BelowP {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] {n :
   LvlK K₀ n → (M : ℕ) → (Fin M → LvlK K₀ n) → Option (ParamRdeAns (LvlK K₀ n) M × List (PLDQ T'))
 
 /-- The base level's `below` (it asks nothing). -/
-def belowBaseK : BelowP (TowerK.base : TowerK K₀ 0) := fun f _ g => (baseParamWK f g).map fun a => (a, [])
+def belowBaseK (ops0 : Risch.S2b.ExpOps K₀ K₀) : BelowP (TowerK.base : TowerK K₀ 0) :=
+  fun f _ g => (baseParamWK ops0 f g).map fun a => (a, [])
 
 /-- **ParamRdeNormalDenominator's data at an exp level** (p.219), computed from `f` and `g` by
 `expNDK` (review M-2: the front end's sub-problems are named, so S5 can pin the cited questions). -/
@@ -643,12 +646,13 @@ def paramExpX0K (orc : ElemOracleFamK K₀) (T' : TowerK K₀ n) (b0 : LvlK K₀
     fun r => (r.1, qs₁ ++ qs₂ ++ r.2.map (PLDQ.liftK (.exp b0)))
 
 /-- **`paramExpX0K` after weak normalization** at the exp level (Thm 6.1.1; `weakNormWit`). -/
-def paramExpXK (orc : ElemOracleFamK K₀) (T' : TowerK K₀ n) (b0 : LvlK K₀ n) (below : BelowP T')
+def paramExpXK (orc : ElemOracleFamK K₀) (ops : Risch.S2b.ExpOps K₀ (LvlK K₀ n)) (T' : TowerK K₀ n)
+    (b0 : LvlK K₀ n) (below : BelowP T')
     {m : ℕ} (f : LvlK K₀ (n + 1)) (g : Fin m → LvlK K₀ (n + 1)) :
     Option (ParamRdeAns (Frac (LvlK K₀ n)) m × List (PLDQ (T'.snoc (.exp b0)))) :=
   letI : Differential (LvlK K₀ n) := ⟨T'.D⟩
   let η₀ := T'.D b0
-  let q := (weakNormWit η₀ (ofLK f)).1
+  let q := (Risch.S2b.weakNormWitK ops η₀ (ofLK f)).1
   viaWeak (CPolynomial.C η₀ * CPolynomial.X) q
     (fun f' _ g' => paramExpX0K orc T' b0 below (toLK f') (fun i => toLK (g' i))) (ofLK f) (fun i => ofLK (g i))
 
@@ -703,12 +707,13 @@ structure Drv {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] {n :
 set_option maxHeartbeats 4000000 in
 /-- **The drivers on every tower**, by recursion. On log towers LimitedIntegrate is P10's
 (`limitedIntegrateX`, decision 2); at an exp level it is LimitedIntegrateReduce (M-2). -/
-def drvsK (isLog : ∀ {n : ℕ}, TowerK K₀ n → Bool)
+def drvsK (ops0 : Risch.S2b.ExpOps K₀ K₀) (ops : ∀ n, Risch.S2b.ExpOps K₀ (LvlK K₀ n))
+    (isLog : ∀ {n : ℕ}, TowerK K₀ n → Bool)
     (liLog : ∀ {n : ℕ} (T : TowerK K₀ n), LvlK K₀ n → LvlK K₀ n → LIAnswer (LvlK K₀ n))
     (orc : ElemOracleFamK K₀) : {n : ℕ} → (T : TowerK K₀ n) → Drv T
-  | 0, .base => ⟨belowBaseK, fun f w => some (liLog TowerK.base f w, [])⟩
+  | 0, .base => ⟨belowBaseK ops0, fun f w => some (liLog TowerK.base f w, [])⟩
   | _, .snoc T' (.log u hu) =>
-    let D' := drvsK isLog liLog orc T'
+    let D' := drvsK ops0 ops isLog liLog orc T'
     let param : BelowP (T'.snoc (.log u hu)) := fun f _ g =>
       letI : Differential (LvlK K₀ _) := ⟨T'.D⟩
       (paramPrimX (T'.D u / u) D'.li (logDeriv3K orc T') D'.param (ofLK f) (fun i => ofLK (g i))).map
@@ -717,8 +722,8 @@ def drvsK (isLog : ∀ {n : ℕ}, TowerK K₀ n → Bool)
       if isLog T' then some (liLog (T'.snoc (.log u hu)) f w, [])
       else liFromParamK ToRat.toRat? (param 0 2 ![f, -w])⟩
   | _, .snoc T' (.exp b0) =>
-    let D' := drvsK isLog liLog orc T'
-    ⟨fun f _ g => paramExpXK orc T' b0 D'.param f g, fun f w =>
+    let D' := drvsK ops0 ops isLog liLog orc T'
+    ⟨fun f _ g => paramExpXK orc (ops _) T' b0 D'.param f g, fun f w =>
       letI : Differential (LvlK K₀ _) := ⟨T'.D⟩
       liFromParamK ToRat.toRat? ((paramExpLI (T'.D b0) D'.param (m := 2) ![ofLK f, -ofLK w]).map fun r =>
         (r.1, r.2.map (PLDQ.liftK (.exp b0))))⟩
