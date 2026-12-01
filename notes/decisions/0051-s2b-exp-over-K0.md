@@ -3057,3 +3057,41 @@ constructor-lemma names. The library does not build yet, so the signed checks we
 > unchanged; the P11b, ADR 0007 and S2b negative controls passing.
 > Then PLDQ's and ElemOracleFam's new form come for my sign-off before
 > the library. Record the ~250 duplicated lines in known debt.
+
+### Family 2 spike in option (c) form (2026-12-01): the result
+
+`~/scratch/wt-spike-e` (detached at `s2b-e`, uncommitted). Today's bodies untouched (the earlier spike's
+27 repaired files restored); generic bodies alongside; types generic; `ℚ` pins proved
+(`~/scratch/adr51/spikeE/PinsV.lean`, 141 lines).
+
+**One deviation from the decision's literal form, found by the spike.** With `BelowP T' := BelowPK T'`
+and `Drv T := DrvK T` (abbreviations of differently named generic types), the generic name leaks into
+proofs: `coreG` infers its question type through `BelowP`, so questions come out as `PLDQK T'` and
+`q.Holds`, `lift_holds` no longer apply (`Risch/P11b/Spec/ExpLevel.lean`, 3 errors, with today's bodies
+untouched; that form is kept in `~/scratch/adr51/spikeE/formc_literal/`). **Instead `PLDQ`, `BelowP` and
+`Drv` are made generic under their own names** (`K₀` implicit, inferred from the tower), so at `ℚ` the
+same constant appears and nothing new surfaces. `ExpND`, `ExpBD` (no tower to infer `K₀` from) are
+abbreviations `ExpNDK ℚ n m`, `ExpBDK ℚ n m`; `ElemOracleFam := ElemOracleFamK ℚ`; the generic lift is
+`PLDQ.liftK` and the generic question builder `askAtK` (today's `PLDQ.lift` and `askAt` keep their text).
+`Tower.prefix`/`lastStep`/`stepAt` are abbreviations of `TowerK`'s (`PLDQ`'s `hb` field needs it).
+
+**Repairs: 5, all of the approved kind.** In `Risch/Run/Question.lean`, four lemmas about
+`prefix`/`stepAt` are proved for `TowerK`, with the `Tower` versions as one-line corollaries (their
+statements unchanged); in `Test/LvlKBridge.lean`, `TowerK.prefix` added to two `simp` lists. No other
+library or test file changes.
+
+**`PLDQ`'s signed `inst` field keeps its meaning.** The field's text is the same with `Lvl j` read as
+`LvlK K₀ j` (`Lvl j` is `LvlK ℚ j` by definition), docstring unchanged; at `K₀ = ℚ` `PLDQ T` is the
+same structure as before field by field.
+
+**Checks** (the spike, against `s2b-e`): `lake build Risch` 5,383 jobs rc 0. Unchanged and compiling (rc 0,
+0 errors): `Test/P11bStatements.lean`, `Test/Adr7Statements.lean`, `Test/S2bStatements.lean`, and the 27
+other tests that use the touched names (`Adr6Statements`, `ExitStatements`, `UnknownIff`,
+`UnknownIffExample`, `LocalIffPositive*`, `P11b*`, `SpecTower*`, `Question`, `QLogControls`, …);
+`Test/LvlKBridge.lean` rc 0 after its repair. Negative controls: `test_adr7_statements.py` (52, rc 0),
+`test_s2b_statements.py` (30, rc 0), `check_lemma_map.py --text-only` (P11b's, passed). The pins depend
+on `propext`, `Classical.choice`, `Quot.sound`; the non-recursive ones by `rfl` or case analysis on a
+`match`'s discriminant, `logDerivOK_ofQ`, `logDeriv3K_ofQ`, `drvsK_ofQ` by induction on the tower.
+
+**Duplicated code:** about 300 lines (the generic bodies and helpers beside today's: `Exec.lean` +313,
+`Driver.lean` +54, `Question.lean` generic builders), recorded in `notes/known-debt.md`.
