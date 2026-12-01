@@ -2930,3 +2930,13 @@ guards, each "did not evaluate" (scratch `~/scratch/adr51/s2ba/NegCD.lean`).
 by `rfl`, `NoPosIntRootEvK` by `#same_inductive`, and `ExpOps.span`); 8 new perturbations in
 `scripts/test_s2b_statements.py` ("S2bStatements negative control passed (2 positive, 30 negative
 controls)", rc 0); lemma-map row RISCH-0051-2.
+
+**The lead's sign-off (2026-12-01), verbatim:**
+
+> Signed off: Part A's definitions in Risch/S2b/Int.lean (moved
+> verbatim) and ExpOps.span; Part A's pins in Test/S2bStatements.lean
+> (8 theorems, 9 definitions, the witness structure, ExpOps.span); the
+> 8 new perturbations in scripts/test_s2b_statements.py (30 in all);
+> lemma-map row RISCH-0051-2. Gate s2b-a, then start S2b-E (record its
+> moved-text count at the start; trigger 5,920 new lines, checkpoint as
+> in the v3.5 table).
