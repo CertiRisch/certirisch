@@ -162,21 +162,14 @@ end DecompK
 
 section Main
 
-/-- **M2-S25K (new; H-2 link 1: descent of principality from `Ck` to `K`; M1-S25 over `K`).**
-On G5's curves, with `K` algebraic over ℚ (A1's `hK`) and an embedding `τ : K →+* Ck`: if `u ≠ 0`
-has order `e·D(Q)` at every `DPlace` over a `K`-place `Q` (via `τ`, index `e`) and order `0` where
-it sees no element of `FF(C_K)`, and `D` has degree `0`, then `D` is principal over `K`. -/
-theorem principal_descentK {inp : AlgInput} (hS : superM1 inp.C = true)
-    (K : Type) [Field K] [DecidableEq K] [CharZero K] (hK : Algebra.IsAlgebraic ℚ K)
-    [Fact (Irreducible (inp.C.baseChange K).toPolyK)] {W : Type} [Inhabited W]
-    (S : IrrCertSystem K W) (B : Risch.GC.OrderBasis K) (mc : Risch.GC.MaxCert K)
-    (Bi : Risch.GC.OrderBasis K) (mci : Risch.GC.MaxCert K) (s : Risch.GC.K.WSuppK K W)
-    (hs : Risch.GC.K.SuppFacts S (inp.C.baseChange K) B mc Bi mci s) (m : Mults)
-    (hm : Risch.GC.K.checkMults s m = true) (hdeg : degWK s m = 0)
+/-- **The core of M2-S25K**, with only the hypotheses its proof reads (`superM1`, `τ`, the orders
+of `u`). -/
+theorem principal_descentK_core {inp : AlgInput} (hS : superM1 inp.C = true)
+    (K : Type) [Field K] [DecidableEq K] [CharZero K]
+    [Fact (Irreducible (inp.C.baseChange K).toPolyK)]
     (Ck L : Type) [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L] [Differential L]
     [Algebra Ck L] [CharZero L] (R : AlgReal inp Ck L) (τ : K →+* Ck)
     (D : Risch.GC.K.Divisor (inp.C.baseChange K))
-    (hD : ⇑D = Risch.GC.K.wdivFun (inp.C.baseChange K) s m)
     (u : L) (hu : u ≠ 0)
     (hord : ∀ (q : DPlace Ck L) (Q : Risch.GC.K.Place (inp.C.baseChange K)) (e : ℕ),
       DOverK K R τ q Q e → (q.φ u).order = (e : ℤ) * D Q)
@@ -301,6 +294,29 @@ theorem principal_descentK {inp : AlgInput} (hS : superM1 inp.C = true)
     have := mul_left_cancel₀ (show (e : ℤ) ≠ 0 by omega) h1
     exact this
   rw [← WithZero.exp_log (hvne _ _ ha0), ← h2, neg_neg]
+
+/-- **M2-S25K (new; H-2 link 1: descent of principality from `Ck` to `K`; M1-S25 over `K`).**
+On G5's curves, with `K` algebraic over ℚ (A1's `hK`) and an embedding `τ : K →+* Ck`: if `u ≠ 0`
+has order `e·D(Q)` at every `DPlace` over a `K`-place `Q` (via `τ`, index `e`) and order `0` where
+it sees no element of `FF(C_K)`, and `D` has degree `0`, then `D` is principal over `K`. -/
+theorem principal_descentK {inp : AlgInput} (hS : superM1 inp.C = true)
+    (K : Type) [Field K] [DecidableEq K] [CharZero K] (hK : Algebra.IsAlgebraic ℚ K)
+    [Fact (Irreducible (inp.C.baseChange K).toPolyK)] {W : Type} [Inhabited W]
+    (S : IrrCertSystem K W) (B : Risch.GC.OrderBasis K) (mc : Risch.GC.MaxCert K)
+    (Bi : Risch.GC.OrderBasis K) (mci : Risch.GC.MaxCert K) (s : Risch.GC.K.WSuppK K W)
+    (hs : Risch.GC.K.SuppFacts S (inp.C.baseChange K) B mc Bi mci s) (m : Mults)
+    (hm : Risch.GC.K.checkMults s m = true) (hdeg : degWK s m = 0)
+    (Ck L : Type) [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L] [Differential L]
+    [Algebra Ck L] [CharZero L] (R : AlgReal inp Ck L) (τ : K →+* Ck)
+    (D : Risch.GC.K.Divisor (inp.C.baseChange K))
+    (hD : ⇑D = Risch.GC.K.wdivFun (inp.C.baseChange K) s m)
+    (u : L) (hu : u ≠ 0)
+    (hord : ∀ (q : DPlace Ck L) (Q : Risch.GC.K.Place (inp.C.baseChange K)) (e : ℕ),
+      DOverK K R τ q Q e → (q.φ u).order = (e : ℤ) * D Q)
+    (hunseen : ∀ q : DPlace Ck L, (∀ a : FF (inp.C.baseChange K), a ≠ 0 →
+      (q.φ (embRK K R τ a)).order = 0) → (q.φ u).order = 0) :
+    ∃ a, Risch.GC.K.PrincipalRel (inp.C.baseChange K) D 0 a := by
+  exact principal_descentK_core hS K Ck L R τ D u hu hord hunseen
 
 end Main
 
