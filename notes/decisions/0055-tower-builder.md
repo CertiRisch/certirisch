@@ -13,7 +13,7 @@
 | TB-S9 | the interface instance `towerBuilderFQ` (completing ADR 0055) | signed off and merged (`b81c55eb`, record `70494896`, 2026-11-29); the first gate failed (record `f2cd96a9`, below) |
 | amendment S | `opsFQ`'s `logRel`/`logIndep` also try a searched point (from ADR 0051 v3.8) | the lead's decision 2026-11-30; built on `adr55-amendS`, not merged; the statement check's pins and negative control changed; **signed off** (the lead, 2026-11-30); gated after ADR 0051's re-review (the lead: "gate adr55-amendS now") |
 | amendment F | `expVecs`' coprime-base fuel from the size (R-1); `opsFQ`'s `logRel`/`logIndep` lazy, with the same answers (R-7) (from ADR 0051 v3.2's re-review) | the lead's decision 2026-11-30; built on `adr55-amendF`; the statement check's pins and negative control changed; **signed off** (the lead, 2026-12-01, after ADR 0051 v3.3's re-review); merged (`fb4695fb`, record `5a2fa49d`, 2026-12-01) |
-| amendment S′ | `searchPt` completed by `Nat.find` over ADR 0051's C-S9c after amendment S's fuel-64 search (form (a)); the point layer split to `Point.lean` | the lead's decision 2026-12-01; built on `adr55-amendSp` with C-S9c a `sorry` (its proof is ADR 0051's S2b-P; lands with it); the statement check's pins, a new statement and six perturbations (trust base: for sign-off) |
+| amendment S′ | `searchPt` completed by `Nat.find` over ADR 0051's C-S9c after amendment S's fuel-64 search (form (a)); the point layer split to `Point.lean` | the lead's decision 2026-12-01; built on `adr55-amendSp` with C-S9c a `sorry` (its proof is ADR 0051's S2b-P; lands with it); the statement check's pins, a new statement and six perturbations; **signed off** (the lead, 2026-12-01); merges only with S2b-P's proof of C-S9c |
 
 This status line is kept current at each gate (the lead, 2026-11-29).
 
@@ -306,6 +306,13 @@ header, `outSpanAt`, `decEntry`), `PointExists.lean` 27, `Interface.lean` +13 be
 
 **Status:** built on `adr55-amendSp` with C-S9c a `sorry`; the trust-base change (the pins, the new
 statement, the six perturbations) is for the lead's sign-off. It is gated with S2b-P's proof.
+
+**The lead's sign-off (2026-12-01), verbatim (the part on amendment S′):**
+
+> […] and ADR 0055 amendment S′'s trust-base changes (form
+> (a); the statement check with 68 perturbations including the
+> first-stage drop; exists_decPt pinned; Test/Adr55Point.lean). S′
+> merges only together with S2b-P's proof of C-S9c.
 
 ## The lead's order and decisions, verbatim
 
