@@ -7,7 +7,7 @@ import Risch.AlgC.M2.RB.ResFactors
 As amended in §11i (2026-12-01): per nonlinear residue factor `Rᵢ`, the block
 `(Rᵢ, [(g_{i,k}·ψᵢ(z^k)/(mᵢ·Nᵢ), u_{i,k})]_{k < deg Rᵢ})`; linear factors give no block (their maps are
 `0`, M2-S12c). `ψᵢ(z^k)` is `cs[i][k]`, the scale `g_{i,k}` is `gs[i][k]` (`1` when missing), and
-`u_{i,k}` is `us[i][k]`. The signed draft's `noncomputable` (its body was `sorry`) is dropped: the run
+`u_{i,k}` is `us[i][k]`. The signed draft's `noncomputable` (its body was a placeholder) is dropped: the run
 (`resBranch2`) evaluates it.
 -/
 
