@@ -2949,3 +2949,16 @@ statements, 24; section `K1` (M-2), 45). The estimate in the restated v3.5 table
 2,170 new lines, trigger 5,920 (K1 alone 1,750), as restated. The re-typed bodies follow v3.10 item 6
 (R-5); `liFromParam`'s and `rdeFromParam`'s re-typed text comes to the lead for sign-off, and any other
 edit to signed-off text stops the stage (trigger 4).
+
+**Stopped before code (trigger 4's territory): the in-place re-type reaches signed-off text.**
+Re-typing `drvs`, `paramExpX`, `paramExpX0`, `expND`, `sdStage`, `bdStage`, `ordNum`, `logDeriv3`,
+`limIntExpX`, `liFromParam`, `rdeFromParam`, `rdeExp`, `derivExp`, `weakNormEvForG`, `weakNormWitG`
+(v3.10 item 6) changes their signatures: about 900 references in up to 29 files, among them two signed-off
+statement checks stated over these bodies, `Test/P11bStatements.lean` (ADR 0005's P11b statements, e.g.
+`(drvs orc T).param f M g`) and `Test/Adr7Statements.lean` (`rdeExp T' b0 (orc T') …`); `liFromParam`
+and `rdeFromParam` are P11b provenance bodies (CLAUDE.md's sign-off list). Options for the lead:
+(a) generic bodies (`drvsK` … over `TowerK K₀` with `ExpOps`), today's names kept as their `ℚ`
+specializations (`drvs orc T := drvsK (ExpOps.ofQ _) orc T`), so every signed-off statement keeps its
+text and the existing `rfl` pins hold definitionally; proofs that unfold today's names by equation lemmas
+may need repair (the cost to measure first, in a scratch spike); (b) parallel `K₀` copies with proved
+`ℚ` pins, no signed-off text touched (duplicated code: known debt 30's pattern).
