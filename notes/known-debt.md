@@ -70,6 +70,13 @@ entry.
 - **Suggested fix:** a proper root-finding algorithm mod `p` later, checked by evaluating at the
   roots it returns. For `noRootMod`, the check `gcd(F, x^q − x) = 1` decides "no root" directly.
 - **Found by:** the lead, 2026-11-23.
+- **A further instance, fixed (ADR 0058 part B, B4; branch `adr58b-b4`, lands with B4/B5):** `simpleRootMod`
+  (`Risch/NumField/Service.lean`) and `powResMod` (`Risch/AlgC/M2/Defs.lean`) were `(List.range p)` scans on the
+  R-B run's prime search. At `p ≈ 2.7·10⁹` the list alone exhausted 16 GB in 2.4 s. Both now compile to
+  checked fast versions by `@[csimp]` (`Risch/NumField/RootModFast.lean`): roots of `gcd(P, X^p − X)` by
+  Cantor–Zassenhaus, checked by a Bézout identity and divisibility; proved equal to the scans. The checker
+  `rootCheck` and its `roots_iff` are the suggested fix above for `candidatesModP` and `noRootMod` too; those two
+  are unchanged.
 
 ## 5. Two `BEq` instances on `NF P` (resolve at K0)
 
@@ -261,6 +268,16 @@ entry.
   counting (test only the divisors `N` of the group order), or two primes (a torsion order over `Kᵢ` divides
   the reduced orders at both good primes, up to their `p`-parts, so their gcd bounds it). Both need
   completeness arguments.
+- **The practical case (ADR 0058 part B, B4's compiled T11 on the 63 R-B corpus entries, 2026-12-01).** Six
+  entries do not answer in 900 s, all in `ordRedK` on a non-torsion coordinate: 1.3.2:45, 46, 311, 312, 313,
+  314. They are genus 1 (`y² = ±1 ± x³`, integrands `1/((3 + x)·y)` and `x/((3 + x)·y)`), with a quadratic
+  `Kᵢ` and `p ≈ 2,800–3,300`. The prime is found in ≤ 22 ms and coordinate 0 answers `some 1` in 1 ms.
+  Coordinate 1 does not answer in 120 s (stage trace) or in 900 s (the corpus run): `ordSearch` tries
+  `N = 1, 2, …` up to `ordFuel ≈ 3,500`. All six are Rubi `special`, so the expected answer is `notElementary`.
+  The other 57 entries answer, none contradicting Rubi. Measured in `notes/2026-12-01-adr58b-b4-build.md`
+  (branch `adr58b-b4`).
+  **Plan (the lead, 2026-12-01): a separate ADR after milestone 2:** `#J(𝔽_p)` by point counting (test
+  the order only on divisors of `#J(𝔽_p)`), plus the two-prime gcd bound.
 - **The dominant term past genus about 9: `detQ`'s `g!`** (amendment H's review, M-1). `basePt` runs
   `nonWeier5`, which evaluates G5-D4's `detQ`, a Laplace expansion with no pivoting. The reviewer
   measured `nonWeier5 2 (x^(2g+1) + x + 1) 0 1` (interpreted):
