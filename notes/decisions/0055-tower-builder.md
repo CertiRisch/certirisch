@@ -12,7 +12,7 @@
 | 2b-ii-b | the after-witness specialization; TB-S8 (`buildFQ_complete`) | signed off and merged (`d01fc6bf`, record `a8c0c227`, 2026-11-29) |
 | TB-S9 | the interface instance `towerBuilderFQ` (completing ADR 0055) | signed off and merged (`b81c55eb`, record `70494896`, 2026-11-29); the first gate failed (record `f2cd96a9`, below) |
 | amendment S | `opsFQ`'s `logRel`/`logIndep` also try a searched point (from ADR 0051 v3.8) | the lead's decision 2026-11-30; built on `adr55-amendS`, not merged; the statement check's pins and negative control changed; **signed off** (the lead, 2026-11-30); gated after ADR 0051's re-review (the lead: "gate adr55-amendS now") |
-| amendment F | `expVecs`' coprime-base fuel from the size (R-1); `opsFQ`'s `logRel`/`logIndep` lazy, with the same answers (R-7) (from ADR 0051 v3.2's re-review) | the lead's decision 2026-11-30; built on `adr55-amendF`, not merged; the statement check's pins and negative control changed (trust base: for sign-off) |
+| amendment F | `expVecs`' coprime-base fuel from the size (R-1); `opsFQ`'s `logRel`/`logIndep` lazy, with the same answers (R-7) (from ADR 0051 v3.2's re-review) | the lead's decision 2026-11-30; built on `adr55-amendF`; the statement check's pins and negative control changed; **signed off** (the lead, 2026-12-01, after ADR 0051 v3.3's re-review); gated |
 
 This status line is kept current at each gate (the lead, 2026-11-29).
 
@@ -177,6 +177,15 @@ about them is proved or needed"), so it costs canonical forms, not answers. Repo
 count" (R-1).
 
 Rule 14: no `integral`/`notElementary` flip; every change is from a refusal.
+
+**The lead's sign-off (2026-12-01), verbatim (the part on amendment F):**
+
+> Signed off: ADR 0055 amendment F (expVecs' fuel Nat.log 2 (Π ns) + 1;
+> the lazy logRel/logIndep with their answers-unchanged lemmas; the
+> statement check's perturbations). Gate adr55-amendF.
+
+The re-review that preceded it is `notes/reviews/2026-12-01-adr51v4.md` (ADR 0051's branch): it
+found amendment F sound (§1 there: the fuel argument, a 300-list sweep, the from-source rebuild).
 
 ## The lead's order and decisions, verbatim
 
