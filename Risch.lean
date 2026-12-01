@@ -1266,6 +1266,7 @@ import Risch.AlgC.M2.RB.RemDefs
 import Risch.AlgC.M2.RB.LogDefs
 import Risch.AlgC.M2.RB.PrimeRBA
 import Risch.AlgC.M2.RB.Run2
+import Risch.AlgC.M2.RB.LogBlocks
 
 /-!
 # Risch: a verified integration procedure
