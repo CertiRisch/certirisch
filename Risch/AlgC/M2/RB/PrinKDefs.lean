@@ -94,9 +94,13 @@ def zeroOnK (s : Risch.GC.K.WSuppK K W) : Mults :=
 
 variable [CharZero K]
 
+
+end Defs
+
 /-- **M2-D16 (new). Principality over `K`** (`prinOf` over `K`: the `L(D)` system over `K`; S4's
 GCInt over `K`). Body: milestone 1's `prinOf` over `K` (design above). -/
-def prinOfK (C : Curve K) (s : Risch.GC.K.WSuppK K W) (m : Mults) : Option (Risch.GC.PCert K) :=
+def prinOfK {K : Type} [Field K] [DecidableEq K] [CharZero K] {W : Type} [Inhabited W]
+    (C : Curve K) (s : Risch.GC.K.WSuppK K W) (m : Mults) : Option (Risch.GC.PCert K) :=
   let n := C.n
   let mdeg := ((Risch.GC.K.superF C).getD 0).natDegree
   let ps := s.fins.map (·.π)
@@ -118,7 +122,5 @@ def prinOfK (C : Curve K) (s : Risch.GC.K.WSuppK K W) (m : Mults) : Option (Risc
     | some u' =>
       let pc : Risch.GC.PCert K := ⟨u, aexp, u', aexp'⟩
       if Risch.GC.K.checkPrinRest C (powBK C.n) (mcPowK C) s m (zeroOnK s) pc then some pc else none
-
-end Defs
 
 end Risch.AlgC.M2

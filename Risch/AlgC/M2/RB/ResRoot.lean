@@ -56,8 +56,8 @@ lemma cval_resPoly_pt {J : AlgInput} (hS : superM1 J.C = true) (hd : J.den ≠ 0
     field_simp
     ring
 
-/-- **M2-S21′ (ADR §11h; amended 2026-11-30).** -/
-theorem res_root {inp : AlgInput} (hS : S2 inp) (hlen : inp.num.length ≤ inp.C.n)
+/-- M2-S21′, in the section variables' binder order (`res_root` below has the signed one). -/
+theorem res_root_aux {inp : AlgInput} (hS : S2 inp) (hlen : inp.num.length ≤ inp.C.n)
     (R : AlgReal inp Ck L) (p : DPlace Ck L) :
     ∃ (e : ℕ) (z : Ck), 1 ≤ e ∧ p.res (R.gVal - g0Val R) = (e : Ck) * z ∧
       (z = 0 ∨ cval z (resPoly (upper (red inp))) = 0) := by
@@ -109,5 +109,13 @@ theorem res_root {inp : AlgInput} (hS : S2 inp) (hlen : inp.num.length ≤ inp.C
     · rw [pow_zero, mul_one, hr0, ← neg_one_mul, show (-1 : L) = algebraMap Ck L (-1) by simp,
         DPlace.res_const_mul, DPlace.res_deriv, mul_zero]
     · exact res_inf_y hSJ R' p he hx hk1 (Finset.mem_range.1 hk) _
+
+/-- **M2-S21′ (ADR §11h; amended 2026-11-30).** -/
+theorem res_root {inp : AlgInput} (hS : S2 inp) (hlen : inp.num.length ≤ inp.C.n)
+    {Ck L : Type} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L] [Differential L]
+    [Algebra Ck L] [CharZero L] (R : AlgReal inp Ck L) (p : DPlace Ck L) :
+    ∃ (e : ℕ) (z : Ck), 1 ≤ e ∧ p.res (R.gVal - g0Val R) = (e : Ck) * z ∧
+      (z = 0 ∨ cval z (resPoly (upper (red inp))) = 0) :=
+  res_root_aux hS hlen R p
 
 end Risch.AlgC.M2
