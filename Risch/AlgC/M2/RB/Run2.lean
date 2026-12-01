@@ -1,6 +1,6 @@
 import Risch.AlgC.M2.RB.RemDefs
 import Risch.AlgC.M2.RB.LogDefs
-import Risch.AlgC.M2.RB.PrimeRBA
+import Risch.AlgC.M2.RB.PrimeRBS
 import Risch.AlgC.M2.RB.SupportNKDefs
 import Risch.AlgC.M2.RB.OrdK
 import Risch.AlgC.M2.RB.PsiOf
@@ -17,7 +17,8 @@ import Risch.AlgC.M2.RB.PsiOf
   remainder by `remBlocks` (M2-S18; its common factor cancelled, `bReduce`), `solveRest2` with `ratPart2`'s blocks (review 2's L-3).
 * **Irrational residues (R-B):** `psiOf`; per nonlinear factor `Rᵢ` (its field `Kᵢ` checked by
   `checkIrrZ`): `resDivNFC` (`m`, the support, the coordinates' divisors `Δₖ`), the R-B prime past
-  `boundNF` (`primeOKRB` with a base point, `primeOKRBA` at `x0A` without; least by `Nat.find`), and
+  `0` (§11j: `primeOKRBS` with a base point, `primeOKRBAS` at `x0A` without, each with `checkNF`; least by
+  `Nat.find`), and
   per coordinate `k` the scale `gₖ = gcd(Δₖ)` (`1` when `Δₖ = 0`; §11i), `ordRedK` on `Δₖ/gₖ`;
   `N` the lcm of the orders; `prinOfK` on `N·Δₖ/gₖ` over one `supportNK`, rebuilt at the largest `precNK` over the
   coordinates (`precPK_supportNK_ge`; T11 at B4, fix 2). A missing order
@@ -150,19 +151,21 @@ lemma exists_offset {ok : ℕ → Bool} {B p : ℕ} (hBp : B < p) (hp : ok p = t
     ∃ i, ok (B + 1 + i) = true :=
   ⟨p - B - 1, by rwa [show B + 1 + (p - B - 1) = p by omega]⟩
 
-/-- The R-B prime of `Kᵢ = NF P` past `B`: `primeOKRB` at the base point, `primeOKRBA` at `x0A`. -/
-def primeRB (P : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible P.poly)] (C : Curve)
-    (h : superM1 C = true) (f : PQ) (hf : superF C = some f) (B : ℕ) : ℕ :=
+/-- **M2-D2c (§11j; S5's body, for sign-off with B4/B5). The R-B prime**: the least `p ≥ 1` (search
+from `B₀ = 0`) passing the checked test (M2-D15d with a base point, M2-D15e at `x0A` without). -/
+def primeRBS (P : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible P.poly)] {W : Type}
+    (s : Risch.GC.K.WSuppK (NF P) W) (fK : Poly (NF P)) (C : Curve)
+    (h : superM1 C = true) (f : PQ) (hf : Risch.G5.superF C = some f) : ℕ :=
   match hA : basePt C with
   | some (x₀, y₀) =>
-    primeRunRB (primeOKRB P C.n f (gwOf f) x₀ y₀) B (by
-      obtain ⟨p, hBp, hp⟩ := exists_primeOKRB P C h f hf (gwOf f) (gwOf_bezout h hf) x₀ y₀ hA B
+    primeRunRB (primeOKRBS P s fK C.n f (gwOf f) x₀ y₀) 0 (by
+      obtain ⟨p, hBp, hp⟩ := exists_primeOKRBS P s fK C h f hf (gwOf f) (gwOf_bezout h hf) x₀ y₀ hA 0
       exact exists_offset hBp hp)
   | none =>
     let x₀ := x0A C f (exists_nonWeierA C h f hf)
-    primeRunRB (primeOKRBA P C.n f (gwOf f) x₀) B (by
-      obtain ⟨p, hBp, hp⟩ := exists_primeOKRBA P C h f hf (gwOf f) (gwOf_bezout h hf) x₀
-        (nonWeierA_x0A h hf) B
+    primeRunRB (primeOKRBAS P s fK C.n f (gwOf f) x₀) 0 (by
+      obtain ⟨p, hBp, hp⟩ := exists_primeOKRBAS P s fK C h f hf (gwOf f) (gwOf_bezout h hf) x₀
+        (nonWeierA_x0A h hf) 0
       exact exists_offset hBp hp)
 
 /-- One nonlinear factor's outcome. -/
@@ -180,7 +183,7 @@ def rbFactor (inp : AlgInput) (i : ℕ) [Fact (Irreducible (resField inp i).poly
   let P := resField inp i
   let r := resDivNFC F2 inp i
   let fK : Poly (NF P) := mapP f
-  let p := primeRB P inp.C h f hf (boundNF P r.2.1 fK)
+  let p := primeRBS P r.2.1 fK inp.C h f hf
   let Rp := Risch.GC.K.nfAt P p
   let CK := inp.C.baseChange (NF P)
   let ds : List (ℕ × Mults) := r.2.2.map fun Δ => (scaleOf Δ, divMults (scaleOf Δ) Δ)
