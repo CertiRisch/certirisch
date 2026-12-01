@@ -1,15 +1,18 @@
 import Risch.S2b.OfQSound
 import Risch.S2b.Ops
+import Risch.S2b.Int
 
 /-!
-# ADR 0051 (S2b), stage S2b-F: Part B's signed statements and definitions, machine-checked
+# ADR 0051 (S2b), stages S2b-F and S2b-A: Parts B and A's signed statements and definitions, machine-checked
 
-Part B of ADR 0051 v3.4 (signed off by the lead 2026-12-01; `notes/decisions/0051-draft/v3.4/Draft.lean`).
+Parts B and A of ADR 0051 v3.4 (signed off by the lead 2026-12-01; `notes/decisions/0051-draft/v3.4/Draft.lean`).
 **Theorems** (B-S2 `rischK₀E_sound`, B-S3 `rischK₀E_total`, B-S4 `runXE_log`, B-S4′ `rischK₀E_log`, B-S9
 `realizationK_exists_exp`, `ofQ_agree`, B-S5a `RunParamsE.ofQ_sound`, B-S5b `RunParamsE.ofQ_total`, B-S5
-`rischK₀E_ofQ`, B-S5c `WeakNormEvXG.check_ofQ`): each copy is the signed draft's text, proved by the
+`rischK₀E_ofQ`, B-S5c `WeakNormEvXG.check_ofQ`; Part A: A-S1 `spanToRat_lawful`, A-S2 `eval_eq_zero_iff`,
+`ne_zero_iff`, `noPosIntRoot_iff`, A-S3 `noPosIntRootK_iff`, A-S3b `noPosIntRootK_ofQ`, A-S4
+`NoPosIntRootEvK.sound`, A-S4b `NoPosIntRootEvK.ofQ`): each copy is the signed draft's text, proved by the
 repository theorem of the same name, with `type_of% copy = type_of% repo := rfl` and `#same_binders`.
-**Definitions** (B-D1–B-D7, the obligations B-S1/B-S1′, B-D5′, B-D9, B-D10): each copy is the
+**Definitions** (B-D1–B-D7, the obligations B-S1/B-S1′, B-D5′, B-D9, B-D10; A-D1–A-D3): each copy is the
 repository's body under a `_C` name, referring to the repository's names, so each copy pins one body:
 by `rfl` (`pin_def` for the recursive `runXE`); the inductives and structures by `#same_inductive`
 (parameters, indices, constructors' names, binder kinds and types). Docstrings are not compared.
@@ -119,7 +122,8 @@ variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀]
 theorem rischK₀E_sound (P : RunParamsE K₀) (check : {n : ℕ} → (T : TowerK K₀ n) → TowerCheckK T)
     (hP : P.SoundE.{u} check) {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C]
     [Field L] [Differential L] [Algebra C L] {n : ℕ} (T : TowerK K₀ n)
-    (f : LvlK K₀ n) (ρ : RealizationK T C L) : (rischK₀E P check T f).Holds ρ := by
+    (f : LvlK K₀ n) (ρ : RealizationK T C L) : (rischK₀E P check T f).Holds ρ :=
+  by
   first | (apply _root_.Risch.S2b.rischK₀E_sound <;> assumption) | exact _root_.Risch.S2b.rischK₀E_sound
 example : type_of% @S2bStatements.rischK₀E_sound.{u} = type_of% @_root_.Risch.S2b.rischK₀E_sound.{u} := rfl
 #same_binders S2bStatements.rischK₀E_sound Risch.S2b.rischK₀E_sound
@@ -129,7 +133,8 @@ section T_rischK₀E_total
 variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀]
 theorem rischK₀E_total (P : RunParamsE K₀) (check : {n : ℕ} → (T : TowerK K₀ n) → TowerCheckK T)
     (hP : P.TotalE check) (hreg : ∀ {n} (T : TowerK K₀ n), check T = .regular → IsRegularTowerK T)
-    {n : ℕ} (T : TowerK K₀ n) (f : LvlK K₀ n) : rischK₀E P check T f ≠ .unknown := by
+    {n : ℕ} (T : TowerK K₀ n) (f : LvlK K₀ n) : rischK₀E P check T f ≠ .unknown :=
+  by
   first | (apply _root_.Risch.S2b.rischK₀E_total <;> assumption) | exact _root_.Risch.S2b.rischK₀E_total
 example : type_of% @S2bStatements.rischK₀E_total = type_of% @_root_.Risch.S2b.rischK₀E_total := rfl
 #same_binders S2bStatements.rischK₀E_total Risch.S2b.rischK₀E_total
@@ -138,7 +143,8 @@ end T_rischK₀E_total
 section T_runXE_log
 variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀]
 theorem runXE_log (P : RunParamsE K₀) (Q : RunParamsK K₀) (hag : AgreeOnLog P Q) {n : ℕ}
-    (T : TowerK K₀ n) (hT : T.IsLogTower) (f : LvlK K₀ n) : runXE P T f = runXK Q T f := by
+    (T : TowerK K₀ n) (hT : T.IsLogTower) (f : LvlK K₀ n) : runXE P T f = runXK Q T f :=
+  by
   first | (apply _root_.Risch.S2b.runXE_log <;> assumption) | exact _root_.Risch.S2b.runXE_log
 example : type_of% @S2bStatements.runXE_log = type_of% @_root_.Risch.S2b.runXE_log := rfl
 #same_binders S2bStatements.runXE_log Risch.S2b.runXE_log
@@ -149,7 +155,8 @@ variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀]
 theorem rischK₀E_log (P : RunParamsE K₀) (Q : RunParamsK K₀) (hag : AgreeOnLog P Q)
     (check : {n : ℕ} → (T : TowerK K₀ n) → TowerCheckK T)
     {n : ℕ} (T : TowerK K₀ n) (hT : T.IsLogTower) (f : LvlK K₀ n) :
-    rischK₀E P check T f = rischK₀ Q check T f := by
+    rischK₀E P check T f = rischK₀ Q check T f :=
+  by
   first | (apply _root_.Risch.S2b.rischK₀E_log <;> assumption) | exact _root_.Risch.S2b.rischK₀E_log
 example : type_of% @S2bStatements.rischK₀E_log = type_of% @_root_.Risch.S2b.rischK₀E_log := rfl
 #same_binders S2bStatements.rischK₀E_log Risch.S2b.rischK₀E_log
@@ -160,7 +167,8 @@ variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀]
 theorem realizationK_exists_exp {n : ℕ} (T : TowerK K₀ n) (hT : IsRegularTowerK T) (C : Type u)
     [Field C] [IsAlgClosed C] [CharZero C] (κ : K₀ →+* C) :
     ∃ (L : Type u) (_ : Field L) (_ : Differential L) (_ : Algebra C L) (ρ : RealizationK T C L),
-      ρ.κ = κ := by
+      ρ.κ = κ :=
+  by
   first | (apply _root_.Risch.S2b.realizationK_exists_exp <;> assumption) | exact _root_.Risch.S2b.realizationK_exists_exp
 example : type_of% @S2bStatements.realizationK_exists_exp.{u} = type_of% @_root_.Risch.S2b.realizationK_exists_exp.{u} := rfl
 #same_binders S2bStatements.realizationK_exists_exp Risch.S2b.realizationK_exists_exp
@@ -168,7 +176,8 @@ end T_realizationK_exists_exp
 
 section T_ofQ_agree
 
-theorem ofQ_agree : AgreeOnLog RunParamsE.ofQ RunParamsK.ofQ := by
+theorem ofQ_agree : AgreeOnLog RunParamsE.ofQ RunParamsK.ofQ :=
+  by
   first | (apply _root_.Risch.S2b.ofQ_agree <;> assumption) | exact _root_.Risch.S2b.ofQ_agree
 example : type_of% @S2bStatements.ofQ_agree = type_of% @_root_.Risch.S2b.ofQ_agree := rfl
 #same_binders S2bStatements.ofQ_agree Risch.S2b.ofQ_agree
@@ -176,7 +185,8 @@ end T_ofQ_agree
 
 section T_RunParamsE_ofQ_sound
 
-theorem RunParamsE.ofQ_sound : RunParamsE.ofQ.SoundE.{0} checkQ := by
+theorem RunParamsE.ofQ_sound : RunParamsE.ofQ.SoundE.{0} checkQ :=
+  by
   first | (apply _root_.Risch.S2b.RunParamsE.ofQ_sound <;> assumption) | exact _root_.Risch.S2b.RunParamsE.ofQ_sound
 example : type_of% @S2bStatements.RunParamsE.ofQ_sound = type_of% @_root_.Risch.S2b.RunParamsE.ofQ_sound := rfl
 #same_binders S2bStatements.RunParamsE.ofQ_sound Risch.S2b.RunParamsE.ofQ_sound
@@ -184,7 +194,8 @@ end T_RunParamsE_ofQ_sound
 
 section T_RunParamsE_ofQ_total
 
-theorem RunParamsE.ofQ_total : RunParamsE.ofQ.TotalE checkQ := by
+theorem RunParamsE.ofQ_total : RunParamsE.ofQ.TotalE checkQ :=
+  by
   first | (apply _root_.Risch.S2b.RunParamsE.ofQ_total <;> assumption) | exact _root_.Risch.S2b.RunParamsE.ofQ_total
 example : type_of% @S2bStatements.RunParamsE.ofQ_total = type_of% @_root_.Risch.S2b.RunParamsE.ofQ_total := rfl
 #same_binders S2bStatements.RunParamsE.ofQ_total Risch.S2b.RunParamsE.ofQ_total
@@ -193,7 +204,8 @@ end T_RunParamsE_ofQ_total
 section T_rischK₀E_ofQ
 
 theorem rischK₀E_ofQ {n : ℕ} (T : Tower n) (f : Lvl n) :
-    kindK (rischK₀E RunParamsE.ofQ checkQ T f) = kindQ (Risch.risch T f) := by
+    kindK (rischK₀E RunParamsE.ofQ checkQ T f) = kindQ (Risch.risch T f) :=
+  by
   first | (apply _root_.Risch.S2b.rischK₀E_ofQ <;> assumption) | exact _root_.Risch.S2b.rischK₀E_ofQ
 example : type_of% @S2bStatements.rischK₀E_ofQ = type_of% @_root_.Risch.S2b.rischK₀E_ofQ := rfl
 #same_binders S2bStatements.rischK₀E_ofQ Risch.S2b.rischK₀E_ofQ
@@ -204,11 +216,101 @@ variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [Differential K]
 theorem WeakNormEvXG.check_ofQ [Risch.Run.ToRat K] [FastResultant K] (η : Poly K) (f : Frac K)
     (e : Risch.Exp.WeakNormEvX K) :
     WeakNormEvXG.check (ExpOps.ofQ K) η f ⟨e.sp, e.g1, e.g2, e.c, e.a, e.b, e.rs, e.r₀, e.A, e.B⟩ =
-      e.check η f := by
+      e.check η f :=
+  by
   first | (apply _root_.Risch.S2b.WeakNormEvXG.check_ofQ <;> assumption) | exact _root_.Risch.S2b.WeakNormEvXG.check_ofQ
 example : type_of% @S2bStatements.WeakNormEvXG.check_ofQ = type_of% @_root_.Risch.S2b.WeakNormEvXG.check_ofQ := rfl
 #same_binders S2bStatements.WeakNormEvXG.check_ofQ Risch.S2b.WeakNormEvXG.check_ofQ
 end T_WeakNormEvXG_check_ofQ
+
+section T_spanToRat_lawful
+open Polynomial
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+theorem spanToRat_lawful : @ToRatLawful K₀ _ _ (spanToRatInst K₀) :=
+  by
+  first | (apply _root_.Risch.S2b.spanToRat_lawful <;> assumption) | exact _root_.Risch.S2b.spanToRat_lawful
+example : type_of% @S2bStatements.spanToRat_lawful = type_of% @_root_.Risch.S2b.spanToRat_lawful := rfl
+#same_binders S2bStatements.spanToRat_lawful Risch.S2b.spanToRat_lawful
+end T_spanToRat_lawful
+
+section T_eval_eq_zero_iff
+open Polynomial
+variable {K : Type} [Field K] [CharZero K] [ConstSpan K]
+theorem eval_eq_zero_iff (g : K[X]) (q : ℚ) :
+    g.eval (q : K) = 0 ↔ ∀ j, (coordPoly g j).eval q = 0 :=
+  by
+  first | (apply _root_.Risch.S2b.eval_eq_zero_iff <;> assumption) | exact _root_.Risch.S2b.eval_eq_zero_iff
+example : type_of% @S2bStatements.eval_eq_zero_iff = type_of% @_root_.Risch.S2b.eval_eq_zero_iff := rfl
+#same_binders S2bStatements.eval_eq_zero_iff Risch.S2b.eval_eq_zero_iff
+end T_eval_eq_zero_iff
+
+section T_ne_zero_iff
+open Polynomial
+variable {K : Type} [Field K] [CharZero K] [ConstSpan K]
+theorem ne_zero_iff (g : K[X]) : g ≠ 0 ↔ ∃ j, coordPoly g j ≠ 0 :=
+  by
+  first | (apply _root_.Risch.S2b.ne_zero_iff <;> assumption) | exact _root_.Risch.S2b.ne_zero_iff
+example : type_of% @S2bStatements.ne_zero_iff = type_of% @_root_.Risch.S2b.ne_zero_iff := rfl
+#same_binders S2bStatements.ne_zero_iff Risch.S2b.ne_zero_iff
+end T_ne_zero_iff
+
+section T_noPosIntRoot_iff
+open Polynomial
+variable {K : Type} [Field K] [CharZero K] [ConstSpan K]
+theorem noPosIntRoot_iff (g : K[X]) :
+    (g ≠ 0 ∧ ∀ n : ℕ, 0 < n → g.eval (n : K) ≠ 0) ↔
+      ((∃ j, coordPoly g j ≠ 0) ∧ ∀ n : ℕ, 0 < n → ∃ j, (coordPoly g j).eval (n : ℚ) ≠ 0) :=
+  by
+  first | (apply _root_.Risch.S2b.noPosIntRoot_iff <;> assumption) | exact _root_.Risch.S2b.noPosIntRoot_iff
+example : type_of% @S2bStatements.noPosIntRoot_iff = type_of% @_root_.Risch.S2b.noPosIntRoot_iff := rfl
+#same_binders S2bStatements.noPosIntRoot_iff Risch.S2b.noPosIntRoot_iff
+end T_noPosIntRoot_iff
+
+section T_noPosIntRootK_iff
+open Polynomial
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+theorem noPosIntRootK_iff (g : Poly K₀) :
+    noPosIntRootK g = true ↔
+      CompPoly.CPolynomial.toPoly g ≠ 0 ∧
+        ∀ n : ℕ, 0 < n → (CompPoly.CPolynomial.toPoly g).eval (n : K₀) ≠ 0 :=
+  by
+  first | (apply _root_.Risch.S2b.noPosIntRootK_iff <;> assumption) | exact _root_.Risch.S2b.noPosIntRootK_iff
+example : type_of% @S2bStatements.noPosIntRootK_iff = type_of% @_root_.Risch.S2b.noPosIntRootK_iff := rfl
+#same_binders S2bStatements.noPosIntRootK_iff Risch.S2b.noPosIntRootK_iff
+end T_noPosIntRootK_iff
+
+section T_noPosIntRootK_ofQ
+open Polynomial
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+theorem noPosIntRootK_ofQ (r : Poly ℚ) : noPosIntRootK r = Risch.Exp.noPosIntRootX r :=
+  by
+  first | (apply _root_.Risch.S2b.noPosIntRootK_ofQ <;> assumption) | exact _root_.Risch.S2b.noPosIntRootK_ofQ
+example : type_of% @S2bStatements.noPosIntRootK_ofQ = type_of% @_root_.Risch.S2b.noPosIntRootK_ofQ := rfl
+#same_binders S2bStatements.noPosIntRootK_ofQ Risch.S2b.noPosIntRootK_ofQ
+end T_noPosIntRootK_ofQ
+
+section T_NoPosIntRootEvK_sound
+open Polynomial
+variable {K₀ : Type} [Field K₀] [CharZero K₀]
+variable {k : Type} [Field k] [Differential k]
+theorem NoPosIntRootEvK.sound (ι : K₀ →+* k) {r : k[X]} (e : NoPosIntRootEvK K₀ k)
+    (h : e.Check ι r) (n : ℕ) (hn : 0 < n) : r.eval (n : k) ≠ 0 :=
+  _root_.Risch.S2b.NoPosIntRootEvK.sound ι e h n hn
+example : type_of% @S2bStatements.NoPosIntRootEvK.sound = type_of% @_root_.Risch.S2b.NoPosIntRootEvK.sound := rfl
+#same_binders S2bStatements.NoPosIntRootEvK.sound Risch.S2b.NoPosIntRootEvK.sound
+end T_NoPosIntRootEvK_sound
+
+section T_NoPosIntRootEvK_ofQ
+open Polynomial
+variable {K₀ : Type} [Field K₀] [CharZero K₀]
+variable {k : Type} [Field k] [Differential k]
+theorem NoPosIntRootEvK.ofQ [CharZero k] {r : k[X]} (e : Risch.Rde.NoPosIntRootEv k)
+    (h : e.Check r) : NoPosIntRootEvK.Check (K₀ := ℚ) (algebraMap ℚ k) r ⟨e.r₀, e.A, e.B⟩ :=
+  by
+  first | (apply _root_.Risch.S2b.NoPosIntRootEvK.ofQ <;> assumption) | exact _root_.Risch.S2b.NoPosIntRootEvK.ofQ
+example : type_of% @S2bStatements.NoPosIntRootEvK.ofQ = type_of% @_root_.Risch.S2b.NoPosIntRootEvK.ofQ := rfl
+#same_binders S2bStatements.NoPosIntRootEvK.ofQ Risch.S2b.NoPosIntRootEvK.ofQ
+end T_NoPosIntRootEvK_ofQ
 
 /-! ## The definitions (the repository's bodies, pinned) -/
 
@@ -504,5 +606,91 @@ def WeakNormEvXG_check_C {K₀ : Type} [Field K₀] [FastResultant K] (ops : Exp
     decide (ops.liftP e.r₀ = e.A * e.rs.qa + e.B * dz e.rs.qa) && ops.posInt e.r₀
 example : @S2bStatements.WeakNormEvXG_check_C = @Risch.S2b.WeakNormEvXG.check := rfl
 end D_WeakNormEvXG_check_C
+
+section D_spanToRat_C
+open Polynomial
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+def spanToRat_C (c : K₀) : Option ℚ :=
+  let F : List K₀ := [1, c]
+  let v1 := ConstSpan.frame F 1
+  let vc := ConstSpan.frame F c
+  match (List.finRange (ConstSpan.width F)).find? (fun j => v1 j ≠ 0) with
+  | none => none
+  | some j =>
+    let q := vc j / v1 j
+    if (List.finRange (ConstSpan.width F)).all (fun i => vc i = q * v1 i) then some q else none
+example : @S2bStatements.spanToRat_C = @Risch.S2b.spanToRat := rfl
+end D_spanToRat_C
+
+section D_fam_C
+open Polynomial
+variable {K : Type} [Field K] [CharZero K] [ConstSpan K]
+noncomputable def fam_C (g : K[X]) : List K := (List.range (g.natDegree + 1)).map g.coeff
+example : @S2bStatements.fam_C = @Risch.S2b.fam := rfl
+end D_fam_C
+
+section D_coordPoly_C
+open Polynomial
+variable {K : Type} [Field K] [CharZero K] [ConstSpan K]
+noncomputable def coordPoly_C (g : K[X]) (j : Fin (ConstSpan.width (fam g))) : ℚ[X] :=
+  ∑ i ∈ Finset.range (g.natDegree + 1), C (ConstSpan.frame (fam g) (g.coeff i) j) * X ^ i
+example : @S2bStatements.coordPoly_C = @Risch.S2b.coordPoly := rfl
+end D_coordPoly_C
+
+section D_coeffFam_C
+open Polynomial
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+def coeffFam_C (g : Poly K₀) : List K₀ := (List.range (g.natDegree + 1)).map g.coeff
+example : @S2bStatements.coeffFam_C = @Risch.S2b.coeffFam := rfl
+end D_coeffFam_C
+
+section D_coordPolys_C
+open Polynomial
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+def coordPolys_C (g : Poly K₀) : List (Poly ℚ) :=
+  (List.finRange (ConstSpan.width (coeffFam g))).map fun j =>
+    CompPoly.CPolynomial.ofArray
+      ((List.range (g.natDegree + 1)).map fun i => ConstSpan.frame (coeffFam g) (g.coeff i) j).toArray
+example : @S2bStatements.coordPolys_C = @Risch.S2b.coordPolys := rfl
+end D_coordPolys_C
+
+section D_noPosIntRootK_C
+open Polynomial
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+def noPosIntRootK_C (g : Poly K₀) : Bool :=
+  match (coordPolys g).find? (· ≠ 0) with
+  | none => false
+  | some g₀ => (List.range (Risch.Exp.cauchyBoundX g₀)).all fun i =>
+      (coordPolys g).any fun gj => gj.eval ((i + 1 : ℕ) : ℚ) ≠ 0
+example : @S2bStatements.noPosIntRootK_C = @Risch.S2b.noPosIntRootK := rfl
+end D_noPosIntRootK_C
+
+section D_NoPosIntRootEvK_C
+open Polynomial
+structure NoPosIntRootEvK_C (K₀ k : Type) [Field K₀] [Field k] where
+  r₀ : K₀[X]
+  A : k[X]
+  B : k[X]
+#same_inductive S2bStatements.NoPosIntRootEvK_C Risch.S2b.NoPosIntRootEvK
+end D_NoPosIntRootEvK_C
+
+section D_NoPosIntRootEvK_Check_C
+open Polynomial
+variable {K₀ : Type} [Field K₀] [CharZero K₀]
+variable {k : Type} [Field k] [Differential k]
+def NoPosIntRootEvK_Check_C (ι : K₀ →+* k) (r : k[X]) (e : NoPosIntRootEvK K₀ k) : Prop :=
+  e.r₀.map ι = e.A * r + e.B * Differential.mapCoeffs r ∧ e.r₀ ≠ 0 ∧
+    ∀ n : ℕ, 0 < n → e.r₀.eval (n : K₀) ≠ 0
+example : @S2bStatements.NoPosIntRootEvK_Check_C = @Risch.S2b.NoPosIntRootEvK.Check := rfl
+end D_NoPosIntRootEvK_Check_C
+
+section D_ExpOps_span_C
+
+def ExpOps_span_C (K₀ K : Type) [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+    [Field K] [DecidableEq K] [CharZero K] [ToConst K₀ K] (ι : K₀ →+* K) : ExpOps K₀ K :=
+  ⟨fun x => (ToConst.toConst? x : Option K₀).bind spanToRat, readMonicK,
+    noPosIntRootK, CompPoly.CPolynomial.mapRingHom ι⟩
+example : @S2bStatements.ExpOps_span_C = @Risch.S2b.ExpOps.span := rfl
+end D_ExpOps_span_C
 
 end S2bStatements

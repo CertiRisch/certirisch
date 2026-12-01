@@ -1,6 +1,6 @@
 """Negative control for Test/S2bStatements.lean (run: python3 scripts/test_s2b_statements.py).
 
-`Test/S2bStatements.lean` pins Part B of ADR 0051 v3.4 (signed off 2026-12-01): the theorems (the signed
+`Test/S2bStatements.lean` pins Parts A and B of ADR 0051 v3.4 (signed off 2026-12-01): the theorems (the signed
 draft's text) by `type_of%` `rfl` and `#same_binders`, the definitions by `rfl` (`pin_def` for `runXE`), and
 the inductives and structures by `#same_inductive`. This script shows the check has teeth (CLAUDE.md rules 9,
 9b): each perturbed copy below must **fail** to compile, and the unmodified copy (and a whitespace-only change)
@@ -108,6 +108,40 @@ PERTURB = [
     ("WeakNormEvXG.check without the posInt check",
      "    decide (ops.liftP e.r₀ = e.A * e.rs.qa + e.B * dz e.rs.qa) && ops.posInt e.r₀",
      "    decide (ops.liftP e.r₀ = e.A * e.rs.qa + e.B * dz e.rs.qa)",
+     "a different body"),
+    # Part A (stage S2b-A)
+    ("A-S2 one direction only",
+     "    g.eval (q : K) = 0 ↔ ∀ j, (coordPoly g j).eval q = 0 :=",
+     "    g.eval (q : K) = 0 → ∀ j, (coordPoly g j).eval q = 0 :=",
+     "a weaker statement"),
+    ("A-S3 without the nonzero conjunct",
+     "      CompPoly.CPolynomial.toPoly g ≠ 0 ∧\n",
+     "",
+     "another statement"),
+    ("A-S4 without the positivity hypothesis",
+     ["    (h : e.Check ι r) (n : ℕ) (hn : 0 < n) : r.eval (n : k) ≠ 0 :=",
+      "  _root_.Risch.S2b.NoPosIntRootEvK.sound ι e h n hn"],
+     ["    (h : e.Check ι r) (n : ℕ) : r.eval (n : k) ≠ 0 :=",
+      "  _root_.Risch.S2b.NoPosIntRootEvK.sound ι e h n (by sorry)"],
+     "a stronger (false) statement"),
+    ("spanToRat: the acceptance check dropped",
+     "    if (List.finRange (ConstSpan.width F)).all (fun i => vc i = q * v1 i) then some q else none",
+     "    some q",
+     "a different body (rfl fails)"),
+    ("noPosIntRootK: the search starts at 0",
+     "      (coordPolys g).any fun gj => gj.eval ((i + 1 : ℕ) : ℚ) ≠ 0",
+     "      (coordPolys g).any fun gj => gj.eval ((i : ℕ) : ℚ) ≠ 0",
+     "a different body"),
+    ("NoPosIntRootEvK without B",
+     "  B : k[X]\n", "",
+     "a different structure (#same_inductive fails)"),
+    ("NoPosIntRootEvK.Check without r₀ ≠ 0",
+     "  e.r₀.map ι = e.A * r + e.B * Differential.mapCoeffs r ∧ e.r₀ ≠ 0 ∧",
+     "  e.r₀.map ι = e.A * r + e.B * Differential.mapCoeffs r ∧",
+     "a different body"),
+    ("ExpOps.span: the posInt reader replaced",
+     "    noPosIntRootK, CompPoly.CPolynomial.mapRingHom ι⟩",
+     "    (fun _ => true), CompPoly.CPolynomial.mapRingHom ι⟩",
      "a different body"),
 ]
 # must still pass

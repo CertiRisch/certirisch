@@ -1,10 +1,11 @@
 import Risch.S2b.Run
+import Risch.S2b.Int
 
 /-!
 # ADR 0051 (S2b), stage S2b-F: the constant operations of the re-typed bodies (B-D10, B-S5c)
 
 Moved from the signed-off draft (Part B, section `Ops`). `ExpOps.span` (the readers over a
-`ConstSpan` field) needs Part A's readers and comes with stage S2b-A.
+`ConstSpan` field) needs Part A's readers: added with stage S2b-A.
 -/
 
 namespace Risch.S2b
@@ -39,6 +40,13 @@ structure ExpOps (K₀ K : Type) [Field K₀] [Field K] where
 def ExpOps.ofQ (K : Type) [Field K] [DecidableEq K] [CharZero K] [Risch.Run.ToRat K] :
     ExpOps ℚ K :=
   ⟨Risch.Run.ToRat.toRat?, Risch.Run.readMonic, Risch.Exp.noPosIntRootX, toK K⟩
+
+/-- **B-D10. The readers over a `ConstSpan` field** (Part A), along a lawful `ToConst` (ADR 0039's
+`lvlToConst` on levels). -/
+def ExpOps.span (K₀ K : Type) [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+    [Field K] [DecidableEq K] [CharZero K] [ToConst K₀ K] (ι : K₀ →+* K) : ExpOps K₀ K :=
+  ⟨fun x => (ToConst.toConst? x : Option K₀).bind spanToRat, readMonicK,
+    noPosIntRootK, CompPoly.CPolynomial.mapRingHom ι⟩
 
 /-- **B-D10 (re-types `WeakNormEvX`, `r₀ : Poly ℚ ↦ Poly K₀`).** -/
 structure WeakNormEvXG (K₀ K : Type) [Field K₀] [Field K] where

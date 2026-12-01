@@ -2862,3 +2862,81 @@ B-S5d/e moved to S2b-E (the lead).
 > rejected, 2 honest accepted); the fullsuite.sh/ci.yml lines and
 > lemma-map row RISCH-0051-1. Gate s2b-f, then start S2b-A under its
 > trigger and checkpoint.
+
+### Build: S2b-A stopped at its trigger (2026-12-01)
+
+Branch `s2b-a` (from `s2b-f`), `815f4592`. Part A is in `Risch/S2b/Int.lean`, with no `sorry`: A-S1
+`spanToRat_lawful`, A-S3 `noPosIntRootK_iff`, A-S3b `noPosIntRootK_ofQ` proved (with Lemma II and A-S4
+as drafted); `ExpOps.span` (B-D10, deferred from S2b-F) added to `Ops.lean`. **The running total, 452
+lines (`git diff --stat` from `s2b-f`), crosses the trigger 380.** About 225 of them are the draft's
+Part A text moved verbatim (definitions, Lemma II's proofs, A-S4); the new proofs are A-S1 about 95
+(`frame_pair`, `frame_pair_inj`, `frame_one_ne`), A-S3 about 125 (`natRoot_le_cauchyBound`,
+`coeffFam_eq`, `coordPolys_toPoly`), A-S3b 5, `ExpOps.span` 7. The checkpoint (170) was passed when
+the draft's text was moved in, without the re-estimate it calls for (a slip). Remaining: Part A's tests
+(the draft's `TestsA`, ~80 lines), Part A's pins in `Test/S2bStatements.lean` and perturbations
+(~140), a lemma-map row: projected total ~670–720.
+
+**The lead's decision (2026-12-01), verbatim:**
+
+> Counting rule for all S2b stages: text moved verbatim from the signed
+> draft does not count toward a stage's trigger or checkpoint; record
+> each stage's moved-text line count separately at its start, so the
+> checkpoint and trigger measure new lines only. Re-state every
+> remaining stage's trigger on that basis in the v3.5 table. S2b-A:
+> trigger 500 new lines; continue to Part A's draft tests, its pins with
+> perturbations, and the lemma-map row; stop for trust-base sign-off
+> before its gate.
+
+### v3.5 restated: triggers and checkpoints in new lines (the lead's counting rule, 2026-12-01)
+
+This table supersedes v3.5's trigger and checkpoint columns. Each stage's estimate is kept, and the
+estimated moved draft text (from `notes/decisions/0051-draft/v3.4/`, by section) is taken off both its
+checkpoint (the lower end) and its trigger. The exact moved-text count is recorded at each stage's
+start; if it differs from the estimate here, the stage's record states both.
+
+| stage | moved draft text (estimate; sections) | checkpoint, new lines | trigger, new lines |
+|---|---|---|---|
+| S2b-F (done) | ~465 (Part B: `ExpStep`, `Tower`, `Real`, B-D9, `Ops`) | — | — (single raise to 3,200 counted raw; merged `c6940f03`) |
+| **S2b-A** | **225** (Part A, measured: `Int.lean` as moved) | — (passed) | **500** (the lead) |
+| S2b-E | ~130 (section `Dyn`, B-S5d/e's statements, section `K1`) | 2,170 | 5,920 (K1 alone 1,750) |
+| S2b-M | 0 | 400 | 1,000 |
+| S2b-R | ~140 (section `Rel`, `relCert_sound`, `kummer_elem_iff`) | 760 | 1,860 |
+| S2b-W | ~40 (`zeroLogs`, `ZeroRebuild`, `zrDyn`, `WitExt`) | 1,260 | 3,160 |
+| S2b-C | ~725 (the `Risch.TB` block, C-D17, C-D1–C-D3, `Meaning`, C-S1–C-S8) | 975 | 3,025 |
+| S2b-P (with S′) | 0 (ADR 0055 amendment S′'s ~265 lines are built on `adr55-amendSp`, signed off; counted as moved when they merge with S2b-P) | 1,380 | 3,550 |
+| S2b-S | ~520 (the draft's `TestsD` and `NegCD`) | 130 | 780 |
+
+### Build: S2b-A complete, stopped for trust-base sign-off (2026-12-01)
+
+Branch `s2b-a`, `213bb05a`. **Moved draft text: 305 lines** (Part A, 226: 221 still verbatim, 5 replaced
+by the proved goals' bodies and docstrings; the draft's `TestsA`, 79). **New lines: 474** (779 in all,
+`git diff --stat` of `Risch`, `Test`, `scripts` from the merge base), against the trigger 500.
+
+**Proved** (no `sorry` in `Risch/S2b`; each depends on `propext`, `Classical.choice`, `Quot.sound`):
+- **A-S1 `spanToRat_lawful`**: the frame of `[1, c]` is linear and injective on `a + b·c`
+  (`frame_pair`, `frame_pair_inj`), and `frame [1, c] 1` is nonzero somewhere (`frame_one_ne`);
+- **A-S3 `noPosIntRootK_iff`**: the executable coordinate polynomials are Lemma II's
+  (`coeffFam_eq`, `coordPolys_toPoly`), and past the search a natural root of the found `g₀ ≠ 0` is at
+  most its Cauchy bound (`natRoot_le_cauchyBound`, from `natRoot_lt_sumBound`);
+- **A-S3b `noPosIntRootK_ofQ`**: both tests decide the same condition (A-S3, `noPosIntRootX_iff`).
+`ExpOps.span` (B-D10, deferred from S2b-F) is in `Ops.lean`.
+
+**Checks.** `lake build Risch` 5,383 jobs rc 0; `check_imports.py` passed (1,379 files);
+`preflight.sh` passed. `Test/S2bA.lean`: 29 guards, rc 0, 2.6 s, peak 4.5 GB; negative control 3 false
+guards, each "did not evaluate" (scratch `~/scratch/adr51/s2ba/NegCD.lean`).
+
+**For trust-base sign-off:** Part A's definitions in `Risch/S2b/Int.lean` (moved verbatim) and
+`ExpOps.span`; Part A's pins in `Test/S2bStatements.lean` (8 theorems in the signed text, 9 definitions
+by `rfl`, `NoPosIntRootEvK` by `#same_inductive`, and `ExpOps.span`); 8 new perturbations in
+`scripts/test_s2b_statements.py` ("S2bStatements negative control passed (2 positive, 30 negative
+controls)", rc 0); lemma-map row RISCH-0051-2.
+
+**The lead's sign-off (2026-12-01), verbatim:**
+
+> Signed off: Part A's definitions in Risch/S2b/Int.lean (moved
+> verbatim) and ExpOps.span; Part A's pins in Test/S2bStatements.lean
+> (8 theorems, 9 definitions, the witness structure, ExpOps.span); the
+> 8 new perturbations in scripts/test_s2b_statements.py (30 in all);
+> lemma-map row RISCH-0051-2. Gate s2b-a, then start S2b-E (record its
+> moved-text count at the start; trigger 5,920 new lines, checkpoint as
+> in the v3.5 table).
