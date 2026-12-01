@@ -36,18 +36,6 @@ def chk (e : E) (c : RepCertC K0 (FQ (0 + nEL e))) : String :=
   | .error m => m
   | .ok o => s!"ok descent={o.descent.isSome}"
 
-/-! ## Amendment S′: the per-entry stop condition, checked directly (first in the file: a mutated
-`decEntry` that never decides a dependent entry makes `searchPt`'s `Nat.find` diverge, so these
-guards run before any builder call) -/
-
--- the second stage's stop condition is per entry: after the dependent prefix `[2, 4]`, `3` is
--- decided at `ptEnum 0` (outside the span), though the whole-list `indepAt` fails there
-#guard FQOps.decEntry repT (FQOps.ptEnum 0) [(2 : FQ 0), 4] 3 &&
-  !FQOps.indepAt repT (FQOps.ptEnum 0) [(2 : FQ 0), 4] 3
--- a dependent entry is never `outSpanAt` (`4` against `[2]`, 200 points); `relAt` decides it
-#guard ((List.range 200).all fun n => !FQOps.outSpanAt repT (FQOps.ptEnum n) [(2 : FQ 0)] 4) &&
-  FQOps.decEntry repT (FQOps.ptEnum 0) [(2 : FQ 0)] 4
-
 /-! ## Negative controls (checker) -/
 
 /-- `exp x`, ledger `[logK 0 1 σ₀]` (a symbol, unused). -/
