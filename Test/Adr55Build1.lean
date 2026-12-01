@@ -244,4 +244,73 @@ def freeOf (e : E) : Bool := match buildFQ repT 0 e with
 -- `log 2·log 2¹⁴⁰·e^{x²}`: the relation `2¹⁴⁰ = 2^140` found, the ledger re-based to one entry
 #guard logCount d140 == 1 && freeOf d140
 
+-- Amendment S′ (the lead, 2026-12-01; ADR 0051 v3.3 re-review V-1, form (a)): `searchPt` keeps
+-- amendment S's fuel-64 whole-list search first, then takes the first enumerated point that decides
+-- the entry (`decEntry`: `outSpanAt` or `relAt`), by `Nat.find` over C-S9c (`exists_decPt`).
+def c0 : E := .cst (FQ.fvar 0 0)
+def lc1 : E := .log (.add c0 (q 1))
+/-- `integrateC`'s answer: the constructor, and S2's answer when it ran -/
+def kindC (e : E) : String :=
+  match integrateC (⟨cfFQ repT 0 (nEL e)⟩ : RunC K0 (FQ (0 + nEL e))) e with
+  | .viaP _ => "viaP"
+  | .ranAbs _ _ _ _ _ _ r => s!"abs {kd r}"
+  | .ranGen _ _ _ _ r => s!"gen {kd r}"
+  | .withW .. => "withW" | .notFree .. => "notFree" | .toS2b .. => "toS2b"
+  | .refused _ => "refused" | .unchecked _ => "unchecked"
+where kd {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] {n : ℕ} {T : TowerK K₀ n}
+    {f : LvlK K₀ n} : RischResultK T f → String
+  | .integral .. => "integral" | .notElementary => "notElementary" | .unknown => "unknown"
+  | .invalidTower _ => "invalidTower"
+/-- **Conservativity (checklist item 11; the lead's guard).** Amendment S's whole-list search
+certifies `[log 2, log(c₀+1), log 5]` at `c₀ = 2` (`ptEnum 20`, values `2, 3, 5`). The per-entry
+`Nat.find` alone would stop at `c₀ = 0` (values `2, 1, 5`: `5` outside the span, but `1`'s vector
+is `0`, so the whole-list `indepAt` fails), and `integrateC` would answer `notFree` (re-review
+V-1, simulated). Form (a) keeps the first stage, so these answers are amendment S's. -/
+def v1a : E := .mul (.mul (.mul (.log (q 2)) lc1) (.log (q 5))) X
+def v1b : E := .mul (.mul (.mul (.log (q 2)) lc1) (.log (q 7))) X
+def v1c : E := .mul (.mul (.mul (.log (q 2)) lc1) (.log (q 5))) ex2
+#guard kindC v1a == "gen integral"
+#guard [v1a, v1b, v1c].map kindC == ["gen integral", "gen integral", "toS2b"]
+#guard [v1a, v1b, v1c].all fun e => logCount e == 3 && freeOf e
+/-- **The fuel-64 gap closed** (ADR 0051's `gE`, `gF`): `1 + Π (c₀ − t)` and `2 + Π (c₀ − t)` over
+`t ∈ {−4, …, 4, 7}` are `1` and `2` at both fixed points and at every `c₀` amendment S's 64 points
+take (`−4 ≤ c₀ ≤ 3`). The second stage stops at `c₀ = −5`. Before S′: `gE`'s ledger
+`[log 2, log fE]` was uncertified and `gF`'s `[log 2, log fT, log 2fT]` kept a missed relation, both
+`notFree`; with S′ both are certified free (`gF` re-based to two entries) and go to S2b
+(`toS2b`; refusal → answer, no `integral`/`notElementary` flip). -/
+def prodT (k : ℚ) : E := (([-4, -3, -2, -1, 0, 1, 2, 3, 4, 7] : List ℚ).foldl
+  (fun acc t => .mul acc (.add c0 (q (-t)))) (q 1)).add (q k)
+def gE : E := .mul (.mul (.log (q 2)) (.log (prodT 1))) ex2
+def gF : E := .mul (.mul (.mul (.log (q 2)) (.log (prodT 2))) (.log (.mul (q 2) (prodT 2)))) ex2
+#guard ((List.range FQOps.searchFuel).map fun n => FQOps.ptEnum n 0).all fun c => decide (-4 ≤ c ∧ c ≤ 3)
+#guard [gE, gF].map kindC == ["toS2b", "toS2b"]
+#guard [gE, gF].all fun e => logCount e == 2 && freeOf e
+/-- the first stage finds nothing for `log fE` against `[2]`; the second stage's point is `c₀ = −5` -/
+def fEv : FQ 0 := ([-4, -3, -2, -1, 0, 1, 2, 3, 4, 7] : List ℚ).foldl
+  (fun acc t => acc * (FQ.fvar 0 0 - (t : FQ 0))) 1 + 1
+#guard ((List.range FQOps.searchFuel).findSome? fun n =>
+  if FQOps.indepAt repT (FQOps.ptEnum n) [(2 : FQ 0)] fEv then some n else none).isNone
+#guard (FQOps.searchPt repT [(2 : FQ 0)] fEv).map (· 0) == some (-5)
+-- the second stage's stop condition is per entry: after the dependent prefix `[2, 4]`, `3` is
+-- decided at `ptEnum 0` (outside the span), though the whole-list `indepAt` fails there
+#guard FQOps.decEntry repT (FQOps.ptEnum 0) [(2 : FQ 0), 4] 3 &&
+  !FQOps.indepAt repT (FQOps.ptEnum 0) [(2 : FQ 0), 4] 3
+-- a dependent entry is never `outSpanAt` (`4` against `[2]`, 200 points); `relAt` decides it
+#guard ((List.range 200).all fun n => !FQOps.outSpanAt repT (FQOps.ptEnum n) [(2 : FQ 0)] 4) &&
+  FQOps.decEntry repT (FQOps.ptEnum 0) [(2 : FQ 0)] 4
+/-- **Degenerate settings**: C-S9c's hypothesis fails (a zero entry, or a representative that does
+not check), so the second stage proposes nothing (and `Nat.find` is not reached) -/
+def repZ : FQRep := fun _ => FQpair.zero
+#guard (FQOps.searchPt repT [(0 : FQ 0)] 2).isNone && (FQOps.searchPt repT [(2 : FQ 0)] 0).isNone
+#guard (FQOps.searchPt repZ [(2 : FQ 0)] (FQ.fvar 0 0 + 1)).isNone
+-- the honest control: with C-S9c's hypothesis, a point (`2` against `[]` at the first point)
+#guard (FQOps.searchPt repT ([] : List (FQ 0)) 2).isSome
+/-- **Known debt (ADR 0051 v3.3 re-review V-3)**: `log 2·log(c₀+1)·log 3·e^{x²}` is still `notFree`
+here. Amendment S's 64 points take `c₀ ∈ {−4, …, 3}`, where `[2, c₀+1, 3]` is dependent or has a
+zero or unit value; the second stage stops at `c₀ = 0`, where the whole-list `indepAt` fails. Only
+ADR 0051's per-entry `ledgerFreeAt` answers it. The possible remedy: a per-entry `logIndep`
+(`notes/known-debt.md`). -/
+def v3 : E := .mul (.mul (.mul (.log (q 2)) lc1) (.log (q 3))) ex2
+#guard kindC v3 == "notFree"
+
 end Risch.TB.Build1Tests

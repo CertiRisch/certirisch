@@ -7,7 +7,7 @@ new pin `buildFQ_undefined`, stage 2b-ii-a′'s TB-S6 and TB-S8a, and stage 2b-i
 by the repository theorem of the same name with `#same_type` and `#same_binders` (no stated
 propositions remain); pins TB-S9's definition `towerBuilderFQ` in the draft's text by `rfl` against the
 repository's; and pins every definition,
-structure and inductive of `Risch/TB/{Check,Builder,Interface}.lean` (copies equal to the
+structure and inductive of `Risch/TB/{Check,Builder,Point,Interface}.lean` (copies equal to the
 repository's: `rfl`, the equation lemmas, `#same_inductive`, the field defaults). This script shows the
 check has teeth (CLAUDE.md rules 9, 9b), in four parts:
 
@@ -58,7 +58,9 @@ STAGE2A = ["absorbed_nonvacuous", "charged_le", "reached_charged_kinds", "loopSt
            # stage 2b-ii-a′ (TB-S6, the draft's text; the lead, 2026-11-29) and TB-S8a (the lead, 2026-11-29)
            "buildFQ_refused_meaning", "sfIn_towerSF",
            # stage 2b-ii-b (TB-S8, the draft's text; the lead, 2026-11-29)
-           "buildFQ_complete"]
+           "buildFQ_complete",
+           # amendment S′ (C-S9c, ADR 0051 v3.3; its proof is S2b-P; the lead, 2026-12-01)
+           "exists_decPt"]
 # stage 2b's, still stated propositions (TB-S8a moved to 2b by the lead, 2026-11-28)
 STAGE2 = []  # no stated propositions left (TB-S8 proved in stage 2b-ii-b)
 # TB-S9's definition, the signed-off draft's text (v5), frozen: pinned to the repository's by `rfl`
@@ -122,7 +124,11 @@ NEW = {"buildFQ_ne_internal": """theorem buildFQ_ne_internal (rep : FQRep) (k : 
     buildFQ rep k e₀ ≠ .error (.internal m)""",
 # new statement (stage 2b-ii-a, TB-S6's undefined clause; for the trust-base sign-off), frozen
        "buildFQ_undefined": """theorem buildFQ_undefined (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k))
-    (h : buildFQ rep k e₀ = .error .undefined) : ¬ ValidC e₀"""}
+    (h : buildFQ rep k e₀ = .error .undefined) : ¬ ValidC e₀""",
+# new statement (amendment S′: C-S9c, ADR 0051 v3.3 R-2; for the trust-base sign-off), frozen
+       "exists_decPt": """theorem exists_decPt (rep : FQRep) {k : ℕ} (bs : List (FQ k)) (κ : FQ k)
+    (h : ∀ b ∈ bs ++ [κ], b ≠ 0 ∧ (FQOps.rep? rep b).isSome) :
+    ∃ n, FQOps.decEntry rep (FQOps.ptEnum n) bs κ = true"""}
 
 # (name, old, new, why it must fail): compiled, must not compile
 PERTURB = [
@@ -225,6 +231,29 @@ PERTURB = [
     ("amendment F: the lazy logIndep without the searched point (R-7)",
      "    (searchPt rep bs κ).any fun pt => indepAt rep pt bs κ\n", "    false\n",
      "another definition (the search dropped from logIndep)"),
+    ("amendment S′: searchPt without its first stage (amendment S's fuel-64 whole-list search; V-1)",
+     "  ((List.range searchFuel).findSome? fun n =>\n"
+     "    if indepAt rep (ptEnum n) bs κ || (relAt rep (ptEnum n) bs κ).isSome then some (ptEnum n)\n"
+     "    else none).orElse fun _ =>\n", "",
+     "another definition (form (a)'s first stage dropped: amendment S's certifications lost)"),
+    ("amendment S′: searchPt without its second stage (amendment S again)",
+     "  if h : ∀ b ∈ bs ++ [κ], b ≠ 0 ∧ (rep? rep b).isSome then\n"
+     "    some (ptEnum (Nat.find (exists_decPt rep bs κ h)))\n  else none\n", "  none\n",
+     "another definition (the Nat.find stage dropped)"),
+    ("amendment S′: decEntry without relAt",
+     "  outSpanAt rep pt bs κ || (relAt rep pt bs κ).isSome\n", "  outSpanAt rep pt bs κ\n",
+     "another definition (a dependent entry never decided)"),
+    ("amendment S′: decEntry with the whole-list indepAt (ADR 0051 v3.1's decAt)",
+     "  outSpanAt rep pt bs κ || (relAt rep pt bs κ).isSome\n", "  indepAt rep pt bs κ || (relAt rep pt bs κ).isSome\n",
+     "another definition (a dependent prefix blocks later entries)"),
+    ("amendment S′: outSpanAt without the span test",
+     "      (spanQS (k := 0) (fun j : Fin pre.length => pre.get j) (vs.getD bs.length 0)).isNone\n",
+     "      true\n",
+     "another definition (every defined point certifies)"),
+    ("amendment S′: exists_decPt without the representative check",
+     "    (h : ∀ b ∈ bs ++ [κ], b ≠ 0 ∧ (FQOps.rep? rep b).isSome) :\n",
+     "    (h : ∀ b ∈ bs ++ [κ], b ≠ 0) :\n",
+     "another statement (a hypothesis weakened)"),
     ("TB-D8 cfFQ with the symbols reversed",
      "  ⟨FQL.liftFn J, J, symsFQ k J, FQOps.opsFQ rep k J⟩", "  ⟨FQL.liftFn J, J, (symsFQ k J).reverse, FQOps.opsFQ rep k J⟩",
      "another definition"),

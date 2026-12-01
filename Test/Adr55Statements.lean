@@ -50,12 +50,18 @@ symbol-free; moved to stage 2b by the lead, 2026-11-28, pinned as a theorem by t
 draft's text (in class the builder returns a certificate; the after-witness specialization, the
 lead, 2026-11-29). No stage-2 statement remains a stated proposition.
 
+**Theorems (amendment S′, built here with its proof deferred).** The new pin `exists_decPt`, ADR
+0051's C-S9c (every entry with nonzero entries and checked representatives is decided at some
+enumerated point), over which `searchPt`'s second stage takes `Nat.find` (the lead, 2026-12-01, form
+(a)). Its proof is ADR 0051's stage S2b-P; amendment S′ lands on `main` only with it.
+
 **The interface instance (TB-S9, completing ADR 0055).** `towerBuilderFQ` in the draft's text,
 pinned to the repository's by `rfl` (built from TB-S5, TB-S6, TB-S8 and TB-S10; the lead,
 2026-11-29). Its structure `TowerBuilderFQ` is pinned below.
 
 **Definitions (TB-D1–D8, the checker, the builder, the interface).** Every definition, structure and
-inductive of `Risch/TB/Check.lean`, `Builder.lean` and `Interface.lean` is copied (`<name>_C`, the
+inductive of `Risch/TB/Check.lean`, `Builder.lean`, `Point.lean` (amendment S′: the point layer,
+split from `Interface.lean`) and `Interface.lean` is copied (`<name>_C`, the
 body referring to the repository's names, so each copy pins one body) and pinned: a definition by
 `@copy = @orig` (`rfl`, or pointwise through the original's equation lemma when it is recursive;
 `bpass` by induction for its `go`), a structure or inductive by `#same_inductive` (parameters,
@@ -377,6 +383,15 @@ theorem buildFQ_ne_internal (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k)) (m : S
   first | (apply _root_.Risch.TB.buildFQ_ne_internal <;> assumption) | exact _root_.Risch.TB.buildFQ_ne_internal | (apply @_root_.Risch.TB.buildFQ_ne_internal <;> assumption)
 #same_type Adr55Check.T.buildFQ_ne_internal _root_.Risch.TB.buildFQ_ne_internal
 #same_binders Adr55Check.T.buildFQ_ne_internal _root_.Risch.TB.buildFQ_ne_internal
+
+-- exists_decPt: C-S9c (amendment S′; ADR 0051 v3.3, R-2; its proof is ADR 0051's S2b-P; new pin, for
+-- the trust-base sign-off): `searchPt`'s second stage is `Nat.find` over it
+theorem exists_decPt (rep : FQRep) {k : ℕ} (bs : List (FQ k)) (κ : FQ k)
+    (h : ∀ b ∈ bs ++ [κ], b ≠ 0 ∧ (FQOps.rep? rep b).isSome) :
+    ∃ n, FQOps.decEntry rep (FQOps.ptEnum n) bs κ = true := by
+  first | (apply _root_.Risch.TB.FQOps.exists_decPt <;> assumption) | exact _root_.Risch.TB.FQOps.exists_decPt rep bs κ h
+#same_type Adr55Check.T.exists_decPt _root_.Risch.TB.FQOps.exists_decPt
+#same_binders Adr55Check.T.exists_decPt _root_.Risch.TB.FQOps.exists_decPt
 
 -- buildFQ_undefined: TB-S6's undefined clause (stage 2b-i/2b-ii-a; new pin, for the trust-base sign-off)
 theorem buildFQ_undefined (rep : FQRep) (k : ℕ) (e₀ : ExprK (FQ k))
@@ -2384,13 +2399,34 @@ example : @Adr55Check.Interface.FQOps.ptComp_C = @Risch.TB.FQOps.ptComp := by pi
 def ptEnum_C (n : ℕ) : ℕ → ℚ := fun i => zz (ptComp n i)
 
 example : @Adr55Check.Interface.FQOps.ptEnum_C = @Risch.TB.FQOps.ptEnum := by pin_def Adr55Check.Interface.FQOps.ptEnum_C Risch.TB.FQOps.ptEnum
+-- amendment S′ (the lead, 2026-12-01; from ADR 0051 v3.3, R-2): the per-entry stop condition
+-- (`Risch/TB/Point.lean`, with the point layer above it, split from `Interface.lean`)
+def outSpanAt_C (rep : FQRep) {k : ℕ} (pt : ℕ → ℚ) (bs : List (FQ k)) (κ : FQ k) : Bool :=
+  match (bs ++ [κ]).mapM (evalAt rep pt) with
+  | none => false
+  | some qs =>
+    if qs.any (· = 0) then false else
+    match expVecs qs with
+    | none => false
+    | some vs =>
+      let pre := vs.take bs.length
+      (spanQS (k := 0) (fun j : Fin pre.length => pre.get j) (vs.getD bs.length 0)).isNone
+
+example : @Adr55Check.Interface.FQOps.outSpanAt_C = @Risch.TB.FQOps.outSpanAt := by pin_def Adr55Check.Interface.FQOps.outSpanAt_C Risch.TB.FQOps.outSpanAt
+def decEntry_C (rep : FQRep) {k : ℕ} (pt : ℕ → ℚ) (bs : List (FQ k)) (κ : FQ k) : Bool :=
+  outSpanAt rep pt bs κ || (relAt rep pt bs κ).isSome
+
+example : @Adr55Check.Interface.FQOps.decEntry_C = @Risch.TB.FQOps.decEntry := by pin_def Adr55Check.Interface.FQOps.decEntry_C Risch.TB.FQOps.decEntry
 def searchFuel_C : ℕ := 64
 
 example : @Adr55Check.Interface.FQOps.searchFuel_C = @Risch.TB.FQOps.searchFuel := by pin_def Adr55Check.Interface.FQOps.searchFuel_C Risch.TB.FQOps.searchFuel
 def searchPt_C (rep : FQRep) {k : ℕ} (bs : List (FQ k)) (κ : FQ k) : Option (ℕ → ℚ) :=
-  (List.range searchFuel).findSome? fun n =>
+  ((List.range searchFuel).findSome? fun n =>
     if indepAt rep (ptEnum n) bs κ || (relAt rep (ptEnum n) bs κ).isSome then some (ptEnum n)
-    else none
+    else none).orElse fun _ =>
+  if h : ∀ b ∈ bs ++ [κ], b ≠ 0 ∧ (rep? rep b).isSome then
+    some (ptEnum (Nat.find (exists_decPt rep bs κ h)))
+  else none
 
 example : @Adr55Check.Interface.FQOps.searchPt_C = @Risch.TB.FQOps.searchPt := by pin_def Adr55Check.Interface.FQOps.searchPt_C Risch.TB.FQOps.searchPt
 def pointsFor_C (rep : FQRep) {k : ℕ} (bs : List (FQ k)) (κ : FQ k) : List (ℕ → ℚ) :=
