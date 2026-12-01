@@ -4,6 +4,10 @@ import Risch.Const.OfQSoundK
 import Risch.P11b.Spec.Drvs
 import Risch.P11b.Spec.RdeFromParam
 import Risch.B1.Comb
+import Risch.S2b.Total
+import Risch.Spec.Tower.P11bFields
+import Risch.Run.LogStageTotal
+import Risch.Const.OfQK
 
 /-!
 # ADR 0051 (S2b), stage S2b-F: the concrete `ℚ` instance meets the obligations (B-S5a, B-S5b)
@@ -146,5 +150,168 @@ theorem RunParamsE.ofQ_sound : RunParamsE.ofQ.SoundE.{u} checkQ := by
     | regular => exact (isRegularTowerK_rat_iff T).mpr ((checkTower_regular_iff T).mp h)
     | relation w => rw [h] at hc; exact nomatch hc
     | failed => rw [h] at hc; exact nomatch hc
+
+
+section CheckOfQ
+
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [Differential K]
+
+/-- **(conservativity)** at `K₀ = ℚ`, the run's check of an exp stage's `ok` is today's: the root
+sums pass `rootOkG`, and the remainder's Laurent entry. -/
+theorem checkOkEK_ofQ (η₀ : K) (f v₀ : Frac K) (logs : List (ℚ × Frac K))
+    (roots : List (RootSumG (Frac K))) :
+    letI : Differential (Frac K) :=
+      ⟨Frac.derivation (CompPoly.CPolynomial.C η₀ * CompPoly.CPolynomial.X)⟩
+    checkOkEK (Rat.castHom K) η₀ f v₀ logs (roots.map RootSumC.ofQ) =
+      if roots.all rootOkG then Risch.Exp.laurentEntryX (f - v₀′ -
+        (logs.map fun cu => (cu.1 : Frac K) * (cu.2′ / cu.2)).sum - (roots.map contribG).sum)
+      else none := by
+  let _ : Differential (Frac K) :=
+    ⟨Frac.derivation (CompPoly.CPolynomial.C η₀ * CompPoly.CPolynomial.X)⟩
+  have hι : (Frac.C : K →+* Frac K).comp (Rat.castHom K) = Rat.castHom (Frac K) :=
+    Subsingleton.elim _ _
+  have hl : ∀ q : ℚ, (Frac.C : K →+* Frac K) (Rat.castHom K q) = (q : Frac K) := by
+    intro q; rw [← RingHom.comp_apply, hι]; rfl
+  unfold checkOkEK remEK
+  simp only [List.all_map, Function.comp_def, hι, rootOkC_ofQ, List.map_map, contribK_ofQ, hl]
+
+end CheckOfQ
+
+/-- **B-S5b (v2, H-2). Today's `ℚ` instance meets the totality obligations** on every regular
+tower: the stages never err and their `ok`s pass the run's checks (`logStage_ne_err_any`,
+`expLogStage_ne_err_any`), limited integration cites nothing and never fails (`drvs_li_total`,
+`drvs_li_nil`), its `sol`s pass the IPP check (`drvs_li_spec`), and the coefficient RDE at `i·Db`
+answers `sol` or `no` (`rdeFromParam_qlog`: `i·Db` is a ℚ-log form) with checked `sol`s. -/
+theorem RunParamsE.ofQ_total : RunParamsE.ofQ.TotalE checkQ := by
+  -- today's `li` cites nothing on a regular tower
+  have hli : ∀ {n} (T : Tower n), IsRegularTower T → ∀ lc w : Lvl n,
+      ∃ r, (Risch.P11b.drvs Risch.B1.combFam T).li lc w = some (r, []) ∧ r ≠ .fail := by
+    intro n T hreg lc w
+    obtain ⟨r, qs, h, hr⟩ := Risch.P11b.drvs_li_total Risch.B1.combFam Risch.B1.combFam_correct T
+      hreg lc w
+    have hqs := Risch.S1.drvs_li_nil T hreg lc w r qs h
+    subst hqs
+    exact ⟨r, h, hr⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro n T u hu f hreg
+    let _ : Differential (Lvl n) := ⟨T.D⟩
+    have hreg' : IsRegularTower (T.snoc (.log u hu)) := (isRegularTowerK_rat_iff _).mp hreg
+    have hst : RunParamsE.ofQ.stage T u f = (logStage (T.D u / u) f).toC := rfl
+    cases h : logStage (T.D u / u) f with
+    | no => left; rw [hst, h]; rfl
+    | err => exact absurd h (logStage_ne_err_any T hreg'.of_snoc u hu hreg' f (fun R => [R]))
+    | ok v₀ logs roots p =>
+      right
+      refine ⟨v₀, logs, roots.map RootSumC.ofQ, p, by rw [hst, h]; rfl, ?_,
+        logStage_ok_logs_ne_zero (fun x q hx => lvlToRat_sound _ x q hx) _ f h⟩
+      let _ : Differential (Frac (Lvl n)) :=
+        ⟨Frac.derivation (CompPoly.CPolynomial.C (T.D u / u))⟩
+      obtain ⟨hr, hp⟩ := logStage_ok_cond (T.D u / u) f h
+      have hk := checkOkK_ofQ (K := Lvl n) (T.D u / u) (show Frac (Lvl n) from f) v₀ logs roots
+      have : roots.all rootOkG = true := List.all_eq_true.mpr hr
+      simp only [this, ↓reduceIte] at hk
+      show checkOkK (LvlK.cst n) (T.D u / u) f v₀ logs (roots.map RootSumC.ofQ) = some p
+      rw [cst_eq_castHom]
+      exact hk.trans hp
+  · exact ofQ_stage0_ok
+  · intro n T u hu lc hreg
+    have hregT : IsRegularTower T := ((isRegularTowerK_rat_iff _).mp hreg).of_snoc
+    obtain ⟨r, h, hr⟩ := hli T hregT lc (T.D u / u)
+    change (match (Risch.P11b.drvs Risch.B1.combFam T).li lc (T.D u / u) with
+      | some (a, []) => a
+      | _ => .fail) ≠ .fail
+    rw [h]
+    exact hr
+  · intro n T u hu p b c hreg h
+    let _ : Differential (Lvl n) := ⟨T.D⟩
+    have hregT : IsRegularTower T := ((isRegularTowerK_rat_iff _).mp hreg).of_snoc
+    obtain ⟨r, hl, -⟩ := hli T hregT p.leadingCoeff (T.D u / u)
+    change (match (Risch.P11b.drvs Risch.B1.combFam T).li p.leadingCoeff (T.D u / u) with
+      | some (a, []) => a
+      | _ => .fail) = .sol b c at h
+    rw [hl] at h
+    simp only at h
+    subst h
+    have hsp := Risch.P11b.drvs_li_spec (AlgebraicClosure ℚ) Risch.B1.combFam
+      Risch.B1.combFam_correct T hregT p.leadingCoeff (T.D u / u)
+    rw [hl] at hsp
+    obtain ⟨hc, he⟩ := hsp
+    simp only [ippCheckX, Bool.and_eq_true, decide_eq_true_eq]
+    exact ⟨he, hc⟩
+  · intro n T b f hreg
+    let _ : Differential (Lvl n) := ⟨T.D⟩
+    have hreg' : IsRegularTower (T.snoc (.exp b)) := (isRegularTowerK_rat_iff _).mp hreg
+    have hst : RunParamsE.ofQ.stageE T b f =
+        (Risch.Exp.expLogStage (T.D b) (fun R => [R]) f).toC := rfl
+    cases h : Risch.Exp.expLogStage (T.D b) (fun R => [R]) f with
+    | no => left; rw [hst, h]; rfl
+    | err => exact absurd h (Risch.Exp.expLogStage_ne_err_any T hreg'.of_snoc b hreg' f)
+    | ok v₀ logs roots s a =>
+      right
+      obtain ⟨hlogs, -⟩ := Risch.Exp.expLogStage_ok_logs_ne_zero
+        (fun x q hx => lvlToRat_sound n x q hx) _ _ _ h
+      refine ⟨v₀, logs, roots.map RootSumC.ofQ, (s, a), by rw [hst, h]; rfl, ?_, hlogs⟩
+      obtain ⟨lr, hlr⟩ := Risch.Exp.expLogStage_ok_tail (T.D b) (fun R => [R]) f h (by simp)
+        (by simp)
+      obtain ⟨logs', roots', s', a', he, -, hr, hL⟩ := Risch.Exp.expLogTail_some _ _ _ _ _ hlr
+      simp only [Risch.Exp.LogResE.ok.injEq] at he
+      obtain ⟨hv, hl', hr', hs', ha'⟩ := he
+      subst hl' hr' hs' ha'
+      let _ : Differential (Frac (Lvl n)) :=
+        ⟨Frac.derivation (CompPoly.CPolynomial.C (T.D b) * CompPoly.CPolynomial.X)⟩
+      have hk := checkOkEK_ofQ (K := Lvl n) (T.D b) f v₀ logs roots
+      have : roots.all rootOkG = true := List.all_eq_true.mpr hr
+      rw [this, if_pos rfl] at hk
+      show checkOkEK (LvlK.cst n) (T.D b) f v₀ logs (roots.map RootSumC.ofQ) = some (s, a)
+      rw [cst_eq_castHom, hk]
+      first | (rw [hv] at hL; exact hL) | (rw [← hv] at hL; exact hL)
+  · intro n T b i g hi hreg
+    let _ : Differential (Lvl n) := ⟨T.D⟩
+    have hregT : IsRegularTower T := ((isRegularTowerK_rat_iff _).mp hreg).of_snoc
+    have hq : Risch.QLog.IsQLogForm ((i : Lvl n) * T.D b) := by
+      refine ⟨(i : Lvl n) * b, [], by simp, ?_⟩
+      simp only [List.map_nil, List.sum_nil, add_zero]
+      show _ = T.D ((i : Lvl n) * b)
+      have h0 : T.D (i : Lvl n) = 0 := by
+        rw [← eq_intCast (algebraMap ℤ (Lvl n)), Derivation.map_algebraMap]
+      rw [Derivation.leibniz, smul_eq_mul, smul_eq_mul, h0, mul_zero, add_zero]
+    have hsp := Risch.P11b.rdeFromParam_spec T hregT (AlgebraicClosure ℚ) _
+      (Risch.P11b.drvs_spec (AlgebraicClosure ℚ) Risch.B1.combFam Risch.B1.combFam_correct T
+        hregT).1 ((i : Lvl n) * T.D b) g
+    rcases Risch.S1.rdeFromParam_qlog T hregT ((i : Lvl n) * T.D b) g hq with ⟨y, hy⟩ | hn
+    · refine ⟨fun he => ?_, fun y' hy' => ?_⟩
+      · change (match Risch.P11b.rdeFromParam (Risch.P11b.drvs Risch.B1.combFam T).param
+          ((i : Lvl n) * T.D b) g with
+          | .sol y => RdeAnsK.sol y
+          | .no => RdeAnsK.no
+          | _ => RdeAnsK.err) = RdeAnsK.err at he
+        rw [hy] at he
+        exact nomatch he
+      · change (match Risch.P11b.rdeFromParam (Risch.P11b.drvs Risch.B1.combFam T).param
+          ((i : Lvl n) * T.D b) g with
+          | .sol y => RdeAnsK.sol y
+          | .no => RdeAnsK.no
+          | _ => RdeAnsK.err) = RdeAnsK.sol y' at hy'
+        rw [hy] at hy' hsp
+        simp only [RdeAnsK.sol.injEq] at hy'
+        subst hy'
+        simp only [rdeCheckK, decide_eq_true_eq]
+        exact hsp
+    · refine ⟨fun he => ?_, fun y' hy' => ?_⟩
+      · change (match Risch.P11b.rdeFromParam (Risch.P11b.drvs Risch.B1.combFam T).param
+          ((i : Lvl n) * T.D b) g with
+          | .sol y => RdeAnsK.sol y
+          | .no => RdeAnsK.no
+          | _ => RdeAnsK.err) = RdeAnsK.err at he
+        rw [hn] at he
+        exact nomatch he
+      · change (match Risch.P11b.rdeFromParam (Risch.P11b.drvs Risch.B1.combFam T).param
+          ((i : Lvl n) * T.D b) g with
+          | .sol y => RdeAnsK.sol y
+          | .no => RdeAnsK.no
+          | _ => RdeAnsK.err) = RdeAnsK.sol y' at hy'
+        rw [hn] at hy'
+        exact nomatch hy'
+  · exact fun T => checkQ_ne_failed T
 
 end Risch.S2b
