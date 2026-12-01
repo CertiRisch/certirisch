@@ -2806,3 +2806,45 @@ are sound and total.
 > with risch_ne_unknown), imports, tests and the measured ℚ comparison;
 > then stop for trust-base sign-off (S2b-S's Part B pins and Part B's
 > definitions) before the gate.
+
+### Build: S2b-F complete, stopped for trust-base sign-off (2026-12-01)
+
+Branch `s2b-f` (worktree `~/scratch/wt-s2bf`), from main `bd33df0c` with main merged. **2,549 lines**
+(`git diff --stat` from the merge base: 13 files), against the trigger 3,200 (the stage's single raise).
+
+**Proved** (no `sorry` in `Risch/S2b`; each headline depends on `propext`, `Classical.choice`, `Quot.sound`):
+
+| statement | module | how |
+|---|---|---|
+| B-S2 `rischK₀E_sound` | `Sound.lean` | ADR 0039's model argument with the exp case: `exp_step_no` over `K₀` (`not_isLogDerivRadical_embK`, `checkOkEK_elem`, `stepExpK_no_model`, through the generic `expPoly_no`, `expPoly_a0_of_eq_deriv`), `runXE_no_model` |
+| B-S3 `rischK₀E_total` | `Total.lean` | `runXE_int_or_no_aux` with the exp case (`stepExpR_int_check` over `K₀`: `checkOkEK_eq`, `stepExpK_int`, `stepExpK_cases`, `stepExpK_int_check`) |
+| B-S4 `runXE_log`, B-S4′ | `Log.lean` | induction on log towers |
+| `ofQ_agree` | `OfQSound.lean` | today's `li` on log towers is `limitedIntegrateX` with no question (`drvs`'s definition) |
+| B-S5a `RunParamsE.ofQ_sound` | `OfQSound.lean` | today's specs (`logStage_no`, `drvs_li_spec`, `expLogStage_no`, `rdeFromParam_spec`, `combFam_correct`) on every regular tower, transferred to every realization (`transfer_negativeK`, `LI_no_transfer`, new `rde_no_transfer`) |
+| B-S5b `RunParamsE.ofQ_total` | `OfQSound.lean` | `logStage_ne_err_any`, `expLogStage_ne_err_any` (`checkOkEK_ofQ`), `drvs_li_total` with ADR 0036's `S1.drvs_li_nil`, and `S1.rdeFromParam_qlog` at the ℚ-log coefficient `i·Db` |
+| B-S5 `rischK₀E_ofQ` | `OfQSound.lean` | semantic: same check on irregular towers; on regular ones both runs are total (B-S3 with B-S5b; `risch_ne_unknown`) and sound (B-S2 with B-S5a; `risch_sound`) in an existing realization |
+| B-S5c, B-S9 | `Ops.lean`, `Run.lean` | as drafted (`rfl`; `exists_realizationK`) |
+
+Two statements were put in the signed text exactly, for the pins: `runXE_log` (the induction moved to
+`runXE_log_aux`) and `RunParamsE.ofQ_sound` (`SoundE.{0}`, as signed; the proof works at any universe).
+B-S5d/e moved to S2b-E (the lead).
+
+**Checks.**
+- `lake build Risch`: 5,382 jobs, rc 0; `check_imports.py`: passed (1,378 files).
+- `Test/S2bF.lean` (Part B's draft tests, `TestsB` and `TestsC` moved): 55 guards, rc 0, 64.6 s, peak
+  4.7 GB. Negative control (scratch `~/scratch/adr51/s2bf/NegCD.lean`): 5 false guards, each "did not
+  evaluate", no other error.
+- **The measured `ℚ` comparison (trigger 3)**: `kindK (rischK₀E ofQ checkQ T f)` against
+  `kindQ (risch T f)`, interpreted, one process per entry (300 s, 16 GB, 4 at a time; scratch
+  `~/scratch/adr51/s2bf/cmp/`): `corpus/rational.json` 50/50 the same; `corpus/explog.json` 171 the
+  same, 0 different, 2 inconclusive (timeouts: `S-hexp-logx2`, `S-issue23948`; today's compiled runner
+  took 213 s and timed out at 600 s on them). No answer changed.
+
+**For trust-base sign-off (the lead: "S2b-S's Part B pins and Part B's definitions"):**
+- Part B's definitions, moved verbatim from the signed draft: `Risch/S2b/Run.lean` (B-D1–B-D7, the
+  obligations `SoundE`/`TotalE`, `AgreeOnLog`), `OfQ.lean` (B-D9), `Ops.lean` (B-D10 without
+  `ExpOps.span`, which needs Part A and comes with S2b-A).
+- `Test/S2bStatements.lean`: 10 theorems in the signed draft's text (`type_of%` `rfl`,
+  `#same_binders`), 13 definitions (`rfl`; `pin_def` for `runXE`), 7 inductives and structures
+  (`#same_inductive`). `scripts/test_s2b_statements.py`: "S2bStatements negative control passed (2
+  positive, 22 negative controls)", rc 0. Wired into `scripts/fullsuite.sh` and `ci.yml`.
