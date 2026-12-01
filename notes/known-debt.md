@@ -278,6 +278,13 @@ entry.
   (branch `adr58b-b4`).
   **Plan (the lead, 2026-12-01): a separate ADR after milestone 2:** `#J(𝔽_p)` by point counting (test
   the order only on divisors of `#J(𝔽_p)`), plus the two-prime gcd bound.
+  **Update (ADR 0058 part B §11j, built 2026-12-01): the corpus's six entries now answer.** The R-B prime search
+  now tests each candidate's conditions directly (`checkNF`, starting from 0), and `boundNF` appears only in the
+  existence proof. The six entries take a checked prime between 5 and 29, where `prinOfK` is false, so the order
+  search on the non-torsion coordinate never runs. They answer `notElementary` in 0.35–4.4 s. The compiled
+  `integrateM2` now answers 63 of 63, none contradicting Rubi (`notes/2026-12-01-adr58b-b4-build.md`, branch
+  `adr58b-b4`). **The worst case stands:** a non-torsion class that reaches `ordSearch` still costs up to
+  `ordFuel` linear systems, and the plan above is unchanged.
 - **The dominant term past genus about 9: `detQ`'s `g!`** (amendment H's review, M-1). `basePt` runs
   `nonWeier5`, which evaluates G5-D4's `detQ`, a Laplace expansion with no pivoting. The reviewer
   measured `nonWeier5 2 (x^(2g+1) + x + 1) 0 1` (interpreted):
