@@ -1,7 +1,8 @@
 """Negative control for Test/Adr58BB4Statements.lean (run: python3 scripts/test_adr58bb4_statements.py).
 
 `Test/Adr58BB4Statements.lean` pins stage B4's signed texts of ADR 0058 part B v3's Appendix A (signed off
-2026-11-30), with M2-S17 as amended in §11i and §11i's addition (hm, hN; both signed off 2026-12-01): the
+2026-11-30), with M2-S17 as amended in §11i and §11i's addition (hm, hN; both signed off 2026-12-01) and §11j's
+texts (signed off 2026-12-01): the
 theorems by `type_of%` `rfl` and `#same_binders`, `integrateM2`'s signed body by `rfl`, and the three whose
 body comes for sign-off with the stage (`logBlocks`, `remBlocks`, `resBranch2`) by their headers. This script
 shows the check has teeth (CLAUDE.md rules 9, 9b): each perturbed copy below must **fail** to compile, and
@@ -77,6 +78,35 @@ PERTURB = [
      ["def c_resBranch2 (inp : AlgInput) (J : AlgInput) : AlgResult2 inp :=\n"
       "  Risch.AlgC.M2.resBranch2 inp J (by sorry)"],
      "a different header"),
+    # §11j (signed off 2026-12-01)
+    ("§11j: M2-S23 with the old hypothesis boundNF < R.p (the unamended text)",
+     ["(hck : checkNF R s f = true) : HintK R s ∧ SepRedK R σ s f :=",
+      "s hs R σ hR hp5 hck"],
+     ["(hp : boundNF P s f < R.p) : HintK R s ∧ SepRedK R σ s f :=",
+      "s hs R σ hR hp5 (by sorry)"],
+     "a different hypothesis"),
+    ("§11j: checkNF reading any instead of all",
+     "  (polysNF s f).all (polyIntK R)",
+     "  (polysNF s f).any (polyIntK R)",
+     "a different body (rfl fails)"),
+    ("§11j: the prime test without checkNF",
+     "  primeOKRB P n f gw x₀ y₀ p && checkNF (nfAt P p) s fK",
+     "  primeOKRB P n f gw x₀ y₀ p",
+     "a different body (rfl fails)"),
+    ("§11j: primeRBS starting from 1 (base point)",
+     "    primeRunRB (primeOKRBS P s fK C.n f (gwOf f) x₀ y₀) 0 (by",
+     "    primeRunRB (primeOKRBS P s fK C.n f (gwOf f) x₀ y₀) 1 (by",
+     "a different body (rfl fails)"),
+    ("§11j: M2-S23a without the degree-1 test (hdeg)",
+     ["(p : ℕ) (hdeg : isDegOnePrime P 1 p = true) (hp : boundNF P s f < p) : checkNF (nfAt P p) s f = true :=",
+      "_root_.Risch.AlgC.M2.checkNF_of_boundNF P s f p hdeg hp"],
+     ["(p : ℕ) (hp : boundNF P s f < p) : checkNF (nfAt P p) s f = true :=",
+      "_root_.Risch.AlgC.M2.checkNF_of_boundNF P s f p (by sorry) hp"],
+     "a stronger statement"),
+    ("§11j: M2-S22e without checkNF in its conclusion",
+     "    checkNF (nfAt P p) s fK = true ∧\n",
+     "",
+     "a different conclusion"),
 ]
 # must still pass
 HONEST = [("unchanged", None, None),
