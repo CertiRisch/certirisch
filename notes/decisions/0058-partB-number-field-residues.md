@@ -849,6 +849,47 @@ new degenerate-settings row (the reparametrized place). Proof: M1's `up_decomp`,
 `DPlace.res_fin`, `res_inf_y` on `red inp` (its residues are `inp`'s under `hlen`), and `rMath_map`'s
 factorization for the root.
 
+
+### 11i. Amendment at B4 (2026-12-01): a per-(i, k) scale in M2-D17/M2-S17 (trigger T11)
+
+Found at B4's compiled T11 measurement (build note `notes/2026-12-01-adr58b-b4-build.md`): on 1.1.3.4:423 the
+coordinate `k = 4` of the residue divisor has multiplicities `±972`, and `ordRedK`'s `𝔽_p` system has 3,888 unknowns
+at `N = 1`; the search did not answer in 54 min compiled. The multiplicities are coordinates in `Kᵢ`'s power basis,
+where a small generator makes high coordinates large. Over the 41 R-B corpus entries every coordinate's
+multiplicities, divided by their gcd, are at most 2 in absolute value (pre-gcd up to 362,797,056).
+
+**The lead's decision (2026-12-01):** option (a): `ordRedK`, `supportNK` and `prinOfK` run on `Δ_{i,k}/g_{i,k}`
+(`g_{i,k}` the gcd of the coordinate's multiplicities), and the log is recovered as that of `u^g`. **Amended texts:**
+M2-D17 `logBlocks` takes the scales `gs` (its coefficient for `(i, k)` becomes `g_{i,k}·ψᵢ(z^k)/(mᵢ·Nᵢ)`; body S5's,
+for sign-off with B4), and M2-S17's `hu` reads `g_{i,k}·ord u_{i,k} = mᵢ·Nᵢ·coord_k` (`u_{i,k}` the generator found for
+`Nᵢ·mᵢ·Δ_{i,k}/g_{i,k}`). Everything else in M2-S17 is unchanged; M2-D2b `resBranch2` (S5's body) computes the
+`g_{i,k}`. Large multiplicities with no common factor still blow up the search: known debt 15b, fix (c).
+
+```lean
+noncomputable def logBlocks (inp : AlgInput) (cs : List (List PQ)) (ms Ns : List ℕ) (gs : List (List ℕ))
+    (us : List (List AElt)) : List (PQ × List (PQ × AElt))
+
+theorem logBlocks_res (F : FactorDeliverable) (inp : AlgInput) (hS : S2 inp)
+    (hlen : inp.num.length ≤ inp.C.n) (cs : List (List PQ))
+    (hcs : checkPsi F (resFactors inp) cs = true)
+    (hnl : ∃ R ∈ resFactors inp, 2 ≤ R.natDegree) (ms Ns : List ℕ) (gs : List (List ℕ))
+    (us : List (List AElt))
+    (hu : ∀ (Ck L : Type) [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L] [Differential L]
+      [Algebra Ck L] [CharZero L] (R : AlgReal inp Ck L) (i : ℕ), i < (resFactors inp).length →
+      2 ≤ ((resFactors inp).getD i 0).natDegree →
+      ∀ k < ((resFactors inp).getD i 0).natDegree, ∀ ρ ∈ rootsZ Ck ((resFactors inp).getD i 0),
+      ∀ p : DPlace Ck L, ((gs.getD i []).getD k 1 : ℚ) *
+        ((p.φ (R.eval ρ ((us.getD i []).getD k default))).order : ℚ) =
+        (ms.getD i 1 : ℚ) * (Ns.getD i 1 : ℚ) *
+          coordAt ((resFactors inp).getD i 0).natDegree ρ (avgOver ρ (p.res (R.gVal - g0Val R))) k)
+    {Ck L : Type} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L] [Differential L]
+    [Algebra Ck L] [CharZero L] (R : AlgReal inp Ck L) (p : DPlace Ck L) :
+    p.res (R.gVal - g0Val R - ((logBlocks inp cs ms Ns gs us).map (blockVal R)).sum) = 0
+```
+
+Degenerate scale: `g_{i,k} = 0` makes `hu` force the coordinate to vanish at every place, and the block's
+coefficient for `(i, k)` is then `0`; `resBranch2` uses `g = 1` for an all-zero coordinate (gcd `0`).
+
 ## 12. Compile record and appendices
 
 **Compile** (v3, 2026-11-30): `cat AppA.lean TestsAll.lean > All.lean; lake env lean All.lean` in
