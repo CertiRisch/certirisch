@@ -2853,3 +2853,12 @@ B-S5d/e moved to S2b-E (the lead).
   `test_gate_merge.sh` and `test_preflight.sh` (11 and 4 cases) failed for that reason.
 - After the `ci.yml` change: `test_ci_local.sh`, `test_docs_only.sh`, `test_gate_merge.sh`,
   `test_preflight.sh` all "all cases ok" (rc 0); `preflight.sh` passed.
+
+**The lead's sign-off (2026-12-01), verbatim:**
+
+> Signed off: Part B's definitions in Risch/S2b/{Run,OfQ,Ops}.lean
+> (moved verbatim from the signed draft); Test/S2bStatements.lean's
+> Part B pins and scripts/test_s2b_statements.py (22 perturbations
+> rejected, 2 honest accepted); the fullsuite.sh/ci.yml lines and
+> lemma-map row RISCH-0051-1. Gate s2b-f, then start S2b-A under its
+> trigger and checkpoint.
