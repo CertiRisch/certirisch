@@ -3342,3 +3342,68 @@ file differs; with the source restored, it is byte-identical again.
 The generator is not in the repository, so the check cannot be repeated from a checkout. I propose
 committing it as `scripts/gen_s2b_statements.py` (a trust-base script), with the gate's sign-off
 items.
+
+**Stopped before `rdeDynK`'s body (2026-12-01): B1 over `K₀` needs design the signed ADR does not
+fix.** `rdeDynK` is today's `rdeFromParam (drvs combFam T).param` over `K₀`, so it needs
+`combFam`'s `K₀` form. Today `combFam` is `expFam` (the Lemma 7.3.1 heuristic) falling back to
+`b1Fam`. `b1At j` integrates `η` and `α` with **a whole run**, `integrateWith (b1Below j)`
+(`runUW`, today's P11b run over `ℚ`), then uses `b1Target` (`spanQ`) and `nthRootC` (roots up to a
+`ℚ*` constant). The ADR names only `b1TargetK` with `spanQS` (which exists) and budgets B1 over
+`K₀` at 300–800 lines. It does not fix:
+
+- which run integrates over `K₀`;
+- `expFam`'s role over `K₀`;
+- `nthRootC` over `K₀` (up to a `K₀*` constant; the same construction works).
+
+**The constraint:** B-S5e (`rdeDynK_ofQ`, signed) holds on every tower, with no regularity
+hypothesis. So at `ℚ`, `rdeDynK`'s oracle must reproduce `combFam`'s answers wherever they lead to
+`sol`/`no`, irregular towers included.
+
+**Options:**
+- **(A) A faithful re-type.**
+  - **The bodies:** `combFamK := expFamK` then `b1FamK`, with `b1FamK` integrating by `runUWK`
+    (today's `runUW` and its steps written beside today's, as families 1–2), and B1's bodies over
+    `K₀`.
+  - **What it buys:** at `ℚ` everything is today's by pins, so B-S5e holds as signed, by
+    `drvsK_ofQ`-style induction.
+  - **Cost:** `runUW`'s steps include P11b provenance bodies (`stepLogW`, `stepExpR`, `coreG`),
+    so their generic copies come for sign-off as provenance bodies. B-S7 needs `combFamK` correct
+    over `K₀`. Today's `b1Fam_correct` rests on `runUW`'s soundness and totality specs (P11b/Spec,
+    thousands of lines), which would have to be re-typed over `K₀`. That is far beyond the
+    trigger.
+- **(B) B1 over `K₀` through S2b's own run.**
+  - **The bodies:**
+    - `integrateWithK orc` is `runXE (RunParamsE.dynOrc orc)`'s checked certificate.
+      `RunParamsE.dynOrc` is a new `RunParamsE` whose `rdeE` uses the oracle `orc`; `dyn` keeps its
+      signed text, with `rdeDynK := rdeDynOrcK combFamK`.
+    - `b1AtK j` by recursion on the level, as today, with `b1CoreK`, `b1TargetK` (`spanQS`) and
+      `nthRootCK` (`K₀*`).
+    - `combFamK := b1FamK`, optionally with `expFamK` first as a pinned fast path.
+  - **Proofs:**
+    - `b1FamK`'s correctness by strong induction on the level, from B-S2 (soundness for any
+      parameters meeting `SoundE`) and B-S3, with `TotalE` for `dynOrc (b1BelowK j)` below `j`.
+    - B1's algebra (`System`, `RootComplete`, `NoRoot`) re-typed over `K₀`.
+  - **What it costs B-S5e:** it can no longer be proved by pins, since at `ℚ` the integrating run is
+    not `runUW`. **B-S5e would need `IsRegularTower T`** (a change to a signed statement). It is then
+    proved by correctness: on a regular tower at `fc = i·Db`, `i ≠ 0`, the solution is unique. A
+    `sol` from today's run is correct and `rdeDynK` decides (`TotalE.rdeE_ok`), so it is the same
+    `sol`. Today's `no` is correct, so `rdeDynK`'s checked answer cannot be `sol`.
+  - **Estimate:** B1 over `K₀` 1,000–1,400 lines (today's B1 is 1,544 with headlines; the parts B-S7
+    needs, about 1,050), against the ADR's 300–800.
+- **(C)** As (B) but with B-S5e kept as signed, restricted to towers where today's answer is
+  regular, which amounts to (B)'s hypothesis.
+
+I recommend (B), with B-S5e taking `IsRegularTower T`.
+
+**Projection (an early warning before the checkpoint at 2,170):**
+
+| part | new lines |
+|---|---|
+| done | 1,499 |
+| B1 over `K₀` and `rdeDynK` | 1,000–1,400 |
+| `liNonLogK` with `paramPrimXK` | 600–1,500 |
+| K1 over `K₀` | up to 1,750 |
+| N4, B-S6, B-S7 (`SoundE`/`TotalE` over `K₀`), B-S5d/e, `isK₀LogForm_not_c1` | not yet estimated; the ADR's S2b-4 row puts the specs at a fraction of `Exp/Spec`'s 6,657 and `P11b/Spec`'s 5,823 `Tower`-typed lines |
+
+The upper end passes the trigger 5,920 before B-S7 is counted, so the full re-estimate at the
+checkpoint is likely to propose a split.
