@@ -2905,3 +2905,28 @@ start; if it differs from the estimate here, the stage's record states both.
 | S2b-C | ~725 (the `Risch.TB` block, C-D17, C-D1–C-D3, `Meaning`, C-S1–C-S8) | 975 | 3,025 |
 | S2b-P (with S′) | 0 (ADR 0055 amendment S′'s ~265 lines are built on `adr55-amendSp`, signed off; counted as moved when they merge with S2b-P) | 1,380 | 3,550 |
 | S2b-S | ~520 (the draft's `TestsD` and `NegCD`) | 130 | 780 |
+
+### Build: S2b-A complete, stopped for trust-base sign-off (2026-12-01)
+
+Branch `s2b-a`, `213bb05a`. **Moved draft text: 305 lines** (Part A, 226: 221 still verbatim, 5 replaced
+by the proved goals' bodies and docstrings; the draft's `TestsA`, 79). **New lines: 474** (779 in all,
+`git diff --stat` of `Risch`, `Test`, `scripts` from the merge base), against the trigger 500.
+
+**Proved** (no `sorry` in `Risch/S2b`; each depends on `propext`, `Classical.choice`, `Quot.sound`):
+- **A-S1 `spanToRat_lawful`**: the frame of `[1, c]` is linear and injective on `a + b·c`
+  (`frame_pair`, `frame_pair_inj`), and `frame [1, c] 1` is nonzero somewhere (`frame_one_ne`);
+- **A-S3 `noPosIntRootK_iff`**: the executable coordinate polynomials are Lemma II's
+  (`coeffFam_eq`, `coordPolys_toPoly`), and past the search a natural root of the found `g₀ ≠ 0` is at
+  most its Cauchy bound (`natRoot_le_cauchyBound`, from `natRoot_lt_sumBound`);
+- **A-S3b `noPosIntRootK_ofQ`**: both tests decide the same condition (A-S3, `noPosIntRootX_iff`).
+`ExpOps.span` (B-D10, deferred from S2b-F) is in `Ops.lean`.
+
+**Checks.** `lake build Risch` 5,383 jobs rc 0; `check_imports.py` passed (1,379 files);
+`preflight.sh` passed. `Test/S2bA.lean`: 29 guards, rc 0, 2.6 s, peak 4.5 GB; negative control 3 false
+guards, each "did not evaluate" (scratch `~/scratch/adr51/s2ba/NegCD.lean`).
+
+**For trust-base sign-off:** Part A's definitions in `Risch/S2b/Int.lean` (moved verbatim) and
+`ExpOps.span`; Part A's pins in `Test/S2bStatements.lean` (8 theorems in the signed text, 9 definitions
+by `rfl`, `NoPosIntRootEvK` by `#same_inductive`, and `ExpOps.span`); 8 new perturbations in
+`scripts/test_s2b_statements.py` ("S2bStatements negative control passed (2 positive, 30 negative
+controls)", rc 0); lemma-map row RISCH-0051-2.
