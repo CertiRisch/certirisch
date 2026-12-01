@@ -14,6 +14,8 @@ namespace Risch.S2b
 open Risch Risch.S2 Risch.Run
 open scoped Differential
 
+set_option linter.unusedSectionVars false
+
 section Check
 
 variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀]
@@ -30,7 +32,7 @@ theorem checkOkEK_eq (ι : K₀ →+* K) (η₀ : K) (f v₀ : Frac K) (logs : L
       f = v₀′ + (logs.map fun cu => Frac.C (ι cu.1) * (cu.2′ / cu.2)).sum +
         (roots.map (contribK (Frac.C.comp ι))).sum + ∑ i ∈ insert 0 s, Frac.C (a i) * Frac.X ^ i ∧
       (0 : ℤ) ∉ s := by
-  letI : Differential (Frac K) :=
+  let _ : Differential (Frac K) :=
     ⟨Frac.derivation (CompPoly.CPolynomial.C η₀ * CompPoly.CPolynomial.X)⟩
   unfold checkOkEK at h
   split_ifs at h with hr
@@ -85,12 +87,12 @@ theorem stepExpK_int (ι : K₀ →+* K) (stage : ExpResC K₀ K) (η₀ : K) (f
       rw [hc] at h
       simp only at h
       cases hd : down (a 0) with
-      | no => rw [hd] at h; split_ifs at h <;> exact nomatch h
-      | internalError => rw [hd] at h; split_ifs at h <;> exact nomatch h
-      | notYetImplemented => rw [hd] at h; split_ifs at h <;> exact nomatch h
+      | no => rw [hd] at h; split_ifs at h
+      | internalError => rw [hd] at h; split_ifs at h
+      | notYetImplemented => rw [hd] at h; split_ifs at h
       | int v' logs' roots' =>
         rw [hd] at h
-        split_ifs at h <;> try (simp at h; done)
+        split_ifs at h; try (simp at h; done)
         injection h with hV hL hR
         let F : ℤ → RdeAnsK K := fun i => rde ((i : K) * η₀) (a i)
         let y : ℤ → K := fun i => match F i with | .sol y => y | _ => 0
