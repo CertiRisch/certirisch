@@ -2975,3 +2975,17 @@ may need repair (the cost to measure first, in a scratch spike); (b) parallel `K
 > Report before touching the library; if the repairs look widespread,
 > stop so we can reconsider. The re-typed liFromParam and rdeFromParam
 > come for sign-off as provenance bodies either way.
+
+**The spike (2026-12-01, scratch worktree `~/scratch/wt-spike-e`, detached at `s2b-e`; not committed).**
+`liFromParamK` and `rdeFromParamK` over any field `K` (`[CharZero K]`, the rational reader `rd` a
+parameter, since `ExpOps` lives above `P11b`), with today's `liFromParam ans := liFromParamK
+ToRat.toRat? ans` and `rdeFromParam P f g := rdeFromParamK ToRat.toRat? P f g`; `RdeOutX T` became an
+abbreviation of a generic `RdeOutG (Lvl n) (PLDQ T)` (same four constructors). Results:
+- `lake build Risch`: 5,383 jobs, rc 0, after **9 proof repairs in 7 files, each one token**: 8 sites
+  that `unfold liFromParam`/`rdeFromParam` now also unfold the generic name, and 1 `RdeOutX.sol.injEq`
+  became `RdeOutG.sol.injEq`. Diff: 9 files, 35 insertions, 22 deletions.
+- **Unchanged and compiling (rc 0, 0 errors):** `Test/P11bStatements.lean`, `Test/Adr7Statements.lean`,
+  and the other test files that use these names (`P11bDegenerate`, `P11bMixed`, `S2bStatements`,
+  `SpdeFuel`, `SpecTowerC`, `SpecTowerRdeExp`, `SpecTowerSteps`).
+- `scripts/test_adr7_statements.py`: "Adr7Statements negative control passed (3 positive, 52 negative
+  controls, each failing at its intended lines; location check self-test)", rc 0.
