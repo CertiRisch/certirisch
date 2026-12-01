@@ -11,7 +11,7 @@
 | 2b-ii-a′ | (Sat), L5; TB-S6 (`buildFQ_refused_meaning`) proved; TB-S6 and TB-S8a as theorem checks | signed off and merged (`82d74a67`, record `57feb27d`, 2026-11-29) |
 | 2b-ii-b | the after-witness specialization; TB-S8 (`buildFQ_complete`) | signed off and merged (`d01fc6bf`, record `a8c0c227`, 2026-11-29) |
 | TB-S9 | the interface instance `towerBuilderFQ` (completing ADR 0055) | signed off and merged (`b81c55eb`, record `70494896`, 2026-11-29); the first gate failed (record `f2cd96a9`, below) |
-| amendment S | `opsFQ`'s `logRel`/`logIndep` also try a searched point (from ADR 0051 v3.8) | the lead's decision 2026-11-30; built on `adr55-amendS`, not merged; the statement check's pins and negative control changed; **signed off** (the lead, 2026-11-30); gate after ADR 0051's re-review reports |
+| amendment S | `opsFQ`'s `logRel`/`logIndep` also try a searched point (from ADR 0051 v3.8) | the lead's decision 2026-11-30; built on `adr55-amendS`, not merged; the statement check's pins and negative control changed; **signed off** (the lead, 2026-11-30); gated after ADR 0051's re-review (the lead: "gate adr55-amendS now") |
 
 This status line is kept current at each gate (the lead, 2026-11-29).
 
@@ -83,6 +83,14 @@ every definition of `Interface.lean`, so:
 > starting against wt-adr55amS.
 
 The gate (`gate_merge.sh adr55-amendS`) waits until ADR 0051's re-review has reported.
+
+**The lead, after ADR 0051's re-review (2026-11-30), verbatim (the part on amendment S):**
+
+> Signed off: ADR 0055 amendment S's statement check; gate
+> adr55-amendS now.
+
+The same message asks for two further ADR 0055 amendments, to be recorded separately with ADR 0051
+v3.3: R-1 (bound `cbase`'s fuel in `expVecs`) and R-7 (make `pointsFor` lazy, with the same answers).
 
 **What it does not do.** The search has fuel (64 points), so it is sound but not complete. ADR 0051
 guards an input (`gE`) whose arguments are `1` at both fixed points and at every point the search
