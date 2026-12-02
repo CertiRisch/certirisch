@@ -30,6 +30,24 @@ set_option linter.unusedSectionVars false
 /-! ## The log-level descent (signed off 2026-11-09) -/
 
 
+/-- A finite sum of `K₀`-log forms. -/
+theorem IsK₀LogForm.finsum {k : Type*} [Field k] [Differential k] {K₀ : Type*} [Field K₀]
+    {ιK : K₀ →+* k} {α : Type*} (s : Finset α) (F : α → k) (hF : ∀ i ∈ s, IsK₀LogForm ιK (F i)) :
+    IsK₀LogForm ιK (∑ i ∈ s, F i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simpa using IsK₀LogForm.deriv (ι := ιK) (0 : k)
+  | insert a s ha ih =>
+    rw [Finset.sum_insert ha]
+    exact (hF a (Finset.mem_insert_self a s)).add (ih fun i hi => hF i (Finset.mem_insert_of_mem hi))
+
+/-- A `K₀`-multiple of a log-derivative, `h = 0` allowed. -/
+theorem IsK₀LogForm.cmul_logDeriv {k : Type*} [Field k] [Differential k] {K₀ : Type*} [Field K₀]
+    {ιK : K₀ →+* k} (q : K₀) (h : k) : IsK₀LogForm ιK (ιK q * (h′ / h)) := by
+  by_cases hh : h = 0
+  · rw [hh, div_zero, mul_zero]; simpa using IsK₀LogForm.deriv (ι := ιK) (0 : k)
+  · exact IsK₀LogForm.logDeriv q hh
+
 theorem IsQLogForm.finsum {k : Type*} [Field k] [Differential k] {ι : Type*} (s : Finset ι)
     (F : ι → k) (hF : ∀ i ∈ s, IsQLogForm (F i)) : IsQLogForm (∑ i ∈ s, F i) := by
   classical
@@ -103,13 +121,16 @@ variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [Differential K] [ToR
 theorem ofP_ne_zero_of {a : Poly K} (ha : a ≠ 0) : ofP a ≠ 0 := fun h0 =>
   ha (ofP_injective'' (by rw [h0, OracleSpec.ofP_zero']))
 
-/-- The step list keeps `b/a` of ℚ-log form (in `K(t)`, `Dt = tp`). -/
-theorem stepsEnd_ratio (tp : Poly K) {m : ℕ} :
+/-- The step list keeps `b/a` of `K₀`-log form (in `K(t)`, `Dt = tp`; coefficients through
+`K₀ → K → K(t)`). -/
+theorem stepsEnd_ratioK {K₀ : Type*} [Field K₀] (ιK : K₀ →+* K) (tp : Poly K) {m : ℕ} :
     ∀ (steps : List (ChainStepX K m)) (a b : Poly K) (q : Fin m → Poly K),
       stepsOkX tp steps a b q = true →
-      (letI : Differential (Frac K) := ⟨Frac.derivation tp⟩; IsQLogForm (ofP b / ofP a)) →
       (letI : Differential (Frac K) := ⟨Frac.derivation tp⟩
-       IsQLogForm (ofP (stepsEndX tp steps a b q).2.1 / ofP (stepsEndX tp steps a b q).1))
+       IsK₀LogForm (Frac.C.comp ιK) (ofP b / ofP a)) →
+      (letI : Differential (Frac K) := ⟨Frac.derivation tp⟩
+       IsK₀LogForm (Frac.C.comp ιK)
+         (ofP (stepsEndX tp steps a b q).2.1 / ofP (stepsEndX tp steps a b q).1))
   | [], a, b, q, _, hI => hI
   | .div G sq tq :: rest, a, b, q, h, hI => by
     let _ : Differential (Frac K) := ⟨Frac.derivation tp⟩
@@ -118,7 +139,7 @@ theorem stepsEnd_ratio (tp : Poly K) {m : ℕ} :
     simp only [LIStepX.validX, GcdEvX.check, Bool.and_eq_true, decide_eq_true_eq, bne_iff_ne,
       ne_eq] at hv
     obtain ⟨⟨⟨⟨ha, hb⟩, -⟩, -⟩, ha0⟩ := hv
-    apply stepsEnd_ratio tp rest G.qa G.qb sq hrest
+    apply stepsEnd_ratioK ιK tp rest G.qa G.qb sq hrest
     have hg : ofP G.g ≠ 0 := fun h0 => ofP_ne_zero_of ha0 (by rw [ha, ofP_mul'', h0, zero_mul])
     rw [ha, hb, ofP_mul'', ofP_mul'', mul_div_mul_left _ _ hg] at hI
     exact hI
@@ -133,11 +154,23 @@ theorem stepsEnd_ratio (tp : Poly K) {m : ℕ} :
       rw [CompPoly.CPolynomial.natDegree_toPoly, CompPoly.CPolynomial.toPoly_zero,
         Polynomial.natDegree_zero] at this
       exact lt_irrefl 0 this
-    apply stepsEnd_ratio tp rest _ _ _ hrest
+    apply stepsEnd_ratioK ιK tp rest _ _ _ hrest
     rw [ofP_add'', ofP_polyDM'', add_div]
-    have hl := IsQLogForm.logDeriv (k := Frac K) (1 : ℚ) (ofP_ne_zero_of ha0)
-    rw [Rat.cast_one, one_mul] at hl
+    have hl := IsK₀LogForm.logDeriv (k := Frac K) (ι := Frac.C.comp ιK) (1 : K₀) (ofP_ne_zero_of ha0)
+    rw [map_one, one_mul] at hl
     exact hI.add hl
+
+/-- The step list keeps `b/a` of ℚ-log form (in `K(t)`, `Dt = tp`). -/
+theorem stepsEnd_ratio (tp : Poly K) {m : ℕ} :
+    ∀ (steps : List (ChainStepX K m)) (a b : Poly K) (q : Fin m → Poly K),
+      stepsOkX tp steps a b q = true →
+      (letI : Differential (Frac K) := ⟨Frac.derivation tp⟩; IsQLogForm (ofP b / ofP a)) →
+      (letI : Differential (Frac K) := ⟨Frac.derivation tp⟩
+       IsQLogForm (ofP (stepsEndX tp steps a b q).2.1 / ofP (stepsEndX tp steps a b q).1)) := by
+  intro steps a b q h hI
+  letI : Differential (Frac K) := ⟨Frac.derivation tp⟩
+  exact (isK₀LogForm_ofQ' _ _).1
+    (stepsEnd_ratioK (algebraMap ℚ K) tp steps a b q h ((isK₀LogForm_ofQ' _ _).2 hI))
 
 theorem expRounds_qsC (η₀ b₀ : K)
     (below : K → (M : ℕ) → (Fin M → K) → Option (ParamRdeAns K M × List Q))
@@ -186,26 +219,27 @@ theorem primRounds_qsC (η₀ b₀ : K)
     · exact hb _ _ _ _ ha q hq
     · exact primRounds_qsC η₀ b₀ below hb j _ S'' r hrest q hq
 
-/-- The rounds' coefficient: `b₀ = b(0)` at the end of the step list has ℚ-log form in `K(t)`
-(as the constant `Frac.C b₀`) when `ci.b/ci.a` does. -/
-theorem coreG_b0 (κ : Kind) (η₀ : K) {m : ℕ} (ci : CoreIn K m) (ha0 : ci.a ≠ 0)
+/-- The rounds' coefficient over `K₀`: `b₀ = b(0)` at the end of the step list has `K₀`-log form in
+`K(t)` (as the constant `Frac.C b₀`) when `ci.b/ci.a` does. -/
+theorem coreG_b0K {K₀ : Type*} [Field K₀] (ιK : K₀ →+* K) (κ : Kind) (η₀ : K) {m : ℕ}
+    (ci : CoreIn K m) (ha0 : ci.a ≠ 0)
     (hok : stepsOkX (κ.tp η₀) (cSteps κ η₀ ci) (cA ci) (cB ci) (cQ ci) = true)
     (h1 : (cFin κ η₀ ci).1 = 1) (h0 : (cFin κ η₀ ci).2.1.natDegree = 0)
     (hrat : letI : Differential (Frac K) := ⟨Frac.derivation (κ.tp η₀)⟩
-      IsQLogForm (ofP ci.b / ofP ci.a)) :
+      IsK₀LogForm (Frac.C.comp ιK) (ofP ci.b / ofP ci.a)) :
     letI : Differential (Frac K) := ⟨Frac.derivation (κ.tp η₀)⟩
-    IsQLogForm (Frac.C ((cFin κ η₀ ci).2.1.coeff 0)) := by
+    IsK₀LogForm (Frac.C.comp ιK) (Frac.C ((cFin κ η₀ ci).2.1.coeff 0)) := by
   let _ : Differential (Frac K) := ⟨Frac.derivation (κ.tp η₀)⟩
   have hl : ci.a.leadingCoeff ≠ 0 := by
     rw [ne_eq, CompPoly.CPolynomial.leadingCoeff_toPoly, Polynomial.leadingCoeff_eq_zero]
     intro h; exact ha0 (CompPoly.CPolynomial.toPoly_injective (by rw [h, CompPoly.CPolynomial.toPoly_zero]))
-  have hi : IsQLogForm (ofP (cB ci) / ofP (cA ci)) := by
+  have hi : IsK₀LogForm (Frac.C.comp ιK) (ofP (cB ci) / ofP (cA ci)) := by
     simp only [cA, cB]
     rw [ofP_mul'', ofP_mul'', OracleSpec.ofP_C', mul_div_mul_right _ _
       ((map_ne_zero Frac.C).mpr (inv_ne_zero hl))]
     exact hrat
-  have he := stepsEnd_ratio (κ.tp η₀) _ _ _ _ hok hi
-  change IsQLogForm (ofP (cFin κ η₀ ci).2.1 / ofP (cFin κ η₀ ci).1) at he
+  have he := stepsEnd_ratioK ιK (κ.tp η₀) _ _ _ _ hok hi
+  change IsK₀LogForm (Frac.C.comp ιK) (ofP (cFin κ η₀ ci).2.1 / ofP (cFin κ η₀ ci).1) at he
   have hC : (cFin κ η₀ ci).2.1 = CompPoly.CPolynomial.C ((cFin κ η₀ ci).2.1.coeff 0) := by
     apply CompPoly.CPolynomial.toPoly_injective
     rw [CompPoly.CPolynomial.natDegree_toPoly] at h0
@@ -216,6 +250,51 @@ theorem coreG_b0 (κ : Kind) (η₀ : K) {m : ℕ} (ci : CoreIn K m) (ha0 : ci.a
   rw [h1, hC, OracleSpec.ofP_C', h1', OracleSpec.ofP_C', map_one, div_one] at he
   exact he
 
+
+/-- The rounds' coefficient: `b₀ = b(0)` at the end of the step list has ℚ-log form in `K(t)`
+(as the constant `Frac.C b₀`) when `ci.b/ci.a` does. -/
+theorem coreG_b0 (κ : Kind) (η₀ : K) {m : ℕ} (ci : CoreIn K m) (ha0 : ci.a ≠ 0)
+    (hok : stepsOkX (κ.tp η₀) (cSteps κ η₀ ci) (cA ci) (cB ci) (cQ ci) = true)
+    (h1 : (cFin κ η₀ ci).1 = 1) (h0 : (cFin κ η₀ ci).2.1.natDegree = 0)
+    (hrat : letI : Differential (Frac K) := ⟨Frac.derivation (κ.tp η₀)⟩
+      IsQLogForm (ofP ci.b / ofP ci.a)) :
+    letI : Differential (Frac K) := ⟨Frac.derivation (κ.tp η₀)⟩
+    IsQLogForm (Frac.C ((cFin κ η₀ ci).2.1.coeff 0)) := by
+  letI : Differential (Frac K) := ⟨Frac.derivation (κ.tp η₀)⟩
+  exact (isK₀LogForm_ofQ' _ _).1 (coreG_b0K (algebraMap ℚ K) κ η₀ ci ha0 hok h1 h0
+    ((isK₀LogForm_ofQ' _ _).2 hrat))
+
+/-- **`coreG` with `K₀`-log coefficients.** If `ci.b/ci.a` has `K₀`-log form in `K(t)` and
+constants of `K₀`-log form in `K(t)` give coefficients satisfying `Cb`, every question of `coreG`
+comes from a call of `below` with a coefficient satisfying `Cb`. -/
+theorem coreG_qsK {K₀ : Type*} [Field K₀] (ιK : K₀ →+* K) (κ : Kind) (η₀ : K)
+    (below : K → (M : ℕ) → (Fin M → K) → Option (ParamRdeAns K M × List Q)) (Cb : K → Prop)
+    (hb : ∀ b' M rhs a qs, Cb b' → below b' M rhs = some (a, qs) → ∀ q ∈ qs, P q)
+    {m : ℕ} (f : Frac K) (g : Fin m → Frac K) (ci : CoreIn K m)
+    (a : ParamRdeAns (Frac K) m) (qs : List Q) (h : coreG κ η₀ below f g ci = some (a, qs))
+    (hrat : letI : Differential (Frac K) := ⟨Frac.derivation (κ.tp η₀)⟩
+      IsK₀LogForm (Frac.C.comp ιK) (ofP ci.b / ofP ci.a))
+    (hC : ∀ c : K, (letI : Differential (Frac K) := ⟨Frac.derivation (κ.tp η₀)⟩
+      IsK₀LogForm (Frac.C.comp ιK) (Frac.C c)) → ∀ j : ℕ, Cb (c + (j : K) * (match κ with
+        | .exp => η₀
+        | .prim => 0))) :
+    ∀ q ∈ qs, P q := by
+  obtain ⟨ha0, -, hok, hfin, S, hR, -⟩ := coreG_eq_some κ η₀ ci below f g a qs h
+  unfold cRounds at hR
+  split_ifs at hR with hn hd
+  · cases hR; simp
+  · cases hR; simp
+  · have h1 : (cFin κ η₀ ci).1 = 1 := by
+      by_contra hne; exact hfin ⟨hne, not_lt.mp hn⟩
+    have h0 : (cFin κ η₀ ci).2.1.natDegree = 0 := Nat.eq_zero_of_not_pos hd
+    have hb0 := hC _ (coreG_b0K ιK κ η₀ ci ha0 hok h1 h0 hrat)
+    cases κ with
+    | exp =>
+      exact expRounds_qsC P η₀ _ below (fun j M rhs a qs h => hb _ M rhs a qs (hb0 j) h)
+        _ _ S qs hR
+    | prim =>
+      exact primRounds_qsC P η₀ _ below
+        (fun M rhs a qs h => hb _ M rhs a qs (by simpa using hb0 0) h) _ _ S qs hR
 
 /-- **`coreG` with ℚ-log coefficients.** If `ci.b/ci.a` has ℚ-log form in `K(t)` and constants of
 ℚ-log form in `K(t)` give coefficients satisfying `Cb`, every question of `coreG` comes from a
@@ -232,22 +311,27 @@ theorem coreG_qsQ (κ : Kind) (η₀ : K)
         | .exp => η₀
         | .prim => 0))) :
     ∀ q ∈ qs, P q := by
-  obtain ⟨ha0, -, hok, hfin, S, hR, -⟩ := coreG_eq_some κ η₀ ci below f g a qs h
-  unfold cRounds at hR
-  split_ifs at hR with hn hd
-  · cases hR; simp
-  · cases hR; simp
-  · have h1 : (cFin κ η₀ ci).1 = 1 := by
-      by_contra hne; exact hfin ⟨hne, not_lt.mp hn⟩
-    have h0 : (cFin κ η₀ ci).2.1.natDegree = 0 := Nat.eq_zero_of_not_pos hd
-    have hb0 := hC _ (coreG_b0 κ η₀ ci ha0 hok h1 h0 hrat)
-    cases κ with
-    | exp =>
-      exact expRounds_qsC P η₀ _ below (fun j M rhs a qs h => hb _ M rhs a qs (hb0 j) h)
-        _ _ S qs hR
-    | prim =>
-      exact primRounds_qsC P η₀ _ below
-        (fun M rhs a qs h => hb _ M rhs a qs (by simpa using hb0 0) h) _ _ S qs hR
+  letI : Differential (Frac K) := ⟨Frac.derivation (κ.tp η₀)⟩
+  cases κ <;> exact coreG_qsK P (algebraMap ℚ K) _ η₀ below Cb hb f g ci a qs h
+    ((isK₀LogForm_ofQ' _ _).2 hrat) (fun c hc j => hC c ((isK₀LogForm_ofQ' _ _).1 hc) j)
+
+/-- **`viaWeak` keeps `K₀`-log coefficients**: `f − Dq/q`. -/
+theorem viaWeak_qsK {K₀ : Type*} [Field K₀] (ιK : K₀ →+* K) (tp q : Poly K)
+    (solve : Frac K → {m : ℕ} → (Fin m → Frac K) → Option (ParamRdeAns (Frac K) m × List Q))
+    (hs : ∀ (f' : Frac K) (m : ℕ) (g' : Fin m → Frac K) a qs,
+      (letI : Differential (Frac K) := ⟨Frac.derivation tp⟩; IsK₀LogForm (Frac.C.comp ιK) f') →
+      solve f' g' = some (a, qs) → ∀ q ∈ qs, P q)
+    (f : Frac K)
+    (hf : letI : Differential (Frac K) := ⟨Frac.derivation tp⟩; IsK₀LogForm (Frac.C.comp ιK) f)
+    {m : ℕ} (g : Fin m → Frac K) (a : ParamRdeAns (Frac K) m) (qs : List Q)
+    (h : viaWeak tp q solve f g = some (a, qs)) : ∀ q ∈ qs, P q := by
+  letI : Differential (Frac K) := ⟨Frac.derivation tp⟩
+  obtain ⟨a₀, ⟨-, h1⟩ | ⟨-, h1⟩⟩ := viaWeak_questions tp q solve f g a qs h
+  · exact hs _ _ _ _ _ hf h1
+  · refine hs _ _ _ _ _ ?_ h1
+    by_cases hq : ofP q = 0
+    · rw [hq, div_zero, sub_zero]; exact hf
+    · exact hf.sub_logDeriv hq
 
 /-- **`viaWeak` keeps ℚ-log coefficients**: `f − Dq/q`. -/
 theorem viaWeak_qsQ (tp q : Poly K)
@@ -259,12 +343,9 @@ theorem viaWeak_qsQ (tp q : Poly K)
     {m : ℕ} (g : Fin m → Frac K) (a : ParamRdeAns (Frac K) m) (qs : List Q)
     (h : viaWeak tp q solve f g = some (a, qs)) : ∀ q ∈ qs, P q := by
   letI : Differential (Frac K) := ⟨Frac.derivation tp⟩
-  obtain ⟨a₀, ⟨-, h1⟩ | ⟨-, h1⟩⟩ := viaWeak_questions tp q solve f g a qs h
-  · exact hs _ _ _ _ _ hf h1
-  · refine hs _ _ _ _ _ ?_ h1
-    by_cases hq : ofP q = 0
-    · rw [hq, div_zero, sub_zero]; exact hf
-    · exact hf.sub_logDeriv hq
+  exact viaWeak_qsK P (algebraMap ℚ K) tp q solve
+    (fun f' m g' a qs hf' h => hs f' m g' a qs ((isK₀LogForm_ofQ' _ _).1 hf') h)
+    f ((isK₀LogForm_ofQ' _ _).2 hf) g a qs h
 
 section Prim
 open Polynomial
@@ -298,6 +379,62 @@ theorem pp_ratio (η₀ : K) {m : ℕ} (f : Frac K) (g : Fin m → Frac K) (hh :
     map_mul]
   field_simp
 
+/-- **`paramPrimX0` with a `K₀`-log coefficient**: LimitedIntegrate's questions (any arguments),
+P9b's on `r₁` (`K₀`-log form by `ppR1_k0log`), and the core's (the rounds' `b₀`, by `hdesc`). -/
+theorem paramPrimX0_qsK {K₀ : Type*} [Field K₀] (ιK : K₀ →+* K) (hι : ∀ c, (ιK c)′ = 0)
+    (η₀ : K) (hη : IsK₀LogForm ιK η₀)
+    (hreg : letI : Differential (Frac K) := ⟨Frac.derivation (CompPoly.CPolynomial.C η₀)⟩
+      ∀ a : Frac K, a′ = 0 → ∃ c : K₀, a = Frac.C (ιK c))
+    (hdesc : ∀ c : K, (letI : Differential (Frac K) :=
+      ⟨Frac.derivation (CompPoly.CPolynomial.C η₀)⟩; IsK₀LogForm (Frac.C.comp ιK) (Frac.C c)) →
+      IsK₀LogForm ιK c)
+    (li : K → K → Option (LIAnswer K × List Q))
+    (hli : ∀ α β r qs, li α β = some (r, qs) → ∀ q ∈ qs, P q)
+    (ld : K → Option (LogDerivAns K × List Q))
+    (hld : ∀ α r qs, IsK₀LogForm ιK α → ld α = some (r, qs) → ∀ q ∈ qs, P q)
+    (below : K → (M : ℕ) → (Fin M → K) → Option (ParamRdeAns K M × List Q))
+    (hb : ∀ b' M rhs a qs, IsK₀LogForm ιK b' → below b' M rhs = some (a, qs) → ∀ q ∈ qs, P q)
+    (f : Frac K)
+    (hf : letI : Differential (Frac K) := ⟨Frac.derivation (CompPoly.CPolynomial.C η₀)⟩
+      IsK₀LogForm (Frac.C.comp ιK) f)
+    {m : ℕ} (g : Fin m → Frac K) (a : ParamRdeAns (Frac K) m) (qs : List Q)
+    (h : paramPrimX0 η₀ li ld below f g = some (a, qs)) : ∀ q ∈ qs, P q := by
+  obtain ⟨hh, ans1, q1, ansL, qL, ans2, q2, r, h1, hL, h2, hr, -, rfl⟩ :=
+    paramPrimX0_eq_some η₀ f g li ld below a qs h
+  have hq1 : ∀ q ∈ q1, P q := by
+    unfold ppO1 at h1
+    split_ifs at h1
+    · exact intLimFrom_qs P li hli _ _ _ _ h1
+    · cases h1; simp
+  have hqL : ∀ q ∈ qL, P q := by
+    unfold ppOL at hL
+    split_ifs at hL with hbd
+    · exact hld _ _ _ (ppR1_k0log ιK hι η₀ hη f g hreg hf hbd) hL
+    · cases hL; simp
+  have hq2 : ∀ q ∈ q2, P q := by
+    cases ansL with
+    | yes z =>
+      unfold ppO2 at h2
+      dsimp only at h2
+      split_ifs at h2
+      exact intLimFrom_qs P li hli _ _ _ _ h2
+    | no => cases h2; simp
+  have hqr : ∀ q ∈ r.2, P q := by
+    refine coreG_qsK P ιK Kind.prim η₀ below (IsK₀LogForm ιK) hb f g _ r.1 r.2 hr ?_ ?_
+    · letI : Differential (Frac K) := ⟨Frac.derivation (CompPoly.CPolynomial.C η₀)⟩
+      show IsK₀LogForm (Frac.C.comp ιK) (ofP (ppB η₀ f g) / ofP (ppA f g))
+      rw [pp_ratio η₀ f g hh]
+      exact hf.sub_logDeriv (ofP_ne_zero_of hh)
+    · intro c hc j
+      simpa using hdesc c hc
+  intro q hq
+  simp only [List.mem_append] at hq
+  rcases hq with ((hq | hq) | hq) | hq
+  · exact hq1 q hq
+  · exact hqL q hq
+  · exact hq2 q hq
+  · exact hqr q hq
+
 /-- **`paramPrimX0` with a ℚ-log coefficient**: LimitedIntegrate's questions (any arguments), P9b's
 on `r₁` (ℚ-log form by K1-L7), and the core's (the rounds' `b₀`, by `hdesc`). -/
 theorem paramPrimX0_qsQ (η₀ : K) (hη : IsQLogForm η₀)
@@ -316,41 +453,15 @@ theorem paramPrimX0_qsQ (η₀ : K) (hη : IsQLogForm η₀)
       IsQLogForm f)
     {m : ℕ} (g : Fin m → Frac K) (a : ParamRdeAns (Frac K) m) (qs : List Q)
     (h : paramPrimX0 η₀ li ld below f g = some (a, qs)) : ∀ q ∈ qs, P q := by
-  obtain ⟨hh, ans1, q1, ansL, qL, ans2, q2, r, h1, hL, h2, hr, -, rfl⟩ :=
-    paramPrimX0_eq_some η₀ f g li ld below a qs h
-  have hq1 : ∀ q ∈ q1, P q := by
-    unfold ppO1 at h1
-    split_ifs at h1
-    · exact intLimFrom_qs P li hli _ _ _ _ h1
-    · cases h1; simp
-  have hqL : ∀ q ∈ qL, P q := by
-    unfold ppOL at hL
-    split_ifs at hL with hbd
-    · exact hld _ _ _ (ppR1_qlog η₀ hη f g hreg hf hbd) hL
-    · cases hL; simp
-  have hq2 : ∀ q ∈ q2, P q := by
-    cases ansL with
-    | yes z =>
-      unfold ppO2 at h2
-      dsimp only at h2
-      split_ifs at h2
-      exact intLimFrom_qs P li hli _ _ _ _ h2
-    | no => cases h2; simp
-  have hqr : ∀ q ∈ r.2, P q := by
-    refine coreG_qsQ P Kind.prim η₀ below IsQLogForm hb f g _ r.1 r.2 hr ?_ ?_
-    · letI : Differential (Frac K) := ⟨Frac.derivation (CompPoly.CPolynomial.C η₀)⟩
-      show IsQLogForm (ofP (ppB η₀ f g) / ofP (ppA f g))
-      rw [pp_ratio η₀ f g hh]
-      exact hf.sub_logDeriv (ofP_ne_zero_of hh)
-    · intro c hc j
-      simpa using hdesc c hc
-  intro q hq
-  simp only [List.mem_append] at hq
-  rcases hq with ((hq | hq) | hq) | hq
-  · exact hq1 q hq
-  · exact hqL q hq
-  · exact hq2 q hq
-  · exact hqr q hq
+  letI : Differential (Frac K) := ⟨Frac.derivation (CompPoly.CPolynomial.C η₀)⟩
+  refine paramPrimX0_qsK P (algebraMap ℚ K) (fun c => deriv_ratCast c) η₀
+    ((isK₀LogForm_ofQ η₀).2 hη) (fun x hx => ?_)
+    (fun c hc => (isK₀LogForm_ofQ c).2 (hdesc c ((isK₀LogForm_ofQ' _ _).1 hc)))
+    li hli ld (fun α r qs hα h' => hld α r qs ((isK₀LogForm_ofQ α).1 hα) h')
+    below (fun b' M rhs a' qs' hb' h' => hb b' M rhs a' qs' ((isK₀LogForm_ofQ b').1 hb') h')
+    f ((isK₀LogForm_ofQ' _ f).2 hf) g a qs h
+  obtain ⟨q, rfl⟩ := hreg x hx
+  exact ⟨q, by rw [eq_ratCast (algebraMap ℚ K), map_ratCast]⟩
 
 end Prim
 
