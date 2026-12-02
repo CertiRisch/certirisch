@@ -20,14 +20,20 @@ open scoped Differential
 
 set_option linter.unusedSectionVars false
 
-variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ToRat K₀] [FastResultant K₀]
-  [∀ n, ToRat (LvlK K₀ n)] [∀ n, FastResultant (LvlK K₀ n)]
+
+section D1
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀]
 
 /-- **E1b-K-D1** (K1-D2 over `K₀`; signed off 2026-12-02). A question's `α` is in `K₀`-log form in
 the level of its step. -/
 def _root_.Risch.PLDQ.K0Log {n : ℕ} {T : TowerK K₀ n} (q : PLDQ T) : Prop :=
   letI : Differential (LvlK K₀ q.j) := ⟨(T.prefix q.j (by have := q.hj; omega)).D⟩
   IsK₀LogForm (LvlK.cst q.j) q.α
+
+end D1
+
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ToRat K₀] [FastResultant K₀]
+  [∀ n, ToRat (LvlK K₀ n)] [∀ n, FastResultant (LvlK K₀ n)]
 
 theorem k0log_liftK {n : ℕ} {T : TowerK K₀ n} (s : StepK K₀ n) (q : PLDQ T) :
     (q.liftK s).K0Log ↔ q.K0Log := by

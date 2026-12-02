@@ -4092,3 +4092,67 @@ The signed `b1AtK_k0log (hF : F.Complete)` has no such hypothesis, so it cannot 
 | **remaining** | **1,650–3,650** |
 
 **Projection:** 2,463 + (1,650–3,650) = **4,100–6,100**, against E1b-K's trigger of **4,500**. The projection passes the trigger, so **I stopped here for the lead**.
+
+### The lead's decisions at E1b-K's checkpoint (2026-12-02), verbatim
+
+> Decisions: (1) move S6 b1CoreK_correct, S1 b1TargetK_none and S5
+> nthRootCK_complete into E1b-K alongside S2, S4, S7. (2) Split: E1b-K1
+> = what's built (drvsK_k0log with DrvQK, b1TargetK_some with the
+> selBasisK/coordsK specs, nthRootCK_sound, QLog Basic/Exp/Param/Drv
+> generalized in place, B1K moved verbatim); bring its statement-check
+> additions for sign-off, then gate it. E1b-K2 = residues in K₀ under a
+> complete finder first (the main risk; stop if it fails, since decision
+> 3 would reopen), then the run-level no-root-sum lemma, Stages
+> generalized with its bridges, S1/S5/S6/S7, and the joint induction;
+> trigger 3,650 raw new lines, checkpoint at ~1,800 (moved-text rule).
+> Record in the v3.5 table.
+
+### v3.5 (amended, 2026-12-02): E1b-K split
+
+| order | stage | content | raw | checkpoint | trigger |
+|---|---|---|---|---|---|
+| 1a | **E1b-K1** (built) | `drvsK_k0log` with `DrvQK`; `b1TargetK_some` with the `selBasisK`/`coordsK` specs; `nthRootCK_sound`; `Risch/QLog` Basic, Exp, Param and Drv generalized in place; `B1K` moved verbatim | **2,463** (actual) | — | — |
+| 1b | **E1b-K2** | (i) residues in `K₀` under a complete finder, first: **if it fails, stop, and decision 3 reopens**; (ii) the run-level no-root-sum lemma; (iii) `Stages` generalized, with its bridges; (iv) E1b-S1, S5, S6, S7; (v) the joint induction (`b1AtK_k0log`, `integrateWithK`'s `.int`, totality conditional on `hS`) | 1,650–3,650 | ~1,800 | **3,650** |
+| 2 | **E1b-i** | as before, without E1b-S1, S2, S4, S5, S6, S7 | re-estimated at its start | | |
+| 3 | **E1b-ii** | as before | 480–1,000 | 480 | 1,000 |
+
+The run's totality over `K₀` is established only when E2 discharges `hS` (decision (a)).
+
+### E1b-K1: statement-check additions (for the lead's sign-off; trust base)
+
+**1. `scripts/gen_s2b_statements.py`** gains a section for E1b-K1 in `Test/S2bStatements.lean`.
+
+*Theorems*, in their signed text, read from the new `notes/decisions/0051-draft/e1b/SignedK1.lean`: `drvsK_k0log`, `nthRootCK_sound`, `b1TargetK_some`.
+- `SignedK1.lean` is a verbatim, uncompiled copy from the draft at `9fd5f588`. The draft dropped each text when its proof landed in `Risch/`.
+- Each theorem is pinned by `type_of%` `rfl` and `#same_binders`.
+
+*Definitions*, as repository copies:
+- pinned by `rfl`: `IsK₀LogForm`, `PLDQ.K0Log`, `DrvQK`, and E1b-D1–D12 from `Risch/S2b/B1K.lean` other than those listed next;
+- pinned by `pin_def`: `nthRootCK` and `b1AtK`, which are recursive;
+- pinned by `#same_inductive`: `IntOutK`.
+
+Two side changes:
+- `block()` now also accepts a leading attribute, which `lvlToRatK`'s `@[instance_reducible]` needs.
+- Copies drop the `termination_by` line, since a copy's call to the original name is not recursive.
+
+**2. `scripts/test_s2b_statements.py`** gains 10 perturbations:
+- `drvsK_k0log` without regularity;
+- `nthRootCK_sound` without `c ≠ 0`;
+- `b1TargetK_some` without the root-sum-free certificates;
+- `b1TargetK_some` without `m' = m`;
+- `IsK₀LogForm` with coefficients not through `ι`;
+- `PLDQ.K0Log` body replaced by `True`;
+- `DrvQK` without its LimitedIntegrate conjunct;
+- `b1CoreK` ignoring root sums;
+- `b1AtK` without the level bound;
+- `selBasisK` not starting from `1`.
+
+**Run:** "S2bStatements negative control passed (2 positive, 57 negative controls)", rc 0, 3 m 49 s.
+
+**Checked before pinning:**
+- `B1K`'s 18 definitions and `IntOutK` are **identical** to the signed draft's text at `9fd5f588`, by a block-by-block comparison.
+- `DrvQK`, `drvsK_k0log` and `PLDQ.K0Log`'s text equals the draft's.
+
+**One binder difference, for the lead.** `PLDQ.K0Log` sits in a section with only `{K₀} [Field] [DecidableEq] [CharZero]`. In the draft it sat under the draft's `variable … [ConstSpan K₀]`, so Lean's auto-included instance would have given it an unused `[ConstSpan K₀]` binder; the body is the same. The repository version also takes no extra `ToRat`/`FastResultant` binders.
+
+**`IsK₀LogForm`** is pinned as the repository's text. It equals v3.3 M-2's (`notes/decisions/0051-draft/v3.3/Draft.lean`), except that the field is named `k`, not `k'`, and the universe is `Type*`, not `Type`.
