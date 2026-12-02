@@ -738,3 +738,18 @@ entry.
 - **Suggested fix:** once the generic bodies are the ones in use, make today's bodies their `ℚ`
   specializations in one pass, repairing the proofs that reason about the bodies' text.
 - **Found by:** ADR 0051 S2b-E's family 2 spike, 2026-12-01; recorded at the lead's request.
+
+## 35. The `FQ k` finder's fast path on non-squarefree input searches its whole grid before Yun (ADR 0059)
+
+- **What:** the fast path (`fastPoint`, M-3) searches the grid `{zig 0, …, zig D}^{k+1}`, `D = fastBound`
+  (`totdeg lc + (2n − 1)·e`), for a lucky point. A squarefree `g` always has one there (R-S19). A
+  non-squarefree `g` has none, so the search tries all `(D + 1)^{k+1}` points (each a specialization and a gcd
+  over `ℚ`) before the slow path (Yun over `FQ k`) runs. For `k = 1` and `D ≈ 90` that is about 8,000 points.
+- **Where:** `Risch/Roots/FQ/Code.lean` (`fastPoint`, `searchFrom`).
+- **Why it is debt:** cost only (soundness and completeness do not depend on the fast path, R-S13′); the
+  producer passes the finder `dyn`'s squarefree part, so it does not reach this case today. A line instead of a
+  grid would bound the search by `D + 1` points, but whether a line is suitable is not known without the
+  discriminant over `ℤ[c]` (ADR 0059 §5.1).
+- **Suggested fix:** if a caller ever passes non-squarefree input, decide squarefreeness first (Yun's
+  `gcd(g, g′)` over `FQ k`, or a cheap specialized test) and skip the grid when it fails.
+- **Found by:** ADR 0059's M-3 (the review), the grid accepted and this case recorded by the lead, 2026-12-02.
