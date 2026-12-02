@@ -1,3 +1,4 @@
+import Risch.S2b.K1.B1Correct
 import Risch.S2b.K1.Drv
 import Risch.S2b.K1.Target
 import Risch.S2b.K1.B1Spec
@@ -926,7 +927,9 @@ end T_liNonLogOrcK_ofQ
 /-! Stage S2b-E1b-K1 (the lead, 2026-12-02): `IsK₀LogForm` (ADR 0051 M-2), E1b-K-D1 `PLDQ.K0Log`,
 E1b-K-D2 `DrvQK`, B1 over `K₀`'s definitions E1b-D1–D12 (`Risch/S2b/B1K.lean`, moved verbatim from the
 signed draft), and the theorems E1b-K-S1 `drvsK_k0log`, E1b-S2 `b1TargetK_some`, E1b-S4
-`nthRootCK_sound` in their signed text (`notes/decisions/0051-draft/e1b/SignedK1.lean`). -/
+`nthRootCK_sound` in their signed text (`notes/decisions/0051-draft/e1b/SignedK1.lean`); stage E1b-K2's
+E1b-S1 `b1TargetK_none`, E1b-S5 `nthRootCK_complete`, E1b-S6 `b1CoreK_correct`, E1b-S7 `b1FamK_correct`
+(`notes/decisions/0051-draft/e1b/SignedK2.lean`). -/
 
 section D_IsK₀LogForm_C
 variable {K₀ : Type*} [Field K₀] {k : Type*} [Field k] [Differential k]
@@ -1266,5 +1269,68 @@ theorem b1TargetK_some {j : ℕ} (T : TowerK K₀ j) (hreg : IsRegularTowerK T) 
 example : type_of% @S2bStatements.b1TargetK_some = type_of% @_root_.Risch.S2b.E1b.b1TargetK_some := rfl
 #same_binders S2bStatements.b1TargetK_some Risch.S2b.E1b.b1TargetK_some
 end T_b1TargetK_some
+
+section T_b1TargetK_none
+open Risch.S2b.E1b Risch.Roots Risch.StructureK Risch.P11b Risch.Exp Risch.QLog Risch.S2
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+attribute [local instance] spanToRatInst lvlToRatK genFastRes selfConst
+theorem b1TargetK_none {j : ℕ} (T : TowerK K₀ j) (hreg : IsRegularTowerK T) (η α : LvlK K₀ j)
+    (hηr : letI : Differential (LvlK K₀ j) := ⟨T.D⟩; ¬ IsLogDerivRadical η)
+    (cη : TowerIntegralCertK T η) (cα : TowerIntegralCertK T α)
+    (hcη : checkTowerIntegralK T η cη = true) (hcα : checkTowerIntegralK T α cα = true)
+    (hrη : cη.roots = []) (hrα : cα.roots = []) (h : b1TargetK T cη cα = none) :
+    letI : Differential (LvlK K₀ j) := ⟨T.D⟩
+    ¬ IsExpLogDerivElt η α :=
+  by
+  first | (apply _root_.Risch.S2b.E1b.b1TargetK_none <;> assumption) | exact _root_.Risch.S2b.E1b.b1TargetK_none
+example : type_of% @S2bStatements.b1TargetK_none = type_of% @_root_.Risch.S2b.E1b.b1TargetK_none := rfl
+#same_binders S2bStatements.b1TargetK_none Risch.S2b.E1b.b1TargetK_none
+end T_b1TargetK_none
+
+section T_nthRootCK_complete
+open Risch.S2b.E1b Risch.Roots Risch.StructureK Risch.P11b Risch.Exp Risch.QLog Risch.S2
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+attribute [local instance] spanToRatInst lvlToRatK genFastRes selfConst
+theorem nthRootCK_complete (k N : ℕ) (u : LvlK K₀ k) (hN : 0 < N) (hu : u ≠ 0)
+    (h : ∃ (z : LvlK K₀ k) (c : K₀), c ≠ 0 ∧ z ^ N = LvlK.cst k c * u) :
+    ∃ z, nthRootCK k N u = some z :=
+  by
+  first | (apply _root_.Risch.S2b.E1b.nthRootCK_complete <;> assumption) | exact _root_.Risch.S2b.E1b.nthRootCK_complete
+example : type_of% @S2bStatements.nthRootCK_complete = type_of% @_root_.Risch.S2b.E1b.nthRootCK_complete := rfl
+#same_binders S2bStatements.nthRootCK_complete Risch.S2b.E1b.nthRootCK_complete
+end T_nthRootCK_complete
+
+section T_b1CoreK_correct
+open Risch.S2b.E1b Risch.Roots Risch.StructureK Risch.P11b Risch.Exp Risch.QLog Risch.S2
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+attribute [local instance] spanToRatInst lvlToRatK genFastRes selfConst
+theorem b1CoreK_correct (F : RootFinder K₀) (orc : ElemOracleFamK K₀) (hc : OracleCorrectAllK orc)
+    (hS : (RunParamsE.dynOrc F orc).SoundE.{0} checkTowerS) {j : ℕ} (T : TowerK K₀ j)
+    (hreg : IsRegularTowerK T) (η α : LvlK K₀ j)
+    (hηr : letI : Differential (LvlK K₀ j) := ⟨T.D⟩; ¬ IsLogDerivRadical η) :
+    letI : Differential (LvlK K₀ j) := ⟨T.D⟩
+    match b1CoreK T η α (integrateWithK F orc T η) (integrateWithK F orc T α) with
+    | .yes m z => z ≠ 0 ∧ α = (m : LvlK K₀ j) * η + T.D z / z
+    | .no => ¬ IsExpLogDerivElt η α
+    | .undecided => True :=
+  by
+  first | (apply _root_.Risch.S2b.E1b.b1CoreK_correct <;> assumption) | exact _root_.Risch.S2b.E1b.b1CoreK_correct
+example : type_of% @S2bStatements.b1CoreK_correct = type_of% @_root_.Risch.S2b.E1b.b1CoreK_correct := rfl
+#same_binders S2bStatements.b1CoreK_correct Risch.S2b.E1b.b1CoreK_correct
+end T_b1CoreK_correct
+
+section T_b1FamK_correct
+open Risch.S2b.E1b Risch.Roots Risch.StructureK Risch.P11b Risch.Exp Risch.QLog Risch.S2
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+attribute [local instance] spanToRatInst lvlToRatK genFastRes selfConst
+theorem b1FamK_correct (F : RootFinder K₀)
+    (hS : ∀ orc : ElemOracleFamK K₀, OracleCorrectAllK orc →
+      (RunParamsE.dynOrc F orc).SoundE.{0} checkTowerS) :
+    OracleCorrectAllK (b1FamK F) :=
+  by
+  first | (apply _root_.Risch.S2b.E1b.b1FamK_correct <;> assumption) | exact _root_.Risch.S2b.E1b.b1FamK_correct
+example : type_of% @S2bStatements.b1FamK_correct = type_of% @_root_.Risch.S2b.E1b.b1FamK_correct := rfl
+#same_binders S2bStatements.b1FamK_correct Risch.S2b.E1b.b1FamK_correct
+end T_b1FamK_correct
 
 end S2bStatements

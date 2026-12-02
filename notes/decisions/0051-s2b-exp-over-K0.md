@@ -4193,3 +4193,43 @@ None of this exists over `K₀`. It is B-S7 `dyn_total`'s non-oracle content, wh
 - **(a)** Give `b1AtK_k0log` (and the joint induction) a hypothesis that the run is total away from cited questions. This is a new definition, needing sign-off. A later stage that ports the totality would discharge it.
 - **(b), recommended.** Close E1b-K2 at items (i)–(iv) and gate it. Then a new stage **E1b-T** ports the run's totality over `K₀` (exp stage, drivers, LimitedIntegrate), then does the joint induction (`b1AtK_k0log`), then B-S7 `dyn_total`. Its estimate would be set after a read-only scoping pass. This needs no new definition and no deferred hypothesis, and the joint induction sits after its prerequisites.
 - **(c)** Raise E1b-K2's trigger to cover everything.
+
+### The lead's decision at E1b-K2 (2026-12-02), verbatim
+
+> Decision (b): close E1b-K2 at items (i)–(iv). Draft its statement-check
+> additions (E1b-S1 b1TargetK_none, S5 nthRootCK_complete, S6
+> b1CoreK_correct, S7 b1FamK_correct, in signed text, with
+> perturbations and lemma-map rows) and bring them for sign-off, then
+> gate s2b-e1bk2 after the E1b-K1 gate. Then open stage E1b-T: first a
+> read-only scoping pass (the exp stage with dynR never erring and its
+> ok passing the check; the parametric drivers and LimitedIntegrate over
+> K₀ never failing; then the joint induction b1AtK_k0log with
+> integrateWithK returning .int, then B-S7), assessing for each ℚ proof
+> whether it generalizes in place, as QLog did, or needs a K₀ copy;
+> estimate and trigger from that. Record in the v3.5 table.
+
+### v3.5 (amended, 2026-12-02): E1b-K2 closed, E1b-T added
+
+| order | stage | content | raw | checkpoint | trigger |
+|---|---|---|---|---|---|
+| 1a | E1b-K1 | as before (built; gate running) | 2,463 | — | — |
+| 1b | **E1b-K2** (closed) | (i) residues in `K₀` under a complete finder; (ii) the run-level no-root-sum lemma; (iii) `Stages`; (iv) E1b-S1, S5, S6, S7 | **1,069** (actual) | — | — |
+| 1c | **E1b-T** (new) | the run's totality over `K₀` away from cited questions: the exp stage with `dynR` never errs and its `ok` passes `checkOkEK`; the parametric drivers and LimitedIntegrate never fail. Then the joint induction (`b1AtK_k0log`, `integrateWithK` returning `.int`), then B-S7 `dyn_total` | **set by its read-only scoping pass** (generalize in place or `K₀` copy, per ℚ proof) | after scoping | after scoping |
+| 2 | E1b-i | as before, without B-S7, which moves to E1b-T | re-estimated at its start | | |
+| 3 | E1b-ii | as before | 480–1,000 | 480 | 1,000 |
+
+### E1b-K2: statement-check additions (for the lead's sign-off; trust base)
+
+1. **`notes/decisions/0051-draft/e1b/SignedK2.lean`** (new): the signed texts of E1b-S1, S5, S6 and S7, verbatim from the draft at `9fd5f588`. The repository statements were compared with them and are identical.
+2. **`scripts/gen_s2b_statements.py`:**
+   - It pins the four theorems from `SignedK2.lean` by `type_of%` `rfl` and `#same_binders`, and imports `Risch.S2b.K1.B1Correct`.
+   - **An extractor fix.** `stmt()` cut a statement at the first top-level `:=`, which for S1 and S6 is the `letI … := ⟨T.D⟩` that opens the conclusion. It now skips a `:=` on a line containing `letI `. Regenerating changed only S1's and S6's sections; every other section is identical (diffed).
+3. **`scripts/test_s2b_statements.py`** gains 5 perturbations:
+   - `b1TargetK_none` without `hηr`;
+   - `nthRootCK_complete` without `u ≠ 0`;
+   - `b1CoreK_correct` without `hS`;
+   - `b1CoreK_correct` with its `no` branch weakened to `True`;
+   - `b1FamK_correct` without `hS`.
+
+   **Run:** "passed (2 positive, 62 negative controls)".
+4. **`notes/lemma-map.md`:** row RISCH-0051-6.
