@@ -11,7 +11,7 @@ option (c), signed off 2026-12-01).
 
 namespace Risch.P11b
 
-open Risch Risch.Exp Risch.Run
+open Risch Risch.Exp Risch.Run Risch.Rde
 
 theorem ofLK_ofQ {n : ℕ} (a : Lvl (n + 1)) : ofLK a = ofL a := rfl
 theorem stripLK_ofQ {n : ℕ} (T' : Tower n) (tp : Poly (Lvl n)) (α : Lvl (n + 1)) :
@@ -141,6 +141,15 @@ theorem logDeriv3K_ofQ (orc : ElemOracleFam) :
       · rfl
       · rcases orc T' (T'.D b0) (r.coeff 0) <;> rfl
 
+theorem paramPrimXK_ofQ {K : Type} [Field K] [DecidableEq K] [CharZero K] [Differential K]
+    [ToRat K] [FastResultant K] {Q : Type} (η₀ : K) (li : K → K → Option (LIAnswer K × List Q))
+    (ld : K → Option (LogDerivAns K × List Q))
+    (below : K → (M : ℕ) → (Fin M → K) → Option (ParamRdeAns K M × List Q))
+    {m : ℕ} (f : Frac K) (g : Fin m → Frac K) :
+    paramPrimXK (Risch.S2b.ExpOps.ofQ K) η₀ li ld below f g = paramPrimX η₀ li ld below f g := by
+  unfold paramPrimXK paramPrimX
+  simp only [Risch.S2b.weakNormWitGK_fst_ofQ]
+
 theorem drvsK_ofQ (orc : ElemOracleFam) : ∀ {n : ℕ} (T : Tower n),
     drvsK (Risch.S2b.ExpOps.ofQ ℚ) (fun n => Risch.S2b.ExpOps.ofQ (Lvl n))
       (fun T => Tower.isLogB T) (fun T => limitedIntegrateX T) orc T = drvs orc T
@@ -149,6 +158,7 @@ theorem drvsK_ofQ (orc : ElemOracleFam) : ∀ {n : ℕ} (T : Tower n),
   | _, .snoc T' (.log u hu) => by
     simp only [drvsK, drvs]
     rw [drvsK_ofQ orc T', show logDeriv3K orc T' = logDeriv3 orc T' from funext (logDeriv3K_ofQ orc T')]
+    simp only [paramPrimXK_ofQ]
     rfl
   | _, .snoc T' (.exp b0) => by
     simp only [drvsK, drvs]

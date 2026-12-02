@@ -474,6 +474,19 @@ def paramPrimX [FastResultant K] (η₀ : K) (li : K → K → Option (LIAnswer 
   let q := (weakNormWitG tp (splitWit tp) f).1
   viaWeak tp q (fun f' _ g' => paramPrimX0 η₀ li ld below f' g') f g
 
+/-- **`paramPrimX` with the constant operations** (ADR 0051 S2b-E1, approved 2026-12-01): the weak
+normalizer's `r₀` read into `K₀[z]` and its positive integer roots listed by `ops` (B-D10 as
+amended), so the normalization is complete over `K₀`; written beside today's body. At `ℚ` with
+`ExpOps.ofQ` it is `paramPrimX` (`paramPrimXK_ofQ`). -/
+def paramPrimXK {K₀ : Type} [Field K₀] [DecidableEq K₀] [FastResultant K]
+    (ops : Risch.S2b.ExpOps K₀ K) (η₀ : K) (li : K → K → Option (LIAnswer K × List Q))
+    (ld : K → Option (LogDerivAns K × List Q))
+    (below : K → (M : ℕ) → (Fin M → K) → Option (ParamRdeAns K M × List Q))
+    {m : ℕ} (f : Frac K) (g : Fin m → Frac K) : Option (ParamRdeAns (Frac K) m × List Q) :=
+  let tp : Poly K := CPolynomial.C η₀
+  let q := (Risch.S2b.weakNormWitGK ops tp (splitWit tp) f).1
+  viaWeak tp q (fun f' _ g' => paramPrimX0 η₀ li ld below f' g') f g
+
 end ExpLevel
 
 /-! ## LimitedIntegrate at an exp level, and a log level over it -/
@@ -716,7 +729,8 @@ def drvsK (ops0 : Risch.S2b.ExpOps K₀ K₀) (ops : ∀ n, Risch.S2b.ExpOps K�
     let D' := drvsK ops0 ops isLog liLog orc T'
     let param : BelowP (T'.snoc (.log u hu)) := fun f _ g =>
       letI : Differential (LvlK K₀ _) := ⟨T'.D⟩
-      (paramPrimX (T'.D u / u) D'.li (logDeriv3K orc T') D'.param (ofLK f) (fun i => ofLK (g i))).map
+      (paramPrimXK (ops _) (T'.D u / u) D'.li (logDeriv3K orc T') D'.param (ofLK f)
+        (fun i => ofLK (g i))).map
         fun r => (r.1, r.2.map (PLDQ.liftK (.log u hu)))
     ⟨param, fun f w =>
       if isLog T' then some (liLog (T'.snoc (.log u hu)) f w, [])
