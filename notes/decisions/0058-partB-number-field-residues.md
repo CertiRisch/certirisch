@@ -1,5 +1,11 @@
 # ADR 0058 part B: Milestone 2: number-field residues (R-B)
 
+- **Milestone 2: complete** (2026-12-02). `completeOn_M2 : CompleteOn2 S2 integrateM2` (M2-S1, milestone 2's
+  headline) is proved with the signed text, axioms `propext`, `Classical.choice`, `Quot.sound` only. B4 and B5 were
+  signed off by the lead (§11m, §11n) and merged as `bbb7826a` through `gate_merge.sh`; local CI passed (record
+  `notes/ci-runs/bbb7826a550178b63135f854175d6742aec19341.md`, pushed with it as `dc587193`). Route (a) is part A
+  (`completeOn_A`, complete 2026-11-30). Open after the milestone: the T8 binder scan
+  (`Test/Adr57K03Binders.lean`) does not import B4/B5's 41 `RB/` modules, so it has not checked their theorems (§11n).
 - **Status:** **v3, signed off** by the lead (2026-11-30), after a confirmation review
   (`notes/reviews/2026-11-30-adr58b-v3.md`), with four items folded in before merging (§11f). Earlier:
   **draft v3** (2026-11-30, documentation only), for the lead's confirmation. v3 answers
@@ -1358,6 +1364,19 @@ The local-CI gate (`gate_merge.sh`) has not run. It runs after sign-off, on the 
   0 unexplained survivors.
 * **Registered:** `scripts/test_adr58bb5_statements.py` in `scripts/fullsuite.sh` and `.github/workflows/ci.yml`. The
   four CI self-tests (rule 12) pass.
+
+**The gate** (2026-12-02). The first run (merge `7e2b663e`) FAILED at the T8 binder scan: `b3_fin_sets`,
+`hint_sepRed_of_checkNF` and `polyIntK_of_boundNF` were not in D-4's list. The lead signed off the three rows
+(class σ, beside `b3_fin` and `hint_sepRed_of_boundNF`) and confirmed the interpreted `#guard` in place of a
+compiled exe. With the rows (`43bcdf6c`; scan and its control passed), the second run passed: merge `bbb7826a`,
+record `notes/ci-runs/bbb7826a550178b63135f854175d6742aec19341.md`. **Milestone 2 is complete.**
+
+**Found after the first gate: the T8 scan's scope.** The scan covers only modules `Test/Adr57K03Binders.lean`
+imports, and B4/B5's 41 new `RB/` modules are not among them. Importing them shows 152 unclassified theorems with
+a map binder. A proposed classification (148 rows: G 115, X 25, σ 8; the other 4 were auto-generated names) and a
+proof-only change to `resFree_ratTail` (two auxiliary lemmas abstracted by `field_simp`/`omega` under the
+realization's `[Algebra Ck L]`) make the full-scope scan pass: 860 theorems with a map binder, all classified.
+Both are for the lead's sign-off (trust base), together with the pre-gate T8 check the lead asked for.
 
 ## 12. Compile record and appendices
 
