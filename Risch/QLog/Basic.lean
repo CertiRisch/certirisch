@@ -177,6 +177,10 @@ theorem IsK₀LogForm.logDeriv_int (n : ℤ) {h : k} (hh : h ≠ 0) :
     IsK₀LogForm ι ((n : k) * (h′ / h)) := by
   simpa using (IsK₀LogForm.logDeriv (ι := ι) 1 hh).zsmul n
 
+theorem IsK₀LogForm.sub_logDeriv {a h : k} (ha : IsK₀LogForm ι a) (hh : h ≠ 0) :
+    IsK₀LogForm ι (a - h′ / h) := by
+  simpa using ha.sub (IsK₀LogForm.logDeriv (ι := ι) 1 hh)
+
 /-- Transport along a differential ring hom `φ`, with `φ ∘ ι` as the new coefficient map. -/
 theorem IsK₀LogForm.map {k' : Type*} [Field k'] [Differential k'] (φ : k →+* k')
     (hφ : ∀ x, φ x′ = (φ x)′) {a : k} (ha : IsK₀LogForm ι a) : IsK₀LogForm (φ.comp ι) (φ a) := by
