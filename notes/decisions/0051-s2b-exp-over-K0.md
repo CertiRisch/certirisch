@@ -3939,3 +3939,31 @@ signed off.** The build is next (checkpoint 1,800, trigger 3,600 new lines).
 - **Against the triggers:** this alone reaches E1b-i's 3,600 trigger. It also exceeds E1b-ii's K1 share (1,800–3,600).
 - **Cheaper route:** generalize QLog's model lemmas in place over a coefficient map ι, pinned at ℚ by `isK₀LogForm_ofQ`. That edits signed-off K1 code.
 - **Main risks:** residues in K₀ combined with ADR 0059's `restK_spec`, and the joint induction.
+
+### The lead's decisions on M-1 (2026-12-02), verbatim
+
+> Decisions on M-1: (1) Signed off: DrvQK / drvsK_k0log and
+> b1AtK_k0log (hF : F.Complete), proved jointly by induction on the
+> level; run the degenerate-settings rows (including zero multipliers)
+> on them and record them in the build note. (2) New stage E1b-K (K1
+> over K₀: the K₀-log closure, B1 decided, and totality, jointly),
+> first, with its own estimate, checkpoint and trigger (moved-text
+> rule); E1b-i's remainder and E1b-ii re-estimated without it; record
+> the order in the v3.5 table. (3) Generalize Risch/QLog in place over a
+> coefficient map, today's ℚ statements kept verbatim as instances;
+> first a one-file spike (statement checks unchanged, ADR 0007's and
+> S2b's negative controls passing, repairs of the approved kinds only);
+> if the generic types leak into proofs, fall back to a K₀ copy recorded
+> as known debt.
+
+### v3.5 (amended 2026-12-02): S2b-E's E1b split into E1b-K, E1b-i, E1b-ii
+
+These rows replace S2b-E1b's E1b-i and E1b-ii rows. They are built in this order, each with its own checkpoint and trigger. The count is raw new lines, with moved text excluded. Churn from re-typing `Risch/QLog` in place counts only where a proof changes.
+
+| order | stage | content | raw | checkpoint | trigger |
+|---|---|---|---|---|---|
+| 1 | **E1b-K** (K1 over `K₀`) | `IsK₀LogForm`'s algebra in `Risch/QLog/Basic` and the ℚ pins (100–200)<br>`Risch/QLog`'s model lemmas generalized over `ι` (Exp parts 2, 5, 6, 8, 9; Param's α lemmas), with today's statements kept as instances (500–1,000)<br>the log descent with `K₀` constants on `IsRegularTowerK` (150–350)<br>`drvsK_k0log` over the re-typed drivers (`coreG_b0`, `viaWeak`, `DrvQK`) (450–1,000)<br>residues in `K₀` with a complete finder (`restK_spec`): roots = [] on the form (300–700)<br>the joint induction: `b1AtK_k0log`, `integrateWithK` returns `.int`, totality (350–800)<br>degenerate rows and guards (100–250)<br>the statement check's additions (100–200) | **2,050–4,500** | 2,050 | **4,500** |
+| 2 | **E1b-i** (remainder) | as before, without decision 1's amendment (done, `1b48b513`): `b1TargetK`, `nthRootCK`, `b1CoreK`/`b1AtK`/`integrateWithK`/`dynOrc`/`combFamK`, E1b-S6/S7, `dynR` wiring, the `rdeDynK`/`liNonLogK` bodies with B-S5d, the statement check | **1,700–3,500** | 1,700 | **3,500** |
+| 3 | **E1b-ii** (without K1) | `isK₀LogForm_not_c1` with the residue lemmas (180–350); B-S5e's proof (100–250); the statement check's additions and tests (200–400) | **480–1,000** | 480 | **1,000** |
+
+The total is 4,230–9,000, against 4,030–8,200 as scoped. The difference is the joint induction, which the ℚ K1 did not need because `runUW` had an `undecided` constructor. If the spike falls back to a `K₀` copy, E1b-K is re-estimated before it continues: about +1,000–1,800 lines, recorded as known debt.
