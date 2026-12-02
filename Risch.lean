@@ -1288,6 +1288,7 @@ import Risch.Roots.FQ.Live
 import Risch.Roots.FQ.Bound
 import Risch.Roots.FQ.Lift
 import Risch.Roots.FQ.OfMQ
+import Risch.Roots.FQ.Complete
 
 /-!
 # Risch: a verified integration procedure
