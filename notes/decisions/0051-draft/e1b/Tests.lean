@@ -190,4 +190,77 @@ theorem k0log_zero_derivation :
   exact one_ne_zero h
 end K1K
 
+
+section T2
+/-! ### E1b-T2 degenerate rows (`drvsK_total_k0`, `runXE_dynOrc_int_or_no`) -/
+attribute [local instance] spanToRatInst lvlToRatK genFastRes selfConst
+open Risch.P11b
+
+def runS {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀] {n : ℕ}
+    (F : RootFinder K₀) (orc : ElemOracleFamK K₀) (T : TowerK K₀ n) (f : LvlK K₀ n) : String :=
+  match runXE (RunParamsE.dynOrc F orc) T f with
+  | .int _ _ r => s!"int roots={r.length}" | .no => "no" | .internalError => "ERR"
+  | .notYetImplemented => "NYI"
+
+def orcBad {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] : ElemOracleFamK K₀ :=
+  fun _ _ _ => .yes 1 1
+
+-- T-1 honest controls: the run answers (`int`/`no`) on level-1 inputs, any oracle (no question is
+-- asked at level 1: the coefficient RDE runs at the base); `f = 0`; the base level (`j = 0`)
+#guard [runS rootFinderQ orcU TE t1, runS rootFinderQ orcU TE (x1 * t1),
+  runS rootFinderQ orcU TE (t1 / x1), runS rootFinderQ orcU TE (t1 ^ 2 / x1),
+  runS rootFinderQ orcU TE 0, runS rootFinderQ orcU TQ (1 / xQ), runS rootFinderQ orcU TQ 0] ==
+  ["int roots=0", "int roots=0", "no", "no", "int roots=0", "int roots=0", "int roots=0"]
+def parS {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀] {n : ℕ}
+    (orc : ElemOracleFamK K₀) (T : TowerK K₀ n) (f g : LvlK K₀ n) : String :=
+  match (drvsOrcK orc T).param f 1 ![g] with
+  | some (_, qs) => s!"some qs={qs.length}" | none => "NONE"
+-- T-2 `hdec` is needed: the `undecided` oracle leaves 2 cited questions at a level-1 call shape;
+-- T-3 `hc` is needed: an incorrect oracle (`yes 1 1` everywhere) makes the drivers fail (`none`);
+-- T-4 the honest twin: B1 decides, nothing cited; T-5 the base level cites nothing (`j = 0`)
+#guard [parS orcU TE (TE.D x1) (1 / (t1 - 2)), parS orcBad TE (TE.D x1) (1 / (t1 - 2)),
+  parS (b1FamK rootFinderQ) TE (TE.D x1) (1 / (t1 - 2)), parS orcBad TE 0 (t1 / (t1 + x1) ^ 2),
+  parS (b1FamK rootFinderQ) TE 0 (t1 / (t1 + x1) ^ 2), parS orcU TQ 1 (1 / xQ)] ==
+  ["some qs=2", "NONE", "some qs=0", "NONE", "some qs=0", "some qs=0"]
+/-- T-11 **non-vacuity** of T2's hypotheses (the lead, 2026-12-02): the classical oracle (`yes` with a
+chosen witness when `α = m·η + Dz/z` holds, else `no`) is correct and never `undecided`, so it satisfies
+`OracleCorrectAllK` and `DecidesBelowK _ j` at every level `j`, on every (real) tower. -/
+noncomputable def orcClassical {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] :
+    ElemOracleFamK K₀ := fun {j} T η α => by
+  classical
+  letI : Differential (LvlK K₀ j) := ⟨T.D⟩
+  exact if h : IsExpLogDerivElt η α then .yes h.choose h.choose_spec.choose else .no
+
+theorem orcClassical_correct {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀] :
+    OracleCorrectAllK (orcClassical (K₀ := K₀)) := by
+  intro j T _ η α _
+  classical
+  letI : Differential (LvlK K₀ j) := ⟨T.D⟩
+  unfold orcClassical
+  by_cases h : IsExpLogDerivElt η α
+  · simp only [dif_pos h]
+    exact h.choose_spec.choose_spec
+  · simp only [dif_neg h]
+    exact h
+
+theorem orcClassical_decides {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+    (j : ℕ) : DecidesBelowK (orcClassical (K₀ := K₀)) j := by
+  intro i _ T _ b α _
+  classical
+  unfold orcClassical
+  dsimp only
+  split <;> exact fun h => by cases h
+
+/-- T-11 on a real tower: at `ℚ(x)(eˣ)`'s base `ℚ(x)`, the classical oracle decides `1/x` against
+`η = Dx = 1`. -/
+example : orcClassical (K₀ := ℚ) TQ (TQ.D xQ) (1 / xQ) ≠ .undecided :=
+  orcClassical_decides 1 0 (by omega) TQ IsRegularTowerK.base xQ (1 / xQ) (by
+    have hD : TQ.D xQ = 1 := Tower.D_base_x
+    refine ⟨0, [(1, xQ)], fun p hp => by
+      rw [List.mem_singleton] at hp; subst hp; exact LvlK.x_ne_zero (K := ℚ) 0, ?_⟩
+    show 1 / xQ = TQ.D 0 + _
+    simp [hD])
+
+end T2
+
 end Risch.S2b.E1b.T

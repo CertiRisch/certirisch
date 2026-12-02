@@ -4282,3 +4282,70 @@ The read-only scoping report is copied verbatim in `notes/decisions/0051-draft/e
 | 1c-3 | **E1b-T3** | `b1TargetK_some_spec`, `b1CoreK_ne_undecided`, `integrateWithK_k0log`, `b1AtK_k0log`, B-S7, degenerate rows, statement checks | 770–1,570 | ~600 | **1,250** |
 
 The N4 finding is to be confirmed when the port compiles; the wording is corrected then.
+
+### E1b-T2's statement, drafted for sign-off (2026-12-02)
+
+`Draft.lean` Part 5 (`sorry`) contains:
+- **E1b-T-D1** `DecidesBelowK orc j`: `orc` is never `undecided` on a `K₀`-log-form question `(T', T'.D b, α)` at a regular `T'` of level `< j`.
+- **E1b-T-S1** `drvsK_total_k0 orc (hc : OracleCorrectAllK orc) j (hdec : DecidesBelowK orc j) (hn : n ≤ j) T (hreg)`:
+  - the parametric RDE, on a `K₀`-log-form coefficient, returns `some (a, [])`;
+  - LimitedIntegrate returns `some (r, [])` with `r ≠ .fail`.
+- **E1b-T-S2** `runXE_dynOrc_int_or_no F orc hc j hdec (hn : n ≤ j) T hreg f`: `runXE (RunParamsE.dynOrc F orc) T f` is `.int …` or `.no`, for any finder.
+
+`b1BelowK F j` meets `DecidesBelowK _ j` once `b1AtK_k0log` holds below `j`, which is the joint induction (T3). `hc` comes from `b1FamK_correct` (on `hS`).
+
+**Degenerate-settings rows.** The tests are in `Tests.lean` § T2. `All.lean` compiles with 0 errors, and the negative controls give 9 `Expression` failures: the previous 7 plus 2 new.
+
+| row | setting | result | evidence |
+|---|---|---|---|
+| T-1 | honest controls: the run at level 1 with the `undecided` oracle (no question is asked at level 1, since the coefficient RDE runs at the base); `f = 0`; the base (`j = 0`) | `int`/`no` throughout | `#guard runS …` |
+| T-2 | `hdec` is needed: the `undecided` oracle at a level-1 call shape | 2 cited questions | `#guard parS orcU …`; negative control "`qs=0`" fails |
+| T-3 | `hc` is needed: an incorrect oracle (`yes 1 1` everywhere) | the drivers return `none`, so `rdeDynOrcK` gives `err` | `#guard parS orcBad …` (two inputs); negative control fails |
+| T-4 | honest twin: B1 | nothing cited | `#guard` |
+| T-5 | the base level, `j = 0` (`hdec` vacuous) | nothing cited | `#guard` |
+| T-6 | `n > j` | excluded by `hn`. `b1BelowK F j` is `undecided` at levels `≥ j` by definition, so the statement would be false there | stated reason (the definition) |
+| T-7 | irregular tower | excluded by `hreg`. The stages' totality uses the model's constants (`MOK_constants`, `hnc_of_regularK`) | stated reason |
+| T-8 | characteristic `p`, zero derivation | `[CharZero K₀]` in the types; `TowerK`'s base has `Dx = 1` | stated reason |
+| T-9 | an incomplete finder | allowed: totality holds for any `DynLikeR` producer. Completeness matters only for root sums (E1b-K2) | the T1 statement takes any `F` |
+| T-10 | run-level controls at level 2, where questions first reach the run | not machine-checked: level-2 runs took up to 15 minutes in the M-1 probe. The run statement's two hypotheses are exercised at the driver level (T-2, T-3), and the run reads cited or failed drivers as `err` (`rdeDynOrcK`, `B1K.lean`) | stated reason |
+
+### E1b-T1 build note (2026-12-02): done under the trigger
+
+**Raw count:** about **890** new lines (968 added, of which about 80 are 7 `tp` definitions moved verbatim from `S2b/ExpStageK.lean` to `Const/StageTK.lean`). The trigger was 1,550. Commits `ccf007f7`, `a67877dc`, `8107b96c` (sub-agent), merged as `72dad666`.
+
+**Results:**
+- **Exp-stage totality** for any `DynLikeR` producer (`expLogStageK_ok_genR`) and in tower form (`expLogStageK_ok_towerR`). Its corollaries `expLogStageK_dynR_ok` (`dynOrc`'s stage) and `expLogStageK_dyn_ok` (`RunParamsE.dyn`'s stage) are exactly the content of `TotalE.stageE_ok`.
+- **The log-stage siblings on every regular tower:**
+  - `logStageK_ok_towerR`, `logStageK_dyn_ok_reg`, `logStageK_dynR_ok`;
+  - `logStageK0_dynR_ok`, which is `stage0_ok` for `dynOrc`.
+  - The pinned `logStageK_dyn_ok` is untouched.
+- **Generalized in place; no piece fell back to a copy.** `DynSpecK` (13 statements), `TotalK` (3) and `TotalR` (7) gained `tp` versions; the originals are now instances at `tp = C η₀`. Bridges: `rootSumsBK_eq_T` and the others in `StageTK`.
+- **The Laurent remainder** (`remTK_sub_mem_range_genR`) was the main risk; it went in place too.
+- **No pre-existing statement changed:** DynSpecK 34, TotalK 25, TotalR 13, ExpStageK 7, all diffed against `origin/s2b-e1bt1`.
+
+**Checks:**
+- `lake build` green (5,488 jobs), on the sub-agent's branch and again after the merge here.
+- `check_imports` passes.
+- `Test/Adr39Statements.lean`, `Adr59Statements.lean`, `S2bStatements.lean` and `Adr7Statements.lean` compile.
+- Negative controls pass for each: ADR 0039 (2 positive, 126 negative), ADR 0059 (2, 16), S2b (2, 62), ADR 0007 (3, 52).
+- Axioms are only `propext`, `Classical.choice`, `Quot.sound` (re-checked here for the three corollaries).
+
+**N4.** The exp stage's totality uses no N4, no `posIntRootsK` and no weak normalizer. So the wording that puts N4 inside `stageE_ok` (`Run.lean`'s `TotalE` docstring; ADR line 314) is wrong for `stageE_ok`. The `rdeE_ok` half of the finding is T2's to confirm. Both corrections will be made together when T2's driver port compiles, as the lead asked.
+
+### The lead's sign-off of T2's statement (2026-12-02), verbatim
+
+> E1b-T1: noted done (exp stage total for any DynLikeR producer; log-
+> stage siblings on all regular towers; generalized in place, 79
+> statements unchanged); gate it after s2b-e1bk2 lands. Signed off: T2's
+> statement (DecidesBelowK, drvsK_total_k0, runXE_dynOrc_int_or_no) with
+> rows T-1 to T-10, provided one row machine-checks non-vacuity (an
+> oracle satisfying DecidesBelowK at some level on a real tower); add it
+> if missing. Then build T2; correct the N4 wording for both stageE_ok
+> and rdeE_ok when the driver port compiles.
+
+**Row T-11 (non-vacuity), added and machine-checked** in `Tests.lean` § T2. The classical oracle `orcClassical` answers `yes` with a chosen witness when `α = m·η + Dz/z` holds, and `no` otherwise.
+- `orcClassical_correct : OracleCorrectAllK orcClassical`;
+- `orcClassical_decides j : DecidesBelowK orcClassical j`, at every level, proved;
+- on a real tower, `orcClassical TQ (TQ.D xQ) (1/xQ) ≠ .undecided` follows from `orcClassical_decides 1`, with regularity `IsRegularTowerK.base` and `1/x` in `K₀`-log form.
+
+Both hypotheses of `drvsK_total_k0` and `runXE_dynOrc_int_or_no` are therefore satisfiable together. The draft compiles, and the negative controls still fail (9/9).

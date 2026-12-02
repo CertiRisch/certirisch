@@ -16,6 +16,7 @@ set_option autoImplicit false
 namespace Risch.Roots
 
 open CompPoly Risch.S2
+open Risch.S2b (rootSumsBTK logPartBTK logPartFTK logPartBodyBTK logPartBodyFTK)
 open scoped Differential
 
 section Rest
@@ -105,7 +106,20 @@ variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀]
 variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [Differential K]
 variable {ι : K₀ →+* K} {fp : FactorProducer K₀ K}
 
-/-- The data of the log part (`logPart_dataK` through `noRootsFP`). -/
+/-- The data of the log part (`logPart_dataTK` through `noRootsFP`), for the derivation `tp`. -/
+theorem logPart_dataTR (h : DynLikeR ι fp) (tp : Poly K) (f : Frac K) (Rm : Poly K₀)
+    (hRm : fp.read (Risch.Exp.xI tp f).2.2.2 = some Rm) :
+    Rm ≠ 0 ∧ Rm.leadingCoeff = 1 ∧
+      (CompPoly.CPolynomial.toPoly Rm).map ι =
+        Polynomial.C (Risch.Exp.xI tp f).2.2.2.leadingCoeff⁻¹ *
+          CompPoly.CPolynomial.toPoly (Risch.Exp.xI tp f).2.2.2 ∧
+      (fp.sqfree Rm).leadingCoeff = 1 ∧ Squarefree (CompPoly.CPolynomial.toPoly (fp.sqfree Rm)) ∧
+      (fp.sqfree Rm).eval 0 ≠ 0 ∧
+      CompPoly.CPolynomial.toPoly Rm ∣ (CompPoly.CPolynomial.toPoly (fp.sqfree Rm)) ^ Rm.natDegree ∧
+      (1 ≤ (fp.sqfree Rm).natDegree → 1 ≤ (Risch.Exp.xI tp f).2.2.1.natDegree) :=
+  logPart_dataTK h.noRoots tp f Rm hRm
+
+/-- The instance at `tp = C η₀` (ADR 0059's statement). -/
 theorem logPart_dataR (h : DynLikeR ι fp) (η₀ : K) (f : Frac K) (Rm : Poly K₀)
     (hRm : fp.read (Risch.Run.logInputs η₀ f).2.2.2 = some Rm) :
     Rm ≠ 0 ∧ Rm.leadingCoeff = 1 ∧
@@ -116,7 +130,7 @@ theorem logPart_dataR (h : DynLikeR ι fp) (η₀ : K) (f : Frac K) (Rm : Poly K
       (fp.sqfree Rm).eval 0 ≠ 0 ∧
       CompPoly.CPolynomial.toPoly Rm ∣ (CompPoly.CPolynomial.toPoly (fp.sqfree Rm)) ^ Rm.natDegree ∧
       (1 ≤ (fp.sqfree Rm).natDegree → 1 ≤ (Risch.Run.logInputs η₀ f).2.2.1.natDegree) :=
-  logPart_dataK h.noRoots η₀ f Rm hRm
+  logPart_dataTR h (CompPoly.CPolynomial.C η₀) f Rm hRm
 
 omit [CharZero K₀] [CharZero K] [Differential K] in
 /-- The explicit roots' logs are nonzero, with nonzero arguments. -/
@@ -132,28 +146,31 @@ theorem logs_ne_zero (h : DynLikeR ι fp) (a B d : Poly K) (hd : d ≠ 0) (Rq : 
     EuclideanDomain.gcd_eq_zero_iff] at this
   exact toPoly_ne_zero' hd this.1
 
-/-- **The log part succeeds** with explicit roots (`logPartBK_isSomeK`, the factor loop on `rest`). -/
-theorem logPartBK_isSomeR (h : DynLikeR ι fp)
+/-- **The log part succeeds** with explicit roots (`logPartBK_isSomeK`, the factor loop on `rest`), for the derivation `tp` with
+`deg B ≤ deg d` (`hBd`; the exp stage's shape). -/
+theorem logPartBTK_isSomeR (h : DynLikeR ι fp)
     (hrat : ∀ R : Poly K₀, R ≠ 0 → ∀ G : Poly K, G.leadingCoeff = 1 →
       G ∣ CompPoly.CPolynomial.mapRingHom ι R → ∃ Gq : Poly K₀, G = CompPoly.CPolynomial.mapRingHom ι Gq)
     (hreadM : ∀ R : Poly K, R ≠ 0 → monicConstB R = true → (fp.read R).isSome)
-    (η₀ : K) (f : Frac K) :
-    (0 < (Risch.Run.logInputs η₀ f).2.2.1.natDegree →
-        monicConstB (Risch.Run.logInputs η₀ f).2.2.2 = true) →
-      (logPartBK ι fp η₀ (Risch.Run.logInputs η₀ f).1 (Risch.Run.logInputs η₀ f).2.1
-        (Risch.Run.logInputs η₀ f).2.2.1 (Risch.Run.logInputs η₀ f).2.2.2).isSome := by
+    (tp : Poly K) (f : Frac K)
+    (hBd : 1 ≤ (Risch.Exp.xI tp f).2.2.1.natDegree →
+      (Risch.Exp.xI tp f).2.1.natDegree ≤ (Risch.Exp.xI tp f).2.2.1.natDegree) :
+    (0 < (Risch.Exp.xI tp f).2.2.1.natDegree →
+        monicConstB (Risch.Exp.xI tp f).2.2.2 = true) →
+      (logPartBTK ι fp tp (Risch.Exp.xI tp f).1 (Risch.Exp.xI tp f).2.1
+        (Risch.Exp.xI tp f).2.2.1 (Risch.Exp.xI tp f).2.2.2).isSome := by
   intro hres
-  obtain ⟨hR0, -⟩ := Risch.Run.logInputs_R_ne η₀ f
-  have hmc : monicConstB (Risch.Run.logInputs η₀ f).2.2.2 = true := by
-    by_cases hd : 0 < (Risch.Run.logInputs η₀ f).2.2.1.natDegree
+  obtain ⟨hR0, -⟩ := Risch.Exp.xI_R_ne tp f
+  have hmc : monicConstB (Risch.Exp.xI tp f).2.2.2 = true := by
+    by_cases hd : 0 < (Risch.Exp.xI tp f).2.2.1.natDegree
     · exact hres hd
-    · obtain ⟨h0, hdeg⟩ := Risch.Run.rtResultantM_deg_zero η₀ f (by omega)
+    · obtain ⟨h0, hdeg⟩ := Risch.Exp.xI_deg_zero tp f (by omega)
       exact Risch.Run.monicConstB_of_natDegree_eq_zero _ h0 hdeg
   obtain ⟨Rm, hRm⟩ := Option.isSome_iff_exists.mp (hreadM _ hR0 hmc)
-  obtain ⟨-, -, -, hrm, hrsq, hr0, -, hdeg⟩ := logPart_dataR h η₀ f Rm hRm
-  unfold logPartBK
+  obtain ⟨-, -, -, hrm, hrsq, hr0, -, hdeg⟩ := logPart_dataTR h tp f Rm hRm
+  unfold logPartBTK
   rw [hRm, Option.bind_some]
-  unfold logPartBodyBK
+  unfold logPartBodyBTK
   dsimp only
   obtain ⟨hrm', hrsq', -, heq⟩ := restK_spec (fp.sqfree Rm) hrm hrsq (fp.roots (fp.sqfree Rm))
     (h.roots_nodup _) fun r hr => h.roots_sound _ r hr
@@ -168,16 +185,54 @@ theorem logPartBK_isSomeR (h : DynLikeR ι fp)
     exact Polynomial.natDegree_le_of_dvd ⟨CompPoly.CPolynomial.toPoly (linK (fp.roots (fp.sqfree Rm))),
       by rw [← CompPoly.CPolynomial.toPoly_mul, mul_comm, heq]⟩ hRq0
   have hd1 := hdeg (by omega)
-  obtain ⟨ha, hB⟩ := Risch.Run.logInputs_deg_lt η₀ f hd1
+  have ha := Risch.Exp.xI_a_lt tp f hd1
+  have hB := hBd hd1
   refine List.mapM_isSome_of_forall _ _ fun Ri hRi => ?_
   obtain ⟨hall, -⟩ := factorsOf_specK _ hrm' h1 (fp.factors rest)
   obtain ⟨hRim, hRi1⟩ := hall Ri hRi
-  exact rootSumsB_isSome_genK hrat h.readQ h.sound η₀ _ _ _ (Risch.Run.logInputs_den_monic η₀ f) hd1
+  exact rootSumsBT_isSome_genK hrat h.readQ h.sound tp _ _ _ (Risch.Exp.xI_den_monic tp f) hd1
     ha hB Ri hRim hRi1 (hrsq'.squarefree_of_dvd (factorsOfK_dvd _ hrm' h1 _ Ri hRi)) _ le_rfl
+
+/-- The instance at `tp = C η₀` (ADR 0059's statement). -/
+theorem logPartBK_isSomeR (h : DynLikeR ι fp)
+    (hrat : ∀ R : Poly K₀, R ≠ 0 → ∀ G : Poly K, G.leadingCoeff = 1 →
+      G ∣ CompPoly.CPolynomial.mapRingHom ι R → ∃ Gq : Poly K₀, G = CompPoly.CPolynomial.mapRingHom ι Gq)
+    (hreadM : ∀ R : Poly K, R ≠ 0 → monicConstB R = true → (fp.read R).isSome)
+    (η₀ : K) (f : Frac K) :
+    (0 < (Risch.Run.logInputs η₀ f).2.2.1.natDegree →
+        monicConstB (Risch.Run.logInputs η₀ f).2.2.2 = true) →
+      (logPartBK ι fp η₀ (Risch.Run.logInputs η₀ f).1 (Risch.Run.logInputs η₀ f).2.1
+        (Risch.Run.logInputs η₀ f).2.2.1 (Risch.Run.logInputs η₀ f).2.2.2).isSome := by
+  rw [Risch.S2b.logPartBK_eq_T]
+  exact logPartBTK_isSomeR h hrat hreadM (CompPoly.CPolynomial.C η₀) f (fun hd1 => (Risch.Run.logInputs_deg_lt η₀ f hd1).2.le)
 
 omit [CharZero K₀] [CharZero K] in
 /-- **The shape of a successful log part** with explicit roots: the logs are the explicit roots'
 ones, and the root sums are none (constant `rest`) or the factor loop's leaves on `rest`. -/
+theorem logPartBTK_shapeR (tp : Poly K) (a B d R : Poly K)
+    (logs : List (K₀ × Frac K)) (roots : List (RootSumC K₀ (Frac K)))
+    (hp : logPartBTK ι fp tp a B d R = some (logs, roots)) (Rm : Poly K₀)
+    (hRm : fp.read R = some Rm) :
+    logs = (fp.roots (fp.sqfree Rm)).map (logOfRootK ι a B d) ∧
+    (((CompPoly.CPolynomial.divR (fp.sqfree Rm) (linK (fp.roots (fp.sqfree Rm)))).natDegree = 0 ∧
+        roots = []) ∨
+      (CompPoly.CPolynomial.divR (fp.sqfree Rm) (linK (fp.roots (fp.sqfree Rm)))).natDegree ≠ 0 ∧
+        ∃ rss, (factorsOfK (CompPoly.CPolynomial.divR (fp.sqfree Rm) (linK (fp.roots (fp.sqfree Rm))))
+          (fp.factors (CompPoly.CPolynomial.divR (fp.sqfree Rm) (linK (fp.roots (fp.sqfree Rm)))))).mapM
+            (fun Ri => rootSumsBTK ι fp tp a B d Ri.natDegree Ri) = some rss ∧
+          roots = rss.flatten) := by
+  unfold logPartBTK at hp
+  rw [hRm, Option.bind_some] at hp
+  unfold logPartBodyBTK at hp
+  dsimp only at hp
+  split_ifs at hp with h0
+  · cases hp; exact ⟨rfl, Or.inl ⟨h0, rfl⟩⟩
+  · obtain ⟨rss, hrss, hr⟩ := Option.map_eq_some_iff.mp hp
+    cases hr
+    exact ⟨rfl, Or.inr ⟨h0, rss, hrss, rfl⟩⟩
+
+omit [CharZero K₀] [CharZero K] in
+/-- The instance at `tp = C η₀` (ADR 0059's statement). -/
 theorem logPartBK_shapeR (η₀ : K) (a B d R : Poly K)
     (logs : List (K₀ × Frac K)) (roots : List (RootSumC K₀ (Frac K)))
     (hp : logPartBK ι fp η₀ a B d R = some (logs, roots)) (Rm : Poly K₀)
@@ -190,37 +245,31 @@ theorem logPartBK_shapeR (η₀ : K) (a B d R : Poly K)
           (fp.factors (CompPoly.CPolynomial.divR (fp.sqfree Rm) (linK (fp.roots (fp.sqfree Rm)))))).mapM
             (fun Ri => rootSumsBK ι fp η₀ a B d Ri.natDegree Ri) = some rss ∧
           roots = rss.flatten) := by
-  unfold logPartBK at hp
-  rw [hRm, Option.bind_some] at hp
-  unfold logPartBodyBK at hp
-  dsimp only at hp
-  split_ifs at hp with h0
-  · cases hp; exact ⟨rfl, Or.inl ⟨h0, rfl⟩⟩
-  · obtain ⟨rss, hrss, hr⟩ := Option.map_eq_some_iff.mp hp
-    cases hr
-    exact ⟨rfl, Or.inr ⟨h0, rss, hrss, rfl⟩⟩
+  rw [Risch.S2b.logPartBK_eq_T] at hp
+  have := logPartBTK_shapeR (CompPoly.CPolynomial.C η₀) a B d R logs roots hp Rm hRm
+  rwa [← Risch.S2b.rootSumsBK_eq_T' ι fp η₀ a B d] at this
 
 /-- **The log part's root sums pass `rootOkC`, and its logs are the explicit roots' ones**
 (`logPartBK_roots_okK` with explicit roots). -/
-theorem logPartBK_roots_okR (h : DynLikeR ι fp) (η₀ : K) (f : Frac K)
+theorem logPartBTK_roots_okR (h : DynLikeR ι fp) (tp : Poly K) (f : Frac K)
     (logs : List (K₀ × Frac K)) (roots : List (RootSumC K₀ (Frac K)))
-    (hp : logPartBK ι fp η₀ (logInputs η₀ f).1 (logInputs η₀ f).2.1 (logInputs η₀ f).2.2.1
-      (logInputs η₀ f).2.2.2 = some (logs, roots)) :
-    letI : Differential (Frac K) := ⟨Frac.derivation (CompPoly.CPolynomial.C η₀)⟩
+    (hp : logPartBTK ι fp tp (Risch.Exp.xI tp f).1 (Risch.Exp.xI tp f).2.1 (Risch.Exp.xI tp f).2.2.1
+      (Risch.Exp.xI tp f).2.2.2 = some (logs, roots)) :
+    letI : Differential (Frac K) := ⟨Frac.derivation tp⟩
     (∀ cu ∈ logs, cu.1 ≠ 0 ∧ cu.2 ≠ 0) ∧
       ∀ r ∈ roots, rootOkC ((Frac.C : K →+* Frac K).comp ι) r = true := by
-  have hRm' : (fp.read (logInputs η₀ f).2.2.2).isSome := by
-    unfold logPartBK at hp
-    cases hr : fp.read (logInputs η₀ f).2.2.2 with
+  have hRm' : (fp.read (Risch.Exp.xI tp f).2.2.2).isSome := by
+    unfold logPartBTK at hp
+    cases hr : fp.read (Risch.Exp.xI tp f).2.2.2 with
     | none => rw [hr] at hp; cases hp
     | some _ => rfl
   obtain ⟨Rm, hRm⟩ := Option.isSome_iff_exists.mp hRm'
-  obtain ⟨-, -, -, hrm, hrsq, hr0, -, hdeg⟩ := logPart_dataR h η₀ f Rm hRm
+  obtain ⟨-, -, -, hrm, hrsq, hr0, -, hdeg⟩ := logPart_dataTR h tp f Rm hRm
   obtain ⟨hrm', hrsq', hr0', heq⟩ := restK_spec (fp.sqfree Rm) hrm hrsq (fp.roots (fp.sqfree Rm))
     (h.roots_nodup _) fun r hr => h.roots_sound _ r hr
-  obtain ⟨hlogs, hsh⟩ := logPartBK_shapeR η₀ _ _ _ _ logs roots hp Rm hRm
-  have hd0 : (logInputs η₀ f).2.2.1 ≠ 0 := fun h0 => by
-    have := logInputs_den_monic η₀ f
+  obtain ⟨hlogs, hsh⟩ := logPartBTK_shapeR tp _ _ _ _ logs roots hp Rm hRm
+  have hd0 : (Risch.Exp.xI tp f).2.2.1 ≠ 0 := fun h0 => by
+    have := Risch.Exp.xI_den_monic tp f
     rw [h0, CompPoly.CPolynomial.leadingCoeff_toPoly, CompPoly.CPolynomial.toPoly_zero,
       Polynomial.leadingCoeff_zero] at this
     exact zero_ne_one this
@@ -244,8 +293,19 @@ theorem logPartBK_roots_okR (h : DynLikeR ι fp) (η₀ : K) (f : Frac K)
       obtain ⟨c, hc⟩ := hdvd
       rw [CompPoly.CPolynomial.eval_toPoly] at h0 ⊢
       rw [hc, Polynomial.eval_mul, h0, zero_mul])
-    exact rootSumsB_rootOkK η₀ _ _ _ (logInputs_den_monic η₀ f) (hdeg (by omega)) _ Ri hRim hRi1
+    exact rootSumsBT_rootOkK tp _ _ _ (Risch.Exp.xI_den_monic tp f) (hdeg (by omega)) _ Ri hRim hRi1
       hRi0 (hrsq'.squarefree_of_dvd hdvd) l hRil r hrl
+
+/-- The instance at `tp = C η₀` (ADR 0059's statement). -/
+theorem logPartBK_roots_okR (h : DynLikeR ι fp) (η₀ : K) (f : Frac K)
+    (logs : List (K₀ × Frac K)) (roots : List (RootSumC K₀ (Frac K)))
+    (hp : logPartBK ι fp η₀ (logInputs η₀ f).1 (logInputs η₀ f).2.1 (logInputs η₀ f).2.2.1
+      (logInputs η₀ f).2.2.2 = some (logs, roots)) :
+    letI : Differential (Frac K) := ⟨Frac.derivation (CompPoly.CPolynomial.C η₀)⟩
+    (∀ cu ∈ logs, cu.1 ≠ 0 ∧ cu.2 ≠ 0) ∧
+      ∀ r ∈ roots, rootOkC ((Frac.C : K →+* Frac K).comp ι) r = true := by
+  rw [Risch.S2b.logPartBK_eq_T] at hp
+  exact logPartBTK_roots_okR h (CompPoly.CPolynomial.C η₀) f logs roots hp
 
 end LogPartR
 
@@ -263,63 +323,75 @@ local notation "𝒟" η => Differential.implicitDeriv η
 
 omit [DecidableEq K₀] [CharZero K₀] [CharZero K] [CharZero k] in
 /-- **An explicit root's log contributes the Rothstein–Trager term at `c`** in the model
-(`psiF_logTerm` over `K₀`). -/
+(`psiF_logTerm` over `K₀`, derivation `tp`). -/
+theorem psiF_logTermTK (φ : K →+* k) (hD : ∀ x, φ x′ = (φ x)′) (tp : Poly K) (a B d : Poly K)
+    (hB : pm φ B = (𝒟 (pm φ tp)) (pm φ d)) (c : K₀) :
+    letI : Differential (Frac K) := ⟨Frac.derivation tp⟩
+    psiF φ (Frac.C (ι c) * ((logOfRootK ι a B d c).2′ / (logOfRootK ι a B d c).2)) =
+      rtTerm (pm φ tp) (pm φ a) (pm φ d) (φ (ι c)) := by
+  let _ : Differential (Frac K) := ⟨Frac.derivation tp⟩
+  generalize hu : (logOfRootK ι a B d c).2 = u
+  have e : psiF φ (u′) = monomialDerivation (algebraMap k[X] (RatFunc k) (pm φ tp)) (psiF φ u) :=
+    Risch.Exp.psiF_derivT φ hD tp u
+  rw [map_mul, map_div₀, e, ← hu, psiF_C]
+  simp only [logOfRootK, psiF_mk, rm_ofPoly]
+  rw [pm_gcdU, pm_sub, pm_mul, pm_C, hB, rtTerm]
+  rfl
+
+omit [DecidableEq K₀] [CharZero K₀] [CharZero K] [CharZero k] in
+/-- The instance at `tp = C η₀` (ADR 0059's statement). -/
 theorem psiF_logTermK (φ : K →+* k) (hD : ∀ x, φ x′ = (φ x)′) (η₀ : K) (a B d : Poly K)
     (hB : pm φ B = (𝒟 (Polynomial.C (φ η₀))) (pm φ d)) (c : K₀) :
     letI : Differential (Frac K) := ⟨Frac.derivation (CompPoly.CPolynomial.C η₀)⟩
     psiF φ (Frac.C (ι c) * ((logOfRootK ι a B d c).2′ / (logOfRootK ι a B d c).2)) =
       rtTerm (Polynomial.C (φ η₀)) (pm φ a) (pm φ d) (φ (ι c)) := by
-  let _ : Differential (Frac K) := ⟨Frac.derivation (CompPoly.CPolynomial.C η₀)⟩
-  generalize hu : (logOfRootK ι a B d c).2 = u
-  have e : psiF φ (u′) = monomialDerivation (RatFunc.C (φ η₀)) (psiF φ u) := psiF_deriv φ hD η₀ u
-  rw [map_mul, map_div₀, e, ← hu, psiF_C]
-  simp only [logOfRootK, psiF_mk, rm_ofPoly]
-  rw [pm_gcdU, pm_sub, pm_mul, pm_C, hB, rtTerm, RatFunc.algebraMap_C]
-  rfl
+  have := psiF_logTermTK (ι := ι) φ hD (CompPoly.CPolynomial.C η₀) a B d (by rw [pm_C]; exact hB) c
+  rwa [pm_C] at this
 
-theorem remK_mem_range_genR (h : DynLikeR ι fp) (φ : K →+* k) (hD : ∀ x, φ x′ = (φ x)′)
-    (hC : ConstantsAlgClosed k) (hιc : ∀ c, (φ (ι c))′ = 0) (η₀ : K)
-    (hnc : ModelNoNewConstants (Polynomial.C (φ η₀))) (f : Frac K)
+/-- **The remainder after the log part, less Hermite's reduced part, is a polynomial** in the model,
+for the derivation `tp` (`remK_mem_range_genR` without its last step): the Rothstein–Trager sum over
+the roots of `Rq` (explicit roots' logs and the factor loop's root sums) covers every pole of
+`a/d`. The log stage adds the reduced part by `reduced_mem_range`, the exp stage by its Laurent
+bound. -/
+theorem remTK_sub_mem_range_genR (h : DynLikeR ι fp) (φ : K →+* k) (hD : ∀ x, φ x′ = (φ x)′)
+    (hC : ConstantsAlgClosed k) (hιc : ∀ c, (φ (ι c))′ = 0) (tp : Poly K) (f : Frac K)
     (logs : List (K₀ × Frac K)) (roots : List (RootSumC K₀ (Frac K)))
-    (hmon : 0 < (logInputs η₀ f).2.2.1.natDegree → monicConstB (logInputs η₀ f).2.2.2 = true)
-    (hp : logPartBK ι fp η₀ (logInputs η₀ f).1 (logInputs η₀ f).2.1 (logInputs η₀ f).2.2.1
-      (logInputs η₀ f).2.2.2 = some (logs, roots)) :
-    psiF φ (remK ι η₀ f (Frac.mk (RatFn.hermiteReduceM (CompPoly.CPolynomial.C η₀) f.1).1) logs
-      roots) ∈ (algebraMap k[X] (RatFunc k)).range := by
-  let _ : Differential (Frac K) := ⟨Frac.derivation (CompPoly.CPolynomial.C η₀)⟩
+    (hmon : 0 < (Risch.Exp.xI tp f).2.2.1.natDegree →
+      monicConstB (Risch.Exp.xI tp f).2.2.2 = true)
+    (hp : logPartBTK ι fp tp (Risch.Exp.xI tp f).1 (Risch.Exp.xI tp f).2.1
+      (Risch.Exp.xI tp f).2.2.1 (Risch.Exp.xI tp f).2.2.2 = some (logs, roots)) :
+    letI : Differential (Frac K) := ⟨Frac.derivation tp⟩
+    psiF φ (f - (Frac.mk (RatFn.hermiteReduceM tp f.1).1)′ -
+        (logs.map fun cu => Frac.C (ι cu.1) * (cu.2′ / cu.2)).sum -
+        (roots.map (contribK ((Frac.C : K →+* Frac K).comp ι))).sum) -
+      rm φ (RatFn.hermiteReduceM tp f.1).2.2 ∈ (algebraMap k[X] (RatFunc k)).range := by
+  let _ : Differential (Frac K) := ⟨Frac.derivation tp⟩
   have : IsAlgClosed (Constants k) := hC
-  obtain ⟨-, hroots⟩ := logPartBK_roots_okR h η₀ f logs roots hp
-  have hRm' : (fp.read (logInputs η₀ f).2.2.2).isSome := by
-    unfold logPartBK at hp
-    cases hr : fp.read (logInputs η₀ f).2.2.2 with
+  set I := Risch.Exp.xI tp f with hIdef
+  obtain ⟨-, hroots⟩ := logPartBTK_roots_okR h tp f logs roots hp
+  have hRm' : (fp.read I.2.2.2).isSome := by
+    unfold logPartBTK at hp
+    cases hr : fp.read I.2.2.2 with
     | none => rw [hr] at hp; cases hp
     | some _ => rfl
   obtain ⟨Rm, hRm⟩ := Option.isSome_iff_exists.mp hRm'
-  obtain ⟨-, -, hRP, hrm, hRqsq, -, hRmdvd, -⟩ := logPart_dataR h η₀ f Rm hRm
+  obtain ⟨-, -, hRP, hrm, hRqsq, -, hRmdvd, -⟩ := logPart_dataTR h tp f Rm hRm
   obtain ⟨hrestm, hrestsq, -, hheq⟩ := restK_spec (fp.sqfree Rm) hrm hRqsq (fp.roots (fp.sqfree Rm))
     (h.roots_nodup _) fun r hr => h.roots_sound _ r hr
-  obtain ⟨hlogs, hsh⟩ := logPartBK_shapeR η₀ _ _ _ _ logs roots hp Rm hRm
+  obtain ⟨hlogs, hsh⟩ := logPartBTK_shapeR tp _ _ _ _ logs roots hp Rm hRm
   set rest := CompPoly.CPolynomial.divR (fp.sqfree Rm) (linK (fp.roots (fp.sqfree Rm))) with hrestdef
-  obtain ⟨hR0, -⟩ := logInputs_R_ne η₀ f
-  set η : Poly K := CompPoly.CPolynomial.C η₀ with hη
-  have hpmη : pm φ η = Polynomial.C (φ η₀) := pm_C φ η₀
-  obtain ⟨hf, -, hred⟩ := hermiteReduceM_map φ hD η f.1
-  obtain ⟨hh, hdn, -, -⟩ := residueInputsX_spec φ hD η f.1
-  rw [hpmη, RatFunc.algebraMap_C] at hf
-  rw [hpmη] at hdn hred
-  replace hdn : IsNormalPoly (Polynomial.C (φ η₀)) (pm φ (logInputs η₀ f).2.2.1) := hdn
-  replace hh : rm φ (RatFn.hermiteReduceM η f.1).2.1 =
-      algebraMap k[X] (RatFunc k) (pm φ (residueInputsX (RatFn.hermiteReduceM η f.1).2.1).1) +
-        algebraMap k[X] (RatFunc k) (pm φ (logInputs η₀ f).1) /
-          algebraMap k[X] (RatFunc k) (pm φ (logInputs η₀ f).2.2.1) := hh
-  have hB : pm φ (logInputs η₀ f).2.1 =
-      (𝒟 (Polynomial.C (φ η₀))) (pm φ (logInputs η₀ f).2.2.1) := by
-    rw [← hpmη]; exact pm_polyDM φ hD η _
+  obtain ⟨hR0, -⟩ := Risch.Exp.xI_R_ne tp f
+  obtain ⟨hf, -, -⟩ := hermiteReduceM_map φ hD tp f.1
+  obtain ⟨hh, hdn, -, -⟩ := residueInputsX_spec φ hD tp f.1
+  replace hdn : IsNormalPoly (pm φ tp) (pm φ I.2.2.1) := hdn
+  replace hh : rm φ (RatFn.hermiteReduceM tp f.1).2.1 =
+      algebraMap k[X] (RatFunc k) (pm φ (residueInputsX (RatFn.hermiteReduceM tp f.1).2.1).1) +
+        algebraMap k[X] (RatFunc k) (pm φ I.1) / algebraMap k[X] (RatFunc k) (pm φ I.2.2.1) := hh
+  have hB : pm φ I.2.1 = (𝒟 (pm φ tp)) (pm φ I.2.2.1) := pm_polyDM φ hD tp _
   have hRqP0 : CompPoly.CPolynomial.toPoly (fp.sqfree Rm) ≠ 0 := hRqsq.ne_zero
   set κc := constMapK φ ι hιc with hκcdef
   -- the model's sums
-  set F : k → RatFunc k := rtTerm (Polynomial.C (φ η₀)) (pm φ (logInputs η₀ f).1)
-    (pm φ (logInputs η₀ f).2.2.1) with hF
+  set F : k → RatFunc k := rtTerm (pm φ tp) (pm φ I.1) (pm φ I.2.2.1) with hF
   set rootsC : K₀[X] → Finset (Constants k) := fun P => (P.map κc).roots.toFinset with hrootsC
   have eroots : (roots.map fun r => psiF φ (contribK ((Frac.C : K →+* Frac K).comp ι) r)).sum =
         (roots.map fun r => ∑ γ ∈ rootsC (CompPoly.CPolynomial.toPoly r.R), F (γ : k)).sum ∧
@@ -333,12 +405,12 @@ theorem remK_mem_range_genR (h : DynLikeR ι fp) (φ : K →+* k) (hD : ∀ x, �
         (by rw [← CompPoly.CPolynomial.natDegree_toPoly]; exact h0)).symm
     · obtain ⟨hFm, hFprod⟩ := factorsOf_specK rest hrestm
         (Nat.one_le_iff_ne_zero.mpr h0) (fp.factors rest)
-      obtain ⟨hp', hl⟩ := mapM_rootSumsB_specK η₀ _ _ _ _ rss (fun Ri hRi => (hFm Ri hRi).1) hrss
+      obtain ⟨hp', hl⟩ := mapM_rootSumsBT_specK tp _ _ _ _ rss (fun Ri hRi => (hFm Ri hRi).1) hrss
       refine ⟨?_, ?_⟩
       · congr 1
         refine List.map_congr_left fun r hr => ?_
         obtain ⟨fuel, R', rs, hrs, hrr⟩ := hl r hr
-        exact psiF_contribK_leaf φ hD hC hιc η₀ _ _ _ hB fuel R' rs hrs r hrr (hroots r hr)
+        exact psiF_contribTK_leaf φ hD hC hιc tp _ _ _ hB fuel R' rs hrs r hrr (hroots r hr)
       · have := congrArg CompPoly.CPolynomial.toPoly (hp'.trans hFprod)
         rw [toPoly_list_prodK, List.map_map] at this
         exact this
@@ -349,7 +421,7 @@ theorem remK_mem_range_genR (h : DynLikeR ι fp) (φ : K →+* k) (hD : ∀ x, �
       ((fp.roots (fp.sqfree Rm)).map fun c => F (φ (ι c))).sum := by
     rw [hlogs, List.map_map]
     congr 1
-    exact List.map_congr_left fun c _ => psiF_logTermK φ hD η₀ _ _ _ hB c
+    exact List.map_congr_left fun c _ => psiF_logTermTK φ hD tp _ _ _ hB c
   have hsplit : ∑ c ∈ S, F c = ((fp.roots (fp.sqfree Rm)).map fun c => F (φ (ι c))).sum +
       (roots.map fun r => ∑ γ ∈ rootsC (CompPoly.CPolynomial.toPoly r.R), F (γ : k)).sum := by
     rw [hS, Finset.sum_image (fun x _ y _ hxy => Subtype.val_injective hxy)]
@@ -366,30 +438,28 @@ theorem remK_mem_range_genR (h : DynLikeR ι fp) (φ : K →+* k) (hD : ∀ x, �
       Polynomial.roots_X_sub_C, Multiset.toFinset_singleton, Finset.sum_singleton]
     rfl
   -- every pole's residue is in `S`
-  have hcov : ∀ q : k[X], Irreducible q → q ∣ pm φ (logInputs η₀ f).2.2.1 →
-      ∃ c ∈ S, q ∣ pm φ (logInputs η₀ f).1 -
-        Polynomial.C c * (𝒟 (Polynomial.C (φ η₀))) (pm φ (logInputs η₀ f).2.2.1) := by
+  have hcov : ∀ q : k[X], Irreducible q → q ∣ pm φ I.2.2.1 →
+      ∃ c ∈ S, q ∣ pm φ I.1 - Polynomial.C c * (𝒟 (pm φ tp)) (pm φ I.2.2.1) := by
     intro q hq hqd
-    have hdpos : 0 < (logInputs η₀ f).2.2.1.natDegree := by
+    have hdpos : 0 < I.2.2.1.natDegree := by
       by_contra h0
-      have hm : (pm φ (logInputs η₀ f).2.2.1).Monic := by
-        rw [Polynomial.Monic, leadingCoeff_pm, logInputs_den_monic, map_one]
+      have hm : (pm φ I.2.2.1).Monic := by
+        rw [Polynomial.Monic, leadingCoeff_pm, Risch.Exp.xI_den_monic, map_one]
       have h1 := Polynomial.eq_one_of_monic_natDegree_zero hm (by rw [natDegree_pm]; omega)
       rw [h1] at hqd
       exact hq.not_isUnit (isUnit_of_dvd_one hqd)
     have hmc := (monicConstB_iff _).mp (hmon hdpos)
-    set M := monoRTResultant (Polynomial.C (φ η₀)) (pm φ (logInputs η₀ f).1)
-      (pm φ (logInputs η₀ f).2.2.1) with hMdef
-    have hM : pm φ (logInputs η₀ f).2.2.2 = M := by
-      rw [pm, (logInputs_res η₀ f).1, monoRTResultant_map φ φ.injective hD, Polynomial.map_C]
+    set M := monoRTResultant (pm φ tp) (pm φ I.1) (pm φ I.2.2.1) with hMdef
+    have hM : pm φ I.2.2.2 = M := by
+      rw [pm, (Risch.Exp.xI_res tp f).1, monoRTResultant_map φ φ.injective hD]
       rfl
     have hMc : MonicConstCoeffs M := by
       rw [← hM]; exact (monicConstCoeffs_map_iff φ φ.injective hD _).mpr hmc
     have hM0 : M ≠ 0 := by
       rw [← hM, Ne, pm_eq_zero_iff]; exact hR0
     obtain ⟨QC, -, hQC⟩ := exists_monic_lift hMc hM0
-    obtain ⟨c, hc, hcq⟩ := exists_root_dvd (η := Polynomial.C (φ η₀))
-      (a := pm φ (logInputs η₀ f).1) (d := pm φ (logInputs η₀ f).2.2.1) hC hdn hM0 hQC hq hqd
+    obtain ⟨c, hc, hcq⟩ := exists_root_dvd (η := pm φ tp)
+      (a := pm φ I.1) (d := pm φ I.2.2.1) hC hdn hM0 hQC hq hqd
     refine ⟨(c : k), Finset.mem_image.mpr ⟨c, ?_, rfl⟩, hcq⟩
     have hQ : QC = (CompPoly.CPolynomial.toPoly Rm).map κc := by
       apply Polynomial.map_injective (Constants k).subtype Subtype.val_injective
@@ -409,32 +479,54 @@ theorem remK_mem_range_genR (h : DynLikeR ι fp) (φ : K →+* k) (hD : ∀ x, �
     exact Multiset.mem_toFinset.mpr
       ((Polynomial.mem_roots (Polynomial.map_ne_zero hRqP0)).mpr hRqc)
   -- assemble
-  have hRT := rothsteinTrager_sum_normalize (Polynomial.C (φ η₀)) hdn S hcov
-  have hr := reduced_mem_range (φ η₀) hnc _ hred
-  have e0 : psiF φ (remK ι η₀ f (Frac.mk (RatFn.hermiteReduceM η f.1).1) logs roots) = psiF φ f -
-      monomialDerivation (RatFunc.C (φ η₀)) (rm φ (RatFn.hermiteReduceM η f.1).1) -
+  have hRT := rothsteinTrager_sum_normalize (pm φ tp) hdn S hcov
+  have e0 : psiF φ (f - (Frac.mk (RatFn.hermiteReduceM tp f.1).1)′ -
+        (logs.map fun cu => Frac.C (ι cu.1) * (cu.2′ / cu.2)).sum -
+        (roots.map (contribK ((Frac.C : K →+* Frac K).comp ι))).sum) = psiF φ f -
+      monomialDerivation (algebraMap k[X] (RatFunc k) (pm φ tp)) (rm φ (RatFn.hermiteReduceM tp f.1).1) -
       (logs.map fun cu => psiF φ (Frac.C (ι cu.1) * (cu.2′ / cu.2))).sum -
       (roots.map fun r => psiF φ (contribK ((Frac.C : K →+* Frac K).comp ι) r)).sum := by
-    unfold remK
     simp only [map_sub, map_list_sum, List.map_map]
-    rw [psiF_deriv φ hD η₀, psiF_mk]
+    rw [show (Frac.mk (RatFn.hermiteReduceM tp f.1).1)′ =
+      Frac.derivation tp (Frac.mk (RatFn.hermiteReduceM tp f.1).1) from rfl,
+      Risch.Exp.psiF_derivT φ hD tp, psiF_mk]
     rfl
   rw [e0, elogs, eroots.1, psiF_apply, hf, hh]
-  have key : monomialDerivation (RatFunc.C (φ η₀)) (rm φ (RatFn.hermiteReduceM η f.1).1) +
-      (algebraMap k[X] (RatFunc k) (pm φ (residueInputsX (RatFn.hermiteReduceM η f.1).2.1).1) +
-        algebraMap k[X] (RatFunc k) (pm φ (logInputs η₀ f).1) /
-          algebraMap k[X] (RatFunc k) (pm φ (logInputs η₀ f).2.2.1)) +
-      rm φ (RatFn.hermiteReduceM η f.1).2.2 -
-      monomialDerivation (RatFunc.C (φ η₀)) (rm φ (RatFn.hermiteReduceM η f.1).1) -
+  have key : monomialDerivation (algebraMap k[X] (RatFunc k) (pm φ tp))
+        (rm φ (RatFn.hermiteReduceM tp f.1).1) +
+      (algebraMap k[X] (RatFunc k) (pm φ (residueInputsX (RatFn.hermiteReduceM tp f.1).2.1).1) +
+        algebraMap k[X] (RatFunc k) (pm φ I.1) / algebraMap k[X] (RatFunc k) (pm φ I.2.2.1)) +
+      rm φ (RatFn.hermiteReduceM tp f.1).2.2 -
+      monomialDerivation (algebraMap k[X] (RatFunc k) (pm φ tp))
+        (rm φ (RatFn.hermiteReduceM tp f.1).1) -
       ((fp.roots (fp.sqfree Rm)).map fun c => F (φ (ι c))).sum -
-      (roots.map fun r => ∑ γ ∈ rootsC (CompPoly.CPolynomial.toPoly r.R), F (γ : k)).sum =
-      algebraMap k[X] (RatFunc k) (pm φ (residueInputsX (RatFn.hermiteReduceM η f.1).2.1).1) +
-        rm φ (RatFn.hermiteReduceM η f.1).2.2 +
-        (algebraMap k[X] (RatFunc k) (pm φ (logInputs η₀ f).1) /
-          algebraMap k[X] (RatFunc k) (pm φ (logInputs η₀ f).2.2.1) - ∑ c ∈ S, F c) := by
+      (roots.map fun r => ∑ γ ∈ rootsC (CompPoly.CPolynomial.toPoly r.R), F (γ : k)).sum -
+      rm φ (RatFn.hermiteReduceM tp f.1).2.2 =
+      algebraMap k[X] (RatFunc k) (pm φ (residueInputsX (RatFn.hermiteReduceM tp f.1).2.1).1) +
+        (algebraMap k[X] (RatFunc k) (pm φ I.1) / algebraMap k[X] (RatFunc k) (pm φ I.2.2.1) -
+          ∑ c ∈ S, F c) := by
     rw [hsplit]; ring
   rw [key]
-  exact add_mem (add_mem ⟨_, rfl⟩ hr) hRT
+  exact add_mem ⟨_, rfl⟩ hRT
+
+/-- The instance at `tp = C η₀`, with Hermite's reduced part (ADR 0059's statement). -/
+theorem remK_mem_range_genR (h : DynLikeR ι fp) (φ : K →+* k) (hD : ∀ x, φ x′ = (φ x)′)
+    (hC : ConstantsAlgClosed k) (hιc : ∀ c, (φ (ι c))′ = 0) (η₀ : K)
+    (hnc : ModelNoNewConstants (Polynomial.C (φ η₀))) (f : Frac K)
+    (logs : List (K₀ × Frac K)) (roots : List (RootSumC K₀ (Frac K)))
+    (hmon : 0 < (logInputs η₀ f).2.2.1.natDegree → monicConstB (logInputs η₀ f).2.2.2 = true)
+    (hp : logPartBK ι fp η₀ (logInputs η₀ f).1 (logInputs η₀ f).2.1 (logInputs η₀ f).2.2.1
+      (logInputs η₀ f).2.2.2 = some (logs, roots)) :
+    psiF φ (remK ι η₀ f (Frac.mk (RatFn.hermiteReduceM (CompPoly.CPolynomial.C η₀) f.1).1) logs
+      roots) ∈ (algebraMap k[X] (RatFunc k)).range := by
+  let _ : Differential (Frac K) := ⟨Frac.derivation (CompPoly.CPolynomial.C η₀)⟩
+  have hs := remTK_sub_mem_range_genR h φ hD hC hιc (CompPoly.CPolynomial.C η₀) f logs roots hmon
+    (by rwa [Risch.S2b.logPartBK_eq_T] at hp)
+  obtain ⟨-, -, hred⟩ := hermiteReduceM_map φ hD (CompPoly.CPolynomial.C η₀) f.1
+  rw [pm_C] at hred
+  have := add_mem hs (reduced_mem_range (φ η₀) hnc _ hred)
+  rw [sub_add_cancel] at this
+  exact this
 
 end RemPolyR
 
@@ -448,27 +540,37 @@ variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
 
 omit [CharZero K₀] in
 /-- The fast log part's logs are the explicit roots' ones, nonzero. -/
-theorem logPartFK_logs_neR {ι : K₀ →+* K} {fp : FactorProducer K₀ K} [Differential K]
-    (h : DynLikeR ι fp) (η₀ : K) (f : Frac K)
+theorem logPartFTK_logs_neR {ι : K₀ →+* K} {fp : FactorProducer K₀ K} [Differential K]
+    (h : DynLikeR ι fp) (tp : Poly K) (f : Frac K)
     (logs : List (K₀ × Frac K)) (roots : List (RootSumC K₀ (Frac K)))
-    (hL : logPartFK ι fp η₀ (logInputs η₀ f).1 (logInputs η₀ f).2.1 (logInputs η₀ f).2.2.1
-      (logInputs η₀ f).2.2.2 = some (logs, roots)) : ∀ cu ∈ logs, cu.1 ≠ 0 ∧ cu.2 ≠ 0 := by
-  have hd0 : (logInputs η₀ f).2.2.1 ≠ 0 := fun h0 => by
-    have := logInputs_den_monic η₀ f
+    (hL : logPartFTK ι fp tp (Risch.Exp.xI tp f).1 (Risch.Exp.xI tp f).2.1 (Risch.Exp.xI tp f).2.2.1
+      (Risch.Exp.xI tp f).2.2.2 = some (logs, roots)) : ∀ cu ∈ logs, cu.1 ≠ 0 ∧ cu.2 ≠ 0 := by
+  have hd0 : (Risch.Exp.xI tp f).2.2.1 ≠ 0 := fun h0 => by
+    have := Risch.Exp.xI_den_monic tp f
     rw [h0, CompPoly.CPolynomial.leadingCoeff_toPoly, CompPoly.CPolynomial.toPoly_zero,
       Polynomial.leadingCoeff_zero] at this
     exact zero_ne_one this
-  unfold logPartFK at hL
-  cases hr : fp.read (logInputs η₀ f).2.2.2 with
+  unfold logPartFTK at hL
+  cases hr : fp.read (Risch.Exp.xI tp f).2.2.2 with
   | none => rw [hr] at hL; cases hL
   | some Rm =>
     rw [hr, Option.bind_some] at hL
-    unfold logPartBodyFK at hL
+    unfold logPartBodyFTK at hL
     dsimp only at hL
     split_ifs at hL
     · cases hL; exact logs_ne_zero h _ _ _ hd0 _
     · obtain ⟨_, _, he⟩ := Option.map_eq_some_iff.mp hL
       cases he; exact logs_ne_zero h _ _ _ hd0 _
+
+omit [CharZero K₀] in
+/-- The instance at `tp = C η₀` (ADR 0059's statement). -/
+theorem logPartFK_logs_neR {ι : K₀ →+* K} {fp : FactorProducer K₀ K} [Differential K]
+    (h : DynLikeR ι fp) (η₀ : K) (f : Frac K)
+    (logs : List (K₀ × Frac K)) (roots : List (RootSumC K₀ (Frac K)))
+    (hL : logPartFK ι fp η₀ (logInputs η₀ f).1 (logInputs η₀ f).2.1 (logInputs η₀ f).2.2.1
+      (logInputs η₀ f).2.2.2 = some (logs, roots)) : ∀ cu ∈ logs, cu.1 ≠ 0 ∧ cu.2 ≠ 0 := by
+  rw [Risch.S2b.logPartFK_eq_T] at hL
+  exact logPartFTK_logs_neR h (CompPoly.CPolynomial.C η₀) f logs roots hL
 
 /-- **R-S16 (totality with explicit roots).** As `logStageK_ok_gen` (ADR 0039), for a producer
 with sound, duplicate-free, nonzero explicit roots (`DynLikeR`): `logStageK` answers `no`, or an

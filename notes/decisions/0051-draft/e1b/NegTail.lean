@@ -9,4 +9,7 @@ open CompPoly Risch Risch.Exp Risch.S2 Risch.S2b Risch.S2b.E1b Risch.Roots Risch
 #guard BQe 1 (1 / xQ + 2 / (xQ - 1)) == "yes 0"
 #guard (rowQ rootFinderQ TE 0 (t1 / (t1 + x1) ^ 2)).1 == 0
 #guard rowQ (RootFinder.empty ℚ) TE 0 (t1 / (t1 + x1) ^ 2) == (2, true)
+-- E1b-T2 rows: an undecided oracle cites nothing; an incorrect oracle's drivers answer
+#guard parS orcU TE (TE.D x1) (1 / (t1 - 2)) == "some qs=0"
+#guard parS orcBad TE (TE.D x1) (1 / (t1 - 2)) == "some qs=0"
 end Risch.S2b.E1b.T
