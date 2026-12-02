@@ -239,4 +239,39 @@ def gDiag : Poly F1 := (C1 (d0 - d1) * Z1 - 1) * (Z1 - C1 d0)
 -- empty finder misses a root the complete one lists
 #guard (RootFinder.empty ℚ).roots CPolynomial.X == [] && rootSystemQ.roots CPolynomial.X == [0]
 
+/-! ## The path through the producer: the base log stage with explicit roots (§10.5, §10.11)
+
+`logStageK` at the base (`D = 0` on `K₀`, `Dx = 1`), through `dynR` with the finder: residues in
+`K₀` come back as explicit logs (`ok 2 0`: two logs, no root sum), and the run's check passes
+(`checkOkK`). Conservativity (§10.11): where the residues are not in `K₀`, `dynR` answers as `dyn`
+does, through one root sum. R-S16 (`logStageK_ok_genR`) is this stage's totality. -/
+
+def okLogs0 {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] (fp : Risch.S2.FactorProducer K₀ K₀)
+    (f : LvlK K₀ 0) : String :=
+  letI : Differential K₀ := ⟨0⟩
+  match Risch.S2.logStageK (RingHom.id K₀) fp 1 (show Frac K₀ from f) with
+  | .ok v₀ logs roots =>
+    if (Risch.S2.checkOkK (RingHom.id K₀) 1 (show Frac K₀ from f) v₀ logs roots).isSome then
+      s!"ok {logs.length} {roots.length}"
+    else "ok-unchecked"
+  | .no => "no"
+  | .err => "err"
+
+abbrev dynRFQ : Risch.S2.FactorProducer F0 F0 :=
+  @FactorProducer.dynR F0 _ _ F0 _ _ (Risch.S2.selfConst F0) (rootFinderFQ repT)
+abbrev dynFQ : Risch.S2.FactorProducer F0 F0 :=
+  @Risch.S2.FactorProducer.dyn F0 _ _ F0 _ _ (Risch.S2.selfConst F0)
+def xF : LvlK F0 0 := LvlK.x 0
+def cF : LvlK F0 0 := LvlK.cst 0 c0
+
+-- `∫ 1/(x² − c₀²)`: residues `±1/(2c₀) ∈ ℚ(c₀)`, two explicit logs with `dynR`; one root sum with `dyn`
+#guard okLogs0 dynRFQ (1 / (xF ^ 2 - cF ^ 2)) == "ok 2 0"
+#guard okLogs0 dynFQ (1 / (xF ^ 2 - cF ^ 2)) == "ok 0 1"
+-- conservativity: `∫ 1/(x² − c₀)` has residues `±1/(2√c₀) ∉ ℚ(c₀)`; `dynR` answers as `dyn`
+#guard okLogs0 dynRFQ (1 / (xF ^ 2 - cF)) == "ok 0 1"
+#guard okLogs0 dynFQ (1 / (xF ^ 2 - cF)) == "ok 0 1"
+-- over `ℚ` with `ℚ`'s finder: `∫ 1/(x² − 1)`
+#guard okLogs0 (@FactorProducer.dynR ℚ _ _ ℚ _ _ (Risch.S2.selfConst ℚ) rootFinderQ)
+  (1 / ((LvlK.x 0 : LvlK ℚ 0) ^ 2 - 1)) == "ok 2 0"
+
 end Risch.Roots.T59

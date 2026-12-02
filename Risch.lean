@@ -1280,6 +1280,7 @@ import Risch.S2b.B1System
 import Risch.Roots.Interface
 import Risch.Roots.OfFactor
 import Risch.Roots.Producer
+import Risch.Roots.TotalR
 import Risch.Roots.FQ.Code
 import Risch.Roots.FQ.Repr
 import Risch.Roots.FQ.Lucky
