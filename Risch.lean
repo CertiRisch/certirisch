@@ -1274,6 +1274,7 @@ import Risch.AlgC.M2.RB.DescentK
 import Risch.AlgC.M2.RB.RedEqK
 import Risch.AlgC.M2.RB.Solve2Sound
 import Risch.AlgC.M2.RB.EvalBridge
+import Risch.AlgC.M2.RB.RBFactor
 import Risch.AlgC.M2.RB.Run2
 import Risch.AlgC.M2.RB.LogBlocks
 import Risch.AlgC.M2.RB.Run2Eq
