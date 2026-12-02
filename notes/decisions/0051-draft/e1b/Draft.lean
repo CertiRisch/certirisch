@@ -136,16 +136,7 @@ def RunParamsE.dyn (F : RootFinder K₀) : RunParamsE K₀ where
 
 /-! ## Part 3: statements -/
 
-/-- **E1b-S1. `b1TargetK`'s `none` is a correct no**, on root-sum-free checked certificates, on a
-regular tower, at an `η` that is not a log-derivative radical. -/
-theorem b1TargetK_none {j : ℕ} (T : TowerK K₀ j) (hreg : IsRegularTowerK T) (η α : LvlK K₀ j)
-    (hηr : letI : Differential (LvlK K₀ j) := ⟨T.D⟩; ¬ IsLogDerivRadical η)
-    (cη : TowerIntegralCertK T η) (cα : TowerIntegralCertK T α)
-    (hcη : checkTowerIntegralK T η cη = true) (hcα : checkTowerIntegralK T α cα = true)
-    (hrη : cη.roots = []) (hrα : cα.roots = []) (h : b1TargetK T cη cα = none) :
-    letI : Differential (LvlK K₀ j) := ⟨T.D⟩
-    ¬ IsExpLogDerivElt η α := by
-  sorry
+-- E1b-S1 `b1TargetK_none`: proved in `Risch/S2b/K1/Target.lean`
 
 -- E1b-S2 `b1TargetK_some`: proved in `Risch/S2b/K1/Target.lean`
 
