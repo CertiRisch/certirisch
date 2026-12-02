@@ -4233,3 +4233,26 @@ None of this exists over `K₀`. It is B-S7 `dyn_total`'s non-oracle content, wh
 
    **Run:** "passed (2 positive, 62 negative controls)".
 4. **`notes/lemma-map.md`:** row RISCH-0051-6.
+
+### E1b-T: scoping result and proposal (2026-12-02; for the lead)
+
+The read-only scoping report is copied verbatim in `notes/decisions/0051-draft/e1b/E1bT-scoping.md`. `extract_subagent_report.py --compare` printed "lines 3-237: identical to the agent's final message (235 lines)".
+
+**Estimate:** **2,570–5,120** raw new lines, generalizing in place where possible. With `K₀` copies instead it is 3,020–5,720.
+
+**Findings that need the lead:**
+1. **A new stated lemma, for sign-off (checklist item 4).** `TotalE.rdeE_ok` and `LI_ne_fail` cannot hold for `dynOrc` with an arbitrary oracle: `rdeDynOrcK` reads `undecided` as `err`, and `liNonLogOrcK` reads any cited question as `fail`. "Total away from cited questions" needs its own statement. The proposed form: if `orc` is correct and decides every `K₀`-log question `(T', T'.D b, α)` at levels `< j`, then on towers of level `≤ j` the drivers return `some (_, [])`, and `runXE (dynOrc F orc)` answers `int` or `no`. It would be drafted, with degenerate-settings rows, before any building.
+2. **A missing lemma, `b1TargetK_some_spec`.** It is the unconditional "some" spec: `0 < N`, `u ≠ 0`, `Du/u = N(α − mη)`, from sufficiency. The joint induction needs it to exclude `b1CoreK`'s final-check `undecided`, as ℚ's `b1Target_some_spec` did. It is a lemma, not a signed statement; estimate 120–250.
+3. **N4 is probably not needed for totality.** The drivers' totality uses only `q ≠ 0` from the weak normalizer. N4 and `posIntRootsK`'s completeness matter for soundness (E2's `hS`). ADR 0051 line 314 and `Run.lean`'s `TotalE` docstring place N4 under `rdeE_ok`. If the port confirms the finding, that wording is corrected: a docstring only, no statement changes. This is unverified until the code compiles.
+4. **B-S7 needs the exp stage's totality for `dyn` as well as `dynR`.** So it is proved once for any `DynLikeR` producer and any `f`, not by the `K₀`-log shortcut.
+5. **`logStageK_dyn_ok` is pinned with an unused `IsLogTower` hypothesis** (ADR 0039). B-S7's `stage_ok` on non-log regular towers therefore needs a sibling lemma. The pinned text is unchanged.
+
+**Proposed split** (moved-text rule; each with its own checkpoint and trigger):
+
+| stage | content | raw | checkpoint | trigger |
+|---|---|---|---|---|
+| **E1b-T1** | the exp stage's totality for any `DynLikeR` producer, generalizing the `K₀` log-stage chain over `tp` in place (stop and fall back to a copy, about +450–600, if pinned ADR 0039 statements break); the log-stage siblings on every regular tower | 760–1,550 | ~760 | 1,550 |
+| **E1b-T2** | first the "away from cited questions" lemma, drafted and signed off; then the drivers' totality over `K₀` (base, `logDeriv3K`, exp front, `paramX`, `drvsK_total`), LimitedIntegrate, the empty-question-list lemma, and the level-bounded `runXE_int_or_no` | 1,040–2,000 | ~1,200 | 2,350 |
+| **E1b-T3** | `b1TargetK_some_spec`, `b1CoreK_ne_undecided`, `integrateWithK_k0log`, `b1AtK_k0log`, B-S7 `dyn_total`, degenerate rows, statement checks | 770–1,570 | ~600 | 1,250 |
+
+**Alternative:** one stage, checkpoint ~2,600, trigger 5,100.
