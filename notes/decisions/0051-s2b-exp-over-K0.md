@@ -4037,3 +4037,29 @@ The signed `b1AtK_k0log (hF : F.Complete)` has no such hypothesis, so it cannot 
 - **(a), recommended.** Give `b1AtK_k0log` the hypothesis decision 4 gives `b1FamK_correct`: `hS : ∀ orc, OracleCorrectAllK orc → (RunParamsE.dynOrc F orc).SoundE.{0} checkTowerS`. Give B-S7 `dyn_total` the same `hS`. E2 discharges `hS` once. B1's spec items E1b-S2, S4 and S7 move into E1b-K ahead of the joint induction. This moves lines between stages and changes no estimate total.
 - **(b)** Keep both texts and reorder: E2's B-S6 for `dynOrc` comes before E1b-K's B1 part.
 - **(c)** Avoid soundness: prove directly that the run on a `K₀`-log-form input never answers `no`, which is a completeness argument for every stage. This is new mathematics, not estimated, and likely larger than (a) or (b).
+
+### The lead's decision on the E1b-K blocker (2026-12-02), verbatim
+
+> Decision (a), signed off: b1AtK_k0log and B-S7 dyn_total take
+> hS : ∀ orc, OracleCorrectAllK orc →
+> (RunParamsE.dynOrc F orc).SoundE.{0} checkTowerS, discharged once by
+> E2's B-S6 for these and b1FamK_correct. Move b1TargetK's some-spec,
+> nthRootCK_sound and b1FamK_correct into E1b-K ahead of the joint
+> induction. Record in the v3.5 table that the run's totality over K₀ is
+> established only when E2 discharges hS. Update the statement check
+> for the amended texts. Continue E1b-K; re-estimate at its checkpoint,
+> including Exp's bridges and Drv's driver section as new K₀ code.
+
+**Done in the draft:**
+- `b1AtK_k0log`, `RunParamsE.dyn_total` and `RunParamsE.dyn_total_FQ` take `hS`. `dyn_total_FQ` takes it at `FQ k` and passes it through.
+- `All.lean` compiles. Every remaining warning is a `sorry`.
+
+**Statement check:** no E1b statement is in `Test/S2bStatements.lean` yet, because the check pins repository declarations and these exist only in the draft. Their entries (`PLDQ.K0Log`, `DrvQK`, `drvsK_k0log`, `b1AtK_k0log`, and B-S7 as amended) are added to `scripts/gen_s2b_statements.py` as each lands in `Risch/`. The generator reads the amended text from `0051-draft/e1b/Draft.lean`, as it already does for decision 1's four. They come to the lead for trust-base sign-off before E1b-K's gate.
+
+### v3.5 (amended again, 2026-12-02): decision (a)
+
+| order | stage | change |
+|---|---|---|
+| 1 | **E1b-K** | Now also contains E1b-S2 (`b1TargetK_some`), E1b-S4 (`nthRootCK_sound`) and E1b-S7 (`b1FamK_correct`, conditional on `hS`), moved from E1b-i ahead of the joint induction (about 450–850 lines). These are counted at E1b-K's checkpoint, together with Exp's bridges and Drv's driver section as new `K₀` code. |
+| 2 | **E1b-i** | Loses those three items (about −450 to −850 lines). |
+| — | **the run's totality over `K₀`** | **Established only when E2 discharges `hS`** (B-S6 for `dynOrc` with a correct oracle). Until then, B-S7 `dyn_total`, `b1AtK_k0log` and `b1FamK_correct` are conditional on `hS`, and so is every totality claim built on them (C-S7, the headline's totality). |

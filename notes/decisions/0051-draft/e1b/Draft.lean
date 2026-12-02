@@ -431,15 +431,21 @@ theorem dyn_agree (F : RootFinder K₀) : AgreeOnLog (RunParamsE.dyn F) (Risch.P
 theorem RunParamsE.dyn_sound (F : RootFinder K₀) : (RunParamsE.dyn F).SoundE.{u} checkTowerS := by
   sorry
 
-/-- **B-S7 (amended, decision 2). `dyn` is total**, for a complete finder. -/
-theorem RunParamsE.dyn_total (F : RootFinder K₀) (hF : F.Complete) :
+/-- **B-S7 (amended, decision 2; `hS` by decision (a), 2026-12-02). `dyn` is total**, for a complete
+finder, given that the run with a correct oracle is sound (`hS`, discharged by E2's B-S6). -/
+theorem RunParamsE.dyn_total (F : RootFinder K₀) (hF : F.Complete)
+    (hS : ∀ orc : ElemOracleFamK K₀, OracleCorrectAllK orc →
+      (RunParamsE.dynOrc F orc).SoundE.{0} checkTowerS) :
     (RunParamsE.dyn F).TotalE checkTowerS := by
   sorry
 
 /-- **B-S7 at `FQ k`:** with the finder of a lawful representative (ADR 0059 R-S14). -/
 theorem RunParamsE.dyn_total_FQ {k : ℕ} (rep : Risch.TB.FQRep)
-    (hrep : RepLawful rep) : (RunParamsE.dyn (rootFinderFQ (k := k) rep)).TotalE checkTowerS :=
-  RunParamsE.dyn_total _ (rootFinderFQ_complete rep hrep)
+    (hrep : RepLawful rep)
+    (hS : ∀ orc : ElemOracleFamK (Risch.FF.FQ k), OracleCorrectAllK orc →
+      (RunParamsE.dynOrc (rootFinderFQ rep) orc).SoundE.{0} checkTowerS) :
+    (RunParamsE.dyn (rootFinderFQ (k := k) rep)).TotalE checkTowerS :=
+  RunParamsE.dyn_total _ (rootFinderFQ_complete rep hrep) hS
 
 /-! ## Part 4: E1b-K, K1 over `K₀` (signed off by the lead, 2026-12-02; M-1)
 
@@ -472,8 +478,12 @@ theorem drvsK_k0log (orc : ElemOracleFamK K₀) :
   sorry
 
 /-- **E1b-K-S2** (K1-B3 over `K₀`): with a complete finder, B1 is never `undecided` on a
-`K₀`-log-form question. Proved jointly with the totality of `integrateWithK` below level `j`. -/
-theorem b1AtK_k0log (F : RootFinder K₀) (hF : F.Complete) {j : ℕ} (T : TowerK K₀ j)
+`K₀`-log-form question. Proved jointly with the totality of `integrateWithK` below level `j`.
+`hS` (the lead's decision (a), 2026-12-02): the run with a correct oracle is sound, as for
+`b1FamK_correct`; E2's B-S6 discharges it once for all three. -/
+theorem b1AtK_k0log (F : RootFinder K₀) (hF : F.Complete)
+    (hS : ∀ orc : ElemOracleFamK K₀, OracleCorrectAllK orc →
+      (RunParamsE.dynOrc F orc).SoundE.{0} checkTowerS) {j : ℕ} (T : TowerK K₀ j)
     (hreg : IsRegularTowerK T) (b α : LvlK K₀ j)
     (hα : letI : Differential (LvlK K₀ j) := ⟨T.D⟩; IsK₀LogForm (LvlK.cst j) α) :
     b1FamK F T (T.D b) α ≠ .undecided := by
