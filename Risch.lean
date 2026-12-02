@@ -1276,6 +1276,7 @@ import Risch.S2b.OpsCore
 import Risch.S2b.PosIntRoots
 import Risch.S2b.WeakNormK
 import Risch.S2b.LiNonLog
+import Risch.S2b.B1System
 
 /-!
 # Risch: a verified integration procedure
