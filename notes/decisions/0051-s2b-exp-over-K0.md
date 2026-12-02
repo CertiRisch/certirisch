@@ -3757,3 +3757,130 @@ non-canonical forms (unreduced rational coefficients, an `FQ` constant as an unr
 `exp(log u)`, a generator the builder adds and `f` does not use). **Its rule-9d guard is an
 obligation of S2b-C**, recorded here (the signed v3.5 table is unchanged; S2b-C's build note carries it): at least one `#guard` per form above
 comparing `integrateE` on the unreduced expression with its reduced form.
+
+### S2b-E1b: the lead's decisions and the E1b-i draft (2026-12-02), stopped for sign-off
+
+**Scoping (2026-12-02, read-only; reported to the lead).** E1b estimated at about 3,800–7,900
+lines, against the provisional 3,250–5,600. Four findings: E1's `hco` is unsatisfiable over
+`FQ k`; the generic signatures had no root finder; B-S5d is not provable by pins under decision
+(B); `b1FamK`'s correctness needs B-S6 (E2).
+
+**The lead's decisions (2026-12-02), verbatim:**
+
+> Decisions for S2b-E1b: (1) restrict hco in sumLogsK_split,
+> b1_systemK, b1_systemK_suff, b1_systemK_m_unique to the logs'
+> coefficients (signed off); first machine-check the vacuity over FQ k
+> as a permanent guard. (2) Add a RootFinder parameter to
+> RunParamsE.dyn, rdeDynK, liNonLogK and B-S7's dyn_total, with B-S7
+> taking RepLawful (or completeness) (signed off). (3) Weaken B-S5d to
+> agreement of answer kinds on regular towers (as decision 5); no
+> expFamK fast path. (4) State b1FamK's correctness in E1b conditional
+> on ∀ orc, OracleCorrectAllK orc → (dynOrc orc).SoundE, discharged in
+> E2. Split E1b: E1b-i (B1 over K₀'s bodies, rdeDynK, liNonLogK,
+> B-S5d/e) and E1b-ii (K1 over K₀), each with its own estimate,
+> checkpoint and trigger (moved-text rule). Before building, draft Lean
+> texts for b1TargetK, nthRootCK, b1CoreK, b1AtK, integrateWithK,
+> RunParamsE.dynOrc, combFamK, b1FamK and OracleCorrectAllK, with the
+> amended statements and degenerate-settings rows; stop for my
+> sign-off.
+
+**(1) The vacuity, machine-checked** (`Test/S2bHcoVacuous.lean`, `4e2fa5c0`). `hco_vacuous`: for every
+`s`, `γ : Fin (s + 1) → FQ 0` and `co`, `¬ ∀ c, c = ∑ l, (co c l : FQ 0) * γ l`.
+- `c₀` is transcendental over `ℚ`, through F-S5's evaluation at an algebraically independent real.
+- So the powers `c₀⁰, …, c₀^{s+1}` are `ℚ`-independent, and they cannot lie in the span of `s + 1`
+  vectors.
+- It stays as a permanent guard.
+
+**The draft** (`notes/decisions/0051-draft/e1b/`: `Draft.lean`, `Tests.lean`, `assemble.sh`).
+
+- **Status:** compiled against `s2b-e1b` (`4e2fa5c0`, main `f46a5a6e` with ADR 0059): no errors, 14
+  `sorry` statements. Every definition is real code.
+- **Guards:** 10, all passing, about 17 s for the whole file. Negative controls: two wrong guards
+  fail ("did not evaluate to `true`").
+
+**Part 1, the amended system statements (decision 1).** `sumLogsK_split`, `b1_systemK`,
+`b1_systemK_suff` and `b1_systemK_m_unique` take `hco : ∀ p ∈ Lη ++ Lα, p.1 = ∑ l, (co p.1 l : K) * γ l`
+(`∀ p ∈ ls` for `sumLogsK_split`). The proofs use `hco` only on the logs' coefficients, so each is a
+local change to the merged proofs, and `b1_systemK_r_unique` is unchanged.
+
+**Part 2, the definitions (for sign-off):**
+
+| | definition | what it is |
+|---|---|---|
+| E1b-D1 | `lvlToRatK` | the level reader `ToRat (LvlK K₀ n)`: `lvlToConst`, then `spanToRat` (as `ExpOps.span` reads) |
+| E1b-D2 | `OracleCorrectAllK` | `OracleCorrectAll` over `K₀` (regular `TowerK`, `IsRegularTowerK`) |
+| — | `drvsOrcK` | `drvsK` with `ExpOps.span` and ADR 0039's log LI, for an oracle |
+| E1b-D3 | `rdeDynOrcK` | `rdeFromParamK` on `drvsOrcK orc`'s `param`; a cited question reads `err` |
+| E1b-D4 | `liDynOrcK` | ADR 0039's LI on log towers, `liNonLogOrcK orc` elsewhere |
+| E1b-D5 | `RunParamsE.dynOrc F orc` | B1's run (decision (B)): `RunParamsK.ofFP` with `dynR` and the finder `F` at the base and log stages; `expLogStageK` with `dynR F` at exp stages; `liDynOrcK orc`; `rdeDynOrcK orc` |
+| E1b-D6 | `IntOutK`, `integrateWithK F orc` | `runXE (dynOrc F orc)`, the certificate checked by `checkTowerIntegralK` |
+| E1b-D7 | `selBasisK`, `coordsK`, `b1RowsK`, `b1TargetK` | the `K₀` system (A)+(B) in derivative form, solved over `ℚ`; detailed below |
+| E1b-D8 | `nthRootCK` | `nthRootC` over `K₀`, with the leading coefficient absorbed by `c ∈ K₀*` at level `0` |
+| E1b-D9 | `b1CoreK` | `b1Core` with `b1TargetK`, `nthRootCK`, `IntOutK` |
+| E1b-D10 | `b1AtK F`, `b1BelowK F` | `b1At`'s strong recursion on the level |
+| E1b-D11 | `b1FamK F` | B1 at every level |
+| E1b-D12 | `combFamK F := b1FamK F` | no `expFamK` (decision 3) |
+| B-D8a/b/d, B-D8 (amended) | `liNonLogK F`, `liDyn F`, `rdeDynK F`, `RunParamsE.dyn F` | with the finder (decision 2). `dyn` keeps `PD` on log components and `dyn`'s producer at exp stages, so `dyn_agree` keeps its signed text; only B1's internal runs use `dynR` |
+
+`b1TargetK`, in detail:
+- `selBasisK` chooses a `ℚ`-basis of the coefficients' span starting with `1`, greedily over the
+  frame vectors of `1 :: cs`.
+- `coordsK` finds coordinates by `solveArr` on frame vectors.
+- (A) and, for each `l ≠ 0`, (B) are flattened by `flatQS` and stacked into one system over `ℚ`. Its
+  unknowns are `m` and `r_{l,i}`.
+- It answers `none` if there is no solution or `m ∉ ℤ`.
+- Otherwise it answers `some (m, N, u)`, where `u = Π radᵢ^{N r₀ᵢ}` times the logs' arguments to
+  `N` times their rational components. (C)'s left side, times `N`, is `Du/u`.
+
+**Part 3, the statements (`sorry`; for sign-off):**
+- **E1b-S1 `b1TargetK_none`:** a `none` is a correct no, on root-sum-free checked certificates, a
+  regular tower, and `η` not a radical.
+- **E1b-S2 `b1TargetK_some`:** a solution gives `m' = m`, `0 < N`, `u ≠ 0` and `z^N = c·u` with
+  `c ∈ K₀*`, so `nthRootCK`'s `none` is a no.
+- **E1b-S3 `b1TargetK_ofQ`:** the pin at `ℚ` under uniqueness, `none` together and the same `m`.
+- **E1b-S4, S5:** `nthRootCK_sound`, `nthRootCK_complete`.
+- **E1b-S6 `b1CoreK_correct`:** for any finder and an oracle correct below whose run is `SoundE`.
+- **E1b-S7 `b1FamK_correct` (decision 4):** `(∀ orc, OracleCorrectAllK orc → (dynOrc F orc).SoundE)
+  → OracleCorrectAllK (b1FamK F)`, for any finder. An incomplete one leaves root sums, so more
+  `undecided`.
+- **B-S5d (decision 3):** `liKind (liNonLogK rootFinderQ T lc w) = liKind a` on regular non-log
+  `ℚ` towers, wherever today's `li` answers `some (a, [])`.
+- **B-S5e:** as amended 2026-12-01, with `rdeDynK rootFinderQ`.
+- **B-S7:** `(RunParamsE.dyn F).TotalE checkTowerS` for a complete `F`. Its `FQ k` form,
+  `dyn_total_FQ`, takes `RepLawful rep` through ADR 0059's R-S14 (proved from B-S7 in the draft).
+
+**Degenerate settings (machine-checked where noted; `Tests.lean`):**
+
+| setting | statement | result |
+|---|---|---|
+| `α = 0` | `b1CoreK`, E1b-S6 | `yes 0` (`z = 1`) (guard) |
+| no logs (`cs = []`, basis `[1]`, `s = 0`) | E1b-D7, E1b-S1/S2 | `α = 2·η` gives `yes 2`; `α = η/2` gives `no` (`m ∉ ℤ`) (guards) |
+| a rational non-integer log coefficient (`α = ½·Dx/x`) | E1b-S2, S5 | `no` (`z` would be `√x`) (guard) |
+| **a `K₀` log coefficient (`α = c₀·Dx/x` over `ℚ(c₀)`)**, and its honest twin (`Dx/x + 2`) | decision 1, (B) for `l ≠ 0` | `no`, and `yes 2` (guards). The `no` is the new mathematics: (B) at the `c₀` component has no solution |
+| a `K₀` constant `η` (`η = c₀`, `α = 2c₀`; `α = c₀/2`) | E1b-D7 | `yes 2`, and `no` (guards) |
+| `hco` over `FQ k` (the old form) | decision 1 | unsatisfiable (`hco_vacuous`, guard) |
+| an incomplete finder (the empty one) | E1b-S6, S7 | correctness holds for any finder (stated). Explicit logs are replaced by root sums, so `undecided` (by reading; a guard is for the build) |
+| an unlawful representative | B-S7's `FQ k` form | `RepLawful` assumed (as C-S2); soundness unaffected (ADR 0059 R-S6) |
+| the zero derivation | E1b-S6/S7 | the base stage uses `selfConst` and `dynR` as ADR 0059's Part P; the B1 questions are on `TowerK` with `d/dx` |
+| characteristic `p` | all | `CharZero K₀` throughout |
+
+**Questions for the lead (Q-E1b-1, Q-E1b-2):**
+- **Q-E1b-1, B-S5d by kind.** Kind agreement needs `liNonLogK rootFinderQ` to answer (not `fail`)
+  wherever today's `drvs combFam` answers. Today's `combFam` asks `expFam` first. Where only `expFam`
+  decides (`b1Fam` undecided, e.g. certificates with root sums of irrational residues), `b1FamK`
+  over `ℚ` is undecided too, and the kinds can differ (`fail` against `sol`/`no`).
+  - Options: (a) state B-S5d where today's `drvs b1Fam` (not `combFam`) answers; (b) keep it as
+    written and find out at the build whether any such call exists (a stop if one does).
+  - I recommend (a).
+- **Q-E1b-2, B-S5e's proof needs K1.** As amended (2026-12-01), B-S5e needs `rdeDynK` to *decide*
+  where today's does. That is `rdeE_ok`'s content, K1 over `K₀` at `ℚ`, so its proof lands in E1b-ii.
+  I recommend moving B-S5e's proof to E1b-ii; its text and body stay in E1b-i.
+
+**Estimates (new lines; moved text excluded):**
+
+| stage | content | lines | checkpoint | trigger |
+|---|---|---|---|---|
+| **E1b-i** | decision 1's amendment (50–100); `b1TargetK` with E1b-S1–S3 (400–750); `nthRootCK` with E1b-S4/S5 (250–500); `b1CoreK`, `b1AtK`, `integrateWithK`, `dynOrc`, `combFamK`, E1b-S6/S7 (450–850); `dynR` wiring and its guards (100–300); `rdeDynK`, `liNonLogK` bodies and B-S5d (by kind) (200–500); the statement check, its controls and tests (300–600) | **1,750–3,600** | 1,800 | **3,600** |
+| **E1b-ii** | K1 over `K₀` (`IsK₀LogForm`'s `.ld`, the run-level K1 over `drvsK`/`runXE`, the `expLogStageK` roots analogue; 1,800–3,600); `isK₀LogForm_not_c1` with the residue lemmas (180–350); B-S5e's proof (Q-E1b-2; 100–250); the statement check's additions and tests (200–400) | **2,280–4,600** | 2,300 | **4,600** |
+
+The total is 4,030–8,200, as scoped. E1b-i's estimate excludes B-S6 (decision 4, E2's).
