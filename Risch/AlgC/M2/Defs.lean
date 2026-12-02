@@ -1,6 +1,7 @@
 import Risch.AlgC.M1.PrimeB
 import Risch.G5.K.Defs
 import Risch.GC.Generic
+import Risch.NumField.RootModFast
 
 /-!
 # ADR 0058 part A, S3: route (a)'s definitions (Appendix A, signed off 2026-11-28)
@@ -37,6 +38,32 @@ def taylorExp (n d : ℕ) : ℕ := ((holoIdx n d).map Prod.snd).sum
 /-- `y` with `yⁿ = a` mod `p` exists (`a = num/den`, `p ∤ den`): K0-P3's predicate, decided. -/
 def powResMod (p n : ℕ) (a : ℚ) : Bool :=
   (List.range p).any fun y => decide (((y : ZMod p) ^ n * (a.den : ZMod p)) = (a.num : ZMod p))
+
+/-- `powResMod` by checked witnesses (`RootFast.fastAnyRoot` on `Xⁿ − num/den`; ADR 0058 B4, the
+lead 2026-12-01). Not signed text: the compiler uses it in place of `powResMod` through
+`powResMod_eq_fast`. -/
+def powResFast (p n : ℕ) (a : ℚ) : Bool :=
+  if h : p.Prime ∧ 1 ≤ n ∧ (a.den : ZMod p) ≠ 0 then
+    haveI : Fact p.Prime := ⟨h.1⟩
+    Risch.NumField.RootFast.fastAnyRoot
+      (-((a.num : ZMod p) / (a.den : ZMod p)) :: (List.replicate (n - 1) 0 ++ [1]))
+  else powResMod p n a
+
+/-- The scan and the fast path agree, so compiled code runs the fast one. -/
+@[csimp] theorem powResMod_eq_fast : @powResMod = @powResFast := by
+  funext p n a
+  unfold powResFast
+  split_ifs with h
+  · obtain ⟨hp, hn, hd⟩ := h
+    haveI : Fact p.Prime := ⟨hp⟩
+    rw [Risch.NumField.RootFast.fastAnyRoot_eq, Risch.NumField.RootFast.anyScan, powResMod]
+    congr 1
+    funext y
+    obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
+    rw [Nat.add_sub_cancel, Risch.NumField.RootFast.horner_monomial]
+    rw [Bool.eq_iff_iff, beq_iff_eq, decide_eq_true_iff, neg_add_eq_sub, sub_eq_zero,
+      eq_div_iff hd]
+  · rfl
 
 /-- **M2-D4 (new). A route (a) prime at `x₀`:** `goodRed5`; `a = T(x₀)` a `p`-unit with an `n`-th
 root mod `p` (so, with `p ≡ 1 (mod n)`, `Yⁿ − a` splits mod `p` and Hensel gives `y_A ∈ ℤ_pˣ`: a

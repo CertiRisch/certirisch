@@ -173,10 +173,34 @@ lemma redPoly_isCoprime_of_bezoutσ {u a v b : K[X]} (hu : QIntσ σ₀ u) (ha :
 
 end Sep
 
-/-- **M2-S23 (new; sweep: `polyInt_of_witBound` / `sepRed_of_sepBound` over `NF P`: `HintK` and `SepRedK` met by the run).** On a `SuppFacts` support over
-`NF P` of the base change of a `superM1` curve (review 2's M-1), past `boundNF`, every degree-1
-prime with `goodRed5K` meets both. -/
-theorem hint_sepRed_of_boundNF (P : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible P.poly)]
+/-- The first half of B3's M2-S23 proof (§11j): past `boundNF`, at a realized degree-1 prime, every
+polynomial of `polysNF` is integral. -/
+lemma polyIntK_of_boundNF (P : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible P.poly)]
+    {W : Type} (s : Risch.GC.K.WSuppK (NF P) W) (f : Poly (NF P))
+    (R : Risch.GC.K.DegOnePrime (NF P)) [Fact R.p.Prime] (σ : NF P →+* ℚ_[R.p]) (hR : R.Realizes σ)
+    (hp : boundNF P s f < R.p) : ∀ a ∈ polysNF s f, polyIntK R a = true := by
+  classical
+  set crds : NF P → List ℚ := fun x => (List.range P.d).map fun k =>
+    if h : k < P.d then x.coord ⟨k, h⟩ else 0 with hcrds
+  set Q : List ℚ := (List.range P.d).map (fun k => P.lowerCoeffNat k) ++
+    (polysNF s f).flatMap fun a => (List.range (a.natDegree + 1)).flatMap fun k => crds (a.coeff k) with hQ
+  have hpQ : ratBound Q < R.p := hp
+  have hint_q : ∀ q ∈ Q, pInt R.p q = true := fun q hq =>
+    pInt_of_lt R.p q (lt_of_le_of_lt (le_ratBound hq) hpQ)
+  have hPl : ∀ k < P.d, pInt R.p (P.lowerCoeffNat k) = true := fun k hk =>
+    hint_q _ (List.mem_append_left _ (List.mem_map.2 ⟨k, List.mem_range.2 hk, rfl⟩))
+  intro a ha
+  unfold polyIntK
+  simp only [List.all_eq_true, List.mem_range]
+  intro i hi
+  refine pIntK_of_coords R hR hPl _ fun j => hint_q _ (List.mem_append_right _ ?_)
+  refine List.mem_flatMap.2 ⟨a, ha, List.mem_flatMap.2 ⟨i, List.mem_range.2 hi, ?_⟩⟩
+  rw [hcrds]
+  exact List.mem_map.2 ⟨j, List.mem_range.2 j.2, by simp⟩
+
+/-- **M2-S23 (amended, §11j): `HintK` and `SepRedK` from the direct check.** M2-S23's binders, with
+`hp : boundNF P s f < R.p` replaced by `hck`. -/
+theorem hint_sepRed_of_checkNF (P : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible P.poly)]
     {W : Type} [Inhabited W] (S : IrrCertSystem (NF P) W) (C : Curve (NF P))
     [Fact (Irreducible C.toPolyK)] (C₀ : Curve) (hS : superM1 C₀ = true) (hC : C = C₀.baseChange (NF P))
     (f : Poly (NF P)) (hf : Risch.GC.K.superF C = some f)
@@ -184,32 +208,13 @@ theorem hint_sepRed_of_boundNF (P : CompPoly.Extension.ExtensionParams ℚ) [Fac
     (Bi : Risch.GC.OrderBasis (NF P)) (mci : Risch.GC.MaxCert (NF P))
     (s : Risch.GC.K.WSuppK (NF P) W) (hs : Risch.GC.K.SuppFacts S C B mc Bi mci s)
     (R : Risch.GC.K.DegOnePrime (NF P)) [Fact R.p.Prime] (σ : NF P →+* ℚ_[R.p]) (hR : R.Realizes σ)
-    (hp5 : Risch.GC.K.goodRed5K R C.n f gw = true) (hp : boundNF P s f < R.p) :
+    (hp5 : Risch.GC.K.goodRed5K R C.n f gw = true) (hck : checkNF R s f = true) :
     HintK R s ∧ SepRedK R σ s f := by
   classical
-  set crds : NF P → List ℚ := fun x => (List.range P.d).map fun k =>
-    if h : k < P.d then x.coord ⟨k, h⟩ else 0 with hcrds
   set Pp := piProdK s with hPp
   set bz := CPolynomial.normXgcd Pp (CPolynomial.derivative Pp) 0 with hbz
-  set polys : List (Poly (NF P)) := [Pp, bz.2.1, bz.2.2] ++ (s.fins.flatMap fun fw =>
-    let bz' := CPolynomial.normXgcd fw.π f 0
-    [fw.π, bz'.2.1, bz'.2.2] ++ fw.places.flatMap fun w => [w.μ, w.α, lget w.ys 0]) with hpolys
-  set Q : List ℚ := (List.range P.d).map (fun k => P.lowerCoeffNat k) ++
-    polys.flatMap fun a => (List.range (a.natDegree + 1)).flatMap fun k => crds (a.coeff k) with hQ
-  have hpQ : ratBound Q < R.p := hp
-  have hint_q : ∀ q ∈ Q, pInt R.p q = true := fun q hq =>
-    pInt_of_lt R.p q (lt_of_le_of_lt (le_ratBound hq) hpQ)
-  have hPl : ∀ k < P.d, pInt R.p (P.lowerCoeffNat k) = true := fun k hk =>
-    hint_q _ (List.mem_append_left _ (List.mem_map.2 ⟨k, List.mem_range.2 hk, rfl⟩))
-  have hpoly : ∀ a ∈ polys, polyIntK R a = true := by
-    intro a ha
-    unfold polyIntK
-    simp only [List.all_eq_true, List.mem_range]
-    intro i hi
-    refine pIntK_of_coords R hR hPl _ fun j => hint_q _ (List.mem_append_right _ ?_)
-    refine List.mem_flatMap.2 ⟨a, ha, List.mem_flatMap.2 ⟨i, List.mem_range.2 hi, ?_⟩⟩
-    rw [hcrds]
-    exact List.mem_map.2 ⟨j, List.mem_range.2 j.2, by simp⟩
+  set polys : List (Poly (NF P)) := polysNF s f with hpolys
+  have hpoly : ∀ a ∈ polys, polyIntK R a = true := List.all_eq_true.1 hck
   have hmemF : ∀ fw ∈ s.fins, ∀ a ∈ [fw.π, (CPolynomial.normXgcd fw.π f 0).2.1,
       (CPolynomial.normXgcd fw.π f 0).2.2], a ∈ polys := fun fw hfw a ha =>
     List.mem_append_right _ (List.mem_flatMap.2 ⟨fw, hfw, List.mem_append_left _ ha⟩)
@@ -254,10 +259,11 @@ theorem hint_sepRed_of_boundNF (P : CompPoly.Extension.ExtensionParams ℚ) [Fac
   have hbz' := congrArg CPolynomial.toPoly hbzP
   rw [CPolynomial.toPoly_add, CPolynomial.toPoly_mul, CPolynomial.toPoly_mul,
     CPolynomial.derivative_toPoly, CPolynomial.toPoly_one] at hbz'
-  have hPq : QIntσ σ (CPolynomial.toPoly Pp) := hq Pp (List.mem_append_left _ (by simp))
+  have hm0 : ∀ a ∈ [Pp, bz.2.1, bz.2.2], a ∈ polys := fun a ha => List.mem_append_left _ ha
+  have hPq : QIntσ σ (CPolynomial.toPoly Pp) := hq Pp (hm0 _ (by simp))
   refine ⟨fun fw hfw => hpoly _ (hmemF fw hfw _ (by simp)), ?_, fun fw hfw => ?_⟩
-  · have hm1 : bz.2.1 ∈ polys := List.mem_append_left _ (by simp)
-    have hm2 : bz.2.2 ∈ polys := List.mem_append_left _ (by simp)
+  · have hm1 : bz.2.1 ∈ polys := hm0 _ (by simp)
+    have hm2 : bz.2.2 ∈ polys := hm0 _ (by simp)
     have hc := redPoly_isCoprime_of_bezoutσ (hq _ hm1) hPq (hq _ hm2) (qInt_derivativeσ hPq) hbz'
     rw [redPoly_derivativeσ hPq] at hc
     exact hc
@@ -273,5 +279,21 @@ theorem hint_sepRed_of_boundNF (P : CompPoly.Extension.ExtensionParams ℚ) [Fac
         CPolynomial.toPoly_one] at hb
       exact redPoly_isCoprime_of_bezoutσ (hq _ (hmemF fw hfw _ (by simp))) hπq
         (hq _ (hmemF fw hfw _ (by simp))) hfq hb
+
+/-- **M2-S23 (B3's text; since §11j a corollary of the restated M2-S23 and the first half of B3's proof,
+kept as proved and pinned).** On a `SuppFacts` support over `NF P` of the base change of a `superM1`
+curve (review 2's M-1), past `boundNF`, every degree-1 prime with `goodRed5K` meets both. -/
+theorem hint_sepRed_of_boundNF (P : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible P.poly)]
+    {W : Type} [Inhabited W] (S : IrrCertSystem (NF P) W) (C : Curve (NF P))
+    [Fact (Irreducible C.toPolyK)] (C₀ : Curve) (hS : superM1 C₀ = true) (hC : C = C₀.baseChange (NF P))
+    (f : Poly (NF P)) (hf : Risch.GC.K.superF C = some f)
+    (gw : Risch.GC.K.GoodWK (NF P)) (B : Risch.GC.OrderBasis (NF P)) (mc : Risch.GC.MaxCert (NF P))
+    (Bi : Risch.GC.OrderBasis (NF P)) (mci : Risch.GC.MaxCert (NF P))
+    (s : Risch.GC.K.WSuppK (NF P) W) (hs : Risch.GC.K.SuppFacts S C B mc Bi mci s)
+    (R : Risch.GC.K.DegOnePrime (NF P)) [Fact R.p.Prime] (σ : NF P →+* ℚ_[R.p]) (hR : R.Realizes σ)
+    (hp5 : Risch.GC.K.goodRed5K R C.n f gw = true) (hp : boundNF P s f < R.p) :
+    HintK R s ∧ SepRedK R σ s f :=
+  hint_sepRed_of_checkNF P S C C₀ hS hC f hf gw B mc Bi mci s hs R σ hR hp5
+    (List.all_eq_true.2 (polyIntK_of_boundNF P s f R σ hR hp))
 
 end Risch.AlgC.M2

@@ -577,6 +577,13 @@ review, and include the results in the ADR:
    constant fields. ADR 0058 part A's confirmation found two statements
    false off their call sites that the checklist had passed (M-A1:
    `gcd(n, deg T) = 1`; M-A2: `K` algebraic over ℚ).
+   **Zero multipliers row** (lead, 2026-12-01), run mechanically on
+   every new or amended statement: every multiplier, scale or exponent
+   the statement quantifies over is tried at `0`, and either the
+   statement holds there or it gets the hypothesis that excludes it.
+   The lead's sign-off of an amendment includes this row. Why: ADR
+   0058's M2-S17 (signed off, v3 and §11i) was false at `mᵢ = 0`
+   (`Test/Adr58BB4S17Counter.lean`).
    Check each degenerate row against every stage statement's own
    hypotheses, not only against the run: a statement may assume fewer
    checks than the run performs (ADR 0032's GI-S6 omitted `checkHerm`

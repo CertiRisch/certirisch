@@ -6,7 +6,8 @@ import Risch.GC.K.G3a
 /-!
 # ADR 0058 part B, B3: M2-D21–D24 (signed texts, Appendix A, verbatim)
 
-`piProdK`, M2-D21 `HintK`, M2-D22 `SepRedK`, `clearExpK`, M2-D23 `precPK`, M2-D24 `boundNF`.
+`piProdK`, M2-D21 `HintK`, M2-D22 `SepRedK`, `clearExpK`, M2-D23 `precPK`, M2-D24 `boundNF` (since §11j in the
+existence proofs only), §11j's M2-D24a `polysNF` and M2-D24b `checkNF` (the run's direct check).
 -/
 
 set_option linter.unusedSectionVars false
@@ -67,6 +68,23 @@ def boundNF (P : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible P.po
     [fw.π, bz'.2.1, bz'.2.2] ++ fw.places.flatMap fun w => [w.μ, w.α, lget w.ys 0])
   ratBound ((List.range P.d).map (fun k => P.lowerCoeffNat k) ++
     polys.flatMap fun a => (List.range (a.natDegree + 1)).flatMap fun k => crds (a.coeff k))
+
+/-- **M2-D24a (new, §11j). The polynomials `HintK` and `SepRedK` read**: `Π π`, the Bézout pair of
+`Π π, (Π π)′`, and per fibre `π`, its Bézout pair with `f`, and each place's `μ`, `α`, `y₀` (the list
+`boundNF` reads, without `P`'s modulus). -/
+def polysNF {K : Type} [Field K] [DecidableEq K] {W : Type} (s : Risch.GC.K.WSuppK K W) (f : Poly K) :
+    List (Poly K) :=
+  let Pp := piProdK s
+  let bz := CPolynomial.normXgcd Pp (CPolynomial.derivative Pp) 0
+  [Pp, bz.2.1, bz.2.2] ++ (s.fins.flatMap fun fw =>
+    let bz' := CPolynomial.normXgcd fw.π f 0
+    [fw.π, bz'.2.1, bz'.2.2] ++ fw.places.flatMap fun w => [w.μ, w.α, lget w.ys 0])
+
+/-- **M2-D24b (new, §11j). The direct check at a degree-1 prime `R`**: every listed polynomial is
+`R`-integral. Computed from the support and `f` at the candidate prime (rule 9c). -/
+def checkNF {K : Type} [Field K] [DecidableEq K] {W : Type} (R : Risch.GC.K.DegOnePrime K)
+    (s : Risch.GC.K.WSuppK K W) (f : Poly K) : Bool :=
+  (polysNF s f).all (Risch.GC.K.polyIntK R)
 
 
 end Risch.AlgC.M2
