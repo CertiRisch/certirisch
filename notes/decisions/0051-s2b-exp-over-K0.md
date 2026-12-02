@@ -4014,3 +4014,26 @@ The tests are in `Tests.lean` § K1K, all passing (21.8 s). The negative control
 | K-9 | irregular tower | `hreg` is needed by the primitive-level descent: the top coefficient of `v` must be a constant, so in `K₀`. The probe's off-shape towers (`e^{log x}`, `e^{x+log(eˣ+1)}`) are rejected by `checkTowerS` | stated reason; the probe |
 | K-10 | degenerate witnesses: driver output `none`, or an empty `qs` | the statements are vacuous there (`∀ q ∈ []`). `param = none` is B-S7's other content | stated reason |
 | K-11 | `qOK` under an incomplete finder | `rowQ (RootFinder.empty ℚ) … = (2, true)` fails, so `qOK` detects a root sum or an `undecided` | negative control |
+
+#### 4. Blocker: `b1AtK_k0log`, as signed, depends on E2's soundness (2026-12-02; for the lead)
+
+**Built so far, with no `sorry`:** `Risch/S2b/K1/{Spec,Front,Param,Levels}.lean` (`97d6ba05`, `d1886fc3`).
+- The drivers' questions over `K₀`.
+- Regularity at a level: `hnc_of_regularK` and `not_radical_of_regular_expK`.
+- The front end's facts.
+- K1-L5 and K1-L6 over `K₀`.
+- The exp-level constant descent.
+- The log-level descent with `K₀` constants (`k0log_log_descent`).
+
+`drvsK_k0log` is unaffected by the blocker below. It waits only on the in-place generalization of `QLog/Param` and `QLog/Drv` (`alphaSD_k0log_model`, `coreG_qsK`, `viaWeak_qsK`, `paramPrimX0_qsK`).
+
+**The blocker.** The ℚ K1-B3 (`b1At_qlog`) goes through `integrateWith_qlog`. That lemma excludes the run's `no` on `η = Db`, a derivative, by soundness: `runUW_no` with `OracleCorrectAll`, together with `b1Below_correct`. Over `K₀` the same step needs two things:
+- `integrateWithK F (b1BelowK F j) T (T.D b)` is never `.no`. That needs `(RunParamsE.dynOrc F orc).SoundE` for a correct `orc`, which is E2's B-S6 (decision 4).
+- `b1BelowK` is correct, which is E1b-S7 `b1FamK_correct`. Decision 4 makes that conditional on the same `SoundE`.
+
+The signed `b1AtK_k0log (hF : F.Complete)` has no such hypothesis, so it cannot be proved in E1b-K as stated. B-S7 `dyn_total`, signed and unconditional, inherits the same dependency: its `rdeE_ok` needs B1 decided on every asked question. The proof also uses E1b-i items: E1b-S2 (`b1TargetK`'s `some`), E1b-S4 (`nthRootCK_sound`) and E1b-S7.
+
+**Options:**
+- **(a), recommended.** Give `b1AtK_k0log` the hypothesis decision 4 gives `b1FamK_correct`: `hS : ∀ orc, OracleCorrectAllK orc → (RunParamsE.dynOrc F orc).SoundE.{0} checkTowerS`. Give B-S7 `dyn_total` the same `hS`. E2 discharges `hS` once. B1's spec items E1b-S2, S4 and S7 move into E1b-K ahead of the joint induction. This moves lines between stages and changes no estimate total.
+- **(b)** Keep both texts and reorder: E2's B-S6 for `dynOrc` comes before E1b-K's B1 part.
+- **(c)** Avoid soundness: prove directly that the run on a `K₀`-log-form input never answers `no`, which is a completeness argument for every stage. This is new mathematics, not estimated, and likely larger than (a) or (b).
