@@ -15,6 +15,11 @@ src = {f: open(f"{W}/Risch/S2b/{f}.lean").read() for f in ["Run", "OfQ", "Ops", 
 src["Exec"] = open(f"{W}/Risch/P11b/Exec.lean").read()
 E1 = W + "/notes/decisions/0051-draft/v3.4/E1.lean"  # stage S2b-E1's statements
 e1 = open(E1).read()
+# S2b-E1b decision 1 (the lead, 2026-12-02): `hco` restricted to the logs' coefficients in four of E1's
+# theorems; their signed text is now the E1b draft's
+E1B = W + "/notes/decisions/0051-draft/e1b/Draft.lean"
+e1b = open(E1B).read()
+E1B_AMENDED = {"sumLogsK_split", "b1_systemK_suff", "b1_systemK_m_unique", "b1_systemK"}
 a55 = open(W + "/Test/Adr55Statements.lean").read()
 
 def block(text, kw, name):
@@ -109,7 +114,7 @@ PROOF = {"NoPosIntRootEvK.sound": "_root_.Risch.S2b.NoPosIntRootEvK.sound ι e h
          # S2b-E1: data arguments of one type (`vη`, `vα`) that `apply` cannot infer
          "b1_systemK_r_unique": "_root_.Risch.S2b.b1_systemK_r_unique T hT γ hγ co vη vα Lη Lα m r r' "
                                 "hA hA' hB hB'",
-         "b1_systemK_m_unique": "_root_.Risch.S2b.b1_systemK_m_unique T γ hγ0 co hco η vη vα Lη Lα hLη "
+         "b1_systemK_m_unique": "_root_.Risch.S2b.b1_systemK_m_unique T γ hγ0 co η vη vα Lη Lα hco hLη "
                                 "hη hηr m m' r r' hA hA' hB hB'"}
 orig = lambda n: n.replace("_root_.", "") if n.startswith("_root_.") else "Risch.S2b." + n
 
@@ -198,7 +203,10 @@ E1_COMMENT = '''
 /-! Stage S2b-E1 (the lead's decision (R3), 2026-12-01): limited integration on non-log towers generic
 in the oracle (`liNonLogOrcK`, with `paramPrimXK`), and the B1 system over `K₀` (necessity by
 `cc_tower` with a general `γ`, sufficiency, the uniqueness of `m` and `r`, `w_linIndep`). The
-theorems' text is `notes/decisions/0051-draft/v3.4/E1.lean`, signed off at E1's gate. -/
+theorems' text is `notes/decisions/0051-draft/v3.4/E1.lean`, signed off at E1's gate; four of them
+(`sumLogsK_split`, `b1_systemK_suff`, `b1_systemK_m_unique`, `b1_systemK`) as amended by S2b-E1b's
+decision 1 (`hco` on the logs' coefficients; the lead, 2026-12-02), from
+`notes/decisions/0051-draft/e1b/Draft.lean`. -/
 '''
 E1_DEFS = [  # (file, kw, name, copy name, section variables, pin, original name)
     ("B1System", "def", "sumLogsK", "sumLogsK_C", VK, "rfl", "Risch.S2b.sumLogsK"),
@@ -222,7 +230,7 @@ for f, kw, name, cname, vars, pin, o in E1_DEFS:
     sec = f"D_{cname}"
     out.append(f"\nsection {sec}\n{vline(vars)}{b}\nexample : @S2bStatements.{cname} = @{o} := rfl\nend {sec}\n")
 for name, vars in E1_THMS:
-    s = stmt(e1, name)
+    s = stmt(e1b if name in E1B_AMENDED else e1, name)
     sec = f"T_{name.replace('.', '_')}"
     pf = PROOF.get(name, f"by\n  first | (apply _root_.Risch.S2b.{name} <;> assumption) | exact _root_.Risch.S2b.{name}")
     out.append(f"\nsection {sec}\n{vline(vars)}{s} :=\n  {pf}\n"

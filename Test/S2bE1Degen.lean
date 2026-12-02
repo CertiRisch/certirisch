@@ -33,6 +33,9 @@ abbrev X : LvlK ℚ 0 := LvlK.x 0
 def γ1 : Fin 1 → ℚ := ![1]
 def co1 : ℚ → Fin 1 → ℚ := fun c _ => c
 theorem hco1 : ∀ c : ℚ, c = ∑ l, (co1 c l : ℚ) * γ1 l := by intro c; simp [co1, γ1]
+/-- The restricted `hco` (S2b-E1b decision 1) on any log list. -/
+theorem hco1' (ls : List (ℚ × LvlK ℚ 0)) : ∀ p ∈ ls, p.1 = ∑ l, (co1 p.1 l : ℚ) * γ1 l :=
+  fun p _ => hco1 p.1
 theorem hγ1 : LinearIndependent ℚ γ1 := LinearIndependent.of_subsingleton 0 (by simp [γ1])
 
 theorem hX : X ≠ 0 := LvlK.x_ne_zero 0
@@ -41,7 +44,7 @@ theorem hX : X ≠ 0 := LvlK.x_ne_zero 0
 
 -- sufficiency: empty logs, `vη = vα = 0`, `z = 1`, `r = 0`: the conclusion `0 = 0·0 + D1/1`
 example : (0 : LvlK ℚ 0) = ((0 : ℤ) : LvlK ℚ 0) * 0 + B.D 1 / 1 :=
-  b1_systemK_suff B γ1 rfl co1 hco1 0 0 0 0 [] [] (by simp [sumLogsK]) (by simp [sumLogsK]) 0 0 1
+  b1_systemK_suff B γ1 rfl co1 0 0 0 0 [] [] (hco1' _) (by simp [sumLogsK]) (by simp [sumLogsK]) 0 0 1
     (by simp [combQK]) (fun l hl => absurd (Fin.fin_one_eq_zero l) hl) (by simp [compLogs, combQK])
 
 -- necessity: `α = Dx/x` (`Lα = [(1, x)]`), `η = 1 = Dx`, `m = 0`, `z = x`: the hypotheses hold and
@@ -52,8 +55,8 @@ example : ∃ r : Fin 1 → Fin 0 → ℚ,
       compLogs B co1 l [(1, X)] - ((0 : ℤ) : LvlK ℚ 0) * compLogs B co1 l [] + combQK (r l) B.w = 0) ∧
     compLogs B co1 0 [(1, X)] - ((0 : ℤ) : LvlK ℚ 0) * compLogs B co1 0 [] + combQK (r 0) B.w =
       B.D X / X :=
-  b1_systemK B IsRegularTowerK.base γ1 hγ1 rfl co1 hco1 (B.D X) (B.D X / X) X 0 [] [(1, X)]
-    (by simp) (by simp [hX]) (by simp [sumLogsK]) (by simp [sumLogsK, LvlK.cst])
+  b1_systemK B IsRegularTowerK.base γ1 hγ1 rfl co1 (B.D X) (B.D X / X) X 0 [] [(1, X)]
+    (hco1' _) (by simp) (by simp [hX]) (by simp [sumLogsK]) (by simp [sumLogsK, LvlK.cst])
     0 X hX (by simp)
 
 /-! ## `η = 0` and `hηr` -/
@@ -95,11 +98,11 @@ example : ¬ LinearIndependent ℚ ![(0 : ℚ)] := fun h => h.ne_zero 0 (by simp
 -- `sumLogsK_split` and sufficiency on `[(1, x), (1, x)]` (`α = 2·Dx/x`, `m = 0`, `z = x²`)
 example : sumLogsK B [((1 : ℚ), X), (1, X)] =
     ∑ l, LvlK.cst 0 (γ1 l) * compLogs B co1 l [((1 : ℚ), X), (1, X)] :=
-  sumLogsK_split B γ1 co1 hco1 _
+  sumLogsK_split B γ1 co1 _ (hco1' _)
 
 example : B.D 0 + sumLogsK B [((1 : ℚ), X), (1, X)] =
     ((0 : ℤ) : LvlK ℚ 0) * 0 + B.D (X ^ 2) / X ^ 2 := by
-  refine b1_systemK_suff B γ1 rfl co1 hco1 0 _ 0 0 [] [((1 : ℚ), X), (1, X)] (by simp [sumLogsK])
+  refine b1_systemK_suff B γ1 rfl co1 0 _ 0 0 [] [((1 : ℚ), X), (1, X)] (hco1' _) (by simp [sumLogsK])
     rfl 0 0 (X ^ 2) (by simp [combQK]) (fun l hl => absurd (Fin.fin_one_eq_zero l) hl) ?_
   simp only [compLogs, co1, combQK, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil]
   have hD : B.D (X ^ 2) / X ^ 2 = 2 * (B.D X / X) := by

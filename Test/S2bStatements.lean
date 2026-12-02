@@ -757,7 +757,10 @@ end T_ExpOps_span_lawful
 /-! Stage S2b-E1 (the lead's decision (R3), 2026-12-01): limited integration on non-log towers generic
 in the oracle (`liNonLogOrcK`, with `paramPrimXK`), and the B1 system over `K₀` (necessity by
 `cc_tower` with a general `γ`, sufficiency, the uniqueness of `m` and `r`, `w_linIndep`). The
-theorems' text is `notes/decisions/0051-draft/v3.4/E1.lean`, signed off at E1's gate. -/
+theorems' text is `notes/decisions/0051-draft/v3.4/E1.lean`, signed off at E1's gate; four of them
+(`sumLogsK_split`, `b1_systemK_suff`, `b1_systemK_m_unique`, `b1_systemK`) as amended by S2b-E1b's
+decision 1 (`hco` on the logs' coefficients; the lead, 2026-12-02), from
+`notes/decisions/0051-draft/e1b/Draft.lean`. -/
 
 section D_sumLogsK_C
 variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
@@ -805,7 +808,7 @@ end D_paramPrimXK_C
 section T_sumLogsK_split
 variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
 theorem sumLogsK_split {n s : ℕ} (T : TowerK K n) (γ : Fin s → K) (co : K → Fin s → ℚ)
-    (hco : ∀ c, c = ∑ l, (co c l : K) * γ l) (ls : List (K × LvlK K n)) :
+    (ls : List (K × LvlK K n)) (hco : ∀ p ∈ ls, p.1 = ∑ l, (co p.1 l : K) * γ l) :
     sumLogsK T ls = ∑ l, LvlK.cst n (γ l) * compLogs T co l ls :=
   by
   first | (apply _root_.Risch.S2b.sumLogsK_split <;> assumption) | exact _root_.Risch.S2b.sumLogsK_split
@@ -827,8 +830,8 @@ section T_b1_systemK_suff
 variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
 theorem b1_systemK_suff {n s : ℕ} (T : TowerK K n)
     (γ : Fin (s + 1) → K) (hγ0 : γ 0 = 1) (co : K → Fin (s + 1) → ℚ)
-    (hco : ∀ c, c = ∑ l, (co c l : K) * γ l)
     (η α vη vα : LvlK K n) (Lη Lα : List (K × LvlK K n))
+    (hco : ∀ p ∈ Lη ++ Lα, p.1 = ∑ l, (co p.1 l : K) * γ l)
     (hη : η = T.D vη + sumLogsK T Lη) (hα : α = T.D vα + sumLogsK T Lα)
     (m : ℤ) (r : Fin (s + 1) → Fin n → ℚ) (z : LvlK K n)
     (hA : T.D vα - (m : LvlK K n) * T.D vη = ∑ l, LvlK.cst n (γ l) * combQK (r l) T.w)
@@ -864,8 +867,8 @@ section T_b1_systemK_m_unique
 variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
 theorem b1_systemK_m_unique {n s : ℕ} (T : TowerK K n)
     (γ : Fin (s + 1) → K) (hγ0 : γ 0 = 1) (co : K → Fin (s + 1) → ℚ)
-    (hco : ∀ c, c = ∑ l, (co c l : K) * γ l)
-    (η vη vα : LvlK K n) (Lη Lα : List (K × LvlK K n)) (hLη : ∀ p ∈ Lη, p.2 ≠ 0)
+    (η vη vα : LvlK K n) (Lη Lα : List (K × LvlK K n))
+    (hco : ∀ p ∈ Lη ++ Lα, p.1 = ∑ l, (co p.1 l : K) * γ l) (hLη : ∀ p ∈ Lη, p.2 ≠ 0)
     (hη : η = T.D vη + sumLogsK T Lη)
     (hηr : letI : Differential (LvlK K n) := ⟨T.D⟩; ¬ IsLogDerivRadical η)
     (m m' : ℚ) (r r' : Fin (s + 1) → Fin n → ℚ)
@@ -876,7 +879,7 @@ theorem b1_systemK_m_unique {n s : ℕ} (T : TowerK K n)
     (hB' : ∀ l : Fin (s + 1), l ≠ 0 →
       compLogs T co l Lα - (m' : LvlK K n) * compLogs T co l Lη + combQK (r' l) T.w = 0) :
     m = m' :=
-  _root_.Risch.S2b.b1_systemK_m_unique T γ hγ0 co hco η vη vα Lη Lα hLη hη hηr m m' r r' hA hA' hB hB'
+  _root_.Risch.S2b.b1_systemK_m_unique T γ hγ0 co η vη vα Lη Lα hco hLη hη hηr m m' r r' hA hA' hB hB'
 example : type_of% @S2bStatements.b1_systemK_m_unique = type_of% @_root_.Risch.S2b.b1_systemK_m_unique := rfl
 #same_binders S2bStatements.b1_systemK_m_unique Risch.S2b.b1_systemK_m_unique
 end T_b1_systemK_m_unique
@@ -886,8 +889,8 @@ variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
 theorem b1_systemK {n s : ℕ} (T : TowerK K n) (hT : IsRegularTowerK T)
     (γ : Fin (s + 1) → K) (hγ : LinearIndependent ℚ γ) (hγ0 : γ 0 = 1)
     (co : K → Fin (s + 1) → ℚ)
-    (hco : ∀ c, c = ∑ l, (co c l : K) * γ l)
     (η α vη vα : LvlK K n) (Lη Lα : List (K × LvlK K n))
+    (hco : ∀ p ∈ Lη ++ Lα, p.1 = ∑ l, (co p.1 l : K) * γ l)
     (hLη : ∀ p ∈ Lη, p.2 ≠ 0) (hLα : ∀ p ∈ Lα, p.2 ≠ 0)
     (hη : η = T.D vη + sumLogsK T Lη) (hα : α = T.D vα + sumLogsK T Lα)
     (m : ℤ) (z : LvlK K n) (hz : z ≠ 0) (hsol : α = (m : LvlK K n) * η + T.D z / z) :

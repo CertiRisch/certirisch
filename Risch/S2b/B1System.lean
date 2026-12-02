@@ -53,14 +53,15 @@ theorem compLogs_eq {n s : ℕ} (T : TowerK K n) (co : K → Fin s → ℚ) (l :
 
 /-- **`sumLogsK` splits along `γ`.** -/
 theorem sumLogsK_split {n s : ℕ} (T : TowerK K n) (γ : Fin s → K) (co : K → Fin s → ℚ)
-    (hco : ∀ c, c = ∑ l, (co c l : K) * γ l) (ls : List (K × LvlK K n)) :
+    (ls : List (K × LvlK K n)) (hco : ∀ p ∈ ls, p.1 = ∑ l, (co p.1 l : K) * γ l) :
     sumLogsK T ls = ∑ l, LvlK.cst n (γ l) * compLogs T co l ls := by
   induction ls with
   | nil => simp [sumLogsK, compLogs]
   | cons p ls ih =>
+    have ih := ih (fun q hq => hco q (List.mem_cons_of_mem _ hq))
     simp only [sumLogsK, compLogs, List.map_cons, List.sum_cons] at ih ⊢
     rw [ih]
-    conv_lhs => rw [hco p.1]
+    conv_lhs => rw [hco p List.mem_cons_self]
     rw [map_sum, Finset.sum_mul, ← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun l _ => ?_
     rw [map_mul, map_ratCast]
@@ -178,8 +179,8 @@ theorem w_linIndep : ∀ {n : ℕ} (T : TowerK K n), IsRegularTowerK T → ∀ q
 /-- **B1 over `K₀`, sufficiency** (algebra): (A), (B) and (C) solve `α = m·η + Dz/z`. -/
 theorem b1_systemK_suff {n s : ℕ} (T : TowerK K n)
     (γ : Fin (s + 1) → K) (hγ0 : γ 0 = 1) (co : K → Fin (s + 1) → ℚ)
-    (hco : ∀ c, c = ∑ l, (co c l : K) * γ l)
     (η α vη vα : LvlK K n) (Lη Lα : List (K × LvlK K n))
+    (hco : ∀ p ∈ Lη ++ Lα, p.1 = ∑ l, (co p.1 l : K) * γ l)
     (hη : η = T.D vη + sumLogsK T Lη) (hα : α = T.D vα + sumLogsK T Lα)
     (m : ℤ) (r : Fin (s + 1) → Fin n → ℚ) (z : LvlK K n)
     (hA : T.D vα - (m : LvlK K n) * T.D vη = ∑ l, LvlK.cst n (γ l) * combQK (r l) T.w)
@@ -187,12 +188,14 @@ theorem b1_systemK_suff {n s : ℕ} (T : TowerK K n)
       compLogs T co l Lα - (m : LvlK K n) * compLogs T co l Lη + combQK (r l) T.w = 0)
     (hC : compLogs T co 0 Lα - (m : LvlK K n) * compLogs T co 0 Lη + combQK (r 0) T.w = T.D z / z) :
     α = (m : LvlK K n) * η + T.D z / z := by
-  have hs : ∀ ls, sumLogsK T ls = ∑ l, LvlK.cst n (γ l) * compLogs T co l ls :=
-    sumLogsK_split T γ co hco
+  have hs : ∀ ls, (∀ p ∈ ls, p ∈ Lη ++ Lα) → sumLogsK T ls = ∑ l, LvlK.cst n (γ l) * compLogs T co l ls :=
+    fun ls hls => sumLogsK_split T γ co ls fun p hp => hco p (hls p hp)
+  have hsα := hs Lα fun p hp => List.mem_append_right _ hp
+  have hsη := hs Lη fun p hp => List.mem_append_left _ hp
   have key : α - (m : LvlK K n) * η =
       ∑ l, LvlK.cst n (γ l) * (compLogs T co l Lα - (m : LvlK K n) * compLogs T co l Lη +
         combQK (r l) T.w) := by
-    rw [hα, hη, hs, hs]
+    rw [hα, hη, hsα, hsη]
     have : T.D vα + ∑ l, LvlK.cst n (γ l) * compLogs T co l Lα -
         (m : LvlK K n) * (T.D vη + ∑ l, LvlK.cst n (γ l) * compLogs T co l Lη) =
         (T.D vα - (m : LvlK K n) * T.D vη) +
@@ -265,8 +268,8 @@ theorem ratLogsK_rad {n : ℕ} (T : TowerK K n) (c : Fin n → ℚ) :
 `η` a rational combination of log-derivatives. -/
 theorem b1_systemK_m_unique {n s : ℕ} (T : TowerK K n)
     (γ : Fin (s + 1) → K) (hγ0 : γ 0 = 1) (co : K → Fin (s + 1) → ℚ)
-    (hco : ∀ c, c = ∑ l, (co c l : K) * γ l)
-    (η vη vα : LvlK K n) (Lη Lα : List (K × LvlK K n)) (hLη : ∀ p ∈ Lη, p.2 ≠ 0)
+    (η vη vα : LvlK K n) (Lη Lα : List (K × LvlK K n))
+    (hco : ∀ p ∈ Lη ++ Lα, p.1 = ∑ l, (co p.1 l : K) * γ l) (hLη : ∀ p ∈ Lη, p.2 ≠ 0)
     (hη : η = T.D vη + sumLogsK T Lη)
     (hηr : letI : Differential (LvlK K n) := ⟨T.D⟩; ¬ IsLogDerivRadical η)
     (m m' : ℚ) (r r' : Fin (s + 1) → Fin n → ℚ)
@@ -299,7 +302,7 @@ theorem b1_systemK_m_unique {n s : ℕ} (T : TowerK K n)
     exact Finset.sum_congr rfl fun l _ => by rw [← hsub]; ring
   -- `Δ·η = Δ·compLogs₀(Lη) − Σ (Δr₀)ᵢ wᵢ`
   have hηΔ : Δ * η = Δ * compLogs T co 0 Lη - combQK (r 0 - r' 0) T.w := by
-    rw [hη, sumLogsK_split T γ co hco, mul_add, Finset.mul_sum, Fin.sum_univ_succ, hγ0, map_one,
+    rw [hη, sumLogsK_split T γ co Lη fun p hp => hco p (List.mem_append_left _ hp), mul_add, Finset.mul_sum, Fin.sum_univ_succ, hγ0, map_one,
       one_mul]
     have h1 : ∑ i : Fin s, Δ * (LvlK.cst n (γ i.succ) * compLogs T co i.succ Lη) =
         ∑ i : Fin s, LvlK.cst n (γ i.succ) * combQK (r i.succ - r' i.succ) T.w :=
@@ -366,8 +369,8 @@ theorem ratLogsK_b1P {n s : ℕ} (T : TowerK K n) (co : K → Fin (s + 1) → �
 theorem b1_systemK {n s : ℕ} (T : TowerK K n) (hT : IsRegularTowerK T)
     (γ : Fin (s + 1) → K) (hγ : LinearIndependent ℚ γ) (hγ0 : γ 0 = 1)
     (co : K → Fin (s + 1) → ℚ)
-    (hco : ∀ c, c = ∑ l, (co c l : K) * γ l)
     (η α vη vα : LvlK K n) (Lη Lα : List (K × LvlK K n))
+    (hco : ∀ p ∈ Lη ++ Lα, p.1 = ∑ l, (co p.1 l : K) * γ l)
     (hLη : ∀ p ∈ Lη, p.2 ≠ 0) (hLα : ∀ p ∈ Lα, p.2 ≠ 0)
     (hη : η = T.D vη + sumLogsK T Lη) (hα : α = T.D vα + sumLogsK T Lα)
     (m : ℤ) (z : LvlK K n) (hz : z ≠ 0) (hsol : α = (m : LvlK K n) * η + T.D z / z) :
@@ -384,13 +387,14 @@ theorem b1_systemK {n s : ℕ} (T : TowerK K n) (hT : IsRegularTowerK T)
   have hDv : T.D v = T.D vα - (m : LvlK K n) * T.D vη := by
     rw [hv, map_sub, Derivation.leibniz, hDm, smul_zero, add_zero, smul_eq_mul]
   -- `Dv = Σ_l γ_l·ratLogs(P_l)`
-  have hsplit := sumLogsK_split T γ co hco
+  have hsα := sumLogsK_split T γ co Lα fun p hp => hco p (List.mem_append_right _ hp)
+  have hsη := sumLogsK_split T γ co Lη fun p hp => hco p (List.mem_append_left _ hp)
   have hDvP : T.D v = ∑ l, LvlK.cst n (γ l) * ratLogsK T (b1P co Lη Lα m z l) := by
     simp only [ratLogsK_b1P, mul_sub, Finset.sum_sub_distrib, mul_ite, mul_zero,
       Finset.sum_ite_eq', Finset.mem_univ, ite_true, hγ0, map_one, one_mul]
     rw [hDv]
     have h1 : α - (m : LvlK K n) * η = T.D z / z := by rw [hsol]; ring
-    rw [hα, hη, hsplit, hsplit] at h1
+    rw [hα, hη, hsα, hsη] at h1
     have hm' : ∑ x, LvlK.cst n (γ x) * ((m : LvlK K n) * compLogs T co x Lη) =
         (m : LvlK K n) * ∑ x, LvlK.cst n (γ x) * compLogs T co x Lη := by
       rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun _ _ => by ring
