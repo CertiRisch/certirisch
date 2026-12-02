@@ -351,6 +351,9 @@ def expectedBinders : List (Name × String) := [
   (`Risch.AlgC.M2.hge_infK, "σ"),
   (`Risch.AlgC.M2.hge_offK, "σ"),
   (`Risch.AlgC.M2.hint_sepRed_of_boundNF, "σ"),
+  -- B4/B5 (§11j; signed off by the lead, 2026-12-02): beside hint_sepRed_of_boundNF
+  (`Risch.AlgC.M2.hint_sepRed_of_checkNF, "σ"),
+  (`Risch.AlgC.M2.polyIntK_of_boundNF, "σ"),
   (`Risch.AlgC.M2.hroots_unramK, "σ"),
   (`Risch.AlgC.M2.isIntegral_eval_redσ, "σ"),
   (`Risch.AlgC.M2.isIntegral_of_mem_roots_redσ, "σ"),
@@ -500,6 +503,7 @@ def expectedBinders : List (Name × String) := [
   -- closed field, ρ between residue fields, coefficient maps out of ℚ, Algebra instances)
   (`Risch.AlgC.M2.b3_eval₂_mapP, "G"),
   (`Risch.AlgC.M2.b3_fin, "σ"),
+  (`Risch.AlgC.M2.b3_fin_sets, "σ"), -- B5 (signed off by the lead, 2026-12-02)
   (`Risch.AlgC.M2.b3_inf, "σ"),
   (`Risch.AlgC.M2.b3_redDivσ_divBC, "σ"),
   (`Risch.AlgC.M2.b3_redPolyσ_mapP, "σ"),

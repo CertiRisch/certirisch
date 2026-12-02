@@ -1,0 +1,56 @@
+{
+ "draft": [
+  "../wt-adr58b5/Risch/AlgC/M2/RB/Run2.lean"
+ ],
+ "tests": [
+  "../wt-adr58b5/Test/Adr58BB5Unreduced.lean"
+ ],
+ "helpers": [
+  "factResField",
+  "primeOfRB_first",
+  "primeOfRB_primeRunRB",
+  "exists_offset"
+ ],
+ "equivalent": {
+  "B1": "equivalent at rbBranch2's only call site (resBranch2 inp (red inp), so J = red inp): resFactors x reads only red x (factorQ (resPoly (upper (red x)))), and red is idempotent (red_red), so resFactors J = resFactors inp",
+  "B2": "equivalent at rbBranch2's only call site (resBranch2 inp (red inp), so J = red inp): resFactors x reads only red x (factorQ (resPoly (upper (red x)))), and red is idempotent (red_red), so resFactors J = resFactors inp",
+  "B3": "equivalent at rbBranch2's only call site (resBranch2 inp (red inp), so J = red inp): resFactors x reads only red x (factorQ (resPoly (upper (red x)))), and red is idempotent (red_red), so resFactors J = resFactors inp; logBlocks reads its input only through resFactors (LogDefs.lean)"
+ },
+ "mutants": [
+  {
+   "name": "B1 §11l's old body: psiOf on inp's factors",
+   "old": "      match psiOf F2 (resFactors J) with",
+   "new": "      match psiOf F2 (resFactors inp) with"
+  },
+  {
+   "name": "B2 §11l's old body: the factor range over inp",
+   "old": "        let outs := (List.range (resFactors J).length).map (rbAt J h f hf)",
+   "new": "        let outs := (List.range (resFactors inp).length).map (rbAt J h f hf)"
+  },
+  {
+   "name": "B3 §11l's old body: logBlocks on inp",
+   "old": "          let lb := logBlocks J cs",
+   "new": "          let lb := logBlocks inp cs"
+  },
+  {
+   "name": "B4 the remainder on inp",
+   "old": "solveRest2 inp (remIn J (bReduce (remBlocks J lb)))",
+   "new": "solveRest2 inp (remIn J (bReduce (remBlocks inp lb)))"
+  },
+  {
+   "name": "B5 notPrin refused instead of notElementary",
+   "old": "isNotPrin then .notElementary",
+   "new": "isNotPrin then .refused .outOfScope"
+  },
+  {
+   "name": "B6 every factor treated as noOrder",
+   "old": "if outs.any RBOut.isNoOrder then .refused",
+   "new": "if true then .refused"
+  },
+  {
+   "name": "B7 the ratPart2 blocks dropped",
+   "old": "((ratPart2 J).2 ++ lb)",
+   "new": "lb"
+  }
+ ]
+}

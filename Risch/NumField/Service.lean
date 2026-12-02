@@ -1,5 +1,6 @@
 import Risch.G5.K.ServiceQ
 import Risch.NumField.Field
+import Risch.NumField.RootModFast
 
 /-!
 # ADR 0058 part A, S1: `NF P`'s degree-1-prime service (ADR 0057 Appendix D.1, K0-R8)
@@ -40,6 +41,16 @@ def derivMod (p : ℕ) (cs : List (ZMod p)) : List (ZMod p) :=
 def simpleRootMod (p : ℕ) : Option ℕ :=
   (List.range p).find? fun r =>
     evalMod p (nfCoeffsMod P p) r == 0 && evalMod p (derivMod p (nfCoeffsMod P p)) r != 0
+
+/-- `simpleRootMod` by checked witnesses (`RootFast.fastAny`; ADR 0058 B4, the lead 2026-12-01). Not
+signed text: the compiler uses it in place of `simpleRootMod` through `simpleRootMod_eq_fast`. -/
+def simpleRootModFast (p : ℕ) : Option ℕ :=
+  Risch.NumField.RootFast.fastAny p (nfCoeffsMod P p) (derivMod p (nfCoeffsMod P p))
+
+/-- The scan and the fast path agree (`RootFast.fastAny_eq`), so compiled code runs the fast one. -/
+@[csimp] theorem simpleRootMod_eq_fast : @simpleRootMod = @simpleRootModFast := by
+  funext P p
+  exact (Risch.NumField.RootFast.fastAny_eq p _ _).symm
 
 /-- `p` is a service prime for `n`: prime, `≡ 1 (mod max n 1)`, prime to `P.lower`'s denominators,
 with a simple root of `P` mod `p`. -/

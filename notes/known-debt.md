@@ -297,6 +297,25 @@ entry.
   branch is impractical past genus about 11.** The residue-free branch never calls `basePt`. Fix:
   entry 19.
 
+
+## 15b. The order search blows up on large coprime multiplicities (cost, not correctness; beside 15)
+
+- **What:** `ordRedK`'s `𝔽_p` system (`ordUnknowns`, `rowsAll`, `kernelF`) grows with the divisor's
+  multiplicities. On corpus entry 1.1.3.4:423, the R-B coordinate `k = 4` has multiplicities `±972`
+  (`Kᵢ = ℚ[z]/(z⁶ + 1/314928)`: the residues are small multiples of `z`, so their `z⁴` coordinate in the
+  power basis is large): 3,888 unknowns at `N = 1`, 11,664 at `N = 3` (other coordinates ≤ 24), and the
+  compiled search did not answer in 54 min (B4's T11 measurement, 2026-12-01). `supportNK` at `precNK` and
+  `prinOfK` scale the same way. Dividing a coordinate's multiplicities by their gcd (B4, the lead's (a))
+  removes a common factor, but a coordinate whose multiplicities are large and coprime still blows up.
+- **Where:** `Risch/AlgC/M2/RB/OrdK.lean` (`ordRedK`) over `Risch/AlgC/M1/OrdRedComp.lean`; the
+  coordinates are `resDivNF`'s (`Risch/AlgC/M2/RB/ResDivK.lean`, `crdK` in the power basis of `NF P`).
+- **Why it is debt:** the answers stay correct (soundness does not read the size), but the run can fail
+  to finish on an entry it should answer. Like 15, a cost of the order search.
+- **Suggested fix (the lead, 2026-12-01):** read the residue divisors in coordinates of a basis adapted to
+  `V` (the ℚ-span of the residues) instead of `Kᵢ`'s power basis (option (c) of B4's T11 report), so that
+  the multiplicities are those of the residues' own coordinates. An amendment of M2-D9 and the texts
+  reading its coordinates (M2-S19K, M2-S17).
+- **Found by:** ADR 0058 part B, B4's compiled T11 measurement (2026-12-01).
 ## 16. `res_up_zero` copies the `hU` half of `res_zero_of_roots` (about 40 lines)
 
 - **What:** M1g-b's `res_up_zero` (the `y^{≥1}` part has no residue when `resPoly (upper J)`'s root

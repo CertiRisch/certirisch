@@ -339,16 +339,22 @@ local notation "WQ" => (IrrCert × Option Risch.NumField.ZCert)
 
 set_option synthInstance.maxHeartbeats 200000 in
 set_option maxHeartbeats 1000000 in
-/-- **A finite place.** Every place of the base change over a finite place `P` of `C` has index 1,
-and the points over `P` are the disjoint union of the points over the places above it. -/
-theorem b3_fin (hK : Algebra.IsAlgebraic ℚ K) (S : IrrCertSystem K W) (Fs : FactorSystem K)
+/-- **A finite place, the sets** (`b3_fin`'s content; ADR 0058 part B, B5, reads it for M2-S7Kb).
+Every place of the base change over a finite place `P` of `C` has index 1, and the points over `P`
+(finitely many) are the disjoint union of the points over the places above it. -/
+theorem b3_fin_sets (hK : Algebra.IsAlgebraic ℚ K) (S : IrrCertSystem K W) (Fs : FactorSystem K)
     (C : Curve) [Fact (Irreducible C.toPolyK)] (h : superM1 C = true)
     [Fact (Irreducible (C.baseChange K).toPolyK)] (f : PQ) (hf : superF C = some f)
     {p : ℕ} [Fact p.Prime] (σ : K →+* ℚ_[p]) (P : HeightOneSpectrum (OC C)) :
     (∀ Q e, LiesOver C K Q (.inl P) e → e = 1) ∧
-      ptsRed (p := p) C f (.inl P) =
-        ∑ Q ∈ (finite_liesOver C K (.inl P)).toFinset,
-          Risch.G5.K.ptsRedσ σ (C.baseChange K) (mapP f) Q := by
+      {pt | OverPl (p := p) C f (.inl P) pt}.Finite ∧
+      (∀ pt, pt ∈ {pt | OverPl (p := p) C f (.inl P) pt} ↔
+        ∃ Q ∈ (finite_liesOver C K (.inl P)).toFinset,
+          pt ∈ {pt | Risch.G5.K.OverPlσ (Risch.G5.K.embσ σ) (C.baseChange K) (mapP f) Q pt}) ∧
+      (∀ Q₁ ∈ (finite_liesOver C K (.inl P)).toFinset, ∀ Q₂ ∈ (finite_liesOver C K (.inl P)).toFinset,
+        ∀ pt, pt ∈ {pt | Risch.G5.K.OverPlσ (Risch.G5.K.embσ σ) (C.baseChange K) (mapP f) Q₁ pt} →
+          pt ∈ {pt | Risch.G5.K.OverPlσ (Risch.G5.K.embσ σ) (C.baseChange K) (mapP f) Q₂ pt} →
+          Q₁ = Q₂) := by
   obtain ⟨π, w, hw, hP⟩ := b3_exists_witness C h P
   have pc0 := Risch.GC.K.placeCheck_of hw
   have hμirr : Irreducible (CPolynomial.toPoly w.μ) := Risch.GC.K.irrQZ.sound _ _ pc0.μIrr
@@ -439,9 +445,7 @@ theorem b3_fin (hK : Algebra.IsAlgebraic ℚ K) (S : IrrCertSystem K W) (Fs : Fa
     refine (hr.image mk).subset fun pt hpt => ?_
     obtain ⟨θ, hθ, rfl⟩ := (hA pt).1 hpt
     exact ⟨θ, hθ, rfl⟩
-  unfold ptsRed
-  simp only [Risch.G5.K.ptsRedσ]
-  refine b3_sum_partition _ _ _ _ hfin (fun pt => ?_) ?_
+  refine ⟨hfin, fun pt => ?_, ?_⟩
   · simp only [Set.mem_ofPred_eq]
     constructor
     · intro hpt
@@ -462,6 +466,23 @@ theorem b3_fin (hK : Algebra.IsAlgebraic ℚ K) (S : IrrCertSystem K W) (Fs : Fa
     obtain ⟨μ₂, hm₂, rfl⟩ := hinl Q₂ e₂ hlo₂
     obtain ⟨θ, -, rfl⟩ := (hB μ₁ hm₁ _).1 h₁
     rw [pt_place_unique (C.baseChange K) (mapP f0) hfK gwK hgwK τ (Q μ₁) (Q μ₂) _ _ h₁ h₂]
+
+set_option synthInstance.maxHeartbeats 200000 in
+/-- **A finite place.** Every place of the base change over a finite place `P` of `C` has index 1,
+and the points over `P` are the disjoint union of the points over the places above it. -/
+theorem b3_fin (hK : Algebra.IsAlgebraic ℚ K) (S : IrrCertSystem K W) (Fs : FactorSystem K)
+    (C : Curve) [Fact (Irreducible C.toPolyK)] (h : superM1 C = true)
+    [Fact (Irreducible (C.baseChange K).toPolyK)] (f : PQ) (hf : superF C = some f)
+    {p : ℕ} [Fact p.Prime] (σ : K →+* ℚ_[p]) (P : HeightOneSpectrum (OC C)) :
+    (∀ Q e, LiesOver C K Q (.inl P) e → e = 1) ∧
+      ptsRed (p := p) C f (.inl P) =
+        ∑ Q ∈ (finite_liesOver C K (.inl P)).toFinset,
+          Risch.G5.K.ptsRedσ σ (C.baseChange K) (mapP f) Q := by
+  obtain ⟨h1, hfin, hcov, hdisj⟩ := b3_fin_sets hK S Fs C h f hf σ P
+  refine ⟨h1, ?_⟩
+  unfold ptsRed
+  simp only [Risch.G5.K.ptsRedσ]
+  exact b3_sum_partition _ _ _ _ hfin hcov hdisj
 
 end Fin
 
