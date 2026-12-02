@@ -215,20 +215,24 @@ def RBOut.usOf : RBOut → List AElt | .ok _ _ _ us => us | _ => []
 def RBOut.isNoOrder : RBOut → Bool | .noOrder => true | _ => false
 def RBOut.isNotPrin : RBOut → Bool | .notPrin => true | _ => false
 
-/-- **The R-B path.** -/
+/-- **The R-B path.** Every R-B piece reads `J` (`= red inp` at the call site): the factors, `ψ`, the
+per-factor runs and the log blocks, so the residue divisors are those of `J`'s upper part (the
+remainder's). Reading `inp` there was a soundness bug on unreduced inputs (`inp.num.length > inp.C.n`:
+`gOf inp` keeps a `y⁰` term from reducing `y^{≥n}`; found at B5's M2-S1 assembly, guard
+`Test/Adr58BB5Unreduced.lean`; the lead, 2026-12-01). -/
 def rbBranch2 (inp : AlgInput) (J : AlgInput) : AlgResult2 inp :=
-  if h : superM1 inp.C = true then
-    match hf : superF inp.C with
+  if h : superM1 J.C = true then
+    match hf : superF J.C with
     | none => .refused .outOfScope
     | some f =>
-      match psiOf F2 (resFactors inp) with
+      match psiOf F2 (resFactors J) with
       | none => .refused .outOfScope
       | some cs =>
-        let outs := (List.range (resFactors inp).length).map (rbAt inp h f hf)
+        let outs := (List.range (resFactors J).length).map (rbAt J h f hf)
         if outs.any RBOut.isNoOrder then .refused .outOfScope
         else if outs.any RBOut.isNotPrin then .notElementary
         else
-          let lb := logBlocks inp cs (outs.map RBOut.mOf) (outs.map RBOut.NOf) (outs.map RBOut.gsOf)
+          let lb := logBlocks J cs (outs.map RBOut.mOf) (outs.map RBOut.NOf) (outs.map RBOut.gsOf)
             (outs.map RBOut.usOf)
           solveRest2 inp (remIn J (bReduce (remBlocks J lb))) ((ratPart2 J).2 ++ lb)
   else .refused .outOfScope

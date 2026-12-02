@@ -1,0 +1,73 @@
+import Risch.AlgC.M2.RB.Run2
+
+/-!
+# ADR 0058 part B, B5: `integrateM2` on an unreduced input (the soundness bug's guard)
+
+B4's `rbBranch2` read `inp`, not `J = red inp`, for its R-B pieces. On an unreduced input
+(`num.length > C.n`) `gOf inp` keeps a `y⁰` term from reducing `y^{≥n}`, so the residue divisors were
+not `J`'s. Found at B5's M2-S1 assembly (2026-12-01): on Rubi 1.3.2 #145 (elementary), the same
+function written unreduced (`unred`: `t` added at `yⁿ`, `t·lowᵢ` at `yⁱ`, `t = x`) answered
+`notElementary`, while the reduced input answers `integral`. Fixed: `rbBranch2` reads `J` throughout.
+Standing rule (the lead, 2026-12-01): every run entry point has a guard on an unreduced input.
+-/
+
+open Risch CompPoly Risch.GC Risch.G5 Risch.AlgC Risch.AlgC.M1 Risch.AlgC.M2 Risch.NumField
+
+namespace Risch.AlgC.M2.Test.Unreduced
+
+def qL (cs : List ℚ) : PQ := ((List.range cs.length).map fun i => pC (cs.getD i 0) * pX ^ i).sum
+
+/-- Rubi 1.3.2 #145: `(1 − x)/((x³ + 2x² − x − 2)·√(1 + x³))` style entry, `y² = 1 + x³`
+(the corpus's R-B entry, verbatim from the T11 run's table). -/
+def inp145 : AlgInput :=
+  ⟨⟨2, [qL [((-(-1)) : ℚ), ((-(0)) : ℚ), ((-(0)) : ℚ), ((-(1)) : ℚ)], 0]⟩,
+    [qL [((0) : ℚ)], qL [((1) : ℚ), ((-1) : ℚ)]],
+    qL [((-2) : ℚ), ((-1) : ℚ), ((0) : ℚ), ((2) : ℚ), ((1) : ℚ)]⟩
+
+/-- The same function, unreduced: `t` at `yⁿ` and `t·lowᵢ` at `yⁱ` (`yⁿ + Σ lowᵢ yⁱ = 0`). -/
+def unred (t : PQ) (inp : AlgInput) : AlgInput :=
+  { inp with num := ((List.range inp.C.n).map fun i => inp.num.getD i 0 + t * inp.C.low.getD i 0) ++ [t] }
+
+def kind {inp : AlgInput} : AlgResult2 inp → String
+  | .integral a => s!"integral {a.blocks.length}"
+  | .notElementary => "notElementary"
+  | .refused _ => "refused"
+
+-- the input really is unreduced, and represents the same function as `inp145`
+#guard (unred pX inp145).num.length > (unred pX inp145).C.n
+#guard decide ((red (unred pX inp145)).num = (red inp145).num)
+-- negative control on the guard's own reading: the unreduced input differs from the reduced one
+#guard !decide ((unred pX inp145).num = inp145.num)
+-- the answers agree (before the fix the unreduced one was `notElementary`)
+#guard kind (integrateM2 inp145) == "integral 3"
+#guard kind (integrateM2 (unred pX inp145)) == "integral 3"
+#guard kind (integrateM2 (unred (pX + pC 2) inp145)) == "integral 3"
+
+/-! ### The other run entry points (standing rule): milestone 1's `integrateM1`, part A's `integrateA`,
+and `integrateM2`'s rational-residue path, each on an unreduced copy of a reduced input. -/
+
+def C3 : Curve := ⟨2, [ofList [-1, 0, 0, -1], 0]⟩
+def Cm : Curve := ⟨2, [ofList [1, 0, 0, -1], 0]⟩
+
+def kind1 {inp : AlgInput} : AlgResult inp → String
+  | .integral a => s!"integral {a.logs.length}"
+  | .notElementary => "notElementary"
+  | .refused _ => "refused"
+
+def iM1 : AlgInput := ⟨C3, [0, ofList [3]], ofList [0, 2, 0, 0, 2]⟩
+def iM1n : AlgInput := ⟨C3, [0, 1], ofList [1, 0, 0, 1]⟩
+def iA : AlgInput := ⟨Cm, [0, ofList [0, 0, 3]], ofList [4, 0, 0, -6, 0, 0, 2]⟩
+def iAn : AlgInput := ⟨Cm, [0, 1], ofList [1, 0, 0, -1]⟩
+
+#guard [iM1, iM1n, iA, iAn].all fun i => decide ((red (unred pX i)).num = (red i).num) &&
+  decide ((unred pX i).num.length > (unred pX i).C.n)
+#guard kind1 (integrateM1 (unred pX iM1)) == kind1 (integrateM1 iM1)
+#guard kind1 (integrateM1 (unred pX iM1n)) == kind1 (integrateM1 iM1n)
+#guard kind1 (integrateM1 iM1n) == "notElementary"
+#guard kind1 (integrateA (unred pX iA)) == kind1 (integrateA iA)
+#guard kind1 (integrateA (unred pX iAn)) == kind1 (integrateA iAn)
+#guard kind1 (integrateA iAn) == "notElementary"
+#guard kind (integrateM2 (unred pX iA)) == kind (integrateM2 iA)
+#guard kind (integrateM2 (unred pX iAn)) == kind (integrateM2 iAn)
+
+end Risch.AlgC.M2.Test.Unreduced
