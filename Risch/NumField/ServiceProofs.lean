@@ -125,9 +125,12 @@ open Risch.NumField CompPoly.Extension Risch.NumField.Schur
 
 variable (P : ExtensionParams ℚ) [Fact (Irreducible P.poly)]
 
-/-- **K0-P4 (new).** Service primes exist past every bound (K0-P2 for `P` and `Φ_n`, past the
-denominators of `P.lower` and the discriminant of `P`, where every root mod `p` is simple). -/
-theorem exists_degOnePrimeNF (B n : ℕ) : ∃ p, B < p ∧ isDegOnePrime P n p = true := by
+/-- K0-P4's core (ADR 0058 part B, B5: shared with M2-S22a): `P` cleared of denominators is an
+integer polynomial `M` such that, past `N` (the denominators of `P.lower` and of a Bézout pair of `P`,
+`P′`), a root of `M` mod `p` is a simple root of `P` mod `p`. -/
+theorem degOne_of_root (n : ℕ) : ∃ (M : ℤ[X]) (N : ℕ), 0 < M.natDegree ∧
+    ∀ p, N < p → p.Prime → p % max n 1 = 1 % max n 1 →
+      (∃ r : ZMod p, (M.map (Int.castRingHom (ZMod p))).IsRoot r) → isDegOnePrime P n p = true := by
   classical
   -- `P` is separable: a Bézout identity with `P′`
   obtain ⟨s, t, hst⟩ := (Fact.out : Irreducible P.poly).separable
@@ -144,8 +147,8 @@ theorem exists_degOnePrimeNF (B n : ℕ) : ∃ p, B < p ∧ isDegOnePrime P n p 
       ExtensionParams.natDegree_poly] at h1
     rw [h1]; have := P.two_le; omega
   -- the prime
-  obtain ⟨p, hpB, hpr, hpn, r, hr⟩ := exists_prime_gt_root_mod_one M hMdeg (max n 1) (by omega)
-    (B + (b : ℤ).natAbs + denSum P.poly + denSum s + denSum t + 1)
+  refine ⟨M, (b : ℤ).natAbs + denSum P.poly + denSum s + denSum t, hMdeg, ?_⟩
+  rintro p hpB hpr hpn ⟨r, hr⟩
   have : Fact p.Prime := ⟨hpr⟩
   have hdP := not_dvd_den (p := p) P.poly (by omega)
   have hds := not_dvd_den (p := p) s (by omega)
@@ -190,7 +193,6 @@ theorem exists_degOnePrimeNF (B n : ℕ) : ∃ p, B < p ∧ isDegOnePrime P n p 
   have hcs : lpoly (nfCoeffsMod P p) = Pb := by
     ext i
     rw [coeff_lpoly, getD_nfCoeffsMod, coeff_red]
-  refine ⟨p, by omega, ?_⟩
   simp only [isDegOnePrime, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq, List.all_eq_true,
     bne_iff_ne, ne_eq]
   refine ⟨⟨⟨hpr, hpn⟩, fun i _ => ?_⟩, ?_⟩
@@ -202,6 +204,13 @@ theorem exists_degOnePrimeNF (B n : ℕ) : ∃ p, B < p ∧ isDegOnePrime P n p 
     simp only [evalMod_eq, lpoly_derivMod, hcs, ZMod.natCast_zmod_val, hroot, Bool.and_eq_true,
       beq_self_eq_true, bne_iff_ne, ne_eq, true_and]
     exact hsimple
+
+/-- **K0-P4 (new).** Service primes exist past every bound (K0-P2 for `P` and `Φ_n`, past the
+denominators of `P.lower` and the discriminant of `P`, where every root mod `p` is simple). -/
+theorem exists_degOnePrimeNF (B n : ℕ) : ∃ p, B < p ∧ isDegOnePrime P n p = true := by
+  obtain ⟨M, N, hM, hdeg⟩ := degOne_of_root P n
+  obtain ⟨p, hpB, hpr, hpn, hr⟩ := exists_prime_gt_root_mod_one M hM (max n 1) (by omega) (B + N)
+  exact ⟨p, by omega, hdeg p (by omega) hpr hpn hr⟩
 
 end P4
 
