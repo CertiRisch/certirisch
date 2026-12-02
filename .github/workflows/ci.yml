@@ -103,6 +103,8 @@ jobs:
         # ADR 0058 part B B4's test_adr58bb4_statements.py (Test/Adr58BB4Statements.lean: part B v3's stage B4
         # texts, the run: M2-S17 as amended in section 11i with its addition, M2-S18, M2-S13, integrateM2's body;
         # the three bodies for sign-off pinned by their headers); for the lead's sign-off with the stage.
+        # test_pregate_t8.sh: scripts/ci_local/pregate_t8.sh, the T8 binder scan before the gate (P2; for the
+        # lead's sign-off, 2026-12-02); needs the build, so it runs here, not in the host self-tests.
         # ADR 0058 part B B5's test_adr58bb5_statements.py (Test/Adr58BB5Statements.lean: part B v3's stage B5
         # texts, D1's texts, M2-S7K as amended in section 11k, the headline M2-S1 completeOn_M2, rbBranch2's body
         # as fixed in section 11l by rfl); signed off by the lead with section 11m, 2026-12-02.
@@ -172,6 +174,7 @@ jobs:
             scripts/test_adr58bb3_statements.py \
             scripts/test_adr58bb4_statements.py \
             scripts/test_adr58bb5_statements.py \
+            scripts/test_pregate_t8.sh \
             scripts/test_s2b_statements.py \
             scripts/test_adr59_statements.py \
             scripts/test_k0_compat.py scripts/test_k0_iface.py scripts/test_k0_wrappers.py scripts/test_k0g5_wrappers.py \
