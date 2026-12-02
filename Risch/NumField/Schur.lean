@@ -143,24 +143,30 @@ theorem den_le_denSum (Q : ℚ[X]) (i : ℕ) : (Q.coeff i).den ≤ denSum Q + 1 
 theorem not_dvd_den {p : ℕ} (Q : ℚ[X]) (h : denSum Q + 1 < p) (i : ℕ) : ¬ p ∣ (Q.coeff i).den :=
   Nat.not_dvd_of_pos_of_lt (Q.coeff i).den_pos ((den_le_denSum Q i).trans_lt h)
 
-/-- **K0-P2 (review M-4, L-1).** Degree-1 primes with `p ≡ 1 (mod n)` past any bound: `P` has a
-root mod `p`. -/
-theorem exists_prime_gt_root_mod_one (P : Polynomial ℤ) (hP : 0 < P.natDegree) (n : ℕ)
-    (hn : 0 < n) (B : ℕ) :
+/-- K0-P2 for two polynomials at once (ADR 0058 part B, B5, for M2-S22a): past any bound, primes
+`p ≡ 1 (mod n)` where both `P` and `Q` have a root mod `p`. The proof is K0-P2's, with a primitive
+element of `ℚ(α, β, ζ)`. -/
+theorem exists_prime_gt_root2_mod_one (P Q : Polynomial ℤ) (hP : 0 < P.natDegree)
+    (hQ : 0 < Q.natDegree) (n : ℕ) (hn : 0 < n) (B : ℕ) :
     ∃ p : ℕ, B < p ∧ p.Prime ∧ p % n = 1 % n ∧
-      ∃ r : ZMod p, (P.map (Int.castRingHom (ZMod p))).IsRoot r := by
+      (∃ r : ZMod p, (P.map (Int.castRingHom (ZMod p))).IsRoot r) ∧
+      ∃ r : ZMod p, (Q.map (Int.castRingHom (ZMod p))).IsRoot r := by
   classical
   let E := AlgebraicClosure ℚ
   -- a root of `P` and a root of `Φ_n`
   obtain ⟨α, hα⟩ := IsAlgClosed.exists_root (P.map (Int.castRingHom E)) (by
     rw [degree_map_eq_of_injective (RingHom.injective_int _)]
     exact (natDegree_pos_iff_degree_pos.1 hP).ne')
+  obtain ⟨β, hβ⟩ := IsAlgClosed.exists_root (Q.map (Int.castRingHom E)) (by
+    rw [degree_map_eq_of_injective (RingHom.injective_int _)]
+    exact (natDegree_pos_iff_degree_pos.1 hQ).ne')
   obtain ⟨ζ, hζ⟩ := IsAlgClosed.exists_root (cyclotomic n E) (by
     rw [degree_cyclotomic]; exact_mod_cast (Nat.totient_pos.2 hn).ne')
-  -- a primitive element of `ℚ(α, ζ)`
-  obtain ⟨γ, hγ⟩ := Field.primitive_element_inf_aux ℚ α ζ
+  -- a primitive element of `ℚ(α, β, ζ)`
+  obtain ⟨γ₁, hγ₁⟩ := Field.primitive_element_inf_aux ℚ α β
+  obtain ⟨γ, hγ⟩ := Field.primitive_element_inf_aux ℚ γ₁ ζ
   have hγi : IsIntegral ℚ γ := Algebra.IsIntegral.isIntegral γ
-  have hmem : ∀ x ∈ IntermediateField.adjoin ℚ ({α, ζ} : Set E), ∃ A : ℚ[X], aeval γ A = x := by
+  have hmem : ∀ x ∈ IntermediateField.adjoin ℚ ({γ₁, ζ} : Set E), ∃ A : ℚ[X], aeval γ A = x := by
     intro x hx
     rw [hγ] at hx
     have : x ∈ (ℚ⟮γ⟯).toSubalgebra := hx
@@ -168,13 +174,23 @@ theorem exists_prime_gt_root_mod_one (P : Polynomial ℤ) (hP : 0 < P.natDegree)
       Algebra.adjoin_singleton_eq_range_aeval] at this
     obtain ⟨A, hA⟩ := this
     exact ⟨A, hA⟩
-  obtain ⟨A, hA⟩ := hmem α (IntermediateField.subset_adjoin _ _ (by simp))
+  have h1 : ∀ x ∈ IntermediateField.adjoin ℚ ({α, β} : Set E),
+      x ∈ IntermediateField.adjoin ℚ ({γ₁, ζ} : Set E) := by
+    intro x hx
+    rw [hγ₁] at hx
+    exact (adjoin_simple_le_iff.2 (IntermediateField.subset_adjoin _ _ (by simp))) hx
+  obtain ⟨A, hA⟩ := hmem α (h1 α (IntermediateField.subset_adjoin _ _ (by simp)))
+  obtain ⟨A', hA'⟩ := hmem β (h1 β (IntermediateField.subset_adjoin _ _ (by simp)))
   obtain ⟨Z, hZ⟩ := hmem ζ (IntermediateField.subset_adjoin _ _ (by simp))
   set m := minpoly ℚ γ
   obtain ⟨G, hG⟩ : m ∣ (P.map (Int.castRingHom ℚ)).comp A := minpoly.dvd ℚ γ (by
     rw [aeval_comp, hA, aeval_def, eval₂_eq_eval_map, Polynomial.map_map,
       RingHom.ext_int ((algebraMap ℚ E).comp (Int.castRingHom ℚ)) (Int.castRingHom E)]
     exact hα)
+  obtain ⟨G', hG'⟩ : m ∣ (Q.map (Int.castRingHom ℚ)).comp A' := minpoly.dvd ℚ γ (by
+    rw [aeval_comp, hA', aeval_def, eval₂_eq_eval_map, Polynomial.map_map,
+      RingHom.ext_int ((algebraMap ℚ E).comp (Int.castRingHom ℚ)) (Int.castRingHom E)]
+    exact hβ)
   obtain ⟨H, hH⟩ : m ∣ (cyclotomic n ℚ).comp Z := minpoly.dvd ℚ γ (by
     rw [aeval_comp, hZ, aeval_def, eval₂_eq_eval_map, map_cyclotomic]; exact hζ)
   -- clear `m`'s denominators
@@ -190,12 +206,14 @@ theorem exists_prime_gt_root_mod_one (P : Polynomial ℤ) (hP : 0 < P.natDegree)
     rw [h1]; exact minpoly.natDegree_pos hγi
   -- the prime
   obtain ⟨p, hpB, hpr, t, hpt⟩ := exists_prime_gt_dvd_eval M hMdeg
-    (B + n + (b : ℤ).natAbs + denSum A + denSum Z + denSum G + denSum H + 1)
+    (B + n + (b : ℤ).natAbs + denSum A + denSum Z + denSum G + denSum H + denSum A' + denSum G' + 1)
   have : Fact p.Prime := ⟨hpr⟩
   have hdA := not_dvd_den (p := p) A (by omega)
   have hdZ := not_dvd_den (p := p) Z (by omega)
   have hdG := not_dvd_den (p := p) G (by omega)
   have hdH := not_dvd_den (p := p) H (by omega)
+  have hdA' := not_dvd_den (p := p) A' (by omega)
+  have hdG' := not_dvd_den (p := p) G' (by omega)
   have hpb : ¬ (p : ℤ) ∣ (b : ℤ) := fun h => by
     have := Int.natAbs_dvd_natAbs.2 h
     simp only [Int.natAbs_natCast] at this
@@ -239,6 +257,7 @@ theorem exists_prime_gt_root_mod_one (P : Polynomial ℤ) (hP : 0 < P.natDegree)
     obtain ⟨y, hy⟩ := (PadicInt.norm_lt_one_iff_dvd _).1 hlt
     rw [hy, map_mul, map_natCast, ZMod.natCast_self, zero_mul]
   obtain ⟨r, hr⟩ := root P A G hG hdA hdG
+  obtain ⟨r', hr'⟩ := root Q A' G' hG' hdA' hdG'
   obtain ⟨z, hz⟩ := root (cyclotomic n ℤ) Z H (by rw [map_cyclotomic]; exact hH) hdZ hdH
   rw [map_cyclotomic] at hz
   have hpn : ¬ p ∣ n := Nat.not_dvd_of_pos_of_lt hn (by omega)
@@ -246,9 +265,18 @@ theorem exists_prime_gt_root_mod_one (P : Polynomial ℤ) (hP : 0 < P.natDegree)
   have hprim := (isRoot_cyclotomic_iff).1 hz
   have hz0 : z ≠ 0 := hprim.ne_zero hn.ne'
   have hdvd : n ∣ p - 1 := hprim.eq_orderOf ▸ ZMod.orderOf_dvd_card_sub_one hz0
-  refine ⟨p, by omega, hpr, ?_, r, hr⟩
+  refine ⟨p, by omega, hpr, ?_, ⟨r, hr⟩, r', hr'⟩
   have := (Nat.modEq_iff_dvd' hpr.one_le).2 hdvd
   exact this.symm
+
+/-- **K0-P2 (review M-4, L-1).** Degree-1 primes with `p ≡ 1 (mod n)` past any bound: `P` has a
+root mod `p`. -/
+theorem exists_prime_gt_root_mod_one (P : Polynomial ℤ) (hP : 0 < P.natDegree) (n : ℕ)
+    (hn : 0 < n) (B : ℕ) :
+    ∃ p : ℕ, B < p ∧ p.Prime ∧ p % n = 1 % n ∧
+      ∃ r : ZMod p, (P.map (Int.castRingHom (ZMod p))).IsRoot r := by
+  obtain ⟨p, hB, hp, hn', hr, -⟩ := exists_prime_gt_root2_mod_one P P hP hP n hn B
+  exact ⟨p, hB, hp, hn', hr⟩
 
 /-- **K0-P3 (review L-2, re-review M-2, L-5): TD-S route (a)'s prime**, decided directly by the run at
 `a = T(x₀)`: past any bound, a prime `p ≡ 1 (mod n)`, prime to `n`, `num a` and `den a`, with an
