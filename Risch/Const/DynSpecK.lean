@@ -1,4 +1,5 @@
 import Risch.Const.StageK
+import Risch.Const.StageTK
 import Risch.Run.RootSumIsSome
 import Risch.Run.RemPolySpec
 
@@ -18,6 +19,7 @@ statement); these copies are M1's proofs, not signed-off statements.
 namespace Risch.S2
 
 open Risch Risch.Run Polynomial CompPoly
+open Risch.S2b (rootSumOfSTK rootSumsBTK)
 open scoped Differential
 
 set_option linter.unusedSectionVars false
@@ -94,9 +96,9 @@ theorem dynGcd_splitK (R : Poly K₀) : ∀ (fuel : ℕ) (p q : List (Poly K)) (
 
 variable [Differential K]
 
-theorem rootSumOfS_RK (η₀ : K) (R : Poly K₀) (S : List (Poly K)) (r : RootSumC K₀ (Frac K))
-    (h : rootSumOfSK ι η₀ R S = some r) : r.R = R := by
-  unfold rootSumOfSK at h
+theorem rootSumOfST_RK (tp : Poly K) (R : Poly K₀) (S : List (Poly K)) (r : RootSumC K₀ (Frac K))
+    (h : rootSumOfSTK ι tp R S = some r) : r.R = R := by
+  unfold rootSumOfSTK at h
   simp only at h
   split_ifs at h
   cases h
@@ -109,20 +111,20 @@ theorem leadingCoeff_cofactorK {G H R : Poly K₀} (hR : R.leadingCoeff = 1) (hG
   rw [← e, Polynomial.leadingCoeff_mul, hG, one_mul] at hR
   exact hR
 
-theorem rootSumsB_prod_auxK (η₀ : K) (a B d : Poly K) : ∀ (fuel : ℕ) (R : Poly K₀),
-    R.leadingCoeff = 1 → ∀ (rs : List (RootSumC K₀ (Frac K))), rootSumsBK ι fp η₀ a B d fuel R = some rs →
+theorem rootSumsBT_prod_auxK (tp : Poly K) (a B d : Poly K) : ∀ (fuel : ℕ) (R : Poly K₀),
+    R.leadingCoeff = 1 → ∀ (rs : List (RootSumC K₀ (Frac K))), rootSumsBTK ι fp tp a B d fuel R = some rs →
       (rs.map (·.R)).prod = R ∧ ∀ r ∈ rs, r.R.leadingCoeff = 1
   | 0, _, _, _, h => by cases h
   | fuel + 1, R, hR, rs, h => by
-    unfold rootSumsBK at h
+    unfold rootSumsBTK at h
     split at h
     · rename_i S _
-      cases hr : rootSumOfSK ι η₀ R S with
+      cases hr : rootSumOfSTK ι tp R S with
       | none => rw [hr] at h; cases h
       | some r =>
         rw [hr] at h
         cases h
-        have := rootSumOfS_RK η₀ R S r hr
+        have := rootSumOfST_RK tp R S r hr
         refine ⟨by simp [this], fun r' hr' => ?_⟩
         rw [List.mem_singleton.mp hr', this]; exact hR
     · rename_i G H hsplit
@@ -131,8 +133,8 @@ theorem rootSumsB_prod_auxK (η₀ : K) (a B d : Poly K) : ∀ (fuel : ℕ) (R :
       split at h
       · rename_i l₁ l₂ h₁ h₂
         cases h
-        obtain ⟨p₁, m₁⟩ := rootSumsB_prod_auxK η₀ a B d fuel G hG l₁ h₁
-        obtain ⟨p₂, m₂⟩ := rootSumsB_prod_auxK η₀ a B d fuel H hH l₂ h₂
+        obtain ⟨p₁, m₁⟩ := rootSumsBT_prod_auxK tp a B d fuel G hG l₁ h₁
+        obtain ⟨p₂, m₂⟩ := rootSumsBT_prod_auxK tp a B d fuel H hH l₂ h₂
         refine ⟨by rw [List.map_append, List.prod_append, p₁, p₂, hGH], fun r hr => ?_⟩
         rcases List.mem_append.mp hr with hr | hr
         · exact m₁ r hr
@@ -140,11 +142,29 @@ theorem rootSumsB_prod_auxK (η₀ : K) (a B d : Poly K) : ∀ (fuel : ℕ) (R :
       · cases h
     · cases h
 
+theorem rootSumsBT_prodK (tp : Poly K) (a B d : Poly K) (fuel : ℕ) (R : Poly K₀)
+    (hR : R.leadingCoeff = 1) (rs : List (RootSumC K₀ (Frac K)))
+    (h : rootSumsBTK ι fp tp a B d fuel R = some rs) :
+    (rs.map (·.R)).prod = R ∧ ∀ r ∈ rs, r.R.leadingCoeff = 1 :=
+  rootSumsBT_prod_auxK tp a B d fuel R hR rs h
+
+/-- The instance at `tp = C η₀` (ADR 0039's statement). -/
+theorem rootSumOfS_RK (η₀ : K) (R : Poly K₀) (S : List (Poly K)) (r : RootSumC K₀ (Frac K))
+    (h : rootSumOfSK ι η₀ R S = some r) : r.R = R :=
+  rootSumOfST_RK (CompPoly.CPolynomial.C η₀) R S r h
+
+/-- The instance at `tp = C η₀` (ADR 0039's statement). -/
+theorem rootSumsB_prod_auxK (η₀ : K) (a B d : Poly K) : ∀ (fuel : ℕ) (R : Poly K₀),
+    R.leadingCoeff = 1 → ∀ (rs : List (RootSumC K₀ (Frac K))), rootSumsBK ι fp η₀ a B d fuel R = some rs →
+      (rs.map (·.R)).prod = R ∧ ∀ r ∈ rs, r.R.leadingCoeff = 1 :=
+  fun fuel R hR rs h => rootSumsBT_prod_auxK (CompPoly.CPolynomial.C η₀) a B d fuel R hR rs (by rwa [Risch.S2b.rootSumsBK_eq_T] at h)
+
+/-- The instance at `tp = C η₀` (ADR 0039's statement). -/
 theorem rootSumsB_prodK (η₀ : K) (a B d : Poly K) (fuel : ℕ) (R : Poly K₀)
     (hR : R.leadingCoeff = 1) (rs : List (RootSumC K₀ (Frac K)))
     (h : rootSumsBK ι fp η₀ a B d fuel R = some rs) :
     (rs.map (·.R)).prod = R ∧ ∀ r ∈ rs, r.R.leadingCoeff = 1 :=
-  rootSumsB_prod_auxK η₀ a B d fuel R hR rs h
+  rootSumsBT_prodK (CompPoly.CPolynomial.C η₀) a B d fuel R hR rs (by rwa [Risch.S2b.rootSumsBK_eq_T] at h)
 
 end Generic
 
@@ -615,15 +635,16 @@ theorem dynGcd_total_genK : ∀ (fuel : ℕ) (p q : List (Poly (K))),
 
 end Total
 
-/-- **`dynGcd` never fails at the call's shape** (generic form). -/
-theorem dynGcd_ne_fail_genK 
+/-- **`dynGcd` never fails at the call's shape** (generic form, `deg B ≤ deg d`: the exp stage's
+shape; `dynGcd_ne_fail_le` over `K₀`). -/
+theorem dynGcd_ne_fail_leK 
     (hrat : ∀ R : Poly K₀, R ≠ 0 → ∀ G : Poly K, G.leadingCoeff = 1 → G ∣ (CompPoly.CPolynomial.mapRingHom ι R) →
       ∃ Gq : Poly K₀, G = (CompPoly.CPolynomial.mapRingHom ι Gq))
     (hreadQ : ∀ Gq : Poly K₀, (fp.read ((CompPoly.CPolynomial.mapRingHom ι Gq))).isSome)
     (hread : ReadSound ι fp)
     (R : Poly K₀) (hR : R.leadingCoeff = 1) (h1 : 1 ≤ R.natDegree)
     (a B d : Poly K) (hd : d.leadingCoeff = 1) (_hd1 : 1 ≤ d.natDegree)
-    (ha : a.natDegree < d.natDegree) (hB : B.natDegree < d.natDegree) (fuel : ℕ)
+    (ha : a.natDegree < d.natDegree) (hB : B.natDegree ≤ d.natDegree) (fuel : ℕ)
     (hfuel : d.natDegree + 2 ≤ fuel) :
     dynGcdK ι fp R fuel (tConst d) (tRT ((CompPoly.CPolynomial.mapRingHom ι R)) a B) ≠ .fail := by
   have hRK := toK_ne_zero_genK (ι := ι) R hR
@@ -657,12 +678,25 @@ theorem dynGcd_ne_fail_genK
       rw [CompPoly.CPolynomial.coeff_toPoly, CompPoly.CPolynomial.toPoly_zero,
         Polynomial.coeff_zero] at this
       exact one_ne_zero this
-  have hqlen : (tTrim (tRT ((CompPoly.CPolynomial.mapRingHom ι R)) a B)).length ≤ d.natDegree := by
+  have hqlen : (tTrim (tRT ((CompPoly.CPolynomial.mapRingHom ι R)) a B)).length ≤ d.natDegree + 1 := by
     refine (length_tTrim_le _).trans ?_
     unfold tRT
     simp only [List.length_map, List.length_range]
     omega
   exact dynGcd_total_genK hrat hreadQ hread R hR h1 fuel _ _ hpR hqR hp0 (by omega)
+
+/-- **`dynGcd` never fails at the call's shape** (generic form). -/
+theorem dynGcd_ne_fail_genK 
+    (hrat : ∀ R : Poly K₀, R ≠ 0 → ∀ G : Poly K, G.leadingCoeff = 1 → G ∣ (CompPoly.CPolynomial.mapRingHom ι R) →
+      ∃ Gq : Poly K₀, G = (CompPoly.CPolynomial.mapRingHom ι Gq))
+    (hreadQ : ∀ Gq : Poly K₀, (fp.read ((CompPoly.CPolynomial.mapRingHom ι Gq))).isSome)
+    (hread : ReadSound ι fp)
+    (R : Poly K₀) (hR : R.leadingCoeff = 1) (h1 : 1 ≤ R.natDegree)
+    (a B d : Poly K) (hd : d.leadingCoeff = 1) (_hd1 : 1 ≤ d.natDegree)
+    (ha : a.natDegree < d.natDegree) (hB : B.natDegree < d.natDegree) (fuel : ℕ)
+    (hfuel : d.natDegree + 2 ≤ fuel) :
+    dynGcdK ι fp R fuel (tConst d) (tRT ((CompPoly.CPolynomial.mapRingHom ι R)) a B) ≠ .fail :=
+  dynGcd_ne_fail_leK hrat hreadQ hread R hR h1 a B d hd _hd1 ha hB.le fuel hfuel
 
 
 /-! ### from Risch/Run/LeafSpec.lean -/
@@ -713,17 +747,17 @@ theorem dynGcd_gcd_redK (R : Poly K₀) (hR : (CompPoly.CPolynomial.mapRingHom �
 
 variable [Differential K]
 
-theorem rootSumOfS_specK (η₀ : K) (R : Poly K₀) (S : List (Poly K)) (r : RootSumC K₀ (Frac K))
-    (h : rootSumOfSK ι η₀ R S = some r) : r.R = R ∧ r.S = tToZ S R.natDegree := by
-  unfold rootSumOfSK at h
+theorem rootSumOfST_specK (tp : Poly K) (R : Poly K₀) (S : List (Poly K)) (r : RootSumC K₀ (Frac K))
+    (h : rootSumOfSTK ι tp R S = some r) : r.R = R ∧ r.S = tToZ S R.natDegree := by
+  unfold rootSumOfSTK at h
   simp only at h
   split_ifs at h
   cases h
   exact ⟨rfl, rfl⟩
 
-theorem rootSumOfS_R_ne_zeroK (η₀ : K) (S : List (Poly K)) (r : RootSumC K₀ (Frac K))
-    (h : rootSumOfSK ι η₀ 0 S = some r) : False := by
-  unfold rootSumOfSK at h
+theorem rootSumOfST_R_ne_zeroK (tp : Poly K) (S : List (Poly K)) (r : RootSumC K₀ (Frac K))
+    (h : rootSumOfSTK ι tp 0 S = some r) : False := by
+  unfold rootSumOfSTK at h
   simp only at h
   split_ifs at h with hx
   apply hx
@@ -746,31 +780,31 @@ theorem rootSumOfS_R_ne_zeroK (η₀ : K) (S : List (Poly K)) (r : RootSumC K₀
   simp
 
 /-- **The leaves** of a successful `rootSumsB`. -/
-theorem rootSumsB_leafK (η₀ : K) (a B d : Poly K) : ∀ (fuel : ℕ) (R : Poly K₀)
-    (rs : List (RootSumC K₀ (Frac K))), rootSumsBK ι fp η₀ a B d fuel R = some rs → ∀ r ∈ rs,
+theorem rootSumsBT_leafK (tp : Poly K) (a B d : Poly K) : ∀ (fuel : ℕ) (R : Poly K₀)
+    (rs : List (RootSumC K₀ (Frac K))), rootSumsBTK ι fp tp a B d fuel R = some rs → ∀ r ∈ rs,
       ∃ S, dynGcdK ι fp r.R (d.natDegree + 2) (tConst d) (tRT ((CompPoly.CPolynomial.mapRingHom ι r.R)) a B) = .gcd S ∧
-        rootSumOfSK ι η₀ r.R S = some r
+        rootSumOfSTK ι tp r.R S = some r
   | 0, _, _, h => by cases h
   | fuel + 1, R, rs, h => by
-    unfold rootSumsBK at h
+    unfold rootSumsBTK at h
     split at h
     · rename_i S hS
-      cases hr : rootSumOfSK ι η₀ R S with
+      cases hr : rootSumOfSTK ι tp R S with
       | none => rw [hr] at h; cases h
       | some r =>
         rw [hr] at h
         cases h
         intro r' hr'
         rw [List.mem_singleton.mp hr']
-        have hR := (rootSumOfS_specK η₀ R S r hr).1
+        have hR := (rootSumOfST_specK tp R S r hr).1
         exact ⟨S, by rw [hR]; exact hS, by rw [hR]; exact hr⟩
     · split at h
       · rename_i l₁ l₂ h₁ h₂
         cases h
         intro r hr
         rcases List.mem_append.mp hr with hr | hr
-        · exact rootSumsB_leafK η₀ a B d fuel _ l₁ h₁ r hr
-        · exact rootSumsB_leafK η₀ a B d fuel _ l₂ h₂ r hr
+        · exact rootSumsBT_leafK tp a B d fuel _ l₁ h₁ r hr
+        · exact rootSumsBT_leafK tp a B d fuel _ l₂ h₂ r hr
       · cases h
     · cases h
 
@@ -785,17 +819,17 @@ theorem one_le_natDegree_of_rootK (R : Poly K₀) (hR : R ≠ 0) {α : k}
   apply CompPoly.CPolynomial.toPoly_injective
   rw [Polynomial.eq_C_of_natDegree_eq_zero h0', hα, map_zero, CompPoly.CPolynomial.toPoly_zero]
 
-theorem rootSumsB_root_gcdK {k : Type*} [Field k] [CharZero k] (φ : K →+* k) (η₀ : K)
+theorem rootSumsBT_root_gcdK {k : Type*} [Field k] [CharZero k] (φ : K →+* k) (tp : Poly K)
     (a B d : Poly K) (fuel : ℕ) (R : Poly K₀) (rs : List (RootSumC K₀ (Frac K)))
-    (h : rootSumsBK ι fp η₀ a B d fuel R = some rs) (r : RootSumC K₀ (Frac K)) (hr : r ∈ rs) (α : k)
+    (h : rootSumsBTK ι fp tp a B d fuel R = some rs) (r : RootSumC K₀ (Frac K)) (hr : r ∈ rs) (α : k)
     (hα : ((CompPoly.CPolynomial.toPoly r.R).map ((φ.comp ι))).IsRoot α) :
     ∃ G : k[X], G.Monic ∧ G ∣ pm φ d ∧ G ∣ pm φ a - Polynomial.C α * pm φ B ∧
       (∀ w : k[X], w ∣ pm φ d → w ∣ pm φ a - Polynomial.C α * pm φ B → w ∣ G) ∧
       ((CompPoly.CPolynomial.toPoly r.S).map (psiF φ)).eval (algebraMap k (RatFunc k) α) =
         algebraMap k[X] (RatFunc k) G := by
-  obtain ⟨S, hS, hrs⟩ := rootSumsB_leafK η₀ a B d fuel R rs h r hr
-  have hSr := (rootSumOfS_specK η₀ r.R S r hrs).2
-  have hR0 : r.R ≠ 0 := fun h0 => rootSumOfS_R_ne_zeroK η₀ S r (h0 ▸ hrs)
+  obtain ⟨S, hS, hrs⟩ := rootSumsBT_leafK tp a B d fuel R rs h r hr
+  have hSr := (rootSumOfST_specK tp r.R S r hrs).2
+  have hR0 : r.R ≠ 0 := fun h0 => rootSumOfST_R_ne_zeroK tp S r (h0 ▸ hrs)
   have h1 := one_le_natDegree_of_rootK r.R hR0 hα
   have hKdeg : ((CompPoly.CPolynomial.mapRingHom ι r.R)).natDegree = r.R.natDegree := by
     rw [CompPoly.CPolynomial.natDegree_toPoly, CompPoly.CPolynomial.toPoly_mapRingHom,
@@ -824,12 +858,12 @@ theorem xgcd_deriv_fuelK (R : Poly K₀) :
   exact WithBot.coe_le_coe.2 (show R.val.size ≤ R.val.size + R.val.size + 1 by omega)
 
 /-- **One root sum passes `rootOkC ((Frac.C : K →+* Frac K).comp ι)`** (core 4): the two Bézout identities and the division. -/
-theorem rootSumOfS_rootOkK (η₀ : K) (R : Poly K₀) (S : List (Poly K)) (r : RootSumC K₀ (Frac K))
-    (h : rootSumOfSK ι η₀ R S = some r) (hR : R ≠ 0) (h1 : 1 ≤ R.natDegree) (h0 : R.eval 0 ≠ 0) :
-    letI : Differential (Frac K) := ⟨Frac.derivation (CompPoly.CPolynomial.C η₀)⟩
+theorem rootSumOfST_rootOkK (tp : Poly K) (R : Poly K₀) (S : List (Poly K)) (r : RootSumC K₀ (Frac K))
+    (h : rootSumOfSTK ι tp R S = some r) (hR : R ≠ 0) (h1 : 1 ≤ R.natDegree) (h0 : R.eval 0 ≠ 0) :
+    letI : Differential (Frac K) := ⟨Frac.derivation tp⟩
     rootOkC ((Frac.C : K →+* Frac K).comp ι) r = true := by
-  let _ : Differential (Frac K) := ⟨Frac.derivation (CompPoly.CPolynomial.C η₀)⟩
-  unfold rootSumOfSK at h
+  let _ : Differential (Frac K) := ⟨Frac.derivation tp⟩
+  unfold rootSumOfSTK at h
   simp only at h
   split_ifs at h with hx
   cases h
@@ -904,21 +938,21 @@ theorem rootSumOfS_rootOkK (η₀ : K) (R : Poly K₀) (S : List (Poly K)) (r : 
         map_one, one_mul]
     exact hL.trans hdiv
 
-theorem rootSumsB_leaf_dvdK (η₀ : K) (a B d : Poly K) : ∀ (fuel : ℕ) (R : Poly K₀),
+theorem rootSumsBT_leaf_dvdK (tp : Poly K) (a B d : Poly K) : ∀ (fuel : ℕ) (R : Poly K₀),
     R.leadingCoeff = 1 → 1 ≤ R.natDegree → ∀ (rs : List (RootSumC K₀ (Frac K))),
-      rootSumsBK ι fp η₀ a B d fuel R = some rs → ∀ r ∈ rs, 1 ≤ r.R.natDegree ∧ r.R ∣ R
+      rootSumsBTK ι fp tp a B d fuel R = some rs → ∀ r ∈ rs, 1 ≤ r.R.natDegree ∧ r.R ∣ R
   | 0, _, _, _, _, h => by cases h
   | fuel + 1, R, hR, h1, rs, h => by
-    unfold rootSumsBK at h
+    unfold rootSumsBTK at h
     split at h
     · rename_i S _
-      cases hr : rootSumOfSK ι η₀ R S with
+      cases hr : rootSumOfSTK ι tp R S with
       | none => rw [hr] at h; cases h
       | some r =>
         rw [hr] at h
         cases h
         intro r' hr'
-        rw [List.mem_singleton.mp hr', (rootSumOfS_specK η₀ R S r hr).1]
+        rw [List.mem_singleton.mp hr', (rootSumOfST_specK tp R S r hr).1]
         exact ⟨h1, dvd_rfl⟩
     · rename_i G H hsplit
       obtain ⟨hG, hG0, hGR, hGH⟩ := dynGcd_splitK R _ _ _ G H hsplit
@@ -938,39 +972,39 @@ theorem rootSumsB_leaf_dvdK (η₀ : K) (a B d : Poly K) : ∀ (fuel : ℕ) (R :
         cases h
         intro r hr
         rcases List.mem_append.mp hr with hr | hr
-        · obtain ⟨a1, a2⟩ := rootSumsB_leaf_dvdK η₀ a B d fuel G hG hG0 l₁ h₁ r hr
+        · obtain ⟨a1, a2⟩ := rootSumsBT_leaf_dvdK tp a B d fuel G hG hG0 l₁ h₁ r hr
           exact ⟨a1, a2.trans ⟨H, hGH.symm⟩⟩
-        · obtain ⟨a1, a2⟩ := rootSumsB_leaf_dvdK η₀ a B d fuel H hH hHdeg l₂ h₂ r hr
+        · obtain ⟨a1, a2⟩ := rootSumsBT_leaf_dvdK tp a B d fuel H hH hHdeg l₂ h₂ r hr
           exact ⟨a1, a2.trans ⟨G, by rw [← hGH, mul_comm]⟩⟩
       · cases h
     · cases h
 
 /-- **The output passes `rootOkC ((Frac.C : K →+* Frac K).comp ι)`** (core 4; Appendix I v2 §4, signed off). -/
-theorem rootSumsB_rootOkK (η₀ : K) (a B d : Poly K) (_hd : d.leadingCoeff = 1)
+theorem rootSumsBT_rootOkK (tp : Poly K) (a B d : Poly K) (_hd : d.leadingCoeff = 1)
     (_hd1 : 1 ≤ d.natDegree) (fuel : ℕ) (R : Poly K₀) (hR : R.leadingCoeff = 1)
     (h1 : 1 ≤ R.natDegree) (h0 : R.eval 0 ≠ 0) (_hsq : Squarefree (CompPoly.CPolynomial.toPoly R))
-    (rs : List (RootSumC K₀ (Frac K))) (h : rootSumsBK ι fp η₀ a B d fuel R = some rs) :
-    letI : Differential (Frac K) := ⟨Frac.derivation (CompPoly.CPolynomial.C η₀)⟩
+    (rs : List (RootSumC K₀ (Frac K))) (h : rootSumsBTK ι fp tp a B d fuel R = some rs) :
+    letI : Differential (Frac K) := ⟨Frac.derivation tp⟩
     ∀ r ∈ rs, rootOkC ((Frac.C : K →+* Frac K).comp ι) r = true := by
   intro r hr
-  obtain ⟨S, -, hrs⟩ := rootSumsB_leafK η₀ a B d fuel R rs h r hr
-  obtain ⟨hr1, ⟨c, hc⟩⟩ := rootSumsB_leaf_dvdK η₀ a B d fuel R hR h1 rs h r hr
+  obtain ⟨S, -, hrs⟩ := rootSumsBT_leafK tp a B d fuel R rs h r hr
+  obtain ⟨hr1, ⟨c, hc⟩⟩ := rootSumsBT_leaf_dvdK tp a B d fuel R hR h1 rs h r hr
   have hR0 : r.R ≠ 0 := fun h' => by
     rw [h', CompPoly.CPolynomial.natDegree_toPoly, CompPoly.CPolynomial.toPoly_zero,
       Polynomial.natDegree_zero] at hr1; omega
   have hr0 : r.R.eval 0 ≠ 0 := fun h' => h0 (by
     rw [CompPoly.CPolynomial.eval_toPoly] at h' ⊢
     rw [hc, CompPoly.CPolynomial.toPoly_mul, Polynomial.eval_mul, h', zero_mul])
-  exact rootSumOfS_rootOkK η₀ r.R S r hrs hR0 hr1 hr0
+  exact rootSumOfST_rootOkK tp r.R S r hrs hR0 hr1 hr0
 
 /-! ### from Risch/Run/RootSumIsSome.lean -/
 
 /-- **One root sum succeeds** after a successful `dynGcd` on a monic squarefree `R`. -/
-theorem rootSumOfS_isSomeK (η₀ : K) (a B d : Poly K) (_hd : d ≠ 0) (R : Poly K₀)
+theorem rootSumOfST_isSomeK (tp : Poly K) (a B d : Poly K) (_hd : d ≠ 0) (R : Poly K₀)
     (_hR : R.leadingCoeff = 1) (h1 : 1 ≤ R.natDegree)
     (hsq : Squarefree (CompPoly.CPolynomial.toPoly R)) (S : List (Poly K))
     (hS : dynGcdK ι fp R (d.natDegree + 2) (tConst d) (tRT ((CompPoly.CPolynomial.mapRingHom ι R)) a B) = .gcd S) :
-    (rootSumOfSK ι η₀ R S).isSome := by
+    (rootSumOfSTK ι tp R S).isSome := by
   have hR0' : R.toPoly ≠ 0 := hsq.ne_zero
   have hKdeg : ((CompPoly.CPolynomial.mapRingHom ι R)).natDegree = R.natDegree := by
     rw [CompPoly.CPolynomial.natDegree_toPoly, CompPoly.CPolynomial.toPoly_mapRingHom,
@@ -982,7 +1016,7 @@ theorem rootSumOfS_isSomeK (η₀ : K) (a B d : Poly K) (_hd : d ≠ 0) (R : Pol
   have hSdeg : ∀ x ∈ S, x.natDegree < R.natDegree := fun x hx => by
     rw [← hKdeg]
     exact natDegree_lt_of_isRed (dynGcd_gcd_redK R hRK _ _ _ S hS x hx) (by omega)
-  unfold rootSumOfSK
+  unfold rootSumOfSTK
   simp only
   rw [ite_eq_right]
   · rfl
@@ -1024,30 +1058,30 @@ theorem rootSumOfS_isSomeK (η₀ : K) (a B d : Poly K) (_hd : d ≠ 0) (R : Pol
     (hcop.isUnit_of_dvd' (EuclideanDomain.gcd_dvd_left _ _) (EuclideanDomain.gcd_dvd_right _ _))
   exact ⟨hx.1, hx.2, hy.1, hy.2⟩
 
-theorem rootSumsB_isSome_genK
+theorem rootSumsBT_isSome_genK
     (hrat : ∀ R : Poly K₀, R ≠ 0 → ∀ G : Poly K, G.leadingCoeff = 1 → G ∣ (CompPoly.CPolynomial.mapRingHom ι R) →
       ∃ Gq : Poly K₀, G = (CompPoly.CPolynomial.mapRingHom ι Gq))
     (hreadQ : ∀ Gq : Poly K₀, (fp.read ((CompPoly.CPolynomial.mapRingHom ι Gq))).isSome)
     (hread : ReadSound ι fp)
-    (η₀ : K) (a B d : Poly K)
+    (tp : Poly K) (a B d : Poly K)
     (hd : d.leadingCoeff = 1) (hd1 : 1 ≤ d.natDegree) (ha : a.natDegree < d.natDegree)
-    (hB : B.natDegree < d.natDegree) (R : Poly K₀) (hR : R.leadingCoeff = 1)
+    (hB : B.natDegree ≤ d.natDegree) (R : Poly K₀) (hR : R.leadingCoeff = 1)
     (h1 : 1 ≤ R.natDegree) (hsq : Squarefree (CompPoly.CPolynomial.toPoly R)) (fuel : ℕ)
     (hfuel : R.natDegree ≤ fuel) :
-    (rootSumsBK ι fp η₀ a B d fuel R).isSome := by
+    (rootSumsBTK ι fp tp a B d fuel R).isSome := by
   have hd0 : d ≠ 0 := fun h => by
     rw [h, CompPoly.CPolynomial.natDegree_toPoly, CompPoly.CPolynomial.toPoly_zero,
       Polynomial.natDegree_zero] at hd1; omega
   induction fuel generalizing R with
   | zero => omega
   | succ fuel ih =>
-    unfold rootSumsBK
-    have hne := dynGcd_ne_fail_genK hrat hreadQ hread R hR h1 a B d hd hd1 ha hB (d.natDegree + 2) le_rfl
+    unfold rootSumsBTK
+    have hne := dynGcd_ne_fail_leK hrat hreadQ hread R hR h1 a B d hd hd1 ha hB (d.natDegree + 2) le_rfl
     cases hg : dynGcdK ι fp R (d.natDegree + 2) (tConst d) (tRT ((CompPoly.CPolynomial.mapRingHom ι R)) a B) with
     | fail => exact absurd hg hne
     | gcd S =>
       simp only
-      have := rootSumOfS_isSomeK η₀ a B d hd0 R hR h1 hsq S hg
+      have := rootSumOfST_isSomeK tp a B d hd0 R hR h1 hsq S hg
       obtain ⟨r, hr⟩ := Option.isSome_iff_exists.mp this
       rw [hr]; rfl
     | split G H =>
@@ -1069,5 +1103,80 @@ theorem rootSumsB_isSome_genK
       obtain ⟨l₂, h₂⟩ := Option.isSome_iff_exists.mp (ih H hH (by omega) hHsq (by omega))
       rw [h₁, h₂]; rfl
 
+
+/-! ### ADR 0039's `η₀` statements: the instances at `tp = C η₀` -/
+
+/-- The instance at `tp = C η₀` (ADR 0039's statement). -/
+theorem rootSumOfS_specK (η₀ : K) (R : Poly K₀) (S : List (Poly K)) (r : RootSumC K₀ (Frac K))
+    (h : rootSumOfSK ι η₀ R S = some r) : r.R = R ∧ r.S = tToZ S R.natDegree :=
+  rootSumOfST_specK (CompPoly.CPolynomial.C η₀) R S r h
+
+/-- The instance at `tp = C η₀` (ADR 0039's statement). -/
+theorem rootSumOfS_R_ne_zeroK (η₀ : K) (S : List (Poly K)) (r : RootSumC K₀ (Frac K))
+    (h : rootSumOfSK ι η₀ 0 S = some r) : False :=
+  rootSumOfST_R_ne_zeroK (CompPoly.CPolynomial.C η₀) S r h
+
+/-- The instance at `tp = C η₀` (ADR 0039's statement). -/
+theorem rootSumsB_leafK (η₀ : K) (a B d : Poly K) : ∀ (fuel : ℕ) (R : Poly K₀)
+    (rs : List (RootSumC K₀ (Frac K))), rootSumsBK ι fp η₀ a B d fuel R = some rs → ∀ r ∈ rs,
+      ∃ S, dynGcdK ι fp r.R (d.natDegree + 2) (tConst d) (tRT ((CompPoly.CPolynomial.mapRingHom ι r.R)) a B) = .gcd S ∧
+        rootSumOfSK ι η₀ r.R S = some r :=
+  fun fuel R rs h => rootSumsBT_leafK (CompPoly.CPolynomial.C η₀) a B d fuel R rs (by rwa [Risch.S2b.rootSumsBK_eq_T] at h)
+
+/-- The instance at `tp = C η₀` (ADR 0039's statement). -/
+theorem rootSumsB_root_gcdK {k : Type*} [Field k] [CharZero k] (φ : K →+* k) (η₀ : K)
+    (a B d : Poly K) (fuel : ℕ) (R : Poly K₀) (rs : List (RootSumC K₀ (Frac K)))
+    (h : rootSumsBK ι fp η₀ a B d fuel R = some rs) (r : RootSumC K₀ (Frac K)) (hr : r ∈ rs) (α : k)
+    (hα : ((CompPoly.CPolynomial.toPoly r.R).map ((φ.comp ι))).IsRoot α) :
+    ∃ G : k[X], G.Monic ∧ G ∣ pm φ d ∧ G ∣ pm φ a - Polynomial.C α * pm φ B ∧
+      (∀ w : k[X], w ∣ pm φ d → w ∣ pm φ a - Polynomial.C α * pm φ B → w ∣ G) ∧
+      ((CompPoly.CPolynomial.toPoly r.S).map (psiF φ)).eval (algebraMap k (RatFunc k) α) =
+        algebraMap k[X] (RatFunc k) G :=
+  rootSumsBT_root_gcdK φ (CompPoly.CPolynomial.C η₀) a B d fuel R rs (by rwa [Risch.S2b.rootSumsBK_eq_T] at h) r hr α hα
+
+/-- The instance at `tp = C η₀` (ADR 0039's statement). -/
+theorem rootSumOfS_rootOkK (η₀ : K) (R : Poly K₀) (S : List (Poly K)) (r : RootSumC K₀ (Frac K))
+    (h : rootSumOfSK ι η₀ R S = some r) (hR : R ≠ 0) (h1 : 1 ≤ R.natDegree) (h0 : R.eval 0 ≠ 0) :
+    letI : Differential (Frac K) := ⟨Frac.derivation (CompPoly.CPolynomial.C η₀)⟩
+    rootOkC ((Frac.C : K →+* Frac K).comp ι) r = true :=
+  rootSumOfST_rootOkK (CompPoly.CPolynomial.C η₀) R S r h hR h1 h0
+
+/-- The instance at `tp = C η₀` (ADR 0039's statement). -/
+theorem rootSumsB_leaf_dvdK (η₀ : K) (a B d : Poly K) : ∀ (fuel : ℕ) (R : Poly K₀),
+    R.leadingCoeff = 1 → 1 ≤ R.natDegree → ∀ (rs : List (RootSumC K₀ (Frac K))),
+      rootSumsBK ι fp η₀ a B d fuel R = some rs → ∀ r ∈ rs, 1 ≤ r.R.natDegree ∧ r.R ∣ R :=
+  fun fuel R hR h1 rs h => rootSumsBT_leaf_dvdK (CompPoly.CPolynomial.C η₀) a B d fuel R hR h1 rs (by rwa [Risch.S2b.rootSumsBK_eq_T] at h)
+
+/-- The instance at `tp = C η₀` (ADR 0039's statement). -/
+theorem rootSumsB_rootOkK (η₀ : K) (a B d : Poly K) (_hd : d.leadingCoeff = 1)
+    (_hd1 : 1 ≤ d.natDegree) (fuel : ℕ) (R : Poly K₀) (hR : R.leadingCoeff = 1)
+    (h1 : 1 ≤ R.natDegree) (h0 : R.eval 0 ≠ 0) (_hsq : Squarefree (CompPoly.CPolynomial.toPoly R))
+    (rs : List (RootSumC K₀ (Frac K))) (h : rootSumsBK ι fp η₀ a B d fuel R = some rs) :
+    letI : Differential (Frac K) := ⟨Frac.derivation (CompPoly.CPolynomial.C η₀)⟩
+    ∀ r ∈ rs, rootOkC ((Frac.C : K →+* Frac K).comp ι) r = true :=
+  rootSumsBT_rootOkK (CompPoly.CPolynomial.C η₀) a B d _hd _hd1 fuel R hR h1 h0 _hsq rs (by rwa [Risch.S2b.rootSumsBK_eq_T] at h)
+
+/-- The instance at `tp = C η₀` (ADR 0039's statement). -/
+theorem rootSumOfS_isSomeK (η₀ : K) (a B d : Poly K) (_hd : d ≠ 0) (R : Poly K₀)
+    (_hR : R.leadingCoeff = 1) (h1 : 1 ≤ R.natDegree)
+    (hsq : Squarefree (CompPoly.CPolynomial.toPoly R)) (S : List (Poly K))
+    (hS : dynGcdK ι fp R (d.natDegree + 2) (tConst d) (tRT ((CompPoly.CPolynomial.mapRingHom ι R)) a B) = .gcd S) :
+    (rootSumOfSK ι η₀ R S).isSome :=
+  rootSumOfST_isSomeK (CompPoly.CPolynomial.C η₀) a B d _hd R _hR h1 hsq S hS
+
+/-- The instance at `tp = C η₀` (ADR 0039's statement). -/
+theorem rootSumsB_isSome_genK
+    (hrat : ∀ R : Poly K₀, R ≠ 0 → ∀ G : Poly K, G.leadingCoeff = 1 → G ∣ (CompPoly.CPolynomial.mapRingHom ι R) →
+      ∃ Gq : Poly K₀, G = (CompPoly.CPolynomial.mapRingHom ι Gq))
+    (hreadQ : ∀ Gq : Poly K₀, (fp.read ((CompPoly.CPolynomial.mapRingHom ι Gq))).isSome)
+    (hread : ReadSound ι fp)
+    (η₀ : K) (a B d : Poly K)
+    (hd : d.leadingCoeff = 1) (hd1 : 1 ≤ d.natDegree) (ha : a.natDegree < d.natDegree)
+    (hB : B.natDegree < d.natDegree) (R : Poly K₀) (hR : R.leadingCoeff = 1)
+    (h1 : 1 ≤ R.natDegree) (hsq : Squarefree (CompPoly.CPolynomial.toPoly R)) (fuel : ℕ)
+    (hfuel : R.natDegree ≤ fuel) :
+    (rootSumsBK ι fp η₀ a B d fuel R).isSome := by
+  rw [Risch.S2b.rootSumsBK_eq_T]
+  exact rootSumsBT_isSome_genK hrat hreadQ hread (CompPoly.CPolynomial.C η₀) a B d hd hd1 ha hB.le R hR h1 hsq fuel hfuel
 
 end Risch.S2

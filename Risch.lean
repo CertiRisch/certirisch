@@ -944,6 +944,7 @@ import Risch.Const.LogK
 import Risch.Const.Reader
 import Risch.Const.RunK
 import Risch.Const.StageK
+import Risch.Const.StageTK
 import Risch.Const.RealK
 import Risch.Const.SoundK
 import Risch.Const.ModelK
@@ -1312,6 +1313,7 @@ import Risch.S2b.Total
 import Risch.S2b.Sound
 import Risch.S2b.OfQSound
 import Risch.S2b.ExpStageK
+import Risch.S2b.ExpTotalK
 import Risch.S2b.K1.Spec
 import Risch.S2b.K1.Front
 import Risch.S2b.K1.Param

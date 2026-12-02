@@ -1,4 +1,5 @@
 import Risch.S2b.OfQSound
+import Risch.Const.StageTK
 
 /-!
 # ADR 0051 (S2b), stage S2b-E: the exp stage over `K₀` (B-D8c)
@@ -7,7 +8,7 @@ import Risch.S2b.OfQSound
 today's `expLogStage` (`Exp/ExpStep`) with `ℚ ↦ K₀`, written **beside** it, as ADR 0039's
 `logStageK` is beside `logStageBH` (signed-off bodies are not edited). The derivation of the root
 sums is the exp level's `Dt = tp = η₀·t`, so ADR 0039's producers (derivation `C η₀`) are given
-`tp`-variants here, beside them: `rootSumOfSTK`, `rootSumsBTK`, `rootSumFTK`, `logPartBTK`,
+`tp`-variants (defined here at S2b-E; moved to `Const/StageTK` at E1b-T1): `rootSumOfSTK`, `rootSumsBTK`, `rootSumFTK`, `logPartBTK`,
 `logPartFTK` (today's `rootSumOfST`, `rootSumsBT`, `rootSumFT`, `logPartT`), each with today's `ℚ`
 reads replaced by the factor producer's fields (`readMonic ↦ fp.read`, `sqfreeQ ↦ fp.sqfree`,
 `Poly.fastRationalRoots ↦ fp.roots`, `Rs ↦ fp.factors`, `toK K ↦ mapRingHom ι`).
@@ -27,87 +28,6 @@ open Risch Risch.S2 Risch.Run Risch.Exp Polynomial CompPoly Risch.Rde
 open scoped Differential
 
 set_option linter.unusedSectionVars false
-
-section Producer
-
-variable {K₀ : Type} [Field K₀] [DecidableEq K₀]
-variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [Differential K]
-
-/-- `rootSumOfSK` with the derivation `Dθ = tp` (`rootSumOfST` over `K₀`). -/
-def rootSumOfSTK (ι : K₀ →+* K) (tp : Poly K) (R : Poly K₀) (S : List (Poly K)) :
-    Option (RootSumC K₀ (Frac K)) :=
-  letI : Differential (Frac K) := ⟨Frac.derivation tp⟩
-  let SF := tToZ S R.natDegree
-  let RF := CPolynomial.mapRingHom ((Frac.C : K →+* Frac K).comp ι) R
-  let x := xgcdUFuel (SF.val.size + RF.val.size + 1) SF RF 1 0 0 1
-  let y := xgcdUFuel (R.val.size + R.val.size + 1) R (CPolynomial.derivative R) 1 0 0 1
-  if x.1 = 0 ∨ x.1.natDegree ≠ 0 ∨ y.1 = 0 ∨ y.1.natDegree ≠ 0 then none else
-  let P := CPolynomial.X * dz SF * x.2.1
-  some ⟨R, SF, CPolynomial.C (y.1.coeff 0)⁻¹ * y.2.1, CPolynomial.C (y.1.coeff 0)⁻¹ * y.2.2,
-    x.2.1, x.1.coeff 0, -x.2.2, 1, CPolynomial.modU P RF, CPolynomial.divR P RF⟩
-
-/-- `rootSumsBK` with the derivation `tp` (`rootSumsBT` over `K₀`). -/
-def rootSumsBTK (ι : K₀ →+* K) (fp : FactorProducer K₀ K) (tp : Poly K) (a B d : Poly K) :
-    ℕ → Poly K₀ → Option (List (RootSumC K₀ (Frac K)))
-  | 0, _ => none
-  | fuel + 1, R =>
-    match dynGcdK ι fp R (d.natDegree + 2) (tConst d) (tRT (CPolynomial.mapRingHom ι R) a B) with
-    | .gcd S => (rootSumOfSTK ι tp R S).map fun rs => [rs]
-    | .split G H =>
-      match rootSumsBTK ι fp tp a B d fuel G, rootSumsBTK ι fp tp a B d fuel H with
-      | some l₁, some l₂ => some (l₁ ++ l₂)
-      | _, _ => none
-    | .fail => none
-
-/-- `rootSumFK` with the derivation `tp` (`rootSumFT` over `K₀`; unverified). -/
-def rootSumFTK (ι : K₀ →+* K) (tp : Poly K) (a B d R : Poly K) (Ri : Poly K₀) :
-    Option (RootSumC K₀ (Frac K)) :=
-  let RK := CPolynomial.mapRingHom ι Ri
-  let m := multIn R RK
-  let qT : List (Poly K) := (List.range (max a.natDegree B.natDegree + 1)).map fun i =>
-    CPolynomial.C (a.coeff i) - CPolynomial.X * CPolynomial.C (B.coeff i)
-  let prs := subresPRS (tConst d) qT
-  match prs.find? (fun r => r.length == m + 1) with
-  | none => none
-  | some G =>
-    let Gr := G.map (eRed RK)
-    match eInv RK (tLc Gr) with
-    | none => none
-    | some li => rootSumOfSTK ι tp Ri (Gr.map fun e => eRed RK (e * li))
-
-/-- `logPartT false` over `K₀`, after the read. -/
-def logPartBodyBTK (ι : K₀ →+* K) (fp : FactorProducer K₀ K) (tp : Poly K) (a B d : Poly K)
-    (Rm : Poly K₀) : Option (List (K₀ × Frac K) × List (RootSumC K₀ (Frac K))) :=
-  let Rq := fp.sqfree Rm
-  let rts := fp.roots Rq
-  let logs := rts.map (logOfRootK ι a B d)
-  let rest := CPolynomial.divR Rq (linK rts)
-  if rest.natDegree = 0 then some (logs, []) else
-  ((factorsOfK rest (fp.factors rest)).mapM fun Ri => rootSumsBTK ι fp tp a B d Ri.natDegree Ri).map
-    fun rss => (logs, rss.flatten)
-
-/-- **`logPartT false` over `K₀`** (dynamic evaluation): the resultant read by `fp.read`. -/
-def logPartBTK (ι : K₀ →+* K) (fp : FactorProducer K₀ K) (tp : Poly K) (a B d R : Poly K) :
-    Option (List (K₀ × Frac K) × List (RootSumC K₀ (Frac K))) :=
-  (fp.read R).bind (logPartBodyBTK ι fp tp a B d)
-
-/-- `logPartT true` over `K₀`, after the read (the fast path; unverified). -/
-def logPartBodyFTK (ι : K₀ →+* K) (fp : FactorProducer K₀ K) (tp : Poly K) (a B d R : Poly K)
-    (Rm : Poly K₀) : Option (List (K₀ × Frac K) × List (RootSumC K₀ (Frac K))) :=
-  let Rq := fp.sqfree Rm
-  let rts := fp.roots Rq
-  let logs := rts.map (logOfRootK ι a B d)
-  let rest := CPolynomial.divR Rq (linK rts)
-  if rest.natDegree = 0 then some (logs, []) else
-  ((factorsOfK rest (fp.factors rest)).mapM fun Ri => rootSumFTK ι tp a B d R Ri).map
-    fun rss => (logs, rss)
-
-/-- **`logPartT true` over `K₀`** (the fast path): the resultant read by `fp.read`. -/
-def logPartFTK (ι : K₀ →+* K) (fp : FactorProducer K₀ K) (tp : Poly K) (a B d R : Poly K) :
-    Option (List (K₀ × Frac K) × List (RootSumC K₀ (Frac K))) :=
-  (fp.read R).bind (logPartBodyFTK ι fp tp a B d R)
-
-end Producer
 
 section Stage
 

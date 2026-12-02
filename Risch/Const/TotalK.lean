@@ -15,6 +15,8 @@ whose constants are `C`).
 namespace Risch.S2
 
 open Risch Risch.Run Polynomial CompPoly
+open Risch.S2b (rootSumsBTK)
+open Risch.Exp (xI xI_R_ne xI_deg_zero)
 open scoped Differential
 
 set_option linter.unusedSectionVars false
@@ -205,18 +207,19 @@ theorem logInputsK_hermite (η₀ : K) (f : Frac K) :
     logInputsK η₀ (RatFn.hermiteReduceM (CompPoly.CPolynomial.C η₀) f.1) = logInputs η₀ f :=
   logInputsK_eq η₀ _
 
-/-- **The data of the log part** (`logPart_data` for a `dyn`-like producer). -/
-theorem logPart_dataK (h : DynLike ι fp) (η₀ : K) (f : Frac K) (Rm : Poly K₀)
-    (hRm : fp.read (logInputs η₀ f).2.2.2 = some Rm) :
+/-- **The data of the log part** (`logPart_data` for a `dyn`-like producer), for the
+derivation `tp` (`xI tp f` are the stage's inputs; the log stage's are `xI (C η₀) f`). -/
+theorem logPart_dataTK (h : DynLike ι fp) (tp : Poly K) (f : Frac K) (Rm : Poly K₀)
+    (hRm : fp.read (xI tp f).2.2.2 = some Rm) :
     Rm ≠ 0 ∧ Rm.leadingCoeff = 1 ∧
-      (CompPoly.CPolynomial.toPoly Rm).map ι = Polynomial.C (logInputs η₀ f).2.2.2.leadingCoeff⁻¹ *
-        CompPoly.CPolynomial.toPoly (logInputs η₀ f).2.2.2 ∧
+      (CompPoly.CPolynomial.toPoly Rm).map ι = Polynomial.C (xI tp f).2.2.2.leadingCoeff⁻¹ *
+        CompPoly.CPolynomial.toPoly (xI tp f).2.2.2 ∧
       (fp.sqfree Rm).leadingCoeff = 1 ∧ Squarefree (CompPoly.CPolynomial.toPoly (fp.sqfree Rm)) ∧
       (fp.sqfree Rm).eval 0 ≠ 0 ∧
       CompPoly.CPolynomial.toPoly Rm ∣ (CompPoly.CPolynomial.toPoly (fp.sqfree Rm)) ^ Rm.natDegree ∧
-      (1 ≤ (fp.sqfree Rm).natDegree → 1 ≤ (logInputs η₀ f).2.2.1.natDegree) := by
-  set R := (logInputs η₀ f).2.2.2
-  obtain ⟨hR0, hR00⟩ := logInputs_R_ne η₀ f
+      (1 ≤ (fp.sqfree Rm).natDegree → 1 ≤ (xI tp f).2.2.1.natDegree) := by
+  set R := (xI tp f).2.2.2
+  obtain ⟨hR0, hR00⟩ := xI_R_ne tp f
   have hspec := h.sound R Rm hRm
   have hRP : (CompPoly.CPolynomial.toPoly Rm).map ι =
       Polynomial.C R.leadingCoeff⁻¹ * CompPoly.CPolynomial.toPoly R := by
@@ -255,7 +258,7 @@ theorem logPart_dataK (h : DynLike ι fp) (η₀ : K) (f : Frac K) (Rm : Poly K�
   rw [← h.sqfree Rm] at hsq hsqm hsq0 hc hpow
   refine ⟨hRm0', hRmlc, hRP, hsqm hRmlc, hsq, hsq0 hRm0, hpow, fun h1 => ?_⟩
   by_contra hd
-  have hRdeg := (rtResultantM_deg_zero η₀ f (by omega)).2
+  have hRdeg := (xI_deg_zero tp f (by omega)).2
   have hRmP0 : (CompPoly.CPolynomial.toPoly Rm) ≠ 0 :=
     (CompPoly.CPolynomial.toPoly_eq_zero_iff Rm).not.mpr hRm0'
   have hle1 : (fp.sqfree Rm).natDegree ≤ Rm.natDegree := by
@@ -265,6 +268,18 @@ theorem logPart_dataK (h : DynLike ι fp) (η₀ : K) (f : Frac K) (Rm : Poly K�
   have hR0deg : R.natDegree = 0 := hRdeg
   rw [hRmdeg, hR0deg] at hle1
   omega
+
+/-- The instance at `tp = C η₀` (ADR 0039's statement). -/
+theorem logPart_dataK (h : DynLike ι fp) (η₀ : K) (f : Frac K) (Rm : Poly K₀)
+    (hRm : fp.read (logInputs η₀ f).2.2.2 = some Rm) :
+    Rm ≠ 0 ∧ Rm.leadingCoeff = 1 ∧
+      (CompPoly.CPolynomial.toPoly Rm).map ι = Polynomial.C (logInputs η₀ f).2.2.2.leadingCoeff⁻¹ *
+        CompPoly.CPolynomial.toPoly (logInputs η₀ f).2.2.2 ∧
+      (fp.sqfree Rm).leadingCoeff = 1 ∧ Squarefree (CompPoly.CPolynomial.toPoly (fp.sqfree Rm)) ∧
+      (fp.sqfree Rm).eval 0 ≠ 0 ∧
+      CompPoly.CPolynomial.toPoly Rm ∣ (CompPoly.CPolynomial.toPoly (fp.sqfree Rm)) ^ Rm.natDegree ∧
+      (1 ≤ (fp.sqfree Rm).natDegree → 1 ≤ (logInputs η₀ f).2.2.1.natDegree) :=
+  logPart_dataTK h (CompPoly.CPolynomial.C η₀) f Rm hRm
 
 /-- A checked factor divides `rest` (`factorsOf_dvd` over `K₀`). -/
 theorem factorsOfK_dvd (rest : Poly K₀) (hm : rest.leadingCoeff = 1) (h1 : 1 ≤ rest.natDegree)
@@ -406,24 +421,34 @@ local notation "𝒟" η => Differential.implicitDeriv η
 
 /-- **The leaves of the factor loop** multiply to the product of the factors, and each comes from a
 successful `rootSumsBK` (`mapM_rootSumsB_spec` over `K₀`). -/
-theorem mapM_rootSumsB_specK (η₀ : K) (a B d : Poly K) (Fs : List (Poly K₀))
+theorem mapM_rootSumsBT_specK (tp : Poly K) (a B d : Poly K) (Fs : List (Poly K₀))
     (rss : List (List (RootSumC K₀ (Frac K)))) (hm : ∀ Ri ∈ Fs, Ri.leadingCoeff = 1)
-    (h : Fs.mapM (fun Ri => rootSumsBK ι fp η₀ a B d Ri.natDegree Ri) = some rss) :
+    (h : Fs.mapM (fun Ri => rootSumsBTK ι fp tp a B d Ri.natDegree Ri) = some rss) :
     (rss.flatten.map (·.R)).prod = Fs.prod ∧
-      ∀ r ∈ rss.flatten, ∃ fuel R rs, rootSumsBK ι fp η₀ a B d fuel R = some rs ∧ r ∈ rs := by
+      ∀ r ∈ rss.flatten, ∃ fuel R rs, rootSumsBTK ι fp tp a B d fuel R = some rs ∧ r ∈ rs := by
   have h2 := List.forall₂_of_mapM_eq_some _ Fs rss h
   clear h
   induction h2 with
   | nil => simp
   | @cons Ri rs Fs rss hRi _ ih =>
     obtain ⟨ih1, ih2⟩ := ih (fun R hR => hm R (List.mem_cons_of_mem _ hR))
-    obtain ⟨p, -⟩ := rootSumsB_prodK η₀ a B d _ Ri (hm Ri List.mem_cons_self) rs hRi
+    obtain ⟨p, -⟩ := rootSumsBT_prodK tp a B d _ Ri (hm Ri List.mem_cons_self) rs hRi
     refine ⟨by rw [List.flatten_cons, List.map_append, List.prod_append, ih1, p, List.prod_cons],
       fun r hr => ?_⟩
     rw [List.flatten_cons] at hr
     rcases List.mem_append.mp hr with hr | hr
     · exact ⟨_, _, _, hRi, hr⟩
     · exact ih2 r hr
+
+/-- The instance at `tp = C η₀` (ADR 0039's statement). -/
+theorem mapM_rootSumsB_specK (η₀ : K) (a B d : Poly K) (Fs : List (Poly K₀))
+    (rss : List (List (RootSumC K₀ (Frac K)))) (hm : ∀ Ri ∈ Fs, Ri.leadingCoeff = 1)
+    (h : Fs.mapM (fun Ri => rootSumsBK ι fp η₀ a B d Ri.natDegree Ri) = some rss) :
+    (rss.flatten.map (·.R)).prod = Fs.prod ∧
+      ∀ r ∈ rss.flatten, ∃ fuel R rs, rootSumsBK ι fp η₀ a B d fuel R = some rs ∧ r ∈ rs := by
+  rw [Risch.S2b.rootSumsBK_eq_T'] at h
+  rw [Risch.S2b.rootSumsBK_eq_T']
+  exact mapM_rootSumsBT_specK (CompPoly.CPolynomial.C η₀) a B d Fs rss hm h
 
 /-- The constants map `K₀ → Constants k` through `φ ∘ ι`. -/
 def constMapK (φ : K →+* k) (ι : K₀ →+* K) (hιc : ∀ c, (φ (ι c))′ = 0) : K₀ →+* Constants k :=
@@ -435,21 +460,21 @@ theorem constMapK_val (φ : K →+* k) (ι : K₀ →+* K) (hιc : ∀ c, (φ (�
 
 /-- **A leaf's contribution** in the model is the sum of the Rothstein–Trager terms over the roots
 of its modulus in the constants (`psiF_contribG_leaf` over `K₀`, through `contribK_sound`). -/
-theorem psiF_contribK_leaf (φ : K →+* k) (hD : ∀ x, φ x′ = (φ x)′) (hC : ConstantsAlgClosed k)
+theorem psiF_contribTK_leaf (φ : K →+* k) (hD : ∀ x, φ x′ = (φ x)′) (hC : ConstantsAlgClosed k)
     (hιc : ∀ c, (φ (ι c))′ = 0)
-    (η₀ : K) (a B d : Poly K) (hB : pm φ B = (𝒟 (Polynomial.C (φ η₀))) (pm φ d))
+    (tp : Poly K) (a B d : Poly K) (hB : pm φ B = (𝒟 (pm φ tp)) (pm φ d))
     (fuel : ℕ) (R : Poly K₀) (rs : List (RootSumC K₀ (Frac K)))
-    (h : rootSumsBK ι fp η₀ a B d fuel R = some rs) (r : RootSumC K₀ (Frac K)) (hr : r ∈ rs)
-    (hok : letI : Differential (Frac K) := ⟨Frac.derivation (CompPoly.CPolynomial.C η₀)⟩
+    (h : rootSumsBTK ι fp tp a B d fuel R = some rs) (r : RootSumC K₀ (Frac K)) (hr : r ∈ rs)
+    (hok : letI : Differential (Frac K) := ⟨Frac.derivation tp⟩
       rootOkC ((Frac.C : K →+* Frac K).comp ι) r = true) :
-    letI : Differential (Frac K) := ⟨Frac.derivation (CompPoly.CPolynomial.C η₀)⟩
+    letI : Differential (Frac K) := ⟨Frac.derivation tp⟩
     psiF φ (contribK ((Frac.C : K →+* Frac K).comp ι) r) =
       ∑ γ ∈ ((CompPoly.CPolynomial.toPoly r.R).map (constMapK φ ι hιc)).roots.toFinset,
-        rtTerm (Polynomial.C (φ η₀)) (pm φ a) (pm φ d) (γ : k) := by
-  let _ : Differential (RatFunc k) := ⟨monomialDerivation (RatFunc.C (φ η₀))⟩
-  let _ : Differential (Frac K) := ⟨Frac.derivation (CompPoly.CPolynomial.C η₀)⟩
+        rtTerm (pm φ tp) (pm φ a) (pm φ d) (γ : k) := by
+  let _ : Differential (RatFunc k) := ⟨monomialDerivation (algebraMap k[X] (RatFunc k) (pm φ tp))⟩
+  let _ : Differential (Frac K) := ⟨Frac.derivation tp⟩
   have : IsAlgClosed (Constants k) := hC
-  have hψ : ∀ x : Frac K, psiF φ (x′) = (psiF φ x)′ := fun x => psiF_deriv φ hD η₀ x
+  have hψ : ∀ x : Frac K, psiF φ (x′) = (psiF φ x)′ := fun x => Risch.Exp.psiF_derivT φ hD tp x
   have hconst : ∀ c : Constants k, (algebraMap (Constants k) (RatFunc k) c)′ = 0 := fun c => by
     change monomialDerivation _ (algebraMap k (RatFunc k) (c : k)) = 0
     rw [monomialDerivation_algebraMap, mem_constants_iff.mp c.2, map_zero]
@@ -462,13 +487,30 @@ theorem psiF_contribK_leaf (φ : K →+* k) (hD : ∀ x, φ x′ = (φ x)′) (h
     have h1 := (Polynomial.mem_roots'.mp (Multiset.mem_toFinset.mp hγ)).2
     have h2 := h1.map (f := (Constants k).subtype)
     rwa [Polynomial.map_map, constMapK_val] at h2
-  obtain ⟨G, hGm, hGd, hGa, hGu, hev⟩ := rootSumsB_root_gcdK φ η₀ a B d fuel R rs h r hr (γ : k) hα
+  obtain ⟨G, hGm, hGd, hGa, hGu, hev⟩ := rootSumsBT_root_gcdK φ tp a B d fuel R rs h r hr (γ : k) hα
   rw [hB] at hGa hGu
   have hGN := eq_normalize_gcd hGm hGd hGa hGu
   change RatFunc.C (γ : k) * Differential.logDeriv
     (((CompPoly.CPolynomial.toPoly r.S).map (psiF φ)).eval (algebraMap k (RatFunc k) (γ : k))) = _
-  rw [hev, Differential.logDeriv, hGN, rtTerm, RatFunc.algebraMap_C]
+  rw [hev, Differential.logDeriv, hGN, rtTerm]
   rfl
+
+/-- The instance at `tp = C η₀` (ADR 0039's statement). -/
+theorem psiF_contribK_leaf (φ : K →+* k) (hD : ∀ x, φ x′ = (φ x)′) (hC : ConstantsAlgClosed k)
+    (hιc : ∀ c, (φ (ι c))′ = 0)
+    (η₀ : K) (a B d : Poly K) (hB : pm φ B = (𝒟 (Polynomial.C (φ η₀))) (pm φ d))
+    (fuel : ℕ) (R : Poly K₀) (rs : List (RootSumC K₀ (Frac K)))
+    (h : rootSumsBK ι fp η₀ a B d fuel R = some rs) (r : RootSumC K₀ (Frac K)) (hr : r ∈ rs)
+    (hok : letI : Differential (Frac K) := ⟨Frac.derivation (CompPoly.CPolynomial.C η₀)⟩
+      rootOkC ((Frac.C : K →+* Frac K).comp ι) r = true) :
+    letI : Differential (Frac K) := ⟨Frac.derivation (CompPoly.CPolynomial.C η₀)⟩
+    psiF φ (contribK ((Frac.C : K →+* Frac K).comp ι) r) =
+      ∑ γ ∈ ((CompPoly.CPolynomial.toPoly r.R).map (constMapK φ ι hιc)).roots.toFinset,
+        rtTerm (Polynomial.C (φ η₀)) (pm φ a) (pm φ d) (γ : k) := by
+  rw [Risch.S2b.rootSumsBK_eq_T] at h
+  have := psiF_contribTK_leaf φ hD hC hιc (CompPoly.CPolynomial.C η₀) a B d (by rw [pm_C]; exact hB)
+    fuel R rs h r hr hok
+  rwa [pm_C] at this
 
 /-- The root sums of a successful log part of a `dyn`-like producer: none for a constant squarefree
 part, else the leaves of the factor loop on it. -/
