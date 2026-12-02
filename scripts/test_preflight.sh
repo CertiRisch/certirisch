@@ -29,6 +29,12 @@
 #     with an inner quote) before the attribute, and variants (a `##` raw string, '\'', a '"' in an
 #     s! interpolant): each attribute reported at its line;
 #   16 (positive) its case G (the attribute text only inside a raw string), primes, bar"x": pass.
+#   17-18 (negative) check_t8_scope.py: a module under Risch/AlgC/M2/, and one under Risch/G5/K/,
+#     imported by Risch.lean but not by the T8 binder scan;
+#   19 (positive) a module outside the scan's scope (Risch/AlgC/M1/), not imported by the scan: passes;
+#   20 (negative, setup) the scan's inScope prefixes changed: exit 2, so preflight fails;
+#   21 (negative, the incident) 43bcdf6c's scan file (main before t8-scope-b45): the 41 RB/ modules
+#     reported, and check_t8_scope.py exits 1 on that tree alone.
 set -u
 cd "$(dirname "$(readlink -f "$0")")/.."
 ROOT=$PWD
@@ -221,6 +227,33 @@ def bar := x' + 1
 def w := (bar"x", "@[extern \"q\"]")
 LEAN
 scan case-G-raw-string-text 0 'no implemented_by/extern in Risch/'
+
+# 17-18. an in-scope module the T8 binder scan does not import (Risch.lean does, so only P1 fails)
+for sub in AlgC/M2/RB G5/K; do
+  D=$(fresh "t8-scope-${sub//\//-}")
+  mod="Risch.${sub//\//.}.PreflightT8Orphan"
+  printf 'theorem preflightT8Orphan : True := trivial\n' >"$D/Risch/$sub/PreflightT8Orphan.lean"
+  printf 'import %s\n' "$mod" >>"$D/Risch.lean"
+  expect "t8-scope-${sub//\//-}" 1 'FAIL T8 binder scan scope' $PF
+  expect "t8-scope-${sub//\//-}-names-it" 1 "Risch/$sub/PreflightT8Orphan.lean" python3 scripts/check_t8_scope.py
+done
+
+# 19. outside the scope: not the scan's business
+D=$(fresh t8-scope-outside)
+printf 'theorem preflightT8Outside : True := trivial\n' >"$D/Risch/AlgC/M1/PreflightT8Outside.lean"
+printf 'import Risch.AlgC.M1.PreflightT8Outside\n' >>"$D/Risch.lean"
+expect t8-scope-outside 0 'preflight: passed' $PF
+
+# 20. the scan's scope changed without this check: a setup error, and preflight fails
+D=$(fresh t8-scope-drift)
+sed -i 's/(`Risch.AlgC.M2).isPrefixOf/(`Risch.AlgC).isPrefixOf/' "$D/Test/Adr57K03Binders.lean"
+expect t8-scope-drift 2 'setup error: the scan.s inScope prefixes' python3 scripts/check_t8_scope.py
+expect t8-scope-drift-preflight 1 'FAIL T8 binder scan scope' $PF
+
+# 21. the incident: 43bcdf6c's scan file (kept: it is on main's history) misses B4/B5's 41 RB/ modules
+D=$(fresh t8-scope-43bcdf6c)
+git show 43bcdf6c:Test/Adr57K03Binders.lean >"$D/Test/Adr57K03Binders.lean"
+expect t8-scope-43bcdf6c 1 '^check_t8_scope: 41 module\(s\)' python3 scripts/check_t8_scope.py
 
 if [ "$fails" -eq 0 ]; then
   echo "test_preflight: all cases ok"

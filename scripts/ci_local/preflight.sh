@@ -17,6 +17,10 @@
 #     RISCH_HOOK_HOME and RISCH_HOOK_REF replace $HOME and origin/main's script (self-test only);
 #   - scripts/check_lemma_map.py --text-only (headlines, signed-off statements' lemmas, superseded
 #     rows; no existence or axiom checks: the gate's full check does those).
+#   - scripts/check_t8_scope.py: every module under Risch/G5/K/ and Risch/AlgC/M2/ (the T8 binder
+#     scan's scope, read from Test/Adr57K03Binders.lean's inScope) is imported by the scan file, directly
+#     or transitively, so the gate's scan sees its theorems (P1; lead, 2026-12-02: B4/B5's 41 RB/
+#     modules were unscanned). The scan itself needs a build: scripts/ci_local/pregate_t8.sh (P2).
 #   - scripts/check_no_implemented_by.py: no `@[implemented_by]` or `@[extern]` in Risch/ (ADR 0052
 #     rule R2, re-review M-1 (a); signed off by the lead, 2026-11-21): either makes the compiled code
 #     differ from the logical definition, so a `#guard` on a run would test other code than the
@@ -55,6 +59,7 @@ check "sorry/admit (ci.yml's step)" bash --noprofile --norc -eo pipefail -c "$so
 check "check_imports.py" python3 scripts/check_imports.py
 check "check_lemma_map.py --text-only" python3 scripts/check_lemma_map.py --text-only
 check "no implemented_by/extern" python3 scripts/check_no_implemented_by.py
+check "T8 binder scan scope" python3 scripts/check_t8_scope.py
 check "user-level hook" python3 scripts/hooks/install_user_hook.py --check \
   ${RISCH_HOOK_HOME:+--home "$RISCH_HOOK_HOME"} ${RISCH_HOOK_REF:+--ref-file "$RISCH_HOOK_REF"}
 
