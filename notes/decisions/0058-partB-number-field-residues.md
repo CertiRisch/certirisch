@@ -1272,6 +1272,66 @@ Standing rule CLAUDE.md 9d (main 25b29713): every run entry point has a guard on
 same file has them for `integrateM1`, `integrateA` and `integrateM2`'s rational-residue path. The changed
 body and pins come with the B4/B5 sign-off package (de20f614).
 
+### 11m. The B4/B5 sign-off package (2026-12-02)
+
+B4 and B5 come together for sign-off (the lead, 2026-12-01: "bring B4 and B5 (with §11k and §11l) as one
+sign-off package"). Branch `adr58b-b5` (off `adr58b-b4`), pushed. Build notes:
+`notes/2026-12-01-adr58b-b4-build.md`, `notes/2026-12-01-adr58b-b5-build.md`.
+
+**Headline.** M2-S1 `completeOn_M2 : CompleteOn2 S2 integrateM2` is proved, with the signed text verbatim
+(c5e28d7f). `#print axioms` gives `propext, Classical.choice, Quot.sound`. All of B5's D1 texts are proved
+verbatim, M2-S7K as amended in §11k. M2-S1's proof is proof only: no signed text beyond §11k and §11l. Two
+points of the proof:
+
+* **The D1 support link** (the lead's option 1, 2026-12-01). The checked `K'`-support comes from part A's
+  `exists_checkedK_divBC` at `P'` (`RB/LinkK.lean`, 244 lines, under its 1,500-line stop).
+* **The `upper J` route on the rational path.** Where `ratCert J` does not answer, `J` is not in `S1`, but
+  `upper J` is. So M1's and part A's lemmas apply at `upper J`, which reduces to itself and has `J`'s
+  residue divisor. Build note, "M2-S1 `completeOn_M2`: built".
+
+M2-S1 is 2,839 lines, under T6 (~6,750). B5 in all is 4,926 insertions in `Risch/`.
+
+**For sign-off: texts and bodies.**
+
+1. **§11k: M2-S7K amended.** `hK'` becomes `[FiniteDimensional ℚ K']`. Built in `RB/DescentK.lean`, pinned
+   by `Test/Adr58BB5Statements.lean`; the control rejects the unamended text.
+2. **§11l: `rbBranch2`'s fixed body**, which reads `J` for every R-B piece (`Run2.lean`; pinned by `rfl` in
+   `Test/Adr58BB5Statements.lean`). This fixes a soundness bug on unreduced inputs, with
+   `Test/Adr58BB5Unreduced.lean` as its guard. The control rejects the old body (two perturbations: `psiOf`
+   and `logBlocks` on `inp`).
+3. **The one-line lemma `zetaBeta_of_primeOKA`** (`RB/TdsComp.lean`). §6's B5 row and M2-S20's docstring
+   owe it without giving a text. Its text, pinned for sign-off:
+   ```lean
+   theorem zetaBeta_of_primeOKA (n : ℕ) (f : PQ) (gw : GoodW) (x₀ : ℤ) (p : ℕ) [hp : Fact p.Prime]
+       (h : primeOKA n f gw x₀ p = true) :
+       ∃ ζ β : ℚ_[p], IsPrimitiveRoot ζ n ∧ β ^ n = ((f.eval (x₀ : ℚ) : ℚ) : ℚ_[p])
+   ```
+4. **M2-D12 `divBCK`'s body** (`RB/DivBCK.lean`). The header is pinned; the body is S5c's, pinned by
+   M2-S7Kc (proved) with M2-S7Kd and M2-S7Ke.
+5. **B4's bodies** (S5's; listed in B4's build note, "Bodies for sign-off"):
+   * `logBlocks` and `remBlocks`;
+   * `resBranch2`, with `ratBranch2`, `ratTail2`, `ratBranchB2`, `ratBranchA2`, `rbFactor`, `rbAt` and the
+     body fixed by §11l;
+   * T11's three fixes: the prime by `Nat.find` over the offset, `supportNK` built once at the largest
+     precision, and `bReduce` before `remIn`;
+   * §11j's `primeRBS` from 0;
+   * `RootModFast`, with both `@[csimp]` lemmas (`simpleRootMod_eq_fast`, `powResMod_eq_fast`).
+
+**Checks** (commands and outputs in B5's build note, "Pins, checks"):
+
+* full `lake build`: green (5,417 jobs);
+* `Test/Adr58BB5Statements.lean`, and its control `scripts/test_adr58bb5_statements.py`: 2 positive and 14
+  negative controls, passed;
+* `check_lemma_map.py`: row RISCH-0058-8 added, passed;
+* `check_imports.py`: passed;
+* `check_axioms.sh`: 32,967 declarations, passed;
+* the mutation table: B5's build note, "Mutation table". **Exit 1: one unexplained survivor, B5** (an R-B
+  `notPrin` refusing instead of answering `notElementary`). This is a test gap: no cheap R-B input reaches
+  `notPrin`. Options (a)–(c) are there, for the lead. 3 caught, 3 equivalent (§11l's `resFactors`/`psiOf`/`logBlocks`
+  changes are equivalent at the call site; `rbAt` reading `J` is the change that mattered).
+
+The local-CI gate (`gate_merge.sh`) has not run. It runs after sign-off, on the merge of B4 and B5.
+
 ## 12. Compile record and appendices
 
 **Compile** (v3, 2026-11-30): `cat AppA.lean TestsAll.lean > All.lean; lake env lean All.lean` in
