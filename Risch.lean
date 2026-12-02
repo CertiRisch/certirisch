@@ -1330,6 +1330,7 @@ import Risch.S2b.K1.BaseTotal
 import Risch.S2b.K1.ExpParamTotal
 import Risch.S2b.K1.DrvsTotal
 import Risch.S2b.K1.DrvsNil
+import Risch.S2b.K1.Total
 import Risch.S2b.OpsCore
 import Risch.S2b.PosIntRoots
 import Risch.S2b.WeakNormK
