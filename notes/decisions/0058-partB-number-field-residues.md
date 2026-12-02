@@ -1375,7 +1375,7 @@ record `notes/ci-runs/bbb7826a550178b63135f854175d6742aec19341.md`. **Milestone 
 imports, and B4/B5's 41 new `RB/` modules are not among them. Importing them shows 152 unclassified theorems with
 a map binder. A proposed classification (148 rows: G 115, X 25, σ 8; the other 4 were auto-generated names) and a
 proof-only change to `resFree_ratTail` (two auxiliary lemmas abstracted by `field_simp`/`omega` under the
-realization's `[Algebra Ck L]`) make the full-scope scan pass: 860 theorems with a map binder, all classified.
+realization's `[Algebra Ck L]`) make the full-scope scan pass: 857 theorems with a map binder, all classified (branch `t8-scope-b45`; an earlier scratch run counted 860, with two auxiliary lemmas since removed).
 Both are for the lead's sign-off (trust base), together with the pre-gate T8 check the lead asked for.
 
 ## 12. Compile record and appendices
