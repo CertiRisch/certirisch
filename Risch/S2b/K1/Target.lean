@@ -79,6 +79,24 @@ theorem rows_sol {M : ℕ} (rows : List (Fin (M + 1) → ℚ)) (x : Array ℚ)
   congr 1
   simp [Arr.toMatrix, Array.getD_eq_getD_getElem?, List.get_eq_getElem]
 
+/-- Conversely, a vector solving every row solves `solveArr`'s system. -/
+theorem rows_conv {M : ℕ} (rows : List (Fin (M + 1) → ℚ)) (sol : Fin M → ℚ)
+    (h : ∀ row ∈ rows, ∑ k : Fin M, sol k * row k.castSucc = row (Fin.last M)) :
+    ∃ x, Arr.toMatrix rows.length M
+        ((rows.map fun row => Array.ofFn fun k : Fin M => row k.castSucc).toArray) *ᵥ x =
+      Arr.toVec rows.length ((rows.map fun row => row (Fin.last M)).toArray) := by
+  refine ⟨sol, funext fun i => ?_⟩
+  have := h (rows.get i) (List.mem_iff_get.mpr ⟨i, rfl⟩)
+  simp only [mulVec, dotProduct]
+  rw [show Arr.toVec rows.length ((rows.map fun row => row (Fin.last M)).toArray) i =
+      rows.get i (Fin.last M) by
+    simp [Arr.toVec, Array.getD_eq_getD_getElem?, List.get_eq_getElem]]
+  rw [← this]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  rw [mul_comm]
+  congr 1
+  simp [Arr.toMatrix, Array.getD_eq_getD_getElem?, List.get_eq_getElem]
+
 section Rows
 variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
 
@@ -198,6 +216,62 @@ theorem b1RowsK_AB {n : ℕ} (T : TowerK K₀ n) (cs B : List K₀) (vη vα : L
       exact Finset.sum_congr rfl fun i _ => by simp
     rw [this] at hB
     rw [← hB]; ring
+
+/-- Conversely, a combination `combQK sol g = f` solves every row of `flatQS` of `snoc g f`. -/
+theorem rows_of_comb {n M : ℕ} (g : Fin M → LvlK K₀ n) (f : LvlK K₀ n) (sol : Fin M → ℚ)
+    (h : combQK sol g = f) :
+    ∀ row ∈ flatQS n (Fin.snoc g f : Fin (M + 1) → LvlK K₀ n),
+      ∑ k : Fin M, sol k * row k.castSucc = row (Fin.last M) := by
+  intro row hrow
+  have h4 := (flatQS_spec n (Fin.snoc g f : Fin (M + 1) → LvlK K₀ n) (Fin.snoc sol (-1))).mp
+    (by rw [combQK_snocS, h, Rat.cast_neg, Rat.cast_one]; ring) row hrow
+  rw [Fin.sum_univ_castSucc] at h4
+  simp only [Fin.snoc_castSucc, Fin.snoc_last] at h4
+  linarith
+
+/-- **The converse of `b1RowsK_AB`:** (A) and (B) with `m := sol 0` and `r_{l,i} := sol (1 + l·n + i)`
+give every row of `b1RowsK`. -/
+theorem b1RowsK_of_AB {n : ℕ} (T : TowerK K₀ n) (cs B : List K₀) (vη vα : LvlK K₀ n)
+    (Lη Lα : List (K₀ × LvlK K₀ n)) (sol : Fin (1 + B.length * n) → ℚ)
+    (hA : T.D vα - ((sol ⟨0, by omega⟩ : ℚ) : LvlK K₀ n) * T.D vη =
+        ∑ l, LvlK.cst n (B.get l) * combQK (rOfSol sol l) T.w)
+    (hB : ∀ l : Fin B.length, (l : ℕ) ≠ 0 →
+        compB T cs B l Lα - ((sol ⟨0, by omega⟩ : ℚ) : LvlK K₀ n) * compB T cs B l Lη +
+          combQK (rOfSol sol l) T.w = 0) :
+    ∀ row ∈ b1RowsK T cs B vη vα Lη Lα,
+      ∑ k : Fin (1 + B.length * n), sol k * row k.castSucc = row (Fin.last _) := by
+  rw [b1RowsK_eq]
+  intro row hrow
+  rcases List.mem_append.mp hrow with hrow | hrow
+  · refine rows_of_comb _ _ sol ?_ row hrow
+    rw [combQK_blocks]
+    have h0 : famAK T B vη ⟨0, by omega⟩ = T.D vη := by simp [famAK]
+    rw [h0]
+    simp only [famAK_blk]
+    have : ∑ q : Fin B.length, ∑ i : Fin n,
+        ((rOfSol sol q i : ℚ) : LvlK K₀ n) * (LvlK.cst n (B.get q) * T.w i) =
+        ∑ l, LvlK.cst n (B.get l) * combQK (rOfSol sol l) T.w := by
+      refine Finset.sum_congr rfl fun q _ => ?_
+      unfold combQK
+      rw [Finset.mul_sum]
+      exact Finset.sum_congr rfl fun i _ => by ring
+    rw [this, ← hA]; ring
+  · obtain ⟨l, hl, hrow⟩ := List.mem_flatMap.mp hrow
+    have hl0 : (l : ℕ) ≠ 0 := by simpa using hl
+    refine rows_of_comb _ _ sol ?_ row hrow
+    rw [combQK_blocks]
+    have h0 : famBK T cs B Lη l ⟨0, by omega⟩ = compB T cs B l Lη := by simp [famBK]
+    rw [h0]
+    simp only [famBK_blk]
+    have : ∑ q : Fin B.length, ∑ i : Fin n,
+        ((rOfSol sol q i : ℚ) : LvlK K₀ n) * (if q = l then -T.w i else 0) =
+        -combQK (rOfSol sol l) T.w := by
+      rw [Finset.sum_eq_single l (fun q _ hq => by simp [hq]) (by simp)]
+      unfold combQK
+      rw [← Finset.sum_neg_distrib]
+      exact Finset.sum_congr rfl fun i _ => by simp
+    rw [this]
+    linear_combination -(hB l hl0)
 
 end Rows
 
@@ -421,5 +495,98 @@ theorem b1TargetK_some {j : ℕ} (T : TowerK K₀ j) (hreg : IsRegularTowerK T) 
   exact b1TargetK_core T hreg η α hηr cη.v cα.v cη.logs cα.logs (fun p hp => (hlη p hp).2)
     (fun p hp => (hlα p hp).2) hη hα _ _ rest hB rfl hli (coordsK_spec _) _ (rows_sol _ x hx)
     m N u hm hN hu m' z hz hsol
+
+/-- E1b-S1's argument for a basis `B = 1 :: rest` given as a variable: a solution
+`α = m·η + Dz/z` gives a solution of the rows of `b1RowsK` with `sol 0 = m`, and every solution of
+the rows has `sol 0 = m`. -/
+theorem b1TargetK_none_core {j : ℕ} (T : TowerK K₀ j) (hreg : IsRegularTowerK T) (η α : LvlK K₀ j)
+    (hηr : letI : Differential (LvlK K₀ j) := ⟨T.D⟩; ¬ IsLogDerivRadical η)
+    (vη vα : LvlK K₀ j) (Lη Lα : List (K₀ × LvlK K₀ j))
+    (hLη : ∀ p ∈ Lη, p.2 ≠ 0) (hLα : ∀ p ∈ Lα, p.2 ≠ 0)
+    (hη : η = T.D vη + sumLogsK T Lη) (hα : α = T.D vα + sumLogsK T Lα)
+    (cs B rest : List K₀) (hB : B = 1 :: rest) (hcs : (Lη ++ Lα).map (fun x => x.1) = cs)
+    (hli : LinearIndependent ℚ B.get)
+    (hco0 : ∀ c ∈ 1 :: cs, ∑ l, (coordsK cs B c l : K₀) * B.get l = c)
+    (m : ℤ) (z : LvlK K₀ j) (hz : z ≠ 0) (hsol : α = (m : LvlK K₀ j) * η + T.D z / z) :
+    (∃ sol : Fin (1 + B.length * j) → ℚ, ∀ row ∈ b1RowsK T cs B vη vα Lη Lα,
+      ∑ k : Fin (1 + B.length * j), sol k * row k.castSucc = row (Fin.last _)) ∧
+    ∀ sol : Fin (1 + B.length * j) → ℚ, (∀ row ∈ b1RowsK T cs B vη vα Lη Lα,
+      ∑ k : Fin (1 + B.length * j), sol k * row k.castSucc = row (Fin.last _)) →
+      sol ⟨0, by omega⟩ = (m : ℚ) := by
+  subst hB
+  let γ : Fin (rest.length + 1) → K₀ := (1 :: rest).get
+  let co : K₀ → Fin (rest.length + 1) → ℚ := coordsK cs (1 :: rest)
+  have hco : ∀ p ∈ Lη ++ Lα, p.1 = ∑ l, (co p.1 l : K₀) * γ l := fun p hp =>
+    (hco0 p.1 (List.mem_cons_of_mem _ (hcs ▸ List.mem_map.mpr ⟨p, hp, rfl⟩))).symm
+  -- necessity
+  obtain ⟨r', hA', hB', -⟩ := b1_systemK T hreg γ hli rfl co η α vη vα Lη Lα hco
+    hLη hLα hη hα m z hz hsol
+  have hA'q : T.D vα - (((m : ℚ)) : LvlK K₀ j) * T.D vη =
+      ∑ l, LvlK.cst j (γ l) * combQK (r' l) T.w := by
+    rw [Rat.cast_intCast]; exact hA'
+  have hB'q : ∀ l : Fin (rest.length + 1), l ≠ 0 → compLogs T co l Lα -
+      (((m : ℚ)) : LvlK K₀ j) * compLogs T co l Lη + combQK (r' l) T.w = 0 := by
+    intro l hl; rw [Rat.cast_intCast]; exact hB' l hl
+  refine ⟨?_, fun sol hrows => ?_⟩
+  · -- the solution `(m, r')` of the rows
+    let L := (1 :: rest).length
+    let sol : Fin (1 + L * j) → ℚ := fun k =>
+      if (k : ℕ) = 0 then (m : ℚ) else
+        if h : ((k : ℕ) - 1) / j < L ∧ ((k : ℕ) - 1) % j < j then
+          r' ⟨((k : ℕ) - 1) / j, h.1⟩ ⟨((k : ℕ) - 1) % j, h.2⟩ else 0
+    have hs0 : sol ⟨0, by omega⟩ = (m : ℚ) := by simp [sol]
+    have hsr : rOfSol sol = r' := by
+      funext l i
+      obtain ⟨h1, h2⟩ := blk_div (q := l) i.2
+      simp only [rOfSol, sol]
+      rw [ite_eq_right (by omega), dite_eq_left (by rw [h1, h2]; exact ⟨l.2, i.2⟩)]
+      congr 1
+      · exact Fin.ext h1
+      · exact Fin.ext h2
+    refine ⟨sol, b1RowsK_of_AB T cs (1 :: rest) vη vα Lη Lα sol ?_ ?_⟩
+    · rw [hs0, hsr]; exact hA'q
+    · intro l hl
+      rw [hs0, hsr]
+      exact hB'q l (fun h => hl (congrArg Fin.val h))
+  · -- uniqueness of `m`
+    obtain ⟨hA, hBr⟩ := b1RowsK_AB T cs (1 :: rest) vη vα Lη Lα sol hrows
+    have hBq : ∀ l : Fin (rest.length + 1), l ≠ 0 → compLogs T co l Lα -
+        ((sol ⟨0, by omega⟩ : ℚ) : LvlK K₀ j) * compLogs T co l Lη +
+          combQK (rOfSol sol l) T.w = 0 :=
+      fun l hl => hBr l (fun h => hl (Fin.ext h))
+    exact b1_systemK_m_unique T γ rfl co η vη vα Lη Lα hco hLη hη hηr _ _ (rOfSol sol) r'
+      hA hA'q hBq hB'q
+
+/-- **E1b-S1. `b1TargetK`'s `none` is a correct no**, on root-sum-free checked certificates, on a
+regular tower, at an `η` that is not a log-derivative radical. -/
+theorem b1TargetK_none {j : ℕ} (T : TowerK K₀ j) (hreg : IsRegularTowerK T) (η α : LvlK K₀ j)
+    (hηr : letI : Differential (LvlK K₀ j) := ⟨T.D⟩; ¬ IsLogDerivRadical η)
+    (cη : TowerIntegralCertK T η) (cα : TowerIntegralCertK T α)
+    (hcη : checkTowerIntegralK T η cη = true) (hcα : checkTowerIntegralK T α cα = true)
+    (hrη : cη.roots = []) (hrα : cα.roots = []) (h : b1TargetK T cη cα = none) :
+    letI : Differential (LvlK K₀ j) := ⟨T.D⟩
+    ¬ IsExpLogDerivElt η α := by
+  let _ : Differential (LvlK K₀ j) := ⟨T.D⟩
+  rintro ⟨m, z, hz, hsol⟩
+  -- the certificates, root-sum-free
+  obtain ⟨hlη, -, hη⟩ := (checkTowerIntegralK_iff T η cη).mp hcη
+  obtain ⟨hlα, -, hα⟩ := (checkTowerIntegralK_iff T α cα).mp hcα
+  rw [hrη, List.map_nil, List.sum_nil, add_zero] at hη
+  rw [hrα, List.map_nil, List.sum_nil, add_zero] at hα
+  obtain ⟨rest, hB, -, hli, -⟩ := selBasisK_spec ((cη.logs ++ cα.logs).map (·.1))
+  obtain ⟨⟨sol, hrows⟩, huniq⟩ := b1TargetK_none_core T hreg η α hηr cη.v cα.v cη.logs cα.logs
+    (fun p hp => (hlη p hp).2) (fun p hp => (hlα p hp).2) hη hα _ _ rest hB rfl hli
+    (coordsK_spec _) m z hz hsol
+  unfold b1TargetK at h
+  dsimp only at h
+  split at h
+  · rename_i y hy
+    exact solveArr_inr' hy (rows_conv _ sol hrows)
+  rename_i x hx
+  have hx0 := huniq _ (rows_sol _ x hx)
+  split at h
+  · rename_i hden
+    exact hden (by rw [hx0]; rfl)
+  · exact absurd h (by simp)
 
 end Risch.S2b.E1b
