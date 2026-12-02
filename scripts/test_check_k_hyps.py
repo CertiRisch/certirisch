@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Negative controls for scripts/check_k_hyps.py (CLAUDE.md rules 9, 9b): a ℚ original and K texts that
-keep, drop, rename, or allow-list a hypothesis."""
+keep, drop, rename, or allow-list a hypothesis; ADR 0060's `M3-` labels read milestone 2's sources as originals."""
 import subprocess
 import sys
 import tempfile
@@ -47,14 +47,39 @@ K_IMP_OK = K_IMP.replace("(hs : SuppFacts S C s)", "(C₀ : Curve) (hS : superM1
 K_IMP_CHK = K_IMP.replace("(hs : SuppFacts S C s)", "(hs : chkK C s = true)")
 K_IMP_NOUSE = K_IMP.replace("barK_sound", "bazK_sound")
 
+# ADR 0060 (lead, 2026-12-02): an `M3-` label's original may be a milestone 2 statement (Risch/AlgC/M2/)
+Q_M2 = """namespace Risch.AlgC.M2
+theorem qux_spec (C : Curve) (hs : SuppFacts C) (hp : precPK C = true) : True := trivial
+end Risch.AlgC.M2
+"""
+K_M3_OK = """```lean
+/-- **M3-K1-qux_spec (`qux_spec`; source: M2-S99).** -/
+theorem qux_spec3 (C : Curve) (hs : SuppFacts C) (hp : precPK C = true) : True := by
+  sorry
+```
+"""
+K_M3_DROP = K_M3_OK.replace(" (hp : precPK C = true)", "")
+# the same drop under a non-M3 label: M2 sources are not originals there (unchanged behaviour)
+K_M2L_DROP = K_M3_DROP.replace("**M3-K1-qux_spec (`qux_spec`; source: M2-S99).**", "**M2-S99K (`qux_spec`).**")
+# a built copy under Risch/AlgC/M3/ is not an original (it is the text itself)
+Q_M3 = """namespace Risch.AlgC.M3
+theorem qux_spec (C : Curve) : True := trivial
+end Risch.AlgC.M3
+"""
 
-def run(adr, allow=None):
+
+def run(adr, allow=None, m3copy=False):
     with tempfile.TemporaryDirectory() as d:
         root = Path(d)
         (root / 'Risch' / 'G5').mkdir(parents=True)
         (root / 'Risch' / 'G5' / 'Foo.lean').write_text(Q)
         (root / 'Risch' / 'AlgC' / 'M1').mkdir(parents=True)
         (root / 'Risch' / 'AlgC' / 'M1' / 'Bar.lean').write_text(Q_IMP)
+        (root / 'Risch' / 'AlgC' / 'M2').mkdir(parents=True)
+        (root / 'Risch' / 'AlgC' / 'M2' / 'Qux.lean').write_text(Q_M2)
+        if m3copy:
+            (root / 'Risch' / 'AlgC' / 'M3').mkdir(parents=True)
+            (root / 'Risch' / 'AlgC' / 'M3' / 'Aaa.lean').write_text(Q_M3)
         (root / 'adr_fixture.txt').write_text(adr)
         args = [sys.executable, str(HERE / 'check_k_hyps.py'), str(root / 'adr_fixture.txt'), '--root', str(root)]
         if allow is not None:
@@ -91,6 +116,16 @@ cases += [
      lambda rc, out: rc == 0),
     ('implied fact: a conjunct the ℚ proof does not use is not reported', run(K_IMP_NOUSE),
      lambda rc, out: rc == 0 and 'IMPLIED' not in out),
+]
+cases += [
+    ('M3 label: an honest K1 text of a milestone 2 statement passes', run(K_M3_OK),
+     lambda rc, out: rc == 0 and 'MISSING' not in out and 'unchecked |' not in out),
+    ('M3 label: a K1 text dropping a milestone 2 binder is reported (Risch/AlgC/M2/ read as original)',
+     run(K_M3_DROP), lambda rc, out: rc == 1 and 'hp ' in out and 'M3-K1-qux_spec' in out),
+    ('non-M3 label: milestone 2 sources are still not originals (unchecked, unchanged)', run(K_M2L_DROP),
+     lambda rc, out: rc == 0 and 'MISSING' not in out and 'unchecked' in out),
+    ('M3 label: a built copy under Risch/AlgC/M3/ is not taken as the original', run(K_M3_DROP, m3copy=True),
+     lambda rc, out: rc == 1 and 'hp ' in out and 'Risch/AlgC/M2/' in out),
 ]
 ok = True
 for name, (rc, out), good in cases:

@@ -29,6 +29,10 @@ The ℚ original is looked up by the label's backticked names, then by the K nam
 `K` or `σ`, then by the K name with a `K` dropped at the end of each `_`-separated segment
 (`ordRedK_sound` → `ordRed_sound`, `precPK_supportNK` → `precP_supportN`).
 
+**ADR 0060's labels** (`M3-…`; lead, 2026-12-02): their originals are milestone 2's and G5/K's statements,
+so for them `Risch/AlgC/M2/` and `Risch/*/K/` are read as sources too, and `Risch/AlgC/M3/` (where the K1
+texts are built) is not.
+
 Exit 0 if nothing is reported (every pair checked has no unexplained missing binder), 1 otherwise.
 Negative control: scripts/test_check_k_hyps.py.
 """
@@ -111,9 +115,9 @@ def decl_end(text, start):
     return m.start() if m else len(text)
 
 
-def q_body(root, name):
+def q_body(root, name, wide_src=False):
     """The text of `name`'s declaration (header and proof or body) in the ℚ sources, else None."""
-    rel, _, text, start = q_find(root, name)
+    rel, _, text, start = q_find(root, name, wide_src)
     return None if rel is None else text[start:decl_end(text, start)]
 
 
@@ -144,14 +148,26 @@ def conjunct_heads(body):
     return heads
 
 
-def q_find(root, name):
+# ADR 0060's K1 texts (labels `M3-…`) restate milestone 2's and G5/K's statements, so for those labels
+# `Risch/AlgC/M2/` and `Risch/*/K/` are originals; `Risch/AlgC/M3/` (where they are built) is not (lead,
+# 2026-12-02, signed off: "check_k_hyps reading milestone 2's and G5/K's sources as originals for ADR
+# 0060's labels").
+EXCL = r'^Risch/[^/]+/K/|^Risch/K0/|^Risch/GC/Generic\.lean$|^Risch/AlgC/M2/'
+EXCL_M3 = r'^Risch/K0/|^Risch/GC/Generic\.lean$|^Risch/AlgC/M3/'
+
+
+def wide(label):
+    return label.startswith('M3-')
+
+
+def q_find(root, name, wide_src=False):
     short = name.split('.')[-1]
     alts = '|'.join(re.escape(x) for x in dict.fromkeys([name, short]))
     pat = re.compile(r"^(?:@\[[^\]]*\]\s*)?(?:private |protected |noncomputable )*(?:theorem|lemma|def|abbrev)\s+(?:"
                      + alts + r")(?=[\s(\[{:])", re.M)
     for f in sorted(Path(root, 'Risch').rglob('*.lean')):
         rel = str(f.relative_to(root))
-        if re.search(r'^Risch/[^/]+/K/|^Risch/K0/|^Risch/GC/Generic\.lean$|^Risch/AlgC/M2/', rel):
+        if re.search(EXCL_M3 if wide_src else EXCL, rel):
             continue
         s = f.read_text()
         m = pat.search(s)
@@ -160,8 +176,8 @@ def q_find(root, name):
     return None, None, None, None
 
 
-def q_source(root, name):
-    rel, b, _, _ = q_find(root, name)
+def q_source(root, name, wide_src=False):
+    rel, b, _, _ = q_find(root, name, wide_src)
     return rel, b
 
 
@@ -178,7 +194,7 @@ def implied_missing(root, qbody, qb, kheader, kb, label, allow):
         chk = m.group(1)
         if any(chk.split('.')[-1] + suf in kmention for suf in ('', 'K', 'σ')):
             continue
-        cbody = q_body(root, chk)
+        cbody = q_body(root, chk, wide(label))
         if cbody is None or not re.match(r"(?:@\[[^\]]*\]\s*)?(?:noncomputable )?def ", cbody.lstrip()):
             continue
         for g in conjunct_heads(cbody):
@@ -215,7 +231,7 @@ def main(argv=None):
             cands.append(seg)
         rel = qb = None
         for c in cands:
-            rel, qb = q_source(a.root, c)
+            rel, qb = q_source(a.root, c, wide(label))
             if qb is not None:
                 q = c
                 break
@@ -230,7 +246,7 @@ def main(argv=None):
             print(f"MISSING | {label} {kname} vs {q} ({rel}):")
             for nm, t in missing:
                 print(f"    {nm} : {t}")
-        imp = implied_missing(a.root, q_body(a.root, q), qb, kheader, kb, label, allow)
+        imp = implied_missing(a.root, q_body(a.root, q, wide(label)), qb, kheader, kb, label, allow)
         if imp:
             bad += 1
             for nm, chk, g in imp:
