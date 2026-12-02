@@ -1283,6 +1283,7 @@ import Risch.Roots.Producer
 import Risch.Roots.FQ.Code
 import Risch.Roots.FQ.Repr
 import Risch.Roots.FQ.Lucky
+import Risch.Roots.FQ.Roots
 
 /-!
 # Risch: a verified integration procedure
