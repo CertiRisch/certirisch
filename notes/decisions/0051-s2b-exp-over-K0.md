@@ -3700,3 +3700,35 @@ and 49 relocated from `Ops.lean`. Checkpoint 2,700, trigger 3,550: inside both.
 - `scripts/gen_s2b_statements.py` (new);
 - the lemma-map rows RISCH-0051-3 and RISCH-0051-4;
 - also noted: the `omit` on ADR 0018's unsigned support lemmas.
+
+**The lead's sign-off (2026-12-01), verbatim:**
+
+> Signed off: Test/S2bStatements.lean (the B-D10 amendment's pins, E1's
+> four definition pins, and E1's seven new statements in
+> notes/decisions/0051-draft/v3.4/E1.lean), scripts/test_s2b_statements.py
+> (2 positive, 47 negative), scripts/gen_s2b_statements.py, lemma-map
+> rows RISCH-0051-3 and RISCH-0051-4; noted: the omit on ADR 0018's
+> unsigned support lemmas. Condition: before the gate, run the
+> degenerate-settings rows (including the zero-multiplier row) on E1's
+> seven new statements and record them in the build note; stop if any
+> fails. Then gate s2b-e1, and start ADR 0059 with the lifting-
+> implementation spike first.
+
+**Degenerate settings of E1's seven statements** (checklist item 2; `Test/S2bE1Degen.lean`, machine
+checked over `K = ℚ`, 2.5 s). **Every row holds; none failed.**
+
+| setting | statements | result |
+|---|---|---|
+| **zero multiplier `m = 0`**, empty logs, `z = 1`, `s = 0`, `n = 0` | `b1_systemK_suff` | holds: the conclusion `0 = 0·0 + D1/1` (machine) |
+| **zero multiplier `m = 0`** at `α = Dx/x` (`Lα = [(1, x)]`), `η = 1 = Dx`, `z = x` | `b1_systemK` | the hypotheses are satisfiable and it yields `r` (non-vacuity; machine) |
+| `η = 0` | `b1_systemK_m_unique` | `hηr` is needed: without it `m = 0` and `m' = 1` both solve (A) and (B) (machine); `hηr` excludes `η = 0`, since `1·0 = D1/1` (machine) |
+| an irregular tower, `ℚ(x)(log 1)` (`w = (0)`) | `w_linIndep`, `b1_systemK_r_unique` | the regularity hypothesis is needed: `combQK ![1] w = 0` with `![1] ≠ 0` (machine), and the tower is not regular (machine) |
+| a degenerate basis (`γ` containing `0`) | `b1_systemK`, `b1_systemK_r_unique` (`hγ`) | excluded: such a family is not `ℚ`-independent (machine) |
+| repeated factors (`[(1, x), (1, x)]`, `z = x²`) | `sumLogsK_split`, `b1_systemK_suff` | holds (machine) |
+| constant and zero inputs (`lc`, `w`) | `liNonLogOrcK_ofQ` | holds for all inputs, the statement being universal (proved); the executable case is in `Test/S2bE1.lean` |
+| characteristic `p` | all seven | excluded by `[CharZero K]` |
+| the zero derivation | all seven | not representable: a `TowerK`'s derivation is `d/dx` on the base, extended by its steps |
+
+**Negative controls for the file:** with the zero-multiplier row made false (`… + 1`), the copy
+fails; with the irregular-tower row claiming regularity, it fails (one error each, scratch copies in
+`~/scratch/adr51/degneg/`).
