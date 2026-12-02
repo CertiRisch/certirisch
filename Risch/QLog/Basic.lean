@@ -88,6 +88,118 @@ theorem IsQLogForm.map {k' : Type*} [Field k'] [Differential k'] (φ : k →+* k
 
 end Alg
 
+/-! ## `K₀`-log form (ADR 0051 K1 over `K₀`; E1b-K): the coefficient map `ι` generalizes `ℚ`
+
+`IsK₀LogForm ι α`: `α = Dc + Σ ι(cᵢ)·Dhᵢ/hᵢ` with `cᵢ ∈ K₀`, `hᵢ ≠ 0` (ADR 0051 M-2's text). At
+`ι = algebraMap ℚ k` it is K1-D1 (`isK₀LogForm_ofQ`); K1's ℚ statements are its instances. -/
+
+section K0Alg
+variable {K₀ : Type*} [Field K₀] {k : Type*} [Field k] [Differential k]
+
+/-- **K1-D1 over `K₀`** (ADR 0051, M-2). -/
+def IsK₀LogForm (ι : K₀ →+* k) (α : k) : Prop :=
+  ∃ (c : k) (hs : List (K₀ × k)), (∀ p ∈ hs, p.2 ≠ 0) ∧
+    α = c′ + (hs.map fun p => ι p.1 * (p.2′ / p.2)).sum
+
+/-- The pin at `ℚ`: K1-D1. -/
+theorem isK₀LogForm_ofQ [CharZero k] (α : k) :
+    IsK₀LogForm (algebraMap ℚ k) α ↔ IsQLogForm α := by
+  constructor
+  · rintro ⟨c, hs, h0, rfl⟩
+    exact ⟨c, hs, h0, by simp⟩
+  · rintro ⟨c, hs, h0, rfl⟩
+    exact ⟨c, hs, h0, by simp⟩
+
+/-- Any ring hom `ℚ →+* k` is `algebraMap ℚ k`, so the pin holds along it. -/
+theorem isK₀LogForm_ofQ' [CharZero k] (ι : ℚ →+* k) (α : k) :
+    IsK₀LogForm ι α ↔ IsQLogForm α := by
+  rw [Subsingleton.elim ι (algebraMap ℚ k)]; exact isK₀LogForm_ofQ α
+
+variable {ι : K₀ →+* k}
+
+theorem IsK₀LogForm.add {a b : k} (ha : IsK₀LogForm ι a) (hb : IsK₀LogForm ι b) :
+    IsK₀LogForm ι (a + b) := by
+  obtain ⟨c, hs, h0, rfl⟩ := ha
+  obtain ⟨d, gs, g0, rfl⟩ := hb
+  refine ⟨c + d, hs ++ gs, fun p hp => ?_, ?_⟩
+  · rcases List.mem_append.mp hp with hp | hp
+    exacts [h0 p hp, g0 p hp]
+  · simp only [map_add, List.map_append, List.sum_append]; ring
+
+/-- Closed under `K₀`-multiples, when `ι`'s image is constant. -/
+theorem IsK₀LogForm.smul (hι : ∀ c, (ι c)′ = 0) {a : k} (q : K₀) (ha : IsK₀LogForm ι a) :
+    IsK₀LogForm ι (ι q * a) := by
+  obtain ⟨c, hs, h0, rfl⟩ := ha
+  refine ⟨ι q * c, hs.map fun p => (q * p.1, p.2), ?_, ?_⟩
+  · intro p hp
+    obtain ⟨p', hp', rfl⟩ := List.mem_map.mp hp
+    exact h0 p' hp'
+  · have key : ∀ l : List (K₀ × k), ι q * (l.map fun p => ι p.1 * (p.2′ / p.2)).sum =
+        (l.map fun p => ι (q * p.1) * (p.2′ / p.2)).sum := by
+      intro l
+      induction l with
+      | nil => simp
+      | cons p l ih => simp only [List.map_cons, List.sum_cons, mul_add, ih, map_mul]; ring
+    rw [mul_add, key hs, Derivation.leibniz, hι, List.map_map]
+    simp [Function.comp_def]
+
+/-- Closed under integer multiples (no hypothesis on `ι`). -/
+theorem IsK₀LogForm.zsmul {a : k} (n : ℤ) (ha : IsK₀LogForm ι a) : IsK₀LogForm ι ((n : k) * a) := by
+  obtain ⟨c, hs, h0, rfl⟩ := ha
+  refine ⟨(n : k) * c, hs.map fun p => ((n : K₀) * p.1, p.2), ?_, ?_⟩
+  · intro p hp
+    obtain ⟨p', hp', rfl⟩ := List.mem_map.mp hp
+    exact h0 p' hp'
+  · have hz : (n : k)′ = 0 := by simp
+    have key : ∀ l : List (K₀ × k), (n : k) * (l.map fun p => ι p.1 * (p.2′ / p.2)).sum =
+        (l.map fun p => ι ((n : K₀) * p.1) * (p.2′ / p.2)).sum := by
+      intro l
+      induction l with
+      | nil => simp
+      | cons p l ih => simp only [List.map_cons, List.sum_cons, mul_add, ih, map_mul, map_intCast]; ring
+    rw [mul_add, key hs, Derivation.leibniz, hz, List.map_map]
+    simp [Function.comp_def]
+
+theorem IsK₀LogForm.neg {a : k} (ha : IsK₀LogForm ι a) : IsK₀LogForm ι (-a) := by
+  simpa using ha.zsmul (-1)
+
+theorem IsK₀LogForm.sub {a b : k} (ha : IsK₀LogForm ι a) (hb : IsK₀LogForm ι b) :
+    IsK₀LogForm ι (a - b) := by
+  simpa [sub_eq_add_neg] using ha.add hb.neg
+
+theorem IsK₀LogForm.deriv (c : k) : IsK₀LogForm ι c′ := ⟨c, [], by simp, by simp⟩
+
+theorem IsK₀LogForm.logDeriv (q : K₀) {h : k} (hh : h ≠ 0) : IsK₀LogForm ι (ι q * (h′ / h)) :=
+  ⟨0, [(q, h)], by simpa using hh, by simp⟩
+
+/-- An integer multiple of a log-derivative. -/
+theorem IsK₀LogForm.logDeriv_int (n : ℤ) {h : k} (hh : h ≠ 0) :
+    IsK₀LogForm ι ((n : k) * (h′ / h)) := by
+  simpa using (IsK₀LogForm.logDeriv (ι := ι) 1 hh).zsmul n
+
+/-- Transport along a differential ring hom `φ`, with `φ ∘ ι` as the new coefficient map. -/
+theorem IsK₀LogForm.map {k' : Type*} [Field k'] [Differential k'] (φ : k →+* k')
+    (hφ : ∀ x, φ x′ = (φ x)′) {a : k} (ha : IsK₀LogForm ι a) : IsK₀LogForm (φ.comp ι) (φ a) := by
+  obtain ⟨c, hs, h0, rfl⟩ := ha
+  refine ⟨φ c, hs.map fun p => (p.1, φ p.2), ?_, ?_⟩
+  · intro p hp
+    obtain ⟨p', hp', rfl⟩ := List.mem_map.mp hp
+    exact (map_ne_zero φ).mpr (h0 p' hp')
+  · simp only [map_add, map_list_sum, List.map_map, hφ, Function.comp_def, map_mul, map_div₀,
+      RingHom.comp_apply]
+
+/-- Change of coefficient map along `K₀ → K₁`. -/
+theorem IsK₀LogForm.comap {K₁ : Type*} [Field K₁] (ψ : K₀ →+* K₁) {ι₁ : K₁ →+* k}
+    (h : ι₁.comp ψ = ι) {a : k} (ha : IsK₀LogForm ι a) : IsK₀LogForm ι₁ a := by
+  obtain ⟨c, hs, h0, rfl⟩ := ha
+  refine ⟨c, hs.map fun p => (ψ p.1, p.2), ?_, ?_⟩
+  · intro p hp
+    obtain ⟨p', hp', rfl⟩ := List.mem_map.mp hp
+    exact h0 p' hp'
+  · subst h; simp [List.map_map, Function.comp_def]
+
+end K0Alg
+
 /-- **K1-D2.** A question's `α` is of ℚ-log form in the level of its step. -/
 def _root_.Risch.PLDQ.QLog {n : ℕ} {T : Tower n} (q : PLDQ T) : Prop :=
   letI : Differential (Lvl q.j) := ⟨(T.prefix q.j (by have := q.hj; omega)).D⟩
