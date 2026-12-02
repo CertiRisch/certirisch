@@ -103,7 +103,7 @@ end Producer
 section Bridge
 
 variable {K₀ : Type} [Field K₀] [DecidableEq K₀]
-variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [Differential K]
+variable {K : Type} [Field K] [DecidableEq K] [Differential K]
 
 theorem rootSumOfSK_eq_T (ι : K₀ →+* K) (η₀ : K) (R : Poly K₀) (S : List (Poly K)) :
     rootSumOfSK ι η₀ R S = rootSumOfSTK ι (CPolynomial.C η₀) R S := rfl
