@@ -24,6 +24,8 @@ E1B_AMENDED = {"sumLogsK_split", "b1_systemK_suff", "b1_systemK_m_unique", "b1_s
 # landed), the definitions pinned from the repository
 SK1 = W + "/notes/decisions/0051-draft/e1b/SignedK1.lean"
 sk1 = open(SK1).read()
+SK2 = W + "/notes/decisions/0051-draft/e1b/SignedK2.lean"  # stage S2b-E1b-K2 (the lead, 2026-12-02)
+sk2 = open(SK2).read()
 for f, path in [("B1K", "Risch/S2b/B1K.lean"), ("K1Spec", "Risch/S2b/K1/Spec.lean"),
                 ("K1Drv", "Risch/S2b/K1/Drv.lean"), ("QLogBasic", "Risch/QLog/Basic.lean")]:
     src[f] = open(f"{W}/{path}").read()
@@ -48,6 +50,9 @@ def stmt(text, name):
         if ch in "([{⟨": depth += 1
         elif ch in ")]}⟩": depth -= 1
         elif ch == ":" and b[i + 1] == "=" and depth == 0:
+            # a `letI … := …` in the conclusion (E1b-K2's S1, S6) is not the proof's `:=`
+            if "letI " in b[b.rfind("\n", 0, i) + 1:i]:
+                continue
             return b[:i].rstrip()
     sys.exit(f"no := in {name}")
 
@@ -125,7 +130,8 @@ PROOF = {"NoPosIntRootEvK.sound": "_root_.Risch.S2b.NoPosIntRootEvK.sound ι e h
                                 "hη hηr m m' r r' hA hA' hB hB'"}
 orig = lambda n: n.replace("_root_.", "") if n.startswith("_root_.") else "Risch.S2b." + n
 
-out = ['''import Risch.S2b.K1.Drv
+out = ['''import Risch.S2b.K1.B1Correct
+import Risch.S2b.K1.Drv
 import Risch.S2b.K1.Target
 import Risch.S2b.K1.B1Spec
 import Risch.S2b.OfQSound
@@ -251,7 +257,9 @@ K1_COMMENT = '''
 /-! Stage S2b-E1b-K1 (the lead, 2026-12-02): `IsK₀LogForm` (ADR 0051 M-2), E1b-K-D1 `PLDQ.K0Log`,
 E1b-K-D2 `DrvQK`, B1 over `K₀`'s definitions E1b-D1–D12 (`Risch/S2b/B1K.lean`, moved verbatim from the
 signed draft), and the theorems E1b-K-S1 `drvsK_k0log`, E1b-S2 `b1TargetK_some`, E1b-S4
-`nthRootCK_sound` in their signed text (`notes/decisions/0051-draft/e1b/SignedK1.lean`). -/
+`nthRootCK_sound` in their signed text (`notes/decisions/0051-draft/e1b/SignedK1.lean`); stage E1b-K2's
+E1b-S1 `b1TargetK_none`, E1b-S5 `nthRootCK_complete`, E1b-S6 `b1CoreK_correct`, E1b-S7 `b1FamK_correct`
+(`notes/decisions/0051-draft/e1b/SignedK2.lean`). -/
 '''
 VE1B = ("open Risch.S2b.E1b Risch.Roots Risch.StructureK Risch.P11b Risch.Exp Risch.QLog Risch.S2\n"
         "variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]\n"
@@ -270,6 +278,7 @@ K1_DEFS = [  # (file, kw, name, copy name, section variables, pin, original name
     ("def", "b1FamK", "rfl"), ("def", "combFamK", "rfl")]] + [
     ("K1Drv", "def", "DrvQK", "DrvQK_C", VE1B, "rfl", "Risch.S2b.E1b.DrvQK")]
 K1_THMS = ["drvsK_k0log", "nthRootCK_sound", "b1TargetK_some"]
+K2_THMS = ["b1TargetK_none", "nthRootCK_complete", "b1CoreK_correct", "b1FamK_correct"]
 out.append(K1_COMMENT)
 for f, kw, name, cname, vars, pin, o in K1_DEFS:
     b = block(src[f], kw, name)
@@ -283,8 +292,8 @@ for f, kw, name, cname, vars, pin, o in K1_DEFS:
     else:
         p = f"example : @S2bStatements.{cname} = @{o} := rfl"
     out.append(f"\nsection {sec}\n{vline(vars)}{b}\n{p}\nend {sec}\n")
-for name in K1_THMS:
-    s = stmt(sk1, name)
+for name in K1_THMS + K2_THMS:
+    s = stmt(sk1 if name in K1_THMS else sk2, name)
     sec = f"T_{name}"
     pf = f"by\n  first | (apply _root_.Risch.S2b.E1b.{name} <;> assumption) | exact _root_.Risch.S2b.E1b.{name}"
     out.append(f"\nsection {sec}\n{vline(VE1B)}{s} :=\n  {pf}\n"

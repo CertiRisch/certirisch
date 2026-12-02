@@ -11,6 +11,7 @@ import Risch.S2b.B1K
 import Risch.S2b.K1.B1Spec
 import Risch.S2b.K1.Target
 import Risch.S2b.K1.Drv
+import Risch.S2b.K1.B1Correct
 
 /-!
 # ADR 0051 (S2b), stage S2b-E1b-i: draft Lean texts for the lead's sign-off (2026-12-02)
@@ -136,16 +137,7 @@ def RunParamsE.dyn (F : RootFinder K₀) : RunParamsE K₀ where
 
 /-! ## Part 3: statements -/
 
-/-- **E1b-S1. `b1TargetK`'s `none` is a correct no**, on root-sum-free checked certificates, on a
-regular tower, at an `η` that is not a log-derivative radical. -/
-theorem b1TargetK_none {j : ℕ} (T : TowerK K₀ j) (hreg : IsRegularTowerK T) (η α : LvlK K₀ j)
-    (hηr : letI : Differential (LvlK K₀ j) := ⟨T.D⟩; ¬ IsLogDerivRadical η)
-    (cη : TowerIntegralCertK T η) (cα : TowerIntegralCertK T α)
-    (hcη : checkTowerIntegralK T η cη = true) (hcα : checkTowerIntegralK T α cα = true)
-    (hrη : cη.roots = []) (hrα : cα.roots = []) (h : b1TargetK T cη cα = none) :
-    letI : Differential (LvlK K₀ j) := ⟨T.D⟩
-    ¬ IsExpLogDerivElt η α := by
-  sorry
+-- E1b-S1 `b1TargetK_none`: proved in `Risch/S2b/K1/Target.lean`
 
 -- E1b-S2 `b1TargetK_some`: proved in `Risch/S2b/K1/Target.lean`
 
@@ -163,34 +155,11 @@ theorem b1TargetK_ofQ {j : ℕ} (T : Tower j) (hreg : IsRegularTower T) (η α :
 
 -- E1b-S4 `nthRootCK_sound`: proved in `Risch/S2b/K1/B1Spec.lean` (decision (a), moved to E1b-K)
 
-/-- **E1b-S5. `nthRootCK` is complete** (up to a constant of `K₀`). -/
-theorem nthRootCK_complete (k N : ℕ) (u : LvlK K₀ k) (hN : 0 < N) (hu : u ≠ 0)
-    (h : ∃ (z : LvlK K₀ k) (c : K₀), c ≠ 0 ∧ z ^ N = LvlK.cst k c * u) :
-    ∃ z, nthRootCK k N u = some z := by
-  sorry
+-- E1b-S5 `nthRootCK_complete`: proved in `Risch/S2b/K1/B1Spec.lean` (E1b-K2)
 
-/-- **E1b-S6. `b1CoreK` is correct** given an oracle `orc` correct one level down whose run is sound
-(the hypothesis E2 discharges, decision 4): a `yes` solves, a `no` is correct. Any finder (an
-incomplete one only leaves root sums, so more `undecided`). -/
-theorem b1CoreK_correct (F : RootFinder K₀) (orc : ElemOracleFamK K₀) (hc : OracleCorrectAllK orc)
-    (hS : (RunParamsE.dynOrc F orc).SoundE.{0} checkTowerS) {j : ℕ} (T : TowerK K₀ j)
-    (hreg : IsRegularTowerK T) (η α : LvlK K₀ j)
-    (hηr : letI : Differential (LvlK K₀ j) := ⟨T.D⟩; ¬ IsLogDerivRadical η) :
-    letI : Differential (LvlK K₀ j) := ⟨T.D⟩
-    match b1CoreK T η α (integrateWithK F orc T η) (integrateWithK F orc T α) with
-    | .yes m z => z ≠ 0 ∧ α = (m : LvlK K₀ j) * η + T.D z / z
-    | .no => ¬ IsExpLogDerivElt η α
-    | .undecided => True := by
-  sorry
+-- b1CoreK_correct: proved in `Risch/S2b/K1/B1Correct.lean` (E1b-K2)
 
-/-- **E1b-S7 (decision 4). B1 over `K₀` is correct on every regular tower, conditionally:** if the
-run with every correct oracle is sound (`SoundE`; E2's B-S6), then `b1FamK F` is correct, for any
-finder. -/
-theorem b1FamK_correct (F : RootFinder K₀)
-    (hS : ∀ orc : ElemOracleFamK K₀, OracleCorrectAllK orc →
-      (RunParamsE.dynOrc F orc).SoundE.{0} checkTowerS) :
-    OracleCorrectAllK (b1FamK F) := by
-  sorry
+-- b1FamK_correct: proved in `Risch/S2b/K1/B1Correct.lean` (E1b-K2)
 
 /-- **E1b-D13 (review L-1). The kind of a limited-integration answer.** -/
 inductive LIKind where

@@ -201,17 +201,20 @@ theorem X_pow_mul_zpow (M : ℕ) (i : ℤ) (h : 0 ≤ i + M) :
   congr 1
   omega
 
-/-- **B2-D in the model.** -/
-theorem qlog_laurent_coeff0_model (η₀ : k) (hη : IsQLogForm η₀) (s : Finset ℤ) (a : ℤ → k)
+/-- **B2-D in the model, over `K₀`.** -/
+theorem k0log_laurent_coeff0_model {K₀ : Type*} [Field K₀] (ιK : K₀ →+* k)
+    (hι : ∀ c, (ιK c)′ = 0) (η₀ : k) (hη : IsK₀LogForm ιK η₀) (s : Finset ℤ) (a : ℤ → k)
     (h : letI : Differential (RatFunc k) := ⟨Δ (C η₀ * X)⟩
-      IsQLogForm (∑ i ∈ insert 0 s, RatFunc.C (a i) * (RatFunc.X : RatFunc k) ^ i)) :
-    IsQLogForm (a 0) := by
+      IsK₀LogForm ((algebraMap k (RatFunc k)).comp ιK)
+        (∑ i ∈ insert 0 s, RatFunc.C (a i) * (RatFunc.X : RatFunc k) ^ i)) :
+    IsK₀LogForm ιK (a 0) := by
   letI : Differential (RatFunc k) := ⟨Δ (C η₀ * X)⟩
   obtain ⟨c, hl, h0l, hP⟩ := h
   -- the log terms: regular at 0, with a ℚ-log-form value (as in `ev0_qlog`)
-  have hL : ∀ l : List (ℚ × RatFunc k), (∀ p ∈ l, p.2 ≠ 0) →
-      0 ≤ ordT (l.map fun p => (p.1 : RatFunc k) * (p.2′ / p.2)).sum ∧
-      IsQLogForm (ev0 (l.map fun p => (p.1 : RatFunc k) * (p.2′ / p.2)).sum) := by
+  set ι' := (algebraMap k (RatFunc k)).comp ιK
+  have hL : ∀ l : List (K₀ × RatFunc k), (∀ p ∈ l, p.2 ≠ 0) →
+      0 ≤ ordT (l.map fun p => ι' p.1 * (p.2′ / p.2)).sum ∧
+      IsK₀LogForm ιK (ev0 (l.map fun p => ι' p.1 * (p.2′ / p.2)).sum) := by
     intro l hl
     induction l with
     | nil =>
@@ -219,16 +222,17 @@ theorem qlog_laurent_coeff0_model (η₀ : k) (hη : IsQLogForm η₀) (s : Fins
       simp [ev0]
     | cons p l ih =>
       obtain ⟨hr, hq⟩ := ih (fun p hp => hl p (List.mem_cons_of_mem _ hp))
-      obtain ⟨h1, h2⟩ := ev0_logDeriv η₀ hη p.2 (hl p List.mem_cons_self)
-      obtain ⟨h3, h4⟩ := ev0_qsmul p.1 _ h1
+      obtain ⟨h1, h2⟩ := ev0_logDerivK ιK η₀ hη p.2 (hl p List.mem_cons_self)
+      obtain ⟨h3, h4⟩ := ev0_cmul (ιK p.1) _ h1
       simp only [List.map_cons, List.sum_cons]
-      rw [show p.2′ = (Δ (C η₀ * X)) p.2 from rfl]
+      rw [show p.2′ = (Δ (C η₀ * X)) p.2 from rfl,
+        show ι' p.1 = algebraMap k (RatFunc k) (ιK p.1) from rfl]
       obtain ⟨h5, h6⟩ := ev0_add _ _ h3 hr
       refine ⟨h5, ?_⟩
       rw [h6, h4]
-      exact (h2.qsmul p.1).add hq
+      exact (h2.smul hι p.1).add hq
   obtain ⟨hLr, hLq⟩ := hL hl h0l
-  set L := (hl.map fun p => (p.1 : RatFunc k) * (p.2′ / p.2)).sum
+  set L := (hl.map fun p => ι' p.1 * (p.2′ / p.2)).sum
   obtain ⟨c0, G, b, hc0, hG, rfl⟩ := pole_split c
   set H := Differential.implicitDeriv (C η₀ * X) G - C ((b : k) * η₀) * G
   -- `Q = P − H/tᵇ = Dc₀ + L` is regular, with a ℚ-log-form value
@@ -239,9 +243,9 @@ theorem qlog_laurent_coeff0_model (η₀ : k) (hη : IsQLogForm η₀) (s : Fins
   have hPQ : (∑ i ∈ insert 0 s, RatFunc.C (a i) * (RatFunc.X : RatFunc k) ^ i) =
       Q + ι H / ι (X ^ b) := by rw [hP, hDc, hQ]; ring
   have hQr : 0 ≤ ordT Q := (ev0_add _ _ (reg_deriv η₀ c0 hc0) hLr).1
-  have hQv : IsQLogForm (ev0 Q) := by
+  have hQv : IsK₀LogForm ιK (ev0 Q) := by
     rw [(ev0_add _ _ (reg_deriv η₀ c0 hc0) hLr).2, ev0_deriv η₀ c0 hc0]
-    exact (IsQLogForm.deriv _).add hLq
+    exact (IsK₀LogForm.deriv _).add hLq
   -- clear denominators: `t^M·Q = R` with `R`'s `t^M` coefficient `a 0`
   set M : ℕ := b + ∑ i ∈ s, i.natAbs
   have hM : ∀ i ∈ insert 0 s, 0 ≤ i + M := by
@@ -295,7 +299,40 @@ theorem qlog_laurent_coeff0_model (η₀ : k) (hη : IsQLogForm η₀) (s : Fins
     unfold ev0; rw [← hco, hRc]; field_simp
   rw [← hv]; exact hQv
 
+/-- **B2-D in the model.** (the instance `ιK = algebraMap ℚ k` of `k0log_laurent_coeff0_model`) -/
+theorem qlog_laurent_coeff0_model (η₀ : k) (hη : IsQLogForm η₀) (s : Finset ℤ) (a : ℤ → k)
+    (h : letI : Differential (RatFunc k) := ⟨Δ (C η₀ * X)⟩
+      IsQLogForm (∑ i ∈ insert 0 s, RatFunc.C (a i) * (RatFunc.X : RatFunc k) ^ i)) :
+    IsQLogForm (a 0) := by
+  letI : Differential (RatFunc k) := ⟨Δ (C η₀ * X)⟩
+  exact (isK₀LogForm_ofQ _).1 (k0log_laurent_coeff0_model (algebraMap ℚ k)
+    (fun c => deriv_ratCast c) η₀ ((isK₀LogForm_ofQ _).2 hη) s a ((isK₀LogForm_ofQ' _ _).2 h))
+
 end ModelD
+
+/-- **B2-D over `K₀`.** At an exp level (`Dt = η₀·t`, `η₀` in `K₀`-log form), the `t⁰` coefficient
+of a `K₀`-log-form Laurent polynomial is in `K₀`-log form in `K`. -/
+theorem k0log_laurent_coeff0 {K : Type} [Field K] [DecidableEq K] [CharZero K] [Differential K]
+    {K₀ : Type*} [Field K₀] (ιK : K₀ →+* K) (hι : ∀ c, (ιK c)′ = 0)
+    (η₀ : K) (hη : IsK₀LogForm ιK η₀) (s : Finset ℤ) (a : ℤ → K)
+    (h : letI : Differential (Frac K) :=
+      ⟨Frac.derivation (CompPoly.CPolynomial.C η₀ * CompPoly.CPolynomial.X)⟩
+      IsK₀LogForm (Frac.C.comp ιK) (∑ i ∈ insert 0 s, Frac.C (a i) * Frac.X ^ i)) :
+    IsK₀LogForm ιK (a 0) := by
+  letI dF : Differential (Frac K) :=
+    ⟨Frac.derivation (CompPoly.CPolynomial.C η₀ * CompPoly.CPolynomial.X)⟩
+  letI dR : Differential (RatFunc K) :=
+    ⟨monomialDerivation (algebraMap K[X] (RatFunc K) (C η₀ * X))⟩
+  have hD : ∀ y : Frac K, Frac.toRFHom (y′) = (Frac.toRFHom y)′ := fun y => toRF_derivX η₀ y
+  have hm := IsK₀LogForm.map Frac.toRFHom hD h
+  have hc : Frac.toRFHom.comp (Frac.C.comp ιK) = (algebraMap K (RatFunc K)).comp ιK := by
+    ext c
+    show Frac.toRF (Frac.C (ιK c)) = _
+    rw [Frac.toRF_C, RingHom.comp_apply, RatFunc.algebraMap_eq_C]
+  rw [hc, map_sum] at hm
+  refine k0log_laurent_coeff0_model ιK hι η₀ hη s a ?_
+  convert hm using 2 with i _
+  rw [Frac.toRFHom_apply, Frac.toRF_mul, Frac.toRF_C, Frac.toRF_zpow, Frac.toRF_X]
 
 /-- **B2-D.** At an exp level (`Dt = η₀·t`, `η₀` of ℚ-log form: the run's `η₀ = D b₀`), the `t⁰`
 coefficient of a ℚ-log-form Laurent polynomial has ℚ-log form in `K` (what `stepExpR` and P11a's

@@ -4169,3 +4169,116 @@ Two side changes:
 > lemma-map row RISCH-0051-5, and PLDQ.K0Log without the unused
 > [ConstSpan K₀] binder. Gate s2b-e1b, then E1b-K2, residues in K₀ under
 > a complete finder first.
+
+### E1b-K2 build note (2026-12-02): items (i)–(iv) done; stopped before (v)
+
+**Done on `s2b-e1bk2`.** Everything below has no `sorry`. Axioms are only `propext`, `Classical.choice` and `Quot.sound`. The draft compiles, and its 7/7 negative controls fail.
+
+| item | content | commit |
+|---|---|---|
+| (i) residues in `K₀`, complete finder | `QLog/Residue` generalized in place: `exists_k0_residue(_fin)`, `monoRTResultant_monic_k0`, `residue_criterion_k0`, `stage_resultant_k0`. The 13 ℚ statements are unchanged (diffed); 5 are now instances. `K1/Residue`: `rest_natDegree_zero`, `logStageK_dynR_roots_nil`, `stageR_ne`, `read_data`, `expLogStageK_dynR_roots_nil`. **The stop condition did not fire.** | `7845e224` |
+| (ii) run level | `runXE_dynOrc_roots_nil`: any oracle, complete `F`, regular tower | `9a749b9c` |
+| (iii) `Stages` | `k0log_laurent_coeff0(_model)` generic. The 12 statements are unchanged. Remainder lemmas for the K₀ stages and the IPP loop | `9a749b9c` |
+| (iv) E1b-S1, S5, S6, S7 | `b1TargetK_none` (`cfa63199`), `nthRootCK_complete`, `b1CoreK_correct`, `b1FamK_correct` (on `hS`), with `notElemK_exit` and `noRootK_no`. All are signed texts, diffed | `1edea492` |
+
+**Raw count:** 1,069 new lines, below the checkpoint (~1,800).
+
+**Stopped before (v), the joint induction: a scope finding.** `b1AtK_k0log` must show that `integrateWithK F (b1BelowK F j)` returns `.int` on `K₀`-log-form inputs. That needs `runXE (dynOrc …)` to be **total away from cited questions**, which means:
+- the exp stage `expLogStageK` with `dynR` never errs and its `ok` passes `checkOkEK`. This is the `K₀` port of `ExpStepSpec`'s totality (1,404 lines over ℚ). ADR 0059 ported only the log stage;
+- the parametric drivers over `K₀` never return `none`, and LimitedIntegrate does not fail. This is the `K₀` port of P11b's totality chain (`BaseTotal`, `LogDeriv3Total`, `ExpTotal`, `ExpLI`, `LiReduce`, `PrimLevel`, `ParamTotal`, `DrvsTotal`, and parts of `CoreChain` and `QsCore`: 2,612 lines over ℚ, excluding what they import).
+
+None of this exists over `K₀`. It is B-S7 `dyn_total`'s non-oracle content, which was planned for E1b-i. The estimate is about 2,500–5,500 raw lines (a port, with the generic layers reused) plus 300–700 for the joint induction itself. That is far past E1b-K2's 3,650 trigger.
+
+**Options:**
+- **(a)** Give `b1AtK_k0log` (and the joint induction) a hypothesis that the run is total away from cited questions. This is a new definition, needing sign-off. A later stage that ports the totality would discharge it.
+- **(b), recommended.** Close E1b-K2 at items (i)–(iv) and gate it. Then a new stage **E1b-T** ports the run's totality over `K₀` (exp stage, drivers, LimitedIntegrate), then does the joint induction (`b1AtK_k0log`), then B-S7 `dyn_total`. Its estimate would be set after a read-only scoping pass. This needs no new definition and no deferred hypothesis, and the joint induction sits after its prerequisites.
+- **(c)** Raise E1b-K2's trigger to cover everything.
+
+### The lead's decision at E1b-K2 (2026-12-02), verbatim
+
+> Decision (b): close E1b-K2 at items (i)–(iv). Draft its statement-check
+> additions (E1b-S1 b1TargetK_none, S5 nthRootCK_complete, S6
+> b1CoreK_correct, S7 b1FamK_correct, in signed text, with
+> perturbations and lemma-map rows) and bring them for sign-off, then
+> gate s2b-e1bk2 after the E1b-K1 gate. Then open stage E1b-T: first a
+> read-only scoping pass (the exp stage with dynR never erring and its
+> ok passing the check; the parametric drivers and LimitedIntegrate over
+> K₀ never failing; then the joint induction b1AtK_k0log with
+> integrateWithK returning .int, then B-S7), assessing for each ℚ proof
+> whether it generalizes in place, as QLog did, or needs a K₀ copy;
+> estimate and trigger from that. Record in the v3.5 table.
+
+### v3.5 (amended, 2026-12-02): E1b-K2 closed, E1b-T added
+
+| order | stage | content | raw | checkpoint | trigger |
+|---|---|---|---|---|---|
+| 1a | E1b-K1 | as before (built; gate running) | 2,463 | — | — |
+| 1b | **E1b-K2** (closed) | (i) residues in `K₀` under a complete finder; (ii) the run-level no-root-sum lemma; (iii) `Stages`; (iv) E1b-S1, S5, S6, S7 | **1,069** (actual) | — | — |
+| 1c | **E1b-T** (new) | the run's totality over `K₀` away from cited questions: the exp stage with `dynR` never errs and its `ok` passes `checkOkEK`; the parametric drivers and LimitedIntegrate never fail. Then the joint induction (`b1AtK_k0log`, `integrateWithK` returning `.int`), then B-S7 `dyn_total` | **set by its read-only scoping pass** (generalize in place or `K₀` copy, per ℚ proof) | after scoping | after scoping |
+| 2 | E1b-i | as before, without B-S7, which moves to E1b-T | re-estimated at its start | | |
+| 3 | E1b-ii | as before | 480–1,000 | 480 | 1,000 |
+
+### E1b-K2: statement-check additions (for the lead's sign-off; trust base)
+
+1. **`notes/decisions/0051-draft/e1b/SignedK2.lean`** (new): the signed texts of E1b-S1, S5, S6 and S7, verbatim from the draft at `9fd5f588`. The repository statements were compared with them and are identical.
+2. **`scripts/gen_s2b_statements.py`:**
+   - It pins the four theorems from `SignedK2.lean` by `type_of%` `rfl` and `#same_binders`, and imports `Risch.S2b.K1.B1Correct`.
+   - **An extractor fix.** `stmt()` cut a statement at the first top-level `:=`, which for S1 and S6 is the `letI … := ⟨T.D⟩` that opens the conclusion. It now skips a `:=` on a line containing `letI `. Regenerating changed only S1's and S6's sections; every other section is identical (diffed).
+3. **`scripts/test_s2b_statements.py`** gains 5 perturbations:
+   - `b1TargetK_none` without `hηr`;
+   - `nthRootCK_complete` without `u ≠ 0`;
+   - `b1CoreK_correct` without `hS`;
+   - `b1CoreK_correct` with its `no` branch weakened to `True`;
+   - `b1FamK_correct` without `hS`.
+
+   **Run:** "passed (2 positive, 62 negative controls)".
+4. **`notes/lemma-map.md`:** row RISCH-0051-6.
+
+### E1b-T: scoping result and proposal (2026-12-02; for the lead)
+
+The read-only scoping report is copied verbatim in `notes/decisions/0051-draft/e1b/E1bT-scoping.md`. `extract_subagent_report.py --compare` printed "lines 3-237: identical to the agent's final message (235 lines)".
+
+**Estimate:** **2,570–5,120** raw new lines, generalizing in place where possible. With `K₀` copies instead it is 3,020–5,720.
+
+**Findings that need the lead:**
+1. **A new stated lemma, for sign-off (checklist item 4).** `TotalE.rdeE_ok` and `LI_ne_fail` cannot hold for `dynOrc` with an arbitrary oracle: `rdeDynOrcK` reads `undecided` as `err`, and `liNonLogOrcK` reads any cited question as `fail`. "Total away from cited questions" needs its own statement. The proposed form: if `orc` is correct and decides every `K₀`-log question `(T', T'.D b, α)` at levels `< j`, then on towers of level `≤ j` the drivers return `some (_, [])`, and `runXE (dynOrc F orc)` answers `int` or `no`. It would be drafted, with degenerate-settings rows, before any building.
+2. **A missing lemma, `b1TargetK_some_spec`.** It is the unconditional "some" spec: `0 < N`, `u ≠ 0`, `Du/u = N(α − mη)`, from sufficiency. The joint induction needs it to exclude `b1CoreK`'s final-check `undecided`, as ℚ's `b1Target_some_spec` did. It is a lemma, not a signed statement; estimate 120–250.
+3. **N4 is probably not needed for totality.** The drivers' totality uses only `q ≠ 0` from the weak normalizer. N4 and `posIntRootsK`'s completeness matter for soundness (E2's `hS`). ADR 0051 line 314 and `Run.lean`'s `TotalE` docstring place N4 under `rdeE_ok`. If the port confirms the finding, that wording is corrected: a docstring only, no statement changes. This is unverified until the code compiles.
+4. **B-S7 needs the exp stage's totality for `dyn` as well as `dynR`.** So it is proved once for any `DynLikeR` producer and any `f`, not by the `K₀`-log shortcut.
+5. **`logStageK_dyn_ok` is pinned with an unused `IsLogTower` hypothesis** (ADR 0039). B-S7's `stage_ok` on non-log regular towers therefore needs a sibling lemma. The pinned text is unchanged.
+
+**Proposed split** (moved-text rule; each with its own checkpoint and trigger):
+
+| stage | content | raw | checkpoint | trigger |
+|---|---|---|---|---|
+| **E1b-T1** | the exp stage's totality for any `DynLikeR` producer, generalizing the `K₀` log-stage chain over `tp` in place (stop and fall back to a copy, about +450–600, if pinned ADR 0039 statements break); the log-stage siblings on every regular tower | 760–1,550 | ~760 | 1,550 |
+| **E1b-T2** | first the "away from cited questions" lemma, drafted and signed off; then the drivers' totality over `K₀` (base, `logDeriv3K`, exp front, `paramX`, `drvsK_total`), LimitedIntegrate, the empty-question-list lemma, and the level-bounded `runXE_int_or_no` | 1,040–2,000 | ~1,200 | 2,350 |
+| **E1b-T3** | `b1TargetK_some_spec`, `b1CoreK_ne_undecided`, `integrateWithK_k0log`, `b1AtK_k0log`, B-S7 `dyn_total`, degenerate rows, statement checks | 770–1,570 | ~600 | 1,250 |
+
+**Alternative:** one stage, checkpoint ~2,600, trigger 5,100.
+
+### The lead's decisions on E1b-K2's check and E1b-T (2026-12-02), verbatim
+
+> Signed off: E1b-K2's statement-check additions (e3b23823); gate
+> s2b-e1bk2. Approved: split E1b-T into T1 (exp stage's totality for any
+> DynLikeR producer by generalizing the K₀ log-stage chain over tp in
+> place, falling back to a copy if pinned ADR 0039 statements break;
+> log-stage siblings on all regular towers; checkpoint ~760, trigger
+> 1,550), T2 (the new level-bounded totality statement drafted with
+> degenerate-settings rows and signed off first; then the drivers,
+> LimitedIntegrate, no cited questions, runXE_int_or_no; checkpoint
+> ~1,200, trigger 2,350), T3 (b1TargetK_some_spec, b1CoreK_ne_undecided,
+> integrateWithK_k0log, b1AtK_k0log, B-S7, degenerate rows, statement
+> checks; checkpoint ~600, trigger 1,250). Confirm the N4 finding when
+> the port compiles and correct the wording then. Record the stages in
+> the v3.5 table; start T1.
+
+### v3.5 (amended, 2026-12-02): E1b-T split
+
+| order | stage | content | raw | checkpoint | trigger |
+|---|---|---|---|---|---|
+| 1c-1 | **E1b-T1** | the exp stage's totality for any `DynLikeR` producer, by generalizing the `K₀` log-stage chain over `tp` in place (falling back to a copy if pinned ADR 0039 statements break); log-stage siblings on all regular towers | 760–1,550 | ~760 | **1,550** |
+| 1c-2 | **E1b-T2** | the new level-bounded totality statement, drafted with degenerate-settings rows and signed off first; then the drivers, LimitedIntegrate, no cited questions, `runXE_int_or_no` | 1,040–2,000 | ~1,200 | **2,350** |
+| 1c-3 | **E1b-T3** | `b1TargetK_some_spec`, `b1CoreK_ne_undecided`, `integrateWithK_k0log`, `b1AtK_k0log`, B-S7, degenerate rows, statement checks | 770–1,570 | ~600 | **1,250** |
+
+The N4 finding is to be confirmed when the port compiles; the wording is corrected then.
