@@ -8,6 +8,7 @@ import Risch.Roots.FQ.Complete
 import Risch.B1.Root
 import Risch.QLog.Basic
 import Risch.S2b.B1K
+import Risch.S2b.K1.B1Spec
 
 /-!
 # ADR 0051 (S2b), stage S2b-E1b-i: draft Lean texts for the lead's sign-off (2026-12-02)
@@ -169,10 +170,7 @@ theorem b1TargetK_ofQ {j : ℕ} (T : Tower j) (hreg : IsRegularTower T) (η α :
       ((b1TargetK (K₀ := ℚ) T cη.toK cα.toK).map (·.1)) = ((Risch.B1.b1Target T cη cα).map (·.1)) := by
   sorry
 
-/-- **E1b-S4. `nthRootCK` is sound** (`z^N = c·u`, `c ∈ K₀*`). -/
-theorem nthRootCK_sound (k N : ℕ) (u z : LvlK K₀ k) (h : nthRootCK k N u = some z) :
-    ∃ c : K₀, c ≠ 0 ∧ z ^ N = LvlK.cst k c * u := by
-  sorry
+-- E1b-S4 `nthRootCK_sound`: proved in `Risch/S2b/K1/B1Spec.lean` (decision (a), moved to E1b-K)
 
 /-- **E1b-S5. `nthRootCK` is complete** (up to a constant of `K₀`). -/
 theorem nthRootCK_complete (k N : ℕ) (u : LvlK K₀ k) (hN : 0 < N) (hu : u ≠ 0)
