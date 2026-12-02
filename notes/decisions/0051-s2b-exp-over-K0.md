@@ -2899,8 +2899,11 @@ start; if it differs from the estimate here, the stage's record states both.
 | S2b-F (done) | ~465 (Part B: `ExpStep`, `Tower`, `Real`, B-D9, `Ops`) | — | — (single raise to 3,200 counted raw; merged `c6940f03`) |
 | **S2b-A** | **225** (Part A, measured: `Int.lean` as moved) | — (passed) | **500** (the lead) |
 | S2b-E | ~130 (section `Dyn`, B-S5d/e's statements, section `K1`) | 2,170 | 5,920 (K1 alone 1,750); **split 2026-12-01 into E1 and E2 (below)** |
-| **S2b-E1** (the lead, 2026-12-01) | ~130 (as S2b-E's; 5 used so far) | **4,000** | **7,100** (from the estimate 4,000–7,100, which includes the 1,499 built) |
-| **S2b-E2** (B-S6, B-S7) | — | estimate and trigger made when E1 lands | — |
+| ~~S2b-E1 (4,000 / 7,100)~~ | narrowed 2026-12-01 (below) | — | — |
+| **S2b-E1** (narrowed, the lead 2026-12-01): `liNonLogOrcK` with `paramPrimXK`, the B1 system's proofs | ~25 (B-S5d's statement; 5 used) | **2,700** | **3,550** (estimate 2,700–3,550, which includes the 1,499 built) |
+| **(dependency) the root-finder ADR** (`RootSystem`; `FQ k` by specialization, Hensel lifting and reconstruction; outside S2b) | — | its own | its own (scoped: 2,250–4,400) |
+| **S2b-E1b** (after the root-finder ADR): B1 over `K₀`'s bodies, the producer's roots, `rdeDynK` with B-S5e, `liNonLogK` with B-S5d, K1 over `K₀` | ~110 (section `Dyn`, section `K1`) | set at its start (provisional 3,250–5,600) | set at its start |
+| **S2b-E2** (B-S6, B-S7) | — | estimate and trigger made when E1b lands | — |
 | S2b-M | 0 | 400 | 1,000 |
 | S2b-R | ~140 (section `Rel`, `relCert_sound`, `kummer_elem_iff`) | 760 | 1,860 |
 | S2b-W | ~40 (`zeroLogs`, `ZeroRebuild`, `zrDyn`, `WitExt`) | 1,260 | 3,160 |
@@ -3543,3 +3546,77 @@ I recommend (B1), timeboxed, together with K1 over `K₀`'s independence argumen
 - **Options:** (R1) a root-finder ADR before E1's B1 part; (R2) E1 for `K₀` with a root-finder
   instance, `FQ k` after (R1); (R3) reorder E1 (`liNonLogK`/`paramPrimXK` and the B1 system's
   proofs first) while (R1) is scoped.
+
+**The lead's decision (2026-12-01), verbatim:**
+
+> Decision: (R3) + (R1). Narrow S2b-E1 to what needs no root finder:
+> liNonLogK with paramPrimXK, and the B1 system's proofs (sufficiency
+> and splitting lemmas; necessity via cc_tower with general γ;
+> uniqueness of m and r); re-estimate it and set its trigger from that
+> estimate (moved-text rule). Move B1 over K₀'s bodies and K1 over K₀
+> into a new stage after the root-finder ADR. Scope that ADR now,
+> read-only: roots in ℚ(c₁…cₖ) of polynomials over it by
+> specialization, Hensel lifting and reconstruction, with completeness;
+> a class for other K₀; which multivariate pieces are new relative to
+> F1; an estimate. Record the reordering and the new dependency in the
+> v3.5 table.
+
+**The reordering (recorded in the restated v3.5 table).** The order is S2b-E1 (narrowed), then
+**the root-finder ADR**, then S2b-E1b, then S2b-E2, then S2b-M onwards as before.
+
+**S2b-E1 (narrowed)** is the part that needs no root finder:
+- **`liNonLogOrcK orc`**: limited integration on non-log towers, generic in the oracle family `orc`,
+  with `paramPrimXK` taking `ops` (approved). Its pin is at `ℚ`, for any oracle:
+  `liNonLogOrcK orc T` is today's `(drvs orc T).li`, read as B-S5d reads it. `liNonLogK` itself
+  (`liNonLogOrcK combFamK`) and B-S5d as stated move to E1b, since `combFamK` is B1 over `K₀`.
+- **The B1 system over `K₀`:**
+  - `sumLogsK_split` and `b1_systemK_suff` (proved in the spike);
+  - `b1_systemK`, necessity, by `cc_tower` with a general `γ`;
+  - the uniqueness of `m` (`η` not a radical) and of `r` (`w_linIndep`).
+
+**E1's re-estimate** (new lines; moved text excluded):
+
+| part | lines |
+|---|---|
+| built | 1,499 |
+| `paramPrimXK`, `liNonLogOrcK` and their pins | 300–550 |
+| the B1 system's proofs | 475–825 |
+| the statement check's additions with their controls, and `gen.py` committed as `scripts/gen_s2b_statements.py` (about 250 lines) | 350–450 |
+| tests | 100–200 |
+| **total** | **2,700–3,550** |
+
+Checkpoint 2,700, trigger 3,550.
+
+**S2b-E1b (after the root-finder ADR)** is provisionally estimated at 3,250–5,600; its estimate and
+trigger are set at its start. It contains:
+- B1 over `K₀`'s bodies: `b1TargetK` and its pin under uniqueness, `nthRootCK`, `b1CoreK`, `b1AtK`,
+  `integrateWithK`, `RunParamsE.dynOrc`, `combFamK`, and `b1FamK`'s correctness;
+- the producer's roots (an ADR 0039 amendment, from the root-finder ADR);
+- `rdeDynK` with B-S5e (amended), and `liNonLogK` with B-S5d;
+- K1 over `K₀` (`IsK₀LogForm`'s `.ld`, `isK₀LogForm_not_c1`).
+
+**The new dependency: the root-finder ADR (scoped read-only;
+`~/scratch/adr51/rootfinder/SCOPE.md`).**
+- **The class `RootSystem K`** has roots with soundness and completeness. Its instances:
+  - `ℚ`: today's finder;
+  - `NF P`: derived from F2's `FactorSystem`;
+  - `FQ k`: new.
+- **The algorithm for `FQ k`:**
+  1. clear denominators to a primitive `R̃ ∈ ℤ[c][z]`;
+  2. find a lucky integer point (`lc·disc ≠ 0`; Schwartz–Zippel, in Mathlib);
+  3. find the specialization's rational roots (today's complete finder);
+  4. Newton-lift each simple root modulo `I^N` with `N = D + 1`, where `D` is a total-degree bound
+     for `lc·ρ` from the rational root theorem in the UFD `ℤ[c]` (Mathlib's `den_dvd_of_is_root`,
+     `num_dvd_of_is_root`);
+  5. truncate, and verify in `FQ k`.
+
+  Completeness follows from Hensel uniqueness modulo `I^N`: Mathlib has no
+  `HenselianLocalRing (PowerSeries ℚ)` instance (checked), so it is proved here. Truncation
+  determines a degree-bounded polynomial.
+- **New relative to F1** (univariate factorization over `ℚ`): the multivariate lifting,
+  reconstruction, lucky point and degree bound, and `SP` evaluation and truncated arithmetic.
+  F1's p-adic Hensel lifting serves as a pattern only. The root finder needs no Berlekamp and no
+  recombination.
+- **Estimate:** 2,250–4,400 new lines, 6–10 working days. This revises the spike's 1,500–3,000.
+- **It amends ADR 0039's D6c/Q4:** `FactorProducer.dyn` uses `RootSystem.roots`, and `ofQ` is
+  unchanged.
