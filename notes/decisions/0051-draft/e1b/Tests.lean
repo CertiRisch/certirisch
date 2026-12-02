@@ -190,4 +190,38 @@ theorem k0log_zero_derivation :
   exact one_ne_zero h
 end K1K
 
+
+section T2
+/-! ### E1b-T2 degenerate rows (`drvsK_total_k0`, `runXE_dynOrc_int_or_no`) -/
+attribute [local instance] spanToRatInst lvlToRatK genFastRes selfConst
+open Risch.P11b
+
+def runS {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀] {n : ℕ}
+    (F : RootFinder K₀) (orc : ElemOracleFamK K₀) (T : TowerK K₀ n) (f : LvlK K₀ n) : String :=
+  match runXE (RunParamsE.dynOrc F orc) T f with
+  | .int _ _ r => s!"int roots={r.length}" | .no => "no" | .internalError => "ERR"
+  | .notYetImplemented => "NYI"
+
+def orcBad {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] : ElemOracleFamK K₀ :=
+  fun _ _ _ => .yes 1 1
+
+-- T-1 honest controls: the run answers (`int`/`no`) on level-1 inputs, any oracle (no question is
+-- asked at level 1: the coefficient RDE runs at the base); `f = 0`; the base level (`j = 0`)
+#guard [runS rootFinderQ orcU TE t1, runS rootFinderQ orcU TE (x1 * t1),
+  runS rootFinderQ orcU TE (t1 / x1), runS rootFinderQ orcU TE (t1 ^ 2 / x1),
+  runS rootFinderQ orcU TE 0, runS rootFinderQ orcU TQ (1 / xQ), runS rootFinderQ orcU TQ 0] ==
+  ["int roots=0", "int roots=0", "no", "no", "int roots=0", "int roots=0", "int roots=0"]
+def parS {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀] {n : ℕ}
+    (orc : ElemOracleFamK K₀) (T : TowerK K₀ n) (f g : LvlK K₀ n) : String :=
+  match (drvsOrcK orc T).param f 1 ![g] with
+  | some (_, qs) => s!"some qs={qs.length}" | none => "NONE"
+-- T-2 `hdec` is needed: the `undecided` oracle leaves 2 cited questions at a level-1 call shape;
+-- T-3 `hc` is needed: an incorrect oracle (`yes 1 1` everywhere) makes the drivers fail (`none`);
+-- T-4 the honest twin: B1 decides, nothing cited; T-5 the base level cites nothing (`j = 0`)
+#guard [parS orcU TE (TE.D x1) (1 / (t1 - 2)), parS orcBad TE (TE.D x1) (1 / (t1 - 2)),
+  parS (b1FamK rootFinderQ) TE (TE.D x1) (1 / (t1 - 2)), parS orcBad TE 0 (t1 / (t1 + x1) ^ 2),
+  parS (b1FamK rootFinderQ) TE 0 (t1 / (t1 + x1) ^ 2), parS orcU TQ 1 (1 / xQ)] ==
+  ["some qs=2", "NONE", "some qs=0", "NONE", "some qs=0", "some qs=0"]
+end T2
+
 end Risch.S2b.E1b.T

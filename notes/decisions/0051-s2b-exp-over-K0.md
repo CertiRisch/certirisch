@@ -4282,3 +4282,29 @@ The read-only scoping report is copied verbatim in `notes/decisions/0051-draft/e
 | 1c-3 | **E1b-T3** | `b1TargetK_some_spec`, `b1CoreK_ne_undecided`, `integrateWithK_k0log`, `b1AtK_k0log`, B-S7, degenerate rows, statement checks | 770–1,570 | ~600 | **1,250** |
 
 The N4 finding is to be confirmed when the port compiles; the wording is corrected then.
+
+### E1b-T2's statement, drafted for sign-off (2026-12-02)
+
+`Draft.lean` Part 5 (`sorry`) contains:
+- **E1b-T-D1** `DecidesBelowK orc j`: `orc` is never `undecided` on a `K₀`-log-form question `(T', T'.D b, α)` at a regular `T'` of level `< j`.
+- **E1b-T-S1** `drvsK_total_k0 orc (hc : OracleCorrectAllK orc) j (hdec : DecidesBelowK orc j) (hn : n ≤ j) T (hreg)`:
+  - the parametric RDE, on a `K₀`-log-form coefficient, returns `some (a, [])`;
+  - LimitedIntegrate returns `some (r, [])` with `r ≠ .fail`.
+- **E1b-T-S2** `runXE_dynOrc_int_or_no F orc hc j hdec (hn : n ≤ j) T hreg f`: `runXE (RunParamsE.dynOrc F orc) T f` is `.int …` or `.no`, for any finder.
+
+`b1BelowK F j` meets `DecidesBelowK _ j` once `b1AtK_k0log` holds below `j`, which is the joint induction (T3). `hc` comes from `b1FamK_correct` (on `hS`).
+
+**Degenerate-settings rows.** The tests are in `Tests.lean` § T2. `All.lean` compiles with 0 errors, and the negative controls give 9 `Expression` failures: the previous 7 plus 2 new.
+
+| row | setting | result | evidence |
+|---|---|---|---|
+| T-1 | honest controls: the run at level 1 with the `undecided` oracle (no question is asked at level 1, since the coefficient RDE runs at the base); `f = 0`; the base (`j = 0`) | `int`/`no` throughout | `#guard runS …` |
+| T-2 | `hdec` is needed: the `undecided` oracle at a level-1 call shape | 2 cited questions | `#guard parS orcU …`; negative control "`qs=0`" fails |
+| T-3 | `hc` is needed: an incorrect oracle (`yes 1 1` everywhere) | the drivers return `none`, so `rdeDynOrcK` gives `err` | `#guard parS orcBad …` (two inputs); negative control fails |
+| T-4 | honest twin: B1 | nothing cited | `#guard` |
+| T-5 | the base level, `j = 0` (`hdec` vacuous) | nothing cited | `#guard` |
+| T-6 | `n > j` | excluded by `hn`. `b1BelowK F j` is `undecided` at levels `≥ j` by definition, so the statement would be false there | stated reason (the definition) |
+| T-7 | irregular tower | excluded by `hreg`. The stages' totality uses the model's constants (`MOK_constants`, `hnc_of_regularK`) | stated reason |
+| T-8 | characteristic `p`, zero derivation | `[CharZero K₀]` in the types; `TowerK`'s base has `Dx = 1` | stated reason |
+| T-9 | an incomplete finder | allowed: totality holds for any `DynLikeR` producer. Completeness matters only for root sums (E1b-K2) | the T1 statement takes any `F` |
+| T-10 | run-level controls at level 2, where questions first reach the run | not machine-checked: level-2 runs took up to 15 minutes in the M-1 probe. The run statement's two hypotheses are exercised at the driver level (T-2, T-3), and the run reads cited or failed drivers as `err` (`rdeDynOrcK`, `B1K.lean`) | stated reason |
