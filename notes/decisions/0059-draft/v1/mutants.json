@@ -1,0 +1,105 @@
+{
+ "draft": "Draft.lean",
+ "tests": [
+  "TestsBody.lean"
+ ],
+ "helpers": [
+  "rootFinderQ_complete",
+  "rootsFQ_sound",
+  "DynLike.toR"
+ ],
+ "equivalent": {
+  "M4": "implied by the degree check: `Sa.natDegree + 1 == S.length` forces the specialized leading coefficient to be nonzero; kept as a cheap explicit guard",
+  "M9": "a non-integer reconstruction is never a root (the true P is in ℤ[c], R-S8), and every candidate is verified (`g(r) = 0`), so only rejected candidates change",
+  "M12": "Horner without inner truncation, then truncated by every caller (`tr prec'` around each use in `newton`): the same truncated values, slower",
+  "M16": "precision growing by one instead of doubling: with the inverse updated every step, `go`'s fuel `N + 1` still reaches precision `N`; the same lift, slower (linear instead of quadratic)",
+  "M17": "points with a nonnegative first coordinate still form an infinite grid `ℕ × ℤ^k`, on which a nonzero polynomial does not vanish identically, so R-S5's existence holds; the same answers"
+ },
+ "mutants": [
+  {
+   "name": "M1 no verification filter",
+   "old": "(cands.filter fun r => decide (g.eval r = 0)).dedup",
+   "new": "(cands.filter fun _ => true).dedup"
+  },
+  {
+   "name": "M2 precision N = D (no +1)",
+   "old": "CMvPolynomial.totalDegree low + 1",
+   "new": "CMvPolynomial.totalDegree low"
+  },
+  {
+   "name": "M3 lucky: no squarefree check",
+   "old": "    CPolynomial.gcdMonic Sa (CPolynomial.derivative Sa) == 1",
+   "new": "    true"
+  },
+  {
+   "name": "M4 lucky: no lc check",
+   "old": "Sa.leadingCoeff != 0",
+   "new": "true"
+  },
+  {
+   "name": "M5 Newton: inverse not updated",
+   "old": "      go fuel prec' ρ' inv'",
+   "new": "      go fuel prec' ρ' inv"
+  },
+  {
+   "name": "M6 clearQ: own denominator multiplied",
+   "old": "if i = j then 1 else toMQ k q.d.val",
+   "new": "toMQ k q.d.val"
+  },
+  {
+   "name": "M7 shiftBack: wrong sign",
+   "old": "CMvPolynomial.X i - CMvPolynomial.C (a i : ℚ)",
+   "new": "CMvPolynomial.X i + CMvPolynomial.C (a i : ℚ)"
+  },
+  {
+   "name": "M8 linRoots: sign slip",
+   "old": "if qe.1.natDegree = 1 then some (-(qe.1.coeff 0))",
+   "new": "if qe.1.natDegree = 1 then some (qe.1.coeff 0)"
+  },
+  {
+   "name": "M9 ofMQ accepts non-integer coefficients",
+   "old": "if q.den = 1 then",
+   "new": "if true then"
+  },
+  {
+   "name": "M10 dynR keeps 0",
+   "old": "roots := fun R => (F.roots R).filter (· ≠ 0)",
+   "new": "roots := fun R => (F.roots R).filter (fun _ => true)"
+  },
+  {
+   "name": "M11 specialization at −a",
+   "old": "CMvPolynomial.eval (fun i => (a i : ℚ)) s",
+   "new": "CMvPolynomial.eval (fun i => (-(a i) : ℚ)) s"
+  },
+  {
+   "name": "M12 evalZ without inner truncation",
+   "old": "S.foldr (fun s acc => tr n (acc * ρ + s)) 0",
+   "new": "S.foldr (fun s acc => acc * ρ + s) 0"
+  },
+  {
+   "name": "M13 tr keeps total degree n",
+   "old": "if n = 0 then 0 else CMvPolynomial.restrictTotalDegreeOf (n - 1) p",
+   "new": "CMvPolynomial.restrictTotalDegreeOf n p"
+  },
+  {
+   "name": "M14 Newton seed slope 1",
+   "old": "let ρN := newton N Su ρ₀ (1 / dSa.eval ρ₀)",
+   "new": "let ρN := newton N Su ρ₀ 1"
+  },
+  {
+   "name": "M15 lucky: no degree check",
+   "old": "Sa.natDegree + 1 == S.length &&",
+   "new": "true &&"
+  },
+  {
+   "name": "M16 Newton: precision not doubled",
+   "old": "let prec' := min (2 * prec) N",
+   "new": "let prec' := min (prec + 1) N"
+  },
+  {
+   "name": "M17 pt: only nonnegative first coordinate",
+   "old": "| m + 1, j => Fin.cons (zig (Nat.unpair j).1) (pt m (Nat.unpair j).2)",
+   "new": "| m + 1, j => Fin.cons ((Nat.unpair j).1 : ℤ) (pt m (Nat.unpair j).2)"
+  }
+ ]
+}
