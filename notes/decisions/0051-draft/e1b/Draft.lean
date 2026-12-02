@@ -9,6 +9,7 @@ import Risch.B1.Root
 import Risch.QLog.Basic
 import Risch.S2b.B1K
 import Risch.S2b.K1.B1Spec
+import Risch.S2b.K1.Target
 
 /-!
 # ADR 0051 (S2b), stage S2b-E1b-i: draft Lean texts for the lead's sign-off (2026-12-02)
@@ -145,18 +146,7 @@ theorem b1TargetK_none {j : ℕ} (T : TowerK K₀ j) (hreg : IsRegularTowerK T) 
     ¬ IsExpLogDerivElt η α := by
   sorry
 
-/-- **E1b-S2. `b1TargetK`'s target:** a solution `α = m·η + Dz/z` gives `z'` with `z'^N = c·u`
-for a constant `c ∈ K₀*`, where `b1TargetK = some (m, N, u)` (so `nthRootCK`'s `none` is a no,
-with E1b-S4). -/
-theorem b1TargetK_some {j : ℕ} (T : TowerK K₀ j) (hreg : IsRegularTowerK T) (η α : LvlK K₀ j)
-    (hηr : letI : Differential (LvlK K₀ j) := ⟨T.D⟩; ¬ IsLogDerivRadical η)
-    (cη : TowerIntegralCertK T η) (cα : TowerIntegralCertK T α)
-    (hcη : checkTowerIntegralK T η cη = true) (hcα : checkTowerIntegralK T α cα = true)
-    (hrη : cη.roots = []) (hrα : cα.roots = []) (m : ℤ) (N : ℕ) (u : LvlK K₀ j)
-    (h : b1TargetK T cη cα = some (m, N, u)) (m' : ℤ) (z : LvlK K₀ j) (hz : z ≠ 0)
-    (hsol : α = (m' : LvlK K₀ j) * η + T.D z / z) :
-    m' = m ∧ 0 < N ∧ u ≠ 0 ∧ ∃ c : K₀, c ≠ 0 ∧ z ^ N = LvlK.cst j c * u := by
-  sorry
+-- E1b-S2 `b1TargetK_some`: proved in `Risch/S2b/K1/Target.lean`
 
 /-- **E1b-S3. `b1TargetK`'s pin at `ℚ`, under uniqueness:** on a regular `ℚ` tower, at an `η` that is
 not a log-derivative radical, with root-sum-free certificates, `b1TargetK` and today's `b1Target`
