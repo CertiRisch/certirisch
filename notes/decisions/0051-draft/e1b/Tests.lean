@@ -126,4 +126,68 @@ abbrev x0 : Lvl 0 := LvlK.x 0
   ["sol/sol same=true", "no/no", "sol/sol same=true"]
 end R
 
+
+section K1K
+/-! ### E1b-K degenerate rows (the lead, 2026-12-02: `drvsK_k0log`, `b1AtK_k0log`) -/
+attribute [local instance] spanToRatInst lvlToRatK genFastRes selfConst
+open Risch.P11b Risch.QLog
+
+def orcU {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] : ElemOracleFamK K₀ :=
+  fun _ _ _ => .undecided
+
+/-- The questions the parametric driver asks at `T` for `Dy + f·y = g` (oracle `undecided`). -/
+def qsParam {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀] {n : ℕ}
+    (T : TowerK K₀ n) (f g : LvlK K₀ n) : List (PLDQ T) :=
+  match (drvsOrcK orcU T).param f 1 ![g] with | some (_, qs) => qs | none => []
+
+/-- A question's `α`: its run certificate has no root sum, and B1 decides it. -/
+def qOK {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀] (F : RootFinder K₀)
+    {n : ℕ} (T : TowerK K₀ n) (q : PLDQ T) : Bool :=
+  let Tq := T.prefix q.j (by have := q.hj; omega)
+  (match integrateWithK F (b1BelowK F q.j) Tq q.α with | .int c => c.roots.isEmpty | _ => false) &&
+  (match b1FamK F Tq (Tq.D q.b) q.α with | .undecided => false | _ => true)
+
+def rowQ {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀] (F : RootFinder K₀)
+    {n : ℕ} (T : TowerK K₀ n) (f g : LvlK K₀ n) : ℕ × Bool :=
+  let qs := qsParam T f g
+  (qs.length, qs.all (qOK F T))
+
+abbrev x1 : LvlK ℚ 1 := LvlK.x 1
+abbrev t1 : LvlK ℚ 1 := LvlK.t 0
+def TE : TowerK ℚ 1 := TowerK.base.snoc (.exp xQ)
+abbrev xF1 : LvlK F0 1 := LvlK.x 1
+abbrev tF1 : LvlK F0 1 := LvlK.t 0
+def TEF : TowerK F0 1 := TowerK.base.snoc (.exp (cF c0 * xF))
+
+-- K-1 zero multiplier (`i = 0`, `f = 0`) and nonzero ones, level 1 over `ℚ`: every asked question
+-- has a root-free certificate and is decided by B1
+#guard [rowQ rootFinderQ TE 0 (1 / (t1 - 2)), rowQ rootFinderQ TE 0 (t1 / (t1 + x1) ^ 2),
+  rowQ rootFinderQ TE (TE.D x1) (1 / (t1 - 2)), rowQ rootFinderQ TE 1 (1 / (t1 - 2))] ==
+  [(0, true), (2, true), (2, true), (2, true)]
+-- K-2 the same over `ℚ(c₀)`, `Dt = c₀·t` (a coefficient outside `ℚ`)
+#guard [rowQ (rootFinderFQ repT) TEF 0 (1 / (tF1 - 2)),
+  rowQ (rootFinderFQ repT) TEF (TEF.D (LvlK.up (cF c0 * xF))) (1 / (tF1 - 2))] ==
+  [(0, true), (2, true)]
+-- K-3 `α = 0`, `η = 0` (`Db = 0`), repeated factors (`2/(x−1)`), two logs; K-4 `hF` is needed
+-- (the empty finder: `undecided` on an in-form `α`); K-5 `hα` is needed (`1/(x²−2)`, residues
+-- `±1/(2√2)`: `undecided`), against its honest twin `2x/(x²−2)`
+#guard [BQ 1 0, BQ 0 0, BQ 0 (2 / (xQ - 1)), BQ 1 (2 / (xQ - 1)), BQ 1 (1 / xQ + 2 / (xQ - 1)),
+  BQe 1 (1 / xQ + 2 / (xQ - 1)), BQ 1 (1 / (xQ ^ 2 - 2)), BQ 1 ((2 * xQ) / (xQ ^ 2 - 2))] ==
+  ["yes 0", "yes 0", "yes 0", "yes 0", "yes 0", "undecided", "undecided", "yes 0"]
+-- K-6 over `ℚ(c₀)`: `α = 0`, `η = 0`, a `K₀` residue (`c₀/x`: no), mixed, `α = η = c₀`
+#guard [BF 1 0, BF 0 0, BF 1 (cF c0 / xF), BF 1 (cF c0 / xF + 2 / (xF - 1)), BF (cF c0) (cF c0)] ==
+  ["yes 0", "yes 0", "no", "no", "yes 1"]
+
+/-- K-7 the zero derivation: only `0` is in `K₀`-log form (the form is not vacuous). -/
+theorem k0log_zero_derivation :
+    letI : Differential ℚ := ⟨0⟩
+    ¬ IsK₀LogForm (RingHom.id ℚ) (1 : ℚ) := by
+  letI : Differential ℚ := ⟨0⟩
+  rintro ⟨c, hs, -, h⟩
+  have hz : ∀ y : ℚ, (0 : Derivation ℤ ℚ ℚ) y = 0 := fun _ => rfl
+  simp only [hz, zero_div, mul_zero, zero_add, List.map_const', List.sum_replicate,
+    smul_zero] at h
+  exact one_ne_zero h
+end K1K
+
 end Risch.S2b.E1b.T

@@ -3967,3 +3967,50 @@ These rows replace S2b-E1b's E1b-i and E1b-ii rows. They are built in this order
 | 3 | **E1b-ii** (without K1) | `isK₀LogForm_not_c1` with the residue lemmas (180–350); B-S5e's proof (100–250); the statement check's additions and tests (200–400) | **480–1,000** | 480 | **1,000** |
 
 The total is 4,230–9,000, against 4,030–8,200 as scoped. The difference is the joint induction, which the ℚ K1 did not need because `runUW` had an `undecided` constructor. If the spike falls back to a `K₀` copy, E1b-K is re-estimated before it continues: about +1,000–1,800 lines, recorded as known debt.
+
+### E1b-K build note (2026-12-02)
+
+#### 1. The spike (decision 3): `Risch/QLog` generalized in place (`9d61c40f`)
+
+- **What changed:** `Risch/QLog/Basic.lean` gains `IsK₀LogForm` (M-2's text) with its algebra:
+  - `add`, `zsmul`, `neg`, `sub`, `deriv`, `logDeriv`, `logDeriv_int`;
+  - `smul` under `∀ c, (ι c)′ = 0`;
+  - `map` along a differential hom, with coefficient map `φ ∘ ι`, and `comap`;
+  - the pins `isK₀LogForm_ofQ` and `isK₀LogForm_ofQ'`.
+- **The spike file, `Risch/QLog/Exp.lean`:** its model cores are now generic over `ι` (`ev0_logDerivK`, `ev0_k0log`, `lc_ratio_k0log`, `RatQK`/`PolQK`, `ratQK_step`, `polQK_term`, `k0log_beta`). Today's `ev0_logDeriv`, `ev0_qlog`, `lc_ratio_qlog`, `ratQ_step`, `polQ_term`, `qlog_beta`, `RatQ` and `PolQ` keep their statements verbatim (diffed against `HEAD`). Each is now a proof of two to four lines at `ι = algebraMap ℚ k`.
+- **Checks:**
+  - `lake build` is green.
+  - `Test/Adr7Statements.lean`, `Test/S2bStatements.lean`, `Test/QLogControls.lean` and `Test/QLogHeadline.lean` compile.
+  - `test_adr7_statements.py` passes (3 positive, 52 negative), and so does `test_s2b_statements.py` (2 positive, 47 negative).
+  - The new declarations depend only on `propext`, `Classical.choice` and `Quot.sound`.
+- **Repairs:** no file downstream of `Exp` changed, so none were needed.
+- **Verdict:** the generic types do not leak into the ℚ proofs, and generalizing in place stands, so there is no fallback and no known debt.
+- **Caveat, which affects the estimate rather than the route:** Exp's bridges (Parts 3, 7, 10), `Param` and `Drv` are written against P11a's ℚ types (`Tower`, `Lvl`, `rdeExp`), not the re-typed `K₀` drivers (`drvsK`, `paramExpXK`, `ExpNDK`). Only the model cores carry over. The bridges to the `K₀` drivers are new code under `drvsK_k0log`'s line (450–1,000), which is checked at the checkpoint.
+- **Lines so far:** +266/−51 raw.
+
+#### 2. The signed statements in the draft
+
+`Draft.lean` Part 4 contains:
+- `PLDQ.K0Log` and `DrvQK`;
+- `drvsK_k0log` (`sorry`, to be proved);
+- `b1AtK_k0log (hF : F.Complete)` (`sorry`, to be proved).
+
+The texts are as signed, with `IsK₀LogForm (LvlK.cst n)` from `Risch.QLog`. The draft now has 19 `sorry`s.
+
+#### 3. Degenerate-settings rows on `drvsK_k0log` and `b1AtK_k0log`
+
+The tests are in `Tests.lean` § K1K, all passing (21.8 s). The negative controls are in `NegTail.lean`; all 7 fail at their intended lines (4 earlier, 3 new).
+
+| row | setting | result | evidence |
+|---|---|---|---|
+| K-1 | zero multiplier `i = 0` (`f = 0`, in form as `D0`) and nonzero `f`, level 1 over ℚ, `Dt = t` | `f = 0` with `g = 1/(t−2)` asks nothing. `f = 0` with `g = t/(t+x)²` asks 2 questions, and both are root-free and decided. `f = Dx` and `f = 1` each ask 2, all root-free and decided | `#guard rowQ …`; negative control: "`f = 0` asks nothing" fails |
+| K-2 | coefficient outside ℚ: `ℚ(c₀)(x)(e^{c₀x})`, `f = 0` and `f = Db` | `(0, ok)` and `(2, ok)` | `#guard` |
+| K-3 | `α = 0`; `η = 0` (`Db = 0`); a repeated factor (`2/(x−1)`, `z = (x−1)²`); two logs (`1/x + 2/(x−1)`) | all decided (`yes 0`) | `#guard` |
+| K-4 | `hF` is needed: the empty finder on the in-form `1/x + 2/(x−1)` | `undecided` | `#guard`; W7; negative control: "`yes 0`" fails |
+| K-5 | `hα` is needed: `1/(x²−2)` is not in the form (residues `±1/(2√2)`) | `undecided`; its honest twin `2x/(x²−2)` gives `yes 0` | `#guard` |
+| K-6 | over ℚ(c₀): `α = 0`, `η = 0`, `c₀/x` (a `K₀` residue), mixed, `α = η = c₀` | `yes 0`, `yes 0`, `no`, `no`, `yes 1` | `#guard` |
+| K-7 | the zero derivation | only `0` is in the form | `k0log_zero_derivation` (proved) |
+| K-8 | characteristic `p` | excluded by the type: `PLDQ`, `TowerK` and the drivers take `[CharZero K₀]` | stated reason (a typeclass) |
+| K-9 | irregular tower | `hreg` is needed by the primitive-level descent: the top coefficient of `v` must be a constant, so in `K₀`. The probe's off-shape towers (`e^{log x}`, `e^{x+log(eˣ+1)}`) are rejected by `checkTowerS` | stated reason; the probe |
+| K-10 | degenerate witnesses: driver output `none`, or an empty `qs` | the statements are vacuous there (`∀ q ∈ []`). `param = none` is B-S7's other content | stated reason |
+| K-11 | `qOK` under an incomplete finder | `rowQ (RootFinder.empty ℚ) … = (2, true)` fails, so `qOK` detects a root sum or an `undecided` | negative control |
