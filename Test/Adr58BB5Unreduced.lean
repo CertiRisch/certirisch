@@ -43,6 +43,33 @@ def kind {inp : AlgInput} : AlgResult2 inp → String
 #guard kind (integrateM2 (unred pX inp145)) == "integral 3"
 #guard kind (integrateM2 (unred (pX + pC 2) inp145)) == "integral 3"
 
+/-- The answer's data, exactly (B5's mutation run: `kind` alone missed a remainder built from `inp`). -/
+def aeltEq (a b : AElt) : Bool := decide (a.num = b.num) && decide (a.den = b.den)
+
+def sameAns {i j : AlgInput} : AlgResult2 i → AlgResult2 j → Bool
+  | .integral a, .integral b =>
+    aeltEq a.v b.v && a.blocks.length == b.blocks.length &&
+      (a.blocks.zip b.blocks).all fun (x, y) =>
+        decide (x.1 = y.1) && x.2.length == y.2.length &&
+          (x.2.zip y.2).all fun (c, d) => decide (c.1 = d.1) && aeltEq c.2 d.2
+  | .notElementary, .notElementary => true
+  | .refused _, .refused _ => true
+  | _, _ => false
+
+-- negative control on `sameAns`: different answers differ
+#guard !sameAns (integrateM2 inp145) (.notElementary : AlgResult2 inp145)
+#guard sameAns (integrateM2 (unred pX inp145)) (integrateM2 inp145)
+#guard sameAns (integrateM2 (unred (pX + pC 2) inp145)) (integrateM2 inp145)
+
+/-- Rubi 1.2.1.2 #1107, `1/((2 + 3x)²·(4 + 27x²)^{1/3})` (special): an R-B `notElementary`
+(the corpus's input, verbatim from the T11 run's table). -/
+def inp1107 : AlgInput :=
+  ⟨⟨3, [qL [((-(4)) : ℚ), ((-(0)) : ℚ), ((-(27)) : ℚ)], 0, 0]⟩, [qL [((0) : ℚ)], qL [((0) : ℚ)],
+    qL [((1) : ℚ)]], qL [((16) : ℚ), ((48) : ℚ), ((144) : ℚ), ((324) : ℚ), ((243) : ℚ)]⟩
+
+#guard kind (integrateM2 inp1107) == "notElementary"
+#guard kind (integrateM2 (unred pX inp1107)) == "notElementary"
+
 /-! ### The other run entry points (standing rule): milestone 1's `integrateM1`, part A's `integrateA`,
 and `integrateM2`'s rational-residue path, each on an unreduced copy of a reduced input. -/
 
