@@ -703,6 +703,11 @@ review, and include the results in the ADR:
     ADR. Why: ADR 0057's K0-H15 dropped `main`'s `hpn` (`p ∤ n`) and was
     false; it was found only when ADR 0058 part A's S2 tried to prove
     it (lead, 2026-11-29).
+    - **Every implied-fact absence is a finding until disproved.** An
+      allow-file entry for an absent implied fact (an `IMPLIED` line,
+      allowed as `implied:g`) states why the statement genuinely does
+      not need that fact. "The scope change" is never sufficient on
+      its own (lead, 2026-12-02).
 
 ## Lean conventions
 
