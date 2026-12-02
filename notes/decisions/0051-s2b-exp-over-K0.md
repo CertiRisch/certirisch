@@ -4376,3 +4376,22 @@ Both hypotheses of `drvsK_total_k0` and `runXE_dynOrc_int_or_no` are therefore s
 - reached: only `weakNormWitGK_fst_ne_zero`, which holds for any `ops`.
 
 T1 had found the same for `stageE_ok`. The wording is now corrected in both places, as the lead asked: `Run.lean`'s `TotalE` docstring (wording only; docstrings are not compared by the statement check) and the N4 table row above. The older sections that attribute N4 to `rdeE_ok` (around lines 3180, 3236, 3314) are kept as history; this note supersedes them.
+
+### E1b-T2: statement-check additions (for the lead's sign-off; trust base)
+
+1. **`notes/decisions/0051-draft/e1b/SignedT2.lean`** (new): verbatim, uncompiled copies of `DecidesBelowK`, `drvsK_total_k0` and `runXE_dynOrc_int_or_no` from the draft at `1b5df203`. They are identical to the repository's text.
+2. **`scripts/gen_s2b_statements.py`:**
+   - pins `DecidesBelowK` (a repository copy, `rfl`);
+   - pins the two theorems in signed text (`type_of%` `rfl`, `#same_binders`);
+   - imports `Risch.S2b.K1.Total`.
+
+   The regenerated file only adds lines: nothing earlier changed, apart from one header comment.
+3. **`scripts/test_s2b_statements.py`** gains 6 perturbations:
+   - `DecidesBelowK` with `i ≤ j`;
+   - `drvsK_total_k0` without `hdec`, and without `hc`;
+   - `drvsK_total_k0` allowing cited questions;
+   - `runXE_dynOrc_int_or_no` without `hn`;
+   - `runXE_dynOrc_int_or_no` with `int` only.
+
+   **Run:** "passed (2 positive, 68 negative controls)".
+4. **`notes/lemma-map.md`:** row RISCH-0051-7.
