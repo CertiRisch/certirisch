@@ -163,11 +163,7 @@ theorem b1TargetK_ofQ {j : ℕ} (T : Tower j) (hreg : IsRegularTower T) (η α :
 
 -- E1b-S4 `nthRootCK_sound`: proved in `Risch/S2b/K1/B1Spec.lean` (decision (a), moved to E1b-K)
 
-/-- **E1b-S5. `nthRootCK` is complete** (up to a constant of `K₀`). -/
-theorem nthRootCK_complete (k N : ℕ) (u : LvlK K₀ k) (hN : 0 < N) (hu : u ≠ 0)
-    (h : ∃ (z : LvlK K₀ k) (c : K₀), c ≠ 0 ∧ z ^ N = LvlK.cst k c * u) :
-    ∃ z, nthRootCK k N u = some z := by
-  sorry
+-- E1b-S5 `nthRootCK_complete`: proved in `Risch/S2b/K1/B1Spec.lean` (E1b-K2)
 
 /-- **E1b-S6. `b1CoreK` is correct** given an oracle `orc` correct one level down whose run is sound
 (the hypothesis E2 discharges, decision 4): a `yes` solves, a `no` is correct. Any finder (an
