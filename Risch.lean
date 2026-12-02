@@ -1288,6 +1288,7 @@ import Risch.AlgC.M2.RB.RemTailNE
 import Risch.AlgC.M2.RB.RBNotElemFinal
 import Risch.AlgC.M2.RB.RatS1
 import Risch.AlgC.M2.RB.RatUpper
+import Risch.AlgC.M2.RB.RatTail
 import Risch.AlgC.M2.RB.Run2
 import Risch.AlgC.M2.RB.LogBlocks
 import Risch.AlgC.M2.RB.Run2Eq
