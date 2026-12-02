@@ -3620,3 +3620,17 @@ trigger are set at its start. It contains:
 - **Estimate:** 2,250–4,400 new lines, 6–10 working days. This revises the spike's 1,500–3,000.
 - **It amends ADR 0039's D6c/Q4:** `FactorProducer.dyn` uses `RootSystem.roots`, and `ofQ` is
   unchanged.
+
+**The lead's decision (2026-12-01), verbatim:**
+
+> Approved: the narrowed S2b-E1 (checkpoint 2,700, trigger 3,550 new
+> lines) and the order E1 → root-finder ADR → E1b → E2 → S2b-M onward.
+> Reserve the root-finder ADR's number on main now (rule 14b). Continue
+> E1 with paramPrimXK and liNonLogOrcK, then the B1 system's proofs,
+> the statement check with gen.py committed, and tests; stop for
+> trust-base sign-off before E1's gate. When the root-finder ADR starts,
+> spike the lifting implementation first (one variable at a time vs.
+> multivariate truncation vs. Kronecker) before drafting.
+
+**The root-finder ADR is ADR 0059**, reserved on `main` (`358483f1`), in a documentation-only merge
+under the gate lock (`docs_only.sh`: `docs-only`).
