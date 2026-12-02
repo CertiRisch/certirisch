@@ -140,6 +140,102 @@ theorem b1AtK_eq (F : RootFinder K₀) (j : ℕ) (T : TowerK K₀ j) (η α : Lv
   simp only [dite_eq_ite]
   rfl
 
+/-- **E1b-S6. `b1CoreK` is correct** given an oracle `orc` correct one level down whose run is sound
+(the hypothesis E2 discharges, decision 4): a `yes` solves, a `no` is correct. Any finder (an
+incomplete one only leaves root sums, so more `undecided`). -/
+theorem b1CoreK_correct (F : RootFinder K₀) (orc : ElemOracleFamK K₀) (hc : OracleCorrectAllK orc)
+    (hS : (RunParamsE.dynOrc F orc).SoundE.{0} checkTowerS) {j : ℕ} (T : TowerK K₀ j)
+    (hreg : IsRegularTowerK T) (η α : LvlK K₀ j)
+    (hηr : letI : Differential (LvlK K₀ j) := ⟨T.D⟩; ¬ IsLogDerivRadical η) :
+    letI : Differential (LvlK K₀ j) := ⟨T.D⟩
+    match b1CoreK T η α (integrateWithK F orc T η) (integrateWithK F orc T α) with
+    | .yes m z => z ≠ 0 ∧ α = (m : LvlK K₀ j) * η + T.D z / z
+    | .no => ¬ IsExpLogDerivElt η α
+    | .undecided => True := by
+  letI : Differential (LvlK K₀ j) := ⟨T.D⟩
+  generalize hiη : integrateWithK F orc T η = iη
+  generalize hiα : integrateWithK F orc T α = iα
+  unfold b1CoreK
+  by_cases h0 : α = 0
+  · rw [if_pos h0]
+    refine ⟨one_ne_zero, ?_⟩
+    rw [h0, T.D.map_one_eq_zero]; simp
+  rw [if_neg h0]
+  cases iη with
+  | no => trivial
+  | other => trivial
+  | int cη =>
+    by_cases hrη : cη.roots = []
+    swap
+    · simp only [ne_eq, hrη, not_false_eq_true, if_true]
+    simp only [hrη, ne_eq, not_true_eq_false, if_false]
+    cases iα with
+    | no => exact notElemK_exit F orc hS T hreg η α cη hiη hiα
+    | other => trivial
+    | int cα =>
+      by_cases hrα : cα.roots = []
+      swap
+      · simp only [ne_eq, hrα, not_false_eq_true, if_true]
+      simp only [hrα, ne_eq, not_true_eq_false, if_false]
+      cases ht : b1TargetK T cη cα with
+      | none =>
+        exact b1TargetK_none T hreg η α hηr cη cα (integrateWithK_check hiη)
+          (integrateWithK_check hiα) hrη hrα ht
+      | some t =>
+        obtain ⟨m, N, u⟩ := t
+        simp only
+        cases hz : nthRootCK j N u with
+        | none =>
+          exact noRootK_no T hreg η α hηr cη cα (integrateWithK_check hiη)
+            (integrateWithK_check hiα) hrη hrα m N u ht hz
+        | some z =>
+          simp only
+          split_ifs with hchk
+          · exact hchk
+          · trivial
+
+/-- `b1BelowK F j` is correct, given the family's correctness below `j`. -/
+theorem b1BelowK_correct_of (F : RootFinder K₀) (j : ℕ)
+    (IH : ∀ i < j, ∀ (T : TowerK K₀ i), IsRegularTowerK T → ∀ η α : LvlK K₀ i,
+      (letI : Differential (LvlK K₀ i) := ⟨T.D⟩; ¬ IsLogDerivRadical η) →
+      letI : Differential (LvlK K₀ i) := ⟨T.D⟩
+      match b1AtK F i T η α with
+      | .yes m z => z ≠ 0 ∧ α = (m : LvlK K₀ i) * η + T.D z / z
+      | .no => ¬ IsExpLogDerivElt η α
+      | .undecided => True) :
+    OracleCorrectAllK (b1BelowK F j) := by
+  intro i T' hreg' η' α' hη'
+  dsimp only
+  by_cases hij : i < j
+  · rw [show b1BelowK F j T' η' α' = b1AtK F i T' η' α' from if_pos hij]
+    exact IH i hij T' hreg' η' α' hη'
+  · rw [show b1BelowK F j T' η' α' = .undecided from if_neg hij]
+    trivial
+
+/-- **E1b-S7 (decision 4). B1 over `K₀` is correct on every regular tower, conditionally:** if the
+run with every correct oracle is sound (`SoundE`; E2's B-S6), then `b1FamK F` is correct, for any
+finder. -/
+theorem b1FamK_correct (F : RootFinder K₀)
+    (hS : ∀ orc : ElemOracleFamK K₀, OracleCorrectAllK orc →
+      (RunParamsE.dynOrc F orc).SoundE.{0} checkTowerS) :
+    OracleCorrectAllK (b1FamK F) := by
+  intro j
+  induction j using Nat.strong_induction_on with
+  | _ j IH =>
+  have hbelow : OracleCorrectAllK (b1BelowK F j) := b1BelowK_correct_of F j fun i hi T hreg η α hη =>
+    IH i hi T hreg η α hη
+  intro T hreg η α hηr
+  show (letI : Differential (LvlK K₀ j) := ⟨T.D⟩
+    match b1AtK F j T η α with
+    | .yes m z => z ≠ 0 ∧ α = (m : LvlK K₀ j) * η + T.D z / z
+    | .no => ¬ IsExpLogDerivElt η α
+    | .undecided => True)
+  rw [b1AtK_eq]
+  split_ifs with h0
+  · refine ⟨one_ne_zero, ?_⟩
+    rw [h0, T.D.map_one_eq_zero]; simp
+  · exact b1CoreK_correct F (b1BelowK F j) hbelow (hS _ hbelow) T hreg η α hηr
+
 end Correct
 
 end Risch.S2b.E1b
