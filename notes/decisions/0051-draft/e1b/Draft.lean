@@ -10,6 +10,7 @@ import Risch.QLog.Basic
 import Risch.S2b.B1K
 import Risch.S2b.K1.B1Spec
 import Risch.S2b.K1.Target
+import Risch.S2b.K1.Drv
 
 /-!
 # ADR 0051 (S2b), stage S2b-E1b-i: draft Lean texts for the lead's sign-off (2026-12-02)
@@ -261,24 +262,8 @@ section K1K
 attribute [local instance] spanToRatInst lvlToRatK genFastRes selfConst
 open Risch.QLog
 
-/-- **E1b-K-D1** (K1-D2 over `K₀`). A question's `α` is in `K₀`-log form in the level of its step. -/
-def _root_.Risch.PLDQ.K0Log {n : ℕ} {T : TowerK K₀ n} (q : PLDQ T) : Prop :=
-  letI : Differential (LvlK K₀ q.j) := ⟨(T.prefix q.j (by have := q.hj; omega)).D⟩
-  IsK₀LogForm (LvlK.cst q.j) q.α
-
-/-- **E1b-K-D2.** The drivers at `T` ask only `K₀`-log-form questions (for any oracle): the
-parametric RDE when `f` is in the form, LimitedIntegrate, and P9b when `α` is in the form. -/
-def DrvQK (orc : ElemOracleFamK K₀) {n : ℕ} (T : TowerK K₀ n) : Prop :=
-  (∀ f M g a qs, (letI : Differential (LvlK K₀ n) := ⟨T.D⟩; IsK₀LogForm (LvlK.cst n) f) →
-      (drvsOrcK orc T).param f M g = some (a, qs) → ∀ q ∈ qs, q.K0Log) ∧
-  (∀ f w r qs, (drvsOrcK orc T).li f w = some (r, qs) → ∀ q ∈ qs, q.K0Log) ∧
-  (∀ α r qs, (letI : Differential (LvlK K₀ n) := ⟨T.D⟩; IsK₀LogForm (LvlK.cst n) α) →
-      logDeriv3K orc T α = some (r, qs) → ∀ q ∈ qs, q.K0Log)
-
-/-- **E1b-K-S1** (K1-S over `K₀`; the port of `drvs_qlog`). -/
-theorem drvsK_k0log (orc : ElemOracleFamK K₀) :
-    ∀ {n : ℕ} (T : TowerK K₀ n), IsRegularTowerK T → DrvQK orc T := by
-  sorry
+-- E1b-K-D1 `PLDQ.K0Log`: `Risch/S2b/K1/Spec.lean`; E1b-K-D2 `DrvQK` and E1b-K-S1 `drvsK_k0log`
+-- (proved): `Risch/S2b/K1/Drv.lean`
 
 /-- **E1b-K-S2** (K1-B3 over `K₀`): with a complete finder, B1 is never `undecided` on a
 `K₀`-log-form question. Proved jointly with the totality of `integrateWithK` below level `j`.
