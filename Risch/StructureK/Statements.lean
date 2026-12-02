@@ -19,6 +19,7 @@ variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [ConstCoords K]
 
 /-! ## Support (not signed off): ports of ADR 0006's lemmas over `K` -/
 
+omit [ConstCoords K] in
 /-- `wᵢ` is the derivative of `θᵢ` (S0a over `K`). -/
 theorem TowerK.D_theta {n : ℕ} (T : TowerK K n) (i : Fin n) : T.D (T.theta i) = T.w i := by
   induction T with
@@ -32,6 +33,7 @@ theorem TowerK.D_theta {n : ℕ} (T : TowerK K n) (i : Fin n) : T.D (T.theta i) 
         simp only [TowerK.theta, TowerK.w, Fin.lastCases_last, TowerK.D_up]
     · cases s <;> simp only [TowerK.theta, TowerK.w, Fin.lastCases_castSucc, TowerK.D_up, ih]
 
+omit [ConstCoords K] in
 /-- `wᵢ` is the logarithmic derivative of `ρᵢ`, and `ρᵢ ≠ 0` (S0b over `K`). -/
 theorem TowerK.rad_spec {n : ℕ} (T : TowerK K n) (i : Fin n) :
     T.rad i ≠ 0 ∧ T.D (T.rad i) = T.w i * T.rad i := by
@@ -51,6 +53,7 @@ theorem TowerK.rad_spec {n : ℕ} (T : TowerK K n) (i : Fin n) :
         simp only [TowerK.rad, TowerK.w, Fin.lastCases_castSucc, TowerK.D_up, h1, map_mul] <;>
         exact ⟨(map_ne_zero _).mpr h0, trivial⟩
 
+omit [ConstCoords K] in
 /-- `combQK` of a family with one more member. -/
 theorem combQK_snoc {k m : ℕ} (r : Fin m → ℚ) (c : ℚ) (g : Fin m → LvlK K k) (f : LvlK K k) :
     combQK (Fin.snoc r c : Fin (m + 1) → ℚ) (Fin.snoc g f : Fin (m + 1) → LvlK K k) =
@@ -59,6 +62,7 @@ theorem combQK_snoc {k m : ℕ} (r : Fin m → ℚ) (c : ℚ) (g : Fin m → Lvl
   rw [Fin.sum_univ_castSucc]
   simp only [Fin.snoc_castSucc, Fin.snoc_last]
 
+omit [ConstCoords K] in
 /-- Rational coefficients are constants. -/
 theorem D_combQK {n m : ℕ} (T : TowerK K n) (r : Fin m → ℚ) (g : Fin m → LvlK K n) :
     T.D (combQK r g) = combQK r (fun i => T.D (g i)) := by
@@ -70,6 +74,7 @@ theorem D_combQK {n m : ℕ} (T : TowerK K n) (r : Fin m → ℚ) (g : Fin m →
     show T.D ((r j : ℚ) : LvlK K n) = 0 from Run.deriv_ratCast (L := LvlK K n) _, mul_zero,
     add_zero]
 
+omit [ConstCoords K] in
 theorem combQK_neg {n m : ℕ} (r : Fin m → ℚ) (g : Fin m → LvlK K n) :
     combQK (-r) g = -combQK r g := by
   unfold combQK
@@ -77,6 +82,7 @@ theorem combQK_neg {n m : ℕ} (r : Fin m → ℚ) (g : Fin m → LvlK K n) :
   refine Finset.sum_congr rfl fun j _ => ?_
   rw [Pi.neg_apply, Rat.cast_neg, neg_mul]
 
+omit [ConstCoords K] in
 /-- The radical `∏ ρⱼ^{eⱼ}` is nonzero, with logarithmic derivative `Σ eⱼ·ρⱼ′/ρⱼ`. -/
 theorem logDeriv_radProdK {n m : ℕ} (T : TowerK K n) (e : Fin m → ℤ) (ρ : Fin m → LvlK K n)
     (hρ : ∀ i, ρ i ≠ 0) :
@@ -99,6 +105,7 @@ theorem logDeriv_radProdK {n m : ℕ} (T : TowerK K n) (e : Fin m → ℤ) (ρ :
       ring
   exact key Finset.univ
 
+omit [ConstCoords K] in
 /-- The exp step's radical: `z = ∏ ρⱼ^{N·rⱼ}` is nonzero and `z′/z = N·Σ rⱼwⱼ`. -/
 theorem radProdK_denL_spec {n : ℕ} (T : TowerK K n) (r : Fin n → ℚ) :
     radProdK (fun j => ((denL r : ℚ) * r j).num) T.rad ≠ 0 ∧

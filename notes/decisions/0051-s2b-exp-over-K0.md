@@ -2898,7 +2898,12 @@ start; if it differs from the estimate here, the stage's record states both.
 |---|---|---|---|
 | S2b-F (done) | ~465 (Part B: `ExpStep`, `Tower`, `Real`, B-D9, `Ops`) | — | — (single raise to 3,200 counted raw; merged `c6940f03`) |
 | **S2b-A** | **225** (Part A, measured: `Int.lean` as moved) | — (passed) | **500** (the lead) |
-| S2b-E | ~130 (section `Dyn`, B-S5d/e's statements, section `K1`) | 2,170 | 5,920 (K1 alone 1,750) |
+| S2b-E | ~130 (section `Dyn`, B-S5d/e's statements, section `K1`) | 2,170 | 5,920 (K1 alone 1,750); **split 2026-12-01 into E1 and E2 (below)** |
+| ~~S2b-E1 (4,000 / 7,100)~~ | narrowed 2026-12-01 (below) | — | — |
+| **S2b-E1** (narrowed, the lead 2026-12-01): `liNonLogOrcK` with `paramPrimXK`, the B1 system's proofs | ~25 (B-S5d's statement; 5 used) | **2,700** | **3,550** (estimate 2,700–3,550, which includes the 1,499 built) |
+| **(dependency) the root-finder ADR** (`RootSystem`; `FQ k` by specialization, Hensel lifting and reconstruction; outside S2b) | — | its own | its own (scoped: 2,250–4,400) |
+| **S2b-E1b** (after the root-finder ADR): B1 over `K₀`'s bodies, the producer's roots, `rdeDynK` with B-S5e, `liNonLogK` with B-S5d, K1 over `K₀` | ~110 (section `Dyn`, section `K1`) | set at its start (provisional 3,250–5,600) | set at its start |
+| **S2b-E2** (B-S6, B-S7) | — | estimate and trigger made when E1b lands | — |
 | S2b-M | 0 | 400 | 1,000 |
 | S2b-R | ~140 (section `Rel`, `relCert_sound`, `kummer_elem_iff`) | 760 | 1,860 |
 | S2b-W | ~40 (`zeroLogs`, `ZeroRebuild`, `zrDyn`, `WitExt`) | 1,260 | 3,160 |
@@ -2940,3 +2945,790 @@ controls)", rc 0); lemma-map row RISCH-0051-2.
 > lemma-map row RISCH-0051-2. Gate s2b-a, then start S2b-E (record its
 > moved-text count at the start; trigger 5,920 new lines, checkpoint as
 > in the v3.5 table).
+
+### Build: S2b-E started (2026-12-01)
+
+Branch `s2b-e` (worktree `~/scratch/wt-s2be`), from `s2b-a`. **Moved draft text, measured at the start:
+134 lines** (section `Dyn`, 65: B-D8a–d, `RunParamsE.dyn`, `dyn_agree`, B-S6, B-S7; B-S5d/e's
+statements, 24; section `K1` (M-2), 45). The estimate in the restated v3.5 table was ~130. Checkpoint
+2,170 new lines, trigger 5,920 (K1 alone 1,750), as restated. The re-typed bodies follow v3.10 item 6
+(R-5); `liFromParam`'s and `rdeFromParam`'s re-typed text comes to the lead for sign-off, and any other
+edit to signed-off text stops the stage (trigger 4).
+
+**Stopped before code (trigger 4's territory): the in-place re-type reaches signed-off text.**
+Re-typing `drvs`, `paramExpX`, `paramExpX0`, `expND`, `sdStage`, `bdStage`, `ordNum`, `logDeriv3`,
+`limIntExpX`, `liFromParam`, `rdeFromParam`, `rdeExp`, `derivExp`, `weakNormEvForG`, `weakNormWitG`
+(v3.10 item 6) changes their signatures: about 900 references in up to 29 files, among them two signed-off
+statement checks stated over these bodies, `Test/P11bStatements.lean` (ADR 0005's P11b statements, e.g.
+`(drvs orc T).param f M g`) and `Test/Adr7Statements.lean` (`rdeExp T' b0 (orc T') …`); `liFromParam`
+and `rdeFromParam` are P11b provenance bodies (CLAUDE.md's sign-off list). Options for the lead:
+(a) generic bodies (`drvsK` … over `TowerK K₀` with `ExpOps`), today's names kept as their `ℚ`
+specializations (`drvs orc T := drvsK (ExpOps.ofQ _) orc T`), so every signed-off statement keeps its
+text and the existing `rfl` pins hold definitionally; proofs that unfold today's names by equation lemmas
+may need repair (the cost to measure first, in a scratch spike); (b) parallel `K₀` copies with proved
+`ℚ` pins, no signed-off text touched (duplicated code: known debt 30's pattern).
+
+**The lead's decision (2026-12-01), verbatim:**
+
+> Decision: option (a): generic bodies (drvsK and the rest over TowerK
+> K₀ with ExpOps), today's names kept as their ℚ specializations
+> (e.g. drvs orc T := drvsK (ExpOps.ofQ _) orc T), so every signed-off
+> statement keeps its text. First a scratch spike on liFromParam and
+> rdeFromParam: confirm Test/P11bStatements.lean and
+> Test/Adr7Statements.lean still compile unchanged and their rfl pins
+> hold, and count the proofs needing repair (equation-lemma unfolding).
+> Report before touching the library; if the repairs look widespread,
+> stop so we can reconsider. The re-typed liFromParam and rdeFromParam
+> come for sign-off as provenance bodies either way.
+
+**The spike (2026-12-01, scratch worktree `~/scratch/wt-spike-e`, detached at `s2b-e`; not committed).**
+`liFromParamK` and `rdeFromParamK` over any field `K` (`[CharZero K]`, the rational reader `rd` a
+parameter, since `ExpOps` lives above `P11b`), with today's `liFromParam ans := liFromParamK
+ToRat.toRat? ans` and `rdeFromParam P f g := rdeFromParamK ToRat.toRat? P f g`; `RdeOutX T` became an
+abbreviation of a generic `RdeOutG (Lvl n) (PLDQ T)` (same four constructors). Results:
+- `lake build Risch`: 5,383 jobs, rc 0, after **9 proof repairs in 7 files, each one token**: 8 sites
+  that `unfold liFromParam`/`rdeFromParam` now also unfold the generic name, and 1 `RdeOutX.sol.injEq`
+  became `RdeOutG.sol.injEq`. Diff: 9 files, 35 insertions, 22 deletions.
+- **Unchanged and compiling (rc 0, 0 errors):** `Test/P11bStatements.lean`, `Test/Adr7Statements.lean`,
+  and the other test files that use these names (`P11bDegenerate`, `P11bMixed`, `S2bStatements`,
+  `SpdeFuel`, `SpecTowerC`, `SpecTowerRdeExp`, `SpecTowerSteps`).
+- `scripts/test_adr7_statements.py`: "Adr7Statements negative control passed (3 positive, 52 negative
+  controls, each failing at its intended lines; location check self-test)", rc 0.
+
+**S2b-A merged** through the gate (`ee396fcf`, merge `e0fd7b15`, record
+`notes/ci-runs/e0fd7b1528c63ce704f45cddc2298562c22d8a1a.md`, 2026-12-01).
+
+**The lead's decision and sign-off (2026-12-01), verbatim:**
+
+> Approved: apply option (a)'s pattern in the library on s2b-e, family
+> by family (liFromParam/rdeFromParam first, then drvs and the rest of
+> the 15), checking after each that the signed statement checks compile
+> unchanged and their negative controls pass; stop if a family's
+> repairs turn out widespread (beyond unfold sites and constructor-lemma
+> names). Signed off now: the re-typed liFromParam and rdeFromParam
+> (provenance bodies, as their ℚ specializations of liFromParamK /
+> rdeFromParamK) and RdeOutX as an abbreviation for RdeOutG. Record
+> both in the ADR. Continue S2b-E under its trigger and checkpoint.
+
+**Signed-off provenance bodies (the re-typed text):**
+
+```lean
+def liFromParam {n : ℕ} {Q : Type} (ans : Option (ParamRdeAns (Lvl n) 2 × List Q)) :
+    Option (LIAnswer (Lvl n) × List Q) :=
+  liFromParamK ToRat.toRat? ans
+
+def rdeFromParam {T : Tower n} (P : BelowP T) (f g : Lvl n) : RdeOutX T :=
+  rdeFromParamK ToRat.toRat? P f g
+
+abbrev RdeOutX {n : ℕ} (T : Tower n) := RdeOutG (Lvl n) (PLDQ T)
+```
+
+`liFromParamK` and `rdeFromParamK` are today's bodies over any field `K` (`[Field K] [DecidableEq K]
+[CharZero K]`), with `Rat.castHom K` and the reader `rd` for `Rat.castHom (Lvl n)` and `ToRat.toRat?`.
+
+### Family 2 spike (2026-12-01): stopped, repairs leave the approved kinds
+
+The lead approved a scratch spike of family 2 (`~/scratch/wt-spike-e`, detached at `s2b-e`, uncommitted).
+**Done:** generic `TowerK.prefix`/`lastStep`/`stepAt`, `PLDQK`, `askAtK`, `PLDQK.lift` (`PLDQ` an
+abbreviation; the `inst` field's text and docstring unchanged); `ElemOracleFamK` (`ElemOracleFam` an
+abbreviation); generic `ofLK`/`toLK`/`stripLK`/`strip0K`/`logDerivOK` (with instance families
+`∀ n, ToRat (LvlK K₀ n)`, `∀ n, FastResultant (LvlK K₀ n)`); generic base level (`boundBaseParamK`, its
+integer test through the reader, `baseParamXK`, `baseParamWK`); `BelowPK`, `ExpNDK`, `ExpBDK`, `DrvK` and the
+bodies `expNDK`, `sdStageK`, `expBDK`, `bdStageK`, `paramExpX0K`, `paramExpXK`, `logDeriv3K`, `ldAlpha0K`,
+`drvsK` (with the log-tower test and the log-tower `LI` as parameters, so `drvs` stays today's body),
+`limIntExpXK`; today's names their `ℚ` specializations or abbreviations. `Risch/P11b/Exec.lean` builds.
+**Repairs so far** (`~/scratch/adr51/spikeE/fam2-repairs.txt`): about 80 unfold/simp-list sites (the
+approved kind); 4 lemmas in `Question.lean` proved for `TowerK` with the `Tower` versions as corollaries;
+about 20 proof-local `have`s restated with the generic names (`stripLK`, `strip0K`, `toLK`, `logDerivOK`);
+`ExpND.nb`/`n0`/`alphaSD` and `ExpBD.alphaDB` not re-declared (20 explicit uses renamed; the signed
+statements use dot notation); one companion lemma `askAtK_holds`.
+**Why stopped (the lead's stop condition):** the generic types leak into proofs. A question produced by a
+generic body has type `PLDQK …`, so `q.Holds` finds no `PLDQK.Holds`, and lemmas about `PLDQ.lift`/`askAt`
+(`lift_holds`, `askAt_holds`, `good_lift`, …) no longer match `PLDQK.lift`/`askAtK`
+(`Risch/P11b/Spec/ExpLevel.lean`, 5 errors; 126 files use the question lemmas, and the modules behind
+`ExpLevel` are not yet built). The fix is a generic `PLDQK.Holds` (with `PLDQ.Holds`, signed text, made
+its specialization or kept beside it) and companion lemmas for the question API, beyond unfold sites and
+constructor-lemma names. The library does not build yet, so the signed checks were not compiled.
+
+**The lead's decision (2026-12-01), verbatim:**
+
+> Decision: option (c). Keep the generic types (PLDQ, ElemOracleFam,
+> BelowP, Drv, ExpND, ExpBD as abbreviations of generic ones;
+> baseParamW generic), but write the generic bodies (drvsK and the rest)
+> alongside today's rather than as their specializations, leaving
+> today's bodies untouched; prove the ℚ pins (drvsK … = drvs, etc.) by
+> induction. Finish the spike in this form and report: the repair count
+> and kind; P11bStatements, Adr7Statements and S2bStatements compiling
+> unchanged; the P11b, ADR 0007 and S2b negative controls passing.
+> Then PLDQ's and ElemOracleFam's new form come for my sign-off before
+> the library. Record the ~250 duplicated lines in known debt.
+
+### Family 2 spike in option (c) form (2026-12-01): the result
+
+`~/scratch/wt-spike-e` (detached at `s2b-e`, uncommitted). Today's bodies untouched (the earlier spike's
+27 repaired files restored); generic bodies alongside; types generic; `ℚ` pins proved
+(`~/scratch/adr51/spikeE/PinsV.lean`, 141 lines).
+
+**One deviation from the decision's literal form, found by the spike.** With `BelowP T' := BelowPK T'`
+and `Drv T := DrvK T` (abbreviations of differently named generic types), the generic name leaks into
+proofs: `coreG` infers its question type through `BelowP`, so questions come out as `PLDQK T'` and
+`q.Holds`, `lift_holds` no longer apply (`Risch/P11b/Spec/ExpLevel.lean`, 3 errors, with today's bodies
+untouched; that form is kept in `~/scratch/adr51/spikeE/formc_literal/`). **Instead `PLDQ`, `BelowP` and
+`Drv` are made generic under their own names** (`K₀` implicit, inferred from the tower), so at `ℚ` the
+same constant appears and nothing new surfaces. `ExpND`, `ExpBD` (no tower to infer `K₀` from) are
+abbreviations `ExpNDK ℚ n m`, `ExpBDK ℚ n m`; `ElemOracleFam := ElemOracleFamK ℚ`; the generic lift is
+`PLDQ.liftK` and the generic question builder `askAtK` (today's `PLDQ.lift` and `askAt` keep their text).
+`Tower.prefix`/`lastStep`/`stepAt` are abbreviations of `TowerK`'s (`PLDQ`'s `hb` field needs it).
+
+**Repairs: 5, all of the approved kind.** In `Risch/Run/Question.lean`, four lemmas about
+`prefix`/`stepAt` are proved for `TowerK`, with the `Tower` versions as one-line corollaries (their
+statements unchanged); in `Test/LvlKBridge.lean`, `TowerK.prefix` added to two `simp` lists. No other
+library or test file changes.
+
+**`PLDQ`'s signed `inst` field keeps its meaning.** The field's text is the same with `Lvl j` read as
+`LvlK K₀ j` (`Lvl j` is `LvlK ℚ j` by definition), docstring unchanged; at `K₀ = ℚ` `PLDQ T` is the
+same structure as before field by field.
+
+**Checks** (the spike, against `s2b-e`): `lake build Risch` 5,383 jobs rc 0. Unchanged and compiling (rc 0,
+0 errors): `Test/P11bStatements.lean`, `Test/Adr7Statements.lean`, `Test/S2bStatements.lean`, and the 27
+other tests that use the touched names (`Adr6Statements`, `ExitStatements`, `UnknownIff`,
+`UnknownIffExample`, `LocalIffPositive*`, `P11b*`, `SpecTower*`, `Question`, `QLogControls`, …);
+`Test/LvlKBridge.lean` rc 0 after its repair. Negative controls: `test_adr7_statements.py` (52, rc 0),
+`test_s2b_statements.py` (30, rc 0), `check_lemma_map.py --text-only` (P11b's, passed). The pins depend
+on `propext`, `Classical.choice`, `Quot.sound`; the non-recursive ones by `rfl` or case analysis on a
+`match`'s discriminant, `logDerivOK_ofQ`, `logDeriv3K_ofQ`, `drvsK_ofQ` by induction on the tower.
+
+**Duplicated code:** about 300 lines (the generic bodies and helpers beside today's: `Exec.lean` +313,
+`Driver.lean` +54, `Question.lean` generic builders), recorded in `notes/known-debt.md`.
+
+**The lead's sign-off (2026-12-01), verbatim:**
+
+> Signed off: (1) PLDQ made generic in place (K₀ implicit, inferred
+> from the tower; at ℚ field for field the signed structure, inst's text
+> and docstring unchanged); (2) ElemOracleFam := ElemOracleFamK ℚ;
+> (3) BelowP and Drv generic under their own names (the deviation, to
+> stop the leak through coreG); (4) Tower.prefix/lastStep/stepAt as
+> abbreviations of TowerK's. Before the library, also run P11b's own
+> statement-check negative control if it has one. Then apply the
+> spike to s2b-e, re-run the signed checks and negative controls in the
+> library, record in the ADR, and continue S2b-E under its trigger and
+> checkpoint.
+
+**P11b's own negative control:** there is none. `Test/P11bStatements.lean` has no `scripts/test_*`
+script; the only script that reads it is `check_lemma_map.py` (its signed-off statements), which passed
+on the spike.
+
+**Family 2 applied to `s2b-e` (2026-12-01).** The spike's patch (option (c) as signed off) applied, plus
+`Risch/S2b/ExecPins.lean` (the ℚ pins, 147 lines; imported from `Risch.lean` after `Risch.S2b.Int`).
+`lake build Risch`: 5,384 jobs, rc 0. `scripts/check_imports.py`: passed. Re-run in the library
+(`famcheck.sh`, every test file that uses a touched name): 32 files compile, 0 errors, rc 0, among them
+`Test/P11bStatements.lean`, `Test/Adr7Statements.lean`, `Test/S2bStatements.lean` unchanged; the one
+test file changed is `Test/LvlKBridge.lean` (`TowerK.prefix` added to two `simp` lists, as in the spike).
+Negative controls: `test_adr7_statements.py` passed (3 positive, 52 negative, each failing at its
+intended lines), `test_s2b_statements.py` passed (2 positive, 30 negative), `check_lemma_map.py
+--text-only` passed (345 proved rows, 1055 signed-off statements). **Stage count:** 610 new lines
+(`git diff --shortstat` of `Risch`, `Test`, `scripts` from the merge base `ee396fcf`, families 1–2; no
+moved draft text among them yet), against the checkpoint 2,170 and the trigger 5,920.
+
+**B-D8c built (2026-12-01): `expLogStageK`** (`Risch/S2b/ExpStageK.lean`; the draft's signature and
+docstring moved, 5 lines; body new). Today's `expLogStage` with `ℚ ↦ K₀`, written beside it, as ADR
+0039's `logStageK` is beside `logStageBH`: the exp derivation `tp = η₀·t` needs `tp`-variants of ADR
+0039's producers (`rootSumOfSTK`, `rootSumsBTK`, `rootSumFTK`, `logPartBTK`, `logPartFTK`; today's
+`rootSumOfST`, `rootSumsBT`, `rootSumFT`, `logPartT`), written beside them; no signed-off body is
+edited. Its `ok` is returned only when the run's check `checkOkEK` (B-D2) passes; the resultant is
+`rtResultantM`. **The pin, proved:** `expLogStageK_ofQ : expLogStageK (Rat.castHom K)
+(FactorProducer.ofQ K) η₀ f = (expLogStage η₀ (fun R => [R]) f).toC` (v3.10 item 6's "equality
+through `.toC`"), with `rootSumOfSTK_ofQ`, `rootSumsBTK_ofQ`, `rootSumFTK_ofQ`, `logPartBTK_ofQ`,
+`logPartFTK_ofQ`, `expLogTailK_ofQ`; axioms `propext`, `Classical.choice`, `Quot.sound`
+(`#print axioms`). **Tests** (`Test/S2bE.lean`, 19 guards, 123 s, peak RSS 4.2 GB): over `K₀ = ℚ(c)`
+on `t = eˣ`, honest `ok`s re-checked by `checkOkEK` (`c·eˣ`, `eˣ/(eˣ + c)`, the root sum
+`eˣ/(e²ˣ − c)` over `ℚ(c)`, `eˣ + e⁻ˣ`, `f = 0`), the residue exit's `no` (`1/(eˣ + x)`);
+adversarial producers: a reader that reads nothing (`err`, also on the polynomial `c·eˣ`: the log part
+reads every resultant, as today's `readMonic`), explicit roots that are not roots (`2`, `c`: `err`),
+a false factorization (replaced by `[rest]`: the honest answer), an honest explicit root (`1`:
+accepted, a log); over `ℚ`, today's producer against today's stage. **Mutants** (the module mutated,
+the pins dropped, the guards re-run): M1 (the tail skips `checkOkEK`) fails 2 guards (the forged
+roots), M2 (no residue exit) fails 3 (the `no`s). **Stage count:** 1,000 new lines (1,005 inserted
+from `ee396fcf`, 5 moved), against the checkpoint 2,170.
+
+**For the lead (no stop; recorded at the next report): `rdeExp` and `derivExp` in v3.10 item 6's
+list.** (Corrected below: an earlier version of this paragraph said the weak-normality pair needed no
+re-typing because it is generic over the field. That was wrong: item 6 re-types it to `r₀ : Poly K₀`,
+and over `K₀` today's reader misses roots; see the stop below.) `rdeExp` and `derivExp` feed only today's `rdeX`/`derivX` recursion (`Exp/Driver`); nothing
+on `RunParamsE.dyn`'s path reaches them (`stageE` is `expLogStageK`, `rdeE` is `rdeDynK` through
+`rdeFromParamK`/`drvsK`, `LI` is `liDyn`), and `derivExpK` would call `expLogStageK`, whose pin is
+through `.toC`, not item 6's `rfl`. I defer them to the stage's end. Options there: write them (about
+120 lines of generic code nothing calls, with their pins), or drop them from item 6's list as not on
+the `K₀` path.
+
+**`weakNormEvForGK` built (2026-12-01)** (`Risch/S2b/WeakNormK.lean`, 57 lines): today's
+`weakNormEvForG` with `readMonic ↦ ops.readMonic`, its witness a `WeakNormEvXG K₀ K`; pins
+`weakNormEvForGK_ofQ` (`rfl`, field for field, item 6's row) and `weakNormEvForGK_check_ofQ` (the
+re-typed check of the re-typed witness is today's, through B-S5c); axioms `propext`,
+`Classical.choice`, `Quot.sound`. `lake build Risch` 5,386 jobs, rc 0; `check_imports.py` passed.
+**Stage count:** 1,057 new lines (1,062 inserted from `ee396fcf`, 5 moved), against the checkpoint
+2,170.
+
+**Stopped (trigger 4): `weakNormWitG`'s re-type needs a root finder over `K₀` that `ExpOps` (B-D10,
+signed off and merged) does not have.** Item 6's row says `weakNormWitG` is re-typed as "same text,
+readers from `ops`", `r₀ : Poly K₀`. Its text finds `q`'s exponents as the positive integer roots of
+`r₀` with `Poly.fastRationalRoots`, then `Poly.rationalRoots` on the deflated rest, both on
+`Poly ℚ`. Over `K₀`, `r₀ ∈ K₀[z]` and no field of `ExpOps` (`toRat?` on `K`, `readMonic`, `posInt`
+a `Bool`, `liftP`) yields its roots, so the "same text" does not typecheck. Keeping today's `ℚ` reader
+on `LvlK K₀ n` (family 2's `paramExpXK` as written) is sound but not complete. For `K₀ = ℚ(c)` and
+`r₀ = (z − c)(z − 2)`, the read fails, `r₀` becomes `1`, and `q = 1` misses the root `2`. The final
+witness then fails `noPosIntRootK`, so `rdeDynK` errs where N4 (`TotalE.rdeE_ok`) says it decides.
+The draft has no `weakNormWitGK`, so this was not caught at sign-off. Options:
+
+- **(a) one new field of `ExpOps`** (an edit to B-D10), `posIntRoots : Poly K₀ → List ℚ`:
+  - at `ExpOps.ofQ`, today's computation (fast roots, then `rationalRoots` on the deflated rest,
+    filtered to positive integers), so `weakNormWitGK (ExpOps.ofQ K) = weakNormWitG` stays `rfl`
+    and B-S5c is unchanged;
+  - at `ExpOps.span`, the `n ≥ 1` below the Cauchy bound of the first nonzero coordinate polynomial
+    at which every coordinate polynomial vanishes (`coordPolys`, as `noPosIntRootK`). It is
+    complete by the argument of A-S3 (`noPosIntRootK_iff`): a positive integer root of `r₀` is a
+    common root of its coordinate polynomials, below that bound.
+  - `paramExpXK` and `drvsK` then take `ops` (a family over the levels), as item 6's table says
+    (`@drvsK ℚ … (ExpOps.ofQ _) T`). Their pins are re-proved; the signed checks are unaffected
+    (today's bodies are untouched).
+- **(b) no new field:** `weakNormWitGK` takes `[ConstSpan K₀]` and computes the roots from
+  `coordPolys` itself. It is no longer `ops`-generic, and its `ℚ` pin is a proof
+  (`ConstSpan ℚ`'s frame against today's root finder), not `rfl`.
+
+I recommend (a): it keeps item 6's "same text, readers from `ops`" and the `rfl` pin.
+
+**The lead's decision (2026-12-01), verbatim:**
+
+> Signed off: amend B-D10 to add ExpOps.posIntRoots : Poly K₀ → List ℚ,
+> with a stated lawfulness condition (it returns exactly the positive
+> integer roots, both directions), assumed by SoundE/TotalE where the
+> weak normalizer uses it, and proved for both instances (ℚ by rfl;
+> the ConstSpan instance by the noPosIntRootK_iff argument). Then
+> weakNormWitGK generic in ops, paramExpXK and drvsK taking ops as item
+> 6's table writes them, pins re-proved; the guard: (z − c)(z − 2) over
+> ℚ(c) now finds the root 2. Drop rdeExp and derivExp from item 6's
+> list (nothing on S2b's path calls them). Record both in the ADR;
+> continue S2b-E.
+
+**v3.10 item 6, amended (2026-12-01):** `rdeExp` and `derivExp` are dropped from the list (nothing on
+`RunParamsE.dyn`'s path calls them); the `weakNormEvForG`/`weakNormWitG` row now reads "`ops` for
+`readMonic` and `posIntRoots`, `r₀ : Poly K₀`".
+
+**B-D10 amended and built (2026-12-01).**
+- `ExpOps` gains `posIntRoots : Poly K₀ → List ℚ`. At `ExpOps.ofQ` it is `posIntRootsQ`, today's text
+  from `weakNormWitG` (fast roots, then `rationalRoots` on the deflated rest, filtered to positive
+  integers; `posIntRootsQ = nsOf` by `rfl`). At `ExpOps.span` it is `posIntRootsK`: below the Cauchy
+  bound of the first nonzero coordinate polynomial, the `n ≥ 1` at which every coordinate
+  polynomial vanishes.
+- **The lawfulness condition** `ExpOps.PosIntRootsLawful ops`: **sound**, every listed `q` is a
+  positive integer root; **complete**, every positive integer root is listed, for `g` with
+  `g(0) ≠ 0`. **The precondition `g(0) ≠ 0` is mine, for the lead to confirm.** Today's only
+  completeness proof for the `ℚ` finder (`mem_allRoots`/`mem_nsOf`) needs it. A finder cannot list
+  every root of `g = 0` in any case. The weak normalizer's `r₀` satisfies it: today's
+  `weak_norm` totality proof uses `mem_nsOf` with it.
+- **Proved for both instances:** `ExpOps.ofQ_lawful` (the instance is today's text by `rfl`; its
+  lawfulness from `mem_fastRationalRoots`, `mem_rationalRoots`, `deflateRoots_spec` and
+  `mem_nsOf`) and `ExpOps.span_lawful` (A-S3's argument, stated as `coordPolys_root_iff` and
+  `coordPolys_ne_zero_iff`, then `natRoot_le_cauchyBound`), in `Risch/S2b/PosIntRoots.lean`.
+- **Where it is assumed:** `SoundE`'s and `TotalE`'s statements are unchanged. They are properties
+  of `RunParamsE`, not of `ops`, and soundness needs no lawfulness: `q` is used only through
+  `viaWeak`, sound for any `q`, and the final witness is checked. The condition is a hypothesis of
+  the weak normalizer's completeness lemmas, used in B-S7 (`TotalE.rdeE_ok`, N4). There `dyn`'s
+  `ops` is `ExpOps.span`, so it is discharged by `ExpOps.span_lawful`.
+- **Layering (text moved, not changed):** `ExpOps`, `posIntRootsQ`, `ExpOps.ofQ`,
+  `PosIntRootsLawful`, `WeakNormEvXG` with its check and B-S5c, and the re-typed weak normalizer
+  move to `Risch/S2b/OpsCore.lean`, which imports only `Risch.Exp.PolyStages`. That lets
+  `Risch/P11b/Exec.lean`'s generic bodies take `ops`. `ExpOps.span` and `posIntRootsK` stay in
+  `Ops.lean`.
+
+**The weak normalizer over `K₀`.**
+- `weakNormWitGK ops` (today's text with `ops.posIntRoots`) and `weakNormWitK ops`.
+- Pins: `weakNormWitGK_ofQ` (the same `q`, the same witness field for field). It is proved through
+  today's `weakNormWitG_eq`, not `rfl`, because today's side is a projection of an `if`.
+  `weakNormWitGK_fst_ofQ` and `weakNormWitK_fst_ofQ` follow.
+- `paramExpXK` takes `ops : ExpOps K₀ (LvlK K₀ n)`.
+- `baseParamWK` and `belowBaseK` take `ops0 : ExpOps K₀ K₀`: the base level's weak normalizer has
+  the same reader problem, and it is on `drvsK`'s path.
+- `drvsK` takes `ops0` and `ops : ∀ n, ExpOps K₀ (LvlK K₀ n)`.
+- The pins are re-proved at `ExpOps.ofQ ℚ` and `fun n => ExpOps.ofQ (Lvl n)`: `baseParamWK_ofQ`,
+  `belowBaseK_ofQ`, `paramExpXK_ofQ`, `drvsK_ofQ`.
+- Axioms (`#print axioms`): `propext`, `Classical.choice`, `Quot.sound` for all of them, and for
+  `ExpOps.ofQ_lawful`, `ExpOps.span_lawful`.
+
+**The guard** (`Test/S2bE.lean`, 11 new guards):
+- `posIntRootsK ((z − c)(z − 2)) = [2]` over `ℚ(c)`; `(z − c)(z − c − 1)`: none; rational roots;
+  `posIntRootsQ` today's.
+- End to end, the base level's weak normalizer over `ℚ(c)(x)` on `f = c/x + 2/(x − 1)`
+  (`r₀ = (z − c)(z − 2)`): `q = (x − 1)²`, and the final witness passes `WeakNormEvXG.check`. Also
+  residue `1` (`q = x − 1`), residue `c` alone (`q = 1`), and residue `2` at `x = c`
+  (`q = (x − c)²`).
+- Controls: a finder listing nothing (the effect of today's `ℚ` reader, which reads `r₀` as `1`)
+  and a forged root `3` both give `q = 1`, and the final witness fails the check.
+- The file runs in 125 s, peak RSS 4.2 GB.
+
+**Trust base (for the gate's sign-off).**
+- `Test/S2bStatements.lean`, edited by hand to the generator's patterns. The amendment's text is
+  not in the v3.4 draft that `gen.py` reads.
+  - `ExpOps_C` gains the field; `ExpOps_ofQ_C` and `ExpOps_span_C` gain the finders.
+  - New pins: `posIntRootsQ_C` and `posIntRootsK_C` (`rfl`), `ExpOps_PosIntRootsLawful_C`
+    (`#same_inductive`), and the statements `ExpOps.ofQ_lawful` and `ExpOps.span_lawful`
+    (`type_of%` `rfl`, `#same_binders`).
+- `scripts/test_s2b_statements.py`: two perturbations updated to the new constructor text, nine
+  added. The nine are: the field removed; each instance's finder replaced; today's slow finder
+  dropped; the span search from 0; lawfulness without completeness; completeness without its
+  precondition; and each lawfulness theorem weakened. Result: passed, 2 positive and 39 negative
+  controls (rc 0).
+- `notes/lemma-map.md`: row RISCH-0051-3.
+
+**Checks.**
+- `lake build Risch`: 5,388 jobs, rc 0. `scripts/check_imports.py`: passed (1,384 files).
+- Every test file that uses a touched name (`famcheck.sh`) compiles with 0 errors, rc 0: 14 files,
+  among them `Test/P11bStatements.lean` and `Test/Adr7Statements.lean`, unchanged, and
+  `Test/S2bStatements.lean` as above.
+- `test_adr7_statements.py`: passed (52 negative controls). `test_s2b_statements.py`: passed (39).
+  `check_lemma_map.py --text-only`: passed (346 proved rows).
+- **Stage count:** 1,499 new lines. That is 1,553 inserted from `ee396fcf`, less 5 moved from the
+  draft and 49 relocated from `Ops.lean` into `OpsCore.lean`. The checkpoint is 2,170.
+
+**A finding for the lead (no stop): `paramPrimX`'s weak normalizer at log levels.** `drvsK`'s log
+case calls today's `paramPrimX`, which is generic in `K` and weak-normalizes with today's `ℚ`
+reader (`weakNormWitG`). It is not on item 6's list. Over `K₀` it has the gap fixed above for the
+exp and base levels: sound, but it can miss a positive integer residue with a non-rational
+companion. It is reached by `liNonLogK` at a log level above an exp level (LimitedIntegrate there
+goes through `paramPrimX`). So `liNonLogK`'s `TotalE` field will need a `paramPrimXK` taking `ops`
+too, written beside today's with an `rfl`-style pin. I will do it with `liNonLogK` unless the lead
+says otherwise.
+
+**The lead's decision (2026-12-01), verbatim:**
+
+> Confirmed: posIntRoots' lawfulness with completeness for g(0) ≠ 0 and
+> unconditional soundness; add a stated lemma that the weak
+> normalizer's r₀ has nonzero constant term, used in B-S7's proof.
+> paramPrimXK taking ops, written together with liNonLogK: approved.
+> Before the gate: update the statement generator's source to include
+> the B-D10 amendment, and check that regenerating
+> Test/S2bStatements.lean reproduces the hand-edited file byte for byte.
+> The trust-base items (the pins, the 39-control script, lemma-map row
+> RISCH-0051-3) come for sign-off at the gate. Continue with rdeDynK.
+
+**The stated lemma (B-S7's, N4): the weak normalizer's `r₀` has a nonzero constant term.** It is
+added to B-S7's goals, and proved there with the `K₀` form of today's `Good`. Today's proof is
+`Good.eval_zero`: a root `0` of `r₀` would make `a` and `d₁` not coprime, against `Good.cop`. The
+fields it uses (`cop`, `res`, `rsc`) do not involve the reader. The reader enters only through
+`r₀ = monic(gk.g)` read into `K₀`; a failed read gives `r₀ = 1`.
+
+```lean
+theorem weakNormEvForGK_r0_eval_zero [FastResultant K] (ι : K₀ →+* K) (ops : ExpOps K₀ K)
+    (hlift : ops.liftP = CompPoly.CPolynomial.mapRingHom ι)
+    (hread : ∀ (R : Poly K) (r : Poly K₀), ops.readMonic R = some r →
+      ops.liftP r = CompPoly.CPolynomial.C R.leadingCoeff⁻¹ * R)
+    (tp : Poly K) (split : Poly K → SplitEvX K)
+    (hsplit : ∀ d : Poly K, d ≠ 0 → (split d).check tp d = true) (f : Frac K) :
+    (CompPoly.CPolynomial.toPoly (weakNormEvForGK ops tp split f).r₀).eval 0 ≠ 0
+```
+
+Its use is `ExpOps.PosIntRootsLawful.complete`'s precondition for `dyn`'s `ExpOps.span`, in
+`TotalE.rdeE_ok`.
+
+**The statement generator updated; regeneration is byte-identical (2026-12-01).** The generator
+`~/scratch/adr51/s2bf/stmt/gen.py` (outside the repository; its previous version is kept as
+`gen.py.s2ba`) now:
+- reads the worktree `wt-s2be`, and B-D10's definitions from `OpsCore.lean`;
+- reads the amendment's signed theorem statements from the new
+  `notes/decisions/0051-draft/v3.4/AmendD10.lean`, beside the v3.4 draft it already reads;
+- emits the amendment's section (the comment, the `posIntRootsQ`/`posIntRootsK` pins, the
+  `PosIntRootsLawful` structure, the two theorems) after the definitions, and the `PosIntRoots`
+  import.
+
+`python3 gen.py <out>; cmp <out> Test/S2bStatements.lean`: byte-identical (755 lines).
+Negative control: with `ExpOps.ofQ_lawful` weakened in `AmendD10.lean` (`∨ True`), the regenerated
+file differs; with the source restored, it is byte-identical again.
+
+The generator is not in the repository, so the check cannot be repeated from a checkout. I propose
+committing it as `scripts/gen_s2b_statements.py` (a trust-base script), with the gate's sign-off
+items.
+
+**Stopped before `rdeDynK`'s body (2026-12-01): B1 over `K₀` needs design the signed ADR does not
+fix.** `rdeDynK` is today's `rdeFromParam (drvs combFam T).param` over `K₀`, so it needs
+`combFam`'s `K₀` form. Today `combFam` is `expFam` (the Lemma 7.3.1 heuristic) falling back to
+`b1Fam`. `b1At j` integrates `η` and `α` with **a whole run**, `integrateWith (b1Below j)`
+(`runUW`, today's P11b run over `ℚ`), then uses `b1Target` (`spanQ`) and `nthRootC` (roots up to a
+`ℚ*` constant). The ADR names only `b1TargetK` with `spanQS` (which exists) and budgets B1 over
+`K₀` at 300–800 lines. It does not fix:
+
+- which run integrates over `K₀`;
+- `expFam`'s role over `K₀`;
+- `nthRootC` over `K₀` (up to a `K₀*` constant; the same construction works).
+
+**The constraint:** B-S5e (`rdeDynK_ofQ`, signed) holds on every tower, with no regularity
+hypothesis. So at `ℚ`, `rdeDynK`'s oracle must reproduce `combFam`'s answers wherever they lead to
+`sol`/`no`, irregular towers included.
+
+**Options:**
+- **(A) A faithful re-type.**
+  - **The bodies:** `combFamK := expFamK` then `b1FamK`, with `b1FamK` integrating by `runUWK`
+    (today's `runUW` and its steps written beside today's, as families 1–2), and B1's bodies over
+    `K₀`.
+  - **What it buys:** at `ℚ` everything is today's by pins, so B-S5e holds as signed, by
+    `drvsK_ofQ`-style induction.
+  - **Cost:** `runUW`'s steps include P11b provenance bodies (`stepLogW`, `stepExpR`, `coreG`),
+    so their generic copies come for sign-off as provenance bodies. B-S7 needs `combFamK` correct
+    over `K₀`. Today's `b1Fam_correct` rests on `runUW`'s soundness and totality specs (P11b/Spec,
+    thousands of lines), which would have to be re-typed over `K₀`. That is far beyond the
+    trigger.
+- **(B) B1 over `K₀` through S2b's own run.**
+  - **The bodies:**
+    - `integrateWithK orc` is `runXE (RunParamsE.dynOrc orc)`'s checked certificate.
+      `RunParamsE.dynOrc` is a new `RunParamsE` whose `rdeE` uses the oracle `orc`; `dyn` keeps its
+      signed text, with `rdeDynK := rdeDynOrcK combFamK`.
+    - `b1AtK j` by recursion on the level, as today, with `b1CoreK`, `b1TargetK` (`spanQS`) and
+      `nthRootCK` (`K₀*`).
+    - `combFamK := b1FamK`, optionally with `expFamK` first as a pinned fast path.
+  - **Proofs:**
+    - `b1FamK`'s correctness by strong induction on the level, from B-S2 (soundness for any
+      parameters meeting `SoundE`) and B-S3, with `TotalE` for `dynOrc (b1BelowK j)` below `j`.
+    - B1's algebra (`System`, `RootComplete`, `NoRoot`) re-typed over `K₀`.
+  - **What it costs B-S5e:** it can no longer be proved by pins, since at `ℚ` the integrating run is
+    not `runUW`. **B-S5e would need `IsRegularTower T`** (a change to a signed statement). It is then
+    proved by correctness: on a regular tower at `fc = i·Db`, `i ≠ 0`, the solution is unique. A
+    `sol` from today's run is correct and `rdeDynK` decides (`TotalE.rdeE_ok`), so it is the same
+    `sol`. Today's `no` is correct, so `rdeDynK`'s checked answer cannot be `sol`.
+  - **Estimate:** B1 over `K₀` 1,000–1,400 lines (today's B1 is 1,544 with headlines; the parts B-S7
+    needs, about 1,050), against the ADR's 300–800.
+- **(C)** As (B) but with B-S5e kept as signed, restricted to towers where today's answer is
+  regular, which amounts to (B)'s hypothesis.
+
+I recommend (B), with B-S5e taking `IsRegularTower T`.
+
+**Projection (an early warning before the checkpoint at 2,170):**
+
+| part | new lines |
+|---|---|
+| done | 1,499 |
+| B1 over `K₀` and `rdeDynK` | 1,000–1,400 |
+| `liNonLogK` with `paramPrimXK` | 600–1,500 |
+| K1 over `K₀` | up to 1,750 |
+| N4, B-S6, B-S7 (`SoundE`/`TotalE` over `K₀`), B-S5d/e, `isK₀LogForm_not_c1` | not yet estimated; the ADR's S2b-4 row puts the specs at a fraction of `Exp/Spec`'s 6,657 and `P11b/Spec`'s 5,823 `Tower`-typed lines |
+
+The upper end passes the trigger 5,920 before B-S7 is counted, so the full re-estimate at the
+checkpoint is likely to propose a split.
+
+**The lead's decision (2026-12-01), verbatim:**
+
+> Decision (B): B1 over K₀ on S2b's own run (integrateWithK via runXE
+> under RunParamsE.dynOrc orc; b1AtK by level, correct from B-S2, B-S3
+> and strong induction); dyn's signed text unchanged. Signed off: B-S5e
+> gains IsRegularTower T (the run calls rdeDynK only on checked regular
+> towers), proved via uniqueness at fc = i·Db, i ≠ 0. Split S2b-E now:
+> S2b-E1 = B1 over K₀, rdeDynK, liNonLogK with paramPrimXK, K1 over K₀
+> (its own statement check and gate; trigger from its estimate, with
+> the moved-text rule); S2b-E2 = B-S6/B-S7 (estimate and trigger made
+> when E1 lands). Record the split in the v3.5 table. At the gate,
+> commit gen.py as scripts/gen_s2b_statements.py with the other
+> trust-base items.
+
+**B-S5e as amended** (signed): `rdeDynK_ofQ` gains `(hreg : IsRegularTower T)` after `T`. Its signed
+text is in `notes/decisions/0051-draft/v3.4/AmendBS5e.lean`, which supersedes the v3.4 draft's
+statement and is read by the statement-check generator.
+
+**The split (recorded in the restated v3.5 table).**
+- **S2b-E1, on branch `s2b-e`, has its own statement check and gate.** It contains:
+  - what is built: families 1–2, `expLogStageK`, the B-D10 amendment;
+  - B1 over `K₀` (`RunParamsE.dynOrc`, `integrateWithK`, `b1CoreK`, `b1TargetK`, `nthRootCK`,
+    `b1AtK`, `b1FamK`, `combFamK`) and `b1FamK`'s correctness;
+  - `rdeDynK` with B-S5e (amended);
+  - `liNonLogK` with `paramPrimXK` and B-S5d;
+  - K1 over `K₀` with `isK₀LogForm_not_c1`;
+  - the statement check's additions, with `gen.py` committed as `scripts/gen_s2b_statements.py` at
+    the gate; the tests.
+- **E1's estimate, in new lines (the moved-text rule):**
+
+  | part | new lines |
+  |---|---|
+  | built | 1,499 |
+  | B1 over `K₀` and `rdeDynK` | 1,000–1,400 |
+  | `liNonLogK` and `paramPrimXK` | 600–1,500 |
+  | K1 over `K₀` | 500–1,750 |
+  | `isK₀LogForm_not_c1` | 100–250 |
+  | B-S5e's proof | 50–150 |
+  | the statement check and its controls | 150–300 |
+  | tests | 100–250 |
+  | **total** | **4,000–7,100** |
+
+  Checkpoint 4,000 (the lower end), trigger 7,100 (the upper end).
+- **S2b-E2: B-S6, B-S7** (`SoundE`/`TotalE` for `dyn`, with N4 and the stated lemma
+  `weakNormEvForGK_r0_eval_zero`). Its estimate and trigger are made when E1 lands.
+
+**Stopped at the start of B1 over `K₀` (2026-12-01): today's B1 argument does not carry over to `K₀`
+by re-typing.** Decision (B)'s plan (integrateWithK through `runXE (dynOrc orc)`, `b1AtK` by level)
+stands. The B1 core it feeds, `b1Core`/`b1Target` with its proofs `b1_system`,
+`b1_no_of_spanQ_none`, `b1_no_of_m_not_int`, depends on facts that hold over `ℚ` and fail over
+`K₀`:
+
+1. **Certificates over `K₀` have no explicit logs.**
+   - `b1Core` answers `undecided` when either certificate has root sums (`cη.roots ≠ []`).
+   - Over `K₀`, `dyn`'s stages use `FactorProducer.dyn`, whose `roots` is `fun _ => []` (Q4: no
+     root finder over `K₀`). So every log term of the run's certificates is a root sum, including
+     degree-1 ones (`z − r`, `r ∈ K₀`).
+   - `b1CoreK` as a re-type would be `undecided` on almost every input, and `rdeDynK` would err
+     where `TotalE.rdeE_ok` says it decides.
+   - Today over `ℚ`, `fastRationalRoots` turns rational residues into logs, and root sums are only
+     the irreducible factors of degree ≥ 2.
+   - The repair is to read degree-1 root sums as logs. It is a definitional choice in `b1CoreK`'s
+     input.
+2. **Log coefficients over `K₀` are in `K₀`, not `ℚ`.**
+   - Today, `b1_system` turns `α = mη + Dz/z` into the `ℚ`-system
+     `vα − m·vη + Σ rᵢθᵢ = q` through `radical_of_sumLogs`, which clears *rational* coefficients
+     into a radical, then `structure_radical`.
+   - Over `ℚ(c)`, `η`'s and `α`'s certificates carry `K₀` coefficients (`c·log u`), and this step
+     has no counterpart.
+   - A `K₀` form must split the coefficients along a `ℚ`-basis of their span (`ConstSpan`'s
+     frame). It must then show that the components outside the rational one cancel separately
+     (an independence argument of the kind K1 over `K₀` needs for `IsK₀LogForm`). That is new
+     mathematics, not a re-type.
+3. **The constant offset is in `K₀`.**
+   - `b1Target`'s family ends in `1`, so `spanQ` absorbs a rational constant `q`, which the
+     structure theorem over `ℚ` supplies. Over `K₀` the offset is a constant of the level, any
+     element of `K₀`, and `spanQS` with `ℚ` coefficients cannot represent a non-rational one.
+   - A derivative form (`spanQS` on `D` of the family without `1`, against `D vα`) removes the
+     offset. It changes `b1TargetK` from item 6's "`b1Target` with `spanQS`, pin `rfl`" to a pin
+     proved where the solution is unique.
+
+**Options:**
+- **(B1) A timeboxed spike on B1 over `K₀`'s mathematics, before any body.** It would cover the
+  `K₀` system (items 2–3), its soundness and completeness on paper and then in a scratch file, and
+  the degree-1 reading (item 1). It is to be reported with an estimate, and could be done together
+  with K1 over `K₀`, whose independence argument it shares.
+- **(B2) B1 over `K₀` only where the certificates' log coefficients are rational**, `undecided`
+  (so `rdeDynK` errs) elsewhere. `TotalE.rdeE_ok` is then false over `K₀` with non-rational
+  residues, so B-S7 would need a hypothesis (a signed-statement change), and C-S2's completeness
+  would shrink accordingly.
+
+I recommend (B1), timeboxed, together with K1 over `K₀`'s independence argument.
+
+**The lead's decision (2026-12-01), verbatim:**
+
+> Decision (B1): a spike timeboxed to one working day, on paper then a
+> scratch file, covering B1 over K₀'s new mathematics together with K1
+> over K₀'s independence argument: (1) degree-1 root sums read as logs
+> (b1CoreK's definitional choice); (2) K₀ log coefficients: split along
+> a ℚ-basis of their span and prove the non-rational parts cancel
+> separately (the structure theorem over K₀); (3) the constant offset in
+> K₀ via a derivative form, with b1TargetK's pin proved where the
+> solution is unique. Report: the argument for each, whether it holds,
+> Lean dependencies, and an estimate; stop before writing bodies. B2
+> (weakening B-S7) is not chosen.
+
+**Spike result (2026-12-01, within the timebox; `~/scratch/adr51/b1k/SPIKE.md`, scratch files
+`rs.lean` and `SystemK.lean`).**
+
+- **(1) does not hold as specified.**
+  - Over `ℚ(c)`, `dyn` leaves a split `R` as one root sum: residues `1, −2` and `c, 1` give one
+    root sum of degree 2 each, measured. So degree-1 reading is insufficient.
+  - B1 and K1 over `K₀` need the roots in `K₀` of split polynomials, the factorizer ADR 0039
+    deferred (Q4).
+  - A cheap partial step finds the rational roots through the coordinate polynomials. A full
+    finder for `FQ k` is specialization, Hensel lifting and rational reconstruction: 1,500–3,000
+    lines, best as its own ADR.
+- **(2) holds in a corrected form.**
+  - The non-rational parts do *not* cancel separately on regular towers: over
+    `K₀(x)(eˣ)(e^{cx})`, `Dt₂/t₂ − c·Dt₁/t₁ = 0`. They cancel **modulo the tower's `wᵢ`**.
+  - The exact system is (A) `D vα − m·D vη = Σ_l γ_l·Σᵢ r_{l,i}wᵢ`; (B) for `l ≠ 0`, the `γ_l`
+    component plus `Σᵢ r_{l,i}wᵢ` vanishes; (C) the rational component plus `Σᵢ r_{0,i}wᵢ` is
+    `Dz/z`. It holds by `cc_tower` with a general `γ` (in the library; K3 uses `γ = (1)`).
+  - Sufficiency is proved in scratch (`b1_systemK_suff`, `sumLogsK_split`). Necessity and the
+    uniqueness of `m` and `r` are argued on paper. Every statement elaborates against the library.
+- **(3) holds.**
+  - (A) is the derivative form, equivalent to "`∈ K₀`" since `ker D = K₀` on regular towers.
+  - `b1TargetK`'s pin at `ℚ` holds under uniqueness (regular `T`, `η` not a radical).
+- **Estimate.** B1 over `K₀` without the full root finder: 1,700–2,850 new lines. E1's projection:
+  5,700–9,200 before the root finder, against the trigger 7,100.
+- **Options:** (R1) a root-finder ADR before E1's B1 part; (R2) E1 for `K₀` with a root-finder
+  instance, `FQ k` after (R1); (R3) reorder E1 (`liNonLogK`/`paramPrimXK` and the B1 system's
+  proofs first) while (R1) is scoped.
+
+**The lead's decision (2026-12-01), verbatim:**
+
+> Decision: (R3) + (R1). Narrow S2b-E1 to what needs no root finder:
+> liNonLogK with paramPrimXK, and the B1 system's proofs (sufficiency
+> and splitting lemmas; necessity via cc_tower with general γ;
+> uniqueness of m and r); re-estimate it and set its trigger from that
+> estimate (moved-text rule). Move B1 over K₀'s bodies and K1 over K₀
+> into a new stage after the root-finder ADR. Scope that ADR now,
+> read-only: roots in ℚ(c₁…cₖ) of polynomials over it by
+> specialization, Hensel lifting and reconstruction, with completeness;
+> a class for other K₀; which multivariate pieces are new relative to
+> F1; an estimate. Record the reordering and the new dependency in the
+> v3.5 table.
+
+**The reordering (recorded in the restated v3.5 table).** The order is S2b-E1 (narrowed), then
+**the root-finder ADR**, then S2b-E1b, then S2b-E2, then S2b-M onwards as before.
+
+**S2b-E1 (narrowed)** is the part that needs no root finder:
+- **`liNonLogOrcK orc`**: limited integration on non-log towers, generic in the oracle family `orc`,
+  with `paramPrimXK` taking `ops` (approved). Its pin is at `ℚ`, for any oracle:
+  `liNonLogOrcK orc T` is today's `(drvs orc T).li`, read as B-S5d reads it. `liNonLogK` itself
+  (`liNonLogOrcK combFamK`) and B-S5d as stated move to E1b, since `combFamK` is B1 over `K₀`.
+- **The B1 system over `K₀`:**
+  - `sumLogsK_split` and `b1_systemK_suff` (proved in the spike);
+  - `b1_systemK`, necessity, by `cc_tower` with a general `γ`;
+  - the uniqueness of `m` (`η` not a radical) and of `r` (`w_linIndep`).
+
+**E1's re-estimate** (new lines; moved text excluded):
+
+| part | lines |
+|---|---|
+| built | 1,499 |
+| `paramPrimXK`, `liNonLogOrcK` and their pins | 300–550 |
+| the B1 system's proofs | 475–825 |
+| the statement check's additions with their controls, and `gen.py` committed as `scripts/gen_s2b_statements.py` (about 250 lines) | 350–450 |
+| tests | 100–200 |
+| **total** | **2,700–3,550** |
+
+Checkpoint 2,700, trigger 3,550.
+
+**S2b-E1b (after the root-finder ADR)** is provisionally estimated at 3,250–5,600; its estimate and
+trigger are set at its start. It contains:
+- B1 over `K₀`'s bodies: `b1TargetK` and its pin under uniqueness, `nthRootCK`, `b1CoreK`, `b1AtK`,
+  `integrateWithK`, `RunParamsE.dynOrc`, `combFamK`, and `b1FamK`'s correctness;
+- the producer's roots (an ADR 0039 amendment, from the root-finder ADR);
+- `rdeDynK` with B-S5e (amended), and `liNonLogK` with B-S5d;
+- K1 over `K₀` (`IsK₀LogForm`'s `.ld`, `isK₀LogForm_not_c1`).
+
+**The new dependency: the root-finder ADR (scoped read-only;
+`~/scratch/adr51/rootfinder/SCOPE.md`).**
+- **The class `RootSystem K`** has roots with soundness and completeness. Its instances:
+  - `ℚ`: today's finder;
+  - `NF P`: derived from F2's `FactorSystem`;
+  - `FQ k`: new.
+- **The algorithm for `FQ k`:**
+  1. clear denominators to a primitive `R̃ ∈ ℤ[c][z]`;
+  2. find a lucky integer point (`lc·disc ≠ 0`; Schwartz–Zippel, in Mathlib);
+  3. find the specialization's rational roots (today's complete finder);
+  4. Newton-lift each simple root modulo `I^N` with `N = D + 1`, where `D` is a total-degree bound
+     for `lc·ρ` from the rational root theorem in the UFD `ℤ[c]` (Mathlib's `den_dvd_of_is_root`,
+     `num_dvd_of_is_root`);
+  5. truncate, and verify in `FQ k`.
+
+  Completeness follows from Hensel uniqueness modulo `I^N`: Mathlib has no
+  `HenselianLocalRing (PowerSeries ℚ)` instance (checked), so it is proved here. Truncation
+  determines a degree-bounded polynomial.
+- **New relative to F1** (univariate factorization over `ℚ`): the multivariate lifting,
+  reconstruction, lucky point and degree bound, and `SP` evaluation and truncated arithmetic.
+  F1's p-adic Hensel lifting serves as a pattern only. The root finder needs no Berlekamp and no
+  recombination.
+- **Estimate:** 2,250–4,400 new lines, 6–10 working days. This revises the spike's 1,500–3,000.
+- **It amends ADR 0039's D6c/Q4:** `FactorProducer.dyn` uses `RootSystem.roots`, and `ofQ` is
+  unchanged.
+
+**The lead's decision (2026-12-01), verbatim:**
+
+> Approved: the narrowed S2b-E1 (checkpoint 2,700, trigger 3,550 new
+> lines) and the order E1 → root-finder ADR → E1b → E2 → S2b-M onward.
+> Reserve the root-finder ADR's number on main now (rule 14b). Continue
+> E1 with paramPrimXK and liNonLogOrcK, then the B1 system's proofs,
+> the statement check with gen.py committed, and tests; stop for
+> trust-base sign-off before E1's gate. When the root-finder ADR starts,
+> spike the lifting implementation first (one variable at a time vs.
+> multivariate truncation vs. Kronecker) before drafting.
+
+**The root-finder ADR is ADR 0059**, reserved on `main` (`358483f1`), in a documentation-only merge
+under the gate lock (`docs_only.sh`: `docs-only`).
+
+### Build: S2b-E1 complete, stopped for trust-base sign-off (2026-12-01)
+
+Branch `s2b-e`. **New lines: 2,557**: 2,611 inserted from `ee396fcf`, less 5 moved from the draft
+and 49 relocated from `Ops.lean`. Checkpoint 2,700, trigger 3,550: inside both.
+
+**Built** (no `sorry`; axioms `propext`, `Classical.choice`, `Quot.sound` by `#print axioms`):
+- **`paramPrimXK`** (`P11b/Exec`, beside today's `paramPrimX`): the weak normalizer through `ops`.
+  `drvsK`'s log case uses it. Pins: `paramPrimXK_ofQ`, and `drvsK_ofQ` re-proved.
+- **`liNonLogOrcK`** (`Risch/S2b/LiNonLog.lean`): the drivers' limited integration, generic in the
+  oracle, the readers and `liLog`. Its pin at `ℚ`, for any oracle, is `liNonLogOrcK_ofQ` (with
+  `logTowerB_eq_isLogB`). `liNonLogK` and B-S5d remain E1b's.
+- **The B1 system over `K₀`** (`Risch/S2b/B1System.lean`, 484 lines; no `ConstCoords`, so the
+  results hold over `FQ k`):
+  - `sumLogsK_split`;
+  - `radicalK_of_ratLogs` (`radical_of_sumLogs` over `K`);
+  - `ccW` (`cc_tower`'s step derivative is `wᵢ`);
+  - `w_linIndep`;
+  - **`b1_systemK`** (necessity, by `cc_tower` with a general `γ`);
+  - **`b1_systemK_suff`**;
+  - **`b1_systemK_m_unique`**;
+  - **`b1_systemK_r_unique`**.
+- **ADR 0018's support lemmas** (`Risch/StructureK/Statements.lean`, under the heading "Support (not
+  signed off)"): `omit [ConstCoords K] in` on `TowerK.D_theta`, `TowerK.rad_spec`, `combQK_snoc`,
+  `D_combQK`, `combQK_neg`, `logDeriv_radProdK` and `radProdK_denL_spec`. Their proofs never used the
+  instance; it was included by the section. No statement check pins them, and no caller passes it
+  positionally. The signed K1–K7 are untouched.
+
+**Tests:** `Test/S2bE1.lean`, 4 guards, 115 s, peak RSS 4.1 GB.
+- `liNonLogOrcK` over `ℚ(c)` on `t = eˣ`:
+  - `c·eˣ + c`: `sol` with the constant `k = c ∈ K₀`, re-checked;
+  - `eˣ/x`: `no` (Ei);
+  - a control: the check rejects a forged solution and accepts the honest one.
+- The probe also answered `c·eˣ`, `eˣ + 1` and `x·eˣ` with re-checked `sol`s. They are left out of
+  the file, at about 50 s each.
+
+**The statement check and its generator:**
+- **`scripts/gen_s2b_statements.py`** (new, the lead's request): `gen.py`, made relative to the
+  repository. It handles statements of definitions by pattern matching (`w_linIndep`), and gains
+  per-theorem proof overrides for E1's `m`/`r` uniqueness (data arguments of one type).
+- `Test/S2bStatements.lean` is regenerated by it, **byte-identical on a fresh run**. Next to the
+  previous file, the only differences are the two imports, the "Generated by" line and the E1
+  section:
+  - the definitions `sumLogsK`, `compLogs`, `liNonLogOrcK`, `paramPrimXK` pinned by `rfl`;
+  - E1's seven theorems in the text of `notes/decisions/0051-draft/v3.4/E1.lean`.
+- `scripts/test_s2b_statements.py`: 8 new perturbations. Result: passed, 2 positive and 47 negative
+  controls (rc 0).
+- `notes/lemma-map.md`: row RISCH-0051-4.
+
+**Checks:**
+- `lake build Risch`: 5,390 jobs, rc 0.
+- `check_imports.py`: passed (1,386 files).
+- `preflight.sh`: passed.
+- Every test file using the touched names (`drvs`, `paramPrimX`, `liNonLog`, `belowBase`,
+  `paramExpX`) compiles with 0 errors, 14 files, among them `Test/P11bStatements.lean` and
+  `Test/Adr7Statements.lean`, unchanged.
+- `test_adr7_statements.py`: passed (52).
+- `check_lemma_map.py --text-only`: passed (347 proved rows).
+
+**For trust-base sign-off before E1's gate:**
+- `Test/S2bStatements.lean`: the B-D10 amendment's pins, and E1's pins and statements (E1's seven
+  theorems are for sign-off as statements);
+- `scripts/test_s2b_statements.py` (47 controls);
+- `scripts/gen_s2b_statements.py` (new);
+- the lemma-map rows RISCH-0051-3 and RISCH-0051-4;
+- also noted: the `omit` on ADR 0018's unsigned support lemmas.
+
+**The lead's sign-off (2026-12-01), verbatim:**
+
+> Signed off: Test/S2bStatements.lean (the B-D10 amendment's pins, E1's
+> four definition pins, and E1's seven new statements in
+> notes/decisions/0051-draft/v3.4/E1.lean), scripts/test_s2b_statements.py
+> (2 positive, 47 negative), scripts/gen_s2b_statements.py, lemma-map
+> rows RISCH-0051-3 and RISCH-0051-4; noted: the omit on ADR 0018's
+> unsigned support lemmas. Condition: before the gate, run the
+> degenerate-settings rows (including the zero-multiplier row) on E1's
+> seven new statements and record them in the build note; stop if any
+> fails. Then gate s2b-e1, and start ADR 0059 with the lifting-
+> implementation spike first.
+
+**Degenerate settings of E1's seven statements** (checklist item 2; `Test/S2bE1Degen.lean`, machine
+checked over `K = ℚ`, 2.5 s). **Every row holds; none failed.**
+
+| setting | statements | result |
+|---|---|---|
+| **zero multiplier `m = 0`**, empty logs, `z = 1`, `s = 0`, `n = 0` | `b1_systemK_suff` | holds: the conclusion `0 = 0·0 + D1/1` (machine) |
+| **zero multiplier `m = 0`** at `α = Dx/x` (`Lα = [(1, x)]`), `η = 1 = Dx`, `z = x` | `b1_systemK` | the hypotheses are satisfiable and it yields `r` (non-vacuity; machine) |
+| `η = 0` | `b1_systemK_m_unique` | `hηr` is needed: without it `m = 0` and `m' = 1` both solve (A) and (B) (machine); `hηr` excludes `η = 0`, since `1·0 = D1/1` (machine) |
+| an irregular tower, `ℚ(x)(log 1)` (`w = (0)`) | `w_linIndep`, `b1_systemK_r_unique` | the regularity hypothesis is needed: `combQK ![1] w = 0` with `![1] ≠ 0` (machine), and the tower is not regular (machine) |
+| a degenerate basis (`γ` containing `0`) | `b1_systemK`, `b1_systemK_r_unique` (`hγ`) | excluded: such a family is not `ℚ`-independent (machine) |
+| repeated factors (`[(1, x), (1, x)]`, `z = x²`) | `sumLogsK_split`, `b1_systemK_suff` | holds (machine) |
+| constant and zero inputs (`lc`, `w`) | `liNonLogOrcK_ofQ` | holds for all inputs, the statement being universal (proved); the executable case is in `Test/S2bE1.lean` |
+| characteristic `p` | all seven | excluded by `[CharZero K]` |
+| the zero derivation | all seven | not representable: a `TowerK`'s derivation is `d/dx` on the base, extended by its steps |
+
+**Negative controls for the file:** with the zero-multiplier row made false (`… + 1`), the copy
+fails; with the irregular-tower row claiming regularity, it fails (one error each, scratch copies in
+`~/scratch/adr51/degneg/`).

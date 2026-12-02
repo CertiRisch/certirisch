@@ -26,7 +26,7 @@ theorem liFromParam_total {n : ℕ} {Q : Type} (ans : Option (ParamRdeAns (Lvl n
     (h : ans ≠ none) : ∃ r qs, liFromParam ans = some (r, qs) ∧ r ≠ .fail := by
   rcases ans with _ | ⟨a, qs⟩
   · exact absurd rfl h
-  unfold liFromParam
+  unfold liFromParam liFromParamK
   dsimp only
   split
   · exact ⟨_, _, rfl, fun h => by cases h⟩

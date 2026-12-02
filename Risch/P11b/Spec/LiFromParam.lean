@@ -29,7 +29,7 @@ theorem liFromParam_spec {n : ℕ} (T : Tower n) (C : Type u) [Field C] [IsAlgCl
     | _ => True := by
   let _ : Differential (Lvl n) := ⟨T.D⟩
   let _ : Differential (MO C n) := ⟨MD C T⟩
-  unfold liFromParam
+  unfold liFromParam liFromParamK
   rcases hans : P 0 2 ![f, -w] with _ | ⟨ans, qs⟩
   · trivial
   dsimp only

@@ -24,33 +24,60 @@ open scoped Differential
 
 /-! ## Towers below the top -/
 
-/-- The prefix of length `j ≤ n`. -/
-def Tower.prefix : {n : ℕ} → Tower n → (j : ℕ) → j ≤ n → Tower j
+/-- The prefix of length `j ≤ n` (over any `K₀`; ADR 0051 S2b-E). -/
+def TowerK.prefix {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] :
+    {n : ℕ} → TowerK K₀ n → (j : ℕ) → j ≤ n → TowerK K₀ j
   | 0, .base, j, h => (Nat.le_zero.mp h) ▸ .base
   | n + 1, .snoc T s, j, h => if hj : j = n + 1 then hj ▸ .snoc T s else T.prefix j (by omega)
 
-/-- The top step of a nonempty tower. -/
-def Tower.lastStep : {n : ℕ} → Tower (n + 1) → Step n
+/-- The top step of a nonempty tower (over any `K₀`). -/
+def TowerK.lastStep {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] :
+    {n : ℕ} → TowerK K₀ (n + 1) → StepK K₀ n
   | _, .snoc _ s => s
 
-/-- Step `j` (over `Lvl j`). -/
-def Tower.stepAt {n : ℕ} (T : Tower n) (j : ℕ) (hj : j + 1 ≤ n) : Step j :=
+/-- Step `j` (over `LvlK K₀ j`). -/
+def TowerK.stepAt {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] {n : ℕ} (T : TowerK K₀ n)
+    (j : ℕ) (hj : j + 1 ≤ n) : StepK K₀ j :=
   (T.prefix (j + 1) hj).lastStep
 
-theorem Tower.prefix_self : ∀ {n : ℕ} (T : Tower n), T.prefix n le_rfl = T
+/-- The prefix of length `j ≤ n`. -/
+abbrev Tower.prefix {n : ℕ} (T : Tower n) (j : ℕ) (h : j ≤ n) : Tower j := TowerK.prefix T j h
+
+/-- The top step of a nonempty tower. -/
+abbrev Tower.lastStep {n : ℕ} (T : Tower (n + 1)) : Step n := TowerK.lastStep T
+
+/-- Step `j` (over `Lvl j`). -/
+abbrev Tower.stepAt {n : ℕ} (T : Tower n) (j : ℕ) (hj : j + 1 ≤ n) : Step j := TowerK.stepAt T j hj
+
+theorem TowerK.prefix_self {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] :
+    ∀ {n : ℕ} (T : TowerK K₀ n), T.prefix n le_rfl = T
   | 0, .base => rfl
-  | n + 1, .snoc T s => by simp [Tower.prefix]
+  | n + 1, .snoc T s => by simp [TowerK.prefix]
+
+theorem TowerK.prefix_snoc_of_le {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] {n : ℕ}
+    (T : TowerK K₀ n) (s : StepK K₀ n) (j : ℕ) (h : j ≤ n) :
+    (T.snoc s).prefix j (by omega) = T.prefix j h := by
+  simp [TowerK.prefix, show j ≠ n + 1 by omega]
+
+theorem TowerK.stepAt_snoc_of_lt {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] {n : ℕ}
+    (T : TowerK K₀ n) (s : StepK K₀ n) (j : ℕ) (hj : j + 1 ≤ n) :
+    (T.snoc s).stepAt j (by omega) = T.stepAt j hj := by
+  unfold TowerK.stepAt; rw [TowerK.prefix_snoc_of_le T s (j + 1) hj]
+
+theorem TowerK.stepAt_top {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] {n : ℕ}
+    (T : TowerK K₀ n) (s : StepK K₀ n) : (T.snoc s).stepAt n le_rfl = s := by
+  unfold TowerK.stepAt; rw [TowerK.prefix_self]; rfl
+
+theorem Tower.prefix_self {n : ℕ} (T : Tower n) : T.prefix n le_rfl = T := TowerK.prefix_self T
 
 theorem Tower.prefix_snoc_of_le {n : ℕ} (T : Tower n) (s : Step n) (j : ℕ) (h : j ≤ n) :
-    (T.snoc s).prefix j (by omega) = T.prefix j h := by
-  simp [Tower.prefix, show j ≠ n + 1 by omega]
+    (T.snoc s).prefix j (by omega) = T.prefix j h := TowerK.prefix_snoc_of_le T s j h
 
 theorem Tower.stepAt_snoc_of_lt {n : ℕ} (T : Tower n) (s : Step n) (j : ℕ) (hj : j + 1 ≤ n) :
-    (T.snoc s).stepAt j (by omega) = T.stepAt j hj := by
-  unfold Tower.stepAt; rw [Tower.prefix_snoc_of_le T s (j + 1) hj]
+    (T.snoc s).stepAt j (by omega) = T.stepAt j hj := TowerK.stepAt_snoc_of_lt T s j hj
 
-theorem Tower.stepAt_top {n : ℕ} (T : Tower n) (s : Step n) : (T.snoc s).stepAt n le_rfl = s := by
-  unfold Tower.stepAt; rw [Tower.prefix_self]; rfl
+theorem Tower.stepAt_top {n : ℕ} (T : Tower n) (s : Step n) : (T.snoc s).stepAt n le_rfl = s :=
+  TowerK.stepAt_top T s
 
 /-- **P11a's class**: no log step above an exp step. -/
 def Tower.IsLogBelowExp : {n : ℕ} → Tower n → Prop
@@ -85,23 +112,50 @@ inductive Site where
 
 /-- **An element-form question** of `T`: the exp step `j` with its `b`, the stage-computed `α`, the
 site, and the bound the run used for its "no" value. It is built only by `askAt` and `lift`. -/
-structure PLDQ {n : ℕ} (T : Tower n) where
+structure PLDQ {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] {n : ℕ} (T : TowerK K₀ n) where
   j : ℕ
   hj : j + 1 ≤ n
-  b : Lvl j
+  b : LvlK K₀ j
   hb : T.stepAt j hj = .exp b
-  α : Lvl j
+  α : LvlK K₀ j
   site : Site
   bound : ℤ
   /-- **The cited RDE** (P11-iff (a), A1, signed off 2026-11-05): at the degree-bound site the
   polynomial problem `(a, b, c)` over `Lvl j` after the special denominator (p.190), the one the
   degree bound is computed for and SPDE then runs on (P11a review I-1); `none` at the other sites. Informational for `Holds`; the local corollary reads it. -/
-  inst : Option (Poly (Lvl j) × Poly (Lvl j) × Poly (Lvl j)) := none
+  inst : Option (Poly (LvlK K₀ j) × Poly (LvlK K₀ j) × Poly (LvlK K₀ j)) := none
+
 
 /-- Its "yes" semantics: `α = m·Db + Dz/z` in the level of the step. -/
 def PLDQ.Holds {n : ℕ} {T : Tower n} (q : PLDQ T) : Prop :=
   letI : Differential (Lvl q.j) := ⟨(T.prefix q.j (by have := q.hj; omega)).D⟩
   IsExpLogDerivElt ((T.prefix q.j (by have := q.hj; omega)).D q.b) q.α
+
+/-- **The question at the top exp step** of `T.snoc (.exp b)`. -/
+def askAtK {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] {n : ℕ} (T : TowerK K₀ n)
+    (b α : LvlK K₀ n) (site : Site) (bound : ℤ)
+    (inst : Option (Poly (LvlK K₀ n) × Poly (LvlK K₀ n) × Poly (LvlK K₀ n)) := none) :
+    PLDQ (T.snoc (.exp b)) where
+  j := n
+  hj := le_rfl
+  b := b
+  hb := TowerK.stepAt_top T (.exp b)
+  α := α
+  site := site
+  bound := bound
+  inst := inst
+
+/-- **The same question on a taller tower.** -/
+def PLDQ.liftK {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] {n : ℕ} {T : TowerK K₀ n}
+    (s : StepK K₀ n) (q : PLDQ T) : PLDQ (T.snoc s) where
+  j := q.j
+  hj := by have := q.hj; omega
+  b := q.b
+  hb := (TowerK.stepAt_snoc_of_lt T s q.j q.hj).trans q.hb
+  α := q.α
+  site := q.site
+  bound := q.bound
+  inst := q.inst
 
 /-- **The question at the top exp step** of `T.snoc (.exp b)`. -/
 def askAt {n : ℕ} (T : Tower n) (b α : Lvl n) (site : Site) (bound : ℤ)

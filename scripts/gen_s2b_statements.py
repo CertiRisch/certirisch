@@ -1,0 +1,234 @@
+"""Generate Test/S2bStatements.lean (ADR 0051 stage S2b-F: Part B's signed statements and definitions).
+Theorem copies: the signed draft's text (notes/decisions/0051-draft/v3.4/Draft.lean), proved by the
+repository theorem of the same name, pinned by type_of% rfl and #same_binders. Definition copies: the
+repository's text renamed `<name>_C` (bodies referring to the repository's names, so each copy pins one
+body), pinned by rfl (`pin_def` for the recursive `runXE`); inductives and structures by #same_inductive."""
+import re, sys
+from pathlib import Path
+W = str(Path(__file__).resolve().parent.parent)  # the repository root
+AMEND = W + "/notes/decisions/0051-draft/v3.4/AmendD10.lean"  # B-D10's amendment (S2b-E)
+DRAFT = W + "/notes/decisions/0051-draft/v3.4/Draft.lean"
+draft = open(DRAFT).read()
+amend = open(AMEND).read()
+src = {f: open(f"{W}/Risch/S2b/{f}.lean").read() for f in ["Run", "OfQ", "Ops", "OpsCore", "Int",
+                                                          "LiNonLog", "B1System"]}
+src["Exec"] = open(f"{W}/Risch/P11b/Exec.lean").read()
+E1 = W + "/notes/decisions/0051-draft/v3.4/E1.lean"  # stage S2b-E1's statements
+e1 = open(E1).read()
+a55 = open(W + "/Test/Adr55Statements.lean").read()
+
+def block(text, kw, name):
+    """the declaration `kw name ...` up to the first blank line"""
+    m = re.search(r"^(?:noncomputable )?" + kw + r" " + re.escape(name) + r"\b.*?(?=\n\s*\n|\Z)", text, re.M | re.S)
+    if not m: sys.exit(f"not found: {kw} {name}")
+    return m.group(0)
+
+def stmt(text, name):
+    b = block(text, "theorem", name)
+    arm = re.search(r"\n  \| ", b)  # a definition by pattern matching: the statement ends at its first arm
+    if arm:
+        b = b[:arm.start()]
+        if ":=" not in b:
+            return b.rstrip()
+    depth = 0
+    for i in range(len(b) - 1):
+        ch = b[i]
+        if ch in "([{⟨": depth += 1
+        elif ch in ")]}⟩": depth -= 1
+        elif ch == ":" and b[i + 1] == "=" and depth == 0:
+            return b[:i].rstrip()
+    sys.exit(f"no := in {name}")
+
+# the machinery: #same_binders, #same_type, #same_inductive, pin_def (copied from Adr55Statements)
+a = a55.index('open Lean Elab Command in\n/-- Fail unless two constants have the same leading binders')
+b = a55.index('set_option autoImplicit false')
+machinery = a55[a:b]
+
+VARS = "variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀]"
+VSPAN = "open Polynomial\nvariable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]"
+VL2 = "open Polynomial\nvariable {K : Type} [Field K] [CharZero K] [ConstSpan K]"
+VWIT = "open Polynomial\nvariable {K₀ : Type} [Field K₀] [CharZero K₀]\nvariable {k : Type} [Field k] [Differential k]"
+THMS = [  # (name, section variables)
+    ("rischK₀E_sound", VARS), ("rischK₀E_total", VARS), ("runXE_log", VARS), ("rischK₀E_log", VARS),
+    ("realizationK_exists_exp", VARS), ("ofQ_agree", ""), ("RunParamsE.ofQ_sound", ""),
+    ("RunParamsE.ofQ_total", ""), ("rischK₀E_ofQ", ""),
+    ("WeakNormEvXG.check_ofQ", "variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [Differential K]"),
+    # Part A (stage S2b-A)
+    ("spanToRat_lawful", VSPAN), ("eval_eq_zero_iff", VL2), ("ne_zero_iff", VL2),
+    ("noPosIntRoot_iff", VL2), ("noPosIntRootK_iff", VSPAN), ("noPosIntRootK_ofQ", VSPAN),
+    ("NoPosIntRootEvK.sound", VWIT), ("NoPosIntRootEvK.ofQ", VWIT)]
+DEFS = [  # (file, kw, name, copy name, section variables, pin)
+    ("Run", "inductive", "ExpResC", "ExpResC_C", "", "ind"),
+    ("Run", "inductive", "RdeAnsK", "RdeAnsK_C", "", "ind"),
+    ("Run", "def", "remEK", "remEK_C", VARS + "\nvariable {K : Type} [Field K] [DecidableEq K] [CharZero K] [Differential K]", "rfl"),
+    ("Run", "def", "checkOkEK", "checkOkEK_C", VARS + "\nvariable {K : Type} [Field K] [DecidableEq K] [CharZero K] [Differential K]", "rfl"),
+    ("Run", "def", "rdeCheckK", "rdeCheckK_C", "variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [Differential K]", "rfl"),
+    ("Run", "def", "stepExpK", "stepExpK_C", VARS + "\nvariable {K : Type} [Field K] [DecidableEq K] [CharZero K] [Differential K]", "rfl"),
+    ("Run", "structure", "RunParamsE", "RunParamsE_C", "", "ind"),
+    ("Run", "def", "runXE", "runXE_C", VARS, "pin"),
+    ("Run", "def", "rischK₀E", "rischK₀E_C", VARS, "rfl"),
+    ("Run", "structure", "RunParamsE.SoundE", "SoundE_C", VARS, "ind"),
+    ("Run", "structure", "RunParamsE.TotalE", "TotalE_C", VARS, "ind"),
+    ("Run", "def", "AgreeOnLog", "AgreeOnLog_C", VARS, "rfl"),
+    ("OfQ", "def", "_root_.Risch.Exp.LogResE.toC", "LogResE_toC_C", "", "rfl"),
+    ("OfQ", "def", "RunParamsE.ofQ", "RunParamsE_ofQ_C", "", "rfl"),
+    ("OfQ", "def", "kindK", "kindK_C", "", "rfl"),
+    ("OfQ", "def", "kindQ", "kindQ_C", "", "rfl"),
+    ("OpsCore", "structure", "ExpOps", "ExpOps_C", "", "ind"),
+    ("OpsCore", "def", "ExpOps.ofQ", "ExpOps_ofQ_C", "", "rfl"),
+    ("OpsCore", "structure", "WeakNormEvXG", "WeakNormEvXG_C", "", "ind"),
+    ("OpsCore", "def", "WeakNormEvXG.check", "WeakNormEvXG_check_C", "variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [Differential K]", "rfl"),
+    # Part A (stage S2b-A), and B-D10's `ExpOps.span`
+    ("Int", "def", "spanToRat", "spanToRat_C", VSPAN, "rfl"),
+    ("Int", "def", "fam", "fam_C", VL2, "rfl"),
+    ("Int", "def", "coordPoly", "coordPoly_C", VL2, "rfl"),
+    ("Int", "def", "coeffFam", "coeffFam_C", VSPAN, "rfl"),
+    ("Int", "def", "coordPolys", "coordPolys_C", VSPAN, "rfl"),
+    ("Int", "def", "noPosIntRootK", "noPosIntRootK_C", VSPAN, "rfl"),
+    ("Int", "structure", "NoPosIntRootEvK", "NoPosIntRootEvK_C", "open Polynomial", "ind"),
+    ("Int", "def", "NoPosIntRootEvK.Check", "NoPosIntRootEvK_Check_C", VWIT, "rfl"),
+    ("Ops", "def", "ExpOps.span", "ExpOps_span_C", "", "rfl"),
+]
+# B-D10's amendment (the lead, 2026-12-01; stage S2b-E), emitted after DEFS: definitions pinned from the
+# repository, theorems in the signed text of AMEND
+AMEND_COMMENT = '''
+/-! B-D10's amendment (the lead, 2026-12-01; stage S2b-E): `posIntRoots`, its two instances, its
+lawfulness and the lawfulness of both instances. The amendment's text was signed off in the lead's
+message, not in the v3.4 draft; these copies are the repository's text as signed. -/
+'''
+AMEND_DEFS = [
+    ("OpsCore", "def", "posIntRootsQ", "posIntRootsQ_C", "", "rfl"),
+    ("Ops", "def", "posIntRootsK", "posIntRootsK_C", "", "rfl"),
+    ("OpsCore", "structure", "ExpOps.PosIntRootsLawful", "ExpOps_PosIntRootsLawful_C", "", "ind"),
+]
+AMEND_THMS = [
+    ("ExpOps.ofQ_lawful", ""),
+    ("ExpOps.span_lawful", VARS + " [ConstSpan K₀]"),
+]
+PROOF = {"NoPosIntRootEvK.sound": "_root_.Risch.S2b.NoPosIntRootEvK.sound ι e h n hn",
+         # S2b-E1: data arguments of one type (`vη`, `vα`) that `apply` cannot infer
+         "b1_systemK_r_unique": "_root_.Risch.S2b.b1_systemK_r_unique T hT γ hγ co vη vα Lη Lα m r r' "
+                                "hA hA' hB hB'",
+         "b1_systemK_m_unique": "_root_.Risch.S2b.b1_systemK_m_unique T γ hγ0 co hco η vη vα Lη Lα hLη "
+                                "hη hηr m m' r r' hA hA' hB hB'"}
+orig = lambda n: n.replace("_root_.", "") if n.startswith("_root_.") else "Risch.S2b." + n
+
+out = ['''import Risch.S2b.OfQSound
+import Risch.S2b.Ops
+import Risch.S2b.Int
+import Risch.S2b.PosIntRoots
+import Risch.S2b.LiNonLog
+import Risch.S2b.B1System
+
+/-!
+# ADR 0051 (S2b), stages S2b-F and S2b-A: Parts B and A's signed statements and definitions, machine-checked
+
+Parts B and A of ADR 0051 v3.4 (signed off by the lead 2026-12-01; `notes/decisions/0051-draft/v3.4/Draft.lean`).
+**Theorems** (B-S2 `rischK₀E_sound`, B-S3 `rischK₀E_total`, B-S4 `runXE_log`, B-S4′ `rischK₀E_log`, B-S9
+`realizationK_exists_exp`, `ofQ_agree`, B-S5a `RunParamsE.ofQ_sound`, B-S5b `RunParamsE.ofQ_total`, B-S5
+`rischK₀E_ofQ`, B-S5c `WeakNormEvXG.check_ofQ`; Part A: A-S1 `spanToRat_lawful`, A-S2 `eval_eq_zero_iff`,
+`ne_zero_iff`, `noPosIntRoot_iff`, A-S3 `noPosIntRootK_iff`, A-S3b `noPosIntRootK_ofQ`, A-S4
+`NoPosIntRootEvK.sound`, A-S4b `NoPosIntRootEvK.ofQ`): each copy is the signed draft's text, proved by the
+repository theorem of the same name, with `type_of% copy = type_of% repo := rfl` and `#same_binders`.
+**Definitions** (B-D1–B-D7, the obligations B-S1/B-S1′, B-D5′, B-D9, B-D10; A-D1–A-D3): each copy is the
+repository's body under a `_C` name, referring to the repository's names, so each copy pins one body:
+by `rfl` (`pin_def` for the recursive `runXE`); the inductives and structures by `#same_inductive`
+(parameters, indices, constructors' names, binder kinds and types). Docstrings are not compared.
+If a repository statement or definition drifts from its pinned text, this file stops compiling.
+Negative control: `scripts/test_s2b_statements.py`. Generated by `scripts/gen_s2b_statements.py`.
+-/
+
+''', machinery, '''set_option autoImplicit false
+set_option linter.unusedVariables false
+set_option linter.unusedSectionVars false
+set_option linter.style.longLine false
+
+universe u
+
+namespace S2bStatements
+
+open Risch Risch.S2 Risch.Run Risch.S2b
+open scoped Differential
+
+/-! ## The theorems (the signed draft's text) -/
+''']
+for name, vars in THMS:
+    s = stmt(draft, name)
+    uv = ".{u}" if name in ("rischK₀E_sound", "realizationK_exists_exp") else ""
+    pf = PROOF.get(name, f"by\n  first | (apply _root_.Risch.S2b.{name} <;> assumption) | exact _root_.Risch.S2b.{name}")
+    out.append(f"\nsection T_{name.replace('.', '_')}\n{vars}\n{s} :=\n  {pf}\n"
+               f"example : type_of% @S2bStatements.{name}{uv} = type_of% @_root_.Risch.S2b.{name}{uv} := rfl\n"
+               f"#same_binders S2bStatements.{name} Risch.S2b.{name}\nend T_{name.replace('.', '_')}\n")
+out.append("\n/-! ## The definitions (the repository's bodies, pinned) -/\n")
+for f, kw, name, cname, vars, pin in DEFS:
+    b = block(src[f], kw, name)
+    b = b.replace(f"{kw} {name}", f"{kw} {cname}", 1)
+    sec = f"D_{cname}"
+    o = orig(name)
+    if pin == "ind":
+        p = f"#same_inductive S2bStatements.{cname} {o}"
+    elif pin == "pin":
+        p = f"example : @S2bStatements.{cname} = @{o} := by pin_def S2bStatements.{cname} {o}"
+    else:
+        p = f"example : @S2bStatements.{cname} = @{o} := rfl"
+    out.append(f"\nsection {sec}\n{vars}\n{b}\n{p}\nend {sec}\n")
+out.append(AMEND_COMMENT)
+def vline(v):
+    return v + "\n" if v else ""
+for f, kw, name, cname, vars, pin in AMEND_DEFS:
+    b = block(src[f], kw, name)
+    b = b.replace(f"{kw} {name}", f"{kw} {cname}", 1)
+    sec = f"D_{cname}"
+    o = orig(name)
+    p = (f"#same_inductive S2bStatements.{cname} {o}" if pin == "ind"
+         else f"example : @S2bStatements.{cname} = @{o} := rfl")
+    out.append(f"\nsection {sec}\n{vline(vars)}{b}\n{p}\nend {sec}\n")
+for name, vars in AMEND_THMS:
+    s = stmt(amend, name)
+    sec = f"T_{name.replace('.', '_')}"
+    pf = f"by\n  first | (apply _root_.Risch.S2b.{name} <;> assumption) | exact _root_.Risch.S2b.{name}"
+    args = {"ExpOps.ofQ_lawful": " K", "ExpOps.span_lawful": " K ι"}[name]
+    out.append(f"\nsection {sec}\n{vline(vars)}{s} :=\n  {pf}{args}\n"
+               f"example : type_of% @S2bStatements.{name} = type_of% @_root_.Risch.S2b.{name} := rfl\n"
+               f"#same_binders S2bStatements.{name} Risch.S2b.{name}\nend {sec}\n")
+# stage S2b-E1 (the lead's decision (R3), 2026-12-01): definitions pinned from the repository, theorems
+# in the text of E1.lean, signed off at E1's gate
+VK = "variable {K : Type} [Field K] [DecidableEq K] [CharZero K]"
+E1_COMMENT = '''
+/-! Stage S2b-E1 (the lead's decision (R3), 2026-12-01): limited integration on non-log towers generic
+in the oracle (`liNonLogOrcK`, with `paramPrimXK`), and the B1 system over `K₀` (necessity by
+`cc_tower` with a general `γ`, sufficiency, the uniqueness of `m` and `r`, `w_linIndep`). The
+theorems' text is `notes/decisions/0051-draft/v3.4/E1.lean`, signed off at E1's gate. -/
+'''
+E1_DEFS = [  # (file, kw, name, copy name, section variables, pin, original name)
+    ("B1System", "def", "sumLogsK", "sumLogsK_C", VK, "rfl", "Risch.S2b.sumLogsK"),
+    ("B1System", "def", "compLogs", "compLogs_C", VK, "rfl", "Risch.S2b.compLogs"),
+    ("LiNonLog", "def", "liNonLogOrcK", "liNonLogOrcK_C", "open Risch.P11b Risch.Exp", "rfl",
+     "Risch.S2b.liNonLogOrcK"),
+    ("Exec", "def", "paramPrimXK", "paramPrimXK_C",
+     "open Risch.P11b Risch.Exp Risch.Rde CompPoly\n"
+     "variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [Differential K] [ToRat K] {Q : Type}",
+     "rfl", "Risch.P11b.paramPrimXK"),
+]
+E1_THMS = [
+    ("sumLogsK_split", VK), ("w_linIndep", VK), ("b1_systemK_suff", VK),
+    ("b1_systemK_r_unique", VK), ("b1_systemK_m_unique", VK), ("b1_systemK", VK),
+    ("liNonLogOrcK_ofQ", "open Risch.P11b Risch.Exp"),
+]
+out.append(E1_COMMENT)
+for f, kw, name, cname, vars, pin, o in E1_DEFS:
+    b = block(src[f], kw, name)
+    b = b.replace(f"{kw} {name}", f"{kw} {cname}", 1)
+    sec = f"D_{cname}"
+    out.append(f"\nsection {sec}\n{vline(vars)}{b}\nexample : @S2bStatements.{cname} = @{o} := rfl\nend {sec}\n")
+for name, vars in E1_THMS:
+    s = stmt(e1, name)
+    sec = f"T_{name.replace('.', '_')}"
+    pf = PROOF.get(name, f"by\n  first | (apply _root_.Risch.S2b.{name} <;> assumption) | exact _root_.Risch.S2b.{name}")
+    out.append(f"\nsection {sec}\n{vline(vars)}{s} :=\n  {pf}\n"
+               f"example : type_of% @S2bStatements.{name} = type_of% @_root_.Risch.S2b.{name} := rfl\n"
+               f"#same_binders S2bStatements.{name} Risch.S2b.{name}\nend {sec}\n")
+out.append("\nend S2bStatements\n")
+OUT = sys.argv[1] if len(sys.argv) > 1 else W + "/Test/S2bStatements.lean"
+open(OUT, "w").write("".join(out))
+print("written", sum(o.count("\n") for o in out), "lines")
