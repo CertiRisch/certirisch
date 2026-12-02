@@ -150,3 +150,49 @@ theorem rb_hu_core (F : FactorDeliverable) (inp : AlgInput) (hS : S2 inp)
     simp
 
 end Risch.AlgC.M2
+
+namespace Risch.AlgC.M2
+
+open Polynomial CompPoly Risch.GC Risch.GCInt Risch.G5 Risch.AlgC.M1 Risch.NumField
+
+/-- **The block conditions** for one coordinate's log argument: its denominator is nonzero at `x`, and
+it is a nonzero function (B3's certificate function is nonzero). -/
+theorem rb_block_ne (F : FactorDeliverable) (inp : AlgInput) (hS : S2 inp)
+    (hlen : inp.num.length ≤ inp.C.n) (i : ℕ) (hi : i < (resFactors inp).length)
+    (h2 : 2 ≤ ((resFactors inp).getD i 0).natDegree)
+    [Fact (Irreducible (resField inp i).poly)]
+    [Fact (Irreducible (inp.C.baseChange (NF (resField inp i))).toPolyK)]
+    (m₀ : Mults) (prec : ℕ) (hprec : 2 ≤ prec) (pc : PCert (NF (resField inp i)))
+    (hpc : prinOfK (inp.C.baseChange (NF (resField inp i)))
+      (supportNK F (resField inp i) (inp.C.baseChange (NF (resField inp i)))
+        (resDivNF F Unit inp i).2.1 prec) m₀ = some pc)
+    {Ck L : Type} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L] [Differential L]
+    [Algebra Ck L] [CharZero L]
+    (R : AlgReal inp Ck L) (ρ : Ck) (hρ : aeval ρ (resField inp i).poly = 0) :
+    R.kx ρ (aeltOfK pc.u (piPow ((supportNK F (resField inp i)
+        (inp.C.baseChange (NF (resField inp i))) (resDivNF F Unit inp i).2.1 prec).fins.map (·.π))
+        pc.aexp)).den ≠ 0 ∧
+    R.eval ρ (aeltOfK pc.u (piPow ((supportNK F (resField inp i)
+        (inp.C.baseChange (NF (resField inp i))) (resDivNF F Unit inp i).2.1 prec).fins.map (·.π))
+        pc.aexp)) ≠ 0 := by
+  classical
+  have : Fact (Irreducible inp.C.toPolyK) := ⟨irreducible_of_checkEis' _ _ (checkEis_eisOf _ hS.1)⟩
+  obtain ⟨⟨B, mc, Bi, mci, hsf⟩, -, -⟩ := wdivFunK_fibreOfNK F inp hS hlen i hi h2
+    (F (resField inp i)).toIrrCert prec hprec m₀
+  have hc := PowCtx.of_bc (K := NF (resField inp i)) inp.C hS.1
+  have hchk := prinOfK_check _ _ m₀ pc hpc
+  obtain ⟨-, -, -, -, ha0, -⟩ := Risch.GC.K.prin_sound_mixed _ B mc Bi mci _ m₀ (zeroOnK _) pc
+    hsf (powBK (inp.C.baseChange (NF (resField inp i))).n) (mcPowK _) hc.hmax hchk
+  have hlenu : pc.u.length = inp.C.n := by
+    simp only [Risch.GC.K.checkPrinRest, Bool.and_eq_true, beq_iff_eq] at hchk
+    exact hchk.1.1.1.1.1.1.2
+  unfold Risch.GC.K.aElem at ha0
+  refine ⟨?_, ?_⟩
+  · show R.kx ρ (nfRow _) ≠ 0
+    rw [kx_nfRow _ ρ hρ]
+    refine eval₂_x_ne_zero _ R _ fun h0 => ha0 ?_
+    rw [h0, map_zero, div_zero]
+  · rw [eval_aeltOfK _ ρ hρ R pc.u _ hlenu]
+    exact (map_ne_zero_iff _ (embRK (NF (resField inp i)) R (embAt (resField inp i) ρ hρ)).injective).2 ha0
+
+end Risch.AlgC.M2
