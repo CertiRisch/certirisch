@@ -175,9 +175,11 @@ structure RunParamsE.SoundE (P : RunParamsE K₀)
 /-- **B-S1′ (the obligations, totality).** As `RunParamsK.Total` on every regular tower, plus: the
 exp stage never errs and its `ok` passes the run's check with nonzero log data; the coefficient RDE
 never errs at the run's call shape and its `sol` passes `rdeCheckK`. **This is where S2b's
-mathematics sits** for the `K₀` instance: integrality (Part A, N4 inside `stageE_ok`), the weak
-normalizer over `K₀` (`rdeE_ok`), and B1/K1 over `K₀` (`rdeE_ok` never `err` where today's run
-would be `undecided`). -/
+mathematics sits** for the `K₀` instance: the exp stage's totality for `dyn`-like producers
+(`stageE_ok`), the drivers' totality over `K₀` (`rdeE_ok`), and B1/K1 over `K₀` (`rdeE_ok` never `err`
+where today's run would be `undecided`). Neither field needs N4 (the weak normalizer's completeness)
+or Part A's integrality: only the witness `q ≠ 0` (E1b-T1/T2, machine-checked dependency walk;
+corrected 2026-12-02); those serve soundness (`SoundE`). -/
 structure RunParamsE.TotalE (P : RunParamsE K₀)
     (check : {n : ℕ} → (T : TowerK K₀ n) → TowerCheckK T) : Prop where
   stage_ok : ∀ {n} (T : TowerK K₀ n) (u : LvlK K₀ n) (hu : u ≠ 0) (f : LvlK K₀ (n + 1)),

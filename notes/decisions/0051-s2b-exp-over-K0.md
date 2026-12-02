@@ -311,7 +311,7 @@ The builder's limits, and what S2b inherits:
 | N2: Lemma II | `fam`, `coordPoly`, `eval_eq_zero_iff`, `ne_zero_iff`, `noPosIntRoot_iff` (A-S2) | **proved** (the spike's proof, moved into the draft) |
 | N2: the test | `coordPolys`, `noPosIntRootK` (A-D2), `noPosIntRootK_iff` (A-S3), `noPosIntRootK_ofQ` (A-S3b) | defs; goals |
 | N3: Lemma IV | `NoPosIntRootEvK`, `.Check` (A-D3), `.sound` (A-S4), `.ofQ` (A-S4b) | **proved** (no hypothesis on the constants; only an injective `ι`) |
-| N4: completeness over `K₀` | `TotalE.rdeE_ok` (the weak normalizer's witness `r₀ ∈ K₀[z]` exists for squarefree `r` when `Const(level) = K₀`) | goal, inside B-S7 |
+| N4: completeness over `K₀` | ~~`TotalE.rdeE_ok`~~ **corrected 2026-12-02 (E1b-T1/T2):** not used by `TotalE` (`stageE_ok` and `rdeE_ok` need only the witness `q ≠ 0`); N4 serves the soundness of a `no` (`SoundE`, E2) (the weak normalizer's witness `r₀ ∈ K₀[z]` exists for squarefree `r` when `Const(level) = K₀`) | goal, for E2 |
 
 **`dumToRat` (known-debt §11).**
 - `dyn`'s exp components read rationals with `spanToRat`, lifted to levels by
@@ -4349,3 +4349,30 @@ The N4 finding is to be confirmed when the port compiles; the wording is correct
 - on a real tower, `orcClassical TQ (TQ.D xQ) (1/xQ) ≠ .undecided` follows from `orcClassical_decides 1`, with regularity `IsRegularTowerK.base` and `1/x` in `K₀`-log form.
 
 Both hypotheses of `drvsK_total_k0` and `runXE_dynOrc_int_or_no` are therefore satisfiable together. The draft compiles, and the negative controls still fail (9/9).
+
+### E1b-T2 build note (2026-12-02): done under the trigger
+
+**Raw count:** 1,519 new lines, 22 deleted, in `Risch/`; about 27 of them are the moved signed text. The checkpoint re-estimate after commit 2 was about 1,450, under the 2,350 trigger.
+
+**Commits** (sub-agent, branch `s2b-e1bt2-work`, here `s2b-e1bt2`): `46a0c917`, `7cabadd8`, `be48c4a5`, `3897c522`, `58355e0d`.
+
+**Signed statements proved verbatim** in `Risch/S2b/K1/Total.lean`: `DecidesBelowK`, `drvsK_total_k0`, `runXE_dynOrc_int_or_no`. They were removed from the draft.
+
+**Supporting files:**
+- `K1/BaseTotal`, `K1/ExpParamTotal`, `K1/DrvsTotal` (`drvsK_total_gen`) and `K1/DrvsNil` (`drvsK_nil_gen`, the cites-nothing lemma) are `K₀` copies: the ℚ lemmas are stated over `Tower`/`drvs`. Each level serves as its own model.
+- `runXE_int_or_no_aux` is generalized in place to a level-bounded `runXE_int_or_no_le`; its own statement is kept verbatim as an instance.
+- Generic structural `sol` lemmas.
+- No pinned statement and no P11b file changed.
+
+**Checks:**
+- Full `lake build` green (5,493 jobs); `check_imports` passes.
+- Statement checks ADR 0039, 0059, S2b and 0007 compile, and their negative controls pass (126, 16, 62, 52).
+- The draft compiles; 9/9 negative controls fail.
+- Axioms are only `propext`, `Classical.choice`, `Quot.sound`.
+- Statement diffs: the moved statements and `Total.lean`'s pre-existing declarations are identical to the base.
+
+**N4, confirmed.** A dependency walk over every constant reachable from `drvsK_total_k0` and `runXE_dynOrc_int_or_no` (38,691 constants) finds:
+- not reached: `posIntRootsK_complete`, `posIntRootsK_sound`, `ExpOps.span_lawful`;
+- reached: only `weakNormWitGK_fst_ne_zero`, which holds for any `ops`.
+
+T1 had found the same for `stageE_ok`. The wording is now corrected in both places, as the lead asked: `Run.lean`'s `TotalE` docstring (wording only; docstrings are not compared by the statement check) and the N4 table row above. The older sections that attribute N4 to `rdeE_ok` (around lines 3180, 3236, 3314) are kept as history; this note supersedes them.
