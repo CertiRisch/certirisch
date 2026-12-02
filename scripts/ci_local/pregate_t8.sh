@@ -12,8 +12,8 @@
 #
 # Runs on the checkout this script lives in. If any file changed since the merge base with BASE
 # (committed or not) is a .lean file under Risch/G5/K/ or Risch/AlgC/M2/, or the scan file itself, it
-# runs `lake env lean` on the scan file (the branch must be built: `lake build` first) with a 900 s
-# limit. Otherwise it prints `skipped` and exits 0.
+# compiles the scan file (the branch must be built first) under proclimit: 900 s, 16,384 MB.
+# Otherwise it prints `skipped` and exits 0.
 # Exit: 0 passed or skipped, 1 the scan failed, 2 usage or setup error (BASE unknown).
 # Test hooks (self-test only): RISCH_PREGATE_T8_CHANGED, a file listing the changed paths in place of
 # git's; RISCH_PREGATE_T8_SCAN, a scan file in place of Test/Adr57K03Binders.lean.
@@ -37,8 +37,10 @@ if [ -z "$rel" ]; then
   exit 0
 fi
 echo "pregate_t8: $(printf '%s\n' "$rel" | wc -l) relevant change(s), e.g. $(printf '%s\n' "$rel" | head -1); running the binder scan"
-out=$(timeout 900 lake env lean "$scan" 2>&1); rc=$?
-printf '%s\n' "$out" | grep -E 'binder scan|reuse scan|error' | cut -c1-2000
+# under Lean's memory cap (proclimit, as check_axioms.sh): a stop at the cap or the time limit is
+# proclimit's exit 124 with its status line, so it fails like a compile error
+out=$(python3 scripts/proclimit.py --secs 900 --rss-mb 16384 -- lake env lean "$scan" 2>&1); rc=$?
+printf '%s\n' "$out" | grep -E 'binder scan|reuse scan|error|proclimit: status=(memory|time)' | cut -c1-2000
 if [ "$rc" -eq 0 ]; then echo "pregate_t8: passed"; exit 0; fi
-echo "pregate_t8: FAILED (lake env lean exit $rc)"
+echo "pregate_t8: FAILED (the scan's compile exited $rc)"
 exit 1

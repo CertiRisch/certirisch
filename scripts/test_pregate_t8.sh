@@ -24,7 +24,7 @@ expect() {  # expect NAME WANT_RC PATTERN CMD...
   else echo "ok   $name (exit $rc)"; fi
 }
 
-printf 'Risch/AlgC/M1/Run.lean\nREADME.md\n' >"$T/none.txt"
+printf 'Risch/AlgC/M1/Run.lean\nlakefile.toml\n' >"$T/none.txt"
 printf 'Risch/AlgC/M2/RB/Run2.lean\n' >"$T/m2.txt"
 printf 'Risch/G5/K/Ord.lean\n' >"$T/g5k.txt"
 
