@@ -273,11 +273,22 @@ theorem ordT_nonneg_of_deriv (η₀ : k) (hη : ¬ IsLogDerivRadical η₀) (c :
     push_cast
     linear_combination hR
 
-/-- **V3.** A log-derivative is regular at `0`, with value `ordT h·η₀ + Du/u` (`u` the part of `h`
-prime to `t`, evaluated at `0`): of ℚ-log form. -/
-theorem ev0_logDeriv (η₀ : k) (hη₀ : IsQLogForm η₀) (h : RatFunc k) (hh : h ≠ 0) :
+/-- `ev0` is `k`-linear: a constant multiple's value. -/
+theorem ev0_cmul (c : k) (u : RatFunc k) (hu : 0 ≤ ordT u) :
+    0 ≤ ordT (algebraMap k (RatFunc k) c * u) ∧
+      ev0 (algebraMap k (RatFunc k) c * u) = c * ev0 u := by
+  rw [IsScalarTower.algebraMap_apply k k[X] (RatFunc k) c, Polynomial.algebraMap_apply,
+    Algebra.algebraMap_self, RingHom.id_apply]
+  obtain ⟨c1, c2⟩ := ev0_const c
+  obtain ⟨m1, m2⟩ := ev0_mul _ u c1 hu
+  exact ⟨m1, by rw [m2, c2]⟩
+
+/-- **V3 over `K₀`.** A log-derivative is regular at `0`, with value `ordT h·η₀ + Du/u` (`u` the
+part of `h` prime to `t`, evaluated at `0`): of `K₀`-log form when `η₀` is. -/
+theorem ev0_logDerivK {K₀ : Type*} [Field K₀] (ι : K₀ →+* k) (η₀ : k) (hη₀ : IsK₀LogForm ι η₀)
+    (h : RatFunc k) (hh : h ≠ 0) :
     0 ≤ ordT ((Δ (C η₀ * X)) h / h) ∧
-    IsQLogForm (ev0 ((Δ (C η₀ * X)) h / h)) := by
+    IsK₀LogForm ι (ev0 ((Δ (C η₀ * X)) h / h)) := by
   -- `t`-adic factorization of a nonzero polynomial: `r = tᵃ·p`, `p(0) ≠ 0`, and its log-derivative
   have hfac : ∀ r : k[X], r ≠ 0 → 0 ≤ ordT ((Δ (C η₀ * X)) (algebraMap k[X] (RatFunc k) r) /
         algebraMap k[X] (RatFunc k) r) ∧ ∃ (a : ℕ) (p : k[X]), p.eval 0 ≠ 0 ∧
@@ -306,30 +317,44 @@ theorem ev0_logDeriv (η₀ : k) (hη₀ : IsQLogForm η₀) (h : RatFunc k) (hh
   have hD : algebraMap k[X] (RatFunc k) h.denom ≠ 0 :=
     RatFunc.algebraMap_ne_zero (RatFunc.denom_ne_zero h)
   conv => enter [1, 2, 1]; rw [← RatFunc.num_div_denom h]
-  conv => enter [2, 1, 1]; rw [← RatFunc.num_div_denom h]
+  conv => enter [2, 2, 1]; rw [← RatFunc.num_div_denom h]
   rw [logDeriv_div' _ hN hD, sub_eq_add_neg, show ∀ y : RatFunc k, -y = ((-1 : ℚ) : RatFunc k) * y
     from fun y => by simp]
   obtain ⟨m1, m2⟩ := ev0_qsmul (-1) _ d1
   obtain ⟨t1, t2⟩ := ev0_add _ _ n1 m1
   refine ⟨t1, ?_⟩
   rw [t2, m2, n2, d2]
-  have hq' : IsQLogForm (((a : ℚ) : k) * η₀) := hη₀.qsmul a
-  have hb' : IsQLogForm (((b : ℚ) : k) * η₀) := hη₀.qsmul b
+  have hq' : IsK₀LogForm ι (((a : ℤ) : k) * η₀) := hη₀.zsmul a
+  have hb' : IsK₀LogForm ι (((b : ℤ) : k) * η₀) := hη₀.zsmul b
   push_cast at hq' hb'
-  exact (hq'.add (by simpa using IsQLogForm.logDeriv 1 hp)).add
-    (((hb'.add (by simpa using IsQLogForm.logDeriv 1 hq)).qsmul (-1)))
+  have hlp : IsK₀LogForm ι ((p.eval 0)′ / p.eval 0) := by
+    simpa using IsK₀LogForm.logDeriv_int (ι := ι) 1 hp
+  have hlq : IsK₀LogForm ι ((q.eval 0)′ / q.eval 0) := by
+    simpa using IsK₀LogForm.logDeriv_int (ι := ι) 1 hq
+  have := (hq'.add hlp).add ((hb'.add hlq).neg)
+  simpa [sub_eq_add_neg] using this
 
-/-- **The specialDenom core.** A ℚ-log form regular at `t = 0` has a ℚ-log-form value there
-(from V0–V3: the log terms are regular, so `Dc` is, so `c` is (V2), and `ev0 (Dc) = D (ev0 c)`). -/
-theorem ev0_qlog (η₀ : k) (hη : ¬ IsLogDerivRadical η₀) (hη₀ : IsQLogForm η₀) (u : RatFunc k)
-    (hu : letI : Differential (RatFunc k) := ⟨Δ (C η₀ * X)⟩; IsQLogForm u) (h0 : 0 ≤ ordT u) :
-    IsQLogForm (ev0 u) := by
+/-- **V3** (K1, ℚ; the instance `ι = algebraMap ℚ k` of `ev0_logDerivK`). -/
+theorem ev0_logDeriv (η₀ : k) (hη₀ : IsQLogForm η₀) (h : RatFunc k) (hh : h ≠ 0) :
+    0 ≤ ordT ((Δ (C η₀ * X)) h / h) ∧
+    IsQLogForm (ev0 ((Δ (C η₀ * X)) h / h)) := by
+  obtain ⟨h1, h2⟩ := ev0_logDerivK (algebraMap ℚ k) η₀ ((isK₀LogForm_ofQ η₀).2 hη₀) h hh
+  exact ⟨h1, (isK₀LogForm_ofQ _).1 h2⟩
+
+/-- **The specialDenom core over `K₀`.** A `K₀`-log form regular at `t = 0` (coefficients through
+`k ⊂ RatFunc k`) has a `K₀`-log-form value there (V0–V3; `ι`'s image constant). -/
+theorem ev0_k0log {K₀ : Type*} [Field K₀] (ι : K₀ →+* k) (hι : ∀ c, (ι c)′ = 0) (η₀ : k)
+    (hη : ¬ IsLogDerivRadical η₀) (hη₀ : IsK₀LogForm ι η₀) (u : RatFunc k)
+    (hu : letI : Differential (RatFunc k) := ⟨Δ (C η₀ * X)⟩;
+      IsK₀LogForm ((algebraMap k (RatFunc k)).comp ι) u) (h0 : 0 ≤ ordT u) :
+    IsK₀LogForm ι (ev0 u) := by
   letI : Differential (RatFunc k) := ⟨Δ (C η₀ * X)⟩
   obtain ⟨c, hs, h0s, rfl⟩ := hu
-  -- the log terms: regular at 0, with a ℚ-log-form value
-  have hL : ∀ l : List (ℚ × RatFunc k), (∀ p ∈ l, p.2 ≠ 0) →
-      0 ≤ ordT (l.map fun p => (p.1 : RatFunc k) * (p.2′ / p.2)).sum ∧
-      IsQLogForm (ev0 (l.map fun p => (p.1 : RatFunc k) * (p.2′ / p.2)).sum) := by
+  set ι' := (algebraMap k (RatFunc k)).comp ι
+  -- the log terms: regular at 0, with a `K₀`-log-form value
+  have hL : ∀ l : List (K₀ × RatFunc k), (∀ p ∈ l, p.2 ≠ 0) →
+      0 ≤ ordT (l.map fun p => ι' p.1 * (p.2′ / p.2)).sum ∧
+      IsK₀LogForm ι (ev0 (l.map fun p => ι' p.1 * (p.2′ / p.2)).sum) := by
     intro l hl
     induction l with
     | nil =>
@@ -337,16 +362,17 @@ theorem ev0_qlog (η₀ : k) (hη : ¬ IsLogDerivRadical η₀) (hη₀ : IsQLog
       simp [ev0]
     | cons p l ih =>
       obtain ⟨hr, hq⟩ := ih (fun p hp => hl p (List.mem_cons_of_mem _ hp))
-      obtain ⟨h1, h2⟩ := ev0_logDeriv η₀ hη₀ p.2 (hl p List.mem_cons_self)
-      obtain ⟨h3, h4⟩ := ev0_qsmul p.1 _ h1
+      obtain ⟨h1, h2⟩ := ev0_logDerivK ι η₀ hη₀ p.2 (hl p List.mem_cons_self)
+      obtain ⟨h3, h4⟩ := ev0_cmul (ι p.1) _ h1
       simp only [List.map_cons, List.sum_cons]
-      rw [show p.2′ = (Δ (C η₀ * X)) p.2 from rfl]
+      rw [show p.2′ = (Δ (C η₀ * X)) p.2 from rfl,
+        show ι' p.1 = algebraMap k (RatFunc k) (ι p.1) from rfl]
       obtain ⟨h5, h6⟩ := ev0_add _ _ h3 hr
       refine ⟨h5, ?_⟩
       rw [h6, h4]
-      exact (h2.qsmul p.1).add hq
+      exact (h2.smul hι p.1).add hq
   obtain ⟨hLr, hLq⟩ := hL hs h0s
-  set L := (hs.map fun p => (p.1 : RatFunc k) * (p.2′ / p.2)).sum
+  set L := (hs.map fun p => ι' p.1 * (p.2′ / p.2)).sum
   -- `Dc = u − L` is regular, hence so is `c`
   obtain ⟨hnr, hnv⟩ := ev0_qsmul (-1) L hLr
   have hcD : 0 ≤ ordT c′ := by
@@ -355,7 +381,16 @@ theorem ev0_qlog (η₀ : k) (hη : ¬ IsLogDerivRadical η₀) (hη₀ : IsQLog
   have hc : 0 ≤ ordT c := ordT_nonneg_of_deriv η₀ hη c hcD
   obtain ⟨-, hsum⟩ := ev0_add c′ L hcD hLr
   rw [hsum, show c′ = (Δ (C η₀ * X)) c from rfl, ev0_deriv η₀ c hc]
-  exact (IsQLogForm.deriv _).add hLq
+  exact (IsK₀LogForm.deriv _).add hLq
+
+/-- **The specialDenom core** (K1, ℚ; the instance `ι = algebraMap ℚ k` of `ev0_k0log`). -/
+theorem ev0_qlog (η₀ : k) (hη : ¬ IsLogDerivRadical η₀) (hη₀ : IsQLogForm η₀) (u : RatFunc k)
+    (hu : letI : Differential (RatFunc k) := ⟨Δ (C η₀ * X)⟩; IsQLogForm u) (h0 : 0 ≤ ordT u) :
+    IsQLogForm (ev0 u) := by
+  letI : Differential (RatFunc k) := ⟨Δ (C η₀ * X)⟩
+  refine (isK₀LogForm_ofQ _).1 (ev0_k0log (algebraMap ℚ k) (fun c => deriv_ratCast c) η₀ hη
+    ((isK₀LogForm_ofQ η₀).2 hη₀) u ?_ h0)
+  exact (isK₀LogForm_ofQ' _ u).2 hu
 
 end Model
 /-! ## Part 3: the bridge to `rdeExp`'s `α₁ = alphaSDX a b` -/
@@ -583,20 +618,40 @@ theorem not_radical_neg {η₀ : k} (hη : ¬ IsLogDerivRadical η₀) : ¬ IsLo
   rintro ⟨n, v, hn, hv, h⟩
   exact hη ⟨-n, v, neg_ne_zero.mpr hn, hv, by rw [← h]; push_cast; ring⟩
 
+/-- **K3-∞ over `K₀`.** If `F = p/q` (`deg p = deg q`) has `K₀`-log form for `Dt = η₀·t`, then
+`lc p / lc q` has `K₀`-log form in `k`. -/
+theorem lc_ratio_k0log {K₀ : Type*} [Field K₀] (ιK : K₀ →+* k) (hι : ∀ c, (ιK c)′ = 0) (η₀ : k)
+    (hη : ¬ IsLogDerivRadical η₀) (hη₀ : IsK₀LogForm ιK η₀)
+    (p q : k[X]) (hq : q ≠ 0) (hd : p.natDegree = q.natDegree)
+    (hF : letI : Differential (RatFunc k) :=
+      ⟨monomialDerivation (algebraMap k[X] (RatFunc k) (C η₀ * X))⟩;
+      IsK₀LogForm ((algebraMap k (RatFunc k)).comp ιK) (ι p / ι q)) :
+    IsK₀LogForm ιK (p.leadingCoeff / q.leadingCoeff) := by
+  obtain ⟨hreg, hval⟩ := ev0_sig p q hq hd
+  rw [← hval]
+  refine ev0_k0log ιK hι (-η₀) (not_radical_neg hη) hη₀.neg _ ?_ hreg
+  have hσ : ((sig (k := k)).toRingHom).comp ((algebraMap k (RatFunc k)).comp ιK) =
+      (algebraMap k (RatFunc k)).comp ιK :=
+    RingHom.ext fun c => (sig (k := k)).commutes (ιK c)
+  have := @IsK₀LogForm.map K₀ _ (RatFunc k) _
+    ⟨monomialDerivation (algebraMap k[X] (RatFunc k) (C η₀ * X))⟩ _ _ _
+    ⟨monomialDerivation (algebraMap k[X] (RatFunc k) (C (-η₀) * X))⟩
+    (sig (k := k)).toRingHom (fun x => sig_deriv η₀ x) _ hF
+  rw [hσ] at this
+  exact this
+
 /-- **K3-∞Q.** If `F = p/q` (`deg p = deg q`) has ℚ-log form for `Dt = η₀·t`, then
-`lc p / lc q` has ℚ-log form in `k`. -/
+`lc p / lc q` has ℚ-log form in `k` (the instance `ι = algebraMap ℚ k` of `lc_ratio_k0log`). -/
 theorem lc_ratio_qlog (η₀ : k) (hη : ¬ IsLogDerivRadical η₀) (hη₀ : IsQLogForm η₀)
     (p q : k[X]) (hq : q ≠ 0) (hd : p.natDegree = q.natDegree)
     (hF : letI : Differential (RatFunc k) :=
       ⟨monomialDerivation (algebraMap k[X] (RatFunc k) (C η₀ * X))⟩; IsQLogForm (ι p / ι q)) :
     IsQLogForm (p.leadingCoeff / q.leadingCoeff) := by
-  obtain ⟨hreg, hval⟩ := ev0_sig p q hq hd
-  rw [← hval]
-  refine ev0_qlog (-η₀) (not_radical_neg hη) hη₀.neg _ ?_ hreg
-  exact @IsQLogForm.map (RatFunc k) _
-    ⟨monomialDerivation (algebraMap k[X] (RatFunc k) (C η₀ * X))⟩ _ _
-    ⟨monomialDerivation (algebraMap k[X] (RatFunc k) (C (-η₀) * X))⟩
-    (sig (k := k)).toRingHom (fun x => sig_deriv η₀ x) _ hF
+  letI : Differential (RatFunc k) :=
+    ⟨monomialDerivation (algebraMap k[X] (RatFunc k) (C η₀ * X))⟩
+  refine (isK₀LogForm_ofQ _).1 (lc_ratio_k0log (algebraMap ℚ k) (fun c => deriv_ratCast c) η₀ hη
+    ((isK₀LogForm_ofQ η₀).2 hη₀) p q hq hd ?_)
+  exact (isK₀LogForm_ofQ' _ _).2 hF
 
 end Infty
 
@@ -894,29 +949,50 @@ theorem ratio_cancel {a b c : Poly k} (h : (spdeWit a b c).check a b c = true)
   rw [ha, hb, CompPoly.CPolynomial.toPoly_mul, CompPoly.CPolynomial.toPoly_mul, map_mul, map_mul]
   exact mul_div_mul_left _ _ (RatFunc.algebraMap_ne_zero hg)
 
-/-- The recursive step keeps `RatQ`. -/
-theorem ratQ_step (η₀ : k) (a b c : Poly k) (hI : RatQ η₀ a b) (h : (spdeWit a b c).check a b c = true)
-    (hdeg : (spdeWit a b c).g.qa.natDegree ≠ 0) :
-    RatQ η₀ (spdeWit a b c).g.qa
+/-- The invariant over `K₀`: `b/a` has `K₀`-log form for `Dt = η₀·t` (trivial when `a = 0`). -/
+def RatQK {K₀ : Type*} [Field K₀] (ιK : K₀ →+* k) (η₀ : k) (a b : Poly k) : Prop :=
+  @IsK₀LogForm K₀ _ (RatFunc k) _ ⟨monomialDerivation (ι (C η₀ * X))⟩
+    ((algebraMap k (RatFunc k)).comp ιK) (ι (τ b) / ι (τ a))
+
+/-- The terminal property over `K₀`: `b` has `K₀`-log form for `Dt = η₀·t`. -/
+def PolQK {K₀ : Type*} [Field K₀] (ιK : K₀ →+* k) (η₀ : k) (b : Poly k) : Prop :=
+  @IsK₀LogForm K₀ _ (RatFunc k) _ ⟨monomialDerivation (ι (C η₀ * X))⟩
+    ((algebraMap k (RatFunc k)).comp ιK) (ι (τ b))
+
+theorem ratQK_ofQ (η₀ : k) (a b : Poly k) : RatQK (algebraMap ℚ k) η₀ a b ↔ RatQ η₀ a b :=
+  @isK₀LogForm_ofQ' (RatFunc k) _ ⟨monomialDerivation (ι (C η₀ * X))⟩ _ _ _
+
+theorem polQK_ofQ (η₀ : k) (b : Poly k) : PolQK (algebraMap ℚ k) η₀ b ↔ PolQ η₀ b :=
+  @isK₀LogForm_ofQ' (RatFunc k) _ ⟨monomialDerivation (ι (C η₀ * X))⟩ _ _ _
+
+section K0
+variable {K₀ : Type*} [Field K₀] (ιK : K₀ →+* k)
+
+/-- The recursive step keeps `RatQK`. -/
+theorem ratQK_step (η₀ : k) (a b c : Poly k) (hI : RatQK ιK η₀ a b)
+    (h : (spdeWit a b c).check a b c = true) (hdeg : (spdeWit a b c).g.qa.natDegree ≠ 0) :
+    RatQK ιK η₀ (spdeWit a b c).g.qa
       ((spdeWit a b c).g.qb + Poly.polyDM (CompPoly.CPolynomial.C η₀ * CompPoly.CPolynomial.X)
         (spdeWit a b c).g.qa) := by
   letI : Differential (RatFunc k) := ⟨monomialDerivation (ι (C η₀ * X))⟩
   have hqa : τ (spdeWit a b c).g.qa ≠ 0 := by
     intro h0; apply hdeg; rw [CompPoly.CPolynomial.natDegree_toPoly, h0, natDegree_zero]
   have hqa' : ι (τ (spdeWit a b c).g.qa) ≠ 0 := RatFunc.algebraMap_ne_zero hqa
-  unfold RatQ at hI ⊢
+  unfold RatQK at hI ⊢
   rw [ratio_cancel h hqa] at hI
   rw [CompPoly.CPolynomial.toPoly_add, map_add, Poly.toPoly_polyDM, toPoly_tpX, add_div,
     ← monomialDerivation_algebraMap_eq_implicitDeriv]
-  have := hI.add (IsQLogForm.logDeriv (1 : ℚ) hqa')
-  simpa using this
+  have := hI.add (IsK₀LogForm.logDeriv (1 : K₀) hqa' :
+    IsK₀LogForm ((algebraMap k (RatFunc k)).comp ιK) _)
+  rw [map_one, one_mul] at this
+  exact this
 
-/-- The terminal call's `b` has `PolQ`. -/
-theorem polQ_term (η₀ : k) (a b c : Poly k) (hI : RatQ η₀ a b) (h : (spdeWit a b c).check a b c = true)
-    (hdeg : (spdeWit a b c).g.qa.natDegree = 0) :
-    PolQ η₀ (CompPoly.CPolynomial.C ((spdeWit a b c).g.qa.coeff 0)⁻¹ * (spdeWit a b c).g.qb) := by
+/-- The terminal call's `b` has `PolQK`. -/
+theorem polQK_term (η₀ : k) (a b c : Poly k) (hI : RatQK ιK η₀ a b)
+    (h : (spdeWit a b c).check a b c = true) (hdeg : (spdeWit a b c).g.qa.natDegree = 0) :
+    PolQK ιK η₀ (CompPoly.CPolynomial.C ((spdeWit a b c).g.qa.coeff 0)⁻¹ * (spdeWit a b c).g.qb) := by
   letI : Differential (RatFunc k) := ⟨monomialDerivation (ι (C η₀ * X))⟩
-  unfold PolQ
+  unfold PolQK
   set qa := (spdeWit a b c).g.qa
   have hC : τ qa = Polynomial.C (qa.coeff 0) := by
     rw [CompPoly.CPolynomial.natDegree_toPoly] at hdeg
@@ -928,23 +1004,49 @@ theorem polQ_term (η₀ : k) (a b c : Poly k) (hI : RatQ η₀ a b) (h : (spdeW
   rw [e]
   by_cases hv : qa.coeff 0 = 0
   · rw [hv, Polynomial.C_0, map_zero, div_zero]
-    simpa using IsQLogForm.deriv (0 : RatFunc k)
+    simpa using (IsK₀LogForm.deriv (0 : RatFunc k) :
+      IsK₀LogForm ((algebraMap k (RatFunc k)).comp ιK) _)
   have hqa : τ qa ≠ 0 := by rw [hC]; exact Polynomial.C_ne_zero.mpr hv
-  unfold RatQ at hI
+  unfold RatQK at hI
   rw [ratio_cancel h hqa, hC] at hI
   exact hI
 
-/-- **K3-β.** The cancel question's `β = b(0)`, for a degree-0 `b` with `PolQ`, has ℚ-log form in `k`. -/
-theorem qlog_beta (η₀ : k) (hη : ¬ IsLogDerivRadical η₀) (hη₀ : IsQLogForm η₀) (b : Poly k)
-    (hb : PolQ η₀ b) (hdeg : b.natDegree = 0) : IsQLogForm (b.coeff 0) := by
+/-- **K3-β over `K₀`.** The cancel question's `β = b(0)`, for a degree-0 `b` with `PolQK`, has
+`K₀`-log form in `k`. -/
+theorem k0log_beta (hι : ∀ c, (ιK c)′ = 0) (η₀ : k) (hη : ¬ IsLogDerivRadical η₀)
+    (hη₀ : IsK₀LogForm ιK η₀) (b : Poly k) (hb : PolQK ιK η₀ b) (hdeg : b.natDegree = 0) :
+    IsK₀LogForm ιK (b.coeff 0) := by
   have hC : τ b = Polynomial.C (b.coeff 0) := by
     rw [CompPoly.CPolynomial.natDegree_toPoly] at hdeg
     rw [Polynomial.eq_C_of_natDegree_eq_zero hdeg, CompPoly.CPolynomial.coeff_toPoly]
   have e : ι (τ b) = ι (τ b) / ι 1 := by rw [map_one, div_one]
   obtain ⟨h1, h2⟩ := ev0_div (τ b) (1 : k[X]) (by simp)
-  have hq := ev0_qlog η₀ hη hη₀ (ι (τ b) / ι 1) (by rw [← e]; exact hb) ((reg_iff _).2 h1)
+  have hq := ev0_k0log ιK hι η₀ hη hη₀ (ι (τ b) / ι 1) (by rw [← e]; exact hb) ((reg_iff _).2 h1)
   rw [h2, hC, Polynomial.eval_C, Polynomial.eval_one, div_one] at hq
   exact hq
+
+end K0
+
+/-- The recursive step keeps `RatQ` (the instance `ι = algebraMap ℚ k` of `ratQK_step`). -/
+theorem ratQ_step (η₀ : k) (a b c : Poly k) (hI : RatQ η₀ a b) (h : (spdeWit a b c).check a b c = true)
+    (hdeg : (spdeWit a b c).g.qa.natDegree ≠ 0) :
+    RatQ η₀ (spdeWit a b c).g.qa
+      ((spdeWit a b c).g.qb + Poly.polyDM (CompPoly.CPolynomial.C η₀ * CompPoly.CPolynomial.X)
+        (spdeWit a b c).g.qa) :=
+  (ratQK_ofQ _ _ _).1 (ratQK_step _ η₀ a b c ((ratQK_ofQ _ _ _).2 hI) h hdeg)
+
+/-- The terminal call's `b` has `PolQ` (the instance of `polQK_term`). -/
+theorem polQ_term (η₀ : k) (a b c : Poly k) (hI : RatQ η₀ a b) (h : (spdeWit a b c).check a b c = true)
+    (hdeg : (spdeWit a b c).g.qa.natDegree = 0) :
+    PolQ η₀ (CompPoly.CPolynomial.C ((spdeWit a b c).g.qa.coeff 0)⁻¹ * (spdeWit a b c).g.qb) :=
+  (polQK_ofQ _ _).1 (polQK_term _ η₀ a b c ((ratQK_ofQ _ _ _).2 hI) h hdeg)
+
+/-- **K3-β.** The cancel question's `β = b(0)`, for a degree-0 `b` with `PolQ`, has ℚ-log form in `k`
+(the instance of `k0log_beta`). -/
+theorem qlog_beta (η₀ : k) (hη : ¬ IsLogDerivRadical η₀) (hη₀ : IsQLogForm η₀) (b : Poly k)
+    (hb : PolQ η₀ b) (hdeg : b.natDegree = 0) : IsQLogForm (b.coeff 0) :=
+  (isK₀LogForm_ofQ _).1 (k0log_beta _ (fun c => deriv_ratCast c) η₀ hη
+    ((isK₀LogForm_ofQ η₀).2 hη₀) b ((polQK_ofQ _ _).2 hb) hdeg)
 
 end CancelInv
 

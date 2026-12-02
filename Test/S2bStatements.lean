@@ -1,3 +1,6 @@
+import Risch.S2b.K1.Drv
+import Risch.S2b.K1.Target
+import Risch.S2b.K1.B1Spec
 import Risch.S2b.OfQSound
 import Risch.S2b.Ops
 import Risch.S2b.Int
@@ -757,7 +760,10 @@ end T_ExpOps_span_lawful
 /-! Stage S2b-E1 (the lead's decision (R3), 2026-12-01): limited integration on non-log towers generic
 in the oracle (`liNonLogOrcK`, with `paramPrimXK`), and the B1 system over `K₀` (necessity by
 `cc_tower` with a general `γ`, sufficiency, the uniqueness of `m` and `r`, `w_linIndep`). The
-theorems' text is `notes/decisions/0051-draft/v3.4/E1.lean`, signed off at E1's gate. -/
+theorems' text is `notes/decisions/0051-draft/v3.4/E1.lean`, signed off at E1's gate; four of them
+(`sumLogsK_split`, `b1_systemK_suff`, `b1_systemK_m_unique`, `b1_systemK`) as amended by S2b-E1b's
+decision 1 (`hco` on the logs' coefficients; the lead, 2026-12-02), from
+`notes/decisions/0051-draft/e1b/Draft.lean`. -/
 
 section D_sumLogsK_C
 variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
@@ -805,7 +811,7 @@ end D_paramPrimXK_C
 section T_sumLogsK_split
 variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
 theorem sumLogsK_split {n s : ℕ} (T : TowerK K n) (γ : Fin s → K) (co : K → Fin s → ℚ)
-    (hco : ∀ c, c = ∑ l, (co c l : K) * γ l) (ls : List (K × LvlK K n)) :
+    (ls : List (K × LvlK K n)) (hco : ∀ p ∈ ls, p.1 = ∑ l, (co p.1 l : K) * γ l) :
     sumLogsK T ls = ∑ l, LvlK.cst n (γ l) * compLogs T co l ls :=
   by
   first | (apply _root_.Risch.S2b.sumLogsK_split <;> assumption) | exact _root_.Risch.S2b.sumLogsK_split
@@ -827,8 +833,8 @@ section T_b1_systemK_suff
 variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
 theorem b1_systemK_suff {n s : ℕ} (T : TowerK K n)
     (γ : Fin (s + 1) → K) (hγ0 : γ 0 = 1) (co : K → Fin (s + 1) → ℚ)
-    (hco : ∀ c, c = ∑ l, (co c l : K) * γ l)
     (η α vη vα : LvlK K n) (Lη Lα : List (K × LvlK K n))
+    (hco : ∀ p ∈ Lη ++ Lα, p.1 = ∑ l, (co p.1 l : K) * γ l)
     (hη : η = T.D vη + sumLogsK T Lη) (hα : α = T.D vα + sumLogsK T Lα)
     (m : ℤ) (r : Fin (s + 1) → Fin n → ℚ) (z : LvlK K n)
     (hA : T.D vα - (m : LvlK K n) * T.D vη = ∑ l, LvlK.cst n (γ l) * combQK (r l) T.w)
@@ -864,8 +870,8 @@ section T_b1_systemK_m_unique
 variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
 theorem b1_systemK_m_unique {n s : ℕ} (T : TowerK K n)
     (γ : Fin (s + 1) → K) (hγ0 : γ 0 = 1) (co : K → Fin (s + 1) → ℚ)
-    (hco : ∀ c, c = ∑ l, (co c l : K) * γ l)
-    (η vη vα : LvlK K n) (Lη Lα : List (K × LvlK K n)) (hLη : ∀ p ∈ Lη, p.2 ≠ 0)
+    (η vη vα : LvlK K n) (Lη Lα : List (K × LvlK K n))
+    (hco : ∀ p ∈ Lη ++ Lα, p.1 = ∑ l, (co p.1 l : K) * γ l) (hLη : ∀ p ∈ Lη, p.2 ≠ 0)
     (hη : η = T.D vη + sumLogsK T Lη)
     (hηr : letI : Differential (LvlK K n) := ⟨T.D⟩; ¬ IsLogDerivRadical η)
     (m m' : ℚ) (r r' : Fin (s + 1) → Fin n → ℚ)
@@ -876,7 +882,7 @@ theorem b1_systemK_m_unique {n s : ℕ} (T : TowerK K n)
     (hB' : ∀ l : Fin (s + 1), l ≠ 0 →
       compLogs T co l Lα - (m' : LvlK K n) * compLogs T co l Lη + combQK (r' l) T.w = 0) :
     m = m' :=
-  _root_.Risch.S2b.b1_systemK_m_unique T γ hγ0 co hco η vη vα Lη Lα hLη hη hηr m m' r r' hA hA' hB hB'
+  _root_.Risch.S2b.b1_systemK_m_unique T γ hγ0 co η vη vα Lη Lα hco hLη hη hηr m m' r r' hA hA' hB hB'
 example : type_of% @S2bStatements.b1_systemK_m_unique = type_of% @_root_.Risch.S2b.b1_systemK_m_unique := rfl
 #same_binders S2bStatements.b1_systemK_m_unique Risch.S2b.b1_systemK_m_unique
 end T_b1_systemK_m_unique
@@ -886,8 +892,8 @@ variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
 theorem b1_systemK {n s : ℕ} (T : TowerK K n) (hT : IsRegularTowerK T)
     (γ : Fin (s + 1) → K) (hγ : LinearIndependent ℚ γ) (hγ0 : γ 0 = 1)
     (co : K → Fin (s + 1) → ℚ)
-    (hco : ∀ c, c = ∑ l, (co c l : K) * γ l)
     (η α vη vα : LvlK K n) (Lη Lα : List (K × LvlK K n))
+    (hco : ∀ p ∈ Lη ++ Lα, p.1 = ∑ l, (co p.1 l : K) * γ l)
     (hLη : ∀ p ∈ Lη, p.2 ≠ 0) (hLα : ∀ p ∈ Lα, p.2 ≠ 0)
     (hη : η = T.D vη + sumLogsK T Lη) (hα : α = T.D vα + sumLogsK T Lα)
     (m : ℤ) (z : LvlK K n) (hz : z ≠ 0) (hsol : α = (m : LvlK K n) * η + T.D z / z) :
@@ -916,5 +922,349 @@ theorem liNonLogOrcK_ofQ (orc : ElemOracleFam) {n : ℕ} (T : Tower n) (lc w : L
 example : type_of% @S2bStatements.liNonLogOrcK_ofQ = type_of% @_root_.Risch.S2b.liNonLogOrcK_ofQ := rfl
 #same_binders S2bStatements.liNonLogOrcK_ofQ Risch.S2b.liNonLogOrcK_ofQ
 end T_liNonLogOrcK_ofQ
+
+/-! Stage S2b-E1b-K1 (the lead, 2026-12-02): `IsK₀LogForm` (ADR 0051 M-2), E1b-K-D1 `PLDQ.K0Log`,
+E1b-K-D2 `DrvQK`, B1 over `K₀`'s definitions E1b-D1–D12 (`Risch/S2b/B1K.lean`, moved verbatim from the
+signed draft), and the theorems E1b-K-S1 `drvsK_k0log`, E1b-S2 `b1TargetK_some`, E1b-S4
+`nthRootCK_sound` in their signed text (`notes/decisions/0051-draft/e1b/SignedK1.lean`). -/
+
+section D_IsK₀LogForm_C
+variable {K₀ : Type*} [Field K₀] {k : Type*} [Field k] [Differential k]
+def IsK₀LogForm_C (ι : K₀ →+* k) (α : k) : Prop :=
+  ∃ (c : k) (hs : List (K₀ × k)), (∀ p ∈ hs, p.2 ≠ 0) ∧
+    α = c′ + (hs.map fun p => ι p.1 * (p.2′ / p.2)).sum
+example : @S2bStatements.IsK₀LogForm_C = @Risch.QLog.IsK₀LogForm := rfl
+end D_IsK₀LogForm_C
+
+section D_PLDQ_K0Log_C
+open Risch.QLog
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀]
+def PLDQ_K0Log_C {n : ℕ} {T : TowerK K₀ n} (q : PLDQ T) : Prop :=
+  letI : Differential (LvlK K₀ q.j) := ⟨(T.prefix q.j (by have := q.hj; omega)).D⟩
+  IsK₀LogForm (LvlK.cst q.j) q.α
+example : @S2bStatements.PLDQ_K0Log_C = @Risch.PLDQ.K0Log := rfl
+end D_PLDQ_K0Log_C
+
+section D_lvlToRatK_C
+open Risch.S2b.E1b Risch.Roots Risch.StructureK Risch.P11b Risch.Exp Risch.QLog Risch.S2
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+attribute [local instance] spanToRatInst lvlToRatK genFastRes selfConst
+@[instance_reducible] def lvlToRatK_C (n : ℕ) : ToRat (LvlK K₀ n) :=
+  ⟨fun x => (ToConst.toConst? x : Option K₀).bind spanToRat⟩
+example : @S2bStatements.lvlToRatK_C = @Risch.S2b.E1b.lvlToRatK := rfl
+end D_lvlToRatK_C
+
+section D_OracleCorrectAllK_C
+open Risch.S2b.E1b Risch.Roots Risch.StructureK Risch.P11b Risch.Exp Risch.QLog Risch.S2
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+attribute [local instance] spanToRatInst lvlToRatK genFastRes selfConst
+def OracleCorrectAllK_C (orc : ElemOracleFamK K₀) : Prop :=
+  ∀ {j : ℕ} (T : TowerK K₀ j), IsRegularTowerK T → ∀ η α : LvlK K₀ j,
+    (letI : Differential (LvlK K₀ j) := ⟨T.D⟩; ¬ IsLogDerivRadical η) →
+    letI : Differential (LvlK K₀ j) := ⟨T.D⟩
+    match orc T η α with
+    | .yes m z => z ≠ 0 ∧ α = (m : LvlK K₀ j) * η + T.D z / z
+    | .no => ¬ IsExpLogDerivElt η α
+    | .undecided => True
+example : @S2bStatements.OracleCorrectAllK_C = @Risch.S2b.E1b.OracleCorrectAllK := rfl
+end D_OracleCorrectAllK_C
+
+section D_drvsOrcK_C
+open Risch.S2b.E1b Risch.Roots Risch.StructureK Risch.P11b Risch.Exp Risch.QLog Risch.S2
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+attribute [local instance] spanToRatInst lvlToRatK genFastRes selfConst
+def drvsOrcK_C (orc : ElemOracleFamK K₀) {n : ℕ} (T : TowerK K₀ n) :=
+  drvsK (ExpOps.span K₀ K₀ (RingHom.id K₀)) (fun n => ExpOps.span K₀ (LvlK K₀ n) (LvlK.cst n))
+    (fun T => Risch.PF.logTowerB T) (fun T lc w => limitedIntegrateXK T lc w) orc T
+example : @S2bStatements.drvsOrcK_C = @Risch.S2b.E1b.drvsOrcK := rfl
+end D_drvsOrcK_C
+
+section D_rdeDynOrcK_C
+open Risch.S2b.E1b Risch.Roots Risch.StructureK Risch.P11b Risch.Exp Risch.QLog Risch.S2
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+attribute [local instance] spanToRatInst lvlToRatK genFastRes selfConst
+def rdeDynOrcK_C (orc : ElemOracleFamK K₀) {n : ℕ} (T : TowerK K₀ n) (_b fc g : LvlK K₀ n) :
+    RdeAnsK (LvlK K₀ n) :=
+  match rdeFromParamK (ToRat.toRat? (K := LvlK K₀ n)) (drvsOrcK orc T).param fc g with
+  | .sol y => .sol y
+  | .no => .no
+  | _ => .err
+example : @S2bStatements.rdeDynOrcK_C = @Risch.S2b.E1b.rdeDynOrcK := rfl
+end D_rdeDynOrcK_C
+
+section D_liDynOrcK_C
+open Risch.S2b.E1b Risch.Roots Risch.StructureK Risch.P11b Risch.Exp Risch.QLog Risch.S2
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+attribute [local instance] spanToRatInst lvlToRatK genFastRes selfConst
+def liDynOrcK_C (orc : ElemOracleFamK K₀) {n : ℕ} (T : TowerK K₀ n) (lc w : LvlK K₀ n) :
+    LIAnswer (LvlK K₀ n) :=
+  if Risch.PF.logTowerB T then limitedIntegrateXK T lc w
+  else liNonLogOrcK (ExpOps.span K₀ K₀ (RingHom.id K₀))
+    (fun n => ExpOps.span K₀ (LvlK K₀ n) (LvlK.cst n)) (fun T lc w => limitedIntegrateXK T lc w)
+    orc T lc w
+example : @S2bStatements.liDynOrcK_C = @Risch.S2b.E1b.liDynOrcK := rfl
+end D_liDynOrcK_C
+
+section D_RunParamsE_dynOrc_C
+open Risch.S2b.E1b Risch.Roots Risch.StructureK Risch.P11b Risch.Exp Risch.QLog Risch.S2
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+attribute [local instance] spanToRatInst lvlToRatK genFastRes selfConst
+def RunParamsE_dynOrc_C (F : RootFinder K₀) (orc : ElemOracleFamK K₀) : RunParamsE K₀ where
+  toRunParamsK := RunParamsK.ofFP (@FactorProducer.dynR K₀ _ _ K₀ _ _ (selfConst K₀) F)
+    (fun n => FactorProducer.dynR K₀ (LvlK K₀ n) F) (fun T lc w => liDynOrcK orc T lc w)
+  stageE T b f :=
+    letI : Differential (LvlK K₀ _) := ⟨T.D⟩
+    expLogStageK (LvlK.cst _) (FactorProducer.dynR K₀ (LvlK K₀ _) F) (T.D b) f
+  rdeE T b fc g := rdeDynOrcK orc T b fc g
+example : @S2bStatements.RunParamsE_dynOrc_C = @Risch.S2b.E1b.RunParamsE.dynOrc := rfl
+end D_RunParamsE_dynOrc_C
+
+section D_IntOutK_C
+open Risch.S2b.E1b Risch.Roots Risch.StructureK Risch.P11b Risch.Exp Risch.QLog Risch.S2
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+attribute [local instance] spanToRatInst lvlToRatK genFastRes selfConst
+inductive IntOutK_C {n : ℕ} (T : TowerK K₀ n) (f : LvlK K₀ n) where
+  | int (c : TowerIntegralCertK T f)
+  | no
+  | other
+#same_inductive S2bStatements.IntOutK_C Risch.S2b.E1b.IntOutK
+end D_IntOutK_C
+
+section D_integrateWithK_C
+open Risch.S2b.E1b Risch.Roots Risch.StructureK Risch.P11b Risch.Exp Risch.QLog Risch.S2
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+attribute [local instance] spanToRatInst lvlToRatK genFastRes selfConst
+def integrateWithK_C (F : RootFinder K₀) (orc : ElemOracleFamK K₀) {n : ℕ} (T : TowerK K₀ n)
+    (f : LvlK K₀ n) : IntOutK T f :=
+  match runXE (RunParamsE.dynOrc F orc) T f with
+  | .int v logs roots =>
+    if checkTowerIntegralK T f ⟨v, logs, roots⟩ = true then .int ⟨v, logs, roots⟩ else .other
+  | .no => .no
+  | _ => .other
+example : @S2bStatements.integrateWithK_C = @Risch.S2b.E1b.integrateWithK := rfl
+end D_integrateWithK_C
+
+section D_selBasisK_C
+open Risch.S2b.E1b Risch.Roots Risch.StructureK Risch.P11b Risch.Exp Risch.QLog Risch.S2
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+attribute [local instance] spanToRatInst lvlToRatK genFastRes selfConst
+def selBasisK_C (cs : List K₀) : List K₀ :=
+  let F := 1 :: cs
+  let vec (c : K₀) : Array ℚ := Array.ofFn (ConstSpan.frame F c)
+  F.foldl (fun acc c =>
+    let A : Array (Array ℚ) :=
+      (Array.range (ConstSpan.width F)).map fun i => (acc.map fun a => (vec a).getD i 0).toArray
+    match Risch.Linear.solveArr (ConstSpan.width F) acc.length A (vec c) with
+    | .inl _ => acc
+    | .inr _ => acc ++ [c]) []
+example : @S2bStatements.selBasisK_C = @Risch.S2b.E1b.selBasisK := rfl
+end D_selBasisK_C
+
+section D_coordsK_C
+open Risch.S2b.E1b Risch.Roots Risch.StructureK Risch.P11b Risch.Exp Risch.QLog Risch.S2
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+attribute [local instance] spanToRatInst lvlToRatK genFastRes selfConst
+def coordsK_C (cs B : List K₀) (c : K₀) : Fin B.length → ℚ :=
+  let F := 1 :: cs
+  let vec (x : K₀) : Array ℚ := Array.ofFn (ConstSpan.frame F x)
+  let A : Array (Array ℚ) :=
+    (Array.range (ConstSpan.width F)).map fun i => (B.map fun a => (vec a).getD i 0).toArray
+  match Risch.Linear.solveArr (ConstSpan.width F) B.length A (vec c) with
+  | .inl x => Risch.Linear.Arr.toVec B.length x
+  | .inr _ => 0
+example : @S2bStatements.coordsK_C = @Risch.S2b.E1b.coordsK := rfl
+end D_coordsK_C
+
+section D_compB_C
+open Risch.S2b.E1b Risch.Roots Risch.StructureK Risch.P11b Risch.Exp Risch.QLog Risch.S2
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+attribute [local instance] spanToRatInst lvlToRatK genFastRes selfConst
+def compB_C {n : ℕ} (T : TowerK K₀ n) (cs B : List K₀) (l : Fin B.length) (ls : List (K₀ × LvlK K₀ n)) :
+    LvlK K₀ n :=
+  (ls.map fun p => ((coordsK cs B p.1 l : ℚ) : LvlK K₀ n) * (T.D p.2 / p.2)).sum
+example : @S2bStatements.compB_C = @Risch.S2b.E1b.compB := rfl
+end D_compB_C
+
+section D_b1RowsK_C
+open Risch.S2b.E1b Risch.Roots Risch.StructureK Risch.P11b Risch.Exp Risch.QLog Risch.S2
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+attribute [local instance] spanToRatInst lvlToRatK genFastRes selfConst
+def b1RowsK_C {n : ℕ} (T : TowerK K₀ n) (cs B : List K₀) (vη vα : LvlK K₀ n)
+    (Lη Lα : List (K₀ × LvlK K₀ n)) : List (Fin (1 + B.length * n + 1) → ℚ) :=
+  let famA : Fin (1 + B.length * n) → LvlK K₀ n := fun k =>
+    if (k : ℕ) = 0 then T.D vη else
+      let q := ((k : ℕ) - 1) / n
+      let i := ((k : ℕ) - 1) % n
+      if h : q < B.length ∧ i < n then LvlK.cst n (B.get ⟨q, h.1⟩) * T.w ⟨i, h.2⟩ else 0
+  let rowsA := flatQS n (Fin.snoc famA (T.D vα))
+  let rowsB := ((List.finRange B.length).filter (fun l : Fin B.length => decide (l.val ≠ 0))).flatMap fun l =>
+    let famB : Fin (1 + B.length * n) → LvlK K₀ n := fun k =>
+      if (k : ℕ) = 0 then compB T cs B l Lη else
+        let q := ((k : ℕ) - 1) / n
+        let i := ((k : ℕ) - 1) % n
+        if h : q = (l : ℕ) ∧ i < n then -T.w ⟨i, h.2⟩ else 0
+    flatQS n (Fin.snoc famB (compB T cs B l Lα))
+  rowsA ++ rowsB
+example : @S2bStatements.b1RowsK_C = @Risch.S2b.E1b.b1RowsK := rfl
+end D_b1RowsK_C
+
+section D_b1TargetK_C
+open Risch.S2b.E1b Risch.Roots Risch.StructureK Risch.P11b Risch.Exp Risch.QLog Risch.S2
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+attribute [local instance] spanToRatInst lvlToRatK genFastRes selfConst
+def b1TargetK_C {j : ℕ} (T : TowerK K₀ j) {η α : LvlK K₀ j} (cη : TowerIntegralCertK T η)
+    (cα : TowerIntegralCertK T α) : Option (ℤ × ℕ × LvlK K₀ j) :=
+  let cs := (cη.logs ++ cα.logs).map (·.1)
+  let B := selBasisK cs
+  let M := 1 + B.length * j
+  let rows := b1RowsK T cs B cη.v cα.v cη.logs cα.logs
+  let A : Array (Array ℚ) := (rows.map fun row => Array.ofFn fun k : Fin M => row k.castSucc).toArray
+  let b : Array ℚ := (rows.map fun row => row (Fin.last M)).toArray
+  match Risch.Linear.solveArr rows.length M A b with
+  | .inr _ => none
+  | .inl x =>
+    let sol := Risch.Linear.Arr.toVec M x
+    let m : ℚ := sol ⟨0, by omega⟩
+    if m.den ≠ 1 then none else
+    let r0 : Fin j → ℚ := fun i => if h : 1 + (i : ℕ) < M then sol ⟨1 + i, h⟩ else 0
+    let c0 (c : K₀) : ℚ := if h : 0 < B.length then coordsK cs B c ⟨0, h⟩ else 0
+    let qs := (List.ofFn r0) ++ cα.logs.map (fun p => c0 p.1) ++ cη.logs.map (fun p => m * c0 p.1)
+    let N : ℕ := Risch.B1.denList qs
+    let e : ℚ → ℤ := fun q => ((N : ℚ) * q).num
+    let pw (p : ℤ × LvlK K₀ j) : LvlK K₀ j := p.2 ^ p.1
+    some (m.num, N, (((List.ofFn fun i => (e (r0 i), T.rad i)) ++
+      cα.logs.map (fun p => (e (c0 p.1), p.2)) ++
+      cη.logs.map (fun p => (e (-(m * c0 p.1)), p.2))).map pw).prod)
+example : @S2bStatements.b1TargetK_C = @Risch.S2b.E1b.b1TargetK := rfl
+end D_b1TargetK_C
+
+section D_nthRootCK_C
+open Risch.S2b.E1b Risch.Roots Risch.StructureK Risch.P11b Risch.Exp Risch.QLog Risch.S2
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+attribute [local instance] spanToRatInst lvlToRatK genFastRes selfConst
+def nthRootCK_C : (k : ℕ) → ℕ → LvlK K₀ k → Option (LvlK K₀ k)
+  | 0, N, u => (Risch.B1.rootFrac N (fun _ => some 1) (ofL0K u)).map toL0K
+  | k + 1, N, u => (Risch.B1.rootFrac N (nthRootCK k N) (ofLK u)).map toLK
+example : @S2bStatements.nthRootCK_C = @Risch.S2b.E1b.nthRootCK := by pin_def S2bStatements.nthRootCK_C Risch.S2b.E1b.nthRootCK
+end D_nthRootCK_C
+
+section D_b1CoreK_C
+open Risch.S2b.E1b Risch.Roots Risch.StructureK Risch.P11b Risch.Exp Risch.QLog Risch.S2
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+attribute [local instance] spanToRatInst lvlToRatK genFastRes selfConst
+def b1CoreK_C {j : ℕ} (T : TowerK K₀ j) (η α : LvlK K₀ j) (iη : IntOutK T η) (iα : IntOutK T α) :
+    ExpLogDerivAns (LvlK K₀ j) :=
+  if α = 0 then .yes 0 1 else
+  match iη with
+  | .int cη =>
+    if cη.roots ≠ [] then .undecided else
+    match iα with
+    | .no => .no
+    | .int cα =>
+      if cα.roots ≠ [] then .undecided else
+      match b1TargetK T cη cα with
+      | none => .no
+      | some (m, N, u) =>
+        match nthRootCK j N u with
+        | some z => if z ≠ 0 ∧ α = (m : LvlK K₀ j) * η + T.D z / z then .yes m z else .undecided
+        | none => .no
+    | .other => .undecided
+  | _ => .undecided
+example : @S2bStatements.b1CoreK_C = @Risch.S2b.E1b.b1CoreK := rfl
+end D_b1CoreK_C
+
+section D_b1AtK_C
+open Risch.S2b.E1b Risch.Roots Risch.StructureK Risch.P11b Risch.Exp Risch.QLog Risch.S2
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+attribute [local instance] spanToRatInst lvlToRatK genFastRes selfConst
+def b1AtK_C (F : RootFinder K₀) : (j : ℕ) → TowerK K₀ j → LvlK K₀ j → LvlK K₀ j →
+    ExpLogDerivAns (LvlK K₀ j)
+  | j, T, η, α =>
+    let below : ElemOracleFamK K₀ := fun {i} T' η' α' =>
+      if h : i < j then b1AtK F i T' η' α' else .undecided
+    if α = 0 then .yes 0 1 else
+    b1CoreK T η α (integrateWithK F below T η) (integrateWithK F below T α)
+example : @S2bStatements.b1AtK_C = @Risch.S2b.E1b.b1AtK := by pin_def S2bStatements.b1AtK_C Risch.S2b.E1b.b1AtK
+end D_b1AtK_C
+
+section D_b1BelowK_C
+open Risch.S2b.E1b Risch.Roots Risch.StructureK Risch.P11b Risch.Exp Risch.QLog Risch.S2
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+attribute [local instance] spanToRatInst lvlToRatK genFastRes selfConst
+def b1BelowK_C (F : RootFinder K₀) (j : ℕ) : ElemOracleFamK K₀ := fun {i} T' η' α' =>
+  if i < j then b1AtK F i T' η' α' else .undecided
+example : @S2bStatements.b1BelowK_C = @Risch.S2b.E1b.b1BelowK := rfl
+end D_b1BelowK_C
+
+section D_b1FamK_C
+open Risch.S2b.E1b Risch.Roots Risch.StructureK Risch.P11b Risch.Exp Risch.QLog Risch.S2
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+attribute [local instance] spanToRatInst lvlToRatK genFastRes selfConst
+def b1FamK_C (F : RootFinder K₀) : ElemOracleFamK K₀ := fun {j} T => b1AtK F j T
+example : @S2bStatements.b1FamK_C = @Risch.S2b.E1b.b1FamK := rfl
+end D_b1FamK_C
+
+section D_combFamK_C
+open Risch.S2b.E1b Risch.Roots Risch.StructureK Risch.P11b Risch.Exp Risch.QLog Risch.S2
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+attribute [local instance] spanToRatInst lvlToRatK genFastRes selfConst
+def combFamK_C (F : RootFinder K₀) : ElemOracleFamK K₀ := b1FamK F
+example : @S2bStatements.combFamK_C = @Risch.S2b.E1b.combFamK := rfl
+end D_combFamK_C
+
+section D_DrvQK_C
+open Risch.S2b.E1b Risch.Roots Risch.StructureK Risch.P11b Risch.Exp Risch.QLog Risch.S2
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+attribute [local instance] spanToRatInst lvlToRatK genFastRes selfConst
+def DrvQK_C (orc : ElemOracleFamK K₀) {n : ℕ} (T : TowerK K₀ n) : Prop :=
+  (∀ f M g a qs, (letI : Differential (LvlK K₀ n) := ⟨T.D⟩; IsK₀LogForm (LvlK.cst n) f) →
+      (drvsOrcK orc T).param f M g = some (a, qs) → ∀ q ∈ qs, q.K0Log) ∧
+  (∀ f w r qs, (drvsOrcK orc T).li f w = some (r, qs) → ∀ q ∈ qs, q.K0Log) ∧
+  (∀ α r qs, (letI : Differential (LvlK K₀ n) := ⟨T.D⟩; IsK₀LogForm (LvlK.cst n) α) →
+      logDeriv3K orc T α = some (r, qs) → ∀ q ∈ qs, q.K0Log)
+example : @S2bStatements.DrvQK_C = @Risch.S2b.E1b.DrvQK := rfl
+end D_DrvQK_C
+
+section T_drvsK_k0log
+open Risch.S2b.E1b Risch.Roots Risch.StructureK Risch.P11b Risch.Exp Risch.QLog Risch.S2
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+attribute [local instance] spanToRatInst lvlToRatK genFastRes selfConst
+theorem drvsK_k0log (orc : ElemOracleFamK K₀) :
+    ∀ {n : ℕ} (T : TowerK K₀ n), IsRegularTowerK T → DrvQK orc T :=
+  by
+  first | (apply _root_.Risch.S2b.E1b.drvsK_k0log <;> assumption) | exact _root_.Risch.S2b.E1b.drvsK_k0log
+example : type_of% @S2bStatements.drvsK_k0log = type_of% @_root_.Risch.S2b.E1b.drvsK_k0log := rfl
+#same_binders S2bStatements.drvsK_k0log Risch.S2b.E1b.drvsK_k0log
+end T_drvsK_k0log
+
+section T_nthRootCK_sound
+open Risch.S2b.E1b Risch.Roots Risch.StructureK Risch.P11b Risch.Exp Risch.QLog Risch.S2
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+attribute [local instance] spanToRatInst lvlToRatK genFastRes selfConst
+theorem nthRootCK_sound (k N : ℕ) (u z : LvlK K₀ k) (h : nthRootCK k N u = some z) :
+    ∃ c : K₀, c ≠ 0 ∧ z ^ N = LvlK.cst k c * u :=
+  by
+  first | (apply _root_.Risch.S2b.E1b.nthRootCK_sound <;> assumption) | exact _root_.Risch.S2b.E1b.nthRootCK_sound
+example : type_of% @S2bStatements.nthRootCK_sound = type_of% @_root_.Risch.S2b.E1b.nthRootCK_sound := rfl
+#same_binders S2bStatements.nthRootCK_sound Risch.S2b.E1b.nthRootCK_sound
+end T_nthRootCK_sound
+
+section T_b1TargetK_some
+open Risch.S2b.E1b Risch.Roots Risch.StructureK Risch.P11b Risch.Exp Risch.QLog Risch.S2
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+attribute [local instance] spanToRatInst lvlToRatK genFastRes selfConst
+theorem b1TargetK_some {j : ℕ} (T : TowerK K₀ j) (hreg : IsRegularTowerK T) (η α : LvlK K₀ j)
+    (hηr : letI : Differential (LvlK K₀ j) := ⟨T.D⟩; ¬ IsLogDerivRadical η)
+    (cη : TowerIntegralCertK T η) (cα : TowerIntegralCertK T α)
+    (hcη : checkTowerIntegralK T η cη = true) (hcα : checkTowerIntegralK T α cα = true)
+    (hrη : cη.roots = []) (hrα : cα.roots = []) (m : ℤ) (N : ℕ) (u : LvlK K₀ j)
+    (h : b1TargetK T cη cα = some (m, N, u)) (m' : ℤ) (z : LvlK K₀ j) (hz : z ≠ 0)
+    (hsol : α = (m' : LvlK K₀ j) * η + T.D z / z) :
+    m' = m ∧ 0 < N ∧ u ≠ 0 ∧ ∃ c : K₀, c ≠ 0 ∧ z ^ N = LvlK.cst j c * u :=
+  by
+  first | (apply _root_.Risch.S2b.E1b.b1TargetK_some <;> assumption) | exact _root_.Risch.S2b.E1b.b1TargetK_some
+example : type_of% @S2bStatements.b1TargetK_some = type_of% @_root_.Risch.S2b.E1b.b1TargetK_some := rfl
+#same_binders S2bStatements.b1TargetK_some Risch.S2b.E1b.b1TargetK_some
+end T_b1TargetK_some
 
 end S2bStatements

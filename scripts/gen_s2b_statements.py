@@ -15,11 +15,23 @@ src = {f: open(f"{W}/Risch/S2b/{f}.lean").read() for f in ["Run", "OfQ", "Ops", 
 src["Exec"] = open(f"{W}/Risch/P11b/Exec.lean").read()
 E1 = W + "/notes/decisions/0051-draft/v3.4/E1.lean"  # stage S2b-E1's statements
 e1 = open(E1).read()
+# S2b-E1b decision 1 (the lead, 2026-12-02): `hco` restricted to the logs' coefficients in four of E1's
+# theorems; their signed text is now the E1b draft's
+E1B = W + "/notes/decisions/0051-draft/e1b/Draft.lean"
+e1b = open(E1B).read()
+E1B_AMENDED = {"sumLogsK_split", "b1_systemK_suff", "b1_systemK_m_unique", "b1_systemK"}
+# stage S2b-E1b-K1 (the lead, 2026-12-02): the theorems' signed text (the draft dropped each when its proof
+# landed), the definitions pinned from the repository
+SK1 = W + "/notes/decisions/0051-draft/e1b/SignedK1.lean"
+sk1 = open(SK1).read()
+for f, path in [("B1K", "Risch/S2b/B1K.lean"), ("K1Spec", "Risch/S2b/K1/Spec.lean"),
+                ("K1Drv", "Risch/S2b/K1/Drv.lean"), ("QLogBasic", "Risch/QLog/Basic.lean")]:
+    src[f] = open(f"{W}/{path}").read()
 a55 = open(W + "/Test/Adr55Statements.lean").read()
 
 def block(text, kw, name):
     """the declaration `kw name ...` up to the first blank line"""
-    m = re.search(r"^(?:noncomputable )?" + kw + r" " + re.escape(name) + r"\b.*?(?=\n\s*\n|\Z)", text, re.M | re.S)
+    m = re.search(r"^(?:@\[[^\]]*\] )?(?:noncomputable )?" + kw + r" " + re.escape(name) + r"\b.*?(?=\n\s*\n|\Z)", text, re.M | re.S)
     if not m: sys.exit(f"not found: {kw} {name}")
     return m.group(0)
 
@@ -109,11 +121,14 @@ PROOF = {"NoPosIntRootEvK.sound": "_root_.Risch.S2b.NoPosIntRootEvK.sound ι e h
          # S2b-E1: data arguments of one type (`vη`, `vα`) that `apply` cannot infer
          "b1_systemK_r_unique": "_root_.Risch.S2b.b1_systemK_r_unique T hT γ hγ co vη vα Lη Lα m r r' "
                                 "hA hA' hB hB'",
-         "b1_systemK_m_unique": "_root_.Risch.S2b.b1_systemK_m_unique T γ hγ0 co hco η vη vα Lη Lα hLη "
+         "b1_systemK_m_unique": "_root_.Risch.S2b.b1_systemK_m_unique T γ hγ0 co η vη vα Lη Lα hco hLη "
                                 "hη hηr m m' r r' hA hA' hB hB'"}
 orig = lambda n: n.replace("_root_.", "") if n.startswith("_root_.") else "Risch.S2b." + n
 
-out = ['''import Risch.S2b.OfQSound
+out = ['''import Risch.S2b.K1.Drv
+import Risch.S2b.K1.Target
+import Risch.S2b.K1.B1Spec
+import Risch.S2b.OfQSound
 import Risch.S2b.Ops
 import Risch.S2b.Int
 import Risch.S2b.PosIntRoots
@@ -198,7 +213,10 @@ E1_COMMENT = '''
 /-! Stage S2b-E1 (the lead's decision (R3), 2026-12-01): limited integration on non-log towers generic
 in the oracle (`liNonLogOrcK`, with `paramPrimXK`), and the B1 system over `K₀` (necessity by
 `cc_tower` with a general `γ`, sufficiency, the uniqueness of `m` and `r`, `w_linIndep`). The
-theorems' text is `notes/decisions/0051-draft/v3.4/E1.lean`, signed off at E1's gate. -/
+theorems' text is `notes/decisions/0051-draft/v3.4/E1.lean`, signed off at E1's gate; four of them
+(`sumLogsK_split`, `b1_systemK_suff`, `b1_systemK_m_unique`, `b1_systemK`) as amended by S2b-E1b's
+decision 1 (`hco` on the logs' coefficients; the lead, 2026-12-02), from
+`notes/decisions/0051-draft/e1b/Draft.lean`. -/
 '''
 E1_DEFS = [  # (file, kw, name, copy name, section variables, pin, original name)
     ("B1System", "def", "sumLogsK", "sumLogsK_C", VK, "rfl", "Risch.S2b.sumLogsK"),
@@ -222,12 +240,56 @@ for f, kw, name, cname, vars, pin, o in E1_DEFS:
     sec = f"D_{cname}"
     out.append(f"\nsection {sec}\n{vline(vars)}{b}\nexample : @S2bStatements.{cname} = @{o} := rfl\nend {sec}\n")
 for name, vars in E1_THMS:
-    s = stmt(e1, name)
+    s = stmt(e1b if name in E1B_AMENDED else e1, name)
     sec = f"T_{name.replace('.', '_')}"
     pf = PROOF.get(name, f"by\n  first | (apply _root_.Risch.S2b.{name} <;> assumption) | exact _root_.Risch.S2b.{name}")
     out.append(f"\nsection {sec}\n{vline(vars)}{s} :=\n  {pf}\n"
                f"example : type_of% @S2bStatements.{name} = type_of% @_root_.Risch.S2b.{name} := rfl\n"
                f"#same_binders S2bStatements.{name} Risch.S2b.{name}\nend {sec}\n")
+# stage S2b-E1b-K1 (the lead, 2026-12-02)
+K1_COMMENT = '''
+/-! Stage S2b-E1b-K1 (the lead, 2026-12-02): `IsK₀LogForm` (ADR 0051 M-2), E1b-K-D1 `PLDQ.K0Log`,
+E1b-K-D2 `DrvQK`, B1 over `K₀`'s definitions E1b-D1–D12 (`Risch/S2b/B1K.lean`, moved verbatim from the
+signed draft), and the theorems E1b-K-S1 `drvsK_k0log`, E1b-S2 `b1TargetK_some`, E1b-S4
+`nthRootCK_sound` in their signed text (`notes/decisions/0051-draft/e1b/SignedK1.lean`). -/
+'''
+VE1B = ("open Risch.S2b.E1b Risch.Roots Risch.StructureK Risch.P11b Risch.Exp Risch.QLog Risch.S2\n"
+        "variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]\n"
+        "attribute [local instance] spanToRatInst lvlToRatK genFastRes selfConst")
+K1_DEFS = [  # (file, kw, name, copy name, section variables, pin, original name)
+    ("QLogBasic", "def", "IsK₀LogForm", "IsK₀LogForm_C",
+     "variable {K₀ : Type*} [Field K₀] {k : Type*} [Field k] [Differential k]", "rfl", "Risch.QLog.IsK₀LogForm"),
+    ("K1Spec", "def", "_root_.Risch.PLDQ.K0Log", "PLDQ_K0Log_C",
+     "open Risch.QLog\nvariable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀]", "rfl", "Risch.PLDQ.K0Log"),
+] + [("B1K", kw, n, n.replace(".", "_") + "_C", VE1B, pin, "Risch.S2b.E1b." + n) for kw, n, pin in [
+    ("def", "lvlToRatK", "rfl"), ("def", "OracleCorrectAllK", "rfl"), ("def", "drvsOrcK", "rfl"),
+    ("def", "rdeDynOrcK", "rfl"), ("def", "liDynOrcK", "rfl"), ("def", "RunParamsE.dynOrc", "rfl"),
+    ("inductive", "IntOutK", "ind"), ("def", "integrateWithK", "rfl"), ("def", "selBasisK", "rfl"),
+    ("def", "coordsK", "rfl"), ("def", "compB", "rfl"), ("def", "b1RowsK", "rfl"), ("def", "b1TargetK", "rfl"),
+    ("def", "nthRootCK", "pin"), ("def", "b1CoreK", "rfl"), ("def", "b1AtK", "pin"), ("def", "b1BelowK", "rfl"),
+    ("def", "b1FamK", "rfl"), ("def", "combFamK", "rfl")]] + [
+    ("K1Drv", "def", "DrvQK", "DrvQK_C", VE1B, "rfl", "Risch.S2b.E1b.DrvQK")]
+K1_THMS = ["drvsK_k0log", "nthRootCK_sound", "b1TargetK_some"]
+out.append(K1_COMMENT)
+for f, kw, name, cname, vars, pin, o in K1_DEFS:
+    b = block(src[f], kw, name)
+    b = b.replace(f"{kw} {name}", f"{kw} {cname}", 1)
+    b = "\n".join(l for l in b.split("\n") if not l.startswith("termination_by"))
+    sec = f"D_{cname}"
+    if pin == "ind":
+        p = f"#same_inductive S2bStatements.{cname} {o}"
+    elif pin == "pin":
+        p = f"example : @S2bStatements.{cname} = @{o} := by pin_def S2bStatements.{cname} {o}"
+    else:
+        p = f"example : @S2bStatements.{cname} = @{o} := rfl"
+    out.append(f"\nsection {sec}\n{vline(vars)}{b}\n{p}\nend {sec}\n")
+for name in K1_THMS:
+    s = stmt(sk1, name)
+    sec = f"T_{name}"
+    pf = f"by\n  first | (apply _root_.Risch.S2b.E1b.{name} <;> assumption) | exact _root_.Risch.S2b.E1b.{name}"
+    out.append(f"\nsection {sec}\n{vline(VE1B)}{s} :=\n  {pf}\n"
+               f"example : type_of% @S2bStatements.{name} = type_of% @_root_.Risch.S2b.E1b.{name} := rfl\n"
+               f"#same_binders S2bStatements.{name} Risch.S2b.E1b.{name}\nend {sec}\n")
 out.append("\nend S2bStatements\n")
 OUT = sys.argv[1] if len(sys.argv) > 1 else W + "/Test/S2bStatements.lean"
 open(OUT, "w").write("".join(out))
