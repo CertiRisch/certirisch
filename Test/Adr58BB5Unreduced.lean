@@ -70,6 +70,31 @@ def inp1107 : AlgInput :=
 #guard kind (integrateM2 inp1107) == "notElementary"
 #guard kind (integrateM2 (unred pX inp1107)) == "notElementary"
 
+/-- Rubi 1.3.2 #44, `1/((3 + x)·√(1 + x³))` (the corpus's input, verbatim from the T11 run's table): an
+R-B `notElementary` through a `notPrin` factor. 1107's comes through `solveRest2`, so before this guard
+no test caught B5's mutant (a `notPrin` factor refusing; ADR 0058 part B §11m, lead 2026-12-02). -/
+def inp44 : AlgInput :=
+  ⟨⟨2, [qL [((-(1)) : ℚ), ((-(0)) : ℚ), ((-(0)) : ℚ), ((-(1)) : ℚ)], 0]⟩, [qL [((0) : ℚ)], qL [((1) : ℚ)]],
+    qL [((3) : ℚ), ((1) : ℚ), ((0) : ℚ), ((3) : ℚ), ((1) : ℚ)]⟩
+
+/-- `rbBranch2`'s per-factor outcomes on `red inp` (`none` off the R-B path), as tags. -/
+def rbTags (inp : AlgInput) : Option (List String) :=
+  let J := red inp
+  if h : superM1 J.C = true then
+    match hf : superF J.C with
+    | none => none
+    | some f => some ((List.range (resFactors J).length).map fun i =>
+        match rbAt J h f hf i with | .ok .. => "ok" | .noOrder => "noOrder" | .notPrin => "notPrin")
+  else none
+
+-- the path: factor 0 (degree 2) is `notPrin`, the linear factor `ok`
+#guard rbTags inp44 == some ["notPrin", "ok"]
+#guard rbTags (unred pX inp44) == some ["notPrin", "ok"]
+#guard kind (integrateM2 inp44) == "notElementary"
+#guard kind (integrateM2 (unred pX inp44)) == "notElementary"
+-- control: 145's R-B factors are not `notPrin` (its answer is `integral`)
+#guard rbTags inp145 == some ["ok", "ok"]
+
 /-! ### The other run entry points (standing rule): milestone 1's `integrateM1`, part A's `integrateA`,
 and `integrateM2`'s rational-residue path, each on an unreduced copy of a reduced input. -/
 
