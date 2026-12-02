@@ -218,8 +218,8 @@ theorem Tower.prefix_toNew : ∀ {n : ℕ} (T : Tower n) (j : ℕ) (h : j ≤ n)
     obtain rfl := Nat.le_zero.mp h; rfl
   | n + 1, .snoc T s, j, h => by
     by_cases hj : j = n + 1
-    · subst hj; simp [Risch.Tower.prefix, Tower.prefix, Tower.toNew]
-    · simp only [Tower.toNew, Risch.Tower.prefix, Tower.prefix, hj, dite_false]
+    · subst hj; simp [Risch.Tower.prefix, TowerK.prefix, Tower.prefix, Tower.toNew]
+    · simp only [Tower.toNew, Risch.Tower.prefix, TowerK.prefix, Tower.prefix, hj, dite_false]
       exact Tower.prefix_toNew T j _
 
 /-! ## Negative controls: the bridge distinguishes towers -/

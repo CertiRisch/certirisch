@@ -24,7 +24,7 @@ set_option linter.unusedSectionVars false
 theorem liFromParam_qs {n : ℕ} {Q : Type} (ans : Option (ParamRdeAns (Lvl n) 2 × List Q))
     (r : LIAnswer (Lvl n)) (qs : List Q) (h : liFromParam ans = some (r, qs)) :
     qs = [] ∨ ∃ a, ans = some (a, qs) := by
-  unfold liFromParam at h
+  unfold liFromParam liFromParamK at h
   split at h
   · cases h
   rename_i a qs'

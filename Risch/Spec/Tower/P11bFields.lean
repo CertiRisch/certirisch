@@ -1239,7 +1239,7 @@ theorem stepImpl_int_decides (s : Step n) (hreg : IsRegularTower (T.snoc s)) (a 
             obtain ⟨hx, -⟩ := fillG_some hσc hf
             rcases x with _ | y'
             · simp [rdeRet] at h'
-            · simp only [rdeRet, RdeOutX.sol.injEq] at h'
+            · simp only [rdeRet, RdeOutG.sol.injEq] at h'
               subst h'
               have hx' : T.D y' + rdeCoeff T ((i : Lvl n) * T.D b0 / T.D b0 * b0) [] * y' = g' := hx
               rwa [hc] at hx'

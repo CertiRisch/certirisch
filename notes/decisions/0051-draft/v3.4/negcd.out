@@ -1,0 +1,57 @@
+NegCD.lean = Base.lean + NegCD_body.lean (26 false guards)
+/home/claude/scratch/adr51/v34/NegCD.lean:2443:0: error: Expression
+  kd (rischK₀E PEm (fun {n} => checkTowerS) TX2 lg) == "unknown"
+/home/claude/scratch/adr51/v34/NegCD.lean:2444:0: error: Expression
+  kd (rischK₀E PEs (fun {n} => checkTowerS) TX2 lg) == "integral"
+/home/claude/scratch/adr51/v34/NegCD.lean:2445:0: error: Expression
+  same QX (1 / LvlK.t 1) && kq QX (1 / LvlK.t 1) == "integral"
+/home/claude/scratch/adr51/v34/NegCD.lean:2448:0: error: Expression
+  run eZ == "rel notElementary"
+/home/claude/scratch/adr51/v34/NegCD.lean:2449:0: error: Expression
+  run eS PSn == "rel integral"
+/home/claude/scratch/adr51/v34/NegCD.lean:2450:0: error: Expression
+  run (M2I.ExprK.log X) == "viaP notElementary"
+/home/claude/scratch/adr51/v34/NegCD.lean:2451:0: error: Expression
+  isPowQ 2 2 == true
+/home/claude/scratch/adr51/v34/NegCD.lean:2453:0: error: Expression
+  run eC PSn == "rel notElementary"
+/home/claude/scratch/adr51/v34/NegCD.lean:2454:0: error: Expression
+  run e6 PSn == "rel notElementary"
+/home/claude/scratch/adr51/v34/NegCD.lean:2455:0: error: Expression
+  runF (fun {m n} => forgeP4) e14 != "refused notFree"
+/home/claude/scratch/adr51/v34/NegCD.lean:2456:0: error: Expression
+  RelCert.check (fun {n} => repT) (symVar 0 1) σ2 (LgAbs true) { j := 1, p := 2, ns := [1, 0] } == true
+/home/claude/scratch/adr51/v34/NegCD.lean:2457:0: error: Expression
+  runZ zrForge ce2 != "refused notFree"
+/home/claude/scratch/adr51/v34/NegCD.lean:2458:0: error: Expression
+  List.map runC bc == ["gen integral", "gen integral", "gen integral", "gen integral"]
+/home/claude/scratch/adr51/v34/NegCD.lean:2460:0: error: Expression
+  runP (ptFuel 64) gA == "refused notFree"
+/home/claude/scratch/adr51/v34/NegCD.lean:2461:0: error: Expression
+  runP ptMany eD != "refused notFree"
+/home/claude/scratch/adr51/v34/NegCD.lean:2463:0: error: Expression
+  FQOps.indepAt (fun {n} => repT) (ptC 3) [2] (FQ.fvar 0 0 + 1)
+/home/claude/scratch/adr51/v34/NegCD.lean:2464:0: error: Expression
+  runP ptNone gD == "refused notFree"
+/home/claude/scratch/adr51/v34/NegCD.lean:2465:0: error: Expression
+  runP (ptAt [ptC 5]) gE == "refused notFree"
+/home/claude/scratch/adr51/v34/NegCD.lean:2467:0: error: Expression
+  runP ptNone f140 == "refused notFree"
+/home/claude/scratch/adr51/v34/NegCD.lean:2468:0: error: Expression
+  !freeE (fun {n} => repT) ptMany 0 2 lgF
+/home/claude/scratch/adr51/v34/NegCD.lean:2470:0: error: Expression
+  !decEntry (fun {n} => repT) (ptEnum 0) [2, 4] 3
+/home/claude/scratch/adr51/v34/NegCD.lean:2472:0: error: Expression
+  runP ptNone gE == "refused notFree"
+/home/claude/scratch/adr51/v34/NegCD.lean:2473:0: error: Expression
+  ledLogsFree gF == some (3, false)
+/home/claude/scratch/adr51/v34/NegCD.lean:2474:0: error: Expression
+  runP ptMany gF == "refused notFree"
+/home/claude/scratch/adr51/v34/NegCD.lean:2475:0: error: Expression
+  runC v1a == "notFree"
+/home/claude/scratch/adr51/v34/NegCD.lean:2476:0: error: Expression
+  runP ptNone v3i == "gen notElementary"
+did-not-evaluate errors: 26
+other errors: 0
+177.91 s, peak 4853444 KB
+rc=1

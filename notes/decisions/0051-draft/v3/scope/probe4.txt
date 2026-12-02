@@ -1,0 +1,728 @@
+START log2*x
+log2*x :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=(some 2),abs=false)]
+START log2+x
+log2+x :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=(some 2),abs=false)]
+START log2*1/x
+log2*1/x :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=(some 2),abs=false)]
+START log2+1/x
+log2+1/x :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=(some 2),abs=false)]
+START log2*logx
+log2*logx :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=(some 2),abs=false)]
+START log2+logx
+log2+logx :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=(some 2),abs=false)]
+START log2*log(x^2)
+log2*log(x^2) :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=(some 2),abs=false)]
+START log2+log(x^2)
+log2+log(x^2) :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=(some 2),abs=false)]
+START log2*log(x^2+x)
+log2*log(x^2+x) :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=(some 2),abs=false)]
+START log2+log(x^2+x)
+log2+log(x^2+x) :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=(some 2),abs=false)]
+START log2*e^x
+log2*e^x :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=(some 2),abs=false)]
+START log2+e^x
+log2+e^x :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=(some 2),abs=false)]
+START log2*e^(x^2)
+log2*e^(x^2) :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=(some 2),abs=false)]
+START log2+e^(x^2)
+log2+e^(x^2) :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=(some 2),abs=false)]
+START log2*e^(x/2)
+log2*e^(x/2) :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=(some 2),abs=false)]
+START log2+e^(x/2)
+log2+e^(x/2) :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=(some 2),abs=false)]
+START log2*e^(x+c0)
+log2*e^(x+c0) :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=(some 2),abs=false)]
+START log2+e^(x+c0)
+log2+e^(x+c0) :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=(some 2),abs=false)]
+START log2*e^(x+log2)
+log2*e^(x+log2) :: sfIn=true pA=false pB=false viaP=false W=false desc=false free=true L=[log0(b=(some 2),abs=false)]
+START log2+e^(x+log2)
+log2+e^(x+log2) :: sfIn=true pA=false pB=false viaP=false W=false desc=false free=true L=[log0(b=(some 2),abs=false)]
+START log2*e^(log(x^2)/2)
+log2*e^(log(x^2)/2) :: sfIn=true pA=false pB=false viaP=false W=true desc=false free=false L=[log0(b=(some 2),abs=false), log1(b=(some 1),abs=false), exp2]
+START log2+e^(log(x^2)/2)
+log2+e^(log(x^2)/2) :: sfIn=true pA=false pB=false viaP=false W=true desc=false free=false L=[log0(b=(some 2),abs=false), log1(b=(some 1),abs=false), exp2]
+START log2*e^(log(x^3)/3)
+log2*e^(log(x^3)/3) :: sfIn=true pA=false pB=false viaP=false W=true desc=false free=false L=[log0(b=(some 2),abs=false), log1(b=(some 1),abs=false), exp2]
+START log2+e^(log(x^3)/3)
+log2+e^(log(x^3)/3) :: sfIn=true pA=false pB=false viaP=false W=true desc=false free=false L=[log0(b=(some 2),abs=false), log1(b=(some 1),abs=false), exp2]
+START log2*e^(x)log(x)
+log2*e^(x)log(x) :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=(some 2),abs=false)]
+START log2+e^(x)log(x)
+log2+e^(x)log(x) :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=(some 2),abs=false)]
+START log2*e^(x+c0/2)
+log2*e^(x+c0/2) :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=(some 2),abs=false)]
+START log2+e^(x+c0/2)
+log2+e^(x+c0/2) :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=(some 2),abs=false)]
+START log4*x
+log4*x :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=(some 4),abs=false)]
+START log4+x
+log4+x :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=(some 4),abs=false)]
+START log4*1/x
+log4*1/x :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=(some 4),abs=false)]
+START log4+1/x
+log4+1/x :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=(some 4),abs=false)]
+START log4*logx
+log4*logx :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=(some 4),abs=false)]
+START log4+logx
+log4+logx :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=(some 4),abs=false)]
+START log4*log(x^2)
+log4*log(x^2) :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=(some 4),abs=false)]
+START log4+log(x^2)
+log4+log(x^2) :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=(some 4),abs=false)]
+START log4*log(x^2+x)
+log4*log(x^2+x) :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=(some 4),abs=false)]
+START log4+log(x^2+x)
+log4+log(x^2+x) :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=(some 4),abs=false)]
+START log4*e^x
+log4*e^x :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=(some 4),abs=false)]
+START log4+e^x
+log4+e^x :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=(some 4),abs=false)]
+START log4*e^(x^2)
+log4*e^(x^2) :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=(some 4),abs=false)]
+START log4+e^(x^2)
+log4+e^(x^2) :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=(some 4),abs=false)]
+START log4*e^(x/2)
+log4*e^(x/2) :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=(some 4),abs=false)]
+START log4+e^(x/2)
+log4+e^(x/2) :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=(some 4),abs=false)]
+START log4*e^(x+c0)
+log4*e^(x+c0) :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=(some 4),abs=false)]
+START log4+e^(x+c0)
+log4+e^(x+c0) :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=(some 4),abs=false)]
+START log4*e^(x+log2)
+log4*e^(x+log2) :: sfIn=true pA=false pB=false viaP=false W=false desc=false free=true L=[log0(b=(some 4),abs=false)]
+START log4+e^(x+log2)
+log4+e^(x+log2) :: sfIn=true pA=false pB=false viaP=false W=false desc=false free=true L=[log0(b=(some 4),abs=false)]
+START log4*e^(log(x^2)/2)
+log4*e^(log(x^2)/2) :: sfIn=true pA=false pB=false viaP=false W=true desc=false free=false L=[log0(b=(some 4),abs=false), log1(b=(some 1),abs=false), exp2]
+START log4+e^(log(x^2)/2)
+log4+e^(log(x^2)/2) :: sfIn=true pA=false pB=false viaP=false W=true desc=false free=false L=[log0(b=(some 4),abs=false), log1(b=(some 1),abs=false), exp2]
+START log4*e^(log(x^3)/3)
+log4*e^(log(x^3)/3) :: sfIn=true pA=false pB=false viaP=false W=true desc=false free=false L=[log0(b=(some 4),abs=false), log1(b=(some 1),abs=false), exp2]
+START log4+e^(log(x^3)/3)
+log4+e^(log(x^3)/3) :: sfIn=true pA=false pB=false viaP=false W=true desc=false free=false L=[log0(b=(some 4),abs=false), log1(b=(some 1),abs=false), exp2]
+START log4*e^(x)log(x)
+log4*e^(x)log(x) :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=(some 4),abs=false)]
+START log4+e^(x)log(x)
+log4+e^(x)log(x) :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=(some 4),abs=false)]
+START log4*e^(x+c0/2)
+log4*e^(x+c0/2) :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=(some 4),abs=false)]
+START log4+e^(x+c0/2)
+log4+e^(x+c0/2) :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=(some 4),abs=false)]
+START log1*x
+log1*x :: sfIn=true pA=true pB=false viaP=true W=false desc=true free=true L=[]
+START log1+x
+log1+x :: sfIn=true pA=true pB=false viaP=true W=false desc=true free=true L=[]
+START log1*1/x
+log1*1/x :: sfIn=true pA=true pB=false viaP=true W=false desc=true free=true L=[]
+START log1+1/x
+log1+1/x :: sfIn=true pA=true pB=false viaP=true W=false desc=true free=true L=[]
+START log1*logx
+log1*logx :: sfIn=true pA=true pB=false viaP=true W=false desc=true free=true L=[]
+START log1+logx
+log1+logx :: sfIn=true pA=true pB=false viaP=true W=false desc=true free=true L=[]
+START log1*log(x^2)
+log1*log(x^2) :: sfIn=true pA=true pB=false viaP=true W=false desc=true free=true L=[]
+START log1+log(x^2)
+log1+log(x^2) :: sfIn=true pA=true pB=false viaP=true W=false desc=true free=true L=[]
+START log1*log(x^2+x)
+log1*log(x^2+x) :: sfIn=true pA=true pB=false viaP=true W=false desc=true free=true L=[]
+START log1+log(x^2+x)
+log1+log(x^2+x) :: sfIn=true pA=true pB=false viaP=true W=false desc=true free=true L=[]
+START log1*e^x
+log1*e^x :: sfIn=true pA=true pB=false viaP=true W=false desc=true free=true L=[]
+START log1+e^x
+log1+e^x :: sfIn=true pA=true pB=false viaP=true W=false desc=true free=true L=[]
+START log1*e^(x^2)
+log1*e^(x^2) :: sfIn=true pA=true pB=false viaP=true W=false desc=true free=true L=[]
+START log1+e^(x^2)
+log1+e^(x^2) :: sfIn=true pA=true pB=false viaP=true W=false desc=true free=true L=[]
+START log1*e^(x/2)
+log1*e^(x/2) :: sfIn=true pA=true pB=false viaP=true W=false desc=true free=true L=[]
+START log1+e^(x/2)
+log1+e^(x/2) :: sfIn=true pA=true pB=false viaP=true W=false desc=true free=true L=[]
+START log1*e^(x+c0)
+log1*e^(x+c0) :: sfIn=true pA=true pB=false viaP=true W=false desc=true free=true L=[]
+START log1+e^(x+c0)
+log1+e^(x+c0) :: sfIn=true pA=true pB=false viaP=true W=false desc=true free=true L=[]
+START log1*e^(x+log2)
+log1*e^(x+log2) :: sfIn=true pA=false pB=false viaP=false W=false desc=true free=true L=[log0(b=(some 2),abs=false)]
+START log1+e^(x+log2)
+log1+e^(x+log2) :: sfIn=true pA=false pB=false viaP=false W=false desc=true free=true L=[log0(b=(some 2),abs=false)]
+START log1*e^(log(x^2)/2)
+log1*e^(log(x^2)/2) :: sfIn=true pA=false pB=false viaP=false W=true desc=false free=false L=[log0(b=(some 1),abs=false), exp1]
+START log1+e^(log(x^2)/2)
+log1+e^(log(x^2)/2) :: sfIn=true pA=false pB=false viaP=false W=true desc=false free=false L=[log0(b=(some 1),abs=false), exp1]
+START log1*e^(log(x^3)/3)
+log1*e^(log(x^3)/3) :: sfIn=true pA=false pB=false viaP=false W=true desc=false free=false L=[log0(b=(some 1),abs=false), exp1]
+START log1+e^(log(x^3)/3)
+log1+e^(log(x^3)/3) :: sfIn=true pA=false pB=false viaP=false W=true desc=false free=false L=[log0(b=(some 1),abs=false), exp1]
+START log1*e^(x)log(x)
+log1*e^(x)log(x) :: sfIn=true pA=true pB=false viaP=true W=false desc=true free=true L=[]
+START log1+e^(x)log(x)
+log1+e^(x)log(x) :: sfIn=true pA=true pB=false viaP=true W=false desc=true free=true L=[]
+START log1*e^(x+c0/2)
+log1*e^(x+c0/2) :: sfIn=true pA=true pB=false viaP=true W=false desc=true free=true L=[]
+START log1+e^(x+c0/2)
+log1+e^(x+c0/2) :: sfIn=true pA=true pB=false viaP=true W=false desc=true free=true L=[]
+START log(-1)*x
+log(-1)*x :: sfIn=true pA=true pB=false viaP=false refused:undefined
+START log(-1)+x
+log(-1)+x :: sfIn=true pA=true pB=false viaP=false refused:undefined
+START log(-1)*1/x
+log(-1)*1/x :: sfIn=true pA=true pB=false viaP=false refused:undefined
+START log(-1)+1/x
+log(-1)+1/x :: sfIn=true pA=true pB=false viaP=false refused:undefined
+START log(-1)*logx
+log(-1)*logx :: sfIn=true pA=true pB=false viaP=false refused:undefined
+START log(-1)+logx
+log(-1)+logx :: sfIn=true pA=true pB=false viaP=false refused:undefined
+START log(-1)*log(x^2)
+log(-1)*log(x^2) :: sfIn=true pA=true pB=false viaP=false refused:undefined
+START log(-1)+log(x^2)
+log(-1)+log(x^2) :: sfIn=true pA=true pB=false viaP=false refused:undefined
+START log(-1)*log(x^2+x)
+log(-1)*log(x^2+x) :: sfIn=true pA=true pB=false viaP=false refused:undefined
+START log(-1)+log(x^2+x)
+log(-1)+log(x^2+x) :: sfIn=true pA=true pB=false viaP=false refused:undefined
+START log(-1)*e^x
+log(-1)*e^x :: sfIn=true pA=true pB=false viaP=false refused:undefined
+START log(-1)+e^x
+log(-1)+e^x :: sfIn=true pA=true pB=false viaP=false refused:undefined
+START log(-1)*e^(x^2)
+log(-1)*e^(x^2) :: sfIn=true pA=true pB=false viaP=false refused:undefined
+START log(-1)+e^(x^2)
+log(-1)+e^(x^2) :: sfIn=true pA=true pB=false viaP=false refused:undefined
+START log(-1)*e^(x/2)
+log(-1)*e^(x/2) :: sfIn=true pA=true pB=false viaP=false refused:undefined
+START log(-1)+e^(x/2)
+log(-1)+e^(x/2) :: sfIn=true pA=true pB=false viaP=false refused:undefined
+START log(-1)*e^(x+c0)
+log(-1)*e^(x+c0) :: sfIn=true pA=true pB=false viaP=false refused:undefined
+START log(-1)+e^(x+c0)
+log(-1)+e^(x+c0) :: sfIn=true pA=true pB=false viaP=false refused:undefined
+START log(-1)*e^(x+log2)
+log(-1)*e^(x+log2) :: sfIn=true pA=false pB=false viaP=false refused:undefined
+START log(-1)+e^(x+log2)
+log(-1)+e^(x+log2) :: sfIn=true pA=false pB=false viaP=false refused:undefined
+START log(-1)*e^(log(x^2)/2)
+log(-1)*e^(log(x^2)/2) :: sfIn=true pA=false pB=false viaP=false refused:undefined
+START log(-1)+e^(log(x^2)/2)
+log(-1)+e^(log(x^2)/2) :: sfIn=true pA=false pB=false viaP=false refused:undefined
+START log(-1)*e^(log(x^3)/3)
+log(-1)*e^(log(x^3)/3) :: sfIn=true pA=false pB=false viaP=false refused:undefined
+START log(-1)+e^(log(x^3)/3)
+log(-1)+e^(log(x^3)/3) :: sfIn=true pA=false pB=false viaP=false refused:undefined
+START log(-1)*e^(x)log(x)
+log(-1)*e^(x)log(x) :: sfIn=true pA=true pB=false viaP=false refused:undefined
+START log(-1)+e^(x)log(x)
+log(-1)+e^(x)log(x) :: sfIn=true pA=true pB=false viaP=false refused:undefined
+START log(-1)*e^(x+c0/2)
+log(-1)*e^(x+c0/2) :: sfIn=true pA=true pB=false viaP=false refused:undefined
+START log(-1)+e^(x+c0/2)
+log(-1)+e^(x+c0/2) :: sfIn=true pA=true pB=false viaP=false refused:undefined
+START logc0*x
+logc0*x :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=none,abs=false)]
+START logc0+x
+logc0+x :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=none,abs=false)]
+START logc0*1/x
+logc0*1/x :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=none,abs=false)]
+START logc0+1/x
+logc0+1/x :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=none,abs=false)]
+START logc0*logx
+logc0*logx :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=none,abs=false)]
+START logc0+logx
+logc0+logx :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=none,abs=false)]
+START logc0*log(x^2)
+logc0*log(x^2) :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=none,abs=false)]
+START logc0+log(x^2)
+logc0+log(x^2) :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=none,abs=false)]
+START logc0*log(x^2+x)
+logc0*log(x^2+x) :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=none,abs=false)]
+START logc0+log(x^2+x)
+logc0+log(x^2+x) :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=none,abs=false)]
+START logc0*e^x
+logc0*e^x :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=none,abs=false)]
+START logc0+e^x
+logc0+e^x :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=none,abs=false)]
+START logc0*e^(x^2)
+logc0*e^(x^2) :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=none,abs=false)]
+START logc0+e^(x^2)
+logc0+e^(x^2) :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=none,abs=false)]
+START logc0*e^(x/2)
+logc0*e^(x/2) :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=none,abs=false)]
+START logc0+e^(x/2)
+logc0+e^(x/2) :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=none,abs=false)]
+START logc0*e^(x+c0)
+logc0*e^(x+c0) :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=none,abs=false)]
+START logc0+e^(x+c0)
+logc0+e^(x+c0) :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=none,abs=false)]
+START logc0*e^(x+log2)
+logc0*e^(x+log2) :: sfIn=true pA=false pB=false viaP=false W=false desc=false free=true L=[log0(b=none,abs=false), log1(b=(some 2),abs=false)]
+START logc0+e^(x+log2)
+logc0+e^(x+log2) :: sfIn=true pA=false pB=false viaP=false W=false desc=false free=true L=[log0(b=none,abs=false), log1(b=(some 2),abs=false)]
+START logc0*e^(log(x^2)/2)
+logc0*e^(log(x^2)/2) :: sfIn=true pA=false pB=false viaP=false W=true desc=false free=false L=[log0(b=none,abs=false), log1(b=(some 1),abs=false), exp2]
+START logc0+e^(log(x^2)/2)
+logc0+e^(log(x^2)/2) :: sfIn=true pA=false pB=false viaP=false W=true desc=false free=false L=[log0(b=none,abs=false), log1(b=(some 1),abs=false), exp2]
+START logc0*e^(log(x^3)/3)
+logc0*e^(log(x^3)/3) :: sfIn=true pA=false pB=false viaP=false W=true desc=false free=false L=[log0(b=none,abs=false), log1(b=(some 1),abs=false), exp2]
+START logc0+e^(log(x^3)/3)
+logc0+e^(log(x^3)/3) :: sfIn=true pA=false pB=false viaP=false W=true desc=false free=false L=[log0(b=none,abs=false), log1(b=(some 1),abs=false), exp2]
+START logc0*e^(x)log(x)
+logc0*e^(x)log(x) :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=none,abs=false)]
+START logc0+e^(x)log(x)
+logc0+e^(x)log(x) :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=none,abs=false)]
+START logc0*e^(x+c0/2)
+logc0*e^(x+c0/2) :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=none,abs=false)]
+START logc0+e^(x+c0/2)
+logc0+e^(x+c0/2) :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=none,abs=false)]
+START log(2c0)*x
+log(2c0)*x :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=none,abs=false)]
+START log(2c0)+x
+log(2c0)+x :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=none,abs=false)]
+START log(2c0)*1/x
+log(2c0)*1/x :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=none,abs=false)]
+START log(2c0)+1/x
+log(2c0)+1/x :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=none,abs=false)]
+START log(2c0)*logx
+log(2c0)*logx :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=none,abs=false)]
+START log(2c0)+logx
+log(2c0)+logx :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=none,abs=false)]
+START log(2c0)*log(x^2)
+log(2c0)*log(x^2) :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=none,abs=false)]
+START log(2c0)+log(x^2)
+log(2c0)+log(x^2) :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=none,abs=false)]
+START log(2c0)*log(x^2+x)
+log(2c0)*log(x^2+x) :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=none,abs=false)]
+START log(2c0)+log(x^2+x)
+log(2c0)+log(x^2+x) :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=none,abs=false)]
+START log(2c0)*e^x
+log(2c0)*e^x :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=none,abs=false)]
+START log(2c0)+e^x
+log(2c0)+e^x :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=none,abs=false)]
+START log(2c0)*e^(x^2)
+log(2c0)*e^(x^2) :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=none,abs=false)]
+START log(2c0)+e^(x^2)
+log(2c0)+e^(x^2) :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=none,abs=false)]
+START log(2c0)*e^(x/2)
+log(2c0)*e^(x/2) :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=none,abs=false)]
+START log(2c0)+e^(x/2)
+log(2c0)+e^(x/2) :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=none,abs=false)]
+START log(2c0)*e^(x+c0)
+log(2c0)*e^(x+c0) :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=none,abs=false)]
+START log(2c0)+e^(x+c0)
+log(2c0)+e^(x+c0) :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=none,abs=false)]
+START log(2c0)*e^(x+log2)
+log(2c0)*e^(x+log2) :: sfIn=true pA=false pB=false viaP=false W=false desc=false free=true L=[log0(b=none,abs=false), log1(b=(some 2),abs=false)]
+START log(2c0)+e^(x+log2)
+log(2c0)+e^(x+log2) :: sfIn=true pA=false pB=false viaP=false W=false desc=false free=true L=[log0(b=none,abs=false), log1(b=(some 2),abs=false)]
+START log(2c0)*e^(log(x^2)/2)
+log(2c0)*e^(log(x^2)/2) :: sfIn=true pA=false pB=false viaP=false W=true desc=false free=false L=[log0(b=none,abs=false), log1(b=(some 1),abs=false), exp2]
+START log(2c0)+e^(log(x^2)/2)
+log(2c0)+e^(log(x^2)/2) :: sfIn=true pA=false pB=false viaP=false W=true desc=false free=false L=[log0(b=none,abs=false), log1(b=(some 1),abs=false), exp2]
+START log(2c0)*e^(log(x^3)/3)
+log(2c0)*e^(log(x^3)/3) :: sfIn=true pA=false pB=false viaP=false W=true desc=false free=false L=[log0(b=none,abs=false), log1(b=(some 1),abs=false), exp2]
+START log(2c0)+e^(log(x^3)/3)
+log(2c0)+e^(log(x^3)/3) :: sfIn=true pA=false pB=false viaP=false W=true desc=false free=false L=[log0(b=none,abs=false), log1(b=(some 1),abs=false), exp2]
+START log(2c0)*e^(x)log(x)
+log(2c0)*e^(x)log(x) :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=none,abs=false)]
+START log(2c0)+e^(x)log(x)
+log(2c0)+e^(x)log(x) :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=none,abs=false)]
+START log(2c0)*e^(x+c0/2)
+log(2c0)*e^(x+c0/2) :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=none,abs=false)]
+START log(2c0)+e^(x+c0/2)
+log(2c0)+e^(x+c0/2) :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=none,abs=false)]
+START log(c0+1)*x
+log(c0+1)*x :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=none,abs=false)]
+START log(c0+1)+x
+log(c0+1)+x :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=none,abs=false)]
+START log(c0+1)*1/x
+log(c0+1)*1/x :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=none,abs=false)]
+START log(c0+1)+1/x
+log(c0+1)+1/x :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=none,abs=false)]
+START log(c0+1)*logx
+log(c0+1)*logx :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=none,abs=false)]
+START log(c0+1)+logx
+log(c0+1)+logx :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=none,abs=false)]
+START log(c0+1)*log(x^2)
+log(c0+1)*log(x^2) :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=none,abs=false)]
+START log(c0+1)+log(x^2)
+log(c0+1)+log(x^2) :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=none,abs=false)]
+START log(c0+1)*log(x^2+x)
+log(c0+1)*log(x^2+x) :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=none,abs=false)]
+START log(c0+1)+log(x^2+x)
+log(c0+1)+log(x^2+x) :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=none,abs=false)]
+START log(c0+1)*e^x
+log(c0+1)*e^x :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=none,abs=false)]
+START log(c0+1)+e^x
+log(c0+1)+e^x :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=none,abs=false)]
+START log(c0+1)*e^(x^2)
+log(c0+1)*e^(x^2) :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=none,abs=false)]
+START log(c0+1)+e^(x^2)
+log(c0+1)+e^(x^2) :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=none,abs=false)]
+START log(c0+1)*e^(x/2)
+log(c0+1)*e^(x/2) :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=none,abs=false)]
+START log(c0+1)+e^(x/2)
+log(c0+1)+e^(x/2) :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=none,abs=false)]
+START log(c0+1)*e^(x+c0)
+log(c0+1)*e^(x+c0) :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=none,abs=false)]
+START log(c0+1)+e^(x+c0)
+log(c0+1)+e^(x+c0) :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=none,abs=false)]
+START log(c0+1)*e^(x+log2)
+log(c0+1)*e^(x+log2) :: sfIn=true pA=false pB=false viaP=false W=false desc=false free=false L=[log0(b=none,abs=false), log1(b=(some 2),abs=false)]
+START log(c0+1)+e^(x+log2)
+log(c0+1)+e^(x+log2) :: sfIn=true pA=false pB=false viaP=false W=false desc=false free=false L=[log0(b=none,abs=false), log1(b=(some 2),abs=false)]
+START log(c0+1)*e^(log(x^2)/2)
+log(c0+1)*e^(log(x^2)/2) :: sfIn=true pA=false pB=false viaP=false W=true desc=false free=false L=[log0(b=none,abs=false), log1(b=(some 1),abs=false), exp2]
+START log(c0+1)+e^(log(x^2)/2)
+log(c0+1)+e^(log(x^2)/2) :: sfIn=true pA=false pB=false viaP=false W=true desc=false free=false L=[log0(b=none,abs=false), log1(b=(some 1),abs=false), exp2]
+START log(c0+1)*e^(log(x^3)/3)
+log(c0+1)*e^(log(x^3)/3) :: sfIn=true pA=false pB=false viaP=false W=true desc=false free=false L=[log0(b=none,abs=false), log1(b=(some 1),abs=false), exp2]
+START log(c0+1)+e^(log(x^3)/3)
+log(c0+1)+e^(log(x^3)/3) :: sfIn=true pA=false pB=false viaP=false W=true desc=false free=false L=[log0(b=none,abs=false), log1(b=(some 1),abs=false), exp2]
+START log(c0+1)*e^(x)log(x)
+log(c0+1)*e^(x)log(x) :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=none,abs=false)]
+START log(c0+1)+e^(x)log(x)
+log(c0+1)+e^(x)log(x) :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=none,abs=false)]
+START log(c0+1)*e^(x+c0/2)
+log(c0+1)*e^(x+c0/2) :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=none,abs=false)]
+START log(c0+1)+e^(x+c0/2)
+log(c0+1)+e^(x+c0/2) :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=none,abs=false)]
+START e^1*x
+e^1*x :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^1+x
+e^1+x :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^1*1/x
+e^1*1/x :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^1+1/x
+e^1+1/x :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^1*logx
+e^1*logx :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^1+logx
+e^1+logx :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^1*log(x^2)
+e^1*log(x^2) :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^1+log(x^2)
+e^1+log(x^2) :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^1*log(x^2+x)
+e^1*log(x^2+x) :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^1+log(x^2+x)
+e^1+log(x^2+x) :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^1*e^x
+e^1*e^x :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^1+e^x
+e^1+e^x :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^1*e^(x^2)
+e^1*e^(x^2) :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^1+e^(x^2)
+e^1+e^(x^2) :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^1*e^(x/2)
+e^1*e^(x/2) :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^1+e^(x/2)
+e^1+e^(x/2) :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^1*e^(x+c0)
+e^1*e^(x+c0) :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^1+e^(x+c0)
+e^1+e^(x+c0) :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^1*e^(x+log2)
+e^1*e^(x+log2) :: sfIn=true pA=false pB=false viaP=false W=false desc=false free=true L=[exp0, log1(b=(some 2),abs=false)]
+START e^1+e^(x+log2)
+e^1+e^(x+log2) :: sfIn=true pA=false pB=false viaP=false W=false desc=false free=true L=[exp0, log1(b=(some 2),abs=false)]
+START e^1*e^(log(x^2)/2)
+e^1*e^(log(x^2)/2) :: sfIn=true pA=false pB=false viaP=false W=true desc=false free=false L=[exp0, log1(b=(some 1),abs=false), exp2]
+START e^1+e^(log(x^2)/2)
+e^1+e^(log(x^2)/2) :: sfIn=true pA=false pB=false viaP=false W=true desc=false free=false L=[exp0, log1(b=(some 1),abs=false), exp2]
+START e^1*e^(log(x^3)/3)
+e^1*e^(log(x^3)/3) :: sfIn=true pA=false pB=false viaP=false W=true desc=false free=false L=[exp0, log1(b=(some 1),abs=false), exp2]
+START e^1+e^(log(x^3)/3)
+e^1+e^(log(x^3)/3) :: sfIn=true pA=false pB=false viaP=false W=true desc=false free=false L=[exp0, log1(b=(some 1),abs=false), exp2]
+START e^1*e^(x)log(x)
+e^1*e^(x)log(x) :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^1+e^(x)log(x)
+e^1+e^(x)log(x) :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^1*e^(x+c0/2)
+e^1*e^(x+c0/2) :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^1+e^(x+c0/2)
+e^1+e^(x+c0/2) :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^(1/2)*x
+e^(1/2)*x :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^(1/2)+x
+e^(1/2)+x :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^(1/2)*1/x
+e^(1/2)*1/x :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^(1/2)+1/x
+e^(1/2)+1/x :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^(1/2)*logx
+e^(1/2)*logx :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^(1/2)+logx
+e^(1/2)+logx :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^(1/2)*log(x^2)
+e^(1/2)*log(x^2) :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^(1/2)+log(x^2)
+e^(1/2)+log(x^2) :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^(1/2)*log(x^2+x)
+e^(1/2)*log(x^2+x) :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^(1/2)+log(x^2+x)
+e^(1/2)+log(x^2+x) :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^(1/2)*e^x
+e^(1/2)*e^x :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^(1/2)+e^x
+e^(1/2)+e^x :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^(1/2)*e^(x^2)
+e^(1/2)*e^(x^2) :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^(1/2)+e^(x^2)
+e^(1/2)+e^(x^2) :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^(1/2)*e^(x/2)
+e^(1/2)*e^(x/2) :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^(1/2)+e^(x/2)
+e^(1/2)+e^(x/2) :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^(1/2)*e^(x+c0)
+e^(1/2)*e^(x+c0) :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^(1/2)+e^(x+c0)
+e^(1/2)+e^(x+c0) :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^(1/2)*e^(x+log2)
+e^(1/2)*e^(x+log2) :: sfIn=true pA=false pB=false viaP=false W=false desc=false free=true L=[exp0, log1(b=(some 2),abs=false)]
+START e^(1/2)+e^(x+log2)
+e^(1/2)+e^(x+log2) :: sfIn=true pA=false pB=false viaP=false W=false desc=false free=true L=[exp0, log1(b=(some 2),abs=false)]
+START e^(1/2)*e^(log(x^2)/2)
+e^(1/2)*e^(log(x^2)/2) :: sfIn=true pA=false pB=false viaP=false W=true desc=false free=false L=[exp0, log1(b=(some 1),abs=false), exp2]
+START e^(1/2)+e^(log(x^2)/2)
+e^(1/2)+e^(log(x^2)/2) :: sfIn=true pA=false pB=false viaP=false W=true desc=false free=false L=[exp0, log1(b=(some 1),abs=false), exp2]
+START e^(1/2)*e^(log(x^3)/3)
+e^(1/2)*e^(log(x^3)/3) :: sfIn=true pA=false pB=false viaP=false W=true desc=false free=false L=[exp0, log1(b=(some 1),abs=false), exp2]
+START e^(1/2)+e^(log(x^3)/3)
+e^(1/2)+e^(log(x^3)/3) :: sfIn=true pA=false pB=false viaP=false W=true desc=false free=false L=[exp0, log1(b=(some 1),abs=false), exp2]
+START e^(1/2)*e^(x)log(x)
+e^(1/2)*e^(x)log(x) :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^(1/2)+e^(x)log(x)
+e^(1/2)+e^(x)log(x) :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^(1/2)*e^(x+c0/2)
+e^(1/2)*e^(x+c0/2) :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^(1/2)+e^(x+c0/2)
+e^(1/2)+e^(x+c0/2) :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^0*x
+e^0*x :: sfIn=true pA=true pB=true viaP=true W=false desc=true free=true L=[]
+START e^0+x
+e^0+x :: sfIn=true pA=true pB=true viaP=true W=false desc=true free=true L=[]
+START e^0*1/x
+e^0*1/x :: sfIn=true pA=true pB=true viaP=true W=false desc=true free=true L=[]
+START e^0+1/x
+e^0+1/x :: sfIn=true pA=true pB=true viaP=true W=false desc=true free=true L=[]
+START e^0*logx
+e^0*logx :: sfIn=true pA=true pB=true viaP=true W=false desc=true free=true L=[]
+START e^0+logx
+e^0+logx :: sfIn=true pA=true pB=true viaP=true W=false desc=true free=true L=[]
+START e^0*log(x^2)
+e^0*log(x^2) :: sfIn=true pA=true pB=true viaP=true W=false desc=true free=true L=[]
+START e^0+log(x^2)
+e^0+log(x^2) :: sfIn=true pA=true pB=true viaP=true W=false desc=true free=true L=[]
+START e^0*log(x^2+x)
+e^0*log(x^2+x) :: sfIn=true pA=true pB=true viaP=true W=false desc=true free=true L=[]
+START e^0+log(x^2+x)
+e^0+log(x^2+x) :: sfIn=true pA=true pB=true viaP=true W=false desc=true free=true L=[]
+START e^0*e^x
+e^0*e^x :: sfIn=true pA=true pB=true viaP=true W=false desc=true free=true L=[]
+START e^0+e^x
+e^0+e^x :: sfIn=true pA=true pB=true viaP=true W=false desc=true free=true L=[]
+START e^0*e^(x^2)
+e^0*e^(x^2) :: sfIn=true pA=true pB=true viaP=true W=false desc=true free=true L=[]
+START e^0+e^(x^2)
+e^0+e^(x^2) :: sfIn=true pA=true pB=true viaP=true W=false desc=true free=true L=[]
+START e^0*e^(x/2)
+e^0*e^(x/2) :: sfIn=true pA=true pB=true viaP=true W=false desc=true free=true L=[]
+START e^0+e^(x/2)
+e^0+e^(x/2) :: sfIn=true pA=true pB=true viaP=true W=false desc=true free=true L=[]
+START e^0*e^(x+c0)
+e^0*e^(x+c0) :: sfIn=true pA=true pB=true viaP=true W=false desc=true free=true L=[]
+START e^0+e^(x+c0)
+e^0+e^(x+c0) :: sfIn=true pA=true pB=true viaP=true W=false desc=true free=true L=[]
+START e^0*e^(x+log2)
+e^0*e^(x+log2) :: sfIn=true pA=false pB=false viaP=false W=false desc=true free=true L=[log0(b=(some 2),abs=false)]
+START e^0+e^(x+log2)
+e^0+e^(x+log2) :: sfIn=true pA=false pB=false viaP=false W=false desc=true free=true L=[log0(b=(some 2),abs=false)]
+START e^0*e^(log(x^2)/2)
+e^0*e^(log(x^2)/2) :: sfIn=true pA=false pB=false viaP=false W=true desc=false free=false L=[log0(b=(some 1),abs=false), exp1]
+START e^0+e^(log(x^2)/2)
+e^0+e^(log(x^2)/2) :: sfIn=true pA=false pB=false viaP=false W=true desc=false free=false L=[log0(b=(some 1),abs=false), exp1]
+START e^0*e^(log(x^3)/3)
+e^0*e^(log(x^3)/3) :: sfIn=true pA=false pB=false viaP=false W=true desc=false free=false L=[log0(b=(some 1),abs=false), exp1]
+START e^0+e^(log(x^3)/3)
+e^0+e^(log(x^3)/3) :: sfIn=true pA=false pB=false viaP=false W=true desc=false free=false L=[log0(b=(some 1),abs=false), exp1]
+START e^0*e^(x)log(x)
+e^0*e^(x)log(x) :: sfIn=true pA=true pB=true viaP=true W=false desc=true free=true L=[]
+START e^0+e^(x)log(x)
+e^0+e^(x)log(x) :: sfIn=true pA=true pB=true viaP=true W=false desc=true free=true L=[]
+START e^0*e^(x+c0/2)
+e^0*e^(x+c0/2) :: sfIn=true pA=true pB=true viaP=true W=false desc=true free=true L=[]
+START e^0+e^(x+c0/2)
+e^0+e^(x+c0/2) :: sfIn=true pA=true pB=true viaP=true W=false desc=true free=true L=[]
+START e^c0*x
+e^c0*x :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^c0+x
+e^c0+x :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^c0*1/x
+e^c0*1/x :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^c0+1/x
+e^c0+1/x :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^c0*logx
+e^c0*logx :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^c0+logx
+e^c0+logx :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^c0*log(x^2)
+e^c0*log(x^2) :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^c0+log(x^2)
+e^c0+log(x^2) :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^c0*log(x^2+x)
+e^c0*log(x^2+x) :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^c0+log(x^2+x)
+e^c0+log(x^2+x) :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^c0*e^x
+e^c0*e^x :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^c0+e^x
+e^c0+e^x :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^c0*e^(x^2)
+e^c0*e^(x^2) :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^c0+e^(x^2)
+e^c0+e^(x^2) :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^c0*e^(x/2)
+e^c0*e^(x/2) :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^c0+e^(x/2)
+e^c0+e^(x/2) :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^c0*e^(x+c0)
+e^c0*e^(x+c0) :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^c0+e^(x+c0)
+e^c0+e^(x+c0) :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^c0*e^(x+log2)
+e^c0*e^(x+log2) :: sfIn=true pA=false pB=false viaP=false W=false desc=false free=true L=[exp0, log1(b=(some 2),abs=false)]
+START e^c0+e^(x+log2)
+e^c0+e^(x+log2) :: sfIn=true pA=false pB=false viaP=false W=false desc=false free=true L=[exp0, log1(b=(some 2),abs=false)]
+START e^c0*e^(log(x^2)/2)
+e^c0*e^(log(x^2)/2) :: sfIn=true pA=false pB=false viaP=false W=true desc=false free=false L=[exp0, log1(b=(some 1),abs=false), exp2]
+START e^c0+e^(log(x^2)/2)
+e^c0+e^(log(x^2)/2) :: sfIn=true pA=false pB=false viaP=false W=true desc=false free=false L=[exp0, log1(b=(some 1),abs=false), exp2]
+START e^c0*e^(log(x^3)/3)
+e^c0*e^(log(x^3)/3) :: sfIn=true pA=false pB=false viaP=false W=true desc=false free=false L=[exp0, log1(b=(some 1),abs=false), exp2]
+START e^c0+e^(log(x^3)/3)
+e^c0+e^(log(x^3)/3) :: sfIn=true pA=false pB=false viaP=false W=true desc=false free=false L=[exp0, log1(b=(some 1),abs=false), exp2]
+START e^c0*e^(x)log(x)
+e^c0*e^(x)log(x) :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^c0+e^(x)log(x)
+e^c0+e^(x)log(x) :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^c0*e^(x+c0/2)
+e^c0*e^(x+c0/2) :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^c0+e^(x+c0/2)
+e^c0+e^(x+c0/2) :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^(c0/2)*x
+e^(c0/2)*x :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^(c0/2)+x
+e^(c0/2)+x :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^(c0/2)*1/x
+e^(c0/2)*1/x :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^(c0/2)+1/x
+e^(c0/2)+1/x :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^(c0/2)*logx
+e^(c0/2)*logx :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^(c0/2)+logx
+e^(c0/2)+logx :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^(c0/2)*log(x^2)
+e^(c0/2)*log(x^2) :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^(c0/2)+log(x^2)
+e^(c0/2)+log(x^2) :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^(c0/2)*log(x^2+x)
+e^(c0/2)*log(x^2+x) :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^(c0/2)+log(x^2+x)
+e^(c0/2)+log(x^2+x) :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^(c0/2)*e^x
+e^(c0/2)*e^x :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^(c0/2)+e^x
+e^(c0/2)+e^x :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^(c0/2)*e^(x^2)
+e^(c0/2)*e^(x^2) :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^(c0/2)+e^(x^2)
+e^(c0/2)+e^(x^2) :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^(c0/2)*e^(x/2)
+e^(c0/2)*e^(x/2) :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^(c0/2)+e^(x/2)
+e^(c0/2)+e^(x/2) :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^(c0/2)*e^(x+c0)
+e^(c0/2)*e^(x+c0) :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^(c0/2)+e^(x+c0)
+e^(c0/2)+e^(x+c0) :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^(c0/2)*e^(x+log2)
+e^(c0/2)*e^(x+log2) :: sfIn=true pA=false pB=false viaP=false W=false desc=false free=true L=[exp0, log1(b=(some 2),abs=false)]
+START e^(c0/2)+e^(x+log2)
+e^(c0/2)+e^(x+log2) :: sfIn=true pA=false pB=false viaP=false W=false desc=false free=true L=[exp0, log1(b=(some 2),abs=false)]
+START e^(c0/2)*e^(log(x^2)/2)
+e^(c0/2)*e^(log(x^2)/2) :: sfIn=true pA=false pB=false viaP=false W=true desc=false free=false L=[exp0, log1(b=(some 1),abs=false), exp2]
+START e^(c0/2)+e^(log(x^2)/2)
+e^(c0/2)+e^(log(x^2)/2) :: sfIn=true pA=false pB=false viaP=false W=true desc=false free=false L=[exp0, log1(b=(some 1),abs=false), exp2]
+START e^(c0/2)*e^(log(x^3)/3)
+e^(c0/2)*e^(log(x^3)/3) :: sfIn=true pA=false pB=false viaP=false W=true desc=false free=false L=[exp0, log1(b=(some 1),abs=false), exp2]
+START e^(c0/2)+e^(log(x^3)/3)
+e^(c0/2)+e^(log(x^3)/3) :: sfIn=true pA=false pB=false viaP=false W=true desc=false free=false L=[exp0, log1(b=(some 1),abs=false), exp2]
+START e^(c0/2)*e^(x)log(x)
+e^(c0/2)*e^(x)log(x) :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^(c0/2)+e^(x)log(x)
+e^(c0/2)+e^(x)log(x) :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^(c0/2)*e^(x+c0/2)
+e^(c0/2)*e^(x+c0/2) :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^(c0/2)+e^(x+c0/2)
+e^(c0/2)+e^(x+c0/2) :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START e^(log2/2)*x
+e^(log2/2)*x :: sfIn=true pA=false pB=false viaP=false W=false desc=false free=false L=[log0(b=(some 2),abs=false), exp1]
+START e^(log2/2)+x
+e^(log2/2)+x :: sfIn=true pA=false pB=false viaP=false W=false desc=false free=false L=[log0(b=(some 2),abs=false), exp1]
+START e^(log2/2)*1/x
+e^(log2/2)*1/x :: sfIn=true pA=false pB=false viaP=false W=false desc=false free=false L=[log0(b=(some 2),abs=false), exp1]
+START e^(log2/2)+1/x
+e^(log2/2)+1/x :: sfIn=true pA=false pB=false viaP=false W=false desc=false free=false L=[log0(b=(some 2),abs=false), exp1]
+START e^(log2/2)*logx
+e^(log2/2)*logx :: sfIn=true pA=false pB=false viaP=false W=false desc=false free=false L=[log0(b=(some 2),abs=false), exp1]
+START e^(log2/2)+logx
+e^(log2/2)+logx :: sfIn=true pA=false pB=false viaP=false W=false desc=false free=false L=[log0(b=(some 2),abs=false), exp1]
+START e^(log2/2)*log(x^2)
+e^(log2/2)*log(x^2) :: sfIn=true pA=false pB=false viaP=false W=false desc=false free=false L=[log0(b=(some 2),abs=false), exp1]
+START e^(log2/2)+log(x^2)
+e^(log2/2)+log(x^2) :: sfIn=true pA=false pB=false viaP=false W=false desc=false free=false L=[log0(b=(some 2),abs=false), exp1]
+START e^(log2/2)*log(x^2+x)
+e^(log2/2)*log(x^2+x) :: sfIn=true pA=false pB=false viaP=false W=false desc=false free=false L=[log0(b=(some 2),abs=false), exp1]
+START e^(log2/2)+log(x^2+x)
+e^(log2/2)+log(x^2+x) :: sfIn=true pA=false pB=false viaP=false W=false desc=false free=false L=[log0(b=(some 2),abs=false), exp1]
+START e^(log2/2)*e^x
+e^(log2/2)*e^x :: sfIn=true pA=false pB=false viaP=false W=false desc=false free=false L=[log0(b=(some 2),abs=false), exp1]
+START e^(log2/2)+e^x
+e^(log2/2)+e^x :: sfIn=true pA=false pB=false viaP=false W=false desc=false free=false L=[log0(b=(some 2),abs=false), exp1]
+START e^(log2/2)*e^(x^2)
+e^(log2/2)*e^(x^2) :: sfIn=true pA=false pB=false viaP=false W=false desc=false free=false L=[log0(b=(some 2),abs=false), exp1]
+START e^(log2/2)+e^(x^2)
+e^(log2/2)+e^(x^2) :: sfIn=true pA=false pB=false viaP=false W=false desc=false free=false L=[log0(b=(some 2),abs=false), exp1]
+START e^(log2/2)*e^(x/2)
+e^(log2/2)*e^(x/2) :: sfIn=true pA=false pB=false viaP=false W=false desc=false free=false L=[log0(b=(some 2),abs=false), exp1]
+START e^(log2/2)+e^(x/2)
+e^(log2/2)+e^(x/2) :: sfIn=true pA=false pB=false viaP=false W=false desc=false free=false L=[log0(b=(some 2),abs=false), exp1]
+START e^(log2/2)*e^(x+c0)
+e^(log2/2)*e^(x+c0) :: sfIn=true pA=false pB=false viaP=false W=false desc=false free=false L=[log0(b=(some 2),abs=false), exp1]
+START e^(log2/2)+e^(x+c0)
+e^(log2/2)+e^(x+c0) :: sfIn=true pA=false pB=false viaP=false W=false desc=false free=false L=[log0(b=(some 2),abs=false), exp1]
+START e^(log2/2)*e^(x+log2)
+e^(log2/2)*e^(x+log2) :: sfIn=true pA=false pB=false viaP=false W=false desc=false free=false L=[log0(b=(some 2),abs=false), exp1]
+START e^(log2/2)+e^(x+log2)
+e^(log2/2)+e^(x+log2) :: sfIn=true pA=false pB=false viaP=false W=false desc=false free=false L=[log0(b=(some 2),abs=false), exp1]
+START e^(log2/2)*e^(log(x^2)/2)
+e^(log2/2)*e^(log(x^2)/2) :: sfIn=true pA=false pB=false viaP=false W=true desc=false free=false L=[log0(b=(some 2),abs=false), exp1, log2(b=(some 1),abs=false), exp3]
+START e^(log2/2)+e^(log(x^2)/2)
+e^(log2/2)+e^(log(x^2)/2) :: sfIn=true pA=false pB=false viaP=false W=true desc=false free=false L=[log0(b=(some 2),abs=false), exp1, log2(b=(some 1),abs=false), exp3]
+START e^(log2/2)*e^(log(x^3)/3)
+e^(log2/2)*e^(log(x^3)/3) :: sfIn=true pA=false pB=false viaP=false W=true desc=false free=false L=[log0(b=(some 2),abs=false), exp1, log2(b=(some 1),abs=false), exp3]
+START e^(log2/2)+e^(log(x^3)/3)
+e^(log2/2)+e^(log(x^3)/3) :: sfIn=true pA=false pB=false viaP=false W=true desc=false free=false L=[log0(b=(some 2),abs=false), exp1, log2(b=(some 1),abs=false), exp3]
+START e^(log2/2)*e^(x)log(x)
+e^(log2/2)*e^(x)log(x) :: sfIn=true pA=false pB=false viaP=false W=false desc=false free=false L=[log0(b=(some 2),abs=false), exp1]
+START e^(log2/2)+e^(x)log(x)
+e^(log2/2)+e^(x)log(x) :: sfIn=true pA=false pB=false viaP=false W=false desc=false free=false L=[log0(b=(some 2),abs=false), exp1]
+START e^(log2/2)*e^(x+c0/2)
+e^(log2/2)*e^(x+c0/2) :: sfIn=true pA=false pB=false viaP=false W=false desc=false free=false L=[log0(b=(some 2),abs=false), exp1]
+START e^(log2/2)+e^(x+c0/2)
+e^(log2/2)+e^(x+c0/2) :: sfIn=true pA=false pB=false viaP=false W=false desc=false free=false L=[log0(b=(some 2),abs=false), exp1]

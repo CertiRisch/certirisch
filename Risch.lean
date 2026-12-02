@@ -1302,6 +1302,21 @@ import Risch.AlgC.M2.RB.RemTerm
 import Risch.AlgC.M2.RB.RemBlocks
 import Risch.AlgC.M2.RB.RemReduce
 import Risch.AlgC.M2.RB.SupportNKMono
+import Risch.S2b.Int
+import Risch.S2b.ExecPins
+import Risch.S2b.Run
+import Risch.S2b.OfQ
+import Risch.S2b.Ops
+import Risch.S2b.Log
+import Risch.S2b.Total
+import Risch.S2b.Sound
+import Risch.S2b.OfQSound
+import Risch.S2b.ExpStageK
+import Risch.S2b.OpsCore
+import Risch.S2b.PosIntRoots
+import Risch.S2b.WeakNormK
+import Risch.S2b.LiNonLog
+import Risch.S2b.B1System
 
 /-!
 # Risch: a verified integration procedure

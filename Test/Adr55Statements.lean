@@ -2328,7 +2328,7 @@ example : @Adr55Check.Interface.FQOps.multB_C = @Risch.TB.FQOps.multB := by pin_
 `none` unless every rational is reconstructed exactly from its vector. -/
 def expVecs_C (qs : List ℚ) : Option (List (LvlK ℚ 0)) :=
   let ns := qs.flatMap fun q => [q.num.natAbs, q.den]
-  let ps := cbase (8 * ns.length * ns.length + 8) ns
+  let ps := cbase (Nat.log 2 ns.prod + 1) ns
   let e (f n : ℕ) : ℕ := multB (Nat.log 2 n + 1) f n
   let ok := qs.all fun q =>
     (ps.map fun f => f ^ e f q.num.natAbs).prod = q.num.natAbs ∧
@@ -2370,6 +2370,33 @@ def relAt_C (rep : FQRep) {k : ℕ} (pt : ℕ → ℚ) (bs : List (FQ k)) (κ : 
     pure (N, m) else none
 
 example : @Adr55Check.Interface.FQOps.relAt_C = @Risch.TB.FQOps.relAt := by pin_def Adr55Check.Interface.FQOps.relAt_C Risch.TB.FQOps.relAt
+-- amendment S (ADR 0055 amendment S, from ADR 0051 v3.8): the searched point
+/-- `ℕ → ℤ`, onto: `0, −1, 1, −2, 2, …` (amendment S, ADR 0051 v3.8). -/
+def zz_C (n : ℕ) : ℚ := if n % 2 = 0 then ((n / 2 : ℕ) : ℚ) else -(((n + 1) / 2 : ℕ) : ℚ)
+
+example : @Adr55Check.Interface.FQOps.zz_C = @Risch.TB.FQOps.zz := by pin_def Adr55Check.Interface.FQOps.zz_C Risch.TB.FQOps.zz
+/-- The `i`-th component of `n` under iterated `Nat.unpair`. -/
+def ptComp_C : ℕ → ℕ → ℕ
+  | n, 0 => n.unpair.1
+  | n, i + 1 => ptComp n.unpair.2 i
+
+example : @Adr55Check.Interface.FQOps.ptComp_C = @Risch.TB.FQOps.ptComp := by pin_def Adr55Check.Interface.FQOps.ptComp_C Risch.TB.FQOps.ptComp
+def ptEnum_C (n : ℕ) : ℕ → ℚ := fun i => zz (ptComp n i)
+
+example : @Adr55Check.Interface.FQOps.ptEnum_C = @Risch.TB.FQOps.ptEnum := by pin_def Adr55Check.Interface.FQOps.ptEnum_C Risch.TB.FQOps.ptEnum
+def searchFuel_C : ℕ := 64
+
+example : @Adr55Check.Interface.FQOps.searchFuel_C = @Risch.TB.FQOps.searchFuel := by pin_def Adr55Check.Interface.FQOps.searchFuel_C Risch.TB.FQOps.searchFuel
+def searchPt_C (rep : FQRep) {k : ℕ} (bs : List (FQ k)) (κ : FQ k) : Option (ℕ → ℚ) :=
+  (List.range searchFuel).findSome? fun n =>
+    if indepAt rep (ptEnum n) bs κ || (relAt rep (ptEnum n) bs κ).isSome then some (ptEnum n)
+    else none
+
+example : @Adr55Check.Interface.FQOps.searchPt_C = @Risch.TB.FQOps.searchPt := by pin_def Adr55Check.Interface.FQOps.searchPt_C Risch.TB.FQOps.searchPt
+def pointsFor_C (rep : FQRep) {k : ℕ} (bs : List (FQ k)) (κ : FQ k) : List (ℕ → ℚ) :=
+  points ++ (searchPt rep bs κ).toList
+
+example : @Adr55Check.Interface.FQOps.pointsFor_C = @Risch.TB.FQOps.pointsFor := by pin_def Adr55Check.Interface.FQOps.pointsFor_C Risch.TB.FQOps.pointsFor
 /-- The variable of a symbol (its representative `c_v`). -/
 def varOf_C (rep : FQRep) {k : ℕ} (x : FQ k) : Option ℕ :=
   match (rep x).n.val with
@@ -2411,8 +2438,10 @@ def opsFQ_C (rep : FQRep) (k J : ℕ) : ConstOps (FQ k) (FQ (k + J)) where
     let vs ← syms.mapM (varOf rep)
     let n : List ℤ := vs.map fun v => (ordV v r.n.val : ℤ) - (ordV v r.d.val : ℤ)
     pure (κ / ((syms.zip n).foldr (fun sn acc => zpowB sn.1 sn.2 * acc) 1), n)
-  logRel bs κ := points.findSome? fun pt => relAt rep pt bs κ
-  logIndep bs κ := points.any fun pt => indepAt rep pt bs κ
+  logRel bs κ := (points.findSome? fun pt => relAt rep pt bs κ).orElse fun _ =>
+    (searchPt rep bs κ).bind fun pt => relAt rep pt bs κ
+  logIndep bs κ := points.any (fun pt => indepAt rep pt bs κ) ||
+    (searchPt rep bs κ).any fun pt => indepAt rep pt bs κ
 
 example : @Adr55Check.Interface.FQOps.opsFQ_C = @Risch.TB.FQOps.opsFQ := by pin_def Adr55Check.Interface.FQOps.opsFQ_C Risch.TB.FQOps.opsFQ
 end FQOps

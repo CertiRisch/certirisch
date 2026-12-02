@@ -58,7 +58,7 @@ def rdeTail {T : Tower n} (a : Option (ParamRdeAns (Lvl n) 1 × List (PLDQ T))) 
 
 theorem rdeFromParam_eq_tail {T : Tower n} (param : BelowP T) (f g : Lvl n) :
     rdeFromParam param f g = rdeTail (param f 1 ![g]) := by
-  unfold rdeFromParam rdeTail
+  unfold rdeFromParam rdeFromParamK rdeTail
   rcases param f 1 ![g] with _ | ⟨ans, qs⟩
   · rfl
   · simp only

@@ -70,6 +70,13 @@ entry.
 - **Suggested fix:** a proper root-finding algorithm mod `p` later, checked by evaluating at the
   roots it returns. For `noRootMod`, the check `gcd(F, x^q − x) = 1` decides "no root" directly.
 - **Found by:** the lead, 2026-11-23.
+- **A further instance, fixed (ADR 0058 part B, B4; branch `adr58b-b4`, lands with B4/B5):** `simpleRootMod`
+  (`Risch/NumField/Service.lean`) and `powResMod` (`Risch/AlgC/M2/Defs.lean`) were `(List.range p)` scans on the
+  R-B run's prime search. At `p ≈ 2.7·10⁹` the list alone exhausted 16 GB in 2.4 s. Both now compile to
+  checked fast versions by `@[csimp]` (`Risch/NumField/RootModFast.lean`): roots of `gcd(P, X^p − X)` by
+  Cantor–Zassenhaus, checked by a Bézout identity and divisibility; proved equal to the scans. The checker
+  `rootCheck` and its `roots_iff` are the suggested fix above for `candidatesModP` and `noRootMod` too; those two
+  are unchanged.
 
 ## 5. Two `BEq` instances on `NF P` (resolve at K0)
 
@@ -261,6 +268,23 @@ entry.
   counting (test only the divisors `N` of the group order), or two primes (a torsion order over `Kᵢ` divides
   the reduced orders at both good primes, up to their `p`-parts, so their gcd bounds it). Both need
   completeness arguments.
+- **The practical case (ADR 0058 part B, B4's compiled T11 on the 63 R-B corpus entries, 2026-12-01).** Six
+  entries do not answer in 900 s, all in `ordRedK` on a non-torsion coordinate: 1.3.2:45, 46, 311, 312, 313,
+  314. They are genus 1 (`y² = ±1 ± x³`, integrands `1/((3 + x)·y)` and `x/((3 + x)·y)`), with a quadratic
+  `Kᵢ` and `p ≈ 2,800–3,300`. The prime is found in ≤ 22 ms and coordinate 0 answers `some 1` in 1 ms.
+  Coordinate 1 does not answer in 120 s (stage trace) or in 900 s (the corpus run): `ordSearch` tries
+  `N = 1, 2, …` up to `ordFuel ≈ 3,500`. All six are Rubi `special`, so the expected answer is `notElementary`.
+  The other 57 entries answer, none contradicting Rubi. Measured in `notes/2026-12-01-adr58b-b4-build.md`
+  (branch `adr58b-b4`).
+  **Plan (the lead, 2026-12-01): a separate ADR after milestone 2:** `#J(𝔽_p)` by point counting (test
+  the order only on divisors of `#J(𝔽_p)`), plus the two-prime gcd bound.
+  **Update (ADR 0058 part B §11j, built 2026-12-01): the corpus's six entries now answer.** The R-B prime search
+  now tests each candidate's conditions directly (`checkNF`, starting from 0), and `boundNF` appears only in the
+  existence proof. The six entries take a checked prime between 5 and 29, where `prinOfK` is false, so the order
+  search on the non-torsion coordinate never runs. They answer `notElementary` in 0.35–4.4 s. The compiled
+  `integrateM2` now answers 63 of 63, none contradicting Rubi (`notes/2026-12-01-adr58b-b4-build.md`, branch
+  `adr58b-b4`). **The worst case stands:** a non-torsion class that reaches `ordSearch` still costs up to
+  `ordFuel` linear systems, and the plan above is unchanged.
 - **The dominant term past genus about 9: `detQ`'s `g!`** (amendment H's review, M-1). `basePt` runs
   `nonWeier5`, which evaluates G5-D4's `detQ`, a Laplace expansion with no pivoting. The reviewer
   measured `nonWeier5 2 (x^(2g+1) + x + 1) 0 1` (interpreted):
@@ -654,3 +678,63 @@ entry.
 - **Suggested fix:** a possible simplification (the lead, 2026-11-30): restate M2-S25K as the core (a change to
   a signed text: the lead's), or keep it and let callers use `principal_descentK_core`.
 - **Found by:** B3's build, 2026-11-30.
+
+## 32. `expVecs`' coprime-base fuel is a count, not the size (ADR 0055; resolved)
+
+- **What:** `Risch.TB.FQOps.expVecs` builds its coprime base with `cbase (8 * n * n + 8)`, where `n`
+  is the number of numerators and denominators: a count. Each `refineStep` peels one common factor,
+  so `[2, 6ᵏ]` needs about `k` steps. Past 136 steps (two rationals) `cop` fails and `expVecs` is
+  `none`, so `indepAt` is false and `relAt` is `none` at that point. For constant entries the
+  values are the same at every point.
+- **Where:** `Risch/TB/Interface.lean` (`FQOps.expVecs`, `FQOps.cbase`, `FQOps.refineStep`,
+  `FQOps.indepAt`, `FQOps.relAt`, `FQOps.opsFQ`).
+- **Why it is debt:** the in-class input `log 2·log 6¹⁴⁰·e^{x²}` gets an uncertified (free) ledger at
+  every point, and `log 2·log 2¹⁴⁰·e^{x²}` misses its relation. `integrateC` then answers a false
+  `notFree`, and ADR 0051's S2b refuses the input with every point proposer. No point search helps.
+- **Suggested fix:** ADR 0055 amendment F (the lead, 2026-11-30): fuel `Nat.log 2 (Π ns) + 1`
+  (each step divides the list's product by `g ≥ 2`), with the two inputs as guards and a
+  perturbation in the statement check. Built on branch `adr55-amendF`, awaiting the trust-base
+  sign-off. Resolve this entry when it merges.
+- **Found by:** the re-review of ADR 0051 v3.2 (R-1), 2026-11-30.
+- **Resolved:** by ADR 0055 amendment F (fuel `Nat.log 2 (Π ns) + 1`), signed off 2026-12-01 and
+  merged through the gate (`5a2fa49d`).
+
+## 33. `integrateC` refuses `log 2·log(c₀+1)·log 3·e^{x²}`: the builder's `logIndep` is whole-list (ADR 0055)
+
+- **What:** for the ledger `[2, c₀+1, 3]`, ADR 0055's builder certifies `3` independent of
+  `[2, c₀+1]` only at a point where all three values are independent (`indepAt`, whole list).
+  - The two fixed points and amendment S's 64 searched points take `c₀ ∈ {−4, …, 3}`. At each of
+    them `[2, c₀+1, 3]` is dependent or has a zero or unit value.
+  - Amendment S′ (the per-entry `Nat.find`, after amendment S's search) stops at `c₀ = 0`. There
+    `3` is outside the span of `[2, 1]`, but `1`'s vector is `0`, so the whole-list `indepAt` fails.
+  - So the ledger is left uncertified, and `integrateC` answers `notFree`. ADR 0051's S2b refuses
+    it with the proposer `ptNone`.
+- **Where:** `Risch/TB/Interface.lean` (`FQOps.opsFQ`'s `logIndep`, `FQOps.indepAt`,
+  `FQOps.searchPt`); `Risch/TB/Indep.lean` (TB-S10a, `logIndepFQ_sound`).
+- **Why it is debt:** an in-class input (in ADR 0051's `S2bInR`) that ADR 0055's own run refuses.
+  No statement claims `integrateC` answers it, so nothing is false. Only S2b's own proposer `ptDyn`
+  answers it (gen `notElementary`), because `ledgerFreeAt` reads `outSpanAt` per entry.
+- **Suggested fix:** fix (b) of the re-review: the builder's `logIndep` per entry, accepting
+  `outSpanAt` at the searched point. TB-S10a then needs re-proving from the builder's invariant
+  that `bs` is already independent, so it is a larger ADR 0055 amendment (trust base: `opsFQ` is
+  pinned).
+- **Found by:** the re-review of ADR 0051 v3.3 (V-3), 2026-12-01
+  (`notes/reviews/2026-12-01-adr51v4.md` on `adr51-s2b`); recorded at the lead's request.
+
+## 34. S2b-E family 2: generic bodies beside today's `ℚ` bodies (duplicated code, ADR 0051)
+
+- **What:** ADR 0051's stage S2b-E writes the exp-path drivers generic over a constants field `K₀`
+  (`drvsK`, `paramExpX0K`, `paramExpXK`, `expNDK`, `sdStageK`, `expBDK`, `bdStageK`, `logDeriv3K`,
+  `ldAlpha0K`, `limIntExpXK`, `baseParamXK`, `baseParamWK`, `boundBaseParamK`, and the helpers `ofLK`,
+  `toLK`, `stripLK`, `strip0K`, `logDerivOK`, `askAtK`, `PLDQ.liftK`) **beside** today's `ℚ` bodies, which
+  stay untouched; each `ℚ` pin (`drvsK … = drvs`, …) is proved (by `rfl`, by case analysis on a `match`,
+  or by induction on the tower). About 300 lines are duplicated.
+- **Where:** `Risch/P11b/Exec.lean`, `Risch/Exp/Driver.lean`, `Risch/Run/Question.lean`; the pins with
+  S2b-E.
+- **Why it is debt:** two copies of each body must be kept in step; the pins catch a drift at `ℚ`, not
+  a change made to both. It was chosen over making today's bodies the `ℚ` specializations of the generic
+  ones (option (a)), because that leaked the generic types into many proofs of the signed P11b
+  statements (the lead's decision (c), 2026-12-01; ADR 0051, S2b-E family 2 spike).
+- **Suggested fix:** once the generic bodies are the ones in use, make today's bodies their `ℚ`
+  specializations in one pass, repairing the proofs that reason about the bodies' text.
+- **Found by:** ADR 0051 S2b-E's family 2 spike, 2026-12-01; recorded at the lead's request.

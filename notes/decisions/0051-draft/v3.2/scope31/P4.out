@@ -1,0 +1,48 @@
+/home/claude/scratch/adr51/v3/t/scope31/P4.lean:58:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr51/v3/t/scope31/P4.lean:200:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr51/v3/t/scope31/P4.lean:207:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr51/v3/t/scope31/P4.lean:418:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr51/v3/t/scope31/P4.lean:461:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr51/v3/t/scope31/P4.lean:476:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr51/v3/t/scope31/P4.lean:504:4: warning: declaration uses `sorry`
+/home/claude/scratch/adr51/v3/t/scope31/P4.lean:516:4: warning: declaration uses `sorry`
+/home/claude/scratch/adr51/v3/t/scope31/P4.lean:524:4: warning: declaration uses `sorry`
+/home/claude/scratch/adr51/v3/t/scope31/P4.lean:547:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr51/v3/t/scope31/P4.lean:552:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr51/v3/t/scope31/P4.lean:597:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr51/v3/t/scope31/P4.lean:603:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr51/v3/t/scope31/P4.lean:606:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr51/v3/t/scope31/P4.lean:626:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr51/v3/t/scope31/P4.lean:635:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr51/v3/t/scope31/P4.lean:644:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr51/v3/t/scope31/P4.lean:1036:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr51/v3/t/scope31/P4.lean:1105:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr51/v3/t/scope31/P4.lean:1417:4: warning: declaration uses `sorry`
+/home/claude/scratch/adr51/v3/t/scope31/P4.lean:1421:4: warning: declaration uses `sorry`
+/home/claude/scratch/adr51/v3/t/scope31/P4.lean:1438:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr51/v3/t/scope31/P4.lean:1453:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr51/v3/t/scope31/P4.lean:1482:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr51/v3/t/scope31/P4.lean:1491:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr51/v3/t/scope31/P4.lean:1505:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr51/v3/t/scope31/P4.lean:1528:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr51/v3/t/scope31/P4.lean:1541:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr51/v3/t/scope31/P4.lean:1563:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr51/v3/t/scope31/P4.lean:1612:8: warning: declaration uses `sorry`
+/home/claude/scratch/adr51/v3/t/scope31/P4.lean:2103:30: warning: Variable name `m` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _m
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+/home/claude/scratch/adr51/v3/t/scope31/P4.lean:2279:10: warning: Variable name `cf` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _cf
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+/home/claude/scratch/adr51/v3/t/scope31/P4.lean:2282:14: warning: Variable name `a` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _a
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`

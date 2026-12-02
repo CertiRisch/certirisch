@@ -138,6 +138,14 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
     - The provenance-body sign-off (under "Definitions need human
       sign-off") is unchanged: the type system enforces neither form.
     (Lead, 2026-11-16; the rule-9c audit and ADR 0034's reviews.)
+9d. **Every run entry point has a guard on an unreduced input** (lead,
+    2026-12-01): at least one `#guard` that runs it on an input with
+    `num.length > C.n` (the same function as a reduced input, e.g. `t`
+    added at `yⁿ` and `t·lowᵢ` at `yⁱ`) and checks the answer agrees with
+    the reduced input's. Why: ADR 0058 part B's `rbBranch2` read `inp`
+    instead of `red inp` for its residue pieces, and an unreduced copy of
+    Rubi 1.3.2 #145 answered `notElementary` where the reduced input
+    answers `integral` (found at B5, guard `Test/Adr58BB5Unreduced.lean`).
 10. Independent review sessions change no repo files. They work in
     ~/scratch/review-<topic>/ and write their final report to
     REPORT.md there, as well as printing it. The main session then

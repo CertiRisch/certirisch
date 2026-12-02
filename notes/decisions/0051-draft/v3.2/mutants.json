@@ -1,0 +1,296 @@
+{
+ "draft": "Draft.lean",
+ "tests": [
+  "TestsA_body.lean",
+  "TestsB_body.lean",
+  "TestsC_body.lean",
+  "TestsD_body.lean"
+ ],
+ "helpers": [
+  "get_map_range",
+  "fam_length",
+  "fam_get",
+  "sum_fam",
+  "frame_zero",
+  "frame_eval",
+  "eval_eq_zero_iff",
+  "ne_zero_iff",
+  "noPosIntRoot_iff",
+  "NoPosIntRootEvK.sound",
+  "NoPosIntRootEvK.ofQ",
+  "rischK₀E_log",
+  "dyn_agree",
+  "WeakNormEvXG.check_ofQ",
+  "expLog_eq_one",
+  "isK₀LogForm_ofQ",
+  "isK₀LogForm_logDeriv",
+  "isK₀LogForm_deriv",
+  "realizationK_exists_exp",
+  "indepAt_sound",
+  "ledgerFreeAt_sound",
+  "freeE_sound"
+ ],
+ "equivalent": {},
+ "mutants": [
+  {
+   "name": "M1 spanToRat accepts without comparing vectors",
+   "old": "if (List.finRange (ConstSpan.width F)).all (fun i => vc i = q * v1 i) then some q else none",
+   "new": "some q"
+  },
+  {
+   "name": "M2 spanToRat reads at any coordinate",
+   "old": "(fun j => v1 j ≠ 0)",
+   "new": "(fun _ => true)"
+  },
+  {
+   "name": "M3 noPosIntRootK: all-zero coordinates accepted",
+   "old": "  | none => false\n  | some g₀ => (List.range",
+   "new": "  | none => true\n  | some g₀ => (List.range"
+  },
+  {
+   "name": "M4 noPosIntRootK: some n instead of every n",
+   "old": "(List.range (Risch.Exp.cauchyBoundX g₀)).all",
+   "new": "(List.range (Risch.Exp.cauchyBoundX g₀)).any"
+  },
+  {
+   "name": "M5 noPosIntRootK: tests n = 0.. instead of 1..",
+   "old": "gj.eval ((i + 1 : ℕ) : ℚ) ≠ 0",
+   "new": "gj.eval ((i : ℕ) : ℚ) ≠ 0"
+  },
+  {
+   "name": "M6 noPosIntRootK: every coordinate nonzero instead of some",
+   "old": "(coordPolys g).any fun gj",
+   "new": "(coordPolys g).all fun gj"
+  },
+  {
+   "name": "M7 checkOkEK: root sums unchecked",
+   "old": "  if roots.all (rootOkC (Frac.C.comp ι)) then Risch.Exp.laurentEntryX",
+   "new": "  if true then Risch.Exp.laurentEntryX"
+  },
+  {
+   "name": "M9 stepExpK: sol unchecked",
+   "old": "        | .sol y => !rdeCheckK ((r.1 : K) * η₀) (a r.1) y",
+   "new": "        | .sol _ => false"
+  },
+  {
+   "name": "M10 stepExpK: err ignored",
+   "old": "        | .err => true\n",
+   "new": "        | .err => false\n"
+  },
+  {
+   "name": "M11 stepExpK: an RDE no ignored",
+   "old": "if rs.any (fun r => match r.2 with | .no => true | _ => false) then .no else",
+   "new": ""
+  },
+  {
+   "name": "M12 stepExpK: stage no read as an error",
+   "old": "  match stage with\n  | .no => .no\n  | .err => .internalError\n  | .ok v₀ logs roots =>\n    match checkOkEK",
+   "new": "  match stage with\n  | .no => .internalError\n  | .err => .internalError\n  | .ok v₀ logs roots =>\n    match checkOkEK"
+  },
+  {
+   "name": "M13 remEK: v₀ not subtracted",
+   "old": "  f - v₀′ - (logs.map fun cu => Frac.C (ι cu.1) * (cu.2′ / cu.2)).sum -\n    (roots.map (contribK (Frac.C.comp ι))).sum\n\n/-- **B-D2. The run's check",
+   "new": "  f - (logs.map fun cu => Frac.C (ι cu.1) * (cu.2′ / cu.2)).sum -\n    (roots.map (contribK (Frac.C.comp ι))).sum\n\n/-- **B-D2. The run's check"
+  },
+  {
+   "name": "M14 rdeCheckK drops Dy",
+   "old": "decide (y′ + fc * y = g)",
+   "new": "decide (fc * y = g)"
+  },
+  {
+   "name": "M15 stepExpK: wrong power of t",
+   "old": "| .sol y => Frac.C y * Frac.X ^ r.1",
+   "new": "| .sol y => Frac.C y * Frac.X ^ (r.1 + 1)"
+  },
+  {
+   "name": "M16 remEK: logs not subtracted",
+   "old": "  f - v₀′ - (logs.map fun cu => Frac.C (ι cu.1) * (cu.2′ / cu.2)).sum -\n    (roots.map (contribK (Frac.C.comp ι))).sum\n\n/-- **B-D2. The run's check",
+   "new": "  f - v₀′ -\n    (roots.map (contribK (Frac.C.comp ι))).sum\n\n/-- **B-D2. The run's check"
+  },
+  {
+   "name": "M17 runXE: an exp step runs as notYetImplemented",
+   "old": "    stepExpK (LvlK.cst _) (P.stageE T b f) (T.D b) f (P.rdeE T b) (runXE P T)",
+   "new": "    .notYetImplemented"
+  },
+  {
+   "name": "M18 runXE: a log step skips the stage",
+   "old": "    stepRunK (LvlK.cst _) (P.stage T u f) (T.D u / u) f (fun lc => P.LI T lc (T.D u / u))\n      (runXE P T)",
+   "new": "    stepRunK (LvlK.cst _) .err (T.D u / u) f (fun lc => P.LI T lc (T.D u / u))\n      (runXE P T)"
+  },
+  {
+   "name": "M19 integrateE: hasW ignored (no descent)",
+   "old": "        if c.hasW then .ranGenW c o h hd r else .ranGen c o h hd r",
+   "new": "        .ranGen c o h hd r"
+  },
+  {
+   "name": "M20 integrateE: hasW ignored (descent)",
+   "old": "      if c.hasW then .ranAbsW c o h T₀ top₀ hd r else .ranAbs c o h T₀ top₀ hd r",
+   "new": "      .ranAbs c o h T₀ top₀ hd r"
+  },
+  {
+   "name": "M21 integrateE: freeE negated (v3.1: was ledgerFreeB)",
+   "old": "      if freeE rep pp k (nEL e₀) o.ledger then",
+   "new": "      if !freeE rep pp k (nEL e₀) o.ledger then"
+  },
+  {
+   "name": "M22 integrateE: ADR 0044's producer skipped",
+   "old": "  match buildS e₀ with\n  | some c =>",
+   "new": "  match (none : Option RepCertK) with\n  | some c =>"
+  },
+  {
+   "name": "M23 integrateE: kummer flag ignored",
+   "old": "    if !kummer then .refused .notFree",
+   "new": "    if false then .refused .notFree"
+  },
+  {
+   "name": "M24 integrateE: relation unchecked",
+   "old": "        rc.check rep v cf.σ o.ledger && irrCheck rep cand.2.2 rc.p β &&",
+   "new": "        irrCheck rep cand.2.2 rc.p β &&"
+  },
+  {
+   "name": "M25 irrCheck: p-th powers accepted",
+   "old": "  | some q => q ≠ 0 && !isPowQ q p",
+   "new": "  | some q => q ≠ 0"
+  },
+  {
+   "name": "M26 integrateE: split unchecked",
+   "old": "          cand.2.1.check rep v rc.p (cf.σ.getD rc.j 0) β o.top &&",
+   "new": "          true &&"
+  },
+  {
+   "name": "M27 SplitCert.check: parts not checked free of σ_j",
+   "old": "  sc.fs.all (fun fi => (coeffsF n fi).all (freeOfVar rep (m := m) v)) &&\n",
+   "new": ""
+  },
+  {
+   "name": "M28 isPowQ: negative numerators with p even",
+   "old": "  (q.num ≥ 0 || p % 2 = 1) && natRootExact",
+   "new": "  natRootExact"
+  },
+  {
+   "name": "M29 natRootExact: v ≤ a counts as exact",
+   "old": "      if v = a then true else if v < a",
+   "new": "      if v ≤ a then true else if v < a"
+  },
+  {
+   "name": "M30 RelCert.beta: exponents dropped",
+   "old": "    (fun en acc => (en.1.b σ) ^ en.2 * acc) 1",
+   "new": "    (fun en acc => (en.1.b σ) * acc) 1"
+  },
+  {
+   "name": "M31 zeroLogs: b = 2 instead of 1",
+   "old": "    | .logK i _ b false => if b = 1 then some i else none",
+   "new": "    | .logK i _ b false => if b = 2 then some i else none"
+  },
+  {
+   "name": "M32 ofQ: RDE no read as err",
+   "old": "    | .sol y => .sol y\n    | .no => .no\n    | _ => .err }",
+   "new": "    | .sol y => .sol y\n    | .no => .err\n    | _ => .err }"
+  },
+  {
+   "name": "M33 ofQ: LI with questions read as an answer",
+   "old": "    | some (a, []) => a\n    | _ => .fail,",
+   "new": "    | some (a, _) => a\n    | _ => .fail,"
+  },
+  {
+   "name": "M34 RelCert.check: identity side drops the coefficients",
+   "old": "        (fun en acc => (en.2 : FQ m) * en.1.a σ + acc) 0)",
+   "new": "        (fun en acc => en.1.a σ + acc) 0)"
+  },
+  {
+   "name": "M35 ofQ: exp stage of a constant b instead of Db",
+   "old": "    (Risch.Exp.expLogStage (T.D b) (fun R => [R]) f).toC,",
+   "new": "    (Risch.Exp.expLogStage b (fun R => [R]) f).toC,"
+  },
+  {
+   "name": "X1 RelCert.check: p not required prime",
+   "old": "decide rc.p.Prime && rc.ns.length == Lg.length &&",
+   "new": "rc.ns.length == Lg.length &&"
+  },
+  {
+   "name": "X2 RelCert.check: absolute log entries allowed",
+   "old": "(Lg.zip rc.ns).all (fun en => en.2 == 0 || match en.1 with | .logK _ _ _ true => false | _ => true) &&",
+   "new": "true &&"
+  },
+  {
+   "name": "X3 RelCert.check: ns length unchecked",
+   "old": "decide rc.p.Prime && rc.ns.length == Lg.length &&",
+   "new": "decide rc.p.Prime &&"
+  },
+  {
+   "name": "X4 RelCert.check: beta's freeness of sigma_j unchecked",
+   "old": "  freeOfVar rep v (rc.beta σ Lg)\n",
+   "new": "  true\n"
+  },
+  {
+   "name": "X5 SplitCert.check: g's denominators unchecked",
+   "old": "  (denCoeffs n sc.g).all (freeOfVar rep (m := m) v) &&\n",
+   "new": "  true &&\n"
+  },
+  {
+   "name": "X6 SplitCert.check: g's coefficient denominators unchecked",
+   "old": "  (coeffsF n sc.g).all (denFreeOfVar rep (m := m) v) &&\n",
+   "new": "  true &&\n"
+  },
+  {
+   "name": "X7 SplitCert.check: number of parts unchecked",
+   "old": "  sc.fs.length == p &&\n",
+   "new": "  true &&\n"
+  },
+  {
+   "name": "X8 irrCheck: zero value accepted",
+   "old": "  | some q => q ≠ 0 && !isPowQ q p",
+   "new": "  | some q => !isPowQ q p"
+  },
+  {
+   "name": "X9 integrateE: irreducibility unchecked",
+   "old": "rc.check rep v cf.σ o.ledger && irrCheck rep cand.2.2 rc.p β &&",
+   "new": "rc.check rep v cf.σ o.ledger &&"
+  },
+  {
+   "name": "M36 integrateE: tower freeness of sigma_j unchecked (N-1)",
+   "old": "          towerFreeOfVar rep v o.T &&\n",
+   "new": "          true &&\n"
+  },
+  {
+   "name": "M37 integrateE: remaining ledger's freeness unchecked (N-2)",
+   "old": "          freeE rep pp k (nEL e₀) (o.ledger.filter fun ent => ent.idx ≠ rc.j)\n",
+   "new": "          true\n"
+  },
+  {
+   "name": "M38 towerFreeOfVar: exp steps unchecked",
+   "old": "  | n + 1, .snoc T (.exp b) => towerFreeOfVar rep v T && (coeffsF n b).all (freeOfVar rep v)",
+   "new": "  | n + 1, .snoc T (.exp b) => towerFreeOfVar rep v T"
+  },
+  {
+   "name": "M39 freeE: the proposer's points ignored (v3.1)",
+   "old": "  ledgerFreeB (cfFQ rep k J) L || ledgerFreeAt rep k J (pp rep (logBs L)) L",
+   "new": "  ledgerFreeB (cfFQ rep k J) L"
+  },
+  {
+   "name": "M40 ledgerFreeAt: points accepted without indepAt (v3.1)",
+   "old": "(fun i => pts.any fun pt => FQOps.indepAt rep pt (bs.take i) (bs.getD i 0))",
+   "new": "(fun i => pts.any fun _ => true)"
+  }
+ ],
+ "required": {
+  "M19": {
+   "statements": [
+    "hyp_real"
+   ],
+   "hypothesis": "(v3, re-review: listed against C-S1, not C-S2) a rerouted witness certificate becomes ranGen, whose integral hypothesis CertInA in L itself is false (multi-piece splits are unrealizable in L, ADR 0055 v2 H3), while hyp_real claims it at real values; C-S2's sound and total survive it. No draft input reaches ranGenW yet (every witness certificate probed carries log 1): the guard waits for S2b-W's zero-log rebuild"
+  },
+  "M20": {
+   "statements": [
+    "hyp_real"
+   ],
+   "hypothesis": "as M19, ranAbsW's case (hyp_real claims ranAbs's hypothesis at real values)"
+  },
+  "M33": {
+   "statements": [
+    "RunParamsE.ofQ_sound"
+   ],
+   "hypothesis": "SoundE.LI_no: today's li answers a conditional `no` with cited questions (P11b decision 7), true only when no question is cited; no ℚ example in the tests cites one (risch_ne_unknown: B1 decides them), so the conjunct is reachable only through LI_no's proof"
+  }
+ }
+}

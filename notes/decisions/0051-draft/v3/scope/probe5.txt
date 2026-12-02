@@ -1,0 +1,22 @@
+START log(e^x)+e^(x/2)
+log(e^x)+e^(x/2) :: sfIn=true pA=true pB=true viaP=false W=false desc=true free=true L=[]
+START log(e^x)*e^x
+log(e^x)*e^x :: sfIn=true pA=true pB=true viaP=true W=false desc=true free=true L=[]
+START log(e^(x/2))+e^x
+log(e^(x/2))+e^x :: sfIn=true pA=true pB=true viaP=true W=false desc=true free=true L=[]
+START log(2e^x)*e^(x/2)
+log(2e^x)*e^(x/2) :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[log0(b=(some 2),abs=false)]
+START log(x*e^x)+e^(x/2)
+log(x*e^x)+e^(x/2) :: sfIn=true pA=true pB=true viaP=false W=false desc=true free=true L=[]
+START log(e^x)+e^(x+1/2)
+log(e^x)+e^(x+1/2) :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START log(e^(x+c0))*e^(x/2)
+log(e^(x+c0))*e^(x/2) :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[exp0]
+START log(e^(x^2))+e^(x^2/2)
+log(e^(x^2))+e^(x^2/2) :: sfIn=true pA=true pB=true viaP=false W=false desc=true free=true L=[]
+START log(e^x+1)*e^(x/2)
+log(e^x+1)*e^(x/2) :: sfIn=false pA=true pB=true viaP=false W=false desc=true free=true L=[]
+START log(c0*e^x)+e^(x/3)
+log(c0*e^x)+e^(x/3) :: sfIn=true pA=true pB=true viaP=false W=false desc=false free=true L=[log0(b=none,abs=false)]
+START log(e^x)/x+e^(x/2)*log(2)
+log(e^x)/x+e^(x/2)*log(2) :: sfIn=true pA=true pB=false viaP=false W=false desc=false free=true L=[log0(b=(some 2),abs=false)]

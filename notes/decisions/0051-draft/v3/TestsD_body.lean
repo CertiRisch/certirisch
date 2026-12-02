@@ -1,0 +1,327 @@
+
+/-! # ADR 0051 v3 (v2's TestsD extended), `integrateE` through the interface (M-1, H-3): stub run parameters, a stub
+relation proposer, `towerBuilderFQ` (TB-S9); `eZ` and `eS` permanent guards -/
+
+namespace Risch.S2b.TestsD
+open Risch Risch.S2 Risch.Run Risch.FF Risch.PF Risch.TB Risch.M2I
+
+instance {n : ℕ} : Inhabited (FQpair n) := ⟨FQpair.zero⟩
+unsafe def repTU {n : ℕ} (x : FQ n) : FQpair n := Quot.unquot x
+@[implemented_by repTU] opaque repTO {n : ℕ} (x : FQ n) : FQpair n
+def repT : FQRep := fun x => repTO x
+
+abbrev K0 := FQ 0
+abbrev E := ExprK K0
+def X : E := .x
+def q (r : ℚ) : E := .cst (r : K0)
+
+/-- `liStub` of TestsC, over any `FQ m` (stand-in for `liNonLogK`, item 6) -/
+def liS {m : ℕ} : {n : ℕ} → (T : TowerK (FQ m) n) → LvlK (FQ m) n → LvlK (FQ m) n →
+    LIAnswer (LvlK (FQ m) n)
+  | 0, .base, lc, w => (PD : RunParamsK (FQ m)).LI .base lc w
+  | _, .snoc T s, lc, w =>
+    if logTowerB (T.snoc s) then (PD : RunParamsK (FQ m)).LI (T.snoc s) lc w else
+    if lc.1.num.natDegree = 0 ∧ lc.1.den.natDegree = 0 ∧ w.1.num.natDegree = 0 ∧
+        w.1.den.natDegree = 0 then
+      match liS T (lc.1.num.coeff 0 / lc.1.den.coeff 0) (w.1.num.coeff 0 / w.1.den.coeff 0) with
+      | .sol b c => .sol (Frac.C b) (Frac.C c)
+      | .no => .no
+      | .fail => .fail
+    else .fail
+/-- stub run parameters (stand-ins): the stage claims nothing, the RDE answers `g/fc` -/
+def PS (m : ℕ) : RunParamsE (FQ m) := { (PD : RunParamsK (FQ m)) with
+  LI := liS, stageE := fun _ _ _ => .ok 0 [] [], rdeE := fun _ _ fc g => .sol (g / fc) }
+/-- the same with the RDE answering `no` -/
+def PSn (m : ℕ) : RunParamsE (FQ m) := { PS m with rdeE := fun _ _ _ _ => .no }
+
+/-- A stub relation proposer (stand-in for `relDyn`): an exp entry `j` whose exponent is `r/p`
+times a log entry's, `p` prime; split candidates `fs = 0, g = top/(σ_j^p − β)` and
+`fs = top/σ_jⁱ` at `i`, `g = 0`. -/
+def relS : RelProp := fun {m n} σ Lg top =>
+  (List.range Lg.length).flatMap fun jj => (List.range Lg.length).flatMap fun ii =>
+    match (Lg[jj]? : Option (LedgerE (FQ m))), (Lg[ii]? : Option (LedgerE (FQ m))) with
+    | some (LedgerE.expK j aj), some (LedgerE.logK i ci bi false) =>
+      if j = i then [] else
+      match spanToRat (aj / (LedgerE.logK i ci bi false).a σ) with
+      | some r =>
+        if r.den.Prime then
+          let p := r.den
+          let rc : RelCert := ⟨j, p, (List.range Lg.length).map fun l => if l = ii then r.num else 0⟩
+          let σj := σ.getD j 0
+          let β := rc.beta σ Lg
+          let pt : ℕ → ℚ := fun i => (3 + 2 * i : ℚ)
+          (⟨List.replicate p 0, top / LvlK.cst n (σj ^ p - β)⟩, pt) ::
+            (List.range p).map (fun i => (⟨(List.range p).map fun l =>
+              if l = i then top / LvlK.cst n (σj ^ i) else 0, 0⟩, pt))
+          |>.map fun sp => (rc, sp.1, sp.2)
+        else []
+      | none => []
+    | _, _ => []
+
+def kindR {e₀ : E} : ResultE (k := 0) repT e₀ → String
+  | .viaP _ _ _ r => s!"viaP {kd r}"
+  | .ranAbs _ _ _ _ _ _ r => s!"abs {kd r}"
+  | .ranGen _ _ _ _ r => s!"gen {kd r}"
+  | .ranAbsW _ _ _ _ _ _ r => s!"absW {kd r}"
+  | .ranGenW _ _ _ _ r => s!"genW {kd r}"
+  | .ranRel _ _ _ _ _ _ parts =>
+    if parts.all (fun pr => match pr.2 with | .integral .. => true | _ => false) then "rel integral"
+    else if parts.any (fun pr => match pr.2 with | .notElementary => true | _ => false) then
+      "rel notElementary" else "rel other"
+  | .refused (.builder _) => "refused builder"
+  | .refused (.unchecked _) => "refused unchecked"
+  | .refused .notFree => "refused notFree"
+  | .refused .undecided => "refused undecided"
+where kd {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] {n : ℕ} {T : TowerK K₀ n}
+    {f : LvlK K₀ n} : RischResultK T f → String
+  | .integral .. => "integral" | .notElementary => "notElementary" | .unknown => "unknown"
+  | .invalidTower _ => "invalidTower"
+
+def run (e : E) (P : (m : ℕ) → RunParamsE (FQ m) := PS) (kummer : Bool := true) : String :=
+  kindR (integrateE P relS zrNone kummer (towerBuilderFQ 0) repT e)
+
+def s2 : E := .exp (.mul (q (1/2)) (.log (q 2)))      -- `e^{½ log 2}`, the value `√2`
+def ex2 : E := .exp (.mul X X)
+/-- the review's `eZ = s²·e^{x²} − 2·e^{x²}` (the value `0`) -/
+def eZ : E := .add (.mul (.mul s2 s2) ex2) (.neg (.mul (q 2) ex2))
+/-- the review's `eS = s·e^{x²}` -/
+def eS : E := .mul s2 ex2
+
+-- conservativity through ADR 0044's producer (log towers), and an exp tower through `viaP`
+#guard run (.log X) == "viaP integral"
+#guard run (.inv (.log X)) == "viaP notElementary"
+#guard run (.exp X) == "viaP integral"
+-- a witness certificate (`x + CE2`, ADR 0055's V3′): under the merged builder its ledger carries
+-- `log 1` (not free), so it needs C-D15's substitution before the witness route; the substitution is
+-- S2b-N's, so the draft's run refuses it (stand-in, item 6: at S2b-N this guard becomes `absW`/`genW`)
+#guard run (.add X (.exp (.mul (q (1/2)) (.log (.zpow X 2))))) == "refused notFree"
+#guard zeroLogs (K := FQ 1) [.logK 0 1 1 false, .expK 1 0] == [0]
+#guard zeroLogs (K := FQ 1) [.logK 0 1 2 false, .logK 1 1 1 true] == []
+-- eZ: a checked radical relation, the split `fs = 0`: integral (v1's generic run: a false notElementary)
+#guard run eZ == "rel integral"
+-- eS: the split `f₁ = e^{x²}`; with an RDE `no` component, notElementary
+#guard run eS PSn == "rel notElementary"
+-- the chosen split's parts are free of `σ_j` (its certificate, re-read)
+def relPartsFree {e₀ : E} : ResultE (k := 0) repT e₀ → Bool
+  | .ranRel _ o _ _ rc sc _ =>
+    sc.fs.all fun fi => (coeffsF o.n fi).all (freeOfVar repT (symVar 0 rc.j))
+  | _ => false
+#guard relPartsFree (integrateE PSn relS zrNone true (towerBuilderFQ 0) repT eS)
+#guard relPartsFree (integrateE PS relS zrNone true (towerBuilderFQ 0) repT eZ)
+-- the fallback's run (`kummer := false`) refuses both
+#guard run eZ PS false == "refused notFree"
+#guard run eS PSn false == "refused notFree"
+-- controls: no relation where the ledger is free (v3, re-review M-1: the kind pinned; `log 2·e^{x²}`
+-- with the RDE `no` component is `notElementary`; with `PS`, whose exp stage claims nothing, `unknown`)
+#guard run (.mul (.log (q 2)) ex2) PSn == "gen notElementary"
+#guard run (.mul (.log (q 2)) ex2) == "gen unknown"
+
+/-- A forging proposer (rule 9b): `relS`'s candidates with every exponent `nᵢ` tripled, so `β` is
+`2³ = 8` (no square: the irreducibility check passes) and the split `σ·t = σ·t` passes for any `β`;
+only the relation's own check refuses it. -/
+def relForge : RelProp := fun σ Lg top =>
+  (relS σ Lg top).map fun c => (⟨c.1.j, c.1.p, c.1.ns.map (3 * ·)⟩, c.2.1, c.2.2)
+#guard kindR (integrateE PSn relForge zrNone true (towerBuilderFQ 0) repT eS) == "refused notFree"
+/-- `σ = e^{⅔ log 2}` (`σ³ = 4`): `e₄ = σ³·e^{x²} − 4·e^{x²}` is `0`; the relation's `β = 2² = 4` -/
+def s23 : E := .exp (.mul (q (2/3)) (.log (q 2)))
+def e4 : E := .add (.mul (.mul s23 (.mul s23 s23)) ex2) (.neg (.mul (q 4) ex2))
+#guard run e4 == "rel integral"
+-- the irreducibility check itself: `4` is a square, `8` is not; `2` is no cube
+#guard irrCheck repT (fun _ => 1) 2 (4 : FQ 0) == false
+#guard irrCheck repT (fun _ => 1) 2 (8 : FQ 0) == true
+#guard irrCheck repT (fun _ => 1) 3 (2 : FQ 0) == true
+#guard irrCheck repT (fun _ => 1) 3 (8 : FQ 0) == false
+-- the irreducibility certificate: `2` is no square in `ℚ`, `4` is; `−8` a cube, `9/4` a square
+#guard isPowQ 2 2 == false
+#guard isPowQ 4 2 == true
+#guard isPowQ (-8) 3 == true
+#guard isPowQ (-4) 2 == false
+#guard isPowQ (9/4) 2 == true
+#guard isPowQ (2/9) 2 == false
+
+
+/-! ## v3: the re-review's inputs (N-1, N-2, N-3) as permanent guards -/
+
+def l2 : E := .log (q 2)
+def l3 : E := .log (q 3)
+def s3 : E := .exp (.mul (q (1/2)) l3)
+def c0 : E := .cst (FQ.fvar 0 0)
+/-- N-1: `eC = exp((√2² − 2)·x)/x` (value `1/x`): the tower mentions `σ₁` -/
+def eC : E := .mul (.exp (.mul (.add (.mul s2 s2) (.neg (q 2))) X)) (.inv X)
+/-- N-2a: `2^{1/4}·e^{x²}`, `2^{1/6}·e^{x²}` -/
+def e14 : E := .mul (.exp (.mul (q (1/4)) l2)) ex2
+def e16 : E := .mul (.exp (.mul (q (1/6)) l2)) ex2
+/-- N-2b: `e6 = (√2²·√3² − 6)·e^{x²}` (value `0`), `e23 = √2·√3·e^{x²}` -/
+def e6 : E := .mul (.add (.mul (.mul s2 s2) (.mul s3 s3)) (.neg (q 6))) ex2
+def e23 : E := .mul (.mul s2 s3) ex2
+/-- N-3: `eD = e^{log 2 + c₀}·e^{c₀/2}·e^{x²}` -/
+def eD : E := .mul (.mul (.exp (.add l2 c0)) (.exp (.mul (q (1/2)) c0))) ex2
+
+-- N-1: `relS`'s honest relation and split pass every v2 check on `eC`, but the tower mentions
+-- `σ₁`: v3 refuses (v2 answered `rel notElementary` with `PSn`, a false claim about `1/x`)
+#guard run eC PSn == "refused notFree"
+#guard run eC == "refused notFree"
+#guard !(towerFreeOfVar repT (symVar 0 1) (match (towerBuilderFQ 0).build repT eC with
+  | .ok c => match repOfC (cfFQ repT 0 (nEL eC)).ι (nEL eC) (cfFQ repT 0 (nEL eC)).σ
+      (eC.mapC (cfFQ repT 0 (nEL eC)).ι) c with
+    | .ok o => (⟨o.n, o.T⟩ : Σ n, TowerK (FQ (0 + nEL eC)) n)
+    | .error _ => ⟨0, .base⟩
+  | .error _ => ⟨0, .base⟩).2)
+-- the honest control: `eS`'s tower (`e^{x²}`) is free of `σ₁`, and `eS` still runs
+#guard run eS PSn == "rel notElementary"
+-- N-2a: composite denominators, no prime relation: refused (the `notFree` ADR's)
+#guard run e14 == "refused notFree"
+#guard run e16 == "refused notFree"
+-- N-2b: `e6`, `e23`: an honest split leaves `σ₃`'s relation in the remaining ledger; v3 refuses
+-- (v2: `rel notElementary` on `e6`, whose value is `0`, under an unsatisfiable hypothesis)
+#guard run e6 PSn == "refused notFree"
+#guard run e23 PSn == "refused notFree"
+-- N-3: the fallback's counterexample, outside v3's scope (an exp's argument mentions `log 2`)
+#guard run eD == "refused notFree"
+#guard expArgHasLog eD && expArgHasLog e14 && expArgHasLog e16 && expArgHasLog e6 &&
+  expArgHasLog e23 && expArgHasLog eZ && expArgHasLog eS && expArgHasLog e4
+
+/-- The review's honest proposer for `e6`-shaped tops (`relS` plus the split `g = σ_{j'}ᵖ·top/c`,
+`f₀ = top − (σⱼᵖ − β)·g`): its candidate passes every v2 check; v3's remaining-ledger check
+refuses it. -/
+def relH : RelProp := fun {m n} σ Lg top =>
+  relS σ Lg top ++
+  ((List.range Lg.length).flatMap fun jj => (List.range Lg.length).flatMap fun ii =>
+    (List.range Lg.length).flatMap fun kk =>
+    match (Lg[jj]? : Option (LedgerE (FQ m))), (Lg[ii]? : Option (LedgerE (FQ m))),
+        (Lg[kk]? : Option (LedgerE (FQ m))) with
+    | some (LedgerE.expK j aj), some (LedgerE.logK i ci bi false), some (LedgerE.expK j' _) =>
+      if j = i ∨ j' = j then [] else
+      match spanToRat (aj / (LedgerE.logK i ci bi false).a σ) with
+      | some r =>
+        if r.den.Prime then
+          let p := r.den
+          let rc : RelCert := ⟨j, p, (List.range Lg.length).map fun l => if l = ii then r.num else 0⟩
+          let σj := σ.getD j 0
+          let σk := σ.getD j' 0
+          let β := rc.beta σ Lg
+          let c : FQ m := σj ^ p * σk ^ p - 6
+          let g := top * LvlK.cst n (σk ^ p / c)
+          let f0 := top - LvlK.cst n (σj ^ p - β) * g
+          [(rc, (⟨f0 :: List.replicate (p - 1) 0, g⟩ : SplitCert (m := m) n), fun (i : ℕ) => (3 + 2 * i : ℚ))]
+        else []
+      | none => []
+    | _, _, _ => [])
+#guard kindR (integrateE PSn relH zrNone true (towerBuilderFQ 0) repT e6) == "refused notFree"
+#guard kindR (integrateE PSn relH zrNone true (towerBuilderFQ 0) repT e23) == "refused notFree"
+-- its honest control: on `eS` (one radical) `relH` still finds `relS`'s split
+#guard kindR (integrateE PSn relH zrNone true (towerBuilderFQ 0) repT eS) == "rel notElementary"
+
+/-! ## v3, re-review N-8: an adversarial proposer per check (rule 9b). Each forger proposes only
+candidates that pass every other check; the run must refuse them. -/
+
+def runF (rel : RelProp) (e : E) (P : (m : ℕ) → RunParamsE (FQ m) := PSn) : String :=
+  kindR (integrateE P rel zrNone true (towerBuilderFQ 0) repT e)
+/-- the first exp entry `j` and the first non-absolute log entry `i` of a ledger -/
+def firstEL {m : ℕ} (Lg : List (LedgerE (FQ m))) : Option (ℕ × ℕ × ℕ × ℕ) :=
+  let ej := (List.range Lg.length).find? fun l => match Lg[l]? with | some (.expK _ _) => true | _ => false
+  let li := (List.range Lg.length).find? fun l => match Lg[l]? with | some (.logK _ _ _ false) => true | _ => false
+  match ej, li with
+  | some jj, some ii => some (jj, (Lg[jj]?.map (·.idx)).getD 0, ii, (Lg[ii]?.map (·.idx)).getD 0)
+  | _, _ => none
+def pt0 : ℕ → ℚ := fun i => (3 + 2 * i : ℚ)
+/-- X1: `p = 4` on `e14` (`4·¼σ₀ = σ₀`, `β = 2`, no 4th power; the split `f₁ = top/σ`): every check
+but primality passes -/
+def forgeP4 : RelProp := fun {m n} σ Lg top =>
+  match firstEL Lg with
+  | some (_, j, ii, _) =>
+    let rc : RelCert := ⟨j, 4, (List.range Lg.length).map fun l => if l = ii then 1 else 0⟩
+    [(rc, ⟨[0, top / LvlK.cst n (σ.getD j 0), 0, 0], 0⟩, pt0)]
+  | none => []
+#guard runF forgeP4 e14 == "refused notFree"
+/-- X3: `relS`'s candidates with a trailing `0` on `ns` (a non-canonical encoding) -/
+def forgeLen : RelProp := fun σ Lg top =>
+  (relS σ Lg top).map fun c => (⟨c.1.j, c.1.p, c.1.ns ++ [0]⟩, c.2.1, c.2.2)
+#guard runF forgeLen eS == "refused notFree"
+-- its honest control: `relS` itself
+#guard runF relS eS == "rel notElementary"
+/-- X7: one part too many (`fs ++ [0]`; the identity still holds) -/
+def forgeParts : RelProp := fun σ Lg top =>
+  (relS σ Lg top).map fun c => (c.1, ⟨c.2.1.fs ++ [0], c.2.1.g⟩, c.2.2)
+#guard runF forgeParts eS == "refused notFree"
+/-- X9: `σ = e^{½ log 4}` (value `2`): `(σ − 2)·e^{x²}` is `0`, and `β = 4` is a square, so
+`X² − 4` is reducible; the split `f₀ = −2t`, `f₁ = t` passes every other check -/
+def s4 : E := .exp (.mul (q (1/2)) (.log (q 4)))
+def e4m2 : E := .mul (.add s4 (.neg (q 2))) ex2
+#guard runF relS e4m2 == "refused notFree"
+#guard runF relS e4m2 PS == "refused notFree"
+/-- X9's forger: `relS`'s relation (`β = 4`) with the split `f₀ = −2t`, `f₁ = t`, `g = 0`
+(`t = top/(σ − 2)`), which passes the relation, split, tower and remaining-ledger checks: only
+irreducibility refuses it (`X² − 4` is reducible; the true value is `0`) -/
+def forgeRed : RelProp := fun {m n} σ Lg top =>
+  (relS σ Lg top).map fun c =>
+    let σj := σ.getD c.1.j 0
+    let t := top / LvlK.cst n (σj - 2)
+    (c.1, (⟨[LvlK.cst n (-2) * t, t], 0⟩ : SplitCert (m := m) n), c.2.2)
+#guard runF forgeRed e4m2 == "refused notFree"
+#guard runF forgeRed e4m2 PS == "refused notFree"
+
+-- direct forgeries on the checks (the ledgers below cannot come from the builder: rule 9b)
+abbrev F2 := FQ (0 + 2)
+def σ2 : List F2 := (cfFQ repT 0 2).σ
+def sg (i : ℕ) : F2 := σ2.getD i 0
+/-- X2: an absolute log entry used by the relation (`E(2a) = b²` fixes only `±b`) -/
+def LgAbs (ab : Bool) : List (LedgerE F2) := [.logK 0 1 2 ab, .expK 1 ((1/2 : F2) * sg 0)]
+#guard (RelCert.mk 1 2 [1, 0]).check repT (symVar 0 1) σ2 (LgAbs true) == false
+#guard (RelCert.mk 1 2 [1, 0]).check repT (symVar 0 1) σ2 (LgAbs false) == true
+/-- X4: a log entry whose value side mentions `σ_j` (`β = σ₁ + 2`) -/
+def LgBeta : List (LedgerE F2) := [.logK 0 1 (sg 1 + 2) false, .expK 1 ((1/2 : F2) * sg 0)]
+#guard (RelCert.mk 1 2 [1, 0]).check repT (symVar 0 1) σ2 LgBeta == false
+/-- X5: `g = 1/(t + σ₁)`, whose level denominator mentions `σ₁`; `top = (σ₁² − 2)·g`, `fs = 0` -/
+def gX5 : LvlK F2 1 := (LvlK.t 0 + LvlK.cst 1 (sg 1))⁻¹
+def topX5 : LvlK F2 1 := ([(0 : LvlK F2 1), 0].zipIdx.map fun fi => LvlK.cst 1 (sg 1) ^ fi.2 * fi.1).sum +
+  (LvlK.cst 1 (sg 1) ^ 2 - LvlK.cst 1 2) * gX5
+#guard (SplitCert.mk (m := 0 + 2) [0, 0] gX5).check repT (symVar 0 1) 2 (sg 1) 2 topX5 == false
+-- its honest control: `g = 1/(t + 1)` passes
+def gX5h : LvlK F2 1 := (LvlK.t 0 + LvlK.cst 1 1)⁻¹
+def topX5h : LvlK F2 1 := ([(0 : LvlK F2 1), 0].zipIdx.map fun fi => LvlK.cst 1 (sg 1) ^ fi.2 * fi.1).sum +
+  (LvlK.cst 1 (sg 1) ^ 2 - LvlK.cst 1 2) * gX5h
+#guard (SplitCert.mk (m := 0 + 2) [0, 0] gX5h).check repT (symVar 0 1) 2 (sg 1) 2 topX5h == true
+-- X8: a zero value at the point is refused even where `isPowQ` says no (`p = 0`: no root found)
+#guard irrCheck repT (fun _ => 1) 0 (0 : FQ 0) == false
+#guard irrCheck repT (fun _ => 1) 2 (FQ.fvar 0 0 - 1) == false
+
+/-! ## v3: the zero-log hook (C-D15′): a proposal is re-checked by ADR 0055's checker -/
+
+def ce2 : E := .add X (.exp (.mul (q (1/2)) (.log (.zpow X 2))))
+/-- proposes the builder's own certificate again (it still has the zero entry) -/
+def zrSame : ZeroRebuild 0 := fun rep e₀ _ => match (towerBuilderFQ 0).build rep e₀ with
+  | .ok c => some c | .error _ => none
+/-- a forgery: the certificate of another input with as many exp/log subterms (`x + x²`) -/
+def zrForge : ZeroRebuild 0 := fun rep e₀ _ =>
+  let e' : E := .add X (.exp (.mul (q 2) (.log X)))
+  if h : nEL e' = nEL e₀ then
+    match (towerBuilderFQ 0).build rep e' with
+    | .ok c => some (h ▸ c) | .error _ => none
+  else none
+def runZ (zr : ZeroRebuild 0) (e : E) : String :=
+  kindR (integrateE PS relS zr true (towerBuilderFQ 0) repT e)
+#guard runZ zrSame ce2 == "refused notFree"
+#guard runZ zrForge ce2 == "refused notFree"
+-- conservativity of the hook: answers off the zero-log path are unchanged
+#guard runZ zrForge (.mul (.log (q 2)) ex2) == "gen unknown"
+#guard runZ zrForge eZ == "rel integral"
+
+/-! ## v3, re-review N-7: conservativity over ADR 0055's builder route (C-S3b), by kind -/
+
+def kindC {e₀ : E} {K : Type} [Field K] [DecidableEq K] [CharZero K] [ConstSpan K]
+    {R : RunC K0 K} : ResultC e₀ R → String
+  | .viaP _ => "viaP"
+  | .ranAbs _ _ _ _ _ _ r => s!"abs {kindR.kd r}"
+  | .ranGen _ _ _ _ r => s!"gen {kindR.kd r}"
+  | .withW .. => "withW" | .notFree .. => "notFree" | .toS2b .. => "toS2b"
+  | .refused _ => "refused" | .unchecked _ => "unchecked"
+def runC (e : E) : String :=
+  kindC (integrateC (⟨cfFQ repT 0 (nEL e)⟩ : RunC K0 (FQ (0 + nEL e))) e)
+/-- `PD` itself as S2b's parameters on log towers (agreement on log towers, `PDE`) -/
+def PDE (m : ℕ) : RunParamsE (FQ m) := { PS m with LI := (PD : RunParamsK (FQ m)).LI }
+def bc : List E := [.mul X l2, .mul (.add (.mul l2 l3) X) X, .mul l2 (.inv X),
+  .inv (.mul l2 (.log X))]
+#guard bc.all fun e => runC e == run e PDE
+#guard bc.map runC == ["gen integral", "gen integral", "gen integral", "gen notElementary"]
+end Risch.S2b.TestsD
