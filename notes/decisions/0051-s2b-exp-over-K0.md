@@ -4063,3 +4063,32 @@ The signed `b1AtK_k0log (hF : F.Complete)` has no such hypothesis, so it cannot 
 | 1 | **E1b-K** | Now also contains E1b-S2 (`b1TargetK_some`), E1b-S4 (`nthRootCK_sound`) and E1b-S7 (`b1FamK_correct`, conditional on `hS`), moved from E1b-i ahead of the joint induction (about 450–850 lines). These are counted at E1b-K's checkpoint, together with Exp's bridges and Drv's driver section as new `K₀` code. |
 | 2 | **E1b-i** | Loses those three items (about −450 to −850 lines). |
 | — | **the run's totality over `K₀`** | **Established only when E2 discharges `hS`** (B-S6 for `dynOrc` with a correct oracle). Until then, B-S7 `dyn_total`, `b1AtK_k0log` and `b1FamK_correct` are conditional on `hS`, and so is every totality claim built on them (C-S7, the headline's totality). |
+
+#### 5. E1b-K checkpoint (2026-12-02): re-estimate; stop trigger reached
+
+**Done, all with no `sorry`. Axioms are only `propext`, `Classical.choice` and `Quot.sound`.**
+
+| item | where | commit |
+|---|---|---|
+| `Risch/QLog` generalized in place: Basic, Exp, Param, and Drv's `Core`. ℚ statements are verbatim, now proved as instances. ADR 0007's negative controls pass (52) and so do S2b's (47) | `Risch/QLog/*` | `9d61c40f`, `83c31b6d`, `61ebd32c` |
+| B1's definitions E1b-D1–D12 (moved text) | `Risch/S2b/B1K.lean` | `e3a2a5fa` |
+| The K₀ support: the questions, regularity, the front end, K1-L4–L6, both descents | `Risch/S2b/K1/{Spec,Front,Param,Levels}.lean` | `97d6ba05`, `d1886fc3`, `fe60470d` |
+| **E1b-K-S1 `drvsK_k0log`** (signed text, with `DrvQK`) | `Risch/S2b/K1/Drv.lean` | `9d01a0bc` |
+| **E1b-S4 `nthRootCK_sound`** | `Risch/S2b/K1/B1Spec.lean` | `e76888c2` |
+| **E1b-S2 `b1TargetK_some`**, with the basis lemmas | `Risch/S2b/K1/{Basis,Target}.lean` | `8de818c0`, `3ba8670f` |
+
+**Raw count.** 2,685 lines added and 153 deleted since the spike's base, counting `Risch/` and the draft's guards. Excluding the 222 moved lines of `B1K.lean`, that is **2,463 new lines**, past the checkpoint of 2,050.
+
+**What remains, re-estimated, with Exp's bridges and Drv's driver section counted as new `K₀` code (done above, inside the 2,463):**
+
+| item | raw |
+|---|---|
+| E1b-S7 `b1FamK_correct`. It needs E1b-S6 `b1CoreK_correct`, whose `no` exits need E1b-S1 `b1TargetK_none` and E1b-S5 `nthRootCK_complete`. **These three are not in decision (a)'s list but S7 depends on them** | 450–1,000 |
+| `Stages`' model lemmas generalized in place (`logStage_ok_qlog`, `expLogStage_ok_qlog`, `qlog_ippNextX`, `qlog_laurent_coeff0`), and their bridges to `logStageK`/`expLogStageK` and the IPP loop | 300–600 |
+| Residues in `K₀` with a complete finder (`restK_spec`, `DynLikeR`), so roots = [] on the form. This is the main risk | 300–700 |
+| The run-level root-sum-free lemma over `runXE (dynOrc F orc)` | 150–350 |
+| The joint induction: `b1AtK_k0log`, `integrateWithK` returning `.int`, and the run's totality pieces | 300–700 |
+| Statement-check additions and their tests | 150–300 |
+| **remaining** | **1,650–3,650** |
+
+**Projection:** 2,463 + (1,650–3,650) = **4,100–6,100**, against E1b-K's trigger of **4,500**. The projection passes the trigger, so **I stopped here for the lead**.
