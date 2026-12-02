@@ -388,8 +388,9 @@ theorem b1FamK_correct (F : RootFinder K₀)
     OracleCorrectAllK (b1FamK F) := by
   sorry
 
-/-- **B-S5d (weakened, decision 3). `liNonLogK`'s pin at `ℚ` by kind**, on regular non-log towers:
-wherever today's `(drvs combFam T).li` answers without a cited question, `liNonLogK` (with `ℚ`'s
+/-- **B-S5d (weakened, decision 3; Q-E1b-1 (a)). `liNonLogK`'s pin at `ℚ` by kind**, on regular
+non-log towers: wherever today's drivers **with B1 alone** (`drvs b1Fam`, not `combFam`, whose
+`expFam` may decide where B1 does not) answer without a cited question, `liNonLogK` (with `ℚ`'s
 finder) answers the same kind (`sol`, `no` or `fail`). -/
 def liKind {k : Type*} : LIAnswer k → String
   | .sol .. => "sol"
@@ -398,11 +399,12 @@ def liKind {k : Type*} : LIAnswer k → String
 
 theorem liNonLogK_ofQ {n : ℕ} (T : Tower n) (hreg : IsRegularTower T)
     (hT : Risch.PF.logTowerB T = false) (lc w : Lvl n) (a : LIAnswer (Lvl n))
-    (h : (Risch.P11b.drvs Risch.B1.combFam T).li lc w = some (a, [])) :
+    (h : (Risch.P11b.drvs Risch.B1.b1Fam T).li lc w = some (a, [])) :
     liKind (liNonLogK (K₀ := ℚ) rootFinderQ T lc w) = liKind a := by
   sorry
 
-/-- **B-S5e (amended, decision 2: with `ℚ`'s finder).** -/
+/-- **B-S5e (amended, decision 2: with `ℚ`'s finder).** Text and body in E1b-i; its proof needs K1
+over `K₀` at `ℚ` (`rdeDynK` decides where today's does) and lands in E1b-ii (Q-E1b-2). -/
 theorem rdeDynK_ofQ {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (b g : Lvl n) (i : ℤ)
     (hi : i ≠ 0) :
     (∀ y, Risch.P11b.rdeFromParam (Risch.P11b.drvs Risch.B1.combFam T).param ((i : Lvl n) * T.D b) g =

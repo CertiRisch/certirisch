@@ -3884,3 +3884,18 @@ local change to the merged proofs, and `b1_systemK_r_unique` is unchanged.
 | **E1b-ii** | K1 over `K₀` (`IsK₀LogForm`'s `.ld`, the run-level K1 over `drvsK`/`runXE`, the `expLogStageK` roots analogue; 1,800–3,600); `isK₀LogForm_not_c1` with the residue lemmas (180–350); B-S5e's proof (Q-E1b-2; 100–250); the statement check's additions and tests (200–400) | **2,280–4,600** | 2,300 | **4,600** |
 
 The total is 4,030–8,200, as scoped. E1b-i's estimate excludes B-S6 (decision 4, E2's).
+
+**The lead's decisions on Q-E1b-1 and Q-E1b-2 (2026-12-02), verbatim:**
+
+> decisions Q-E1b-1 (a) and Q-E1b-2 (proof in E1b-ii)
+> recorded. A short targeted review of the E1b draft is starting; the
+> definitions and statements are signed off after its report. Then build
+> E1b-i (checkpoint 1,800, trigger 3,600 new lines).
+
+Recorded in the draft:
+- **B-S5d (Q-E1b-1 (a)):** its hypothesis now reads today's drivers with B1 alone,
+  `(drvs b1Fam T).li lc w = some (a, [])`, in place of `drvs combFam`.
+- **B-S5e (Q-E1b-2):** its docstring now says the text and body are E1b-i's and the proof is
+  E1b-ii's.
+
+The review started on the draft at `b94c483e`; these two edits come after it.
