@@ -1249,6 +1249,29 @@ theorem principal_of_baseChangeK {K K' : Type} [Field K] [DecidableEq K] [CharZe
 Built at B5 (`Risch/AlgC/M2/RB/DescentK.lean`, 5ad5a599): part A's descent one level up. The pin
 (Test/Adr58BB5Statements, B5) reads this text. It comes for sign-off with B5's bodies and pins.
 
+### 11l. B4 body fix at B5 (2026-12-01; soundness): `rbBranch2` reads `J`
+
+**Finding (M2-S1 assembly).** B4's `rbBranch2 inp J` (`J = red inp`) computed its R-B pieces from `inp`
+(`resFactors inp`, `psiOf F2 (resFactors inp)`, `rbAt inp` → `resDivNFC F2 inp i` → `gOf inp`,
+`logBlocks inp`), while the branch test, the remainder and `ratPart2` read `J`. `gOf inp = yreduce (upper inp)`
+keeps `inp`'s `y^{≥n}` terms, whose reduction adds a `y⁰` term, so on an unreduced input
+(`num.length > C.n`) the residue divisors were not `J`'s. The signed S16, S17 and S19K assume
+`hlen : inp.num.length ≤ inp.C.n`, which `S2` does not give.
+
+**It is a soundness bug.** Timeboxed search (the lead, 30 min; found in minutes): the same function as Rubi
+1.3.2 #145 (elementary), written unreduced (`t = x` added at `y²`, `x·low₀` at `y⁰`), answered
+`notElementary`; the reduced input answers `integral`. Also 1.2.1.2 #1106 (`t = x`: `notElementary`), and
+seven refusals (`outOfScope`) on unreduced copies of 1.3.2 #44, #145, #422, 1.2.1.2 #1106, #1107 that
+answer on the reduced input. Scratch exe output: `~/scratch/adr58b5/unred/run1.out`.
+
+**Fix (the lead, 2026-12-01).** `rbBranch2` reads `J` for every R-B piece (`resFactors J`,
+`psiOf F2 (resFactors J)`, `rbAt J`, `logBlocks J`, the `superM1`/`superF` tests on `J.C`); `red_red`
+(`red` is idempotent). With the fix all 15 comparisons agree (`run2_fixed.out`). Guard:
+`Test/Adr58BB5Unreduced.lean` (14 s, 4.5 GB), whose `t = x` guard fails on the old body (checked).
+Standing rule CLAUDE.md 9d (main 25b29713): every run entry point has a guard on an unreduced input; the
+same file has them for `integrateM1`, `integrateA` and `integrateM2`'s rational-residue path. The changed
+body and pins come with the B4/B5 sign-off package (de20f614).
+
 ## 12. Compile record and appendices
 
 **Compile** (v3, 2026-11-30): `cat AppA.lean TestsAll.lean > All.lean; lake env lean All.lean` in
