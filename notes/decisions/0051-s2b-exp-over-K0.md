@@ -3502,3 +3502,44 @@ stands. The B1 core it feeds, `b1Core`/`b1Target` with its proofs `b1_system`,
   would shrink accordingly.
 
 I recommend (B1), timeboxed, together with K1 over `K₀`'s independence argument.
+
+**The lead's decision (2026-12-01), verbatim:**
+
+> Decision (B1): a spike timeboxed to one working day, on paper then a
+> scratch file, covering B1 over K₀'s new mathematics together with K1
+> over K₀'s independence argument: (1) degree-1 root sums read as logs
+> (b1CoreK's definitional choice); (2) K₀ log coefficients: split along
+> a ℚ-basis of their span and prove the non-rational parts cancel
+> separately (the structure theorem over K₀); (3) the constant offset in
+> K₀ via a derivative form, with b1TargetK's pin proved where the
+> solution is unique. Report: the argument for each, whether it holds,
+> Lean dependencies, and an estimate; stop before writing bodies. B2
+> (weakening B-S7) is not chosen.
+
+**Spike result (2026-12-01, within the timebox; `~/scratch/adr51/b1k/SPIKE.md`, scratch files
+`rs.lean` and `SystemK.lean`).**
+
+- **(1) does not hold as specified.**
+  - Over `ℚ(c)`, `dyn` leaves a split `R` as one root sum: residues `1, −2` and `c, 1` give one
+    root sum of degree 2 each, measured. So degree-1 reading is insufficient.
+  - B1 and K1 over `K₀` need the roots in `K₀` of split polynomials, the factorizer ADR 0039
+    deferred (Q4).
+  - A cheap partial step finds the rational roots through the coordinate polynomials. A full
+    finder for `FQ k` is specialization, Hensel lifting and rational reconstruction: 1,500–3,000
+    lines, best as its own ADR.
+- **(2) holds in a corrected form.**
+  - The non-rational parts do *not* cancel separately on regular towers: over
+    `K₀(x)(eˣ)(e^{cx})`, `Dt₂/t₂ − c·Dt₁/t₁ = 0`. They cancel **modulo the tower's `wᵢ`**.
+  - The exact system is (A) `D vα − m·D vη = Σ_l γ_l·Σᵢ r_{l,i}wᵢ`; (B) for `l ≠ 0`, the `γ_l`
+    component plus `Σᵢ r_{l,i}wᵢ` vanishes; (C) the rational component plus `Σᵢ r_{0,i}wᵢ` is
+    `Dz/z`. It holds by `cc_tower` with a general `γ` (in the library; K3 uses `γ = (1)`).
+  - Sufficiency is proved in scratch (`b1_systemK_suff`, `sumLogsK_split`). Necessity and the
+    uniqueness of `m` and `r` are argued on paper. Every statement elaborates against the library.
+- **(3) holds.**
+  - (A) is the derivative form, equivalent to "`∈ K₀`" since `ker D = K₀` on regular towers.
+  - `b1TargetK`'s pin at `ℚ` holds under uniqueness (regular `T`, `η` not a radical).
+- **Estimate.** B1 over `K₀` without the full root finder: 1,700–2,850 new lines. E1's projection:
+  5,700–9,200 before the root finder, against the trigger 7,100.
+- **Options:** (R1) a root-finder ADR before E1's B1 part; (R2) E1 for `K₀` with a root-finder
+  instance, `FQ k` after (R1); (R3) reorder E1 (`liNonLogK`/`paramPrimXK` and the B1 system's
+  proofs first) while (R1) is scoped.
