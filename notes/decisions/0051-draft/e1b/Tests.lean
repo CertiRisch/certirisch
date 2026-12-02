@@ -54,4 +54,76 @@ def BF (η α : LvlK F0 0) : String := ans (b1FamK (rootFinderFQ repT) TF η α)
 -- η = c₀, α = c₀/2 (m = 1/2): no
 #guard BF (cF c0) (cF (c0 / 2)) == "no"
 
+/-! ## The review's probes, made permanent (review L-3) -/
+
+-- P1, P6 (honest controls for review M-1): irrational residues, outside `K₀`. B1 over `K₀` answers
+-- `undecided` (a root sum), where `expFam` answers `no` (truth: no). Off the call shape; the M-1
+-- lemma is that the run never asks such a question at a call shape.
+#guard BQ 1 (1 / (xQ ^ 2 - 2)) == "undecided"
+#guard (match Risch.Exp.expFam TQ 1 (1 / (xQ ^ 2 - 2)) with | .no => true | _ => false)
+#guard BF 1 (1 / (xF ^ 2 - cF c0)) == "undecided"
+-- P2: negative `m`, α = −η + Dx/x
+#guard BQ 1 (-1 + 1 / xQ) == "yes -1"
+-- P4: `m` fixed by a (B) row only (`η = c₀/x`, so (A)'s `m` column `D vη` is `0`)
+#guard BF (cF c0 / xF) (cF (2 * c0) / xF + 1 / (xF + 1)) == "yes 2"
+#guard BF (cF c0 / xF) (cF (2 * c0) / xF + 1 / (2 * (xF + 1))) == "no"
+#guard BF (cF c0 / xF) (cF (3 / 2 * c0) / xF) == "no"
+#guard BF (cF c0 / xF) (-(cF c0) / xF) == "yes -1"
+
+section W
+attribute [local instance] spanToRatInst lvlToRatK genFastRes selfConst
+-- W1–W6 (rule 9c): `b1CoreK` on hand-built, non-canonical certificates, each checked
+def cQ (η : LvlK ℚ 0) (v : LvlK ℚ 0) (ls : List (ℚ × LvlK ℚ 0)) : TowerIntegralCertK TQ η := ⟨v, ls, []⟩
+def chkQ {f : LvlK ℚ 0} (c : TowerIntegralCertK TQ f) : Bool := checkTowerIntegralK TQ f c
+def coreQ (η α : LvlK ℚ 0) (cη : TowerIntegralCertK TQ η) (cα : TowerIntegralCertK TQ α) : String :=
+  s!"{chkQ cη}/{chkQ cα}:{ans (b1CoreK TQ η α (.int cη) (.int cα))}"
+-- W1: α = 1/x (yes 0) in four encodings, η = 1 with an offset `v`
+#guard coreQ 1 (1 / xQ) (cQ 1 (xQ + 7) []) (cQ _ 0 [(1, xQ)]) == "true/true:yes 0"
+#guard coreQ 1 (1 / xQ) (cQ 1 xQ []) (cQ _ 0 [(1/2, xQ ^ 2)]) == "true/true:yes 0"
+#guard coreQ 1 (1 / xQ) (cQ 1 xQ []) (cQ _ 0 [(2, xQ), (-1, xQ)]) == "true/true:yes 0"
+#guard coreQ 1 (1 / xQ) (cQ 1 xQ []) (cQ _ 0 [(-1, 1 / xQ)]) == "true/true:yes 0"
+-- W2: α = 1/(2x) (no) in two encodings
+#guard coreQ 1 (1 / (2 * xQ)) (cQ 1 xQ []) (cQ _ 0 [(1/2, xQ)]) == "true/true:no"
+#guard coreQ 1 (1 / (2 * xQ)) (cQ 1 xQ []) (cQ _ 0 [(1/4, xQ ^ 2)]) == "true/true:no"
+-- W3: constant log arguments
+#guard coreQ 1 (1 / xQ) (cQ 1 xQ [(5, 2)]) (cQ _ 0 [(1, xQ), (3, 7)]) == "true/true:yes 0"
+def cF' (η v : LvlK F0 0) (ls : List (F0 × LvlK F0 0)) : TowerIntegralCertK TF η := ⟨v, ls, []⟩
+def chkF {f : LvlK F0 0} (c : TowerIntegralCertK TF f) : Bool := checkTowerIntegralK TF f c
+def coreF (η α : LvlK F0 0) (cη : TowerIntegralCertK TF η) (cα : TowerIntegralCertK TF α) : String :=
+  s!"{chkF cη}/{chkF cα}:{ans (b1CoreK TF η α (.int cη) (.int cα))}"
+-- W4: α = c₀/x (no) in three encodings
+#guard coreF 1 (cF c0 / xF) (cF' 1 xF []) (cF' _ 0 [(c0, xF)]) == "true/true:no"
+#guard coreF 1 (cF c0 / xF) (cF' 1 xF []) (cF' _ 0 [(c0 / 2, xF ^ 2)]) == "true/true:no"
+#guard coreF 1 (cF c0 / xF) (cF' 1 xF []) (cF' _ 0 [(c0 + 1, xF), (-1, xF)]) == "true/true:no"
+-- W5: η = (c₀/2)·log x²; α = (3c₀ + 1)/x (yes 3), (3c₀ + ½)/x (no)
+#guard coreF (cF c0 / xF) (cF (3 * c0 + 1) / xF) (cF' _ 0 [(c0 / 2, xF ^ 2)]) (cF' _ 0 [(3 * c0 + 1, xF)]) ==
+  "true/true:yes 3"
+#guard coreF (cF c0 / xF) (cF (3 * c0 + 1/2) / xF) (cF' _ 0 [(c0 / 2, xF ^ 2)])
+  (cF' _ 0 [(3 * c0 + 1/2, xF)]) == "true/true:no"
+-- W6: ℚ-dependent `K₀` coefficients split differently in η and α
+#guard coreF (cF c0 / xF) (cF (2 * c0) / xF) (cF' _ 0 [(c0 + 1, xF), (-1, xF)]) (cF' _ 0 [(c0, xF), (c0, xF)]) ==
+  "true/true:yes 2"
+end W
+
+-- W7: the incomplete (empty) finder: `undecided` wherever a log is needed, never wrong
+def BQe (η α : LvlK ℚ 0) : String := ans (b1FamK (K₀ := ℚ) (RootFinder.empty ℚ) TQ η α)
+#guard [BQe 1 (1 / xQ), BQe 1 2, BQe 1 (1 / 2), BQe 1 (1 / (2 * xQ)), BQe 1 (3 + 1 / xQ)] ==
+  ["undecided", "yes 2", "no", "undecided", "undecided"]
+
+section R
+attribute [local instance] spanToRatInst lvlToRatK genFastRes selfConst
+open Risch.P11b
+-- R1: B-S5e's comparison at a constant `b` (`fc = 0`, off the call shape since review L-2): the
+-- two bodies still agree
+def cmp {n : ℕ} (T : Tower n) (b g : Lvl n) (i : ℤ) : String :=
+  match rdeFromParam (drvs Risch.B1.combFam T).param ((i : Lvl n) * T.D b) g,
+      rdeDynK (K₀ := ℚ) rootFinderQ T b ((i : Lvl n) * T.D b) g with
+  | .sol y, .sol y' => s!"sol/sol same={decide (y = y')}"
+  | .no, .no => "no/no"
+  | _, _ => "other"
+abbrev x0 : Lvl 0 := LvlK.x 0
+#guard [cmp Tower.base 5 x0 1, cmp Tower.base 5 (1 / x0) 1, cmp Tower.base 0 (2 * x0 + 3) 2] ==
+  ["sol/sol same=true", "no/no", "sol/sol same=true"]
+end R
+
 end Risch.S2b.E1b.T

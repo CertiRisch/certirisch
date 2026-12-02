@@ -30,6 +30,8 @@ completeness, `b1CoreK_correct`, `b1FamK_correct`, B-S5d (weakened), B-S5e (with
 set_option autoImplicit false
 set_option linter.unusedSectionVars false
 
+universe u
+
 namespace Risch.S2b.E1b
 
 open Risch Risch.Run Risch.Exp Risch.S2 Risch.S2b Risch.Roots Risch.StructureK Risch.P11b
@@ -199,8 +201,6 @@ def compB {n : ℕ} (T : TowerK K₀ n) (cs B : List K₀) (l : Fin B.length) (l
 unknowns are `m` (index `0`) and `r_{l,i}` (index `1 + l·n + i`). -/
 def b1RowsK {n : ℕ} (T : TowerK K₀ n) (cs B : List K₀) (vη vα : LvlK K₀ n)
     (Lη Lα : List (K₀ × LvlK K₀ n)) : List (Fin (1 + B.length * n + 1) → ℚ) :=
-  let idx (l : Fin B.length) (i : Fin n) : Fin (1 + B.length * n) :=
-    ⟨1 + (l : ℕ) * n + i, by have := l.isLt; have := i.isLt; nlinarith⟩
   let famA : Fin (1 + B.length * n) → LvlK K₀ n := fun k =>
     if (k : ℕ) = 0 then T.D vη else
       let q := ((k : ℕ) - 1) / n
@@ -214,7 +214,6 @@ def b1RowsK {n : ℕ} (T : TowerK K₀ n) (cs B : List K₀) (vη vα : LvlK K�
         let i := ((k : ℕ) - 1) % n
         if h : q = (l : ℕ) ∧ i < n then -T.w ⟨i, h.2⟩ else 0
     flatQS n (Fin.snoc famB (compB T cs B l Lα))
-  let _ := idx
   rowsA ++ rowsB
 
 /-- **E1b-D7. The `K₀` system** (step 2, derivative form): from root-sum-free certificates of `η`
@@ -388,29 +387,47 @@ theorem b1FamK_correct (F : RootFinder K₀)
     OracleCorrectAllK (b1FamK F) := by
   sorry
 
+/-- **E1b-D13 (review L-1). The kind of a limited-integration answer.** -/
+inductive LIKind where
+  | sol
+  | no
+  | fail
+  deriving DecidableEq
+
+/-- The kind of an `LIAnswer`. -/
+def liKind {k : Type*} : LIAnswer k → LIKind
+  | .sol .. => .sol
+  | .no => .no
+  | .fail => .fail
+
 /-- **B-S5d (weakened, decision 3; Q-E1b-1 (a)). `liNonLogK`'s pin at `ℚ` by kind**, on regular
 non-log towers: wherever today's drivers **with B1 alone** (`drvs b1Fam`, not `combFam`, whose
 `expFam` may decide where B1 does not) answer without a cited question, `liNonLogK` (with `ℚ`'s
 finder) answers the same kind (`sol`, `no` or `fail`). -/
-def liKind {k : Type*} : LIAnswer k → String
-  | .sol .. => "sol"
-  | .no => "no"
-  | .fail => "fail"
-
 theorem liNonLogK_ofQ {n : ℕ} (T : Tower n) (hreg : IsRegularTower T)
     (hT : Risch.PF.logTowerB T = false) (lc w : Lvl n) (a : LIAnswer (Lvl n))
     (h : (Risch.P11b.drvs Risch.B1.b1Fam T).li lc w = some (a, [])) :
     liKind (liNonLogK (K₀ := ℚ) rootFinderQ T lc w) = liKind a := by
   sorry
 
-/-- **B-S5e (amended, decision 2: with `ℚ`'s finder).** Text and body in E1b-i; its proof needs K1
+/-- **B-S5e (amended: decision 2, with `ℚ`'s finder; review M-2, against today's drivers with B1
+alone, `drvs b1Fam`; review L-2, the exp step `T.snoc (.exp b)` regular, as the call).** Text and body in E1b-i; its proof needs K1
 over `K₀` at `ℚ` (`rdeDynK` decides where today's does) and lands in E1b-ii (Q-E1b-2). -/
-theorem rdeDynK_ofQ {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (b g : Lvl n) (i : ℤ)
-    (hi : i ≠ 0) :
-    (∀ y, Risch.P11b.rdeFromParam (Risch.P11b.drvs Risch.B1.combFam T).param ((i : Lvl n) * T.D b) g =
+theorem rdeDynK_ofQ {n : ℕ} (T : Tower n) (b g : Lvl n) (hreg : IsRegularTower (T.snoc (.exp b)))
+    (i : ℤ) (hi : i ≠ 0) :
+    (∀ y, Risch.P11b.rdeFromParam (Risch.P11b.drvs Risch.B1.b1Fam T).param ((i : Lvl n) * T.D b) g =
         .sol y → rdeDynK (K₀ := ℚ) rootFinderQ T b ((i : Lvl n) * T.D b) g = .sol y) ∧
-    (Risch.P11b.rdeFromParam (Risch.P11b.drvs Risch.B1.combFam T).param ((i : Lvl n) * T.D b) g =
+    (Risch.P11b.rdeFromParam (Risch.P11b.drvs Risch.B1.b1Fam T).param ((i : Lvl n) * T.D b) g =
         .no → rdeDynK (K₀ := ℚ) rootFinderQ T b ((i : Lvl n) * T.D b) g = .no) := by
+  sorry
+
+/-- **`dyn_agree` (restated, review M-3): for every finder**, `dyn` agrees with ADR 0044's `PD` on
+log towers (on a log tower `liDyn F` is `limitedIntegrateXK`). -/
+theorem dyn_agree (F : RootFinder K₀) : AgreeOnLog (RunParamsE.dyn F) (Risch.PF.PD : RunParamsK K₀) := by
+  sorry
+
+/-- **B-S6 (restated, review M-3): `dyn` is sound, for every finder.** -/
+theorem RunParamsE.dyn_sound (F : RootFinder K₀) : (RunParamsE.dyn F).SoundE.{u} checkTowerS := by
   sorry
 
 /-- **B-S7 (amended, decision 2). `dyn` is total**, for a complete finder. -/

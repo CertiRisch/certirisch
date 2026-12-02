@@ -3899,3 +3899,23 @@ Recorded in the draft:
   E1b-ii's.
 
 The review started on the draft at `b94c483e`; these two edits come after it.
+
+### S2b-E1b: the review folded in (2026-12-02); E1b-i signed off
+
+The review is `notes/reviews/2026-12-02-adr51-e1b.md`, with its provenance check: the replay equals
+the report, and a perturbed copy does not. It found no counterexample. The lead's decisions are
+quoted verbatim there. Folded in (`notes/decisions/0051-draft/e1b/`):
+
+| finding | change |
+|---|---|
+| **M-1** | **E1b-i's opening item:** state and prove that every question the run asks at a call shape has root-sum-free certificates under a complete finder, log-above-exp questions from `logDeriv3K` first. **Failure-site row:** "a call-shape B1 question whose certificate needs a root sum", excluded by that lemma. **Stop trigger T-E1b-1:** if the lemma fails, stop; decision 3 reopens (`expFamK` as a decider). P1 and P6 stay as honest controls (guards): irrational residues give `undecided` from B1 over `K₀`, while `expFam` answers `no`. |
+| **M-2** | B-S5d is stated against `drvs b1Fam` (Q-E1b-1 (a)). **B-S5e is moved to `drvs b1Fam` too.** |
+| **M-3** | **`dyn_agree` and B-S6 `dyn_sound` restated for every finder** (signed off): `AgreeOnLog (RunParamsE.dyn F) PD` and `(RunParamsE.dyn F).SoundE.{u} checkTowerS`. `Test/S2bStatements.lean`'s four `hco` sections change in the same merge. |
+| **L-1** | `liKind` returns an inductive `LIKind` (`sol`, `no`, `fail`; E1b-D13), and B-S5d's docstring is on the theorem (signed off). |
+| **L-2** | B-S5e takes `IsRegularTower (T.snoc (.exp b))` in place of `IsRegularTower T` (signed off). |
+| **L-3, L-4** | These are permanent guards in `Tests.lean`: P1, P2, P4, P6, W1–W7 (rule 9c: non-canonical checked certificates; W7 is the empty finder) and R1. The negative controls are `NegTail.lean` (`assemble.sh neg`); its 4 guards each fail. |
+| **N-1** | `b1RowsK`'s dead `idx` is removed. |
+
+**The draft now:** 16 `sorry` statements (with `dyn_agree` and B-S6 restated), no errors, all guards
+passing (about 18 s), and the 4 negative controls failing. **E1b-i's definitions and statements are
+signed off.** The build is next (checkpoint 1,800, trigger 3,600 new lines).
