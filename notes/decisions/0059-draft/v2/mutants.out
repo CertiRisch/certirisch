@@ -1,0 +1,29 @@
+memory cap (rule 13): 16384 MB per compile
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (9.3 s, peak 5222 MB)
+M1 no verification filter: 1 #guard failures, 0 other errors -> caught
+M2 precision N = D (no +1): 13 #guard failures, 0 other errors -> caught
+M3 lucky: no squarefree check: 18 #guard failures, 0 other errors -> caught
+M4 lucky: no lc check: 0 #guard failures, 0 other errors -> survives (equivalent: the `lc` conjunct is implied except for a length-1 list `[l]` with `l(a) = 0` (there the degree check holds: `natDegree 0 + 1 = 1`); then `Sa = 0`, and `gcdMonic 0 0 = 0 ≠ 1` (the review's probe), so the squarefree conjunct rejects the point anyway; kept as a cheap explicit guard (review L-2))
+M5 Newton: inverse not updated: 20 #guard failures, 0 other errors -> caught
+M6 clearQ: own denominator multiplied: 14 #guard failures, 0 other errors -> caught
+M7 shiftBack: wrong sign: 23 #guard failures, 0 other errors -> caught
+M8 linRoots: sign slip: 1 #guard failures, 0 other errors -> caught
+M9 ofMQ accepts non-integer coefficients: 0 #guard failures, 0 other errors -> survives (equivalent: the mutant forms a candidate from the numerators alone when a coefficient is not an integer; such a candidate is verified (`g(r) = 0`) like every other, and when it is a genuine root it is one the true reconstruction also gives (R-S13′), so only the list's order or `dedup`'s choice of duplicate changes, which no statement observes (review L-2))
+M10 dynR keeps 0: 1 #guard failures, 0 other errors -> caught
+M11 specialization at −a: 22 #guard failures, 0 other errors -> caught
+M12 evalZ without inner truncation: 0 #guard failures, 0 other errors -> survives (equivalent: Horner without inner truncation, then truncated by every caller (`tr prec'` around each use in `newton`): the same truncated values, slower)
+M13 tr keeps total degree n: 6 #guard failures, 0 other errors -> caught
+M14 Newton seed slope 1: timed out after 300 s -> caught (timeout: the draft alone finished in 3.2 s; BASE 9.3 s)
+M15 lucky: no degree check: 12 #guard failures, 0 other errors -> caught
+M16 Newton: precision not doubled: 0 #guard failures, 0 other errors -> survives (equivalent: precision growing by one instead of doubling: with the inverse updated every step, `go`'s fuel `N + 1` still reaches precision `N`; the same lift, slower (linear instead of quadratic))
+M17 pt: every coordinate nonnegative: 0 #guard failures, 0 other errors -> survives (equivalent: the mutated equation is `pt`'s recursive case, so every coordinate becomes nonnegative (`ℕ^{k+1}`); a nonzero polynomial does not vanish on all of `ℕ^{k+1}` (an infinite grid), so R-S5's existence and `Nat.find`'s termination hold; the same answers (review L-2))
+M18 fast path: one point only: timed out after 300 s -> caught (timeout: the draft alone finished in 2.7 s; BASE 9.3 s)
+M19 fast bound: lc only (no resultant term): 1 #guard failures, 0 other errors -> caught
+M20 grid: one digit for every coordinate: 1 #guard failures, 0 other errors -> caught
+summary: 15 caught, 5 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 2 caught by a timeout ['M14', 'M18'], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory []
+WARNING: 2 mutants caught only by a timeout ['M14', 'M18']: add a value-level #guard that reaches each (as ADR 0039's XM20 fix did); exit status unchanged
+
+real	13m27.524s
+user	4m5.049s
+sys	1m13.494s
+rc=0

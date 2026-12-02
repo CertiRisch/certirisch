@@ -1,12 +1,12 @@
 # ADR 0059: a root finder over the constant field `K₀`
 
-**Status:** **Draft v1 (2026-12-02), stopped for the lead's review brief.** Lean texts in
-`notes/decisions/0059-draft/v1/` (`Draft.lean`: definitions R-D1–R-D18 with their helpers, 19
-theorems, 12 of them `sorry`; `Tests.lean`: 30 guards, every one passing; `All.lean` = both,
-compiled in about 4 s). Mutations: 12 caught, 5 argued equivalent, exit 0. Failure sites: 12 rows,
-passed. The
-lifting is option M (multivariate truncation), approved by the lead on the spike; option R is the
-recorded fallback. Reserved in `RESERVED.md` (`358483f1`).
+**Status:** **Signed off (2026-12-02), with the review's findings folded in (v2, §13).** The
+review is `notes/reviews/2026-12-02-adr59.md`. The Lean texts are `notes/decisions/0059-draft/v2/`
+(`Draft.lean`: definitions R-D1–R-D18 with R-D14b′, 23 theorems, 13 of them `sorry`; `Tests.lean`:
+62 guards, every one passing). The record of v2's checks is §13; §1–§12 are v1's text, with the
+signed-off changes marked **(v2)** in place. Draft v1 (`0059-draft/v1/`, `a85899a0`) is kept as
+reviewed. The lifting is option M (multivariate truncation); option R is the recorded fallback (T1).
+Reserved in `RESERVED.md` (`358483f1`).
 
 ## 0. The lead's decisions so far (verbatim)
 
@@ -23,6 +23,25 @@ On the spike (2026-12-01):
 > verification). Draft ADR 0059 with Lean texts (RootSystem K with soundness and completeness;
 > instances for ℚ, number fields via F2's FactorSystem, and ℚ(c₀…cₖ)), the full checklist with
 > degenerate-settings rows, estimate and stop triggers; stop for my review brief.
+
+The sign-off (2026-12-02):
+
+> ADR 0059 signed off, with the review's findings folded in: M-1 state
+> completeness for any lucky point and drop GoodB from R-S8 (R-S5b
+> not needed for completeness); M-2 state that lawful representatives
+> give the same root set (order immaterial) and record that E1b's
+> cited-question statements need RepLawful; M-3 replace the fixed 64
+> fast-path points with an input-derived bound (on a suitable line,
+> past deg(lc) + deg(disc) bad points a lucky point is guaranteed when g
+> is squarefree), so Yun runs only on non-squarefree g, with the
+> review's stalling k = 1 input as a timing guard; L-1 the lemma name;
+> L-2 M4's (and M9's, M17's) reasons corrected; L-3 Monic dropped from
+> Hensel uniqueness; L-4 the reviewer's zero-multiplier,
+> reparametrization and empty-finder-incomplete tests made permanent,
+> the zero-derivation row corrected; L-5 T1 covering 59-F5 and 59-F6
+> together. Copy the review into notes/reviews/ with the provenance
+> check; remove the reviewer's worktree. Then build ADR 0059 under its
+> triggers.
 
 ## 1. Context
 
@@ -103,10 +122,15 @@ its coefficient lemma, and evaluation. No new polynomial type is needed.
    (`FQ.mk r = x`), or the finder answers `[]`.
 2. **Clear denominators** (`clearQ`): `S̃ᵢ = nᵢ · Π_{j≠i} dⱼ`. No content removal: the degree bound
    does not need a primitive `S̃`, and an untrusted gcd would only shrink `N`.
-3. **The fast path** (`fastPoint`): the first lucky point among `pt 0 … pt 63` for `g̃` itself.
-   Lucky (`luckyB`): the specialization keeps its degree, its leading coefficient is nonzero, and
-   `gcd(g̃ₐ, g̃ₐ′) = 1`. A lucky point proves `g` squarefree (R-S5b), so Yun is skipped.
-4. **The slow path:** if no lucky point is found there, `squarefreeFactor g` (validated Yun over
+3. **The fast path** (`fastPoint`): the first lucky point for `g̃` itself. Lucky (`luckyB`): the
+   specialization keeps its degree, its leading coefficient is nonzero, and `gcd(g̃ₐ, g̃ₐ′) = 1`.
+   **(v2, M-3)** The points searched are the grid `{zig 0, …, zig D}^{k+1}` (`gridPt`), with the
+   input-derived `D = totdeg(lc S̃) + (2n − 1)·e` (`fastBound`, R-D14b′; `e` bounds the coefficients'
+   total degrees), which bounds `totdeg(lc·Res(S̃, S̃′))`. So a squarefree `g` always has a lucky point
+   there (R-S19, Schwartz–Zippel), and Yun runs only on non-squarefree `g`. v1 searched the fixed
+   points `pt 0 … pt 63`; the review's `k = 1` input defeated all 64, and Yun then did not finish in
+   600 s. Completeness at the returned point is R-S13′, whatever the point (M-1).
+4. **The slow path:** if no lucky point is found there (so `g` is not squarefree, by R-S19), `squarefreeFactor g` (validated Yun over
    `FQ k`, complete in characteristic 0: `squarefreeFactor_eq_some`), then for each factor `S` a
    lucky point by `Nat.find` over R-S5 (existence), guarded by the decidable `GoodB` (`S ≠ 0`,
    `gcd(S, S′) = 1` over `FQ k`, `ps` represent `S`).
@@ -117,9 +141,19 @@ its coefficient lemma, and evaluation. No new polynomial type is needed.
    it if its coefficients are integers (`ofMQ`), and form the candidate `P / lc`.
 6. **Verify:** keep `r` only if `g(r) = 0` in `FQ k` (decided), then deduplicate.
 
-`pt` enumerates `ℤ^{k+1}` by `Nat.unpair` and `0, −1, 1, −2, …` per coordinate. Existence of a
-lucky point comes from `MvPolynomial.funext` over the infinite domain `ℤ`, not from a box bound, so
-Schwartz–Zippel and a discriminant degree bound are not needed. `Nat.find` follows ADR 0051's
+`pt` enumerates `ℤ^{k+1}` by `Nat.unpair` and `0, −1, 1, −2, …` per coordinate. The slow path's
+existence of a lucky point (R-S5) comes from `MvPolynomial.funext` over the infinite domain `ℤ`, not
+from a box bound. **(v2)** The fast path's bound does use Schwartz–Zippel and a resultant degree
+bound, for liveness only (R-S19): no soundness or completeness statement depends on it.
+
+**(v2) A grid, not a line (M-3).** The lead's wording was a suitable line with `deg(lc) + deg(disc)`
+bad points. For `k = 0` the grid is that line. For `k ≥ 1`, whether a given line is suitable (the
+restriction of `lc·disc` to it nonzero) is not known without computing the discriminant over `ℤ[c]`,
+which is the cost being avoided. A grid of side `D + 1` is guaranteed by Schwartz–Zippel
+(`MvPolynomial.schwartz_zippel_totalDegree`, `#check`ed) with no such choice. The cost moves to
+non-squarefree `g` at `k ≥ 1`, which tries up to `(D + 1)^{k+1}` cheap points before Yun; the
+producer does not call the finder on such `g` (`dyn`'s `sqfree` passes the squarefree part). For the
+lead's attention at the build's first report. `Nat.find` follows ADR 0051's
 amendment S′, which searches with `Nat.find` over its existence lemma C-S9c.
 
 **Measured in the draft (interpreted `#guard`s):** each `FQ 0` row and the three `FQ 1` rows run
@@ -154,15 +188,18 @@ For a squarefree factor `S` (or `g` itself on the fast path) and a root `ρ ∈ 
 | step | statement | content |
 |---|---|---|
 | a lucky point exists | **R-S5** `exists_lucky` | `S` separable (`PerfectField.separable_iff_squarefree`), so `U·S + V·S′ = 1` over `Frac(ℤ[c])` (`Polynomial.separable_def`); clearing gives `Ũ·S̃ + Ṽ·S̃′ = b ≠ 0` (`IsLocalization.integerNormalization_spec`); a point with `b·lc ≠ 0` exists (`MvPolynomial.funext`); `pt` is onto |
-| a lucky point proves squarefree | **R-S5b** `squarefree_of_lucky` | a square factor specializes to one of full degree |
-| the degree bound | **R-S8** `lcRoot_poly` | in lowest terms over the UFD `ℤ[c]`, `den ∣ lc(S̃)` (`den_dvd_of_is_root`) and `num ∣ S̃ⱼ` (`num_dvd_of_is_root`), so `P = lc·ρ ∈ ℤ[c]` with `totdeg P ≤ totdeg lc + totdeg S̃ⱼ < N` |
+| ~~a lucky point proves squarefree~~ | ~~R-S5b~~ **(v2: removed, M-1)** | not needed for completeness: R-S13′ holds at any lucky point. Q4's argument (a square factor specializes to one of full degree) stays as documentation |
+| the fast path finds a point | **R-S19** `fastPoint_isSome` **(v2, M-3; liveness)** | `S̃ = Δ·g` squarefree over `Frac(ℤ[c])`, so `r = Res(S̃, S̃′) ≠ 0` (`Polynomial.resultant_ne_zero`); `totdeg r ≤ (2n − 1)·e` (`Polynomial.sylvester`, `Matrix.det_apply`, `MvPolynomial.totalDegree_finsetSum`/`finsetProd`); Schwartz–Zippel on the grid; there `Res(S̃ₐ, S̃ₐ′) = r(a) ≠ 0` (`resultant_map_map`), so coprime (`resultant_eq_zero_iff`) |
+| the degree bound | **R-S8** `lcRoot_poly` **(v2: hypotheses `repsOfSpec S ps` and `S ≠ 0`, not `GoodB`; M-1)** | in lowest terms over the UFD `ℤ[c]`, `den ∣ lc(S̃)` (`den_dvd_of_is_root`) and `num ∣ S̃ⱼ` (`num_dvd_of_is_root`), so `P = lc·ρ ∈ ℤ[c]` with `totdeg P ≤ totdeg lc + totdeg S̃ⱼ < N` |
 | the specialization | inside R-S13 | `ρ(a) = P(a)/lc(a)` is a root of the squarefree `S̃ₐ`, listed by `mem_fastRationalRoots_of_eval_eq_zero`, simple |
 | Newton is correct | **R-S9** `newton_spec` | `ord_{≥m}` is multiplicative (`MvPolynomial.coeff_mul`: total degrees add); Taylor (`Polynomial.binomExpansion`); induction over `go` |
-| Hensel uniqueness | **R-S10** `hensel_unique` | with the monic `M(Z) = lc^{n−1}·S̃(Z/lc)`: `M(P) − M(Q) = δ·W` with `W(0) = M′(P(0)) ≠ 0`; the lowest homogeneous component of `δ` vanishes (`IsHomogeneous.mul`); induction. Since `M(lc·ρ_N) = lc^{n−1}·S̃(ρ_N) ≡ 0`, the lifted `tr_N(lc·ρ_N)` and `P` agree mod `(u)^N` |
+| Hensel uniqueness | **R-S10** `hensel_unique` **(v2: without `M.Monic`, L-3)** | with `M(Z) = lc^{n−1}·S̃(Z/lc)`: `M(P) − M(Q) = δ·W` with `W(0) = M′(P(0)) ≠ 0`; the lowest homogeneous component of `δ` vanishes (`IsHomogeneous.mul`); induction. Since `M(lc·ρ_N) = lc^{n−1}·S̃(ρ_N) ≡ 0`, the lifted `tr_N(lc·ρ_N)` and `P` agree mod `(u)^N` |
 | truncation | **R-S11** `tr_shift_eq` | `tr_N p = p` when `totdeg p < N`; the shift is a degree-preserving automorphism |
 | the representation | **R-S12** `ofMQ_toMQ` | `toMQ` is `denK k` through `polyRingEquiv`; `ofMQ` inverts it on integer polynomials |
-| one factor | **R-S13** `mem_rootsSq` | the assembly |
-| `g` | **R-S14** `rootFinderFQ_complete` | Yun's factors (`squarefreeFactor_spec`) or the fast path (R-S5b); the filter keeps a root |
+| any lucky point | **R-S13′** `mem_liftAt` **(v2, M-1)** | for checked `ps` of a nonzero `S` and any `a` with `luckyB`: every root is a candidate. The assembly of R-S8–R-S12 |
+| one factor | **R-S13** `mem_rootsSq` | `Nat.find`'s point is lucky; R-S13′ |
+| `g` | **R-S14** `rootFinderFQ_complete` | the fast path: R-S13′ at its point; the slow path: Yun's factors (`squarefreeFactor_spec`) and R-S13; the filter keeps a root |
+| the set, not the order | **R-S17** `RootFinder.perm_of_complete` (proved), **R-S17b** `rootsFQ_perm` **(v2, M-2)** | two complete finders list the same roots up to order; so do two lawful representatives |
 
 The executable lifts `ρ` (the spike's measured form, with smaller coefficients), and the proof
 runs through `M`: the identity `M(lc·ρ) = lc^{n−1}·S̃(ρ)` transports R-S9's conclusion to `M`.
@@ -182,9 +219,15 @@ SCOPE.md's `Polynomial.`-prefixed names do not exist), `IsFractionRing.num`/`num
 `Polynomial.Separable.squarefree`, `IsLocalization.integerNormalization(_spec)`,
 `UniqueFactorizationMonoid (MvPolynomial (Fin 2) ℤ)` (an instance; `NormalizedGCDMonoid` is not,
 and is not needed); `CPoly.polyRingEquiv`, `CPoly.fromCMvPolynomial`,
-`CPoly.CMvPolynomial.coeff_restrictTotalDegreeOf`, `CPoly.CMvPolynomial.CHom`,
-`CPoly.CMvPolynomial.eval₂`. `Polynomial.binomExpansion` is cited in R-S9's plan and is still to be
-`#check`ed at the build. Mathlib has no `HenselianLocalRing (PowerSeries ℚ)` instance; none is used.
+`CPoly.coeff_restrictTotalDegreeOf` **(v2, L-1: v1 cited
+`CPoly.CMvPolynomial.coeff_restrictTotalDegreeOf`, which does not exist)**, `CPoly.CMvPolynomial.CHom`,
+`CPoly.CMvPolynomial.eval₂`, `Polynomial.binomExpansion` (**v2: `#check`ed**; a subtype
+`{k // eval (x+y) f = eval x f + eval x f′ * y + k * y²}`). **(v2, for R-S19 and M-2):**
+`Polynomial.resultant`, `Polynomial.sylvester`, `Polynomial.resultant_ne_zero`,
+`Polynomial.resultant_map_map`, `Polynomial.resultant_eq_zero_iff`,
+`MvPolynomial.schwartz_zippel_totalDegree`, `MvPolynomial.totalDegree_finsetSum`,
+`MvPolynomial.totalDegree_finsetProd`, `Matrix.det_apply`, `List.perm_ext_iff_of_nodup`,
+`List.Perm.prod_eq` (`~/scratch/adr59/v2/Names.lean`). Mathlib has no `HenselianLocalRing (PowerSeries ℚ)` instance; none is used.
 
 ### 5.4 The spike's finding (the lead: record it)
 
@@ -211,7 +254,16 @@ same: every lifting mutant is caught by a missed root, and none produces a wrong
 
 **Where `dynR` is used** is S2b-E1b's (`RunParamsE.dynOrc` with `dynR … (rootFinderFQ rep)`). Its
 `TotalE` then takes `RepLawful rep`, as C-S2 does. Question Q2 asks whether R-S16 belongs here or in
-E1b.
+E1b. (The lead decided: here.)
+
+**(v2, M-2) What depends on the representative.** For a lawful `rep` the finder is complete, so its
+root *set* is canonical (R-S17b), and `rest = divR Rq (linK rts)` does not depend on the order
+(**R-S18** `divR_linK_perm`, proved). So `rest`, and every sub-problem the log part splits or cites,
+is the same for every lawful representative; only the order of the explicit logs in the answer
+varies, a freedom the statements allow (machine-checked: the review's `Ord.lean` gives two lists
+with one set; Appendix guard `gO`). For an unlawful `rep` or the empty finder, `rest` depends on
+which `rep?` checks pass. **Recorded for E1b:** its cited-question and `unknown` statements must take
+`RepLawful rep` (or name the finder as a parameter of the run), not only `TotalE`.
 
 ## 7. Stages and estimate (new lines)
 
@@ -220,25 +272,34 @@ E1b.
 | 59-I | Part R, Q, N: the interface, `rootSystemQ`, `FactorSystem.toRootSystem` with R-S3, `rootSystemNF` | 200–400 |
 | 59-F1 | Part F code: `toMQ`/`ofMQ`, clearing, `luckyB`, `pt`, `newton`, `liftAt`, the paths, `rootsFQ`; R-S6, R-S7 | 450–800 |
 | 59-F2 | representation and specialization lemmas: R-S12, `toMQ` through `polyRingEquiv`, `specQ` as a ring map, `pt` onto | 300–600 |
-| 59-F3 | existence and squarefreeness: R-S5, R-S5b | 250–500 |
+| 59-F3 | existence: R-S5 **(v2: R-S5b removed)** | 200–400 |
+| 59-F3b | **(v2)** the fast path's liveness R-S19: the resultant's total degree, Schwartz–Zippel on the grid, specialization of the resultant | 250–450 |
 | 59-F4 | the degree bound R-S8 | 150–300 |
 | 59-F5 | **Hensel uniqueness and truncation, R-S10 and R-S11** (trigger T1) | **500–900** |
 | 59-F6 | Newton's correctness R-S9 | 200–400 |
-| 59-F7 | assembly: R-S13, R-S14 | 200–400 |
+| 59-F7 | assembly: R-S13′, R-S13, R-S14; **(v2)** R-S17b, R-S18 | 250–450 |
 | 59-P | Part P: `dynR`, `DynLikeR`, R-S16b, R-S16 | 400–900 |
 | 59-T | tests (from Appendix B), statement check (`Test/Adr59Statements.lean` and its negative controls), mutations, lemma-map rows | 300–600 |
-| **total** | | **2,950–5,800** |
+| **total** | | **2,950–5,800** (v1); **v2: 3,200–6,200** |
 
 This is above SCOPE.md's 2,250–4,400 for two reasons: Part P's totality generalization (R-S16;
 SCOPE had 100–200 for the amendment and its conservativity only), and the representation layer
 (59-F2), which SCOPE folded into the code. With the lead's ~2× calibration for composition proofs,
 plan with the upper end. **Checkpoint 3,000; trigger 5,800.** Time: 8–12 working days.
+**(v2)** R-S19 (M-3) adds 250–450, R-S5b's removal saves about 50, and M-2's lemmas about 50: total
+3,200–6,200. T2's trigger moves to 6,200, the lead's amendment's own cost; the checkpoint stays at
+3,000.
 
 ## 8. Stop triggers (each stops for the lead)
 
-- **T1 (the lead's):** 59-F5's Hensel uniqueness and truncation proofs exceed 900 lines. Stop
-  before switching to R (one variable at a time), the recorded fallback.
-- **T2:** total new lines exceed 5,800, or 3,000 at the checkpoint with less than half the
+- **T1 (the lead's; v2, L-5):** 59-F5 and 59-F6 together (Hensel uniqueness, truncation and
+  Newton's correctness, R-S9–R-S11, which share the `ord_{≥m}` machinery) exceed **1,300** lines (the
+  sum of their upper estimates). Stop before switching to R (one variable at a time), the recorded
+  fallback. **What R saves:** the ideal `(u)` is principal, so the order is a valuation (`ord` of a
+  product is a sum, by `Polynomial`'s `X`-adic order) and no homogeneous components are needed; R
+  still needs a univariate Newton correctness proof and Hensel uniqueness, so R saves the
+  multivariate bookkeeping, not the lifting proofs.
+- **T2:** total new lines exceed 5,800 (v2: 6,200), or 3,000 at the checkpoint with less than half the
   statements proved.
 - **T3:** any statement needs a hypothesis beyond the draft's (in particular, completeness needing
   more than `RepLawful`), or a signed definition must change.
@@ -258,7 +319,9 @@ plan with the upper end. **Checkpoint 3,000; trigger 5,800.** Time: 8–12 worki
   `integerNormalization`; it is the least routine piece after R-S10.
 - **Interpreted speed:** Yun over `FQ k` is slow in the interpreter (§5.1). The fast path avoids it
   on squarefree inputs, which are the producer's case: `dyn`'s `sqfree` already passes the
-  squarefree part.
+  squarefree part. **(v2, M-3)** v1's claim held only when a lucky point was among the first 64; the
+  input-derived grid makes it hold for every squarefree input (R-S19), and the review's stalling
+  `k = 1` input is a timing guard.
 - **The representative:** completeness at run time relies on `Quot.unquot` being lawful, which no
   Lean statement can show; every use is checked (`rep?`), so an unlawful one costs completeness
   (an empty answer), never soundness. This is ADR 0055's trust position, unchanged.
@@ -278,7 +341,9 @@ plan with the upper end. **Checkpoint 3,000; trigger 5,800.** Time: 8–12 worki
 | `dynR` | `F` | the finder; its roots are checked by the log part's certificate (`checkOkK`) as today |
 
 No problem data is supplied: the finder's only input that is not computed from `g` is `rep`, and
-it is checked.
+it is checked. **(v2, M-2) Dependence on checked answers:** the list depends on `rep` and on the
+lucky point only in its order for a lawful `rep` (R-S17b); `rest` not at all (R-S18). For an
+unlawful one, completeness is lost, so E1b's cited-question statements take `RepLawful` (§6).
 
 ### 10.2 Degenerate settings (machine-checked: Appendix B)
 
@@ -298,8 +363,13 @@ it is checked.
 | **degenerate witness: an unlawful `rep`** (every element read as `0`) | R-S6, R-S14's `RepLawful` | `[]`: sound, incomplete, so `RepLawful` is needed (guard) |
 | a lawful `rep` with unreduced pairs (`2n/2d`) | R-S14 | the same roots (guard) |
 | characteristic `p` | the interface | generic over `Field K`; R-S5 (separability), Yun's completeness and the instances need characteristic 0, which `FQ k`, `ℚ` and `NF P` have (`CharZero`); a characteristic-`p` instance would need its own completeness argument |
-| the zero derivation | — | no derivation occurs in Parts R, Q, N, F; Part P's statements are ADR 0039's, whose towers have `d/dx` on the base |
-| the empty finder | R-S15 | `dynR` is `dyn` (`rfl`) |
+| the zero derivation | R-S16, R-S16b | no derivation occurs in Parts R, Q, N, F. **(v2, L-4: corrected)** Part P's statements are generic in the derivation: `logStageK0_dyn_ok` runs with `D = 0` on `K₀`, and the base-stage use is `@dynR K₀ K₀ (selfConst K₀) F` (the Part P guard), with `DynLikeR` from R-S16b and `selfConst_lawful` |
+| the empty finder | R-S15, **R-S20 (v2, L-4)** | `dynR` is `dyn` (`rfl`); the empty finder is not complete (`RootFinder.empty_not_complete`, proved; guard) |
+| **(v2, L-4) zero multipliers:** lawful representatives with pairs multiplied by `c₀(c₀ − 1)` (vanishing at the first points) and by `−1` | R-S8, R-S13′, R-S14 | the same roots, on `FQ 0`, `FQ 1` and a repeated root (guards `repZ`, `repNeg`) |
+| **(v2, L-4) reparametrization:** `c₀ ↦ c₀ + 5`, `c₀ ↦ 1/c₀`, `d₀ ↔ d₁` | R-S14 | the same roots (guards) |
+| **(v2, M-3)** `lc` vanishing at every one of v1's first points: `k = 0` (`Π_{i=−4}^{4}(c₀ − i)`) and the review's stalling `k = 1` input | R-S19 | the fast path finds a lucky point (guards), and both roots are found (guards); the `k = 1` row is the timing guard |
+| **(v2, M-3)** a discriminant vanishing at `c₀ ∈ {0, ±1, ±2, ±3}` with `lc = 1` | R-S19 (`fastBound` counts the discriminant) | the fast path finds a point (guard; catches M19) |
+| **(v2, M-2)** two lawful representatives on `(z − c₀ − 1)(z + 3c₀)(z + 2)` | R-S17b | the same set (guard) |
 | a number field with no root (`z² − 3` over `ℚ(√2)`) and an asymmetric pair (`√2`, `1`) | R-S3 | `[]`, and both found (guards) |
 
 **Outside the call-site shape (item 2).** The producer calls the finder on a squarefree read part.
@@ -315,9 +385,10 @@ to Yun, which finds the roots.
 
 ### 10.4 No unstated signatures
 
-Every definition has a stated lemma: R-D1–R-D3 (the interface; R-S1, R-S3, R-S6, R-S14), R-D4
-(R-S1), R-D5 (R-S2, R-S3), R-D6 (R-S3), R-D7–R-D8 (R-S12), R-D9 (R-S9), R-D10–R-D11 (R-S5, R-S5b),
-R-D12 (R-S8), R-D13 (R-S5), R-D14 (R-S13), R-D15 (R-S6, R-S14), R-D16 (R-S7), R-D17 (R-S15,
+Every definition has a stated lemma: R-D1–R-D3 (the interface; R-S1, R-S3, R-S6, R-S14, R-S20), R-D4
+(R-S1), R-D5 (R-S2, R-S3), R-D6 (R-S3), R-D7–R-D8 (R-S12), R-D9 (R-S9), R-D10–R-D11 (R-S5,
+R-S13′), R-D12 (R-S8), R-D13 (R-S5), R-D14 (R-S13), R-D14a (R-S13′), R-D14b/R-D14b′ (R-S13′,
+R-S19), R-D15 (R-S6, R-S14, R-S17b), R-D16 (R-S7), R-D17 (R-S15,
 R-S16b), R-D18 (R-S16a, R-S16).
 
 ### 10.5 Path coverage
@@ -339,7 +410,10 @@ the runner's.
 | failure site | how it would fail | excluded by |
 |---|---|---|
 | a candidate that is not a root | lifting or reconstruction error | `rootsFQ_sound` (verification) |
-| a root missed because no lucky point is tried | the search ends early | `exists_lucky` (the slow path's search), `squarefree_of_lucky` (the fast path is only taken when it proves squarefreeness) |
+| a root missed because no lucky point is tried | the search ends early | `exists_lucky` (the slow path's search; **v2:** the fast path declining only costs time, the slow path follows) |
+| a root missed on the fast path **(v2, M-1)** | the fast path's point | `mem_liftAt` (completeness at any lucky point) |
+| the slow path reached on squarefree input **(v2, M-3)** | the fast path's bound too small | `fastPoint_isSome` (liveness) |
+| `rest` depends on the representative **(v2, M-2)** | the order of the roots | `rootsFQ_perm`, `divR_linK_perm` |
 | a root missed because its specialization is not simple or not listed | an unlucky point | `exists_lucky`, `mem_rootsSq` |
 | a root missed because `N` is too small | the degree bound | `lcRoot_poly`, `tr_shift_eq` |
 | a root missed because Newton converges to another root or not at all | lifting | `newton_spec`, `hensel_unique` |
@@ -436,3 +510,75 @@ row citing `Nat.find` (not a draft name); the cell now cites `exists_lucky` alon
 
 **The spike's cross-check:** the three `FQ 1` rows are the spike's `k = 2` cases
 (`bench3.log`), and all are found by the draft's code.
+
+## 13. Sign-off (2026-12-02): v2, the review's findings folded in
+
+The lead signed off with the review's findings folded in (§0). The review and its provenance check
+are `notes/reviews/2026-12-02-adr59.md`. v2's Lean texts are `notes/decisions/0059-draft/v2/`
+(`Draft.lean`, `Tests.lean`, `TestsBody.lean`, `assemble.sh`, `mutants.json`, `mutants.out`,
+`fs.out`).
+
+### 13.1 The changes, by finding
+
+| finding | change | where |
+|---|---|---|
+| M-1 | **R-S13′ `mem_liftAt`**: completeness at any lucky point, for checked `ps` of a nonzero `S`, without squarefreeness. R-S13 and both paths of R-S14 are its corollaries. **R-S8** takes `repsOfSpec S ps` and `S ≠ 0` instead of `GoodB`. **R-S5b removed** (Q4's argument kept as documentation, §5.3). Failure-site rows corrected and added | §5.3, §10.7; `Draft.lean` |
+| M-2 | **R-S17** `RootFinder.perm_of_complete` (proved), **R-S17b** `rootsFQ_perm` (from R-S14): lawful representatives give the same set. **R-S18** `divR_linK_perm` (proved): `rest` does not depend on the order. Recorded: E1b's cited-question and `unknown` statements take `RepLawful` | §6, §10.1 |
+| M-3 | **R-D14b′ `fastBound`** and the grid `gridPt` replace the 64 fixed points; **R-S19 `fastPoint_isSome`** (liveness: a squarefree `g` always takes the fast path). The review's `k = 1` input is a timing guard. A grid rather than a line: §5.1 | §5.1, §5.3, §7, §9 |
+| L-1 | `CPoly.coeff_restrictTotalDegreeOf`; `Polynomial.binomExpansion` `#check`ed | §5.3 |
+| L-2 | M4's, M9's and M17's reasons corrected (M17 renamed "every coordinate nonnegative") | `mutants.json`, §13.3 |
+| L-3 | R-S10 without `M.Monic` | §5.3; `Draft.lean` |
+| L-4 | The review's rows made permanent (structural zeros, factors without roots, repeated roots, bad loci, two variables, the tight bound, a shared factor, the partly unlawful `rep`, `repZ`, `repNeg`, reparametrizations); **R-S20** `RootFinder.empty_not_complete` (proved) and its guard; the zero-derivation row corrected | §10.2; `Tests.lean` |
+| L-5 | T1 covers 59-F5 and 59-F6 together (1,300 lines); what R saves | §8 |
+
+Statement count: 23 theorems in `Draft.lean`, 13 `sorry` (R-S3, R-S5, R-S8–R-S14, R-S13′, R-S16b,
+R-S16, R-S19); R-S17b is proved from R-S14. Proved: R-S1, R-S2, R-S6, R-S7, R-S15, R-S16a, R-S17,
+R-S18, R-S20, and the helper `linK_eq_prod`.
+
+### 13.2 Compile record
+
+`notes/decisions/0059-draft/v2/assemble.sh`, then `lake env lean notes/decisions/0059-draft/v2/All.lean`
+in `~/scratch/wt-adr59` (memory-capped): exit 0, no errors, 13 `declaration uses 'sorry'` warnings,
+63 guards, 9.5 s. **Negative controls** (`~/scratch/adr59/v2/Neg.lean`: a copy with three wrong
+guards appended: the `k = 1` timing row with a root dropped, the M-2 row with a root dropped, and
+`fastPoint` claimed to succeed on `(z − c₀)²(z + 1)`): each fails with "did not evaluate to `true`".
+The two lawful representatives of the M-2 row pick different lucky points (`[0]` and `[-1]`;
+`#eval`), and the guard checks they give the same set.
+
+**Failure-site table** (`python3 scripts/check_failure_sites.py notes/decisions/0059-root-finder.md
+--section "10.7 Failure-site table" --draft notes/decisions/0059-draft/v2/Draft.lean --root .`):
+`failure-site check passed (15 rows, draft notes/decisions/0059-draft/v2/Draft.lean)`, exit 0
+(`0059-draft/v2/fs.out`).
+
+### 13.3 Mutation table (v2)
+
+`python3 scripts/mutate_common.py ~/scratch/adr59/mutants-v2.json --root ~/scratch/wt-adr59
+--strict-listings --timeout 300` (spec copied as `0059-draft/v2/mutants.json`, output as
+`mutants.out`), exit 0, 13 m 28 s:
+
+| mutant | result |
+|---|---|
+| M1 no verification filter | caught (1) |
+| M2 precision `N = D` | caught (12) |
+| M3 lucky: no squarefree check | caught (17) |
+| M4 lucky: no `lc` check | equivalent (**v2, L-2:** the reason corrected: the `lc` conjunct is implied except for a length-1 list `[l]` with `l(a) = 0`, where `gcdMonic 0 0 = 0 ≠ 1` rejects the point anyway) |
+| M5 Newton: inverse not updated | caught (20) |
+| M6 `clearQ`: own denominator multiplied | caught (14) |
+| M7 `shiftBack`: wrong sign | caught (22) |
+| M8 `linRoots`: sign slip | caught (1) |
+| M9 `ofMQ` accepts non-integer coefficients | equivalent (**v2, L-2:** a numerator-only candidate is verified like any other; when it is a root, it is one the true reconstruction also gives, so only order or `dedup`'s choice changes) |
+| M10 `dynR` keeps `0` | caught (1) |
+| M11 specialization at `−a` | caught (21) |
+| M12 `evalZ` without inner truncation | equivalent (every caller truncates) |
+| M13 `tr` keeps total degree `n` | caught (6) |
+| M14 Newton seed slope `1` | caught by the 300 s timeout (v1: 13 guards; in v2 the `k = 1` timing row's wrong lift is what runs long) |
+| M15 lucky: no degree check | caught (11) |
+| M16 Newton: precision `+1` instead of doubling | equivalent |
+| M17 `pt`: every coordinate nonnegative | equivalent (**v2, L-2:** renamed and the reason corrected: the mutated equation is `pt`'s recursive case, so all of `ℕ^{k+1}`) |
+| **M18 (v2)** fast path: one point only | caught by the 300 s timeout: the fast path declines, Yun runs on the `k = 1` timing row. This is the timing guard working as the lead asked (M-3); the value-level guards (`fastPoint … isSome` on `gS`, `gS1`) precede it in the file but cannot be counted once the file times out |
+| **M19 (v2)** fast bound: `lc` only | caught (1: the discriminant row with `lc = 1`) |
+| **M20 (v2)** grid: one digit for every coordinate | caught (1: `gDiag`, `lc = d₀ − d₁`, added for it; the first run had M20 surviving) |
+
+`summary: 15 caught, 5 equivalent, 0 required by a statement, 0 unexplained survivors [] … 2 caught
+by a timeout ['M14', 'M18']`. The harness warns that M14 and M18 are caught only by the timeout; for
+M18 that is the timing guard by design, and M14 was caught at value level in v1 (§12).
