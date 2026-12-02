@@ -4331,3 +4331,21 @@ The N4 finding is to be confirmed when the port compiles; the wording is correct
 - Axioms are only `propext`, `Classical.choice`, `Quot.sound` (re-checked here for the three corollaries).
 
 **N4.** The exp stage's totality uses no N4, no `posIntRootsK` and no weak normalizer. So the wording that puts N4 inside `stageE_ok` (`Run.lean`'s `TotalE` docstring; ADR line 314) is wrong for `stageE_ok`. The `rdeE_ok` half of the finding is T2's to confirm. Both corrections will be made together when T2's driver port compiles, as the lead asked.
+
+### The lead's sign-off of T2's statement (2026-12-02), verbatim
+
+> E1b-T1: noted done (exp stage total for any DynLikeR producer; log-
+> stage siblings on all regular towers; generalized in place, 79
+> statements unchanged); gate it after s2b-e1bk2 lands. Signed off: T2's
+> statement (DecidesBelowK, drvsK_total_k0, runXE_dynOrc_int_or_no) with
+> rows T-1 to T-10, provided one row machine-checks non-vacuity (an
+> oracle satisfying DecidesBelowK at some level on a real tower); add it
+> if missing. Then build T2; correct the N4 wording for both stageE_ok
+> and rdeE_ok when the driver port compiles.
+
+**Row T-11 (non-vacuity), added and machine-checked** in `Tests.lean` § T2. The classical oracle `orcClassical` answers `yes` with a chosen witness when `α = m·η + Dz/z` holds, and `no` otherwise.
+- `orcClassical_correct : OracleCorrectAllK orcClassical`;
+- `orcClassical_decides j : DecidesBelowK orcClassical j`, at every level, proved;
+- on a real tower, `orcClassical TQ (TQ.D xQ) (1/xQ) ≠ .undecided` follows from `orcClassical_decides 1`, with regularity `IsRegularTowerK.base` and `1/x` in `K₀`-log form.
+
+Both hypotheses of `drvsK_total_k0` and `runXE_dynOrc_int_or_no` are therefore satisfiable together. The draft compiles, and the negative controls still fail (9/9).

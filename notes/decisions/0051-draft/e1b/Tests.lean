@@ -222,6 +222,45 @@ def parS {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpa
   parS (b1FamK rootFinderQ) TE (TE.D x1) (1 / (t1 - 2)), parS orcBad TE 0 (t1 / (t1 + x1) ^ 2),
   parS (b1FamK rootFinderQ) TE 0 (t1 / (t1 + x1) ^ 2), parS orcU TQ 1 (1 / xQ)] ==
   ["some qs=2", "NONE", "some qs=0", "NONE", "some qs=0", "some qs=0"]
+/-- T-11 **non-vacuity** of T2's hypotheses (the lead, 2026-12-02): the classical oracle (`yes` with a
+chosen witness when `α = m·η + Dz/z` holds, else `no`) is correct and never `undecided`, so it satisfies
+`OracleCorrectAllK` and `DecidesBelowK _ j` at every level `j`, on every (real) tower. -/
+noncomputable def orcClassical {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] :
+    ElemOracleFamK K₀ := fun {j} T η α => by
+  classical
+  letI : Differential (LvlK K₀ j) := ⟨T.D⟩
+  exact if h : IsExpLogDerivElt η α then .yes h.choose h.choose_spec.choose else .no
+
+theorem orcClassical_correct {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀] :
+    OracleCorrectAllK (orcClassical (K₀ := K₀)) := by
+  intro j T _ η α _
+  classical
+  letI : Differential (LvlK K₀ j) := ⟨T.D⟩
+  unfold orcClassical
+  by_cases h : IsExpLogDerivElt η α
+  · simp only [dif_pos h]
+    exact h.choose_spec.choose_spec
+  · simp only [dif_neg h]
+    exact h
+
+theorem orcClassical_decides {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ConstSpan K₀]
+    (j : ℕ) : DecidesBelowK (orcClassical (K₀ := K₀)) j := by
+  intro i _ T _ b α _
+  classical
+  unfold orcClassical
+  dsimp only
+  split <;> exact fun h => by cases h
+
+/-- T-11 on a real tower: at `ℚ(x)(eˣ)`'s base `ℚ(x)`, the classical oracle decides `1/x` against
+`η = Dx = 1`. -/
+example : orcClassical (K₀ := ℚ) TQ (TQ.D xQ) (1 / xQ) ≠ .undecided :=
+  orcClassical_decides 1 0 (by omega) TQ IsRegularTowerK.base xQ (1 / xQ) (by
+    have hD : TQ.D xQ = 1 := Tower.D_base_x
+    refine ⟨0, [(1, xQ)], fun p hp => by
+      rw [List.mem_singleton] at hp; subst hp; exact LvlK.x_ne_zero (K := ℚ) 0, ?_⟩
+    show 1 / xQ = TQ.D 0 + _
+    simp [hD])
+
 end T2
 
 end Risch.S2b.E1b.T
