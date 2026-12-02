@@ -1,0 +1,16 @@
+ok   row a candidate that is not a root: rootsFQ_sound
+ok   row a root missed because no lucky point is tried: exists_lucky
+ok   row a root missed on the fast path **(v2, M-1)**: mem_liftAt
+ok   row the slow path reached on squarefree input **(v2, M-3)**: fastPoint_isSome
+ok   row `rest` depends on the representative **(v2, M-2)**: rootsFQ_perm, divR_linK_perm
+ok   row a root missed because its specialization is not simple or not listed: exists_lucky, mem_rootsSq
+ok   row a root missed because `N` is too small: lcRoot_poly, tr_shift_eq
+ok   row a root missed because Newton converges to another root or not at all: newton_spec, hensel_unique
+ok   row a root missed in conversion: ofMQ_toMQ
+ok   row a root of a repeated factor missed: rootFinderFQ_complete
+ok   row an unlawful representative: rootsFQ_sound, exists_repLawful, RepLawful
+ok   row `linRoots` misses a root: toRootFinder_complete
+ok   row the producer proposes `0` or a duplicate: dynLikeR_dynR, logStageK_ok_genR
+ok   row the producer changes today's runs: dynR_empty
+ok   row no realization exists (item 10): exists_repLawful
+failure-site check passed (15 rows, draft notes/decisions/0059-draft/v2/Draft.lean)
