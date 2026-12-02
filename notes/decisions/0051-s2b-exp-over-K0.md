@@ -4256,3 +4256,29 @@ The read-only scoping report is copied verbatim in `notes/decisions/0051-draft/e
 | **E1b-T3** | `b1TargetK_some_spec`, `b1CoreK_ne_undecided`, `integrateWithK_k0log`, `b1AtK_k0log`, B-S7 `dyn_total`, degenerate rows, statement checks | 770–1,570 | ~600 | 1,250 |
 
 **Alternative:** one stage, checkpoint ~2,600, trigger 5,100.
+
+### The lead's decisions on E1b-K2's check and E1b-T (2026-12-02), verbatim
+
+> Signed off: E1b-K2's statement-check additions (e3b23823); gate
+> s2b-e1bk2. Approved: split E1b-T into T1 (exp stage's totality for any
+> DynLikeR producer by generalizing the K₀ log-stage chain over tp in
+> place, falling back to a copy if pinned ADR 0039 statements break;
+> log-stage siblings on all regular towers; checkpoint ~760, trigger
+> 1,550), T2 (the new level-bounded totality statement drafted with
+> degenerate-settings rows and signed off first; then the drivers,
+> LimitedIntegrate, no cited questions, runXE_int_or_no; checkpoint
+> ~1,200, trigger 2,350), T3 (b1TargetK_some_spec, b1CoreK_ne_undecided,
+> integrateWithK_k0log, b1AtK_k0log, B-S7, degenerate rows, statement
+> checks; checkpoint ~600, trigger 1,250). Confirm the N4 finding when
+> the port compiles and correct the wording then. Record the stages in
+> the v3.5 table; start T1.
+
+### v3.5 (amended, 2026-12-02): E1b-T split
+
+| order | stage | content | raw | checkpoint | trigger |
+|---|---|---|---|---|---|
+| 1c-1 | **E1b-T1** | the exp stage's totality for any `DynLikeR` producer, by generalizing the `K₀` log-stage chain over `tp` in place (falling back to a copy if pinned ADR 0039 statements break); log-stage siblings on all regular towers | 760–1,550 | ~760 | **1,550** |
+| 1c-2 | **E1b-T2** | the new level-bounded totality statement, drafted with degenerate-settings rows and signed off first; then the drivers, LimitedIntegrate, no cited questions, `runXE_int_or_no` | 1,040–2,000 | ~1,200 | **2,350** |
+| 1c-3 | **E1b-T3** | `b1TargetK_some_spec`, `b1CoreK_ne_undecided`, `integrateWithK_k0log`, `b1AtK_k0log`, B-S7, degenerate rows, statement checks | 770–1,570 | ~600 | **1,250** |
+
+The N4 finding is to be confirmed when the port compiles; the wording is corrected then.
