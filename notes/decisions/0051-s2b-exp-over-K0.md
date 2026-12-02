@@ -4156,3 +4156,16 @@ Two side changes:
 **One binder difference, for the lead.** `PLDQ.K0Log` sits in a section with only `{K₀} [Field] [DecidableEq] [CharZero]`. In the draft it sat under the draft's `variable … [ConstSpan K₀]`, so Lean's auto-included instance would have given it an unused `[ConstSpan K₀]` binder; the body is the same. The repository version also takes no extra `ToRat`/`FastResultant` binders.
 
 **`IsK₀LogForm`** is pinned as the repository's text. It equals v3.3 M-2's (`notes/decisions/0051-draft/v3.3/Draft.lean`), except that the field is named `k`, not `k'`, and the universe is `Type*`, not `Type`.
+
+### The lead's sign-off of E1b-K1's trust-base additions (2026-12-02), verbatim
+
+> Signed off: the E1b-K1 additions to gen_s2b_statements.py and
+> Test/S2bStatements.lean (drvsK_k0log, nthRootCK_sound,
+> b1TargetK_some pinned in signed text; IsK₀LogForm, PLDQ.K0Log, DrvQK,
+> E1b-D1–D12, nthRootCK, b1AtK, IntOutK pinned; the extractor's
+> attribute and termination_by handling), notes/decisions/0051-draft/
+> e1b/SignedK1.lean (header naming its source commit 9fd5f588),
+> test_s2b_statements.py's 10 new perturbations (57 negative controls),
+> lemma-map row RISCH-0051-5, and PLDQ.K0Log without the unused
+> [ConstSpan K₀] binder. Gate s2b-e1b, then E1b-K2, residues in K₀ under
+> a complete finder first.
