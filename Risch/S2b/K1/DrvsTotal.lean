@@ -30,6 +30,153 @@ theorem liFromParamK_total {K : Type} [Field K] [DecidableEq K] [CharZero K] (rd
   · exact ⟨_, _, rfl, fun h => by cases h⟩
   · exact ⟨_, _, rfl, fun h => by cases h⟩
 
+/-! ## Structural: the `sol` answers of `liFromParamK` and `rdeFromParamK` solve -/
+
+section Sol
+
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [Differential K]
+
+open Risch.Linear in
+/-- **`liFromParamK`'s `sol` solves** (`c′ = 0`, `f = b′ + c·w`), for a checked parametric answer
+(the `sol` half of `liFromParam_spec`, without its model; any reader). -/
+theorem liFromParamK_sol (rd : K → Option ℚ) {Q : Type} (ans : Option (ParamRdeAns K 2 × List Q))
+    (f w : K) (hck : ∀ a qs, ans = some (a, qs) → ansCheckX 0 ![f, -w] a = true) (b c : K)
+    (qs : List Q) (h : liFromParamK rd ans = some (.sol b c, qs)) : c′ = 0 ∧ f = b′ + c * w := by
+  unfold liFromParamK at h
+  rcases ans with _ | ⟨ans, qs'⟩
+  · cases h
+  dsimp only at h
+  have hcheck : ans.Check 0 ![f, -w] := (ansCheckX_iff _ _ _).mp (hck ans qs' rfl)
+  cases hs : solveSel (Rat.castHom K) rd ans.s (1 + ans.r)
+      (Arr.ofMatrix (liMat ans)) (Array.ofFn (liRhs ans)) with
+  | inr y => rw [hs] at h; cases h
+  | inl x =>
+    rw [hs] at h
+    dsimp only at h
+    have hconst : ∀ j, (Arr.toVec (1 + ans.r) x j)′ = 0 :=
+      solveSel_const_vec (Rat.castHom K) rd ans.s (1 + ans.r) _ _
+        (fun i j => by rw [Arr.toMatrix_ofMatrix]; exact hcheck.1 _ _)
+        (fun i => by
+          rw [Arr.toVec_ofFn]
+          show (-ans.A i 0)′ = 0
+          rw [Derivation.map_neg, hcheck.1 i 0, neg_zero])
+        x hs
+    have hsol := (solveSel_eq (Rat.castHom K) rd ans.s (1 + ans.r)
+      (Arr.ofMatrix (liMat ans)) (Array.ofFn (liRhs ans))).trans
+      (solveArr_eq ans.s (1 + ans.r) (Arr.ofMatrix (liMat ans)) (Array.ofFn (liRhs ans)))
+    rw [hs, Arr.toMatrix_ofMatrix, Arr.toVec_ofFn] at hsol
+    have hspec := solve_spec ans.s (1 + ans.r) (liMat ans) (liRhs ans)
+    rw [← hsol] at hspec
+    try simp only [Sum.map_inl] at hspec
+    set xv := Arr.toVec (1 + ans.r) x with hxv
+    set c' := xv (Fin.castAdd ans.r 0)
+    let d : Fin ans.r → K := fun j => xv (Fin.natAdd 1 j)
+    have happ : Fin.append ![c'] d = xv := by
+      funext j
+      refine Fin.addCases (fun i => ?_) (fun i => ?_) j
+      · rw [Fin.append_left, Subsingleton.elim i 0]; rfl
+      · rw [Fin.append_right]
+    have hA : ∀ l, ∑ j, ans.A l j * Fin.append ![1, c'] d j = 0 := by
+      intro l
+      rw [li_row_expand, happ]
+      have hl := congrFun hspec l
+      simp only [Matrix.mulVec, dotProduct, liMat, liRhs] at hl
+      rw [hl, add_neg_cancel]
+    have hc : IsConstVec (![1, c'] : Fin 2 → K) := by
+      intro i
+      refine Fin.cases ?_ (fun i => ?_) i
+      · exact Derivation.map_one_eq_zero _
+      · rw [Subsingleton.elim i 0]; exact hconst _
+    have hd : IsConstVec d := fun j => hconst _
+    have hsound := ParamRdeAns.sound 0 ![f, -w] ans hcheck ![1, c'] d hc hd hA
+    simp only [zero_mul, add_zero, Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one,
+      one_mul, mul_neg] at hsound
+    injection h with h1
+    injection h1 with hb _
+    injection hb with hb1 hc1
+    subst hb1 hc1
+    refine ⟨hconst _, ?_⟩
+    have e : (∑ j : Fin ans.r, xv (Fin.natAdd 1 j) * ans.f j) = ∑ j, d j * ans.f j := rfl
+    rw [e, hsound]
+    ring
+
+open Risch.Linear in
+/-- **`rdeFromParamK`'s `sol` solves**, for any driver whose answers are checked (the port of
+`rdeFromParam_sol` to any field and reader). -/
+theorem rdeFromParamK_sol (rd : K → Option ℚ) {Q : Type}
+    (P : K → (M : ℕ) → (Fin M → K) → Option (ParamRdeAns K M × List Q))
+    (hck : ∀ f M g a qs, P f M g = some (a, qs) → ansCheckX f g a = true)
+    (f g y : K) (h : rdeFromParamK rd P f g = .sol y) : y′ + f * y = g := by
+  unfold rdeFromParamK at h
+  rcases hans : P f 1 ![g] with _ | ⟨ans, qs⟩
+  · rw [hans] at h; cases h
+  rw [hans] at h
+  dsimp only at h
+  have hcheck : ans.Check f ![g] := (ansCheckX_iff _ _ _).mp (hck f 1 ![g] ans qs hans)
+  set Am : Matrix (Fin ans.s) (Fin ans.r) K := fun l j => ans.A l (Fin.natAdd 1 j)
+  set u : Fin ans.s → K := fun l => -ans.A l 0
+  have hsol := (solveSel_eq (Rat.castHom K) rd ans.s ans.r
+    (Arr.ofMatrix Am) (Array.ofFn u)).trans (solveArr_eq ans.s ans.r (Arr.ofMatrix Am) (Array.ofFn u))
+  rw [Arr.toMatrix_ofMatrix, Arr.toVec_ofFn] at hsol
+  have hspec := solve_spec ans.s ans.r Am u
+  cases hs : solveSel (Rat.castHom K) rd ans.s ans.r (Arr.ofMatrix Am) (Array.ofFn u) with
+  | inr y' => rw [hs] at h; dsimp only at h; split_ifs at h
+  | inl x =>
+    rw [hs] at h
+    dsimp only at h
+    cases h
+    have hconst : ∀ j, (Arr.toVec ans.r x j)′ = 0 :=
+      solveSel_const_vec (Rat.castHom K) rd ans.s ans.r _ _
+        (fun i j => by rw [Arr.toMatrix_ofMatrix]; exact hcheck.1 _ _)
+        (fun i => by
+          rw [Arr.toVec_ofFn]
+          show (-ans.A i 0)′ = 0
+          rw [Derivation.map_neg, hcheck.1 i 0, neg_zero])
+        x hs
+    rw [hs] at hsol
+    rw [← hsol] at hspec
+    try simp only [Sum.map_inl] at hspec
+    set d := Arr.toVec ans.r x with hd
+    have hA : ∀ l, ∑ j, ans.A l j * Fin.append ![1] d j = 0 := by
+      intro l
+      rw [rde_row_expand]
+      have hl := congrFun hspec l
+      simp only [Matrix.mulVec, dotProduct, Am, u] at hl
+      rw [hl, add_neg_cancel]
+    have hc : IsConstVec (![1] : Fin 1 → K) := by
+      intro i
+      rw [Subsingleton.elim i 0]
+      exact Derivation.map_one_eq_zero _
+    have hsound := ParamRdeAns.sound f ![g] ans hcheck ![1] d hc (fun j => hconst j) hA
+    simp only [Fin.sum_univ_one, Matrix.cons_val_zero, one_mul] at hsound
+    exact hsound
+
+/-- `rdeFromParamK` fails only when the driver does. -/
+theorem rdeFromParamK_ne_err (rd : K → Option ℚ) {Q : Type}
+    (P : K → (M : ℕ) → (Fin M → K) → Option (ParamRdeAns K M × List Q)) (f g : K)
+    (h : P f 1 ![g] ≠ none) : rdeFromParamK rd P f g ≠ .err := by
+  unfold rdeFromParamK
+  rcases hans : P f 1 ![g] with _ | ⟨ans, qs⟩
+  · exact absurd hans h
+  dsimp only
+  split
+  · exact fun h => by cases h
+  · split_ifs <;> exact fun h => by cases h
+
+/-- `rdeFromParamK` is not `undecided` on an answer that cites nothing. -/
+theorem rdeFromParamK_ne_undecided (rd : K → Option ℚ) {Q : Type}
+    (P : K → (M : ℕ) → (Fin M → K) → Option (ParamRdeAns K M × List Q)) (f g : K)
+    (a : ParamRdeAns K 1) (h : P f 1 ![g] = some (a, [])) (qs : List Q) :
+    rdeFromParamK rd P f g ≠ .undecided qs := by
+  unfold rdeFromParamK
+  rw [h]
+  dsimp only
+  split
+  · exact fun h => by cases h
+  · simp
+
+end Sol
+
 variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ToRat K₀] [FastResultant K₀]
   [∀ n, ToRat (LvlK K₀ n)] [∀ n, FastResultant (LvlK K₀ n)]
 
@@ -177,6 +324,65 @@ theorem drvsK_total_gen (hc : Risch.S2b.E1b.OracleCorrectAllK orc)
       rw [hr]
       simp
 
+set_option maxHeartbeats 4000000 in
+/-- **LimitedIntegrate's `sol` solves** on a regular tower (structural off log towers: the
+parametric answers are checked), given that the log-tower LimitedIntegrate's does. -/
+theorem drvsK_li_sol
+    (hliB : ∀ f w b c, liLog (TowerK.base : TowerK K₀ 0) f w = .sol b c →
+      (letI : Differential (LvlK K₀ 0) := ⟨(TowerK.base : TowerK K₀ 0).D⟩; c′ = 0 ∧ f = b′ + c * w))
+    (hliL : ∀ {n : ℕ} (T' : TowerK K₀ n) (u : LvlK K₀ n) (hu : u ≠ 0), isLog T' = true →
+      IsRegularTowerK (T'.snoc (.log u hu)) → ∀ f w b c, liLog (T'.snoc (.log u hu)) f w = .sol b c →
+      (letI : Differential (LvlK K₀ (n + 1)) := ⟨(T'.snoc (.log u hu)).D⟩;
+        c′ = 0 ∧ f = b′ + c * w)) :
+    ∀ {n : ℕ} (T : TowerK K₀ n), IsRegularTowerK T → ∀ f w b c qs,
+      (drvsK ops0 ops isLog liLog orc T).li f w = some (.sol b c, qs) →
+      (letI : Differential (LvlK K₀ n) := ⟨T.D⟩; c′ = 0 ∧ f = b′ + c * w)
+  | 0, .base, _, f, w, b, c, qs, h => by
+    have h' : some (liLog TowerK.base f w, []) = some (LIAnswer.sol b c, qs) := h
+    injection h' with h1
+    injection h1 with h2 _
+    exact hliB f w b c h2
+  | _, .snoc T' (.log u hu), hreg, f, w, b, c, qs, h => by
+    rename_i n
+    by_cases hLg : isLog T' = true
+    · have h' : (if isLog T' then some (liLog (T'.snoc (.log u hu)) f w, [])
+          else liFromParamK ToRat.toRat?
+            ((drvsK ops0 ops isLog liLog orc (T'.snoc (.log u hu))).param 0 2 ![f, -w])) =
+            some (.sol b c, qs) := h
+      simp only [hLg, ↓reduceIte] at h'
+      injection h' with h1
+      injection h1 with h2 _
+      exact hliL T' u hu hLg hreg f w b c h2
+    · have hLg' : isLog T' = false := Bool.eq_false_iff.mpr hLg
+      have h' : liFromParamK ToRat.toRat?
+          ((drvsK ops0 ops isLog liLog orc (T'.snoc (.log u hu))).param 0 2 ![f, -w]) =
+            some (.sol b c, qs) := by
+        have h'' : (if isLog T' then some (liLog (T'.snoc (.log u hu)) f w, [])
+            else liFromParamK ToRat.toRat?
+              ((drvsK ops0 ops isLog liLog orc (T'.snoc (.log u hu))).param 0 2 ![f, -w])) =
+              some (.sol b c, qs) := h
+        simpa only [hLg', Bool.false_eq_true, ↓reduceIte] using h''
+      let _ : Differential (LvlK K₀ (n + 1)) := ⟨(T'.snoc (.log u hu)).D⟩
+      exact liFromParamK_sol _ _ f w (fun a qs ha =>
+        drvsK_param_check ops0 ops isLog liLog orc (T'.snoc (.log u hu)) 0 2 ![f, -w] a qs ha)
+        b c qs h'
+  | _, .snoc T' (.exp b0), hreg, f, w, b, c, qs, h => by
+    rename_i n
+    let _ : Differential (LvlK K₀ n) := ⟨T'.D⟩
+    have e : (drvsK ops0 ops isLog liLog orc (T'.snoc (.exp b0))).li f w =
+        liFromParamK (K := LvlK K₀ (n + 1)) ToRat.toRat?
+          ((paramExpLI (T'.D b0) (drvsK ops0 ops isLog liLog orc T').param (m := 2)
+            ![ofLK f, -ofLK w]).map fun r => (r.1, r.2.map (PLDQ.liftK (.exp b0)))) := by
+      simp only [drvsK]
+    rw [e] at h
+    let _ : Differential (LvlK K₀ (n + 1)) := ⟨(T'.snoc (.exp b0)).D⟩
+    refine liFromParamK_sol _ _ f w (fun a qs ha => ?_) b c qs h
+    obtain ⟨⟨a', qs'⟩, hx, he⟩ := Option.map_eq_some_iff.mp ha
+    have ha' : a' = a := congrArg Prod.fst he
+    subst ha'
+    exact coreG_ansCheck Kind.exp (T'.D b0) _ _ 0 _ a' qs' hx
+
 end Gen
+
 
 end Risch.S2b.K1
