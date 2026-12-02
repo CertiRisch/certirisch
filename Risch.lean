@@ -1280,6 +1280,7 @@ import Risch.S2b.B1System
 import Risch.Roots.Interface
 import Risch.Roots.OfFactor
 import Risch.Roots.Producer
+import Risch.Roots.FQ.Code
 
 /-!
 # Risch: a verified integration procedure
