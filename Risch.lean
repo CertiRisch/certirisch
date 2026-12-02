@@ -1291,6 +1291,8 @@ import Risch.AlgC.M2.RB.RatUpper
 import Risch.AlgC.M2.RB.RatTail
 import Risch.AlgC.M2.RB.RatBranch
 import Risch.AlgC.M2.RB.Run2Sound
+import Risch.AlgC.M2.RB.RBTotal
+import Risch.AlgC.M2.RB.Run2Total
 import Risch.AlgC.M2.RB.Run2
 import Risch.AlgC.M2.RB.LogBlocks
 import Risch.AlgC.M2.RB.Run2Eq
