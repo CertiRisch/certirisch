@@ -4169,3 +4169,27 @@ Two side changes:
 > lemma-map row RISCH-0051-5, and PLDQ.K0Log without the unused
 > [ConstSpan K₀] binder. Gate s2b-e1b, then E1b-K2, residues in K₀ under
 > a complete finder first.
+
+### E1b-K2 build note (2026-12-02): items (i)–(iv) done; stopped before (v)
+
+**Done on `s2b-e1bk2`.** Everything below has no `sorry`. Axioms are only `propext`, `Classical.choice` and `Quot.sound`. The draft compiles, and its 7/7 negative controls fail.
+
+| item | content | commit |
+|---|---|---|
+| (i) residues in `K₀`, complete finder | `QLog/Residue` generalized in place: `exists_k0_residue(_fin)`, `monoRTResultant_monic_k0`, `residue_criterion_k0`, `stage_resultant_k0`. The 13 ℚ statements are unchanged (diffed); 5 are now instances. `K1/Residue`: `rest_natDegree_zero`, `logStageK_dynR_roots_nil`, `stageR_ne`, `read_data`, `expLogStageK_dynR_roots_nil`. **The stop condition did not fire.** | `7845e224` |
+| (ii) run level | `runXE_dynOrc_roots_nil`: any oracle, complete `F`, regular tower | `9a749b9c` |
+| (iii) `Stages` | `k0log_laurent_coeff0(_model)` generic. The 12 statements are unchanged. Remainder lemmas for the K₀ stages and the IPP loop | `9a749b9c` |
+| (iv) E1b-S1, S5, S6, S7 | `b1TargetK_none` (`cfa63199`), `nthRootCK_complete`, `b1CoreK_correct`, `b1FamK_correct` (on `hS`), with `notElemK_exit` and `noRootK_no`. All are signed texts, diffed | `1edea492` |
+
+**Raw count:** 1,069 new lines, below the checkpoint (~1,800).
+
+**Stopped before (v), the joint induction: a scope finding.** `b1AtK_k0log` must show that `integrateWithK F (b1BelowK F j)` returns `.int` on `K₀`-log-form inputs. That needs `runXE (dynOrc …)` to be **total away from cited questions**, which means:
+- the exp stage `expLogStageK` with `dynR` never errs and its `ok` passes `checkOkEK`. This is the `K₀` port of `ExpStepSpec`'s totality (1,404 lines over ℚ). ADR 0059 ported only the log stage;
+- the parametric drivers over `K₀` never return `none`, and LimitedIntegrate does not fail. This is the `K₀` port of P11b's totality chain (`BaseTotal`, `LogDeriv3Total`, `ExpTotal`, `ExpLI`, `LiReduce`, `PrimLevel`, `ParamTotal`, `DrvsTotal`, and parts of `CoreChain` and `QsCore`: 2,612 lines over ℚ, excluding what they import).
+
+None of this exists over `K₀`. It is B-S7 `dyn_total`'s non-oracle content, which was planned for E1b-i. The estimate is about 2,500–5,500 raw lines (a port, with the generic layers reused) plus 300–700 for the joint induction itself. That is far past E1b-K2's 3,650 trigger.
+
+**Options:**
+- **(a)** Give `b1AtK_k0log` (and the joint induction) a hypothesis that the run is total away from cited questions. This is a new definition, needing sign-off. A later stage that ports the totality would discharge it.
+- **(b), recommended.** Close E1b-K2 at items (i)–(iv) and gate it. Then a new stage **E1b-T** ports the run's totality over `K₀` (exp stage, drivers, LimitedIntegrate), then does the joint induction (`b1AtK_k0log`), then B-S7 `dyn_total`. Its estimate would be set after a read-only scoping pass. This needs no new definition and no deferred hypothesis, and the joint induction sits after its prerequisites.
+- **(c)** Raise E1b-K2's trigger to cover everything.
