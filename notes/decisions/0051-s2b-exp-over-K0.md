@@ -3732,3 +3732,28 @@ checked over `K = ℚ`, 2.5 s). **Every row holds; none failed.**
 **Negative controls for the file:** with the zero-multiplier row made false (`… + 1`), the copy
 fails; with the irregular-tower row claiming regularity, it fails (one error each, scratch copies in
 `~/scratch/adr51/degneg/`).
+
+### Rule 9d on S2b's entry points (the lead, 2026-12-01)
+
+> Separately: apply rule 9d to S2b's entry points (rischK₀E, integrateE):
+> identify any non-canonical input forms and guard them, or record why none
+> exist.
+
+**`rischK₀E P check T f`** (B-D7). Its inputs' non-canonical forms, and their guards
+(`Test/S2b9dUnreduced.lean`, branch `s2b-9d`):
+
+| form | exists? | guard |
+|---|---|---|
+| `f` with an unreduced numerator or denominator (rule 9d's `num.length > C.n` case) | **no, by type**: `f : LvlK K₀ n` is a `Frac` (`{f : RatFn _ // f.IsReduced}`, monic denominator, coprime numerator; reduced representatives are unique, `Frac.toRF_injective`), and every constructor normalizes (`Frac.mk`) | none possible |
+| a constant of `K₀ = FQ k` given as an unreduced pair (`2c₀/2` for `c₀`) | yes, but **not observable in `Risch/`**: `FQ k` is a quotient, and `rischK₀E` takes no representative (ADR 0055's `FQRep` is the builder's argument, not the run's), so its answers are equal by `congrArg` | `answer_pair_eq` (proved), and four `#guard`s running the compiled run on both pairs (`c₀/x`, `1/(x − c₀)`, `1/(x² − c₀)`, and `c₀/x` on a padded tower) |
+| the tower padded with a generator `f` does not use (`f` lifted by `Frac.C` into `T.snoc s`, `s` regular) | **yes**: the same function in a larger field, and the form a builder can produce. The answer's kind must not change (both towers regular; B-S5 and `risch_correct`) | over `ℚ` (`RunParamsE.ofQ`, concrete): `1/x` padded by `eˣ`; `x·eˣ` padded by `log x`; `log x` and `1/log x` padded by `eˣ`; `e^{x²}` padded by `log x`; `1/(eˣ + 1)` padded by `log x` (integral and notElementary answers, padding above and beside). Over `FQ 0` (`PD` with stub exp components): `c₀/x` padded by `log x`. Control: padding by a dependent generator (`e^{2x}` over `eˣ`) is a different input, refused as `invalidTower` |
+
+Every guard holds (`lake env lean Test/S2b9dUnreduced.lean`, exit 0, about 20 s). **Negative
+controls:** a copy comparing the padded `e^{x²}` with `x·eˣ`'s answer fails at that guard; a copy
+claiming `c₀u/x` is `notElementary` fails at that guard (`~/scratch/s2b9d/neg1.lean`, `neg2.lean`).
+
+**`integrateE`** (C-D3) is not written yet: it is S2b-C's. Its input is an expression `e₀`, with many
+non-canonical forms (unreduced rational coefficients, an `FQ` constant as an unreduced expression,
+`exp(log u)`, a generator the builder adds and `f` does not use). **Its rule-9d guard is an
+obligation of S2b-C**, recorded here (the signed v3.5 table is unchanged; S2b-C's build note carries it): at least one `#guard` per form above
+comparing `integrateE` on the unreduced expression with its reduced form.
