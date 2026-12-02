@@ -3919,3 +3919,23 @@ quoted verbatim there. Folded in (`notes/decisions/0051-draft/e1b/`):
 **The draft now:** 16 `sorry` statements (with `dyn_agree` and B-S6 restated), no errors, all guards
 passing (about 18 s), and the 4 negative controls failing. **E1b-i's definitions and statements are
 signed off.** The build is next (checkpoint 1,800, trigger 3,600 new lines).
+
+### E1b-i, opening item (M-1): probe and proposed statement (2026-12-02; for sign-off)
+
+**Probe** (scratch `~/scratch/e1b-m1/`, not committed). Drivers run with the constant-`undecided` oracle to list the first-round questions, then with `b1FamK rootFinderQ`.
+- **Inputs:** 56 call-shape inputs on 13 towers over ℚ and ℚ(c₀), at levels 1 and 2, with planted irrational data such as 1/(x²−2) and t − 1/(x²−2). 9 more level-2 inputs hit the 900 s per-file limit, and 3 inputs off the call shape were excluded.
+- **Questions examined:** about 107 (pSpecialDenom, pDegreeBound, logDeriv3K).
+- **Results:** no certificate of α or η had a root sum, and none returned `.other`. B1 was never `undecided` (75 `no`, 11 `yes`). The cited count under `b1FamK` was 0 every time.
+- **Classifier controls:** asked directly, α = 1/(x²−2) gives ROOTS=1 and `undecided`, and α = 2x/(x²−2) gives roots = [].
+- **Limit:** later rounds are covered only through the zero cited count.
+- **K₀, not ℚ:** on ℚ(c₀)(x)(log x)(x^{c₀}) the αs carry c₀-coefficient logs. The form needed is `IsK₀LogForm`, not K1's ℚ-log form.
+
+**Argument.** Every α the drivers ask is in `IsK₀LogForm` at its level. This is the K₀ port of K1's `drvs_qlog`, with the descent through the t⁰ coefficient. At a primitive level, the log coefficient comes from v's top coefficient, which is a constant, so it lies in K₀ on a regular tower. For α in that form, the residues lie in K₀, so a complete finder leaves no root sum.
+
+**Proposed statements (new; need sign-off).** `PLDQ.K0Log`, `DrvQK orc T` (param, li and logDeriv3K questions are in K₀-log form, for any oracle), `drvsK_k0log`, and `b1AtK_k0log (F) (hF : F.Complete) … (hα : IsK₀LogForm …) : b1FamK F T (T.D b) α ≠ .undecided`. The last is proved jointly with "`integrateWithK` returns `.int` with roots = []", by strong induction on the level. Over K₀ a cited question becomes `err` and then `internalError` (`stepExpK`), so totality and decidedness cannot be proved separately as they were over ℚ.
+
+**Scope and cost.** This lemma is K1 over K₀, which is E1b-ii's planned content, moved forward.
+- **Estimate:** a port of the reusable ~3,000 of `Risch/QLog`'s 4,634 lines, at 1,600–2,800 new lines, or 3,200–5,600 after doubling.
+- **Against the triggers:** this alone reaches E1b-i's 3,600 trigger. It also exceeds E1b-ii's K1 share (1,800–3,600).
+- **Cheaper route:** generalize QLog's model lemmas in place over a coefficient map ι, pinned at ℚ by `isK₀LogForm_ofQ`. That edits signed-off K1 code.
+- **Main risks:** residues in K₀ combined with ADR 0059's `restK_spec`, and the joint induction.
