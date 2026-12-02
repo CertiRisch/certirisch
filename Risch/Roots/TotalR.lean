@@ -444,12 +444,12 @@ attribute [local instance] dumToRat genFastRes
 open Risch.Run
 
 variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀]
-variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [Differential K]
-variable {ι : K₀ →+* K} {fp : FactorProducer K₀ K}
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
 
 omit [CharZero K₀] in
 /-- The fast log part's logs are the explicit roots' ones, nonzero. -/
-theorem logPartFK_logs_neR (h : DynLikeR ι fp) (η₀ : K) (f : Frac K)
+theorem logPartFK_logs_neR {ι : K₀ →+* K} {fp : FactorProducer K₀ K} [Differential K]
+    (h : DynLikeR ι fp) (η₀ : K) (f : Frac K)
     (logs : List (K₀ × Frac K)) (roots : List (RootSumC K₀ (Frac K)))
     (hL : logPartFK ι fp η₀ (logInputs η₀ f).1 (logInputs η₀ f).2.1 (logInputs η₀ f).2.2.1
       (logInputs η₀ f).2.2.2 = some (logs, roots)) : ∀ cu ∈ logs, cu.1 ≠ 0 ∧ cu.2 ≠ 0 := by
@@ -473,7 +473,8 @@ theorem logPartFK_logs_neR (h : DynLikeR ι fp) (η₀ : K) (f : Frac K)
 /-- **R-S16 (totality with explicit roots).** As `logStageK_ok_gen` (ADR 0039), for a producer
 with sound, duplicate-free, nonzero explicit roots (`DynLikeR`): `logStageK` answers `no`, or an
 `ok` that passes the run's check, whose logs have nonzero coefficients and arguments. -/
-theorem logStageK_ok_genR (h : DynLikeR ι fp)
+theorem logStageK_ok_genR {ι : K₀ →+* K} {fp : FactorProducer K₀ K} [Differential K]
+    (h : DynLikeR ι fp)
     (hrat : ∀ R : Poly K₀, R ≠ 0 → ∀ G : Poly K, G.leadingCoeff = 1 →
       G ∣ CompPoly.CPolynomial.mapRingHom ι R → ∃ Gq : Poly K₀, G = CompPoly.CPolynomial.mapRingHom ι Gq)
     (hreadM : ∀ R : Poly K, R ≠ 0 → monicConstB R = true → (fp.read R).isSome)
