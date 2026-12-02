@@ -4308,3 +4308,26 @@ The N4 finding is to be confirmed when the port compiles; the wording is correct
 | T-8 | characteristic `p`, zero derivation | `[CharZero K₀]` in the types; `TowerK`'s base has `Dx = 1` | stated reason |
 | T-9 | an incomplete finder | allowed: totality holds for any `DynLikeR` producer. Completeness matters only for root sums (E1b-K2) | the T1 statement takes any `F` |
 | T-10 | run-level controls at level 2, where questions first reach the run | not machine-checked: level-2 runs took up to 15 minutes in the M-1 probe. The run statement's two hypotheses are exercised at the driver level (T-2, T-3), and the run reads cited or failed drivers as `err` (`rdeDynOrcK`, `B1K.lean`) | stated reason |
+
+### E1b-T1 build note (2026-12-02): done under the trigger
+
+**Raw count:** about **890** new lines (968 added, of which about 80 are 7 `tp` definitions moved verbatim from `S2b/ExpStageK.lean` to `Const/StageTK.lean`). The trigger was 1,550. Commits `ccf007f7`, `a67877dc`, `8107b96c` (sub-agent), merged as `72dad666`.
+
+**Results:**
+- **Exp-stage totality** for any `DynLikeR` producer (`expLogStageK_ok_genR`) and in tower form (`expLogStageK_ok_towerR`). Its corollaries `expLogStageK_dynR_ok` (`dynOrc`'s stage) and `expLogStageK_dyn_ok` (`RunParamsE.dyn`'s stage) are exactly the content of `TotalE.stageE_ok`.
+- **The log-stage siblings on every regular tower:**
+  - `logStageK_ok_towerR`, `logStageK_dyn_ok_reg`, `logStageK_dynR_ok`;
+  - `logStageK0_dynR_ok`, which is `stage0_ok` for `dynOrc`.
+  - The pinned `logStageK_dyn_ok` is untouched.
+- **Generalized in place; no piece fell back to a copy.** `DynSpecK` (13 statements), `TotalK` (3) and `TotalR` (7) gained `tp` versions; the originals are now instances at `tp = C η₀`. Bridges: `rootSumsBK_eq_T` and the others in `StageTK`.
+- **The Laurent remainder** (`remTK_sub_mem_range_genR`) was the main risk; it went in place too.
+- **No pre-existing statement changed:** DynSpecK 34, TotalK 25, TotalR 13, ExpStageK 7, all diffed against `origin/s2b-e1bt1`.
+
+**Checks:**
+- `lake build` green (5,488 jobs), on the sub-agent's branch and again after the merge here.
+- `check_imports` passes.
+- `Test/Adr39Statements.lean`, `Adr59Statements.lean`, `S2bStatements.lean` and `Adr7Statements.lean` compile.
+- Negative controls pass for each: ADR 0039 (2 positive, 126 negative), ADR 0059 (2, 16), S2b (2, 62), ADR 0007 (3, 52).
+- Axioms are only `propext`, `Classical.choice`, `Quot.sound` (re-checked here for the three corollaries).
+
+**N4.** The exp stage's totality uses no N4, no `posIntRootsK` and no weak normalizer. So the wording that puts N4 inside `stageE_ok` (`Run.lean`'s `TotalE` docstring; ADR line 314) is wrong for `stageE_ok`. The `rdeE_ok` half of the finding is T2's to confirm. Both corrections will be made together when T2's driver port compiles, as the lead asked.
