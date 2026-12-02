@@ -1284,6 +1284,7 @@ import Risch.Roots.FQ.Code
 import Risch.Roots.FQ.Repr
 import Risch.Roots.FQ.Lucky
 import Risch.Roots.FQ.Roots
+import Risch.Roots.FQ.Live
 
 /-!
 # Risch: a verified integration procedure
