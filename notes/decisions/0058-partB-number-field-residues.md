@@ -1332,6 +1332,33 @@ M2-S1 is 2,839 lines, under T6 (~6,750). B5 in all is 4,926 insertions in `Risch
 
 The local-CI gate (`gate_merge.sh`) has not run. It runs after sign-off, on the merge of B4 and B5.
 
+### 11n. Sign-off of §11m (2026-12-02), verbatim, and after
+
+> Signed off: ADR 0058 part B §11m (§11k's M2-S7K with
+> [FiniteDimensional ℚ K']; §11l's fixed rbBranch2 body, with the
+> correction recording rbAt reading J as the operative fix;
+> zetaBeta_of_primeOKA's text; divBCK's body; B4's bodies with T11's
+> three fixes, §11j's primeRBS and RootModFast's two @[csimp] lemmas).
+> B5's gap: first check whether 1.3.2:44 reaches notPrin; if so, make
+> it a compiled lake exe guard (with the mutant shown caught); if not,
+> spend up to an hour finding a small R-B input that does; failing
+> both, stop and report. Register test_adr58bb5_statements.py in
+> fullsuite.sh and ci.yml. Re-run the mutation spec (expect no
+> unexplained survivors), then gate the B4+B5 merge; when it passes,
+> mark milestone 2 complete in ADR 0058.
+
+**After** (B5's build note, "After sign-off"):
+
+* **1.3.2:44 reaches `notPrin`** (factor 0, degree 2; the linear factor `ok`), and answers `notElementary` in
+  0.37 s compiled (the earlier 61 s predates T11's fixes). Interpreted, the `#guard` takes 4.4 s, so the guard
+  is an ordinary `#guard` in `Test/Adr58BB5Unreduced.lean`, not a compiled `lake exe`: it runs in CI with no
+  new step and the shared harness counts it. **A departure from the letter of the instruction, for the
+  lead's confirmation.** The guards pin the path (`rbTags`) and the answer, reduced and unreduced.
+* **The mutation spec re-run: exit 0.** 4 caught (B4–B7; B5 by 2 `#guard` failures), 3 equivalent (B1–B3),
+  0 unexplained survivors.
+* **Registered:** `scripts/test_adr58bb5_statements.py` in `scripts/fullsuite.sh` and `.github/workflows/ci.yml`. The
+  four CI self-tests (rule 12) pass.
+
 ## 12. Compile record and appendices
 
 **Compile** (v3, 2026-11-30): `cat AppA.lean TestsAll.lean > All.lean; lake env lean All.lean` in
