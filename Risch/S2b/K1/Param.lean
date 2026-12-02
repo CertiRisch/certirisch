@@ -1,5 +1,5 @@
 import Risch.S2b.K1.Front
-import Risch.QLog.Exp
+import Risch.QLog.Param
 import Risch.StructureK.CCBridgeK
 
 /-!
@@ -234,6 +234,50 @@ theorem ldAlpha0K_k0log (hreg : IsRegularTowerK (T'.snoc (.exp b0))) (α : LvlK 
     have := ev0_k0log (LvlK.cst n) (hιK T') η₀ hη (IsK₀LogForm.deriv b0) _ hm h0
     rwa [hv] at this
   · cases h
+
+set_option maxHeartbeats 2000000 in
+/-- **K1-L4 over `K₀`. pSpecialDenom** (`sdStageK`, p.221): `ExpNDK.alphaSD` from `f`. -/
+theorem alphaSDK_k0log (hreg : IsRegularTowerK (T'.snoc (.exp b0))) {m : ℕ}
+    (f : LvlK K₀ (n + 1)) (g : Fin m → LvlK K₀ (n + 1)) (F : ExpNDK K₀ n m)
+    (hF : expNDK T' b0 f g = some F)
+    (hf : letI : Differential (LvlK K₀ (n + 1)) := ⟨(T'.snoc (.exp b0)).D⟩
+      IsK₀LogForm (LvlK.cst (n + 1)) f)
+    (α : LvlK K₀ n) (hα : F.alphaSD = some α) :
+    letI : Differential (LvlK K₀ n) := ⟨T'.D⟩
+    IsK₀LogForm (LvlK.cst n) α := by
+  letI : Differential (LvlK K₀ n) := ⟨T'.D⟩
+  obtain ⟨ha0, hh0, hFm, hba⟩ := expNDK_ratio T' b0 f g F hF hf
+  have hη := not_radical_of_regular_expK T' b0 hreg
+  set φ := RingHom.id (LvlK K₀ n)
+  unfold ExpNDK.alphaSD at hα
+  split_ifs at hα with hnb
+  cases hα
+  have hbnum : F.bnum ≠ 0 := by
+    intro h0; unfold ExpNDK.nb ordNum at hnb; simp [h0] at hnb
+  have hkf : ordX F.bnum = F.kf := by
+    unfold ExpNDK.nb ordNum at hnb; simp only [hbnum, ↓reduceIte, Option.some.injEq] at hnb
+    omega
+  obtain ⟨hsplit, -⟩ := pm_split_X φ F.bnum hbnum
+  rw [hkf] at hsplit
+  set Q := pm φ (CPolynomial.divR F.bnum (CPolynomial.X ^ F.kf))
+  have hXk : φk (X ^ F.kf) ≠ 0 := RatFunc.algebraMap_ne_zero (pow_ne_zero _ X_ne_zero)
+  set b : RatFunc (LvlK K₀ n) := φk (pm φ F.bnum) / φk (X ^ F.kf)
+  have hbQ : b = φk Q := by
+    simp only [b]; rw [hsplit, map_mul, mul_div_cancel_left₀ _ hXk]
+  have hcoef : Q.coeff 0 = F.bnum.coeff F.kf := by
+    rw [show F.bnum.coeff F.kf = φ (F.bnum.coeff F.kf) from rfl, ← coeff_pm φ, hsplit,
+      coeff_X_pow_mul', if_pos le_rfl, Nat.sub_self]
+  have hb0 : 0 ≤ ordT b := by
+    rw [hbQ, ordT, RatFunc.num_algebraMap, RatFunc.denom_algebraMap,
+      rootMultiplicity_eq_zero (by simp : ¬ IsRoot (1 : (LvlK K₀ n)[X]) 0)]
+    omega
+  have key := alphaSD_k0log_model (LvlK.cst n) (hιK T') (T'.D b0) hη (IsK₀LogForm.deriv b0)
+    (pm φ F.a) (pm φ F.h) ha0 hh0 b _ hFm hb0 hba
+  convert key using 1
+  unfold alphaSD
+  rw [hbQ, RatFunc.num_algebraMap, RatFunc.denom_algebraMap, eval_one, div_one,
+    ← coeff_zero_eq_eval_zero, hcoef, ← coeff_zero_eq_eval_zero, coeff_pm]
+  simp only [φ, RingHom.id_apply, neg_div]
 
 end L4
 
