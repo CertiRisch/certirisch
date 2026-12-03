@@ -7480,3 +7480,34 @@ def G18 : E := .add (.add (.exp (q 1)) (.exp pn)) (.exp (.mul pn pn))
 
 end Risch.TB.Tests
 ```
+
+## Amendment S′'s point layer, merged ahead of C-S9c (2026-12-03)
+
+Amendment S′ (form (a); signed off 2026-12-01; built on `adr55-amendSp`, where its record in this ADR is) was to land on `main` only with ADR 0051's S2b-P proof of C-S9c. ADR 0051's S2b-C2 needs the point layer earlier: C-D3's `freeE` reads `outSpanAt`. The lead's decision, verbatim:
+
+> Conflict: option 1, amended S′ merge condition: merge Point.lean and the
+> Interface.lean change now, keeping PointExists.lean and ptDyn for S2b-P;
+> first verify mechanically that nothing merged depends on sorry (CI grep,
+> #print axioms on the builder's definitions and theorems); if the
+> builder's searchPt fallback needs C-S9c, merge only the point layer and
+> keep the fallback with PointExists.lean. Move the headline C-S2 to S2b-P.
+
+**What merges (branch `adr55-pointlayer`, from `main`):**
+- `Risch/TB/Point.lean` as on `adr55-amendSp`: the point layer split out of `Interface.lean`, with `outSpanAt` and `decEntry`.
+- `Interface.lean`'s split: it imports `Risch.TB.Point` instead of `Risch.TB.PointExists`.
+- `Test/Adr55Point.lean`.
+- The statement check's pins of `outSpanAt` and `decEntry`, with their three perturbations: `decEntry` without `relAt`, `decEntry` with the whole-list `indepAt`, `outSpanAt` without the span test.
+
+**What waits for S2b-P:**
+- **`searchPt`'s fallback** (the second stage, `Nat.find` over C-S9c) needs C-S9c, so it stays with `PointExists.lean`. `searchPt` keeps amendment S's body (fuel 64), unchanged from `main`, with a docstring line saying so.
+- **The rest of the statement check:** `exists_decPt`'s pin, `searchPt_C`'s update, the two `searchPt` stage perturbations and the `exists_decPt` perturbation.
+- **Adr55Build1's S′ guards**, which exercise the `Nat.find` stage.
+
+**Checks:**
+- **`sorry`:** preflight's `sorry`/`admit` step (`ci.yml`'s grep) passes, and no `sorry` occurs in `Point.lean` or `Interface.lean`.
+- **Axioms:** a scan of every declaration under `Risch.TB` (`Lean.collectAxioms`, `~/scratch/s2bc/AxTB.lean`) reports "2509 declarations under Risch.TB; 0 with other axioms".
+  - Negative control: the same scan on `adr55-amendSp` reports "2510 declarations under Risch.TB; 43 with other axioms" (`sorryAx`, through `searchPt`, `cfFQ` and the builder).
+- **Build and tests:**
+  - `lake build` passes (5,530 jobs), and `check_imports.py` passes (1,497 files).
+  - `Test/Adr55Point.lean` and `Test/Adr55Statements.lean` compile with 0 errors.
+  - `test_adr55_statements.py`: "Adr55Statements negative control passed (2 positive controls; 65 perturbed copies rejected by Lean; 10 perturbed texts rejected by the text check; the refuse-everything builder rejected at complete only; 68 compiles, 2 at a time)", rc 0.

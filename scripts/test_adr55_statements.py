@@ -7,7 +7,7 @@ new pin `buildFQ_undefined`, stage 2b-ii-a′'s TB-S6 and TB-S8a, and stage 2b-i
 by the repository theorem of the same name with `#same_type` and `#same_binders` (no stated
 propositions remain); pins TB-S9's definition `towerBuilderFQ` in the draft's text by `rfl` against the
 repository's; and pins every definition,
-structure and inductive of `Risch/TB/{Check,Builder,Interface}.lean` (copies equal to the
+structure and inductive of `Risch/TB/{Check,Builder,Point,Interface}.lean` (copies equal to the
 repository's: `rfl`, the equation lemmas, `#same_inductive`, the field defaults). This script shows the
 check has teeth (CLAUDE.md rules 9, 9b), in four parts:
 
@@ -225,6 +225,17 @@ PERTURB = [
     ("amendment F: the lazy logIndep without the searched point (R-7)",
      "    (searchPt rep bs κ).any fun pt => indepAt rep pt bs κ\n", "    false\n",
      "another definition (the search dropped from logIndep)"),
+    # amendment S′'s point layer (merged ahead of C-S9c, the lead 2026-12-03)
+    ("amendment S′: decEntry without relAt",
+     "  outSpanAt rep pt bs κ || (relAt rep pt bs κ).isSome\n", "  outSpanAt rep pt bs κ\n",
+     "another definition (a dependent entry never decided)"),
+    ("amendment S′: decEntry with the whole-list indepAt (ADR 0051 v3.1's decAt)",
+     "  outSpanAt rep pt bs κ || (relAt rep pt bs κ).isSome\n", "  indepAt rep pt bs κ || (relAt rep pt bs κ).isSome\n",
+     "another definition (a dependent prefix blocks later entries)"),
+    ("amendment S′: outSpanAt without the span test",
+     "      (spanQS (k := 0) (fun j : Fin pre.length => pre.get j) (vs.getD bs.length 0)).isNone\n",
+     "      true\n",
+     "another definition (every defined point certifies)"),
     ("TB-D8 cfFQ with the symbols reversed",
      "  ⟨FQL.liftFn J, J, symsFQ k J, FQOps.opsFQ rep k J⟩", "  ⟨FQL.liftFn J, J, (symsFQ k J).reverse, FQOps.opsFQ rep k J⟩",
      "another definition"),

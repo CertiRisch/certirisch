@@ -110,7 +110,11 @@ else
 fi
 TREE=$(git -C "$REPO" rev-parse "$SHA^{tree}")
 # the routed check: run or skip, decided here (the container's clone is depth 1)
-ROUTECHECK_PATHS="Risch/Route/ Risch/Build/ Risch/Sqrt/ Scripts/RouteCheck.lean Scripts/RouteCheck/"
+# Risch.lean, the lakefile and the manifest too: routecheck imports all of Risch, so a new import
+# anywhere can break it (2026-12-03: CompPoly's default GetElem instance, imported by ADR 0059's
+# Risch/Roots/FQ/Code.lean, broke Scripts/RouteCheck.lean's untyped bindings; the gate skipped it).
+# The filter is still approximate (notes/known-debt.md).
+ROUTECHECK_PATHS="Risch/Route/ Risch/Build/ Risch/Sqrt/ Scripts/RouteCheck.lean Scripts/RouteCheck/ Risch.lean lakefile.toml lakefile.lean lake-manifest.json"
 case "${CI_LOCAL_ROUTECHECK:-auto}" in
   always) rc_decision=run; rc_why="CI_LOCAL_ROUTECHECK=always (release tag)" ;;
   auto)
