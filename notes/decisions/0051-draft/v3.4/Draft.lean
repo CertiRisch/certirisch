@@ -1092,7 +1092,10 @@ parameters `P` (`RunParamsE.dyn` in the headline; stubs in the tests, M-1), a re
 - Otherwise the relation route (`relRoute`): a candidate is taken only if the relation, the
   irreducibility certificate and the split pass, **the tower is free of `σ_j`** (N-1), and **the
   ledger without `σ_j`'s entry is certified free** (N-2: the parts are run with the other symbols
-  generic, so their relations must be absent; `e6`, `e23`). -/
+  generic, so their relations must be absent; `e6`, `e23`). **(S2b-C1, the lead 2026-12-03,
+  decision (a))** A certificate with a witness generator (`c.hasW`) is refused (`notFree`) by the
+  relation route until S2b-W: `ranRel`'s `Hyp` has no `WitExt`, and in scope (`S2bInR`) no witness
+  certificate reaches the route. -/
 def integrateE (P : (m : ℕ) → RunParamsE (FQ m)) (rel : RelProp) (zr : ZeroRebuild k) (pp : PtProp)
     (kummer : Bool) (B : TowerBuilderFQ k) (rep : FQRep) (e₀ : ExprK (FQ k)) : ResultE rep e₀ :=
   match buildS e₀ with
@@ -1107,7 +1110,8 @@ where
       (h : repOfC (cfFQ rep k (nEL e₀)).ι (nEL e₀) (cfFQ rep k (nEL e₀)).σ
         (e₀.mapC (cfFQ rep k (nEL e₀)).ι) c = .ok o) (hd : o.descent = none) : ResultE rep e₀ :=
     let cf := cfFQ rep k (nEL e₀)
-    if !kummer then .refused .notFree
+    -- S2b-C1 (the lead, 2026-12-03, decision (a)): a witness certificate is refused here until S2b-W
+    if !kummer || c.hasW then .refused .notFree
     else
       let ok := fun (cand : RelCert × SplitCert (m := k + nEL e₀) o.n × (ℕ → ℚ)) =>
         let rc := cand.1
@@ -1155,6 +1159,18 @@ where
               else relRoute c o h hd
             | .error _ => relRoute c o h hd
           | _, _ => relRoute c o h hd
+
+/-- **(S2b-C1, the lead 2026-12-03, decision (a)) Guard: the relation route refuses a witness
+certificate** (`c.hasW`), whatever the proposer, so `ranRel`'s answers come only from certificates
+without witness generators (C-S7's `ranRel` branch, `ranRel_notElementary_sound`'s `hW`). -/
+theorem relRoute_hasW (P : (m : ℕ) → RunParamsE (FQ m)) (rel : RelProp)
+    (pp : PtProp) (kummer : Bool) (rep : FQRep) (e₀ : ExprK (FQ k))
+    (c : RepCertC (FQ k) (FQ (k + nEL e₀))) (o : RepOutC (FQ k) (FQ (k + nEL e₀)))
+    (h : repOfC (cfFQ rep k (nEL e₀)).ι (nEL e₀) (cfFQ rep k (nEL e₀)).σ
+      (e₀.mapC (cfFQ rep k (nEL e₀)).ι) c = .ok o) (hd : o.descent = none) (hW : c.hasW = true) :
+    integrateE.relRoute (P := P) (rel := rel) (pp := pp) (kummer := kummer) (rep := rep) (e₀ := e₀)
+      c o h hd = ResultE.refused .notFree := by
+  simp [integrateE.relRoute, hW]
 
 /-! ## C-D4 (v2): meaning, hypotheses (C-S1's fix), decided -/
 
