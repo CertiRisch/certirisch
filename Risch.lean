@@ -1341,6 +1341,7 @@ import Risch.S2b.PosIntRoots
 import Risch.S2b.WeakNormK
 import Risch.S2b.LiNonLog
 import Risch.S2b.B1System
+import Risch.S2b.E2.StageNo
 import Risch.Roots.Interface
 import Risch.Roots.OfFactor
 import Risch.Roots.Producer
