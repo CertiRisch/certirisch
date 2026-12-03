@@ -427,10 +427,11 @@ lemma lget_uvec (n t k : ℕ) (c : PQ) : lget (uvec n t c) k = if k = t ∧ k < 
   · simp [uvec, lget, List.getD_eq_getElem?_getD, hk]
   · simp [uvec, lget, List.getD_eq_getElem?_getD, hk]
 
-theorem checkC01_mcInf (C : Curve) (h : superM1 C = true) :
+/-- **M1-S4c at infinity, from its two inputs** (ADR 0060 S2: generalized in place; `superM1` gave only
+these): on `yⁿ = T` with `C.toPolyK` irreducible, `mcInf` passes (c0)–(c1) on `biInf`, for every
+`gcd(n, deg T)`. -/
+theorem checkC01_mcInf_of {C : Curve} {T : PQ} (hT : superF C = some T) [Fact (Irreducible C.toPolyK)] :
     checkC01 C.atInf (biInf C) (mcInf C) = true := by
-  obtain ⟨T, hT, -⟩ := squarefree_of_superM1 h
-  haveI : Fact (Irreducible C.toPolyK) := ⟨irreducible_of_checkEis' C _ (checkEis_eisOf C h)⟩
   have hTi := superF_atInf hT
   obtain ⟨hV, -, -⟩ := superF_valid hTi
   have hv : C.atInf.low.length = C.atInf.n := by
@@ -569,6 +570,13 @@ theorem checkC01_mcInf (C : Curve) (h : superM1 C = true) :
       rw [h1']
       ring
 
+
+
+theorem checkC01_mcInf (C : Curve) (h : superM1 C = true) :
+    checkC01 C.atInf (biInf C) (mcInf C) = true := by
+  obtain ⟨T, hT, -⟩ := squarefree_of_superM1 h
+  haveI : Fact (Irreducible C.toPolyK) := ⟨irreducible_of_checkEis' C _ (checkEis_eisOf C h)⟩
+  exact checkC01_mcInf_of hT
 
 /-- **M1-D18a. The support check on the closed-form bases** (`checkSupp` with `checkMax` /
 `checkMaxAt` replaced by `superM1` and (c0)–(c1) on the computed constants). -/
