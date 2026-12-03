@@ -69,9 +69,41 @@ lemma res_g0_zero3 {J : AlgInput} (hk : kumSqf J.C = true) (hd : J.den ≠ 0) (R
       rw [hA0, map_zero, map_zero, zero_div]
       simp [DPlace.res, Risch.Hyp.Laurent.res]
 
-/-- **M3-S6 (M1-S13⁰ on K1).** The residue-free clause is decided by `resZero3`. -/
-theorem resZero3_iff (inp : AlgInput) (hk : kumSqf inp.C = true) (hd : inp.den ≠ 0) :
-    resZero3 inp = true ↔ ResidueFree inp := by
+/-- `resZero3_iff`'s forward direction, in a realization. -/
+theorem resZero3_iff_fwd (inp : AlgInput) (hk : kumSqf inp.C = true) (hd : inp.den ≠ 0) (h : resZero3 inp = true)
+    {Ck L : Type} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L] [Differential L] [Algebra Ck L] [CharZero L]
+    (R : AlgReal inp Ck L) (p : DPlace Ck L) : p.res R.gVal = 0 := by
+  classical
+  set J := red inp with hJ
+  have hkJ : kumSqf J.C = true := hk
+  have hdJ : J.den ≠ 0 := hd
+  have hlenJ : J.num.length ≤ J.C.n := length_red inp
+  have hJJ : red J = J := red_red inp
+  obtain ⟨T, hT, hsq⟩ := squarefree_of_kumSqf hk
+  obtain ⟨hn2, -, hd2⟩ := Risch.AlgC.M2.kumSqf_shape hk hT
+  have hTJ : superF J.C = some T := hT
+  simp only [resZero3, resZero, Bool.and_eq_true] at h
+  obtain ⟨⟨hQ, hU⟩, hI⟩ := h
+  haveI : Fact (Irreducible (gin inp).C.toPolyK) := ⟨irreducible_of_checkEis' _ _ (checkEis_eisOf_kum _ hk)⟩
+  rw [← gVal_red_of hT R (R.deg3 hk)]
+  set R' := R.toRed
+  have hQ' := (resPolyQ_iff (Ck := Ck) hdJ).1 hQ
+  have hsplit : R'.gVal = g0Val R' + (R'.gVal - g0Val R') := by ring
+  rw [hsplit, DPlace.res_add, res_g0_zero3 hkJ hdJ R' hQ' p, zero_add]
+  obtain ⟨e, z, -, hres, hz⟩ := res_root3 hkJ hdJ hlenJ R' p
+  rw [hres]
+  rw [hJJ] at hz
+  rcases hz with rfl | hz | hz
+  · simp
+  · rw [eq_zero_of_isMonoZ hU hz, mul_zero]
+  · rw [eq_zero_of_isMonoZ hI hz, mul_zero]
+
+/-- `resZero3_iff`'s backward direction, from a realization over `ℚ̄`. -/
+theorem resZero3_iff_bwd (inp : AlgInput) (hk : kumSqf inp.C = true) (hd : inp.den ≠ 0) {L : Type} [Field L]
+    [Differential L] [Algebra (AlgebraicClosure ℚ) L] [CharZero L]
+    (R0 : AlgReal (⟨inp.C, [], 1⟩ : AlgInput) (AlgebraicClosure ℚ) L)
+    (hres : ∀ (R : AlgReal inp (AlgebraicClosure ℚ) L) (p : DPlace (AlgebraicClosure ℚ) L), p.res R.gVal = 0) :
+    resZero3 inp = true := by
   classical
   set J := red inp with hJ
   have hkJ : kumSqf J.C = true := hk
@@ -82,72 +114,62 @@ theorem resZero3_iff (inp : AlgInput) (hk : kumSqf inp.C = true) (hd : inp.den �
   obtain ⟨hn2, -, hd2⟩ := Risch.AlgC.M2.kumSqf_shape hk hT
   have hTJ : superF J.C = some T := hT
   simp only [resZero3, resZero, Bool.and_eq_true]
-  constructor
-  · rintro ⟨⟨hQ, hU⟩, hI⟩ Ck L _ _ _ _ _ _ _ R p
-    haveI : Fact (Irreducible (gin inp).C.toPolyK) := ⟨irreducible_of_checkEis' _ _ (checkEis_eisOf_kum _ hk)⟩
-    rw [← gVal_red_of hT R (R.deg3 hk)]
-    set R' := R.toRed
-    have hQ' := (resPolyQ_iff (Ck := Ck) hdJ).1 hQ
-    have hsplit : R'.gVal = g0Val R' + (R'.gVal - g0Val R') := by ring
-    rw [hsplit, DPlace.res_add, res_g0_zero3 hkJ hdJ R' hQ' p, zero_add]
-    obtain ⟨e, z, -, hres, hz⟩ := res_root3 hkJ hdJ hlenJ R' p
-    rw [hres]
-    rw [hJJ] at hz
-    rcases hz with rfl | hz | hz
-    · simp
-    · rw [eq_zero_of_isMonoZ hU hz, mul_zero]
-    · rw [eq_zero_of_isMonoZ hI hz, mul_zero]
-  · intro hres
+  set R : AlgReal inp (AlgebraicClosure ℚ) L := AlgReal.recast (inp := ⟨inp.C, [], 1⟩) (inp' := inp) rfl R0
+  set R' : AlgReal J (AlgebraicClosure ℚ) L := R.toRed
+  haveI : Fact (Irreducible (gin inp).C.toPolyK) := ⟨irreducible_of_checkEis' _ _ (checkEis_eisOf_kum _ hk)⟩
+  haveI : Fact (Irreducible J.C.toPolyK) := ⟨irreducible_of_checkEis' _ _ (checkEis_eisOf_kum _ hk)⟩
+  have hR'g : ∀ p : DPlace (AlgebraicClosure ℚ) L, p.res R'.gVal = 0 := fun p => by
+    rw [gVal_red_of hT R (R.deg3 hk)]; exact hres R p
+  obtain ⟨hQ, hU⟩ := roots_of_res_zero_of hTJ hsq (by omega) hdJ hlenJ hTJ R' (fK_irreducible3 R' hkJ)
+    (R'.deg3 hkJ) hR'g
+  refine ⟨⟨(resPolyQ_iff hdJ).2 hQ, (resPoly_iff_of hTJ hsq (by omega) hdJ).2 hU⟩, ?_⟩
+  -- `R∞` a monomial: every `β(ζⁱu₀)` vanishes
+  set n := inp.C.n with hn
+  set g := Nat.gcd n T.natDegree with hg
+  set e := n / g with he
+  have hg1 : 1 ≤ g := Nat.gcd_pos_of_pos_left _ (by omega)
+  have heg : e * g = n := Nat.div_mul_cancel (Nat.gcd_dvd_left n T.natDegree)
+  have he0 : 0 < e := Nat.pos_of_ne_zero fun h0 => by rw [h0, zero_mul] at heg; omega
+  set β : List ℚ := (List.range g).map fun m => if m = 0 then 0 else
+    infCoef n T ((upper (red inp)).num.getD (e * m) 0) (upper (red inp)).den m with hβ
+  have hr : rInf (upper (red inp)) = charpolyU g T.leadingCoeff β := by
+    show (match superF (upper (red inp)).C with
+      | none => pX
+      | some T => charpolyU (Nat.gcd (upper (red inp)).C.n T.natDegree) T.leadingCoeff
+          ((List.range (Nat.gcd (upper (red inp)).C.n T.natDegree)).map fun m =>
+            if m = 0 then 0 else infCoef (upper (red inp)).C.n T ((upper (red inp)).num.getD
+              ((upper (red inp)).C.n / Nat.gcd (upper (red inp)).C.n T.natDegree * m) 0) (upper (red inp)).den m)) = _
+    rw [show (upper (red inp)).C = inp.C from rfl, hT]
+  rw [hr]
+  haveI : NeZero (g : AlgebraicClosure ℚ) := ⟨by exact_mod_cast (show g ≠ 0 by omega)⟩
+  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot (AlgebraicClosure ℚ) g
+  obtain ⟨u₀, hu₀⟩ := IsAlgClosed.exists_pow_nat_eq (algebraMap ℚ (AlgebraicClosure ℚ) T.leadingCoeff) hg1
+  rw [isMonoZ_charpolyU_iff g hg1 T.leadingCoeff β hζ u₀ hu₀]
+  intro i hi
+  set u := ζ ^ i * u₀ with hu
+  have hug : u ^ g = algebraMap ℚ (AlgebraicClosure ℚ) T.leadingCoeff := by
+    rw [hu, mul_pow, ← pow_mul, mul_comm i g, pow_mul, hζ.pow_eq_one, one_pow, one_mul, hu₀]
+  obtain ⟨w₀, hw₀⟩ := IsAlgClosed.exists_pow_nat_eq u he0
+  have hw₀n : w₀ ^ J.C.n = algebraMap ℚ (AlgebraicClosure ℚ) T.leadingCoeff := by
+    show w₀ ^ n = _
+    rw [← heg, pow_mul, hw₀, hug]
+  obtain ⟨p, hord, hV⟩ := exists_dplace_inf3 hkJ hTJ R' w₀ hw₀n
+  have hneg : (p.φ R'.x).order < 0 := by rw [hord]; exact_mod_cast (show -(e : ℤ) < 0 by omega)
+  obtain ⟨E', hE'1, -, hres'⟩ := res_inf_eq hkJ hdJ hlenJ hTJ R' p hneg
+  have hw₀' : w₀ ^ (J.C.n / Nat.gcd J.C.n T.natDegree) = u := hw₀
+  rw [hV, hw₀', hJJ] at hres'
+  have hg0 := res_g0_zero3 hkJ hdJ R' hQ p
+  have htot : p.res R'.gVal = p.res (R'.gVal - g0Val R') + p.res (g0Val R') := by
+    rw [← DPlace.res_add, sub_add_cancel]
+  rw [hR'g p, hres', hg0, add_zero] at htot
+  have hE' : ((E' : ℕ) : AlgebraicClosure ℚ) ≠ 0 := by exact_mod_cast (show E' ≠ 0 by omega)
+  exact (mul_eq_zero.1 htot.symm).resolve_left hE'
+
+/-- **M3-S6 (M1-S13⁰ on K1).** The residue-free clause is decided by `resZero3`. -/
+theorem resZero3_iff (inp : AlgInput) (hk : kumSqf inp.C = true) (hd : inp.den ≠ 0) :
+    resZero3 inp = true ↔ ResidueFree inp := ⟨fun h _ _ _ _ _ _ _ _ _ R p =>
+    resZero3_iff_fwd inp hk hd h R p, fun hres => by
     obtain ⟨L, _, _, _, _, ⟨R0⟩⟩ := exists_algRealK1 inp.C hk
-    set R : AlgReal inp (AlgebraicClosure ℚ) L := AlgReal.recast (inp := ⟨inp.C, [], 1⟩) (inp' := inp) rfl R0
-    set R' : AlgReal J (AlgebraicClosure ℚ) L := R.toRed
-    haveI : Fact (Irreducible (gin inp).C.toPolyK) := ⟨irreducible_of_checkEis' _ _ (checkEis_eisOf_kum _ hk)⟩
-    haveI : Fact (Irreducible J.C.toPolyK) := ⟨irreducible_of_checkEis' _ _ (checkEis_eisOf_kum _ hk)⟩
-    have hR'g : ∀ p : DPlace (AlgebraicClosure ℚ) L, p.res R'.gVal = 0 := fun p => by
-      rw [gVal_red_of hT R (R.deg3 hk)]; exact hres _ L R p
-    obtain ⟨hQ, hU⟩ := roots_of_res_zero_of hTJ hsq (by omega) hdJ hlenJ hTJ R' (fK_irreducible3 R' hkJ)
-      (R'.deg3 hkJ) hR'g
-    refine ⟨⟨(resPolyQ_iff hdJ).2 hQ, (resPoly_iff_of hTJ hsq (by omega) hdJ).2 hU⟩, ?_⟩
-    -- `R∞` a monomial: every `β(ζⁱu₀)` vanishes
-    set n := inp.C.n with hn
-    set g := Nat.gcd n T.natDegree with hg
-    set e := n / g with he
-    have hg1 : 1 ≤ g := Nat.gcd_pos_of_pos_left _ (by omega)
-    have heg : e * g = n := Nat.div_mul_cancel (Nat.gcd_dvd_left n T.natDegree)
-    have he0 : 0 < e := Nat.pos_of_ne_zero fun h0 => by rw [h0, zero_mul] at heg; omega
-    set β : List ℚ := (List.range g).map fun m => if m = 0 then 0 else
-      infCoef n T ((upper (red inp)).num.getD (e * m) 0) (upper (red inp)).den m with hβ
-    have hr : rInf (upper (red inp)) = charpolyU g T.leadingCoeff β := by
-      show (match superF (upper (red inp)).C with
-        | none => pX
-        | some T => charpolyU (Nat.gcd (upper (red inp)).C.n T.natDegree) T.leadingCoeff
-            ((List.range (Nat.gcd (upper (red inp)).C.n T.natDegree)).map fun m =>
-              if m = 0 then 0 else infCoef (upper (red inp)).C.n T ((upper (red inp)).num.getD
-                ((upper (red inp)).C.n / Nat.gcd (upper (red inp)).C.n T.natDegree * m) 0) (upper (red inp)).den m)) = _
-      rw [show (upper (red inp)).C = inp.C from rfl, hT]
-    rw [hr]
-    haveI : NeZero (g : AlgebraicClosure ℚ) := ⟨by exact_mod_cast (show g ≠ 0 by omega)⟩
-    obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot (AlgebraicClosure ℚ) g
-    obtain ⟨u₀, hu₀⟩ := IsAlgClosed.exists_pow_nat_eq (algebraMap ℚ (AlgebraicClosure ℚ) T.leadingCoeff) hg1
-    rw [isMonoZ_charpolyU_iff g hg1 T.leadingCoeff β hζ u₀ hu₀]
-    intro i hi
-    set u := ζ ^ i * u₀ with hu
-    have hug : u ^ g = algebraMap ℚ (AlgebraicClosure ℚ) T.leadingCoeff := by
-      rw [hu, mul_pow, ← pow_mul, mul_comm i g, pow_mul, hζ.pow_eq_one, one_pow, one_mul, hu₀]
-    obtain ⟨w₀, hw₀⟩ := IsAlgClosed.exists_pow_nat_eq u he0
-    have hw₀n : w₀ ^ J.C.n = algebraMap ℚ (AlgebraicClosure ℚ) T.leadingCoeff := by
-      show w₀ ^ n = _
-      rw [← heg, pow_mul, hw₀, hug]
-    obtain ⟨p, hord, hV⟩ := exists_dplace_inf3 hkJ hTJ R' w₀ hw₀n
-    have hneg : (p.φ R'.x).order < 0 := by rw [hord]; exact_mod_cast (show -(e : ℤ) < 0 by omega)
-    obtain ⟨E', hE'1, -, hres'⟩ := res_inf_eq hkJ hdJ hlenJ hTJ R' p hneg
-    have hw₀' : w₀ ^ (J.C.n / Nat.gcd J.C.n T.natDegree) = u := hw₀
-    rw [hV, hw₀', hJJ] at hres'
-    have hg0 := res_g0_zero3 hkJ hdJ R' hQ p
-    have htot : p.res R'.gVal = p.res (R'.gVal - g0Val R') + p.res (g0Val R') := by
-      rw [← DPlace.res_add, sub_add_cancel]
-    rw [hR'g p, hres', hg0, add_zero] at htot
-    have hE' : ((E' : ℕ) : AlgebraicClosure ℚ) ≠ 0 := by exact_mod_cast (show E' ≠ 0 by omega)
-    exact (mul_eq_zero.1 htot.symm).resolve_left hE'
+    exact resZero3_iff_bwd inp hk hd R0 (fun R p => hres _ L R p)⟩
 
 end Risch.AlgC.M3

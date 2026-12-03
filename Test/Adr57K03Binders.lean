@@ -301,6 +301,19 @@ import Risch.AlgC.M3.FibreInf3
 import Risch.AlgC.M3.FibreInf3Arith
 import Risch.AlgC.M3.FibreInf3Place
 import Risch.AlgC.M3.FibreInf3Proof
+import Risch.AlgC.M3.CharpolyU3
+import Risch.AlgC.M3.InfDefs
+import Risch.AlgC.M3.K1Texts3
+import Risch.AlgC.M3.PlaceInf3
+import Risch.AlgC.M3.RInfSpec3
+import Risch.AlgC.M3.ResInf3
+import Risch.AlgC.M3.ResInfAt3
+import Risch.AlgC.M3.ResInfEm3
+import Risch.AlgC.M3.ResInfQ
+import Risch.AlgC.M3.ResInfSer
+import Risch.AlgC.M3.ResRational3
+import Risch.AlgC.M3.ResRoot3
+import Risch.AlgC.M3.ResZero3
 -- Narrowed (lead, 2026-11-25): every K0-3 module (Risch/G5/K/), and the modules of the reused ℚ
 -- declarations (the reuse list below); not `import Risch`.
 
@@ -363,6 +376,24 @@ partial def hasMapBinder (e : Expr) : Bool :=
 
 /-- The binder theorems, with their D-4 class (build notes, class σ table; D-4's A, B, E, O). -/
 def expectedBinders : List (Name × String) := [
+  -- ADR 0060 S3 (Risch/AlgC/M3/; PROPOSED, for the lead's sign-off with the gate): G (a realization's
+  -- [Algebra Ck L] only, as S1+S1b's rows; resZero3_iff, resRational3_iff's directions as _fwd/_bwd, whose realization is explicit)
+  (`Risch.AlgC.AlgReal.deg3, "G"),
+  (`Risch.AlgC.M3.exists_dplace_inf3, "G"),
+  (`Risch.AlgC.M3.infV_facts, "G"),
+  (`Risch.AlgC.M3.rInf_spec, "G"),
+  (`Risch.AlgC.M3.res_g0_inf_rat, "G"),
+  (`Risch.AlgC.M3.res_g0_zero3, "G"),
+  (`Risch.AlgC.M3.res_inf_em, "G"),
+  (`Risch.AlgC.M3.res_inf_eq, "G"),
+  (`Risch.AlgC.M3.res_inf_y3, "G"),
+  (`Risch.AlgC.M3.res_root3, "G"),
+  (`Risch.AlgC.M3.resRational3_iff_bwd, "G"),
+  (`Risch.AlgC.M3.resRational3_iff_fwd, "G"),
+  (`Risch.AlgC.M3.resZero3_iff_bwd, "G"),
+  (`Risch.AlgC.M3.resZero3_iff_fwd, "G"),
+  (`Risch.AlgC.M3.y_pow3, "G"),
+  (`Risch.AlgC.M3.φ_vx, "G"),
   -- ADR 0060 S1+S1b (Risch/AlgC/M3/; PROPOSED, for the lead's sign-off with the gate): G (a realization's
   -- [Algebra Ck L], or the Algebra instances a realization lemma states to exist, as M2's exists_algReal,
   -- taylorDetR_normal, Realiz.exists_realization), σ (an embedding NF P →+* ℚ_p: existential by Realizes in
